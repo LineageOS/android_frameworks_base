@@ -8,3 +8,10 @@ flag {
     description: "This flags a feature to enable lazy binding to the VoiceInteractionService"
     bug: "404928803"
 }
+
+flag {
+    name: "enable_restrict_vis_self_trigger"
+    namespace: "permissions"
+    description: "Prevents VIS service access to screen content when triggered from the background without a valid hotword event."
+    bug:  "454889405"
+}

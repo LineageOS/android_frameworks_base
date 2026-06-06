@@ -17,6 +17,7 @@
 package android.app.usage;
 
 import android.app.PendingIntent;
+import android.app.usage.AppUsageDurationQuery;
 import android.app.usage.BroadcastResponseStats;
 import android.app.usage.BroadcastResponseStatsList;
 import android.app.usage.UsageEvents;
@@ -27,7 +28,7 @@ import android.os.PersistableBundle;
 /**
  * System private API for talking with the UsageStatsManagerService.
  *
- * {@hide}
+ * @hide
  */
 interface IUsageStatsManager {
     @UnsupportedAppUsage(maxTargetSdk = 30, trackingBug = 170729553)
@@ -95,4 +96,6 @@ interface IUsageStatsManager {
     boolean isPackageExemptedFromBroadcastResponseStats(String packageName, int userId);
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.READ_DEVICE_CONFIG)")
     String getAppStandbyConstant(String key);
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.QUERY_APP_USAGE)")
+    ParceledListSlice queryAppUsageDuration(in AppUsageDurationQuery query, int userId);
 }

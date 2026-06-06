@@ -19,13 +19,10 @@ package com.android.systemui.statusbar.connectivity
 import android.content.Context
 import android.os.UserHandle
 import android.os.UserManager
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper.RunWithLooper
 import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags.FLAG_MULTIUSER_WIFI_PICKER_TRACKER_SUPPORT
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.util.mockito.capture
@@ -247,7 +244,6 @@ class AccessPointControllerImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_MULTIUSER_WIFI_PICKER_TRACKER_SUPPORT)
     fun switchUsers() {
         val primaryUserMockContext = mock<Context>()
         mContext.prepareCreateContextAsUser(UserHandle.of(PRIMARY_USER_ID), primaryUserMockContext)
@@ -257,20 +253,7 @@ class AccessPointControllerImplTest : SysuiTestCase() {
         // is switched. The first WifiPickerTracker should have its onStop() method called prior to
         // the new WifiPickerTracker being created.
         verify(wifiPickerTrackerFactory, times(2)).create(any(), any(), any(), any())
-        verify(wifiPickerTracker).onStop()
-    }
-
-    @Test
-    @DisableFlags(FLAG_MULTIUSER_WIFI_PICKER_TRACKER_SUPPORT)
-    fun switchUsers_flagDisabled() {
-        val primaryUserMockContext = mock<Context>()
-        mContext.prepareCreateContextAsUser(UserHandle.of(PRIMARY_USER_ID), primaryUserMockContext)
-        controller.onUserSwitched(PRIMARY_USER_ID)
-
-        // Create is expected to only be called once when the test starts, switching users should
-        // have no effects.
-        verify(wifiPickerTrackerFactory, times(1)).create(any(), any(), any(), any())
-        verify(wifiPickerTracker, never()).onStop()
+        verify(wifiPickerTracker).close()
     }
 
     private companion object {

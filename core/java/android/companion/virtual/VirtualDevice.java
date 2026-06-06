@@ -20,13 +20,22 @@ import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_CUSTOM
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_CAMERA;
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_SENSORS;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
+import android.companion.virtualdevice.flags.Flags;
 import android.content.Context;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.RemoteException;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 
 /**
  * Details of a particular virtual device.
@@ -37,30 +46,72 @@ import android.os.RemoteException;
  */
 public final class VirtualDevice implements Parcelable {
 
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = "DEVICE_PROFILE_", value = {
+            DEVICE_PROFILE_UNKNOWN,
+            DEVICE_PROFILE_SHELL,
+            DEVICE_PROFILE_COMPUTER_CONTROL,
+            DEVICE_PROFILE_AUTOMOTIVE_PROJECTION,
+            DEVICE_PROFILE_APP_STREAMING,
+            DEVICE_PROFILE_NEARBY_DEVICE_STREAMING,
+            DEVICE_PROFILE_VIRTUAL_DEVICE})
+    @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
+    public @interface DeviceProfile {}
+
+    /**
+     * An unknown virtual device profile, indicating an error.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    public static final int DEVICE_PROFILE_UNKNOWN = -1;
+
+    /**
+     * A virtual device that has been created by Shell, typically for development / testing.
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    public static final int DEVICE_PROFILE_SHELL = 0;
+
+    /**
+     * A virtual device that is used for app automation.
+     */
+    // TODO(b/493126008): Link to some public doc once available.
+    @FlaggedApi(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    public static final int DEVICE_PROFILE_COMPUTER_CONTROL = 1;
+
+    /**
+     * @see android.companion.AssociationRequest#DEVICE_PROFILE_AUTOMOTIVE_PROJECTION
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    public static final int DEVICE_PROFILE_AUTOMOTIVE_PROJECTION = 101;
+    /**
+     * @see android.companion.AssociationRequest#DEVICE_PROFILE_APP_STREAMING
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    public static final int DEVICE_PROFILE_APP_STREAMING = 102;
+    /**
+     * @see android.companion.AssociationRequest#DEVICE_PROFILE_NEARBY_DEVICE_STREAMING
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    public static final int DEVICE_PROFILE_NEARBY_DEVICE_STREAMING = 103;
+    /**
+     * @see android.companion.AssociationRequest#DEVICE_PROFILE_VIRTUAL_DEVICE
+     */
+    @FlaggedApi(Flags.FLAG_ENABLE_LIMITED_VDM_ROLE)
+    public static final int DEVICE_PROFILE_VIRTUAL_DEVICE = 104;
+
     private final @NonNull IVirtualDevice mVirtualDevice;
     private final int mId;
+    private final @DeviceProfile int mProfile;
     private final @Nullable String mPersistentId;
     private final @Nullable String mName;
     private final @Nullable CharSequence mDisplayName;
 
     /**
-     * Creates a new instance of {@link VirtualDevice}.
-     * Only to be used by the VirtualDeviceManagerService.
-     *
-     * @hide
-     */
-    public VirtualDevice(@NonNull IVirtualDevice virtualDevice, int id,
-            @Nullable String persistentId, @Nullable String name) {
-        this(virtualDevice, id, persistentId, name, null);
-    }
-
-    /**
      * Creates a new instance of {@link VirtualDevice}. Only to be used by the
      * VirtualDeviceManagerService.
-     *
-     * @hide
      */
-    public VirtualDevice(@NonNull IVirtualDevice virtualDevice, int id,
+    @Hide
+    public VirtualDevice(@NonNull IVirtualDevice virtualDevice, int id, @DeviceProfile int profile,
             @Nullable String persistentId, @Nullable String name,
             @Nullable CharSequence displayName) {
         if (id <= Context.DEVICE_ID_DEFAULT) {
@@ -69,6 +120,7 @@ public final class VirtualDevice implements Parcelable {
         }
         mVirtualDevice = virtualDevice;
         mId = id;
+        mProfile = profile;
         mPersistentId = persistentId;
         mName = name;
         mDisplayName = displayName;
@@ -77,6 +129,7 @@ public final class VirtualDevice implements Parcelable {
     private VirtualDevice(@NonNull Parcel parcel) {
         mVirtualDevice = IVirtualDevice.Stub.asInterface(parcel.readStrongBinder());
         mId = parcel.readInt();
+        mProfile = parcel.readInt();
         mPersistentId = parcel.readString8();
         mName = parcel.readString8();
         mDisplayName = parcel.readCharSequence();
@@ -112,6 +165,17 @@ public final class VirtualDevice implements Parcelable {
      */
     public @Nullable String getPersistentDeviceId() {
         return mPersistentId;
+    }
+
+    /**
+     * Returns the device profile of the virtual device.
+     *
+     * <p>The device profile indicates the intended use and capabilities of the device.</p>
+     */
+    @FlaggedApi(Flags.FLAG_PUBLIC_DEVICE_PROFILE)
+    @DeviceProfile
+    public int getDeviceProfile() {
+        return mProfile;
     }
 
     /**
@@ -163,8 +227,6 @@ public final class VirtualDevice implements Parcelable {
 
     /**
      * Returns whether this device may have custom audio input device.
-     *
-     * @hide
      */
     @SystemApi
     public boolean hasCustomAudioInputSupport() {
@@ -184,8 +246,6 @@ public final class VirtualDevice implements Parcelable {
      *
      * @see Context#getDeviceId()
      * @see Context#createDeviceContext(int)
-     *
-     * @hide
      */
     @SystemApi
     public boolean hasCustomCameraSupport() {
@@ -205,6 +265,7 @@ public final class VirtualDevice implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeStrongBinder(mVirtualDevice.asBinder());
         dest.writeInt(mId);
+        dest.writeInt(mProfile);
         dest.writeString8(mPersistentId);
         dest.writeString8(mName);
         dest.writeCharSequence(mDisplayName);
@@ -215,6 +276,7 @@ public final class VirtualDevice implements Parcelable {
     public String toString() {
         return "VirtualDevice("
                 + " mId=" + mId
+                + " mProfile=" + mProfile
                 + " mPersistentId=" + mPersistentId
                 + " mName=" + mName
                 + " mDisplayName=" + mDisplayName

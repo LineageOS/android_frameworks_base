@@ -28,7 +28,6 @@ import java.util.List;
 
 /**
  * Information about an instant application intent filter.
- * @hide
  */
 @SystemApi
 public final class InstantAppIntentFilter implements Parcelable {

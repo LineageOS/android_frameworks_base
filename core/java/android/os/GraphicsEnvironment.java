@@ -16,7 +16,9 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.GameManager;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
@@ -27,6 +29,7 @@ import android.content.pm.IPackageManager;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.Resources;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.Log;
@@ -50,9 +53,8 @@ import java.util.List;
  * GraphicsEnvironment uses a bunch of settings global variables to determine the setup,
  * the change of settings global variables will only take effect before setup() is called,
  * and any subsequent change will not impact the current running processes.
- *
- * @hide
  */
+@Hide
 public class GraphicsEnvironment {
 
     private static final GraphicsEnvironment sInstance = new GraphicsEnvironment();
@@ -77,6 +79,7 @@ public class GraphicsEnvironment {
     private static final String PROPERTY_GFX_DRIVER_PRODUCTION = "ro.gfx.driver.0";
     private static final String PROPERTY_GFX_DRIVER_PRERELEASE = "ro.gfx.driver.1";
     private static final String PROPERTY_GFX_DRIVER_BUILD_TIME = "ro.gfx.driver_build_time";
+    private static final String PROPERTY_SOC_ET = "ro.soc.et";
 
     /// System properties related to EGL
     private static final String PROPERTY_RO_HARDWARE_EGL = "ro.hardware.egl";
@@ -88,6 +91,7 @@ public class GraphicsEnvironment {
             "com.android.graphics.developerdriver.enable";
     private static final String METADATA_INJECT_LAYERS_ENABLE =
             "com.android.graphics.injectLayers.enable";
+    private static final String METADATA_ANGLE_PREFER = "com.android.graphics.driver.prefer_angle";
 
     private static final String UPDATABLE_DRIVER_ALLOWLIST_ALL = "*";
     private static final String UPDATABLE_DRIVER_SPHAL_LIBRARIES_FILENAME = "sphal_libraries.txt";
@@ -129,6 +133,14 @@ public class GraphicsEnvironment {
 
     private int mAngleOptInIndex = -1;
     private boolean mShouldUseAngle = false;
+    // b/512126823. Early initialize EGL driver to make sure any driver swap is completed before
+    // app issues egl calls.
+    // mForceEGLEarlyLoad is set to true when current process requests to load non DEFAULT driver:
+    // ANGLE, NATIVE, or updatable driver apk. In these cases, there is a chance we need to unload
+    // system default driver and then load requested driver. To prevent the race condition when app
+    // still uses functions from the system default driver while the unload is happening, we force
+    // the driver unload early before app issues egl calls.
+    private boolean mForceEGLEarlyLoad = false;
 
     /**
      * Set up GraphicsEnvironment
@@ -145,7 +157,7 @@ public class GraphicsEnvironment {
 
         // Setup ANGLE and pass down ANGLE details to the C++ code
         Trace.traceBegin(Trace.TRACE_TAG_GRAPHICS, "setupAngle");
-        if (setupAngle(context, coreSettings, pm, packageName)) {
+        if (setupAngle(context, coreSettings, pm, packageName, appInfoWithMetaData)) {
             mShouldUseAngle = true;
             setGpuStats(ANGLE_DRIVER_NAME, ANGLE_DRIVER_VERSION_NAME, ANGLE_DRIVER_VERSION_CODE,
                     0, packageName, getVulkanVersion(pm));
@@ -171,6 +183,11 @@ public class GraphicsEnvironment {
             }
         }
         Trace.traceEnd(Trace.TRACE_TAG_GRAPHICS);
+
+        if (android.os.Flags.earlyInitEglDriver() && mForceEGLEarlyLoad) {
+            Log.v(TAG, "Early Initialize EGL");
+            nativeEarlyInitEgl();
+        }
     }
 
     /**
@@ -276,7 +293,10 @@ public class GraphicsEnvironment {
             return "";
         }
         if (appInfo == null) {
-            Log.w(TAG, "Debug layer app '" + packageName + "' not installed");
+            Log.w(TAG, "Debug layer app '" + packageName
+                    + "' not discovered. If installed, ensure it was installed via 'adb install "
+                    + "--force-queryable' or that the target app has package visibility "
+                    + "restrictions lifted. See https://developer.android.com/training/package-visibility");
             return "";
         }
 
@@ -401,9 +421,16 @@ public class GraphicsEnvironment {
      *    “angle_gl_driver_selection_pkgs” and “angle_gl_driver_selection_values” settings); if it
      *    forces a choice.
      * 3) The per-application ANGLE allowlist contained in the platform. This is an array of
-     *    strings containing package names that should use ANGLE.
+     *    strings containing package names that should use ANGLE starting in Android 16.
+     * 4) The per-application ANGLE denylist contained in the platform. This is an array of strings
+     *    containing package names that should not use ANGLE. And games not in this list will
+     *    default to use ANGLE.
      */
-    private String queryAngleChoice(Context context, Bundle bundle, String packageName) {
+    private String queryAngleChoice(
+            Context context,
+            Bundle bundle,
+            String packageName,
+            ApplicationInfo applicationInfoWithMetaData) {
         // Make sure we have a good package name
         if (TextUtils.isEmpty(packageName)) {
             Log.v(TAG, "No package name specified; use the system driver");
@@ -436,48 +463,54 @@ public class GraphicsEnvironment {
         Log.v(TAG, "  angle_gl_driver_selection_values=" + optInValues);
 
         // Make sure we have valid settings, if any provided
-        if (optInPackages.size() != optInValues.size()) {
-            Log.v(TAG,
-                    "Global.Settings values are invalid: "
-                        + "number of packages: "
-                            + optInPackages.size() + ", "
-                        + "number of values: "
-                            + optInValues.size());
-            return ANGLE_GL_DRIVER_CHOICE_DEFAULT;
-        }
+        if (optInPackages.size() == optInValues.size()) {
+            // See if this application is listed in the per-application settings list
+            final int pkgIndex = getPackageIndex(packageName, optInPackages);
+            if (pkgIndex >= 0) {
+                mAngleOptInIndex = pkgIndex;
 
-        // See if this application is listed in the per-application settings list
-        final int pkgIndex = getPackageIndex(packageName, optInPackages);
-        if (pkgIndex >= 0) {
-            mAngleOptInIndex = pkgIndex;
-
-            // The application IS listed in the per-application settings list; and so use the
-            // setting--choosing the current system driver if the setting is "default"
-            String optInValue = optInValues.get(pkgIndex);
-            Log.v(
-                    TAG,
-                    "ANGLE Developer option for '"
-                            + packageName
-                            + "' "
-                            + "set to: '"
-                            + optInValue
-                            + "'");
-            if (optInValue.equals(ANGLE_GL_DRIVER_CHOICE_ANGLE)) {
-                return ANGLE_GL_DRIVER_CHOICE_ANGLE;
-            } else if (optInValue.equals(ANGLE_GL_DRIVER_CHOICE_NATIVE)) {
-                return ANGLE_GL_DRIVER_CHOICE_NATIVE;
+                // The application IS listed in the per-application settings list; and so use the
+                // setting--choosing the current system driver if the setting is "default"
+                String optInValue = optInValues.get(pkgIndex);
+                Log.v(
+                        TAG,
+                        "ANGLE Developer option for '"
+                                + packageName
+                                + "' "
+                                + "set to: '"
+                                + optInValue
+                                + "'");
+                if (optInValue.equals(ANGLE_GL_DRIVER_CHOICE_ANGLE)) {
+                    return ANGLE_GL_DRIVER_CHOICE_ANGLE;
+                } else if (optInValue.equals(ANGLE_GL_DRIVER_CHOICE_NATIVE)) {
+                    return ANGLE_GL_DRIVER_CHOICE_NATIVE;
+                }
             }
+            Log.v(TAG, packageName + " is not listed in per-application setting");
+        } else {
+            Log.e(TAG, "Global settings angle_gl_driver_selection_pkgs size does not equal to "
+                    + "size of angle_gl_driver_selection_values, which will be ignored: "
+                    + "number of packages: " + optInPackages.size() + ", "
+                    + "number of values: " + optInValues.size());
         }
-
-        Log.v(TAG, packageName + " is not listed in per-application setting");
 
         // Check the per-device allowlist shipped in the platform
-        String[] angleAllowListPackages =
-                context.getResources().getStringArray(R.array.config_angleAllowList);
-
-        String allowListPackageList = String.join(" ", angleAllowListPackages);
-        Log.v(TAG, "ANGLE allowlist from config: " + allowListPackageList);
-
+        Resources contextResource = context.getResources();
+        if (contextResource == null) {
+            Log.e(
+                    TAG,
+                    "Failed to get resources from application context, config_angleAllowList,"
+                        + " config_angleDenyList, config_angleGlobalDenyList,"
+                        + " config_angleForGamesEnabled will be ignored, returning DEFAULT driver"
+                        + " choice as a fallback");
+            return ANGLE_GL_DRIVER_CHOICE_DEFAULT;
+        }
+        final String[] angleAllowListPackages =
+                contextResource.getStringArray(R.array.config_angleAllowList);
+        final String allowListPackageList = String.join(" ", angleAllowListPackages);
+        if (DEBUG) {
+            Log.v(TAG, "ANGLE allowlist from config: " + allowListPackageList);
+        }
         for (String allowedPackage : angleAllowListPackages) {
             if (allowedPackage.equals(packageName)) {
                 Log.v(
@@ -488,12 +521,99 @@ public class GraphicsEnvironment {
                 return ANGLE_GL_DRIVER_CHOICE_ANGLE;
             }
         }
-        Log.v(
-                TAG,
-                packageName
-                        + " is not listed in ANGLE allowlist or settings, returning default");
 
-        // The user either chose default or an invalid value; go with the default driver.
+        // check the per-device denylist
+        final String[] deviceDenylist =
+                contextResource.getStringArray(R.array.config_angleDenyList);
+        if (DEBUG) {
+            Log.v(TAG, "ANGLE device denylist: " + Arrays.toString(deviceDenylist));
+        }
+        for (final String deniedPackage : deviceDenylist) {
+            if (deniedPackage.equals(packageName)) {
+                Log.v(TAG,
+                        packageName + " is listed in device ANGLE denylist, disabling ANGLE");
+                return ANGLE_GL_DRIVER_CHOICE_NATIVE;
+            }
+        }
+
+        final String[] globalDenylist =
+                contextResource.getStringArray(R.array.config_angleGlobalDenyList);
+        if (DEBUG) {
+            Log.v(TAG, "ANGLE global denylist: " + Arrays.toString(globalDenylist));
+        }
+        for (final String deniedPackage : globalDenylist) {
+            if (deniedPackage.equals(packageName)) {
+                Log.v(TAG,
+                        packageName + " is listed in global ANGLE denylist, disabling ANGLE");
+                return ANGLE_GL_DRIVER_CHOICE_NATIVE;
+            }
+        }
+
+        final List<String> dynamicDenylist = getGlobalSettingsString(
+                contentResolver, bundle, Settings.Global.ANGLE_DYNAMIC_DENYLIST);
+        if (DEBUG) {
+            Log.v(TAG, "ANGLE dynamic denylist: " + dynamicDenylist);
+        }
+        for (final String deniedPackage : dynamicDenylist) {
+            if (deniedPackage.equals(packageName)) {
+                Log.v(TAG, packageName
+                        + " is listed in dynamic ANGLE denylist, disabling ANGLE");
+                return ANGLE_GL_DRIVER_CHOICE_NATIVE;
+            }
+        }
+        if (applicationInfoWithMetaData.category == ApplicationInfo.CATEGORY_GAME) {
+            if (SystemProperties.getInt("debug.graphics.angle.force_enable_angle_for_games",
+                    0)
+                    == 1) {
+                // Force-enable ANGLE for games through local adb commands
+                if (DEBUG) {
+                    Log.v(TAG, "Force enabling ANGLE for game " + packageName
+                            + " on debug.graphics.angle.force_enable_angle_for_games = 1");
+                }
+                return ANGLE_GL_DRIVER_CHOICE_ANGLE;
+            }
+            try {
+                if (contextResource.getBoolean(R.bool.config_angleForGamesEnabled)) {
+                    if (DEBUG) {
+                        Log.v(TAG, "Enable ANGLE for game on config_angleForGamesEnabled=true");
+                    }
+                    return ANGLE_GL_DRIVER_CHOICE_ANGLE;
+                }
+            } catch (Resources.NotFoundException e) {
+                if (DEBUG) {
+                    Log.v(TAG, "config_angleForGamesEnabled not set");
+                }
+            }
+        }
+
+        if (applicationInfoWithMetaData.metaData != null
+                && applicationInfoWithMetaData.metaData.getBoolean(
+                METADATA_ANGLE_PREFER)) {
+            if (SystemProperties.getBoolean(PROPERTY_SOC_ET, false)) {
+                if (DEBUG) {
+                    Log.v(TAG, "Skip enabling ANGLE for essential tier device");
+                }
+            } else if (ActivityManager.isLowRamDeviceStatic()) {
+                if (DEBUG) {
+                    Log.v(TAG, "Skip enabling ANGLE for app " + packageName
+                            + " on low ram device");
+                }
+            } else if (SystemProperties.getInt("ro.vendor.api_level", 0) < 202604) {
+                if (DEBUG) {
+                    Log.v(TAG,
+                            "Skip enabling ANGLE for app " + packageName
+                                    + " on device where ro.vendor.api_level < 202604");
+                }
+            } else {
+                if (DEBUG) {
+                    Log.v(TAG, "Enable ANGLE for app " + packageName
+                            + " on app manifest opt-in");
+                }
+                return ANGLE_GL_DRIVER_CHOICE_ANGLE;
+            }
+        }
+
+        Log.v(TAG, "No special selections for ANGLE, returning default driver choice");
         return ANGLE_GL_DRIVER_CHOICE_DEFAULT;
     }
 
@@ -550,16 +670,24 @@ public class GraphicsEnvironment {
     /**
      * Determine whether ANGLE should be used, and if so, pass
      * down the necessary details to the C++ GraphicsEnv class via GraphicsEnv::setAngleInfo().
+     * <p>
+     * If ANGLE is the system driver or the various flags indicate it should be used, attempt to
+     * set up ANGLE from the APK first, so the updatable libraries are used. If APK setup fails,
+     * attempt to set up the system ANGLE. Return false if both fail.
      *
      * @param context - Context of the application.
      * @param bundle - Bundle of the application.
      * @param packageManager - PackageManager of the application process.
      * @param packageName - package name of the application.
-     * @return true: can set up to use ANGLE successfully.
-     *         false: can not set up to use ANGLE (not on allowlist, ANGLE not present, etc.)
+     * @return true: can set up to use ANGLE successfully. false: can not set up to use ANGLE (not
+     *     on allowlist, ANGLE not present, etc.)
      */
-    private boolean setupAngle(Context context, Bundle bundle, PackageManager packageManager,
-            String packageName) {
+    private boolean setupAngle(
+            Context context,
+            Bundle bundle,
+            PackageManager packageManager,
+            String packageName,
+            ApplicationInfo applicationInfoWithMetaData) {
 
         // There are three values involved in deciding whether to load ANGLE.
         // In order of precedence:
@@ -591,13 +719,20 @@ public class GraphicsEnvironment {
         // Perform a number of checks to decide if we should set up ANGLE
         boolean setupANGLE = false;
 
-        if (android.os.Flags.queryAngleChoiceFlag()) {
+        if (android.os.Flags.useQueryAngleChoice()) {
             // Check settings choice first, as the highest priority
-            final String settingsChoice = queryAngleChoice(context, bundle, packageName);
+            final String settingsChoice = queryAngleChoice(
+                    context,
+                    bundle,
+                    packageName,
+                    applicationInfoWithMetaData);
 
             if (settingsChoice.equals(ANGLE_GL_DRIVER_CHOICE_ANGLE)) {
-                 // If choice was ANGLE, we explicitly want to set it up
+                // If choice was ANGLE, we explicitly want to set it up
                 setupANGLE = true;
+                if (android.os.Flags.earlyInitEglDriver()) {
+                    mForceEGLEarlyLoad = true;
+                }
 
             } else if (settingsChoice.equals(ANGLE_GL_DRIVER_CHOICE_NATIVE)) {
                 // If choice was NATIVE, we only check the readonly value
@@ -606,6 +741,9 @@ public class GraphicsEnvironment {
                 if (!setupANGLE) {
                     // We are using readonly choice and it is not ANGLE, inform the loader
                     nativeSetAngleInfo("", true, packageName, null);
+                }
+                if (android.os.Flags.earlyInitEglDriver()) {
+                    mForceEGLEarlyLoad = true;
                 }
 
             } else if (settingsChoice.equals(ANGLE_GL_DRIVER_CHOICE_DEFAULT)) {
@@ -618,9 +756,12 @@ public class GraphicsEnvironment {
                     // No persist choice, so check readonly
                     setupANGLE = SystemProperties.get(PROPERTY_RO_HARDWARE_EGL)
                                         .equals(ANGLE_DRIVER_NAME);
-                    if (!setupANGLE) {
-                        // We are using readonly choice and it is not ANGLE, inform the loader
-                        nativeSetAngleInfo("", true, packageName, null);
+
+                    if (!android.os.Flags.doNotSetNativeDriverOptionForDefaultAngleQueryResult()) {
+                        if (!setupANGLE) {
+                            // We are using readonly choice and it is not ANGLE, inform the loader
+                            nativeSetAngleInfo("", true, packageName, null);
+                        }
                     }
                 }
 
@@ -636,7 +777,11 @@ public class GraphicsEnvironment {
 
             // The ANGLE choice only makes sense if ANGLE is not the system driver.
             if (!eglDriverName.equals(ANGLE_DRIVER_NAME)) {
-                final String angleChoice = queryAngleChoice(context, bundle, packageName);
+                final String angleChoice = queryAngleChoice(
+                        context,
+                        bundle,
+                        packageName,
+                        applicationInfoWithMetaData);
                 if (angleChoice.equals(ANGLE_GL_DRIVER_CHOICE_DEFAULT)) {
                     return false;
                 }
@@ -692,21 +837,32 @@ public class GraphicsEnvironment {
             }
         }
 
-        // Otherwise, check to see if ANGLE is properly installed
-        if (angleInfo == null) {
-            anglePkgName = getAnglePackageName(packageManager);
-            if (TextUtils.isEmpty(anglePkgName)) {
+        if (android.os.Flags.removeSetupAngleFromSettingsApk()) {
+            if (angleInfo == null) {
+                Log.v(
+                        TAG,
+                        "No ANGLE debug package found. Loading ANGLE libraries from ANGLE Settings"
+                            + " apk is deprecated in Android 17. ANGLE in system will be loaded");
                 return false;
             }
+        } else {
+            // Otherwise, check to see if ANGLE is properly installed
+            if (angleInfo == null) {
+                anglePkgName = getAnglePackageName(packageManager);
+                if (TextUtils.isEmpty(anglePkgName)) {
+                    return false;
+                }
 
-            Log.v(TAG, "ANGLE package enabled: " + anglePkgName);
-            try {
-                // Production ANGLE libraries must be pre-installed as a system app
-                angleInfo = packageManager.getApplicationInfo(anglePkgName,
-                        PackageManager.MATCH_SYSTEM_ONLY);
-            } catch (PackageManager.NameNotFoundException e) {
-                Log.v(TAG, "ANGLE package '" + anglePkgName + "' not installed");
-                return false;
+                Log.v(TAG, "ANGLE package enabled: " + anglePkgName);
+                try {
+                    // Production ANGLE libraries must be pre-installed as a system app
+                    angleInfo =
+                            packageManager.getApplicationInfo(
+                                    anglePkgName, PackageManager.MATCH_SYSTEM_ONLY);
+                } catch (PackageManager.NameNotFoundException e) {
+                    Log.v(TAG, "ANGLE package '" + anglePkgName + "' not installed");
+                    return false;
+                }
             }
         }
 
@@ -985,6 +1141,9 @@ public class GraphicsEnvironment {
         setGpuStats(driverPackageName, driverPackageInfo.versionName, driverAppInfo.longVersionCode,
                 Long.parseLong(driverBuildTime.substring(1)), packageName, 0);
 
+        if (android.os.Flags.earlyInitEglDriver()) {
+            mForceEGLEarlyLoad = true;
+        }
         return true;
     }
 
@@ -1042,4 +1201,5 @@ public class GraphicsEnvironment {
      * Then the app process is allowed to send stats to GpuStats module.
      */
     public static native void hintActivityLaunch();
+    private static native void nativeEarlyInitEgl();
 }

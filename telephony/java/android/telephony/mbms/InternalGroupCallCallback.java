@@ -16,11 +16,12 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.os.Binder;
 
 import java.util.concurrent.Executor;
 
-/** @hide */
+@Hide
 public class InternalGroupCallCallback extends IGroupCallCallback.Stub {
     private final GroupCallCallback mAppCallback;
     private final Executor mExecutor;

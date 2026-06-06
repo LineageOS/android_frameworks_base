@@ -19,9 +19,9 @@ package android.service.chooser;
 import android.graphics.Rect;
 import android.service.chooser.IChooserController;
 
-/** {@hide} */
+/** @hide */
 interface IChooserControllerCallback {
     oneway void registerChooserController(in IChooserController updater);
-    oneway void onBoundsChanged(in Rect size);
+    oneway void onBoundsChanged(in Rect bounds, in Rect defaultBounds);
     oneway void onClosed();
 }

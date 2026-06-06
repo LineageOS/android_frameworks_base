@@ -25,24 +25,24 @@ import androidx.annotation.WorkerThread
 import com.android.internal.annotations.GuardedBy
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.withIncreasedIndent
 import com.android.systemui.privacy.logging.PrivacyLogger
-import com.android.systemui.util.asIndenting
 import com.android.systemui.util.time.SystemClock
-import com.android.systemui.util.withIncreasedIndent
 import java.io.PrintWriter
 import javax.inject.Inject
 
-/**
- * Monitors the active media projection to update privacy items.
- */
+/** Monitors the active media projection to update privacy items. */
 @SysUISingleton
-class MediaProjectionPrivacyItemMonitor @Inject constructor(
+class MediaProjectionPrivacyItemMonitor
+@Inject
+constructor(
     private val mediaProjectionManager: MediaProjectionManager,
     private val packageManager: PackageManager,
     private val privacyConfig: PrivacyConfig,
     @Background private val bgHandler: Handler,
     private val systemClock: SystemClock,
-    private val logger: PrivacyLogger
+    private val logger: PrivacyLogger,
 ) : PrivacyItemMonitor {
 
     companion object {
@@ -52,40 +52,38 @@ class MediaProjectionPrivacyItemMonitor @Inject constructor(
 
     private val lock = Any()
 
-    @GuardedBy("lock")
-    private var callback: PrivacyItemMonitor.Callback? = null
+    @GuardedBy("lock") private var callback: PrivacyItemMonitor.Callback? = null
 
-    @GuardedBy("lock")
-    private var mediaProjectionAvailable = privacyConfig.mediaProjectionAvailable
-    @GuardedBy("lock")
-    private var listening = false
+    @GuardedBy("lock") private var mediaProjectionAvailable = privacyConfig.mediaProjectionAvailable
+    @GuardedBy("lock") private var listening = false
 
-    @GuardedBy("lock")
-    private val privacyItems = mutableListOf<PrivacyItem>()
+    @GuardedBy("lock") private val privacyItems = mutableListOf<PrivacyItem>()
 
-    private val optionsCallback = object : PrivacyConfig.Callback {
-        override fun onFlagMediaProjectionChanged(flag: Boolean) {
-            synchronized(lock) {
-                mediaProjectionAvailable = privacyConfig.mediaProjectionAvailable
-                setListeningStateLocked()
+    private val optionsCallback =
+        object : PrivacyConfig.Callback {
+            override fun onFlagMediaProjectionChanged(flag: Boolean) {
+                synchronized(lock) {
+                    mediaProjectionAvailable = privacyConfig.mediaProjectionAvailable
+                    setListeningStateLocked()
+                }
+                dispatchOnPrivacyItemsChanged()
             }
-            dispatchOnPrivacyItemsChanged()
-        }
-    }
-
-    private val mediaProjectionCallback = object : MediaProjectionManager.Callback() {
-        @WorkerThread
-        override fun onStart(info: MediaProjectionInfo) {
-            synchronized(lock) { onMediaProjectionStartedLocked(info) }
-            dispatchOnPrivacyItemsChanged()
         }
 
-        @WorkerThread
-        override fun onStop(info: MediaProjectionInfo) {
-            synchronized(lock) { onMediaProjectionStoppedLocked(info) }
-            dispatchOnPrivacyItemsChanged()
+    private val mediaProjectionCallback =
+        object : MediaProjectionManager.Callback() {
+            @WorkerThread
+            override fun onStart(info: MediaProjectionInfo) {
+                synchronized(lock) { onMediaProjectionStartedLocked(info) }
+                dispatchOnPrivacyItemsChanged()
+            }
+
+            @WorkerThread
+            override fun onStop(info: MediaProjectionInfo) {
+                synchronized(lock) { onMediaProjectionStoppedLocked(info) }
+                dispatchOnPrivacyItemsChanged()
+            }
         }
-    }
 
     init {
         privacyConfig.addCallback(optionsCallback)
@@ -93,15 +91,11 @@ class MediaProjectionPrivacyItemMonitor @Inject constructor(
     }
 
     override fun startListening(callback: PrivacyItemMonitor.Callback) {
-        synchronized(lock) {
-            this.callback = callback
-        }
+        synchronized(lock) { this.callback = callback }
     }
 
     override fun stopListening() {
-        synchronized(lock) {
-            this.callback = null
-        }
+        synchronized(lock) { this.callback = null }
     }
 
     @GuardedBy("lock")
@@ -133,7 +127,10 @@ class MediaProjectionPrivacyItemMonitor @Inject constructor(
 
     private fun logItemActive(item: PrivacyItem, active: Boolean) {
         logger.logUpdatedItemFromMediaProjection(
-                item.application.uid, item.application.packageName, active)
+            item.application.uid,
+            item.application.packageName,
+            active,
+        )
     }
 
     /**
@@ -143,8 +140,11 @@ class MediaProjectionPrivacyItemMonitor @Inject constructor(
     private fun setListeningStateLocked() {
         val shouldListen = mediaProjectionAvailable
         if (DEBUG) {
-            Log.d(TAG, "shouldListen=$shouldListen, " +
-                    "mediaProjectionAvailable=$mediaProjectionAvailable")
+            Log.d(
+                TAG,
+                "shouldListen=$shouldListen, " +
+                    "mediaProjectionAvailable=$mediaProjectionAvailable",
+            )
         }
         if (listening == shouldListen) {
             return
@@ -180,9 +180,7 @@ class MediaProjectionPrivacyItemMonitor @Inject constructor(
         if (DEBUG) Log.d(TAG, "dispatchOnPrivacyItemsChanged")
         val cb = synchronized(lock) { callback }
         if (cb != null) {
-            bgHandler.post {
-                cb.onPrivacyItemsChanged()
-            }
+            bgHandler.post { cb.onPrivacyItemsChanged() }
         }
     }
 

@@ -17,6 +17,7 @@
 package android.hardware.radio;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,7 +38,6 @@ import java.util.concurrent.Executor;
  *
  * Obtain a RadioTuner interface by calling {@link RadioManager#openTuner(int,
  * RadioManager.BandConfig, boolean, RadioTuner.Callback, Handler)}.
- * @hide
  */
 @SystemApi
 public abstract class RadioTuner {
@@ -652,9 +652,8 @@ public abstract class RadioTuner {
 
     /**
      *  Tuning operation result types
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "TUNER_RESULT_" }, value = {
             TUNER_RESULT_OK,
             TUNER_RESULT_INTERNAL_ERROR,

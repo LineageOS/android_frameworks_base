@@ -17,6 +17,7 @@
 package com.android.systemui.media.remedia.ui.compose
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.OverscrollEffect
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.layout.Box
@@ -25,11 +26,14 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.withoutVisualEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerType
@@ -42,6 +46,7 @@ import com.android.compose.gesture.NestedDraggable
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffect
 import com.android.compose.gesture.nestedDraggable
+import kotlin.math.sign
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -61,6 +66,7 @@ fun SwipeToReveal(
     revealedContent: @Composable BoxScope.(revealAmount: () -> Float) -> Unit,
     isSwipingEnabled: Boolean,
     modifier: Modifier = Modifier,
+    canShowRevealContent: () -> Boolean = { true },
 ) {
     // This composable supports an overscroll effect, to make it possible for the user to
     // "stretch" the UI when the side is fully revealed but the user keeps trying to reveal it
@@ -85,40 +91,44 @@ fun SwipeToReveal(
         revealedContentBoxWidth.value.toFloat()
     }
 
+    val currentCanShowRevealContent by rememberUpdatedState(canShowRevealContent)
+    LaunchedEffect(Unit) {
+        snapshotFlow { currentCanShowRevealContent() }
+            .collect { canShow ->
+                if (!canShow && revealedContentDragController.offset != 0f) {
+                    revealedContentDragController.reset()
+                }
+            }
+    }
+
     Box(
         modifier =
-            modifier
-                .nestedDraggable(
-                    enabled = isSwipingEnabled,
-                    draggable =
-                        remember {
-                            object : NestedDraggable {
-                                override fun onDragStarted(
-                                    position: Offset,
-                                    sign: Float,
-                                    pointersDown: Int,
-                                    pointerType: PointerType?,
-                                ): NestedDraggable.Controller {
-                                    return revealedContentDragController
-                                }
-
-                                override fun shouldConsumeNestedPostScroll(sign: Float): Boolean {
-                                    return revealedContentDragController.shouldConsumePostScrolls(
-                                        sign
-                                    )
-                                }
-
-                                override fun shouldConsumeNestedPreScroll(sign: Float): Boolean {
-                                    return revealedContentDragController.shouldConsumePreScrolls(
-                                        sign
-                                    )
-                                }
+            modifier.nestedDraggable(
+                enabled = isSwipingEnabled && currentCanShowRevealContent(),
+                draggable =
+                    remember {
+                        object : NestedDraggable {
+                            override fun onDragStarted(
+                                position: Offset,
+                                sign: Float,
+                                pointersDown: Int,
+                                pointerType: PointerType?,
+                            ): NestedDraggable.Controller {
+                                return revealedContentDragController
                             }
-                        },
-                    orientation = Orientation.Horizontal,
-                    overscrollEffect = revealedContentEffect.withoutVisualEffect(),
-                )
-                .overscroll(revealedContentEffect)
+
+                            override fun shouldConsumeNestedPostScroll(sign: Float): Boolean {
+                                return revealedContentDragController.shouldConsumePostScrolls(sign)
+                            }
+
+                            override fun shouldConsumeNestedPreScroll(sign: Float): Boolean {
+                                return revealedContentDragController.shouldConsumePreScrolls(sign)
+                            }
+                        }
+                    },
+                orientation = Orientation.Horizontal,
+                overscrollEffect = revealedContentEffect.withoutVisualEffect(),
+            )
     ) {
         val density = LocalDensity.current
 
@@ -131,11 +141,11 @@ fun SwipeToReveal(
             return revealedContentDragController.offset +
                 OffsetOverscrollEffect.computeOffset(
                     density,
-                    foregroundContentEffect.overscrollDistance,
+                    foregroundContentEffect.rawDistance.value,
                 ) +
                 OffsetOverscrollEffect.computeOffset(
                     density,
-                    revealedContentEffect.overscrollDistance,
+                    revealedContentEffect.rawDistance.value,
                 )
         }
 
@@ -176,8 +186,9 @@ fun SwipeToReveal(
         Box(
             modifier =
                 Modifier.absoluteOffset {
-                    IntOffset(revealedContentDragController.offset.fastRoundToInt(), y = 0)
-                }
+                        IntOffset(revealedContentDragController.offset.fastRoundToInt(), y = 0)
+                    }
+                    .overscroll(revealedContentEffect)
         ) {
             foregroundContent(foregroundContentEffect)
         }
@@ -201,11 +212,18 @@ private class RevealedContentDragController(
     private var range = 0f..1f
     private var shouldConsumePreScrolls by mutableStateOf(false)
 
-    override val autoStopNestedDrags: Boolean
-        get() = true
+    override var autoStopNestedDrags = false
 
     val offset: Float
         get() = offsetAnimatable.value
+
+    suspend fun reset() {
+        lastTarget = 0f
+        shouldConsumePreScrolls = false
+        autoStopNestedDrags = false
+        range = 0f..1f
+        offsetAnimatable.animateTo(0f, animationSpec = tween())
+    }
 
     fun shouldConsumePreScrolls(sign: Float): Boolean {
         if (!shouldConsumePreScrolls) return false
@@ -224,13 +242,12 @@ private class RevealedContentDragController(
     }
 
     fun shouldConsumePostScrolls(sign: Float): Boolean {
-        val max = maxBound()
-        if (sign > 0f && lastTarget < max) {
+        if (sign > 0f) {
             range = 0f..maxBound()
             return true
         }
 
-        if (sign < 0f && lastTarget > -max) {
+        if (sign < 0f) {
             range = -maxBound()..0f
             return true
         }
@@ -239,6 +256,8 @@ private class RevealedContentDragController(
     }
 
     override fun onDrag(delta: Float): Float {
+        autoStopNestedDrags =
+            lastTarget >= 0f && delta.sign < 0f || lastTarget <= 0f && delta.sign > 0f
         val previousTarget = lastTarget
         lastTarget = (lastTarget + delta).fastCoerceIn(range.start, range.endInclusive)
         val newTarget = lastTarget
@@ -258,6 +277,7 @@ private class RevealedContentDragController(
         val newTarget = lastTarget
 
         scope.launch { offsetAnimatable.animateTo(newTarget) }
+
         return velocity
     }
 }

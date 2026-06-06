@@ -16,11 +16,9 @@
 
 package com.android.systemui.mediaprojection.permission
 
-import android.app.AlertDialog
 import android.hardware.display.DisplayManager
 import android.hardware.display.displayManager
 import android.media.projection.MediaProjectionConfig
-import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -32,15 +30,13 @@ import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.media.projection.flags.Flags.FLAG_MEDIA_PROJECTION_CONNECTED_DISPLAY
-import com.android.media.projection.flags.Flags.FLAG_MEDIA_PROJECTION_CONNECTED_DISPLAY_SCREEN_SHARING
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.phone.AlertDialogWithDelegate
 import com.android.systemui.statusbar.phone.SystemUIDialog
+import com.android.systemui.statusbar.phone.systemUIDialogDotFactory
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.assertEquals
@@ -64,10 +60,12 @@ class ShareToAppPermissionDialogDelegateTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val testScope = kosmos.testScope
     private val displayManager = kosmos.displayManager
+    private val systemUIDialogDotFactory
+        get() = kosmos.systemUIDialogDotFactory
 
     @get:Rule val checkFlagRule: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
 
-    private lateinit var dialog: AlertDialog
+    private lateinit var dialog: SystemUIDialog
 
     private val appName = "Test App"
 
@@ -77,8 +75,6 @@ class ShareToAppPermissionDialogDelegateTest : SysuiTestCase() {
         R.string.media_projection_entry_app_permission_dialog_option_text_entire_screen
     private val resIdDisplay =
         R.string.screen_share_permission_dialog_option_text_entire_screen_for_display
-    private val resIdSingleAppDisabled =
-        R.string.media_projection_entry_app_permission_dialog_single_app_disabled
     private val resIdSingleAppNotSupported =
         R.string.media_projection_entry_app_permission_dialog_single_app_not_supported
 
@@ -108,28 +104,6 @@ class ShareToAppPermissionDialogDelegateTest : SysuiTestCase() {
     }
 
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_MEDIA_PROJECTION_GREY_ERROR_TEXT)
-    fun showDialog_disableSingleApp() {
-        setUpAndShowDialog(
-            mediaProjectionConfig = MediaProjectionConfig.createConfigForDefaultDisplay()
-        )
-
-        val spinner = dialog.requireViewById<Spinner>(R.id.screen_share_mode_options)
-        val secondOptionWarningText =
-            spinner.adapter
-                .getDropDownView(1, null, spinner)
-                .findViewById<TextView>(android.R.id.text2)
-                ?.text
-
-        // check that the first option is full screen and enabled
-        assertEquals(context.getString(resIdFullScreen), spinner.selectedItem)
-
-        // check that the second option is single app and disabled
-        assertEquals(context.getString(resIdSingleAppDisabled, appName), secondOptionWarningText)
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_MEDIA_PROJECTION_GREY_ERROR_TEXT)
     fun showDialog_disableSingleApp_appNotSupported() {
         setUpAndShowDialog(
             mediaProjectionConfig = MediaProjectionConfig.createConfigForDefaultDisplay()
@@ -204,10 +178,7 @@ class ShareToAppPermissionDialogDelegateTest : SysuiTestCase() {
     }
 
     @Test
-    @RequiresFlagsEnabled(
-        FLAG_MEDIA_PROJECTION_CONNECTED_DISPLAY,
-        FLAG_MEDIA_PROJECTION_CONNECTED_DISPLAY_SCREEN_SHARING,
-    )
+    @RequiresFlagsEnabled(FLAG_MEDIA_PROJECTION_CONNECTED_DISPLAY)
     fun connectedDisplayShown() {
         testScope.runTest {
             context.addMockSystemService(DisplayManager::class.java, displayManager)
@@ -233,7 +204,7 @@ class ShareToAppPermissionDialogDelegateTest : SysuiTestCase() {
                     .map { spinner.adapter.getDropDownView(it, null, spinner) }
                     .mapNotNull { it.findViewById<TextView>(android.R.id.text1)?.text }
 
-            // check that the first option is single app and enabled
+            // check that the list contains the connected display (type EXTERNAL)
             assertThat(optionsText).contains(context.getString(resIdDisplay, "Connected Display"))
         }
     }
@@ -252,9 +223,10 @@ class ShareToAppPermissionDialogDelegateTest : SysuiTestCase() {
                 overrideDisableSingleAppOption,
                 hostUid = 12345,
                 mediaProjectionMetricsLogger = mock<MediaProjectionMetricsLogger>(),
+                systemUIDialogFactory = systemUIDialogDotFactory,
             )
 
-        dialog = AlertDialogWithDelegate(context, R.style.Theme_SystemUI_Dialog, delegate)
+        dialog = systemUIDialogDotFactory.create(delegate, context)
         SystemUIDialog.applyFlags(dialog)
         SystemUIDialog.setDialogSize(dialog)
 

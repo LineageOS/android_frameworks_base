@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.LayoutRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -81,8 +82,8 @@ public abstract class LayoutInflater {
 
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * {@hide}
      */
+    @Hide
     // TODO(b/182007470): Use @ConfigurationContext instead
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     @UiContext
@@ -363,8 +364,9 @@ public abstract class LayoutInflater {
     }
 
     /**
-     * @hide for use by framework
+     * for use by framework
      */
+    @Hide
     @UnsupportedAppUsage
     public void setPrivateFactory(Factory2 factory) {
         if (mPrivateFactory == null) {
@@ -927,14 +929,13 @@ public abstract class LayoutInflater {
      * of the general view creation logic, and thus may return {@code null} for some tags. This
      * method is used by {@link LayoutInflater#inflate} in creating {@code View} objects.
      *
-     * @hide originally for internal use by precompiled layouts, which have since been removed.
-     *
      * @param parent the parent view, used to inflate layout params
      * @param name the name of the XML tag used to define the view
      * @param context the inflation context for the view, typically the
      *                {@code parent} or base layout inflater context
      * @param attrs the attribute set for the XML tag used to define the view
      */
+    @Hide
     @UnsupportedAppUsage(trackingBug = 122360734)
     @Nullable
     public final View tryCreateView(@Nullable View parent, @NonNull String name,

@@ -176,6 +176,33 @@ class HearingDevicesInputRoutingControllerTest : SysuiTestCase() {
     }
 
     @Test
+    fun isInputRoutingControlAvailable_validInput_supportHapProfile_bleHearingAid_returnTrue() {
+        testScope.runTest {
+            val mockInfoAddress =
+                arrayOf(mockTestAddressInfo(TEST_ADDRESS, AudioDeviceInfo.TYPE_BLE_HEARING_AID))
+            cachedDevice.stub {
+                on { address } doReturn TEST_ADDRESS
+                on { profiles } doReturn listOf(hapClientProfile)
+            }
+            audioManager.stub {
+                on { getDevices(AudioManager.GET_DEVICES_INPUTS) } doReturn mockInfoAddress
+            }
+
+            var result: Boolean? = null
+            underTest.isInputRoutingControlAvailable(
+                object : InputRoutingControlAvailableCallback {
+                    override fun onResult(available: Boolean) {
+                        result = available
+                    }
+                }
+            )
+
+            runCurrent()
+            assertThat(result).isTrue()
+        }
+    }
+
+    @Test
     fun selectInputRouting_builtinMic_setMicrophonePreferredForCallsFalse() {
         underTest.selectInputRouting(
             HearingDevicesInputRoutingController.InputRoutingValue.BUILTIN_MIC.ordinal
@@ -184,10 +211,14 @@ class HearingDevicesInputRoutingControllerTest : SysuiTestCase() {
         verify(btDevice).isMicrophonePreferredForCalls = false
     }
 
-    private fun mockTestAddressInfo(address: String): AudioDeviceInfo {
+    private fun mockTestAddressInfo(
+        address: String,
+        // TODO: b/370812132 - Need to update to TYPE_BLE_HEARING_AID
+        type: Int = AudioDeviceInfo.TYPE_BLE_HEADSET,
+    ): AudioDeviceInfo {
         val info: AudioDeviceInfo = mock()
         info.stub {
-            on { type } doReturn AudioDeviceInfo.TYPE_BLE_HEADSET
+            on { this.type } doReturn type
             on { this.address } doReturn address
         }
 

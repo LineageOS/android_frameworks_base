@@ -18,20 +18,37 @@ package com.android.systemui.demomode.dagger;
 
 import android.content.Context;
 
+import com.android.systemui.CoreStartable;
 import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.demomode.DemoModeController;
+import com.android.systemui.demomode.domain.interactor.DemoModeInteractor;
+import com.android.systemui.demomode.domain.interactor.DemoModeInteractorImpl;
 import com.android.systemui.dump.DumpManager;
 import com.android.systemui.util.settings.GlobalSettings;
 
+import dagger.Binds;
 import dagger.Module;
 import dagger.Provides;
+import dagger.multibindings.ClassKey;
+import dagger.multibindings.IntoMap;
 
 /**
  * Dagger module providing {@link DemoModeController}
  */
 @Module
 public abstract class DemoModeModule {
+    /** */
+    @Binds
+    @SysUISingleton
+    public abstract DemoModeInteractor bindDemoModeInteractor(DemoModeInteractorImpl impl);
+
+    /** */
+    @Binds
+    @IntoMap
+    @ClassKey(DemoModeInteractorImpl.class)
+    public abstract CoreStartable bindDemoModeCoreStartable(DemoModeInteractorImpl impl);
+
     /** Provides DemoModeController */
     @Provides
     @SysUISingleton

@@ -17,6 +17,9 @@
 package com.android.systemui.screenshot.ui.binder
 
 import android.view.View
+import android.view.View.AccessibilityDelegate
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -58,6 +61,16 @@ class ActionButtonViewBinder @Inject constructor() {
         }
         view.tag = viewModel.id
         view.contentDescription = viewModel.appearance.description
+        view.accessibilityDelegate =
+            object : AccessibilityDelegate() {
+                override fun onInitializeAccessibilityNodeInfo(
+                    host: View,
+                    info: AccessibilityNodeInfo,
+                ) {
+                    super.onInitializeAccessibilityNodeInfo(host, info)
+                    info.className = Button::class.java.name
+                }
+            }
         view.visibility = View.VISIBLE
         view.alpha = 1f
     }

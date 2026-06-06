@@ -22,7 +22,7 @@ import android.content.pm.ActivityInfo
 import android.graphics.Rect
 import com.android.wm.shell.desktopmode.CaptionState
 import com.android.wm.shell.desktopmode.education.data.WindowingEducationProto
-import com.android.wm.shell.windowdecor.viewholder.AppHandleIdentifier
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleIdentifier
 import org.mockito.kotlin.mock
 
 /**
@@ -34,7 +34,6 @@ fun createAppHandleState(
     runningTaskInfo: RunningTaskInfo = createTaskInfo(),
     isHandleMenuExpanded: Boolean = false,
     globalAppHandleBounds: Rect = Rect(),
-    isCapturedLinkAvailable: Boolean = false,
     appHandleIdentifier: AppHandleIdentifier = mock(),
     isFocused: Boolean = true,
 ): CaptionState.AppHandle =
@@ -42,7 +41,6 @@ fun createAppHandleState(
         runningTaskInfo = runningTaskInfo,
         isHandleMenuExpanded = isHandleMenuExpanded,
         globalAppHandleBounds = globalAppHandleBounds,
-        isCapturedLinkAvailable = isCapturedLinkAvailable,
         appHandleIdentifier = appHandleIdentifier,
         isFocused = isFocused,
     )
@@ -56,15 +54,13 @@ fun createAppHeaderState(
     runningTaskInfo: RunningTaskInfo = createTaskInfo(),
     isHeaderMenuExpanded: Boolean = false,
     globalAppChipBounds: Rect = Rect(),
-    isCapturedLinkAvailable: Boolean = false,
     isFocused: Boolean = true,
 ): CaptionState.AppHeader =
     CaptionState.AppHeader(
         runningTaskInfo = runningTaskInfo,
         isHeaderMenuExpanded = isHeaderMenuExpanded,
         globalAppChipBounds = globalAppChipBounds,
-        isCapturedLinkAvailable = isCapturedLinkAvailable,
-        isFocused = isFocused
+        isFocused = isFocused,
     )
 
 /**
@@ -77,8 +73,8 @@ fun createTaskInfo(
     runningTaskPackageName: String = GMAIL_PACKAGE_NAME,
 ): RunningTaskInfo =
     RunningTaskInfo().apply {
-      configuration.windowConfiguration.windowingMode = deviceWindowingMode
-      topActivityInfo = ActivityInfo().apply { packageName = runningTaskPackageName }
+        configuration.windowConfiguration.windowingMode = deviceWindowingMode
+        topActivityInfo = ActivityInfo().apply { packageName = runningTaskPackageName }
     }
 
 /**
@@ -97,20 +93,25 @@ fun createWindowingEducationProto(
 ): WindowingEducationProto =
     WindowingEducationProto.newBuilder()
         .apply {
-          if (appHandleHintViewedTimestampMillis != null) {
-            setAppHandleHintViewedTimestampMillis(appHandleHintViewedTimestampMillis)
-          }
-          if (appHandleHintUsedTimestampMillis != null) {
-            setAppHandleHintUsedTimestampMillis(appHandleHintUsedTimestampMillis)
-          }
-          if (enterDesktopModeHintViewedTimestampMillis != null) {
-              setEnterDesktopModeHintViewedTimestampMillis(enterDesktopModeHintViewedTimestampMillis)
-          }
-          if (exitDesktopModeHintViewedTimestampMillis != null) {
-              setExitDesktopModeHintViewedTimestampMillis(exitDesktopModeHintViewedTimestampMillis)
-          }
-          setAppHandleEducation(
-              createAppHandleEducationProto(appUsageStats, appUsageStatsLastUpdateTimestampMillis))
+            if (appHandleHintViewedTimestampMillis != null) {
+                setAppHandleHintViewedTimestampMillis(appHandleHintViewedTimestampMillis)
+            }
+            if (appHandleHintUsedTimestampMillis != null) {
+                setAppHandleHintUsedTimestampMillis(appHandleHintUsedTimestampMillis)
+            }
+            if (enterDesktopModeHintViewedTimestampMillis != null) {
+                setEnterDesktopModeHintViewedTimestampMillis(
+                    enterDesktopModeHintViewedTimestampMillis
+                )
+            }
+            if (exitDesktopModeHintViewedTimestampMillis != null) {
+                setExitDesktopModeHintViewedTimestampMillis(
+                    exitDesktopModeHintViewedTimestampMillis
+                )
+            }
+            setAppHandleEducation(
+                createAppHandleEducationProto(appUsageStats, appUsageStatsLastUpdateTimestampMillis)
+            )
         }
         .build()
 
@@ -122,14 +123,14 @@ fun createWindowingEducationProto(
  */
 fun createAppHandleEducationProto(
     appUsageStats: Map<String, Int>? = null,
-    appUsageStatsLastUpdateTimestampMillis: Long? = null
+    appUsageStatsLastUpdateTimestampMillis: Long? = null,
 ): WindowingEducationProto.AppHandleEducation =
     WindowingEducationProto.AppHandleEducation.newBuilder()
         .apply {
-          if (appUsageStats != null) putAllAppUsageStats(appUsageStats)
-          if (appUsageStatsLastUpdateTimestampMillis != null) {
-            setAppUsageStatsLastUpdateTimestampMillis(appUsageStatsLastUpdateTimestampMillis)
-          }
+            if (appUsageStats != null) putAllAppUsageStats(appUsageStats)
+            if (appUsageStatsLastUpdateTimestampMillis != null) {
+                setAppUsageStatsLastUpdateTimestampMillis(appUsageStatsLastUpdateTimestampMillis)
+            }
         }
         .build()
 

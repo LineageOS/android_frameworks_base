@@ -16,7 +16,6 @@
 
 package com.android.server.wallpaper;
 
-import static android.app.Flags.liveWallpaperContentHandling;
 import static android.app.WallpaperManager.FLAG_LOCK;
 import static android.app.WallpaperManager.ORIENTATION_UNKNOWN;
 
@@ -131,7 +130,11 @@ class WallpaperData {
     boolean mIsColorExtractedFromDim;
 
     /**
-     * List of callbacks registered they should each be notified when the wallpaper is changed.
+     * List of callbacks notified when the wallpaper is changed.
+     * <p>
+     * When WallpaperManager.getBitmap or similar APIs are called, WallpaperManager will cache the
+     * result for the calling process and register a callback here. When the wallpaper changes,
+     * the callbacks are triggered to clear the cache of these processes.
      */
     RemoteCallbackList<IWallpaperManagerCallback> callbacks = new RemoteCallbackList<>();
 
@@ -163,15 +166,12 @@ class WallpaperData {
         SWITCH_WALLPAPER_FAILURE,
         SWITCH_WALLPAPER_SWITCH_USER,
         SWITCH_WALLPAPER_UNLOCK_USER,
+        SWITCH_WALLPAPER_DELAYED,
     }
 
     // Context in which this wallpaper was bound. Intended for use in resolving b/301073479 but may
     // be useful after the issue is resolved as well.
     BindSource mBindSource = BindSource.UNKNOWN;
-
-    // map of which -> File
-    private final SparseArray<File> mWallpaperFiles = new SparseArray<>();
-    private final SparseArray<File> mCropFiles = new SparseArray<>();
 
     /**
      * Mapping of {@link ScreenOrientation} -> crop hint. The crop hints are relative to the
@@ -185,8 +185,12 @@ class WallpaperData {
      */
     int mOrientationWhenSet = ORIENTATION_UNKNOWN;
 
+    /** Default component name used before a component is set at boot time  */
+    static final ComponentName NO_COMPONENT = new ComponentName("", "");
+
     /** Description of the current wallpaper */
-    private WallpaperDescription mDescription = new WallpaperDescription.Builder().build();
+    private WallpaperDescription mDescription = new WallpaperDescription.Builder()
+            .setComponent(NO_COMPONENT).build();
 
     WallpaperData(int userId, @SetWallpaperFlags int wallpaperType) {
         this.userId = userId;
@@ -214,48 +218,36 @@ class WallpaperData {
         this.allowBackup = source.allowBackup;
         this.primaryColors = source.primaryColors;
         this.mWallpaperDimAmount = source.mWallpaperDimAmount;
+        // NB: this is a shallow copy of the connection. The caller is responsible for updating
+        // fields in the connection as needed, particularly its mWallpaper field. This is preferable
+        // to updating mWallpaper here, which has side effects (see b/447140523).
         this.connection = source.connection;
-        if (liveWallpaperContentHandling()) {
-            this.setDescription(source.getDescription());
-        }
-        if (this.connection != null) {
-            this.connection.mWallpaper = this;
-        }
+        this.setDescription(source.getDescription());
     }
 
     File getWallpaperFile() {
         String fileName = mWhich == FLAG_LOCK ? WALLPAPER_LOCK_ORIG : WALLPAPER;
-        return getFile(mWallpaperFiles, fileName);
+        return new File(getWallpaperDir(userId), fileName);
     }
 
     File getCropFile() {
         String fileName = mWhich == FLAG_LOCK ? WALLPAPER_LOCK_CROP : WALLPAPER_CROP;
-        return getFile(mCropFiles, fileName);
+        return new File(getWallpaperDir(userId), fileName);
     }
 
-    private File getFile(SparseArray<File> map, String fileName) {
-        File result = map.get(mWhich);
-        if (result == null) {
-            result = new File(getWallpaperDir(userId), fileName);
-            map.put(userId, result);
+    @NonNull
+    ComponentName getComponent() {
+        if (mDescription.getComponent() == null) {
+            // This should be impossible since all methods of setting the component enforce
+            // non-nullity, but this gets rid of a linter error.
+            throw new IllegalStateException("WallpaperDescription component must not be null");
         }
-        return result;
-    }
-
-    @NonNull ComponentName getComponent() {
-        if (liveWallpaperContentHandling()) {
-            return mDescription.getComponent();
-        } else {
-            return mWallpaperComponent;
-        }
+        return mDescription.getComponent();
     }
 
     void setComponent(@NonNull ComponentName componentName) {
-        if (liveWallpaperContentHandling()) {
-            throw new IllegalStateException(
-                    "Use \"setDescription\" when content handling is enabled");
-        }
-        this.mWallpaperComponent = componentName;
+        throw new IllegalStateException(
+                "Use \"setDescription\" when content handling is enabled");
     }
 
     @NonNull WallpaperDescription getDescription() {
@@ -263,10 +255,6 @@ class WallpaperData {
     }
 
     void setDescription(@NonNull WallpaperDescription description) {
-        if (!liveWallpaperContentHandling()) {
-            throw new IllegalStateException(
-                    "Use \"setContent\" when content handling is disabled");
-        }
         if (description == null) {
             throw new IllegalArgumentException("WallpaperDescription must not be null");
         }

@@ -1,0 +1,95 @@
+// Copyright (C) 2025 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
+}
+
+java_library {
+    name: "com.android.systemui.brightness_api",
+    defaults: ["sysui_api"],
+
+    static_libs: [
+        "androidx.annotation_annotation",
+        "kotlinx_coroutines",
+        "com.android.systemui.util.kotlin",
+        "com.android.systemui.util.policy-api",
+        "SettingsLibDisplayUtils",
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.brightness_main",
+    defaults: ["sysui_main"],
+
+    static_libs: [
+        "androidx.annotation_annotation",
+        "com.android.systemui.brightness_api",
+        "com.android.systemui.user.data-api",
+        "com.android.systemui.util.kotlin",
+        "com.android.systemui.util.policy-api",
+        "kotlinx_coroutines",
+        "SettingsLibDisplayUtils",
+        "SettingsLibRestrictedLockUtils",
+        "SystemUI-shared-utils",
+        "SystemUILogCoreLib",
+        "SystemUILogLib",
+        "SystemUIPluginLib",
+        "SystemUISharedLib",
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.brightness_dagger",
+    defaults: ["sysui_dagger"],
+
+    static_libs: [
+        "com.android.systemui.brightness_main",
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.brightness_testlib",
+    defaults: ["sysui_testlib"],
+
+    static_libs: [
+        "SettingsLibDisplayUtils",
+        "SettingsLibRestrictedLockUtils",
+        "SystemUILogCoreLib",
+        "SystemUILogLib",
+        "SystemUIPluginLib",
+        "SystemUISharedLib",
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
+        "com.android.systemui.brightness_api",
+        "com.android.systemui.brightness_main",
+        "com.android.systemui.log.table-api",
+        "com.android.systemui.user.data-api",
+        "com.android.systemui.util.policy-api",
+        "junit",
+        "kotlinx_coroutines",
+        "mockito",
+    ],
+    // TODO: Temporary transitive export for legacy monolithic tests.
+    // Refactor tests to use Proper Fakes instead of private internals.
+    exported_static_libs: [
+        "com.android.systemui.brightness_main",
+    ],
+}
+
+filegroup {
+    name: "com.android.systemui.brightness_fixtureFiles",
+    defaults: ["sysui_fixtureFiles"],
+}

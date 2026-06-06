@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (C) 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<resources>
+    <color name="app_background">#0B0F14</color>
+    <color name="surface_header">#161B22</color>
+    <color name="card_background">#11161D</color>
+    <color name="card_border">#1C222A</color>
+    <color name="button_accent">#64B5F6</color>
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_muted">#808080</color>
+    <color name="remove_red">#EF5350</color>
+    <color name="avatar_gradient_start">#2C3E50</color>
+    <color name="avatar_gradient_end">#000000</color>
+    <color name="text_on_accent">#000000</color>
+    <color name="input_background">#0D1117</color>
+    <color name="input_border">#30363D</color>
+</resources>

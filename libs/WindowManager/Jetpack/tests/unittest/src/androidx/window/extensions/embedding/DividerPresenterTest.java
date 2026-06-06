@@ -33,6 +33,7 @@ import static androidx.window.extensions.embedding.SplitPresenter.CONTAINER_POSI
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -54,6 +55,7 @@ import android.view.MotionEvent;
 import android.view.SurfaceControl;
 import android.view.View;
 import android.view.Window;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.window.TaskFragmentOperation;
 import android.window.TaskFragmentParentInfo;
 import android.window.WindowContainerTransaction;
@@ -61,9 +63,6 @@ import android.window.WindowContainerTransaction;
 import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
-
-import com.android.window.flags.Flags;
-
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -133,8 +132,6 @@ public class DividerPresenterTest {
 
     @Before
     public void setUp() {
-        mSetFlagRule.enableFlags(Flags.FLAG_ACTIVITY_EMBEDDING_INTERACTIVE_DIVIDER_FLAG);
-
         when(mTaskContainer.getTaskId()).thenReturn(MOCK_TASK_ID);
 
         when(mParentInfo.getDisplayId()).thenReturn(Display.DEFAULT_DISPLAY);
@@ -193,6 +190,26 @@ public class DividerPresenterTest {
         assertNotEquals(mProperties, mDividerPresenter.mProperties);
         verify(mRenderer).update();
         verify(mTransaction, never()).addTaskFragmentOperation(any(), any());
+    }
+
+    @Test
+    public void testUpdateDivider_resetsDividerPosition() {
+        mDividerPresenter.mDividerPosition = 123;
+
+        // Trigger an update by changing DividerAttributes
+        when(mSplitContainer.getCurrentSplitAttributes()).thenReturn(
+                new SplitAttributes.Builder()
+                        .setDividerAttributes(ANOTHER_DIVIDER_ATTRIBUTES)
+                        .build());
+
+        mDividerPresenter.updateDivider(
+                mTransaction,
+                mParentInfo,
+                mSplitContainer,
+                false /* isTaskFragmentVanished */);
+
+        assertEquals(mDividerPresenter.mProperties.mInitialDividerPosition,
+                mDividerPresenter.mDividerPosition);
     }
 
     @Test
@@ -943,6 +960,138 @@ public class DividerPresenterTest {
         when(container.getTaskFragmentToken()).thenReturn(token);
         when(container.getLastRequestedBounds()).thenReturn(bounds);
         return container;
+    }
+
+    @Test
+    public void testComputeNextPositionForAccessibilityAction_scrollForward() {
+        final Rect taskBounds = new Rect(0, 0, 2000, 1000);
+        final int dividerWidthPx = 50;
+        final int currentDividerPosition = 500;
+        final int minPosition = 200;
+        final int maxPosition = 800;
+
+        int nextPosition = DividerPresenter.computeNextPositionForAccessibilityAction(
+                AccessibilityNodeInfo.ACTION_SCROLL_FORWARD,
+                taskBounds, dividerWidthPx, currentDividerPosition, minPosition, maxPosition,
+                true /* isVerticalSplit */, false /* isReversedLayout */,
+                true /* isDraggingToFullscreenAllowed */);
+
+        // Forward now moves RIGHT (increasing position in LTR)
+        assertTrue(nextPosition > currentDividerPosition);
+    }
+
+    @Test
+    public void testComputeNextPositionForAccessibilityAction_scrollBackward() {
+        final Rect taskBounds = new Rect(0, 0, 2000, 1000);
+        final int dividerWidthPx = 50;
+        final int currentDividerPosition = 500;
+        final int minPosition = 200;
+        final int maxPosition = 800;
+
+        int nextPosition = DividerPresenter.computeNextPositionForAccessibilityAction(
+                AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,
+                taskBounds, dividerWidthPx, currentDividerPosition, minPosition, maxPosition,
+                true /* isVerticalSplit */, false /* isReversedLayout */,
+                true /* isDraggingToFullscreenAllowed */);
+
+        // Backward now moves LEFT (decreasing position in LTR)
+        assertTrue(nextPosition < currentDividerPosition);
+    }
+
+    @Test
+    public void testComputeNextPositionForAccessibilityAction_scrollForward_reversed() {
+        final Rect taskBounds = new Rect(0, 0, 2000, 1000);
+        final int dividerWidthPx = 50;
+        final int currentDividerPosition = 500;
+        final int minPosition = 200;
+        final int maxPosition = 800;
+
+        int nextPosition = DividerPresenter.computeNextPositionForAccessibilityAction(
+                AccessibilityNodeInfo.ACTION_SCROLL_FORWARD,
+                taskBounds, dividerWidthPx, currentDividerPosition, minPosition, maxPosition,
+                true /* isVerticalSplit */, true /* isReversedLayout */,
+                true /* isDraggingToFullscreenAllowed */);
+
+        // In reversed layout (primary on right), forward moves physically LEFT ->
+        // decrease position.
+        assertTrue(nextPosition < currentDividerPosition);
+    }
+
+    @Test
+    public void testComputeNextPositionForAccessibilityAction_expandToFullscreen() {
+        final Rect taskBounds = new Rect(0, 0, 2000, 1000);
+        final int dividerWidthPx = 50;
+        final int minPosition = 200;
+        final int maxPosition = 800;
+        // Already at minPos
+        final int currentDividerPosition = minPosition;
+
+        int nextPosition = DividerPresenter.computeNextPositionForAccessibilityAction(
+                AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,
+                taskBounds, dividerWidthPx, currentDividerPosition, minPosition, maxPosition,
+                true /* isVerticalSplit */, false /* isReversedLayout */,
+                true /* isDraggingToFullscreenAllowed */);
+
+        // Should jump to 0
+        assertEquals(0, nextPosition);
+    }
+
+    @Test
+    public void testComputeNextPositionForAccessibilityAction_expandToFullscreen_right() {
+        final Rect taskBounds = new Rect(0, 0, 2000, 1000);
+        final int dividerWidthPx = 50;
+        final int minPosition = 200;
+        final int maxPosition = 800;
+        // Already at maxPos
+        final int currentDividerPosition = maxPosition;
+
+        int nextPosition = DividerPresenter.computeNextPositionForAccessibilityAction(
+                AccessibilityNodeInfo.ACTION_SCROLL_FORWARD,
+                taskBounds, dividerWidthPx, currentDividerPosition, minPosition, maxPosition,
+                true /* isVerticalSplit */, false /* isReversedLayout */,
+                true /* isDraggingToFullscreenAllowed */);
+
+        // Should jump to the fully expanded position
+        final int fullyExpandedPosition = taskBounds.width() - dividerWidthPx;
+        assertEquals(fullyExpandedPosition, nextPosition);
+    }
+
+    @Test
+    public void testComputeNextPositionForAccessibilityAction_snapBackFromFullscreen() {
+        final Rect taskBounds = new Rect(0, 0, 2000, 1000);
+        final int dividerWidthPx = 50;
+        final int minPosition = 200;
+        final int maxPosition = 800;
+        // Already at 0
+        final int currentDividerPosition = 0;
+
+        int nextPosition = DividerPresenter.computeNextPositionForAccessibilityAction(
+                AccessibilityNodeInfo.ACTION_SCROLL_FORWARD,
+                taskBounds, dividerWidthPx, currentDividerPosition, minPosition, maxPosition,
+                true /* isVerticalSplit */, false /* isReversedLayout */,
+                true /* isDraggingToFullscreenAllowed */);
+
+        // Should snap back to the minimum valid position.
+        assertEquals(minPosition, nextPosition);
+    }
+
+    @Test
+    public void testComputeNextPositionForAccessibilityAction_noChangeAtEdge() {
+        final Rect taskBounds = new Rect(0, 0, 2000, 1000);
+        final int dividerWidthPx = 50;
+        final int minPosition = 200;
+        final int maxPosition = 800;
+        // At minPos
+        final int currentDividerPosition = minPosition;
+
+        int nextPosition = DividerPresenter.computeNextPositionForAccessibilityAction(
+                AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,
+                taskBounds, dividerWidthPx, currentDividerPosition, minPosition, maxPosition,
+                true /* isVerticalSplit */, false /* isReversedLayout */,
+                false /* isDraggingToFullscreenAllowed */);
+
+        // Position shouldn't change as it's already at the minPos and fullscreen is not allowed.
+        assertEquals(currentDividerPosition, nextPosition);
     }
 
     private void assertDividerOffsetEquals(

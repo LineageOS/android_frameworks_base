@@ -19,6 +19,7 @@ package android.app;
 import android.annotation.ArrayRes;
 import android.annotation.AttrRes;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.StringRes;
 import android.annotation.StyleRes;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -121,14 +122,14 @@ public class AlertDialog extends Dialog implements DialogInterface {
 
     /**
      * No layout hint.
-     * @hide
      */
+    @Hide
     public static final int LAYOUT_HINT_NONE = 0;
 
     /**
      * Hint layout to the side.
-     * @hide
      */
+    @Hide
     public static final int LAYOUT_HINT_SIDE = 1;
 
     /**
@@ -269,12 +270,12 @@ public class AlertDialog extends Dialog implements DialogInterface {
         mAlert.setMessage(message);
     }
 
-    /** @hide */
+    @Hide
     public void setMessageMovementMethod(MovementMethod movementMethod) {
         mAlert.setMessageMovementMethod(movementMethod);
     }
 
-    /** @hide */
+    @Hide
     public void setMessageHyphenationFrequency(
             @Layout.HyphenationFrequency int hyphenationFrequency) {
         mAlert.setMessageHyphenationFrequency(hyphenationFrequency);
@@ -304,8 +305,8 @@ public class AlertDialog extends Dialog implements DialogInterface {
 
     /**
      * Internal api to allow hinting for the best button panel layout.
-     * @hide
      */
+    @Hide
     void setButtonPanelLayoutHint(int layoutHint) {
         mAlert.setButtonPanelLayoutHint(layoutHint);
     }
@@ -1048,10 +1049,9 @@ public class AlertDialog extends Dialog implements DialogInterface {
          *                          and the dialog frame
          * @return this Builder object to allow for chaining of calls to set
          *         methods
-         *
-         * @hide Remove once the framework usages have been replaced.
          * @deprecated Set the padding on the view itself.
          */
+        @Hide
         @Deprecated
         @UnsupportedAppUsage
         public Builder setView(View view, int viewSpacingLeft, int viewSpacingTop,
@@ -1082,9 +1082,7 @@ public class AlertDialog extends Dialog implements DialogInterface {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage
         public Builder setRecycleOnMeasureEnabled(boolean enabled) {
             P.mRecycleOnMeasure = enabled;

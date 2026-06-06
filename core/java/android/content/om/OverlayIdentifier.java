@@ -16,6 +16,7 @@
 
 package android.content.om;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -43,18 +44,17 @@ import java.util.Objects;
 @DataClass(genConstructor = false, genBuilder = false, genHiddenBuilder = false,
         genEqualsHashCode = true, genToString = false)
 public final class OverlayIdentifier implements Parcelable {
+
     /**
      * The package name containing or owning the overlay.
-     *
-     * @hide
      */
+    @Hide
     @Nullable private final String mPackageName;
 
     /**
      * The unique name within the package of the overlay.
-     *
-     * @hide
      */
+    @Hide
     @Nullable private final String mOverlayName;
 
     /**
@@ -62,8 +62,8 @@ public final class OverlayIdentifier implements Parcelable {
      *
      * @param packageName the package containing or owning the overlay
      * @param overlayName the unique name of the overlay within the package
-     * @hide
      */
+    @Hide
     public OverlayIdentifier(@NonNull String packageName, @Nullable String overlayName) {
         mPackageName = packageName;
         mOverlayName = overlayName;
@@ -73,8 +73,8 @@ public final class OverlayIdentifier implements Parcelable {
      * Creates an identifier for an overlay without a name.
      *
      * @param packageName the package containing or owning the overlay
-     * @hide
      */
+    @Hide
     public OverlayIdentifier(@NonNull String packageName) {
         mPackageName = packageName;
         mOverlayName = null;
@@ -82,14 +82,14 @@ public final class OverlayIdentifier implements Parcelable {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     @Override
     public String toString() {
         return mOverlayName == null ? mPackageName : mPackageName + ":" + mOverlayName;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static OverlayIdentifier fromString(@NonNull String text) {
         final String[] parts = text.split(":", 2);
@@ -117,9 +117,8 @@ public final class OverlayIdentifier implements Parcelable {
 
     /**
      * Retrieves the package name containing or owning the overlay.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable String getPackageName() {
         return mPackageName;
@@ -127,9 +126,8 @@ public final class OverlayIdentifier implements Parcelable {
 
     /**
      * Retrieves the unique name within the package of the overlay.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable String getOverlayName() {
         return mOverlayName;
@@ -137,8 +135,8 @@ public final class OverlayIdentifier implements Parcelable {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     @Override
     @DataClass.Generated.Member
     public boolean equals(@Nullable Object o) {
@@ -158,8 +156,8 @@ public final class OverlayIdentifier implements Parcelable {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     @Override
     @DataClass.Generated.Member
     public int hashCode() {
@@ -196,7 +194,7 @@ public final class OverlayIdentifier implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ OverlayIdentifier(@NonNull Parcel in) {

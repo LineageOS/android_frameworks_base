@@ -17,6 +17,7 @@
 package android.media.tv.tuner;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -30,8 +31,6 @@ import java.lang.annotation.RetentionPolicy;
  * Utility class to check the currently running Tuner Hal implementation version.
  *
  * APIs that are not supported by the HAL implementation version would be no-op.
- *
- * @hide
  */
 @SystemApi
 public final class TunerVersionChecker {
@@ -39,7 +38,7 @@ public final class TunerVersionChecker {
 
     private TunerVersionChecker() {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TUNER_VERSION_",
             value = {TUNER_VERSION_UNKNOWN, TUNER_VERSION_1_0, TUNER_VERSION_1_1,
                     TUNER_VERSION_2_0, TUNER_VERSION_3_0, TUNER_VERSION_4_0})
@@ -92,7 +91,6 @@ public final class TunerVersionChecker {
      *
      * @return true if the current version is under the same major version as the given version
      * and has higher or the same minor version as the given version.
-     * @hide
      */
     @TestApi
     public static boolean supportTunerVersion(@TunerVersion int version) {
@@ -107,7 +105,6 @@ public final class TunerVersionChecker {
      * @param version the version to compare.
      *
      * @return true if the current version is higher or equal to the support version.
-     * @hide
      */
     @TestApi
     public static boolean isHigherOrEqualVersionTo(@TunerVersion int version) {
@@ -121,7 +118,6 @@ public final class TunerVersionChecker {
      * @param version the version to be checked.
      *
      * @return the major version number.
-     * @hide
      */
     @TestApi
     public static int getMajorVersion(@TunerVersion int version) {
@@ -134,14 +130,13 @@ public final class TunerVersionChecker {
      * @param version the version to be checked.
      *
      * @return the minor version number.
-     * @hide
      */
     @TestApi
     public static int getMinorVersion(@TunerVersion int version) {
         return (version & 0xFFFF);
     }
 
-    /** @hide */
+    @Hide
     public static boolean checkHigherOrEqualVersionTo(
             @TunerVersion int version, String methodName) {
         if (!TunerVersionChecker.isHigherOrEqualVersionTo(version)) {
@@ -154,7 +149,7 @@ public final class TunerVersionChecker {
         return true;
     }
 
-    /** @hide */
+    @Hide
     public static boolean checkSupportVersion(@TunerVersion int version, String methodName) {
         if (!TunerVersionChecker.supportTunerVersion(version)) {
             Log.e(TAG, "Current Tuner version "

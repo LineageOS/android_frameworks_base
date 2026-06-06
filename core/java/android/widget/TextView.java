@@ -29,6 +29,8 @@ import static android.view.accessibility.AccessibilityNodeInfo.EXTRA_DATA_TEXT_C
 import static android.view.accessibility.AccessibilityNodeInfo.EXTRA_DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY;
 import static android.view.accessibility.Flags.FLAG_A11Y_CHARACTER_IN_WINDOW_API;
 import static android.view.accessibility.Flags.a11yCharacterInWindowApi;
+import static android.view.accessibility.Flags.a11yExtraRenderingInfoColorAdditions;
+import static android.view.accessibility.Flags.a11yTextChangeTypesApi;
 import static android.view.inputmethod.CursorAnchorInfo.FLAG_HAS_VISIBLE_REGION;
 import static android.view.inputmethod.EditorInfo.STYLUS_HANDWRITING_ENABLED_ANDROIDX_EXTRAS_KEY;
 import static android.view.inputmethod.Flags.initiationWithoutInputConnection;
@@ -43,6 +45,7 @@ import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -169,6 +172,7 @@ import android.util.DisplayMetrics;
 import android.util.IntArray;
 import android.util.Log;
 import android.util.SparseIntArray;
+import android.util.TimeUtils;
 import android.util.TypedValue;
 import android.view.AccessibilityIterators.TextSegmentIterator;
 import android.view.ActionMode;
@@ -410,12 +414,14 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     static final String LOG_TAG = "TextView";
     static final boolean DEBUG_EXTRACT = false;
     static final boolean DEBUG_CURSOR = false;
+    static final boolean DEBUG_A11Y = false;
 
     private static final float[] TEMP_POSITION = new float[2];
 
     // Enum for the "typeface" XML parameter.
     // TODO: How can we get this from the XML instead of hardcoding it here?
-    /** @hide */
+
+    @Hide
     @IntDef(value = {DEFAULT_TYPEFACE, SANS, SERIF, MONOSPACE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface XMLTypefaceAttr{}
@@ -464,7 +470,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     private static final RectF TEMP_RECTF = new RectF();
 
-    /** @hide */
+    @Hide
     static final int VERY_WIDE = 1024 * 1024; // XXX should be much larger
     private static final int ANIMATED_SCROLL_GAP = 250;
 
@@ -487,13 +493,14 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     // Accessibility action to share selected text.
     private static final int ACCESSIBILITY_ACTION_SHARE = 0x10000000;
 
-    /**
-     * @hide
-     */
+    @Hide
     // Accessibility action start id for "process text" actions.
     static final int ACCESSIBILITY_ACTION_PROCESS_TEXT_START_ID = 0x10000100;
 
-    /** Accessibility action start id for "smart" actions. @hide */
+    /**
+     * Accessibility action start id for "smart" actions.
+     */
+    @Hide
     static final int ACCESSIBILITY_ACTION_SMART_START_ID = 0x10001000;
 
     // Stable extra data keys supported by TextView.
@@ -510,9 +517,6 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             EXTRA_DATA_TEXT_CHARACTER_LOCATION_IN_WINDOW_KEY
     );
 
-    /**
-     * @hide
-     */
     @TestApi
     public static final int PROCESS_TEXT_REQUEST_CODE = 100;
 
@@ -535,8 +539,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * This change ID enables the fallback text line spacing (line height) for BoringLayout.
-     * @hide
      */
+    @Hide
     @ChangeId
     @NoLogging
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
@@ -544,8 +548,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * This change ID enables the fallback text line spacing (line height) for StaticLayout.
-     * @hide
      */
+    @Hide
     @ChangeId
     @NoLogging
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.P)
@@ -554,8 +558,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * This change ID enables the bounding box based layout.
-     * @hide
      */
+    @Hide
     @ChangeId
     @NoLogging
     @EnabledSince(targetSdkVersion = VERSION_CODES.VANILLA_ICE_CREAM)
@@ -566,11 +570,11 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     private ColorStateList mTextColor;
     private ColorStateList mHintTextColor;
     private ColorStateList mLinkTextColor;
-    @ViewDebug.ExportedProperty(category = "text")
 
     /**
      * {@link #setTextColor(int)} or {@link #getCurrentTextColor()} should be used instead.
      */
+    @ViewDebug.ExportedProperty(category = "text")
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     private int mCurTextColor;
 
@@ -912,7 +916,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * Remembers what line height was set to originally, before we broke it down into raw pixels.
      *
      * <p>This is stored as a complex dimension with both value and unit packed into one field!
-     * {@see TypedValue}
+     * @see TypedValue
      */
     private int mLineHeightComplexDimen;
 
@@ -986,6 +990,12 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      */
     @Nullable
     private UserHandle mTextOperationUser;
+
+    /**
+     * @see #setEnforceImePolicyUser(UserHandle)
+     */
+    @Nullable
+    private UserHandle mEnforceImePolicyUser;
 
     private volatile Locale mCurrentSpellCheckerLocaleCache;
 
@@ -1088,7 +1098,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      */
     public static final int AUTO_SIZE_TEXT_TYPE_UNIFORM = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "AUTO_SIZE_TEXT_TYPE_" }, value = {
             AUTO_SIZE_TEXT_TYPE_NONE,
             AUTO_SIZE_TEXT_TYPE_UNIFORM
@@ -1138,8 +1148,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     /**
      * Kick-start the font cache for the zygote process (to pay the cost of
      * initializing freetype for our default font only once).
-     * @hide
      */
+    @Hide
     public static void preloadFontCache() {
         if (Typeface.ENABLE_LAZY_TYPEFACE_INITIALIZATION) {
             return;
@@ -2374,9 +2384,6 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return result;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @Override
     public void onActivityResult(int requestCode, int resultCode, @Nullable Intent data) {
@@ -2622,9 +2629,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return (mText instanceof Editable) ? (Editable) mText : null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public CharSequence getTransformed() {
         return mTransformed;
@@ -2665,18 +2670,15 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * with this TextView.  By default there is no associated UndoManager, so null
      * is returned.  One can be associated with the TextView through
      * {@link #setUndoManager(android.content.UndoManager, String)}
-     *
-     * @hide
      */
+    @Hide
     public final UndoManager getUndoManager() {
         // TODO: Consider supporting a global undo manager.
         throw new UnsupportedOperationException("not implemented");
     }
 
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public final Editor getEditorForTesting() {
         return mEditor;
@@ -2693,9 +2695,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * @param tag String tag identifying this particular TextView owner in the
      * UndoManager.  This is used to keep the correct association with the
      * {@link android.content.UndoOwner} of any operations inside of the UndoManager.
-     *
-     * @hide
      */
+    @Hide
     public final void setUndoManager(UndoManager undoManager, String tag) {
         // TODO: Consider supporting a global undo manager. An implementation will need to:
         // * createEditorIfNeeded()
@@ -3769,7 +3770,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      *
      * @see #setFirstBaselineToTopHeight(int)
      * @see #setLastBaselineToBottomHeight(int)
@@ -3789,7 +3790,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     }
 
     /**
-     * @inheritDoc
+     * {@inheritDoc}
      *
      * @see #setFirstBaselineToTopHeight(int)
      * @see #setLastBaselineToBottomHeight(int)
@@ -4689,14 +4690,14 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * @return the size (in scaled pixels) of the default text size in this TextView.
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "text")
     public float getScaledTextSize() {
         return mTextPaint.getTextSize() / mTextPaint.density;
     }
 
-    /** @hide */
+    @Hide
     @ViewDebug.ExportedProperty(category = "text", mapping = {
             @ViewDebug.IntToString(from = Typeface.NORMAL, to = "NORMAL"),
             @ViewDebug.IntToString(from = Typeface.BOLD, to = "BOLD"),
@@ -4837,11 +4838,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         if (mFontWeightAdjustment != 0
                 && mFontWeightAdjustment != Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED) {
             if (tf == null) {
-                if (Flags.fixNullTypefaceBolding()) {
-                    tf = Typeface.DEFAULT_BOLD;
-                } else {
-                    tf = Typeface.DEFAULT;
-                }
+                tf = Typeface.DEFAULT_BOLD;
             } else {
                 int newWeight = Math.min(
                         Math.max(tf.getWeight() + mFontWeightAdjustment, FontStyle.FONT_WEIGHT_MIN),
@@ -5548,35 +5545,30 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
 
         boolean effective;
-        if (Flags.typefaceRedesignReadonly()) {
-            if (mFontWeightAdjustment != 0
-                    && mFontWeightAdjustment != Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED) {
-                List<FontVariationAxis> axes = FontVariationAxis.fromFontVariationSettingsForList(
-                        fontVariationSettings);
-                if (axes == null) {
-                    return false;  // invalid format of the font variation settings.
-                }
-                boolean wghtAdjusted = false;
-                for (int i = 0; i < axes.size(); ++i) {
-                    FontVariationAxis axis = axes.get(i);
-                    if (axis.getOpenTypeTagValue() == 0x77676874 /* wght */) {
-                        axes.set(i, new FontVariationAxis("wght",
-                                Math.clamp(axis.getStyleValue() + mFontWeightAdjustment,
-                                        FontStyle.FONT_WEIGHT_MIN, FontStyle.FONT_WEIGHT_MAX)));
-                        wghtAdjusted = true;
-                    }
-                }
-                if (!wghtAdjusted) {
-                    axes.add(new FontVariationAxis("wght",
-                            Math.clamp(400 + mFontWeightAdjustment,
-                                    FontStyle.FONT_WEIGHT_MIN, FontStyle.FONT_WEIGHT_MAX)));
-                }
-                mTextPaint.setFontVariationSettings(
-                        FontVariationAxis.toFontVariationSettings(axes));
-            } else {
-                mTextPaint.setFontVariationSettings(fontVariationSettings);
+        if (mFontWeightAdjustment != 0
+                && mFontWeightAdjustment != Configuration.FONT_WEIGHT_ADJUSTMENT_UNDEFINED) {
+            List<FontVariationAxis> axes = FontVariationAxis.fromFontVariationSettingsForList(
+                    fontVariationSettings);
+            if (axes == null) {
+                return false;  // invalid format of the font variation settings.
             }
-            effective = true;
+            boolean wghtAdjusted = false;
+            for (int i = 0; i < axes.size(); ++i) {
+                FontVariationAxis axis = axes.get(i);
+                if (axis.getOpenTypeTagValue() == 0x77676874 /* wght */) {
+                    axes.set(i, new FontVariationAxis("wght",
+                            Math.clamp(axis.getStyleValue() + mFontWeightAdjustment,
+                                    FontStyle.FONT_WEIGHT_MIN, FontStyle.FONT_WEIGHT_MAX)));
+                    wghtAdjusted = true;
+                }
+            }
+            if (!wghtAdjusted) {
+                axes.add(new FontVariationAxis("wght",
+                        Math.clamp(400 + mFontWeightAdjustment,
+                                FontStyle.FONT_WEIGHT_MIN, FontStyle.FONT_WEIGHT_MAX)));
+            }
+            effective = mTextPaint.setFontVariationSettings(
+                    FontVariationAxis.toFontVariationSettings(axes));
         } else {
             effective = mTextPaint.setFontVariationSettings(fontVariationSettings);
         }
@@ -6059,8 +6051,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * If false, the text will be wrapped to the width of the View.
      *
      * @attr ref android.R.styleable#TextView_scrollHorizontally
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean getHorizontallyScrolling() {
         return mHorizontallyScrolling;
@@ -7280,8 +7272,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * @param text text to be displayed
      * @return Runnable that sets text; must be called on the main thread by the caller of this
      * method to complete the operation
-     * @hide
      */
+    @Hide
     @NonNull
     public Runnable setTextAsync(@Nullable CharSequence text) {
         return () -> setText(text);
@@ -7727,9 +7719,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     /**
      * Temporarily hides the hint text until the text is modified, or the hint text is modified, or
      * the view gains or loses focus.
-     *
-     * @hide
      */
+    @Hide
     public void hideHint() {
         if (isShowingHint()) {
             mHideHint = true;
@@ -7860,9 +7851,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * Returns true if the current inputType is any type of password.
-     *
-     * @hide
      */
+    @Hide
     public boolean isAnyPasswordInputType() {
         final int inputType = getInputType();
         return isPasswordInputType(inputType) || isVisiblePasswordInputType(inputType);
@@ -8857,7 +8847,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void onDetachedFromWindowInternal() {
         if (mPreDrawRegistered) {
@@ -9257,9 +9247,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return highlight;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getHorizontalOffsetForDrawables() {
         return 0;
     }
@@ -9488,8 +9476,15 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             paddingTop += getVerticalOffset(false);
         }
         r.offset(paddingLeft, paddingTop);
-        int paddingBottom = getExtendedPaddingBottom();
-        r.bottom += paddingBottom;
+
+        int lineStart = mLayout.getLineForOffset(selStart >= 0 ? selStart : selEnd);
+        int lineEnd = mLayout.getLineForOffset(selEnd);
+        if (lineStart == 0) {
+            r.top -= getExtendedPaddingTop();
+        }
+        if (lineEnd == mLayout.getLineCount() - 1) {
+            r.bottom += getExtendedPaddingBottom();
+        }
     }
 
     /**
@@ -9551,9 +9546,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return getExtendedPaddingTop() + voffset;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected int getFadeTop(boolean offsetRequired) {
         if (mLayout == null) return 0;
@@ -9568,9 +9561,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return getExtendedPaddingTop() + voffset;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected int getFadeHeight(boolean offsetRequired) {
         return mLayout != null ? mLayout.getHeight() : 0;
@@ -9607,9 +9598,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return super.onKeyPreIme(keyCode, event);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean handleBackInTextActionModeIfNeeded(KeyEvent event) {
         // Do nothing unless mEditor is in text action mode.
         if (mEditor == null || mEditor.getTextActionMode() == null) {
@@ -9799,7 +9788,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 break;
 
             case KeyEvent.KEYCODE_ESCAPE:
-                if (Flags.escapeClearsFocus() && event.hasNoModifiers()) {
+                if (event.hasNoModifiers()) {
                     if (mEditor != null && mEditor.getTextActionMode() != null) {
                         stopTextActionMode();
                         return KEY_EVENT_HANDLED;
@@ -9931,8 +9920,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     /**
      * Resets the mErrorWasChanged flag, so that future calls to {@link #setError(CharSequence)}
      * can be recorded.
-     * @hide
      */
+    @Hide
     public void resetErrorChangedFlag() {
         /*
          * Keep track of what the error was before doing the input
@@ -9944,8 +9933,38 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     }
 
     /**
-     * @hide
+     * Called by the input connection when a text is being committed.
      */
+    @Hide
+    public void beginCommitText() {
+        createEditorIfNeeded();
+        mEditor.createInputMethodStateIfNeeded();
+        mEditor.mInputMethodState.mIsCommittingText = true;
+    }
+
+    /**
+     * Called by the input connection when a text committing is finished.
+     */
+    @Hide
+    public void endCommitText() {
+        if (mEditor != null && mEditor.mInputMethodState != null) {
+            mEditor.mInputMethodState.mIsCommittingText = false;
+        }
+    }
+
+    /**
+     * Called by the input connection when the IME signals that a conversion suggestion is
+     * currently selected by the user.
+     * @param isSuggestionSelected {@code true} if a suggestion is selected.
+     */
+    @Hide
+    public void setSuggestionSelection(boolean isSuggestionSelected) {
+        createEditorIfNeeded();
+        mEditor.createInputMethodStateIfNeeded();
+        mEditor.mInputMethodState.mIsConversionSuggestionSelected = isSuggestionSelected;
+    }
+
+    @Hide
     public void hideErrorIfUnchanged() {
         if (mEditor != null && mEditor.mError != null && !mEditor.mErrorWasChanged) {
             setError(null, null);
@@ -10125,8 +10144,12 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 // Multi-line text editors should always show an enter key.
                 outAttrs.imeOptions |= EditorInfo.IME_FLAG_NO_ENTER_ACTION;
             }
+            if (a11yTextChangeTypesApi()) {
+                outAttrs.inputType |= EditorInfo.TYPE_TEXT_FLAG_ENABLE_TEXT_SUGGESTION_SELECTED;
+            }
             outAttrs.hintText = mHint;
             outAttrs.targetInputMethodUser = mTextOperationUser;
+            outAttrs.targetDevicePolicyUser = mEnforceImePolicyUser;
             if (mText instanceof Editable) {
                 InputConnection ic = new EditableInputConnection(this);
                 outAttrs.initialSelStart = getSelectionStart();
@@ -10184,9 +10207,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      *
      * @param cursorUpdateMode modes defined in {@link InputConnection.CursorUpdateMode}.
      * @param cursorUpdateFilter modes defined in {@link InputConnection.CursorUpdateFilter}.
-     *
-     * @hide
      */
+    @Hide
     public void onRequestCursorUpdatesInternal(
             @InputConnection.CursorUpdateMode int cursorUpdateMode,
             @InputConnection.CursorUpdateFilter int cursorUpdateFilter) {
@@ -10294,9 +10316,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         setHintInternal(text.hint);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setExtracting(ExtractedTextRequest req) {
         if (mEditor.mInputMethodState != null) {
             mEditor.mInputMethodState.mExtractedTextRequest = req;
@@ -10362,7 +10382,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         // intentionally empty
     }
 
-    /** @hide */
+    @Hide
     public void onPerformSpellCheck() {
         if (mEditor != null && mEditor.mSpellChecker != null) {
             mEditor.mSpellChecker.onPerformSpellCheck();
@@ -10385,13 +10405,13 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * Return whether the text is transformed and has {@link OffsetMapping}.
-     * @hide
      */
+    @Hide
     public boolean isOffsetMappingAvailable() {
         return mTransformation != null && mTransformed instanceof OffsetMapping;
     }
 
-    /** @hide */
+    @Hide
     public boolean previewHandwritingGesture(
             @NonNull PreviewableHandwritingGesture gesture,
             @Nullable CancellationSignal cancellationSignal) {
@@ -10414,7 +10434,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return true;
     }
 
-    /** @hide */
+    @Hide
     public int performHandwritingSelectGesture(@NonNull SelectGesture gesture) {
         return performHandwritingSelectGesture(gesture, /* isPreview= */ false);
     }
@@ -10442,7 +10462,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return InputConnection.HANDWRITING_GESTURE_RESULT_SUCCESS;
     }
 
-    /** @hide */
+    @Hide
     public int performHandwritingSelectRangeGesture(@NonNull SelectRangeGesture gesture) {
         return performHandwritingSelectRangeGesture(gesture, /* isPreview= */ false);
     }
@@ -10470,7 +10490,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return performHandwritingSelectGesture(range, isPreview);
     }
 
-    /** @hide */
+    @Hide
     public int performHandwritingDeleteGesture(@NonNull DeleteGesture gesture) {
         return performHandwritingDeleteGesture(gesture, /* isPreview= */ false);
     }
@@ -10502,7 +10522,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return InputConnection.HANDWRITING_GESTURE_RESULT_SUCCESS;
     }
 
-    /** @hide */
+    @Hide
     public int performHandwritingDeleteRangeGesture(@NonNull DeleteRangeGesture gesture) {
         return performHandwritingDeleteRangeGesture(gesture, /* isPreview= */ false);
     }
@@ -10590,7 +10610,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return range;
     }
 
-    /** @hide */
+    @Hide
     public int performHandwritingInsertGesture(@NonNull InsertGesture gesture) {
         if (isOffsetMappingAvailable()) {
             return InputConnection.HANDWRITING_GESTURE_RESULT_FAILED;
@@ -10606,7 +10626,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         // TODO(b/243980426): Insert extra spaces if necessary.
     }
 
-    /** @hide */
+    @Hide
     public int performHandwritingRemoveSpaceGesture(@NonNull RemoveSpaceGesture gesture) {
         if (isOffsetMappingAvailable()) {
             return InputConnection.HANDWRITING_GESTURE_RESULT_FAILED;
@@ -10667,7 +10687,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return InputConnection.HANDWRITING_GESTURE_RESULT_SUCCESS;
     }
 
-    /** @hide */
+    @Hide
     public int performHandwritingJoinOrSplitGesture(@NonNull JoinOrSplitGesture gesture) {
         if (isOffsetMappingAvailable()) {
             return InputConnection.HANDWRITING_GESTURE_RESULT_FAILED;
@@ -10710,7 +10730,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /** @hide */
+    @Hide
     public int performHandwritingInsertModeGesture(@NonNull InsertModeGesture gesture) {
         final PointF insertPoint =
                 convertFromScreenToContentCoordinates(gesture.getInsertionPoint());
@@ -10823,7 +10843,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return mWhitespacePattern;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     @UnsupportedAppUsage
     public void nullLayouts() {
@@ -10935,8 +10955,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     /**
      * The width passed in is now the desired layout width,
      * not the full view width with padding.
-     * {@hide}
      */
+    @Hide
     @VisibleForTesting
     @UnsupportedAppUsage
     public void makeNewLayout(int wantWidth, int hintWidth,
@@ -11086,17 +11106,14 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * Returns true if DynamicLayout is required
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean useDynamicLayout() {
         return isTextSelectable() || (mSpannable != null && mPrecomputed == null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected Layout makeSingleLayout(int wantWidth, BoringLayout.Metrics boring, int ellipsisWidth,
             Layout.Alignment alignment, boolean shouldEllipsize, TruncateAt effectiveEllipsize,
             boolean useSaved) {
@@ -11305,7 +11322,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return mIncludePad;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static final BoringLayout.Metrics UNKNOWN_BORING = new BoringLayout.Metrics();
 
@@ -12077,15 +12094,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             getInterestingRect(mTempRect, line);
             mTempRect.offset(mScrollX, mScrollY);
 
-            boolean requestRectangleOnScreenResult;
-            if (android.view.accessibility.Flags.requestRectangleWithSource()) {
-                requestRectangleOnScreenResult = requestRectangleOnScreen(mTempRect, false,
-                        View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_TEXT_CURSOR);
-            } else {
-                requestRectangleOnScreenResult = requestRectangleOnScreen(mTempRect);
-            }
-
-            if (requestRectangleOnScreenResult) {
+            if (requestRectangleOnScreen(mTempRect, false,
+                    View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_TEXT_CURSOR)) {
                 changed = true;
             }
         }
@@ -12298,8 +12308,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * @param end      the ending index of the selection
      * @param consumer the {@link Layout.SelectionRectangleConsumer} which will receive the
      *                 generated rectangles. It will be called every time a rectangle is generated.
-     * @hide
      */
+    @Hide
     public void getSelection(int start, int end, final Layout.SelectionRectangleConsumer consumer) {
         final int transformedStart =
                 originalToTransformed(start, OffsetMapping.MAP_STRATEGY_CURSOR);
@@ -12338,9 +12348,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return selectionMin >= 0 && selectionMax > 0 && selectionMin != selectionMax;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public String getSelectedText() {
         if (!hasSelection()) {
@@ -12624,9 +12632,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * is {@code true}. Otherwise, make the cursor visible.
      *
      * @param imeConsumesInput {@code true} if IME is consuming the input
-     *
-     * @hide
      */
+    @Hide
     public void setImeConsumesInput(boolean imeConsumesInput) {
         mImeIsConsumingInput = imeConsumesInput;
         updateCursorVisibleInternal();
@@ -12668,8 +12675,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * {@code true} is the default value.
      *
      * @see #setCursorVisible(boolean)
-     * @hide
      */
+    @Hide
     public boolean isCursorVisibleFromAttr() {
         return mCursorVisibleFromAttr;
     }
@@ -12681,9 +12688,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                         && mSavedMarqueeModeLayout.getLineWidth(0) > width));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     protected void startMarquee() {
         // Do not ellipsize EditText
@@ -12711,9 +12716,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void stopMarquee() {
         if (mMarquee != null && !mMarquee.isStopped()) {
             mMarquee.stop();
@@ -12916,9 +12919,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     /**
      * Notifies the ContentCapture service that the text of the view has changed (only if
      * ContentCapture has been notified of this view's existence already).
-     *
-     * @hide
      */
+    @Hide
     public void notifyContentCaptureTextChanged() {
         // TODO(b/121045053): should use a flag / boolean to keep status of SHOWN / HIDDEN instead
         // of using isLaidout(), so it's not called in cases where it's laid out but a
@@ -12927,7 +12929,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             final ContentCaptureManager cm = mContext.getSystemService(ContentCaptureManager.class);
             if (cm != null && cm.isContentCaptureEnabled()) {
                 final ContentCaptureSession session = getContentCaptureSession();
-                if (session != null) {
+                if (session != null && session.isContentCaptureVersion1()) {
                     // TODO(b/111276913): pass flags when edited by user / add CTS test
                     session.notifyViewTextChanged(getAutofillId(), getText());
                 }
@@ -13274,8 +13276,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             return superResult;
         }
 
-        // At this point, the event is not a long press, otherwise it would be handled above.
-        if (Flags.handwritingEndOfLineTap() && action == MotionEvent.ACTION_UP
+        if (action == MotionEvent.ACTION_UP
                 && shouldStartHandwritingForEndOfLineTap(event)) {
             InputMethodManager imm = getInputMethodManager();
             if (imm != null) {
@@ -13376,8 +13377,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * Returns true when need to show UIs, e.g. floating toolbar, etc, for finger based interaction.
      *
      * @return true if UIs need to show for finger interaciton. false if UIs are not necessary.
-     * @hide
      */
+    @Hide
     public final boolean showUIForTouchScreen() {
         return (mLastInputSource & InputDevice.SOURCE_TOUCHSCREEN)
                 == InputDevice.SOURCE_TOUCHSCREEN;
@@ -13739,8 +13740,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      *
      * @param user {@link UserHandle} who is considered to be the owner of the text shown in this
      *        {@link TextView}. {@code null} to reset {@link #mTextOperationUser}.
-     * @hide
      */
+    @Hide
     @RequiresPermission(INTERACT_ACROSS_USERS_FULL)
     public final void setTextOperationUser(@Nullable UserHandle user) {
         if (Objects.equals(mTextOperationUser, user)) {
@@ -13757,6 +13758,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             }
         }
         mTextOperationUser = user;
+        mEnforceImePolicyUser = null;
         // Invalidate some resources
         mCurrentSpellCheckerLocaleCache = null;
         if (mEditor != null) {
@@ -13764,12 +13766,30 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
+    /**
+     * Enforce {@link UserHandle}'s DevicePolicy for allowlist of IMEs that can interact
+     * with this {@link TextView}.
+     *
+     * <p>Most of applications should not worry about this. Some privileged apps like lockscreen,
+     * settings may need to set this so that the system can limit only allowed IMEs to interact
+     * with {@link TextView}.</p>
+     *
+     * @param user {@link UserHandle} whose DevicePolicy is used for allowlist of IMEs for this
+     *        {@link TextView}. {@code null} to reset {@link #mEnforceImePolicyUser}.
+     */
+    @RequiresPermission(INTERACT_ACROSS_USERS_FULL)
+    @FlaggedApi(android.view.inputmethod.Flags.FLAG_ENFORCE_DEVICE_POLICY_IME)
+    @TestApi
+    public final void setEnforceImePolicyUser(@Nullable UserHandle user) {
+        mEnforceImePolicyUser = user;
+    }
+
     @Override
     public boolean isAutoHandwritingEnabled() {
         return super.isAutoHandwritingEnabled() && !isAnyPasswordInputType();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean shouldTrackHandwritingArea() {
         // The handwriting initiator tracks all editable TextViews regardless of whether handwriting
@@ -13778,7 +13798,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 || (Flags.handwritingUnsupportedMessage() && onCheckIsTextEditor());
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isStylusHandwritingAvailable() {
         if (mTextOperationUser == null) {
@@ -13844,8 +13864,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * the current IME's locale, or the system default locale.
      * Please note that a word iterator in this TextView is different from another word iterator
      * used by SpellChecker.java of TextView. This method should be used for the former.
-     * @hide
      */
+    @Hide
     // TODO: Support multi-locale
     // TODO: Update the text services locale immediately after the keyboard locale is switched
     // by catching intent of keyboard switch event
@@ -13856,8 +13876,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     /**
      * @return {@code true} if this TextView is specialized for showing and interacting with the
      * extracted text in a full-screen input method.
-     * @hide
      */
+    @Hide
     public boolean isInExtractedMode() {
         return false;
     }
@@ -13872,8 +13892,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * @return {@code true} if this TextView supports auto-sizing text to fit within its container.
-     * @hide
      */
+    @Hide
     protected boolean supportsAutoSizeText() {
         return true;
     }
@@ -13886,8 +13906,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * @return The locale that should be used for a spell checker in this TextView,
      * based on the current spell checker settings, the current IME's locale, or the system default
      * locale.
-     * @hide
      */
+    @Hide
     public Locale getSpellCheckerLocale() {
         return getTextServicesLocale(true /* allowNullLocale */);
     }
@@ -13927,8 +13947,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     /**
      * This method is used by the ArrowKeyMovementMethod to jump from one word to the other.
      * Made available to achieve a consistent behavior.
-     * @hide
      */
+    @Hide
     public WordIterator getWordIterator() {
         if (mEditor != null) {
             return mEditor.getWordIterator();
@@ -13937,7 +13957,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         super.onPopulateAccessibilityEventInternal(event);
@@ -13960,7 +13980,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return TextView.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void onProvideStructure(@NonNull ViewStructure structure,
             @ViewStructureType int viewFor, int flags) {
@@ -13972,6 +13992,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 || viewFor == VIEW_STRUCTURE_FOR_CONTENT_CAPTURE) {
             if (viewFor == VIEW_STRUCTURE_FOR_AUTOFILL) {
                 structure.setDataIsSensitive(!mTextSetFromXmlOrResourceId);
+                structure.setLocaleList(getTextLocales());
             }
             if (mTextId != Resources.ID_NULL) {
                 try {
@@ -14167,9 +14188,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         structure.setInputType(getInputType());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public boolean canRequestAutofill() {
         if (!isAutofillable()) {
@@ -14231,7 +14250,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return null;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
         super.onInitializeAccessibilityEventInternal(event);
@@ -14246,7 +14265,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
@@ -14363,6 +14382,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     @Override
     public void addExtraDataToAccessibilityNodeInfo(
             AccessibilityNodeInfo info, String extraDataKey, Bundle arguments) {
+        super.addExtraDataToAccessibilityNodeInfo(info, extraDataKey, arguments);
         boolean isCharacterLocationKey = extraDataKey.equals(
                 EXTRA_DATA_TEXT_CHARACTER_LOCATION_KEY);
         boolean isCharacterLocationInWindowKey = (a11yCharacterInWindowApi() && extraDataKey.equals(
@@ -14402,12 +14422,36 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             return;
         }
         if (extraDataKey.equals(AccessibilityNodeInfo.EXTRA_DATA_RENDERING_INFO_KEY)) {
-            final AccessibilityNodeInfo.ExtraRenderingInfo extraRenderingInfo =
-                    AccessibilityNodeInfo.ExtraRenderingInfo.obtain();
-            extraRenderingInfo.setLayoutSize(getLayoutParams().width, getLayoutParams().height);
-            extraRenderingInfo.setTextSizeInPx(getTextSize());
-            extraRenderingInfo.setTextSizeUnit(getTextSizeUnit());
-            info.setExtraRenderingInfo(extraRenderingInfo);
+            if (a11yExtraRenderingInfoColorAdditions()) {
+                AccessibilityNodeInfo.ExtraRenderingInfo original = info.getExtraRenderingInfo();
+                final AccessibilityNodeInfo.ExtraRenderingInfo.Builder builder =
+                        original == null
+                                ? new AccessibilityNodeInfo.ExtraRenderingInfo.Builder()
+                                : new AccessibilityNodeInfo.ExtraRenderingInfo.Builder(original);
+                builder.setLayoutSize(getLayoutParams().width, getLayoutParams().height)
+                        .setTextSizeInPx(getTextSize())
+                        .setTextSizeUnit(getTextSizeUnit())
+                        .setTextColor(getCurrentTextColor());
+
+                if (mHintTextColor != null) {
+                    builder.setHintTextColor(mCurHintTextColor);
+                }
+
+                ColorStateList linkColors = getLinkTextColors();
+                if (linkColors != null) {
+                    builder.setLinkTextColor(
+                            linkColors.getColorForState(
+                                    getDrawableState(), linkColors.getDefaultColor()));
+                }
+                info.setExtraRenderingInfo(builder.build());
+            } else {
+                final AccessibilityNodeInfo.ExtraRenderingInfo extraRenderingInfo =
+                        AccessibilityNodeInfo.ExtraRenderingInfo.obtain();
+                extraRenderingInfo.setLayoutSize(getLayoutParams().width, getLayoutParams().height);
+                extraRenderingInfo.setTextSizeInPx(getTextSize());
+                extraRenderingInfo.setTextSizeUnit(getTextSizeUnit());
+                info.setExtraRenderingInfo(extraRenderingInfo);
+            }
         }
     }
 
@@ -14513,8 +14557,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * @param viewportToContentHorizontalOffset The horizontal offset from the viewport to the
      * content
      * @param viewportToContentVerticalOffset The vertical offset from the viewport to the content
-     * @hide
      */
+    @Hide
     public void populateCharacterBounds(CursorAnchorInfo.Builder builder,
             int startIndex, int endIndex, float viewportToContentHorizontalOffset,
             float viewportToContentVerticalOffset) {
@@ -14591,8 +14635,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * @param viewToScreenMatrix a cached {@link Matrix} object used to compute the view to screen
      *                           matrix.
      * @return the result {@link CursorAnchorInfo} to be passed to IME.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @Nullable
     public CursorAnchorInfo getCursorAnchorInfo(@InputConnection.CursorUpdateFilter int filter,
@@ -14669,27 +14713,18 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             final boolean isTextTransformed = (getTransformationMethod() != null
                     && getTransformed() instanceof OffsetMapping);
             if (includeCharacterBounds && !isTextTransformed) {
-                final CharSequence text = getText();
-                if (text instanceof Spannable) {
+                if (hasComposingText()) {
+                    final CharSequence text = getText();
                     final Spannable sp = (Spannable) text;
-                    int composingTextStart = EditableInputConnection.getComposingSpanStart(sp);
-                    int composingTextEnd = EditableInputConnection.getComposingSpanEnd(sp);
-                    if (composingTextEnd < composingTextStart) {
-                        final int temp = composingTextEnd;
-                        composingTextEnd = composingTextStart;
-                        composingTextStart = temp;
-                    }
-                    final boolean hasComposingText =
-                            (0 <= composingTextStart) && (composingTextStart
-                                    < composingTextEnd);
-                    if (hasComposingText) {
-                        final CharSequence composingText = text.subSequence(composingTextStart,
-                                composingTextEnd);
-                        builder.setComposingText(composingTextStart, composingText);
-                        populateCharacterBounds(builder, composingTextStart,
-                                composingTextEnd, viewportToContentHorizontalOffset,
-                                viewportToContentVerticalOffset);
-                    }
+                    final int composingTextStart =
+                            EditableInputConnection.getComposingSpanStart(sp);
+                    final int composingTextEnd = EditableInputConnection.getComposingSpanEnd(sp);
+                    final CharSequence composingText = text.subSequence(composingTextStart,
+                            composingTextEnd);
+                    builder.setComposingText(composingTextStart, composingText);
+                    populateCharacterBounds(builder, composingTextStart,
+                            composingTextEnd, viewportToContentHorizontalOffset,
+                            viewportToContentVerticalOffset);
                 }
             }
 
@@ -14795,8 +14830,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * Creates the {@link TextBoundsInfo} for the text lines that intersects with the {@code rectF}.
-     * @hide
      */
+    @Hide
     public TextBoundsInfo getTextBoundsInfo(@NonNull RectF bounds) {
         final Layout layout = getLayout();
         if (layout == null) {
@@ -14914,9 +14949,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 .build();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isPositionVisible(final float positionX, final float positionY) {
         synchronized (TEMP_POSITION) {
             final float[] position = TEMP_POSITION;
@@ -14960,9 +14993,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
     /**
      * Performs an accessibility action after it has been offered to the
      * delegate.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public boolean performAccessibilityActionInternal(int action, Bundle arguments) {
         if (mEditor != null) {
@@ -15128,7 +15160,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return mText != null && mText instanceof Spannable;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendAccessibilityEventInternal(int eventType) {
         if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED && mEditor != null) {
@@ -15174,6 +15206,34 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 && (isFocused() || (isSelected() && isShown()));
     }
 
+    @Hide
+    @VisibleForTesting
+    void setTextChangeTypes(AccessibilityEvent event) {
+        if (DEBUG_A11Y) {
+            Log.v(LOG_TAG, "setTextChangeTypes hasComposingText()=" + hasComposingText()
+                    + " mEditor.mInputMethodState.mIsConversionSuggestionSelected="
+                    + ((mEditor == null || mEditor.mInputMethodState == null)
+                            ? "false" : mEditor.mInputMethodState.mIsConversionSuggestionSelected)
+                    + " mEditor.mInputMethodState.mIsCommittingText="
+                    + ((mEditor == null || mEditor.mInputMethodState == null)
+                            ? "false" : mEditor.mInputMethodState.mIsCommittingText));
+        }
+        int textChangeTypes = AccessibilityEvent.TEXT_CHANGE_TYPE_UNDEFINED;
+        if (hasComposingText()) {
+            textChangeTypes |= AccessibilityEvent.TEXT_CHANGE_TYPE_IN_COMPOSITION;
+        }
+        if (mEditor != null && mEditor.mInputMethodState != null
+                && mEditor.mInputMethodState.mIsConversionSuggestionSelected) {
+            textChangeTypes |=
+                    AccessibilityEvent.TEXT_CHANGE_TYPE_CONVERSION_SUGGESTION_SELECTED_BY_IME;
+        }
+        if (mEditor != null && mEditor.mInputMethodState != null
+                && mEditor.mInputMethodState.mIsCommittingText) {
+            textChangeTypes |= AccessibilityEvent.TEXT_CHANGE_TYPE_COMMITTED_BY_IME;
+        }
+        event.setTextChangeTypes(textChangeTypes);
+    }
+
     void sendAccessibilityEventTypeViewTextChanged(CharSequence beforeText,
             int fromIndex, int removedCount, int addedCount) {
         AccessibilityEvent event =
@@ -15182,6 +15242,9 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         event.setRemovedCount(removedCount);
         event.setAddedCount(addedCount);
         event.setBeforeText(beforeText);
+        if (a11yTextChangeTypesApi()) {
+            setTextChangeTypes(event);
+        }
         sendAccessibilityEventUnchecked(event);
     }
 
@@ -15192,6 +15255,9 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         event.setFromIndex(fromIndex);
         event.setToIndex(toIndex);
         event.setBeforeText(beforeText);
+        if (a11yTextChangeTypesApi()) {
+            setTextChangeTypes(event);
+        }
         sendAccessibilityEventUnchecked(event);
     }
 
@@ -15242,77 +15308,67 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             max = Math.max(0, Math.max(selStart, selEnd));
         }
 
-        switch (id) {
-            case ID_SELECT_ALL:
-                final boolean hadSelection = hasSelection();
-                selectAllText();
-                if (mEditor != null && hadSelection) {
-                    mEditor.invalidateActionModeAsync();
-                }
-                return true;
-
-            case ID_UNDO:
-                if (mEditor != null) {
-                    mEditor.undo();
-                }
-                return true;  // Returns true even if nothing was undone.
-
-            case ID_REDO:
-                if (mEditor != null) {
-                    mEditor.redo();
-                }
-                return true;  // Returns true even if nothing was undone.
-
-            case ID_PASTE:
-                paste(true /* withFormatting */);
-                return true;
-
-            case ID_PASTE_AS_PLAIN_TEXT:
-                paste(false /* withFormatting */);
-                return true;
-
-            case ID_CUT:
-                final ClipData cutData = ClipData.newPlainText(null, getTransformedText(min, max));
-                if (setPrimaryClip(cutData)) {
-                    deleteText_internal(min, max);
-                } else {
-                    Toast.makeText(getContext(),
-                            com.android.internal.R.string.failed_to_copy_to_clipboard,
-                            Toast.LENGTH_SHORT).show();
-                }
-                return true;
-
-            case ID_COPY:
-                // For link action mode in a non-selectable/non-focusable TextView,
-                // make sure that we set the appropriate min/max.
-                final int selStart = getSelectionStart();
-                final int selEnd = getSelectionEnd();
-                min = Math.max(0, Math.min(selStart, selEnd));
-                max = Math.max(0, Math.max(selStart, selEnd));
-                final ClipData copyData = ClipData.newPlainText(null, getTransformedText(min, max));
-                if (setPrimaryClip(copyData)) {
-                    stopTextActionMode();
-                } else {
-                    Toast.makeText(getContext(),
-                            com.android.internal.R.string.failed_to_copy_to_clipboard,
-                            Toast.LENGTH_SHORT).show();
-                }
-                return true;
-
-            case ID_REPLACE:
-                if (mEditor != null) {
-                    mEditor.replace();
-                }
-                return true;
-
-            case ID_SHARE:
-                shareSelectedText();
-                return true;
-
-            case ID_AUTOFILL:
-                requestAutofill();
+        if (id == ID_SELECT_ALL) {
+            final boolean hadSelection = hasSelection();
+            selectAllText();
+            if (mEditor != null && hadSelection) {
+                mEditor.invalidateActionModeAsync();
+            }
+            return true;
+        } else if (id == ID_UNDO) {
+            if (mEditor != null) {
+                mEditor.undo();
+            }
+            return true;  // Returns true even if nothing was undone.
+        } else if (id == ID_REDO) {
+            if (mEditor != null) {
+                mEditor.redo();
+            }
+            return true;  // Returns true even if nothing was undone.
+        } else if (id == ID_PASTE) {
+            paste(true /* withFormatting */);
+            return true;
+        } else if (id == ID_PASTE_AS_PLAIN_TEXT) {
+            paste(false /* withFormatting */);
+            return true;
+        } else if (id == ID_CUT) {
+            final ClipData cutData = ClipData.newPlainText(null, getTransformedText(min, max));
+            if (setPrimaryClip(cutData)) {
+                deleteText_internal(min, max);
+            } else {
+                Toast.makeText(getContext(),
+                        com.android.internal.R.string.failed_to_copy_to_clipboard,
+                        Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        } else if (id == ID_COPY) {
+            // For link action mode in a non-selectable/non-focusable TextView,
+            // make sure that we set the appropriate min/max.
+            final int selStart = getSelectionStart();
+            final int selEnd = getSelectionEnd();
+            min = Math.max(0, Math.min(selStart, selEnd));
+            max = Math.max(0, Math.max(selStart, selEnd));
+            final ClipData copyData = ClipData.newPlainText(null, getTransformedText(min, max));
+            if (setPrimaryClip(copyData)) {
                 stopTextActionMode();
-                return true;
+            } else {
+                Toast.makeText(getContext(),
+                        com.android.internal.R.string.failed_to_copy_to_clipboard,
+                        Toast.LENGTH_SHORT).show();
+            }
+            return true;
+        } else if (id == ID_REPLACE) {
+            if (mEditor != null) {
+                mEditor.replace();
+            }
+            return true;
+        } else if (id == ID_SHARE) {
+            shareSelectedText();
+            return true;
+        } else if (id == ID_AUTOFILL) {
+            requestAutofill();
+            stopTextActionMode();
+            return true;
         }
         return false;
     }
@@ -15562,8 +15618,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * Starts an ActionMode for the specified TextLinkSpan.
      *
      * @return Whether or not we're attempting to start the action mode.
-     * @hide
      */
+    @Hide
     public boolean requestActionMode(@NonNull TextLinks.TextLinkSpan clickedSpan) {
         Preconditions.checkNotNull(clickedSpan);
 
@@ -15587,8 +15643,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
      * Handles a click on the specified TextLinkSpan.
      *
      * @return Whether or not the click is being handled.
-     * @hide
      */
+    @Hide
     public boolean handleClick(@NonNull TextLinks.TextLinkSpan clickedSpan) {
         Preconditions.checkNotNull(clickedSpan);
         if (mText instanceof Spanned) {
@@ -15627,9 +15683,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     protected void stopTextActionMode() {
         if (mEditor != null) {
@@ -15637,26 +15691,26 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /** @hide */
+    @Hide
     public void hideFloatingToolbar(int durationMs) {
         if (mEditor != null) {
             mEditor.hideFloatingToolbar(durationMs);
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public boolean canUndo() {
         return mEditor != null && mEditor.canUndo();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public boolean canRedo() {
         return mEditor != null && mEditor.canRedo();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public boolean canCut() {
         if (hasPasswordTransformationMethod()) {
@@ -15671,7 +15725,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return false;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public boolean canCopy() {
         if (hasPasswordTransformationMethod()) {
@@ -15694,7 +15748,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 && isSuggestionsEnabled() && mEditor.shouldOfferToShowSuggestions();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public boolean canShare() {
         if (!getContext().canStartActivityForResult() || !isDeviceProvisioned()
@@ -15715,7 +15769,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return mDeviceProvisionedState == DEVICE_PROVISIONED_YES;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     @UnsupportedAppUsage
     public boolean canPaste() {
@@ -15726,7 +15780,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
                 && getClipboardManagerForUser().hasPrimaryClip());
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public boolean canPasteAsPlainText() {
         if (!canPaste()) {
@@ -15750,11 +15804,49 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return canShare();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public boolean canSelectAllText() {
         return canSelectText() && !hasPasswordTransformationMethod()
                 && !(getSelectionStart() == 0 && getSelectionEnd() == mText.length());
+    }
+
+    /**
+     * Return whether the text contains a composing range.
+     */
+    @Hide
+    @VisibleForTesting
+    public boolean hasComposingText() {
+        final CharSequence text = getText();
+        if (text instanceof Spannable) {
+            final Spannable sp = (Spannable) text;
+            int composingTextStart = EditableInputConnection.getComposingSpanStart(sp);
+            int composingTextEnd = EditableInputConnection.getComposingSpanEnd(sp);
+            if (composingTextEnd < composingTextStart) {
+                final int temp = composingTextEnd;
+                composingTextEnd = composingTextStart;
+                composingTextStart = temp;
+            }
+            final boolean hasComposingText =
+                    (0 <= composingTextStart) && (composingTextStart
+                            < composingTextEnd);
+            return hasComposingText;
+        }
+        return false;
+    }
+
+    @Hide
+    @VisibleForTesting
+    public boolean isCommittingText() {
+        return mEditor != null && mEditor.mInputMethodState != null
+                && mEditor.mInputMethodState.mIsCommittingText;
+    }
+
+    @Hide
+    @VisibleForTesting
+    public boolean isConversionSuggestionSelected() {
+        return mEditor != null && mEditor.mInputMethodState != null
+                && mEditor.mInputMethodState.mIsConversionSuggestionSelected;
     }
 
     boolean selectAllText() {
@@ -15830,7 +15922,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return x;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int getLineAtCoordinate(float y) {
         y -= getTotalPaddingTop();
@@ -15855,8 +15947,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * Convenient method to convert an offset on the transformed text to the original text.
-     * @hide
      */
+    @Hide
     public int transformedToOriginal(int offset, @OffsetMapping.MapStrategy int strategy) {
         if (getTransformationMethod() == null) {
             return offset;
@@ -15870,8 +15962,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * Convenient method to convert an offset on the original text to the transformed text.
-     * @hide
      */
+    @Hide
     public int originalToTransformed(int offset, @OffsetMapping.MapStrategy int strategy) {
         if (getTransformationMethod() == null) {
             return offset;
@@ -16015,9 +16107,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void onResolveDrawables(int layoutDirection) {
         // No need to resolve twice
@@ -16055,17 +16145,13 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void resetResolvedDrawables() {
         super.resetResolvedDrawables();
         mLastLayoutDirection = -1;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void viewClicked(InputMethodManager imm) {
         if (imm != null) {
             imm.viewClicked(this);
@@ -16074,8 +16160,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * Deletes the range of text [start, end[.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected void deleteText_internal(int start, int end) {
         ((Editable) mText).delete(start, end);
@@ -16083,24 +16169,24 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
 
     /**
      * Replaces the range of text [start, end[ by replacement text
-     * @hide
      */
+    @Hide
     protected void replaceText_internal(int start, int end, CharSequence text) {
         ((Editable) mText).replace(start, end, text);
     }
 
     /**
      * Sets a span on the specified range of text
-     * @hide
      */
+    @Hide
     protected void setSpan_internal(Object span, int start, int end, int flags) {
         ((Editable) mText).setSpan(span, start, end, flags);
     }
 
     /**
      * Moves the cursor to the specified offset position in text
-     * @hide
      */
+    @Hide
     protected void setCursorPosition_internal(int start, int end) {
         Selection.setSelection(((Editable) mText), start, end);
     }
@@ -16124,9 +16210,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public CharSequence getIterableTextForAccessibility() {
@@ -16142,9 +16226,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public TextSegmentIterator getIteratorForGranularity(int granularity) {
         switch (granularity) {
@@ -16170,39 +16252,29 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         return super.getIteratorForGranularity(granularity);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getAccessibilitySelectionStart() {
         return getSelectionStart();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isAccessibilitySelectionExtendable() {
         return true;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void prepareForExtendedAccessibilitySelection() {
         requestFocusOnNonEditableSelectableText();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getAccessibilitySelectionEnd() {
         return getSelectionEnd();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void setAccessibilitySelection(int start, int end) {
         if (getAccessibilitySelectionStart() == start
@@ -16224,7 +16296,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder stream) {
         super.encodeProperties(stream);
@@ -16443,7 +16515,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         private Choreographer.FrameCallback mTickCallback = new Choreographer.FrameCallback() {
             @Override
             public void doFrame(long frameTimeNanos) {
-                tick();
+                tick(frameTimeNanos);
             }
         };
 
@@ -16451,8 +16523,8 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             @Override
             public void doFrame(long frameTimeNanos) {
                 mStatus = MARQUEE_RUNNING;
-                mLastAnimationMs = mChoreographer.getFrameTime();
-                tick();
+                mLastAnimationMs = frameTimeNanos / TimeUtils.NANOS_PER_MS;
+                tick(frameTimeNanos);
             }
         };
 
@@ -16468,7 +16540,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             }
         };
 
-        void tick() {
+        void tick(long frameTimeNanos) {
             if (mStatus != MARQUEE_RUNNING) {
                 return;
             }
@@ -16478,7 +16550,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
             final TextView textView = mView.get();
             if (textView != null && textView.isAggregatedVisible()
                     && (textView.isFocused() || textView.isSelected())) {
-                long currentMs = mChoreographer.getFrameTime();
+                long currentMs = frameTimeNanos / TimeUtils.NANOS_PER_MS;
                 long deltaMs = currentMs - mLastAnimationMs;
                 mLastAnimationMs = currentMs;
                 float deltaPx = deltaMs * mPixelsPerMs;
@@ -16626,7 +16698,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInputConnectionOpenedInternal(@NonNull InputConnection ic,
             @NonNull EditorInfo editorInfo, @Nullable Handler handler) {
@@ -16636,7 +16708,7 @@ public class TextView extends View implements ViewTreeObserver.OnPreDrawListener
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInputConnectionClosedInternal() {
         if (mEditor != null) {

@@ -17,6 +17,7 @@
 package android.view.textclassifier;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -137,7 +138,7 @@ public final class TextSelection implements Parcelable {
         return mExtras;
     }
 
-    /** @hide */
+    @Hide
     public TextSelection.Builder toBuilder() {
         return new TextSelection.Builder(mStartIndex, mEndIndex)
                 .setId(mId)
@@ -308,9 +309,8 @@ public final class TextSelection implements Parcelable {
         /**
          * Returns true if the TextClassifier should return selection suggestions when "dark
          * launched". Otherwise, returns false.
-         *
-         * @hide
          */
+        @Hide
         public boolean isDarkLaunchAllowed() {
             return mDarkLaunchAllowed;
         }
@@ -335,9 +335,8 @@ public final class TextSelection implements Parcelable {
 
         /**
          * Sets the information about the {@link SystemTextClassifier} that sent this request.
-         *
-         * @hide
          */
+        @Hide
         @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public void setSystemTextClassifierMetadata(
                 @Nullable SystemTextClassifierMetadata systemTcMetadata) {
@@ -346,9 +345,8 @@ public final class TextSelection implements Parcelable {
 
         /**
          * Returns the information about the {@link SystemTextClassifier} that sent this request.
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         public SystemTextClassifierMetadata getSystemTextClassifierMetadata() {
             return mSystemTcMetadata;
@@ -423,8 +421,8 @@ public final class TextSelection implements Parcelable {
              *      TextClassifier. Not parceled.
              *
              * @return this builder.
-             * @hide
              */
+            @Hide
             @NonNull
             public Builder setDarkLaunchAllowed(boolean allowed) {
                 mDarkLaunchAllowed = allowed;

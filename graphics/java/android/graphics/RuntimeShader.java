@@ -19,6 +19,7 @@ package android.graphics;
 import android.annotation.ColorInt;
 import android.annotation.ColorLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.ArrayMap;
@@ -604,19 +605,19 @@ public class RuntimeShader extends Shader {
         }
         mXfermodeUniforms.put(xfermodeName, xfermode);
         nativeUpdateChild(mNativeInstanceRuntimeShaderBuilder, xfermodeName,
-                xfermode.createNativeInstance());
+                xfermode.getNativeInstance());
         discardNativeInstance();
     }
 
 
-    /** @hide */
+    @Hide
     @Override
     protected long createNativeInstance(long nativeMatrix, boolean filterFromPaint) {
         return nativeCreateShader(mNativeInstanceRuntimeShaderBuilder, nativeMatrix,
                 mWorkingColorSpace != null ? mWorkingColorSpace.getNativeInstance() : 0);
     }
 
-    /** @hide */
+    @Hide
     protected long getNativeShaderBuilder() {
         return mNativeInstanceRuntimeShaderBuilder;
     }

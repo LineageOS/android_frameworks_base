@@ -33,7 +33,7 @@ import javax.inject.Inject
 
 class NotificationRowContentBinderLogger
 @Inject
-constructor(@NotifInflationLog private val buffer: LogBuffer) {
+constructor(@param:NotifInflationLog private val buffer: LogBuffer) {
     fun logNotBindingRowWasRemoved(entry: String) {
         buffer.log(TAG, LogLevel.INFO, { str1 = entry }, { "not inflating $str1: row was removed" })
     }
@@ -91,22 +91,18 @@ constructor(@NotifInflationLog private val buffer: LogBuffer) {
         )
     }
 
-    fun logInflateSingleLine(
-        entry: String?,
-        @InflationFlag inflationFlags: Int,
-        isConversation: Boolean,
-    ) {
+    fun logInflateSingleLine(entry: String?, @InflationFlag inflationFlags: Int, type: String) {
         buffer.log(
             TAG,
             LogLevel.DEBUG,
             {
                 str1 = entry
                 int1 = inflationFlags
-                bool1 = isConversation
+                str2 = type
             },
             {
                 "inflateSingleLineView, inflationFlags: ${flagToString(int1)} for $str1, " +
-                    "isConversation: $bool1"
+                    "type: $str2"
             },
         )
     }

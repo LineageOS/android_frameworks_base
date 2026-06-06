@@ -18,7 +18,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="android.app.jank.tests">
 
-    <application android:appCategory="news">
+    <uses-permission android:name="android.permission.READ_DEVICE_CONFIG" />
+
+    <application android:appCategory="news"
+                 android:debuggable="true">
         <activity android:name=".JankTrackerActivity"
                   android:exported="true"
                   android:label="JankTrackerActivity"
@@ -34,6 +37,20 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".ListViewActivity"
+            android:exported="true"
+            android:label="ListViewActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".ScrollViewActivity"
+            android:exported="true"
+            android:label="ScrollViewActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
             </intent-filter>
         </activity>
         <uses-library android:name="android.test.runner"/>

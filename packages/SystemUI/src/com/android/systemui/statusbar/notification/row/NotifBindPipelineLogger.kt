@@ -24,7 +24,7 @@ import com.android.systemui.statusbar.notification.logKey
 import javax.inject.Inject
 
 class NotifBindPipelineLogger @Inject constructor(
-    @NotificationLog private val buffer: LogBuffer
+    @param:NotificationLog private val buffer: LogBuffer
 ) {
     fun logStageSet(stageName: String) {
         buffer.log(TAG, INFO, {

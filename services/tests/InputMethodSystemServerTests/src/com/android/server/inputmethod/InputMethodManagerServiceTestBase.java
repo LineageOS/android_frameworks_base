@@ -38,7 +38,9 @@ import static org.mockito.Mockito.when;
 
 import android.app.ActivityManagerInternal;
 import android.content.BroadcastReceiver;
+import android.content.ContentResolver;
 import android.content.Context;
+import android.content.IContentService;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -50,12 +52,12 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.ResultReceiver;
 import android.os.ServiceManager;
 import android.util.ArraySet;
 import android.view.InputChannel;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.ImeTracker;
-import android.window.ImeOnBackInvokedDispatcher;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
@@ -65,6 +67,7 @@ import com.android.internal.inputmethod.IInputMethod;
 import com.android.internal.inputmethod.IInputMethodClient;
 import com.android.internal.inputmethod.IInputMethodSession;
 import com.android.internal.inputmethod.IRemoteAccessibilityInputConnection;
+import com.android.internal.inputmethod.IRemoteComputerControlInputConnection;
 import com.android.internal.inputmethod.IRemoteInputConnection;
 import com.android.internal.inputmethod.InputBindResult;
 import com.android.internal.protolog.IProtoLogConfigurationService;
@@ -72,13 +75,14 @@ import com.android.internal.view.IInputMethodManager;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.SystemService;
+import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.input.InputManagerInternal;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.statusbar.StatusBarManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.BeforeClass;
 import org.mockito.Mock;
 import org.mockito.MockitoSession;
 import org.mockito.quality.Strictness;
@@ -88,6 +92,7 @@ public class InputMethodManagerServiceTestBase {
     protected static final String TEST_SELECTED_IME_ID = "test.ime";
     protected static final String TEST_EDITOR_PKG_NAME = "test.editor";
     protected static final String TEST_FOCUSED_WINDOW_NAME = "test.editor/activity";
+    protected static final int CLIENT_DISPLAY_ID = 123;
     protected static final WindowManagerInternal.ImeTargetInfo TEST_IME_TARGET_INFO =
             new WindowManagerInternal.ImeTargetInfo(
                     TEST_FOCUSED_WINDOW_NAME,
@@ -117,13 +122,18 @@ public class InputMethodManagerServiceTestBase {
     @Mock protected IBinder mWindowToken;
     @Mock protected IRemoteInputConnection mMockFallbackInputConnection;
     @Mock protected IRemoteAccessibilityInputConnection mMockRemoteAccessibilityInputConnection;
-    @Mock protected ImeOnBackInvokedDispatcher mMockImeOnBackInvokedDispatcher;
+    @Mock protected ResultReceiver mMockImeBackCallbackReceiver;
+    @Mock
+    protected IRemoteComputerControlInputConnection mRemoteComputerControlInputConnection;
     @Mock protected IInputMethodManager.Stub mMockIInputMethodManager;
     @Mock protected IPlatformCompat.Stub mMockIPlatformCompat;
     @Mock protected IInputMethod mMockInputMethod;
     @Mock protected IBinder mMockInputMethodBinder;
     @Mock protected IInputManager mMockIInputManager;
     @Mock protected IProtoLogConfigurationService.Stub mMockProtoLogConfigurationService;
+    @Mock protected VirtualDeviceManagerInternal mMockVirtualDeviceManagerInternal;
+    @Mock protected StatusBarManagerInternal mMockStatusBarManagerInternal;
+    @Mock protected IContentService.Stub mMockContentService;
 
     protected Context mContext;
     protected MockitoSession mMockingSession;
@@ -143,14 +153,6 @@ public class InputMethodManagerServiceTestBase {
         mRegisteredLocalServices.add(type);
         LocalServices.removeServiceForTest(type);
         LocalServices.addService(type, service);
-    }
-
-    @BeforeClass
-    public static void setupClass() {
-        // Make sure DeviceConfig's lazy-initialized ContentProvider gets
-        // a real instance before we stub out all system services below.
-        // TODO(b/272229177): remove dependency on real ContentProvider
-        new InputMethodDeviceConfigs().destroy();
     }
 
     @Before
@@ -180,6 +182,8 @@ public class InputMethodManagerServiceTestBase {
         addLocalServiceMock(PackageManagerInternal.class, mMockPackageManagerInternal);
         addLocalServiceMock(InputManagerInternal.class, mMockInputManagerInternal);
         addLocalServiceMock(UserManagerInternal.class, mMockUserManagerInternal);
+        addLocalServiceMock(VirtualDeviceManagerInternal.class, mMockVirtualDeviceManagerInternal);
+        addLocalServiceMock(StatusBarManagerInternal.class, mMockStatusBarManagerInternal);
 
         doReturn(mMockIInputMethodManager)
                 .when(() -> ServiceManager.getServiceOrThrow(Context.INPUT_METHOD_SERVICE));
@@ -188,6 +192,8 @@ public class InputMethodManagerServiceTestBase {
         doReturn(mMockProtoLogConfigurationService)
                 .when(() -> ServiceManager.getServiceOrThrow(
                         Context.PROTOLOG_CONFIGURATION_SERVICE));
+        doReturn(mMockContentService)
+                .when(() -> ServiceManager.getService(ContentResolver.CONTENT_SERVICE_NAME));
 
         // Stubbing out context related methods to avoid the system holding strong references to
         // InputMethodManagerService.
@@ -206,12 +212,11 @@ public class InputMethodManagerServiceTestBase {
         mInputManagerGlobalSession = InputManagerGlobal.createTestSession(mMockIInputManager);
         when(mMockInputMethodBindingController.getUserId()).thenReturn(mUserId);
         synchronized (ImfLock.class) {
-            when(mMockInputMethodBindingController.getCurMethod())
-                    .thenReturn(mMockInputMethodInvoker);
-            when(mMockInputMethodBindingController.bindCurrentMethod())
+            when(mMockInputMethodBindingController.getCurIme()).thenReturn(mMockInputMethodInvoker);
+            when(mMockInputMethodBindingController.bindIme())
                     .thenReturn(SUCCESS_WAITING_IME_BINDING_RESULT);
-            doNothing().when(mMockInputMethodBindingController).unbindCurrentMethod();
-            when(mMockInputMethodBindingController.getSelectedMethodId())
+            doNothing().when(mMockInputMethodBindingController).unbindIme();
+            when(mMockInputMethodBindingController.getSelectedImeId())
                     .thenReturn(TEST_SELECTED_IME_ID);
         }
 
@@ -259,16 +264,11 @@ public class InputMethodManagerServiceTestBase {
         final var ioHandler = spy(Handler.createAsync(mIoThread.getLooper()));
         doReturn(true).when(ioHandler).post(any());
 
-        mInputMethodManagerService = new InputMethodManagerService(mContext,
+        mInputMethodManagerService = new InputMethodManagerService(mContext, false,
                 InputMethodManagerService.shouldEnableConcurrentMultiUserMode(mContext),
                 mServiceThread.getLooper(), ioHandler,
                 unusedUserId -> mMockInputMethodBindingController);
         spyOn(mInputMethodManagerService);
-
-        synchronized (ImfLock.class) {
-            doReturn(true).when(mInputMethodManagerService).setImeVisibilityOnFocusedWindowClient(
-                    anyBoolean(), any(UserData.class), any(ImeTracker.Token.class));
-        }
 
         // Start a InputMethodManagerService.Lifecycle to publish and manage the lifecycle of
         // InputMethodManagerService, which is closer to the real situation.
@@ -285,7 +285,7 @@ public class InputMethodManagerServiceTestBase {
         // TODO(b/352615651): Consider just synthesizing test InputMethodInfo then injecting it.
         AdditionalSubtypeMapRepository.initializeIfNecessary(mUserId);
         final var rawMethodMap = InputMethodManagerService.queryRawInputMethodServiceMap(mContext,
-                mUserId);
+                mUserId, false);
         userData.mRawInputMethodMap.set(rawMethodMap);
         final var settings = InputMethodSettings.create(rawMethodMap.toInputMethodMap(
                 AdditionalSubtypeMap.EMPTY_MAP, DirectBootAwareness.AUTO, true /* userUnlocked */),
@@ -300,17 +300,13 @@ public class InputMethodManagerServiceTestBase {
 
         // Call InputMethodManagerService#addClient() as a preparation to start interacting with it.
         mInputMethodManagerService.addClient(mMockInputMethodClient, mMockFallbackInputConnection,
-                0 /* selfReportedDisplayId */);
+                CLIENT_DISPLAY_ID /* selfReportedDisplayId */);
         createSessionForClient(mMockInputMethodClient);
     }
 
     @After
     public void tearDown() {
         InputMethodSettingsRepository.remove(mUserId);
-
-        if (mInputMethodManagerService != null) {
-            mInputMethodManagerService.mInputMethodDeviceConfigs.destroy();
-        }
 
         if (mIoThread != null) {
             mIoThread.quitSafely();
@@ -333,8 +329,7 @@ public class InputMethodManagerServiceTestBase {
     protected void verifyShowSoftInput(boolean showSoftInput)
             throws RemoteException {
         synchronized (ImfLock.class) {
-            verify(mMockInputMethodBindingController, never())
-                    .setCurrentMethodVisible();
+            verify(mMockInputMethodBindingController, never()).setImeVisibleOrReconnect();
         }
         verify(mMockInputMethod, times(showSoftInput ? 1 : 0))
                 .showSoftInput(notNull() /* statsToken */);
@@ -343,18 +338,17 @@ public class InputMethodManagerServiceTestBase {
     protected void verifyHideSoftInput(boolean hideSoftInput)
             throws RemoteException {
         synchronized (ImfLock.class) {
-            verify(mMockInputMethodBindingController, never())
-                    .setCurrentMethodNotVisible();
+            verify(mMockInputMethodBindingController, never()).unbindVisibleConnection();
         }
         verify(mMockInputMethod, times(hideSoftInput ? 1 : 0))
                 .hideSoftInput(notNull() /* statsToken */);
     }
 
-    protected void verifySetImeVisibility(boolean setVisible, boolean invoked) {
+    protected void verifySetImeVisibility(boolean setVisible, boolean invoked)
+            throws RemoteException {
         synchronized (ImfLock.class) {
-            verify(mInputMethodManagerService,
-                    times(invoked ? 1 : 0)).setImeVisibilityOnFocusedWindowClient(eq(setVisible),
-                    any(UserData.class), any(ImeTracker.Token.class));
+            verify(mMockInputMethodClient, times(invoked ? 1 : 0))
+                    .setImeVisibility(eq(setVisible), any(ImeTracker.Token.class));
         }
     }
 

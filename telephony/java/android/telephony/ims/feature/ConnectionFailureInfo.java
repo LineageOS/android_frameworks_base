@@ -16,7 +16,7 @@
 
 package android.telephony.ims.feature;
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -24,21 +24,16 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.SparseArray;
 
-import com.android.internal.telephony.flags.Flags;
-
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
 /**
  * Provides details on why transmitting IMS traffic failed.
- *
- * @hide
  */
-@FlaggedApi(Flags.FLAG_SUPPORT_IMS_MMTEL_INTERFACE)
 @SystemApi
 public final class ConnectionFailureInfo implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
         prefix = "REASON_",
@@ -124,8 +119,8 @@ public final class ConnectionFailureInfo implements Parcelable {
      *        See 3GPP TS 24.401 Annex A (Cause values for EPS mobility management) and
      *        3GPP TS 24.501 Annex A (Cause values for 5GS mobility management).
      * @param waitTimeMillis Retry wait time provided by network in milliseconds.
-     * @hide
      */
+    @Hide
     public ConnectionFailureInfo(@FailureReason int reason, int causeCode, int waitTimeMillis) {
         mReason = reason;
         mCauseCode = causeCode;

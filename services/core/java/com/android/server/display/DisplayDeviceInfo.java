@@ -16,8 +16,11 @@
 
 package com.android.server.display;
 
+import static android.view.Display.Mode.FLAG_ANISOTROPY_CORRECTION;
 import static android.view.Display.Mode.INVALID_MODE_ID;
 
+import android.annotation.Hide;
+import android.annotation.Nullable;
 import android.hardware.display.DeviceProductInfo;
 import android.hardware.display.DisplayViewport;
 import android.util.DisplayMetrics;
@@ -110,23 +113,23 @@ final class DisplayDeviceInfo {
 
     /**
      * Flag: This display will destroy its content on removal.
-     * @hide
      */
+    @Hide
     // TODO (b/114338689): Remove the flag and use WindowManager#REMOVE_CONTENT_MODE_DESTROY
     public static final int FLAG_DESTROY_CONTENT_ON_REMOVAL = 1 << 10;
 
     /**
      * Flag: The display cutout of this display is masked.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MASK_DISPLAY_CUTOUT = 1 << 11;
 
     /**
      * Flag: This flag identifies secondary displays that should always show system decorations,
      * such as navigation bar, home activity or wallpaper.
      * <p>Note that this flag doesn't work without {@link #FLAG_TRUSTED}</p>
-     * @hide
      */
+    @Hide
     public static final int FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS = 1 << 12;
 
     /**
@@ -139,25 +142,23 @@ final class DisplayDeviceInfo {
     /**
      * Flag: Indicates that the display should not be a part of the default {@link DisplayGroup} and
      * instead be part of a new {@link DisplayGroup}.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_OWN_DISPLAY_GROUP = 1 << 14;
 
     /**
      * Flag: Indicates that the display should always be unlocked. Only valid on virtual displays
      * that aren't in the default display group.
      * @see #FLAG_OWN_DISPLAY_GROUP and #FLAG_DEVICE_DISPLAY_GROUP
-     * @hide
      */
+    @Hide
     public static final int FLAG_ALWAYS_UNLOCKED = 1 << 15;
 
     /**
      * Flag: Indicates that the display should not play sound effects or perform haptic feedback
      * when the user touches the screen.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_TOUCH_FEEDBACK_DISABLED = 1 << 16;
 
     /**
@@ -169,16 +170,15 @@ final class DisplayDeviceInfo {
      * Note: The display must be trusted in order to have its own focus.
      *
      * @see #FLAG_TRUSTED
-     * @hide
      */
+    @Hide
     public static final int FLAG_OWN_FOCUS = 1 << 17;
 
     /**
      * Flag: indicates that the display should not be a part of the default {@link DisplayGroup} and
      * instead be part of a {@link DisplayGroup} associated with the Virtual Device.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_DEVICE_DISPLAY_GROUP = 1 << 18;
 
     /**
@@ -186,8 +186,8 @@ final class DisplayDeviceInfo {
      * top focus from another display.
      *
      * @see Display#FLAG_STEAL_TOP_FOCUS_DISABLED
-     * @hide
      */
+    @Hide
     public static final int FLAG_STEAL_TOP_FOCUS_DISABLED = 1 << 19;
 
     /**
@@ -198,9 +198,8 @@ final class DisplayDeviceInfo {
      * Note that this flag should not be enabled with any of {@link #FLAG_PRIVATE},
      * {@link #FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS}, or {@link #FLAG_OWN_CONTENT_ONLY} at the
      * same time; otherwise it will be ignored.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_ALLOWS_CONTENT_MODE_SWITCH = 1 << 20;
 
     /**
@@ -221,8 +220,8 @@ final class DisplayDeviceInfo {
     /**
      * Touch attachment: Touch input is via an input device matching {@link VirtualDisplay}'s
      * uniqueId.
-     * @hide
      */
+    @Hide
     public static final int TOUCH_VIRTUAL = 3;
 
     /**
@@ -353,9 +352,6 @@ final class DisplayDeviceInfo {
      * The HDR capabilities this display claims to support.
      */
     public Display.HdrCapabilities hdrCapabilities;
-
-    /** When true, all HDR capabilities are hidden from public APIs */
-    public boolean isForceSdr;
 
     /**
      * Indicates whether this display supports Auto Low Latency Mode.
@@ -509,6 +505,69 @@ final class DisplayDeviceInfo {
         yDpi = densityDpi;
     }
 
+    @Nullable
+    public Display.Mode getDisplayModeForSizeOverride() {
+        // external display with no userPreferredMode selected
+        if (userPreferredModeId == INVALID_MODE_ID && type == Display.TYPE_EXTERNAL) {
+            // we will try to find corresponding anisotropy corrected mode
+            for (Display.Mode mode : supportedModes) {
+                if (modeId == mode.getParentModeId()
+                        && (mode.getFlags() & FLAG_ANISOTROPY_CORRECTION) != 0) {
+                    return mode;
+                }
+            }
+        }
+
+        if (userPreferredModeId == INVALID_MODE_ID) {
+            return null;
+        }
+
+        // user preferred mode is normal mode
+        if (userPreferredModeId == modeId) {
+            return null;
+        }
+
+        Display.Mode userPreferredMode = null;
+        for (Display.Mode mode : supportedModes) {
+            if (userPreferredModeId == mode.getModeId()) {
+                userPreferredMode = mode;
+                break;
+            }
+        }
+        if (userPreferredMode == null) {
+            return null;
+        }
+
+        // SIZE_OVERRIDE: user selected mode applied immediately
+        if ((userPreferredMode.getFlags() & Display.Mode.FLAG_SIZE_OVERRIDE) != 0) {
+            return userPreferredMode;
+        }
+
+        // ANISOTROPY_CORRECTION: user selected mode applied after parent mode is applied
+        if ((userPreferredMode.getFlags() & Display.Mode.FLAG_ANISOTROPY_CORRECTION) != 0) {
+            Display.Mode currentMode = null;
+            Display.Mode parentMode = null;
+            for (Display.Mode mode : supportedModes) {
+                if (modeId == mode.getModeId()) {
+                    currentMode = mode;
+                }
+                if (userPreferredMode.getParentModeId() == mode.getModeId()) {
+                    parentMode = mode;
+                }
+                if (currentMode != null && parentMode != null) {
+                    break;
+                }
+            }
+            // Only size of currently active mode need to match with parent mode
+            if (currentMode != null && parentMode != null
+                    && currentMode.matches(
+                            parentMode.getPhysicalWidth(), parentMode.getPhysicalHeight())) {
+                return userPreferredMode;
+            }
+        }
+        return null;
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof DisplayDeviceInfo && equals((DisplayDeviceInfo)o);
@@ -559,7 +618,6 @@ final class DisplayDeviceInfo {
                 || !Arrays.equals(supportedModes, other.supportedModes)
                 || !Arrays.equals(supportedColorModes, other.supportedColorModes)
                 || !Objects.equals(hdrCapabilities, other.hdrCapabilities)
-                || isForceSdr != other.isForceSdr
                 || allmSupported != other.allmSupported
                 || gameContentTypeSupported != other.gameContentTypeSupported
                 || densityDpi != other.densityDpi
@@ -609,7 +667,6 @@ final class DisplayDeviceInfo {
         colorMode = other.colorMode;
         supportedColorModes = other.supportedColorModes;
         hdrCapabilities = other.hdrCapabilities;
-        isForceSdr = other.isForceSdr;
         allmSupported = other.allmSupported;
         gameContentTypeSupported = other.gameContentTypeSupported;
         densityDpi = other.densityDpi;
@@ -643,10 +700,14 @@ final class DisplayDeviceInfo {
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();
+        Display.Mode modeForSizeOverride = getDisplayModeForSizeOverride();
+        int modeIdForSizeOverride =
+                modeForSizeOverride != null ? modeForSizeOverride.getModeId() : INVALID_MODE_ID;
         sb.append("DisplayDeviceInfo{\"");
         sb.append(name).append("\": uniqueId=\"").append(uniqueId).append("\", ");
         sb.append(width).append(" x ").append(height);
         sb.append(", modeId ").append(modeId);
+        sb.append(", modeIdForSizeOverride ").append(modeIdForSizeOverride);
         sb.append(", renderFrameRate ").append(renderFrameRate);
         sb.append(", hasArrSupport ").append(hasArrSupport);
         sb.append(", frameRateCategoryRate ").append(frameRateCategoryRate);
@@ -657,7 +718,6 @@ final class DisplayDeviceInfo {
         sb.append(", colorMode ").append(colorMode);
         sb.append(", supportedColorModes ").append(Arrays.toString(supportedColorModes));
         sb.append(", hdrCapabilities ").append(hdrCapabilities);
-        sb.append(", isForceSdr ").append(isForceSdr);
         sb.append(", allmSupported ").append(allmSupported);
         sb.append(", gameContentTypeSupported ").append(gameContentTypeSupported);
         sb.append(", density ").append(densityDpi);

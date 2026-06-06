@@ -2,7 +2,7 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="accessibility_menu_service_name" msgid="730136711554740131">"Меню спец. возможностей"</string>
-    <string name="accessibility_menu_intro" msgid="3164193281544042394">"Крупные кнопки в меню специальных возможностей помогут блокировать устройство, регулировать громкость звука и яркость экрана, делать скриншоты и делать многое другое."</string>
+    <string name="accessibility_menu_intro" msgid="3164193281544042394">"Крупные кнопки в меню специальных возможностей помогут блокировать устройство, регулировать громкость звука и яркость экрана, сохранять скриншоты и делать многое другое."</string>
     <string name="assistant_label" msgid="6796392082252272356">"Ассистент"</string>
     <string name="assistant_utterance" msgid="65509599221141377">"Ассистент"</string>
     <string name="a11y_settings_label" msgid="3977714687248445050">"Настройки спец. возможностей"</string>
@@ -20,8 +20,8 @@
     <string name="brightness_down_label" msgid="7115662941913272072">"Уменьшить яркость"</string>
     <string name="previous_button_content_description" msgid="840869171117765966">"Вернуться на предыдущий экран"</string>
     <string name="next_button_content_description" msgid="6810058269847364406">"Перейти на следующий экран"</string>
-    <string name="accessibility_menu_description" msgid="4458354794093858297">"Крупные кнопки в меню специальных возможностей помогут блокировать устройство, регулировать громкость звука и яркость экрана, делать скриншоты и делать многое другое."</string>
-    <string name="accessibility_menu_summary" msgid="4051992323622465342">"Настраивайте громкость, яркость и другие параметры в большом меню"</string>
+    <string name="accessibility_menu_description" msgid="4458354794093858297">"Крупные кнопки в меню специальных возможностей помогут блокировать устройство, регулировать громкость звука и яркость экрана, сохранять скриншоты и делать многое другое."</string>
+    <string name="accessibility_menu_summary" msgid="4051992323622465342">"Меню с крупными кнопками для настройки яркости, громкости и не только"</string>
     <string name="accessibility_menu_settings_name" msgid="1716888058785672611">"Настройки меню спец. возможностей"</string>
     <string name="accessibility_menu_large_buttons_title" msgid="8978499601044961736">"Крупные кнопки"</string>
     <string name="accessibility_menu_large_buttons_summary" msgid="236873938502785311">"Увеличить размер кнопок в меню специальных возможностей"</string>

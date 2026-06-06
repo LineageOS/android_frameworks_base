@@ -240,7 +240,7 @@ public class Layout {
             if (address.equals(display.getAddress())) {
                 return display;
             }
-            if (DisplayAddress.Physical.isPortMatch(address, display.getAddress())) {
+            if (DisplayAddress.matchDisplays(address, display.getAddress())) {
                 return display;
             }
         }

@@ -25,7 +25,7 @@ import javax.inject.Inject
 class KeyguardQuickAffordancesLogger
 @Inject
 constructor(
-    @KeyguardQuickAffordancesLog val buffer: LogBuffer,
+    @param:KeyguardQuickAffordancesLog val buffer: LogBuffer,
 ) {
     fun logQuickAffordanceTapped(configKey: String?) {
         val (slotId, affordanceId) = configKey?.decode() ?: ("" to "")

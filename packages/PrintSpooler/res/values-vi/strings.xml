@@ -44,7 +44,8 @@
     <string name="expand_handle" msgid="7282974448109280522">"Mở rộng điều khiển"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Thu gọn điều khiển"</string>
     <string name="print_button" msgid="645164566271246268">"In"</string>
-    <string name="savetopdf_button" msgid="2976186791686924743">"Lưu ở dạng PDF"</string>
+    <string name="setup_button" msgid="323390526074568450">"Thiết lập"</string>
+    <string name="savetopdf_button" msgid="2976186791686924743">"Lưu dưới dạng PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Đã mở rộng các tùy chọn in"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Đã thu gọn các tùy chọn in"</string>
     <string name="search" msgid="5421724265322228497">"Tìm kiếm"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"Rất tiếc, tính năng đó không hoạt động. Hãy thử lại."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Thử lại"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Máy in này hiện không khả dụng."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Bạn không thể sử dụng máy in này cho đến khi hoàn tất quá trình thiết lập."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Không thể hiển thị bản xem trước"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Đang chuẩn bị xem trước…"</string>
 </resources>

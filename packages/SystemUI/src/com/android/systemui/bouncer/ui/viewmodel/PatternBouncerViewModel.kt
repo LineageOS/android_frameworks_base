@@ -18,7 +18,12 @@ package com.android.systemui.bouncer.ui.viewmodel
 
 import android.content.Context
 import android.util.TypedValue
-import android.view.View
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateSet
+import androidx.compose.ui.geometry.Offset
+import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.authentication.shared.model.AuthenticationPatternCoordinate
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
@@ -31,13 +36,6 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sqrt
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import com.android.app.tracing.coroutines.launchTraced as launch
 
 /** Holds UI state and handles user input for the pattern bouncer UI. */
 class PatternBouncerViewModel
@@ -46,8 +44,9 @@ constructor(
     private val applicationContext: Context,
     interactor: BouncerInteractor,
     @Assisted bouncerHapticPlayer: BouncerHapticPlayer,
-    @Assisted isInputEnabled: StateFlow<Boolean>,
+    @Assisted isInputEnabled: () -> Boolean,
     @Assisted private val onIntentionalUserInput: () -> Unit,
+    a11yInteractor: AccessibilityInteractor,
 ) :
     AuthMethodBouncerViewModel(
         interactor = interactor,
@@ -62,41 +61,43 @@ constructor(
     /** The number of rows in the dot grid. */
     val rowCount = 3
 
-    private val selectedDotSet = MutableStateFlow<LinkedHashSet<PatternDotViewModel>>(linkedSetOf())
-    private val selectedDotList = MutableStateFlow(selectedDotSet.value.toList())
+    private var selectedDotSet: MutableSet<PatternDotViewModel> = SnapshotStateSet()
     /** The dots that were selected by the user, in the order of selection. */
-    val selectedDots: StateFlow<List<PatternDotViewModel>> = selectedDotList.asStateFlow()
-
-    private val _currentDot = MutableStateFlow<PatternDotViewModel?>(null)
+    val selectedDots: List<PatternDotViewModel>
+        get() = selectedDotSet.toList()
 
     /** The most-recently selected dot that the user selected. */
-    val currentDot: StateFlow<PatternDotViewModel?> = _currentDot.asStateFlow()
+    var currentDot: PatternDotViewModel? by mutableStateOf(null)
+        private set
 
-    private val _dots = MutableStateFlow(defaultDots())
+    val isTouchExplorationEnabled by a11yInteractor.isTouchExplorationEnabled.hydratedStateOf(false)
+
+    var inputPosition by mutableStateOf<Offset?>(null)
+        private set
+
+    var patternAreaContentDescription by mutableStateOf("")
+        private set
 
     /** All dots on the grid. */
-    val dots: StateFlow<List<PatternDotViewModel>> = _dots.asStateFlow()
+    var dots: List<PatternDotViewModel> by mutableStateOf(defaultDots())
+        private set
 
     /** Whether the pattern itself should be rendered visibly. */
-    val isPatternVisible: StateFlow<Boolean> = interactor.isPatternVisible
+    val isPatternVisible: Boolean by interactor.isPatternVisible.hydratedStateOf()
 
     override val authenticationMethod = AuthenticationMethodModel.Pattern
 
     override val lockoutMessageId = R.string.kg_too_many_failed_pattern_attempts_dialog_message
 
-    override suspend fun onActivated(): Nothing {
-        coroutineScope {
-            launch { super.onActivated() }
-            launch {
-                selectedDotSet.map { it.toList() }.collect { selectedDotList.value = it.toList() }
-            }
-            awaitCancellation()
-        }
-    }
-
     /** Notifies that the user has started a drag gesture across the dot grid. */
-    fun onDragStart() {
+    fun onDragStart(startOffset: Offset) {
+        onDown()
         onIntentionalUserInput()
+        inputPosition = startOffset
+        patternAreaContentDescription =
+            applicationContext
+                .getText(com.android.internal.R.string.lockscreen_access_pattern_area)
+                .toString()
     }
 
     /**
@@ -106,17 +107,30 @@ constructor(
      * @param yPx The vertical coordinate of the position of the user's pointer, in pixels.
      * @param containerSizePx The size of the container of the dot grid, in pixels. It's assumed
      *   that the dot grid is perfectly square such that width and height are equal.
+     * @param horizontalOffsetPx The horizontal offset of the dot grid within the container, in
+     *   pixels.
+     * @param verticalOffsetPx The vertical offset of the dot grid within the container, in pixels.
      */
-    fun onDrag(xPx: Float, yPx: Float, containerSizePx: Int) {
+    fun onDrag(
+        xPx: Float,
+        yPx: Float,
+        containerSizePx: Int,
+        horizontalOffsetPx: Float = 0f,
+        verticalOffsetPx: Float = 0f,
+    ) {
+        inputPosition = Offset(xPx, yPx)
         val cellWidthPx = containerSizePx / columnCount
         val cellHeightPx = containerSizePx / rowCount
 
-        if (xPx < 0 || yPx < 0) {
+        val adjustedXPx = xPx - horizontalOffsetPx
+        val adjustedYPx = yPx - verticalOffsetPx
+
+        if (adjustedXPx < 0 || adjustedYPx < 0) {
             return
         }
 
-        val dotColumn = (xPx / cellWidthPx).toInt()
-        val dotRow = (yPx / cellHeightPx).toInt()
+        val dotColumn = (adjustedXPx / cellWidthPx).toInt()
+        val dotRow = (adjustedYPx / cellHeightPx).toInt()
         if (dotColumn > columnCount - 1 || dotRow > rowCount - 1) {
             return
         }
@@ -124,16 +138,16 @@ constructor(
         val dotPixelX = dotColumn * cellWidthPx + cellWidthPx / 2
         val dotPixelY = dotRow * cellHeightPx + cellHeightPx / 2
 
-        val distance = sqrt((xPx - dotPixelX).pow(2) + (yPx - dotPixelY).pow(2))
+        val distance = sqrt((adjustedXPx - dotPixelX).pow(2) + (adjustedYPx - dotPixelY).pow(2))
         val hitRadius = hitFactor * min(cellWidthPx, cellHeightPx) / 2
         if (distance > hitRadius) {
             return
         }
 
-        val hitDot = dots.value.firstOrNull { dot -> dot.x == dotColumn && dot.y == dotRow }
-        if (hitDot != null && !selectedDotSet.value.contains(hitDot)) {
+        val hitDot = dots.firstOrNull { dot -> dot.x == dotColumn && dot.y == dotRow }
+        if (hitDot != null && !selectedDotSet.contains(hitDot)) {
             val skippedOverDots =
-                currentDot.value?.let { previousDot ->
+                currentDot?.let { previousDot ->
                     buildList {
                         var dot = previousDot
                         while (dot != hitDot) {
@@ -158,18 +172,26 @@ constructor(
                     }
                 } ?: emptyList()
 
-            selectedDotSet.value =
+            selectedDotSet =
                 linkedSetOf<PatternDotViewModel>().apply {
-                    addAll(selectedDotSet.value)
+                    addAll(selectedDotSet)
                     addAll(skippedOverDots)
                     add(hitDot)
                 }
-            _currentDot.value = hitDot
+            // Single-dot patterns are treated as errors.
+            readyToTryAuthenticate = selectedDotSet.size > 1
+            patternAreaContentDescription =
+                applicationContext.resources.getString(
+                    com.android.internal.R.string.lockscreen_access_pattern_cell_added_verbose,
+                    dotRow * columnCount + (dotColumn + 1),
+                )
+            currentDot = hitDot
         }
     }
 
     /** Notifies that the user has ended the drag gesture across the dot grid. */
     fun onDragEnd() {
+        inputPosition = null
         val pattern = getInput()
         if (pattern.size == 1) {
             // Single dot patterns are treated as erroneous/false taps:
@@ -181,13 +203,14 @@ constructor(
     }
 
     override fun clearInput() {
-        _dots.value = defaultDots()
-        _currentDot.value = null
-        selectedDotSet.value = linkedSetOf()
+        dots = defaultDots()
+        currentDot = null
+        selectedDotSet = linkedSetOf()
+        readyToTryAuthenticate = false
     }
 
     override fun getInput(): List<Any> {
-        return selectedDotSet.value.map(PatternDotViewModel::toCoordinate)
+        return selectedDotSet.map(PatternDotViewModel::toCoordinate)
     }
 
     private fun defaultDots(): List<PatternDotViewModel> {
@@ -208,13 +231,13 @@ constructor(
         max(min(outValue.float, 1f), MIN_DOT_HIT_FACTOR)
     }
 
-    fun performDotFeedback(view: View?) = bouncerHapticPlayer?.playPatternDotFeedback(view)
+    fun performDotFeedback() = bouncerHapticPlayer.playPatternDotFeedback()
 
     @AssistedFactory
     interface Factory {
         fun create(
             bouncerHapticPlayer: BouncerHapticPlayer,
-            isInputEnabled: StateFlow<Boolean>,
+            isInputEnabled: () -> Boolean,
             onIntentionalUserInput: () -> Unit,
         ): PatternBouncerViewModel
     }

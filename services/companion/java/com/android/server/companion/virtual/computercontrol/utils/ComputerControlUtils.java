@@ -1,0 +1,83 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.companion.virtual.computercontrol.utils;
+
+import static android.Manifest.permission.ACCESS_COMPUTER_CONTROL;
+
+import android.annotation.Hide;
+import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.companion.virtual.VirtualDeviceManager;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.os.Process;
+import android.util.Slog;
+
+import com.android.server.pm.permission.PermissionManagerServiceInterface;
+
+/**
+ * Utility methods for Computer Control.
+ */
+@Hide
+public final class ComputerControlUtils {
+
+    private static final String TAG = "ComputerControlUtils";
+
+    private ComputerControlUtils() {}
+
+    /** Returns whether the given package is a test agent. */
+    public static boolean isTestAgent(int packageUid, @Nullable String packageName,
+            @NonNull PackageManager packageManager,
+            @NonNull PermissionManagerServiceInterface permissionManager) {
+        if (hasComputerControlAccessPermission(packageUid, permissionManager)
+                && packageUid != Process.SHELL_UID) {
+            return false;
+        }
+        final ApplicationInfo appInfo = getApplicationInfo(packageName, packageManager);
+        return appInfo != null && isPackageTestOnly(appInfo);
+    }
+
+    /** Returns whether the given UID has the {@code ACCESS_COMPUTER_CONTROL} permission. */
+    public static boolean hasComputerControlAccessPermission(int packageUid,
+            @NonNull PermissionManagerServiceInterface permissionManager) {
+        final int permissionState = permissionManager.checkUidPermission(packageUid,
+                ACCESS_COMPUTER_CONTROL, VirtualDeviceManager.PERSISTENT_DEVICE_ID_DEFAULT);
+        return permissionState == PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Returns the {@link ApplicationInfo} for the given package name. */
+    @Nullable
+    public static ApplicationInfo getApplicationInfo(@Nullable String packageName,
+            @NonNull PackageManager packageManager) {
+        if (packageName == null) {
+            return null;
+        }
+        try {
+            return packageManager.getApplicationInfo(packageName,
+                    PackageManager.ApplicationInfoFlags.of(0));
+        } catch (PackageManager.NameNotFoundException e) {
+            Slog.e(TAG, "getApplicationInfo: Failed to fetch application info for "
+                    + packageName);
+            return null;
+        }
+    }
+
+    /** Returns whether the given package is marked as test-only. */
+    public static boolean isPackageTestOnly(@NonNull ApplicationInfo applicationInfo) {
+        return (applicationInfo.flags & ApplicationInfo.FLAG_TEST_ONLY) != 0;
+    }
+}

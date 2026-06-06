@@ -16,15 +16,19 @@ android_library {
     ],
 
     static_libs: [
+        "androidx.concurrent_concurrent-futures",
         "androidx.localbroadcastmanager_localbroadcastmanager",
         "androidx.room_room-runtime",
         "androidx.sqlite_sqlite",
         "guava",
         "zxing-core",
+        "usertypelib",
 
         "//frameworks/libs/systemui:iconloader",
         "WifiTrackerLibRes",
         "setupdesign",
+
+        "dynamiccolors",
 
         "SettingsLibActionBarShadow",
         "SettingsLibActionButtonsPreference",
@@ -47,6 +51,7 @@ android_library {
         "SettingsLibIllustrationPreference",
         "SettingsLibIntroPreference",
         "SettingsLibLayoutPreference",
+        "SettingsLibListDialogSwitcherPreference",
         "SettingsLibMainSwitchPreference",
         "SettingsLibMenuPreference",
         "SettingsLibMetadata",
@@ -67,13 +72,14 @@ android_library {
         "SettingsLibUtils",
         "SettingsLibValuePreference",
         "SettingsLibZeroStatePreference",
-        "settingslib_media_flags_lib",
+        "settingslib_catalyst_flags_lib",
     ],
     libs: [
         // This flag library has been added in frameworks jar
         "aconfig_settingslib_flags_java_lib",
         "wifi_framework_aconfig_flags_lib",
         "device_policy_aconfig_flags_lib",
+        "telephony_flags_core_java_lib",
     ],
     plugins: ["androidx.room_room-compiler-plugin"],
     use_resource_processor: true,
@@ -121,15 +127,18 @@ java_defaults {
 }
 
 aconfig_declarations {
-    name: "settingslib_media_flags",
-    package: "com.android.settingslib.media.flags",
+    name: "settingslib_catalyst_flags",
+    package: "com.android.settingslib.catalyst.flags",
     container: "system",
     srcs: [
-        "aconfig/settingslib_media_flag_declarations.aconfig",
+        "aconfig/settingslib_catalyst_flag_declarations.aconfig",
     ],
 }
 
 java_aconfig_library {
-    name: "settingslib_media_flags_lib",
-    aconfig_declarations: "settingslib_media_flags",
+    name: "settingslib_catalyst_flags_lib",
+    aconfig_declarations: "settingslib_catalyst_flags",
+    defaults: ["SettingsLibApexDefaults"],
+    min_sdk_version: "30",
+    sdk_version: "system_current",
 }

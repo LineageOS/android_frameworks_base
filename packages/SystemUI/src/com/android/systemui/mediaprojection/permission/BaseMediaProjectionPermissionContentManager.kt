@@ -43,7 +43,7 @@ open class BaseMediaProjectionPermissionContentManager(
     private lateinit var screenShareModeSpinner: Spinner
     var selectedScreenShareOption: ScreenShareOption =
         screenShareOptions.first { it.mode == defaultSelectedMode }
-    private var shouldLogCancel: Boolean = true
+    var shouldLogCancel: Boolean = true
 
     fun unbind() {
         // unbind can be called multiple times and we only want to log once.
@@ -150,13 +150,11 @@ private class OptionsAdapter(context: Context, private val options: List<ScreenS
             titleTextView.isEnabled = true
         } else {
             errorTextView.visibility = View.VISIBLE
-            if (com.android.systemui.Flags.mediaProjectionGreyErrorText()) {
-                errorTextView.isEnabled = false
-                errorTextView.setTextColor(context.getColorStateList(R.color.menu_item_text))
-                errorTextView.setText(
-                    R.string.media_projection_entry_app_permission_dialog_single_app_not_supported
-                )
-            }
+            errorTextView.isEnabled = false
+            errorTextView.setTextColor(context.getColorStateList(R.color.menu_item_text))
+            errorTextView.setText(
+                R.string.media_projection_entry_app_permission_dialog_single_app_not_supported
+            )
             titleTextView.isEnabled = false
         }
         return view

@@ -19,6 +19,8 @@ package com.android.systemui.statusbar.pipeline.mobile.data
 import android.content.Intent
 import android.telephony.ServiceState
 import android.telephony.SignalStrength
+import android.telephony.SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX
+import android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID
 import android.telephony.TelephonyDisplayInfo
 import android.telephony.TelephonyManager
 import android.telephony.satellite.NtnSignalStrength
@@ -32,7 +34,7 @@ import javax.inject.Inject
 
 /** Logs for inputs into the mobile pipeline. */
 @SysUISingleton
-class MobileInputLogger @Inject constructor(@MobileInputLog private val buffer: LogBuffer) {
+class MobileInputLogger @Inject constructor(@param:MobileInputLog private val buffer: LogBuffer) {
     fun logOnServiceStateChanged(serviceState: ServiceState, subId: Int) {
         buffer.log(
             TAG,
@@ -204,6 +206,7 @@ class MobileInputLogger @Inject constructor(@MobileInputLog private val buffer: 
     }
 
     fun logServiceProvidersUpdatedBroadcast(intent: Intent) {
+        val subId = intent.getIntExtra(EXTRA_SUBSCRIPTION_INDEX, INVALID_SUBSCRIPTION_ID)
         val showSpn = intent.getBooleanExtra(TelephonyManager.EXTRA_SHOW_SPN, false)
         val spn = intent.getStringExtra(TelephonyManager.EXTRA_SPN)
         val dataSpn = intent.getStringExtra(TelephonyManager.EXTRA_DATA_SPN)
@@ -214,6 +217,7 @@ class MobileInputLogger @Inject constructor(@MobileInputLog private val buffer: 
             TAG,
             LogLevel.INFO,
             {
+                int1 = subId
                 bool1 = showSpn
                 str1 = spn
                 str2 = dataSpn
@@ -222,7 +226,35 @@ class MobileInputLogger @Inject constructor(@MobileInputLog private val buffer: 
             },
             {
                 "Intent: ACTION_SERVICE_PROVIDERS_UPDATED." +
-                    " showSpn=$bool1 spn=$str1 dataSpn=$str2 showPlmn=$bool2 plmn=$str3"
+                    " subId=$int1 showSpn=$bool1 spn=$str1 dataSpn=$str2 showPlmn=$bool2 plmn=$str3"
+            },
+        )
+    }
+
+    fun logServiceProvidersUpdatedBroadcastSkipped(subId: Int, intent: Intent) {
+        val intentSubId = intent.getIntExtra(EXTRA_SUBSCRIPTION_INDEX, INVALID_SUBSCRIPTION_ID)
+        val showSpn = intent.getBooleanExtra(TelephonyManager.EXTRA_SHOW_SPN, false)
+        val spn = intent.getStringExtra(TelephonyManager.EXTRA_SPN)
+        val dataSpn = intent.getStringExtra(TelephonyManager.EXTRA_DATA_SPN)
+        val showPlmn = intent.getBooleanExtra(TelephonyManager.EXTRA_SHOW_PLMN, false)
+        val plmn = intent.getStringExtra(TelephonyManager.EXTRA_PLMN)
+
+        buffer.log(
+            TAG,
+            LogLevel.INFO,
+            {
+                int1 = subId
+                int2 = intentSubId
+                bool1 = showSpn
+                str1 = spn
+                str2 = dataSpn
+                bool2 = showPlmn
+                str3 = plmn
+            },
+            {
+                "Intent: ACTION_SERVICE_PROVIDERS_UPDATED skipped. subId=$int1" +
+                    " intentSubId=$int2 showSpn=$bool1" +
+                    " spn=$str1 dataSpn=$str2 showPlmn=$bool2 plmn=$str3"
             },
         )
     }
@@ -231,21 +263,27 @@ class MobileInputLogger @Inject constructor(@MobileInputLog private val buffer: 
         buffer.log(TAG, LogLevel.INFO, "onSimStateChanged")
     }
 
-    fun logPrioritizedNetworkAvailable(netId: Int) {
+    fun logPrioritizedNetworkAvailable(subId: Int, netId: Int) {
         buffer.log(
             TAG,
             LogLevel.INFO,
-            { int1 = netId },
-            { "Found prioritized network (nedId=$int1)" },
+            {
+                int1 = subId
+                int2 = netId
+            },
+            { "Found prioritized network (subId=$int1 netId=$int2)" },
         )
     }
 
-    fun logPrioritizedNetworkLost(netId: Int) {
+    fun logPrioritizedNetworkLost(subId: Int, netId: Int) {
         buffer.log(
             TAG,
             LogLevel.INFO,
-            { int1 = netId },
-            { "Lost prioritized network (nedId=$int1)" },
+            {
+                int1 = subId
+                int2 = netId
+            },
+            { "Lost prioritized network (subId=$int1 netId=$int2)" },
         )
     }
 }

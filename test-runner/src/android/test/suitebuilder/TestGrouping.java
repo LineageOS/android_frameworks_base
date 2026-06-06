@@ -16,6 +16,7 @@
 
 package android.test.suitebuilder;
 
+import android.annotation.Hide;
 import android.test.ClassPathPackageInfoSource;
 import android.util.Log;
 import com.android.internal.util.Predicate;
@@ -39,9 +40,8 @@ import java.util.TreeSet;
  * or entire packages. By default sub-packages are included recursively, but methods are
  * provided to allow for arbitrary inclusion or exclusion of sub-packages. Typically a
  * {@link TestGrouping} will have only one root package, but this is not a requirement.
- * 
- * {@hide} Not needed for 1.0 SDK.
  */
+@Hide
 class TestGrouping {
 
     private static final String LOG_TAG = "TestGrouping";

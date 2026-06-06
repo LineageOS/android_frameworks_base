@@ -46,15 +46,14 @@ import androidx.test.ext.junit.rules.ActivityScenarioRule;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.jank.FrameTracker.ChoreographerWrapper;
-import com.android.internal.jank.FrameTracker.FrameMetricsWrapper;
 import com.android.internal.jank.FrameTracker.StatsLogWrapper;
 import com.android.internal.jank.FrameTracker.SurfaceControlWrapper;
-import com.android.internal.jank.FrameTracker.ThreadedRendererWrapper;
 import com.android.internal.jank.FrameTracker.ViewRootWrapper;
 import com.android.internal.jank.InteractionJankMonitor.Configuration;
 
 import com.google.common.truth.Expect;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -86,10 +85,15 @@ public class InteractionJankMonitorTest {
         mSurfaceControl.mNativeObject = 1;
         assertThat(mView.isAttachedToWindow()).isTrue();
 
-        mHandler = spy(new Handler(mActivity.getMainLooper()));
-        doReturn(true).when(mHandler).sendMessageAtTime(any(), anyLong());
-        mWorker = mock(HandlerThread.class);
-        doReturn(mHandler).when(mWorker).getThreadHandler();
+        mHandler = new Handler(mActivity.getMainLooper());
+        mWorker = new HandlerThread("TestWorker");
+    }
+
+    @After
+    public void tearDown() {
+        if (mWorker != null) {
+            mWorker.quitSafely();
+        }
     }
 
     @Test
@@ -102,6 +106,21 @@ public class InteractionJankMonitorTest {
 
         // Simulate a trace session and see if begin / end are invoked.
         assertThat(monitor.begin(mView, Cuj.CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE)).isTrue();
+        verify(tracker).begin();
+        assertThat(monitor.end(Cuj.CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE)).isTrue();
+        verify(tracker).end(REASON_END_NORMAL);
+    }
+
+    @Test
+    public void testBeginEnd_inputView_withTag() {
+        InteractionJankMonitor monitor = createMockedInteractionJankMonitor();
+        FrameTracker tracker = createMockedFrameTracker();
+        doReturn(tracker).when(monitor).createFrameTracker(any());
+        doNothing().when(tracker).begin();
+        doReturn(true).when(tracker).end(anyInt());
+
+        // Simulate a trace session and see if begin / end are invoked.
+        assertThat(monitor.begin(mView, Cuj.CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE, "t")).isTrue();
         verify(tracker).begin();
         assertThat(monitor.end(Cuj.CUJ_NOTIFICATION_SHADE_EXPAND_COLLAPSE)).isTrue();
         verify(tracker).end(REASON_END_NORMAL);
@@ -189,6 +208,25 @@ public class InteractionJankMonitorTest {
         assertThat(generateSessionName(cujName, tooLongTag)).isEqualTo(expectedTrimmedName);
     }
 
+    @Test
+    public void testShouldMonitor_debuggable() {
+        // If the build is debuggable, verify that sampling_interval is ignored
+        // and it always monitors.
+        org.junit.Assume.assumeTrue(android.os.Build.IS_DEBUGGABLE);
+
+        InteractionJankMonitor monitor = new InteractionJankMonitor(mWorker);
+        HashMap<String, String> propertiesValues = new HashMap<>();
+        propertiesValues.put("enabled", "true");
+        propertiesValues.put("sampling_interval", "100"); // 1% sampling
+        DeviceConfig.Properties properties = new DeviceConfig.Properties(
+                DeviceConfig.NAMESPACE_INTERACTION_JANK_MONITOR, propertiesValues);
+        monitor.updateProperties(properties);
+
+        for (int i = 0; i < 100; i++) {
+            assertThat(monitor.shouldMonitor()).isTrue();
+        }
+    }
+
     private InteractionJankMonitor createMockedInteractionJankMonitor() {
         InteractionJankMonitor monitor = spy(new InteractionJankMonitor(mWorker));
         doReturn(true).when(monitor).shouldMonitor();
@@ -196,10 +234,6 @@ public class InteractionJankMonitorTest {
     }
 
     private FrameTracker createMockedFrameTracker() {
-        ThreadedRendererWrapper threadedRenderer = mock(ThreadedRendererWrapper.class);
-        doNothing().when(threadedRenderer).addObserver(any());
-        doNothing().when(threadedRenderer).removeObserver(any());
-
         ViewRootWrapper viewRoot = spy(new ViewRootWrapper(mView.getViewRootImpl()));
         doNothing().when(viewRoot).addSurfaceChangedCallback(any());
         doNothing().when(viewRoot).removeSurfaceChangedCallback(any());
@@ -217,10 +251,8 @@ public class InteractionJankMonitorTest {
         when(configuration.getHandler()).thenReturn(mHandler);
 
         FrameTracker tracker = spy(new FrameTracker(configuration,
-                threadedRenderer, viewRoot, surfaceControl, choreographer,
-                new FrameMetricsWrapper(), new StatsLogWrapper(null),
-                /* traceThresholdMissedFrames= */ 1,
-                /* traceThresholdFrameTimeMillis= */ -1,
+                viewRoot, surfaceControl, choreographer, new StatsLogWrapper(null),
+                /* traceThresholdMissedFrames= */ 1, /* traceThresholdFrameTimeMillis= */ -1,
                 /* listener */ null));
 
         doNothing().when(tracker).postTraceStartMarker(any());

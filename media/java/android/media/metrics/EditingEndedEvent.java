@@ -19,11 +19,14 @@ import static com.android.media.editing.flags.Flags.FLAG_ADD_MEDIA_METRICS_EDITI
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.media.metrics.reported.ReportedEditingEndedEvent;
+import android.media.metrics.reported.ReportedMediaItemInfo;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -48,7 +51,7 @@ public final class EditingEndedEvent extends Event implements Parcelable {
     /** The editing operation failed due to an error. */
     public static final int FINAL_STATE_ERROR = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"FINAL_STATE_"},
             value = {
@@ -128,7 +131,7 @@ public final class EditingEndedEvent extends Event implements Parcelable {
     /** Caused by a failure while muxing media samples. */
     public static final int ERROR_CODE_MUXING_FAILED = 19;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"ERROR_CODE_"},
             value = {
@@ -170,7 +173,7 @@ public final class EditingEndedEvent extends Event implements Parcelable {
     private final ArrayList<MediaItemInfo> mInputMediaItemInfos;
     @Nullable private final MediaItemInfo mOutputMediaItemInfo;
 
-    /** @hide */
+    @Hide
     @LongDef(
             prefix = {"OPERATION_TYPE_"},
             flag = true,
@@ -557,6 +560,33 @@ public final class EditingEndedEvent extends Event implements Parcelable {
                     mOperationTypes,
                     mMetricsBundle);
         }
+    }
+
+    @Hide
+    public ReportedEditingEndedEvent toReportable() {
+
+        ReportedEditingEndedEvent reportable =
+                        new ReportedEditingEndedEvent();
+
+        reportable.finalState = mFinalState;
+        reportable.finalProgressPercent = mFinalProgressPercent;
+        reportable.errorCode = mErrorCode;
+        reportable.timeSinceCreatedMillis = mTimeSinceCreatedMillis;
+        reportable.exporterName = mExporterName;
+        reportable.muxerName = mMuxerName;
+        if (mInputMediaItemInfos != null) {
+            int n = mInputMediaItemInfos.size();
+            reportable.inputMediaItemInfos = new ReportedMediaItemInfo[n];
+            for (int i = 0; i < n; i++) {
+                reportable.inputMediaItemInfos[i] = mInputMediaItemInfos.get(i).toReportable();
+            }
+        }
+        if (mOutputMediaItemInfo != null) {
+            reportable.outputMediaItemInfo = mOutputMediaItemInfo.toReportable();
+        }
+        reportable.operationTypes = mOperationTypes;
+
+        return reportable;
     }
 
 }

@@ -22,6 +22,7 @@ import static android.hardware.gnss.measurement_corrections.SingleSatCorrection.
 import static android.hardware.gnss.measurement_corrections.SingleSatCorrection.ExcessPathInfo.EXCESS_PATH_INFO_HAS_REFLECTING_PLANE;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -34,8 +35,6 @@ import java.util.Objects;
 
 /**
  * Contains the info of an excess path signal caused by reflection
- *
- * @hide
  */
 @SystemApi
 public final class GnssExcessPathInfo implements Parcelable {
@@ -72,8 +71,8 @@ public final class GnssExcessPathInfo implements Parcelable {
      *
      * <p>This API exists for JNI since it is easier for JNI to get one integer flag than looking up
      * several has* methods.
-     * @hide
      */
+    @Hide
     public int getFlags() {
         return mFlags;
     }

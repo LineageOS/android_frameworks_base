@@ -18,38 +18,52 @@
 <!-- Based off preference_two_target.xml with Material ripple moved to parent for full ripple. -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    android:theme="?expressiveTwoTargetPreferenceTheme"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:minHeight="?android:attr/listPreferredItemHeightSmall"
-    android:gravity="center_vertical"
+    android:orientation="vertical"
     android:background="?android:attr/selectableItemBackground"
     android:paddingStart="?android:attr/listPreferredItemPaddingStart"
     android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
     android:clipToPadding="false">
 
-    <include layout="@layout/settingslib_expressive_preference_icon_frame"/>
-
-    <include layout="@layout/settingslib_expressive_preference_text_frame"/>
-
-    <include layout="@layout/settingslib_expressive_two_target_divider"/>
-
-    <!-- Preference should place its actual preference widget here. -->
     <LinearLayout
-        android:id="@android:id/widget_frame"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:minWidth="@dimen/settingslib_expressive_space_medium4"
-        android:gravity="center"
-        android:orientation="vertical"/>
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="72dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal"
+        android:clipToPadding="false">
 
-    <ImageButton
-        android:id="@+id/icon_button"
-        android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:minWidth="@dimen/two_target_min_width"
-        android:minHeight="@dimen/min_tap_target_size"
-        android:layout_gravity="center"
-        android:background="?android:attr/selectableItemBackground"
-        android:visibility="gone">
-    </ImageButton>
+        <include layout="@layout/settingslib_expressive_preference_icon_frame"/>
+
+        <include layout="@layout/settingslib_expressive_preference_text_frame"/>
+
+        <include layout="@layout/settingslib_expressive_two_target_divider"/>
+
+        <!-- Preference should place its actual preference widget here. -->
+        <LinearLayout
+            android:id="@android:id/widget_frame"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:minWidth="@dimen/settingslib_expressive_space_medium4"
+            android:gravity="center"
+            android:orientation="vertical"/>
+
+        <ImageButton
+            android:id="@+id/icon_button"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:minWidth="@dimen/two_target_min_width"
+            android:minHeight="@dimen/min_tap_target_size"
+            android:layout_gravity="center"
+            android:background="?android:attr/selectableItemBackground"
+            android:visibility="gone">
+        </ImageButton>
+
+    </LinearLayout>
+
+    <include layout="@layout/settingslib_expressive_preference_footer"/>
+
 </LinearLayout>

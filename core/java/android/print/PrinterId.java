@@ -16,6 +16,7 @@
 
 package android.print;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -39,9 +40,8 @@ public final class PrinterId implements Parcelable {
      *
      * @param serviceName The managing print service.
      * @param localId The locally unique id within the managing service.
-     *
-     * @hide
      */
+    @Hide
     public PrinterId(@NonNull ComponentName serviceName, @NonNull String localId) {
         mServiceName = serviceName;
         mLocalId = localId;
@@ -56,9 +56,8 @@ public final class PrinterId implements Parcelable {
      * The id of the print service this printer is managed by.
      *
      * @return The print service component name.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public @NonNull ComponentName getServiceName() {
         return mServiceName;

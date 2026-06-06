@@ -1,0 +1,105 @@
+metric_template_spec {
+  id_prefix: "wattson_thread_sysui_cuj"
+
+  # ==========================================================
+  # Dimensions
+  # ==========================================================
+
+  dimensions: "period_name"
+  dimensions: "period_id"
+
+
+  # ==========================================================
+  # Values
+  # ==========================================================
+
+  value_columns: "period_dur"
+  value_columns: "sysui_cpu_estimated_mws"
+  value_columns: "sysui_cpu_estimated_mw"
+  value_columns: "total_cpu_estimated_mws"
+  value_columns: "total_cpu_estimated_mw"
+  value_columns: "gpu_estimated_mws"
+  value_columns: "gpu_estimated_mw"
+
+  # ==========================================================
+  # Query (Data Source)
+  # ==========================================================
+
+  query {
+    sql {
+      sql: "WITH thread_metrics AS (
+              SELECT
+                  metrics.period_id,
+                  cuj.cuj_name as period_name,
+                  metrics.period_dur,
+                  metrics.estimated_mws,
+                  metrics.estimated_mw,
+                  metrics.process_name,
+                  metrics.thread_name,
+                  (
+                    metrics.process_name GLOB '*composer*service*' OR
+                    metrics.process_name GLOB '*power*service*' OR
+                    metrics.process_name GLOB '*graphics.allocator*service*' OR
+                    metrics.process_name = 'system_server' OR
+                    metrics.process_name GLOB '*surfaceflinger*' OR
+                    metrics.process_name GLOB '*systemui*' OR
+                    metrics.process_name GLOB '*nexuslauncher*' OR
+                    metrics.process_name GLOB 'mali*thread' OR
+                    metrics.process_name = 'csf_kcpu_worker' OR
+                    metrics.process_name GLOB 'decon*kthread'
+                  ) AS is_special_sysui_process
+              FROM wattson_threads_aggregation!(wattson_window_atrace_apps) AS metrics
+              JOIN android_jank_cuj AS cuj ON cuj.cuj_id = metrics.period_id
+            ),
+            rail_metrics AS (
+              SELECT
+                  period_id,
+                  SUM(CASE WHEN subsystem = 'CPU' THEN estimated_mws ELSE 0 END) AS total_cpu_estimated_mws,
+                  SUM(CASE WHEN subsystem = 'CPU' THEN estimated_mw ELSE 0 END) AS total_cpu_estimated_mw,
+                  SUM(CASE WHEN subsystem = 'GPU' THEN estimated_mws ELSE 0 END) AS gpu_estimated_mws,
+                  SUM(CASE WHEN subsystem = 'GPU' THEN estimated_mw ELSE 0 END) AS gpu_estimated_mw
+              FROM wattson_rails_aggregation!(wattson_window_atrace_apps)
+              WHERE breakdown_type = 'TOTAL' AND subsystem IN ('CPU', 'GPU')
+              GROUP BY period_id
+            ),
+            aggregated_thread_metrics AS (
+              SELECT
+                  period_id,
+                  period_name,
+                  period_dur,
+                  SUM(CASE
+                    -- 1. Match specific SystemUI processes
+                    WHEN is_special_sysui_process THEN COALESCE(estimated_mws, 0)
+                    -- 2. Match RenderThreads if we don't hit the above is_special_sysui_process case
+                    WHEN thread_name = 'RenderThread' THEN COALESCE(estimated_mws, 0)
+                    ELSE 0
+                  END) AS sysui_cpu_estimated_mws,
+                  SUM(CASE
+                    -- 1. Match specific SystemUI processes
+                    WHEN is_special_sysui_process THEN COALESCE(estimated_mw, 0)
+                    -- 2. Match RenderThreads if we don't hit the above is_special_sysui_process case
+                    WHEN thread_name = 'RenderThread' THEN COALESCE(estimated_mw, 0)
+                    ELSE 0
+                  END) AS sysui_cpu_estimated_mw
+              FROM thread_metrics
+              GROUP BY period_id, period_name, period_dur
+            )
+            SELECT
+                ROW_NUMBER() OVER (PARTITION BY t.period_name ORDER BY t.period_id) AS period_id,
+                t.period_name,
+                t.period_dur,
+                r.total_cpu_estimated_mws,
+                r.total_cpu_estimated_mw,
+                t.sysui_cpu_estimated_mws,
+                t.sysui_cpu_estimated_mw,
+                r.gpu_estimated_mws,
+                r.gpu_estimated_mw
+            FROM aggregated_thread_metrics t
+            JOIN rail_metrics r ON t.period_id = r.period_id"
+
+    }
+    referenced_modules: "wattson.aggregation"
+    referenced_modules: "wattson.windows"
+    referenced_modules: "android.cujs.base"
+  }
+}

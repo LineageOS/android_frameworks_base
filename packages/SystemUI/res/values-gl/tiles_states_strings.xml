@@ -42,7 +42,7 @@
     <item msgid="6221288736127914861">"Si"</item>
   </string-array>
   <string-array name="tile_states_cell">
-    <item msgid="1235899788959500719">"Non dispoñible"</item>
+    <item msgid="1235899788959500719">"Non dispoñibles"</item>
     <item msgid="2074416252859094119">"Non"</item>
     <item msgid="287997784730044767">"Si"</item>
   </string-array>
@@ -181,11 +181,6 @@
     <item msgid="146088982397753810">"Desactivado"</item>
     <item msgid="460891964396502657">"Activado"</item>
   </string-array>
-  <string-array name="tile_states_dream">
-    <item msgid="6184819793571079513">"Non dispoñible"</item>
-    <item msgid="8014986104355098744">"Desactivado"</item>
-    <item msgid="5966994759929723339">"Activado"</item>
-  </string-array>
   <string-array name="tile_states_font_scaling">
     <item msgid="3173069902082305985">"Non dispoñible"</item>
     <item msgid="2478289035899842865">"Desactivado"</item>
@@ -205,5 +200,15 @@
     <item msgid="6253480000354287321">"Non dispoñible"</item>
     <item msgid="6641673879029894995">"Desactivado"</item>
     <item msgid="5806682401126108403">"Activado"</item>
+  </string-array>
+  <string-array name="tile_states_battery_charging">
+    <item msgid="7997022271404074195">"Non dispoñible"</item>
+    <item msgid="9200787142547749446">"Desactivada"</item>
+    <item msgid="1965665798398064399">"Activada"</item>
+  </string-array>
+  <string-array name="tile_states_ime">
+    <item msgid="6561817736237563385">"Non dispoñible"</item>
+    <item msgid="1066087104657394367">"Desactivado"</item>
+    <item msgid="176718350035680369">"Activado"</item>
   </string-array>
 </resources>

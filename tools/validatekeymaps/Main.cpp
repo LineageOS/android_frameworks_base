@@ -140,7 +140,7 @@ static bool validateFile(const char* filename) {
                 return false;
             }
             base::Result<std::shared_ptr<KeyLayoutMap>> ret = KeyLayoutMap::load(filename);
-            if (!ret.ok()) {
+            if (!ret.has_value()) {
                 if (ret.error().message() == "Missing kernel config") {
                     // It means the layout is valid, but won't be loaded on this device because
                     // this layout requires a certain kernel config.
@@ -155,7 +155,7 @@ static bool validateFile(const char* filename) {
         case FileType::KEY_CHARACTER_MAP: {
             base::Result<std::shared_ptr<KeyCharacterMap>> ret =
                     KeyCharacterMap::load(filename, KeyCharacterMap::Format::ANY);
-            if (!ret.ok()) {
+            if (!ret.has_value()) {
                 error("Error %s parsing key character map file.\n\n",
                       ret.error().message().c_str());
                 return false;
@@ -166,7 +166,7 @@ static bool validateFile(const char* filename) {
         case FileType::INPUT_DEVICE_CONFIGURATION: {
             android::base::Result<std::unique_ptr<PropertyMap>> propertyMap =
                     PropertyMap::load(String8(filename).c_str());
-            if (!propertyMap.ok()) {
+            if (!propertyMap.has_value()) {
                 error("Error parsing input device configuration file: %s.\n\n",
                       propertyMap.error().message().c_str());
                 return false;

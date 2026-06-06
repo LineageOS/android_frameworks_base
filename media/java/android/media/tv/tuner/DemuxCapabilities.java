@@ -17,6 +17,7 @@
 package android.media.tv.tuner;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Size;
@@ -29,13 +30,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Capabilities info for Demux.
- *
- * @hide
  */
 @SystemApi
 public class DemuxCapabilities {
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "TYPE_" }, value = {
           Filter.TYPE_UNDEFINED,
           Filter.TYPE_TS,

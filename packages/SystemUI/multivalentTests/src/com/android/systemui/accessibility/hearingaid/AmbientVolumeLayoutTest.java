@@ -16,7 +16,6 @@
 
 package com.android.systemui.accessibility.hearingaid;
 
-import static android.bluetooth.AudioInputControl.MUTE_DISABLED;
 import static android.bluetooth.AudioInputControl.MUTE_MUTED;
 import static android.bluetooth.AudioInputControl.MUTE_NOT_MUTED;
 import static android.view.View.GONE;
@@ -42,7 +41,7 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import com.android.settingslib.bluetooth.AmbientVolumeUi;
+import com.android.settingslib.bluetooth.hearingdevices.ui.AmbientVolumeUi;
 import com.android.systemui.SysuiTestCase;
 
 import org.junit.Before;
@@ -84,7 +83,7 @@ public class AmbientVolumeLayoutTest extends SysuiTestCase {
         mLayout.setControlExpandable(true);
 
         prepareDevices();
-        mLayout.setupSliders(mSideToDeviceMap);
+        mLayout.setupSliders(mSideToDeviceMap.keySet());
         mLayout.getSliders().forEach((side, slider) -> {
             slider.setMin(0);
             slider.setMax(4);
@@ -110,6 +109,9 @@ public class AmbientVolumeLayoutTest extends SysuiTestCase {
 
     @Test
     public void setControlExpandable_notExpandable_expandIconGone() {
+        // Change the state from its default (false) to true. This ensures that the subsequent call
+        // to setControlExpandable(false) will trigger the update logic.
+        mLayout.setControlExpandable(true);
         mLayout.setControlExpandable(false);
 
         assertThat(mExpandIcon.getVisibility()).isEqualTo(View.GONE);
@@ -120,29 +122,18 @@ public class AmbientVolumeLayoutTest extends SysuiTestCase {
         mLayout.setControlExpanded(true);
 
         assertControlUiCorrect();
-    }
-
-    @Test
-    public void setControlExpanded_notExpanded_assertControlUiCorrect() {
-        mLayout.setControlExpanded(false);
-
-        assertControlUiCorrect();
-    }
-
-    @Test
-    public void updateLayout_expanded_volumeIconIsCorrect() {
-        mLayout.setControlExpanded(true);
-        mLayout.updateLayout();
-
         int expectedLevel = calculateVolumeLevel(TEST_LEFT_VOLUME_LEVEL, TEST_RIGHT_VOLUME_LEVEL);
         assertThat(mVolumeIcon.getDrawable().getLevel()).isEqualTo(expectedLevel);
     }
 
     @Test
-    public void updateLayout_notExpanded_volumeIconIsCorrect() {
+    public void setControlExpanded_notExpanded_assertControlUiCorrect() {
+        // Change the state from its default (false) to true. This ensures that the subsequent call
+        // to setControlExpanded(false) will trigger the update logic.
+        mLayout.setControlExpanded(true);
         mLayout.setControlExpanded(false);
-        mLayout.updateLayout();
 
+        assertControlUiCorrect();
         int expectedLevel = calculateVolumeLevel(TEST_UNIFIED_VOLUME_LEVEL,
                 TEST_UNIFIED_VOLUME_LEVEL);
         assertThat(mVolumeIcon.getDrawable().getLevel()).isEqualTo(expectedLevel);
@@ -164,38 +155,6 @@ public class AmbientVolumeLayoutTest extends SysuiTestCase {
 
         int expectedLevel = calculateVolumeLevel(4, TEST_RIGHT_VOLUME_LEVEL);
         assertThat(mVolumeIcon.getDrawable().getLevel()).isEqualTo(expectedLevel);
-    }
-
-    @Test
-    public void isMutable_bothSideNotMutable_returnFalse() {
-        mLayout.setSliderMuteState(SIDE_LEFT, MUTE_DISABLED);
-        mLayout.setSliderMuteState(SIDE_RIGHT, MUTE_DISABLED);
-
-        assertThat(mLayout.isMutable()).isFalse();
-    }
-
-    @Test
-    public void isMutable_oneSideMutable_returnTrue() {
-        mLayout.setSliderMuteState(SIDE_LEFT, MUTE_DISABLED);
-        mLayout.setSliderMuteState(SIDE_RIGHT, MUTE_NOT_MUTED);
-
-        assertThat(mLayout.isMutable()).isTrue();
-    }
-
-    @Test
-    public void isMuted_bothSideMuted_returnTrue() {
-        mLayout.setSliderMuteState(SIDE_LEFT, MUTE_MUTED);
-        mLayout.setSliderMuteState(SIDE_RIGHT, MUTE_MUTED);
-
-        assertThat(mLayout.isMuted()).isTrue();
-    }
-
-    @Test
-    public void isMuted_oneSideNotMuted_returnFalse() {
-        mLayout.setSliderMuteState(SIDE_LEFT, MUTE_MUTED);
-        mLayout.setSliderMuteState(SIDE_RIGHT, MUTE_NOT_MUTED);
-
-        assertThat(mLayout.isMuted()).isFalse();
     }
 
     @Test

@@ -1,11 +1,100 @@
 package: "android.security"
 container: "system"
 
+# keep-sorted start block=yes newline_separated=yes
 flag {
-    name: "extend_ecm_to_all_settings"
+    name: "aapm_api"
     namespace: "responsible_apis"
-    description: "Allow all app settings to be restrictable via configuration"
-    bug: "297372999"
+    description: "Android Advanced Protection Mode Service and Manager"
+    is_exported: true
+    bug: "352420507"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "aapm_api_v2"
+    namespace: "responsible_apis"
+    description: "Flag for V2 of Advanced Protection Manager changes"
+    is_exported: true
+    bug: "419508351"
+}
+
+flag {
+    name: "aapm_feature_disable_debugging_features"
+    namespace: "responsible_apis"
+    description: "Android Advanced Protection Mode Feature: Disable Debugging Features"
+    is_exported: true
+    bug: "485599943"
+}
+
+flag {
+    name: "aapm_feature_disable_insecure_wifi_autojoin"
+    namespace: "responsible_apis"
+    description: "Android Advanced Protection Mode Feature: Disable Insecure Wifi Autojoin"
+    is_exported: true
+    bug: "424512082"
+}
+
+flag {
+    name: "aapm_feature_disable_insecure_wifi_autojoin_v2"
+    namespace: "responsible_apis"
+    description: "Android Advanced Protection Mode Feature: Disable Insecure Wifi Autojoin V2"
+    bug: "424512082"
+}
+
+flag {
+    name: "aapm_feature_usb_data_protection"
+    namespace: "preload_safety"
+    description: "Android Advanced Protection Mode Feature: Usb Data Protection"
+    bug: "389958463"
+}
+
+flag {
+    name: "aapm_feature_usb_data_protection_delay_disable_auto_only"
+    namespace: "preload_safety"
+    description: "Limiting the delay disable for USB upon unplug only to auto connections"
+    bug: "444044714"
+}
+
+flag {
+    name: "aapm_feature_usb_data_protection_delay_retry"
+    namespace: "preload_safety"
+    description: "Using a retry delay for USB data protection"
+    bug: "444044714"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "aapm_feature_usb_data_protection_disable_data_for_charger_upon_lock"
+    namespace: "preload_safety"
+    description: "Disable USB data upon lock if existing connection is power brick"
+    bug: "444044714"
+}
+
+flag {
+    name: "aapm_feature_usb_data_protection_error_reporting"
+    namespace: "preload_safety"
+    description: "Enable error reporting for USB data protection"
+    bug: "466329221"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "asm_ignore_grace_period_exemption"
+    namespace: "responsible_apis"
+    description: "Ignore grace period exemption for ASM apps"
+    bug: "367702727"
+}
+
+flag {
+    name: "asm_opt_system_into_enforcement"
+    namespace: "responsible_apis"
+    description: "Opt the system into enforcement of BAL"
+    bug: "339403750"
 }
 
 flag {
@@ -31,10 +120,10 @@ flag {
 }
 
 flag {
-  name: "asm_ignore_grace_period_exemption"
-  namespace: "responsible_apis"
-  description: "Ignore grace period exemption for ASM apps"
-  bug: "367702727"
+    name: "block_null_action_intents"
+    namespace: "responsible_apis"
+    description: "Do not allow intents without an action to match any intent filters"
+    bug: "293560872"
 }
 
 flag {
@@ -46,6 +135,43 @@ flag {
 }
 
 flag {
+    name: "deprecate_bundle_defuse"
+    namespace: "responsible_apis"
+    description: "Flag for failing instead of logging when defuse is enabled."
+    bug: "254848919"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "dynamic_instrumentation_api"
+    namespace: "responsible_apis"
+    description: "New APIs for dynamic instrumentation."
+    bug: "412739902"
+    is_exported: true
+}
+
+flag {
+    name: "dynamic_instrumentation_app_classloader"
+    namespace: "responsible_apis"
+    description: "Use the app's classloader for dynamic instrumentation offset lookups in ActivityThread"
+    bug: "489140321"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_intent_matching_flags"
+    is_exported: true
+    namespace: "permissions"
+    is_fixed_read_only: true
+    description: "Applies intentMatchingFlags while matching intents to application components"
+    bug: "364354494"
+}
+
+flag {
     name: "enforce_intent_filter_match"
     is_exported: true
     namespace: "responsible_apis"
@@ -54,26 +180,49 @@ flag {
 }
 
 flag {
-    name: "block_null_action_intents"
-    namespace: "responsible_apis"
-    description: "Do not allow intents without an action to match any intent filters"
-    bug: "293560872"
-}
-
-flag {
-    name: "asm_opt_system_into_enforcement"
-    namespace: "responsible_apis"
-    description: "Opt the system into enforcement of BAL"
-    bug: "339403750"
-}
-
-flag {
-    name: "aapm_api"
-    namespace: "responsible_apis"
-    description: "Android Advanced Protection Mode Service and Manager"
+    name: "extend_aapm_to_a11y_services"
     is_exported: true
-    bug: "352420507"
-    is_fixed_read_only: true
+    namespace: "accessibility"
+    description: "Extend AAPM support to Accessibility Services."
+    bug: "433993016"
+}
+
+flag {
+    name: "extend_ecm_to_all_settings"
+    namespace: "responsible_apis"
+    description: "Allow all app settings to be restrictable via configuration"
+    bug: "297372999"
+}
+
+flag {
+    name: "fix_wm_deadlock_in_content_uri_permission_apis"
+    namespace: "responsible_apis"
+    description: "Flag for the WindowManager deadlock fix for content URI permission APIs"
+    bug: "406814241"
+}
+
+flag {
+    name: "implicit_share_launching_identity_for_result"
+    namespace: "responsible_apis"
+    description: "Implicitly shares launching app identity with startActivityForResult"
+    bug: "452941408"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "implicit_uri_grants_restricted_for_send_action"
+    namespace: "permissions"
+    description: "Flag for restricting implicit URI grants on Send action intents"
+    bug: "295238578"
+}
+
+flag {
+    name: "implicit_uri_grants_restricted_for_sendmultiple_imagecapture_actions"
+    namespace: "permissions"
+    description: "Flag for restricting implicit URI grants on SendMultiple and ImageCapture intents"
+    bug: "295238578"
 }
 
 flag {
@@ -86,10 +235,11 @@ flag {
 }
 
 flag {
-    name: "prevent_intent_redirect_abort_or_throw_exception"
+    name: "prevent_intent_redirect_collect_nested_keys_on_server_if_not_collected"
     namespace: "responsible_apis"
-    description: "Prevent intent redirect attacks by aborting or throwing security exception"
+    description: "Prevent intent redirect attacks by collecting nested keys on server if not yet collected"
     bug: "361143368"
+    is_fixed_read_only: true
 }
 
 flag {
@@ -115,94 +265,25 @@ flag {
 }
 
 flag {
-    name: "prevent_intent_redirect_collect_nested_keys_on_server_if_not_collected"
+    name: "service_uprobestats"
     namespace: "responsible_apis"
-    description: "Prevent intent redirect attacks by collecting nested keys on server if not yet collected"
-    bug: "361143368"
-    is_fixed_read_only: true
+    description: "Flag that enables the uprobestats system service"
+    bug: "408041227"
 }
 
 flag {
-    name: "enable_intent_matching_flags"
+    name: "strict_mode_violation_for_implicit_uri_grants_enabled"
+    namespace: "permissions"
+    description: "Flag for strict mode violation for implicit uri grants"
+    bug: "295238578"
     is_exported: true
-    namespace: "permissions"
-    is_fixed_read_only: true
-    description: "Applies intentMatchingFlags while matching intents to application components"
-    bug: "364354494"
 }
 
 flag {
-    name: "aapm_feature_disable_install_unknown_sources"
-    namespace: "responsible_apis"
-    description: "Android Advanced Protection Mode Feature: Disable Install Unknown Sources"
-    bug: "369361373"
+   name: "uprobestats_bridge_service"
+   namespace: "responsible_apis"
+   description: "Flag that enables the uprobestats bridge system service"
+   bug: "408041227"
+   is_exported: true
 }
-
-flag {
-    name: "aapm_feature_disable_cellular_2g"
-    namespace: "responsible_apis"
-    description: "Android Advanced Protection Mode Feature: Disable Cellular 2G"
-    bug: "377748286"
-}
-
-flag {
-    name: "aapm_feature_usb_data_protection"
-    namespace: "preload_safety"
-    description: "Android Advanced Protection Mode Feature: Usb Data Protection"
-    bug: "389958463"
-}
-
-flag {
-    name: "implicit_uri_grants_restricted_for_sendmultiple_imagecapture_actions"
-    namespace: "permissions"
-    description: "Flag for restricting implicit URI grants on SendMultiple and ImageCapture intents"
-    bug: "295238578"
-}
-
-flag {
-    name: "implicit_uri_grants_restricted_for_send_action"
-    namespace: "permissions"
-    description: "Flag for restricting implicit URI grants on Send action intents"
-    bug: "295238578"
-}
-
-flag {
-    name: "enable_intent_firewall_extra_key_value_filter"
-    namespace: "responsible_apis"
-    description: "Flag for enable ExtraKeyValueFilter in IntentFirewall"
-    bug: "428733109"
-}
-
-flag {
-    name: "enable_intent_firewall_component_class_filter"
-    namespace: "responsible_apis"
-    description: "Flag for enabling component-class-filter in IntentFirewall"
-    bug: "428733109"
-}
-
-flag {
-    name: "fail_on_parcel_size_mismatch"
-    namespace: "responsible_apis"
-    description: "Flag for failing instead of logging in case of parcel size mismatches"
-    bug: "416031865"
-}
-
-flag {
-    name: "wtf_bundle_defuse"
-    namespace: "responsible_apis"
-    description: "Flag for wtf logging when defuse is enabled."
-    bug: "254848919"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "deprecate_bundle_defuse"
-    namespace: "responsible_apis"
-    description: "Flag for failing instead of logging when defuse is enabled."
-    bug: "254848919"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
+# keep-sorted end

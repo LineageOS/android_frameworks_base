@@ -17,16 +17,21 @@
 #pragma once
 
 #include <SkMatrix.h>
-
+#include <androidfw/ResourceTypes.h>
+#include <cutils/compiler.h>
+#include <pipeline/skia/StretchMask.h>
+#include <ui/FatVector.h>
 #include <utils/LinearAllocator.h>
 #include <utils/RefBase.h>
 #include <utils/String8.h>
 
-#include <cutils/compiler.h>
+#define HAS_OOPR_INCLUDE __has_include(<android/ipcrenderbuffer/OoprClient.h>)
 
-#include <androidfw/ResourceTypes.h>
+#if HAS_OOPR_INCLUDE
+#include <android/ipcrenderbuffer/OoprClient.h>
+#endif
 
-#include <ui/FatVector.h>
+#include <vector>
 
 #include "AnimatorManager.h"
 #include "CanvasTransform.h"
@@ -37,9 +42,6 @@
 #include "pipeline/skia/HolePunch.h"
 #include "pipeline/skia/SkiaDisplayList.h"
 #include "pipeline/skia/SkiaLayer.h"
-
-#include <vector>
-#include <pipeline/skia/StretchMask.h>
 
 class SkBitmap;
 class SkPaint;
@@ -197,6 +199,8 @@ public:
         mPositionListenerDirty = true;
     }
 
+    uint32_t getParentCount() const { return mParentCount; }
+
     // This is only modified in MODE_FULL, so it can be safely accessed
     // on the UI thread.
     bool hasParents() { return mParentCount; }
@@ -292,13 +296,28 @@ private:
 
     UsageHint mUsageHint = UsageHint::Unknown;
 
+    struct BackdropFilterRegion {
+        sk_sp<SkImageFilter> filter;
+        Rect bounds;
+        SkPath path;
+    };
+
     bool mHasHolePunches;
+    bool mHasBackdropFilters;
+    std::vector<BackdropFilterRegion> mActiveBackdropRegions;
     StretchMask mStretchMask;
 
     bool mIsTextureView = false;
 
     // METHODS & FIELDS ONLY USED BY THE SKIA RENDERER
 public:
+#if HAS_OOPR_INCLUDE
+    OoprNodeHandle getOoprNodeHandle() const {
+        return OoprNodeHandle{.id = static_cast<uint64_t>(mUniqueId),
+                              .kind = kOoprNodeKind_RenderNode};
+    }
+#endif
+
     /**
      * Detach and transfer ownership of an already allocated displayList for use
      * in recording updated content for this renderNode
@@ -308,6 +327,12 @@ public:
     }
 
     bool hasHolePunches() { return mHasHolePunches; }
+
+    bool hasBackdropFilters() const { return mHasBackdropFilters; }
+
+    const std::vector<BackdropFilterRegion>& getActiveBackdropRegions() const {
+        return mActiveBackdropRegions;
+    }
 
     /**
      * Attach unused displayList to this node for potential future reuse.
@@ -365,8 +390,8 @@ public:
     };
 
     std::optional<SnapshotResult> updateSnapshotIfRequired(GrRecordingContext* context,
-                                            const SkImageFilter* imageFilter,
-                                            const SkIRect& clipBounds);
+                                                           const SkImageFilter* imageFilter,
+                                                           const SkIRect& clipBounds);
 
     skiapipeline::SkiaLayer* getSkiaLayer() const { return mSkiaLayer.get(); }
 

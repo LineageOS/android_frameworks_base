@@ -17,6 +17,8 @@
 // This source file is automatically generated
 
 package android.opengl;
+import android.annotation.Hide;
+
 
 /** OpenGL ES 3.1
  */
@@ -204,7 +206,7 @@ public class GLES31 extends GLES30 {
         _nativeClassInit();
     }
 
-    /** @hide */
+    @Hide
     GLES31() {}
     // C function void glDispatchCompute ( GLuint num_groups_x, GLuint num_groups_y, GLuint num_groups_z )
 

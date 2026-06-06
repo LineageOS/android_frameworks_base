@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -91,9 +92,8 @@ public final class Message implements Parcelable {
 
     /**
      * Indicates that the uid is not set;
-     *
-     * @hide Only for use within the system server.
      */
+    @Hide
     public static final int UID_NONE = -1;
 
     /**
@@ -105,9 +105,8 @@ public final class Message implements Parcelable {
 
     /**
      * Optional field indicating the uid that caused this message to be enqueued.
-     *
-     * @hide Only for use within the system server.
      */
+    @Hide
     public int workSourceUid = UID_NONE;
 
     /**
@@ -154,7 +153,9 @@ public final class Message implements Parcelable {
      * are only changed when a message is initially created and enqueued. However, we loop anyways
      * in case additional flags that can be modified are added in the future.
      */
-    boolean markRemoved() {
+    @Hide
+    @VisibleForTesting
+    public boolean markRemoved() {
         int localFlags;
         do {
             localFlags = this.flags;
@@ -172,17 +173,20 @@ public final class Message implements Parcelable {
     /**
      * The targeted delivery time of this message. The time-base is
      * {@link SystemClock#uptimeMillis}.
-     * @hide Only for use within the tests.
      */
+    @Hide
     @UnsupportedAppUsage
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public long when;
 
-    /** @hide */
+    @Hide
     public long insertSeq;
 
-    /** @hide */
+    @Hide
     public int heapIndex = -1;
+
+    @Hide
+    public long enqueueTime = -1;
 
     /*package*/ Bundle data;
 
@@ -205,7 +209,7 @@ public final class Message implements Parcelable {
      */
     /*package*/ volatile long eventId;
 
-    /** @hide */
+    @Hide
     public static final Object sPoolSync = new Object();
     private static Message sPool;
     private static int sPoolSize = 0;
@@ -380,8 +384,15 @@ public final class Message implements Parcelable {
      */
     @UnsupportedAppUsage
     void recycleUnchecked() {
-        clear();
-        if (!MessageQueue.getUseConcurrent()) {
+        if (MessageQueue.getUseConcurrent()) {
+            // Once a message has entered the queue, it may still be referenced by removing threads
+            // forever and may not be recycled. As such, its flags field must not be cleared.
+            clearReferenceFields();
+
+            // However, we should still mark this as in-use.
+            markInUse();
+        } else {
+            clear();
             synchronized (sPoolSync) {
                 if (sPoolSize < MAX_POOL_SIZE) {
                     next = sPool;
@@ -409,6 +420,7 @@ public final class Message implements Parcelable {
         target = null;
         callback = null;
         data = null;
+        enqueueTime = -1;
         this.onClear();
     }
 
@@ -419,6 +431,7 @@ public final class Message implements Parcelable {
     // Sentinel values used to clear reference fields with a valid 'null' value, to avoid grabbing a
     // removed message when matching for 'null' in these fields.
     private static final Object NULL_OBJECT = new Object();
+    private static final Handler NULL_HANDLER = Handler.createSentinelHandler();
     private static final Runnable NULL_RUNNABLE = () -> {};
 
     /**
@@ -432,7 +445,11 @@ public final class Message implements Parcelable {
         replyTo = null;
         sendingThreadName = null;
         data = null;
+        // A null target indicates a barrier node. In this case, we don't want to clear the field
+        // with the sentinel handler.
+        target = (target != null) ? NULL_HANDLER : null;
         callback = NULL_RUNNABLE;
+        this.onClear();
     }
 
     /**
@@ -477,7 +494,9 @@ public final class Message implements Parcelable {
      * worry about yours conflicting with other handlers.
      */
     public Handler getTarget() {
-        return target;
+        // We assign this first to avoid a data race that could potentially expose NULL_HANDLER.
+        final Handler ret = target;
+        return ret == NULL_HANDLER ? null : ret;
     }
 
     /**
@@ -494,7 +513,7 @@ public final class Message implements Parcelable {
         return ret == NULL_RUNNABLE ? null : ret;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public Message setCallback(Runnable r) {
         callback = r;
@@ -544,9 +563,8 @@ public final class Message implements Parcelable {
 
     /**
      * Chainable setter for {@link #what}
-     *
-     * @hide
      */
+    @Hide
     public Message setWhat(int what) {
         this.what = what;
         return this;
@@ -611,9 +629,20 @@ public final class Message implements Parcelable {
         return ((flags & FLAG_IN_USE) == FLAG_IN_USE);
     }
 
+    /**
+     * CAS flags with FLAG_IN_USE to indicate that this message is in-use and cannot be recycled or
+     * sent.
+     */
     @UnsupportedAppUsage
     /*package*/ void markInUse() {
-        flags |= FLAG_IN_USE;
+        int localFlags;
+        do {
+            localFlags = this.flags;
+            if ((localFlags & FLAG_IN_USE) != 0) {
+                return;
+            }
+        } while (!sFlags.compareAndSet(this, localFlags, localFlags | FLAG_IN_USE));
+        return;
     }
 
     /** Constructor (but the preferred way to get a Message is to call {@link #obtain() Message.obtain()}).
@@ -622,24 +651,17 @@ public final class Message implements Parcelable {
     }
 
     /*package*/ static int compareMessages(@NonNull Message m1, @NonNull Message m2) {
-        if (m1 == m2) {
-            return 0;
-        }
-
-        // Primary queue order is by when.
-        // Messages with an earlier when should come first in the queue.
-        final long whenDiff = m1.when - m2.when;
-        if (whenDiff > 0) return 1;
-        if (whenDiff < 0) return -1;
-
-        // Secondary queue order is by insert sequence.
-        // If two messages were inserted with the same `when`, the one inserted
-        // first should come first in the queue.
-        final long insertSeqDiff = m1.insertSeq - m2.insertSeq;
-        if (insertSeqDiff > 0) return 1;
-        if (insertSeqDiff < 0) return -1;
-
-        return 0;
+        // Implement the comparison with branchless logic.
+        final long when1 = m1.when;
+        final long when2 = m2.when;
+        final long insertSeq1 = m1.insertSeq;
+        final long insertSeq2 = m2.insertSeq;
+        final int whenSign = Long.signum(when1 - when2);
+        final int insertSeqSign = Long.signum(insertSeq1 - insertSeq2);
+        // whenSign takes precedence over insertSeqSign, so the formula below is such that
+        // insertSeqSign
+        // only matters as a tie-breaker if whenSign is 0.
+        return whenSign * 2 + insertSeqSign;
     }
 
     @Override
@@ -792,9 +814,8 @@ public final class Message implements Parcelable {
 
     /**
      * Matches handler, what, and object if non-null.
-     *
-     * @hide
      */
+    @Hide
     public static final class MatchHandlerWhatAndObject extends MessageCompare {
         @Override
         public boolean compareMessage(Message m, Handler h, int what, Object object, Runnable r,
@@ -805,7 +826,8 @@ public final class Message implements Parcelable {
             return false;
         }
     }
-    /** @hide */
+
+    @Hide
     public static final MatchHandlerWhatAndObject sMatchHandlerWhatAndObject =
             new MatchHandlerWhatAndObject();
 
@@ -904,7 +926,8 @@ public final class Message implements Parcelable {
     /**
      * Matches all messages.
      */
-    static final class MatchAllMessages extends MessageCompare {
+    @Hide
+    public static final class MatchAllMessages extends MessageCompare {
         @Override
         public boolean compareMessage(Message m, Handler h, int what, Object object, Runnable r,
                 long when) {

@@ -30,14 +30,14 @@ import com.android.systemui.Flags.FLAG_COMMUNAL_HUB
 import com.android.systemui.Flags.FLAG_COMMUNAL_RESPONSIVE_GRID
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_DIRECT_EDIT_MODE
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
-import com.android.systemui.Flags.FLAG_HUB_EDIT_MODE_TRANSITION
+import com.android.systemui.Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE
 import com.android.systemui.Flags.FLAG_NOTIFICATION_SHADE_BLUR
+import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepository
 import com.android.systemui.classifier.domain.interactor.falsingInteractor
 import com.android.systemui.classifier.fakeFalsingManager
 import com.android.systemui.communal.data.model.CommunalSmartspaceTimer
-import com.android.systemui.communal.data.model.FEATURE_MANUAL_OPEN
 import com.android.systemui.communal.data.model.SuppressionReason
 import com.android.systemui.communal.data.repository.fakeCommunalMediaRepository
 import com.android.systemui.communal.data.repository.fakeCommunalSceneRepository
@@ -74,6 +74,7 @@ import com.android.systemui.keyguard.shared.model.StatusBarState
 import com.android.systemui.keyguard.shared.model.TransitionState
 import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.keyguard.ui.transitions.blurConfig
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.backgroundScope
@@ -85,18 +86,21 @@ import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
-import com.android.systemui.media.controls.ui.controller.MediaHierarchyManager
+import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.controls.ui.controller.mediaCarouselController
 import com.android.systemui.media.controls.ui.view.MediaCarouselScrollHandler
 import com.android.systemui.media.controls.ui.view.MediaHost
+import com.android.systemui.media.remedia.data.repository.mediaPipelineRepository
 import com.android.systemui.media.remedia.ui.viewmodel.factory.mediaViewModelFactory
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.Transition
 import com.android.systemui.scene.data.repository.setTransition
+import com.android.systemui.scene.domain.interactor.SceneInteractor.HideOverlayCommand
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.settings.fakeUserTracker
 import com.android.systemui.shade.domain.interactor.shadeInteractor
@@ -134,7 +138,7 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     private val kosmos = testKosmos()
 
-    private lateinit var underTest: CommunalViewModel
+    private val Kosmos.underTest by Kosmos.Fixture { createViewModel() }
 
     init {
         mSetFlagsRule.setFlagsParameterization(flags)
@@ -151,8 +155,6 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             .thenReturn(mediaCarouselScrollHandler)
 
         kosmos.powerInteractor.setAwakeForTest()
-
-        underTest = createViewModel()
     }
 
     private fun createViewModel(): CommunalViewModel {
@@ -182,13 +184,6 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    fun init_initsMediaHost() =
-        kosmos.runTest {
-            // MediaHost is initialized as soon as the class is created.
-            verify(mediaHost).init(MediaHierarchyManager.LOCATION_COMMUNAL_HUB)
-        }
-
-    @Test
     fun tutorial_tutorialNotCompletedAndKeyguardVisible_showTutorialContent() =
         kosmos.runTest {
             fakeKeyguardRepository.setKeyguardShowing(true)
@@ -206,7 +201,7 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
+    @DisableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_MEDIA_CONTROLS_IN_COMPOSE, FLAG_SCENE_CONTAINER)
     fun ordering_smartspaceBeforeUmoBeforeWidgetsBeforeCtaTile() =
         kosmos.runTest {
             fakeCommunalTutorialRepository.setTutorialSettingState(
@@ -248,7 +243,12 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     /** TODO(b/378171351): Handle ongoing content in responsive grid. */
     @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID, FLAG_GLANCEABLE_HUB_V2)
+    @DisableFlags(
+        FLAG_COMMUNAL_RESPONSIVE_GRID,
+        FLAG_GLANCEABLE_HUB_V2,
+        FLAG_MEDIA_CONTROLS_IN_COMPOSE,
+        FLAG_SCENE_CONTAINER,
+    )
     fun ongoingContent_umoAndOneTimer_sizedAppropriately() =
         kosmos.runTest {
             // Widgets available.
@@ -286,7 +286,12 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     /** TODO(b/378171351): Handle ongoing content in responsive grid. */
     @Test
-    @DisableFlags(FLAG_COMMUNAL_RESPONSIVE_GRID, FLAG_GLANCEABLE_HUB_V2)
+    @DisableFlags(
+        FLAG_COMMUNAL_RESPONSIVE_GRID,
+        FLAG_GLANCEABLE_HUB_V2,
+        FLAG_MEDIA_CONTROLS_IN_COMPOSE,
+        FLAG_SCENE_CONTAINER,
+    )
     fun ongoingContent_umoAndTwoTimers_sizedAppropriately() =
         kosmos.runTest {
             // Widgets available.
@@ -333,6 +338,19 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
+    @EnableFlags(FLAG_MEDIA_CONTROLS_IN_COMPOSE)
+    fun communalContent_mediaHostVisible_mediaControlsInCompose_umoIncluded() =
+        kosmos.runTest {
+            mediaPipelineRepository.addCurrentUserMediaEntry(MediaData().copy(active = true))
+            fakeCommunalMediaRepository.mediaActive()
+
+            val communalContent by collectLastValue(underTest.communalContent)
+            assertThat(communalContent?.size).isEqualTo(2)
+            assertThat(communalContent?.get(0)).isInstanceOf(CommunalContentModel.Umo::class.java)
+        }
+
+    @Test
+    @DisableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_MEDIA_CONTROLS_IN_COMPOSE, FLAG_SCENE_CONTAINER)
     fun communalContent_mediaHostVisible_umoIncluded() =
         kosmos.runTest {
             // Media playing.
@@ -344,8 +362,8 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
-    fun communalContent_mediaHostVisible_umoExcluded() =
+    @DisableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_MEDIA_CONTROLS_IN_COMPOSE, FLAG_SCENE_CONTAINER)
+    fun communalContent_mediaHostNotVisible_umoExcluded() =
         kosmos.runTest {
             whenever(mediaHost.visible).thenReturn(false)
             mediaHost.updateViewVisibility()
@@ -355,7 +373,7 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             val communalContent by collectLastValue(underTest.communalContent)
             assertThat(communalContent?.size).isEqualTo(1)
             assertThat(communalContent?.get(0))
-                .isInstanceOf(CommunalContentModel.CtaTileInViewMode::class.java)
+                .isNotInstanceOf(CommunalContentModel.Umo::class.java)
         }
 
     @Test
@@ -725,7 +743,12 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             // And transitioning to occluded
             kosmos.setTransition(
-                sceneTransition = Transition(from = Scenes.Communal, to = Scenes.Lockscreen),
+                sceneTransition =
+                    Transition(
+                        from = Scenes.Communal,
+                        to = Scenes.Occluded,
+                        currentScene = flowOf(Scenes.Communal),
+                    ),
                 stateTransition =
                     TransitionStep(
                         from = KeyguardState.GLANCEABLE_HUB,
@@ -872,6 +895,7 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
+    @DisableFlags(FLAG_MEDIA_CONTROLS_IN_COMPOSE, FLAG_SCENE_CONTAINER)
     fun communalContent_readTriggersUmoVisibilityUpdate() =
         kosmos.runTest {
             verify(mediaHost, never()).updateViewVisibility()
@@ -896,10 +920,11 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    fun onTapWidget_logEvent() {
-        underTest.onTapWidget(ComponentName("test_pkg", "test_cls"), rank = 10)
-        verify(metricsLogger).logTapWidget("test_pkg/test_cls", rank = 10)
-    }
+    fun onTapWidget_logEvent() =
+        kosmos.runTest {
+            underTest.onTapWidget(ComponentName("test_pkg", "test_cls"), rank = 10)
+            verify(metricsLogger).logTapWidget("test_pkg/test_cls", rank = 10)
+        }
 
     @Test
     fun glanceableTouchAvailable_availableWhenNestedScrollingWithoutConsumption() =
@@ -947,11 +972,32 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         kosmos.runTest {
             val viewModel = createViewModel()
             val isUiBlurred by collectLastValue(viewModel.isUiBlurred)
-
+            kosmos.sceneInteractor.changeScene(
+                Scenes.Lockscreen,
+                "go to lockscreen",
+                hideOverlays = HideOverlayCommand.HideNone,
+            )
+            kosmos.sceneInteractor.instantlyShowOverlay(Overlays.Bouncer, "go to bouncer")
+            kosmos.sceneInteractor.setTransitionState(
+                flowOf(
+                    ObservableTransitionState.Idle(
+                        sceneInteractor.currentScene.value,
+                        setOf(Overlays.Bouncer),
+                    )
+                )
+            )
             fakeKeyguardBouncerRepository.setPrimaryShow(true)
+            runCurrent()
+
             assertThat(isUiBlurred).isTrue()
 
             fakeKeyguardBouncerRepository.setPrimaryShow(false)
+            kosmos.sceneInteractor.instantlyHideOverlay(Overlays.Bouncer, "go to bouncer")
+            kosmos.sceneInteractor.setTransitionState(
+                flowOf(ObservableTransitionState.Idle(sceneInteractor.currentScene.value))
+            )
+            runCurrent()
+
             assertThat(isUiBlurred).isFalse()
         }
 
@@ -996,8 +1042,10 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             setCommunalV2ConfigEnabled(true)
             // Suppress manual opening
             communalSettingsInteractor.setSuppressionReasons(
-                listOf(SuppressionReason.ReasonUnknown(FEATURE_MANUAL_OPEN))
+                listOf(SuppressionReason.ReasonUnknown)
             )
+            // Shade not expanded
+            shadeTestUtil.setLockscreenShadeExpansion(0f)
 
             val viewModel = createViewModel()
             val swipeToHubEnabled by collectLastValue(viewModel.swipeToHubEnabled)
@@ -1015,8 +1063,31 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(FLAG_HUB_EDIT_MODE_TRANSITION)
-    fun showBackgroundForEditModeTransition_flagEnabled() =
+    @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
+    fun swipeToCommunal_falseWhenShadeExpanded() =
+        kosmos.runTest {
+            fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
+            setCommunalV2ConfigEnabled(true)
+            fakeKeyguardTransitionRepository.sendTransitionStep(
+                from = KeyguardState.AOD,
+                to = KeyguardState.LOCKSCREEN,
+                transitionState = TransitionState.STARTED,
+            )
+            // Shade expanded
+            shadeTestUtil.setLockscreenShadeExpansion(1f)
+            communalSettingsInteractor.setSuppressionReasons(emptyList())
+
+            val viewModel = createViewModel()
+            val swipeToHubEnabled by collectLastValue(viewModel.swipeToHubEnabled)
+            assertThat(swipeToHubEnabled).isFalse()
+
+            // Shade collapsed
+            shadeTestUtil.setLockscreenShadeExpansion(0f)
+            assertThat(swipeToHubEnabled).isTrue()
+        }
+
+    @Test
+    fun showBackgroundForEditModeTransition() =
         kosmos.runTest {
             val showBackground by collectLastValue(underTest.showBackgroundForEditModeTransition)
 
@@ -1039,25 +1110,6 @@ class CommunalViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             // background hides the edit mode activity finish animation below.
             communalSceneInteractor.setEditModeState(EditModeState.SHOWING)
             assertThat(showBackground).isTrue()
-        }
-
-    @Test
-    @DisableFlags(FLAG_HUB_EDIT_MODE_TRANSITION)
-    fun showBackgroundForEditModeTransition_flagDisabled_alwaysFalse() =
-        kosmos.runTest {
-            val showBackground by collectLastValue(underTest.showBackgroundForEditModeTransition)
-
-            communalSceneInteractor.setEditModeState(null)
-            assertThat(showBackground).isFalse()
-
-            communalSceneInteractor.setEditModeState(EditModeState.STARTING)
-            assertThat(showBackground).isFalse()
-
-            communalSceneInteractor.setEditModeState(EditModeState.CREATED)
-            assertThat(showBackground).isFalse()
-
-            communalSceneInteractor.setEditModeState(EditModeState.SHOWING)
-            assertThat(showBackground).isFalse()
         }
 
     private suspend fun setIsMainUser(isMainUser: Boolean) {

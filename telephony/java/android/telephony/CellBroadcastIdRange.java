@@ -25,7 +25,6 @@ import java.util.Objects;
 
 /**
  * Describes a particular cell broadcast message identifier range.
- * @hide
  */
 @SystemApi
 public final class CellBroadcastIdRange implements Parcelable {

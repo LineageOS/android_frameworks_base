@@ -115,7 +115,10 @@
     <dimen name="below_clock_padding_end">16dp</dimen>
     <dimen name="below_clock_padding_start_icons">28dp</dimen>
     <dimen name="smartspace_padding_horizontal">16dp</dimen>
-    <dimen name="smartspace_padding_vertical">6dp</dimen>
+
+    <!-- Lockscreen upper region horizontal paddings -->
+    <dimen name="upper_region_wide_horizontal_padding">24dp</dimen>
+    <dimen name="upper_region_wide_column_horizontal_padding">16dp</dimen>
 
     <!-- Proportion of the screen height to use to set the maximum height of the bouncer to when
          the device is in the DEVICE_POSTURE_HALF_OPENED posture, for the PIN/pattern entry. 0 will

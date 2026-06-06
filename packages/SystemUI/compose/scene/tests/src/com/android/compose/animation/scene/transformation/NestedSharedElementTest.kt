@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertPositionInRootIsEqualTo
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -51,6 +50,7 @@ import com.android.compose.test.assertSizeIsEqualTo
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.compose.createComposeRule
 
 @RunWith(AndroidJUnit4::class)
 class NestedSharedElementTest {
@@ -126,16 +126,16 @@ class NestedSharedElementTest {
         }
 
     private val nestedStlWithSharedElement: @Composable ContentScope.() -> Unit = {
-        NestedSceneTransitionLayout(nestedState, modifier = Modifier) {
+        NestedSceneTransitionLayout(nestedState, debugName = "NestedStl") {
             scene(Scenes.NestedSceneA) { SharedElement(elementVariant2) }
             scene(Scenes.NestedSceneB) { SharedElement(elementVariant3) }
         }
     }
 
     private val nestedNestedStlWithSharedElement: @Composable ContentScope.() -> Unit = {
-        NestedSceneTransitionLayout(nestedState, modifier = Modifier) {
+        NestedSceneTransitionLayout(nestedState, debugName = "NestedNestedStl") {
             scene(Scenes.NestedSceneA) {
-                NestedSceneTransitionLayout(state = nestedNestedState, modifier = Modifier) {
+                NestedSceneTransitionLayout(state = nestedNestedState, debugName = "Nested3xStl") {
                     scene(Scenes.NestedNestedSceneA) { SharedElement(elementVariant4) }
                     scene(Scenes.NestedNestedSceneB) { SharedElement(elementVariant3) }
                 }
@@ -183,7 +183,7 @@ class NestedSharedElementTest {
         rule.testTransition(
             fromSceneContent = { SharedElement(elementVariant1, TestElements.LowZIndex) },
             toSceneContent = {
-                NestedSceneTransitionLayout(nestedState, modifier = Modifier) {
+                NestedSceneTransitionLayout(nestedState, debugName = "NestedStl") {
                     scene(Scenes.NestedSceneA) {
                         SharedElement(elementVariant2, TestElements.LowZIndex)
                     }

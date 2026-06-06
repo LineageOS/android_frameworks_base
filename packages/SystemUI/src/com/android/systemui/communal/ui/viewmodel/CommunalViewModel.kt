@@ -19,8 +19,8 @@ package com.android.systemui.communal.ui.viewmodel
 import android.content.ComponentName
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.SceneKey
+import com.android.internal.logging.UiEventLogger
 import com.android.systemui.Flags
-import com.android.systemui.Flags.hubEditModeTransition
 import com.android.systemui.classifier.Classifier
 import com.android.systemui.classifier.domain.interactor.FalsingInteractor
 import com.android.systemui.communal.dagger.CommunalModule.Companion.SWIPE_TO_HUB
@@ -47,16 +47,16 @@ import com.android.systemui.log.core.Logger
 import com.android.systemui.log.dagger.CommunalLog
 import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
 import com.android.systemui.media.controls.ui.controller.MediaCarouselController
-import com.android.systemui.media.controls.ui.controller.MediaHierarchyManager
 import com.android.systemui.media.controls.ui.view.MediaHost
-import com.android.systemui.media.controls.ui.view.MediaHostState
 import com.android.systemui.media.dagger.MediaModule
+import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.media.remedia.ui.viewmodel.MediaViewModel
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.KeyguardIndicationController
 import com.android.systemui.util.kotlin.BooleanFlowOperators.allOf
 import com.android.systemui.util.kotlin.BooleanFlowOperators.not
+import com.android.systemui.util.kotlin.getValue
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import dagger.Lazy
@@ -120,27 +120,46 @@ constructor(
 
     private val logger = Logger(logBuffer, "CommunalViewModel")
 
+    private val mediaCarouselInteractor by mediaCarouselInteractorLazy
+
     private val isMediaHostVisible =
-        conflatedCallbackFlow {
-                val callback = { visible: Boolean ->
-                    trySend(visible)
-                    Unit
+        if (MediaControlsInComposeFlag.isEnabled) {
+            combine(
+                mediaCarouselInteractor.isLockedAndHidden,
+                mediaCarouselInteractor.hasActiveMedia,
+            ) { isLockedAndHidden, hasActiveMedia ->
+                if (isLockedAndHidden) {
+                    false
+                } else {
+                    hasActiveMedia
                 }
-                mediaHost.addVisibilityChangeListener(callback)
-                awaitClose { mediaHost.removeVisibilityChangeListener(callback) }
             }
-            .onStart {
-                // Ensure the visibility state is correct when the hub is opened and this flow is
-                // started so that the UMO is shown when needed. The visibility state in MediaHost
-                // is not updated once its view has been detached, aka the hub is closed, which can
-                // result in this getting stuck as False and never being updated as the UMO is not
-                // shown.
-                mediaHost.updateViewVisibility()
-                emit(mediaHost.visible)
-            }
-            .distinctUntilChanged()
-            .onEach { logger.d({ "_isMediaHostVisible: $bool1" }) { bool1 = it } }
-            .flowOn(mainDispatcher)
+        } else {
+            conflatedCallbackFlow {
+                    val callback = { visible: Boolean ->
+                        trySend(visible)
+                        Unit
+                    }
+                    mediaHost.addVisibilityChangeListener(callback)
+                    awaitClose { mediaHost.removeVisibilityChangeListener(callback) }
+                }
+                .onStart {
+                    // Ensure the visibility state is correct when the hub is opened and this flow
+                    // is
+                    // started so that the UMO is shown when needed. The visibility state in
+                    // MediaHost
+                    // is not updated once its view has been detached, aka the hub is closed, which
+                    // can
+                    // result in this getting stuck as False and never being updated as the UMO is
+                    // not
+                    // shown.
+                    mediaHost.updateViewVisibility()
+                    emit(mediaHost.visible)
+                }
+                .distinctUntilChanged()
+                .onEach { logger.d({ "_isMediaHostVisible: $bool1" }) { bool1 = it } }
+                .flowOn(mainDispatcher)
+        }
 
     /** Communal content saved from the previous emission when the flow is active (not "frozen"). */
     private var frozenCommunalContent: List<CommunalContentModel>? = null
@@ -148,7 +167,9 @@ constructor(
     private val ongoingContent =
         isMediaHostVisible.flatMapLatest { isMediaHostVisible ->
             communalInteractor.ongoingContent(isMediaHostVisible).onEach {
-                mediaHost.updateViewVisibility()
+                if (!MediaControlsInComposeFlag.isEnabled) {
+                    mediaHost.updateViewVisibility()
+                }
             }
         }
 
@@ -188,7 +209,7 @@ constructor(
                     stateWithoutSceneContainer = KeyguardState.GLANCEABLE_HUB,
                 ),
                 keyguardInteractor.isKeyguardOccluded,
-                not(keyguardInteractor.isAbleToDream),
+                not(keyguardInteractor.isDreamingNotDozing),
             )
             .distinctUntilChanged()
             .onEach { logger.d("isCommunalContentFlowFrozen: $it") }
@@ -242,9 +263,7 @@ constructor(
     // transition to edit mode starts. It then animates back to the original layout before the edit
     // mode activity fully finishes, ensuring a smooth visual transition.
     override val shouldShowEditModeLayout: Flow<Boolean> =
-        if (hubEditModeTransition())
-            communalSceneInteractor.editModeState.map { it != null && it > EditModeState.STARTING }
-        else flowOf(false)
+        communalSceneInteractor.editModeState.map { it != null && it > EditModeState.STARTING }
 
     private val isUiBlurredByBouncer =
         if (Flags.bouncerUiRevamp()) {
@@ -255,7 +274,7 @@ constructor(
 
     private val isUiBlurredByShade =
         if (Flags.notificationShadeBlur()) {
-            shadeInteractor.anyExpansion.map { it > 0 }
+            shadeInteractor.anyExpansion.map { it > 0 }.distinctUntilChanged()
         } else {
             flowOf(false)
         }
@@ -267,27 +286,6 @@ constructor(
             .stateIn(scope, SharingStarted.WhileSubscribed(), initialValue = false)
 
     val blurRadiusPx: Float = blurConfig.maxBlurRadiusPx
-
-    init {
-        // Initialize our media host for the UMO. This only needs to happen once and must be done
-        // before the MediaHierarchyManager attempts to move the UMO to the hub.
-        with(mediaHost) {
-            expansion = MediaHostState.EXPANDED
-            expandedMatchesParentHeight = true
-            if (v2FlagEnabled()) {
-                // Only show active media to match lock screen, not resumable media, which can
-                // persist
-                // for up to 2 days.
-                showsOnlyActiveMedia = true
-            } else {
-                // Maintain old behavior on tablet until V2 flag rolls out.
-                showsOnlyActiveMedia = false
-            }
-            falsingProtectionNeeded = false
-            disableScrolling = true
-            init(MediaHierarchyManager.LOCATION_COMMUNAL_HUB)
-        }
-    }
 
     override fun onOpenWidgetEditor(shouldOpenWidgetPickerOnStart: Boolean) {
         // Persist scroll position in glanceable hub so we end up in the same position in edit mode.
@@ -328,6 +326,10 @@ constructor(
 
     override fun onHidePopup() {
         setCurrentPopupType(null)
+    }
+
+    override fun allocateWidgets() {
+        communalInteractor.allocateWidgets()
     }
 
     override fun onOpenEnableWidgetDialog() {
@@ -447,9 +449,7 @@ constructor(
      * activity entry and exit animations below the SystemUI window.
      */
     val showBackgroundForEditModeTransition: Flow<Boolean> =
-        if (Flags.hubEditModeTransition())
-            communalSceneInteractor.editModeState.map { it != null && it > EditModeState.STARTING }
-        else flowOf(false)
+        communalSceneInteractor.editModeState.map { it != null && it > EditModeState.STARTING }
 
     /** See [CommunalSettingsInteractor.isV2FlagEnabled] */
     fun v2FlagEnabled(): Boolean = communalSettingsInteractor.isV2FlagEnabled()
@@ -457,7 +457,7 @@ constructor(
     val swipeToHubEnabled: Flow<Boolean> by lazy {
         val inAllowedDeviceState =
             if (v2FlagEnabled()) {
-                communalSettingsInteractor.manualOpenEnabled
+                communalSettingsInteractor.isCommunalEnabled
             } else {
                 MutableStateFlow(swipeToHub)
             }
@@ -467,7 +467,11 @@ constructor(
                 keyguardTransitionInteractor.startedKeyguardTransitionStep.map {
                     it.to == KeyguardState.LOCKSCREEN || it.to == KeyguardState.GLANCEABLE_HUB
                 }
-            allOf(inAllowedDeviceState, inAllowedKeyguardState)
+            allOf(
+                inAllowedDeviceState,
+                inAllowedKeyguardState,
+                not(shadeInteractor.isAnyFullyExpanded),
+            )
         } else {
             inAllowedDeviceState
         }

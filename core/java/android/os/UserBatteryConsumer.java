@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.modules.utils.TypedXmlPullParser;
@@ -31,9 +32,8 @@ import java.util.List;
 
 /**
  * Contains power consumption data attributed to a {@link UserHandle}.
- *
- * {@hide}
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class UserBatteryConsumer extends BatteryConsumer {
     static final int CONSUMER_TYPE_USER = 2;

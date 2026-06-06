@@ -19,6 +19,7 @@ package android.view.inputmethod;
 import static android.graphics.Typeface.NORMAL;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -190,8 +191,8 @@ public final class TextAppearanceInfo implements Parcelable {
      * character before cursor in the target {@link TextView}.
      * @param textView the target {@link TextView}.
      * @return the new instance of {@link TextAppearanceInfo}.
-     * @hide
      */
+    @Hide
     @NonNull
     public static TextAppearanceInfo createFromTextView(@NonNull TextView textView) {
         final int selectionStart = textView.getSelectionStart();

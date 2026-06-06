@@ -15,8 +15,19 @@
  */
 package com.android.internal.ravenwood;
 
+import static android.platform.test.ravenwood.RavenwoodEnvironment.TRACE_LEVEL_ENTER;
+import static android.platform.test.ravenwood.RavenwoodEnvironment.TRACE_LEVEL_EXIT;
+import static android.platform.test.ravenwood.RavenwoodEnvironment.TRACE_LEVEL_STACK;
+
+import android.platform.test.ravenwood.RavenwoodEnvironment;
+import android.platform.test.ravenwood.RavenwoodImplUtils;
+import android.util.Log;
+
 import com.android.ravenwood.OpenJdkWorkaround;
 import com.android.ravenwood.common.RavenwoodInternalUtils;
+
+import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class RavenwoodHelperBridge_ravenwood {
     private RavenwoodHelperBridge_ravenwood() {
@@ -34,5 +45,43 @@ public class RavenwoodHelperBridge_ravenwood {
      */
     public static <T> T fromAddress(RavenwoodHelperBridge env, long address) {
         return OpenJdkWorkaround.fromAddress(address);
+    }
+
+    static Throwable getStackTrace(String message) {
+        return RavenwoodImplUtils.getStackTrace(
+                message,
+                RavenwoodHelperBridge.class,
+                /*removeMatchingFrameToo=*/ true);
+    }
+
+    /**
+     * Number used to easily find a matching enter/exit pair of method log. We start with this
+     * arbitrary number to so we can easily identify them.
+     */
+    private static final AtomicLong sMethodLogToken = RavenwoodInternalUtils.getNextIdGenerator();
+
+    private static final String CALL_TAG = "Ravenwood-call";
+
+    static long enterMethod(Class<?> clazz, Object obj, String method, String desc, Object[] args) {
+        var token = sMethodLogToken.getAndIncrement();
+        var level = RavenwoodEnvironment.getInstance().getMethodTraceLogLevel();
+        if (level >= TRACE_LEVEL_ENTER) {
+            var trace = level < TRACE_LEVEL_STACK ? null
+                    : RavenwoodImplUtils.getStackTrace(clazz.getSimpleName() + "."
+                    + method + "() was called here", clazz, /*removeMatchingFrameToo=*/ false);
+            Log.v(CALL_TAG, clazz.getName() + "." + method + desc + ": enter[" + token + "]:"
+                    + " this=" + obj + ", args=" + Arrays.toString(args), trace);
+        }
+        return token;
+    }
+
+    static void exitMethod(long token, Class<?> clazz, Object obj, String method, String desc,
+            Object ret, Throwable th) {
+        var level = RavenwoodEnvironment.getInstance().getMethodTraceLogLevel();
+        if (level >= TRACE_LEVEL_EXIT) {
+            Log.v(CALL_TAG,
+                    clazz.getName() + "." + method + desc + ": exit[" + token + "] : ret=" + ret
+                            + " th=" + th);
+        }
     }
 }

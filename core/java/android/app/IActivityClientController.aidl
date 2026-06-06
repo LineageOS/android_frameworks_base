@@ -18,6 +18,7 @@ package android.app;
 
 import android.app.ActivityManager;
 import android.app.HandoffActivityData;
+import android.app.HandoffActivityParams;
 import android.app.IRequestFinishCallback;
 import android.app.PictureInPictureParams;
 import android.content.ComponentName;
@@ -35,7 +36,7 @@ import com.android.internal.policy.IKeyguardDismissCallback;
 /**
  * Interface for the callback and request from an activity to system.
  *
- * {@hide}
+ * @hide
  */
 interface IActivityClientController {
     oneway void activityIdle(in IBinder token, in Configuration config, in boolean stopProfiling);
@@ -45,7 +46,7 @@ interface IActivityClientController {
      * This call is not one-way because {@link #activityPaused()) is not one-way, or
      * the top-resumed-lost could be reported after activity paused.
      */
-    void activityTopResumedStateLost();
+    void activityTopResumedStateLost(in IBinder token);
     /**
      * Notifies that the activity has completed paused. This call is not one-way because it can make
      * consecutive launch in the same process more coherent. About the order of binder call, it
@@ -110,12 +111,11 @@ interface IActivityClientController {
     boolean isImmersive(in IBinder token);
     void setImmersive(in IBinder token, boolean immersive);
 
-    boolean isHandoffEnabled(in IBinder token);
-    boolean isHandoffFullTaskRecreationAllowed(in IBinder token);
+    HandoffActivityParams getHandoffActivityParams(in IBinder token);
     void setHandoffEnabled(
         in IBinder token,
         boolean handoffEnabled,
-        boolean allowFullTaskRecreation);
+        in HandoffActivityParams handoffActivityParams);
 
     boolean enterPictureInPictureMode(in IBinder token, in PictureInPictureParams params);
     void setPictureInPictureParams(in IBinder token, in PictureInPictureParams params);
@@ -127,7 +127,7 @@ interface IActivityClientController {
     void startLockTaskModeByToken(in IBinder token);
     void stopLockTaskModeByToken(in IBinder token);
     oneway void showLockTaskEscapeMessage(in IBinder token);
-    void setTaskDescription(in IBinder token, in ActivityManager.TaskDescription values);
+    oneway void setTaskDescription(in IBinder token, in ActivityManager.TaskDescription values);
 
     boolean showAssistFromActivity(in IBinder token, in Bundle args);
     boolean isRootVoiceInteraction(in IBinder token);

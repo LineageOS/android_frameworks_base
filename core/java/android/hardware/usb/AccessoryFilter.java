@@ -16,6 +16,7 @@
 
 package android.hardware.usb;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.service.usb.UsbAccessoryFilterProto;
@@ -34,9 +35,8 @@ import java.util.Objects;
  * When used in HashMaps all values must be specified,
  * but wildcards can be used for any of the fields in
  * the package meta-data.
- *
- * @hide
  */
+@Hide
 public class AccessoryFilter {
     // USB accessory manufacturer (or null for unspecified)
     public final String mManufacturer;

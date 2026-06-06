@@ -1,0 +1,10 @@
+{
+  "presubmit": [
+    {
+      "name": "aapt2_tests"
+    },
+    {
+      "name": "HostFlagTests"
+    }
+  ]
+}

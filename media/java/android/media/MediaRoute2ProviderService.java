@@ -17,23 +17,21 @@
 package android.media;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
-import static com.android.media.flags.Flags.FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API;
 
 import static java.util.Objects.requireNonNull;
 
 import android.Manifest;
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
+import android.annotation.SuppressLint;
 import android.app.Service;
 import android.content.Intent;
-import android.media.audiopolicy.AudioMix;
-import android.media.audiopolicy.AudioMixingRule;
-import android.media.audiopolicy.AudioPolicy;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
@@ -44,7 +42,6 @@ import android.os.RemoteException;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
-import android.util.LongSparseArray;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.media.flags.Flags;
@@ -57,7 +54,6 @@ import java.util.Collection;
 import java.util.Deque;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -93,27 +89,13 @@ public abstract class MediaRoute2ProviderService extends Service {
     public static final String SERVICE_INTERFACE = "android.media.MediaRoute2ProviderService";
 
     /**
-     * A category that indicates that the declaring service supports routing of the system media.
-     *
-     * <p>Providers must include this action if they intend to publish routes that support the
-     * system media, as described by {@link MediaRoute2Info#getSupportedRoutingTypes()}.
-     *
-     * @see #onCreateSystemRoutingSession
-     */
-    @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    @SdkConstant(SdkConstant.SdkConstantType.INTENT_CATEGORY)
-    public static final String CATEGORY_SYSTEM_MEDIA =
-            "android.media.MediaRoute2ProviderService.SYSTEM_MEDIA";
-
-    /**
      * A category indicating that the associated provider is only intended for use within the app
      * that hosts the provider.
      *
      * <p>Declaring this category helps the system save resources by avoiding the launch of services
      * whose routes are known to be private to the app that provides them.
-     *
-     * @hide
      */
+    @Hide
     public static final String CATEGORY_SELF_SCAN_ONLY =
             "android.media.MediaRoute2ProviderService.SELF_SCAN_ONLY";
 
@@ -178,7 +160,7 @@ public abstract class MediaRoute2ProviderService extends Service {
     @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
     public static final int REASON_FAILED_TO_REROUTE_SYSTEM_MEDIA = 6;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = "REASON_",
             value = {
@@ -192,6 +174,130 @@ public abstract class MediaRoute2ProviderService extends Service {
             })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Reason {}
+
+    /**
+     * Holds parameters associated with the creation of a {@link RoutingSessionInfo routing
+     * session}.
+     */
+    @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+    public static final class SessionCreationParams {
+        private final long mRequestId;
+        private final String mTargetPackageName;
+        private final String mInitialRouteId;
+        private final @Nullable Bundle mSessionHints;
+
+        private SessionCreationParams(
+                long requestId,
+                @NonNull String targetPackageName,
+                @NonNull String initialRouteId,
+                @Nullable Bundle sessionHints) {
+            mRequestId = requestId;
+            mTargetPackageName = requireNonNull(targetPackageName);
+            mInitialRouteId = requireNonNull(initialRouteId);
+            mSessionHints = sessionHints;
+        }
+
+        /**
+         * Returns the ID of the request.
+         *
+         * <p>This value must be passed to event notifications associated with this session creation
+         * request. For example, when calling {@link #notifyRequestFailed(long, int)}, or {@link
+         * #notifySessionCreated(long, RoutingSessionInfo)}.
+         */
+        public long getRequestId() {
+            return mRequestId;
+        }
+
+        /** Returns the package name of the application that the session is intended for. */
+        // TODO: b/494592636 - Document the target package name value for system-wide sessions. For
+        // example, in the case of screen mirroring, as opposed to app mirroring.
+        @NonNull
+        public String getTargetPackageName() {
+            return mTargetPackageName;
+        }
+
+        /**
+         * Returns the ID of the route to make initially {@link
+         * RoutingSessionInfo#getSelectedRoutes()} selected.
+         */
+        @NonNull
+        public String getInitiallySelectedRouteId() {
+            return mInitialRouteId;
+        }
+
+        /**
+         * Returns an optional bundle of opaque arguments.
+         *
+         * <p>Populated by {@link MediaRouter2.OnGetControllerHintsListener}.
+         *
+         * <p>A null bundle means that either:
+         *
+         * <ul>
+         *   <li>The application does not implement {@link
+         *       MediaRouter2.OnGetControllerHintsListener}.
+         *   <li>The application passed a null bundle to {@link
+         *       MediaRouter2.OnGetControllerHintsListener}.
+         *   <li>The session to create doesn't involve session hints. For example, in the case of
+         *       privileged routing sessions. See {@link
+         *       MediaRoute2Info#getSupportedRoutingTypes()}.
+         * </ul>
+         *
+         * <p>This bundle can be used by AndroidX MediaRouter to implement backwards compatible
+         * features, and it's also particularly useful for application-level message exchange, which
+         * can be used to control media playback, for example.
+         */
+        @Nullable
+        @SuppressLint("NullableCollection") // Null for consistency with older overload hints param.
+        public Bundle getSessionHints() {
+            return mSessionHints;
+        }
+
+        /** Builder for {@link SessionCreationParams}. */
+        @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+        public static final class Builder {
+            private final long mRequestId;
+            private final String mTargetPackageName;
+            private final String mInitialRouteId;
+            private @Nullable Bundle mSessionHints;
+
+            /**
+             * Constructor for {@link Builder}.
+             *
+             * @param requestId The ID of the request. See {@link #getRequestId()}.
+             * @param targetPackageName The package name of the application that the session is
+             *     intended for. See {@link #getTargetPackageName()}.
+             * @param initiallySelectedRouteId The ID of the route to make initially selected. See
+             *     {@link #getInitiallySelectedRouteId()}.
+             */
+            public Builder(
+                    long requestId,
+                    @NonNull String targetPackageName,
+                    @NonNull String initiallySelectedRouteId) {
+                mRequestId = requestId;
+                mTargetPackageName = requireNonNull(targetPackageName);
+                mInitialRouteId = requireNonNull(initiallySelectedRouteId);
+                mSessionHints = null;
+            }
+
+            /**
+             * Sets session hints.
+             *
+             * @param sessionHints A bundle of opaque arguments. See {@link #getSessionHints()}.
+             */
+            @NonNull
+            public Builder setSessionHints(@Nullable Bundle sessionHints) {
+                mSessionHints = sessionHints != null ? sessionHints.deepCopy() : null;
+                return this;
+            }
+
+            /** Builds the {@link SessionCreationParams}. */
+            @NonNull
+            public SessionCreationParams build() {
+                return new SessionCreationParams(
+                        mRequestId, mTargetPackageName, mInitialRouteId, mSessionHints);
+            }
+        }
+    }
 
     private static final int MAX_REQUEST_IDS_SIZE = 500;
 
@@ -208,24 +314,8 @@ public abstract class MediaRoute2ProviderService extends Service {
     @GuardedBy("mRequestIdsLock")
     private final Deque<Long> mRequestIds = new ArrayDeque<>(MAX_REQUEST_IDS_SIZE);
 
-    /**
-     * Maps system media session creation request ids to a package uid whose media to route. The
-     * value may be {@link Process#INVALID_UID} for routing sessions that don't affect a specific
-     * package (for example, if they affect the entire system).
-     */
-    @GuardedBy("mRequestIdsLock")
-    private final LongSparseArray<Integer> mSystemRoutingSessionCreationRequests =
-            new LongSparseArray<>();
-
     @GuardedBy("mSessionLock")
     private final ArrayMap<String, RoutingSessionInfo> mSessionInfos = new ArrayMap<>();
-
-    @GuardedBy("mSessionLock")
-    private final ArrayMap<String, MediaStreams> mOngoingMediaStreams = new ArrayMap<>();
-
-    @GuardedBy("mSessionLock")
-    private final ArrayMap<String, RoutingSessionInfo> mPendingSystemSessionReleases =
-            new ArrayMap<>();
 
     public MediaRoute2ProviderService() {
         mHandler = new Handler(Looper.getMainLooper());
@@ -345,152 +435,6 @@ public abstract class MediaRoute2ProviderService extends Service {
     }
 
     /**
-     * Notifies the system of the successful creation of a system media routing session.
-     *
-     * <p>This method must only be called as the result of a prior call to {@link
-     * #onCreateSystemRoutingSession}.
-     *
-     * <p>This method returns a {@link MediaStreams} instance that holds the media streams to route
-     * as part of the newly created routing session. May be null if system media capture failed, in
-     * which case you can ignore the return value, as you will receive a call to {@link
-     * #onReleaseSession} where you can clean up this session. {@link AudioRecord#startRecording()}
-     * must be called immediately on {@link MediaStreams#getAudioRecord()} after calling this
-     * method, in order to start streaming audio to the receiver.
-     *
-     * @param requestId the ID of the {@link #onCreateSystemRoutingSession} request which this call
-     *     is in response to.
-     * @param sessionInfo a {@link RoutingSessionInfo} that describes the newly created routing
-     *     session.
-     * @param formats the {@link MediaStreamsFormats} that describes the format for the {@link
-     *     MediaStreams} to return.
-     * @return The {@link MediaStreams} to route as part of the new session, or null if system media
-     *     capture failed and the result can be ignored.
-     * @throws IllegalStateException If the provided {@code requestId} doesn't correspond to a
-     *     previous call to {@link #onCreateSystemRoutingSession}.
-     */
-    @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
-    @Nullable
-    public final MediaStreams notifySystemRoutingSessionCreated(
-            long requestId,
-            @NonNull RoutingSessionInfo sessionInfo,
-            @NonNull MediaStreamsFormats formats) {
-        requireNonNull(sessionInfo, "sessionInfo must not be null");
-        requireNonNull(formats, "formats must not be null");
-        if (DEBUG) {
-            Log.d(
-                    TAG,
-                    "notifySystemRoutingSessionCreated: Creating a session. requestId="
-                            + requestId
-                            + ", sessionInfo="
-                            + sessionInfo);
-        }
-
-        Integer uid;
-        synchronized (mRequestIdsLock) {
-            uid = mSystemRoutingSessionCreationRequests.get(requestId);
-            mSystemRoutingSessionCreationRequests.remove(requestId);
-        }
-
-        if (uid == null) {
-            throw new IllegalStateException(
-                    "Unexpected system routing session created (request id="
-                            + requestId
-                            + "):"
-                            + sessionInfo);
-        }
-
-        if (mRemoteCallback == null) {
-            throw new IllegalStateException("Unexpected: remote callback is null.");
-        }
-
-        int routingTypes = 0;
-        var providerInfo = mProviderInfo;
-        for (String selectedRouteId : sessionInfo.getSelectedRoutes()) {
-            MediaRoute2Info route = providerInfo.mRoutes.get(selectedRouteId);
-            if (route == null) {
-                throw new IllegalArgumentException(
-                        "Invalid selected route with id: " + selectedRouteId);
-            }
-            routingTypes |= route.getSupportedRoutingTypes();
-        }
-
-        if ((routingTypes & MediaRoute2Info.FLAG_ROUTING_TYPE_SYSTEM_AUDIO) == 0) {
-            // TODO: b/380431086 - Populate video stream once we add support for video.
-            throw new IllegalArgumentException(
-                    "Selected routes for system media don't support any system media routing"
-                            + " types.");
-        }
-
-        AudioFormat audioFormat = formats.mAudioFormat;
-        var mediaStreamsBuilder = new MediaStreams.Builder(sessionInfo);
-        if (audioFormat != null) {
-            populateAudioStream(audioFormat, uid, mediaStreamsBuilder);
-        }
-        // TODO: b/380431086 - Populate video stream once we add support for video.
-
-        MediaStreams streams = mediaStreamsBuilder.build();
-        var audioRecord = streams.mAudioRecord;
-        if (audioRecord == null) {
-            Log.e(
-                    TAG,
-                    "Audio record is not populated. Returning an empty stream and scheduling the"
-                            + " session release for: "
-                            + sessionInfo);
-            mHandler.post(() -> onReleaseSession(REQUEST_ID_NONE, sessionInfo.getOriginalId()));
-            notifyRequestFailed(requestId, REASON_FAILED_TO_REROUTE_SYSTEM_MEDIA);
-            return null;
-        }
-
-        synchronized (mSessionLock) {
-            try {
-                mRemoteCallback.notifySessionCreated(requestId, sessionInfo);
-            } catch (RemoteException ex) {
-                ex.rethrowFromSystemServer();
-            }
-            mOngoingMediaStreams.put(sessionInfo.getOriginalId(), streams);
-            return streams;
-        }
-    }
-
-    @RequiresPermission(Manifest.permission.MODIFY_AUDIO_ROUTING)
-    private void populateAudioStream(
-            AudioFormat audioFormat, int uid, MediaStreams.Builder builder) {
-        var audioAttributes =
-                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build();
-        var audioMixingRuleBuilder =
-                new AudioMixingRule.Builder()
-                        .addRule(audioAttributes, AudioMixingRule.RULE_MATCH_ATTRIBUTE_USAGE);
-        if (uid != Process.INVALID_UID) {
-            audioMixingRuleBuilder.addMixRule(AudioMixingRule.RULE_MATCH_UID, uid);
-        }
-        AudioMix mix =
-                new AudioMix.Builder(audioMixingRuleBuilder.build())
-                        .setFormat(audioFormat)
-                        .setRouteFlags(AudioMix.ROUTE_FLAG_LOOP_BACK)
-                        .build();
-        AudioPolicy audioPolicy =
-                new AudioPolicy.Builder(this).setLooper(mHandler.getLooper()).addMix(mix).build();
-        var audioManager = getSystemService(AudioManager.class);
-        if (audioManager == null) {
-            Log.e(TAG, "Couldn't fetch the audio manager.");
-            return;
-        }
-        int audioPolicyResult = audioManager.registerAudioPolicy(audioPolicy);
-        if (audioPolicyResult != AudioManager.SUCCESS) {
-            Log.e(TAG, "Failed to register the audio policy.");
-            return;
-        }
-        var audioRecord = audioPolicy.createAudioRecordSink(mix);
-        if (audioRecord == null) {
-            Log.e(TAG, "Audio record creation failed.");
-            audioManager.unregisterAudioPolicy(audioPolicy);
-            return;
-        }
-        builder.setAudioStream(audioPolicy, audioRecord);
-    }
-
-    /**
      * Notifies the existing session is updated. For example, when
      * {@link RoutingSessionInfo#getSelectedRoutes() selected routes} are changed.
      */
@@ -503,10 +447,7 @@ public abstract class MediaRoute2ProviderService extends Service {
 
         String sessionId = sessionInfo.getId();
         synchronized (mSessionLock) {
-            var mediaStreams = mOngoingMediaStreams.get(sessionId);
-            if (Flags.enableMirroringInMediaRouter2() && mediaStreams != null) {
-                mediaStreams.mSessionInfo = sessionInfo;
-            } else if (mSessionInfos.containsKey(sessionId)) {
+            if (mSessionInfos.containsKey(sessionId)) {
                 mSessionInfos.put(sessionId, sessionInfo);
             } else {
                 Log.w(TAG, "notifySessionUpdated: Ignoring unknown session info.");
@@ -533,14 +474,6 @@ public abstract class MediaRoute2ProviderService extends Service {
         RoutingSessionInfo sessionInfo;
         synchronized (mSessionLock) {
             sessionInfo = mSessionInfos.remove(sessionId);
-            if (Flags.enableMirroringInMediaRouter2()) {
-                if (sessionInfo == null) {
-                    sessionInfo = maybeReleaseMediaStreams(sessionId);
-                }
-                if (sessionInfo == null) {
-                    sessionInfo = mPendingSystemSessionReleases.remove(sessionId);
-                }
-            }
             if (sessionInfo == null) {
                 Log.w(TAG, "notifySessionReleased: Ignoring unknown session info.");
                 return;
@@ -558,52 +491,10 @@ public abstract class MediaRoute2ProviderService extends Service {
     }
 
     /**
-     * Releases any system media routing resources associated with the given {@code sessionId}.
-     *
-     * @return The {@link RoutingSessionInfo} that corresponds to the released media streams, or
-     *     null if no streams were released.
-     */
-    @Nullable
-    private RoutingSessionInfo maybeReleaseMediaStreams(String sessionId) {
-        if (!Flags.enableMirroringInMediaRouter2()) {
-            return null;
-        }
-        synchronized (mSessionLock) {
-            var streams = mOngoingMediaStreams.remove(sessionId);
-            if (streams != null) {
-                releaseAudioStream(streams.mAudioPolicy, streams.mAudioRecord);
-                // TODO: b/380431086: Release the video stream once implemented.
-                return streams.mSessionInfo;
-            }
-        }
-        return null;
-    }
-
-    // We cannot reach the code that requires MODIFY_AUDIO_ROUTING without holding it.
-    @SuppressWarnings("MissingPermission")
-    private void releaseAudioStream(AudioPolicy audioPolicy, AudioRecord audioRecord) {
-        if (audioPolicy == null) {
-            return;
-        }
-        var audioManager = getSystemService(AudioManager.class);
-        if (audioManager == null) {
-            return;
-        }
-        audioRecord.release();
-        audioManager.unregisterAudioPolicy(audioPolicy);
-    }
-
-    /**
      * Notifies to the client that the request has failed.
      *
      * @param requestId the ID of the previous request
      * @param reason the reason why the request has failed
-     *
-     * @see #REASON_UNKNOWN_ERROR
-     * @see #REASON_REJECTED
-     * @see #REASON_NETWORK_ERROR
-     * @see #REASON_ROUTE_NOT_AVAILABLE
-     * @see #REASON_INVALID_COMMAND
      */
     public final void notifyRequestFailed(long requestId, @Reason int reason) {
         if (mRemoteCallback == null) {
@@ -621,6 +512,44 @@ public abstract class MediaRoute2ProviderService extends Service {
         } catch (RemoteException ex) {
             Log.w(TAG, "Failed to notify that the request has failed.");
         }
+    }
+
+    /**
+     * Called when the service receives a request to create a session.
+     *
+     * <p>The default implementation calls {@link #onCreateSession(long, String, String, Bundle)}.
+     *
+     * <p>Call {@link #notifySessionCreated(long, RoutingSessionInfo)} with the given {@link
+     * SessionCreationParams#getRequestId() requestId} to notify the system about the creation of
+     * the new session. The created session's initially {@link
+     * RoutingSessionInfo#getSelectedRoutes() selected route} must be {@link
+     * SessionCreationParams#getInitiallySelectedRouteId()}.
+     *
+     * <p>If you can't create the session or want to reject the request, call {@link
+     * #notifyRequestFailed(long, int)} with the given {@code requestId}.
+     *
+     * <p>Note: The system will always call this overload instead of {@link #onCreateSession(long,
+     * String, String, Bundle)} on API levels where this method is available.
+     *
+     * @param sessionCreationParams The {@link SessionCreationParams parameters} for creating the
+     *     session.
+     * @see RoutingSessionInfo.Builder#Builder(String, String)
+     * @see RoutingSessionInfo.Builder#addSelectedRoute(String)
+     * @see RoutingSessionInfo.Builder#setControlHints(Bundle)
+     *     <p>The created session must be passed to {@link #notifySessionCreated}.
+     *     <p>Failure to create the session must be notified by calling {@link
+     *     #notifyRequestFailed}.
+     */
+    // TODO: b/479156700 - Document exact SDK_INT guarantee on overload invocation once
+    // FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2 lands on nextfood. Once we know the SDK_INT we can
+    // replace "on API levels where this method is available" with "API level x". See b/498526362.
+    @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
+    public void onCreateSession(@NonNull SessionCreationParams sessionCreationParams) {
+        onCreateSession(
+                sessionCreationParams.getRequestId(),
+                sessionCreationParams.getTargetPackageName(),
+                sessionCreationParams.getInitiallySelectedRouteId(),
+                sessionCreationParams.getSessionHints());
     }
 
     /**
@@ -652,40 +581,6 @@ public abstract class MediaRoute2ProviderService extends Service {
      */
     public abstract void onCreateSession(long requestId, @NonNull String packageName,
             @NonNull String routeId, @Nullable Bundle sessionHints);
-
-    /**
-     * Called when the service receives a request to create a system routing session.
-     *
-     * <p>This method must be overridden by subclasses that support routes that support routing
-     * {@link MediaRoute2Info#getSupportedRoutingTypes() system media}. The provided {@code routeId}
-     * will always correspond to a route that supports routing of the system media, as per {@link
-     * MediaRoute2Info#getSupportedRoutingTypes()}.
-     *
-     * <p>Implementors of this method must call {@link #notifySystemRoutingSessionCreated} with the
-     * given {@code requestId} to indicate a successful session creation. If the session creation
-     * fails (for example, if the connection to the receiver device fails), the implementor must
-     * call {@link #notifyRequestFailed}, passing the {@code requestId}.
-     *
-     * <p>Unlike {@link #onCreateSession}, system sessions route the system media (for example,
-     * audio and/or video) which is to be retrieved by calling {@link
-     * #notifySystemRoutingSessionCreated}.
-     *
-     * <p>Changes to the session can be notified by calling {@link #notifySessionUpdated}.
-     *
-     * @param requestId the ID of this request
-     * @param routeId the ID of the route initially being {@link
-     *     RoutingSessionInfo#getSelectedRoutes() selected}.
-     * @param parameters {@link SystemRoutingSessionParams} for the session creation.
-     * @see RoutingSessionInfo.Builder
-     * @see #notifySystemRoutingSessionCreated
-     */
-    @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    public void onCreateSystemRoutingSession(
-            long requestId,
-            @NonNull String routeId,
-            @NonNull SystemRoutingSessionParams parameters) {
-        mHandler.post(() -> notifyRequestFailed(requestId, REASON_UNIMPLEMENTED));
-    }
 
     /**
      * Called when the session should be released. A client of the session or system can request
@@ -775,7 +670,6 @@ public abstract class MediaRoute2ProviderService extends Service {
      *                            {@link Manifest.permission#MEDIA_CONTENT_CONTROL
      *                            MEDIA_CONTENT_CONTROL} permission.
      */
-    @FlaggedApi(FLAG_ENABLE_ROUTE_VISIBILITY_CONTROL_API)
     @RequiresPermission(value = Manifest.permission.MEDIA_CONTENT_CONTROL, conditional = true)
     public void onDiscoveryPreferenceChanged(@NonNull RouteDiscoveryPreference compositePreference,
             @NonNull Map<String, RouteDiscoveryPreference> perAppPreferences) {
@@ -784,29 +678,12 @@ public abstract class MediaRoute2ProviderService extends Service {
 
     /**
      * Updates routes of the provider and notifies the system media router service.
-     *
-     * @throws IllegalArgumentException If {@code routes} contains a route that {@link
-     *     MediaRoute2Info#getSupportedRoutingTypes() supports} both system media routing and remote
-     *     routing but doesn't contain any {@link MediaRoute2Info#getDeduplicationIds()
-     *     deduplication ids}.
      */
     public final void notifyRoutes(@NonNull Collection<MediaRoute2Info> routes) {
         requireNonNull(routes, "routes must not be null");
         List<MediaRoute2Info> sanitizedRoutes = new ArrayList<>(routes.size());
 
         for (MediaRoute2Info route : routes) {
-            if (Flags.enableMirroringInMediaRouter2()
-                    && route.supportsRemoteRouting()
-                    && route.supportsSystemMediaRouting()
-                    && route.getDeduplicationIds().isEmpty()) {
-                String errorMessage =
-                        TextUtils.formatSimple(
-                                "Route with id='%s' name='%s' supports both system media and remote"
-                                    + " type routing, but doesn't contain a deduplication id, which"
-                                    + " it needs. You can add the route id as a deduplication id.",
-                                route.getOriginalId(), route.getName());
-                throw new IllegalArgumentException(errorMessage);
-            }
             if (route.isSystemRouteType()) {
                 Log.w(
                         TAG,
@@ -876,9 +753,6 @@ public abstract class MediaRoute2ProviderService extends Service {
         List<RoutingSessionInfo> sessions;
         synchronized (mSessionLock) {
             sessions = new ArrayList<>(mSessionInfos.values());
-            if (Flags.enableMirroringInMediaRouter2()) {
-                mOngoingMediaStreams.values().forEach(it -> sessions.add(it.mSessionInfo));
-            }
         }
 
         try {
@@ -931,13 +805,7 @@ public abstract class MediaRoute2ProviderService extends Service {
                 Log.w(TAG, description + ": Ignoring empty sessionId from system service.");
                 return false;
             }
-            boolean idMatchesSystemSession = false;
-            if (Flags.enableMirroringInMediaRouter2()) {
-                synchronized (mSessionLock) {
-                    idMatchesSystemSession = mOngoingMediaStreams.containsKey(sessionId);
-                }
-            }
-            if (!idMatchesSystemSession && getSessionInfo(sessionId) == null) {
+            if (getSessionInfo(sessionId) == null) {
                 Log.w(TAG, description + ": Ignoring unknown session from system service. "
                         + "sessionId=" + sessionId);
                 return false;
@@ -993,8 +861,11 @@ public abstract class MediaRoute2ProviderService extends Service {
         }
 
         @Override
-        public void requestCreateSession(long requestId, String packageName, String routeId,
-                @Nullable Bundle requestCreateSession) {
+        public void requestCreateSession(
+                long requestId,
+                String packageName,
+                String routeId,
+                @Nullable Bundle sessionControlHints) {
             if (!checkCallerIsSystem()) {
                 return;
             }
@@ -1002,40 +873,29 @@ public abstract class MediaRoute2ProviderService extends Service {
                 return;
             }
             addRequestId(requestId);
-            mHandler.sendMessage(obtainMessage(MediaRoute2ProviderService::onCreateSession,
-                    MediaRoute2ProviderService.this, requestId, packageName, routeId,
-                    requestCreateSession));
-        }
 
-        @Override
-        public void requestCreateSystemMediaSession(
-                long requestId,
-                int uid,
-                String packageName,
-                String routeId,
-                @Nullable Bundle extras) {
-            if (!Flags.enableMirroringInMediaRouter2() || !checkCallerIsSystem()) {
-                return;
+            if (Flags.enableMirroringInMediaRouter2()) {
+                // We use the constructor instead of the builder to avoid the sessionControlHints
+                // deep copy, which we know is not necessary because we are yielding all ownership
+                // over the sessionControlHints bundle.
+                SessionCreationParams params =
+                        new SessionCreationParams(
+                                requestId, packageName, routeId, sessionControlHints);
+                mHandler.sendMessage(
+                        obtainMessage(
+                                MediaRoute2ProviderService::onCreateSession,
+                                MediaRoute2ProviderService.this,
+                                params));
+            } else {
+                mHandler.sendMessage(
+                        obtainMessage(
+                                MediaRoute2ProviderService::onCreateSession,
+                                MediaRoute2ProviderService.this,
+                                requestId,
+                                packageName,
+                                routeId,
+                                sessionControlHints));
             }
-            if (!checkRouteIdIsValid(routeId, "requestCreateSession")) {
-                return;
-            }
-            synchronized (mRequestIdsLock) {
-                mSystemRoutingSessionCreationRequests.put(requestId, uid);
-            }
-            var sessionParamsBuilder =
-                    new SystemRoutingSessionParams.Builder().setPackageName(packageName);
-            if (extras != null) {
-                sessionParamsBuilder.setExtras(extras);
-            }
-            var sessionParams = sessionParamsBuilder.build();
-            mHandler.sendMessage(
-                    obtainMessage(
-                            MediaRoute2ProviderService::onCreateSystemRoutingSession,
-                            MediaRoute2ProviderService.this,
-                            requestId,
-                            routeId,
-                            sessionParams));
         }
 
         @Override
@@ -1093,236 +953,24 @@ public abstract class MediaRoute2ProviderService extends Service {
                     MediaRoute2ProviderService.this, requestId, sessionId, volume));
         }
 
+        @RequiresPermission(
+                allOf = {
+                    Manifest.permission.MODIFY_AUDIO_ROUTING,
+                    Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED
+                },
+                conditional = true)
         @Override
-        public void releaseSession(long requestId, String sessionId) {
+        public void releaseSession(long requestId, String sessionId, boolean shouldRetainFocus) {
             if (!checkCallerIsSystem()) {
                 return;
             }
-            synchronized (mSessionLock) {
-                // We proactively release the system media routing session resources when the
-                // system requests it, to ensure it happens immediately.
-                RoutingSessionInfo releasedSession = maybeReleaseMediaStreams(sessionId);
-                if (releasedSession != null) {
-                    mPendingSystemSessionReleases.put(sessionId, releasedSession);
-                } else if (!checkSessionIdIsValid(sessionId, "releaseSession")) {
-                    return;
-                }
+            if (!checkSessionIdIsValid(sessionId, "releaseSession")) {
+                return;
             }
 
             addRequestId(requestId);
             mHandler.sendMessage(obtainMessage(MediaRoute2ProviderService::onReleaseSession,
                     MediaRoute2ProviderService.this, requestId, sessionId));
-        }
-    }
-
-    /**
-     * Holds the streams to be routed as part of a {@link #onCreateSystemRoutingSession system media
-     * routing session}.
-     *
-     * <p>The encoded data format will match the {@link MediaStreamsFormats} passed to {@link
-     * #notifySystemRoutingSessionCreated}.
-     */
-    @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    public static final class MediaStreams {
-
-        @Nullable private final AudioPolicy mAudioPolicy;
-        @Nullable private final AudioRecord mAudioRecord;
-
-        /**
-         * Holds the last {@link RoutingSessionInfo} associated with these streams.
-         */
-        @NonNull
-        // Access guarded by mSessionsLock, but it's not convenient to enforce through @GuardedBy.
-        private RoutingSessionInfo mSessionInfo;
-
-        // TODO: b/380431086: Add the video equivalent.
-
-        private MediaStreams(Builder builder) {
-            this.mSessionInfo = builder.mSessionInfo;
-            this.mAudioPolicy = builder.mAudioPolicy;
-            this.mAudioRecord = builder.mAudioRecord;
-        }
-
-        /**
-         * Returns the {@link AudioRecord} from which to read the audio data to route, or null if
-         * the routing session doesn't include audio.
-         */
-        @Nullable
-        public AudioRecord getAudioRecord() {
-            return mAudioRecord;
-        }
-
-        /**
-         * Builder for {@link MediaStreams}.
-         *
-         * @hide
-         */
-        public static final class Builder {
-
-            @NonNull private RoutingSessionInfo mSessionInfo;
-            @Nullable private AudioPolicy mAudioPolicy;
-            @Nullable private AudioRecord mAudioRecord;
-
-            /**
-             * Constructor.
-             *
-             * @param sessionInfo The {@link RoutingSessionInfo} associated with these streams.
-             */
-            Builder(@NonNull RoutingSessionInfo sessionInfo) {
-                mSessionInfo = requireNonNull(sessionInfo);
-            }
-
-            /** Populates system media audio-related structures. */
-            public Builder setAudioStream(
-                    @NonNull AudioPolicy audioPolicy, @NonNull AudioRecord audioRecord) {
-                mAudioPolicy = requireNonNull(audioPolicy);
-                mAudioRecord = requireNonNull(audioRecord);
-                return this;
-            }
-
-            /** Builds a {@link MediaStreams} instance. */
-            public MediaStreams build() {
-                return new MediaStreams(this);
-            }
-        }
-    }
-
-    /**
-     * Holds parameters associated with a {@link #onCreateSystemRoutingSession session creation
-     * request}.
-     */
-    @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    public static final class SystemRoutingSessionParams {
-
-        private final String mPackageName;
-        private final Bundle mExtras;
-
-        private SystemRoutingSessionParams(Builder builder) {
-            this.mPackageName = builder.mPackageName;
-            this.mExtras = builder.mExtras;
-        }
-
-        /**
-         * Returns the name of the package associated with the session, or an empty string if not
-         * applicable.
-         *
-         * <p>The package name is not applicable if the session is not associated with a specific
-         * package, for example is the session affects the entire system.
-         */
-        @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-        @NonNull
-        public String getPackageName() {
-            return mPackageName;
-        }
-
-        /** Returns a bundle provided by the client that triggered the session creation request. */
-        @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-        @NonNull
-        public Bundle getExtras() {
-            return mExtras;
-        }
-
-        /** A builder for {@link SystemRoutingSessionParams}. */
-        public static final class Builder {
-            private String mPackageName;
-            private Bundle mExtras;
-
-            /** Constructor. */
-            public Builder() {
-                mPackageName = "";
-                mExtras = Bundle.EMPTY;
-            }
-
-            /**
-             * Sets the {@link #getExtras() extras}.
-             *
-             * <p>The default value is an empty {@link Bundle}.
-             *
-             * <p>Do not mutate the given {@link Bundle} after passing it to this method. You can
-             * use {@link Bundle#deepCopy()} to keep a mutable copy.
-             */
-            @NonNull
-            public Builder setExtras(@NonNull Bundle extras) {
-                mExtras = Objects.requireNonNull(extras);
-                return this;
-            }
-
-            /**
-             * Sets the {@link #getPackageName()}.
-             *
-             * <p>The default value is an empty string.
-             */
-            @NonNull
-            public Builder setPackageName(@NonNull String packageName) {
-                mPackageName = Objects.requireNonNull(packageName);
-                return this;
-            }
-
-            /** Returns a new {@link SystemRoutingSessionParams} instance. */
-            @NonNull
-            public SystemRoutingSessionParams build() {
-                return new SystemRoutingSessionParams(this);
-            }
-        }
-    }
-
-    /**
-     * Holds the formats to encode media data to be read from {@link MediaStreams}.
-     *
-     * @see MediaStreams
-     * @see #notifySystemRoutingSessionCreated
-     */
-    @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-    public static final class MediaStreamsFormats {
-
-        private final AudioFormat mAudioFormat;
-
-        // TODO: b/380431086: Add the video equivalent.
-
-        private MediaStreamsFormats(Builder builder) {
-            this.mAudioFormat = builder.mAudioFormat;
-        }
-
-        /**
-         * Returns the audio format to use for creating the {@link MediaStreams#getAudioRecord} to
-         * return from {@link #notifySystemRoutingSessionCreated}. May be null if the session
-         * doesn't support system audio.
-         */
-        @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-        @Nullable
-        public AudioFormat getAudioFormat() {
-            return mAudioFormat;
-        }
-
-        /**
-         * Builder for {@link MediaStreamsFormats}
-         */
-        @FlaggedApi(Flags.FLAG_ENABLE_MIRRORING_IN_MEDIA_ROUTER_2)
-        public static final class Builder {
-            private AudioFormat mAudioFormat;
-
-            /**
-             * Sets the audio format to use for creating the {@link MediaStreams#getAudioRecord} to
-             * return from {@link #notifySystemRoutingSessionCreated}.
-             *
-             * @param audioFormat the audio format
-             * @return this builder
-             */
-            @NonNull
-            public Builder setAudioFormat(@NonNull AudioFormat audioFormat) {
-                this.mAudioFormat = requireNonNull(audioFormat);
-                return this;
-            }
-
-            /**
-             * Builds the {@link MediaStreamsFormats} instance.
-             *
-             * @return the built {@link MediaStreamsFormats} instance
-             */
-            @NonNull
-            public MediaStreamsFormats build() {
-                return new MediaStreamsFormats(this);
-            }
         }
     }
 }

@@ -75,6 +75,27 @@ bool ZipFile::WasCompressed() {
   return zip_entry_.method != kCompressStored;
 }
 
+bool ZipFile::UsesMaxCompression() {
+  if (zip_entry_.method == kCompressStored) {
+    return false;
+  }
+  int deflate_level = (zip_entry_.gpbf >> 1) & 0x3;
+  return (deflate_level == 1);
+}
+
+std::unique_ptr<IData> ZipFile::OpenAsRawData() {
+  if (zip_entry_.compressed_length == 0) {
+    return util::make_unique<EmptyData>();
+  }
+  int fd = GetFileDescriptor(zip_handle_);
+  android::FileMap file_map;
+  bool result = file_map.create(nullptr, fd, zip_entry_.offset, zip_entry_.compressed_length, true);
+  if (!result) {
+    return {};
+  }
+  return util::make_unique<MmappedData>(std::move(file_map));
+}
+
 bool ZipFile::GetModificationTime(struct tm* buf) const {
   if (buf == nullptr) {
     return false;

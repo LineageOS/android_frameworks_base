@@ -1,0 +1,206 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.wm.shell.pip2.phone
+
+import android.app.PendingIntent
+import android.app.RemoteAction
+import android.graphics.drawable.Icon
+import android.os.Handler
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.testing.AndroidTestingRunner
+import android.testing.TestableLooper
+import android.view.InsetsState
+import android.view.View
+import androidx.test.filters.SmallTest
+import com.android.wm.shell.Flags
+import com.android.wm.shell.R
+import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener
+import com.android.wm.shell.common.DisplayInsetsController
+import com.android.wm.shell.common.DisplayInsetsController.OnInsetsChangedListener
+import com.android.wm.shell.common.ShellExecutor
+import com.android.wm.shell.common.SystemWindows
+import com.android.wm.shell.common.pip.PipBoundsState
+import com.android.wm.shell.common.pip.PipDisplayLayoutState
+import com.android.wm.shell.common.pip.PipMediaController
+import com.android.wm.shell.common.pip.PipUiEventLogger
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
+import org.mockito.Mockito.atLeastOnce
+import org.mockito.Mockito.verify
+import org.mockito.kotlin.any
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.whenever
+
+/**
+ * Unit test against [PhonePipMenuController].
+ *
+ * atest WMShellUnitTests:com.android.wm.shell.pip2.phone.PhonePipMenuControllerTest
+ */
+@SmallTest
+@TestableLooper.RunWithLooper
+@EnableFlags(Flags.FLAG_ENABLE_PIP2)
+@RunWith(AndroidTestingRunner::class)
+class PhonePipMenuControllerTest : ShellTestCase() {
+
+    private val pipBoundsState = mock<PipBoundsState>()
+    private val pipMediaController = mock<PipMediaController>()
+    private val systemWindows = mock<SystemWindows>()
+    private val pipUiEventLogger = mock<PipUiEventLogger>()
+    private val pipTaskListener = mock<PipTaskListener>()
+    private val pipTransitionState = mock<PipTransitionState>()
+    private val displayController = mock<DisplayController>()
+    private val displayInsetsController = mock<DisplayInsetsController>()
+    private val pipDisplayLayoutState = mock<PipDisplayLayoutState>()
+    private val mainExecutor = mock<ShellExecutor>()
+    private val mainHandler = mock<Handler>()
+
+    private lateinit var phonePipMenuController: PhonePipMenuController
+
+    @Before
+    fun setUp() {
+        whenever(pipDisplayLayoutState.currentUiContext).thenReturn(mContext)
+        phonePipMenuController =
+            PhonePipMenuController(
+                mContext,
+                pipBoundsState,
+                pipMediaController,
+                systemWindows,
+                pipUiEventLogger,
+                pipTaskListener,
+                pipTransitionState,
+                displayController,
+                displayInsetsController,
+                pipDisplayLayoutState,
+                mainExecutor,
+                mainHandler,
+            )
+    }
+
+    @Test
+    fun instantiatePhonePipMenuController_addsDisplayWindowListener() {
+        verify(displayController).addDisplayWindowListener(any())
+    }
+
+    @Test
+    fun onInsetsChanged_addsImeListenerForDisplay() {
+        changeInsetsOnDisplayId(123)
+
+        assertNotNull(phonePipMenuController.mImeListenersPerDisplay.get(123))
+    }
+
+    @Test
+    fun onDisplayRemoved_removesImeListenerForDisplay() {
+        changeInsetsOnDisplayId(123)
+
+        removeDisplayWithId(123)
+
+        assertNull(phonePipMenuController.mImeListenersPerDisplay.get(123))
+    }
+
+    @Test
+    @DisableFlags(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
+    fun attachPipMenuView_umoFlagDisabled_attachesStandardMenu() {
+        phonePipMenuController.attach(mock())
+
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows).addView(viewCaptor.capture(), any(), any(), any())
+        assertTrue(viewCaptor.value is StandardPipMenuView)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
+    fun attachPipMenuView_umoFlagEnabledNoPrimaryAction_attachesStandardMenu() {
+        // mPrimaryAction is null by default
+        phonePipMenuController.attach(mock())
+
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows).addView(viewCaptor.capture(), any(), any(), any())
+        assertTrue(viewCaptor.value is StandardPipMenuView)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
+    fun attachPipMenuView_umoFlagEnabledWithPrimaryAction_attachesUmoMenu() {
+        val primaryAction = createRemoteAction("Primary")
+        phonePipMenuController.setAppActions(emptyList(), null, primaryAction)
+        phonePipMenuController.attach(mock())
+
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        assertTrue(viewCaptor.value is PipUmoMenuView)
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_PIP_UMO_EXPERIENCE)
+    fun updateMenuActions_primaryActionAdded_swapsToUmoMenu() {
+        // Start with standard menu (no primary action)
+        phonePipMenuController.attach(mock())
+
+        val viewCaptor = ArgumentCaptor.forClass(View::class.java)
+        verify(systemWindows).addView(viewCaptor.capture(), any(), any(), any())
+        assertTrue(viewCaptor.value is StandardPipMenuView)
+
+        // Add primary action
+        val primaryAction = createRemoteAction("Primary")
+        phonePipMenuController.setAppActions(emptyList(), null, primaryAction)
+
+        // Verify view is swapped (detach + attach)
+        verify(systemWindows).removeView(any())
+        // addView should be called a second time
+        verify(systemWindows, atLeastOnce()).addView(viewCaptor.capture(), any(), any(), any())
+        assertTrue(viewCaptor.allValues.last() is PipUmoMenuView)
+    }
+
+    private fun createRemoteAction(title: String): RemoteAction {
+        return RemoteAction(
+            Icon.createWithResource(mContext, R.drawable.pip_expand),
+            title,
+            title,
+            mock<PendingIntent>(),
+        )
+    }
+
+    private fun changeInsetsOnDisplayId(displayId: Int) {
+        val insetsListener = captureGlobalInsetsChangedListener()
+        insetsListener.insetsChanged(displayId, InsetsState())
+    }
+
+    private fun removeDisplayWithId(displayId: Int) {
+        val displayListener = captureOnDisplaysChangedListener()
+        displayListener.onDisplayRemoved(displayId)
+    }
+
+    private fun captureGlobalInsetsChangedListener(): OnInsetsChangedListener {
+        val captor = ArgumentCaptor.forClass(OnInsetsChangedListener::class.java)
+        verify(displayInsetsController).addGlobalInsetsChangedListener(captor.capture())
+        return captor.value
+    }
+
+    private fun captureOnDisplaysChangedListener(): OnDisplaysChangedListener {
+        val displayCaptor = ArgumentCaptor.forClass(OnDisplaysChangedListener::class.java)
+        verify(displayController).addDisplayWindowListener(displayCaptor.capture())
+        return displayCaptor.value
+    }
+}

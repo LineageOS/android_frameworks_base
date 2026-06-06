@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright 2025 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,35 +15,38 @@
  */
 package com.android.internal.widget.remotecompose.player.platform;
 
+import android.annotation.NonNull;
 import android.text.StaticLayout;
 
-import com.android.internal.widget.remotecompose.core.Platform;
+import com.android.internal.widget.remotecompose.core.RcPlatformServices;
 
-public class AndroidComputedTextLayout implements Platform.ComputedTextLayout {
+public class AndroidComputedTextLayout implements RcPlatformServices.ComputedTextLayout {
     StaticLayout mStaticLayout;
     float mWidth;
     float mHeight;
+    int mLineCount;
+    boolean mIsHyphenatedText;
 
-    public AndroidComputedTextLayout(StaticLayout staticLayout, float width, float height) {
+    public AndroidComputedTextLayout(
+            @NonNull StaticLayout staticLayout,
+            float width,
+            float height,
+            int lineCount,
+            boolean isHyphenatedText) {
         mStaticLayout = staticLayout;
         mWidth = width;
         mHeight = height;
+        mLineCount = lineCount;
+        mIsHyphenatedText = isHyphenatedText;
     }
 
-    /**
-     * Set a StaticLayout on this container
-     *
-     * @param layout
-     */
-    public void set(StaticLayout layout) {
+    /** Set a StaticLayout on this container */
+    public void set(@NonNull StaticLayout layout) {
         mStaticLayout = layout;
     }
 
-    /**
-     * Retrieve the stored StaticLayout
-     *
-     * @return
-     */
+    /** Retrieve the stored StaticLayout */
+    @NonNull
     public StaticLayout get() {
         return mStaticLayout;
     }
@@ -56,5 +59,15 @@ public class AndroidComputedTextLayout implements Platform.ComputedTextLayout {
     @Override
     public float getHeight() {
         return mHeight;
+    }
+
+    @Override
+    public int getVisibleLineCount() {
+        return mLineCount;
+    }
+
+    @Override
+    public boolean isHyphenatedText() {
+        return mIsHyphenatedText;
     }
 }

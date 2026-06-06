@@ -16,6 +16,7 @@
 package android.hardware.contexthub;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.chre.flags.Flags;
@@ -38,8 +39,6 @@ import java.util.Objects;
  *
  * <p>An endpoint session can be service-less or associated to one service.See {@link
  * HubEndpointSession#getServiceInfo()}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)
@@ -49,7 +48,7 @@ public final class HubServiceInfo implements Parcelable {
 
     /**
      * Binder-based messaging. The host endpoint is defining this service in Stable AIDL. Messages
-     * between endpoints that uses this service will be using the binder marhsalling format.
+     * between endpoints that uses this service will be using the binder marshalling format.
      */
     public static final int FORMAT_AIDL = 1;
 
@@ -59,7 +58,7 @@ public final class HubServiceInfo implements Parcelable {
      */
     public static final int FORMAT_PW_RPC_PROTOBUF = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         FORMAT_CUSTOM,
@@ -74,7 +73,7 @@ public final class HubServiceInfo implements Parcelable {
     private final int mMajorVersion;
     private final int mMinorVersion;
 
-    /** @hide */
+    @Hide
     public HubServiceInfo(android.hardware.contexthub.Service service) {
         mServiceDescriptor = service.serviceDescriptor;
         mFormat = service.format;

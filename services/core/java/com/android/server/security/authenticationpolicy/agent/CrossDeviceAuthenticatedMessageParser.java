@@ -1,0 +1,364 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.security.authenticationpolicy.agent;
+
+import android.annotation.NonNull;
+import android.annotation.UserIdInt;
+import android.app.KeyguardManager;
+import android.os.UserHandle;
+import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.security.authenticationpolicy.CrossDeviceAuthenticatedMessage;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationException;
+import android.util.Log;
+import android.util.proto.ProtoInputStream;
+import android.util.proto.ProtoOutputStream;
+
+import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto;
+import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.CallingPackageProto;
+import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.DeviceLockStateProto;
+import com.android.server.security.authenticationpolicy.CrossDeviceAuthenticatedMessageProto.DeviceTypeProto;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import android.app.ActivityManager;
+import android.os.Binder;
+import android.os.RemoteException;
+import java.util.Objects;
+
+/**
+ * Stateless payload parser for serializing and deserializing cross-device authentication
+ * messages. Acts as an instantiable wrapper to collect full device state.
+ *
+ * @hide
+ */
+import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
+
+public class CrossDeviceAuthenticatedMessageParser {
+    private static final String TAG = "CrossDeviceAuthenticatedMessageParser";
+
+    private final PackageManager mPackageManager;
+    private final KeyguardManager mKeyguardManager;
+    private final Clock mClock;
+
+    public CrossDeviceAuthenticatedMessageParser(
+            @NonNull PackageManager packageManager,
+            @NonNull KeyguardManager keyguardManager,
+            @NonNull Clock clock) {
+        mPackageManager = Objects.requireNonNull(packageManager);
+        mKeyguardManager = Objects.requireNonNull(keyguardManager);
+        mClock = Objects.requireNonNull(clock);
+    }
+
+    /** Constructs the full proto payload from injected system state and the calling package. */
+    public byte[] serializeDeviceState(@NonNull UserHandle userHandle,
+            @NonNull String requestingPackageName) throws CrossDeviceAuthenticationException {
+        try {
+            // Gather calling package and lock state
+            Signature[] signatures = new Signature[0];
+            try {
+                final PackageInfo packageInfo =
+                        mPackageManager.getPackageInfo(
+                                requestingPackageName,
+                                PackageManager.PackageInfoFlags.of(
+                                        PackageManager.GET_SIGNING_CERTIFICATES));
+                if (packageInfo != null && packageInfo.signingInfo != null) {
+                    signatures =
+                            packageInfo.signingInfo.hasMultipleSigners()
+                                    ? packageInfo.signingInfo.getApkContentsSigners()
+                                    : packageInfo.signingInfo.getSigningCertificateHistory();
+                }
+            } catch (PackageManager.NameNotFoundException e) {
+                Log.e(TAG, "Package not found during serialization: " + requestingPackageName, e);
+            }
+
+            final int userId = userHandle.getIdentifier();
+            final boolean isSecure = mKeyguardManager.isDeviceSecure(userId);
+            final boolean isLocked = mKeyguardManager.isDeviceLocked(userId);
+
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ProtoOutputStream proto = new ProtoOutputStream(baos);
+
+            // Calling package info sub-token
+            long callingPackageToken =
+                    proto.start(CrossDeviceAuthenticatedMessageProto.CALLING_PACKAGE);
+            proto.write(CallingPackageProto.PACKAGE_NAME, requestingPackageName);
+            if (signatures != null) {
+                for (Signature sig : signatures) {
+                    proto.write(CallingPackageProto.SIGNATURES, sig.toByteArray());
+                }
+            }
+            proto.write(CallingPackageProto.CALLING_PACKAGE_WAS_IN_FOREGROUND,
+                    isCallingPackageInForeground(requestingPackageName));
+            proto.end(callingPackageToken);
+
+            // Timestamp
+            proto.write(CrossDeviceAuthenticatedMessageProto.TIMESTAMP,
+                    Instant.now(mClock).toEpochMilli());
+
+            // Device characteristics
+            long deviceTypeToken = proto.start(CrossDeviceAuthenticatedMessageProto.DEVICE_TYPE);
+            proto.write(DeviceTypeProto.IS_PC,
+                    mPackageManager.hasSystemFeature(PackageManager.FEATURE_PC));
+            proto.write(DeviceTypeProto.IS_WATCH,
+                    mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH));
+            proto.write(DeviceTypeProto.IS_AUTOMOTIVE,
+                    mPackageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE));
+            proto.write(DeviceTypeProto.IS_XR_PERIPHERAL,
+                    mPackageManager.hasSystemFeature(PackageManager.FEATURE_XR_PERIPHERAL));
+            proto.end(deviceTypeToken);
+
+            // Device lock state
+            long deviceLockStateToken =
+                    proto.start(CrossDeviceAuthenticatedMessageProto.DEVICE_LOCK_STATE);
+            proto.write(DeviceLockStateProto.IS_DEVICE_SECURE, isSecure);
+            proto.write(DeviceLockStateProto.IS_DEVICE_LOCKED, isLocked);
+            proto.end(deviceLockStateToken);
+
+            proto.flush();
+            return baos.toByteArray();
+        } catch (Throwable t) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
+                    "Failed to serialize fully populated device state", t);
+        }
+    }
+
+    /** Constructs the full proto payload from simulated device state. */
+    public byte[] serializeSimulatedDeviceState(
+            @NonNull CrossDeviceAuthenticationSourceDeviceInfo deviceProps)
+            throws CrossDeviceAuthenticationException {
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            ProtoOutputStream proto = new ProtoOutputStream(baos);
+
+            // Calling package info
+            long callingPackageToken =
+                    proto.start(CrossDeviceAuthenticatedMessageProto.CALLING_PACKAGE);
+            proto.write(
+                    CrossDeviceAuthenticatedMessageProto.CallingPackageProto.PACKAGE_NAME,
+                    deviceProps.getPackageName());
+            if (deviceProps.getSignatures() != null) {
+                for (Signature sig : deviceProps.getSignatures()) {
+                    proto.write(
+                            CrossDeviceAuthenticatedMessageProto.CallingPackageProto.SIGNATURES,
+                            sig.toByteArray());
+                }
+            }
+            proto.write(CrossDeviceAuthenticatedMessageProto.CallingPackageProto.CALLING_PACKAGE_WAS_IN_FOREGROUND,
+                    deviceProps.wasCallingPackageInForeground());
+            proto.end(callingPackageToken);
+
+            // Timestamp
+            proto.write(CrossDeviceAuthenticatedMessageProto.TIMESTAMP,
+                    deviceProps.getTimestamp().toEpochMilli());
+
+            // Device characteristics
+            long deviceTypeToken = proto.start(CrossDeviceAuthenticatedMessageProto.DEVICE_TYPE);
+            proto.write(CrossDeviceAuthenticatedMessageProto.DeviceTypeProto.IS_PC,
+                    deviceProps.isDevicePc());
+            proto.write(CrossDeviceAuthenticatedMessageProto.DeviceTypeProto.IS_WATCH,
+                    deviceProps.isDeviceWatch());
+            proto.write(CrossDeviceAuthenticatedMessageProto.DeviceTypeProto.IS_AUTOMOTIVE,
+                    deviceProps.isDeviceAutomotive());
+            proto.write(CrossDeviceAuthenticatedMessageProto.DeviceTypeProto.IS_XR_PERIPHERAL,
+                    deviceProps.isDeviceXrPeripheral());
+            proto.end(deviceTypeToken);
+
+            // Device lock state
+            long deviceLockStateToken =
+                    proto.start(CrossDeviceAuthenticatedMessageProto.DEVICE_LOCK_STATE);
+            proto.write(CrossDeviceAuthenticatedMessageProto.DeviceLockStateProto.IS_DEVICE_SECURE,
+                    deviceProps.isDeviceSecure());
+            proto.write(CrossDeviceAuthenticatedMessageProto.DeviceLockStateProto.IS_DEVICE_LOCKED,
+                    deviceProps.isDeviceLocked());
+            proto.end(deviceLockStateToken);
+
+            proto.flush();
+            return baos.toByteArray();
+        } catch (Throwable t) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
+                    "Failed to serialize simulated device state", t);
+        }
+    }
+
+    /** Deserializes an incoming byte payload into the internal message type. */
+    public CrossDeviceAuthenticationSourceDeviceInfo deserialize(byte[] payload)
+            throws CrossDeviceAuthenticationException {
+        String packageName = null;
+        List<Signature> signatures = new ArrayList<>();
+        boolean wasCallingPackageInForeground = false;
+        boolean isDeviceSecure = false;
+        boolean isDeviceLocked = false;
+        long timestamp = 0;
+        boolean isPc = false;
+        boolean isWatch = false;
+        boolean isAutomotive = false;
+        boolean isXrPeripheral = false;
+        try {
+            final ProtoInputStream proto = new ProtoInputStream(new ByteArrayInputStream(payload));
+            while (true) {
+                switch (proto.nextField()) {
+                    case (int) CrossDeviceAuthenticatedMessageProto.CALLING_PACKAGE:
+                        final long callingPackageToken =
+                                proto.start(CrossDeviceAuthenticatedMessageProto.CALLING_PACKAGE);
+                        while (true) {
+                            final int nextField = proto.nextField();
+                            if (nextField == ProtoInputStream.NO_MORE_FIELDS) {
+                                break;
+                            }
+                            switch (nextField) {
+                                case (int) CallingPackageProto.PACKAGE_NAME:
+                                    packageName = proto.readString(CallingPackageProto.PACKAGE_NAME);
+                                    break;
+                                case (int) CallingPackageProto.SIGNATURES:
+                                    signatures.add(
+                                            new Signature(
+                                                    proto.readBytes(
+                                                            CrossDeviceAuthenticatedMessageProto
+                                                                    .CallingPackageProto
+                                                                    .SIGNATURES)));
+                                    break;
+                                case (int) CallingPackageProto.CALLING_PACKAGE_WAS_IN_FOREGROUND:
+                                    wasCallingPackageInForeground = proto.readBoolean(
+                                            CallingPackageProto.CALLING_PACKAGE_WAS_IN_FOREGROUND);
+                                    break;
+                            }
+                        }
+                        proto.end(callingPackageToken);
+                        break;
+
+                    case (int) CrossDeviceAuthenticatedMessageProto.TIMESTAMP:
+                        timestamp = proto.readLong(CrossDeviceAuthenticatedMessageProto.TIMESTAMP);
+                        break;
+
+                    case (int) CrossDeviceAuthenticatedMessageProto.DEVICE_TYPE:
+                        final long deviceTypeToken =
+                                proto.start(CrossDeviceAuthenticatedMessageProto.DEVICE_TYPE);
+                        while (true) {
+                            final int nextField = proto.nextField();
+                            if (nextField == ProtoInputStream.NO_MORE_FIELDS) {
+                                break;
+                            }
+                            switch (nextField) {
+                                case (int) DeviceTypeProto.IS_PC:
+                                    isPc = proto.readBoolean(DeviceTypeProto.IS_PC);
+                                    break;
+                                case (int) DeviceTypeProto.IS_WATCH:
+                                    isWatch = proto.readBoolean(DeviceTypeProto.IS_WATCH);
+                                    break;
+                                case (int) DeviceTypeProto.IS_AUTOMOTIVE:
+                                    isAutomotive = proto.readBoolean(DeviceTypeProto.IS_AUTOMOTIVE);
+                                    break;
+                                case (int) DeviceTypeProto.IS_XR_PERIPHERAL:
+                                    isXrPeripheral = proto.readBoolean(DeviceTypeProto.IS_XR_PERIPHERAL);
+                                    break;
+                            }
+                        }
+                        proto.end(deviceTypeToken);
+                        break;
+
+                    case (int) CrossDeviceAuthenticatedMessageProto.DEVICE_LOCK_STATE:
+                        final long deviceLockStateToken = proto.start(
+                                CrossDeviceAuthenticatedMessageProto.DEVICE_LOCK_STATE);
+                        while (true) {
+                            final int nextField = proto.nextField();
+                            if (nextField == ProtoInputStream.NO_MORE_FIELDS) {
+                                break;
+                            }
+                            switch (nextField) {
+                                case (int) DeviceLockStateProto.IS_DEVICE_SECURE:
+                                    isDeviceSecure = proto.readBoolean(DeviceLockStateProto.IS_DEVICE_SECURE);
+                                    break;
+                                case (int) DeviceLockStateProto.IS_DEVICE_LOCKED:
+                                    isDeviceLocked = proto.readBoolean(DeviceLockStateProto.IS_DEVICE_LOCKED);
+                                    break;
+                            }
+                        }
+                        proto.end(deviceLockStateToken);
+                        break;
+
+                    case ProtoInputStream.NO_MORE_FIELDS:
+                        return new CrossDeviceAuthenticationSourceDeviceInfo.Builder()
+                                .setPackageName(packageName)
+                                .setSignatures(signatures)
+                                .setWasCallingPackageInForeground(wasCallingPackageInForeground)
+                                .setTimestamp(Instant.ofEpochMilli(timestamp))
+                                .setDevicePc(isPc)
+                                .setDeviceWatch(isWatch)
+                                .setDeviceAutomotive(isAutomotive)
+                                .setDeviceXrPeripheral(isXrPeripheral)
+                                .setDeviceSecure(isDeviceSecure)
+                                .setDeviceLocked(isDeviceLocked)
+                                .build();
+                }
+            }
+        } catch (Throwable t) {
+            throw new CrossDeviceAuthenticationException(
+                    CrossDeviceAuthenticationException.ERROR_SERIALIZATION_FAILED,
+                    "Failed to deserialize internal proto bytes", t);
+        }
+    }
+
+    /** Maps the internal message type into the public CrossDeviceAuthenticatedMessage. */
+    public CrossDeviceAuthenticatedMessage toMessage(
+            @NonNull CrossDeviceAuthenticationSourceDeviceInfo internalPayload) {
+        return new CrossDeviceAuthenticatedMessage.Builder()
+                .setDeviceSecure(internalPayload.isDeviceSecure())
+                .setDeviceLocked(internalPayload.isDeviceLocked())
+                .setTimestamp(internalPayload.getTimestamp())
+                .setCallingPackage(new CrossDeviceAuthenticatedMessage.CallingPackage(
+                        internalPayload.getPackageName(), internalPayload.getSignatures()))
+                .setWasCallingPackageInForeground(internalPayload.wasCallingPackageInForeground())
+                .build();
+    }
+
+    private boolean isCallingPackageInForeground(@NonNull String packageName) {
+        try {
+            final List<ActivityManager.RunningAppProcessInfo> procs =
+                    ActivityManager.getService().getRunningAppProcesses();
+
+            if (procs == null) {
+                Log.w(TAG, "No running app processes found");
+                return false;
+            }
+
+            for (ActivityManager.RunningAppProcessInfo proc : procs) {
+                if (proc.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND) {
+                    if (proc.pkgList != null) {
+                        for (String pkg : proc.pkgList) {
+                            if (packageName.equals(pkg)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (RemoteException e) {
+            Log.w(TAG, "Failed to get running app processes", e);
+        }
+        return false;
+    }
+}

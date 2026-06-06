@@ -44,8 +44,8 @@ interface ServerFlagReader {
 class ServerFlagReaderImpl @Inject constructor(
     private val namespace: String,
     private val deviceConfig: DeviceConfigProxy,
-    @Background private val executor: Executor,
-    @TestHarness private val isTestHarness: Boolean
+    @param:Background private val executor: Executor,
+    @param:TestHarness private val isTestHarness: Boolean
 ) : ServerFlagReader {
 
     private val TAG = "ServerFlagReader"

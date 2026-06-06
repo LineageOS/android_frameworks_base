@@ -15,12 +15,13 @@
  */
 
 package com.android.server.apphibernation;
+import android.annotation.Hide;
+
 
 /**
  * App hibernation manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class AppHibernationManagerInternal {
 
     /**

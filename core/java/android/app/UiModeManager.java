@@ -16,13 +16,9 @@
 
 package android.app;
 
-import static android.app.Flags.enableCurrentModeTypeBinderCache;
-import static android.app.Flags.enableNightModeBinderCache;
-import static android.app.Flags.fixContrastAndForceInvertStateForMultiUser;
-
 import android.annotation.CallbackExecutor;
-import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -31,6 +27,7 @@ import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
+import android.annotation.UserIdInt;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -54,7 +51,6 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.ref.WeakReference;
 import java.time.LocalTime;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -93,8 +89,6 @@ public class UiModeManager {
     /**
      * A listener with a single method that is invoked whenever the packages projecting using the
      * {@link ProjectionType}s for which it is registered change.
-     *
-     * @hide
      */
     @SystemApi
     public interface OnProjectionStateChangedListener {
@@ -128,17 +122,16 @@ public class UiModeManager {
      * Listener for the force invert state. To listen for changes to
      * the force invert state on the device, implement this interface and
      * register it with the system by calling {@link #addForceInvertStateChangeListener}.
-     *
-     * @hide
      */
+    @Hide
     public interface ForceInvertStateChangeListener {
 
         /**
          * Called when the force invert state changes.
          *
          * @param forceInvertState The force invert state in {@link #getForceInvertState}
-         * @hide
          */
+        @Hide
         void onForceInvertStateChanged(@ForceInvertType int forceInvertState);
     }
 
@@ -175,8 +168,7 @@ public class UiModeManager {
      * <p>
      * This is primarily intended to be received by other components of the Android OS.
      * <p>
-     * Receiver requires permission: {@link android.Manifest.permission.HANDLE_CAR_MODE_CHANGES}
-     * @hide
+     * Receiver requires permission: {@link android.Manifest.permission#HANDLE_CAR_MODE_CHANGES}
      */
     @SystemApi
     public static final String ACTION_ENTER_CAR_MODE_PRIORITIZED =
@@ -212,8 +204,7 @@ public class UiModeManager {
      * <p>
      * This is primarily intended to be received by other components of the Android OS.
      * <p>
-     * Receiver requires permission: {@link android.Manifest.permission.HANDLE_CAR_MODE_CHANGES}
-     * @hide
+     * Receiver requires permission: {@link android.Manifest.permission#HANDLE_CAR_MODE_CHANGES}
      */
     @SystemApi
     public static final String ACTION_EXIT_CAR_MODE_PRIORITIZED =
@@ -244,7 +235,6 @@ public class UiModeManager {
      * String extra used with {@link #ACTION_ENTER_CAR_MODE_PRIORITIZED} and
      * {@link #ACTION_EXIT_CAR_MODE_PRIORITIZED} to indicate the package name of the app which
      * requested to enter or exit car mode.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CALLING_PACKAGE = "android.app.extra.CALLING_PACKAGE";
@@ -253,12 +243,11 @@ public class UiModeManager {
      * Integer extra used with {@link #ACTION_ENTER_CAR_MODE_PRIORITIZED} and
      * {@link #ACTION_EXIT_CAR_MODE_PRIORITIZED} to indicate the priority level at which car mode
      * is being disabled.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PRIORITY = "android.app.extra.PRIORITY";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "MODE_" }, value = {
             MODE_NIGHT_AUTO,
             MODE_NIGHT_CUSTOM,
@@ -292,7 +281,7 @@ public class UiModeManager {
      */
     public static final int MODE_NIGHT_YES = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "MODE_ATTENTION_THEME_OVERLAY_" }, value = {
             MODE_ATTENTION_THEME_OVERLAY_OFF,
             MODE_ATTENTION_THEME_OVERLAY_NIGHT,
@@ -301,7 +290,7 @@ public class UiModeManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AttentionModeThemeOverlayType {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "MODE_ATTENTION_THEME_OVERLAY_" }, value = {
             MODE_ATTENTION_THEME_OVERLAY_OFF,
             MODE_ATTENTION_THEME_OVERLAY_NIGHT,
@@ -314,7 +303,6 @@ public class UiModeManager {
     /**
      * Constant for {@link #setAttentionModeThemeOverlay(int)} (int)} and {@link
      * #getAttentionModeThemeOverlay()}: Keeps night mode as set by {@link #setNightMode(int)}.
-     * @hide
      */
     @TestApi
     public static final int MODE_ATTENTION_THEME_OVERLAY_OFF = 1000;
@@ -322,7 +310,6 @@ public class UiModeManager {
     /**
      * Constant for {@link #setAttentionModeThemeOverlay(int)} (int)} and {@link
      * #getAttentionModeThemeOverlay()}: Maintains night mode always on.
-     * @hide
      */
     @TestApi
     public static final int MODE_ATTENTION_THEME_OVERLAY_NIGHT = 1001;
@@ -330,22 +317,20 @@ public class UiModeManager {
     /**
      * Constant for {@link #setAttentionModeThemeOverlay(int)} (int)} and {@link
      * #getAttentionModeThemeOverlay()}: Maintains night mode always off (Light).
-     * @hide
      */
     @TestApi
     public static final int MODE_ATTENTION_THEME_OVERLAY_DAY = 1002;
 
     /**
      * Constant for {@link #getAttentionModeThemeOverlay()}: Error communication with server.
-     * @hide
      */
     @TestApi
     public static final int MODE_ATTENTION_THEME_OVERLAY_UNKNOWN = -1;
 
     /**
      * Granular types for {@link #setNightModeCustomType(int)}
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "MODE_NIGHT_CUSTOM_TYPE_" }, value = {
             MODE_NIGHT_CUSTOM_TYPE_SCHEDULE,
             MODE_NIGHT_CUSTOM_TYPE_BEDTIME,
@@ -355,8 +340,8 @@ public class UiModeManager {
 
     /**
      * Granular types for {@link #getNightModeCustomType()}
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "MODE_NIGHT_CUSTOM_TYPE_" }, value = {
             MODE_NIGHT_CUSTOM_TYPE_UNKNOWN,
             MODE_NIGHT_CUSTOM_TYPE_SCHEDULE,
@@ -370,7 +355,6 @@ public class UiModeManager {
      * <p>
      * This is the default value when the night mode is set to value other than
      * {@link #MODE_NIGHT_CUSTOM}.
-     * @hide
      */
     @SystemApi
     public static final int MODE_NIGHT_CUSTOM_TYPE_UNKNOWN = -1;
@@ -380,19 +364,17 @@ public class UiModeManager {
      * <p>
      * This is the default value when night mode is set to {@link #MODE_NIGHT_CUSTOM} unless the
      * the night mode custom type is specified by calling {@link #setNightModeCustomType(int)}.
-     * @hide
      */
     @SystemApi
     public static final int MODE_NIGHT_CUSTOM_TYPE_SCHEDULE = 0;
 
     /**
      * A granular type for {@link #MODE_NIGHT_CUSTOM} which is based on the bedtime schedule.
-     * @hide
      */
     @SystemApi
     public static final int MODE_NIGHT_CUSTOM_TYPE_BEDTIME = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"Force_Invert_Type_"}, value = {
             FORCE_INVERT_TYPE_OFF,
             FORCE_INVERT_TYPE_DARK,
@@ -403,26 +385,53 @@ public class UiModeManager {
 
     /**
      * Constant for {@link #getForceInvertState()}: Do not force invert.
-     *
-     * @hide
      */
+    @Hide
     public static final int FORCE_INVERT_TYPE_OFF = 0;
 
     /**
      * Constant for {@link #getForceInvertState()}: Force apps to be dark.
-     *
-     * @hide
      */
-    @FlaggedApi(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     @TestApi
     public static final int FORCE_INVERT_TYPE_DARK = 1;
 
     /**
      * Constant for {@link #getForceInvertState()}: Force apps to be light.
-     *
-     * @hide
      */
+    @Hide
     public static final int FORCE_INVERT_TYPE_LIGHT = 2;
+
+    @Hide
+    @IntDef(prefix = {"FORCE_INVERT_PACKAGE_"}, value = {
+            FORCE_INVERT_PACKAGE_ALLOWED,
+            FORCE_INVERT_PACKAGE_ALWAYS_ENABLE,
+            FORCE_INVERT_PACKAGE_ALWAYS_DISABLE,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface ForceInvertPackageOverrideState {}
+
+    /**
+     * Constant for {@link #getForceInvertOverrideState()}: Force invert is allowed
+     * for the package, and will be applied if the global setting is on.
+     */
+    @Hide
+    public static final int FORCE_INVERT_PACKAGE_ALLOWED = 0;
+
+    /**
+     * Constant for {@link #getForceInvertOverrideState()}: Force invert is always
+     * enabled for the package, regardless of other overrides or criteria (as long as the {@link
+     * #getForceInvertState()} global setting is on.
+     */
+    @Hide
+    public static final int FORCE_INVERT_PACKAGE_ALWAYS_ENABLE = 1;
+
+    /**
+     * Constant for {@link #getForceInvertOverrideState()}: Force invert is always
+     * disabled for the package, regardless of other overrides or criteria (as long as the {@link
+     * #getForceInvertState()} global setting is on.
+     */
+    @Hide
+    public static final int FORCE_INVERT_PACKAGE_ALWAYS_DISABLE = 2;
 
     private static Globals sGlobals;
 
@@ -450,100 +459,10 @@ public class UiModeManager {
             mOnProjectionStateChangedListenerResourceManager =
             new OnProjectionStateChangedListenerResourceManager();
 
-    private static class Globals extends IUiModeManagerCallback.Stub {
+    private static class Globals {
 
         private final IUiModeManager mService;
         private final Object mGlobalsLock = new Object();
-
-        // ============= Legacy values and methods ============= //
-        // TODO(b/362682063) remove when cleaning up the flag
-        @ForceInvertType
-        private int mForceInvertState = FORCE_INVERT_TYPE_OFF;
-        private float mContrast = ContrastUtils.CONTRAST_DEFAULT_VALUE;
-
-        /**
-         * Map that stores user provided {@link ContrastChangeListener} callbacks,
-         * and the executors on which these callbacks should be called.
-         */
-        private final ArrayMap<ContrastChangeListener, Executor>
-                mContrastChangeListeners = new ArrayMap<>();
-
-        private final ArrayMap<ForceInvertStateChangeListener, Executor>
-                mForceInvertStateChangeListeners = new ArrayMap<>();
-
-        @ForceInvertType
-        private int getForceInvertState() {
-            synchronized (mGlobalsLock) {
-                return mForceInvertState;
-            }
-        }
-
-        private void addForceInvertStateChangeListener(ForceInvertStateChangeListener listener,
-                Executor executor) {
-            synchronized (mGlobalsLock) {
-                mForceInvertStateChangeListeners.put(listener, executor);
-            }
-        }
-
-        private void removeForceInvertStateChangeListener(ForceInvertStateChangeListener listener) {
-            synchronized (mGlobalsLock) {
-                mForceInvertStateChangeListeners.remove(listener);
-            }
-        }
-
-        @Override
-        public void notifyForceInvertStateChanged(@ForceInvertType int forceInvertState) {
-            final Map<ForceInvertStateChangeListener, Executor> listeners = new ArrayMap<>();
-            synchronized (mGlobalsLock) {
-                // if value changed in the settings, update the cached value and notify listeners
-                if (mForceInvertState == forceInvertState) {
-                    return;
-                }
-
-                mForceInvertState = forceInvertState;
-                listeners.putAll(mForceInvertStateChangeListeners);
-            }
-
-            listeners.forEach((listener, executor) -> {
-                final long token = Binder.clearCallingIdentity();
-                try {
-                    executor.execute(() -> listener.onForceInvertStateChanged(forceInvertState));
-                } finally {
-                    Binder.restoreCallingIdentity(token);
-                }
-            });
-        }
-
-        private float getContrast() {
-            synchronized (mGlobalsLock) {
-                return mContrast;
-            }
-        }
-
-        private void addContrastChangeListener(ContrastChangeListener listener, Executor executor) {
-            synchronized (mGlobalsLock) {
-                mContrastChangeListeners.put(listener, executor);
-            }
-        }
-
-        private void removeContrastChangeListener(ContrastChangeListener listener) {
-            synchronized (mGlobalsLock) {
-                mContrastChangeListeners.remove(listener);
-            }
-        }
-
-        @Override
-        public void notifyContrastChanged(float contrast) {
-            synchronized (mGlobalsLock) {
-                // if value changed in the settings, update the cached value and notify listeners
-                if (Math.abs(mContrast - contrast) < 1e-10) return;
-                mContrast = contrast;
-                mContrastChangeListeners.forEach((listener, executor) -> executor.execute(
-                        () -> listener.onContrastChanged(contrast)));
-            }
-        }
-
-        // ============= End legacy values and methods ============= //
 
         /**
          * Map of {@link UserCallback} per user id. This will only contain one value for the current
@@ -553,14 +472,6 @@ public class UiModeManager {
 
         Globals(IUiModeManager service) {
             mService = service;
-            if (fixContrastAndForceInvertStateForMultiUser()) return;
-            try {
-                mService.addCallback(this, UserHandle.USER_NULL);
-                mContrast = mService.getContrast(UserHandle.USER_NULL);
-                mForceInvertState = mService.getForceInvertState(UserHandle.USER_NULL);
-            } catch (RemoteException e) {
-                Log.e(TAG, "Setup failed: UiModeManagerService is dead", e);
-            }
         }
 
         private UserCallback getUserCallbackOrCreate(int userId) {
@@ -657,10 +568,45 @@ public class UiModeManager {
                 }
             }
         }
+
+        @ForceInvertPackageOverrideState
+        private int getForceInvertOverrideState(int userId, String packageName) {
+            synchronized (mGlobalsLock) {
+                // This is such an infrequent operation, we don't worry about caching.
+                try {
+                    return mService.getForceInvertOverrideState(userId, packageName);
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                }
+            }
+        }
+
+        private List<String> getAllForceInvertAlwaysDisableApps(@UserIdInt int userId) {
+            synchronized (mGlobalsLock) {
+                // This is such an infrequent operation, we don't worry about caching.
+                try {
+                    return mService.getAllForceInvertAlwaysDisableApps(userId);
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                }
+            }
+        }
+
+        @RequiresPermission(android.Manifest.permission.WRITE_SETTINGS)
+        private boolean setForceInvertOverrideState(@UserIdInt int userId, String packageName,
+                @ForceInvertPackageOverrideState int newState) {
+            synchronized (mGlobalsLock) {
+                try {
+                    return mService.setForceInvertOverrideState(userId, packageName, newState);
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                }
+            }
+        }
     }
 
     /** Global class storing all listeners and cached values for a specific user id. */
-    private static class UserCallback extends  IUiModeManagerCallback.Stub {
+    private static class UserCallback extends IUiModeManagerCallback.Stub {
 
         private UserCallback(int userId) {
             try {
@@ -698,6 +644,8 @@ public class UiModeManager {
                     return;
                 }
                 mContrast = contrast;
+
+                // TODO(b/438028125): why doesn't this clear calling identity like the others?
                 mContrastChangeListeners.forEach((listener, executor) ->
                         executor.execute(() -> listener.onContrastChanged(contrast)));
             }
@@ -706,10 +654,16 @@ public class UiModeManager {
         @Override
         public void notifyForceInvertStateChanged(@ForceInvertType int forceInvertState)
                 throws RemoteException {
+            notifyForceInvertStateChanged(forceInvertState, /* forceUpdate= */ false);
+        }
+
+        private void notifyForceInvertStateChanged(
+                @ForceInvertType int forceInvertState, boolean forceUpdate)
+                throws RemoteException {
             final Map<ForceInvertStateChangeListener, Executor> listeners = new ArrayMap<>();
             synchronized (sGlobals.mGlobalsLock) {
                 // if value changed in the settings, update the cached value and notify listeners
-                if (mForceInvertState == forceInvertState) {
+                if (mForceInvertState == forceInvertState && !forceUpdate) {
                     return;
                 }
 
@@ -725,6 +679,18 @@ public class UiModeManager {
                     Binder.restoreCallingIdentity(token);
                 }
             });
+        }
+
+        @Override
+        public void notifyForceInvertOverrideStateChanged() throws RemoteException {
+            final int forceInvertState;
+            synchronized (sGlobals.mGlobalsLock) {
+                forceInvertState = mForceInvertState;
+            }
+
+            // We just re-use the main state listener. End clients don't need the granularity of
+            // listening to the blocklist changes separately.
+            notifyForceInvertStateChanged(forceInvertState, /* forceUpdate= */ true);
         }
     }
 
@@ -747,9 +713,8 @@ public class UiModeManager {
      *     <li>{@link #CONTRAST_LEVEL_HIGH}, corresponding to the maximum contrast value 1f</li>
      * </ul>
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static class ContrastUtils {
 
         private static final float CONTRAST_MIN_VALUE = -1f;
@@ -795,7 +760,7 @@ public class UiModeManager {
     }
 
     @UnsupportedAppUsage
-    /*package*/ UiModeManager() throws ServiceNotFoundException {
+        /*package*/ UiModeManager() throws ServiceNotFoundException {
         this(null /* context */);
     }
 
@@ -829,7 +794,7 @@ public class UiModeManager {
      */
     public static final int ENABLE_CAR_MODE_ALLOW_SLEEP = 0x0002;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"ENABLE_CAR_MODE_"}, value = {
             ENABLE_CAR_MODE_GO_CAR_HOME,
             ENABLE_CAR_MODE_ALLOW_SLEEP
@@ -890,7 +855,6 @@ public class UiModeManager {
      *                 The priorities apps declare when entering car mode is determined by the
      *                 device manufacturer based on the desired car mode experience.
      * @param flags Car mode flags.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ENTER_CAR_MODE_PRIORITIZED)
@@ -918,11 +882,11 @@ public class UiModeManager {
      * Flag for use with {@link #disableCarMode(int)}: Disables car mode at ALL priority levels.
      * Primarily intended for use from {@link com.android.internal.app.DisableCarModeActivity} to
      * provide the user with a means to exit car mode at all priority levels.
-     * @hide
      */
+    @Hide
     public static final int DISABLE_CAR_MODE_ALL_PRIORITIES = 0x0002;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "DISABLE_CAR_MODE_" }, value = {
             DISABLE_CAR_MODE_GO_HOME
     })
@@ -937,7 +901,6 @@ public class UiModeManager {
      * <p>
      * System apps can specify a priority other than the default priority when using
      * {@link #enableCarMode(int, int)} to enable car mode.
-     * @hide
      */
     @SystemApi
     public static final int DEFAULT_PRIORITY = 0;
@@ -994,10 +957,8 @@ public class UiModeManager {
 
     /**
      * Invalidate the current mode type cache.
-     *
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_CURRENT_MODE_TYPE_BINDER_CACHE)
+    @Hide
     public static void invalidateCurrentModeTypeCache() {
         IpcDataCache.invalidateCache(IpcDataCache.MODULE_SYSTEM,
                 CURRENT_MODE_TYPE_API);
@@ -1015,11 +976,7 @@ public class UiModeManager {
      * {@link Configuration#UI_MODE_TYPE_VR_HEADSET Configuration.UI_MODE_TYPE_VR_HEADSET}.
      */
     public int getCurrentModeType() {
-        if (enableCurrentModeTypeBinderCache()) {
-            return mCurrentModeTypeCache.query(getDisplayId());
-        } else {
-            return getCurrentModeTypeFromServer(getDisplayId());
-        }
+        return mCurrentModeTypeCache.query(getDisplayId());
     }
 
     /**
@@ -1075,7 +1032,6 @@ public class UiModeManager {
      * @param nightModeCustomType
      * @throws IllegalArgumentException if passed an unsupported type to
      *         {@code nightModeCustomType}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_DAY_NIGHT_MODE)
@@ -1094,7 +1050,6 @@ public class UiModeManager {
      * <p>
      * If the current night mode is not {@link #MODE_NIGHT_CUSTOM}, returns
      * {@link #MODE_NIGHT_CUSTOM_TYPE_UNKNOWN}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_DAY_NIGHT_MODE)
@@ -1115,8 +1070,8 @@ public class UiModeManager {
      *
      * @throws IllegalArgumentException if passed an unsupported type to
      *                                  {@code AttentionModeThemeOverlayType}.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MODIFY_DAY_NIGHT_MODE)
     public void setAttentionModeThemeOverlay(
             @AttentionModeThemeOverlayType int attentionModeThemeOverlayType) {
@@ -1140,8 +1095,6 @@ public class UiModeManager {
      *     <li>{@link #MODE_ATTENTION_THEME_OVERLAY_UNKNOWN}</li>
      *   </ul>
      * </p>
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MODIFY_DAY_NIGHT_MODE)
@@ -1230,10 +1183,8 @@ public class UiModeManager {
 
     /**
      * Invalidate the night mode cache.
-     *
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_ENABLE_NIGHT_MODE_BINDER_CACHE)
+    @Hide
     public static void invalidateNightModeCache() {
         IpcDataCache.invalidateCache(IpcDataCache.MODULE_SYSTEM,
                 NIGHT_MODE_API);
@@ -1255,17 +1206,12 @@ public class UiModeManager {
      * @see #setNightMode(int)
      */
     public @NightMode int getNightMode() {
-        if (enableNightModeBinderCache()) {
-            return mNightModeCache.query(getDisplayId());
-        } else {
-            return getNightModeFromServer(getDisplayId());
-        }
+        return mNightModeCache.query(getDisplayId());
     }
 
     /**
      * @return If UI mode is locked or not. When UI mode is locked, calls to change UI mode
      *         like {@link #enableCarMode(int)} will silently fail.
-     * @hide
      */
     @TestApi
     public boolean isUiModeLocked() {
@@ -1287,7 +1233,6 @@ public class UiModeManager {
      * mode will fail silently.
      *
      * @return {@code true} if night mode is locked or {@code false} otherwise
-     * @hide
      */
     @TestApi
     public boolean isNightModeLocked() {
@@ -1309,7 +1254,6 @@ public class UiModeManager {
      * @param active {@code true} to activate night mode. Otherwise, deactivate night mode
      * @return {@code true} if night mode has successfully activated for the requested
      *         {@code nightModeCustomType}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_DAY_NIGHT_MODE)
@@ -1330,8 +1274,8 @@ public class UiModeManager {
      * Activating night mode for the current user
      *
      * @return {@code true} if the change is successful
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MODIFY_DAY_NIGHT_MODE)
     public boolean setNightModeActivated(boolean active) {
         if (sGlobals != null) {
@@ -1417,34 +1361,27 @@ public class UiModeManager {
     /**
      * Indicates no projection type. Can be used to compare with the {@link ProjectionType} in
      * {@link OnProjectionStateChangedListener#onProjectionStateChanged(int, Set)}.
-     *
-     * @hide
      */
     @SystemApi
-    @TestApi
     public static final int PROJECTION_TYPE_NONE = 0x0000;
+
     /**
      * Automotive projection prevents degradation of GPS to save battery, routes incoming calls to
      * the automotive role holder, etc. For use with {@link #requestProjection(int)} and
      * {@link #clearProjectionState(int)}.
-     *
-     * @hide
      */
     @SystemApi
-    @TestApi
     public static final int PROJECTION_TYPE_AUTOMOTIVE = 0x0001;
+
     /**
      * Indicates all projection types. For use with
      * {@link #addOnProjectionStateChangedListener(int, Executor, OnProjectionStateChangedListener)}
      * and {@link #getProjectingPackages(int)}.
-     *
-     * @hide
      */
     @SystemApi
-    @TestApi
     public static final int PROJECTION_TYPE_ALL = -1;  // All bits on
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"PROJECTION_TYPE_"}, value = {
             PROJECTION_TYPE_NONE,
             PROJECTION_TYPE_AUTOMOTIVE,
@@ -1457,18 +1394,15 @@ public class UiModeManager {
     /**
      * Sets the given {@link ProjectionType}.
      *
-     * Caller must have {@link android.Manifest.permission.TOGGLE_AUTOMOTIVE_PROJECTION} if
+     * Caller must have {@link android.Manifest.permission#TOGGLE_AUTOMOTIVE_PROJECTION} if
      * argument is {@link #PROJECTION_TYPE_AUTOMOTIVE}.
      * @param projectionType the type of projection to request. This must be a single
      * {@link ProjectionType} and cannot be a bitmask.
      * @return true if the projection was successfully set
      * @throws IllegalArgumentException if passed {@link #PROJECTION_TYPE_NONE},
      * {@link #PROJECTION_TYPE_ALL}, or any combination of more than one {@link ProjectionType}.
-     *
-     * @hide
      */
     @SystemApi
-    @TestApi
     @RequiresPermission(value = android.Manifest.permission.TOGGLE_AUTOMOTIVE_PROJECTION,
             conditional = true)
     public boolean requestProjection(@ProjectionType int projectionType) {
@@ -1486,18 +1420,15 @@ public class UiModeManager {
     /**
      * Releases the given {@link ProjectionType}.
      *
-     * Caller must have {@link android.Manifest.permission.TOGGLE_AUTOMOTIVE_PROJECTION} if
+     * Caller must have {@link android.Manifest.permission#TOGGLE_AUTOMOTIVE_PROJECTION} if
      * argument is {@link #PROJECTION_TYPE_AUTOMOTIVE}.
      * @param projectionType the type of projection to release. This must be a single
      * {@link ProjectionType} and cannot be a bitmask.
      * @return true if the package had set projection and it was successfully released
      * @throws IllegalArgumentException if passed {@link #PROJECTION_TYPE_NONE},
      * {@link #PROJECTION_TYPE_ALL}, or any combination of more than one {@link ProjectionType}.
-     *
-     * @hide
      */
     @SystemApi
-    @TestApi
     @RequiresPermission(value = android.Manifest.permission.TOGGLE_AUTOMOTIVE_PROJECTION,
             conditional = true)
     public boolean releaseProjection(@ProjectionType int projectionType) {
@@ -1518,8 +1449,6 @@ public class UiModeManager {
      * @param projectionType the {@link ProjectionType}s to consider when computing which packages
      *                       are projecting. Use {@link #PROJECTION_TYPE_ALL} to get all projecting
      *                       packages.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PROJECTION_STATE)
@@ -1537,8 +1466,6 @@ public class UiModeManager {
 
     /**
      * Gets the {@link ProjectionType}s that are currently active.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PROJECTION_STATE)
@@ -1560,8 +1487,6 @@ public class UiModeManager {
      * @param projectionType one or more {@link ProjectionType}s to listen for changes regarding
      * @param executor an {@link Executor} on which to invoke the callbacks
      * @param listener the {@link OnProjectionStateChangedListener} to add
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PROJECTION_STATE)
@@ -1592,8 +1517,6 @@ public class UiModeManager {
      * Removes the listener so it stops receiving updates for all {@link ProjectionType}s.
      *
      * @param listener the {@link OnProjectionStateChangedListener} to remove
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PROJECTION_STATE)
@@ -1698,10 +1621,7 @@ public class UiModeManager {
      */
     @FloatRange(from = -1.0f, to = 1.0f)
     public float getContrast() {
-        if (fixContrastAndForceInvertStateForMultiUser()) {
-            return sGlobals.getContrast(getUserId());
-        }
-        return sGlobals.getContrast();
+        return sGlobals.getContrast(getUserId());
     }
 
     /**
@@ -1715,11 +1635,7 @@ public class UiModeManager {
             @NonNull ContrastChangeListener listener) {
         Objects.requireNonNull(executor);
         Objects.requireNonNull(listener);
-        if (fixContrastAndForceInvertStateForMultiUser()) {
-            sGlobals.addContrastChangeListener(listener, executor, getUserId());
-            return;
-        }
-        sGlobals.addContrastChangeListener(listener, executor);
+        sGlobals.addContrastChangeListener(listener, executor, getUserId());
     }
 
     /**
@@ -1730,42 +1646,16 @@ public class UiModeManager {
      */
     public void removeContrastChangeListener(@NonNull ContrastChangeListener listener) {
         Objects.requireNonNull(listener);
-        if (fixContrastAndForceInvertStateForMultiUser()) {
-            sGlobals.removeContrastChangeListener(listener, getUserId());
-            return;
-        }
-        sGlobals.removeContrastChangeListener(listener);
+        sGlobals.removeContrastChangeListener(listener, getUserId());
     }
 
     /**
      * Returns the force invert state for the user.
-     *
-     * @hide
      */
     @TestApi
-    @FlaggedApi(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
     @ForceInvertType
     public int getForceInvertState() {
-        if (fixContrastAndForceInvertStateForMultiUser()) {
-            return sGlobals.getForceInvertState(getUserId());
-        }
-        return sGlobals.getForceInvertState();
-    }
-
-    /**
-     * Returns {@code true} if the provided context allows applying force invert, otherwise
-     * {@code false}.
-     *
-     * @hide
-     */
-    public static boolean isForceInvertAllowed(Context context) {
-        final String packageName = context.getPackageName();
-        final String[] packageBlocklist = context.getResources().getStringArray(
-                com.android.internal.R.array.config_forceInvertPackageBlocklist);
-        if (packageName != null && Arrays.asList(packageBlocklist).contains(packageName)) {
-            return false;
-        }
-        return true;
+        return sGlobals.getForceInvertState(getUserId());
     }
 
     /**
@@ -1773,19 +1663,14 @@ public class UiModeManager {
      *
      * @param executor The executor on which the listener should be called back.
      * @param listener The listener.
-     *
-     * @hide
      */
+    @Hide
     public void addForceInvertStateChangeListener(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull ForceInvertStateChangeListener listener) {
         Objects.requireNonNull(executor);
         Objects.requireNonNull(listener);
-        if (fixContrastAndForceInvertStateForMultiUser()) {
-            sGlobals.addForceInvertStateChangeListener(listener, executor, getUserId());
-            return;
-        }
-        sGlobals.addForceInvertStateChangeListener(listener, executor);
+        sGlobals.addForceInvertStateChangeListener(listener, executor, getUserId());
     }
 
     /**
@@ -1793,17 +1678,51 @@ public class UiModeManager {
      * If the listener was not registered, does nothing and returns.
      *
      * @param listener The listener to unregister.
-     *
-     * @hide
      */
+    @Hide
     public void removeForceInvertStateChangeListener(
             @NonNull ForceInvertStateChangeListener listener) {
         Objects.requireNonNull(listener);
-        if (fixContrastAndForceInvertStateForMultiUser()) {
-            sGlobals.removeForceInvertStateChangeListener(listener, getUserId());
-            return;
+        sGlobals.removeForceInvertStateChangeListener(listener, getUserId());
+    }
+
+    /**
+     * Returns the force invert override state for the current package.
+     */
+    @Hide
+    @ForceInvertPackageOverrideState
+    public int getForceInvertOverrideState() {
+        if (mContext == null) {
+            // This shouldn't really happen in practice because ViewRootImpl uses the
+            // proper constructor that fills out the context.
+            return FORCE_INVERT_PACKAGE_ALLOWED;
         }
-        sGlobals.removeForceInvertStateChangeListener(listener);
+        return sGlobals.getForceInvertOverrideState(getUserId(), mContext.getOpPackageName());
+    }
+
+    /**
+     * Returns the list of force invert always disable apps.
+     */
+    @Hide
+    public List<String> getAllForceInvertAlwaysDisableApps(@UserIdInt int userId) {
+        return sGlobals.getAllForceInvertAlwaysDisableApps(userId);
+    }
+
+    /**
+     * Sets the ForceInvertOverrideState for a specific package..
+     */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.WRITE_SETTINGS)
+    public boolean setForceInvertOverrideStateForApp(
+            String packageName,
+            @ForceInvertPackageOverrideState int newState,
+            @UserIdInt int userId) {
+        if (mContext == null) {
+            // This shouldn't really happen in practice because ViewRootImpl uses the
+            // proper constructor that fills out the context.
+            return false;
+        }
+        return sGlobals.setForceInvertOverrideState(userId, packageName, newState);
     }
 
     /**

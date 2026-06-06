@@ -15,6 +15,7 @@
  */
 package android.telephony.euicc;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -33,7 +34,6 @@ import java.util.List;
 
 /**
  * This represents the RAT (Rules Authorisation Table) stored on eUICC.
- * @hide
  */
 @SystemApi
 public final class EuiccRulesAuthTable implements Parcelable {
@@ -113,9 +113,8 @@ public final class EuiccRulesAuthTable implements Parcelable {
      *     character 'E' is used as a wild char to match any digit.
      * @param mcc A 2-character or 3-character string which can be either MCC or MNC.
      * @return Whether the {@code mccRule} matches {@code mcc}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static boolean match(String mccRule, String mcc) {
         if (mccRule.length() < mcc.length()) {

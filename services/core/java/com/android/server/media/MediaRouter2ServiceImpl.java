@@ -19,19 +19,28 @@ package com.android.server.media;
 import static android.app.ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
 import static android.content.Intent.ACTION_SCREEN_OFF;
 import static android.content.Intent.ACTION_SCREEN_ON;
+import static android.media.MediaRoute2Info.ROUTING_TYPE_REMOTE;
+import static android.media.MediaRoute2Info.RoutingType;
 import static android.media.MediaRoute2ProviderService.REASON_UNKNOWN_ERROR;
+import static android.media.MediaRoute2ProviderService.REQUEST_ID_NONE;
 import static android.media.MediaRouter2.SCANNING_STATE_NOT_SCANNING;
 import static android.media.MediaRouter2.SCANNING_STATE_SCANNING_FULL;
 import static android.media.MediaRouter2.SCANNING_STATE_WHILE_INTERACTIVE;
 import static android.media.MediaRouter2Utils.getOriginalId;
 import static android.media.MediaRouter2Utils.getProviderId;
+import static android.media.RouteListingPreference.Item.FLAG_SUGGESTED;
+import static android.media.RoutingChangeInfo.SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP;
+import static android.media.RoutingChangeInfo.SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER;
+import static android.media.RoutingChangeInfo.SUGGESTION_PROVIDER_RLP;
+import static android.media.RoutingChangeInfo.SuggestionProviderFlags;
+import static android.permission.flags.Flags.accessLocalNetworkPermissionEnabled;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
-import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_CREATE_SESSION;
-import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_DESELECT_ROUTE;
-import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_RELEASE_SESSION;
-import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_SELECT_ROUTE;
-import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_TRANSFER_TO_ROUTE;
+import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_CREATE_SESSION;
+import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_DESELECT_ROUTE;
+import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_RELEASE_SESSION;
+import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_SELECT_ROUTE;
+import static com.android.server.media.MediaRouterMetricLogger.EVENT_TYPE_TRANSFER_TO_ROUTE;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_INVALID_COMMAND;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_INVALID_ROUTE_ID;
 import static com.android.server.media.MediaRouterStatsLog.MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_INVALID_SESSION_ID;
@@ -47,20 +56,20 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.app.ActivityManager;
 import android.app.AppOpsManager;
-import android.app.compat.CompatChanges;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.PermissionChecker;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.media.AppId;
 import android.media.AudioManager;
 import android.media.IMediaRouter2;
 import android.media.IMediaRouter2Manager;
 import android.media.MediaRoute2Info;
 import android.media.MediaRoute2ProviderInfo;
-import android.media.MediaRoute2ProviderService;
 import android.media.MediaRouter2.ScanningState;
 import android.media.MediaRouter2Manager;
 import android.media.RouteDiscoveryPreference;
@@ -74,16 +83,18 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.PowerManager;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.Log;
 import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.content.PackageMonitor;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.media.flags.Flags;
 import com.android.server.LocalServices;
@@ -106,6 +117,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /**
@@ -119,6 +131,7 @@ class MediaRouter2ServiceImpl {
     // TODO: (In Android S or later) if we add callback methods for generic failures
     //       in MediaRouter2, remove this constant and replace the usages with the real request IDs.
     private static final long DUMMY_REQUEST_ID = -1;
+    private static final Set<Integer> ROUTING_TYPES_REMOTE = Set.of(ROUTING_TYPE_REMOTE);
 
     private static final int REQUIRED_PACKAGE_IMPORTANCE_FOR_SCANNING = IMPORTANCE_FOREGROUND;
 
@@ -144,7 +157,6 @@ class MediaRouter2ServiceImpl {
     private final StatusBarManagerInternal mStatusBarManagerInternal;
     final AtomicInteger mNextRouterOrManagerId = new AtomicInteger(1);
     final ActivityManager mActivityManager;
-    final PowerManager mPowerManager;
 
     @GuardedBy("mLock")
     private final SparseArray<UserRecord> mUserRecords = new SparseArray<>();
@@ -157,8 +169,7 @@ class MediaRouter2ServiceImpl {
     private int mCurrentActiveUserId = -1;
 
     @GuardedBy("mLock")
-    private static final MediaRouterMetricLogger mMediaRouterMetricLogger =
-            new MediaRouterMetricLogger();
+    private final MediaRouterMetricLogger mMediaRouterMetricLogger;
 
     private final ActivityManager.OnUidImportanceListener mOnUidImportanceListener =
             (uid, importance) -> {
@@ -203,18 +214,36 @@ class MediaRouter2ServiceImpl {
                 }
             };
 
+    private final PackageMonitor mPackageMonitor =
+            new PackageMonitor() {
+                @Override
+                public void onPackageRemoved(String packageName, int uid) {
+                    int userId = UserHandle.getUserId(uid);
+                    Slog.i(
+                            TAG,
+                            "PackageMonitor: onPackageRemoved for package: "
+                                    + packageName
+                                    + ", userId: "
+                                    + userId);
+                    synchronized (mLock) {
+                        invalidateManagersTargetingAppLocked(packageName, userId);
+                    }
+                }
+            };
+
     @RequiresPermission(
             allOf = {
                 Manifest.permission.OBSERVE_GRANT_REVOKE_PERMISSIONS,
                 Manifest.permission.WATCH_APPOPS
             })
-    /* package */ MediaRouter2ServiceImpl(@NonNull Context context, @NonNull Looper looper) {
+    /* package */ MediaRouter2ServiceImpl(@NonNull Context context, @NonNull Looper looper,
+            @NonNull MediaRouterMetricLogger metricLogger) {
         mContext = context;
         mLooper = looper;
+        mMediaRouterMetricLogger = metricLogger;
         mActivityManager = mContext.getSystemService(ActivityManager.class);
         mActivityManager.addOnUidImportanceListener(mOnUidImportanceListener,
                 REQUIRED_PACKAGE_IMPORTANCE_FOR_SCANNING);
-        mPowerManager = mContext.getSystemService(PowerManager.class);
         mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
         mAppOpsManager = mContext.getSystemService(AppOpsManager.class);
         mStatusBarManagerInternal = LocalServices.getService(StatusBarManagerInternal.class);
@@ -229,6 +258,10 @@ class MediaRouter2ServiceImpl {
                 AppOpsManager.OP_MEDIA_ROUTING_CONTROL,
                 /* packageName */ null,
                 mOnOpChangedListener);
+        if (Flags.enableMr2ProxyInvalidationOnTargetUninstall()) {
+            mPackageMonitor.register(
+                    mContext, mLooper, UserHandle.ALL, /* externalStorage= */ true);
+        }
 
         mContext.getPackageManager().addOnPermissionsChangeListener(this::onPermissionsChanged);
     }
@@ -333,10 +366,15 @@ class MediaRouter2ServiceImpl {
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     public boolean showMediaOutputSwitcherWithRouter2(@NonNull String packageName,
             @Nullable MediaSession.Token sessionToken) {
+        int callingUid = Binder.getCallingUid();
         UserHandle userHandle = Binder.getCallingUserHandle();
         final long token = Binder.clearCallingIdentity();
         try {
-            return showOutputSwitcher(packageName, userHandle, sessionToken);
+            return showOutputSwitcher(
+                    callingUid,
+                    /* targetPackageName= */ packageName,
+                    /* targetUserHandle= */ userHandle,
+                    sessionToken);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -440,22 +478,15 @@ class MediaRouter2ServiceImpl {
                 routeListingPreference != null
                         ? routeListingPreference.getLinkedItemComponentName()
                         : null;
-        if (linkedItemLandingComponent != null) {
-            int callingUid = Binder.getCallingUid();
-            MediaServerUtils.enforcePackageName(
-                    mContext, linkedItemLandingComponent.getPackageName(), callingUid);
-            if (!MediaServerUtils.isValidActivityComponentName(
-                    mContext,
-                    linkedItemLandingComponent,
-                    RouteListingPreference.ACTION_TRANSFER_MEDIA,
-                    Binder.getCallingUserHandle())) {
-                throw new IllegalArgumentException(
-                        "Unable to resolve "
-                                + linkedItemLandingComponent
-                                + " to a valid activity for "
-                                + RouteListingPreference.ACTION_TRANSFER_MEDIA);
-            }
-        }
+        verifyActivityComponentName(
+                linkedItemLandingComponent, RouteListingPreference.ACTION_TRANSFER_MEDIA);
+        ComponentName resolveMissingPermissionsComponent =
+                routeListingPreference != null
+                        ? routeListingPreference.getMissingPermissionsComponentName()
+                        : null;
+        verifyActivityComponentName(
+                resolveMissingPermissionsComponent,
+                RouteListingPreference.ACTION_RESOLVE_MISSING_PERMISSIONS);
 
         final long token = Binder.clearCallingIdentity();
         try {
@@ -518,8 +549,11 @@ class MediaRouter2ServiceImpl {
         }
     }
 
-    public void selectRouteWithRouter2(@NonNull IMediaRouter2 router,
-            @NonNull String uniqueSessionId, @NonNull MediaRoute2Info route) {
+    public void selectRouteWithRouter2(
+            @NonNull IMediaRouter2 router,
+            @NonNull String uniqueSessionId,
+            @NonNull MediaRoute2Info route,
+            @NonNull RoutingChangeInfo routingChangeInfo) {
         Objects.requireNonNull(router, "router must not be null");
         Objects.requireNonNull(route, "route must not be null");
         if (TextUtils.isEmpty(uniqueSessionId)) {
@@ -529,15 +563,18 @@ class MediaRouter2ServiceImpl {
         final long token = Binder.clearCallingIdentity();
         try {
             synchronized (mLock) {
-                selectRouteWithRouter2Locked(router, uniqueSessionId, route);
+                selectRouteWithRouter2Locked(router, uniqueSessionId, route, routingChangeInfo);
             }
         } finally {
             Binder.restoreCallingIdentity(token);
         }
     }
 
-    public void deselectRouteWithRouter2(@NonNull IMediaRouter2 router,
-            @NonNull String uniqueSessionId, @NonNull MediaRoute2Info route) {
+    public void deselectRouteWithRouter2(
+            @NonNull IMediaRouter2 router,
+            @NonNull String uniqueSessionId,
+            @NonNull MediaRoute2Info route,
+            @NonNull RoutingChangeInfo routingChangeInfo) {
         Objects.requireNonNull(router, "router must not be null");
         Objects.requireNonNull(route, "route must not be null");
         if (TextUtils.isEmpty(uniqueSessionId)) {
@@ -547,7 +584,7 @@ class MediaRouter2ServiceImpl {
         final long token = Binder.clearCallingIdentity();
         try {
             synchronized (mLock) {
-                deselectRouteWithRouter2Locked(router, uniqueSessionId, route);
+                deselectRouteWithRouter2Locked(router, uniqueSessionId, route, routingChangeInfo);
             }
         } finally {
             Binder.restoreCallingIdentity(token);
@@ -659,6 +696,19 @@ class MediaRouter2ServiceImpl {
         }
     }
 
+    @NonNull
+    public List<AppId> getSystemSessionOverridesAppIds(@NonNull IMediaRouter2Manager manager) {
+        Objects.requireNonNull(manager, "manager must not be null");
+        final long token = Binder.clearCallingIdentity();
+        try {
+            synchronized (mLock) {
+                return getSystemSessionOverridesAppIdsLocked(manager);
+            }
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
     @RequiresPermission(Manifest.permission.MEDIA_CONTENT_CONTROL)
     public void registerManager(@NonNull IMediaRouter2Manager manager,
             @NonNull String callerPackageName) {
@@ -682,6 +732,7 @@ class MediaRouter2ServiceImpl {
                         callerPid,
                         callerPackageName,
                         /* targetPackageName */ null,
+                        /* targetUid= */ Process.INVALID_UID,
                         callerUser);
             }
         } finally {
@@ -725,6 +776,7 @@ class MediaRouter2ServiceImpl {
                         callerPid,
                         callerPackageName,
                         targetPackageName,
+                        getUidForPackage(targetPackageName, targetUser),
                         targetUser);
             }
         } finally {
@@ -746,14 +798,19 @@ class MediaRouter2ServiceImpl {
     }
 
     public void updateScanningState(
-            @NonNull IMediaRouter2Manager manager, @ScanningState int scanningState) {
+            @NonNull IMediaRouter2Manager manager,
+            @ScanningState int scanningState,
+            @NonNull @RoutingType int[] routingTypes) {
         Objects.requireNonNull(manager, "manager must not be null");
         validateScanningStateValue(scanningState);
 
         final long token = Binder.clearCallingIdentity();
         try {
             synchronized (mLock) {
-                updateScanningStateLocked(manager, scanningState);
+                updateScanningStateLocked(
+                        manager,
+                        scanningState,
+                        Arrays.stream(routingTypes).boxed().collect(Collectors.toSet()));
             }
         } finally {
             Binder.restoreCallingIdentity(token);
@@ -796,8 +853,12 @@ class MediaRouter2ServiceImpl {
         }
     }
 
-    public void selectRouteWithManager(@NonNull IMediaRouter2Manager manager, int requestId,
-            @NonNull String uniqueSessionId, @NonNull MediaRoute2Info route) {
+    public void selectRouteWithManager(
+            @NonNull IMediaRouter2Manager manager,
+            int requestId,
+            @NonNull String uniqueSessionId,
+            @NonNull MediaRoute2Info route,
+            @NonNull RoutingChangeInfo routingChangeInfo) {
         Objects.requireNonNull(manager, "manager must not be null");
         if (TextUtils.isEmpty(uniqueSessionId)) {
             throw new IllegalArgumentException("uniqueSessionId must not be empty");
@@ -807,15 +868,20 @@ class MediaRouter2ServiceImpl {
         final long token = Binder.clearCallingIdentity();
         try {
             synchronized (mLock) {
-                selectRouteWithManagerLocked(requestId, manager, uniqueSessionId, route);
+                selectRouteWithManagerLocked(
+                        requestId, manager, uniqueSessionId, route, routingChangeInfo);
             }
         } finally {
             Binder.restoreCallingIdentity(token);
         }
     }
 
-    public void deselectRouteWithManager(@NonNull IMediaRouter2Manager manager, int requestId,
-            @NonNull String uniqueSessionId, @NonNull MediaRoute2Info route) {
+    public void deselectRouteWithManager(
+            @NonNull IMediaRouter2Manager manager,
+            int requestId,
+            @NonNull String uniqueSessionId,
+            @NonNull MediaRoute2Info route,
+            @NonNull RoutingChangeInfo routingChangeInfo) {
         Objects.requireNonNull(manager, "manager must not be null");
         if (TextUtils.isEmpty(uniqueSessionId)) {
             throw new IllegalArgumentException("uniqueSessionId must not be empty");
@@ -825,7 +891,8 @@ class MediaRouter2ServiceImpl {
         final long token = Binder.clearCallingIdentity();
         try {
             synchronized (mLock) {
-                deselectRouteWithManagerLocked(requestId, manager, uniqueSessionId, route);
+                deselectRouteWithManagerLocked(
+                        requestId, manager, uniqueSessionId, route, routingChangeInfo);
             }
         } finally {
             Binder.restoreCallingIdentity(token);
@@ -947,7 +1014,7 @@ class MediaRouter2ServiceImpl {
     public boolean showMediaOutputSwitcherWithProxyRouter(
             @NonNull IMediaRouter2Manager proxyRouter, @Nullable MediaSession.Token sessionToken) {
         Objects.requireNonNull(proxyRouter, "Proxy router must not be null");
-
+        int callingUid = Binder.getCallingUid();
         final long token = Binder.clearCallingIdentity();
         try {
             synchronized (mLock) {
@@ -958,10 +1025,8 @@ class MediaRouter2ServiceImpl {
                     throw new UnsupportedOperationException(
                             "Only proxy routers can show the Output Switcher.");
                 }
-                if (!Flags.enableRouteVisibilityControlApi()) {
-                    sessionToken = null;
-                }
                 return showOutputSwitcher(
+                        callingUid,
                         proxyRouterRecord.mTargetPackageName,
                         proxyRouterRecord.mUserRecord.mUserHandle,
                         sessionToken);
@@ -1092,6 +1157,24 @@ class MediaRouter2ServiceImpl {
                 == PermissionChecker.PERMISSION_GRANTED;
     }
 
+    private void verifyActivityComponentName(@Nullable ComponentName componentName, String action) {
+        if (componentName == null) {
+            return;
+        }
+        int callingUid = Binder.getCallingUid();
+        String packageName = componentName.getPackageName();
+        String resolvedPackageName =
+                MediaServerUtils.enforcePackageName(mContext, packageName, callingUid);
+        if (!resolvedPackageName.equals(packageName)) {
+            componentName = new ComponentName(resolvedPackageName, componentName.getClassName());
+        }
+        if (!MediaServerUtils.isValidActivityComponentName(
+                mContext, componentName, action, Binder.getCallingUserHandle())) {
+            throw new IllegalArgumentException(
+                    "Unable to resolve " + componentName + " to a valid activity for " + action);
+        }
+    }
+
     @RequiresPermission(value = Manifest.permission.INTERACT_ACROSS_USERS)
     private boolean verifyPackageExistsForUser(
             @NonNull String clientPackageName, @NonNull UserHandle user) {
@@ -1102,6 +1185,19 @@ class MediaRouter2ServiceImpl {
             return true;
         } catch (PackageManager.NameNotFoundException ex) {
             return false;
+        }
+    }
+
+    @RequiresPermission(value = Manifest.permission.INTERACT_ACROSS_USERS)
+    private int getUidForPackage(@NonNull String clientPackageName, @NonNull UserHandle user) {
+        try {
+            PackageManager pm = mContext.getPackageManager();
+            return pm.getApplicationInfoAsUser(
+                            clientPackageName, /* flags= */ 0, user.getIdentifier())
+                    .uid;
+
+        } catch (PackageManager.NameNotFoundException ex) {
+            return Process.INVALID_UID;
         }
     }
 
@@ -1123,15 +1219,29 @@ class MediaRouter2ServiceImpl {
         }
     }
 
+    /**
+     * Invokes the SystemUI output switcher for the given {@code targetPackageName} and the optional
+     * {@code sessionToken}.
+     *
+     * @param callerUid The uid trying to invoke the SystemUI Output Switcher.
+     * @param targetPackageName The package name of the app for which to open the Output Switcher.
+     * @param targetUserHandle The user handle of the app for which to open the Output Switcher.
+     * @param sessionToken An optional {@link MediaSession.Token} for which to open the Output
+     *     Switcher.
+     * @return Whether the Output Switcher invocation succeeds.
+     */
     @RequiresPermission(Manifest.permission.PACKAGE_USAGE_STATS)
     private boolean showOutputSwitcher(
-            @NonNull String packageName, @NonNull UserHandle userHandle,
+            int callerUid,
+            @NonNull String targetPackageName,
+            @NonNull UserHandle targetUserHandle,
             @Nullable MediaSession.Token sessionToken) {
-        if (mActivityManager.getPackageImportance(packageName) > IMPORTANCE_FOREGROUND) {
+        if (mActivityManager.getUidImportance(callerUid) > IMPORTANCE_FOREGROUND) {
             Slog.w(TAG, "showMediaOutputSwitcher only works when called from foreground");
             return false;
         }
-        mStatusBarManagerInternal.showMediaOutputSwitcher(packageName, userHandle, sessionToken);
+        mStatusBarManagerInternal.showMediaOutputSwitcher(
+                targetPackageName, targetUserHandle, sessionToken);
         return true;
     }
 
@@ -1268,13 +1378,28 @@ class MediaRouter2ServiceImpl {
                 continue;
             }
 
-            Slog.w(TAG, "Revoking access for " + manager.getDebugString());
-            unregisterManagerLocked(manager.mManager, /* died */ false);
-            try {
-                manager.mManager.invalidateInstance();
-            } catch (RemoteException ex) {
-                manager.logRemoteException("invalidateInstance", ex);
-            }
+            manager.unregisterAndInvalidateLocked(/* reason= */ "permission revocation");
+        }
+    }
+
+    @GuardedBy("mLock")
+    private void invalidateManagersTargetingAppLocked(@NonNull String packageName, int userId) {
+        UserRecord userRecord = mUserRecords.get(userId);
+        if (userRecord == null) {
+            return;
+        }
+
+        List<ManagerRecord> managersToInvalidate =
+                userRecord.mManagerRecords.stream()
+                        .filter(record -> packageName.equals(record.mTargetPackageName))
+                        .toList();
+
+        if (managersToInvalidate.isEmpty()) {
+            return;
+        }
+
+        for (ManagerRecord manager : managersToInvalidate) {
+            manager.unregisterAndInvalidateLocked(/* reason= */ "app uninstallation");
         }
     }
 
@@ -1367,6 +1492,13 @@ class MediaRouter2ServiceImpl {
         userRecord.mHandler.sendMessage(
                 obtainMessage(UserHandler::updateDiscoveryPreferenceOnHandler,
                         userRecord.mHandler));
+        routerRecord.mUserRecord.mHandler.sendMessage(
+                obtainMessage(
+                        UserHandler::notifyDeviceSuggestionsClearedOnHandler,
+                        routerRecord.mUserRecord.mHandler,
+                        routerRecord.mPackageName,
+                        routerRecord.getDeviceSuggestionsLocked().keySet()));
+        routerRecord.mDeviceSuggestions.clear();
         mMediaRouterMetricLogger.notifyRouterUnregistered(routerRecord.mUid);
         routerRecord.dispose();
         disposeUserIfNeededLocked(userRecord); // since router removed from user
@@ -1412,6 +1544,16 @@ class MediaRouter2ServiceImpl {
     @GuardedBy("mLock")
     private void setDiscoveryRequestWithRouter2Locked(@NonNull RouterRecord routerRecord,
             @NonNull RouteDiscoveryPreference discoveryRequest) {
+        if (Flags.enableMirroringInMediaRouter2()
+                && !ROUTING_TYPES_REMOTE.equals(discoveryRequest.getRoutingTypes())) {
+            // Since this method is for non-proxy routers, we don't include any privileged routing
+            // types in the discovery preference. Only proxy routers are allowed to scan for
+            // privileged routes.
+            discoveryRequest =
+                    new RouteDiscoveryPreference.Builder(discoveryRequest)
+                            .setRoutingTypes(ROUTING_TYPES_REMOTE)
+                            .build();
+        }
         if (routerRecord.mDiscoveryPreference.equals(discoveryRequest)) {
             return;
         }
@@ -1496,8 +1638,9 @@ class MediaRouter2ServiceImpl {
 
         if (routerRecord == null) {
             mMediaRouterMetricLogger.logOperationFailure(
-                    MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_CREATE_SESSION,
-                    MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_ROUTER_RECORD_NOT_FOUND);
+                    EVENT_TYPE_CREATE_SESSION,
+                    MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_ROUTER_RECORD_NOT_FOUND,
+                    routingChangeInfo);
             return;
         }
 
@@ -1513,13 +1656,14 @@ class MediaRouter2ServiceImpl {
                         requestId));
 
         UserHandler userHandler = routerRecord.mUserRecord.mHandler;
-        if (managerRequestId != MediaRoute2ProviderService.REQUEST_ID_NONE) {
+        if (managerRequestId != REQUEST_ID_NONE) {
             ManagerRecord manager = userHandler.findManagerWithId(toRequesterId(managerRequestId));
             if (manager == null || manager.mLastSessionCreationRequest == null) {
                 Slog.w(TAG, "requestCreateSessionWithRouter2Locked: Ignoring unknown request.");
                 mMediaRouterMetricLogger.logOperationFailure(
-                        MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_CREATE_SESSION,
-                        MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_MANAGER_RECORD_NOT_FOUND);
+                        EVENT_TYPE_CREATE_SESSION,
+                        MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_MANAGER_RECORD_NOT_FOUND,
+                        routingChangeInfo);
                 routerRecord.notifySessionCreationFailed(requestId);
                 return;
             }
@@ -1530,8 +1674,9 @@ class MediaRouter2ServiceImpl {
                         "requestCreateSessionWithRouter2Locked: "
                                 + "Ignoring unmatched routing session.");
                 mMediaRouterMetricLogger.logOperationFailure(
-                        MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_CREATE_SESSION,
-                        MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_INVALID_SESSION_ID);
+                        EVENT_TYPE_CREATE_SESSION,
+                        MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_INVALID_SESSION_ID,
+                        routingChangeInfo);
                 routerRecord.notifySessionCreationFailed(requestId);
                 return;
             }
@@ -1548,8 +1693,9 @@ class MediaRouter2ServiceImpl {
                             "requestCreateSessionWithRouter2Locked: "
                                     + "Ignoring unmatched route.");
                     mMediaRouterMetricLogger.logOperationFailure(
-                            MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_CREATE_SESSION,
-                            MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_INVALID_ROUTE_ID);
+                            EVENT_TYPE_CREATE_SESSION,
+                            MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_INVALID_ROUTE_ID,
+                            routingChangeInfo);
                     routerRecord.notifySessionCreationFailed(requestId);
                     return;
                 }
@@ -1562,18 +1708,25 @@ class MediaRouter2ServiceImpl {
                     && !TextUtils.equals(route.getId(), defaultRouteId)) {
                 Slog.w(TAG, "MODIFY_AUDIO_ROUTING permission is required to transfer to" + route);
                 mMediaRouterMetricLogger.logOperationFailure(
-                        MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_CREATE_SESSION,
-                        MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_PERMISSION_DENIED);
+                        EVENT_TYPE_CREATE_SESSION,
+                        MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_PERMISSION_DENIED,
+                        routingChangeInfo);
                 routerRecord.notifySessionCreationFailed(requestId);
                 return;
             }
         }
 
         long uniqueRequestId = toUniqueRequestId(routerRecord.mRouterId, requestId);
+        @SuggestionProviderFlags
+        int suggestionProviderFlags = getSuggestionProviderFlags(routerRecord, route);
+        RoutingChangeInfo updatedInfo =
+                new RoutingChangeInfo(
+                        routingChangeInfo.getEntryPoint(),
+                        routingChangeInfo.isSuggested(),
+                        suggestionProviderFlags);
         mMediaRouterMetricLogger.addRequestInfo(
-                uniqueRequestId,
-                MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_CREATE_SESSION);
-        mMediaRouterMetricLogger.notifyRoutingChangeRequested(uniqueRequestId, routingChangeInfo);
+                uniqueRequestId, EVENT_TYPE_CREATE_SESSION, updatedInfo);
+        mMediaRouterMetricLogger.notifyRoutingChangeRequested(uniqueRequestId, updatedInfo);
         userHandler.sendMessage(
                 obtainMessage(
                         UserHandler::requestCreateSessionWithRouter2OnHandler,
@@ -1587,15 +1740,19 @@ class MediaRouter2ServiceImpl {
     }
 
     @GuardedBy("mLock")
-    private void selectRouteWithRouter2Locked(@NonNull IMediaRouter2 router,
-            @NonNull String uniqueSessionId, @NonNull MediaRoute2Info route) {
+    private void selectRouteWithRouter2Locked(
+            @NonNull IMediaRouter2 router,
+            @NonNull String uniqueSessionId,
+            @NonNull MediaRoute2Info route,
+            @NonNull RoutingChangeInfo routingChangeInfo) {
         final IBinder binder = router.asBinder();
         final RouterRecord routerRecord = mAllRouterRecords.get(binder);
 
         if (routerRecord == null) {
             mMediaRouterMetricLogger.logOperationFailure(
-                    MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_SELECT_ROUTE,
-                    MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_ROUTER_RECORD_NOT_FOUND);
+                    EVENT_TYPE_SELECT_ROUTE,
+                    MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_ROUTER_RECORD_NOT_FOUND,
+                    routingChangeInfo);
             return;
         }
 
@@ -1605,8 +1762,9 @@ class MediaRouter2ServiceImpl {
                         "selectRouteWithRouter2 | router: %s(id: %d), route: %s",
                         routerRecord.mPackageName, routerRecord.mRouterId, route.getId()));
         mMediaRouterMetricLogger.logOperationTriggered(
-                MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_SELECT_ROUTE,
-                MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_UNSPECIFIED);
+                EVENT_TYPE_SELECT_ROUTE,
+                MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_UNSPECIFIED,
+                routingChangeInfo);
 
         routerRecord.mUserRecord.mHandler.sendMessage(
                 obtainMessage(UserHandler::selectRouteOnHandler,
@@ -1615,15 +1773,19 @@ class MediaRouter2ServiceImpl {
     }
 
     @GuardedBy("mLock")
-    private void deselectRouteWithRouter2Locked(@NonNull IMediaRouter2 router,
-            @NonNull String uniqueSessionId, @NonNull MediaRoute2Info route) {
+    private void deselectRouteWithRouter2Locked(
+            @NonNull IMediaRouter2 router,
+            @NonNull String uniqueSessionId,
+            @NonNull MediaRoute2Info route,
+            @NonNull RoutingChangeInfo routingChangeInfo) {
         final IBinder binder = router.asBinder();
         final RouterRecord routerRecord = mAllRouterRecords.get(binder);
 
         if (routerRecord == null) {
             mMediaRouterMetricLogger.logOperationFailure(
-                    MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_DESELECT_ROUTE,
-                    MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_ROUTER_RECORD_NOT_FOUND);
+                    EVENT_TYPE_DESELECT_ROUTE,
+                    MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_ROUTER_RECORD_NOT_FOUND,
+                    routingChangeInfo);
             return;
         }
 
@@ -1633,8 +1795,9 @@ class MediaRouter2ServiceImpl {
                         "deselectRouteWithRouter2 | router: %s(id: %d), route: %s",
                         routerRecord.mPackageName, routerRecord.mRouterId, route.getId()));
         mMediaRouterMetricLogger.logOperationTriggered(
-                MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_DESELECT_ROUTE,
-                MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_UNSPECIFIED);
+                EVENT_TYPE_DESELECT_ROUTE,
+                MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_UNSPECIFIED,
+                routingChangeInfo);
 
         routerRecord.mUserRecord.mHandler.sendMessage(
                 obtainMessage(UserHandler::deselectRouteOnHandler,
@@ -1654,8 +1817,9 @@ class MediaRouter2ServiceImpl {
 
         if (routerRecord == null) {
             mMediaRouterMetricLogger.logOperationFailure(
-                    MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_TRANSFER_TO_ROUTE,
-                    MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_ROUTER_RECORD_NOT_FOUND);
+                    EVENT_TYPE_TRANSFER_TO_ROUTE,
+                    MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_ROUTER_RECORD_NOT_FOUND,
+                    routingChangeInfo);
             return;
         }
 
@@ -1665,8 +1829,9 @@ class MediaRouter2ServiceImpl {
                         "transferToRouteWithRouter2 | router: %s(id: %d), route: %s",
                         routerRecord.mPackageName, routerRecord.mRouterId, route.getId()));
         mMediaRouterMetricLogger.logOperationTriggered(
-                MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_TRANSFER_TO_ROUTE,
-                MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_UNSPECIFIED);
+                EVENT_TYPE_TRANSFER_TO_ROUTE,
+                MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_UNSPECIFIED,
+                routingChangeInfo);
 
         UserHandler userHandler = routerRecord.mUserRecord.mHandler;
         String defaultRouteId = userHandler.getSystemProvider().getDefaultRoute().getId();
@@ -1727,8 +1892,9 @@ class MediaRouter2ServiceImpl {
 
         if (routerRecord == null) {
             mMediaRouterMetricLogger.logOperationFailure(
-                    MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_RELEASE_SESSION,
-                    MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_ROUTER_RECORD_NOT_FOUND);
+                    EVENT_TYPE_RELEASE_SESSION,
+                    MEDIA_ROUTER_EVENT_REPORTED__RESULT__RESULT_ROUTER_RECORD_NOT_FOUND,
+                    /* routingChangeInfo= */ null);
             return;
         }
 
@@ -1765,15 +1931,18 @@ class MediaRouter2ServiceImpl {
                         "setDeviceSuggestions | router: %d suggestion: %d",
                         routerRecord.mPackageName, suggestedDeviceInfo));
 
-        routerRecord.mUserRecord.updateDeviceSuggestionsLocked(
-                routerRecord.mPackageName, routerRecord.mPackageName, suggestedDeviceInfo);
+        routerRecord.putDeviceSuggestionsLocked(routerRecord.mPackageName, suggestedDeviceInfo);
         routerRecord.mUserRecord.mHandler.sendMessage(
                 obtainMessage(
                         UserHandler::notifyDeviceSuggestionsUpdatedOnHandler,
                         routerRecord.mUserRecord.mHandler,
+                        binder,
                         routerRecord.mPackageName,
                         routerRecord.mPackageName,
                         suggestedDeviceInfo));
+        mMediaRouterMetricLogger.notifyDeviceSuggestionsUpdated(
+                /* targetPackageUid= */ routerRecord.mUid,
+                /* suggestingPackageUid= */ routerRecord.mUid);
     }
 
     @GuardedBy("mLock")
@@ -1788,7 +1957,7 @@ class MediaRouter2ServiceImpl {
                     TAG,
                     TextUtils.formatSimple(
                             "Attempted to get device suggestion for unknown router: %s", router));
-            return null;
+            return Collections.emptyMap();
         }
 
         Slog.i(
@@ -1796,7 +1965,7 @@ class MediaRouter2ServiceImpl {
                 TextUtils.formatSimple(
                         "getDeviceSuggestions | router: %d", routerRecord.mPackageName));
 
-        return routerRecord.mUserRecord.getDeviceSuggestionsLocked(routerRecord.mPackageName);
+        return routerRecord.getDeviceSuggestionsLocked();
     }
 
     // End of locked methods that are used by MediaRouter2.
@@ -1823,6 +1992,18 @@ class MediaRouter2ServiceImpl {
         return sessionInfos;
     }
 
+    @GuardedBy("mLock")
+    public List<AppId> getSystemSessionOverridesAppIdsLocked(
+            @NonNull IMediaRouter2Manager manager) {
+        IBinder binder = manager.asBinder();
+        ManagerRecord managerRecord = mAllManagerRecords.get(binder);
+        if (managerRecord == null) {
+            Slog.w(TAG, "getSystemSessionOverridesAppIdsLocked: Ignoring unknown manager");
+            return Collections.emptyList();
+        }
+        return managerRecord.mUserRecord.getAppsWithSystemOverridesLocked();
+    }
+
     @RequiresPermission(Manifest.permission.MEDIA_CONTENT_CONTROL)
     @GuardedBy("mLock")
     private void registerManagerLocked(
@@ -1831,6 +2012,7 @@ class MediaRouter2ServiceImpl {
             int callerPid,
             @NonNull String callerPackageName,
             @Nullable String targetPackageName,
+            int targetUid,
             @NonNull UserHandle targetUser) {
         final IBinder binder = manager.asBinder();
         ManagerRecord managerRecord = mAllManagerRecords.get(binder);
@@ -1869,6 +2051,7 @@ class MediaRouter2ServiceImpl {
                         callerPid,
                         callerPackageName,
                         targetPackageName,
+                        targetUid,
                         hasMediaRoutingControl,
                         hasMediaContentControl);
         try {
@@ -1897,10 +2080,10 @@ class MediaRouter2ServiceImpl {
             // How about removing mUserRecord from routerRecord?
             routerRecord.mUserRecord.mHandler.sendMessage(
                     obtainMessage(
-                            UserHandler::notifyDiscoveryPreferenceChangedToManager,
-                            routerRecord.mUserRecord.mHandler,
-                            routerRecord,
-                            manager));
+                            ManagerRecord::notifyDiscoveryPreferenceChanged,
+                            managerRecord,
+                            routerRecord.mPackageName,
+                            routerRecord.mDiscoveryPreference));
         }
 
         userRecord.mHandler.sendMessage(
@@ -1931,13 +2114,32 @@ class MediaRouter2ServiceImpl {
                         died));
 
         userRecord.mManagerRecords.remove(managerRecord);
+        RouterRecord suggestedRouter =
+                userRecord.findRouterRecordLocked(managerRecord.mTargetPackageName);
+        if (suggestedRouter != null
+                && suggestedRouter
+                        .getDeviceSuggestionsLocked()
+                        .containsKey(managerRecord.mOwnerPackageName)) {
+            suggestedRouter.putDeviceSuggestionsLocked(
+                    managerRecord.mOwnerPackageName, /* deviceSuggestions= */ null);
+            userRecord.mHandler.sendMessage(
+                    obtainMessage(
+                            UserHandler::notifyDeviceSuggestionsUpdatedOnHandler,
+                            userRecord.mHandler,
+                            /* suggestingRouter= */ null,
+                            suggestedRouter.mPackageName,
+                            managerRecord.mOwnerPackageName,
+                            /* suggesteddeviceSuggestions */ null));
+        }
         managerRecord.dispose();
         disposeUserIfNeededLocked(userRecord); // since manager removed from user
     }
 
     @GuardedBy("mLock")
     private void updateScanningStateLocked(
-            @NonNull IMediaRouter2Manager manager, @ScanningState int scanningState) {
+            @NonNull IMediaRouter2Manager manager,
+            @ScanningState int scanningState,
+            @NonNull Set<@RoutingType Integer> routingTypes) {
         final IBinder binder = manager.asBinder();
         ManagerRecord managerRecord = mAllManagerRecords.get(binder);
         if (managerRecord == null) {
@@ -1958,13 +2160,14 @@ class MediaRouter2ServiceImpl {
                 TAG,
                 TextUtils.formatSimple(
                         "updateScanningState | manager: %d, ownerPackageName: %s,"
-                            + " targetPackageName: %s, scanningState: %d",
+                                + " targetPackageName: %s, scanningState: %d, routingTypes: %s",
                         managerRecord.mManagerId,
                         managerRecord.mOwnerPackageName,
                         managerRecord.mTargetPackageName,
-                        getScanningStateString(scanningState)));
+                        getScanningStateString(scanningState),
+                        routingTypes));
 
-        managerRecord.updateScanningState(scanningState);
+        managerRecord.updateScanningState(scanningState, routingTypes);
     }
 
     @GuardedBy("mLock")
@@ -2027,9 +2230,9 @@ class MediaRouter2ServiceImpl {
             managerRecord.notifyRequestFailed(
                     toOriginalRequestId(lastRequest.mManagerRequestId), REASON_UNKNOWN_ERROR);
         }
-        managerRecord.mLastSessionCreationRequest = new SessionCreationRequest(routerRecord,
-                MediaRoute2ProviderService.REQUEST_ID_NONE, uniqueRequestId,
-                oldSession, route);
+        managerRecord.mLastSessionCreationRequest =
+                new SessionCreationRequest(
+                        routerRecord, REQUEST_ID_NONE, uniqueRequestId, oldSession, route);
 
         // Before requesting to the provider, get session hints from the media router.
         // As a return, media router will request to create a session.
@@ -2045,8 +2248,12 @@ class MediaRouter2ServiceImpl {
     }
 
     @GuardedBy("mLock")
-    private void selectRouteWithManagerLocked(int requestId, @NonNull IMediaRouter2Manager manager,
-            @NonNull String uniqueSessionId, @NonNull MediaRoute2Info route) {
+    private void selectRouteWithManagerLocked(
+            int requestId,
+            @NonNull IMediaRouter2Manager manager,
+            @NonNull String uniqueSessionId,
+            @NonNull MediaRoute2Info route,
+            @NonNull RoutingChangeInfo routingChangeInfo) {
         final IBinder binder = manager.asBinder();
         ManagerRecord managerRecord = mAllManagerRecords.get(binder);
 
@@ -2064,7 +2271,7 @@ class MediaRouter2ServiceImpl {
 
         long uniqueRequestId = toUniqueRequestId(managerRecord.mManagerId, requestId);
         mMediaRouterMetricLogger.addRequestInfo(
-                uniqueRequestId, MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_SELECT_ROUTE);
+                uniqueRequestId, EVENT_TYPE_SELECT_ROUTE, routingChangeInfo);
 
         managerRecord.mUserRecord.mHandler.sendMessage(
                 obtainMessage(UserHandler::selectRouteOnHandler,
@@ -2073,9 +2280,12 @@ class MediaRouter2ServiceImpl {
     }
 
     @GuardedBy("mLock")
-    private void deselectRouteWithManagerLocked(int requestId,
+    private void deselectRouteWithManagerLocked(
+            int requestId,
             @NonNull IMediaRouter2Manager manager,
-            @NonNull String uniqueSessionId, @NonNull MediaRoute2Info route) {
+            @NonNull String uniqueSessionId,
+            @NonNull MediaRoute2Info route,
+            @NonNull RoutingChangeInfo routingChangeInfo) {
         final IBinder binder = manager.asBinder();
         ManagerRecord managerRecord = mAllManagerRecords.get(binder);
 
@@ -2093,8 +2303,7 @@ class MediaRouter2ServiceImpl {
 
         long uniqueRequestId = toUniqueRequestId(managerRecord.mManagerId, requestId);
         mMediaRouterMetricLogger.addRequestInfo(
-                uniqueRequestId,
-                MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_DESELECT_ROUTE);
+                uniqueRequestId, EVENT_TYPE_DESELECT_ROUTE, routingChangeInfo);
 
         managerRecord.mUserRecord.mHandler.sendMessage(
                 obtainMessage(UserHandler::deselectRouteOnHandler,
@@ -2129,8 +2338,7 @@ class MediaRouter2ServiceImpl {
 
         long uniqueRequestId = toUniqueRequestId(managerRecord.mManagerId, requestId);
         mMediaRouterMetricLogger.addRequestInfo(
-                uniqueRequestId,
-                MEDIA_ROUTER_EVENT_REPORTED__EVENT_TYPE__EVENT_TYPE_TRANSFER_TO_ROUTE);
+                uniqueRequestId, EVENT_TYPE_TRANSFER_TO_ROUTE, routingChangeInfo);
 
         managerRecord.mUserRecord.mHandler.sendMessage(
                 obtainMessage(
@@ -2210,23 +2418,36 @@ class MediaRouter2ServiceImpl {
         Slog.i(
                 TAG,
                 TextUtils.formatSimple(
-                        "setDeviceSuggestions | manager: %d, suggestingPackageName: %d suggestion:"
-                            + " %d",
+                        "setDeviceSuggestions | manager: %d, target: %s, "
+                                + "suggestingPackageName: %s suggestion: %s",
                         managerRecord.mManagerId,
+                        managerRecord.mTargetPackageName,
                         managerRecord.mOwnerPackageName,
                         suggestedDeviceInfo));
 
-        managerRecord.mUserRecord.updateDeviceSuggestionsLocked(
-                managerRecord.mTargetPackageName,
-                managerRecord.mOwnerPackageName,
-                suggestedDeviceInfo);
+        RouterRecord routerRecord =
+                managerRecord.mUserRecord.findRouterRecordLocked(managerRecord.mTargetPackageName);
+        if (routerRecord == null) {
+            Slog.w(
+                    TAG,
+                    TextUtils.formatSimple(
+                            "Router record not found for the target package: %s",
+                            managerRecord.mTargetPackageName));
+            return;
+        }
+
+        routerRecord.putDeviceSuggestionsLocked(
+                managerRecord.mOwnerPackageName, suggestedDeviceInfo);
         managerRecord.mUserRecord.mHandler.sendMessage(
                 obtainMessage(
                         UserHandler::notifyDeviceSuggestionsUpdatedOnHandler,
                         managerRecord.mUserRecord.mHandler,
+                        binder,
                         managerRecord.mTargetPackageName,
                         managerRecord.mOwnerPackageName,
                         suggestedDeviceInfo));
+        mMediaRouterMetricLogger.notifyDeviceSuggestionsUpdated(
+                managerRecord.mTargetUid, managerRecord.mOwnerUid);
     }
 
     @GuardedBy("mLock")
@@ -2241,7 +2462,7 @@ class MediaRouter2ServiceImpl {
                     TAG,
                     TextUtils.formatSimple(
                             "Attempted to get device suggestion for unknown manager: %s", manager));
-            return null;
+            return Collections.emptyMap();
         }
 
         Slog.i(
@@ -2250,8 +2471,17 @@ class MediaRouter2ServiceImpl {
                         "getDeviceSuggestionsWithManagerLocked | manager: %d",
                         managerRecord.mManagerId));
 
-        return managerRecord.mUserRecord.getDeviceSuggestionsLocked(
-                managerRecord.mTargetPackageName);
+        RouterRecord routerRecord =
+                managerRecord.mUserRecord.findRouterRecordLocked(managerRecord.mTargetPackageName);
+        if (routerRecord == null) {
+            Slog.w(
+                    TAG,
+                    TextUtils.formatSimple(
+                            "Router record not found for the target package: %s",
+                            managerRecord.mTargetPackageName));
+            return Collections.emptyMap();
+        }
+        return routerRecord.getDeviceSuggestionsLocked();
     }
 
     @GuardedBy("mLock")
@@ -2279,6 +2509,8 @@ class MediaRouter2ServiceImpl {
                         UserHandler::notifyDeviceSuggestionRequestedOnHandler,
                         managerRecord.mUserRecord.mHandler,
                         managerRecord.mTargetPackageName));
+        mMediaRouterMetricLogger.notifyDeviceSuggestionsRequested(
+                managerRecord.mTargetUid, managerRecord.mOwnerUid);
     }
 
     // End of locked methods that are used by MediaRouter2Manager.
@@ -2351,9 +2583,100 @@ class MediaRouter2ServiceImpl {
         }
     }
 
+    private static @SuggestionProviderFlags int getSuggestionProviderFlags(
+            RouterRecord routerRecord, MediaRoute2Info mediaRoute2Info) {
+        String routeId = mediaRoute2Info.getId();
+        int result = 0;
+        if (routerRecord.mRouteListingPreference != null) {
+            List<RouteListingPreference.Item> routeListingPreferenceItems =
+                    routerRecord.mRouteListingPreference.getItems();
+            if (routeListingPreferenceItems.stream()
+                    .anyMatch(
+                            item ->
+                                    (item.getRouteId().equals(routeId))
+                                            && (item.getFlags() & FLAG_SUGGESTED) != 0)) {
+                result |= SUGGESTION_PROVIDER_RLP;
+            }
+        }
+        Map<String, List<SuggestedDeviceInfo>> suggestionsMap = routerRecord.mDeviceSuggestions;
+        List<SuggestedDeviceInfo> suggestionsByApp = suggestionsMap.get(routerRecord.mPackageName);
+        if (suggestionsByApp != null
+                && suggestionsByApp.stream()
+                        .anyMatch(
+                                suggestedDeviceInfo ->
+                                        suggestedDeviceInfo.getRouteId().equals(routeId))) {
+            result |= SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP;
+        }
+        if (suggestionsMap.entrySet().stream()
+                .filter(entry -> !entry.getKey().equals(routerRecord.mPackageName))
+                .anyMatch(
+                        entry ->
+                                entry.getValue().stream()
+                                        .anyMatch(
+                                                suggestedDeviceInfo ->
+                                                        suggestedDeviceInfo
+                                                                .getRouteId()
+                                                                .equals(routeId)))) {
+            result |= SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER;
+        }
+        return result;
+    }
+
     /** Invoked when {@link MediaRouterService#systemRunning()} is invoked. */
     /* package */ void systemRunning() {
         sInstance.set(this);
+    }
+
+
+    /**
+     * Common permission check implementation for
+     * {@link #getMissingPermissions(MediaRoute2Info, int, String, Predicate)} and
+     * {@link #hasRequiredPermissions(MediaRoute2Info, int, String, Predicate)}.
+     *
+     * <p>Returns an empty set if permission checks pass, a non-empty set otherwise. If
+     * {@code collectAllMissingPermissions} is true the returned set contains all permissions
+     * mentioned by the route that the package does not have; otherwise its contents are not
+     * meaningful (but it is not empty).
+     */
+    @NonNull
+    private Set<String> doPermissionCheck(MediaRoute2Info route, int uid, String packageName,
+            Predicate<String> permissionChecker, boolean collectAllMissingPermissions) {
+        if (route.getTemporaryVisibilityPackages().contains(packageName)) {
+            return Collections.emptySet();
+        }
+        List<Set<String>> permissionSets = route.getRequiredPermissions();
+        if (permissionSets.isEmpty()) {
+            return Collections.emptySet();
+        }
+        Set<String> missingPermissions = new ArraySet<>();
+        for (Set<String> permissionSet : permissionSets) {
+            boolean hasAllInSet = true;
+            for (String permission : permissionSet) {
+                if (!permissionChecker.test(permission)) {
+                    missingPermissions.add(permission);
+                    hasAllInSet = false;
+                    if (!collectAllMissingPermissions) {
+                        break;
+                    }
+                }
+            }
+            if (hasAllInSet) {
+                return Collections.emptySet();
+            }
+        }
+        return missingPermissions;
+    }
+
+    private boolean hasRequiredPermissions(MediaRoute2Info route, int uid, String packageName,
+            Predicate<String> permissionChecker) {
+        return doPermissionCheck(route, uid, packageName, permissionChecker,
+                /* collectAllMissingPermissions= */ false).isEmpty();
+    }
+
+    private Set<String> getMissingPermissions(MediaRoute2Info route, int uid, String packageName,
+            Predicate<String> permissionChecker) {
+        return doPermissionCheck(route, uid, packageName, permissionChecker,
+                /* collectAllMissingPermissions= */ true);
     }
 
     final class UserRecord {
@@ -2363,8 +2686,7 @@ class MediaRouter2ServiceImpl {
         final ArrayList<ManagerRecord> mManagerRecords = new ArrayList<>();
 
         // @GuardedBy("mLock")
-        private final Map<String, Map<String, List<SuggestedDeviceInfo>>> mDeviceSuggestions =
-                new HashMap<>();
+        private final Set<String> mLastPackagesWithSystemOverridesLocked = new ArraySet<>();
 
         RouteDiscoveryPreference mCompositeDiscoveryPreference = RouteDiscoveryPreference.EMPTY;
         Map<String, RouteDiscoveryPreference> mPerAppPreferences = Map.of();
@@ -2386,9 +2708,7 @@ class MediaRouter2ServiceImpl {
 
         void removeRouterRecord(RouterRecord routerRecord) {
             mRouterRecords.remove(routerRecord);
-            if (Flags.cleanUpDeadRouterRecordsAfterUnbinding()) {
-                mHandler.removeRouterRecord(routerRecord);
-            }
+            mHandler.removeRouterRecord(routerRecord);
         }
 
         // TODO: This assumes that only one router exists in a package.
@@ -2413,24 +2733,17 @@ class MediaRouter2ServiceImpl {
             return false;
         }
 
-        // @GuardedBy("mLock")
-        public void updateDeviceSuggestionsLocked(
-                String packageName,
-                String suggestingPackageName,
-                List<SuggestedDeviceInfo> deviceSuggestions) {
-            mDeviceSuggestions.putIfAbsent(
-                    packageName, new HashMap<String, List<SuggestedDeviceInfo>>());
-            Map<String, List<SuggestedDeviceInfo>> suggestions =
-                    mDeviceSuggestions.get(packageName);
-            suggestions.put(suggestingPackageName, deviceSuggestions);
+        @GuardedBy("mLock")
+        private List<AppId> getAppsWithSystemOverridesLocked() {
+            return mapPackageNamesToAppIdList(mLastPackagesWithSystemOverridesLocked);
         }
 
-        // @GuardedBy("mLock")
-        @NonNull
-        public Map<String, List<SuggestedDeviceInfo>> getDeviceSuggestionsLocked(
-                String packageName) {
-            return mDeviceSuggestions.getOrDefault(
-                    packageName, new HashMap<String, List<SuggestedDeviceInfo>>());
+        /**
+         * Returns a list of {@link AppId app ids} corresponding to the given package names, created
+         * by associating each package name with {@link #mUserHandle}.
+         */
+        private List<AppId> mapPackageNamesToAppIdList(Collection<String> packageNames) {
+            return packageNames.stream().map(it -> new AppId(it, mUserHandle)).toList();
         }
 
         public void dump(@NonNull PrintWriter pw, @NonNull String prefix) {
@@ -2489,6 +2802,8 @@ class MediaRouter2ServiceImpl {
 
         public RouteDiscoveryPreference mDiscoveryPreference;
         @Nullable public RouteListingPreference mRouteListingPreference;
+        // @GuardedBy("mLock")
+        private final Map<String, List<SuggestedDeviceInfo>> mDeviceSuggestions = new HashMap<>();
 
         RouterRecord(
                 Context context,
@@ -2733,6 +3048,35 @@ class MediaRouter2ServiceImpl {
             }
         }
 
+        /**
+         * Updates the device suggestions for the given suggesting package.
+         *
+         * @param suggestingPackageName The package name of the suggesting app.
+         * @param deviceSuggestions The device suggestions. May be null if the caller is clearing
+         *     out their suggestions.
+         */
+        @GuardedBy("mLock")
+        public void putDeviceSuggestionsLocked(
+                String suggestingPackageName,
+                @Nullable List<SuggestedDeviceInfo> deviceSuggestions) {
+            if (deviceSuggestions != null) {
+                mDeviceSuggestions.put(suggestingPackageName, deviceSuggestions);
+            } else {
+                mDeviceSuggestions.remove(suggestingPackageName);
+            }
+        }
+
+        /**
+         * Returns the device suggestions for all suggesting packages.
+         *
+         * @return The device suggestions.
+         */
+        @NonNull
+        @GuardedBy("mLock")
+        public Map<String, List<SuggestedDeviceInfo>> getDeviceSuggestionsLocked() {
+            return new HashMap<>(mDeviceSuggestions);
+        }
+
         private RoutingSessionInfo maybeClearTransferInitiatorIdentity(
                 @NonNull RoutingSessionInfo sessionInfo) {
             UserHandle transferInitiatorUserHandle = sessionInfo.getTransferInitiatorUserHandle();
@@ -2768,28 +3112,9 @@ class MediaRouter2ServiceImpl {
          * @return whether this RouterRecord has the required permissions to see the given route.
          */
         private boolean hasPermissionsToSeeRoute(MediaRoute2Info route) {
-            if (!Flags.enableRouteVisibilityControlApi()) {
-                return true;
-            }
-            List<Set<String>> permissionSets = route.getRequiredPermissions();
-            if (permissionSets.isEmpty()) {
-                return true;
-            }
-            for (Set<String> permissionSet : permissionSets) {
-                boolean hasAllInSet = true;
-                for (String permission : permissionSet) {
-                    if (mContext.checkPermission(permission, mPid, mUid)
-                            != PackageManager.PERMISSION_GRANTED
-                            && !permissionAllowedForAppCompat(permission)) {
-                        hasAllInSet = false;
-                        break;
-                    }
-                }
-                if (hasAllInSet) {
-                    return true;
-                }
-            }
-            return false;
+            return hasRequiredPermissions(route, mUid, mPackageName,
+                    permission -> mContext.checkPermission(permission, mPid, mUid)
+                            == PackageManager.PERMISSION_GRANTED);
         }
 
         /** Logs a {@link RemoteException} occurred during the execution of {@code operation}. */
@@ -2807,32 +3132,6 @@ class MediaRouter2ServiceImpl {
                     "Router %s (id=%d,pid=%d,userId=%d,uid=%d)",
                     mPackageName, mRouterId, mPid, mUserRecord.mUserHandle.getIdentifier(), mUid);
         }
-
-        /**
-         * Returns whether the given permission should be considered to be satisfied because of the
-         * app compatibility setting for local networking restrictions.
-         *
-         * TODO(b/386260596): This is a temporary workaround, which we hope to remove in the next
-         * release.
-         */
-        private boolean permissionAllowedForAppCompat(String permission) {
-            if (!Flags.enableRouteVisibilityControlCompatFixes()) {
-                return false;
-            }
-            // TODO(b/386260596) - replace this string with a Manifest.permission constant once
-            // one is available.
-            if (TextUtils.equals(permission, "android.permission.ACCESS_LOCAL_NETWORK")) {
-                // TODO(b/386260596) - this id is defined as RESTRICT_LOCAL_NETWORK in the
-                //  connectivity module's ConnectivityCompatChanges.java - see if we can move it to
-                //  a shared location so we can avoid duplicating it here.
-                if (!CompatChanges.isChangeEnabled(365139289L, mUid)) {
-                    return true;
-                }
-                return mContext.checkPermission(Manifest.permission.NEARBY_WIFI_DEVICES, mPid, mUid)
-                        == PackageManager.PERMISSION_GRANTED;
-            }
-            return false;
-        }
     }
 
     final class ManagerRecord implements IBinder.DeathRecipient {
@@ -2842,14 +3141,23 @@ class MediaRouter2ServiceImpl {
         public final int mOwnerPid;
         @NonNull public final String mOwnerPackageName;
         public final int mManagerId;
-        // TODO (b/281072508): Document behaviour around nullability for mTargetPackageName.
+        // The target package name can be null when the manager does not target a local router.
         @Nullable public final String mTargetPackageName;
+
+        /**
+         * The target Uid can be {@link Process.INVALID_UID} if the manager does not target a local
+         * router.
+         */
+        public final int mTargetUid;
 
         public final boolean mHasMediaRoutingControl;
         public final boolean mHasMediaContentControl;
         @Nullable public SessionCreationRequest mLastSessionCreationRequest;
 
         public @ScanningState int mScanningState = SCANNING_STATE_NOT_SCANNING;
+        public Set<Integer> mRoutingTypes = Set.of();
+
+        @Nullable private final PackageManager mTargetPkgPm;
 
         ManagerRecord(
                 @NonNull UserRecord userRecord,
@@ -2858,6 +3166,7 @@ class MediaRouter2ServiceImpl {
                 int ownerPid,
                 @NonNull String ownerPackageName,
                 @Nullable String targetPackageName,
+                int targetUid,
                 boolean hasMediaRoutingControl,
                 boolean hasMediaContentControl) {
             mUserRecord = userRecord;
@@ -2866,9 +3175,27 @@ class MediaRouter2ServiceImpl {
             mOwnerPid = ownerPid;
             mOwnerPackageName = ownerPackageName;
             mTargetPackageName = targetPackageName;
+            mTargetUid = targetUid;
             mManagerId = mNextRouterOrManagerId.getAndIncrement();
             mHasMediaRoutingControl = hasMediaRoutingControl;
             mHasMediaContentControl = hasMediaContentControl;
+            mTargetPkgPm = getTargetPackageManager();
+        }
+
+        @Nullable
+        private PackageManager getTargetPackageManager() {
+            if (mTargetPackageName == null) {
+                return null;
+            }
+            Context userContext;
+            try {
+                userContext = mContext.createContextAsUser(
+                        UserHandle.getUserHandleForUid(mTargetUid), 0);
+            } catch (IllegalStateException e) {
+                Log.e(TAG, "User or package removed while ManagerRecord is registered");
+                return null;
+            }
+            return userContext.getPackageManager();
         }
 
         public void dispose() {
@@ -2914,15 +3241,67 @@ class MediaRouter2ServiceImpl {
         }
 
         /**
+         * Notifies the corresponding manager of the creation of the given {@link
+         * RoutingSessionInfo}.
+         *
+         * @param requestId The id of the request that originated the creation of the session.
+         * @param session The session that was created.
+         */
+        public void notifySessionCreated(int requestId, @NonNull RoutingSessionInfo session) {
+            try {
+                mManager.notifySessionCreated(requestId, session);
+            } catch (RemoteException ex) {
+                logRemoteException("notifySessionCreated", ex);
+            }
+        }
+
+        /**
          * Notifies the corresponding manager of the availability of the given routes.
          *
          * @param routes The routes available to the manager that corresponds to this record.
          */
         public void notifyRoutesUpdated(List<MediaRoute2Info> routes) {
+            List<MediaRoute2Info> visibleRoutes = getVisibleRoutes(routes);
+            ArraySet<String> missingPermissions = new ArraySet<>();
+            for (MediaRoute2Info route : visibleRoutes) {
+                if (mTargetPkgPm != null && accessLocalNetworkPermissionEnabled()) {
+                    missingPermissions.addAll(getTargetPkgMissingPermissions(route, mTargetPkgPm));
+                }
+            }
+            if (!missingPermissions.isEmpty()) {
+                Set<String> declaredPermissions = getTargetPackageDeclaredPermissions(mTargetPkgPm);
+                missingPermissions.removeIf(p -> !declaredPermissions.contains(p));
+            }
             try {
-                mManager.notifyRoutesUpdated(getVisibleRoutes(routes));
+                mManager.notifyRoutesUpdated(visibleRoutes, new ArrayList<>(missingPermissions));
             } catch (RemoteException ex) {
                 logRemoteException("notifyRoutesUpdated", ex);
+            }
+        }
+
+        /**
+         * @return whether this RouterRecord has the required permissions to see the given route.
+         */
+        private Set<String> getTargetPkgMissingPermissions(
+                MediaRoute2Info route, PackageManager pm) {
+            Predicate<String> permissionChecker = p ->
+                    pm.checkPermission(p, mTargetPackageName) == PackageManager.PERMISSION_GRANTED;
+            return MediaRouter2ServiceImpl.this.getMissingPermissions(route,
+                    mTargetUid, mTargetPackageName, permissionChecker);
+        }
+
+        /**
+         * @return whether this RouterRecord has requested the required permissions to see the given
+         *         route, although they may not be granted.
+         */
+        private Set<String> getTargetPackageDeclaredPermissions(PackageManager pm) {
+            try {
+                PackageInfo packageInfo = pm.getPackageInfo(
+                        mTargetPackageName, PackageManager.GET_PERMISSIONS);
+                return new ArraySet<>(packageInfo.requestedPermissions);
+            } catch (PackageManager.NameNotFoundException e) {
+                Log.e(TAG, "Package not found: " + mTargetPackageName, e);
+                return Collections.emptySet();
             }
         }
 
@@ -2930,10 +3309,13 @@ class MediaRouter2ServiceImpl {
          * Notifies the corresponding manager of an update in the given session.
          *
          * @param sessionInfo The updated session info.
+         * @param shouldShowVolumeUi Whether a volume UI affordance should be presented as a result
+         *     of this session update.
          */
-        public void notifySessionUpdated(RoutingSessionInfo sessionInfo) {
+        public void notifySessionUpdated(
+                RoutingSessionInfo sessionInfo, boolean shouldShowVolumeUi) {
             try {
-                mManager.notifySessionUpdated(sessionInfo);
+                mManager.notifySessionUpdated(sessionInfo, shouldShowVolumeUi);
             } catch (RemoteException ex) {
                 logRemoteException("notifySessionUpdated", ex);
             }
@@ -2949,6 +3331,33 @@ class MediaRouter2ServiceImpl {
                 mManager.notifySessionReleased(sessionInfo);
             } catch (RemoteException ex) {
                 logRemoteException("notifySessionReleased", ex);
+            }
+        }
+
+        /**
+         * Notifies the corresponding manager that the discovery preference has changed for the
+         * given {@code packageName}.
+         */
+        public void notifyDiscoveryPreferenceChanged(
+                String packageName, RouteDiscoveryPreference preference) {
+            try {
+                mManager.notifyDiscoveryPreferenceChanged(packageName, preference);
+            } catch (RemoteException ex) {
+                logRemoteException("notifyDiscoveryPreferenceChanged", ex);
+            }
+        }
+
+        /**
+         * Notifies the corresponding manager that {@link RouteListingPreference} has changed for
+         * the given {@code packageName}.
+         */
+        public void notifyRouteListingPreferenceChange(
+                String routerPackageName, RouteListingPreference routeListingPreference) {
+            try {
+                mManager.notifyRouteListingPreferenceChange(
+                        routerPackageName, routeListingPreference);
+            } catch (RemoteException ex) {
+                logRemoteException("notifyRouteListingPreferenceChange", ex);
             }
         }
 
@@ -2969,6 +3378,14 @@ class MediaRouter2ServiceImpl {
                 mManager.notifyDeviceSuggestionRequested();
             } catch (RemoteException ex) {
                 logRemoteException("notifyDeviceSuggestionRequested", ex);
+            }
+        }
+
+        public void notifySystemSessionOverridesChanged(List<AppId> appsWithOverrides) {
+            try {
+                mManager.notifySystemSessionOverridesChanged(appsWithOverrides);
+            } catch (RemoteException ex) {
+                logRemoteException("notifySystemSessionOverridesChanged", ex);
             }
         }
 
@@ -2996,12 +3413,18 @@ class MediaRouter2ServiceImpl {
             Slog.w(TAG, message);
         }
 
-        private void updateScanningState(@ScanningState int scanningState) {
-            if (mScanningState == scanningState) {
+        private void updateScanningState(
+                @ScanningState int scanningState, Set<@RoutingType Integer> routingTypes) {
+            if (mScanningState == scanningState
+                    && (!Flags.enableMirroringInMediaRouter2()
+                            || mRoutingTypes.equals(routingTypes))) {
                 return;
             }
 
             mScanningState = scanningState;
+            if (Flags.enableMirroringInMediaRouter2()) {
+                mRoutingTypes = routingTypes;
+            }
 
             mUserRecord.mHandler.sendMessage(
                     obtainMessage(
@@ -3018,6 +3441,18 @@ class MediaRouter2ServiceImpl {
                     mUserRecord.mUserHandle.getIdentifier(),
                     mOwnerUid,
                     mTargetPackageName);
+        }
+
+        private void unregisterAndInvalidateLocked(String reason) {
+            Slog.w(
+                    TAG,
+                    "Revoking proxy router access for " + getDebugString() + " due to " + reason);
+            unregisterManagerLocked(mManager, /* died= */ false);
+            try {
+                mManager.invalidateInstance();
+            } catch (RemoteException ex) {
+                logRemoteException("invalidateInstance", ex);
+            }
         }
     }
 
@@ -3149,14 +3584,16 @@ class MediaRouter2ServiceImpl {
         public void onSessionUpdated(
                 @NonNull MediaRoute2Provider provider,
                 @NonNull RoutingSessionInfo sessionInfo,
-                Set<String> packageNamesWithRoutingSessionOverrides) {
+                Set<String> packageNamesWithRoutingSessionOverrides,
+                boolean shouldShowVolumeUi) {
             sendMessage(
                     PooledLambda.obtainMessage(
                             UserHandler::onSessionInfoChangedOnHandler,
                             this,
                             provider,
                             sessionInfo,
-                            packageNamesWithRoutingSessionOverrides));
+                            packageNamesWithRoutingSessionOverrides,
+                            shouldShowVolumeUi));
         }
 
         @Override
@@ -3455,7 +3892,7 @@ class MediaRouter2ServiceImpl {
             mSessionCreationRequests.add(request);
 
             int transferReason =
-                    managerRequestId != MediaRoute2ProviderService.REQUEST_ID_NONE
+                    managerRequestId != REQUEST_ID_NONE
                             ? RoutingSessionInfo.TRANSFER_REASON_SYSTEM_REQUEST
                             : RoutingSessionInfo.TRANSFER_REASON_APP;
 
@@ -3681,9 +4118,8 @@ class MediaRouter2ServiceImpl {
                 }
             }
 
-            long managerRequestId = (matchingRequest == null)
-                    ? MediaRoute2ProviderService.REQUEST_ID_NONE
-                    : matchingRequest.mManagerRequestId;
+            long managerRequestId =
+                    (matchingRequest == null) ? REQUEST_ID_NONE : matchingRequest.mManagerRequestId;
             notifySessionCreatedToManagers(managerRequestId, sessionInfo);
 
             if (matchingRequest == null) {
@@ -3694,8 +4130,7 @@ class MediaRouter2ServiceImpl {
 
             mSessionCreationRequests.remove(matchingRequest);
 
-            if (Flags.cleanUpDeadRouterRecordsAfterUnbinding()
-                    && !mUserRecord.isRouterRecordBinded(matchingRequest.mRouterRecord)) {
+            if (!mUserRecord.isRouterRecordBinded(matchingRequest.mRouterRecord)) {
                 Slog.w(
                         TAG,
                         "Ignoring session creation request for unbound router:"
@@ -3738,24 +4173,44 @@ class MediaRouter2ServiceImpl {
         private void onSessionInfoChangedOnHandler(
                 @NonNull MediaRoute2Provider provider,
                 @NonNull RoutingSessionInfo sessionInfo,
-                Set<String> packageNamesWithRoutingSessionOverrides) {
+                Set<String> packageNamesWithRoutingSessionOverrides,
+                boolean shouldShowVolumeUi) {
             List<ManagerRecord> managers = getManagerRecords();
+            List<AppId> appsWithOverridesToReport = null;
+            boolean isGlobalSession = TextUtils.isEmpty(sessionInfo.getClientPackageName());
+            synchronized (mLock) {
+                if (isGlobalSession
+                        && !Objects.equals(
+                                mUserRecord.mLastPackagesWithSystemOverridesLocked,
+                                packageNamesWithRoutingSessionOverrides)) {
+                    appsWithOverridesToReport =
+                            mUserRecord.mapPackageNamesToAppIdList(
+                                    packageNamesWithRoutingSessionOverrides);
+                    mUserRecord.mLastPackagesWithSystemOverridesLocked.clear();
+                    mUserRecord.mLastPackagesWithSystemOverridesLocked.addAll(
+                            packageNamesWithRoutingSessionOverrides);
+                }
+            }
             for (ManagerRecord manager : managers) {
                 if (Flags.enableMirroringInMediaRouter2()) {
+                    if (appsWithOverridesToReport != null) {
+                        manager.notifySystemSessionOverridesChanged(appsWithOverridesToReport);
+                    }
                     String targetPackageName = manager.mTargetPackageName;
                     boolean skipDueToOverride =
                             targetPackageName != null
                                     && packageNamesWithRoutingSessionOverrides.contains(
                                             targetPackageName);
                     boolean sessionIsForTargetPackage =
-                            TextUtils.isEmpty(sessionInfo.getClientPackageName()) // is global.
+                            targetPackageName == null
+                                    || isGlobalSession
                                     || TextUtils.equals(
                                             targetPackageName, sessionInfo.getClientPackageName());
                     if (skipDueToOverride || !sessionIsForTargetPackage) {
                         continue;
                     }
                 }
-                manager.notifySessionUpdated(sessionInfo);
+                manager.notifySessionUpdated(sessionInfo, shouldShowVolumeUi);
             }
 
             // For system provider, notify all routers.
@@ -3772,8 +4227,7 @@ class MediaRouter2ServiceImpl {
                         + sessionInfo);
                 return;
             }
-            if (!Flags.cleanUpDeadRouterRecordsAfterUnbinding()
-                    || mUserRecord.isRouterRecordBinded(routerRecord)) {
+            if (mUserRecord.isRouterRecordBinded(routerRecord)) {
                 notifySessionInfoChangedToRouters(Arrays.asList(routerRecord), sessionInfo);
             }
         }
@@ -3792,14 +4246,10 @@ class MediaRouter2ServiceImpl {
                 return;
             }
 
-            if (Flags.cleanUpDeadRouterRecordsAfterUnbinding()) {
-                if (mUserRecord.isRouterRecordBinded(routerRecord)) {
-                    routerRecord.notifySessionReleased(sessionInfo);
-                }
-                mSessionToRouterMap.remove(sessionInfo.getId());
-            } else {
+            if (mUserRecord.isRouterRecordBinded(routerRecord)) {
                 routerRecord.notifySessionReleased(sessionInfo);
             }
+            mSessionToRouterMap.remove(sessionInfo.getId());
         }
 
         private void onRequestFailedOnHandler(@NonNull MediaRoute2Provider provider,
@@ -3854,8 +4304,7 @@ class MediaRouter2ServiceImpl {
 
             mSessionCreationRequests.remove(matchingRequest);
 
-            if (Flags.cleanUpDeadRouterRecordsAfterUnbinding()
-                    && !mUserRecord.isRouterRecordBinded(matchingRequest.mRouterRecord)) {
+            if (!mUserRecord.isRouterRecordBinded(matchingRequest.mRouterRecord)) {
                 Slog.w(
                         TAG,
                         "handleSessionCreationRequestFailed | Ignoring with unbound router:"
@@ -3865,7 +4314,7 @@ class MediaRouter2ServiceImpl {
 
             // Notify the requester about the failure.
             // The call should be made by either MediaRouter2 or MediaRouter2Manager.
-            if (matchingRequest.mManagerRequestId == MediaRouter2Manager.REQUEST_ID_NONE) {
+            if (matchingRequest.mManagerRequestId == REQUEST_ID_NONE) {
                 matchingRequest.mRouterRecord.notifySessionCreationFailed(
                         toOriginalRequestId(uniqueRequestId));
             } else {
@@ -3960,84 +4409,75 @@ class MediaRouter2ServiceImpl {
             int originalRequestId = toOriginalRequestId(managerRequestId);
 
             for (ManagerRecord manager : getManagerRecords()) {
-                try {
-                    manager.mManager.notifySessionCreated(
-                            ((manager.mManagerId == requesterId) ? originalRequestId :
-                                    MediaRouter2Manager.REQUEST_ID_NONE), session);
-                } catch (RemoteException ex) {
-                    Slog.w(TAG, "notifySessionCreatedToManagers: "
-                            + "Failed to notify. Manager probably died.", ex);
-                }
-            }
-        }
-
-        private void notifyDiscoveryPreferenceChangedToManager(@NonNull RouterRecord routerRecord,
-                @NonNull IMediaRouter2Manager manager) {
-            try {
-                manager.notifyDiscoveryPreferenceChanged(routerRecord.mPackageName,
-                        routerRecord.mDiscoveryPreference);
-            } catch (RemoteException ex) {
-                Slog.w(TAG, "Failed to notify preferred features changed."
-                        + " Manager probably died.", ex);
+                int requestId =
+                        manager.mManagerId == requesterId
+                                ? originalRequestId
+                                : (int) REQUEST_ID_NONE;
+                manager.notifySessionCreated(requestId, session);
             }
         }
 
         private void notifyDiscoveryPreferenceChangedToManagers(@NonNull String routerPackageName,
                 @Nullable RouteDiscoveryPreference discoveryPreference) {
-            List<IMediaRouter2Manager> managers = new ArrayList<>();
             synchronized (mLock) {
                 for (ManagerRecord managerRecord : mUserRecord.mManagerRecords) {
-                    managers.add(managerRecord.mManager);
-                }
-            }
-            for (IMediaRouter2Manager manager : managers) {
-                try {
-                    manager.notifyDiscoveryPreferenceChanged(routerPackageName,
-                            discoveryPreference);
-                } catch (RemoteException ex) {
-                    Slog.w(TAG, "Failed to notify preferred features changed."
-                            + " Manager probably died.", ex);
+                    managerRecord.notifyDiscoveryPreferenceChanged(
+                            routerPackageName, discoveryPreference);
                 }
             }
         }
 
         private void notifyRouteListingPreferenceChangeToManagers(
                 String routerPackageName, @Nullable RouteListingPreference routeListingPreference) {
-            List<IMediaRouter2Manager> managers = new ArrayList<>();
             synchronized (mLock) {
                 for (ManagerRecord managerRecord : mUserRecord.mManagerRecords) {
-                    managers.add(managerRecord.mManager);
-                }
-            }
-            for (IMediaRouter2Manager manager : managers) {
-                try {
-                    manager.notifyRouteListingPreferenceChange(
+                    managerRecord.notifyRouteListingPreferenceChange(
                             routerPackageName, routeListingPreference);
-                } catch (RemoteException ex) {
-                    Slog.w(
-                            TAG,
-                            "Failed to notify route listing preference changed."
-                                    + " Manager probably died.",
-                            ex);
                 }
             }
-            // TODO(b/238178508): In order to support privileged media router instances, we also
-            //    need to update routers other than the one making the update.
+        }
+
+        private void notifyDeviceSuggestionsClearedOnHandler(
+                String routerPackageName, Set<String> suggestingPackages) {
+            for (String suggestingPackage : suggestingPackages) {
+                notifyDeviceSuggestionsUpdatedOnHandler(
+                        /* suggestingRouter= */ null,
+                        routerPackageName,
+                        suggestingPackage,
+                        /* suggestedDeviceInfo= */ null);
+            }
         }
 
         private void notifyDeviceSuggestionsUpdatedOnHandler(
+                @Nullable IBinder suggestingRouter,
                 String routerPackageName,
                 String suggestingPackageName,
                 @Nullable List<SuggestedDeviceInfo> suggestedDeviceInfo) {
             synchronized (mLock) {
                 for (ManagerRecord managerRecord : mUserRecord.mManagerRecords) {
                     if (TextUtils.equals(managerRecord.mTargetPackageName, routerPackageName)) {
+                        // Avoid sending suggestion updates back to the originating router.
+                        // MediaRouter2 instances maintain suggestion state locally. Echoing
+                        // updates back asynchronously could lead to state inconsistency by
+                        // overwriting newer local changes made during the round-trip.
+                        if (Flags.disableRouterRegistrationsInLocalMediaRouter2()
+                                && managerRecord.mManager.asBinder().equals(suggestingRouter)) {
+                            continue;
+                        }
                         managerRecord.notifyDeviceSuggestionsUpdated(
                                 routerPackageName, suggestingPackageName, suggestedDeviceInfo);
                     }
                 }
                 for (RouterRecord routerRecord : mUserRecord.mRouterRecords) {
                     if (TextUtils.equals(routerRecord.mPackageName, routerPackageName)) {
+                        // Avoid sending suggestion updates back to the originating router.
+                        // MediaRouter2 instances maintain suggestion state locally. Echoing
+                        // updates back asynchronously could lead to state inconsistency by
+                        // overwriting newer local changes made during the round-trip.
+                        if (Flags.disableRouterRegistrationsInLocalMediaRouter2()
+                                && routerRecord.mRouter.asBinder().equals(suggestingRouter)) {
+                            continue;
+                        }
                         routerRecord.notifyDeviceSuggestionsUpdated(
                                 suggestingPackageName, suggestedDeviceInfo);
                     }
@@ -4064,7 +4504,8 @@ class MediaRouter2ServiceImpl {
             List<RouterRecord> activeRouterRecords;
             List<RouterRecord> allRouterRecords = getRouterRecords();
 
-            boolean areManagersScanning = areManagersScanning(getManagerRecords());
+            List<ManagerRecord> managerRecords = getManagerRecords();
+            boolean areManagersScanning = areManagersScanning(managerRecords);
 
             if (areManagersScanning) {
                 activeRouterRecords = allRouterRecords;
@@ -4072,17 +4513,33 @@ class MediaRouter2ServiceImpl {
                 activeRouterRecords = getIndividuallyActiveRouters(allRouterRecords);
             }
 
+            Set<Integer> preferredRoutingTypes = new HashSet<>();
+            if (Flags.enableMirroringInMediaRouter2()) {
+                for (ManagerRecord managerRecord : managerRecords) {
+                    if (managerRecord.mScanningState != SCANNING_STATE_NOT_SCANNING) {
+                        preferredRoutingTypes.addAll(managerRecord.mRoutingTypes);
+                    }
+                }
+                if (!activeRouterRecords.isEmpty()) {
+                    // One or more local routers are scanning, and they only support remote routes.
+                    preferredRoutingTypes.add(ROUTING_TYPE_REMOTE);
+                }
+            }
+
             Set<String> activelyScanningPackages = new HashSet<>();
             RouteDiscoveryPreference newPreference =
                     buildCompositeDiscoveryPreference(
-                            activeRouterRecords, areManagersScanning, activelyScanningPackages);
+                            activeRouterRecords,
+                            preferredRoutingTypes,
+                            areManagersScanning,
+                            activelyScanningPackages);
 
             Slog.i(
                     TAG,
                     TextUtils.formatSimple(
                             "Updating composite discovery preference | preference: %s, active"
-                                    + " routers: %s",
-                            newPreference, activelyScanningPackages));
+                                    + " routers: %s, preferredRoutingTypes: %s",
+                            newPreference, activelyScanningPackages, preferredRoutingTypes));
 
             Map<String, RouteDiscoveryPreference> perAppPreferences = new HashMap<>();
             for (RouterRecord record : activeRouterRecords) {
@@ -4097,7 +4554,8 @@ class MediaRouter2ServiceImpl {
         private void updateDiscoveryPreferenceForProviders(Set<String> activelyScanningPackages) {
             for (MediaRoute2Provider provider : mRouteProviders) {
                 provider.updateDiscoveryPreference(
-                        activelyScanningPackages, mUserRecord.mCompositeDiscoveryPreference,
+                        activelyScanningPackages,
+                        mUserRecord.mCompositeDiscoveryPreference,
                         mUserRecord.mPerAppPreferences);
             }
         }
@@ -4144,6 +4602,7 @@ class MediaRouter2ServiceImpl {
         @NonNull
         private static RouteDiscoveryPreference buildCompositeDiscoveryPreference(
                 List<RouterRecord> activeRouterRecords,
+                Set<Integer> preferredRoutingTypes,
                 boolean shouldForceActiveScan,
                 Set<String> activelyScanningPackages) {
             Set<String> preferredFeatures = new HashSet<>();
@@ -4161,18 +4620,18 @@ class MediaRouter2ServiceImpl {
                     activelyScanningPackages.add(activeRouterRecord.mPackageName);
                 }
             }
-            return new RouteDiscoveryPreference.Builder(
-                            List.copyOf(preferredFeatures), activeScan || shouldForceActiveScan)
-                    .build();
+            var builder =
+                    new RouteDiscoveryPreference.Builder(
+                            List.copyOf(preferredFeatures), activeScan || shouldForceActiveScan);
+            if (Flags.enableMirroringInMediaRouter2()) {
+                builder.setRoutingTypes(preferredRoutingTypes);
+            }
+            return builder.build();
         }
 
         @NonNull
         private List<RouterRecord> getIndividuallyActiveRouters(
                 List<RouterRecord> allRouterRecords) {
-            if (!mPowerManager.isInteractive() && !Flags.enableScreenOffScanning()) {
-                return Collections.emptyList();
-            }
-
             return allRouterRecords.stream()
                     .filter(
                             record ->
@@ -4183,10 +4642,6 @@ class MediaRouter2ServiceImpl {
         }
 
         private boolean areManagersScanning(List<ManagerRecord> managerRecords) {
-            if (!mPowerManager.isInteractive() && !Flags.enableScreenOffScanning()) {
-                return false;
-            }
-
             return managerRecords.stream()
                     .anyMatch(
                             manager ->

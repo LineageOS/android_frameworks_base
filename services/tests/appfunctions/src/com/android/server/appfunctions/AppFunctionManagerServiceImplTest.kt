@@ -16,15 +16,11 @@
 
 package com.android.server.appfunctions
 
+import android.app.AppInteractionAccessServiceInterface
 import android.app.IUriGrantsManager
-import android.app.appfunctions.AppFunctionAccessServiceInterface
 import android.app.appfunctions.flags.Flags
 import android.content.pm.PackageManagerInternal
-import android.content.pm.SignedPackage
-import android.content.pm.UserInfo
 import android.os.IBinder
-import android.permission.flags.Flags.FLAG_APP_FUNCTION_ACCESS_API_ENABLED
-import android.permission.flags.Flags.FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -32,27 +28,23 @@ import android.provider.DeviceConfig
 import android.testing.TestableContext
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.android.internal.R
 import com.android.modules.utils.testing.ExtendedMockitoRule
 import com.android.server.LocalServices
-import com.android.server.SystemService
-import com.android.server.SystemService.TargetUser
+import com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader
+import com.android.server.appfunctions.dynamic.MultiUserDynamicAppFunctionRegistry
+import com.android.server.appfunctions.reader.AppFunctionMetadataReader
+import com.android.server.appinteraction.AppInteractionService
 import com.android.server.uri.UriGrantsManagerInternal
+import com.android.server.wm.ActivityTaskManagerInternal
 import com.google.common.truth.Truth.assertThat
-import com.google.common.util.concurrent.MoreExecutors
 import kotlinx.coroutines.test.runTest
-import org.junit.After
 import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
-import org.mockito.kotlin.times
-import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @RunWith(AndroidJUnit4::class)
@@ -71,29 +63,28 @@ class AppFunctionManagerServiceImplTest {
     val context: TestableContext =
         spy(TestableContext(ApplicationProvider.getApplicationContext(), null))
 
-    private val appFunctionAccessService = mock<AppFunctionAccessServiceInterface>()
-    private val agentAllowlistStorage = mock<AppFunctionAgentAllowlistStorage>()
-    private val multiUserAccessHistory = mock<MultiUserAppFunctionAccessHistory>()
+    private val appInteractionAccessService = mock<AppInteractionAccessServiceInterface>()
+
+    private val dynamicRegistry = mock<MultiUserDynamicAppFunctionRegistry>()
+
+    private val appInteractionService = mock<AppInteractionService>()
 
     private val serviceImpl =
         AppFunctionManagerServiceImpl(
             context,
             mock<PackageManagerInternal>(),
-            appFunctionAccessService,
+            appInteractionAccessService,
             mock<IUriGrantsManager>(),
             mock<UriGrantsManagerInternal>().apply {
                 whenever(this.newUriPermissionOwner(any())).thenReturn(mock<IBinder>())
             },
             mock<AppFunctionsLoggerWrapper>(),
-            agentAllowlistStorage,
-            multiUserAccessHistory,
-            MoreExecutors.directExecutor(),
+            dynamicRegistry,
+            appInteractionService,
+            mock<AppFunctionMetadataReader>(),
+            mock<ActivityTaskManagerInternal>(),
+            mock<AppFunctionAllowlistReader>(),
         )
-
-    @After
-    fun clear() {
-        clearDeviceSettingPackages()
-    }
 
     @Test
     fun testGetLockForPackage_samePackage() {
@@ -139,240 +130,5 @@ class AppFunctionManagerServiceImplTest {
         val lock2 = serviceImpl.getLockForPackage("com.example.app")
         // Assert that the lock objects are different
         assertThat(lock1Hash).isNotEqualTo(lock2.hashCode())
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun getAccessFlags_shouldUseOriginalTargetPackage_whenNotDeviceSetting() {
-        val targetPackage = "non.device.setting.package"
-
-        serviceImpl.getAccessFlags("agent.package", 0, targetPackage, 0)
-
-        verify(appFunctionAccessService).getAccessFlags(any(), any(), eq(targetPackage), any())
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun getAccessFlags_shouldUseAndroidTargetPackage_whenIsDeviceSetting() {
-        val targetPackage = "device.setting.package"
-        setDeviceSettingPackages(arrayOf(targetPackage))
-
-        serviceImpl.getAccessFlags("agent.package", 0, targetPackage, 0)
-
-        verify(appFunctionAccessService).getAccessFlags(any(), any(), eq("android"), any())
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun updateAccessFlags_shouldUseOriginalTargetPackage_whenNotDeviceSetting() {
-        val targetPackage = "non.device.setting.package"
-
-        serviceImpl.updateAccessFlags("agent.package", 0, targetPackage, 0, 0, 0)
-
-        verify(appFunctionAccessService)
-            .updateAccessFlags(any(), any(), eq(targetPackage), any(), any(), any())
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun updateAccessFlags_shouldUseAndroidTargetPackage_whenIsDeviceSetting() {
-        val targetPackage = "device.setting.package"
-        setDeviceSettingPackages(arrayOf(targetPackage))
-
-        serviceImpl.updateAccessFlags("agent.package", 0, targetPackage, 0, 0, 0)
-
-        verify(appFunctionAccessService)
-            .updateAccessFlags(any(), any(), eq("android"), any(), any(), any())
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun revokeSelfAccess_shouldUseOriginalTargetPackage_whenNotDeviceSetting() {
-        val targetPackage = "non.device.setting.package"
-
-        serviceImpl.revokeSelfAccess(targetPackage)
-
-        verify(appFunctionAccessService).revokeSelfAccess(eq(targetPackage))
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun revokeSelfAccess_shouldUseAndroidTargetPackage_whenIsDeviceSetting() {
-        val targetPackage = "device.setting.package"
-        setDeviceSettingPackages(arrayOf(targetPackage))
-
-        serviceImpl.revokeSelfAccess(targetPackage)
-
-        verify(appFunctionAccessService).revokeSelfAccess(eq("android"))
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun getAccessRequestState_shouldUseOriginalTargetPackage_whenNotDeviceSetting() {
-        val targetPackage = "non.device.setting.package"
-
-        serviceImpl.getAccessRequestState("agent.package", 0, targetPackage, 0)
-
-        verify(appFunctionAccessService)
-            .getAccessRequestState(any(), any(), eq(targetPackage), any())
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun getAccessRequestState_shouldUseAndroidTargetPackage_whenIsDeviceSetting() {
-        val targetPackage = "device.setting.package"
-        setDeviceSettingPackages(arrayOf(targetPackage))
-
-        serviceImpl.getAccessRequestState("agent.package", 0, targetPackage, 0)
-
-        verify(appFunctionAccessService).getAccessRequestState(any(), any(), eq("android"), any())
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun getValidTargets_shouldNotHaveAndroidPackage_whenNoDeviceSettingPackage() {
-        val nonDeviceSettingPackage = "non.device.setting.package"
-        val deviceSettingPackage1 = "device.setting.package1"
-        val deviceSettingPackage2 = "device.setting.package2"
-        setDeviceSettingPackages(arrayOf(deviceSettingPackage1, deviceSettingPackage2))
-        whenever(appFunctionAccessService.getValidTargets(any()))
-            .thenReturn(listOf(nonDeviceSettingPackage))
-
-        val validTargets = serviceImpl.getValidTargets(0)
-
-        assertThat(validTargets).containsExactly(nonDeviceSettingPackage)
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun getValidTargets_shouldReplaceDeviceSettingPackagesToAndroid() {
-        val nonDeviceSettingPackage = "non.device.setting.package"
-        val deviceSettingPackage1 = "device.setting.package1"
-        val deviceSettingPackage2 = "device.setting.package2"
-        setDeviceSettingPackages(arrayOf(deviceSettingPackage1, deviceSettingPackage2))
-        whenever(appFunctionAccessService.getValidTargets(any()))
-            .thenReturn(
-                listOf(nonDeviceSettingPackage, deviceSettingPackage1, deviceSettingPackage2)
-            )
-
-        val validTargets = serviceImpl.getValidTargets(0)
-
-        assertThat(validTargets).containsExactly("android", nonDeviceSettingPackage)
-    }
-
-    @Test
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    fun onBootPhase_writeAllowlistToStorage_whenDeviceConfigValid() {
-        val signatureString = "com.example.test1:abcdef0123456789"
-        whenever(
-                DeviceConfig.getString(
-                    eq("machine_learning"),
-                    eq("allowlisted_app_functions_agents"),
-                    any(),
-                )
-            )
-            .thenReturn(signatureString)
-
-        serviceImpl.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY)
-        verify(agentAllowlistStorage).writeCurrentAllowlist(signatureString)
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun onBootPhase_readPreviousAllowlist_whenDeviceConfigInvalid() {
-        val validPackages = listOf(SignedPackage("com.valid.package", byteArrayOf()))
-
-        val invalidSignatureString = "com.example.test1:invalid_certificate_string"
-        whenever(
-                DeviceConfig.getString(
-                    eq("machine_learning"),
-                    eq("allowlisted_app_functions_agents"),
-                    any(),
-                )
-            )
-            .thenReturn(invalidSignatureString)
-
-        whenever(agentAllowlistStorage.readPreviousValidAllowlist()).thenReturn(validPackages)
-
-        serviceImpl.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY)
-
-        verify(agentAllowlistStorage).readPreviousValidAllowlist()
-        verify(agentAllowlistStorage, never()).writeCurrentAllowlist(invalidSignatureString)
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun onUserUnlocked_shouldUnlockTargetUserStorage() {
-        val targetUser = TargetUser(UserInfo(context.userId, "testUser", 0))
-
-        serviceImpl.onUserUnlocked(targetUser)
-
-        verify(multiUserAccessHistory, times(1)).onUserUnlocked(eq(targetUser))
-    }
-
-    @RequiresFlagsEnabled(
-        FLAG_APP_FUNCTION_ACCESS_SERVICE_ENABLED,
-        FLAG_APP_FUNCTION_ACCESS_API_ENABLED,
-    )
-    @Test
-    fun onUserStopping_shouldStopTargetUserStorage() {
-        val targetUser = TargetUser(UserInfo(context.userId, "testUser", 0))
-
-        serviceImpl.onUserUnlocked(targetUser)
-        serviceImpl.onUserStopping(targetUser)
-
-        verify(multiUserAccessHistory, times(1)).onUserStopping(eq(targetUser))
-    }
-
-    private fun setDeviceSettingPackages(deviceSettings: Array<String>) {
-        context.orCreateTestableResources.addOverride(
-            R.array.config_appFunctionDeviceSettingsPackages,
-            deviceSettings,
-        )
-    }
-
-    private fun clearDeviceSettingPackages() {
-        context.orCreateTestableResources.removeOverride(
-            R.array.config_appFunctionDeviceSettingsPackages
-        )
     }
 }

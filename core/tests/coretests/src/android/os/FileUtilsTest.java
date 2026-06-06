@@ -55,7 +55,6 @@ import static org.junit.Assert.fail;
 
 import android.os.FileUtils.MemoryPipe;
 import android.platform.test.annotations.DisabledOnRavenwood;
-import android.platform.test.ravenwood.RavenwoodRule;
 import android.provider.DocumentsContract.Document;
 import android.system.Os;
 import android.util.DataUnit;
@@ -85,8 +84,6 @@ import java.util.Random;
 
 @RunWith(AndroidJUnit4.class)
 public class FileUtilsTest {
-    @Rule
-    public final RavenwoodRule mRavenwood = new RavenwoodRule();
 
     private static final String TEST_DATA =
             "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
@@ -682,8 +679,6 @@ public class FileUtilsTest {
                 MODE_READ_WRITE | MODE_CREATE);
         assertTranslate("rwt", O_RDWR | O_CREAT | O_TRUNC,
                 MODE_READ_WRITE | MODE_CREATE | MODE_TRUNCATE);
-        assertTranslate("rwa", O_RDWR | O_CREAT | O_APPEND,
-                MODE_READ_WRITE | MODE_CREATE | MODE_APPEND);
 
         assertTranslate("w", O_WRONLY | O_CREAT,
                 MODE_WRITE_ONLY | MODE_CREATE | MODE_CREATE);

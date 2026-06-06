@@ -15,6 +15,7 @@
  */
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.LocusId;
@@ -37,9 +38,7 @@ import java.util.Objects;
  */
 public final class DirectAction implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String KEY_ACTIONS_LIST = "actions_list";
 
     private int mTaskId;
@@ -52,7 +51,7 @@ public final class DirectAction implements Parcelable {
     @Nullable
     private final LocusId mLocusId;
 
-    /** @hide */
+    @Hide
     public DirectAction(@NonNull String id, @Nullable Bundle extras,
             @Nullable LocusId locusId) {
         mID = Preconditions.checkStringNotEmpty(id);
@@ -60,15 +59,13 @@ public final class DirectAction implements Parcelable {
         mLocusId = locusId;
     }
 
-    /** @hide */
+    @Hide
     public void setSource(int taskId, IBinder activityId) {
         mTaskId = taskId;
         mActivityId = activityId;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public DirectAction(@NonNull DirectAction original) {
         mTaskId = original.mTaskId;
         mActivityId = original.mActivityId;
@@ -86,12 +83,12 @@ public final class DirectAction implements Parcelable {
         mLocusId = (idString != null) ? new LocusId(idString) : null;
     }
 
-    /** @hide */
+    @Hide
     public int getTaskId() {
         return mTaskId;
     }
 
-    /** @hide */
+    @Hide
     public IBinder getActivityId() {
         return mActivityId;
     }

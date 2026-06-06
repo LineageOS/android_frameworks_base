@@ -19,23 +19,23 @@ package com.android.extensions.computercontrol;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doAnswer;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.testng.Assert.assertThrows;
 
 import android.companion.virtual.IVirtualDeviceManager;
 import android.companion.virtual.VirtualDeviceManager;
-import android.companion.virtual.computercontrol.IComputerControlSession;
-import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
+import android.companion.virtual.computercontrol.IComputerControlConsentManager;
+import android.companion.virtualdevice.flags.Flags;
 import android.content.pm.PackageManager;
-import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
-import android.view.Surface;
-import android.view.accessibility.AccessibilityManager;
-import android.view.accessibility.IAccessibilityManager;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -48,35 +48,45 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.List;
 import java.util.concurrent.Executors;
 
-@RequiresFlagsEnabled(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_ACCESS)
 @RunWith(AndroidJUnit4.class)
 public class ComputerControlExtensionsTest {
-    private static final int CALLBACK_TIMEOUT_MS = 1_000;
-    private static final int DISPLAY_DPI = 100;
-    private static final int DISPLAY_HEIGHT = 200;
-    private static final int DISPLAY_WIDTH = 300;
-    private static final Surface DISPLAY_SURFACE = new Surface();
-    private static final boolean DISPLAY_ALWAYS_UNLOCKED = true;
     private static final String SESSION_NAME = "test";
-    private static final int ERROR_CODE = -7;
+    private static final List<String> TARGET_PACKAGE_NAMES = List.of("com.android.foo");
+
+    @Rule
+    public SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public final TestableContext mContext = spy(
             new TestableContext(InstrumentationRegistry.getInstrumentation().getTargetContext()));
 
     @Mock private PackageManager mPackageManager;
-    @Mock private IAccessibilityManager mIAccessibilityManager;
     @Mock private IVirtualDeviceManager mIVirtualDeviceManager;
-    @Mock private IComputerControlSession mIComputerControlSession;
+    @Mock private IComputerControlConsentManager mIComputerControlConsentManager;
     @Mock private ComputerControlSession.Callback mSessionCallback;
 
+    private ComputerControlSession.Params mParams;
     private AutoCloseable mMockitoSession;
 
     @Before
-    public void setUp() {
+    public void setUp() throws Exception {
         mMockitoSession = MockitoAnnotations.openMocks(this);
+
+        when(mPackageManager.hasSystemFeature(
+                PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
+                .thenReturn(true);
+        mContext.setMockPackageManager(mPackageManager);
+        mContext.addMockSystemService(VirtualDeviceManager.class,
+                new VirtualDeviceManager(mIVirtualDeviceManager, mContext));
+        when(mIVirtualDeviceManager.isComputerControlAvailable(any())).thenReturn(true);
+
+        mParams = new ComputerControlSession.Params.Builder(mContext)
+                .setName(SESSION_NAME)
+                .setTargetPackageNames(TARGET_PACKAGE_NAMES)
+                .build();
     }
 
     @After
@@ -87,25 +97,17 @@ public class ComputerControlExtensionsTest {
     @Test
     public void testGetVersion() {
         assertThat(ComputerControlExtensions.getVersion())
-                .isEqualTo(ComputerControlExtensions.EXTENSIONS_VERSION);
+                .isEqualTo(VirtualDeviceManager.COMPUTER_CONTROL_VERSION);
     }
 
     @Test
     public void getInstance_missingVirtualDeviceManager_returnsNull() {
         mContext.addMockSystemService(VirtualDeviceManager.class, null);
-        mContext.setMockPackageManager(mPackageManager);
-
-        when(mPackageManager.hasSystemFeature(
-                     PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
-                .thenReturn(true);
-
         assertThat(ComputerControlExtensions.getInstance(mContext)).isNull();
     }
 
     @Test
     public void getInstance_missingSystemFeature_returnsNull() {
-        mContext.setMockPackageManager(mPackageManager);
-
         when(mPackageManager.hasSystemFeature(
                      PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
                 .thenReturn(false);
@@ -114,127 +116,95 @@ public class ComputerControlExtensionsTest {
     }
 
     @Test
-    public void getInstance_returnsNonNull() {
-        mContext.setMockPackageManager(mPackageManager);
-
-        when(mPackageManager.hasSystemFeature(
-                     PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
-                .thenReturn(true);
-
+    public void getInstance_noAccess_returnsNonNull() throws Exception {
+        when(mIVirtualDeviceManager.isComputerControlAvailable(any())).thenReturn(false);
         assertThat(ComputerControlExtensions.getInstance(mContext)).isNotNull();
     }
 
     @Test
+    public void getInstance_returnsNonNull() {
+        assertThat(ComputerControlExtensions.getInstance(mContext)).isNotNull();
+    }
+
+    @EnableFlags({Flags.FLAG_COMPUTER_CONTROL_SUPPORT_V5, Flags.FLAG_COMPUTER_CONTROL_REQUIRE_V5})
+    @Test
+    public void getInstance_withRequireV5_isNotNull() {
+        assertThat(ComputerControlExtensions.getInstance(mContext, 4)).isNotNull();
+    }
+
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ACCESS)
+    @Test
+    public void isSessionCreationAvailable_noAccess_returnsFalse() throws Exception {
+        when(mIVirtualDeviceManager.isComputerControlAvailable(any())).thenReturn(false);
+        assertThat(ComputerControlExtensions.isSessionCreationAvailable(mContext)).isFalse();
+    }
+
+
+    @EnableFlags(Flags.FLAG_COMPUTER_CONTROL_ACCESS)
+    @Test
+    public void isSessionCreationAvailable_withAccess_returnsTrue() throws Exception {
+        when(mIVirtualDeviceManager.isComputerControlAvailable(any())).thenReturn(true);
+        assertThat(ComputerControlExtensions.isSessionCreationAvailable(mContext)).isTrue();
+    }
+
+    @Test
     public void requestSession_withNullParams_throwsNullPointerException() {
-        mContext.setMockPackageManager(mPackageManager);
-
-        when(mPackageManager.hasSystemFeature(
-                     PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
-                .thenReturn(true);
-
         ComputerControlExtensions extensions = ComputerControlExtensions.getInstance(mContext);
-        assertThrows(NullPointerException.class, () -> extensions.requestSession(null,
-                Executors.newSingleThreadExecutor(), mSessionCallback));
+        assertThrows(NullPointerException.class, () ->
+                extensions.requestSession(
+                        null, Executors.newSingleThreadExecutor(), mSessionCallback));
     }
 
     @Test
     public void requestSession_withNullExecutor_throwsNullPointerException() {
-        mContext.setMockPackageManager(mPackageManager);
-
-        when(mPackageManager.hasSystemFeature(
-                PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
-                .thenReturn(true);
-
         ComputerControlExtensions extensions = ComputerControlExtensions.getInstance(mContext);
-        assertThrows(NullPointerException.class, () -> extensions.requestSession(createParams(),
-                null, mSessionCallback));
+        assertThrows(NullPointerException.class, () ->
+                extensions.requestSession(mParams, null, mSessionCallback));
     }
 
     @Test
     public void requestSession_withNullCallback_throwsNullPointerException() {
-        mContext.setMockPackageManager(mPackageManager);
-
-        when(mPackageManager.hasSystemFeature(
-                PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
-                .thenReturn(true);
-
         ComputerControlExtensions extensions = ComputerControlExtensions.getInstance(mContext);
-        assertThrows(NullPointerException.class, () -> extensions.requestSession(createParams(),
-                Executors.newSingleThreadExecutor(), null));
+        assertThrows(NullPointerException.class, () ->
+                extensions.requestSession(mParams, Executors.newSingleThreadExecutor(), null));
     }
 
     @Test
-    public void requestSession_withoutPermission_throwsException() {
-        mContext.setMockPackageManager(mPackageManager);
-
-        when(mPackageManager.hasSystemFeature(
-                     PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
-                .thenReturn(true);
-
+    public void requestSession_requestsSession() throws Exception {
         ComputerControlExtensions extensions = ComputerControlExtensions.getInstance(mContext);
-
-        // By default, the CTS process is not allowlisted for the required knownSigner permission.
-        assertThrows(SecurityException.class, () -> extensions.requestSession(createParams(),
-                Executors.newSingleThreadExecutor(), mSessionCallback));
-
+        extensions.requestSession(mParams, Executors.newSingleThreadExecutor(), mSessionCallback);
+        verify(mIVirtualDeviceManager).requestComputerControlSession(any(), any(), any(), any());
     }
 
     @Test
-    public void requestSession_success() throws Exception {
-        when(mPackageManager.hasSystemFeature(
-                     PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
-                .thenReturn(true);
-        mContext.addMockSystemService(AccessibilityManager.class,
-                new AccessibilityManager(mContext, mContext.getMainThreadHandler(),
-                        mIAccessibilityManager, 0, true));
-        mContext.addMockSystemService(VirtualDeviceManager.class,
-                new VirtualDeviceManager(mIVirtualDeviceManager, mContext));
-        doAnswer(inv -> {
-            ((IComputerControlSessionCallback) (inv.getArgument(2)))
-                    .onSessionCreated(mIComputerControlSession);
-            return null;
-        }).when(mIVirtualDeviceManager).requestComputerControlSession(any(), any(), any());
-
+    public void isPackageTargetable_callsVDM() throws Exception {
         ComputerControlExtensions extensions = ComputerControlExtensions.getInstance(mContext);
-        extensions.requestSession(
-                createParams(), Executors.newSingleThreadExecutor(), mSessionCallback);
+        String targetPackage = "com.android.target";
+        int userId = mContext.getUser().getIdentifier();
+        when(mIVirtualDeviceManager.isPackageTargetableForComputerControlAutomation(
+                any(), eq(userId), any()))
+                .thenReturn(true);
 
-        verify(mIVirtualDeviceManager).requestComputerControlSession(any(), any(), any());
-        verify(mSessionCallback, timeout(CALLBACK_TIMEOUT_MS)).onSessionCreated(any());
+        boolean targetable = extensions.isPackageTargetable(mContext, targetPackage);
+
+        assertThat(targetable).isTrue();
+        verify(mIVirtualDeviceManager).isPackageTargetableForComputerControlAutomation(
+                eq(targetPackage), eq(userId), any());
     }
 
     @Test
-    public void requestSession_failure() throws Exception {
-        when(mPackageManager.hasSystemFeature(
-                PackageManager.FEATURE_ACTIVITIES_ON_SECONDARY_DISPLAYS))
-                .thenReturn(true);
-        mContext.addMockSystemService(AccessibilityManager.class,
-                new AccessibilityManager(mContext, mContext.getMainThreadHandler(),
-                        mIAccessibilityManager, 0, true));
-        mContext.addMockSystemService(VirtualDeviceManager.class,
-                new VirtualDeviceManager(mIVirtualDeviceManager, mContext));
-        doAnswer(inv -> {
-            ((IComputerControlSessionCallback) (inv.getArgument(2)))
-                    .onSessionCreationFailed(ERROR_CODE);
-            return null;
-        }).when(mIVirtualDeviceManager).requestComputerControlSession(any(), any(), any());
-
+    public void getUserConsent_callsVDM_andConsentManager() throws Exception {
         ComputerControlExtensions extensions = ComputerControlExtensions.getInstance(mContext);
-        extensions.requestSession(
-                createParams(), Executors.newSingleThreadExecutor(), mSessionCallback);
+        String targetPackage = "com.android.target";
+        when(mIVirtualDeviceManager.getComputerControlConsentManager())
+                .thenReturn(mIComputerControlConsentManager);
+        when(mIComputerControlConsentManager.getUserConsent(anyInt(), anyString(),
+                eq(targetPackage))).thenReturn(ComputerControlConsentManager.ALLOWED);
 
-        verify(mIVirtualDeviceManager).requestComputerControlSession(any(), any(), any());
-        verify(mSessionCallback, timeout(CALLBACK_TIMEOUT_MS)).onSessionCreationFailed(ERROR_CODE);
-    }
+        int consent = extensions.getConsentStateForTarget(mContext, targetPackage);
 
-    private ComputerControlSession.Params createParams() {
-        return new ComputerControlSession.Params.Builder(mContext)
-                .setDisplayDpi(DISPLAY_DPI)
-                .setDisplayHeightPx(DISPLAY_HEIGHT)
-                .setDisplayWidthPx(DISPLAY_WIDTH)
-                .setDisplaySurface(DISPLAY_SURFACE)
-                .setName(SESSION_NAME)
-                .setDisplayAlwaysUnlocked(DISPLAY_ALWAYS_UNLOCKED)
-                .build();
+        assertThat(consent).isEqualTo(ComputerControlExtensions.CONSENT_ALLOWED);
+        verify(mIComputerControlConsentManager).getUserConsent(anyInt(), anyString(),
+                eq(targetPackage));
     }
 }

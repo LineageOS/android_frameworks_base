@@ -1,0 +1,713 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.am.psc;
+
+import static android.app.ActivityManager.MAX_PROCESS_STATE;
+import static android.app.ActivityManager.PROCESS_STATE_BACKUP;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_EMPTY;
+import static android.app.ActivityManager.PROCESS_STATE_CACHED_RECENT;
+import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_HEAVY_WEIGHT;
+import static android.app.ActivityManager.PROCESS_STATE_HOME;
+import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND;
+import static android.app.ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND;
+import static android.app.ActivityManager.PROCESS_STATE_LAST_ACTIVITY;
+import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
+import static android.app.ActivityManager.PROCESS_STATE_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND;
+import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
+
+import static com.android.server.am.psc.OomAdjuster.PERCEPTIBLE_TASK_TIMEOUT_MILLIS;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_VISIBLE;
+
+import android.annotation.NonNull;
+import android.app.ActivityManager;
+import android.app.ActivityManager.ProcessState;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.util.BucketPriorityQueue;
+import android.util.Slog;
+
+import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.am.psc.ProcessGraph.GlobalArgs;
+import com.android.server.am.psc.ProcessGraph.GraphEdge;
+import com.android.server.am.psc.ProcessGraph.GraphNode;
+import com.android.server.am.psc.ProcessGraph.ProcessEdge;
+import com.android.server.am.psc.ProcessGraph.ProcessNode;
+import com.android.server.am.psc.ProcessGraph.ProviderBindingEdge;
+import com.android.server.am.psc.ProcessGraph.ServiceBindingEdge;
+
+import java.util.List;
+import java.util.function.Consumer;
+
+/**
+ * The controller responsible for computing and managing {@link ProcessState} using
+ * the binding-based graph traversal algorithm.
+ *
+ * <p>During calculation:
+ * <ul>
+ *   <li>{@link ActivityManager#PROCESS_STATE_UNKNOWN} represents the <b>null state</b>.
+ *   It indicates that a node's or edge's value hasn't been calculated or has been cleared
+ *   before calculation.</li>
+ *   <li>{@link ActivityManager#MAX_PROCESS_STATE} represents the <b>identity
+ *   element</b> for value aggregation via {@link Math#min(int, int)}. A node's process state is
+ *   determined by the smallest value (highest priority) among its incoming edges.</li>
+ * </ul>
+ */
+@RavenwoodKeepWholeClass
+final class ProcStateController {
+    private static final String TAG = "ProcStateController";
+
+    /** The global state required for process state evaluation. */
+    private final @NonNull GlobalArgs mGlobalArgs;
+    private final BucketPriorityQueue<GraphEdge> mEdgeQueue =
+            new BucketPriorityQueue<>(MAX_PROCESS_STATE);
+
+    ProcStateController(@NonNull GlobalArgs globalArgs) {
+        mGlobalArgs = globalArgs;
+    }
+
+    /**
+     * Performs a full update of process states for all processes in the system.
+     *
+     * <p>This method initiates a system-wide traversal starting from the root {@code systemNode}.
+     * It resets the state of all directly reachable nodes and propagates the most important
+     * states through the process graph using a Dijkstra-like algorithm.
+     *
+     * <p>The caller is responsible for updating {@link #mGlobalArgs} before calling this method.
+     *
+     * @param systemNode The root node representing the system from which traversal begins.
+     */
+    void fullUpdate(@NonNull GraphNode systemNode) {
+        if (!mEdgeQueue.isEmpty()) {
+            Slog.wtf(TAG, "mEdgeQueue is not empty before fullUpdate, dropping stale edges.");
+            mEdgeQueue.clear();
+        }
+
+        // Reset all the nodes, evaluate and enqueue all the ProcessEdges.
+        systemNode.forEachOutgoingEdge(mResetTargetAndEvaluateEdgeConsumer);
+
+        propagate();
+    }
+
+    /**
+     * Performs a partial update of process states for a specific set of graph edges.
+     *
+     * <p>The caller is responsible for updating {@link #mGlobalArgs} before calling this method.
+     *
+     * @param edges          The list of graph edges that have changed and need re-evaluation.
+     * @param reachableNodes The list of nodes that are affected by these changes and need
+     *                       re-computation.
+     */
+    void partialUpdate(@NonNull List<GraphEdge> edges, @NonNull List<ProcessNode> reachableNodes) {
+        // Reset the edges and the reachable nodes.
+        for (int i = edges.size() - 1; i >= 0; i--) {
+            final GraphEdge edge = edges.get(i);
+            edge.resetProcState();
+        }
+        for (int i = reachableNodes.size() - 1; i >= 0; i--) {
+            final ProcessNode node = reachableNodes.get(i);
+            node.setProcState(PROCESS_STATE_UNKNOWN);
+        }
+
+        if (!mEdgeQueue.isEmpty()) {
+            Slog.wtf(TAG, "mEdgeQueue is not empty before partialUpdate, dropping stale edges.");
+            mEdgeQueue.clear();
+        }
+
+        for (int i = reachableNodes.size() - 1; i >= 0; i--) {
+            final ProcessNode node = reachableNodes.get(i);
+            node.forEachIncomingEdge(mEvaluateAndEnqueueEdgeIfFeasibleConsumer);
+        }
+
+        propagate();
+    }
+
+    /**
+     * Propagates process states through the graph using a Dijkstra-like traversal.
+     *
+     * <p>This traversal ensures that each node is assigned the highest priority process state
+     * (lowest numerical value) from its incoming edges.
+     */
+    private void propagate() {
+        while (!mEdgeQueue.isEmpty()) {
+            final GraphEdge edge = mEdgeQueue.remove();
+            final ProcessNode target = edge.getTarget();
+
+            // In Dijkstra algorithm, the first dequeued value must be the best option. So we should
+            // skip the result if the target node is already set.
+            if (target == null || target.getProcState() != PROCESS_STATE_UNKNOWN) {
+                continue;
+            }
+
+            target.setProcState(edge.getProcState());
+            target.forEachOutgoingEdge(mEvaluateAndEnqueueEdgeConsumer);
+        }
+    }
+
+    /**
+     * Resets the target node's cached process state, evaluates the edge's process state,
+     * and adds the edge to the bucket queue for traversal.
+     *
+     * @param edge The graph edge pointing to the node to be reset and evaluated.
+     */
+    private void resetTargetAndEvaluateEdge(@NonNull GraphEdge edge) {
+        final ProcessNode node = edge.getTarget();
+        if (node == null) {
+            return;
+        }
+
+        node.setProcState(PROCESS_STATE_UNKNOWN);
+        evaluateAndEnqueueEdge(edge);
+    }
+    private final Consumer<GraphEdge> mResetTargetAndEvaluateEdgeConsumer =
+            this::resetTargetAndEvaluateEdge;
+
+    /**
+     * Evaluates the edge's process state and adds it to the bucket queue for traversal.
+     *
+     * @param edge The graph edge to be evaluated and enqueued.
+     */
+    private void evaluateAndEnqueueEdge(@NonNull GraphEdge edge) {
+        edge.updateProcState(mGlobalArgs);
+        mEdgeQueue.add(edge, edge.getProcState());
+    }
+    private final Consumer<GraphEdge> mEvaluateAndEnqueueEdgeConsumer =
+            this::evaluateAndEnqueueEdge;
+
+    /**
+     * Evaluates the process state of the edge and enqueues it if the source node has a known
+     * process state.
+     */
+    private void evaluateAndEnqueueEdgeIfFeasible(@NonNull GraphEdge edge) {
+        final GraphNode source = edge.getSource();
+        if (source.getProcState() == PROCESS_STATE_UNKNOWN) {
+            return;
+        }
+
+        if (edge.getProcState() == PROCESS_STATE_UNKNOWN) {
+            edge.updateProcState(mGlobalArgs);
+        }
+        mEdgeQueue.add(edge, edge.getProcState());
+    }
+    private final Consumer<GraphEdge> mEvaluateAndEnqueueEdgeIfFeasibleConsumer =
+            this::evaluateAndEnqueueEdgeIfFeasible;
+
+    /**
+     * Evaluates the {@link ProcessState} propagated from the given {@link ProcessEdge} to
+     * its target.
+     */
+    static @ProcessState int evaluateProcState(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final ProcessNode node = edge.getTarget();
+
+        // LINT.IfChange(evaluateProcState_isProcessNotRunning)
+        if (!node.isProcessRunning()) {
+            return PROCESS_STATE_CACHED_EMPTY;
+        }
+        // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isProcessNotRunning)
+
+        // Evaluate all the policies and return the minimum result.
+        // TODO: b/479360024 - Implement other policies.
+        @ProcessState int result = evaluateTopPolicy(edge, globalArgs);
+        result = Math.min(result, evaluateRunningRemoteAnimationPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateActivityPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateActiveInstrumentationPolicy(edge));
+        result = Math.min(result, evaluateForegroundServicePolicy(edge, globalArgs));
+        result = Math.min(result, evaluateHasExternalProcessHandlePolicy(edge));
+        result = Math.min(result, evaluateHasOverlayUiPolicy(edge));
+        result = Math.min(result, evaluateForceToImportantPolicy(edge));
+        result = Math.min(result, evaluateToastPolicy(edge));
+        result = Math.min(result, evaluateBackupProcessPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateStartRequestedServicePolicy(edge));
+        result = Math.min(result, evaluateHasExecutingServicesPolicy(edge));
+        result = Math.min(result, evaluateReceivingBroadcastPolicy(edge));
+        result = Math.min(result, evaluateHeavyWeightProcessPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateHomeProcessPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateProviderRetainTimePolicy(edge, globalArgs));
+        result = Math.min(result, evaluatePreviousProcessPolicy(edge, globalArgs));
+        result = Math.min(result, evaluateTreatLikeActivityPolicy(edge));
+        result = Math.min(result, evaluateHasClientActivitiesPolicy(edge));
+        result = Math.min(result, evaluateHasRecentTasksPolicy(edge));
+
+        // Running processes should default to at least PROCESS_STATE_CACHED_EMPTY.
+        result = Math.min(result, PROCESS_STATE_CACHED_EMPTY);
+        return result;
+    }
+
+    /**
+     * Evaluates the {@link ProcessState} for the top app policy, which checks if the target
+     * process is the current top application.
+     *
+     * @param edge The process edge being evaluated.
+     * @param globalArgs The global arguments containing the current top app and process state.
+     * @return The process state corresponding to the top application, or
+     *         {@link ActivityManager#MAX_PROCESS_STATE} if the target is not the top application.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateTopPolicy)
+    static @ProcessState int evaluateTopPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        if (edge.getTarget() == globalArgs.getTopAppNode()) {
+            return globalArgs.getProcessStateCurTop();
+        }
+        return MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(
+    //     OomAdjusterImpl.java:computeOomAdjLSP_topAppAndTopState|
+    //     OomAdjusterImpl.java:computeOomAdjLSP_topAppAndTopSleepingState)
+
+    /**
+     * Evaluates the {@link ProcessState} for a process that is running a remote animation.
+     *
+     * <p>Processes running remote animations are prioritized and typically assigned a top-level
+     * process state to ensure smooth performance during transitions.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateRunningRemoteAnimationPolicy)
+    static @ProcessState int evaluateRunningRemoteAnimationPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        if (edge.getTarget().isRunningRemoteAnimation()) {
+            return globalArgs.getProcessStateCurTop();
+        }
+        return MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isRunningRemoteAnimation)
+
+    /**
+     * Evaluates the {@link ProcessState} for a process that has activities.
+     *
+     * <p>The process state is determined based on the visibility and status of its activities.
+     *
+     * @param edge The process edge being evaluated.
+     * @param globalArgs The global arguments containing current time and top process state.
+     * @return The evaluated {@link ProcessState}.
+     */
+    @VisibleForTesting
+    static @ProcessState int evaluateActivityPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final ProcessNode node = edge.getTarget();
+        final @ProcessState int processStateCurTop = globalArgs.getProcessStateCurTop();
+        final long nowMs = globalArgs.getNowMs();
+
+        // LINT.IfChange(ProcessEdge_evaluateActivityPolicy_HasActivities)
+        if (!node.getHasActivities() || node == globalArgs.getTopAppNode()) {
+            return MAX_PROCESS_STATE;
+        }
+        // LINT.ThenChange(
+        //     OomAdjusterImpl.java:computeOomAdjLSP_getHasActivities)
+
+        final int flags = node.getActivityStateFlags();
+
+        // Visible activity.
+        // LINT.IfChange(ProcessEdge_evaluateActivityPolicy_VisibleActivity)
+        if ((flags & ACTIVITY_STATE_FLAG_IS_VISIBLE) != 0) {
+            return processStateCurTop;
+        }
+        // LINT.ThenChange(
+        //     OomAdjuster.java:computeOomAdjFromActivitiesIfNecessary_VisibleActivity|
+        //     OomAdjuster.java:onVisibleActivity_ProcState)
+
+        // Paused activity.
+        // LINT.IfChange(ProcessEdge_evaluateActivityPolicy_PausedActivity)
+        if ((flags & ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED) != 0) {
+            return processStateCurTop;
+        }
+        // LINT.ThenChange(
+        //     OomAdjuster.java:computeOomAdjFromActivitiesIfNecessary_PausedActivity|
+        //     OomAdjuster.java:onPausedActivity_ProcState)
+
+        // Stopping activity.
+        // LINT.IfChange(ProcessEdge_evaluateActivityPolicy_StoppingActivity)
+        if ((flags & ACTIVITY_STATE_FLAG_IS_STOPPING) != 0) {
+            if ((flags & ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING) == 0) {
+                return PROCESS_STATE_LAST_ACTIVITY;
+            }
+            return MAX_PROCESS_STATE;
+        }
+        // LINT.ThenChange(
+        //     OomAdjuster.java:computeOomAdjFromActivitiesIfNecessary_StoppingActivity|
+        //     OomAdjuster.java:onStoppingActivity_ProcState)
+
+        // The process with activities that are not visible, paused, or stopping.
+        // LINT.IfChange(ProcessEdge_evaluateActivityPolicy_OtherActivity)
+        final long perceptibleTaskStoppedTimeMillis = node.getPerceptibleTaskStoppedTimeMillis();
+        if (perceptibleTaskStoppedTimeMillis >= 0) {
+            if (nowMs - perceptibleTaskStoppedTimeMillis < PERCEPTIBLE_TASK_TIMEOUT_MILLIS) {
+                // TODO: b/485393520 - Schedule a follow-up update to downgrade to
+                //                     PROCESS_STATE_LAST_ACTIVITY after
+                //                     PERCEPTIBLE_TASK_TIMEOUT_MILLIS.
+                return PROCESS_STATE_IMPORTANT_BACKGROUND;
+            }
+            return PROCESS_STATE_LAST_ACTIVITY;
+        }
+        return PROCESS_STATE_CACHED_ACTIVITY;
+        // LINT.ThenChange(
+        //     OomAdjuster.java:computeOomAdjFromActivitiesIfNecessary_OtherActivity|
+        //     OomAdjuster.java:onOtherActivity)
+    }
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process has active
+     * instrumentation.
+     *
+     * @param edge The process edge being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_FOREGROUND_SERVICE} if the process has active
+     *         instrumentation, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateActiveInstrumentationPolicy)
+    static @ProcessState int evaluateActiveInstrumentationPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasActiveInstrumentation()
+                ? PROCESS_STATE_FOREGROUND_SERVICE
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasActiveInstrumentation)
+
+    /**
+     * Evaluates the {@link ProcessState} based on the foreground service state of the target node.
+     *
+     * <p>This includes:
+     * <ul>
+     *   <li>Regular (non-short) foreground services.</li>
+     *   <li>Short foreground services that have not yet timed out.</li>
+     * </ul>
+     *
+     * @param edge The process edge being evaluated.
+     * @param globalArgs The global arguments containing the current time.
+     * @return {@link ActivityManager#PROCESS_STATE_FOREGROUND_SERVICE} if the process has an active
+     *         foreground service, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateForegroundServicePolicy)
+    static @ProcessState int evaluateForegroundServicePolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final ProcessNode node = edge.getTarget();
+        final long nowMs = globalArgs.getNowMs();
+
+        if (node.hasForegroundServices()
+                && (node.hasNonShortForegroundServices()
+                    || !node.areAllShortForegroundServicesProcstateTimedOut(nowMs))) {
+            return PROCESS_STATE_FOREGROUND_SERVICE;
+        }
+        return MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_foregroundService)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether any content providers in the target
+     * process have any external (non-framework) process handles.
+     *
+     * <p>External process handles represent references to content providers held by non-framework
+     * process. These are tracked directly on the provider record because they lack a corresponding
+     * {@link ProcessRecordInternal} that could be modeled as a standard process-to-process edge in
+     * the graph.
+     *
+     * @param edge The process edge whose target node is being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_IMPORTANT_FOREGROUND} if the target has
+     *         external process handles, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHasExternalProcessHandlePolicy)
+    static @ProcessState int evaluateHasExternalProcessHandlePolicy(@NonNull ProcessEdge edge) {
+        final ProcessNode node = edge.getTarget();
+
+        for (int index = node.getNumberOfProviders() - 1; index >= 0; index--) {
+            if (node.getHasExternalProcessHandles(index)) {
+                return PROCESS_STATE_IMPORTANT_FOREGROUND;
+            }
+        }
+        return MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_getHasExternalProcessHandles)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process has any overlay UI.
+     *
+     * @param edge The process edge whose target node is being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_IMPORTANT_FOREGROUND} if the target has
+     *         overlay UI, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHasOverlayUiPolicy)
+    static @ProcessState int evaluateHasOverlayUiPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasOverlayUi()
+                ? PROCESS_STATE_IMPORTANT_FOREGROUND
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_getHasOverlayUi)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process is forced to the
+     * important state.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateForceToImportantPolicy)
+    static @ProcessState int evaluateForceToImportantPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().isForcedToImportant()
+                ? PROCESS_STATE_TRANSIENT_BACKGROUND
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isForcedToImportant)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process is showing a toast.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateToastPolicy)
+    static @ProcessState int evaluateToastPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().isToastActive()
+                ? PROCESS_STATE_TRANSIENT_BACKGROUND
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_toasts)
+
+    /**
+     * Evaluates the {@link ProcessState} for a backup process.
+     *
+     * @param edge The process edge to evaluate.
+     * @param globalArgs The global arguments for the evaluation.
+     * @return {@link ActivityManager#PROCESS_STATE_BACKUP} if the process is a backup target,
+     *         otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateBackupProcessPolicy)
+    static @ProcessState int evaluateBackupProcessPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        return edge.getTarget().isBackupProcess(globalArgs)
+                ? PROCESS_STATE_BACKUP
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isBackupProcess)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the process has any services that have
+     * been requested to start.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_SERVICE} if at least one service has been
+     *         requested to start, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateStartRequestedServicePolicy)
+    static @ProcessState int evaluateStartRequestedServicePolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasStartedServices()
+                ? PROCESS_STATE_SERVICE
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isStartRequested)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the process is currently executing a
+     * service.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_SERVICE} if the process has executing services,
+     *         otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHasExecutingServicesPolicy)
+    static @ProcessState int evaluateHasExecutingServicesPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasExecutingServices()
+                ? PROCESS_STATE_SERVICE
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasExecutingServices)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the process is receiving a broadcast.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_RECEIVER} if the process is receiving a
+     *         broadcast, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateReceivingBroadcastPolicy)
+    static @ProcessState int evaluateReceivingBroadcastPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().isReceivingBroadcast()
+                ? PROCESS_STATE_RECEIVER
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isReceivingBroadcast)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process is the heavy-weight
+     * process.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @param globalArgs The global arguments containing the OomAdjuster state.
+     * @return {@link ActivityManager#PROCESS_STATE_HEAVY_WEIGHT} if the target is the heavy-weight
+     *         process, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHeavyWeightProcessPolicy)
+    static @ProcessState int evaluateHeavyWeightProcessPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        return edge.getTarget().isHeavyWeightProcess(globalArgs)
+                ? PROCESS_STATE_HEAVY_WEIGHT
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isHeavyWeightProcess)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process is the home process.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @param globalArgs The global arguments containing the OomAdjuster state.
+     * @return {@link ActivityManager#PROCESS_STATE_HOME} if the target is the home process,
+     *         otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHomeProcessPolicy)
+    static @ProcessState int evaluateHomeProcessPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        return edge.getTarget().isHomeProcess(globalArgs)
+                ? PROCESS_STATE_HOME
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isHomeProcess)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process recently hosted a
+     * content provider that is still within its retain time.
+     *
+     * <p>This policy keeps such processes in {@link ActivityManager#PROCESS_STATE_LAST_ACTIVITY}
+     * to prevent them from being immediately killed after their providers are no longer in active
+     * use, allowing for potential reuse in the near future.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @param globalArgs The global arguments containing the current time.
+     * @return {@link ActivityManager#PROCESS_STATE_LAST_ACTIVITY} if the target process hosted
+     *         a content provider within its retain time, otherwise
+     *         {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateProviderRetainTimePolicy)
+    static @ProcessState int evaluateProviderRetainTimePolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        if (edge.getTarget().getProviderRetainTimeMs(globalArgs) > globalArgs.getNowMs()) {
+            // TODO: b/485393520 - Schedule a follow-up update to downgrade the proc state after
+            //                     the provider retain time.
+            return PROCESS_STATE_LAST_ACTIVITY;
+        }
+        return MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_contentProviderRetainTime)
+
+    /**
+     * Evaluates the {@link ProcessState} based on whether the target process is the previous
+     * process.
+     *
+     * <p>The previous process is the one that most recently showed UI to the user. We want to
+     * keep it around more aggressively to provide a better user experience when switching
+     * back to it.
+     *
+     * @param edge The process edge representing the process being evaluated.
+     * @param globalArgs The global arguments containing the OomAdjuster state.
+     * @return {@link ActivityManager#PROCESS_STATE_LAST_ACTIVITY} if the target is the previous
+     *         process and has activities, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluatePreviousProcessPolicy)
+    static @ProcessState int evaluatePreviousProcessPolicy(@NonNull ProcessEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        final ProcessNode node = edge.getTarget();
+        return (node.isPreviousProcess(globalArgs) && node.getHasActivities())
+                ? PROCESS_STATE_LAST_ACTIVITY
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isPreviousProcess)
+
+    /**
+     * Evaluates the "treat like activity" policy for the given process edge.
+     *
+     * <p>This policy allows a process to be treated as if it has an activity, which results
+     * in it being assigned the {@link ActivityManager#PROCESS_STATE_CACHED_ACTIVITY} state.
+     *
+     * @param edge The process edge whose target node is being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_CACHED_ACTIVITY} if the target is marked to be
+     *         treated like an activity, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateTreatLikeActivityPolicy)
+    static @ProcessState int evaluateTreatLikeActivityPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().isTreatLikeActivity()
+                ? PROCESS_STATE_CACHED_ACTIVITY
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_isTreatLikeActivity)
+
+    /**
+     * Evaluates the client activities policy for the given process edge.
+     *
+     * <p>This policy ensures that a process with client activities is assigned the
+     * {@link ActivityManager#PROCESS_STATE_CACHED_ACTIVITY_CLIENT} state.
+     *
+     * @param edge The process edge whose target node is being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_CACHED_ACTIVITY_CLIENT} if the target has
+     *         client activities, otherwise {@link ActivityManager#MAX_PROCESS_STATE}.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHasClientActivitiesPolicy)
+    static @ProcessState int evaluateHasClientActivitiesPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasClientActivities()
+                ? PROCESS_STATE_CACHED_ACTIVITY_CLIENT
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasClientActivities)
+
+    /**
+     * Evaluates the {@link ProcessState} propagated from the given {@link ProcessEdge} to its
+     * target, based on whether the target process has recent tasks.
+     *
+     * @param edge The process edge whose target node is being evaluated.
+     * @return {@link ActivityManager#PROCESS_STATE_CACHED_RECENT} if the target has recent
+     *         tasks, or {@link ActivityManager#MAX_PROCESS_STATE} otherwise.
+     */
+    @VisibleForTesting
+    // LINT.IfChange(ProcessEdge_evaluateHasRecentTasksPolicy)
+    static @ProcessState int evaluateHasRecentTasksPolicy(@NonNull ProcessEdge edge) {
+        return edge.getTarget().hasRecentTasks()
+                ? PROCESS_STATE_CACHED_RECENT
+                : MAX_PROCESS_STATE;
+    }
+    // LINT.ThenChange(OomAdjusterImpl.java:computeOomAdjLSP_hasRecentTasks)
+
+    /**
+     * Evaluates the {@link ProcessState} propagated from the given {@link ServiceBindingEdge} to
+     * its target.
+     */
+    static @ProcessState int evaluateProcState(@NonNull ServiceBindingEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        // TODO: b/479360024 - Implement the method.
+        return MAX_PROCESS_STATE;
+    }
+
+    /**
+     * Evaluates the {@link ProcessState} propagated from the given {@link ProviderBindingEdge} to
+     * its target.
+     */
+    static @ProcessState int evaluateProcState(@NonNull ProviderBindingEdge edge,
+            @NonNull GlobalArgs globalArgs) {
+        // TODO: b/479360024 - Implement the method.
+        return MAX_PROCESS_STATE;
+    }
+}

@@ -28,6 +28,7 @@ import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.shared.settings.data.repository.fakeSystemSettingsRepository
+import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
 import com.android.systemui.statusbar.policy.batteryController
 import com.android.systemui.statusbar.policy.fake
@@ -41,7 +42,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class BatteryViewModelBasedOnSettingTest : SysuiTestCase() {
     val kosmos = testKosmos()
-    val Kosmos.underTest by Kosmos.Fixture { batteryViewModelBasedOnSetting }
+    val Kosmos.underTest by Kosmos.Fixture { batteryViewModelBasedOnSettingFactory.create() }
 
     @Before
     fun setUp() {
@@ -84,7 +85,7 @@ class BatteryViewModelBasedOnSettingTest : SysuiTestCase() {
         kosmos.runTest {
             fakeSystemSettingsRepository.setInt(Settings.System.SHOW_BATTERY_PERCENT, 1)
             batteryController.fake._isPluggedIn = true
-            batteryController.fake._level = 100
+            batteryController.fake._level = BATTERY_FULL
 
             assertThat(underTest.attribution).isEqualTo(BatteryGlyph.Bolt)
         }

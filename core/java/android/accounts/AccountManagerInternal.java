@@ -16,15 +16,15 @@
 
 package android.accounts;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.os.RemoteCallback;
 
 /**
  * Account manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class AccountManagerInternal {
 
     /**

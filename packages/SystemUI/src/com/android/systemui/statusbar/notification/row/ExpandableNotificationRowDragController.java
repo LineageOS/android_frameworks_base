@@ -19,6 +19,8 @@ package com.android.systemui.statusbar.notification.row;
 
 import static android.widget.Toast.LENGTH_SHORT;
 
+import static com.android.wm.shell.shared.draganddrop.DragAndDropConstants.IS_FROM_NOTIFICATION;
+
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -52,9 +54,8 @@ import com.android.systemui.res.R;
 import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shade.ShadeDisplayAware;
 import com.android.systemui.statusbar.CommandQueue;
-import com.android.systemui.statusbar.notification.logging.NotificationPanelLogger;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi;
+import com.android.systemui.statusbar.notification.logging.NotificationPanelLogger;
 
 import javax.inject.Inject;
 
@@ -101,15 +102,11 @@ public class ExpandableNotificationRowDragController {
             enr = (ExpandableNotificationRow) view;
         }
 
-        if (NotificationBundleUi.isEnabled()) {
-            if (!enr.getEntryAdapter().canDragAndDrop()) {
-                return;
-            }
+        if (!enr.getEntryAdapter().canDragAndDrop()) {
+            return;
         }
 
-        StatusBarNotification sn = NotificationBundleUi.isEnabled()
-                ? enr.getEntryAdapter().getSbn()
-                : enr.getEntryLegacy().getSbn();
+        StatusBarNotification sn = enr.getEntryAdapter().getSbn();
         Notification notification = sn.getNotification();
         final PendingIntent contentIntent = notification.contentIntent != null
                 ? notification.contentIntent
@@ -138,6 +135,7 @@ public class ExpandableNotificationRowDragController {
         ClipData.Item item = new ClipData.Item(dragIntent);
         InstanceId instanceId = new InstanceIdSequence(Integer.MAX_VALUE).newInstanceId();
         item.getIntent().putExtra(ClipDescription.EXTRA_LOGGING_INSTANCE_ID, instanceId);
+        item.getIntent().putExtra(IS_FROM_NOTIFICATION, true);
         ClipData dragData = new ClipData(clipDescription, item);
         View.DragShadowBuilder myShadow = new View.DragShadowBuilder(snapshot);
         view.setOnDragListener(getDraggedViewDragListener());
@@ -146,14 +144,10 @@ public class ExpandableNotificationRowDragController {
         if (result) {
             Log.d(TAG, "Starting drag from notification view=" + view);
             // Log notification drag only if it succeeds
-            if (NotificationBundleUi.isEnabled()) {
-                mNotificationPanelLogger.logNotificationDrag(enr.getEntryAdapter());
-            } else {
-                mNotificationPanelLogger.logNotificationDrag(enr.getEntryLegacy());
-            }
+            mNotificationPanelLogger.logNotificationDrag(enr.getEntryAdapter());
             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
             if (enr.isPinned()) {
-                mHeadsUpManager.releaseAllImmediately();
+                mHeadsUpManager.releaseAllImmediately("ExpandableNotificationRowDragController");
             } else {
                 dismissShade();
             }

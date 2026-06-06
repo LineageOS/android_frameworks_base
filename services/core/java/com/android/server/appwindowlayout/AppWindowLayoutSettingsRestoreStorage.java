@@ -17,6 +17,7 @@ package com.android.server.appwindowlayout;
 
 import static android.content.pm.PackageManager.USER_MIN_ASPECT_RATIO_UNSET;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.content.Context;
@@ -37,16 +38,12 @@ import java.time.InstantSource;
  *
  * <p>This class uses SharedPreferences to preserve data. Only non-committed data is held in the
  * storage. Any stored data waiting for apps to be installed will be deleted after 7 days.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class AppWindowLayoutSettingsRestoreStorage {
     private static final String TAG = "AppWinLayoutSetStorage";
 
-    // TODO(b/414361710): Consider joining this class implementation with the Settings app
-    //  UserAspectRatioRestoreStorage, or removing the Settings class implementation if it is not
-    //  needed after restoreUserAspectRatioSettingsUsingService flag is launched.
     @VisibleForTesting
     static final String ASPECT_RATIO_STAGED_DATA_PREFS = "AspectRatioStagedDataPrefs.xml";
     // Storage for commit time, to be able to clean up after expiry date.

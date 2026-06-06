@@ -36,6 +36,8 @@ import android.content.pm.PackageInfo;
 import android.os.Build;
 import android.os.Message;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
@@ -394,6 +396,39 @@ public class PerformUnifiedRestoreTaskTest {
         boolean eligibilityCriteria = mRestoreTask.isPackageEligibleForVToURestore(testPackageInfo);
 
         assertFalse(eligibilityCriteria);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_ENABLE_SKIP_RESTORE_FINISHED_WHEN_NULL_AGENT})
+    public void restoreFinished_nullAgent_skipFlagOn_doesNotThrow() throws Exception {
+        setupForRestoreKeyValueState(BackupTransport.TRANSPORT_ERROR);
+        PackageInfo testPackageInfo = new PackageInfo();
+        testPackageInfo.packageName = "test.package.name";
+        mRestoreTask.setCurrentPackageForTesting(testPackageInfo);
+        mRestoreTask.setStateDirForTesting(mContext.getCacheDir());
+        mRestoreTask.initiateOneRestoreForTesting(testPackageInfo, 0L);
+
+        mRestoreTask.restoreFinished();
+
+        assertEquals(
+                UnifiedRestoreState.RUNNING_QUEUE,
+                mRestoreTask.getCurrentUnifiedRestoreStateForTesting());
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_ENABLE_SKIP_RESTORE_FINISHED_WHEN_NULL_AGENT})
+    public void restoreFinished_nullAgent_skipFlagOff_callsCleanupAfterFailure() throws Exception {
+        setupForRestoreKeyValueState(BackupTransport.TRANSPORT_ERROR);
+        PackageInfo testPackageInfo = new PackageInfo();
+        testPackageInfo.packageName = "test.package.name";
+        mRestoreTask.setCurrentPackageForTesting(testPackageInfo);
+        mRestoreTask.setStateDirForTesting(mContext.getCacheDir());
+        mRestoreTask.initiateOneRestoreForTesting(testPackageInfo, 0L);
+
+        mRestoreTask.restoreFinished();
+
+        verify(mBackupManagerService)
+                .clearApplicationDataAfterRestoreFailure(eq(testPackageInfo.packageName));
     }
 
     private void setupForRestoreKeyValueState(int transportStatus)

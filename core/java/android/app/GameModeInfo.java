@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -47,8 +48,6 @@ import java.util.Map;
  *   android:allowGameFpsOverride="false"
  * />
  * }</pre>
- *
- * @hide
  */
 @SystemApi
 public final class GameModeInfo implements Parcelable {
@@ -67,8 +66,6 @@ public final class GameModeInfo implements Parcelable {
 
     /**
      * Builder for {@link GameModeInfo}.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
@@ -174,7 +171,7 @@ public final class GameModeInfo implements Parcelable {
         mConfigMap = configMap;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public GameModeInfo(Parcel in) {
         mActiveGameMode = in.readInt();

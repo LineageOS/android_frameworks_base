@@ -31,8 +31,6 @@ import com.android.internal.util.Preconditions;
  * A class contains parameters to convert from current GNSS time to UTC time.
  *
  * <p>This is defined in RINEX 3.05 "TIME SYSTEM CORR" in table A5.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

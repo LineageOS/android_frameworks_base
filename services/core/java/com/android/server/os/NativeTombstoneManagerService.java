@@ -16,6 +16,7 @@
 
 package com.android.server.os;
 
+import android.annotation.Hide;
 import android.content.Context;
 
 import com.android.server.LocalServices;
@@ -23,9 +24,8 @@ import com.android.server.SystemService;
 
 /**
  * Service that tracks and manages native tombstones.
- *
- * @hide
  */
+@Hide
 public class NativeTombstoneManagerService extends SystemService {
     private static final String TAG = "NativeTombstoneManagerService";
 

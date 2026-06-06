@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -33,13 +34,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for DVBC.
- *
- * @hide
  */
 @SystemApi
 public class DvbcFrontendSettings extends FrontendSettings {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "MODULATION_",
             value = {MODULATION_UNDEFINED, MODULATION_AUTO, MODULATION_MOD_16QAM,
                     MODULATION_MOD_32QAM, MODULATION_MOD_64QAM, MODULATION_MOD_128QAM,
@@ -76,7 +75,7 @@ public class DvbcFrontendSettings extends FrontendSettings {
      */
     public static final int MODULATION_MOD_256QAM = FrontendDvbcModulation.MOD_256QAM;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "OUTER_FEC_",
             value = {OUTER_FEC_UNDEFINED, OUTER_FEC_OUTER_FEC_NONE, OUTER_FEC_OUTER_FEC_RS})
@@ -96,7 +95,7 @@ public class DvbcFrontendSettings extends FrontendSettings {
     public static final int OUTER_FEC_OUTER_FEC_RS = FrontendDvbcOuterFec.OUTER_FEC_RS;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "ANNEX_",
             value = {ANNEX_UNDEFINED, ANNEX_A, ANNEX_B, ANNEX_C})
     @Retention(RetentionPolicy.SOURCE)
@@ -122,8 +121,8 @@ public class DvbcFrontendSettings extends FrontendSettings {
 
     /**
      * @deprecated Use the {@code FrontendSpectralInversion} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @IntDef(prefix = "SPECTRAL_INVERSION_",
             value = {SPECTRAL_INVERSION_UNDEFINED, SPECTRAL_INVERSION_NORMAL,
@@ -156,7 +155,7 @@ public class DvbcFrontendSettings extends FrontendSettings {
     public static final int SPECTRAL_INVERSION_INVERTED =
             android.hardware.tv.tuner.FrontendSpectralInversion.INVERTED;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TIME_INTERLEAVE_MODE_",
             value = {TIME_INTERLEAVE_MODE_UNDEFINED, TIME_INTERLEAVE_MODE_AUTO,
                     TIME_INTERLEAVE_MODE_128_1_0, TIME_INTERLEAVE_MODE_128_1_1,
@@ -222,7 +221,7 @@ public class DvbcFrontendSettings extends FrontendSettings {
     public static final int TIME_INTERLEAVE_MODE_128_4 =
             FrontendCableTimeInterleaveMode.INTERLEAVING_128_4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "BANDWIDTH_",
             value = {BANDWIDTH_UNDEFINED, BANDWIDTH_5MHZ, BANDWIDTH_6MHZ, BANDWIDTH_7MHZ,
                     BANDWIDTH_8MHZ})

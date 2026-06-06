@@ -16,6 +16,7 @@
 
 package com.android.server;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -27,6 +28,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.os.Environment;
 import android.os.SystemClock;
+import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.util.ArraySet;
@@ -41,6 +43,7 @@ import com.android.internal.util.Preconditions;
 import com.android.server.SystemService.TargetUser;
 import com.android.server.SystemService.UserCompletedEventType;
 import com.android.server.am.EventLogTags;
+import com.android.server.flags.Flags;
 import com.android.server.pm.ApexManager;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.utils.TimingsTraceAndSlog;
@@ -62,14 +65,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
  * Manages creating, starting, and other lifecycle events of
  * {@link com.android.server.SystemService system services}.
- *
- * {@hide}
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepPartialClass
 @android.ravenwood.annotation.RavenwoodKeepStaticInitializer
 public final class SystemServiceManager implements Dumpable {
@@ -292,6 +295,13 @@ public final class SystemServiceManager implements Dumpable {
         mServices = Collections.unmodifiableList(mServices);
     }
 
+    @android.ravenwood.annotation.RavenwoodKeep
+    private boolean parallelOnBootPhaseEnabled() {
+        return Flags.parallelizeOnbootphase()
+                && !SystemProperties.getBoolean(
+                    "ro.system_settings.service.disable_parallelize_onbootphase", false);
+    }
+
     /**
      * Starts the specified boot phase for all system services that have been started up to
      * this point.
@@ -310,8 +320,17 @@ public final class SystemServiceManager implements Dumpable {
         try {
             t.traceBegin("OnBootPhase_" + phase);
             final int serviceLen = mServices.size();
+            ArrayList<SystemService> serialServices = new ArrayList<>();
+            ArrayList<SystemService> parallelServices = new ArrayList<>();
             for (int i = 0; i < serviceLen; i++) {
                 final SystemService service = mServices.get(i);
+                if (!parallelOnBootPhaseEnabled() || service.getBootPhaseSerial(mCurrentPhase)) {
+                    serialServices.add(service);
+                } else {
+                    parallelServices.add(service);
+                }
+            }
+            for (final SystemService service : serialServices) {
                 long time = SystemClock.elapsedRealtime();
                 t.traceBegin("OnBootPhase_" + phase + "_" + service.getClass().getName());
                 try {
@@ -324,6 +343,32 @@ public final class SystemServiceManager implements Dumpable {
                 }
                 warnIfTooLong(SystemClock.elapsedRealtime() - time, service, "onBootPhase");
                 t.traceEnd();
+            }
+
+            if (parallelOnBootPhaseEnabled()) {
+                final Future[] futures = new Future[parallelServices.size()];
+                for (int i = 0; i < parallelServices.size(); i++) {
+                    final SystemService service = parallelServices.get(i);
+                    futures[i] = SystemServerInitThreadPool.submit(() -> {
+                        long time = SystemClock.elapsedRealtime();
+                        try {
+                            service.onBootPhase(mCurrentPhase);
+                        } catch (Exception ex) {
+                            throw new RuntimeException("Failed to boot service "
+                                    + service.getClass().getName()
+                                    + ": onBootPhase threw an exception during phase "
+                                    + mCurrentPhase, ex);
+                        }
+                        warnIfTooLong(SystemClock.elapsedRealtime() - time, service, "onBootPhase");
+                    }, "OnBootPhase_" + phase + "_" + service.getClass().getName());
+                }
+                for (int i = 0; i < futures.length; i++) {
+                    try {
+                        futures[i].get();
+                    } catch (Exception e) {
+                        throw new RuntimeException(e);
+                    }
+                }
             }
         } finally {
             t.traceEnd();

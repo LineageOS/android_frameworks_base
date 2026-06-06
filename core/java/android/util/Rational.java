@@ -17,6 +17,7 @@ package android.util;
 
 import static com.android.internal.util.Preconditions.checkNotNull;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -281,8 +282,8 @@ public final class Rational extends Number implements Comparable<Rational> {
      * <p>Convert to a floating point representation.</p>
      *
      * @return The floating point representation of this rational number.
-     * @hide
      */
+    @Hide
     public float toFloat() {
         // TODO: remove this duplicate function (used in CTS and the shim)
         return floatValue();
@@ -308,8 +309,8 @@ public final class Rational extends Number implements Comparable<Rational> {
      * @param denominator the denominator in a fraction
      *
      * @return An int value representing the gcd. Always positive.
-     * @hide
      */
+    @Hide
     public static int gcd(int numerator, int denominator) {
         /*
          * Non-recursive implementation of Euclid's algorithm:

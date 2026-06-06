@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -25,9 +26,8 @@ import java.util.List;
  * Marker interface for a class which can have an {@link AttributionSource}
  * assigned to it; these are typically {@link android.os.Parcelable} classes
  * which need to be updated after crossing Binder transaction boundaries.
- *
- * @hide
  */
+@Hide
 public interface Attributable {
     void setAttributionSource(@NonNull AttributionSource attributionSource);
 

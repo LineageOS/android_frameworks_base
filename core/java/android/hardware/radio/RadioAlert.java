@@ -18,6 +18,7 @@ package android.hardware.radio;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -38,7 +39,6 @@ import java.util.Objects;
  *
  * <p>Alert message can be sent from a radio station of technologies such as HD radio to
  * the radio users for some emergency events (see ITU-T X.1303 bis for more info).
- * @hide
  */
 @FlaggedApi(Flags.FLAG_HD_RADIO_EMERGENCY_ALERT_SYSTEM)
 @SystemApi
@@ -63,9 +63,8 @@ public final class RadioAlert implements Parcelable {
      * The status of the alert message.
      *
      * <p>Status is the appropriate handling of the alert message.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "STATUS_" }, value = {
             STATUS_ACTUAL,
             STATUS_EXERCISE,
@@ -93,9 +92,8 @@ public final class RadioAlert implements Parcelable {
      * The emergency alert message type.
      *
      * <p>The message type indicates the emergency alert message nature.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "MESSAGE_TYPE_" }, value = {
             MESSAGE_TYPE_ALERT,
             MESSAGE_TYPE_UPDATE,
@@ -167,9 +165,8 @@ public final class RadioAlert implements Parcelable {
 
     /**
      * The category of the subject event of the emergency alert message.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "CATEGORY_" }, value = {
             CATEGORY_GEO,
             CATEGORY_MET,
@@ -214,9 +211,8 @@ public final class RadioAlert implements Parcelable {
 
     /**
      * The urgency of the subject event of the emergency alert message.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "URGENCY_" }, value = {
             URGENCY_IMMEDIATE,
             URGENCY_EXPECTED,
@@ -254,9 +250,8 @@ public final class RadioAlert implements Parcelable {
 
     /**
      * The severity of the subject event of the emergency alert message.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "SEVERITY_" }, value = {
             SEVERITY_EXTREME,
             SEVERITY_SEVERE,
@@ -294,9 +289,8 @@ public final class RadioAlert implements Parcelable {
 
     /**
      * The certainty of the subject event of the emergency alert message.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "CERTAINTY_" }, value = {
             CERTAINTY_OBSERVED,
             CERTAINTY_LIKELY,
@@ -317,9 +311,8 @@ public final class RadioAlert implements Parcelable {
          *
          * @param valueName Name of geocode value.
          * @param value Value of geocode.
-         *
-         * @hide
          */
+        @Hide
         public Geocode(@NonNull String valueName, @NonNull String value) {
             mValueName = Objects.requireNonNull(valueName, "Geocode value name can not be null");
             mValue = Objects.requireNonNull(value, "Geocode value can not be null");
@@ -411,9 +404,8 @@ public final class RadioAlert implements Parcelable {
          *
          * @param latitude Latitude of the coordinate
          * @param longitude Longitude of the coordinate
-         *
-         * @hide
          */
+        @Hide
         public Coordinate(double latitude, double longitude) {
             if (latitude < -90.0 || latitude > 90.0) {
                 throw new IllegalArgumentException("Latitude value should be between -90 and 90");
@@ -505,9 +497,8 @@ public final class RadioAlert implements Parcelable {
          * Constructor of polygon.
          *
          * @param coordinates Coordinates the polygon is composed of
-         *
-         * @hide
          */
+        @Hide
         public Polygon(@NonNull List<Coordinate> coordinates) {
             Objects.requireNonNull(coordinates, "Coordinates can not be null");
             if (coordinates.size() < 4) {
@@ -593,9 +584,8 @@ public final class RadioAlert implements Parcelable {
          *
          * @param polygons Polygons used in alert area
          * @param geocodes Geocodes used in alert area
-         *
-         * @hide
          */
+        @Hide
         public AlertArea(@NonNull List<Polygon> polygons, @NonNull List<Geocode> geocodes) {
             mPolygons = Objects.requireNonNull(polygons, "Polygons can not be null");
             mGeocodes = Objects.requireNonNull(geocodes, "Geocodes can not be null");
@@ -698,8 +688,8 @@ public final class RadioAlert implements Parcelable {
          * @param areaList The array of geographic areas to which the alert info segment in which
          *                 it appears applies
          * @param language The optional language field of the alert info
-         * @hide
          */
+        @Hide
         public AlertInfo(@NonNull int[] categories, @AlertUrgency int urgency,
                 @AlertSeverity int severity, @AlertCertainty int certainty,
                 String textualMessage, @NonNull List<AlertArea> areaList,
@@ -887,8 +877,8 @@ public final class RadioAlert implements Parcelable {
      * @param status Status of alert message
      * @param messageType Message type of alert message
      * @param infoList List of alert info
-     * @hide
      */
+    @Hide
     public RadioAlert(@AlertStatus int status, @AlertMessageType int messageType,
             @NonNull List<AlertInfo> infoList) {
         mStatus = status;

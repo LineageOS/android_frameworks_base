@@ -80,9 +80,10 @@ public class PipParamsChangedForwarder {
     /**
      * Call to notify all listeners of the changed app actions or close action.
      */
-    public void notifyActionsChanged(List<RemoteAction> actions, RemoteAction closeAction) {
+    public void notifyActionsChanged(List<RemoteAction> actions, RemoteAction closeAction,
+            RemoteAction primaryAction) {
         for (PipParamsChangedCallback listener : mPipParamsChangedListeners) {
-            listener.onActionsChanged(actions, closeAction);
+            listener.onActionsChanged(actions, closeAction, primaryAction);
         }
     }
 
@@ -105,9 +106,10 @@ public class PipParamsChangedForwarder {
         }
 
         /**
-         * Called if either the actions or the close action changed.
+         * Called if either the actions, the close action, or the primary action changed.
          */
-        default void onActionsChanged(List<RemoteAction> actions, RemoteAction closeAction) {
+        default void onActionsChanged(List<RemoteAction> actions, RemoteAction closeAction,
+                RemoteAction primaryAction) {
         }
 
         /**

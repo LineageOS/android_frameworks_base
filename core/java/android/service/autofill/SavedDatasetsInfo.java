@@ -16,6 +16,7 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
@@ -73,7 +74,7 @@ public final class SavedDatasetsInfo {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @StringDef(prefix = "TYPE_", value = {
         TYPE_OTHER,
         TYPE_PASSWORDS

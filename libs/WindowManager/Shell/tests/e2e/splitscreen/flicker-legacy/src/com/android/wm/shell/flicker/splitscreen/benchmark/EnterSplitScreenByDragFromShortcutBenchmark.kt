@@ -17,10 +17,10 @@
 package com.android.wm.shell.flicker.splitscreen.benchmark
 
 import android.tools.NavBar
-import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
+import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import androidx.test.filters.RequiresDevice
 import com.android.wm.shell.flicker.utils.SplitScreenUtils
 import org.junit.After
@@ -35,17 +35,16 @@ import org.junit.runners.Parameterized
 @RunWith(Parameterized::class)
 @Parameterized.UseParametersRunnerFactory(FlickerParametersRunnerFactory::class)
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
-abstract class EnterSplitScreenByDragFromShortcutBenchmark(
-    override val flicker: FlickerTest
-) : SplitScreenBase(flicker) {
+abstract class EnterSplitScreenByDragFromShortcutBenchmark(override val flicker: FlickerTest) :
+    SplitScreenBase(flicker) {
     @Before
     fun before() {
-        Assume.assumeTrue(tapl.isTablet)
+        Assume.assumeTrue(tapl.launcherProcessInfo.isLargeScreen)
     }
 
     @After
     fun after() {
-        tapl.enableBlockTimeout(false)
+        tapl.launcherProcessInfo.enableBlockTimeout(false)
     }
 
     protected val thisTransition: FlickerBuilder.() -> Unit = {
@@ -53,10 +52,10 @@ abstract class EnterSplitScreenByDragFromShortcutBenchmark(
             tapl.goHome()
             SplitScreenUtils.createShortcutOnHotseatIfNotExist(tapl, secondaryApp.appName)
             primaryApp.launchViaIntent(wmHelper)
-            tapl.enableBlockTimeout(true)
+            tapl.launcherProcessInfo.enableBlockTimeout(true)
         }
         transitions {
-            tapl.showTaskbarIfHidden()
+            tapl.launcherProcessInfo.showTaskbarIfHidden()
             tapl.launchedAppState.taskbar
                 .getAppIcon(secondaryApp.appName)
                 .openDeepShortcutMenu()

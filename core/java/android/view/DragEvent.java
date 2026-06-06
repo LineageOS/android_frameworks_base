@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ClipData;
 import android.content.ClipDescription;
@@ -168,6 +169,11 @@ public class DragEvent implements Parcelable {
      */
     private int mFlags;
 
+    @InputDevice.Source
+    private int mInputSource;
+    @KeyEvent.MetaState
+    private int mMetaState;
+
     private DragEvent mNext;
     private RuntimeException mRecycledLocation;
     private boolean mRecycled;
@@ -303,7 +309,8 @@ public class DragEvent implements Parcelable {
     }
 
     private void init(int action, float x, float y, float offsetX, float offsetY, int displayId,
-            int flags, ClipDescription description, ClipData data, SurfaceControl dragSurface,
+            int flags, @InputDevice.Source int inputSource, @KeyEvent.MetaState int metaState,
+            ClipDescription description, ClipData data, SurfaceControl dragSurface,
             IDragAndDropPermissions dragAndDropPermissions, Object localState, boolean result) {
         mAction = action;
         mX = x;
@@ -312,6 +319,8 @@ public class DragEvent implements Parcelable {
         mOffsetY = offsetY;
         mDisplayId = displayId;
         mFlags = flags;
+        mInputSource = inputSource;
+        mMetaState = metaState;
         mClipDescription = description;
         mClipData = data;
         mDragSurface = dragSurface;
@@ -321,20 +330,20 @@ public class DragEvent implements Parcelable {
     }
 
     static DragEvent obtain() {
-        return DragEvent.obtain(0, 0f, 0f, 0f, 0f, 0, 0, null, null, null, null, null, false);
+        return DragEvent.obtain(0, 0f, 0f, 0f, 0f, 0, 0, 0, 0, null, null, null, null, null, false);
     }
 
-    /** @hide */
+    @Hide
     public static DragEvent obtain(int action, float x, float y, float offsetX, float offsetY,
-            int displayId, int flags, Object localState, ClipDescription description, ClipData data,
-            SurfaceControl dragSurface, IDragAndDropPermissions dragAndDropPermissions,
-            boolean result) {
+            int displayId, int flags, int inputSource, int metaState, Object localState,
+            ClipDescription description, ClipData data, SurfaceControl dragSurface,
+            IDragAndDropPermissions dragAndDropPermissions, boolean result) {
         final DragEvent ev;
         synchronized (gRecyclerLock) {
             if (gRecyclerTop == null) {
                 ev = new DragEvent();
-                ev.init(action, x, y, offsetX, offsetY, displayId, flags, description, data,
-                        dragSurface, dragAndDropPermissions, localState, result);
+                ev.init(action, x, y, offsetX, offsetY, displayId, flags, inputSource, metaState,
+                        description, data, dragSurface, dragAndDropPermissions, localState, result);
                 return ev;
             }
             ev = gRecyclerTop;
@@ -345,19 +354,19 @@ public class DragEvent implements Parcelable {
         ev.mRecycled = false;
         ev.mNext = null;
 
-        ev.init(action, x, y, offsetX, offsetY, displayId, flags, description, data, dragSurface,
-                dragAndDropPermissions, localState, result);
+        ev.init(action, x, y, offsetX, offsetY, displayId, flags, inputSource, metaState,
+                description, data, dragSurface, dragAndDropPermissions, localState, result);
 
         return ev;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static DragEvent obtain(DragEvent source) {
         return obtain(source.mAction, source.mX, source.mY, source.mOffsetX, source.mOffsetY,
-                source.mDisplayId, source.mFlags, source.mLocalState, source.mClipDescription,
-                source.mClipData, source.mDragSurface, source.mDragAndDropPermissions,
-                source.mDragResult);
+                source.mDisplayId, source.mFlags, source.mInputSource, source.mMetaState,
+                source.mLocalState, source.mClipDescription, source.mClipData, source.mDragSurface,
+                source.mDragAndDropPermissions, source.mDragResult);
     }
 
     /**
@@ -395,17 +404,43 @@ public class DragEvent implements Parcelable {
         return mY;
     }
 
-    /** @hide */
+    /**
+     * Gets the source of the drag event.
+     *
+     * @return The input source or {@link InputDevice#SOURCE_UNKNOWN} if unknown.
+     * @see InputEvent#getSource()
+     */
+    @Hide
+    @InputDevice.Source
+    public int getInputSource() {
+        return mInputSource;
+    }
+
+    /**
+     * Gets the state of the modifier keys (e.g., Shift, Ctrl, Alt) as of the
+     * most recent drag location update. The state is derived from the
+     * underlying motion events that drive the drag.
+     *
+     * @return The meta key state, as a combination of {@code KeyEvent#META_} flags.
+     * @see MotionEvent#getMetaState()
+     */
+    @Hide
+    @KeyEvent.MetaState
+    public int getMetaState() {
+        return mMetaState;
+    }
+
+    @Hide
     public float getOffsetX() {
         return mOffsetX;
     }
 
-    /** @hide */
+    @Hide
     public float getOffsetY() {
         return mOffsetY;
     }
 
-    /** @hide */
+    @Hide
     public int getDisplayId() {
         return mDisplayId;
     }
@@ -438,17 +473,17 @@ public class DragEvent implements Parcelable {
         return mClipDescription;
     }
 
-    /** @hide */
+    @Hide
     public SurfaceControl getDragSurface() {
         return mDragSurface;
     }
 
-    /** @hide */
+    @Hide
     public int getDragFlags() {
         return mFlags;
     }
 
-    /** @hide */
+    @Hide
     public IDragAndDropPermissions getDragAndDropPermissions() {
         return mDragAndDropPermissions;
     }
@@ -502,9 +537,8 @@ public class DragEvent implements Parcelable {
     /**
      * Recycle the DragEvent, to be re-used by a later caller.  After calling
      * this function you must never touch the event again.
-     *
-     * @hide
      */
+    @Hide
     public final void recycle() {
         // Ensure recycle is only called once!
         if (TRACK_RECYCLED_LOCATION) {
@@ -541,8 +575,8 @@ public class DragEvent implements Parcelable {
      * @param action The action.
      * @return The symbolic name of the specified action.
      * @see #getAction()
-     * @hide
      */
+    @Hide
     public static String actionToString(int action) {
         switch (action) {
             case ACTION_DRAG_STARTED:
@@ -569,9 +603,9 @@ public class DragEvent implements Parcelable {
     @Override
     public String toString() {
         return "DragEvent{" + Integer.toHexString(System.identityHashCode(this))
-        + " action=" + mAction + " @ (" + mX + ", " + mY + ") desc=" + mClipDescription
-        + " data=" + mClipData + " local=" + mLocalState + " result=" + mDragResult
-        + "}";
+                + " action=" + mAction + " @ (" + mX + ", " + mY + ") desc=" + mClipDescription
+                + " data=" + mClipData + " local=" + mLocalState + " result=" + mDragResult
+                + " inputSource=" + mInputSource + " metaState=" + mMetaState + "}";
     }
 
     /* Parcelable interface */
@@ -598,6 +632,8 @@ public class DragEvent implements Parcelable {
         dest.writeFloat(mOffsetY);
         dest.writeInt(mDisplayId);
         dest.writeInt(mFlags);
+        dest.writeInt(mInputSource);
+        dest.writeInt(mMetaState);
         dest.writeInt(mDragResult ? 1 : 0);
         if (mClipData == null) {
             dest.writeInt(0);
@@ -639,6 +675,8 @@ public class DragEvent implements Parcelable {
             event.mOffsetY = in.readFloat();
             event.mDisplayId = in.readInt();
             event.mFlags = in.readInt();
+            event.mInputSource = in.readInt();
+            event.mMetaState = in.readInt();
             event.mDragResult = (in.readInt() != 0);
             if (in.readInt() != 0) {
                 event.mClipData = ClipData.CREATOR.createFromParcel(in);

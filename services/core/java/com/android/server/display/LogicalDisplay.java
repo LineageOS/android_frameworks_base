@@ -16,17 +16,27 @@
 
 package com.android.server.display;
 
+import static android.view.Display.Mode.FLAG_ANISOTROPY_CORRECTION;
+import static android.view.Display.Mode.FLAG_SIZE_OVERRIDE;
+
+import static com.android.server.display.DisplayDeviceInfo.FLAG_ALLOWS_CONTENT_MODE_SWITCH;
 import static com.android.server.display.DisplayDeviceInfo.TOUCH_NONE;
 import static com.android.server.display.layout.Layout.Display.POSITION_REAR;
 import static com.android.server.wm.utils.DisplayInfoOverrides.WM_OVERRIDE_FIELDS;
+import static com.android.server.wm.utils.DisplayInfoOverrides.WM_OVERRIDE_GROUPS;
+import static com.android.server.wm.utils.DisplayInfoOverrides.WM_OVERRIDE_GROUPS_ENUMSET;
 import static com.android.server.wm.utils.DisplayInfoOverrides.copyDisplayInfoFields;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManagerInternal;
 import android.util.ArraySet;
+import android.util.CopyOnWriteSparseArray;
+import android.util.IndentingPrintWriter;
+import android.util.Slog;
 import android.util.SparseArray;
 import android.view.Display;
 import android.view.DisplayEventReceiver;
@@ -36,13 +46,16 @@ import android.view.SurfaceControl;
 
 import com.android.server.display.layout.Layout;
 import com.android.server.display.mode.DisplayModeDirector;
-import com.android.server.display.mode.SyntheticModeManager;
+import com.android.server.display.utils.DebugTransactionDetails;
+import com.android.server.display.utils.DebugUtils;
 import com.android.server.wm.utils.InsetUtils;
+import com.android.settingslib.display.DisplayDensityConfiguration;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.concurrent.Executor;
 
 /**
  * Describes how a logical display is configured.
@@ -72,6 +85,11 @@ import java.util.Objects;
  */
 final class LogicalDisplay {
     private static final String TAG = "LogicalDisplay";
+
+    // To enable these logs, run:
+    // 'adb shell setprop log.tag.LogicalDisplay DEBUG && adb reboot'
+    private static final boolean DEBUG = DebugUtils.isDebuggable(TAG);
+
     // The layer stack we use when the display has been blanked to prevent any
     // of its content from appearing.
     private static final int BLANK_LAYER_STACK = -1;
@@ -117,6 +135,8 @@ final class LogicalDisplay {
 
     private int[] mUserDisabledHdrTypes = {};
 
+    private boolean mIsForceSdr;
+
     private DisplayModeDirector.DesiredDisplayModeSpecs mDesiredDisplayModeSpecs =
             new DisplayModeDirector.DesiredDisplayModeSpecs();
 
@@ -136,6 +156,14 @@ final class LogicalDisplay {
      * @see #setDisplayScalingDisabledLocked(boolean)
      */
     private boolean mDisplayScalingDisabled;
+
+    /**
+     * {@code true} provides a hint to the compositor that the display should be optimized for
+     * power.
+     * @see #isPowerOptimizationEnabledLocked()
+     * @see #setPowerOptimizationLocked(boolean)
+     */
+    private boolean mPowerOptimizationEnabled;
 
     // Temporary rectangle used when needed.
     private final Rect mTempLayerStackRect = new Rect();
@@ -205,32 +233,19 @@ final class LogicalDisplay {
     private SparseArray<SurfaceControl.RefreshRateRange> mThermalRefreshRateThrottling =
             new SparseArray<>();
 
-    /**
-     * If the aspect ratio of the resolution of the display does not match the physical aspect
-     * ratio of the display, then without this feature enabled, picture would appear stretched to
-     * the user. This is because applications assume that they are rendered on square pixels
-     * (meaning density of pixels in x and y directions are equal). This would result into circles
-     * appearing as ellipses to the user.
-     * To compensate for non-square (anisotropic) pixels, if this feature is enabled:
-     * 1. LogicalDisplay will add more pixels for the applications to render on, as if the pixels
-     * were square and occupied the full display.
-     * 2. SurfaceFlinger will squeeze this taller/wider surface into the available number of
-     * physical pixels in the current display resolution.
-     * 3. If a setting on the display itself is set to "fill the entire display panel" then the
-     * display will stretch the pixels to fill the display fully.
-     */
-    private boolean mIsAnisotropyCorrectionEnabled;
-
     private final boolean mSyncedResolutionSwitchEnabled;
 
     private boolean mCanHostTasks;
+    private final CopyOnWriteSparseArray<CachedDisplayInfo> mDisplayInfoCache;
 
-    LogicalDisplay(int displayId, int layerStack, DisplayDevice primaryDisplayDevice) {
-        this(displayId, layerStack, primaryDisplayDevice, false);
+    LogicalDisplay(int displayId, int layerStack, DisplayDevice primaryDisplayDevice,
+            CopyOnWriteSparseArray<CachedDisplayInfo> displayInfoCache) {
+        this(displayId, layerStack, primaryDisplayDevice, false, displayInfoCache);
     }
 
     LogicalDisplay(int displayId, int layerStack, DisplayDevice primaryDisplayDevice,
-            boolean isSyncedResolutionSwitchEnabled) {
+            boolean isSyncedResolutionSwitchEnabled,
+            CopyOnWriteSparseArray<CachedDisplayInfo> displayInfoCache) {
         mDisplayId = displayId;
         mLayerStack = layerStack;
         mPrimaryDisplayDevice = primaryDisplayDevice;
@@ -242,14 +257,10 @@ final class LogicalDisplay {
         mPowerThrottlingDataId = DisplayDeviceConfig.DEFAULT_ID;
         mBaseDisplayInfo.thermalBrightnessThrottlingDataId = mThermalBrightnessThrottlingDataId;
         mSyncedResolutionSwitchEnabled = isSyncedResolutionSwitchEnabled;
+        mDisplayInfoCache = displayInfoCache;
 
         // No need to initialize mCanHostTasks here; it's handled in
         // DisplayManagerService#setupLogicalDisplay().
-    }
-
-    public void setAnisotropyCorrectionEnabled(boolean enabled) {
-        mIsAnisotropyCorrectionEnabled = enabled;
-        mPrimaryDisplayDevice.setAnisotropyCorrectionEnabled(enabled);
     }
 
     public void setDevicePositionLocked(int position) {
@@ -272,6 +283,13 @@ final class LogicalDisplay {
     }
 
     /**
+     * Gets the ID of the display group to which this logical display belongs.
+     */
+    public int getDisplayGroupIdLocked() {
+        return mDisplayGroupId;
+    }
+
+    /**
      * Gets the primary display device associated with this logical display.
      *
      * @return The primary display device.
@@ -289,12 +307,35 @@ final class LogicalDisplay {
      */
     public DisplayInfo getDisplayInfoLocked() {
         if (mInfo.get() == null) {
-            DisplayInfo info = new DisplayInfo();
-            copyDisplayInfoFields(info, mBaseDisplayInfo, mOverrideDisplayInfo,
-                    WM_OVERRIDE_FIELDS);
-            mInfo.set(info);
+            // We do not want to update displayInfoGroupsChanged
+            // as no change has triggered this call
+            mInfo.set(computeCurrentDisplayInfoLocked());
         }
         return mInfo.get();
+    }
+
+    /**
+     * Computes the current display information based on the base and override info.
+     * <p>
+     * Warning: this updates cache on system server side.
+     */
+    private DisplayInfo computeCurrentDisplayInfoLocked() {
+        DisplayInfo info = new DisplayInfo();
+        copyDisplayInfoFields(info, mBaseDisplayInfo, mOverrideDisplayInfo,
+                WM_OVERRIDE_FIELDS);
+        if (info.supportedModes.length > 0) {
+            mDisplayInfoCache.put(info.displayId,
+                    new CachedDisplayInfo(mIsEnabled, info, mFrameRateOverrides));
+        }
+        return info;
+    }
+
+    public int getDisplayInfoGroupsChangedLocked() {
+        return mInfo.getDisplayInfoGroupsChanged();
+    }
+
+    public DisplayInfo.DisplayInfoChangeSource getDisplayInfoChangeSourceLocked() {
+        return mInfo.getDisplayInfoChangeSource();
     }
 
     /**
@@ -336,16 +377,20 @@ final class LogicalDisplay {
         if (info != null) {
             if (mOverrideDisplayInfo == null) {
                 mOverrideDisplayInfo = new DisplayInfo(info);
-                mInfo.set(null);
+                mInfo.set(WM_OVERRIDE_GROUPS, DisplayInfo.DisplayInfoChangeSource.WINDOW_MANAGER);
                 return true;
-            } else if (!mOverrideDisplayInfo.equals(info)) {
+            }
+
+            int groupsChanged = info.getBasicChangedGroups(mOverrideDisplayInfo,
+                    WM_OVERRIDE_GROUPS_ENUMSET);
+            if (groupsChanged != 0) {
                 mOverrideDisplayInfo.copyFrom(info);
-                mInfo.set(null);
+                mInfo.set(groupsChanged, DisplayInfo.DisplayInfoChangeSource.WINDOW_MANAGER);
                 return true;
             }
         } else if (mOverrideDisplayInfo != null) {
             mOverrideDisplayInfo = null;
-            mInfo.set(null);
+            mInfo.set(WM_OVERRIDE_GROUPS, DisplayInfo.DisplayInfoChangeSource.WINDOW_MANAGER);
             return true;
         }
         return false;
@@ -414,8 +459,7 @@ final class LogicalDisplay {
      *
      * @param deviceRepo Repository of active {@link DisplayDevice}s.
      */
-    public void updateLocked(DisplayDeviceRepository deviceRepo,
-            SyntheticModeManager syntheticModeManager) {
+    public void updateLocked(DisplayDeviceRepository deviceRepo) {
         // Nothing to update if already invalid.
         if (mPrimaryDisplayDevice == null) {
             return;
@@ -427,9 +471,6 @@ final class LogicalDisplay {
             return;
         }
 
-        // TODO(b/375563565): Implement per-display setting to enable/disable anisotropy correction.
-        setAnisotropyCorrectionEnabled(true);
-
         // Bootstrap the logical display using its associated primary physical display.
         // We might use more elaborate configurations later.  It's possible that the
         // configuration of several physical displays might be used to determine the
@@ -438,6 +479,8 @@ final class LogicalDisplay {
         DisplayDeviceInfo deviceInfo = mPrimaryDisplayDevice.getDisplayDeviceInfoLocked();
         DisplayDeviceConfig config = mPrimaryDisplayDevice.getDisplayDeviceConfig();
         if (!Objects.equals(mPrimaryDisplayDeviceInfo, deviceInfo) || mDirty) {
+            DisplayInfo oldDisplayInfo = getDisplayInfoLocked();
+
             mBaseDisplayInfo.layerStack = mLayerStack;
             mBaseDisplayInfo.flags = 0;
             // Displays default to moving content to the primary display when removed
@@ -494,18 +537,23 @@ final class LogicalDisplay {
                     && mDevicePosition != Layout.Display.POSITION_REAR) {
                 mBaseDisplayInfo.flags |= Display.FLAG_ALLOWS_CONTENT_MODE_SWITCH;
             }
-            Rect maskingInsets = getMaskingInsets(deviceInfo);
-            int maskedWidth = deviceInfo.width - maskingInsets.left - maskingInsets.right;
-            int maskedHeight = deviceInfo.height - maskingInsets.top - maskingInsets.bottom;
 
-            if (mIsAnisotropyCorrectionEnabled && deviceInfo.type == Display.TYPE_EXTERNAL
-                        && deviceInfo.xDpi > 0 && deviceInfo.yDpi > 0) {
-                if (deviceInfo.xDpi > deviceInfo.yDpi * DisplayDevice.MAX_ANISOTROPY) {
-                    maskedHeight = (int) (maskedHeight * deviceInfo.xDpi / deviceInfo.yDpi + 0.5);
-                } else if (deviceInfo.xDpi * DisplayDevice.MAX_ANISOTROPY < deviceInfo.yDpi) {
-                    maskedWidth = (int) (maskedWidth * deviceInfo.yDpi / deviceInfo.xDpi + 0.5);
-                }
+            int currentWidth = deviceInfo.width;
+            int currentHeight = deviceInfo.height;
+            float currentXDpi = deviceInfo.xDpi;
+            float currentYDpi = deviceInfo.yDpi;
+
+            Display.Mode sizeOverrideMode = deviceInfo.getDisplayModeForSizeOverride();
+            if (sizeOverrideMode != null) {
+                currentWidth = sizeOverrideMode.getPhysicalWidth();
+                currentHeight = sizeOverrideMode.getPhysicalHeight();
+                currentXDpi = currentXDpi * (currentWidth / (float) deviceInfo.width);
+                currentYDpi = currentYDpi * (currentHeight / (float) deviceInfo.height);
             }
+
+            Rect maskingInsets = getMaskingInsets(deviceInfo);
+            int maskedWidth = currentWidth - maskingInsets.left - maskingInsets.right;
+            int maskedHeight = currentHeight - maskingInsets.top - maskingInsets.bottom;
 
             mBaseDisplayInfo.type = deviceInfo.type;
             mBaseDisplayInfo.address = deviceInfo.address;
@@ -523,25 +571,26 @@ final class LogicalDisplay {
             mBaseDisplayInfo.frameRateCategoryRate = deviceInfo.frameRateCategoryRate;
             mBaseDisplayInfo.supportedRefreshRates = Arrays.copyOf(
                     deviceInfo.supportedRefreshRates, deviceInfo.supportedRefreshRates.length);
+            mBaseDisplayInfo.frameRateVelocityMapping = config.getFrameRateVelocityMapping();
             mBaseDisplayInfo.defaultModeId = deviceInfo.defaultModeId;
             mBaseDisplayInfo.userPreferredModeId = deviceInfo.userPreferredModeId;
             mBaseDisplayInfo.supportedModes = Arrays.copyOf(
                     deviceInfo.supportedModes, deviceInfo.supportedModes.length);
-            mBaseDisplayInfo.appsSupportedModes = syntheticModeManager.createAppSupportedModes(
-                    config, mBaseDisplayInfo.supportedModes, mBaseDisplayInfo.hasArrSupport
-            );
             mBaseDisplayInfo.colorMode = deviceInfo.colorMode;
             mBaseDisplayInfo.supportedColorModes = Arrays.copyOf(
                     deviceInfo.supportedColorModes,
                     deviceInfo.supportedColorModes.length);
             mBaseDisplayInfo.hdrCapabilities = deviceInfo.hdrCapabilities;
-            mBaseDisplayInfo.isForceSdr = deviceInfo.isForceSdr;
+            mBaseDisplayInfo.isForceSdr = mIsForceSdr;
             mBaseDisplayInfo.userDisabledHdrTypes = mUserDisabledHdrTypes;
             mBaseDisplayInfo.minimalPostProcessingSupported =
                     deviceInfo.allmSupported || deviceInfo.gameContentTypeSupported;
-            mBaseDisplayInfo.logicalDensityDpi = deviceInfo.densityDpi;
-            mBaseDisplayInfo.physicalXDpi = deviceInfo.xDpi;
-            mBaseDisplayInfo.physicalYDpi = deviceInfo.yDpi;
+            mBaseDisplayInfo.logicalDensityDpi = deviceInfo.densityDpi > 0
+                    ? deviceInfo.densityDpi
+                    : DisplayDensityConfiguration.calculateBaseDensity(currentXDpi, currentYDpi,
+                            maskedWidth, maskedHeight);
+            mBaseDisplayInfo.physicalXDpi = currentXDpi;
+            mBaseDisplayInfo.physicalYDpi = currentYDpi;
             mBaseDisplayInfo.appVsyncOffsetNanos = deviceInfo.appVsyncOffsetNanos;
             mBaseDisplayInfo.presentationDeadlineNanos = deviceInfo.presentationDeadlineNanos;
             mBaseDisplayInfo.state = deviceInfo.state;
@@ -584,7 +633,8 @@ final class LogicalDisplay {
             mBaseDisplayInfo.canHostTasks = mCanHostTasks;
 
             mPrimaryDisplayDeviceInfo = deviceInfo;
-            mInfo.set(null);
+            mInfo.set(oldDisplayInfo, computeCurrentDisplayInfoLocked(),
+                    DisplayInfo.DisplayInfoChangeSource.DISPLAY_MANAGER);
             mDirty = false;
         }
     }
@@ -653,32 +703,39 @@ final class LogicalDisplay {
     /**
      * Applies the layer stack and transformation to the given display device
      * so that it shows the contents of this logical display.
-     *
+     * <p>
      * We know that the given display device is only ever showing the contents of
      * a single logical display, so this method is expected to blow away all of its
      * transformation properties to make it happen regardless of what the
      * display device was previously showing.
-     *
+     * <p>
      * The caller must have an open Surface transaction.
-     *
+     * <p>
      * The display device may not be the primary display device, in the case
      * where the display is being mirrored.
      *
-     * @param device The display device to modify.
+     * @param device    The display device to modify.
      * @param isBlanked True if the device is being blanked.
+     * @param executor  Enables callback execution
+     * @param forceProjectionUpdate if true, forces display projection update.
      */
     public void configureDisplayLocked(SurfaceControl.Transaction t,
-            DisplayDevice device,
-            boolean isBlanked) {
+                                       DisplayDevice device,
+                                       boolean isBlanked, Executor executor,
+                                       boolean forceProjectionUpdate) {
         // Set the layer stack.
         device.setLayerStackLocked(t, isBlanked ? BLANK_LAYER_STACK : mLayerStack, mDisplayId);
         // Also inform whether the device is the same one sent to inputflinger for its layerstack.
         // Prevent displays that are disabled from receiving input.
         // TODO(b/188914255): Remove once input can dispatch against device vs layerstack.
-        device.setDisplayFlagsLocked(t,
-                (isEnabledLocked() && device.getDisplayDeviceInfoLocked().touch != TOUCH_NONE)
-                        ? SurfaceControl.DISPLAY_RECEIVES_INPUT
-                        : 0);
+        int displayFlags = 0;
+        if (isEnabledLocked() && device.getDisplayDeviceInfoLocked().touch != TOUCH_NONE) {
+            displayFlags |= SurfaceControl.DISPLAY_RECEIVES_INPUT;
+        }
+        if (mPowerOptimizationEnabled) {
+            displayFlags |= SurfaceControl.DISPLAY_OPTIMIZATION_POWER;
+        }
+        device.setDisplayFlagsLocked(t, displayFlags);
 
         // Set the color mode and allowed display mode.
         if (device == mPrimaryDisplayDevice) {
@@ -729,26 +786,16 @@ final class LogicalDisplay {
         var displayLogicalWidth = displayInfo.logicalWidth;
         var displayLogicalHeight = displayInfo.logicalHeight;
 
-        if (mIsAnisotropyCorrectionEnabled && displayDeviceInfo.type == Display.TYPE_EXTERNAL
-                    && displayDeviceInfo.xDpi > 0 && displayDeviceInfo.yDpi > 0) {
-            if (displayDeviceInfo.xDpi > displayDeviceInfo.yDpi * DisplayDevice.MAX_ANISOTROPY) {
-                var scalingFactor = displayDeviceInfo.yDpi / displayDeviceInfo.xDpi;
-                if (rotated) {
-                    displayLogicalWidth = (int) ((float) displayLogicalWidth * scalingFactor + 0.5);
-                } else {
-                    displayLogicalHeight = (int) ((float) displayLogicalHeight * scalingFactor
-                                                          + 0.5);
-                }
-            } else if (displayDeviceInfo.xDpi * DisplayDevice.MAX_ANISOTROPY
-                               < displayDeviceInfo.yDpi) {
-                var scalingFactor = displayDeviceInfo.xDpi / displayDeviceInfo.yDpi;
-                if (rotated) {
-                    displayLogicalHeight = (int) ((float) displayLogicalHeight * scalingFactor
-                                                          + 0.5);
-                } else {
-                    displayLogicalWidth = (int) ((float) displayLogicalWidth * scalingFactor + 0.5);
-                }
-            }
+        // For size override modes we want to scale logical width and height to physical/user mode
+        // width and height ratio
+        Display.Mode userMode = displayDeviceInfo.getDisplayModeForSizeOverride();
+        int overrideSizeFlags = FLAG_SIZE_OVERRIDE | FLAG_ANISOTROPY_CORRECTION;
+        if (displayDeviceInfo.type == Display.TYPE_EXTERNAL && userMode != null
+                && (userMode.getFlags() & overrideSizeFlags) != 0) {
+            int userWidth = rotated ? userMode.getPhysicalHeight() : userMode.getPhysicalWidth();
+            int userHeight = rotated ? userMode.getPhysicalWidth() : userMode.getPhysicalHeight();
+            displayLogicalWidth = displayLogicalWidth * physWidth / userWidth;
+            displayLogicalHeight = displayLogicalHeight * physHeight / userHeight;
         }
 
         // Determine whether the width or height is more constrained to be scaled.
@@ -758,8 +805,10 @@ final class LogicalDisplay {
         // We avoid a division (and possible floating point imprecision) here by
         // multiplying the fractions by the product of their denominators before
         // comparing them.
+
         int displayRectWidth, displayRectHeight;
-        if ((displayInfo.flags & Display.FLAG_SCALING_DISABLED) != 0 || mDisplayScalingDisabled) {
+        if ((displayInfo.flags & Display.FLAG_SCALING_DISABLED) != 0
+                || mDisplayScalingDisabled) {
             displayRectWidth = displayLogicalWidth;
             displayRectHeight = displayLogicalHeight;
         } else if (physWidth * displayLogicalHeight
@@ -792,10 +841,40 @@ final class LogicalDisplay {
 
         mDisplayPosition.set(mTempDisplayRect.left, mTempDisplayRect.top);
 
+        final DebugTransactionDetails debugTransactionDetails = DEBUG ?
+                new DebugTransactionDetails() : null;
+
         if (mSyncedResolutionSwitchEnabled || displayDeviceInfo.type == Display.TYPE_VIRTUAL) {
-            device.configureDisplaySizeLocked(t);
+            device.configureDisplaySizeLocked(t, debugTransactionDetails);
         }
-        device.setProjectionLocked(t, orientation, mTempLayerStackRect, mTempDisplayRect);
+        device.setProjectionLocked(t, orientation, mTempLayerStackRect, mTempDisplayRect,
+                debugTransactionDetails, forceProjectionUpdate);
+
+        if (DEBUG) {
+            final long transactionId = t.getId();
+            final String displayDescription = "[Display " + displayDeviceInfo.uniqueId + " " +
+                    Display.typeToString(displayInfo.type) + "]";
+
+            Slog.d(TAG, displayDescription + " configureDisplayLocked: "
+                    + "populated transaction " + debugTransactionDetails + ", "
+                    + "txId = " + transactionId);
+
+            t.addTransactionCommittedListener(executor, () -> {
+                Slog.d(TAG, displayDescription + " Committed transaction for "
+                        + "display configuration: " + debugTransactionDetails + ", "
+                        + "txId = " + transactionId);
+            });
+        }
+
+        if (com.android.server.display.feature.flags.Flags.showCursorOnSecureMirrors()) {
+            boolean isSecure = (displayDeviceInfo.flags & DisplayDeviceInfo.FLAG_SECURE) != 0;
+            boolean isMirrored = !hasContentLocked();
+            int mask = 0;
+            if (!isSecure && isMirrored) {
+                mask |= android.gui.CompositionFilterFlag.FLAG_SKIP_ON_UNSECURE_MIRRORED_DISPLAY;
+            }
+            device.setDisplayExclusionMaskLocked(t, mask);
+        }
         device.configureSurfaceLocked(t);
     }
 
@@ -906,11 +985,28 @@ final class LogicalDisplay {
         mDisplayScalingDisabled = disableScaling;
     }
 
+    /**
+     * @return {@code true} if power optimization is enabled.
+     */
+    public boolean isPowerOptimizationEnabledLocked() {
+        return mPowerOptimizationEnabled;
+    }
+
+    /**
+     * Sets whether power optimization is enabled.
+     *
+     * @param enabled {@code true} to enable power optimization.
+     */
+    public void setPowerOptimizationLocked(boolean enabled) {
+        mPowerOptimizationEnabled = enabled;
+    }
+
     public void setUserDisabledHdrTypes(@NonNull int[] userDisabledHdrTypes) {
         if (mUserDisabledHdrTypes != userDisabledHdrTypes) {
             mUserDisabledHdrTypes = userDisabledHdrTypes;
             mBaseDisplayInfo.userDisabledHdrTypes = userDisabledHdrTypes;
-            mInfo.set(null);
+            mInfo.set(DisplayInfo.DisplayInfoGroup.COLOR_AND_BRIGHTNESS.getMask(),
+                    DisplayInfo.DisplayInfoChangeSource.OTHER);
         }
     }
 
@@ -930,8 +1026,10 @@ final class LogicalDisplay {
 
         boolean handleLogicalDisplayChangedLocked = false;
         if (isTargetDisplayType && mBaseDisplayInfo.isForceSdr != isForceSdr) {
+            mIsForceSdr = isForceSdr;
             mBaseDisplayInfo.isForceSdr = isForceSdr;
-            mInfo.set(null);
+            mInfo.set(DisplayInfo.DisplayInfoGroup.COLOR_AND_BRIGHTNESS.getMask(),
+                    DisplayInfo.DisplayInfoChangeSource.OTHER);
             handleLogicalDisplayChangedLocked = true;
         }
         return handleLogicalDisplayChangedLocked;
@@ -953,9 +1051,12 @@ final class LogicalDisplay {
             return false;
         }
 
+        final int displayId = getDisplayIdLocked();
+        Slog.i(TAG, "Set canHostTasks for display " + displayId + ": " + canHostTasks);
         mCanHostTasks = canHostTasks;
         mBaseDisplayInfo.canHostTasks = canHostTasks;
-        mInfo.set(null);
+        mInfo.set(DisplayInfo.DisplayInfoGroup.BASIC_PROPERTIES.getMask(),
+                DisplayInfo.DisplayInfoChangeSource.OTHER);
         return true;
     }
 
@@ -1005,6 +1106,14 @@ final class LogicalDisplay {
             return true;
         }
 
+        // The display doesn't allow dynamic content mode switch can always host tasks.
+        // TODO(b/466914512): Remove this once we have a better way to make sure activities can
+        // always be launched on the overlay displays used in WM CTS tests.
+        if ((mPrimaryDisplayDevice.getDisplayDeviceInfoLocked().flags
+                & FLAG_ALLOWS_CONTENT_MODE_SWITCH) == 0) {
+            return true;
+        }
+
         return canHostTasks;
     }
 
@@ -1012,7 +1121,6 @@ final class LogicalDisplay {
      * Swap the underlying {@link DisplayDevice} with the specified LogicalDisplay.
      *
      * @param targetDisplay The display with which to swap display-devices.
-     * @return {@code true} if the displays were swapped, {@code false} otherwise.
      */
     public void swapDisplaysLocked(@NonNull LogicalDisplay targetDisplay) {
         final DisplayDevice oldTargetDevice =
@@ -1027,13 +1135,15 @@ final class LogicalDisplay {
      * @return The previously set display device.
      */
     public DisplayDevice setPrimaryDisplayDeviceLocked(@Nullable DisplayDevice device) {
+        DisplayInfo oldDisplayInfo = getDisplayInfoLocked();
         final DisplayDevice old = mPrimaryDisplayDevice;
         mPrimaryDisplayDevice = device;
 
         // Reset all our display info data
         mPrimaryDisplayDeviceInfo = null;
         mBaseDisplayInfo.copyFrom(EMPTY_DISPLAY_INFO);
-        mInfo.set(null);
+        mInfo.set(oldDisplayInfo, computeCurrentDisplayInfoLocked(),
+                DisplayInfo.DisplayInfoChangeSource.DISPLAY_SWAP);
 
         // Since mCanHostTasks depends on mPrimaryDisplayDevice, we should refresh mCanHostTasks
         // when mPrimaryDisplayDevice changes.
@@ -1168,6 +1278,7 @@ final class LogicalDisplay {
         pw.println("mRequestedColorMode=" + mRequestedColorMode);
         pw.println("mDisplayOffset=(" + mDisplayOffsetX + ", " + mDisplayOffsetY + ")");
         pw.println("mDisplayScalingDisabled=" + mDisplayScalingDisabled);
+        pw.println("mPowerOptimizationEnabled=" + mPowerOptimizationEnabled);
         pw.println("mBaseDisplayInfo=" + mBaseDisplayInfo);
         pw.println("mOverrideDisplayInfo=" + mOverrideDisplayInfo);
         pw.println("mRequestedMinimalPostProcessing=" + mRequestedMinimalPostProcessing);
@@ -1180,6 +1291,12 @@ final class LogicalDisplay {
         pw.println("mLayoutLimitedRefreshRate=" + mLayoutLimitedRefreshRate);
         pw.println("mThermalRefreshRateThrottling=" + mThermalRefreshRateThrottling);
         pw.println("mPowerThrottlingDataId=" + mPowerThrottlingDataId);
+
+        IndentingPrintWriter ipw = new IndentingPrintWriter(pw, "  ");
+        ipw.println("DisplayInfoProxy (mInfo):");
+        ipw.increaseIndent();
+        mInfo.dumpLocked(ipw);
+        ipw.decreaseIndent();
     }
 
     @Override
@@ -1188,4 +1305,15 @@ final class LogicalDisplay {
         dumpLocked(new PrintWriter(sw));
         return sw.toString();
     }
+
+
+    /**
+     * A class that holds the display info and the frame rate overrides for a display.
+     */
+    @Hide
+    @SuppressWarnings("ArrayRecordComponent")
+    public record CachedDisplayInfo(
+            boolean isEnabled,
+            DisplayInfo info,
+            DisplayEventReceiver.FrameRateOverride[] frameRateOverrides) { }
 }

@@ -17,8 +17,10 @@
 package android.media.projection;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresPermission;
 import android.annotation.SuppressLint;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
@@ -43,6 +45,7 @@ import android.util.Log;
 import android.view.ContentRecordingSession;
 import android.view.Surface;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.media.projection.flags.Flags;
 
 import java.util.Map;
@@ -91,9 +94,8 @@ public final class MediaProjectionManager {
      * <p>
      *
      * <a href=" https://developer.android.com/guide/practices/device-compatibility-mode#override_disable_media_projection_single_app_option">More info</a>
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @Overridable
     @Disabled
@@ -101,31 +103,40 @@ public final class MediaProjectionManager {
 
     /**
      * Intent extra to customize the permission dialog based on the host app's preferences.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_MEDIA_PROJECTION_CONFIG =
             "android.media.projection.extra.EXTRA_MEDIA_PROJECTION_CONFIG";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_APP_TOKEN = "android.media.projection.extra.EXTRA_APP_TOKEN";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_MEDIA_PROJECTION =
             "android.media.projection.extra.EXTRA_MEDIA_PROJECTION";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_LAUNCH_COOKIE =
             "android.media.projection.extra.EXTRA_LAUNCH_COOKIE";
 
-    /** @hide */
+    @Hide
     public static final int TYPE_SCREEN_CAPTURE = 0;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_MIRRORING = 1;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_PRESENTATION = 2;
 
-    private Context mContext;
-    private Map<Callback, CallbackDelegate> mCallbacks;
-    private IMediaProjectionManager mService;
+    @Hide
+    public static final int TYPE_APP_CONTENT = 3;
 
-    /** @hide */
+    private final Context mContext;
+    @GuardedBy("mCallbacks")
+    private final Map<Callback, CallbackDelegate> mCallbacks;
+    private final IMediaProjectionManager mService;
+
+    @Hide
     public MediaProjectionManager(Context context) {
         mContext = context;
         IBinder b = ServiceManager.getService(Context.MEDIA_PROJECTION_SERVICE);
@@ -242,7 +253,6 @@ public final class MediaProjectionManager {
      * testing.
      *
      * @param launchCookie the launch cookie corresponding to the task to record.
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -251,6 +261,28 @@ public final class MediaProjectionManager {
         Intent i = createScreenCaptureIntent();
         i.putExtra(EXTRA_LAUNCH_COOKIE, launchCookie);
         return i;
+    }
+
+    /**
+     * Creates a new projection for app content, by setting the callback and notifying it that
+     * the projection has started.
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.MANAGE_MEDIA_PROJECTION)
+    public IMediaProjection createProjectionForAppContent(
+            int uid,
+            @NonNull String packageName,
+            @NonNull IAppContentProjectionSession session,
+            int contentId,
+            boolean isAudioRequested,
+            @NonNull IAppContentProjectionCallback callback) {
+        try {
+            IMediaProjection projection = mService.createProjectionForAppContent(
+                    uid, packageName, session, contentId, isAudioRequested, callback);
+            return projection;
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     /**
@@ -325,8 +357,8 @@ public final class MediaProjectionManager {
 
     /**
      * Get the {@link MediaProjectionInfo} for the active {@link MediaProjection}.
-     * @hide
      */
+    @Hide
     public MediaProjectionInfo getActiveProjectionInfo() {
         try {
             return mService.getActiveProjectionInfo();
@@ -338,8 +370,8 @@ public final class MediaProjectionManager {
 
     /**
      * Stop the current projection if there is one.
-     * @hide
      */
+    @Hide
     public void stopActiveProjection(@StopReason int stopReason) {
         try {
             Log.d(TAG, "Content Recording: stopping active projection");
@@ -352,15 +384,17 @@ public final class MediaProjectionManager {
     /**
      * Add a callback to monitor all of the {@link MediaProjection}s activity.
      * Not for use by regular applications, must have the MANAGE_MEDIA_PROJECTION permission.
-     * @hide
      */
+    @Hide
     public void addCallback(@NonNull Callback callback, @Nullable Handler handler) {
         if (callback == null) {
             Log.w(TAG, "Content Recording: cannot add null callback");
             throw new IllegalArgumentException("callback must not be null");
         }
         CallbackDelegate delegate = new CallbackDelegate(callback, handler);
-        mCallbacks.put(callback, delegate);
+        synchronized (mCallbacks) {
+            mCallbacks.put(callback, delegate);
+        }
         try {
             mService.addCallback(delegate);
         } catch (RemoteException e) {
@@ -370,14 +404,17 @@ public final class MediaProjectionManager {
 
     /**
      * Remove a MediaProjection monitoring callback.
-     * @hide
      */
+    @Hide
     public void removeCallback(@NonNull Callback callback) {
         if (callback == null) {
             Log.w(TAG, "ContentRecording: cannot remove null callback");
             throw new IllegalArgumentException("callback must not be null");
         }
-        CallbackDelegate delegate = mCallbacks.remove(callback);
+        CallbackDelegate delegate;
+        synchronized (mCallbacks) {
+            delegate = mCallbacks.remove(callback);
+        }
         try {
             if (delegate != null) {
                 mService.removeCallback(delegate);
@@ -387,7 +424,7 @@ public final class MediaProjectionManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public static abstract class Callback {
         public abstract void onStart(MediaProjectionInfo info);
 
@@ -421,7 +458,7 @@ public final class MediaProjectionManager {
                 @Nullable final ContentRecordingSession session) {}
     }
 
-    /** @hide */
+    @Hide
     private final static class CallbackDelegate extends IMediaProjectionWatcherCallback.Stub {
         private Callback mCallback;
         private Handler mHandler;

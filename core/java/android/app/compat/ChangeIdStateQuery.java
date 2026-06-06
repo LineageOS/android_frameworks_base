@@ -16,6 +16,7 @@
 
 package android.app.compat;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -31,9 +32,8 @@ import java.util.Objects;
  *
  * <p>For {@link com.android.internal.compat.IPlatformCompat#isChangeEnabledByPackageName}
  * and {@link com.android.internal.compat.IPlatformCompat#isChangeEnabledByUid}
- *
- * @hide
  */
+@Hide
 @Immutable
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 final class ChangeIdStateQuery {
@@ -44,11 +44,11 @@ final class ChangeIdStateQuery {
     @Retention(RetentionPolicy.SOURCE)
     @interface QueryType {}
 
-    public @QueryType int type;
-    public long changeId;
-    public String packageName;
-    public int uid;
-    public int userId;
+    public final @QueryType int type;
+    public final long changeId;
+    public final String packageName;
+    public final int uid;
+    public final int userId;
 
     private ChangeIdStateQuery(@QueryType int type, long changeId, String packageName,
                                int uid, int userId) {

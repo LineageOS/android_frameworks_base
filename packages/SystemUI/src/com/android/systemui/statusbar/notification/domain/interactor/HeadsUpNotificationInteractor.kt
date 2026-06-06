@@ -16,16 +16,18 @@
 
 package com.android.systemui.statusbar.notification.domain.interactor
 
+import androidx.compose.ui.geometry.Rect
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
+import com.android.systemui.notifications.visualalerts.headsup.shared.HeadsUpRowKey
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
-import com.android.systemui.statusbar.notification.data.repository.HeadsUpRepository
-import com.android.systemui.statusbar.notification.data.repository.HeadsUpRowRepository
 import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
-import com.android.systemui.statusbar.notification.headsup.PinnedStatus
-import com.android.systemui.statusbar.notification.shared.HeadsUpRowKey
+import com.android.systemui.statusbar.notification.headsup.AlertingUmoEntryImpl
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -184,6 +186,11 @@ constructor(
     fun headsUpRow(key: HeadsUpRowKey): HeadsUpRowInteractor =
         HeadsUpRowInteractor(key as HeadsUpRowRepository)
 
+    fun headsUpUmo(key: HeadsUpRowKey): HeadsUpUmoInteractor? =
+        ((key as HeadsUpRowRepository).elementKey as? AlertingUmoEntryImpl)?.let { umoAlert ->
+            HeadsUpUmoInteractor(umoAlert)
+        }
+
     fun elementKeyFor(key: HeadsUpRowKey) = (key as HeadsUpRowRepository).elementKey
 
     /** Returns the Notification Key (the standard string) of this row. */
@@ -199,14 +206,31 @@ constructor(
     }
 
     /** Unpin all currently pinned HUNs. */
-    fun unpinAll(userUnPinned: Boolean) {
-        headsUpRepository.unpinAll(userUnPinned)
+    fun unpinAll(userUnPinned: Boolean, reason: String) {
+        headsUpRepository.unpinAll(userUnPinned, reason)
     }
 
-    /** Notifies that the current scene transition is idle. */
-    fun onTransitionIdle() {
+    /** Notifies that the shade has finished expanding. */
+    fun onShadeExpanded() {
         headsUpRepository.releaseAfterExpansion()
     }
+
+    /** Set if heads-up notification is getting tracked. */
+    fun setTrackingHeadsUp(isTrackingHeadsUp: Boolean) {
+        headsUpRepository.setTrackingHeadsUp(isTrackingHeadsUp)
+    }
+
+    val isTrackingHeadsUp: Flow<Boolean> = headsUpRepository.isTrackingHeadsUp
 }
 
 class HeadsUpRowInteractor(repository: HeadsUpRowRepository)
+
+class HeadsUpUmoInteractor(private val umoAlert: AlertingUmoEntryImpl) {
+    /**
+     * Sets the bounds of the UMO alert on-screen, for use in determining the touchable region. A
+     * `null` value means that it is not currently laid out on-screen.
+     */
+    fun setBounds(bounds: Rect?) {
+        umoAlert.setBounds(bounds)
+    }
+}

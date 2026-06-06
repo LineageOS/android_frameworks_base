@@ -17,8 +17,8 @@
 package com.android.internal.protolog;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.os.ServiceManager;
+import android.os.SystemProperties;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -30,6 +30,8 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
 
 public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
     private static final String LOG_TAG = "PerfettoProtoLogImpl";
@@ -42,26 +44,30 @@ public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
     @NonNull
     private final String mViewerConfigFilePath;
 
+    /**
+     * Caches messages decoded via the slow path (reading from the viewer config file).
+     * This prevents disk thrashing when a race condition unloads the viewer config
+     * from memory while concurrent logging calls are still active (b/502616008).
+     */
+    @SuppressWarnings("AndroidFrameworkEfficientCollections")
+    private final ConcurrentHashMap<Long, String> mFallbackDecodedMessages =
+            new ConcurrentHashMap<>();
+
     public ProcessedPerfettoProtoLogImpl(
             @NonNull ProtoLogDataSource datasource,
             @NonNull String viewerConfigFilePath,
             @NonNull ProtoLogCacheUpdater cacheUpdater,
             @NonNull IProtoLogGroup[] groups) throws ServiceManager.ServiceNotFoundException {
-        this(datasource, viewerConfigFilePath, new ViewerConfigInputStreamProvider() {
-                    @NonNull
-                    @Override
-                    public AutoClosableProtoInputStream getInputStream() {
-                        try {
-                            final var protoFileInputStream =
-                                    new FileInputStream(viewerConfigFilePath);
-                            return new AutoClosableProtoInputStream(protoFileInputStream);
-                        } catch (FileNotFoundException e) {
-                            throw new RuntimeException(
-                                    "Failed to load viewer config file " + viewerConfigFilePath, e);
-                        }
-                    }
-                },
-                cacheUpdater, groups);
+        this(datasource, viewerConfigFilePath, (ViewerConfigInputStreamProvider) () -> {
+            try {
+                final var protoFileInputStream = new FileInputStream(viewerConfigFilePath);
+                return new AutoClosableProtoInputStream(protoFileInputStream);
+            } catch (FileNotFoundException e) {
+                throw new RuntimeException(
+                        "Failed to load viewer config file " + viewerConfigFilePath, e);
+            }
+        },
+                        cacheUpdater, groups);
     }
 
     @VisibleForTesting
@@ -88,10 +94,27 @@ public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
             @NonNull ViewerConfigInputStreamProvider viewerConfigInputStreamProvider,
             @NonNull ProtoLogViewerConfigReader viewerConfigReader,
             @NonNull ProtoLogCacheUpdater cacheUpdater,
+            @NonNull IProtoLogGroup[] groups) {
+        super(datasource, cacheUpdater, groups);
+
+        this.mViewerConfigFilePath = viewerConfigFilePath;
+
+        this.mViewerConfigInputStreamProvider = viewerConfigInputStreamProvider;
+        this.mViewerConfigReader = viewerConfigReader;
+
+        loadLogcatGroupsViewerConfig(groups);
+    }
+
+    @VisibleForTesting
+    public ProcessedPerfettoProtoLogImpl(
+            @NonNull ProtoLogDataSource datasource,
+            @NonNull String viewerConfigFilePath,
+            @NonNull ViewerConfigInputStreamProvider viewerConfigInputStreamProvider,
+            @NonNull ProtoLogViewerConfigReader viewerConfigReader,
+            @NonNull ProtoLogCacheUpdater cacheUpdater,
             @NonNull IProtoLogGroup[] groups,
-            @Nullable IProtoLogConfigurationService configurationService)
-            throws ServiceManager.ServiceNotFoundException {
-        super(datasource, cacheUpdater, groups, configurationService);
+            @NonNull ExecutorService executorService) {
+        super(datasource, cacheUpdater, groups, executorService);
 
         this.mViewerConfigFilePath = viewerConfigFilePath;
 
@@ -122,6 +145,10 @@ public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
         }
 
         mViewerConfigReader.loadViewerConfig(groups, logger);
+        // Clear cache since new configs are loaded into memory. Which means we might not need the
+        // fallback decoded messages anymore. This avoids keeping stale data around, and also keeps
+        // memory usage down.
+        mFallbackDecodedMessages.clear();
         return super.startLoggingToLogcat(groups, logger);
     }
 
@@ -148,6 +175,11 @@ public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
         return status;
     }
 
+    @Override
+    protected String getViewerConfigPath() {
+        return mViewerConfigFilePath;
+    }
+
     @Deprecated
     @Override
     void dumpViewerConfig() {
@@ -163,11 +195,58 @@ public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
         messageString = message.getMessage(mViewerConfigReader);
 
         if (messageString == null) {
-            // Either we failed to load the config for this log message from the viewer config file
-            // into memory, or the message hash is simply not available in the viewer config file.
-            // We want to confirm that the message hash is not available in the viewer config file
-            // before throwing an exception.
-            throw new RuntimeException(getReasonForFailureToGetMessageString(message));
+            Long hash = message.getMessageHash();
+
+            if (hash != null) {
+                String cachedMessage = mFallbackDecodedMessages.get(hash);
+                if (cachedMessage != null) {
+                    Log.w(LOG_TAG, "Reading ProtoLog message from cache to log to logcat! "
+                            + "Look at earlier logs for more details.");
+                    return cachedMessage;
+                }
+            }
+
+            boolean debugMode =
+                    SystemProperties.getBoolean("persist.protolog.debug_unknown_messages", false);
+
+            if (hash != null) {
+                if (debugMode) {
+                    try {
+                        ProtoLogViewerConfigReader.MessageData messageData = mViewerConfigReader
+                                .getMessageDataForHashFromFile(hash);
+                        if (messageData != null) {
+                            Log.w(LOG_TAG, "Message hash (" + hash + ") was available in the "
+                                    + "viewerConfig file (" + mViewerConfigFilePath + ") but "
+                                    + "wasn't loaded into memory before decoding! Falling back to "
+                                    + "reading from file.");
+                            mFallbackDecodedMessages.put(hash, messageData.message);
+                            return messageData.message;
+                        }
+                    } catch (IOException e) {
+                        Log.wtf(LOG_TAG,
+                                "Failed to read viewer config file for message hash: " + hash, e);
+                    }
+                }
+            }
+
+            String reason;
+            if (debugMode) {
+                reason = getReasonForFailureToGetMessageString(message);
+            } else {
+                reason = "Failed to decode message for logcat logging. "
+                        + "Message hash (" + (hash != null ? hash : "unknown") + ") could not be "
+                        + "decoded. Enable debug mode by setting system property "
+                        + "'persist.protolog.debug_unknown_messages' to 'true' to get the full "
+                        + "reason.";
+            }
+            Log.wtf(LOG_TAG, reason);
+
+            String hashString = hash != null ? String.valueOf(hash) : "unknown";
+            String fallback = "UNKNOWN PROTOLOG MESSAGE (hash: " + hashString + ")";
+            if (hash != null) {
+                mFallbackDecodedMessages.put(hash, fallback);
+            }
+            return fallback;
         }
 
         return messageString;
@@ -180,16 +259,20 @@ public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
         }
 
         try {
-            if (mViewerConfigReader.messageHashIsAvailableInFile(message.getMessageHash())) {
+            ProtoLogViewerConfigReader.MessageData messageData =
+                    mViewerConfigReader.getMessageDataForHashFromFile(message.getMessageHash());
+            if (messageData == null) {
                 return "Failed to decode message for logcat logging. "
                         + "Message hash (" + message.getMessageHash() + ") is not available in "
                         + "viewerConfig file (" +  mViewerConfigFilePath + "). This might be due "
                         + "to the viewer config file and the executing code being out of sync.";
             } else {
                 return "Failed to decode message for logcat. "
-                        + "Message hash (" + message.getMessageHash() + ") was available in the "
-                        + "viewerConfig file (" +  mViewerConfigFilePath + ") but wasn't loaded "
-                        + "into memory from file before decoding! This is likely a bug.";
+                        + "Message hash (" + message.getMessageHash()
+                        + ") was available in the viewerConfig file (" + mViewerConfigFilePath
+                        + ") but wasn't loaded into memory from file before decoding! "
+                        + "This is likely a bug. Message: '" + messageData.message
+                        + "', group: '" + messageData.group + "'.";
             }
         } catch (IOException e) {
             return "Failed to get string message to log but could not identify the root cause due "
@@ -210,6 +293,10 @@ public class ProcessedPerfettoProtoLogImpl extends PerfettoProtoLogImpl {
         // successfully decoded until this completes.
         mSingleThreadedExecutor.execute(() -> {
             mViewerConfigReader.loadViewerConfig(groupsLoggingToLogcat.toArray(new String[0]));
+            // Clear cache since new configs are loaded into memory.
+            // We clear on load (and not on unload) so that the cache remains active
+            // during the race condition window when configs are temporarily unloaded.
+            mFallbackDecodedMessages.clear();
             readyToLogToLogcat();
         });
     }

@@ -17,6 +17,7 @@
 package android.media.quality;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -34,7 +35,7 @@ import java.util.Objects;
 @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW)
 public final class AmbientBacklightEvent implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({AMBIENT_BACKLIGHT_EVENT_ENABLED, AMBIENT_BACKLIGHT_EVENT_DISABLED,
             AMBIENT_BACKLIGHT_EVENT_METADATA_AVAILABLE,
@@ -78,7 +79,8 @@ public final class AmbientBacklightEvent implements Parcelable {
 
     private AmbientBacklightEvent(Parcel in) {
         mEventType = in.readInt();
-        mMetadata = in.readParcelable(AmbientBacklightMetadata.class.getClassLoader());
+        mMetadata = in.readParcelable(AmbientBacklightMetadata.class.getClassLoader(),
+                AmbientBacklightMetadata.class);
     }
 
     /**

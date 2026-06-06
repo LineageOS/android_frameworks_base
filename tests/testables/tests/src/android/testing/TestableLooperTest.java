@@ -27,6 +27,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -39,6 +40,8 @@ import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InOrder;
+
+import java.util.List;
 
 @SmallTest
 @RunWith(AndroidTestingRunner.class)
@@ -224,20 +227,39 @@ public class TestableLooperTest {
         Handler handler = spy(new Handler(mTestableLooper.getLooper()));
         InOrder inOrder = inOrder(handler);
 
-        final Message messageA = handler.obtainMessage(1);
-        final Message messageB = handler.obtainMessage(2);
-        final Message messageC = handler.obtainMessage(3);
+        final Message messageA = handler.obtainMessage(1, 1, 1);
+        final Message messageB = handler.obtainMessage(2, 2, 2);
+        final Message messageC = handler.obtainMessage(3, 3, 3);
 
         handler.sendMessageDelayed(messageA, 0);
         handler.sendMessageDelayed(messageB, 0);
         handler.sendMessageDelayed(messageC, 500);
 
-        mTestableLooper.moveTimeForward(500);
-        mTestableLooper.processAllMessages();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            List<Message> messages = mTestableLooper.moveTimeForward(500);
+            mTestableLooper.processAllMessages();
 
-        inOrder.verify(handler).dispatchMessage(messageA);
-        inOrder.verify(handler).dispatchMessage(messageB);
-        inOrder.verify(handler).dispatchMessage(messageC);
+            assertEquals(3, messages.size());
+
+            Message message1 = messages.get(0);
+            Message message2 = messages.get(1);
+            Message message3 = messages.get(2);
+
+            assertEquals(1, message1.arg1);
+            assertEquals(2, message2.arg1);
+            assertEquals(3, message3.arg1);
+
+            inOrder.verify(handler).dispatchMessage(message1);
+            inOrder.verify(handler).dispatchMessage(message2);
+            inOrder.verify(handler).dispatchMessage(message3);
+        } else {
+            mTestableLooper.moveTimeForward(500);
+            mTestableLooper.processAllMessages();
+
+            inOrder.verify(handler).dispatchMessage(messageA);
+            inOrder.verify(handler).dispatchMessage(messageB);
+            inOrder.verify(handler).dispatchMessage(messageC);
+        }
     }
 
     @Test

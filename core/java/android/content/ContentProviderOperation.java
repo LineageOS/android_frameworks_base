@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -39,18 +40,38 @@ import java.util.Objects;
  * @see ContentProvider#applyBatch(ArrayList)
  */
 public class ContentProviderOperation implements Parcelable {
-    /** @hide exposed for unit tests */
+
+    /**
+     * exposed for unit tests
+     */
+    @Hide
     @UnsupportedAppUsage
     public final static int TYPE_INSERT = 1;
-    /** @hide exposed for unit tests */
+
+    /**
+     * exposed for unit tests
+     */
+    @Hide
     @UnsupportedAppUsage
     public final static int TYPE_UPDATE = 2;
-    /** @hide exposed for unit tests */
+
+    /**
+     * exposed for unit tests
+     */
+    @Hide
     @UnsupportedAppUsage
     public final static int TYPE_DELETE = 3;
-    /** @hide exposed for unit tests */
+
+    /**
+     * exposed for unit tests
+     */
+    @Hide
     public final static int TYPE_ASSERT = 4;
-    /** @hide exposed for unit tests */
+
+    /**
+     * exposed for unit tests
+     */
+    @Hide
     public final static int TYPE_CALL = 5;
 
     @UnsupportedAppUsage
@@ -114,7 +135,7 @@ public class ContentProviderOperation implements Parcelable {
         mExceptionAllowed = source.readInt() != 0;
     }
 
-    /** @hide */
+    @Hide
     public ContentProviderOperation(ContentProviderOperation cpo, Uri withUri) {
         mType = cpo.mType;
         mUri = withUri;
@@ -250,7 +271,10 @@ public class ContentProviderOperation implements Parcelable {
         return mExceptionAllowed;
     }
 
-    /** @hide exposed for unit tests */
+    /**
+     * exposed for unit tests
+     */
+    @Hide
     @UnsupportedAppUsage
     public int getType() {
         return mType;
@@ -518,7 +542,7 @@ public class ContentProviderOperation implements Parcelable {
         }
     }
 
-    /** {@hide} */
+    @Hide
     public static String typeToString(int type) {
         switch (type) {
             case TYPE_INSERT: return "insert";
@@ -578,7 +602,7 @@ public class ContentProviderOperation implements Parcelable {
         }
     };
 
-    /** {@hide} */
+    @Hide
     public static class BackReference implements Parcelable {
         private final int fromIndex;
         private final String fromKey;
@@ -993,7 +1017,7 @@ public class ContentProviderOperation implements Parcelable {
             return this;
         }
 
-        /** {@hide} */
+        @Hide
         public @NonNull Builder withFailureAllowed(boolean failureAllowed) {
             return withExceptionAllowed(failureAllowed);
         }

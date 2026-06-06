@@ -19,7 +19,7 @@ package com.android.systemui.animation.back
 import android.util.DisplayMetrics
 import android.view.animation.Interpolator
 import com.android.app.animation.Interpolators
-import com.android.systemui.util.dpToPx
+import com.android.systemui.util.dimens.dpToPx
 
 private const val MAX_SCALE_DELTA_DP = 48
 

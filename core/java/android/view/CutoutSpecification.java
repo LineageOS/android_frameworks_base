@@ -23,6 +23,7 @@ import static android.view.Gravity.TOP;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Insets;
@@ -66,9 +67,8 @@ import java.util.Objects;
  *     <li>both of @bind_left_cutout and @bind_right_cutout are use to claim the cutout belong to
  *     left or right edge cutout.</li>
  * </ul>
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = PACKAGE)
 public class CutoutSpecification {
     private static final String TAG = "CutoutSpecification";

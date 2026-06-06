@@ -16,14 +16,15 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
 /**
  * Describes a custom SQL function.
- *
- * @hide
  */
+@Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteCustomFunction {
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public final String name;

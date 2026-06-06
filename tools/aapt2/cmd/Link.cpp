@@ -247,7 +247,7 @@ class FeatureSplitSymbolTableDelegate : public DefaultSymbolTableDelegate {
 
 static bool FlattenXml(IAaptContext* context, const xml::XmlResource& xml_res, StringPiece path,
                        bool keep_raw_values, bool utf16, OutputFormat format,
-                       IArchiveWriter* writer) {
+                       IArchiveWriter* writer, uint32_t compression_flags) {
   TRACE_CALL();
   if (context->IsVerbose()) {
     context->GetDiagnostics()->Note(android::DiagMessage(path)
@@ -267,8 +267,7 @@ static bool FlattenXml(IAaptContext* context, const xml::XmlResource& xml_res, S
       }
 
       android::BigBufferInputStream input_stream(&buffer);
-      return io::CopyInputStreamToArchive(context, &input_stream, path, ArchiveEntry::kCompress,
-                                          writer);
+      return io::CopyInputStreamToArchive(context, &input_stream, path, compression_flags, writer);
     } break;
 
     case OutputFormat::kProto: {
@@ -277,7 +276,7 @@ static bool FlattenXml(IAaptContext* context, const xml::XmlResource& xml_res, S
       SerializeXmlOptions options;
       options.remove_empty_text_nodes = (path == kAndroidManifestPath);
       SerializeXmlResourceToPb(xml_res, &pb_node);
-      return io::CopyProtoToArchive(context, &pb_node, path, ArchiveEntry::kCompress, writer);
+      return io::CopyProtoToArchive(context, &pb_node, path, compression_flags, writer);
     } break;
   }
   return false;
@@ -334,7 +333,7 @@ struct R {
 };
 
 template <typename T>
-uint32_t GetCompressionFlags(StringPiece str, T options) {
+uint32_t GetCompressionFlags(StringPiece str, const T& options) {
   if (options.do_not_compress_anything) {
     return 0;
   }
@@ -650,14 +649,10 @@ bool ResourceFileFlattener::Flatten(ResourceTable* table, IArchiveWriter* archiv
           }
 
           FeatureFlagsFilterOptions flags_filter_options;
-          // Don't fail on unrecognized flags or flags without values as these flags might be
-          // defined and have a value by the time they are evaluated at runtime.
-          flags_filter_options.fail_on_unrecognized_flags = false;
-          flags_filter_options.flags_must_have_value = false;
-          flags_filter_options.remove_disabled_elements = true;
           FeatureFlagsFilter flags_filter(options_.feature_flag_values, flags_filter_options);
           if (!flags_filter.Consume(context_, file_op.xml_to_flatten.get())) {
-            return 1;
+            error = true;
+            continue;
           }
 
           std::vector<std::unique_ptr<xml::XmlResource>> versioned_docs =
@@ -700,7 +695,8 @@ bool ResourceFileFlattener::Flatten(ResourceTable* table, IArchiveWriter* archiv
             }
 
             error |= !FlattenXml(context_, *doc, dst_path, options_.keep_raw_values,
-                                 false /*utf16*/, options_.output_format, archive_writer);
+                                 false /*utf16*/, options_.output_format, archive_writer,
+                                 GetCompressionFlags(dst_path, options_));
           }
         } else {
           error |= !io::CopyFileToArchive(context_, file_op.file_to_copy, file_op.dst_path,
@@ -1236,7 +1232,8 @@ class Linker {
         SerializeTableToPb(*table, &pb_table, context_->GetDiagnostics(),
                            options_.proto_table_flattener_options);
         return io::CopyProtoToArchive(context_, &pb_table, kProtoResourceTablePath,
-                                      ArchiveEntry::kCompress, writer);
+                                      GetCompressionFlags(kProtoResourceTablePath, options_),
+                                      writer);
       } break;
     }
     return false;
@@ -1381,8 +1378,8 @@ class Linker {
       return true;
     }
 
-    std::unique_ptr<ClassDefinition> manifest_class =
-        GenerateManifestClass(context_->GetDiagnostics(), manifest_xml);
+    std::unique_ptr<ClassDefinition> manifest_class = GenerateManifestClass(
+        context_->GetDiagnostics(), manifest_xml, options_.feature_flag_values);
 
     if (!manifest_class) {
       // Something bad happened, but we already logged it, so exit.
@@ -1629,8 +1626,8 @@ class Linker {
     } else if (!util::EndsWith(src.path, ".apc") && !util::EndsWith(src.path, ".flat")) {
       if (context_->IsVerbose()) {
         context_->GetDiagnostics()->Warn(android::DiagMessage(src) << "ignoring unrecognized file");
-        return true;
       }
+      return true;
     }
 
     std::unique_ptr<android::InputStream> input_stream = file->OpenInputStream();
@@ -1706,7 +1703,13 @@ class Linker {
 
   bool CopyAssetsDirsToApk(IArchiveWriter* writer) {
     std::map<std::string, std::unique_ptr<io::RegularFile>> merged_assets;
+    std::unordered_set<std::string_view> visited_assets_dirs;
     for (const std::string& assets_dir : options_.assets_dirs) {
+      // Avoid expensive processing the same asset dir if it was inadvertently
+      // passed in multiple times.
+      if (!visited_assets_dirs.insert(assets_dir).second) {
+        continue;
+      }
       std::optional<std::vector<std::string>> files =
           file::FindFiles(assets_dir, context_->GetDiagnostics(), nullptr);
       if (!files) {
@@ -1901,7 +1904,6 @@ class Linker {
   bool WriteApk(IArchiveWriter* writer, proguard::KeepSet* keep_set, xml::XmlResource* manifest,
                 ResourceTable* table) {
     TRACE_CALL();
-
     FlagDisabledStringVisitor visitor(table->string_pool);
 
     for (auto& package : table->packages) {
@@ -1910,6 +1912,20 @@ class Linker {
           for (auto& config_value : entry->values) {
             if (config_value->value->GetFlagStatus() == FlagStatus::Disabled) {
               config_value->value->Accept(&visitor);
+            }
+            if (config_value->value->HasFlaggedElements()) {
+              if ((context_->GetMinSdkVersion() < MIN_FLAGGED_BAG_ELEMENTS_SDK) &&
+                  (config_value->config.version < MIN_FLAGGED_BAG_ELEMENTS_SDK)) {
+                context_->GetDiagnostics()->Error(
+                    android::DiagMessage(config_value->value->GetSource())
+                    << to_string(type->named_type.type) << " resource '"
+                    << ResourceName(package->name, type->named_type, entry->name)
+                    << "' contains flagged elements, which requires minSdkVersion or resource "
+                    << "config version >= " << MIN_FLAGGED_BAG_ELEMENTS_SDK
+                    << " (current minSdkVersion is " << context_->GetMinSdkVersion()
+                    << " and resource config version is " << config_value->config.version << ")");
+                return false;
+              }
             }
           }
         }
@@ -1925,7 +1941,8 @@ class Linker {
     const bool keep_raw_values = (context_->GetPackageType() == PackageType::kStaticLib)
                                  || options_.keep_raw_values;
     bool result = FlattenXml(context_, *manifest, kAndroidManifestPath, keep_raw_values,
-                             true /*utf16*/, options_.output_format, writer);
+                             true /*utf16*/, options_.output_format, writer,
+                             GetCompressionFlags(kAndroidManifestPath, options_));
     if (!result) {
       return false;
     }
@@ -2069,13 +2086,6 @@ class Linker {
     std::unique_ptr<xml::XmlResource> pre_flags_filter_manifest_xml = manifest_xml->Clone();
 
     FeatureFlagsFilterOptions flags_filter_options;
-    if (context_->GetMinSdkVersion() > SDK_UPSIDE_DOWN_CAKE) {
-      // For API version > U, PackageManager will dynamically read the flag values and disable
-      // manifest elements accordingly when parsing the manifest.
-      // For API version <= U, we remove disabled elements from the manifest with the filter.
-      flags_filter_options.remove_disabled_elements = false;
-      flags_filter_options.flags_must_have_value = false;
-    }
     FeatureFlagsFilter flags_filter(options_.feature_flag_values, flags_filter_options);
     if (!flags_filter.Consume(context_, manifest_xml.get())) {
       return 1;

@@ -17,19 +17,20 @@
 package com.android.systemui.statusbar.notification.collection.provider
 
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.notifications.stack.shared.BUCKET_PEOPLE
 import com.android.systemui.statusbar.notification.collection.PipelineEntry
 import com.android.systemui.statusbar.notification.collection.listbuilder.NotifSection
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifSectioner
-import com.android.systemui.statusbar.notification.stack.BUCKET_PEOPLE
 import javax.inject.Inject
 
 /**
- * A class which is used to classify the sections.
- * NOTE: This class exists to avoid putting metadata like "isMinimized" on the NotifSection
+ * A class which is used to classify the sections. NOTE: This class exists to avoid putting metadata
+ * like "isMinimized" on the NotifSection
  */
 @SysUISingleton
-class SectionStyleProvider @Inject constructor(
-        private val highPriorityProvider: HighPriorityProvider) {
+class SectionStyleProvider
+@Inject
+constructor(private val highPriorityProvider: HighPriorityProvider) {
     private lateinit var silentSections: Set<NotifSectioner>
     private lateinit var lowPrioritySections: Set<NotifSectioner>
 
@@ -41,16 +42,12 @@ class SectionStyleProvider @Inject constructor(
         lowPrioritySections = sections.toSet()
     }
 
-    /**
-     * Determine if the given section is minimized.
-     */
+    /** Determine if the given section is minimized. */
     fun isMinimizedSection(section: NotifSection): Boolean {
         return lowPrioritySections.contains(section.sectioner)
     }
 
-    /**
-     * Determine if the given entry is minimized.
-     */
+    /** Determine if the given entry is minimized. */
     @JvmOverloads
     fun isMinimized(entry: PipelineEntry, ifNotInSection: Boolean = true): Boolean {
         val section = entry.section ?: return ifNotInSection
@@ -65,16 +62,12 @@ class SectionStyleProvider @Inject constructor(
         silentSections = sections.toSet()
     }
 
-    /**
-     * Determine if the given section is silent.
-     */
+    /** Determine if the given section is silent. */
     fun isSilentSection(section: NotifSection): Boolean {
         return silentSections.contains(section.sectioner)
     }
 
-    /**
-     * Determine if the given entry is silent.
-     */
+    /** Determine if the given entry is silent. */
     @JvmOverloads
     fun isSilent(entry: PipelineEntry, ifNotInSection: Boolean = true): Boolean {
         val section = entry.section ?: return ifNotInSection

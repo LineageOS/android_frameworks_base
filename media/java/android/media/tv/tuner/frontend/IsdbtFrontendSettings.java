@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -34,12 +35,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for ISDBT.
- *
- * @hide
  */
 @SystemApi
 public class IsdbtFrontendSettings extends FrontendSettings {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "MODULATION_",
             value = {MODULATION_UNDEFINED, MODULATION_AUTO, MODULATION_MOD_DQPSK,
                     MODULATION_MOD_QPSK, MODULATION_MOD_16QAM, MODULATION_MOD_64QAM})
@@ -72,7 +72,7 @@ public class IsdbtFrontendSettings extends FrontendSettings {
     public static final int MODULATION_MOD_64QAM = FrontendIsdbtModulation.MOD_64QAM;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "MODE_",
             value = {MODE_UNDEFINED, MODE_AUTO, MODE_1, MODE_2, MODE_3})
     @Retention(RetentionPolicy.SOURCE)
@@ -100,7 +100,7 @@ public class IsdbtFrontendSettings extends FrontendSettings {
     public static final int MODE_3 = FrontendIsdbtMode.MODE_3;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "BANDWIDTH_",
             value = {BANDWIDTH_UNDEFINED, BANDWIDTH_AUTO, BANDWIDTH_8MHZ, BANDWIDTH_7MHZ,
                     BANDWIDTH_6MHZ})
@@ -128,7 +128,7 @@ public class IsdbtFrontendSettings extends FrontendSettings {
      */
     public static final int BANDWIDTH_6MHZ = FrontendIsdbtBandwidth.BANDWIDTH_6MHZ;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "PARTIAL_RECEPTION_FLAG_",
             value = {PARTIAL_RECEPTION_FLAG_UNDEFINED, PARTIAL_RECEPTION_FLAG_FALSE,
                     PARTIAL_RECEPTION_FLAG_TRUE})
@@ -149,7 +149,7 @@ public class IsdbtFrontendSettings extends FrontendSettings {
      */
     public static final int PARTIAL_RECEPTION_FLAG_TRUE = FrontendIsdbtPartialReceptionFlag.TRUE;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TIME_INTERLEAVE_MODE_",
             value = {TIME_INTERLEAVE_MODE_UNDEFINED, TIME_INTERLEAVE_MODE_AUTO,
                     TIME_INTERLEAVE_MODE_1_0, TIME_INTERLEAVE_MODE_1_4, TIME_INTERLEAVE_MODE_1_8,

@@ -24,6 +24,7 @@ import static android.telephony.TelephonyManager.NETWORK_TYPE_HSUPA;
 import static android.telephony.TelephonyManager.NETWORK_TYPE_UMTS;
 import static android.telephony.TelephonyManager.NETWORK_TYPE_UNKNOWN;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -114,7 +115,7 @@ public class NeighboringCellInfo implements Parcelable
         mCid = cid;
     }
 
-    /** @hide */
+    @Hide
     public NeighboringCellInfo(final CellInfoGsm info) {
         mNetworkType = TelephonyManager.NETWORK_TYPE_GPRS;
 
@@ -130,7 +131,7 @@ public class NeighboringCellInfo implements Parcelable
         mPsc = UNKNOWN_CID;
     }
 
-    /** @hide */
+    @Hide
     public NeighboringCellInfo(final CellInfoWcdma info) {
         mNetworkType = TelephonyManager.NETWORK_TYPE_UMTS;
 

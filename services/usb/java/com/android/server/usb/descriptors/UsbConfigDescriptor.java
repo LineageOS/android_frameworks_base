@@ -15,6 +15,7 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.hardware.usb.UsbConfiguration;
 import android.hardware.usb.UsbInterface;
 import android.util.Log;
@@ -24,10 +25,10 @@ import com.android.server.usb.descriptors.report.ReportCanvas;
 import java.util.ArrayList;
 
 /**
- * @hide
  * An USB Config Descriptor.
  * see usb11.pdf section 9.6.2
  */
+@Hide
 public final class UsbConfigDescriptor extends UsbDescriptor {
     private static final String TAG = "UsbConfigDescriptor";
 

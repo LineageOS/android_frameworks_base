@@ -5,6 +5,17 @@ package {
     // to get the below license kinds:
     //   SPDX-license-identifier-Apache-2.0
     default_applicable_licenses: ["frameworks_base_license"],
+    default_team: "trendy_team_windowing_tools",
+}
+
+java_library_host {
+    name: "protologtool-protos",
+    static_libs: [
+        "perfetto_trace-full",
+    ],
+    // Jarjar rules to rewrite Protobuf paths to avoid conflicts with the version
+    // embedded in lint-classpath used in protologtool-lib.
+    jarjar_rules: "jarjar-rules-protobuf.txt",
 }
 
 java_library_host {
@@ -15,9 +26,9 @@ java_library_host {
     static_libs: [
         "javaparser",
         "jsonlib",
-        "perfetto_trace-full",
-        "platformprotos",
+        "lint-classpath",
         "protolog-common-lib",
+        "protologtool-protos",
     ],
 }
 

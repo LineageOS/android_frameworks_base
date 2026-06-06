@@ -1,0 +1,25 @@
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_base_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_base_license"],
+
+    // OWNER: g/ravenwood
+    // Bug component: 25698
+    default_team: "trendy_team_ravenwood",
+}
+
+java_library {
+    name: "extended-mockito-wrapper",
+    host_supported: false,
+    sdk_version: "core_current",
+    srcs: ["src/**/*.java"],
+    java_resource_dirs: ["resources"],
+    libs: [
+        "junit",
+        "mockito-ravenwood-prebuilt",
+        "ravenwood-common-utils",
+    ],
+}

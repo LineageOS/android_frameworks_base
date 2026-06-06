@@ -18,6 +18,7 @@ package android.app;
 
 import android.animation.Animator;
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
@@ -1127,11 +1128,11 @@ public class Fragment implements ComponentCallbacks2, OnCreateContextMenuListene
     }
 
     /**
-     * @hide
      * Call {@link Activity#startActivityForResultAsUser(Intent, int, UserHandle)} from the
      * fragment's containing Activity.
      */
-    public void startActivityForResultAsUser(
+    @Hide
+    public final void startActivityForResultAsUser(
             Intent intent, int requestCode, Bundle options, UserHandle user) {
         if (mHost == null) {
             throw new IllegalStateException("Fragment " + this + " not attached to Activity");
@@ -1677,7 +1678,7 @@ public class Fragment implements ComponentCallbacks2, OnCreateContextMenuListene
      *
      * @param isInMultiWindowMode True if the activity is in multi-window mode.
      * @param newConfig The new configuration of the activity with the state
-     *                  {@param isInMultiWindowMode}.
+     *                  {@code isInMultiWindowMode}.
      */
     public void onMultiWindowModeChanged(boolean isInMultiWindowMode, Configuration newConfig) {
         onMultiWindowModeChanged(isInMultiWindowMode);
@@ -1704,7 +1705,7 @@ public class Fragment implements ComponentCallbacks2, OnCreateContextMenuListene
      *
      * @param isInPictureInPictureMode True if the activity is in picture-in-picture mode.
      * @param newConfig The new configuration of the activity with the state
-     *                  {@param isInPictureInPictureMode}.
+     *                  {@code isInPictureInPictureMode}.
      */
     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode,
             Configuration newConfig) {

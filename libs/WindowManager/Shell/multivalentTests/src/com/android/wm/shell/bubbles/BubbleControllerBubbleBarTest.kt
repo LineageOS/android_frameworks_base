@@ -19,8 +19,10 @@ package com.android.wm.shell.bubbles
 import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.LauncherApps
 import android.graphics.Insets
+import android.graphics.Point
 import android.graphics.Rect
 import android.os.Handler
 import android.os.UserHandle
@@ -33,13 +35,19 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
+import com.android.internal.logging.InstanceIdSequence
 import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.internal.protolog.ProtoLog
 import com.android.internal.statusbar.IStatusBarService
 import com.android.wm.shell.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.bubbles.Bubbles.SysuiProxy
+import com.android.wm.shell.bubbles.logging.BubbleLogger
+import com.android.wm.shell.bubbles.logging.BubbleSessionTracker
+import com.android.wm.shell.bubbles.logging.BubbleSessionTrackerImpl
 import com.android.wm.shell.bubbles.storage.BubblePersistentRepository
+import com.android.wm.shell.bubbles.transitions.BubbleTransitions
+import com.android.wm.shell.bubbles.user.data.FakeBubbleUserResolver
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayImeController
 import com.android.wm.shell.common.DisplayInsetsController
@@ -53,6 +61,7 @@ import com.android.wm.shell.shared.TransactionPool
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 import com.android.wm.shell.shared.bubbles.BubbleBarUpdate
 import com.android.wm.shell.shared.bubbles.DeviceConfig
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.android.wm.shell.sysui.ShellCommandHandler
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
@@ -60,6 +69,7 @@ import com.android.wm.shell.taskview.TaskViewTransitions
 import com.android.wm.shell.transition.Transitions
 import com.google.common.truth.Truth.assertThat
 import com.google.common.util.concurrent.MoreExecutors.directExecutor
+import java.util.Optional
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -70,7 +80,6 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.util.Optional
 
 /** Tests for [BubbleController] when using bubble bar */
 @SmallTest
@@ -94,6 +103,8 @@ class BubbleControllerBubbleBarTest {
     private lateinit var bubbleData: BubbleData
     private lateinit var mainExecutor: TestShellExecutor
     private lateinit var bgExecutor: TestShellExecutor
+    private lateinit var sessionTracker: BubbleSessionTracker
+    private lateinit var bubbleViewInfoTaskFactory: BubbleViewInfoTask.Factory
 
     @Before
     fun setUp() {
@@ -105,6 +116,9 @@ class BubbleControllerBubbleBarTest {
 
         uiEventLoggerFake = UiEventLoggerFake()
         val bubbleLogger = BubbleLogger(uiEventLoggerFake)
+
+        val instanceIdSequence = InstanceIdSequence(/* instanceIdMax= */ 10)
+        sessionTracker = BubbleSessionTrackerImpl(instanceIdSequence, bubbleLogger)
 
         val deviceConfig =
             DeviceConfig(
@@ -125,11 +139,19 @@ class BubbleControllerBubbleBarTest {
                 bubbleLogger,
                 bubblePositioner,
                 BubbleEducationController(context),
+                FakeBubbleAppInfoProvider(),
                 mainExecutor,
-                bgExecutor,
             )
 
         val shellInit = ShellInit(mainExecutor)
+        bubbleViewInfoTaskFactory =
+            FakeBubbleViewInfoTaskFactory(
+                bubblePositioner,
+                FakeBubbleAppInfoProvider(),
+                mainExecutor,
+                bgExecutor,
+                FakeBubbleUserResolver(),
+            )
 
         bubbleController =
             createBubbleController(
@@ -264,11 +286,15 @@ class BubbleControllerBubbleBarTest {
         }
         // Log bubble dismissed via drag and there's a switch event
         assertThat(bubbleData.selectedBubbleKey).isEqualTo("key1")
-        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(2)
-        assertThat(uiEventLoggerFake.eventId(0))
-            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_BUBBLE_DISMISSED_DRAG_BUBBLE.id)
-        assertThat(uiEventLoggerFake.eventId(1))
-            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_BUBBLE_SWITCHED.id)
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(4)
+        assertThat(uiEventLoggerFake.logs.map { it.eventId })
+            .containsExactly(
+                BubbleLogger.Event.BUBBLE_BAR_BUBBLE_DISMISSED_DRAG_BUBBLE.id,
+                BubbleLogger.Event.BUBBLE_BAR_BUBBLE_SWITCHED.id,
+                BubbleLogger.Event.BUBBLE_BAR_SESSION_SWITCHED_FROM.id,
+                BubbleLogger.Event.BUBBLE_BAR_SESSION_SWITCHED_TO.id,
+            )
+            .inOrder()
     }
 
     @Test
@@ -301,6 +327,45 @@ class BubbleControllerBubbleBarTest {
         assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
         assertThat(uiEventLoggerFake.eventId(0))
             .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_DISMISSED_DRAG_BAR.id)
+    }
+
+    @Test
+    fun testEventLogging_bubbleBar_dragSelectedBubbleToFullscreen() {
+        addBubble("key1")
+        addBubble("key2")
+        expandAndSelectBubble("key2")
+        uiEventLoggerFake.logs.clear()
+
+        assertThat(bubbleData.selectedBubbleKey).isEqualTo("key2")
+        getInstrumentation().runOnMainSync {
+            bubbleController.startBubbleDrag("key2")
+            bubbleController.moveDraggedBubbleToFullscreen("key2", Point(100, 10))
+        }
+
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.logs.first().eventId)
+            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_ICON_DRAG.id)
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
+    @Test
+    fun testEventLogging_fullscreenAppConvertedToBubbleFromAppHandle() {
+        uiEventLoggerFake.logs.clear()
+
+        val taskInfo =
+            ActivityManager.RunningTaskInfo().apply {
+                userId = 0
+                taskId = 666
+                baseIntent = Intent()
+                baseActivity = ComponentName("fake.package", "FakeActivity")
+            }
+        getInstrumentation().runOnMainSync {
+            bubbleController.expandStackAndSelectBubble(taskInfo, /* dragData= */ null)
+        }
+
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+        assertThat(uiEventLoggerFake.logs.first().eventId)
+            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_CREATED_FROM_FULLSCREEN_APP_HANDLE.id)
     }
 
     @Test
@@ -343,28 +408,39 @@ class BubbleControllerBubbleBarTest {
 
         expandAndSelectBubble("key")
 
-        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
-        assertThat(uiEventLoggerFake.eventId(0))
-            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_EXPANDED.id)
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(2)
+        assertThat(uiEventLoggerFake.logs.map { it.eventId })
+            .containsExactly(
+                BubbleLogger.Event.BUBBLE_BAR_EXPANDED.id,
+                BubbleLogger.Event.BUBBLE_BAR_SESSION_STARTED.id,
+            )
+            .inOrder()
         uiEventLoggerFake.logs.clear()
 
-        getInstrumentation().runOnMainSync {
-            bubbleController.collapseStack()
-        }
+        getInstrumentation().runOnMainSync { bubbleController.collapseStack() }
 
-        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
-        assertThat(uiEventLoggerFake.eventId(0))
-            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_COLLAPSED.id)
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(2)
+        assertThat(uiEventLoggerFake.logs.map { it.eventId })
+            .containsExactly(
+                BubbleLogger.Event.BUBBLE_BAR_COLLAPSED.id,
+                BubbleLogger.Event.BUBBLE_BAR_SESSION_ENDED.id,
+            )
+            .inOrder()
     }
 
     @Test
     fun testEventLogging_bubbleBar_autoExpandingBubble() {
         addBubble("key", autoExpand = true)
 
-        // 2 events: add bubble + expand
-        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(2)
-        assertThat(uiEventLoggerFake.eventId(1))
-            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_EXPANDED.id)
+        // 3 events: add bubble + expand + session started
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(3)
+        assertThat(uiEventLoggerFake.logs.map { it.eventId })
+            .containsExactly(
+                BubbleLogger.Event.BUBBLE_BAR_BUBBLE_POSTED.id,
+                BubbleLogger.Event.BUBBLE_BAR_EXPANDED.id,
+                BubbleLogger.Event.BUBBLE_BAR_SESSION_STARTED.id,
+            )
+            .inOrder()
     }
 
     @Test
@@ -378,9 +454,14 @@ class BubbleControllerBubbleBarTest {
         // Select the next bubble
         expandAndSelectBubble("key1")
 
-        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
-        assertThat(uiEventLoggerFake.eventId(0))
-            .isEqualTo(BubbleLogger.Event.BUBBLE_BAR_BUBBLE_SWITCHED.id)
+        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(3)
+        assertThat(uiEventLoggerFake.logs.map { it.eventId })
+            .containsExactly(
+                BubbleLogger.Event.BUBBLE_BAR_BUBBLE_SWITCHED.id,
+                BubbleLogger.Event.BUBBLE_BAR_SESSION_SWITCHED_FROM.id,
+                BubbleLogger.Event.BUBBLE_BAR_SESSION_SWITCHED_TO.id,
+            )
+            .inOrder()
     }
 
     @Test
@@ -429,17 +510,18 @@ class BubbleControllerBubbleBarTest {
 
         bubbleController.promoteBubbleFromOverflow(overflowBubble)
 
-        verify(bubbleTransitions).startLaunchIntoOrConvertToBubble(
-            any(),
-            any(),
-            any(),
-            any(),
-            eq(null),
-            any(),
-            any(),
-            eq(true),
-            eq(null)
-        )
+        verify(bubbleTransitions)
+            .startLaunchIntoOrConvertToBubble(
+                any(),
+                any(),
+                any(),
+                any(),
+                eq(null),
+                any(),
+                any(),
+                eq(true),
+                eq(null),
+            )
     }
 
     private fun expandAndSelectBubble(key: String) {
@@ -452,7 +534,8 @@ class BubbleControllerBubbleBarTest {
         val bubble = FakeBubbleFactory.createChatBubble(context, key)
         bubble.setInflateSynchronously(true)
         bubble.setShouldAutoExpand(autoExpand)
-        bubbleController.inflateAndAdd(bubble,
+        bubbleController.inflateAndAdd(
+            bubble,
             /* suppressFlyout= */ true,
             /* showInShade= */ true,
             /* bubbleBarLocation = */ null,
@@ -461,12 +544,12 @@ class BubbleControllerBubbleBarTest {
     }
 
     private fun addAppBubble(): Bubble {
-        val taskInfo = ActivityManager.RunningTaskInfo().apply {
-            taskId = 123
-            baseActivity = ComponentName("com.example.app", "com.example.app.MainActivity")
-        }
-        val bubble =
-            Bubble.createTaskBubble(taskInfo, UserHandle.of(0), null, mainExecutor, bgExecutor)
+        val taskInfo =
+            ActivityManager.RunningTaskInfo().apply {
+                taskId = 123
+                baseActivity = ComponentName("com.example.app", "com.example.app.MainActivity")
+            }
+        val bubble = Bubble.createTaskBubble(taskInfo, UserHandle.of(0), null)
         bubble.setInflateSynchronously(true)
         bubbleController.inflateAndAdd(
             bubble,
@@ -501,7 +584,6 @@ class BubbleControllerBubbleBarTest {
             BubbleDataRepository(
                 mock<LauncherApps>(),
                 mainExecutor,
-                bgExecutor,
                 BubblePersistentRepository(context),
             )
 
@@ -540,10 +622,13 @@ class BubbleControllerBubbleBarTest {
             mock<IWindowManager>(),
             BubbleResizabilityChecker(),
             HomeIntentProvider(context),
-            FakeBubbleAppInfoProvider(),
             { Optional.empty() },
             Optional.empty(),
             { false },
+            sessionTracker,
+            bubbleViewInfoTaskFactory,
+            mock<BubbleHelper>(),
+            FakeBubbleFeatureConfig(),
         )
     }
 

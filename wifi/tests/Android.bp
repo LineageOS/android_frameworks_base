@@ -40,6 +40,7 @@ android_test {
         "frameworks-base-testutils",
         "guava",
         "mockito-target-extended-minus-junit4",
+        "platform-test-annotations",
         "truth",
     ],
 

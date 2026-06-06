@@ -15,6 +15,9 @@
  */
 package com.android.server.pm;
 
+import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED;
+import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
+import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_STARTED;
 import static android.app.admin.flags.Flags.FLAG_APP_RESTRICTIONS_COEXISTENCE;
 import static android.content.pm.PackageManager.FEATURE_AUTOMOTIVE;
 import static android.content.pm.PackageManager.FEATURE_EMBEDDED;
@@ -22,21 +25,20 @@ import static android.content.pm.PackageManager.FEATURE_LEANBACK;
 import static android.content.pm.PackageManager.FEATURE_WATCH;
 import static android.content.pm.UserInfo.FLAG_ADMIN;
 import static android.content.pm.UserInfo.FLAG_FULL;
-import static android.content.pm.UserInfo.flagsToString;
+import static android.content.pm.UserInfo.FLAG_MAIN;
 import static android.multiuser.Flags.FLAG_BLOCK_PRIVATE_SPACE_CREATION;
-import static android.multiuser.Flags.FLAG_DEMOTE_MAIN_USER;
-import static android.multiuser.Flags.FLAG_DISALLOW_REMOVING_LAST_ADMIN_USER;
-import static android.multiuser.Flags.FLAG_ENABLE_PRIVATE_SPACE_FEATURES;
+import static android.multiuser.Flags.FLAG_HSU_ALLOWLIST_ACTIVITIES;
 import static android.multiuser.Flags.FLAG_HSU_NOT_ADMIN;
-import static android.multiuser.Flags.FLAG_LOGOUT_USER_API;
-import static android.multiuser.Flags.FLAG_UNICORN_MODE_REFACTORING_FOR_HSUM_READ_ONLY;
-import static android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE;
+import static android.multiuser.Flags.FLAG_REFACTOR_ACTIVITIES_ALLOWLIST_INITIALIZATION;
+import static android.multiuser.Flags.FLAG_RESTRICTED_PROFILES_FOR_ADMINS;
+import static android.multiuser.Flags.FLAG_USER_FILTER_REFACTORING;
 import static android.os.UserHandle.USER_NULL;
 import static android.os.UserHandle.USER_SYSTEM;
 import static android.os.UserManager.DISALLOW_OUTGOING_CALLS;
 import static android.os.UserManager.DISALLOW_SMS;
 import static android.os.UserManager.DISALLOW_USER_SWITCH;
 import static android.os.UserManager.REMOVE_RESULT_ALREADY_BEING_REMOVED;
+import static android.os.UserManager.REMOVE_RESULT_ERROR_DEVICE_OWNER;
 import static android.os.UserManager.REMOVE_RESULT_ERROR_LAST_ADMIN_USER;
 import static android.os.UserManager.REMOVE_RESULT_ERROR_MAIN_USER_PERMANENT_ADMIN;
 import static android.os.UserManager.REMOVE_RESULT_ERROR_SYSTEM_USER;
@@ -50,11 +52,9 @@ import static android.os.UserManager.USER_TYPE_PROFILE_SUPERVISING;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doNothing;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
-import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
-import static com.android.server.pm.UserJourneyLogger.USER_JOURNEY_DEMOTE_MAIN_USER;
-import static com.android.server.pm.UserJourneyLogger.USER_JOURNEY_PROMOTE_MAIN_USER;
-import static com.android.server.pm.UserManagerService.BOOT_TO_HSU_FOR_PROVISIONED_DEVICE;
-import static com.android.server.pm.UserManagerService.BOOT_TO_PREVIOUS_OR_FIRST_SWITCHABLE_USER;
+import static com.android.server.pm.GenericAllowlist.ALLOWLIST_MODE_ENABLED;
+import static com.android.server.pm.UserManagerService.HSUM_BOOT_STRATEGY_TO_HSU_FOR_PROVISIONED_DEVICE;
+import static com.android.server.pm.UserManagerService.HSUM_BOOT_STRATEGY_TO_PREVIOUS_FOREGROUND_USER;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -63,6 +63,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -79,7 +80,10 @@ import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
 import android.app.KeyguardManager;
 import android.app.PropertyInvalidatedCache;
+import android.app.admin.DevicePolicyManager;
+import android.app.admin.DevicePolicyManager.MultiuserManagedDeviceProvisioningState;
 import android.app.admin.DevicePolicyManagerInternal;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
@@ -106,13 +110,13 @@ import android.util.Xml;
 
 import androidx.test.annotation.UiThreadTest;
 
+import com.android.internal.R;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
 import com.android.server.am.UserState;
 import com.android.server.locksettings.LockSettingsInternal;
-import com.android.server.pm.UserJourneyLogger.UserJourney;
 import com.android.server.pm.UserManagerService.BootStrategy;
 import com.android.server.pm.UserManagerService.UserData;
 import com.android.server.storage.DeviceStorageMonitorInternal;
@@ -135,7 +139,9 @@ import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
@@ -207,7 +213,7 @@ public final class UserManagerServiceMockedTest {
             .getTargetContext();
     private final SparseArray<UserData> mUsers = new SparseArray<>();
 
-    private File mTestDir;
+    private final File mTestDir = new File(mRealContext.getDataDir(), "umstest");
 
     private Context mSpiedContext;
     private Resources mSpyResources;
@@ -220,7 +226,10 @@ public final class UserManagerServiceMockedTest {
     private @Mock StorageManagerInternal mStorageManagerInternal;
     private @Mock LockSettingsInternal mLockSettingsInternal;
     private @Mock PackageManagerInternal mPackageManagerInternal;
+    // NOTE: do not call mockGetLocalService() to set DevicePolicyManagerInternal on
+    // setFixtures() as some tests exercise the scenario where it's null
     private @Mock DevicePolicyManagerInternal mDevicePolicyManagerInternal;
+    private @Mock DevicePolicyManager mDevicePolicyManager;
     private @Mock KeyguardManager mKeyguardManager;
     private @Mock PowerManager mPowerManager;
     private @Mock TelecomManager mTelecomManager;
@@ -248,23 +257,25 @@ public final class UserManagerServiceMockedTest {
         mockGetLocalService(DeviceStorageMonitorInternal.class, mDeviceStorageMonitorInternal);
         mockGetLocalService(StorageManagerInternal.class, mStorageManagerInternal);
         doReturn(mKeyguardManager).when(mSpiedContext).getSystemService(KeyguardManager.class);
-        when(mSpiedContext.getSystemService(PowerManager.class)).thenReturn(mPowerManager);
-        when(mSpiedContext.getSystemService(TelecomManager.class)).thenReturn(mTelecomManager);
+        doReturn(mPowerManager).when(mSpiedContext).getSystemService(PowerManager.class);
+        doReturn(mTelecomManager).when(mSpiedContext).getSystemService(TelecomManager.class);
+        when(mPackageManagerInternal.isSameApp(eq(mRealContext.getPackageName()), anyInt(),
+                anyInt())).thenReturn(true);
         mockGetLocalService(LockSettingsInternal.class, mLockSettingsInternal);
         mockGetLocalService(PackageManagerInternal.class, mPackageManagerInternal);
+        mockGetSystemService(DevicePolicyManager.class, mDevicePolicyManager);
         doNothing().when(mSpiedContext).sendBroadcastAsUser(any(), any(), any());
         mockIsLowRamDevice(false);
 
         mSpyResources = spy(mSpiedContext.getResources());
-        when(mSpiedContext.getResources()).thenReturn(mSpyResources);
-        mockHsumBootStrategy(BOOT_TO_PREVIOUS_OR_FIRST_SWITCHABLE_USER);
+        doReturn(mSpyResources).when(mSpiedContext).getResources();
+        mockHsumBootStrategy(HSUM_BOOT_STRATEGY_TO_PREVIOUS_FOREGROUND_USER);
         mockDisallowRemovingLastAdminUser(false);
 
         doReturn(mSpyResources).when(Resources::getSystem);
 
-        // Must construct UserManagerService in the UiThread
-        mTestDir = new File(mRealContext.getDataDir(), "umstest");
         mTestDir.mkdirs();
+        // Must construct UserManagerService in the UiThread
         mUms = new UserManagerService(mSpiedContext, mMockPms, mMockUserDataPreparer,
                 mUserJourneyLogger, mPackagesLock, mTestDir, mUsers);
         mUmi = LocalServices.getService(UserManagerInternal.class);
@@ -425,6 +436,22 @@ public final class UserManagerServiceMockedTest {
         // Boot user not switchable so return most recently in foreground.
         assertWithMessage("getBootUser")
                 .that(mUmi.getBootUser(/* waitUntilSet= */ false)).isEqualTo(USER_ID2);
+    }
+
+    /** Verifies that HSU is not excluded from setBootUser by supportsSwitchTo(). */
+    @Test
+    public void testSetBootUser_canBeHsu() throws Exception {
+        mockCanSwitchToHeadlessSystemUser(true);
+        mockHsumBootStrategy(HSUM_BOOT_STRATEGY_TO_PREVIOUS_FOREGROUND_USER);
+        setSystemUserHeadless(true);
+        addSecondaryUser(USER_ID);
+        setLastForegroundTime(USER_ID, Long.MAX_VALUE);
+
+        mUms.setBootUser(UserHandle.USER_SYSTEM);
+
+        assertWithMessage("getBootUser")
+                .that(mUmi.getBootUser(/* waitUntilSet= */ false))
+                .isEqualTo(UserHandle.USER_SYSTEM);
     }
 
     @Test
@@ -630,6 +657,26 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
+    public void testCreateProfileForUserEvenWhenDisallowed_appliesDevicePolicyRestrictions()
+            throws Exception {
+        int candidateParentId = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false));
+
+        String restriction = UserManager.DISALLOW_FUN;
+        UserInfo user = mUmi.createProfileForUserEvenWhenDisallowed(
+                "private profile",
+                USER_TYPE_PROFILE_PRIVATE,
+                /* flags= */ 0,
+                candidateParentId,
+                /* disallowedPackages= */ null,
+                /* token= */ null,
+                new String[]{restriction});
+
+        assertThat(mUms.hasUserRestriction(restriction, user.id)).isTrue();
+    }
+
+    @Test
     public void testMainUser_hasNoCallsOrSMSRestrictionsByDefault() {
         // Remove the main user so we can add another one
         for (int i = 0; i < mUsers.size(); i++) {
@@ -665,36 +712,53 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags({FLAG_ALLOW_PRIVATE_PROFILE, FLAG_ENABLE_PRIVATE_SPACE_FEATURES})
-    public void testAutoLockPrivateProfile() {
-        int mainUser = mUms.getMainUserId();
-        assumeTrue(mUms.canAddPrivateProfile(mainUser));
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockAllPrivateSpaces() {
+        int candidateParentId = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false));
+        UserManagerService mSpiedUms = spy(mUms);
+        UserInfo privateProfileUser =
+                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null);
+        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser.id), eq(true), any(), any());
+
+        UserInfo privateProfileUser2 = null;
+        if (mSpiedUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            UserInfo secondaryUser = mSpiedUms.createUserWithThrow("Secondary",
+                    USER_TYPE_FULL_SECONDARY, 0);
+            if (mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, secondaryUser.id,
+                    false)) {
+                privateProfileUser2 =
+                        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0,
+                                secondaryUser.id, null);
+                Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                        eq(privateProfileUser2.id), eq(true), any(), any());
+            }
+        }
+
+        mSpiedUms.autoLockAllPrivateSpaces();
+
+        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser.id), eq(true), any(), any());
+        if (privateProfileUser2 != null) {
+            Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                    eq(privateProfileUser2.id), eq(true), any(), any());
+        }
+    }
+
+    @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockPrivateProfile_legacy() {
+        int mainUser = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false));
         UserManagerService mSpiedUms = spy(mUms);
         UserInfo privateProfileUser =
                 mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
                         USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null);
-        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
-                eq(privateProfileUser.id), eq(true), any(), any());
-
-        mSpiedUms.autoLockPrivateSpace();
-
-        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
-                eq(privateProfileUser.id), eq(true), any(), any());
-    }
-
-    @Test
-    @EnableFlags({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES
-    })
-    public void testAutoLockOnDeviceLockForPrivateProfile() {
-        int mainUser = mUms.getMainUserId();
-        assumeTrue(mUms.canAddPrivateProfile(mainUser));
-        UserManagerService mSpiedUms = spy(mUms);
-        UserInfo privateProfileUser =
-                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
-                USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null);
-        mockAutoLockForPrivateSpace(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
         Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
                 eq(privateProfileUser.id), eq(true), any(), any());
 
@@ -705,56 +769,252 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES
-    })
-    public void testAutoLockOnDeviceLockForPrivateProfile_keyguardUnlocked() {
-        assumeTrue(mUms.canAddPrivateProfile(0));
+    @DisableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockOnDeviceLockForPrivateProfile_keyguardUnlocked_legacy() {
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, 0, false));
         UserManagerService mSpiedUms = spy(mUms);
         UserInfo privateProfileUser =
                 mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
                 USER_TYPE_PROFILE_PRIVATE, 0, 0, null);
-        mockAutoLockForPrivateSpace(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
 
         mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(false);
 
-        // Verify that no operation to disable quiet mode is not called
+        // Verify that no operation to enable quiet mode is called
         Mockito.verify(mSpiedUms, never()).setQuietModeEnabledAsync(
                 eq(privateProfileUser.id), eq(true), any(), any());
     }
 
     @Test
-    @EnableFlags({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES
-    })
-    public void testAutoLockAfterInactityForPrivateProfile() {
-        int mainUser = mUms.getMainUserId();
-        assumeTrue(mUms.canAddPrivateProfile(mainUser));
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockOnDeviceLockForPrivateProfile() {
+        int candidateParentId = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false));
         UserManagerService mSpiedUms = spy(mUms);
-        mockAutoLockForPrivateSpace(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
-        when(mPowerManager.isInteractive()).thenReturn(false);
-
         UserInfo privateProfileUser =
                 mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
-                        USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null);
-        Mockito.doNothing().when(mSpiedUms).scheduleAlarmToAutoLockPrivateSpace(
-                eq(privateProfileUser.id), anyLong());
+                USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
+        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser.id), eq(true), any(), any());
 
-        mSpiedUms.maybeScheduleAlarmToAutoLockPrivateSpace();
+        mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(true);
 
-        Mockito.verify(mSpiedUms).scheduleAlarmToAutoLockPrivateSpace(
-                eq(privateProfileUser.id), anyLong());
+        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser.id), eq(true), any(), any());
     }
 
     @Test
-    @EnableFlags({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES
-    })
-    public void testSetOrUpdateAutoLockPreference_noPrivateProfile() {
-        mUms.setOrUpdateAutoLockPreferenceForPrivateProfile(
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    public void testAutoLockOnDeviceLockForPrivateProfiles_twoPrivateProfiles_bothInactivity() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
+        UserManagerService mSpiedUms = spy(mUms);
+
+        int parentUserId1 = getCandidateProfileParent();
+        assumeTrue(mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, parentUserId1,
+                false));
+        UserInfo privateProfileUser1 =
+                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                        USER_TYPE_PROFILE_PRIVATE, 0, parentUserId1, null);
+
+        int parentUserId2 = USER_NULL;
+        UserInfo privateProfileUser2 = null;
+        if (mSpiedUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            UserInfo secondaryUser = mSpiedUms.createUserWithThrow("Secondary",
+                    USER_TYPE_FULL_SECONDARY, 0);
+            if (mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, secondaryUser.id,
+                    false)) {
+                parentUserId2 = secondaryUser.id;
+                privateProfileUser2 =
+                        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0,
+                                parentUserId2, null);
+            }
+        }
+
+        assumeTrue("Need two parents that can have private profiles",
+                parentUserId2 != USER_NULL);
+        assertThat(privateProfileUser1.id).isNotEqualTo(privateProfileUser2.id);
+
+        // Both profiles get inactivity
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY,
+                parentUserId1);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY,
+                parentUserId2);
+
+        mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(true);
+
+        Mockito.verify(mSpiedUms, never()).setQuietModeEnabledAsync(
+                eq(privateProfileUser1.id), anyBoolean(), any(), any());
+        Mockito.verify(mSpiedUms, never()).setQuietModeEnabledAsync(
+                eq(privateProfileUser2.id), anyBoolean(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    public void testAutoLockOnDeviceLockForPrivateProfiles_twoPrivateProfiles_bothOnDeviceLock() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
+        UserManagerService mSpiedUms = spy(mUms);
+
+        int parentUserId1 = getCandidateProfileParent();
+        assumeTrue(mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, parentUserId1,
+                false));
+        UserInfo privateProfileUser1 =
+                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                        USER_TYPE_PROFILE_PRIVATE, 0, parentUserId1, null);
+
+        int parentUserId2 = USER_NULL;
+        UserInfo privateProfileUser2 = null;
+        if (mSpiedUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            UserInfo secondaryUser = mSpiedUms.createUserWithThrow("Secondary",
+                    USER_TYPE_FULL_SECONDARY, 0);
+            if (mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, secondaryUser.id,
+                    false)) {
+                parentUserId2 = secondaryUser.id;
+                privateProfileUser2 =
+                        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0,
+                                parentUserId2, null);
+            }
+        }
+
+        assumeTrue("Need two parents that can have private profiles",
+                parentUserId2 != USER_NULL);
+        assertThat(privateProfileUser1.id).isNotEqualTo(privateProfileUser2.id);
+
+        // Both profiles get device lock
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK,
+                parentUserId1);
+        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser1.id), eq(true), any(), any());
+
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK,
+                parentUserId2);
+        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser2.id), eq(true), any(), any());
+
+        mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(true);
+
+        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser1.id), eq(true), any(), any());
+        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser2.id), eq(true), any(), any());
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    public void testAutoLockOnDeviceLockForPrivateProfiles_twoPrivateProfiles_mixed() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
+        UserManagerService mSpiedUms = spy(mUms);
+
+        int parentUserId1 = getCandidateProfileParent();
+        assumeTrue(mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, parentUserId1,
+                false));
+        UserInfo privateProfileUser1 =
+                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                        USER_TYPE_PROFILE_PRIVATE, 0, parentUserId1, null);
+
+        int parentUserId2 = USER_NULL;
+        UserInfo privateProfileUser2 = null;
+        if (mSpiedUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            UserInfo secondaryUser = mSpiedUms.createUserWithThrow("Secondary",
+                    USER_TYPE_FULL_SECONDARY, 0);
+            if (mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, secondaryUser.id,
+                    false)) {
+                parentUserId2 = secondaryUser.id;
+                privateProfileUser2 =
+                        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0,
+                                parentUserId2, null);
+            }
+        }
+
+        assumeTrue("Need two parents that can have private profiles",
+                parentUserId2 != USER_NULL);
+        assertThat(privateProfileUser1.id).isNotEqualTo(privateProfileUser2.id);
+
+        // Profile 1 gets device lock, Profile 2 gets inactivity
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK,
+                parentUserId1);
+        Mockito.doNothing().when(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser1.id), eq(true), any(), any());
+
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY,
+                parentUserId2);
+
+        mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(true);
+
+        Mockito.verify(mSpiedUms).setQuietModeEnabledAsync(
+                eq(privateProfileUser1.id), eq(true), any(), any());
+        Mockito.verify(mSpiedUms, never()).setQuietModeEnabledAsync(
+                eq(privateProfileUser2.id), anyBoolean(), any(), any());
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockOnDeviceLockForPrivateProfile_keyguardUnlocked() {
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, 0, false));
+        UserManagerService mSpiedUms = spy(mUms);
+        UserInfo privateProfileUser =
+                mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                USER_TYPE_PROFILE_PRIVATE, 0, 0, null);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
+
+        mSpiedUms.tryAutoLockingPrivateSpaceOnKeyguardChanged(false);
+
+        // Verify that no operation to toggle quiet mode is called
+        Mockito.verify(mSpiedUms, never()).setQuietModeEnabledAsync(
+                eq(privateProfileUser.id), anyBoolean(), any(), any());
+    }
+
+    @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockAfterInactivityForPrivateProfile_legacy() {
+        int mainUser = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false));
+        UserManagerService mSpiedUms = spy(mUms);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
+        when(mPowerManager.isInteractive()).thenReturn(false);
+
+        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null);
+        Mockito.doNothing().when(mSpiedUms).scheduleAlarmToAutoLockPrivateSpaces(anyLong());
+
+        mSpiedUms.maybeScheduleAlarmToAutoLockPrivateSpaces();
+
+        Mockito.verify(mSpiedUms).scheduleAlarmToAutoLockPrivateSpaces(anyLong());
+    }
+
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testAutoLockAfterInactivityForPrivateProfile() {
+        int candidateParentId = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false));
+        UserManagerService mSpiedUms = spy(mUms);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
+        when(mPowerManager.isInteractive()).thenReturn(false);
+
+        mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null);
+        Mockito.doNothing().when(mSpiedUms).scheduleAlarmToAutoLockPrivateSpaces(anyLong());
+
+        mSpiedUms.maybeScheduleAlarmToAutoLockPrivateSpaces();
+
+        Mockito.verify(mSpiedUms).scheduleAlarmToAutoLockPrivateSpaces(anyLong());
+    }
+
+    @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testUpdatePrivateSpaceAutoLockMonitoring_noPrivateProfile_legacy() {
+        mUms.updatePrivateSpaceAutoLockMonitoringLegacy(
                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
 
         Mockito.verify(mSpiedContext, never()).registerReceiver(any(), any(), any(), any());
@@ -764,18 +1024,27 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES
-    })
-    public void testSetOrUpdateAutoLockPreference() {
-        int mainUser = mUms.getMainUserId();
-        assumeTrue(mUms.canAddPrivateProfile(mainUser));
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testUpdatePrivateSpaceAutoLockMonitoring_noPrivateProfile() {
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
+        mUms.updatePrivateSpaceAutoLockMonitoring();
+
+        Mockito.verify(mSpiedContext, never()).registerReceiver(any(), any(), any(), any());
+        Mockito.verify(mSpiedContext, never()).unregisterReceiver(any());
+        Mockito.verify(mKeyguardManager, never()).removeKeyguardLockedStateListener((any()));
+        Mockito.verify(mKeyguardManager, never()).addKeyguardLockedStateListener(any(), any());
+    }
+
+    @Test
+    @DisableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testUpdatePrivateSpaceAutoLockMonitoring_onePrivateProfile_legacy() {
+        int mainUser = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, mainUser, false));
         mUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
                         USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null);
 
         // Set the preference to auto lock on device lock
-        mUms.setOrUpdateAutoLockPreferenceForPrivateProfile(
+        mUms.updatePrivateSpaceAutoLockMonitoringLegacy(
                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
 
         // Verify that keyguard state listener was added
@@ -791,7 +1060,7 @@ public final class UserManagerServiceMockedTest {
         Mockito.clearInvocations(mSpiedContext);
 
         // Now set the preference to auto-lock on inactivity
-        mUms.setOrUpdateAutoLockPreferenceForPrivateProfile(
+        mUms.updatePrivateSpaceAutoLockMonitoringLegacy(
                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
 
         // Verify that inactivity broadcasts are registered
@@ -807,7 +1076,7 @@ public final class UserManagerServiceMockedTest {
 
         // Finally, set the preference to auto-lock only after device restart, which is the default
         // behaviour
-        mUms.setOrUpdateAutoLockPreferenceForPrivateProfile(
+        mUms.updatePrivateSpaceAutoLockMonitoringLegacy(
                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART);
 
         // Verify that inactivity broadcasts are unregistered and keyguard listener was removed
@@ -819,12 +1088,105 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES,
-    })
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testUpdatePrivateSpaceAutoLockMonitoring_onePrivateProfile() {
+        int candidateParentId = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false));
+        mUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null);
+
+        // Set the preference to auto lock on device lock
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK);
+        mUms.updatePrivateSpaceAutoLockMonitoring();
+
+        // Verify that keyguard state listener was added
+        Mockito.verify(mKeyguardManager).addKeyguardLockedStateListener(any(), any());
+        //Verity that keyguard state listener was not removed
+        Mockito.verify(mKeyguardManager, never()).removeKeyguardLockedStateListener(any());
+        // Broadcasts are already unregistered when UserManagerService starts and the flag
+        // isDeviceInactivityBroadcastReceiverRegistered is false
+        Mockito.verify(mSpiedContext, never()).registerReceiver(any(), any(), any(), any());
+        Mockito.verify(mSpiedContext, never()).unregisterReceiver(any());
+
+        Mockito.clearInvocations(mKeyguardManager);
+        Mockito.clearInvocations(mSpiedContext);
+
+        // Now set the preference to auto-lock on inactivity
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY);
+        mUms.updatePrivateSpaceAutoLockMonitoring();
+
+        // Verify that inactivity broadcasts are registered
+        Mockito.verify(mSpiedContext, times(2)).registerReceiver(any(), any(), any(), any());
+        // Verify that keyguard state listener is removed
+        Mockito.verify(mKeyguardManager).removeKeyguardLockedStateListener(any());
+        // Verify that all other operations don't take place
+        Mockito.verify(mSpiedContext, never()).unregisterReceiver(any());
+        Mockito.verify(mKeyguardManager, never()).addKeyguardLockedStateListener(any(), any());
+
+        Mockito.clearInvocations(mKeyguardManager);
+        Mockito.clearInvocations(mSpiedContext);
+
+        // Finally, set the preference to auto-lock only after device restart, which is the default
+        // behaviour
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART);
+        mUms.updatePrivateSpaceAutoLockMonitoring();
+
+        // Verify inactivity broadcasts are unregistered and keyguard listener wasn't removed again
+        Mockito.verify(mSpiedContext).unregisterReceiver(any());
+        Mockito.verify(mKeyguardManager, never()).removeKeyguardLockedStateListener(any());
+        // Verify that no broadcasts were registered and no listeners were added
+        Mockito.verify(mSpiedContext, never()).registerReceiver(any(), any(), any(), any());
+        Mockito.verify(mKeyguardManager, never()).addKeyguardLockedStateListener(any(), any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testUpdatePrivateSpaceAutoLockMonitoring_twoPrivateProfiles() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
+
+        int parentUserId1 = getCandidateProfileParent();
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, parentUserId1,
+                false));
+        UserInfo privateProfileUser1 = mUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0, parentUserId1, null);
+
+        int parentUserId2 = USER_NULL;
+        UserInfo privateProfileUser2 = null;
+        if (mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            UserInfo secondaryUser = mUms.createUserWithThrow("Secondary",
+                    USER_TYPE_FULL_SECONDARY, 0);
+            if (mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, secondaryUser.id,
+                    false)) {
+                parentUserId2 = secondaryUser.id;
+                privateProfileUser2 = mUms.createProfileForUserEvenWhenDisallowedWithThrow(
+                        PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0,
+                        parentUserId2, null);
+            }
+        }
+
+        assumeTrue("Need two parents that can have private profiles",
+                parentUserId2 != USER_NULL);
+        assertThat(privateProfileUser1.id).isNotEqualTo(privateProfileUser2.id);
+
+        // Profile 1 gets device lock, Profile 2 gets inactivity
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK,
+                parentUserId1);
+        mockPrivateSpaceAutoLockPref(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY,
+                parentUserId2);
+
+        mUms.updatePrivateSpaceAutoLockMonitoring();
+
+        // Verify that both keyguard listener and inactivity broadcasts were set up
+        Mockito.verify(mKeyguardManager).addKeyguardLockedStateListener(any(), any());
+        Mockito.verify(mSpiedContext, times(2)).registerReceiver(any(), any(), any(), any());
+    }
+
+    @Test
     public void testGetProfileIdsExcludingHidden() {
-        assumeTrue(mUms.canAddPrivateProfile(0));
+        assumeTrue(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, 0, false));
         UserInfo privateProfileUser =
                 mUms.createProfileForUserEvenWhenDisallowedWithThrow("TestPrivateProfile",
                         USER_TYPE_PROFILE_PRIVATE, 0, 0, null);
@@ -834,7 +1196,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags({android.multiuser.Flags.FLAG_ALLOW_SUPERVISING_PROFILE})
     public void testGetProfileIdsIncludingAlwaysVisible_supervisingProfile() {
         assumeTrue(mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY));
         UserInfo secondaryUser = mUms.createUserWithThrow("Secondary", USER_TYPE_FULL_SECONDARY, 0);
@@ -852,94 +1213,113 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_BLOCK_PRIVATE_SPACE_CREATION,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES
-    })
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnHeadlessSystemUser_shouldAllowCreation() {
-        UserManagerService mSpiedUms = spy(mUms);
         assumeTrue(mUms.isHeadlessSystemUserMode());
-        int mainUser = mSpiedUms.getMainUserId();
+        int candidateParentId = getCandidateProfileParent();
+        UserManagerService mSpiedUms = spy(mUms);
         // Check whether private space creation is blocked on the device
-        assumeTrue(mSpiedUms.canAddPrivateProfile(mainUser));
+        assumeTrue(mSpiedUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE,
+                candidateParentId, false));
         assertThat(mSpiedUms.createProfileForUserEvenWhenDisallowedWithThrow(
-                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null)).isNotNull();
+                PRIVATE_PROFILE_NAME, USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null))
+                .isNotNull();
     }
 
     @Test
-    @RequiresFlagsEnabled({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_BLOCK_PRIVATE_SPACE_CREATION,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES
-    })
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnSecondaryUser_shouldNotAllowCreation() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_isMainUserPermanentAdmin);
+        doReturn(false).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
         assumeTrue(mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY));
         UserInfo user = mUms.createUserWithThrow(generateLongString(), USER_TYPE_FULL_SECONDARY, 0);
-        assertThat(mUms.canAddPrivateProfile(user.id)).isFalse();
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, user.id, false))
+                .isFalse();
         assertThrows(ServiceSpecificException.class,
                 () -> mUms.createProfileForUserWithThrow(PRIVATE_PROFILE_NAME,
                         USER_TYPE_PROFILE_PRIVATE, 0, user.id, null));
     }
 
     @Test
-    @RequiresFlagsEnabled({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_BLOCK_PRIVATE_SPACE_CREATION,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES
-    })
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testCreatePrivateProfileOnSecondaryUser_shouldAllowCreation_viaSupportProfiles() {
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
+        doReturn(true).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_isMainUserPermanentAdmin);
+        assumeTrue(mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY));
+        UserInfo user = mUms.createUserWithThrow(generateLongString(), USER_TYPE_FULL_SECONDARY, 0);
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, user.id, false))
+                .isTrue();
+        assertThat(mUms.createProfileForUserWithThrow(PRIVATE_PROFILE_NAME,
+                USER_TYPE_PROFILE_PRIVATE, 0, user.id, null)).isNotNull();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
+    @EnableFlags(android.multiuser.Flags.FLAG_PRIVATE_PROFILES_FOR_ALL)
+    public void testCreatePrivateProfileOnSecondaryUser_shouldAllowCreation_viaMainUserless() {
+        doReturn(false).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_isMainUserPermanentAdmin);
+        doReturn(false).when(mSpyResources).getBoolean(
+                com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
+        assumeTrue(mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY));
+        UserInfo user = mUms.createUserWithThrow(generateLongString(), USER_TYPE_FULL_SECONDARY, 0);
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, user.id, false))
+                .isTrue();
+        assertThat(mUms.createProfileForUserWithThrow(PRIVATE_PROFILE_NAME,
+                USER_TYPE_PROFILE_PRIVATE, 0, user.id, null)).isNotNull();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnAutoDevices_shouldNotAllowCreation() {
         doReturn(true).when(mMockPms).hasSystemFeature(eq(FEATURE_AUTOMOTIVE), anyInt());
-        int mainUser = mUms.getMainUserId();
-        assertThat(mUms.canAddPrivateProfile(mainUser)).isFalse();
+        int candidateParentId = getCandidateProfileParent();
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false)).isFalse();
         assertThrows(ServiceSpecificException.class,
                 () -> mUms.createProfileForUserWithThrow(PRIVATE_PROFILE_NAME,
-                        USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null));
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null));
     }
 
     @Test
-    @RequiresFlagsEnabled({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_BLOCK_PRIVATE_SPACE_CREATION,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES
-    })
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnTV_shouldNotAllowCreation() {
         doReturn(true).when(mMockPms).hasSystemFeature(eq(FEATURE_LEANBACK), anyInt());
-        int mainUser = mUms.getMainUserId();
-        assertThat(mUms.canAddPrivateProfile(mainUser)).isFalse();
+        int candidateParentId = getCandidateProfileParent();
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false)).isFalse();
         assertThrows(ServiceSpecificException.class,
                 () -> mUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
-                        USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null));
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null));
     }
 
     @Test
-    @RequiresFlagsEnabled({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_BLOCK_PRIVATE_SPACE_CREATION,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES
-    })
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnEmbedded_shouldNotAllowCreation() {
         doReturn(true).when(mMockPms).hasSystemFeature(eq(FEATURE_EMBEDDED), anyInt());
-        int mainUser = mUms.getMainUserId();
-        assertThat(mUms.canAddPrivateProfile(mainUser)).isFalse();
+        int candidateParentId = getCandidateProfileParent();
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false)).isFalse();
         assertThrows(ServiceSpecificException.class,
                 () -> mUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
-                        USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null));
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null));
     }
 
     @Test
-    @RequiresFlagsEnabled({
-        FLAG_ALLOW_PRIVATE_PROFILE,
-        FLAG_BLOCK_PRIVATE_SPACE_CREATION,
-        FLAG_ENABLE_PRIVATE_SPACE_FEATURES
-    })
+    @RequiresFlagsEnabled({FLAG_BLOCK_PRIVATE_SPACE_CREATION})
     public void testCreatePrivateProfileOnWatch_shouldNotAllowCreation() {
         doReturn(true).when(mMockPms).hasSystemFeature(eq(FEATURE_WATCH), anyInt());
-        int mainUser = mUms.getMainUserId();
-        assertThat(mUms.canAddPrivateProfile(mainUser)).isFalse();
+        int candidateParentId = getCandidateProfileParent();
+        assertThat(mUms.canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, candidateParentId,
+                false)).isFalse();
         assertThrows(ServiceSpecificException.class,
                 () -> mUms.createProfileForUserEvenWhenDisallowedWithThrow(PRIVATE_PROFILE_NAME,
-                        USER_TYPE_PROFILE_PRIVATE, 0, mainUser, null));
+                        USER_TYPE_PROFILE_PRIVATE, 0, candidateParentId, null));
     }
 
     @Test
@@ -948,7 +1328,7 @@ public final class UserManagerServiceMockedTest {
         addSecondaryUser(USER_ID);
         addSecondaryUser(USER_ID2);
         mockProvisionedDevice(true);
-        mockHsumBootStrategy(BOOT_TO_HSU_FOR_PROVISIONED_DEVICE);
+        mockHsumBootStrategy(HSUM_BOOT_STRATEGY_TO_HSU_FOR_PROVISIONED_DEVICE);
 
         assertThat(mUms.getBootUser()).isEqualTo(USER_SYSTEM);
     }
@@ -959,7 +1339,7 @@ public final class UserManagerServiceMockedTest {
         addSecondaryUser(USER_ID);
         addSecondaryUser(USER_ID2);
         mockProvisionedDevice(false);
-        mockHsumBootStrategy(BOOT_TO_HSU_FOR_PROVISIONED_DEVICE);
+        mockHsumBootStrategy(HSUM_BOOT_STRATEGY_TO_HSU_FOR_PROVISIONED_DEVICE);
         // Even if the headless system user switchable flag is true, the boot user should be the
         // first switchable full user.
         mockCanSwitchToHeadlessSystemUser(true);
@@ -973,14 +1353,13 @@ public final class UserManagerServiceMockedTest {
         setSystemUserHeadless(true);
         removeNonSystemUsers();
         mockProvisionedDevice(false);
-        mockHsumBootStrategy(BOOT_TO_HSU_FOR_PROVISIONED_DEVICE);
+        mockHsumBootStrategy(HSUM_BOOT_STRATEGY_TO_HSU_FOR_PROVISIONED_DEVICE);
 
         assertThrows(ServiceSpecificException.class,
                 () -> mUms.getBootUser());
     }
 
     @Test
-    @EnableFlags(FLAG_LOGOUT_USER_API)
     public void testGetUserLogoutability_HsumAndInteractiveHeadlessSystemUser_UserCanLogout()
             throws Exception {
         setSystemUserHeadless(true);
@@ -996,7 +1375,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags(FLAG_LOGOUT_USER_API)
     public void testGetUserLogoutability_HsumAndNonInteractiveHeadlessSystemUser_UserCannotLogout()
             throws Exception {
         setSystemUserHeadless(true);
@@ -1011,7 +1389,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags(FLAG_LOGOUT_USER_API)
     public void
             testGetUserLogoutability_HsumAndInteractiveHeadlessSystemUser_SystemUserCannotLogout()
                     throws Exception {
@@ -1023,7 +1400,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags(FLAG_LOGOUT_USER_API)
     public void testGetUserLogoutability_NonHsum_SystemUserCannotLogout() throws Exception {
         setSystemUserHeadless(false);
         mockCurrentUser(USER_SYSTEM);
@@ -1033,7 +1409,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags(FLAG_LOGOUT_USER_API)
     public void testGetUserLogoutability_CannotSwitch_CannotLogout() throws Exception {
         setSystemUserHeadless(true);
         mockCanSwitchToHeadlessSystemUser(true);
@@ -1044,12 +1419,6 @@ public final class UserManagerServiceMockedTest {
         mUms.setUserRestriction(DISALLOW_USER_SWITCH, true, USER_ID);
         assertThat(mUms.getUserLogoutability(USER_ID))
                 .isEqualTo(UserManager.LOGOUTABILITY_STATUS_CANNOT_SWITCH);
-    }
-
-    @Test
-    @DisableFlags(FLAG_LOGOUT_USER_API)
-    public void testGetUserLogoutability_LogoutDisabled() throws Exception {
-        assertThrows(UnsupportedOperationException.class, () -> mUms.getUserLogoutability(USER_ID));
     }
 
     @Test
@@ -1166,7 +1535,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags(FLAG_LOGOUT_USER_API)
     public void testUserWithName_withDefaultName_hsum() {
         setSystemUserHeadless(true);
 
@@ -1224,7 +1592,6 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @EnableFlags(FLAG_LOGOUT_USER_API)
     public void testGetName_withDefaultNames_hsum() {
         setSystemUserHeadless(true);
 
@@ -1261,101 +1628,6 @@ public final class UserManagerServiceMockedTest {
                 .that(mUms.canSwitchToHeadlessSystemUser()).isFalse();
     }
 
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testDemoteMainUser() {
-        assumeMainUserIsNotTheSystemUser();
-        UserInfo mainUser = createMainUser();
-        int mainUserId = mainUser.id;
-        int flagsBefore = mainUser.flags;
-
-        boolean demoted = mUms.demoteMainUser();
-
-        // assert call itself
-        expect.withMessage("demoteMainUser()").that(demoted).isTrue();
-
-        // assert getMainUserId()
-        expect.withMessage("getMainUserId()").that(mUms.getMainUserId())
-                .isEqualTo(UserHandle.USER_NULL);
-
-        // assert flags changed
-        UserInfo demotedMainUser = mUms.getUserInfo(mainUserId);
-        assertWithMessage("getUserInfo(%s)", mainUserId).that(demotedMainUser).isNotNull();
-        Log.d(TAG, "Demoted main user: " + demotedMainUser);
-        int expectedFlags = flagsBefore ^ UserInfo.FLAG_MAIN;
-        int actualFlags = demotedMainUser.flags;
-        expect.withMessage("flags of user %s after demotion (where %s=%s and %s=%s)", mainUserId,
-                expectedFlags, flagsToString(expectedFlags),
-                actualFlags, flagsToString(actualFlags))
-                .that(actualFlags).isEqualTo(expectedFlags);
-
-        // assert journey logged
-        expectUserJourneyLogged(mainUserId, USER_JOURNEY_DEMOTE_MAIN_USER);
-    }
-
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testDemoteMainUser_whenItsSystemUser() {
-        assumeMainUserIsTheSystemUser();
-        int flagsBefore = getSystemUser().flags;
-
-        boolean demoted = mUms.demoteMainUser();
-
-        // assert call itself
-        expect.withMessage("demoteMainUser()").that(demoted).isFalse();
-
-        // assert getMainUserId()
-        expect.withMessage("getMainUserId()").that(mUms.getMainUserId()).isEqualTo(USER_SYSTEM);
-
-        // assert flags didn't change
-        int flagsAfter = getSystemUser().flags;
-        expect.withMessage("flags of system user after no-demotion (where %s=%s and %s=%s)",
-                flagsBefore, flagsToString(flagsBefore),
-                flagsAfter, flagsToString(flagsAfter))
-                .that(flagsAfter).isEqualTo(flagsBefore);
-
-        // assert journey not logged
-        expectUserJourneyNotLogged(USER_SYSTEM, USER_JOURNEY_DEMOTE_MAIN_USER);
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testDemoteMainUser_flagDisabled() {
-        assumeMainUserIsNotTheSystemUser();
-        UserInfo mainUser = createMainUser();
-        int mainUserId = mainUser.id;
-        int flagsBefore = mainUser.flags;
-
-        boolean demoted = mUms.demoteMainUser();
-
-        // assert call itself
-        expect.withMessage("demoteMainUser()").that(demoted).isFalse();
-
-        // assert getMainUserId()
-        expect.withMessage("getMainUserId()").that(mUms.getMainUserId())
-                .isEqualTo(mainUserId);
-
-        // assert flags didn't change
-        UserInfo unchangedMainUser = mUms.getUserInfo(mainUserId);
-        assertWithMessage("getUserInfo(%s)", mainUserId).that(unchangedMainUser).isNotNull();
-        Log.d(TAG, "Unchanged main user: " + unchangedMainUser);
-        int flagsAfter = unchangedMainUser.flags;
-        expect.withMessage("flags of user %s after no-demotion (where %s=%s and %s=%s)", mainUserId,
-                flagsBefore, flagsToString(flagsBefore),
-                flagsAfter, flagsToString(flagsAfter))
-                .that(flagsAfter).isEqualTo(flagsBefore);
-
-        // assert journey not logged
-        expectUserJourneyNotLogged(mainUserId, USER_JOURNEY_DEMOTE_MAIN_USER);
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testDemoteMainUser_whenItsSystemUser_flagDisabled() {
-        // Should behave the same as when it's enabled (i.e. be a no-op)
-        testDemoteMainUser_whenItsSystemUser();
-    }
-
     // TODO(b/419086491): remove constants and helper below when deprecated methods that use them
     // (getUsersWithUnresolvedNames() and getUsersInternal()) are removed)
 
@@ -1387,7 +1659,56 @@ public final class UserManagerServiceMockedTest {
         }
     }
 
+    /**
+     * Tests {@code getUsers(excludeDying)} - returned users should have name resolved.
+     */
     @Test
+    @DisableFlags(FLAG_USER_FILTER_REFACTORING)
+    public void testGetUsers() {
+        var adminUser = addUser(new UserInfo(USER_ID, A_USER_HAS_NO_NAME, FLAG_FULL | FLAG_ADMIN));
+        var nonAdminUser = addUser(new UserInfo(USER_ID2, A_USER_HAS_NO_NAME, FLAG_FULL));
+        var partialUser = addUser(new UserInfo(USER_ID3, A_USER_HAS_NO_NAME, FLAG_FULL));
+        partialUser.partial = true;
+        // NOTE: user pre-creation is not supported anymore, so it won't be returned
+        var preCreatedUser = addUser(new UserInfo(USER_ID4, A_USER_HAS_NO_NAME, FLAG_FULL));
+        preCreatedUser.preCreated = true;
+        var dyingUser = addDyingUser(new UserInfo(USER_ID5, A_USER_HAS_NO_NAME, FLAG_FULL));
+        var namedUser = addUser(new UserInfo(USER_ID6, NAME, FLAG_FULL));
+
+        // NOTE: cannot check for users with resolved names on containsExactly() because
+        // UserInfo doesn't implement equals, hence checks below need to explicitly check them
+        List<UserInfo> resolvedNameUsers;
+
+        resolvedNameUsers = mUms.getUsers(EXCLUDE_DYING);
+        expect.withMessage("getUsers(%s)", EXCLUDE_DYING)
+                .that(resolvedNameUsers)
+                .hasSize(4);
+        expect.withMessage("getUsers(%s)", EXCLUDE_DYING)
+                .that(resolvedNameUsers)
+                .contains(namedUser);
+        assertDefaultSystemUserName(resolvedNameUsers);
+        assertDefaultNewUserName(resolvedNameUsers, adminUser.id, nonAdminUser.id);
+
+        resolvedNameUsers = mUms.getUsers(DONT_EXCLUDE_DYING);
+        expect.withMessage("getUsers(%s)", DONT_EXCLUDE_DYING)
+                .that(resolvedNameUsers)
+                .hasSize(5);
+        expect.withMessage("getUsers(%s)", DONT_EXCLUDE_DYING)
+                .that(resolvedNameUsers)
+                .contains(namedUser);
+        assertDefaultSystemUserName(resolvedNameUsers);
+        assertDefaultNewUserName(resolvedNameUsers, adminUser.id, nonAdminUser.id, dyingUser.id);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USER_FILTER_REFACTORING)
+    public void testGetUsers_refactored() {
+        // Should behave exactly the same ways as without the flag
+        testGetUsers();
+    }
+
+    @Test
+    @DisableFlags(FLAG_USER_FILTER_REFACTORING)
     public void testGetUsersWithUnresolvedNames() {
         var headlessSystemUser = addUser(new UserInfo(USER_SYSTEM, A_USER_HAS_NO_NAME, FLAG_ADMIN));
         var adminUser = addUser(new UserInfo(USER_ID, A_USER_HAS_NO_NAME, FLAG_FULL | FLAG_ADMIN));
@@ -1421,6 +1742,14 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
+    @EnableFlags(FLAG_USER_FILTER_REFACTORING)
+    public void testGetUsersWithUnresolvedNames_refactored() {
+        // Should behave exactly the same ways as without the flag
+        testGetUsersWithUnresolvedNames();
+    }
+
+    @Test
+    @DisableFlags(FLAG_USER_FILTER_REFACTORING)
     public void testGetUsersInternal_nonHsum() {
         var fullSystemUser =
                 addUser(new UserInfo(USER_SYSTEM, A_USER_HAS_NO_NAME, FLAG_FULL | FLAG_ADMIN));
@@ -1428,9 +1757,24 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
+    @EnableFlags(FLAG_USER_FILTER_REFACTORING)
+    public void testGetUsersInternal_nonHsum_refactored() {
+        // Should behave exactly the same ways as without the flag
+        testGetUsersInternal_nonHsum();
+    }
+
+    @Test
+    @DisableFlags(FLAG_USER_FILTER_REFACTORING)
     public void testGetUsersInternal_hsum() {
         var headlessSystemUser = addUser(new UserInfo(USER_SYSTEM, A_USER_HAS_NO_NAME, FLAG_ADMIN));
         testGetUsersInternal(headlessSystemUser);
+    }
+
+    @Test
+    @EnableFlags(FLAG_USER_FILTER_REFACTORING)
+    public void testGetUsersInternal_hsum_refactored() {
+        // Should behave exactly the same ways as without the flag
+        testGetUsersInternal_hsum();
     }
 
     private void testGetUsersInternal(UserInfo systemUser) {
@@ -1525,113 +1869,6 @@ public final class UserManagerServiceMockedTest {
         assertDefaultSystemUserName(resolvedNameUsers);
         assertDefaultNewUserName(resolvedNameUsers, adminUser.id, nonAdminUser.id, partialUser.id,
                 dyingUser.id);
-    }
-
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser() {
-        assumeDoesntHaveMainUser();
-        var adminUser = createAdminUser();
-        int userId = adminUser.id;
-        // Make sure the new user is not the main user
-        expect.withMessage("getMainUser() before").that(mUms.getMainUserId()).isNotEqualTo(userId);
-
-        expect.withMessage("setMainUser(%s)", userId).that(mUms.setMainUser(userId)).isTrue();
-
-        // Make sure it changed
-        expect.withMessage("getMainUser() after").that(mUms.getMainUserId()).isEqualTo(userId);
-
-        // assert journey logged
-        expectUserJourneyLogged(userId, USER_JOURNEY_PROMOTE_MAIN_USER);
-    }
-
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_hasMainUser() {
-        var mainUserId = assumeHasMainUser();
-        var adminUser = createAdminUser();
-        int userId = adminUser.id;
-
-        expect.withMessage("setMainUser(%s)", userId).that(mUms.setMainUser(userId)).isFalse();
-
-        // Make sure it didn't change
-        expect.withMessage("getMainUser()").that(mUms.getMainUserId()).isEqualTo(mainUserId);
-
-        // assert journey not logged
-        expectUserJourneyNotLogged(userId, USER_JOURNEY_PROMOTE_MAIN_USER);
-    }
-
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_userNotFound() {
-        assumeDoesntHaveMainUser();
-        int userId = USER_ID2;
-
-        expect.withMessage("setMainUser(%s)", userId).that(mUms.setMainUser(userId)).isFalse();
-
-        // Make sure it didn't change
-        expect.withMessage("getMainUser()").that(mUms.getMainUserId())
-                .isEqualTo(UserHandle.USER_NULL);
-
-        // assert journey not logged
-        expectUserJourneyNotLogged(userId, USER_JOURNEY_PROMOTE_MAIN_USER);
-    }
-
-    @Test
-    @EnableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_userNotAdmin() {
-        assumeDoesntHaveMainUser();
-        var regularUser = createRegularUser();
-        int userId = regularUser.id;
-
-        expect.withMessage("setMainUser(%s)", userId).that(mUms.setMainUser(userId)).isFalse();
-
-        // Make sure it didn't change
-        expect.withMessage("getMainUser()").that(mUms.getMainUserId())
-                .isEqualTo(UserHandle.USER_NULL);
-
-        // assert journey not logged
-        expectUserJourneyNotLogged(userId, USER_JOURNEY_PROMOTE_MAIN_USER);
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_flagDisabled() {
-        assumeDoesntHaveMainUser();
-        var adminUser = createAdminUser();
-        int userId = adminUser.id;
-        // Make sure the new user is not the main user
-        expect.withMessage("getMainUser() before").that(mUms.getMainUserId()).isNotEqualTo(userId);
-
-        expect.withMessage("setMainUser(%s)", userId).that(mUms.setMainUser(userId)).isFalse();
-
-        // Make sure it didn't change
-        expect.withMessage("getMainUser() after").that(mUms.getMainUserId())
-                .isEqualTo(UserHandle.USER_NULL);
-
-        // assert journey logged
-        expectUserJourneyNotLogged(userId, USER_JOURNEY_PROMOTE_MAIN_USER);
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_hasMainUser_flagDisabled() {
-        // Should behave the same as when it's enabled (i.e. be a no-op)
-        testSetMainUser_hasMainUser();
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_userNotFound_flagDisabled() {
-        // Should behave the same as when it's enabled (i.e. be a no-op)
-        testSetMainUser_userNotFound();
-    }
-
-    @Test
-    @DisableFlags(FLAG_DEMOTE_MAIN_USER)
-    public void testSetMainUser_userNotAdmin_flagDisabled() {
-        // Should behave the same as when it's enabled (i.e. be a no-op)
-        testSetMainUser_userNotAdmin();
     }
 
     @Test
@@ -1776,16 +2013,48 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    public void testSetUserAdmin() {
-        addSecondaryUser(USER_ID);
+    public void testIsLastFullAdminNonRemovable_deviceUnmanaged_returnsTrue() {
+        setSystemUserHeadless(true);
+        mockDisallowRemovingLastAdminUser(true);
+        addAdminUser(USER_ID); // USER_ID is full, admin (target)
+        mockMultiuserManagedDeviceProvisioningState(
+                MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
 
-        mUms.setUserAdmin(USER_ID);
-
-        assertThat(mUsers.get(USER_ID).info.isAdmin()).isTrue();
+        assertThat(mUms.isNonRemovableLastAdminUserLU(mUsers.get(USER_ID).info)).isTrue();
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_UNICORN_MODE_REFACTORING_FOR_HSUM_READ_ONLY)
+    public void testIsLastFullAdminNonRemovable_deviceManagedInitiated_returnsFalse() {
+        setSystemUserHeadless(true);
+        mockDisallowRemovingLastAdminUser(true);
+        addAdminUser(USER_ID); // USER_ID is full, admin (target)
+        mockMultiuserManagedDeviceProvisioningState(
+                MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_STARTED);
+
+        assertThat(mUms.isNonRemovableLastAdminUserLU(mUsers.get(USER_ID).info)).isFalse();
+    }
+
+    @Test
+    public void testIsLastFullAdminNonRemovable_deviceManaged_returnsFalse() {
+        setSystemUserHeadless(true);
+        mockDisallowRemovingLastAdminUser(true);
+        addAdminUser(USER_ID); // USER_ID is full, admin (target)
+        mockMultiuserManagedDeviceProvisioningState(
+                MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_COMPLETED);
+
+        assertThat(mUms.isNonRemovableLastAdminUserLU(mUsers.get(USER_ID).info)).isFalse();
+    }
+
+    @Test
+    public void testSetUserAdmin() {
+        addSecondaryUser(USER_ID);
+
+        expect.that(mUms.setUserAdminInternal(USER_ID)).isTrue();
+
+        expect.that(mUsers.get(USER_ID).info.isAdmin()).isTrue();
+    }
+
+    @Test
     public void testSetUserAdminThrowsSecurityException() {
         addSecondaryUser(USER_ID);
         addSecondaryUser(USER_ID2);
@@ -1805,9 +2074,9 @@ public final class UserManagerServiceMockedTest {
     public void testSetUserAdminFailsForGuest() {
         addGuestUser(USER_ID);
 
-        mUms.setUserAdmin(USER_ID);
+        expect.that(mUms.setUserAdminInternal(USER_ID)).isFalse();
 
-        assertThat(mUsers.get(USER_ID).info.isAdmin()).isFalse();
+        expect.that(mUsers.get(USER_ID).info.isAdmin()).isFalse();
     }
 
     @Test
@@ -1815,40 +2084,41 @@ public final class UserManagerServiceMockedTest {
         addSecondaryUser(PARENT_USER_ID);
         addProfile(PROFILE_USER_ID, PARENT_USER_ID, USER_TYPE_PROFILE_MANAGED);
 
-        mUms.setUserAdmin(PROFILE_USER_ID);
+        expect.that(mUms.setUserAdminInternal(PROFILE_USER_ID)).isFalse();
 
-        assertThat(mUsers.get(PROFILE_USER_ID).info.isAdmin()).isFalse();
+        expect.that(mUsers.get(PROFILE_USER_ID).info.isAdmin()).isFalse();
     }
 
     @Test
     public void testSetUserAdminFailsForRestrictedProfile() {
         addRestrictedProfile(USER_ID);
 
-        mUms.setUserAdmin(USER_ID);
+        expect.that(mUms.setUserAdminInternal(USER_ID)).isFalse();
 
-        assertThat(mUsers.get(USER_ID).info.isAdmin()).isFalse();
+        expect.that(mUsers.get(USER_ID).info.isAdmin()).isFalse();
     }
 
     @Test
     public void testRevokeUserAdmin() {
+        mockMultiuserManagedDeviceProvisioningState(
+                MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
         addAdminUser(USER_ID);
 
-        mUms.revokeUserAdmin(USER_ID);
+        expect.that(mUms.revokeUserAdminInternal(USER_ID)).isTrue();
 
-        assertThat(mUsers.get(USER_ID).info.isAdmin()).isFalse();
+        expect.that(mUsers.get(USER_ID).info.isAdmin()).isFalse();
     }
 
     @Test
     public void testRevokeUserAdminFromNonAdmin() {
         addSecondaryUser(USER_ID);
 
-        mUms.revokeUserAdmin(USER_ID);
+        expect.that(mUms.revokeUserAdminInternal(USER_ID)).isTrue();
 
         assertThat(mUsers.get(USER_ID).info.isAdmin()).isFalse();
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_UNICORN_MODE_REFACTORING_FOR_HSUM_READ_ONLY)
     public void testRevokeUserAdminThrowsSecurityException() {
         addAdminUser(USER_ID);
         addSecondaryUser(USER_ID2);
@@ -1867,22 +2137,48 @@ public final class UserManagerServiceMockedTest {
     @Test
     @EnableFlags(FLAG_HSU_NOT_ADMIN)
     public void testRevokeUserAdminFailsForSystemUser_nonHsum_hsuNotAdmin() {
-        testRevokeUserAdminFailsForSystemUser_nonHsum();
+        setSystemUserHeadless(false);
+        testRevokeAdminFromSystemUser(/* allowed= */ false);
     }
 
     @Test
     @DisableFlags(FLAG_HSU_NOT_ADMIN)
     public void testRevokeUserAdminFailsForSystemUser_nonHsum() {
         setSystemUserHeadless(false);
-        mUms.revokeUserAdmin(UserHandle.USER_SYSTEM);
-
-        assertThat(mUsers.get(UserHandle.USER_SYSTEM).info.isAdmin()).isTrue();
+        testRevokeAdminFromSystemUser(/* allowed= */ false);
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_DISALLOW_REMOVING_LAST_ADMIN_USER)
+    @EnableFlags(FLAG_HSU_NOT_ADMIN)
+    public void testRevokeUserAdminSucceedsForSystemUser_hsum_hsuNotAdmin() {
+        setSystemUserHeadless(true);
+        testRevokeAdminFromSystemUser(/* allowed= */ true);
+    }
+
+    @Test
+    @DisableFlags(FLAG_HSU_NOT_ADMIN)
+    public void testRevokeUserAdminFailsForSystemUser_hsum() {
+        setSystemUserHeadless(true);
+        testRevokeAdminFromSystemUser(/* allowed= */ false);
+    }
+
+    private void testRevokeAdminFromSystemUser(boolean allowed) {
+        UserInfo info = mUsers.get(UserHandle.USER_SYSTEM).info;
+        // Whether or not it's and admin depends on FLAG_HSU_NOT_ADMIN
+        boolean isAdminBefore = info.isAdmin();
+
+        boolean result = mUms.revokeUserAdminInternal(UserHandle.USER_SYSTEM);
+
+        expect.withMessage("revokeUserAdmin(USER_SYSTEM)").that(result).isEqualTo(allowed);
+        expect.withMessage("USER_SYSTEM.isAdmin() after revokeUserAdmin(...)")
+                .that(info.isAdmin()).isEqualTo(isAdminBefore);
+    }
+
+    @Test
     public void testRevokeUserAdminFailsForLastFullAdmin() {
         mockDisallowRemovingLastAdminUser(true);
+        mockMultiuserManagedDeviceProvisioningState(
+                MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
         // Mark system user as headless so that it is not a full admin user.
         setSystemUserHeadless(true);
         addAdminUser(USER_ID);
@@ -1977,14 +2273,17 @@ public final class UserManagerServiceMockedTest {
                 mainUserId, REMOVE_RESULT_ERROR_MAIN_USER_PERMANENT_ADMIN);
 
         mockIsMainUserPermanentAdmin(false);
+        mockMultiuserManagedDeviceProvisioningState(
+                MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
         expectGetUserRemovability("main user that is not permanent admin",
                 mainUserId, REMOVE_RESULT_USER_IS_REMOVABLE);
     }
 
     @Test
-    @EnableFlags(FLAG_DISALLOW_REMOVING_LAST_ADMIN_USER)
     public void testGetUserRemovabilityLocked_lastAdmin_flagEnabled() {
         assumeDoesntHaveMainUser();
+        mockMultiuserManagedDeviceProvisioningState(
+                MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
 
         var adminUser = addUser(
                 new UserInfo(USER_ID, A_USER_HAS_NO_NAME, FLAG_FULL | FLAG_ADMIN));
@@ -1999,23 +2298,9 @@ public final class UserManagerServiceMockedTest {
     }
 
     @Test
-    @DisableFlags(FLAG_DISALLOW_REMOVING_LAST_ADMIN_USER)
-    public void testGetUserRemovabilityLocked_lastAdmin_flagDisabled() {
-        assumeDoesntHaveMainUser();
-
-        var adminUser = addUser(new UserInfo(USER_ID, A_USER_HAS_NO_NAME, FLAG_FULL | FLAG_ADMIN));
-
-        mockDisallowRemovingLastAdminUser(true);
-        expectGetUserRemovability("last admin when config is true",
-                adminUser.id, REMOVE_RESULT_USER_IS_REMOVABLE);
-
-        mockDisallowRemovingLastAdminUser(false);
-        expectGetUserRemovability("last admin when config is false",
-                adminUser.id, REMOVE_RESULT_USER_IS_REMOVABLE);
-    }
-
-    @Test
     public void testGetUserRemovabilityLocked_otherUsers() {
+        mockMultiuserManagedDeviceProvisioningState(
+                MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
         var nonAdminUser = addUser(new UserInfo(USER_ID, A_USER_HAS_NO_NAME, FLAG_FULL));
         var adminUser1 = addUser(
                 new UserInfo(USER_ID2, A_USER_HAS_NO_NAME, FLAG_FULL | FLAG_ADMIN));
@@ -2023,12 +2308,15 @@ public final class UserManagerServiceMockedTest {
                 new UserInfo(USER_ID3, A_USER_HAS_NO_NAME, FLAG_FULL | FLAG_ADMIN));
         var dyingUser = addDyingUser(new UserInfo(USER_ID4, A_USER_HAS_NO_NAME, FLAG_FULL));
         var deviceOwnerUser = addUser(
-                new UserInfo(USER_ID4, A_USER_HAS_NO_NAME, FLAG_FULL | FLAG_ADMIN));
+                new UserInfo(USER_ID5, A_USER_HAS_NO_NAME, FLAG_FULL | FLAG_ADMIN));
+        mUmi.setDeviceOwnerUserId(deviceOwnerUser.id);
 
         // Failure cases first
         expectGetUserRemovability("system user", USER_SYSTEM, REMOVE_RESULT_ERROR_SYSTEM_USER);
         expectGetUserRemovability("null user", USER_NULL, REMOVE_RESULT_ERROR_USER_NOT_FOUND);
         expectGetUserRemovability("dying user", dyingUser.id, REMOVE_RESULT_ALREADY_BEING_REMOVED);
+        expectGetUserRemovability("device owner", deviceOwnerUser.id,
+                REMOVE_RESULT_ERROR_DEVICE_OWNER);
 
         // Then success ones
         expectGetUserRemovability("non-admin", nonAdminUser.id, REMOVE_RESULT_USER_IS_REMOVABLE);
@@ -2038,6 +2326,180 @@ public final class UserManagerServiceMockedTest {
         expectGetUserRemovability("admin 2", adminUser2.id, REMOVE_RESULT_USER_IS_REMOVABLE);
     }
 
+    // Note: ideally each method should be tested separately, but not only they're related (and use
+    // the same users and filters) but the test is using expect (so it can detect multiple failures)
+    @Test
+    public void testGetUsersWithFilterAndGetNumberOfUsers() {
+        var headlessSystemUser = addUser(new UserInfo(USER_SYSTEM, /* name= */ null, FLAG_ADMIN));
+        var adminUser = addUser(new UserInfo(/* id= */ 4, /* name= */ null,
+                FLAG_FULL | FLAG_ADMIN));
+        var nonAdminUser = addUser(new UserInfo(/* id= */ 8, /* name= */ null, FLAG_FULL));
+        var partialUser = addUser(new UserInfo(/* id= */ 15, /* name= */ null, FLAG_FULL));
+        partialUser.partial = true;
+        var preCreatedUser = addUser(new UserInfo(/* id= */ 16, /* name= */ null, FLAG_FULL));
+        preCreatedUser.preCreated = true;
+        var dyingUser = addDyingUser(new UserInfo(/* id= */ 23, /* name= */ null, FLAG_FULL));
+        var namedUser = addUser(new UserInfo(/* id= */ 42, "Bond, James Bond", FLAG_FULL));
+
+        Function<UserInfo, UserInfo> converter = user -> user.name == null ? user
+                : new UserInfo(user.id, user.name.toUpperCase(Locale.ENGLISH), user.flags);
+        // NOTE: cannot check for a convertedUser on containsExactly() because UserInfo doesn't
+        // implement equals, hence some checks below need to explicitly check for that user's name
+        List<UserInfo> convertedUsers;
+        UserInfo convertedUser;
+
+        var defaultFilter = UserFilter.builder().build();
+        // getNumberOfUsers(filter)
+        expect.withMessage("getNumberOfUsers() for default filter (filter=%s)", defaultFilter)
+                .that(mUms.getNumberOfUsers(defaultFilter))
+                .isEqualTo(4);
+        // getUsers(filter)
+        expect.withMessage("getUsers() for default filter (filter=%s)", defaultFilter)
+                .that(mUms.getUsers(defaultFilter))
+                .containsExactly(headlessSystemUser, adminUser, nonAdminUser, namedUser);
+        // getUsers(filter, converter)
+        convertedUsers = mUms.getUsers(defaultFilter, converter);
+        expect.withMessage("getUsersWithConverter() for default filter (filter=%s)", defaultFilter)
+                .that(convertedUsers).hasSize(4);
+        expect.withMessage("getUsersWithConverter() for default filter (filter=%s)", defaultFilter)
+                .that(convertedUsers)
+                .containsAtLeast(headlessSystemUser, adminUser, nonAdminUser);
+        convertedUser = getExistingUser(convertedUsers, 42);
+        if (convertedUser != null) {
+            expect.withMessage("name on converted user").that(convertedUser.name)
+                    .isEqualTo("BOND, JAMES BOND");
+        }
+
+
+        var allUsers = UserFilter.builder()
+                .withDyingUsers()
+                .withPartialUsers()
+                .build();
+        // getNumberOfUsers(filter)
+        expect.withMessage("getNumberOfUsers() for all users (filter=%s)", allUsers)
+                .that(mUms.getNumberOfUsers(allUsers))
+                .isEqualTo(6);
+        // getUsers(filter)
+        expect.withMessage("getUsers() for all users (filter=%s)", allUsers)
+                .that(mUms.getUsers(allUsers))
+                .containsExactly(headlessSystemUser, adminUser, nonAdminUser, partialUser,
+                        dyingUser, namedUser);
+        // getUsers(filter, converter)
+        convertedUsers = mUms.getUsers(allUsers, converter);
+        expect.withMessage("getUsers(converter) for all users (filter=%s)", allUsers)
+                .that(convertedUsers).hasSize(6);
+        expect.withMessage("getUsers(converter) for all users (filter=%s)", allUsers)
+                .that(convertedUsers)
+                .containsAtLeast(headlessSystemUser, adminUser, nonAdminUser, partialUser,
+                        dyingUser);
+        convertedUser = getExistingUser(convertedUsers, 42);
+        if (convertedUser != null) {
+            expect.withMessage("name on converted user").that(convertedUser.name)
+                    .isEqualTo("BOND, JAMES BOND");
+        }
+
+        var adminsOnly = UserFilter.builder()
+                .setRequiredFlags(FLAG_ADMIN)
+                .build();
+        // getNumberOfUsers(filter)
+        expect.withMessage("getNumberOfUsers() for admins only (filter=%s)", adminsOnly)
+                .that(mUms.getNumberOfUsers(adminsOnly))
+                .isEqualTo(2);
+        // getUsers(filter)
+        expect.withMessage("getUsers() for admins only (filter=%s)", adminsOnly)
+                .that(mUms.getUsers(adminsOnly))
+                .containsExactly(headlessSystemUser, adminUser);
+        // getUsers(filter, converter)
+        expect.withMessage("getUsers(converter) for admins only (filter=%s)", adminsOnly)
+                .that(mUms.getUsers(adminsOnly, converter))
+                .containsExactly(headlessSystemUser, adminUser);
+
+
+        var fullAdminsOnly = UserFilter.builder()
+                .setRequiredFlags(FLAG_FULL | FLAG_ADMIN)
+                .build();
+        // getNumberOfUsers(filter)
+        expect.withMessage("getNumberOfUsers() for full admins only (filter=%s)", fullAdminsOnly)
+                .that(mUms.getNumberOfUsers(fullAdminsOnly))
+                .isEqualTo(1);
+        // getUsers(filter)
+        expect.withMessage("getUsers() for full admins only (filter=%s)", fullAdminsOnly)
+                .that(mUms.getUsers(fullAdminsOnly))
+                .containsExactly(adminUser);
+        // getUsers(filter, converter)
+        expect.withMessage("getUsers(converter) for full admins only (filter=%s)", fullAdminsOnly)
+                .that(mUms.getUsers(fullAdminsOnly, converter))
+                .containsExactly(adminUser);
+    }
+
+    // Combined both to be consistent with testGetUsersWithFilterAndGetNumberOfUsers()
+    @Test
+    public void testGetUsersWithFilterAndGetNumberOfUsers_null() {
+        assertThrows(NullPointerException.class, () -> mUms.getNumberOfUsers(null));
+        assertThrows(NullPointerException.class, () -> mUms.getUsers((UserFilter) null));
+        assertThrows(NullPointerException.class,
+                () -> mUms.getUsers(UserFilter.builder().build(), null));
+    }
+
+    @Test
+    @EnableFlags(FLAG_RESTRICTED_PROFILES_FOR_ADMINS)
+    public void testCanHaveRestrictedProfile() {
+        var regularUser = addUser(new UserInfo(/* id= */ 4, /* name= */ null, FLAG_FULL));
+        var mainUser = addUser(
+                new UserInfo(/* id= */ 8, /* name= */ null, FLAG_FULL | FLAG_MAIN | FLAG_ADMIN));
+        var adminUser = addUser(
+                new UserInfo(/* id= */ 15, /* name= */ null, FLAG_FULL | FLAG_ADMIN));
+
+        expect.withMessage("canHaveRestrictedProfile(regularUser=%s)", regularUser)
+                .that(mUms.canHaveRestrictedProfile(regularUser.id)).isFalse();
+        expect.withMessage("canHaveRestrictedProfile(mainUser=%s)", mainUser)
+                .that(mUms.canHaveRestrictedProfile(mainUser.id)).isTrue();
+        expect.withMessage("canHaveRestrictedProfile(adminUSer=%s)", adminUser)
+                .that(mUms.canHaveRestrictedProfile(adminUser.id)).isTrue();
+    }
+
+    @Test
+    @DisableFlags(FLAG_RESTRICTED_PROFILES_FOR_ADMINS)
+    public void testCanHaveRestrictedProfile_flagDisabled() {
+        var regularUser = addUser(new UserInfo(/* id= */ 4, /* name= */ null, FLAG_FULL));
+        var mainUser = addUser(
+                new UserInfo(/* id= */ 8, /* name= */ null, FLAG_FULL | FLAG_MAIN | FLAG_ADMIN));
+        var adminUser = addUser(
+                new UserInfo(/* id= */ 15, /* name= */ null, FLAG_FULL | FLAG_ADMIN));
+
+        expect.withMessage("canHaveRestrictedProfile(regularUser=%s)", regularUser)
+                .that(mUms.canHaveRestrictedProfile(regularUser.id)).isFalse();
+        expect.withMessage("canHaveRestrictedProfile(mainUser=%s)", mainUser)
+                .that(mUms.canHaveRestrictedProfile(mainUser.id)).isTrue();
+        expect.withMessage("canHaveRestrictedProfile(adminUSer=%s)", adminUser)
+                .that(mUms.canHaveRestrictedProfile(adminUser.id)).isFalse();
+    }
+
+    @Test
+    @UiThreadTest
+    @EnableFlags({FLAG_HSU_ALLOWLIST_ACTIVITIES, FLAG_REFACTOR_ACTIVITIES_ALLOWLIST_INITIALIZATION})
+    public void testGetActivitiesAllowlist_hsu() {
+        String[] activities = {"allowed.I.am/.Activity", "me.too/.Activity"};
+        mockGetFwkResource(R.array.hsu_allowlist_activities, activities);
+        mockGetFwkResource(R.integer.config_hsuActivitiesAllowlistMode, ALLOWLIST_MODE_ENABLED);
+
+        // Re-instantiate mUms to pick up new resource values
+        LocalServices.removeServiceForTest(UserManagerInternal.class);
+        mUms = new UserManagerService(mSpiedContext, mMockPms, mMockUserDataPreparer,
+                mUserJourneyLogger, mPackagesLock, mTestDir, mUsers);
+        mUmi = LocalServices.getService(UserManagerInternal.class);
+
+        var allowlist = mUms.getActivitiesAllowlist(USER_SYSTEM);
+
+        assertWithMessage("allowlist").that(allowlist).isNotNull();
+        // Doesn't need to check much - we just want to make sure it was properly loaded
+        assertWithMessage("allowlist mode").that(allowlist.getMode())
+                .isEqualTo(ALLOWLIST_MODE_ENABLED);
+        assertWithMessage("effective allowlist").that(allowlist.getEffectiveAllowlist())
+                .containsExactly(
+                        ComponentName.unflattenFromString(activities[0]),
+                        ComponentName.unflattenFromString(activities[1])).inOrder();
+    }
 
     /**
      * Returns true if the user's XML file has Default restrictions
@@ -2130,10 +2592,16 @@ public final class UserManagerServiceMockedTest {
                 SystemProperties.getBoolean(eq("fw.show_multiuserui"), anyBoolean()));
     }
 
-    private void mockAutoLockForPrivateSpace(int val) {
+    private void mockPrivateSpaceAutoLockPref(int val) {
         doReturn(val).when(() ->
                 Settings.Secure.getIntForUser(any(), eq(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK),
                         anyInt(), anyInt()));
+    }
+
+    private void mockPrivateSpaceAutoLockPref(int val, int parentUserId) {
+        doReturn(val).when(() ->
+                Settings.Secure.getIntForUser(any(), eq(Settings.Secure.PRIVATE_SPACE_AUTO_LOCK),
+                        anyInt(), eq(parentUserId)));
     }
 
     private void mockCurrentUser(@UserIdInt int userId) {
@@ -2148,6 +2616,15 @@ public final class UserManagerServiceMockedTest {
 
         when(mActivityManagerInternal.getCurrentAndTargetUserIds())
                 .thenReturn(new Pair<>(currentUserId, targetUserId));
+    }
+
+    private void mockMultiuserManagedDeviceProvisioningState(
+            @MultiuserManagedDeviceProvisioningState int value) {
+        when(mDevicePolicyManager.getMultiuserManagedDeviceProvisioningState()).thenReturn(value);
+    }
+
+    private <T> void mockGetSystemService(Class<T> serviceClass, T service) {
+        doReturn(service).when(mSpiedContext).getSystemService(serviceClass);
     }
 
     private <T> void mockGetLocalService(Class<T> serviceClass, T service) {
@@ -2215,12 +2692,12 @@ public final class UserManagerServiceMockedTest {
                         .thenReturn(list);
     }
 
-    private void expectUserJourneyLogged(@UserIdInt int userId, @UserJourney int journey) {
-        verify(mUserJourneyLogger).logUserJourneyBegin(userId, journey);
+    private void mockGetFwkResource(int resourceId, String[] value) {
+        doReturn(value).when(mSpyResources).getStringArray(resourceId);
     }
 
-    private void expectUserJourneyNotLogged(@UserIdInt int userId, @UserJourney int journey) {
-        verify(mUserJourneyLogger, never()).logUserJourneyBegin(userId, journey);
+    private void mockGetFwkResource(int resourceId, int value) {
+        doReturn(value).when(mSpyResources).getInteger(resourceId);
     }
 
     private void addDefaultProfileAndParent() {
@@ -2364,6 +2841,34 @@ public final class UserManagerServiceMockedTest {
         return null;
     }
 
+    /** Returns a candidate full user to be the parent of a profile. */
+    private int getCandidateProfileParent() {
+        // Always use the MainUser if it exists.
+        int mainUserId = mUms.getMainUserId();
+
+        boolean allowProfileOnNonMainUser = android.multiuser.Flags.privateProfilesForAll() &&
+                (!mSpiedContext.getResources().getBoolean(
+                        com.android.internal.R.bool.config_isMainUserPermanentAdmin)
+                || mSpiedContext.getResources().getBoolean(
+                        com.android.internal.R.bool.config_supportProfilesOnNonMainUser));
+
+        if (mainUserId != USER_NULL || !allowProfileOnNonMainUser) {
+            return mainUserId;
+        }
+
+        // For devices that support non-MainUser parents, pick or create one.
+        for (UserInfo user : mUms.getUsers(false)) {
+            if (user.isFull() && !user.isGuest()) {
+                return user.id;
+            }
+        }
+        if (mUms.canAddMoreUsersOfType(USER_TYPE_FULL_SECONDARY)) {
+            return mUms.createUserWithThrow("Parent", USER_TYPE_FULL_SECONDARY, 0).id;
+        }
+        assumeTrue("No full user available for profile test", false);
+        return USER_NULL;
+    }
+
     private void startDefaultProfile() {
         startUser(PROFILE_USER_ID);
     }
@@ -2412,6 +2917,10 @@ public final class UserManagerServiceMockedTest {
     }
 
     public boolean deleteRecursive(File file) {
+        if (file == null) {
+            Log.e(TAG, "deleteRecursive() called on null file");
+            return false;
+        }
         if (file.isDirectory()) {
             for (File item : file.listFiles()) {
                 boolean success = deleteRecursive(item);
@@ -2425,7 +2934,7 @@ public final class UserManagerServiceMockedTest {
 
     private void expectGetUserRemovability(String who, @UserIdInt int userId,
             @RemoveResult int expectedResult) {
-        int actualResult = mUms.getUserRemovabilityLockedLU(userId, /* msg= */ "not used");
+        int actualResult = mUms.getUserRemovabilityLockedLU(userId);
         expect.withMessage("getUserRemovabilityLockedLU(%s) (where user is %s, %s=%s, and %s=%s)",
                 who, userId,
                 expectedResult, removeResultToString(expectedResult),

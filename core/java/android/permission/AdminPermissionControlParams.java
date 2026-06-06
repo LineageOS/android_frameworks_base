@@ -22,6 +22,7 @@ import static android.app.admin.DevicePolicyManager.PERMISSION_GRANT_STATE_GRANT
 
 import static com.android.internal.util.Preconditions.checkArgument;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.admin.DevicePolicyManager;
@@ -35,8 +36,6 @@ import com.android.internal.util.Preconditions;
  * for a certain app.
  * This class is processed by the Permission Controller's
  * setRuntimePermissionGrantStateByDeviceAdmin method.
- *
- * @hide
  */
 @SystemApi
 public final class AdminPermissionControlParams implements Parcelable {
@@ -50,10 +49,10 @@ public final class AdminPermissionControlParams implements Parcelable {
     private final boolean mCanAdminGrantSensorsPermissions;
 
     /**
-     * @hide
      * A new instance is only created by the framework, so the constructor need not be visible
      * as system API.
      */
+    @Hide
     public AdminPermissionControlParams(@NonNull String granteePackageName,
             @NonNull String permission,
             @DevicePolicyManager.PermissionGrantState int grantState,

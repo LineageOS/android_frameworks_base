@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -63,7 +64,7 @@ public class SyncAdapterType implements Parcelable {
         this.packageName = null;
     }
 
-    /** @hide */
+    @Hide
     public SyncAdapterType(String authority, String accountType, boolean userVisible,
             boolean supportsUploading,
             boolean isAlwaysSyncable,
@@ -166,8 +167,6 @@ public class SyncAdapterType implements Parcelable {
     /**
      * The package hosting the sync adapter.
      * @return The package name.
-     *
-     * @hide
      */
     @TestApi
     public @Nullable String getPackageName() {

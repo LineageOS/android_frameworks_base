@@ -17,9 +17,9 @@
 package com.android.protolog.tool
 
 import com.android.json.stream.JsonReader
+import java.io.StringReader
 import org.junit.Assert.assertEquals
 import org.junit.Test
-import java.io.StringReader
 
 class ViewerConfigParserTest {
     private val parser = ViewerConfigParser()
@@ -30,7 +30,8 @@ class ViewerConfigParserTest {
 
     @Test
     fun parseMessage() {
-        val json = """
+        val json =
+            """
         {
             "message": "Test completed successfully: %b",
             "level": "ERROR",
@@ -45,7 +46,8 @@ class ViewerConfigParserTest {
 
     @Test
     fun parseMessage_reorder() {
-        val json = """
+        val json =
+            """
         {
             "group": "GENERIC_WM",
             "level": "ERROR",
@@ -60,7 +62,8 @@ class ViewerConfigParserTest {
 
     @Test
     fun parseMessage_unknownEntry() {
-        val json = """
+        val json =
+            """
         {
             "unknown": "unknown entries should not block parsing",
             "message": "Test completed successfully: %b",
@@ -76,7 +79,8 @@ class ViewerConfigParserTest {
 
     @Test(expected = InvalidViewerConfigException::class)
     fun parseMessage_noMessage() {
-        val json = """
+        val json =
+            """
         {
             "level": "ERROR",
             "group": "GENERIC_WM"
@@ -87,7 +91,8 @@ class ViewerConfigParserTest {
 
     @Test(expected = InvalidViewerConfigException::class)
     fun parseMessage_noLevel() {
-        val json = """
+        val json =
+            """
         {
             "message": "Test completed successfully: %b",
             "group": "GENERIC_WM"
@@ -98,7 +103,8 @@ class ViewerConfigParserTest {
 
     @Test(expected = InvalidViewerConfigException::class)
     fun parseMessage_noGroup() {
-        val json = """
+        val json =
+            """
         {
             "message": "Test completed successfully: %b",
             "level": "ERROR"
@@ -109,7 +115,8 @@ class ViewerConfigParserTest {
 
     @Test
     fun parseGroup() {
-        val json = """
+        val json =
+            """
         {
             "tag": "WindowManager"
         }
@@ -120,7 +127,8 @@ class ViewerConfigParserTest {
 
     @Test
     fun parseGroup_unknownEntry() {
-        val json = """
+        val json =
+            """
         {
             "unknown": "unknown entries should not block parsing",
             "tag": "WindowManager"
@@ -132,7 +140,8 @@ class ViewerConfigParserTest {
 
     @Test(expected = InvalidViewerConfigException::class)
     fun parseGroup_noTag() {
-        val json = """
+        val json =
+            """
         {
         }
         """
@@ -141,7 +150,8 @@ class ViewerConfigParserTest {
 
     @Test
     fun parseMessages() {
-        val json = """
+        val json =
+            """
         {
             "70933285": {
               "message": "Test completed successfully: %b",
@@ -158,11 +168,17 @@ class ViewerConfigParserTest {
         val messages = parser.parseMessages(getJSONReader(json))
         assertEquals(2, messages.size)
         val msg1 =
-                ViewerConfigParser.MessageEntry("Test completed successfully: %b",
-                        "ERROR", "GENERIC_WM")
+            ViewerConfigParser.MessageEntry(
+                "Test completed successfully: %b",
+                "ERROR",
+                "GENERIC_WM",
+            )
         val msg2 =
-                ViewerConfigParser.MessageEntry("Attempted to add window to a display that " +
-                        "does not exist: %d. Aborting.", "WARN", "ERROR_WM")
+            ViewerConfigParser.MessageEntry(
+                "Attempted to add window to a display that " + "does not exist: %d. Aborting.",
+                "WARN",
+                "ERROR_WM",
+            )
 
         assertEquals(msg1, messages[70933285])
         assertEquals(msg2, messages[1792430067])
@@ -170,7 +186,8 @@ class ViewerConfigParserTest {
 
     @Test(expected = InvalidViewerConfigException::class)
     fun parseMessages_invalidHash() {
-        val json = """
+        val json =
+            """
         {
             "invalid": {
               "message": "Test completed successfully: %b",
@@ -184,7 +201,8 @@ class ViewerConfigParserTest {
 
     @Test
     fun parseGroups() {
-        val json = """
+        val json =
+            """
         {
             "GENERIC_WM": {
               "tag": "WindowManager"
@@ -204,7 +222,8 @@ class ViewerConfigParserTest {
 
     @Test
     fun parseConfig() {
-        val json = """
+        val json =
+            """
         {
           "version": "${Constants.VERSION}",
           "messages": {
@@ -223,14 +242,19 @@ class ViewerConfigParserTest {
         """
         val config = parser.parseConfig(getJSONReader(json))
         assertEquals(1, config.size)
-        val cfg1 = ViewerConfigParser.ConfigEntry("Test completed successfully: %b",
-                "ERROR", "WindowManager")
+        val cfg1 =
+            ViewerConfigParser.ConfigEntry(
+                "Test completed successfully: %b",
+                "ERROR",
+                "WindowManager",
+            )
         assertEquals(cfg1, config[70933285])
     }
 
     @Test(expected = InvalidViewerConfigException::class)
     fun parseConfig_invalidVersion() {
-        val json = """
+        val json =
+            """
         {
           "version": "invalid",
           "messages": {
@@ -252,7 +276,8 @@ class ViewerConfigParserTest {
 
     @Test(expected = InvalidViewerConfigException::class)
     fun parseConfig_noVersion() {
-        val json = """
+        val json =
+            """
         {
           "messages": {
             "70933285": {
@@ -273,7 +298,8 @@ class ViewerConfigParserTest {
 
     @Test(expected = InvalidViewerConfigException::class)
     fun parseConfig_noMessages() {
-        val json = """
+        val json =
+            """
         {
           "version": "${Constants.VERSION}",
           "groups": {
@@ -288,7 +314,8 @@ class ViewerConfigParserTest {
 
     @Test(expected = InvalidViewerConfigException::class)
     fun parseConfig_noGroups() {
-        val json = """
+        val json =
+            """
         {
           "version": "${Constants.VERSION}",
           "messages": {
@@ -305,7 +332,8 @@ class ViewerConfigParserTest {
 
     @Test(expected = InvalidViewerConfigException::class)
     fun parseConfig_missingGroup() {
-        val json = """
+        val json =
+            """
         {
           "version": "${Constants.VERSION}",
           "messages": {

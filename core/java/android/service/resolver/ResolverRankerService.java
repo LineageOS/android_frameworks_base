@@ -48,7 +48,6 @@ import java.util.Map;
  *         &lt;/intent-filter&gt;
  *     &lt;/service&gt;
  * </pre>
- * @hide
  */
 @SystemApi
 public abstract class ResolverRankerService extends Service {

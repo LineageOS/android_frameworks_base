@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"펼치기 핸들"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"접기 핸들"</string>
     <string name="print_button" msgid="645164566271246268">"인쇄"</string>
+    <string name="setup_button" msgid="323390526074568450">"설정"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"PDF에 저장"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"인쇄 옵션 펼침"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"인쇄 옵션 접힘"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"죄송합니다. 오류가 발생했습니다. 다시 시도해 보세요."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"다시 시도"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"현재 이 프린터를 사용할 수 없습니다."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"이 프린터는 설정이 완료된 후에 사용할 수 있습니다."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"미리보기를 표시할 수 없음"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"미리보기 준비 중…"</string>
 </resources>

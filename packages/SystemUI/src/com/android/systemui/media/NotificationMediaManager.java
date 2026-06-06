@@ -30,6 +30,7 @@ import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
 import androidx.annotation.VisibleForTesting;
+import androidx.annotation.WorkerThread;
 
 import com.android.systemui.Dumpable;
 import com.android.systemui.dagger.qualifiers.Background;
@@ -50,7 +51,6 @@ import com.android.systemui.statusbar.notification.collection.render.Notificatio
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -64,16 +64,7 @@ public class NotificationMediaManager implements Dumpable {
     private static final String TAG = "NotificationMediaManager";
     public static final boolean DEBUG_MEDIA = false;
 
-    private static final HashSet<Integer> PAUSED_MEDIA_STATES = new HashSet<>();
-    private static final HashSet<Integer> CONNECTING_MEDIA_STATES = new HashSet<>();
-    static {
-        PAUSED_MEDIA_STATES.add(PlaybackState.STATE_NONE);
-        PAUSED_MEDIA_STATES.add(PlaybackState.STATE_STOPPED);
-        PAUSED_MEDIA_STATES.add(PlaybackState.STATE_PAUSED);
-        PAUSED_MEDIA_STATES.add(PlaybackState.STATE_ERROR);
-        CONNECTING_MEDIA_STATES.add(PlaybackState.STATE_CONNECTING);
-        CONNECTING_MEDIA_STATES.add(PlaybackState.STATE_BUFFERING);
-    }
+
 
     private final NotificationVisibilityProvider mVisibilityProvider;
     private final MediaDataManager mMediaDataManager;
@@ -119,6 +110,7 @@ public class NotificationMediaManager implements Dumpable {
         }
     };
 
+    @WorkerThread
     private void setMediaMetadata(MediaMetadata metadata) {
         mMediaMetadata = metadata;
     }
@@ -216,24 +208,7 @@ public class NotificationMediaManager implements Dumpable {
         mMediaDataManager.onNotificationRemoved(entry.getKey());
     }
 
-    /**
-     * Check if a state should be considered actively playing
-     * @param state a PlaybackState
-     * @return true if playing
-     */
-    public static boolean isPlayingState(int state) {
-        return !PAUSED_MEDIA_STATES.contains(state)
-            && !CONNECTING_MEDIA_STATES.contains(state);
-    }
 
-    /**
-     * Check if a state should be considered as connecting
-     * @param state a PlaybackState
-     * @return true if connecting or buffering
-     */
-    public static boolean isConnectingState(int state) {
-        return CONNECTING_MEDIA_STATES.contains(state);
-    }
 
     public void setUpWithPresenter(NotificationPresenter presenter) {
         mPresenter = presenter;
@@ -270,6 +245,7 @@ public class NotificationMediaManager implements Dumpable {
         mBackgroundExecutor.execute(() -> updateMediaMetaData(callback));
     }
 
+    @WorkerThread
     private void updateMediaMetaData(MediaListener callback) {
         int playbackState = getMediaControllerPlaybackState(mMediaController);
         mHandler.post(
@@ -296,8 +272,8 @@ public class NotificationMediaManager implements Dumpable {
      * Find a notification and media controller associated with the playing media session, and
      * update this manager's internal state.
      * This method must be called in background.
-     * TODO(b/273443374) check this method
      */
+    @WorkerThread
     void findPlayingMediaNotification(@NonNull List<StatusBarNotification> allNotifications) {
         // Promote the media notification with a controller in 'playing' state, if any.
         StatusBarNotification statusBarNotification = null;
@@ -356,6 +332,7 @@ public class NotificationMediaManager implements Dumpable {
         mBackgroundExecutor.execute(this::clearMediaNotification);
     }
 
+    @WorkerThread
     private void clearMediaNotification() {
         mMediaNotificationKey = null;
         clearCurrentMediaNotificationSession();
@@ -366,6 +343,7 @@ public class NotificationMediaManager implements Dumpable {
         mBackgroundExecutor.execute(() -> updateMediaMetaData(callbacks));
     }
 
+    @WorkerThread
     private void updateMediaMetaData(List<MediaListener> callbacks) {
         @PlaybackState.State int state = getMediaControllerPlaybackState(mMediaController);
         mHandler.post(() -> {

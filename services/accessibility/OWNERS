@@ -1,17 +1,21 @@
 # Bug component: 1530954
 #
-# The above component is for automated test bugs. If you are a human looking to report
-# a bug in this codebase then please use component 44215.
+# The above component is for automated test bugs. If you are a human looking to
+# report a bug in this codebase then please use component 44215.
 
-# Android Accessibility Framework owners
+# Android Accessibility Framework owners who should be sent day-to-day changes
+# for code review:
 danielnorman@google.com
-chunkulin@google.com
 menghanli@google.com
-fuego@google.com
-sallyyuen@google.com
-caseyburkhardt@google.com
 
-# Android Accessibility members who have OWNERS but should not be sent
-# day-to-day changes for code review:
+# Android Accessibility members who have OWNERS to unblock their area but should
+# not be sent day-to-day changes from outside our org for code review:
+caseyburkhardt@google.com #{LAST_RESORT_SUGGESTION}
+chunkulin@google.com #{LAST_RESORT_SUGGESTION}
+fuego@google.com #{LAST_RESORT_SUGGESTION}
 pweaver@google.com #{LAST_RESORT_SUGGESTION}
 ryanlwlin@google.com #{LAST_RESORT_SUGGESTION}
+sallyyuen@google.com #{LAST_RESORT_SUGGESTION}
+
+# All team members can approve flags changes.
+per-file accessibility.aconfig=file:/services/accessibility/TEAM_OWNERS

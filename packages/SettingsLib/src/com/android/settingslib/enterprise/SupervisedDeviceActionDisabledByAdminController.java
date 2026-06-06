@@ -25,6 +25,8 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.UserHandle;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.text.TextUtils;
 
@@ -51,15 +53,18 @@ final class SupervisedDeviceActionDisabledByAdminController
 
     @Override
     public String getAdminSupportTitle(@Nullable String restriction) {
-        if (Flags.enableSupervisionSettingsScreen()) {
-            return mStringProvider.getDisabledByParentalControlsTitle();
+        if (isRestrictionEnforcedOnOtherUser()) {
+            return mStringProvider.getDisabledByOtherUserSupervisionTitle();
         }
-        return mStringProvider.getDisabledBiometricsParentConsentTitle();
+        return mStringProvider.getDisabledByParentalControlsTitle();
     }
 
     @Override
     public CharSequence getAdminSupportContentString(Context context,
             @Nullable CharSequence supportMessage) {
+        if (isRestrictionEnforcedOnOtherUser()) {
+            return mStringProvider.getDisabledByOtherUserSupervisionContent();
+        }
         return mStringProvider.getDisabledByParentContent();
     }
 
@@ -129,5 +134,22 @@ final class SupervisedDeviceActionDisabledByAdminController
         return (dialog, which) -> {
             context.startActivity(intent);
         };
+    }
+
+    /** Returns true if the restriction is being enforced by an admin on another supervised user. */
+    private boolean isRestrictionEnforcedOnOtherUser() {
+        if (!TextUtils.equals(UserManager.DISALLOW_ADD_USER, mRestriction)) {
+            return false;
+        }
+
+        int currentUserId = UserHandle.myUserId();
+        if (mEnforcedAdmin != null && mEnforcementAdminUserId != currentUserId) {
+            return true;
+        }
+        if (mEnforcingAdmin != null
+                && mEnforcingAdmin.getUserHandle().getIdentifier() != currentUserId) {
+            return true;
+        }
+        return false;
     }
 }

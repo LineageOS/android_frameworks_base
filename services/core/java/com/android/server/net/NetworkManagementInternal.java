@@ -15,15 +15,16 @@
  */
 
 package com.android.server.net;
+import android.annotation.Hide;
+
 
 /**
  * NetworkManagement local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class NetworkManagementInternal {
     /**
-     * Checks if network is restricted for {@param uid} as per the app idle state, device idle mode,
+     * Checks if network is restricted for {@code uid} as per the app idle state, device idle mode,
      * battery and data saver modes.
      */
     public abstract boolean isNetworkRestrictedForUid(int uid);

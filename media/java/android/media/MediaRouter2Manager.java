@@ -16,6 +16,7 @@
 
 package android.media;
 
+import static android.media.MediaRouter2.ROUTING_TYPES_REMOTE;
 import static android.media.MediaRouter2.SCANNING_STATE_NOT_SCANNING;
 import static android.media.MediaRouter2.SCANNING_STATE_WHILE_INTERACTIVE;
 import static android.media.RoutingChangeInfo.ENTRY_POINT_PROXY_ROUTER_UNSPECIFIED;
@@ -24,6 +25,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -43,6 +45,7 @@ import android.util.Log;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.Preconditions;
+import com.android.media.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,18 +67,13 @@ import java.util.stream.Collectors;
  * A class that monitors and controls media routing of other apps.
  * {@link android.Manifest.permission#MEDIA_CONTENT_CONTROL} is required to use this class,
  * or {@link SecurityException} will be thrown.
- * @hide
  */
+@Hide
 public final class MediaRouter2Manager {
     private static final String TAG = "MR2Manager";
     private static final Object sLock = new Object();
-    /**
-     * The request ID for requests not asked by this instance.
-     * Shouldn't be used for a valid request.
-     * @hide
-     */
-    public static final int REQUEST_ID_NONE = 0;
-    /** @hide */
+
+    @Hide
     @VisibleForTesting
     public static final int TRANSFER_TIMEOUT_MS = 30_000;
 
@@ -180,7 +178,12 @@ public final class MediaRouter2Manager {
     public void registerScanRequest() {
         if (mScanRequestCount.getAndIncrement() == 0) {
             try {
-                mMediaRouterService.updateScanningState(mClient, SCANNING_STATE_WHILE_INTERACTIVE);
+                // MR2Manager doesn't support privileged routing types (only REMOTE). For privileged
+                // routing support, clients should use MR2.
+                int[] routingTypes =
+                        Flags.enableMirroringInMediaRouter2() ? ROUTING_TYPES_REMOTE : new int[0];
+                mMediaRouterService.updateScanningState(
+                        mClient, SCANNING_STATE_WHILE_INTERACTIVE, routingTypes);
             } catch (RemoteException ex) {
                 throw ex.rethrowFromSystemServer();
             }
@@ -207,7 +210,9 @@ public final class MediaRouter2Manager {
                 })
                 == 0) {
             try {
-                mMediaRouterService.updateScanningState(mClient, SCANNING_STATE_NOT_SCANNING);
+                // routingTypes are ignored while not scanning.
+                mMediaRouterService.updateScanningState(
+                        mClient, SCANNING_STATE_NOT_SCANNING, /* routingTypes= */ new int[0]);
             } catch (RemoteException ex) {
                 throw ex.rethrowFromSystemServer();
             }
@@ -336,13 +341,6 @@ public final class MediaRouter2Manager {
                 continue;
             }
             if (!route.hasAnyFeatures(discoveryPreference.getPreferredFeatures())) {
-                continue;
-            }
-            if (!discoveryPreference.getAllowedPackages().isEmpty()
-                    && (route.getProviderPackageName() == null
-                            || !discoveryPreference
-                                    .getAllowedPackages()
-                                    .contains(route.getProviderPackageName()))) {
                 continue;
             }
             if (additionalFilter != null && !additionalFilter.test(route)) {
@@ -824,8 +822,12 @@ public final class MediaRouter2Manager {
 
         try {
             int requestId = mNextRequestId.getAndIncrement();
+            RoutingChangeInfo routingChangeInfo =
+                    new RoutingChangeInfo(
+                            ENTRY_POINT_PROXY_ROUTER_UNSPECIFIED, /* isSuggested= */ false);
+
             mMediaRouterService.selectRouteWithManager(
-                    mClient, requestId, sessionInfo.getId(), route);
+                    mClient, requestId, sessionInfo.getId(), route, routingChangeInfo);
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }
@@ -863,8 +865,11 @@ public final class MediaRouter2Manager {
 
         try {
             int requestId = mNextRequestId.getAndIncrement();
+            RoutingChangeInfo routingChangeInfo =
+                    new RoutingChangeInfo(
+                            ENTRY_POINT_PROXY_ROUTER_UNSPECIFIED, /* isSuggested= */ false);
             mMediaRouterService.deselectRouteWithManager(
-                    mClient, requestId, sessionInfo.getId(), route);
+                    mClient, requestId, sessionInfo.getId(), route, routingChangeInfo);
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }
@@ -893,9 +898,8 @@ public final class MediaRouter2Manager {
 
     /**
      * Transfers the remote session to the given route.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MEDIA_CONTENT_CONTROL)
     private void transferToRoute(
             @NonNull RoutingSessionInfo session,
@@ -1109,9 +1113,14 @@ public final class MediaRouter2Manager {
         }
 
         @Override
-        public void notifySessionUpdated(RoutingSessionInfo session) {
-            mHandler.sendMessage(obtainMessage(MediaRouter2Manager::handleSessionsUpdatedOnHandler,
-                    MediaRouter2Manager.this, session));
+        public void notifySessionUpdated(
+                RoutingSessionInfo session, boolean ignoredShouldShowVolumeUi) {
+            // This class doesn't support shouldShowVolumeUi. MediaRouter2 does.
+            mHandler.sendMessage(
+                    obtainMessage(
+                            MediaRouter2Manager::handleSessionsUpdatedOnHandler,
+                            MediaRouter2Manager.this,
+                            session));
         }
 
         @Override
@@ -1159,7 +1168,8 @@ public final class MediaRouter2Manager {
         }
 
         @Override
-        public void notifyRoutesUpdated(List<MediaRoute2Info> routes) {
+        public void notifyRoutesUpdated(List<MediaRoute2Info> routes,
+                List<String> unusedMissingPermissions) {
             mHandler.sendMessage(
                     obtainMessage(
                             MediaRouter2Manager::updateRoutesOnHandler,
@@ -1171,6 +1181,11 @@ public final class MediaRouter2Manager {
         public void invalidateInstance() {
             // Should never happen since MediaRouter2Manager should only be used with
             // MEDIA_CONTENT_CONTROL, which cannot be revoked.
+        }
+
+        @Override
+        public void notifySystemSessionOverridesChanged(List<AppId> apps) {
+            // Not supported by MR2Manager.
         }
     }
 }

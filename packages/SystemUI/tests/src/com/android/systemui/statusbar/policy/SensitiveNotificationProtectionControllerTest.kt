@@ -33,7 +33,6 @@ import android.media.projection.MediaProjectionInfo
 import android.media.projection.MediaProjectionManager
 import android.os.Process
 import android.os.UserHandle
-import android.permission.flags.Flags.FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
@@ -47,8 +46,7 @@ import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession
 import com.android.dx.mockito.inline.extended.ExtendedMockito.verify
 import com.android.internal.util.FrameworkStatsLog
-import com.android.server.notification.Flags.FLAG_SCREENSHARE_NOTIFICATION_HIDING
-import com.android.systemui.Flags.FLAG_SCREENSHARE_NOTIFICATION_HIDING_BUG_FIX
+
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.statusbar.RankingBuilder
@@ -83,7 +81,6 @@ import org.mockito.quality.Strictness
 @SmallTest
 @RunWith(AndroidTestingRunner::class)
 @RunWithLooper
-@EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
 class SensitiveNotificationProtectionControllerTest : SysuiTestCase() {
     @get:Rule val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
 
@@ -310,23 +307,9 @@ class SensitiveNotificationProtectionControllerTest : SysuiTestCase() {
         assertFalse(controller.isSensitiveStateActive)
     }
 
-    @Test
-    @RequiresFlagsDisabled(FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION)
-    fun isSensitiveStateActive_projectionActive_permissionExempt_flagDisabled_true() {
-        whenever(
-                packageManager.checkPermission(
-                    android.Manifest.permission.RECORD_SENSITIVE_CONTENT,
-                    mediaProjectionInfo.packageName,
-                )
-            )
-            .thenReturn(PackageManager.PERMISSION_GRANTED)
-        mediaProjectionCallback.onStart(mediaProjectionInfo)
 
-        assertTrue(controller.isSensitiveStateActive)
-    }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION)
     fun isSensitiveStateActive_projectionActive_permissionExempt_false() {
         whenever(
                 packageManager.checkPermission(
@@ -420,18 +403,7 @@ class SensitiveNotificationProtectionControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING_BUG_FIX)
-    fun shouldProtectNotification_projectionActive_isFromCoreApp_fixDisabled_true() {
-        mediaProjectionCallback.onStart(mediaProjectionInfo)
-
-        val notificationEntry = setupCoreAppNotificationEntry(TEST_PROJECTION_PACKAGE_NAME)
-
-        assertTrue(controller.shouldProtectNotification(notificationEntry))
-    }
-
-    @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING_BUG_FIX)
-    fun shouldProtectNotification_projectionActive_isFromCoreApp_false() {
+    fun shouldProtectNotification_projectionActive_isFromCoreApp() {
         mediaProjectionCallback.onStart(mediaProjectionInfo)
 
         val notificationEntry = setupCoreAppNotificationEntry(TEST_PROJECTION_PACKAGE_NAME)
@@ -440,18 +412,7 @@ class SensitiveNotificationProtectionControllerTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING_BUG_FIX)
-    fun shouldProtectNotification_projectionActive_isFromEmergencyPackage_fixDisabled_true() {
-        mediaProjectionCallback.onStart(mediaProjectionInfo)
-
-        val notificationEntry = setupNotificationEntry(EMERGENCY_ASSISTANCE_PACKAGE_NAME)
-
-        assertTrue(controller.shouldProtectNotification(notificationEntry))
-    }
-
-    @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING_BUG_FIX)
-    fun shouldProtectNotification_projectionActive_isFromEmergencyPackage_false() {
+    fun shouldProtectNotification_projectionActive_isFromEmergencyPackage() {
         mediaProjectionCallback.onStart(mediaProjectionInfo)
 
         val notificationEntry = setupNotificationEntry(EMERGENCY_ASSISTANCE_PACKAGE_NAME)
@@ -471,25 +432,9 @@ class SensitiveNotificationProtectionControllerTest : SysuiTestCase() {
         assertFalse(controller.shouldProtectNotification(notificationEntry))
     }
 
-    @Test
-    @RequiresFlagsDisabled(FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION)
-    fun shouldProtectNotification_projectionActive_permissionExempt_flagDisabled_true() {
-        whenever(
-                packageManager.checkPermission(
-                    android.Manifest.permission.RECORD_SENSITIVE_CONTENT,
-                    mediaProjectionInfo.packageName,
-                )
-            )
-            .thenReturn(PackageManager.PERMISSION_GRANTED)
-        mediaProjectionCallback.onStart(mediaProjectionInfo)
 
-        val notificationEntry = setupNotificationEntry(TEST_PACKAGE_NAME)
-
-        assertTrue(controller.shouldProtectNotification(notificationEntry))
-    }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION)
     fun shouldProtectNotification_projectionActive_permissionExempt_false() {
         whenever(
                 packageManager.checkPermission(

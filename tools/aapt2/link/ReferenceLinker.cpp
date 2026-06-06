@@ -177,6 +177,8 @@ std::unique_ptr<Item> ReferenceLinkerTransformer::ParseValueWithAttribute(
     }
 
     if (transformed) {
+      transformed->SetFlag(value->GetFlag());
+      transformed->SetFlagStatus(value->GetFlagStatus());
       return transformed;
     }
   }
@@ -490,6 +492,10 @@ bool ReferenceLinker::Consume(IAaptContext* context, ResourceTable* table) {
                                                          &table->string_pool, table, &decl_stack);
 
         for (auto& config_value : entry->values) {
+          config_value->value = config_value->value->Transform(reference_transformer);
+        }
+
+        for (auto& config_value : entry->readwrite_flag_values) {
           config_value->value = config_value->value->Transform(reference_transformer);
         }
 

@@ -16,6 +16,7 @@
 
 package android.view.textclassifier;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -55,18 +56,16 @@ public final class TextClassificationContext implements Parcelable {
 
     /**
      * Sets the information about the {@link SystemTextClassifier} that sent this request.
-     *
-     * @hide
      */
+    @Hide
     void setSystemTextClassifierMetadata(@Nullable SystemTextClassifierMetadata systemTcMetadata) {
         mSystemTcMetadata = systemTcMetadata;
     }
 
     /**
      * Returns the information about the {@link SystemTextClassifier} that sent this request.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public SystemTextClassifierMetadata getSystemTextClassifierMetadata() {
         return mSystemTcMetadata;

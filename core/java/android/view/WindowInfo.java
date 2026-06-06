@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.app.ActivityTaskManager;
 import android.graphics.Matrix;
 import android.graphics.Region;
@@ -32,9 +33,8 @@ import java.util.List;
 /**
  * This class represents information about a window from the
  * window manager to another part of the system.
- *
- * @hide
  */
+@Hide
 public class WindowInfo implements Parcelable {
     private static final int MAX_POOL_SIZE = 10;
 
@@ -45,10 +45,16 @@ public class WindowInfo implements Parcelable {
     public int layer;
     public IBinder token;
     public IBinder parentToken;
+    // The attached window that is directly associated with this one, which may provide controls
+    // that affect this window (ie. a caption bar window may control this task)
+    public IBinder attachedToWindowToken;
     public IBinder activityToken;
     public boolean focused;
     public Region regionInScreen = new Region();
     public List<IBinder> childTokens;
+    // The list of windows that this window is associated with and may affect (ie. if this window
+    // is a caption bar, the attachedByWindowTokens may be the task it controls)
+    public List<IBinder> attachedByWindowTokens;
     public CharSequence title;
     public long accessibilityIdOfAnchor = AccessibilityNodeInfo.UNDEFINED_NODE_ID;
     public boolean inPictureInPicture;
@@ -83,6 +89,7 @@ public class WindowInfo implements Parcelable {
         window.layer = other.layer;
         window.token = other.token;
         window.parentToken = other.parentToken;
+        window.attachedToWindowToken = other.attachedToWindowToken;
         window.activityToken = other.activityToken;
         window.focused = other.focused;
         window.regionInScreen.set(other.regionInScreen);
@@ -96,9 +103,18 @@ public class WindowInfo implements Parcelable {
 
         if (other.childTokens != null && !other.childTokens.isEmpty()) {
             if (window.childTokens == null) {
-                window.childTokens = new ArrayList<IBinder>(other.childTokens);
+                window.childTokens = new ArrayList<>(other.childTokens);
             } else {
+                window.childTokens.clear();
                 window.childTokens.addAll(other.childTokens);
+            }
+        }
+        if (other.attachedByWindowTokens != null && !other.attachedByWindowTokens.isEmpty()) {
+            if (window.attachedByWindowTokens == null) {
+                window.attachedByWindowTokens = new ArrayList<>(other.attachedByWindowTokens);
+            } else {
+                window.attachedByWindowTokens.clear();
+                window.attachedByWindowTokens.addAll(other.attachedByWindowTokens);
             }
         }
         window.mMagnificationSpec.setTo(other.mMagnificationSpec);
@@ -124,6 +140,7 @@ public class WindowInfo implements Parcelable {
         parcel.writeInt(layer);
         parcel.writeStrongBinder(token);
         parcel.writeStrongBinder(parentToken);
+        parcel.writeStrongBinder(attachedToWindowToken);
         parcel.writeStrongBinder(activityToken);
         parcel.writeInt(focused ? 1 : 0);
         regionInScreen.writeToParcel(parcel, flags);
@@ -136,6 +153,12 @@ public class WindowInfo implements Parcelable {
         if (childTokens != null && !childTokens.isEmpty()) {
             parcel.writeInt(1);
             parcel.writeBinderList(childTokens);
+        } else {
+            parcel.writeInt(0);
+        }
+        if (attachedByWindowTokens != null && !attachedByWindowTokens.isEmpty()) {
+            parcel.writeInt(1);
+            parcel.writeBinderList(attachedByWindowTokens);
         } else {
             parcel.writeInt(0);
         }
@@ -156,8 +179,10 @@ public class WindowInfo implements Parcelable {
         builder.append(", region=").append(regionInScreen);
         builder.append(", bounds=").append(regionInScreen.getBounds());
         builder.append(", parent=").append(parentToken);
+        builder.append(", attachedTo=").append(attachedToWindowToken);
         builder.append(", focused=").append(focused);
         builder.append(", children=").append(childTokens);
+        builder.append(", attachedBy=").append(attachedByWindowTokens);
         builder.append(", accessibility anchor=").append(accessibilityIdOfAnchor);
         builder.append(", pictureInPicture=").append(inPictureInPicture);
         builder.append(", watchOutsideTouch=").append(hasFlagWatchOutsideTouch);
@@ -177,6 +202,7 @@ public class WindowInfo implements Parcelable {
         layer = parcel.readInt();
         token = parcel.readStrongBinder();
         parentToken = parcel.readStrongBinder();
+        attachedToWindowToken = parcel.readStrongBinder();
         activityToken = parcel.readStrongBinder();
         focused = (parcel.readInt() == 1);
         regionInScreen = Region.CREATOR.createFromParcel(parcel);
@@ -188,9 +214,16 @@ public class WindowInfo implements Parcelable {
         final boolean hasChildren = (parcel.readInt() == 1);
         if (hasChildren) {
             if (childTokens == null) {
-                childTokens = new ArrayList<IBinder>();
+                childTokens = new ArrayList<>();
             }
             parcel.readBinderList(childTokens);
+        }
+        final boolean hasAttachedBy = (parcel.readInt() == 1);
+        if (hasAttachedBy) {
+            if (attachedByWindowTokens == null) {
+                attachedByWindowTokens = new ArrayList<>();
+            }
+            parcel.readBinderList(attachedByWindowTokens);
         }
         mMagnificationSpec = MagnificationSpec.CREATOR.createFromParcel(parcel);
         locales = parcel.readParcelable(null, LocaleList.class);
@@ -203,11 +236,15 @@ public class WindowInfo implements Parcelable {
         layer = 0;
         token = null;
         parentToken = null;
+        attachedToWindowToken = null;
         activityToken = null;
         focused = false;
         regionInScreen.setEmpty();
         if (childTokens != null) {
             childTokens.clear();
+        }
+        if (attachedByWindowTokens != null) {
+            attachedByWindowTokens.clear();
         }
         inPictureInPicture = false;
         hasFlagWatchOutsideTouch = false;

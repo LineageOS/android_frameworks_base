@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.util.Slog;
 
@@ -26,8 +27,8 @@ import java.io.IOException;
 /**
  * This class provides access to the centralized jni bindings for
  * SELinux interaction.
- * {@hide}
  */
+@Hide
 public class SELinux {
     private static final String TAG = "SELinux";
 

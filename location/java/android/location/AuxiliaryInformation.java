@@ -17,6 +17,7 @@
 package android.location;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -36,8 +37,6 @@ import java.util.List;
 /**
  * A class contains parameters to provide additional assistance information dependent on the GNSS
  * constellation.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi
@@ -47,9 +46,8 @@ public final class AuxiliaryInformation implements Parcelable {
      * BDS B1C Satellite orbit type.
      *
      * <p>This is defined in BDS-SIS-ICD-B1I-3.0, section 3.1.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         BDS_B1C_ORBIT_TYPE_UNDEFINED,

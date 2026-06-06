@@ -22,19 +22,22 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.content.pm.ServiceInfo
 import android.os.Bundle
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.service.controls.ControlsProviderService
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.applications.ServiceListing
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.controls.ControlsServiceInfo
 import com.android.systemui.dump.DumpManager
-import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.util.ActivityTaskManagerProxy
@@ -57,6 +60,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatcher
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mock
 import org.mockito.Mockito.inOrder
 import org.mockito.Mockito.mock
@@ -65,16 +70,31 @@ import org.mockito.Mockito.reset
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.mock
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class ControlsListingControllerImplTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class ControlsListingControllerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     companion object {
         private const val FLAGS =
             PackageManager.MATCH_DIRECT_BOOT_AWARE.toLong() or
                 PackageManager.MATCH_DIRECT_BOOT_UNAWARE.toLong()
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES
+            )
+        }
+    }
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
     }
 
     @Mock private lateinit var mockSL: ServiceListing
@@ -83,7 +103,6 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
     @Mock(stubOnly = true) private lateinit var userTracker: UserTracker
     @Mock(stubOnly = true) private lateinit var dumpManager: DumpManager
     @Mock private lateinit var packageManager: PackageManager
-    @Mock private lateinit var featureFlags: FeatureFlags
     @Mock private lateinit var activityTaskManagerProxy: ActivityTaskManagerProxy
 
     private var componentName = ComponentName("pkg", "class1")
@@ -110,11 +129,24 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
         `when`(packageManager.getComponentEnabledSetting(any()))
             .thenReturn(PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
         `when`(activityTaskManagerProxy.supportsMultiWindow(any())).thenReturn(true)
+        doAnswer { invocation ->
+                val packageName = invocation.getArgument<String>(0)
+                // If we query for package info, return a `PackageInfo` with the correct package
+                // name
+                PackageInfo().apply { this.packageName = packageName }
+            }
+            .`when`(packageManager)
+            .getPackageInfoAsUser(
+                anyString(),
+                eq(PackageManager.GET_SIGNING_CERTIFICATES),
+                anyInt(),
+            )
+
         mContext.setMockPackageManager(packageManager)
 
         mContext.orCreateTestableResources.addOverride(
             R.array.config_controlsPreferredPackages,
-            arrayOf(componentName.packageName)
+            arrayOf(componentName.packageName),
         )
 
         val wrapper =
@@ -132,7 +164,6 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                 userTracker,
                 activityTaskManagerProxy,
                 dumpManager,
-                featureFlags
             )
         verify(mockSL).addCallback(capture(serviceListingCallbackCaptor))
     }
@@ -168,7 +199,6 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
             userTracker,
             activityTaskManagerProxy,
             dumpManager,
-            featureFlags
         )
     }
 
@@ -329,7 +359,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                 ActivityInfo(
                     activityName,
                     exported = true,
-                    permission = Manifest.permission.BIND_CONTROLS
+                    permission = Manifest.permission.BIND_CONTROLS,
                 )
             )
         )
@@ -354,7 +384,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                 ActivityInfo(
                     activityName,
                     exported = true,
-                    permission = Manifest.permission.BIND_CONTROLS
+                    permission = Manifest.permission.BIND_CONTROLS,
                 )
             )
         )
@@ -380,7 +410,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                     activityName,
                     enabled = true,
                     exported = true,
-                    permission = Manifest.permission.BIND_CONTROLS
+                    permission = Manifest.permission.BIND_CONTROLS,
                 )
             )
         )
@@ -406,7 +436,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                     activityName,
                     enabled = false,
                     exported = true,
-                    permission = Manifest.permission.BIND_CONTROLS
+                    permission = Manifest.permission.BIND_CONTROLS,
                 )
             )
         )
@@ -432,7 +462,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                     activityName,
                     enabled = true,
                     exported = true,
-                    permission = Manifest.permission.BIND_CONTROLS
+                    permission = Manifest.permission.BIND_CONTROLS,
                 )
             )
         )
@@ -449,7 +479,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
     fun testPackageNotPreferred_correctPanel() {
         mContext.orCreateTestableResources.addOverride(
             R.array.config_controlsPreferredPackages,
-            arrayOf<String>()
+            arrayOf<String>(),
         )
 
         val serviceInfo = ServiceInfo(componentName, activityName)
@@ -462,7 +492,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                 ActivityInfo(
                     activityName,
                     exported = true,
-                    permission = Manifest.permission.BIND_CONTROLS
+                    permission = Manifest.permission.BIND_CONTROLS,
                 )
             )
         )
@@ -505,7 +535,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                             PackageManager.MATCH_DIRECT_BOOT_UNAWARE.toLong()
                     )
                 ),
-                eq(UserHandle.of(user))
+                eq(UserHandle.of(user)),
             )
     }
 
@@ -525,7 +555,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                                 PackageManager.MATCH_DIRECT_BOOT_UNAWARE.toLong()
                         )
                     ),
-                    any<UserHandle>()
+                    any<UserHandle>(),
                 )
             )
             .thenReturn(listOf(resolveInfo))
@@ -553,7 +583,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                 packageManager.queryIntentServicesAsUser(
                     any(),
                     any<PackageManager.ResolveInfoFlags>(),
-                    any<UserHandle>()
+                    any<UserHandle>(),
                 )
             )
             .thenReturn(listOf(resolveInfo))
@@ -584,7 +614,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                     activityName,
                     enabled = true,
                     exported = true,
-                    permission = Manifest.permission.BIND_CONTROLS
+                    permission = Manifest.permission.BIND_CONTROLS,
                 )
             )
         )
@@ -630,6 +660,56 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
         workerThreadOther.interrupt()
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun notPreferredPackage_dummyPackageInfo() {
+        mContext.orCreateTestableResources.addOverride(
+            R.array.config_controlsPreferredPackages,
+            arrayOf<String>(),
+        )
+
+        val list = listOf(ServiceInfo(componentName))
+        serviceListingCallbackCaptor.value.onServicesReloaded(list)
+        executor.runAllReady()
+
+        val serviceInfo = controller.getCurrentServices().single()
+        assertThat(serviceInfo.packageInfo).isSameInstanceAs(ControlsServiceInfo.dummyPackageInfo)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun preferredPackage_correctPackageInfo() {
+        mContext.orCreateTestableResources.addOverride(
+            R.array.config_controlsPreferredPackages,
+            arrayOf<String>(componentName.packageName),
+        )
+
+        val list = listOf(ServiceInfo(componentName))
+        serviceListingCallbackCaptor.value.onServicesReloaded(list)
+        executor.runAllReady()
+
+        val serviceInfo = controller.getCurrentServices().single()
+        assertThat(serviceInfo.packageInfo)
+            .isNotSameInstanceAs(ControlsServiceInfo.dummyPackageInfo)
+        assertThat(serviceInfo.packageInfo.packageName).isEqualTo(componentName.packageName)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun preferredPackage_flagDisabled_dummyPackageInfo() {
+        mContext.orCreateTestableResources.addOverride(
+            R.array.config_controlsPreferredPackages,
+            arrayOf<String>(componentName.packageName),
+        )
+
+        val list = listOf(ServiceInfo(componentName))
+        serviceListingCallbackCaptor.value.onServicesReloaded(list)
+        executor.runAllReady()
+
+        val serviceInfo = controller.getCurrentServices().single()
+        assertThat(serviceInfo.packageInfo).isSameInstanceAs(ControlsServiceInfo.dummyPackageInfo)
+    }
+
     class Worker : Runnable {
         private val startSignal: CountDownLatch
         private val doneSignal: CountDownLatch
@@ -655,7 +735,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
 
     private fun ServiceInfo(
         componentName: ComponentName,
-        panelActivityComponentName: ComponentName? = null
+        panelActivityComponentName: ComponentName? = null,
     ): ServiceInfo {
         return ServiceInfo().apply {
             packageName = componentName.packageName
@@ -665,7 +745,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                     Bundle().apply {
                         putString(
                             ControlsProviderService.META_DATA_PANEL_ACTIVITY,
-                            it.flattenToShortString()
+                            it.flattenToShortString(),
                         )
                     }
             }
@@ -676,7 +756,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
         componentName: ComponentName,
         exported: Boolean = false,
         enabled: Boolean = true,
-        permission: String? = null
+        permission: String? = null,
     ): ActivityInfo {
         return ActivityInfo().apply {
             packageName = componentName.packageName
@@ -692,7 +772,7 @@ class ControlsListingControllerImplTest : SysuiTestCase() {
                 packageManager.queryIntentActivitiesAsUser(
                     argThat(IntentMatcherComponent(activityName)),
                     argThat(FlagsMatcher(FLAGS)),
-                    eq(UserHandle.of(user))
+                    eq(UserHandle.of(user)),
                 )
             )
             .thenReturn(infos.map { ResolveInfo().apply { activityInfo = it } })

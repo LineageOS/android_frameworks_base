@@ -16,6 +16,7 @@
 
 package com.android.server.rollback;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 
@@ -26,9 +27,8 @@ import com.android.server.SystemService.TargetUser;
 /**
  * Service that manages APK level rollbacks. Publishes
  * Context.ROLLBACK_SERVICE.
- *
- * @hide
  */
+@Hide
 public final class RollbackManagerService extends SystemService {
 
     private RollbackManagerServiceImpl mService;

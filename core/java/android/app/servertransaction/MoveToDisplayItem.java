@@ -20,6 +20,7 @@ import static android.os.Trace.TRACE_TAG_ACTIVITY_MANAGER;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -35,9 +36,8 @@ import java.util.Objects;
 
 /**
  * Activity move to a different display message.
- *
- * @hide
  */
+@Hide
 public class MoveToDisplayItem extends ActivityTransactionItem {
 
     private final int mTargetDisplayId;
@@ -58,18 +58,27 @@ public class MoveToDisplayItem extends ActivityTransactionItem {
 
     @Override
     public void preExecute(@NonNull ClientTransactionHandler client) {
-        CompatibilityInfo.applyOverrideIfNeeded(mConfiguration);
+        CompatibilityInfo.applyOverrideIfNeeded(mConfiguration, mTargetDisplayId);
         // Notify the client of an upcoming change in the token configuration. This ensures that
         // batches of config change items only process the newest configuration.
-        client.updatePendingActivityConfiguration(getActivityToken(), mConfiguration);
+        if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+            client.updatePendingActivityConfiguration(getActivityToken(), mConfiguration);
+        } else {
+            client.updatePendingActivityConfiguration(
+                    getActivityToken(), mConfiguration, mActivityWindowInfo, mTargetDisplayId);
+        }
     }
 
     @Override
     public void execute(@NonNull ClientTransactionHandler client, @NonNull ActivityClientRecord r,
             @NonNull PendingTransactionActions pendingActions) {
         Trace.traceBegin(TRACE_TAG_ACTIVITY_MANAGER, "activityMovedToDisplay");
-        client.handleActivityConfigurationChanged(r, mConfiguration, mTargetDisplayId,
-                mActivityWindowInfo);
+        if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+            client.handleActivityConfigurationChanged(r, mConfiguration, mTargetDisplayId,
+                    mActivityWindowInfo);
+        } else {
+            client.handleActivityConfigurationChanged(r);
+        }
         Trace.traceEnd(TRACE_TAG_ACTIVITY_MANAGER);
     }
 

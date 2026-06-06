@@ -27,6 +27,7 @@ android_library {
         "MPAndroidChart",
         "SettingsLibColor",
         "androidx.compose.animation_animation",
+        "androidx.compose.foundation_foundation",
         "androidx.compose.material3_material3",
         "androidx.compose.material_material-icons-extended",
         "androidx.compose.runtime_runtime",
@@ -36,6 +37,9 @@ android_library {
         "androidx.window_window",
         "com.google.android.material_material",
         "lottie_compose",
+    ],
+    libs: [
+        "aconfig_settingslib_flags_java_lib",
     ],
     kotlincflags: [
         "-Xjvm-default=all",

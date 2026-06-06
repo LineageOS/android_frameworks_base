@@ -16,27 +16,30 @@
 
 package com.android.systemui.statusbar.notification.logging;
 
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_ALERTING;
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_FOREGROUND_SERVICE;
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_HEADS_UP;
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_MEDIA_CONTROLS;
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_NEWS;
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_PEOPLE;
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_PRIORITY_PEOPLE;
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_PROMO;
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_RECS;
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_SILENT;
-import static com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt.BUCKET_SOCIAL;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_ALERTING;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_DYNAMIC_BUNDLE;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_FOREGROUND_SERVICE;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_HEADS_UP;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_HIGHLIGHTS;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_MEDIA_CONTROLS;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_NEWS;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_PEOPLE;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_PRIORITY_PEOPLE;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_PROMO;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_RECS;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_SILENT;
+import static com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt.BUCKET_SOCIAL;
 
 import android.annotation.Nullable;
 import android.service.notification.StatusBarNotification;
 
 import com.android.internal.logging.UiEvent;
 import com.android.internal.logging.UiEventLogger;
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch;
+import com.android.systemui.notifications.stack.shared.PriorityBucket;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.logging.nano.Notifications;
-import com.android.systemui.statusbar.notification.stack.PriorityBucket;
 
 import java.util.List;
 
@@ -56,8 +59,6 @@ public interface NotificationPanelLogger {
      *
      * @param draggedNotification the notification that is being dragged
      */
-    void logNotificationDrag(NotificationEntry draggedNotification);
-
     void logNotificationDrag(EntryAdapter draggedNotification);
 
     enum NotificationPanelEvent implements UiEventLogger.UiEventEnum {
@@ -109,7 +110,9 @@ public interface NotificationPanelLogger {
                 if (n.getNotification() != null) {
                     proto.isGroupSummary = n.getNotification().isGroupSummary();
                 }
-                proto.section = toNotificationSection(ne.getBucket());
+                proto.section = toNotificationSection(NmContextualDisplayLaunch.isEnabled()
+                        ? ne.getBucketForLogging()
+                        : ne.getBucket());
                 proto_array[i] = proto;
             }
             ++i;
@@ -145,7 +148,9 @@ public interface NotificationPanelLogger {
                 if (n.getNotification() != null) {
                     proto.isGroupSummary = n.getNotification().isGroupSummary();
                 }
-                proto.section = toNotificationSection(ne.getSectionBucket());
+                proto.section = toNotificationSection(NmContextualDisplayLaunch.isEnabled()
+                        ? ne.getLoggingBucket()
+                        : ne.getSectionBucket());
                 proto_array[i] = proto;
             }
             ++i;
@@ -175,6 +180,8 @@ public interface NotificationPanelLogger {
             case BUCKET_SOCIAL: return Notifications.Notification.SECTION_SOCIAL;
             case BUCKET_RECS: return Notifications.Notification.SECTION_RECS;
             case BUCKET_PROMO: return Notifications.Notification.SECTION_PROMO;
+            case BUCKET_HIGHLIGHTS: return Notifications.Notification.SECTION_HIGHLIGHTS;
+            case BUCKET_DYNAMIC_BUNDLE: return Notifications.Notification.SECTION_DYNAMIC_BUNDLE;
         }
         return Notifications.Notification.SECTION_UNKNOWN;
     }

@@ -16,14 +16,15 @@
 
 package com.android.systemui.statusbar.systemstatusicons.alarm.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.policy.domain.interactor.nextAlarmInteractor
 
-val Kosmos.nextAlarmIconViewModelFactory: NextAlarmIconViewModel.Factory by
+val Kosmos.nextAlarmIconViewModel: NextAlarmIconViewModel by
     Kosmos.Fixture {
-        object : NextAlarmIconViewModel.Factory {
-            override fun create(context: Context): NextAlarmIconViewModel =
-                NextAlarmIconViewModel(context, nextAlarmInteractor)
+        NextAlarmIconViewModel(context = testableContext, interactor = nextAlarmInteractor).apply {
+            activateIn(testScope)
         }
     }

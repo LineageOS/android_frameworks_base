@@ -16,6 +16,7 @@
 
 package com.android.location.provider;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.security.InvalidParameterException;
@@ -23,8 +24,8 @@ import java.util.List;
 
 /**
  * A class representing an event for Activity changes.
- * @hide
  */
+@Hide
 public class ActivityChangedEvent {
     private final List<ActivityRecognitionEvent> mActivityRecognitionEvents;
 

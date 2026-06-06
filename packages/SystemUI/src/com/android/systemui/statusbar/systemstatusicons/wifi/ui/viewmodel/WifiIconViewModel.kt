@@ -19,39 +19,59 @@ package com.android.systemui.statusbar.systemstatusicons.wifi.ui.viewmodel
 import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.Icon
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiIcon
 import com.android.systemui.statusbar.pipeline.wifi.ui.viewmodel.WifiViewModel
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
+import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.IconSpecs
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 
 /**
  * View model for the wifi system status icon. Emits a wifi icon when wifi is enabled and should be
  * shown. This viewModel is active when [SystemStatusIconsInCompose] is enabled and replaces
  * [LocationBasedWifiViewModel].
  */
+@SysUISingleton
 class WifiIconViewModel
-@AssistedInject
-constructor(@Assisted private val context: Context, wifiViewModel: WifiViewModel) :
-    SystemStatusIconViewModel.Default, ExclusiveActivatable() {
+@Inject
+constructor(@Application private val context: Context, wifiViewModel: WifiViewModel) :
+    SystemStatusIconViewModel.Wifi, HydratedActivatable() {
 
     init {
         SystemStatusIconsInCompose.expectInNewMode()
     }
 
-    private val hydrator = Hydrator("WifiIconViewModel.hydrator")
-
     override val slotName = context.getString(com.android.internal.R.string.status_bar_wifi)
 
+    override val iconSpecs: IconSpecs =
+        IconSpecs(heightRes = R.dimen.status_bar_composable_wifi_icon_height)
+
     private val wifiIcon: WifiIcon by
-        hydrator.hydratedStateOf(
+        wifiViewModel.wifiIcon.hydratedStateOf(
             traceName = "SystemStatus.wifiIcon",
             initialValue = WifiIcon.Hidden,
-            source = wifiViewModel.wifiIcon,
+        )
+
+    override val isActivityContainerVisible: Boolean by
+        wifiViewModel.isActivityContainerVisible.hydratedStateOf(
+            traceName = "SystemStatus.wifiIcon.activityContainerVisible",
+            initialValue = false,
+        )
+
+    override val isActivityInVisible: Boolean by
+        wifiViewModel.isActivityInViewVisible.hydratedStateOf(
+            traceName = "SystemStatus.wifiIcon.activityInVisible",
+            initialValue = false,
+        )
+
+    override val isActivityOutVisible: Boolean by
+        wifiViewModel.isActivityOutViewVisible.hydratedStateOf(
+            traceName = "SystemStatus.wifiIcon.activityOutVisible",
+            initialValue = false,
         )
 
     override val visible: Boolean
@@ -59,13 +79,4 @@ constructor(@Assisted private val context: Context, wifiViewModel: WifiViewModel
 
     override val icon: Icon?
         get() = (wifiIcon as? WifiIcon.Visible)?.icon
-
-    override suspend fun onActivated(): Nothing {
-        hydrator.activate()
-    }
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): WifiIconViewModel
-    }
 }

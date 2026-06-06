@@ -17,6 +17,7 @@
 package android.view.animation;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Insets;
 import android.graphics.Matrix;
@@ -142,8 +143,8 @@ public class Transformation {
     /**
      * Like {@link #compose(Transformation)} but does this.postConcat(t) of
      * the transformation matrix.
-     * @hide
      */
+    @Hide
     public void postCompose(Transformation t) {
         mAlpha *= t.getAlpha();
         mMatrix.postConcat(t.getMatrix());
@@ -183,16 +184,16 @@ public class Transformation {
 
     /**
      * Sets the current Transform's clip rect
-     * @hide
      */
+    @Hide
     public void setClipRect(Rect r) {
         setClipRect(r.left, r.top, r.right, r.bottom);
     }
 
     /**
      * Sets the current Transform's clip rect
-     * @hide
      */
+    @Hide
     public void setClipRect(int l, int t, int r, int b) {
         mClipRect.set(l, t, r, b);
         mHasClipRect = true;
@@ -200,40 +201,40 @@ public class Transformation {
 
     /**
      * Returns the current Transform's clip rect
-     * @hide
      */
+    @Hide
     public Rect getClipRect() {
         return mClipRect;
     }
 
     /**
      * Returns whether the current Transform's clip rect is set
-     * @hide
      */
+    @Hide
     public boolean hasClipRect() {
         return mHasClipRect;
     }
 
     /**
      * Sets the current Transform's insets
-     * @hide
      */
+    @Hide
     public void setInsets(Insets insets) {
         mInsets = insets;
     }
 
     /**
      * Sets the current Transform's insets
-     * @hide
      */
+    @Hide
     public void setInsets(int left, int top, int right, int bottom) {
         mInsets = Insets.of(left, top, right, bottom);
     }
 
     /**
      * Returns the current Transform's outset rect
-     * @hide
      */
+    @Hide
     public Insets getInsets() {
         return mInsets;
     }
@@ -255,9 +256,7 @@ public class Transformation {
         return sb.toString();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void toShortString(StringBuilder sb) {
         sb.append("{alpha="); sb.append(mAlpha);
         sb.append(" matrix="); sb.append(mMatrix.toShortString());
@@ -266,8 +265,8 @@ public class Transformation {
 
     /**
      * Print short string, to optimize dumping.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void printShortString(PrintWriter pw) {
         pw.print("{alpha="); pw.print(mAlpha);

@@ -18,6 +18,7 @@ package android.media.tv;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -32,8 +33,6 @@ import java.lang.annotation.Retention;
 /**
  * Simple container for information about TV input hardware.
  * Not for third-party developers.
- *
- * @hide
  */
 @SystemApi
 public final class TvInputHardwareInfo implements Parcelable {
@@ -51,7 +50,7 @@ public final class TvInputHardwareInfo implements Parcelable {
     public static final int TV_INPUT_TYPE_HDMI           = Constants.TV_INPUT_TYPE_HDMI;
     public static final int TV_INPUT_TYPE_DISPLAY_PORT   = Constants.TV_INPUT_TYPE_DISPLAY_PORT;
 
-    /** @hide */
+    @Hide
     @Retention(SOURCE)
     @IntDef({CABLE_CONNECTION_STATUS_UNKNOWN, CABLE_CONNECTION_STATUS_CONNECTED,
         CABLE_CONNECTION_STATUS_DISCONNECTED})
@@ -188,7 +187,7 @@ public final class TvInputHardwareInfo implements Parcelable {
         mCableConnectionStatus = source.readInt();
     }
 
-    /** @hide */
+    @Hide
     public Builder toBuilder() {
         Builder newBuilder = new Builder()
             .deviceId(mDeviceId)

@@ -18,6 +18,7 @@ package android.net;
 
 import static android.util.Patterns.GOOD_IRI_CHAR;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -28,7 +29,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * {@hide}
  *
  * Web Address Parser
  *
@@ -41,7 +41,6 @@ import java.util.regex.Pattern;
  * really hosed.
  *
  * If given an https scheme but no port, fills in port
- *
  */
 // TODO(igsolla): remove WebAddress from the system SDK once the WebView apk does not
 // longer need to be binary compatible with the API 21 version of the framework.
@@ -149,58 +148,58 @@ public class WebAddress {
         return mScheme + "://" + authInfo + mHost + port + mPath;
     }
 
-    /** {@hide} */
+    @Hide
     public void setScheme(String scheme) {
       mScheme = scheme;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public String getScheme() {
       return mScheme;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setHost(String host) {
       mHost = host;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public String getHost() {
       return mHost;
     }
 
-    /** {@hide} */
+    @Hide
     public void setPort(int port) {
       mPort = port;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public int getPort() {
       return mPort;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public void setPath(String path) {
       mPath = path;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public String getPath() {
       return mPath;
     }
 
-    /** {@hide} */
+    @Hide
     public void setAuthInfo(String authInfo) {
       mAuthInfo = authInfo;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public String getAuthInfo() {
       return mAuthInfo;

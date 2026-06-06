@@ -18,6 +18,7 @@ package com.android.server.display.brightness;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyFloat;
@@ -131,7 +132,8 @@ public final class DisplayBrightnessControllerTest {
         when(mDisplayBrightnessStrategySelector.selectStrategy(
                 any(StrategySelectionRequest.class))).thenReturn(displayBrightnessStrategy);
         mDisplayBrightnessController.updateBrightness(displayPowerRequest, targetDisplayState,
-                mOffloadSession, /* isBedtimeModeWearEnabled= */ false);
+                mOffloadSession, /* isBedtimeModeWearEnabled= */ false,
+                /* isChargingModeEnabled= */ false);
         verify(displayBrightnessStrategy).updateBrightness(
                 eq(new StrategyExecutionRequest(displayPowerRequest, DEFAULT_BRIGHTNESS,
                         /* userSetBrightnessChanged= */ false, /* isStylusBeingUsed */ false,
@@ -155,7 +157,8 @@ public final class DisplayBrightnessControllerTest {
                 brightness, minBrightness, maxBrightness);
 
         mDisplayBrightnessController.updateBrightness(displayPowerRequest, targetDisplayState,
-                mOffloadSession, /* isBedtimeModeWearEnabled= */ false);
+                mOffloadSession, /* isBedtimeModeWearEnabled= */ false,
+                /* isChargingModeEnabled= */ false);
 
         assertEquals(maxBrightness, mDisplayBrightnessController.getCurrentBrightness(), 0f);
         verify(displayBrightnessStrategy).updateBrightness(
@@ -191,9 +194,7 @@ public final class DisplayBrightnessControllerTest {
 
     @Test
     public void updateWindowManagerBrightnessOverride() {
-        var request = new DisplayManagerInternal.DisplayBrightnessOverrideRequest();
-        request.brightness = 0.4f;
-        request.tag = "cts";
+        var request = new BrightnessOverride(/* brightness= */ 0.4f, "cts");
         OverrideBrightnessStrategy overrideBrightnessStrategy = mock(
                 OverrideBrightnessStrategy.class);
         when(mDisplayBrightnessStrategySelector.getOverrideBrightnessStrategy()).thenReturn(
@@ -634,6 +635,11 @@ public final class DisplayBrightnessControllerTest {
         verify(autoBrightnessFallbackStrategy).setupAutoBrightnessFallbackSensor(sensorManager,
                 displayDeviceConfig, handler, brightnessMappingStrategy, isDisplayEnabled,
                 leadDisplayId);
+
+        // Now reset auto-brightness
+        mDisplayBrightnessController.resetAutoBrightness();
+        assertNull(mDisplayBrightnessController.mAutomaticBrightnessController);
+        verify(mAutomaticBrightnessStrategy).setAutomaticBrightnessController(null);
     }
 
     @Test

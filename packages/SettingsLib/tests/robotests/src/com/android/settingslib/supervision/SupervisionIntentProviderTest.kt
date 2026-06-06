@@ -18,14 +18,12 @@ package com.android.settingslib.supervision
 
 import android.app.role.RoleManager
 import android.app.supervision.SupervisionManager
-import android.app.supervision.flags.Flags
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
@@ -66,7 +64,6 @@ class SupervisionIntentProviderTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SCREEN)
     fun getSettingsIntent_supervisionDisabled_returnsNull() {
         mockPackageManager.stub {
             on { queryIntentActivitiesAsUser(any<Intent>(), any<Int>(), any<Int>()) } doReturn
@@ -80,7 +77,6 @@ class SupervisionIntentProviderTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SCREEN)
     fun getSettingsIntent_unresolvedIntent() {
         mockPackageManager.stub {
             on { queryIntentActivitiesAsUser(any<Intent>(), any<Int>(), any<Int>()) } doReturn
@@ -94,7 +90,6 @@ class SupervisionIntentProviderTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SCREEN)
     fun getSettingsIntent_resolvedIntent_defaultSettingsPackage() {
         mockPackageManager.stub {
             on { queryIntentActivitiesAsUser(any<Intent>(), any<Int>(), any<Int>()) } doReturn
@@ -110,7 +105,6 @@ class SupervisionIntentProviderTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SCREEN)
     fun getSettingsIntent_resolvedIntent_getSettingsPackageFromPackageManager() {
         val expectedSettingsPackage = "com.android.expected_settings"
         val resolveInfo =

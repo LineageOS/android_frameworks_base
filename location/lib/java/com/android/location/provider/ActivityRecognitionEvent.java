@@ -15,11 +15,13 @@
  */
 
 package com.android.location.provider;
+import android.annotation.Hide;
+
 
 /**
  * A class that represents an Activity Recognition Event.
- * @hide
  */
+@Hide
 public class ActivityRecognitionEvent {
     private final String mActivity;
     private final int mEventType;

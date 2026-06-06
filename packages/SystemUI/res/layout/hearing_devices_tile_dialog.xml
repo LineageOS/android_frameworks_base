@@ -24,7 +24,7 @@
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/device_list"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -36,11 +36,12 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/device_list"
+        android:layout_width="0dp"
         android:layout_height="@dimen/bluetooth_dialog_device_height"
         android:contentDescription="@string/accessibility_hearing_device_pair_new_device"
         android:drawableStart="@drawable/ic_add"
         android:drawablePadding="20dp"
-        android:drawableTint="?android:attr/textColorPrimary"
+        android:drawableTint="@color/materialColorOnSurface"
         android:text="@string/quick_settings_pair_hearing_devices"
         android:textSize="14sp"
         android:textAppearance="@style/TextAppearance.Dialog.Title"
@@ -50,114 +51,115 @@
         android:ellipsize="end"
         android:background="@drawable/bluetooth_tile_dialog_bg_off" />
 
-    <LinearLayout
-        android:id="@+id/preset_layout"
-        android:layout_width="match_parent"
+    <com.android.systemui.accessibility.hearingaid.AmbientVolumeLayout
+        android:id="@+id/ambient_layout"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/pair_new_device_button"
         android:layout_marginTop="@dimen/hearing_devices_layout_margin"
-        android:orientation="vertical">
-        <TextView
-            android:id="@+id/preset_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/bluetooth_dialog_layout_margin"
-            android:layout_marginEnd="@dimen/bluetooth_dialog_layout_margin"
-            android:paddingStart="@dimen/hearing_devices_small_title_padding_horizontal"
-            android:text="@string/hearing_devices_preset_label"
-            android:textAppearance="@style/TextAppearance.Dialog.Title"
-            android:textSize="14sp"
-            android:gravity="center_vertical"
-            android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
-            android:textDirection="locale"/>
-        <Spinner
-            android:id="@+id/preset_spinner"
-            style="@style/BluetoothTileDialog.Device"
-            android:layout_height="@dimen/bluetooth_dialog_device_height"
-            android:layout_marginTop="4dp"
-            android:paddingStart="0dp"
-            android:paddingEnd="0dp"
-            android:background="@drawable/hearing_devices_spinner_background"
-            android:popupBackground="@drawable/hearing_devices_spinner_popup_background"
-            android:dropDownWidth="match_parent"
-            android:longClickable="false"/>
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/input_routing_layout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/preset_layout"
-        android:layout_marginTop="@dimen/hearing_devices_layout_margin"
+        android:layout_marginStart="@dimen/bluetooth_dialog_layout_margin"
+        android:layout_marginEnd="@dimen/bluetooth_dialog_layout_margin"
         android:orientation="vertical"
-        android:visibility="gone">
-        <TextView
-            android:id="@+id/input_routing_title"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/bluetooth_dialog_layout_margin"
-            android:layout_marginEnd="@dimen/bluetooth_dialog_layout_margin"
-            android:paddingStart="@dimen/hearing_devices_small_title_padding_horizontal"
-            android:text="@string/hearing_devices_input_routing_label"
-            android:textAppearance="@style/TextAppearance.Dialog.Title"
-            android:textSize="14sp"
-            android:gravity="center_vertical"
-            android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
-            android:textDirection="locale"/>
-        <Spinner
-            android:id="@+id/input_routing_spinner"
-            style="@style/BluetoothTileDialog.Device"
-            android:layout_height="@dimen/bluetooth_dialog_device_height"
-            android:layout_marginTop="4dp"
-            android:paddingStart="0dp"
-            android:paddingEnd="0dp"
-            android:background="@drawable/hearing_devices_spinner_background"
-            android:popupBackground="@drawable/hearing_devices_spinner_popup_background"
-            android:dropDownWidth="match_parent"
-            android:longClickable="false"/>
-    </LinearLayout>
-
-    <com.android.systemui.accessibility.hearingaid.AmbientVolumeLayout
-        android:id="@+id/ambient_layout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/input_routing_layout"
-        android:layout_marginTop="@dimen/hearing_devices_layout_margin" />
+        android:visibility="gone" />
 
     <LinearLayout
-        android:id="@+id/tools_layout"
-        android:layout_width="match_parent"
+        android:id="@+id/preset_layout"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@id/ambient_layout"
         android:layout_marginTop="@dimen/hearing_devices_layout_margin"
+        android:layout_marginStart="@dimen/bluetooth_dialog_layout_margin"
+        android:layout_marginEnd="@dimen/bluetooth_dialog_layout_margin"
+        android:orientation="vertical"
+        android:visibility="gone" >
+        <TextView
+            android:id="@+id/preset_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/HearingDeviceDialog.Title"
+            android:text="@string/hearing_devices_preset_label"
+            android:textAppearance="@style/TextAppearance.HearingDeviceDialog.Title" />
+        <Spinner
+            android:id="@+id/preset_spinner"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/hearing_devices_preset_spinner_height"
+            android:layout_marginTop="4dp"
+            style="@style/HearingDeviceDialog.Spinner"/>
+    </LinearLayout>
+
+    <com.android.systemui.accessibility.hearingaid.PresetLayout
+        android:id="@+id/preset_layout_new"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/ambient_layout"
+        android:layout_marginStart="@dimen/bluetooth_dialog_layout_margin"
+        android:layout_marginEnd="@dimen/bluetooth_dialog_layout_margin"
+        android:orientation="vertical"
+        android:visibility="gone" />
+
+    <androidx.constraintlayout.widget.Barrier
+        android:id="@+id/preset_layout_barrier"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        app:barrierDirection="bottom"
+        app:constraint_referenced_ids="preset_layout_new, preset_layout" />
+
+    <LinearLayout
+        android:id="@+id/input_routing_layout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/preset_layout_barrier"
+        android:layout_marginTop="@dimen/hearing_devices_layout_margin"
+        android:layout_marginStart="@dimen/bluetooth_dialog_layout_margin"
+        android:layout_marginEnd="@dimen/bluetooth_dialog_layout_margin"
+        android:orientation="vertical"
+        android:visibility="gone">
+        <TextView
+            android:id="@+id/input_routing_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            style="@style/HearingDeviceDialog.Title"
+            android:text="@string/hearing_devices_input_routing_label"
+            android:textAppearance="@style/TextAppearance.HearingDeviceDialog.Title"  />
+        <Spinner
+            android:id="@+id/input_routing_spinner"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/hearing_devices_preset_spinner_height"
+            android:layout_marginTop="4dp"
+            style="@style/HearingDeviceDialog.Spinner"/>
+    </LinearLayout>
+
+
+    <LinearLayout
+        android:id="@+id/tools_layout"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/input_routing_layout"
+        android:layout_marginTop="@dimen/hearing_devices_layout_margin"
+        android:layout_marginStart="@dimen/bluetooth_dialog_layout_margin"
+        android:layout_marginEnd="@dimen/bluetooth_dialog_layout_margin"
         android:orientation="vertical">
         <TextView
             android:id="@+id/tools_title"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/bluetooth_dialog_layout_margin"
-            android:layout_marginEnd="@dimen/bluetooth_dialog_layout_margin"
-            android:paddingStart="@dimen/hearing_devices_small_title_padding_horizontal"
+            style="@style/HearingDeviceDialog.Title"
             android:text="@string/hearing_devices_tools_label"
-            android:textAppearance="@style/TextAppearance.Dialog.Title"
-            android:textSize="14sp"
-            android:gravity="center_vertical"
-            android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
-            android:textDirection="locale"/>
+            android:textAppearance="@style/TextAppearance.HearingDeviceDialog.Title"/>
         <LinearLayout
             android:id="@+id/tools_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/bluetooth_dialog_layout_margin"
-            android:layout_marginEnd="@dimen/bluetooth_dialog_layout_margin"
             android:layout_marginTop="4dp"
             android:orientation="horizontal"/>
     </LinearLayout>

@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityThread;
@@ -34,9 +35,7 @@ import dalvik.system.VMRuntime;
 
 import java.util.Arrays;
 
-/**
- * @hide
- */
+@Hide
 @VisibleForTesting
 public class WebViewLibraryLoader {
     private static final String LOGTAG = WebViewLibraryLoader.class.getSimpleName();
@@ -79,9 +78,7 @@ public class WebViewLibraryLoader {
                         packageName,
                         null,
                         Context.CONTEXT_INCLUDE_CODE | Context.CONTEXT_IGNORE_SECURITY);
-                result = nativeCreateRelroFile(libraryFileName,
-                                               is64Bit ? CHROMIUM_WEBVIEW_NATIVE_RELRO_64 :
-                                                         CHROMIUM_WEBVIEW_NATIVE_RELRO_32,
+                result = nativeCreateRelroFile(libraryFileName, getRelroPath(),
                                                apk.getClassLoader());
                 if (result && DEBUG) Log.v(LOGTAG, "created relro file");
             } finally {
@@ -228,8 +225,7 @@ public class WebViewLibraryLoader {
             return WebViewFactory.LIBLOAD_ADDRESS_SPACE_NOT_RESERVED;
         }
 
-        String relroPath = VMRuntime.getRuntime().is64Bit() ? CHROMIUM_WEBVIEW_NATIVE_RELRO_64 :
-                                                              CHROMIUM_WEBVIEW_NATIVE_RELRO_32;
+        String relroPath = getRelroPath();
         int result = nativeLoadWithRelroFile(libraryFileName, relroPath, clazzLoader);
         if (result != WebViewFactory.LIBLOAD_SUCCESS) {
             Log.w(LOGTAG, "failed to load with relro file, proceeding without");
@@ -239,7 +235,22 @@ public class WebViewLibraryLoader {
         return result;
     }
 
+    public static long getReservedAddress() {
+        return nativeGetReservedAddress();
+    }
+
+    public static long getReservedSize() {
+        return nativeGetReservedSize();
+    }
+
+    public static String getRelroPath() {
+        return VMRuntime.getRuntime().is64Bit() ? CHROMIUM_WEBVIEW_NATIVE_RELRO_64 :
+                                                  CHROMIUM_WEBVIEW_NATIVE_RELRO_32;
+    }
+
     static native boolean nativeReserveAddressSpace(long addressSpaceToReserve);
     static native boolean nativeCreateRelroFile(String lib, String relro, ClassLoader clazzLoader);
     static native int nativeLoadWithRelroFile(String lib, String relro, ClassLoader clazzLoader);
+    private static native long nativeGetReservedAddress();
+    private static native long nativeGetReservedSize();
 }

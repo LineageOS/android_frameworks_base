@@ -17,6 +17,7 @@
 package android.media.tv.tuner.filter;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,12 +39,11 @@ import java.util.concurrent.Executor;
  * Tuner data filter.
  *
  * <p>This class is used to filter wanted data according to the filter's configuration.
- *
- * @hide
  */
 @SystemApi
 public class Filter implements AutoCloseable {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "TYPE_",
             value = {TYPE_TS, TYPE_MMTP, TYPE_IP, TYPE_TLV, TYPE_ALP})
     @Retention(RetentionPolicy.SOURCE)
@@ -74,7 +74,7 @@ public class Filter implements AutoCloseable {
      */
     public static final int TYPE_ALP = DemuxFilterMainType.ALP;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "SUBTYPE_",
             value = {SUBTYPE_UNDEFINED, SUBTYPE_SECTION, SUBTYPE_PES, SUBTYPE_AUDIO, SUBTYPE_VIDEO,
                     SUBTYPE_DOWNLOAD, SUBTYPE_RECORD, SUBTYPE_TS, SUBTYPE_PCR, SUBTYPE_TEMI,
@@ -152,7 +152,7 @@ public class Filter implements AutoCloseable {
     public static final int SUBTYPE_PTP = 16;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STATUS_",
             value = {STATUS_DATA_READY, STATUS_LOW_WATER, STATUS_HIGH_WATER, STATUS_OVERFLOW,
                     STATUS_NO_DATA})
@@ -189,7 +189,7 @@ public class Filter implements AutoCloseable {
      */
     public static final int STATUS_NO_DATA = DemuxFilterStatus.NO_DATA;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "SCRAMBLING_STATUS_",
             value = {SCRAMBLING_STATUS_UNKNOWN, SCRAMBLING_STATUS_NOT_SCRAMBLED,
                     SCRAMBLING_STATUS_SCRAMBLED})
@@ -212,7 +212,7 @@ public class Filter implements AutoCloseable {
     public static final int SCRAMBLING_STATUS_SCRAMBLED =
             android.hardware.tv.tuner.ScramblingStatus.SCRAMBLED;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "MONITOR_EVENT_",
             value = {MONITOR_EVENT_SCRAMBLING_STATUS, MONITOR_EVENT_IP_CID_CHANGE})
     @Retention(RetentionPolicy.SOURCE)
@@ -320,13 +320,13 @@ public class Filter implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void setType(@Type int mainType, @Subtype int subtype) {
         mMainType = mainType;
         mSubtype = TunerUtils.getFilterSubtype(mainType, subtype);
     }
 
-    /** @hide */
+    @Hide
     public void setCallback(FilterCallback cb, Executor executor) {
         synchronized (mCallbackLock) {
             mCallback = cb;
@@ -334,7 +334,7 @@ public class Filter implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public FilterCallback getCallback() {
         synchronized (mCallbackLock) {
             return mCallback;

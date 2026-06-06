@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -50,7 +51,7 @@ public final class AvailableNetworkInfo implements Parcelable {
      */
     public static final int PRIORITY_LOW = 3;
 
-    /** @hide */
+    @Hide
     @IntDef({
         PRIORITY_HIGH,
         PRIORITY_MED,
@@ -196,7 +197,7 @@ public final class AvailableNetworkInfo implements Parcelable {
                 new ArrayList<RadioAccessSpecifier>());
     }
 
-    /** @hide */
+    @Hide
     private AvailableNetworkInfo(int subId, @AvailableNetworkInfoPriority int priority,
             @NonNull List<String> mccMncs, @NonNull List<Integer> bands,
             @NonNull List<RadioAccessSpecifier> radioAccessSpecifiers) {

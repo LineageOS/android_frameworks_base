@@ -17,6 +17,7 @@
 package android.companion.virtual.sensor;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -36,7 +37,6 @@ import java.util.List;
  *
  * @see SensorAdditionalInfo
  * @see VirtualSensorConfig.Builder#setAdditionalInfoSupported(boolean)
- * @hide
  */
 @FlaggedApi(Flags.FLAG_VIRTUAL_SENSOR_ADDITIONAL_INFO)
 @SystemApi
@@ -46,7 +46,7 @@ public final class VirtualSensorAdditionalInfo implements Parcelable {
     @NonNull
     private final List<float[]> mValues;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TYPE_", value = {
             SensorAdditionalInfo.TYPE_UNTRACKED_DELAY,
             SensorAdditionalInfo.TYPE_INTERNAL_TEMPERATURE,

@@ -17,6 +17,7 @@
 
 package android.filterpacks.ui;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -33,9 +34,7 @@ import android.view.Surface;
 
 import android.util.Log;
 
-/**
- * @hide
- */
+@Hide
 public class SurfaceTargetFilter extends Filter {
 
     private final int RENDERMODE_STRETCH   = 0;

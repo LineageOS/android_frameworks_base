@@ -19,6 +19,7 @@ package android.database.sqlite;
 /**
  * An exception that indicates that an integrity constraint was violated.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteConstraintException extends SQLiteException {
     public SQLiteConstraintException() {}
 

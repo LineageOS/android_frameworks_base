@@ -26,6 +26,7 @@ import static android.app.servertransaction.ActivityLifecycleItem.ON_STOP;
 import static android.app.servertransaction.ActivityLifecycleItem.PRE_ON_CREATE;
 import static android.app.servertransaction.ActivityLifecycleItem.UNDEFINED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Activity;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -42,9 +43,8 @@ import java.util.List;
 
 /**
  * Helper class for {@link TransactionExecutor} that contains utils for lifecycle path resolution.
- *
- * @hide
  */
+@Hide
 public class TransactionExecutorHelper {
     private static final String TAG = TransactionExecutorHelper.class.getSimpleName();
     // A penalty applied to path with destruction when looking for the shortest one.
@@ -59,7 +59,7 @@ public class TransactionExecutorHelper {
 
     /**
      * Calculate the path through main lifecycle states for an activity and fill
-     * @link #mLifecycleSequence} with values starting with the state that follows the initial
+     * {@link #mLifecycleSequence} with values starting with the state that follows the initial
      * state.
      * <p>NOTE: The returned value is used internally in this class and is not a copy. It's contents
      * may change after calling other methods of this class.</p>

@@ -19,6 +19,7 @@ package android.telephony;
 import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -41,8 +42,6 @@ import com.android.internal.util.Preconditions;
 
 /**
  * Class for performing registration for all telephony services.
- *
- * @hide
  */
 @SystemApi(client = MODULE_LIBRARIES)
 @FlaggedApi(Flags.FLAG_ENABLE_PHONE_NUMBER_PARSING_API)
@@ -63,6 +62,13 @@ public class TelephonyFrameworkInitializer {
 
     private static volatile TelephonyServiceManager sTelephonyServiceManager;
 
+    // Cached vendor API level. Non-final to allow reflective override in unit tests.
+    private static int sVendorApiLevel = SystemProperties.getInt(
+            "ro.vendor.api_level", Build.VERSION.DEVICE_INITIAL_SDK_INT);
+
+    // Cached early forced phone globals config. Non-final to allow reflective override in tests.
+    private static volatile Boolean sForcePhoneGlobalsCreation = null;
+
     /**
      * Sets an instance of {@link TelephonyServiceManager} that allows
      * the telephony mainline module to register/obtain telephony binder services. This is called
@@ -71,9 +77,8 @@ public class TelephonyFrameworkInitializer {
      *
      * @param telephonyServiceManager instance of {@link TelephonyServiceManager} that allows
      * the telephony mainline module to register/obtain telephony binder services.
-     *
-     * @hide
      */
+    @Hide
     public static void setTelephonyServiceManager(
             @NonNull TelephonyServiceManager telephonyServiceManager) {
         Preconditions.checkState(sTelephonyServiceManager == null,
@@ -81,15 +86,32 @@ public class TelephonyFrameworkInitializer {
         sTelephonyServiceManager = Preconditions.checkNotNull(telephonyServiceManager);
     }
 
+    private static boolean shouldForcePhoneGlobalsCreation(Context context) {
+        Boolean forcePhoneGlobals = sForcePhoneGlobalsCreation;
+        if (forcePhoneGlobals == null) {
+            synchronized (TelephonyFrameworkInitializer.class) {
+                forcePhoneGlobals = sForcePhoneGlobalsCreation;
+                if (forcePhoneGlobals == null) {
+                    forcePhoneGlobals = context.getResources().getBoolean(
+                            com.android.internal.R.bool.config_force_phone_globals_creation);
+                    sForcePhoneGlobalsCreation = forcePhoneGlobals;
+                }
+            }
+        }
+        return forcePhoneGlobals;
+    }
+
     // Suppressing AndroidFrameworkCompatChange because we're querying vendor
     // partition SDK level, not application's target SDK version (which BTW we
     // also check through Compatibility framework a few lines below).
     @SuppressWarnings("AndroidFrameworkCompatChange")
     private static boolean hasSystemFeature(Context context, String feature) {
+        if (shouldForcePhoneGlobalsCreation(context)) {
+            return true;
+        }
+
         // Check SDK version of the vendor partition.
-        final int vendorApiLevel = SystemProperties.getInt(
-                "ro.vendor.api_level", Build.VERSION.DEVICE_INITIAL_SDK_INT);
-        if (vendorApiLevel < Build.VENDOR_API_2024_Q2) return true;
+        if (sVendorApiLevel < Build.VENDOR_API_2024_Q2) return true;
 
         // Check SDK version of the client app.
         if (!Compatibility.isChangeEnabled(ENABLE_CHECKING_TELEPHONY_FEATURES)) return true;
@@ -104,9 +126,8 @@ public class TelephonyFrameworkInitializer {
      *
      * @throws IllegalStateException if this is called from anywhere besides
      * {@link SystemServiceRegistry}
-     *
-     * @hide
      */
+    @Hide
     public static void registerServiceWrappers() {
         SystemServiceRegistry.registerContextAwareService(
                 Context.TELEPHONY_SERVICE,
@@ -166,8 +187,6 @@ public class TelephonyFrameworkInitializer {
      * module to register/obtain telephony binder services.
      *
      * @return instance of {@link TelephonyServiceManager}
-     *
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     @Nullable

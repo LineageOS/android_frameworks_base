@@ -23,7 +23,6 @@ import android.os.Parcelable;
 /**
  * Represents an option to be shown to users for snoozing a notification until a given context
  * instead of for a fixed amount of time.
- * @hide
  */
 @SystemApi
 public final class SnoozeCriterion implements Parcelable {

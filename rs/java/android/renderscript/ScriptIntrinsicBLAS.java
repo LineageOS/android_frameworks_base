@@ -16,6 +16,7 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -198,30 +199,22 @@ public final class ScriptIntrinsicBLAS extends ScriptIntrinsic {
         return new ScriptIntrinsicBLAS(id, rs);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({NO_TRANSPOSE, TRANSPOSE, CONJ_TRANSPOSE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Transpose {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({UPPER, LOWER})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Uplo {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({NON_UNIT, UNIT})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Diag {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({LEFT, RIGHT})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Side {}

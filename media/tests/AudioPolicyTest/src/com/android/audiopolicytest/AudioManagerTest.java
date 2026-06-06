@@ -24,11 +24,14 @@ import static android.media.AudioManager.STREAM_NOTIFICATION;
 import static android.media.AudioManager.STREAM_RING;
 import static android.media.AudioManager.STREAM_SYSTEM;
 import static android.media.AudioManager.STREAM_VOICE_CALL;
+import static android.media.audiopolicy.AudioProductStrategy.DEFAULT_ZONE_ID;
 
 import static androidx.test.core.app.ApplicationProvider.getApplicationContext;
 
 import static com.android.audiopolicytest.AudioVolumeTestUtil.DEFAULT_ATTRIBUTES;
 import static com.android.audiopolicytest.AudioVolumeTestUtil.incrementVolumeIndex;
+
+import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotEquals;
@@ -36,6 +39,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 import android.content.Context;
 import android.media.AudioAttributes;
@@ -44,8 +48,11 @@ import android.media.AudioSystem;
 import android.media.IAudioService;
 import android.media.audiopolicy.AudioProductStrategy;
 import android.media.audiopolicy.AudioVolumeGroup;
+import android.media.audiopolicy.Flags;
+import android.net.Uri;
 import android.os.IBinder;
 import android.os.ServiceManager;
+import android.os.UserHandle;
 import android.platform.test.annotations.Presubmit;
 import android.util.Log;
 
@@ -66,6 +73,8 @@ public class AudioManagerTest {
     private static final String TAG = "AudioManagerTest";
 
     private AudioManager mAudioManager;
+    private static final Uri DEFAULT_RINGTONE_URI =
+            Uri.parse("content://media/internal/audio/media/10?title=DefaultRingtone&canonical=1");
 
     private static final int[] PUBLIC_STREAM_TYPES = {
             STREAM_VOICE_CALL,
@@ -167,6 +176,11 @@ public class AudioManagerTest {
         for (final AudioVolumeGroup audioVolumeGroup : audioVolumeGroups) {
             List<AudioAttributes> avgAttributes = audioVolumeGroup.getAudioAttributes();
             int[] avgStreamTypes = audioVolumeGroup.getLegacyStreamTypes();
+
+            // Non primary audio zone require zone to user mapping
+            if (!groupBelongsToPrimaryAudioZone(audioVolumeGroup, avgAttributes.getFirst())) {
+                continue;
+            }
 
             // for each volume group attributes, find the matching product strategy and ensure
             // it is linked the considered volume group
@@ -351,6 +365,11 @@ public class AudioManagerTest {
                 List<AudioAttributes> avgAttributes = audioVolumeGroup.getAudioAttributes();
                 int[] avgStreamTypes = audioVolumeGroup.getLegacyStreamTypes();
 
+                // Non primary audio zone require zone to user mapping
+                if (!groupBelongsToPrimaryAudioZone(audioVolumeGroup, avgAttributes.getFirst())) {
+                    continue;
+                }
+
                 int index = 0;
                 int indexMax = 0;
                 int indexMin = 0;
@@ -408,5 +427,35 @@ public class AudioManagerTest {
         } finally {
             mAudioManager.unregisterVolumeGroupCallback(vgCbReceiver);
         }
+    }
+
+    @Test
+    public void testHasHapticsChannels_NoException() {
+        Context textContext = getApplicationContext().createContextAsUser(UserHandle.CURRENT, 0);
+        mAudioManager = textContext.getSystemService(AudioManager.class);
+        try {
+            AudioManager.hasHapticChannels(null, DEFAULT_RINGTONE_URI);
+        } catch (Exception e) {
+            fail("testHasHapticsChannels fails with an exception: " + e);
+        }
+    }
+
+    private boolean groupBelongsToPrimaryAudioZone(AudioVolumeGroup volumeGroup,
+            AudioAttributes attributes) {
+        if (!Flags.multiZoneAudio()) {
+            return true;
+        }
+        int audioZone = AudioProductStrategy.INVALID_ZONE_ID;
+        List<AudioProductStrategy> strategies = AudioManager.getAudioProductStrategies();
+        for (var strategy : strategies) {
+            int groupId = strategy.getVolumeGroupIdForAudioAttributes(attributes);
+            if (groupId == volumeGroup.getId()) {
+                audioZone = strategy.getZoneId();
+                break;
+            }
+        }
+        assertWithMessage("Audio zone id for group %s and attributes %s", volumeGroup, attributes)
+                .that(audioZone).isAtLeast(DEFAULT_ZONE_ID);
+        return audioZone == DEFAULT_ZONE_ID;
     }
 }

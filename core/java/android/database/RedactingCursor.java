@@ -16,6 +16,7 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.SparseArray;
 
@@ -23,9 +24,8 @@ import java.util.Map;
 
 /**
  * Cursor that offers to redact values of requested columns.
- *
- * @hide
  */
+@Hide
 public class RedactingCursor extends CrossProcessCursorWrapper {
     private final SparseArray<Object> mRedactions;
 

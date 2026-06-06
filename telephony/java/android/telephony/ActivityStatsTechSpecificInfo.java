@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.DurationMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -29,9 +30,8 @@ import java.util.Objects;
  * Technology specific activity stats info. List of the activity stats for each RATs (2G, 3G, 4G and
  * 5G) and frequency ranges (HIGH for sub6 and MMWAVE) in case of 5G. In case implementation doesn't
  * have RAT specific activity stats then send only one activity stats info with RAT unknown.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class ActivityStatsTechSpecificInfo implements Parcelable {
     private static final int TX_POWER_LEVELS = 5;
@@ -41,7 +41,7 @@ public final class ActivityStatsTechSpecificInfo implements Parcelable {
     private int[] mTxTimeMs;
     private int mRxTimeMs;
 
-    /** @hide */
+    @Hide
     public ActivityStatsTechSpecificInfo(
             int rat, @FrequencyRange int frequencyRange, @NonNull int[] txTimeMs, int rxTimeMs) {
         Objects.requireNonNull(txTimeMs);
@@ -58,8 +58,8 @@ public final class ActivityStatsTechSpecificInfo implements Parcelable {
      * Returns the radio access technology for this activity stats info.
      *
      * The returned value is define in {@link AccessNetworkConstants.AccessNetworkType};
-     * @hide
      */
+    @Hide
     public int getRat() {
         return mRat;
     }
@@ -68,8 +68,8 @@ public final class ActivityStatsTechSpecificInfo implements Parcelable {
      * Returns the rough frequency range for this activity stats info.
      *
      * The returned value is define in {@link ServiceState.FrequencyRange};
-     * @hide
      */
+    @Hide
     public @FrequencyRange int getFrequencyRange() {
         return mFrequencyRange;
     }
@@ -86,8 +86,8 @@ public final class ActivityStatsTechSpecificInfo implements Parcelable {
 
     /**
      * @return The raw array of transmit power durations
-     * @hide
      */
+    @Hide
     @NonNull
     public int[] getTransmitTimeMillis() {
         return mTxTimeMs;
@@ -97,22 +97,23 @@ public final class ActivityStatsTechSpecificInfo implements Parcelable {
      * Gets the amount of time (in milliseconds) when the modem is awake and receiving data.
      *
      * @return Time in milliseconds.
-     * @hide
      */
+    @Hide
     public @DurationMillisLong long getReceiveTimeMillis() {
         return mRxTimeMs;
     }
-    /** @hide */
+
+    @Hide
     public void setRat(int rat) {
         mRat = rat;
     }
 
-    /** @hide */
+    @Hide
     public void setFrequencyRange(@FrequencyRange int frequencyRange) {
         mFrequencyRange = frequencyRange;
     }
 
-    /** @hide */
+    @Hide
     public void setReceiveTimeMillis(int receiveTimeMillis) {
         mRxTimeMs = receiveTimeMillis;
     }
@@ -120,29 +121,28 @@ public final class ActivityStatsTechSpecificInfo implements Parcelable {
     /**
      * Provided for convenience, since the API surface needs to return longs but internal
      * representations are ints.
-     *
-     * @hide
      */
+    @Hide
     public void setReceiveTimeMillis(long receiveTimeMillis) {
         mRxTimeMs = (int) receiveTimeMillis;
     }
 
-    /** @hide */
+    @Hide
     public void setTransmitTimeMillis(int[] txTimeMs) {
         mTxTimeMs = Arrays.copyOf(txTimeMs, TX_POWER_LEVELS);
     }
 
-    /** @hide */
+    @Hide
     public boolean isTxPowerValid() {
         return Arrays.stream(mTxTimeMs).allMatch((i) -> i >= 0);
     }
 
-    /** @hide */
+    @Hide
     public boolean isRxPowerValid() {
         return getReceiveTimeMillis() >= 0;
     }
 
-    /** @hide */
+    @Hide
     public boolean isTxPowerEmpty() {
         boolean isTxPowerEmpty =
                 mTxTimeMs == null
@@ -151,7 +151,7 @@ public final class ActivityStatsTechSpecificInfo implements Parcelable {
         return isTxPowerEmpty;
     }
 
-    /** @hide */
+    @Hide
     public boolean isRxPowerEmpty() {
         return getReceiveTimeMillis() == 0;
     }

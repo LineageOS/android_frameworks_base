@@ -16,6 +16,7 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.content.ContentResolver.NotifyFlags;
@@ -35,9 +36,8 @@ import java.util.Collection;
  * window to be filled and ensures it gets closed as needed during deactivation
  * and requeries.
  * </p>
- *
- * {@hide}
  */
+@Hide
 public final class CursorToBulkCursorAdaptor extends BulkCursorNative
         implements IBinder.DeathRecipient {
     private static final String TAG = "Cursor";

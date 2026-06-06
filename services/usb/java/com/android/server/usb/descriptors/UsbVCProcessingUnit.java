@@ -15,15 +15,16 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 /**
- * @hide
  * An video class-specific Processing Unit Interface.
  * see USB_Video_Class_1.1.pdf section Table 3-8 Processing Unit Descriptor
  */
+@Hide
 public final class UsbVCProcessingUnit extends UsbVCInterface {
     private static final String TAG = "UsbVCProcessingUnit";
 

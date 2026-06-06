@@ -14,10 +14,12 @@
  * limitations under the License.
  */
 package android.os.strictmode;
+import android.annotation.Hide;
+
 
 public final class SqliteObjectLeakedViolation extends Violation {
 
-    /** @hide */
+    @Hide
     public SqliteObjectLeakedViolation(String message, Throwable originStack) {
         super(message);
         initCause(originStack);

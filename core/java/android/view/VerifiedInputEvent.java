@@ -18,6 +18,7 @@ package android.view;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -40,12 +41,13 @@ import java.lang.annotation.Retention;
 public abstract class VerifiedInputEvent implements Parcelable {
     private static final String TAG = "VerifiedInputEvent";
 
-    /** @hide */
+    @Hide
     protected static final int VERIFIED_KEY = 1;
-    /** @hide */
+
+    @Hide
     protected static final int VERIFIED_MOTION = 2;
 
-    /** @hide */
+    @Hide
     @Retention(SOURCE)
     @IntDef(prefix = "VERIFIED", value = {VERIFIED_KEY, VERIFIED_MOTION})
     public @interface VerifiedInputEventType {};
@@ -58,7 +60,7 @@ public abstract class VerifiedInputEvent implements Parcelable {
     private int mSource;
     private int mDisplayId;
 
-    /** @hide */
+    @Hide
     protected VerifiedInputEvent(int type, int deviceId, long eventTimeNanos, int source,
             int displayId) {
         mType = type;
@@ -67,7 +69,8 @@ public abstract class VerifiedInputEvent implements Parcelable {
         mSource = source;
         mDisplayId = displayId;
     }
-    /** @hide */
+
+    @Hide
     protected VerifiedInputEvent(@NonNull Parcel in, int expectedType) {
         mType = in.readInt();
         if (mType != expectedType) {

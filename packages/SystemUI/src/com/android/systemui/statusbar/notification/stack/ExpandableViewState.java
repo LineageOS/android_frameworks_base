@@ -31,6 +31,7 @@ import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.PhysicsPropertyAnimator;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.ExpandableView;
+import com.android.systemui.statusbar.notification.shared.FixCollapsingOvershootTiming;
 
 /**
  * A state of an expandable view
@@ -179,6 +180,16 @@ public class ExpandableViewState extends ViewState {
         }
     }
 
+    private float calculateMaxOvershoot(ExpandableView expandableView) {
+        float maxOvershoot = Float.POSITIVE_INFINITY;
+        float targetHeight = this.height;
+        float currentHeight = expandableView.getActualHeight();
+        if (targetHeight < currentHeight && targetHeight > 0) {
+            maxOvershoot = targetHeight / 4f;
+        }
+        return maxOvershoot;
+    }
+
     @Override
     public void animateTo(View child, AnimationProperties properties) {
         super.animateTo(child, properties);
@@ -192,8 +203,12 @@ public class ExpandableViewState extends ViewState {
         if (this.height != expandableView.getActualHeight()) {
             if (mUsePhysicsForMovement) {
                 boolean animateHeight = properties.getAnimationFilter().animateHeight;
+                float maxOvershoot = Float.POSITIVE_INFINITY;
                 if (animateHeight) {
                     expandableView.setActualHeightAnimating(true);
+                    if (FixCollapsingOvershootTiming.isEnabled()) {
+                        maxOvershoot = calculateMaxOvershoot(expandableView);
+                    }
                 }
                 DynamicAnimation.OnAnimationEndListener endListener = null;
                 if (!ViewState.isAnimating(expandableView, HEIGHT_PROPERTY)) {
@@ -204,10 +219,12 @@ public class ExpandableViewState extends ViewState {
                             row.setGroupExpansionChanging(false /* isExpansionChanging */);
                         }
                     };
+                    if (!FixCollapsingOvershootTiming.isEnabled()) {
+                        maxOvershoot = calculateMaxOvershoot(expandableView);
+                    }
                 }
                 PhysicsPropertyAnimator.setProperty(child, HEIGHT_PROPERTY, this.height, properties,
-                        animateHeight,
-                        endListener);
+                        animateHeight, endListener, maxOvershoot);
             } else {
                 startHeightAnimationInterpolator(expandableView, properties);
             }

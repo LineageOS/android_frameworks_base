@@ -1,0 +1,7 @@
+# This file lists the owners for the ContentSafety Api framework.
+# Bug component: 1618003
+
+# Team Members:
+amiramamoun@google.com
+shermanpay@google.com
+include /CONTENT_RESTRICTION_OWNERS

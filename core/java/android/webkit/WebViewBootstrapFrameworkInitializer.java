@@ -22,8 +22,6 @@ import android.content.Context;
 
 /**
  * Class for performing registration for webviewupdate service.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_UPDATE_SERVICE_IPC_WRAPPER)
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)

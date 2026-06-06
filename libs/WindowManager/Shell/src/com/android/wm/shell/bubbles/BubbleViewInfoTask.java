@@ -19,13 +19,11 @@ package com.android.wm.shell.bubbles;
 import static com.android.wm.shell.bubbles.BadgedImageView.WHITE_SCRIM_ALPHA;
 import static com.android.wm.shell.bubbles.BubbleDebugConfig.TAG_BUBBLES;
 import static com.android.wm.shell.bubbles.BubbleDebugConfig.TAG_WITH_CLASS_NAME;
-import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES;
 import static com.android.wm.shell.shared.bubbles.FlyoutDrawableLoader.loadFlyoutDrawable;
 
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.ShortcutInfo;
-import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
@@ -33,14 +31,26 @@ import android.view.LayoutInflater;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.graphics.ColorUtils;
-import com.android.internal.protolog.ProtoLog;
 import com.android.launcher3.icons.BitmapInfo;
 import com.android.launcher3.icons.BubbleIconFactory;
+import com.android.launcher3.util.UserIconInfo;
+import com.android.users.UserType;
 import com.android.wm.shell.R;
 import com.android.wm.shell.bubbles.appinfo.BubbleAppInfo;
 import com.android.wm.shell.bubbles.appinfo.BubbleAppInfoProvider;
 import com.android.wm.shell.bubbles.bar.BubbleBarExpandedView;
 import com.android.wm.shell.bubbles.bar.BubbleBarLayerView;
+import com.android.wm.shell.bubbles.model.BubbleIcon;
+import com.android.wm.shell.bubbles.user.data.BubbleUserResolver;
+import com.android.wm.shell.bubbles.user.model.BubbleUserInfo;
+import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
+import com.android.wm.shell.shared.annotations.ShellMainThread;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
+import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
+
+import dagger.assisted.Assisted;
+import dagger.assisted.AssistedFactory;
+import dagger.assisted.AssistedInject;
 
 import java.lang.ref.WeakReference;
 import java.util.concurrent.Executor;
@@ -75,28 +85,29 @@ public class BubbleViewInfoTask {
     private final Executor mMainExecutor;
     private final Executor mBgExecutor;
     private final BubbleAppInfoProvider mAppInfoProvider;
+    private final BubbleUserResolver mUserResolver;
+    private final BubbleFeatureConfig mFeatureConfig;
 
     private final AtomicBoolean mStarted = new AtomicBoolean();
     private final AtomicBoolean mCancelled = new AtomicBoolean();
     private final AtomicBoolean mFinished = new AtomicBoolean();
 
-    /**
-     * Creates a task to load information for the provided {@link Bubble}. Once all info
-     * is loaded, {@link Callback} is notified.
-     */
-    BubbleViewInfoTask(Bubble b,
-            Context context,
-            BubbleExpandedViewManager expandedViewManager,
-            BubbleTaskViewFactory taskViewFactory,
+    @AssistedInject
+    public BubbleViewInfoTask(@Assisted Bubble b,
+            @Assisted Context context,
+            @Assisted BubbleExpandedViewManager expandedViewManager,
+            @Assisted BubbleTaskViewFactory taskViewFactory,
+            @Assisted @Nullable BubbleStackView stackView,
+            @Assisted @Nullable BubbleBarLayerView layerView,
+            @Assisted BubbleIconFactory factory,
+            @Assisted boolean skipInflation,
+            @Assisted Callback c,
             BubblePositioner positioner,
-            @Nullable BubbleStackView stackView,
-            @Nullable BubbleBarLayerView layerView,
-            BubbleIconFactory factory,
             BubbleAppInfoProvider appInfoProvider,
-            boolean skipInflation,
-            Callback c,
-            Executor mainExecutor,
-            Executor bgExecutor) {
+            @ShellMainThread Executor mainExecutor,
+            @ShellBackgroundThread Executor bgExecutor,
+            BubbleUserResolver userResolver,
+            BubbleFeatureConfig featureConfig) {
         mBubble = b;
         mContext = new WeakReference<>(context);
         mExpandedViewManager = new WeakReference<>(expandedViewManager);
@@ -110,6 +121,8 @@ public class BubbleViewInfoTask {
         mCallback = c;
         mMainExecutor = mainExecutor;
         mBgExecutor = bgExecutor;
+        mUserResolver = userResolver;
+        mFeatureConfig = featureConfig;
     }
 
     /**
@@ -193,14 +206,15 @@ public class BubbleViewInfoTask {
             // If we're in an inconsistent state, then switched modes and should just bail now.
             return null;
         }
-        ProtoLog.v(WM_SHELL_BUBBLES, "Task loading bubble view info key=%s", mBubble.getKey());
+        BubbleLog.d("BubbleViewInfoTask.loadViewInfo() key=%s", mBubble.getKey());
         if (mLayerView.get() != null) {
             return BubbleViewInfo.populateForBubbleBar(mContext.get(), mTaskViewFactory.get(),
-                    mLayerView.get(), mIconFactory, mBubble, mAppInfoProvider, mSkipInflation);
+                    mLayerView.get(), mIconFactory, mBubble, mAppInfoProvider, mSkipInflation,
+                    mUserResolver);
         } else {
             return BubbleViewInfo.populate(mContext.get(), mTaskViewFactory.get(),
                     mPositioner.get(), mStackView.get(), mIconFactory, mBubble, mAppInfoProvider,
-                    mSkipInflation);
+                    mSkipInflation, mUserResolver);
         }
     }
 
@@ -208,24 +222,33 @@ public class BubbleViewInfoTask {
         if (viewInfo == null || !verifyState()) {
             return;
         }
-        ProtoLog.v(WM_SHELL_BUBBLES, "Task updating bubble view info key=%s", mBubble.getKey());
+        BubbleLog.d("BubbleViewInfoTask.updateViewInfo() key=%s", mBubble.getKey());
         if (!mBubble.isInflated()) {
+            BubblePositioner positioner = mPositioner.get();
+            if (positioner == null) {
+                Log.w(TAG, "BubblePositioner is null, cannot initialize");
+                return;
+            }
             if (viewInfo.expandedView != null) {
-                ProtoLog.v(WM_SHELL_BUBBLES, "Task initializing expanded view key=%s",
-                        mBubble.getKey());
+                BubbleLog.d(
+                        "BubbleViewInfoTask.updateViewInfo() initializing floating expanded view"
+                        + " key=%s", mBubble.getKey());
                 viewInfo.expandedView.initialize(mExpandedViewManager.get(), mStackView.get(),
-                        mPositioner.get(), false /* isOverflow */, viewInfo.taskView);
+                        positioner, false /* isOverflow */, viewInfo.taskView);
             } else if (viewInfo.bubbleBarExpandedView != null) {
-                ProtoLog.v(WM_SHELL_BUBBLES, "Task initializing bubble bar expanded view key=%s",
-                        mBubble.getKey());
+                BubbleLog.d("BubbleViewInfoTask.updateViewInfo() initializing bubble bar"
+                        + " expanded view key=%s", mBubble.getKey());
                 viewInfo.bubbleBarExpandedView.initialize(mExpandedViewManager.get(),
-                        mPositioner.get(), false /* isOverflow */, mBubble, viewInfo.taskView);
+                        positioner, false /* isOverflow */, mBubble, viewInfo.taskView);
             }
         }
 
         mBubble.setViewInfo(viewInfo);
         if (mCallback != null) {
             mCallback.onBubbleViewsReady(mBubble);
+        }
+        if (mBubble.isConvertingToBar() || mBubble.isConvertingToFloating()) {
+            mBubble.getCurrentTransition().continueExpand();
         }
     }
 
@@ -240,7 +263,6 @@ public class BubbleViewInfoTask {
     /**
      * Info necessary to render a bubble.
      */
-    @VisibleForTesting
     public static class BubbleViewInfo {
         // TODO(b/273312602): for foldables it might make sense to populate all of the views
 
@@ -261,7 +283,8 @@ public class BubbleViewInfoTask {
         @Nullable BubbleExpandedView expandedView;
         int dotColor;
         Bubble.FlyoutMessage flyoutMessage;
-        Bitmap bubbleBitmap;
+        BubbleIcon bubbleIcon;
+        UserType userType;
 
         @Nullable
         public static BubbleViewInfo populateForBubbleBar(Context c,
@@ -270,18 +293,20 @@ public class BubbleViewInfoTask {
                 BubbleIconFactory iconFactory,
                 Bubble b,
                 BubbleAppInfoProvider appInfoProvider,
-                boolean skipInflation) {
+                boolean skipInflation,
+                BubbleUserResolver userResolver) {
             BubbleViewInfo info = new BubbleViewInfo();
 
             if (!skipInflation && !b.isInflated()) {
-                ProtoLog.v(WM_SHELL_BUBBLES, "Task inflating bubble bar views key=%s", b.getKey());
+                BubbleLog.d("BubbleViewInfo.populateForBubbleBar() inflating view for key=%s",
+                        b.getKey());
                 info.taskView = b.getOrCreateBubbleTaskView(taskViewFactory);
                 LayoutInflater inflater = LayoutInflater.from(c);
                 info.bubbleBarExpandedView = (BubbleBarExpandedView) inflater.inflate(
                         R.layout.bubble_bar_expanded_view, layerView, false /* attachToRoot */);
             }
 
-            if (!populateCommonInfo(info, c, b, iconFactory, appInfoProvider)) {
+            if (!populateCommonInfo(info, c, b, iconFactory, appInfoProvider, userResolver)) {
                 // if we failed to update common fields return null
                 return null;
             }
@@ -302,12 +327,14 @@ public class BubbleViewInfoTask {
                 BubbleIconFactory iconFactory,
                 Bubble b,
                 BubbleAppInfoProvider appInfoProvider,
-                boolean skipInflation) {
+                boolean skipInflation,
+                BubbleUserResolver userResolver) {
             BubbleViewInfo info = new BubbleViewInfo();
 
             // View inflation: only should do this once per bubble
             if (!skipInflation && !b.isInflated()) {
-                ProtoLog.v(WM_SHELL_BUBBLES, "Task inflating bubble views key=%s", b.getKey());
+                BubbleLog.d("BubbleViewInfo.populate()"
+                        + " inflating bubble view for key=%s", b.getKey());
                 LayoutInflater inflater = LayoutInflater.from(c);
                 info.imageView = (BadgedImageView) inflater.inflate(
                         R.layout.bubble_view, stackView, false /* attachToRoot */);
@@ -318,7 +345,7 @@ public class BubbleViewInfoTask {
                         R.layout.bubble_expanded_view, stackView, false /* attachToRoot */);
             }
 
-            if (!populateCommonInfo(info, c, b, iconFactory, appInfoProvider)) {
+            if (!populateCommonInfo(info, c, b, iconFactory, appInfoProvider, userResolver)) {
                 // if we failed to update common fields return null
                 return null;
             }
@@ -341,7 +368,7 @@ public class BubbleViewInfoTask {
      */
     private static boolean populateCommonInfo(
             BubbleViewInfo info, Context c, Bubble b, BubbleIconFactory iconFactory,
-            BubbleAppInfoProvider appInfoProvider) {
+            BubbleAppInfoProvider appInfoProvider, BubbleUserResolver userResolver) {
         if (b.getShortcutInfo() != null) {
             info.shortcutInfo = b.getShortcutInfo();
         }
@@ -352,39 +379,76 @@ public class BubbleViewInfoTask {
         }
 
         Drawable appIcon = appInfo.getAppIcon();
+        Drawable badgeIcon = appInfo.getBadgeIcon();
         if (appInfo.getAppName() != null) {
             info.appName = appInfo.getAppName();
         }
 
-        Drawable bubbleDrawable = null;
-        try {
-            // Badged bubble image
-            bubbleDrawable = iconFactory.getBubbleDrawable(c, info.shortcutInfo,
-                    b.getIcon());
-        } catch (Exception e) {
-            // If we can't create the icon we'll default to the app icon
-            Log.w(TAG, "Exception creating icon for the bubble: " + b.getKey());
-        }
-
-        if (bubbleDrawable == null) {
-            // Default to app icon
-            bubbleDrawable = appIcon;
-        }
+        BubbleUserInfo bubbleUserInfo = userResolver.resolve(b.getUser().getIdentifier());
+        info.userType = bubbleUserInfo.getUserType();
+        UserIconInfo userIconInfo =
+                new UserIconInfo(b.getUser(), bubbleUserInfo.getUserType());
+        info.bubbleIcon = getBubbleIcon(info, c, b, iconFactory, appIcon, badgeIcon, userIconInfo);
 
         BitmapInfo badgeBitmapInfo = iconFactory.getBadgeBitmap(
-                appIcon,
-                appInfo.getUser(),
+                badgeIcon,
+                userIconInfo,
                 b.isImportantConversation());
         info.badgeBitmap = badgeBitmapInfo;
         // Raw badge bitmap never includes the important conversation ring
         info.rawBadgeBitmap = b.isImportantConversation()
-                ? iconFactory.getBadgeBitmap(appIcon, appInfo.getUser(), false)
+                ? iconFactory.getBadgeBitmap(badgeIcon, userIconInfo, false)
                 : badgeBitmapInfo;
-
-        info.bubbleBitmap = iconFactory.getBubbleBitmap(bubbleDrawable);
 
         info.dotColor = ColorUtils.blendARGB(badgeBitmapInfo.color,
                 Color.WHITE, WHITE_SCRIM_ALPHA);
         return true;
+    }
+
+    private static BubbleIcon getBubbleIcon(BubbleViewInfo info, Context c, Bubble b,
+            BubbleIconFactory iconFactory, Drawable appIcon, Drawable badgeIcon,
+                                            UserIconInfo userIconInfo) {
+        if (b.isApp()) {
+            if (b.showAppBadge()) {
+                return new BubbleIcon.AppIcon(
+                        iconFactory.getAppBubbleBitmapInfo(badgeIcon, userIconInfo));
+            }
+            return new BubbleIcon.AppIcon(
+                    iconFactory.getAppBubbleBitmapInfo(appIcon, userIconInfo));
+        } else {
+            Drawable bubbleDrawable = null;
+            try {
+                // Badged bubble image
+                bubbleDrawable = iconFactory.getBubbleDrawable(c, info.shortcutInfo,
+                        b.getIcon());
+            } catch (Exception e) {
+                // If we can't create the icon we'll default to the app icon
+                Log.w(TAG, "Exception creating icon for the bubble: " + b.getKey());
+            }
+
+            if (bubbleDrawable == null) {
+                // Default to app icon
+                bubbleDrawable = appIcon;
+            }
+            return new BubbleIcon.Custom(iconFactory.getBubbleBitmap(bubbleDrawable));
+        }
+    }
+
+    @AssistedFactory
+    public interface Factory {
+
+        /**
+         * Creates a task to load information for the provided {@link Bubble}. Once all info
+         * is loaded, {@link Callback} is notified.
+         */
+        BubbleViewInfoTask create(Bubble b,
+                Context context,
+                BubbleExpandedViewManager expandedViewManager,
+                BubbleTaskViewFactory taskViewFactory,
+                @Nullable BubbleStackView stackView,
+                @Nullable BubbleBarLayerView layerView,
+                BubbleIconFactory factory,
+                boolean skipInflation,
+                Callback c);
     }
 }

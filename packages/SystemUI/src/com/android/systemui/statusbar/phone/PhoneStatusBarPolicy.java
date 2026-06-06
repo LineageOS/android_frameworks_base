@@ -29,6 +29,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.media.AudioManager;
 import android.os.Handler;
@@ -45,6 +46,7 @@ import androidx.lifecycle.Observer;
 
 import com.android.internal.statusbar.StatusBarIcon;
 import com.android.systemui.broadcast.BroadcastDispatcher;
+import com.android.systemui.common.shared.model.Icon;
 import com.android.systemui.dagger.qualifiers.DisplayId;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dagger.qualifiers.UiBackground;
@@ -155,11 +157,13 @@ public class PhoneStatusBarPolicy
     private final RingerModeTracker mRingerModeTracker;
     private final PrivacyLogger mPrivacyLogger;
     private final ZenModeInteractor mZenModeInteractor;
+    private final PackageManager mPackageManager;
 
     private boolean mZenVisible;
     private boolean mVibrateVisible;
     private boolean mMuteVisible;
     private boolean mCurrentUserSetup;
+    private boolean mHasCallingFeature;
 
     private boolean mProfileIconVisible = false;
 
@@ -167,7 +171,8 @@ public class PhoneStatusBarPolicy
     private AlarmManager.AlarmClockInfo mNextAlarm;
 
     @Inject
-    public PhoneStatusBarPolicy(StatusBarIconController iconController,
+    public PhoneStatusBarPolicy(PackageManager packageManager,
+            StatusBarIconController iconController,
             CommandQueue commandQueue, BroadcastDispatcher broadcastDispatcher,
             @Main Executor mainExecutor, @UiBackground Executor uiBgExecutor, @Main Looper looper,
             @Main Resources resources,
@@ -218,6 +223,7 @@ public class PhoneStatusBarPolicy
         mRingerModeTracker = ringerModeTracker;
         mPrivacyLogger = privacyLogger;
         mZenModeInteractor = zenModeInteractor;
+        mPackageManager = packageManager;
         mJavaAdapter = javaAdapter;
 
         mSlotConnectedDisplay = resources.getString(
@@ -269,6 +275,9 @@ public class PhoneStatusBarPolicy
         mUserTracker.addCallback(mUserSwitchListener, mMainExecutor);
 
         // TTY status
+        mHasCallingFeature =
+            mPackageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING);
+
         updateTTY();
 
         // bluetooth status
@@ -374,10 +383,11 @@ public class PhoneStatusBarPolicy
             // Shape=FIXED_SPACE because mode icons can be from 3P packages and may not be square;
             // we don't want to allow apps to set incredibly wide icons and take up too much space
             // in the status bar.
+            Icon.Loaded icon = mainActiveMode.getIcon();
             mIconController.setResourceIcon(mSlotZen,
-                    mainActiveMode.getIcon().key().resPackage(),
-                    mainActiveMode.getIcon().key().resId(),
-                    mainActiveMode.getIcon().drawable(),
+                    icon.getPackageName(),
+                    icon.getResId(),
+                    icon.getDrawable(),
                     mResources.getString(R.string.active_mode_content_description,
                             mainActiveMode.getName()),
                     StatusBarIcon.Shape.FIXED_SPACE);
@@ -489,7 +499,7 @@ public class PhoneStatusBarPolicy
     }
 
     private final void updateTTY() {
-        if (mTelecomManager == null) {
+        if (mTelecomManager == null || !mHasCallingFeature) {
             updateTTY(TelecomManager.TTY_MODE_OFF);
         } else {
             updateTTY(mTelecomManager.getCurrentTtyMode());
@@ -528,17 +538,12 @@ public class PhoneStatusBarPolicy
                     if (iconResId != Resources.ID_NULL && (!mKeyguardStateController.isShowing()
                             || mKeyguardStateController.isOccluded())) {
                         String accessibilityString = "";
-                        if (android.os.Flags.allowPrivateProfile()
-                                && android.multiuser.Flags.enablePrivateSpaceFeatures()) {
-                            try {
-                                accessibilityString =
-                                        mUserManager.getProfileAccessibilityString(userId);
-                            } catch (Resources.NotFoundException nfe) {
-                                Log.e(TAG, "Accessibility string not found for userId:"
-                                        + userId);
-                            }
-                        } else {
-                            accessibilityString = getManagedProfileAccessibilityString();
+                        try {
+                            accessibilityString =
+                                    mUserManager.getProfileAccessibilityString(userId);
+                        } catch (Resources.NotFoundException nfe) {
+                            Log.e(TAG, "Accessibility string not found for userId:"
+                                    + userId);
                         }
                         showIcon = true;
                         mIconController.setIcon(mSlotManagedProfile,

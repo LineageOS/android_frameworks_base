@@ -23,11 +23,9 @@ import android.content.pm.ServiceInfo
 import android.content.pm.UserInfo
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.FlagsParameterization
 import android.service.controls.flags.Flags.FLAG_HOME_PANEL_DREAM
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags.FLAG_HOME_CONTROLS_DREAM_HSUM
-import com.android.systemui.Flags.homeControlsDreamHsum
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.controls.ControlsServiceInfo
 import com.android.systemui.controls.panels.SelectedComponentRepository
@@ -55,20 +53,14 @@ import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.whenever
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4
-import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(ParameterizedAndroidJunit4::class)
-class HomeControlsDreamStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
-    init {
-        mSetFlagsRule.setFlagsParameterization(flags)
-    }
+@RunWith(AndroidJUnit4::class)
+class HomeControlsDreamStartableTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
     private val testScope = kosmos.testScope
 
-    private val systemUserPackageManager = mock<PackageManager>()
     private val userPackageManager = mock<PackageManager>()
 
     private val selectedComponentRepository = kosmos.selectedComponentRepository
@@ -87,7 +79,6 @@ class HomeControlsDreamStartableTest(flags: FlagsParameterization) : SysuiTestCa
     private val underTest by lazy {
         HomeControlsDreamStartable(
             mContext,
-            systemUserPackageManager,
             kosmos.userTracker,
             kosmos.homeControlsComponentInteractor,
             kosmos.applicationCoroutineScope,
@@ -111,13 +102,7 @@ class HomeControlsDreamStartableTest(flags: FlagsParameterization) : SysuiTestCa
             selectedComponentRepository.setSelectedComponent(TEST_SELECTED_COMPONENT_PANEL)
             underTest.start()
             runCurrent()
-            val packageManager =
-                if (homeControlsDreamHsum()) {
-                    userPackageManager
-                } else {
-                    systemUserPackageManager
-                }
-            verify(packageManager)
+            verify(userPackageManager)
                 .setComponentEnabledSetting(
                     componentName,
                     PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
@@ -132,13 +117,7 @@ class HomeControlsDreamStartableTest(flags: FlagsParameterization) : SysuiTestCa
             selectedComponentRepository.setSelectedComponent(TEST_SELECTED_COMPONENT_NON_PANEL)
             underTest.start()
             runCurrent()
-            val packageManager =
-                if (homeControlsDreamHsum()) {
-                    userPackageManager
-                } else {
-                    systemUserPackageManager
-                }
-            verify(packageManager)
+            verify(userPackageManager)
                 .setComponentEnabledSetting(
                     componentName,
                     PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
@@ -153,13 +132,7 @@ class HomeControlsDreamStartableTest(flags: FlagsParameterization) : SysuiTestCa
             selectedComponentRepository.setSelectedComponent(TEST_SELECTED_COMPONENT_NON_PANEL)
             underTest.start()
             runCurrent()
-            val packageManager =
-                if (homeControlsDreamHsum()) {
-                    userPackageManager
-                } else {
-                    systemUserPackageManager
-                }
-            verify(packageManager)
+            verify(userPackageManager)
                 .setComponentEnabledSetting(
                     eq(componentName),
                     eq(PackageManager.COMPONENT_ENABLED_STATE_DISABLED),
@@ -200,10 +173,6 @@ class HomeControlsDreamStartableTest(flags: FlagsParameterization) : SysuiTestCa
     }
 
     companion object {
-        @get:Parameters(name = "{0}")
-        @JvmStatic
-        val params = FlagsParameterization.allCombinationsOf(FLAG_HOME_CONTROLS_DREAM_HSUM)
-
         private const val PRIMARY_USER_ID = 0
         private val PRIMARY_USER =
             UserInfo(

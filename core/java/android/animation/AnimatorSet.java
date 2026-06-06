@@ -16,6 +16,7 @@
 
 package android.animation;
 
+import android.annotation.Hide;
 import android.app.ActivityThread;
 import android.app.Application;
 import android.os.Build;
@@ -340,9 +341,7 @@ public final class AnimatorSet extends Animator implements AnimationHandler.Anim
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getChangingConfigurations() {
         int conf = super.getChangingConfigurations();
@@ -1147,8 +1146,8 @@ public final class AnimatorSet extends Animator implements AnimationHandler.Anim
      * @param frameTime The frame start time, in the {@link SystemClock#uptimeMillis()} time
      *                  base.
      * @return
-     * @hide
      */
+    @Hide
     @Override
     public boolean doAnimationFrame(long frameTime) {
         float durationScale = ValueAnimator.getDurationScale();
@@ -1242,14 +1241,6 @@ public final class AnimatorSet extends Animator implements AnimationHandler.Anim
             return true;
         }
         return false;
-    }
-
-    /**
-     * @hide
-     */
-    @Override
-    public void commitAnimationFrame(long frameTime) {
-        // No op.
     }
 
     @Override
@@ -1587,8 +1578,8 @@ public final class AnimatorSet extends Animator implements AnimationHandler.Anim
     /**
      * AnimatorSet is only reversible when the set contains no sequential animation, and no child
      * animators have a start delay.
-     * @hide
      */
+    @Hide
     @Override
     public boolean canReverse() {
         return getTotalDuration() != DURATION_INFINITE;
@@ -1907,12 +1898,12 @@ public final class AnimatorSet extends Animator implements AnimationHandler.Anim
     }
 
     /**
-     * @hide
      * TODO: For animatorSet defined in XML, we can use a flag to indicate what the play order
      * if defined (i.e. sequential or together), then we can use the flag instead of calculating
      * dynamically. Note that when AnimatorSet is empty this method returns true.
      * @return whether all the animators in the set are supposed to play together
      */
+    @Hide
     public boolean shouldPlayTogether() {
         updateAnimatorsDuration();
         createDependencyGraph();

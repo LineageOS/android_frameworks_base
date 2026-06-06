@@ -16,8 +16,14 @@
 
 package android.hardware.display;
 
+import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_NITS;
+import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE;
+import static android.hardware.display.DisplayManager.BRIGHTNESS_UNIT_RAW;
+
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.companion.virtual.IVirtualDevice;
 import android.graphics.Point;
@@ -27,6 +33,7 @@ import android.os.Handler;
 import android.os.PowerManager;
 import android.util.IntArray;
 import android.util.SparseArray;
+import android.util.SparseIntArray;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.SurfaceControl;
@@ -43,9 +50,8 @@ import java.util.Set;
 
 /**
  * Display manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class DisplayManagerInternal {
 
     @IntDef(prefix = {"REFRESH_RATE_LIMIT_"}, value = {
@@ -57,6 +63,23 @@ public abstract class DisplayManagerInternal {
 
     /** Refresh rate should be limited when High Brightness Mode is active. */
     public static final int REFRESH_RATE_LIMIT_HIGH_BRIGHTNESS_MODE = 1;
+
+    /**
+     * Checks whether the brightness is within the valid brightness range.
+     */
+    public static boolean isValidBrightnessValue(float value,
+            @DisplayManager.BrightnessUnit int unit) {
+        if (Float.isNaN(value)) {
+            return false;
+        }
+        return switch (unit) {
+            case BRIGHTNESS_UNIT_PERCENTAGE -> value >= 0 && value <= 100;
+            case BRIGHTNESS_UNIT_NITS -> value >= 0;
+            case BRIGHTNESS_UNIT_RAW ->
+                    value >= PowerManager.BRIGHTNESS_MIN && value <= PowerManager.BRIGHTNESS_MAX;
+            default -> throw new IllegalArgumentException("Invalid brightness unit: " + unit);
+        };
+    }
 
     /**
      * Called by the power manager to initialize power management facilities.
@@ -116,6 +139,24 @@ public abstract class DisplayManagerInternal {
     public abstract void unregisterDisplayGroupListener(DisplayGroupListener listener);
 
     /**
+     * Registers multi-display update listener which will be informed of the addition, removal, or
+     * change of any display. Whenever fired it reports a snapshot of all displays available
+     * in the system.
+     *
+     * @param listener The listener to register.
+     * @param handler The handler to deliver the events.
+     */
+    public abstract void registerMultiDisplayListener(MultiDisplayListener listener,
+            Handler handler);
+
+    /**
+     * Unregisters multi-display update listener.
+     *
+     * @param listener The listener to unregister.
+     */
+    public abstract void unregisterMultiDisplayListener(MultiDisplayListener listener);
+
+    /**
      * Screenshot for internal system-only use such as rotation, etc. This method includes secure
      * layers and the result should never be exposed to non-system applications. This method does
      * not apply any rotation and provides the output in natural orientation.
@@ -161,12 +202,25 @@ public abstract class DisplayManagerInternal {
     public abstract DisplayInfo getDisplayInfo(int displayId);
 
     /**
+     * Returns information about all the logical displays. In case there is an ongoing mode update
+     * process it returns the cached info for that display.
+     *
+     * @return a map with displayId as key and DisplayInfo as value.
+     */
+    public abstract DisplayInfos getNonOverrideDisplayInfos();
+
+    /**
      * Returns a set of DisplayInfo, for the states that may be assumed by either the given display,
      * or any other display within that display's group.
      *
      * @param displayId The logical display id to fetch DisplayInfo for.
      */
     public abstract Set<DisplayInfo> getPossibleDisplayInfo(int displayId);
+
+    /**
+     * Returns the number of connected external displays in the topology.
+     */
+    public abstract int getExternalDisplayCountInTopology();
 
     /**
      * Returns the position of the display's projection.
@@ -290,6 +344,14 @@ public abstract class DisplayManagerInternal {
     public abstract void setDisplayScalingDisabled(int displayId, boolean disableScaling);
 
     /**
+     * Sets whether the display should be optimized for power.
+     *
+     * @param displayId The logical display id.
+     * @param enabled {@code true} to enable power optimization, {@code false} otherwise.
+     */
+    public abstract void setPowerOptimization(int displayId, boolean enabled);
+
+    /**
      * Provide a list of UIDs that are present on the display and are allowed to access it.
      *
      * @param displayAccessUIDs Mapping displayId -> int array of UIDs.
@@ -372,8 +434,8 @@ public abstract class DisplayManagerInternal {
      *
      * @param uniqueId The unique ID of the display.
      * @param preference The integer constant for the new preference to save.
-     * @hide
      */
+    @Hide
     public abstract void setConnectionPreference(String uniqueId, int preference);
 
     /**
@@ -381,8 +443,8 @@ public abstract class DisplayManagerInternal {
      *
      * @param uniqueId The unique ID of the display.
      * @return The integer constant for the saved preference.
-     * @hide
      */
+    @Hide
     public abstract int getConnectionPreference(String uniqueId);
 
     /**
@@ -497,9 +559,14 @@ public abstract class DisplayManagerInternal {
     public abstract SparseArray<int[]> getDisplayIdsByGroupsIds();
 
     /**
+     * Get the mapping of display ids to the group ids to which they belong.
+     */
+    public abstract SparseIntArray getGroupIdsByDisplayIds();
+
+    /**
      * Get all available display ids.
      */
-    public abstract IntArray getDisplayIds();
+    public abstract int[] getDisplayIds(boolean includeDisabled);
 
     /**
      * Get group id for given display id
@@ -564,14 +631,16 @@ public abstract class DisplayManagerInternal {
 
     /**
      * Describes a request for overriding the brightness of a single display.
+     *
+     * @param brightness     An override of the screen brightness. Set to
+     *                       {@link PowerManager#BRIGHTNESS_INVALID} if there's no override.
+     * @param tag            Tag used to identify the app window requesting the brightness override.
+     * @param brightnessUnit The unit of the brightness override.
      */
-    public static class DisplayBrightnessOverrideRequest {
-        // An override of the screen brightness.
-        // Set to PowerManager.BRIGHTNESS_INVALID if there's no override.
-        public float brightness = PowerManager.BRIGHTNESS_INVALID_FLOAT;
-
-        // Tag used to identify the app window requesting the brightness override.
-        public CharSequence tag;
+    public record DisplayBrightnessOverrideRequest(
+            float brightness,
+            CharSequence tag,
+            @DisplayManager.BrightnessUnit int brightnessUnit) {
     }
 
     /**
@@ -832,6 +901,22 @@ public abstract class DisplayManagerInternal {
     }
 
     /**
+     * Called when there are changes to any display in the system
+     */
+    public interface MultiDisplayListener {
+        /**
+         * Called when there was a change in the basic display properties or a display was added
+         * or removed. This is intended to be used only by WindowManager.
+         *
+         * @param displayInfos new snapshot of all displays in the system
+         * @param transaction a surface control transaction that must be applied by WindowManager
+         *                    together with the respective window updates (such as resize)
+         */
+        void onDisplaysChanged(@NonNull DisplayInfos displayInfos,
+                @Nullable SurfaceControl.Transaction transaction);
+    }
+
+    /**
      * Describes a limitation on a display's refresh rate. Includes the allowed refresh rate
      * range as well as information about when it applies, such as high-brightness-mode.
      */
@@ -889,9 +974,20 @@ public abstract class DisplayManagerInternal {
 
     /** The callbacks that controls the entry & exit of display offloading. */
     public interface DisplayOffloader {
-        boolean startOffload();
+        /**
+         * Start display offload.
+         *
+         * @param displayState display state at time of the start request.
+         * @return {@code true} on success, {@code false} otherwise.
+         */
+        boolean startOffload(@Display.DisplayState int displayState);
 
-        void stopOffload();
+        /**
+         * Stop display offload.
+         *
+         * @param displayState display state at time of the stop request.
+         */
+        void stopOffload(@Display.DisplayState int displayState);
 
         /**
          * Called when {@link DisplayOffloadSession} tries to block screen turning on.
@@ -978,4 +1074,5 @@ public abstract class DisplayManagerInternal {
             return Display.isSuspendedState(displayState);
         }
     }
+    public record DisplayInfos(SparseArray<DisplayInfo> displayInfos) {}
 }

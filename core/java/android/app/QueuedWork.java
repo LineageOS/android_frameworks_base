@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Handler;
@@ -24,6 +25,7 @@ import android.os.Looper;
 import android.os.Message;
 import android.os.Process;
 import android.os.StrictMode;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
@@ -46,9 +48,9 @@ import java.util.LinkedList;
  * other things in the future.
  *
  * The queued asynchronous work is performed on a separate, dedicated thread.
- *
- * @hide
  */
+@Hide
+@RavenwoodKeepWholeClass
 public class QueuedWork {
     private static final String LOG_TAG = QueuedWork.class.getSimpleName();
     private static final boolean DEBUG = false;

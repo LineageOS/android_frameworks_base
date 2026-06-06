@@ -15,7 +15,10 @@
  */
 
 package android.database.sqlite;
+import android.annotation.Hide;
 
+
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteCantOpenDatabaseException extends SQLiteException {
     public SQLiteCantOpenDatabaseException() {}
 
@@ -23,7 +26,7 @@ public class SQLiteCantOpenDatabaseException extends SQLiteException {
         super(error);
     }
 
-    /** @hide */
+    @Hide
     public SQLiteCantOpenDatabaseException(String error, Throwable cause) {
         super(error, cause);
     }

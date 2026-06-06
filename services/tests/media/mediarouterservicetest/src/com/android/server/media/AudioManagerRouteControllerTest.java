@@ -25,8 +25,11 @@ import static com.android.server.media.AudioRoutingUtils.getMediaAudioProductStr
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -35,10 +38,12 @@ import static org.mockito.Mockito.when;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Instrumentation;
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothManager;
+import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioDeviceCallback;
@@ -66,21 +71,45 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.Timeout;
 import org.junit.runner.RunWith;
-import org.junit.runners.JUnit4;
+import org.junit.runners.Parameterized;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-@RunWith(JUnit4.class)
+@RunWith(Parameterized.class)
 public class AudioManagerRouteControllerTest {
+    private enum FormFactor {
+        MOBILE,
+        PC,
+        TV
+    }
+
+    @Parameterized.Parameters(name = "formFactor={0}")
+    public static Collection<Object[]> data() {
+        return Arrays.asList(new Object[][] {
+                { FormFactor.MOBILE },
+                { FormFactor.PC },
+                { FormFactor.TV }
+        });
+    }
+
+    private final FormFactor mFormFactor;
+
+    public AudioManagerRouteControllerTest(FormFactor formFactor) {
+        mFormFactor = formFactor;
+    }
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public Timeout globalTimeout = Timeout.seconds(5);
 
     private static final String FAKE_ROUTE_NAME = "fake name";
     private static final String FAKE_BT_ROUTE_ADDRESS = "11:22:33:44:55:66";
@@ -103,6 +132,9 @@ public class AudioManagerRouteControllerTest {
     private static final AudioDeviceInfo FAKE_AUDIO_DEVICE_BUILTIN_EARPIECE =
             createAudioDeviceInfo(
                     AudioSystem.DEVICE_OUT_EARPIECE, /* name= */ "", /* address= */ "");
+
+    private static final AudioDeviceInfo FAKE_AUDIO_DEVICE_INFO_MIC =
+            createAudioDeviceInfo(AudioSystem.DEVICE_IN_BUILTIN_MIC, "mic", "");
 
     private static final AudioDeviceInfo FAKE_AUDIO_DEVICE_NO_NAME =
             createAudioDeviceInfo(
@@ -145,6 +177,7 @@ public class AudioManagerRouteControllerTest {
     private AudioManagerRouteController mControllerUnderTest;
     private AudioDeviceCallback mAudioDeviceCallback;
     private AudioProductStrategy mMediaAudioProductStrategy;
+    private BroadcastReceiver mLocaleChangeReceiver;
 
     @Before
     public void setUp() {
@@ -162,20 +195,49 @@ public class AudioManagerRouteControllerTest {
         // concrete class is package private, so we just return the application info through the
         // mock.
         when(mMockContext.getApplicationInfo()).thenReturn(mRealContext.getApplicationInfo());
-        // Needed to check if it is a TV device.
-        when(mMockContext.getPackageManager()).thenReturn(mRealContext.getPackageManager());
+        // Mock as a TV or PC device based on parameterized formfactor.
+        PackageManager mockPackageManager = Mockito.mock(PackageManager.class);
+        when(mockPackageManager.hasSystemFeature(PackageManager.FEATURE_PC))
+                .thenReturn(mFormFactor == FormFactor.PC);
+        when(mockPackageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
+                .thenReturn(mFormFactor == FormFactor.TV);
+        when(mMockContext.getPackageManager()).thenReturn(mockPackageManager);
         when(mMockContext.getContentResolver()).thenReturn(mContentResolver);
         mThread = new HandlerThread("AudioManagerRouteControllerTestThread");
         mThread.start();
         mLooperManager = mInstrumentation.acquireLooperManager(mThread.getLooper());
+
+        doAnswer(invocation -> {
+            BroadcastReceiver receiver = invocation.getArgument(0);
+            IntentFilter filter = invocation.getArgument(1);
+            if (filter != null && filter.hasAction(Intent.ACTION_LOCALE_CHANGED)) {
+                mLocaleChangeReceiver = receiver;
+            }
+            return null;
+        }).when(mMockContext).registerReceiver(any(), any(), any(), any(),
+                eq(Context.RECEIVER_EXPORTED));
 
         // Setup the initial state so that the route controller is created in a sensible state.
         mSelectedAudioDeviceInfo = FAKE_AUDIO_DEVICE_INFO_BUILTIN_SPEAKER;
         mAvailableAudioDeviceInfos = Set.of(FAKE_AUDIO_DEVICE_INFO_BUILTIN_SPEAKER);
         updateMockAudioManagerState();
         mMediaAudioProductStrategy = getMediaAudioProductStrategy();
-
-        // Need call setUpControllerUnderTest before each test case.
+        mControllerUnderTest =
+                new AudioManagerRouteController(
+                        mMockContext,
+                        mMockAudioManager,
+                        mThread.getLooper(),
+                        mMediaAudioProductStrategy,
+                        mMockBluetoothDeviceRoutesManager);
+        mControllerUnderTest.registerRouteChangeListener(mEventListener);
+        mControllerUnderTest.start(UserHandle.CURRENT_OR_SELF);
+        ArgumentCaptor<AudioDeviceCallback> deviceCallbackCaptor =
+                ArgumentCaptor.forClass(AudioDeviceCallback.class);
+        verify(mMockAudioManager)
+                .registerAudioDeviceCallback(deviceCallbackCaptor.capture(), any());
+        mAudioDeviceCallback = deviceCallbackCaptor.getValue();
+        // We clear any invocations during setup.
+        clearInvocations(mEventListener);
     }
 
     @After
@@ -190,8 +252,22 @@ public class AudioManagerRouteControllerTest {
     }
 
     @Test
+    public void systemLocaleChange_notifiesUpdatedRoutes() {
+        assertThat(mLocaleChangeReceiver).isNotNull();
+        assertThat(mControllerUnderTest.getSelectedRoutes().getFirst().getType())
+                .isEqualTo(MediaRoute2Info.TYPE_BUILTIN_SPEAKER);
+
+        mLocaleChangeReceiver.onReceive(mRealContext,
+                new Intent(Intent.ACTION_LOCALE_CHANGED));
+        mLooperManager.execute(mLooperManager.next());
+
+        verify(mEventListener).onDeviceRouteChanged();
+        assertThat(mControllerUnderTest.getSelectedRoutes().getFirst().getType())
+                .isEqualTo(MediaRoute2Info.TYPE_BUILTIN_SPEAKER);
+    }
+
+    @Test
     public void getSelectedRoute_afterDevicesConnect_returnsRightSelectedRoute() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ false);
         assertThat(mControllerUnderTest.getSelectedRoutes().getFirst().getType())
                 .isEqualTo(MediaRoute2Info.TYPE_BUILTIN_SPEAKER);
 
@@ -211,7 +287,6 @@ public class AudioManagerRouteControllerTest {
 
     @Test
     public void getSelectedRoute_afterDeviceRemovals_returnsExpectedRoutes() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ false);
         addAvailableAudioDeviceInfo(
                 /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET,
                 /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_INFO_BLUETOOTH_A2DP,
@@ -240,22 +315,67 @@ public class AudioManagerRouteControllerTest {
 
     @Test
     public void onAudioDevicesAdded_clearsAudioRoutingPoliciesCorrectly() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ false);
-        clearInvocations(mMockAudioManager);
         addAvailableAudioDeviceInfo(
                 /* newSelectedDevice= */ null, // Selected device doesn't change.
-                /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_BUILTIN_EARPIECE);
-        verifyNoMoreInteractions(mMockAudioManager);
-
+                /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_BUILTIN_EARPIECE,
+                FAKE_AUDIO_DEVICE_LE_HEADSET_1);
+        MediaRoute2Info bleHeadsetRoute =
+                getAvailableRouteWithType(MediaRoute2Info.TYPE_BLE_HEADSET);
+        // Make a transfer so that a preferred device is set.
+        mControllerUnderTest.transferTo(/* requestId= */ 0L, bleHeadsetRoute.getId());
+        mLooperManager.execute(mLooperManager.next());
+        clearInvocations(mMockAudioManager);
         addAvailableAudioDeviceInfo(
                 /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET,
                 /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_INFO_BLUETOOTH_A2DP);
-        verify(mMockAudioManager).removePreferredDeviceForStrategy(mMediaAudioProductStrategy);
+
+        if (mFormFactor == FormFactor.PC) {
+            verify(mMockAudioManager, never()).removePreferredDeviceForStrategy(any());
+        } else {
+            verify(mMockAudioManager).removePreferredDeviceForStrategy(mMediaAudioProductStrategy);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_REMOVE_PREFERRED_DEVICE_FIXES)
+    public void onAudioDevicesAdded_withNonSinkDevice_doesNotRemovePreferredDevice() {
+        addAvailableAudioDeviceInfo(
+                /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET,
+                /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET);
+        // Make a transfer so that a preferred device is set.
+        MediaRoute2Info builtinSpeakerRoute =
+                getAvailableRouteWithType(MediaRoute2Info.TYPE_BUILTIN_SPEAKER);
+        mControllerUnderTest.transferTo(/* requestId= */ 0L, builtinSpeakerRoute.getId());
+        mLooperManager.execute(mLooperManager.next());
+        verify(mMockAudioManager)
+                .setPreferredDeviceForStrategy(
+                        mMediaAudioProductStrategy,
+                        createAudioDeviceAttribute(
+                                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, /* address= */ ""));
+        clearInvocations(mMockAudioManager);
+
+        // Trigger onAudioDevicesAdded with a non-sink device.
+        mAudioDeviceCallback.onAudioDevicesAdded(
+                new AudioDeviceInfo[] {FAKE_AUDIO_DEVICE_INFO_MIC});
+
+        // We verify there are no pending messages in the queue to ensure that a call to the audio
+        // manager has not been posted to the handler, making the test spuriously pass.
+        assertThat(mLooperManager.poll()).isNull();
+        verify(mMockAudioManager, never()).removePreferredDeviceForStrategy(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_REMOVE_PREFERRED_DEVICE_FIXES)
+    public void onAudioDevicesAdded_whenNoPreferredDeviceSet_doesNotRemovePreferredDevice() {
+        addAvailableAudioDeviceInfo(
+                /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET,
+                /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET);
+
+        verify(mMockAudioManager, never()).removePreferredDeviceForStrategy(any());
     }
 
     @Test
     public void getAvailableDevices_ignoresInvalidMediaOutputs() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ false);
         addAvailableAudioDeviceInfo(
                 /* newSelectedDevice= */ null, // Selected device doesn't change.
                 /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_BUILTIN_EARPIECE);
@@ -271,7 +391,6 @@ public class AudioManagerRouteControllerTest {
 
     @Test
     public void transferTo_setsTheExpectedRoutingPolicy() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ false);
         addAvailableAudioDeviceInfo(
                 /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET,
                 /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_INFO_BLUETOOTH_A2DP,
@@ -298,8 +417,105 @@ public class AudioManagerRouteControllerTest {
     }
 
     @Test
+    public void transferTo_rebuildsRoutes() {
+        addAvailableAudioDeviceInfo(
+                /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET,
+                /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_INFO_BLUETOOTH_A2DP,
+                FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET);
+        MediaRoute2Info builtInSpeakerRoute =
+                getAvailableRouteWithType(MediaRoute2Info.TYPE_BUILTIN_SPEAKER);
+        clearInvocations(mEventListener);
+        AudioDeviceAttributes builtInSpeakerAttribute =
+                createAudioDeviceAttribute(AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, /* address= */ "");
+        doAnswer(
+                        invocation -> {
+                            mSelectedAudioDeviceInfo = FAKE_AUDIO_DEVICE_INFO_BUILTIN_SPEAKER;
+                            updateMockAudioManagerState();
+                            return true;
+                        })
+                .when(mMockAudioManager)
+                .setPreferredDeviceForStrategy(any(), eq(builtInSpeakerAttribute));
+
+        mControllerUnderTest.transferTo(/* requestId= */ 0L, builtInSpeakerRoute.getId());
+        mLooperManager.execute(mLooperManager.next());
+
+        verify(mMockAudioManager)
+                .setPreferredDeviceForStrategy(mMediaAudioProductStrategy, builtInSpeakerAttribute);
+        verify(mEventListener).onDeviceRouteChanged();
+        MediaRoute2Info selectedRoute = mControllerUnderTest.getSelectedRoutes().getFirst();
+        assertThat(selectedRoute.getType()).isEqualTo(MediaRoute2Info.TYPE_BUILTIN_SPEAKER);
+    }
+
+    @Test
+    public void transferToNonBtDevice_inBroadcast_stopsBroadcastAndSetsTheExpectedRoutingPolicy() {
+        setUpControllerAndLEAudioMocks();
+        when(mMockBluetoothDeviceRoutesManager.isLEAudioBroadcastSupported()).thenReturn(true);
+        when(mMockBluetoothDeviceRoutesManager.isBtRoute(any())).thenReturn(false);
+        when(mMockBluetoothDeviceRoutesManager.getBroadcastingDeviceRoutes())
+                .thenReturn(
+                        List.of(
+                                createMediaRoute2Info(
+                                        /* id= */ FAKE_AUDIO_DEVICE_LE_HEADSET_1_ID,
+                                        /* name= */ FAKE_AUDIO_DEVICE_LE_HEADSET_1_NAME,
+                                        /* address= */ FAKE_AUDIO_DEVICE_LE_HEADSET_1_ADDRESS,
+                                        /* volume= */ 0)));
+        addAvailableAudioDeviceInfo(
+                /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_LE_HEADSET_1_BROADCASTING,
+                /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_LE_HEADSET_1_BROADCASTING,
+                FAKE_AUDIO_DEVICE_LE_HEADSET_2);
+
+        clearInvocations(mMockAudioManager);
+        MediaRoute2Info builtInSpeakerRoute =
+                getAvailableRouteWithType(MediaRoute2Info.TYPE_BUILTIN_SPEAKER);
+        mControllerUnderTest.transferTo(/* requestId= */ 0L, builtInSpeakerRoute.getId());
+
+        mLooperManager.execute(mLooperManager.next());
+        verify(mMockBluetoothDeviceRoutesManager).stopBroadcast(null);
+        mLooperManager.execute(mLooperManager.next());
+        verify(mMockAudioManager)
+                .setPreferredDeviceForStrategy(
+                        mMediaAudioProductStrategy,
+                        createAudioDeviceAttribute(
+                                AudioDeviceInfo.TYPE_BUILTIN_SPEAKER, /* address= */ ""));
+    }
+
+    @Test
+    public void transferToBtDevice_inBroadcast_stopsBroadcastWithoutSettingRoutingPolicy() {
+        setUpControllerAndLEAudioMocks();
+        when(mMockBluetoothDeviceRoutesManager.isLEAudioBroadcastSupported()).thenReturn(true);
+        when(mMockBluetoothDeviceRoutesManager.isBtRoute(any())).thenReturn(true);
+        addAvailableAudioDeviceInfo(
+                /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_BLUETOOTH_A2DP,
+                /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_INFO_BLUETOOTH_A2DP,
+                FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET);
+        when(mMockBluetoothDeviceRoutesManager.getBroadcastingDeviceRoutes())
+                .thenReturn(
+                        List.of(
+                                createMediaRoute2Info(
+                                        /* id= */ FAKE_AUDIO_DEVICE_LE_HEADSET_1_ID,
+                                        /* name= */ FAKE_AUDIO_DEVICE_LE_HEADSET_1_NAME,
+                                        /* address= */ FAKE_AUDIO_DEVICE_LE_HEADSET_1_ADDRESS,
+                                        /* volume= */ 0)));
+        addAvailableAudioDeviceInfo(
+                /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_LE_HEADSET_1_BROADCASTING,
+                /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_LE_HEADSET_1_BROADCASTING,
+                FAKE_AUDIO_DEVICE_LE_HEADSET_2);
+
+        clearInvocations(mMockAudioManager);
+        MediaRoute2Info a2dpBluetoothRoute =
+                getAvailableRouteWithType(MediaRoute2Info.TYPE_BLUETOOTH_A2DP);
+        mControllerUnderTest.transferTo(/* requestId= */ 0L, a2dpBluetoothRoute.getId());
+
+        mLooperManager.execute(mLooperManager.next());
+        verify(mMockBluetoothDeviceRoutesManager).stopBroadcast(a2dpBluetoothRoute.getId());
+        verify(mMockBluetoothDeviceRoutesManager, never())
+                .activateBluetoothDeviceWithAddress(a2dpBluetoothRoute.getAddress());
+        verify(mMockAudioManager, never())
+                .removePreferredDeviceForStrategy(mMediaAudioProductStrategy);
+    }
+
+    @Test
     public void updateVolume_propagatesCorrectlyToRouteInfo() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ false);
         when(mMockAudioManager.getStreamVolume(AudioManager.STREAM_MUSIC)).thenReturn(2);
         when(mMockAudioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).thenReturn(3);
         when(mMockAudioManager.getStreamMinVolume(AudioManager.STREAM_MUSIC)).thenReturn(1);
@@ -338,9 +554,7 @@ public class AudioManagerRouteControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_PERSONAL_AUDIO_SHARING)
     public void updateVolume_inBroadcast_propagatesCorrectlyToRouteInfo() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ true);
         when(mMockAudioManager.getStreamVolume(AudioManager.STREAM_MUSIC)).thenReturn(2);
         when(mMockAudioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).thenReturn(3);
         when(mMockAudioManager.getStreamMinVolume(AudioManager.STREAM_MUSIC)).thenReturn(1);
@@ -372,9 +586,7 @@ public class AudioManagerRouteControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_PERSONAL_AUDIO_SHARING)
     public void setVolume_noBroadcast_setMusicStreamVolume() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ false);
         mControllerUnderTest.setVolume(/* requestId */ 0L, FAKE_ROUTE_NAME, 2);
         mLooperManager.execute(mLooperManager.next());
 
@@ -382,7 +594,6 @@ public class AudioManagerRouteControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_PERSONAL_AUDIO_SHARING)
     public void setVolume_inBroadcast_primaryDevice_setMusicStreamVolume() {
         when(mMockAudioManager.getDevicesForAttributes(ATTRIBUTES_MEDIA))
                 .thenReturn(
@@ -391,7 +602,6 @@ public class AudioManagerRouteControllerTest {
                                         AudioDeviceInfo.TYPE_BLE_BROADCAST, /* address= */ "")));
         when(mMockBluetoothDeviceRoutesManager.isMediaOnlyRouteInBroadcast(FAKE_ROUTE_NAME))
                 .thenReturn(false);
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ true);
 
         mControllerUnderTest.setVolume(/* requestId */ 0L, FAKE_ROUTE_NAME, 2);
         mLooperManager.execute(mLooperManager.next());
@@ -400,7 +610,6 @@ public class AudioManagerRouteControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_PERSONAL_AUDIO_SHARING)
     public void setVolume_inBroadcast_mediaOnlyDevice_setDeviceVolume() {
         when(mMockAudioManager.getDevicesForAttributes(ATTRIBUTES_MEDIA))
                 .thenReturn(
@@ -409,7 +618,6 @@ public class AudioManagerRouteControllerTest {
                                         AudioDeviceInfo.TYPE_BLE_BROADCAST, /* address= */ "")));
         when(mMockBluetoothDeviceRoutesManager.isMediaOnlyRouteInBroadcast(FAKE_ROUTE_NAME))
                 .thenReturn(true);
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ true);
 
         mControllerUnderTest.setVolume(/* requestId */ 0L, FAKE_ROUTE_NAME, 85);
         mLooperManager.execute(mLooperManager.next());
@@ -419,7 +627,6 @@ public class AudioManagerRouteControllerTest {
 
     @Test
     public void getAvailableRoutes_whenNoProductNameIsProvided_usesTypeToPopulateName() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ false);
         assertThat(mControllerUnderTest.getSelectedRoutes().getFirst().getName().toString())
                 .isEqualTo(FAKE_AUDIO_DEVICE_INFO_BUILTIN_SPEAKER.getProductName().toString());
 
@@ -433,7 +640,6 @@ public class AudioManagerRouteControllerTest {
 
     @Test
     public void getAvailableRoutes_whenAddressIsPopulatedForNonBluetoothDevice_usesCorrectName() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ false);
         addAvailableAudioDeviceInfo(
                 /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET_WITH_ADDRESS,
                 /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET_WITH_ADDRESS,
@@ -461,7 +667,6 @@ public class AudioManagerRouteControllerTest {
     @Test
     public void
             getAvailableRoutes_whenAddressIsNotPopulatedForNonBluetoothDevice_usesCorrectName() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ false);
         addAvailableAudioDeviceInfo(
                 /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET,
                 /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_INFO_WIRED_HEADSET);
@@ -483,7 +688,6 @@ public class AudioManagerRouteControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_PERSONAL_AUDIO_SHARING)
     public void getRoutes_whenLEAudioBroadcastNotSupported_returnsCorrectStates() {
         setUpControllerAndLEAudioMocks();
         when(mMockBluetoothDeviceRoutesManager.isLEAudioBroadcastSupported()).thenReturn(false);
@@ -513,7 +717,6 @@ public class AudioManagerRouteControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_PERSONAL_AUDIO_SHARING)
     public void getRoutes_singleDeviceSelectedAndOutputNotBroadcast_returnsCorrectStates() {
         setUpControllerAndLEAudioMocks();
         when(mMockBluetoothDeviceRoutesManager.isLEAudioBroadcastSupported()).thenReturn(true);
@@ -546,7 +749,35 @@ public class AudioManagerRouteControllerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_OUTPUT_SWITCHER_PERSONAL_AUDIO_SHARING)
+    public void getRoutes_nonBLEDeviceSelectedAndOutputNotBroadcast_returnsCorrectStates() {
+        setUpControllerAndLEAudioMocks();
+        when(mMockBluetoothDeviceRoutesManager.isLEAudioBroadcastSupported()).thenReturn(true);
+        // Select the built-in speaker, but have a BLE device available.
+        addAvailableAudioDeviceInfo(
+                /* newSelectedDevice= */ FAKE_AUDIO_DEVICE_INFO_BUILTIN_SPEAKER,
+                /* newAvailableDevices...= */ FAKE_AUDIO_DEVICE_LE_HEADSET_1);
+
+        List<MediaRoute2Info> selectableRoutes = mControllerUnderTest.getSelectableRoutes();
+        List<String> selectedRoutesNames =
+                mControllerUnderTest.getSelectedRoutes().stream()
+                        .map(it -> it.getName().toString())
+                        .toList();
+        List<MediaRoute2Info> deselectableRoutes = mControllerUnderTest.getDeselectableRoutes();
+
+        // When a non-BLE device is selected, no other devices should be selectable for broadcast.
+        assertThat(selectableRoutes).isEmpty();
+        // The selected route should be the built-in speaker.
+        assertThat(selectedRoutesNames)
+                .containsExactly(
+                        FAKE_AUDIO_DEVICE_INFO_BUILTIN_SPEAKER.getProductName().toString());
+        // Deselectable routes should be empty since we are not in a broadcast session.
+        assertThat(deselectableRoutes).isEmpty();
+        // Session release type should be unsupported.
+        assertThat(mControllerUnderTest.getSessionReleaseType())
+                .isEqualTo(RoutingSessionInfo.RELEASE_UNSUPPORTED);
+    }
+
+    @Test
     public void getRoutes_singleDeviceSelectedAndOutputIsBroadcast_returnsCorrectStates() {
         setUpControllerAndLEAudioMocks();
         when(mMockBluetoothDeviceRoutesManager.isLEAudioBroadcastSupported()).thenReturn(true);
@@ -587,39 +818,6 @@ public class AudioManagerRouteControllerTest {
     }
 
     // Internal methods.
-
-    private void setUpControllerUnderTest(boolean useMockBluetoothDeviceRoutesManager) {
-        if (useMockBluetoothDeviceRoutesManager) {
-            mControllerUnderTest =
-                    new AudioManagerRouteController(
-                            mMockContext,
-                            mMockAudioManager,
-                            mThread.getLooper(),
-                            mMediaAudioProductStrategy,
-                            mMockBluetoothDeviceRoutesManager);
-        } else {
-            BluetoothAdapter btAdapter =
-                    mRealContext.getSystemService(BluetoothManager.class).getAdapter();
-            mControllerUnderTest =
-                    new AudioManagerRouteController(
-                            mMockContext,
-                            mMockAudioManager,
-                            mThread.getLooper(),
-                            mMediaAudioProductStrategy,
-                            btAdapter);
-        }
-        mControllerUnderTest.registerRouteChangeListener(mEventListener);
-        mControllerUnderTest.start(UserHandle.CURRENT_OR_SELF);
-
-        ArgumentCaptor<AudioDeviceCallback> deviceCallbackCaptor =
-                ArgumentCaptor.forClass(AudioDeviceCallback.class);
-        verify(mMockAudioManager)
-                .registerAudioDeviceCallback(deviceCallbackCaptor.capture(), any());
-        mAudioDeviceCallback = deviceCallbackCaptor.getValue();
-
-        // We clear any invocations during setup.
-        clearInvocations(mEventListener);
-    }
 
     @NonNull
     private MediaRoute2Info getAvailableRouteWithType(int type) {
@@ -686,8 +884,6 @@ public class AudioManagerRouteControllerTest {
     }
 
     private void setUpControllerAndLEAudioMocks() {
-        setUpControllerUnderTest(/* useMockBluetoothDeviceRoutesManager= */ true);
-
         when(mMockBluetoothDeviceRoutesManager.containsBondedDeviceWithAddress(
                         FAKE_AUDIO_DEVICE_LE_HEADSET_1_ADDRESS))
                 .thenReturn(true);

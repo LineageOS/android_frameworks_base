@@ -18,44 +18,53 @@ package com.android.server.usb;
 
 import static android.hardware.usb.DisplayPortAltModeInfo.DISPLAYPORT_ALT_MODE_STATUS_UNKNOWN;
 import static android.hardware.usb.DisplayPortAltModeInfo.LINK_TRAINING_STATUS_UNKNOWN;
+import static android.hardware.usb.InternalUsbDataSignalDisableReason.USB_DISABLE_REASON_APM;
+import static android.hardware.usb.InternalUsbDataSignalDisableReason.USB_DISABLE_REASON_ENTERPRISE;
+import static android.hardware.usb.InternalUsbDataSignalDisableReason.USB_DISABLE_REASON_LOCKDOWN_MODE;
+import static android.hardware.usb.PowerProfileInfo.POWER_PROFILE_ERROR_FIELD_NOT_SUPPORTED;
 import static android.hardware.usb.UsbOperationInternal.USB_OPERATION_ERROR_INTERNAL;
 import static android.hardware.usb.UsbPortStatus.DATA_ROLE_DEVICE;
 import static android.hardware.usb.UsbPortStatus.DATA_ROLE_HOST;
+import static android.hardware.usb.UsbPortStatus.DATA_STATUS_DISABLED_FORCE;
 import static android.hardware.usb.UsbPortStatus.MODE_DFP;
 import static android.hardware.usb.UsbPortStatus.MODE_DUAL;
 import static android.hardware.usb.UsbPortStatus.MODE_UFP;
 import static android.hardware.usb.UsbPortStatus.POWER_ROLE_SINK;
 import static android.hardware.usb.UsbPortStatus.POWER_ROLE_SOURCE;
-import static android.hardware.usb.InternalUsbDataSignalDisableReason.USB_DISABLE_REASON_LOCKDOWN_MODE;
-import static android.hardware.usb.InternalUsbDataSignalDisableReason.USB_DISABLE_REASON_APM;
-import static android.hardware.usb.InternalUsbDataSignalDisableReason.USB_DISABLE_REASON_ENTERPRISE;
-
-import android.hardware.usb.IUsbManagerInternal;
 
 import android.annotation.NonNull;
-import android.annotation.IntDef;
+import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
+import android.app.KeyguardManager;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
+import android.app.admin.DevicePolicyManagerInternal;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
+import android.hardware.usb.AoaConnectionOutputHandle;
+import android.hardware.usb.AoaConnectionInputHandle;
+import android.hardware.usb.IBc12TypeListener;
 import android.hardware.usb.IDisplayPortAltModeInfoListener;
+import android.hardware.usb.IPowerProfileInfoListener;
 import android.hardware.usb.IUsbManager;
+import android.hardware.usb.IUsbManagerInternal;
 import android.hardware.usb.IUsbOperationInternal;
-import android.hardware.usb.UsbOperationInternal;
 import android.hardware.usb.ParcelableUsbPort;
+import android.hardware.usb.PowerProfileInfo;
 import android.hardware.usb.UsbAccessory;
+import android.hardware.usb.UsbAuthorizationStatus;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
+import android.hardware.usb.UsbOperationInternal;
 import android.hardware.usb.UsbPort;
 import android.hardware.usb.UsbPortStatus;
-
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.HandlerExecutor;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
@@ -65,6 +74,7 @@ import android.os.UserManager;
 import android.service.usb.UsbServiceDumpProto;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.Log;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
 
@@ -81,21 +91,19 @@ import com.android.server.FgThread;
 import com.android.server.LocalServices;
 import com.android.server.SystemServerInitThreadPool;
 import com.android.server.SystemService;
+import com.android.server.pm.UserManagerInternal;
 
 import dalvik.annotation.optimization.NeverCompile;
 
 import java.io.File;
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
-import java.lang.annotation.Retention;
-import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -140,6 +148,8 @@ public class UsbService extends IUsbManager.Stub {
 
         @Override
         public void onUserSwitching(TargetUser from, TargetUser to) {
+            mOnStartFinished.join();
+
             FgThread.getHandler()
                     .postAtFrontOfQueue(() -> mUsbService.onSwitchUser(to.getUserIdentifier()));
         }
@@ -160,10 +170,15 @@ public class UsbService extends IUsbManager.Stub {
     private final Context mContext;
     private final UserManager mUserManager;
 
+    private final DevicePolicyManagerInternal mDevicePolicyManagerInternal;
+
     private UsbDeviceManager mDeviceManager;
     private UsbHostManager mHostManager;
     private UsbPortManager mPortManager;
+    private Usb4Manager mUsb4Manager;
+    private UsbAuthManager mAuthManager;
     private final UsbAlsaManager mAlsaManager;
+    private KeyguardManager.KeyguardLockedStateListener mKeyguardLockedStateListener;
 
     private final UsbSettingsManager mSettingsManager;
     private final UsbPermissionManager mPermissionManager;
@@ -199,17 +214,34 @@ public class UsbService extends IUsbManager.Stub {
         return mPermissionManager.getPermissionsForUser(userId);
     }
 
+    // Gets connected device fingerprint from UsbHostManager.
+    UsbDeviceFingerprint getConnectedDeviceFingerprintForAddress(String deviceAddress) {
+        return mHostManager.getConnectedDeviceFingerprintForAddress(deviceAddress);
+    }
+
+    UsbAuthManager getAuthManager() {
+        return mAuthManager;
+    }
+
     public UsbService(Context context) {
         mContext = context;
-
+        mDevicePolicyManagerInternal = LocalServices.getService(DevicePolicyManagerInternal.class);
         mUserManager = context.getSystemService(UserManager.class);
         mSettingsManager = new UsbSettingsManager(context, this);
         mPermissionManager = new UsbPermissionManager(context, this);
         mAlsaManager = new UsbAlsaManager(context);
-
+        if (com.android.server.usb.flags.Flags.enableUsb4()
+                || com.android.server.usb.flags.Flags.enableUsb4Tbt()) {
+            mUsb4Manager = new Usb4Manager(context, mUserManager);
+        }
         final PackageManager pm = mContext.getPackageManager();
         if (pm.hasSystemFeature(PackageManager.FEATURE_USB_HOST)) {
             mHostManager = new UsbHostManager(context, mAlsaManager, mPermissionManager);
+        }
+        if (com.android.server.usb.flags.Flags.enableUsbHostAuthorization()
+                && mHostManager != null) {
+            mAuthManager = new UsbAuthManager(context, mUserManager, mHostManager);
+            mHostManager.setAuthManager(mAuthManager);
         }
         if (new File("/sys/class/android_usb").exists()) {
             mDeviceManager = new UsbDeviceManager(context, mAlsaManager, mSettingsManager,
@@ -231,12 +263,26 @@ public class UsbService extends IUsbManager.Stub {
                         mDeviceManager.updateUserRestrictions();
                     }
                 }
+                if (UsbManager.ACTION_USB_PORT_CHANGED.equals(action)) {
+                    boolean enabled = mDevicePolicyManagerInternal.isUsbDataSignalingEnabled();
+                    Slog.i(TAG, "Broadcast ACTION_USB_PORT_CHANGED received, setting USB "
+                            + "data signal to " + enabled);
+
+                    // Only call setUsbDataSignal if data signaling is disabled by the policy.
+                    // If it is enabled by the policy, it should not be force-enabled here, as
+                    // other mechanisms (e.g. adb) may have disabled it previously.
+                    // This results in the `setUsbDataSignal` call only disabling USB signaling.
+                    if (!enabled) {
+                        setUsbDataSignal(enabled);
+                    }
+                }
             }
         };
 
         final IntentFilter filter = new IntentFilter();
         filter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY);
         filter.addAction(DevicePolicyManager.ACTION_DEVICE_POLICY_MANAGER_STATE_CHANGED);
+        filter.addAction(UsbManager.ACTION_USB_PORT_CHANGED);
         mContext.registerReceiverAsUser(receiver, UserHandle.ALL, filter, null, null);
         if(android.hardware.usb.flags.Flags.enableUsbDataSignalStakingInternal()) {
             LocalServices.addService(IUsbManagerInternal.class, new UsbManagerInternalImpl());
@@ -252,6 +298,7 @@ public class UsbService extends IUsbManager.Stub {
                       UsbSettingsManager usbSettingsManager,
                       IUsbOperationInternalProvider usbOperationInternalProvider) {
         mContext = context;
+        mDevicePolicyManagerInternal = LocalServices.getService(DevicePolicyManagerInternal.class);
         mPortManager = usbPortManager;
         mAlsaManager = usbAlsaManager;
         mUserManager = userManager;
@@ -265,6 +312,50 @@ public class UsbService extends IUsbManager.Stub {
         }
     }
 
+    @SuppressLint("AndroidFrameworkRequiresPermission") // TODO(b/440646300)
+    private void registerForKeyguardCallbacks() {
+        mKeyguardLockedStateListener = this::onScreenLockChange;
+        // Register with keyguard to send locked state events to the listener initialized above
+        try {
+            final KeyguardManager keyguardManager =
+                    mContext.getSystemService(KeyguardManager.class);
+            Slog.d(TAG, "Adding keyguard locked state listener");
+            keyguardManager.addKeyguardLockedStateListener(
+                    new HandlerExecutor(FgThread.getHandler()), mKeyguardLockedStateListener);
+
+            /* Set initial state of the listener */
+            onScreenLockChange(keyguardManager.isKeyguardLocked());
+        } catch (Exception e) {
+            Slog.e(TAG, "Error adding keyguard locked listener ", e);
+        }
+    }
+
+    private void onScreenLockChange(boolean locked) {
+        Slog.d(TAG, "Handling onScreenLockChange: " + locked);
+        if (mUsb4Manager != null) {
+            mUsb4Manager.onUpdateScreenLockedState(locked);
+        }
+        if (mAuthManager != null) {
+            mAuthManager.onUpdateScreenLockedState(locked);
+        }
+    }
+
+    private void setUsbDataSignal(boolean enabled) {
+        for (UsbPort port: mPortManager.getPorts()) {
+            if (isPortDisabled(port) == enabled) {
+                if (port.enableUsbData(enabled) != UsbPort.ENABLE_USB_DATA_SUCCESS) {
+                    Log.e(TAG, "Failed to set usb data signal for portID(" + port.getId()
+                            + ")");
+                }
+            }
+        }
+    }
+
+    private boolean isPortDisabled(UsbPort usbPort) {
+        return (getPortStatus(usbPort.getId()).getUsbDataStatus() & DATA_STATUS_DISABLED_FORCE)
+                == DATA_STATUS_DISABLED_FORCE;
+    }
+
     /**
      * Set new {@link #mCurrentUserId} and propagate it to other modules.
      *
@@ -274,6 +365,11 @@ public class UsbService extends IUsbManager.Stub {
         synchronized (mLock) {
             mCurrentUserId = newUserId;
 
+            // Mark the permission instance for this user as active.
+            UsbUserPermissionManager permissions =
+                    mPermissionManager.getPermissionsForUser(newUserId);
+            permissions.setAsActive();
+
             // The following two modules need to know about the current profile group. If they need
             // to distinguish by profile of the user, the id has to be passed in the call to the
             // module.
@@ -281,9 +377,16 @@ public class UsbService extends IUsbManager.Stub {
                     mSettingsManager.getSettingsForProfileGroup(UserHandle.of(newUserId));
             if (mHostManager != null) {
                 mHostManager.setCurrentUserSettings(settings);
+                mHostManager.setCurrentUserPermissions(permissions);
             }
             if (mDeviceManager != null) {
                 mDeviceManager.setCurrentUser(newUserId, settings);
+            }
+            if (mUsb4Manager != null) {
+                mUsb4Manager.onUpdateLoggedInState(true, newUserId);
+            }
+            if (mAuthManager != null) {
+                mAuthManager.onUpdateLoggedInState(true, newUserId);
             }
         }
     }
@@ -295,7 +398,16 @@ public class UsbService extends IUsbManager.Stub {
      */
     private void onStopUser(@NonNull UserHandle stoppedUser) {
         mSettingsManager.remove(stoppedUser);
+
+        if (mUsb4Manager != null) {
+            mUsb4Manager.onUpdateLoggedInState(false, stoppedUser.getIdentifier());
+        }
+        if (mAuthManager != null) {
+            mAuthManager.onUpdateLoggedInState(false, stoppedUser.getIdentifier());
+        }
     }
+
+
 
     public void systemReady() {
         mAlsaManager.systemReady();
@@ -309,20 +421,27 @@ public class UsbService extends IUsbManager.Stub {
         if (mPortManager != null) {
             mPortManager.systemReady();
         }
+        if (mAuthManager != null) {
+            mAuthManager.systemReady();
+        }
+
+        if (com.android.server.usb.flags.Flags.enableUsb4()
+                || com.android.server.usb.flags.Flags.enableUsb4Tbt()
+                || com.android.server.usb.flags.Flags.enableUsbHostAuthorization()) {
+            registerForKeyguardCallbacks();
+        }
     }
 
     public void bootCompleted() {
         if (mDeviceManager != null) {
             mDeviceManager.bootCompleted();
         }
-        if (android.hardware.usb.flags.Flags.enableUsbDataSignalStaking()) {
-            new PackageUninstallMonitor()
-                    .register(mContext, UserHandle.ALL, BackgroundThread.getHandler());
+        new PackageUninstallMonitor()
+                .register(mContext, UserHandle.ALL, BackgroundThread.getHandler());
 
-            new LockPatternUtils(mContext)
-                    .registerStrongAuthTracker(new StrongAuthTracker(mContext,
-                            BackgroundThread.getHandler().getLooper()));
-        }
+        new LockPatternUtils(mContext)
+                .registerStrongAuthTracker(new StrongAuthTracker(mContext,
+                        BackgroundThread.getHandler().getLooper()));
     }
 
     /** Called when a user is unlocked. */
@@ -383,7 +502,7 @@ public class UsbService extends IUsbManager.Stub {
 
     /* opens the currently attached USB accessory (device mode) */
     @Override
-    public ParcelFileDescriptor openAccessory(UsbAccessory accessory) {
+    public ParcelFileDescriptor openAccessory(UsbAccessory accessory, String packageName) {
         if (mDeviceManager != null) {
             int uid = Binder.getCallingUid();
             int pid = Binder.getCallingPid();
@@ -394,7 +513,7 @@ public class UsbService extends IUsbManager.Stub {
                 synchronized (mLock) {
                     if (mUserManager.isSameProfileGroup(user, mCurrentUserId)) {
                         return mDeviceManager.openAccessory(accessory, getPermissionsForUser(user),
-                                pid, uid);
+                                packageName, pid, uid);
                     } else {
                         Slog.w(TAG, "Cannot open " + accessory + " for user " + user
                                 + " as user is not active.");
@@ -410,7 +529,8 @@ public class UsbService extends IUsbManager.Stub {
 
     /* opens the currently attached USB accessory to read from (device mode) */
     @Override
-    public ParcelFileDescriptor openAccessoryForInputStream(UsbAccessory accessory) {
+    public ParcelFileDescriptor openAccessoryForInputStream(
+            UsbAccessory accessory, String packageName) {
         if (mDeviceManager != null) {
             int uid = Binder.getCallingUid();
             int pid = Binder.getCallingPid();
@@ -421,7 +541,8 @@ public class UsbService extends IUsbManager.Stub {
                 synchronized (mLock) {
                     if (mUserManager.isSameProfileGroup(user, mCurrentUserId)) {
                         return mDeviceManager.openAccessoryForInputStream(
-                                accessory, getPermissionsForUser(user), pid, uid);
+                                accessory, getPermissionsForUser(user), packageName,
+                                pid, uid);
                     } else {
                         Slog.w(TAG, "Cannot open " + accessory + " for user " + user
                                         + " as user is not active.");
@@ -437,7 +558,8 @@ public class UsbService extends IUsbManager.Stub {
 
     /* opens the currently attached USB accessory to write to (device mode) */
     @Override
-    public ParcelFileDescriptor openAccessoryForOutputStream(UsbAccessory accessory) {
+    public ParcelFileDescriptor openAccessoryForOutputStream(
+            UsbAccessory accessory, String packageName) {
         if (mDeviceManager != null) {
             int uid = Binder.getCallingUid();
             int pid = Binder.getCallingPid();
@@ -448,7 +570,8 @@ public class UsbService extends IUsbManager.Stub {
                 synchronized (mLock) {
                     if (mUserManager.isSameProfileGroup(user, mCurrentUserId)) {
                         return mDeviceManager.openAccessoryForOutputStream(
-                                accessory, getPermissionsForUser(user), pid, uid);
+                                accessory, getPermissionsForUser(user), packageName,
+                                pid, uid);
                     } else {
                         Slog.w(
                                 TAG,
@@ -485,6 +608,84 @@ public class UsbService extends IUsbManager.Stub {
                 }
                 return maxPacketSize;
             }
+        } finally {
+            restoreCallingIdentity(ident);
+        }
+    }
+
+    /* opens the currently attached USB accessory to write to (device mode) with encapsulated
+     * handle */
+    @Override
+    public AoaConnectionOutputHandle openAccessoryForOutputStreamEncapsulated(
+            UsbAccessory accessory, String packageName) {
+
+        if (mDeviceManager != null) {
+            int uid = Binder.getCallingUid();
+            int pid = Binder.getCallingPid();
+            int user = UserHandle.getUserId(uid);
+
+            final long ident = clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    if (mUserManager.isSameProfileGroup(user, mCurrentUserId)) {
+                        return mDeviceManager.openAccessoryForOutputStreamEncapsulated(
+                                accessory, getPermissionsForUser(user), packageName,
+                                pid, uid);
+                    } else {
+                        Slog.w(
+                                TAG,
+                                "Cannot open " + accessory + " for user " + user
+                                        + " as user is not active.");
+                    }
+                }
+            } finally {
+                restoreCallingIdentity(ident);
+            }
+        }
+
+        return null;
+    }
+
+    /* opens the currently attached USB accessory to read from (device mode) with encapsulated
+     * handle */
+    @Override
+    public AoaConnectionInputHandle openAccessoryForInputStreamEncapsulated(
+            UsbAccessory accessory, String packageName) {
+        if (mDeviceManager != null) {
+            int uid = Binder.getCallingUid();
+            int pid = Binder.getCallingPid();
+            int user = UserHandle.getUserId(uid);
+
+            final long ident = clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    if (mUserManager.isSameProfileGroup(user, mCurrentUserId)) {
+                        return mDeviceManager.openAccessoryForInputStreamEncapsulated(
+                                accessory, getPermissionsForUser(user), packageName,
+                                pid, uid);
+                    } else {
+                        Slog.w(TAG, "Cannot open " + accessory + " for user " + user
+                                        + " as user is not active.");
+                    }
+                }
+            } finally {
+                restoreCallingIdentity(ident);
+            }
+        }
+        return null;
+    }
+
+    /* Checks if accessory FFS is enabled */
+    @Override
+    public boolean isAccessoryFfsEnabled() {
+        Preconditions.checkNotNull(mDeviceManager, "DeviceManager must not be null");
+
+        final long ident = clearCallingIdentity();
+        try {
+            synchronized (mLock) {
+                return mDeviceManager.isAccessoryFfsEnabled();
+            }
+
         } finally {
             restoreCallingIdentity(ident);
         }
@@ -604,40 +805,6 @@ public class UsbService extends IUsbManager.Stub {
     }
 
     @Override
-    public void setDevicePersistentPermission(UsbDevice device, int uid, UserHandle user,
-            boolean shouldBeGranted) {
-        Objects.requireNonNull(device);
-        Objects.requireNonNull(user);
-
-        mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_USB, null);
-
-        final long token = Binder.clearCallingIdentity();
-        try {
-            mPermissionManager.getPermissionsForUser(user).setDevicePersistentPermission(device,
-                    uid, shouldBeGranted);
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
-    }
-
-    @Override
-    public void setAccessoryPersistentPermission(UsbAccessory accessory, int uid,
-            UserHandle user, boolean shouldBeGranted) {
-        Objects.requireNonNull(accessory);
-        Objects.requireNonNull(user);
-
-        mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_USB, null);
-
-        final long token = Binder.clearCallingIdentity();
-        try {
-            mPermissionManager.getPermissionsForUser(user).setAccessoryPersistentPermission(
-                    accessory, uid, shouldBeGranted);
-        } finally {
-            Binder.restoreCallingIdentity(token);
-        }
-    }
-
-    @Override
     public boolean hasDevicePermission(UsbDevice device, String packageName) {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
@@ -645,7 +812,10 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
-            return getPermissionsForUser(userId).hasPermission(device, packageName, pid, uid);
+            UsbDeviceFingerprint fingerprint =
+                    getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+            return getPermissionsForUser(userId)
+                    .hasPermission(device, fingerprint, packageName, pid, uid);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -658,18 +828,21 @@ public class UsbService extends IUsbManager.Stub {
         hasDevicePermissionWithIdentity_enforcePermission();
 
         final int userId = UserHandle.getUserId(uid);
-        return getPermissionsForUser(userId).hasPermission(device, packageName, pid, uid);
+        UsbDeviceFingerprint fingerprint =
+                getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+        return getPermissionsForUser(userId)
+                .hasPermission(device, fingerprint, packageName, pid, uid);
     }
 
     @Override
-    public boolean hasAccessoryPermission(UsbAccessory accessory) {
+    public boolean hasAccessoryPermission(UsbAccessory accessory, String packageName) {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final int userId = UserHandle.getUserId(uid);
 
         final long token = Binder.clearCallingIdentity();
         try {
-            return getPermissionsForUser(userId).hasPermission(accessory, pid, uid);
+            return getPermissionsForUser(userId).hasPermission(accessory, packageName, pid, uid);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -677,11 +850,12 @@ public class UsbService extends IUsbManager.Stub {
 
     @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_USB)
     @Override
-    public boolean hasAccessoryPermissionWithIdentity(UsbAccessory accessory, int pid, int uid) {
+    public boolean hasAccessoryPermissionWithIdentity(
+            UsbAccessory accessory, String packageName, int pid, int uid) {
         hasAccessoryPermissionWithIdentity_enforcePermission();
 
         final int userId = UserHandle.getUserId(uid);
-        return getPermissionsForUser(userId).hasPermission(accessory, pid, uid);
+        return getPermissionsForUser(userId).hasPermission(accessory, packageName, pid, uid);
     }
 
     @Override
@@ -692,7 +866,10 @@ public class UsbService extends IUsbManager.Stub {
 
         final long token = Binder.clearCallingIdentity();
         try {
-            getPermissionsForUser(userId).requestPermission(device, packageName, pi, pid, uid);
+            UsbDeviceFingerprint fingerprint =
+                    getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+            getPermissionsForUser(userId)
+                    .requestPermission(device, fingerprint, packageName, pi, pid, uid);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -715,13 +892,17 @@ public class UsbService extends IUsbManager.Stub {
 
     @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_USB)
     @Override
-    public void grantDevicePermission(UsbDevice device, int uid) {
+    public void grantDevicePermission(
+            UsbDevice device, String packageName, int uid, boolean isPersistent) {
         grantDevicePermission_enforcePermission();
         final int userId = UserHandle.getUserId(uid);
 
         final long token = Binder.clearCallingIdentity();
         try {
-            getPermissionsForUser(userId).grantDevicePermission(device, uid);
+            UsbDeviceFingerprint fingerprint =
+                    getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+            getPermissionsForUser(userId)
+                    .grantDevicePermission(device, fingerprint, packageName, uid, isPersistent);
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -729,13 +910,69 @@ public class UsbService extends IUsbManager.Stub {
 
     @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_USB)
     @Override
-    public void grantAccessoryPermission(UsbAccessory accessory, int uid) {
+    public void grantAccessoryPermission(UsbAccessory accessory, String packageName, int uid) {
         grantAccessoryPermission_enforcePermission();
         final int userId = UserHandle.getUserId(uid);
 
         final long token = Binder.clearCallingIdentity();
         try {
-            getPermissionsForUser(userId).grantAccessoryPermission(accessory, uid);
+            getPermissionsForUser(userId).grantAccessoryPermission(accessory, packageName, uid);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_USB)
+    @Override
+    public void revokeDevicePermission(UsbDevice device, String packageName, int uid) {
+        revokeDevicePermission_enforcePermission();
+        final int userId = UserHandle.getUserId(uid);
+        final UserHandle user = UserHandle.of(userId);
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            UsbDeviceFingerprint fingerprint =
+                    getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+            getPermissionsForUser(userId)
+                    .revokeDevicePermission(device, fingerprint, packageName, uid);
+            mSettingsManager
+                    .getSettingsForProfileGroup(user)
+                    .removePackageIfDeviceDefault(device, packageName, user);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_USB)
+    @Override
+    public List<String> getPackagesWithDevicePermission(UsbDevice device) {
+        getPackagesWithDevicePermission_enforcePermission();
+        final int uid = Binder.getCallingUid();
+        final int userId = UserHandle.getUserId(uid);
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            UsbDeviceFingerprint fingerprint =
+                    getConnectedDeviceFingerprintForAddress(device.getDeviceName());
+            return getPermissionsForUser(userId)
+                    .getPackagesWithDevicePermission(device, fingerprint);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
+    @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_USB)
+    @Override
+    public void setAuthorizationResponse(
+            UsbDevice device, @UsbAuthorizationStatus int response, boolean isPersistent) {
+        setAuthorizationResponse_enforcePermission();
+        Objects.requireNonNull(device, "setAuthorizationResponse: device must not be null.");
+
+        final long token = Binder.clearCallingIdentity();
+        try {
+            if (mAuthManager != null) {
+                mAuthManager.setAuthorizationResponse(device, response, isPersistent);
+            }
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -1038,15 +1275,13 @@ public class UsbService extends IUsbManager.Stub {
                 + operationId);
         mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_USB, null);
 
-        if (android.hardware.usb.flags.Flags.enableUsbDataSignalStaking()) {
-            if (!shouldUpdateUsbSignaling(portId, enable, requester, isInternalRequest)) {
-                try {
-                    callback.onOperationComplete(USB_OPERATION_ERROR_INTERNAL);
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "enableUsbData: Failed to call onOperationComplete", e);
-                }
-                return false;
+        if (!shouldUpdateUsbSignaling(portId, enable, requester, isInternalRequest)) {
+            try {
+                callback.onOperationComplete(USB_OPERATION_ERROR_INTERNAL);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "enableUsbData: Failed to call onOperationComplete", e);
             }
+            return false;
         }
 
         final long ident = Binder.clearCallingIdentity();
@@ -1130,15 +1365,13 @@ public class UsbService extends IUsbManager.Stub {
                 + operationId);
         mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_USB, null);
 
-        if (android.hardware.usb.flags.Flags.enableUsbDataSignalStaking()) {
-            if (!shouldUpdateUsbSignaling(portId, true, callerUid, isInternalRequest)) {
-                try {
-                    callback.onOperationComplete(USB_OPERATION_ERROR_INTERNAL);
-                } catch (RemoteException e) {
-                    Slog.e(TAG, "enableUsbDataWhileDocked: Failed to call onOperationComplete", e);
-                }
-                return;
+        if (!shouldUpdateUsbSignaling(portId, true, callerUid, isInternalRequest)) {
+            try {
+                callback.onOperationComplete(USB_OPERATION_ERROR_INTERNAL);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "enableUsbDataWhileDocked: Failed to call onOperationComplete", e);
             }
+            return;
         }
 
         final long ident = Binder.clearCallingIdentity();
@@ -1211,6 +1444,126 @@ public class UsbService extends IUsbManager.Stub {
         }
     }
 
+    @Override
+    public boolean registerForBc12TypeEvents(@NonNull IBc12TypeListener listener) {
+        Objects.requireNonNull(listener, "registerForBc12TypeEvents: listener " +
+                "must not be null.");
+
+        mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_USB, null);
+
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            if (mPortManager != null) {
+                return mPortManager.registerForBc12TypeEvents(listener);
+            }
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+
+        return false;
+    }
+
+    @Override
+    public void unregisterForBc12TypeEvents(@NonNull IBc12TypeListener listener) {
+        Objects.requireNonNull(listener, "unregisterForBc12TypeEvents: listener " +
+                "must not be null.");
+
+        mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_USB, null);
+
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            if (mPortManager != null) {
+                mPortManager.unregisterForBc12TypeEvents(listener);
+            }
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+    }
+
+    @Override
+    public boolean registerForPowerProfileInfoEvents(@NonNull IPowerProfileInfoListener listener) {
+        Objects.requireNonNull(listener, "registerForPowerProfileInfoEvents: listener " +
+                "must not be null.");
+
+        mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_USB, null);
+
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            if (mPortManager != null) {
+                return mPortManager.registerForPowerProfileInfoEvents(listener);
+            }
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+
+        return false;
+    }
+
+    @Override
+    public void unregisterForPowerProfileInfoEvents(@NonNull IPowerProfileInfoListener listener) {
+        Objects.requireNonNull(listener, "unregisterForPowerProfileInfoEvents: listener " +
+                "must not be null.");
+
+        mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_USB, null);
+
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            if (mPortManager != null) {
+                mPortManager.unregisterForPowerProfileInfoEvents(listener);
+            }
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+    }
+
+    @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_USB)
+    @Override
+    public void setPciTunnelingEnabled(boolean enable) {
+        setPciTunnelingEnabled_enforcePermission();
+
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            if (mUsb4Manager != null) {
+                mUsb4Manager.setPciTunnelingEnabled(enable);
+            }
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+    }
+
+    @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_USB)
+    @Override
+    public boolean isPciTunnelingEnabled() {
+        isPciTunnelingEnabled_enforcePermission();
+
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            if (mUsb4Manager != null) {
+                return mUsb4Manager.isPciTunnelingEnabled();
+            }
+
+            return false;
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+    }
+
+    @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_USB)
+    @Override
+    public int getPciTunnelingControlAllowedStatus() {
+        getPciTunnelingControlAllowedStatus_enforcePermission();
+
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            if (mUsb4Manager != null) {
+                return mUsb4Manager.getPciTunnelingControlAllowedStatus();
+            }
+
+            return UsbManager.PCI_TUNNEL_CTRL_UNSUPPORTED;
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+    }
 
     @NeverCompile // Avoid size overhead of debugging code.
     @Override
@@ -1304,6 +1657,7 @@ public class UsbService extends IUsbManager.Stub {
                 int i;
                 boolean supportsComplianceWarnings = false;
                 boolean supportsDisplayPortAltMode = false;
+                boolean supportsPowerProfiles = false;
                 switch (args[2]) {
                     case "ufp":
                         supportedModes = MODE_UFP;
@@ -1329,14 +1683,17 @@ public class UsbService extends IUsbManager.Stub {
                     case "--displayport":
                         supportsDisplayPortAltMode = true;
                         continue;
+                    case "--power-profiles":
+                        supportsPowerProfiles = true;
+                        continue;
                     default:
                         pw.println("Invalid Identifier: " + args[i]);
                     }
                 }
                 if (mPortManager != null) {
                     mPortManager.addSimulatedPort(portId, supportedModes,
-                        supportsComplianceWarnings, supportsDisplayPortAltMode,
-                        pw);
+                            supportsComplianceWarnings, supportsDisplayPortAltMode,
+                            supportsPowerProfiles, pw);
                     pw.println();
                     mPortManager.dump(new DualDumpOutputStream(new IndentingPrintWriter(pw, "  ")),
                             "", 0);
@@ -1480,7 +1837,80 @@ public class UsbService extends IUsbManager.Stub {
                         }
                     }
                 }
+            } else if ("limit-power-transfer".equals(args[0]) && args.length == 3) {
+                final String portId = args[1];
+                final boolean enable = Boolean.parseBoolean(args[2]);
+                if (mPortManager != null) {
+                    for (UsbPort p : mPortManager.getPorts()) {
+                        if (p.getId().equals(portId)) {
+                            int res = p.enableLimitPowerTransfer(enable);
+                            Slog.i(TAG, "limitPowerTransfer " + enable + " on port " + portId +
+                                    " status " + res);
+                            break;
+                        }
+                    }
+                }
+            } else if ("add-power-profile".equals(args[0]) && args.length >= 4) {
+                final String portId = args[1];
+                final boolean isPort = Boolean.parseBoolean(args[2]);
+                final boolean isSink = Boolean.parseBoolean(args[3]);
+                String name = "";
+                int type = POWER_PROFILE_ERROR_FIELD_NOT_SUPPORTED;
+                int minVoltage = POWER_PROFILE_ERROR_FIELD_NOT_SUPPORTED;
+                int maxVoltage = POWER_PROFILE_ERROR_FIELD_NOT_SUPPORTED;
+                int minCurrent = POWER_PROFILE_ERROR_FIELD_NOT_SUPPORTED;
+                int maxCurrent = POWER_PROFILE_ERROR_FIELD_NOT_SUPPORTED;
+                int maxPower = POWER_PROFILE_ERROR_FIELD_NOT_SUPPORTED;
+                PowerProfileInfo.Builder builder = new PowerProfileInfo.Builder();
 
+                for (int i = 4; i < args.length; i++) {
+                    if ("--name".equals(args[i]) && i < args.length - 1) {
+                        name = args[i + 1];
+                    }
+                    if ("--type".equals(args[i]) && i < args.length - 1) {
+                        type = Integer.parseInt(args[i + 1]);
+                    }
+                    if ("--minVoltage".equals(args[i]) && i < args.length - 1) {
+                        minVoltage = Integer.parseInt(args[i + 1]);
+                    }
+                    if ("--maxVoltage".equals(args[i]) && i < args.length - 1) {
+                        maxVoltage = Integer.parseInt(args[i + 1]);
+                    }
+                    if ("--minCurrent".equals(args[i]) && i < args.length - 1) {
+                        minCurrent = Integer.parseInt(args[i + 1]);
+                    }
+                    if ("--maxCurrent".equals(args[i]) && i < args.length - 1) {
+                        maxCurrent = Integer.parseInt(args[i + 1]);
+                    }
+                    if ("--maxPower".equals(args[i]) && i < args.length - 1) {
+                        maxPower = Integer.parseInt(args[i + 1]);
+                    }
+                }
+
+                builder.setName(name)
+                        .setPowerProfileType(type)
+                        .setMinVoltageMv(minVoltage)
+                        .setMaxVoltageMv(maxVoltage)
+                        .setMinCurrentMa(minCurrent)
+                        .setMaxCurrentMa(maxCurrent)
+                        .setMaxPowerMw(maxPower);
+                PowerProfileInfo info = builder.build();
+
+                if (mPortManager != null) {
+                    mPortManager.simulatePowerProfileInfo(portId, info, isPort, isSink, pw);
+                    pw.println();
+                    mPortManager.dump(new DualDumpOutputStream(new IndentingPrintWriter(pw, "  ")),
+                            "", 0);
+                }
+
+            } else if ("clear-power-profiles".equals(args[0]) && args.length == 2) {
+                final String portId = args[1];
+                if (mPortManager != null) {
+                    mPortManager.clearSimulatedPowerProfileInfo(portId, pw);
+                    pw.println();
+                    mPortManager.dump(new DualDumpOutputStream(new IndentingPrintWriter(pw, "  ")),
+                            "", 0);
+                }
             } else if ("ports".equals(args[0]) && args.length == 1) {
                 if (mPortManager != null) {
                     mPortManager.dump(new DualDumpOutputStream(new IndentingPrintWriter(pw, "  ")),
@@ -1496,6 +1926,7 @@ public class UsbService extends IUsbManager.Stub {
                 pw.println("    <optional args> include:");
                 pw.println("      --compliance-warnings: enables compliance warnings on port");
                 pw.println("      --displayport: enables DisplayPort Alt Mode on port");
+                pw.println("      --power-profiles: enables PowerProfile reporting on port");
                 pw.println("  connect-port <id> <ufp|dfp><?> <source|sink><?> <host|device><?>");
                 pw.println("    (add ? suffix if mode, power role, or data role can be changed)");
                 pw.println("  disconnect-port <id>");
@@ -1569,11 +2000,31 @@ public class UsbService extends IUsbManager.Stub {
                 pw.println("  dumpsys usb enable-usb-data \"matrix\" true");
                 pw.println("  dumpsys usb enable-usb-data \"matrix\" false");
                 pw.println();
+                pw.println("Example enableLimitPowerTransfer:");
+                pw.println("  dumpsys usb limit-power-transfer \"matrix\" true");
+                pw.println("  dumpsys usb limit-power-transfer \"matrix\" false");
+                pw.println();
                 pw.println("Example USB device descriptors:");
                 pw.println("  dumpsys usb dump-descriptors -dump-short");
                 pw.println("  dumpsys usb dump-descriptors -dump-tree");
                 pw.println("  dumpsys usb dump-descriptors -dump-list");
                 pw.println("  dumpsys usb dump-descriptors -dump-raw");
+                pw.println();
+                pw.println("Example USB PowerProfileInfo:");
+                pw.println("  dumpsys usb add-port \"matrix\" dual --power-profiles");
+                pw.println("  dumpsys usb add-power-profile \"matrix\" <isPort> <isSink> --type 6 --maxVoltage 5000 --maxCurrent 3000");
+                pw.println("The required fields are as followed:");
+                pw.println("    <isPort>: type Boolean, true if PowerProfileInfo describes local port, partner port otherwise");
+                pw.println("    <isSink>: type Boolean, true if PowerProfileInfo describes sink profile, source profile otherwise");
+                pw.println("The optional fields are as followed:");
+                pw.println("    --name <name>: type String, should be non-empty for POWER_PROFILE_TYPE_VENDOR");
+                pw.println("    --type <type>: type PowerProfileType");
+                pw.println("    --minVoltage <minVoltage>: type int, expressed in Mv");
+                pw.println("    --maxVoltage <maxVoltage>: type int, expressed in Mv");
+                pw.println("    --minCurrent <minCurrent>: type int, expressed in Ma");
+                pw.println("    --maxCurrent <maxCurrent>: type int, expressed in Ma");
+                pw.println("    --maxPower <maxPower>: type int, expressed in Mw");
+                pw.println("  dumpsys usb clear-power-profiles \"matrix\"");
             }
         } finally {
             Binder.restoreCallingIdentity(ident);
@@ -1612,18 +2063,21 @@ public class UsbService extends IUsbManager.Stub {
      * when the device enters lockdown mode. This likely involves updating a state
      * that controls USB data behavior.
      */
-    private class StrongAuthTracker extends LockPatternUtils.StrongAuthTracker {
+    @VisibleForTesting
+    class StrongAuthTracker extends LockPatternUtils.StrongAuthTracker {
         private static final IUsbOperationInternal sDefaultOperation =
                 new IUsbOperationInternal.Default();
         private boolean mLockdownModeStatus;
+        private UserManagerInternal mUserManagerInternal;
 
         StrongAuthTracker(Context context, Looper looper) {
             super(context, looper);
+            mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
         }
 
+        @SuppressLint("AndroidFrameworkRequiresPermission")
         @Override
         public synchronized void onStrongAuthRequiredChanged(int userId) {
-
             boolean lockDownTriggeredByUser = (getStrongAuthForUser(userId)
                     & STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN) != 0;
             //if it goes into the same lockdown status, no change is needed
@@ -1631,12 +2085,25 @@ public class UsbService extends IUsbManager.Stub {
                 return;
             }
             mLockdownModeStatus = lockDownTriggeredByUser;
-            for (UsbPort port: mPortManager.getPorts()) {
-                enableUsbDataInternal(port.getId(), !lockDownTriggeredByUser,
-                    STRONG_AUTH_OPERATION_ID,
-                    sDefaultOperation,
-                    USB_DISABLE_REASON_LOCKDOWN_MODE,
-                    true);
+            /*
+             * TODO(b/500854486)
+            * Since entering guest mode or switching to non-main user from lockscreen may not
+            * require auth, USB should not be enabled for non-main users. Should remove user switch
+            * access when device is locked down as a follow up.
+            *
+            * For now, we will only re-enable USB for the main user when the device is unlocked.
+            * Secondary users will not have USB enabled even if the device is unlocked, this is
+            * a temporary solution until we remove user switch access from lockscreen under lockdown
+            * mode.
+            */
+            if(lockDownTriggeredByUser || mUserManagerInternal.getMainUserId() == userId) {
+                for (UsbPort port: mPortManager.getPorts()) {
+                    enableUsbDataInternal(port.getId(), !lockDownTriggeredByUser,
+                        STRONG_AUTH_OPERATION_ID,
+                        sDefaultOperation,
+                        USB_DISABLE_REASON_LOCKDOWN_MODE,
+                        true);
+                }
             }
         }
     }
@@ -1701,6 +2168,24 @@ public class UsbService extends IUsbManager.Stub {
                 }
             }
             return result;
+        }
+
+        @Override
+        public boolean allowPciTunnelControl(boolean allow, int disableReason) {
+            if (mUsb4Manager != null) {
+                return mUsb4Manager.setPciTunnelingControlAllowed(allow, disableReason);
+            }
+
+            return false;
+        }
+
+        @Override
+        public boolean pinAuthorizationMode(int reason) {
+            if (mAuthManager != null) {
+                return mAuthManager.pinAuthorizationMode(reason);
+            }
+
+            return false;
         }
     }
 

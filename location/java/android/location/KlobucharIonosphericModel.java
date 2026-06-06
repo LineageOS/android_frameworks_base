@@ -30,8 +30,6 @@ import com.android.internal.util.Preconditions;
  * A class contains Klobuchar ionospheric model coefficients used by GPS, BDS, QZSS.
  *
  * <p>This is defined in IS-GPS-200 section 20.3.3.5.1.7.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

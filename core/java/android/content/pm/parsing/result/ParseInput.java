@@ -16,6 +16,7 @@
 
 package android.content.pm.parsing.result;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -28,9 +29,8 @@ import android.os.Build;
  * Used as a method parameter which is then transformed into a {@link ParseResult}. This is
  * generalized as it doesn't matter what type this input is for. It's simply to hide the
  * methods of {@link ParseResult}.
- *
- * @hide
  */
+@Hide
 public interface ParseInput {
 
     /**
@@ -155,7 +155,7 @@ public interface ParseInput {
             @Nullable Exception exception);
 
     /**
-     * Moves the error in {@param result} to this input's type. In practice this does nothing
+     * Moves the error in {@code result} to this input's type. In practice this does nothing
      * but cast the type of the {@link ParseResult} for type safety, since the parameter
      * and the receiver should be the same object.
      */

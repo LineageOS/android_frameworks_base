@@ -15,7 +15,11 @@
  */
 package com.android.wm.shell.pip2.phone;
 
+import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_BOTTOM;
+import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_LEFT;
 import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_NONE;
+import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_RIGHT;
+import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_TOP;
 import static com.android.wm.shell.pip2.phone.PipTransition.ANIMATING_BOUNDS_CHANGE_DURATION;
 
 import android.annotation.NonNull;
@@ -35,6 +39,7 @@ import android.view.InputEvent;
 import android.view.InputEventReceiver;
 import android.view.InputMonitor;
 import android.view.MotionEvent;
+import android.view.PointerIcon;
 import android.view.SurfaceControl;
 import android.view.ViewConfiguration;
 
@@ -118,6 +123,8 @@ public class PipResizeGestureHandler implements
     private int mOhmOffset;
 
     private final @NonNull PipSurfaceTransactionHelper mSurfaceTransactionHelper;
+    private final MotionEvent.PointerProperties mTmpPointerProperties =
+            new MotionEvent.PointerProperties();
 
     public PipResizeGestureHandler(Context context,
             @NonNull PipSurfaceTransactionHelper pipSurfaceTransactionHelper,
@@ -132,7 +139,8 @@ public class PipResizeGestureHandler implements
             PipDisplayLayoutState pipDisplayLayoutState,
             PipDesktopState pipDesktopState,
             ShellExecutor mainExecutor,
-            @Nullable PipPerfHintController pipPerfHintController) {
+            @Nullable PipPerfHintController pipPerfHintController,
+            PipInteractionHandler pipInteractionHandler) {
         mContext = context;
         mInputManager = mContext.getSystemService(InputManager.class);
         mSurfaceTransactionHelper = pipSurfaceTransactionHelper;
@@ -155,7 +163,7 @@ public class PipResizeGestureHandler implements
         mPipDragToResizeHandler = new PipDragToResizeHandler(context, this, pipBoundsState,
                 menuActivityController, pipBoundsAlgorithm, pipScheduler, movementBoundsSupplier);
         mPipPinchToResizeHandler = new PipPinchToResizeHandler(this, pipBoundsState,
-                menuActivityController, pipScheduler);
+                menuActivityController, pipScheduler, pipInteractionHandler);
 
     }
 
@@ -298,6 +306,10 @@ public class PipResizeGestureHandler implements
                         mDownBounds, mLastPoint, mLastSecondPoint, mLastResizeBounds, mTouchSlop,
                         minSize, maxSize);
             } else if (mEnableDragCornerResize) {
+                final int possibleCtrlType = hasOngoingGesture() ? mCtrlType
+                        : mPipDragToResizeHandler.withinWhichDragResizeRegion(
+                        (int) mv.getRawX(), (int) mv.getRawY());
+                updateCursor(possibleCtrlType, mv);
                 mPipDragToResizeHandler.onDragCornerResize(mv, mLastResizeBounds, mDownPoint,
                         mDownBounds, minSize, maxSize, mTouchSlop);
             }
@@ -322,9 +334,9 @@ public class PipResizeGestureHandler implements
     boolean willStartResizeGesture(MotionEvent ev) {
         switch (ev.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
-                if (mEnableDragCornerResize && mPipDragToResizeHandler.isWithinDragResizeRegion(
-                        (int) ev.getRawX(),
-                        (int) ev.getRawY())) {
+                final int withinWhichDragResizeRegion = mPipDragToResizeHandler
+                        .withinWhichDragResizeRegion((int) ev.getRawX(), (int) ev.getRawY());
+                if (mEnableDragCornerResize && withinWhichDragResizeRegion != CTRL_NONE) {
                     return true;
                 }
                 break;
@@ -353,6 +365,20 @@ public class PipResizeGestureHandler implements
             mPipHighPerfSession.close();
             mPipHighPerfSession = null;
         }
+    }
+
+    private void updateCursor(int possibleCtrlType, MotionEvent ev) {
+        int cursorType = PointerIcon.TYPE_DEFAULT;
+        if (possibleCtrlType != CTRL_NONE) {
+            cursorType = (possibleCtrlType == (CTRL_LEFT | CTRL_TOP)
+                    || possibleCtrlType == (CTRL_BOTTOM | CTRL_RIGHT))
+                    ? PointerIcon.TYPE_TOP_LEFT_DIAGONAL_DOUBLE_ARROW
+                    : PointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW;
+        }
+        ev.getPointerProperties(0, mTmpPointerProperties);
+        mInputManager.setPointerIcon(PointerIcon.getSystemIcon(mContext, cursorType),
+                ev.getDisplayId(), ev.getDeviceId(), mTmpPointerProperties.id,
+                mInputEventReceiver.getToken());
     }
 
     private void snapToMovementBoundsEdge(Rect bounds, Rect movementBounds) {

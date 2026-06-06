@@ -35,7 +35,7 @@ interface SystemBarUtilsProxy {
     fun getStatusBarHeaderHeightKeyguard(context: Context? = null): Int
 }
 
-class SystemBarUtilsProxyImpl @Inject constructor(@Application private val appContext: Context) :
+class SystemBarUtilsProxyImpl @Inject constructor(@param:Application private val appContext: Context) :
     SystemBarUtilsProxy {
     override fun getStatusBarHeight(context: Context?): Int {
         return SystemBarUtils.getStatusBarHeight(context ?: appContext)

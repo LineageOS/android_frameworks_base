@@ -16,6 +16,7 @@
 
 package android.text.style;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Px;
@@ -114,7 +115,7 @@ public interface LineHeightSpan extends ParagraphStyle, WrapTogetherSpan {
             return getSpanTypeIdInternal();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public int getSpanTypeIdInternal() {
             return TextUtils.LINE_HEIGHT_SPAN;
@@ -130,7 +131,7 @@ public interface LineHeightSpan extends ParagraphStyle, WrapTogetherSpan {
             writeToParcelInternal(dest, flags);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void writeToParcelInternal(@NonNull Parcel dest, int flags) {
             dest.writeInt(mHeight);

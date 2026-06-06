@@ -18,6 +18,7 @@ package com.android.server.pm.permission;
 
 import static android.Manifest.permission.RECORD_AUDIO;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -340,7 +341,7 @@ public class LegacyPermissionManagerService extends ILegacyPermissionManager.Stu
                     // Filter out packages that don't have app IDs which means they don't have
                     // permission states either.
                     if (pkg.getUid() != -1) {
-                        permissionManagerInternal.resetRuntimePermissions(pkg, userId);
+                        permissionManagerInternal.resetRuntimePermissions(pkg, userId, true);
                     }
                 });
             }
@@ -429,8 +430,8 @@ public class LegacyPermissionManagerService extends ILegacyPermissionManager.Stu
      *
      * <p>Test classes can create a mock of this class and pass it to the PermissionManagerService
      * constructor to control behavior of services and external methods during execution.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class Injector {
         private final Context mContext;

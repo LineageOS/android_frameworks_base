@@ -38,29 +38,36 @@ import static com.android.server.accessibility.gestures.TouchState.ALL_POINTER_I
 
 import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
+import android.graphics.Insets;
+import android.graphics.Rect;
 import android.graphics.Region;
 import android.os.Handler;
 import android.util.DisplayMetrics;
-import android.util.Log;
 import android.util.Slog;
 import android.view.Display;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.WindowManagerPolicyConstants;
+import android.view.WindowMetrics;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.accessibility.AccessibilityLogUtil;
 import com.android.server.accessibility.AccessibilityManagerService;
 import com.android.server.accessibility.BaseEventStreamTransformation;
 import com.android.server.accessibility.EventStreamTransformation;
 import com.android.server.accessibility.Flags;
-import com.android.server.policy.WindowManagerPolicy;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * This class is a strategy for performing touch exploration. It
@@ -78,17 +85,15 @@ import java.util.List;
  *   <li>7. Tapping and holding for a while performs a long press in a similar fashion
  *          as the click above.</li>
  * <ol>
- *
- * @hide
  */
+@Hide
 public class TouchExplorer extends BaseEventStreamTransformation
         implements GestureManifold.Listener {
 
     // Tag for logging received events.
-    private static final String LOG_TAG = "TouchExplorer";
+    private static final String LOG_TAG = TouchExplorer.class.getSimpleName();
 
-    // To enable these logs, run: 'adb shell setprop log.tag.TouchExplorer DEBUG' (requires restart)
-    static final boolean DEBUG = Log.isLoggable(LOG_TAG, Log.DEBUG);
+    static final boolean DEBUG = AccessibilityLogUtil.isDebugEnabled(LOG_TAG);
 
     // The maximum of the cosine between the vectors of two moving
     // pointers so they can be considered moving in the same direction.
@@ -200,10 +205,12 @@ public class TouchExplorer extends BaseEventStreamTransformation
         mSendHoverExitDelayed = new SendHoverExitDelayed();
         mSendTouchExplorationEndDelayed =
                 new SendAccessibilityEventDelayed(
-                        TYPE_TOUCH_EXPLORATION_GESTURE_END, mDetermineUserIntentTimeout);
+                        TYPE_TOUCH_EXPLORATION_GESTURE_END, mDetermineUserIntentTimeout,
+                        () -> mState.isTouchExploring());
         mSendTouchInteractionEndDelayed =
                 new SendAccessibilityEventDelayed(
-                        TYPE_TOUCH_INTERACTION_END, mDetermineUserIntentTimeout);
+                        TYPE_TOUCH_INTERACTION_END, mDetermineUserIntentTimeout,
+                        () -> !mState.isClear());
         if (detector == null) {
             mGestureDetector = new GestureManifold(context, this, mState, mHandler);
         } else {
@@ -231,7 +238,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
         // state. Therefore, there is not need to clean anything.
         MotionEvent event = mState.getLastReceivedEvent();
         if (event != null) {
-            clear(event, WindowManagerPolicy.FLAG_TRUSTED);
+            clear(event, WindowManagerPolicyConstants.FLAG_TRUSTED);
         }
     }
 
@@ -243,13 +250,22 @@ public class TouchExplorer extends BaseEventStreamTransformation
         // Remove all pending callbacks.
         mSendHoverEnterAndMoveDelayed.cancel();
         mSendHoverExitDelayed.cancel();
-        mExitGestureDetectionModeDelayed.cancel();
-        mSendTouchExplorationEndDelayed.cancel();
-        mSendTouchInteractionEndDelayed.cancel();
+
+        if (Flags.fixTouchExplorerStateLockupOnCancel()) {
+            mExitGestureDetectionModeDelayed.cleanup();
+            mSendTouchExplorationEndDelayed.cleanup();
+            mSendTouchInteractionEndDelayed.cleanup();
+        } else {
+            mExitGestureDetectionModeDelayed.cancel();
+            mSendTouchExplorationEndDelayed.cancel();
+            mSendTouchInteractionEndDelayed.cancel();
+        }
+
         // Clear the gesture detector
         mGestureDetector.clear();
         // Clear the offset data by long pressing.
         mDispatcher.clear();
+
         // Go to initial state.
         mState.clear();
         mAms.onTouchInteractionEnd();
@@ -341,34 +357,16 @@ public class TouchExplorer extends BaseEventStreamTransformation
         }
         // The event for gesture end should be strictly after the
         // last hover exit event.
-        if (Flags.sendA11yEventsBasedOnState()) {
-            if (mSendTouchExplorationEndDelayed.isPending()) {
-                mSendTouchExplorationEndDelayed.cancel();
-            }
-            if (mState.isTouchExploring()) {
-                mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_EXPLORATION_GESTURE_END);
-            }
+        if (mSendTouchExplorationEndDelayed.isPending()) {
+            mSendTouchExplorationEndDelayed.cancel();
+            mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_EXPLORATION_GESTURE_END);
+        }
 
-            // The event for touch interaction end should be strictly after the
-            // last hover exit and the touch exploration gesture end events.
-            if (mSendTouchInteractionEndDelayed.isPending()) {
-                mSendTouchInteractionEndDelayed.cancel();
-            }
-            if (mState.isTouchInteracting()) {
-                mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_INTERACTION_END);
-            }
-        } else {
-            if (mSendTouchExplorationEndDelayed.isPending()) {
-                mSendTouchExplorationEndDelayed.cancel();
-                mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_EXPLORATION_GESTURE_END);
-            }
-
-            // The event for touch interaction end should be strictly after the
-            // last hover exit and the touch exploration gesture end events.
-            if (mSendTouchInteractionEndDelayed.isPending()) {
-                mSendTouchInteractionEndDelayed.cancel();
-                mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_INTERACTION_END);
-            }
+        // The event for touch interaction end should be strictly after the
+        // last hover exit and the touch exploration gesture end events.
+        if (mSendTouchInteractionEndDelayed.isPending()) {
+            mSendTouchInteractionEndDelayed.cancel();
+            mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_INTERACTION_END);
         }
     }
 
@@ -400,8 +398,12 @@ public class TouchExplorer extends BaseEventStreamTransformation
         }
         mAms.onTouchInteractionEnd();
         // Remove pending event deliveries.
-        mSendHoverEnterAndMoveDelayed.cancel();
-        mSendHoverExitDelayed.cancel();
+        if (Flags.sendHoverExitOnGestureInterruption()) {
+            cancelPendingHoverEvents(policyFlags);
+        } else {
+            mSendHoverEnterAndMoveDelayed.cancel();
+            mSendHoverExitDelayed.cancel();
+        }
         if (isSendMotionEventsEnabled()) {
             AccessibilityGestureEvent gestureEvent =
                     new AccessibilityGestureEvent(
@@ -414,14 +416,8 @@ public class TouchExplorer extends BaseEventStreamTransformation
             mSendTouchExplorationEndDelayed.forceSendAndRemove();
         }
 
-        if (!Flags.pointerUpMotionEventInTouchExploration()) {
-            // Announce the end of a new touch interaction.
+        if (mReceivedPointerTracker.getReceivedPointerDownCount() == 0) {
             mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_INTERACTION_END);
-        } else {
-            // If there are no pointers left on screen, announce the end of the touch interaction.
-            if (mReceivedPointerTracker.getReceivedPointerDownCount() == 0) {
-                mDispatcher.sendAccessibilityEvent(TYPE_TOUCH_INTERACTION_END);
-            }
         }
         mSendTouchInteractionEndDelayed.cancel();
         // Try to use the standard accessibility API to click
@@ -466,8 +462,12 @@ public class TouchExplorer extends BaseEventStreamTransformation
         }
         // We have to perform gesture detection, so
         // clear the current state and try to detect.
-        mSendHoverEnterAndMoveDelayed.cancel();
-        mSendHoverExitDelayed.cancel();
+        if (Flags.sendHoverExitOnGestureInterruption()) {
+            cancelPendingHoverEvents(mState.getLastReceivedPolicyFlags());
+        } else {
+            mSendHoverEnterAndMoveDelayed.cancel();
+            mSendHoverExitDelayed.cancel();
+        }
         mExitGestureDetectionModeDelayed.post();
         // Send accessibility event to announce the start
         // of gesture recognition.
@@ -553,11 +553,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
         // If we still have not notified the user for the last
         // touch, we figure out what to do. If were waiting
         // we resent the delayed callback and wait again.
-        mSendHoverEnterAndMoveDelayed.cancel();
-        // clear any hover events that might have been queued and never sent.
-        mSendHoverEnterAndMoveDelayed.clear();
-        mSendHoverExitDelayed.cancel();
-        sendHoverExitAndTouchExplorationGestureEndIfNeeded(policyFlags);
+        cancelPendingHoverEvents(policyFlags);
         if (mState.isClear()) {
             if (!mSendHoverEnterAndMoveDelayed.isPending()) {
                 // Queue a delayed transition to STATE_TOUCH_EXPLORING.
@@ -660,11 +656,8 @@ public class TouchExplorer extends BaseEventStreamTransformation
                 handleActionUp(event, rawEvent, policyFlags);
                 break;
             case ACTION_POINTER_UP:
-                if (com.android.server.accessibility.Flags
-                        .pointerUpMotionEventInTouchExploration()) {
-                    if (mState.isServiceDetectingGestures()) {
-                        mAms.sendMotionEventToListeningServices(rawEvent);
-                    }
+                if (mState.isServiceDetectingGestures()) {
+                    mAms.sendMotionEventToListeningServices(rawEvent);
                 }
                 break;
             default:
@@ -980,6 +973,9 @@ public class TouchExplorer extends BaseEventStreamTransformation
                 if (mDraggingPointerId != INVALID_POINTER_ID) {
                     mDispatcher.sendMotionEvent(
                             event, ACTION_UP, rawEvent, pointerIdBits, policyFlags);
+                    if (Flags.fixDraggingStateSync()) {
+                        mDraggingPointerId = INVALID_POINTER_ID;
+                    }
                 }
                 if (mState.isServiceDetectingGestures()) {
                     mAms.sendMotionEventToListeningServices(rawEvent);
@@ -1043,10 +1039,19 @@ public class TouchExplorer extends BaseEventStreamTransformation
                 }
                 break;
             case ACTION_POINTER_UP:
+                if (Flags.fixDraggingStateSync()) {
+                    if (mDraggingPointerId != INVALID_POINTER_ID) {
+                        // Send an event to the end of the drag gesture.
+                        mDispatcher.sendMotionEvent(
+                                event, ACTION_UP, rawEvent, pointerIdBits, policyFlags);
+                        mDraggingPointerId = INVALID_POINTER_ID;
+                    }
+                } else {
                     mDraggingPointerId = INVALID_POINTER_ID;
                     // Send an event to the end of the drag gesture.
                     mDispatcher.sendMotionEvent(
                             event, ACTION_UP, rawEvent, pointerIdBits, policyFlags);
+                }
                 break;
             case ACTION_UP:
                 if (event.getPointerId(GestureUtils.getActionIndex(event)) == mDraggingPointerId) {
@@ -1135,6 +1140,18 @@ public class TouchExplorer extends BaseEventStreamTransformation
     }
 
     /**
+     * Cancels any pending hover events and sends hover exit if needed.
+     *
+     * @param policyFlags The policy flags associated with the event.
+     */
+    private void cancelPendingHoverEvents(int policyFlags) {
+        mSendHoverEnterAndMoveDelayed.cancel();
+        mSendHoverEnterAndMoveDelayed.clear();
+        mSendHoverExitDelayed.cancel();
+        sendHoverExitAndTouchExplorationGestureEndIfNeeded(policyFlags);
+    }
+
+    /**
      * Sends the enter events if needed. Such events are hover enter and touch explore gesture
      * start.
      *
@@ -1185,13 +1202,21 @@ public class TouchExplorer extends BaseEventStreamTransformation
      */
     private void computeDraggingPointerIdIfNeeded(MotionEvent event) {
         if (event.getPointerCount() != 2) {
+            if (Flags.fixDraggingStateSync()) {
+                if (mDraggingPointerId != INVALID_POINTER_ID) {
+                    final int pointerIndex = event.findPointerIndex(mDraggingPointerId);
+                    if (pointerIndex >= 0) {
+                        return;
+                    }
+                }
+            }
             mDraggingPointerId = INVALID_POINTER_ID;
             return;
         }
         if (mDraggingPointerId != INVALID_POINTER_ID) {
             // If we have a valid pointer ID, we should be good
             final int pointerIndex = event.findPointerIndex(mDraggingPointerId);
-            if (event.findPointerIndex(pointerIndex) >= 0) {
+            if (pointerIndex >= 0) {
                 return;
             }
         }
@@ -1268,13 +1293,30 @@ public class TouchExplorer extends BaseEventStreamTransformation
         return downEvent;
     }
 
+    private Rect getInsetsAdjustedDisplayBounds() {
+        final WindowManager windowManager = mContext.getSystemService(WindowManager.class);
+        final WindowMetrics metrics = windowManager.getCurrentWindowMetrics();
+        final Rect displayBounds = new Rect(metrics.getBounds());
+        final WindowInsets windowInsets = metrics.getWindowInsets();
+        if (windowInsets != null) {
+            final Insets displayInsets = windowInsets.getInsetsIgnoringVisibility(
+                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            displayBounds.inset(displayInsets);
+        }
+        return displayBounds;
+    }
+
     private boolean allPointersDownOnBottomEdge(MotionEvent event) {
-        final long screenHeight =
-                mContext.getResources().getDisplayMetrics().heightPixels;
+        final float bottomEdgeBoundary;
+        if (Flags.fixEdgeSwipeTouchExploration()) {
+            bottomEdgeBoundary = getInsetsAdjustedDisplayBounds().bottom;
+        } else {
+            bottomEdgeBoundary = mContext.getResources().getDisplayMetrics().heightPixels;
+        }
         for (int i = 0; i < event.getPointerCount(); ++i) {
             final int pointerId = event.getPointerId(i);
             final float pointerDownY = mReceivedPointerTracker.getReceivedPointerDownY(pointerId);
-            if (pointerDownY < (screenHeight - mEdgeSwipeHeightPixels)) {
+            if (pointerDownY < (bottomEdgeBoundary - mEdgeSwipeHeightPixels)) {
                 if (DEBUG) {
                     Slog.d(LOG_TAG, "The pointer is not on the bottom edge" + pointerDownY);
                 }
@@ -1485,12 +1527,23 @@ public class TouchExplorer extends BaseEventStreamTransformation
     /** Class for delayed exiting from gesture detecting mode. */
     private final class ExitGestureDetectionModeDelayed implements Runnable {
 
-        public void post() {
+        void post() {
             mHandler.postDelayed(this, EXIT_GESTURE_DETECTION_TIMEOUT);
         }
 
-        public void cancel() {
+        void cancel() {
             mHandler.removeCallbacks(this);
+        }
+
+        boolean isPending() {
+            return mHandler.hasCallbacks(this);
+        }
+
+        void cleanup() {
+            if (isPending() || mState.isGestureDetecting()) {
+                mDispatcher.sendAccessibilityEvent(TYPE_GESTURE_DETECTION_END);
+                cancel();
+            }
         }
 
         @Override
@@ -1537,7 +1590,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
         private int mPointerIdBits;
         private int mPolicyFlags;
 
-        public void post(
+        void post(
                 MotionEvent event, MotionEvent rawEvent, int pointerIdBits, int policyFlags) {
             cancel();
             addEvent(event, rawEvent);
@@ -1546,19 +1599,19 @@ public class TouchExplorer extends BaseEventStreamTransformation
             mHandler.postDelayed(this, mDetermineUserIntentTimeout);
         }
 
-        public void addEvent(MotionEvent event, MotionEvent rawEvent) {
+        void addEvent(MotionEvent event, MotionEvent rawEvent) {
             mEvents.add(MotionEvent.obtain(event));
             mRawEvents.add(MotionEvent.obtain(rawEvent));
         }
 
-        public void cancel() {
+        void cancel() {
             if (isPending()) {
                 mHandler.removeCallbacks(this);
                 clear();
             }
         }
 
-        public void repost() {
+        void repost() {
             // cancel without clearing
             if (isPending()) {
                 mHandler.removeCallbacks(this);
@@ -1583,13 +1636,14 @@ public class TouchExplorer extends BaseEventStreamTransformation
             }
         }
 
-        public void forceSendAndRemove() {
+        void forceSendAndRemove() {
             if (isPending()) {
                 run();
                 cancel();
             }
         }
 
+        @Override
         public void run() {
             if (mReceivedPointerTracker.getReceivedPointerDownCount() > 1) {
                 // Multi-finger touch exploration doesn't make sense.
@@ -1647,11 +1701,11 @@ public class TouchExplorer extends BaseEventStreamTransformation
             clear();
         }
 
-        public void setPointerIdBits(int pointerIdBits) {
+        void setPointerIdBits(int pointerIdBits) {
             mPointerIdBits = pointerIdBits;
         }
 
-        public void setPolicyFlags(int policyFlags) {
+        void setPolicyFlags(int policyFlags) {
             mPolicyFlags = policyFlags;
         }
     }
@@ -1664,7 +1718,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
         private int mPointerIdBits;
         private int mPolicyFlags;
 
-        public void post(
+        void post(
                 MotionEvent prototype, MotionEvent rawEvent, int pointerIdBits, int policyFlags) {
             cancel();
             mPrototype = MotionEvent.obtain(prototype);
@@ -1674,7 +1728,7 @@ public class TouchExplorer extends BaseEventStreamTransformation
             mHandler.postDelayed(this, mDetermineUserIntentTimeout);
         }
 
-        public void cancel() {
+        void cancel() {
             if (isPending()) {
                 mHandler.removeCallbacks(this);
                 clear();
@@ -1698,13 +1752,14 @@ public class TouchExplorer extends BaseEventStreamTransformation
             mPolicyFlags = 0;
         }
 
-        public void forceSendAndRemove() {
+        void forceSendAndRemove() {
             if (isPending()) {
                 run();
                 cancel();
             }
         }
 
+        @Override
         public void run() {
             if (DEBUG) {
                 Slog.d(
@@ -1728,26 +1783,36 @@ public class TouchExplorer extends BaseEventStreamTransformation
     private class SendAccessibilityEventDelayed implements Runnable {
         private final int mEventType;
         private final int mDelay;
+        private final Supplier<Boolean> mIsCleanupNecessary;
 
-        public SendAccessibilityEventDelayed(int eventType, int delay) {
+        SendAccessibilityEventDelayed(int eventType, int delay,
+                Supplier<Boolean> isCleanupNecessary) {
             mEventType = eventType;
             mDelay = delay;
+            mIsCleanupNecessary = isCleanupNecessary;
         }
 
-        public void cancel() {
+        void cancel() {
             mHandler.removeCallbacks(this);
         }
 
-        public void post() {
+        void post() {
             mHandler.postDelayed(this, mDelay);
         }
 
-        public boolean isPending() {
+        boolean isPending() {
             return mHandler.hasCallbacks(this);
         }
 
-        public void forceSendAndRemove() {
+        void forceSendAndRemove() {
             if (isPending()) {
+                run();
+                cancel();
+            }
+        }
+
+        void cleanup() {
+            if (isPending() || mIsCleanupNecessary.get()) {
                 run();
                 cancel();
             }

@@ -18,22 +18,27 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"Társeszközök kezelője"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"Engedélyezi a(z) &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; alkalmazás számára, hogy hozzáférjen a következőhöz: &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"Győződjön meg arról, hogy a <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> be van kapcsolva a(z) <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>, és hogy a(z) <xliff:g id="PROFILE_NAME">%3$s</xliff:g> a közelben van."</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"Győződjön meg arról, hogy a <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> be van kapcsolva a(z) <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>, és hogy a(z) <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> a közelben van."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Nem található eszköz. Próbálja újra később."</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"Bluetooth"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"Bluetooth és Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"óra"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"óra"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"saját óra"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"A(z) &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; alkalmazással kezelni kívánt eszköz kiválasztása"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"Válassza ki a beállítani kívánt <xliff:g id="PROFILE_NAME">%1$s</xliff:g> nevét."</string>
-    <string name="single_device_title" msgid="4199861437545438606">"Keresés – <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"A beállításhoz válassza ki a következő eszközt: <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> keresése"</string>
     <string name="summary_watch" msgid="8134580124808507407">"Ez az alkalmazás képes lesz szinkronizálni információkat (például a hívó fél nevét), és hozzáférhet majd ezekhez az engedélyekhez a <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"aktivitásmérő"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"Saját aktivitásmérője"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"Engedélyezi, hogy a(z) &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; kezelje a következő eszközt: &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"eszköz"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"szemüveg"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"Saját szemüveg"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"Az alkalmazás hozzáférhet majd ezekhez az engedélyekhez a következőn: <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"orvosi eszköz"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"Saját orvosi eszköz"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"Engedélyezi a(z) &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; számára az alkalmazás- és rendszerfunkciók streamelését a(z) <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> és a(z) &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; között?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> a következő engedélyeket kapja meg:"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"A(z) <xliff:g id="APP_NAME_0">%1$s</xliff:g> hozzáférhet <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> eszköze minden látható vagy lejátszható tartalmához, így az audiotartalmakhoz, fényképekhez, fizetési adatokhoz, jelszavakhoz és üzenetekhez is.&lt;br/&gt;&lt;br/&gt;Amíg Ön el nem távolítja az ehhez az engedélyhez való hozzáférést, a(z) <xliff:g id="APP_NAME_1">%1$s</xliff:g> képes lesz majd az alkalmazások <xliff:g id="DEVICE_NAME">%3$s</xliff:g> eszközre való streamelésére."</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> engedélyt kér a(z) <xliff:g id="DEVICE_NAME">%2$s</xliff:g> nevében az alkalmazás- és rendszerfunkcióknak az Ön eszközei közötti streameléséhez."</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
@@ -41,12 +46,14 @@
     <string name="helper_summary_computer" msgid="2298803016482139668">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> engedélyt kér a(z) <xliff:g id="DEVICE_NAME">%2$s</xliff:g> nevében a(z) <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> fotóihoz, médiatartalmaihoz és értesítéseihez való hozzáféréshez"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Engedélyezi a(z) &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; számára az alkalmazás- és rendszerfunkciók streamelését a(z) <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> és a(z) &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; között?"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> a következő engedélyeket kapja meg:"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"A(z) <xliff:g id="APP_NAME_0">%1$s</xliff:g> hozzáférhet a(z) <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g> minden látható vagy lejátszható tartalmához, így az audiotartalmakhoz, fényképekhez, fizetési adatokhoz, jelszavakhoz és üzenetekhez is.&lt;br/&gt;&lt;br/&gt;Amíg Ön el nem távolítja az ehhez az engedélyhez való hozzáférést, a(z) <xliff:g id="APP_NAME_2">%1$s</xliff:g> képes lesz majd az alkalmazások <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> eszközre való streamelésére."</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> engedélyt kér a(z) <xliff:g id="DEVICE_NAME">%2$s</xliff:g> nevében az alkalmazások következőről való streameléséhez: <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"Engedélyezi a(z) &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; számára a hang- és rendszerfunkciók streamelését a(z) <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> és a(z) &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; között?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"A(z) <xliff:g id="APP_NAME">%2$s</xliff:g> a következő engedélyeket kapja meg:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"eszköz"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"egy eszköz"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"Saját eszköz"</string>
     <string name="summary_generic" msgid="1761976003668044801">"Ez az alkalmazás képes lesz szinkronizálni az olyan információkat a telefon és a kiválasztott eszköz között, mint például a hívó fél neve."</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"Engedélyezi a(z) &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; számára, hogy szinkronizálja az olyan információkat, mint a hívó adatai, és intelligens műveleteket futtasson az Ön <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> eszközén."</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Adjon engedélyeket a(z) &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; számára, hogy szinkronizálja az olyan információkat, mint a hívó adatai, és intelligens műveleteket futtasson az Ön <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> eszközén."</string>
     <string name="consent_yes" msgid="8344487259618762872">"Engedélyezés"</string>
     <string name="consent_no" msgid="2640796915611404382">"Tiltás"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Mégse"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"Médiakimenet módosítása"</string>
     <string name="permission_storage" msgid="6831099350839392343">"Fotók és médiatartalmak"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"Értesítések"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"Képernyőtükrözés és appstreamelés"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"Adatok streamelése <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> eszközére"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"Képernyőtükrözés"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"Alkalmazások streamelése"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"Ébresztések és emlékeztetők beállítása"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"A Ne zavarjanak beállításainak megkerülése"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"Telefonhívások kezdeményezése és kezelése"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"Hívásnapló olvasása és írása"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"SMS-ek küldése és megtekintése"</string>
@@ -79,14 +89,17 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"Hang rögzítése"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"Megkeresheti a közeli eszközöket, meghatározhatja viszonylagos helyzetüket és csatlakozhat hozzájuk."</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"Elolvashat minden értesítést, ideértve az olyan információkat, mint a névjegyek, az üzenetek és a fotók."</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• Elolvashat minden értesítést, ideértve az olyan információkat, mint a névjegyek, az üzenetek és a fotók.&lt;br/&gt;• Értesítéseket küldhet Önnek.&lt;br/&gt;&lt;br/&gt;Ön a Beállítások &gt; Értesítések menüpontban bármikor kezelheti az alkalmazás értesítések olvasására és küldésére való képességét."</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• Elolvashat minden értesítést, ideértve az olyan információkat, mint a névjegyek, az üzenetek és a fotók.&lt;br/&gt;• Értesítéseket küldhet Önnek.&lt;br/&gt;&lt;br/&gt;Ön a Beállítások › Értesítések menüpontban bármikor kezelheti az alkalmazás értesítések olvasására és küldésére való képességét."</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"A telefonján lévő fotók és médiatartalmak megosztása az egyéb eszközeivel."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"Értesítések küldése"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"A telefon képernyőjének (beleértve az alkalmazásokat is) megosztása az eszközeivel. Eszközei hozzáférhetnek a telefonon látható összes tartalomhoz, így a hanganyagokhoz, a fotókhoz, a fizetési adatokhoz, a jelszavakhoz és az üzenetekhez is, még akkor is, ha a telefon zárolva van.&lt;br/&gt;&lt;br/&gt;Eszközeiről visszaküldheti a mikrofon-, kamera- és egyéb szenzoradatokat a telefonjára, beleértve az olyan interakciókat is, mint az érintéses kézmozdulatok és az egérkattintások."</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"Streamelheti a(z) &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; mikrofon-, kamera- és egyéb szenzoradatait a(z) <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> eszközre."</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"Rögzítheti, átküldheti vagy megoszthatja a(z) <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> képernyőjét a következővel: &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> hozzáférhet a(z) <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g> minden látható vagy lejátszható tartalmához, így az audiotartalmakhoz, fotókhoz, fizetési adatokhoz, jelszavakhoz és üzenetekhez is."</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"Streamelheti <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> eszköze alkalmazásait a következőre: &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> még akkor is hozzáférhet mindenhez, ami látható vagy lejátszható a(z) <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g> eszközön (pl. audiotartalmakhoz, fotókhoz, fizetési adatokhoz, jelszavakhoz és üzenetekhez), ha <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> eszköze zárolva van."</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"Hozzáférhet a rendelkezésre álló eszközök listájához, és szabályozhatja, hogy melyik streamelhet vagy küldhet át hang- vagy videotartalmat más alkalmazásokból"</string>
-    <string name="device_type" product="default" msgid="8268703872070046263">"telefonján"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"Értesítéseket küld Önnek."</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"Értesítések küldése még akkor is, ha a Ne zavarjanak üzemmód be van kapcsolva"</string>
+    <string name="device_type" product="default" msgid="8268703872070046263">"az Ön telefonján"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"táblagépén"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tévé"</string>
     <string name="device_type" product="device" msgid="1526125965802507189">"eszköz"</string>

@@ -20,6 +20,7 @@ import static com.android.server.display.AutomaticBrightnessController.AUTO_BRIG
 import static com.android.server.display.AutomaticBrightnessController.AUTO_BRIGHTNESS_MODE_DEFAULT;
 import static com.android.server.display.AutomaticBrightnessController.AUTO_BRIGHTNESS_MODE_DOZE;
 import static com.android.server.display.AutomaticBrightnessController.AUTO_BRIGHTNESS_MODE_IDLE;
+import static com.android.server.display.BrightnessMappingStrategy.INVALID_LUX;
 import static com.android.server.display.TestUtilsKt.createSensor;
 import static com.android.server.display.TestUtilsKt.createSensorEvent;
 
@@ -37,7 +38,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.hardware.Sensor;
 import android.hardware.SensorEventListener;
@@ -47,11 +47,11 @@ import android.os.Handler;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.os.test.TestLooper;
+import android.testing.TestableContext;
 import android.util.MathUtils;
 import android.util.SparseArray;
 import android.view.Display;
 
-import androidx.test.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
@@ -64,6 +64,7 @@ import com.android.server.testutils.OffsettableClock;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -92,9 +93,12 @@ public class AutomaticBrightnessControllerTest {
     private static final float EPSILON = BrightnessSynchronizer.EPSILON;
     private OffsettableClock mClock = new OffsettableClock();
     private TestLooper mTestLooper;
-    private Context mContext;
     private AutomaticBrightnessController mController;
     private Sensor mLightSensor;
+
+    @Rule
+    public final TestableContext mContext = new TestableContext(
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getContext());
 
     @Mock SensorManager mSensorManager;
     @Mock BrightnessMappingStrategy mBrightnessMappingStrategy;
@@ -105,7 +109,7 @@ public class AutomaticBrightnessControllerTest {
     @Mock HysteresisLevels mAmbientBrightnessThresholdsIdle;
     @Mock HysteresisLevels mScreenBrightnessThresholdsIdle;
     @Mock Handler mNoOpHandler;
-    @Mock BrightnessRangeController mBrightnessRangeController;
+    @Mock HighBrightnessModeController mHbmController;
     @Mock
     DisplayManagerFlags mDisplayManagerFlags;
     @Mock
@@ -118,8 +122,7 @@ public class AutomaticBrightnessControllerTest {
         MockitoAnnotations.initMocks(this);
 
         mLightSensor = createSensor(Sensor.TYPE_LIGHT, "Light Sensor");
-        mContext = InstrumentationRegistry.getContext();
-        setupController(BrightnessMappingStrategy.INVALID_LUX,
+        setupController(INVALID_LUX,
                 BrightnessMappingStrategy.INVALID_NITS, /* applyDebounce= */ false,
                 /* useHorizon= */ true);
     }
@@ -182,15 +185,15 @@ public class AutomaticBrightnessControllerTest {
                 RESET_AMBIENT_LUX_AFTER_WARMUP_CONFIG,
                 mAmbientBrightnessThresholds, mScreenBrightnessThresholds,
                 mAmbientBrightnessThresholdsIdle, mScreenBrightnessThresholdsIdle,
-                mContext, mBrightnessRangeController, mBrightnessClamperController,
+                mContext, mHbmController, mBrightnessClamperController,
                 useHorizon ? AMBIENT_LIGHT_HORIZON_SHORT : 1,
                 useHorizon ? AMBIENT_LIGHT_HORIZON_LONG : 10000, userLux, userNits,
                 mDisplayManagerFlags
         );
 
-        when(mBrightnessRangeController.getCurrentBrightnessMax()).thenReturn(
+        when(mHbmController.getCurrentBrightnessMax()).thenReturn(
                 BRIGHTNESS_MAX_FLOAT);
-        when(mBrightnessRangeController.getCurrentBrightnessMin()).thenReturn(
+        when(mHbmController.getCurrentBrightnessMin()).thenReturn(
                 BRIGHTNESS_MIN_FLOAT);
         // Disable brightness throttling by default. Individual tests can enable it as needed.
         when(mBrightnessClamperController.getMaxBrightness()).thenReturn(BRIGHTNESS_MAX_FLOAT);
@@ -455,7 +458,7 @@ public class AutomaticBrightnessControllerTest {
         when(mIdleBrightnessMappingStrategy.getUserBrightness()).thenReturn(
                 PowerManager.BRIGHTNESS_INVALID_FLOAT);
         when(mIdleBrightnessMappingStrategy.getUserLux()).thenReturn(
-                BrightnessMappingStrategy.INVALID_LUX);
+                INVALID_LUX);
         when(mBrightnessMappingStrategy.shouldResetShortTermModel(
                 123f, 0.5f)).thenReturn(true);
 
@@ -502,7 +505,7 @@ public class AutomaticBrightnessControllerTest {
         when(mIdleBrightnessMappingStrategy.getUserBrightness()).thenReturn(
                 PowerManager.BRIGHTNESS_INVALID_FLOAT);
         when(mIdleBrightnessMappingStrategy.getUserLux()).thenReturn(
-                BrightnessMappingStrategy.INVALID_LUX);
+                INVALID_LUX);
 
         when(mBrightnessMappingStrategy.shouldResetShortTermModel(
                 123f, 0.5f)).thenReturn(true);
@@ -538,7 +541,7 @@ public class AutomaticBrightnessControllerTest {
         when(mBrightnessMappingStrategy.getUserBrightness()).thenReturn(
                 PowerManager.BRIGHTNESS_INVALID_FLOAT);
         when(mBrightnessMappingStrategy.getUserLux()).thenReturn(
-                BrightnessMappingStrategy.INVALID_LUX);
+                INVALID_LUX);
 
         // No user brightness interaction.
 
@@ -546,7 +549,7 @@ public class AutomaticBrightnessControllerTest {
         when(mIdleBrightnessMappingStrategy.getUserBrightness()).thenReturn(
                 PowerManager.BRIGHTNESS_INVALID_FLOAT);
         when(mIdleBrightnessMappingStrategy.getUserLux()).thenReturn(
-                BrightnessMappingStrategy.INVALID_LUX);
+                INVALID_LUX);
 
         // Sensor reads 1000 lux,
         listener.onSensorChanged(createSensorEvent(mLightSensor, 1000));
@@ -819,8 +822,8 @@ public class AutomaticBrightnessControllerTest {
         // can also affect the floating-point comparison resolution.
         float minBrightness = 0.01f;
         float maxBrightness = 0.25f;
-        when(mBrightnessRangeController.getCurrentBrightnessMax()).thenReturn(maxBrightness);
-        when(mBrightnessRangeController.getCurrentBrightnessMin()).thenReturn(minBrightness);
+        when(mHbmController.getCurrentBrightnessMax()).thenReturn(maxBrightness);
+        when(mHbmController.getCurrentBrightnessMin()).thenReturn(minBrightness);
 
         float twoPercentLux = 40;
         float twoPercent = 0.02f;
@@ -1034,7 +1037,7 @@ public class AutomaticBrightnessControllerTest {
     @Test
     public void testBrighteningLightDebounce() throws Exception {
         clearInvocations(mSensorManager);
-        setupController(BrightnessMappingStrategy.INVALID_LUX,
+        setupController(INVALID_LUX,
                 BrightnessMappingStrategy.INVALID_NITS, /* applyDebounce= */ true,
                 /* useHorizon= */ false);
 
@@ -1079,7 +1082,7 @@ public class AutomaticBrightnessControllerTest {
                 .thenReturn(10000f);
         when(mAmbientBrightnessThresholds.getDarkeningThreshold(anyFloat()))
                 .thenReturn(10000f);
-        setupController(BrightnessMappingStrategy.INVALID_LUX,
+        setupController(INVALID_LUX,
                 BrightnessMappingStrategy.INVALID_NITS, /* applyDebounce= */ true,
                 /* useHorizon= */ false);
 
@@ -1120,7 +1123,7 @@ public class AutomaticBrightnessControllerTest {
     @Test
     public void testBrighteningLightDebounceIdle() throws Exception {
         clearInvocations(mSensorManager);
-        setupController(BrightnessMappingStrategy.INVALID_LUX,
+        setupController(INVALID_LUX,
                 BrightnessMappingStrategy.INVALID_NITS, /* applyDebounce= */ true,
                 /* useHorizon= */ false);
 
@@ -1160,7 +1163,7 @@ public class AutomaticBrightnessControllerTest {
                 .thenReturn(10000f);
         when(mAmbientBrightnessThresholdsIdle.getDarkeningThreshold(anyFloat()))
                 .thenReturn(10000f);
-        setupController(BrightnessMappingStrategy.INVALID_LUX,
+        setupController(INVALID_LUX,
                 BrightnessMappingStrategy.INVALID_NITS, /* applyDebounce= */ true,
                 /* useHorizon= */ false);
 
@@ -1227,10 +1230,9 @@ public class AutomaticBrightnessControllerTest {
     }
 
     @Test
-    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeFalse_scaleScreenOn()
-            throws Exception {
-        when(mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)).thenReturn(
-                true);
+    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeFalse_scaleScreenOn() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy, true);
 
         ArgumentCaptor<SensorEventListener> listenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
@@ -1264,10 +1266,9 @@ public class AutomaticBrightnessControllerTest {
     }
 
     @Test
-    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeTrue_notScaleScreenOn()
-            throws Exception {
-        when(mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)).thenReturn(
-                true);
+    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeTrue_notScaleScreenOn() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy, true);
 
         ArgumentCaptor<SensorEventListener> listenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
@@ -1300,10 +1301,9 @@ public class AutomaticBrightnessControllerTest {
     }
 
     @Test
-    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeTrue_scaleScreenDoze()
-            throws Exception {
-        when(mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)).thenReturn(
-                true);
+    public void testAutoBrightnessInDoze_useNormalBrightnessForDozeTrue_scaleScreenDoze() {
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy, true);
 
         ArgumentCaptor<SensorEventListener> listenerCaptor =
                 ArgumentCaptor.forClass(SensorEventListener.class);
@@ -1425,5 +1425,71 @@ public class AutomaticBrightnessControllerTest {
 
         assertEquals(normalizedBrightness,
                 mController.getAutomaticScreenBrightness(/* brightnessEvent= */ null), EPSILON);
+    }
+
+    @Test
+    public void testIgnoreNaNLuxValues() throws Exception {
+        ArgumentCaptor<SensorEventListener> listenerCaptor =
+                ArgumentCaptor.forClass(SensorEventListener.class);
+        verify(mSensorManager).registerListener(listenerCaptor.capture(), eq(mLightSensor),
+                eq(INITIAL_LIGHT_SENSOR_RATE * 1000), any(Handler.class));
+        SensorEventListener listener = listenerCaptor.getValue();
+
+        // Initial valid lux value
+        float initialLux = 100.0f;
+        listener.onSensorChanged(createSensorEvent(mLightSensor, initialLux,
+                (mClock.now() + ANDROID_SLEEP_TIME) * NANO_SECONDS_MULTIPLIER));
+        assertEquals(initialLux, mController.getAmbientLux(), EPSILON);
+
+        // Send a NaN lux value
+        listener.onSensorChanged(createSensorEvent(mLightSensor, Float.NaN,
+                (mClock.now() + ANDROID_SLEEP_TIME + 100) * NANO_SECONDS_MULTIPLIER));
+
+        // Verify that the ambient lux has not changed
+        assertEquals(initialLux, mController.getAmbientLux(), EPSILON);
+    }
+
+    @Test
+    public void testLuxDelta() {
+        ArgumentCaptor<SensorEventListener> listenerCaptor =
+                ArgumentCaptor.forClass(SensorEventListener.class);
+        verify(mSensorManager).registerListener(listenerCaptor.capture(), eq(mLightSensor),
+                eq(INITIAL_LIGHT_SENSOR_RATE * 1000), any(Handler.class));
+        SensorEventListener listener = listenerCaptor.getValue();
+
+        when(mAmbientBrightnessThresholds.getBrighteningThreshold(100)).thenReturn(150f);
+        when(mAmbientBrightnessThresholds.getDarkeningThreshold(100)).thenReturn(50f);
+        listener.onSensorChanged(createSensorEvent(mLightSensor, /* value= */ 100,
+                (mClock.now() + ANDROID_SLEEP_TIME) * NANO_SECONDS_MULTIPLIER));
+        assertEquals(100, mController.getAmbientLux(), EPSILON);
+        assertEquals(INVALID_LUX, mController.getLuxDelta(), /* delta= */ 0);
+
+        when(mAmbientBrightnessThresholds.getBrighteningThreshold(anyFloat())).thenReturn(0f);
+        when(mAmbientBrightnessThresholds.getDarkeningThreshold(anyFloat())).thenReturn(
+                Float.POSITIVE_INFINITY);
+
+        float prevLux = mController.getAmbientLux();
+        listener.onSensorChanged(createSensorEvent(mLightSensor, /* value= */ 200,
+                (mClock.now() + ANDROID_SLEEP_TIME) * NANO_SECONDS_MULTIPLIER));
+        assertEquals(Math.abs(mController.getAmbientLux() - prevLux), mController.getLuxDelta(),
+                EPSILON);
+
+        prevLux = mController.getAmbientLux();
+        listener.onSensorChanged(createSensorEvent(mLightSensor, /* value= */ 50,
+                (mClock.now() + ANDROID_SLEEP_TIME) * NANO_SECONDS_MULTIPLIER));
+        assertEquals(Math.abs(mController.getAmbientLux() - prevLux), mController.getLuxDelta(),
+                EPSILON);
+
+        prevLux = mController.getAmbientLux();
+        listener.onSensorChanged(createSensorEvent(mLightSensor, /* value= */ 5000,
+                (mClock.now() + ANDROID_SLEEP_TIME) * NANO_SECONDS_MULTIPLIER));
+        assertEquals(Math.abs(mController.getAmbientLux() - prevLux), mController.getLuxDelta(),
+                EPSILON);
+
+        prevLux = mController.getAmbientLux();
+        listener.onSensorChanged(createSensorEvent(mLightSensor, /* value= */ 5050,
+                (mClock.now() + ANDROID_SLEEP_TIME) * NANO_SECONDS_MULTIPLIER));
+        assertEquals(Math.abs(mController.getAmbientLux() - prevLux), mController.getLuxDelta(),
+                EPSILON);
     }
 }

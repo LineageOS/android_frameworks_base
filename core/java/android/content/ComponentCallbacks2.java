@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -75,7 +76,7 @@ import java.lang.annotation.RetentionPolicy;
  */
 public interface ComponentCallbacks2 extends ComponentCallbacks {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "TRIM_MEMORY_" }, value = {
             TRIM_MEMORY_COMPLETE,
             TRIM_MEMORY_MODERATE,

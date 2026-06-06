@@ -28,11 +28,14 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.view.NotificationHeaderView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+
+import androidx.compose.ui.platform.ComposeView;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.graphics.ColorUtils;
@@ -40,11 +43,13 @@ import com.android.internal.util.ContrastColorUtil;
 import com.android.internal.widget.CachingIconView;
 import com.android.systemui.statusbar.CrossFadeHelper;
 import com.android.systemui.statusbar.TransformableView;
-import com.android.systemui.statusbar.notification.FeedbackIcon;
-import com.android.systemui.statusbar.notification.NotificationFadeAware;
+import com.android.systemui.statusbar.notification.NmSummarizationAllFlag;
 import com.android.systemui.statusbar.notification.TransformState;
+import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi;
+import com.android.systemui.statusbar.notification.row.ImageSpanHandlingDrawable;
+
+import com.google.android.material.focus.FocusRingDrawable;
 
 /**
  * Wraps the actual notification content view; used to implement behaviors which are different for
@@ -78,12 +83,11 @@ public abstract class NotificationViewWrapper implements TransformableView {
                 return new NotificationCompactMessagingTemplateViewWrapper(ctx, v, row);
             } else if ("progress".equals(v.getTag())) {
                 return new NotificationProgressTemplateViewWrapper(ctx, v, row);
+            } else if ("metric".equals(v.getTag())) {
+                return new NotificationMetricTemplateViewWrapper(ctx, v, row);
             }
 
-            if (NotificationBundleUi.isEnabled()
-                    ? row.getEntryAdapter().getSbn().getNotification().isStyle(
-                    Notification.DecoratedCustomViewStyle.class)
-                    : row.getEntryLegacy().getSbn().getNotification().isStyle(
+            if (row.getEntryAdapter().getSbn().getNotification().isStyle(
                     Notification.DecoratedCustomViewStyle.class)) {
                 return new NotificationDecoratedCustomViewWrapper(ctx, v, row);
             }
@@ -93,6 +97,8 @@ public abstract class NotificationViewWrapper implements TransformableView {
             return new NotificationTemplateViewWrapper(ctx, v, row);
         } else if (v instanceof NotificationHeaderView) {
             return new NotificationHeaderViewWrapper(ctx, v, row);
+        } else if (v instanceof ComposeView && row.isBundle()) {
+            return new BundleHeaderViewWrapper(ctx, v, row);
         } else {
             return new NotificationCustomViewWrapper(ctx, v, row);
         }
@@ -109,10 +115,6 @@ public abstract class NotificationViewWrapper implements TransformableView {
      * @param row the row this wrapper is attached to
      */
     public void onContentUpdated(ExpandableNotificationRow row) {
-    }
-
-    /** Shows the given feedback icon, or hides the icon if null. */
-    public void setFeedbackIcon(@Nullable FeedbackIcon icon) {
     }
 
     public void onReinflated() {
@@ -139,9 +141,7 @@ public abstract class NotificationViewWrapper implements TransformableView {
         }
 
         // Apps targeting Q should fix their dark mode bugs.
-        int targetSdk = NotificationBundleUi.isEnabled()
-                ? mRow.getEntryAdapter().getTargetSdk()
-                : mRow.getEntryLegacy().targetSdk;
+        int targetSdk = mRow.getEntryAdapter().getTargetSdk();
         if (targetSdk >= Build.VERSION_CODES.Q) {
             return false;
         }
@@ -424,8 +424,6 @@ public abstract class NotificationViewWrapper implements TransformableView {
      * contents render precisely.
      */
     public void setNotificationFaded(boolean faded) {
-        NotificationFadeAware.setLayerTypeForFaded(getIcon(), faded);
-        NotificationFadeAware.setLayerTypeForFaded(getExpandButton(), faded);
     }
 
     /**
@@ -434,5 +432,48 @@ public abstract class NotificationViewWrapper implements TransformableView {
      * @param running Whether the animations should be set to run.
      */
     public void setAnimationsRunning(boolean running) {
+    }
+
+    /**
+     * Binds animation callbacks for drawables in ImageSpans.
+     */
+    public void bindAnimationCallbacks() {
+        if (!NmSummarizationAllFlag.isEnabled() || mView == null) return;
+        TextView textView = mView.findViewById(com.android.internal.R.id.text);
+        if (textView != null) {
+            bindAnimationCallbacks(textView);
+        }
+    }
+
+    // Bind callback for inline notification summary animations
+    protected void bindAnimationCallbacks(TextView textView) {
+        if (NotificationSummarizationAllowAnimation.isEnabled()) {
+            ImageSpanHandlingDrawable.bindSpansForTextView(textView);
+        }
+    }
+
+    protected void applyFocusRing() {
+        View expandButton = getExpandButton();
+        if (expandButton == null) return;
+
+        View pill = expandButton.findViewById(com.android.internal.R.id.expand_button_pill);
+        if (pill == null || !(pill.getBackground() instanceof LayerDrawable)) return;
+
+        LayerDrawable bg = (LayerDrawable) pill.getBackground();
+        if (FocusRingDrawable.find(bg) != null) return;
+
+        // The required theme and style is enabled in the system UI code and not the core
+        // framework code, so use the context of the row and not the pill button.
+        FocusRingDrawable focusRing = FocusRingDrawable.layer(mRow.getContext(), bg);
+        if (focusRing != null) {
+            float radius =
+                    pill.getResources()
+                                    .getDimension(
+                                            com.android.internal.R.dimen
+                                                    .notification_expand_button_pill_height)
+                            / 2f;
+            focusRing.setFocusRingRadius(radius);
+            expandButton.setDefaultFocusHighlightEnabled(false);
+        }
     }
 }

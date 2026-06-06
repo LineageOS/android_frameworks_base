@@ -15,6 +15,7 @@
  */
 package android.app.cloudsearch;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
 import android.annotation.SuppressLint;
@@ -28,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * A {@link SearchResult} includes all the information for one result item.
- *
- * @hide
  */
 @SystemApi
 public final class SearchResult implements Parcelable {
@@ -37,9 +36,8 @@ public final class SearchResult implements Parcelable {
     /**
      * List of public static KEYS for Bundles in mExtraInfos.
      * mExtraInfos contains various information specified for different data types.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = {"EXTRAINFO_"},
             value = {EXTRAINFO_APP_DOMAIN_URL,
@@ -194,15 +192,13 @@ public final class SearchResult implements Parcelable {
 
     /**
      * Builder constructing SearchResult.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
+
         /**
          * @param title      the title to the search result.
          * @param extraInfos the extra infos associated with the search result.
-         * @hide
          */
         @SystemApi
         public Builder(@NonNull String title, @NonNull Bundle extraInfos) {

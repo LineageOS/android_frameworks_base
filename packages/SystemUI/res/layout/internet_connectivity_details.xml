@@ -15,7 +15,6 @@
   -->
 
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/internet_connectivity_details"
@@ -39,8 +38,8 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center_horizontal"
             android:paddingTop="@dimen/settingslib_expressive_space_extrasmall3"
-            android:progressBackgroundTint="@androidprv:color/materialColorSecondaryContainer"
-            android:progressTint="@androidprv:color/materialColorPrimary"
+            android:progressBackgroundTint="@color/materialColorSecondaryContainer"
+            android:progressTint="@color/materialColorPrimary"
             android:splitTrack="false"
             android:visibility="gone" />
     </LinearLayout>
@@ -64,9 +63,9 @@
                 <LinearLayout
                     android:id="@+id/ethernet_layout"
                     android:baselineAligned="false"
-                    android:layout_height="@dimen/tile_details_toggle_row_height"
-                    style="@style/InternetDialog.Network"
-                    android:background="@drawable/settingslib_switch_bar_bg_on"
+                    android:layout_height="@dimen/internet_dialog_wifi_network_height"
+                    style="@style/InternetDetails.Network"
+                    android:background="@drawable/settingslib_entry_bg_on"
                     android:visibility="gone">
 
                     <FrameLayout
@@ -76,13 +75,14 @@
                         android:clickable="false">
 
                         <ImageView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
                             android:contentDescription="@string/ethernet_label"
+                            android:scaleType="fitCenter"
                             android:layout_gravity="center"
                             android:autoMirrored="true"
                             android:src="@drawable/stat_sys_ethernet_fully"
-                            android:tint="@color/connected_network_primary_color" />
+                            android:tint="@color/materialColorOnPrimary" />
                     </FrameLayout>
 
                     <LinearLayout
@@ -111,11 +111,11 @@
 
                     <LinearLayout
                         android:id="@+id/turn_on_mobile_layout"
-                        style="@style/InternetDialog.Network"
+                        style="@style/InternetDetails.Network"
                         android:baselineAligned="false"
                         android:layout_height="@dimen/tile_details_toggle_row_height"
                         android:clickable="false"
-                        android:focusable="false"
+                        android:focusable="true"
                         android:gravity="center">
 
                         <LinearLayout
@@ -145,11 +145,12 @@
                                 android:id="@+id/mobile_toggle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:scaleX="0.77"
-                                android:scaleY="0.77"
+                                android:scaleX="@dimen/tile_details_switch_scale_factor"
+                                android:scaleY="@dimen/tile_details_switch_scale_factor"
+                                android:transformPivotX="@dimen/tile_details_switch_container_width"
+                                android:transformPivotY="@dimen/tile_details_switch_transform_y"
                                 android:layout_gravity="center_vertical"
                                 android:focusable="false"
-                                android:clickable="false"
                                 android:theme="@style/Theme.Material3.DynamicColors.DayNight"
                                 style="@style/SettingslibSwitchStyle.Expressive"
                                 tools:ignore="UseSwitchCompatOrMaterialXml" />
@@ -160,7 +161,7 @@
                     <LinearLayout
                         android:id="@+id/mobile_connected_layout"
                         android:baselineAligned="false"
-                        style="@style/InternetDialog.Network">
+                        style="@style/InternetDetails.Network">
 
                         <FrameLayout
                             android:layout_width="wrap_content"
@@ -171,7 +172,7 @@
                             <ImageView
                                 android:id="@+id/signal_icon"
                                 android:contentDescription="@string/mobile_data"
-                                android:tint="@androidprv:color/materialColorOnSurface"
+                                android:tint="@color/materialColorOnSurface"
                                 android:autoMirrored="true"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
@@ -197,6 +198,19 @@
                                 style="@style/InternetDetails.EntrySubTitle" />
 
                             <TextView
+                                android:id="@+id/mobile_troubleshooting_entry"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="@dimen/min_clickable_item_size"
+                                android:gravity="left | center_vertical"
+                                style="@style/InternetDialog.NetworkSummary"
+                                android:textColor="@color/settingslib_materialColorPrimary"
+                                android:focusable="true"
+                                android:clickable="true"
+                                android:visibility="gone"
+                                android:filterTouchesWhenObscured="true" />
+
+                            <TextView
                                 android:id="@+id/airplane_mode_summary"
                                 android:text="@string/airplane_mode"
                                 android:visibility="gone"
@@ -210,16 +224,17 @@
                     android:id="@+id/secondary_mobile_network_stub"
                     android:inflatedId="@+id/secondary_mobile_network_layout"
                     android:layout="@layout/qs_dialog_secondary_mobile_network"
-                    style="@style/InternetDialog.Network" />
+                    style="@style/InternetDetails.Network" />
 
                 <LinearLayout
                     android:id="@+id/turn_on_wifi_layout"
-                    style="@style/InternetDialog.Network"
+                    style="@style/InternetDetails.Network"
                     android:baselineAligned="false"
                     android:layout_height="@dimen/internet_dialog_wifi_network_height"
                     android:gravity="center"
                     android:clickable="false"
-                    android:focusable="false">
+                    android:focusable="true"
+                    android:foreground="?android:attr/selectableItemBackground">
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -257,11 +272,12 @@
                             android:id="@+id/wifi_toggle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:scaleX="0.77"
-                            android:scaleY="0.77"
+                            android:scaleX="@dimen/tile_details_switch_scale_factor"
+                            android:scaleY="@dimen/tile_details_switch_scale_factor"
+                            android:transformPivotX="@dimen/tile_details_switch_container_width"
+                            android:transformPivotY="@dimen/tile_details_switch_transform_y"
                             android:layout_gravity="center_vertical"
                             android:focusable="false"
-                            android:clickable="false"
                             android:theme="@style/Theme.Material3.DynamicColors.DayNight"
                             style="@style/SettingslibSwitchStyle.Expressive"
                             tools:ignore="UseSwitchCompatOrMaterialXml" />
@@ -270,12 +286,13 @@
 
                 <LinearLayout
                     android:id="@+id/wifi_connected_layout"
-                    style="@style/InternetDialog.Network"
+                    style="@style/InternetDetails.Network"
                     android:baselineAligned="false"
-                    android:layout_height="@dimen/internet_dialog_wifi_network_height"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/internet_dialog_wifi_network_height"
                     android:paddingStart="20dp"
                     android:paddingEnd="24dp"
-                    android:background="@drawable/settingslib_switch_bar_bg_on"
+                    android:background="@drawable/settingslib_entry_bg_on"
                     android:visibility="gone">
 
                     <FrameLayout
@@ -290,14 +307,16 @@
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="fitCenter"
-                            android:layout_gravity="center" />
+                            android:layout_gravity="center"
+                            android:tint="@color/materialColorOnPrimary" />
                     </FrameLayout>
 
                     <LinearLayout
                         android:orientation="vertical"
                         android:clickable="false"
                         android:layout_width="0dp"
-                        android:layout_height="@dimen/internet_dialog_wifi_network_height"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/internet_dialog_wifi_network_height"
                         android:layout_marginEnd="30dp"
                         android:layout_weight="1"
                         android:gravity="start|center_vertical">
@@ -325,7 +344,8 @@
                             android:src="@drawable/ic_settings_24dp"
                             android:layout_width="24dp"
                             android:layout_gravity="end|center_vertical"
-                            android:layout_height="wrap_content" />
+                            android:layout_height="wrap_content"
+                            android:tint="@color/materialColorOnPrimary" />
                     </FrameLayout>
                 </LinearLayout>
 
@@ -339,14 +359,14 @@
 
             <LinearLayout
                 android:id="@+id/see_all_layout"
-                style="@style/InternetDialog.Network"
+                style="@style/InternetDetails.Network"
                 android:layout_marginTop="@dimen/tile_details_entry_gap"
-                android:layout_height="64dp"
+                android:layout_height="@dimen/tile_details_entry_height"
                 android:paddingStart="20dp">
 
                 <FrameLayout
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="@dimen/tile_details_entry_icon_size"
+                    android:layout_height="@dimen/tile_details_entry_icon_size"
                     android:layout_gravity="center_vertical|start"
                     android:clickable="false">
 
@@ -355,7 +375,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:src="@drawable/ic_arrow_forward" />
+                        android:src="@drawable/ic_arrow_forward"
+                        android:tint="@color/materialColorOnSurface" />
                 </FrameLayout>
 
                 <FrameLayout
@@ -370,14 +391,14 @@
                         android:layout_height="match_parent"
                         android:gravity="start|center_vertical"
                         android:text="@string/see_all_networks"
-                        android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle"
+                        android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle.Inactive"
                         android:textSize="14sp" />
                 </FrameLayout>
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/add_network_button"
-                style="@style/InternetDialog.Network"
+                style="@style/InternetDetails.Network"
                 android:background="@drawable/settingslib_entry_bg_off_end"
                 android:layout_marginTop="@dimen/tile_details_entry_gap"
                 android:layout_height="64dp"
@@ -391,12 +412,11 @@
                     android:clickable="false">
 
                     <ImageView
-                        android:contentDescription="@string/add_network_button_text"
                         android:src="@drawable/ic_add"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
-                        android:tint="@androidprv:color/materialColorOnSurface" />
+                        android:tint="@color/materialColorOnSurface" />
                 </FrameLayout>
 
                 <FrameLayout
@@ -411,41 +431,14 @@
                         android:layout_width="wrap_content"
                         android:layout_height="match_parent"
                         android:gravity="start|center_vertical"
-                        android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle"
+                        android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle.Inactive"
                         android:textSize="14sp" />
                 </FrameLayout>
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/login_screen_change_connected_wifi_notify_layout"
-                style="@style/InternetDialog.Network"
-                android:layout_height="wrap_content"
-                android:clickable="false"
-                android:focusable="false"
-                android:orientation="horizontal"
-                android:paddingBottom="4dp"
-                android:paddingTop="8dp"
-                android:gravity="start|center_vertical"
-                android:visibility="gone">
-
-                <ImageView
-                    android:contentDescription="@string/change_connected_wifi_text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:src="@drawable/ic_info_outline"
-                    android:tint="?android:attr/textColorTertiary" />
-
-                <TextView
-                    android:text="@string/change_connected_wifi_text"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:paddingStart="4dp"
-                    android:textAppearance="@style/TextAppearance.TileDetailsEntrySubTitle" />
-            </LinearLayout>
-
-            <LinearLayout
                 android:id="@+id/wifi_scan_notify_layout"
-                style="@style/InternetDialog.Network"
+                style="@style/InternetDetails.Network"
                 android:layout_height="wrap_content"
                 android:clickable="false"
                 android:focusable="false"
@@ -464,11 +457,10 @@
                     android:paddingTop="16dp">
 
                     <ImageView
-                        android:contentDescription="@string/turn_on_wifi"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:src="@drawable/ic_info_outline"
-                        android:tint="?android:attr/textColorTertiary" />
+                        android:tint="@color/materialColorOutline" />
                 </LinearLayout>
 
                 <LinearLayout
@@ -483,7 +475,7 @@
                         android:clickable="true"
                         android:paddingBottom="8dp"
                         android:paddingTop="16dp"
-                        android:textColor="?android:attr/textColorSecondary" />
+                        android:textColor="@color/materialColorOnSurfaceVariant" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -521,7 +513,7 @@
                             android:src="@drawable/qs_airplane_icon_on"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:tint="@androidprv:color/materialColorOnSurface" />
+                            android:tint="@color/materialColorOnSurface" />
                     </FrameLayout>
 
                     <FrameLayout
@@ -564,7 +556,7 @@
                             android:src="@drawable/ic_screenshot_share"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:tint="@androidprv:color/materialColorOnSurface" />
+                            android:tint="@color/materialColorOnSurface" />
                     </FrameLayout>
 
                     <FrameLayout
@@ -579,7 +571,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="marquee"
                             android:singleLine="true"
-                            android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle" />
+                            android:textAppearance="@style/TextAppearance.TileDetailsEntryTitle.Inactive" />
                     </FrameLayout>
                 </LinearLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>

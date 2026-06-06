@@ -29,8 +29,6 @@ import java.util.List;
 
 /**
  * Callback used to indicate at {@link FillRequest} has been fulfilled.
- *
- * @hide
  */
 @SystemApi
 public final class FillCallback {

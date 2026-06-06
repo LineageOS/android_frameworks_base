@@ -18,6 +18,7 @@ package android.window;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PROTECTED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -31,9 +32,8 @@ import com.android.internal.util.DataClass;
  *
  * <p>This class is used within {@link TransitionInfo.Change} to encapsulate
  * details relevant only when the transitioning container is an activity.
- *
- * @hide
  */
+@Hide
 @DataClass(genConstructor = true, genGetters = true, genEqualsHashCode = true,
         genParcelable = true, genToString = true)
 public final class ActivityTransitionInfo implements Parcelable {
@@ -156,7 +156,7 @@ public final class ActivityTransitionInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ ActivityTransitionInfo(@NonNull android.os.Parcel in) {

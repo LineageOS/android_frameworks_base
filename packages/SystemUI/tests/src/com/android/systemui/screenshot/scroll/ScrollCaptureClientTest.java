@@ -22,12 +22,17 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 
 import android.graphics.Rect;
+import android.os.Handler;
 import android.os.RemoteException;
+import android.platform.test.annotations.EnableFlags;
 import android.testing.AndroidTestingRunner;
 import android.view.Display;
 import android.view.IScrollCaptureResponseListener;
@@ -36,6 +41,7 @@ import android.view.ScrollCaptureResponse;
 
 import androidx.test.filters.SmallTest;
 
+import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.screenshot.scroll.ScrollCaptureClient.CaptureResult;
 import com.android.systemui.screenshot.scroll.ScrollCaptureClient.Session;
@@ -59,14 +65,17 @@ public class ScrollCaptureClientTest extends SysuiTestCase {
     private static final float MAX_PAGES = 3.0f;
 
     private IWindowManager mWm;
+    private Handler mHandler;
 
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         mWm = mock(IWindowManager.class);
+        mHandler = mock(Handler.class);
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_SCREENSHOT_SCROLL_CAPTURE_TIMEOUT)
     public void testDetectAndConnect()
             throws RemoteException, InterruptedException, ExecutionException, TimeoutException {
         doAnswer((Answer<Void>) invocation -> {
@@ -81,7 +90,8 @@ public class ScrollCaptureClientTest extends SysuiTestCase {
                 /* taskId */ anyInt(), any(IScrollCaptureResponseListener.class));
 
         // Create client
-        ScrollCaptureClient client = new ScrollCaptureClient(mWm, Runnable::run, mContext);
+        ScrollCaptureClient client =
+                new ScrollCaptureClient(mWm, mHandler, Runnable::run, mContext);
 
         // Request scroll capture
         ListenableFuture<ScrollCaptureResponse> requestFuture =
@@ -94,13 +104,16 @@ public class ScrollCaptureClientTest extends SysuiTestCase {
         // Start a session
         ListenableFuture<Session> startFuture = client.start(response, MAX_PAGES);
         assertNotNull(startFuture.get(100, TimeUnit.MILLISECONDS));
+        verify(mHandler).postDelayed(any(), any(), anyLong());
 
         Session session = startFuture.get();
         Rect request = new Rect(0, 0, session.getPageWidth(), session.getTileHeight());
 
+
         // Request a tile
         ListenableFuture<CaptureResult> tileFuture = session.requestTile(0);
         assertNotNull(tileFuture.get(100, TimeUnit.MILLISECONDS));
+        verify(mHandler, times(2)).postDelayed(any(), any(), anyLong());
 
         CaptureResult result = tileFuture.get();
         assertEquals(request, result.requested);
@@ -109,6 +122,7 @@ public class ScrollCaptureClientTest extends SysuiTestCase {
 
         // End the session
         ListenableFuture<Void> endFuture = session.end();
+        verify(mHandler, times(4)).removeCallbacksAndMessages(any());
         CountDownLatch latch = new CountDownLatch(1);
         endFuture.addListener(latch::countDown, Runnable::run);
         assertTrue(latch.await(100, TimeUnit.MILLISECONDS));

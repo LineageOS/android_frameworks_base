@@ -19,12 +19,14 @@ import com.android.systemui.customization.clocks.TimeKeeperImpl
 import com.android.systemui.log.LogcatOnlyMessageBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.plugins.annotations.Requires
+import com.android.systemui.plugins.keyguard.ui.clocks.ClockAssets
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockMessageBuffers
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockMetadata
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockPickerConfig
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockProviderPlugin
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
+import java.util.concurrent.Executor
 
 @Keep // Proguard should not remove this class as it's functionally the entrypoint
 @Requires(target = ClockProviderPlugin::class, version = ClockProviderPlugin.VERSION)
@@ -38,7 +40,7 @@ class SampleClockProvider : ClockProviderPlugin {
         this.pluginCtx = pluginCtx
     }
 
-    override fun initialize(buffers: ClockMessageBuffers?) {
+    override fun initialize(buffers: ClockMessageBuffers?, bgExecutor: Executor) {
         this.messageBuffers =
             buffers ?: ClockMessageBuffers(LogcatOnlyMessageBuffer(LogLevel.DEBUG))
     }
@@ -47,7 +49,11 @@ class SampleClockProvider : ClockProviderPlugin {
         return listOf(ClockMetadata(SAMPLE_CLOCK_ID))
     }
 
-    override fun createClock(ctx: Context, settings: ClockSettings): ClockController {
+    override fun createClock(
+        ctx: Context,
+        settings: ClockSettings,
+        assets: ClockAssets?,
+    ): ClockController {
         if (settings.clockId != SAMPLE_CLOCK_ID)
             throw IllegalArgumentException("${settings.clockId} unsupported by this provider")
         return SampleClockController(ctx, pluginCtx, settings, messageBuffers, TimeKeeperImpl())

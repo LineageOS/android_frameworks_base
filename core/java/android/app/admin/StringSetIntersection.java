@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -28,9 +29,8 @@ import java.util.Set;
  * Class to identify a intersection resolution mechanism for {@code Set<String>} policies, it's
  * used to resolve the enforced policy when being set by multiple admins (see {@link
  * PolicyState#getResolutionMechanism()}).
- *
- * @hide
  */
+@Hide
 public final class StringSetIntersection extends ResolutionMechanism<Set<String>> {
 
     /**

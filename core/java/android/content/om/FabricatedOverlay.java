@@ -17,6 +17,7 @@
 package android.content.om;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -115,8 +116,8 @@ public class FabricatedOverlay {
      *
      * @see FabricatedOverlay
      * @see OverlayManagerTransaction.Builder#registerFabricatedOverlay(FabricatedOverlay)
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private final String mOwningPackage;
         private final String mName;
@@ -130,7 +131,7 @@ public class FabricatedOverlay {
          * @param owningPackage the name of the package that owns the fabricated overlay (must
          *                      be a package name of this UID).
          * @param name a name used to uniquely identify the fabricated overlay owned by
-         *             {@param owningPackageName}
+         *             {@code owningPackage}
          * @param targetPackage the name of the package to overlay
          */
         public Builder(@NonNull String owningPackage, @NonNull String name,
@@ -157,8 +158,8 @@ public class FabricatedOverlay {
          * of its {@code name} attribute as the parameter.
          *
          * @param targetOverlayable is a name of the overlayable resources set
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setTargetOverlayable(@Nullable String targetOverlayable) {
             mTargetOverlayable = TextUtils.emptyIfNull(targetOverlayable);
@@ -177,8 +178,8 @@ public class FabricatedOverlay {
          * @see android.util.TypedValue#TYPE_INT_COLOR_ARGB8 android.util.TypedValue#type
          * @deprecated Framework should use {@link FabricatedOverlay#setResourceValue(String, int,
                        int, String)} instead.
-         * @hide
          */
+        @Hide
         @Deprecated(since = "Please use FabricatedOverlay#setResourceValue instead")
         @NonNull
         public Builder setResourceValue(
@@ -202,8 +203,8 @@ public class FabricatedOverlay {
          * @see android.util.TypedValue#TYPE_INT_COLOR_ARGB8 android.util.TypedValue#type
          * @deprecated Framework should use {@link FabricatedOverlay#setResourceValue(String, int,
                        int, String)} instead.
-         * @hide
          */
+        @Hide
         @Deprecated(since = "Please use FabricatedOverlay#setResourceValue instead")
         @NonNull
         public Builder setResourceValue(
@@ -229,8 +230,8 @@ public class FabricatedOverlay {
          * @see android.util.TypedValue#TYPE_STRING android.util.TypedValue#type
          * @deprecated Framework should use {@link FabricatedOverlay#setResourceValue(String, int,
                        String, String)} instead.
-         * @hide
          */
+        @Hide
         @Deprecated(since = "Please use FabricatedOverlay#setResourceValue instead")
         @NonNull
         public Builder setResourceValue(
@@ -252,8 +253,8 @@ public class FabricatedOverlay {
          * @see android.util.TypedValue#TYPE_STRING android.util.TypedValue#type
          * @deprecated Framework should use {@link FabricatedOverlay#setResourceValue(String, int,
                        String, String)} instead.
-         * @hide
          */
+        @Hide
         @Deprecated(since = "Please use FabricatedOverlay#setResourceValue instead")
         @NonNull
         public Builder setResourceValue(
@@ -277,8 +278,8 @@ public class FabricatedOverlay {
          * @return the builder itself
          * @deprecated Framework should use {@link FabricatedOverlay#setResourceValue(String,
                 ParcelFileDescriptor, String)} instead.
-         * @hide
          */
+        @Hide
         @Deprecated(since = "Please use FabricatedOverlay#setResourceValue instead")
         @NonNull
         public Builder setResourceValue(
@@ -301,8 +302,8 @@ public class FabricatedOverlay {
          * @return the builder itself
          * @deprecated Framework should use {@link FabricatedOverlay#setResourceValue(String,
                 ParcelFileDescriptor, String)} instead.
-         * @hide
          */
+        @Hide
         @Deprecated(since = "Please use FabricatedOverlay#setResourceValue instead")
         @NonNull
         public Builder setResourceValue(
@@ -319,8 +320,8 @@ public class FabricatedOverlay {
          * Builds an immutable fabricated overlay.
          *
          * @return the fabricated overlay
-         * @hide
          */
+        @Hide
         @NonNull
         public FabricatedOverlay build() {
             return new FabricatedOverlay(
@@ -347,8 +348,8 @@ public class FabricatedOverlay {
 
     /**
      * @param overlay The internal parcelable to wrap.
-     * @hide
      */
+    @Hide
     public FabricatedOverlay(FabricatedOverlayInternal overlay) {
         mOverlay = overlay;
     }
@@ -374,8 +375,8 @@ public class FabricatedOverlay {
      * Set the package that owns the overlay
      *
      * @param owningPackage the package that should own the overlay.
-     * @hide
      */
+    @Hide
     public void setOwningPackage(@NonNull String owningPackage) {
         mOverlay.packageName = owningPackage;
     }
@@ -399,8 +400,8 @@ public class FabricatedOverlay {
      * should specify which overlayable to be overlaid.
      *
      * @return the target overlayable name.
-     * @hide
      */
+    @Hide
     @Nullable
     public String getTargetOverlayable() {
         return mOverlay.targetOverlayable;
@@ -411,8 +412,8 @@ public class FabricatedOverlay {
      * Exposes the internal FabricatedOverlayInternal so other services can use the parcelable
      *
      * @return instance of FabricatedOverlayInternal
-     * @hide
      */
+    @Hide
     public FabricatedOverlayInternal getInternal() {
         return mOverlay;
     }
@@ -425,8 +426,8 @@ public class FabricatedOverlay {
      * @return A non-null list of {@link FabricatedOverlayInternalEntry} objects that match any of
      *         the given types. The list will be empty if no entries match or if no data types
      *         are provided.
-     * @hide
      */
+    @Hide
     @NonNull
     public List<FabricatedOverlayInternalEntry> getEntries(int... dataTypes) {
         if (mOverlay.entries == null || dataTypes == null || dataTypes.length == 0) {
@@ -568,7 +569,7 @@ public class FabricatedOverlay {
                 configuration));
     }
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"OVERLAY_TYPE"},
             value = {
@@ -627,7 +628,6 @@ public class FabricatedOverlay {
      * @param configuration The string representation of the config this overlay is enabled for
      */
     @NonNull
-    @FlaggedApi(android.content.res.Flags.FLAG_NINE_PATCH_FRRO)
     public void setNinePatchResourceValue(
             @NonNull String resourceName,
             @NonNull ParcelFileDescriptor value,
@@ -647,7 +647,6 @@ public class FabricatedOverlay {
      * @param configuration The string representation of the config this overlay is enabled for
      */
     @NonNull
-    @FlaggedApi(android.content.res.Flags.FLAG_ASSET_FILE_DESCRIPTOR_FRRO)
     public void setResourceValue(
             @NonNull String resourceName,
             @NonNull AssetFileDescriptor value,

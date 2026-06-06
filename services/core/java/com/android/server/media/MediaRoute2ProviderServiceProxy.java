@@ -18,7 +18,6 @@ package com.android.server.media;
 
 import static android.Manifest.permission.MEDIA_CONTENT_CONTROL;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
-import static android.media.MediaRoute2ProviderService.REASON_REJECTED;
 import static android.media.MediaRoute2ProviderService.REQUEST_ID_NONE;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
@@ -46,13 +45,11 @@ import android.os.Looper;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.text.TextUtils;
-import android.util.ArrayMap;
 import android.util.Log;
 import android.util.LongSparseArray;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.media.flags.Flags;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -73,7 +70,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
     private final int mUserId;
     private final Handler mHandler;
     private final boolean mIsSelfScanOnlyProvider;
-    private final boolean mSupportsSystemMediaRouting;
+    private final boolean mSupportsPrivilegedRouting;
     private final ServiceConnection mServiceConnection = new ServiceConnectionImpl();
 
     // Connection state
@@ -96,12 +93,6 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             mRequestIdToSessionCreationRequest;
 
     @GuardedBy("mLock")
-    private final Map<String, SystemMediaSessionCallback> mSystemSessionCallbacks;
-
-    @GuardedBy("mLock")
-    private final LongSparseArray<SystemMediaSessionCallback> mRequestIdToSystemSessionRequest;
-
-    @GuardedBy("mLock")
     private final Map<String, SessionCreationOrTransferRequest> mSessionOriginalIdToTransferRequest;
 
     MediaRoute2ProviderServiceProxy(
@@ -109,17 +100,15 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             @NonNull Looper looper,
             @NonNull ComponentName componentName,
             boolean isSelfScanOnlyProvider,
-            boolean supportsSystemMediaRouting,
+            boolean supportsPrivilegedRouting,
             int userId) {
         super(componentName, /* isSystemRouteProvider= */ false);
         mContext = Objects.requireNonNull(context, "Context must not be null.");
         mPackageManager = mContext.getPackageManager();
         mRequestIdToSessionCreationRequest = new LongSparseArray<>();
         mSessionOriginalIdToTransferRequest = new HashMap<>();
-        mRequestIdToSystemSessionRequest = new LongSparseArray<>();
-        mSystemSessionCallbacks = new ArrayMap<>();
         mIsSelfScanOnlyProvider = isSelfScanOnlyProvider;
-        mSupportsSystemMediaRouting = supportsSystemMediaRouting;
+        mSupportsPrivilegedRouting = supportsPrivilegedRouting;
         mUserId = userId;
         mHandler = new Handler(looper);
     }
@@ -134,17 +123,15 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             @NonNull UserHandle transferInitiatorUserHandle,
             @NonNull String transferInitiatorPackageName) {
         if (mConnectionReady) {
-            if (Flags.enableBuiltInSpeakerRouteSuitabilityStatuses()) {
-                synchronized (mLock) {
-                    mRequestIdToSessionCreationRequest.put(
-                            requestId,
-                            new SessionCreationOrTransferRequest(
-                                    requestId,
-                                    routeOriginalId,
-                                    transferReason,
-                                    transferInitiatorUserHandle,
-                                    transferInitiatorPackageName));
-                }
+            synchronized (mLock) {
+                mRequestIdToSessionCreationRequest.put(
+                        requestId,
+                        new SessionCreationOrTransferRequest(
+                                requestId,
+                                routeOriginalId,
+                                transferReason,
+                                transferInitiatorUserHandle,
+                                transferInitiatorPackageName));
             }
             mActiveConnection.requestCreateSession(
                     requestId, packageName, routeOriginalId, sessionHints);
@@ -154,13 +141,15 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
 
     @Override
     public void releaseSession(long requestId, String sessionId) {
+        this.releaseSession(requestId, sessionId, /* shouldRetainFocus= */ false);
+    }
+
+    public void releaseSession(long requestId, String sessionId, boolean shouldRetainFocus) {
         if (mConnectionReady) {
-            if (Flags.enableBuiltInSpeakerRouteSuitabilityStatuses()) {
-                synchronized (mLock) {
-                    mSessionOriginalIdToTransferRequest.remove(sessionId);
-                }
+            synchronized (mLock) {
+                mSessionOriginalIdToTransferRequest.remove(sessionId);
             }
-            mActiveConnection.releaseSession(requestId, sessionId);
+            mActiveConnection.releaseSession(requestId, sessionId, shouldRetainFocus);
             updateBinding();
         }
     }
@@ -202,17 +191,15 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             String routeOriginalId,
             @RoutingSessionInfo.TransferReason int transferReason) {
         if (mConnectionReady) {
-            if (Flags.enableBuiltInSpeakerRouteSuitabilityStatuses()) {
-                synchronized (mLock) {
-                    mSessionOriginalIdToTransferRequest.put(
-                            sessionOriginalId,
-                            new SessionCreationOrTransferRequest(
-                                    requestId,
-                                    routeOriginalId,
-                                    transferReason,
-                                    transferInitiatorUserHandle,
-                                    transferInitiatorPackageName));
-                }
+            synchronized (mLock) {
+                mSessionOriginalIdToTransferRequest.put(
+                        sessionOriginalId,
+                        new SessionCreationOrTransferRequest(
+                                requestId,
+                                routeOriginalId,
+                                transferReason,
+                                transferInitiatorUserHandle,
+                                transferInitiatorPackageName));
             }
             mActiveConnection.transferToRoute(requestId, sessionOriginalId, routeOriginalId);
         }
@@ -247,48 +234,6 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
         }
     }
 
-    /**
-     * Requests the creation of a system media routing session.
-     *
-     * @param requestId The id of the request.
-     * @param uid The uid of the package whose media to route, or {@link
-     *     android.os.Process#INVALID_UID} if not applicable (for example, if all the system's media
-     *     must be routed).
-     * @param packageName The package name to populate {@link
-     *     RoutingSessionInfo#getClientPackageName()}.
-     * @param routeId The id of the route to be initially {@link
-     *     RoutingSessionInfo#getSelectedRoutes()}.
-     * @param sessionHints An optional bundle with paramets.
-     * @param callback A {@link SystemMediaSessionCallback} to notify of session events.
-     * @see MediaRoute2ProviderService#onCreateSystemRoutingSession
-     */
-    public void requestCreateSystemMediaSession(
-            long requestId,
-            int uid,
-            String packageName,
-            String routeId,
-            @Nullable Bundle sessionHints,
-            @NonNull SystemMediaSessionCallback callback) {
-        if (!Flags.enableMirroringInMediaRouter2()) {
-            throw new IllegalStateException(
-                    "Unexpected call to requestCreateSystemMediaSession. Governing flag is"
-                            + " disabled.");
-        }
-        if (mConnectionReady) {
-            boolean binderRequestSucceeded =
-                    mActiveConnection.requestCreateSystemMediaSession(
-                            requestId, uid, packageName, routeId, sessionHints);
-            if (!binderRequestSucceeded) {
-                // notify failure.
-                return;
-            }
-            updateBinding();
-            synchronized (mLock) {
-                mRequestIdToSystemSessionRequest.put(requestId, callback);
-            }
-        }
-    }
-
     public boolean hasComponentName(String packageName, String className) {
         return mComponentName.getPackageName().equals(packageName)
                 && mComponentName.getClassName().equals(className);
@@ -300,9 +245,6 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                 Slog.d(TAG, this + ": Starting");
             }
             mRunning = true;
-            if (!Flags.enablePreventionOfKeepAliveRouteProviders()) {
-                updateBinding();
-            }
         }
         if (rebindIfDisconnected && mActiveConnection == null && shouldBind()) {
             unbind();
@@ -334,7 +276,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
      * <p>The reasons to bind are:
      *
      * <ul>
-     *   <li>There's an active scan and this provider supports system media routing.
+     *   <li>There's an active scan and this provider supports privileged routing.
      *   <li>There's an active routing session against this provider.
      *   <li>There's a non-empty {@link RouteDiscoveryPreference#getPreferredFeatures()} that's
      *       relevant to this provider (that is, this provider is public, or the app that owns this
@@ -345,22 +287,17 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
         if (!mRunning) {
             return false;
         }
-        // We also bind if this provider supports system media routing, because even if an app
+        // We also bind if this provider supports privileged routing, because even if an app
         // doesn't have any registered discovery preference, we should still be able to route their
-        // system media.
-        boolean bindDueToSystemMediaRoutingSupport =
+        // privileged media.
+        boolean bindDueToPrivilegedRoutingSupport =
                 mLastDiscoveryPreference != null
                         && mLastDiscoveryPreference.shouldPerformActiveScan()
-                        && mSupportsSystemMediaRouting;
-        boolean bindDueToOngoingSystemMediaRoutingSessions = false;
-        if (Flags.enableMirroringInMediaRouter2()) {
-            synchronized (mLock) {
-                bindDueToOngoingSystemMediaRoutingSessions = !mSystemSessionCallbacks.isEmpty();
-            }
-        }
+                        && mSupportsPrivilegedRouting;
+        boolean bindDueToOngoingPrivilegedRoutingSessions = false;
         if (!getSessionInfos().isEmpty()
-                || bindDueToOngoingSystemMediaRoutingSessions
-                || bindDueToSystemMediaRoutingSupport) {
+                || bindDueToOngoingPrivilegedRoutingSessions
+                || bindDueToPrivilegedRoutingSupport) {
             return true;
         }
         boolean anAppIsScanning =
@@ -441,20 +378,11 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
 
     private void onBindingDiedInternal(ComponentName name) {
         unbind();
-        if (Flags.enablePreventionOfKeepAliveRouteProviders()) {
-            Slog.w(
-                    TAG,
-                    TextUtils.formatSimple(
-                            "Route provider service (%s) binding died, but we did not rebind.",
-                            name.toString()));
-        } else if (shouldBind()) {
-            Slog.w(
-                    TAG,
-                    TextUtils.formatSimple(
-                            "Rebound to provider service (%s) after binding died.",
-                            name.toString()));
-            bind();
-        }
+        Slog.w(
+                TAG,
+                TextUtils.formatSimple(
+                        "Route provider service (%s) binding died, but we did not rebind.",
+                        name.toString()));
     }
 
     private void onConnectionReady(Connection connection) {
@@ -505,19 +433,9 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
         String newSessionId = newSession.getId();
 
         synchronized (mLock) {
-            var systemMediaSessionCallback = mRequestIdToSystemSessionRequest.get(requestId);
-            if (systemMediaSessionCallback != null) {
-                mRequestIdToSystemSessionRequest.remove(requestId);
-                mSystemSessionCallbacks.put(newSession.getOriginalId(), systemMediaSessionCallback);
-                systemMediaSessionCallback.onSessionUpdate(newSession);
-                return;
-            }
-
-            if (Flags.enableBuiltInSpeakerRouteSuitabilityStatuses()) {
-                newSession =
-                        createSessionWithPopulatedTransferInitiationDataLocked(
-                                requestId, /* oldSessionInfo= */ null, newSession);
-            }
+            newSession =
+                    createSessionWithPopulatedTransferInitiationDataLocked(
+                            requestId, /* oldSessionInfo= */ null, newSession);
             if (mSessionInfos.stream()
                     .anyMatch(session -> TextUtils.equals(session.getId(), newSessionId))
                     || mReleasingSessions.stream()
@@ -528,7 +446,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             mSessionInfos.add(newSession);
         }
 
-        mCallback.onSessionCreated(this, requestId, newSession);
+        notifySessionCreated(requestId, newSession);
     }
 
     @GuardedBy("mLock")
@@ -552,16 +470,6 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             for (RoutingSessionInfo session : sessions) {
                 if (session == null) continue;
                 session = assignProviderIdForSession(session);
-
-                if (Flags.enableMirroringInMediaRouter2()) {
-                    var systemSessionCallback =
-                            mSystemSessionCallbacks.get(session.getOriginalId());
-                    if (systemSessionCallback != null) {
-                        systemSessionCallback.onSessionUpdate(session);
-                        continue;
-                    }
-                }
-
                 int sourceIndex = findSessionByIdLocked(session);
                 if (sourceIndex < 0) {
                     mSessionInfos.add(targetIndex++, session);
@@ -569,12 +477,10 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                 } else if (sourceIndex < targetIndex) {
                     Slog.w(TAG, "Ignoring duplicate session ID: " + session.getId());
                 } else {
-                    if (Flags.enableBuiltInSpeakerRouteSuitabilityStatuses()) {
-                        RoutingSessionInfo oldSessionInfo = mSessionInfos.get(sourceIndex);
-                        session =
-                                createSessionWithPopulatedTransferInitiationDataLocked(
-                                        REQUEST_ID_NONE, oldSessionInfo, session);
-                    }
+                    RoutingSessionInfo oldSessionInfo = mSessionInfos.get(sourceIndex);
+                    session =
+                            createSessionWithPopulatedTransferInitiationDataLocked(
+                                    REQUEST_ID_NONE, oldSessionInfo, session);
                     mSessionInfos.set(sourceIndex, session);
                     Collections.swap(mSessionInfos, sourceIndex, targetIndex++);
                     dispatchSessionUpdated(session);
@@ -654,12 +560,6 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
 
         boolean found = false;
         synchronized (mLock) {
-            var sessionCallback = mSystemSessionCallbacks.get(releasedSession.getOriginalId());
-            if (sessionCallback != null) {
-                sessionCallback.onSessionReleased();
-                return;
-            }
-
             mSessionOriginalIdToTransferRequest.remove(releasedSession.getId());
             for (RoutingSessionInfo session : mSessionInfos) {
                 if (TextUtils.equals(session.getId(), releasedSession.getId())) {
@@ -683,26 +583,27 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             return;
         }
 
-        mCallback.onSessionReleased(this, releasedSession);
+        notifySessionReleased(releasedSession);
     }
 
     private void dispatchSessionCreated(long requestId, RoutingSessionInfo session) {
         mHandler.sendMessage(
-                obtainMessage(mCallback::onSessionCreated, this, requestId, session));
+                obtainMessage(this::notifySessionCreated, requestId, session));
     }
 
     private void dispatchSessionUpdated(RoutingSessionInfo session) {
         mHandler.sendMessage(
                 obtainMessage(
-                        mCallback::onSessionUpdated,
+                        this::notifySessionUpdated,
                         this,
                         session,
-                        /* packageNamesWithRoutingSessionOverrides= */ Set.of()));
+                        /* packageNamesWithRoutingSessionOverrides= */ Set.of(),
+                        /* shouldShowVolumeUi= */ false));
     }
 
     private void dispatchSessionReleased(RoutingSessionInfo session) {
         mHandler.sendMessage(
-                obtainMessage(mCallback::onSessionReleased, this, session));
+                obtainMessage(this::notifySessionReleased, session));
     }
 
     private RoutingSessionInfo assignProviderIdForSession(RoutingSessionInfo sessionInfo) {
@@ -713,10 +614,8 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
     }
 
     private void onRequestFailed(Connection connection, long requestId, int reason) {
-        if (Flags.enableBuiltInSpeakerRouteSuitabilityStatuses()) {
-            synchronized (mLock) {
-                mRequestIdToSessionCreationRequest.remove(requestId);
-            }
+        synchronized (mLock) {
+            mRequestIdToSessionCreationRequest.remove(requestId);
         }
         if (mActiveConnection != connection) {
             return;
@@ -727,7 +626,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             return;
         }
 
-        mCallback.onRequestFailed(this, requestId, reason);
+        notifyRequestFailed(requestId, reason);
     }
 
     private void disconnect() {
@@ -738,20 +637,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             setAndNotifyProviderState(null);
             synchronized (mLock) {
                 for (RoutingSessionInfo sessionInfo : mSessionInfos) {
-                    mCallback.onSessionReleased(this, sessionInfo);
-                }
-                if (Flags.enableMirroringInMediaRouter2()) {
-                    for (var callback : mSystemSessionCallbacks.values()) {
-                        callback.onSessionReleased();
-                    }
-                    mSystemSessionCallbacks.clear();
-                    int requestsSize = mRequestIdToSystemSessionRequest.size();
-                    for (int i = 0; i < requestsSize; i++) {
-                        var callback = mRequestIdToSystemSessionRequest.valueAt(i);
-                        var requestId = mRequestIdToSystemSessionRequest.keyAt(i);
-                        callback.onRequestFailed(requestId, REASON_REJECTED);
-                    }
-                    mSystemSessionCallbacks.clear();
+                    notifySessionReleased(sessionInfo);
                 }
                 mSessionInfos.clear();
                 mReleasingSessions.clear();
@@ -770,23 +656,23 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             pendingTransferCount = mSessionOriginalIdToTransferRequest.size();
         }
         return TextUtils.formatSimple(
-                "ProviderServiceProxy - package: %s, bound: %b, connection (active:%b, ready:%b), "
-                        + "system media=%b, pending (session creations: %d, transfers: %d)",
-                mComponentName.getPackageName(),
+                "ProviderServiceProxy - component: %s, bound: %b, connection (active:%b, ready:%b),"
+                    + " privileged=%b, pending (session creations: %d, transfers: %d)",
+                mComponentName.toString(),
                 mBound,
                 mActiveConnection != null,
                 mConnectionReady,
-                mSupportsSystemMediaRouting,
+                mSupportsPrivilegedRouting,
                 pendingSessionCreationCount,
                 pendingTransferCount);
     }
 
     /**
-     * Callback for events related to system media sessions.
+     * Callback for events related to privileged sessions.
      *
-     * @see MediaRoute2ProviderService#onCreateSystemRoutingSession
+     * @see MediaRoute2Info#getSupportedRoutingTypes()
      */
-    public interface SystemMediaSessionCallback {
+    public interface PrivilegedRoutingSessionCallback {
 
         /**
          * Called when the corresponding session's {@link RoutingSessionInfo}, or upon the creation
@@ -806,29 +692,17 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
 
         @Override
         public void onServiceConnected(ComponentName name, IBinder service) {
-            if (Flags.enableMr2ServiceNonMainBgThread()) {
-                mHandler.post(() -> onServiceConnectedInternal(service));
-            } else {
-                onServiceConnectedInternal(service);
-            }
+            mHandler.post(() -> onServiceConnectedInternal(service));
         }
 
         @Override
         public void onServiceDisconnected(ComponentName name) {
-            if (Flags.enableMr2ServiceNonMainBgThread()) {
-                mHandler.post(() -> onServiceDisconnectedInternal());
-            } else {
-                onServiceDisconnectedInternal();
-            }
+            mHandler.post(() -> onServiceDisconnectedInternal());
         }
 
         @Override
         public void onBindingDied(ComponentName name) {
-            if (Flags.enableMr2ServiceNonMainBgThread()) {
-                mHandler.post(() -> onBindingDiedInternal(name));
-            } else {
-                onBindingDiedInternal(name);
-            }
+            mHandler.post(() -> onBindingDiedInternal(name));
         }
     }
 
@@ -838,7 +712,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
 
         Connection(IMediaRoute2ProviderService serviceBinder) {
             mService = serviceBinder;
-            mCallbackStub = new ServiceCallbackStub(this, mSupportsSystemMediaRouting);
+            mCallbackStub = new ServiceCallbackStub(this, mSupportsPrivilegedRouting);
         }
 
         public boolean register() {
@@ -867,31 +741,9 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             }
         }
 
-        /**
-         * Sends a system media session creation request to the provider service, and returns
-         * whether the request transaction succeeded.
-         *
-         * <p>The transaction might fail, for example, if the recipient process has died.
-         */
-        public boolean requestCreateSystemMediaSession(
-                long requestId,
-                int uid,
-                String packageName,
-                String routeId,
-                @Nullable Bundle sessionHints) {
+        public void releaseSession(long requestId, String sessionId, boolean shouldRetainFocus) {
             try {
-                mService.requestCreateSystemMediaSession(
-                        requestId, uid, packageName, routeId, sessionHints);
-                return true;
-            } catch (RemoteException ex) {
-                Slog.e(TAG, "requestCreateSystemMediaSession: Failed to deliver request.");
-            }
-            return false;
-        }
-
-        public void releaseSession(long requestId, String sessionId) {
-            try {
-                mService.releaseSession(requestId, sessionId);
+                mService.releaseSession(requestId, sessionId, shouldRetainFocus);
             } catch (RemoteException ex) {
                 Slog.e(TAG, "releaseSession: Failed to deliver request.");
             }
@@ -899,7 +751,7 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
 
         public void updateDiscoveryPreference(RouteDiscoveryPreference discoveryPreference,
                 Map<String, RouteDiscoveryPreference> perAppPreferences) {
-            if (!Flags.enableRouteVisibilityControlApi() || perAppPreferences == null
+            if (perAppPreferences == null
                     || mPackageManager.checkPermission(MEDIA_CONTENT_CONTROL,
                     mComponentName.getPackageName()) != PERMISSION_GRANTED) {
                 perAppPreferences = Map.of();
@@ -980,11 +832,11 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
     private static final class ServiceCallbackStub extends
             IMediaRoute2ProviderServiceCallback.Stub {
         private final WeakReference<Connection> mConnectionRef;
-        private final boolean mAllowSystemMediaRoutes;
+        private final boolean mAllowPrivilegedMediaRoutes;
 
-        ServiceCallbackStub(Connection connection, boolean allowSystemMediaRoutes) {
+        ServiceCallbackStub(Connection connection, boolean allowPrivilegedMediaRoutes) {
             mConnectionRef = new WeakReference<>(connection);
-            mAllowSystemMediaRoutes = allowSystemMediaRoutes;
+            mAllowPrivilegedMediaRoutes = allowPrivilegedMediaRoutes;
         }
 
         public void dispose() {
@@ -996,14 +848,6 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
             Objects.requireNonNull(providerInfo, "providerInfo must not be null");
 
             for (MediaRoute2Info route : providerInfo.getRoutes()) {
-                if (Flags.enableMirroringInMediaRouter2()
-                        && route.supportsRemoteRouting()
-                        && route.supportsSystemMediaRouting()
-                        && route.getDeduplicationIds().isEmpty()) {
-                    // This code is not accessible if the app is using the public API.
-                    throw new SecurityException("Route is missing deduplication id: " + route);
-                }
-
                 if (route.isSystemRoute()) {
                     throw new SecurityException(
                             "Only the system is allowed to publish system routes. "
@@ -1026,9 +870,9 @@ final class MediaRoute2ProviderServiceProxy extends MediaRoute2Provider {
                                     + route);
                 }
 
-                if (route.supportsSystemMediaRouting() && !mAllowSystemMediaRoutes) {
+                if (route.supportsPrivilegedRoutingTypes() && !mAllowPrivilegedMediaRoutes) {
                     throw new SecurityException(
-                            "This provider is not allowed to publish routes that support system"
+                            "This provider is not allowed to publish routes that support privileged"
                                     + " media routing. Disallowed route: "
                                     + route);
                 }

@@ -34,8 +34,9 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Queue;
@@ -268,15 +269,39 @@ public class TestableLooper {
         }
     }
 
-    public void moveTimeForward(long milliSeconds) {
+    private Long peekWhenWithNullReturn() {
         if (isAtLeastBaklava()) {
-            moveTimeForwardBaklava(milliSeconds);
+            return mQueueWrapper.peekWhen();
         } else {
-            moveTimeForwardLegacy(milliSeconds);
+            try {
+                Message msg = (Message) MESSAGE_QUEUE_MESSAGES_FIELD.get(mLooper.getQueue());
+                if (msg != null) {
+                    return msg.getWhen();
+                } else {
+                    return null;
+                }
+            } catch (IllegalAccessException e) {
+                throw new RuntimeException(
+                    "Access failed in TestableLooper: set - Message.when", e);
+            }
         }
     }
 
-    private void moveTimeForwardBaklava(long milliSeconds) {
+    /**
+     * Increments the 'when' for messages in the queue.
+     * @param milliSeconds the number to increment the message 'when's by.
+     * @return any message copies that were created.
+     */
+    public List<Message> moveTimeForward(long milliSeconds) {
+        if (isAtLeastBaklava()) {
+            return moveTimeForwardBaklava(milliSeconds);
+        } else {
+            moveTimeForwardLegacy(milliSeconds);
+            return new ArrayList<>();
+        }
+    }
+
+    private List<Message> moveTimeForwardBaklava(long milliSeconds) {
         // Drain all Messages from the queue.
         Queue<Message> messages = new ArrayDeque<>();
         while (true) {
@@ -294,6 +319,7 @@ public class TestableLooper {
             messages.add(message);
         }
 
+        List<Message> newMessages = new ArrayList<>();
         // Repost all Messages back to the queue with a new time.
         while (true) {
             Message message = messages.poll();
@@ -316,9 +342,11 @@ public class TestableLooper {
                 message = newMessage;
             }
 
+            newMessages.add(message);
             // Send the Message back to its Handler to be re-enqueued.
             handler.sendMessageAtTime(message, when);
         }
+        return newMessages;
     }
 
     private void moveTimeForwardLegacy(long milliSeconds) {
@@ -348,6 +376,10 @@ public class TestableLooper {
 
     private boolean processSingleMessage(Runnable barrierRunnable) {
         try {
+            if (peekWhenWithNullReturn() == null) {
+                // No messages, don't continue parsing
+                return false;
+            }
             Message result = mQueueWrapper.next();
             if (result != null) {
                 // This is a break message.

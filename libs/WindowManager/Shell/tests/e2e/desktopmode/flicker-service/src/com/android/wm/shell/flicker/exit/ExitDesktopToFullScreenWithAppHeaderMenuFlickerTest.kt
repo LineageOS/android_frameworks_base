@@ -19,33 +19,35 @@ package com.android.wm.shell.flicker.exit
 import android.platform.test.annotations.Postsubmit
 import android.platform.test.annotations.RequiresDesktopDevice
 import android.tools.NavBar
-import android.tools.flicker.assertions.FlickerChecker
-import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
+import android.tools.flicker.assertions.FlickerChecker
+import android.tools.flicker.junit.FlickerParametersRunnerFactory
+import android.tools.traces.component.ComponentNameMatcher.Companion.DESKTOP_WALLPAPER_ACTIVITY
+import com.android.wm.shell.Utils
 import com.android.wm.shell.flicker.DesktopModeBaseTest
+import com.android.wm.shell.flicker.utils.appWindowBecomesInvisible
 import com.android.wm.shell.flicker.utils.appWindowInsideDisplayBoundsAtEnd
-import com.android.wm.shell.flicker.utils.appWindowOnTopAtStart
 import com.android.wm.shell.flicker.utils.appWindowOnTopAtEnd
+import com.android.wm.shell.flicker.utils.appWindowOnTopAtStart
 import com.android.wm.shell.flicker.utils.layerIsVisibleAtEnd
 import com.android.wm.shell.scenarios.ExitDesktopToFullScreenWithAppHeaderMenu
-import com.android.wm.shell.Utils
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 
-/**
- * Exit the app in desktop mode to full screen via app header menu.
- */
+/** Exit the app in desktop mode to full screen via app header menu. */
 @RequiresDesktopDevice
 @RunWith(Parameterized::class)
 @Parameterized.UseParametersRunnerFactory(FlickerParametersRunnerFactory::class)
 @Postsubmit
-class ExitDesktopToFullScreenWithAppHeaderMenuFlickerTest(flicker: FlickerTest) : DesktopModeBaseTest(flicker) {
+class ExitDesktopToFullScreenWithAppHeaderMenuFlickerTest(flicker: FlickerTest) :
+    DesktopModeBaseTest(flicker) {
 
-    inner class ExitDesktopToFullScreenWithAppHeaderMenuScenario : ExitDesktopToFullScreenWithAppHeaderMenu(flicker.scenario.startRotation)
+    inner class ExitDesktopToFullScreenWithAppHeaderMenuScenario :
+        ExitDesktopToFullScreenWithAppHeaderMenu(flicker.scenario.startRotation)
 
     @Rule
     @JvmField
@@ -55,35 +57,30 @@ class ExitDesktopToFullScreenWithAppHeaderMenuFlickerTest(flicker: FlickerTest) 
 
     override val transition: FlickerBuilder.() -> Unit
         get() = {
-            setup {
-                scenario.setup()
-            }
-            transitions {
-                scenario.exitDesktopToFullScreenWithAppHeaderMenu()
-            }
-            teardown {
-                scenario.teardown()
-            }
+            setup { scenario.setup() }
+            transitions { scenario.exitDesktopToFullScreenWithAppHeaderMenu() }
+            teardown { scenario.teardown() }
         }
 
-    @Test
-    fun appWindowOnTopAtStart() = flicker.appWindowOnTopAtStart(testApp)
+    @Test fun appWindowOnTopAtStart() = flicker.appWindowOnTopAtStart(testApp)
 
-    @Test
-    fun appWindowOnTopAtEnd() = flicker.appWindowOnTopAtEnd(testApp)
+    @Test fun appWindowOnTopAtEnd() = flicker.appWindowOnTopAtEnd(testApp)
 
     @Test
     fun appWindowInsideDisplayBoundsAtEnd() = flicker.appWindowInsideDisplayBoundsAtEnd(testApp)
 
+    @Test fun layerIsVisibleAtEnd() = flicker.layerIsVisibleAtEnd(testApp)
+
     @Test
-    fun layerIsVisibleAtEnd() = flicker.layerIsVisibleAtEnd(testApp)
+    fun wallpaperActivityBecomesInvisible() =
+        flicker.appWindowBecomesInvisible(DESKTOP_WALLPAPER_ACTIVITY)
 
     companion object {
         @Parameterized.Parameters(name = "{0}")
         @JvmStatic
         fun getParams(): Collection<FlickerChecker> {
             return FlickerTestFactory.nonRotationTests(
-                    supportedNavigationModes = listOf(NavBar.MODE_GESTURAL)
+                supportedNavigationModes = listOf(NavBar.MODE_GESTURAL)
             )
         }
     }

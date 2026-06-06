@@ -16,6 +16,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -26,13 +27,12 @@ import android.annotation.SystemApi.Client;
  * service.
  *
  * <p> Only the profiling mainline module will be able to access an instance of this class.
- * @hide
  */
 @FlaggedApi(Flags.FLAG_TELEMETRY_APIS_FRAMEWORK_INITIALIZATION)
 @SystemApi(client = Client.MODULE_LIBRARIES)
 public class ProfilingServiceManager {
 
-    /** @hide */
+    @Hide
     public ProfilingServiceManager() {}
 
     /**
@@ -41,7 +41,7 @@ public class ProfilingServiceManager {
     public static final class ServiceRegisterer {
         private final String mServiceName;
 
-        /** @hide */
+        @Hide
         public ServiceRegisterer(String serviceName) {
             mServiceName = serviceName;
         }

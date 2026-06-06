@@ -24,8 +24,6 @@ import android.os.Parcelable;
 
 /**
  * Configurations to create a virtual stylus.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualStylusConfig extends VirtualTouchDeviceConfig implements Parcelable {

@@ -19,6 +19,7 @@ package android.app.admin;
 import static java.util.Objects.requireNonNull;
 
 import android.accounts.Account;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -32,8 +33,6 @@ import android.stats.devicepolicy.DevicePolicyEnums;
 /**
  * Params required to provision a managed profile, see
  * {@link DevicePolicyManager#createAndProvisionManagedProfile}.
- *
- * @hide
  */
 @SystemApi
 public final class ManagedProfileProvisioningParams implements Parcelable {
@@ -138,9 +137,8 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
 
     /**
      * Logs the provisioning params using {@link DevicePolicyEventLogger}.
-     *
-     * @hide
      */
+    @Hide
     public void logParams(@NonNull String callerPackage) {
         requireNonNull(callerPackage);
 
@@ -176,7 +174,7 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
         @Nullable private PersistableBundle mAdminExtras;
 
         /**
-         * Initialize a new {@link Builder) to construct a {@link ManagedProfileProvisioningParams}.
+         * Initialize a new {@link Builder} to construct a {@link ManagedProfileProvisioningParams}.
          * <p>
          * See {@link DevicePolicyManager#createAndProvisionManagedProfile}
          *
@@ -284,9 +282,7 @@ public final class ManagedProfileProvisioningParams implements Parcelable {
         return 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public String toString() {
         return "ManagedProfileProvisioningParams{"

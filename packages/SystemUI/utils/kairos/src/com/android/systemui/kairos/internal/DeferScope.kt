@@ -16,6 +16,8 @@
 
 package com.android.systemui.kairos.internal
 
+import com.android.systemui.kairos.util.NameData
+
 internal interface DeferScope {
     fun deferAction(block: () -> Unit)
 
@@ -41,8 +43,16 @@ internal class DeferScopeImpl : DeferScope {
 
 internal class CompletableLazy<T>(
     private var _value: Any? = NoValue,
-    private val name: String? = null,
+    private val uninitializedErrorMessage: () -> String,
 ) : Lazy<T> {
+
+    constructor(
+        initialValue: Any? = NoValue,
+        name: NameData? = null,
+    ) : this(
+        initialValue,
+        { "CompletableLazy${name?.let { "($it)" }.orEmpty()} accessed before initialized" },
+    )
 
     fun setValue(value: T) {
         check(_value === NoValue) { "CompletableLazy value already set" }
@@ -51,7 +61,7 @@ internal class CompletableLazy<T>(
 
     override val value: T
         get() {
-            check(_value !== NoValue) { "CompletableLazy($name) accessed before initialized" }
+            check(_value !== NoValue) { uninitializedErrorMessage() }
             @Suppress("UNCHECKED_CAST")
             return _value as T
         }

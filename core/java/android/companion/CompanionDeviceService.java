@@ -17,6 +17,8 @@
 
 package android.companion;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -47,17 +49,17 @@ import java.util.concurrent.Executor;
  *
  * <p>
  * Following is an example of such declaration:
- * <pre>{@code
- * <service
+ * <pre>
+ * &lt;service
  *        android:name=".CompanionService"
  *        android:label="@string/service_name"
  *        android:exported="true"
  *        android:permission="android.permission.BIND_COMPANION_DEVICE_SERVICE">
- *    <intent-filter>
- *        <action android:name="android.companion.CompanionDeviceService" />
- *    </intent-filter>
- * </service>
- * }</pre>
+ *    &lt;intent-filter>
+ *        &lt;action android:name="android.companion.CompanionDeviceService" />
+ *    &lt;/intent-filter>
+ * &lt;/service>
+ * </pre>
  *
  * <p>
  * If the companion application has requested observing device presence (see
@@ -82,11 +84,11 @@ import java.util.concurrent.Executor;
  * Applications that declare multiple {@link CompanionDeviceService}-s should indicate the "primary"
  * service using "android.companion.PROPERTY_PRIMARY_COMPANION_DEVICE_SERVICE" service level
  * property.
- * <pre>{@code
- * <property
+ * <pre>
+ * &lt;property
  *       android:name="android.companion.PROPERTY_PRIMARY_COMPANION_DEVICE_SERVICE"
  *       android:value="true" />
- * }</pre>
+ * </pre>
  *
  * <p>
  * If the application declares multiple {@link CompanionDeviceService}-s, but does not indicate
@@ -166,8 +168,8 @@ public abstract class CompanionDeviceService extends Service {
      * @param messageId system assigned id of the message to be sent
      * @param associationId association id of the associated device
      * @param message message to be sent
-     * @hide
      */
+    @Hide
     @Deprecated
     public void onMessageDispatchedFromSystem(int messageId, int associationId,
             @NonNull byte[] message) {
@@ -198,8 +200,8 @@ public abstract class CompanionDeviceService extends Service {
      * @param messageId id of the message
      * @param associationId id of the associated device
      * @param message message received from the associated device
-     * @hide
      */
+    @Hide
     @Deprecated
     @RequiresPermission(android.Manifest.permission.DELIVER_COMPANION_MESSAGES)
     public final void dispatchMessageToSystem(int messageId, int associationId,
@@ -295,6 +297,19 @@ public abstract class CompanionDeviceService extends Service {
         // Do nothing. Companion apps can override this function.
     }
 
+    /**
+     * Called by the system when it requests an action for an association managed
+     * by this app.
+     * @param associationInfo The association for which the action is requested.
+     * @param request The specific request being requested
+     */
+    @MainThread
+    @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
+    public void onActionRequested(
+            @NonNull AssociationInfo associationInfo, @NonNull ActionRequest request) {
+        // Do nothing. Companion apps can override this function.
+    }
+
     @Nullable
     @Override
     public final IBinder onBind(@NonNull Intent intent) {
@@ -309,7 +324,6 @@ public abstract class CompanionDeviceService extends Service {
 
     /**
      * Used to track the state of Binder connection in CTS tests.
-     * @hide
      */
     @TestApi
     public void onBindCompanionDeviceService(@NonNull Intent intent) {
@@ -333,6 +347,15 @@ public abstract class CompanionDeviceService extends Service {
         public void onDevicePresenceEvent(DevicePresenceEvent event) {
             if (Flags.devicePresence()) {
                 mMainHandler.postAtFrontOfQueue(() -> mService.onDevicePresenceEvent(event));
+            }
+        }
+
+        @Override
+        public void onActionRequested(@NonNull AssociationInfo association,
+                 ActionRequest request) {
+            if (Flags.enableDataSync()) {
+                mMainHandler.postAtFrontOfQueue(
+                        () -> mService.onActionRequested(association, request));
             }
         }
     }

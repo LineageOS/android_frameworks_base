@@ -9,6 +9,7 @@ package {
     // to get the below license kinds:
     //   SPDX-license-identifier-Apache-2.0
     default_applicable_licenses: ["frameworks_base_license"],
+    default_team: "trendy_team_window_manager_other",
 }
 
 filegroup {
@@ -25,6 +26,7 @@ java_library {
     srcs: [":wmtests-support-sources"],
     static_libs: [
         "com.android.window.flags.window-aconfig-java",
+        "com.android.server.flags.services-aconfig-java",
         "kotlin-stdlib",
         "services.core",
     ],
@@ -33,6 +35,7 @@ java_library {
     },
     visibility: [
         "//frameworks/base/services/tests/wmtests",
+        "//frameworks/opt/car/services/builtInServices/tests",
         "//frameworks/opt/car/services/updatableServices/tests",
     ],
 }
@@ -46,6 +49,16 @@ filegroup {
     visibility: ["//visibility:private"],
 }
 
+// Protologtool doesn't pre-process Kotlin files, so string interning happens at runtime.
+// See b/317337621 for details.
+filegroup {
+    name: "wmtests-sources-kt",
+    srcs: ["src/**/*.kt"],
+    exclude_srcs: [":wmtests-support-sources"],
+    path: "src",
+    visibility: ["//visibility:private"],
+}
+
 java_genrule {
     name: "wmtests.protologsrc",
     srcs: [
@@ -53,7 +66,9 @@ java_genrule {
         ":protolog-impl",
         ":wmtests-sources",
     ],
-    tools: ["protologtool"],
+    tools: [
+        "protologtool",
+    ],
     cmd: "$(location protologtool) transform-protolog-calls " +
         "--protolog-class com.android.internal.protolog.ProtoLog " +
         "--loggroups-class com.android.internal.protolog.WmProtoLogGroups " +
@@ -70,18 +85,23 @@ java_genrule {
 android_test {
     name: "WmTests",
 
+    team: "trendy_team_window_manager_other",
+
     // We only want this apk build for tests.
     srcs: [
         ":wmtests-sources",
+        ":wmtests-sources-kt",
         "src/**/*.aidl",
     ],
 
     static_libs: [
+        "WmTestUtils",
         "CtsSurfaceValidatorLib",
         "android.view.inputmethod.flags-aconfig-java",
         "androidx.test.rules",
         "androidx.test.runner",
         "com.android.window.flags.window-aconfig-java",
+        "com.android.server.flags.services-aconfig-java",
         "flag-junit",
         "flickerlib",
         "frameworks-base-testutils",
@@ -169,6 +189,13 @@ test_module_config {
     include_annotations: ["android.platform.test.annotations.Presubmit"],
 }
 
+test_module_config {
+    name: "WmTests_SurfaceControlViewHostTests",
+    base: "WmTests",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.wm.SurfaceControlViewHostTests"],
+}
+
 // Auto generated section, don't update it manually
 
 test_module_config {
@@ -203,7 +230,6 @@ test_module_config {
         "com.android.server.wm.AppCompatCameraPolicyTest",
         "com.android.server.wm.AppCompatCameraRotationStateTests",
         "com.android.server.wm.AppCompatCameraStateSourceTests",
-        "com.android.server.wm.AppCompatCameraStateStrategyForPackageTests",
         "com.android.server.wm.AppCompatCameraStateStrategyForTaskTests",
         "com.android.server.wm.AppCompatConfigurationPersisterTest",
         "com.android.server.wm.AppCompatConfigurationTest",
@@ -269,7 +295,6 @@ test_module_config {
         "com.android.server.wm.FrameRateSelectionPriorityTests",
         "com.android.server.wm.HighRefreshRateDenylistTest",
         "com.android.server.wm.ImeInsetsSourceProviderTest",
-        "com.android.server.wm.InputMethodDialogWindowContextTest",
         "com.android.server.wm.InsetsPolicyTest",
         "com.android.server.wm.InsetsSourceProviderTest",
         "com.android.server.wm.InsetsStateControllerTest",
@@ -293,6 +318,7 @@ test_module_config {
         "com.android.server.wm.SafeActivityOptionsTest",
         "com.android.server.wm.ScreenshotTests",
         "com.android.server.wm.SensitiveContentPackagesTest",
+        "com.android.server.wm.SessionTest",
         "com.android.server.wm.SizeCompatTests",
         "com.android.server.wm.SplashScreenExceptionListTest",
         "com.android.server.wm.SurfaceAnimationRunnerTest",
@@ -337,7 +363,6 @@ test_module_config {
         "com.android.server.wm.WindowProcessControllerTests",
         "com.android.server.wm.WindowStateTests",
         "com.android.server.wm.WindowTokenTests",
-        "com.android.server.wm.WindowTracingLegacyTest",
         "com.android.server.wm.WindowTracingPerfettoTest",
         "com.android.server.wm.ZOrderingTests",
         "com.android.server.wm.testing.AssertTest",
@@ -350,62 +375,6 @@ test_module_config {
         "com.android.server.wm.utils.WindowStyleCacheTest",
         "com.android.server.wm.utils.WmDisplayCutoutTest",
     ],
-}
-
-test_module_config {
-    name: "WmTests-policy-DeferredKeyActionExecutorTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.DeferredKeyActionExecutorTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-KeyGestureEventTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.KeyGestureEventTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-KeyGestureEventTvTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.KeyGestureEventTvTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-PhoneWindowManagerTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.PhoneWindowManagerTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-PowerKeyGestureTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.PowerKeyGestureTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-SingleKeyGestureTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.SingleKeyGestureTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-StemKeyGestureTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.StemKeyGestureTests"],
-}
-
-test_module_config {
-    name: "WmTests-policy-WindowWakeUpPolicyTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.policy.WindowWakeUpPolicyTests"],
 }
 
 test_module_config {
@@ -539,13 +508,6 @@ test_module_config {
     base: "WmTests",
     test_suites: ["device-tests"],
     include_filters: ["com.android.server.wm.AppCompatCameraStateSourceTests"],
-}
-
-test_module_config {
-    name: "WmTests-wm-AppCompatCameraStateStrategyForPackageTests",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.wm.AppCompatCameraStateStrategyForPackageTests"],
 }
 
 test_module_config {
@@ -997,13 +959,6 @@ test_module_config {
 }
 
 test_module_config {
-    name: "WmTests-wm-InputMethodDialogWindowContextTest",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.wm.InputMethodDialogWindowContextTest"],
-}
-
-test_module_config {
     name: "WmTests-wm-InsetsPolicyTest",
     base: "WmTests",
     test_suites: ["device-tests"],
@@ -1162,6 +1117,13 @@ test_module_config {
     base: "WmTests",
     test_suites: ["device-tests"],
     include_filters: ["com.android.server.wm.SensitiveContentPackagesTest"],
+}
+
+test_module_config {
+    name: "WmTests-wm-SessionTest",
+    base: "WmTests",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.wm.SessionTest"],
 }
 
 test_module_config {
@@ -1470,13 +1432,6 @@ test_module_config {
     base: "WmTests",
     test_suites: ["device-tests"],
     include_filters: ["com.android.server.wm.WindowTokenTests"],
-}
-
-test_module_config {
-    name: "WmTests-wm-WindowTracingLegacyTest",
-    base: "WmTests",
-    test_suites: ["device-tests"],
-    include_filters: ["com.android.server.wm.WindowTracingLegacyTest"],
 }
 
 test_module_config {

@@ -31,26 +31,24 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.window.flags.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.common.pip.PipUtils;
 import com.android.wm.shell.pip2.PipSurfaceTransactionHelper;
 import com.android.wm.shell.shared.animation.Interpolators;
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTarget;
 
 /**
  * Animator that handles bounds animations for exit-via-expanding PIP.
  */
-public class PipExpandAnimator extends ValueAnimator {
+public class PipExpandAnimator extends PipAnimator {
     @NonNull
     private final SurfaceControl mLeash;
     private final SurfaceControl.Transaction mStartTransaction;
     private final SurfaceControl.Transaction mFinishTransaction;
     private final @Surface.Rotation int mRotation;
+    private final TaskLayerPropertyHandoverTarget mDesktopModeTaskLayerPropertyHandoverTarget;
     private final Boolean mIsPipInDesktopMode;
-
-    // optional callbacks for tracking animation start and end
-    @Nullable
-    private Runnable mAnimationStartCallback;
-    @Nullable private Runnable mAnimationEndCallback;
 
     private final Rect mBaseBounds = new Rect();
     private final Rect mStartBounds = new Rect();
@@ -62,6 +60,10 @@ public class PipExpandAnimator extends ValueAnimator {
 
     // Bounds updated by the evaluator as animator is running.
     private final Rect mAnimatedRect = new Rect();
+
+    private float mInitialScale;
+    private float mInitialPosX;
+    private float mInitialPosY;
 
     private PipSurfaceTransactionHelper.SurfaceControlTransactionFactory
             mSurfaceControlTransactionFactory;
@@ -92,6 +94,10 @@ public class PipExpandAnimator extends ValueAnimator {
                     mPipSurfaceTransactionHelper.round(mFinishTransaction, mLeash,
                             false /* applyCornerRadius */);
                 }
+                if (shouldHandOverCornerRadius()) {
+                    mDesktopModeTaskLayerPropertyHandoverTarget
+                            .setTaskCornerRadiusAndHandOver(mFinishTransaction);
+                }
             }
             if (mAnimationEndCallback != null) {
                 mAnimationEndCallback.run();
@@ -121,6 +127,7 @@ public class PipExpandAnimator extends ValueAnimator {
             @NonNull Rect endBounds,
             @Nullable Rect sourceRectHint,
             @Surface.Rotation int rotation,
+            @Nullable TaskLayerPropertyHandoverTarget desktopModeTaskLayerPropertyHandoverTarget,
             boolean isPipInDesktopMode) {
         mLeash = leash;
         mStartTransaction = startTransaction;
@@ -133,6 +140,7 @@ public class PipExpandAnimator extends ValueAnimator {
         mInsetEvaluator = new RectEvaluator(new Rect());
         mPipSurfaceTransactionHelper = pipSurfaceTransactionHelper;
         mRotation = rotation;
+        mDesktopModeTaskLayerPropertyHandoverTarget = desktopModeTaskLayerPropertyHandoverTarget;
         mIsPipInDesktopMode = isPipInDesktopMode;
 
         if (sourceRectHint == null || sourceRectHint.isEmpty()) {
@@ -152,33 +160,44 @@ public class PipExpandAnimator extends ValueAnimator {
                 mBaseBounds.bottom - mSourceRectHint.bottom
         );
 
+        mInitialScale = (float) mStartBounds.width() / mSourceRectHint.width();
+        mInitialPosX =
+                mStartBounds.left - (mSourceRectHint.left - mBaseBounds.left) * mInitialScale;
+        mInitialPosY = mStartBounds.top - (mSourceRectHint.top - mBaseBounds.top) * mInitialScale;
+
         mSurfaceControlTransactionFactory =
                 new PipSurfaceTransactionHelper.VsyncSurfaceControlTransactionFactory();
 
-        final int enterAnimationDuration = context.getResources()
-                .getInteger(R.integer.config_pipEnterAnimationDuration);
-        setDuration(enterAnimationDuration);
+        final int expandAnimationDuration = context.getResources()
+                .getInteger(isPipInDesktopMode
+                        ? R.integer.config_pipExitToDesktopAnimationDuration
+                        : R.integer.config_pipExitAnimationDuration);
+        setDuration(expandAnimationDuration);
 
         setObjectValues(startBounds, endBounds);
         setEvaluator(mRectEvaluator);
-        setInterpolator(Interpolators.FAST_OUT_SLOW_IN);
+        setInterpolator(isPipInDesktopMode
+                ? Interpolators.EMPHASIZED
+                : Interpolators.FAST_OUT_SLOW_IN);
         addListener(mAnimatorListener);
         addUpdateListener(mAnimatorUpdateListener);
-    }
-
-    public void setAnimationStartCallback(@NonNull Runnable runnable) {
-        mAnimationStartCallback = runnable;
-    }
-
-    public void setAnimationEndCallback(@NonNull Runnable runnable) {
-        mAnimationEndCallback = runnable;
     }
 
     private void onExpandAnimationUpdate(SurfaceControl.Transaction tx, float fraction) {
         Rect insets = getInsets(fraction);
         if (mRotation == Surface.ROTATION_0) {
-            mPipSurfaceTransactionHelper.scaleAndCrop(tx, mLeash, mSourceRectHint, mBaseBounds,
-                    mAnimatedRect, insets, false /* isInPipDirection */, fraction);
+            float scale = mInitialScale + (1.0f - mInitialScale) * fraction;
+            float posX = mInitialPosX + (mEndBounds.left - mInitialPosX) * fraction;
+            float posY = mInitialPosY + (mEndBounds.top - mInitialPosY) * fraction;
+
+            mAnimatedRect.set(mBaseBounds);
+            // we want to position the surface relative to the screen coordinates so offset the
+            // bounds to 0,0
+            mAnimatedRect.offsetTo(0, 0);
+            mAnimatedRect.inset(insets);
+            tx.setScale(mLeash, scale, scale)
+                    .setPosition(mLeash, posX, posY)
+                    .setCrop(mLeash, mAnimatedRect);
         } else {
             // Fixed rotation case.
             Rect start = mStartBounds;
@@ -196,10 +215,16 @@ public class PipExpandAnimator extends ValueAnimator {
                     mAnimatedRect, insets, degrees, x, y,
                     true /* isExpanding */, mRotation == ROTATION_90);
         }
-        // Apply round corner during the animation, it will be reset at the end if not in desktop
-        // windowing mode.
-        mPipSurfaceTransactionHelper.round(tx, mLeash, true /* applyCornerRadius */)
-                .shadow(tx, mLeash, false /* applyShadowRadius */);
+        // Apply round corner during the animation. It animates the rounded corner for tasks in
+        // desktop mode if needed.
+        if (shouldHandOverCornerRadius()) {
+            mPipSurfaceTransactionHelper.round(
+                    tx, mLeash, mDesktopModeTaskLayerPropertyHandoverTarget.getTargetCornerRadius(),
+                    fraction);
+        } else {
+            mPipSurfaceTransactionHelper.round(tx, mLeash, true /* applyCornerRadius */);
+        }
+        mPipSurfaceTransactionHelper.shadow(tx, mLeash, false /* applyShadowRadius */);
     }
 
     private Rect getInsets(float fraction) {
@@ -212,5 +237,10 @@ public class PipExpandAnimator extends ValueAnimator {
     void setSurfaceControlTransactionFactory(
             @NonNull PipSurfaceTransactionHelper.SurfaceControlTransactionFactory factory) {
         mSurfaceControlTransactionFactory = factory;
+    }
+
+    private boolean shouldHandOverCornerRadius() {
+        return Flags.enableRectMaximizedWindows() && mIsPipInDesktopMode
+                && mDesktopModeTaskLayerPropertyHandoverTarget != null;
     }
 }

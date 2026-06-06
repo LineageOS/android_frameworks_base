@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,8 +36,6 @@ import java.util.Arrays;
 /**
  * Contains information elements for a GSM or UMTS ETWS (Earthquake and Tsunami Warning
  * System) warning notification. Supported values for each element are defined in 3GPP TS 23.041.
- *
- * {@hide}
  */
 @SystemApi
 public final class SmsCbEtwsInfo implements Parcelable {
@@ -59,7 +58,7 @@ public final class SmsCbEtwsInfo implements Parcelable {
     /** Unknown ETWS warning type. */
     public static final int ETWS_WARNING_TYPE_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"ETWS_WARNING_TYPE_"},
             value = {

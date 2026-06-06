@@ -17,6 +17,7 @@
 package android.service.voice;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -35,8 +36,6 @@ import java.lang.annotation.RetentionPolicy;
  * from Dsp hotword detection, software hotword detection and {@link HotwordDetectionService}, the
  * system will send {@link HotwordDetectionServiceFailure} which contains the error code, error
  * message and the suggested action to help the assistant application to take the next action.
- *
- * @hide
  */
 @SystemApi
 public final class HotwordDetectionServiceFailure implements Parcelable {
@@ -86,9 +85,7 @@ public final class HotwordDetectionServiceFailure implements Parcelable {
     @FlaggedApi(Flags.FLAG_ALLOW_TRAINING_DATA_EGRESS_FROM_HDS)
     public static final int ERROR_CODE_SHUTDOWN_HDS_ON_VOICE_ACTIVATION_OP_DISABLED = 10;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"ERROR_CODE_"}, value = {
             ERROR_CODE_UNKNOWN,
             ERROR_CODE_BIND_FAILURE,
@@ -106,9 +103,6 @@ public final class HotwordDetectionServiceFailure implements Parcelable {
     private int mErrorCode = ERROR_CODE_UNKNOWN;
     private String mErrorMessage = "Unknown";
 
-    /**
-     * @hide
-     */
     @TestApi
     public HotwordDetectionServiceFailure(int errorCode, @NonNull String errorMessage) {
         if (TextUtils.isEmpty(errorMessage)) {

@@ -16,6 +16,8 @@
 
 package android.opengl;
 
+import android.annotation.Hide;
+
 import java.io.IOException;
 import java.io.Writer;
 
@@ -314,8 +316,8 @@ class EGLLogWrapper implements EGL11 {
         checkError();
         return result;
     }
-    
-    /** @hide **/
+
+    @Hide
     public boolean eglReleaseThread() {
         begin("eglReleaseThread");
         end();

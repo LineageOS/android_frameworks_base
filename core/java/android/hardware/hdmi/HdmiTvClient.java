@@ -32,8 +32,6 @@ import java.util.List;
  * which acts as TV/Display.
  *
  * <p>HdmiTvClient provides methods that manage, interact with other devices on the CEC bus.
- *
- * @hide
  */
 @SystemApi
 public final class HdmiTvClient extends HdmiClient {
@@ -77,7 +75,7 @@ public final class HdmiTvClient extends HdmiClient {
      *
      * @param logicalAddress logical address of the device to select
      * @param callback callback to get the result with
-     * @throws {@link IllegalArgumentException} if the {@code callback} is null
+     * @throws IllegalArgumentException if the {@code callback} is null
      * @deprecated Please use {@link HdmiClient#selectDevice} instead.
      */
     @Deprecated
@@ -106,7 +104,7 @@ public final class HdmiTvClient extends HdmiClient {
      *
      * @param portId HDMI port to select
      * @param callback callback to get the result with
-     * @throws {@link IllegalArgumentException} if the {@code callback} is null
+     * @throws IllegalArgumentException if the {@code callback} is null
      */
     public void portSelect(int portId, @NonNull SelectCallback callback) {
         if (callback == null) {
@@ -178,7 +176,7 @@ public final class HdmiTvClient extends HdmiClient {
      *
      * @param enabled set to {@code true} to enable the mode; otherwise {@code false}
      * @param callback callback to get the result with
-     * @throws {@link IllegalArgumentException} if the {@code callback} is null
+     * @throws IllegalArgumentException if the {@code callback} is null
      */
     public void setSystemAudioMode(boolean enabled, SelectCallback callback) {
         try {

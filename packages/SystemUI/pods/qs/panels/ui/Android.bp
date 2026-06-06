@@ -1,0 +1,140 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
+}
+
+android_library {
+    name: "com.android.systemui.qs.panels.ui_api",
+    defaults: ["sysui_api"],
+    package_name: "com.android.systemui.qs.panels.ui.api",
+    static_libs: [
+        "androidx.compose.runtime_runtime",
+    ],
+    libs: [
+        // go/keep-sorted start
+        "PlatformComposeCore",
+        "SystemUI-res",
+        "androidx.annotation_annotation",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime-annotation",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "com.android.systemui.common.ui.icons_api",
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui.qs.panels.shared_api",
+        // go/keep-sorted end
+    ],
+}
+
+android_library {
+    name: "com.android.systemui.qs.panels.ui_main",
+    package_name: "com.android.systemui.qs.panels.ui",
+    defaults: ["sysui_main"],
+    static_libs: [
+        // go/keep-sorted start
+        "PlatformComposeCore",
+        "SystemUI-res",
+        "androidx.compose.animation_animation",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.compose.ui_ui-util",
+        "androidx.lifecycle_lifecycle-common",
+        "com.android.systemui.common.ui.compose.gestures_api",
+        "com.android.systemui.common.ui.icons_api",
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui.qs.panels.domain_api",
+        "com.android.systemui.qs.panels.shared_api",
+        "com.android.systemui.qs.panels.ui_api",
+        "kotlinx_coroutines",
+        "msdl",
+        // go/keep-sorted end
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.qs.panels.ui_dagger",
+    defaults: ["sysui_dagger"],
+    static_libs: [
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui.qs.panels.ui_api",
+        "com.android.systemui.qs.panels.ui_main",
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.qs.panels.ui_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui.qs.panels.data_api",
+        "com.android.systemui.qs.panels.domain_api",
+        "com.android.systemui.qs.panels.shared_api",
+        "com.android.systemui.qs.panels.ui_api",
+        "com.android.systemui.qs.panels.ui_main",
+        "junit",
+        "kotlinx_coroutines",
+    ],
+    // TODO: This transitive export is a temporary compatibility bridge.
+    // Legacy tests inside the monolith (SystemUI-tests) directly instantiate
+    // private classes from this pod. Ideally, those monolithic tests should be refactored
+    // to use Proper Fakes so we can stop exporting this private implementation.
+    exported_static_libs: [
+        "com.android.systemui.qs.panels.ui_main",
+    ],
+}
+
+android_library {
+    name: "com.android.systemui.qs.panels.ui_preview",
+    package_name: "com.android.systemui.qs.panels.ui.preview",
+    defaults: ["sysui_preview"],
+    static_libs: [
+        // go/keep-sorted start
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-unit",
+        "com.android.systemui.lifecycle_api",
+        "com.android.systemui.qs.panels.shared_api",
+        "com.android.systemui.qs.panels.ui_api",
+        "com.android.systemui.qs.panels.ui_main",
+        // go/keep-sorted end
+    ],
+    visibility: [
+        "//vendor:__subpackages__",
+    ],
+}
+
+filegroup {
+    name: "com.android.systemui.qs.panels.ui_fixtureFiles",
+    defaults: ["sysui_fixtureFiles"],
+}

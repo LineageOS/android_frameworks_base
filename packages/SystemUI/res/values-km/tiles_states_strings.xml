@@ -181,11 +181,6 @@
     <item msgid="146088982397753810">"បិទ"</item>
     <item msgid="460891964396502657">"បើក"</item>
   </string-array>
-  <string-array name="tile_states_dream">
-    <item msgid="6184819793571079513">"មិនមានទេ"</item>
-    <item msgid="8014986104355098744">"បិទ"</item>
-    <item msgid="5966994759929723339">"បើក"</item>
-  </string-array>
   <string-array name="tile_states_font_scaling">
     <item msgid="3173069902082305985">"មិនមានទេ"</item>
     <item msgid="2478289035899842865">"បិទ"</item>
@@ -205,5 +200,15 @@
     <item msgid="6253480000354287321">"មិនមានទេ"</item>
     <item msgid="6641673879029894995">"បិទ"</item>
     <item msgid="5806682401126108403">"បើក"</item>
+  </string-array>
+  <string-array name="tile_states_battery_charging">
+    <item msgid="7997022271404074195">"មិនអាចប្រើបាន"</item>
+    <item msgid="9200787142547749446">"បិទ"</item>
+    <item msgid="1965665798398064399">"បើក"</item>
+  </string-array>
+  <string-array name="tile_states_ime">
+    <item msgid="6561817736237563385">"មិនមានទេ"</item>
+    <item msgid="1066087104657394367">"បិទ"</item>
+    <item msgid="176718350035680369">"បើក"</item>
   </string-array>
 </resources>

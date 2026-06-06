@@ -16,6 +16,7 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.Activity;
 import android.os.RemoteException;
@@ -36,7 +37,7 @@ public final class FillCallback {
     private final int mRequestId;
     private boolean mCalled;
 
-    /** @hide */
+    @Hide
     public FillCallback(IFillCallback callback, int requestId) {
         mCallback = callback;
         mRequestId = requestId;

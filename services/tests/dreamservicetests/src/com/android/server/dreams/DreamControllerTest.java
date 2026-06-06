@@ -18,13 +18,16 @@ package com.android.server.dreams;
 
 import static android.os.PowerManager.USER_ACTIVITY_EVENT_OTHER;
 import static android.os.PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS;
-
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_TEST_REQUESTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
@@ -32,11 +35,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityTaskManager;
+import android.app.IAppTask;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.ServiceConnection;
 import android.content.res.Resources;
 import android.os.Binder;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.IPowerManager;
@@ -44,12 +49,15 @@ import android.os.IRemoteCallback;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.test.TestLooper;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.dreams.DreamService;
 import android.service.dreams.IDreamService;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -84,6 +92,9 @@ public class DreamControllerTest {
     private ArgumentCaptor<IBinder.DeathRecipient> mDeathRecipientCaptor;
     @Captor
     private ArgumentCaptor<IRemoteCallback> mRemoteCallbackCaptor;
+
+    @Rule
+    public SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private final TestLooper mLooper = new TestLooper();
     private final Handler mHandler = new Handler(mLooper.getLooper());
@@ -121,7 +132,7 @@ public class DreamControllerTest {
     public void startDream_attachOnServiceConnected() throws RemoteException {
         // Call dream controller to start dreaming.
         mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, mOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
 
         // Mock service connected.
         final ServiceConnection serviceConnection = captureServiceConnection();
@@ -134,17 +145,23 @@ public class DreamControllerTest {
     }
 
     @Test
-    public void startDream_dreamListenerNotified() {
+    public void startDream_dreamListenerNotified() throws RemoteException {
         // Call dream controller to start dreaming.
         mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, mOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
 
         // Mock service connected.
         final ServiceConnection serviceConnection = captureServiceConnection();
         serviceConnection.onServiceConnected(mDreamName, mIBinder);
         mLooper.dispatchAll();
 
-        // Verify that dream service is called to attach.
+        // Mock dream started callback.
+        verify(mIDreamService).attach(eq(mToken), eq(false), eq(false),
+                mRemoteCallbackCaptor.capture());
+        mRemoteCallbackCaptor.getValue().sendResult(null);
+        mLooper.dispatchAll();
+
+        // Verify that dream listener is notified.
         verify(mListener).onDreamStarted(any());
     }
 
@@ -152,23 +169,23 @@ public class DreamControllerTest {
     public void stopDream_dreamListenerNotified() {
         // Start dream.
         mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, mOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
         captureServiceConnection().onServiceConnected(mDreamName, mIBinder);
         mLooper.dispatchAll();
 
         // Stop dream.
-        mDreamController.stopDream(true /*immediate*/, "test stop dream" /*reason*/);
+        mDreamController.stopDream(true /*immediate*/, DREAM_STOP_REASON_POWER_MANAGER_REQUESTED);
         mLooper.dispatchAll();
 
         // Verify that dream service is called to detach.
-        verify(mListener).onDreamStopped(any());
+        verify(mListener).onDreamStopped(any(), eq(DREAM_STOP_REASON_POWER_MANAGER_REQUESTED));
     }
 
     @Test
     public void startDream_attachOnServiceConnectedInPreviewMode() throws RemoteException {
         // Call dream controller to start dreaming.
         mDreamController.startDream(mToken, mDreamName, true /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, mOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
 
         // Mock service connected.
         final ServiceConnection serviceConnection = captureServiceConnection();
@@ -185,7 +202,7 @@ public class DreamControllerTest {
             throws RemoteException {
         // Start first dream.
         mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, mOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
         captureServiceConnection().onServiceConnected(mDreamName, mIBinder);
         mLooper.dispatchAll();
         clearInvocations(mContext);
@@ -201,7 +218,7 @@ public class DreamControllerTest {
 
         // Start second dream.
         mDreamController.startDream(newToken, newDreamName, false /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, newOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, newOverlayName, DREAM_START_REASON_TEST_REQUESTED);
         captureServiceConnection().onServiceConnected(newDreamName, newBinder);
         mLooper.dispatchAll();
 
@@ -219,12 +236,12 @@ public class DreamControllerTest {
     public void stopDream_detachFromService() throws RemoteException {
         // Start dream.
         mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, mOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
         captureServiceConnection().onServiceConnected(mDreamName, mIBinder);
         mLooper.dispatchAll();
 
         // Stop dream.
-        mDreamController.stopDream(true /*immediate*/, "test stop dream" /*reason*/);
+        mDreamController.stopDream(true /*immediate*/, DREAM_STOP_REASON_POWER_MANAGER_REQUESTED);
 
         // Verify that dream service is called to detach.
         verify(mIDreamService).detach();
@@ -240,7 +257,7 @@ public class DreamControllerTest {
 
         // Start dream.
         mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, mOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
         ServiceConnection serviceConnection = captureServiceConnection();
         serviceConnection.onServiceConnected(mDreamName, mIBinder);
         mLooper.dispatchAll();
@@ -265,7 +282,7 @@ public class DreamControllerTest {
 
         // Start dream.
         mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, mOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
         captureServiceConnection().onServiceConnected(mDreamName, mIBinder);
         mLooper.dispatchAll();
 
@@ -282,7 +299,7 @@ public class DreamControllerTest {
     @Test
     public void setDreamIsObscured_true_dreamIsNotFrontmost() {
         mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, mOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
 
         mDreamController.setDreamIsObscured(true);
         assertFalse(mDreamController.dreamIsFrontmost());
@@ -291,7 +308,7 @@ public class DreamControllerTest {
     @Test
     public void setDreamIsObscured_false_dreamIsFrontmost() {
         mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, mOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
 
         mDreamController.setDreamIsObscured(false);
         assertTrue(mDreamController.dreamIsFrontmost());
@@ -307,9 +324,71 @@ public class DreamControllerTest {
     @Test
     public void startDream_dreamIsFrontmost() {
         mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
-                0 /*userId*/, null /*wakeLock*/, mOverlayName, "test" /*reason*/);
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
 
         assertTrue(mDreamController.dreamIsFrontmost());
+    }
+
+    @Test
+    public void startDream_attachReturnsError_stopsDream() throws RemoteException {
+        // Call dream controller to start dreaming.
+        mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
+
+        // Mock service connected.
+        final ServiceConnection serviceConnection = captureServiceConnection();
+        serviceConnection.onServiceConnected(mDreamName, mIBinder);
+        mLooper.dispatchAll();
+
+        // Verify that dream service is called to attach.
+        verify(mIDreamService).attach(eq(mToken), eq(false) /*doze*/,
+                eq(false) /*preview*/, mRemoteCallbackCaptor.capture());
+
+        // Mock attach returning an error.
+        final Bundle bundle = new Bundle();
+        bundle.putBoolean(DreamService.BUNDLE_KEY_ATTACH_ERROR, true);
+        mRemoteCallbackCaptor.getValue().sendResult(bundle);
+        mLooper.dispatchAll();
+
+        // Verify that the dream is stopped.
+        verify(mIDreamService).detach();
+        verify(mListener).onDreamStopped(any(), eq(DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED));
+        verify(mListener, never()).onDreamStarted(any());
+    }
+
+    @Test
+    public void setDreamAppTask_noCurrentDream_doesNotCrash() throws RemoteException {
+        // Ensure no current dream
+        mDreamController.stopDream(true /*immediate*/, DREAM_STOP_REASON_POWER_MANAGER_REQUESTED);
+
+        final IAppTask appTask = mock(IAppTask.class);
+        final Binder token = new Binder();
+
+        // This should not crash
+        mDreamController.setDreamAppTask(token, appTask);
+
+        // Verify task is finished
+        verify(appTask).finishAndRemoveTask();
+    }
+
+    @Test
+    public void stopDream_finishesDreamActivity() throws RemoteException {
+        // Start dream.
+        mDreamController.startDream(mToken, mDreamName, false /*isPreview*/, false /*doze*/,
+                0 /*userId*/, null /*wakeLock*/, mOverlayName, DREAM_START_REASON_TEST_REQUESTED);
+        captureServiceConnection().onServiceConnected(mDreamName, mIBinder);
+        mLooper.dispatchAll();
+
+        // Set the dream app task.
+        final IAppTask appTask = mock(IAppTask.class);
+        mDreamController.setDreamAppTask(mToken, appTask);
+
+        // Stop dream.
+        mDreamController.stopDream(true /*immediate*/, DREAM_STOP_REASON_POWER_MANAGER_REQUESTED);
+        mLooper.dispatchAll();
+
+        // Verify that the dream activity is finished.
+        verify(appTask).finishAndRemoveTask();
     }
 
     private ServiceConnection captureServiceConnection() {

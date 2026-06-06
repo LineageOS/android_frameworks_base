@@ -27,6 +27,8 @@ import android.view.WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE
 import android.window.WindowContext
 import android.window.WindowProvider.KEY_REPARENT_TO_DEFAULT_DISPLAY_WITH_DISPLAY_REMOVAL
 import com.android.app.tracing.TrackGroupUtils.trackGroup
+import com.android.internal.util.EmergencyAffordanceManager
+import com.android.internal.util.ScreenshotHelper
 import com.android.systemui.CoreStartable
 import com.android.systemui.common.ui.ConfigurationState
 import com.android.systemui.common.ui.ConfigurationStateImpl
@@ -37,7 +39,11 @@ import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractorI
 import com.android.systemui.common.ui.view.ChoreographerUtils
 import com.android.systemui.common.ui.view.ChoreographerUtilsImpl
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.display.data.repository.DisplayTypeRepository
+import com.android.systemui.display.data.repository.ShadeDisplayTypeRepository
+import com.android.systemui.display.domain.interactor.DisplayTypeInteractor
+import com.android.systemui.keyevent.domain.interactor.SysUIKeyEventHandler
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.LogBufferFactory
 import com.android.systemui.res.R
@@ -51,7 +57,6 @@ import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
 import com.android.systemui.shade.domain.interactor.ShadeDisplaysDialogInteractor
 import com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractor
 import com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractorImpl
-import com.android.systemui.shade.shared.flag.ShadeWindowGoesAround
 import com.android.systemui.statusbar.notification.stack.NotificationStackRebindingHider
 import com.android.systemui.statusbar.notification.stack.NotificationStackRebindingHiderImpl
 import com.android.systemui.statusbar.phone.ConfigurationControllerImpl
@@ -65,8 +70,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap
-import javax.inject.Provider
 import javax.inject.Qualifier
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -93,17 +98,9 @@ object ShadeDisplayAwareModule {
         context: Context,
         @ShadeDisplayAware shadeContextBuildOptions: Bundle?,
     ): Context {
-        return if (ShadeWindowGoesAround.isEnabled) {
-            context
-                .createWindowContext(
-                    context.display,
-                    TYPE_NOTIFICATION_SHADE,
-                    shadeContextBuildOptions,
-                )
-                .apply { setTheme(R.style.Theme_SystemUI) }
-        } else {
-            context
-        }
+        return context
+            .createWindowContext(context.display, TYPE_NOTIFICATION_SHADE, shadeContextBuildOptions)
+            .apply { setTheme(R.style.Theme_SystemUI) }
     }
 
     @Provides
@@ -118,7 +115,6 @@ object ShadeDisplayAwareModule {
     @ShadeDisplayAware
     @SysUISingleton
     fun provideShadeDisplayAwareWindowContext(@ShadeDisplayAware context: Context): WindowContext {
-        ShadeWindowGoesAround.isUnexpectedlyInLegacyMode()
         // We rely on the fact context is a WindowContext as the API to reparent windows is only
         // available there.
         return (context as? WindowContext)
@@ -138,15 +134,10 @@ object ShadeDisplayAwareModule {
     @ShadeDisplayAware
     @SysUISingleton
     fun provideShadeWindowManager(
-        defaultWindowManager: WindowManager,
         @ShadeDisplayAware context: Context,
         windowManagerProvider: WindowManagerProvider,
     ): WindowManager {
-        return if (ShadeWindowGoesAround.isEnabled) {
-            windowManagerProvider.getWindowManager(context)
-        } else {
-            defaultWindowManager
-        }
+        return windowManagerProvider.getWindowManager(context)
     }
 
     @Provides
@@ -169,22 +160,16 @@ object ShadeDisplayAwareModule {
     fun provideShadeWindowConfigurationController(
         @ShadeDisplayAware shadeContext: Context,
         factory: ConfigurationControllerImpl.Factory,
-        @Main globalConfigController: ConfigurationController,
     ): ConfigurationController {
-        return if (ShadeWindowGoesAround.isEnabled) {
-            factory.create(shadeContext)
-        } else {
-            globalConfigController
-        }
+        return factory.create(shadeContext)
     }
 
     @Provides
     @ShadeDisplayAware
     @SysUISingleton
-    fun provideShadeWindowConfigurationForwarder(
+    fun provideConfigurationForwarder(
         @ShadeDisplayAware shadeConfigurationController: ConfigurationController
     ): ConfigurationForwarder {
-        ShadeWindowGoesAround.isUnexpectedlyInLegacyMode()
         return shadeConfigurationController
     }
 
@@ -195,13 +180,9 @@ object ShadeDisplayAwareModule {
         factory: ConfigurationStateImpl.Factory,
         @ShadeDisplayAware configurationController: ConfigurationController,
         @ShadeDisplayAware context: Context,
-        @Main configurationState: ConfigurationState,
     ): ConfigurationState {
-        return if (ShadeWindowGoesAround.isEnabled) {
-            factory.create(context, configurationController)
-        } else {
-            configurationState
-        }
+
+        return factory.create(context, configurationController)
     }
 
     @SysUISingleton
@@ -222,27 +203,18 @@ object ShadeDisplayAwareModule {
         factory: ConfigurationRepositoryImpl.Factory,
         @ShadeDisplayAware configurationController: ConfigurationController,
         @ShadeDisplayAware context: Context,
-        @Main globalConfigurationRepository: ConfigurationRepository,
+        @Application applicationScope: CoroutineScope,
     ): ConfigurationRepository {
-        return if (ShadeWindowGoesAround.isEnabled) {
-            factory.create(context, configurationController)
-        } else {
-            globalConfigurationRepository
-        }
+        return factory.create(context, configurationController, applicationScope)
     }
 
     @SysUISingleton
     @Provides
     @ShadeDisplayAware
     fun provideShadeAwareConfigurationInteractor(
-        @ShadeDisplayAware configurationRepository: ConfigurationRepository,
-        @Main configurationInteractor: ConfigurationInteractor,
+        @ShadeDisplayAware configurationRepository: ConfigurationRepository
     ): ConfigurationInteractor {
-        return if (ShadeWindowGoesAround.isEnabled) {
-            ConfigurationInteractorImpl(configurationRepository)
-        } else {
-            configurationInteractor
-        }
+        return ConfigurationInteractorImpl(configurationRepository)
     }
 
     @SysUISingleton
@@ -250,7 +222,6 @@ object ShadeDisplayAwareModule {
     fun provideShadePositionRepository(
         impl: MutableShadeDisplaysRepository
     ): ShadeDisplaysRepository {
-        ShadeWindowGoesAround.isUnexpectedlyInLegacyMode()
         return impl
     }
 
@@ -259,7 +230,6 @@ object ShadeDisplayAwareModule {
     fun provideMutableShadePositionRepository(
         impl: ShadeDisplaysRepositoryImpl
     ): MutableShadeDisplaysRepository {
-        ShadeWindowGoesAround.isUnexpectedlyInLegacyMode()
         return impl
     }
 
@@ -273,27 +243,13 @@ object ShadeDisplayAwareModule {
     @IntoMap
     @ClassKey(ShadeDialogContextInteractor::class)
     fun provideShadeDialogContextInteractorCoreStartable(
-        impl: Provider<ShadeDialogContextInteractorImpl>
-    ): CoreStartable {
-        return if (ShadeWindowGoesAround.isEnabled) {
-            impl.get()
-        } else {
-            CoreStartable.NOP
-        }
-    }
+        impl: ShadeDialogContextInteractorImpl
+    ): CoreStartable = impl
 
     @Provides
     @IntoMap
     @ClassKey(ShadePrimaryDisplayCommand::class)
-    fun provideShadePrimaryDisplayCommand(
-        impl: Provider<ShadePrimaryDisplayCommand>
-    ): CoreStartable {
-        return if (ShadeWindowGoesAround.isEnabled) {
-            impl.get()
-        } else {
-            CoreStartable.NOP
-        }
-    }
+    fun provideShadePrimaryDisplayCommand(impl: ShadePrimaryDisplayCommand): CoreStartable = impl
 
     /**
      * Provided for making classes easier to test. In tests, a custom method to wait for the next
@@ -322,14 +278,41 @@ object ShadeDisplayAwareModule {
     @Provides
     @IntoMap
     @ClassKey(ShadeDisplaysDialogInteractor::class)
-    fun provideShadeDisplayDialogInteractor(
-        impl: Provider<ShadeDisplaysDialogInteractor>
-    ): CoreStartable {
-        return if (ShadeWindowGoesAround.isEnabled) {
-            impl.get()
-        } else {
-            CoreStartable.NOP
-        }
+    fun provideShadeDisplayDialogInteractor(impl: ShadeDisplaysDialogInteractor): CoreStartable =
+        impl
+
+    @Provides
+    @ShadeDisplayAware
+    @SysUISingleton
+    fun provideShadeDisplayTypeRepository(
+        shadeDisplayTypeRepository: ShadeDisplayTypeRepository
+    ): DisplayTypeRepository {
+        return shadeDisplayTypeRepository
+    }
+
+    @Provides
+    @ShadeDisplayAware
+    @SysUISingleton
+    fun provideDisplayTypeInteractor(
+        @ShadeDisplayAware displayTypeRepository: DisplayTypeRepository
+    ): DisplayTypeInteractor {
+        return DisplayTypeInteractor(displayTypeRepository)
+    }
+
+    @Provides
+    @ShadeDisplayAware
+    @SysUISingleton
+    fun emergencyAffordanceManager(
+        @ShadeDisplayAware shadeContext: Context
+    ): EmergencyAffordanceManager {
+        return EmergencyAffordanceManager(shadeContext)
+    }
+
+    @Provides
+    @ShadeDisplayAware
+    @SysUISingleton
+    fun provideScreenshotHelper(@ShadeDisplayAware shadeContext: Context): ScreenshotHelper {
+        return ScreenshotHelper(shadeContext)
     }
 }
 
@@ -350,14 +333,8 @@ object ShadeDisplayAwareWithShadeWindowModule {
     @IntoMap
     @ClassKey(ShadeDisplaysInteractorImpl::class)
     fun provideShadeDisplaysInteractorCoreStartable(
-        impl: Provider<ShadeDisplaysInteractorImpl>
-    ): CoreStartable {
-        return if (ShadeWindowGoesAround.isEnabled) {
-            impl.get()
-        } else {
-            CoreStartable.NOP
-        }
-    }
+        impl: ShadeDisplaysInteractorImpl
+    ): CoreStartable = impl
 
     @Provides
     @SysUISingleton
@@ -399,6 +376,18 @@ object ShadeDisplayAwareWindowWithoutShadeModule {
             override val pendingDisplayId: StateFlow<Int> =
                 MutableStateFlow(Display.DEFAULT_DISPLAY)
         }
+
+    /**
+     * [QuickSettingsController] is needed by [SysUIKeyEventHandler] dependencies.
+     * [SysUIKeyEventHandler] is used from [ConnectedDisplayConstraintLayoutKeyguardPresentation],
+     * that seems to be injected also in the Wear sysui variant. Ideally Wear code should be
+     * restructured to remove this dep from their dagger graph, but in the meantime this allows the
+     * target to compile.
+     */
+    @Provides
+    @SysUISingleton
+    fun providesQuickSettingsControllerNoOp(): QuickSettingsController =
+        NoOpQuickSettingsController()
 }
 
 /**

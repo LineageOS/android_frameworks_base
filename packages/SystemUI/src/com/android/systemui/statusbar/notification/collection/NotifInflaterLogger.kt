@@ -24,7 +24,7 @@ import com.android.systemui.statusbar.notification.collection.inflation.NotifInf
 import com.android.systemui.statusbar.notification.logKey
 import javax.inject.Inject
 
-class NotifInflaterLogger @Inject constructor(@NotifInflationLog private val buffer: LogBuffer) {
+class NotifInflaterLogger @Inject constructor(@param:NotifInflationLog private val buffer: LogBuffer) {
     fun logInflatingViews(entry: NotificationEntry, params: Params) {
         buffer.log(
             TAG,

@@ -112,29 +112,10 @@ static jlong FontFamily_getFamilyReleaseFunc(CRITICAL_JNI_PARAMS) {
 }
 
 static bool addSkTypeface(NativeFamilyBuilder* builder, sk_sp<SkData>&& data, int ttcIndex,
-        jint weight, jint italic) {
-    FatVector<SkFontArguments::VariationPosition::Coordinate, 2> skVariation;
-    for (const auto& axis : builder->axes) {
-        skVariation.push_back({axis.axisTag, axis.value});
-    }
-
-    const size_t fontSize = data->size();
-    const void* fontPtr = data->data();
-    std::unique_ptr<SkStreamAsset> fontData(new SkMemoryStream(std::move(data)));
-
-    SkFontArguments args;
-    args.setCollectionIndex(ttcIndex);
-    args.setVariationDesignPosition({skVariation.data(), static_cast<int>(skVariation.size())});
-
-    sk_sp<SkTypeface> face = makeSkTypeface(std::move(fontData), args);
-    if (face == NULL) {
-        ALOGE("addFont failed to create font, invalid request");
-        builder->axes.clear();
-        return false;
-    }
+                          jint weight, jint italic) {
     std::shared_ptr<minikin::MinikinFont> minikinFont = std::make_shared<MinikinFontSkia>(
-            std::move(face), fonts::getNewSourceId(), fontPtr, fontSize, "", ttcIndex,
-            minikin::VariationSettings(builder->axes, false));
+            fonts::getNewSourceId(), "", ttcIndex, minikin::VariationSettings(builder->axes, false),
+            [data = std::move(data)]() { return data; });
     minikin::Font::Builder fontBuilder(minikinFont);
 
     if (weight != RESOLVE_BY_FONT_TABLE) {

@@ -16,6 +16,8 @@
 
 package com.android.wm.shell.common;
 
+import static android.view.Display.INVALID_DISPLAY;
+
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
 
 import static org.junit.Assert.assertEquals;
@@ -34,6 +36,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.res.Configuration;
+import android.graphics.PointF;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayTopology;
@@ -45,11 +49,11 @@ import android.view.Display;
 import android.view.DisplayAdjustments;
 import android.view.IDisplayWindowListener;
 import android.view.IWindowManager;
+import android.view.InsetsState;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import com.android.window.flags.Flags;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestSyncExecutor;
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState;
@@ -87,6 +91,8 @@ public class DisplayControllerTests extends ShellTestCase {
     private FakeDesktopState mDesktopState;
     private static final int DISPLAY_ID_0 = 0;
     private static final int DISPLAY_ID_1 = 1;
+    private static final String UNIQUE_DISPLAY_ID_0 = "uniqueId0";
+    private static final String UNIQUE_DISPLAY_ID_1 = "uniqueId1";
     private static final RectF DISPLAY_ABS_BOUNDS_0 = new RectF(10, 10, 20, 20);
     private static final RectF DISPLAY_ABS_BOUNDS_1 = new RectF(11, 11, 22, 22);
     private AutoCloseable mMocksInit = null;
@@ -115,6 +121,9 @@ public class DisplayControllerTests extends ShellTestCase {
                 new DisplayAdjustments(new Configuration()));
         when(mMockDisplay1.getDisplayId()).thenReturn(DISPLAY_ID_1);
         when(mDisplayManager.getDisplay(eq(DISPLAY_ID_1))).thenReturn(mMockDisplay1);
+
+        when(mDisplayManager.getDisplays()).thenReturn(
+                new Display[]{mMockDisplay0, mMockDisplay1});
 
         when(mDisplayManager.getDisplayTopology()).thenReturn(mMockTopology);
         doAnswer(invocation -> {
@@ -146,7 +155,6 @@ public class DisplayControllerTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_CONNECTED_DISPLAYS_WINDOW_DRAG)
     public void onInit_canEnterDesktopMode_registerListeners() throws RemoteException {
         mDesktopState.setCanEnterDesktopMode(true);
 
@@ -158,7 +166,6 @@ public class DisplayControllerTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_CONNECTED_DISPLAYS_WINDOW_DRAG)
     public void onInit_canNotEnterDesktopMode_onlyRegisterDisplayWindowListener()
             throws RemoteException {
         mDesktopState.setCanEnterDesktopMode(false);
@@ -171,7 +178,6 @@ public class DisplayControllerTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_CONNECTED_DISPLAYS_WINDOW_DRAG)
     public void addDisplayWindowListener_notifiesExistingDisplaysAndTopology() {
         mDesktopState.setCanEnterDesktopMode(true);
 
@@ -201,7 +207,6 @@ public class DisplayControllerTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_CONNECTED_DISPLAYS_WINDOW_DRAG)
     public void onDisplayTopologyChanged_updateDisplayLayout() throws RemoteException {
         mDesktopState.setCanEnterDesktopMode(true);
         mController.onInit();
@@ -217,7 +222,6 @@ public class DisplayControllerTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_CONNECTED_DISPLAYS_WINDOW_DRAG)
     public void onDisplayTopologyChanged_topologyBeforeDisplayAdded_appliesBoundsOnAdd()
             throws RemoteException {
         mDesktopState.setCanEnterDesktopMode(true);
@@ -237,7 +241,6 @@ public class DisplayControllerTests extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_CONNECTED_DISPLAYS_WINDOW_DRAG)
     public void onDisplayConfigurationChanged_reInitDisplayLayout()
             throws RemoteException {
         mDesktopState.setCanEnterDesktopMode(true);
@@ -267,5 +270,76 @@ public class DisplayControllerTests extends ShellTestCase {
         mDisplayContainerListener.onDesktopModeEligibleChanged(DISPLAY_ID_1);
 
         assertNotSame(initialLayout, mController.getDisplayLayout(DISPLAY_ID_1));
+    }
+
+    @Test
+    public void testGetDisplayByUniqueId_validUniqueId_returnsDisplay() {
+        int displayId0 = mController.getDisplayIdByUniqueIdBlocking(UNIQUE_DISPLAY_ID_0);
+        int displayId1 = mController.getDisplayIdByUniqueIdBlocking(UNIQUE_DISPLAY_ID_1);
+
+        assert (displayId0 == DISPLAY_ID_0);
+        assert (displayId1 == DISPLAY_ID_1);
+    }
+
+    @Test
+    public void testGetDisplayByUniqueId_invalidUniqueId_returnsInvalidDisplay() {
+        int displayId = mController.getDisplayIdByUniqueIdBlocking("invalidUniqueId");
+
+        assert (displayId == INVALID_DISPLAY);
+    }
+
+    @Test
+    public void testDisplayRelativeCalculations() {
+        mDesktopState.setCanEnterDesktopMode(true);
+        mController.onInit();
+        mCapturedTopologyListener.accept(mMockTopology);
+
+        PointF direction = new PointF(1f, 2f);
+        when(mMockTopology.calculateRelativeDirection(eq(DISPLAY_ID_0), eq(DISPLAY_ID_1),
+                any(), any())).thenReturn(direction);
+        assertEquals(direction, mController.getRelativeDisplayDirection(DISPLAY_ID_0, DISPLAY_ID_1,
+                null, null));
+
+        // distanceDp = 50. direction = (1, 2). length = sqrt(5).
+        // xDir = signum(1/sqrt(5)) = 1.
+        // returns (1 * 50, 0) = (50, 0)
+        PointF translation = mController.getRelativeTranslationDp(DISPLAY_ID_0, DISPLAY_ID_1,
+                null, null, 50f);
+        assertEquals(50f, translation.x, 0.01f);
+        assertEquals(0f, translation.y, 0.01f);
+
+        // DISPLAY_ID_0 context density is roughly 1.0 in tests by default if not specified.
+        // Let's verify what density we get.
+        PointF dpVector = new PointF(10f, 20f);
+        PointF pxVector = mController.convertDpVectorToPxVector(DISPLAY_ID_0, dpVector);
+        float density = mContext.getResources().getDisplayMetrics().density;
+        assertEquals(dpVector.x * density, pxVector.x, 0.01f);
+        assertEquals(dpVector.y * density, pxVector.y, 0.01f);
+
+        //  Test IllegalArgumentException from calculateRelativeDirection
+        when(mMockTopology.calculateRelativeDirection(eq(DISPLAY_ID_0), eq(DISPLAY_ID_1),
+                any(), any())).thenThrow(new IllegalArgumentException("Not in topology"));
+        translation = mController.getRelativeTranslationDp(DISPLAY_ID_0, DISPLAY_ID_1,
+                null, null, 50f);
+        assertEquals(50f, translation.x, 0.01f);
+        assertEquals(0f, translation.y, 0.01f);
+    }
+
+    @Test
+    public void onDisplayChangeRequested_sendNewInsetsStateWithRotation_updatesInsets() {
+        mController.onInit();
+        mController.addDisplayWindowListener(mListener);
+
+        // initially no display frame set
+        assertEquals(new Rect(0, 0, 0, 0),
+                mController.getInsetsState(DISPLAY_ID_0).getDisplayFrame());
+
+        final InsetsState endInsetsState = new InsetsState();
+        endInsetsState.setDisplayFrame(new Rect(0, 0, 100, 100));
+        mController.onDisplayChangeRequested(null, DISPLAY_ID_0, new Rect(0, 0, 100, 200),
+                new Rect(0, 0, 200, 100), 0, 1, endInsetsState, null);
+
+        assertEquals(new Rect(0, 0, 100, 100),
+                mController.getInsetsState(DISPLAY_ID_0).getDisplayFrame());
     }
 }

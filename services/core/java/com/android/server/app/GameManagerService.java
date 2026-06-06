@@ -19,7 +19,6 @@ package com.android.server.app;
 import static android.content.Intent.ACTION_PACKAGE_ADDED;
 import static android.content.Intent.ACTION_PACKAGE_REMOVED;
 import static android.content.Intent.EXTRA_REPLACING;
-import static android.server.app.Flags.gameDefaultFrameRate;
 
 import static com.android.internal.R.styleable.GameModeConfig_allowGameAngleDriver;
 import static com.android.internal.R.styleable.GameModeConfig_allowGameDownscaling;
@@ -31,6 +30,7 @@ import static com.android.server.wm.CompatScaleProvider.COMPAT_SCALE_MODE_GAME;
 
 import android.Manifest;
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -126,9 +126,8 @@ import java.util.Set;
  *
  * <p>Game service is a core service that monitors, coordinates game related features,
  * as well as collect metrics.</p>
- *
- * @hide
  */
+@Hide
 public final class GameManagerService extends IGameManagerService.Stub {
     public static final String TAG = "GameManagerService";
     // event strings used for logging
@@ -253,7 +252,7 @@ public final class GameManagerService extends IGameManagerService.Stub {
         if (mPackageManager.hasSystemFeature(PackageManager.FEATURE_GAME_SERVICE)) {
             mGameServiceController = new GameServiceController(
                     context, BackgroundThread.getExecutor(),
-                    new GameServiceProviderSelectorImpl(context.getResources(), mPackageManager),
+                    new GameServiceProviderSelectorImpl(context),
                     new GameServiceProviderInstanceFactoryImpl(context));
         } else {
             mGameServiceController = null;
@@ -632,7 +631,8 @@ public final class GameManagerService extends IGameManagerService.Stub {
                         array.recycle();
                     }
                 }
-            } catch (NameNotFoundException | XmlPullParserException | IOException ex) {
+            } catch (NameNotFoundException | XmlPullParserException | IOException
+                     | OutOfMemoryError ex) {
                 // set flag back to default values when parsing fails
                 mPerfModeOverridden = false;
                 mBatteryModeOverridden = false;
@@ -786,9 +786,7 @@ public final class GameManagerService extends IGameManagerService.Stub {
                 mFps = String.valueOf(config.getFpsOverride());
             }
 
-            /**
-             * @hide
-             */
+            @Hide
             public String toString() {
                 return "[Game Mode:" + mGameMode + ",Scaling:" + mScaling + ",Use Angle:"
                         + mUseAngle + ",Fps:" + mFps + ",Loading Boost Duration:"
@@ -967,9 +965,8 @@ public final class GameManagerService extends IGameManagerService.Stub {
 
     /**
      * SystemService lifecycle for GameService.
-     *
-     * @hide
      */
+    @Hide
     public static class Lifecycle extends SystemService {
         private GameManagerService mService;
 
@@ -1877,9 +1874,7 @@ public final class GameManagerService extends IGameManagerService.Stub {
         return listStrSb.toString();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     void updateConfigsForUser(@UserIdInt int userId, boolean checkGamePackage,
             String... packageNames) {
@@ -2027,9 +2022,7 @@ public final class GameManagerService extends IGameManagerService.Stub {
         return new ArrayList<>(packageSet);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public GamePackageConfiguration getConfig(String packageName, int userId) {
         GamePackageConfiguration overrideConfig = null;
         GamePackageConfiguration config;
@@ -2251,21 +2244,15 @@ public final class GameManagerService extends IGameManagerService.Stub {
     }
 
     private float getGameDefaultFrameRate(boolean isEnabled) {
-        float gameDefaultFrameRate = 0.0f;
-        if (gameDefaultFrameRate()) {
-            gameDefaultFrameRate = isEnabled ? mGameDefaultFrameRateValue : 0.0f;
-        }
-        return gameDefaultFrameRate;
+        return isEnabled ? mGameDefaultFrameRateValue : 0.0f;
     }
 
     @Override
     @EnforcePermission(Manifest.permission.MANAGE_GAME_MODE)
     public void toggleGameDefaultFrameRate(boolean isEnabled) {
         toggleGameDefaultFrameRate_enforcePermission();
-        if (gameDefaultFrameRate()) {
-            Slog.v(TAG, "toggleGameDefaultFrameRate : " + isEnabled);
-            this.toggleGameDefaultFrameRateUnchecked(isEnabled);
-        }
+        Slog.v(TAG, "toggleGameDefaultFrameRate : " + isEnabled);
+        this.toggleGameDefaultFrameRateUnchecked(isEnabled);
     }
 
     private void toggleGameDefaultFrameRateUnchecked(boolean isEnabled) {

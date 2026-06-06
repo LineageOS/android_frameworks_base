@@ -32,7 +32,9 @@
         android:paddingTop="16dp"
         android:paddingEnd="16dp"
         android:paddingBottom="16dp"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:focusable="true"
+        android:foreground="@drawable/media_metadata_foreground">
         <ImageView
             android:id="@+id/header_icon"
             android:layout_width="@dimen/media_output_dialog_header_album_icon_size"
@@ -46,10 +48,11 @@
             android:orientation="vertical">
             <ImageView
                 android:id="@+id/app_source_icon"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginBottom="7dp"
+                android:layout_width="@dimen/media_output_dialog_app_icon_size"
+                android:layout_height="@dimen/media_output_dialog_app_icon_size"
+                android:layout_marginBottom="@dimen/media_output_dialog_app_icon_bottom_margin"
                 android:gravity="center_vertical"
+                android:visibility="gone"
                 android:importantForAccessibility="no"/>
             <TextView
                 android:id="@+id/header_title"
@@ -58,8 +61,7 @@
                 android:ellipsize="end"
                 android:gravity="center_vertical"
                 android:maxLines="1"
-                android:textColor="?android:attr/textColorPrimary"
-                android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
+                android:fontFamily="variable-title-medium-emphasized"
                 android:textSize="16sp"/>
             <TextView
                 android:id="@+id/header_subtitle"
@@ -68,38 +70,62 @@
                 android:gravity="center_vertical"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="?android:attr/textColorSecondary"
-                android:fontFamily="@*android:string/config_bodyFontFamily"
+                android:fontFamily="variable-title-small"
                 android:textSize="14sp"/>
         </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/quick_access_shelf"
-        android:paddingHorizontal="@dimen/media_output_dialog_margin_horizontal"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:visibility="gone">
+        android:layout_height="wrap_content" >
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/audio_sharing"
-            style="@style/MediaOutput.Dialog.QuickAccessButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:layout_marginEnd="8dp"
-            android:text="@string/media_output_dialog_button_share_audio"
+        <ImageView
+            android:id="@+id/app_source_icon_small_screen_height"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:visibility="gone"
-            app:icon="@drawable/ic_bt_le_audio_sharing" />
+            android:layout_marginHorizontal="@dimen/media_output_dialog_margin_horizontal"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            android:importantForAccessibility="no"/>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/connect_device"
-            app:icon="@drawable/ic_add"
-            style="@style/MediaOutput.Dialog.QuickAccessButton"
-            android:layout_width="wrap_content"
+        <HorizontalScrollView
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/media_output_dialog_button_connect_device"
-            android:layout_marginBottom="8dp"/>
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:id="@+id/quick_access_shelf"
+                android:paddingHorizontal="@dimen/media_output_dialog_margin_horizontal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                android:clipChildren="false"
+                android:clipToPadding="false">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/audio_sharing"
+                    style="@style/MediaOutput.Dialog.QuickAccessButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:layout_marginEnd="8dp"
+                    android:text="@string/media_output_dialog_button_share_audio"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_bt_le_audio_sharing" />
+
+                <!-- Negative margin compensates for @dimen/focus_ring_tight_fit_padding -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/connect_device"
+                    app:icon="@drawable/ic_add"
+                    style="@style/MediaOutput.Dialog.QuickAccessButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/media_output_dialog_button_connect_device" />
+            </LinearLayout>
+        </HorizontalScrollView>
     </LinearLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -120,8 +146,9 @@
             app:layout_constraintHeight_max="@dimen/media_output_dialog_list_max_height"/>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <LinearLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/dialog_footer"
+        android:background="@drawable/media_output_dialog_footer_background"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingTop="4dp"
@@ -131,25 +158,72 @@
         android:orientation="horizontal"
         android:gravity="end">
 
+        <LinearLayout
+            android:id="@+id/warning_section"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            android:paddingTop="16dp"
+            android:visibility="gone"
+            android:orientation="vertical"
+            android:gravity="start">
+            <ImageView
+                android:id="@+id/ic_info_outline"
+                android:src="@drawable/ic_info_outline"
+                android:tint="@color/materialColorError"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="8dp"
+                android:importantForAccessibility="no"/>
+            <TextView
+                android:id="@+id/warning_text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="8dp"
+                android:paddingTop="8dp"
+                android:textColor="@color/materialColorError" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/warning_fix_button"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="8dp"
+                android:gravity="start|center_vertical"
+                android:paddingStart="0dp"
+                style="@style/MediaOutput.Dialog.FixPermissionsButton" />
+        </LinearLayout>
+
         <Button
             android:id="@+id/stop"
             style="@style/Widget.Dialog.Button.BorderButton"
+            android:fontFamily="variable-label-large"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/media_output_dialog_button_stop_casting"
             android:visibility="gone"/>
 
-        <Space
-            android:id="@+id/footer_spacer"
-            android:layout_weight="1"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"/>
-
         <Button
             android:id="@+id/done"
             style="@style/Widget.Dialog.Button"
+            android:fontFamily="variable-label-large"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/inline_done_button"/>
-    </LinearLayout>
+
+        <androidx.constraintlayout.helper.widget.Flow
+            android:id="@+id/flow_buttons"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/warning_section"
+            android:orientation="horizontal"
+            app:flow_wrapMode="chain"
+            app:constraint_referenced_ids="stop,done"
+            app:flow_horizontalBias="1.0"
+            app:flow_horizontalGap="@dimen/media_output_dialog_button_gap"
+            app:flow_horizontalStyle="packed"
+            app:flow_verticalAlign="center" />
+    </androidx.constraintlayout.widget.ConstraintLayout>
 </LinearLayout>

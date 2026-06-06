@@ -16,6 +16,7 @@
 
 package android.app.usage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -24,7 +25,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** @hide */
+@Hide
 public final class BroadcastResponseStatsList implements Parcelable {
     private List<BroadcastResponseStats> mBroadcastResponseStats;
 

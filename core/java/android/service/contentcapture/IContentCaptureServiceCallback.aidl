@@ -31,6 +31,7 @@ import java.util.List;
 oneway interface IContentCaptureServiceCallback {
     void setContentCaptureWhitelist(in List<String> packages, in List<ComponentName> activities);
     void setContentCaptureConditions(String packageName, in List<ContentCaptureCondition> conditions);
+    void setContentCaptureVersions(in Map packages, in Map activities);
     void disableSelf();
 
     // Logs aggregated content capture flush metrics to Statsd

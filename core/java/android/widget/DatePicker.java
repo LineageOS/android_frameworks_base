@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -93,7 +94,6 @@ public class DatePicker extends FrameLayout {
      * {@link android.widget.NumberPicker}s.
      *
      * @see #getMode()
-     * @hide Visible for testing only.
      */
     @TestApi
     public static final int MODE_SPINNER = 1;
@@ -103,12 +103,11 @@ public class DatePicker extends FrameLayout {
      * calendar.
      *
      * @see #getMode()
-     * @hide Visible for testing only.
      */
     @TestApi
     public static final int MODE_CALENDAR = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "MODE_" }, value = {
             MODE_SPINNER,
             MODE_CALENDAR
@@ -213,7 +212,6 @@ public class DatePicker extends FrameLayout {
      * @return the picker's presentation mode, one of {@link #MODE_CALENDAR} or
      *         {@link #MODE_SPINNER}
      * @attr ref android.R.styleable#DatePicker_datePickerMode
-     * @hide Visible for testing only.
      */
     @InspectableProperty(name = "datePickerMode", enumMapping = {
             @InspectableProperty.EnumEntry(value = MODE_SPINNER, name = "spinner"),
@@ -341,8 +339,8 @@ public class DatePicker extends FrameLayout {
      * Sets the callback that indicates the current date is valid.
      *
      * @param callback the callback, may be null
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setValidationCallback(@Nullable ValidationCallback callback) {
         mDelegate.setValidationCallback(callback);
@@ -362,13 +360,13 @@ public class DatePicker extends FrameLayout {
         return mDelegate.isEnabled();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean dispatchPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         return mDelegate.dispatchPopulateAccessibilityEvent(event);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         super.onPopulateAccessibilityEventInternal(event);
@@ -534,9 +532,8 @@ public class DatePicker extends FrameLayout {
      * A delegate interface that defined the public API of the DatePicker. Allows different
      * DatePicker implementations. This would need to be implemented by the DatePicker delegates
      * for the real behavior.
-     *
-     * @hide
      */
+    @Hide
     interface DatePickerDelegate {
         void init(int year, int monthOfYear, int dayOfMonth,
                   OnDateChangedListener onDateChangedListener);
@@ -807,9 +804,8 @@ public class DatePicker extends FrameLayout {
     /**
      * A callback interface for updating input validity when the date picker
      * when included into a dialog.
-     *
-     * @hide
      */
+    @Hide
     public interface ValidationCallback {
         void onValidationChanged(boolean valid);
     }

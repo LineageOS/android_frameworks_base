@@ -16,6 +16,7 @@
 
 package android.view.translation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -193,7 +194,7 @@ public final class ViewTranslationResponse implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ ViewTranslationResponse(@NonNull Parcel in) {

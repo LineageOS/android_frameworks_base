@@ -23,8 +23,6 @@ import android.os.Parcelable;
 /**
  * Information about current progress of full data backup
  * Used in {@link BackupObserver#onUpdate(String, BackupProgress)}
- *
- * @hide
  */
 @SystemApi
 public class BackupProgress implements Parcelable {

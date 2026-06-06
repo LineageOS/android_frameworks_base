@@ -17,19 +17,18 @@
 package com.android.systemui.statusbar.chips.call.ui.viewmodel
 
 import android.app.PendingIntent
-import android.content.ComponentName
 import android.content.Context
-import android.view.View
 import com.android.internal.jank.Cuj
 import com.android.internal.logging.InstanceId
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.ComposableControllerFactory
-import com.android.systemui.animation.DelegateTransitionAnimatorController
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.plugins.ActivityStarter
@@ -39,19 +38,20 @@ import com.android.systemui.statusbar.chips.StatusBarChipsLog
 import com.android.systemui.statusbar.chips.StatusBarChipsReturnAnimations
 import com.android.systemui.statusbar.chips.call.domain.interactor.CallChipInteractor
 import com.android.systemui.statusbar.chips.notification.domain.interactor.StatusBarNotificationChipsInteractor
+import com.android.systemui.statusbar.chips.ui.model.Chronometer
 import com.android.systemui.statusbar.chips.ui.model.ColorsModel
+import com.android.systemui.statusbar.chips.ui.model.EventTime
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
-import com.android.systemui.statusbar.chips.ui.view.ChipBackgroundContainer
+import com.android.systemui.statusbar.chips.ui.viewmodel.ChipTransitionHelper.Companion.TransitionAwareChipModel
+import com.android.systemui.statusbar.chips.ui.viewmodel.ChipTransitionHelper.Companion.TransitionState
+import com.android.systemui.statusbar.chips.ui.viewmodel.ChipTransitionHelper.Companion.buildTransitionManager
+import com.android.systemui.statusbar.chips.ui.viewmodel.ChipTransitionHelper.Companion.shouldChipBeHidden
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipViewModel
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipViewModel.Companion.createNotificationToggleClickBehavior
-import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipViewModel.Companion.createNotificationToggleClickListenerLegacy
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipViewModel.Companion.isShowingHeadsUpFromChipTap
 import com.android.systemui.statusbar.chips.uievents.StatusBarChipsUiEventLogger
-import com.android.systemui.statusbar.core.StatusBarConnectedDisplays
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi
-import com.android.systemui.statusbar.phone.ongoingcall.StatusBarChipsModernization
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallModel
 import com.android.systemui.util.time.SystemClock
 import javax.inject.Inject
@@ -61,8 +61,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.stateIn
 
 /** View model for the ongoing phone call chip shown in the status bar. */
@@ -84,6 +82,9 @@ constructor(
     /** The transition cookie used to register and unregister launch and return animations. */
     private val cookie =
         ActivityTransitionAnimator.TransitionCookie("${CallChipViewModel::class.java}")
+
+    /** The cross-container animation coordinator for the chip. */
+    private val expandable = Expandable.empty()
 
     /**
      * Used internally to determine when a launch or return animation is in progress, as these
@@ -124,25 +125,32 @@ constructor(
                     }
 
                     when (newState) {
-                        is OngoingCallModel.NoCall ->
-                            OngoingActivityChipModel.Inactive(
-                                transitionManager = getTransitionManager(newState)
-                            )
+                        is OngoingCallModel.NoCall -> {
+                            val transitionManager =
+                                buildTransitionManager(
+                                    chip = TransitionAwareChipModel.Inactive(cookie),
+                                    transitionState = newTransitionState,
+                                    updateTransitionState = { updatedState ->
+                                        transitionState.value = updatedState
+                                    },
+                                    scope = scope,
+                                    factory = transitionControllerFactory,
+                                    activityStarter = activityStarter,
+                                )
+                            transitionControllerFactory = transitionManager?.controllerFactory
+                            OngoingActivityChipModel.Inactive(transitionManager = transitionManager)
+                        }
 
-                        is OngoingCallModel.InCall ->
+                        is OngoingCallModel.InCall -> {
                             prepareChip(
-                                state = newState,
+                                oldState = oldState,
+                                newState = newState,
                                 headsUpState = headsUpState,
                                 systemClock = systemClock,
-                                isHidden =
-                                    shouldChipBeHidden(
-                                        oldState = oldState,
-                                        newState = newState,
-                                        oldTransitionState = oldTransitionState,
-                                        newTransitionState = newTransitionState,
-                                    ),
-                                transitionState = newTransitionState,
+                                oldTransitionState = oldTransitionState,
+                                newTransitionState = newTransitionState,
                             )
+                        }
                     }
                 }
                 .stateIn(
@@ -163,19 +171,12 @@ constructor(
                     when (callState) {
                         is OngoingCallModel.NoCall -> OngoingActivityChipModel.Inactive()
                         is OngoingCallModel.InCall -> {
-                            val useLegacyInactiveBehavior =
-                                callState.isAppVisible && !StatusBarCallChipUseIsHidden.isEnabled
-
-                            if (useLegacyInactiveBehavior) {
-                                OngoingActivityChipModel.Inactive()
-                            } else {
-                                prepareChip(
-                                    state = callState,
-                                    headsUpState = headsUpState,
-                                    systemClock = systemClock,
-                                    isHidden = callState.isAppVisible,
-                                )
-                            }
+                            prepareChip(
+                                oldState = null,
+                                newState = callState,
+                                headsUpState = headsUpState,
+                                systemClock = systemClock,
+                            )
                         }
                     }
                 }
@@ -203,46 +204,35 @@ constructor(
 
     /** Builds an [OngoingActivityChipModel] from all the relevant information. */
     private fun prepareChip(
-        state: OngoingCallModel.InCall,
+        oldState: OngoingCallModel?,
+        newState: OngoingCallModel.InCall,
         headsUpState: TopPinnedState,
         systemClock: SystemClock,
-        isHidden: Boolean,
-        transitionState: TransitionState = TransitionState.NoTransition,
+        oldTransitionState: TransitionState = TransitionState.NoTransition,
+        newTransitionState: TransitionState = TransitionState.NoTransition,
     ): OngoingActivityChipModel.Active {
-        val key = "$KEY_PREFIX${state.notificationKey}"
-        val contentDescription = getContentDescription(state.appName)
+        val key = "$KEY_PREFIX${newState.notificationKey}"
+        val contentDescription = getContentDescription(newState.appName)
         val icon =
-            if (state.notificationIconView != null) {
-                StatusBarConnectedDisplays.assertInLegacyMode()
-                OngoingActivityChipModel.ChipIcon.StatusBarView(
-                    state.notificationIconView,
-                    contentDescription,
-                )
-            } else if (StatusBarConnectedDisplays.isEnabled) {
-                OngoingActivityChipModel.ChipIcon.StatusBarNotificationIcon(
-                    state.notificationKey,
-                    contentDescription,
-                )
-            } else {
-                OngoingActivityChipModel.ChipIcon.SingleColorIcon(phoneIcon)
-            }
+            OngoingActivityChipModel.ChipIcon.StatusBarNotificationIcon(
+                newState.notificationKey,
+                contentDescription,
+            )
 
         val colors = ColorsModel.AccentThemed
-        val intent = state.intent
-        val instanceId = state.notificationInstanceId
+        val intent = newState.intent
+        val instanceId = newState.notificationInstanceId
 
-        // This block mimics OngoingCallController#updateChip.
         val content =
             when {
-                state.startTimeMs <= 0L -> {
+                newState.startTimeMs <= 0L -> {
                     // If the start time is invalid, don't show a timer and show just an icon.
                     // See b/192379214.
                     OngoingActivityChipModel.Content.IconOnly
                 }
-                PromotedNotificationUi.isEnabled &&
-                    headsUpState.isShowingHeadsUpFromChipTap(
-                        notificationKey = state.notificationKey
-                    ) -> {
+                headsUpState.isShowingHeadsUpFromChipTap(
+                    notificationKey = newState.notificationKey
+                ) -> {
                     // If the user tapped this chip to show the HUN, we want to just show the icon
                     // because the HUN will show the rest of the information.
                     // Similar behavior to [NotifChipsViewModel].
@@ -250,64 +240,91 @@ constructor(
                 }
                 else -> {
                     val startTimeInElapsedRealtime =
-                        state.startTimeMs - systemClock.currentTimeMillis() +
+                        newState.startTimeMs - systemClock.currentTimeMillis() +
                             systemClock.elapsedRealtime()
-                    OngoingActivityChipModel.Content.Timer(startTimeMs = startTimeInElapsedRealtime)
+                    OngoingActivityChipModel.Content.Timer(
+                        value =
+                            Chronometer.Running(
+                                EventTime.ElapsedRealtime(startTimeInElapsedRealtime)
+                            ),
+                        timeSource = systemClock,
+                    )
                 }
             }
 
+        val oldChip =
+            oldState?.let {
+                if (oldState is OngoingCallModel.NoCall) {
+                    TransitionAwareChipModel.Inactive(cookie)
+                } else {
+                    TransitionAwareChipModel.Active(
+                        cookie = cookie,
+                        component =
+                            if (oldState is OngoingCallModel.InCall) {
+                                oldState.intent?.intent?.component
+                            } else {
+                                null
+                            },
+                        isAppVisible =
+                            if (oldState is OngoingCallModel.InCall) {
+                                oldState.isAppVisible
+                            } else {
+                                false
+                            },
+                    )
+                }
+            }
+        val newChip =
+            TransitionAwareChipModel.Active(
+                cookie = cookie,
+                component = newState.intent?.intent?.component,
+                isAppVisible = newState.isAppVisible,
+                launchCujType = Cuj.CUJ_STATUS_BAR_APP_LAUNCH_FROM_CALL_CHIP,
+                returnCujType = Cuj.CUJ_STATUS_BAR_APP_RETURN_TO_CALL_CHIP,
+            )
+
+        val isHidden =
+            if (!StatusBarChipsReturnAnimations.isEnabled) {
+                newState.isAppVisible
+            } else {
+                shouldChipBeHidden(oldChip, newChip, oldTransitionState, newTransitionState)
+            }
+
+        val transitionManager =
+            buildTransitionManager(
+                chip = newChip,
+                transitionState = newTransitionState,
+                updateTransitionState = { updatedState -> transitionState.value = updatedState },
+                scope = scope,
+                factory = transitionControllerFactory,
+                activityStarter = activityStarter,
+            )
+        transitionControllerFactory = transitionManager?.controllerFactory
+
         return OngoingActivityChipModel.Active(
             key = key,
+            notificationKey = newState.notificationKey,
             icon = icon,
-            managingPackageName = state.packageName,
+            managingPackageName = newState.packageName,
             content = content,
             colors = colors,
-            onClickListenerLegacy = getOnClickListener(intent, instanceId, state.notificationKey),
             clickBehavior =
                 getClickBehavior(
                     intent = intent,
                     instanceId = instanceId,
-                    notificationKey = state.notificationKey,
+                    notificationKey = newState.notificationKey,
                     headsUpState = headsUpState,
                 ),
             isHidden = isHidden,
-            transitionManager = getTransitionManager(state, transitionState),
+            expandable =
+                if (StatusBarHeadline.isEnabled) {
+                    expandable
+                } else {
+                    null
+                },
+            transitionManager = transitionManager,
             instanceId = instanceId,
         )
-    }
-
-    private fun getOnClickListener(
-        intent: PendingIntent?,
-        instanceId: InstanceId?,
-        notificationKey: String,
-    ): View.OnClickListener? {
-        if (PromotedNotificationUi.isEnabled) {
-            return createNotificationToggleClickListenerLegacy(
-                applicationScope = scope,
-                notifChipsInteractor = notifChipsInteractor,
-                logger = logger,
-                notificationKey = notificationKey,
-            )
-        }
-        if (intent == null) {
-            return null
-        }
-        return View.OnClickListener { view ->
-            StatusBarChipsModernization.assertInLegacyMode()
-
-            logChipTapped(key = notificationKey, instanceId = instanceId)
-
-            val backgroundView =
-                view.requireViewById<ChipBackgroundContainer>(R.id.ongoing_activity_chip_background)
-            // This mimics OngoingCallController#updateChipClickListener.
-            activityStarter.postStartActivityDismissingKeyguard(
-                intent,
-                ActivityTransitionAnimator.Controller.fromView(
-                    backgroundView,
-                    Cuj.CUJ_STATUS_BAR_APP_LAUNCH_FROM_CALL_CHIP,
-                ),
-            )
-        }
     }
 
     private fun getClickBehavior(
@@ -316,44 +333,12 @@ constructor(
         notificationKey: String,
         headsUpState: TopPinnedState,
     ): OngoingActivityChipModel.ClickBehavior {
-        if (PromotedNotificationUi.isEnabled) {
-            return createNotificationToggleClickBehavior(
-                applicationScope = scope,
-                notifChipsInteractor = notifChipsInteractor,
-                logger = logger,
-                notificationKey = notificationKey,
-                isShowingHeadsUpFromChipTap =
-                    headsUpState.isShowingHeadsUpFromChipTap(notificationKey),
-            )
-        }
-        if (intent == null) {
-            return OngoingActivityChipModel.ClickBehavior.None
-        }
-        return OngoingActivityChipModel.ClickBehavior.ExpandAction(
-            onClick = { expandable ->
-                StatusBarChipsModernization.unsafeAssertInNewMode()
-
-                logChipTapped(key = notificationKey, instanceId = instanceId)
-
-                val animationController =
-                    if (
-                        !StatusBarChipsReturnAnimations.isEnabled ||
-                            transitionControllerFactory == null
-                    ) {
-                        expandable.activityTransitionController(
-                            Cuj.CUJ_STATUS_BAR_APP_LAUNCH_FROM_CALL_CHIP
-                        )
-                    } else {
-                        transitionState.value = TransitionState.LaunchRequested
-                        // When return animations are enabled, we use a long-lived registration
-                        // with controllers created on-demand by the animation library instead
-                        // of explicitly creating one at the time of the click. By not passing
-                        // a controller here, we let the framework do its work. Otherwise, the
-                        // explicit controller would take precedence and override the other one.
-                        null
-                    }
-                activityStarter.postStartActivityDismissingKeyguard(intent, animationController)
-            }
+        return createNotificationToggleClickBehavior(
+            applicationScope = scope,
+            notifChipsInteractor = notifChipsInteractor,
+            logger = logger,
+            notificationKey = notificationKey,
+            isShowingHeadsUpFromChipTap = headsUpState.isShowingHeadsUpFromChipTap(notificationKey),
         )
     }
 
@@ -373,125 +358,6 @@ constructor(
         )
     }
 
-    private fun getTransitionManager(
-        state: OngoingCallModel,
-        transitionState: TransitionState = TransitionState.NoTransition,
-    ): OngoingActivityChipModel.TransitionManager? {
-        if (!StatusBarChipsReturnAnimations.isEnabled) return null
-        return if (state is OngoingCallModel.NoCall) {
-            OngoingActivityChipModel.TransitionManager(
-                unregisterTransition = { activityStarter.unregisterTransition(cookie) }
-            )
-        } else {
-            val component = (state as OngoingCallModel.InCall).intent?.intent?.component
-            if (component != null) {
-                val factory = getTransitionControllerFactory(component)
-                OngoingActivityChipModel.TransitionManager(
-                    factory,
-                    registerTransition = {
-                        activityStarter.registerTransition(cookie, factory, scope)
-                    },
-                    // Make the chip invisible at the beginning of the return transition to avoid
-                    // it flickering.
-                    hideChipForTransition = transitionState is TransitionState.ReturnRequested,
-                )
-            } else {
-                // Without a component we can't instantiate a controller factory, and without a
-                // factory registering an animation is impossible. In this case, the transition
-                // manager is empty and inert.
-                OngoingActivityChipModel.TransitionManager()
-            }
-        }
-    }
-
-    private fun getTransitionControllerFactory(
-        component: ComponentName
-    ): ComposableControllerFactory {
-        var factory = transitionControllerFactory
-        if (factory?.component == component) return factory
-
-        factory =
-            object :
-                ComposableControllerFactory(
-                    cookie,
-                    component,
-                    launchCujType = Cuj.CUJ_STATUS_BAR_APP_LAUNCH_FROM_CALL_CHIP,
-                    returnCujType = Cuj.CUJ_STATUS_BAR_APP_RETURN_TO_CALL_CHIP,
-                ) {
-                override suspend fun createController(
-                    forLaunch: Boolean
-                ): ActivityTransitionAnimator.Controller {
-                    transitionState.value =
-                        if (forLaunch) {
-                            TransitionState.LaunchRequested
-                        } else {
-                            TransitionState.ReturnRequested
-                        }
-
-                    val controller =
-                        expandable
-                            .mapNotNull {
-                                it?.activityTransitionController(
-                                    launchCujType,
-                                    cookie,
-                                    component,
-                                    returnCujType,
-                                    isEphemeral = false,
-                                )
-                            }
-                            .first()
-
-                    return object : DelegateTransitionAnimatorController(controller) {
-                        override val isLaunching: Boolean
-                            get() = forLaunch
-
-                        override fun onTransitionAnimationStart(isExpandingFullyAbove: Boolean) {
-                            delegate.onTransitionAnimationStart(isExpandingFullyAbove)
-                            transitionState.value =
-                                if (isLaunching) {
-                                    TransitionState.Launching
-                                } else {
-                                    TransitionState.Returning
-                                }
-                        }
-
-                        override fun onTransitionAnimationEnd(isExpandingFullyAbove: Boolean) {
-                            delegate.onTransitionAnimationEnd(isExpandingFullyAbove)
-                            transitionState.value = TransitionState.NoTransition
-                        }
-
-                        override fun onTransitionAnimationCancelled(
-                            newKeyguardOccludedState: Boolean?
-                        ) {
-                            delegate.onTransitionAnimationCancelled(newKeyguardOccludedState)
-                            transitionState.value = TransitionState.NoTransition
-                        }
-                    }
-                }
-            }
-
-        transitionControllerFactory = factory
-        return factory
-    }
-
-    /** Define the current state of this chip's transition animation. */
-    private sealed interface TransitionState {
-        /** Idle. */
-        data object NoTransition : TransitionState
-
-        /** Launch animation has been requested but hasn't started yet. */
-        data object LaunchRequested : TransitionState
-
-        /** Launch animation in progress. */
-        data object Launching : TransitionState
-
-        /** Return animation has been requested but hasn't started yet. */
-        data object ReturnRequested : TransitionState
-
-        /** Return animation in progress. */
-        data object Returning : TransitionState
-    }
-
     companion object {
         private val phoneIcon =
             Icon.Resource(
@@ -500,43 +366,5 @@ constructor(
             )
 
         const val KEY_PREFIX = "callChip-"
-
-        /** Determines whether or not an active call chip should be hidden. */
-        private fun shouldChipBeHidden(
-            oldState: OngoingCallModel,
-            newState: OngoingCallModel.InCall,
-            oldTransitionState: TransitionState,
-            newTransitionState: TransitionState,
-        ): Boolean {
-            // The app is in the background and no transitions are ongoing (during transitions,
-            // [isAppVisible] must always be true). Show the chip.
-            if (!newState.isAppVisible) return false
-
-            // The call has just started and is visible. Hide the chip.
-            if (oldState is OngoingCallModel.NoCall) return true
-
-            // The transition state has changed. A launch or return animation has been requested or
-            // is ongoing. Show the chip.
-            if (
-                newTransitionState is TransitionState.LaunchRequested ||
-                    newTransitionState is TransitionState.Launching ||
-                    newTransitionState is TransitionState.ReturnRequested ||
-                    newTransitionState is TransitionState.Returning
-            ) {
-                return false
-            }
-
-            // The state went from the app not being visible to visible with no transition requested
-            // or ongoing. This can happen when the app is opened by means other than tapping the
-            // chip. Hide the chip.
-            if (!(oldState as OngoingCallModel.InCall).isAppVisible) return true
-
-            // The app was and remains visible, so we generally want to hide the chip. The only
-            // exception is if a return transition has just ended. In this case, the transition
-            // state changes shortly before the app visibility does. If we hide the chip between
-            // these two updates, this results in a flicker. We bridge the gap by keeping the chip
-            // showing.
-            return oldTransitionState != TransitionState.Returning
-        }
     }
 }

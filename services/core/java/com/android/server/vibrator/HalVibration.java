@@ -22,12 +22,10 @@ import android.os.CombinedVibration;
 import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.VibratorInfo;
-import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.VibrationEffectSegment;
 import android.util.SparseArray;
 
-import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.IntFunction;
@@ -37,9 +35,6 @@ import java.util.function.IntFunction;
  * the IVibrator HAL.
  */
 final class HalVibration extends Vibration {
-
-    // TODO(b/409002423): remove this map once remove_hidl_support flag removed
-    public final SparseArray<VibrationEffect> mFallbacks = new SparseArray<>();
 
     /** A {@link CountDownLatch} to enable waiting for completion. */
     private final CountDownLatch mCompletionLatch = new CountDownLatch(1);
@@ -64,7 +59,12 @@ final class HalVibration extends Vibration {
 
     HalVibration(@NonNull VibrationSession.CallerInfo callerInfo,
             @NonNull CombinedVibration effect) {
-        super(callerInfo);
+        this(callerInfo, effect, new VibrationClock.Default());
+    }
+
+    HalVibration(@NonNull VibrationSession.CallerInfo callerInfo,
+            @NonNull CombinedVibration effect, VibrationClock clock) {
+        super(callerInfo, clock);
         mOriginalEffect = effect;
         mEffectToPlay = effect;
         mScaleLevel = VibrationScaler.SCALE_NONE;
@@ -84,24 +84,6 @@ final class HalVibration extends Vibration {
     }
 
     /**
-     * Return the effect to be played when given prebaked effect id is not supported by the
-     * vibrator.
-     */
-    @Nullable
-    public VibrationEffect getFallback(int effectId) {
-        return mFallbacks.get(effectId);
-    }
-
-    /**
-     * Add a fallback {@link VibrationEffect} to be played for each predefined effect id, which
-     * might be necessary for replacement in realtime.
-     */
-    // TODO(b/409002423): remove this method once remove_hidl_support flag removed
-    public void fillFallbacks(IntFunction<VibrationEffect> fallbackProvider) {
-        fillFallbacksForEffect(mEffectToPlay, fallbackProvider);
-    }
-
-    /**
      * Scales the {@link #getEffectToPlay()} and each fallback effect based on the vibration usage.
      */
     public void scaleEffects(VibrationScaler scaler) {
@@ -117,11 +99,6 @@ final class HalVibration extends Vibration {
         CombinedVibration newEffect = mEffectToPlay.transform(scaler::scale, vibrationUsage);
         if (!Objects.equals(mEffectToPlay, newEffect)) {
             mEffectToPlay = newEffect;
-        }
-
-        // Scale all fallback VibrationEffect instances that can be used by VibrationThread.
-        for (int i = 0; i < mFallbacks.size(); i++) {
-            mFallbacks.setValueAt(i, scaler.scale(mFallbacks.valueAt(i), vibrationUsage));
         }
     }
 
@@ -163,7 +140,7 @@ final class HalVibration extends Vibration {
     /** Returns true if this vibration can pipeline with the specified one. */
     public boolean canPipelineWith(HalVibration vib,
             @Nullable SparseArray<VibratorInfo> vibratorInfos, int durationThresholdMs) {
-        long effectDuration = Flags.vibrationPipelineFixEnabled() && (vibratorInfos != null)
+        long effectDuration = vibratorInfos != null
                 ? mEffectToPlay.getDuration(vibratorInfos)
                 : mEffectToPlay.getDuration();
         if (effectDuration == Long.MAX_VALUE) {
@@ -172,8 +149,7 @@ final class HalVibration extends Vibration {
             // if we have a use-case, requiring changes to how pipelined vibrations are cancelled.
             return false;
         }
-        if (Flags.vibrationPipelineFixEnabled()
-                && (effectDuration > 0) && (effectDuration < durationThresholdMs)) {
+        if (effectDuration > 0 && effectDuration < durationThresholdMs) {
             // Duration is known and it's less than the pipeline threshold, so allow it.
             // No need to check UID, as we want to avoid cancelling any short effect and let the
             // vibrator hardware gracefully finish the vibration.
@@ -184,43 +160,5 @@ final class HalVibration extends Vibration {
         return callerInfo.uid == vib.callerInfo.uid
                 && callerInfo.attrs.isFlagSet(VibrationAttributes.FLAG_PIPELINED_EFFECT)
                 && vib.callerInfo.attrs.isFlagSet(VibrationAttributes.FLAG_PIPELINED_EFFECT);
-    }
-
-    // TODO(b/409002423): remove this method once remove_hidl_support flag removed
-    private void fillFallbacksForEffect(CombinedVibration effect,
-            IntFunction<VibrationEffect> fallbackProvider) {
-        if (effect instanceof CombinedVibration.Mono) {
-            fillFallbacksForEffect(((CombinedVibration.Mono) effect).getEffect(), fallbackProvider);
-        } else if (effect instanceof CombinedVibration.Stereo) {
-            SparseArray<VibrationEffect> effects =
-                    ((CombinedVibration.Stereo) effect).getEffects();
-            for (int i = 0; i < effects.size(); i++) {
-                fillFallbacksForEffect(effects.valueAt(i), fallbackProvider);
-            }
-        } else if (effect instanceof CombinedVibration.Sequential) {
-            List<CombinedVibration> effects =
-                    ((CombinedVibration.Sequential) effect).getEffects();
-            for (int i = 0; i < effects.size(); i++) {
-                fillFallbacksForEffect(effects.get(i), fallbackProvider);
-            }
-        }
-    }
-
-    // TODO(b/409002423): remove this method once remove_hidl_support flag removed
-    private void fillFallbacksForEffect(VibrationEffect effect,
-            IntFunction<VibrationEffect> fallbackProvider) {
-        if (!(effect instanceof VibrationEffect.Composed composed)) {
-            return;
-        }
-        int segmentCount = composed.getSegments().size();
-        for (int i = 0; i < segmentCount; i++) {
-            VibrationEffectSegment segment = composed.getSegments().get(i);
-            if ((segment instanceof PrebakedSegment prebaked) && prebaked.shouldFallback()) {
-                VibrationEffect fallback = fallbackProvider.apply(prebaked.getEffectId());
-                if (fallback != null) {
-                    mFallbacks.put(prebaked.getEffectId(), fallback);
-                }
-            }
-        }
     }
 }

@@ -24,7 +24,6 @@ import android.os.Parcelable;
 
 import java.util.Objects;
 
-/** @hide */
 @TestApi
 @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
 public final class VolumePolicy implements Parcelable {

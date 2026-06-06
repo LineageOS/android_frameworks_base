@@ -24,8 +24,6 @@ import android.view.autofill.AutofillValue;
 /**
  * Superclass of all sanitizers the system understands. As this is not public all public subclasses
  * have to implement {@link Sanitizer} again.
- *
- * @hide
  */
 @TestApi
 public abstract class InternalSanitizer implements Sanitizer, Parcelable {

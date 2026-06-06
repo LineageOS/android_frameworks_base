@@ -16,26 +16,187 @@
 
 package com.android.server.companion.datatransfer.continuity.messages;
 
+import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.util.proto.ProtoInputStream;
 import android.util.proto.ProtoOutputStream;
 
+import com.android.internal.util.FrameworkStatsLog;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffRequestResultMessage;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipChunkData;
+import com.android.server.companion.datatransfer.continuity.universalclipboard.messages.UniversalClipboardClipMetadata;
 import java.io.IOException;
 
-/**
- * Represents a possible type for the "data" field on the
- * {@link TaskContinuityMessage} proto. This interface may be implemented by
- * message subclasses to support serialization and deserialization as part of
- * {@link TaskContinuityMessage}.
- */
-public interface TaskContinuityMessage {
+/** Represents the "TaskContinuityMessage" proto */
+public record TaskContinuityMessage(
+        @Nullable TaskStackBroadcastMessage taskStackBroadcastMessage,
+        @Nullable HandoffRequestMessage handoffRequestMessage,
+        @Nullable HandoffRequestResultMessage handoffRequestResultMessage,
+        @Nullable UniversalClipboardClipMetadata universalClipboardClipMetadata,
+        @Nullable UniversalClipboardClipChunkData universalClipboardClipChunkData)
+        implements Proto {
 
-    /**
-     * Returns the proto field number for this message type.
-     */
-    long getFieldNumber();
+    @Override
+    public void write(@NonNull ProtoOutputStream pos) throws IOException {
+        Proto.writeField(
+                pos,
+                android.companion.TaskContinuityMessage.TASK_STACK_BROADCAST,
+                taskStackBroadcastMessage());
+        Proto.writeField(
+                pos,
+                android.companion.TaskContinuityMessage.HANDOFF_REQUEST,
+                handoffRequestMessage());
+        Proto.writeField(
+                pos,
+                android.companion.TaskContinuityMessage.HANDOFF_REQUEST_RESULT,
+                handoffRequestResultMessage());
+        Proto.writeField(
+                pos,
+                android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_METADATA,
+                universalClipboardClipMetadata());
+        Proto.writeField(
+                pos,
+                android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CHUNK,
+                universalClipboardClipChunkData());
+    }
 
-    /**
-     * Writes this object to a proto output stream.
-     */
-    void writeToProto(ProtoOutputStream pos) throws IOException;
+    public int getTypeForMetrics() {
+        if (taskStackBroadcastMessage() != null) {
+            return FrameworkStatsLog
+                    .TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_TASK_STACK_BROADCAST;
+        } else if (handoffRequestMessage() != null) {
+            return FrameworkStatsLog
+                    .TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_HANDOFF_REQUEST;
+        } else if (handoffRequestResultMessage() != null) {
+            return FrameworkStatsLog
+                    .TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_HANDOFF_REQUEST_RESULT;
+        } else if (universalClipboardClipMetadata() != null) {
+            return FrameworkStatsLog
+                    .TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNIVERSAL_CLIPBOARD_METADATA;
+        } else if (universalClipboardClipChunkData() != null) {
+            return FrameworkStatsLog
+                    .TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNIVERSAL_CLIPBOARD_CHUNK;
+        } else {
+            return FrameworkStatsLog
+                    .TASK_CONTINUITY_MESSAGE_SENT__MESSAGE_TYPE__TASK_CONTINUITY_MESSAGE_TYPE_UNKNOWN;
+        }
+    }
 
+    public static class Builder extends Proto.Builder<TaskContinuityMessage> {
+        private HandoffRequestMessage mHandoffRequestMessage;
+        private HandoffRequestResultMessage mHandoffRequestResultMessage;
+        private TaskStackBroadcastMessage mTaskStackBroadcastMessage;
+        private UniversalClipboardClipMetadata mUniversalClipboardClipMetadata;
+        private UniversalClipboardClipChunkData mUniversalClipboardClipChunkData;
+
+        public Builder setHandoffRequestMessage(
+                @NonNull HandoffRequestMessage handoffRequestMessage) {
+            mHandoffRequestMessage = handoffRequestMessage;
+            mHandoffRequestResultMessage = null;
+            mTaskStackBroadcastMessage = null;
+            mUniversalClipboardClipMetadata = null;
+            mUniversalClipboardClipChunkData = null;
+            return this;
+        }
+
+        public Builder setHandoffRequestResultMessage(
+                @NonNull HandoffRequestResultMessage handoffRequestResultMessage) {
+            mHandoffRequestMessage = null;
+            mHandoffRequestResultMessage = handoffRequestResultMessage;
+            mTaskStackBroadcastMessage = null;
+            mUniversalClipboardClipMetadata = null;
+            mUniversalClipboardClipChunkData = null;
+            return this;
+        }
+
+        public Builder setTaskStackBroadcastMessage(
+                @NonNull TaskStackBroadcastMessage taskStackBroadcastMessage) {
+            mHandoffRequestMessage = null;
+            mHandoffRequestResultMessage = null;
+            mTaskStackBroadcastMessage = taskStackBroadcastMessage;
+            mUniversalClipboardClipMetadata = null;
+            mUniversalClipboardClipChunkData = null;
+            return this;
+        }
+
+        public Builder setUniversalClipboardClipMetadata(
+                @NonNull UniversalClipboardClipMetadata universalClipboardClipMetadata) {
+            mHandoffRequestMessage = null;
+            mHandoffRequestResultMessage = null;
+            mTaskStackBroadcastMessage = null;
+            mUniversalClipboardClipMetadata = universalClipboardClipMetadata;
+            mUniversalClipboardClipChunkData = null;
+            return this;
+        }
+
+        public Builder setUniversalClipboardClipChunkData(
+                @NonNull UniversalClipboardClipChunkData universalClipboardClipChunkData) {
+            mHandoffRequestMessage = null;
+            mHandoffRequestResultMessage = null;
+            mTaskStackBroadcastMessage = null;
+            mUniversalClipboardClipMetadata = null;
+            mUniversalClipboardClipChunkData = universalClipboardClipChunkData;
+            return this;
+        }
+
+        @Override
+        protected void processField(@NonNull ProtoInputStream pis, int fieldNumber)
+                throws IOException {
+            switch (fieldNumber) {
+                case (int) android.companion.TaskContinuityMessage.TASK_STACK_BROADCAST ->
+                        setTaskStackBroadcastMessage(
+                                new TaskStackBroadcastMessage.Builder()
+                                        .readFromField(
+                                                pis,
+                                                android.companion.TaskContinuityMessage
+                                                        .TASK_STACK_BROADCAST)
+                                        .build());
+                case (int) android.companion.TaskContinuityMessage.HANDOFF_REQUEST ->
+                        setHandoffRequestMessage(
+                                new HandoffRequestMessage.Builder()
+                                        .readFromField(
+                                                pis,
+                                                android.companion.TaskContinuityMessage
+                                                        .HANDOFF_REQUEST)
+                                        .build());
+                case (int) android.companion.TaskContinuityMessage.HANDOFF_REQUEST_RESULT ->
+                        setHandoffRequestResultMessage(
+                                new HandoffRequestResultMessage.Builder()
+                                        .readFromField(
+                                                pis,
+                                                android.companion.TaskContinuityMessage
+                                                        .HANDOFF_REQUEST_RESULT)
+                                        .build());
+                case (int) android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_METADATA ->
+                        setUniversalClipboardClipMetadata(
+                                new UniversalClipboardClipMetadata.Builder()
+                                        .readFromField(
+                                                pis,
+                                                android.companion.TaskContinuityMessage
+                                                        .UNIVERSAL_CLIPBOARD_METADATA)
+                                        .build());
+                case (int) android.companion.TaskContinuityMessage.UNIVERSAL_CLIPBOARD_CHUNK ->
+                        setUniversalClipboardClipChunkData(
+                                new UniversalClipboardClipChunkData.Builder()
+                                        .readFromField(
+                                                pis,
+                                                android.companion.TaskContinuityMessage
+                                                        .UNIVERSAL_CLIPBOARD_CHUNK)
+                                        .build());
+            }
+        }
+
+        @Override
+        public TaskContinuityMessage build() {
+            return new TaskContinuityMessage(
+                    mTaskStackBroadcastMessage,
+                    mHandoffRequestMessage,
+                    mHandoffRequestResultMessage,
+                    mUniversalClipboardClipMetadata,
+                    mUniversalClipboardClipChunkData);
+        }
+    }
 }

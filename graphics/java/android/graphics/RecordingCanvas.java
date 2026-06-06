@@ -17,6 +17,7 @@
 package android.graphics;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.SystemProperties;
 import android.util.Pools.SynchronizedPool;
@@ -39,14 +40,14 @@ public final class RecordingCanvas extends BaseRecordingCanvas {
     // view hierarchy because display lists are generated recursively.
     private static final int POOL_LIMIT = 25;
 
-    /** @hide */
+    @Hide
     private static int getPanelFrameSize() {
         final int DefaultSize = 150 * 1024 * 1024; // 150 MB;
         return Math.max(SystemProperties.getInt("ro.hwui.max_texture_allocation_size", DefaultSize),
                 DefaultSize);
     }
 
-    /** @hide */
+    @Hide
     public static final int MAX_BITMAP_SIZE = getPanelFrameSize();
 
     private static final SynchronizedPool<RecordingCanvas> sPool =
@@ -54,7 +55,8 @@ public final class RecordingCanvas extends BaseRecordingCanvas {
 
     /**
      * TODO: Temporarily exposed for RenderNodeAnimator(Set)
-     * @hide */
+     */
+    @Hide
     public RenderNode mNode;
     private int mWidth;
     private int mHeight;
@@ -160,8 +162,8 @@ public final class RecordingCanvas extends BaseRecordingCanvas {
 
     /**
      * Calls the provided functor that was created via WebViewFunctor_create()
-     * @hide
      */
+    @Hide
     public void drawWebViewFunctor(int functor) {
         nDrawWebViewFunctor(mNativeCanvasWrapper, functor);
     }
@@ -188,8 +190,8 @@ public final class RecordingCanvas extends BaseRecordingCanvas {
      * Draws the specified layer onto this canvas.
      *
      * @param layer The layer to composite on this canvas
-     * @hide TODO: Make this a SystemApi for b/155905258
      */
+    @Hide
     public void drawTextureLayer(@NonNull TextureLayer layer) {
         nDrawTextureLayer(mNativeCanvasWrapper, layer.getLayerHandle());
     }
@@ -205,9 +207,8 @@ public final class RecordingCanvas extends BaseRecordingCanvas {
      * @param cy
      * @param radius
      * @param paint
-     *
-     * @hide
      */
+    @Hide
     public void drawCircle(CanvasProperty<Float> cx, CanvasProperty<Float> cy,
             CanvasProperty<Float> radius, CanvasProperty<Paint> paint) {
         nDrawCircle(mNativeCanvasWrapper, cx.getNativeContainer(), cy.getNativeContainer(),
@@ -223,9 +224,8 @@ public final class RecordingCanvas extends BaseRecordingCanvas {
      * @param paint
      * @param progress
      * @param shader
-     *
-     * @hide
      */
+    @Hide
     public void drawRipple(CanvasProperty<Float> cx, CanvasProperty<Float> cy,
             CanvasProperty<Float> radius, CanvasProperty<Paint> paint,
             CanvasProperty<Float> progress, CanvasProperty<Float> turbulencePhase,
@@ -246,9 +246,8 @@ public final class RecordingCanvas extends BaseRecordingCanvas {
      * @param rx
      * @param ry
      * @param paint
-     *
-     * @hide
      */
+    @Hide
     public void drawRoundRect(CanvasProperty<Float> left, CanvasProperty<Float> top,
             CanvasProperty<Float> right, CanvasProperty<Float> bottom, CanvasProperty<Float> rx,
             CanvasProperty<Float> ry, CanvasProperty<Paint> paint) {
@@ -258,7 +257,7 @@ public final class RecordingCanvas extends BaseRecordingCanvas {
                 paint.getNativeContainer());
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void throwIfCannotDraw(Bitmap bitmap) {
         super.throwIfCannotDraw(bitmap);

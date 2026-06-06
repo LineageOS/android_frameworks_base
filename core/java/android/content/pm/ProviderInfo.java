@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PatternMatcher;
@@ -64,7 +65,7 @@ public final class ProviderInfo extends ComponentInfo
      * this field to be filled in.
      */
     public PatternMatcher[] uriPermissionPatterns = null;
-    
+
     /**
      * If non-null, these are path-specific permissions that are allowed for
      * accessing the provider.  Any permissions listed here will allow a
@@ -72,20 +73,28 @@ public final class ProviderInfo extends ComponentInfo
      * the URI it provides when making calls against the patterns here.
      */
     public PathPermission[] pathPermissions = null;
-    
+
     /** If true, this content provider allows multiple instances of itself
      *  to run in different process.  If false, a single instances is always
      *  run in {@link #processName}. */
     public boolean multiprocess = false;
-    
+
     /** Used to control initialization order of single-process providers
      *  running in the same process.  Higher goes first. */
     public int initOrder = 0;
 
     /**
-     * Bit in {@link #flags} indicating if the provider is visible to ephemeral applications.
-     * @hide
+     * Bit in {@link #flags} indicating if the provider should run in the Private Compute Core
+     * sandbox.
+     * @see android.R.styleable#AndroidManifestProvider_privateComputeCore
      */
+    @Hide
+    public static final int FLAG_RUN_IN_PCC_SANDBOX = 0x80000;
+
+    /**
+     * Bit in {@link #flags} indicating if the provider is visible to ephemeral applications.
+     */
+    @Hide
     public static final int FLAG_VISIBLE_TO_INSTANT_APP = 0x100000;
 
     /**
@@ -93,8 +102,8 @@ public final class ProviderInfo extends ComponentInfo
      * for the system user.
      * Set from the android.R.attr#systemUserOnly attribute.
      * In Sync with {@link ActivityInfo#FLAG_SYSTEM_USER_ONLY}
-     * @hide
      */
+    @Hide
     public static final int FLAG_SYSTEM_USER_ONLY = ActivityInfo.FLAG_SYSTEM_USER_ONLY;
 
     /**
@@ -141,7 +150,7 @@ public final class ProviderInfo extends ComponentInfo
         dump(pw, prefix, DUMP_FLAG_ALL);
     }
 
-    /** @hide */
+    @Hide
     public void dump(Printer pw, String prefix, int dumpFlags) {
         super.dumpFront(pw, prefix);
         pw.println(prefix + "authority=" + authority);
@@ -181,6 +190,15 @@ public final class ProviderInfo extends ComponentInfo
 
     public String toString() {
         return "ContentProviderInfo{name=" + authority + " className=" + name + "}";
+    }
+
+    /**
+     * Returns whether if the provider should run in PCC sandbox
+     */
+    @Hide
+    @Override
+    public boolean shouldRunInPccSandbox() {
+        return (flags & FLAG_RUN_IN_PCC_SANDBOX) != 0;
     }
 
     private ProviderInfo(Parcel in) {

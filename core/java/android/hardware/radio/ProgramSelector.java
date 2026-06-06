@@ -16,6 +16,7 @@
 
 package android.hardware.radio;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -58,7 +59,6 @@ import java.util.stream.Stream;
  *     <li>DRMO: {@link #IDENTIFIER_TYPE_DRMO_SERVICE_ID};</li>
  *     <li>VENDOR: VENDOR_PRIMARY.</li>
  * </ui>
- * @hide
  */
 @SystemApi
 public final class ProgramSelector implements Parcelable {
@@ -187,7 +187,7 @@ public final class ProgramSelector implements Parcelable {
      */
     public static final int SUB_CHANNEL_HD_8 = 1 << 7;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SUB_CHANNEL_HD_" }, value = {
             SUB_CHANNEL_HD_1,
             SUB_CHANNEL_HD_2,
@@ -490,7 +490,7 @@ public final class ProgramSelector implements Parcelable {
      *
      * @param type type of identifier.
      * @return identifier value, if found.
-     * @throws IllegalArgumentException, if not found.
+     * @throws IllegalArgumentException if not found.
      */
     public long getFirstId(@IdentifierType int type) {
         if (mPrimaryId.getType() == type) return mPrimaryId.getValue();
@@ -686,7 +686,7 @@ public final class ProgramSelector implements Parcelable {
         return mPrimaryId.equals(other.getPrimaryId());
     }
 
-    /** @hide */
+    @Hide
     public boolean strictEquals(@Nullable Object obj) {
         if (this == obj) return true;
         if (!(obj instanceof ProgramSelector)) return false;
@@ -815,7 +815,7 @@ public final class ProgramSelector implements Parcelable {
             if (this == obj) return true;
             if (!(obj instanceof Identifier)) return false;
             Identifier other = (Identifier) obj;
-            return other.getType() == mType && other.getValue() == mValue;
+            return other.getType() == getType() && other.getValue() == getValue();
         }
 
         private Identifier(Parcel in) {

@@ -28,8 +28,6 @@ import com.android.internal.util.Preconditions;
 
 /**
  * Contains the leap seconds set of parameters needed for GNSS time.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

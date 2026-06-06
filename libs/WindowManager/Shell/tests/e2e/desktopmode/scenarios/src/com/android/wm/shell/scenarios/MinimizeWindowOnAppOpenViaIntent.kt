@@ -59,7 +59,7 @@ abstract class MinimizeWindowOnAppOpenViaIntent : TestScenarioBase() {
     @Before
     fun setup() {
         Assume.assumeTrue(maxNum > 0)
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
         testAppDesktopHelper.enterDesktopMode(wmHelper, device)
         // Launch new [maxNum-1] tasks, which ends up opening [maxNum] tasks in total.
         for (i in 1..<maxNum) {
@@ -67,7 +67,7 @@ abstract class MinimizeWindowOnAppOpenViaIntent : TestScenarioBase() {
                 wmHelper,
                 mailAppHelper.openAppIntent.apply {
                     addFlags(FLAG_ACTIVITY_MULTIPLE_TASK or FLAG_ACTIVITY_NEW_TASK)
-                }
+                },
             )
         }
     }

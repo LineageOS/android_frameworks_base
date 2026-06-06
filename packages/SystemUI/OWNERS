@@ -29,7 +29,6 @@ cameronyee@google.com
 chandruis@google.com
 chrisgollner@google.com
 cinek@google.com
-darrellshi@google.com
 davidct@google.com
 diyab@google.com
 dupin@google.com
@@ -40,7 +39,6 @@ gallmann@google.com
 graciecheng@google.com
 gshnakar@google.com
 gwasserman@google.com
-helencheuk@google.com
 hwwang@google.com
 hyunyoungs@google.com
 ikateryna@google.com
@@ -52,9 +50,6 @@ jernej@google.com
 jglazier@google.com
 jiuyu@google.com
 jjaggi@google.com
-jonmiranda@google.com
-joshmccloskey@google.com
-joshtrask@google.com
 juansmartinez@google.com
 juliacr@google.com
 juliatuttle@google.com
@@ -62,6 +57,7 @@ justinkoh@google.com
 justinweir@google.com
 kozynski@google.com
 kprevas@google.com
+lmasopust@google.com
 lusilva@google.com
 liuyining@google.com
 lynhan@google.com
@@ -79,7 +75,6 @@ nickchameyev@google.com
 nicomazz@google.com
 nijamkin@google.com
 nikhilshrma@google.com
-ogunwale@google.com
 omarmt@google.com
 patmanning@google.com
 peanutbutter@google.com
@@ -99,10 +94,12 @@ santie@google.com
 shanh@google.com
 snoeberger@google.com
 spdonghao@google.com
+staubtraian@google.com
 steell@google.com
 stevenckng@google.com
 stwu@google.com
 sunnygoyal@google.com
+taso@google.com
 thiruram@google.com
 tracyzhou@google.com
 tsuji@google.com
@@ -111,6 +108,7 @@ vadimt@google.com
 valiiftime@google.com
 vanjan@google.com
 victortulias@google.com
+vladnicolaescu@google.com
 winsonc@google.com
 wleshner@google.com
 wxyz@google.com
@@ -128,6 +126,12 @@ silvajordan@google.com
 uwaisashraf@google.com
 vinayjoglekar@google.com
 willosborn@google.com
+
+# Desktop
+newcomer@google.com
+jiamingc@google.com
+amehfooz@google.com
+andrewxu@google.com
 
 per-file *.mk,{**/,}Android.bp = set noparent
 per-file *.mk,{**/,}Android.bp = file:BUILD_OWNERS

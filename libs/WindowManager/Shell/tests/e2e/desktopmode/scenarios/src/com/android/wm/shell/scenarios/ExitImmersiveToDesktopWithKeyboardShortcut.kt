@@ -17,22 +17,25 @@
 package com.android.wm.shell.scenarios
 
 import android.app.Instrumentation
+import android.platform.test.annotations.RequiresFlagsDisabled
 import android.tools.Rotation
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
-import com.android.server.wm.flicker.helpers.GameAppHelper
-import org.junit.Before
+import com.android.server.wm.flicker.helpers.ImmersiveAppHelper
+import com.android.window.flags.Flags
 import org.junit.After
+import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
 
 /**
- * Base scenario test for exiting immersive mode by pressing META + =
- * on the keyboard to maximize in desktop mode.
+ * Base scenario test for exiting immersive mode by pressing META + = on the keyboard to maximize in
+ * desktop mode.
  */
 @Ignore("Test Base Class")
+@RequiresFlagsDisabled(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
 abstract class ExitImmersiveToDesktopWithKeyboardShortcut(
     val rotation: Rotation = Rotation.ROTATION_0
 ) : TestScenarioBase(rotation) {
@@ -40,23 +43,24 @@ abstract class ExitImmersiveToDesktopWithKeyboardShortcut(
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     private val wmHelper = WindowManagerStateHelper(instrumentation)
     private val device = UiDevice.getInstance(instrumentation)
-    private val gameAppHelper = GameAppHelper(instrumentation)
-    val gameApp = DesktopModeAppHelper(gameAppHelper)
+    private val immersiveAppHelper = ImmersiveAppHelper(instrumentation)
+    val immersiveApp = DesktopModeAppHelper(immersiveAppHelper)
 
     @Before
-    fun setup(){
-        gameAppHelper.launchViaIntent(wmHelper)
-        gameApp.enterDesktopModeFromAppHandleMenu(wmHelper, device, true)
-        gameApp.enterImmersiveMode(wmHelper, device)
+    fun setup() {
+        immersiveAppHelper.launchViaIntent(wmHelper)
+        // Ensure app starts from immersive to verify the switch to desktop
+        immersiveApp.enterDesktopMode(wmHelper, device, isImmersiveApp = true)
+        immersiveApp.enterImmersiveMode(wmHelper, device)
     }
 
     @Test
     open fun exitImmersive() {
-        gameApp.exitImmersiveToDesktopWithKeyboard(wmHelper)
+        immersiveApp.exitImmersiveToDesktopWithKeyboard(wmHelper, immersiveApp)
     }
 
     @After
     fun teardown() {
-        gameApp.exit(wmHelper)
+        immersiveApp.exit(wmHelper)
     }
 }

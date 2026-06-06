@@ -16,6 +16,7 @@
 
 package android.telephony.gba;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.Service;
@@ -57,7 +58,6 @@ import android.util.SparseArray;
   * ...
   *
   * <p>The service should also be file-based encryption (FBE) aware.
-  * {@hide}
   */
 @SystemApi
 public class GbaService extends Service  {
@@ -199,7 +199,7 @@ public class GbaService extends Service  {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public IBinder onBind(Intent intent) {
         if (SERVICE_INTERFACE.equals(intent.getAction())) {
@@ -209,7 +209,7 @@ public class GbaService extends Service  {
         return null;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onDestroy() {
         mHandlerThread.quit();

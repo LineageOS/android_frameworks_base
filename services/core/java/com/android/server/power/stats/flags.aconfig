@@ -25,52 +25,22 @@ flag {
 }
 
 flag {
-    name: "battery_stats_screen_state_event"
+    name: "x86_cpu_energy_attribution"
     namespace: "backstage_power"
-    description: "Guards the battery stats event for screen state changes."
-    bug: "364350206"
-    is_fixed_read_only: true
+    description: "Enable CPU energy attribution for x86 platforms using eBPF and RAPL."
+    bug: "452123601"
 }
 
 flag {
-     namespace: "backstage_power"
-     name: "checkin_history_start_time"
-     description: "Add duration limit to battery stats check in (csv) format"
-     bug: "403599628"
-     is_fixed_read_only: true
-}
-
-flag {
-     namespace: "backstage_power"
-     name: "real_checkin_history_start_time"
-     description: "Add duration limit to battery stats real check in (csv) format"
-     bug: "403599628"
-     is_fixed_read_only: true
-}
-
-flag {
-    name: "report_out_of_order_battery_history_events"
+    name: "uid_parent_attribution_prevent_overwrite"
     namespace: "backstage_power"
-    description: "Generate a Log.wtf when an out-of-order event is written to battery history"
-    bug: "407828438"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Prevents overwriting power attribution data when a child UID's power consumption is attributed to its parent UID."
+    bug: "473977284"
 }
 
 flag {
-     namespace: "backstage_power"
-     name: "configure_power_stats_log_frequency"
-     description: "Add a configurable value for power stats logging frequency"
-     bug: "166689029"
-}
-
-flag {
-     namespace: "backstage_power"
-     name: "concurrent_queue_for_pending_removed_uids"
-     description: "Added ConcurrentLinkedQueue to address locking issue for pending remove uids queue"
-     bug: "420852486"
-     metadata {
-         purpose: PURPOSE_BUGFIX
-     }
+    name: "measure_energy_consumed_results"
+    namespace: "backstage_power"
+    description: "Measures results derived from EnergyConsumed API for anomalies."
+    bug: "492385734"
 }

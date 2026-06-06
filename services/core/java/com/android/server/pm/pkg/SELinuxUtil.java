@@ -16,12 +16,14 @@
 
 package com.android.server.pm.pkg;
 
+import android.annotation.Hide;
+
 import com.android.internal.pm.pkg.SEInfoUtil;
 
 /**
  * Utility methods that need to be used in application space.
- * @hide
  */
+@Hide
 public final class SELinuxUtil {
 
     /** Append to existing seinfo label for instant apps @hide */
@@ -30,7 +32,7 @@ public final class SELinuxUtil {
     /** Append to existing seinfo when modifications are complete @hide */
     public static final String COMPLETE_STR = SEInfoUtil.COMPLETE_STR;
 
-    /** @hide */
+    @Hide
     public static String getSeinfoUser(PackageUserState userState) {
         if (userState.isInstantApp()) {
            return INSTANT_APP_STR + COMPLETE_STR;

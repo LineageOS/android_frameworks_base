@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.hardware.tv.tuner.FrontendEventType;
@@ -25,13 +26,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Listens for tune events.
- *
- * @hide
  */
 @SystemApi
 public interface OnTuneEventListener {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "SIGNAL_", value = {SIGNAL_LOCKED, SIGNAL_NO_SIGNAL, SIGNAL_LOST_LOCK})
     @Retention(RetentionPolicy.SOURCE)
     @interface TuneEvent {}

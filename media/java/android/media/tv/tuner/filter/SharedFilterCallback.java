@@ -22,8 +22,6 @@ import android.annotation.SystemApi;
 
 /**
  * Callback interface for receiving information from the corresponding shared filters.
- *
- * @hide
  */
 @SystemApi
 public interface SharedFilterCallback {

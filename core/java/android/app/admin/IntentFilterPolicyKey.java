@@ -20,6 +20,7 @@ import static android.app.admin.PolicyUpdateReceiver.EXTRA_INTENT_FILTER;
 import static android.app.admin.PolicyUpdateReceiver.EXTRA_POLICY_BUNDLE_KEY;
 import static android.app.admin.PolicyUpdateReceiver.EXTRA_POLICY_KEY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -42,8 +43,6 @@ import java.util.Objects;
 /**
  * Class used to identify a policy that relates to a certain {@link IntentFilter}
  * (e.g. {@link DevicePolicyManager#addPersistentPreferredActivity}).
- *
- * @hide
  */
 @SystemApi
 public final class IntentFilterPolicyKey extends PolicyKey {
@@ -53,18 +52,13 @@ public final class IntentFilterPolicyKey extends PolicyKey {
     private static final String TAG_INTENT_FILTER_ENTRY = "filter";
     private final IntentFilter mFilter;
 
-    /**
-     * @hide
-     */
     @TestApi
     public IntentFilterPolicyKey(@NonNull String identifier, @NonNull IntentFilter filter) {
         super(identifier);
         mFilter = Objects.requireNonNull(filter);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IntentFilterPolicyKey(@NonNull String identifier) {
         super(identifier);
         mFilter = null;
@@ -83,9 +77,7 @@ public final class IntentFilterPolicyKey extends PolicyKey {
         return mFilter;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void saveToXml(TypedXmlSerializer serializer) throws IOException {
         serializer.attribute(/* namespace= */ null, ATTR_POLICY_IDENTIFIER, getIdentifier());
@@ -94,9 +86,7 @@ public final class IntentFilterPolicyKey extends PolicyKey {
         serializer.endTag(/* namespace= */ null, TAG_INTENT_FILTER_ENTRY);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public IntentFilterPolicyKey readFromXml(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
@@ -122,9 +112,7 @@ public final class IntentFilterPolicyKey extends PolicyKey {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void writeToBundle(Bundle bundle) {
         bundle.putString(EXTRA_POLICY_KEY, getIdentifier());

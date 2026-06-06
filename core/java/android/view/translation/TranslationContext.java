@@ -16,6 +16,7 @@
 
 package android.view.translation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -71,9 +72,8 @@ public final class TranslationContext implements Parcelable {
 
     /**
      * The identifier for the Activity which needs UI translation.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     private final ActivityId mActivityId;
 
@@ -100,8 +100,6 @@ public final class TranslationContext implements Parcelable {
      *
      * NOTE: If the application receiving this ActivityId also provides a ContentCaptureService, it
      * can be used to associate a TranslationRequest with a particular ContentCaptureSession.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -129,7 +127,7 @@ public final class TranslationContext implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(flag = true, prefix = "FLAG_", value = {
         FLAG_LOW_LATENCY,
         FLAG_TRANSLITERATION,
@@ -139,7 +137,7 @@ public final class TranslationContext implements Parcelable {
     @DataClass.Generated.Member
     public @interface TranslationFlag {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String translationFlagToString(@TranslationFlag int value) {
         return com.android.internal.util.BitUtils.flagsToString(
@@ -240,7 +238,7 @@ public final class TranslationContext implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ TranslationContext(@NonNull Parcel in) {
@@ -331,9 +329,8 @@ public final class TranslationContext implements Parcelable {
 
         /**
          * The identifier for the Activity which needs UI translation.
-         *
-         * @hide
          */
+        @Hide
         @DataClass.Generated.Member
         public @NonNull Builder setActivityId(@NonNull ActivityId value) {
             checkNotUsed();

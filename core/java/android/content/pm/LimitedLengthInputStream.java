@@ -1,5 +1,7 @@
 package android.content.pm;
 
+import android.annotation.Hide;
+
 import com.android.internal.util.ArrayUtils;
 
 import java.io.FilterInputStream;
@@ -10,9 +12,8 @@ import java.io.InputStream;
  * A class that limits the amount of data that is read from an InputStream. When
  * the specified length is reached, the stream returns an EOF even if the
  * underlying stream still has more data.
- *
- * @hide
  */
+@Hide
 public class LimitedLengthInputStream extends FilterInputStream {
     /**
      * The end of the stream where we don't want to allow more data to be read.

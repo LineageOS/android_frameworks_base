@@ -17,6 +17,7 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -26,9 +27,7 @@ import android.filterfw.core.NativeProgram;
 import android.filterfw.core.Program;
 import android.filterfw.format.ImageFormat;
 
-/**
- * @hide
- */
+@Hide
 public class ToRGBFilter extends Filter {
 
     private int mInputBPP;

@@ -71,6 +71,7 @@ import android.os.UserHandle;
 import android.permission.LegacyPermissionManager;
 import android.permission.PermissionControllerManager;
 import android.permission.PermissionManager;
+import android.permission.flags.Flags;
 import android.provider.Settings;
 import android.provider.Telephony;
 import android.telecom.TelecomManager;
@@ -251,7 +252,7 @@ public final class PermissionPolicyService extends SystemService {
             for (int i = 0; i < numDangerousPerms; i++) {
                 PermissionInfo perm = dangerousPerms.get(i);
 
-                if (perm.isRuntime()) {
+                if (!Flags.skipRuntimePermissionAppOpSync() && perm.isRuntime()) {
                     appOpsService.startWatchingMode(getSwitchOp(perm.name), null, mAppOpsCallback);
                 }
                 if (perm.isSoftRestricted()) {
@@ -881,7 +882,7 @@ public final class PermissionPolicyService extends SystemService {
 
         private void addPermissionAppOp(@NonNull PackageInfo packageInfo,
                 @NonNull AndroidPackage pkg, @NonNull PermissionInfo permissionInfo) {
-            if (!permissionInfo.isRuntime()) {
+            if (Flags.skipRuntimePermissionAppOpSync() || !permissionInfo.isRuntime()) {
                 return;
             }
 

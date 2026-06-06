@@ -20,20 +20,17 @@ import android.testing.TestableLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.coroutines.collectLastValue
-import com.android.systemui.kosmos.testScope
-import com.android.systemui.testKosmos
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.testKosmosNew
 import com.android.systemui.volume.localMediaController
 import com.android.systemui.volume.localPlaybackInfo
-import com.android.systemui.volume.localPlaybackStateBuilder
 import com.android.systemui.volume.mediaControllerRepository
 import com.android.systemui.volume.mediaDeviceSessionInteractor
 import com.android.systemui.volume.mediaOutputInteractor
-import com.android.systemui.volume.panel.shared.model.filterData
+import com.android.systemui.volume.panel.component.mediaoutput.domain.model.defaultSession
 import com.android.systemui.volume.remoteMediaController
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.test.runCurrent
-import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,7 +41,7 @@ import org.mockito.kotlin.whenever
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 class MediaDeviceSessionInteractorTest : SysuiTestCase() {
 
-    private val kosmos = testKosmos()
+    private val kosmos = testKosmosNew()
 
     private lateinit var underTest: MediaDeviceSessionInteractor
 
@@ -60,35 +57,14 @@ class MediaDeviceSessionInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    fun playbackInfo_returnsPlaybackInfo() {
-        with(kosmos) {
-            testScope.runTest {
-                whenever(localMediaController.playbackInfo).thenReturn(localPlaybackInfo)
-                val session by
-                    collectLastValue(mediaOutputInteractor.defaultActiveMediaSession.filterData())
-                runCurrent()
-                val info by collectLastValue(underTest.playbackInfo(session!!))
-                runCurrent()
+    fun playbackInfo_returnsPlaybackInfo() =
+        kosmos.runTest {
+            whenever(localMediaController.playbackInfo).thenReturn(localPlaybackInfo)
+            val session by
+                collectLastValue(mediaOutputInteractor.activeMediaDeviceSessions.defaultSession())
 
-                assertThat(info).isEqualTo(localMediaController.playbackInfo)
-            }
+            val info by collectLastValue(underTest.playbackInfo(session!!))
+
+            assertThat(info).isEqualTo(localMediaController.playbackInfo)
         }
-    }
-
-    @Test
-    fun playbackState_returnsPlaybackState() {
-        with(kosmos) {
-            testScope.runTest {
-                whenever(localMediaController.playbackState)
-                    .thenReturn(localPlaybackStateBuilder.build())
-                val session by
-                    collectLastValue(mediaOutputInteractor.defaultActiveMediaSession.filterData())
-                runCurrent()
-                val state by collectLastValue(underTest.playbackState(session!!))
-                runCurrent()
-
-                assertThat(state).isEqualTo(localMediaController.playbackState)
-            }
-        }
-    }
 }

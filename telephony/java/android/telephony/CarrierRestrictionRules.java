@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -63,7 +64,6 @@ import java.util.Objects;
  *            with same MCC, and '???' as MNC. The priority allowed list is set to false.
  *            SIM cards of operator A and all SIM cards with a different MCC value are allowed.
  *            SIM cards of operators with same MCC value and different MNC are not allowed.
- * @hide
  */
 @SystemApi
 public final class CarrierRestrictionRules implements Parcelable {
@@ -93,54 +93,54 @@ public final class CarrierRestrictionRules implements Parcelable {
 
     /**
      * Indicates that the SIM lock policy applies uniformly to all sim slots.
-     * @hide
      */
+    @Hide
     public static final int MULTISIM_POLICY_APPLY_TO_ALL_SLOTS = 2;
 
     /**
      * The SIM lock configuration applies exclusively to sim slot 1, leaving
      * all other sim slots unlocked irrespective of the SIM card in slot 1
-     * @hide
      */
+    @Hide
     public static final int MULTISIM_POLICY_APPLY_TO_ONLY_SLOT_1 = 3;
 
     /**
      * Valid sim cards must be present on sim slot1 in order
      * to use other sim slots.
-     * @hide
      */
+    @Hide
     public static final int MULTISIM_POLICY_VALID_SIM_MUST_PRESENT_ON_SLOT_1 = 4;
 
     /**
      * Valid sim card must be present on slot1 and it must be in full service
      * in order to use other sim slots.
-     * @hide
      */
+    @Hide
     public static final int MULTISIM_POLICY_ACTIVE_SERVICE_ON_SLOT_1_TO_UNBLOCK_OTHER_SLOTS = 5;
 
     /**
      * Valid sim card be present on any slot and it must be in full service
      * in order to use other sim slots.
-     * @hide
      */
+    @Hide
     public static final int MULTISIM_POLICY_ACTIVE_SERVICE_ON_ANY_SLOT_TO_UNBLOCK_OTHER_SLOTS = 6;
 
     /**
      * Valid sim cards must be present on all slots. If any SIM cards become
      * invalid then device would set other SIM cards as invalid as well.
-     * @hide
      */
+    @Hide
     public static final int MULTISIM_POLICY_ALL_SIMS_MUST_BE_VALID = 7;
 
     /**
      * In case there is no match policy listed above.
-     * @hide
      */
+    @Hide
     public static final int MULTISIM_POLICY_SLOT_POLICY_OTHER = 8;
 
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "MULTISIM_POLICY_",
             value = {MULTISIM_POLICY_NONE,
@@ -155,7 +155,7 @@ public final class CarrierRestrictionRules implements Parcelable {
             })
     public @interface MultiSimPolicy {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CARRIER_RESTRICTION_DEFAULT_",
             value = {CARRIER_RESTRICTION_DEFAULT_NOT_ALLOWED, CARRIER_RESTRICTION_DEFAULT_ALLOWED})
@@ -204,8 +204,8 @@ public final class CarrierRestrictionRules implements Parcelable {
 
     /**
      * Creates a new builder for this class
-     * @hide
      */
+    @Hide
     public static Builder newBuilder() {
         return new Builder();
     }
@@ -214,7 +214,7 @@ public final class CarrierRestrictionRules implements Parcelable {
      * Indicates if all carriers are allowed
      */
     public boolean isAllCarriersAllowed() {
-        if (Flags.carrierRestrictionStatus() && mCarrierRestrictionStatus
+        if (mCarrierRestrictionStatus
                 == TelephonyManager.CARRIER_RESTRICTION_STATUS_NOT_RESTRICTED) {
             return true;
         }
@@ -248,8 +248,8 @@ public final class CarrierRestrictionRules implements Parcelable {
      * Retrieves list of excluded carrierInfos
      *
      * @return the list of excluded carrierInfos
-     * @hide
      */
+    @Hide
     public @NonNull List<CarrierInfo> getExcludedCarriersInfoList() {
         return mExcludedCarrierInfo;
     }
@@ -258,8 +258,8 @@ public final class CarrierRestrictionRules implements Parcelable {
      * Retrieves list of excluded carrierInfos
      *
      * @return the list of excluded carrierInfos
-     * @hide
      */
+    @Hide
     public @NonNull List<CarrierInfo> getAllowedCarriersInfoList() {
         return mAllowedCarrierInfo;
     }
@@ -410,7 +410,6 @@ public final class CarrierRestrictionRules implements Parcelable {
      *      locking state is unavailable or radio does not supports the feature</li>
      * </ul>
      */
-    @FlaggedApi(Flags.FLAG_CARRIER_RESTRICTION_STATUS)
     public @CarrierRestrictionStatus int getCarrierRestrictionStatus() {
         return mCarrierRestrictionStatus;
     }
@@ -555,7 +554,6 @@ public final class CarrierRestrictionRules implements Parcelable {
          * @param carrierRestrictionStatus device restriction status
          */
         public @NonNull
-        @FlaggedApi(Flags.FLAG_SET_CARRIER_RESTRICTION_STATUS)
         Builder setCarrierRestrictionStatus(
                 @CarrierRestrictionStatus int carrierRestrictionStatus) {
             mRules.mCarrierRestrictionStatus = carrierRestrictionStatus;
@@ -566,8 +564,8 @@ public final class CarrierRestrictionRules implements Parcelable {
          * Set list of allowed carrierInfo
          *
          * @param allowedCarrierInfo list of allowed CarrierInfo
-         * @hide
          */
+        @Hide
         public @NonNull Builder setAllowedCarrierInfo(
                 @NonNull List<CarrierInfo> allowedCarrierInfo) {
             mRules.mAllowedCarrierInfo = new ArrayList<CarrierInfo>(allowedCarrierInfo);
@@ -578,8 +576,8 @@ public final class CarrierRestrictionRules implements Parcelable {
          * Set list of allowed carrierInfo
          *
          * @param excludedCarrierInfo list of allowed CarrierInfo
-         * @hide
          */
+        @Hide
         public @NonNull Builder setExcludedCarrierInfo(
                 @NonNull List<CarrierInfo> excludedCarrierInfo) {
             mRules.mExcludedCarrierInfo = new ArrayList<CarrierInfo>(excludedCarrierInfo);
@@ -590,8 +588,8 @@ public final class CarrierRestrictionRules implements Parcelable {
          * set whether the HAL radio supports the advanced carrier lock features or not.
          *
          * @param carrierLockInfoSupported advanced carrierInfo changes supported or not
-         * @hide
          */
+        @Hide
         public @NonNull Builder setCarrierLockInfoFeature(boolean carrierLockInfoSupported) {
             mRules.mUseCarrierLockInfo = carrierLockInfoSupported;
             return this;

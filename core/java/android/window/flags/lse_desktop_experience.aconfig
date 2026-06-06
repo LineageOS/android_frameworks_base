@@ -3,30 +3,40 @@ container: "system"
 
 # go/keep-sorted start block=yes newline_separated=yes
 flag {
-    name: "apply_desk_activation_on_user_switch"
+    name: "appheader_launch_color_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Fixes desk activation when switching users"
-    bug: "430988310"
+    description: "Fixes a bug where we use the wrong app header color during app launch."
+    bug: "346528003"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "clear_reusable_scvh_on_release"
+    name: "backnav_minimize_on_close"
     namespace: "lse_desktop_experience"
-    description: "Resets the views of reusable SCVHs when released"
-    bug: "432324168"
+    description: "Minimizes Desktop apps that are closed on back-nav"
+    bug: "505265161"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "close_task_keyboard_shortcut"
+    name: "better_desk_deactivation_in_recents_transition"
     namespace: "lse_desktop_experience"
-    description: "Enable keyboard shortcut to close a task"
-    bug: "416437920"
+    description: "Improves desk deactivation using real Overview state and better recents signaling"
+    bug: "410914723"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "deactivate_desk_on_home_toback"
+    namespace: "lse_desktop_experience"
+    description: "Deactivates current desk when Home moves to back."
+    bug: "518641404"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -43,31 +53,156 @@ flag {
 }
 
 flag {
-    name: "dimming_wallpaper_for_maximized_and_tiled"
+    name: "defer_resume_focus_in_non_focused_window"
     namespace: "lse_desktop_experience"
-    description: "Dim the wallpaper to make maximized and tiled window looks immersive."
-    bug: "406869685"
-    metadata {
-       purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "disable_desktop_launch_params_outside_desktop_bug_fix"
-    namespace: "lse_desktop_experience"
-    description: "Prevents DesktopModeLaunchParamsModifier from modifying launch params for non /n"
-                 "desktop launches."
-    bug: "396108436"
+    description: "Gates the logic that prevents the system from restoring focus to a view /n"
+                 "within a background window when a user exits touch mode, for instance, /n"
+                 "by pressing an arrow key on a physical keyboard."
+    bug: "438781414"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "disable_non_resizable_app_snap_resizing"
+    name: "delegate_request_fullscreen_handling_to_shell"
     namespace: "lse_desktop_experience"
-    description: "Stops non-resizable app desktop windows from being snap resized"
-    bug: "325240072"
+    description: "Fully migrates handling of client-requested fullscreen mode to Shell"
+    bug: "296268915"
+}
+
+flag {
+    name: "desktop_ai_platform"
+    namespace: "lse_desktop_experience"
+    description: "Enables DesktopAI platform."
+    bug: "454857285"
+}
+
+flag {
+    name: "desktop_minimize_last_task_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes a bug where minimizing the last task on a desk is not animated."
+    bug: "481352259"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "desktop_minimize_multiple_tasks_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes a bug where starting multiple tasks at once only minimizes one."
+    bug: "492626556"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+   name: "desktop_overview_rotation_task_resize_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Does not resize task due to rotation only display changes when in overview."
+    bug: "452131033"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "desktop_scrim_always_use_altered_task_bounds_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Always use altered task bounds when activating a desk."
+    bug: "510469226"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "desktop_scrim_animation_driven_maximize"
+    namespace: "lse_desktop_experience"
+    description: "Applies desktop scrim during the maximize animation instead of immediately."
+    bug: "508080957"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "desktop_scrim_non_resizable_maximize_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Updates desktop scrim calculation to check actual task bounds when maximized."
+    bug: "505556844"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "desktop_scrim_pass_pending_task_bounds_on_desk_activation"
+    namespace: "lse_desktop_experience"
+    description: "Updates the desktop scrim when desk activation happens."
+    bug: "507521153"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "desktop_scrim_stable_bounds_listener_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Enables listening to stable bounds changes for desktop scrim updates."
+    bug: "513383653"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "desktop_scrim_use_divider_bar_signal"
+    namespace: "lse_desktop_experience"
+    description: "Uses the tiling divider bar visibility as the signal for applying desktop scrim for tiled tasks."
+    bug: "505944731"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "different_display_launch_focus_restriction"
+    namespace: "lse_desktop_experience"
+    description: "Limits launching tasks on different displays only to focused tasks."
+    bug: "484320791"
+}
+
+flag {
+    name: "disable_desktop_windowing_full_immersive"
+    namespace: "lse_desktop_experience"
+    description: "Disables the full-immersive windowing feature in WMShell."
+    bug: "467422220"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "disable_display_force_freeform_on_pc"
+    namespace: "lse_desktop_experience"
+    description: "Prevents a display from being forced to freeform solely due to it being on PC."
+    bug: "467351253"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "disable_home_animation_when_sliding_to_desk"
+    namespace: "lse_desktop_experience"
+    description: "Prevents home fade in animation when sliding from fullscreen to desk"
+    bug: "506108071"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -81,78 +216,86 @@ flag {
 }
 
 flag {
-    name: "enable_accessible_custom_headers"
+    name: "enable_add_window_decoration_to_all_tasks"
     namespace: "lse_desktop_experience"
-    description: "Enables a11y-friendly custom header input handling"
-    bug: "339302584"
+    description: "Adds window decorations to all tasks, even if caption is not being shown."
+    bug: "445542519"
+    metadata {
+            purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_adjust_restored_bounds_in_fallback_display"
+    namespace: "lse_desktop_experience"
+    description: "Adjust restored task launch bounds to fit fallback display when original display is missing."
+    bug: "505420966"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_activity_embedding_support_for_connected_displays"
+    name: "enable_alt_tab_desk_switch_animations_in_shell"
     namespace: "lse_desktop_experience"
-    description: "Enables activity embedding support for connected displays, including enabling AE optimization for Settings."
-    bug: "369438353"
-}
-
-flag {
-    name: "enable_app_handle_position_reporting"
-    namespace: "lse_desktop_experience"
-    description: "Report app handle position to the SysUi."
-    bug: "412444130"
+    description: "Enables alt tab desk switch animations in shell."
+    bug: "482303451"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_app_header_with_task_density"
+    name: "enable_animation_on_back_navigation_interception"
     namespace: "lse_desktop_experience"
-    description: "Matches the App Header density to that of the app window, instead of SysUI's"
-    bug: "332414819"
+    description: "Adds a new animation when minimization on back navigation is prevented"
+    bug: "347165603"
 }
 
 flag {
-    name: "enable_app_to_web_education_animation"
+    name: "enable_app_restart_after_update"
     namespace: "lse_desktop_experience"
-    description: "Show the App-to-web education animation."
-    bug: "359226240"
+    description: "Enables the app restart after update feature."
+    bug: "448577499"
+}
+
+flag {
+    name: "enable_attach_drag_indicator_to_desk"
+    namespace: "lse_desktop_experience"
+    description: "Attaches MultiDisplayDragMoveIndicatorSurface to the desk hierarchy to ensure correct layering."
+    bug: "468282531"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_auto_restart_on_display_move"
+    name: "enable_auto_recovery_from_self_kill"
     namespace: "lse_desktop_experience"
-    description: "Automatically restarts apps upon display move to fix density issues"
-    bug: "427878712"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Automatically recovers apps from killing themselves on display moves"
+    bug: "446998828"
 }
 
 flag {
-    name: "enable_backup_and_restore_display_window_settings"
+    name: "enable_auto_rotate_on_slate_state"
     namespace: "lse_desktop_experience"
-    description: "Enables backup and restore for display window settings."
-    bug: "346499008"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Enables Auto Rotate when a device is in SLATE state"
+    bug: "394947531"
 }
 
 flag {
-    name: "enable_block_non_desktop_display_window_drag_bugfix"
+    name: "enable_back_navigation_desktop_app_no_minimize"
     namespace: "lse_desktop_experience"
-    description: "Block window drag to a non-desktop-mode display."
-    bug: "383069176"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Enables preventing minimization for predictive-back-enabled desktop apps when back navigation is triggered."
+    bug: "456302602"
+}
+
+flag {
+    name: "enable_bounds_restoring_on_drag_exit"
+    namespace: "lse_desktop_experience"
+    description: "Enables restoring to previous bounds when exiting via dragging for \n"
+                 "snapped, tiled and maximized windows in freeform."
+    bug: "447375505"
 }
 
 flag {
@@ -163,80 +306,6 @@ flag {
 }
 
 flag {
-    name: "enable_camera_compat_check_device_rotation_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Whether to use display rotation to specify rotate-and-crop rotation."
-    bug: "395047103"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_camera_compat_compatibility_info_rotate_and_crop_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Whether to use CompatibilityInfo to send signal from WM to Camera FW to use rotate-and-crop"
-    bug: "430274604"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_camera_compat_external_display_rotation_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Whether to use primary display rotation when sandboxing rotation for camera compatibility."
-    bug: "276432441"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_camera_compat_for_desktop_windowing"
-    namespace: "lse_desktop_experience"
-    description: "Whether to apply Camera Compat treatment to fixed-orientation apps in desktop windowing mode"
-    bug: "314952133"
-}
-
-flag {
-    name: "enable_camera_compat_for_desktop_windowing_opt_out"
-    namespace: "lse_desktop_experience"
-    description: "Whether to allow developers to opt-out of Camera Compat treatment to fixed-orientation apps in desktop windowing mode"
-    bug: "328616176"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_camera_compat_for_desktop_windowing_opt_out_api"
-    namespace: "lse_desktop_experience"
-    description: "Introduces a developer API to opt-out of Camera Compat treatment for fixed-orientation apps in desktop windowing mode"
-    bug: "397165621"
-}
-
-flag {
-    name: "enable_camera_compat_sandbox_display_rotation_on_external_displays_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Whether to use primary display rotation when sandboxing rotation for responsive camera apps."
-    bug: "395063101"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_camera_compat_track_task_and_app_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Whether to use taskId and app process to track camera apps, and notify the policies only on first camera open and final close"
-    bug: "380840084"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_caption_compat_inset_conversion"
     namespace: "lse_desktop_experience"
     description: "Enables compatibility mitigation for apps that don't support caption insets well"
@@ -244,62 +313,33 @@ flag {
 }
 
 flag {
-    name: "enable_caption_compat_inset_force_consumption"
+    name: "enable_clipping_remembered_bounds_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Enables force-consumption of caption bar insets for immersive apps in freeform"
-    bug: "316231589"
-}
-
-flag {
-    name: "enable_caption_compat_inset_force_consumption_always"
-    namespace: "lse_desktop_experience"
-    description: "Enables force-consumption of caption bar insets for all apps in freeform"
-    bug: "352563889"
-}
-
-flag {
-    name: "enable_cascading_windows"
-    namespace: "lse_desktop_experience"
-    description: "Whether to apply cascading effect for placing multiple windows when first launched"
-    bug: "325240051"
-}
-
-flag {
-    name: "enable_close_lid_interaction"
-    namespace: "lse_desktop_experience"
-    description: "Enables new interaction that occurs when device lid is closed."
-    bug: "382689704"
-}
-
-flag {
-    name: "enable_compat_ui_desktop_mode_synchronization_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables synchronization logic so that app-compat UI is properly synchronized with desktop mode state"
-    bug: "436418744"
+    description: "Enables clipping of remembered bounds to the stable bounds."
+    bug: "491561662"
     metadata {
-      purpose: PURPOSE_BUGFIX
+        purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_compat_ui_visibility_status"
+    name: "enable_close_lid_wm_shell_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Enables the tracking of the status for compat ui elements."
-    bug: "350953004"
+    description: "Enables Shell-side bugfixes for close lid feature."
+    bug: "382689704"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
-    name: "enable_connected_displays_dnd"
+    name: "enable_close_task_policy_check_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Enable drag-and-drop between connected displays."
-    bug: "381793841"
-}
-
-flag {
-    name: "enable_connected_displays_pip"
-    namespace: "lse_desktop_experience"
-    description: "Enables PiP features in connected displays."
-    bug: "362721131"
+    description: "Enables the policy check in closeTask() to prevent accidental closing of fullscreen or split screen tasks that won't enter desktop mode, while ensuring desktop tasks remain closeable."
+    bug: "493074938"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -310,17 +350,44 @@ flag {
 }
 
 flag {
-    name: "enable_connected_displays_window_drag"
+    name: "enable_consolidated_window_options"
     namespace: "lse_desktop_experience"
-    description: "Enable window drag between connected displays."
-    bug: "381172172"
+    description: "Whether to consolidate window options into MaximizeMenu"
+    bug: "411680007"
 }
 
 flag {
-    name: "enable_crash_logging_for_desktop"
+    name: "enable_cross_display_snap_support"
     namespace: "lse_desktop_experience"
-    description: "Enables crash reporting indicating activity was in desktop."
-    bug: "331162483"
+    description: "Allow visual indicator to show on the target display even if it differs from the task's original display."
+    bug: "411292927"
+}
+
+flag {
+    name: "enable_custom_header_in_fullscreen"
+    namespace: "lse_desktop_experience"
+    description: "Enable custom header support in fullscreen header"
+    bug: "500694116"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_delegate_should_show_caption_to_controller"
+    namespace: "lse_desktop_experience"
+    description: "Moves caption visibility logic to the caption controller implementations. "
+    bug: "503763965"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_desktop_alttab_lastfocusedtime"
+    namespace: "lse_desktop_experience"
+    description: "Enables the use of lastFocusedTime on alt-tab."
+    bug: "479335798"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -337,16 +404,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_app_header_state_change_announcements"
-    namespace: "lse_desktop_experience"
-    description: "Enables desktop windowing state change announcements for Talkback"
-    bug: "398732993"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_desktop_app_launch_alttab_transitions"
     namespace: "lse_desktop_experience"
     description: "Enables custom transitions for alt-tab app launches in Desktop Mode."
@@ -354,60 +411,10 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_app_launch_alttab_transitions_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables custom transitions for alt-tab app launches in Desktop Mode."
-    bug: "380225486"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_app_launch_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enabling an umbrella flag for various bugfixes related to app launch transitions."
-    bug: "353651446"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_desktop_app_launch_transitions"
     namespace: "lse_desktop_experience"
     description: "Enables custom transitions for app launches in Desktop Mode."
     bug: "375992828"
-}
-
-flag {
-    name: "enable_desktop_app_launch_transitions_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables custom transitions for app launches in Desktop Mode."
-    bug: "380224832"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_close_shortcut_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Fix the window-close keyboard shortcut in Desktop Mode."
-    bug: "394599430"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_close_task_animation_in_dtc_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables bugfix to handle close task animation within DesktopTasksController."
-    bug: "403345083"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {
@@ -421,89 +428,72 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_first_based_drag_to_maximize"
+    name: "enable_desktop_first_policy_fullscreen_refocus_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Enables the drag-to-maximize capability triggered by desktop-first state."
-    bug: "404626572"
-}
-
-flag {
-    name: "enable_desktop_first_fullscreen_refocus_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Fix windowing mode handling for the existing fullscreen tasks on desktop-first."
-    bug: "421801240"
+    description: "Enables a bugfix to make desktop-first policy correctly handle fullscreen refocus."
+    bug: "498420509"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_desktop_first_listener"
+    name: "enable_desktop_first_policy_keyguard_locked_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Enables DesktopFirstListener for Shell/SysUI."
-    bug: "415120289"
+    description: "Enables a bugfix to make desktop-first policy correctly handle locked keyguard."
+    bug: "512390593"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_desktop_first_policy_in_lpm"
+    name: "enable_desktop_first_policy_no_active_desk_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Enables desktop-first policy in DesktopModeLaunchParamsModifier."
-    bug: "427828063"
+    description: "Enables a bugfix to make desktop-first policy correctly handle the case where there is no active desk."
+    bug: "498770282"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_desktop_first_top_fullscreen_bugfix"
+    name: "enable_desktop_first_policy_relaunch_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Fix desktop-first policy for the case where any fullscreen app is focused."
-    bug: "431066262"
+    description: "Enables a bugfix to make desktop-first policy correctly handle relaunch."
+    bug: "477907968"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_desktop_ime_bugfix"
+    name: "enable_desktop_first_policy_source_aware_launch_root_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Enables bugfix to handle IME interactions in desktop windowing."
-    bug: "388570293"
+    description: "Enables a bugfix to make desktop-first policy source-aware when resolving launch roots."
+    bug: "514412012"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_desktop_immersive_drag_bugfix"
+    name: "enable_desktop_focus_observer_pipeline_fix"
     namespace: "lse_desktop_experience"
-    description: "Keeps the app handle visible during a drag."
-    bug: "381280828"
+    description: "Fixes focus transition observer event pipeline for non-desktop builds."
+    bug: "371503964"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_desktop_indicator_in_separate_thread_bugfix"
+    name: "enable_desktop_lid_close_animation"
     namespace: "lse_desktop_experience"
-    description: "Enables running visual indicator view operations in ShellDesktopThread."
-    bug: "366413536"
+    description: "Enables custom animations for desktop tasks when closing the laptop lid."
+    bug: "489707090"
     metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_invisible_task_removal_cleanup_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables bugfix to properly clean up task data when an invisible task gets removed in desktop windowing."
-    bug: "427869488"
-    metadata {
-        purpose: PURPOSE_BUGFIX
+       purpose: PURPOSE_BUGFIX
     }
 }
 
@@ -518,73 +508,30 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_opening_deeplink_minimize_animation_bugfix"
+    name: "enable_desktop_task_snapshot_on_focus_loss"
     namespace: "lse_desktop_experience"
-    description: "Enabling a minimize animation when a new window is opened via deeplink and the Desktop Windowing open windows limit is reached."
-    bug: "360329773"
+    description: "Take a task snapshot when a desktop task loses focus to update the cache for KQS."
+    bug: "490426530"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_desktop_recents_transitions_corners_bugfix"
+    name: "enable_desktop_taskbar_autohide_on_homescreen"
     namespace: "lse_desktop_experience"
-    description: "Enables rounded corners bugfix for Recents transitions."
-    bug: "383079261"
+    description: "Allow taskbar to autohide on homescreen if the user set the preference to do so."
+    bug: "478732123"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_desktop_splitscreen_transition_bugfix"
+    name: "enable_desktop_taskbar_in_fullscreen_mode"
     namespace: "lse_desktop_experience"
-    description: "Enables Desktop > Splitscreen transition bugfix."
-    bug: "394074421"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_system_dialogs_transitions"
-    namespace: "lse_desktop_experience"
-    description: "Enables custom transitions for system dialogs in Desktop Mode."
-    bug: "335638193"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_tab_tearing_launch_animation"
-    namespace: "lse_desktop_experience"
-    description: "Enables the animation that occurs when a new window is opened via tab tearing."
-    bug: "376389593"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_tab_tearing_minimize_animation_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enabling a minimize animation when a new window is opened via tab tearing and the Desktop Windowing open windows limit is reached."
-    bug: "376459606"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_task_limit_separate_transition"
-    namespace: "lse_desktop_experience"
-    description: "Run task limit minimize transition separate from app launch transitions."
-    bug: "356337427"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Adding functionalities for desktop-first taskbar in fullscreen mode, including showing recent fullscreen apps and auto-hide taskbar in fullscreen mode."
+    bug: "478732123"
 }
 
 flag {
@@ -595,37 +542,10 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_trampoline_close_animation_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables a close animation when the app trampolines (a second window is opened, and the first is closed)."
-    bug: "391548553"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_wallpaper_activity_for_system_user"
-    namespace: "lse_desktop_experience"
-    description: "Enables starting DesktopWallpaperActivity on system user."
-    bug: "385294350"
-    metadata {
-       purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_desktop_windowing_app_handle_education"
     namespace: "lse_desktop_experience"
     description: "Enables desktop windowing app handle education"
     bug: "316006079"
-}
-
-flag {
-    name: "enable_desktop_windowing_app_to_web"
-    namespace: "lse_desktop_experience"
-    description: "Whether to enable the app-to-web feature and show the open in browser button in the header menu"
-    bug: "349695493"
 }
 
 flag {
@@ -634,20 +554,6 @@ flag {
     description: "Enables desktop windowing app-to-web education"
     bug: "348205896"
     is_exported: true
-}
-
-flag {
-    name: "enable_desktop_windowing_app_to_web_education_integration"
-    namespace: "lse_desktop_experience"
-    description: "Enables desktop windowing App-to-Web education and integrates new APIs"
-    bug: "380272815"
-}
-
-flag {
-    name: "enable_desktop_windowing_back_navigation"
-    namespace: "lse_desktop_experience"
-    description: "Whether to enable back navigation treatment in desktop windowing."
-    bug: "350421096"
 }
 
 flag {
@@ -668,26 +574,6 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_windowing_enterprise_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables fixes in desktop windowing related to enterprise"
-    bug: "413607166"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_windowing_exit_by_minimize_transition_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables exit desktop windowing by minimize transition & motion polish changes"
-    bug: "390161102"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_desktop_windowing_exit_transitions"
     namespace: "lse_desktop_experience"
     description: "Enables exit desktop windowing transition & motion polish changes"
@@ -695,34 +581,10 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_windowing_exit_transitions_bugfix"
+    name: "enable_desktop_windowing_free_floating_pip"
     namespace: "lse_desktop_experience"
-    description: "Enables exit desktop windowing transition & motion polish changes"
-    bug: "380224768"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_windowing_hsum"
-    namespace: "lse_desktop_experience"
-    description: "Enables HSUM on desktop mode."
-    bug: "366397912"
-}
-
-flag {
-    name: "enable_desktop_windowing_immersive_handle_hiding"
-    namespace: "lse_desktop_experience"
-    description: "Hides the App Handle when in fullscreen immersive mode"
-    bug: "336368019"
-}
-
-flag {
-    name: "enable_desktop_windowing_modals_policy"
-    namespace: "lse_desktop_experience"
-    description: "Enables policy for modals activities"
-    bug: "319492844"
+    description: "Enables free-floating PiP in desktop windowing."
+    bug: "416788567"
 }
 
 flag {
@@ -733,72 +595,13 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_windowing_multi_instance_features"
+    name: "enable_desktop_windowing_mode_modifier_done"
     namespace: "lse_desktop_experience"
-    description: "Whether to enable multi-instance support in desktop windowing."
-    bug: "336289597"
-}
-
-flag {
-    name: "enable_desktop_windowing_persistence"
-    namespace: "lse_desktop_experience"
-    description: "Persists the desktop windowing session across reboots."
-    bug: "350456942"
-}
-
-flag {
-    name: "enable_desktop_windowing_pip"
-    namespace: "lse_desktop_experience"
-    description: "Enables PiP features in desktop mode."
-    bug: "350475854"
-}
-
-flag {
-    name: "enable_desktop_windowing_pip_in_overview_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables an umbrella flag for bugfixes related to PiP in Overview with Desktop Windowing."
-    bug: "412463446"
+    description: "Makes DesktopModeLaunchParamsModifier return RESULT_DONE for desktop tasks by default."
+    bug: "501074744"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
-}
-
-flag {
-    name: "enable_desktop_windowing_quick_switch"
-    namespace: "lse_desktop_experience"
-    description: "Enables quick switch for desktop mode"
-    bug: "338066529"
-}
-
-flag {
-    name: "enable_desktop_windowing_scvh_cache_bug_fix"
-    namespace: "lse_desktop_experience"
-    description: "Enables a SurfaceControlViewHost cache for window decorations"
-    bug: "360452034"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_desktop_windowing_size_constraints"
-    namespace: "lse_desktop_experience"
-    description: "Whether to enable min/max window size constraints when resizing a window in desktop windowing mode"
-    bug: "327589741"
-}
-
-flag {
-    name: "enable_desktop_windowing_task_limit"
-    namespace: "lse_desktop_experience"
-    description: "Enables a limit on the number of Tasks shown in Desktop Mode"
-    bug: "332502912"
-}
-
-flag {
-    name: "enable_desktop_windowing_taskbar_running_apps"
-    namespace: "lse_desktop_experience"
-    description: "Shows running apps in Desktop Mode Taskbar"
-    bug: "332504528"
 }
 
 flag {
@@ -809,17 +612,33 @@ flag {
 }
 
 flag {
-    name: "enable_desktop_windowing_wallpaper_activity"
+    name: "enable_disconnect_resize"
     namespace: "lse_desktop_experience"
-    description: "Enables desktop wallpaper activity to show wallpaper in the desktop mode"
-    bug: "309014605"
+    description: "Enable resizing desktop tasks on display disconnect to be proportional to their source display."
+    bug: "435443835"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
-    name: "enable_display_compat_mode"
+    name: "enable_display_disconnect_animation"
     namespace: "lse_desktop_experience"
-    description: "Enables display compat mode for connected displays."
-    bug: "408704764"
+    description: "Shows animations for desktop tasks that changed display on disconnect."
+    bug: "497701634"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_display_disconnect_fullscreen"
+    namespace: "lse_desktop_experience"
+    description: "Enables shell-handled disconnect transition for fullscreen tasks"
+    bug: "434035592"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -830,10 +649,20 @@ flag {
 }
 
 flag {
-    name: "enable_display_focus_in_shell_transitions"
+    name: "enable_display_disconnect_merge"
     namespace: "lse_desktop_experience"
-    description: "Creates a shell transition when display focus switches."
-    bug: "356109871"
+    description: "Support active desks merging tasks on display disconnect."
+    bug: "495354558"
+}
+
+flag {
+    name: "enable_display_disconnect_splitscreen"
+    namespace: "lse_desktop_experience"
+    description: "Enables splitscreen disconnect handling."
+    bug: "447672107"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -844,113 +673,136 @@ flag {
 }
 
 flag {
-    name: "enable_display_windowing_mode_switching"
+    name: "enable_display_reconnect_splitscreen"
     namespace: "lse_desktop_experience"
-    description: "Change the default display's windowing mode to freeform when display connected in extended mode."
-    bug: "374849026"
-}
-
-flag {
-    name: "enable_drag_end_stable_bounds_reset"
-    namespace: "lse_desktop_experience"
-    description: "Enables bugfix handling stale stable bounds when drag ends."
-    bug: "421180735"
+    description: "Enables splitscreen reconnect handling."
+    bug: "473904459"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_drag_resize_set_up_in_bg_thread"
+    name: "enable_drag_to_desktop_to_back_merge"
     namespace: "lse_desktop_experience"
-    description: "Enables setting up the drag-resize input listener in a bg thread"
-    bug: "396445663"
+    description: "Enables smooth merge of TO_BACK transition into drag-to-desktop transition."
+    bug: "498604163"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_drag_to_desktop_incoming_transitions_bugfix"
+    name: "enable_drawing_app_handle"
     namespace: "lse_desktop_experience"
-    description: "Enables bugfix handling incoming transitions during the DragToDesktop transition."
-    bug: "397135730"
+    description: "Enables app handle being drawn programmatically instead of using Drawables."
+    bug: "314288540"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_drag_to_maximize"
+    name: "enable_enhanced_app_to_web_transition"
     namespace: "lse_desktop_experience"
-    description: "Enables a switch to change the concequence of dragging a window to the top edge."
-    bug: "372614715"
+    description: "Enables the enhanced app-to-web transition feature."
+    bug: "448269346"
 }
 
 flag {
-    name: "enable_dragging_pip_across_displays"
+    name: "enable_exclude_tiled_tasks_from_remembered_bounds"
     namespace: "lse_desktop_experience"
-    description: "Enables dragging PiP across displays in extended mode."
-    bug: "383403514"
-}
-
-flag {
-    name: "enable_dream_activity_windowing_exclusion"
-    namespace: "lse_desktop_experience"
-    description: "When enabled activities with type dream will be exempt from desktop windowing"
-    bug: "414619063"
+    description: "Excludes tiled tasks from floating remembered bounds in Desktop Mode."
+    bug: "505299275"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_dynamic_radius_computation_bugfix"
+    name: "enable_external_display_connection_while_locked"
     namespace: "lse_desktop_experience"
-    description: "Enables bugfix to compute the corner/shadow radius of desktop windows dynamically with the current window context."
-    bug: "399630464"
+    description: "Allows device in extended mode to connect to external display and start connected display mode while locked."
+    bug: "491753314"
+}
+
+flag {
+    name: "enable_fluid_resizing_for_listed_apps"
+    namespace: "lse_desktop_experience"
+    description: "Enable fluid resizing for apps controlled by app compatibility framework."
+    bug: "460405642"
+}
+
+flag {
+    name: "enable_focus_reset_on_display_removal"
+    namespace: "lse_desktop_experience"
+    description: "Resets focused display to default when it is removed"
+    bug: "450179124"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_empty_desk_on_minimize"
+    name: "enable_focus_transition_observer_cleanup"
     namespace: "lse_desktop_experience"
-    description: "Keep desktop open when the last window is minimized."
-    bug: "410493575"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Enable migration from TaskInfo#isFocused to FocusTransitionObserver on per display focus use case"
+    bug: "460356020"
 }
 
 flag {
-    name: "enable_freeform_box_shadows"
+    name: "enable_freeform_box_shadows_v2"
     namespace: "lse_desktop_experience"
     description: "Enables box shadows for freeform windows."
     bug: "367464660"
+}
+
+flag {
+    name: "enable_freeform_fallback_transition_observer"
+    namespace: "lse_desktop_experience"
+    description: "Enables freeform fallback transition observer to recover orphan freeform tasks."
+    bug: "469481730"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_freeform_display_launch_params"
+    name: "enable_fresh_start_on_reboot"
     namespace: "lse_desktop_experience"
-    description: "Enable only DesktopModeLaunchParamsModifier to resolve bounds for freeform display."
-    bug: "401564801"
+    description: "Enables fresh start on reboot by clearing all windows and desks."
+    bug: "485804310"
     metadata {
-       purpose: PURPOSE_BUGFIX
+        purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_full_screen_window_on_removing_split_screen_stage_bugfix"
+    name: "enable_fullscreen_header_animation"
     namespace: "lse_desktop_experience"
-    description: "Enables clearing the windowing mode of a freeform window when removing the task from the split screen stage."
-    bug: "372791604"
+    description: "Enable fade in and fade out animation for transient header for fullscreen."
+    bug: "508214255"
     metadata {
-       purpose: PURPOSE_BUGFIX
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_fullscreen_in_new_task_preference"
+    namespace: "lse_desktop_experience"
+    description: "Enables the ability for an activity to specify if it should be kept fullscreen /n"
+                 "when launching in a new task."
+    bug: "473009156"
+    is_exported: true
+}
+
+flag {
+    name: "enable_fullscreen_to_desk_slide_on_launch"
+    namespace: "lse_desktop_experience"
+    description: "Enables slide in animation when launching desktop task while fullscreen"
+    bug: "497697745"
+    metadata {
+        purpose: PURPOSE_BUGFIX
     }
 }
 
@@ -962,10 +814,10 @@ flag {
 }
 
 flag {
-    name: "enable_fully_immersive_in_desktop"
-    namespace: "lse_desktop_experience"
-    description: "Enabled the fully immersive experience from desktop"
-    bug: "359523924"
+    name: "enable_game_controls_handle_menu_entry"
+    namespace: "web_apps_on_chromeos_and_android"
+    description: "Enables the game controls menu item in the app's handle menu"
+    bug: "460164391"
 }
 
 flag {
@@ -979,41 +831,37 @@ flag {
 }
 
 flag {
-    name: "enable_hold_to_drag_app_handle"
+    name: "enable_handle_menu_below_header"
     namespace: "lse_desktop_experience"
-    description: "Requires hold-to-drag the App Handle when using touchscreen input"
-    bug: "356409496"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_independent_back_in_projected"
-    namespace: "lse_desktop_experience"
-    description: "Enables the system to have independent back per-display in projected mode."
-    bug: "401530192"
-}
-
-flag {
-    name: "enable_inorder_transition_callbacks_for_desktop"
-    namespace: "lse_desktop_experience"
-    description: "Refactor flag for moving desktop transition observers outside of /n"
-    "FreeformTaskTransitionObserver."
-    bug: "421369676"
+    description: "Positions the handle menu below the app and fullscreen header"
+    bug: "479397730"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_input_layer_transition_fix"
+    name: "enable_hide_minimize_button_in_fullscreen"
     namespace: "lse_desktop_experience"
-    description: "Enables a bugfix for input layer disposal during certain transitions."
-    bug: "371473978"
+    description: "Enables hiding minimize button in fullscreen"
+    bug: "497935487"
+}
+
+flag {
+    name: "enable_home_focus_while_peeking"
+    namespace: "lse_desktop_experience"
+    description: "Enables focusing the home screen while peeking desktop tasks."
+    bug: "493494226"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "enable_home_screen_peeking"
+    namespace: "lse_desktop_experience"
+    description: "Enables peeking the home screen behind desktop tasks."
+    bug: "447218327"
 }
 
 flag {
@@ -1032,69 +880,49 @@ flag {
     namespace: "web_apps_on_chromeos_and_android"
     description: "Enables the Interactive Picture-in-Picture window API."
     bug: "399376001"
+    is_exported: true
 }
 
 flag {
-    name: "enable_key_gesture_handler_for_sysui"
-    namespace: "lse_desktop_experience"
-    description: "Enables the key gesture handler for listening to SysUi interested key events."
-    bug: "406740557"
-}
-
-flag {
-    name: "enable_minimize_button"
-    namespace: "lse_desktop_experience"
-    description: "Adds a minimize button the the caption bar"
-    bug: "356843241"
-}
-
-flag {
-    name: "enable_mirror_display_no_activity"
-    namespace: "lse_desktop_experience"
-    description: "Prevent activity being launched on a mirroring display."
-    bug: "417098352"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_modals_fullscreen_with_permission"
-    namespace: "lse_desktop_experience"
-    description: "Uses permissions to understand if modal fullscreen is allowed for /n"
-                 "transparent activities."
-    bug: "394714626"
+    name: "enable_interactive_pip_float_over_fullscreen_bugfix"
+    namespace: "web_apps_on_chromeos_and_android"
+    description: "Enables the Interactive Picture-in-Picture window to float over fullscreen apps"
+    bug: "488007558"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_modals_fullscreen_with_platform_signature"
+    name: "enable_keyboard_shortcut_move_focused_window_to_desk"
     namespace: "lse_desktop_experience"
-    description: "Uses platform signature to understand if modal fullscreen is allowed for /n"
-                 "transparent activities."
-    bug: "407759199"
+    description: "Enables the keyboard shortcut to move windows between desks"
+    bug: "507029236"
+}
+
+flag {
+    name: "enable_launcher_handle_go_home_keyboard_shortcut"
+    namespace: "lse_desktop_experience"
+    description: "Enables handling the go home keyboard shortcut on the Launcher side."
+    bug: "427579352"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_move_to_next_display_shortcut"
+    name: "enable_less_activity_recreation_on_config_change"
     namespace: "lse_desktop_experience"
-    description: "Add new keyboard shortcut of moving a task into next display"
-    bug: "364154795"
+    description: "Prevent activity recreation on less supported config changes."
+    bug: "454795633"
+    is_exported: true
 }
 
 flag {
-    name: "enable_multi_display_home_focus_bug_fix"
+    name: "enable_maximize_non_resizable_in_place"
     namespace: "lse_desktop_experience"
-    description: "Fix home focus behavior in multi display environment"
-    bug: "371096166"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Make non-resizable apps maximize in place instead of centering."
+    bug: "400983893"
 }
 
 flag {
@@ -1105,10 +933,13 @@ flag {
 }
 
 flag {
-    name: "enable_multiple_desktops_backend"
+    name: "enable_multi_instance_picker_refresh"
     namespace: "lse_desktop_experience"
-    description: "Enable multiple desktop sessions for desktop windowing (backend)."
-    bug: "362720497"
+    description: "Enable Multi-instance window picker UI features."
+    bug: "433770976"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
 }
 
 flag {
@@ -1119,27 +950,10 @@ flag {
 }
 
 flag {
-    name: "enable_multiple_desktops_frontend"
+    name: "enable_no_resize_cursor"
     namespace: "lse_desktop_experience"
-    description: "Enable multiple desktop sessions for desktop windowing (frontend)."
-    bug: "362720309"
-}
-
-flag {
-    name: "enable_no_window_decoration_for_desks"
-    namespace: "lse_desktop_experience"
-    description: "Stops the creation of a window decoration for desk tasks."
-    bug: "414449402"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_non_default_display_split"
-    namespace: "lse_desktop_experience"
-    description: "Enables split screen on non default displays"
-    bug: "384999213"
+    description: "Enable no-resize cursors for window drag resizing."
+    bug: "444328529"
 }
 
 flag {
@@ -1153,13 +967,13 @@ flag {
 }
 
 flag {
-  name: "enable_opaque_background_for_transparent_windows"
-  namespace: "lse_desktop_experience"
-  description: "Whether an opaque background should be forcefully set for windows with only transparent background."
-  bug: "397219542"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
+    name: "enable_open_by_default_dialog_focus_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Enables a bugfix to ensure the open by default dialog requests and releases input focus correctly."
+    bug: "489615986"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -1177,20 +991,13 @@ flag {
 }
 
 flag {
-    name: "enable_per_display_package_context_cache_in_statusbar_notif"
+    name: "enable_pinned_window_trusted_overlay"
     namespace: "lse_desktop_experience"
-    description: "Enables per-display package context caching in StatusBarNotification"
-    bug: "388886443"
+    description: "Enables setting pinned window as trusted overlay."
+    bug: "508127825"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
-}
-
-flag {
-    name: "enable_persisting_display_size_for_connected_displays"
-    namespace: "lse_desktop_experience"
-    description: "Enables persisting display size on resolution change for connected displays."
-    bug: "392855657"
 }
 
 flag {
@@ -1201,20 +1008,43 @@ flag {
 }
 
 flag {
-    name: "enable_pip_params_update_notification_bugfix"
+    name: "enable_position_aware_status_bar_hover"
     namespace: "lse_desktop_experience"
-    description: "Fixes the issue that OnPictureInPictureParamsChanged is sent to a root task."
-    bug: "422654539"
+    description: "Enables position-aware status bar hover events for targeted window header reveal."
+    bug: "509556179"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_presentation_for_connected_displays"
+    name: "enable_preserve_desktop_z_order_on_exit"
     namespace: "lse_desktop_experience"
-    description: "Enables full support of presentation API for connected displays."
-    bug: "378503083"
+    description: "Preserve Desktop Desk Z-order on desktop exit when entering fullscreen or split-screen."
+    bug: "444120985"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_prevent_desktop_in_locktaskmode_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fix the bug to unexpectedly enter desktop mode when in lock task mode."
+    bug: "448763429"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_privileged_app_transparent_windowing_exemptions"
+    namespace: "lse_desktop_experience"
+    description: "Enables transparent activity windowing exemptions for privileged apps."
+    bug: "413348299"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -1225,40 +1055,41 @@ flag {
 }
 
 flag {
-    name: "enable_quickswitch_desktop_split_bugfix"
+    name: "enable_recents_during_bubbles_mixed_transition"
     namespace: "lse_desktop_experience"
-    description: "Enables splitting QuickSwitch between fullscreen apps and Desktop workspaces."
-    bug: "345296916"
+    description: "Gates mixed transition for recents during bubbles transition."
+    bug: "505654470"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_reject_home_transition"
+    name: "enable_recents_with_always_on_top_tasks_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Enable the reject home transition, which runs if home is invoked on a display which lacks a home."
-    bug: "378443899"
-}
-
-flag {
-    name: "enable_remove_status_bar_input_layer"
-    namespace: "lse_desktop_experience"
-    description: "Removes app handle bounds from the status bar's touchable region so that input is sent directly to the app handle."
-    bug: "412444139"
+    description: "Bugfixes handling of Recents with focusable always on top tasks present."
+    bug: "498885612"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_request_fullscreen_bugfix"
+    name: "enable_rect_maximized_windows"
     namespace: "lse_desktop_experience"
-    description: "Fixes split to fullscreen restoration using the Activity#requestFullscreenMode API"
-    bug: "402973271"
+    description: "Enable rectangular maximized windows with animations between rounded corners /n"
+                 "and rectangular corners."
+    bug: "499304218"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "enable_remembered_bounds"
+    namespace: "lse_desktop_experience"
+    description: "Enable the remembered launch bounds feature."
+    bug: "391869747"
 }
 
 flag {
@@ -1272,13 +1103,11 @@ flag {
 }
 
 flag {
-    name: "enable_request_fullscreen_restore_freeform_bugfix"
+    name: "enable_require_movable_task_api"
     namespace: "lse_desktop_experience"
-    description: "Fixes freeform to fullscreen restoration using the Activity#requestFullscreenMode API."
-    bug: "414334135"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Enables the API for apps to request movable tasks for new activities via ActivityOptions."
+    bug: "407594924"
+    is_exported: true
 }
 
 flag {
@@ -1289,65 +1118,93 @@ flag {
 }
 
 flag {
-    name: "enable_restart_menu_for_connected_displays"
+    name: "enable_scrim_update_on_fullscreen_task_launch"
     namespace: "lse_desktop_experience"
-    description: "Enable restart menu UI, which is shown when an app moves between displays."
-    bug: "397804287"
-}
-
-flag {
-    name: "enable_restore_to_previous_size_from_desktop_immersive"
-    namespace: "lse_desktop_experience"
-    description: "Restores the window bounds to their previous size when exiting desktop immersive"
-    bug: "372318163"
-}
-
-flag {
-    name: "enable_see_through_task_fragments"
-    namespace: "lse_desktop_experience"
-    description: "Let see-through TaskFragments keep their siblings (in lower Z order) resumed"
-    bug: "407602007"
+    description: "Update the desktop scrim when a fullscreen task launches into an active desk."
+    bug: "510896961"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_shell_initial_bounds_regression_bug_fix"
+    name: "enable_shell_slide_in_for_running_task_from_taskbar"
     namespace: "lse_desktop_experience"
-    description: "Enables fix for Shell initial bounds regression, forcing core to calculate /n"
-                 "initial bounds in desktop launch params while respecting cascading position /n"
-                 "passed by Shell."
-    bug: "396075922"
+    description: "Enabled animating slide in to running task on Shell when switching via taskbar."
+    bug: "514622300"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_shrink_window_bounds_after_drag"
+    name: "enable_shell_thread_lint_check"
     namespace: "lse_desktop_experience"
-    description: "Enables shrinking oversize windows after dragged to a smaller display."
-    bug: "403486903"
+    description: "Enables annotation to check invoking thread in Shell."
+    bug: "463999903"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_size_compat_mode_improvements_for_connected_displays"
+    name: "enable_shrink_window_to_display_size_on_drag"
     namespace: "lse_desktop_experience"
-    description: "Enable some improvements in size compat mode for connected displays."
-    bug: "399752440"
+    description: "Enables shrinking the window to fit the new display when dragged across displays."
+    bug: "496061501"
 }
 
 flag {
-    name: "enable_start_launch_transition_from_taskbar_bugfix"
+    name: "enable_skip_app_header_view_update_during_recents_transitions"
     namespace: "lse_desktop_experience"
-    description: "Enables starting a launch transition directly from the taskbar if desktop tasks are visible."
-    bug: "361366053"
+    description: "Skip updating the app header view during recents transitions."
+    bug: "466004396"
     metadata {
-       purpose: PURPOSE_BUGFIX
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_slide_to_desk_wallpaper_fix"
+    namespace: "lse_desktop_experience"
+    description: "Enables fix to show wallpaper during slide in from fullscreen to desk"
+    bug: "506108071"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_split_select_animation_decoupling"
+    namespace: "lse_desktop_experience"
+    description: "Decouple split select animation from recents"
+    bug: "505144074"
+}
+
+flag {
+    name: "enable_splitscreen_fullscreen_header"
+    namespace: "lse_desktop_experience"
+    description: "Enables fullscreen header for splitscreen apps"
+    bug: "512301042"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_stepped_cascading"
+    namespace: "lse_desktop_experience"
+    description: "Enable traditional stepped cascading for desktop windowing."
+    bug: "410787173"
+}
+
+flag {
+    name: "enable_swipe_down_to_show_fullscreen_header"
+    namespace: "lse_desktop_experience"
+    description: "Enabl swipe down to show fullscreen header"
+    bug: "500224063"
+    metadata {
+        purpose: PURPOSE_BUGFIX
     }
 }
 
@@ -1362,20 +1219,23 @@ flag {
 }
 
 flag {
-    name: "enable_tall_app_headers"
+    name: "enable_task_in_another_desk_relaunch_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Increases the height of the app headers to minimum a11y requirements."
-    bug: "397592755"
+    description: "Enables a bugfix to relaunch a task in a desk when another desk is active."
+    bug: "499880615"
     metadata {
-      purpose: PURPOSE_BUGFIX
+        purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_task_resizing_keyboard_shortcuts"
+    name: "enable_task_positioner_refactor"
     namespace: "lse_desktop_experience"
-    description: "Enables keyboard shortcuts for resizing tasks in desktop mode."
-    bug: "335819608"
+    description: "Enables refactoring the TaskPositioner to separate task move and resize."
+    bug: "465979009"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -1386,10 +1246,30 @@ flag {
 }
 
 flag {
+    name: "enable_task_visibility_during_veiled_resize"
+    namespace: "lse_desktop_experience"
+    description: "Enables earlier veil presentation and continuity during snap resizing"
+    bug: "502580350"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "enable_taskbar_connected_displays"
     namespace: "lse_desktop_experience"
     description: "Enables connected displays in taskbar."
     bug: "393398093"
+}
+
+flag {
+    name: "enable_taskbar_desk_to_fullscreen_switch"
+    namespace: "lse_desktop_experience"
+    description: "Enable a new animation for desk to fullscreen switch with taskbar icon clicks."
+    bug: "482298538"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -1400,89 +1280,35 @@ flag {
 }
 
 flag {
-    name: "enable_taskbar_recent_tasks_throttle_bugfix"
+    name: "enable_trampoline_task_affinity_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Throttle recent tasks reload operations for Taskbar."
-    bug: "415090968"
+    description: "Use task base package instead of activity package for trampoline task detection."
+    bug: "475747784"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "enable_taskbar_recents_layout_transition"
+    name: "enable_transient_gesture_in_system_ui"
     namespace: "lse_desktop_experience"
-    description: "Enable Taskbar LayoutTransition for Recent Apps"
-    bug: "343521765"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Enable transient gesture handling in system UI"
+    bug: "277290737"
 }
 
 flag {
-    name: "enable_themed_app_headers"
+    name: "enable_user_preferred_hdr_mode"
     namespace: "lse_desktop_experience"
-    description: "Makes the App Header style adapt to the system's and app's light/dark theme"
-    bug: "328668781"
+    description: "Enables user control of preferred HDR mode"
+    bug: "378448831"
 }
 
 flag {
-    name: "enable_tile_resizing"
+    name: "enable_veil_less_window_maximization_for_listed_apps"
     namespace: "lse_desktop_experience"
-    description: "Enables drawing a divider bar upon tiling tasks left and right in desktop mode for simultaneous resizing"
-    bug: "351769839"
-}
-
-flag {
-    name: "enable_top_visible_root_task_per_user_tracking"
-    namespace: "lse_desktop_experience"
-    description: "Enables tracking the top visible root tasks for a user."
-    bug: "381038076"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_updated_display_connection_dialog"
-    namespace: "lse_desktop_experience"
-    description: "Enables new display connection dialog that allows selecting between desktop and mirroring. Requires ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT flag to work properly."
-    bug: "413620089"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_upscaling_size_compat_on_exiting_desktop_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables upscaling of size-compat apps in fullscreen after they exit desktop mode."
-    bug: "432329483"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_visual_indicator_in_transition_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Enables bugfix to move visual drop-zone indicator to transition root, so it can't be shown after the transition."
-    bug: "392826275"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_window_context_resources_update_on_config_change"
-    namespace: "lse_desktop_experience"
-    description: "Updates window context resources before the view receives the config change callback."
-    bug: "394527409"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Disable the veil animation and add a new animation for window maximization /n"
+                 "and restoration for apps controlled by app compatibility framework."
+    bug: "492012623"
 }
 
 flag {
@@ -1496,114 +1322,90 @@ flag {
 }
 
 flag {
-    name: "enable_window_drop_smooth_transition"
-    namespace: "lse_desktop_experience"
-    description: "Enables smoother visual transition when a window is dropped after being dragged."
-    bug: "398992368"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "enable_window_repositioning_api"
     namespace: "lse_desktop_experience"
     description: "Enables the API to allow default browsers to reposition their windows."
-    bug: "400407139"
+    bug: "407594924"
     is_exported: true
 }
 
 flag {
-    name: "enable_windowing_dynamic_initial_bounds"
-    namespace: "lse_desktop_experience"
-    description: "Enables new initial bounds for desktop windowing which adjust depending on app constraints"
-    bug: "324377962"
-}
-
-flag {
-    name: "enable_windowing_edge_drag_resize"
-    namespace: "lse_desktop_experience"
-    description: "Enables edge drag resizing for stylus input (cursor is enabled by default)"
-    bug: "337782092"
-}
-
-flag {
-    name: "enable_windowing_scaled_resizing"
-    namespace: "lse_desktop_experience"
-    description: "Enables the resizing of non-resizable apps through scaling their bounds up/down"
-    bug: "319844447"
-}
-
-flag {
-    name: "enable_windowing_task_stack_order_bugfix"
-    namespace: "lse_desktop_experience"
-    description: "Reverses the order of TaskStackListener updates."
-    bug: "414808458"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "enable_windowing_transition_handlers_observers"
-    namespace: "lse_desktop_experience"
-    description: "Whether to enable desktop windowing transition handler and observer instead of task listeners."
-    bug: "332682201"
-}
-
-flag {
-    name: "enter_desktop_by_default_on_freeform_displays"
-    namespace: "lse_desktop_experience"
-    description: "Allow entering desktop mode by default on freeform displays"
-    bug: "361419732"
-}
-
-flag {
-  name: "exclude_caption_from_app_bounds"
+  name: "exclude_caption_insets_opt_out_api"
   namespace: "lse_desktop_experience"
-  description: "Whether caption insets are excluded from app bounds in freeform"
-  bug: "388014743"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
+  description: "Allow app developers to opt out from OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS"
+  bug: "472448413"
+  is_exported: true
 }
 
 flag {
-  name: "exclude_desk_roots_from_desktop_tasks"
-  namespace: "lse_desktop_experience"
-  description: "Do not include desk root tasks in freeform/desktop tasks"
-  bug: "417876539"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-    name: "fix_leaking_visual_indicator"
+    name: "fallback_wallpaper_dim_amount_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Fixes a visual indicator leak that blocked input to non-top apps"
-    bug: "418225224"
+    description: "Handle the fallback wallpaper when applying dim amount on external displays"
+    bug: "504505869"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "force_close_top_transparent_fullscreen_task"
+    name: "filter_events_from_irrelevant_devices_in_drag_move_resize"
     namespace: "lse_desktop_experience"
-    description: "If a top transparent fullscreen task is on top of desktop mode, force it to /n"
-                 "close if another task is opened or brought to front."
-    bug: "395041610"
+    description: "Filters motion events from input devices whose events haven't started the drag /n"
+                 "remove or drag resize gesture."
+    bug: "452164704"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "form_factor_based_desktop_first_switch"
+    name: "fix_desk_switch_alpha_animation"
     namespace: "lse_desktop_experience"
-    description: "Enables the desktop-first mode switching logic based on its form factor."
-    bug: "394736817"
+    description: "Fixes desk switch animation by animating tasks directly."
+    bug: "481947464"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_split_veil_glitch"
+    namespace: "lse_desktop_experience"
+    description: "Fixes visual glitch during split screen dismiss animation"
+    bug: "477139715"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_wallpaper_dim_issues_26q2"
+    namespace: "lse_desktop_experience"
+    description: "Fixes the issues around wallpaper dimming in 26Q2."
+    bug: "482102679"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "force_laptop_mode_landscape_rotation"
+    namespace: "lse_desktop_experience"
+    description: "Forces landscape rotation when PC enters laptop mode."
+    bug: "501209525"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fullscreen_key_ignores_bubble_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "The fullscreen key does not apply the fullscreen state toggle if a a bubble is the focused task."
+    bug: "457296491"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -1615,151 +1417,139 @@ flag {
 }
 
 flag {
-    name: "handle_incompatible_tasks_in_desktop_launch_params"
+    name: "handle_overview_desktop_scrim_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Forces incompatible tasks opening in desktop to be fullscreen via the desktop /n"
-                 "mode launch params modifier."
-    bug: "423860499"
+    description: "Force disable scrim effect for overview"
+    bug: "487785554"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "ignore_current_params_in_desktop_launch_params"
+   name: "home_package_windowing_exemptions_bug_fix"
     namespace: "lse_desktop_experience"
-    description: "Ignore the current params when resolving desktop specific launch params in the /n"
-                 "desktop mode launch params modifier."
-    bug: "419222219"
+    description: "Fixes issue with retrieving the home package during the windowing exemptions \n"
+                 "check."
+    bug: "447111827"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "ignore_override_task_bounds_if_incompatible_with_display"
+    name: "ignore_vis_when_desk_activation_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Ignores a tasks override bounds during the desktop launch params bounds /n"
-                 "calculation if the bounds do not fit in the displays stable bounds."
-    bug: "422364585"
+    description: "When the activating a new desk, ignore visibility when \n"
+                 "calculating the scrim effect."
+    bug: "510671426"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "include_top_transparent_fullscreen_task_in_desktop_heuristic"
+    name: "ignore_vis_when_unsecured_awake_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Whether to include any top transparent fullscreen task launched in desktop /n"
-                 "mode in the heuristic for if desktop windowing is showing or not."
-    bug: "379543275"
+    description: "When the device is awake from unsecured lock, ignore visibility when \n"
+                 "calculating the scrim effect."
+    bug: "499280933"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "inherit_task_bounds_for_trampoline_task_launches"
+    name: "keep_empty_desk_active_in_desktop_first_showing_home"
     namespace: "lse_desktop_experience"
-    description: "Forces trampoline task launches to inherit the bounds of the previous instance /n"
-                 "before is closes to prevent each task from cascading."
-    bug: "392815318"
+    description: "Keep empty desk active in desktop first displays when showing home behind desktop"
+    bug: "512876199"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "keyboard_shortcuts_to_switch_desks"
+    name: "launch_games_in_fullscreen_by_allowlist"
     namespace: "lse_desktop_experience"
-    description: "Enable switching the active desk with keyboard shortcuts"
-    bug: "389957556"
+    description: "Launch games in fullscreen by allowlist in desktop-first displays."
+    bug: "492280747"
 }
 
 flag {
-    name: "limit_system_fullscreen_override_to_default_display"
+    name: "merge_display_window_settings_on_restore"
     namespace: "lse_desktop_experience"
-    description: "Limit system full-screen override to apps first launched on default display"
-    bug: "423802240"
+    description: "Merges restored display window settings with existing ones."
+    bug: "453888832"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "move_to_next_display_shortcut_with_projected_mode"
+    name: "new_app_window_animations_full_opacity"
     namespace: "lse_desktop_experience"
-    description: "Enable the 'move to next display' shortcut to work with the projected mode"
-    bug: "424748132"
+    description: "Adds new app window (launch, close, minimize, unminimize) animations using only full window opacity."
+    bug: "481403078"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "nested_tasks_with_independent_bounds_bugfix"
+    name: "prioritize_visible_task_display_over_source"
     namespace: "lse_desktop_experience"
-    description: "Allows tasks under a root task to be have independent (non-inherited) bounds"
-    bug: "402825303"
+    description: "When enabled enabled prioritizes the display of the visible task over the /n"
+                 "display the source orinated from"
+    bug: "478922443"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "parallel_cd_transitions_during_recents"
+    name: "projected_mode_app_display_move_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Runs CD transitions in a separate track when the recents transition is running"
-    bug: "416499938"
+    description: "Fixes an issue where a running app can't get moved across displays properly in projected mode."
+    bug: "497961735"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "preserve_recents_task_configuration_on_relaunch"
+    name: "protect_set_launch_windowing_mode_api"
     namespace: "lse_desktop_experience"
-    description: "Preserve the orientation and aspect ratio of task if it was previously in /n"
-                 "recents with a running activity."
-    bug: "405141594"
+    description: "Protect setLaunchWindowingMode API from being called by 3P apps."
+    bug: "484322740"
+}
+
+flag {
+    name: "reenable_app_handle_color_animations"
+    namespace: "lse_desktop_experience"
+    description: "Re-enables the app handle color animations"
+    bug: "441497981"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "reenable_app_handle_animations"
+    name: "remove_move_to_display_animation"
     namespace: "lse_desktop_experience"
-    description: "Re-enables the app handle animations"
-    bug: "412647178"
+    description: "Remove the animation when moving a window to the next display."
+    bug: "487404003"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "remove_desk_on_last_task_removal"
+    name: "reparent_desk_leaf_tasks_if_relaunched"
     namespace: "lse_desktop_experience"
-    description: "Removes the desk when its last task is removed in touch-first displays"
-    bug: "414845396"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "reparent_window_token_api"
-    namespace: "lse_desktop_experience"
-    description: "Allows to reparent a window token to a different display"
-    is_fixed_read_only: true
-    bug: "381258683"
-}
-
-flag {
-    name: "repository_based_persistence"
-    namespace: "lse_desktop_experience"
-    description: "Persists the whole repository instead of just persisting a single desk per event"
-    bug: "425916459"
+    description: "Reparents the leaf tasks of a desk to the task display area if they are /n"
+                 "relaunched outside of desktop."
+    bug: "452719159"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -1776,44 +1566,29 @@ flag {
 }
 
 flag {
-    name: "respect_fullscreen_activity_option_in_desktop_launch_params"
+    name: "return_windowless_root_views_in_wmglobal_getwindowview"
     namespace: "lse_desktop_experience"
-    description: "Prevents DesktopModeLaunchParamsModifier from modifying launch params for /n"
-                 "activities which request fullscreen via their activity options."
-    bug: "416032057"
+    description: "Returns matched root views hosted in SurfaceControlViewHost in /n"
+                 "WindowManagerGlobal#getWindowView(IBinder)."
+    bug: "479750486"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "respect_orientation_change_for_unresizeable"
+    name: "runtime_density_resolution_for_window_layout"
     namespace: "lse_desktop_experience"
-    description: "Whether to resize task to respect requested orientation change of unresizeable activity"
-    bug: "353338503"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
+    description: "Enable API changes for runtime density resolution for ActivityInfo.WindowLayout"
+    bug: "438420596"
+    is_exported: true
 }
 
 flag {
-    name: "restrict_freeform_hidden_system_bars_to_filling_tasks"
+    name: "secure_content_failure_ui"
     namespace: "lse_desktop_experience"
-    description: "Only allow filling freeform tasks to hide the system bars"
-    bug: "415267515"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "show_biometric_prompt_secondary_display_message"
-    namespace: "lse_desktop_experience"
-    description: "Shows a message on secondary screens to direct users to use their device to finish biometric authorization"
-    bug: "419799860"
-    metadata {
-         purpose: PURPOSE_BUGFIX
-    }
+    description: "When secure content is blocked on a display, show a UI explaining what happened."
+    bug: "380280860"
 }
 
 flag {
@@ -1824,13 +1599,6 @@ flag {
 }
 
 flag {
-    name: "show_desktop_windowing_dev_option"
-    namespace: "lse_desktop_experience"
-    description: "Whether to show developer option for enabling desktop windowing mode"
-    bug: "348193756"
-}
-
-flag {
     name: "show_home_behind_desktop"
     namespace: "lse_desktop_experience"
     description: "Enables the home to be shown behind the desktop."
@@ -1838,40 +1606,130 @@ flag {
 }
 
 flag {
-    name: "skip_compat_ui_education_in_desktop_mode"
+    name: "show_when_locked_desktop_bugfix"
     namespace: "lse_desktop_experience"
-    description: "Ignore Compat UI educations when in Desktop Mode."
-    bug: "357062954"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "skip_deactivation_of_desk_with_nothing_in_front"
-    namespace: "lse_desktop_experience"
-    description: "Keep the desk active on TO_BACK transitions without nothing else in front"
-    bug: "421124396"
+    description: "Fixes an issue where show-when-locked activities are not correctly handled on external displays in desktop mode."
+    bug: "443008976"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "skip_decor_view_relayout_when_closing_bugfix"
+    name: "skip_incompatible_root_task_from_source"
     namespace: "lse_desktop_experience"
-    description: "Enables bugfix to skip DecorView relayout when the corresponding window is closing."
-    bug: "394502142"
+    description: "Avoid launching tasks into its source's organized root task when incompatible"
+    bug: "496664477"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "taskbar_running_tasks_in_splitscreen_select"
+    name: "skip_kill_process_for_desktop_task_core_close_transition"
     namespace: "lse_desktop_experience"
-    description: "Enables bugfix to fix recent task icons behavior in taskbar during split screen selection."
-    bug: "393513479"
+    description: "Don't force-kill processes of Desktop tasks closed through core transitions."
+    bug: "438483836"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "trampoline_launch_task_cleanup"
+    namespace: "lse_desktop_experience"
+    description: "Remove remaining trampoline tasks after trampoline launch."
+    bug: "399017806"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "unique_global_desk_ids"
+    namespace: "lse_desktop_experience"
+    description: "Makes desk IDs entirely unique across users globally"
+    bug: "418821815"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "update_app_compat_properties_on_root_change_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes an issue where app compat properties are not updated when tasks are created in split screen or other paths."
+    bug: "475680902"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "update_desktop_scrim_on_drag_resize_end"
+    namespace: "lse_desktop_experience"
+    description: "Updates the desktop scrim when drag resize is finihsed"
+    bug: "484100709"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "update_desktop_scrim_on_drag_resize_end_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Updates the desktop scrim at the end of drag-resize even when fluid resizing is enabled for the package"
+    bug: "512756660"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "update_desktop_scrim_when_locked_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Fixes the issue that desktop scrim effect not get updated when device locked and unlocked."
+    bug: "484800239"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "use_base_intent_label_for_app_header_title"
+    namespace: "lse_desktop_experience"
+    description: "Use the activity label of the base intent component for the App Header title."
+    bug: "432299378"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "use_gesture_interceptor_for_pinned_windows"
+    namespace: "lse_desktop_experience"
+    description: "Use gesture interceptor for dragging pinned windows"
+    bug: "498893727"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "use_task_description_background_color_bugfix"
+    namespace: "lse_desktop_experience"
+    description: "Use taskDescription background color for free resizing."
+    bug: "404074325"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "use_top_opaque_background_color_for_caption"
+    namespace: "lse_desktop_experience"
+    description: "Use top opaque background color for the caption theme."
+    bug: "476180340"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

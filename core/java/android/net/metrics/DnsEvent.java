@@ -16,13 +16,15 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
+
 import java.util.Arrays;
 import java.util.BitSet;
 
 /**
  * A batch of DNS events recorded by NetdEventListenerService for a specific network.
- * {@hide}
  */
+@Hide
 final public class DnsEvent {
 
     private static final int SIZE_LIMIT = 20000;

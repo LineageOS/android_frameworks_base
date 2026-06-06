@@ -41,6 +41,7 @@ import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
+import android.content.pm.PackageManagerInternal;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.UserInfo;
@@ -112,7 +113,9 @@ import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.IndentingPrintWriter;
 import com.android.server.IoThread;
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
+import com.android.server.pm.pkg.PackageStateInternal;
 
 import dalvik.annotation.optimization.NeverCompile;
 
@@ -443,6 +446,38 @@ public final class TvInputManagerService extends SystemService {
                 component.getPackageName()) == PackageManager.PERMISSION_GRANTED;
     }
 
+    private boolean isPackageEnabled(String packageName, int userId) {
+        // Using PackageManagerInternal via LocalServices instead of using PackageManager
+        // allows zero-IPC in-process access for better performance inside System Server,
+        // and allows to query fine-grained component states based on user selection.
+        PackageManagerInternal pmInternal = LocalServices.getService(PackageManagerInternal.class);
+        if (pmInternal == null) {
+            return false;
+        }
+        PackageStateInternal packageState = pmInternal.getPackageStateInternal(packageName);
+        if (packageState == null) {
+            return false;
+        }
+        // Check if the package is enabled for the current user.
+        int enabledState = packageState.getUserStateOrDefault(userId).getEnabledState();
+        if (enabledState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                || enabledState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+                || enabledState == PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED) {
+            return false;
+        }
+        // Check if the package is enabled for the system user.
+        // This is required because kid profiles cannot have higher access level than the parent.
+        if (userId != UserHandle.USER_SYSTEM) {
+            int systemEnabledState = packageState.getUserStateOrDefault(UserHandle.USER_SYSTEM)
+                    .getEnabledState();
+            return systemEnabledState != PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                    && systemEnabledState != PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER
+                    && systemEnabledState
+                    != PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED;
+        }
+        return true;
+    }
+
     @GuardedBy("mLock")
     private void buildTvInputListLocked(int userId, String[] updatedPackages) {
         UserState userState = getOrCreateUserStateLocked(userId);
@@ -464,6 +499,13 @@ public final class TvInputManagerService extends SystemService {
             }
 
             ComponentName component = new ComponentName(si.packageName, si.name);
+            if (!isPackageEnabled(si.packageName, userId)) {
+                if (DEBUG) {
+                    Slog.d(TAG,
+                            "Skipping TIS service: " + component + " because package is disabled");
+                }
+                continue;
+            }
             if (hasHardwarePermission(pm, component)) {
                 ServiceState serviceState = userState.serviceStateMap.get(component);
                 if (serviceState == null) {
@@ -909,6 +951,14 @@ public final class TvInputManagerService extends SystemService {
             shouldBind = !serviceState.sessionTokens.isEmpty();
         }
 
+        if (shouldBind && !isPackageEnabled(component.getPackageName(), userId)) {
+            if (DEBUG) {
+                Slog.d(TAG,
+                        "Skipping bind to disabled TIS package: " + component.getPackageName());
+            }
+            shouldBind = false;
+        }
+
         // only bind/unbind when necessary.
         if (shouldBind && !serviceState.bound) {
             bindService(serviceState, userId);
@@ -1074,7 +1124,7 @@ public final class TvInputManagerService extends SystemService {
         if (serviceState != null) {
             serviceState.sessionTokens.remove(sessionToken);
         }
-        if (!serviceState.isHardware) {
+        if (!serviceState.isHardware || serviceState.reconnecting) {
             updateServiceConnectionLocked(sessionState.componentName, userId);
         } else {
             updateHardwareServiceConnectionDelayed(userId);
@@ -1353,10 +1403,11 @@ public final class TvInputManagerService extends SystemService {
         public void updateTvInputInfo(TvInputInfo inputInfo, int userId) {
             String inputInfoPackageName = inputInfo.getServiceInfo().packageName;
             String callingPackageName = getCallingPackageName();
+            boolean hasSecureSettingsPermission = mContext.checkCallingPermission(
+                    android.Manifest.permission.WRITE_SECURE_SETTINGS)
+                            == PackageManager.PERMISSION_GRANTED;
             if (!TextUtils.equals(inputInfoPackageName, callingPackageName)
-                    && mContext.checkCallingPermission(
-                            android.Manifest.permission.WRITE_SECURE_SETTINGS)
-                                    != PackageManager.PERMISSION_GRANTED) {
+                    && !hasSecureSettingsPermission) {
                 // Only the app owning the input and system settings are allowed to update info.
                 throw new IllegalArgumentException("calling package " + callingPackageName
                         + " is not allowed to change TvInputInfo for " + inputInfoPackageName);
@@ -1368,6 +1419,16 @@ public final class TvInputManagerService extends SystemService {
             try {
                 synchronized (mLock) {
                     UserState userState = getOrCreateUserStateLocked(resolvedUserId);
+                    TvInputState inputState = userState.inputMap.get(inputInfo.getId());
+                    if (inputState != null) {
+                        String existingPackageName = inputState.info.getServiceInfo().packageName;
+                        if (!TextUtils.equals(existingPackageName, callingPackageName)
+                                && !hasSecureSettingsPermission) {
+                            throw new IllegalArgumentException("calling package "
+                                    + callingPackageName + " is not allowed to change"
+                                    + " TvInputInfo for " + existingPackageName);
+                        }
+                    }
                     updateTvInputInfoLocked(userState, inputInfo);
                 }
             } finally {
@@ -1977,7 +2038,6 @@ public final class TvInputManagerService extends SystemService {
                                 || !Objects.equals(sessionState.currentChannel, channelUri)) {
                             sessionState.isCurrent = true;
                             sessionState.currentChannel = channelUri;
-                            notifyCurrentChannelInfosUpdatedLocked(userState);
                             if (!sessionState.isRecordingSession) {
                                 String sessionActualInputId = getSessionActualInputId(sessionState);
                                 if (!TextUtils.equals(mOnScreenInputId, sessionActualInputId)) {
@@ -1989,6 +2049,7 @@ public final class TvInputManagerService extends SystemService {
                                 mOnScreenInputId = sessionActualInputId;
                                 mOnScreenSessionState = sessionState;
                             }
+                            notifyCurrentChannelInfosUpdatedLocked(userState);
                         }
                         if (TvContract.isChannelUriForPassthroughInput(channelUri)) {
                             // Do not log the watch history for passthrough inputs.
@@ -3296,7 +3357,7 @@ public final class TvInputManagerService extends SystemService {
                             : TunedInfo.APP_TYPE_NON_SYSTEM;
                 }
                 channelInfos.add(new TunedInfo(
-                        state.inputId,
+                        state.isRecordingSession ? state.inputId : mOnScreenInputId,
                         watchedProgramsAccess ? state.currentChannel : null,
                         state.isRecordingSession,
                         state.isVisible,
@@ -4081,7 +4142,6 @@ public final class TvInputManagerService extends SystemService {
                         UserState userState = getOrCreateUserStateLocked(mSessionState.userId);
                         mSessionState.isCurrent = true;
                         mSessionState.currentChannel = channelUri;
-                        notifyCurrentChannelInfosUpdatedLocked(userState);
                         if (!mSessionState.isRecordingSession) {
                             String sessionActualInputId = getSessionActualInputId(mSessionState);
                             if (!TextUtils.equals(mOnScreenInputId, sessionActualInputId)) {
@@ -4093,9 +4153,48 @@ public final class TvInputManagerService extends SystemService {
                             mOnScreenInputId = sessionActualInputId;
                             mOnScreenSessionState = mSessionState;
                         }
+                        notifyCurrentChannelInfosUpdatedLocked(userState);
                     }
                 } catch (RemoteException e) {
                     Slog.e(TAG, "error in onChannelRetuned", e);
+                }
+            }
+        }
+
+        @Override
+        public void onChannelRetunedWithExtraInfo(Uri channelUri, Bundle args) {
+            synchronized (mLock) {
+                if (DEBUG) {
+                    Slog.d(TAG, "onChannelRetuned(" + channelUri + ") with extra info");
+                }
+                if (mSessionState.session == null || mSessionState.client == null) {
+                    return;
+                }
+                try {
+                    // Forward the bundle to the client
+                    mSessionState.client.onChannelRetunedWithExtraInfo(channelUri, args,
+                            mSessionState.seq);
+                    // Keep the rest of the logic the same
+                    if (!mSessionState.isCurrent
+                            || !Objects.equals(mSessionState.currentChannel, channelUri)) {
+                        UserState userState = getOrCreateUserStateLocked(mSessionState.userId);
+                        mSessionState.isCurrent = true;
+                        mSessionState.currentChannel = channelUri;
+                        if (!mSessionState.isRecordingSession) {
+                            String sessionActualInputId = getSessionActualInputId(mSessionState);
+                            if (!TextUtils.equals(mOnScreenInputId, sessionActualInputId)) {
+                                logExternalInputEvent(
+                                        FrameworkStatsLog
+                                                .EXTERNAL_TV_INPUT_EVENT__EVENT_TYPE__TUNED,
+                                        sessionActualInputId, mSessionState);
+                            }
+                            mOnScreenInputId = sessionActualInputId;
+                            mOnScreenSessionState = mSessionState;
+                        }
+                        notifyCurrentChannelInfosUpdatedLocked(userState);
+                    }
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "error in onChannelRetuned with extra info", e);
                 }
             }
         }

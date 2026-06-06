@@ -16,13 +16,12 @@
 
 package android.security.keymaster;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
 
-/**
- * @hide
- */
+@Hide
 class KeymasterIntArgument extends KeymasterArgument {
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final int value;

@@ -18,6 +18,7 @@ package com.android.server.pm.permission;
 
 import static android.os.Process.INVALID_UID;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -114,9 +115,8 @@ public interface AccessCheckDelegate extends CheckPermissionDelegate, CheckOpsDe
      *
      * @param uid The UID of the app whose permission is overridden
      * @param permission The permission whose state will no longer be overridden
-     *
-     * @hide
      */
+    @Hide
     void removeOverridePermissionState(int uid, @NonNull String permission);
 
     /**

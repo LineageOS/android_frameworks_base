@@ -179,7 +179,7 @@ public class BinaryTransparencyServiceTest {
     public void testCollectBiometricProperties_disablesFeature() {
         DeviceConfig.setProperty(DeviceConfig.NAMESPACE_BIOMETRICS,
                 BinaryTransparencyService.KEY_ENABLE_BIOMETRIC_PROPERTY_VERIFICATION,
-                Boolean.FALSE.toString(),
+                "false",
                 false /* makeDefault */);
 
         mBinaryTransparencyService.collectBiometricProperties();
@@ -194,7 +194,7 @@ public class BinaryTransparencyServiceTest {
         prepBiometricsTesting();
         DeviceConfig.setProperty(DeviceConfig.NAMESPACE_BIOMETRICS,
                 BinaryTransparencyService.KEY_ENABLE_BIOMETRIC_PROPERTY_VERIFICATION,
-                Boolean.TRUE.toString(),
+                "true",
                 false /* makeDefault */);
         final List<FingerprintSensorPropertiesInternal> props = List.of(
                 new FingerprintSensorPropertiesInternal(
@@ -231,12 +231,54 @@ public class BinaryTransparencyServiceTest {
     }
 
     @Test
+    public void testCollectBiometricProperties_enablesFeature_logsFingerprintProperties_standalone()
+            throws RemoteException {
+        prepBiometricsTesting();
+        DeviceConfig.setProperty(DeviceConfig.NAMESPACE_BIOMETRICS,
+                BinaryTransparencyService.KEY_ENABLE_BIOMETRIC_PROPERTY_VERIFICATION,
+                "true",
+                false /* makeDefault */);
+        final List<FingerprintSensorPropertiesInternal> props = List.of(
+                new FingerprintSensorPropertiesInternal(
+                        1 /* sensorId */,
+                        SensorProperties.STRENGTH_STRONG,
+                        5 /* maxEnrollmentsPerUser */,
+                        List.of(new ComponentInfoInternal("sensor" /* componentId */,
+                                "vendor/model/revision" /* hardwareVersion */,
+                                "1.01" /* firmwareVersion */, "00000001" /* serialNumber */,
+                                "" /* softwareVersion */)),
+                        FingerprintSensorProperties.TYPE_STANDALONE,
+                        true /* resetLockoutRequiresHardwareAuthToken */));
+
+        mBinaryTransparencyService.collectBiometricProperties();
+
+        verify(mFpManager).addAuthenticatorsRegisteredCallback(mFpAuthenticatorsRegisteredCaptor
+                .capture());
+        mFpAuthenticatorsRegisteredCaptor.getValue().onAllAuthenticatorsRegistered(props);
+
+        verify(mBiometricLogger, times(1)).logStats(
+                eq(1) /* sensorId */,
+                eq(FrameworkStatsLog
+                        .BIOMETRIC_PROPERTIES_COLLECTED__MODALITY__MODALITY_FINGERPRINT),
+                eq(FrameworkStatsLog
+                        .BIOMETRIC_PROPERTIES_COLLECTED__SENSOR_TYPE__SENSOR_FP_STANDALONE),
+                eq(FrameworkStatsLog
+                        .BIOMETRIC_PROPERTIES_COLLECTED__SENSOR_STRENGTH__STRENGTH_STRONG),
+                eq("sensor") /* componentId */,
+                eq("vendor/model/revision") /* hardwareVersion */,
+                eq("1.01") /* firmwareVersion */,
+                eq("00000001") /* serialNumber */,
+                eq("") /* softwareVersion */
+        );
+    }
+
+    @Test
     public void testCollectBiometricProperties_enablesFeature_logsFaceProperties()
             throws RemoteException {
         prepBiometricsTesting();
         DeviceConfig.setProperty(DeviceConfig.NAMESPACE_BIOMETRICS,
                 BinaryTransparencyService.KEY_ENABLE_BIOMETRIC_PROPERTY_VERIFICATION,
-                Boolean.TRUE.toString(),
+                "true",
                 false /* makeDefault */);
         final List<FaceSensorPropertiesInternal> props = List.of(
                 new FaceSensorPropertiesInternal(

@@ -15,7 +15,6 @@
  */
 package com.android.systemui.classifier
 
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
 import android.view.KeyEvent
@@ -32,22 +31,26 @@ import com.android.systemui.communal.domain.interactor.communalSettingsInteracto
 import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
 import com.android.systemui.dock.DockManager
 import com.android.systemui.dock.dockManager
 import com.android.systemui.dock.fakeDockManager
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
+import com.android.systemui.keyguard.domain.interactor.KeyguardOcclusionInteractor
+import com.android.systemui.keyguard.domain.interactor.biometricUnlockInteractor
+import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.scene.data.repository.sceneContainerRepository
-import com.android.systemui.scene.domain.interactor.SceneContainerOcclusionInteractor
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.SysuiStatusBarStateController
+import com.android.systemui.statusbar.phone.BiometricUnlockController
 import com.android.systemui.statusbar.policy.BatteryController
 import com.android.systemui.statusbar.policy.BatteryController.BatteryStateChangeCallback
 import com.android.systemui.statusbar.policy.KeyguardStateController
@@ -83,7 +86,7 @@ class FalsingCollectorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     private var kosmos = testKosmos().useUnconfinedTestDispatcher()
 
     private val isDeviceEntered = MutableStateFlow(false)
-    private val isInvisibleDueToOcclusion = MutableStateFlow(false)
+    private val isKeyguardOccluded = MutableStateFlow(false)
 
     private var falsingDataProvider = mock<FalsingDataProvider>()
     private var keyguardUpdateMonitor = mock<KeyguardUpdateMonitor>()
@@ -102,10 +105,8 @@ class FalsingCollectorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     private var selectedUserInteractor = mock<SelectedUserInteractor>()
     private var deviceEntryInteractor =
         mock<DeviceEntryInteractor> { on { isDeviceEntered } doReturn isDeviceEntered }
-    private var sceneContainerOcclusionInteractor =
-        mock<SceneContainerOcclusionInteractor> {
-            on { invisibleDueToOcclusion } doReturn isInvisibleDueToOcclusion
-        }
+    private var occlusionInteractor =
+        mock<KeyguardOcclusionInteractor> { on { isKeyguardOccluded } doReturn isKeyguardOccluded }
 
     private val Kosmos.underTest by
         Kosmos.Fixture {
@@ -127,7 +128,8 @@ class FalsingCollectorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
                 { communalInteractor },
                 { communalSceneInteractor },
                 { deviceEntryInteractor },
-                { sceneContainerOcclusionInteractor },
+                { occlusionInteractor },
+                { deviceUnlockedInteractor },
             )
         }
 
@@ -243,7 +245,7 @@ class FalsingCollectorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @EnableSceneContainer
     fun testRegisterSensor_OccludingActivity_sceneContainerEnabled() =
         kosmos.runTest {
-            isInvisibleDueToOcclusion.value = true
+            isKeyguardOccluded.value = true
 
             val stateListenerArgumentCaptor =
                 argumentCaptor<StatusBarStateController.StateListener>()
@@ -477,7 +479,6 @@ class FalsingCollectorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMMUNAL_SHADE_TOUCH_HANDLING_FIXES)
     @DisableSceneContainer
     fun testCommunalShowingChanged_dataProviderUpdated() =
         kosmos.runTest {
@@ -492,7 +493,6 @@ class FalsingCollectorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMMUNAL_SHADE_TOUCH_HANDLING_FIXES)
     @EnableSceneContainer
     fun testCommunalShowingChanged_dataProviderUpdated_sceneContainer() =
         kosmos.runTest {
@@ -511,7 +511,6 @@ class FalsingCollectorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMMUNAL_SHADE_TOUCH_HANDLING_FIXES)
     @DisableSceneContainer
     fun testCommunalShowingChanged_hubShowing_sessionEnds() =
         kosmos.runTest {
@@ -529,7 +528,6 @@ class FalsingCollectorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_COMMUNAL_SHADE_TOUCH_HANDLING_FIXES)
     @EnableSceneContainer
     fun testCommunalShowingChanged_hubShowing_sessionEnds_sceneContainer() =
         kosmos.runTest {
@@ -546,6 +544,20 @@ class FalsingCollectorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             // Session ends.
             verify(falsingDataProvider).onSessionEnd()
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun deviceUnlockedAndDismissing_updates() =
+        kosmos.runTest {
+            // Device is unlocked and dismissing (by fingerprint)
+            biometricUnlockInteractor.setBiometricUnlockState(
+                unlockStateInt = BiometricUnlockController.MODE_DISMISS,
+                biometricUnlockSource = BiometricUnlockSource.FINGERPRINT_SENSOR,
+            )
+
+            // verify unlocked and dismissing updated
+            verify(falsingDataProvider).setUnlockedAndDismissing(true)
         }
 
     companion object {

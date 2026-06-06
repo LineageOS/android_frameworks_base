@@ -16,14 +16,14 @@
 
 package android.telephony.cdma;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * CDMA Service Category Program Results from SCPT teleservice SMS.
- *
- * {@hide}
  */
+@Hide
 public class CdmaSmsCbProgramResults implements Parcelable {
 
     /** Program result: success. */

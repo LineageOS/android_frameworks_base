@@ -17,6 +17,7 @@
 package android.app.ondeviceintelligence;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -32,8 +33,6 @@ import java.util.concurrent.Executor;
 /**
  * A signal to perform orchestration actions on the inference and optionally receive a output about
  * the result of the signal. This is an extension of {@link android.os.CancellationSignal}.
- *
- * @hide
  */
 @SystemApi
 public final class ProcessingSignal {

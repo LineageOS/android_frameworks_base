@@ -16,7 +16,6 @@
 package com.android.systemui.statusbar.notification.domain.interactor
 
 import android.app.Notification
-import android.platform.test.annotations.EnableFlags
 import android.service.notification.StatusBarNotification
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -24,13 +23,11 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
 import com.android.systemui.statusbar.RankingBuilder
 import com.android.systemui.statusbar.notification.collection.GroupEntry
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
-import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModels
 import com.android.systemui.statusbar.notification.shared.byKey
 import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.mock
@@ -119,7 +116,6 @@ class RenderNotificationsListInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun setRenderList_setsPromotionContent() =
         kosmos.runTest {
             val actual by collectLastValue(outputInteractor.topLevelRepresentativeNotifications)
@@ -142,6 +138,60 @@ class RenderNotificationsListInteractorTest : SysuiTestCase() {
             val second = actual!![1]
             assertThat(second.key).isEqualTo("key2")
             assertThat(second.promotedContent).isNotNull()
+        }
+
+    @Test
+    fun setRenderList_withScreenShareNotification() =
+        kosmos.runTest {
+            val actual by collectLastValue(outputInteractor.topLevelRepresentativeNotifications)
+            val key = "mock"
+
+            val screenShareNotification =
+                mockNotificationEntry(key = key).apply {
+                    sbn.notification.extras.putBoolean(
+                        RenderNotificationListInteractor.IS_SCREEN_SHARE_NOTIFICATION,
+                        true,
+                    )
+                }
+            underTest.setRenderedList(listOf(screenShareNotification))
+
+            val renderedNotification = actual!!.single()
+            assertThat(renderedNotification.key).isEqualTo(key)
+            assertThat(renderedNotification.isScreenShareNotification).isTrue()
+        }
+
+    @Test
+    fun setRenderList_withoutScreenShareNotification() =
+        kosmos.runTest {
+            val actual by collectLastValue(outputInteractor.topLevelRepresentativeNotifications)
+            val key = "mock"
+
+            val screenShareNotification = mockNotificationEntry(key = key)
+            underTest.setRenderedList(listOf(screenShareNotification))
+
+            val renderedNotification = actual!!.single()
+            assertThat(renderedNotification.key).isEqualTo(key)
+            assertThat(renderedNotification.isScreenShareNotification).isFalse()
+        }
+
+    @Test
+    fun setRenderList_withFalseScreenShareNotification() =
+        kosmos.runTest {
+            val actual by collectLastValue(outputInteractor.topLevelRepresentativeNotifications)
+            val key = "mock"
+
+            val screenShareNotification =
+                mockNotificationEntry(key = key).apply {
+                    sbn.notification.extras.putBoolean(
+                        RenderNotificationListInteractor.IS_SCREEN_SHARE_NOTIFICATION,
+                        false,
+                    )
+                }
+            underTest.setRenderedList(listOf(screenShareNotification))
+
+            val renderedNotification = actual!!.single()
+            assertThat(renderedNotification.key).isEqualTo(key)
+            assertThat(renderedNotification.isScreenShareNotification).isFalse()
         }
 
     private fun mockNotificationEntry(

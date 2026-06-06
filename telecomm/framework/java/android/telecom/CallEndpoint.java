@@ -16,12 +16,14 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.ParcelUuid;
 import android.os.Parcelable;
-import android.text.TextUtils;
+
+import com.android.internal.telecom.ParcelUtils;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -32,12 +34,14 @@ import java.util.UUID;
  * Encapsulates the endpoint where call media can flow
  */
 public final class CallEndpoint implements Parcelable {
-    /** @hide */
+
+    @Hide
     public static final int ENDPOINT_OPERATION_SUCCESS = 0;
-    /** @hide */
+
+    @Hide
     public static final int ENDPOINT_OPERATION_FAILED = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TYPE_UNKNOWN, TYPE_EARPIECE, TYPE_BLUETOOTH, TYPE_WIRED_HEADSET, TYPE_SPEAKER,
             TYPE_STREAMING})
@@ -63,8 +67,8 @@ public final class CallEndpoint implements Parcelable {
 
     /**
      * Error message attached to IllegalArgumentException when the endpoint name or id is null.
-     * @hide
      */
+    @Hide
     private static final String CALLENDPOINT_NAME_ID_NULL_ERROR =
             "CallEndpoint name cannot be null.";
 
@@ -98,12 +102,12 @@ public final class CallEndpoint implements Parcelable {
         this.mIdentifier = id;
     }
 
-    /** @hide */
+    @Hide
     public CallEndpoint(@NonNull CharSequence name, @EndpointType int type) {
         this(name, type, new ParcelUuid(UUID.randomUUID()));
     }
 
-    /** @hide */
+    @Hide
     public CallEndpoint(CallEndpoint endpoint) {
         // Ensure that endpoint name and id are non-null.
         if (endpoint.getEndpointName() == null || endpoint.getIdentifier() == null) {
@@ -145,7 +149,7 @@ public final class CallEndpoint implements Parcelable {
      */
     @Override
     public String toString() {
-        return TextUtils.formatSimple("[CallEndpoint Name: %s, Type: %s, Identifier: %s]",
+        return String.format("[CallEndpoint Name: %s, Type: %s, Identifier: %s]",
                 mName.toString(), endpointTypeToString(mType), mIdentifier.toString());
     }
 
@@ -178,8 +182,8 @@ public final class CallEndpoint implements Parcelable {
      *
      * @param endpointType to convert into a string.
      * @return String representation of the provided endpoint type.
-     * @hide
      */
+    @Hide
     @NonNull
     public static String endpointTypeToString(int endpointType) {
         switch (endpointType) {
@@ -204,19 +208,19 @@ public final class CallEndpoint implements Parcelable {
     public static final @android.annotation.NonNull Parcelable.Creator<CallEndpoint> CREATOR =
             new Parcelable.Creator<CallEndpoint>() {
 
-        @Override
-        public CallEndpoint createFromParcel(Parcel source) {
-            CharSequence name = source.readCharSequence();
-            int type = source.readInt();
-            ParcelUuid id = ParcelUuid.CREATOR.createFromParcel(source);
+                @Override
+                public CallEndpoint createFromParcel(Parcel source) {
+                    CharSequence name = ParcelUtils.readCharSequence(source);
+                    int type = source.readInt();
+                    ParcelUuid id = ParcelUuid.CREATOR.createFromParcel(source);
 
-            return new CallEndpoint(name, type, id);
-        }
+                    return new CallEndpoint(name, type, id);
+                }
 
-        @Override
-        public CallEndpoint[] newArray(int size) {
-            return new CallEndpoint[size];
-        }
+                @Override
+                public CallEndpoint[] newArray(int size) {
+                    return new CallEndpoint[size];
+                }
     };
 
     /**
@@ -232,7 +236,7 @@ public final class CallEndpoint implements Parcelable {
      */
     @Override
     public void writeToParcel(@NonNull Parcel destination, int flags) {
-        destination.writeCharSequence(mName);
+        ParcelUtils.writeCharSequence(destination, mName);
         destination.writeInt(mType);
         mIdentifier.writeToParcel(destination, flags);
     }

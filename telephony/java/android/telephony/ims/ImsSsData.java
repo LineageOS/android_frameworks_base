@@ -15,6 +15,7 @@
  */
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,8 +33,6 @@ import java.util.List;
 
 /**
  * Provides STK Call Control Supplementary Service information.
- *
- * {@hide}
  */
 @SystemApi
 public final class ImsSsData implements Parcelable {
@@ -71,7 +70,7 @@ public final class ImsSsData implements Parcelable {
     public static final int SS_INCOMING_BARRING_ANONYMOUS = 22;
 
 
-    /**@hide*/
+    @Hide
     @IntDef(prefix = {"SS_"}, value = {
             SS_ACTIVATION,
             SS_DEACTIVATION,
@@ -88,7 +87,7 @@ public final class ImsSsData implements Parcelable {
     public static final int SS_REGISTRATION = 3;
     public static final int SS_ERASURE = 4;
 
-    /**@hide*/
+    @Hide
     @IntDef(prefix = {"SS_"}, value = {
             SS_ALL_TELE_AND_BEARER_SERVICES,
             SS_ALL_TELESEVICES,
@@ -123,7 +122,7 @@ public final class ImsSsData implements Parcelable {
 
     /**
      * Service class flag for all data bearers (including
-     * {@link #SERVICE_CLASS_DATA_CIRCUIT_SYNC,
+     * {@link #SERVICE_CLASS_DATA_CIRCUIT_SYNC},
      * {@link #SERVICE_CLASS_DATA_CIRCUIT_ASYNC}, {@link #SERVICE_CLASS_PACKET_ACCESS},
      * {@link #SERVICE_CLASS_PAD}}) if supported by the carrier.
      *
@@ -170,7 +169,7 @@ public final class ImsSsData implements Parcelable {
      */
     public static final int SERVICE_CLASS_DATA_PAD = (1 << 7);
 
-    /**@hide*/
+    @Hide
     @IntDef(flag = true, prefix = {"SERVICE_CLASS_"}, value = {
             SERVICE_CLASS_NONE,
             SERVICE_CLASS_VOICE,
@@ -189,7 +188,7 @@ public final class ImsSsData implements Parcelable {
      */
     public static final int RESULT_SUCCESS = 0;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SS_" }, value = {
             SS_CFU,
             SS_CF_BUSY,
@@ -220,8 +219,8 @@ public final class ImsSsData implements Parcelable {
 
     /**
      * The Service type of this Supplementary service.
-     * @hide
      */
+    @Hide
     public final @ServiceType int serviceType;
 
     /**
@@ -231,8 +230,8 @@ public final class ImsSsData implements Parcelable {
      *     {@link #SS_INTERROGATION},
      *     {@link #SS_REGISTRATION},
      *     {@link #SS_ERASURE}
-     * @hide
      */
+    @Hide
     public final @RequestType int requestType;
 
     /**
@@ -243,25 +242,22 @@ public final class ImsSsData implements Parcelable {
      *     {@link #SS_ALL_DATA_TELESERVICES},
      *     {@link #SS_SMS_SERVICES},
      *     {@link #SS_ALL_TELESERVICES_EXCEPT_SMS}
-     *
-     * @hide
      */
+    @Hide
     public final @TeleserviceType int teleserviceType;
 
     /**
      * Supplementary Service service class.
-     *
-     * @hide
      */
+    @Hide
     public final @ServiceClassFlags int serviceClass;
 
     /**
      * Result of Supplementary Service operation. Valid values are:
      *     {@link #RESULT_SUCCESS} if the result is success, or
      *     ImsReasonInfo code if the result is a failure.
-     *
-     * @hide
      */
+    @Hide
     public final int result;
 
     private int[] mSsInfo;
@@ -400,8 +396,8 @@ public final class ImsSsData implements Parcelable {
 
     /**
      * Old method, kept for compatibility. See {@link #isTypeCf()}
-     * @hide
      */
+    @Hide
     public boolean isTypeCF() {
         return (getServiceType() == SS_CFU || getServiceType() == SS_CF_BUSY
                 || getServiceType() == SS_CF_NO_REPLY || getServiceType() == SS_CF_NOT_REACHABLE
@@ -418,8 +414,8 @@ public final class ImsSsData implements Parcelable {
 
     /**
      * Old method, kept for compatibility. See {@link #isTypeCf()}
-     * @hide
      */
+    @Hide
     public boolean isTypeCW() {
         return (getServiceType() == SS_WAIT);
     }
@@ -498,17 +494,17 @@ public final class ImsSsData implements Parcelable {
         return result;
     }
 
-    /** @hide */
+    @Hide
     public void setSuppServiceInfo(int[] ssInfo) {
         mSsInfo = ssInfo;
     }
 
-    /** @hide */
+    @Hide
     public void setImsSpecificSuppServiceInfo(ImsSsInfo[] imsSsInfo) {
         mImsSsInfo = Arrays.asList(imsSsInfo);
     }
 
-    /** @hide */
+    @Hide
     public void setCallForwardingInfo(ImsCallForwardInfo[] cfInfo) {
         mCfInfo = Arrays.asList(cfInfo);
     }
@@ -516,9 +512,8 @@ public final class ImsSsData implements Parcelable {
     /**
      * This is a compatibility function to transform the public API to a form that can be processed
      * by telephony.
-     *
-     * @hide
      */
+    @Hide
     //TODO: Refactor Telephony to use well defined classes instead of an int[] to process SS.
     public int[] getSuppServiceInfoCompat() {
         if (mSsInfo != null) {

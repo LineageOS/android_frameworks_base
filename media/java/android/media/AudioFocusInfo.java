@@ -16,19 +16,21 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.Objects;
 
 /**
- * @hide
  * A class to encapsulate information about an audio focus owner or request.
  */
 @SystemApi
+@RavenwoodKeepWholeClass
 public final class AudioFocusInfo implements Parcelable {
 
     private final @NonNull AudioAttributes mAttributes;
@@ -53,8 +55,8 @@ public final class AudioFocusInfo implements Parcelable {
      * @param gainRequest
      * @param lossReceived
      * @param flags
-     * @hide
      */
+    @Hide
     public AudioFocusInfo(AudioAttributes aa, int clientUid, String clientId, String packageName,
             int gainRequest, int lossReceived, int flags, int sdk) {
         mAttributes = aa == null ? new AudioAttributes.Builder().build() : aa;
@@ -67,12 +69,12 @@ public final class AudioFocusInfo implements Parcelable {
         mSdkTarget = sdk;
     }
 
-    /** @hide */
+    @Hide
     public void setGen(long g) {
         mGenCount = g;
     }
 
-    /** @hide */
+    @Hide
     public long getGen() {
         return mGenCount;
     }
@@ -116,10 +118,10 @@ public final class AudioFocusInfo implements Parcelable {
      */
     public int getLossReceived() { return mLossReceived; }
 
-    /** @hide */
+    @Hide
     public int getSdkTarget() { return mSdkTarget; }
 
-    /** @hide */
+    @Hide
     public void clearLossReceived() { mLossReceived = 0; }
 
     /**
@@ -129,6 +131,12 @@ public final class AudioFocusInfo implements Parcelable {
      *     {@link AudioManager#AUDIOFOCUS_FLAG_LOCK}.
      */
     public int getFlags() { return mFlags; }
+
+    @Hide
+    public boolean isLossReceivedTransient() {
+        return mLossReceived == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                || mLossReceived == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK;
+    }
 
     @Override
     public int describeContents() {

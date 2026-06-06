@@ -25,6 +25,7 @@ import android.hardware.biometrics.IInvalidationCallback;
 import android.hardware.biometrics.ITestSession;
 import android.hardware.biometrics.ITestSessionCallback;
 import android.hardware.biometrics.BiometricEnrollmentStatusInternal;
+import android.hardware.biometrics.StrongSensorStrengthInternal;
 import android.hardware.biometrics.PromptInfo;
 import android.hardware.biometrics.SensorPropertiesInternal;
 
@@ -43,6 +44,10 @@ interface IAuthService {
     //Sets Identity Check status for testing purpose
     @EnforcePermission("TEST_BIOMETRIC")
     void setIdentityCheckTestStatus(in IdentityCheckStatus identityCheckStatus);
+
+    // Sets the last authentication time for testing purpose
+    @EnforcePermission("TEST_BIOMETRIC")
+    void setLastAuthenticationTimeForTest(long timeMillis);
 
     // Retrieve static sensor properties for all biometric sensors
     @EnforcePermission("TEST_BIOMETRIC")
@@ -63,7 +68,7 @@ interface IAuthService {
 
     // TODO(b/141025588): Make userId the first arg to be consistent with hasEnrolledBiometrics.
     // Checks if biometrics can be used.
-    int canAuthenticate(String opPackageName, int userId, int authenticators);
+    int canAuthenticate(String opPackageName, int userId, int authenticators, int displayId);
 
     // Gets the time of last authentication for the given user and authenticators.
     long getLastAuthenticationTime(int userId, int authenticators);
@@ -72,7 +77,10 @@ interface IAuthService {
     boolean hasEnrolledBiometrics(int userId, String opPackageName);
 
     // Return the current biometrics enrollment status.
-    List<BiometricEnrollmentStatusInternal> getEnrollmentStatusList(String opPackageName);
+    List<BiometricEnrollmentStatusInternal> getEnrollmentStatusList(int userId, String opPackageName);
+
+    // Return the current biometric sensor strengths, with those below Class-3 obscured.
+    List<StrongSensorStrengthInternal> getBiometricSensorStrengths(String opPackageName);
 
     // Register callback for when keyguard biometric eligibility changes.
     void registerEnabledOnKeyguardCallback(IBiometricEnabledOnKeyguardCallback callback);
@@ -110,11 +118,13 @@ interface IAuthService {
 
     // Provides a localized string that may be used as the label for a button that invokes
     // BiometricPrompt.
-    CharSequence getButtonLabel(int userId, String opPackageName, int authenticators);
+    CharSequence getButtonLabel(int userId, String opPackageName, int authenticators,
+            int displayId);
 
     // Provides a localized string that may be shown while the user is authenticating with
     // BiometricPrompt.
-    CharSequence getPromptMessage(int userId, String opPackageName, int authenticators);
+    CharSequence getPromptMessage(int userId, String opPackageName, int authenticators,
+            int displayId);
 
     // Provides a localized string that may be shown as the title for an app setting that enables
     // biometric authentication.

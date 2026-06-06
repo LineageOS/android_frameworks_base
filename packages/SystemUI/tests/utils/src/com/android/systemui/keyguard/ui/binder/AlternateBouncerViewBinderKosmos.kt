@@ -20,7 +20,6 @@ import android.content.applicationContext
 import android.view.mockedLayoutInflater
 import android.view.windowManager
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
-import com.android.systemui.biometrics.domain.interactor.fingerprintPropertyInteractor
 import com.android.systemui.biometrics.domain.interactor.udfpsOverlayInteractor
 import com.android.systemui.common.ui.domain.interactor.configurationInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryUdfpsInteractor
@@ -55,7 +54,7 @@ val Kosmos.alternateBouncerViewBinder by
 private val Kosmos.alternateBouncerDependencies by
     Kosmos.Fixture {
         AlternateBouncerDependencies(
-            viewModel = mock<AlternateBouncerViewModel>(),
+            viewModelFactory = alternateBouncerViewModelFactory,
             swipeUpAnywhereGestureHandler = mock<SwipeUpAnywhereGestureHandler>(),
             tapGestureDetector = mock<TapGestureDetector>(),
             udfpsIconViewModel = alternateBouncerUdfpsIconViewModel,
@@ -75,10 +74,16 @@ private val Kosmos.alternateBouncerUdfpsIconViewModel by
             configurationInteractor = configurationInteractor,
             deviceEntryUdfpsInteractor = deviceEntryUdfpsInteractor,
             deviceEntryBackgroundViewModel = mock<DeviceEntryBackgroundViewModel>(),
-            fingerprintPropertyInteractor = fingerprintPropertyInteractor,
             udfpsOverlayInteractor = udfpsOverlayInteractor,
-            alternateBouncerViewModel = alternateBouncerViewModel,
+            alternateBouncerViewModel = alternateBouncerViewModelFactory,
             statusBarKeyguardViewManager = statusBarKeyguardViewManager,
             accessibilityInteractor = accessibilityInteractor,
         )
+    }
+
+private val Kosmos.alternateBouncerViewModelFactory by
+    Kosmos.Fixture {
+        object : AlternateBouncerViewModel.Factory {
+            override fun create(): AlternateBouncerViewModel = alternateBouncerViewModel
+        }
     }

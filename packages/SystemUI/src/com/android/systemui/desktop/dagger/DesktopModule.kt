@@ -19,6 +19,8 @@ package com.android.systemui.desktop.dagger
 import android.content.Context
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.desktop.DesktopModeRepository
+import com.android.systemui.desktop.DesktopModeRepositoryImpl
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import dagger.Module
 import dagger.Provides
@@ -29,4 +31,8 @@ class DesktopModule {
     @SysUISingleton
     fun provideDesktopState(@Application context: Context): DesktopState =
         DesktopState.fromContext(context)
+
+    @Provides
+    @SysUISingleton
+    fun provideDesktopModeRepository(impl: DesktopModeRepositoryImpl): DesktopModeRepository = impl
 }

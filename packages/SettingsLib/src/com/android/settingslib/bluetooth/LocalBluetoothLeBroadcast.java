@@ -414,10 +414,6 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
                                         + ", state = "
                                         + state);
                     }
-                    if (!Flags.audioStreamMediaServiceByReceiveState()) {
-                        Log.d(TAG, "Skip notifyPrivateBroadcastReceived, flag off.");
-                        return;
-                    }
                     if (mIsWorkProfile) {
                         Log.d(TAG, "Skip notifyPrivateBroadcastReceived for work profile.");
                         return;
@@ -613,11 +609,10 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
     }
 
     private void setProgramInfo(String programInfo, boolean updateContentResolver) {
-        if (TextUtils.isEmpty(programInfo)) {
-            Log.d(TAG, "setProgramInfo: programInfo is null or empty");
-            return;
+        if (programInfo == null) {
+            programInfo = "";
         }
-        if (mProgramInfo != null && TextUtils.equals(mProgramInfo, programInfo)) {
+        if (TextUtils.equals(mProgramInfo, programInfo)) {
             Log.d(TAG, "setProgramInfo: programInfo is not changed");
             return;
         }
@@ -1142,6 +1137,7 @@ public class LocalBluetoothLeBroadcast implements LocalBluetoothProfile {
             Log.d(TAG, "resetCacheInfo:");
         }
         setAppSourceName("", /* updateContentResolver= */ true);
+        setProgramInfo("", /* updateContentResolver= */ true);
         mBluetoothLeBroadcastMetadata = null;
         mBroadcastId = UNKNOWN_VALUE_PLACEHOLDER;
     }

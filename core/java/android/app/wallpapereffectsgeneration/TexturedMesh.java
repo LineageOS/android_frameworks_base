@@ -16,6 +16,7 @@
 
 package android.app.wallpapereffectsgeneration;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -31,8 +32,6 @@ import java.lang.annotation.RetentionPolicy;
  * and a mesh consisting of primitives such as triangles. The mesh is represented by an indices
  * array describing the set of primitives in the mesh, and a vertices array that the indices
  * refer to.
- *
- * @hide
  */
 @SystemApi
 public final class TexturedMesh implements Parcelable {
@@ -54,7 +53,7 @@ public final class TexturedMesh implements Parcelable {
     @NonNull
     private float[] mVertices;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"INDICES_LAYOUT_"}, value = {
             INDICES_LAYOUT_UNDEFINED,
             INDICES_LAYOUT_TRIANGLES})
@@ -73,7 +72,7 @@ public final class TexturedMesh implements Parcelable {
     @IndicesLayoutType
     private int mIndicesLayoutType;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"VERTICES_LAYOUT_"}, value = {
             VERTICES_LAYOUT_UNDEFINED,
             VERTICES_LAYOUT_POSITION3_UV2})
@@ -199,8 +198,6 @@ public final class TexturedMesh implements Parcelable {
 
     /**
      * A builder for {@link TexturedMesh}
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
@@ -214,8 +211,6 @@ public final class TexturedMesh implements Parcelable {
 
         /**
          * Constructor with bitmap.
-         *
-         * @hide
          */
         @SystemApi
         public Builder(@NonNull Bitmap bitmap) {

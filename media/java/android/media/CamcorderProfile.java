@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -284,9 +285,7 @@ public class CamcorderProfile
     private static final int QUALITY_HIGH_SPEED_LIST_START = QUALITY_HIGH_SPEED_LOW;
     private static final int QUALITY_HIGH_SPEED_LIST_END = QUALITY_HIGH_SPEED_4KDCI;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({
         QUALITY_LOW,
         QUALITY_HIGH,
@@ -530,8 +529,8 @@ public class CamcorderProfile
 
     /**
      * This change id controls the kind of video profiles returned by {@link #getAll}.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long RETURN_ADVANCED_VIDEO_PROFILES = 206033068L; // buganizer id

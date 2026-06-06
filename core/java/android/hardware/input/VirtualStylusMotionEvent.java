@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -33,8 +34,6 @@ import java.lang.annotation.RetentionPolicy;
  * An event describing a stylus interaction originating from a remote device.
  *
  * The tool type, location and action are required; tilts and pressure are optional.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualStylusMotionEvent implements Parcelable {
@@ -43,13 +42,14 @@ public final class VirtualStylusMotionEvent implements Parcelable {
     private static final int PRESSURE_MIN = 0;
     private static final int PRESSURE_MAX = 255;
 
-    /** @hide */
+    @Hide
     public static final int TOOL_TYPE_UNKNOWN = MotionEvent.TOOL_TYPE_UNKNOWN;
     /** Tool type indicating that a stylus is the origin of the event. */
     public static final int TOOL_TYPE_STYLUS = MotionEvent.TOOL_TYPE_STYLUS;
     /** Tool type indicating that an eraser is the origin of the event. */
     public static final int TOOL_TYPE_ERASER = MotionEvent.TOOL_TYPE_ERASER;
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = { "TOOL_TYPE_" }, value = {
             TOOL_TYPE_UNKNOWN,
             TOOL_TYPE_STYLUS,
@@ -58,7 +58,7 @@ public final class VirtualStylusMotionEvent implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ToolType {}
 
-    /** @hide */
+    @Hide
     public static final int ACTION_UNKNOWN = -1;
     /**
      * Action indicating the stylus has been pressed down to the screen. ACTION_DOWN with pressure
@@ -70,7 +70,8 @@ public final class VirtualStylusMotionEvent implements Parcelable {
     public static final int ACTION_UP = MotionEvent.ACTION_UP;
     /** Action indicating the stylus has been moved along the screen. */
     public static final int ACTION_MOVE = MotionEvent.ACTION_MOVE;
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = { "ACTION_" }, value = {
             ACTION_UNKNOWN,
             ACTION_DOWN,

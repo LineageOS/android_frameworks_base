@@ -31,7 +31,7 @@ import javax.inject.Inject
 /** Utility class to load an icon for a [CachedBluetoothDevice]. */
 @VolumePanelScope
 @SuppressLint("UseCompatLoadingForDrawables")
-class DeviceIconInteractor @Inject constructor(@Application private val context: Context) {
+class DeviceIconInteractor @Inject constructor(@param:Application private val context: Context) {
 
     private val iconUtil: DeviceIconUtil = DeviceIconUtil(context)
 

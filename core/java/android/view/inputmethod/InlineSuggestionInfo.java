@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -72,15 +73,11 @@ public final class InlineSuggestionInfo implements Parcelable {
     /** Whether the suggestion should be pinned or not. */
     private final boolean mPinned;
 
-    /**
-     * @hide
-     */
+    @Hide
     private final @Nullable InlineSuggestion mTooltip;
 
     /**
      * Creates a new {@link InlineSuggestionInfo}, for testing purpose.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -95,9 +92,8 @@ public final class InlineSuggestionInfo implements Parcelable {
 
     /**
      * Creates a new {@link InlineSuggestionInfo}, for testing purpose.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static InlineSuggestionInfo newInlineSuggestionInfo(
             @NonNull InlinePresentationSpec presentationSpec,
@@ -125,7 +121,7 @@ public final class InlineSuggestionInfo implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @android.annotation.StringDef(prefix = "SOURCE_", value = {
         SOURCE_AUTOFILL,
         SOURCE_PLATFORM
@@ -134,7 +130,7 @@ public final class InlineSuggestionInfo implements Parcelable {
     @DataClass.Generated.Member
     public @interface Source {}
 
-    /** @hide */
+    @Hide
     @android.annotation.StringDef(prefix = "TYPE_", value = {
         TYPE_SUGGESTION,
         TYPE_ACTION
@@ -156,8 +152,8 @@ public final class InlineSuggestionInfo implements Parcelable {
      *   The type of the UI.
      * @param pinned
      *   Whether the suggestion should be pinned or not.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public InlineSuggestionInfo(
             @NonNull InlinePresentationSpec inlinePresentationSpec,
@@ -240,9 +236,7 @@ public final class InlineSuggestionInfo implements Parcelable {
         return mPinned;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable InlineSuggestion getTooltip() {
         return mTooltip;
@@ -323,7 +317,7 @@ public final class InlineSuggestionInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ InlineSuggestionInfo(@NonNull android.os.Parcel in) {

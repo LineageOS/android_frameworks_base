@@ -42,12 +42,15 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -84,7 +87,7 @@ private fun TopRow(viewModel: BundleHeaderGutsViewModel, modifier: Modifier = Mo
     ) {
         BundleIcon(viewModel.bundleIcon, large = true, modifier = Modifier.padding(end = 16.dp))
         Text(
-            text = stringResource(viewModel.titleText),
+            text = viewModel.titleText.getComposableText(),
             style = MaterialTheme.typography.titleMediumEmphasized,
             color = MaterialTheme.colorScheme.primary,
             overflow = TextOverflow.Ellipsis,
@@ -118,10 +121,15 @@ private fun ContentRow(viewModel: BundleHeaderGutsViewModel, modifier: Modifier 
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     shape = RoundedCornerShape(size = 20.dp),
                 )
+                .clip(RoundedCornerShape(size = 20.dp))
+                .clickable { viewModel.switchState = !viewModel.switchState }
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .minimumInteractiveComponentSize()
-                .clickable { viewModel.switchState = !viewModel.switchState }
-                .semantics(mergeDescendants = true) { role = Role.Button },
+                .semantics(mergeDescendants = true) {
+                    role = Role.Switch
+                    toggleableState =
+                        if (viewModel.switchState) ToggleableState.On else ToggleableState.Off
+                },
     ) {
         Column(Modifier.weight(1f)) {
             Text(
@@ -135,7 +143,7 @@ private fun ContentRow(viewModel: BundleHeaderGutsViewModel, modifier: Modifier 
                 maxLines = 1,
             )
             Text(
-                text = stringResource(viewModel.summaryText),
+                text = viewModel.summaryText ?: stringResource(viewModel.summaryTextRes!!),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 overflow = TextOverflow.Ellipsis,

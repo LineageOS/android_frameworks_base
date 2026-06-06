@@ -17,6 +17,7 @@ package android.service.controls;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -87,7 +88,7 @@ public abstract class ControlsProviderService extends Service {
     public static final String EXTRA_LOCKSCREEN_ALLOW_TRIVIAL_CONTROLS =
             "android.service.controls.extra.LOCKSCREEN_ALLOW_TRIVIAL_CONTROLS";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({CONTROLS_SURFACE_ACTIVITY_PANEL, CONTROLS_SURFACE_DREAM})
     public @interface ControlsSurface {
@@ -121,27 +122,19 @@ public abstract class ControlsProviderService extends Service {
     public static final String EXTRA_CONTROLS_SURFACE =
             "android.service.controls.extra.CONTROLS_SURFACE";
 
-    /**
-     * @hide
-     */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_ADD_CONTROL =
             "android.service.controls.action.ADD_CONTROL";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String EXTRA_CONTROL =
             "android.service.controls.extra.CONTROL";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String CALLBACK_BUNDLE = "CALLBACK_BUNDLE";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String CALLBACK_TOKEN = "CALLBACK_TOKEN";
 
     public static final @NonNull String TAG = "ControlsProviderService";

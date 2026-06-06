@@ -15,12 +15,13 @@
  */
 
 package android.hardware.devicestate;
+import android.annotation.Hide;
+
 
 /**
  * Device state manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class DeviceStateManagerInternal {
 
     /** Returns the list of currently supported device state identifiers. */

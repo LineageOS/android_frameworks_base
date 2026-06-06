@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresFeature;
 import android.annotation.SdkConstant;
@@ -47,8 +48,8 @@ public class ImsManager {
      * <p class="note">
      * Carrier applications may listen to this broadcast to be notified of possible IMS provisioning
      * issues.
-     * @hide
      */
+    @Hide
     // Moved from TelephonyIntents, need to keep backwards compatibility with OEM apps that have
     // this value hard-coded in BroadcastReceiver.
     @SuppressLint("ActionValue")
@@ -103,8 +104,8 @@ public class ImsManager {
 
     /**
      * Use {@link Context#getSystemService(String)} to get an instance of this class.
-     * @hide
      */
+    @Hide
     public ImsManager(@NonNull Context context) {
         mContext = context;
     }
@@ -151,7 +152,6 @@ public class ImsManager {
      *                       be bound to.
      * @throws IllegalArgumentException if the subscription is invalid.
      * @return a {@link SipDelegateManager} instance for the specified subscription ID.
-     * @hide
      */
     @SystemApi
     @NonNull

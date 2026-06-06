@@ -17,6 +17,7 @@
 package android.service.timezone;
 
 import android.annotation.DurationMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -129,8 +130,6 @@ import java.util.Objects;
  * #onDestroy()} and should be handled safely. {@link #mLock} is used to ensure that synchronous
  * calls like {@link #dump(FileDescriptor, PrintWriter, String[])} are safe with respect to
  * asynchronous behavior.
- *
- * @hide
  */
 @SystemApi
 public abstract class TimeZoneProviderService extends Service {
@@ -139,15 +138,15 @@ public abstract class TimeZoneProviderService extends Service {
 
     /**
      * The test command result key indicating whether a command succeeded. Value type: boolean
-     * @hide
      */
+    @Hide
     public static final String TEST_COMMAND_RESULT_SUCCESS_KEY = "SUCCESS";
 
     /**
      * The test command result key for the error message present when {@link
      * #TEST_COMMAND_RESULT_SUCCESS_KEY} is false. Value type: string
-     * @hide
      */
+    @Hide
     public static final String TEST_COMMAND_RESULT_ERROR_KEY = "ERROR";
 
     /**
@@ -392,7 +391,7 @@ public abstract class TimeZoneProviderService extends Service {
      */
     public abstract void onStopUpdates();
 
-    /** @hide */
+    @Hide
     @Override
     protected void dump(FileDescriptor fd, PrintWriter writer, String[] args) {
         synchronized (mLock) {

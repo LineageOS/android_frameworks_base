@@ -15,6 +15,7 @@
  */
 package com.android.server.tv.tunerresourcemanager;
 
+import android.annotation.Hide;
 import android.media.tv.TvInputService;
 import android.media.tv.TvInputService.PriorityHintUseCaseType;
 import android.util.Log;
@@ -38,9 +39,8 @@ import java.util.Set;
 /**
  * This class provides the Tuner Resource Manager use case priority hints config info including a
  * parser that can read the xml config from the vendors.
- *
- * @hide
  */
+@Hide
 public class UseCasePriorityHints {
     private static final String TAG = "UseCasePriorityHints";
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);

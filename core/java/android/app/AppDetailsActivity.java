@@ -22,8 +22,6 @@ import android.os.Bundle;
 
 /**
  * Helper activity that forwards you to app details page.
- *
- * @hide
  */
 @TestApi
 public class AppDetailsActivity extends Activity {

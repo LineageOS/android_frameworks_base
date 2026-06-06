@@ -15,6 +15,7 @@
  */
 package android.telephony.data;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -73,21 +74,22 @@ public class ApnSetting implements Parcelable {
 
     /**
      * Default value for mtu if it's not set. Moved from PhoneConstants.
-     * @hide
      */
+    @Hide
     public static final int UNSET_MTU = 0;
     private static final int UNSPECIFIED_INT = -1;
     private static final String UNSPECIFIED_STRING = "";
 
     /**
      * APN type for none. Should only be used for initialization.
-     * @hide
      */
+    @Hide
     public static final int TYPE_NONE = ApnTypes.NONE;
+
     /**
      * APN type for all APNs (except wild-cardable types).
-     * @hide
      */
+    @Hide
     public static final int TYPE_ALL = ApnTypes.DEFAULT | ApnTypes.HIPRI | ApnTypes.MMS
             | ApnTypes.SUPL | ApnTypes.DUN | ApnTypes.FOTA | ApnTypes.IMS | ApnTypes.CBS;
     /** APN type for default data traffic. */
@@ -130,7 +132,7 @@ public class ApnSetting implements Parcelable {
     /** APN type for OEM_PRIVATE networks (Automotive PANS) */
     public static final int TYPE_OEM_PRIVATE = ApnTypes.OEM_PRIVATE;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"TYPE_"}, value = {
             TYPE_DEFAULT,
             TYPE_MMS,
@@ -156,10 +158,11 @@ public class ApnSetting implements Parcelable {
     }
 
     // Possible values for authentication types.
+
     /**
      * Authentication type is unknown.
-     * @hide
      */
+    @Hide
     public static final int AUTH_TYPE_UNKNOWN = -1;
     /** Authentication is not required. */
     public static final int AUTH_TYPE_NONE = 0;
@@ -170,7 +173,7 @@ public class ApnSetting implements Parcelable {
     /** Authentication type for PAP or CHAP. */
     public static final int AUTH_TYPE_PAP_OR_CHAP = 3;
 
-    /** @hide */
+    @Hide
     @IntDef({
             Telephony.Carriers.SKIP_464XLAT_DEFAULT,
             Telephony.Carriers.SKIP_464XLAT_DISABLE,
@@ -179,7 +182,7 @@ public class ApnSetting implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface Skip464XlatStatus {}
 
-    /** @hide */
+    @Hide
     @StringDef(value = {
             TYPE_ALL_STRING,
             TYPE_CBS_STRING,
@@ -208,8 +211,6 @@ public class ApnSetting implements Parcelable {
      * connections.<br/>
      * APN_TYPE_ALL is a special type to indicate that this APN entry can
      * service all data connections.
-     *
-     * @hide
      */
     @SystemApi
     public static final String TYPE_ALL_STRING = "*";
@@ -219,7 +220,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_DEFAULT_STRING = "default";
@@ -230,7 +230,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_MMS_STRING = "mms";
@@ -241,7 +240,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_SUPL_STRING = "supl";
@@ -251,7 +249,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_DUN_STRING = "dun";
@@ -261,7 +258,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_HIPRI_STRING = "hipri";
@@ -271,7 +267,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_FOTA_STRING = "fota";
@@ -281,7 +276,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_IMS_STRING = "ims";
@@ -291,7 +285,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_CBS_STRING = "cbs";
@@ -301,7 +294,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_IA_STRING = "ia";
@@ -312,7 +304,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_EMERGENCY_STRING = "emergency";
@@ -322,7 +313,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_MCX_STRING = "mcx";
@@ -332,7 +322,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_XCAP_STRING = "xcap";
@@ -342,7 +331,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_VSIM_STRING = "vsim";
@@ -352,7 +340,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_BIP_STRING = "bip";
@@ -362,7 +349,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_ENTERPRISE_STRING = "enterprise";
@@ -372,7 +358,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_RCS_STRING = "rcs";
@@ -382,7 +367,6 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_OEM_PAID_STRING = "oem_paid";
@@ -392,12 +376,11 @@ public class ApnSetting implements Parcelable {
      *
      * Note: String representations of APN types are intended for system apps to communicate with
      * modem components or carriers. Non-system apps should use the integer variants instead.
-     * @hide
      */
     @SystemApi
     public static final String TYPE_OEM_PRIVATE_STRING = "oem_private";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "AUTH_TYPE_" }, value = {
         AUTH_TYPE_UNKNOWN,
         AUTH_TYPE_NONE,
@@ -409,9 +392,11 @@ public class ApnSetting implements Parcelable {
     public @interface AuthType {}
 
     // Possible values for protocol which is defined in TS 27.007 section 10.1.1.
-    /** Unknown protocol.
-     * @hide
+
+    /**
+     * Unknown protocol.
      */
+    @Hide
     public static final int PROTOCOL_UNKNOWN = -1;
     /** Internet protocol. */
     public static final int PROTOCOL_IP = 0;
@@ -426,7 +411,7 @@ public class ApnSetting implements Parcelable {
     /** Transfer of Unstructured data to the Data Network via N6. */
     public static final int PROTOCOL_UNSTRUCTURED = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "PROTOCOL_" }, value = {
         PROTOCOL_IP,
         PROTOCOL_IPV6,
@@ -439,10 +424,11 @@ public class ApnSetting implements Parcelable {
     public @interface ProtocolType {}
 
     // Possible values for MVNO type.
+
     /**
      * Default value for MVNO type if it's not set.
-     * @hide
      */
+    @Hide
     public static final int MVNO_TYPE_UNKNOWN = -1;
     /** MVNO type for service provider name. */
     public static final int MVNO_TYPE_SPN = 0;
@@ -453,7 +439,7 @@ public class ApnSetting implements Parcelable {
     /** MVNO type for ICCID. */
     public static final int MVNO_TYPE_ICCID = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "MVNO_TYPE_" }, value = {
             MVNO_TYPE_UNKNOWN,
             MVNO_TYPE_SPN,
@@ -466,17 +452,17 @@ public class ApnSetting implements Parcelable {
 
     /**
      * Indicating this APN can be used when the device is using terrestrial cellular networks.
-     * @hide
      */
+    @Hide
     public static final int INFRASTRUCTURE_CELLULAR = 1 << 0;
 
     /**
      * Indicating this APN can be used when the device is attached to satellites.
-     * @hide
      */
+    @Hide
     public static final int INFRASTRUCTURE_SATELLITE = 1 << 1;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "INFRASTRUCTURE_" }, value = {
             INFRASTRUCTURE_CELLULAR,
             INFRASTRUCTURE_SATELLITE
@@ -648,8 +634,8 @@ public class ApnSetting implements Parcelable {
      * Returns the max connections of this APN.
      *
      * @return the max connections of this APN
-     * @hide
      */
+    @Hide
     public int getMaxConns() {
         return mMaxConns;
     }
@@ -658,8 +644,8 @@ public class ApnSetting implements Parcelable {
      * Returns the wait time for retry of the APN.
      *
      * @return the wait time for retry of the APN
-     * @hide
      */
+    @Hide
     public int getWaitTime() {
         return mWaitTime;
     }
@@ -668,8 +654,8 @@ public class ApnSetting implements Parcelable {
      * Returns the time to limit max connection for the APN.
      *
      * @return the time to limit max connection for the APN
-     * @hide
      */
+    @Hide
     public int getMaxConnsTime() {
         return mMaxConnsTime;
     }
@@ -682,8 +668,8 @@ public class ApnSetting implements Parcelable {
      *   "iccid": 898603 etc..
      *
      * @return the mvno match data
-     * @hide
      */
+    @Hide
     public String getMvnoMatchData() {
         return mMvnoMatchData;
     }
@@ -697,8 +683,8 @@ public class ApnSetting implements Parcelable {
      * If the apnSetId = Carriers.NO_SET_SET(=0) then the APN is not part of a set.
      *
      * @return the APN set id
-     * @hide
      */
+    @Hide
     public int getApnSetId() {
         return mApnSetId;
     }
@@ -708,8 +694,8 @@ public class ApnSetting implements Parcelable {
      * retried by the retry manager anymore.
      *
      * @return if this APN setting is permanently failed
-     * @hide
      */
+    @Hide
     public boolean getPermanentFailed() {
         return mPermanentFailed;
     }
@@ -718,8 +704,8 @@ public class ApnSetting implements Parcelable {
      * Sets if this APN setting is permanently failed.
      *
      * @param permanentFailed if this APN setting is permanently failed
-     * @hide
      */
+    @Hide
     public void setPermanentFailed(boolean permanentFailed) {
         mPermanentFailed = permanentFailed;
     }
@@ -941,8 +927,8 @@ public class ApnSetting implements Parcelable {
      *
      * @return a bitmask describing the Radio Technologies (Network Types) that should linger
      *         or 0 if it is undefined.
-     * @hide
      */
+    @Hide
     public @TelephonyManager.NetworkTypeBitMask long getLingeringNetworkTypeBitmask() {
         return mLingeringNetworkTypeBitmask;
     }
@@ -972,8 +958,8 @@ public class ApnSetting implements Parcelable {
      * Returns the skip464xlat flag for this APN.
      *
      * @return SKIP_464XLAT_DEFAULT, SKIP_464XLAT_DISABLE or SKIP_464XLAT_ENABLE
-     * @hide
      */
+    @Hide
     @Skip464XlatStatus
     public int getSkip464Xlat() {
         return mSkip464Xlat;
@@ -996,8 +982,8 @@ public class ApnSetting implements Parcelable {
      * @param infrastructures The infrastructure(s) the device is using.
      *
      * @return {@code true} if this APN can be used.
-     * @hide
      */
+    @Hide
     public boolean isForInfrastructure(@InfrastructureBitmask int infrastructures) {
         return (mInfrastructureBitmask & infrastructures) != 0;
     }
@@ -1005,9 +991,8 @@ public class ApnSetting implements Parcelable {
     /**
      * @return The infrastructure bitmask of which the APN can be used on. For example, some APNs
      * can only be used when the device is on cellular, on satellite, or both.
-     *
-     * @hide
      */
+    @Hide
     @InfrastructureBitmask
     public int getInfrastructureBitmask() {
         return mInfrastructureBitmask;
@@ -1019,8 +1004,8 @@ public class ApnSetting implements Parcelable {
      * is being activated.
      *
      * {@code true} if the APN is used for eSIM bootstrap provisioning, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isEsimBootstrapProvisioning() {
         return mEsimBootstrapProvisioning;
     }
@@ -1033,9 +1018,8 @@ public class ApnSetting implements Parcelable {
      * @see Carriers#USER_DELETED
      * @see Carriers#CARRIER_EDITED
      * @see Carriers#CARRIER_DELETED
-     *
-     * @hide
      */
+    @Hide
     @EditStatus
     public int getEditedStatus() {
         return mEditedStatus;
@@ -1082,9 +1066,7 @@ public class ApnSetting implements Parcelable {
         this.mEditedStatus = builder.mEditedStatus;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static ApnSetting makeApnSetting(Cursor cursor) {
         final int apnTypesBitmask = getApnTypesBitmaskFromString(
                 cursor.getString(cursor.getColumnIndexOrThrow(Telephony.Carriers.TYPE)));
@@ -1168,9 +1150,7 @@ public class ApnSetting implements Parcelable {
                 .buildWithoutCheck();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static ApnSetting makeApnSetting(ApnSetting apn) {
         return new Builder()
                 .setId(apn.mId)
@@ -1214,8 +1194,8 @@ public class ApnSetting implements Parcelable {
      * Returns the string representation of ApnSetting.
      *
      * This method prints null for unset elements. The output doesn't contain password or user.
-     * @hide
      */
+    @Hide
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("[ApnSetting] ")
@@ -1261,8 +1241,8 @@ public class ApnSetting implements Parcelable {
 
     /**
      * Returns true if there are MVNO params specified.
-     * @hide
      */
+    @Hide
     public boolean hasMvnoParams() {
         return !TextUtils.isEmpty(getMvnoTypeStringFromInt(mMvnoType))
             && !TextUtils.isEmpty(mMvnoMatchData);
@@ -1272,12 +1252,12 @@ public class ApnSetting implements Parcelable {
         return (mApnTypeBitmask & type) == type;
     }
 
-    /** @hide */
+    @Hide
     public boolean isEmergencyApn() {
         return hasApnType(TYPE_EMERGENCY);
     }
 
-    /** @hide */
+    @Hide
     public boolean canHandleType(@ApnType int type) {
         if (!mCarrierEnabled) {
             return false;
@@ -1375,8 +1355,8 @@ public class ApnSetting implements Parcelable {
      * @param o the other object to compare
      * @param isDataRoaming True if the device is on data roaming
      * @return True if the two APN settings are same
-     * @hide
      */
+    @Hide
     public boolean equals(Object o, boolean isDataRoaming) {
         if (!(o instanceof ApnSetting)) {
             return false;
@@ -1422,8 +1402,8 @@ public class ApnSetting implements Parcelable {
      *
      * @param other The other APN settings to compare
      * @return True if two APN settings are similar
-     * @hide
      */
+    @Hide
     public boolean similar(ApnSetting other) {
         return (!this.canHandleType(TYPE_DUN)
                 && !other.canHandleType(TYPE_DUN)
@@ -1483,10 +1463,10 @@ public class ApnSetting implements Parcelable {
     }
 
     /**
-     * @hide
      * Called by {@link android.app.admin.DevicePolicyManager} to convert this APN into
      * ContentValue. If a field is not specified then we put "" instead of null.
      */
+    @Hide
     public ContentValues toContentValues() {
         ContentValues apnValue = new ContentValues();
         apnValue.put(Telephony.Carriers.NUMERIC, nullToEmpty(mOperatorNumeric));
@@ -1537,8 +1517,8 @@ public class ApnSetting implements Parcelable {
      * Get supported APN types
      *
      * @return list of APN types
-     * @hide
      */
+    @Hide
     @ApnType
     public List<Integer> getApnTypes() {
         List<Integer> types = new ArrayList<>();
@@ -1554,8 +1534,8 @@ public class ApnSetting implements Parcelable {
      * Converts the integer value of an APN type to the string version.
      * @param apnTypeBitmask bitmask of APN types.
      * @return comma delimited list of APN types.
-     * @hide
      */
+    @Hide
     @NonNull
     public static String getApnTypesStringFromBitmask(int apnTypeBitmask) {
         List<String> types = new ArrayList<>();
@@ -1571,8 +1551,8 @@ public class ApnSetting implements Parcelable {
      * Converts the APN type bitmask to an array of all APN types
      * @param apnTypeBitmask bitmask of APN types.
      * @return int array of APN types
-     * @hide
      */
+    @Hide
     @NonNull
     public static int[] getApnTypesFromBitmask(int apnTypeBitmask) {
         return APN_TYPE_INT_MAP.keySet().stream()
@@ -1587,7 +1567,6 @@ public class ApnSetting implements Parcelable {
      * @param apnType APN type as an integer
      * @return String representation of the APN type, or an empty string if the provided integer is
      * not a valid APN type.
-     * @hide
      */
     @SystemApi
     public static @NonNull @ApnTypeString String getApnTypeString(@ApnType int apnType) {
@@ -1604,7 +1583,6 @@ public class ApnSetting implements Parcelable {
      * @param apnType APN type as a string
      * @return Integer representation of the APN type, or 0 if the provided string is not a valid
      * APN type.
-     * @hide
      */
     @SystemApi
     public static @ApnType int getApnTypeInt(@NonNull @ApnTypeString String apnType) {
@@ -1614,8 +1592,8 @@ public class ApnSetting implements Parcelable {
     /**
      * @param types comma delimited list of APN types.
      * @return bitmask of APN types.
-     * @hide
      */
+    @Hide
     public static int getApnTypesBitmaskFromString(String types) {
         // If unset, set to ALL.
         if (TextUtils.isEmpty(types)) {
@@ -1632,7 +1610,7 @@ public class ApnSetting implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static int getMvnoTypeIntFromString(String mvnoType) {
         String mvnoTypeString = TextUtils.isEmpty(mvnoType)
                 ? mvnoType : mvnoType.toLowerCase(Locale.ROOT);
@@ -1640,19 +1618,19 @@ public class ApnSetting implements Parcelable {
         return  mvnoTypeInt == null ? MVNO_TYPE_UNKNOWN : mvnoTypeInt;
     }
 
-    /** @hide */
+    @Hide
     public static String getMvnoTypeStringFromInt(int mvnoType) {
         String mvnoTypeString = MVNO_TYPE_INT_MAP.get(mvnoType);
         return  mvnoTypeString == null ? UNSPECIFIED_STRING : mvnoTypeString;
     }
 
-    /** @hide */
+    @Hide
     public static int getProtocolIntFromString(String protocol) {
         Integer protocolInt = PROTOCOL_STRING_MAP.get(protocol);
         return  protocolInt == null ? UNSPECIFIED_INT : protocolInt;
     }
 
-    /** @hide */
+    @Hide
     public static String getProtocolStringFromInt(int protocol) {
         String protocolString = PROTOCOL_INT_MAP.get(protocol);
         return  protocolString == null ? UNSPECIFIED_STRING : protocolString;
@@ -1666,7 +1644,7 @@ public class ApnSetting implements Parcelable {
         return uri == null ? null : uri.toString();
     }
 
-    /** @hide */
+    @Hide
     public static InetAddress inetAddressFromString(String inetAddress) {
         if (TextUtils.isEmpty(inetAddress)) {
             return null;
@@ -1679,7 +1657,7 @@ public class ApnSetting implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String inetAddressToString(InetAddress inetAddress) {
         if (inetAddress == null) {
             return null;
@@ -1717,9 +1695,8 @@ public class ApnSetting implements Parcelable {
      *
      * @param networkType The network type
      * @return {@code true} if this APN setting can support the given network.
-     *
-     * @hide
      */
+    @Hide
     public boolean canSupportNetworkType(@NetworkType int networkType) {
         // Do a special checking for GSM. In reality, GSM is a voice only network type and can never
         // be used for data. We allow it here because in some DSDS corner cases, on the non-DDS
@@ -1739,9 +1716,8 @@ public class ApnSetting implements Parcelable {
      *
      * @param networkType The lingering network type
      * @return {@code true} if this APN setting can support the given lingering network.
-     *
-     * @hide
      */
+    @Hide
     public boolean canSupportLingeringNetworkType(@NetworkType int networkType) {
         // For backwards compatibility, if this field is not set, we just use the existing
         // network type bitmask.
@@ -1762,14 +1738,15 @@ public class ApnSetting implements Parcelable {
     }
 
     // Implement Parcelable.
+
+    @Hide
     @Override
-    /** @hide */
     public int describeContents() {
         return 0;
     }
 
+    @Hide
     @Override
-    /** @hide */
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mId);
         dest.writeString(mOperatorNumeric);
@@ -1937,8 +1914,8 @@ public class ApnSetting implements Parcelable {
          * Sets the unique database id for this entry.
          *
          * @param id the unique database id to set for this entry
-         * @hide
          */
+        @Hide
         public Builder setId(int id) {
             this.mId = id;
             return this;
@@ -1993,8 +1970,8 @@ public class ApnSetting implements Parcelable {
          * Sets if the APN setting is to be set in modem.
          *
          * @param modemCognitive if the APN setting is to be set in modem
-         * @hide
          */
+        @Hide
         public Builder setModemCognitive(boolean modemCognitive) {
             this.mModemCognitive = modemCognitive;
             return this;
@@ -2004,8 +1981,8 @@ public class ApnSetting implements Parcelable {
          * Sets the max connections of this APN.
          *
          * @param maxConns the max connections of this APN
-         * @hide
          */
+        @Hide
         public Builder setMaxConns(int maxConns) {
             this.mMaxConns = maxConns;
             return this;
@@ -2015,8 +1992,8 @@ public class ApnSetting implements Parcelable {
          * Sets the wait time for retry of the APN.
          *
          * @param waitTime the wait time for retry of the APN
-         * @hide
          */
+        @Hide
         public Builder setWaitTime(int waitTime) {
             this.mWaitTime = waitTime;
             return this;
@@ -2026,8 +2003,8 @@ public class ApnSetting implements Parcelable {
          * Sets the time to limit max connection for the APN.
          *
          * @param maxConnsTime the time to limit max connection for the APN
-         * @hide
          */
+        @Hide
         public Builder setMaxConnsTime(int maxConnsTime) {
             this.mMaxConnsTime = maxConnsTime;
             return this;
@@ -2037,8 +2014,8 @@ public class ApnSetting implements Parcelable {
          * Sets the MVNO match data for the APN.
          *
          * @param mvnoMatchData the MVNO match data for the APN
-         * @hide
          */
+        @Hide
         public Builder setMvnoMatchData(@Nullable String mvnoMatchData) {
             this.mMvnoMatchData = mvnoMatchData;
             return this;
@@ -2048,8 +2025,8 @@ public class ApnSetting implements Parcelable {
          * Sets the APN set id for the APN.
          *
          * @param apnSetId the set id for the APN
-         * @hide
          */
+        @Hide
         public Builder setApnSetId(int apnSetId) {
             this.mApnSetId = apnSetId;
             return this;
@@ -2291,8 +2268,8 @@ public class ApnSetting implements Parcelable {
          * Sets lingering Radio Technology (Network Type) for this APN.
          *
          * @param lingeringNetworkTypeBitmask the Radio Technology (Network Type) that should linger
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setLingeringNetworkTypeBitmask(@TelephonyManager.NetworkTypeBitMask
                 long lingeringNetworkTypeBitmask) {
@@ -2329,8 +2306,8 @@ public class ApnSetting implements Parcelable {
          * Sets skip464xlat flag for this APN.
          *
          * @param skip464xlat skip464xlat for this APN.
-         * @hide
          */
+        @Hide
         public Builder setSkip464Xlat(@Skip464XlatStatus int skip464xlat) {
             this.mSkip464Xlat = skip464xlat;
             return this;
@@ -2355,8 +2332,8 @@ public class ApnSetting implements Parcelable {
          * both.
          *
          * @return The builder.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setInfrastructureBitmask(@InfrastructureBitmask int infrastructureBitmask) {
             this.mInfrastructureBitmask = infrastructureBitmask;
@@ -2370,8 +2347,8 @@ public class ApnSetting implements Parcelable {
          * provisioning, {@code false} otherwise.
          *
          * @return The builder.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setEsimBootstrapProvisioning(boolean esimBootstrapProvisioning) {
             this.mEsimBootstrapProvisioning = esimBootstrapProvisioning;
@@ -2389,9 +2366,8 @@ public class ApnSetting implements Parcelable {
          * @see Carriers#USER_DELETED
          * @see Carriers#CARRIER_EDITED
          * @see Carriers#CARRIER_DELETED
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setEditedStatus(@EditStatus int editedStatus) {
             this.mEditedStatus = editedStatus;
@@ -2427,8 +2403,8 @@ public class ApnSetting implements Parcelable {
          * Builds {@link ApnSetting} from this builder. This function doesn't check if
          * {@link #setApnName(String)} or {@link #setEntryName(String)}, or
          * {@link #setApnTypeBitmask(int)} is empty.
-         * @hide
          */
+        @Hide
         public ApnSetting buildWithoutCheck() {
             return new ApnSetting(this);
         }

@@ -16,6 +16,7 @@
 
 package android.speech;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.Intent;
@@ -198,7 +199,7 @@ public final class RecognitionSupport implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ RecognitionSupport(@NonNull android.os.Parcel in) {

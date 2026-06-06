@@ -18,6 +18,7 @@ package android.hardware.biometrics;
 
 import static android.Manifest.permission.TEST_BIOMETRIC;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -35,16 +36,12 @@ import java.util.concurrent.TimeUnit;
 /**
  * Common set of interfaces to test biometric-related APIs, including {@link BiometricPrompt} and
  * {@link android.hardware.fingerprint.FingerprintManager}.
- *
- * @hide
  */
 @TestApi
 public class BiometricTestSession implements AutoCloseable {
     private static final String BASE_TAG = "BiometricTestSession";
 
-    /**
-     * @hide
-     */
+    @Hide
     public interface TestSessionProvider {
         @NonNull
         ITestSession createTestSession(@NonNull Context context, int sensorId,
@@ -94,9 +91,7 @@ public class BiometricTestSession implements AutoCloseable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public BiometricTestSession(@NonNull Context context, List<SensorProperties> sensors,
             int sensorId, @NonNull TestSessionProvider testSessionProvider) throws RemoteException {
         mSensorId = sensorId;

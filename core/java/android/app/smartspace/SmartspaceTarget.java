@@ -17,6 +17,7 @@ package android.app.smartspace;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -48,8 +49,6 @@ import java.util.Objects;
  * other properties. (An exception is thrown if both are set.)
  * Else, if {@link mSliceUri} is set, it should be preferred over all other data properties.
  * Otherwise, the instance should be treated as a data object.
- *
- * @hide
  */
 @SystemApi
 public final class SmartspaceTarget implements Parcelable {
@@ -185,9 +184,7 @@ public final class SmartspaceTarget implements Parcelable {
     public static final int FEATURE_BLAZE_BUILD_PROGRESS = 40;
     public static final int FEATURE_EARTHQUAKE_OCCURRED = 41;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"FEATURE_"}, value = {
             FEATURE_UNDEFINED,
             FEATURE_WEATHER,
@@ -259,9 +256,8 @@ public final class SmartspaceTarget implements Parcelable {
 
     /**
      * The types of the Smartspace ui templates.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"UI_TEMPLATE_"}, value = {
             UI_TEMPLATE_UNDEFINED,
             UI_TEMPLATE_DEFAULT,
@@ -584,8 +580,6 @@ public final class SmartspaceTarget implements Parcelable {
 
     /**
      * A builder for {@link SmartspaceTarget} object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
@@ -751,7 +745,7 @@ public final class SmartspaceTarget implements Parcelable {
          * <p><b>NOTE: </b> If {@link mWidget} is set, all other @Nullable params should be
          * ignored.
          *
-         * @throws An {@link IllegalStateException} is thrown if {@link mRemoteViews} is set.
+         * @throws IllegalStateException if {@link mRemoteViews} is set.
          */
         @NonNull
         public Builder setWidget(@NonNull AppWidgetProviderInfo widget) {
@@ -779,7 +773,7 @@ public final class SmartspaceTarget implements Parcelable {
          * <p><b>NOTE: </b> If {@link RemoteViews} is set, all other @Nullable params should be
          * ignored.
          *
-         * @throws An {@link IllegalStateException} is thrown if {@link mWidget} is set.
+         * @throws IllegalStateException if {@link mWidget} is set.
          */
         @FlaggedApi(Flags.FLAG_REMOTE_VIEWS)
         @NonNull

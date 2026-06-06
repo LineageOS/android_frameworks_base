@@ -28,6 +28,7 @@ import android.app.ResourcesManager;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.res.loader.AssetsProvider;
 import android.os.Binder;
 import android.os.LocaleList;
 import android.platform.test.annotations.DisabledOnRavenwood;
@@ -409,34 +410,31 @@ public class ResourcesManagerTest {
 
     @Test
     @SmallTest
-    @RequiresFlagsEnabled(Flags.FLAG_IGNORE_NON_PUBLIC_CONFIG_DIFF_FOR_RESOURCES_KEY)
-    public void testNonPublicDiffOverrideConfigShareImpl() {
-        final Configuration overrideConfig1 = new Configuration();
-        overrideConfig1.densityDpi = 100;
-        overrideConfig1.windowConfiguration.setAppBounds(0, 0, 500, 1000);
-        final Resources resources1 = mResourcesManager.getResources(
-                null, APP_ONE_RES_DIR, null, null, null, null, null, overrideConfig1,
-                CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+    public void testUpdateActivityResourcesOverrideWindowConfiguration() {
+        final Binder activity = new Binder();
+        final Resources activityResources = mResourcesManager.createBaseTokenResources(
+                activity, null, null, null, null, null, Display.DEFAULT_DISPLAY,
+                null, CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+        final Configuration overrideConfig = new Configuration();
+        overrideConfig.windowConfiguration.getBounds().set(0, 0, 500, 1000);
+        // Simulate the usage of Activity#createConfigurationContext.
+        final Resources overrideConfigResources = mResourcesManager.getResources(
+                activity, null, null, null, null, null, Display.DEFAULT_DISPLAY,
+                overrideConfig, CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
+        // This is a key step to make the non-window configuration fields have the same value
+        // (which were assigned from ResourcesManager#applyDisplayMetricsToConfiguration). And the
+        // following update shouldn't create the ResourcesKey that finds the same ResourcesImpl.
+        final Configuration newActivityOverrideConfig =
+                new Configuration(overrideConfigResources.getConfiguration());
+        newActivityOverrideConfig.windowConfiguration.getBounds().set(100, 200, 600, 1200);
+        mResourcesManager.updateResourcesForActivity(activity, newActivityOverrideConfig,
+                Display.DEFAULT_DISPLAY);
 
-        final Configuration overrideConfig2 = new Configuration(overrideConfig1);
-        // WindowConfiguration is not a public API field. It shouldn't affect resources.
-        overrideConfig2.windowConfiguration.getAppBounds().offset(100, 100);
-        final Resources resources2 = mResourcesManager.getResources(
-                null, APP_ONE_RES_DIR, null, null, null, null, null, overrideConfig2,
-                CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
-
-        // Verify that ResourcesKey distinguishes undefined fields.
-        final Configuration emptyConfig = new Configuration();
-        final Resources resources3 = mResourcesManager.getResources(
-                null, APP_ONE_RES_DIR, null, null, null, null, null, emptyConfig,
-                CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null);
-
-        assertNotNull(resources1);
-        assertNotNull(resources2);
-        assertNotNull(emptyConfig);
-        assertSame(resources1.getImpl(), resources2.getImpl());
-        assertNotSame(resources3.getImpl(), resources1.getImpl());
-        assertNotSame(resources3.getImpl(), resources2.getImpl());
+        // Verifies that the update applies the configuration to the correct ResourcesImpl.
+        assertEquals(overrideConfig.windowConfiguration.getBounds(),
+                overrideConfigResources.getConfiguration().windowConfiguration.getBounds());
+        assertEquals(newActivityOverrideConfig.windowConfiguration.getBounds(),
+                activityResources.getConfiguration().windowConfiguration.getBounds());
     }
 
     @Test
@@ -653,6 +651,67 @@ public class ResourcesManagerTest {
         } finally {
             Files.deleteIfExists(tmpName.toPath());
         }
+    }
+
+    @Test
+    @SmallTest
+    @RequiresFlagsEnabled(Flags.FLAG_RESOURCES_MANAGER_CACHE_LEAK_CLEANUP)
+    public void testCleanupResourceImpl() {
+        final var hash1 = System.identityHashCode(
+                mResourcesManager.getResources(
+                        null, APP_ONE_RES_DIR, null, null, null, null, null, null,
+                        CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null).getImpl());
+        final var hash2 = System.identityHashCode(
+                mResourcesManager.getResources(
+                        null, APP_ONE_RES_DIR, null, null, null, null, null, null,
+                        CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null).getImpl());
+
+        // Should be the same impl object.
+        assertEquals(hash1, hash2);
+
+        // Force GC to collect the WeakReference referent
+        Runtime.getRuntime().gc();
+        Runtime.getRuntime().runFinalization();
+        Runtime.getRuntime().gc();
+
+        // This call should trigger the cleanup and return a new impl object.
+        final var hash3 = System.identityHashCode(
+                mResourcesManager.getResources(
+                        null, APP_ONE_RES_DIR, null, null, null, null, null, null,
+                        CompatibilityInfo.DEFAULT_COMPATIBILITY_INFO, null, null).getImpl());
+        assertNotEquals(hash1, hash3);
+    }
+
+    @Test
+    @SmallTest
+    @RequiresFlagsEnabled(Flags.FLAG_RESOURCES_MANAGER_CACHE_LEAK_CLEANUP)
+    public void testCleanupApkAssets() throws IOException {
+        final var resourcesManager = new ResourcesManager() {
+            @Override
+            @NonNull
+            protected ApkAssets loadApkAssetsRaw(@NonNull ResourcesManager.ApkKey key, int flags) {
+                return ApkAssets.loadEmptyForLoader(flags, new AssetsProvider() {
+                });
+            }
+        };
+
+        final var hash1 = System.identityHashCode(resourcesManager.loadApkAssets(
+                new ResourcesManager.ApkKey(APP_ONE_RES_DIR, false, false)));
+
+        // Load again, should hit the cache and return the same object.
+        final var hash2 = System.identityHashCode(resourcesManager.loadApkAssets(
+                new ResourcesManager.ApkKey(APP_ONE_RES_DIR, false, false)));
+        assertEquals(hash1, hash2);
+
+        // Force GC to collect the WeakReference referent
+        Runtime.getRuntime().gc();
+        Runtime.getRuntime().runFinalization();
+        Runtime.getRuntime().gc();
+
+        // This call should trigger the cleanup and then load the assets again.
+        final var hash3 = System.identityHashCode(resourcesManager.loadApkAssets(
+                new ResourcesManager.ApkKey(APP_ONE_RES_DIR, false, false)));
+        assertNotEquals(hash1, hash3);
     }
 
     private static boolean containsPath(String substring, ApkAssets[] assets) {

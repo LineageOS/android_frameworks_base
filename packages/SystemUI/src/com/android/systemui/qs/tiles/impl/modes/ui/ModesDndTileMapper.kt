@@ -33,15 +33,16 @@ constructor(@ShadeDisplayAware private val resources: Resources, val theme: Reso
     QSTileDataToStateMapper<ModesDndTileModel> {
     override fun map(config: QSTileConfig, data: ModesDndTileModel): QSTileState =
         QSTileState.build(resources, theme, config.uiConfig) {
-            val iconResource =
+            val iconResId =
                 if (data.isActivated) R.drawable.qs_dnd_icon_on else R.drawable.qs_dnd_icon_off
-            icon =
-                Icon.Loaded(
-                    resources.getDrawable(iconResource, theme),
-                    res = iconResource,
-                    contentDescription = null,
-                )
-
+            if (iconResId != config.uiConfig.iconRes) {
+                icon =
+                    Icon.Loaded(
+                        resources.getDrawable(iconResId, theme),
+                        resId = iconResId,
+                        contentDescription = null,
+                    )
+            }
             activationState =
                 if (data.isActivated) {
                     QSTileState.ActivationState.ACTIVE

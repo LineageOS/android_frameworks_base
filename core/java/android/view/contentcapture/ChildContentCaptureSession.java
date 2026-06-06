@@ -15,6 +15,7 @@
  */
 package android.view.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -25,56 +26,60 @@ import android.util.SparseArray;
 import android.view.autofill.AutofillId;
 import android.view.contentcapture.ViewNode.ViewStructureImpl;
 
+import com.android.internal.annotations.VisibleForTesting;
+
 import java.util.ArrayList;
 
 /**
  * A session that is explicitly created by the app (and hence is a descendant of
  * {@link MainContentCaptureSession}).
- *
- * @hide
  */
-final class ChildContentCaptureSession extends ContentCaptureSession {
+@Hide
+@VisibleForTesting
+public final class ChildContentCaptureSession extends ContentCaptureSession {
 
     @NonNull
     private final ContentCaptureSession mParent;
 
-    /** @hide */
-    protected ChildContentCaptureSession(@NonNull ContentCaptureSession parent,
+    @Hide
+    @VisibleForTesting
+    public ChildContentCaptureSession(@NonNull ContentCaptureSession parent,
             @NonNull ContentCaptureContext clientContext) {
         super(clientContext);
         mParent = parent;
     }
 
+    @NonNull
     @Override
-    ContentCaptureSession getMainCaptureSession() {
+    protected ContentCaptureSession getMainCaptureSession() {
         return mParent.getMainCaptureSession();
     }
 
     @Override
-    void start(@NonNull IBinder token, @NonNull IBinder shareableActivityToken,
+    protected void start(@NonNull IBinder token, @NonNull IBinder shareableActivityToken,
             @NonNull ComponentName component, int flags) {
         getMainCaptureSession().start(token, shareableActivityToken, component, flags);
     }
 
     @Override
-    boolean isDisabled() {
+    protected boolean isDisabled() {
         return getMainCaptureSession().isDisabled();
     }
 
     @Override
-    boolean setDisabled(boolean disabled) {
+    protected boolean setDisabled(boolean disabled) {
         return getMainCaptureSession().setDisabled(disabled);
     }
 
     @Override
-    ContentCaptureSession newChild(@NonNull ContentCaptureContext clientContext) {
+    protected ContentCaptureSession newChild(@NonNull ContentCaptureContext clientContext) {
         final ContentCaptureSession child = new ChildContentCaptureSession(this, clientContext);
         internalNotifyChildSessionStarted(mId, child.mId, clientContext);
         return child;
     }
 
     @Override
-    void flush(@FlushReason int reason) {
+    protected void flush(@FlushReason int reason) {
         mParent.flush(reason);
     }
 
@@ -84,70 +89,77 @@ final class ChildContentCaptureSession extends ContentCaptureSession {
     }
 
     @Override
-    void onDestroy() {
+    protected void onDestroy() {
         internalNotifyChildSessionFinished(mParent.mId, mId);
     }
 
     @Override
-    void internalNotifyChildSessionStarted(int parentSessionId, int childSessionId,
+    protected void internalNotifyChildSessionStarted(int parentSessionId, int childSessionId,
             @NonNull ContentCaptureContext clientContext) {
         getMainCaptureSession()
                 .internalNotifyChildSessionStarted(parentSessionId, childSessionId, clientContext);
     }
 
     @Override
-    void internalNotifyChildSessionFinished(int parentSessionId, int childSessionId) {
+    protected void internalNotifyChildSessionFinished(int parentSessionId, int childSessionId) {
         getMainCaptureSession().internalNotifyChildSessionFinished(parentSessionId, childSessionId);
     }
 
     @Override
-    void internalNotifyContextUpdated(int sessionId, @Nullable ContentCaptureContext context) {
+    protected void internalNotifyContextUpdated(int sessionId,
+            @Nullable ContentCaptureContext context) {
         getMainCaptureSession().internalNotifyContextUpdated(sessionId, context);
     }
 
     @Override
-    void internalNotifyViewAppeared(int sessionId, @NonNull ViewStructureImpl node) {
+    protected void internalNotifyViewAppeared(int sessionId, @NonNull ViewStructureImpl node) {
         getMainCaptureSession().internalNotifyViewAppeared(sessionId, node);
     }
 
     @Override
-    void internalNotifyViewDisappeared(int sessionId, @NonNull AutofillId id) {
+    protected void internalNotifyViewDisappeared(int sessionId, @NonNull AutofillId id) {
         getMainCaptureSession().internalNotifyViewDisappeared(sessionId, id);
     }
 
     @Override
-    void internalNotifyViewTextChanged(
+    protected void internalNotifyViewTextChanged(
             int sessionId, @NonNull AutofillId id, @Nullable CharSequence text) {
         getMainCaptureSession().internalNotifyViewTextChanged(sessionId, id, text);
     }
 
     @Override
-    void internalNotifyViewInsetsChanged(int sessionId, @NonNull Insets viewInsets) {
+    protected void internalNotifyViewInsetsChanged(int sessionId, @NonNull Insets viewInsets) {
         getMainCaptureSession().internalNotifyViewInsetsChanged(mId, viewInsets);
     }
 
     @Override
-    public void internalNotifyViewTreeEvent(int sessionId, boolean started) {
+    protected void internalNotifyViewTreeEvent(int sessionId, boolean started) {
         getMainCaptureSession().internalNotifyViewTreeEvent(sessionId, started);
     }
 
     @Override
-    void internalNotifySessionResumed() {
+    protected void internalNotifySessionResumed() {
         getMainCaptureSession().internalNotifySessionResumed();
     }
 
     @Override
-    void internalNotifySessionPaused() {
+    protected void internalNotifySessionPaused() {
         getMainCaptureSession().internalNotifySessionPaused();
     }
 
     @Override
-    void internalNotifySessionFlushEvent(int sessionId) {
+    protected void internalNotifySessionFlushEvent(int sessionId) {
         getMainCaptureSession().internalNotifySessionFlushEvent(sessionId);
     }
 
     @Override
-    boolean isContentCaptureEnabled() {
+    protected void internalNotifyContentInteractionEvent(int sessionId,
+            @NonNull AutofillId autofillId) {
+        getMainCaptureSession().internalNotifyContentInteractionEvent(sessionId, autofillId);
+    }
+
+    @Override
+    protected boolean isContentCaptureEnabled() {
         return getMainCaptureSession().isContentCaptureEnabled();
     }
 
@@ -160,5 +172,18 @@ final class ChildContentCaptureSession extends ContentCaptureSession {
     public void notifyContentCaptureEvents(
             @NonNull SparseArray<ArrayList<Object>> contentCaptureEvents) {
         getMainCaptureSession().notifyContentCaptureEvents(contentCaptureEvents);
+    }
+
+    @Override
+    public void notifyContentCaptureInteractionEvents(
+            @NonNull SparseArray<ArrayList<Object>> contentCaptureInteractionEvents) {
+        getMainCaptureSession().notifyContentCaptureInteractionEvents(
+                contentCaptureInteractionEvents);
+    }
+
+    @Override
+    @ContentCaptureVersion
+    public int getContentCaptureVersion() {
+        return getMainCaptureSession().getContentCaptureVersion();
     }
 }

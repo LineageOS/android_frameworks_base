@@ -16,12 +16,14 @@
 
 package android.service.dreams;
 
+import static android.service.dreams.Flags.FLAG_USER_SELECTABLE_METADATA;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
-import static android.service.dreams.Flags.dreamHandlesBeingObscured;
+
 import static android.service.dreams.Flags.dreamHandlesConfirmKeys;
-import static android.service.dreams.Flags.startAndStopDozingInBackground;
+import static android.service.dreams.Flags.userSelectableMetadata;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.IntDef;
 import android.annotation.LayoutRes;
@@ -45,6 +47,7 @@ import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
 import android.os.Binder;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.IRemoteCallback;
@@ -182,9 +185,8 @@ public class DreamService extends Service implements Window.Callback {
 
     /**
      * The name of the dream manager service.
-     *
-     * @hide
      */
+    @Hide
     public static final String DREAM_SERVICE = "dreams";
 
     /**
@@ -209,33 +211,36 @@ public class DreamService extends Service implements Window.Callback {
 
     /**
      * The default value for whether to show complications on the overlay.
-     *
-     * @hide
      */
+    @Hide
     public static final boolean DEFAULT_SHOW_COMPLICATIONS = false;
 
     /**
      * The default value for dream category
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static final int DREAM_CATEGORY_DEFAULT = 0;
 
     /**
      * Dream category for Low Light Dream
-     *
-     * @hide
      */
+    @Hide
     public static final int DREAM_CATEGORY_LOW_LIGHT = 1 << 0;
 
     /**
      * Dream category for Home Panel Dream
-     *
-     * @hide
      */
+    @Hide
     public static final int DREAM_CATEGORY_HOME_PANEL = 1 << 1;
 
-    /** @hide */
+    /**
+     * The default value for whether the dream is user selectable.
+     */
+    @Hide
+    public static final boolean DEFAULT_USER_SELECTABLE = true;
+
+    @Hide
     @IntDef(flag = true, prefix = {"DREAM_CATEGORY"}, value = {
         DREAM_CATEGORY_DEFAULT,
         DREAM_CATEGORY_LOW_LIGHT,
@@ -249,6 +254,13 @@ public class DreamService extends Service implements Window.Callback {
      */
     static final String EXTRA_DREAM_OVERLAY_COMPONENT =
             "android.service.dream.DreamService.dream_overlay_component";
+
+    /**
+     * The name of the extra that indicates an error during attach.
+     */
+    @Hide
+    public static final String BUNDLE_KEY_ATTACH_ERROR =
+            "android.service.dream.DreamService.attach_error";
 
     private final IDreamManager mDreamManager;
     private final Handler mHandler;
@@ -293,8 +305,8 @@ public class DreamService extends Service implements Window.Callback {
 
     /**
      * A helper object to inject dependencies into {@link DreamService}.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public interface Injector {
         /** Initializes the Injector */
@@ -398,8 +410,8 @@ public class DreamService extends Service implements Window.Callback {
      * Constructor for test purposes.
      *
      * @param injector used for providing dependencies
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public DreamService(Injector injector) {
         mInjector = injector;
@@ -408,9 +420,7 @@ public class DreamService extends Service implements Window.Callback {
         mHandler = mInjector.getHandler();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setDebug(boolean dbg) {
         mDebug = dbg;
     }
@@ -655,9 +665,8 @@ public class DreamService extends Service implements Window.Callback {
      *
      * @return The current activity, or null if the dream is not associated with an activity
      * or not started.
-     *
-     * @hide
      */
+    @Hide
     public Activity getActivity() {
         return mActivity;
     }
@@ -847,19 +856,16 @@ public class DreamService extends Service implements Window.Callback {
 
     /**
      * Marks this dream as windowless. It should be called in {@link #onCreate} method.
-     *
-     * @hide
-     *
      */
+    @Hide
     public void setWindowless(boolean windowless) {
         mWindowless = windowless;
     }
 
     /**
      * Returns whether this dream is windowless.
-     *
-     * @hide
      */
+    @Hide
     public boolean isWindowless() {
         return mWindowless;
     }
@@ -872,8 +878,8 @@ public class DreamService extends Service implements Window.Callback {
      *
      * @return True if this dream can doze.
      * @see #startDozing
-     * @hide For use by system UI components only.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public boolean canDoze() {
         return mCanDoze;
@@ -906,8 +912,8 @@ public class DreamService extends Service implements Window.Callback {
      * </p>
      *
      * @see #stopDozing
-     * @hide For use by system UI components only.
      */
+    @Hide
     @UnsupportedAppUsage
     public void startDozing() {
         synchronized (this) {
@@ -930,15 +936,9 @@ public class DreamService extends Service implements Window.Callback {
             try {
                 Slog.v(mTag, "UpdateDoze mDozeScreenState=" + mDozeScreenState
                         + " mDozeScreenBrightness=" + mDozeScreenBrightness);
-                if (startAndStopDozingInBackground()) {
-                    mDreamManager.startDozingOneway(
-                            dreamToken, mDozeScreenState, mDozeScreenStateReason,
-                            mDozeScreenBrightness, mUseNormalBrightnessForDoze);
-                } else {
-                    mDreamManager.startDozing(
-                            dreamToken, mDozeScreenState, mDozeScreenStateReason,
-                            mDozeScreenBrightness, mUseNormalBrightnessForDoze);
-                }
+                mDreamManager.startDozingOneway(
+                        dreamToken, mDozeScreenState, mDozeScreenStateReason,
+                        mDozeScreenBrightness, mUseNormalBrightnessForDoze);
             } catch (RemoteException ex) {
                 // system server died
             }
@@ -954,8 +954,8 @@ public class DreamService extends Service implements Window.Callback {
      * </p>
      *
      * @see #startDozing
-     * @hide For use by system UI components only.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void stopDozing() {
         if (mDozing) {
@@ -978,9 +978,8 @@ public class DreamService extends Service implements Window.Callback {
      * keeping the application processor awake while the dream is running.
      *
      * @return True if the dream is dozing.
-     *
-     * @hide For use by system UI components only.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public boolean isDozing() {
         return mDozing;
@@ -995,8 +994,8 @@ public class DreamService extends Service implements Window.Callback {
      * for the default behavior.
      *
      * @see #setDozeScreenState
-     * @hide For use by system UI components only.
      */
+    @Hide
     public int getDozeScreenState() {
         return mDozeScreenState;
     }
@@ -1006,9 +1005,8 @@ public class DreamService extends Service implements Window.Callback {
      *
      * <p>Use {@link #setDozeScreenState(int, int)} whenever possible to allow properly accounting
      * for the screen state reason.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setDozeScreenState(int state) {
         setDozeScreenState(state, Display.STATE_REASON_UNKNOWN,
@@ -1056,8 +1054,8 @@ public class DreamService extends Service implements Window.Callback {
      * doze screen, this parameter only indicates whether the doze brightness is intended on next
      * doze screen. The actual brightness value will be computed by {@link DisplayManager}
      * internally.
-     * @hide For use by System UI components only.
      */
+    @Hide
     @UnsupportedAppUsage
     public void setDozeScreenState(int state, @Display.StateReason int reason,
             boolean useNormalBrightnessForDoze) {
@@ -1079,8 +1077,8 @@ public class DreamService extends Service implements Window.Callback {
      *
      * @return a boolean that informs {@link DisplayManager} whether to adjust the display for the
      * interacting user e.g. brightening the display.
-     * @hide For use by System UI components only.
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean getUseNormalBrightnessForDoze() {
         return mUseNormalBrightnessForDoze;
@@ -1095,8 +1093,8 @@ public class DreamService extends Service implements Window.Callback {
      * its default policy based on the screen state.
      *
      * @see #setDozeScreenBrightness
-     * @hide For use by system UI components only.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public float getDozeScreenBrightness() {
         return mDozeScreenBrightness;
@@ -1108,9 +1106,8 @@ public class DreamService extends Service implements Window.Callback {
      * This method sets the underlying {@link LayoutParams#screenBrightness} property. Since this
      * affects the window, {@link #setScreenBrightness(float)} should not be used for windowless
      * dreams.
-     *
-     * @hide For use by SystemUI components only.
      */
+    @Hide
     @UnsupportedAppUsage
     public void setScreenBrightness(float brightness) {
         if (mWindow == null) {
@@ -1147,9 +1144,8 @@ public class DreamService extends Service implements Window.Callback {
      * {@link PowerManager#BRIGHTNESS_MIN} (0) and {@link PowerManager#BRIGHTNESS_MAX} (1),
      * or {@link PowerManager#BRIGHTNESS_INVALID_FLOAT} (Float.NaN) to ask the system to apply
      * its default policy based on the screen state.
-     *
-     * @hide For use by system UI components only.
      */
+    @Hide
     @UnsupportedAppUsage
     public void setDozeScreenBrightness(float brightness) {
         if (!Float.isNaN(brightness)) {
@@ -1327,11 +1323,7 @@ public class DreamService extends Service implements Window.Callback {
         try {
             // finishSelf will unbind the dream controller from the dream service. This will
             // trigger DreamService.this.onDestroy and DreamService.this will die.
-            if (startAndStopDozingInBackground()) {
-                mDreamManager.finishSelfOneway(dreamToken, true /*immediate*/);
-            } else {
-                mDreamManager.finishSelf(dreamToken, true /*immediate*/);
-            }
+            mDreamManager.finishSelfOneway(dreamToken, true /*immediate*/);
         } catch (RemoteException ex) {
             // system server died
         }
@@ -1366,9 +1358,8 @@ public class DreamService extends Service implements Window.Callback {
 
     /**
      * Whether or not wake requests will be redirected.
-     *
-     * @hide
      */
+    @Hide
     public boolean getRedirectWake() {
         return mOverlayConnection != null && mRedirectWake;
     }
@@ -1420,11 +1411,7 @@ public class DreamService extends Service implements Window.Callback {
                         final IBinder dreamToken = mDreamToken;
 
                         if (dreamToken != null) {
-                            if (startAndStopDozingInBackground()) {
-                                mDreamManager.finishSelfOneway(dreamToken, false /*immediate*/);
-                            } else {
-                                mDreamManager.finishSelf(dreamToken, false /*immediate*/);
-                            }
+                            mDreamManager.finishSelfOneway(dreamToken, false /*immediate*/);
                         }
                     } catch (RemoteException ex) {
                         // system server died
@@ -1453,8 +1440,6 @@ public class DreamService extends Service implements Window.Callback {
      * if metadata cannot be found.
      *
      * Note that {@link ServiceInfo} must be fetched with {@link PackageManager#GET_META_DATA} flag.
-     *
-     * @hide
      */
     @Nullable
     @TestApi
@@ -1468,9 +1453,8 @@ public class DreamService extends Service implements Window.Callback {
      * if metadata cannot be found.
      *
      * Note that {@link ServiceInfo} must be fetched with {@link PackageManager#GET_META_DATA} flag.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static DreamMetadata getDreamMetadata(@NonNull PackageManager packageManager,
             @Nullable ServiceInfo serviceInfo) {
@@ -1489,9 +1473,13 @@ public class DreamService extends Service implements Window.Callback {
                                 packageManager),
                         rawMetadata.getDrawable(
                                 com.android.internal.R.styleable.Dream_previewImage),
+                        rawMetadata.getResourceId(
+                                com.android.internal.R.styleable.Dream_previewImage, 0),
                         rawMetadata.getBoolean(R.styleable.Dream_showClockAndComplications,
                                 DEFAULT_SHOW_COMPLICATIONS),
-                        rawMetadata.getInt(R.styleable.Dream_dreamCategory, DREAM_CATEGORY_DEFAULT)
+                        rawMetadata.getInt(R.styleable.Dream_dreamCategory, DREAM_CATEGORY_DEFAULT),
+                        rawMetadata.getBoolean(R.styleable.Dream_userSelectable,
+                                DEFAULT_USER_SELECTABLE)
                 );
             } catch (Exception exception) {
                 Log.e(TAG, "Failed to create read metadata", exception);
@@ -1571,16 +1559,19 @@ public class DreamService extends Service implements Window.Callback {
         if (mDreamToken != null) {
             Slog.e(mTag, "attach() called when dream with token=" + mDreamToken
                     + " already attached");
+            try {
+                final Bundle result = new Bundle();
+                result.putBoolean(BUNDLE_KEY_ATTACH_ERROR, true);
+                started.sendResult(result);
+            } catch (RemoteException e) {
+                // The dream controller is dead, so there is nothing to do.
+            }
             return;
         }
         if (mFinished || mWaking) {
             Slog.w(mTag, "attach() called after dream already finished");
             try {
-                if (startAndStopDozingInBackground()) {
-                    mDreamManager.finishSelfOneway(dreamToken, true /*immediate*/);
-                } else {
-                    mDreamManager.finishSelf(dreamToken, true /*immediate*/);
-                }
+                mDreamManager.finishSelfOneway(dreamToken, true /*immediate*/);
             } catch (RemoteException ex) {
                 // system server died
             }
@@ -1801,7 +1792,7 @@ public class DreamService extends Service implements Window.Callback {
         DumpUtils.dumpAsync(mHandler, (pw1, prefix) -> dumpOnHandler(fd, pw1, args), pw, "", 1000);
     }
 
-    /** @hide */
+    @Hide
     protected void dumpOnHandler(FileDescriptor fd, PrintWriter pw, String[] args) {
         pw.print(mTag + ": ");
         if (mFinished) {
@@ -1889,9 +1880,7 @@ public class DreamService extends Service implements Window.Callback {
         public void comeToFront() {
             final long token = Binder.clearCallingIdentity();
             try {
-                if (!dreamHandlesBeingObscured()) {
-                    return;
-                }
+
                 post(DreamService::comeToFront);
             } finally {
                 Binder.restoreCallingIdentity(token);
@@ -1927,7 +1916,7 @@ public class DreamService extends Service implements Window.Callback {
         detach();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static final class DreamActivityCallbacks extends Binder {
         private final IBinder mActivityDreamToken;
@@ -1972,50 +1961,78 @@ public class DreamService extends Service implements Window.Callback {
 
     /**
      * Represents metadata defined in {@link android.R.styleable#Dream &lt;dream&gt;}.
-     *
-     * @hide
      */
     @VisibleForTesting
     @TestApi
     public static final class DreamMetadata {
+        /**
+         * Optional component for an activity which can be started by the system to configure the
+         * dream.
+         */
         @Nullable
         public final ComponentName settingsActivity;
 
+        /**
+         * A preview image for this screensaver.
+         */
         @Nullable
         public final Drawable previewImage;
 
+        /**
+         * The resource identifier for the preview image.
+         */
+        @Hide
+        public final int previewImageResId;
+
+        /**
+         * Indicates whether the dream supports complications.
+         */
         @NonNull
         public final boolean showComplications;
 
+        /**
+         * The category assigned to the dream.
+         */
         @NonNull
         @FlaggedApi(Flags.FLAG_HOME_PANEL_DREAM)
         public final int dreamCategory;
 
         /**
-         * @hide
+         * Indicates whether the dream is user-selectable.
          */
+        @FlaggedApi(FLAG_USER_SELECTABLE_METADATA)
+        public final boolean userSelectable;
+
+        @Hide
         @VisibleForTesting
         public DreamMetadata(
                 ComponentName settingsActivity,
                 Drawable previewImage,
+                int previewImageResId,
                 boolean showComplications,
-                int dreamCategory) {
+                int dreamCategory,
+                boolean userSelectable) {
             this.settingsActivity = settingsActivity;
             this.previewImage = previewImage;
+            this.previewImageResId = previewImageResId;
             this.showComplications = showComplications;
             if (Flags.homePanelDream()) {
                 this.dreamCategory = dreamCategory;
             } else {
                 this.dreamCategory = DREAM_CATEGORY_DEFAULT;
             }
+            if (userSelectableMetadata()) {
+                this.userSelectable = userSelectable;
+            } else {
+                this.userSelectable = DEFAULT_USER_SELECTABLE;
+            }
         }
     }
 
     /**
      * Sets the dream overlay component to be used by the dream.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static void setDreamOverlayComponent(Intent intent, ComponentName component) {
         intent.putExtra(DreamService.EXTRA_DREAM_OVERLAY_COMPONENT, component);

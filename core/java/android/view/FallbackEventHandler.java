@@ -15,10 +15,10 @@
  */
 
 package android.view;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public interface FallbackEventHandler {
     public void setView(View v);
     public void preDispatchKeyEvent(KeyEvent event);

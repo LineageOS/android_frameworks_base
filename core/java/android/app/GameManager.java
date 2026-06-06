@@ -17,6 +17,7 @@
 package android.app;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,7 +57,7 @@ public final class GameManager {
     private final @Nullable Context mContext;
     private final @Nullable IGameManagerService mService;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = {"GAME_MODE_"}, value = {
             GAME_MODE_UNSUPPORTED, // 0
             GAME_MODE_STANDARD, // 1
@@ -130,8 +131,6 @@ public final class GameManager {
      * The caller must have {@link android.Manifest.permission#MANAGE_GAME_MODE}.
      * <p>
      * Also see {@link #getGameMode()} on how it handles SDK version compatibility.
-     *
-     * @hide
      */
     @TestApi
     @UserHandleAware
@@ -177,8 +176,6 @@ public final class GameManager {
      * provided by the installer via
      * {@link android.content.pm.PackageManager#setApplicationCategoryHint(String, int)}.
      * <p>
-     *
-     * @hide
      */
     @SystemApi
     @UserHandleAware
@@ -199,7 +196,6 @@ public final class GameManager {
      * <p>
      * Setting the game mode on a non-game application or setting a game to
      * {@link #GAME_MODE_UNSUPPORTED} will have no effect.
-     * @hide
      */
     @SystemApi
     @UserHandleAware
@@ -217,9 +213,8 @@ public final class GameManager {
      * Returns a list of supported game modes for a given package.
      * <p>
      * The caller must have {@link android.Manifest.permission#MANAGE_GAME_MODE}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_GAME_MODE)
     public @GameMode int[] getAvailableGameModes(@NonNull String packageName) {
         if (mService == null) return new int[0];
@@ -237,8 +232,6 @@ public final class GameManager {
      * commands. Enabling ANGLE may improve the performance and/or reduce the power consumption of
      * applications.
      * The caller must have {@link android.Manifest.permission#MANAGE_GAME_MODE}.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_GAME_MODE)
@@ -253,9 +246,8 @@ public final class GameManager {
 
     /**
      * Set up the automatic power boost if appropriate.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_GAME_MODE)
     public void notifyGraphicsEnvironmentSetup() {
         if (mService == null) return;
@@ -285,7 +277,6 @@ public final class GameManager {
      * Sets the game service provider to the given package name for test only.
      *
      * <p>Passing in {@code null} will clear a previously set value.
-     * @hide
      */
     @TestApi
     public void setGameServiceProvider(@Nullable String packageName) {
@@ -304,7 +295,6 @@ public final class GameManager {
      *
      * @param packageName The package name of the game to update
      * @param gameModeConfig The configuration to use for game mode interventions
-     * @hide
      */
     @SystemApi
     @UserHandleAware

@@ -18,6 +18,8 @@ package android.os;
 
 import android.annotation.FlaggedApi;
 
+import android.annotation.Hide;
+
 import java.util.Objects;
 
 /**
@@ -38,9 +40,8 @@ public final class WorkDuration {
 
     /**
      * Constructor for testing.
-     *
-     * @hide
      */
+    @Hide
     public WorkDuration(long workPeriodStartTimestampNanos,
                       long actualTotalDurationNanos,
                       long actualCpuDurationNanos,

@@ -87,28 +87,38 @@ interface KeyguardQuickAffordanceConfig {
          * described in the instructions.
          */
         data class Disabled(
+            /**
+             * Optional title for a dialog that can be shown to the user when they click on the
+             * disabled affordance.
+             */
+            val enablementTitle: String? = null,
             /** Human-readable explanation as to why the quick affordance is current disabled. */
-            val explanation: String,
+            val enablementExplanation: String,
             /**
              * Optional text to display on a button that the user can click to start a flow to go
              * and set up the quick affordance and make it enabled.
              */
-            val actionText: String? = null,
+            val enablementActionText: String? = null,
             /**
              * Optional [Intent] that opens an `Activity` for the user to be able to set up the
              * quick affordance and make it enabled.
              */
-            val actionIntent: Intent? = null,
+            val enablementActionIntent: Intent? = null,
+            /**
+             * Optional [Intent] that opens an `Activity` when the user cancels the enablement
+             * dialog.
+             */
+            val enablementCancelIntent: Intent? = null,
         ) : PickerScreenState() {
             init {
-                check(explanation.isNotEmpty()) { "Explanation must not be empty!" }
+                check(enablementExplanation.isNotEmpty()) { "Explanation must not be empty!" }
                 check(
-                    (actionText.isNullOrEmpty() && actionIntent == null) ||
-                        (!actionText.isNullOrEmpty() && actionIntent != null)
+                    (enablementActionText.isNullOrEmpty() && enablementActionIntent == null) ||
+                        (!enablementActionText.isNullOrEmpty() && enablementActionIntent != null)
                 ) {
                     """
-                        actionText and actionIntent must either both be null/empty or both be
-                        non-null and non-empty!
+                    enablementActionText and enablementActionIntent must either both be null/empty or both be
+                    non-null and non-empty!
                     """
                         .trimIndent()
                 }

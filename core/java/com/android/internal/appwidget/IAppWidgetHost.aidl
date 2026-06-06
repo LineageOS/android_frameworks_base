@@ -21,13 +21,12 @@ import android.content.ComponentName;
 import android.appwidget.AppWidgetProviderInfo;
 import android.widget.RemoteViews;
 
-/** {@hide} */
+/** @hide */
 oneway interface IAppWidgetHost {
     void updateAppWidgetDeferred(int appWidgetId);
     void updateAppWidget(int appWidgetId, in RemoteViews views);
     void providerChanged(int appWidgetId, in AppWidgetProviderInfo info);
     void providersChanged();
-    void viewDataChanged(int appWidgetId, int viewId);
     void appWidgetRemoved(int appWidgetId);
 }
 

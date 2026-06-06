@@ -17,6 +17,7 @@
 package android.view;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -40,6 +41,7 @@ import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PointerIconType;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Log;
 import android.util.SparseArray;
 import android.view.flags.Flags;
@@ -58,10 +60,14 @@ import java.lang.annotation.RetentionPolicy;
  * or by applications using bitmaps or application resources.
  * </p>
  */
+@RavenwoodKeepWholeClass
 public final class PointerIcon implements Parcelable {
     private static final String TAG = "PointerIcon";
 
-    /** {@hide} Type constant: Custom icon with a user-supplied bitmap. */
+    /**
+     * Type constant: Custom icon with a user-supplied bitmap.
+     */
+    @Hide
     public static final int TYPE_CUSTOM = PointerIconType.CUSTOM;
 
     /** Type constant: Null icon.  It has no bitmap. */
@@ -71,20 +77,29 @@ public final class PointerIcon implements Parcelable {
      * Type constant: no icons are specified. If all views uses this, then the pointer icon falls
      * back to the default type, but this is helpful to distinguish a view that explicitly wants
      * to have the default icon.
-     * @hide
      */
+    @Hide
     public static final int TYPE_NOT_SPECIFIED = PointerIconType.NOT_SPECIFIED;
 
     /** Type constant: Arrow icon.  (Default mouse pointer) */
     public static final int TYPE_ARROW = PointerIconType.ARROW;
 
-    /** {@hide} Type constant: Spot hover icon for touchpads. */
+    /**
+     * Type constant: Spot hover icon for touchpads.
+     */
+    @Hide
     public static final int TYPE_SPOT_HOVER = PointerIconType.SPOT_HOVER;
 
-    /** {@hide} Type constant: Spot touch icon for touchpads. */
+    /**
+     * Type constant: Spot touch icon for touchpads.
+     */
+    @Hide
     public static final int TYPE_SPOT_TOUCH = PointerIconType.SPOT_TOUCH;
 
-    /** {@hide} Type constant: Spot anchor icon for touchpads. */
+    /**
+     * Type constant: Spot anchor icon for touchpads.
+     */
+    @Hide
     public static final int TYPE_SPOT_ANCHOR = PointerIconType.SPOT_ANCHOR;
 
     // Type constants for additional predefined icons for mice.
@@ -170,7 +185,7 @@ public final class PointerIcon implements Parcelable {
     // every time we need to resolve the icon (i.e. on each input event).
     private static final SparseArray<PointerIcon> SYSTEM_ICONS = new SparseArray<>();
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"POINTER_ICON_VECTOR_STYLE_FILL_"}, value = {
             POINTER_ICON_VECTOR_STYLE_FILL_BLACK,
             POINTER_ICON_VECTOR_STYLE_FILL_GREEN,
@@ -182,20 +197,27 @@ public final class PointerIcon implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PointerIconVectorStyleFill {}
 
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_FILL_BLACK = 0;
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_FILL_GREEN = 1;
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_FILL_RED = 2;
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_FILL_PINK = 3;
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_FILL_BLUE = 4;
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_FILL_PURPLE = 5;
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_FILL_BLACK = 0;
+
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_FILL_GREEN = 1;
+
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_FILL_RED = 2;
+
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_FILL_PINK = 3;
+
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_FILL_BLUE = 4;
+
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_FILL_PURPLE = 5;
 
     // If adding a PointerIconVectorStyleFill, update END value for {@link SystemSettingsValidators}
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_FILL_BEGIN =
+
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_FILL_BEGIN =
             POINTER_ICON_VECTOR_STYLE_FILL_BLACK;
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_FILL_END =
+
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_FILL_END =
             POINTER_ICON_VECTOR_STYLE_FILL_PURPLE;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"POINTER_ICON_VECTOR_STYLE_STROKE_"}, value = {
             POINTER_ICON_VECTOR_STYLE_STROKE_WHITE,
             POINTER_ICON_VECTOR_STYLE_STROKE_BLACK,
@@ -204,18 +226,23 @@ public final class PointerIcon implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PointerIconVectorStyleStroke {}
 
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_STROKE_WHITE = 0;
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_STROKE_BLACK = 1;
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_STROKE_NONE = 2;
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_STROKE_WHITE = 0;
+
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_STROKE_BLACK = 1;
+
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_STROKE_NONE = 2;
 
     // If adding PointerIconVectorStyleStroke, update END value for {@link SystemSettingsValidators}
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_STROKE_BEGIN =
+
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_STROKE_BEGIN =
             POINTER_ICON_VECTOR_STYLE_STROKE_WHITE;
-    /** @hide */ public static final int POINTER_ICON_VECTOR_STYLE_STROKE_END =
+
+    @Hide public static final int POINTER_ICON_VECTOR_STYLE_STROKE_END =
             POINTER_ICON_VECTOR_STYLE_STROKE_NONE;
 
-    /** @hide */ public static final float DEFAULT_POINTER_SCALE = 1f;
-    /** @hide */ public static final float LARGE_POINTER_SCALE = 2.5f;
+    @Hide public static final float DEFAULT_POINTER_SCALE = 1f;
+
+    @Hide public static final float LARGE_POINTER_SCALE = 2.5f;
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     private final int mType;
@@ -274,8 +301,8 @@ public final class PointerIcon implements Parcelable {
     /**
      * Get a system icon with its resources loaded.
      * This should only be used by the system for drawing icons to the screen.
-     * @hide
      */
+    @Hide
     public static @NonNull PointerIcon getLoadedSystemIcon(@NonNull Context context, int type,
             boolean useLargeIcons, float pointerScale) {
         if (type == TYPE_NOT_SPECIFIED) {
@@ -386,7 +413,7 @@ public final class PointerIcon implements Parcelable {
         return icon;
     }
 
-    /** @hide */
+    @Hide
     public int getType() {
         return mType;
     }
@@ -671,8 +698,8 @@ public final class PointerIcon implements Parcelable {
 
     /**
      * Convert type constant to string.
-     * @hide
      */
+    @Hide
     public static String typeToString(int type) {
         switch (type) {
             case TYPE_CUSTOM: return "CUSTOM";
@@ -709,9 +736,8 @@ public final class PointerIcon implements Parcelable {
 
     /**
      * Convert fill style constant to resource ID.
-     *
-     * @hide
      */
+    @Hide
     public static int vectorFillStyleToResource(@PointerIconVectorStyleFill int fillStyle) {
         return switch (fillStyle) {
             case POINTER_ICON_VECTOR_STYLE_FILL_BLACK ->
@@ -732,9 +758,8 @@ public final class PointerIcon implements Parcelable {
 
     /**
      * Convert stroke style constant to resource ID.
-     *
-     * @hide
      */
+    @Hide
     public static int vectorStrokeStyleToResource(@PointerIconVectorStyleStroke int strokeStyle) {
         return switch (strokeStyle) {
             case POINTER_ICON_VECTOR_STYLE_STROKE_BLACK ->
@@ -749,8 +774,6 @@ public final class PointerIcon implements Parcelable {
 
     /**
      * Sets whether drop shadow will draw in the native code.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_ENABLE_VECTOR_CURSORS)
@@ -760,9 +783,8 @@ public final class PointerIcon implements Parcelable {
 
     /**
      * Gets the PointerIcon's bitmap.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public Bitmap getBitmap() {
         return mBitmap;

@@ -16,6 +16,7 @@
 
 package android.provider;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.media.ExifInterface;
 import android.os.Bundle;
@@ -32,8 +33,8 @@ import java.util.Map;
  * {@link Bundle} suitable for use with {@link DocumentsContract#getDocumentMetadata}.
  * <p>Currently only EXIF data is supported.
  * <p>TODO: Add support for common video and audio types, as well as PDF files.
- * {@hide}
  */
+@Hide
 public final class MetadataReader {
 
     private MetadataReader() {}

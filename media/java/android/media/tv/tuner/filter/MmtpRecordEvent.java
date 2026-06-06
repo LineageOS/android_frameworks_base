@@ -23,8 +23,6 @@ import android.media.tv.tuner.filter.RecordSettings.ScHevcIndex;
 
 /**
  * Filter event sent from {@link Filter} objects with MPEG media Transport Protocol(MMTP) type.
- *
- * @hide
  */
 @SystemApi
 public class MmtpRecordEvent extends FilterEvent {

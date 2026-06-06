@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -28,8 +29,8 @@ import java.util.ArrayList;
  * Information available from IRemoteDisplayProvider about available remote displays.
  *
  * Clients must not modify the contents of this object.
- * @hide
  */
+@Hide
 public final class RemoteDisplayState implements Parcelable {
     // Note: These constants are used by the remote display provider API.
     // Do not change them!

@@ -37,7 +37,6 @@ import android.os.Bundle;
 import android.telephony.CarrierConfigManager;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
-import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.TypedValue;
@@ -203,7 +202,6 @@ public class CaptivePortalLoginActivity extends Activity {
 
     private URL getUrlForCaptivePortal() {
         String url = getIntent().getStringExtra(TelephonyManager.EXTRA_REDIRECTION_URL);
-        if (TextUtils.isEmpty(url)) url = mCm.getCaptivePortalServerUrl();
         final CarrierConfigManager configManager = getApplicationContext()
                 .getSystemService(CarrierConfigManager.class);
         final int subId = getIntent().getIntExtra(SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,
@@ -240,8 +238,7 @@ public class CaptivePortalLoginActivity extends Activity {
                 int oldTag = TrafficStats.getAndSetThreadStatsTag(
                         NetworkStackConstants.TAG_SYSTEM_PROBE);
                 try {
-                    urlConnection = (HttpURLConnection) mNetwork.openConnection(
-                            new URL(mCm.getCaptivePortalServerUrl()));
+                    urlConnection = (HttpURLConnection) mNetwork.openConnection(mUrl);
                     urlConnection.setInstanceFollowRedirects(false);
                     urlConnection.setConnectTimeout(SOCKET_TIMEOUT_MS);
                     urlConnection.setReadTimeout(SOCKET_TIMEOUT_MS);

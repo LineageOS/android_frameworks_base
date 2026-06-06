@@ -34,6 +34,18 @@ object SceneDomainModule {
     fun provideSceneFrameworkTableLogBuffer(factory: TableLogBufferFactory): TableLogBuffer {
         return factory.create("SceneFrameworkTableLog", 100)
     }
+
+    @JvmStatic
+    @Provides
+    fun provideSceneInteractor(
+        impl: com.android.systemui.scene.domain.interactor.LegacySceneInteractorImpl
+    ): com.android.systemui.scene.domain.interactor.SceneInteractor = impl
+
+    @JvmStatic
+    @Provides
+    fun provideLegacySceneInteractor(
+        impl: com.android.systemui.scene.domain.interactor.LegacySceneInteractorImpl
+    ): com.android.systemui.scene.domain.interactor.LegacySceneInteractor = impl
 }
 
 @Qualifier

@@ -17,6 +17,7 @@ package com.android.settingslib.media;
 
 import static android.media.MediaRoute2Info.TYPE_AUX_LINE;
 import static android.media.MediaRoute2Info.TYPE_BLE_HEADSET;
+import static android.media.MediaRoute2Info.TYPE_BLE_HEARING_AID;
 import static android.media.MediaRoute2Info.TYPE_BLUETOOTH_A2DP;
 import static android.media.MediaRoute2Info.TYPE_BUILTIN_SPEAKER;
 import static android.media.MediaRoute2Info.TYPE_DOCK;
@@ -50,6 +51,7 @@ import static android.media.RouteListingPreference.Item.SUBTEXT_TRACK_UNSUPPORTE
 import static android.media.RouteListingPreference.Item.SUBTEXT_UNAUTHORIZED;
 
 import static com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_SELECTED;
+import static com.android.settingslib.media.MediaDevice.SelectionBehavior.SELECTION_BEHAVIOR_NONE;
 import static com.android.settingslib.media.MediaDevice.SelectionBehavior.SELECTION_BEHAVIOR_TRANSFER;
 
 import android.annotation.NonNull;
@@ -58,6 +60,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.media.MediaRoute2Info;
+import android.media.MediaRouter2;
 import android.media.NearbyDevice;
 import android.media.RouteListingPreference;
 import android.os.Build;
@@ -116,6 +119,21 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
         int SELECTION_BEHAVIOR_GO_TO_APP = 2;
     }
 
+    public static final int SUGGESTION_PROVIDER_UNSPECIFIED = 0;
+    public static final int SUGGESTION_PROVIDER_RLP = 1;
+    public static final int SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP = 2;
+    public static final int SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER = 3;
+
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            value = {
+                SUGGESTION_PROVIDER_UNSPECIFIED,
+                SUGGESTION_PROVIDER_RLP,
+                SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP,
+                SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER
+            })
+    public @interface SuggestionProvider {}
+
     @VisibleForTesting
     int mType;
 
@@ -129,6 +147,7 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
     @Nullable private final DynamicRouteAttributes mDynamicRouteAttributes;
     protected final RouteListingPreference.Item mRlpItem;
     private boolean mIsSuggested;
+    private boolean mIsSuggestedByApp;
 
     MediaDevice(
             @NonNull Context context,
@@ -178,6 +197,7 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
             case TYPE_HEARING_AID:
             case TYPE_BLUETOOTH_A2DP:
             case TYPE_BLE_HEADSET:
+            case TYPE_BLE_HEARING_AID:
                 mType = MediaDeviceType.TYPE_BLUETOOTH_DEVICE;
                 break;
             case TYPE_REMOTE_AUDIO_VIDEO_RECEIVER:
@@ -270,8 +290,17 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
      */
     @SelectionBehavior
     public int getSelectionBehavior() {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && mRlpItem != null
-                ? mRlpItem.getSelectionBehavior() : SELECTION_BEHAVIOR_TRANSFER;
+        if (Flags.makeDeviceSelectionBehaviourRespectRouteListingPreference()) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                    && mRlpItem != null) {
+                return mRlpItem.getSelectionBehavior();
+            }
+            return isTransferable() ? SELECTION_BEHAVIOR_TRANSFER : SELECTION_BEHAVIOR_NONE;
+        } else {
+            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+                    && mRlpItem != null ? mRlpItem.getSelectionBehavior()
+                    : SELECTION_BEHAVIOR_TRANSFER;
+        }
     }
 
     /**
@@ -328,7 +357,7 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
 
     /**
      * Checks if device is suggested device from application. A device can be suggested through
-     * either RouteListingPreferences or through MediaRouter2#setDeviceSuggestions.
+     * either {@link RouteListingPreference} or through {@link MediaRouter2#setDeviceSuggestions}.
      *
      * <p>Prioritization and conflict resolution between the two APIs is as follows: - Suggestions
      * from both RLP and the new API will be visible in OSw - Only suggestions from the new API will
@@ -349,6 +378,24 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
     public boolean isSuggestedByRouteListingPreferences() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
                 && Api34Impl.isSuggestedDevice(mRlpItem);
+    }
+
+    /**
+     * Returns the provider influencing the route ordering in the Output Switcher. See {@link
+     * SuggestionProvider}
+     *
+     * @return the provider influencing the route ordering.
+     */
+    public @SuggestionProvider int getSuggestionProvider() {
+        if (!isSuggestedDevice()) {
+            return SUGGESTION_PROVIDER_UNSPECIFIED;
+        }
+        if (isSuggestedByRouteListingPreferences()) {
+            return SUGGESTION_PROVIDER_RLP;
+        }
+        return mIsSuggestedByApp
+                ? SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP
+                : SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER;
     }
 
     void setConnectedRecord() {
@@ -411,7 +458,8 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
     // MediaRoute2Info.getType was made public on API 34, but exists since API 30.
     @SuppressWarnings("NewApi")
     public boolean isBLEDevice() {
-        return mRouteInfo.getType() == TYPE_BLE_HEADSET;
+        return mRouteInfo.getType() == TYPE_BLE_HEADSET
+                || mRouteInfo.getType() == TYPE_BLE_HEARING_AID;
     }
 
     public boolean isInputDevice() {
@@ -419,10 +467,11 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
     }
 
     /**
-     * Get application label from MediaDevice.
+     * Get device type from MediaDevice.
      *
-     * @return application label.
+     * @return device type of MediaDevice.
      */
+    @MediaDeviceType
     public int getDeviceType() {
         return mType;
     }
@@ -466,8 +515,9 @@ public abstract class MediaDevice implements Comparable<MediaDevice> {
     }
 
     /** Sets whether the current device is suggested. */
-    public void setIsSuggested(boolean suggested) {
+    public void setIsSuggested(boolean suggested, boolean suggestedByApp) {
         mIsSuggested = suggested;
+        mIsSuggestedByApp = suggestedByApp;
     }
 
     /**

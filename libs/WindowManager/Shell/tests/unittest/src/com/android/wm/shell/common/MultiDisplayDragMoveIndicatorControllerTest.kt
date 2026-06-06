@@ -29,7 +29,12 @@ import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.common.MultiDisplayTestUtil.TestDisplay
+import com.android.wm.shell.desktopmode.FakeShellDesktopState
+import com.android.wm.shell.desktopmode.multidesks.DesksController
+import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
+import dagger.Lazy
+import java.util.Optional
 import java.util.function.Supplier
 import org.junit.Before
 import org.junit.Test
@@ -38,6 +43,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -52,15 +58,22 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
     private val displayController = mock<DisplayController>()
     private val rootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
     private val indicatorSurfaceFactory = mock<MultiDisplayDragMoveIndicatorSurface.Factory>()
-    private val desktopState = FakeDesktopState()
+    private val shellDesktopState = FakeShellDesktopState(FakeDesktopState())
+    private val desksController = mock<DesksController>()
+    private val pinnedLayerController = mock<PinnedLayerController>()
+    private val lazyPinnedLayerController = mock<Lazy<Optional<PinnedLayerController>>>()
     private val indicatorSurface0 = mock<MultiDisplayDragMoveIndicatorSurface>()
     private val indicatorSurface1 = mock<MultiDisplayDragMoveIndicatorSurface>()
+    private val indicatorSurface2 = mock<MultiDisplayDragMoveIndicatorSurface>()
     private val transaction = mock<SurfaceControl.Transaction>()
     private val transactionSupplier = mock<Supplier<SurfaceControl.Transaction>>()
     private val taskInfo = mock<RunningTaskInfo>()
+    private val taskInfo2 = mock<RunningTaskInfo>()
     private val taskLeash = mock<SurfaceControl>()
+    private val taskLeash2 = mock<SurfaceControl>()
     private val displayContext0 = mock<Context>()
     private val displayContext1 = mock<Context>()
+    private val deskLeash = mock<SurfaceControl>()
     private lateinit var spyDisplayLayout0: DisplayLayout
     private lateinit var spyDisplayLayout1: DisplayLayout
 
@@ -75,12 +88,18 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
         resourceConfiguration.uiMode = 0
         resources.overrideConfiguration(resourceConfiguration)
 
+        whenever(lazyPinnedLayerController.get()).thenReturn(Optional.of(pinnedLayerController))
+        whenever(desksController.isTaskInActiveDesk(any(), any(), any())).thenReturn(true)
+        whenever(pinnedLayerController.isPinned(any())).thenReturn(false)
+
         controller =
             MultiDisplayDragMoveIndicatorController(
                 displayController,
                 rootTaskDisplayAreaOrganizer,
                 indicatorSurfaceFactory,
-                desktopState,
+                shellDesktopState,
+                desksController,
+                lazyPinnedLayerController,
             )
 
         TestDisplay.DISPLAY_0.getSpyDisplayLayout(resources.resources)
@@ -88,6 +107,7 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
         spyDisplayLayout1 = TestDisplay.DISPLAY_1.getSpyDisplayLayout(resources.resources)
 
         taskInfo.taskId = TASK_ID
+        taskInfo2.taskId = TASK_ID_2
         whenever(displayController.getDisplayLayout(0)).thenReturn(spyDisplayLayout0)
         whenever(displayController.getDisplayLayout(1)).thenReturn(spyDisplayLayout1)
         whenever(displayController.getDisplayContext(0)).thenReturn(displayContext0)
@@ -96,8 +116,11 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
             .thenReturn(indicatorSurface0)
         whenever(indicatorSurfaceFactory.create(eq(displayContext1), eq(taskLeash)))
             .thenReturn(indicatorSurface1)
+        whenever(indicatorSurfaceFactory.create(eq(displayContext0), eq(taskLeash2)))
+            .thenReturn(indicatorSurface2)
         whenever(transactionSupplier.get()).thenReturn(transaction)
-        desktopState.canEnterDesktopMode = true
+        whenever(desksController.getActiveDeskId(any(), any())).thenReturn(100)
+        shellDesktopState.canBeWindowDropTarget = true
     }
 
     @Test
@@ -109,15 +132,14 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
             taskLeash,
             taskInfo,
             displayIds = setOf(0, 1),
-        ) {
-            transaction
-        }
+            transaction,
+        )
 
         verify(indicatorSurfaceFactory, never()).create(any(), any())
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DROP_SMOOTH_TRANSITION)
     fun onDrag_boundsIntersectWithStartDisplay_showIndicator() {
         controller.onDragMove(
             RectF(100f, 100f, 200f, 200f), // intersect with display 0
@@ -126,27 +148,62 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
             taskLeash,
             taskInfo,
             displayIds = setOf(0, 1),
-        ) {
-            transaction
-        }
+            transaction,
+        )
 
         verify(indicatorSurfaceFactory).create(eq(displayContext0), eq(taskLeash))
+        verify(desksController).showDesk(eq(100), eq(transaction))
         verify(indicatorSurface0)
             .show(
-                transaction,
-                taskInfo,
-                rootTaskDisplayAreaOrganizer,
-                0,
-                Rect(100, 100, 200, 200),
-                MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
-                1.0f,
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(0),
+                eq(Rect(100, 100, 200, 200)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE),
+                eq(1.0f),
+                eq(desksController),
+                eq(100),
+                eq(false),
+            )
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun onDrag_getActiveDeskIdNull_useDefaultDeskIdAndShow() {
+        whenever(desksController.getActiveDeskId(any(), any())).thenReturn(null)
+        whenever(desksController.getDefaultDeskId(any(), any())).thenReturn(200)
+
+        controller.onDragMove(
+            RectF(100f, 100f, 200f, 200f), // intersect with display 0
+            currentDisplayId = 0,
+            startDisplayId = 0,
+            taskLeash,
+            taskInfo,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        verify(desksController).getDefaultDeskId(eq(0), any())
+        verify(desksController).showDesk(eq(200), eq(transaction))
+        verify(indicatorSurface0)
+            .show(
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(0),
+                eq(Rect(100, 100, 200, 200)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE),
+                eq(1.0f),
+                eq(desksController),
+                eq(200),
+                eq(false),
             )
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DROP_SMOOTH_TRANSITION)
     fun onDrag_boundsIntersectWithDesktopModeUnsupportedDisplay_noIndicatorOnThatDisplay() {
-        desktopState.overrideDesktopModeSupportPerDisplay[1] = false
+        shellDesktopState.overrideWindowDropTargetEligibility[1] = false
 
         controller.onDragMove(
             RectF(100f, -100f, 200f, 200f), // intersect with display 0 and 1
@@ -155,15 +212,14 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
             taskLeash,
             taskInfo,
             displayIds = setOf(0, 1),
-        ) {
-            transaction
-        }
+            transaction,
+        )
 
         verify(indicatorSurfaceFactory, never()).create(eq(displayContext1), any())
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DROP_SMOOTH_TRANSITION)
     fun onDrag_boundsIntersectWithNonStartDisplayAndMoveAway_showHideAndDisposeIndicator() {
         controller.onDragMove(
             RectF(100f, -100f, 200f, 200f), // intersect with display 0 and 1
@@ -172,31 +228,37 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
             taskLeash,
             taskInfo,
             displayIds = setOf(0, 1),
-        ) {
-            transaction
-        }
+            transaction,
+        )
 
         verify(indicatorSurfaceFactory).create(eq(displayContext0), eq(taskLeash))
         verify(indicatorSurfaceFactory).create(eq(displayContext1), eq(taskLeash))
+        verify(desksController, times(2)).showDesk(eq(100), eq(transaction))
         verify(indicatorSurface0)
             .show(
-                transaction,
-                taskInfo,
-                rootTaskDisplayAreaOrganizer,
-                0,
-                Rect(100, -100, 200, 200),
-                MultiDisplayDragMoveIndicatorSurface.Visibility.TRANSLUCENT,
-                1f,
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(0),
+                eq(Rect(100, -100, 200, 200)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.TRANSLUCENT),
+                eq(1f),
+                eq(desksController),
+                eq(100),
+                eq(false),
             )
         verify(indicatorSurface1)
             .show(
-                transaction,
-                taskInfo,
-                rootTaskDisplayAreaOrganizer,
-                1,
-                Rect(0, 1800, 200, 2400),
-                MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
-                spyDisplayLayout1.densityDpi().toFloat() / spyDisplayLayout0.densityDpi().toFloat(),
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(1),
+                eq(Rect(0, 1800, 200, 2400)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE),
+                eq(TestDisplay.DISPLAY_1.dpi.toFloat() / TestDisplay.DISPLAY_0.dpi.toFloat()),
+                eq(desksController),
+                eq(100),
+                eq(false),
             )
 
         controller.onDragMove(
@@ -206,10 +268,10 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
             taskLeash,
             taskInfo,
             displayIds = setOf(0, 1),
-        ) {
-            transaction
-        }
+            transaction,
+        )
 
+        verify(transaction, never()).show(any())
         verify(indicatorSurface0)
             .relayout(
                 any(),
@@ -227,9 +289,166 @@ class MultiDisplayDragMoveIndicatorControllerTest : ShellTestCase() {
 
         verify(indicatorSurface0).dispose(transaction)
         verify(indicatorSurface1).dispose(transaction)
+        verify(desksController, never()).hideDesk(any(), any())
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun onDrag_forcedShowDeskAndEndDrag_hideDesk() {
+        whenever(desksController.getActiveDeskId(any(), any())).thenReturn(null)
+        whenever(desksController.getDefaultDeskId(any(), any())).thenReturn(100)
+
+        controller.onDragMove(
+            RectF(100f, 100f, 200f, 200f), // intersect with display 0
+            currentDisplayId = 0,
+            startDisplayId = 0,
+            taskLeash,
+            taskInfo,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        verify(desksController).showDesk(eq(100), eq(transaction))
+
+        controller.onDragEnd(TASK_ID, transaction)
+
+        verify(desksController).hideDesk(eq(100), eq(transaction))
+    }
+
+    @Test
+    fun disposeAllIndicators_verifyAllIndicatorsDisposed() {
+        // Drag a first task to create indicators on two displays
+        controller.onDragMove(
+            RectF(100f, -100f, 200f, 200f), // intersect with display 0 and 1
+            currentDisplayId = 1,
+            startDisplayId = 0,
+            taskLeash,
+            taskInfo,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        // Drag the second task to create an indicator on one display
+        controller.onDragMove(
+            RectF(150f, 150f, 250f, 250f), // intersect with display 0 only
+            currentDisplayId = 0,
+            startDisplayId = 0,
+            taskLeash2,
+            taskInfo2,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        // Verify indicators for both tasks are created
+        verify(indicatorSurfaceFactory).create(eq(displayContext0), eq(taskLeash))
+        verify(indicatorSurfaceFactory).create(eq(displayContext1), eq(taskLeash))
+        verify(indicatorSurfaceFactory).create(eq(displayContext0), eq(taskLeash2))
+
+        // Dispose all indicators
+        controller.disposeAllIndicators(transaction)
+
+        // Verify indicators for both tasks are disposed
+        verify(indicatorSurface0).dispose(transaction)
+        verify(indicatorSurface1).dispose(transaction)
+        verify(indicatorSurface2).dispose(transaction)
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun disposeAllIndicators_forcedShowDesk_hideDesk() {
+        whenever(desksController.getActiveDeskId(any(), any())).thenReturn(null)
+        whenever(desksController.getDefaultDeskId(eq(0), any())).thenReturn(100)
+        whenever(desksController.getDefaultDeskId(eq(1), any())).thenReturn(101)
+
+        // Drag a task to create indicators and force-show two desks
+        controller.onDragMove(
+            RectF(100f, -100f, 200f, 200f), // intersect with display 0 and 1
+            currentDisplayId = 1,
+            startDisplayId = 0,
+            taskLeash,
+            taskInfo,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        verify(desksController).showDesk(eq(100), eq(transaction))
+        verify(desksController).showDesk(eq(101), eq(transaction))
+
+        // Dispose all indicators
+        controller.disposeAllIndicators(transaction)
+
+        // Verify indicators are disposed
+        verify(indicatorSurface0).dispose(transaction)
+        verify(indicatorSurface1).dispose(transaction)
+
+        // Verify both desks are hidden
+        verify(desksController).hideDesk(eq(100), eq(transaction))
+        verify(desksController).hideDesk(eq(101), eq(transaction))
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun onDrag_taskNotInActiveDesk_noDeskIdToIndicator() {
+        whenever(desksController.isTaskInActiveDesk(any(), any(), any())).thenReturn(false)
+
+        controller.onDragMove(
+            RectF(100f, 100f, 200f, 200f), // intersect with display 0
+            currentDisplayId = 0,
+            startDisplayId = 0,
+            taskLeash,
+            taskInfo,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        verify(indicatorSurface0)
+            .show(
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(0),
+                eq(Rect(100, 100, 200, 200)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE),
+                eq(1.0f),
+                eq(null), // No desksController provided
+                eq(null), // No deskId provided
+                eq(false),
+            )
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun onDrag_taskPinned_passIsPinnedToIndicator() {
+        whenever(desksController.isTaskInActiveDesk(any(), any(), any())).thenReturn(false)
+        whenever(pinnedLayerController.isPinned(any())).thenReturn(true)
+
+        controller.onDragMove(
+            RectF(100f, 100f, 200f, 200f), // intersect with display 0
+            currentDisplayId = 0,
+            startDisplayId = 0,
+            taskLeash,
+            taskInfo,
+            displayIds = setOf(0, 1),
+            transaction,
+        )
+
+        verify(indicatorSurface0)
+            .show(
+                eq(transaction),
+                eq(taskInfo),
+                eq(rootTaskDisplayAreaOrganizer),
+                eq(0),
+                eq(Rect(100, 100, 200, 200)),
+                eq(MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE),
+                eq(1.0f),
+                eq(null),
+                eq(null),
+                eq(true), // Passed isPinned = true
+            )
     }
 
     companion object {
         private const val TASK_ID = 10
+        private const val TASK_ID_2 = 11
     }
 }

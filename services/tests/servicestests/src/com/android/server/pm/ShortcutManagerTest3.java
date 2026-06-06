@@ -19,22 +19,30 @@ import static com.android.server.pm.shortcutmanagertest.ShortcutManagerTestUtils
 import static com.android.server.pm.shortcutmanagertest.ShortcutManagerTestUtils.list;
 import static com.android.server.pm.shortcutmanagertest.ShortcutManagerTestUtils.set;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
 import android.content.ComponentName;
 import android.content.pm.ShortcutInfo;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.filters.SmallTest;
+import androidx.test.runner.AndroidJUnit4;
 
 import com.android.frameworks.servicestests.R;
 import com.android.server.pm.ShortcutService.ConfigConstants;
 
 import java.util.Set;
 
+import org.junit.runner.RunWith;
+import org.junit.Test;
+
 /**
  * Tests related to shortcut rank auto-adjustment.
  */
 @Presubmit
 @SmallTest
+@RunWith(AndroidJUnit4.class)
 public class ShortcutManagerTest3 extends BaseShortcutManagerTest {
 
     private static final String CALLING_PACKAGE = CALLING_PACKAGE_1;
@@ -61,7 +69,7 @@ public class ShortcutManagerTest3 extends BaseShortcutManagerTest {
     }
 
     @Override
-    protected void setUp() throws Exception {
+    public void setUp() throws Exception {
         super.setUp();
 
         // We don't need throttling during this test class, and also relax the max cap.
@@ -80,7 +88,8 @@ public class ShortcutManagerTest3 extends BaseShortcutManagerTest {
                 genPackageAddIntent(CALLING_PACKAGE, USER_10));
     }
 
-    public void disabled_testSetDynamicShortcuts_noManifestShortcuts() {
+    @Test
+    public void testSetDynamicShortcuts_noManifestShortcuts() {
         mManager.setDynamicShortcuts(list(
                 shortcut("s1", A1)
         ));
@@ -171,12 +180,12 @@ public class ShortcutManagerTest3 extends BaseShortcutManagerTest {
                 .haveRanksInOrder("ms1");
     }
 
-    public void disabled_Shortcuts_withManifestShortcuts() {
-        runTestWithManifestShortcuts(() ->
-                disabled_testSetDynamicShortcuts_noManifestShortcuts());
+    @Test
+    public void testSetDynamicShortcuts_withManifestShortcuts() {
+        runTestWithManifestShortcuts(() -> testSetDynamicShortcuts_noManifestShortcuts());
     }
 
-    public void disabled_testAddDynamicShortcuts_noManifestShortcuts() {
+    public void testAddDynamicShortcuts_noManifestShortcuts() {
         mManager.addDynamicShortcuts(list(
                 shortcut("s1", A1)
         ));
@@ -265,12 +274,12 @@ public class ShortcutManagerTest3 extends BaseShortcutManagerTest {
                 .haveIds("s1", "s2", "s4", "s5", "s10");
     }
 
-    public void disabled_testAddDynamicShortcuts_withManifestShortcuts() {
-        runTestWithManifestShortcuts(() ->
-                disabled_testAddDynamicShortcuts_noManifestShortcuts());
+    @Test
+    public void testAddDynamicShortcuts_withManifestShortcuts() {
+        runTestWithManifestShortcuts(() -> testAddDynamicShortcuts_noManifestShortcuts());
     }
 
-    public void disabled_testUpdateShortcuts_noManifestShortcuts() {
+    public void testUpdateShortcuts_noManifestShortcuts() {
         mManager.addDynamicShortcuts(list(
                 shortcut("s5", A1, 0),
                 shortcut("s4", A1),
@@ -376,12 +385,13 @@ public class ShortcutManagerTest3 extends BaseShortcutManagerTest {
                 .haveIds("s3", "s2");
     }
 
-    public void disabled_testUpdateShortcuts_withManifestShortcuts() {
-        runTestWithManifestShortcuts(() ->
-                disabled_testUpdateShortcuts_noManifestShortcuts());
+    @Test
+    public void testUpdateShortcuts_withManifestShortcuts() {
+        runTestWithManifestShortcuts(() -> testUpdateShortcuts_noManifestShortcuts());
     }
 
-    public void disabled_testDeleteDynamicShortcuts_noManifestShortcuts() {
+    @Test
+    public void testDeleteDynamicShortcuts_noManifestShortcuts() {
         mManager.addDynamicShortcuts(list(
                 shortcut("s5", A1, 0),
                 shortcut("s4", A1),
@@ -438,12 +448,13 @@ public class ShortcutManagerTest3 extends BaseShortcutManagerTest {
                 .haveIds("s2", "s4");
     }
 
-    public void disabled_testDeleteDynamicShortcuts_withManifestShortcuts() {
-        runTestWithManifestShortcuts(() ->
-                disabled_testDeleteDynamicShortcuts_noManifestShortcuts());
+    @Test
+    public void testDeleteDynamicShortcuts_withManifestShortcuts() {
+        runTestWithManifestShortcuts(() -> testDeleteDynamicShortcuts_noManifestShortcuts());
     }
 
-    public void disabled_testDisableShortcuts_noManifestShortcuts() {
+    @Test
+    public void testDisableShortcuts_noManifestShortcuts() {
         mManager.addDynamicShortcuts(list(
                 shortcut("s5", A1, 0),
                 shortcut("s4", A1),
@@ -512,11 +523,12 @@ public class ShortcutManagerTest3 extends BaseShortcutManagerTest {
                 .haveIds("s4", "x2");
     }
 
-    public void disabled_testDisableShortcuts_withManifestShortcuts() {
-        runTestWithManifestShortcuts(() ->
-                disabled_testDisableShortcuts_noManifestShortcuts());
+    @Test
+    public void testDisableShortcuts_withManifestShortcuts() {
+        runTestWithManifestShortcuts(() -> testDisableShortcuts_noManifestShortcuts());
     }
 
+    @Test
     public void testGetSharingShortcutCount() {
         addManifestShortcutResource(
                 new ComponentName(CALLING_PACKAGE_1, ShortcutActivity.class.getName()),

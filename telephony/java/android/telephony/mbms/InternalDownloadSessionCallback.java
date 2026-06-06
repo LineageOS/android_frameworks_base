@@ -16,12 +16,13 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.os.Binder;
 
 import java.util.List;
 import java.util.concurrent.Executor;
 
-/** @hide */
+@Hide
 public class InternalDownloadSessionCallback extends IMbmsDownloadSessionCallback.Stub {
 
     private final Executor mExecutor;

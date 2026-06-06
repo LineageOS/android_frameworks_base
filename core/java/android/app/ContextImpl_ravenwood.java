@@ -15,24 +15,50 @@
  */
 package android.app;
 
-import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.platform.test.ravenwood.RavenwoodExperimentalApiChecker.onExperimentalApiCalled;
 
-import android.content.pm.PackageManager;
+import android.content.Context;
+import android.content.IContentProvider;
+import android.content.Intent;
+import android.os.Bundle;
 import android.os.FileUtils;
-import android.os.IBinder;
-import android.platform.test.ravenwood.RavenwoodPackageManager;
+import android.os.SystemProperties;
+import android.os.UserManager.ContextIssueType;
+import android.platform.test.ravenwood.RavenwoodExperimentalApiChecker;
+import android.view.Display;
 
 import java.io.File;
 
 public class ContextImpl_ravenwood {
     private static final String TAG = "ContextImpl_ravenwood";
 
-    static PackageManager getPackageManagerInner(ContextImpl contextImpl) {
-        return RavenwoodPackageManager.create(contextImpl);
+    private static final String IS_SYSTEM_OR_SYSUI_PROP =
+            "ravenwood.android.app.ContextImpl.isSystemOrSystemUI";
+
+    static boolean isSystemOrSystemUI(Context context) {
+        return SystemProperties.getBoolean(IS_SYSTEM_OR_SYSUI_PROP, false);
     }
 
-    static File ensurePrivateDirExists(File file, int mode, int gid, String xattr) {
+    /**
+     * Implements {@link Context#getDisplayNoVerify()}.
+     *
+     * It's exposed as an exp-API, but unlike others, it returns null even if exp-APIs are
+     * disabled, just like @RavenwoodIgnore.
+     */
+    static Display getDisplayNoVerify(ContextImpl context) {
+        if (RavenwoodExperimentalApiChecker.isExperimentalApiEnabled()) {
+            return context.getDisplayNoVerifyInner();
+        }
+        return null;
+    }
+
+    static int checkPermission(ContextImpl ctx, String permission, int pid, int uid) {
+        return PERMISSION_DENIED;
+    }
+
+    static File ensurePrivateDirExists(ContextImpl ctx, File file, int mode, int gid,
+            String xattr, @ContextIssueType int issueType) {
         if (!file.exists()) {
             final String path = file.getAbsolutePath();
             file.mkdirs();
@@ -45,16 +71,37 @@ public class ContextImpl_ravenwood {
         return file;
     }
 
-    /** Experimental implementation */
-    static int checkPermission(ContextImpl self, String permission, int pid, int uid) {
+    /**
+     * Handle {@link Context#startActivity} as experimental. Note it's missing some (or probably
+     * more like "a lot") of stuff done by the original API -- e.g. there's no
+     * `FLAG_ACTIVITY_NEW_TASK` check, etc.
+     */
+    static void startActivity(ContextImpl ctx, Intent intent) {
         onExperimentalApiCalled(2);
-        return PERMISSION_GRANTED;
+        startActivity(ctx, intent, null);
     }
 
-    /** Experimental implementation */
-    static int checkPermission(ContextImpl self, String permission, int pid, int uid,
-            IBinder callerToken) {
+    /** See the javadoc on {@link #startActivity(ContextImpl, Intent)}   */
+    static void startActivity(ContextImpl ctx, Intent intent, Bundle options) {
         onExperimentalApiCalled(2);
-        return PERMISSION_GRANTED;
+        Instrumentation_ravenwood.startActivitySyncInner(intent, options);
+    }
+
+    public static class ContentResolver {
+
+        static IContentProvider acquireProvider(
+                ContextImpl.ApplicationContentResolver self, Context context, String auth) {
+            return RavenwoodAppDriver.getInstance().getProvider(context, auth);
+        }
+
+        static IContentProvider acquireExistingProvider(
+                ContextImpl.ApplicationContentResolver self, Context context, String auth) {
+            return acquireProvider(self, context, auth);
+        }
+
+        static IContentProvider acquireUnstableProvider(
+                ContextImpl.ApplicationContentResolver self, Context context, String auth) {
+            return acquireProvider(self, context, auth);
+        }
     }
 }

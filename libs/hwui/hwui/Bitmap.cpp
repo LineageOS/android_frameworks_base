@@ -16,15 +16,13 @@
 #include "Bitmap.h"
 
 #include <android-base/file.h>
+#include <utils/Trace.h>
 
 #include "FeatureFlags.h"
 #include "HardwareBitmapUploader.h"
 #include "Properties.h"
 #include "utils/Color.h"
-#include <utils/Trace.h>
-
 #ifdef __ANDROID__  // Layoutlib does not support render thread
-#include <com_android_graphics_surfaceflinger_flags.h>
 #include <private/android/AHardwareBufferHelpers.h>
 #include <ui/GraphicBuffer.h>
 #include <ui/GraphicBufferMapper.h>
@@ -32,9 +30,7 @@
 #include "renderthread/RenderProxy.h"
 #endif
 
-#ifdef __linux__
 #include <com_android_graphics_hwui_flags.h>
-#endif // __linux__
 
 #ifndef _WIN32
 #include <sys/mman.h>
@@ -54,7 +50,6 @@
 #include <SkHighContrastFilter.h>
 #include <SkImage.h>
 #include <SkImageAndroid.h>
-#include <SkImagePriv.h>
 #include <SkJpegEncoder.h>
 #include <SkJpegGainmapEncoder.h>
 #include <SkPixmap.h>
@@ -66,14 +61,6 @@
 #include <atomic>
 #include <format>
 #include <limits>
-
-#ifdef __linux__
-namespace hwui_flags = com::android::graphics::hwui::flags;
-#else
-namespace hwui_flags {
-constexpr bool bitmap_ashmem_long_name() { return false; }
-}
-#endif
 
 namespace android {
 
@@ -133,6 +120,14 @@ bool Bitmap::computeAllocationSize(size_t rowBytes, int height, size_t* size) {
            *size <= std::numeric_limits<int32_t>::max();
 }
 
+void Bitmap::initOoprNode() {
+#ifdef __ANDROID__
+    if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
+        oopr->createNode(getOoprNodeHandle());
+    }
+#endif
+}
+
 typedef sk_sp<Bitmap> (*AllocPixelRef)(size_t allocSize, const SkImageInfo& info, size_t rowBytes);
 
 static sk_sp<Bitmap> allocateBitmap(SkBitmap* bitmap, AllocPixelRef alloc) {
@@ -160,7 +155,7 @@ static sk_sp<Bitmap> allocateBitmap(SkBitmap* bitmap, AllocPixelRef alloc) {
 
 std::string Bitmap::getAshmemId(const char* tag, uint64_t bitmapId,
                                 int width, int height, size_t size) {
-    if (!hwui_flags::bitmap_ashmem_long_name()) {
+    if (!uirenderer::Properties::bitmapAshmemLongName) {
         return "bitmap";
     }
     static std::string sCmdline = [] {
@@ -188,16 +183,21 @@ sk_sp<Bitmap> Bitmap::allocateAshmemBitmap(size_t size, const SkImageInfo& info,
     auto ashmemId = getAshmemId("allocate", id, info.width(), info.height(), size);
     int fd = ashmem_create_region(ashmemId.c_str(), size);
     if (fd < 0) {
+        ALOGE("ashmem_create_region failed for %s, size: %zu, error: %s", ashmemId.c_str(), size,
+              strerror(errno));
         return nullptr;
     }
 
     void* addr = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
     if (addr == MAP_FAILED) {
+        ALOGE("mmap failed for %s, size: %zu, error: %s", ashmemId.c_str(), size, strerror(errno));
         close(fd);
         return nullptr;
     }
 
     if (ashmem_set_prot_region(fd, PROT_READ) < 0) {
+        ALOGE("ashmem_set_prot_region failed for %s, size: %zu, error: %s", ashmemId.c_str(), size,
+              strerror(errno));
         munmap(addr, size);
         close(fd);
         return nullptr;
@@ -335,6 +335,7 @@ Bitmap::Bitmap(void* address, size_t size, const SkImageInfo& info, size_t rowBy
     mPixelStorage.heap.address = address;
     mPixelStorage.heap.size = size;
     traceBitmapCreate();
+    initOoprNode();
 }
 
 Bitmap::Bitmap(SkPixelRef& pixelRef, const SkImageInfo& info)
@@ -345,10 +346,11 @@ Bitmap::Bitmap(SkPixelRef& pixelRef, const SkImageInfo& info)
     pixelRef.ref();
     mPixelStorage.wrapped.pixelRef = &pixelRef;
     traceBitmapCreate();
+    initOoprNode();
 }
 
-Bitmap::Bitmap(void* address, int fd, size_t mappedSize, const SkImageInfo& info,
-               size_t rowBytes, uint64_t id)
+Bitmap::Bitmap(void* address, int fd, size_t mappedSize, const SkImageInfo& info, size_t rowBytes,
+               uint64_t id)
         : SkPixelRef(info.width(), info.height(), address, rowBytes)
         , mInfo(validateAlpha(info))
         , mPixelStorageType(PixelStorageType::Ashmem)
@@ -357,6 +359,7 @@ Bitmap::Bitmap(void* address, int fd, size_t mappedSize, const SkImageInfo& info
     mPixelStorage.ashmem.fd = fd;
     mPixelStorage.ashmem.size = mappedSize;
     traceBitmapCreate();
+    initOoprNode();
 }
 
 #ifdef __ANDROID__ // Layoutlib does not support hardware acceleration
@@ -374,11 +377,25 @@ Bitmap::Bitmap(AHardwareBuffer* buffer, const SkImageInfo& info, size_t rowBytes
     setImmutable();  // HW bitmaps are always immutable
     mImage = SkImages::DeferredFromAHardwareBuffer(buffer, mInfo.alphaType(),
                                                    mInfo.refColorSpace());
+
     traceBitmapCreate();
+    initOoprNode();
+
+    if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
+        OoprNodeHandle handle = getOoprNodeHandle();
+        oopr->setNodeGraphicBuffer(handle, GraphicBuffer::fromAHardwareBuffer(buffer));
+        oopr->bindSkImage(mImage, {handle, kOoprNodeImageIndex_Raw});
+    }
 }
 #endif
 
 Bitmap::~Bitmap() {
+#ifdef __ANDROID__
+    if (OoprClient::getInstance()->isEnabled()) {
+        OoprClient::getInstance()->destroyNode(getOoprNodeHandle());
+    }
+#endif
+
     traceBitmapDelete();
     switch (mPixelStorageType) {
         case PixelStorageType::WrappedPixelRef:
@@ -393,11 +410,12 @@ Bitmap::~Bitmap() {
         case PixelStorageType::Heap:
             free(mPixelStorage.heap.address);
 #ifdef __ANDROID__
-            mallopt(M_PURGE, 0);
+            // Use a purge that will not block for a long time.
+            mallopt(M_PURGE_FAST, 0);
 #endif
             break;
         case PixelStorageType::Hardware:
-#ifdef __ANDROID__ // Layoutlib does not support hardware acceleration
+#ifdef __ANDROID__  // Layoutlib does not support hardware acceleration
             auto buffer = mPixelStorage.hardware.buffer;
             AHardwareBuffer_release(buffer);
             mPixelStorage.hardware.buffer = nullptr;
@@ -487,10 +505,18 @@ sk_sp<SkImage> Bitmap::makeImage() {
         // internally and ~Bitmap won't be invoked.
         // TODO: refactor Bitmap to not derive from SkPixelRef, which would allow caching here.
 #ifdef __ANDROID__
-        // pinnable images are only supported with the Ganesh GPU backend compiled in.
-        image = SkImages::PinnableRasterFromBitmap(skiaBitmap);
+
+        if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
+            image = SkImages::RasterFromBitmapNoCopy(skiaBitmap);
+            OoprNodeHandle handle = getOoprNodeHandle();
+            oopr->setNodeHeapBitmap(handle, skiaBitmap);
+            oopr->bindSkImage(image, {handle, kOoprNodeImageIndex_Raw});
+        } else {
+            // pinnable images are only supported with the Ganesh GPU backend compiled in.
+            image = SkImages::PinnableRasterFromBitmap(skiaBitmap);
+        }
 #else
-        image = SkMakeImageFromRasterBitmap(skiaBitmap, kNever_SkCopyPixelsMode);
+        image = SkImages::RasterFromBitmapNoCopy(skiaBitmap);
 #endif
     }
     return image;
@@ -554,6 +580,7 @@ BitmapPalette Bitmap::computePalette(const SkImageInfo& info, const void* addr, 
 
     MinMaxAverage hue, saturation, value;
     int sampledCount = 0;
+    Histogram<10> saturationHistogram;
     Histogram<10> valueHistogram;
 
     // Sample a grid of 100 pixels to get an overall estimation of the colors in play
@@ -570,7 +597,9 @@ BitmapPalette Bitmap::computePalette(const SkImageInfo& info, const void* addr, 
             float hsv[3];
             SkColorToHSV(color, hsv);
             hue.add(hsv[0]);
-            saturation.add(hsv[1]);
+            float s = hsv[1];
+            saturation.add(s);
+            saturationHistogram.add(s);
             float val = hsv[2];
             value.add(val);
             valueHistogram.add(val);
@@ -590,26 +619,33 @@ BitmapPalette Bitmap::computePalette(const SkImageInfo& info, const void* addr, 
           sampledCount, hue.min(), hue.max(), hue.average(), saturation.min(), saturation.max(),
           saturation.average(), info.width(), info.height());
 
-    if (CC_UNLIKELY(view_accessibility_flags::force_invert_color())) {
-        // The following palettes only apply when the app is applying Force Invert and are not
-        // used by classic Force Dark.
-        // TODO: b/411725862 - Improve the barcode heuristic by incorporating actual barcode specs
-        if (sampledCount > 80) {
-            // The image should be majority pure black and white, but not entirely one color.
-            int expectedBlackAndWhiteSamples = sampledCount * 0.9;
-            int expectedBlackOrWhiteSamples = sampledCount * 0.25;
-            int blackSamples = valueHistogram[0];
-            int whiteSamples = valueHistogram[valueHistogram.size() - 1];
-            if (blackSamples + whiteSamples >= expectedBlackAndWhiteSamples &&
-                blackSamples >= expectedBlackOrWhiteSamples &&
-                whiteSamples >= expectedBlackOrWhiteSamples) {
-                return BitmapPalette::Barcode;
-            }
+    // The following palettes only apply when the app is applying Force Invert and are not
+    // used by classic Force Dark.
+    // TODO: b/411725862 - Improve the barcode heuristic by incorporating actual barcode specs
+    if (sampledCount > 80) {
+        // The image should be majority pure black and white, but not entirely one color.
+        int expectedBlackAndWhiteSamples = sampledCount * 0.9;
+        int expectedBlackOrWhiteSamples = sampledCount * 0.25;
+        int blackSamples = valueHistogram[0];
+        int whiteSamples = valueHistogram[valueHistogram.size() - 1];
+        if (blackSamples + whiteSamples >= expectedBlackAndWhiteSamples &&
+            blackSamples >= expectedBlackOrWhiteSamples &&
+            whiteSamples >= expectedBlackOrWhiteSamples) {
+            return BitmapPalette::Barcode;
         }
-        if (saturation.delta() > 0.1f ||
-            (hue.delta() > 20 && saturation.average() > 0.2f && value.average() < 0.9f)) {
-            return BitmapPalette::Colorful;
-        }
+    }
+
+    // Identify if the image is grayscale by checking if most samples have low saturation,
+    // but it is not purely black or purely white.
+    int expectedGrayScaleSamples = sampledCount * 0.9;
+    int graySamples = saturationHistogram[0];
+    if (graySamples > expectedGrayScaleSamples && value.delta() > 0.05f) {
+        return BitmapPalette::GrayScale;
+    }
+
+    if (saturation.delta() > 0.1f ||
+        (hue.delta() > 20 && saturation.average() > 0.2f && value.average() < 0.9f)) {
+        return BitmapPalette::Colorful;
     }
 
     if (hue.delta() <= 20 && saturation.delta() <= .1f) {
@@ -623,7 +659,6 @@ BitmapPalette Bitmap::computePalette(const SkImageInfo& info, const void* addr, 
 }
 
 bool Bitmap::compress(JavaCompressFormat format, int32_t quality, SkWStream* stream) {
-#ifdef __ANDROID__  // TODO: This isn't built for host for some reason?
     if (hasGainmap()) {
         SkBitmap baseBitmap = getSkBitmap();
         SkBitmap gainmapBitmap = gainmap()->bitmap->getSkBitmap();
@@ -642,19 +677,15 @@ bool Bitmap::compress(JavaCompressFormat format, int32_t quality, SkWStream* str
                                                          gainmap()->info);
             }
             case JavaCompressFormat::Png: {
-                if (com::android::graphics::surfaceflinger::flags::true_hdr_screenshots()) {
-                    SkGainmapInfo info = gainmap()->info;
-                    SkPngEncoder::Options options{.fGainmap = &gainmapBitmap.pixmap(),
-                                                  .fGainmapInfo = &info};
-                    return SkPngEncoder::Encode(stream, baseBitmap.pixmap(), options);
-                }
-                // fallthrough if we're not supporting HDR screenshots
+                SkGainmapInfo info = gainmap()->info;
+                SkPngEncoder::Options options{.fGainmap = &gainmapBitmap.pixmap(),
+                                              .fGainmapInfo = &info};
+                return SkPngEncoder::Encode(stream, baseBitmap.pixmap(), options);
             }
             default:
                 ALOGI("Format: %d doesn't support gainmap compression!", format);
         }
     }
-#endif
     SkBitmap skbitmap;
     getSkBitmap(&skbitmap);
     return compress(skbitmap, format, quality, stream);

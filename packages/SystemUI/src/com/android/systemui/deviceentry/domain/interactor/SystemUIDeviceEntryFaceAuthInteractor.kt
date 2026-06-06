@@ -21,6 +21,7 @@ import android.content.Context
 import android.hardware.biometrics.BiometricFaceConstants
 import android.hardware.biometrics.BiometricSourceType
 import android.security.Flags.secureLockDevice
+import android.security.Flags.secureLockDeviceFlexiglass
 import android.service.dreams.Flags.dreamsV2
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.systemui.biometrics.data.repository.FacePropertyRepository
@@ -37,6 +38,7 @@ import com.android.systemui.deviceentry.data.repository.FaceWakeUpTriggersConfig
 import com.android.systemui.deviceentry.shared.FaceAuthUiEvent
 import com.android.systemui.deviceentry.shared.model.ErrorFaceAuthenticationStatus
 import com.android.systemui.deviceentry.shared.model.FaceAuthenticationStatus
+import com.android.systemui.deviceentry.shared.model.SuccessFaceAuthenticationStatus
 import com.android.systemui.keyguard.data.repository.BiometricSettingsRepository
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.DevicePosture
@@ -52,13 +54,14 @@ import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.res.R
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionsRepository
 import com.android.systemui.user.data.model.SelectionStatus
 import com.android.systemui.user.data.repository.UserRepository
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.kotlin.pairwise
 import com.android.systemui.util.kotlin.sample
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
@@ -73,7 +76,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -109,10 +114,11 @@ constructor(
     private val powerInteractor: PowerInteractor,
     private val biometricSettingsRepository: BiometricSettingsRepository,
     private val trustManager: TrustManager,
-    private val sceneInteractor: Lazy<SceneInteractor>,
+    private val sceneInteractor: Lazy<LegacySceneInteractor>,
     deviceEntryFaceAuthStatusInteractor: DeviceEntryFaceAuthStatusInteractor,
     cameraSensorPrivacyInteractor: CameraSensorPrivacyInteractor,
     private val mobileConnectionsRepository: MobileConnectionsRepository,
+    private val selectedUserInteractor: SelectedUserInteractor,
 ) : DeviceEntryFaceAuthInteractor {
 
     private val listeners: MutableList<FaceAuthenticationListener> = mutableListOf()
@@ -138,18 +144,24 @@ constructor(
                 }
                 .launchIn(applicationScope)
         } else {
-            // When face auth can run, `isBouncerShowingSoon` will always gets triggered before
-            // `isBouncerVisible`. Only run face auth when `isBouncerShowingSoon` (and not
-            // `isBouncerVisible` to avoid running face auth twice for a single transition
-            // to the primary bouncer.
-            isBouncerShowingSoon
-                .whenItFlipsToTrue()
-                .onEach {
-                    faceAuthenticationLogger.bouncerShowingSoon()
-                    runFaceAuth(
-                        FaceAuthUiEvent.FACE_AUTH_UPDATED_PRIMARY_BOUNCER_SHOWN_OR_WILL_BE_SHOWN,
-                        fallbackToDetect = false,
-                    )
+            selectedUserInteractor.isUserSwitching
+                .flatMapLatest {
+                    if (!it) {
+                        // When face auth can run, `isBouncerShowingSoon` will always gets triggered
+                        // before`isBouncerVisible`. Only run face auth when `isBouncerShowingSoon`
+                        // (and not`isBouncerVisible` to avoid running face auth twice for a single
+                        // transition to the primary bouncer.
+                        isBouncerShowingSoon.whenItFlipsToTrue().onEach {
+                            faceAuthenticationLogger.bouncerShowingSoon()
+                            runFaceAuth(
+                                FaceAuthUiEvent
+                                    .FACE_AUTH_UPDATED_PRIMARY_BOUNCER_SHOWN_OR_WILL_BE_SHOWN,
+                                fallbackToDetect = false,
+                            )
+                        }
+                    } else {
+                        emptyFlow() // don't trigger face auth while user switching
+                    }
                 }
                 .launchIn(applicationScope)
         }
@@ -277,7 +289,7 @@ constructor(
         if (SceneContainerFlag.isEnabled) {
             sceneInteractor
                 .get()
-                .transitionState
+                .transitionStateFlow
                 .filter {
                     it.isTransitioning(from = Scenes.Lockscreen, to = Scenes.Shade) ||
                         it.isTransitioning(
@@ -293,7 +305,7 @@ constructor(
 
     private val isBouncerVisible: Flow<Boolean> by lazy {
         if (SceneContainerFlag.isEnabled) {
-            sceneInteractor.get().transitionState.map {
+            sceneInteractor.get().transitionStateFlow.map {
                 it.isTransitioning(to = Overlays.Bouncer) || it.isIdle(Overlays.Bouncer)
             }
         } else {
@@ -322,7 +334,12 @@ constructor(
 
     override fun onSecureLockDeviceBiometricAuthHidden() {
         if (!secureLockDevice()) return
+
         repository.cancel()
+        if (secureLockDeviceFlexiglass()) {
+            _pendingRetryBiometricAuthInSecureLockDevice.value = false
+            _pendingFaceAuthConfirmationInSecureLockDevice.value = false
+        }
     }
 
     override fun onNotificationPanelClicked() {
@@ -384,9 +401,33 @@ constructor(
         repository.cancel()
     }
 
+    private val _pendingFaceAuthConfirmationInSecureLockDevice = MutableStateFlow(false)
+    private val _pendingRetryBiometricAuthInSecureLockDevice = MutableStateFlow(false)
+
+    override fun onSecureLockDeviceConfirmButtonShowingChanged(isShowingConfirmButton: Boolean) {
+        if (!secureLockDevice()) return
+
+        _pendingFaceAuthConfirmationInSecureLockDevice.value = isShowingConfirmButton
+        if (isShowingConfirmButton) {
+            repository.cancel()
+        }
+    }
+
+    override fun onSecureLockDeviceTryAgainButtonShowingChanged(isShowingTryAgainButton: Boolean) {
+        if (!secureLockDevice()) return
+
+        _pendingRetryBiometricAuthInSecureLockDevice.value = isShowingTryAgainButton
+        if (isShowingTryAgainButton) {
+            repository.cancel()
+        }
+    }
+
     private val faceAuthenticationStatusOverride = MutableStateFlow<FaceAuthenticationStatus?>(null)
 
-    /** Provide the status of face authentication */
+    /**
+     * Provide the status of face authentication after some filtering & processing. For raw
+     * authentication statuses, see [DeviceEntryFaceAuthRepository.authenticationStatus].
+     */
     override val authenticationStatus =
         merge(
             faceAuthenticationStatusOverride.filterNotNull(),
@@ -396,7 +437,7 @@ constructor(
     /** Provide the status of face detection */
     override val detectionStatus = repository.detectionStatus
     override val isLockedOut: StateFlow<Boolean> = repository.isLockedOut
-    override val isAuthenticated: StateFlow<Boolean> = repository.isAuthenticated
+    override val isAuthenticated: StateFlow<Boolean> = repository.isCurrentUserAuthenticated
     override val isCameraPrivacyInterfering: StateFlow<Boolean> =
         biometricSettingsRepository.isFaceAuthEnrolledAndEnabled
             .flatMapLatest {
@@ -413,7 +454,18 @@ constructor(
             )
     override val isBypassEnabled: StateFlow<Boolean> = repository.isBypassEnabled
 
+    val faceSuccess: Flow<SuccessFaceAuthenticationStatus> =
+        authenticationStatus.filterIsInstance<SuccessFaceAuthenticationStatus>()
+
     private fun runFaceAuth(uiEvent: FaceAuthUiEvent, fallbackToDetect: Boolean) {
+        if (
+            secureLockDevice() &&
+                (_pendingFaceAuthConfirmationInSecureLockDevice.value ||
+                    _pendingRetryBiometricAuthInSecureLockDevice.value)
+        ) {
+            return
+        }
+
         if (repository.isLockedOut.value && !isBypassEnabled.value) {
             faceAuthenticationStatusOverride.value =
                 ErrorFaceAuthenticationStatus(
@@ -451,7 +503,7 @@ constructor(
             .onEach { running -> listeners.forEach { it.onRunningStateChanged(running) } }
             .flowOn(mainDispatcher)
             .launchIn(applicationScope)
-        repository.isAuthenticated
+        repository.isCurrentUserAuthenticated
             .sample(userRepository.selectedUserInfo, ::Pair)
             .onEach { (isAuthenticated, userInfo) ->
                 if (!isAuthenticated) {

@@ -18,6 +18,7 @@ package android.window;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.res.Configuration;
@@ -28,8 +29,8 @@ import java.util.Objects;
 
 /**
  * Stores information about a particular window that a {@link WindowContext} is attached to.
- * @hide
  */
+@Hide
 public class WindowContextInfo implements Parcelable {
 
     /**

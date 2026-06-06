@@ -31,6 +31,7 @@ import static android.system.OsConstants.S_ISLNK;
 import static android.system.OsConstants.S_ISREG;
 import static android.system.OsConstants.S_IWOTH;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.TestApi;
@@ -187,13 +188,13 @@ public class ParcelFileDescriptor implements Parcelable, Closeable {
         mClosed = true;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public ParcelFileDescriptor(FileDescriptor fd) {
         this(fd, null);
     }
 
-    /** {@hide} */
+    @Hide
     public ParcelFileDescriptor(FileDescriptor fd, FileDescriptor commChannel) {
         if (fd == null) {
             throw new NullPointerException("FileDescriptor must not be null");
@@ -296,7 +297,7 @@ public class ParcelFileDescriptor implements Parcelable, Closeable {
         return fromFd(original, handler, listener);
     }
 
-    /** {@hide} */
+    @Hide
     @RavenwoodThrow(blockedBy = MessageQueue.class)
     public static ParcelFileDescriptor fromFd(FileDescriptor fd, Handler handler,
             final OnCloseListener listener) throws IOException {
@@ -552,9 +553,7 @@ public class ParcelFileDescriptor implements Parcelable, Closeable {
         return createSocketPair(SOCK_STREAM);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RavenwoodThrow(reason = "Os.socketpair()")
     public static ParcelFileDescriptor[] createSocketPair(int type) throws IOException {
         try {
@@ -583,9 +582,7 @@ public class ParcelFileDescriptor implements Parcelable, Closeable {
         return createReliableSocketPair(SOCK_STREAM);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RavenwoodThrow(reason = "Os.socketpair()")
     public static ParcelFileDescriptor[] createReliableSocketPair(int type) throws IOException {
         try {
@@ -619,7 +616,6 @@ public class ParcelFileDescriptor implements Parcelable, Closeable {
     }
 
     /**
-     * @hide Please use createPipe() or ContentProvider.openPipeHelper().
      * Gets a file descriptor for a read-only copy of the given data.
      *
      * @param data Data to copy.
@@ -628,6 +624,7 @@ public class ParcelFileDescriptor implements Parcelable, Closeable {
      * @return A ParcelFileDescriptor.
      * @throws IOException if there is an error while creating the shared memory area.
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     @RavenwoodThrow(blockedBy = MemoryFile.class)
@@ -682,8 +679,6 @@ public class ParcelFileDescriptor implements Parcelable, Closeable {
     /**
      * Return the filesystem path of the real file on disk that is represented
      * by the given {@link FileDescriptor}.
-     *
-     * @hide
      */
     @TestApi
     @RavenwoodThrow(reason = "Os.readlink() and Os.stat()")
@@ -739,8 +734,8 @@ public class ParcelFileDescriptor implements Parcelable, Closeable {
     /**
      * This is needed for implementing AssetFileDescriptor.AutoCloseOutputStream,
      * and I really don't think we want it to be public.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long seekTo(long pos) throws IOException {
         if (mWrapped != null) {
@@ -857,8 +852,8 @@ public class ParcelFileDescriptor implements Parcelable, Closeable {
     /**
      * Called when the fd is being closed, for subclasses to release any other resources
      * associated with it, such as acquired providers.
-     * @hide
      */
+    @Hide
     public void releaseResources() {
     }
 

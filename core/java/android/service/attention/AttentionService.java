@@ -16,6 +16,7 @@
 
 package android.service.attention;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -49,8 +50,6 @@ import java.util.Objects;
  *          android:permission="android.permission.BIND_ATTENTION_SERVICE">
  * </service>}
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class AttentionService extends Service {
@@ -89,9 +88,8 @@ public abstract class AttentionService extends Service {
 
     /**
      * Result codes for when attention check was successful.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"ATTENTION_SUCCESS_"}, value = {ATTENTION_SUCCESS_ABSENT,
             ATTENTION_SUCCESS_PRESENT})
     @Retention(RetentionPolicy.SOURCE)
@@ -100,9 +98,8 @@ public abstract class AttentionService extends Service {
 
     /**
      * Result codes explaining why attention check was not successful.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"ATTENTION_FAILURE_"}, value = {ATTENTION_FAILURE_UNKNOWN,
             ATTENTION_FAILURE_CANCELLED, ATTENTION_FAILURE_PREEMPTED, ATTENTION_FAILURE_TIMED_OUT,
             ATTENTION_FAILURE_CAMERA_PERMISSION_ABSENT})

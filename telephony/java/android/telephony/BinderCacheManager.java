@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.IBinder;
 import android.os.IInterface;
@@ -32,8 +33,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * registered {@link Runnable}.
  * @param <T> The IInterface representing the Binder type that this manager will be managing the
  *           cache of.
- * @hide
  */
+@Hide
 public class BinderCacheManager<T extends IInterface> {
 
     /**

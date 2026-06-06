@@ -18,85 +18,87 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.view
 
 import android.content.res.ColorStateList
 import android.content.res.Configuration
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.testing.AndroidTestingRunner
-import android.testing.TestableLooper
-import android.testing.TestableLooper.RunWithLooper
 import android.testing.ViewUtils
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.core.view.marginEnd
 import androidx.core.view.marginStart
-import androidx.test.filters.SmallTest
-import com.android.systemui.Flags
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.MediumTest
+import androidx.test.platform.app.InstrumentationRegistry
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.core.NewStatusBarIcons
-import com.android.systemui.statusbar.pipeline.airplane.data.repository.FakeAirplaneModeRepository
+import com.android.systemui.statusbar.pipeline.airplane.data.repository.AirplaneModeRepository
+import com.android.systemui.statusbar.pipeline.airplane.data.repository.airplaneModeRepository
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.AirplaneModeInteractor
-import com.android.systemui.statusbar.pipeline.mobile.data.repository.fakeMobileConnectionsRepository
+import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.airplaneModeInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.FakeMobileIconInteractor
 import com.android.systemui.statusbar.pipeline.mobile.ui.MobileViewLogger
-import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.LocationBasedMobileViewModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconViewModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.QsMobileIconViewModel
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
-import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 
-@SmallTest
-@RunWith(AndroidTestingRunner::class)
-@RunWithLooper(setAsMainLooper = true)
+@MediumTest
+@RunWith(AndroidJUnit4::class)
 class ModernStatusBarMobileViewTest : SysuiTestCase() {
     private val kosmos = testKosmos()
+    private var view: ModernStatusBarMobileView? = null
 
-    private lateinit var testableLooper: TestableLooper
     private val testDispatcher = UnconfinedTestDispatcher()
     private val testScope = TestScope(testDispatcher)
 
-    @Mock private lateinit var viewLogger: MobileViewLogger
-    @Mock private lateinit var constants: ConnectivityConstants
+    private val tableLogBuffer = logcatTableLogBuffer(kosmos, "ModernStatusBarMobileViewTest")
     private lateinit var interactor: FakeMobileIconInteractor
-    private lateinit var airplaneModeRepository: FakeAirplaneModeRepository
+    private lateinit var airplaneModeRepository: AirplaneModeRepository
     private lateinit var airplaneModeInteractor: AirplaneModeInteractor
+    @Mock private lateinit var constants: ConnectivityConstants
+    @Mock private lateinit var viewLogger: MobileViewLogger
 
     private lateinit var viewModelCommon: MobileIconViewModel
-    private lateinit var viewModel: LocationBasedMobileViewModel
+    private lateinit var viewModel: QsMobileIconViewModel
 
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
-        // This line was necessary to make the onDarkChanged and setStaticDrawableColor tests pass.
-        // But, it maybe *shouldn't* be necessary.
+        // To ensure testable resources are being used.
+        context.orCreateTestableResources
+
+        interactor = FakeMobileIconInteractor(tableLogBuffer)
+        airplaneModeRepository = kosmos.airplaneModeRepository
+        airplaneModeInteractor = kosmos.airplaneModeInteractor
         whenever(constants.hasDataCapabilities).thenReturn(true)
 
-        testableLooper = TestableLooper.get(this)
-
-        airplaneModeRepository = FakeAirplaneModeRepository()
-        airplaneModeInteractor =
-            AirplaneModeInteractor(
-                airplaneModeRepository,
-                FakeConnectivityRepository(),
-                kosmos.fakeMobileConnectionsRepository,
-            )
-
-        interactor =
-            FakeMobileIconInteractor(logcatTableLogBuffer(kosmos, "ModernStatusBarMobileViewTest"))
         createViewModel()
+    }
+
+    @After
+    fun tearDown() {
+        view?.let {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                if (it.isAttachedToWindow) {
+                    ViewUtils.detachView(it)
+                }
+            }
+        }
     }
 
     // Note: The following tests are more like integration tests, since they stand up a full
@@ -105,48 +107,62 @@ class ModernStatusBarMobileViewTest : SysuiTestCase() {
 
     @Test
     fun setVisibleState_icon_iconShownDotHidden() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+            view!!.setVisibleState(StatusBarIconView.STATE_ICON, /* animate= */ false)
+        }
 
-        view.setVisibleState(StatusBarIconView.STATE_ICON, /* animate= */ false)
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
-
-        assertThat(view.getGroupView().visibility).isEqualTo(View.VISIBLE)
-        assertThat(view.getDotView().visibility).isEqualTo(View.GONE)
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.getGroupView().visibility).isEqualTo(View.VISIBLE)
+        assertThat(view!!.getDotView().visibility).isEqualTo(View.GONE)
     }
 
     @Test
     fun setVisibleState_dot_iconHiddenDotShown() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        view.setVisibleState(StatusBarIconView.STATE_DOT, /* animate= */ false)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+            view!!.setVisibleState(StatusBarIconView.STATE_DOT, /* animate= */ false)
+        }
 
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        assertThat(view.getGroupView().visibility).isEqualTo(View.INVISIBLE)
-        assertThat(view.getDotView().visibility).isEqualTo(View.VISIBLE)
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.getGroupView().visibility).isEqualTo(View.INVISIBLE)
+        assertThat(view!!.getDotView().visibility).isEqualTo(View.VISIBLE)
     }
 
     @Test
     fun setVisibleState_hidden_iconAndDotHidden() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        view.setVisibleState(StatusBarIconView.STATE_HIDDEN, /* animate= */ false)
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+            view!!.setVisibleState(StatusBarIconView.STATE_HIDDEN, /* animate= */ false)
+        }
 
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        assertThat(view.getGroupView().visibility).isEqualTo(View.INVISIBLE)
-        assertThat(view.getDotView().visibility).isEqualTo(View.INVISIBLE)
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.getGroupView().visibility).isEqualTo(View.INVISIBLE)
+        assertThat(view!!.getDotView().visibility).isEqualTo(View.INVISIBLE)
     }
 
     @Test
@@ -154,14 +170,19 @@ class ModernStatusBarMobileViewTest : SysuiTestCase() {
         whenever(constants.hasDataCapabilities).thenReturn(false)
         createViewModel()
 
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+        }
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        assertThat(view.isIconVisible).isFalse()
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.isIconVisible).isFalse()
     }
 
     @Test
@@ -169,148 +190,183 @@ class ModernStatusBarMobileViewTest : SysuiTestCase() {
         whenever(constants.hasDataCapabilities).thenReturn(true)
         createViewModel()
 
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+        }
 
-        assertThat(view.isIconVisible).isTrue()
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        ViewUtils.detachView(view)
+        assertThat(view!!.isIconVisible).isTrue()
     }
 
     @Test
     fun isIconVisible_notAirplaneMode_outputsTrue() = runTest {
         airplaneModeRepository.setIsAirplaneMode(false)
 
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+        }
 
-        assertThat(view.isIconVisible).isTrue()
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        ViewUtils.detachView(view)
+        assertThat(view!!.isIconVisible).isTrue()
     }
 
     @Test
     fun isIconVisible_airplaneMode_outputsTrue() = runTest {
         airplaneModeRepository.setIsAirplaneMode(true)
 
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+        }
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
-        assertThat(view.isIconVisible).isFalse()
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.isIconVisible).isFalse()
     }
 
     @Test
     fun onDarkChanged_iconHasNewColor() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+        }
+
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
         val color = 0x12345678
         val contrast = 0x12344321
-        view.onDarkChangedWithContrast(arrayListOf(), color, contrast)
-        testableLooper.processAllMessages()
 
-        assertThat(view.getIconView().imageTintList).isEqualTo(ColorStateList.valueOf(color))
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view!!.onDarkChangedWithContrast(arrayListOf(), color, contrast)
+        }
+        waitForIdleSync()
 
-        ViewUtils.detachView(view)
+        assertThat(view!!.getIconView().imageTintList).isEqualTo(ColorStateList.valueOf(color))
     }
 
     @Test
     fun setStaticDrawableColor_iconHasNewColor() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+        }
+
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
         val color = 0x23456789
         val contrast = 0x12344321
-        view.setStaticDrawableColor(color, contrast)
-        testableLooper.processAllMessages()
 
-        assertThat(view.getIconView().imageTintList).isEqualTo(ColorStateList.valueOf(color))
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view!!.setStaticDrawableColor(color, contrast)
+        }
+        waitForIdleSync()
 
-        ViewUtils.detachView(view)
+        assertThat(view!!.getIconView().imageTintList).isEqualTo(ColorStateList.valueOf(color))
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FIX_SHADE_HEADER_WRONG_ICON_SIZE, NewStatusBarIcons.FLAG_NAME)
-    fun onConfigurationChanged_flagOn_updatesTypeContainerHeight() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        val typeContainer = view.getNetTypeContainer()
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME)
+    fun onConfigurationChanged_updatesTypeContainerHeight() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+        }
+        val typeContainer = view!!.getNetTypeContainer()
         val initialHeight = typeContainer.layoutParams.height
 
-        overrideResource(R.dimen.status_bar_mobile_container_height_updated, initialHeight + 10)
-        view.onConfigurationChanged(Configuration())
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            overrideResource(R.dimen.status_bar_mobile_container_height_updated, initialHeight + 10)
+            view!!.onConfigurationChanged(Configuration())
+        }
 
         assertThat(typeContainer.layoutParams.height).isEqualTo(initialHeight + 10)
     }
 
     @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
-    @DisableFlags(Flags.FLAG_FIX_SHADE_HEADER_WRONG_ICON_SIZE)
-    fun onConfigurationChanged_flagOff_doesNotUpdateTypeContainerHeight() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        val typeContainer = view.getNetTypeContainer()
-        val initialHeight = typeContainer.layoutParams.height
-
-        overrideResource(R.dimen.status_bar_mobile_container_height_updated, initialHeight + 10)
-        view.onConfigurationChanged(Configuration())
-
-        assertThat(typeContainer.layoutParams.height).isEqualTo(initialHeight)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_FIX_SHADE_HEADER_WRONG_ICON_SIZE, NewStatusBarIcons.FLAG_NAME)
-    fun onConfigurationChanged_flagOn_updatesTypeHeight() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        val type = view.getNetTypeView()
+    fun onConfigurationChanged_updatesTypeHeight() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+        }
+        val type = view!!.getNetTypeView()
         val initialHeight = type.layoutParams.height
 
-        overrideResource(R.dimen.status_bar_mobile_type_size_updated, initialHeight + 10)
-        view.onConfigurationChanged(Configuration())
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            overrideResource(R.dimen.status_bar_mobile_type_size_updated, initialHeight + 10)
+            view!!.onConfigurationChanged(Configuration())
+        }
 
         assertThat(type.layoutParams.height).isEqualTo(initialHeight + 10)
     }
 
     @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
-    @DisableFlags(Flags.FLAG_FIX_SHADE_HEADER_WRONG_ICON_SIZE)
-    fun onConfigurationChanged_flagOff_doesNotUpdateTypeHeight() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        val type = view.getNetTypeView()
-        val initialHeight = type.layoutParams.height
-
-        overrideResource(R.dimen.status_bar_mobile_type_size_updated, initialHeight + 10)
-        view.onConfigurationChanged(Configuration())
-
-        assertThat(type.layoutParams.height).isEqualTo(initialHeight)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_FIX_SHADE_HEADER_WRONG_ICON_SIZE, NewStatusBarIcons.FLAG_NAME)
-    fun onConfigurationChanged_flagOn_updatesGroupMargins() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        val group = view.getGroupView()
+    fun onConfigurationChanged_updatesGroupMargins() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+        }
+        val group = view!!.getGroupView()
         val initialMarginStart = group.marginStart
         val initialMarginEnd = group.marginEnd
 
-        overrideResource(R.dimen.status_bar_mobile_container_margin_start, initialMarginStart + 10)
-        overrideResource(R.dimen.status_bar_mobile_container_margin_end, initialMarginEnd + 10)
-        view.onConfigurationChanged(Configuration())
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            overrideResource(
+                R.dimen.status_bar_mobile_container_margin_start,
+                initialMarginStart + 10,
+            )
+            overrideResource(R.dimen.status_bar_mobile_container_margin_end, initialMarginEnd + 10)
+            view!!.onConfigurationChanged(Configuration())
+        }
 
         assertThat(group.marginStart).isEqualTo(initialMarginStart + 10)
         assertThat(group.marginEnd).isEqualTo(initialMarginEnd + 10)
@@ -318,53 +374,25 @@ class ModernStatusBarMobileViewTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(NewStatusBarIcons.FLAG_NAME)
-    @DisableFlags(Flags.FLAG_FIX_SHADE_HEADER_WRONG_ICON_SIZE)
-    fun onConfigurationChanged_flagOff_doesNotUpdateGroupMargins() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        val group = view.getGroupView()
-        val initialMarginStart = group.marginStart
-        val initialMarginEnd = group.marginEnd
-
-        overrideResource(R.dimen.status_bar_mobile_container_margin_start, initialMarginStart + 10)
-        overrideResource(R.dimen.status_bar_mobile_container_margin_end, initialMarginEnd + 10)
-        view.onConfigurationChanged(Configuration())
-
-        assertThat(group.marginStart).isEqualTo(initialMarginStart)
-        assertThat(group.marginEnd).isEqualTo(initialMarginEnd)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_FIX_SHADE_HEADER_WRONG_ICON_SIZE, NewStatusBarIcons.FLAG_NAME)
-    fun onConfigurationChanged_flagOn_updatesSignalHeight() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        val signal = view.requireViewById<View>(R.id.mobile_signal)
+    fun onConfigurationChanged_updatesSignalHeight() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+        }
+        val signal = view!!.requireViewById<View>(R.id.mobile_signal)
         val initialHeight = signal.marginStart
 
-        overrideResource(R.dimen.status_bar_mobile_signal_size_updated, initialHeight + 10)
-
-        view.onConfigurationChanged(Configuration())
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            overrideResource(R.dimen.status_bar_mobile_signal_size_updated, initialHeight + 10)
+            view!!.onConfigurationChanged(Configuration())
+        }
 
         assertThat(signal.layoutParams.height).isEqualTo(initialHeight + 10)
-    }
-
-    @Test
-    @EnableFlags(NewStatusBarIcons.FLAG_NAME)
-    @DisableFlags(Flags.FLAG_FIX_SHADE_HEADER_WRONG_ICON_SIZE)
-    fun onConfigurationChanged_flagOff_updatesSignalHeight() {
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        val group = view.getGroupView()
-        val initialMarginStart = group.marginStart
-        val initialMarginEnd = group.marginEnd
-
-        overrideResource(R.dimen.status_bar_mobile_container_margin_start, initialMarginStart + 10)
-        overrideResource(R.dimen.status_bar_mobile_container_margin_end, initialMarginEnd + 10)
-        view.onConfigurationChanged(Configuration())
-
-        assertThat(group.marginStart).isEqualTo(initialMarginStart)
-        assertThat(group.marginEnd).isEqualTo(initialMarginEnd)
     }
 
     @Test
@@ -373,21 +401,28 @@ class ModernStatusBarMobileViewTest : SysuiTestCase() {
         interactor.showSliceAttribution.value = true
         createViewModel()
 
-        val view =
-            ModernStatusBarMobileView.constructAndBind(context, viewLogger, SLOT_NAME, viewModel)
-        ViewUtils.attachView(view)
-        testableLooper.processAllMessages()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view =
+                ModernStatusBarMobileView.constructAndBind(
+                    context,
+                    viewLogger,
+                    SLOT_NAME,
+                    viewModel,
+                )
+        }
+        blockUntilAttached(view!!)
+        waitForIdleSync()
 
         val color = 0x23456789
         val contrast = 0x12344321
-        view.setStaticDrawableColor(color, contrast)
 
-        testableLooper.processAllMessages()
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            view!!.setStaticDrawableColor(color, contrast)
+        }
+        waitForIdleSync()
 
-        assertThat(view.getNetTypeContainer().backgroundTintList).isEqualTo(color.colorState())
-        assertThat(view.getNetTypeView().imageTintList).isEqualTo(contrast.colorState())
-
-        ViewUtils.detachView(view)
+        assertThat(view!!.getNetTypeContainer().backgroundTintList).isEqualTo(color.colorState())
+        assertThat(view!!.getNetTypeView().imageTintList).isEqualTo(contrast.colorState())
     }
 
     private fun View.getGroupView(): View {
@@ -422,6 +457,39 @@ class ModernStatusBarMobileViewTest : SysuiTestCase() {
                 testScope.backgroundScope,
             )
         viewModel = QsMobileIconViewModel(viewModelCommon)
+    }
+
+    /**
+     * Blocks the test thread until the view is attached.
+     *
+     * Because these tests run on the Instrumentation thread rather than the UI thread (no
+     *
+     * @RunWithLooper), we can safely block the test thread while the main looper processes the
+     *   attach callbacks triggered by ViewUtils.attachView on the UI thread.
+     *
+     * This avoids deadlocking the virtual loopers/main thread on slow emulators. See b/513716197
+     * and b/513688467.
+     */
+    private fun blockUntilAttached(view: View) {
+        val latch = CountDownLatch(1)
+        val listener =
+            object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    latch.countDown()
+                }
+
+                override fun onViewDetachedFromWindow(v: View) {}
+            }
+        view.addOnAttachStateChangeListener(listener)
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { ViewUtils.attachView(view) }
+
+        try {
+            val attached = latch.await(15, TimeUnit.SECONDS)
+            assertThat(attached).isTrue()
+        } finally {
+            view.removeOnAttachStateChangeListener(listener)
+        }
     }
 }
 

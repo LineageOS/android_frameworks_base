@@ -16,6 +16,7 @@
 
 package android.printservice;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -46,8 +47,6 @@ import java.io.IOException;
  *
  * @see PrintService
  * @see android.print.PrintManager
- *
- * @hide
  */
 @SystemApi
 public final class PrintServiceInfo implements Parcelable {
@@ -70,9 +69,8 @@ public final class PrintServiceInfo implements Parcelable {
 
     /**
      * Creates a new instance.
-     *
-     * @hide
      */
+    @Hide
     public PrintServiceInfo(Parcel parcel) {
         mId = parcel.readString();
         mIsEnabled = parcel.readByte() != 0;
@@ -89,9 +87,8 @@ public final class PrintServiceInfo implements Parcelable {
      * @param settingsActivityName Optional settings activity name.
      * @param addPrintersActivityName Optional add printers activity name.
      * @param advancedPrintOptionsActivityName Optional advanced print options activity.
-     *
-     * @hide
      */
+    @Hide
     public PrintServiceInfo(ResolveInfo resolveInfo, String settingsActivityName,
             String addPrintersActivityName, String advancedPrintOptionsActivityName) {
         mId = new ComponentName(resolveInfo.serviceInfo.packageName,
@@ -118,9 +115,8 @@ public final class PrintServiceInfo implements Parcelable {
      * @param context Context for accessing resources.
      * @param resolveInfo The service resolve info.
      * @return The created instance.
-     *
-     * @hide
      */
+    @Hide
     public static PrintServiceInfo create(Context context, ResolveInfo resolveInfo) {
         String settingsActivityName = null;
         String addPrintersActivityName = null;
@@ -184,9 +180,8 @@ public final class PrintServiceInfo implements Parcelable {
      * </p>
      *
      * @return The id.
-     *
-     * @hide
      */
+    @Hide
     public String getId() {
         return mId;
     }
@@ -195,9 +190,8 @@ public final class PrintServiceInfo implements Parcelable {
      * If the service was enabled when it was read from the system.
      *
      * @return The id.
-     *
-     * @hide
      */
+    @Hide
     public boolean isEnabled() {
         return mIsEnabled;
     }
@@ -206,9 +200,8 @@ public final class PrintServiceInfo implements Parcelable {
      * Mark a service as enabled or not
      *
      * @param isEnabled If the service should be marked as enabled.
-     *
-     * @hide
      */
+    @Hide
     public void setIsEnabled(boolean isEnabled) {
         mIsEnabled = isEnabled;
     }
@@ -217,9 +210,8 @@ public final class PrintServiceInfo implements Parcelable {
      * The service {@link ResolveInfo}.
      *
      * @return The info.
-     *
-     * @hide
      */
+    @Hide
     public ResolveInfo getResolveInfo() {
         return mResolveInfo;
     }
@@ -232,9 +224,8 @@ public final class PrintServiceInfo implements Parcelable {
      * </p>
      *
      * @return The settings activity name.
-     *
-     * @hide
      */
+    @Hide
     public String getSettingsActivityName() {
         return mSettingsActivityName;
     }
@@ -247,9 +238,8 @@ public final class PrintServiceInfo implements Parcelable {
      * </p>
      *
      * @return The add printers activity name.
-     *
-     * @hide
      */
+    @Hide
     public String getAddPrintersActivityName() {
         return mAddPrintersActivityName;
     }
@@ -262,9 +252,8 @@ public final class PrintServiceInfo implements Parcelable {
      * </p>
      *
      * @return The advanced print options activity name.
-     *
-     * @hide
      */
+    @Hide
     public String getAdvancedOptionsActivityName() {
         return mAdvancedPrintOptionsActivityName;
     }

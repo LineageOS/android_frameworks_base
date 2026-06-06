@@ -15,12 +15,15 @@
  */
 
 #include "androidfw/AssetManager2.h"
-#include "androidfw/AssetManager.h"
+
+#include <android_content_res.h>
 
 #include "TestHelpers.h"
 #include "android-base/file.h"
 #include "android-base/logging.h"
+#include "androidfw/AssetManager.h"
 #include "androidfw/ResourceUtils.h"
+#include "androidfw/Util.h"
 #include "data/appaslib/R.h"
 #include "data/basic/R.h"
 #include "data/flagged/R.h"
@@ -84,14 +87,18 @@ class AssetManager2Test : public ::testing::Test {
     app_assets_ = ApkAssets::Load("app/app.apk");
     ASSERT_THAT(app_assets_, NotNull());
 
-    overlay_assets_ = ApkAssets::LoadOverlay("overlay/overlay.idmap");
+    overlay_assets_ = ApkAssets::LoadOverlay("overlay/overlay.idmap", nullptr);
     ASSERT_NE(nullptr, overlay_assets_);
 
     overlayable_assets_ = ApkAssets::Load("overlayable/overlayable.apk");
     ASSERT_THAT(overlayable_assets_, NotNull());
 
+    overlayable_system_assets_ =
+        ApkAssets::Load("overlayable/overlayable.apk", nullptr, PROPERTY_SYSTEM);
+    ASSERT_THAT(overlayable_system_assets_, NotNull());
+
     flagged_assets_ = ApkAssets::Load("flagged/flagged.apk");
-    ASSERT_THAT(app_assets_, NotNull());
+    ASSERT_THAT(flagged_assets_, NotNull());
 
     chdir(original_path.c_str());
   }
@@ -110,6 +117,7 @@ class AssetManager2Test : public ::testing::Test {
   AssetManager2::ApkAssetsPtr app_assets_;
   AssetManager2::ApkAssetsPtr overlay_assets_;
   AssetManager2::ApkAssetsPtr overlayable_assets_;
+  AssetManager2::ApkAssetsPtr overlayable_system_assets_;
   AssetManager2::ApkAssetsPtr flagged_assets_;
 };
 
@@ -643,6 +651,19 @@ TEST_F(AssetManager2Test, GetResourceLocales) {
   EXPECT_GT(locales.count("fr"), 0u);
 }
 
+TEST_F(AssetManager2Test, GetResourceLocalesSystemOverlay) {
+  AssetManager2 assetmanager;
+  // overlay_assets_ doesn't have the system flag set, testing the non-system overlay for system
+  // assets case.
+  assetmanager.SetApkAssets({overlayable_system_assets_, basic_de_fr_assets_, overlay_assets_});
+
+  auto locales = assetmanager.GetResourceLocales(true /*exclude_system*/);
+  // We expect only the de and fr locales from basic_de_fr assets.
+  EXPECT_EQ(2u, locales.size());
+  EXPECT_TRUE(locales.contains("de"));
+  EXPECT_TRUE(locales.contains("fr"));
+}
+
 TEST_F(AssetManager2Test, GetResourceId) {
   AssetManager2 assetmanager;
   assetmanager.SetApkAssets({basic_assets_});
@@ -865,10 +886,191 @@ TEST_F(AssetManager2Test, GetApkAssets) {
 
 TEST_F(AssetManager2Test, GetFlaggedAssets) {
   AssetManager2 assetmanager;
-  assetmanager.SetApkAssets({flagged_assets_});
+  assetmanager.SetApkAssets({basic_assets_, flagged_assets_});
   auto value = assetmanager.GetResource(flagged::R::xml::flagged, false, 0);
   ASSERT_TRUE(value.has_value());
   EXPECT_TRUE(value->entry_flags & ResTable_entry::FLAG_USES_FEATURE_FLAGS);
+}
+
+TEST_F(AssetManager2Test, GetBagFlaggedStyleElements) {
+  AssetManager2 assetmanager;
+  assetmanager.SetApkAssets({basic_assets_, flagged_assets_});
+
+  auto bag = assetmanager.GetBag(flagged::R::style::flagged_style);
+  ASSERT_TRUE(bag.has_value());
+
+  const bool flags_enabled = android_content_res_bag_readwrite_flags();
+  if (flags_enabled) {
+    ASSERT_EQ(2u, (*bag)->entry_count);
+    EXPECT_EQ(0x7f010000, (*bag)->entries[0].key);
+    EXPECT_EQ(111u, (*bag)->entries[0].value.data);
+    EXPECT_EQ(0x7f010001, (*bag)->entries[1].key);
+    EXPECT_EQ(222u, (*bag)->entries[1].value.data);
+  } else {
+    ASSERT_EQ(1u, (*bag)->entry_count);
+    EXPECT_EQ(0x7f010000, (*bag)->entries[0].key);
+    EXPECT_EQ(111u, (*bag)->entries[0].value.data);
+  }
+}
+
+class StringAsset : public Asset {
+ public:
+  explicit StringAsset(std::string data) : data_(std::move(data)), offset_(0) {
+    setAssetSource(String8("StringAsset"));
+  }
+
+  ssize_t read(void* buf, size_t count) override {
+    if (offset_ >= data_.size()) return 0;
+    size_t to_read = std::min(count, data_.size() - offset_);
+    std::memcpy(buf, data_.data() + offset_, to_read);
+    offset_ += to_read;
+    return to_read;
+  }
+
+  off64_t seek(off64_t offset, int whence) override {
+    off64_t new_offset = handleSeek(offset, whence, offset_, data_.size());
+    if (new_offset == -1) return -1;
+    offset_ = new_offset;
+    return offset_;
+  }
+
+  void close() override {
+  }
+
+  const void* getBuffer(bool /* aligned */) override {
+    return data_.data();
+  }
+
+  incfs::map_ptr<void> getIncFsBuffer(bool /* aligned */) override {
+    return data_.data();
+  }
+
+  off64_t getLength() const override {
+    return data_.size();
+  }
+
+  off64_t getRemainingLength() const override {
+    return data_.size() - offset_;
+  }
+
+  int openFileDescriptor(off64_t* /* outStart */, off64_t* /* outLength */) const override {
+    return -1;
+  }
+
+ private:
+  std::string data_;
+  size_t offset_;
+};
+
+TEST_F(AssetManager2Test, GetBagMalformedLargeCountDoesNotCrash) {
+  std::string contents;
+  ASSERT_TRUE(ReadFileFromZipToString(GetTestDataPath() + "/styles/styles.apk", "resources.arsc",
+                                      &contents));
+
+  // Load the original LoadedArsc to find the memory offset of StyleOne's entry.
+  auto original_arsc =
+      LoadedArsc::Load(reinterpret_cast<const void*>(contents.data()), contents.length());
+  ASSERT_NE(nullptr, original_arsc);
+
+  const LoadedPackage* package = original_arsc->GetPackageById(0x7f);
+  ASSERT_NE(nullptr, package);
+
+  const uint8_t type_index = 0x02 - 1;  // type_id of style is 2
+  const uint16_t entry_index = 0x0000;  // StyleOne is the first entry
+
+  const TypeSpec* type_spec = package->GetTypeSpecByTypeIndex(type_index);
+  ASSERT_NE(nullptr, type_spec);
+  ASSERT_GE(type_spec->type_entries.size(), 1u);
+
+  auto type_chunk = type_spec->type_entries[0].type;
+  auto entry_ptr = LoadedPackage::GetEntry(type_chunk, entry_index);
+  ASSERT_TRUE(entry_ptr.has_value());
+
+  // Cast to non-const pointer to patch the in-memory string
+  uint8_t* writable_ptr =
+      const_cast<uint8_t*>(reinterpret_cast<const uint8_t*>(entry_ptr.value().unsafe_ptr()));
+  ResTable_map_entry* map_entry = reinterpret_cast<ResTable_map_entry*>(writable_ptr);
+
+  // Corrupt count to a huge value (e.g., 0xffff0000) to trigger bounds validation failure.
+  map_entry->count = dtohl(0xffff0000);
+
+  // Load the patched resources.arsc as a new ApkAssets.
+  auto asset = util::make_unique<StringAsset>(std::move(contents));
+  auto patched_assets = ApkAssets::LoadTable(std::move(asset), EmptyAssetsProvider::Create());
+  ASSERT_NE(nullptr, patched_assets);
+
+  AssetManager2 assetmanager;
+  assetmanager.SetApkAssets({patched_assets});
+
+  // StyleOne resource ID is 0x7f020000
+  auto bag = assetmanager.GetBag(0x7f020000);
+
+  // GetBag should fail gracefully instead of crashing or OOMing.
+  EXPECT_FALSE(bag.has_value());
+}
+
+TEST_F(AssetManager2Test, MergeSortedBagsTest) {
+  struct TestEntry {
+    uint32_t key;
+    int value;
+  };
+
+  // Case 1: Overlapping keys where Child (A) overrides Parent (B)
+  {
+    std::vector<TestEntry> child = {{10, 100}, {20, 200}};
+    std::vector<TestEntry> parent = {{20, 2000}, {30, 3000}};
+    std::vector<TestEntry> result;
+
+    bool sort_entries = util::MergeSortedBags<TestEntry>(
+        child.size(), parent.size(), [&](size_t idx) -> const TestEntry& { return child[idx]; },
+        [&](size_t idx) -> const TestEntry& { return parent[idx]; },
+        [&](const TestEntry& entry) { result.push_back(entry); });
+
+    EXPECT_FALSE(sort_entries);
+    ASSERT_EQ(3u, result.size());
+    EXPECT_EQ(10u, result[0].key);
+    EXPECT_EQ(100, result[0].value);
+
+    // Key 20 must be overridden by child
+    EXPECT_EQ(20u, result[1].key);
+    EXPECT_EQ(200, result[1].value);
+
+    EXPECT_EQ(30u, result[2].key);
+    EXPECT_EQ(3000, result[2].value);
+  }
+
+  // Case 2: Distinct non-overlapping keys
+  {
+    std::vector<TestEntry> child = {{10, 100}, {30, 300}};
+    std::vector<TestEntry> parent = {{20, 200}, {40, 400}};
+    std::vector<TestEntry> result;
+
+    bool sort_entries = util::MergeSortedBags<TestEntry>(
+        child.size(), parent.size(), [&](size_t idx) -> const TestEntry& { return child[idx]; },
+        [&](size_t idx) -> const TestEntry& { return parent[idx]; },
+        [&](const TestEntry& entry) { result.push_back(entry); });
+
+    EXPECT_FALSE(sort_entries);
+    ASSERT_EQ(4u, result.size());
+    EXPECT_EQ(10u, result[0].key);
+    EXPECT_EQ(20u, result[1].key);
+    EXPECT_EQ(30u, result[2].key);
+    EXPECT_EQ(40u, result[3].key);
+  }
+
+  // Case 3: Out of order child triggers sorting flag
+  {
+    std::vector<TestEntry> child = {{30, 300}, {10, 100}};
+    std::vector<TestEntry> parent = {{20, 200}};
+    std::vector<TestEntry> result;
+
+    bool sort_entries = util::MergeSortedBags<TestEntry>(
+        child.size(), parent.size(), [&](size_t idx) -> const TestEntry& { return child[idx]; },
+        [&](size_t idx) -> const TestEntry& { return parent[idx]; },
+        [&](const TestEntry& entry) { result.push_back(entry); });
+
+    EXPECT_TRUE(sort_entries);
+  }
 }
 
 }  // namespace android

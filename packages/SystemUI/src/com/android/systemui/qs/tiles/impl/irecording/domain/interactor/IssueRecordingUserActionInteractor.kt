@@ -22,9 +22,12 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.util.Log
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.Flags
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
+import com.android.systemui.animation.TransitionAnimator
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.qs.pipeline.domain.interactor.PanelInteractor
@@ -34,8 +37,9 @@ import com.android.systemui.qs.tiles.base.domain.interactor.QSTileUserActionInte
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInput
 import com.android.systemui.qs.tiles.base.shared.model.QSTileUserAction
 import com.android.systemui.qs.tiles.impl.irecording.data.model.IssueRecordingModel
-import com.android.systemui.recordissue.IssueRecordingService.Companion.getStartIntent
-import com.android.systemui.recordissue.IssueRecordingService.Companion.getStopIntent
+import com.android.systemui.recordissue.IssueRecordingService
+import com.android.systemui.recordissue.IssueRecordingServiceConnection
+import com.android.systemui.recordissue.IssueRecordingServiceLegacy
 import com.android.systemui.recordissue.IssueRecordingState
 import com.android.systemui.recordissue.RecordIssueDialogDelegate
 import com.android.systemui.recordissue.RecordIssueModule.Companion.TILE_SPEC
@@ -46,12 +50,15 @@ import com.android.systemui.statusbar.phone.KeyguardDismissUtil
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class IssueRecordingUserActionInteractor
 @Inject
 constructor(
     @Main private val mainCoroutineContext: CoroutineContext,
+    @Application private val applicationScope: CoroutineScope,
     private val state: IssueRecordingState,
     private val keyguardDismissUtil: KeyguardDismissUtil,
     private val keyguardStateController: KeyguardStateController,
@@ -60,7 +67,20 @@ constructor(
     private val userContextProvider: UserContextProvider,
     private val delegateFactory: RecordIssueDialogDelegate.Factory,
     private val screenRecordUxController: ScreenRecordUxController,
+    irsConnProvider: IssueRecordingServiceConnection.Provider,
 ) : QSTileUserActionInteractor<IssueRecordingModel> {
+
+    private val irsConnection: IssueRecordingServiceConnection = irsConnProvider.create()
+
+    init {
+        applicationScope.launch {
+            state.isRecordingFlow.collect { isRecording ->
+                if (!isRecording) {
+                    irsConnection.doUnBind()
+                }
+            }
+        }
+    }
 
     override suspend fun handleInput(input: QSTileInput<IssueRecordingModel>) {
         if (input.action is QSTileUserAction.Click) {
@@ -75,6 +95,8 @@ constructor(
     }
 
     private fun showPrompt(expandable: Expandable?) {
+        irsConnection.doBind()
+
         val dialog: AlertDialog =
             delegateFactory
                 .create {
@@ -92,7 +114,17 @@ constructor(
                         .dialogTransitionController(
                             DialogCuj(InteractionJankMonitor.CUJ_SHADE_DIALOG_OPEN, TILE_SPEC)
                         )
-                        ?.let { dialogTransitionAnimator.show(dialog, it) } ?: dialog.show()
+                        ?.let {
+                            if (TransitionAnimator.dynamicTargetResolutionEnabled()) {
+                                dialogTransitionAnimator.show(
+                                    dialog,
+                                    expandable::dialogTransitionController,
+                                    it.cuj,
+                                )
+                            } else {
+                                dialogTransitionAnimator.show(dialog, it)
+                            }
+                        } ?: dialog.show()
                 } else {
                     dialog.show()
                 }
@@ -110,19 +142,39 @@ constructor(
         )
 
     private fun sendStopIntent() {
-        pendingServiceIntent(getStopIntent(userContextProvider.userContext))
+        val intent =
+            if (Flags.issueRecordingUseScreenRecordingService()) {
+                Log.d(TAG, "Sending stop intent for IssueRecordingService.")
+                IssueRecordingService.Companion.getStopIntent(userContextProvider.userContext)
+            } else {
+                Log.d(TAG, "Sending stop intent for IssueRecordingServiceLegacy.")
+                IssueRecordingServiceLegacy.Companion.getStopIntent(userContextProvider.userContext)
+            }
+
+        pendingServiceIntent(intent)
             .send(BroadcastOptions.makeBasic().apply { isInteractive = true }.toBundle())
     }
 
     private fun sendStartIntent() {
-        pendingServiceIntent(
-                getStartIntent(
+        val intent =
+            if (Flags.issueRecordingUseScreenRecordingService()) {
+                Log.d(TAG, "Sending start intent for IssueRecordingService.")
+                IssueRecordingService.Companion.getStartIntent(
                     userContextProvider.userContext,
                     state.traceConfig,
                     state.recordScreen,
                     state.takeBugreport,
                 )
-            )
+            } else {
+                Log.d(TAG, "Sending start intent for IssueRecordingServiceLegacy.")
+                IssueRecordingServiceLegacy.Companion.getStartIntent(
+                    userContextProvider.userContext,
+                    state.traceConfig,
+                    state.recordScreen,
+                    state.takeBugreport,
+                )
+            }
+        pendingServiceIntent(intent)
             .send(BroadcastOptions.makeBasic().apply { isInteractive = true }.toBundle())
     }
 
@@ -135,6 +187,6 @@ constructor(
         )
 
     companion object {
-        private const val TAG = "IssueRecordingUserActionInteractor"
+        private const val TAG = "IRUserActionInteractor"
     }
 }

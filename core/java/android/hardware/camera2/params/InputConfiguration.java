@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.params;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.ImageFormat.Format;
@@ -97,9 +98,7 @@ public final class InputConfiguration {
         mIsMultiResolution = true;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public InputConfiguration(int width, int height, int format, boolean isMultiResolution) {
         mWidth = width;
         mHeight = height;

@@ -28,7 +28,14 @@
 #include <mutex>
 #include <optional>
 
-#ifdef __ANDROID__ // Layoutlib does not support hardware acceleration
+#ifdef __ANDROID__  // Layoutlib does not support hardware acceleration
+
+#define HAS_OOPR_INCLUDE __has_include(<android/ipcrenderbuffer/OoprClient.h>)
+
+#if HAS_OOPR_INCLUDE
+#include <android/ipcrenderbuffer/OoprClient.h>
+#endif
+
 #include <android/hardware_buffer.h>
 #endif
 
@@ -51,6 +58,7 @@ enum class BitmapPalette {
     Dark,
     Colorful,
     Barcode,
+    GrayScale,
 };
 
 namespace uirenderer {
@@ -115,8 +123,11 @@ public:
         return mId;
     }
 
-    uint64_t getSourceId() const { return mSourceId; }
-    void setSourceId(uint64_t sourceId) { mSourceId = sourceId; }
+#if HAS_OOPR_INCLUDE
+    OoprNodeHandle getOoprNodeHandle() const {
+        return OoprNodeHandle{.id = mId, .kind = kOoprNodeKind_HwuiBitmap};
+    }
+#endif
 
     void getSkBitmap(SkBitmap* outBitmap);
 
@@ -250,8 +261,6 @@ private:
     sk_sp<SkImage> mImage;  // Cache is used only for HW Bitmaps with Skia pipeline.
 
     uint64_t mId;                // unique ID for this bitmap
-    // source Id where this bitmap is orignated from
-    uint64_t mSourceId = -1;
     static uint64_t getId(PixelStorageType type);
 
     // for tracing total number and memory usage of bitmaps
@@ -260,6 +269,8 @@ private:
     static size_t mTotalBitmapCount;
     void traceBitmapCreate();
     void traceBitmapDelete();
+
+    void initOoprNode();
 };
 
 }  // namespace android

@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.AsyncTask;
 import android.os.Handler;
@@ -143,7 +144,7 @@ public abstract class AsyncTaskLoader<D> extends Loader<D> {
         this(context, AsyncTask.THREAD_POOL_EXECUTOR);
     }
 
-    /** {@hide} */
+    @Hide
     public AsyncTaskLoader(Context context, Executor executor) {
         super(context);
         mExecutor = executor;
@@ -353,9 +354,8 @@ public abstract class AsyncTaskLoader<D> extends Loader<D> {
      * thread would cause a deadlock.
      * <p>
      * Use for testing only.  <b>Never</b> call this from a UI thread.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void waitForLoader() {
         LoadTask task = mTask;

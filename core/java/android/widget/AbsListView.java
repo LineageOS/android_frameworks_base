@@ -16,12 +16,13 @@
 
 package android.widget;
 
-import static android.view.flags.Flags.enableScrollFeedbackForTouch;
 import static android.view.flags.Flags.scrollFeedbackApi;
 import static android.view.flags.Flags.viewVelocityApi;
 
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.app.ActivityThread;
@@ -97,7 +98,6 @@ import android.view.inputmethod.InputMethodManager;
 import android.view.inputmethod.SurroundingText;
 import android.view.inspector.InspectableProperty;
 import android.view.inspector.InspectableProperty.EnumEntry;
-import android.widget.RemoteViews.InteractionHandler;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
@@ -123,8 +123,7 @@ import java.util.List;
  */
 public abstract class AbsListView extends AdapterView<ListAdapter> implements TextWatcher,
         ViewTreeObserver.OnGlobalLayoutListener, Filter.FilterListener,
-        ViewTreeObserver.OnTouchModeChangeListener,
-        RemoteViewsAdapter.RemoteAdapterConnectionCallback {
+        ViewTreeObserver.OnTouchModeChangeListener {
 
     @SuppressWarnings("UnusedDeclaration")
     private static final String TAG = "AbsListView";
@@ -319,11 +318,6 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
     ListAdapter mAdapter;
 
     /**
-     * The remote adapter containing the data to be displayed by this view to be set
-     */
-    private RemoteViewsAdapter mRemoteAdapter;
-
-    /**
      * If mAdapter != null, whenever this is true the adapter has stable IDs.
      */
     boolean mAdapterHasStableIds;
@@ -495,6 +489,11 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
     boolean mScrollingCacheEnabled;
 
     /**
+     * Whether this view should respond to system-level scroll-to-top commands.
+     */
+    private boolean mScrollToTopEnabled = true;
+
+    /**
      * Whether or not to enable the fast scroll feature on this list
      */
     boolean mFastScrollEnabled;
@@ -509,6 +508,14 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123769353)
     private OnScrollListener mOnScrollListener;
+
+    /**
+     * Optional callback to notify client when scroll state has changed. This is used internally
+     * to track state changes for Jank metrics. A separate OnScrollListener is used in order to
+     * avoid overwriting any existing OnScrollListener apps may have set.
+     */
+    @UnsupportedAppUsage
+    private OnScrollListener mOnScrollStateChangeListener;
 
     /**
      * Keeps track of our accessory window
@@ -654,6 +661,12 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
     private int mLastScrollState = OnScrollListener.SCROLL_STATE_IDLE;
 
     /**
+     * The last scroll state reported to {@link #mOnScrollStateChangeListener}, used for internal
+     * tracking of scroll state changes.
+     */
+    private int mPreviousOnScrollListenerState = OnScrollListener.SCROLL_STATE_IDLE;
+
+    /**
      * Indicates that reporting positions of child views to content capture is enabled via
      * DeviceConfig.
      */
@@ -751,8 +764,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
      *
      * Even though this field is practically final, we cannot make it final because there are apps
      * setting it via reflection and they need to keep working until they target Q.
-     * @hide
      */
+    @Hide
     @NonNull
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123769408)
     @VisibleForTesting
@@ -763,8 +776,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
      *
      * Even though this field is practically final, we cannot make it final because there are apps
      * setting it via reflection and they need to keep working until they target Q.
-     * @hide
      */
+    @Hide
     @NonNull
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123768444)
     @VisibleForTesting
@@ -992,6 +1005,11 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
                 R.styleable.AbsListView_fastScrollStyle, 0));
         setFastScrollAlwaysVisible(a.getBoolean(
                 R.styleable.AbsListView_fastScrollAlwaysVisible, false));
+
+        if (android.view.flags.Flags.scrollToTop()) {
+            setScrollToTopEnabled(a.getBoolean(
+                    com.android.internal.R.styleable.AbsListView_isScrollToTopEnabled, true));
+        }
 
         a.recycle();
 
@@ -1541,8 +1559,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
 
     /**
      * If fast scroll is enabled, then don't draw the vertical scrollbar.
-     * @hide
      */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected boolean isVerticalScrollBarHidden() {
@@ -1585,6 +1603,51 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
     }
 
     /**
+     * Sets whether this AbsListView should consume system-level scroll-to-top events.
+     * <p>
+     * When set to true (default), this view will scroll to the top when a system trigger
+     * (e.g., status bar tap) occurs, provided the view is visible, and currently scrolled down.
+     *
+     * @param enabled true to enable scroll-to-top behavior, false to disable.
+     */
+    @FlaggedApi(android.view.flags.Flags.FLAG_SCROLL_TO_TOP)
+    public void setScrollToTopEnabled(boolean enabled) {
+        mScrollToTopEnabled = enabled;
+    }
+
+    /**
+     * Indicates whether this AbsListView allows system-level scroll-to-top event consumption.
+     *
+     * @return True if scroll-to-top consumption is enabled, false otherwise.
+     */
+    @FlaggedApi(android.view.flags.Flags.FLAG_SCROLL_TO_TOP)
+    public boolean isScrollToTopEnabled() {
+        return mScrollToTopEnabled;
+    }
+
+    /**
+     * Called when a scroll-to-top command is received.
+     *
+     * @param x the x coordinate of the triggering event.
+     * @return true if the event was consumed and the view was scrolled to top.
+     */
+    @Override
+    @FlaggedApi(android.view.flags.Flags.FLAG_SCROLL_TO_TOP)
+    public boolean onScrollToTop(int x) {
+        if (!mScrollToTopEnabled) {
+            return false;
+        }
+        final View firstChild = getChildAt(0);
+        final boolean isAlreadyAtTop = (getFirstVisiblePosition() == 0 && firstChild != null
+                && firstChild.getTop() >= mListPadding.top);
+        if (!isAlreadyAtTop) {
+            smoothScrollToPosition(0);
+            return true;
+        }
+        return super.onScrollToTop(x);
+    }
+
+    /**
      * Set the listener that will receive notifications every time the list scrolls.
      *
      * @param l the scroll listener
@@ -1610,6 +1673,14 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
     }
 
     /**
+     * Set the listener that will receive notifications only when scroll state changes.
+     */
+    @Hide
+    protected void setOnScrollStateChangeListener(OnScrollListener listener) {
+        mOnScrollStateChangeListener = listener;
+    }
+
+    /**
      * A TYPE_VIEW_SCROLLED event should be sent whenever a scroll happens, even if the
      * mFirstPosition and the child count have not changed.
      */
@@ -1619,7 +1690,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         return AbsListView.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
@@ -1655,7 +1726,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean performAccessibilityActionInternal(int action, Bundle arguments) {
         if (super.performAccessibilityActionInternal(action, arguments)) {
@@ -1981,11 +2052,6 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
             ss.checkIdState = idState;
         }
         ss.checkedItemCount = mCheckedItemCount;
-
-        if (mRemoteAdapter != null) {
-            mRemoteAdapter.saveRemoteViewsCache();
-        }
-
         return ss;
     }
 
@@ -2284,9 +2350,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         mInLayout = false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected boolean setFrame(int left, int top, int right, int bottom) {
         final boolean changed = super.setFrame(left, top, right, bottom);
@@ -2814,9 +2878,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         return (mGroupFlags & CLIP_TO_PADDING_MASK) == CLIP_TO_PADDING_MASK ? 0 : mPaddingBottom;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void internalSetPadding(int left, int top, int right, int bottom) {
         super.internalSetPadding(left, top, right, bottom);
@@ -2893,9 +2955,6 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public final boolean shouldDrawSelector() {
         return !mSelectorRect.isEmpty();
@@ -3741,7 +3800,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
                     atEdge = trackMotionScroll(deltaY, incrementalDeltaY);
 
                     // TODO: b/360198915 - Add unit testing for using ScrollFeedbackProvider
-                    if (vtev != null && enableScrollFeedbackForTouch()) {
+                    if (vtev != null) {
                         initHapticScrollFeedbackProviderIfNotExists();
                         mHapticScrollFeedbackProvider.onScrollProgress(
                                 vtev.getDeviceId(), vtev.getSource(), MotionEvent.AXIS_Y,
@@ -3783,7 +3842,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
                                     mTouchMode = TOUCH_MODE_OVERSCROLL;
                                 }
 
-                                if (vtev != null && enableScrollFeedbackForTouch()) {
+                                if (vtev != null) {
                                     initHapticScrollFeedbackProviderIfNotExists();
                                     mHapticScrollFeedbackProvider.onScrollLimit(
                                             vtev.getDeviceId(), vtev.getSource(),
@@ -3968,7 +4027,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean handleScrollBarDragging(MotionEvent event) {
         // Doesn't support normal scroll bar dragging. Use FastScroller.
@@ -4916,6 +4975,11 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
                 mLastScrollState = newState;
                 mOnScrollListener.onScrollStateChanged(this, newState);
             }
+        }
+
+        if (newState != mPreviousOnScrollListenerState && mOnScrollStateChangeListener != null) {
+            mPreviousOnScrollListenerState = newState;
+            mOnScrollStateChangeListener.onScrollStateChanged(this, newState);
         }
 
         // When scrolling, we want to report changes in the active children to Content Capture,
@@ -6713,59 +6777,16 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
 
     /**
      * Sets up this AbsListView to use a remote views adapter which connects to a RemoteViewsService
-     * through the specified intent.
+     * through the specified intent. RemoteViews do not support intent based adapters anymore, so
+     * this method will not do anything.
      * @param intent the intent used to identify the RemoteViewsService for the adapter to connect to.
      */
-    public void setRemoteViewsAdapter(Intent intent) {
-        setRemoteViewsAdapter(intent, false);
-    }
-
-    /** @hide **/
-    public Runnable setRemoteViewsAdapterAsync(final Intent intent) {
-        return new RemoteViewsAdapter.AsyncRemoteAdapterAction(this, intent);
-    }
-
-    /** @hide **/
-    @Override
-    public void setRemoteViewsAdapter(Intent intent, boolean isAsync) {
-        // Ensure that we don't already have a RemoteViewsAdapter that is bound to an existing
-        // service handling the specified intent.
-        if (mRemoteAdapter != null) {
-            Intent.FilterComparison fcNew = new Intent.FilterComparison(intent);
-            Intent.FilterComparison fcOld = new Intent.FilterComparison(
-                    mRemoteAdapter.getRemoteViewsServiceIntent());
-            if (fcNew.equals(fcOld)) {
-                return;
-            }
-        }
-        mDeferNotifyDataSetChanged = false;
-        // Otherwise, create a new RemoteViewsAdapter for binding
-        mRemoteAdapter = new RemoteViewsAdapter(getContext(), intent, this, isAsync);
-        if (mRemoteAdapter.isDataReady()) {
-            setAdapter(mRemoteAdapter);
-        }
-    }
-
-    /**
-     * Sets up the onClickHandler to be used by the RemoteViewsAdapter when inflating RemoteViews
-     *
-     * @param handler The OnClickHandler to use when inflating RemoteViews.
-     *
-     * @hide
-     */
-    public void setRemoteViewsInteractionHandler(InteractionHandler handler) {
-        // Ensure that we don't already have a RemoteViewsAdapter that is bound to an existing
-        // service handling the specified intent.
-        if (mRemoteAdapter != null) {
-            mRemoteAdapter.setRemoteViewsInteractionHandler(handler);
-        }
-    }
+    public void setRemoteViewsAdapter(Intent intent) { }
 
     /**
      * This defers a notifyDataSetChanged on the pending RemoteViewsAdapter if it has not
      * connected yet.
      */
-    @Override
     public void deferNotifyDataSetChanged() {
         mDeferNotifyDataSetChanged = true;
     }
@@ -6773,42 +6794,19 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
     /**
      * Called back when the adapter connects to the RemoteViewsService.
      */
-    @Override
     public boolean onRemoteAdapterConnected() {
-        if (mRemoteAdapter != mAdapter) {
-            setAdapter(mRemoteAdapter);
-            if (mDeferNotifyDataSetChanged) {
-                mRemoteAdapter.notifyDataSetChanged();
-                mDeferNotifyDataSetChanged = false;
-            }
-            return false;
-        } else if (mRemoteAdapter != null) {
-            mRemoteAdapter.superNotifyDataSetChanged();
-            return true;
-        }
         return false;
     }
 
     /**
      * Called back when the adapter disconnects from the RemoteViewsService.
      */
-    @Override
     public void onRemoteAdapterDisconnected() {
         // If the remote adapter disconnects, we keep it around
         // since the currently displayed items are still cached.
         // Further, we want the service to eventually reconnect
         // when necessary, as triggered by this view requesting
         // items from the Adapter.
-    }
-
-    /**
-     * Hints the RemoteViewsAdapter, if it exists, about which views are currently
-     * being displayed by the AbsListView.
-     */
-    void setVisibleRangeHint(int start, int end) {
-        if (mRemoteAdapter != null) {
-            mRemoteAdapter.setVisibleRangeHint(start, end);
-        }
     }
 
     /**
@@ -6954,7 +6952,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
 
         ContentCaptureSession session = getContentCaptureSession();
-        if (session != null) {
+        if (session != null && session.isContentCaptureVersion1()) {
             ViewStructure structure = session.newViewStructure(this);
             onProvideContentCaptureStructure(structure, /* flags= */ 0);
             session.notifyViewAppeared(structure);
@@ -7097,8 +7095,8 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         /**
          * The position the view was removed from when pulled out of the
          * scrap heap.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         int scrappedFromPosition;
 
@@ -7127,7 +7125,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
             super(source);
         }
 
-        /** @hide */
+        @Hide
         @Override
         protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
             super.encodeProperties(encoder);
@@ -7759,7 +7757,7 @@ public abstract class AbsListView extends AdapterView<ListAdapter> implements Te
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
         super.encodeProperties(encoder);

@@ -18,13 +18,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.RedEyeFilter;
 
-/**
- * @hide
- */
+@Hide
 public class RedEyeEffect extends SingleFilterEffect {
     public RedEyeEffect(EffectContext context, String name) {
         super(context, name, RedEyeFilter.class, "image", "image");

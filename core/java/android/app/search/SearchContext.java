@@ -15,6 +15,7 @@
  */
 package android.app.search;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -30,8 +31,6 @@ import java.util.function.Consumer;
  * When {@link SearchSession} is created, {@link SearchContext} object is created
  * to pass the result types from the {@link SearchSession#query(Query, Executor, Consumer)}
  * method that the client wants.
- *
- * @hide
  */
 @SystemApi
 public final class SearchContext implements Parcelable {
@@ -91,9 +90,7 @@ public final class SearchContext implements Parcelable {
         return mPackageName;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setPackageName(@Nullable String packageName) {
         mPackageName = packageName;
     }

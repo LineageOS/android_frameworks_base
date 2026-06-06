@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.WindowingMode;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -29,13 +30,13 @@ import android.graphics.Rect;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.util.DisplayMetrics;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Stores information about a particular TaskFragment.
- * @hide
  */
 @TestApi
 public final class TaskFragmentInfo implements Parcelable {
@@ -95,16 +96,16 @@ public final class TaskFragmentInfo implements Parcelable {
     private final boolean mIsClearedForReorderActivityToFront;
 
     /**
-     * The maximum {@link android.content.pm.ActivityInfo.WindowLayout#minWidth} and
-     * {@link android.content.pm.ActivityInfo.WindowLayout#minHeight} aggregated from the
-     * TaskFragment's child activities.
+     * The maximum {@link android.content.pm.ActivityInfo.WindowLayout#getMinWidth(DisplayMetrics)}
+     * and {@link android.content.pm.ActivityInfo.WindowLayout#getMinHeight(DisplayMetrics)}
+     * aggregated from the TaskFragment's child activities.
      */
     @NonNull
     private final Point mMinimumDimensions = new Point();
 
     private final boolean mIsTopNonFishingChild;
 
-    /** @hide */
+    @Hide
     public TaskFragmentInfo(
             @NonNull IBinder fragmentToken, @NonNull WindowContainerToken token,
             @NonNull Configuration configuration, int runningActivityCount,
@@ -179,12 +180,12 @@ public final class TaskFragmentInfo implements Parcelable {
         return mIsTaskClearedForReuse;
     }
 
-    /** @hide */
+    @Hide
     public boolean isTaskFragmentClearedForPip() {
         return mIsTaskFragmentClearedForPip;
     }
 
-    /** @hide */
+    @Hide
     public boolean isClearedForReorderActivityToFront() {
         return mIsClearedForReorderActivityToFront;
     }
@@ -198,8 +199,8 @@ public final class TaskFragmentInfo implements Parcelable {
      * Returns the minimum width this TaskFragment can be resized to.
      * Client side must not {@link WindowContainerTransaction#setRelativeBounds}
      * that {@link Rect#width()} is shorter than the reported value.
-     * @hide pending unhide
      */
+    @Hide
     public int getMinimumWidth() {
         return mMinimumDimensions.x;
     }
@@ -208,8 +209,8 @@ public final class TaskFragmentInfo implements Parcelable {
      * Returns the minimum width this TaskFragment can be resized to.
      * Client side must not {@link WindowContainerTransaction#setRelativeBounds}
      * that {@link Rect#height()} is shorter than the reported value.
-     * @hide pending unhide
      */
+    @Hide
     public int getMinimumHeight() {
         return mMinimumDimensions.y;
     }
@@ -217,16 +218,15 @@ public final class TaskFragmentInfo implements Parcelable {
     /**
      * Indicates that this TaskFragment is the top non-finishing child of its parent container
      * among all Activities and TaskFragment siblings.
-     *
-     * @hide
      */
+    @Hide
     public boolean isTopNonFinishingChild() {
         return mIsTopNonFishingChild;
     }
 
     /**
      * Returns {@code true} if the parameters that are important for task fragment organizers are
-     * equal between this {@link TaskFragmentInfo} and {@param that}.
+     * equal between this {@link TaskFragmentInfo} and {@code that}.
      * Note that this method is usually called with
      * {@link com.android.server.wm.WindowOrganizerController#configurationsAreEqualForOrganizer(
      * Configuration, Configuration)} to determine if this {@link TaskFragmentInfo} should
@@ -269,7 +269,7 @@ public final class TaskFragmentInfo implements Parcelable {
         mIsTopNonFishingChild = in.readBoolean();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeStrongBinder(mFragmentToken);
@@ -319,7 +319,7 @@ public final class TaskFragmentInfo implements Parcelable {
                 + "}";
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;

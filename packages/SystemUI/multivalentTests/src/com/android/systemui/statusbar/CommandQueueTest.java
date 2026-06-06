@@ -30,6 +30,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
+import android.agenticon.AgentTaskUpdate;
 import android.content.ComponentName;
 import android.graphics.Rect;
 import android.hardware.biometrics.IBiometricSysuiReceiver;
@@ -49,6 +50,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.statusbar.DisableStates;
+import com.android.internal.statusbar.IAgentTaskCallback;
 import com.android.internal.statusbar.LetterboxDetails;
 import com.android.internal.statusbar.StatusBarIcon;
 import com.android.internal.view.AppearanceRegion;
@@ -222,7 +224,7 @@ public class CommandQueueTest extends SysuiTestCase {
     }
 
     @Test
-    public void testShowImeButton() {
+    public void testSetImeWindowStatus() {
         mCommandQueue.setImeWindowStatus(DEFAULT_DISPLAY, IME_ACTIVE,
                 BACK_DISPOSITION_ADJUST_NOTHING, true);
         waitForIdleSync();
@@ -231,9 +233,9 @@ public class CommandQueueTest extends SysuiTestCase {
     }
 
     @Test
-    public void testShowImeButtonForSecondaryDisplay() {
+    public void testSetImeWindowStatusForSecondaryDisplay() {
         // First show in default display to update the "last updated ime display"
-        testShowImeButton();
+        testSetImeWindowStatus();
 
         mCommandQueue.setImeWindowStatus(SECONDARY_DISPLAY, IME_ACTIVE,
                 BACK_DISPOSITION_ADJUST_NOTHING, true);
@@ -484,9 +486,10 @@ public class CommandQueueTest extends SysuiTestCase {
 
     @Test
     public void testOnRecentsAnimationStateChanged() {
-        mCommandQueue.onRecentsAnimationStateChanged(true);
+        int displayId = 123;
+        mCommandQueue.onRecentsAnimationStateChanged(displayId, true);
         waitForIdleSync();
-        verify(mCallbacks).onRecentsAnimationStateChanged(eq(true));
+        verify(mCallbacks).onRecentsAnimationStateChanged(eq(displayId), eq(true));
     }
 
     @Test
@@ -596,5 +599,33 @@ public class CommandQueueTest extends SysuiTestCase {
         mCommandQueue.showRearDisplayDialog(currentBaseState);
         waitForIdleSync();
         verify(mCallbacks).showRearDisplayDialog(eq(currentBaseState));
+    }
+
+    @Test
+    public void testOnDisplayInfoChanged() throws RemoteException {
+        mCommandQueue.onDisplayInfoChanged();
+        waitForIdleSync();
+        verify(mCallbacks).onDisplayInfoChanged();
+    }
+
+    @Test
+    public void testOnConfigurationChanged() throws RemoteException {
+        mCommandQueue.onConfigurationChanged();
+        waitForIdleSync();
+        verify(mCallbacks).onConfigurationChanged();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_STATUS_BAR_AGENT_ICON)
+    public void testSetAgentTask() {
+        AgentTaskUpdate update = mock(AgentTaskUpdate.class);
+        IAgentTaskCallback callback = mock(IAgentTaskCallback.class);
+        String packageName = "testPackage";
+        int userId = 1;
+
+        mCommandQueue.setAgentTask(update, callback, packageName, userId);
+        waitForIdleSync();
+
+        verify(mCallbacks).setAgentTask(eq(update), eq(callback), eq(packageName), eq(userId));
     }
 }

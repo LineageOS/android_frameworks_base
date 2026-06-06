@@ -23,7 +23,6 @@ import android.service.euicc.EuiccService.Result;
 
 /**
  * Result of a {@link EuiccService#onDownloadSubscription} operation.
- * @hide
  */
 @SystemApi
 public final class DownloadSubscriptionResult implements Parcelable {

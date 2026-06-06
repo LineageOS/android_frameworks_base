@@ -16,8 +16,10 @@
 
 package android.media.session;
 
+import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -73,14 +75,12 @@ public final class MediaSessionManager {
 
     /**
      * Used to indicate that the media key event isn't handled.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int RESULT_MEDIA_KEY_NOT_HANDLED = 0;
 
     /**
      * Used to indicate that the media key event is handled.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static final int RESULT_MEDIA_KEY_HANDLED = 1;
@@ -120,9 +120,7 @@ public final class MediaSessionManager {
     private OnVolumeKeyLongPressListenerImpl mOnVolumeKeyLongPressListener;
     private OnMediaKeyListenerImpl mOnMediaKeyListener;
 
-    /**
-     * @hide
-     */
+    @Hide
     public MediaSessionManager(Context context) {
         // Consider rewriting like DisplayManagerGlobal
         // Decide if we need context
@@ -137,22 +135,39 @@ public final class MediaSessionManager {
 
     /**
      * Create a new session in the system and get the binder for it.
+     * <p>
+     * Requires {@link android.Manifest.permission#OVERRIDE_MEDIA_SESSION_OWNER} if the
+     * {@code overridePackageName} is non-null and is different from
+     * {@link Context#getPackageName()}.
+     * </p>
      *
      * @param tag A short name for debugging purposes.
      * @param sessionInfo A bundle for additional information about this session.
+     * @param overridePackageName The package name override for the session.
      * @return The binder object from the system
-     * @hide
      */
+    @Hide
     @NonNull
-    public ISession createSession(@NonNull MediaSession.CallbackStub cbStub, @NonNull String tag,
-            @Nullable Bundle sessionInfo) {
+    @RequiresPermission(
+            value = android.Manifest.permission.OVERRIDE_MEDIA_SESSION_OWNER,
+            conditional = true)
+    public ISession createSession(
+            @NonNull MediaSession.CallbackStub cbStub,
+            @NonNull String tag,
+            @Nullable Bundle sessionInfo,
+            @Nullable String overridePackageName) {
         Objects.requireNonNull(cbStub, "cbStub shouldn't be null");
         Objects.requireNonNull(tag, "tag shouldn't be null");
         try {
-            return mService.createSession(mContext.getPackageName(), cbStub, tag, sessionInfo,
+            return mService.createSession(
+                    mContext.getPackageName(),
+                    overridePackageName,
+                    cbStub,
+                    tag,
+                    sessionInfo,
                     UserHandle.myUserId());
         } catch (RemoteException e) {
-            throw new RuntimeException(e);
+            throw e.rethrowFromSystemServer();
         }
     }
 
@@ -188,7 +203,72 @@ public final class MediaSessionManager {
      */
     public @NonNull List<MediaController> getActiveSessions(
             @Nullable ComponentName notificationListener) {
-        return getActiveSessionsForUser(notificationListener, UserHandle.myUserId());
+        return getActiveControllersForUser(notificationListener, UserHandle.myUserId());
+    }
+
+    /**
+     * Get a list of {@link MediaSession.Token} for all active sessions for the {@code packageName}.
+     * The tokens will be provided in priority order with the most important controller at index 0.
+     *
+     * <p>
+     * If the {@code packageName} is provided and is different from {@link
+     * Context#getPackageName()}, this requires the {@link
+     * android.Manifest.permission#MEDIA_CONTENT_CONTROL} permission be held by the calling app.
+     * </p>
+     *
+     * @param packageName Package name of the application for which tokens should be fetched.
+     * @return A list of {@link MediaSession.Token} for active sessions of the calling application.
+     */
+    @FlaggedApi(Flags.FLAG_FETCH_MEDIA_CONTROLLERS_FOR_APP)
+    @RequiresPermission(value = Manifest.permission.MEDIA_CONTENT_CONTROL, conditional = true)
+    public @NonNull List<MediaSession.Token> getActiveSessionsForPackage(
+            @NonNull String packageName) {
+        Objects.requireNonNull(packageName, "packageName shouldn't be null");
+        List<MediaSession.Token> activeSessions = new ArrayList<>();
+        try {
+            activeSessions =
+                    getActiveSessionsForUser(
+                            /* notificationListener= */ null,
+                            UserHandle.myUserId(),
+                            packageName);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Failed to get active sessions for package " + packageName, e);
+            e.rethrowFromSystemServer();
+        }
+        return activeSessions;
+    }
+
+    /**
+     * Get a list of {@link MediaSession.Token} for all active sessions for the {@code packageName}.
+     * The tokens will be provided in priority order with the most important controller at index 0.
+     *
+     * <p>If the {@code packageName} is provided and is different from {@link
+     * Context#getPackageName()}, this requires the {@link
+     * android.Manifest.permission#MEDIA_CONTENT_CONTROL} permission be held by the calling app. You
+     * may also retrieve this list if your app is an enabled notification listener using the {@link
+     * NotificationListenerService} APIs, in which case you must pass the {@link ComponentName} of
+     * your enabled listener. If none of them applies, it will throw a {@link SecurityException}.
+     * </p>
+     *
+     * @param packageName Package name of the application for which tokens should be fetched.
+     * @param notificationListener The enabled notification listener component. May be null.
+     * @return A list of controllers for active sessions of the calling application.
+     */
+    @FlaggedApi(Flags.FLAG_FETCH_MEDIA_CONTROLLERS_FOR_APP)
+    @RequiresPermission(value = Manifest.permission.MEDIA_CONTENT_CONTROL, conditional = true)
+    public @NonNull List<MediaSession.Token> getActiveSessionsForPackage(
+            @NonNull String packageName, @Nullable ComponentName notificationListener) {
+        Objects.requireNonNull(packageName, "packageName shouldn't be null");
+        List<MediaSession.Token> activeSessions = new ArrayList<>();
+        try {
+            activeSessions =
+                    getActiveSessionsForUser(
+                            notificationListener, UserHandle.myUserId(), packageName);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Failed to get active sessions for package " + packageName, e);
+            e.rethrowFromSystemServer();
+        }
+        return activeSessions;
     }
 
     /**
@@ -252,22 +332,30 @@ public final class MediaSessionManager {
      * @param notificationListener The enabled notification listener component. May be null.
      * @param userHandle The user handle to fetch sessions for.
      * @return A list of controllers for active sessions.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("UserHandle")
     public @NonNull List<MediaController> getActiveSessionsForUser(
             @Nullable ComponentName notificationListener, @NonNull UserHandle userHandle) {
         Objects.requireNonNull(userHandle, "userHandle shouldn't be null");
-        return getActiveSessionsForUser(notificationListener, userHandle.getIdentifier());
+        return getActiveControllersForUser(notificationListener, userHandle.getIdentifier());
     }
 
-    private List<MediaController> getActiveSessionsForUser(ComponentName notificationListener,
-            int userId) {
-        ArrayList<MediaController> controllers = new ArrayList<MediaController>();
+    @RequiresPermission(value = Manifest.permission.MEDIA_CONTENT_CONTROL, conditional = true)
+    private List<MediaSession.Token> getActiveSessionsForUser(
+            ComponentName notificationListener, int userId, String packageNameFilter)
+            throws RemoteException {
+        return mService.getSessions(notificationListener, userId, packageNameFilter);
+    }
+
+    @RequiresPermission(value = Manifest.permission.MEDIA_CONTENT_CONTROL, conditional = true)
+    private List<MediaController> getActiveControllersForUser(
+            ComponentName notificationListener, int userId) {
+        List<MediaController> controllers = new ArrayList<>();
         try {
-            List<MediaSession.Token> tokens = mService.getSessions(notificationListener,
-                    userId);
+            List<MediaSession.Token> tokens =
+                    getActiveSessionsForUser(
+                            notificationListener, userId, /* packageNameFilter= */ null);
             int size = tokens.size();
             for (int i = 0; i < size; i++) {
                 MediaController controller = new MediaController(mContext, tokens.get(i));
@@ -315,7 +403,8 @@ public final class MediaSessionManager {
     public void addOnActiveSessionsChangedListener(
             @NonNull OnActiveSessionsChangedListener sessionListener,
             @Nullable ComponentName notificationListener) {
-        addOnActiveSessionsChangedListener(sessionListener, notificationListener, null);
+        addOnActiveSessionsChangedListener(
+                sessionListener, notificationListener, /* handler= */ null);
     }
 
     /**
@@ -334,8 +423,104 @@ public final class MediaSessionManager {
     public void addOnActiveSessionsChangedListener(
             @NonNull OnActiveSessionsChangedListener sessionListener,
             @Nullable ComponentName notificationListener, @Nullable Handler handler) {
-        addOnActiveSessionsChangedListener(sessionListener, notificationListener,
-                UserHandle.myUserId(), handler == null ? null : new HandlerExecutor(handler));
+        try {
+            addOnActiveSessionsChangedListenerInternal(
+                    sessionListener,
+                    notificationListener,
+                    UserHandle.myUserId(),
+                    handler == null ? null : new HandlerExecutor(handler),
+                    /* packageNameFilter= */ null);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error in addOnActiveSessionsChangedListener.", e);
+        }
+    }
+
+    /**
+     * Add a listener to be notified when the list of active sessions changes for the {@code
+     * packageName}, as returned by {@link #getActiveSessionsForPackage}. The
+     * registered listener can be removed by calling {@link
+     * #removeOnActiveSessionsForPackageChangedListener}.
+     *
+     * <p>
+     * If the {@code packageName} is different from the {@link Context#getPackageName()}, it
+     * requires the {@link android.Manifest.permission#MEDIA_CONTENT_CONTROL} permission be held by
+     * the calling app.
+     * </p>
+     *
+     * @param packageName The package name filter to be applied for the listener.
+     * @param executor The executor to be used for sending events to listener.
+     * @param sessionListener The listener to add.
+     */
+    @FlaggedApi(Flags.FLAG_FETCH_MEDIA_CONTROLLERS_FOR_APP)
+    @RequiresPermission(value = Manifest.permission.MEDIA_CONTENT_CONTROL, conditional = true)
+    public void addOnActiveSessionsForPackageChangedListener(
+            @NonNull String packageName,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OnActiveSessionsChangedListener sessionListener) {
+        Objects.requireNonNull(packageName, "packageName shouldn't be null");
+        Objects.requireNonNull(executor, "executor shouldn't be null");
+        Objects.requireNonNull(sessionListener, "sessionListener shouldn't be null");
+        try {
+            addOnActiveSessionsChangedListenerInternal(
+                    sessionListener,
+                    /* notificationListener= */ null,
+                    UserHandle.myUserId(),
+                    executor,
+                    packageName);
+        } catch (RemoteException e) {
+            Log.e(
+                    TAG,
+                    "Error in addOnActiveSessionsForPackageChangedListener for package "
+                            + packageName,
+                    e);
+            e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Add a listener to be notified when the list of active controllers changes for the {@code
+     * packageName}, as returned by {@link #getActiveSessionsForPackage}. The
+     * registered listener can be removed by calling {@link
+     * #removeOnActiveSessionsForPackageChangedListener}.
+     *
+     * <p>
+     * If the {@code packageName} is different from the {@link Context#getPackageName()}, it
+     * requires the {@link android.Manifest.permission#MEDIA_CONTENT_CONTROL} permission be held by
+     * the calling app. You may also attach a listener if your app is an enabled notification
+     * listener using the {@link NotificationListenerService} APIs, in which case you must pass the
+     * {@link ComponentName} of your enabled listener.
+     * </p>
+     *
+     * @param packageName The package name filter to be applied for the listener.
+     * @param executor The executor to be used for sending events to listener.
+     * @param notificationListener The enabled notification listener component. May be null.
+     * @param sessionListener The listener to add.
+     */
+    @FlaggedApi(Flags.FLAG_FETCH_MEDIA_CONTROLLERS_FOR_APP)
+    @RequiresPermission(value = Manifest.permission.MEDIA_CONTENT_CONTROL, conditional = true)
+    public void addOnActiveSessionsForPackageChangedListener(
+            @NonNull String packageName,
+            @NonNull @CallbackExecutor Executor executor,
+            @Nullable ComponentName notificationListener,
+            @NonNull OnActiveSessionsChangedListener sessionListener) {
+        Objects.requireNonNull(packageName, "packageName shouldn't be null");
+        Objects.requireNonNull(executor, "executor shouldn't be null");
+        Objects.requireNonNull(sessionListener, "sessionListener shouldn't be null");
+        try {
+            addOnActiveSessionsChangedListenerInternal(
+                    sessionListener,
+                    notificationListener,
+                    UserHandle.myUserId(),
+                    executor,
+                    packageName);
+        } catch (RemoteException e) {
+            Log.e(
+                    TAG,
+                    "Error in addOnActiveSessionsForPackageChangedListener for package "
+                            + packageName,
+                    e);
+            e.rethrowFromSystemServer();
+        }
     }
 
     /**
@@ -355,7 +540,6 @@ public final class MediaSessionManager {
      * @param userHandle The user handle to listen for changes on.
      * @param executor The executor on which the listener should be invoked
      * @param sessionListener The listener to add.
-     * @hide
      */
     @SuppressLint("UserHandle")
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -365,14 +549,26 @@ public final class MediaSessionManager {
             @NonNull OnActiveSessionsChangedListener sessionListener) {
         Objects.requireNonNull(userHandle, "userHandle shouldn't be null");
         Objects.requireNonNull(executor, "executor shouldn't be null");
-        addOnActiveSessionsChangedListener(sessionListener, notificationListener,
-                userHandle.getIdentifier(), executor);
+        try {
+            addOnActiveSessionsChangedListenerInternal(
+                    sessionListener,
+                    notificationListener,
+                    userHandle.getIdentifier(),
+                    executor,
+                    /* packageNameFilter= */ null);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error in addOnActiveSessionsChangedListener", e);
+        }
     }
 
-    private void addOnActiveSessionsChangedListener(
+    @RequiresPermission(value = Manifest.permission.MEDIA_CONTENT_CONTROL, conditional = true)
+    private void addOnActiveSessionsChangedListenerInternal(
             @NonNull OnActiveSessionsChangedListener sessionListener,
-            @Nullable ComponentName notificationListener, int userId,
-            @Nullable Executor executor) {
+            @Nullable ComponentName notificationListener,
+            int userId,
+            @Nullable Executor executor,
+            @Nullable String packageNameFilter)
+            throws RemoteException {
         Objects.requireNonNull(sessionListener, "sessionListener shouldn't be null");
         if (executor == null) {
             executor = new HandlerExecutor(new Handler());
@@ -385,12 +581,9 @@ public final class MediaSessionManager {
             }
             SessionsChangedWrapper wrapper = new SessionsChangedWrapper(mContext, sessionListener,
                     executor);
-            try {
-                mService.addSessionsListener(wrapper.mStub, notificationListener, userId);
+            mService.addSessionsListener(
+                    wrapper.mStub, notificationListener, userId, packageNameFilter);
                 mListeners.put(sessionListener, wrapper);
-            } catch (RemoteException e) {
-                Log.e(TAG, "Error in addOnActiveSessionsChangedListener.", e);
-            }
         }
     }
 
@@ -401,14 +594,44 @@ public final class MediaSessionManager {
      */
     public void removeOnActiveSessionsChangedListener(
             @NonNull OnActiveSessionsChangedListener sessionListener) {
+        try {
+            removeSessionsListenerInternal(
+                    sessionListener, /* isListenerForPackageFilter= */ false);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error in removeOnActiveSessionsChangedListener.", e);
+        }
+    }
+
+    /**
+     * Stop receiving active sessions updates on the specified listener for package.
+     *
+     * @param sessionListener The listener to remove.
+     */
+    @FlaggedApi(Flags.FLAG_FETCH_MEDIA_CONTROLLERS_FOR_APP)
+    public void removeOnActiveSessionsForPackageChangedListener(
+            @NonNull OnActiveSessionsChangedListener sessionListener) {
+        try {
+            removeSessionsListenerInternal(sessionListener, /* isListenerForPackageFilter= */ true);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error in removeOnActiveSessionsChangedListener.", e);
+            e.rethrowFromSystemServer();
+        }
+    }
+
+    private void removeSessionsListenerInternal(
+            @NonNull OnActiveSessionsChangedListener sessionListener,
+            boolean isListenerForPackageFilter)
+            throws RemoteException {
         Objects.requireNonNull(sessionListener, "sessionListener shouldn't be null");
         synchronized (mLock) {
             SessionsChangedWrapper wrapper = mListeners.remove(sessionListener);
             if (wrapper != null) {
                 try {
-                    mService.removeSessionsListener(wrapper.mStub);
-                } catch (RemoteException e) {
-                    Log.e(TAG, "Error in removeOnActiveSessionsChangedListener.", e);
+                    if (isListenerForPackageFilter) {
+                        mService.removeSessionsListenerForPackage(wrapper.mStub);
+                    } else {
+                        mService.removeSessionsListener(wrapper.mStub);
+                    }
                 } finally {
                     wrapper.release();
                 }
@@ -471,8 +694,8 @@ public final class MediaSessionManager {
      * @param userHandle The userHandle to listen for changes on
      * @param listener The listener to add
      * @param executor The executor on which the listener should be invoked
-     * @hide
      */
+    @Hide
     @SuppressLint("UserHandle")
     public void addOnSession2TokensChangedListener(@NonNull UserHandle userHandle,
             @NonNull OnSession2TokensChangedListener listener, @NonNull Executor executor) {
@@ -537,8 +760,6 @@ public final class MediaSessionManager {
      *
      * @param executor The executor on which the callback should be invoked
      * @param callback The volume controller callback to receive updates on.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void registerRemoteSessionCallback(
@@ -569,7 +790,6 @@ public final class MediaSessionManager {
      * Only for use by System UI and Settings application.
      *
      * @param callback The volume controller callback to receive updates on.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void unregisterRemoteSessionCallback(
@@ -597,7 +817,6 @@ public final class MediaSessionManager {
      *
      * @param keyEvent the key event to send
      * @param needWakeLock true if a wake lock should be held while sending the key
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void dispatchMediaKeyEvent(@NonNull KeyEvent keyEvent, boolean needWakeLock) {
@@ -612,7 +831,6 @@ public final class MediaSessionManager {
      * from the hardware devices.
      *
      * @param keyEvent the key event to send
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void dispatchMediaKeyEventAsSystemService(@NonNull KeyEvent keyEvent) {
@@ -639,7 +857,6 @@ public final class MediaSessionManager {
      * @param keyEvent the key event to send
      * @param sessionToken the session token to which the key event should be dispatched
      * @return {@code true} if the event was sent to the session, {@code false} otherwise
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public boolean dispatchMediaKeyEventToSessionAsSystemService(@NonNull KeyEvent keyEvent,
@@ -664,7 +881,6 @@ public final class MediaSessionManager {
      * @param keyEvent the volume key event to send
      * @param streamType type of stream
      * @param musicOnly true if key event should only be sent to music stream
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void dispatchVolumeKeyEvent(@NonNull KeyEvent keyEvent, int streamType,
@@ -686,7 +902,6 @@ public final class MediaSessionManager {
      *
      * @param keyEvent the volume key event to send
      * @param streamType type of stream
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void dispatchVolumeKeyEventAsSystemService(@NonNull KeyEvent keyEvent, int streamType) {
@@ -713,7 +928,6 @@ public final class MediaSessionManager {
      *
      * @param keyEvent the volume key event to send
      * @param sessionToken the session token to which the key event should be dispatched
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public void dispatchVolumeKeyEventToSessionAsSystemService(@NonNull KeyEvent keyEvent,
@@ -738,8 +952,8 @@ public final class MediaSessionManager {
      *            relevant stream
      * @param direction The direction to adjust volume in.
      * @param flags Any flags to include with the volume change.
-     * @hide
      */
+    @Hide
     public void dispatchAdjustVolume(int suggestedStream, int direction, int flags) {
         try {
             mService.dispatchAdjustVolume(mContext.getPackageName(), mContext.getOpPackageName(),
@@ -779,9 +993,8 @@ public final class MediaSessionManager {
     /**
      * Check if the global priority session is currently active. This can be
      * used to decide if media keys should be sent to the session or to the app.
-     *
-     * @hide
      */
+    @Hide
     public boolean isGlobalPriorityActive() {
         try {
             return mService.isGlobalPriorityActive();
@@ -800,7 +1013,6 @@ public final class MediaSessionManager {
      * @param listener The volume key long-press listener. {@code null} to reset.
      * @param handler The handler on which the listener should be invoked, or {@code null}
      *            if the listener should be invoked on the calling thread's looper.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_VOLUME_KEY_LONG_PRESS_LISTENER)
@@ -836,7 +1048,6 @@ public final class MediaSessionManager {
      * @param listener The media key listener. {@code null} to reset.
      * @param handler The handler on which the listener should be invoked, or {@code null}
      *            if the listener should be invoked on the calling thread's looper.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_MEDIA_KEY_LISTENER)
@@ -864,7 +1075,6 @@ public final class MediaSessionManager {
      *
      * @param executor The executor on which the listener should be invoked
      * @param listener A {@link OnMediaKeyEventDispatchedListener}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -890,7 +1100,6 @@ public final class MediaSessionManager {
      * Remove a {@link OnMediaKeyEventDispatchedListener}.
      *
      * @param listener A {@link OnMediaKeyEventDispatchedListener}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(value = android.Manifest.permission.MEDIA_CONTENT_CONTROL)
@@ -968,9 +1177,8 @@ public final class MediaSessionManager {
      * {@link com.android.server.media.MediaKeyDispatcher} class. Set to null to restore to the
      * custom {@link com.android.server.media.MediaKeyDispatcher} class name retrieved from the
      * config value.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void setCustomMediaKeyDispatcher(@Nullable String name) {
         try {
@@ -985,9 +1193,8 @@ public final class MediaSessionManager {
      * {@link com.android.server.media.MediaSessionPolicyProvider} class. Set to null to restore to
      * the custom {@link com.android.server.media.MediaSessionPolicyProvider} class name retrieved
      * from the config value.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void setCustomMediaSessionPolicyProvider(@Nullable String name) {
         try {
@@ -1000,9 +1207,8 @@ public final class MediaSessionManager {
     /**
      * Get the component name for the custom {@link com.android.server.media.MediaKeyDispatcher}
      * class.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean hasCustomMediaKeyDispatcher(@NonNull String componentName) {
         Objects.requireNonNull(componentName, "componentName shouldn't be null");
@@ -1018,9 +1224,8 @@ public final class MediaSessionManager {
     /**
      * Get the component name for the custom
      * {@link com.android.server.media.MediaSessionPolicyProvider} class.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean hasCustomMediaSessionPolicyProvider(@NonNull String componentName) {
         Objects.requireNonNull(componentName, "componentName shouldn't be null");
@@ -1035,9 +1240,8 @@ public final class MediaSessionManager {
 
     /**
      * Get session policies of the specified {@link MediaSession.Token}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public int getSessionPolicies(@NonNull MediaSession.Token token) {
         try {
@@ -1050,9 +1254,8 @@ public final class MediaSessionManager {
 
     /**
      * Set new session policies to the specified {@link MediaSession.Token}.
-     *
-     * @hide
      */
+    @Hide
     public void setSessionPolicies(@NonNull MediaSession.Token token, @Nullable int policies) {
         try {
             mService.setSessionPolicies(token, policies);
@@ -1062,8 +1265,9 @@ public final class MediaSessionManager {
     }
 
     /**
-     * Listens for changes to the list of active sessions. This can be added
-     * using {@link #addOnActiveSessionsChangedListener}.
+     * Listens for changes to the list of active sessions. This can be added using {@link
+     * #addOnActiveSessionsChangedListener} or {@link
+     * #addOnActiveSessionsForPackageChangedListener}.
      */
     public interface OnActiveSessionsChangedListener {
         public void onActiveSessionsChanged(@Nullable List<MediaController> controllers);
@@ -1093,7 +1297,6 @@ public final class MediaSessionManager {
 
     /**
      * Listens the volume key long-presses.
-     * @hide
      */
     @SystemApi
     public interface OnVolumeKeyLongPressListener {
@@ -1106,7 +1309,6 @@ public final class MediaSessionManager {
 
     /**
      * Listens the media key.
-     * @hide
      */
     @SystemApi
     public interface OnMediaKeyListener {
@@ -1123,7 +1325,6 @@ public final class MediaSessionManager {
 
     /**
      * Listener to be called when the media session service dispatches a media key event.
-     * @hide
      */
     @SystemApi
     public interface OnMediaKeyEventDispatchedListener {
@@ -1167,8 +1368,6 @@ public final class MediaSessionManager {
      * Callback to receive changes in the existing remote sessions. A remote session is a
      * {@link MediaSession} that is connected to a remote player via
      * {@link MediaSession#setPlaybackToRemote(VolumeProvider)}
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public interface RemoteSessionCallback {

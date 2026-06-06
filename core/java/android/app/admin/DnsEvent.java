@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -45,7 +46,7 @@ public final class DnsEvent extends NetworkEvent implements Parcelable {
      */
     private final int mIpAddressesCount;
 
-    /** @hide */
+    @Hide
     public DnsEvent(String hostname, String[] ipAddresses, int ipAddressesCount,
             String packageName, long timestamp) {
         super(packageName, timestamp);

@@ -27,6 +27,7 @@ interface ImportsProvider {
     abstract val fileAst: CompilationUnit
 
     val NonNull: String get() { return classRef("android.annotation.NonNull") }
+    val Hide: String get() { return classRef("android.annotation.Hide") }
     val NonEmpty: String get() { return classRef("android.annotation.NonEmpty") }
     val Nullable: String get() { return classRef("android.annotation.Nullable") }
     val TextUtils: String get() { return classRef("android.text.TextUtils") }

@@ -362,12 +362,17 @@ public final class PageContentRepository {
         final int bitmapHeight;
         final PrintAttributes printAttributes = new PrintAttributes.Builder().build();
 
-        public RenderSpec(int bitmapWidth, int bitmapHeight,
-                MediaSize mediaSize, Margins minMargins) {
+        public RenderSpec(
+                int bitmapWidth,
+                int bitmapHeight,
+                MediaSize mediaSize,
+                Margins minMargins,
+                int colorMode) {
             this.bitmapWidth = bitmapWidth;
             this.bitmapHeight = bitmapHeight;
             printAttributes.setMediaSize(mediaSize);
             printAttributes.setMinMargins(minMargins);
+            printAttributes.setColorMode(colorMode);
         }
 
         @Override
@@ -573,6 +578,10 @@ public final class PageContentRepository {
 
         void startPreload(@NonNull PageRange visiblePages, @NonNull PageRange[] selectedPages,
                 @NonNull PageRange[] writtenPages, RenderSpec renderSpec) {
+            if (mPageCount <= 0) {
+                // The document is not ready yet.  This will be called again when OpenTask finishes.
+                return;
+            }
             if (PageRangeUtils.isAllPages(selectedPages)) {
                 selectedPages = new PageRange[]{new PageRange(0, mPageCount - 1)};
             }

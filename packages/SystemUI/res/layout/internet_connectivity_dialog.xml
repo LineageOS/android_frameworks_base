@@ -65,7 +65,7 @@
             android:layout_width="match_parent"
             android:layout_height="4dp"
             android:layout_gravity="center_vertical|center_horizontal"
-            android:background="?androidprv:attr/colorSurfaceVariant"/>
+            android:background="@color/materialColorSurfaceContainerHigh"/>
 
         <ProgressBar
             android:id="@+id/wifi_searching_progress"
@@ -147,7 +147,7 @@
                         android:layout_weight="1"
                         android:orientation="vertical"
                         android:clickable="false"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:minHeight="72dp"
                         android:gravity="center_vertical">
@@ -158,6 +158,18 @@
                         <TextView
                             android:id="@+id/mobile_summary"
                             style="@style/InternetDialog.NetworkSummary"/>
+                        <TextView
+                            android:id="@+id/mobile_troubleshooting_entry"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:minHeight="@dimen/min_clickable_item_size"
+                            android:gravity="left | center_vertical"
+                            style="@style/InternetDialog.NetworkSummary"
+                            android:textColor="@color/settingslib_materialColorPrimary"
+                            android:focusable="true"
+                            android:clickable="true"
+                            android:visibility="gone"
+                            android:filterTouchesWhenObscured="true" />
                         <TextView
                             android:id="@+id/airplane_mode_summary"
                             android:text="@string/airplane_mode"
@@ -244,13 +256,13 @@
                             android:thumb="@drawable/settingslib_thumb_selector"
                             android:theme="@style/MainSwitch.Settingslib"/>
                     </FrameLayout>
-
                 </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/wifi_connected_layout"
                     style="@style/InternetDialog.Network"
-                    android:layout_height="@dimen/internet_dialog_wifi_network_height"
+                    android:layout_height="wrap_content"
+                    android:minHeight="@dimen/internet_dialog_wifi_network_height"
                     android:paddingStart="20dp"
                     android:paddingEnd="24dp"
                     android:background="@drawable/settingslib_switch_bar_bg_on"
@@ -273,7 +285,8 @@
                         android:orientation="vertical"
                         android:clickable="false"
                         android:layout_width="wrap_content"
-                        android:layout_height="@dimen/internet_dialog_wifi_network_height"
+                        android:layout_height="wrap_content"
+                        android:minHeight="@dimen/internet_dialog_wifi_network_height"
                         android:layout_marginEnd="30dp"
                         android:layout_weight="1"
                         android:gravity="start|center_vertical">
@@ -370,7 +383,7 @@
                         android:src="@drawable/ic_info_outline"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:tint="?android:attr/textColorTertiary"/>
+                        android:tint="@color/materialColorOutline"/>
                 </LinearLayout>
 
                 <LinearLayout
@@ -383,7 +396,7 @@
                         android:layout_height="wrap_content"
                         android:paddingTop="16dp"
                         android:paddingBottom="8dp"
-                        android:textColor="?android:attr/textColorSecondary"
+                        android:textColor="@color/materialColorOnSurfaceVariant"
                         android:clickable="true"/>
                 </LinearLayout>
             </LinearLayout>

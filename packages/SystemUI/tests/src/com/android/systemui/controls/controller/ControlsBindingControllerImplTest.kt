@@ -20,17 +20,21 @@ import android.content.ComponentName
 import android.content.Context
 import android.os.Binder
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.service.controls.Control
 import android.service.controls.DeviceTypes
 import android.service.controls.IControlsSubscriber
 import android.service.controls.IControlsSubscription
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.util.concurrency.DelayableExecutor
 import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.time.FakeSystemClock
+import com.google.common.truth.Truth.assertThat
 import dagger.Lazy
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -47,32 +51,43 @@ import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class ControlsBindingControllerImplTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class ControlsBindingControllerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     companion object {
         fun <T> capture(argumentCaptor: ArgumentCaptor<T>): T = argumentCaptor.capture()
+
         fun <T> any(): T = Mockito.any<T>()
+
         private val TEST_COMPONENT_NAME_1 = ComponentName("TEST_PKG", "TEST_CLS_1")
         private val TEST_COMPONENT_NAME_2 = ComponentName("TEST_PKG", "TEST_CLS_2")
         private val TEST_COMPONENT_NAME_3 = ComponentName("TEST_PKG", "TEST_CLS_3")
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY
+            )
+        }
     }
 
-    @Mock
-    private lateinit var mockControlsController: ControlsController
-    @Mock(stubOnly = true)
-    private lateinit var mockUserTracker: UserTracker
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
-    @Captor
-    private lateinit var subscriberCaptor: ArgumentCaptor<IControlsSubscriber.Stub>
+    @Mock private lateinit var mockControlsController: ControlsController
+    @Mock(stubOnly = true) private lateinit var mockUserTracker: UserTracker
 
-    @Captor
-    private lateinit var loadSubscriberCaptor: ArgumentCaptor<IControlsSubscriber.Stub>
+    @Captor private lateinit var subscriberCaptor: ArgumentCaptor<IControlsSubscriber.Stub>
 
-    @Captor
-    private lateinit var listStringCaptor: ArgumentCaptor<List<String>>
+    @Captor private lateinit var loadSubscriberCaptor: ArgumentCaptor<IControlsSubscriber.Stub>
+
+    @Captor private lateinit var listStringCaptor: ArgumentCaptor<List<String>>
 
     private val user = UserHandle.of(mContext.userId)
     private val otherUser = UserHandle.of(user.identifier + 1)
@@ -87,8 +102,13 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
         providers.clear()
         `when`(mockUserTracker.userHandle).thenReturn(user)
 
-        controller = TestableControlsBindingControllerImpl(
-                mContext, executor, Lazy { mockControlsController }, mockUserTracker)
+        controller =
+            TestableControlsBindingControllerImpl(
+                mContext,
+                executor,
+                Lazy { mockControlsController },
+                mockUserTracker,
+            )
     }
 
     @After
@@ -104,11 +124,12 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
 
     @Test
     fun testBindAndLoad() {
-        val callback = object : ControlsBindingController.LoadCallback {
-            override fun error(message: String) {}
+        val callback =
+            object : ControlsBindingController.LoadCallback {
+                override fun error(message: String) {}
 
-            override fun accept(t: List<Control>) {}
-        }
+                override fun accept(t: List<Control>) {}
+            }
         controller.bindAndLoad(TEST_COMPONENT_NAME_1, callback)
 
         verify(providers[0]).maybeBindAndLoad(any())
@@ -131,11 +152,12 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
 
     @Test
     fun testBindAndLoad_noCancelAfterOnComplete() {
-        val callback = object : ControlsBindingController.LoadCallback {
-            override fun error(message: String) {}
+        val callback =
+            object : ControlsBindingController.LoadCallback {
+                override fun error(message: String) {}
 
-            override fun accept(t: List<Control>) {}
-        }
+                override fun accept(t: List<Control>) {}
+            }
         val subscription = mock(IControlsSubscription::class.java)
 
         val canceller = controller.bindAndLoad(TEST_COMPONENT_NAME_1, callback)
@@ -151,11 +173,12 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
 
     @Test
     fun testLoad_onCompleteRemovesTimeout() {
-        val callback = object : ControlsBindingController.LoadCallback {
-            override fun error(message: String) {}
+        val callback =
+            object : ControlsBindingController.LoadCallback {
+                override fun error(message: String) {}
 
-            override fun accept(t: List<Control>) {}
-        }
+                override fun accept(t: List<Control>) {}
+            }
         val subscription = mock(IControlsSubscription::class.java)
 
         val canceller = controller.bindAndLoad(TEST_COMPONENT_NAME_1, callback)
@@ -170,11 +193,12 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
 
     @Test
     fun testLoad_onErrorRemovesTimeout() {
-        val callback = object : ControlsBindingController.LoadCallback {
-            override fun error(message: String) {}
+        val callback =
+            object : ControlsBindingController.LoadCallback {
+                override fun error(message: String) {}
 
-            override fun accept(t: List<Control>) {}
-        }
+                override fun accept(t: List<Control>) {}
+            }
         val subscription = mock(IControlsSubscription::class.java)
 
         val canceller = controller.bindAndLoad(TEST_COMPONENT_NAME_1, callback)
@@ -189,11 +213,12 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
 
     @Test
     fun testBindAndLoad_noCancelAfterOnError() {
-        val callback = object : ControlsBindingController.LoadCallback {
-            override fun error(message: String) {}
+        val callback =
+            object : ControlsBindingController.LoadCallback {
+                override fun error(message: String) {}
 
-            override fun accept(t: List<Control>) {}
-        }
+                override fun accept(t: List<Control>) {}
+            }
         val subscription = mock(IControlsSubscription::class.java)
 
         val canceller = controller.bindAndLoad(TEST_COMPONENT_NAME_1, callback)
@@ -209,11 +234,12 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
 
     @Test
     fun testBindAndLoadSuggested() {
-        val callback = object : ControlsBindingController.LoadCallback {
-            override fun error(message: String) {}
+        val callback =
+            object : ControlsBindingController.LoadCallback {
+                override fun error(message: String) {}
 
-            override fun accept(t: List<Control>) {}
-        }
+                override fun accept(t: List<Control>) {}
+            }
         controller.bindAndLoadSuggested(TEST_COMPONENT_NAME_1, callback)
 
         verify(providers[0]).maybeBindAndLoadSuggested(any())
@@ -221,11 +247,12 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
 
     @Test
     fun testLoadSuggested_onCompleteRemovesTimeout() {
-        val callback = object : ControlsBindingController.LoadCallback {
-            override fun error(message: String) {}
+        val callback =
+            object : ControlsBindingController.LoadCallback {
+                override fun error(message: String) {}
 
-            override fun accept(t: List<Control>) {}
-        }
+                override fun accept(t: List<Control>) {}
+            }
         val subscription = mock(IControlsSubscription::class.java)
 
         controller.bindAndLoadSuggested(TEST_COMPONENT_NAME_1, callback)
@@ -240,11 +267,12 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
 
     @Test
     fun testLoadSuggested_onErrorRemovesTimeout() {
-        val callback = object : ControlsBindingController.LoadCallback {
-            override fun error(message: String) {}
+        val callback =
+            object : ControlsBindingController.LoadCallback {
+                override fun error(message: String) {}
 
-            override fun accept(t: List<Control>) {}
-        }
+                override fun accept(t: List<Control>) {}
+            }
         val subscription = mock(IControlsSubscription::class.java)
 
         controller.bindAndLoadSuggested(TEST_COMPONENT_NAME_1, callback)
@@ -266,11 +294,22 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
     }
 
     @Test
-    fun testBindServiceForPanel() {
+    @DisableFlags(Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY)
+    fun testBindServiceForPanel_flagDisabled_bound() {
         controller.bindServiceForPanel(TEST_COMPONENT_NAME_1)
         executor.runAllReady()
 
         verify(providers[0]).bindServiceForPanel()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY)
+    fun testBindServiceForPanel_flagEnabled_noProvider() {
+        controller.bindServiceForPanel(TEST_COMPONENT_NAME_1)
+        executor.runAllReady()
+
+        // No providers as nothing is bound
+        assertThat(providers).isEmpty()
     }
 
     @Test
@@ -285,10 +324,9 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
         executor.runAllReady()
 
         val subs = mock(IControlsSubscription::class.java)
-        verify(providers[0]).maybeBindAndSubscribe(
-            capture(listStringCaptor), capture(subscriberCaptor))
-        assertEquals(listStringCaptor.value,
-            listOf(controlInfo1.controlId, controlInfo2.controlId))
+        verify(providers[0])
+            .maybeBindAndSubscribe(capture(listStringCaptor), capture(subscriberCaptor))
+        assertEquals(listStringCaptor.value, listOf(controlInfo1.controlId, controlInfo2.controlId))
 
         subscriberCaptor.value.onSubscribe(providers[0].token, subs)
     }
@@ -314,10 +352,9 @@ class ControlsBindingControllerImplTest : SysuiTestCase() {
         executor.runAllReady()
 
         val subs = mock(IControlsSubscription::class.java)
-        verify(providers[0]).maybeBindAndSubscribe(
-            capture(listStringCaptor), capture(subscriberCaptor))
-        assertEquals(listStringCaptor.value,
-            listOf(controlInfo1.controlId, controlInfo2.controlId))
+        verify(providers[0])
+            .maybeBindAndSubscribe(capture(listStringCaptor), capture(subscriberCaptor))
+        assertEquals(listStringCaptor.value, listOf(controlInfo1.controlId, controlInfo2.controlId))
 
         subscriberCaptor.value.onSubscribe(providers[0].token, subs)
         executor.runAllReady()
@@ -374,14 +411,15 @@ class TestableControlsBindingControllerImpl(
     context: Context,
     executor: DelayableExecutor,
     lazyController: Lazy<ControlsController>,
-    userTracker: UserTracker
-) : ControlsBindingControllerImpl(
-    context,
-    executor,
-    lazyController,
-    mock(PackageUpdateMonitor.Factory::class.java),
-    userTracker
-) {
+    userTracker: UserTracker,
+) :
+    ControlsBindingControllerImpl(
+        context,
+        executor,
+        lazyController,
+        mock(PackageUpdateMonitor.Factory::class.java),
+        userTracker,
+    ) {
 
     companion object {
         val providers = mutableListOf<ControlsProviderLifecycleManager>()
@@ -389,8 +427,7 @@ class TestableControlsBindingControllerImpl(
 
     // Replaces the real provider with a mock and puts the mock in a visible set.
     // The mock has the same componentName and user as the real one would have
-    override fun createProviderManager(component: ComponentName):
-            ControlsProviderLifecycleManager {
+    override fun createProviderManager(component: ComponentName): ControlsProviderLifecycleManager {
         val realProvider = super.createProviderManager(component)
         val provider = mock(ControlsProviderLifecycleManager::class.java)
         val token = Binder()

@@ -15,11 +15,11 @@
  */
 
 package com.android.server.notification;
+import android.annotation.Hide;
 
 
-/**
- * {@hide}
- */
+
+@Hide
 public class AlertRateLimiter {
     static final long ALLOWED_ALERT_INTERVAL = 1000;
     private long mLastNotificationMillis = 0;

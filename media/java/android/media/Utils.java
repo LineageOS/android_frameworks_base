@@ -16,19 +16,15 @@
 
 package android.media;
 
-import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
-
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
-import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.res.Resources;
 import android.database.Cursor;
-import android.media.audio.Flags;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Environment;
@@ -39,6 +35,7 @@ import android.os.Vibrator;
 import android.os.vibrator.persistence.ParsedVibration;
 import android.os.vibrator.persistence.VibrationXmlParser;
 import android.provider.OpenableColumns;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Log;
 import android.util.Pair;
 import android.util.Range;
@@ -65,16 +62,10 @@ import java.util.concurrent.Executor;
  *
  * This class is hidden but public to allow CTS testing and verification
  * of the static methods and classes.
- *
- * Also, this class provides the utility methods of System APIs for Mainlines to be able to handle
- * ringtone/vibration uri check.
- *
- * @hide
  */
 @TestApi
 @SuppressLint({"StaticUtils"})
-@FlaggedApi(Flags.FLAG_RINGTONE_VIBRATION_UTILS_API)
-@SystemApi(client = MODULE_LIBRARIES)
+@RavenwoodKeepWholeClass
 public class Utils {
 
     // Not instantiable.
@@ -84,28 +75,21 @@ public class Utils {
 
     /**
      * The vibration uri key parameter used to query its existence from the ringtone uri
-     * @hide
      */
     @TestApi
-    @FlaggedApi(Flags.FLAG_RINGTONE_VIBRATION_UTILS_API)
-    @SystemApi(client = MODULE_LIBRARIES)
     public static final String VIBRATION_URI_PARAM = "vibration_uri";
 
     /**
      * The vibration uri path segment indicates the synchronized vibration
-     * @hide
      */
     @TestApi
-    @FlaggedApi(Flags.FLAG_RINGTONE_VIBRATION_UTILS_API)
-    @SystemApi(client = MODULE_LIBRARIES)
     public static final String SYNCHRONIZED_VIBRATION = "synchronized";
 
     /**
      * Sorts distinct (non-intersecting) range array in ascending order.
      * @throws java.lang.IllegalArgumentException if ranges are not distinct
-     *
-     * @hide
      */
+    @Hide
     public static <T extends Comparable<? super T>> void sortDistinctRanges(Range<T>[] ranges) {
         Arrays.sort(ranges, new Comparator<Range<T>>() {
             @Override
@@ -126,9 +110,8 @@ public class Utils {
      * @param one a sorted set of non-intersecting ranges in ascending order
      * @param another another sorted set of non-intersecting ranges in ascending order
      * @return the intersection of the two sets, sorted in ascending order
-     *
-     * @hide
      */
+    @Hide
     public static <T extends Comparable<? super T>>
             Range<T>[] intersectSortedDistinctRanges(Range<T>[] one, Range<T>[] another) {
         int ix = 0;
@@ -160,9 +143,8 @@ public class Utils {
      * @return if the value is in one of the ranges, it returns the index of that range.  Otherwise,
      * the return value is {@code (-1-index)} for the {@code index} of the range that is
      * immediately following {@code value}.
-     *
-     * @hide
      */
+    @Hide
     public static <T extends Comparable<? super T>>
             int binarySearchDistinctRanges(Range<T>[] ranges, T value) {
         return Arrays.binarySearch(ranges, Range.create(value, value),
@@ -396,9 +378,8 @@ public class Utils {
      * @param fileName desired name for the file.
      * @param mimeType MIME type of the file to create.
      * @return the File object in the storage, or null if an error occurs.
-     *
-     * @hide
      */
+    @Hide
     public static File getUniqueExternalFile(Context context, String subdirectory, String fileName,
             String mimeType) {
         File externalStorage = Environment.getExternalStoragePublicDirectory(subdirectory);
@@ -488,10 +469,10 @@ public class Utils {
      * instead of {@link Executor}s, see{@link #ListenerList(boolean, boolean, boolean)}.
      *
      * This is a TestApi for CTS Unit Testing, not exposed for general Application use.
-     * @hide
      *
      * @param <V> The class of the object returned to the listener.
      */
+    @Hide
     public static class ListenerList<V> {
         /**
          * The Listener interface for callback.
@@ -716,9 +697,8 @@ public class Utils {
      * Must match the implementation of BluetoothUtils.toAnonymizedAddress()
      * @param address MAC address to be anonymized
      * @return anonymized MAC address
-     *
-     * @hide
      */
+    @Hide
     public static @Nullable String anonymizeBluetoothAddress(@Nullable String address) {
         if (address == null) {
             return null;
@@ -735,9 +715,8 @@ public class Utils {
      * @param deviceType the internal type of the audio device
      * @param address MAC address to be anonymized
      * @return anonymized MAC address
-     *
-     * @hide
      */
+    @Hide
     public static @Nullable String anonymizeBluetoothAddress(
             int deviceType, @Nullable String address) {
         if (!AudioSystem.isBluetoothDevice(deviceType)) {
@@ -751,9 +730,8 @@ public class Utils {
      *
      * @param context the {@link Context}
      * @return {@code true} if the device supports ringtone vibration
-     *
-     * @hide
      */
+    @Hide
     public static boolean isRingtoneVibrationSettingsSupported(Context context) {
         final Resources res = context.getResources();
         return res != null && res.getBoolean(
@@ -765,11 +743,8 @@ public class Utils {
      *
      * @param ringtoneUri the ringtone Uri
      * @return {@code true} if the Uri has vibration parameter
-     *
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_RINGTONE_VIBRATION_UTILS_API)
-    @SystemApi(client = MODULE_LIBRARIES)
+    @Hide
     public static boolean hasVibrationParameter(@Nullable Uri ringtoneUri) {
         if (ringtoneUri == null) {
             return false;
@@ -784,9 +759,8 @@ public class Utils {
      * @param ringtoneUri the ringtone Uri
      * @return parsed {@link Uri} of vibration parameter, {@code null} if the vibration parameter
      * is not found.
-     *
-     * @hide
      */
+    @Hide
     public static @Nullable Uri getVibrationUri(Uri ringtoneUri) {
         if (ringtoneUri == null) {
             return null;
@@ -803,10 +777,8 @@ public class Utils {
      *
      * @param vibrator the vibrator to resolve the vibration file
      * @param vibrationUri the vibration file Uri to represent a vibration
-     *
-     * @hide
      */
-    @SuppressWarnings("FlaggedApi") // VibrationXmlParser is available internally as hidden APIs.
+    @Hide
     public static VibrationEffect parseVibrationEffect(Vibrator vibrator, Uri vibrationUri) {
         if (vibrationUri == null) {
             Log.w(TAG, "The vibration Uri is null.");

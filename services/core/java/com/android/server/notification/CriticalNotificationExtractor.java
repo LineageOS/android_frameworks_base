@@ -16,6 +16,10 @@
 
 package com.android.server.notification;
 
+import static com.android.server.notification.NotificationRecord.CRITICALITY_CRITICAL;
+import static com.android.server.notification.NotificationRecord.CRITICALITY_LOW;
+import static com.android.server.notification.NotificationRecord.CRITICALITY_NORMAL;
+
 import android.app.Notification;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -36,19 +40,6 @@ public class CriticalNotificationExtractor implements NotificationSignalExtracto
     private static final String TAG = "CriticalNotificationExt";
     private static final boolean DBG = false;
     private boolean mSupportsCriticalNotifications = false;
-    /** 
-     * Intended to bypass all other ranking, notification should be placed above all others.
-     * In the automotive case, the notification would be used to tell a driver to pull over
-     * immediately 
-     */
-    static final int CRITICAL = 0;
-    /**
-     * Indicates a notification should be place above all notifications except those marked as
-     * critical. In the automotive case this is a check engine light. 
-     */
-    static final int CRITICAL_LOW = 1;
-    /** Normal notification. */
-    static final int NORMAL = 2;
 
     @Override
     public void initialize(Context context, NotificationUsageStats usageStats) {
@@ -73,11 +64,11 @@ public class CriticalNotificationExtractor implements NotificationSignalExtracto
         // Note: The use of both CATEGORY_CAR_EMERGENCY and CATEGORY_CAR_WARNING is restricted to
         // System apps
         if (record.isCategory(Notification.CATEGORY_CAR_EMERGENCY)) {
-            record.setCriticality(CRITICAL);
+            record.setCriticality(CRITICALITY_CRITICAL);
         } else if (record.isCategory(Notification.CATEGORY_CAR_WARNING)) {
-            record.setCriticality(CRITICAL_LOW);
+            record.setCriticality(CRITICALITY_LOW);
         } else {
-            record.setCriticality(NORMAL);
+            record.setCriticality(CRITICALITY_NORMAL);
         }
         return null;
     }
@@ -85,9 +76,4 @@ public class CriticalNotificationExtractor implements NotificationSignalExtracto
     @Override
     public void setConfig(RankingConfig config) {
     }
-
-    @Override
-    public void setZenHelper(ZenModeHelper helper) {
-    }
-
 }

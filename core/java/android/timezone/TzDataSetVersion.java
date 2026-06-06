@@ -16,6 +16,7 @@
 
 package android.timezone;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -43,8 +44,8 @@ import java.util.Objects;
  * ({@link #getRevision()}).
  *
  * <p>See platform/system/timezone/README.android for more information.
- * @hide
  */
+@Hide
 @VisibleForTesting
 public final class TzDataSetVersion {
 
@@ -85,8 +86,8 @@ public final class TzDataSetVersion {
 
     /**
      * A checked exception used in connection with time zone data sets.
-     * @hide
      */
+    @Hide
     public static final class TzDataSetException extends Exception {
 
         /** Creates an instance with a message. */

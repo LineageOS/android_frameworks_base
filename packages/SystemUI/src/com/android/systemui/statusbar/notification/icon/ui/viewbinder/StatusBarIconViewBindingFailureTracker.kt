@@ -17,8 +17,8 @@ package com.android.systemui.statusbar.notification.icon.ui.viewbinder
 
 import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printCollection
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
 import dagger.Binds
 import dagger.multibindings.ClassKey
 import dagger.multibindings.IntoMap

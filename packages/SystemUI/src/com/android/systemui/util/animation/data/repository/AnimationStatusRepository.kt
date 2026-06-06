@@ -19,18 +19,24 @@ import android.content.ContentResolver
 import android.database.ContentObserver
 import android.os.Handler
 import android.provider.Settings
-import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.unfold.util.ScaleAwareTransitionProgressProvider.Companion.areAnimationsEnabled
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.stateIn
 
 /** Utility class that could give information about if animation are enabled in the system */
 interface AnimationStatusRepository {
     fun areAnimationsEnabled(): Flow<Boolean>
+
+    fun areAnimationsEnabledCurrently(): Boolean
 }
 
 class AnimationStatusRepositoryImpl
@@ -38,14 +44,11 @@ class AnimationStatusRepositoryImpl
 constructor(
     private val resolver: ContentResolver,
     @Background private val backgroundHandler: Handler,
-    @Background private val backgroundDispatcher: CoroutineDispatcher
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
+    @Background private val backgroundScope: CoroutineScope,
 ) : AnimationStatusRepository {
-
-    /**
-     * Emits true if animations are enabled in the system, after subscribing it immediately emits
-     * the current state
-     */
-    override fun areAnimationsEnabled(): Flow<Boolean> =
+    // Use lazy here so that we don't create the flow until requested.
+    private val internalStateFlow: StateFlow<Boolean> by lazy {
         conflatedCallbackFlow {
                 val initialValue = resolver.areAnimationsEnabled()
                 trySend(initialValue)
@@ -61,10 +64,25 @@ constructor(
                 resolver.registerContentObserver(
                     Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
                     /* notifyForDescendants= */ false,
-                    observer
+                    observer,
                 )
 
                 awaitClose { resolver.unregisterContentObserver(observer) }
             }
             .flowOn(backgroundDispatcher)
+            .stateIn(
+                scope = backgroundScope,
+                started = SharingStarted.Eagerly,
+                initialValue = resolver.areAnimationsEnabled(),
+            )
+    }
+
+    /**
+     * Emits true if animations are enabled in the system, after subscribing it immediately emits
+     * the current state
+     */
+    override fun areAnimationsEnabled(): Flow<Boolean> = internalStateFlow
+
+    /** Returns true if animations are enabled in the system. */
+    override fun areAnimationsEnabledCurrently(): Boolean = internalStateFlow.value
 }

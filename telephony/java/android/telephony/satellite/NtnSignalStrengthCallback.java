@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * A callback class for notifying satellite signal strength change.
- *
- * @hide
  */
 @SystemApi
 public interface NtnSignalStrengthCallback {

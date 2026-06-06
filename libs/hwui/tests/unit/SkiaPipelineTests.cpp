@@ -19,7 +19,6 @@
 
 #include <SkBlendMode.h>
 #include <SkClipStack.h>
-#include <SkSurface_Base.h>
 #include <string.h>
 #include "AnimationContext.h"
 #include "DamageAccumulator.h"
@@ -211,6 +210,12 @@ RENDERTHREAD_TEST(SkiaPipeline, renderOverdraw) {
     ASSERT_EQ(TestUtils::getColor(surface, 0, 0), (unsigned)0xffff8080);
 }
 
+/*
+ * TODO(b/506208928): SkSurface_Base should not be extended directly. Tests using DeferLayer will
+ *  have to be rewritten without this dependency.
+ */
+
+/*
 namespace {
 template <typename T>
 class DeferLayer : public SkSurface_Base {
@@ -226,7 +231,14 @@ public:
     void onWritePixels(const SkPixmap&, int x, int y) override {}
 };
 }
+ */
 
+/*
+ * TODO(b/506208928): SkSurface_Base should not be extended directly. Tests using DeferLayer will
+ *  have to be rewritten without this dependency.
+ */
+
+/*
 RENDERTHREAD_TEST(SkiaPipeline, deferRenderNodeScene) {
     class DeferTestCanvas : public SkCanvas {
     public:
@@ -296,7 +308,14 @@ RENDERTHREAD_TEST(SkiaPipeline, deferRenderNodeScene) {
             SkMatrix::I());
     EXPECT_EQ(4, surface->canvas()->mDrawCounter);
 }
+ */
 
+/*
+ * TODO(b/506208928): SkSurface_Base should not be extended directly. Tests using DeferLayer will
+ *  have to be rewritten without this dependency.
+ */
+
+/*
 RENDERTHREAD_TEST(SkiaPipeline, clipped) {
     static const int CANVAS_WIDTH = 200;
     static const int CANVAS_HEIGHT = 200;
@@ -329,8 +348,15 @@ RENDERTHREAD_TEST(SkiaPipeline, clipped) {
                           SkRect::MakeWH(CANVAS_WIDTH, CANVAS_HEIGHT), surface, SkMatrix::I());
     EXPECT_EQ(1, surface->canvas()->mDrawCounter);
 }
+ */
 
+
+/*
+ * TODO(b/506208928): SkSurface_Base should not be extended directly. Tests using DeferLayer will
+ *  have to be rewritten without this dependency.
+ */
 // Test renderFrame with a dirty clip and a pre-transform matrix.
+/*
 RENDERTHREAD_TEST(SkiaPipeline, clipped_rotated) {
     static const int CANVAS_WIDTH = 200;
     static const int CANVAS_HEIGHT = 100;
@@ -367,7 +393,14 @@ RENDERTHREAD_TEST(SkiaPipeline, clipped_rotated) {
                           SkRect::MakeWH(CANVAS_WIDTH, CANVAS_HEIGHT), surface, rotateMatrix);
     EXPECT_EQ(1, surface->canvas()->mDrawCounter);
 }
+ */
 
+/*
+ * TODO(b/506208928): SkSurface_Base should not be extended directly. Tests using DeferLayer will
+ *  have to be rewritten without this dependency.
+ */
+
+/*
 RENDERTHREAD_TEST(SkiaPipeline, clip_replace) {
     static const int CANVAS_WIDTH = 50;
     static const int CANVAS_HEIGHT = 50;
@@ -397,7 +430,14 @@ RENDERTHREAD_TEST(SkiaPipeline, clip_replace) {
                           SkRect::MakeWH(CANVAS_WIDTH, CANVAS_HEIGHT), surface, SkMatrix::I());
     EXPECT_EQ(1, surface->canvas()->mDrawCounter);
 }
+ */
 
+/*
+ * TODO(b/506208928): SkSurface_Base should not be extended directly. Tests using DeferLayer will
+ *  have to be rewritten without this dependency.
+ */
+
+/*
 RENDERTHREAD_TEST(SkiaPipeline, context_lost) {
     test::TestContext context;
     auto surface = context.surface();
@@ -448,3 +488,4 @@ RENDERTHREAD_TEST(SkiaPipeline, pictureCallback) {
                           SkMatrix::I());
     EXPECT_EQ(2, callbackCount);
 }
+ */

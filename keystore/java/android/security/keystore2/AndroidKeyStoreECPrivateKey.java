@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.KeyStoreSecurityLevel;
 import android.security.keystore.KeyProperties;
@@ -28,9 +29,8 @@ import java.security.spec.ECParameterSpec;
 
 /**
  * EC private key (instance of {@link PrivateKey} and {@link ECKey}) backed by keystore.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreECPrivateKey extends AndroidKeyStorePrivateKey implements ECKey {
     private final ECParameterSpec mParams;
 

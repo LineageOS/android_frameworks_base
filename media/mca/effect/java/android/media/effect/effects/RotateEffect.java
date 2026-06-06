@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SizeChangeEffect;
 import android.filterpacks.imageproc.RotateFilter;
 
-/**
- * @hide
- */
+@Hide
 public class RotateEffect extends SizeChangeEffect {
     public RotateEffect(EffectContext context, String name) {
         super(context, name, RotateFilter.class, "image", "image");

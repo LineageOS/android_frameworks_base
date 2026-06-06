@@ -21,7 +21,7 @@ package {
 
 java_library {
     name: "kairos",
-    kotlincflags: ["-opt-in=com.android.systemui.kairos.ExperimentalKairosApi"],
+    strict_deps: "error",
     srcs: ["src/**/*.kt"],
     static_libs: [
         "kotlin-stdlib",
@@ -33,7 +33,7 @@ java_library {
 
 java_test {
     name: "kairos-test",
-    kotlincflags: ["-opt-in=com.android.systemui.kairos.ExperimentalKairosApi"],
+    strict_deps: "error",
     optimize: {
         enabled: false,
     },

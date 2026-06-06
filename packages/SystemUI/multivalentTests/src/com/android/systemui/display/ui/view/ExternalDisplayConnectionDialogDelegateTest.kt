@@ -26,6 +26,7 @@ import android.view.View
 import android.view.Window
 import android.view.WindowInsets
 import android.view.WindowInsetsAnimation
+import android.widget.CheckBox
 import android.widget.CompoundButton
 import androidx.core.view.marginBottom
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -34,7 +35,6 @@ import com.android.app.animation.Interpolators
 import com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.res.R
-import com.android.window.flags.Flags.FLAG_ENABLE_UPDATED_DISPLAY_CONNECTION_DIALOG
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
@@ -48,10 +48,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 @SmallTest
-@RequiresFlagsEnabled(
-    FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-    FLAG_ENABLE_UPDATED_DISPLAY_CONNECTION_DIALOG,
-)
+@RequiresFlagsEnabled(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
 @RunWith(AndroidJUnit4::class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 class ExternalDisplayConnectionDialogDelegateTest : SysuiTestCase() {
@@ -85,6 +82,7 @@ class ExternalDisplayConnectionDialogDelegateTest : SysuiTestCase() {
             ExternalDisplayConnectionDialogDelegate(
                 context = context,
                 showConcurrentDisplayInfo = false,
+                isInKioskMode = false,
                 rememberChoiceCheckBoxListener = rememberChoiceCallback,
                 onStartDesktopClickListener = onStartDesktopCallback,
                 onStartMirroringClickListener = onStartMirroringCallback,
@@ -144,6 +142,82 @@ class ExternalDisplayConnectionDialogDelegateTest : SysuiTestCase() {
 
         verify(onCancelCallback, never()).onClick(any())
         verify(onStartDesktopCallback).onClick(any())
+    }
+
+    @Test
+    fun startDesktopButton_inKioskMode_isNotVisible() {
+        val kioskModeDialogDelegate =
+            ExternalDisplayConnectionDialogDelegate(
+                context = context,
+                showConcurrentDisplayInfo = false,
+                isInKioskMode = true,
+                rememberChoiceCheckBoxListener = rememberChoiceCallback,
+                onStartDesktopClickListener = onStartDesktopCallback,
+                onStartMirroringClickListener = onStartMirroringCallback,
+                onCancelClickListener = onCancelCallback,
+                insetsProvider = { Insets.of(Rect()) },
+            )
+        kioskModeDialogDelegate.onCreate(dialog, null)
+
+        val desktopModeButton = dialog.requireViewById<View>(R.id.start_desktop_mode)
+        assertThat(desktopModeButton.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    fun startDesktopButton_desktopModeNotSupported_isNotVisible() {
+        val kioskModeDialogDelegate =
+            ExternalDisplayConnectionDialogDelegate(
+                context = context,
+                showConcurrentDisplayInfo = false,
+                isDesktopModeSupported = false,
+                rememberChoiceCheckBoxListener = rememberChoiceCallback,
+                onStartDesktopClickListener = onStartDesktopCallback,
+                onStartMirroringClickListener = onStartMirroringCallback,
+                onCancelClickListener = onCancelCallback,
+                insetsProvider = { Insets.of(Rect()) },
+            )
+        kioskModeDialogDelegate.onCreate(dialog, null)
+
+        val desktopModeButton = dialog.requireViewById<View>(R.id.start_desktop_mode)
+        assertThat(desktopModeButton.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    fun saveChoiceCheckbox_desktopModeNotSupported_isVisible() {
+        val kioskModeDialogDelegate =
+            ExternalDisplayConnectionDialogDelegate(
+                context = context,
+                showConcurrentDisplayInfo = false,
+                isDesktopModeSupported = false,
+                rememberChoiceCheckBoxListener = rememberChoiceCallback,
+                onStartDesktopClickListener = onStartDesktopCallback,
+                onStartMirroringClickListener = onStartMirroringCallback,
+                onCancelClickListener = onCancelCallback,
+                insetsProvider = { Insets.of(Rect()) },
+            )
+        kioskModeDialogDelegate.onCreate(dialog, null)
+
+        val saveChoiceCheckbox = dialog.requireViewById<CheckBox>(R.id.save_connection_preference)
+        assertThat(saveChoiceCheckbox.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun saveChoiceCheckbox_inKioskMode_isNotVisible() {
+        val kioskModeDialogDelegate =
+            ExternalDisplayConnectionDialogDelegate(
+                context = context,
+                showConcurrentDisplayInfo = false,
+                isInKioskMode = true,
+                rememberChoiceCheckBoxListener = rememberChoiceCallback,
+                onStartDesktopClickListener = onStartDesktopCallback,
+                onStartMirroringClickListener = onStartMirroringCallback,
+                onCancelClickListener = onCancelCallback,
+                insetsProvider = { Insets.of(Rect()) },
+            )
+        kioskModeDialogDelegate.onCreate(dialog, null)
+
+        val saveChoiceCheckbox = dialog.requireViewById<CheckBox>(R.id.save_connection_preference)
+        assertThat(saveChoiceCheckbox.visibility).isEqualTo(View.GONE)
     }
 
     @Test

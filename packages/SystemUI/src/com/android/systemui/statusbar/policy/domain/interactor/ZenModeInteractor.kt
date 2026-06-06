@@ -26,10 +26,11 @@ import android.service.notification.ZenPolicy.VISUAL_EFFECT_NOTIFICATION_LIST
 import android.util.Log
 import androidx.concurrent.futures.await
 import com.android.settingslib.notification.data.repository.ZenModeRepository
-import com.android.settingslib.notification.modes.ZenIcon
 import com.android.settingslib.notification.modes.ZenIconLoader
 import com.android.settingslib.notification.modes.ZenMode
 import com.android.settingslib.volume.shared.model.AudioStream
+import com.android.systemui.common.shared.model.ContentDescription
+import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.shared.notifications.data.repository.NotificationSettingsRepository
@@ -76,7 +77,10 @@ constructor(
             AudioManager.STREAM_MUSIC to { it.policy.priorityCategoryMedia == STATE_DISALLOW },
             AudioManager.STREAM_ALARM to { it.policy.priorityCategoryAlarms == STATE_DISALLOW },
             AudioManager.STREAM_SYSTEM to { it.policy.priorityCategorySystem == STATE_DISALLOW },
+            AudioManager.STREAM_ASSISTANT to { it.policy.priorityCategoryMedia == STATE_DISALLOW },
         )
+
+    val hasNextAlarm: StateFlow<Boolean> = zenModeRepository.hasNextAlarm
 
     val isZenAvailable: Flow<Boolean> =
         combine(
@@ -161,30 +165,18 @@ constructor(
             .distinctUntilChanged()
     }
 
-    suspend fun getActiveModes(): ActiveZenModes {
-        if (android.app.Flags.modesUiTileReactivatesLast()) {
-            Log.wtfStack(
-                TAG,
-                "getActiveModes shouldn't be called with modes_ui_tile_reactivates_last",
-            )
-        }
-
-        return buildActiveZenModes(zenModeRepository.getModes())
-    }
-
     private suspend fun buildActiveZenModes(modes: List<ZenMode>): ActiveZenModes {
         val activeModesList =
             modes.filter { mode -> mode.isActive }.sortedWith(ZenMode.PRIORITIZING_COMPARATOR)
         val mainActiveMode =
-            activeModesList.firstOrNull()?.let { ZenModeInfo(it.name, getModeIcon(it)) }
+            activeModesList.firstOrNull()?.let { ZenModeInfo(it.id, it.name, getModeIcon(it)) }
 
         return ActiveZenModes(activeModesList.map { m -> m.name }, mainActiveMode)
     }
 
-    val mainActiveMode: Flow<ZenModeInfo?> =
-        activeModes.map { a -> a.mainMode }.distinctUntilChanged()
+    val mainActiveMode: Flow<ZenModeInfo?> = activeModes.map { a -> a.main }.distinctUntilChanged()
 
-    val modesHidingNotifications: Flow<List<ZenMode>> by lazy {
+    val modesHidingNotifications: Flow<ActiveZenModes> by lazy {
         modes
             .map { modes ->
                 modes.filter { mode ->
@@ -195,12 +187,19 @@ constructor(
                         )
                 }
             }
+            .map { modes -> buildActiveZenModes(modes) }
             .flowOn(bgDispatcher)
             .distinctUntilChanged()
     }
 
-    suspend fun getModeIcon(mode: ZenMode): ZenIcon {
-        return iconLoader.getIcon(context, mode).await()
+    suspend fun getModeIcon(mode: ZenMode): Icon.Loaded {
+        val zenIcon = iconLoader.getIcon(context, mode).await()
+        return Icon.Loaded(
+            drawable = zenIcon.drawable,
+            contentDescription = ContentDescription.Loaded(mode.name),
+            packageName = zenIcon.key.resPackage,
+            resId = zenIcon.key.resId,
+        )
     }
 
     fun activateMode(zenMode: ZenMode) {
@@ -230,24 +229,20 @@ constructor(
         zenModeRepository.deactivateMode(zenMode)
     }
 
+    fun setHasNextAlarm(hasNextAlarm: Boolean) {
+        zenModeRepository.hasNextAlarm.value = hasNextAlarm
+    }
+
     fun deactivateAllModes() {
-        if (android.app.Flags.modesUiTileReactivatesLast()) {
-            // Deactivate in reverse order of priority. This will prevent flickering in the
-            // "active mode" icon (which is the highest-priority one).
-            val modesToDeactivate =
-                zenModeRepository
-                    .getModes()
-                    .filter { it.isActive }
-                    .sortedWith(ZenMode.PRIORITIZING_COMPARATOR.reversed())
-            for (mode in modesToDeactivate) {
-                deactivateMode(mode)
-            }
-        } else {
-            for (mode in zenModeRepository.getModes()) {
-                if (mode.isActive) {
-                    deactivateMode(mode)
-                }
-            }
+        // Deactivate in reverse order of priority. This will prevent flickering in the
+        // "active mode" icon (which is the highest-priority one).
+        val modesToDeactivate =
+            zenModeRepository
+                .getModes()
+                .filter { it.isActive }
+                .sortedWith(ZenMode.PRIORITIZING_COMPARATOR.reversed())
+        for (mode in modesToDeactivate) {
+            deactivateMode(mode)
         }
     }
 

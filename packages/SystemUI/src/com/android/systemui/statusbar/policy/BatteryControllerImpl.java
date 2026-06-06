@@ -22,7 +22,8 @@ import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
 import static android.os.BatteryManager.EXTRA_PRESENT;
 
 import static com.android.settingslib.fuelgauge.BatterySaverLogging.SAVER_ENABLED_QS;
-import static com.android.systemui.util.DumpUtilsKt.asIndenting;
+import static com.android.systemui.dump.util.DumpUtilsKt.asIndenting;
+import static com.android.systemui.statusbar.pipeline.battery.shared.BatteryValuesKt.BATTERY_FULL;
 
 import android.annotation.WorkerThread;
 import android.content.BroadcastReceiver;
@@ -253,9 +254,17 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
                 return;
             }
             mHasReceivedBattery = true;
-            mLevel = (int) (100f
+
+            // Prevent divide-by-0 errors
+            int maximumLevel = intent.getIntExtra(BatteryManager.EXTRA_SCALE, BATTERY_FULL);
+            if (maximumLevel <= 0) {
+                maximumLevel = BATTERY_FULL;
+            }
+
+            mLevel = BATTERY_FULL
                     * intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0)
-                    / intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
+                    / maximumLevel;
+
             int previousPluggedChargingSource = mPluggedChargingSource;
             mPluggedChargingSource = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0);
             mPluggedIn = mPluggedChargingSource != 0;
@@ -324,7 +333,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
                     if (!mTestMode) return;
 
                     mCurrentLevel += mIncrement;
-                    if (mCurrentLevel == 100) {
+                    if (mCurrentLevel == BATTERY_FULL) {
                         mIncrement *= -1;
                     }
                     mMainHandler.postDelayed(this, 200);
@@ -521,7 +530,7 @@ public class BatteryControllerImpl extends BroadcastReceiver implements BatteryC
         String defender = args.getString("defender");
         String incompatible = args.getString("incompatible");
         if (level != null) {
-            mLevel = Math.min(Math.max(Integer.parseInt(level), 0), 100);
+            mLevel = Math.min(Math.max(Integer.parseInt(level), 0), BATTERY_FULL);
         }
         if (plugged != null) {
             mPluggedIn = Boolean.parseBoolean(plugged);

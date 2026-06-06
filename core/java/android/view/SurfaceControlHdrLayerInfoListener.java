@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.os.IBinder;
 import android.util.ArrayMap;
@@ -26,8 +27,8 @@ import java.util.Objects;
 
 /**
  * Allows for the monitoring of layers with HDR content
- *
- * @hide */
+ */
+@Hide
 public abstract class SurfaceControlHdrLayerInfoListener {
     private static final NativeAllocationRegistry sRegistry =
             NativeAllocationRegistry.createMalloced(
@@ -44,9 +45,8 @@ public abstract class SurfaceControlHdrLayerInfoListener {
      *              TODO(b/182312559): Add some flags
      * @param maxDesiredHdrSdrRatio The max desired HDR/SDR ratio. Unbounded if the ratio is
      *                              positive infinity.
-     *
-     * @hide
      */
+    @Hide
     public abstract void onHdrInfoChanged(IBinder displayToken, int numberOfHdrLayers,
             int maxW, int maxH, int flags, float maxDesiredHdrSdrRatio);
 

@@ -49,8 +49,6 @@ import java.util.Objects;
  * that other application can not abuse it. This service is used to create instances of
  * {@link GameSession} via {@link #onNewSession(CreateGameSessionRequest)} and will remain bound to
  * so long as at least one {@link GameSession} is running.
- *
- * @hide
  */
 @SystemApi
 public abstract class GameSessionService extends Service {

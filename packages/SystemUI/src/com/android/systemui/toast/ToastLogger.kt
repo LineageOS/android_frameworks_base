@@ -26,7 +26,7 @@ import javax.inject.Inject
 private const val TAG = "ToastLog"
 
 class ToastLogger @Inject constructor(
-    @ToastLog private val buffer: LogBuffer
+    @param:ToastLog private val buffer: LogBuffer
 ) {
 
     fun logOnShowToast(uid: Int, packageName: String, text: String, token: String) {

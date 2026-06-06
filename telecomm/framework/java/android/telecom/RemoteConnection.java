@@ -17,6 +17,7 @@
 package android.telecom;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -67,7 +68,7 @@ public final class RemoteConnection {
          * Invoked when this {@code RemoteConnection} is disconnected.
          *
          * @param connection The {@code RemoteConnection} invoking this method.
-         * @param disconnectCause The ({@see DisconnectCause}) associated with this failed
+         * @param disconnectCause The ({@link DisconnectCause}) associated with this failed
          *     connection.
          */
         public void onDisconnected(
@@ -240,36 +241,36 @@ public final class RemoteConnection {
         /**
          * Indicates that a RTT session was successfully established on this
          * {@link RemoteConnection}. See {@link Connection#sendRttInitiationSuccess()}.
-         * @hide
          * @param connection The {@code RemoteConnection} invoking this method.
          */
+        @Hide
         public void onRttInitiationSuccess(RemoteConnection connection) {}
 
         /**
          * Indicates that a RTT session failed to be established on this
          * {@link RemoteConnection}. See {@link Connection#sendRttInitiationFailure()}.
-         * @hide
          * @param connection The {@code RemoteConnection} invoking this method.
          * @param reason One of the reason codes defined in {@link Connection.RttModifyStatus},
          *               with the exception of
          *               {@link Connection.RttModifyStatus#SESSION_MODIFY_REQUEST_SUCCESS}.
          */
+        @Hide
         public void onRttInitiationFailure(RemoteConnection connection, int reason) {}
 
         /**
          * Indicates that an established RTT session was terminated remotely on this
          * {@link RemoteConnection}. See {@link Connection#sendRttSessionRemotelyTerminated()}
-         * @hide
          * @param connection The {@code RemoteConnection} invoking this method.
          */
+        @Hide
         public void onRttSessionRemotelyTerminated(RemoteConnection connection) {}
 
         /**
          * Indicates that the remote user on this {@link RemoteConnection} has requested an upgrade
          * to an RTT session. See {@link Connection#sendRemoteRttRequest()}
-         * @hide
          * @param connection The {@code RemoteConnection} invoking this method.
          */
+        @Hide
         public void onRemoteRttRequest(RemoteConnection connection) {}
     }
 
@@ -660,9 +661,7 @@ public final class RemoteConnection {
     private Bundle mExtras;
     private String mCallingPackageAbbreviation;
 
-    /**
-     * @hide
-     */
+    @Hide
     RemoteConnection(
             String id,
             IConnectionService connectionService,
@@ -680,9 +679,7 @@ public final class RemoteConnection {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     RemoteConnection(String callId, IConnectionService connectionService,
             ParcelableConnection connection, String callingPackage, int targetSdkVersion) {
         mConnectionId = callId;
@@ -725,8 +722,8 @@ public final class RemoteConnection {
      * accordingly (moving on to another RemoteConnection, for example)
      *
      * @param disconnectCause The reason for the failed connection.
-     * @hide
      */
+    @Hide
     RemoteConnection(DisconnectCause disconnectCause) {
         mConnectionId = "NULL";
         mConnected = false;
@@ -942,8 +939,8 @@ public final class RemoteConnection {
     /**
      * Instructs this {@link Connection#STATE_RINGING} {@code RemoteConnection} to answer.
      * @param videoState The video state in which to answer the call.
-     * @hide
      */
+    @Hide
     public void answer(int videoState) {
         Log.startSession("RC.an2", getActiveOwnerInfo());
         try {
@@ -1134,7 +1131,6 @@ public final class RemoteConnection {
      * Set the audio state of this {@code RemoteConnection}.
      *
      * @param state The audio state of this {@code RemoteConnection}.
-     * @hide
      * @deprecated Use {@link #setCallAudioState(CallAudioState)} instead.
      */
     @SystemApi
@@ -1165,8 +1161,8 @@ public final class RemoteConnection {
      * Notifies this {@link RemoteConnection} that the user has requested an RTT session.
      * @param rttTextStream The object that should be used to send text to or receive text from
      *                      the in-call app.
-     * @hide
      */
+    @Hide
     public void startRtt(@NonNull Connection.RttTextStream rttTextStream) {
         Log.startSession("RC.sR", getActiveOwnerInfo());
         try {
@@ -1183,8 +1179,8 @@ public final class RemoteConnection {
     /**
      * Notifies this {@link RemoteConnection} that it should terminate any existing RTT
      * session. No response to Telecom is needed for this method.
-     * @hide
      */
+    @Hide
     public void stopRtt() {
         Log.startSession("RC.stR", getActiveOwnerInfo());
         try {
@@ -1202,7 +1198,6 @@ public final class RemoteConnection {
      * the results of a contacts lookup for the remote party.
      *
      * @param completionInfo Info provided by Telecom on the results of call filtering.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_CONTACTS)
@@ -1225,10 +1220,10 @@ public final class RemoteConnection {
      * upgrade request sent via {@link Connection#sendRemoteRttRequest}.
      * Acceptance of the request is indicated by the supplied {@link RttTextStream} being non-null,
      * and rejection is indicated by {@code rttTextStream} being {@code null}
-     * @hide
      * @param rttTextStream The object that should be used to send text to or receive text from
      *                      the in-call app.
      */
+    @Hide
     public void sendRttUpgradeResponse(@Nullable Connection.RttTextStream rttTextStream) {
         Log.startSession("RC.sRUR", getActiveOwnerInfo());
         try {
@@ -1285,19 +1280,17 @@ public final class RemoteConnection {
         return info.ownerInfo;
     }
 
-    /** {@hide} */
+    @Hide
     String getId() {
         return mConnectionId;
     }
 
-    /** {@hide} */
+    @Hide
     IConnectionService getConnectionService() {
         return mConnectionService;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setState(final int state) {
         if (mState != state) {
             mState = state;
@@ -1314,9 +1307,7 @@ public final class RemoteConnection {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setDisconnected(final DisconnectCause disconnectCause) {
         if (mState != Connection.STATE_DISCONNECTED) {
             mState = Connection.STATE_DISCONNECTED;
@@ -1335,9 +1326,7 @@ public final class RemoteConnection {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setRingbackRequested(final boolean ringback) {
         if (mRingbackRequested != ringback) {
             mRingbackRequested = ringback;
@@ -1354,9 +1343,7 @@ public final class RemoteConnection {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setConnectionCapabilities(final int connectionCapabilities) {
         mConnectionCapabilities = connectionCapabilities;
         for (CallbackRecord record : mCallbackRecords) {
@@ -1371,9 +1358,7 @@ public final class RemoteConnection {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setConnectionProperties(final int connectionProperties) {
         mConnectionProperties = connectionProperties;
         for (CallbackRecord record : mCallbackRecords) {
@@ -1388,9 +1373,7 @@ public final class RemoteConnection {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setDestroyed() {
         if (!mCallbackRecords.isEmpty()) {
             // Make sure that the callbacks are notified that the call is destroyed first.
@@ -1415,9 +1398,7 @@ public final class RemoteConnection {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setPostDialWait(final String remainingDigits) {
         for (CallbackRecord record : mCallbackRecords) {
             final RemoteConnection connection = this;
@@ -1431,9 +1412,7 @@ public final class RemoteConnection {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void onPostDialChar(final char nextChar) {
         for (CallbackRecord record : mCallbackRecords) {
             final RemoteConnection connection = this;
@@ -1447,9 +1426,7 @@ public final class RemoteConnection {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setVideoState(final int videoState) {
         mVideoState = videoState;
         for (CallbackRecord record : mCallbackRecords) {
@@ -1464,9 +1441,7 @@ public final class RemoteConnection {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void setVideoProvider(final VideoProvider videoProvider) {
         mVideoProvider = videoProvider;
         for (CallbackRecord record : mCallbackRecords) {
@@ -1481,7 +1456,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void setIsVoipAudioMode(final boolean isVoip) {
         mIsVoipAudioMode = isVoip;
         for (CallbackRecord record : mCallbackRecords) {
@@ -1496,7 +1471,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void setStatusHints(final StatusHints statusHints) {
         mStatusHints = statusHints;
         for (CallbackRecord record : mCallbackRecords) {
@@ -1511,7 +1486,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void setAddress(final Uri address, final int presentation) {
         mAddress = address;
         mAddressPresentation = presentation;
@@ -1527,7 +1502,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void setCallerDisplayName(final String callerDisplayName, final int presentation) {
         mCallerDisplayName = callerDisplayName;
         mCallerDisplayNamePresentation = presentation;
@@ -1544,7 +1519,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void setConferenceableConnections(final List<RemoteConnection> conferenceableConnections) {
         mConferenceableConnections.clear();
         mConferenceableConnections.addAll(conferenceableConnections);
@@ -1561,7 +1536,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void setConference(final RemoteConference conference) {
         if (mConference != conference) {
             mConference = conference;
@@ -1578,7 +1553,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void putExtras(final Bundle extras) {
         if (extras == null) {
             return;
@@ -1595,7 +1570,7 @@ public final class RemoteConnection {
         notifyExtrasChanged();
     }
 
-    /** @hide */
+    @Hide
     void removeExtras(List<String> keys) {
         if (mExtras == null || keys == null || keys.isEmpty()) {
             return;
@@ -1620,7 +1595,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void onConnectionEvent(final String event, final Bundle extras) {
         for (CallbackRecord record : mCallbackRecords) {
             final RemoteConnection connection = this;
@@ -1634,7 +1609,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void onRttInitiationSuccess() {
         for (CallbackRecord record : mCallbackRecords) {
             final RemoteConnection connection = this;
@@ -1644,7 +1619,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void onRttInitiationFailure(int reason) {
         for (CallbackRecord record : mCallbackRecords) {
             final RemoteConnection connection = this;
@@ -1654,7 +1629,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void onRttSessionRemotelyTerminated() {
         for (CallbackRecord record : mCallbackRecords) {
             final RemoteConnection connection = this;
@@ -1664,7 +1639,7 @@ public final class RemoteConnection {
         }
     }
 
-    /** @hide */
+    @Hide
     void onRemoteRttRequest() {
         for (CallbackRecord record : mCallbackRecords) {
             final RemoteConnection connection = this;
@@ -1681,9 +1656,8 @@ public final class RemoteConnection {
      * certainly result in bad things happening. Do not do this.
      *
      * @return a failed {@link RemoteConnection}
-     *
-     * @hide
      */
+    @Hide
     public static RemoteConnection failure(DisconnectCause disconnectCause) {
         return new RemoteConnection(disconnectCause);
     }

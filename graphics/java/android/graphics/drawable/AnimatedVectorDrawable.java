@@ -23,6 +23,7 @@ import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -55,6 +56,7 @@ import android.view.Choreographer;
 import android.view.NativeVectorDrawableAnimator;
 import android.view.View;
 
+import com.android.graphics.hwui.flags.Flags;
 import com.android.internal.R;
 import com.android.internal.util.VirtualRefBasePtr;
 
@@ -347,9 +349,7 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         if (mAnimatedVectorState.mVectorDrawable != null) {
@@ -635,8 +635,8 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
 
     /**
      * Force to animate on UI thread.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void forceAnimationOnUI() {
         if (mAnimatorSet instanceof VectorDrawableAnimatorRT) {
@@ -680,7 +680,12 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
         }
 
         if (t != null) {
-            mAnimatedVectorState.inflatePendingAnimators(t.getResources(), t);
+            if (Flags.fixAvdWrongResources()) {
+                mAnimatedVectorState.inflatePendingAnimators(mRes, t);
+            } else {
+                mAnimatedVectorState.inflatePendingAnimators(t.getResources(), t);
+            }
+
         }
 
         // If we don't have any pending animations, we don't need to hold a
@@ -692,8 +697,8 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
 
     /**
      * Gets the total duration of the animation
-     * @hide
      */
+    @Hide
     public long getTotalDuration() {
         return mAnimatorSet.getTotalDuration();
     }
@@ -957,8 +962,8 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
      * <p>
      * NOTE: Only works if all animations support reverse. Otherwise, this will
      * do nothing.
-     * @hide
      */
+    @Hide
     public void reverse() {
         ensureAnimatorSet();
 
@@ -971,9 +976,7 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
         mAnimatorSet.reverse();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean canReverse() {
         return mAnimatorSet.canReverse();
     }
@@ -1237,9 +1240,7 @@ public class AnimatedVectorDrawable extends Drawable implements Animatable2 {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class VectorDrawableAnimatorRT implements VectorDrawableAnimator,
             NativeVectorDrawableAnimator {
         private static final int START_ANIMATION = 1;

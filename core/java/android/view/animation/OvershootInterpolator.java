@@ -16,6 +16,7 @@
 
 package android.view.animation;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.Resources;
 import android.content.res.Resources.Theme;
@@ -52,7 +53,7 @@ public class OvershootInterpolator extends BaseInterpolator implements NativeInt
         this(context.getResources(), context.getTheme(), attrs);
     }
 
-    /** @hide */
+    @Hide
     public OvershootInterpolator(Resources res, Theme theme, AttributeSet attrs) {
         TypedArray a;
         if (theme != null) {
@@ -73,7 +74,7 @@ public class OvershootInterpolator extends BaseInterpolator implements NativeInt
         return t * t * ((mTension + 1) * t + mTension) + 1.0f;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public long createNativeInterpolator() {
         return NativeInterpolatorFactory.createOvershootInterpolator(mTension);

@@ -16,6 +16,7 @@
 
 package com.android.server.pm.permission;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.pm.PackageManagerInternal;
 import android.util.ArrayMap;
@@ -33,9 +34,8 @@ import java.util.Map;
 
 /**
  * Provider of legacy permissions data for new permission subsystem.
- *
- * @hide
  */
+@Hide
 public class PermissionMigrationHelperImpl implements PermissionMigrationHelper {
     private static final String LOG_TAG = PermissionMigrationHelperImpl.class.getSimpleName();
 

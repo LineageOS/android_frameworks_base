@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -50,9 +51,8 @@ import java.util.ArrayList;
  * undo/redo them without needing to impact edits in other objects; while
  * within the larger document, all edits can be seen and the user must
  * undo/redo them as a single stream.</p>
- *
- * @hide
  */
+@Hide
 public class UndoManager {
     // The common case is a single undo owner (e.g. for a TextView), so default to that capacity.
     private final ArrayMap<String, UndoOwner> mOwners =

@@ -16,6 +16,7 @@
 
 package com.android.server.webkit;
 
+import android.annotation.Hide;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager.NameNotFoundException;
@@ -29,9 +30,8 @@ import java.util.List;
  * This interface provides a way to test the WebView preparation mechanism - during normal use this
  * interface is implemented using calls to the Android framework, but by providing an alternative
  * implementation we can test the WebView preparation logic without reaching other framework code.
- *
- * @hide
  */
+@Hide
 public interface SystemInterface {
     WebViewProviderInfo[] getWebViewPackages();
     int onWebViewProviderChanged(PackageInfo packageInfo);
@@ -48,7 +48,7 @@ public interface SystemInterface {
     PackageInfo getPackageInfoForProvider(WebViewProviderInfo configInfo)
             throws NameNotFoundException;
     /**
-     * Get the PackageInfos of all users for the package represented by {@param configInfo}.
+     * Get the PackageInfos of all users for the package represented by {@code configInfo}.
      * @return an array of UserPackages for a certain package, each UserPackage being belonging to a
      *         certain user. The returned array can contain null PackageInfos if the given package
      *         is uninstalled for some user.

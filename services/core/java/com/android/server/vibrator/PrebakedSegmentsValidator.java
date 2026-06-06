@@ -19,7 +19,6 @@ package com.android.server.vibrator;
 import static android.os.Vibrator.VIBRATION_EFFECT_SUPPORT_YES;
 
 import android.os.VibratorInfo;
-import android.os.vibrator.Flags;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.VibrationEffectSegment;
 
@@ -34,9 +33,6 @@ final class PrebakedSegmentsValidator implements VibrationSegmentsValidator {
 
     @Override
     public boolean hasValidSegments(VibratorInfo info, List<VibrationEffectSegment> segments) {
-        if (!Flags.removeHidlSupport()) {
-            return true;
-        }
         int segmentCount = segments.size();
         for (int i = 0; i < segmentCount; i++) {
             if (!(segments.get(i) instanceof PrebakedSegment prebaked)) {

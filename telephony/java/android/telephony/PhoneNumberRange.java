@@ -40,7 +40,6 @@ import java.util.regex.Pattern;
  * }
  * }
  * would match 16505550089 and 6505550472, but not 63827593759 or 16505550900
- * @hide
  */
 @SystemApi
 public final class PhoneNumberRange implements Parcelable {

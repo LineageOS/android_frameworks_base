@@ -16,15 +16,13 @@
 
 package com.android.server.am;
 
+import android.annotation.NonNull;
 import android.app.ActivityManager;
 import android.os.UserHandle;
-import android.util.SparseArray;
+import android.util.IndentingPrintWriter;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.server.am.psc.ActiveUidsInternal;
-import com.android.server.am.psc.UidRecordInternal;
-
-import java.io.PrintWriter;
 
 /**
  * Class for tracking active uids for running processes.
@@ -33,7 +31,7 @@ import java.io.PrintWriter;
  * TODO(b/425766486): Maybe rename it to "UidRecordMap", so we can reuse it for other purposes than
  *   "active" UIDs.
  */
-public final class ActiveUids implements ActiveUidsInternal {
+public final class ActiveUids extends ActiveUidsInternal {
     /**
      * Interface for observing changes in UID active/inactive states based on state changes of
      * processes running for that UID.
@@ -54,66 +52,41 @@ public final class ActiveUids implements ActiveUidsInternal {
     }
 
     private final Observer mObserver;
-    private final SparseArray<UidRecord> mActiveUids = new SparseArray<>();
 
     ActiveUids(Observer observer) {
         mObserver = observer;
     }
 
     void put(int uid, UidRecord value) {
-        mActiveUids.put(uid, value);
+        super.put(uid, value);
         if (mObserver != null) {
             mObserver.onUidActive(uid, value.getCurProcState());
         }
     }
 
     @Override
-    public void put(int uid, UidRecordInternal value) {
-        // Only UidRecord implements the UidRecordInternal, so it's safe to cast directly.
-        put(uid, (UidRecord) value);
-    }
-
-
-    @Override
     public void remove(int uid) {
-        mActiveUids.remove(uid);
+        super.remove(uid);
         if (mObserver != null) {
             mObserver.onUidInactive(uid);
         }
     }
 
     @Override
-    public void clear() {
-        mActiveUids.clear();
-        // It is only called for a temporal container with mObserver == null or test case.
-        // So there is no need to notify activity task manager.
-    }
-
-    @Override
     public UidRecord get(int uid) {
-        return mActiveUids.get(uid);
-    }
-
-    @Override
-    public int size() {
-        return mActiveUids.size();
+        return (UidRecord) super.get(uid);
     }
 
     @Override
     public UidRecord valueAt(int index) {
-        return mActiveUids.valueAt(index);
+        return (UidRecord) super.valueAt(index);
     }
 
-    @Override
-    public int keyAt(int index) {
-        return mActiveUids.keyAt(index);
-    }
-
-    boolean dump(final PrintWriter pw, String dumpPackage, int dumpAppId,
-            String header, boolean needSep) {
+    boolean dump(@NonNull IndentingPrintWriter pw, String dumpPackage, int dumpAppId,
+            boolean needSep) {
         boolean printed = false;
-        for (int i = 0; i < mActiveUids.size(); i++) {
-            final UidRecord uidRec = mActiveUids.valueAt(i);
+        for (int i = 0; i < size(); i++) {
+            final UidRecord uidRec = valueAt(i);
             if (dumpPackage != null && UserHandle.getAppId(uidRec.getUid()) != dumpAppId) {
                 continue;
             }
@@ -122,25 +95,29 @@ public final class ActiveUids implements ActiveUidsInternal {
                 if (needSep) {
                     pw.println();
                 }
-                pw.print("  "); pw.println(header);
+                pw.println("UID states:");
             }
-            pw.print("    UID "); UserHandle.formatUid(pw, uidRec.getUid());
+
+            pw.increaseIndent();
+            pw.print("UID "); UserHandle.formatUid(pw, uidRec.getUid());
             pw.print(": "); pw.println(uidRec);
-            pw.print("      curProcState="); pw.print(uidRec.getCurProcState());
-            pw.print(" curCapability=");
+            pw.increaseIndent();
+            pw.print("curProcState", uidRec.getCurProcState());
+            pw.print("curCapability=");
             ActivityManager.printCapabilitiesFull(pw, uidRec.getCurCapability());
             pw.println();
             uidRec.forEachProcess(app -> {
-                pw.print("      proc=");
-                pw.println(app);
+                pw.print("proc", app).println();
             });
+            pw.decreaseIndent();
+            pw.decreaseIndent();
         }
         return printed;
     }
 
     void dumpProto(ProtoOutputStream proto, String dumpPackage, int dumpAppId, long fieldId) {
-        for (int i = 0; i < mActiveUids.size(); i++) {
-            UidRecord uidRec = mActiveUids.valueAt(i);
+        for (int i = 0; i < size(); i++) {
+            UidRecord uidRec = valueAt(i);
             if (dumpPackage != null && UserHandle.getAppId(uidRec.getUid()) != dumpAppId) {
                 continue;
             }

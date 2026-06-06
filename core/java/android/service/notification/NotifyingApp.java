@@ -15,6 +15,7 @@
  */
 package android.service.notification;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -22,9 +23,7 @@ import android.os.Parcelable;
 
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public final class NotifyingApp implements Parcelable, Comparable<NotifyingApp> {
 
     private int mUserId;

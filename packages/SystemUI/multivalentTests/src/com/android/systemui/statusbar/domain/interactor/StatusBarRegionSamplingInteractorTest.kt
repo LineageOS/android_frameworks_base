@@ -19,9 +19,9 @@ package com.android.systemui.statusbar.domain.interactor
 import android.graphics.Rect
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.view.Display
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.view.AppearanceRegion
 import com.android.systemui.SysuiTestCase
@@ -29,17 +29,22 @@ import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.statusbar.StatusBarAlwaysUseRegionSampling
-import com.android.systemui.statusbar.StatusBarRegionSampling
-import com.android.systemui.statusbar.data.repository.fakeStatusBarModeRepository
+import com.android.systemui.statusbar.data.repository.fakeStatusBarModePerDisplayRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.uimode.data.repository.fakeForceInvertRepository
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class StatusBarRegionSamplingInteractorTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class StatusBarRegionSamplingInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
+
     private val kosmos = testKosmos()
 
     private val Kosmos.underTest by Kosmos.Fixture { kosmos.statusBarRegionSamplingInteractor }
@@ -56,26 +61,14 @@ class StatusBarRegionSamplingInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(StatusBarRegionSampling.FLAG_NAME)
     @DisableFlags(StatusBarAlwaysUseRegionSampling.FLAG_NAME)
-    fun isRegionSamplingEnabled_forceInvertDark_onlyA11yFlagEnabled_returnsTrue() =
+    fun isRegionSamplingEnabled_alwaysUseFlagOff_forceInvertDark_returnsTrue() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.isRegionSamplingEnabled)
 
             kosmos.fakeForceInvertRepository.setForceInvertDark(true)
 
             assertThat(latest).isTrue()
-        }
-
-    @Test
-    @DisableFlags(StatusBarRegionSampling.FLAG_NAME, StatusBarAlwaysUseRegionSampling.FLAG_NAME)
-    fun isRegionSamplingEnabled_forceInvertDark_bothFlagsDisabled_returnsFalse() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.isRegionSamplingEnabled)
-
-            kosmos.fakeForceInvertRepository.setForceInvertDark(true)
-
-            assertThat(latest).isFalse()
         }
 
     @Test
@@ -101,7 +94,6 @@ class StatusBarRegionSamplingInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(StatusBarRegionSampling.FLAG_NAME, StatusBarAlwaysUseRegionSampling.FLAG_NAME)
     fun setSampledAppearanceRegions_propagatesNonNullToStatusBarModeRepository() =
         kosmos.runTest {
             val firstRegion = AppearanceRegion(0, Rect())
@@ -111,51 +103,17 @@ class StatusBarRegionSamplingInteractorTest : SysuiTestCase() {
 
             underTest.setSampledAppearanceRegions(Display.DEFAULT_DISPLAY, appearanceRegions)
 
-            assertThat(fakeStatusBarModeRepository.defaultDisplay.fakeSampledAppearanceRegions)
+            assertThat(fakeStatusBarModePerDisplayRepository.fakeSampledAppearanceRegions)
                 .containsExactly(firstRegion, thirdRegion)
         }
 
-    @Test
-    @EnableFlags(StatusBarRegionSampling.FLAG_NAME)
-    @DisableFlags(StatusBarAlwaysUseRegionSampling.FLAG_NAME)
-    fun setSampledAppearanceRegions_onlyA11yFlagEnabled_propagates() =
-        kosmos.runTest {
-            val firstRegion = AppearanceRegion(0, Rect())
-            val secondRegion = null
-            val thirdRegion = AppearanceRegion(APPEARANCE_LIGHT_STATUS_BARS, Rect())
-            val appearanceRegions = listOf(firstRegion, secondRegion, thirdRegion)
-
-            underTest.setSampledAppearanceRegions(Display.DEFAULT_DISPLAY, appearanceRegions)
-
-            assertThat(fakeStatusBarModeRepository.defaultDisplay.fakeSampledAppearanceRegions)
-                .containsExactly(firstRegion, thirdRegion)
+    companion object {
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                StatusBarAlwaysUseRegionSampling.FLAG_NAME
+            )
         }
-
-    @Test
-    @EnableFlags(StatusBarAlwaysUseRegionSampling.FLAG_NAME)
-    @DisableFlags(StatusBarRegionSampling.FLAG_NAME)
-    fun setSampledAppearanceRegions_onlyAlwaysFlagEnabled_propagates() =
-        kosmos.runTest {
-            val firstRegion = AppearanceRegion(0, Rect())
-            val secondRegion = null
-            val thirdRegion = AppearanceRegion(APPEARANCE_LIGHT_STATUS_BARS, Rect())
-            val appearanceRegions = listOf(firstRegion, secondRegion, thirdRegion)
-
-            underTest.setSampledAppearanceRegions(Display.DEFAULT_DISPLAY, appearanceRegions)
-
-            assertThat(fakeStatusBarModeRepository.defaultDisplay.fakeSampledAppearanceRegions)
-                .containsExactly(firstRegion, thirdRegion)
-        }
-
-    @Test
-    @DisableFlags(StatusBarRegionSampling.FLAG_NAME, StatusBarAlwaysUseRegionSampling.FLAG_NAME)
-    fun setSampledAppearanceRegions_bothFlagsDisabled_doesNothing() =
-        kosmos.runTest {
-            val region = AppearanceRegion(0, Rect())
-
-            underTest.setSampledAppearanceRegions(Display.DEFAULT_DISPLAY, listOf(region))
-
-            assertThat(fakeStatusBarModeRepository.defaultDisplay.fakeSampledAppearanceRegions)
-                .isNull()
-        }
+    }
 }

@@ -19,10 +19,14 @@ package com.android.systemui.accessibility.floatingmenu;
 import static android.provider.Settings.Secure.ACCESSIBILITY_BUTTON_MODE_FLOATING_MENU;
 import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL;
 
+import static com.android.systemui.util.kotlin.JavaAdapterKt.collectFlow;
+
 import android.annotation.Nullable;
 import android.content.Context;
 import android.hardware.display.DisplayManager;
 import android.os.Handler;
+import android.os.HandlerExecutor;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Display;
 import android.view.WindowManager;
@@ -31,19 +35,37 @@ import android.view.accessibility.IUserInitializationCompleteCallback;
 
 import androidx.annotation.MainThread;
 
+import com.android.compose.animation.scene.OverlayKey;
+import com.android.compose.animation.scene.SceneKey;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.keyguard.KeyguardUpdateMonitor;
-import com.android.keyguard.KeyguardUpdateMonitorCallback;
 import com.android.settingslib.bluetooth.HearingAidDeviceManager;
+import com.android.systemui.Flags;
 import com.android.systemui.accessibility.AccessibilityButtonModeObserver;
 import com.android.systemui.accessibility.AccessibilityButtonModeObserver.AccessibilityButtonMode;
 import com.android.systemui.accessibility.AccessibilityButtonTargetsObserver;
+import com.android.systemui.accessibility.Magnification;
 import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.inputdevice.data.repository.PointerDeviceRepository;
+import com.android.systemui.keyboard.data.repository.KeyboardRepository;
+import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
+import com.android.systemui.keyguard.shared.model.KeyguardState;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.res.R;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
+import com.android.systemui.scene.shared.model.KeyguardScenesKt;
+import com.android.systemui.scene.shared.model.Overlays;
+import com.android.systemui.scene.shared.model.Scenes;
 import com.android.systemui.settings.DisplayTracker;
+import com.android.systemui.settings.UserTracker;
+import com.android.systemui.user.domain.interactor.HeadlessSystemUserMode;
 import com.android.systemui.util.settings.SecureSettings;
+
+import kotlinx.coroutines.CoroutineScope;
+
+import java.util.Set;
+import java.util.function.Consumer;
 
 import javax.inject.Inject;
 
@@ -56,64 +78,83 @@ public class AccessibilityFloatingMenuController implements
 
     private final AccessibilityButtonModeObserver mAccessibilityButtonModeObserver;
     private final AccessibilityButtonTargetsObserver mAccessibilityButtonTargetsObserver;
-    private final KeyguardUpdateMonitor mKeyguardUpdateMonitor;
+    private final LegacySceneInteractor mSceneInteractor;
+    private final KeyguardTransitionInteractor mKeyguardInteractor;
+    private final UserTracker mUserTracker;
 
     private final Context mContext;
     private final WindowManager mWindowManager;
     private final DisplayManager mDisplayManager;
     private final AccessibilityManager mAccessibilityManager;
     private final HearingAidDeviceManager mHearingAidDeviceManager;
+    private final CoroutineScope mCoroutineScope;
 
     private final SecureSettings mSecureSettings;
     private final DisplayTracker mDisplayTracker;
+    private final Magnification mMagnification;
     private final NavigationModeController mNavigationModeController;
-    @VisibleForTesting
-    IAccessibilityFloatingMenu mFloatingMenu;
+    private final KeyboardRepository mKeyboardRepository;
+    private final PointerDeviceRepository mPointerDeviceRepository;
+    @VisibleForTesting IAccessibilityFloatingMenu mFloatingMenu;
+    private final HeadlessSystemUserMode mHeadlessSystemUserMode;
     private int mBtnMode;
     private String mBtnTargets;
-    private boolean mIsKeyguardVisible;
+    private boolean mIsBouncerVisible;
+    private KeyguardState mKeyguardState = KeyguardState.GONE;
+    private SceneKey mSceneKey = Scenes.Gone;
     private boolean mIsUserInInitialization;
     @VisibleForTesting
     Handler mHandler;
 
     @VisibleForTesting
-    final KeyguardUpdateMonitorCallback mKeyguardCallback = new KeyguardUpdateMonitorCallback() {
+    final UserInitializationCompleteCallback mUserInitializationCompleteCallback =
+            new UserInitializationCompleteCallback();
 
-        @Override
-        public void onUserUnlocked() {
-            handleFloatingMenuVisibility(mIsKeyguardVisible, mBtnMode, mBtnTargets);
-        }
+    @VisibleForTesting
+    final Consumer<KeyguardState> mKeyguardStateConsumer = (state) -> {
+        mKeyguardState = state;
+        handleFloatingMenuVisibility();
+    };
 
-        @Override
-        public void onKeyguardVisibilityChanged(boolean visible) {
-            mIsKeyguardVisible = visible;
-            handleFloatingMenuVisibility(mIsKeyguardVisible, mBtnMode, mBtnTargets);
-        }
+    final Consumer<SceneKey> mSceneConsumer = (scene) -> {
+        mSceneKey = scene;
+        handleFloatingMenuVisibility();
+    };
 
+    final Consumer<Set<OverlayKey>> mOverlayConsumer = (set) -> {
+        mIsBouncerVisible = set.contains(Overlays.Bouncer);
+        handleFloatingMenuVisibility();
+    };
+
+    final UserTracker.Callback mUserTrackerCallback = new UserTracker.Callback() {
         @Override
-        public void onUserSwitching(int userId) {
+        public void onBeforeUserSwitching(int newUser) {
             destroyFloatingMenu();
             mIsUserInInitialization = true;
         }
     };
 
-    @VisibleForTesting
-    final UserInitializationCompleteCallback mUserInitializationCompleteCallback =
-            new UserInitializationCompleteCallback();
-
     @Inject
-    public AccessibilityFloatingMenuController(Context context,
+    public AccessibilityFloatingMenuController(
+            Context context,
             WindowManager windowManager,
             DisplayManager displayManager,
             AccessibilityManager accessibilityManager,
             AccessibilityButtonTargetsObserver accessibilityButtonTargetsObserver,
             AccessibilityButtonModeObserver accessibilityButtonModeObserver,
             @Nullable HearingAidDeviceManager hearingAidDeviceManager,
-            KeyguardUpdateMonitor keyguardUpdateMonitor,
             SecureSettings secureSettings,
             DisplayTracker displayTracker,
             NavigationModeController navigationModeController,
-            @Main Handler handler) {
+            @Main Handler handler,
+            @Application CoroutineScope coroutineScope,
+            KeyguardTransitionInteractor keyguardInteractor,
+            LegacySceneInteractor sceneInteractor,
+            UserTracker userTracker,
+            KeyboardRepository keyboardRepository,
+            PointerDeviceRepository pointerDeviceRepository,
+            HeadlessSystemUserMode headlessSystemUserMode,
+            Magnification magnification) {
         mContext = context;
         mWindowManager = windowManager;
         mDisplayManager = displayManager;
@@ -121,13 +162,18 @@ public class AccessibilityFloatingMenuController implements
         mAccessibilityButtonTargetsObserver = accessibilityButtonTargetsObserver;
         mAccessibilityButtonModeObserver = accessibilityButtonModeObserver;
         mHearingAidDeviceManager = hearingAidDeviceManager;
-        mKeyguardUpdateMonitor = keyguardUpdateMonitor;
         mSecureSettings = secureSettings;
         mDisplayTracker = displayTracker;
         mNavigationModeController = navigationModeController;
         mHandler = handler;
-
-        mIsKeyguardVisible = false;
+        mKeyguardInteractor = keyguardInteractor;
+        mSceneInteractor = sceneInteractor;
+        mCoroutineScope = coroutineScope;
+        mUserTracker = userTracker;
+        mKeyboardRepository = keyboardRepository;
+        mPointerDeviceRepository = pointerDeviceRepository;
+        mHeadlessSystemUserMode = headlessSystemUserMode;
+        mMagnification = magnification;
     }
 
     /**
@@ -138,19 +184,19 @@ public class AccessibilityFloatingMenuController implements
     @Override
     public void onAccessibilityButtonModeChanged(@AccessibilityButtonMode int mode) {
         mBtnMode = mode;
-        handleFloatingMenuVisibility(mIsKeyguardVisible, mBtnMode, mBtnTargets);
+        handleFloatingMenuVisibility();
     }
 
     /**
      * Handles visibility of the accessibility floating menu when accessibility button targets
      * changes.
-     * List should come from {@link android.provider.Settings.Secure#ACCESSIBILITY_BUTTON_TARGETS}.
+     * List should come from {@link Settings.Secure#ACCESSIBILITY_BUTTON_TARGETS}.
      * @param targets Current accessibility button list.
      */
     @Override
     public void onAccessibilityButtonTargetsChanged(String targets) {
         mBtnTargets = targets;
-        handleFloatingMenuVisibility(mIsKeyguardVisible, mBtnMode, mBtnTargets);
+        handleFloatingMenuVisibility();
     }
 
     /** Initializes the AccessibilityFloatingMenuController configurations. */
@@ -163,48 +209,83 @@ public class AccessibilityFloatingMenuController implements
     private void registerContentObservers() {
         mAccessibilityButtonModeObserver.addListener(this);
         mAccessibilityButtonTargetsObserver.addListener(this);
-        mKeyguardUpdateMonitor.registerCallback(mKeyguardCallback);
+        if (mCoroutineScope != null) {
+            if (Flags.sceneContainer()) {
+                collectFlow(mCoroutineScope,
+                        mSceneInteractor.getCurrentScene(), mSceneConsumer);
+                collectFlow(mCoroutineScope,
+                        mSceneInteractor.getCurrentOverlays(), mOverlayConsumer);
+            } else {
+                collectFlow(mCoroutineScope,
+                        mKeyguardInteractor.getCurrentKeyguardState(), mKeyguardStateConsumer);
+            }
+        }
+        mUserTracker.addCallback(mUserTrackerCallback, new HandlerExecutor(mHandler));
         mAccessibilityManager.registerUserInitializationCompleteCallback(
                 mUserInitializationCompleteCallback);
     }
 
     /**
      * Handles the accessibility floating menu visibility with the given values.
-     *
-     * @param keyguardVisible the keyguard visibility status. Not show the
-     *                        {@link MenuView} when keyguard appears.
-     * @param mode accessibility button mode {@link AccessibilityButtonMode}
-     * @param targets accessibility button list; it should comes from
-     *                {@link android.provider.Settings.Secure#ACCESSIBILITY_BUTTON_TARGETS}.
      */
-    private void handleFloatingMenuVisibility(boolean keyguardVisible,
-            @AccessibilityButtonMode int mode, String targets) {
-        if (keyguardVisible || mIsUserInInitialization) {
-            destroyFloatingMenu();
-            return;
-        }
-
-        if (shouldShowFloatingMenu(mode, targets)) {
+    private void handleFloatingMenuVisibility() {
+        if (hasValidScene() && hasValidSettings()) {
             showFloatingMenu();
         } else {
             destroyFloatingMenu();
         }
     }
 
-    private boolean shouldShowFloatingMenu(@AccessibilityButtonMode int mode, String targets) {
-        return mode == ACCESSIBILITY_BUTTON_MODE_FLOATING_MENU && !TextUtils.isEmpty(targets);
+    private boolean hasValidScene() {
+        if (mIsUserInInitialization) {
+            return false; // Not allowed during user initialization.
+        }
+
+        // Evaluate based on scene
+        if (Flags.sceneContainer()) {
+            // Condition for HSUM with visible bouncer
+            if (Flags.floatingMenuOnHeadlessUser()
+                    && mHeadlessSystemUserMode.isHeadlessSystemUserMode()
+                    && mIsBouncerVisible) {
+                return true;
+            }
+
+            return !KeyguardScenesKt.isKeyguardScene(mSceneKey);
+        }
+
+        // Evaluate based on keyguardState
+        return switch (mKeyguardState) {
+            case KeyguardState.LOCKSCREEN, KeyguardState.DOZING, KeyguardState.AOD -> false;
+            default -> true;
+        };
+    }
+
+    private boolean hasValidSettings() {
+        return mBtnMode == ACCESSIBILITY_BUTTON_MODE_FLOATING_MENU
+                && !TextUtils.isEmpty(mBtnTargets);
     }
 
     private void showFloatingMenu() {
         if (mFloatingMenu == null) {
-            final Display defaultDisplay = mDisplayManager.getDisplay(
-                    mDisplayTracker.getDefaultDisplayId());
-            final Context windowContext = mContext.createWindowContext(defaultDisplay,
-                    TYPE_NAVIGATION_BAR_PANEL, /* options= */ null);
+            final Display defaultDisplay =
+                    mDisplayManager.getDisplay(mDisplayTracker.getDefaultDisplayId());
+            final Context windowContext =
+                    mContext.createWindowContext(
+                            defaultDisplay, TYPE_NAVIGATION_BAR_PANEL, /* options= */ null);
             windowContext.setTheme(R.style.Theme_SystemUI);
-            mFloatingMenu = new MenuViewLayerController(windowContext, mWindowManager,
-                    mAccessibilityManager, mSecureSettings, mNavigationModeController,
-                    mHearingAidDeviceManager);
+            mFloatingMenu =
+                    new MenuViewLayerController(
+                            windowContext,
+                            mWindowManager,
+                            mAccessibilityManager,
+                            mSecureSettings,
+                            mNavigationModeController,
+                            mHearingAidDeviceManager,
+                            mKeyboardRepository,
+                            mPointerDeviceRepository,
+                            mMagnification,
+                            mKeyguardInteractor,
+                            mSceneInteractor);
         }
 
         mFloatingMenu.show();
@@ -219,8 +300,7 @@ public class AccessibilityFloatingMenuController implements
         mFloatingMenu = null;
     }
 
-    class UserInitializationCompleteCallback
-            extends IUserInitializationCompleteCallback.Stub {
+    class UserInitializationCompleteCallback extends IUserInitializationCompleteCallback.Stub {
         @Override
         public void onUserInitializationComplete(int userId) {
             mIsUserInInitialization = false;
@@ -231,7 +311,7 @@ public class AccessibilityFloatingMenuController implements
                     () -> {
                         // Force a refresh by destroying the menu if it exists.
                         destroyFloatingMenu();
-                        handleFloatingMenuVisibility(mIsKeyguardVisible, mBtnMode, mBtnTargets);
+                        handleFloatingMenuVisibility();
                     });
         }
     }

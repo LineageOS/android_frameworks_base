@@ -16,6 +16,7 @@
 
 package android.net.wifi.nl80211;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Log;
@@ -24,9 +25,8 @@ import java.util.Objects;
 
 /**
  * ChannelSettings for wificond
- *
- * @hide
  */
+@Hide
 public class ChannelSettings implements Parcelable {
     private static final String TAG = "ChannelSettings";
 

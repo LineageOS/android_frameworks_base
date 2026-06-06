@@ -16,6 +16,7 @@
 
 package com.android.server.location.countrydetector;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.location.Country;
 import android.location.CountryListener;
@@ -27,9 +28,8 @@ import android.os.Handler;
  * <p>
  * Calling {@link #detectCountry} to start detecting the country. The country
  * could be returned immediately if it is available.
- *
- * @hide
  */
+@Hide
 public abstract class CountryDetectorBase {
     private static final String ATTRIBUTION_TAG = "CountryDetector";
 

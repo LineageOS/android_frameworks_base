@@ -64,14 +64,15 @@ import java.util.concurrent.TimeoutException;
 public class AccessibilityInteractionControllerTest {
     static final long TIMEOUT_DEFAULT = 10000; // 10 seconds
 
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static Instrumentation sInstrumentation;
     private static UiAutomation sUiAutomation;
 
     @Rule
     public ActivityTestRule<AccessibilityTestActivity> mActivityRule = new ActivityTestRule<>(
             AccessibilityTestActivity.class, false, false);
-    @Rule
-    public SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private AccessibilityInteractionController mAccessibilityInteractionController;
     private ViewRootImpl mViewRootImpl;
@@ -148,8 +149,8 @@ public class AccessibilityInteractionControllerTest {
     }
 
     @Test
-    @DisableFlags(android.view.accessibility.Flags.FLAG_COPY_SURFACE_CONTROL_FOR_WINDOW_SCREENSHOTS)
-    public void getWindowSurfaceInfo_shouldCallCallbackWithWindowSurfaceDataFromVri()
+    @EnableFlags(android.view.accessibility.Flags.FLAG_FIX_TAKE_SCREENSHOT_OF_WINDOW_BOUNDS)
+    public void getWindowSurfaceInfo_flagOn_shouldCallCallbackWithBounds()
             throws Exception {
         final ViewRootImpl vri = mButton.getRootView().getViewRootImpl();
         IWindowSurfaceInfoCallback callback = Mockito.mock(IWindowSurfaceInfoCallback.class);
@@ -158,13 +159,29 @@ public class AccessibilityInteractionControllerTest {
                 mAccessibilityInteractionController.getWindowSurfaceInfoClientThread(callback));
         sInstrumentation.waitForIdleSync();
 
-        Mockito.verify(callback).provideWindowSurfaceInfo(
-                vri.getWindowFlags(), Process.myUid(), vri.getSurfaceControl());
+        ArgumentCaptor<SurfaceControl> scCaptor = ArgumentCaptor.forClass(SurfaceControl.class);
+        ArgumentCaptor<Rect> rectCaptor =
+                ArgumentCaptor.forClass(Rect.class);
+        Mockito.verify(callback).provideWindowSurfaceInfoWithBounds(
+                eq(vri.getWindowFlags()),
+                eq(Process.myUid()),
+                scCaptor.capture(),
+                rectCaptor.capture());
+
+        SurfaceControl providedSc = scCaptor.getValue();
+        assertThat(providedSc).isNotSameInstanceAs(vri.getSurfaceControl());
+        assertThat(providedSc.isSameSurface(vri.getSurfaceControl())).isTrue();
+
+        Rect insets = vri.mWindowAttributes.surfaceInsets;
+        assertThat(rectCaptor.getValue()).isEqualTo(new Rect(
+                insets.left, insets.top,
+                insets.left + vri.getView().getWidth(),
+                insets.top + vri.getView().getHeight()));
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_COPY_SURFACE_CONTROL_FOR_WINDOW_SCREENSHOTS)
-    public void getWindowSurfaceInfo_shouldCallCallbackWithWindowSurfaceData_CopiedFromVri()
+    @DisableFlags(android.view.accessibility.Flags.FLAG_FIX_TAKE_SCREENSHOT_OF_WINDOW_BOUNDS)
+    public void getWindowSurfaceInfo_flagOff_shouldCallCallbackWithoutBounds_CopiedFromVri()
             throws Exception {
         final ViewRootImpl vri = mButton.getRootView().getViewRootImpl();
         IWindowSurfaceInfoCallback callback = Mockito.mock(IWindowSurfaceInfoCallback.class);
@@ -175,22 +192,16 @@ public class AccessibilityInteractionControllerTest {
 
         ArgumentCaptor<SurfaceControl> scCaptor = ArgumentCaptor.forClass(SurfaceControl.class);
         Mockito.verify(callback).provideWindowSurfaceInfo(
-                eq(vri.getWindowFlags()), eq(Process.myUid()), scCaptor.capture());
+                eq(vri.getWindowFlags()),
+                eq(Process.myUid()),
+                scCaptor.capture());
+
         SurfaceControl providedSc = scCaptor.getValue();
         assertThat(providedSc).isNotSameInstanceAs(vri.getSurfaceControl());
         assertThat(providedSc.isSameSurface(vri.getSurfaceControl())).isTrue();
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_IGNORE_UNIMPORTANT_ROOT)
-    public void getRootView_isUnimportant_returnsNull() {
-        mViewRootImpl.getView().setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-
-        assertThat(mAccessibilityInteractionController.getRootView()).isNull();
-    }
-
-    @Test
-    @DisableFlags(android.view.accessibility.Flags.FLAG_IGNORE_UNIMPORTANT_ROOT)
     public void getRootView_isUnimportant_returnsRoot() {
         mViewRootImpl.getView().setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
 

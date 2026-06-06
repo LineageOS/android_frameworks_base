@@ -20,11 +20,9 @@ import com.android.settingslib.volume.domain.interactor.AudioVolumeInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.statusbar.notification.domain.interactor.notificationsSoundPolicyInteractor
 import com.android.systemui.volume.data.repository.audioRepository
+import com.android.systemui.volume.shared.volumeLogger
 
 val Kosmos.audioVolumeInteractor by
     Kosmos.Fixture {
-        AudioVolumeInteractor(
-            audioRepository,
-            notificationsSoundPolicyInteractor,
-        )
+        AudioVolumeInteractor(audioRepository, notificationsSoundPolicyInteractor, volumeLogger)
     }

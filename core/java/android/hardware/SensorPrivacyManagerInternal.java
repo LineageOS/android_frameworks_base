@@ -15,11 +15,13 @@
  */
 
 package android.hardware;
+import android.annotation.Hide;
+
 
 /**
  * SensorPrivacyManager calls for within the system server
- * @hide
  */
+@Hide
 public abstract class SensorPrivacyManagerInternal {
 
     /**

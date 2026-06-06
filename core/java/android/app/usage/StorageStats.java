@@ -18,6 +18,7 @@ package android.app.usage;
 
 import android.annotation.BytesLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.content.Context;
 import android.os.Parcel;
@@ -37,19 +38,32 @@ import java.lang.annotation.RetentionPolicy;
  * @see StorageStatsManager
  */
 public final class StorageStats implements Parcelable {
-    /** @hide */ public String packageName;
-    /** @hide */ public int userHandle;
-    /** @hide */ public int uid;
-    /** @hide */ public long codeBytes;
-    /** @hide */ public long dataBytes;
-    /** @hide */ public long cacheBytes;
-    /** @hide */ public long apkBytes;
-    /** @hide */ public long libBytes;
-    /** @hide */ public long dmBytes;
-    /** @hide */ public long dexoptBytes;
-    /** @hide */ public long curProfBytes;
-    /** @hide */ public long refProfBytes;
-    /** @hide */ public long externalCacheBytes;
+
+    @Hide public String packageName;
+
+    @Hide public int userHandle;
+
+    @Hide public int uid;
+
+    @Hide public long codeBytes;
+
+    @Hide public long dataBytes;
+
+    @Hide public long cacheBytes;
+
+    @Hide public long apkBytes;
+
+    @Hide public long libBytes;
+
+    @Hide public long dmBytes;
+
+    @Hide public long dexoptBytes;
+
+    @Hide public long curProfBytes;
+
+    @Hide public long refProfBytes;
+
+    @Hide public long externalCacheBytes;
 
     /**
      * Represents all nonstale dexopt and runtime artifacts of application.
@@ -122,8 +136,8 @@ public final class StorageStats implements Parcelable {
 
     /**
      * Keep in sync with the file types defined above.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_GET_APP_BYTES_BY_DATA_TYPE_API)
     @IntDef(flag = false, value = {
         APP_DATA_TYPE_FILE_TYPE_DEXOPT_ARTIFACT,
@@ -138,10 +152,6 @@ public final class StorageStats implements Parcelable {
 
     private static final String TAG = "StorageStats";
 
-    /**
-     * artStatsFetched is only applicable when
-     * Flags.getAppArtManagedBytes() is true;
-     */
     private boolean artStatsFetched;
 
     /**
@@ -223,11 +233,11 @@ public final class StorageStats implements Parcelable {
         return externalCacheBytes;
     }
 
-    /** {@hide} */
+    @Hide
     public StorageStats() {
     }
 
-    /** {@hide} */
+    @Hide
     public StorageStats(Parcel in) {
         this.packageName = in.readString8();
         this.userHandle = in.readInt();
@@ -282,7 +292,7 @@ public final class StorageStats implements Parcelable {
       try {
         IStorageStatsManager storageStatsManagerService;
         // Fetch art stats only if it is not already fetched.
-        if (Flags.getAppArtManagedBytes() && !artStatsFetched) {
+        if (!artStatsFetched) {
           android.os.IBinder binder = ServiceManager.getService("storagestats");
           storageStatsManagerService = IStorageStatsManager.Stub.asInterface(binder);
 

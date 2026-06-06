@@ -16,6 +16,7 @@
 
 package android.app.ambientcontext;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.List;
@@ -25,9 +26,8 @@ import java.util.concurrent.Executor;
  * Callback for listening to Ambient Context events and status changes. See {@link
  * AmbientContextManager#registerObserver(AmbientContextEventRequest, AmbientContextCallback,
  * Executor)}
- *
- * @hide
  */
+@Hide
 public interface AmbientContextCallback {
     /**
      * Called when AmbientContextManager service detects events.

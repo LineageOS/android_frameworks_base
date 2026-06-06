@@ -18,8 +18,8 @@ package com.android.server.am;
 
 import static com.android.aconfig_new_storage.Flags.enableAconfigStorageDaemon;
 import static com.android.aconfig_new_storage.Flags.enableAconfigdFromMainline;
-import static com.android.aconfig_new_storage.Flags.supportClearLocalOverridesImmediately;
 import static com.android.aconfig_new_storage.Flags.supportImmediateLocalOverrides;
+import static com.android.server.am.Flags.rolloutPixelFaceauth;
 
 import static java.util.concurrent.Executors.newSingleThreadScheduledExecutor;
 
@@ -27,6 +27,7 @@ import android.aconfigd.Aconfigd.StorageRequestMessage;
 import android.aconfigd.Aconfigd.StorageRequestMessages;
 import android.aconfigd.Aconfigd.StorageReturnMessage;
 import android.aconfigd.Aconfigd.StorageReturnMessages;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ContentResolver;
 import android.database.ContentObserver;
@@ -52,13 +53,14 @@ import java.io.DataOutputStream;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.HashSet;
 
 /**
  * Maps system settings to system properties.
  * <p>The properties are dynamically updated when settings change.
- * @hide
  */
+@Hide
 public class SettingsToPropertiesMapper {
 
     private static final String TAG = "SettingsToPropertiesMapper";
@@ -93,6 +95,12 @@ public class SettingsToPropertiesMapper {
     // TODO(b/282593625): Move this constant to DeviceConfig module
     private static final String NAMESPACE_TETHERING_U_OR_LATER_NATIVE =
             "tethering_u_or_later_native";
+
+    private static final String NAMESPACE_PIXEL_FACEAUTH =
+            "pixel_faceauth";
+
+    private static final String NAMESPACE_MEMORY_MANAGEMENT_NATIVE_BOOT =
+            "memory_management_native_boot";
 
     // All the flags under the listed DeviceConfig scopes will be synced to native level.
     //
@@ -130,7 +138,8 @@ public class SettingsToPropertiesMapper {
         DeviceConfig.NAMESPACE_MEMORY_SAFETY_NATIVE_BOOT,
         DeviceConfig.NAMESPACE_MEMORY_SAFETY_NATIVE,
         DeviceConfig.NAMESPACE_HDMI_CONTROL,
-        NAMESPACE_TETHERING_U_OR_LATER_NATIVE
+        NAMESPACE_TETHERING_U_OR_LATER_NATIVE,
+        NAMESPACE_MEMORY_MANAGEMENT_NATIVE_BOOT
     };
 
     public static final String NAMESPACE_REBOOT_STAGING = "staged";
@@ -423,11 +432,7 @@ public class SettingsToPropertiesMapper {
             String realFlagName = fullFlagName.substring(idx+1);
 
             if (Flags.syncLocalOverridesRemovalNewStorage() && flagValue == null) {
-              if (supportClearLocalOverridesImmediately()) {
-                writeFlagOverrideRemovalRequest(requests, packageName, realFlagName, true);
-              } else {
-                writeFlagOverrideRemovalRequest(requests, packageName, realFlagName, false);
-              }
+              writeFlagOverrideRemovalRequest(requests, packageName, realFlagName, true);
             } else {
               writeFlagOverrideRequest(requests, packageName, realFlagName, flagValue, true);
             }
@@ -447,7 +452,7 @@ public class SettingsToPropertiesMapper {
         SettingsToPropertiesMapper mapper =  new SettingsToPropertiesMapper(
                 contentResolver,
                 sGlobalSettings,
-                sDeviceConfigScopes);
+                getDeviceConfigScopes());
         mapper.updatePropertiesFromSettings();
         return mapper;
     }
@@ -612,5 +617,16 @@ public class SettingsToPropertiesMapper {
     void updatePropertyFromSetting(String settingName, String propName) {
         String settingValue = Settings.Global.getString(mContentResolver, settingName);
         setProperty(propName, settingValue);
+    }
+
+    @VisibleForTesting
+    static String[] getDeviceConfigScopes() {
+        String[] deviceConfigScopes = sDeviceConfigScopes;
+        // Add new namespace behind a flag here. e.g., ag/35184768
+        if (rolloutPixelFaceauth()) {
+            deviceConfigScopes = Arrays.copyOf(deviceConfigScopes, deviceConfigScopes.length + 1);
+            deviceConfigScopes[deviceConfigScopes.length - 1] = NAMESPACE_PIXEL_FACEAUTH;
+        }
+        return deviceConfigScopes;
     }
 }

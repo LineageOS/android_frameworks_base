@@ -18,8 +18,13 @@ package com.android.systemui.unfold
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
+import java.util.Optional
 
 val Kosmos.fakeUnfoldTransitionProgressProvider by Fixture { FakeUnfoldTransitionProvider() }
 
-val Kosmos.unfoldTransitionProgressProvider by
+var Kosmos.unfoldTransitionProgressProvider by
     Fixture<UnfoldTransitionProgressProvider> { fakeUnfoldTransitionProgressProvider }
+
+val Kosmos.optionalUnfoldTransitionProgressProvider by Fixture {
+    Optional.of(unfoldTransitionProgressProvider)
+}

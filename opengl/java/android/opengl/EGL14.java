@@ -18,6 +18,7 @@
 
 package android.opengl;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.SurfaceTexture;
 import android.os.Build;
@@ -32,9 +33,10 @@ import android.view.SurfaceView;
 public class EGL14 {
 
 public static final int EGL_DEFAULT_DISPLAY            = 0;
-public static EGLContext EGL_NO_CONTEXT                = null;
-public static EGLDisplay EGL_NO_DISPLAY                = null;
-public static EGLSurface EGL_NO_SURFACE                = null;
+
+public static EGLContext EGL_NO_CONTEXT                = new EGLContext(0L);
+public static EGLDisplay EGL_NO_DISPLAY                = new EGLDisplay(0L);
+public static EGLSurface EGL_NO_SURFACE                = new EGLSurface(0L);
 
 public static final int EGL_FALSE                          = 0;
 public static final int EGL_TRUE                           = 1;
@@ -162,9 +164,7 @@ public static final int EGL_CORE_NATIVE_ENGINE             = 0x305B;
         int display_id
     );
 
-    /**
-     * {@hide}
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static native EGLDisplay eglGetDisplay(
         long display_id
@@ -345,9 +345,8 @@ public static final int EGL_CORE_NATIVE_ENGINE             = 0x305B;
         int offset
     );
     // TODO Unhide the below method
-    /**
-     * {@hide}
-     */
+
+    @Hide
     public static native EGLSurface eglCreatePbufferFromClientBuffer(
         EGLDisplay dpy,
         int buftype,

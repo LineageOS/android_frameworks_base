@@ -19,10 +19,9 @@ package com.android.wm.shell.desktopmode
 import android.app.ActivityManager.RunningTaskInfo
 import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
-import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WindowingMode
 import android.os.Handler
-import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
 import android.view.SurfaceControl
@@ -35,6 +34,8 @@ import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig
+import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
 import com.android.wm.shell.transition.Transitions
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -44,6 +45,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @SmallTest
@@ -54,17 +57,22 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
     private val testExecutor = mock<ShellExecutor>()
     private val closingTaskLeash = mock<SurfaceControl>()
     private val displayController = mock<DisplayController>()
+    private val taskbarIconPositionLocator = mock<ITaskbarIconPositionLocator>()
+    private val desktopModeAnimationConfig = mock<DesktopModeAnimationConfig>()
 
     private lateinit var handler: DesktopMinimizationTransitionHandler
 
     @Before
     fun setUp() {
+        whenever(desktopModeAnimationConfig.getMinimizeWindowDuration(any()))
+            .thenReturn(MINIMIZE_DURATION_MS)
         handler =
             DesktopMinimizationTransitionHandler(
                 testExecutor,
                 testExecutor,
                 displayController,
                 mock<Handler>(),
+                desktopModeAnimationConfig,
             )
         whenever(displayController.getDisplayContext(any())).thenReturn(mContext)
     }
@@ -76,6 +84,7 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
 
     @Test
     fun startAnimation_openTransition_returnsFalse() {
+        val startTransaction = mock<SurfaceControl.Transaction>()
         val animates =
             handler.startAnimation(
                 transition = mock(),
@@ -84,31 +93,18 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
                         type = WindowManager.TRANSIT_OPEN,
                         task = createTask(WINDOWING_MODE_FREEFORM),
                     ),
-                startTransaction = mock(),
+                startTransaction = startTransaction,
                 finishTransaction = mock(),
                 finishCallback = {},
             )
 
         assertFalse("Should not animate open transition", animates)
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND)
-    fun startAnimation_toBackTransitionFullscreenTask_returnsFalse() {
-        val animates =
-            handler.startAnimation(
-                transition = mock(),
-                info = createTransitionInfo(task = createTask(WINDOWING_MODE_FULLSCREEN)),
-                startTransaction = mock(),
-                finishTransaction = mock(),
-                finishCallback = {},
-            )
-
-        assertFalse("Should not animate fullscreen task to back transition", animates)
+        verify(startTransaction, never()).apply()
     }
 
     @Test
     fun startAnimation_toBackTransitionOpeningFreeformTask_returnsFalse() {
+        val startTransaction = mock<SurfaceControl.Transaction>()
         val animates =
             handler.startAnimation(
                 transition = mock(),
@@ -117,30 +113,34 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
                         changeMode = WindowManager.TRANSIT_OPEN,
                         task = createTask(WINDOWING_MODE_FREEFORM),
                     ),
-                startTransaction = mock(),
+                startTransaction = startTransaction,
                 finishTransaction = mock(),
                 finishCallback = {},
             )
 
         assertFalse("Should not animate opening freeform task to back transition", animates)
+        verify(startTransaction, never()).apply()
     }
 
     @Test
     fun startAnimation_toBackTransitionToBackFreeformTask_returnsTrue() {
+        val startTransaction = mock<SurfaceControl.Transaction>()
         val animates =
             handler.startAnimation(
                 transition = mock(),
                 info = createTransitionInfo(task = createTask(WINDOWING_MODE_FREEFORM)),
-                startTransaction = mock(),
+                startTransaction = startTransaction,
                 finishTransaction = mock(),
                 finishCallback = {},
             )
 
         assertTrue("Should animate going to back freeform task close transition", animates)
+        verify(startTransaction).apply()
     }
 
     @Test
     fun startAnimation_closeTransitionClosingFreeformTask_returnsTrue() {
+        val startTransaction = mock<SurfaceControl.Transaction>()
         val animates =
             handler.startAnimation(
                 transition = mock(),
@@ -150,16 +150,18 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
                         changeMode = TRANSIT_CLOSE,
                         task = createTask(WINDOWING_MODE_FREEFORM),
                     ),
-                startTransaction = mock(),
+                startTransaction = startTransaction,
                 finishTransaction = mock(),
                 finishCallback = {},
             )
 
         assertTrue("Should animate going to back freeform task close transition", animates)
+        verify(startTransaction).apply()
     }
 
     @Test
     fun startAnimation_minimizeTransitionToBackFreeformTask_returnsTrue() {
+        val startTransaction = mock<SurfaceControl.Transaction>()
         val animates =
             handler.startAnimation(
                 transition = mock(),
@@ -168,12 +170,37 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
                         type = Transitions.TRANSIT_MINIMIZE,
                         task = createTask(WINDOWING_MODE_FREEFORM),
                     ),
-                startTransaction = mock(),
+                startTransaction = startTransaction,
                 finishTransaction = mock(),
                 finishCallback = {},
             )
 
         assertTrue("Should animate going to back freeform task minimize transition", animates)
+        verify(startTransaction).apply()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NEW_APP_WINDOW_ANIMATIONS_FULL_OPACITY)
+    fun startAnimation_positionLocatorAndFullOpaqueFlagEnabled_returnsTrue() {
+        handler.setTaskbarIconPositionLocator(taskbarIconPositionLocator)
+        val startTransaction = mock<SurfaceControl.Transaction>()
+
+        val animates =
+            handler.startAnimation(
+                transition = mock(),
+                info =
+                    createTransitionInfo(
+                        type = Transitions.TRANSIT_MINIMIZE,
+                        task = createTask(WINDOWING_MODE_FREEFORM),
+                    ),
+                startTransaction = startTransaction,
+                finishTransaction = mock(),
+                finishCallback = {},
+            )
+
+        assertTrue("Should animate going to back freeform task minimize transition", animates)
+        verify(startTransaction).apply()
+        verify(taskbarIconPositionLocator).getIconBounds(any(), any(), any())
     }
 
     private fun createTransitionInfo(
@@ -196,4 +223,8 @@ class DesktopMinimizationTransitionHandlerTest : ShellTestCase() {
             .setActivityType(ACTIVITY_TYPE_STANDARD)
             .setWindowingMode(windowingMode)
             .build()
+
+    private companion object {
+        const val MINIMIZE_DURATION_MS = 250L
+    }
 }

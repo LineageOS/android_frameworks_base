@@ -17,6 +17,7 @@ package com.android.server.adb;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.content.ContentResolver;
@@ -32,7 +33,6 @@ import android.debug.IAdbTransport;
 import android.debug.PairDevice;
 import android.hardware.usb.UsbManager;
 import android.net.Uri;
-import android.net.wifi.WifiManager;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
@@ -66,14 +66,6 @@ import java.util.Map;
  * of devices allowed to connect to ADB.
  */
 public class AdbService extends IAdbManager.Stub {
-    /** Adb native daemon. */
-    static final String ADBD = "adbd";
-
-    /** Command to start native service. */
-    static final String CTL_START = "ctl.start";
-
-    /** Command to start native service. */
-    static final String CTL_STOP = "ctl.stop";
 
     private final RemoteCallbackList<IAdbCallback> mCallbacks = new RemoteCallbackList<>();
 
@@ -154,6 +146,11 @@ public class AdbService extends IAdbManager.Stub {
                     Settings.Global.getUriFor(Settings.Global.ADB_ENABLED), false, mObserver);
             mContentResolver.registerContentObserver(
                     Settings.Global.getUriFor(Settings.Global.ADB_WIFI_ENABLED), false, mObserver);
+
+            if (AdbDebuggingManager.wifiLifeCycleOverAdbdauthSupported()) {
+                mContentResolver.registerContentObserver(
+                        Settings.Global.getUriFor(Settings.Global.DEVICE_NAME), false, mObserver);
+            }
         } catch (Exception e) {
             Slog.e(TAG, "Error in registerContentObservers", e);
         }
@@ -171,6 +168,7 @@ public class AdbService extends IAdbManager.Stub {
     private class AdbSettingsObserver extends ContentObserver {
         private final Uri mAdbUsbUri = Settings.Global.getUriFor(Settings.Global.ADB_ENABLED);
         private final Uri mAdbWifiUri = Settings.Global.getUriFor(Settings.Global.ADB_WIFI_ENABLED);
+        private final Uri mAdbDeviceName = Settings.Global.getUriFor(Settings.Global.DEVICE_NAME);
 
         AdbSettingsObserver() {
             super(null);
@@ -190,6 +188,8 @@ public class AdbService extends IAdbManager.Stub {
                                         mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 0)
                                 > 0);
                 setAdbEnabled(shouldEnable, AdbTransportType.WIFI);
+            } else if (mAdbDeviceName.equals(uri)) {
+                mDebuggingManager.onDeviceNameChanged();
             }
         }
     }
@@ -214,6 +214,7 @@ public class AdbService extends IAdbManager.Stub {
 
     private boolean mIsAdbUsbEnabled;
     private boolean mIsAdbWifiEnabled;
+    private final Adbd mAdbd;
     private final AdbDebuggingManager mDebuggingManager;
 
     private ContentObserver mObserver;
@@ -221,6 +222,7 @@ public class AdbService extends IAdbManager.Stub {
     private AdbService(Context context) {
         mContext = context;
         mContentResolver = context.getContentResolver();
+        mAdbd = new Adbd();
         mDebuggingManager = new AdbDebuggingManager(context);
 
         registerContentObservers();
@@ -265,6 +267,17 @@ public class AdbService extends IAdbManager.Stub {
      */
     public void bootCompleted() {
         Slog.d(TAG, "boot completed");
+        if (mIsAdbUsbEnabled || mIsAdbWifiEnabled) {
+            // SettingsProvider optimizes out duplicate writes, which prevents
+            // AdbSettingsObserver from firing on boot if wireless debugging was already
+            // enabled. To ensure adbd starts reliably, we explicitly trigger it here
+            // whenever USB or Wi-Fi debugging is active.
+            startAdbd();
+        }
+        // We defer informing AdbDebuggingManager until PHASE_BOOT_COMPLETED to ensure
+        // System UI is ready for RSA authorization prompts. Calling setAdbEnabled
+        // immediately triggers the debugging thread to process auth messages and display
+        // dialogs.
         mDebuggingManager.setAdbEnabled(mIsAdbUsbEnabled, AdbTransportType.USB);
         mDebuggingManager.setAdbEnabled(mIsAdbWifiEnabled, AdbTransportType.WIFI);
     }
@@ -290,8 +303,8 @@ public class AdbService extends IAdbManager.Stub {
 
     /**
      * @return true if the device supports secure ADB over Wi-Fi or Ethernet.
-     * @hide
      */
+    @Hide
     @Override
     public boolean isAdbWifiSupported() {
         mContext.enforceCallingPermission(
@@ -302,8 +315,8 @@ public class AdbService extends IAdbManager.Stub {
 
     /**
      * @return true if the device supports secure ADB over Wi-Fi and device pairing by QR code.
-     * @hide
      */
+    @Hide
     @Override
     public boolean isAdbWifiQrSupported() {
         mContext.enforceCallingPermission(
@@ -313,10 +326,12 @@ public class AdbService extends IAdbManager.Stub {
     }
 
     @Override
-    public void allowWirelessDebugging(boolean alwaysAllow, @NonNull String bssid) {
+    public void allowWirelessDebugging(
+            boolean alwaysAllow, @NonNull String bssid, @NonNull String ssid) {
         mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_DEBUGGING, null);
         Preconditions.checkStringNotEmpty(bssid);
-        mDebuggingManager.allowWirelessDebugging(alwaysAllow, bssid);
+        Preconditions.checkStringNotEmpty(ssid);
+        mDebuggingManager.allowWirelessDebugging(alwaysAllow, bssid, ssid);
     }
 
     @Override
@@ -374,6 +389,12 @@ public class AdbService extends IAdbManager.Stub {
     }
 
     @Override
+    public String getAdbWirelessHostName() {
+        mContext.enforceCallingOrSelfPermission(android.Manifest.permission.MANAGE_DEBUGGING, null);
+        return mDebuggingManager.getAdbWirelessHostName().orElse(null);
+    }
+
+    @Override
     public void registerCallback(IAdbCallback callback) throws RemoteException {
         Slog.d(TAG, "Registering callback " + callback);
         mCallbacks.register(callback);
@@ -386,36 +407,14 @@ public class AdbService extends IAdbManager.Stub {
     }
 
     private void startAdbd() {
-        SystemProperties.set(CTL_START, ADBD);
+        mAdbd.start();
     }
 
     private void stopAdbd() {
-        if (!mIsAdbUsbEnabled && !mIsAdbWifiEnabled) {
-            SystemProperties.set(CTL_STOP, ADBD);
+        if (mIsAdbUsbEnabled || mIsAdbWifiEnabled) {
+            return;
         }
-    }
-
-    private WifiManager.MulticastLock mAdbMulticastLock = null;
-
-    private void acquireMulticastLock() {
-        if (mAdbMulticastLock == null) {
-            WifiManager wifiManager =
-                    (WifiManager)
-                            mContext.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
-            mAdbMulticastLock = wifiManager.createMulticastLock("AdbMulticastLock");
-        }
-
-        if (!mAdbMulticastLock.isHeld()) {
-            mAdbMulticastLock.acquire();
-            Slog.d(TAG, "Acquired multicast lock");
-        }
-    }
-
-    private void releaseMulticastLock() {
-        if (mAdbMulticastLock != null && mAdbMulticastLock.isHeld()) {
-            mAdbMulticastLock.release();
-            Slog.d(TAG, "Released multicast lock");
-        }
+        mAdbd.stop();
     }
 
     private void setAdbEnabled(boolean enable, byte transportType) {
@@ -465,11 +464,9 @@ public class AdbService extends IAdbManager.Stub {
                 if (mIsAdbWifiEnabled) {
                     // Start adb over WiFi.
                     enableADBdWifi();
-                    acquireMulticastLock();
                 } else {
                     // Stop adb over WiFi.
                     disableADBdWifi();
-                    releaseMulticastLock();
                 }
                 break;
             case AdbTransportType.VSOCK:

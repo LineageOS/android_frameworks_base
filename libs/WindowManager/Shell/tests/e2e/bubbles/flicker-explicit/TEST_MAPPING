@@ -1,76 +1,214 @@
 {
   "wm": [
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-CatchAll"
+      "name": "WMShellExplicitFlickerTestsBubbles-BubbleBarMovesTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-BubbleBarMovesTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-BubbleBarVisibilityTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-BubbleBarVisibilityTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-BubbleIconMoveTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-BubbleIconMoveTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-CollapseBackOverriddenAppViaBackTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-CollapseBubbleAppFromOverviewTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-CollapseBubbleAppFromOverviewTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-CollapseBubbleAppViaBackTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-CollapseBubbleAppViaBackTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-CollapseBubbleAppViaTouchOutsideTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-CollapseBubbleAppViaClickBubbleIconAfterSwitchTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-DismissAllCollapsedBubbleAppsTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-CollapseBubbleAppViaClickBubbleIconTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-DismissExpandedBubbleViaBubbleBarHandleTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-CollapseBubbleAppViaTouchOutsideTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-DismissExpandedBubbleViaBubbleBarTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-DismissAllCollapsedBubbleAppsTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-DismissExpandedBubbleViaBubbleViewTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-DismissBubbleMenuViaClickOutsideTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleFromHomeScreenTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-DismissExpandedBubbleViaBubbleBarHandleTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaBubbleMenuTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-DismissExpandedBubbleViaBubbleBarTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaDragToBubbleBarTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-DismissExpandedBubbleViaBubbleViewTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaOverflowMenuTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleFromHomeScreenTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleWithImeViaBubbleMenuTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleFromHomeScreenTrampolineTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-ExpandBubbleViaBubbleStackTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleFromHomeScreenTrampolineTwiceTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-ExpandBubbleWithImeViaBubbleBarTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleFromOverviewTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-ExpandedBubbleAppMoveTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleFromOverviewSingleAppWithImeTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-LaunchMultipleBubbleTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleFromOverviewLiveTileTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-ScrollableBubbleAppTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaBubbleMenuTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-SwitchBetweenBubblesTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaDragToBubbleBarTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchSplitScreenToBubbleTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaDragToBubbleBarTrampolineTest",
+      "keywords": ["device"]
     },
     {
-      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchBubbleIntoSplitScreenTest"
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleViaOverflowMenuTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterBubbleWithImeViaBubbleMenuTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterOverviewWhenAppBubbleIsExpandedTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-EnterOverviewWhenChatBubbleIsExpandedTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-ExpandBubbleViaRelaunchFromSplitDifferentAppTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-ExpandBubbleViaRelaunchInDesktopTest",
+      // The "desktop" keyword is used by the _device_desktop template in
+      // //configs/wireless/android/testing/atp/prod/android-window-manager/wm-presubmit.gcl
+      // to filter tests for devices that support desktop mode.
+      "keywords": [
+        "device",
+        "desktop"
+      ]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-ExpandBubbleWithImeViaBubbleBarTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-ExpandTaskTrampolineBubbleAfterSecondLaunchTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-FinishExpandedBubbleToExpandCollapsedTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-LaunchMultipleBubbleTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-LaunchNewTaskFromBubbleTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-ExpandedBubbleAppMoveTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchFullscreenToBubbleTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchFullscreenToBubbleTrampolineTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchSplitScreenToBubbleTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchSplitScreenToBubbleTrampolineTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchBubbleToFullscreenViaAppIconTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchBubbleToFullscreenViaShortcutTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchBubbleToFullscreenViaTaskbarAppIconTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchBubbleToFullscreenViaTaskbarShortcutTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchBubbleToSameAppSplitScreenTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchVisibleFullscreenAppToBubbleTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchVisibleSplitAppToBubbleTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-RelaunchVisibleSplitAppToBubbleTrampolineTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-ScrollableBubbleAppTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-SwitchBetweenBubblesTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-SwitchBetweenBubblesTwiceTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "WMShellExplicitFlickerTestsBubbles-SwitchToOverflowBubbleTest",
+      "keywords": ["device"]
     }
   ]
 }

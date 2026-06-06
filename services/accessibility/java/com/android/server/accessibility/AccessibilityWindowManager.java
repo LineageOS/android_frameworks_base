@@ -74,8 +74,8 @@ import java.util.stream.Collectors;
  * {@link WindowInfo}s.
  */
 public class AccessibilityWindowManager {
-    private static final String LOG_TAG = "AccessibilityWindowManager";
-    private static final boolean DEBUG = false;
+    private static final String LOG_TAG = AccessibilityWindowManager.class.getSimpleName();
+    private static final boolean DEBUG = AccessibilityLogUtil.isDebugEnabled(LOG_TAG);
     private static final boolean VERBOSE = false;
 
     private static int sNextWindowId;
@@ -159,11 +159,21 @@ public class AccessibilityWindowManager {
     public void setAccessibilityWindowAttributes(int displayId, int windowId, int userId,
             AccessibilityWindowAttributes attributes) {
         boolean shouldComputeWindows = false;
+        final int callingUid = getCallingUid();
         synchronized (mLock) {
             final int resolvedUserId =
                     mSecurityPolicy.resolveCallingUserIdEnforcingPermissionsLocked(userId);
-            if (getWindowTokenForUserAndWindowIdLocked(resolvedUserId, windowId) == null) {
+            final RemoteAccessibilityConnection connection =
+                    getConnectionLocked(resolvedUserId, windowId);
+            if (connection == null) {
                 return;
+            }
+            // It is expected that the system UID might set window attributes for windows from a
+            // different UID.
+            if (callingUid != connection.getUid()
+                    && callingUid != android.os.Process.SYSTEM_UID) {
+                throw new SecurityException("Calling UID " + callingUid
+                        + " does not own windowId " + windowId);
             }
             mWindowAttributes.put(windowId, attributes);
             shouldComputeWindows = findWindowInfoByIdLocked(windowId) != null;
@@ -552,7 +562,7 @@ public class AccessibilityWindowManager {
                 }
             }
 
-            // Remove child/parent references to windows that were not added.
+            // Remove child/parent/control/controlled references to windows that were not added.
             for (final WindowInfo window : windows) {
                 if (!addedWindows.contains(window.parentToken)) {
                     window.parentToken = null;
@@ -565,6 +575,17 @@ public class AccessibilityWindowManager {
                         }
                     }
                     // Leave the child token list if empty.
+                }
+                if (!addedWindows.contains(window.attachedToWindowToken)) {
+                    window.attachedToWindowToken = null;
+                }
+                if (window.attachedByWindowTokens != null) {
+                    final int attachedByWindowCount = window.attachedByWindowTokens.size();
+                    for (int j = attachedByWindowCount - 1; j >= 0; j--) {
+                        if (!addedWindows.contains(window.attachedByWindowTokens.get(j))) {
+                            window.attachedByWindowTokens.remove(j);
+                        }
+                    }
                 }
             }
 
@@ -969,6 +990,26 @@ public class AccessibilityWindowManager {
                 }
             }
 
+            if (android.view.accessibility.Flags.a11yWindowInfoAssociation()) {
+                final int windowControlId = findWindowIdLocked(userId,
+                        window.attachedToWindowToken);
+                if (windowControlId >= 0) {
+                    reportedWindow.setWindowControlId(windowControlId);
+                }
+
+                if (window.attachedByWindowTokens != null) {
+                    final int controlledWindowCount = window.attachedByWindowTokens.size();
+                    for (int i = 0; i < controlledWindowCount; i++) {
+                        final IBinder controlledWindowToken = window.attachedByWindowTokens.get(i);
+                        final int controlledWindowId = findWindowIdLocked(userId,
+                                controlledWindowToken);
+                        if (controlledWindowId >= 0) {
+                            reportedWindow.addControlledWindow(controlledWindowId);
+                        }
+                    }
+                }
+            }
+
             final AccessibilityWindowInfo oldWindowInfo = oldWindowsById.get(windowId);
             if (oldWindowInfo == null) {
                 reportedWindow.setTransitionTimeMillis(SystemClock.uptimeMillis());
@@ -1034,6 +1075,10 @@ public class AccessibilityWindowManager {
 
                 case WindowManager.LayoutParams.TYPE_ACCESSIBILITY_MAGNIFICATION_OVERLAY: {
                     return AccessibilityWindowInfo.TYPE_MAGNIFICATION_OVERLAY;
+                }
+
+                case WindowManager.LayoutParams.TYPE_APPLICATION_CAPTION_BAR: {
+                    return AccessibilityWindowInfo.TYPE_WINDOW_CONTROL;
                 }
 
                 default: {
@@ -2345,5 +2390,10 @@ public class AccessibilityWindowManager {
         pw.append(mWindowAttributes.toString());
         pw.append("]");
         pw.println();
+    }
+
+    @VisibleForTesting
+    protected int getCallingUid() {
+        return Binder.getCallingUid();
     }
 }

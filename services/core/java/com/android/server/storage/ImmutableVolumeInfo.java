@@ -16,6 +16,7 @@
 
 package com.android.server.storage;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.storage.DiskInfo;
 import android.os.storage.StorageVolume;
@@ -27,9 +28,8 @@ import java.io.File;
 
 /**
  * An immutable version of {@link VolumeInfo} with only getters.
- *
- * @hide
  */
+@Hide
 public final class ImmutableVolumeInfo {
     private final VolumeInfo mVolumeInfo;
 

@@ -36,7 +36,7 @@ internal class WifiStatusTrackerFactory @Inject constructor(
     private val mWifiManager: WifiManager?,
     private val mNetworkScoreManager: NetworkScoreManager,
     private val mConnectivityManager: ConnectivityManager,
-    @Main private val mMainHandler: Handler
+    @param:Main private val mMainHandler: Handler
 ) {
     fun createTracker(callback: Runnable?, bgHandler: Handler?): WifiStatusTracker {
         return WifiStatusTracker(mContext,

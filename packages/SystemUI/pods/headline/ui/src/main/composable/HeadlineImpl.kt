@@ -1,0 +1,812 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.headline.ui.composable
+
+import android.annotation.IdRes
+import android.content.res.ColorStateList
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.ImageView
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.approachLayout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrain
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.viewinterop.AndroidView
+import com.android.compose.animation.Expandable
+import com.android.compose.animation.scene.ContentScope
+import com.android.compose.animation.scene.ElementKey
+import com.android.compose.animation.scene.SceneKey
+import com.android.compose.animation.scene.SceneTransitionLayout
+import com.android.compose.animation.scene.SceneTransitionLayoutState
+import com.android.compose.animation.scene.Swipe
+import com.android.compose.animation.scene.UserAction
+import com.android.compose.animation.scene.UserActionResult
+import com.android.compose.modifiers.padding
+import com.android.compose.modifiers.thenIf
+import com.android.compose.theme.PlatformTheme
+import com.android.systemui.animation.Expandable
+import com.android.systemui.common.ui.compose.Icon
+import com.android.systemui.common.ui.compose.load
+import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
+import com.android.systemui.compose.modifiers.sysUiResTagContainer
+import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorOffset
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.DotIndicatorSize
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHeight
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.HeadlineHorizontalPadding
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.IconSize
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.MaxHeadlineChipWidth
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.OutlineWidth
+import com.android.systemui.headline.ui.composable.HeadlineDefaults.StatusBarIconViewId
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel.Companion.GoneScene
+import com.android.systemui.headline.ui.viewmodel.toHeadlineItemKey
+import com.android.systemui.statusbar.chips.ui.compose.neverDecreaseWidth
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel.ClickBehavior
+import com.android.systemui.statusbar.chips.ui.viewmodel.formatTimeRemainingData
+import com.android.systemui.statusbar.chips.ui.viewmodel.rememberChronometerState
+import com.android.systemui.statusbar.chips.ui.viewmodel.rememberTimeRemainingState
+import com.android.systemui.statusbar.chips.ui.viewmodel.toFormatter
+import java.util.Locale
+import javax.inject.Inject
+import kotlinx.coroutines.launch
+
+/** Implementation of the [Headline] composer. */
+public class HeadlineImpl @Inject constructor() : Headline {
+    @Composable
+    override fun Content(viewModel: HeadlineViewModel, modifier: Modifier) {
+        Headline(viewModel, modifier = modifier)
+    }
+
+    @Composable
+    override fun ExpandedContent(viewModel: HeadlineViewModel, modifier: Modifier) {
+        ExpandedHeadline(viewModel, modifier = modifier)
+    }
+}
+
+/** The top-level composable for the Headline UI. */
+@Composable
+fun Headline(viewModel: HeadlineViewModel, modifier: Modifier = Modifier) {
+    val sceneState = rememberHeadlineCarouselSceneState(viewModel)
+    Headline(viewModel, sceneState, modifier)
+}
+
+@Composable
+fun Headline(
+    viewModel: HeadlineViewModel,
+    sceneState: HeadlineCarouselSceneState,
+    modifier: Modifier = Modifier,
+) {
+    AlwaysDarkTheme {
+        CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.tertiary,
+            LocalTextStyle provides MaterialTheme.typography.titleSmallEmphasized,
+        ) {
+            // Wrap SceneTransitionLayout in a full-width Box to make cutout alignment stable during
+            // transitions. If we applied alignWithCutout directly to SceneTransitionLayout, it
+            // would cause small horizontal jumps as the layout changes size during transitions.
+            Box(
+                modifier =
+                    modifier
+                        .sysUiResTagContainer()
+                        .fillMaxWidth()
+                        .alignWithCutout(LocalDisplayCutout.current, minHeight = HeadlineHeight)
+            ) {
+                // Each scene should report their target bounds for the scrim animation
+                val onNewBounds: (Rect) -> Unit by rememberUpdatedState { viewModel.uiBounds = it }
+
+                SceneTransitionLayout(
+                    state = sceneState.state,
+                    transitions = HeadlineTransitions,
+                    modifier = Modifier.align(Alignment.Center).fillMaxHeight(),
+                    debugName = "Headline",
+                ) {
+                    scene(GoneScene) { GoneScene(onNewBounds) }
+
+                    sceneState.allChipsScenes.forEachWithNeighbors { previousItem, item, nextItem ->
+                        scene(
+                            key = item.key.toSceneKey(),
+                            userActions = userActions(previousItem, nextItem),
+                        ) {
+                            HeadlineItemScene(
+                                item,
+                                previousItem,
+                                nextItem,
+                                onItemClicked = viewModel::onItemClicked,
+                                onDotClicked = { sceneState.animateOrSnapTo(it.key.toSceneKey()) },
+                                iconViewStore = viewModel::iconView,
+                                onNewBounds = onNewBounds,
+                            )
+                        }
+                    }
+
+                    sceneState.allBriefsScenes.forEach { item ->
+                        scene(key = item.key.toSceneKey()) {
+                            HeadlineBriefItemScene(
+                                item,
+                                viewModel::onItemClicked,
+                                viewModel::iconView,
+                                onNewBounds,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private inline fun <T> List<T>.forEachWithNeighbors(
+    action: (previous: T?, current: T, next: T?) -> Unit
+) {
+    val size = this.size
+    for (i in 0 until size) {
+        val prev = if (i > 0) this[i - 1] else null
+        val curr = this[i]
+        val next = if (i < size - 1) this[i + 1] else null
+        action(prev, curr, next)
+    }
+}
+
+@Composable
+private fun ContentScope.GoneScene(onNewBounds: (Rect) -> Unit, modifier: Modifier = Modifier) {
+    // Find the last item that is animated from/to the Gone scene, so that we can tag the dark
+    // circle using that item pill key and get the shared transition animation.
+    val lastGoneTransition = layoutState.currentTransitions.lastOrNull { it.isGoneTransition() }
+    val otherContent =
+        lastGoneTransition?.toContent?.takeIf { it != GoneScene } ?: lastGoneTransition?.fromContent
+    val elementKey = otherContent?.let { it as SceneKey }?.toHeadlineItemKey()?.toPillElementKey()
+
+    // Draw the largest possible circle that is centered and fits the max parent constraints.
+    Box(modifier.sysuiResTag("headline_gone").fillMaxSize()) {
+        // We wrap the shared element in a non-shared parent Box of size 0.dp to bypass
+        // the shared element placement delay in SceneTransitionLayout, ensuring bounds
+        // are reported on the very first frame of the transition
+        TrackBounds(
+            onNewBounds = onNewBounds,
+            modifier = Modifier.align(Alignment.Center).size(0.dp),
+        ) {
+            Box(
+                Modifier.thenIf(elementKey != null) { Modifier.element(elementKey!!) }
+                    .size(0.dp)
+                    .drawBehind { drawCircle(Color.Black) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContentScope.HeadlineBriefItemScene(
+    item: HeadlineItemViewModel,
+    onItemClicked: (HeadlineItemViewModel, Expandable) -> Unit,
+    iconViewStore: (key: String) -> ImageView?,
+    onNewBounds: (Rect) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TrackBounds(onNewBounds = onNewBounds, modifier = modifier.fillMaxSize()) {
+        Box(Modifier.align(Alignment.Center).padding(horizontal = DotIndicatorOffset)) {
+            HeadlinePill(item, onItemClicked) {
+                HeadlineBriefPill(
+                    startContent = {
+                        HeadlineItemContents(
+                            key = item.key.toStartContentElementKey(),
+                            iconViewStore = iconViewStore,
+                            contents = item.startContents,
+                        )
+                    },
+                    endContent = {
+                        HeadlineItemContents(
+                            key = item.key.toEndContentElementKey(),
+                            iconViewStore = iconViewStore,
+                            contents = item.endContents,
+                            isReversed = true,
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContentScope.HeadlinePill(
+    item: HeadlineItemViewModel,
+    onItemClicked: (HeadlineItemViewModel, Expandable) -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    val isClickable = item.clickBehavior !is ClickBehavior.None
+    val clickLabel = item.clickBehavior.customOnClickLabel?.let { stringResource(it) }
+
+    Box(modifier = modifier) {
+        Expandable(
+            color = Color.Black,
+            shape = RoundedCornerShape(percent = 50),
+            modifier =
+                Modifier.element(item.key.toPillElementKey()).sysuiResTag(item.key.key.toString()),
+            borderStroke = BorderStroke(OutlineWidth, MaterialTheme.colorScheme.outline),
+            expandable = item.expandable,
+            onClick =
+                if (isClickable) {
+                    { expandable -> onItemClicked(item, expandable) }
+                } else {
+                    null
+                },
+            onClickLabel = clickLabel,
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ContentScope.HeadlineItemScene(
+    item: HeadlineItemViewModel,
+    previousItem: HeadlineItemViewModel?,
+    nextItem: HeadlineItemViewModel?,
+    onItemClicked: (HeadlineItemViewModel, Expandable) -> Unit,
+    onDotClicked: (HeadlineItemViewModel) -> Unit,
+    iconViewStore: (key: String) -> ImageView?,
+    onNewBounds: (Rect) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val density = LocalDensity.current
+    val dotIndicatorOffsetPx = with(density) { DotIndicatorOffset.toPx() }
+
+    Box(modifier.fillMaxSize()) {
+        var currentBounds by remember { mutableStateOf<Rect?>(null) }
+
+        // We use a LaunchedEffect to re-compute and report the bounds whenever the raw bounds
+        // OR the visibility of the dots changes.
+        LaunchedEffect(currentBounds, previousItem, nextItem) {
+            currentBounds?.let { bounds ->
+                val isLeftDotVisible = if (isRtl) nextItem != null else previousItem != null
+                val isRightDotVisible = if (isRtl) previousItem != null else nextItem != null
+
+                // Reduce the left or right side of the bounds based on dots visibility
+                val left = if (isLeftDotVisible) bounds.left else bounds.left + dotIndicatorOffsetPx
+                val right =
+                    if (isRightDotVisible) bounds.right else bounds.right - dotIndicatorOffsetPx
+
+                onNewBounds(Rect(left, bounds.top, right, bounds.bottom))
+            }
+        }
+
+        TrackBounds(
+            onNewBounds = { bounds -> currentBounds = bounds },
+            paddingValues = PaddingValues(horizontal = DotIndicatorOffset),
+            modifier = Modifier.align(Alignment.Center).fillMaxHeight(),
+        ) {
+            // Dot indicator before the pill.
+            DotIndicator(
+                modifier = Modifier.align(Alignment.CenterStart).offset(-DotIndicatorOffset),
+                item = previousItem,
+                onClick = onDotClicked,
+            )
+
+            // Dot indicator after the pill.
+            DotIndicator(
+                modifier = Modifier.align(Alignment.CenterEnd).offset(DotIndicatorOffset),
+                item = nextItem,
+                onClick = onDotClicked,
+            )
+
+            // Pill.
+            HeadlinePill(
+                item,
+                onItemClicked,
+                Modifier.widthIn(max = MaxHeadlineChipWidth).align(Alignment.Center),
+            ) {
+                HeadlinePillContentsLayout(
+                    startContent = {
+                        HeadlineItemContents(
+                            key = item.key.toStartContentElementKey(),
+                            iconViewStore = iconViewStore,
+                            contents = item.startContents,
+                        )
+                    },
+                    endContent = {
+                        HeadlineItemContents(
+                            key = item.key.toEndContentElementKey(),
+                            iconViewStore = iconViewStore,
+                            contents = item.endContents,
+                            isReversed = true,
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun userActions(
+    previousItem: HeadlineItemViewModel?,
+    nextItem: HeadlineItemViewModel?,
+): Map<UserAction, UserActionResult> {
+    if (previousItem == null && nextItem == null) {
+        return emptyMap()
+    }
+
+    return buildMap {
+        previousItem?.let { put(Swipe.End, UserActionResult(it.key.toSceneKey())) }
+        nextItem?.let { put(Swipe.Start, UserActionResult(it.key.toSceneKey())) }
+    }
+}
+
+@Composable
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+private fun ContentScope.DotIndicator(
+    item: HeadlineItemViewModel?,
+    onClick: (HeadlineItemViewModel) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    fun targetValue(isShown: Boolean) = if (isShown) 1f else 0f
+
+    // Make sure that the indicator never instantly (dis)appears, even when the STL is idle. This
+    // makes sure that the indicator nicely animates out when the live activity next to the current
+    // one is removed.
+    val isShown = item != null
+    val alpha = remember { Animatable(targetValue(isShown)) }
+    val scale = remember { Animatable(targetValue(isShown)) }
+    val motionScheme = MaterialTheme.motionScheme
+    val outlineColor = MaterialTheme.colorScheme.outline
+    LaunchedEffect(isShown) {
+        val targetValue = targetValue(isShown)
+        launch { alpha.animateTo(targetValue, motionScheme.defaultEffectsSpec()) }
+        scale.animateTo(targetValue, motionScheme.defaultSpatialSpec())
+    }
+
+    Box(
+        modifier
+            .thenIf(item != null) {
+                Modifier.element(item!!.key.toPillElementKey()).clickable { onClick(item) }
+            }
+            .size(DotIndicatorSize)
+            .drawBehind {
+                val radius = size.minDimension / 2f * scale.value
+                drawCircle(color = Color.Black, radius = radius, alpha = alpha.value)
+                drawCircle(
+                    color = outlineColor,
+                    radius = radius,
+                    alpha = alpha.value,
+                    style = Stroke(OutlineWidth.toPx()),
+                )
+            }
+    )
+}
+
+@Composable
+private fun HeadlinePillContentsLayout(
+    startContent: @Composable () -> Unit,
+    endContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(modifier = modifier, contents = listOf(startContent, endContent)) {
+        measurables,
+        constraints ->
+        check(measurables.size == 2) { "The list passed to Layout.contents should have 2 contents" }
+        check(measurables[0].size == 1) { "HeadlinePill.startContent should emit exactly one node" }
+        check(measurables[1].size == 1) { "HeadlinePill.endContent should emit exactly one node" }
+        check(constraints.hasBoundedWidth) { "HeadlinePill should have a maxWidth" }
+        check(constraints.hasBoundedHeight) { "HeadlinePill should have a maxHeight" }
+
+        val horizontalPadding = HeadlineHorizontalPadding.roundToPx()
+        val centerSize = constraints.maxHeight
+        val maxChildWidth =
+            ((constraints.maxWidth - centerSize) / 2 - horizontalPadding).coerceAtLeast(0)
+        val minChildWidth =
+            (centerSize - DotIndicatorSize.roundToPx() / 2).coerceIn(0, maxChildWidth)
+        val childConstraints =
+            Constraints(minWidth = minChildWidth, maxWidth = maxChildWidth, maxHeight = centerSize)
+        val startPlaceable = measurables[0][0].measure(childConstraints)
+        val endPlaceable = measurables[1][0].measure(childConstraints)
+
+        val width =
+            centerSize + horizontalPadding * 2 + maxOf(startPlaceable.width, endPlaceable.width) * 2
+
+        layout(width, centerSize) {
+            startPlaceable.placeRelative(
+                horizontalPadding,
+                (centerSize - startPlaceable.height) / 2,
+            )
+            endPlaceable.placeRelative(
+                width - endPlaceable.width - horizontalPadding,
+                (centerSize - endPlaceable.height) / 2,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HeadlineBriefPill(
+    startContent: @Composable () -> Unit,
+    endContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Layout(modifier = modifier, contents = listOf(startContent, endContent)) {
+        measurables,
+        constraints ->
+        check(measurables.size == 2) { "The list passed to Layout.contents should have 2 contents" }
+        check(measurables[0].size == 1) { "HeadlinePill.startContent should emit exactly one node" }
+        check(measurables[1].size == 1) { "HeadlinePill.endContent should emit exactly one node" }
+        check(constraints.hasBoundedWidth) { "HeadlinePill should have a maxWidth" }
+        check(constraints.hasBoundedHeight) { "HeadlinePill should have a maxHeight" }
+
+        val horizontalPadding = HeadlineHorizontalPadding.roundToPx()
+        val centerSize = constraints.maxHeight
+        val maxChildWidth =
+            ((constraints.maxWidth - centerSize) / 2 - horizontalPadding).coerceAtLeast(0)
+        val minChildWidth =
+            (centerSize - DotIndicatorSize.roundToPx() / 2).coerceIn(0, maxChildWidth)
+        val childConstraints =
+            Constraints(minWidth = minChildWidth, maxWidth = maxChildWidth, maxHeight = centerSize)
+        val startPlaceable = measurables[0][0].measure(childConstraints)
+        val endPlaceable = measurables[1][0].measure(childConstraints)
+
+        val width = constraints.maxWidth
+
+        layout(width, centerSize) {
+            startPlaceable.placeRelative(
+                horizontalPadding,
+                (centerSize - startPlaceable.height) / 2,
+            )
+            // Start-align end placeable
+            endPlaceable.placeRelative(
+                width - endPlaceable.width - horizontalPadding,
+                (centerSize - endPlaceable.height) / 2,
+            )
+        }
+    }
+}
+
+@Composable
+private fun ContentScope.HeadlineItemContents(
+    key: ElementKey,
+    contents: List<HeadlineItemContent>,
+    iconViewStore: (key: String) -> ImageView?,
+    modifier: Modifier = Modifier,
+    isReversed: Boolean = false,
+) {
+    HeadlineItemContents(
+        contents = contents,
+        iconViewStore = iconViewStore,
+        modifier = modifier.noResizeContentDuringTransitions(layoutState, isReversed).element(key),
+        isReversed = isReversed,
+    )
+}
+
+@Composable
+fun HeadlineItemContents(
+    contents: List<HeadlineItemContent>,
+    iconViewStore: (key: String) -> ImageView?,
+    modifier: Modifier = Modifier,
+    isReversed: Boolean = false,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = if (isReversed) Arrangement.End else Arrangement.Start,
+    ) {
+        contents.forEachIndexed { i, content ->
+            when (content) {
+                is HeadlineItemContent.IconItem -> {
+                    Icon(content.icon, Modifier.size(IconSize))
+                }
+                is HeadlineItemContent.ImageViewItem -> {
+                    StatusBarIcon(content.contentDescription.load()) {
+                        iconViewStore(content.iconKey)
+                    }
+                }
+                is HeadlineItemContent.TextBasedContent -> {
+                    TextBasedHeadlineItem(
+                        content = content,
+                        isReversed = isReversed,
+                        isFirst = i == 0,
+                        isLast = i == contents.lastIndex,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TextBasedHeadlineItem(
+    content: HeadlineItemContent.TextBasedContent,
+    isReversed: Boolean,
+    isFirst: Boolean,
+    isLast: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val locale: Locale? = LocalConfiguration.current.locales[0]
+
+    when (content) {
+        is HeadlineItemContent.TextBasedContent.TextItem -> {
+            content.text.load()?.let {
+                HeadlineText(
+                    text = it,
+                    isReversed = isReversed,
+                    isFirst = isFirst,
+                    isLast = isLast,
+                    modifier = modifier,
+                )
+            }
+        }
+        is HeadlineItemContent.TextBasedContent.ShortTimeDelta -> {
+            val timeRemainingState =
+                rememberTimeRemainingState(
+                    futureTimeMillis = content.time,
+                    timeSource = content.timeSource,
+                )
+            timeRemainingState.timeRemainingData?.let {
+                val text = formatTimeRemainingData(it)
+                HeadlineText(
+                    text = text,
+                    isReversed = isReversed,
+                    isFirst = isFirst,
+                    isLast = isLast,
+                    modifier = modifier.neverDecreaseWidth(density, locale, text.length),
+                )
+            }
+        }
+        is HeadlineItemContent.TextBasedContent.TimerItem -> {
+            val timerState =
+                rememberChronometerState(
+                    chronometer = content.timer.value,
+                    formatter = content.timer.format.toFormatter(),
+                    timeSource = content.timer.timeSource,
+                )
+            timerState.currentTimeText?.let {
+                HeadlineText(
+                    text = it,
+                    isReversed = isReversed,
+                    isFirst = isFirst,
+                    isLast = isLast,
+                    modifier = modifier.neverDecreaseWidth(density, locale, it.length),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeadlineText(
+    text: String,
+    isReversed: Boolean,
+    isFirst: Boolean,
+    isLast: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    // Ensure that there is a minimum spacing between a Text and its siblings.
+    val textModifier =
+        when {
+            isReversed && !isLast -> modifier.padding(end = 4.dp)
+            !isReversed && !isFirst -> modifier.padding(start = 4.dp)
+            else -> modifier
+        }
+    val style = LocalTextStyle.current
+    val textMeasurer = rememberTextMeasurer()
+    Text(
+        text = text,
+        maxLines = 1,
+        style = style,
+        softWrap = false,
+        modifier =
+            textModifier.thenIf(isLast) {
+                Modifier.fadeEdgeIfTextDoesNotFit(text, style, textMeasurer)
+            },
+    )
+}
+
+@Composable
+private fun StatusBarIcon(
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    iconFactory: () -> ImageView?,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val iconSizePx = with(density) { IconSize.roundToPx() }
+    val colorTintList = ColorStateList.valueOf(LocalContentColor.current.toArgb())
+    AndroidView(
+        modifier =
+            modifier.semantics {
+                if (contentDescription != null) {
+                    this.contentDescription = contentDescription
+                }
+            },
+        factory = { _ ->
+            // Use a wrapper frame layout so that we still return a view even if the icon is null
+            val wrapperFrameLayout = FrameLayout(context)
+
+            val icon = iconFactory.invoke()
+            if (icon != null) {
+                icon.apply {
+                    id = StatusBarIconViewId
+                    layoutParams = ViewGroup.LayoutParams(iconSizePx, iconSizePx)
+                }
+
+                // If needed, remove the icon from its old parent (views can only be attached
+                // to 1 parent at a time)
+                (icon.parent as? ViewGroup)?.apply {
+                    this.removeView(icon)
+                    this.removeTransientView(icon)
+                }
+                wrapperFrameLayout.addView(icon)
+            }
+
+            wrapperFrameLayout
+        },
+        update = { frameLayout ->
+            frameLayout.findViewById<ImageView>(StatusBarIconViewId)?.apply {
+                this.imageTintList = colorTintList
+            }
+        },
+    )
+}
+
+@Composable
+fun AlwaysDarkTheme(content: @Composable () -> Unit) {
+    // Fallback to MaterialTheme for previews
+    if (LocalInspectionMode.current) {
+        MaterialTheme(colorScheme = darkColorScheme(), content = content)
+    } else {
+        PlatformTheme(isDarkTheme = true, content = content)
+    }
+}
+
+/**
+ * A modifier that ensures that the content inside the pill is not resized during transitions, to
+ * avoid text and icons shrinking because the pill container is getting smaller. This is better both
+ * visually and performance wise, as it avoid unnecessarily remeasuring and reflowing text.
+ */
+private fun Modifier.noResizeContentDuringTransitions(
+    layoutState: SceneTransitionLayoutState,
+    isReversed: Boolean,
+): Modifier {
+    return approachLayout(isMeasurementApproachInProgress = { layoutState.isTransitioning() }) {
+        measurable,
+        constraints ->
+        if (isLookingAhead) {
+            return@approachLayout measurable.measure(constraints).run {
+                layout(width, height) { place(0, 0) }
+            }
+        }
+
+        val placeable = measurable.measure(lookaheadConstraints)
+        check(placeable.width == lookaheadSize.width) {
+            "HeadlineItemContents.width != lookaheadWidth"
+        }
+        check(placeable.height == lookaheadSize.height) {
+            "HeadlineItemContents.height != lookaheadHeight"
+        }
+        val size = constraints.constrain(lookaheadSize)
+        layout(size.width, size.height) {
+            if (isReversed) {
+                placeable.placeRelative(
+                    size.width - placeable.width,
+                    (size.height - lookaheadSize.height) / 2,
+                )
+            } else {
+                placeable.placeRelative(0, (size.height - lookaheadSize.height) / 2)
+            }
+        }
+    }
+}
+
+/**
+ * A layout that tracks the bounds of the element it is applied to, and reports them via
+ * [onNewBounds] when this scene is the target scene OR the current idle scene.
+ *
+ * @param onNewBounds Callback to report the tracked bounds.
+ * @param modifier Modifier to apply to the layout.
+ * @param content The content to be laid out and tracked.
+ */
+@Composable
+private fun ContentScope.TrackBounds(
+    onNewBounds: (Rect) -> Unit,
+    modifier: Modifier = Modifier,
+    paddingValues: PaddingValues = PaddingValues.Zero,
+    content: @Composable BoxScope.() -> Unit,
+) {
+    var uiBounds by remember { mutableStateOf<Rect?>(null) }
+    val isPriority = layoutState.isTransitioning(to = contentKey) || layoutState.isIdle(contentKey)
+
+    LaunchedEffect(uiBounds, isPriority) {
+        if (isPriority) {
+            uiBounds?.let { onNewBounds(it) }
+        }
+    }
+
+    Box(
+        modifier
+            .onPlaced { uiBounds = Rect(it.positionInRoot(), it.size.toSize()) }
+            .padding(paddingValues),
+        content = content,
+    )
+}
+
+object HeadlineDefaults {
+    val HeadlineHeight: Dp = 36.dp
+    val MaxHeadlineChipWidth: Dp = 166.dp
+    val MaxHeadlineCompactChipWidth: Dp = 124.dp
+    val IconSize: Dp = 20.dp
+    val DotIndicatorSize = 8.dp
+    val DotIndicatorOffset = DotIndicatorSize * 1.5f
+    val HeadlineHorizontalPadding: Dp = 8.dp
+    val OutlineWidth: Dp = .5.dp
+    @IdRes val StatusBarIconViewId = View.generateViewId()
+}

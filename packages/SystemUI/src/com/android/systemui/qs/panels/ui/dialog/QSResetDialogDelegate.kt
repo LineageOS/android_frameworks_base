@@ -20,15 +20,12 @@ import android.util.Log
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.DefaultLifecycleObserver
-import androidx.lifecycle.LifecycleOwner
 import com.android.compose.PlatformButton
 import com.android.compose.PlatformTextButton
-import com.android.systemui.dialog.ui.composable.AlertDialogContent
+import com.android.compose.dialog.AlertDialogContent
 import com.android.systemui.qs.panels.domain.interactor.EditTilesResetInteractor
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
-import com.android.systemui.statusbar.phone.ComponentSystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
 import com.android.systemui.statusbar.phone.create
@@ -45,7 +42,7 @@ constructor(
     private val resetInteractor: EditTilesResetInteractor,
     @Assisted private val onReset: () -> Unit,
 ) : SystemUIDialog.Delegate {
-    private var currentDialog: ComponentSystemUIDialog? = null
+    private var currentDialog: SystemUIDialog? = null
 
     override fun createDialog(): SystemUIDialog {
         Assert.isMainThread()
@@ -55,21 +52,17 @@ constructor(
         }
 
         currentDialog =
-            sysuiDialogFactory
-                .create(context = shadeDialogContextInteractor.context) {
-                    ResetConfirmationDialog(it)
-                }
-                .also {
-                    it.lifecycle.addObserver(
-                        object : DefaultLifecycleObserver {
-                            override fun onStop(owner: LifecycleOwner) {
-                                Assert.isMainThread()
-                                currentDialog = null
-                            }
-                        }
-                    )
-                }
+            sysuiDialogFactory.create(
+                context = shadeDialogContextInteractor.context,
+                dialogDelegate = this,
+            ) {
+                ResetConfirmationDialog(it)
+            }
         return currentDialog!!
+    }
+
+    override fun onStop(dialog: SystemUIDialog?) {
+        currentDialog = null
     }
 
     @Composable

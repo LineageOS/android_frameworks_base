@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.database.sqlite.SQLiteDebug.DbStats;
 import android.os.CancellationSignal;
 import android.os.Handler;
@@ -78,9 +79,9 @@ import java.util.concurrent.locks.LockSupport;
  * handling out of memory because it is hard to do anything at all sensible then
  * and most likely the VM is about to crash.
  * </p>
- *
- * @hide
  */
+@Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteConnectionPool implements Closeable {
     private static final String TAG = "SQLiteConnectionPool";
 
@@ -108,10 +109,6 @@ public final class SQLiteConnectionPool implements Closeable {
     private final ArrayList<SQLiteConnection> mAvailableNonPrimaryConnections =
             new ArrayList<SQLiteConnection>();
     private SQLiteConnection mAvailablePrimaryConnection;
-
-    // Prepare statement cache statistics
-    public int mTotalPrepareStatementCacheMiss = 0;
-    public int mTotalPrepareStatements = 0;
 
     @GuardedBy("mLock")
     private IdleConnectionHandler mIdleConnectionHandler;
@@ -528,9 +525,15 @@ public final class SQLiteConnectionPool implements Closeable {
             }
 
             // Global pool stats
-            DbStats poolStats = new DbStats(mConfiguration.path, 0, 0, 0,
-                    mTotalPrepareStatements - mTotalPrepareStatementCacheMiss,
-                    mTotalPrepareStatementCacheMiss, mTotalPrepareStatements, true);
+            DbStats poolStats = new DbStats(mConfiguration.path, 0, 0, 0, 0, 0, 0, true);
+
+            if (mAvailablePrimaryConnection != null) {
+                poolStats.addCacheStatsFrom(mAvailablePrimaryConnection);
+            }
+            for (SQLiteConnection connection : mAvailableNonPrimaryConnections) {
+                poolStats.addCacheStatsFrom(connection);
+            }
+
             dbStatsList.add(poolStats);
         }
     }
@@ -1243,14 +1246,24 @@ public final class SQLiteConnectionPool implements Closeable {
         }
     }
 
-    /** @hide */
+    @Hide
     @NeverCompile
     public double getStatementCacheMissRate() {
-        if (mTotalPrepareStatements == 0) {
-            // no statements executed thus no miss rate.
+        int cacheHits = 0;
+        int cacheMisses = 0;
+
+        if (mAvailablePrimaryConnection != null) {
+            cacheHits += mAvailablePrimaryConnection.getPreparedStatementCacheHitCount();
+            cacheMisses += mAvailablePrimaryConnection.getPreparedStatementCacheMissCount();
+        }
+        for (SQLiteConnection connection : mAvailableNonPrimaryConnections) {
+            cacheHits += connection.getPreparedStatementCacheHitCount();
+            cacheMisses += connection.getPreparedStatementCacheMissCount();
+        }
+        if (cacheMisses == 0) {
             return 0;
         }
-        return (double) mTotalPrepareStatementCacheMiss / (double) mTotalPrepareStatements;
+        return (double) cacheMisses / (double) (cacheHits + cacheMisses);
     }
 
     public long getTotalStatementsTime() {

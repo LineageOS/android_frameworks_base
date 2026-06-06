@@ -16,6 +16,7 @@
 
 package android.telephony.gsm;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Bundle;
@@ -97,8 +98,8 @@ public class GsmCellLocation extends CellLocation {
 
     /**
      * Set the primary scrambling code.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void setPsc(int psc) {
         mPsc = psc;
@@ -157,9 +158,7 @@ public class GsmCellLocation extends CellLocation {
         m.putInt("psc", mPsc);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isEmpty() {
         return (mLac == -1 && mCid == -1 && mPsc == -1);
     }

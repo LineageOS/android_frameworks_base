@@ -15,6 +15,7 @@
  */
 package com.android.server.tv.tunerresourcemanager;
 
+import android.annotation.Hide;
 import android.media.tv.tuner.frontend.FrontendSettings.Type;
 
 import java.util.Collection;
@@ -24,9 +25,8 @@ import java.util.Set;
 /**
  * A frontend resource object used by the Tuner Resource Manager to record the tuner frontend
  * information.
- *
- * @hide
  */
+@Hide
 public final class FrontendResource extends TunerResourceBasic {
 
     /**

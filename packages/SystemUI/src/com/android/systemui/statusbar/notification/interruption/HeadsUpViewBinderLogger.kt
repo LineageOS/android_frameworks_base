@@ -7,16 +7,16 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.logKey
 import javax.inject.Inject
 
-class HeadsUpViewBinderLogger @Inject constructor(@NotificationHeadsUpLog val buffer: LogBuffer) {
-    fun startBindingHun(entry: NotificationEntry, isPinnedByUser: Boolean) {
+class HeadsUpViewBinderLogger @Inject constructor(@param:NotificationHeadsUpLog val buffer: LogBuffer) {
+    fun startBindingHun(entry: NotificationEntry, isFromUserOpenAction: Boolean) {
         buffer.log(
             TAG,
             INFO,
             {
                 str1 = entry.logKey
-                bool1 = isPinnedByUser
+                bool1 = isFromUserOpenAction
             },
-            { "start binding heads up entry $str1. isPinnedByUser=$bool1 " },
+            { "start binding heads up entry $str1. isFromUserOpenAction=$bool1 " },
         )
     }
 

@@ -15,13 +15,15 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 /**
- * @hide
  * An audio class-specific Input Terminal interface.
  * see Audio20.pdf section 3.13.2 Input Terminal
  */
+@Hide
 public final class Usb20ACInputTerminal extends UsbACTerminal implements UsbAudioChannelCluster {
     private static final String TAG = "Usb20ACInputTerminal";
 

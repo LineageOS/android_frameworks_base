@@ -5,10 +5,6 @@ package {
     // to get the below license kinds:
     //   SPDX-license-identifier-Apache-2.0
     default_applicable_licenses: ["frameworks_base_license"],
-
-    // OWNER: g/ravenwood
-    // Bug component: 25698
-    default_team: "trendy_team_ravenwood",
 }
 
 // Visibility only for ravenwood prototype uses.
@@ -44,43 +40,14 @@ filegroup_defaults {
 // This library contains the standard hoststubgen annotations.
 // This is only for the prototype. The productionized version is "ravenwood-annotations".
 java_library {
-    name: "hoststubgen-annotations",
+    name: "hoststubgen-test-annotations",
     defaults: ["ravenwood-internal-only-visibility-java"],
     srcs: [
-        "annotations-src/**/*.java",
+        "tests/src-test-annotations/**/*.java",
     ],
     host_supported: true,
 
     sdk_version: "core_current",
-}
-
-// This library contains helper classes used in the host side test environment at runtime.
-java_library {
-    name: "hoststubgen-helper-runtime",
-    defaults: ["ravenwood-internal-only-visibility-java"],
-    srcs: ["helper-runtime-src/**/*.java"],
-    libs: ["junit"],
-    static_libs: ["guava"],
-    sdk_version: "core_current",
-    jarjar_rules: "jarjar-rules.txt",
-    host_supported: true,
-}
-
-// For sharing the code with other tools
-java_library_host {
-    name: "hoststubgen-lib",
-    defaults: ["ravenwood-internal-only-visibility-java"],
-    srcs: ["lib/**/*.kt"],
-    static_libs: [
-        "hoststubgen-helper-runtime",
-        "junit",
-        "ow2-asm",
-        "ow2-asm-analysis",
-        "ow2-asm-commons",
-        "ow2-asm-tree",
-        "ow2-asm-util",
-        "apache-commons-compress",
-    ],
 }
 
 // Host-side stub generator tool.
@@ -94,11 +61,28 @@ java_binary_host {
 
 java_test_host {
     name: "hoststubgentest",
-    srcs: ["test/**/*.kt"],
+    srcs: ["src-test/**/*.kt"],
     static_libs: [
         "hoststubgen",
         "truth",
     ],
     test_suites: ["general-tests"],
+    test_options: {
+        unit_test: true,
+    },
     visibility: ["//visibility:private"],
+}
+
+// Emit build flags that affect javac output into a text file.
+genrule {
+    name: "hoststubgen-build-flags",
+    cmd: "echo " +
+        "RELEASE_BUILD_WITH_JDK_25=" + select(release_flag("RELEASE_BUILD_WITH_JDK_25"), {
+            true: "true",
+            default: "",
+        }) +
+        " | tr ' ' '\n' > $(out)",
+    out: [
+        "00-hoststubgen-build-flags.txt",
+    ],
 }

@@ -305,22 +305,23 @@ android_media_MediaPlayer_setDataSourceCallback(JNIEnv *env, jobject thiz, jobje
 
 static sp<MediaSurfaceType>
 getVideoSurfaceTexture(JNIEnv* env, jobject thiz) {
+    Mutex::Autolock l(sLock);
     MediaSurfaceType* const p = (MediaSurfaceType*)env->GetLongField(thiz, fields.surface_texture);
     return sp<MediaSurfaceType>(p);
 }
 
-static void
-decVideoSurfaceRef(JNIEnv *env, jobject thiz)
-{
-    sp<MediaPlayer> mp = getMediaPlayer(env, thiz);
-    if (mp == NULL) {
-        return;
+static sp<MediaSurfaceType> setVideoSurfaceTextureField(JNIEnv* env, jobject thiz,
+                                                        const sp<MediaSurfaceType>& surface) {
+    Mutex::Autolock l(sLock);
+    sp<MediaSurfaceType> old = (MediaSurfaceType*)env->GetLongField(thiz, fields.surface_texture);
+    if (surface) {
+        surface->incStrong((void*)setVideoSurfaceTextureField);
     }
-
-    sp<MediaSurfaceType> old_st = getVideoSurfaceTexture(env, thiz);
-    if (old_st != NULL) {
-        old_st->decStrong((void*)decVideoSurfaceRef);
+    if (old != 0) {
+        old->decStrong((void*)setVideoSurfaceTextureField);
     }
+    env->SetLongField(thiz, fields.surface_texture, (jlong)surface.get());
+    return old;
 }
 
 static void
@@ -334,7 +335,6 @@ setVideoSurface(JNIEnv *env, jobject thiz, jobject jsurface, jboolean mediaPlaye
         return;
     }
 
-    decVideoSurfaceRef(env, thiz);
 
 #if COM_ANDROID_GRAPHICS_LIBGUI_FLAGS(WB_MEDIA_MIGRATION)
     sp<Surface> surface;
@@ -342,7 +342,7 @@ setVideoSurface(JNIEnv *env, jobject thiz, jobject jsurface, jboolean mediaPlaye
         surface = android_view_Surface_getSurface(env, jsurface);
         if (surface == NULL) {
             jniThrowException(env, "java/lang/IllegalArgumentException",
-                    "The surface has been released");
+                              "The surface has been released");
             return;
         }
     }
@@ -357,7 +357,6 @@ setVideoSurface(JNIEnv *env, jobject thiz, jobject jsurface, jboolean mediaPlaye
                     "The surface does not have a binding SurfaceTexture!");
                 return;
             }
-            surface->incStrong((void*)decVideoSurfaceRef);
         } else {
             jniThrowException(env, "java/lang/IllegalArgumentException",
                     "The surface has been released");
@@ -366,7 +365,7 @@ setVideoSurface(JNIEnv *env, jobject thiz, jobject jsurface, jboolean mediaPlaye
     }
 #endif
 
-    env->SetLongField(thiz, fields.surface_texture, (jlong)surface.get());
+    setVideoSurfaceTextureField(env, thiz, surface);
 
     // This will fail if the media player has not been initialized yet. This
     // can be the case if setDisplay() on MediaPlayer.java has been called
@@ -1003,7 +1002,8 @@ static void
 android_media_MediaPlayer_release(JNIEnv *env, jobject thiz)
 {
     ALOGV("release");
-    decVideoSurfaceRef(env, thiz);
+    // Atomically release the native surface reference and clear the field
+    setVideoSurfaceTextureField(env, thiz, nullptr);
     sp<MediaPlayer> mp = setMediaPlayer(env, thiz, 0);
     if (mp != NULL) {
         // this prevents native callbacks after the object is released

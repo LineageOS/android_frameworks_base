@@ -15,6 +15,8 @@
  */
 
 package android.app.admin;
+import android.annotation.Hide;
+
 
 import static android.app.admin.DevicePolicyManager.PASSWORD_QUALITY_ALPHABETIC;
 import static android.app.admin.DevicePolicyManager.PASSWORD_QUALITY_ALPHANUMERIC;
@@ -30,9 +32,7 @@ import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PASSW
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PATTERN;
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PIN;
 
-/**
- * {@hide}
- */
+@Hide
 public class PasswordPolicy {
     public static final int DEF_MINIMUM_LENGTH = 0;
     public static final int DEF_MINIMUM_LETTERS = 1;

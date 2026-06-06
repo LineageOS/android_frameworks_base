@@ -16,6 +16,8 @@
 
 package com.android.systemui.bouncer.domain.interactor
 
+import android.platform.test.annotations.EnableFlags
+import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
 import android.telecom.TelecomManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -27,14 +29,23 @@ import com.android.internal.util.emergencyAffordanceManager
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
+import com.android.systemui.authentication.shared.model.AuthenticationMethodModel.Pin
+import com.android.systemui.biometrics.data.repository.facePropertyRepository
+import com.android.systemui.biometrics.shared.model.BiometricModality
+import com.android.systemui.biometrics.shared.model.FaceSensorInfo
+import com.android.systemui.biometrics.shared.model.SensorStrength
 import com.android.systemui.bouncer.shared.model.BouncerActionButtonModel
+import com.android.systemui.bouncer.shared.model.SecureLockDeviceBouncerActionButtonModel
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.keyguard.data.repository.biometricSettingsRepository
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.securelockdevice.data.repository.fakeSecureLockDeviceRepository
+import com.android.systemui.securelockdevice.ui.viewmodel.secureLockDeviceBiometricAuthContentViewModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.FakeMobileConnectionsRepository
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fake
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.mobileConnectionsRepository
@@ -44,6 +55,7 @@ import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.mockito.whenever
 import com.android.telecom.telecomManager
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -106,6 +118,7 @@ class BouncerActionButtonInteractorTest : SysuiTestCase() {
             val underTest = kosmos.bouncerActionButtonInteractor
             val actionButton by collectLastValue(underTest.actionButton)
             assertThat(actionButton).isNull()
+            assertThat(underTest.currentActionButton).isEqualTo(actionButton)
         }
 
     @Test
@@ -115,6 +128,7 @@ class BouncerActionButtonInteractorTest : SysuiTestCase() {
             val underTest = kosmos.bouncerActionButtonInteractor
             val actionButton by collectLastValue(underTest.actionButton)
             assertThat(actionButton).isNull()
+            assertThat(underTest.currentActionButton).isEqualTo(actionButton)
         }
 
     @Test
@@ -128,6 +142,7 @@ class BouncerActionButtonInteractorTest : SysuiTestCase() {
             assertThat(actionButton?.labelResId).isEqualTo(R.string.lockscreen_return_to_call)
             assertThat(actionButton)
                 .isInstanceOf(BouncerActionButtonModel.ReturnToCallButtonModel::class.java)
+            assertThat(underTest.currentActionButton).isEqualTo(actionButton)
 
             underTest.onReturnToCallButtonClicked()
             runCurrent()
@@ -155,6 +170,7 @@ class BouncerActionButtonInteractorTest : SysuiTestCase() {
             assertThat(actionButton?.labelResId).isEqualTo(R.string.lockscreen_emergency_call)
             assertThat(actionButton)
                 .isInstanceOf(BouncerActionButtonModel.EmergencyButtonModel::class.java)
+            assertThat(underTest.currentActionButton).isEqualTo(actionButton)
 
             underTest.onEmergencyButtonClicked()
             runCurrent()
@@ -189,6 +205,7 @@ class BouncerActionButtonInteractorTest : SysuiTestCase() {
             assertThat(actionButton?.labelResId).isEqualTo(R.string.lockscreen_emergency_call)
             assertThat(actionButton)
                 .isInstanceOf(BouncerActionButtonModel.EmergencyButtonModel::class.java)
+            assertThat(underTest.currentActionButton).isEqualTo(actionButton)
         }
 
     @Test
@@ -220,6 +237,92 @@ class BouncerActionButtonInteractorTest : SysuiTestCase() {
             runCurrent()
 
             assertThat(actionButton).isNull()
+            assertThat(underTest.currentActionButton).isEqualTo(actionButton)
+        }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    fun showsConfirmButtonAfterFaceAuthSuccessInSecureLockDevice() =
+        testScope.runTest {
+            val underTest = kosmos.bouncerActionButtonInteractor
+            val secureLockDeviceActionButton by
+                collectLastValue(underTest.secureLockDeviceActionButton)
+            val activateViewModelJob = launch {
+                kosmos.secureLockDeviceBiometricAuthContentViewModel.activate()
+            }
+            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+            kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
+            runCurrent()
+
+            // After PIN auth
+            kosmos.fakeSecureLockDeviceRepository.onSuccessfulPrimaryAuth()
+            runCurrent()
+
+            // After face auth success
+            kosmos.secureLockDeviceBiometricAuthContentViewModel.showAuthenticated(
+                modality = BiometricModality.Face
+            )
+            runCurrent()
+
+            assertThat(
+                    secureLockDeviceActionButton
+                        is
+                        SecureLockDeviceBouncerActionButtonModel.ConfirmStrongBiometricAuthButtonModel
+                )
+                .isTrue()
+            activateViewModelJob.cancel()
+        }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    fun showsTryAgainButtonOnFaceAuthFailure_hidesAfterButtonClicked_duringSecureLockDevice() =
+        testScope.runTest {
+            val underTest = kosmos.bouncerActionButtonInteractor
+            val secureLockDeviceActionButton by
+                collectLastValue(underTest.secureLockDeviceActionButton)
+            val activateViewModelJob = launch {
+                kosmos.secureLockDeviceBiometricAuthContentViewModel.activate()
+            }
+            kosmos.fakeAuthenticationRepository.setAuthenticationMethod(Pin)
+            kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
+            runCurrent()
+
+            // Only face auth is allowed & enrolled to allow retry
+            kosmos.biometricSettingsRepository.setIsFaceAuthCurrentlyAllowed(true)
+            kosmos.biometricSettingsRepository.setIsFaceAuthEnrolledAndEnabled(true)
+            kosmos.facePropertyRepository.setSensorInfo(
+                FaceSensorInfo(id = 0, strength = SensorStrength.STRONG)
+            )
+            kosmos.biometricSettingsRepository.setIsFingerprintAuthEnrolledAndEnabled(false)
+            runCurrent()
+
+            // After PIN auth
+            kosmos.fakeSecureLockDeviceRepository.onSuccessfulPrimaryAuth()
+            runCurrent()
+
+            // After face auth error
+            kosmos.secureLockDeviceBiometricAuthContentViewModel.showTemporaryError(
+                authenticateAfterError = false,
+                failedModality = BiometricModality.Face,
+            )
+            runCurrent()
+
+            assertThat(
+                    secureLockDeviceActionButton
+                        is SecureLockDeviceBouncerActionButtonModel.TryAgainButtonModel
+                )
+                .isTrue()
+
+            // After clicking try again button
+            kosmos.secureLockDeviceBiometricAuthContentViewModel.onTryAgainButtonClicked()
+            runCurrent()
+
+            assertThat(
+                    secureLockDeviceActionButton
+                        is SecureLockDeviceBouncerActionButtonModel.TryAgainButtonModel
+                )
+                .isFalse()
+            activateViewModelJob.cancel()
         }
 
     companion object {

@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ContentResolver;
 import android.content.Intent;
@@ -38,9 +39,8 @@ import java.util.function.Consumer;
  * A watched variant of {@link IntentFilter}.  The class consists of a
  * {@link IntentFilter} attribute and methods that are identical to those in IntentFilter,
  * forwarding to the attribute.
- *
- * @hide
  */
+@Hide
 public class WatchedIntentFilter
         extends WatchableImpl
         implements Snappable<WatchedIntentFilter> {

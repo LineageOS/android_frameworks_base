@@ -21,8 +21,10 @@ import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_INVALI
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_CAMERA;
 import static android.content.Context.DEVICE_ID_DEFAULT;
 import static android.system.OsConstants.EACCES;
+import static android.system.OsConstants.EINVAL;
 import static android.system.OsConstants.ENODEV;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -32,9 +34,13 @@ import android.annotation.TestApi;
 import android.app.ActivityThread;
 import android.app.AppOpsManager;
 import android.companion.virtual.VirtualDeviceManager;
+import android.compat.Compatibility;
+import android.compat.annotation.ChangeId;
+import android.compat.annotation.EnabledSince;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.AttributionSource.ScopedParcelState;
 import android.content.Context;
+import android.content.res.CameraCompatibilityInfo;
 import android.graphics.ImageFormat;
 import android.graphics.Point;
 import android.graphics.Rect;
@@ -60,6 +66,8 @@ import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.app.IAppOpsCallback;
 import com.android.internal.app.IAppOpsService;
+import com.android.internal.camera.flags.Flags;
+import com.android.internal.util.FrameworkStatsLog;
 
 import java.io.IOException;
 import java.lang.ref.WeakReference;
@@ -207,6 +215,13 @@ public class Camera {
     private static final int NO_ERROR = 0;
 
     /**
+     * Disables Camera1 API for apps targeting SDK 37 or higher.
+     */
+    @ChangeId
+    @EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
+    private static final long DISABLE_CAMERA1_API = 505036448L;
+
+    /**
      * Broadcast Action:  A new picture is taken by the camera, and the entry of
      * the picture has been added to the media store.
      * {@link android.content.Intent#getData} is URI of the picture.
@@ -246,15 +261,15 @@ public class Camera {
 
     /**
      * Camera HAL device API version 1.0
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int CAMERA_HAL_API_VERSION_1_0 = 0x100;
 
     /**
      * Camera HAL device API version 3.0
-     * @hide
      */
+    @Hide
     public static final int CAMERA_HAL_API_VERSION_3_0 = 0x300;
 
     /**
@@ -290,16 +305,33 @@ public class Camera {
      * Returns the number of physical cameras available on this device for the given context.
      * The return value of this method might change dynamically if the device supports external
      * cameras and an external camera is connected or disconnected.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
     public static int getNumberOfCameras(@NonNull Context context) {
+        if (Flags.camera1Disable() && Compatibility.isChangeEnabled(DISABLE_CAMERA1_API)) {
+            reportDeprecation(context,
+                    FrameworkStatsLog.CAMERA1_ACCESS_REPORTED__TRIGGER__GET_NUMBER_OF_CAMERAS,
+                    -1);
+            return 0;
+        }
         try (ScopedParcelState clientAttribution =
                 context.getAttributionSource().asScopedParcelState()) {
             return _getNumberOfCameras(
                     clientAttribution.getParcel(), getDevicePolicyFromContext(context));
+        }
+    }
+
+    private static void reportDeprecation(Context context, int trigger, int cameraId) {
+        try {
+            int uid = context.getApplicationInfo().uid;
+            int targetSdkVersion = context.getApplicationInfo().targetSdkVersion;
+
+            FrameworkStatsLog.write(
+                    FrameworkStatsLog.CAMERA1_ACCESS_REPORTED,
+                    uid, trigger, cameraId, targetSdkVersion);
+        } catch (Exception e) {
+            Log.w(TAG, "Error reporting camera1 deprecation to statsd", e);
         }
     }
 
@@ -315,24 +347,23 @@ public class Camera {
      */
     public static void getCameraInfo(int cameraId, CameraInfo cameraInfo) {
         Context context = ActivityThread.currentApplication().getApplicationContext();
-        final int rotationOverride = CameraManager.getRotationOverride(context);
-        getCameraInfo(cameraId, context, rotationOverride, cameraInfo);
+        final CameraCompatibilityInfo compatInfo =
+                CameraManager.getCameraCompatibilityInfo(context);
+        getCameraInfo(cameraId, context, compatInfo, cameraInfo);
     }
 
     /**
      * Returns the information about a particular camera for the given context.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
     public static void getCameraInfo(int cameraId, @NonNull Context context,
-            int rotationOverride, CameraInfo cameraInfo) {
+            CameraCompatibilityInfo compatInfo, CameraInfo cameraInfo) {
         try (ScopedParcelState clientAttribution =
                 context.getAttributionSource().asScopedParcelState()) {
             _getCameraInfo(
                     cameraId,
-                    rotationOverride,
+                    compatInfo,
                     clientAttribution.getParcel(),
                     getDevicePolicyFromContext(context),
                     cameraInfo);
@@ -353,7 +384,7 @@ public class Camera {
 
     private native static void _getCameraInfo(
             int cameraId,
-            int rotationOverride,
+            CameraCompatibilityInfo compatInfo,
             Parcel clientAttributionParcel,
             int devicePolicy,
             CameraInfo cameraInfo);
@@ -461,19 +492,25 @@ public class Camera {
      */
     public static Camera open(int cameraId) {
         Context context = ActivityThread.currentApplication().getApplicationContext();
-        final int rotationOverride = CameraManager.getRotationOverride(context);
-        return open(cameraId, context, rotationOverride);
+        final CameraCompatibilityInfo compatInfo =
+                CameraManager.getCameraCompatibilityInfo(context);
+        return open(cameraId, context, compatInfo);
     }
 
     /**
      * Creates a new Camera object for a given camera id for the given context.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
-    public static Camera open(int cameraId, @NonNull Context context, int rotationOverride) {
-        return new Camera(cameraId, context, rotationOverride);
+    public static Camera open(int cameraId, @NonNull Context context,
+            @NonNull CameraCompatibilityInfo compatInfo) {
+        if (Flags.camera1Disable() && Compatibility.isChangeEnabled(DISABLE_CAMERA1_API)) {
+            reportDeprecation(context,
+                    FrameworkStatsLog.CAMERA1_ACCESS_REPORTED__TRIGGER__OPEN,
+                    cameraId);
+            throw new RuntimeException("Camera initialization failed");
+        }
+        return new Camera(cameraId, context, compatInfo);
     }
 
     /**
@@ -486,7 +523,14 @@ public class Camera {
      * @see #open(int)
      */
     public static Camera open() {
-        int numberOfCameras = getNumberOfCameras();
+        Context context = ActivityThread.currentApplication().getApplicationContext();
+        if (Flags.camera1Disable() && Compatibility.isChangeEnabled(DISABLE_CAMERA1_API)) {
+            reportDeprecation(context,
+                    FrameworkStatsLog.CAMERA1_ACCESS_REPORTED__TRIGGER__OPEN,
+                    -1);
+            return null;
+        }
+        int numberOfCameras = getNumberOfCameras(context);
         CameraInfo cameraInfo = new CameraInfo();
         for (int i = 0; i < numberOfCameras; i++) {
             getCameraInfo(i, cameraInfo);
@@ -532,9 +576,8 @@ public class Camera {
      *
      * @see android.app.admin.DevicePolicyManager#getCameraDisabled(android.content.ComponentName)
      * @see #CAMERA_HAL_API_VERSION_1_0
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static Camera openLegacy(int cameraId, int halVersion) {
         if (halVersion < CAMERA_HAL_API_VERSION_3_0) {
@@ -544,7 +587,7 @@ public class Camera {
         return open(cameraId);
     }
 
-    private int cameraInit(int cameraId, Context context, int rotationOverride) {
+    private int cameraInit(int cameraId, Context context, CameraCompatibilityInfo compatInfo) {
         mShutterCallback = null;
         mRawImageCallback = null;
         mJpegCallback = null;
@@ -569,7 +612,7 @@ public class Camera {
             return native_setup(
                     new WeakReference<>(this),
                     cameraId,
-                    rotationOverride,
+                    compatInfo,
                     forceSlowJpegMode,
                     clientAttribution.getParcel(),
                     getDevicePolicyFromContext(context));
@@ -590,11 +633,13 @@ public class Camera {
     }
 
     /** used by Camera#open, Camera#open(int) */
-    Camera(int cameraId, @NonNull Context context, int rotationOverride) {
+    Camera(int cameraId, @NonNull Context context, CameraCompatibilityInfo compatInfo) {
         Objects.requireNonNull(context);
-        final int err = cameraInit(cameraId, context, rotationOverride);
+        final int err = cameraInit(cameraId, context, compatInfo);
         if (checkInitErrors(err)) {
-            if (err == -EACCES) {
+            if (err == -EINVAL) {
+                throw new RuntimeException("Parsing arguments failed");
+            } else if (err == -EACCES) {
                 throw new RuntimeException("Fail to connect to camera service");
             } else if (err == -ENODEV) {
                 throw new RuntimeException("Camera initialization failed");
@@ -605,16 +650,12 @@ public class Camera {
         initAppOps();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean checkInitErrors(int err) {
         return err != NO_ERROR;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static Camera openUninitialized() {
         return new Camera();
     }
@@ -659,7 +700,7 @@ public class Camera {
     private native int native_setup(
             Object cameraThis,
             int cameraId,
-            int rotationOverride,
+            CameraCompatibilityInfo compatMode,
             boolean forceSlowJpegMode,
             Parcel clientAttributionParcel,
             int devicePolicy);
@@ -769,9 +810,6 @@ public class Camera {
         }
     }
 
-    /**
-     * @hide
-     */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
@@ -899,8 +937,8 @@ public class Camera {
      * Return current preview state.
      *
      * FIXME: Unhide before release
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public native final boolean previewEnabled();
 
@@ -1072,9 +1110,8 @@ public class Camera {
      *
      * @see #takePicture(Camera.ShutterCallback,
      * Camera.PictureCallback, Camera.PictureCallback, Camera.PictureCallback)}.
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public final void addRawImageCallbackBuffer(byte[] callbackBuffer)
     {
@@ -1653,9 +1690,8 @@ public class Camera {
      *         changed. {@code false} if the shutter sound state could not be
      *         changed. {@code true} is also returned if shutter sound playback
      *         is already set to the requested state.
-     *
-     * @hide
      */
+    @Hide
     public final boolean disableShutterSound() {
         return _enableShutterSound(/*enabled*/false);
     }
@@ -1954,9 +1990,8 @@ public class Camera {
      * Camera was disconnected due to device policy change or client
      * application going to background.
      * @see Camera.ErrorCallback
-     *
-     * @hide
      */
+    @Hide
     public static final int CAMERA_ERROR_DISABLED = 3;
 
     /**
@@ -2008,9 +2043,8 @@ public class Camera {
      * onError call.
      *
      * @param cb The callback to run
-     *
-     * @hide
      */
+    @Hide
     public final void setDetailedErrorCallback(ErrorCallback cb)
     {
         mDetailedErrorCallback = cb;
@@ -2064,9 +2098,8 @@ public class Camera {
      * Returns an empty {@link Parameters} for testing purpose.
      *
      * @return a Parameter object.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static Parameters getEmptyParameters() {
         Camera camera = new Camera();
@@ -2080,8 +2113,8 @@ public class Camera {
      * @return a Parameter object, with all the parameters copied from {@code parameters}.
      *
      * @throws NullPointerException if {@code parameters} was {@code null}
-     * @hide
      */
+    @Hide
     public static Parameters getParametersCopy(Camera.Parameters parameters) {
         if (parameters == null) {
             throw new NullPointerException("parameters must not be null");
@@ -2096,16 +2129,14 @@ public class Camera {
 
     /**
      * Set camera audio restriction mode.
-     *
-     * @hide
      */
+    @Hide
     public native final void setAudioRestriction(int mode);
 
     /**
      * Get currently applied camera audio restriction mode.
-     *
-     * @hide
      */
+    @Hide
     public native final int getAudioRestriction();
 
     /**
@@ -2616,9 +2647,8 @@ public class Camera {
          * Overwrite existing parameters with a copy of the ones from {@code other}.
          *
          * <b>For use by the legacy shim only.</b>
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public void copyFrom(Parameters other) {
             if (other == null) {
@@ -2635,9 +2665,8 @@ public class Camera {
 
         /**
          * Value equality check.
-         *
-         * @hide
          */
+        @Hide
         public boolean same(Parameters other) {
             if (this == other) {
                 return true;
@@ -2647,9 +2676,9 @@ public class Camera {
 
         /**
          * Writes the current Parameters to the log.
-         * @hide
          * @deprecated
          */
+        @Hide
         @Deprecated
         @UnsupportedAppUsage
         public void dump() {

@@ -23,7 +23,6 @@ import android.os.ExternalVibration;
 import android.os.ExternalVibrationScale;
 import android.os.IBinder;
 import android.os.VibrationAttributes;
-import android.os.vibrator.Flags;
 import android.util.Slog;
 
 import com.android.internal.util.FrameworkStatsLog;
@@ -52,11 +51,16 @@ final class ExternalVibrationSession extends Vibration
 
     ExternalVibrationSession(ExternalVibration externalVibration,
             VibratorManagerHooks managerHooks) {
+        this(externalVibration, managerHooks, new VibrationClock.Default());
+    }
+
+    ExternalVibrationSession(ExternalVibration externalVibration,
+            VibratorManagerHooks managerHooks, VibrationClock clock) {
         super(new CallerInfo(
                 externalVibration.getVibrationAttributes(), externalVibration.getUid(),
                 // TODO(b/249785241): Find a way to link ExternalVibration to a VirtualDevice
                 // instead of using DEVICE_ID_INVALID here and relying on the UID checks.
-                Context.DEVICE_ID_INVALID, externalVibration.getPackage(), null));
+                Context.DEVICE_ID_INVALID, externalVibration.getPackage(), null), clock);
         mExternalVibration = externalVibration;
         mManagerHooks = managerHooks;
     }
@@ -168,25 +172,22 @@ final class ExternalVibrationSession extends Vibration
 
     void muteScale() {
         mScale.scaleLevel = ExternalVibrationScale.ScaleLevel.SCALE_MUTE;
-        if (Flags.hapticsScaleV2Enabled()) {
-            mScale.scaleFactor = 0;
-        }
+        mScale.scaleFactor = 0;
     }
 
     void scale(VibrationScaler scaler, int usage) {
         mScale.scaleLevel = scaler.getScaleLevel(usage);
-        if (Flags.hapticsScaleV2Enabled() || hasScaleConfig(scaler)) {
-            mScale.scaleFactor = scaler.getScaleFactor(usage, /* isExternalVibration= */ true);
-        }
+        mScale.scaleFactor = scaler.getScaleFactor(usage, /* isExternalVibration= */ true);
         mScale.adaptiveHapticsScale = scaler.getAdaptiveHapticsScale(usage);
         stats.reportAdaptiveScale(mScale.adaptiveHapticsScale);
     }
 
-    // TODO(b/345186129): remove this once we finish migrating to scale factor and clean up flags.
-    private static boolean hasScaleConfig(VibrationScaler scaler) {
-        // Only send scale factor if device config has it, to be used as linear scale.
-        return Flags.vibrationScaleDeviceConfigEnabled()
-                && scaler.getVibrationConfig().hasExternalVibrationScaleFactors();
+    boolean mute() {
+        return mExternalVibration.mute();
+    }
+
+    boolean unmute() {
+        return mExternalVibration.unmute();
     }
 
     @Override

@@ -16,6 +16,7 @@
 
 package com.android.server.sensors;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.SensorDirectChannel;
@@ -25,9 +26,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Local system service interface for sensors.
- *
- * @hide Only for use within system server.
  */
+@Hide
 public abstract class SensorManagerInternal {
     /**
      * Adds a listener for changes in proximity sensor state.

@@ -16,6 +16,7 @@
 
 package android.view.autofill;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -24,9 +25,8 @@ import java.util.Map;
 
 /**
  * A parcelable HashMap for {@link AutofillId} and {@link AutofillValue}
- *
- * {@hide}
  */
+@Hide
 class ParcelableMap extends HashMap<AutofillId, AutofillValue> implements Parcelable {
     ParcelableMap(int size) {
         super(size);

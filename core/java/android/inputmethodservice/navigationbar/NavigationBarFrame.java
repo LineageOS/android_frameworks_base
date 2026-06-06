@@ -19,6 +19,7 @@ package android.inputmethodservice.navigationbar;
 import static android.view.MotionEvent.ACTION_OUTSIDE;
 
 import android.annotation.AttrRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -26,9 +27,7 @@ import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.widget.FrameLayout;
 
-/**
- * @hide
- */
+@Hide
 public final class NavigationBarFrame extends FrameLayout {
 
     private DeadZone mDeadZone = null;

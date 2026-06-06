@@ -26,6 +26,7 @@ object TextViewBinder {
             when (viewModel) {
                 is Text.Resource -> view.context.getString(viewModel.res)
                 is Text.Loaded -> viewModel.text
+                is Text.Resolvable<*> -> viewModel.resolve(view.context)
             }
     }
 }

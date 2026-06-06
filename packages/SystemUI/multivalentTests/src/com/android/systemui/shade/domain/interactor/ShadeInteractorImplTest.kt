@@ -87,6 +87,7 @@ class ShadeInteractorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Before
     fun setup() {
         underTest = kosmos.shadeInteractorImpl
+        testScope.runCurrent()
     }
 
     @Test
@@ -273,7 +274,7 @@ class ShadeInteractorImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Test
     fun shadeExpansionWhenNotInSplitShadeAndQsCollapsed() =
         testScope.runTest {
-            val actual by collectLastValue(underTest.shadeExpansion)
+            val actual by collectLastValue(underTest.shadeExpansionFlow)
 
             // WHEN split shade is not enabled and QS is expanded
             keyguardRepository.setStatusBarState(StatusBarState.SHADE)

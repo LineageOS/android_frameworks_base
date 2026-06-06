@@ -20,6 +20,7 @@ import static android.view.accessibility.AccessibilityNodeInfo.UNDEFINED_CONNECT
 import static android.view.accessibility.AccessibilityNodeInfo.UNDEFINED_NODE_ID;
 import static android.view.accessibility.AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
 
+import android.annotation.Hide;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -40,9 +41,8 @@ import com.android.internal.R;
  * This span is also passed back to an app's process when an accessibility service tries to click
  * it. It contains enough information to track down the original clickable span so it can be
  * called.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class AccessibilityClickableSpan extends ClickableSpan
         implements ParcelableSpan {
@@ -118,7 +118,7 @@ public class AccessibilityClickableSpan extends ClickableSpan
      */
     public void copyConnectionDataFrom(AccessibilityNodeInfo accessibilityNodeInfo) {
         mConnectionId = accessibilityNodeInfo.getConnectionId();
-        mWindowId = accessibilityNodeInfo.getWindowId();
+        mWindowId = accessibilityNodeInfo.getRealWindowId();
         mSourceNodeId = accessibilityNodeInfo.getSourceNodeId();
     }
 
@@ -160,8 +160,8 @@ public class AccessibilityClickableSpan extends ClickableSpan
 
     /**
      * @return the ID of the original clickable span that this is applied to.
-     * @hide
      */
+    @Hide
     public int getOriginalClickableSpanId() {
         return mOriginalClickableSpanId;
     }

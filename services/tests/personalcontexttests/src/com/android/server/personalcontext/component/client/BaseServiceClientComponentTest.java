@@ -1,0 +1,437 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.personalcontext.component.client;
+
+import static com.android.server.personalcontext.component.client.BaseServiceClientComponent.UNBIND_TIMEOUT_MS;
+
+import static com.google.common.truth.Truth.assertThat;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.pm.ServiceInfo;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.ParcelUuid;
+import android.os.RemoteException;
+import android.os.UserHandle;
+import android.os.test.TestLooper;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.personalcontext.Flags;
+import android.service.personalcontext.IOpCallback;
+import android.util.Slog;
+
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.filters.SmallTest;
+
+import com.android.server.personalcontext.AccessController;
+import com.android.server.personalcontext.OperatingModeProvider;
+
+import org.junit.Before;
+import org.junit.Rule;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
+
+import java.util.ArrayDeque;
+import java.util.Queue;
+import java.util.Stack;
+import java.util.UUID;
+import java.util.concurrent.Executor;
+
+@SmallTest
+@RunWith(AndroidJUnit4.class)
+public class BaseServiceClientComponentTest {
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    @Mock
+    private Context mContext;
+    private final FakeExecutor mFakeExecutor = new FakeExecutor();
+
+    @Mock private UserHandle mUserHandle;
+    @Mock private AccessController mAccessController;
+
+    private TestLooper mTestLooper;
+    private Handler mTestHandler;
+
+    @Before
+    public void setUp() throws Exception {
+        MockitoAnnotations.initMocks(this);
+        mTestLooper = new TestLooper();
+        mTestHandler = new Handler(mTestLooper.getLooper());
+    }
+
+    private static class TestServiceClientComponent
+            extends BaseServiceClientComponent<ITestService> {
+        TestServiceClientComponent(
+                Context context,
+                AccessController accessController,
+                UUID componentId,
+                ServiceInfo serviceInfo,
+                UserHandle userHandle, Executor executor, Handler handler) {
+            super(
+                    context,
+                    accessController,
+                    componentId,
+                    serviceInfo,
+                    userHandle,
+                    executor,
+                    handler,
+                    new OperatingModeProvider());
+        }
+
+        @Override
+        protected ITestService getServiceWrapper(IBinder binder) {
+            return ITestService.Stub.asInterface(binder);
+        }
+
+        public void runOp() {
+            runWithScopedBinder((binder, opCallback) -> {
+                try {
+                    binder.runOp(getParcelComponentId(), opCallback);
+                } catch (RemoteException e) {
+                    Slog.w(TAG, this + " runOp() failed", e);
+                }
+            });
+        }
+    }
+
+    private TestServiceClientComponent createComponent() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+        final Stack<IOpCallback> receivedCallbacks = new Stack<>();
+
+        final ITestService.Stub testServiceBinder = new ITestService.Stub() {
+            @Override
+            public void runOp(ParcelUuid componentId, IOpCallback opCallback) {
+                receivedCallbacks.push(opCallback);
+            }
+        };
+
+        // Request an operation on service, opening the connection.
+        final TestServiceClientComponent component = new TestServiceClientComponent(
+                mContext,
+                mAccessController,
+                UUID.randomUUID(),
+                serviceInfo,
+                mUserHandle,
+                mFakeExecutor,
+                mTestHandler);
+        return component;
+    }
+
+    private void connectComponent(TestServiceClientComponent component,
+            ArrayDeque<IOpCallback> receivedCallbacks) {
+        final ITestService.Stub testServiceBinder = new ITestService.Stub() {
+            @Override
+            public void runOp(ParcelUuid componentId, IOpCallback opCallback) {
+                receivedCallbacks.addFirst(opCallback);
+            }
+        };
+        ServiceConnection connection = connectToService(component);
+        connection.onServiceConnected(mock(ComponentName.class),
+                testServiceBinder.asBinder());
+        mFakeExecutor.runAll();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
+    public void unbindAfterAllCompletions_withDebounce() throws RemoteException {
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+
+        final TestServiceClientComponent component = createComponent();
+        connectComponent(component, receivedCallbacks);
+
+        assertThat(receivedCallbacks).hasSize(1);
+
+        // Make another request, capture this callback as well.
+        component.runOp();
+        mFakeExecutor.runAll();
+        assertThat(receivedCallbacks).hasSize(2);
+
+        // Close one request, ensure binding connection left open.
+        receivedCallbacks.removeFirst().signalCompletion();
+        mFakeExecutor.runAll();
+        verify(mContext, never()).unbindService(any());
+
+        // Cancel last request, making sure that the connection is closed after debounce.
+        receivedCallbacks.removeFirst().signalCompletion();
+        mFakeExecutor.runAll();
+
+        // Unbind is debounced, so it shouldn't happen immediately
+        verify(mContext, never()).unbindService(any());
+
+        // Advance time to trigger the debounced unbind
+        mTestLooper.moveTimeForward(BaseServiceClientComponent.UNBIND_TIMEOUT_MS);
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        verify(mContext).unbindService(any());
+    }
+
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
+    public void testDebouncedUnbind_reschedulesOnSubsequentStop() throws RemoteException {
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+        final TestServiceClientComponent component = createComponent();
+        connectComponent(component, receivedCallbacks);
+
+        // Complete first operation, scheduling unbind at T+DEBOUNCE
+        receivedCallbacks.removeFirst().signalCompletion();
+        mFakeExecutor.runAll();
+
+        // Advance time by one half a debounce
+        mTestLooper.moveTimeForward((long) (UNBIND_TIMEOUT_MS * 0.5));
+        mTestLooper.dispatchAll();
+
+        // Start second operation
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        // Complete second operation, rescheduling unbind to T+(1.5*DEBOUNCE)
+        receivedCallbacks.removeFirst().signalCompletion();
+        mFakeExecutor.runAll();
+
+        // Advance time by 3 / 5 a debounce (Total 11 tenths since first completion)
+        mTestLooper.moveTimeForward((long) (UNBIND_TIMEOUT_MS * .6));
+        mTestLooper.dispatchAll();
+
+        // Verify unbind was not called (original unbind was cancelled)
+        verify(mContext, never()).unbindService(any());
+
+        // Advance time by 2 / 5 a debounce (One complete debounce since second completion)
+        mTestLooper.moveTimeForward((long) (UNBIND_TIMEOUT_MS * .4));
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        // Verify unbind is now called
+        verify(mContext).unbindService(any());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
+    public void unbindAfterAllCompletions_WithoutDebounce() throws RemoteException {
+        final ArrayDeque<IOpCallback> receivedCallbacks = new ArrayDeque<>();
+
+        final TestServiceClientComponent component = createComponent();
+        connectComponent(component, receivedCallbacks);
+
+        assertThat(receivedCallbacks).hasSize(1);
+
+        // Make another request, capture this callback as well.
+        component.runOp();
+        mFakeExecutor.runAll();
+        assertThat(receivedCallbacks).hasSize(2);
+
+        // Close one request, ensure binding connection left open.
+        receivedCallbacks.removeFirst().signalCompletion();
+        mFakeExecutor.runAll();
+        verify(mContext, never()).unbindService(any());
+
+        // Cancel last request, making sure that the connection is closed after debounce.
+        receivedCallbacks.removeFirst().signalCompletion();
+        mFakeExecutor.runAll();
+
+        // Verify unbind is now called.
+        verify(mContext).unbindService(any());
+    }
+
+    @Test
+    public void testBindOnRequest() {
+        TestServiceClientComponent component = createComponent();
+        component.runOp();
+        mFakeExecutor.runAll();
+        ArgumentCaptor<Intent> intentArgumentCaptor = ArgumentCaptor.forClass(Intent.class);
+        verify(mContext).bindServiceAsUser(intentArgumentCaptor.capture(), any(), anyInt(),
+                eq(mUserHandle));
+        assertThat(intentArgumentCaptor.getValue().getComponent())
+                .isEqualTo(component.getServiceInfo().getComponentName());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
+    public void startAgainAfterExceptionInBindServiceAsUser() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        org.mockito.Mockito.when(mContext.bindServiceAsUser(any(), any(), anyInt(), any()))
+                .thenThrow(new SecurityException("Test exception"))
+                .thenReturn(true);
+
+        final TestServiceClientComponent component = new TestServiceClientComponent(
+                mContext,
+                mAccessController,
+                UUID.randomUUID(),
+                serviceInfo,
+                mUserHandle,
+                mFakeExecutor,
+                mTestHandler);
+
+        // First attempt
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        // Second attempt
+        component.runOp();
+        mFakeExecutor.runAll();
+
+        // bindServiceAsUser should be called twice
+        verify(mContext, org.mockito.Mockito.times(2))
+                .bindServiceAsUser(any(), any(), anyInt(), any());
+    }
+
+    @EnableFlags(Flags.FLAG_SERVICE_CLIENT_CLEANUP)
+    @DisableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
+    @Test
+    public void testPendingCallbacksClearedOnBindFailure() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        final Stack<IOpCallback> receivedCallbacks = new Stack<>();
+
+        final ITestService.Stub testServiceBinder = new ITestService.Stub() {
+            @Override
+            public void runOp(ParcelUuid componentId, IOpCallback opCallback) {
+                receivedCallbacks.push(opCallback);
+            }
+        };
+
+        final TestServiceClientComponent component = new TestServiceClientComponent(
+                mContext,
+                mAccessController,
+                UUID.randomUUID(),
+                serviceInfo,
+                mUserHandle,
+                mFakeExecutor,
+                mTestHandler);
+
+        // Attempt a connection.
+        ServiceConnection connection = connectToService(component);
+
+        // Connection fails.
+        connection.onBindingDied(mock(ComponentName.class));
+        mFakeExecutor.runAll();
+
+        // Connect again, succeeds this time.
+        clearInvocations(mContext);
+        ServiceConnection connection2 = connectToService(component);
+        connection2.onServiceConnected(mock(ComponentName.class), testServiceBinder.asBinder());
+        mFakeExecutor.runAll();
+
+        // Original call was cleared when the connection failed, only the callback from the second
+        // connection is run.
+        assertThat(receivedCallbacks).hasSize(1);
+    }
+
+    @EnableFlags(Flags.FLAG_SERVICE_CLIENT_CLEANUP)
+    @EnableFlags(Flags.FLAG_DEBOUNCE_COMPONENT_SERVICE_UNBIND)
+    @Test
+    public void testPendingCallbacksClearedOnBindFailureAfterDebounce() {
+        final ServiceInfo serviceInfo = new ServiceInfo();
+        serviceInfo.packageName = "com.foo.bar";
+        serviceInfo.name = "baz";
+
+        final Stack<IOpCallback> receivedCallbacks = new Stack<>();
+
+        final ITestService.Stub testServiceBinder = new ITestService.Stub() {
+            @Override
+            public void runOp(ParcelUuid componentId, IOpCallback opCallback) {
+                receivedCallbacks.push(opCallback);
+            }
+        };
+
+        final TestServiceClientComponent component = new TestServiceClientComponent(
+                mContext,
+                mAccessController,
+                UUID.randomUUID(),
+                serviceInfo,
+                mUserHandle,
+                mFakeExecutor,
+                mTestHandler);
+
+        // Attempt a connection.
+        ServiceConnection connection = connectToService(component);
+
+        // Connection fails.
+        connection.onBindingDied(mock(ComponentName.class));
+
+        mFakeExecutor.runAll();
+
+        // Forward through debounce to unbind.
+        mTestLooper.moveTimeForward(BaseServiceClientComponent.UNBIND_TIMEOUT_MS);
+        mTestLooper.dispatchAll();
+        mFakeExecutor.runAll();
+
+        // Connect again, succeeds this time.
+        clearInvocations(mContext);
+        ServiceConnection connection2 = connectToService(component);
+        connection2.onServiceConnected(mock(ComponentName.class), testServiceBinder.asBinder());
+        mFakeExecutor.runAll();
+
+        // Original call was cleared when the connection failed, only the callback from the second
+        // connection is run.
+        assertThat(receivedCallbacks).hasSize(1);
+    }
+
+    private ServiceConnection connectToService(TestServiceClientComponent component) {
+        component.runOp();
+        mFakeExecutor.runAll();
+        final ArgumentCaptor<ServiceConnection> connectionCaptor = ArgumentCaptor.forClass(
+                ServiceConnection.class);
+        verify(mContext).bindServiceAsUser(any(), connectionCaptor.capture(), anyInt(), any());
+        return connectionCaptor.getValue();
+    }
+
+    private static class FakeExecutor implements Executor {
+        private final Queue<Runnable> mQueue = new ArrayDeque<>();
+
+        @Override
+        public void execute(Runnable command) {
+            mQueue.add(command);
+        }
+
+        public void runAll() {
+            while (!mQueue.isEmpty()) {
+                mQueue.remove().run();
+            }
+        }
+
+        public void clearAll() {
+            while (!mQueue.isEmpty()) {
+                mQueue.remove();
+            }
+        }
+    }
+}

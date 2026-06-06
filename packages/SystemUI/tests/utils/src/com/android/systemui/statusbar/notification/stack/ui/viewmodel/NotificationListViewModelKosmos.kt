@@ -20,18 +20,20 @@ import com.android.systemui.dump.dumpManager
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.domain.interactor.shadeStatusBarComponentsInteractor
 import com.android.systemui.statusbar.domain.interactor.remoteInputInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.activeNotificationsInteractor
-import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.emptyShadeViewModelFactory
+import com.android.systemui.statusbar.notification.emptyshade.ui.viewmodel.emptyShadeFlowViewModelFactory
 import com.android.systemui.statusbar.notification.footer.ui.viewmodel.footerViewModelFactory
 import com.android.systemui.statusbar.notification.shelf.ui.viewmodel.notificationShelfViewModel
 import com.android.systemui.statusbar.notification.stack.domain.interactor.headsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackInteractor
 import com.android.systemui.statusbar.policy.domain.interactor.userSetupInteractor
+import com.android.systemui.user.domain.interactor.fakeSelectedUserInteractor
 
 val Kosmos.notificationListViewModel by Fixture {
     NotificationListViewModel(
@@ -39,7 +41,7 @@ val Kosmos.notificationListViewModel by Fixture {
         hideListViewModel = hideListViewModel,
         shadeStatusBarComponentsInteractor = shadeStatusBarComponentsInteractor,
         footerViewModelFactory = footerViewModelFactory,
-        emptyShadeViewModelFactory = emptyShadeViewModelFactory,
+        emptyShadeViewModelFactory = emptyShadeFlowViewModelFactory,
         bundleOnboarding = bundleOnboardingViewModel,
         summarizationOnboarding = summarizationOnboardingViewModel,
         logger = notificationListLoggerViewModel,
@@ -47,10 +49,12 @@ val Kosmos.notificationListViewModel by Fixture {
         activeNotificationsInteractor = activeNotificationsInteractor,
         notificationStackInteractor = notificationStackInteractor,
         headsUpNotificationInteractor = headsUpNotificationInteractor,
+        mediaCarouselInteractor = mediaCarouselInteractor,
         remoteInputInteractor = remoteInputInteractor,
         shadeInteractor = shadeInteractor,
         shadeModeInteractor = shadeModeInteractor,
         userSetupInteractor = userSetupInteractor,
+        selectedUserInteractor = fakeSelectedUserInteractor,
         bgDispatcher = testDispatcher,
         dumpManager = dumpManager,
     )

@@ -16,6 +16,7 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -29,6 +30,7 @@ import android.annotation.Nullable;
  * In the context of theming, this is used to read device-specific properties like
  * {@code ro.boot.hardware.color}, which can define the default theme for a device out of the box.
  */
+@Hide
 public interface SystemPropertiesReader {
     /**
      * Get the String value for the given {@code key}.

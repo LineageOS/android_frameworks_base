@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.webkit.CacheManager.CacheResult;
@@ -23,10 +24,10 @@ import android.webkit.CacheManager.CacheResult;
 import java.util.Map;
 
 /**
- * @hide
  * @deprecated This interface was inteded to be used by Gears. Since Gears was
  * deprecated, so is this class.
  */
+@Hide
 @Deprecated
 public interface UrlInterceptHandler {
 
@@ -38,10 +39,9 @@ public interface UrlInterceptHandler {
      * @param url URL string.
      * @param headers The headers associated with the request.
      * @return The CacheResult containing the surrogate response.
-     *
-     * @hide
      * @deprecated Do not use, this interface is deprecated.
      */
+    @Hide
     @Deprecated
     @Nullable
     @UnsupportedAppUsage
@@ -55,10 +55,9 @@ public interface UrlInterceptHandler {
      * @param url URL string.
      * @param headers The headers associated with the request.
      * @return The PluginData containing the surrogate response.
-     *
-     * @hide
      * @deprecated Do not use, this interface is deprecated.
      */
+    @Hide
     @Deprecated
     @Nullable
     @UnsupportedAppUsage

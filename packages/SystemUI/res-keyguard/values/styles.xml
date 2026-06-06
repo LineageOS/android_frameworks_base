@@ -23,13 +23,13 @@
     <style name="Keyguard.TextView" parent="@android:style/Widget.DeviceDefault.TextView">
         <item name="android:textSize">@dimen/kg_status_line_font_size</item>
         <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
-        <item name="android:textColor">@androidprv:color/materialColorOnSurface</item>
+        <item name="android:textColor">@color/materialColorOnSurface</item>
     </style>
     <style name="Keyguard.Bouncer.PrimaryMessage" parent="Theme.SystemUI">
         <item name="android:textSize">18sp</item>
         <item name="android:lineHeight">24dp</item>
         <item name="android:fontFamily">@*android:string/config_headlineFontFamily</item>
-        <item name="android:textColor">@androidprv:color/materialColorOnSurface</item>
+        <item name="android:textColor">@color/materialColorOnSurface</item>
         <item name="android:singleLine">true</item>
         <item name="android:textAlignment">center</item>
         <item name="android:ellipsize">marquee</item>
@@ -41,10 +41,10 @@
         <item name="android:textAlignment">center</item>
         <item name="android:fontFamily">@*android:string/config_bodyFontFamily</item>
         <item name="android:ellipsize">end</item>
-        <item name="android:textColor">@androidprv:color/materialColorOnSurface</item>
+        <item name="android:textColor">@color/materialColorOnSurface</item>
     </style>
     <style name="Keyguard.TextView.EmergencyButton" parent="Theme.SystemUI">
-        <item name="android:textColor">@androidprv:color/materialColorOnTertiaryFixed</item>
+        <item name="android:textColor">@color/materialColorOnTertiaryFixed</item>
         <item name="android:textSize">16sp</item>
         <item name="android:background">@drawable/kg_emergency_button_background</item>
         <item name="android:fontFamily">@*android:string/config_headlineFontFamily</item>
@@ -137,12 +137,7 @@
         <item name="android:gravity">start</item>
         <item name="android:ellipsize">end</item>
         <item name="android:maxLines">2</item>
-        <item name="android:fontFamily" android:featureFlag="!com.android.systemui.lockscreen_font">
-          @*android:string/config_headlineFontFamily
-        </item>
-        <item name="android:fontFamily" android:featureFlag="com.android.systemui.lockscreen_font">
-          variable-title-small
-        </item>
+        <item name="android:fontFamily">variable-title-small</item>
         <item name="android:fontFamily"></item>
         <item name="android:shadowColor">@color/keyguard_shadow_color</item>
         <item name="android:shadowRadius">?attr/shadowRadius</item>
@@ -198,9 +193,7 @@
     </style>
 
     <style name="Bouncer.UserSwitcher.Spinner.Item">
-      <item name="android:fontFamily" android:featureFlag="com.android.systemui.lockscreen_font">
-        variable-title-medium
-      </item>
+      <item name="android:fontFamily">variable-title-medium</item>
       <item name="android:textSize">@dimen/bouncer_user_switcher_item_text_size</item>
     </style>
 

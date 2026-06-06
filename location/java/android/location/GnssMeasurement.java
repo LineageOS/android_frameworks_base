@@ -27,13 +27,17 @@ import static android.hardware.gnss.V2_1.IGnssMeasurementCallback.GnssMeasuremen
 import static android.hardware.gnss.V2_1.IGnssMeasurementCallback.GnssMeasurementFlags.HAS_SATELLITE_ISB_UNCERTAINTY;
 import static android.hardware.gnss.V2_1.IGnssMeasurementCallback.GnssMeasurementFlags.HAS_SNR;
 
+import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.StringDef;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
+import android.location.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -68,7 +72,7 @@ public final class GnssMeasurement implements Parcelable {
     private int mMultipathIndicator;
     private double mSnrInDb;
     private double mAutomaticGainControlLevelInDb;
-    @NonNull private String mCodeType;
+    @NonNull @CodeType private String mCodeType;
     private double mFullInterSignalBiasNanos;
     private double mFullInterSignalBiasUncertaintyNanos;
     private double mSatelliteInterSignalBiasNanos;
@@ -86,8 +90,8 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * The status of the multipath indicator.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({MULTIPATH_INDICATOR_UNKNOWN, MULTIPATH_INDICATOR_DETECTED,
             MULTIPATH_INDICATOR_NOT_DETECTED})
@@ -110,8 +114,8 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * GNSS measurement tracking loop state
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "STATE_" }, value = {
             STATE_CODE_LOCK, STATE_BIT_SYNC, STATE_SUBFRAME_SYNC,
             STATE_TOW_DECODED, STATE_MSEC_AMBIGUOUS, STATE_SYMBOL_SYNC, STATE_GLO_STRING_SYNC,
@@ -176,8 +180,8 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * GNSS measurement accumulated delta range state
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "ADR_STATE_" }, value = {
             ADR_STATE_UNKNOWN, ADR_STATE_VALID, ADR_STATE_RESET, ADR_STATE_CYCLE_SLIP,
             ADR_STATE_HALF_CYCLE_RESOLVED, ADR_STATE_HALF_CYCLE_REPORTED
@@ -250,7 +254,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * All the 'Accumulated Delta Range' flags.
-     * @hide
      */
     @TestApi
     public static final int ADR_STATE_ALL =
@@ -260,8 +263,125 @@ public final class GnssMeasurement implements Parcelable {
     // End enumerations in sync with gps.h
 
     /**
-     * @hide
+     * GNSS measurement code type.
+     * <p>The code type is used to specify the observation descriptor defined in GNSS Observation
+     * Data File Header Section Description in the RINEX standard (Version 4.00).
      */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @StringDef({
+        CODE_TYPE_A, CODE_TYPE_B, CODE_TYPE_C, CODE_TYPE_D, CODE_TYPE_E,
+        CODE_TYPE_I, CODE_TYPE_L, CODE_TYPE_M, CODE_TYPE_N, CODE_TYPE_P,
+        CODE_TYPE_Q, CODE_TYPE_S, CODE_TYPE_W, CODE_TYPE_X, CODE_TYPE_Y,
+        CODE_TYPE_Z, CODE_TYPE_UNKNOWN
+    })
+    public @interface CodeType {}
+
+    /**
+     * Code type for: GALILEO E1A, GALILEO E6A, NavIC L5A SPS, NavIC SA SPS, GLONASS G1a L1OCd,
+     * GLONASS G2a L2CSI.
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_A = "A";
+
+    /**
+     * Code type for: GALILEO E1B, GALILEO E6B, NavIC L5B RS (D), NavIC SB RS (D), GLONASS G1a
+     * L1OCp, GLONASS G2a L2OCp, QZSS L1Sb.
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_B = "B";
+
+    /**
+     * Code type for: GPS L1 C/A, GPS L2 C/A, GLONASS G1 C/A, GLONASS G2 C/A, GALILEO E1C,
+     * GALILEO E6C, SBAS L1 C/A, QZSS L1 C/A, NavIC L5C RS (P), NavIC SC RS (P).
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_C = "C";
+
+    /**
+     * Code type for: GPS L2 (L1(C/A) + (P2-P1) (semi-codeless)), QZSS L5S(I), BDS B1C Data,
+     * BDS B2a Data, BDS B2b Data, BDS B2 (B2a+B2b) Data, BDS B3a Data, NavIC L1 Data.
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_D = "D";
+
+    /** Code type for: QZSS L1 C/B, QZSS L6E. */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_E = "E";
+
+    /**
+     * Code type for: GPS L5 I, GLONASS G3 I, GALILEO E5a I, GALILEO E5b I, GALILEO E5a+b I,
+     * SBAS L5 I, QZSS L5 I, BDS B1 I, BDS B2 I, BDS B3 I.
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_I = "I";
+
+    /**
+     * Code type for: GPS L1C (P), GPS L2C (L), QZSS L1C (P), QZSS L2C (L), QZSS L6P, BDS
+     * B1a Pilot.
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_L = "L";
+
+    /** Code type for: GPS L1M, GPS L2M. */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_M = "M";
+
+    /** Code type for: GPS L1 codeless, GPS L2 codeless. */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_N = "N";
+
+    /**
+     * Code type for: GPS L1P, GPS L2P, GLONASS G1P, GLONASS G2P, BDS B1C Pilot, BDS B2a Pilot,
+     * BDS B2b Pilot, BDS B2 (B2a+B2b) Pilot, BDS B3a Pilot, QZSS L5S(Q), NavIC L1 Pilot.
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_P = "P";
+
+    /**
+     * Code type for: GPS L5 Q, GLONASS G3 Q, GALILEO E5a Q, GALILEO E5b Q, GALILEO E5a+b Q,
+     * SBAS L5 Q, QZSS L5 Q, BDS B1 Q, BDS B2 Q, BDS B3 Q.
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_Q = "Q";
+
+    /**
+     * Code type for: GPS L1C (D), GPS L2C (M), QZSS L1C (D), QZSS L2C (M), QZSS L6D, BDS B1a
+     * Data.
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_S = "S";
+
+    /** Code type for: GPS L1 Z-tracking, GPS L2 Z-tracking. */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_W = "W";
+
+    /**
+     * Code type for: GPS L1C (D+P), GPS L2C (M+L), GPS L5 (I+Q), GLONASS G1a L1OCd+L1OCp,
+     * GLONASS G2a L2CSI+L2OCp, GLONASS G3 (I+Q), GALILEO E1 (B+C), GALILEO E5a (I+Q), GALILEO
+     * E5b (I+Q), GALILEO E5a+b (I+Q), GALILEO E6 (B+C), SBAS L5 (I+Q), QZSS L1C (D+P), QZSS L2C
+     * (M+L), QZSS L5 (I+Q), QZSS L6 (D+P), BDS B1 (I+Q), BDS B1C Data+Pilot, BDS B2a Data+Pilot,
+     * BDS B2 (I+Q), BDS B2 (B2a+B2b) Data+Pilot, BDS B3 (I+Q), NavIC L5 (B+C), NavIC S (B+C),
+     * NavIC L1 Data+Pilot.
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_X = "X";
+
+    /** Code type for: GPS L1Y, GPS L2Y. */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_Y = "Y";
+
+    /**
+     * Code type for: GALILEO E1 (A+B+C), GALILEO E6 (A+B+C), QZSS L1S/L1-SAIF, QZSS L5S (I+Q),
+     * QZSS L6(D+E), BDS B1A Data+Pilot, BDS B2b Data+Pilot, BDS B3a Data+Pilot.
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_Z = "Z";
+
+    /** Code type when the code type is unknown. */
+    @FlaggedApi(Flags.FLAG_SUPPORT_CODETYPE_IN_GNSS_STATUS)
+    public static final String CODE_TYPE_UNKNOWN = "UNKNOWN";
+
     @TestApi
     public GnssMeasurement() {
         initialize();
@@ -269,7 +389,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets all contents to the values stored in the provided object.
-     * @hide
      */
     @TestApi
     public void set(GnssMeasurement measurement) {
@@ -309,7 +428,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Resets all the contents to its original state.
-     * @hide
      */
     @TestApi
     public void reset() {
@@ -328,7 +446,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the Satellite ID.
-     * @hide
      */
     @TestApi
     public void setSvid(int value) {
@@ -348,7 +465,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the constellation type.
-     * @hide
      */
     @TestApi
     public void setConstellationType(@GnssStatus.ConstellationType int value) {
@@ -374,7 +490,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the time offset at which the measurement was taken in nanoseconds.
-     * @hide
      */
     @TestApi
     public void setTimeOffsetNanos(double value) {
@@ -395,7 +510,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the sync state.
-     * @hide
      */
     @TestApi
     public void setState(@State int value) {
@@ -875,7 +989,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the received GNSS time in nanoseconds.
-     * @hide
      */
     @TestApi
     public void setReceivedSvTimeNanos(long value) {
@@ -891,7 +1004,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the received GNSS time uncertainty (1-Sigma) in nanoseconds.
-     * @hide
      */
     @TestApi
     public void setReceivedSvTimeUncertaintyNanos(long value) {
@@ -913,7 +1025,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the carrier-to-noise density in dB-Hz.
-     * @hide
      */
     @TestApi
     public void setCn0DbHz(double value) {
@@ -944,8 +1055,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the baseband carrier-to-noise density in dB-Hz.
-     *
-     * @hide
      */
     @TestApi
     public void setBasebandCn0DbHz(double value) {
@@ -955,8 +1064,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Resets the baseband carrier-to-noise density in dB-Hz.
-     *
-     * @hide
      */
     @TestApi
     public void resetBasebandCn0DbHz() {
@@ -985,7 +1092,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the pseudorange rate at the timestamp in m/s.
-     * @hide
      */
     @TestApi
     public void setPseudorangeRateMetersPerSecond(double value) {
@@ -1003,7 +1109,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the pseudorange's rate uncertainty (1-Sigma) in m/s.
-     * @hide
      */
     @TestApi
     public void setPseudorangeRateUncertaintyMetersPerSecond(double value) {
@@ -1074,7 +1179,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the 'Accumulated Delta Range' state.
-     * @hide
      */
     @TestApi
     public void setAccumulatedDeltaRangeState(@AdrState int value) {
@@ -1151,7 +1255,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the accumulated delta range in meters.
-     * @hide
      */
     @TestApi
     public void setAccumulatedDeltaRangeMeters(double value) {
@@ -1173,8 +1276,6 @@ public final class GnssMeasurement implements Parcelable {
      * Sets the accumulated delta range's uncertainty (1-sigma) in meters.
      *
      * <p>The status of the value is represented by {@link #getAccumulatedDeltaRangeState()}.
-     *
-     * @hide
      */
     @TestApi
     public void setAccumulatedDeltaRangeUncertaintyMeters(double value) {
@@ -1205,7 +1306,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the Carrier frequency in Hz.
-     * @hide
      */
     @TestApi
     public void setCarrierFrequencyHz(float carrierFrequencyHz) {
@@ -1215,7 +1315,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Resets the Carrier frequency in Hz.
-     * @hide
      */
     @TestApi
     public void resetCarrierFrequencyHz() {
@@ -1252,8 +1351,6 @@ public final class GnssMeasurement implements Parcelable {
      *
      * @deprecated use {@link #setAccumulatedDeltaRangeMeters(double)}
      * and {@link #setAccumulatedDeltaRangeState(int)} instead.
-     * 
-     * @hide
      */
     @TestApi
     @Deprecated
@@ -1267,7 +1364,6 @@ public final class GnssMeasurement implements Parcelable {
      * 
      * @deprecated use {@link #setAccumulatedDeltaRangeMeters(double)}
      * and {@link #setAccumulatedDeltaRangeState(int)} instead.
-     * @hide
      */
     @TestApi
     @Deprecated
@@ -1311,8 +1407,6 @@ public final class GnssMeasurement implements Parcelable {
      * 
      * @deprecated use {@link #setAccumulatedDeltaRangeMeters(double)}
      * and {@link #setAccumulatedDeltaRangeState(int)} instead.
-     * 
-     * @hide
      */
     @TestApi
     @Deprecated
@@ -1326,8 +1420,6 @@ public final class GnssMeasurement implements Parcelable {
      * 
      * @deprecated use {@link #setAccumulatedDeltaRangeMeters(double)}
      * and {@link #setAccumulatedDeltaRangeState(int)} instead.
-     * 
-     * @hide
      */
     @TestApi
     @Deprecated
@@ -1365,8 +1457,6 @@ public final class GnssMeasurement implements Parcelable {
      * 
      * @deprecated use {@link #setAccumulatedDeltaRangeUncertaintyMeters(double)}
      * and {@link #setAccumulatedDeltaRangeState(int)} instead.
-     * 
-     * @hide
      */
     @TestApi
     @Deprecated
@@ -1380,8 +1470,6 @@ public final class GnssMeasurement implements Parcelable {
      * 
      * @deprecated use {@link #setAccumulatedDeltaRangeUncertaintyMeters(double)}
      * and {@link #setAccumulatedDeltaRangeState(int)} instead.
-     * 
-     * @hide
      */
     @TestApi
     @Deprecated
@@ -1399,7 +1487,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the 'multi-path' indicator.
-     * @hide
      */
     @TestApi
     public void setMultipathIndicator(@MultipathIndicator int value) {
@@ -1442,7 +1529,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the Signal-to-noise ratio (SNR) in dB.
-     * @hide
      */
     @TestApi
     public void setSnrInDb(double snrInDb) {
@@ -1452,7 +1538,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Resets the Signal-to-noise ratio (SNR) in dB.
-     * @hide
      */
     @TestApi
     public void resetSnrInDb() {
@@ -1499,7 +1584,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the Automatic Gain Control level in dB.
-     * @hide
      * @deprecated Use {@link GnssMeasurementsEvent.Builder#setGnssAutomaticGainControls()} instead.
      */
     @Deprecated
@@ -1511,7 +1595,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Resets the Automatic Gain Control level.
-     * @hide
      */
     @TestApi
     public void resetAutomaticGainControlLevel() {
@@ -1532,54 +1615,10 @@ public final class GnssMeasurement implements Parcelable {
      * <p>Similar to the Attribute field described in RINEX 4.00, e.g., in Tables 9-16 (see
      * https://igs.org/wg/rinex/#documents-formats).
      *
-     * <p>Returns "A" for GALILEO E1A, GALILEO E6A, NavIC L5A SPS, NavIC SA SPS, GLONASS G1a L1OCd,
-     * GLONASS G2a L2CSI.
+     * <p>See the {@code CODE_TYPE_*} constants for details on what each string represents
+     * (e.g., {@link #CODE_TYPE_A}, {@link #CODE_TYPE_C}, {@link #CODE_TYPE_X}).
      *
-     * <p>Returns "B" for GALILEO E1B, GALILEO E6B, NavIC L5B RS (D), NavIC SB RS (D), GLONASS G1a
-     * L1OCp, GLONASS G2a L2OCp, QZSS L1Sb.
-     *
-     * <p>Returns "C" for GPS L1 C/A, GPS L2 C/A, GLONASS G1 C/A, GLONASS G2 C/A, GALILEO E1C,
-     * GALILEO E6C, SBAS L1 C/A, QZSS L1 C/A, NavIC L5C RS (P), NavIC SC RS (P).
-     *
-     * <p>Returns "D" for GPS L2 (L1(C/A) + (P2-P1) (semi-codeless)), QZSS L5S(I), BDS B1C Data,
-     * BDS B2a Data, BDS B2b Data, BDS B2 (B2a+B2b) Data, BDS B3a Data, NavIC L1 Data.
-     *
-     * <p>Returns “E” for QZSS L1 C/B, QZSS L6E.
-     *
-     * <p>Returns "I" for GPS L5 I, GLONASS G3 I, GALILEO E5a I, GALILEO E5b I, GALILEO E5a+b I,
-     * SBAS L5 I, QZSS L5 I, BDS B1 I, BDS B2 I, BDS B3 I.
-     *
-     * <p>Returns "L" for GPS L1C (P), GPS L2C (L), QZSS L1C (P), QZSS L2C (L), QZSS L6P, BDS
-     * B1a Pilot.
-     *
-     * <p>Returns "M" for GPS L1M, GPS L2M.
-     *
-     * <p>Returns "N" for GPS L1 codeless, GPS L2 codeless.
-     *
-     * <p>Returns "P" for GPS L1P, GPS L2P, GLONASS G1P, GLONASS G2P, BDS B1C Pilot, BDS B2a Pilot,
-     * BDS B2b Pilot, BDS B2 (B2a+B2b) Pilot, BDS B3a Pilot, QZSS L5S(Q), NavIC L1 Pilot.
-     *
-     * <p>Returns "Q" for GPS L5 Q, GLONASS G3 Q, GALILEO E5a Q, GALILEO E5b Q, GALILEO E5a+b Q,
-     * SBAS L5 Q, QZSS L5 Q, BDS B1 Q, BDS B2 Q, BDS B3 Q.
-     *
-     * <p>Returns "S" for GPS L1C (D), GPS L2C (M), QZSS L1C (D), QZSS L2C (M), QZSS L6D, BDS B1a
-     * Data.
-     *
-     * <p>Returns "W" for GPS L1 Z-tracking, GPS L2 Z-tracking.
-     *
-     * <p>Returns "X" for GPS L1C (D+P), GPS L2C (M+L), GPS L5 (I+Q), GLONASS G1a L1OCd+L1OCp,
-     * GLONASS G2a L2CSI+L2OCp, GLONASS G3 (I+Q), GALILEO E1 (B+C), GALILEO E5a (I+Q), GALILEO
-     * E5b (I+Q), GALILEO E5a+b (I+Q), GALILEO E6 (B+C), SBAS L5 (I+Q), QZSS L1C (D+P), QZSS L2C
-     * (M+L), QZSS L5 (I+Q), QZSS L6 (D+P), BDS B1 (I+Q), BDS B1C Data+Pilot, BDS B2a Data+Pilot,
-     * BDS B2 (I+Q), BDS B2 (B2a+B2b) Data+Pilot, BDS B3 (I+Q), NavIC L5 (B+C), NavIC S (B+C),
-     * NavIC L1 Data+Pilot.
-     *
-     * <p>Returns "Y" for GPS L1Y, GPS L2Y.
-     *
-     * <p>Returns "Z" for GALILEO E1 (A+B+C), GALILEO E6 (A+B+C), QZSS L1S/L1-SAIF, QZSS L5S (I+Q),
-     * QZSS L6(D+E), BDS B1A Data+Pilot, BDS B2b Data+Pilot, BDS B3a Data+Pilot.
-     *
-     * <p>Returns "UNKNOWN" if the GNSS Measurement's code type is unknown.
+     * <p>Returns {@link #CODE_TYPE_UNKNOWN} if the GNSS Measurement's code type is unknown.
      *
      * <p>The code type is used to specify the observation descriptor defined in GNSS Observation
      * Data File Header Section Description in the RINEX standard (Version 4.00). In cases where
@@ -1588,30 +1627,27 @@ public final class GnssMeasurement implements Parcelable {
      * string shall be set to "G".
      */
     @NonNull
+    @CodeType
     public String getCodeType() {
         return mCodeType;
     }
 
     /**
      * Sets the GNSS measurement's code type.
-     *
-     * @hide
      */
     @TestApi
-    public void setCodeType(@NonNull String codeType) {
+    public void setCodeType(@NonNull @CodeType String codeType) {
         setFlag(HAS_CODE_TYPE);
         mCodeType = codeType;
     }
 
     /**
      * Resets the GNSS measurement's code type.
-     *
-     * @hide
      */
     @TestApi
     public void resetCodeType() {
         resetFlag(HAS_CODE_TYPE);
-        mCodeType = "UNKNOWN";
+        mCodeType = CODE_TYPE_UNKNOWN;
     }
 
     /**
@@ -1630,19 +1666,19 @@ public final class GnssMeasurement implements Parcelable {
      *
      * <ul>
      * <li>Receiver inter-constellation bias (with respect to the constellation in
-     * {@link GnssClock#getReferenceConstellationTypeForIsb())</li>
+     * {@link GnssClock#getReferenceConstellationTypeForIsb()}</li>
      * <li>Receiver inter-frequency bias (with respect to the carrier frequency in
-     * {@link GnssClock#getReferenceConstellationTypeForIsb())</li>
+     * {@link GnssClock#getReferenceConstellationTypeForIsb()}</li>
      * <li>Receiver inter-code bias (with respect to the code type in
-     * {@link GnssClock#getReferenceConstellationTypeForIsb())</li>
+     * {@link GnssClock#getReferenceConstellationTypeForIsb()}</li>
      * <li>Master clock bias (e.g., GPS-GAL Time Offset (GGTO), GPS-UTC Time Offset (TauGps),
      * BDS-GLO Time Offset (BGTO))(with respect to the constellation in
-     * {@link GnssClock#getReferenceConstellationTypeForIsb())</li>
+     * {@link GnssClock#getReferenceConstellationTypeForIsb()}</li>
      * <li>Group delay (e.g., Total Group Delay (TGD))</li>
      * <li>Satellite inter-frequency bias (GLO only) (with respect to the carrier frequency in
-     * {@link GnssClock#getReferenceConstellationTypeForIsb())</li>
+     * {@link GnssClock#getReferenceConstellationTypeForIsb()}</li>
      * <li>Satellite inter-code bias (e.g., Differential Code Bias (DCB)) (with respect to the code
-     * type in {@link GnssClock#getReferenceConstellationTypeForIsb())</li>
+     * type in {@link GnssClock#getReferenceConstellationTypeForIsb()}</li>
      * </ul>
      *
      * <p>If a component of the above is already compensated in the provided
@@ -1663,8 +1699,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the GNSS measurement's inter-signal bias in nanoseconds.
-     *
-     * @hide
      */
     @TestApi
     public void setFullInterSignalBiasNanos(double fullInterSignalBiasNanos) {
@@ -1674,8 +1708,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Resets the GNSS measurement's inter-signal bias in nanoseconds.
-     *
-     * @hide
      */
     @TestApi
     public void resetFullInterSignalBiasNanos() {
@@ -1704,8 +1736,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the GNSS measurement's inter-signal bias uncertainty (1 sigma) in nanoseconds.
-     *
-     * @hide
      */
     @TestApi
     public void setFullInterSignalBiasUncertaintyNanos(@FloatRange(from = 0.0)
@@ -1717,8 +1747,6 @@ public final class GnssMeasurement implements Parcelable {
     /**
      * Resets the GNSS measurement's inter-signal bias uncertainty (1 sigma) in
      * nanoseconds.
-     *
-     * @hide
      */
     @TestApi
     public void resetFullInterSignalBiasUncertaintyNanos() {
@@ -1743,12 +1771,12 @@ public final class GnssMeasurement implements Parcelable {
      * <ul>
      * <li>Master clock bias (e.g., GPS-GAL Time Offset (GGTO), GPS-UTC Time Offset (TauGps),
      * BDS-GLO Time Offset (BGTO))(with respect to the constellation in
-     * {@link GnssClock#getReferenceConstellationTypeForIsb())</li>
+     * {@link GnssClock#getReferenceConstellationTypeForIsb()}</li>
      * <li>Group delay (e.g., Total Group Delay (TGD))</li>
      * <li>Satellite inter-frequency bias (GLO only) (with respect to the carrier frequency in
-     * {@link GnssClock#getReferenceConstellationTypeForIsb())</li>
+     * {@link GnssClock#getReferenceConstellationTypeForIsb()}</li>
      * <li>Satellite inter-code bias (e.g., Differential Code Bias (DCB)) (with respect to the code
-     * type in {@link GnssClock#getReferenceConstellationTypeForIsb())</li>
+     * type in {@link GnssClock#getReferenceConstellationTypeForIsb()}</li>
      * </ul>
      *
      * <p>The sign of the value is defined by the following equation:
@@ -1764,8 +1792,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the GNSS measurement's satellite inter-signal bias in nanoseconds.
-     *
-     * @hide
      */
     @TestApi
     public void setSatelliteInterSignalBiasNanos(double satelliteInterSignalBiasNanos) {
@@ -1775,8 +1801,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Resets the GNSS measurement's satellite inter-signal bias in nanoseconds.
-     *
-     * @hide
      */
     @TestApi
     public void resetSatelliteInterSignalBiasNanos() {
@@ -1805,8 +1829,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the GNSS measurement's satellite inter-signal bias uncertainty (1 sigma) in nanoseconds.
-     *
-     * @hide
      */
     @TestApi
     public void setSatelliteInterSignalBiasUncertaintyNanos(@FloatRange(from = 0.0)
@@ -1818,8 +1840,6 @@ public final class GnssMeasurement implements Parcelable {
     /**
      * Resets the GNSS measurement's satellite inter-signal bias uncertainty (1 sigma) in
      * nanoseconds.
-     *
-     * @hide
      */
     @TestApi
     public void resetSatelliteInterSignalBiasUncertaintyNanos() {
@@ -1829,10 +1849,8 @@ public final class GnssMeasurement implements Parcelable {
     /**
      * Returns {@code true} if {@link #getSatellitePvt()} is available,
      * {@code false} otherwise.
-     *
-     * @hide
      */
-    @SystemApi
+    @FlaggedApi(Flags.FLAG_ENABLE_PUBLIC_SATELLITE_PVT_API)
     public boolean hasSatellitePvt() {
         return isFlagSet(HAS_SATELLITE_PVT);
     }
@@ -1843,18 +1861,15 @@ public final class GnssMeasurement implements Parcelable {
      * <p>The value is only available if {@link #hasSatellitePvt()} is
      * {@code true}.
      *
-     * @hide
      */
+    @FlaggedApi(Flags.FLAG_ENABLE_PUBLIC_SATELLITE_PVT_API)
     @Nullable
-    @SystemApi
     public SatellitePvt getSatellitePvt() {
         return mSatellitePvt;
     }
 
     /**
      * Sets the Satellite PVT.
-     *
-     * @hide
      */
     @TestApi
     public void setSatellitePvt(@Nullable SatellitePvt satellitePvt) {
@@ -1868,8 +1883,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Resets the Satellite PVT.
-     *
-     * @hide
      */
     @TestApi
     public void resetSatellitePvt() {
@@ -1879,8 +1892,6 @@ public final class GnssMeasurement implements Parcelable {
     /**
      * Returns {@code true} if {@link #getCorrelationVectors()} is available,
      * {@code false} otherwise.
-     *
-     * @hide
      */
     @SystemApi
     public boolean hasCorrelationVectors() {
@@ -1894,8 +1905,6 @@ public final class GnssMeasurement implements Parcelable {
      * <p>To represent correlation values over a 2D spaces (delay and frequency), a
      * CorrelationVector is required per frequency offset, and each CorrelationVector contains
      * correlation values at equally spaced spatial offsets.
-     *
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -1906,8 +1915,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Sets the CorrelationVectors.
-     *
-     * @hide
      */
     @TestApi
     public void setCorrelationVectors(
@@ -1923,8 +1930,6 @@ public final class GnssMeasurement implements Parcelable {
 
     /**
      * Resets the CorrelationVectors.
-     *
-     * @hide
      */
     @TestApi
     public void resetCorrelationVectors() {

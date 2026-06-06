@@ -16,13 +16,15 @@
 
 package android.net.wifi.nl80211;
 
+import static android.net.wifi.flags.Flags.FLAG_DEPRECATE_WIFICOND;
+
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiAnnotations.ChannelWidth;
 import android.net.wifi.WifiAnnotations.WifiStandard;
-import android.net.wifi.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Log;
@@ -34,9 +36,11 @@ import java.util.Objects;
  *
  * Contains the WiFi physical layer attributes and capabilities of the device.
  * It is used to collect these attributes from the device driver via wificond.
- *
- * @hide
+ * @deprecated Wificond functionality has moved to the Wi-Fi mainline module.
+ *             See {@link com.android.server.wifi.nl80211.Nl80211Native}.
  */
+@FlaggedApi(FLAG_DEPRECATE_WIFICOND)
+@Deprecated
 @SystemApi
 public final class DeviceWiphyCapabilities implements Parcelable {
     private static final String TAG = "DeviceWiphyCapabilities";
@@ -153,9 +157,8 @@ public final class DeviceWiphyCapabilities implements Parcelable {
      *        {@link ScanResult#CHANNEL_WIDTH_80MHZ_PLUS_MHZ} and
      *        {@link ScanResult#CHANNEL_WIDTH_320MHZ}
      * @param support {@code true} if supported, {@code false} otherwise.
-     *
-     * @hide
      */
+    @Hide
     public void setChannelWidthSupported(@ChannelWidth int chWidth, boolean support) {
         switch (chWidth) {
             case ScanResult.CHANNEL_WIDTH_160MHZ:
@@ -186,9 +189,8 @@ public final class DeviceWiphyCapabilities implements Parcelable {
      * Set maximum number of transmit spatial streams
      *
      * @param streams number of spatial streams
-     *
-     * @hide
      */
+    @Hide
     public void setMaxNumberTxSpatialStreams(int streams) {
         mMaxNumberTxSpatialStreams = streams;
     }
@@ -207,16 +209,14 @@ public final class DeviceWiphyCapabilities implements Parcelable {
      *
      * @return maximum number of AKMs
      */
-    @FlaggedApi(Flags.FLAG_GET_DEVICE_CROSS_AKM_ROAMING_SUPPORT)
     public int getMaxNumberAkms() {
         return mMaxNumberAkms;
     }
 
     /**
      * Set the maximum number of AKM suites supported in the connection request to the driver.
-     *
-     * @hide
      */
+    @Hide
     public void setMaxNumberAkms(int akms) {
         mMaxNumberAkms = akms;
     }
@@ -225,9 +225,8 @@ public final class DeviceWiphyCapabilities implements Parcelable {
      * Set maximum number of receive spatial streams
      *
      * @param streams number of streams
-     *
-     * @hide
      */
+    @Hide
     public void setMaxNumberRxSpatialStreams(int streams) {
         mMaxNumberRxSpatialStreams = streams;
     }

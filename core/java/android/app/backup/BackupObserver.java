@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 /**
  * Callback class for receiving progress reports during a backup operation.  These
  * methods will all be called on your application's main thread.
- *
- * @hide
  */
 @SystemApi
 public abstract class BackupObserver {

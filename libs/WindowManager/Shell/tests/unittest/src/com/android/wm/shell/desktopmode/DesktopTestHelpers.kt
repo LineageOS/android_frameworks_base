@@ -26,12 +26,14 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.app.WindowConfiguration.WINDOWING_MODE_PINNED
 import android.content.ComponentName
+import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.graphics.Point
 import android.graphics.Rect
 import android.view.Display.DEFAULT_DISPLAY
 import android.window.IWindowContainerToken
 import android.window.WindowContainerToken
-import com.android.wm.shell.MockToken
+import com.android.testing.wm.util.MockToken
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import org.mockito.Mockito.mock
 
@@ -41,16 +43,25 @@ object DesktopTestHelpers {
         displayId: Int = DEFAULT_DISPLAY,
         bounds: Rect? = null,
         userId: Int = ActivityManager.getCurrentUser(),
+        taskId: Int? = null,
+        parentTaskId: Int = displayId,
     ): RunningTaskInfo =
         TestRunningTaskInfoBuilder()
             .setDisplayId(displayId)
-            .setParentTaskId(displayId)
+            .setParentTaskId(parentTaskId)
             .setToken(MockToken().token())
             .setActivityType(ACTIVITY_TYPE_STANDARD)
+            .setTopActivityType(ACTIVITY_TYPE_STANDARD)
             .setWindowingMode(WINDOWING_MODE_FREEFORM)
             .setLastActiveTime(100)
             .setUserId(userId)
-            .apply { bounds?.let { setBounds(it) } }
+            .apply { taskId?.let { setTaskId(it) } }
+            .apply {
+                bounds?.let { b ->
+                    setBounds(b)
+                    setPositionInParent(b.left, b.top)
+                }
+            }
             .build()
 
     fun createPinnedTask(displayId: Int = DEFAULT_DISPLAY, bounds: Rect? = null): RunningTaskInfo =
@@ -64,7 +75,10 @@ object DesktopTestHelpers {
             .apply { bounds?.let { setBounds(it) } }
             .build()
 
-    fun createFullscreenTaskBuilder(displayId: Int = DEFAULT_DISPLAY): TestRunningTaskInfoBuilder =
+    fun createFullscreenTaskBuilder(
+        displayId: Int = DEFAULT_DISPLAY,
+        topActivityInfo: ActivityInfo = ActivityInfo(),
+    ): TestRunningTaskInfoBuilder =
         TestRunningTaskInfoBuilder()
             .setDisplayId(displayId)
             .setToken(MockToken().token())
@@ -72,10 +86,34 @@ object DesktopTestHelpers {
             .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
             .setUserId(ActivityManager.getCurrentUser())
             .setLastActiveTime(100)
+            .setTopActivityInfo(topActivityInfo)
+            .setVisible(true)
 
     /** Create a task that has windowing mode set to [WINDOWING_MODE_FULLSCREEN] */
     fun createFullscreenTask(displayId: Int = DEFAULT_DISPLAY): RunningTaskInfo =
-        createFullscreenTaskBuilder(displayId).build()
+        createFullscreenTaskBuilder(displayId = displayId).build()
+
+    /**
+     * Create a task that has windowing mode set to [WINDOWING_MODE_FULLSCREEN] with a base
+     * activity.
+     */
+    fun createFullscreenTaskWithBaseActivity(
+        displayId: Int = DEFAULT_DISPLAY,
+        componentName: ComponentName = ComponentName("com.test.dummypackage", "TestClass"),
+        isVisible: Boolean = true,
+    ): RunningTaskInfo =
+        createFullscreenTaskBuilder(displayId).setVisible(isVisible).build().apply {
+            baseActivity = componentName
+        }
+
+    /** Create a task with the desktop wallpaper activity in it. */
+    fun createDesktopWallpaperActivityTask(displayId: Int = DEFAULT_DISPLAY): RunningTaskInfo =
+        createFullscreenTaskBuilder(displayId)
+            .setBaseIntent(
+                Intent().apply { component = DesktopWallpaperActivity.wallpaperActivityComponent }
+            )
+            .build()
+            .apply { baseActivity = DesktopWallpaperActivity.wallpaperActivityComponent }
 
     fun createRecentTaskInfo(taskId: Int, displayId: Int = DEFAULT_DISPLAY): RecentTaskInfo =
         RecentTaskInfo().apply {
@@ -104,6 +142,7 @@ object DesktopTestHelpers {
             .setDisplayId(displayId)
             .setToken(MockToken().token())
             .setActivityType(ACTIVITY_TYPE_HOME)
+            .setTopActivityType(ACTIVITY_TYPE_HOME)
             .setWindowingMode(WINDOWING_MODE_FULLSCREEN)
             .setUserId(userId)
             .setLastActiveTime(100)

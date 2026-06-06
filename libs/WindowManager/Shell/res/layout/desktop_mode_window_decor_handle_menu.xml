@@ -15,27 +15,30 @@
   ~ limitations under the License.
   -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/handle_menu"
     android:layout_width="@dimen/desktop_mode_handle_menu_width"
     android:layout_height="wrap_content"
     android:clipChildren="false"
     android:clipToPadding="false"
+    android:paddingLeft="@dimen/desktop_mode_handle_menu_padding_left_bottom_right"
+    android:paddingRight="@dimen/desktop_mode_handle_menu_padding_left_bottom_right"
     android:paddingBottom="@dimen/desktop_mode_handle_menu_pill_elevation_padding"
     android:paddingEnd="@dimen/desktop_mode_handle_menu_pill_elevation_padding"
     android:orientation="vertical">
 
     <LinearLayout
         android:id="@+id/app_info_pill"
-        android:layout_width="match_parent"
+        android:layout_width="@dimen/desktop_mode_handle_menu_width"
         android:layout_height="@dimen/desktop_mode_handle_menu_app_info_pill_height"
         android:layout_marginTop="@dimen/desktop_mode_handle_menu_margin_top"
         android:layout_marginStart="1dp"
         android:elevation="@dimen/desktop_mode_handle_menu_pill_elevation"
         android:orientation="horizontal"
         android:background="@drawable/desktop_mode_decor_handle_menu_background"
-        android:gravity="center_vertical">
+        android:gravity="center_vertical"
+        android:clickable="true"
+        android:focusable="true">
 
         <ImageView
             android:id="@+id/application_icon"
@@ -50,90 +53,30 @@
             tools:text="Gmail"
             style="@style/DesktopModeHandleMenuActionButtonTextView"/>
 
-        <com.android.wm.shell.windowdecor.HandleMenuImageButton
-            android:id="@+id/collapse_menu_button"
+        <ImageView
+            android:id="@+id/collapse_menu_image"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:padding="16dp"
             android:contentDescription="@string/collapse_menu_text"
             android:src="@drawable/ic_baseline_expand_more_16"
-            android:rotation="180"
-            android:tint="@androidprv:color/materialColorOnSurface"
-            style="@style/DesktopModeHandleMenuWindowingButton"/>
+            android:rotation="180"/>
     </LinearLayout>
 
-    <LinearLayout
+    <com.android.wm.shell.windowdecor.WindowingPillView
         android:id="@+id/windowing_pill"
-        android:layout_width="match_parent"
+        android:layout_width="@dimen/desktop_mode_handle_menu_width"
         android:layout_height="@dimen/desktop_mode_handle_menu_windowing_pill_height"
         android:layout_marginTop="@dimen/desktop_mode_handle_menu_pill_spacing_margin"
         android:layout_marginStart="1dp"
         android:orientation="horizontal"
         android:elevation="@dimen/desktop_mode_handle_menu_pill_elevation"
         android:background="@drawable/desktop_mode_decor_handle_menu_background"
-        android:gravity="center_vertical">
-
-        <ImageButton
-            android:id="@+id/fullscreen_button"
-            android:paddingStart="16dp"
-            android:paddingEnd="12dp"
-            android:contentDescription="@string/fullscreen_text"
-            android:src="@drawable/desktop_mode_ic_handle_menu_fullscreen"
-            android:tint="@androidprv:color/materialColorOnSurface"
-            android:tooltipText="@string/fullscreen_text"
-            style="@style/DesktopModeHandleMenuWindowingButton"/>
-
-        <Space
-            android:id="@+id/split_screen_button_space"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1"/>
-
-        <ImageButton
-            android:id="@+id/split_screen_button"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:contentDescription="@string/split_screen_text"
-            android:src="@drawable/desktop_mode_ic_handle_menu_splitscreen"
-            android:tint="@androidprv:color/materialColorOnSurface"
-            android:tooltipText="@string/split_screen_text"
-            style="@style/DesktopModeHandleMenuWindowingButton"/>
-
-        <Space
-            android:id="@+id/floating_button_space"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1"/>
-
-        <ImageButton
-            android:id="@+id/floating_button"
-            android:paddingStart="14dp"
-            android:paddingEnd="14dp"
-            android:contentDescription="@string/float_button_text"
-            android:src="@drawable/desktop_mode_ic_handle_menu_floating"
-            android:tint="@androidprv:color/materialColorOnSurface"
-            android:tooltipText="@string/float_button_text"
-            style="@style/DesktopModeHandleMenuWindowingButton"/>
-
-        <Space
-            android:id="@+id/desktop_button_space"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1"/>
-
-        <ImageButton
-            android:id="@+id/desktop_button"
-            android:paddingStart="12dp"
-            android:paddingEnd="16dp"
-            android:contentDescription="@string/desktop_text"
-            android:src="@drawable/desktop_mode_ic_handle_menu_desktop"
-            android:tint="@androidprv:color/materialColorOnSurface"
-            android:tooltipText="@string/desktop_text"
-            style="@style/DesktopModeHandleMenuWindowingButton"/>
-
-    </LinearLayout>
+        android:gravity="center_vertical"/>
 
     <LinearLayout
         android:id="@+id/more_actions_pill"
-        android:layout_width="match_parent"
+        android:layout_width="@dimen/desktop_mode_handle_menu_width"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/desktop_mode_handle_menu_pill_spacing_margin"
         android:layout_marginStart="1dp"
@@ -169,9 +112,16 @@
             android:src="@drawable/desktop_mode_ic_handle_menu_change_aspect_ratio"
             style="@style/DesktopModeHandleMenuActionButton"/>
 
+        <com.android.wm.shell.windowdecor.HandleMenuActionButton
+            android:id="@+id/game_controls_button"
+            android:contentDescription="@string/handle_menu_game_controls_text"
+            android:text="@string/handle_menu_game_controls_text"
+            android:src="@drawable/desktop_mode_ic_handle_menu_game_controls"
+            style="@style/DesktopModeHandleMenuActionButton"/>
+
         <LinearLayout
             android:id="@+id/handle_menu_restart_pill"
-            android:layout_width="match_parent"
+            android:layout_width="@dimen/desktop_mode_handle_menu_width"
             android:layout_height="wrap_content"
             android:orientation="horizontal">
 
@@ -201,7 +151,7 @@
 
     <LinearLayout
         android:id="@+id/open_in_app_or_browser_pill"
-        android:layout_width="match_parent"
+        android:layout_width="@dimen/desktop_mode_handle_menu_width"
         android:layout_height="@dimen/desktop_mode_handle_menu_open_in_browser_pill_height"
         android:layout_marginTop="@dimen/desktop_mode_handle_menu_pill_spacing_margin"
         android:layout_marginStart="1dp"
@@ -225,7 +175,7 @@
             android:paddingEnd="16dp"
             android:contentDescription="@string/open_by_default_settings_text"
             android:src="@drawable/desktop_mode_ic_handle_menu_open_by_default_settings"
-            android:tint="@androidprv:color/materialColorOnSurface"
+            android:tint="@color/materialColorOnSurface"
             style="@style/DesktopModeHandleMenuWindowingButton"/>
     </LinearLayout>
 </LinearLayout>

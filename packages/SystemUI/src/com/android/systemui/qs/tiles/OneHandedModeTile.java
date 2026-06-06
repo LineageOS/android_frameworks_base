@@ -25,6 +25,7 @@ import android.widget.Switch;
 
 import androidx.annotation.Nullable;
 
+import com.android.internal.accessibility.common.ShortcutConstants;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.logging.MetricsLogger;
 import com.android.systemui.animation.Expandable;
@@ -49,7 +50,7 @@ import javax.inject.Inject;
 /** Quick settings tile: One-handed mode **/
 public class OneHandedModeTile extends QSTileImpl<BooleanState> {
 
-    public static final String TILE_SPEC = "onehanded";
+    public static final String TILE_SPEC = ShortcutConstants.TILE_SPEC_ONE_HANDED;
 
     @Nullable
     private Icon mIcon = null;

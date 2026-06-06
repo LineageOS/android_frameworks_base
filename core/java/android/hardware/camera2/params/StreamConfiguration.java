@@ -19,6 +19,7 @@ package android.hardware.camera2.params;
 import static com.android.internal.util.Preconditions.*;
 import static android.hardware.camera2.params.StreamConfigurationMap.checkArgumentFormatInternal;
 
+import android.annotation.Hide;
 import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraDevice;
@@ -37,9 +38,8 @@ import android.util.Size;
  * for that format) that are supported by a camera device.</p>
  *
  * @see CameraCharacteristics#SCALER_AVAILABLE_STREAM_CONFIGURATIONS
- *
- * @hide
  */
+@Hide
 public class StreamConfiguration {
 
     /**
@@ -54,9 +54,8 @@ public class StreamConfiguration {
      *              if width/height were not positive
      *              or if the format was not user-defined in ImageFormat/PixelFormat
      *                  (IMPL_DEFINED is ok)
-     *
-     * @hide
      */
+    @Hide
     public StreamConfiguration(
             final int format, final int width, final int height, final boolean input) {
         mFormat = checkArgumentFormatInternal(format);

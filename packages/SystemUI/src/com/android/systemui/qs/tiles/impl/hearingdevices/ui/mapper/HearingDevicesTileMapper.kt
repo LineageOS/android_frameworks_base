@@ -37,8 +37,10 @@ constructor(
     override fun map(config: QSTileConfig, data: HearingDevicesTileModel): QSTileState =
         QSTileState.build(resources, theme, config.uiConfig) {
             label = resources.getString(R.string.quick_settings_hearing_devices_label)
-            val iconRes = R.drawable.qs_hearing_devices_icon
-            icon = Icon.Loaded(resources.getDrawable(iconRes, theme), null, iconRes)
+            val iconResId = R.drawable.qs_hearing_devices_icon
+            if (iconResId != config.uiConfig.iconRes) {
+                icon = Icon.Loaded(resources.getDrawable(iconResId, theme), null, iconResId)
+            }
             sideViewIcon = QSTileState.SideViewIcon.Chevron
             contentDescription = label
             if (data.isAnyActiveHearingDevice) {

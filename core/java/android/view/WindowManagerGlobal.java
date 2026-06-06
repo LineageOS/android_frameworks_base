@@ -22,8 +22,10 @@ import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_OPT_OUT_EDGE_
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 
 import static com.android.window.flags.Flags.currentAnimatorScaleUsesSharedMemory;
+import static com.android.window.flags.Flags.returnWindowlessRootViewsInWmglobalGetwindowview;
 
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -80,8 +82,8 @@ import java.util.function.IntConsumer;
  * since it is bound to a context.
  *
  * @see WindowManagerImpl
- * @hide
  */
+@Hide
 public final class WindowManagerGlobal {
     private static final String TAG = "WindowManager";
 
@@ -105,6 +107,11 @@ public final class WindowManagerGlobal {
      * The window manager has told the window it cannot draw this frame and should retry again.
      */
     public static final int RELAYOUT_RES_CANCEL_AND_REDRAW = 1 << 3;
+
+    /**
+     * The window manager has an ongoing buffer-sync that this relayout is part of.
+     */
+    public static final int RELAYOUT_RES_BUFFER_SYNC = 1 << 4;
 
     /**
      * Flag for relayout: the client will be later giving
@@ -142,10 +149,11 @@ public final class WindowManagerGlobal {
     @UnsupportedAppUsage
     @GuardedBy("mLock")
     private final ArrayList<View> mViews = new ArrayList<View>();
+
     /**
      * The {@link ListenerGroup} that is associated to {@link #mViews}.
-     * @hide
      */
+    @Hide
     @GuardedBy("mLock")
     private final ListenerGroup<List<View>> mWindowViewsListenerGroup =
             new ListenerGroup<>(new ArrayList<>(), new Handler(Looper.getMainLooper()));
@@ -175,6 +183,14 @@ public final class WindowManagerGlobal {
     @GuardedBy("mSurfaceControlInputReceivers")
     private final SparseArray<SurfaceControlInputReceiverInfo>
             mSurfaceControlInputReceivers = new SparseArray<>();
+
+    @GuardedBy("mLock")
+    @Nullable
+    private Consumer<List<View>> mViewAnimationDisableRequestsListener;
+
+    @GuardedBy("mLock")
+    private boolean mIsViewAnimationsDisabled;
+    private float mValueAnimatorDurationScaleWithoutOverride = 1.0f;
 
     private WindowManagerGlobal() {
     }
@@ -254,7 +270,7 @@ public final class WindowManagerGlobal {
                             new IWindowSessionCallback.Stub() {
                                 @Override
                                 public void onAnimatorScaleChanged(float scale) {
-                                    ValueAnimator.setDurationScale(scale);
+                                    WindowManagerGlobal.getInstance().onAnimatorScaleChanged(scale);
                                 }
                             });
                 } catch (RemoteException e) {
@@ -364,6 +380,14 @@ public final class WindowManagerGlobal {
                     return view;
                 }
             }
+            if (returnWindowlessRootViewsInWmglobalGetwindowview()) {
+                for (int i = 0; i < mWindowlessRoots.size(); ++i) {
+                    final ViewRootImpl root = mWindowlessRoots.get(i);
+                    if (root.getWindowToken() == windowToken) {
+                        return root.getView();
+                    }
+                }
+            }
         }
         return null;
     }
@@ -392,11 +416,10 @@ public final class WindowManagerGlobal {
         if (display == null) {
             throw new IllegalArgumentException("display must not be null");
         }
-        if (!(params instanceof WindowManager.LayoutParams)) {
+        if (!(params instanceof WindowManager.LayoutParams wparams)) {
             throw new IllegalArgumentException("Params must be WindowManager.LayoutParams");
         }
 
-        final WindowManager.LayoutParams wparams = (WindowManager.LayoutParams) params;
         final Context context = view.getContext();
         if (parentWindow != null) {
             parentWindow.adjustLayoutParamsForSubWindow(wparams);
@@ -430,6 +453,9 @@ public final class WindowManagerGlobal {
                         synchronized (mLock) {
                             for (int i = mRoots.size() - 1; i >= 0; --i) {
                                 mRoots.get(i).loadSystemProperties();
+                            }
+                            for (int i = mWindowlessRoots.size() - 1; i >= 0; --i) {
+                                mWindowlessRoots.get(i).loadSystemProperties();
                             }
                         }
                     }
@@ -492,11 +518,16 @@ public final class WindowManagerGlobal {
                 root.setView(view, wparams, panelParentView, userId);
                 mWindowViewsListenerGroup.accept(getWindowViews());
             } catch (RuntimeException e) {
-                Log.e(TAG, "Couldn't add view: " + view, e);
                 final int viewIndex = (index >= 0) ? index : (mViews.size() - 1);
                 // BadTokenException or InvalidDisplayException, clean up.
                 if (viewIndex >= 0) {
-                    removeViewLocked(viewIndex, true);
+                    try {
+                        removeViewLocked(viewIndex, true);
+                    } catch (Exception innerEx) {
+                        Log.e(TAG, "Failed to clean up view after addView failed: " + view
+                                + ". initial error: ", e);
+                        throw innerEx;
+                    }
                 }
                 throw e;
             }
@@ -507,11 +538,9 @@ public final class WindowManagerGlobal {
         if (view == null) {
             throw new IllegalArgumentException("view must not be null");
         }
-        if (!(params instanceof WindowManager.LayoutParams)) {
+        if (!(params instanceof WindowManager.LayoutParams wparams)) {
             throw new IllegalArgumentException("Params must be WindowManager.LayoutParams");
         }
-
-        final WindowManager.LayoutParams wparams = (WindowManager.LayoutParams)params;
 
         view.setLayoutParams(wparams);
 
@@ -589,7 +618,6 @@ public final class WindowManagerGlobal {
         ViewRootImpl root = mRoots.get(index);
         View view = root.getView();
 
-        root.getImeFocusController().onWindowDismissed();
         boolean deferred = root.die(immediate);
         if (view != null) {
             view.assignParent(null);
@@ -609,7 +637,7 @@ public final class WindowManagerGlobal {
                 final View view = mViews.remove(index);
                 mDyingViews.remove(view);
             }
-            allViewsRemoved = mRoots.isEmpty();
+            allViewsRemoved = mRoots.isEmpty() && mWindowlessRoots.isEmpty();
             mWindowViewsListenerGroup.accept(getWindowViews());
 
             // If we don't have any views anymore in our process, stop watching
@@ -640,7 +668,7 @@ public final class WindowManagerGlobal {
         ThreadedRenderer.trimMemory(level);
     }
 
-    /** @hide */
+    @Hide
     public void trimCaches(@HardwareRenderer.CacheTrimLevel int level) {
         ThreadedRenderer.trimCaches(level);
     }
@@ -743,7 +771,7 @@ public final class WindowManagerGlobal {
         }
     }
 
-    /** @hide */
+    @Hide
     public void changeCanvasOpacity(IBinder token, boolean opaque) {
         if (token == null) {
             return;
@@ -758,7 +786,7 @@ public final class WindowManagerGlobal {
         }
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public SurfaceControl mirrorWallpaperSurface(int displayId) {
         try {
@@ -905,9 +933,15 @@ public final class WindowManagerGlobal {
             // TODO (b/329860681): Use INVALID_DISPLAY for now because the displayId will be
             // selected in  SurfaceFlinger. This should be cleaned up so grantInputChannel doesn't
             // take in a displayId at all
-            return WindowManagerGlobal.getWindowSession().grantInputChannel(INVALID_DISPLAY,
-                    surfaceControl, clientToken, hostToken, 0, 0, TYPE_APPLICATION, 0, null,
-                    inputTransferToken, surfaceControl.getName());
+            final WindowInputChannelParams params = new WindowInputChannelParams();
+            params.displayId = INVALID_DISPLAY;
+            params.clientToken = clientToken;
+            params.hostInputTransferToken = hostToken;
+            params.inputTransferToken = inputTransferToken;
+            params.surface = surfaceControl;
+            params.type = TYPE_APPLICATION;
+            params.inputHandleName = surfaceControl.getName();
+            return WindowManagerGlobal.getWindowSession().grantInputChannel(params);
         } catch (RemoteException e) {
             Log.e(TAG, "Failed to create input channel", e);
             e.rethrowAsRuntimeException();
@@ -1081,14 +1115,14 @@ public final class WindowManagerGlobal {
         }
     }
 
-    /** @hide */
+    @Hide
     public void addWindowlessRoot(ViewRootImpl impl) {
         synchronized (mLock) {
             mWindowlessRoots.add(impl);
         }
     }
 
-    /** @hide */
+    @Hide
     public void removeWindowlessRoot(ViewRootImpl impl) {
         synchronized (mLock) {
             mWindowlessRoots.remove(impl);
@@ -1115,14 +1149,14 @@ public final class WindowManagerGlobal {
     }
 
     /**
-     * Checks whether {@link WindowContext#getWindowTypeOverride()} can be applied when
+     * Checks whether {@link WindowContext#getFallbackWindowType()} can be applied when
      * {@link WindowManager#addView} or {@link WindowManager#updateViewLayout}.
      *
-     * @param windowTypeToOverride the window type to override
+     * @param fallbackWindowType the fallback window type
      * @param view the view that applies the window type
      */
-    public boolean canApplyWindowTypeOverride(
-            @WindowManager.LayoutParams.WindowType int windowTypeToOverride,
+    public boolean canApplyFallbackWindowType(
+            @WindowManager.LayoutParams.WindowType int fallbackWindowType,
             @NonNull View view) {
         synchronized (mLock) {
             final int index = findViewLocked(view, false /* required */);
@@ -1133,7 +1167,61 @@ public final class WindowManagerGlobal {
             final WindowManager.LayoutParams params = mParams.get(index);
             // If the view has been attached, we should make sure the override type matches the
             // existing one. The window type can't be changed after the view was added.
-            return windowTypeToOverride == params.type;
+            return fallbackWindowType == params.type;
+        }
+    }
+
+    /**
+     * Notifies the global window manager that a view root's preference for whether animations
+     * should be disabled has changed.
+     *
+     * Animations will be disabled for the process if, and only if, all view roots for this process
+     * want animations to be disabled. Otherwise, animations will be enabled to the system-global
+     * value.
+     */
+    public void onAnimationDisableRequestChangedForViewRoot() {
+        synchronized (mLock) {
+            if (mViewAnimationDisableRequestsListener != null) {
+                mViewAnimationDisableRequestsListener.accept(getWindowViews());
+                return;
+            }
+
+            mViewAnimationDisableRequestsListener = (views) -> {
+                int numViewsRequestingAnimationsDisabled = 0;
+                for (int i = 0; i < views.size(); i++) {
+                    final var root = views.get(i).getViewRootImpl();
+                    if (root != null && root.isDisablingViewAnimationsRequested()) {
+                        numViewsRequestingAnimationsDisabled++;
+                    }
+                }
+                final boolean shouldDisableAnimations =
+                        numViewsRequestingAnimationsDisabled == views.size();
+                synchronized (mLock) {
+                    if (numViewsRequestingAnimationsDisabled == 0) {
+                        // No views are now requesting animations disabled. Remove the listener.
+                        removeWindowViewsListener(mViewAnimationDisableRequestsListener);
+                        mViewAnimationDisableRequestsListener = null;
+                    }
+                    if (shouldDisableAnimations == mIsViewAnimationsDisabled) {
+                        return;
+                    }
+                    mIsViewAnimationsDisabled = shouldDisableAnimations;
+                    ValueAnimator.setDurationScale(
+                            shouldDisableAnimations ? 0.0f
+                                    : mValueAnimatorDurationScaleWithoutOverride);
+                }
+            };
+
+            addWindowViewsListener(Runnable::run, mViewAnimationDisableRequestsListener);
+        }
+    }
+
+    private void onAnimatorScaleChanged(float scale) {
+        synchronized (mLock) {
+            mValueAnimatorDurationScaleWithoutOverride = scale;
+            if (!mIsViewAnimationsDisabled) {
+                ValueAnimator.setDurationScale(scale);
+            }
         }
     }
 }

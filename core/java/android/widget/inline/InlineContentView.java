@@ -16,6 +16,7 @@
 
 package android.widget.inline;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -89,8 +90,6 @@ public class InlineContentView extends ViewGroup {
      *
      * This is expected to be provided to the {@link InlineContentView} so it can get updates
      * from and send updates to the remote content (i.e. surface package) provider.
-     *
-     * @hide
      */
     @TestApi
     public interface SurfacePackageUpdater {
@@ -180,25 +179,25 @@ public class InlineContentView extends ViewGroup {
     private SurfacePackageUpdater mSurfacePackageUpdater;
 
     /**
-     * @inheritDoc
-     * @hide
+     * {@inheritDoc}
      */
+    @Hide
     public InlineContentView(@NonNull Context context) {
         this(context, null);
     }
 
     /**
-     * @inheritDoc
-     * @hide
+     * {@inheritDoc}
      */
+    @Hide
     public InlineContentView(@NonNull Context context, @Nullable AttributeSet attrs) {
         this(context, attrs, 0);
     }
 
     /**
-     * @inheritDoc
-     * @hide
+     * {@inheritDoc}
      */
+    @Hide
     public InlineContentView(@NonNull Context context, @Nullable AttributeSet attrs,
             int defStyleAttr) {
         this(context, attrs, defStyleAttr, 0);
@@ -223,9 +222,9 @@ public class InlineContentView extends ViewGroup {
     }
 
     /**
-     * @inheritDoc
-     * @hide
+     * {@inheritDoc}
      */
+    @Hide
     public InlineContentView(@NonNull Context context, @Nullable AttributeSet attrs,
             int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);
@@ -261,8 +260,6 @@ public class InlineContentView extends ViewGroup {
 
     /**
      * Sets the embedded UI provider.
-     *
-     * @hide
      */
     @TestApi
     public void setChildSurfacePackageUpdater(

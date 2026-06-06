@@ -57,6 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"Visning av uppkopplat nummer"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Blockera visning av uppkopplat nummer"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Vidarekoppla samtal"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Vidarekoppling av samtal\nVidarekoppla alltid"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Vidarekoppling av samtal\nNär det är upptaget"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Vidarekoppling av samtal\nNär jag inte svarar"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Vidarekoppling av samtal\nNär jag inte kan nås"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Vidarekoppling av samtal\nVillkorlig vidarekoppling av samtal"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Samtal väntar"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Samtalsspärr"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Byt lösenord"</string>
@@ -71,17 +76,55 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"Nummerpresentatörens standardinställning är blockerad. Nästa samtal: Inte blockerad"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"Nummerpresentatörens standardinställning är inte blockerad. Nästa samtal: Blockerad"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"Nummerpresentatörens standardinställning är inte blockerad. Nästa samtal: Inte blockerad"</string>
-    <string name="page_size_compat_apk_warning" msgid="2297836366674721648">"Den här appen är inte kompatibel med 16 kB. APK-kontrollen misslyckades. Appen körs i kompatibilitetsläget för sidstorlek. För bästa möjliga kompatibilitet bör du kompilera appen igen med stöd för 16 kB. Läs mer på &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Följande bibliotek har inte anpassats för 16 kB: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning" msgid="8613720928493005883">"Den här appen är inte kompatibel med 16 kB. ELF-kontrollen misslyckades. Appen körs i kompatibilitetsläget för sidstorlek. För bästa möjliga kompatibilitet bör du kompilera appen igen med stöd för 16 kB. Läs mer på &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Följande bibliotek har inte anpassats för 16 kB: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning" msgid="9034695801295605229">"Den här appen är inte kompatibel med 16 kB. APK- och ELF-kontrollerna misslyckades. Appen körs i kompatibilitetsläget för sidstorlek. För bästa möjliga kompatibilitet bör du kompilera appen igen med stöd för 16 kB. Läs mer på &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Följande bibliotek har inte anpassats för 16 kB: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_warning_4kb" msgid="5676451039424864495">"Den här varningen visas eftersom det här är en felsökningsbar app som för närvarande testas. Om du inte är utvecklaren rapporterar du detta till utvecklaren och ber om en app som inte är felsökningsbar. &lt;br&gt;&lt;br&gt; Den här appen är inte kompatibel med 16 kB. APK-kontrollen misslyckades. Följ stegen på &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Följande bibliotek har inte anpassats för 16 kB: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning_4kb" msgid="5005239480522831311">"Den här varningen visas eftersom det här är en felsökningsbar app som för närvarande testas. Om du inte är utvecklaren rapporterar du detta till utvecklaren och ber om en app som inte är felsökningsbar. &lt;br&gt;&lt;br&gt; Den här appen är inte kompatibel med 16 kB. ELF-kontrollen misslyckades. Följ stegen på &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Följande bibliotek har inte anpassats för 16 kB: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning_4kb" msgid="997926487776340721">"Den här varningen visas eftersom det här är en felsökningsbar app som för närvarande testas. Om du inte är utvecklaren rapporterar du detta till utvecklaren och ber om en app som inte är felsökningsbar. &lt;br&gt;&lt;br&gt; Den här appen är inte kompatibel med 16 kB. APK- och ELF-kontrollerna misslyckades. Följ stegen på &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt;. &lt;br&gt;&lt;br&gt; Följande bibliotek har inte anpassats för 16 kB: &lt;br&gt;&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
+    <skip />
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"Visa inte igen"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Kompatibilitet med Android-appar"</string>
-    <string name="page_size_compat_elf_not_aligned" msgid="4404128993555194313">"&amp;#8226; %1$s : LOAD-segmentet är inte anpassat för detta&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
+    <skip />
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : Det okomprimerade biblioteket är inte anpassat för detta&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_not_aligned" msgid="7140216083697701972">"&amp;#8226; %1$s : LOAD-segmentet och det okomprimerade biblioteket är inte anpassade för detta&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
+    <skip />
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : Okänt fel&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"Tjänsten är inte etablerad."</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"Det går inte att ändra inställningen för nummerpresentatör."</string>
@@ -158,6 +201,10 @@
     <string name="wfc_mode_wifi_preferred_summary" msgid="1035175836270943089">"Ring via wifi"</string>
     <string name="wfc_mode_cellular_preferred_summary" msgid="4958965609212575619">"Ring via mobilnätverk"</string>
     <string name="wfc_mode_wifi_only_summary" msgid="104951993894678665">"Endast wifi"</string>
+    <string name="adaptive_low_frequency_less_than_one_minute" msgid="8869498183646028708">"~ %s"</string>
+    <string name="adaptive_low_frequency_neg_less_than_one_minute" msgid="2590062535985417056">"~ −%s"</string>
+    <string name="elapsed_time_low_frequency_short_format_h_mm" msgid="6728141238066668781">"%1$d:%2$02d:--"</string>
+    <string name="elapsed_time_low_frequency_short_format_mm" msgid="2405181895215514414">"%1$02d:--"</string>
     <!-- no translation found for crossSimFormat_spn (9125246077491634262) -->
     <skip />
     <string name="crossSimFormat_spn_cross_sim_calling" msgid="5620807020002879057">"<xliff:g id="SPN">%s</xliff:g> används som reserv för samtal"</string>
@@ -278,7 +325,9 @@
     <string name="global_action_restart" msgid="4678451019561687074">"Starta om"</string>
     <string name="global_action_emergency" msgid="1387617624177105088">"Nödsituation"</string>
     <string name="global_action_bug_report" msgid="5127867163044170003">"Felrapport"</string>
+    <string name="global_action_feedback" msgid="3480836834202300036">"Feedback"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Avsluta session"</string>
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"Avsluta gästsession"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"Skärmbild"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Viloläge"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Felrapport"</string>
@@ -326,6 +375,7 @@
     <string name="notification_channel_accessibility_hearing_device" msgid="7816963856388758952">"Hörhjälpmedel"</string>
     <string name="notification_channel_accessibility_security_policy" msgid="1727787021725251912">"Tillgänglighetsanvändning"</string>
     <string name="notification_channel_display" msgid="6905032605735615090">"Skärm"</string>
+    <string name="notification_channel_parental_controls" msgid="2963963315750128538">"Föräldrakontroller"</string>
     <string name="foreground_service_app_in_background" msgid="1439289699671273555">"<xliff:g id="APP_NAME">%1$s</xliff:g> drar batteri"</string>
     <string name="foreground_service_apps_in_background" msgid="7340037176412387863">"<xliff:g id="NUMBER">%1$d</xliff:g> appar drar batteri"</string>
     <string name="foreground_service_tap_for_details" msgid="9078123626015586751">"Tryck för information om batteri- och dataanvändning"</string>
@@ -336,8 +386,8 @@
     <string name="managed_profile_label" msgid="7316778766973512382">"Byt till jobbprofilen"</string>
     <string name="user_owner_app_label" msgid="1553595155465750298">"Byt till privat profil i <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="managed_profile_app_label" msgid="367401088383965725">"Byt till jobbprofil i <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="permgrouplab_contacts" msgid="4254143639307316920">"Kontakter"</string>
-    <string name="permgroupdesc_contacts" msgid="9163927941244182567">"få tillgång till dina kontakter"</string>
+    <string name="permgrouplab_contacts" msgid="7443702399615347952">"Kontakter och konton"</string>
+    <string name="permgroupdesc_contacts" msgid="2001771388402758264">"få åtkomst till dina kontakter och se listan över de konton som kan spara kontakter på den här enheten"</string>
     <string name="permgrouplab_location" msgid="1858277002233964394">"Plats"</string>
     <string name="permgroupdesc_location" msgid="1995955142118450685">"komma åt enhetens platsuppgifter"</string>
     <string name="permgrouplab_calendar" msgid="6426860926123033230">"Kalender"</string>
@@ -370,8 +420,8 @@
     <string name="permgroupdesc_xr_eye_sensitive" msgid="6050967250223079001">"spåra ögonrörelser exakt"</string>
     <string name="permgrouplab_xr_tracking" msgid="766634536453394700">"Rörelse- och områdesdata"</string>
     <string name="permgroupdesc_xr_tracking" msgid="812429788288001595">"spåra ögon, ansikte, kropp och skanna område"</string>
-    <string name="permgrouplab_xr_tracking_sensitive" msgid="4346975608010051186">"Exakt data om huvudrörelser och område"</string>
-    <string name="permgroupdesc_xr_tracking_sensitive" msgid="7925014193164562556">"spåra huvudet och skanna området exakt"</string>
+    <string name="permgrouplab_xr_tracking_sensitive" msgid="6574264227123545314">"Exakt rörelse- och områdesdata"</string>
+    <string name="permgroupdesc_xr_tracking_sensitive" msgid="2480835734248509848">"skanna området och spåra huvudet exakt"</string>
     <string name="capability_title_canRetrieveWindowContent" msgid="7554282892101587296">"Hämta fönsterinnehåll"</string>
     <string name="capability_desc_canRetrieveWindowContent" msgid="6195610527625237661">"Granska innehållet i ett fönster som du interagerar med."</string>
     <string name="capability_title_canRequestTouchExploration" msgid="327598364696316213">"Aktivera Explore by touch"</string>
@@ -548,6 +598,8 @@
     <string name="permdesc_backgroundCamera" msgid="1615291686191138250">"Appen kan ta bilder och spela in video med kameran när som helst."</string>
     <string name="permlab_systemCamera" msgid="3642917457796210580">"Ge en app eller tjänst behörighet att ta bilder och spela in videor med systemets kameror"</string>
     <string name="permdesc_systemCamera" msgid="5938360914419175986">"Denna systemapp med särskild behörighet kan ta bilder och spela in videor med systemets kamera när som helst. Appen måste även ha behörigheten android.permission.CAMERA"</string>
+    <string name="permlab_warmUpCamera" msgid="6135692056406854923">"Tillåt att en app eller tjänst skickar en uppvärmningssignal till kamerans undersystem"</string>
+    <string name="permdesc_warmUpCamera" msgid="925343364567764736">"Denna systemapp eller app med särskild behörighet kan skicka en signal till kamerans undersystem om att värma upp en kameraenhet och förbättra prestandan"</string>
     <string name="permlab_cameraOpenCloseListener" msgid="5548732769068109315">"Tillåt att en app eller tjänst får återanrop när en kameraenhet öppnas eller stängs."</string>
     <string name="permdesc_cameraOpenCloseListener" msgid="2002636131008772908">"Den här appen kan få återanrop när en kameraenhet öppnas (efter app) eller stängs."</string>
     <string name="permlab_cameraHeadlessSystemUser" msgid="680194666834500050">"Tillåt att en app eller tjänst får åtkomst till kameran som fönsterlös systemanvändare."</string>
@@ -639,6 +691,12 @@
     <string name="permdesc_uwb_ranging" msgid="2519723069604307055">"Tillåt att appen fastställer den relativa positionen mellan Ultra Wideband-enheter i närheten"</string>
     <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"interagera med wifi-enheter i närheten"</string>
     <string name="permdesc_nearby_wifi_devices" msgid="3054307728646332906">"Tillåter appen att sända ut till, ansluta till och fastställa relativ position för wifi-enheter i närheten"</string>
+    <string name="permlab_access_local_network" msgid="3420360767259066877">"åtkomst till enheter i det lokala nätverket"</string>
+    <string name="permdesc_access_local_network" msgid="6364679803386822638">"Tillåter att appen får åtkomst till enheter i det lokala nätverket"</string>
+    <string name="permlab_use_loopback_interface" msgid="8032765172835686213">"använda loopback-gränssnitt"</string>
+    <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Tillåter att appen interagerar med andra appar via loopback-gränssnittet"</string>
+    <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"framtvinga användning av loopback-gränssnitt"</string>
+    <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Tillåter att appen interagerar med andra appar via loopback-gränssnittet utan att den andra appen behöver ha loopback-behörigheter"</string>
     <string name="permlab_ranging" msgid="2854543350668593390">"fastställa relativ position för enheter i närheten"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Tillåt att appen fastställer den relativa positionen mellan enheter i närheten"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Information kopplad till standardtjänsten för NFC-betalning"</string>
@@ -683,10 +741,12 @@
     <string name="permdesc_scene_understanding_coarse" msgid="847344305502345475">"Tillåter att appen skannar din omgivning."</string>
     <string name="permlab_scene_understanding_fine" msgid="2899904960307462936">"skanna omgivningen exakt"</string>
     <string name="permdesc_scene_understanding_fine" msgid="4848943859506977588">"Tillåter att appen skannar din omgivning exakt."</string>
-    <string name="permlab_xr_tracking_in_background" msgid="8659516810430027774">"spåra XR-data i bakgrunden"</string>
+    <string name="permlab_xr_tracking_in_background" msgid="1714941204255185460">"få åtkomst till XR-spårning i bakgrunden"</string>
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Tillåter att appen får åtkomst till XR-data i bakgrunden."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"registrera tangenter"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Tillåter att appen registrerar tangenter innan systemet kan bearbeta kortkommandon och åtgärder."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"identifiera hemtidszonen"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Tillåter att appen identifierar hemtidszonen."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Använd biometri"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Använd biometrisk data eller skärmlåset"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Verifiera din identitet"</string>
@@ -746,33 +806,48 @@
     <string name="fingerprint_icon_content_description" msgid="4741068463175388817">"Ikon för fingeravtryck"</string>
     <string name="device_unlock_notification_name" msgid="2632928999862915709">"Enhetsupplåsning"</string>
     <string name="alternative_unlock_setup_notification_title" msgid="6241508547901933544">"Testa ett annat sätt att låsa upp"</string>
-    <string name="alternative_face_setup_notification_content" msgid="3384959224091897331">"Använd ansiktslås när fingeravtrycket inte känns igen, som när dina fingrar är blöta"</string>
+    <string name="alternative_face_setup_notification_content" product="default" msgid="3384959224091897331">"Använd ansiktslås när fingeravtrycket inte känns igen, som när dina fingrar är blöta"</string>
+    <string name="alternative_face_setup_notification_content" product="desktop" msgid="8589631194028810041">"Lås upp med ansiktet när fingeravtrycket inte känns igen, till exempel när fingrarna är blöta"</string>
     <string name="alternative_fp_setup_notification_content" msgid="7454096947415721639">"Använd fingeravtryckslås när ansiktet inte känns igen, som när det är för mörkt"</string>
-    <string name="face_recalibrate_notification_name" msgid="7311163114750748686">"Ansiktslås"</string>
-    <string name="face_recalibrate_notification_title" msgid="2524791952735579082">"Problem med ansiktslås"</string>
+    <string name="face_recalibrate_notification_name" product="default" msgid="7311163114750748686">"Ansiktslås"</string>
+    <string name="face_recalibrate_notification_name" product="desktop" msgid="6343244778393495390">"Lås upp med ansiktet"</string>
+    <string name="face_recalibrate_notification_title" product="default" msgid="2524791952735579082">"Problem med ansiktslås"</string>
+    <string name="face_recalibrate_notification_title" product="desktop" msgid="7502893130398903561">"Problem med att låsa upp med ansiktet"</string>
     <string name="face_recalibrate_notification_content" msgid="3064513770251355594">"Tryck för att radera ansiktsmodellen och lägg sedan till ansiktet igen"</string>
-    <string name="face_sensor_privacy_enabled" msgid="7407126963510598508">"Om du vill använda ansiktslås aktiverar du "<b>"Kameraåtkomst"</b>" i Inställningar &gt; Integritet"</string>
+    <string name="face_sensor_privacy_enabled" product="default" msgid="7407126963510598508">"Om du vill använda ansiktslås aktiverar du "<b>"Kameraåtkomst"</b>" i Inställningar &gt; Integritet"</string>
+    <string name="face_sensor_privacy_enabled" product="desktop" msgid="7690221855638766930">"Om du vill låsa upp med ansiktet aktiverar du "<b>"Kameraåtkomst"</b>" i Inställningar &gt; Integritet"</string>
     <string name="fingerprint_recalibrate_notification_name" msgid="1414578431898579354">"Fingeravtryckslås"</string>
     <string name="fingerprint_recalibrate_notification_title" msgid="2406561052064558497">"Det går inte att använda fingeravtryckssensorn"</string>
     <string name="fingerprint_recalibrate_notification_content" msgid="8519935717822194943">"Besök ett reparationsställe."</string>
     <string name="face_acquired_insufficient" msgid="6889245852748492218">"Ansiktsmodellen kunde inte skapas. Försök igen."</string>
     <string name="face_acquired_too_bright" msgid="8070756048978079164">"Det är för ljust. Testa lägre belysning."</string>
     <string name="face_acquired_too_dark" msgid="8539853432479385326">"För lite ljus"</string>
-    <string name="face_acquired_too_close" msgid="4453646176196302462">"Flytta telefonen längre bort"</string>
-    <string name="face_acquired_too_far" msgid="2922278214231064859">"För telefonen närmare"</string>
-    <string name="face_acquired_too_high" msgid="8278815780046368576">"Höj telefonen"</string>
-    <string name="face_acquired_too_low" msgid="4075391872960840081">"Sänk telefonen"</string>
-    <string name="face_acquired_too_right" msgid="6245286514593540859">"Flytta telefonen åt vänster"</string>
-    <string name="face_acquired_too_left" msgid="9201762240918405486">"Flytta telefonen åt höger"</string>
-    <string name="face_acquired_poor_gaze" msgid="4427153558773628020">"Titta rakt på enheten."</string>
-    <string name="face_acquired_not_detected" msgid="1057966913397548150">"Ansiktet syns inte. Håll telefonen i ögonhöjd."</string>
-    <string name="face_acquired_too_much_motion" msgid="8199691445085189528">"För mycket rörelse. Håll mobilen stilla."</string>
+    <string name="face_acquired_too_close" product="default" msgid="4453646176196302462">"Flytta telefonen längre bort"</string>
+    <string name="face_acquired_too_close" product="desktop" msgid="7189579448504853047">"Flytta enheten längre bort"</string>
+    <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"För telefonen närmare"</string>
+    <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Flytta enheten närmare"</string>
+    <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Höj telefonen"</string>
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Sänk ansiktet"</string>
+    <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"Sänk telefonen"</string>
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"Höj ansiktet"</string>
+    <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"Flytta telefonen åt vänster"</string>
+    <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"Flytta enheten åt vänster"</string>
+    <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Flytta telefonen åt höger"</string>
+    <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Flytta enheten åt höger"</string>
+    <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Titta rakt in i kameran."</string>
+    <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Ansiktet syns inte. Håll telefonen i ögonhöjd."</string>
+    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"Ansiktet syns inte. Håll telefonen i ögonhöjd."</string>
+    <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"För mycket rörelse. Håll mobilen stilla."</string>
+    <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"För mycket rörelse. Håll enheten stadigt."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Registrera ansiktet på nytt."</string>
     <string name="face_acquired_too_different" msgid="4505278456634706967">"Ansiktet känns inte igen. Försök igen."</string>
     <string name="face_acquired_too_similar" msgid="8882920552674125694">"Rör lite på huvudet"</string>
-    <string name="face_acquired_pan_too_extreme" msgid="5417928604710621088">"Titta rakt på telefonen"</string>
-    <string name="face_acquired_tilt_too_extreme" msgid="5715715666540716620">"Titta rakt på telefonen"</string>
-    <string name="face_acquired_roll_too_extreme" msgid="8261939882838881194">"Titta rakt på telefonen"</string>
+    <string name="face_acquired_pan_too_extreme" product="default" msgid="5417928604710621088">"Titta rakt på telefonen"</string>
+    <string name="face_acquired_pan_too_extreme" product="desktop" msgid="821456302944137576">"Titta rakt på enheten"</string>
+    <string name="face_acquired_tilt_too_extreme" product="default" msgid="5715715666540716620">"Titta rakt på telefonen"</string>
+    <string name="face_acquired_tilt_too_extreme" product="desktop" msgid="1119243364774233108">"Titta rakt på enheten"</string>
+    <string name="face_acquired_roll_too_extreme" product="default" msgid="8261939882838881194">"Titta rakt på telefonen"</string>
+    <string name="face_acquired_roll_too_extreme" product="desktop" msgid="3665467581072397682">"Titta rakt på enheten"</string>
     <string name="face_acquired_obscured" msgid="4917643294953326639">"Ta bort allt som täcker ansiktet."</string>
     <string name="face_acquired_sensor_dirty" msgid="8968391891086721678">"Rengör skärmens överkant, inklusive det svarta fältet"</string>
     <!-- no translation found for face_acquired_dark_glasses_detected (5643703296620631986) -->
@@ -785,19 +860,25 @@
   <string-array name="face_acquired_vendor">
   </string-array>
     <string name="face_error_hw_not_available" msgid="5085202213036026288">"Ansiktsverifiering går ej. Otillgänglig hårdvara."</string>
-    <string name="face_error_timeout" msgid="2598544068593889762">"Försök att använda ansiktslåset igen"</string>
+    <string name="face_error_timeout" product="default" msgid="2598544068593889762">"Försök att använda ansiktslåset igen"</string>
+    <string name="face_error_timeout" product="desktop" msgid="8136501408214657840">"Försök att låsa upp med ansiktet igen"</string>
     <string name="face_error_no_space" msgid="5649264057026021723">"Kan inte lagra ny ansiktsdata. Radera först gammal data."</string>
     <string name="face_error_canceled" msgid="2164434737103802131">"Ansiktsåtgärden har avbrutits."</string>
-    <string name="face_error_user_canceled" msgid="5766472033202928373">"Ansiktslås avbröts av användaren"</string>
+    <string name="face_error_user_canceled" product="default" msgid="5766472033202928373">"Ansiktslås avbröts av användaren"</string>
+    <string name="face_error_user_canceled" product="desktop" msgid="8903551031462609651">"Upplåsning med ansiktet avbröts av användaren"</string>
     <string name="face_error_lockout" msgid="7864408714994529437">"Du har gjort för många försök. Försök igen senare."</string>
-    <string name="face_error_lockout_permanent" msgid="8533257333130473422">"För många försök. Ansiktslås är otillgängligt."</string>
+    <string name="face_error_lockout_permanent" product="default" msgid="8533257333130473422">"För många försök. Ansiktslås är otillgängligt."</string>
+    <string name="face_error_lockout_permanent" product="desktop" msgid="1885291877517229762">"För många försök. Upplåsning med ansiktet är inte tillgängligt."</string>
     <string name="face_error_lockout_screen_lock" msgid="5062609811636860928">"För många försök. Ange skärmlås i stället."</string>
     <string name="face_error_unable_to_process" msgid="5723292697366130070">"Det gick inte att verifiera ansiktet. Försök igen."</string>
-    <string name="face_error_not_enrolled" msgid="1134739108536328412">"Du har inte konfigurerat ansiktslås"</string>
-    <string name="face_error_hw_not_present" msgid="7940978724978763011">"Enheten har inget stöd för ansiktslås"</string>
+    <string name="face_error_not_enrolled" product="default" msgid="1134739108536328412">"Du har inte konfigurerat ansiktslås"</string>
+    <string name="face_error_not_enrolled" product="desktop" msgid="7350396330456504527">"Upplåsning med ansiktet har inte ställts in ännu"</string>
+    <string name="face_error_hw_not_present" product="default" msgid="7940978724978763011">"Enheten har inget stöd för ansiktslås"</string>
+    <string name="face_error_hw_not_present" product="desktop" msgid="4947323392112708365">"Upplåsning med ansiktet stöds inte på den här enheten"</string>
     <string name="face_error_security_update_required" msgid="5076017208528750161">"Sensorn har tillfälligt inaktiverats."</string>
     <string name="face_name_template" msgid="3877037340223318119">"Ansikte <xliff:g id="FACEID">%d</xliff:g>"</string>
-    <string name="face_app_setting_name" msgid="5854024256907828015">"Använd ansiktslåset"</string>
+    <string name="face_app_setting_name" product="default" msgid="5854024256907828015">"Använd ansiktslåset"</string>
+    <string name="face_app_setting_name" product="desktop" msgid="8226850671242901114">"Lås upp med ansiktet"</string>
     <string name="face_or_screen_lock_app_setting_name" msgid="1603149075605709106">"Använd ansiktslåset eller skärmlåset"</string>
     <string name="face_dialog_default_subtitle" msgid="6620492813371195429">"Fortsätt med hjälp av ditt ansikte"</string>
     <string name="face_or_screen_lock_dialog_default_subtitle" msgid="5006381531158341844">"Fortsätt med hjälp av ditt ansikte eller skärmlåset"</string>
@@ -819,6 +900,8 @@
     <string name="permdesc_readMediaVideo" msgid="3846400073770403528">"Tillåter att appen läser videofiler från delad lagring."</string>
     <string name="permlab_readMediaImages" msgid="4057590631020986789">"läsa bildfiler från delad lagring"</string>
     <string name="permdesc_readMediaImages" msgid="5836219373138469259">"Tillåter att appen läser bildfiler från delad lagring."</string>
+    <string name="permlab_readMediaDocuments" msgid="5716810755602938263">"läsa dokumentfiler från delad lagring"</string>
+    <string name="permdesc_readMediaDocuments" msgid="5665930210237304120">"Tillåter att appen läser dokumentfiler från delad lagring."</string>
     <string name="permlab_readVisualUserSelect" msgid="5516204215354667586">"läsa bild- och videofiler som användaren valt från delat lagringsutrymme"</string>
     <string name="permdesc_readVisualUserSelect" msgid="8027174717714968217">"Tillåter att appen läser bild- och videofiler som du väljer från ditt delade lagringsutrymme."</string>
     <string name="permlab_sdcardWrite" msgid="4863021819671416668">"ändra eller ta bort innehåll på delat lagringsutrymme"</string>
@@ -1052,8 +1135,12 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Korrekt!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Försök igen"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Försök igen"</string>
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Klicka eller svep för att låsa upp"</string>
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Tryck på Retur för att låsa upp"</string>
+    <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Tryck på valfri tangent för att låsa upp"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Lås upp för alla funktioner och all data"</string>
-    <string name="faceunlock_multiple_failures" msgid="681991538434031708">"Du har försökt låsa upp med ansiktslås för många gånger"</string>
+    <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Du har försökt låsa upp med ansiktslås för många gånger"</string>
+    <string name="faceunlock_multiple_failures" product="desktop" msgid="5388142244463490793">"Gränsen för antal försök att låsa upp med ansiktet har nåtts"</string>
     <string name="lockscreen_missing_sim_message_short" msgid="1229301273156907613">"Inget SIM-kort"</string>
     <string name="lockscreen_missing_sim_message" product="tablet" msgid="3986843848305639161">"Inget SIM-kort i surfplattan."</string>
     <string name="lockscreen_missing_sim_message" product="tv" msgid="3903140876952198273">"Inget SIM-kort i Android TV-enheten."</string>
@@ -1107,6 +1194,7 @@
     <string name="lockscreen_access_pattern_cell_added_verbose" msgid="2931364927622563465">"Cell <xliff:g id="CELL_INDEX">%1$s</xliff:g> har lagts till"</string>
     <string name="lockscreen_access_pattern_detected" msgid="3931150554035194012">"Mönster har slutförts"</string>
     <string name="lockscreen_access_pattern_area" msgid="1288780416685002841">"Fält för mönster."</string>
+    <string name="lockscreen_access_pattern_cell_verbose" msgid="6670905066468035137">"Cell <xliff:g id="CELL_INDEX">%1$s</xliff:g>"</string>
     <string name="keyguard_accessibility_widget_changed" msgid="7298011259508200234">"%1$s. Widget %2$d av %3$d."</string>
     <string name="keyguard_accessibility_add_widget" msgid="8245795023551343672">"Lägg till en widget."</string>
     <string name="keyguard_accessibility_widget_empty_slot" msgid="544239307077644480">"Tom"</string>
@@ -1123,7 +1211,8 @@
     <string name="keyguard_accessibility_expand_lock_area" msgid="4215280881346033434">"Expandera upplåsningsytan."</string>
     <string name="keyguard_accessibility_slide_unlock" msgid="2968195219692413046">"Lås upp genom att dra."</string>
     <string name="keyguard_accessibility_pattern_unlock" msgid="8669128146589233293">"Lås upp med mönster."</string>
-    <string name="keyguard_accessibility_face_unlock" msgid="4533832120787386728">"Ansiktslås."</string>
+    <string name="keyguard_accessibility_face_unlock" product="default" msgid="4533832120787386728">"Ansiktslås."</string>
+    <string name="keyguard_accessibility_face_unlock" product="desktop" msgid="6739732585954513653">"Lås upp med ansiktet."</string>
     <string name="keyguard_accessibility_pin_unlock" msgid="4020864007967340068">"Lås upp med PIN-kod."</string>
     <string name="keyguard_accessibility_sim_pin_unlock" msgid="4895939120871890557">"Lås upp med SIM-kortets pinkod."</string>
     <string name="keyguard_accessibility_sim_puk_unlock" msgid="3459003464041899101">"Lås upp med SIM-kortets PUK-kod."</string>
@@ -1248,7 +1337,6 @@
     <string name="input_method_nav_back_button_desc" msgid="3655838793765691787">"Tillbaka"</string>
     <string name="input_method_ime_switch_button_desc" msgid="2736542240252198501">"Byt inmatningsmetod"</string>
     <string name="input_method_ime_switch_long_click_action_desc" msgid="3161942124116646998">"Öppna inmatningsmetodsväljaren"</string>
-    <string name="input_method_switcher_settings_button" msgid="5609835654697108485">"Inställningar"</string>
     <string name="low_internal_storage_view_title" msgid="9024241779284783414">"Lagringsutrymmet börjar ta slut"</string>
     <string name="low_internal_storage_view_text" msgid="8172166728369697835">"Det kan hända att vissa systemfunktioner inte fungerar"</string>
     <string name="low_internal_storage_view_text_no_boot" msgid="7368968163411251788">"Det finns inte tillräckligt med utrymme för systemet. Kontrollera att du har ett lagringsutrymme på minst 250 MB och starta om."</string>
@@ -1273,6 +1361,7 @@
     <string name="whichApplicationLabel" msgid="7852182961472531728">"Slutför åtgärd"</string>
     <string name="whichViewApplication" msgid="5733194231473132945">"Öppna med"</string>
     <string name="whichViewApplicationNamed" msgid="415164730629690105">"Öppna med %1$s"</string>
+    <string name="open_app_name" msgid="6114096770130122912">"Öppna <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="whichViewApplicationLabel" msgid="7367556735684742409">"Öppna"</string>
     <string name="whichOpenHostLinksWith" msgid="7645631470199397485">"Öppna länkar på <xliff:g id="HOST">%1$s</xliff:g> med"</string>
     <string name="whichOpenLinksWith" msgid="1120936181362907258">"Öppna länkar med"</string>
@@ -1327,7 +1416,7 @@
     <string name="screen_compat_mode_hint" msgid="4032272159093750908">"Aktivera detta igen i Systeminställningar &gt; Appar &gt; Hämtat."</string>
     <string name="unsupported_display_size_message" msgid="7265211375269394699">"<xliff:g id="APP_NAME">%1$s</xliff:g> har inte stöd för den nuvarande inställningen för skärmstorlek och kanske inte fungerar som förväntat."</string>
     <string name="unsupported_display_size_show" msgid="980129850974919375">"Visa alltid"</string>
-    <string name="unsupported_compile_sdk_message" msgid="7326293500707890537">"<xliff:g id="APP_NAME">%1$s</xliff:g> skapades för en inkompatibel version av operativsystemet Android och kanske inte fungerar som förväntat. En uppdaterad version av appen kan vara tillgänglig."</string>
+    <string name="unsupported_compile_sdk_message" msgid="7326293500707890537">"<xliff:g id="APP_NAME">%1$s</xliff:g> skapades för en inkompatibel version av Android OS och kanske inte fungerar som förväntat. En uppdaterad version av appen kan vara tillgänglig."</string>
     <string name="unsupported_compile_sdk_show" msgid="1601210057960312248">"Visa alltid"</string>
     <string name="unsupported_compile_sdk_check_update" msgid="1103639989147664456">"Sök efter uppdateringar"</string>
     <string name="smv_application" msgid="3775183542777792638">"Appen <xliff:g id="APPLICATION">%1$s</xliff:g> (processen <xliff:g id="PROCESS">%2$s</xliff:g>) har brutit mot sin egen StrictMode-policy."</string>
@@ -1439,6 +1528,9 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Tryck om du vill konfigurera"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Din tidszon har ändrats"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Du befinner dig nu i <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Tidsändring"</string>
+    <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Klockorna har ställts fram <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Du befinner dig nu i <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)"</string>
+    <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Klockorna har ställts tillbaka <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Du befinner dig nu i <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)"</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Ange tid"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Ange datum"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Ställ in"</string>
@@ -1478,14 +1570,20 @@
     <string name="usb_contaminant_detected_message" msgid="7346100585390795743">"USB-porten har inaktiverats automatiskt. Tryck för att läsa mer."</string>
     <string name="usb_contaminant_not_detected_title" msgid="2651167729563264053">"Nu kan du använda USB-porten"</string>
     <string name="usb_contaminant_not_detected_message" msgid="892863190942660462">"Mobilen känner inte längre av någon vätska eller smuts."</string>
+    <string name="usb_authorization_notify_on_screenlock_title" msgid="4219670768084927681">"En ny USB-enhet har anslutits"</string>
+    <string name="usb_authorization_notify_on_screenlock_message" msgid="3391658768099414499">"Logga in för att lita på den här USB-enheten och börja använda den."</string>
+    <string name="usb_authorization_notify_on_screenlock_message_multiple" msgid="1722575755931059980">"Logga in för att lita på dessa USB-enheter och börja använda dem."</string>
+    <string name="usb_authorization_notify_finish_logging_in_title" msgid="3417036506115006412">"En ny USB-enhet har anslutits"</string>
+    <string name="usb_authorization_notify_finish_logging_in_message" msgid="7996802340128367690">"Logga in inom <xliff:g id="NUM_SECONDS">%1$d</xliff:g> sekunder för att helt lita på den här USB-enheten. Om du inte gör det måste du koppla från och ansluta den igen."</string>
+    <string name="usb_authorization_notify_finish_logging_in_title_multiple" msgid="3184839817149193434">"Nya USB-enheter har anslutits"</string>
+    <string name="usb_authorization_notify_finish_logging_in_message_multiple" msgid="6745916608298736853">"Logga in inom <xliff:g id="NUM_SECONDS">%1$d</xliff:g> sekunder för att helt lita på dessa USB-enheter. Om du inte gör det måste du koppla från och ansluta dem igen."</string>
+    <string name="notification_channel_usb_authorization" msgid="7567851967410736399">"Auktorisering av USB-enhet"</string>
     <string name="taking_remote_bugreport_notification_title" msgid="1582531382166919850">"Felrapporten överförs …"</string>
     <string name="share_remote_bugreport_notification_title" msgid="6708897723753334999">"Vill du dela felrapporten?"</string>
     <string name="sharing_remote_bugreport_notification_title" msgid="3077385149217638550">"Felrapporten delas …"</string>
     <string name="share_remote_bugreport_notification_message_finished" msgid="7325635795739260135">"Administratören har bett om en felrapport som hjälp vid felsökningen av enheten. Appar och data kan komma att delas."</string>
     <string name="share_remote_bugreport_action" msgid="7630880678785123682">"DELA"</string>
     <string name="decline_remote_bugreport_action" msgid="4040894777519784346">"AVVISA"</string>
-    <string name="select_input_method" msgid="3971267998568587025">"Välj inmatningsmetod"</string>
-    <string name="input_method_language_settings" msgid="8069089418056819437">"Språkinställningar"</string>
     <string name="select_keyboard_layout_notification_title" msgid="5823199895322205589">"Konfigurera <xliff:g id="DEVICE_NAME">%s</xliff:g>"</string>
     <string name="select_multiple_keyboards_layout_notification_title" msgid="6999491025126641938">"Konfigurera fysiska tangentbord"</string>
     <string name="select_keyboard_layout_notification_message" msgid="8835158247369158154">"Tryck om du vill välja språk och layout"</string>
@@ -1587,7 +1685,7 @@
     <string name="notification_listener_binding_label" msgid="2702165274471499713">"Aviseringslyssnare"</string>
     <string name="vr_listener_binding_label" msgid="8013112996671206429">"Lyssnare för VR"</string>
     <string name="condition_provider_service_binding_label" msgid="8490641013951857673">"Leverantör"</string>
-    <string name="notification_ranker_binding_label" msgid="432708245635563763">"Rankningstjänst för aviseringar"</string>
+    <string name="notification_ranker_binding_label" msgid="432708245635563763">"Rankingstjänst för aviseringar"</string>
     <string name="vpn_title" msgid="5906991595291514182">"VPN är aktiverat"</string>
     <string name="vpn_title_long" msgid="6834144390504619998">"VPN aktiveras av <xliff:g id="APP">%s</xliff:g>"</string>
     <string name="vpn_text" msgid="2275388920267251078">"Knacka lätt för att hantera nätverket."</string>
@@ -1621,6 +1719,9 @@
     <string name="gpsNotifMessage" msgid="7346649122793758032">"Begärt av <xliff:g id="NAME">%1$s</xliff:g> (<xliff:g id="SERVICE">%2$s</xliff:g>)"</string>
     <string name="gpsVerifYes" msgid="3719843080744112940">"Ja"</string>
     <string name="gpsVerifNo" msgid="1671201856091564741">"Nej"</string>
+    <string name="emergency_location_notification_title" msgid="917557758257778958">"Platsen har delats för nödsituation"</string>
+    <string name="emergency_location_notification_message" msgid="1877038822515882885">"Räddningstjänsten fick din plats från operatören"</string>
+    <string name="emergency_location_notification_learn_more" msgid="8718634939217070481">"Läs mer"</string>
     <string name="sync_too_many_deletes" msgid="6999440774578705300">"Gränsen för borttagning har överskridits"</string>
     <string name="sync_too_many_deletes_desc" msgid="7409327940303504440">"Det finns <xliff:g id="NUMBER_OF_DELETED_ITEMS">%1$d</xliff:g> borttagna objekt för <xliff:g id="TYPE_OF_SYNC">%2$s</xliff:g>, konto <xliff:g id="ACCOUNT_NAME">%3$s</xliff:g>. Vad vill du göra?"</string>
     <string name="sync_really_delete" msgid="5657871730315579051">"Ta bort objekten"</string>
@@ -1791,8 +1892,8 @@
     <string name="accessibility_shortcut_single_service_warning" msgid="6363127705112844257">"Om du trycker ned båda volymknapparna i ett par sekunder aktiveras <xliff:g id="SERVICE">%1$s</xliff:g>, en tillgänglighetsfunktion. Det kan leda till att enheten fungerar annorlunda.\n\nDu kan ändra vilken funktion som ska aktiveras med genvägen under Inställningar &gt; Tillgänglighet."</string>
     <string name="accessibility_shortcut_on" msgid="5463618449556111344">"Aktivera"</string>
     <string name="accessibility_shortcut_off" msgid="3651336255403648739">"Aktivera inte"</string>
-    <string name="accessibility_shortcut_menu_item_status_on" msgid="6608392117189732543">"PÅ"</string>
-    <string name="accessibility_shortcut_menu_item_status_off" msgid="5531598275559472393">"AV"</string>
+    <string name="accessibility_shortcut_menu_item_status_on" msgid="6162756705754654002">"På"</string>
+    <string name="accessibility_shortcut_menu_item_status_off" msgid="6274512913017713543">"Av"</string>
     <string name="accessibility_enable_service_title" msgid="3931558336268541484">"Vill du tillåta att <xliff:g id="SERVICE">%1$s</xliff:g> får fullständig kontroll över enheten?"</string>
     <string name="accessibility_service_warning_description" msgid="291674995220940133">"Fullständig kontroll lämpar sig för appar med tillgänglighetsfunktioner, men är inte lämplig för de flesta appar."</string>
     <string name="accessibility_service_screen_control_title" msgid="190017412626919776">"Visa och styra skärmen"</string>
@@ -1806,6 +1907,12 @@
     <string name="accessibility_select_shortcut_menu_title" msgid="6002726538854613272">"Tryck på funktioner som du vill aktivera:"</string>
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"Välj vilka funktioner du vill använda med hjälp av tillgänglighetsknappen"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"Välj funktioner att använda med hjälp av volymknappskortkommandot"</string>
+    <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"tillgänglighetsknapp"</string>
+    <string name="accessibility_shortcut_label_volume_keys" msgid="5642990791242136231">"volymknappar"</string>
+    <string name="accessibility_shortcut_label_gesture" msgid="7987298674836890931">"rörelse"</string>
+    <string name="accessibility_shortcut_label_quick_settings" msgid="6851280333772213611">"snabbinställningar"</string>
+    <string name="accessibility_shortcut_label_triple_tap" msgid="9058975959054454796">"trippeltrycka"</string>
+    <string name="accessibility_shortcut_label_top_row_key" msgid="1488840908672437180">"tillgänglighetsnyckel"</string>
     <string name="accessibility_uncheck_legacy_item_warning" msgid="8047830891064817447">"<xliff:g id="SERVICE_NAME">%s</xliff:g> har inaktiverats"</string>
     <string name="edit_accessibility_shortcut_menu_button" msgid="8885752738733772935">"Redigera genvägar"</string>
     <string name="done_accessibility_shortcut_menu_button" msgid="3668407723770815708">"Klar"</string>
@@ -1817,7 +1924,10 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"Extradimmat"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"Hörhjälpmedel"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Automatiskt klick (hovringstid)"</string>
+    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Studsande tangenter"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Mustangenter"</string>
+    <string name="sticky_keys_feature_name" msgid="323974774323834008">"Låstangentsläge"</string>
+    <string name="slow_keys_feature_name" msgid="6745468238017597743">"Långsamma tangenter"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Frånkopplad"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Ansluten"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"Aktiv"</string>
@@ -1839,7 +1949,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Byt"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Inställningar"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Byter till <xliff:g id="NAME">%1$s</xliff:g> …"</string>
-    <string name="user_logging_out_message" msgid="7216437629179710359">"Loggar ut <xliff:g id="NAME">%1$s</xliff:g> …"</string>
+    <string name="user_logging_out_message" msgid="2968888364742643174">"Loggar ut …"</string>
     <string name="owner_name" msgid="8713560351570795743">"Ägare"</string>
     <string name="guest_name" msgid="8502103277839834324">"Gäst"</string>
     <string name="headless_system_user_name" msgid="1849150903255530049">"Systemanvändare"</string>
@@ -1977,6 +2087,7 @@
     <string name="managed_profile_label_badge_3" msgid="6882151970556391957">"Tredje <xliff:g id="LABEL">%1$s</xliff:g> för jobbet"</string>
     <string name="clone_profile_label_badge" msgid="1871997694718793964">"Klona <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="private_profile_label_badge" msgid="1712086003787839183">"Privat <xliff:g id="LABEL">%1$s</xliff:g>"</string>
+    <string name="hsu_label_badge" msgid="1357272000281944932">"System<xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="lock_to_app_unlock_pin" msgid="3890940811866290782">"Be om pinkod innan skärmen slutar fästas"</string>
     <string name="lock_to_app_unlock_pattern" msgid="2694204070499712503">"Be om upplåsningsmönster innan skärmen slutar fästas"</string>
     <string name="lock_to_app_unlock_password" msgid="9126722403506560473">"Be om lösenord innan skärmen slutar fästas"</string>
@@ -1984,8 +2095,8 @@
     <string name="package_updated_device_owner" msgid="7770195449213776218">"Har uppdaterats av administratören.\nÖppna inställningarna för att se behörigheter som beviljats"</string>
     <string name="package_deleted_device_owner" msgid="2292335928930293023">"Administratören raderade paketet"</string>
     <string name="confirm_battery_saver" msgid="5247976246208245754">"OK"</string>
-    <string name="battery_saver_description_with_learn_more" msgid="5444908404021316250">"I batterisparläget aktiveras mörkt tema medan bakgrundsaktivitet, vissa visuella effekter och funktioner samt vissa nätverksanslutningar begränsas eller inaktiveras."</string>
-    <string name="battery_saver_description" msgid="8518809702138617167">"I batterisparläget aktiveras mörkt tema medan bakgrundsaktivitet, vissa visuella effekter och funktioner samt vissa nätverksanslutningar begränsas eller inaktiveras."</string>
+    <string name="battery_saver_description_with_learn_more" msgid="8969945879044849461">"I batterisparläget aktiveras mörkt tema medan bakgrundsaktivitet, vissa visuella effekter och funktioner samt vissa nätverksanslutningar begränsas eller inaktiveras."</string>
+    <string name="battery_saver_description" msgid="2820475140307374570">"I batterisparläget aktiveras mörkt tema medan bakgrundsaktivitet, vissa visuella effekter och funktioner samt vissa nätverksanslutningar begränsas eller inaktiveras."</string>
     <string name="data_saver_description" msgid="4995164271550590517">"Med Databesparing kan du minska dataanvändningen genom att hindra en del appar från att skicka eller ta emot data i bakgrunden. Appar som du använder kan komma åt data, men det sker kanske inte lika ofta. Detta innebär t.ex. att bilder inte visas förrän du trycker på dem."</string>
     <string name="data_saver_enable_title" msgid="7080620065745260137">"Vill du aktivera Databesparing?"</string>
     <string name="data_saver_enable_button" msgid="4399405762586419726">"Aktivera"</string>
@@ -2047,12 +2158,12 @@
     <string name="maximize_button_text" msgid="4258922519914732645">"Maximera"</string>
     <string name="close_button_text" msgid="10603510034455258">"Stäng"</string>
     <string name="notification_messaging_title_template" msgid="772857526770251989">"<xliff:g id="CONVERSATION_TITLE">%1$s</xliff:g>: <xliff:g id="SENDER_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for notification_metric_label_unit (309618413505128451) -->
-    <skip />
-    <!-- no translation found for notification_metric_label_unit_separator (5631839566551764472) -->
-    <skip />
-    <!-- no translation found for notification_metric_label_separator (8416027475779515033) -->
-    <skip />
+    <string name="notification_metric_label_unit" msgid="309618413505128451">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g> (<xliff:g id="METRIC_UNIT">%2$s</xliff:g>)"</string>
+    <string name="notification_metric_label_unit_separator" msgid="5631839566551764472">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g> (<xliff:g id="METRIC_UNIT">%2$s</xliff:g>):"</string>
+    <string name="notification_metric_label_separator" msgid="8416027475779515033">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g>:"</string>
+    <string name="notification_history_metric_subtext" msgid="7408216222655116821">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g>: <xliff:g id="METRIC_VALUE">%2$s</xliff:g>"</string>
+    <string name="notification_metric_running_timer" msgid="1096459900744921213">"Timer som körs"</string>
+    <string name="notification_metric_running_stopwatch" msgid="8039546029949295377">"Stoppur för löpning"</string>
     <string name="call_notification_answer_action" msgid="5999246836247132937">"Svara"</string>
     <string name="call_notification_answer_video_action" msgid="2086030940195382249">"Video"</string>
     <string name="call_notification_decline_action" msgid="3700345945214000726">"Avvisa"</string>
@@ -2085,6 +2196,38 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> är inte tillgänglig just nu. Detta hanteras av <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Läs mer"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Återuppta app"</string>
+    <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Lägg till skärmlås"</string>
+    <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Skärmlåset kan vara en pinkod, ett mönster eller ett lösenord. Du använder den här för att låsa upp enheten och komma åt låsta appar."</string>
+    <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Lägg först till ett skärmlås"</string>
+    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> är låst"</string>
+    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"Det gick inte att låsa <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"Applås har tagits bort"</string>
+    <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Applås läggs till för <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Applås tas bort från <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Den här appen är skyddad med applås"</string>
+    <string name="locked_app_external_display_message" msgid="5483884799685545338">"Om du vill använda appen på den här skärmen måste du först verifiera din identitet på den andra enheten"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Vill du lägga till applås för <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
+    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"Av säkerhetsskäl är du den enda som kan komma åt den här appen med %1$s eller %2$s"</string>
+    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"Av säkerhetsskäl är du den enda som kan komma åt den här appen med %1$s"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Med applås"</string>
+    <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Innehåll i aviseringar döljs"</string>
+    <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Widgetar och genvägar tas bort"</string>
+    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"AI-agenter och tjänster som du har gett åtkomst till %1$s kan fortsatt komma åt dess data"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Lägg till applås"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Ansiktslås"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Lås upp med ansiktet"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"Fingeravtryckslås"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"Fingeravtryckslås, ansiktslås"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"Fingeravtryckslås, lås upp med ansiktet"</string>
+    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"lösenord"</string>
+    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"mönster"</string>
+    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"Pinkod"</string>
+    <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Dina foton kan fortfarande visas i andra appar"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Appar med åtkomst till dina foton"</string>
+    <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Dina filer kan fortfarande visas i andra appar"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Appar med åtkomst till dina filer"</string>
+    <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Visa alla"</string>
+    <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Fortsätt"</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Vill du återuppta jobbappar?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Återuppta"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Nödsituation"</string>
@@ -2094,6 +2237,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"Ange ett skärmlås för enheten om du vill radera privat utrymme"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"Appen är inte tillgänglig"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"<xliff:g id="APP_NAME">%1$s</xliff:g> är inte tillgängligt just nu."</string>
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"<xliff:g id="APP_NAME">%1$s</xliff:g> har blockerat det här innehållet utifrån en princip"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"Det här innehållet har blockerats utifrån en princip"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"<xliff:g id="ACTIVITY">%1$s</xliff:g> är inte tillgänglig"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"Begäran om behörighet har dolts"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"Kameran är inte tillgänglig"</string>
@@ -2163,13 +2308,21 @@
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Inga förslag från autofyll"</string>
     <string name="autofill_picker_some_suggestions" msgid="5560549696296202701">"{count,plural, =1{Ett förslag från autofyll}other{# förslag från autofyll}}"</string>
     <string name="autofill_save_title" msgid="7719802414283739775">"Vill du spara i "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_expressive" msgid="2665408870424848558">"Spara information i "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_type" msgid="3002460014579799605">"Vill du spara <xliff:g id="TYPE">%1$s</xliff:g> i "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_with_type_expressive" msgid="6063660551496235255">"Spara <xliff:g id="TYPE">%1$s</xliff:g> i "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_2types" msgid="3783270967447869241">"Vill du spara <xliff:g id="TYPE_0">%1$s</xliff:g> och <xliff:g id="TYPE_1">%2$s</xliff:g> i "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_with_2types_expressive" msgid="2996687022212666293">"Spara <xliff:g id="TYPE_0">%1$s</xliff:g> och <xliff:g id="TYPE_1">%2$s</xliff:g> i "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_3types" msgid="6598228952100102578">"Vill du spara <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> och <xliff:g id="TYPE_2">%3$s</xliff:g> i "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_with_3types_expressive" msgid="3301676215501214049">"Spara <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> och <xliff:g id="TYPE_2">%3$s</xliff:g> i "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b></string>
     <string name="autofill_update_title" msgid="3630695947047069136">"Vill du uppdatera detta i "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_update_title_expressive" msgid="7660582214109012920">"Uppdatera information i "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b></string>
     <string name="autofill_update_title_with_type" msgid="5264152633488495704">"Vill du uppdatera <xliff:g id="TYPE">%1$s</xliff:g> i "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_update_title_with_type_expressive" msgid="6162413585161767846">"Uppdatera <xliff:g id="TYPE">%1$s</xliff:g> i "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b></string>
     <string name="autofill_update_title_with_2types" msgid="1797514386321086273">"Vill du uppdatera <xliff:g id="TYPE_0">%1$s</xliff:g> och <xliff:g id="TYPE_1">%2$s</xliff:g> i "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_update_title_with_2types_expressive" msgid="1911825941498393471">"Uppdatera <xliff:g id="TYPE_0">%1$s</xliff:g> och <xliff:g id="TYPE_1">%2$s</xliff:g> i "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b></string>
     <string name="autofill_update_title_with_3types" msgid="8285767070604652626">"Vill du uppdatera dessa objekt i "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>": <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> och <xliff:g id="TYPE_2">%3$s</xliff:g>?"</string>
+    <string name="autofill_update_title_with_3types_expressive" msgid="6040725201378429027">"Uppdatera dessa objekt i "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>": <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> och <xliff:g id="TYPE_2">%3$s</xliff:g>"</string>
     <string name="autofill_save_yes" msgid="8035743017382012850">"Spara"</string>
     <string name="autofill_save_no" msgid="9212826374207023544">"Nej tack"</string>
     <string name="autofill_save_notnow" msgid="2853932672029024195">"Inte nu"</string>
@@ -2225,8 +2378,8 @@
     <string name="notification_feedback_indicator" msgid="663476517711323016">"Lämna feedback"</string>
     <string name="notification_feedback_indicator_alerted" msgid="6552871804121942099">"Den här aviseringen har ändrats till Standard. Tryck för att lämna feedback."</string>
     <string name="notification_feedback_indicator_silenced" msgid="3799442124723177262">"Den här aviseringen har ändrats till Tyst. Tryck för att lämna feedback."</string>
-    <string name="notification_feedback_indicator_promoted" msgid="9030204303764698640">"Den här aviseringen har fått högre rankning. Tryck för att lämna feedback."</string>
-    <string name="notification_feedback_indicator_demoted" msgid="8880309924296450875">"Den här aviseringen har fått lägre rankning. Tryck för att lämna feedback."</string>
+    <string name="notification_feedback_indicator_promoted" msgid="9030204303764698640">"Den här aviseringen har fått högre ranking. Tryck för att lämna feedback."</string>
+    <string name="notification_feedback_indicator_demoted" msgid="8880309924296450875">"Den här aviseringen har fått lägre ranking. Tryck för att lämna feedback."</string>
     <string name="nas_upgrade_notification_title" msgid="8436359459300146555">"Förbättrade aviseringar"</string>
     <string name="nas_upgrade_notification_content" msgid="5157550369837103337">"Förslag på åtgärder och svar tillhandahålls nu via förbättrade aviseringar. Anpassade aviseringar för Android stöds inte längre."</string>
     <string name="nas_upgrade_notification_enable_action" msgid="3046406808378726874">"OK"</string>
@@ -2363,8 +2516,8 @@
     <string name="PERSOSUBSTATE_SIM_IMPI_ENTRY" msgid="7043865376145617024">"Pinkod för upplåsning med IMPI"</string>
     <string name="PERSOSUBSTATE_SIM_NS_SP_ENTRY" msgid="6144227308185112176">"Pinkod för upplåsning av operatör för delnätverk"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_IN_PROGRESS" msgid="4233355366318061180">"Begär upplåsning av nätverk för SIM-kort …"</string>
-    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_IN_PROGRESS" msgid="6742563947637715645">"Begär upplåsning av delnätverk för SIM-kort …"</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_IN_PROGRESS" msgid="2033399698172403560">"Begär upplåsning av operatör för SIM-kort …"</string>
+    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_IN_PROGRESS" msgid="2917242135129860371">"Begär upplåsning av delnätverk för SIM-kort …"</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_IN_PROGRESS" msgid="4435641041692795695">"Begär upplåsning av operatör för SIM-kort …"</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_IN_PROGRESS" msgid="4795977251920732254">"Begär upplåsning av företag för SIM-kort …"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_IN_PROGRESS" msgid="1090425878157254446">"Begär upplåsning med PUK-kod …"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_PUK_IN_PROGRESS" msgid="6476898876518094438">"Begär upplåsning med PUK-kod …"</string>
@@ -2390,15 +2543,15 @@
     <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_PUK_IN_PROGRESS" msgid="2695678959963807782">"Begär upplåsning med PUK-kod …"</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_PUK_IN_PROGRESS" msgid="1230605365926493599">"Begär upplåsning med PUK-kod …"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_ERROR" msgid="1924844017037151535">"Begäran om upplåsning av nätverk för SIM-kort misslyckades."</string>
-    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_ERROR" msgid="3372797822292089708">"Begäran om upplåsning av delnätverk för SIM-kort misslyckades."</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_ERROR" msgid="1878443146720411381">"Begäran om upplåsning av operatör för SIM-kort misslyckades."</string>
+    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_ERROR" msgid="7136658591279283417">"Begäran om upplåsning av delnätverk för SIM-kort misslyckades."</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_ERROR" msgid="8344463467085504202">"Begäran om upplåsning av operatör för SIM-kort misslyckades."</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_ERROR" msgid="7664778312218023192">"Begäran om upplåsning av företag för SIM-kort misslyckades."</string>
     <string name="PERSOSUBSTATE_SIM_SIM_ERROR" msgid="2472944311643350302">"Begäran om upplåsning av SIM-kort misslyckades."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK1_ERROR" msgid="828089694480999120">"Begäran om upplåsning av nätverk 1 för RUIM misslyckades."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK2_ERROR" msgid="17619001007092511">"Begäran om upplåsning av nätverk 2 för RUIM misslyckades."</string>
     <string name="PERSOSUBSTATE_RUIM_HRPD_ERROR" msgid="807214229604353614">"Begäran om upplåsning av HRPD för RUIM misslyckades."</string>
     <string name="PERSOSUBSTATE_RUIM_CORPORATE_ERROR" msgid="8644184447744175747">"Begäran om upplåsning av företag för RUIM misslyckades."</string>
-    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_ERROR" msgid="3801002648649640407">"Begäran om upplåsning av operatör för RUIM misslyckades."</string>
+    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_ERROR" msgid="1882547895012628428">"Begäran om upplåsning av operatör för RUIM misslyckades."</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_ERROR" msgid="707397021218680753">"Begäran om upplåsning av RUIM misslyckades."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_ERROR" msgid="894358680773257820">"Upplåsning med PUK-kod misslyckades."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_PUK_ERROR" msgid="352466878146726991">"Upplåsning med PUK-kod misslyckades."</string>
@@ -2418,13 +2571,13 @@
     <string name="PERSOSUBSTATE_SIM_NS_SP_ERROR" msgid="1890493954453456758">"Begäran om upplåsning av operatör för delnätverk misslyckades."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUCCESS" msgid="4886243367747126325">"Nätverk upplåst för SIM-kort."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_SUCCESS" msgid="4053809277733513987">"Delnätverk upplåst för SIM-kort."</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_SUCCESS" msgid="8249342930499801740">"Operatör upplåst för SIM-kort."</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_SUCCESS" msgid="6233653087159353652">"Upplåsningen av operatör för SIM-kort lyckades."</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_SUCCESS" msgid="2339794542560381270">"SIM upplåst för företag."</string>
     <string name="PERSOSUBSTATE_SIM_SIM_SUCCESS" msgid="6975608174152828954">"SIM-kort upplåst."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK1_SUCCESS" msgid="2846699261330463192">"Nätverk 1 upplåst för RUIM."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK2_SUCCESS" msgid="5335414726057102801">"Nätverk 2 upplåst för RUIM."</string>
     <string name="PERSOSUBSTATE_RUIM_HRPD_SUCCESS" msgid="8868100318474971969">"HRPD upplåst för RUIM."</string>
-    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_SUCCESS" msgid="6020936629725666932">"Operatör upplåst för RUIM."</string>
+    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_SUCCESS" msgid="6724555357287036238">"Upplåsningen av operatör för RUIM lyckades."</string>
     <string name="PERSOSUBSTATE_RUIM_CORPORATE_SUCCESS" msgid="6944873647584595489">"Företag upplåst för RUIM."</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_SUCCESS" msgid="2526483514124121988">"RUIM upplåst."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_SUCCESS" msgid="7662200333621664621">"Upplåst med PUK-kod."</string>
@@ -2516,6 +2669,8 @@
     <string name="accessibility_label_clone_profile" msgid="7579118375042398784">"Klona"</string>
     <string name="accessibility_label_communal_profile" msgid="1437173163111334791">"Allmän"</string>
     <string name="private_space_biometric_prompt_title" msgid="5777592909271728154">"Privat utrymme"</string>
+    <string name="app_locked_new_notification" msgid="4409730436247596215">"Ny avisering"</string>
+    <string name="app_locked_notification_message" msgid="4576179600328065280">"Nytt meddelande"</string>
     <string name="redacted_notification_message" msgid="1520587845842228816">"Känsligt aviseringsinnehåll dolt"</string>
     <string name="redacted_notification_action_title" msgid="6942924973335920935"></string>
     <string name="screen_not_shared_sensitive_content" msgid="7058419185079565001">"Av säkerhetsskäl döljs appinnehållet vid skärmdelning"</string>
@@ -2555,13 +2710,16 @@
     <string name="satellite_messaging_unsupported_default_sms_app_notification_summary" msgid="17084124893763593">"Ställ in Google Messages som standardapp för meddelanden om du vill skicka meddelanden via satellit"</string>
     <string name="satellite_messaging_location_disabled_notification_title" msgid="7270641894250928494">"Satellitmeddelanden är inte tillgängliga"</string>
     <string name="satellite_messaging_location_disabled_notification_summary" msgid="1450824950686221810">"Aktivera platsinställningar för att kontrollera om satellitmeddelanden är tillgängliga i det här landet eller den här regionen"</string>
+    <string name="satellite_indicator" msgid="6846063647532086110">"SAT"</string>
     <string name="fingerprint_dangling_notification_title" msgid="7362075195588639989">"Konfigurera fingeravtryckslås igen"</string>
     <string name="fingerprint_dangling_notification_msg_1" msgid="5851784577768803510">"Det går inte längre att känna igen <xliff:g id="FINGERPRINT">%s</xliff:g>."</string>
     <string name="fingerprint_dangling_notification_msg_2" msgid="7925203589860744456">"Det går inte längre att känna igen <xliff:g id="FINGERPRINT_0">%1$s</xliff:g> och <xliff:g id="FINGERPRINT_1">%2$s</xliff:g>."</string>
     <string name="fingerprint_dangling_notification_msg_all_deleted_1" msgid="1824812666549916586">"Det går inte längre att känna igen <xliff:g id="FINGERPRINT">%s</xliff:g>. Konfigurera fingeravtryckslås igen."</string>
     <string name="fingerprint_dangling_notification_msg_all_deleted_2" msgid="5974657382960155099">"Det går inte längre att känna igen <xliff:g id="FINGERPRINT_0">%1$s</xliff:g> och <xliff:g id="FINGERPRINT_1">%2$s</xliff:g>. Konfigurera fingeravtryckslås igen."</string>
-    <string name="face_dangling_notification_title" msgid="947852541060975473">"Konfigurera ansiktslås igen"</string>
-    <string name="face_dangling_notification_msg" msgid="746235263598985384">"Det går inte längre att känna igen din ansiktsmodell. Konfigurera ansiktslåset på nytt."</string>
+    <string name="face_dangling_notification_title" product="default" msgid="947852541060975473">"Konfigurera ansiktslås igen"</string>
+    <string name="face_dangling_notification_title" product="desktop" msgid="4632690536207343589">"Ställ in upplåsning med ansiktet igen"</string>
+    <string name="face_dangling_notification_msg" product="default" msgid="746235263598985384">"Det går inte längre att känna igen din ansiktsmodell. Konfigurera ansiktslåset på nytt."</string>
+    <string name="face_dangling_notification_msg" product="desktop" msgid="5982979430103820891">"Det går inte längre att känna igen din ansiktsmodell. Ställ in upplåsning med ansiktet igen."</string>
     <string name="biometric_dangling_notification_action_set_up" msgid="8246885009807817961">"Ställ in"</string>
     <string name="biometric_dangling_notification_action_not_now" msgid="8095249216864443491">"Inte nu"</string>
     <string name="bg_user_sound_notification_title_alarm" msgid="5251678483393143527">"Alarm för <xliff:g id="USER_NAME">%s</xliff:g>"</string>
@@ -2580,27 +2738,38 @@
     <string name="keyboard_shortcut_group_applications" msgid="3010389163951364798">"Appar"</string>
     <string name="fingerprint_loe_notification_msg" msgid="3927447270148854546">"Det går inte längre att känna igen dina fingeravtryck. Ställ in fingeravtryckslås igen."</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_app_title" msgid="285421860627714333">"Säkerhet och integritet"</string>
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_replug_notification_title (3711633462195368964) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_notification_title (2426356396215833585) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_replug_notification_text (3936428118409384816) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_data_notification_text (8392199274984083972) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_charge_notification_text (6563939109526112446) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_charge_data_notification_text (411509882563364946) -->
-    <skip />
+    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_title" msgid="3711633462195368964">"Lås upp skärmen och anslut USB igen"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_notification_title" msgid="2426356396215833585">"Lås upp skärmen för att ansluta ett USB"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_text" msgid="3936428118409384816">"Avancerat skydd kräver att skärmen är upplåst för att initiera en USB-anslutning"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_data_notification_text" msgid="8392199274984083972">"Avancerat skydd kräver att skärmen är upplåst för att initiera en USB-anslutning"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_notification_text" msgid="6563939109526112446">"Avancerat skydd kräver att skärmen är upplåst för snabbare laddning"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_data_notification_text" msgid="411509882563364946">"Avancerat skydd kräver att skärmen är upplåst för snabbare laddning eller för att initiera en USB-anslutning"</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_silence_action_text" msgid="5495539757631669634">"Stäng av ljudet"</string>
     <string name="usb_apm_usb_notification_silenced_title" msgid="5114203793430169863">"Ljudet har stängts av för aviseringar"</string>
-    <!-- no translation found for usb_apm_usb_notification_silenced_text (8394777105856033342) -->
-    <skip />
+    <string name="usb_apm_usb_notification_silenced_text" msgid="8394777105856033342">"Du får inga USB-aviseringar för Avancerat skydd förrän du startar om enheten"</string>
     <string name="usb_apm_usb_suspicious_activity_notification_title" msgid="3461195995882871461">"Misstänkt USB-aktivitet"</string>
-    <!-- no translation found for usb_apm_usb_suspicious_activity_notification_text (5772698072220844779) -->
-    <skip />
+    <string name="usb_apm_usb_suspicious_activity_notification_text" msgid="5772698072220844779">"USB-datasignalen har inaktiverats"</string>
     <string name="fingerprint_frr_notification_title" msgid="3668331918920659093">"Har du problem med fingeravtryckslåset?"</string>
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Tryck för att se tips om hur du kan förbättra upplåsningen"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Utan blinkning"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Tryck länge på av/på-knappen för att stänga av tv:n"</string>
+    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Uppdatering från din förälder"</string>
+    <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> har tagits bort i nuläget"</string>
+    <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> är nu tillgänglig"</string>
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Appen har pausats"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Du har nått din skärmtidsgräns för <xliff:g id="APP_NAME">%1$s</xliff:g>. Tidsgränsen styrs av appgränser och återställs i morgon."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Visa appgränser"</string>
+    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Casta till andra"</string>
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"dragbar avgränsare"</string>
+    <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Det går inte att ändra ljusstyrkan eftersom den styrs av den översta appen"</string>
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Synkronisering i flygplansläge"</string>
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Flygplansläge"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Flygplansläget synkroniseras nu mellan telefonen och klockan.\n\nHantera inställningar för lägessynkronisering i klockans och telefonens inställningar."</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Hantera inställningar"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Synkronisering av Stör ej"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Stör ej"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Synkroniserades från en enhet i närheten"</string>
+    <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopierades till dina synkroniserade enheter"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Klistrade in från <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> klistrade in från <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
 </resources>

@@ -19,20 +19,19 @@ package com.android.systemui.volume.panel.domain.interactor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.volume.panel.data.repository.VolumePanelGlobalStateRepository
 import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalState
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource
 import javax.inject.Inject
 import kotlinx.coroutines.flow.StateFlow
 
 @SysUISingleton
 class VolumePanelGlobalStateInteractor
 @Inject
-constructor(
-    private val repository: VolumePanelGlobalStateRepository,
-) {
+constructor(private val repository: VolumePanelGlobalStateRepository) {
 
     val globalState: StateFlow<VolumePanelGlobalState>
         get() = repository.globalState
 
-    fun setVisible(isVisible: Boolean) {
-        repository.updateVolumePanelState { it.copy(isVisible = isVisible) }
+    fun setVisible(isVisible: Boolean, source: VolumePanelGlobalStateChangedSource) {
+        repository.updateVolumePanelState(source) { it.copy(isVisible = isVisible) }
     }
 }

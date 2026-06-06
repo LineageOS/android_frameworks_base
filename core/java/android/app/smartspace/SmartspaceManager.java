@@ -16,6 +16,7 @@
 
 package android.app.smartspace;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.Context;
@@ -38,17 +39,13 @@ import java.util.Objects;
  * This session is then a client's point of contact with the api. They can send events, request for
  * updates using the session. It is client's duty to call {@link SmartspaceSession#destroy()} to
  * destroy the session once they no longer need it.
- *
- * @hide
  */
 @SystemApi
 public final class SmartspaceManager {
 
     private final Context mContext;
 
-    /**
-     * @hide
-     */
+    @Hide
     public SmartspaceManager(Context context) {
         mContext = Objects.requireNonNull(context);
     }

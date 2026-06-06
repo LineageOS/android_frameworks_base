@@ -16,6 +16,7 @@
 
 package android.mtp;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -174,9 +175,8 @@ public final class MtpDevice {
      *
      * @param propertyStr string value for device property SESSION_INITIATOR_VERSION_INFO
      * @return -1 for error, 0 for success
-     *
-     * {@hide}
      */
+    @Hide
     public int setDevicePropertyInitVersion(@NonNull String propertyStr) {
         return native_set_device_property_init_version(propertyStr);
     }
@@ -421,8 +421,8 @@ public final class MtpDevice {
      * this method returns the object size in 64-bit integer from the object property. Thus it can
      * fetch 4GB+ object size correctly. If the device does not support objectSize property, it
      * throws IOException.
-     * @hide
      */
+    @Hide
     public long getObjectSizeLong(int handle, int format) throws IOException {
         return native_get_object_size_long(handle, format);
     }

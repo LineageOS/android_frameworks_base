@@ -16,11 +16,12 @@
 
 package android.hardware.display;
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.graphics.PointF;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -35,7 +36,6 @@ import android.view.Display;
 import androidx.annotation.NonNull;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.server.display.feature.flags.Flags;
 
 import java.io.StringWriter;
 import java.lang.annotation.Retention;
@@ -53,27 +53,27 @@ import java.util.Queue;
  * Represents the relative placement of extended displays.
  * Does not support concurrent calls, so a lock should be held when calling into this class.
  */
-@FlaggedApi(Flags.FLAG_DISPLAY_TOPOLOGY_API)
+
 public final class DisplayTopology implements Parcelable {
     private static final String TAG = "DisplayTopology";
     private static final float EPSILON = 0.0001f;
     private static final float MAX_GAP = 5;
 
     // Constants denoting position of a display relative to another display.
-    /** @hide */
+
     @TestApi
     public static final int POSITION_LEFT = 0;
-    /** @hide */
+
     @TestApi
     public static final int POSITION_TOP = 1;
-    /** @hide */
+
     @TestApi
     public static final int POSITION_RIGHT = 2;
-    /** @hide */
+
     @TestApi
     public static final int POSITION_BOTTOM = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "POSITION_" }, value = {
             POSITION_LEFT, POSITION_TOP, POSITION_RIGHT, POSITION_BOTTOM
     })
@@ -98,8 +98,8 @@ public final class DisplayTopology implements Parcelable {
      * @param px The value in logical pixels
      * @param dpi The logical density of the display
      * @return The value in density-independent pixels
-     * @hide
      */
+    @Hide
     public static float pxToDp(float px, int dpi) {
         return px * DisplayMetrics.DENSITY_DEFAULT / dpi;
     }
@@ -108,8 +108,8 @@ public final class DisplayTopology implements Parcelable {
      * @param dp The value in density-independent pixels
      * @param dpi The logical density of the display
      * @return The value in logical pixels
-     * @hide
      */
+    @Hide
     public static float dpToPx(float dp, int dpi) {
         return dp * dpi / DisplayMetrics.DENSITY_DEFAULT;
     }
@@ -126,14 +126,20 @@ public final class DisplayTopology implements Parcelable {
      */
     private int mPrimaryDisplayId = Display.INVALID_DISPLAY;
 
-    /**
-     * @hide
-     */
+    private @Position int mDefaultPositionOfSecondDisplay = POSITION_TOP;
+
+    @Hide
     public DisplayTopology() {}
 
     /**
-     * @hide
+     * Set the default position of the external display.
      */
+    @Hide
+    public void setDefaultPosition(@Position int defaultPosition) {
+        mDefaultPositionOfSecondDisplay = defaultPosition;
+    }
+
+    @Hide
     public DisplayTopology(@Nullable TreeNode root, int primaryDisplayId) {
         mRoot = root;
         if (mRoot != null) {
@@ -148,38 +154,34 @@ public final class DisplayTopology implements Parcelable {
         mPrimaryDisplayId = primaryDisplayId;
     }
 
-    /**
-     * @hide
-     */
-    public DisplayTopology(Parcel source) {
-        this(source.readTypedObject(TreeNode.CREATOR), source.readInt());
+    private DisplayTopology(@Nullable TreeNode root, int primaryDisplayId,
+            @Position int defaultPosition) {
+        this(root, primaryDisplayId);
+        mDefaultPositionOfSecondDisplay = defaultPosition;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
+    public DisplayTopology(Parcel source) {
+        this(source.readTypedObject(TreeNode.CREATOR), source.readInt(), source.readInt());
+    }
+
+    @Hide
     @Nullable
     public TreeNode getRoot() {
         return mRoot;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getPrimaryDisplayId() {
         return mPrimaryDisplayId;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isEmpty() {
         return mRoot == null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasMultipleDisplays() {
         return mRoot != null && mRoot.mChildren != null && !mRoot.mChildren.isEmpty();
     }
@@ -192,8 +194,8 @@ public final class DisplayTopology implements Parcelable {
      * @param logicalWidth The new width
      * @param logicalHeight The new height
      * @param logicalDensity The new density in dpi
-     * @hide
      */
+    @Hide
     public void addDisplay(
             int displayId, int logicalWidth, int logicalHeight, int logicalDensity) {
         if (findDisplay(displayId, mRoot) != null) {
@@ -205,11 +207,20 @@ public final class DisplayTopology implements Parcelable {
                     /* offset= */ 0);
             mPrimaryDisplayId = displayId;
         } else if (mRoot.mChildren.isEmpty()) {
-            // This is the 2nd display. Align the middles of the top and bottom edges.
-            float width = pxToDp(logicalWidth, logicalDensity);
-            float offset = mRoot.getWidth() / 2 - width / 2;
+            // This is the 2nd display. Align the middles of the top and bottom edges,
+            // or the left and right edges, depending on the default position.
+            float offset;
+            if (mDefaultPositionOfSecondDisplay == POSITION_TOP
+                    || mDefaultPositionOfSecondDisplay == POSITION_BOTTOM) {
+                float width = pxToDp(logicalWidth, logicalDensity);
+                offset = mRoot.getWidth() / 2 - width / 2;
+            } else {
+                float height = pxToDp(logicalHeight, logicalDensity);
+                offset = mRoot.getHeight() / 2 - height / 2;
+            }
             TreeNode display = new TreeNode(
-                    displayId, logicalWidth, logicalHeight, logicalDensity, POSITION_TOP, offset);
+                    displayId, logicalWidth, logicalHeight, logicalDensity,
+                    mDefaultPositionOfSecondDisplay, offset);
             mRoot.mChildren.add(display);
         } else {
             TreeNode rightMostDisplay = findRightMostDisplay(mRoot, mRoot.getWidth()).first;
@@ -227,8 +238,8 @@ public final class DisplayTopology implements Parcelable {
      * @param logicalHeight The new height
      * @param logicalDensity The new density in dpi
      * @return True if the topology has changed.
-     * @hide
      */
+    @Hide
     public boolean updateDisplay(int displayId, int logicalWidth, int logicalHeight,
             int logicalDensity) {
         TreeNode display = findDisplay(displayId, mRoot);
@@ -254,8 +265,8 @@ public final class DisplayTopology implements Parcelable {
      * one by one.
      * @param displayId The logical display ID
      * @return True if the display was present in the topology and removed.
-     * @hide
      */
+    @Hide
     public boolean removeDisplay(int displayId) {
         if (findDisplay(displayId, mRoot) == null) {
             return false;
@@ -295,8 +306,8 @@ public final class DisplayTopology implements Parcelable {
      *               are the display IDs.
      * @throws IllegalArgumentException if the keys in {@code positions} are not the exact display
      *                                  IDs in this topology, no more, no less
-     * @hide
      */
+    @Hide
     public void rearrange(Map<Integer, PointF> newPos) {
         if (mRoot == null) {
             return;
@@ -420,8 +431,8 @@ public final class DisplayTopology implements Parcelable {
 
     /**
      * Clamp offsets and remove any overlaps between displays.
-     * @hide
      */
+    @Hide
     public void normalize() {
         if (mRoot == null) {
             return;
@@ -564,11 +575,12 @@ public final class DisplayTopology implements Parcelable {
 
     /**
      * @return A deep copy of the topology that will not be modified by the system.
-     * @hide
      */
+    @Hide
     public DisplayTopology copy() {
         TreeNode rootCopy = mRoot == null ? null : mRoot.copy();
-        return new DisplayTopology(rootCopy, mPrimaryDisplayId);
+        return new DisplayTopology(
+                rootCopy, mPrimaryDisplayId, mDefaultPositionOfSecondDisplay);
     }
 
     /**
@@ -595,13 +607,14 @@ public final class DisplayTopology implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeTypedObject(mRoot, flags);
         dest.writeInt(mPrimaryDisplayId);
+        dest.writeInt(mDefaultPositionOfSecondDisplay);
     }
 
     /**
      * Print the object's state and debug information into the given stream.
-     * @hide
      * @param pw The stream to dump information to.
      */
+    @Hide
     public void dump(IndentingPrintWriter pw) {
         pw.println("DisplayTopology:");
         pw.println("--------------------");
@@ -666,9 +679,7 @@ public final class DisplayTopology implements Parcelable {
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public static TreeNode findDisplay(int displayId, @Nullable TreeNode startingNode) {
         if (startingNode == null) {
@@ -764,9 +775,6 @@ public final class DisplayTopology implements Parcelable {
         return placements;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public @NonNull DisplayTopologyGraph getGraph() {
         // Sort the displays by position
@@ -827,6 +835,62 @@ public final class DisplayTopology implements Parcelable {
     }
 
     /**
+     * Calculates a direction vector from one display to another in the global DP space.
+     *
+     *   @param fromDisplayId The ID of the starting display.
+     *   @param toDisplayId The ID of the destination display.
+     *   @param fromWindowBoundsPx Optional local bounds (in pixels) of a window on the starting
+     *                             display. If set, the vector starts at the center of these bounds.
+     *                             If null, the vector starts at the center of the display.
+     *   @param toWindowBoundsPx Optional local bounds (in pixels) of a window on the destination
+     *                           display. If set, the vector ends at the center of these bounds.
+     *                           If null, the vector ends at the center of the display.
+     *   @return A {@link PointF} vector in DP. Returns a zero vector if one of the displays does
+     *   not exist.
+     *   @throws IllegalArgumentException if one of the displays is not in the topology
+     */
+    @Hide
+    public @NonNull PointF calculateRelativeDirection(int fromDisplayId, int toDisplayId,
+            @Nullable Rect fromWindowBoundsPx, @Nullable Rect toWindowBoundsPx) {
+        SparseArray<RectF> absoluteDisplayBoundsDp = getAbsoluteBounds();
+        RectF fromDisplayRectDp = absoluteDisplayBoundsDp.get(fromDisplayId);
+        RectF toDisplayRectDp = absoluteDisplayBoundsDp.get(toDisplayId);
+        if (fromDisplayRectDp == null || toDisplayRectDp == null) {
+            throw new IllegalArgumentException("One of the displays is not part of the display "
+                    + "topology.");
+        }
+        PointF sourceDp = getDpCenterPosition(fromDisplayId, fromDisplayRectDp,
+                fromWindowBoundsPx);
+        PointF targetDp = getDpCenterPosition(toDisplayId, toDisplayRectDp, toWindowBoundsPx);
+        return new PointF(targetDp.x - sourceDp.x, targetDp.y - sourceDp.y);
+    }
+
+    /**
+     * Helper method to calculate the center of window or center of display in the global DP space.
+     *
+     * @param displayId     The ID of the display.
+     * @param displayRectDp The absolute bounds of the display in DP.
+     * @param windowBoundsPx Optional local bounds of a window in pixels. If provided, the center
+     *                       of these bounds is converted to DP and offset from the display's
+     *                       top-left corner. If null, the center of the display is returned.
+     * @return The center position in the global DP space.
+     */
+    private @NonNull PointF getDpCenterPosition(int displayId, RectF displayRectDp,
+            @Nullable Rect windowBoundsPx) {
+        if (windowBoundsPx != null) {
+            TreeNode displayNode = findDisplay(displayId, mRoot);
+            if (displayNode != null) {
+                PointF positionDp = new PointF(displayRectDp.left, displayRectDp.top);
+                final int density = displayNode.getLogicalDensity();
+                positionDp.offset(pxToDp(windowBoundsPx.centerX(), density),
+                        pxToDp(windowBoundsPx.centerY(), density));
+                return positionDp;
+            }
+        }
+        return new PointF(displayRectDp.centerX(), displayRectDp.centerY());
+    }
+
+    /**
      * Tests whether two float values are within a small enough tolerance of each other.
      * @param a first float to compare
      * @param b second float to compare
@@ -838,9 +902,8 @@ public final class DisplayTopology implements Parcelable {
 
     /**
      * Returns a map of all TreeNodes indexed by the display ID.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Map<Integer, TreeNode> allNodesIdMap() {
         var found = new HashMap<Integer, TreeNode>();
@@ -870,20 +933,27 @@ public final class DisplayTopology implements Parcelable {
             return;
         }
         for (TreeNode child : display.mChildren) {
+            // Ensure cursor can cross display by forcing parent-child displays to overlap by 1px
+            float parentPixelDp = pxToDp(1, display.mLogicalDensity);
+            float childPixelDp = pxToDp(1, child.mLogicalDensity);
+            float minOverlap = Math.max(parentPixelDp, childPixelDp);
+
             if (child.mPosition == POSITION_LEFT || child.mPosition == POSITION_RIGHT) {
                 child.mOffset = MathUtils.constrain(
-                        child.mOffset, -child.getHeight(), display.getHeight());
+                        child.mOffset,
+                        -child.getHeight() + minOverlap,
+                        display.getHeight() - minOverlap);
             } else if (child.mPosition == POSITION_TOP || child.mPosition == POSITION_BOTTOM) {
                 child.mOffset = MathUtils.constrain(
-                        child.mOffset, -child.getWidth(), display.getWidth());
+                        child.mOffset,
+                        -child.getWidth() + minOverlap,
+                        display.getWidth() - minOverlap);
             }
             clampOffsets(child);
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final class TreeNode implements Parcelable {
 
         @android.annotation.NonNull
@@ -992,6 +1062,10 @@ public final class DisplayTopology implements Parcelable {
 
         public int getPosition() {
             return mPosition;
+        }
+
+        public void setPosition(@Position int position) {
+            mPosition = position;
         }
 
         public float getOffset() {

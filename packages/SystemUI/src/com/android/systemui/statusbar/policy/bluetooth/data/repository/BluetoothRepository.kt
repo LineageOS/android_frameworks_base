@@ -22,6 +22,7 @@ import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.settingslib.bluetooth.BluetoothCallback
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
 import com.android.settingslib.bluetooth.LocalBluetoothManager
+import com.android.settingslib.bluetooth.LocalBluetoothProfileManager
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
@@ -127,10 +128,31 @@ constructor(
                             }
                         }
                     }
+
+                val serviceListener =
+                    object : LocalBluetoothProfileManager.ServiceListener {
+                        override fun onServiceConnected() {
+                            scope.launch {
+                                trySendWithFailureLogging(
+                                    getCurrentConnectedDevices(),
+                                    TAG,
+                                    "onServiceConnected",
+                                )
+                            }
+                        }
+
+                        override fun onServiceDisconnected() {}
+                    }
+
                 localBluetoothManager?.eventManager?.registerCallback(callback)
-                awaitClose { localBluetoothManager?.eventManager?.unregisterCallback(callback) }
+                localBluetoothManager?.profileManager?.addServiceListener(serviceListener)
+
+                awaitClose {
+                    localBluetoothManager?.eventManager?.unregisterCallback(callback)
+                    localBluetoothManager?.profileManager?.removeServiceListener(serviceListener)
+                }
             }
-            .onStart { scope.launch { getCurrentConnectedDevices() } }
+            .onStart { emit(getCurrentConnectedDevices()) }
             .flowOn(bgDispatcher)
             .stateIn(
                 scope = scope,

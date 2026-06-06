@@ -16,8 +16,7 @@
 
 package android.view;
 
-import static com.android.window.flags.Flags.surfaceTrustedOverlay;
-
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.graphics.Matrix;
@@ -35,8 +34,8 @@ import java.lang.ref.WeakReference;
 /**
  * Functions as a handle for a window that can receive input, and allows for the behavior of the
  * input window to be configured.
- * @hide
  */
+@Hide
 public final class InputWindowHandle {
     /**
      * An internal annotation for all the {@link android.os.InputConfig} flags that can be
@@ -298,10 +297,6 @@ public final class InputWindowHandle {
 
     public void setTrustedOverlay(SurfaceControl.Transaction t, SurfaceControl sc,
             boolean isTrusted) {
-        if (surfaceTrustedOverlay()) {
-            t.setTrustedOverlay(sc, isTrusted);
-        } else if (isTrusted) {
-            inputConfig |= InputConfig.TRUSTED_OVERLAY;
-        }
+        t.setTrustedOverlay(sc, isTrusted);
     }
 }

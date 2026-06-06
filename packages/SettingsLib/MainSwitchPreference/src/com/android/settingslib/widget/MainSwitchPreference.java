@@ -78,6 +78,13 @@ public class MainSwitchPreference extends TwoStatePreference implements OnChecke
             mainSwitchBar.setSummary(getSummary());
         }
         mainSwitchBar.setIconSpaceReserved(isIconSpaceReserved());
+
+        // Avoid duplicate keyboard focus and allow the accessibility focus to stay on the switch
+        // bar.
+        holder.itemView.setFocusable(false);
+        holder.itemView.setClickable(false);
+        mainSwitchBar.setFocusable(true);
+
         // To support onPreferenceChange callback, it needs to call callChangeListener() when
         // MainSwitchBar is clicked.
         mainSwitchBar.setOnClickListener(view -> {

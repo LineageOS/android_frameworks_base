@@ -49,6 +49,8 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Use trusted virtual displays to emulate an external display -->
     <uses-permission android:name="android.permission.ADD_TRUSTED_DISPLAY"/>
+    <!-- Allow the test to compose a notification -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Allow the test to write directly to /sdcard/ and connect to trace processor -->
     <application android:requestLegacyExternalStorage="true"

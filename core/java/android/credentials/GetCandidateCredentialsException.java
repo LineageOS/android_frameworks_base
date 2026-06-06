@@ -25,8 +25,6 @@ import com.android.internal.util.Preconditions;
 /**
  * Represents an error encountered during the
  * {@link CredentialManager#getCandidateCredentials} operation.
- *
- * @hide
  */
 @Hide
 public class GetCandidateCredentialsException extends Exception {

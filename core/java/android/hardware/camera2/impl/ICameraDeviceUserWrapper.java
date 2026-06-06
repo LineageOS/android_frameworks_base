@@ -16,6 +16,8 @@
 
 package android.hardware.camera2.impl;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.hardware.ICameraService;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CaptureRequest;
@@ -25,21 +27,25 @@ import android.hardware.camera2.ICameraOfflineSession;
 import android.hardware.camera2.params.OutputConfiguration;
 import android.hardware.camera2.params.SessionConfiguration;
 import android.hardware.camera2.utils.ExceptionUtils;
+import android.hardware.camera2.utils.OutputAndInputStreamIds;
+import android.hardware.camera2.utils.SessionConfigurationAndStreamIds;
 import android.hardware.camera2.utils.SubmitInfo;
+
 import android.hardware.common.fmq.MQDescriptor;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.ServiceSpecificException;
 import android.view.Surface;
 
+import com.android.internal.camera.flags.Flags;
+
 /**
  * A wrapper around ICameraDeviceUser.
  *
  * Mainly used to convert ServiceSpecificExceptions to the correct
  * checked / unchecked exception.
- *
- * @hide
  */
+@Hide
 public class ICameraDeviceUserWrapper {
 
     private final ICameraDeviceUser mRemoteDevice;
@@ -144,6 +150,18 @@ public class ICameraDeviceUserWrapper {
             throws CameraAccessException {
         try {
             return mRemoteDevice.createStream(outputConfiguration);
+        } catch (ServiceSpecificException e) {
+            throw ExceptionUtils.throwAsPublicException(e);
+        } catch (RemoteException e) {
+            throw ExceptionUtils.throwAsPublicException(e);
+        }
+    }
+
+    public OutputAndInputStreamIds configureStreams(
+            SessionConfigurationAndStreamIds sessionConfigurationAndStreamIds)
+                    throws CameraAccessException {
+        try {
+            return mRemoteDevice.configureStreams(sessionConfigurationAndStreamIds);
         } catch (ServiceSpecificException e) {
             throw ExceptionUtils.throwAsPublicException(e);
         } catch (RemoteException e) {
@@ -264,6 +282,18 @@ public class ICameraDeviceUserWrapper {
             throws CameraAccessException {
         try {
             mRemoteDevice.updateOutputConfiguration(streamId, config);
+        } catch (ServiceSpecificException e) {
+            throw ExceptionUtils.throwAsPublicException(e);
+        } catch (RemoteException e) {
+            throw ExceptionUtils.throwAsPublicException(e);
+        }
+    }
+
+    @FlaggedApi(Flags.FLAG_SEAMLESS_TRANSITIONS)
+    public void updateOutputConfigurations(int[] streamIds, OutputConfiguration[] configs)
+            throws CameraAccessException {
+        try {
+            mRemoteDevice.updateOutputConfigurations(streamIds, configs);
         } catch (ServiceSpecificException e) {
             throw ExceptionUtils.throwAsPublicException(e);
         } catch (RemoteException e) {

@@ -78,31 +78,31 @@ public class CustomConfigLoader {
             // used for intents which allow fine-grained interpretation based on intent extras
             String arg1 = null;
             String arg2 = null;
-            switch (intent.getAction()) {
-                case TelephonyManager.ACTION_CARRIER_SIGNAL_REDIRECTED:
-                    configs = b.getStringArray(CarrierConfigManager
-                            .KEY_CARRIER_DEFAULT_ACTIONS_ON_REDIRECTION_STRING_ARRAY);
-                    break;
-                case TelephonyManager.ACTION_CARRIER_SIGNAL_REQUEST_NETWORK_FAILED:
+            String action = intent.getAction();
+            if (action == null) {
+                Log.e(TAG, "load carrier config failure with null action");
+                return actionList;
+            }
+            switch (action) {
+                case TelephonyManager.ACTION_CARRIER_SIGNAL_REDIRECTED -> configs =
+                        b.getStringArray(CarrierConfigManager
+                                .KEY_CARRIER_DEFAULT_ACTIONS_ON_REDIRECTION_STRING_ARRAY);
+                case TelephonyManager.ACTION_CARRIER_SIGNAL_REQUEST_NETWORK_FAILED -> {
                     configs = b.getStringArray(CarrierConfigManager
                             .KEY_CARRIER_DEFAULT_ACTIONS_ON_DCFAILURE_STRING_ARRAY);
                     arg1 = String.valueOf(intent.getIntExtra(TelephonyManager.EXTRA_APN_TYPE, -1));
                     arg2 = intent.getStringExtra(TelephonyManager.EXTRA_DATA_FAIL_CAUSE);
-                    break;
-                case TelephonyManager.ACTION_CARRIER_SIGNAL_RESET:
-                    configs = b.getStringArray(CarrierConfigManager
-                            .KEY_CARRIER_DEFAULT_ACTIONS_ON_RESET);
-                    break;
-                case TelephonyManager.ACTION_CARRIER_SIGNAL_DEFAULT_NETWORK_AVAILABLE:
+                }
+                case TelephonyManager.ACTION_CARRIER_SIGNAL_RESET -> configs =
+                        b.getStringArray(CarrierConfigManager.KEY_CARRIER_DEFAULT_ACTIONS_ON_RESET);
+                case TelephonyManager.ACTION_CARRIER_SIGNAL_DEFAULT_NETWORK_AVAILABLE -> {
                     configs = b.getStringArray(CarrierConfigManager
                             .KEY_CARRIER_DEFAULT_ACTIONS_ON_DEFAULT_NETWORK_AVAILABLE);
                     arg1 = String.valueOf(intent.getBooleanExtra(TelephonyManager
                             .EXTRA_DEFAULT_NETWORK_AVAILABLE, false));
-                    break;
-                default:
-                    Log.e(TAG, "load carrier config failure with un-configured key: "
-                            + intent.getAction());
-                    break;
+                }
+                default -> Log.e(TAG, "load carrier config failure with un-configured key: "
+                        + action);
             }
             if (!ArrayUtils.isEmpty(configs)) {
                 for (String config : configs) {
@@ -115,7 +115,7 @@ public class CustomConfigLoader {
                     }
                 }
             }
-            Log.d(TAG, "no matching entry for signal: " + intent.getAction() + "arg1: " + arg1
+            Log.d(TAG, "no matching entry for signal: " + action + "arg1: " + arg1
                     + "arg2: " + arg2);
         }
         return actionList;

@@ -16,14 +16,13 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.credentials.GetCredentialException;
 import android.credentials.GetCredentialRequest;
 import android.credentials.GetCredentialResponse;
 import android.os.OutcomeReceiver;
 
-/**
- * @hide
- */
+@Hide
 public class ViewCredentialHandler {
     private GetCredentialRequest mRequest;
 

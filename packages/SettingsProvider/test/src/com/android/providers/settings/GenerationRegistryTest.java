@@ -184,6 +184,42 @@ public class GenerationRegistryTest {
     }
 
     @Test
+    @Parameters(method = "getAllDeviceIds")
+    public void testUserStoppedClearsBackingStores(int deviceId) throws IOException {
+        final GenerationRegistry generationRegistry = new GenerationRegistry(2);
+        final long secureKey1 = SettingsState.makeKey(
+                SettingsState.SETTINGS_TYPE_SECURE, 1, deviceId);
+        final long secureKey2 = SettingsState.makeKey(
+                SettingsState.SETTINGS_TYPE_SECURE, 2, deviceId);
+        final String testSecureSetting = "test_secure_setting";
+
+        Bundle b = new Bundle();
+        generationRegistry.addGenerationData(b, secureKey1, testSecureSetting);
+        checkBundle(b, 0, 1, false);
+        final MemoryIntArray array1 = getArray(b);
+
+        generationRegistry.addGenerationData(b, secureKey2, testSecureSetting);
+        checkBundle(b, 0, 1, false);
+        final MemoryIntArray array2 = getArray(b);
+
+        // User 1 stops, so their backing stores are cleared.
+        generationRegistry.onUserStopped(1);
+
+        // Assert that user 1's backing store is closed, but user 2's is still open.
+        assertThat(array1.isClosed()).isTrue();
+        assertThat(array2.isClosed()).isFalse();
+
+        // Accessing user 2's backing store should still work and reuse the same array.
+        generationRegistry.addGenerationData(b, secureKey2, testSecureSetting);
+        assertThat(getArray(b)).isEqualTo(array2);
+
+        // Accessing user 1's backing store should create a new one.
+        generationRegistry.addGenerationData(b, secureKey1, testSecureSetting);
+        checkBundle(b, 0, 1, false);
+        assertThat(getArray(b)).isNotEqualTo(array1);
+    }
+
+    @Test
     public void testGlobalSettings() throws IOException {
         final GenerationRegistry generationRegistry = new GenerationRegistry(2);
         final long globalKey = SettingsState.makeKey(
@@ -210,9 +246,9 @@ public class GenerationRegistryTest {
         assertThat(generationRegistry.getMaxNumBackingStores()).isEqualTo(
                 GenerationRegistry.MIN_NUM_BACKING_STORE);
         generationRegistry = new GenerationRegistry(100);
-        // Test that the capacity of the backing stores is always valid
+        // Test that the capacity of the backing stores scales with maxRunningUsers
         assertThat(generationRegistry.getMaxNumBackingStores()).isEqualTo(
-                GenerationRegistry.MAX_NUM_BACKING_STORE);
+                (100 + 6) * 2 + 2);
     }
 
     private void checkBundle(Bundle b, int expectedIndex, int expectedGeneration, boolean isNull)

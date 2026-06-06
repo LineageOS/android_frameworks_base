@@ -20,6 +20,7 @@ import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.content.ComponentName;
 import android.graphics.Bitmap;
@@ -46,9 +47,8 @@ import java.util.function.IntConsumer;
  * <p>
  * Similar to {@link android.content.ContextWrapper}, it enables to customize behavior without
  * touching the original {@link WindowManager}.
- *
- * @hide
  */
+@Hide
 public class WindowManagerWrapper implements WindowManager {
 
     @NonNull
@@ -232,7 +232,6 @@ public class WindowManagerWrapper implements WindowManager {
         return mBase.replaceContentOnDisplayWithSc(displayId, sc);
     }
 
-    @FlaggedApi(Flags.FLAG_TRUSTED_PRESENTATION_LISTENER_FOR_WINDOW)
     @Override
     public void registerTrustedPresentationListener(@NonNull IBinder window,
             @NonNull TrustedPresentationThresholds thresholds, @NonNull Executor executor,
@@ -240,13 +239,11 @@ public class WindowManagerWrapper implements WindowManager {
         mBase.registerTrustedPresentationListener(window, thresholds, executor, listener);
     }
 
-    @FlaggedApi(Flags.FLAG_TRUSTED_PRESENTATION_LISTENER_FOR_WINDOW)
     @Override
     public void unregisterTrustedPresentationListener(@NonNull Consumer<Boolean> listener) {
         mBase.unregisterTrustedPresentationListener(listener);
     }
 
-    @FlaggedApi(Flags.FLAG_SURFACE_CONTROL_INPUT_RECEIVER)
     @NonNull
     @Override
     public InputTransferToken registerBatchedSurfaceControlInputReceiver(
@@ -257,7 +254,6 @@ public class WindowManagerWrapper implements WindowManager {
                 hostInputTransferToken, surfaceControl, choreographer, receiver);
     }
 
-    @FlaggedApi(Flags.FLAG_SURFACE_CONTROL_INPUT_RECEIVER)
     @NonNull
     @Override
     public InputTransferToken registerUnbatchedSurfaceControlInputReceiver(
@@ -268,20 +264,17 @@ public class WindowManagerWrapper implements WindowManager {
                 hostInputTransferToken, surfaceControl, looper, receiver);
     }
 
-    @FlaggedApi(Flags.FLAG_SURFACE_CONTROL_INPUT_RECEIVER)
     @Override
     public void unregisterSurfaceControlInputReceiver(@NonNull SurfaceControl surfaceControl) {
         mBase.unregisterSurfaceControlInputReceiver(surfaceControl);
     }
 
-    @FlaggedApi(Flags.FLAG_SURFACE_CONTROL_INPUT_RECEIVER)
     @Nullable
     @Override
     public IBinder getSurfaceControlInputClientToken(@NonNull SurfaceControl surfaceControl) {
         return mBase.getSurfaceControlInputClientToken(surfaceControl);
     }
 
-    @FlaggedApi(Flags.FLAG_SURFACE_CONTROL_INPUT_RECEIVER)
     @Override
     public boolean transferTouchGesture(@NonNull InputTransferToken transferFromToken,
             @NonNull InputTransferToken transferToToken) {
@@ -308,6 +301,53 @@ public class WindowManagerWrapper implements WindowManager {
     public void removeScreenRecordingCallback(
             @NonNull Consumer<@ScreenRecordingState Integer> callback) {
         mBase.removeScreenRecordingCallback(callback);
+    }
+
+    @RequiresPermission(Manifest.permission.MANAGE_DISPLAYS)
+    @Override
+    public void setDisplayEngagementMode(
+            int displayId, @EngagementModeFlags int engagementModeFlags) {
+        mBase.setDisplayEngagementMode(displayId, engagementModeFlags);
+    }
+
+    @Override
+    @EngagementModeFlags
+    public int getDisplayEngagementMode(int displayId) {
+        return mBase.getDisplayEngagementMode(displayId);
+    }
+
+    @Override
+    public void registerDisplayEngagementModeCallback(@NonNull Executor executor,
+            @NonNull Consumer<DisplayEngagementModeState> callback) {
+        mBase.registerDisplayEngagementModeCallback(executor, callback);
+    }
+
+    @Override
+    public void unregisterDisplayEngagementModeCallback(
+            @NonNull Consumer<DisplayEngagementModeState> callback) {
+        mBase.unregisterDisplayEngagementModeCallback(callback);
+    }
+
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
+    @Override
+    public void requestEngagementControlState(int engagementControlFlags) {
+        mBase.requestEngagementControlState(engagementControlFlags);
+    }
+
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
+    @RequiresPermission(Manifest.permission.MANAGE_DISPLAYS)
+    @Override
+    public void addEngagementControlRequestConsumer(
+            @NonNull Executor executor, @NonNull Consumer<EngagementControlRequest> consumer) {
+        mBase.addEngagementControlRequestConsumer(executor, consumer);
+    }
+
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENGAGEMENT_CONTROL_API)
+    @RequiresPermission(Manifest.permission.MANAGE_DISPLAYS)
+    @Override
+    public void removeEngagementControlRequestConsumer(
+            @NonNull Consumer<EngagementControlRequest> consumer) {
+        mBase.removeEngagementControlRequestConsumer(consumer);
     }
 
     @Override

@@ -26,7 +26,6 @@ import android.provider.DeviceConfig
 import android.util.Log
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.animation.scene.OverlayKey
-import com.android.compose.animation.scene.SceneKey
 import com.android.internal.config.sysui.SystemUiDeviceConfigFlags
 import com.android.internal.statusbar.IStatusBarService
 import com.android.systemui.CoreStartable
@@ -38,12 +37,12 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.deviceconfig.domain.interactor.DeviceConfigInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardOcclusionInteractor
 import com.android.systemui.navigation.domain.interactor.NavigationInteractor
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.power.shared.model.WakefulnessModel
-import com.android.systemui.scene.domain.interactor.SceneContainerOcclusionInteractor
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
@@ -62,9 +61,9 @@ constructor(
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @Application private val applicationContext: Context,
     private val selectedUserInteractor: SelectedUserInteractor,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val deviceEntryInteractor: DeviceEntryInteractor,
-    private val sceneContainerOcclusionInteractor: SceneContainerOcclusionInteractor,
+    private val occlusionInteractor: KeyguardOcclusionInteractor,
     private val deviceConfigInteractor: DeviceConfigInteractor,
     private val navigationInteractor: NavigationInteractor,
     private val authenticationInteractor: AuthenticationInteractor,
@@ -83,9 +82,8 @@ constructor(
         applicationScope.launch {
             combine(
                     selectedUserInteractor.selectedUser,
-                    sceneInteractor.currentScene,
                     deviceEntryInteractor.isDeviceEntered,
-                    sceneContainerOcclusionInteractor.invisibleDueToOcclusion,
+                    occlusionInteractor.isKeyguardOccluded,
                     deviceConfigInteractor.property(
                         namespace = DeviceConfig.NAMESPACE_SYSTEMUI,
                         name = SystemUiDeviceConfigFlags.NAV_BAR_HANDLE_SHOW_OVER_LOCKSCREEN,
@@ -97,14 +95,13 @@ constructor(
                     sceneInteractor.currentOverlays,
                 ) { values ->
                     val selectedUserId = values[0] as Int
-                    val currentScene = values[1] as SceneKey
-                    val isDeviceEntered = values[2] as Boolean
-                    val isOccluded = values[3] as Boolean
-                    val isShowHomeOverLockscreen = values[4] as Boolean
-                    val isGesturalMode = values[5] as Boolean
-                    val authenticationMethod = values[6] as AuthenticationMethodModel
-                    val wakefulnessModel = values[7] as WakefulnessModel
-                    val overlays = values[8] as Set<OverlayKey>
+                    val isDeviceEntered = values[1] as Boolean
+                    val isOccluded = values[2] as Boolean
+                    val isShowHomeOverLockscreen = values[3] as Boolean
+                    val isGesturalMode = values[4] as Boolean
+                    val authenticationMethod = values[5] as AuthenticationMethodModel
+                    val wakefulnessModel = values[6] as WakefulnessModel
+                    val overlays = values[7] as Set<OverlayKey>
 
                     val isForceHideHomeAndRecents = Overlays.Bouncer in overlays
                     val isKeyguardShowing = !isDeviceEntered
@@ -151,8 +148,8 @@ constructor(
                                 applicationContext.packageName,
                                 selectedUserId,
                             )
-                        } catch (e: RemoteException) {
-                            Log.d(TAG, "Failed to set disable flags: $flags", e)
+                        } catch (_: RemoteException) {
+                            Log.d(TAG, "Failed to set disable flags: $flags")
                         }
                     }
                 }
@@ -168,8 +165,8 @@ constructor(
                     applicationContext.packageName,
                     selectedUserInteractor.getSelectedUserId(),
                 )
-            } catch (e: RemoteException) {
-                Log.d(TAG, "Failed to clear flags", e)
+            } catch (_: RemoteException) {
+                Log.d(TAG, "Failed to clear flags")
             }
         }
     }

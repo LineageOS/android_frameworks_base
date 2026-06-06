@@ -18,6 +18,7 @@ package android.media.soundtrigger;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -51,7 +52,6 @@ import java.util.function.Consumer;
  * Created by {@link SoundTriggerManager#getInjection(Executor, GlobalCallback)}.
  * Only one instance of this class is valid at any given time, old instances will be delivered
  * {@link GlobalCallback#onPreempted()}.
- * @hide
  */
 @TestApi
 public final class SoundTriggerInstrumentation {
@@ -75,7 +75,6 @@ public final class SoundTriggerInstrumentation {
     /**
      * Callback interface for un-sessioned events observed from the fake STHAL.
      * Registered upon construction of {@link SoundTriggerInstrumentation}
-     * @hide
      */
     @TestApi
     public interface GlobalCallback {
@@ -124,7 +123,6 @@ public final class SoundTriggerInstrumentation {
      * Callback for HAL events related to a loaded model. Register with
      * {@link ModelSession#setModelCallback(Executor, ModelCallback)}
      * Note, callbacks will not be delivered for events triggered by the injection.
-     * @hide
      */
     @TestApi
     public interface ModelCallback {
@@ -155,7 +153,6 @@ public final class SoundTriggerInstrumentation {
      * Callback for HAL events related to a started recognition. Register with
      * {@link RecognitionSession#setRecognitionCallback(Executor, RecognitionCallback)}
      * Note, callbacks will not be delivered for events triggered by the injection.
-     * @hide
      */
     @TestApi
     public interface RecognitionCallback {
@@ -176,7 +173,6 @@ public final class SoundTriggerInstrumentation {
      * received.
      * Further injections on an invalidated session will not be respected, and no future
      * callbacks will be delivered.
-     * @hide
      */
     @TestApi
     public class ModelSession {
@@ -311,7 +307,6 @@ public final class SoundTriggerInstrumentation {
      * {@link ModelSession} which the session was created from.
      * Further injections on an invalidated session will not be respected, and no future
      * callbacks will be delivered.
-     * @hide
      */
     @TestApi
     public class RecognitionSession {
@@ -557,9 +552,7 @@ public final class SoundTriggerInstrumentation {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_SOUND_TRIGGER)
     public SoundTriggerInstrumentation(ISoundTriggerService service,
             @CallbackExecutor @NonNull Executor executor,
@@ -579,7 +572,6 @@ public final class SoundTriggerInstrumentation {
      * or a restart of the core audio HAL.
      * Application sessions will be detached, and all state will be cleared. The framework
      * will re-attach to the HAL following restart.
-     * @hide
      */
     @TestApi
     public void triggerRestart() {
@@ -600,7 +592,6 @@ public final class SoundTriggerInstrumentation {
      * Trigger a resource available callback from the fake SoundTrigger HAL to the framework.
      * This callback notifies the framework that methods which previously failed due to
      * resource contention may now succeed.
-     * @hide
      */
     @TestApi
     public void triggerOnResourcesAvailable() {
@@ -626,7 +617,6 @@ public final class SoundTriggerInstrumentation {
      * call will block until the fake HAL has acknowledged the state change.
      * @param isResourceContended - true to enable contention, false to return
      *                              to normal functioning.
-     * @hide
      */
     @TestApi
     public void setResourceContention(boolean isResourceContended) {
@@ -665,7 +655,6 @@ public final class SoundTriggerInstrumentation {
      * @param isInPhoneCall - {@code true} to cause the SoundTriggerService to
      * see the phone call state as off-hook. {@code false} to cause the service to
      * see the state as normal.
-     * @hide
      */
     @TestApi
     public void setInPhoneCallState(boolean isInPhoneCall) {

@@ -23,6 +23,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 
 import android.animation.ObjectAnimator;
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -72,8 +73,8 @@ import java.util.List;
 import java.util.ListIterator;
 
 class FlashNotificationsController {
-    private static final String LOG_TAG = "FlashNotifController";
-    private static final boolean DEBUG = false;
+    private static final String LOG_TAG = FlashNotificationsController.class.getSimpleName();
+    private static final boolean DEBUG = AccessibilityLogUtil.isDebugEnabled(LOG_TAG);
 
     private static final String WAKE_LOCK_TAG = "a11y:FlashNotificationsController";
 
@@ -95,7 +96,7 @@ class FlashNotificationsController {
      */
     private static final int TYPE_LONG_PREVIEW = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_DEFAULT,
@@ -382,7 +383,7 @@ class FlashNotificationsController {
             } catch (CameraAccessException e) {
                 Log.e(LOG_TAG, "CameraAccessException", e);
             }
-            mCameraManager.registerTorchCallback(mTorchCallback, null);
+            mCameraManager.registerTorchCallback(mTorchCallback, mMainHandler);
         }
     }
 

@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -27,8 +28,6 @@ import android.os.Parcelable;
 /**
  * Parcelable object to handle IMS stream media profile.
  * It provides the media direction, quality of audio and/or video.
- *
- * @hide
  */
 @SystemApi
 public final class ImsStreamMediaProfile implements Parcelable {
@@ -85,29 +84,35 @@ public final class ImsStreamMediaProfile implements Parcelable {
     public static final int RTT_MODE_FULL = 1;
 
     // Audio related information
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int mAudioQuality;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int mAudioDirection;
     // Audio codec attributes
     private AudioCodecAttributes mAudioCodecAttributes;
 
     // Video related information
-    /** @hide */
+
+    @Hide
     public int mVideoQuality;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int mVideoDirection;
     // Rtt related information
-    /** @hide */
+
+    @Hide
     public int mRttMode;
     // RTT Audio Speech Indicator
-    /** @hide */
+
+    @Hide
     public boolean mIsReceivingRttAudio = false;
 
-    /** @hide */
+    @Hide
     public ImsStreamMediaProfile(Parcel in) {
         readFromParcel(in);
     }
@@ -168,7 +173,7 @@ public final class ImsStreamMediaProfile implements Parcelable {
         mRttMode = rttMode;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ImsStreamMediaProfile() {
         mAudioQuality = AUDIO_QUALITY_NONE;
@@ -178,7 +183,7 @@ public final class ImsStreamMediaProfile implements Parcelable {
         mRttMode = RTT_MODE_DISABLED;
     }
 
-    /** @hide */
+    @Hide
     public ImsStreamMediaProfile(int audioQuality, int audioDirection,
             int videoQuality, int videoDirection) {
         mAudioQuality = audioQuality;
@@ -187,7 +192,7 @@ public final class ImsStreamMediaProfile implements Parcelable {
         mVideoDirection = videoDirection;
     }
 
-    /** @hide */
+    @Hide
     public ImsStreamMediaProfile(int rttMode) {
         mRttMode = rttMode;
     }

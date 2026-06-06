@@ -20,6 +20,7 @@ import static android.app.Flags.systemTermsOfAddressEnabled;
 
 import static com.android.server.grammaticalinflection.GrammaticalInflectionUtils.checkSystemGrammaticalGenderPermission;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
@@ -98,8 +99,8 @@ public class GrammaticalInflectionService extends SystemService {
      * </p>
      *
      * @param context The system server context.
-     * @hide
      */
+    @Hide
     public GrammaticalInflectionService(Context context) {
         super(context);
         mContext = context;

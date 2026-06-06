@@ -1,0 +1,28 @@
+// This file is designed to nominally be an Android.bp file,
+// but we don't want it treated as one by the larger Android infrastructure.
+// We just want to ensure we can parse it.
+
+v = "bar"
+rule_a {
+  prop_string: "foo",
+  prop_bool: true,
+  prop_int: 1245,
+  prop_list: ["a", "b"],
+  prop_map: {c: "bar", d: false, e: 3,
+             f: [
+              "baz"
+              ],
+             g: {h: "i"},
+             j: v,
+             k: [  "multi-item", "list"]
+             },
+  prop_addition: "abra" + "ca" + "dabra"
+}
+
+rule_a {
+}
+
+rule_b {
+  name: v,
+  another_prop: false
+}

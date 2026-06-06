@@ -27,6 +27,7 @@
         android:layout_height="@dimen/settingslib_expressive_space_medium4"
         android:clipChildren="false"
         android:focusable="true"
+        android:defaultFocusHighlightEnabled="false"
         android:visibility="gone">
 
         <ImageView
@@ -35,9 +36,10 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:duplicateParentState="true"
             android:adjustViewBounds="true"
             android:focusable="false"
-            android:tint="?android:attr/textColorPrimary"
+            android:tint="?android:attr/colorControlNormal"
             android:tintMode="src_in" />
     </FrameLayout>
 
@@ -46,7 +48,8 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:theme="@style/Theme.MaterialComponents.DayNight" />
+        android:theme="@style/Theme.Material3.DynamicColors.DayNight.FocusRings"
+        style="@style/SettingslibSliderStyle.Expressive" />
 
     <FrameLayout
         android:id="@+id/icon_end_frame"
@@ -54,6 +57,7 @@
         android:layout_height="@dimen/settingslib_expressive_space_medium4"
         android:clipChildren="false"
         android:focusable="true"
+        android:defaultFocusHighlightEnabled="false"
         android:visibility="gone">
 
         <ImageView
@@ -62,9 +66,10 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:duplicateParentState="true"
             android:adjustViewBounds="true"
             android:focusable="false"
-            android:tint="?android:attr/textColorPrimary"
+            android:tint="?android:attr/colorControlNormal"
             android:tintMode="src_in" />
     </FrameLayout>
 </LinearLayout>

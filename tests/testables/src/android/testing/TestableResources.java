@@ -21,8 +21,10 @@ import static org.mockito.Mockito.withSettings;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.util.ArrayMap;
 import android.util.Log;
 import android.util.SparseArray;
+import android.util.TypedValue;
 
 import org.mockito.invocation.InvocationOnMock;
 
@@ -42,6 +44,8 @@ public class TestableResources {
     private static final String TAG = "TestableResources";
     private final Resources mResources;
     private final SparseArray<Object> mOverrides = new SparseArray<>();
+    private final ArrayMap<Integer, String> mOverriddenResourceNames = new ArrayMap<>();
+    private final ArrayMap<String, Integer> mOverriddenIdentifiers = new ArrayMap<>();
 
     /** Creates a TestableResources instance that calls through to the given real Resources. */
     public TestableResources(Resources realResources) {
@@ -94,10 +98,44 @@ public class TestableResources {
         mOverrides.remove(id);
     }
 
+    /**
+     * Adds an override for {@link Resources#getResourceName(int)}
+     */
+    public void addResourceNameOverride(int id, String name) {
+        mOverriddenResourceNames.put(id, name);
+    }
+
+    /**
+     * Adds an override for {@link Resources#getIdentifier(String, String, String)}
+     */
+    public void addIdentifierOverride(String name, int identifier) {
+        mOverriddenIdentifiers.put(name, identifier);
+    }
+
     private Object answer(InvocationOnMock invocationOnMock) throws Throwable {
-        // Only try to override methods with an integer first argument
         if (invocationOnMock.getArguments().length > 0) {
+            // Support for Resources.getResourceName()
+            if (invocationOnMock.getMethod().getName().equals("getResourceName")) {
+                Object argument = invocationOnMock.getArgument(0);
+                if (argument instanceof Integer) {
+                    int id = (Integer) argument;
+                    if (mOverriddenResourceNames.containsKey(id)) {
+                        return mOverriddenResourceNames.get(id);
+                    }
+                }
+                return invocationOnMock.callRealMethod();
+            } else if (invocationOnMock.getMethod().getName().equals("getIdentifier")) {
+                Object argument = invocationOnMock.getArgument(0);
+                if (argument instanceof String) {
+                    String name = (String) argument;
+                    if (mOverriddenIdentifiers.containsKey(name)) {
+                        return mOverriddenIdentifiers.get(name);
+                    }
+                }
+                return invocationOnMock.callRealMethod();
+            }
             Object argument = invocationOnMock.getArgument(0);
+            // Only try to override methods with an integer first argument
             if (argument instanceof Integer) {
                 try {
                     int id = (Integer)argument;
@@ -114,6 +152,16 @@ public class TestableResources {
                                     Arrays.copyOfRange(invocationOnMock.getArguments(), 1,
                                             invocationOnMock.getArguments().length));
                         }
+                        // Support for void Resources.getValue()
+                        if (value instanceof TypedValue
+                                && invocationOnMock.getMethod().getName().equals("getValue")
+                                && invocationOnMock.getArguments().length > 1) {
+                            TypedValue outValue = invocationOnMock.getArgument(1);
+                            outValue.type = ((TypedValue) value).type;
+                            outValue.data = ((TypedValue) value).data;
+                            return null;
+                        }
+
                         return value;
                     }
                 } catch (Resources.NotFoundException e) {

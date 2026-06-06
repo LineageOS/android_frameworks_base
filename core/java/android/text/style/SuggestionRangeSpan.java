@@ -16,6 +16,7 @@
 
 package android.text.style;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -36,7 +37,7 @@ public final class SuggestionRangeSpan extends CharacterStyle implements Parcela
         mBackgroundColor = 0;
     }
 
-    /** @hide */
+    @Hide
     public SuggestionRangeSpan(@NonNull Parcel src) {
         mBackgroundColor = src.readInt();
     }
@@ -64,7 +65,7 @@ public final class SuggestionRangeSpan extends CharacterStyle implements Parcela
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcelInternal(Parcel dest, int flags) {
         dest.writeInt(mBackgroundColor);
     }
@@ -74,7 +75,7 @@ public final class SuggestionRangeSpan extends CharacterStyle implements Parcela
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     public int getSpanTypeIdInternal() {
         return TextUtils.SUGGESTION_RANGE_SPAN;
     }

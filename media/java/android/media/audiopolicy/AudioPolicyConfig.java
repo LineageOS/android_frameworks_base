@@ -16,6 +16,7 @@
 
 package android.media.audiopolicy;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.audiopolicy.AudioMixingRule.AudioMixMatchCriterion;
 import android.os.Parcel;
@@ -31,9 +32,9 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * @hide
  * Internal storage class for AudioPolicy configuration.
  */
+@Hide
 public class AudioPolicyConfig implements Parcelable {
 
     private static final String TAG = "AudioPolicyConfig";

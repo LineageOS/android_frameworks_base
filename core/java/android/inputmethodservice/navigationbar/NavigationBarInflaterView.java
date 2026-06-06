@@ -18,6 +18,7 @@ package android.inputmethodservice.navigationbar;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -33,9 +34,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.Space;
 
-/**
- * @hide
- */
+@Hide
 public final class NavigationBarInflaterView extends FrameLayout {
 
     private static final String TAG = "NavBarInflater";

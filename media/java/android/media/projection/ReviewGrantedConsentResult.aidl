@@ -28,4 +28,5 @@ enum ReviewGrantedConsentResult {
     RECORD_CANCEL = 0,
     RECORD_CONTENT_DISPLAY = 1,
     RECORD_CONTENT_TASK = 2,
+    RECORD_CONTENT_APP_CONTENT = 3,
 }

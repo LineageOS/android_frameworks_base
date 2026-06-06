@@ -16,12 +16,14 @@
 
 package com.android.compose.animation.scene.transformation
 
+import androidx.compose.ui.graphics.CompositingStrategy
 import com.android.compose.animation.scene.ContentKey
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.content.state.TransitionState
 
 /** Fade an element in or out. */
-internal object Fade : InterpolatedPropertyTransformation<Float> {
+internal class Fade(val compositingStrategy: CompositingStrategy) :
+    InterpolatedPropertyTransformation<Float> {
     override val property = PropertyTransformation.Property.Alpha
 
     override fun PropertyTransformationScope.transform(
@@ -35,7 +37,7 @@ internal object Fade : InterpolatedPropertyTransformation<Float> {
         return 0f
     }
 
-    object Factory : Transformation.Factory {
-        override fun create(): Transformation = Fade
+    class Factory(val compositingStrategy: CompositingStrategy) : Transformation.Factory {
+        override fun create(): Transformation = Fade(compositingStrategy)
     }
 }

@@ -15,6 +15,7 @@
  */
 package com.android.server.infra;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.content.Context;
@@ -29,9 +30,8 @@ import java.util.Set;
 /**
  * Gets the service name using a property from the {@link android.provider.Settings.Secure}
  * provider.
- *
- * @hide
  */
+@Hide
 public final class SecureSettingsServiceNameResolver extends ServiceNameBaseResolver {
     /**
      * The delimiter to be used to parse the secure settings string. Services must make sure

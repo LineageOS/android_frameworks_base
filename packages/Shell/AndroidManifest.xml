@@ -29,6 +29,8 @@
     <uses-permission android:name="android.permission.MANAGE_HEALTH_DATA" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE_ROUTE" />
     <uses-permission android:name="android.permission.MIGRATE_HEALTH_CONNECT_DATA" />
+    <uses-permission android:name="android.permission.PROVIDE_HEALTH_CONNECT_DEVICE_DATA"
+        android:featureFlag="android.permission.flags.health_connect_provide_device_data_permission_enabled"/>
     <uses-permission android:name="android.permission.LAUNCH_DEVICE_MANAGER_SETUP" />
     <uses-permission android:name="android.permission.GET_RUNTIME_PERMISSIONS" />
     <uses-permission android:name="android.permission.SEND_SMS" />
@@ -40,6 +42,8 @@
     <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
+    <uses-permission android:name="android.permission.MANAGE_CONTACTS_PICKER_SESSION"
+        android:featureFlag="android.content.flags.enable_system_contacts_picker" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
@@ -48,6 +52,9 @@
     <uses-permission android:name="android.permission.WRITE_USER_DICTIONARY" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission
+        android:name="android.permission.ACCESS_LOCAL_NETWORK"
+        android:featureFlag="android.permission.flags.access_local_network_permission_enabled" />
     <uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />
     <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <uses-permission android:name="android.permission.RECEIVE_WAP_PUSH" />
@@ -219,6 +226,11 @@
     <!-- Permission required for processes that don't own the focused window to switch
          touch mode state -->
     <uses-permission android:name="android.permission.MODIFY_TOUCH_MODE_STATE" />
+    <!-- Permission required for CTS tests -->
+    <uses-permission android:name="android.permission.COPY_ACCOUNTS"
+        android:featureFlag="android.permission.flags.device_policy_management_role_split_create_managed_profile_enabled" />
+    <uses-permission android:name="android.permission.REMOVE_ACCOUNTS"
+        android:featureFlag="android.permission.flags.device_policy_management_role_split_create_managed_profile_enabled" />
     <!-- Permission required to test onPermissionsChangedListener -->
     <uses-permission android:name="android.permission.OBSERVE_GRANT_REVOKE_PERMISSIONS" />
     <uses-permission android:name="android.permission.SET_KEYBOARD_LAYOUT" />
@@ -235,6 +247,7 @@
     <uses-permission android:name="android.permission.MANAGE_CREDENTIAL_MANAGEMENT_APP" />
     <uses-permission android:name="android.permission.MANAGE_DEVICE_ADMINS" />
     <uses-permission android:name="android.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS" />
+    <uses-permission android:name="android.permission.MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE" />
     <uses-permission android:name="android.permission.PROVISION_DEMO_DEVICE" />
     <uses-permission android:name="android.permission.QUERY_ADMIN_POLICY" />
     <uses-permission android:name="android.permission.UPDATE_DEVICE_MANAGEMENT_RESOURCES" />
@@ -271,6 +284,7 @@
     <uses-permission android:name="android.permission.ACCESS_VIBRATOR_STATE" />
     <uses-permission android:name="android.permission.VIBRATE_VENDOR_EFFECTS" />
     <uses-permission android:name="android.permission.START_VIBRATION_SESSIONS" />
+    <uses-permission android:name="android.permission.USE_VIBRATOR_HAPTIC_GENERATOR"/>
     <uses-permission android:name="android.permission.MANAGE_ACTIVITY_TASKS" />
     <uses-permission android:name="android.permission.START_TASKS_FROM_RECENTS" />
     <uses-permission android:name="android.permission.START_ACTIVITIES_FROM_BACKGROUND" />
@@ -282,6 +296,8 @@
     <uses-permission android:name="android.permission.CHANGE_COMPONENT_ENABLED_STATE" />
     <uses-permission android:name="android.permission.MANAGE_AUTO_FILL" />
     <uses-permission android:name="android.permission.MANAGE_CONTENT_CAPTURE" />
+    <uses-permission android:name="android.permission.SET_CONTENT_PROTECTION_ALLOWLIST"
+        android:featureFlag="android.view.contentprotection.flags.set_content_protection_allowlist_enabled" />
     <uses-permission android:name="android.permission.MANAGE_CONTENT_SUGGESTIONS" />
     <uses-permission android:name="android.permission.MANAGE_APP_PREDICTIONS" />
     <uses-permission android:name="android.permission.MANAGE_LOW_POWER_STANDBY" />
@@ -309,6 +325,8 @@
     <uses-permission android:name="android.permission.REQUEST_NOTIFICATION_ASSISTANT_SERVICE" />
     <!-- Permission needed to hold a wakelock in dumpstate.cpp (drop_root_user()) -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Permission required for CTS test - PowerManagerTest -->
+    <uses-permission android:name="android.permission.ACQUIRE_SLEEP_LOCK" />
     <!-- Permission needed to enable/disable overlays -->
     <uses-permission android:name="android.permission.CHANGE_OVERLAY_PACKAGES" />
     <!-- Permission needed to access privileged VR APIs -->
@@ -357,11 +375,17 @@
     <uses-permission android:name="android.permission.REQUEST_COMPANION_PROFILE_VIRTUAL_DEVICE" />
     <uses-permission android:name="android.permission.REQUEST_COMPANION_PROFILE_WATCH" />
     <uses-permission android:name="android.permission.REQUEST_COMPANION_PROFILE_GLASSES" />
+    <uses-permission android:name="android.permission.REQUEST_COMPANION_PROFILE_MEDICAL" />
     <uses-permission android:name="android.permission.REQUEST_COMPANION_SELF_MANAGED" />
     <uses-permission android:name="android.permission.USE_COMPANION_TRANSPORTS" />
+    <uses-permission android:name="android.permission.ACCESS_COMPANION_MESSAGE_PCC" />
     <uses-permission android:name="android.permission.REQUEST_OBSERVE_DEVICE_UUID_PRESENCE" />
     <uses-permission android:name="android.permission.DELIVER_COMPANION_MESSAGES" />
     <uses-permission android:name="android.permission.ACCESS_COMPANION_INFO" />
+    <uses-permission android:name="android.permission.READ_REMOTE_TASKS" />
+    <uses-permission android:name="android.permission.REQUEST_TASK_HANDOFF" />
+    <uses-permission android:name="android.permission.READ_HANDOFF_SETTINGS" />
+    <uses-permission android:name="android.permission.MODIFY_HANDOFF_SETTINGS" />
 
     <uses-permission android:name="android.permission.MANAGE_APPOPS" />
     <uses-permission android:name="android.permission.WATCH_APPOPS" />
@@ -374,6 +398,7 @@
 
     <!-- Permission needed to run network tests in CTS -->
     <uses-permission android:name="android.permission.MANAGE_TEST_NETWORKS" />
+    <uses-permission android:name="android.permission.CREATE_APP_SPECIFIC_NETWORK" />
     <!-- Permission needed to test tcp keepalive offload. -->
     <uses-permission android:name="android.permission.PACKET_KEEPALIVE_OFFLOAD" />
 
@@ -385,6 +410,9 @@
 
     <!-- Permission needed for CTS test - CtsSystemUiTestCases:PipNotificationTests -->
     <uses-permission android:name="android.permission.GET_INTENT_SENDER_INTENT" />
+
+    <!-- Permission needed for CTS test - CtsPccApiTests -->
+    <uses-permission android:name="android.permission.PROVIDE_PRIVATE_COMPUTE_SERVICES" />
 
     <!-- Permission needed to run keyguard manager tests in CTS -->
     <uses-permission android:name="android.permission.CONTROL_KEYGUARD_SECURE_NOTIFICATIONS" />
@@ -562,6 +590,7 @@
     <!-- Permissions needed for CTS test - TimeManagerTest -->
     <uses-permission android:name="android.permission.MANAGE_TIME_AND_ZONE_DETECTION" />
     <uses-permission android:name="android.permission.SUGGEST_EXTERNAL_TIME" />
+    <uses-permission android:name="android.permission.READ_HOME_TIME_ZONE" />
 
     <!-- Permissions needed for CTS test - CtsLocaleManagerTestCases -->
     <uses-permission android:name="android.permission.READ_APP_SPECIFIC_LOCALES" />
@@ -583,6 +612,9 @@
 
     <!-- Permission required for CTS test - android.server.biometrics -->
     <uses-permission android:name="android.permission.SET_BIOMETRIC_DIALOG_ADVANCED" />
+
+    <!-- Permission required for CTS test - android.server.biometrics -->
+    <uses-permission android:name="android.permission.ACCESS_BIOMETRIC_SENSOR_STRENGTHS" />
 
     <!-- Permissions required for CTS test - NotificationManagerTest -->
     <uses-permission android:name="android.permission.MANAGE_NOTIFICATION_LISTENERS" />
@@ -619,6 +651,7 @@
     <uses-permission android:name="android.permission.NEARBY_WIFI_DEVICES" />
     <uses-permission android:name="android.permission.MANAGE_WIFI_INTERFACES" />
     <uses-permission android:name="android.permission.OVERRIDE_WIFI_CONFIG" />
+    <uses-permission android:name="android.permission.WIFI_SET_DEVICE_MOBILITY_STATE" />
     <!-- Permission needed for CTS test - ConcurrencyTest#testP2pExternalApprover
          P2P external approver API sets require MANAGE_WIFI_NETWORK_SELECTION permission. -->
     <uses-permission android:name="android.permission.MANAGE_WIFI_NETWORK_SELECTION" />
@@ -704,13 +737,22 @@
     <!-- Permission required for CTS test - CtsAlarmManagerTestCases -->
     <uses-permission android:name="android.permission.SCHEDULE_PRIORITIZED_ALARM" />
 
-    <!-- Permission required for CTS test - SystemMediaRouter2Test -->
+    <!-- Permission required for CTS test - CtsMediaRouterTestCases -->
     <uses-permission android:name="android.permission.MEDIA_CONTENT_CONTROL" />
     <uses-permission android:name="android.permission.MEDIA_ROUTING_CONTROL" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_ROUTING" />
+    <uses-permission android:name="android.permission.REMOTE_DISPLAY_PROVIDER"
+        android:featureFlag="com.android.media.flags.enable_mirroring_in_media_router_2" />
+
+    <!-- Permission required for CTS test - MediaSessionTest -->
+    <uses-permission android:name="android.permission.OVERRIDE_MEDIA_SESSION_OWNER"
+        android:featureFlag="com.android.media.mediasession.flags.override_media_session_owner" />
 
     <!-- Permission required for CTS test - SoundDoseHelperTest -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED" />
+
+    <!-- Permission required for CTS test - AudioManagerTest -->
+    <uses-permission android:name="android.permission.MANAGE_ASSISTANT_AUDIO" />
 
     <!-- Permission required for CTS test - CtsAmbientContextDetectionServiceDeviceTest -->
     <uses-permission android:name="android.permission.ACCESS_AMBIENT_CONTEXT_EVENT" />
@@ -720,6 +762,9 @@
 
     <!-- Permission required for CTS test - OnDeviceIntelligenceManagerTest -->
     <uses-permission android:name="android.permission.USE_ON_DEVICE_INTELLIGENCE" />
+
+    <!-- Permission required for CTS test - ContentSafetyanagerTest -->
+    <uses-permission android:name="android.permission.CHECK_CONTENT_SAFETY" />
 
     <!-- Permission required for CTS test - CallAudioInterceptionTest -->
     <uses-permission android:name="android.permission.CALL_AUDIO_INTERCEPTION" />
@@ -758,6 +803,7 @@
     <uses-permission android:name="android.permission.LOCK_DEVICE" />
 
     <!-- Permissions required for CTS test - AuthenticationPolicyManagerTest -->
+    <uses-permission android:name="android.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES" />
     <uses-permission android:name="android.permission.MANAGE_BIOMETRIC"/>
     <uses-permission android:name="android.permission.MANAGE_SECURE_LOCK_DEVICE" />
     <uses-permission android:name="android.permission.TEST_BIOMETRIC"/>
@@ -772,6 +818,7 @@
     <!-- Permission required for CTS test - Notification test suite -->
     <uses-permission android:name="android.permission.REVOKE_POST_NOTIFICATIONS_WITHOUT_KILL" />
     <uses-permission android:name="android.permission.HIDE_STATUS_BAR_NOTIFICATION" />
+    <uses-permission android:name="android.permission.POST_BRIDGED_NOTIFICATIONS" />
 
     <!-- Permission required for test - CellBroadcastComplianceTest -->
     <uses-permission android:name="com.android.cellbroadcastservice.FULL_ACCESS_CELL_BROADCAST_HISTORY" />
@@ -793,6 +840,7 @@
 
     <!-- Permission required for CTS test - CtsInputTestCases -->
     <uses-permission android:name="android.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY" />
+    <uses-permission android:name="android.permission.HARDWARE_TEST" />
 
     <!-- Permission required for CTS test - CtsDevicePolicyManagerTestCases -->
     <uses-permission android:name="android.permission.READ_NEARBY_STREAMING_POLICY" />
@@ -874,6 +922,9 @@
 
     <!-- Permission required for CTS test - CtsHardwareTestCases -->
     <uses-permission android:name="android.permission.REMAP_MODIFIER_KEYS" />
+
+    <!-- Permission required for CTS test - CtsHardwareTestCases -->
+    <uses-permission android:name="android.permission.CONTROLLER_REMAPPING" />
 
     <!-- Permission required for CTS test - ApplicationExemptionsTests -->
     <uses-permission android:name="android.permission.MANAGE_DEVICE_POLICY_APP_EXEMPTIONS" />
@@ -969,13 +1020,18 @@
     <!-- Permissions required for CTS test - AppFunctionManagerTest -->
     <uses-permission android:name="android.permission.EXECUTE_APP_FUNCTIONS" />
 
+    <!-- Permissions required for CTS test - AppFunctionManagerTest -->
+    <uses-permission android:name="android.permission.EXECUTE_APP_FUNCTIONS_SYSTEM" />
+
+    <!-- Permission required for CTS test - AppFunctionManagerTest -->
+    <uses-permission android:name="android.permission.DISCOVER_APP_FUNCTIONS" />
+
     <!-- Permission required for CTS test - CtsNfcTestCases -->
     <uses-permission android:name="android.permission.NFC_SET_CONTROLLER_ALWAYS_ON" />
+    <uses-permission android:name="android.permission.PERFORM_GESTURE_EXCHANGE" />
     <!-- Permission required for CTS test - AdvancedProtectionManagerTest -->
-    <uses-permission android:name="android.permission.MANAGE_ADVANCED_PROTECTION_MODE"
-        android:featureFlag="android.security.aapm_api"/>
-    <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE"
-        android:featureFlag="android.security.aapm_api"/>
+    <uses-permission android:name="android.permission.MANAGE_ADVANCED_PROTECTION_MODE"/>
+    <uses-permission android:name="android.permission.QUERY_ADVANCED_PROTECTION_MODE" />
     <uses-permission android:name="android.permission.MANAGE_DEVICE_POLICY_MTE" />
 
     <!-- Permission required for CTS test - IntrusionDetectionManagerTest -->
@@ -991,6 +1047,8 @@
     <uses-permission android:name="android.permission.ADD_ALWAYS_UNLOCKED_DISPLAY" />
     <uses-permission android:name="android.permission.ADD_MIRROR_DISPLAY"
         android:featureFlag="android.companion.virtualdevice.flags.vdm_mirror_display_permission"/>
+    <uses-permission android:name="android.permission.ACCESS_COMPUTER_CONTROL"
+        android:featureFlag="android.companion.virtualdevice.flags.computer_control_access"/>
 
     <!-- Permission required for CTS test - CtsAppTestCases -->
     <uses-permission android:name="android.permission.KILL_UID" />
@@ -1006,12 +1064,17 @@
     <uses-permission android:name="android.permission.WRITE_SYSTEM_PREFERENCES" />
 
     <!-- Permissions required for CTS test - ActivityManagerForegroundServiceTypeTest -->
-    <uses-permission android:name="android.permission.health.READ_HEART_RATE"
-        android:featureFlag="android.permission.flags.replace_body_sensor_permission_enabled"/>
-    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION"
-        android:featureFlag="android.permission.flags.replace_body_sensor_permission_enabled"/>
-    <uses-permission android:name="android.permission.health.READ_SKIN_TEMPERATURE"
-        android:featureFlag="android.permission.flags.replace_body_sensor_permission_enabled"/>
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
+    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION"/>
+    <uses-permission android:name="android.permission.health.READ_SKIN_TEMPERATURE"/>
+    <uses-permission android:name="android.permission.health.READ_VO2_MAX"
+        android:featureFlag="android.permission.flags.granular_health_permissions_phase_two_enabled"/>
+    <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE"
+        android:featureFlag="android.permission.flags.granular_health_permissions_phase_two_enabled"/>
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY"
+        android:featureFlag="android.permission.flags.granular_health_permissions_phase_two_enabled"/>
+    <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE"
+        android:featureFlag="android.permission.flags.granular_health_permissions_phase_two_enabled"/>
 
     <!-- Permissions required for CTS test - CtsHealthFitnessDeviceTestCases-->
     <uses-permission android:name="android.permission.BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS"
@@ -1034,6 +1097,7 @@
     <!-- Permissions required for CTS test - CtsModernMediaProviderTests -->
     <uses-permission android:name="com.android.providers.media.permission.ACCESS_OEM_METADATA" />
     <uses-permission android:name="com.android.providers.media.permission.UPDATE_OEM_METADATA" />
+    <uses-permission android:name="com.android.providers.media.permission.BIND_SEARCH_MEDIA_SERVICE" />
 
     <!-- Permission required for trade-in mode testing -->
     <uses-permission android:name="android.permission.ENTER_TRADE_IN_MODE" />
@@ -1044,11 +1108,64 @@
     <!-- Permission required for CTS test - CtsAppFunctionTestCases -->
     <uses-permission android:name="android.permission.MANAGE_APP_FUNCTION_ACCESS" />
 
+    <!-- Permission required for CTS test - CtsAppFunctionTestCases -->
+    <uses-permission android:name="android.permission.READ_APP_INTERACTION" />
+
     <!-- Permissions required for integration test - InputTest -->
     <uses-permission android:name="android.permission.LISTEN_FOR_KEY_ACTIVITY" />
 
     <!-- Permission required for CTS test - CtsMediaProjectionTestCases -->
     <uses-permission android:name="android.permission.MANAGE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.REMOTE_DISPLAY_PROVIDER"
+        android:featureFlag="com.android.media.projection.flags.recording_overlay_stop_at_layer" />
+
+    <!-- Permission required for CTS test - CtsAnomalyDetectorTests -->
+    <uses-permission android:name="android.permission.CONFIGURE_ANOMALY_DETECTOR" />
+
+    <!-- Permission required for CTS test - CtsNpuManagerTestCases -->
+    <uses-permission android:name="android.permission.ACCESS_NPU_MODEL_MANAGER_API"/>
+    <uses-permission android:name="android.permission.ATTRIBUTE_WORK_TO_OTHER_APPS"/>
+
+    <!-- Permission required for CTS test - CtsProviderUiTestCases -->
+    <uses-permission android:name="android.permission.MANAGE_DOCUMENTS" />
+
+    <!-- PermissionRequired for CTS test - StatusBarManagerTest -->
+    <uses-permission android:name="android.permission.SHOW_POWER_MENU_PRIVILEGED" />
+    <uses-permission android:name="android.permission.SHOW_POWER_MENU" />
+
+    <!-- Permission required for contextual mode tests -->
+    <uses-permission android:name="android.permission.MANAGE_CONTEXTUAL_MODES" />
+
+    <!-- Permission required for CTS test - CtsSerialTest -->
+    <uses-permission android:name="android.permission.MANAGE_SERIAL_PORTS" />
+
+    <!-- Permission required for CTS test - CtsSharesheetTapToShareServiceTest -->
+    <uses-permission android:name="android.permission.BIND_TO_TAP_TO_SHARE_SERVICE" />
+
+    <!-- Permission required for CTS test - CtsMotionCuesTestCases -->
+    <uses-permission android:name="android.permission.DRAW_MOTION_CUES" />
+
+    <!-- Permissions required for CTS test - CtsVoiceInteractionTestCases -->
+    <uses-permission android:name="android.permission.MANAGE_READ_SCREEN_CONTEXT_REQUEST" />
+
+    <!-- Permissions required for CTS test - CtsAllowlistTestCases -->
+    <uses-permission android:name="android.permission.QUERY_ALLOWLIST" />
+
+    <!-- Permission required for CTS test - CtsTelephonyTestCases -->
+    <uses-permission android:name="android.permission.BIND_ALTERNATIVE_MESSAGE_TRANSPORT_SERVICE" />
+
+    <!-- Permission required for App Lock CTS tests -->
+    <uses-permission android:name="android.permission.TEST_LOCK_APPS"
+        android:featureFlag="android.security.app_lock_apis" />
+
+    <!-- Permission required for personal context testing  -->
+    <uses-permission android:name="android.permission.CHANGE_PERSONAL_CONTEXT_MODE" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_READ_SETTINGS" />
+    <uses-permission android:name="android.permission.PERSONAL_CONTEXT_WRITE_SETTINGS" />
+
+    <!-- Permission required for CTS test - CtsAttentionServiceDeviceTestCases -->
+    <uses-permission android:name="android.permission.ACCESS_ATTENTION_LISTENER"
+        android:featureFlag="com.android.input.flags.enable_attention_service_apis" />
 
     <application
         android:label="@string/app_label"

@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.annotation.TestApi;
 import android.app.ActivityThread;
 import android.app.Application;
@@ -32,9 +33,9 @@ import com.android.internal.annotations.VisibleForTesting;
  *
  * <p>The value of {@link Settings.Global#SQLITE_COMPATIBILITY_WAL_FLAGS} is cached on first access
  * for consistent behavior across all connections opened in the process.
- * @hide
  */
 @TestApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteCompatibilityWalFlags {
 
     private static final String TAG = "SQLiteCompatibilityWalFlags";
@@ -49,18 +50,14 @@ public class SQLiteCompatibilityWalFlags {
     private SQLiteCompatibilityWalFlags() {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static boolean isLegacyCompatibilityWalEnabled() {
         initIfNeeded();
         return sLegacyCompatibilityWalEnabled;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static String getWALSyncMode() {
         initIfNeeded();
@@ -79,9 +76,8 @@ public class SQLiteCompatibilityWalFlags {
      * Override {@link com.android.internal.R.integer#db_wal_truncate_size}.
      *
      * @return the value set in the global setting, or -1 if a value is not set.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static long getTruncateSize() {
         initIfNeeded();
@@ -117,9 +113,7 @@ public class SQLiteCompatibilityWalFlags {
         init(flags);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static void init(String flags) {
         if (TextUtils.isEmpty(flags)) {
@@ -143,9 +137,6 @@ public class SQLiteCompatibilityWalFlags {
         sInitialized = true;
     }
 
-    /**
-     * @hide
-     */
     @VisibleForTesting
     @TestApi
     public static void reset() {

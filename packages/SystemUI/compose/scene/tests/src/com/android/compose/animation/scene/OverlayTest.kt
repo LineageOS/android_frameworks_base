@@ -49,7 +49,6 @@ import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertPositionInRootIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -65,6 +64,7 @@ import com.android.compose.animation.scene.TestOverlays.OverlayD
 import com.android.compose.animation.scene.TestScenes.SceneA
 import com.android.compose.animation.scene.UserActionResult.ShowOverlay
 import com.android.compose.animation.scene.subjects.assertThat
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 import com.android.compose.test.assertSizeIsEqualTo
 import com.android.compose.test.setContentAndCreateMainScope
 import com.android.compose.test.transition
@@ -74,6 +74,7 @@ import kotlinx.coroutines.launch
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.compose.createComposeRule
 
 @RunWith(AndroidJUnit4::class)
 class OverlayTest {
@@ -213,7 +214,11 @@ class OverlayTest {
 
     @Test
     fun movableElement() {
-        val key = MovableElementKey("MovableBar", contents = setOf(SceneA, OverlayA, OverlayB))
+        val key =
+            MovableElementKey(
+                "MovableBar",
+                contents = immutableArraySetOf(SceneA, OverlayA, OverlayB),
+            )
         val elementChildTag = "elementChildTag"
 
         fun elementChild(content: ContentKey) =
@@ -757,7 +762,7 @@ class OverlayTest {
     fun overscrollingOverlay_movableElementNotInOverlay() {
         val state = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
 
-        val key = MovableElementKey("Foo", contents = setOf(SceneA))
+        val key = MovableElementKey("Foo", contents = immutableArraySetOf(SceneA))
         val movableElementChildTag = "movableElementChildTag"
         val scope =
             rule.setContentAndCreateMainScope {

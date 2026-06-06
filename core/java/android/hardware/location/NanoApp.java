@@ -23,7 +23,8 @@ import android.util.Log;
 
 import java.util.Objects;
 
-/** A class describing nano apps.
+/**
+ * A class describing nano apps.
  * A nano app is a piece of executable code that can be
  * downloaded onto a specific architecture. These are targtted
  * for low power compute domains on a device.
@@ -34,8 +35,6 @@ import java.util.Objects;
  * @deprecated Use {@link android.hardware.location.NanoAppBinary} instead to load a nanoapp with
  *             {@link android.hardware.location.ContextHubManager#loadNanoApp(
  *             ContextHubInfo, NanoAppBinary)}.
- *
- * @hide
  */
 @SystemApi
 @Deprecated

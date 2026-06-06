@@ -59,6 +59,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"ID povezane linije"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Omejitev ID-ja povezane linije"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Preusmerjanje klicev"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Posredovanje klicev\nVedno posreduj"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Posredovanje klicev\nPri zasedenosti"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Posredovanje klicev\nPri neodgovorjenem klicu"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Posredovanje klicev\nPri nedosegljivosti"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Posredovanje klicev\nPogojno posredovanje klicev"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Čakajoči klic"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Zapora klicev"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Sprememba gesla"</string>
@@ -73,17 +78,55 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"ID klicatelja je ponastavljen na omejeno. Naslednji klic: ni omejeno"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"ID klicatelja je ponastavljen na neomejeno. Naslednji klic: omejeno"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"ID klicatelja je ponastavljen na neomejeno. Naslednji klic: ni omejeno"</string>
-    <string name="page_size_compat_apk_warning" msgid="2297836366674721648">"Ta aplikacija ni združljiva s pomnilniško stranjo velikosti 16 KB. Preverjanje usklajenosti oblike zapisa APK ni uspelo. Ta aplikacija bo delovala v načinu, združljivem z velikostjo pomnilniške strani. Za najboljšo združljivost znova prevedite aplikacijo s podporo za pomnilniško stran velikosti 16 KB. Za več informacij si oglejte &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Te knjižnice niso usklajene na 16 KB: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning" msgid="8613720928493005883">"Ta aplikacija ni združljiva s pomnilniško stranjo velikosti 16 KB. Preverjanje usklajenosti oblike zapisa ELF ni uspelo. Ta aplikacija bo delovala v načinu, združljivem z velikostjo pomnilniške strani. Za najboljšo združljivost znova prevedite aplikacijo s podporo za pomnilniško stran velikosti 16 KB. Za več informacij si oglejte &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Te knjižnice niso usklajene na 16 KB: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning" msgid="9034695801295605229">"Ta aplikacija ni združljiva s pomnilniško stranjo velikosti 16 KB. Preverjanja usklajenosti oblik zapisov APK in ELF niso uspela. Ta aplikacija bo delovala v načinu, združljivem z velikostjo pomnilniške strani. Za najboljšo združljivost znova prevedite aplikacijo s podporo za pomnilniško stran velikosti 16 KB. Za več informacij si oglejte &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Te knjižnice niso usklajene na 16 KB: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_warning_4kb" msgid="5676451039424864495">"To opozorilo je prikazano, ker je to aplikacija z možnostjo odpravljanja napak, ki je trenutno v fazi preizkušanja. Če niste njen razvijalec, to sporočite razvijalcu in ga prosite za aplikacijo, ki ne omogoča odpravljanja napak. &lt;br&gt;&lt;br&gt; Ta aplikacija ni združljiva s pomnilniško stranjo velikosti 16 KB. Preverjanje usklajenosti oblike zapisa APK ni uspelo. Upoštevajte navodila na naslovu &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Te knjižnice niso usklajene na 16 KB: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning_4kb" msgid="5005239480522831311">"To opozorilo je prikazano, ker je to aplikacija z možnostjo odpravljanja napak, ki je trenutno v fazi preizkušanja. Če niste njen razvijalec, to sporočite razvijalcu in ga prosite za aplikacijo, ki ne omogoča odpravljanja napak. &lt;br&gt;&lt;br&gt; Ta aplikacija ni združljiva s pomnilniško stranjo velikosti 16 KB. Preverjanje usklajenosti oblike zapisa ELF ni uspelo. Upoštevajte navodila na naslovu &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Te knjižnice niso usklajene na 16 KB: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning_4kb" msgid="997926487776340721">"To opozorilo je prikazano, ker je to aplikacija z možnostjo odpravljanja napak, ki je trenutno v fazi preizkušanja. Če niste njen razvijalec, to sporočite razvijalcu in ga prosite za aplikacijo, ki ne omogoča odpravljanja napak. &lt;br&gt;&lt;br&gt; Ta aplikacija ni združljiva s pomnilniško stranjo velikosti 16 KB. Preverjanja usklajenosti oblik zapisov APK in ELF niso uspela. Upoštevajte navodila na naslovu &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt;. &lt;br&gt;&lt;br&gt; Te knjižnice niso usklajene na 16 KB: &lt;br&gt;&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
+    <skip />
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"Tega ne prikaži več"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Združljivost aplikacij za Android"</string>
-    <string name="page_size_compat_elf_not_aligned" msgid="4404128993555194313">"&amp;#8226; %1$s : Segment LOAD ni usklajen&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
+    <skip />
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : Nestisnjena knjižnica ni usklajena&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_not_aligned" msgid="7140216083697701972">"&amp;#8226; %1$s : Segment LOAD in nestisnjena knjižnica nista usklajena&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
+    <skip />
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : Neznana napaka&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"Storitev ni nastavljena in omogočena."</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"Ne morete spremeniti nastavitve ID-ja klicatelja."</string>
@@ -160,6 +203,10 @@
     <string name="wfc_mode_wifi_preferred_summary" msgid="1035175836270943089">"Klic prek omrežja Wi-Fi"</string>
     <string name="wfc_mode_cellular_preferred_summary" msgid="4958965609212575619">"Klic prek mobilnega omrežja"</string>
     <string name="wfc_mode_wifi_only_summary" msgid="104951993894678665">"Samo Wi-Fi"</string>
+    <string name="adaptive_low_frequency_less_than_one_minute" msgid="8869498183646028708">"~ %s"</string>
+    <string name="adaptive_low_frequency_neg_less_than_one_minute" msgid="2590062535985417056">"~ – %s"</string>
+    <string name="elapsed_time_low_frequency_short_format_h_mm" msgid="6728141238066668781">"%1$d:%2$02d:--"</string>
+    <string name="elapsed_time_low_frequency_short_format_mm" msgid="2405181895215514414">"%1$02d:--"</string>
     <!-- no translation found for crossSimFormat_spn (9125246077491634262) -->
     <skip />
     <string name="crossSimFormat_spn_cross_sim_calling" msgid="5620807020002879057">"Pomožno klicanje prek operaterja <xliff:g id="SPN">%s</xliff:g>"</string>
@@ -280,7 +327,9 @@
     <string name="global_action_restart" msgid="4678451019561687074">"Znova zaženi"</string>
     <string name="global_action_emergency" msgid="1387617624177105088">"Klic v sili"</string>
     <string name="global_action_bug_report" msgid="5127867163044170003">"Poročilo o napakah"</string>
+    <string name="global_action_feedback" msgid="3480836834202300036">"Povratne informacije"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Končaj sejo"</string>
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"Izhod iz načina za goste"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"Posnetek"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Stanje pripravljenosti"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Poročilo o napakah"</string>
@@ -328,6 +377,7 @@
     <string name="notification_channel_accessibility_hearing_device" msgid="7816963856388758952">"Slušni pripomoček"</string>
     <string name="notification_channel_accessibility_security_policy" msgid="1727787021725251912">"Uporaba funkcij za dostopnost"</string>
     <string name="notification_channel_display" msgid="6905032605735615090">"Zaslon"</string>
+    <string name="notification_channel_parental_controls" msgid="2963963315750128538">"Starševski nadzor"</string>
     <string name="foreground_service_app_in_background" msgid="1439289699671273555">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> porablja energijo baterije"</string>
     <string name="foreground_service_apps_in_background" msgid="7340037176412387863">"Toliko aplikacij porablja energijo baterije: <xliff:g id="NUMBER">%1$d</xliff:g>"</string>
     <string name="foreground_service_tap_for_details" msgid="9078123626015586751">"Dotaknite se za prikaz podrobnosti porabe baterije in prenosa podatkov"</string>
@@ -338,8 +388,8 @@
     <string name="managed_profile_label" msgid="7316778766973512382">"Preklopi na delovni profil"</string>
     <string name="user_owner_app_label" msgid="1553595155465750298">"Preklopi na osebno aplikacijo <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="managed_profile_app_label" msgid="367401088383965725">"Preklopi na delovno aplikacijo <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="permgrouplab_contacts" msgid="4254143639307316920">"Stiki"</string>
-    <string name="permgroupdesc_contacts" msgid="9163927941244182567">"dostop do stikov"</string>
+    <string name="permgrouplab_contacts" msgid="7443702399615347952">"Stiki in računi"</string>
+    <string name="permgroupdesc_contacts" msgid="2001771388402758264">"dostop do stikov in ogled seznama računov, ki lahko shranjujejo stike, v tej napravi"</string>
     <string name="permgrouplab_location" msgid="1858277002233964394">"Lokacija"</string>
     <string name="permgroupdesc_location" msgid="1995955142118450685">"dostop do lokacije te naprave"</string>
     <string name="permgrouplab_calendar" msgid="6426860926123033230">"Koledar"</string>
@@ -372,8 +422,8 @@
     <string name="permgroupdesc_xr_eye_sensitive" msgid="6050967250223079001">"natančno sledenje premikom oči"</string>
     <string name="permgrouplab_xr_tracking" msgid="766634536453394700">"Podatki o premikih in območju"</string>
     <string name="permgroupdesc_xr_tracking" msgid="812429788288001595">"sledenje premikom oči, obraza, telesa in območje za zaznavanje"</string>
-    <string name="permgrouplab_xr_tracking_sensitive" msgid="4346975608010051186">"Natančni podatki o premikih glave in območju"</string>
-    <string name="permgroupdesc_xr_tracking_sensitive" msgid="7925014193164562556">"natančno sledenje premikom glave in območje za zaznavanje"</string>
+    <string name="permgrouplab_xr_tracking_sensitive" msgid="6574264227123545314">"Natančni podatki o premikih in okolici"</string>
+    <string name="permgroupdesc_xr_tracking_sensitive" msgid="2480835734248509848">"natančno zaznavanje okolice in sledenje premikom glave"</string>
     <string name="capability_title_canRetrieveWindowContent" msgid="7554282892101587296">"Pridobiti vsebino okna"</string>
     <string name="capability_desc_canRetrieveWindowContent" msgid="6195610527625237661">"Preverjanje vsebine okna, ki ga uporabljate."</string>
     <string name="capability_title_canRequestTouchExploration" msgid="327598364696316213">"Vklopiti raziskovanje z dotikom"</string>
@@ -550,6 +600,8 @@
     <string name="permdesc_backgroundCamera" msgid="1615291686191138250">"Ta aplikacija lahko poljubno uporablja fotoaparat za snemanje fotografij in videoposnetkov."</string>
     <string name="permlab_systemCamera" msgid="3642917457796210580">"Aplikaciji ali storitvi dovoli dostop do vgrajenih fotoaparatov za snemanje fotografij in videoposnetkov"</string>
     <string name="permdesc_systemCamera" msgid="5938360914419175986">"Ta prednostna ali sistemska aplikacija lahko z vgrajenim fotoaparatom kadar koli snema fotografije in videoposnetke. Aplikacija mora imeti omogočeno tudi dovoljenje android.permission.CAMERA"</string>
+    <string name="permlab_warmUpCamera" msgid="6135692056406854923">"Aplikaciji ali storitvi dovoli pošiljanje signala za ogrevanje v podsistem fotoaparata"</string>
+    <string name="permdesc_warmUpCamera" msgid="925343364567764736">"Ta prednostna ali sistemska aplikacija lahko v podsistem fotoaparata pošlje signal za ogrevanje mehanizma fotoaparata, kar med drugim izboljša njegovo delovanje"</string>
     <string name="permlab_cameraOpenCloseListener" msgid="5548732769068109315">"Aplikaciji ali storitvi dovoli prejemanje povratnih klicev o odpiranju ali zapiranju naprav s fotoaparati."</string>
     <string name="permdesc_cameraOpenCloseListener" msgid="2002636131008772908">"Ta aplikacija lahko prejema povratne klice, ko se odpira (s katero aplikacijo) ali zapira katera koli naprava s fotoaparatom."</string>
     <string name="permlab_cameraHeadlessSystemUser" msgid="680194666834500050">"Aplikaciji ali storitvi dovoli dostop do fotoaparata kot sistemskemu uporabniku brez grafičnega uporabniškega vmesnika."</string>
@@ -641,6 +693,12 @@
     <string name="permdesc_uwb_ranging" msgid="2519723069604307055">"Aplikaciji dovoli, da določi relativno oddaljenost med napravami UWB v bližini."</string>
     <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"komunikacija z napravami Wi‑Fi v bližini"</string>
     <string name="permdesc_nearby_wifi_devices" msgid="3054307728646332906">"Aplikaciji dovoljuje objavljanje in določanje relativnega položaja naprav Wi‑Fi v bližini ter povezovanje z njimi."</string>
+    <string name="permlab_access_local_network" msgid="3420360767259066877">"dostop do naprav v lokalnem omrežju"</string>
+    <string name="permdesc_access_local_network" msgid="6364679803386822638">"Aplikaciji omogoča dostop do naprav v lokalnem omrežju"</string>
+    <string name="permlab_use_loopback_interface" msgid="8032765172835686213">"uporaba vmesnika povratne zanke"</string>
+    <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Aplikaciji omogoča interakcijo z drugimi aplikacijami prek vmesnika povratne zanke"</string>
+    <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"vsilitev uporabe vmesnika povratne zanke"</string>
+    <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Aplikaciji omogoča interakcijo z drugimi aplikacijami prek vmesnika povratne zanke, ne da bi morala imeti druga aplikacija omogočena dovoljenja za povratno zanko"</string>
     <string name="permlab_ranging" msgid="2854543350668593390">"določanje relativne oddaljenosti med napravami v bližini"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Aplikaciji dovoli, da določi relativno oddaljenost med napravami v bližini"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Podatki o prednostni storitvi za plačevanje prek povezave NFC"</string>
@@ -685,10 +743,12 @@
     <string name="permdesc_scene_understanding_coarse" msgid="847344305502345475">"Aplikaciji omogoča zaznavanje okolice."</string>
     <string name="permlab_scene_understanding_fine" msgid="2899904960307462936">"natančno zaznavanje okolice"</string>
     <string name="permdesc_scene_understanding_fine" msgid="4848943859506977588">"Aplikaciji omogoča natančno zaznavanje okolice."</string>
-    <string name="permlab_xr_tracking_in_background" msgid="8659516810430027774">"sledenje podatkom RR v ozadju"</string>
+    <string name="permlab_xr_tracking_in_background" msgid="1714941204255185460">"dostop do podatkov razširjene resničnosti (RR) v ozadju"</string>
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Aplikaciji omogoča dostop do podatkov razširjene resničnosti (RR) v ozadju."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"zajemanje tipk"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Aplikaciji omogoča zajemanje tipk, preden lahko sistem obdela sistemske bližnjice in dejanja."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"branje domačega časovnega pasu"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Aplikaciji omogoča branje domačega časovnega pasu."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Uporaba biometrike"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Uporaba biometrike ali odklepanja s poverilnico"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Potrdite, da ste res vi"</string>
@@ -748,33 +808,48 @@
     <string name="fingerprint_icon_content_description" msgid="4741068463175388817">"Ikona prstnih odtisov"</string>
     <string name="device_unlock_notification_name" msgid="2632928999862915709">"Odklepanje naprave"</string>
     <string name="alternative_unlock_setup_notification_title" msgid="6241508547901933544">"Preizkusite drug način odklepanja"</string>
-    <string name="alternative_face_setup_notification_content" msgid="3384959224091897331">"Kadar prstni odtis ni prepoznan, npr. ko imate mokre prste, uporabite odklepanje z obrazom."</string>
+    <string name="alternative_face_setup_notification_content" product="default" msgid="3384959224091897331">"Kadar prstni odtis ni prepoznan, npr. ko imate mokre prste, uporabite odklepanje z obrazom."</string>
+    <string name="alternative_face_setup_notification_content" product="desktop" msgid="8589631194028810041">"Kadar prstni odtis ni prepoznan, npr. ko imate mokre prste, uporabite odklepanje z obrazom."</string>
     <string name="alternative_fp_setup_notification_content" msgid="7454096947415721639">"Kadar obraz ni prepoznan, npr. ko ni dovolj svetlobe, uporabite odklepanje s prstnim odtisom."</string>
-    <string name="face_recalibrate_notification_name" msgid="7311163114750748686">"Odklepanje z obrazom"</string>
-    <string name="face_recalibrate_notification_title" msgid="2524791952735579082">"Težava z odklepanjem z obrazom"</string>
+    <string name="face_recalibrate_notification_name" product="default" msgid="7311163114750748686">"Odklepanje z obrazom"</string>
+    <string name="face_recalibrate_notification_name" product="desktop" msgid="6343244778393495390">"Odklepanje z obrazom"</string>
+    <string name="face_recalibrate_notification_title" product="default" msgid="2524791952735579082">"Težava z odklepanjem z obrazom"</string>
+    <string name="face_recalibrate_notification_title" product="desktop" msgid="7502893130398903561">"Težava pri odklepanju z obrazom"</string>
     <string name="face_recalibrate_notification_content" msgid="3064513770251355594">"Dotaknite se, da izbrišete model obraza, in nato znova dodajte obraz."</string>
-    <string name="face_sensor_privacy_enabled" msgid="7407126963510598508">"Če želite uporabljati odklepanje z obrazom, v meniju »Nastavitve« &gt; »Zasebnost« vklopite možnost "<b>"Dostop do fotoaparata"</b>"."</string>
+    <string name="face_sensor_privacy_enabled" product="default" msgid="7407126963510598508">"Če želite uporabljati odklepanje z obrazom, v meniju »Nastavitve« &gt; »Zasebnost« vklopite možnost "<b>"Dostop do fotoaparata"</b>"."</string>
+    <string name="face_sensor_privacy_enabled" product="desktop" msgid="7690221855638766930">"Če želite odklepati z obrazom, v meniju »Nastavitve« &gt; »Zasebnost« vklopite možnost "<b>"Dostop do fotoaparata"</b></string>
     <string name="fingerprint_recalibrate_notification_name" msgid="1414578431898579354">"Odklepanje s prstnim odtisom"</string>
     <string name="fingerprint_recalibrate_notification_title" msgid="2406561052064558497">"Tipala prstnih odtisov ni mogoče uporabiti"</string>
     <string name="fingerprint_recalibrate_notification_content" msgid="8519935717822194943">"Obiščite ponudnika popravil."</string>
     <string name="face_acquired_insufficient" msgid="6889245852748492218">"Modela obraza ni mogoče ustvariti. Poskusite znova."</string>
     <string name="face_acquired_too_bright" msgid="8070756048978079164">"Presvetlo. Poskusite z blažjo osvetlitvijo."</string>
     <string name="face_acquired_too_dark" msgid="8539853432479385326">"Premalo svetlobe"</string>
-    <string name="face_acquired_too_close" msgid="4453646176196302462">"Telefon nekoliko odmaknite"</string>
-    <string name="face_acquired_too_far" msgid="2922278214231064859">"Bolj približajte telefon."</string>
-    <string name="face_acquired_too_high" msgid="8278815780046368576">"Telefon premaknite višje"</string>
-    <string name="face_acquired_too_low" msgid="4075391872960840081">"Telefon premaknite nižje"</string>
-    <string name="face_acquired_too_right" msgid="6245286514593540859">"Telefon premaknite v svojo levo"</string>
-    <string name="face_acquired_too_left" msgid="9201762240918405486">"Telefon premaknite v svojo desno"</string>
-    <string name="face_acquired_poor_gaze" msgid="4427153558773628020">"Glejte bolj naravnost v napravo."</string>
-    <string name="face_acquired_not_detected" msgid="1057966913397548150">"Obraz ni viden. Držite telefon v višini oči."</string>
-    <string name="face_acquired_too_much_motion" msgid="8199691445085189528">"Preveč se premikate. Držite telefon pri miru."</string>
+    <string name="face_acquired_too_close" product="default" msgid="4453646176196302462">"Telefon nekoliko odmaknite"</string>
+    <string name="face_acquired_too_close" product="desktop" msgid="7189579448504853047">"Napravo odmaknite"</string>
+    <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Bolj približajte telefon."</string>
+    <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Napravo približajte"</string>
+    <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Telefon premaknite višje"</string>
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Spustite obraz"</string>
+    <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"Telefon premaknite nižje"</string>
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"Dvignite obraz"</string>
+    <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"Telefon premaknite v svojo levo"</string>
+    <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"Napravo premaknite v levo"</string>
+    <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Telefon premaknite v svojo desno"</string>
+    <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Napravo premaknite v desno"</string>
+    <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Glejte bolj naravnost v fotoaparat"</string>
+    <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Obraz ni viden. Držite telefon v višini oči."</string>
+    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"Obraz ni viden. Napravo držite v višini oči."</string>
+    <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Preveč se premikate. Držite telefon pri miru."</string>
+    <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Preveč se premikate. Napravo držite pri miru."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Znova registrirajte svoj obraz."</string>
     <string name="face_acquired_too_different" msgid="4505278456634706967">"Obraz ni prepoznan. Poskusite znova."</string>
     <string name="face_acquired_too_similar" msgid="8882920552674125694">"Nekoliko spremenite položaj glave."</string>
-    <string name="face_acquired_pan_too_extreme" msgid="5417928604710621088">"Glejte bolj naravnost v telefon"</string>
-    <string name="face_acquired_tilt_too_extreme" msgid="5715715666540716620">"Glejte bolj naravnost v telefon"</string>
-    <string name="face_acquired_roll_too_extreme" msgid="8261939882838881194">"Glejte bolj naravnost v telefon"</string>
+    <string name="face_acquired_pan_too_extreme" product="default" msgid="5417928604710621088">"Glejte bolj naravnost v telefon"</string>
+    <string name="face_acquired_pan_too_extreme" product="desktop" msgid="821456302944137576">"Glejte bolj naravnost v napravo"</string>
+    <string name="face_acquired_tilt_too_extreme" product="default" msgid="5715715666540716620">"Glejte bolj naravnost v telefon"</string>
+    <string name="face_acquired_tilt_too_extreme" product="desktop" msgid="1119243364774233108">"Glejte bolj naravnost v napravo"</string>
+    <string name="face_acquired_roll_too_extreme" product="default" msgid="8261939882838881194">"Glejte bolj naravnost v telefon"</string>
+    <string name="face_acquired_roll_too_extreme" product="desktop" msgid="3665467581072397682">"Glejte bolj naravnost v napravo"</string>
     <string name="face_acquired_obscured" msgid="4917643294953326639">"Umaknite vse, kar vam morda zakriva obraz"</string>
     <string name="face_acquired_sensor_dirty" msgid="8968391891086721678">"Očistite vrhnji del zaslona, vključno s črno vrstico"</string>
     <!-- no translation found for face_acquired_dark_glasses_detected (5643703296620631986) -->
@@ -787,19 +862,25 @@
   <string-array name="face_acquired_vendor">
   </string-array>
     <string name="face_error_hw_not_available" msgid="5085202213036026288">"Obraza ni mogoče preveriti. Str. opr. ni na voljo."</string>
-    <string name="face_error_timeout" msgid="2598544068593889762">"Znova izvedite odklepanje z obrazom."</string>
+    <string name="face_error_timeout" product="default" msgid="2598544068593889762">"Znova izvedite odklepanje z obrazom."</string>
+    <string name="face_error_timeout" product="desktop" msgid="8136501408214657840">"Znova poskusite odkleniti z obrazom"</string>
     <string name="face_error_no_space" msgid="5649264057026021723">"Novega obraza ni mogoče shraniti. Najprej izbrišite starega."</string>
     <string name="face_error_canceled" msgid="2164434737103802131">"Dejanje z obrazom je bilo preklicano."</string>
-    <string name="face_error_user_canceled" msgid="5766472033202928373">"Odklepanje z obrazom je preklical uporabnik."</string>
+    <string name="face_error_user_canceled" product="default" msgid="5766472033202928373">"Odklepanje z obrazom je preklical uporabnik."</string>
+    <string name="face_error_user_canceled" product="desktop" msgid="8903551031462609651">"Odklepanje z obrazom je preklical uporabnik"</string>
     <string name="face_error_lockout" msgid="7864408714994529437">"Preveč poskusov. Poskusite znova pozneje."</string>
-    <string name="face_error_lockout_permanent" msgid="8533257333130473422">"Preveč poskusov. Odklepanje z obrazom ni na voljo."</string>
+    <string name="face_error_lockout_permanent" product="default" msgid="8533257333130473422">"Preveč poskusov. Odklepanje z obrazom ni na voljo."</string>
+    <string name="face_error_lockout_permanent" product="desktop" msgid="1885291877517229762">"Preveč poskusov. Odklepanje z obrazom ni na voljo."</string>
     <string name="face_error_lockout_screen_lock" msgid="5062609811636860928">"Preveč poskusov. Uporabite odklepanje zaslona s poverilnico."</string>
     <string name="face_error_unable_to_process" msgid="5723292697366130070">"Obraza ni mogoče preveriti. Poskusite znova."</string>
-    <string name="face_error_not_enrolled" msgid="1134739108536328412">"Odklepanja z obrazom niste nastavili."</string>
-    <string name="face_error_hw_not_present" msgid="7940978724978763011">"Odklepanje z obrazom ni podprto v tej napravi."</string>
+    <string name="face_error_not_enrolled" product="default" msgid="1134739108536328412">"Odklepanja z obrazom niste nastavili."</string>
+    <string name="face_error_not_enrolled" product="desktop" msgid="7350396330456504527">"Odklepanje z obrazom še ni nastavljeno"</string>
+    <string name="face_error_hw_not_present" product="default" msgid="7940978724978763011">"Odklepanje z obrazom ni podprto v tej napravi."</string>
+    <string name="face_error_hw_not_present" product="desktop" msgid="4947323392112708365">"Odklepanje z obrazom ni podprto v tej napravi"</string>
     <string name="face_error_security_update_required" msgid="5076017208528750161">"Tipalo je začasno onemogočeno."</string>
     <string name="face_name_template" msgid="3877037340223318119">"Obraz <xliff:g id="FACEID">%d</xliff:g>"</string>
-    <string name="face_app_setting_name" msgid="5854024256907828015">"Uporaba odklepanja z obrazom"</string>
+    <string name="face_app_setting_name" product="default" msgid="5854024256907828015">"Uporaba odklepanja z obrazom"</string>
+    <string name="face_app_setting_name" product="desktop" msgid="8226850671242901114">"Odklepanje z obrazom"</string>
     <string name="face_or_screen_lock_app_setting_name" msgid="1603149075605709106">"Uporaba odklepanja z obrazom ali s poverilnico"</string>
     <string name="face_dialog_default_subtitle" msgid="6620492813371195429">"Uporabite obraz, če želite nadaljevati."</string>
     <string name="face_or_screen_lock_dialog_default_subtitle" msgid="5006381531158341844">"Za nadaljevanje uporabite obraz ali odklepanje s poverilnico."</string>
@@ -821,6 +902,8 @@
     <string name="permdesc_readMediaVideo" msgid="3846400073770403528">"Aplikaciji omogoča branje videodatotek v deljeni shrambi."</string>
     <string name="permlab_readMediaImages" msgid="4057590631020986789">"branje slikovnih datotek v deljeni shrambi"</string>
     <string name="permdesc_readMediaImages" msgid="5836219373138469259">"Aplikaciji omogoča branje slikovnih datotek v deljeni shrambi."</string>
+    <string name="permlab_readMediaDocuments" msgid="5716810755602938263">"branje datotek dokumentov v deljeni shrambi"</string>
+    <string name="permdesc_readMediaDocuments" msgid="5665930210237304120">"Aplikaciji omogoča branje datotek dokumentov v deljeni shrambi."</string>
     <string name="permlab_readVisualUserSelect" msgid="5516204215354667586">"branje uporabniško izbranih slikovnih datotek in videodatotek v deljeni shrambi"</string>
     <string name="permdesc_readVisualUserSelect" msgid="8027174717714968217">"Aplikaciji omogoča branje slikovnih datotek in videodatotek, ki jih izberete v deljeni shrambi."</string>
     <string name="permlab_sdcardWrite" msgid="4863021819671416668">"spreminjanje ali brisanje vsebine skupne shrambe"</string>
@@ -1054,8 +1137,12 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Pravilno."</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Poskusi znova"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Poskusite znova"</string>
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Kliknite ali povlecite za odklepanje"</string>
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Pritisnite Enter, če želite odkleniti"</string>
+    <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Pritisnite poljubno tipko za odklepanje"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Odklenite za dostop do vseh funkcij in podatkov"</string>
-    <string name="faceunlock_multiple_failures" msgid="681991538434031708">"Presegli ste dovoljeno število poskusov odklepanja z obrazom"</string>
+    <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Presegli ste dovoljeno število poskusov odklepanja z obrazom"</string>
+    <string name="faceunlock_multiple_failures" product="desktop" msgid="5388142244463490793">"Dosegli ste največje dovoljeno število poskusov odklepanja z obrazom"</string>
     <string name="lockscreen_missing_sim_message_short" msgid="1229301273156907613">"Ni kartice SIM"</string>
     <string name="lockscreen_missing_sim_message" product="tablet" msgid="3986843848305639161">"V tabličnem računalniku ni kartice SIM."</string>
     <string name="lockscreen_missing_sim_message" product="tv" msgid="3903140876952198273">"V napravi Android TV ni kartice SIM."</string>
@@ -1109,6 +1196,7 @@
     <string name="lockscreen_access_pattern_cell_added_verbose" msgid="2931364927622563465">"Dodana <xliff:g id="CELL_INDEX">%1$s</xliff:g>. celica"</string>
     <string name="lockscreen_access_pattern_detected" msgid="3931150554035194012">"Vzorec je končan"</string>
     <string name="lockscreen_access_pattern_area" msgid="1288780416685002841">"Območje vzorca."</string>
+    <string name="lockscreen_access_pattern_cell_verbose" msgid="6670905066468035137">"Celica <xliff:g id="CELL_INDEX">%1$s</xliff:g>"</string>
     <string name="keyguard_accessibility_widget_changed" msgid="7298011259508200234">"%1$s. Pripomoček %2$d za %3$d."</string>
     <string name="keyguard_accessibility_add_widget" msgid="8245795023551343672">"Dodajanje pripomočka."</string>
     <string name="keyguard_accessibility_widget_empty_slot" msgid="544239307077644480">"Prazno"</string>
@@ -1125,7 +1213,8 @@
     <string name="keyguard_accessibility_expand_lock_area" msgid="4215280881346033434">"Razširitev območja odklepanja."</string>
     <string name="keyguard_accessibility_slide_unlock" msgid="2968195219692413046">"Odklepanje s podrsanjem."</string>
     <string name="keyguard_accessibility_pattern_unlock" msgid="8669128146589233293">"Odklepanje z vzorcem."</string>
-    <string name="keyguard_accessibility_face_unlock" msgid="4533832120787386728">"Odklepanje z obrazom"</string>
+    <string name="keyguard_accessibility_face_unlock" product="default" msgid="4533832120787386728">"Odklepanje z obrazom"</string>
+    <string name="keyguard_accessibility_face_unlock" product="desktop" msgid="6739732585954513653">"Odklenite z obrazom."</string>
     <string name="keyguard_accessibility_pin_unlock" msgid="4020864007967340068">"Odklepanje s kodo PIN."</string>
     <string name="keyguard_accessibility_sim_pin_unlock" msgid="4895939120871890557">"Odklepanje kartice SIM s kodo PIN"</string>
     <string name="keyguard_accessibility_sim_puk_unlock" msgid="3459003464041899101">"Odklepanje kartice SIM s kodo PUK"</string>
@@ -1250,7 +1339,6 @@
     <string name="input_method_nav_back_button_desc" msgid="3655838793765691787">"Nazaj"</string>
     <string name="input_method_ime_switch_button_desc" msgid="2736542240252198501">"Preklop načina vnosa"</string>
     <string name="input_method_ime_switch_long_click_action_desc" msgid="3161942124116646998">"Odpiranje izbirnika načina vnosa"</string>
-    <string name="input_method_switcher_settings_button" msgid="5609835654697108485">"Nastavitve"</string>
     <string name="low_internal_storage_view_title" msgid="9024241779284783414">"Prostor za shranjevanje bo pošel"</string>
     <string name="low_internal_storage_view_text" msgid="8172166728369697835">"Nekatere sistemske funkcije morda ne delujejo"</string>
     <string name="low_internal_storage_view_text_no_boot" msgid="7368968163411251788">"V shrambi ni dovolj prostora za sistem. Sprostite 250 MB prostora in znova zaženite napravo."</string>
@@ -1275,6 +1363,7 @@
     <string name="whichApplicationLabel" msgid="7852182961472531728">"Izvedba dejanja"</string>
     <string name="whichViewApplication" msgid="5733194231473132945">"Odpiranje z aplikacijo"</string>
     <string name="whichViewApplicationNamed" msgid="415164730629690105">"Odpiranje z aplikacijo %1$s"</string>
+    <string name="open_app_name" msgid="6114096770130122912">"Odpri aplikacijo <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="whichViewApplicationLabel" msgid="7367556735684742409">"Odpiranje"</string>
     <string name="whichOpenHostLinksWith" msgid="7645631470199397485">"Odpiranje povezav <xliff:g id="HOST">%1$s</xliff:g> z aplikacijo"</string>
     <string name="whichOpenLinksWith" msgid="1120936181362907258">"Odpiranje povezav z"</string>
@@ -1441,6 +1530,9 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Dotaknite se za nastavitev"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Časovni pas se je spremenil"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Zdaj ste v časovnem pasu <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Sprememba ure"</string>
+    <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Ura je bila prestavljena naprej za toliko časa: <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Zdaj za vas velja <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Ura je bila prestavljena nazaj za toliko časa: <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g>. Zdaj za vas velja <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Nastavi uro"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Nastavi datum"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Nastavi"</string>
@@ -1480,14 +1572,20 @@
     <string name="usb_contaminant_detected_message" msgid="7346100585390795743">"Vrata USB so samodejno onemogočena. Dotaknite se, če želite izvedeti več."</string>
     <string name="usb_contaminant_not_detected_title" msgid="2651167729563264053">"Vrata USB so varna za uporabo"</string>
     <string name="usb_contaminant_not_detected_message" msgid="892863190942660462">"Telefon ne zaznava več tekočine ali umazanije."</string>
+    <string name="usb_authorization_notify_on_screenlock_title" msgid="4219670768084927681">"Nova naprava USB je povezana"</string>
+    <string name="usb_authorization_notify_on_screenlock_message" msgid="3391658768099414499">"Prijavite se, če želite zaupati tej napravi USB in jo začeti uporabljati."</string>
+    <string name="usb_authorization_notify_on_screenlock_message_multiple" msgid="1722575755931059980">"Prijavite se, če želite zaupati tem napravam USB in jih začeti uporabljati."</string>
+    <string name="usb_authorization_notify_finish_logging_in_title" msgid="3417036506115006412">"Nova naprava USB je povezana"</string>
+    <string name="usb_authorization_notify_finish_logging_in_message" msgid="7996802340128367690">"Če želite tej napravi USB v celoti zaupati, se prijavite v <xliff:g id="NUM_SECONDS">%1$d</xliff:g> sekundah. Če tega ne storite, boste morali povezavo prekiniti in znova vzpostaviti."</string>
+    <string name="usb_authorization_notify_finish_logging_in_title_multiple" msgid="3184839817149193434">"Nove naprave USB so povezane"</string>
+    <string name="usb_authorization_notify_finish_logging_in_message_multiple" msgid="6745916608298736853">"Če želite tem napravam USB v celoti zaupati, se prijavite v <xliff:g id="NUM_SECONDS">%1$d</xliff:g> sekundah. Če tega ne storite, boste morali povezavo z njimi prekiniti in znova vzpostaviti."</string>
+    <string name="notification_channel_usb_authorization" msgid="7567851967410736399">"Pooblastitev naprav USB"</string>
     <string name="taking_remote_bugreport_notification_title" msgid="1582531382166919850">"Zajemanje poročila o napakah …"</string>
     <string name="share_remote_bugreport_notification_title" msgid="6708897723753334999">"Želite poslati poročilo o napakah?"</string>
     <string name="sharing_remote_bugreport_notification_title" msgid="3077385149217638550">"Pošiljanje poročila o napakah …"</string>
     <string name="share_remote_bugreport_notification_message_finished" msgid="7325635795739260135">"Skrbnik je zahteval poročilo o napakah za pomoč pri odpravljanju napak v tej napravi. Aplikacije in podatki bodo morda deljeni."</string>
     <string name="share_remote_bugreport_action" msgid="7630880678785123682">"DELJENJE"</string>
     <string name="decline_remote_bugreport_action" msgid="4040894777519784346">"NE SPREJMEM"</string>
-    <string name="select_input_method" msgid="3971267998568587025">"Izberite način vnosa"</string>
-    <string name="input_method_language_settings" msgid="8069089418056819437">"Jezikovne nastavitve"</string>
     <string name="select_keyboard_layout_notification_title" msgid="5823199895322205589">"Konfiguriranje naprave <xliff:g id="DEVICE_NAME">%s</xliff:g>"</string>
     <string name="select_multiple_keyboards_layout_notification_title" msgid="6999491025126641938">"Konfiguriranje fizičnih tipkovnic"</string>
     <string name="select_keyboard_layout_notification_message" msgid="8835158247369158154">"Dotaknite se, če želite izbrati jezik in postavitev."</string>
@@ -1623,6 +1721,9 @@
     <string name="gpsNotifMessage" msgid="7346649122793758032">"Zahtevala oseba <xliff:g id="NAME">%1$s</xliff:g> (<xliff:g id="SERVICE">%2$s</xliff:g>)"</string>
     <string name="gpsVerifYes" msgid="3719843080744112940">"Da"</string>
     <string name="gpsVerifNo" msgid="1671201856091564741">"Ne"</string>
+    <string name="emergency_location_notification_title" msgid="917557758257778958">"Lokacija je deljena zaradi nujnega primera"</string>
+    <string name="emergency_location_notification_message" msgid="1877038822515882885">"Reševalne službe so od operaterja prejele vašo lokacijo"</string>
+    <string name="emergency_location_notification_learn_more" msgid="8718634939217070481">"Več o tem"</string>
     <string name="sync_too_many_deletes" msgid="6999440774578705300">"Omejitev brisanja je presežena"</string>
     <string name="sync_too_many_deletes_desc" msgid="7409327940303504440">"Št. izbrisanih elementov za <xliff:g id="TYPE_OF_SYNC">%2$s</xliff:g> v računu <xliff:g id="ACCOUNT_NAME">%3$s</xliff:g>: <xliff:g id="NUMBER_OF_DELETED_ITEMS">%1$d</xliff:g>. Kaj želite narediti?"</string>
     <string name="sync_really_delete" msgid="5657871730315579051">"Izbris elementov"</string>
@@ -1793,8 +1894,8 @@
     <string name="accessibility_shortcut_single_service_warning" msgid="6363127705112844257">"Če za nekaj sekund pridržite obe tipki za glasnost, boste vklopili storitev <xliff:g id="SERVICE">%1$s</xliff:g>, ki je funkcija dostopnosti. To lahko spremeni način delovanja naprave.\n\nTo bližnjico lahko v meniju »Nastavitve« &gt; »Funkcije dostopnosti« spremenite, da bo uporabljena za drugo funkcijo."</string>
     <string name="accessibility_shortcut_on" msgid="5463618449556111344">"Vklopi"</string>
     <string name="accessibility_shortcut_off" msgid="3651336255403648739">"Ne vklopi"</string>
-    <string name="accessibility_shortcut_menu_item_status_on" msgid="6608392117189732543">"VKLOPLJENO"</string>
-    <string name="accessibility_shortcut_menu_item_status_off" msgid="5531598275559472393">"IZKLOPLJ."</string>
+    <string name="accessibility_shortcut_menu_item_status_on" msgid="6162756705754654002">"Vklopljeno"</string>
+    <string name="accessibility_shortcut_menu_item_status_off" msgid="6274512913017713543">"Izklopljeno"</string>
     <string name="accessibility_enable_service_title" msgid="3931558336268541484">"Ali storitvi <xliff:g id="SERVICE">%1$s</xliff:g> dovolite popoln nadzor nad svojo napravo?"</string>
     <string name="accessibility_service_warning_description" msgid="291674995220940133">"Popoln nadzor je ustrezen za aplikacije, ki vam pomagajo pri dostopnosti, vendar ne za večino aplikacij."</string>
     <string name="accessibility_service_screen_control_title" msgid="190017412626919776">"Ogledovanje in upravljanje zaslona"</string>
@@ -1808,6 +1909,12 @@
     <string name="accessibility_select_shortcut_menu_title" msgid="6002726538854613272">"Če želite začeti uporabljati funkcijo, se je dotaknite:"</string>
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"Izberite funkcije, ki jih želite uporabljati z gumbom za dostopnost"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"Izberite funkcije, ki jih želite uporabljati z bližnjico gumbov za glasnost"</string>
+    <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"gumb za dostopnost"</string>
+    <string name="accessibility_shortcut_label_volume_keys" msgid="5642990791242136231">"gumba za glasnost"</string>
+    <string name="accessibility_shortcut_label_gesture" msgid="7987298674836890931">"poteza"</string>
+    <string name="accessibility_shortcut_label_quick_settings" msgid="6851280333772213611">"hitre nastavitve"</string>
+    <string name="accessibility_shortcut_label_triple_tap" msgid="9058975959054454796">"trikratni dotik"</string>
+    <string name="accessibility_shortcut_label_top_row_key" msgid="1488840908672437180">"tipke za dostopnost"</string>
     <string name="accessibility_uncheck_legacy_item_warning" msgid="8047830891064817447">"Storitev <xliff:g id="SERVICE_NAME">%s</xliff:g> je izklopljena"</string>
     <string name="edit_accessibility_shortcut_menu_button" msgid="8885752738733772935">"Uredi bližnjice"</string>
     <string name="done_accessibility_shortcut_menu_button" msgid="3668407723770815708">"Končano"</string>
@@ -1819,7 +1926,10 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"Zelo zatemnjen zaslon"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"Slušni pripomočki"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Samodejni klik (na podlagi časa mirovanja)"</string>
+    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Prezrtje hitrih zaporednih pritiskov tipk"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Tipke za miško"</string>
+    <string name="sticky_keys_feature_name" msgid="323974774323834008">"Zaklepanje tipk"</string>
+    <string name="slow_keys_feature_name" msgid="6745468238017597743">"Počasne tipke"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Brez povezave"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Povezano"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"Aktivno"</string>
@@ -1841,7 +1951,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Preklopi"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Nastavitve"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Preklapljanje na uporabnika <xliff:g id="NAME">%1$s</xliff:g> …"</string>
-    <string name="user_logging_out_message" msgid="7216437629179710359">"Odjavljanje uporabnika <xliff:g id="NAME">%1$s</xliff:g> …"</string>
+    <string name="user_logging_out_message" msgid="2968888364742643174">"Odjava …"</string>
     <string name="owner_name" msgid="8713560351570795743">"Lastnik"</string>
     <string name="guest_name" msgid="8502103277839834324">"Gost"</string>
     <string name="headless_system_user_name" msgid="1849150903255530049">"Sistemski uporabnik"</string>
@@ -1979,6 +2089,7 @@
     <string name="managed_profile_label_badge_3" msgid="6882151970556391957">"3. službeni <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="clone_profile_label_badge" msgid="1871997694718793964">"Klon aplikacije <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="private_profile_label_badge" msgid="1712086003787839183">"Zasebni <xliff:g id="LABEL">%1$s</xliff:g>"</string>
+    <string name="hsu_label_badge" msgid="1357272000281944932">"Sistem – <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="lock_to_app_unlock_pin" msgid="3890940811866290782">"Zahtevaj PIN pred odpenjanjem"</string>
     <string name="lock_to_app_unlock_pattern" msgid="2694204070499712503">"Pred odpenjanjem vprašaj za vzorec za odklepanje"</string>
     <string name="lock_to_app_unlock_password" msgid="9126722403506560473">"Pred odpenjanjem vprašaj za geslo"</string>
@@ -1986,8 +2097,8 @@
     <string name="package_updated_device_owner" msgid="7770195449213776218">"Posodobil skrbnik.\nV nastavitvah si oglejte odobrena dovoljenja"</string>
     <string name="package_deleted_device_owner" msgid="2292335928930293023">"Izbrisal skrbnik"</string>
     <string name="confirm_battery_saver" msgid="5247976246208245754">"V redu"</string>
-    <string name="battery_saver_description_with_learn_more" msgid="5444908404021316250">"Funkcija varčevanja z energijo baterije vklopi temno temo ter omeji ali izklopi dejavnost v ozadju, nekatere vizualne učinke, določene funkcije in nekatere omrežne povezave."</string>
-    <string name="battery_saver_description" msgid="8518809702138617167">"Funkcija varčevanja z energijo baterije vklopi temno temo ter omeji ali izklopi dejavnost v ozadju, nekatere vizualne učinke, določene funkcije in nekatere omrežne povezave."</string>
+    <string name="battery_saver_description_with_learn_more" msgid="8969945879044849461">"Funkcija varčevanja z energijo baterije vklopi temno temo ter omeji ali izklopi dejavnost v ozadju, nekatere vizualne učinke, določene funkcije in nekatere omrežne povezave."</string>
+    <string name="battery_saver_description" msgid="2820475140307374570">"Funkcija varčevanja z energijo baterije vklopi temno temo ter omeji ali izklopi dejavnost v ozadju, nekatere vizualne učinke, določene funkcije in nekatere omrežne povezave."</string>
     <string name="data_saver_description" msgid="4995164271550590517">"Zaradi zmanjševanja prenesene količine podatkov funkcija varčevanja s podatki nekaterim aplikacijam preprečuje, da bi v ozadju pošiljale ali prejemale podatke. Aplikacija, ki jo trenutno uporabljate, lahko dostopa do podatkov, vendar to morda počne manj pogosto. To na primer pomeni, da se slike ne prikažejo, dokler se jih ne dotaknete."</string>
     <string name="data_saver_enable_title" msgid="7080620065745260137">"Vklop varčevanja s podatki?"</string>
     <string name="data_saver_enable_button" msgid="4399405762586419726">"Vklopi"</string>
@@ -2049,12 +2160,12 @@
     <string name="maximize_button_text" msgid="4258922519914732645">"Maksimiziraj"</string>
     <string name="close_button_text" msgid="10603510034455258">"Zapri"</string>
     <string name="notification_messaging_title_template" msgid="772857526770251989">"<xliff:g id="CONVERSATION_TITLE">%1$s</xliff:g>: <xliff:g id="SENDER_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for notification_metric_label_unit (309618413505128451) -->
-    <skip />
-    <!-- no translation found for notification_metric_label_unit_separator (5631839566551764472) -->
-    <skip />
-    <!-- no translation found for notification_metric_label_separator (8416027475779515033) -->
-    <skip />
+    <string name="notification_metric_label_unit" msgid="309618413505128451">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g> (<xliff:g id="METRIC_UNIT">%2$s</xliff:g>)"</string>
+    <string name="notification_metric_label_unit_separator" msgid="5631839566551764472">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g> (<xliff:g id="METRIC_UNIT">%2$s</xliff:g>):"</string>
+    <string name="notification_metric_label_separator" msgid="8416027475779515033">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g>:"</string>
+    <string name="notification_history_metric_subtext" msgid="7408216222655116821">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g>: <xliff:g id="METRIC_VALUE">%2$s</xliff:g>"</string>
+    <string name="notification_metric_running_timer" msgid="1096459900744921213">"Aktiven časovnik"</string>
+    <string name="notification_metric_running_stopwatch" msgid="8039546029949295377">"Aktivna štoparica"</string>
     <string name="call_notification_answer_action" msgid="5999246836247132937">"Sprejmi"</string>
     <string name="call_notification_answer_video_action" msgid="2086030940195382249">"Video"</string>
     <string name="call_notification_decline_action" msgid="3700345945214000726">"Zavrni"</string>
@@ -2087,15 +2198,49 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"Aplikacija <xliff:g id="APP_NAME_0">%1$s</xliff:g> trenutno ni na voljo. To upravlja aplikacija <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Več o tem"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Prekliči začasno zaustavitev aplikacije"</string>
+    <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Dodaj zaklepanje zaslona"</string>
+    <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Način zaklepanja zaslona je lahko koda PIN, vzorec ali geslo. Uporabljali ga boste za odklepanje naprave in dostop do zaklenjenih aplikacij."</string>
+    <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Najprej dodajte zaklepanje zaslona"</string>
+    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je zaklenjena"</string>
+    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"Aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g> ni mogoče zakleniti"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"Zaklepanje aplikacije je odstranjeno"</string>
+    <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Zaklepanje aplikacije bo dodano za aplikacijo <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Zaklepanje aplikacije bo odstranjeno za aplikacijo <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Ta aplikacija je zaščitena z zaklepanjem aplikacije"</string>
+    <string name="locked_app_external_display_message" msgid="5483884799685545338">"Če želite dostopati do aplikacije na tem zaslonu, najprej v drugi napravi potrdite svojo identiteto"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Želite vklopiti zaklepanje aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
+    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"Zaradi vaše varnosti lahko do te aplikacije dostopate samo vi z naslednjim: %1$s ali %2$s"</string>
+    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"Zaradi vaše varnosti lahko do te aplikacije dostopate samo vi z naslednjim: %1$s"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Z zaklepanjem aplikacije"</string>
+    <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Vsebina obvestil bo skrita"</string>
+    <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Pripomočki in bližnjice bodo odstranjeni"</string>
+    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"Agenti in storitve z umetno inteligenco, ki ste jim dovolili dostop do aplikacije %1$s, bodo še vedno lahko dostopali do njenih podatkov"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Dodajanje zaklepanja aplikacije"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Odklepanje z obrazom"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Odklepanje z obrazom"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"Odklepanje s prstnim odtisom"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"Odklepanje s prstnim odtisom, odklepanje z obrazom"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"Odklepanje s prstnim odtisom, odklepanje z obrazom"</string>
+    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"geslo"</string>
+    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"vzorec"</string>
+    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"kodo PIN"</string>
+    <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Fotografije bodo morda še vedno prikazane v drugih aplikacijah"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Aplikacije z dostopom do fotografij"</string>
+    <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Datoteke bodo morda še vedno prikazane v drugih aplikacijah"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Aplikacije z dostopom do datotek"</string>
+    <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Prikaži vse"</string>
+    <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Naprej"</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Želite znova aktivirati delovne aplikacije?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Znova aktiviraj"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Nujni primer"</string>
     <string name="set_up_screen_lock_title" msgid="8346083801616474030">"Nastavitev zaklepanja zaslona"</string>
-    <string name="set_up_screen_lock_action_label" msgid="2687634803649209367">"Nastavite zaklepanje zaslona"</string>
-    <string name="private_space_set_up_screen_lock_message" msgid="1109956797005149814">"Če želite uporabljati zasebni prostor, v tej napravi nastavite zaklepanje zaslona"</string>
-    <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"Če želite izbrisati zasebni prostor, v tej napravi nastavite zaklepanje zaslona"</string>
+    <string name="set_up_screen_lock_action_label" msgid="2687634803649209367">"Nastavi zaklepanje zaslona"</string>
+    <string name="private_space_set_up_screen_lock_message" msgid="1109956797005149814">"Če želite uporabljati zasebni prostor, v tej napravi nastavite zaklepanje zaslona."</string>
+    <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"Če želite izbrisati zasebni prostor, v tej napravi nastavite zaklepanje zaslona."</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"Aplikacija ni na voljo"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> trenutno ni na voljo."</string>
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je blokirala to vsebino na podlagi pravilnika"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"Ta vsebina je blokirana na podlagi pravilnika"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"»<xliff:g id="ACTIVITY">%1$s</xliff:g>« ni na voljo"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"Zahteva za dovoljenje je bila prezrta"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"Fotoaparat ni na voljo"</string>
@@ -2165,13 +2310,21 @@
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Ni predlogov za samodejno izpolnjevanje"</string>
     <string name="autofill_picker_some_suggestions" msgid="5560549696296202701">"{count,plural, =1{En predlog za samodejno izpolnjevanje}one{# predlog za samodejno izpolnjevanje}two{# predloga za samodejno izpolnjevanje}few{# predlogi za samodejno izpolnjevanje}other{# predlogov za samodejno izpolnjevanje}}"</string>
     <string name="autofill_save_title" msgid="7719802414283739775">"Želite shraniti v aplikacijo "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_expressive" msgid="2665408870424848558">"Shranite podatke v "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_type" msgid="3002460014579799605">"Želite shraniti element <xliff:g id="TYPE">%1$s</xliff:g> v aplikacijo "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_with_type_expressive" msgid="6063660551496235255">"Shranite element <xliff:g id="TYPE">%1$s</xliff:g> v aplikacijo "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_2types" msgid="3783270967447869241">"Želite shraniti elementa <xliff:g id="TYPE_0">%1$s</xliff:g> in <xliff:g id="TYPE_1">%2$s</xliff:g> v aplikacijo "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_with_2types_expressive" msgid="2996687022212666293">"Shranite elementa <xliff:g id="TYPE_0">%1$s</xliff:g> in <xliff:g id="TYPE_1">%2$s</xliff:g> v aplikacijo "<b>" <xliff:g id="LABEL">%3$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_3types" msgid="6598228952100102578">"Želite shraniti elemente <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> in <xliff:g id="TYPE_2">%3$s</xliff:g> v aplikacijo "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_with_3types_expressive" msgid="3301676215501214049">"Shranite elemente <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> in <xliff:g id="TYPE_2">%3$s</xliff:g> v aplikacijo "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b></string>
     <string name="autofill_update_title" msgid="3630695947047069136">"Želite posodobiti v aplikaciji "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_update_title_expressive" msgid="7660582214109012920">"Posodobite podatke v aplikaciji "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b></string>
     <string name="autofill_update_title_with_type" msgid="5264152633488495704">"Želite posodobiti element <xliff:g id="TYPE">%1$s</xliff:g> v aplikaciji "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_update_title_with_type_expressive" msgid="6162413585161767846">"Posodobite element <xliff:g id="TYPE">%1$s</xliff:g> v aplikaciji "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b></string>
     <string name="autofill_update_title_with_2types" msgid="1797514386321086273">"Želite posodobiti elementa <xliff:g id="TYPE_0">%1$s</xliff:g> in <xliff:g id="TYPE_1">%2$s</xliff:g> v aplikaciji "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_update_title_with_2types_expressive" msgid="1911825941498393471">"Posodobite elementa <xliff:g id="TYPE_0">%1$s</xliff:g> in <xliff:g id="TYPE_1">%2$s</xliff:g> v aplikaciji "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b></string>
     <string name="autofill_update_title_with_3types" msgid="8285767070604652626">"Želite posodobiti te elemente v "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>": <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> in <xliff:g id="TYPE_2">%3$s</xliff:g>?"</string>
+    <string name="autofill_update_title_with_3types_expressive" msgid="6040725201378429027">"Posodobite te elemente v aplikaciji "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>": <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> in <xliff:g id="TYPE_2">%3$s</xliff:g>"</string>
     <string name="autofill_save_yes" msgid="8035743017382012850">"Shrani"</string>
     <string name="autofill_save_no" msgid="9212826374207023544">"Ne, hvala"</string>
     <string name="autofill_save_notnow" msgid="2853932672029024195">"Ne zdaj"</string>
@@ -2229,12 +2382,12 @@
     <string name="notification_feedback_indicator_silenced" msgid="3799442124723177262">"To obvestilo je bilo uvrščeno nižje – med obvestila brez zvoka. Dotaknite se, če želite poslati povratne informacije."</string>
     <string name="notification_feedback_indicator_promoted" msgid="9030204303764698640">"To obvestilo je bilo uvrščeno višje. Dotaknite se, če želite poslati povratne informacije."</string>
     <string name="notification_feedback_indicator_demoted" msgid="8880309924296450875">"To obvestilo je bilo uvrščeno nižje. Dotaknite se, če želite poslati povratne informacije."</string>
-    <string name="nas_upgrade_notification_title" msgid="8436359459300146555">"Pametna obvestila"</string>
-    <string name="nas_upgrade_notification_content" msgid="5157550369837103337">"Predlagana dejanja in odgovore zdaj zagotavljajo pametna obvestila. Prilagodljiva obvestila Android niso več podprta."</string>
+    <string name="nas_upgrade_notification_title" msgid="8436359459300146555">"Izboljšana obvestila"</string>
+    <string name="nas_upgrade_notification_content" msgid="5157550369837103337">"Predlagana dejanja in odgovore zdaj zagotavljajo izboljšana obvestila. Prilagodljiva obvestila Android niso več podprta."</string>
     <string name="nas_upgrade_notification_enable_action" msgid="3046406808378726874">"V redu"</string>
     <string name="nas_upgrade_notification_disable_action" msgid="3794833210043497982">"Izklopi"</string>
     <string name="nas_upgrade_notification_learn_more_action" msgid="7011130656195423947">"Več o tem"</string>
-    <string name="nas_upgrade_notification_learn_more_content" msgid="3735480566983530650">"Pametna obvestila so v Androidu 12 zamenjala prilagodljiva obvestila Android. Ta funkcija prikazuje predlagana dejanja in odgovore ter organizira vaša obvestila.\n\nPametna obvestila lahko preberejo vso vsebino obvestil, vključno z osebnimi podatki, kot so imena in sporočila stikov. Ta funkcija lahko tudi opusti obvestila ali se odziva nanje (npr. sprejema telefonske klice in upravlja način Ne moti)."</string>
+    <string name="nas_upgrade_notification_learn_more_content" msgid="3735480566983530650">"Izboljšana obvestila so v Androidu 12 zamenjala prilagodljiva obvestila Android. Ta funkcija prikazuje predlagana dejanja in odgovore ter organizira vaša obvestila.\n\nIzboljšana obvestila lahko preberejo vso vsebino obvestil, vključno z osebnimi podatki, kot so imena in sporočila stikov. Ta funkcija lahko tudi opusti obvestila ali se odziva nanje (npr. sprejema telefonske klice in upravlja način Ne moti)."</string>
     <string name="dynamic_mode_notification_channel_name" msgid="2986926422100223328">"Rutinsko informativno obvestilo o načinu delovanja"</string>
     <string name="dynamic_mode_notification_title" msgid="1388718452788985481">"Varčevanje z energijo baterije je vklopljeno"</string>
     <string name="dynamic_mode_notification_summary" msgid="1639031262484979689">"Manjša poraba energije baterije za podaljšanje časa delovanja baterije"</string>
@@ -2365,8 +2518,8 @@
     <string name="PERSOSUBSTATE_SIM_IMPI_ENTRY" msgid="7043865376145617024">"Koda PIN za odklepanje IMPI"</string>
     <string name="PERSOSUBSTATE_SIM_NS_SP_ENTRY" msgid="6144227308185112176">"Koda PIN za odklepanje podnabora omrežja za ponudnika storitev"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_IN_PROGRESS" msgid="4233355366318061180">"Zahtevanje odklepanja omrežja kartice SIM …"</string>
-    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_IN_PROGRESS" msgid="6742563947637715645">"Zahtevanje odklepanja podnabora omrežja kartice SIM …"</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_IN_PROGRESS" msgid="2033399698172403560">"Zahtevanje odklepanja kartice SIM za ponudnika storitev …"</string>
+    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_IN_PROGRESS" msgid="2917242135129860371">"Zahtevanje odklepanja podnabora omrežja kartice SIM …"</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_IN_PROGRESS" msgid="4435641041692795695">"Zahtevanje odklepanja kartice SIM za ponudnika storitev …"</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_IN_PROGRESS" msgid="4795977251920732254">"Zahtevanje odklepanja kartice SIM za podjetje …"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_IN_PROGRESS" msgid="1090425878157254446">"Zahtevanje odklepanja s kodo PUK …"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_PUK_IN_PROGRESS" msgid="6476898876518094438">"Zahtevanje odklepanja s kodo PUK …"</string>
@@ -2392,15 +2545,15 @@
     <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_PUK_IN_PROGRESS" msgid="2695678959963807782">"Zahtevanje odklepanja s kodo PUK …"</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_PUK_IN_PROGRESS" msgid="1230605365926493599">"Zahtevanje odklepanja s kodo PUK …"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_ERROR" msgid="1924844017037151535">"Zahteva za odklepanje omrežja kartice SIM ni uspela."</string>
-    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_ERROR" msgid="3372797822292089708">"Zahteva za odklepanje podnabora omrežja kartice SIM ni uspela."</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_ERROR" msgid="1878443146720411381">"Zahteva za odklepanje kartice SIM za ponudnika storitev ni uspela."</string>
+    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_ERROR" msgid="7136658591279283417">"Zahteva za odklepanje podnabora omrežja kartice SIM ni uspela."</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_ERROR" msgid="8344463467085504202">"Zahteva za odklepanje kartice SIM za ponudnika storitev ni uspela."</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_ERROR" msgid="7664778312218023192">"Zahteva za odklepanje kartice SIM za podjetje ni uspela."</string>
     <string name="PERSOSUBSTATE_SIM_SIM_ERROR" msgid="2472944311643350302">"Zahteva za odklepanje kartice SIM ni uspela."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK1_ERROR" msgid="828089694480999120">"Zahteva za odklepanje omrežja1 kartice RUIM ni uspela."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK2_ERROR" msgid="17619001007092511">"Zahteva za odklepanje omrežja2 kartice RUIM ni uspela."</string>
     <string name="PERSOSUBSTATE_RUIM_HRPD_ERROR" msgid="807214229604353614">"Zahteva za odklepanje omrežja HRPD kartice RUIM ni uspela."</string>
     <string name="PERSOSUBSTATE_RUIM_CORPORATE_ERROR" msgid="8644184447744175747">"Zahteva za odklepanje kartice RUIM za podjetje ni uspela."</string>
-    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_ERROR" msgid="3801002648649640407">"Zahteva za odklepanje kartice RUIM za ponudnika storitev ni uspela."</string>
+    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_ERROR" msgid="1882547895012628428">"Zahteva za odklepanje kartice RUIM za ponudnika storitev ni uspela."</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_ERROR" msgid="707397021218680753">"Zahteva za odklepanje kartice RUIM ni uspela."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_ERROR" msgid="894358680773257820">"Odklepanje s kodo PUK ni uspelo."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_PUK_ERROR" msgid="352466878146726991">"Odklepanje s kodo PUK ni uspelo."</string>
@@ -2420,13 +2573,13 @@
     <string name="PERSOSUBSTATE_SIM_NS_SP_ERROR" msgid="1890493954453456758">"Zahteva za odklepanje podnabora omrežja za ponudnika storitev ni uspela."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUCCESS" msgid="4886243367747126325">"Odklepanje omrežja kartice SIM je uspelo."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_SUCCESS" msgid="4053809277733513987">"Odklepanje podnabora omrežja kartice SIM je uspelo."</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_SUCCESS" msgid="8249342930499801740">"Odklepanje kartice SIM za ponudnika storitev je uspelo."</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_SUCCESS" msgid="6233653087159353652">"Odklepanje kartice SIM za ponudnika storitev je uspelo."</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_SUCCESS" msgid="2339794542560381270">"Odklepanje kartice SIM za podjetje je uspelo."</string>
     <string name="PERSOSUBSTATE_SIM_SIM_SUCCESS" msgid="6975608174152828954">"Odklepanje kartice SIM je uspelo."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK1_SUCCESS" msgid="2846699261330463192">"Odklepanje omrežja1 kartice RUIM je uspelo."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK2_SUCCESS" msgid="5335414726057102801">"Odklepanje omrežja2 kartice RUIM je uspelo."</string>
     <string name="PERSOSUBSTATE_RUIM_HRPD_SUCCESS" msgid="8868100318474971969">"Odklepanje omrežja HRPD kartice RUIM je uspelo."</string>
-    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_SUCCESS" msgid="6020936629725666932">"Zahteva za odklepanje kartice RUIM za ponudnika storitev je uspela."</string>
+    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_SUCCESS" msgid="6724555357287036238">"Odklepanje kartice RUIM za ponudnika storitev je uspelo."</string>
     <string name="PERSOSUBSTATE_RUIM_CORPORATE_SUCCESS" msgid="6944873647584595489">"Odklepanje kartice RUIM za podjetje je uspelo."</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_SUCCESS" msgid="2526483514124121988">"Odklepanje kartice RUIM je uspelo."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_SUCCESS" msgid="7662200333621664621">"Odklepanje s kodo PUK je uspelo."</string>
@@ -2518,6 +2671,8 @@
     <string name="accessibility_label_clone_profile" msgid="7579118375042398784">"Klon"</string>
     <string name="accessibility_label_communal_profile" msgid="1437173163111334791">"Skupno"</string>
     <string name="private_space_biometric_prompt_title" msgid="5777592909271728154">"Zasebni prostor"</string>
+    <string name="app_locked_new_notification" msgid="4409730436247596215">"Novo obvestilo"</string>
+    <string name="app_locked_notification_message" msgid="4576179600328065280">"Novo sporočilo"</string>
     <string name="redacted_notification_message" msgid="1520587845842228816">"Občutljiva vsebina obvestila je bila skrita"</string>
     <string name="redacted_notification_action_title" msgid="6942924973335920935"></string>
     <string name="screen_not_shared_sensitive_content" msgid="7058419185079565001">"Pri deljenju zaslona je vsebina aplikacije skrita zaradi varnosti"</string>
@@ -2557,13 +2712,16 @@
     <string name="satellite_messaging_unsupported_default_sms_app_notification_summary" msgid="17084124893763593">"Če želite pošiljati satelitska sporočila, nastavite Google Sporočila kot privzeto aplikacijo za sporočanje"</string>
     <string name="satellite_messaging_location_disabled_notification_title" msgid="7270641894250928494">"Satelitska sporočila niso na voljo"</string>
     <string name="satellite_messaging_location_disabled_notification_summary" msgid="1450824950686221810">"Če želite preveriti, ali so satelitska sporočila na voljo v tej državi ali regiji, vklopite nastavitve lokacije"</string>
+    <string name="satellite_indicator" msgid="6846063647532086110">"SAT"</string>
     <string name="fingerprint_dangling_notification_title" msgid="7362075195588639989">"Vnovična nastavitev odklepanja s prstnim odtisom"</string>
     <string name="fingerprint_dangling_notification_msg_1" msgid="5851784577768803510">"Odtisa »<xliff:g id="FINGERPRINT">%s</xliff:g>« ni več mogoče prepoznati."</string>
     <string name="fingerprint_dangling_notification_msg_2" msgid="7925203589860744456">"Odtisov »<xliff:g id="FINGERPRINT_0">%1$s</xliff:g>« in »<xliff:g id="FINGERPRINT_1">%2$s</xliff:g>« ni več mogoče prepoznati."</string>
     <string name="fingerprint_dangling_notification_msg_all_deleted_1" msgid="1824812666549916586">"Odtisa »<xliff:g id="FINGERPRINT">%s</xliff:g>« ni več mogoče prepoznati. Znova nastavite odklepanje s prstnim odtisom."</string>
     <string name="fingerprint_dangling_notification_msg_all_deleted_2" msgid="5974657382960155099">"Odtisov »<xliff:g id="FINGERPRINT_0">%1$s</xliff:g>« in »<xliff:g id="FINGERPRINT_1">%2$s</xliff:g>« ni več mogoče prepoznati. Znova nastavite odklepanje s prstnim odtisom."</string>
-    <string name="face_dangling_notification_title" msgid="947852541060975473">"Vnovična nastavitev odklepanja z obrazom"</string>
-    <string name="face_dangling_notification_msg" msgid="746235263598985384">"Vašega modela obraza ni več mogoče prepoznati. Znova nastavite odklepanje z obrazom."</string>
+    <string name="face_dangling_notification_title" product="default" msgid="947852541060975473">"Vnovična nastavitev odklepanja z obrazom"</string>
+    <string name="face_dangling_notification_title" product="desktop" msgid="4632690536207343589">"Vnovična nastavitev odklepanja z obrazom"</string>
+    <string name="face_dangling_notification_msg" product="default" msgid="746235263598985384">"Vašega modela obraza ni več mogoče prepoznati. Znova nastavite odklepanje z obrazom."</string>
+    <string name="face_dangling_notification_msg" product="desktop" msgid="5982979430103820891">"Vašega modela obraza ni več mogoče prepoznati. Znova nastavite odklepanje z obrazom."</string>
     <string name="biometric_dangling_notification_action_set_up" msgid="8246885009807817961">"Nastavi"</string>
     <string name="biometric_dangling_notification_action_not_now" msgid="8095249216864443491">"Ne zdaj"</string>
     <string name="bg_user_sound_notification_title_alarm" msgid="5251678483393143527">"Alarm za uporabnika <xliff:g id="USER_NAME">%s</xliff:g>"</string>
@@ -2582,27 +2740,38 @@
     <string name="keyboard_shortcut_group_applications" msgid="3010389163951364798">"Aplikacije"</string>
     <string name="fingerprint_loe_notification_msg" msgid="3927447270148854546">"Vaših prstnih odtisov ni več mogoče prepoznati. Znova nastavite odklepanje s prstnim odtisom."</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_app_title" msgid="285421860627714333">"Varnost in zasebnost"</string>
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_replug_notification_title (3711633462195368964) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_notification_title (2426356396215833585) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_replug_notification_text (3936428118409384816) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_data_notification_text (8392199274984083972) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_charge_notification_text (6563939109526112446) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_charge_data_notification_text (411509882563364946) -->
-    <skip />
+    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_title" msgid="3711633462195368964">"Odklenite zaslon in znova vzpostavite povezavo USB"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_notification_title" msgid="2426356396215833585">"Odklenite zaslon, če želite vzpostaviti povezavo USB"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_text" msgid="3936428118409384816">"Za vzpostavitev povezave USB pri uporabi dodatne zaščite mora biti zaslon odklenjen"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_data_notification_text" msgid="8392199274984083972">"Za vzpostavitev povezave USB pri uporabi dodatne zaščite mora biti zaslon odklenjen"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_notification_text" msgid="6563939109526112446">"Za hitrejše polnjenje pri uporabi dodatne zaščite mora biti zaslon odklenjen"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_data_notification_text" msgid="411509882563364946">"Za hitrejše polnjenje ali vzpostavitev povezave USB pri uporabi dodatne zaščite mora biti zaslon odklenjen"</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_silence_action_text" msgid="5495539757631669634">"Utišaj"</string>
     <string name="usb_apm_usb_notification_silenced_title" msgid="5114203793430169863">"Obvestila so utišana"</string>
-    <!-- no translation found for usb_apm_usb_notification_silenced_text (8394777105856033342) -->
-    <skip />
+    <string name="usb_apm_usb_notification_silenced_text" msgid="8394777105856033342">"Obvestil dodatne zaščite o USB-ju ne boste prejeli, dokler naprave ne zaženete znova"</string>
     <string name="usb_apm_usb_suspicious_activity_notification_title" msgid="3461195995882871461">"Sumljiva dejavnost USB"</string>
-    <!-- no translation found for usb_apm_usb_suspicious_activity_notification_text (5772698072220844779) -->
-    <skip />
+    <string name="usb_apm_usb_suspicious_activity_notification_text" msgid="5772698072220844779">"Podatkovni signal USB je bil onemogočen"</string>
     <string name="fingerprint_frr_notification_title" msgid="3668331918920659093">"Imate težave z odklepanjem s prstnim odtisom?"</string>
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Dotaknite se, če si želite ogledati nasvete za izboljšanje izkušnje odklepanja"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Brez utripanja"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Pridržite gumb za vklop, da izklopite televizor"</string>
+    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Starš je izvedel posodobitev"</string>
+    <string name="supervision_blocked_app_content" msgid="4125452996088641559">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je za zdaj odstranjena"</string>
+    <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je zdaj na voljo"</string>
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Aplikacija je začasno zaustavljena"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Dosežena je omejitev časa uporabe aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g>. Ta časovna omejitev je del omejitev uporabe aplikacij in se bo jutri začela znova."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Prikaži omejitve uporabe aplikacij"</string>
+    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Predvajanje v drugih napravah"</string>
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"razdelilnik z možnostjo vlečenja"</string>
+    <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Svetlosti ni mogoče prilagoditi, ker jo nadzoruje aplikacija na vrhu"</string>
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Sinhronizacija v načinu za letalo"</string>
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Način za letalo"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Način za letalo se bo zdaj sinhroniziral v telefonu in uri.\n\nNastavitve sinhronizacije načina lahko upravljate v nastavitvah ure in telefona."</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Upravljanje nastavitev"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Sinhroniziranje načina Ne moti"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Ne moti"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Sinhronizirano iz naprave v bližini"</string>
+    <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Kopirano v sinhronizirane naprave"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"Prilepljeno iz aplikacije <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"Aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> je prilepila iz aplikacije <xliff:g id="DEVICE_NAME">%2$s</xliff:g>"</string>
 </resources>

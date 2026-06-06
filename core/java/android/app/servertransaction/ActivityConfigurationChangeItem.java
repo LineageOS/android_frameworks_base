@@ -21,6 +21,7 @@ import static android.view.Display.INVALID_DISPLAY;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -36,9 +37,8 @@ import java.util.Objects;
 
 /**
  * Activity configuration changed callback.
- *
- * @hide
  */
+@Hide
 public class ActivityConfigurationChangeItem extends ActivityTransactionItem {
 
     @NonNull
@@ -46,20 +46,28 @@ public class ActivityConfigurationChangeItem extends ActivityTransactionItem {
 
     @NonNull
     private final ActivityWindowInfo mActivityWindowInfo;
+    private final int mDisplayId;
 
     public ActivityConfigurationChangeItem(@NonNull IBinder activityToken,
-            @NonNull Configuration config, @NonNull ActivityWindowInfo activityWindowInfo) {
+            @NonNull Configuration config, @NonNull ActivityWindowInfo activityWindowInfo,
+            int displayId) {
         super(activityToken);
         mConfiguration = new Configuration(config);
         mActivityWindowInfo = new ActivityWindowInfo(activityWindowInfo);
+        mDisplayId = displayId;
     }
 
     @Override
     public void preExecute(@NonNull ClientTransactionHandler client) {
-        CompatibilityInfo.applyOverrideIfNeeded(mConfiguration);
+        CompatibilityInfo.applyOverrideIfNeeded(mConfiguration, mDisplayId);
         // Notify the client of an upcoming change in the token configuration. This ensures that
         // batches of config change items only process the newest configuration.
-        client.updatePendingActivityConfiguration(getActivityToken(), mConfiguration);
+        if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+            client.updatePendingActivityConfiguration(getActivityToken(), mConfiguration);
+        } else {
+            client.updatePendingActivityConfiguration(
+                    getActivityToken(), mConfiguration, mActivityWindowInfo, INVALID_DISPLAY);
+        }
     }
 
     @Override
@@ -67,8 +75,12 @@ public class ActivityConfigurationChangeItem extends ActivityTransactionItem {
             @NonNull PendingTransactionActions pendingActions) {
         // TODO(lifecycler): detect if PIP or multi-window mode changed and report it here.
         Trace.traceBegin(TRACE_TAG_ACTIVITY_MANAGER, "activityConfigChanged");
-        client.handleActivityConfigurationChanged(r, mConfiguration, INVALID_DISPLAY,
-                mActivityWindowInfo);
+        if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+            client.handleActivityConfigurationChanged(r, mConfiguration, INVALID_DISPLAY,
+                    mActivityWindowInfo);
+        } else {
+            client.handleActivityConfigurationChanged(r);
+        }
         Trace.traceEnd(TRACE_TAG_ACTIVITY_MANAGER);
     }
 
@@ -80,6 +92,7 @@ public class ActivityConfigurationChangeItem extends ActivityTransactionItem {
         super.writeToParcel(dest, flags);
         dest.writeTypedObject(mConfiguration, flags);
         dest.writeTypedObject(mActivityWindowInfo, flags);
+        dest.writeInt(mDisplayId);
     }
 
     /** Reads from Parcel. */
@@ -87,6 +100,7 @@ public class ActivityConfigurationChangeItem extends ActivityTransactionItem {
         super(in);
         mConfiguration = requireNonNull(in.readTypedObject(Configuration.CREATOR));
         mActivityWindowInfo = requireNonNull(in.readTypedObject(ActivityWindowInfo.CREATOR));
+        mDisplayId = in.readInt();
     }
 
     public static final @NonNull Creator<ActivityConfigurationChangeItem> CREATOR =
@@ -110,7 +124,8 @@ public class ActivityConfigurationChangeItem extends ActivityTransactionItem {
         }
         final ActivityConfigurationChangeItem other = (ActivityConfigurationChangeItem) o;
         return Objects.equals(mConfiguration, other.mConfiguration)
-                && Objects.equals(mActivityWindowInfo, other.mActivityWindowInfo);
+                && Objects.equals(mActivityWindowInfo, other.mActivityWindowInfo)
+                && mDisplayId == other.mDisplayId;
     }
 
     @Override
@@ -119,6 +134,7 @@ public class ActivityConfigurationChangeItem extends ActivityTransactionItem {
         result = 31 * result + super.hashCode();
         result = 31 * result + Objects.hashCode(mConfiguration);
         result = 31 * result + Objects.hashCode(mActivityWindowInfo);
+        result = 31 * result + mDisplayId;
         return result;
     }
 
@@ -126,6 +142,7 @@ public class ActivityConfigurationChangeItem extends ActivityTransactionItem {
     public String toString() {
         return "ActivityConfigurationChange{" + super.toString()
                 + ",config=" + mConfiguration
-                + ",activityWindowInfo=" + mActivityWindowInfo + "}";
+                + ",activityWindowInfo=" + mActivityWindowInfo
+                + ",displayId=" + mDisplayId + "}";
     }
 }

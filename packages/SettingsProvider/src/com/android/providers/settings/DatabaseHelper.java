@@ -16,6 +16,9 @@
 
 package com.android.providers.settings;
 
+import static android.os.UserHandle.USER_SYSTEM;
+
+import android.annotation.UserIdInt;
 import android.content.Context;
 import android.content.res.Resources;
 import android.database.Cursor;
@@ -30,6 +33,7 @@ import android.os.Build;
 import android.os.Environment;
 import android.os.SystemProperties;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.provider.Settings.Global;
 import android.provider.Settings.Secure;
@@ -62,7 +66,7 @@ import java.util.Set;
  * @deprecated The implementation is frozen.  Do not add any new code to this class!
  */
 @Deprecated
-class DatabaseHelper extends SQLiteOpenHelper {
+final class DatabaseHelper extends SQLiteOpenHelper {
     private static final String TAG = "SettingsProvider";
     private static final String DATABASE_NAME = "settings.db";
 
@@ -72,8 +76,8 @@ class DatabaseHelper extends SQLiteOpenHelper {
     // settings.
     private static final int DATABASE_VERSION = 118;
 
-    private Context mContext;
-    private int mUserHandle;
+    private final Context mContext;
+    private final @UserIdInt int mUserId;
 
     private static final HashSet<String> mValidTables = new HashSet<>();
 
@@ -95,15 +99,14 @@ class DatabaseHelper extends SQLiteOpenHelper {
         mValidTables.add("android_metadata");
     }
 
-    static String dbNameForUser(final int userHandle) {
-        // The owner gets the unadorned db name;
-        if (userHandle == UserHandle.USER_SYSTEM) {
+    static String dbNameForUser(@UserIdInt int userId) {
+        // The system user gets the unadorned db name;
+        if (userId == USER_SYSTEM) {
             return DATABASE_NAME;
         } else {
             // Place the database in the user-specific data tree so that it's
             // cleaned up automatically when the user is deleted.
-            File databaseFile = new File(
-                    Environment.getUserSystemDirectory(userHandle), DATABASE_NAME);
+            File databaseFile = new File(Environment.getUserSystemDirectory(userId), DATABASE_NAME);
             // If databaseFile doesn't exist, database can be kept in memory. It's safe because the
             // database will be migrated and disposed of immediately after onCreate finishes
             if (!databaseFile.exists()) {
@@ -114,10 +117,15 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-    public DatabaseHelper(Context context, int userHandle) {
-        super(context, dbNameForUser(userHandle), null, DATABASE_VERSION);
-        mContext = context;
-        mUserHandle = userHandle;
+    DatabaseHelper(Context context, @UserIdInt int userId) {
+        super(context, dbNameForUser(userId), null, DATABASE_VERSION);
+        if (Flags.loadConfigResourcesFromUserContext() && userId != context.getUserId()) {
+            Log.d(TAG, "DatabaseHelper: creating context for user " + userId);
+            mContext = context.createContextAsUser(UserHandle.of(userId), /* flags= */ 0);
+        } else {
+            mContext = context;
+        }
+        mUserId = userId;
     }
 
     public static boolean isValidTable(String name) {
@@ -188,7 +196,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         createSecureTable(db);
 
         // Only create the global table for the singleton 'owner/system' user
-        if (mUserHandle == UserHandle.USER_SYSTEM) {
+        if (mUserId == USER_SYSTEM) {
             createGlobalTable(db);
         }
 
@@ -763,7 +771,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
             upgradeVersion = 57;
         }
 
-        /************* The following are Honeycomb changes ************/
+        /* ************ The following are Honeycomb changes *********** */
 
         if (upgradeVersion == 57) {
             /*
@@ -868,7 +876,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
             upgradeVersion = 65;
         }
 
-        /************* The following are Ice Cream Sandwich changes ************/
+        /* ************ The following are Ice Cream Sandwich changes *********** */
 
         if (upgradeVersion == 65) {
             /*
@@ -1037,7 +1045,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
             upgradeVersion = 76;
         }
 
-        /************* The following are Jelly Bean changes ************/
+        /* ************ The following are Jelly Bean changes *********** */
 
         if (upgradeVersion == 76) {
             // Removed VIBRATE_IN_SILENT setting
@@ -1142,7 +1150,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
 
         if (upgradeVersion == 82) {
             // Move to per-user settings dbs
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
 
                 db.beginTransaction();
                 SQLiteStatement stmt = null;
@@ -1192,7 +1200,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion == 84) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 SQLiteStatement stmt = null;
                 try {
@@ -1217,7 +1225,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion == 85) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 try {
                     // Fix up the migration, ignoring already-migrated elements, to snap up to
@@ -1234,7 +1242,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion == 86) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 try {
                     String[] settingsToMove = {
@@ -1252,7 +1260,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion == 87) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 try {
                     String[] settingsToMove = {
@@ -1271,7 +1279,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion == 88) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 try {
                     String[] settingsToMove = {
@@ -1316,7 +1324,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion == 89) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 try {
                     String[] prefixesToMove = {
@@ -1336,7 +1344,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion == 90) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 try {
                     String[] systemToGlobal = {
@@ -1368,7 +1376,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion == 91) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 try {
                     // Move ringer mode from system to global settings
@@ -1388,7 +1396,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
             try {
                 stmt = db.compileStatement("INSERT OR IGNORE INTO secure(name,value)"
                         + " VALUES(?,?);");
-                if (mUserHandle == UserHandle.USER_SYSTEM) {
+                if (mUserId == USER_SYSTEM) {
                     // consider existing primary users to have made it through user setup
                     // if the globally-scoped device-provisioned bit is set
                     // (indicating they already made it through setup as primary)
@@ -1409,7 +1417,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
 
         if (upgradeVersion == 93) {
             // Redo this step, since somehow it didn't work the first time for some users
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 try {
                     // Migrate now-global settings
@@ -1434,7 +1442,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion == 95) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 try {
                     String[] settingsToMove = { Settings.Global.BUGREPORT_IN_POWER_MENU };
@@ -1453,7 +1461,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion == 97) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 SQLiteStatement stmt = null;
                 try {
@@ -1482,7 +1490,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
 
         if (upgradeVersion == 100) {
             // note: LOCK_SCREEN_SHOW_NOTIFICATIONS now handled in version 106
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 SQLiteStatement stmt = null;
                 try {
@@ -1500,7 +1508,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion == 101) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 SQLiteStatement stmt = null;
                 try {
@@ -1522,7 +1530,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
             try {
                 // The INSTALL_NON_MARKET_APPS setting is becoming per-user rather
                 // than device-global.
-                if (mUserHandle == UserHandle.USER_SYSTEM) {
+                if (mUserId == USER_SYSTEM) {
                     // In the owner user, the global table exists so we can migrate the
                     // entry from there to the secure table, preserving its value.
                     String[] globalToSecure = {
@@ -1575,7 +1583,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
                         + " VALUES(?,?);");
                 loadIntegerSetting(stmt, Settings.Secure.LOCK_SCREEN_SHOW_NOTIFICATIONS,
                         R.integer.def_lock_screen_show_notifications);
-                if (mUserHandle == UserHandle.USER_SYSTEM) {
+                if (mUserId == USER_SYSTEM) {
                     final int oldShow = getIntValueFromTable(db,
                             TABLE_GLOBAL, Settings.Secure.LOCK_SCREEN_SHOW_NOTIFICATIONS, -1);
                     if (oldShow >= 0) {
@@ -1597,7 +1605,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
 
         if (upgradeVersion < 107) {
             // Add trusted sound setting
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 SQLiteStatement stmt = null;
                 try {
@@ -1672,7 +1680,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
 
         if (upgradeVersion < 111) {
             // reset ringer mode, so it doesn't force zen mode to follow
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 SQLiteStatement stmt = null;
                 try {
@@ -1689,7 +1697,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (upgradeVersion < 112) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 // When device name was added, we went with Manufacturer + Model, device name should
                 // actually be Model only.
                 // Update device name to Model if it wasn't modified by user.
@@ -1730,7 +1738,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         // We skipped 114 to handle a merge conflict with the introduction of theater mode.
 
         if (upgradeVersion < 115) {
-            if (mUserHandle == UserHandle.USER_SYSTEM) {
+            if (mUserId == USER_SYSTEM) {
                 db.beginTransaction();
                 SQLiteStatement stmt = null;
                 try {
@@ -1915,7 +1923,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
                     lpu.setLockCredential(
                             LockscreenCredential.createPattern(cellPattern),
                             LockscreenCredential.createNone(),
-                            UserHandle.USER_SYSTEM);
+                            USER_SYSTEM);
                 } catch (IllegalArgumentException e) {
                     // Don't want corrupted lock pattern to hang the reboot process
                 }
@@ -1968,23 +1976,6 @@ class DatabaseHelper extends SQLiteOpenHelper {
                     + " VALUES(?,?);");
             loadSetting(stmt, Settings.System.VIBRATE_ON, vibrateSetting);
         } finally {
-            if (stmt != null)
-                stmt.close();
-        }
-    }
-
-    private void upgradeScreenTimeout(SQLiteDatabase db) {
-        // Change screen timeout to current default
-        db.beginTransaction();
-        SQLiteStatement stmt = null;
-        try {
-            stmt = db.compileStatement("INSERT OR REPLACE INTO system(name,value)"
-                    + " VALUES(?,?);");
-            loadIntegerSetting(stmt, Settings.System.SCREEN_OFF_TIMEOUT,
-                    R.integer.def_screen_off_timeout);
-            db.setTransactionSuccessful();
-        } finally {
-            db.endTransaction();
             if (stmt != null)
                 stmt.close();
         }
@@ -2086,7 +2077,7 @@ class DatabaseHelper extends SQLiteOpenHelper {
         loadSystemSettings(db);
         loadSecureSettings(db);
         // The global table only exists for the 'owner/system' user
-        if (mUserHandle == UserHandle.USER_SYSTEM) {
+        if (mUserId == USER_SYSTEM) {
             loadGlobalSettings(db);
         }
     }
@@ -2099,8 +2090,15 @@ class DatabaseHelper extends SQLiteOpenHelper {
 
             loadBooleanSetting(stmt, Settings.System.DIM_SCREEN,
                     R.bool.def_dim_screen);
-            loadIntegerSetting(stmt, Settings.System.SCREEN_OFF_TIMEOUT,
-                    R.integer.def_screen_off_timeout);
+            // TODO(b/513026723): Temporary fallback for the HSUM login screen timeout.
+            // Remove once we resolve the framework race condition preventing system-user overlays.
+            if (mUserId == USER_SYSTEM && UserManager.isHeadlessSystemUserMode()) {
+                loadIntegerSetting(stmt, Settings.System.SCREEN_OFF_TIMEOUT,
+                        R.integer.def_hsu_screen_off_timeout);
+            } else {
+                loadIntegerSetting(stmt, Settings.System.SCREEN_OFF_TIMEOUT,
+                        R.integer.def_screen_off_timeout);
+            }
 
             // Set default cdma DTMF type
             loadSetting(stmt, Settings.System.DTMF_TONE_TYPE_WHEN_DIALING, 0);
@@ -2452,7 +2450,10 @@ class DatabaseHelper extends SQLiteOpenHelper {
 
             // Set default lid/cover behaviour according to legacy device config
             final int defaultLidBehavior;
-            if (res.getBoolean(com.android.internal.R.bool.config_lidControlsSleep)) {
+            if (SystemProperties.get("ro.boot.hardware").equals("android-desktop")) {
+                // WindowManagerFuncs.LID_BEHAVIOR_NONE
+                defaultLidBehavior = 0;
+            } else if (res.getBoolean(com.android.internal.R.bool.config_lidControlsSleep)) {
                 // WindowManagerFuncs.LID_BEHAVIOR_SLEEP
                 defaultLidBehavior = 1;
             } else if (res.getBoolean(com.android.internal.R.bool.config_lidControlsScreenLock)) {

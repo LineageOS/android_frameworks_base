@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -27,9 +28,8 @@ import java.util.Set;
 
 /**
  * Class for marshalling keypair grantees for a given KeyChain key via Binder.
- *
- * @hide
  */
+@Hide
 public class ParcelableGranteeMap implements Parcelable {
 
     private final Map<Integer, Set<String>> mPackagesByUid;

@@ -16,12 +16,11 @@
 
 package android.companion.virtual.camera;
 
-import android.annotation.FlaggedApi;
+
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
-import android.companion.virtualdevice.flags.Flags;
 import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CaptureRequest;
@@ -37,7 +36,6 @@ import java.util.function.ObjLongConsumer;
  * from the framework and the camera system.
  *
  * @see VirtualCameraConfig.Builder#setVirtualCameraCallback(Executor, VirtualCameraCallback)
- * @hide
  */
 @SystemApi
 public interface VirtualCameraCallback {
@@ -53,7 +51,6 @@ public interface VirtualCameraCallback {
      * {@link CameraCaptureSession.StateCallback#onConfigured(CameraCaptureSession)}
      * is called.
      */
-    @FlaggedApi(Flags.FLAG_VIRTUAL_CAMERA_ON_OPEN)
     default void onOpenCamera() {}
 
     /**
@@ -64,7 +61,7 @@ public interface VirtualCameraCallback {
      * @param virtualCameraSessionConfig The virtual camera session configuration with the session
      *      parameters provided by the app in association with the requested capture session.
      * @param captureResultConsumer The consumer interface through which the virtual camera
-     *      owner can pass {@link android.hardware.camera2.CaptureResult}s for each timestamp of
+     *      owner can pass {@link CaptureResult}s for each timestamp of
      *      the streams associated with this session. The timestamp must match the timestamp of the
      *      buffer posted on the corresponding {@link Surface}. This is {@code null} if the per
      *      frame metadata is not enabled in the {@link VirtualCameraConfig} of the virtual camera.
@@ -72,7 +69,6 @@ public interface VirtualCameraCallback {
      * @see VirtualCameraConfig.Builder#setPerFrameCameraMetadataEnabled(boolean)
      * @see CameraCaptureSession
      */
-    @FlaggedApi(Flags.FLAG_VIRTUAL_CAMERA_METADATA)
     default void onConfigureSession(
             @NonNull VirtualCameraSessionConfig virtualCameraSessionConfig,
             @Nullable ObjLongConsumer<CaptureResult> captureResultConsumer) {}
@@ -83,6 +79,10 @@ public interface VirtualCameraCallback {
      * <p>
      * This corresponds to the client calling
      * {@link android.hardware.camera2.CameraDevice#createCaptureSession(SessionConfiguration)}
+     * <p>
+     * The {@code streamId} corresponds to the index at which the stream was added when calling
+     * {@link VirtualCameraConfig.Builder#addStreamConfig(int, int, int, int)} (e.g. first added
+     * stream has id 0, second added stream has id 1, etc.).
      *
      * @param streamId The id of the configured stream
      * @param surface The surface to write data into for this stream
@@ -137,7 +137,6 @@ public interface VirtualCameraCallback {
      * @see VirtualCameraConfig.Builder#setPerFrameCameraMetadataEnabled(boolean)
      * @see #onProcessCaptureRequest(int, long)
      */
-    @FlaggedApi(Flags.FLAG_VIRTUAL_CAMERA_METADATA)
     default void onProcessCaptureRequest(int streamId, long frameId,
             @Nullable CaptureRequest captureRequest) {}
 

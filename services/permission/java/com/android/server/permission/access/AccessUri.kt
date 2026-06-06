@@ -64,11 +64,11 @@ data class DevicePermissionUri(val permissionName: String, val deviceId: Int) : 
     }
 }
 
-data class AppFunctionAccessUri(val targetUid: Int) : AccessUri(SCHEME) {
+data class AppInteractionAccessUri(val targetUid: Int) : AccessUri(SCHEME) {
     override fun toString(): String = "$scheme:///$targetUid"
 
     companion object {
-        const val SCHEME = "app-id-app-function-permission"
+        const val SCHEME = "app-id-app-interaction-permission"
     }
 }
 

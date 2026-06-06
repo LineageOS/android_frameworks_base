@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -155,8 +156,8 @@ public final class LocaleList implements Parcelable {
     /**
      * Find the intersection between this LocaleList and another
      * @return an array of the Locales in both LocaleLists
-     * {@hide}
      */
+    @Hide
     @NonNull
     public Locale[] getIntersection(@NonNull LocaleList other) {
         List<Locale> intersection = new ArrayList<>();
@@ -228,9 +229,8 @@ public final class LocaleList implements Parcelable {
     /**
      * Constructs a locale list, with the topLocale moved to the front if it already is
      * in otherLocales, or added to the front if it isn't.
-     *
-     * {@hide}
      */
+    @Hide
     public LocaleList(@NonNull Locale topLocale, LocaleList otherLocales) {
         if (topLocale == null) {
             throw new NullPointerException("topLocale is null");
@@ -337,8 +337,8 @@ public final class LocaleList implements Parcelable {
 
     /**
      * Returns true if locale is a pseudo-locale, false otherwise.
-     * {@hide}
      */
+    @Hide
     public static boolean isPseudoLocale(Locale locale) {
         return LOCALE_EN_XA.equals(locale) || LOCALE_AR_XB.equals(locale);
     }
@@ -457,9 +457,7 @@ public final class LocaleList implements Parcelable {
                 false /* assume English is not supported */);
     }
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public int getFirstMatchIndex(String[] supportedLocales) {
         return computeFirstMatchIndex(Arrays.asList(supportedLocales),
                 false /* assume English is not supported */);
@@ -467,24 +465,20 @@ public final class LocaleList implements Parcelable {
 
     /**
      * Same as getFirstMatch(), but with English assumed to be supported, even if it's not.
-     * {@hide}
      */
+    @Hide
     @Nullable
     public Locale getFirstMatchWithEnglishSupported(String[] supportedLocales) {
         return computeFirstMatch(Arrays.asList(supportedLocales),
                 true /* assume English is supported */);
     }
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public int getFirstMatchIndexWithEnglishSupported(Collection<String> supportedLocales) {
         return computeFirstMatchIndex(supportedLocales, true /* assume English is supported */);
     }
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public int getFirstMatchIndexWithEnglishSupported(String[] supportedLocales) {
         return getFirstMatchIndexWithEnglishSupported(Arrays.asList(supportedLocales));
     }
@@ -492,8 +486,8 @@ public final class LocaleList implements Parcelable {
     /**
      * Returns true if the collection of locale tags only contains empty locales and pseudolocales.
      * Assumes that there is no repetition in the input.
-     * {@hide}
      */
+    @Hide
     public static boolean isPseudoLocalesOnly(@Nullable String[] supportedLocales) {
         if (supportedLocales == null) {
             return true;
@@ -590,9 +584,8 @@ public final class LocaleList implements Parcelable {
      * such uses, the default locale list would always come from the user preferences, but the
      * default locale may have been chosen to be a locale other than the first locale in the locale
      * list (based on the locales the app supports).
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static void setDefault(@NonNull @Size(min=1) LocaleList locales, int localeIndex) {
         if (locales == null) {

@@ -117,7 +117,11 @@ public class NetworkWatchlistService extends INetworkWatchlistManager.Stub {
         mHandlerThread.start();
         mNetworkWatchlistHandler = new WatchlistLoggingHandler(mContext,
                 mHandlerThread.getLooper());
-        mNetworkWatchlistHandler.reportWatchlistIfNecessary();
+        boolean reportOnBoot = mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_watchlistReportOnBoot);
+        if (reportOnBoot) {
+            mNetworkWatchlistHandler.reportWatchlistIfNecessary();
+        }
     }
 
     // For testing only

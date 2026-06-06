@@ -20,6 +20,8 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static junit.framework.Assert.fail;
 
+import static org.junit.Assume.assumeTrue;
+
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -35,6 +37,7 @@ import androidx.test.uiautomator.UiDevice;
 
 import com.android.frameworks.coretests.aidl.ICmdCallback;
 import com.android.frameworks.coretests.aidl.ICmdReceiver;
+import com.android.internal.os.KernelCpuThreadReader;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -56,7 +59,7 @@ public class CpuPowerStatsCollectorValidationTest {
     private static final String TEST_PKG = "com.android.coretests.apps.bstatstestapp";
     private static final String TEST_ACTIVITY = TEST_PKG + ".TestActivity";
     private static final String EXTRA_KEY_CMD_RECEIVER = "cmd_receiver";
-    private static final int START_ACTIVITY_TIMEOUT_MS = 5000;
+    private static final int START_ACTIVITY_TIMEOUT_MS = 10000;
 
     private Context mContext;
     private UiDevice mUiDevice;
@@ -72,6 +75,8 @@ public class CpuPowerStatsCollectorValidationTest {
 
     @Test
     public void totalTimeInPowerBrackets() throws Exception {
+        assumeTrue(KernelCpuThreadReader.isTimeInStateSupported());
+
         dumpCpuStats();     // For the side effect of capturing the baseline.
 
         doSomeWork();

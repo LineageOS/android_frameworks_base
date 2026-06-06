@@ -23,6 +23,7 @@ import android.service.notification.StatusBarNotification;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels;
 import com.android.systemui.statusbar.notification.collection.notifcollection.NotifLifetimeExtender;
 import com.android.systemui.statusbar.notification.icon.IconPack;
 import com.android.systemui.statusbar.notification.people.PeopleNotificationIdentifier;
@@ -138,10 +139,10 @@ public interface EntryAdapter {
     @Nullable
     NotificationListenerService.Ranking getRanking();
 
+    @Deprecated
     void endLifetimeExtension(
             @Nullable NotifLifetimeExtender.OnEndLifetimeExtensionCallback callback,
             @NonNull NotifLifetimeExtender extender);
-
 
     void onImportanceChanged();
 
@@ -166,13 +167,20 @@ public interface EntryAdapter {
 
     boolean isBlockable();
 
+    boolean isEligibleForAnimatedBackground();
+
     boolean canDragAndDrop();
 
     boolean isBubble();
 
     @Nullable String getStyle();
 
+    @Nullable
+    default PromotedNotificationContentModels getPromotedContentModel() { return null; }
+
     int getSectionBucket();
+
+    int getLoggingBucket();
 
     boolean isAmbient();
 
@@ -252,5 +260,10 @@ public interface EntryAdapter {
      * Returns the bundle type of this entry if it is a bundle.
      */
     int getBundleType();
+
+    /**
+     * Returns whether there is a NotificationRule that is affecting this notification's behavior.
+     */
+    boolean hasMatchingRule();
 }
 

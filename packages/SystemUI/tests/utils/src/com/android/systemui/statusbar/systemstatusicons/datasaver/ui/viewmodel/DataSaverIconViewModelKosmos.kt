@@ -16,14 +16,14 @@
 
 package com.android.systemui.statusbar.systemstatusicons.datasaver.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.policy.domain.interactor.dataSaverStatusInteractor
 
-val Kosmos.dataSaverIconViewModelFactory: DataSaverIconViewModel.Factory by
+val Kosmos.dataSaverIconViewModel: DataSaverIconViewModel by
     Kosmos.Fixture {
-        object : DataSaverIconViewModel.Factory {
-            override fun create(context: Context): DataSaverIconViewModel =
-                DataSaverIconViewModel(context, dataSaverStatusInteractor)
-        }
+        DataSaverIconViewModel(context = testableContext, interactor = dataSaverStatusInteractor)
+            .apply { activateIn(testScope) }
     }

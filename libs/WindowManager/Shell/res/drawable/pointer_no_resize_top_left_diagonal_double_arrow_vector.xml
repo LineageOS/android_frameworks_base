@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~ Copyright 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+  <path
+      android:strokeWidth="1"
+      android:pathData="M3.978,8.899C3.662,7.733 4.729,6.666 5.895,6.982L9.305,7.905C10.465,8.219 10.856,9.672 10.005,10.523L9.781,10.746L13.04,14.004L13.263,13.782C14.113,12.932 15.564,13.321 15.879,14.481H15.88L16.803,17.891C17.119,19.057 16.051,20.125 14.885,19.809L11.475,18.885C10.315,18.571 9.925,17.12 10.775,16.269L11.002,16.042L7.743,12.784L7.519,13.009C6.668,13.86 5.215,13.469 4.9,12.309L3.978,8.899Z"
+      android:fillColor="?androidprv:attr/pointerIconVectorFill"
+      android:strokeColor="?androidprv:attr/pointerIconVectorStroke"/>
+  <path
+      android:pathData="M16.695,7.008m-4.187,0a4.187,4.187 0,1 1,8.375 0a4.187,4.187 0,1 1,-8.375 0"
+      android:strokeWidth="1.04683"
+      android:fillColor="?androidprv:attr/pointerIconVectorStroke"
+      android:strokeColor="?androidprv:attr/pointerIconVectorStroke"/>
+  <path
+      android:pathData="M16.695,7.008m-3.14,0a3.14,3.14 0,1 1,6.281 0a3.14,3.14 0,1 1,-6.281 0"
+      android:strokeWidth="1.04683"
+      android:fillColor="#00000000"
+      android:strokeColor="#B3261E"/>
+  <path
+      android:pathData="M14.241,4.489L14.241,4.489A0.523,0.523 0,0 1,14.981 4.489L19.227,8.735A0.523,0.523 90,0 1,19.227 9.475L19.227,9.475A0.523,0.523 0,0 1,18.487 9.475L14.241,5.229A0.523,0.523 0,0 1,14.241 4.489z"
+      android:fillColor="#B3261E"/>
+</vector>

@@ -16,8 +16,11 @@
 
 package android.media;
 
+import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -42,9 +45,9 @@ import java.util.stream.Collectors;
  * An application can obtain an AudioPortConfig for a valid configuration of this port
  * by calling AudioPort.buildConfig() and use this configuration
  * to create a connection between audio sinks and sources with AudioManager.connectAudioPatch()
- *
- * @hide
  */
+@Hide
+@RavenwoodKeepWholeClass
 public class AudioPort {
     private static final String TAG = "AudioPort";
 
@@ -82,8 +85,7 @@ public class AudioPort {
     protected final int mRole;
     private final String mName;
     private final int[] mSamplingRates;
-    private final int[] mChannelMasks;
-    private final int[] mChannelIndexMasks;
+    private final AudioFormat.ChannelMasksArray mChannelMasks;
     private final int[] mFormats;
     private final List<AudioProfile> mProfiles;
     private final List<AudioDescriptor> mDescriptors;
@@ -96,20 +98,26 @@ public class AudioPort {
     AudioPort(AudioHandle handle, int role, String name,
             int[] samplingRates, int[] channelMasks, int[] channelIndexMasks,
             int[] formats, AudioGain[] gains) {
+        this(handle, role, name, samplingRates,
+                new AudioFormat.ChannelMasksArray(channelMasks, channelIndexMasks),
+                formats, gains);
+    }
+
+    AudioPort(AudioHandle handle, int role, String name,
+            int[] samplingRates, AudioFormat.ChannelMasksArray channelMasks,
+            int[] formats, AudioGain[] gains) {
         mHandle = handle;
         mRole = role;
         mName = name;
         mSamplingRates = samplingRates;
-        mChannelMasks = channelMasks;
-        mChannelIndexMasks = channelIndexMasks;
+        mChannelMasks = channelMasks != null ? channelMasks : new AudioFormat.ChannelMasksArray();
         mFormats = formats;
         mGains = gains;
         mProfiles = new ArrayList<>();
         if (mFormats != null) {
             for (int format : mFormats) {
-                mProfiles.add(new AudioProfile(
-                        format, samplingRates, channelMasks, channelIndexMasks,
-                        AudioProfile.AUDIO_ENCAPSULATION_TYPE_NONE));
+                mProfiles.add(new AudioProfile(format, samplingRates, channelMasks,
+                                               AudioProfile.AUDIO_ENCAPSULATION_TYPE_NONE));
             }
         }
         mDescriptors = new ArrayList<>();
@@ -126,20 +134,15 @@ public class AudioPort {
         mGains = gains;
         Set<Integer> formats = new HashSet<>();
         Set<Integer> samplingRates = new HashSet<>();
-        Set<Integer> channelMasks = new HashSet<>();
-        Set<Integer> channelIndexMasks = new HashSet<>();
         for (AudioProfile profile : profiles) {
             formats.add(profile.getFormat());
             samplingRates.addAll(Arrays.stream(profile.getSampleRates()).boxed()
                     .collect(Collectors.toList()));
-            channelMasks.addAll(Arrays.stream(profile.getChannelMasks()).boxed()
-                    .collect(Collectors.toList()));
-            channelIndexMasks.addAll(Arrays.stream(profile.getChannelIndexMasks()).boxed()
-                    .collect(Collectors.toList()));
         }
         mSamplingRates = samplingRates.stream().mapToInt(Number::intValue).toArray();
-        mChannelMasks = channelMasks.stream().mapToInt(Number::intValue).toArray();
-        mChannelIndexMasks = channelIndexMasks.stream().mapToInt(Number::intValue).toArray();
+        mChannelMasks = AudioFormat.ChannelMasksArray.mergeLists(
+                profiles.stream().map(AudioProfile::getChannelMasksArray).collect(
+                        Collectors.toList()));
         mFormats = formats.stream().mapToInt(Number::intValue).toArray();
     }
 
@@ -186,7 +189,7 @@ public class AudioPort {
      * Empty array if channel mask is not relevant for this audio port
      */
     public int[] channelMasks() {
-        return mChannelMasks;
+        return mChannelMasks.getPositionMasks();
     }
 
     /**
@@ -195,7 +198,25 @@ public class AudioPort {
      * Empty array if channel index mask is not relevant for this audio port
      */
     public int[] channelIndexMasks() {
-        return mChannelIndexMasks;
+        return mChannelMasks.getIndexMasks();
+    }
+
+    /**
+     * Get the list of supported Ambisonics channel mask configurations
+     * (e.g AudioFormat.CHANNEL_ACN_ORDER_1)
+     * Empty array if Ambisonics channel mask is not relevant for this audio port
+     */
+    @Hide
+    public int[] channelAcnMasks() {
+        return mChannelMasks.getAcnMasks();
+    }
+
+    /**
+     * Get the channel masks.
+     */
+    @Hide
+    public AudioFormat.ChannelMasksArray getChannelMasks() {
+        return mChannelMasks;
     }
 
     /**
@@ -252,6 +273,23 @@ public class AudioPort {
     public AudioPortConfig buildConfig(int samplingRate, int channelMask, int format,
                                         AudioGainConfig gain) {
         return new AudioPortConfig(this, samplingRate, channelMask, format, gain);
+    }
+
+    /**
+     * Build a specific configuration of this audio port for use by methods
+     * like AudioManager.connectAudioPatch().
+     * @param samplingRate The sampling rate.
+     * @param channelMasks The desired channel mask. Use AudioFormat.ChannelMasks(
+     * AudioFormat.CHANNEL_OUT_DEFAULT, AudioFormat.CHANNEL_INVALID) if no change
+     * from active configuration requested.
+     * @param format The desired audio format. AudioFormat.ENCODING_DEFAULT if no change
+     * from active configuration requested.
+     * @param gain The desired gain. null if no gain changed requested.
+     */
+    public AudioPortConfig buildConfig(int samplingRate,
+                                        @NonNull AudioFormat.ChannelMasks channelMasks, int format,
+                                        AudioGainConfig gain) {
+        return new AudioPortConfig(this, samplingRate, channelMasks, format, gain);
     }
 
     /**

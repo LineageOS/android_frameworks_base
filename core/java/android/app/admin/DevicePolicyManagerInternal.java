@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -35,9 +36,8 @@ import java.util.function.Consumer;
  * Maintenance note: if you need to expose information from DPMS to lower level services such as
  * PM/UM/AM/etc, then exposing it from DevicePolicyManagerInternal is not safe because it may cause
  * lock order inversion. Consider using {@link DevicePolicyCache} instead.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class DevicePolicyManagerInternal {
 
     /**
@@ -88,15 +88,6 @@ public abstract class DevicePolicyManagerInternal {
     public abstract void notifyCrossProfileProvidersChanged(int userId, List<String> packages);
 
     /**
-     * @param userHandle the handle of the user whose profile owner is being fetched.
-     * @return the configured supervision app if it exists and is the device owner or policy owner.
-     * @deprecated Use {@link android.app.supervision.SupervisionManagerInternal} methods instead.
-     */
-    @Deprecated
-    public abstract @Nullable ComponentName getProfileOwnerOrDeviceOwnerSupervisionComponent(
-            @NonNull UserHandle userHandle);
-
-    /**
      * Checks if an app with given uid is an active device owner of its user.
      *
      * <p>This takes the DPMS lock.  DO NOT call from PM/UM/AM with their lock held.
@@ -115,18 +106,6 @@ public abstract class DevicePolicyManagerInternal {
      * @return true if the uid is an active profile owner.
      */
     public abstract boolean isActiveProfileOwner(int uid);
-
-    /**
-     * Checks if an app with given uid is the active supervision admin.
-     *
-     * <p>This takes the DPMS lock. DO NOT call from PM/UM/AM with their lock held.
-     *
-     * @param uid App uid.
-     * @return true if the uid is the active supervision app.
-     * @deprecated Use {@link android.app.supervision.SupervisionManagerInternal} methods instead.
-     */
-    @Deprecated
-    public abstract boolean isActiveSupervisionApp(int uid);
 
     /**
      * Creates an intent to show the admin support dialog to say that an action is disallowed by
@@ -193,12 +172,7 @@ public abstract class DevicePolicyManagerInternal {
      */
     protected abstract DevicePolicyCache getDevicePolicyCache();
 
-    /**
-     * @return cached version of device state related to DPM that can be accessed without risking
-     * deadlocks.
-     * Do not call it directly. Use {@link DevicePolicyCache#getInstance()} instead.
-     */
-    protected abstract DeviceStateCache getDeviceStateCache();
+
 
     /**
      * Returns the combined set of the following:
@@ -216,9 +190,8 @@ public abstract class DevicePolicyManagerInternal {
      * {@link DevicePolicyManager#setCrossProfilePackages(ComponentName, Set)} and
      * {@link com.android.internal.R.array#cross_profile_apps} and
      * {@link com.android.internal.R.array#vendor_cross_profile_apps}
-     *
-     * @hide
      */
+    @Hide
     public abstract List<String> getAllCrossProfilePackages(int userId);
 
     /**
@@ -226,10 +199,31 @@ public abstract class DevicePolicyManagerInternal {
      * cross-profile without being explicitly enabled by the admin, via {@link
      * com.android.internal.R.array#cross_profile_apps} and {@link
      * com.android.internal.R.array#vendor_cross_profile_apps}.
-     *
-     * @hide
      */
+    @Hide
     public abstract List<String> getDefaultCrossProfilePackages();
+
+    /**
+     * Sets the hidden state of an application for the specified user.
+     *
+     * @param systemEntity  The service entity that hides the application. This can
+     *                     be just the calling package name, or any string of the caller's choice
+     *                     can be used.
+     * @param packageName The package name of the app to hide or unhide.
+     * @param userId  The user for whom to hide application
+     * @param hidden {@code true} if the package should be hidden, {@code false} if unhidden.
+     */
+    public abstract void setApplicationHiddenBySystem(String systemEntity,
+            String packageName, @UserIdInt int userId, boolean hidden);
+
+    /**
+     * Clears all hidden applications for the given role.
+     *
+     * @param roleName The name of the role whose holders' policies should be cleared.
+     * @param targetUser The user for which to clear the policies.
+     */
+    public abstract void clearHiddenApplicationsForRole(
+            @NonNull String roleName, @UserIdInt int targetUser);
 
     /**
      * Sends the {@code intent} to the package holding the
@@ -295,6 +289,13 @@ public abstract class DevicePolicyManagerInternal {
     public abstract void resetOp(int op, String packageName, @UserIdInt int userId);
 
     /**
+     * Returns the input method packages permitted by Device policy, {@code null} means
+     * all input methods are allowed.
+     */
+    @Nullable
+    public abstract Set<String> getPermittedInputMethodPackages(@UserIdInt int userId);
+
+    /**
      * Checks if the calling process has been granted permission to apply a device policy on a
      * specific user.
      *
@@ -327,6 +328,26 @@ public abstract class DevicePolicyManagerInternal {
      * True if either the entire device or the user is organization managed.
      */
     public abstract boolean isUserOrganizationManaged(@UserIdInt int userId);
+
+    /**
+     * True if the entire device is organization managed.
+     */
+    public abstract boolean isDeviceOrganizationManaged();
+
+    /**
+     * Returns whether the device is provisioned.
+     */
+    public abstract boolean isDeviceProvisioned();
+
+    /**
+     * Returns the multiuser managed device provisioning state.
+     */
+    public abstract int getMultiuserManagedDeviceProvisioningState();
+
+    /**
+     * Returns whether the user has affiliation with the device.
+     */
+    public abstract boolean hasAffiliationWithDevice(int userId);
 
     /**
      * Returns a map of admin to {@link Bundle} map of restrictions set by the admins for the
@@ -371,4 +392,10 @@ public abstract class DevicePolicyManagerInternal {
      */
     public abstract void removeLocalPoliciesForSystemEntities(
             @UserIdInt int userId, @NonNull List<String> systemEntities);
+
+    /**
+     * Checks if the USB_DATA_SIGNALING policy is enabled
+     * @return true if USB_DATA_SIGNALING is enabled, false otherwise.
+     */
+    public abstract boolean isUsbDataSignalingEnabled();
 }

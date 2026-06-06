@@ -15,8 +15,11 @@
  */
 package android.app.usage;
 
+import static android.appwidget.flags.Flags.FLAG_ENGAGEMENT_METRICS;
+
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -41,47 +44,47 @@ import java.util.List;
 public final class UsageEvents implements Parcelable {
     private static final String TAG = "UsageEvents";
 
-    /** @hide */
+    @Hide
     public static final String INSTANT_APP_PACKAGE_NAME = "android.instant_app";
 
-    /** @hide */
+    @Hide
     public static final String INSTANT_APP_CLASS_NAME = "android.instant_class";
 
-    /** @hide */
+    @Hide
     public static final String OBFUSCATED_NOTIFICATION_CHANNEL_ID = "unknown_channel_id";
 
     /**
      * Flag: indicates to not obfuscate or hide any usage event data when being queried.
-     * @hide
      */
+    @Hide
     public static final int SHOW_ALL_EVENT_DATA = 0x00000000;
 
     /**
      * Flag: indicates to obfuscate package and class names for instant apps when querying usage
      * events.
-     * @hide
      */
+    @Hide
     public static final int OBFUSCATE_INSTANT_APPS = 0x00000001;
 
     /**
      * Flag: indicates to hide all {@link Event#SHORTCUT_INVOCATION} events when querying usage
      * events.
-     * @hide
      */
+    @Hide
     public static final int HIDE_SHORTCUT_EVENTS = 0x00000002;
 
     /**
      * Flag: indicates to obfuscate the notification channel id for all notification events,
      * such as {@link Event#NOTIFICATION_SEEN} and {@link Event#NOTIFICATION_INTERRUPTION} events,
      * when querying usage events.
-     * @hide
      */
+    @Hide
     public static final int OBFUSCATE_NOTIFICATION_EVENTS = 0x00000004;
 
     /**
      * Flag: indicates to hide all {@link Event#LOCUS_ID_SET} events when querying usage events.
-     * @hide
      */
+    @Hide
     public static final int HIDE_LOCUS_EVENTS = 0x00000008;
 
     /**
@@ -98,8 +101,8 @@ public final class UsageEvents implements Parcelable {
          * A device level event like {@link #DEVICE_SHUTDOWN} does not have package name, but some
          * user code always expect a non-null {@link #mPackage} for every event. Use
          * {@link #DEVICE_EVENT_PACKAGE_NAME} as packageName for these device level events.
-         * @hide
          */
+        @Hide
         public static final String DEVICE_EVENT_PACKAGE_NAME = "android";
 
         /**
@@ -140,15 +143,15 @@ public final class UsageEvents implements Parcelable {
          * An event type denoting that a component was in the foreground when the stats
          * rolled-over. This is effectively treated as a {@link #ACTIVITY_PAUSED}.
          * This event has a non-null packageName, and a null className.
-         * {@hide}
          */
+        @Hide
         public static final int END_OF_DAY = 3;
 
         /**
          * An event type denoting that a component was in the foreground the previous day.
          * This is effectively treated as a {@link #ACTIVITY_RESUMED}.
-         * {@hide}
          */
+        @Hide
         public static final int CONTINUE_PREVIOUS_DAY = 4;
 
         /**
@@ -158,7 +161,6 @@ public final class UsageEvents implements Parcelable {
 
         /**
          * An event type denoting that a package was interacted with in some way by the system.
-         * @hide
          */
         @SystemApi
         public static final int SYSTEM_INTERACTION = 6;
@@ -177,13 +179,12 @@ public final class UsageEvents implements Parcelable {
 
         /**
          * An event type denoting that a package was selected by the user for ChooserActivity.
-         * @hide
          */
+        @Hide
         public static final int CHOOSER_ACTION = 9;
 
         /**
          * An event type denoting that a notification was viewed by the user.
-         * @hide
          */
         @SystemApi
         public static final int NOTIFICATION_SEEN = 10;
@@ -199,21 +200,18 @@ public final class UsageEvents implements Parcelable {
         /**
          * An event type denoting that an app posted an interruptive notification. Visual and
          * audible interruptions are included.
-         * @hide
          */
         @SystemApi
         public static final int NOTIFICATION_INTERRUPTION = 12;
 
         /**
          * A Slice was pinned by the default launcher or the default assistant.
-         * @hide
          */
         @SystemApi
         public static final int SLICE_PINNED_PRIV = 13;
 
         /**
          * A Slice was pinned by an app.
-         * @hide
          */
         @SystemApi
         public static final int SLICE_PINNED = 14;
@@ -265,15 +263,15 @@ public final class UsageEvents implements Parcelable {
          * An event type denoting that a foreground service is at started state at beginning of a
          * time interval.
          * This is effectively treated as a {@link #FOREGROUND_SERVICE_START}.
-         * {@hide}
          */
+        @Hide
         public static final int CONTINUING_FOREGROUND_SERVICE = 21;
 
         /**
          * An event type denoting that a foreground service is at started state when the stats
          * rolled-over at the end of a time interval.
-         * {@hide}
          */
+        @Hide
         public static final int ROLLOVER_FOREGROUND_SERVICE = 22;
 
         /**
@@ -285,16 +283,16 @@ public final class UsageEvents implements Parcelable {
         /**
          * An activity object is destroyed, corresponding to
          * {@link android.app.Activity#onDestroy()} of the activity's lifecycle.
-         * {@hide}
          */
+        @Hide
         public static final int ACTIVITY_DESTROYED = 24;
 
         /**
          * The event type demoting that a flush of UsageStatsDatabase to file system. Before the
          * flush all usage stats need to be updated to latest timestamp to make sure the most
          * up to date stats are persisted.
-         * @hide
          */
+        @Hide
         public static final int FLUSH_TO_DISK = 25;
 
         /**
@@ -322,21 +320,21 @@ public final class UsageEvents implements Parcelable {
         /**
          * An event type denoting that a user has been unlocked for the first time. This event
          * mainly indicates when the user's credential encrypted storage was first accessible.
-         * @hide
          */
+        @Hide
         public static final int USER_UNLOCKED = 28;
 
         /**
          * An event type denoting that a user has been stopped. This typically happens when the
          * system is being turned off or when users are being switched.
-         * @hide
          */
+        @Hide
         public static final int USER_STOPPED = 29;
 
         /**
          * An event type denoting that new locusId has been set for a given activity.
-         * @hide
          */
+        @Hide
         public static final int LOCUS_ID_SET = 30;
 
         /**
@@ -344,20 +342,20 @@ public final class UsageEvents implements Parcelable {
          * receiver, service, content provider). This generally matches up with usage that would
          * cause an app to leave force stop. The component itself is not provided as we are only
          * interested in whether the package is used, not the component itself.
-         * @hide
          */
+        @Hide
         public static final int APP_COMPONENT_USED = 31;
 
         /**
          * Keep in sync with the greatest event type value.
-         * @hide
          */
+        @Hide
         public static final int MAX_EVENT_TYPE = 31;
 
         /**
          * Keep in sync with the event types defined above.
-         * @hide
          */
+        @Hide
         @IntDef(flag = false, value = {
                 NONE,
                 ACTIVITY_RESUMED,
@@ -395,10 +393,10 @@ public final class UsageEvents implements Parcelable {
         @Retention(RetentionPolicy.SOURCE)
         public @interface EventType {}
 
-        /** @hide */
+        @Hide
         public static final int FLAG_IS_PACKAGE_INSTANT_APP = 1 << 0;
 
-        /** @hide */
+        @Hide
         @IntDef(flag = true, prefix = { "FLAG_" }, value = {
                 FLAG_IS_PACKAGE_INSTANT_APP,
         })
@@ -407,181 +405,154 @@ public final class UsageEvents implements Parcelable {
 
         /**
          * Bitwise OR all valid flag constants to create this constant.
-         * @hide
          */
+        @Hide
         public static final int VALID_FLAG_BITS = FLAG_IS_PACKAGE_INSTANT_APP;
 
-        /**
-         * @hide
-         */
+        @Hide
         private static final int UNASSIGNED_TOKEN = -1;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public String mPackage;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         public int mPackageToken = UNASSIGNED_TOKEN;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public String mClass;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         public int mClassToken = UNASSIGNED_TOKEN;
 
         /**
          * Uniquely identifies an activity. It's possible for two activities with the same
          * pkg/class name to be in lifecycle at the same time. The mInstanceId is guaranteed to be
          * unique per activity across all apps (not just within a single app).
-         *
-         * {@hide}
          */
+        @Hide
         public int mInstanceId;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         public String mTaskRootPackage;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         public int mTaskRootPackageToken = UNASSIGNED_TOKEN;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         public String mTaskRootClass;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         public int mTaskRootClassToken = UNASSIGNED_TOKEN;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public long mTimeStamp;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public int mEventType;
 
         /**
          * Only present for {@link #CONFIGURATION_CHANGE} event types.
-         * {@hide}
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public Configuration mConfiguration;
 
         /**
          * ID of the shortcut.
          * Only present for {@link #SHORTCUT_INVOCATION} event types.
-         * {@hide}
          */
+        @Hide
         public String mShortcutId;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         public int mShortcutIdToken = UNASSIGNED_TOKEN;
 
         /**
          * Action type passed to ChooserActivity
          * Only present for {@link #CHOOSER_ACTION} event types.
-         * {@hide}
          */
+        @Hide
         public String mAction;
 
         /**
          * Content type passed to ChooserActivity.
          * Only present for {@link #CHOOSER_ACTION} event types.
-         * {@hide}
          */
+        @Hide
         public String mContentType;
 
         /**
          * Content annotations passed to ChooserActivity.
          * Only present for {@link #CHOOSER_ACTION} event types.
-         * {@hide}
          */
+        @Hide
         public String[] mContentAnnotations;
 
         /**
          * The app standby bucket assigned and reason. Bucket is the high order 16 bits, reason
          * is the low order 16 bits.
          * Only present for {@link #STANDBY_BUCKET_CHANGED} event types
-         * {@hide}
          */
+        @Hide
         public int mBucketAndReason;
 
         /**
          * The id of the {@link android.app.NotificationChannel} to which an interruptive
          * notification was posted.
          * Only present for {@link #NOTIFICATION_INTERRUPTION} event types.
-         * {@hide}
          */
+        @Hide
         public String mNotificationChannelId;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         public int mNotificationChannelIdToken = UNASSIGNED_TOKEN;
 
         /**
          * LocusId.
          * Currently LocusId only present for {@link #LOCUS_ID_SET} event types.
-         * {@hide}
          */
+        @Hide
         public String mLocusId;
 
-        /**
-         * {@hide}
-         */
+        @Hide
         public int mLocusIdToken = UNASSIGNED_TOKEN;
 
-        /** @hide */
+        @Hide
         public PersistableBundle mExtras = null;
 
-        /** @hide */
+        @Hide
         public static class UserInteractionEventExtrasToken {
             public int mCategoryToken = UNASSIGNED_TOKEN;
             public int mActionToken = UNASSIGNED_TOKEN;
+            @FlaggedApi(FLAG_ENGAGEMENT_METRICS)
+            public byte[] mTokenizedExtras = null;
 
             public UserInteractionEventExtrasToken() {
                 // Do nothing.
             }
         }
 
-        /** @hide */
+        @Hide
         public UserInteractionEventExtrasToken mUserInteractionExtrasToken = null;
 
-        /** @hide */
+        @Hide
         @EventFlags
         public int mFlags;
 
         public Event() {
         }
 
-        /** @hide */
+        @Hide
         public Event(int type,  long timeStamp) {
             mEventType = type;
             mTimeStamp = timeStamp;
         }
 
-        /** @hide */
+        @Hide
         public Event(Event orig) {
             copyFrom(orig);
         }
@@ -595,7 +566,6 @@ public final class UsageEvents implements Parcelable {
 
         /**
          * Indicates whether it is an instant app.
-         * @hide
          */
         @SystemApi
         public boolean isInstantApp() {
@@ -613,7 +583,6 @@ public final class UsageEvents implements Parcelable {
         /**
          *  An activity can be instantiated multiple times, this is the unique activity instance ID.
          *  For non-activity class, instance ID is always zero.
-         *  @hide
          */
         @SystemApi
         public int getInstanceId() {
@@ -624,7 +593,6 @@ public final class UsageEvents implements Parcelable {
          * The package name of the task root when this event was reported.
          * Or {@code null} for queries from apps without {@link
          * android.Manifest.permission#PACKAGE_USAGE_STATS}
-         * @hide
          */
         @SystemApi
         public @Nullable String getTaskRootPackageName() {
@@ -635,7 +603,6 @@ public final class UsageEvents implements Parcelable {
          * The class name of the task root when this event was reported.
          * Or {@code null} for queries from apps without {@link
          * android.Manifest.permission#PACKAGE_USAGE_STATS}
-         * @hide
          */
         @SystemApi
         public @Nullable String getTaskRootClassName() {
@@ -677,7 +644,6 @@ public final class UsageEvents implements Parcelable {
          *         {@link UsageStatsManager#EXTRA_EVENT_ACTION}. {@link PersistableBundle#EMPTY}
          *         will be returned if the details are not available.
          */
-        @FlaggedApi(Flags.FLAG_USER_INTERACTION_TYPE_API)
         public @NonNull PersistableBundle getExtras() {
             return mExtras == null ? PersistableBundle.EMPTY : mExtras;
         }
@@ -715,8 +681,8 @@ public final class UsageEvents implements Parcelable {
          * the main reason which is one of REASON_MAIN_*, OR'ed with REASON_SUB_*, if there
          * are sub-reasons for the main reason, such as REASON_SUB_USAGE_* when the main reason
          * is REASON_MAIN_USAGE.
-         * @hide
          */
+        @Hide
         public int getStandbyReason() {
             return mBucketAndReason & 0x0000FFFF;
         }
@@ -724,7 +690,6 @@ public final class UsageEvents implements Parcelable {
         /**
          * Returns the ID of the {@link android.app.NotificationChannel} for this event if the
          * event is of type {@link #NOTIFICATION_INTERRUPTION}, otherwise it returns null;
-         * @hide
          */
         @Nullable
         @SystemApi
@@ -732,7 +697,7 @@ public final class UsageEvents implements Parcelable {
             return mNotificationChannelId;
         }
 
-        /** @hide */
+        @Hide
         public Event getObfuscatedIfInstantApp() {
             if (!isInstantApp()) {
                 return this;
@@ -746,7 +711,7 @@ public final class UsageEvents implements Parcelable {
             return ret;
         }
 
-        /** @hide */
+        @Hide
         public Event getObfuscatedNotificationEvent() {
             final Event ret = new Event(this);
             ret.mNotificationChannelId = OBFUSCATED_NOTIFICATION_CHANNEL_ID;
@@ -756,8 +721,8 @@ public final class UsageEvents implements Parcelable {
         /**
          * Returns the locusId for this event if the event is of type {@link #LOCUS_ID_SET},
          * otherwise it returns null.
-         * @hide
          */
+        @Hide
         @Nullable
         public String getLocusId() {
             return mLocusId;
@@ -806,8 +771,8 @@ public final class UsageEvents implements Parcelable {
 
     /**
      * Construct the iterator from a parcel.
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public UsageEvents(Parcel in) {
         readUsageEventsFromParcelWithParceledList(in);
@@ -834,8 +799,8 @@ public final class UsageEvents implements Parcelable {
 
     /**
      * Create an empty iterator.
-     * {@hide}
      */
+    @Hide
     UsageEvents() {
         mEventCount = 0;
         mIncludeTaskRoots = true;
@@ -844,21 +809,29 @@ public final class UsageEvents implements Parcelable {
     /**
      * Construct the iterator in preparation for writing it to a parcel.
      * Defaults to excluding task roots from the parcel.
-     * {@hide}
      */
+    @Hide
     public UsageEvents(List<Event> events, String[] stringPool) {
         this(events, stringPool, false);
     }
 
     /**
      * Construct the iterator in preparation for writing it to a parcel.
-     * {@hide}
      */
+    @Hide
     public UsageEvents(List<Event> events, String[] stringPool, boolean includeTaskRoots) {
         mStringPool = stringPool;
         mEventCount = events.size();
         mEventsToWrite = events;
         mIncludeTaskRoots = includeTaskRoots;
+    }
+
+    /**
+     * Returns the number of events.
+     */
+    @Hide
+    public int getEventCount() {
+        return mEventCount;
     }
 
     /**
@@ -898,10 +871,9 @@ public final class UsageEvents implements Parcelable {
 
     /**
      * Resets the collection so that it can be iterated over from the beginning.
-     *
-     * @hide When this object is iterated to completion, the parcel is destroyed and
      * so resetToStart doesn't work.
      */
+    @Hide
     public void resetToStart() {
         mIndex = 0;
     }

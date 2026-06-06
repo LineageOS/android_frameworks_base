@@ -15,6 +15,7 @@
  */
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -31,7 +32,7 @@ public final class VersionedPackage implements Parcelable {
     private final String mPackageName;
     private final long mVersionCode;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntRange(from = PackageManager.VERSION_CODE_HIGHEST)
     public @interface VersionCode{}

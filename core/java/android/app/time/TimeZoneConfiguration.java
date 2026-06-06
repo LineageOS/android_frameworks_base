@@ -16,6 +16,7 @@
 
 package android.app.time;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
@@ -40,8 +41,6 @@ import java.util.Objects;
  * TimeManager#updateTimeZoneConfiguration(TimeZoneConfiguration)} and those settings will not be
  * changed. Not all configuration settings can be modified by all users: see {@link
  * TimeManager#getTimeZoneCapabilitiesAndConfig()} and {@link TimeZoneCapabilities} for details.
- *
- * @hide
  */
 @SystemApi
 public final class TimeZoneConfiguration implements Parcelable {
@@ -59,25 +58,32 @@ public final class TimeZoneConfiguration implements Parcelable {
 
     /**
      * All configuration properties
-     *
-     * @hide
      */
-    @StringDef({SETTING_AUTO_DETECTION_ENABLED, SETTING_GEO_DETECTION_ENABLED,
-            SETTING_NOTIFICATIONS_ENABLED})
+    @Hide
+    @StringDef({
+        SETTING_AUTO_DETECTION_ENABLED,
+        SETTING_GEO_DETECTION_ENABLED,
+        SETTING_NOTIFICATIONS_ENABLED,
+        SETTING_TIME_ZONE_OFFSET_CHANGE_NOTIFICATIONS_ENABLED
+    })
     @Retention(RetentionPolicy.SOURCE)
     @interface Setting {}
 
     /** See {@link TimeZoneConfiguration#isAutoDetectionEnabled()} for details. */
-    @Setting
-    private static final String SETTING_AUTO_DETECTION_ENABLED = "autoDetectionEnabled";
+    @Setting private static final String SETTING_AUTO_DETECTION_ENABLED = "autoDetectionEnabled";
 
     /** See {@link TimeZoneConfiguration#isGeoDetectionEnabled()} for details. */
-    @Setting
-    private static final String SETTING_GEO_DETECTION_ENABLED = "geoDetectionEnabled";
+    @Setting private static final String SETTING_GEO_DETECTION_ENABLED = "geoDetectionEnabled";
 
     /** See {@link TimeZoneConfiguration#areNotificationsEnabled()} for details. */
+    @Setting private static final String SETTING_NOTIFICATIONS_ENABLED = "notificationsEnabled";
+
+    /**
+     * See {@link TimeZoneConfiguration#areTimeZoneOffsetChangeNotificationsEnabled()} for details.
+     */
     @Setting
-    private static final String SETTING_NOTIFICATIONS_ENABLED = "notificationsEnabled";
+    private static final String SETTING_TIME_ZONE_OFFSET_CHANGE_NOTIFICATIONS_ENABLED =
+            "timeZoneOffsetChangeNotificationsEnabled";
 
     @NonNull private final Bundle mBundle;
 
@@ -98,19 +104,19 @@ public final class TimeZoneConfiguration implements Parcelable {
 
     /**
      * Returns {@code true} if all known settings are present.
-     *
-     * @hide
      */
+    @Hide
     public boolean isComplete() {
         return hasIsAutoDetectionEnabled()
                 && hasIsGeoDetectionEnabled()
-                && hasIsNotificationsEnabled();
+                && hasIsNotificationsEnabled()
+                && hasIsTimeZoneOffsetChangeNotificationsEnabled();
     }
 
     /**
-     * Returns the value of the {@link #SETTING_AUTO_DETECTION_ENABLED} setting. This
-     * controls whether a device will attempt to determine the time zone automatically using
-     * contextual information if the device supports auto detection.
+     * Returns the value of the {@link #SETTING_AUTO_DETECTION_ENABLED} setting. This controls
+     * whether a device will attempt to determine the time zone automatically using contextual
+     * information if the device supports auto detection.
      *
      * <p>See {@link TimeZoneCapabilities#getConfigureAutoDetectionEnabledCapability()} for how to
      * tell if the setting is meaningful for the current user at this time.
@@ -124,17 +130,16 @@ public final class TimeZoneConfiguration implements Parcelable {
 
     /**
      * Returns {@code true} if the {@link #isAutoDetectionEnabled()} setting is present.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasIsAutoDetectionEnabled() {
         return mBundle.containsKey(SETTING_AUTO_DETECTION_ENABLED);
     }
 
     /**
-     * Returns the value of the {@link #SETTING_GEO_DETECTION_ENABLED} setting. This
-     * controls whether the device can use geolocation to determine time zone. This value may only
-     * be used by Android under some circumstances.
+     * Returns the value of the {@link #SETTING_GEO_DETECTION_ENABLED} setting. This controls
+     * whether the device can use geolocation to determine time zone. This value may only be used by
+     * Android under some circumstances.
      *
      * <p>See {@link TimeZoneCapabilities#getConfigureGeoDetectionEnabledCapability()} for how to
      * tell if the setting is meaningful for the current user at this time.
@@ -148,35 +153,58 @@ public final class TimeZoneConfiguration implements Parcelable {
 
     /**
      * Returns {@code true} if the {@link #isGeoDetectionEnabled()} setting is present.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasIsGeoDetectionEnabled() {
         return mBundle.containsKey(SETTING_GEO_DETECTION_ENABLED);
     }
 
     /**
      * Returns the value of the {@link #SETTING_NOTIFICATIONS_ENABLED} setting. This controls
-     * whether the device can send time and time zone related notifications. This value may only
-     * be used by Android under some circumstances.
+     * whether the device can send time and time zone related notifications. This value may only be
+     * used by Android under some circumstances.
      *
      * <p>See {@link TimeZoneCapabilities#getConfigureNotificationsEnabledCapability()} ()} for how
      * to tell if the setting is meaningful for the current user at this time.
      *
      * @throws IllegalStateException if the setting is not present
-     *
-     * @hide
      */
+    @Hide
     public boolean areNotificationsEnabled() {
         enforceSettingPresent(SETTING_NOTIFICATIONS_ENABLED);
         return mBundle.getBoolean(SETTING_NOTIFICATIONS_ENABLED);
     }
 
     /**
-     * Returns {@code true} if the {@link #areNotificationsEnabled()} setting is present.
+     * Returns the value of the {@link #SETTING_TIME_ZONE_OFFSET_CHANGE_NOTIFICATIONS_ENABLED}
+     * setting. This controls whether the device can send time zone offset change (e.g. DST)
+     * notifications. This value may only be used by Android under some circumstances.
      *
-     * @hide
+     * <p>See {@link
+     * TimeZoneCapabilities#getConfigureTimeZoneOffsetChangeNotificationsEnabledCapability()} for
+     * how to tell if the setting is meaningful for the current user at this time.
+     *
+     * @throws IllegalStateException if the setting is not present
      */
+    @Hide
+    public boolean areTimeZoneOffsetChangeNotificationsEnabled() {
+        enforceSettingPresent(SETTING_TIME_ZONE_OFFSET_CHANGE_NOTIFICATIONS_ENABLED);
+        return mBundle.getBoolean(SETTING_TIME_ZONE_OFFSET_CHANGE_NOTIFICATIONS_ENABLED);
+    }
+
+    /**
+     * Returns {@code true} if the {@link #areTimeZoneOffsetChangeNotificationsEnabled()} setting is
+     * present.
+     */
+    @Hide
+    public boolean hasIsTimeZoneOffsetChangeNotificationsEnabled() {
+        return mBundle.containsKey(SETTING_TIME_ZONE_OFFSET_CHANGE_NOTIFICATIONS_ENABLED);
+    }
+
+    /**
+     * Returns {@code true} if the {@link #areNotificationsEnabled()} setting is present.
+     */
+    @Hide
     public boolean hasIsNotificationsEnabled() {
         return mBundle.containsKey(SETTING_NOTIFICATIONS_ENABLED);
     }
@@ -205,9 +233,7 @@ public final class TimeZoneConfiguration implements Parcelable {
 
     @Override
     public String toString() {
-        return "TimeZoneConfiguration{"
-                + "mBundle=" + mBundle
-                + '}';
+        return "TimeZoneConfiguration{" + "mBundle=" + mBundle + '}';
     }
 
     private void enforceSettingPresent(@Setting String setting) {
@@ -218,23 +244,16 @@ public final class TimeZoneConfiguration implements Parcelable {
 
     /**
      * A builder for {@link TimeZoneConfiguration} objects.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
 
         private final Bundle mBundle = new Bundle();
 
-        /**
-         * Creates a new Builder with no settings held.
-         */
-        public Builder() {
-        }
+        /** Creates a new Builder with no settings held. */
+        public Builder() {}
 
-        /**
-         * Creates a new Builder by copying the settings from an existing instance.
-         */
+        /** Creates a new Builder by copying the settings from an existing instance. */
         public Builder(@NonNull TimeZoneConfiguration toCopy) {
             mergeProperties(toCopy);
         }
@@ -242,9 +261,8 @@ public final class TimeZoneConfiguration implements Parcelable {
         /**
          * Merges {@code other} settings into this instances, replacing existing values in this
          * where the settings appear in both.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder mergeProperties(@NonNull TimeZoneConfiguration other) {
             this.mBundle.putAll(other.mBundle);
@@ -257,18 +275,14 @@ public final class TimeZoneConfiguration implements Parcelable {
             return this;
         }
 
-        /**
-         * Sets the state of the {@link #SETTING_AUTO_DETECTION_ENABLED} setting.
-         */
+        /** Sets the state of the {@link #SETTING_AUTO_DETECTION_ENABLED} setting. */
         @NonNull
         public Builder setAutoDetectionEnabled(boolean enabled) {
             this.mBundle.putBoolean(SETTING_AUTO_DETECTION_ENABLED, enabled);
             return this;
         }
 
-        /**
-         * Sets the state of the {@link #SETTING_GEO_DETECTION_ENABLED} setting.
-         */
+        /** Sets the state of the {@link #SETTING_GEO_DETECTION_ENABLED} setting. */
         @NonNull
         public Builder setGeoDetectionEnabled(boolean enabled) {
             this.mBundle.putBoolean(SETTING_GEO_DETECTION_ENABLED, enabled);
@@ -276,13 +290,23 @@ public final class TimeZoneConfiguration implements Parcelable {
         }
 
         /**
-         * Sets the state of the {@link #SETTING_NOTIFICATIONS_ENABLED} setting.         *
-         *
-         * @hide
+         * Sets the state of the {@link #SETTING_NOTIFICATIONS_ENABLED} setting. *
          */
+        @Hide
         @NonNull
         public Builder setNotificationsEnabled(boolean enabled) {
             this.mBundle.putBoolean(SETTING_NOTIFICATIONS_ENABLED, enabled);
+            return this;
+        }
+
+        /**
+         * Sets the state of the {@link #SETTING_TIME_ZONE_OFFSET_CHANGE_NOTIFICATIONS_ENABLED}
+         * setting.
+         */
+        @Hide
+        @NonNull
+        public Builder setTimeZoneOffsetChangeNotificationsEnabled(boolean enabled) {
+            this.mBundle.putBoolean(SETTING_TIME_ZONE_OFFSET_CHANGE_NOTIFICATIONS_ENABLED, enabled);
             return this;
         }
 
@@ -293,4 +317,3 @@ public final class TimeZoneConfiguration implements Parcelable {
         }
     }
 }
-

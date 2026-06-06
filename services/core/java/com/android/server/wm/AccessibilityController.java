@@ -24,8 +24,10 @@ import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_IS_ROUNDED_CO
 import static android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_MAGNIFICATION_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 import static android.view.WindowManager.LayoutParams.TYPE_MAGNIFICATION_OVERLAY;
+import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL;
 import static android.view.WindowManager.TRANSIT_FLAG_IS_RECENTS;
 
+import static com.android.internal.accessibility.common.ShortcutConstants.CHOOSER_PACKAGE_NAME;
 import static com.android.internal.util.DumpUtils.dumpSparseArrayValues;
 import static com.android.server.accessibility.AccessibilityTraceFileProto.ENTRY;
 import static com.android.server.accessibility.AccessibilityTraceFileProto.MAGIC_NUMBER;
@@ -46,12 +48,13 @@ import static com.android.server.accessibility.AccessibilityTraceProto.WHERE;
 import static com.android.server.accessibility.AccessibilityTraceProto.WINDOW_MANAGER_SERVICE;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
-import static com.android.server.wm.WindowTracingLegacy.WINSCOPE_EXT;
 
 import android.accessibilityservice.AccessibilityTrace;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityManager;
 import android.app.Application;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManagerInternal;
 import android.graphics.Insets;
@@ -82,7 +85,10 @@ import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.WindowManager.TransitionFlags;
 import android.view.WindowManager.TransitionType;
+import android.window.TransitionInfo;
 
+import com.android.internal.accessibility.dialog.AccessibilityShortcutChooserActivity;
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.util.TraceBuffer;
 import com.android.internal.util.function.pooled.PooledLambda;
@@ -297,15 +303,17 @@ final class AccessibilityController {
         }
     }
 
-    void onWMTransition(int displayId, @TransitionType int type, @TransitionFlags int flags) {
+    void onWMTransition(int displayId, @TransitionType int type, @TransitionFlags int flags,
+            List<TransitionInfo.Change> changes) {
         if (mAccessibilityTracing.isTracingEnabled(FLAGS_MAGNIFICATION_CALLBACK)) {
             mAccessibilityTracing.logTrace(TAG + ".onWMTransition",
                     FLAGS_MAGNIFICATION_CALLBACK,
-                    "displayId=" + displayId + "; type=" + type + "; flags=" + flags);
+                    "displayId=" + displayId + "; type=" + type
+                            + "; flags=" + flags + ", changes=" + changes);
         }
         final DisplayMagnifier displayMagnifier = mDisplayMagnifiers.get(displayId);
         if (displayMagnifier != null) {
-            displayMagnifier.onWMTransition(displayId, type, flags);
+            displayMagnifier.onWMTransition(displayId, type, flags, changes);
         }
         // Not relevant for the window observer.
     }
@@ -568,6 +576,8 @@ final class AccessibilityController {
         private final Region mOldMagnificationRegion = new Region();
         private final Region mImeRegion = new Region();
         private final Region mOldImeRegion = new Region();
+        private final Region mNavigationBarPanelRegion = new Region();
+        private final Region mOldNavigationBarPanelRegion = new Region();
 
         private final MagnificationSpec mMagnificationSpec = new MagnificationSpec();
 
@@ -662,11 +672,13 @@ final class AccessibilityController {
             mHandler.sendEmptyMessage(MyHandler.MESSAGE_NOTIFY_DISPLAY_SIZE_CHANGED);
         }
 
-        void onWMTransition(int displayId, @TransitionType int type, @TransitionFlags int flags) {
+        void onWMTransition(int displayId, @TransitionType int type, @TransitionFlags int flags,
+                List<TransitionInfo.Change> changes) {
             if (mAccessibilityTracing.isTracingEnabled(FLAGS_MAGNIFICATION_CALLBACK)) {
                 mAccessibilityTracing.logTrace(LOG_TAG + ".onWMTransition",
                         FLAGS_MAGNIFICATION_CALLBACK,
-                        "displayId=" + displayId + "; type=" + type + "; flags=" + flags);
+                        "displayId=" + displayId + "; type=" + type
+                                + "; flags=" + flags + "; changes=" + changes);
             }
             if (DEBUG_WINDOW_TRANSITIONS) {
                 Slog.i(LOG_TAG, "Window transition: " + WindowManager.transitTypeToString(type)
@@ -686,7 +698,7 @@ final class AccessibilityController {
                     notify = true;
             }
             if (notify) {
-                mUserContextChangedNotifier.onWMTransition(type, flags);
+                mUserContextChangedNotifier.onWMTransition(type, flags, changes);
             }
         }
 
@@ -819,6 +831,7 @@ final class AccessibilityController {
 
             mMagnificationRegion.setEmpty();
             mImeRegion.setEmpty();
+            mNavigationBarPanelRegion.setEmpty();
             final Region availableBounds = mTempRegion1;
             availableBounds.set(0, 0, screenWidth, screenHeight);
 
@@ -876,6 +889,13 @@ final class AccessibilityController {
                     // mMagnificationRegion (these regions may overlap if the user chooses to
                     // magnify their keyboard) so this does not affect other calculations.
                     mImeRegion.op(windowBounds, Region.Op.UNION);
+                }
+                if (windowType == TYPE_NAVIGATION_BAR_PANEL) {
+                    // Track the bounds of Navigation Bar Panel windows separately. This region
+                    // is unrelated to mMagnificationRegion (these regions may overlap if the
+                    // magnification window covers the navigation area) so this does not
+                    // affect other calculations.
+                    mNavigationBarPanelRegion.op(windowBounds, Region.Op.UNION);
                 }
 
                 // Only update new regions
@@ -935,13 +955,19 @@ final class AccessibilityController {
                                 MyHandler.MESSAGE_NOTIFY_MAGNIFICATION_REGION_CHANGED, args)
                         .sendToTarget();
             }
-            if (com.android.server.accessibility.Flags.enableMagnificationMagnifyNavBarAndIme()
-                    && !mOldImeRegion.equals(mImeRegion)) {
+            if (!mOldImeRegion.equals(mImeRegion)) {
                 mOldImeRegion.set(mImeRegion);
                 final SomeArgs args = SomeArgs.obtain();
                 args.arg1 = Region.obtain(mImeRegion);
                 mHandler.obtainMessage(MyHandler.MESSAGE_NOTIFY_IME_REGION_CHANGED, args)
                         .sendToTarget();
+            }
+            if (!mOldNavigationBarPanelRegion.equals(mNavigationBarPanelRegion)) {
+                mOldNavigationBarPanelRegion.set(mNavigationBarPanelRegion);
+                final SomeArgs args = SomeArgs.obtain();
+                args.arg1 = Region.obtain(mNavigationBarPanelRegion);
+                mHandler.obtainMessage(MyHandler.MESSAGE_NOTIFY_NAVIGATION_BAR_PANEL_REGION_CHANGED,
+                                args).sendToTarget();
             }
         }
 
@@ -1021,6 +1047,7 @@ final class AccessibilityController {
             public static final int MESSAGE_NOTIFY_DISPLAY_SIZE_CHANGED = 4;
             public static final int MESSAGE_NOTIFY_IME_WINDOW_VISIBILITY_CHANGED = 5;
             public static final int MESSAGE_NOTIFY_IME_REGION_CHANGED = 6;
+            public static final int MESSAGE_NOTIFY_NAVIGATION_BAR_PANEL_REGION_CHANGED = 7;
 
             MyHandler(Looper looper) {
                 super(looper);
@@ -1055,11 +1082,31 @@ final class AccessibilityController {
                         mCallbacks.onImeRegionChanged(imeRegion);
                         imeRegion.recycle();
                     } break;
+
+                    case MESSAGE_NOTIFY_NAVIGATION_BAR_PANEL_REGION_CHANGED: {
+                        final SomeArgs args = (SomeArgs) message.obj;
+                        final Region region = (Region) args.arg1;
+                        mCallbacks.onNavigationBarPanelRegionChanged(region);
+                        region.recycle();
+                    } break;
                 }
             }
         }
 
         private class UserContextChangedNotifier {
+
+            /**
+             * Components that should ignore the magnification context changed notification.
+             * This is to fix b/470521450.
+             */
+            static final List<ComponentName> MAGNIFICATION_IGNORE_CONTEXT_CHANGE_COMPONENTS =
+                    List.of(
+                            // Only apply to AccessibilityShortcutChooserActivity but not
+                            // AccessibilityButtonChooserActivity, which is only used for selecting
+                            // the default action and does not toggle magnification at that time.
+                            new ComponentName(CHOOSER_PACKAGE_NAME,
+                                    AccessibilityShortcutChooserActivity.class.getName())
+                    );
 
             private final Handler mHandler;
 
@@ -1079,8 +1126,11 @@ final class AccessibilityController {
             // callback triggered. Before the onFocusChanged, if there are some other transitions
             // causing the notifying, or the recents/home window is removed, then we won't need the
             // delayed notification anymore.
-            void onWMTransition(@TransitionType int type, @TransitionFlags int flags) {
-                if ((flags & TRANSIT_FLAG_IS_RECENTS) != 0) {
+            void onWMTransition(@TransitionType int type, @TransitionFlags int flags,
+                    List<TransitionInfo.Change> changes) {
+                if (shouldIgnoreNotification(changes)) {
+                    return;
+                } else if ((flags & TRANSIT_FLAG_IS_RECENTS) != 0) {
                     // Delay the recents to front transition notification then send after if needed.
                     mHasDelayedNotificationForRecentsToFrontTransition = true;
                 } else {
@@ -1113,6 +1163,38 @@ final class AccessibilityController {
                 // not needed anymore.
                 mHasDelayedNotificationForRecentsToFrontTransition = false;
                 mHandler.sendEmptyMessage(MyHandler.MESSAGE_NOTIFY_USER_CONTEXT_CHANGED);
+            }
+
+            /**
+             * Checks whether the transition with specific changes should ignore the
+             * magnification user context changed notification.
+             */
+            boolean shouldIgnoreNotification(List<TransitionInfo.Change> changes) {
+                if (!Flags.ignoreUserContextChangesForSpecificTransitions()) {
+                    return false;
+                }
+                // Limit by changes size because we only want to ignore the single specific activity
+                // closing and/or focus change, not when combined with other transitions from other
+                // activities.
+                if (!changes.isEmpty() && changes.size() <= 2) {
+                    ComponentName component = null;
+                    final TransitionInfo.Change change = changes.getFirst();
+                    // Transitions may be reported at the activity or task level, so we check both
+                    // to reliably identify the component involved in the transition.
+                    // For example, if a translucent activity is launched in the same task, it
+                    // reports 1 change for the activity open. If it is launched in a new task,
+                    // it reports 2 changes: a task open and a focus change of the previous task.
+                    if (change.getActivityComponent() != null) {
+                        component = change.getActivityComponent();
+                    } else if (change.getTaskInfo() != null) {
+                        final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
+                        component = taskInfo.topActivity != null
+                                ? taskInfo.topActivity : taskInfo.realActivity;
+                    }
+                    return component != null
+                            && MAGNIFICATION_IGNORE_CONTEXT_CHANGE_COMPONENTS.contains(component);
+                }
+                return false;
             }
         }
     }
@@ -1479,28 +1561,30 @@ final class AccessibilityController {
             }
         }
 
-        private static final int CPU_STATS_COUNT = 5;
-        private static final int BUFFER_CAPACITY = 1024 * 1024 * 12;
-        private static final String TRACE_FILENAME = "/data/misc/a11ytrace/a11y_trace"
-                + WINSCOPE_EXT;
-        private static final String TAG = "AccessibilityTracing";
-        private static final long MAGIC_NUMBER_VALUE =
-                ((long) MAGIC_NUMBER_H << 32) | MAGIC_NUMBER_L;
+        static final String TAG = "AccessibilityTracing";
 
         private final Object mLock = new Object();
         private final WindowManagerService mService;
-        private final File mTraceFile;
-        private final TraceBuffer mBuffer;
-        private final LogHandler mHandler;
+
+        // Lazily created; we'll only pay the thread tax if/when tracing is enabled.
+        @GuardedBy("mLock")
+        private Handler mHandler;
+
+        // Writes are guarded by `mLock`.
         private volatile boolean mEnabled;
 
         AccessibilityTracing(WindowManagerService service) {
             mService = service;
-            mTraceFile = new File(TRACE_FILENAME);
-            mBuffer = new TraceBuffer(BUFFER_CAPACITY);
-            HandlerThread workThread = new HandlerThread(TAG);
-            workThread.start();
-            mHandler = new LogHandler(workThread.getLooper());
+        }
+
+        @GuardedBy("mLock")
+        private Handler getHandlerLocked() {
+            if (mHandler == null) {
+                HandlerThread workThread = new HandlerThread(TAG);
+                workThread.start();
+                mHandler = new LogHandler(workThread.getLooper(), mService);
+            }
+            return mHandler;
         }
 
         /**
@@ -1512,13 +1596,16 @@ final class AccessibilityController {
                 return;
             }
             synchronized (mLock) {
+                if (mEnabled) {
+                    Slog.e(TAG, "Error: Tracing already started.");
+                    return;
+                }
                 mEnabled = true;
-                mBuffer.resetBuffer();
             }
         }
 
         /**
-         * Stops the trace and write the current buffer to disk
+         * Stops the trace and write the current buffer to disk.
          */
         void stopTrace() {
             if (IS_USER) {
@@ -1526,12 +1613,12 @@ final class AccessibilityController {
                 return;
             }
             synchronized (mLock) {
-                mEnabled = false;
-                if (mEnabled) {
-                    Slog.e(TAG, "Error: tracing enabled while waiting for flush.");
+                if (!mEnabled) {
+                    Slog.e(TAG, "Error: Tracing already stopped.");
                     return;
                 }
-                writeTraceToFile();
+                mEnabled = false;
+                getHandlerLocked().sendEmptyMessage(LogHandler.MESSAGE_WRITE_FILE);
             }
         }
 
@@ -1612,7 +1699,7 @@ final class AccessibilityController {
                     String.valueOf(processId), String.valueOf(threadId), ignoreStackEntries);
         }
 
-        private  String toStackTraceString(StackTraceElement[] stackTraceElements,
+        private static String toStackTraceString(StackTraceElement[] stackTraceElements,
                 Set<String> ignoreStackEntries) {
 
             if (stackTraceElements == null) {
@@ -1684,23 +1771,39 @@ final class AccessibilityController {
             args.arg6 = callingStack;
             args.arg7 = a11yDump;
 
-            mHandler.obtainMessage(
-                    LogHandler.MESSAGE_LOG_TRACE_ENTRY, callingUid, 0, args).sendToTarget();
+            synchronized (mLock) {
+                // Technically tracing may have been disabled from another thread after the earlier
+                // fast volatile check. Do a final check here to ensure trace logs are only posted
+                // in the enabled state, and therefore always flushed when tracing is disabled.
+                if (mEnabled) {
+                    getHandlerLocked()
+                            .obtainMessage(LogHandler.MESSAGE_LOG_TRACE_ENTRY, callingUid, 0, args)
+                            .sendToTarget();
+                } else {
+                    args.recycle();
+                }
+            }
         }
 
-        /**
-         * Writes the trace buffer to new file for the bugreport.
-         */
-        void writeTraceToFile() {
-            mHandler.sendEmptyMessage(LogHandler.MESSAGE_WRITE_FILE);
-        }
+        private static final class LogHandler extends Handler {
+            private static final int CPU_STATS_COUNT = 5;
+            private static final int BUFFER_CAPACITY = 1024 * 1024 * 12;
+            private static final String TRACE_FILENAME = "/data/misc/a11ytrace/a11y_trace.winscope";
+            private static final long MAGIC_NUMBER_VALUE =
+                    ((long) MAGIC_NUMBER_H << 32) | MAGIC_NUMBER_L;
 
-        private class LogHandler extends Handler {
             public static final int MESSAGE_LOG_TRACE_ENTRY = 1;
             public static final int MESSAGE_WRITE_FILE = 2;
 
-            LogHandler(Looper looper) {
+            private final WindowManagerService mService;
+            private final File mTraceFile;
+            private final TraceBuffer mBuffer;
+
+            LogHandler(Looper looper, WindowManagerService service) {
                 super(looper);
+                mService = service;
+                mTraceFile = new File(TRACE_FILENAME);
+                mBuffer = new TraceBuffer(BUFFER_CAPACITY);
             }
 
             @Override
@@ -1754,49 +1857,49 @@ final class AccessibilityController {
                             os.write(CPU_STATS, printCpuStats(reportedTimeStampNanos));
 
                             os.end(tokenOuter);
-                            synchronized (mLock) {
-                                mBuffer.add(os);
-                            }
+                            mBuffer.add(os);
                         } catch (Exception e) {
                             Slog.e(TAG, "Exception while tracing state", e);
+                        } finally {
+                            args.recycle();
                         }
                         break;
                     }
                     case MESSAGE_WRITE_FILE: {
-                        synchronized (mLock) {
-                            writeTraceToFileInternal();
-                        }
+                        writeTraceToFileAndReset();
                         break;
                     }
                 }
             }
-        }
 
-        /**
-         * Writes the trace buffer to disk.
-         */
-        private void writeTraceToFileInternal() {
-            try {
-                ProtoOutputStream proto = new ProtoOutputStream();
-                proto.write(MAGIC_NUMBER, MAGIC_NUMBER_VALUE);
-                long timeOffsetNs =
-                        TimeUnit.MILLISECONDS.toNanos(System.currentTimeMillis())
-                        - SystemClock.elapsedRealtimeNanos();
-                proto.write(REAL_TO_ELAPSED_TIME_OFFSET_NANOS, timeOffsetNs);
-                mBuffer.writeTraceToFile(mTraceFile, proto);
-            } catch (IOException e) {
-                Slog.e(TAG, "Unable to write buffer to file", e);
+            /**
+             * Writes the trace buffer to disk and resets it.
+             */
+            private void writeTraceToFileAndReset() {
+                try {
+                    ProtoOutputStream proto = new ProtoOutputStream();
+                    proto.write(MAGIC_NUMBER, MAGIC_NUMBER_VALUE);
+                    long timeOffsetNs =
+                            TimeUnit.MILLISECONDS.toNanos(System.currentTimeMillis())
+                                    - SystemClock.elapsedRealtimeNanos();
+                    proto.write(REAL_TO_ELAPSED_TIME_OFFSET_NANOS, timeOffsetNs);
+                    mBuffer.writeTraceToFile(mTraceFile, proto);
+                } catch (IOException e) {
+                    Slog.e(TAG, "Unable to write buffer to file", e);
+                } finally {
+                    mBuffer.resetBuffer();
+                }
             }
-        }
 
-        /**
-         * Returns the string of CPU stats.
-         */
-        private String printCpuStats(long timeStampNanos) {
-            Pair<String, String> stats = mService.mAmInternal.getAppProfileStatsForDebugging(
-                    timeStampNanos, CPU_STATS_COUNT);
+            /**
+             * Returns the string of CPU stats.
+             */
+            private String printCpuStats(long timeStampNanos) {
+                Pair<String, String> stats = mService.mAmInternal.getAppProfileStatsForDebugging(
+                        timeStampNanos, CPU_STATS_COUNT);
 
-            return stats.first + stats.second;
+                return stats.first + stats.second;
+            }
         }
     }
 }

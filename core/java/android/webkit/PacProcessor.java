@@ -23,7 +23,6 @@ import android.net.Network;
 
 /**
  * Class to evaluate PAC scripts.
- * @hide
  */
 
 @SystemApi

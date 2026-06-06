@@ -16,14 +16,15 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.pm.IPackageManager;
 import android.permission.IPermissionManager;
 
 /**
  * Special private access for certain globals related to a process.
- * @hide
  */
+@Hide
 public class AppGlobals {
     /**
      * Return the first Application object made in the process.

@@ -19,17 +19,18 @@ package android.app;
 import static android.Manifest.permission.MANAGE_EXTERNAL_STORAGE;
 import static android.Manifest.permission.READ_WALLPAPER_INTERNAL;
 import static android.Manifest.permission.SET_WALLPAPER_DIM_AMOUNT;
-import static android.app.Flags.FLAG_LIVE_WALLPAPER_CONTENT_HANDLING;
+import static android.app.Flags.optimizeDefaultWallpaper;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.ParcelFileDescriptor.MODE_READ_ONLY;
+import static android.view.Display.INVALID_DISPLAY;
 
 import static com.android.server.backup.Flags.FLAG_ENABLE_CROSS_PLATFORM_TRANSFER;
 import static com.android.window.flags.Flags.FLAG_MULTI_CROP;
-import static com.android.window.flags.Flags.multiCrop;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -96,8 +97,8 @@ import android.util.MathUtils;
 import android.util.Pair;
 import android.util.SparseArray;
 import android.view.Display;
+import android.view.DisplayInfo;
 import android.view.WindowManagerGlobal;
-import android.window.DesktopExperienceFlags;
 
 import com.android.internal.R;
 import com.android.internal.annotations.Keep;
@@ -160,16 +161,20 @@ public class WallpaperManager {
     private static final @NonNull RectF LOCAL_COLOR_BOUNDS =
             new RectF(0, 0, 1, 1);
 
-    /** {@hide} */
+    @Hide
     private static final String PROP_WALLPAPER = "ro.config.wallpaper";
-    /** {@hide} */
+
+    @Hide
     private static final String PROP_LOCK_WALLPAPER = "ro.config.lock_wallpaper";
-    /** {@hide} */
+
+    @Hide
     private static final String PROP_WALLPAPER_COMPONENT = "ro.config.wallpaper_component";
-    /** {@hide} */
+
+    @Hide
     private static final String VALUE_CMF_COLOR =
             android.os.SystemProperties.get("ro.boot.hardware.color");
-    /** {@hide} */
+
+    @Hide
     private static final String WALLPAPER_CMF_PATH = "/wallpaper/image/";
 
     /**
@@ -243,9 +248,8 @@ public class WallpaperManager {
      * the location on the screen nearest the power button.
      *
      * If the location is unknown or not applicable, x and y will be -1.
-     *
-     * @hide
      */
+    @Hide
     public static final String COMMAND_WAKING_UP = "android.wallpaper.wakingup";
 
     /**
@@ -254,9 +258,8 @@ public class WallpaperManager {
      * <p>
      * This command is triggered by {@link android.app.IActivityTaskManager#keyguardGoingAway(int)}
      * or by {@link android.app.IActivityTaskManager#setLockScreenShown(boolean, boolean)}.
-     *
-     * @hide
      */
+    @Hide
     public static final String COMMAND_KEYGUARD_GOING_AWAY =
             "android.wallpaper.keyguardgoingaway";
 
@@ -266,9 +269,8 @@ public class WallpaperManager {
      *
      * <p>This command is triggered by
      * {@link android.app.IActivityTaskManager#setLockScreenShown(boolean, boolean)}.
-     *
-     * @hide
      */
+    @Hide
     public static final String COMMAND_KEYGUARD_APPEARING =
             "android.wallpaper.keyguardappearing";
 
@@ -279,37 +281,36 @@ public class WallpaperManager {
      * this will be the location on the screen nearest the power button.
      *
      * If the location is unknown or not applicable, x and y will be -1.
-     *
-     * @hide
      */
+    @Hide
     public static final String COMMAND_GOING_TO_SLEEP = "android.wallpaper.goingtosleep";
 
     /**
      * Command for {@link #sendWallpaperCommand}: reported when the wallpaper that was already
      * set is re-applied by the user.
-     * @hide
      */
+    @Hide
     public static final String COMMAND_REAPPLY = "android.wallpaper.reapply";
 
     /**
      * Command for {@link #sendWallpaperCommand}: reported when the live wallpaper needs to be
      * frozen.
-     * @hide
      */
+    @Hide
     public static final String COMMAND_FREEZE = "android.wallpaper.freeze";
 
     /**
      * Command for {@link #sendWallpaperCommand}: reported when the live wallapper doesn't need
      * to be frozen anymore.
-     * @hide
      */
+    @Hide
     public static final String COMMAND_UNFREEZE = "android.wallpaper.unfreeze";
 
     /**
      * Command for {@link #sendWallpaperCommand}: in sendWallpaperCommand put extra to this command
      * to give the bounds of space between the bottom of notifications and the top of shortcuts
-     * @hide
      */
+    @Hide
     public static final String COMMAND_LOCKSCREEN_LAYOUT_CHANGED =
             "android.wallpaper.lockscreen_layout_changed";
 
@@ -317,47 +318,46 @@ public class WallpaperManager {
      * Command for {@link #sendWallpaperCommand}:  Include the tap position within the wallpaper
      * focal area.The x and y arguments are the absolute tap coordinates, already scaled to match
      * the wallpaper's dimensions.
-     *
-     * @hide
      */
+    @Hide
     public static final String COMMAND_LOCKSCREEN_TAP =
             "android.wallpaper.lockscreen_tap";
 
     /**
      * Command for {@link #sendWallpaperCommand}: reported when the surface control that could be
      * used to transform the wallpaper is available
-     * @hide
      */
+    @Hide
     public static final String COMMAND_TRANSFORM_SURFACE_CONTROL =
             "android.wallpaper.transform_surface_control";
 
     /**
      * Extra passed back from setWallpaper() giving the new wallpaper's assigned ID.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_NEW_WALLPAPER_ID = "android.service.wallpaper.extra.ID";
 
     /**
      * Extra passed on {@link Intent.ACTION_WALLPAPER_CHANGED} indicating if wallpaper was set from
      * a foreground app.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_FROM_FOREGROUND_APP =
             "android.service.wallpaper.extra.FROM_FOREGROUND_APP";
 
     /**
      * Extra passed on {@link Intent.ACTION_WALLPAPER_CHANGED} indicating if wallpaper was set from
      * a foreground app.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_WHICH_WALLPAPER_CHANGED =
             "android.service.wallpaper.extra.WHICH_WALLPAPER_CHANGED";
 
     /**
      * The different screen orientations. {@link #getOrientation} provides their exact definition.
      * This is only used internally by the framework and the WallpaperBackupAgent.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "ORIENTATION_" }, value = {
             ORIENTATION_UNKNOWN,
             ORIENTATION_PORTRAIT,
@@ -368,14 +368,11 @@ public class WallpaperManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ScreenOrientation {}
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int ORIENTATION_UNKNOWN = -1;
 
     /**
      * Portrait orientation of most screens
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -383,7 +380,6 @@ public class WallpaperManager {
 
     /**
      * Landscape orientation of most screens
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -391,7 +387,6 @@ public class WallpaperManager {
 
     /**
      * Portrait orientation with similar width and height (e.g. the inner screen of a foldable)
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -399,7 +394,6 @@ public class WallpaperManager {
 
     /**
      * Landscape orientation with similar width and height (e.g. the inner screen of a foldable)
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -409,7 +403,6 @@ public class WallpaperManager {
      * Converts a (width, height) screen size to a {@link ScreenOrientation}.
      * @param screenSize the dimensions of a screen
      * @return the corresponding {@link ScreenOrientation}.
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -424,8 +417,8 @@ public class WallpaperManager {
 
     /**
      * Get the 90° rotation of a given orientation
-     * @hide
      */
+    @Hide
     public static @ScreenOrientation int getRotatedOrientation(@ScreenOrientation int orientation) {
         switch (orientation) {
             case ORIENTATION_PORTRAIT: return ORIENTATION_LANDSCAPE;
@@ -438,7 +431,7 @@ public class WallpaperManager {
 
     // flags for which kind of wallpaper to act on
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_SYSTEM,
             FLAG_LOCK
@@ -462,7 +455,6 @@ public class WallpaperManager {
     private final Context mContext;
     private final boolean mWcgEnabled;
     private final ColorManagementProxy mCmProxy;
-    private static Boolean sIsMultiCropEnabled = null;
 
     /**
      * Special drawable that draws a wallpaper as fast as possible.  Assumes
@@ -600,6 +592,7 @@ public class WallpaperManager {
             forgetLoadedWallpaper();
         }
 
+        @Override
         public void onWallpaperChanged() {
             /* The wallpaper has changed but we shouldn't eagerly load the
              * wallpaper as that would be inefficient. Reset the cached wallpaper
@@ -854,15 +847,27 @@ public class WallpaperManager {
             // If user wallpaper is unavailable, may be the default one instead.
             if ((dimensions == null || dimensions.width() == 0 || dimensions.height() == 0)
                     && (returnDefault || (which == FLAG_LOCK && isStaticWallpaper(FLAG_LOCK)))) {
-                InputStream is = openDefaultWallpaper(context, which);
-                if (is != null) {
-                    try {
-                        BitmapFactory.Options options = new BitmapFactory.Options();
-                        options.inJustDecodeBounds = true;
-                        BitmapFactory.decodeStream(is, null, options);
-                        dimensions = new Rect(0, 0, options.outWidth, options.outHeight);
-                    } finally {
-                        IoUtils.closeQuietly(is);
+                if (optimizeDefaultWallpaper() && context.getResources().getBoolean(
+                        com.android.internal.R.bool.config_optimizeDefaultWallpaper)) {
+                    Display display = context.getDisplayNoVerify();
+                    if (display != null) {
+                        DisplayInfo displayInfo = new DisplayInfo();
+                        display.getDisplayInfo(displayInfo);
+                        int maxSide = Math.max(displayInfo.logicalWidth, displayInfo.logicalHeight);
+                        dimensions = new Rect(0, 0, maxSide, maxSide);
+                    }
+                }
+                if (dimensions == null) {
+                    InputStream is = openDefaultWallpaper(context, which);
+                    if (is != null) {
+                        try {
+                            BitmapFactory.Options options = new BitmapFactory.Options();
+                            options.inJustDecodeBounds = true;
+                            BitmapFactory.decodeStream(is, null, options);
+                            dimensions = new Rect(0, 0, options.outWidth, options.outHeight);
+                        } finally {
+                            IoUtils.closeQuietly(is);
+                        }
                     }
                 }
             }
@@ -895,13 +900,8 @@ public class WallpaperManager {
                     return null;
                 }
                 try (InputStream is = new ParcelFileDescriptor.AutoCloseInputStream(pfd)) {
-                    ImageDecoder.Source src;
-                    if (DesktopExperienceFlags.ENABLE_CONNECTED_DISPLAYS_WALLPAPER.isTrue()) {
-                        src = ImageDecoder.createSource(context.getResources(), is,
-                                /* density= */ 0);
-                    } else {
-                        src = ImageDecoder.createSource(context.getResources(), is);
-                    }
+                    ImageDecoder.Source src = ImageDecoder.createSource(context.getResources(), is,
+                        /* density= */ 0);
                     return ImageDecoder.decodeBitmap(src, ((decoder, info, source) -> {
                         // Mutable and hardware config can't be set at the same time.
                         decoder.setMutableRequired(!hardware);
@@ -997,7 +997,7 @@ public class WallpaperManager {
                 Context.WALLPAPER_SERVICE);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public IWallpaperManager getIWallpaperManager() {
         return sGlobals.mService;
@@ -1007,23 +1007,10 @@ public class WallpaperManager {
      * TODO (b/305908217) remove
      * Temporary method for project b/197814683.
      * @return true if the lockscreen wallpaper always uses a wallpaperService, not a static image
-     * @hide
      */
     @TestApi
     public boolean isLockscreenLiveWallpaperEnabled() {
         return true;
-    }
-
-    /**
-     * Temporary method for project b/270726737
-     * @return true if the wallpaper supports different crops for different display dimensions
-     * @hide
-     */
-    public static boolean isMultiCropEnabled() {
-        if (sIsMultiCropEnabled == null) {
-            sIsMultiCropEnabled = multiCrop();
-        }
-        return sIsMultiCropEnabled;
     }
 
     /**
@@ -1037,7 +1024,6 @@ public class WallpaperManager {
      *
      * @see Configuration#isScreenWideColorGamut()
      * @return True if wcg should be enabled for this device.
-     * @hide
      */
     @TestApi
     public boolean shouldEnableWideColorGamut() {
@@ -1499,7 +1485,6 @@ public class WallpaperManager {
      *
      * @see #FLAG_LOCK
      * @see #FLAG_SYSTEM
-     * @hide
      */
     @TestApi
     public boolean wallpaperSupportsWcg(int which) {
@@ -1515,8 +1500,6 @@ public class WallpaperManager {
 
     /**
      * Like {@link #getDrawable()} but returns a Bitmap with default {@link Bitmap.Config}.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1530,8 +1513,8 @@ public class WallpaperManager {
      *
      * @param hardware Asks for a hardware backed bitmap.
      * @see Bitmap.Config#HARDWARE
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Bitmap getBitmap(boolean hardware) {
         return getBitmapAsUser(mContext.getUserId(), hardware);
@@ -1543,8 +1526,8 @@ public class WallpaperManager {
      * @param hardware Asks for a hardware backed bitmap.
      * @param which Specifies home or lock screen
      * @see Bitmap.Config#HARDWARE
-     * @hide
      */
+    @Hide
     @Nullable
     public Bitmap getBitmap(boolean hardware, @SetWallpaperFlags int which) {
         return getBitmapAsUser(mContext.getUserId(), hardware, which);
@@ -1552,9 +1535,8 @@ public class WallpaperManager {
 
     /**
      * Like {@link #getDrawable()} but returns a Bitmap for the provided user.
-     *
-     * @hide
      */
+    @Hide
     public Bitmap getBitmapAsUser(int userId, boolean hardware) {
         final ColorManagementProxy cmProxy = getColorManagementProxy();
         return sGlobals.peekWallpaperBitmap(mContext, true, FLAG_SYSTEM, userId, hardware, cmProxy);
@@ -1564,7 +1546,6 @@ public class WallpaperManager {
      * Like {@link #getDrawable(int)} but returns a Bitmap for the provided user.
      *
      * @param which Specifies home or lock screen
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1579,8 +1560,8 @@ public class WallpaperManager {
      * @param returnDefault If true, return the default static wallpaper if no custom static
      *                      wallpaper is set on the specified screen.
      *                      If false, return {@code null} in that case.
-     * @hide
      */
+    @Hide
     @Nullable
     public Bitmap getBitmapAsUser(int userId, boolean hardware,
             @SetWallpaperFlags int which, boolean returnDefault) {
@@ -1594,7 +1575,6 @@ public class WallpaperManager {
      * Equivalent to {@link #peekBitmapDimensions(int)} with {@code which=}{@link #FLAG_SYSTEM}.
      *
      * @return the dimensions of system wallpaper
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1621,7 +1601,6 @@ public class WallpaperManager {
      *
      * @param which Wallpaper type. Must be either {@link #FLAG_SYSTEM} or {@link #FLAG_LOCK}.
      * @return the dimensions of specified wallpaper
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1638,23 +1617,18 @@ public class WallpaperManager {
      *                      if no custom static wallpaper is set on the specified screen.
      *                      If false, always return {@code null} in that case.
      * @return the dimensions of specified wallpaper
-     * @hide
      */
+    @Hide
     @Nullable
     public Rect peekBitmapDimensions(@SetWallpaperFlags int which, boolean returnDefault) {
-        if (multiCrop()) {
-            return peekBitmapDimensionsAsUser(which, returnDefault, mContext.getUserId());
-        }
-        checkExactlyOneWallpaperFlagSet(which);
-        return sGlobals.peekWallpaperDimensions(mContext, returnDefault, which,
-                mContext.getUserId());
+        return peekBitmapDimensionsAsUser(which, returnDefault, mContext.getUserId());
     }
 
     /**
      * Overload of {@link #peekBitmapDimensions(int, boolean)} with a userId argument.
      * TODO(b/360120606): remove the SuppressWarnings
-     * @hide
      */
+    @Hide
     @SuppressWarnings("AndroidFrameworkContextUserId")
     @FlaggedApi(FLAG_MULTI_CROP)
     @Nullable
@@ -1677,7 +1651,6 @@ public class WallpaperManager {
      *          due to parallax. Return an empty list if the wallpaper is not an ImageWallpaper.
      *          Also return an empty list when called with which={@link #FLAG_LOCK} if there is a
      *          shared home + lock wallpaper.
-     * @hide
      */
     @FlaggedApi(FLAG_MULTI_CROP)
     @TestApi
@@ -1726,8 +1699,6 @@ public class WallpaperManager {
      *          Return an empty map if the wallpaper is not an ImageWallpaper. Also return
      *          an empty map when called with which={@link #FLAG_LOCK} if there is a shared
      *          home + lock wallpaper.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -1759,7 +1730,6 @@ public class WallpaperManager {
      * @return A List of Rect where the Rect is within the bitmap, and corresponds to what is
      *          displayed for each display size. The Rect may have a larger width/height ratio than
      *          the display due to parallax.
-     * @hide
      */
     @FlaggedApi(FLAG_MULTI_CROP)
     @TestApi
@@ -1785,9 +1755,8 @@ public class WallpaperManager {
      * {@link #setBitmapWithCrops(Bitmap, Map, boolean, int)} or
      * {@link #setStreamWithCrops(InputStream, Map, boolean, int)}.
      *  Return {@code null} if an error occurred and the colors could not be computed.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(FLAG_MULTI_CROP)
     @RequiresPermission(SET_WALLPAPER_DIM_AMOUNT)
     @Nullable
@@ -1872,8 +1841,8 @@ public class WallpaperManager {
      * @param handler Where to call it from. Will be called from the main thread
      *                if null.
      * @param userId Owner of the wallpaper or UserHandle.USER_ALL.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void addOnColorsChangedListener(@NonNull OnColorsChangedListener listener,
             @NonNull Handler handler, int userId) {
@@ -1892,8 +1861,8 @@ public class WallpaperManager {
      * Stop listening to color updates.
      * @param callback A callback to unsubscribe.
      * @param userId Owner of the wallpaper or UserHandle.USER_ALL.
-     * @hide
      */
+    @Hide
     public void removeOnColorsChangedListener(@NonNull OnColorsChangedListener callback,
             int userId) {
         sGlobals.removeOnColorsChangedListener(callback, userId, mContext.getDisplayId());
@@ -1924,23 +1893,22 @@ public class WallpaperManager {
     }
 
     // TODO(b/181083333): add multiple root display area support on this API.
+
     /**
      * Get the primary colors of the wallpaper configured in the given user.
      * @param which wallpaper type. Must be either {@link #FLAG_SYSTEM} or
      *     {@link #FLAG_LOCK}
      * @param userId Owner of the wallpaper.
      * @return {@link WallpaperColors} or null if colors are unknown.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public @Nullable WallpaperColors getWallpaperColors(int which, int userId) {
         StrictMode.assertUiContext(mContext, "getWallpaperColors");
         return sGlobals.getWallpaperColors(which, userId, mContext.getDisplayId());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void addOnColorsChangedListener(@NonNull LocalWallpaperColorConsumer callback,
             List<RectF> regions, int which) throws IllegalArgumentException {
         for (RectF region : regions) {
@@ -1953,9 +1921,7 @@ public class WallpaperManager {
                                                  mContext.getUserId(), mContext.getDisplayId());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void removeOnColorsChangedListener(@NonNull LocalWallpaperColorConsumer callback) {
         sGlobals.removeOnColorsChangedListener(callback, FLAG_SYSTEM, mContext.getUserId(),
                 mContext.getDisplayId());
@@ -1974,9 +1940,8 @@ public class WallpaperManager {
      *
      * @see #FLAG_LOCK
      * @see #FLAG_SYSTEM
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(anyOf = {MANAGE_EXTERNAL_STORAGE, READ_WALLPAPER_INTERNAL})
     public ParcelFileDescriptor getWallpaperFile(@SetWallpaperFlags int which, int userId) {
@@ -1996,7 +1961,6 @@ public class WallpaperManager {
      *                   ImageWallpaper. Also return {@code null} when called with
      *                   which={@link #FLAG_LOCK} if there is a shared home + lock wallpaper.
      * @throws SecurityException as described in {@link #getWallpaperFile(int)}
-     * @hide
      */
     @FlaggedApi(FLAG_ENABLE_CROSS_PLATFORM_TRANSFER)
     @UnsupportedAppUsage
@@ -2076,8 +2040,8 @@ public class WallpaperManager {
      * wallpaper component. Otherwise, if the wallpaper is a static image, this returns null.
      *
      * @param userId Owner of the wallpaper.
-     * @hide
      */
+    @Hide
     public WallpaperInfo getWallpaperInfoForUser(int userId) {
         return getWallpaperInfo(FLAG_SYSTEM, userId);
     }
@@ -2119,8 +2083,8 @@ public class WallpaperManager {
      * @param userId Owner of the wallpaper.
      * @throws IllegalArgumentException if {@code which} is not exactly one of
      * {{@link #FLAG_SYSTEM},{@link #FLAG_LOCK}}.
-     * @hide
      */
+    @Hide
     public WallpaperInfo getWallpaperInfo(@SetWallpaperFlags int which, int userId) {
         checkExactlyOneWallpaperFlagSet(which);
         try {
@@ -2142,11 +2106,8 @@ public class WallpaperManager {
      * @param which Specifies wallpaper to request (home or lock).
      * @throws IllegalArgumentException if {@code which} is not exactly one of
      * {{@link #FLAG_SYSTEM},{@link #FLAG_LOCK}}.
-     *
-     * @hide
      */
     @Nullable
-    @FlaggedApi(FLAG_LIVE_WALLPAPER_CONTENT_HANDLING)
     @RequiresPermission(READ_WALLPAPER_INTERNAL)
     @SystemApi
     public WallpaperInstance getWallpaperInstance(@SetWallpaperFlags int which) {
@@ -2162,10 +2123,9 @@ public class WallpaperManager {
      *                        calculate a new id and update the stored WallpaperInfo with it
      * @throws IllegalArgumentException if {@code which} is not exactly one of
      *                                  {{@link #FLAG_SYSTEM},{@link #FLAG_LOCK}}.
-     * @hide
      */
+    @Hide
     @Nullable
-    @FlaggedApi(FLAG_LIVE_WALLPAPER_CONTENT_HANDLING)
     @RequiresPermission(READ_WALLPAPER_INTERNAL)
     public WallpaperInstance getWallpaperInstance(@SetWallpaperFlags int which,
             boolean createMissingId) {
@@ -2244,9 +2204,8 @@ public class WallpaperManager {
      * context user's wallpaper.
      *
      * The caller is responsible for closing the file descriptor when done ingesting the file.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public ParcelFileDescriptor getWallpaperInfoFile() {
         if (sGlobals.mService == null) {
@@ -2282,8 +2241,8 @@ public class WallpaperManager {
     /**
      * Get the ID of the given user's current wallpaper of the given kind.  If there
      * is no such wallpaper configured, returns a negative number.
-     * @hide
      */
+    @Hide
     public int getWallpaperIdForUser(@SetWallpaperFlags int which, int userId) {
         try {
             if (sGlobals.mService == null) {
@@ -2399,8 +2358,6 @@ public class WallpaperManager {
         try {
             Resources resources = mContext.getResources();
             WallpaperDescription description = new WallpaperDescription.Builder().build();
-            // This code no longer executes because multiCrop() is always true. This is just so
-            // that this compiles.
             ParcelFileDescriptor fd = sGlobals.mService.setWallpaper(
                     "res:" + resources.getResourceName(resid), mContext.getOpPackageName(),
                     description, false, result, which, completion, mContext.getUserId());
@@ -2517,49 +2474,17 @@ public class WallpaperManager {
      * id. If the user id doesn't match the user id the process is running under, calling this
      * requires permission {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}.
      * @throws IllegalArgumentException if the Bitmap is null
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int setBitmap(Bitmap fullImage, Rect visibleCropHint,
             boolean allowBackup, @SetWallpaperFlags int which, int userId)
             throws IOException {
-        if (multiCrop()) {
             SparseArray<Rect> cropMap = new SparseArray<>();
             if (visibleCropHint != null) cropMap.put(ORIENTATION_UNKNOWN, visibleCropHint);
             WallpaperDescription description = new WallpaperDescription.Builder().setCropHints(
                     cropMap).build();
             return setBitmapWithDescription(fullImage, description, allowBackup, which, userId);
-        }
-        validateRect(visibleCropHint);
-        if (sGlobals.mService == null) {
-            Log.w(TAG, "WallpaperService not running");
-            throw new RuntimeException(new DeadSystemException());
-        }
-        final Bundle result = new Bundle();
-        final WallpaperSetCompletion completion = new WallpaperSetCompletion();
-        final List<Rect> crops = visibleCropHint == null ? null : List.of(visibleCropHint);
-        try {
-            // This code no longer executes because multiCrop() is always true. This is just so
-            // that this compiles.
-            WallpaperDescription description = new WallpaperDescription.Builder().build();
-            ParcelFileDescriptor fd = sGlobals.mService.setWallpaper(null,
-                    mContext.getOpPackageName(), description, allowBackup, result, which,
-                    completion, userId);
-            if (fd != null) {
-                FileOutputStream fos = null;
-                try {
-                    fos = new ParcelFileDescriptor.AutoCloseOutputStream(fd);
-                    fullImage.compress(Bitmap.CompressFormat.PNG, 90, fos);
-                    fos.close();
-                    completion.waitForCompletion();
-                } finally {
-                    IoUtils.closeQuietly(fos);
-                }
-            }
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-        return result.getInt(EXTRA_NEW_WALLPAPER_ID, 0);
     }
 
     /**
@@ -2571,7 +2496,6 @@ public class WallpaperManager {
      *                  map is empty or some entries are missing, the system will apply a default
      *                  strategy to position the wallpaper for any unspecified screen dimensions.
      * @throws IllegalArgumentException if the Bitmap is null
-     * @hide
      */
     @FlaggedApi(FLAG_MULTI_CROP)
     @TestApi
@@ -2594,7 +2518,6 @@ public class WallpaperManager {
      *                    image for restore to a future device; {@code false} otherwise.
      * @param which       Flags indicating which wallpaper(s) to configure with the new imagery.
      * @throws IllegalArgumentException if the Bitmap is null
-     * @hide
      */
     @FlaggedApi(FLAG_ENABLE_CROSS_PLATFORM_TRANSFER)
     @UnsupportedAppUsage
@@ -2740,42 +2663,9 @@ public class WallpaperManager {
     public int setStream(InputStream bitmapData, Rect visibleCropHint,
             boolean allowBackup, @SetWallpaperFlags int which)
                     throws IOException {
-        if (multiCrop()) {
             SparseArray<Rect> cropMap = new SparseArray<>();
             if (visibleCropHint != null) cropMap.put(ORIENTATION_UNKNOWN, visibleCropHint);
             return setStreamWithCrops(bitmapData, cropMap, allowBackup, which);
-        }
-        validateRect(visibleCropHint);
-        if (sGlobals.mService == null) {
-            Log.w(TAG, "WallpaperService not running");
-            throw new RuntimeException(new DeadSystemException());
-        }
-        final Bundle result = new Bundle();
-        final WallpaperSetCompletion completion = new WallpaperSetCompletion();
-        final List<Rect> crops = visibleCropHint == null ? null : List.of(visibleCropHint);
-        try {
-            // This code no longer executes because multiCrop() is always true. This is just so
-            // that this compiles.
-            WallpaperDescription description = new WallpaperDescription.Builder().build();
-            ParcelFileDescriptor fd = sGlobals.mService.setWallpaper(null,
-                    mContext.getOpPackageName(), description, allowBackup, result, which,
-                    completion, mContext.getUserId());
-            if (fd != null) {
-                FileOutputStream fos = null;
-                try {
-                    fos = new ParcelFileDescriptor.AutoCloseOutputStream(fd);
-                    copyStreamToWallpaperFile(bitmapData, fos);
-                    fos.close();
-                    completion.waitForCompletion();
-                } finally {
-                    IoUtils.closeQuietly(fos);
-                }
-            }
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-
-        return result.getInt(EXTRA_NEW_WALLPAPER_ID, 0);
     }
 
     /**
@@ -2786,7 +2676,6 @@ public class WallpaperManager {
      *                  than the screen dimensions to apply a horizontal parallax effect. If the
      *                  map is empty or some entries are missing, the system will apply a default
      *                  strategy to position the wallpaper for any unspecified screen dimensions.
-     * @hide
      */
     @FlaggedApi(FLAG_MULTI_CROP)
     @TestApi
@@ -2810,7 +2699,6 @@ public class WallpaperManager {
      * @param allowBackup {@code true} if the OS is permitted to back up this wallpaper
      *     image for restore to a future device; {@code false} otherwise.
      * @param which Flags indicating which wallpaper(s) to configure with the new imagery.
-     * @hide
      */
     @FlaggedApi(FLAG_MULTI_CROP)
     @SystemApi
@@ -2834,9 +2722,7 @@ public class WallpaperManager {
      *                    image for restore to a future device; {@code false} otherwise.
      * @param which       Flags indicating which wallpaper(s) to configure with the new imagery.
      * @return An integer ID assigned to the newly active wallpaper; or zero on failure.
-     * @hide
      */
-    @FlaggedApi(FLAG_LIVE_WALLPAPER_CONTENT_HANDLING)
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_WALLPAPER)
     public int setStreamWithDescription(@NonNull InputStream bitmapData,
@@ -2886,6 +2772,23 @@ public class WallpaperManager {
             Resources resources = mContext.getResources();
             String name = "res:" + resources.getResourceName(resid);
             return sGlobals.mService.hasNamedWallpaper(name);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns whether any wallpaper has been set yet. Will be false until the first wallpaper is
+     * set during boot.
+     */
+    @Hide
+    public boolean hasSetWallpaper() {
+        if (sGlobals.mService == null) {
+            Log.w(TAG, "WallpaperManagerService not running");
+            throw new RuntimeException(new DeadSystemException());
+        }
+        try {
+            return sGlobals.mService.hasSetWallpaper();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -2973,7 +2876,7 @@ public class WallpaperManager {
     public void suggestDesiredDimensions(int minimumWidth, int minimumHeight) {
         StrictMode.assertUiContext(mContext, "suggestDesiredDimensions");
         try {
-            /**
+            /*
              * The framework makes no attempt to limit the window size
              * to the maximum texture size. Any window larger than this
              * cannot be composited.
@@ -3049,7 +2952,6 @@ public class WallpaperManager {
      * it can be moved without leaving part of the display uncovered.
      * @param x The offset, in pixels, to apply to the left edge.
      * @param y The offset, in pixels, to apply to the top edge.
-     * @hide
      */
     @SystemApi
     public void setDisplayOffset(IBinder windowToken, int x, int y) {
@@ -3091,7 +2993,6 @@ public class WallpaperManager {
      * INTERACT_ACROSS_USERS_FULL permission to clear another user's
      * wallpaper, and must hold the SET_WALLPAPER permission in all
      * circumstances.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
@@ -3112,8 +3013,6 @@ public class WallpaperManager {
      * wallpaper, usually in order to set a live wallpaper.
      *
      * @param name Name of the component to use.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_WALLPAPER_COMPONENT)
@@ -3124,8 +3023,6 @@ public class WallpaperManager {
     /**
      * Sets the wallpaper dim amount between [0f, 1f] which would be blended with the system default
      * dimming. 0f doesn't add any additional dimming and 1f makes the wallpaper fully black.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(SET_WALLPAPER_DIM_AMOUNT)
@@ -3135,7 +3032,8 @@ public class WallpaperManager {
             throw new RuntimeException(new DeadSystemException());
         }
         try {
-            sGlobals.mService.setWallpaperDimAmount(MathUtils.saturate(dimAmount));
+            sGlobals.mService.setWallpaperDimAmount(MathUtils.saturate(dimAmount), INVALID_DISPLAY,
+                    false);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3144,8 +3042,6 @@ public class WallpaperManager {
     /**
      * Gets the current additional dim amount set on the wallpaper. 0f means no application has
      * added any dimming on top of the system default dim amount.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(SET_WALLPAPER_DIM_AMOUNT)
@@ -3163,9 +3059,8 @@ public class WallpaperManager {
 
     /**
      * Whether the lock screen wallpaper is different from the system wallpaper.
-     *
-     * @hide
      */
+    @Hide
     public boolean lockScreenWallpaperExists() {
         if (sGlobals.mService == null) {
             Log.w(TAG, "WallpaperService not running");
@@ -3188,9 +3083,8 @@ public class WallpaperManager {
      *
      * @param name Name of the component to use.
      * @param userId User for whom the component should be set.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.SET_WALLPAPER_COMPONENT)
     @UnsupportedAppUsage
     public boolean setWallpaperComponent(ComponentName name, int userId) {
@@ -3207,8 +3101,6 @@ public class WallpaperManager {
      *
      * @param name Name of the component to use.
      * @param which Specifies wallpaper destination (home and/or lock).
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_WALLPAPER_COMPONENT)
@@ -3228,9 +3120,8 @@ public class WallpaperManager {
      * @param name Name of the component to use.
      * @param which Specifies wallpaper destination (home and/or lock).
      * @param userId User for whom the component should be set.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(allOf = {android.Manifest.permission.SET_WALLPAPER_COMPONENT,
             Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional = true)
     public boolean setWallpaperComponentWithFlags(@NonNull ComponentName name,
@@ -3252,10 +3143,7 @@ public class WallpaperManager {
      * @param description wallpaper component and metadata to set
      * @param which Specifies wallpaper destination (home and/or lock).
      * @return true on success, otherwise false
-     *
-     * @hide
      */
-    @FlaggedApi(FLAG_LIVE_WALLPAPER_CONTENT_HANDLING)
     @SystemApi
     @RequiresPermission(allOf = {android.Manifest.permission.SET_WALLPAPER_COMPONENT,
             Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional = true)
@@ -3277,10 +3165,8 @@ public class WallpaperManager {
      * @param which Specifies wallpaper destination (home and/or lock).
      * @param userId User for whom the component should be set.
      * @return true on success, otherwise false
-     *
-     * @hide
      */
-    @FlaggedApi(FLAG_LIVE_WALLPAPER_CONTENT_HANDLING)
+    @Hide
     @RequiresPermission(allOf = {android.Manifest.permission.SET_WALLPAPER_COMPONENT,
             Manifest.permission.INTERACT_ACROSS_USERS_FULL}, conditional = true)
     public boolean setWallpaperComponentWithDescription(@NonNull WallpaperDescription description,
@@ -3368,8 +3254,6 @@ public class WallpaperManager {
      * @param windowToken window requesting wallpaper zoom. Zoom level will only be applier while
      *                    such window is visible.
      * @param zoom from 0 to 1 (inclusive) where 1 means fully zoomed out, 0 means fully zoomed in
-     *
-     * @hide
      */
     @Keep
     @TestApi
@@ -3490,11 +3374,38 @@ public class WallpaperManager {
      *
      * If the device defines no default wallpaper of the requested kind,
      * {@code null} is returned.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static InputStream openDefaultWallpaper(Context context, @SetWallpaperFlags int which) {
+        if (optimizeDefaultWallpaper() && context.getResources().getBoolean(
+                R.bool.config_optimizeDefaultWallpaper)) {
+            if (sGlobals.mService != null) {
+                try {
+                    int displayId = context.getDisplayId();
+                    ParcelFileDescriptor pfd = sGlobals.mService.getCroppedDefaultWallpaper(
+                            context.getOpPackageName(), which, displayId);
+                    if (pfd != null) {
+                        return new ParcelFileDescriptor.AutoCloseInputStream(pfd);
+                    }
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                }
+            }
+        }
+        return openRawDefaultWallpaper(context, which);
+    }
+
+    /**
+     * Opens the raw default wallpaper without attempting to request a scaled version
+     * from the service.
+     *
+     * If the device defines no default wallpaper of the requested kind,
+     * {@code null} is returned.
+     */
+    @Hide
+    public static InputStream openRawDefaultWallpaper(Context context,
+            @SetWallpaperFlags int which) {
         final String whichProp;
         final int defaultResId;
         /* Factory-default lock wallpapers are not yet supported.
@@ -3569,9 +3480,8 @@ public class WallpaperManager {
     /**
      * Return {@link ComponentName} of the default live wallpaper, or
      * {@code null} if none is defined.
-     *
-     * @hide
      */
+    @Hide
     public static ComponentName getDefaultWallpaperComponent(Context context) {
         ComponentName cn = null;
 
@@ -3597,9 +3507,8 @@ public class WallpaperManager {
     /**
      * Return {@link ComponentName} of the CMF default wallpaper, or
      * {@link #getDefaultWallpaperComponent(Context)} if none is defined.
-     *
-     * @hide
      */
+    @Hide
     public static ComponentName getCmfDefaultWallpaperComponent(Context context) {
         ComponentName cn = null;
         String[] cmfWallpaperMap = context.getResources().getStringArray(
@@ -3642,8 +3551,6 @@ public class WallpaperManager {
 
     /**
      * Is the current system wallpaper eligible for backup?
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_ENABLE_CROSS_PLATFORM_TRANSFER)
@@ -3665,8 +3572,8 @@ public class WallpaperManager {
      * Get the instance of {@link ColorManagementProxy}.
      *
      * @return instance of {@link ColorManagementProxy}.
-     * @hide
      */
+    @Hide
     public ColorManagementProxy getColorManagementProxy() {
         return mCmProxy;
     }
@@ -3680,8 +3587,8 @@ public class WallpaperManager {
 
     /**
      * A hidden class to help {@link Globals#getCurrentWallpaperLocked} handle color management.
-     * @hide
      */
+    @Hide
     public static class ColorManagementProxy {
         private final Set<ColorSpace> mSupportedColorSpaces = new HashSet<>();
 
@@ -3770,8 +3677,8 @@ public class WallpaperManager {
          * @param which A combination of {@link #FLAG_LOCK} and {@link #FLAG_SYSTEM}
          * @param userId Owner of the wallpaper
          * @see android.service.wallpaper.WallpaperService.Engine#onComputeColors()
-         * @hide
          */
+        @Hide
         default void onColorsChanged(@Nullable WallpaperColors colors, int which, int userId) {
             onColorsChanged(colors, which);
         }
@@ -3779,8 +3686,8 @@ public class WallpaperManager {
 
     /**
      * Callback to update a consumer with a local color change
-     * @hide
      */
+    @Hide
     public interface LocalWallpaperColorConsumer {
 
         /**

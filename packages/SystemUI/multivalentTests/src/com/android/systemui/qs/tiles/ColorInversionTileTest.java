@@ -16,8 +16,6 @@
 
 package com.android.systemui.qs.tiles;
 
-import static android.platform.test.flag.junit.FlagsParameterization.allCombinationsOf;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -27,10 +25,10 @@ import static org.mockito.Mockito.when;
 
 import android.content.Intent;
 import android.os.Handler;
-import android.platform.test.flag.junit.FlagsParameterization;
 import android.provider.Settings;
 import android.testing.TestableLooper;
 
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.internal.logging.MetricsLogger;
@@ -41,8 +39,6 @@ import com.android.systemui.plugins.qs.QSTile;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
-import com.android.systemui.qs.flags.QSComposeFragment;
-import com.android.systemui.qs.flags.QsInCompose;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.shared.QSSettingsPackageRepository;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
@@ -59,23 +55,13 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
-import platform.test.runner.parameterized.Parameters;
-
-import java.util.List;
-
-@RunWith(ParameterizedAndroidJunit4.class)
+@RunWith(AndroidJUnit4.class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @SmallTest
 public class ColorInversionTileTest extends SysuiTestCase {
     private static final String SETTINGS_PACKAGE_NAME = "com.android.settings";
     private static final Integer COLOR_INVERSION_DISABLED = 0;
     private static final Integer COLOR_INVERSION_ENABLED = 1;
-
-    @Parameters(name = "{0}")
-    public static List<FlagsParameterization> getParams() {
-        return allCombinationsOf(QSComposeFragment.FLAG_NAME);
-    }
 
     @Mock
     private QSHost mHost;
@@ -97,11 +83,6 @@ public class ColorInversionTileTest extends SysuiTestCase {
     private TestableLooper mTestableLooper;
     private SecureSettings mSecureSettings;
     private ColorInversionTile mTile;
-
-    public ColorInversionTileTest(FlagsParameterization flags) {
-        super();
-        mSetFlagsRule.setFlagsParameterization(flags);
-    }
 
     @Before
     public void setUp() throws Exception {
@@ -130,6 +111,7 @@ public class ColorInversionTileTest extends SysuiTestCase {
         );
 
         mTile.initialize();
+        mTile.setTileSpec(ColorInversionTile.TILE_SPEC);
         mTestableLooper.processAllMessages();
     }
 
@@ -174,10 +156,6 @@ public class ColorInversionTileTest extends SysuiTestCase {
     }
 
     private QSTile.Icon createExpectedIcon(int resId) {
-        if (QsInCompose.isEnabled()) {
-            return new QSTileImpl.DrawableIconWithRes(mContext.getDrawable(resId), resId);
-        } else {
-            return QSTileImpl.ResourceIcon.get(resId);
-        }
+        return new QSTileImpl.DrawableIconWithRes(mContext.getDrawable(resId), resId);
     }
 }

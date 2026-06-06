@@ -23,7 +23,8 @@
      NOTE: The naming convention is "config_camelCaseValue". Some legacy
      entries do not follow the convention, but all new entries should. -->
 
-<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <!-- Do not translate. Defines the slots for the right-hand side icons.  That is to say, the
          icons in the status bar that are not notifications. -->
     <string-array name="config_statusBarIcons">
@@ -142,6 +143,9 @@
 
     <!-- Flag to disable all transition animations -->
     <bool name="config_disableTransitionAnimation">false</bool>
+
+    <!-- Flag to disable synchronized insets animations -->
+    <bool name="config_disableSynchronizedInsetsAnimation">false</bool>
 
     <!-- The duration (in milliseconds) of a short animation. -->
     <integer name="config_shortAnimTime">200</integer>
@@ -521,12 +525,24 @@
 
     <!-- XXXXXX END OF RESOURCES USING WRONG NAMING CONVENTION -->
 
+    <!-- Flag indicating whether to show the notification sound preference. -->
+    <bool name="config_showNotificationSoundPreference">false</bool>
+
     <!-- If this is true, notification effects will be played by the notification server.
          When false, car notification effects will be handled elsewhere. -->
     <bool name="config_enableServerNotificationEffectsForAutomotive">false</bool>
 
     <!-- If this is true, the screen will come on when you unplug usb/power/whatever. -->
     <bool name="config_unplugTurnsOnScreen">false</bool>
+
+    <!-- Whether Activity.requestFullscreenMode() is enabled.
+         This should be disabled on devices that do not support this feature (e.g. Android
+         Automotive). When disabled, the API will be rejected with
+         RESULT_FAILED_NOT_SUPPORTED. -->
+    <bool name="config_fullscreenRequestSupported">true</bool>
+
+    <!-- Whether the agent task status icon feature is supported by this device configuration. -->
+    <bool name="config_isAgentTaskFeatureSupported">true</bool>
 
     <!-- If this is true, the message that USB is only being used for charging will be shown. -->
     <bool name="config_usbChargingMessage">true</bool>
@@ -763,6 +779,9 @@
     <!-- Timeout for receiving the keyguard drawn event from System UI.  -->
     <integer name="config_keyguardDrawnTimeout">1000</integer>
 
+    <!-- Timeout for receiving the keyguard drawn event from System UI the first time after boot. -->
+    <integer name="config_keyguardDrawnTimeoutOnBoot">5000</integer>
+
     <!-- Indicates that the device supports having more than one internal display on at the same
          time. Only applicable to devices with more than one internal display. If this option is
          set to false, DisplayManager will make additional effort to ensure no more than 1 internal
@@ -896,6 +915,14 @@
              2 - MODE_NIGHT_YES
     -->
     <integer name="config_defaultNightMode">1</integer>
+
+     <!-- Boolean indicating whether Color Inversion is enabled within the Setup Wizard flow.
+         This flag is disabled by default. -->
+    <bool name="config_enableColorInversionInSetupWizard">false</bool>
+
+    <!-- Boolean indicating whether Color Daltonizer is enabled within the Setup Wizard flow.
+         This flag is disabled by default. -->
+    <bool name="config_enableColorDaltonizerInSetupWizard">false</bool>
 
     <!-- Boolean indicating whether the HWC setColorTransform function can be performed efficiently
          in hardware. -->
@@ -1206,7 +1233,7 @@
             5 - Dismiss IME if shown. Otherwise go to home
             6 - Lock if keyguard enabled or go to sleep (doze)
             7 - Dream if possible or go to sleep (doze)
-            8 - Go to glanceable hub or dream if possible, or sleep if neither is available (doze)
+            8 - This option is deprecated.
             9 - Go to dream if device is not dreaming, stop dream if device is dreaming, or sleep if
                 neither is available (doze)
     -->
@@ -1333,12 +1360,6 @@
          to this list.  If this is empty, no parts of the host USB bus will be excluded.
     -->
     <string-array name="config_usbHostDenylist" translatable="false">
-    </string-array>
-
-    <!-- List of paths to serial ports that are available to the serial manager.
-         for example, /dev/ttyUSB0
-    -->
-    <string-array translatable="false" name="config_serialPorts">
     </string-array>
 
     <!-- Vibrator pattern for feedback about a long screen/key press -->
@@ -1487,6 +1508,28 @@
     capped by vertical space available. It is only enabled when the value is positive int.-->
     <integer name="config_notificationLongTextMaxLineCount">10</integer>
 
+    <!-- For priority notification lights, map of "contact color name" to actual color supplied to
+    the LogicalLight. Each entry is a "key,value" string where the left part is one of the
+    ContactsContract.ContactColor COLOR_x constant values, and the right part is the actual
+    @ColorInt value to use. This color will be parsed with Color.parseColor(), so it should use
+    that format. Invalid entries will be discarded. For color names not found in the key set,
+    config_notificationPriorityLightColorDefault will be used (except for COLOR_NONE, for which
+    NO light will be used). -->
+    <string-array android:featureFlag="android.app.enable_incoming_call_light_colors"
+        name="config_notificationPriorityLightColorsMap" translatable="false" >
+        <item>white,#FFFFFF</item>
+        <item>red,#FF0000</item>
+        <item>blue,#0000FF</item>
+        <item>green,#00FF00</item>
+        <item>cyan,#00FFFF</item>
+        <item>pink,#FFC0CB</item>
+        <item>purple,#800080</item>
+        <item>yellow,#FFFF00</item>
+    </string-array>
+
+    <!-- Default color for priority notification lights. -->
+    <color name="config_notificationPriorityLightColorDefault">#ffffff</color>
+
     <!-- Allow the menu hard key to be disabled in LockScreen on some devices -->
     <bool name="config_disableMenuKeyInLockScreen">false</bool>
 
@@ -1535,7 +1578,10 @@
          exponential backoff and allows up to 20 guesses in theory, but practically about 10-15
          before the delays get very long. The software rate-limiter also does not count duplicate
          wrong guesses, improving usability. -->
-    <bool name="config_softwareLskfRateLimiterEnforcing">false</bool>
+    <bool name="config_softwareLskfRateLimiterEnforcing">true</bool>
+
+    <!-- The shortlink to display when the user is locked out on the lockscreen. -->
+    <string name="config_lockscreenLockoutShortlink" translatable="false">g.co/android/unlock</string>
 
     <!-- Default value of the setting that controls whether animations should be disabled while
          entering the PIN on the lockscreen.
@@ -1547,6 +1593,23 @@
          True means the pattern should be visible by default.
          False means the pattern should not be visible by default. -->
     <bool name="config_lockPatternVisibleDefault">true</bool>
+
+    <!-- If true, then enable the failed authentication lock feature (aka adaptive auth) which
+         locks the device after repeated authentication failures. Setting this to false weakens user
+         protection and is not recommended for production devices. -->
+    <bool name="config_enableFailedAuthLock">true</bool>
+
+    <!-- The maximum number of failed authentication attempts allowed before the device is locked,
+         if failed authentication lock is enabled -->
+    <integer name="config_maxAllowedFailedAuthAttempts">5</integer>
+
+    <!-- Whether to show a user-facing toggle for failed authentication lock if the feature is
+         enabled. -->
+    <bool name="config_enableFailedAuthLockToggle">true</bool>
+
+    <!-- App Lock -->
+    <!-- The help URL about the App Lock feature. -->
+    <string name="config_appLockHelpLink" translatable="false"></string>
 
     <!-- Control the behavior when the user long presses the home button.
             0 - Nothing
@@ -1578,6 +1641,13 @@
     <!-- Note: This setting is deprecated, please use
     config_screenBrightnessSettingDefaultFloat instead -->
     <integer name="config_screenBrightnessSettingDefault">102</integer>
+
+    <!-- Customizes the fallback behavior when brightness keys are pressed but the target display
+         is not an internal display.
+         0 - Target default display (DEFAULT_DISPLAY) if it is an internal display.
+         1 - Ignore the brightness change request entirely.
+         Note: Ignore (1) was the default behavior until Android 16. -->
+    <integer name="config_brightnessFallbackBehavior">0</integer>
 
     <!-- Maximum screen brightness setting when screen brightness capped in Wear Bedtime mode.
     The value must be in the range [0, 255]. -->
@@ -2029,6 +2099,16 @@
     <!-- True if live wallpapers can be supported in the deskop experience -->
     <bool name="config_isLiveWallpaperSupportedInDesktopExperience">false</bool>
 
+    <!-- Whether to create scaled versions of the default wallpaper image to match the display size -->
+    <bool name="config_optimizeDefaultWallpaper">false</bool>
+
+    <!-- The maximum number of optimized default wallpapers to keep. This is only relevant if
+         config_optimizeDefaultWallpaper is true. -->
+    <integer name="config_maxNumOptimizedDefaultWallpapers">3</integer>
+
+    <!-- True if the default wallpaper should be used until the user is unlocked. -->
+    <bool name="config_useDefaultWallpaperUntilUnlocked">false</bool>
+
     <!-- Specifies priority of automatic time sources. Suggestions from higher entries in the list
          take precedence over lower ones.
          See com.android.server.timedetector.TimeDetectorStrategy for available sources. -->
@@ -2094,8 +2174,9 @@
          See com.android.server.timezonedetector.TimeZoneDetectorStrategy for more information. -->
     <bool name="config_supportTelephonyTimeZoneFallback" translatable="false">true</bool>
 
-    <!-- Whether the time notifications feature is enabled. Settings this to false means the feature
-         cannot be used. Setting this to true means the feature can be enabled on the device. -->
+    <!-- Whether the time zone notifications feature is enabled. Settings this to false means the
+         feature cannot be used. Setting this to true means the feature can be enabled on the
+         device. -->
     <bool name="config_enableTimeZoneNotificationsSupported" translatable="false">true</bool>
 
     <!-- Whether the time zone notifications tracking feature is enabled. Settings this to false
@@ -2105,6 +2186,11 @@
     <!-- Whether the time zone manual change tracking feature is enabled. Settings this to false
          means the feature cannot be used. -->
     <bool name="config_enableTimeZoneManualChangeTrackingSupported" translatable="false">true</bool>
+
+    <!-- Whether the time zone offset change notifications feature is enabled. Settings this to
+         false means the feature cannot be used. Setting this to true means the feature can be enabled
+         on the device. -->
+    <bool name="config_enableTimeZoneOffsetChangeNotificationsSupported" translatable="false">true</bool>
 
     <!-- Whether to enable network location overlay which allows network location provider to be
          replaced by an app at run-time. When disabled, only the
@@ -2354,7 +2440,11 @@
          Note: this flag is subtly different from the
          PackageManager.FEATURE_TELEPHONY system feature, which is
          available on *any* device with a telephony radio, even if the
-         device is data-only. -->
+         device is data-only.
+
+         Note: This config is deprecated, please declare
+         PackageManager#FEATURE_TELEPHONY_CALLING instead.
+    -->
     <bool name="config_voice_capable">true</bool>
 
     <!-- Flag indicating whether all audio streams should be mapped to
@@ -2417,7 +2507,11 @@
          which can't send and receive sms message.
 
          Note: Disable SMS also disable voicemail waiting sms,
-               cell broadcasting sms, and MMS. -->
+         cell broadcasting sms, and MMS.
+
+         Note: This config is deprecated, please declare
+         PackageManager#FEATURE_TELEPHONY_MESSAGING instead.
+    -->
     <bool name="config_sms_capable">true</bool>
 
     <!-- Default SMS Application. This will be the default SMS application when
@@ -2445,7 +2539,11 @@
     <!-- Flag indicating whether the current device allows data.
          If true, this means that the device supports data connectivity through
          the telephony network.
-         This can be overridden to false for devices that support voice and/or sms . -->
+         This can be overridden to false for devices that support voice and/or sms.
+
+         Note: This config is deprecated, please declare
+         PackageManager#FEATURE_TELEPHONY_DATA instead.
+    -->
     <bool name="config_mobile_data_capable">true</bool>
 
     <!-- Default web browser.  This is the package name of the application that will
@@ -2677,9 +2775,21 @@
          overridden device-specific resources. A wildcard (fallback) must be supplied.
          Name   - Read from `ro.boot.hardware.color` sysprop. Fallback (*) required.
          Styles - frameworks/libs/systemui/monet/src/com/android/systemui/monet/Style.java
-         Color  - `home_wallpaper` (for color extraction) or a hexadecimal int (#FFcc99) -->
+         Color  - `home_wallpaper` (for color extraction) or a comma-separated list of
+                  hexadecimal int (#FFcc99,#aabbcc). -->
     <string-array name="theming_defaults">
         <item>*|TONAL_SPOT|home_wallpaper</item>
+    </string-array>
+    <!-- A list of legacy theme overlays that ThemeManagerService removes during the boot process.
+         Previously, these overlays were managed SystemUI but, because their ownership has moved to
+         the Android System, cleaning previous overlays up is necessary to prevent duplicate or
+         conflicting overlays from being active at the same time. If not removed, the system might
+         try to apply both the old and new overlays, leading to undefined color behavior.
+         Each item should be in the format "packageName|overlayName". -->
+    <string-array name="theming_legacy_overlays">
+        <item>com.android.systemui|neutral</item>
+        <item>com.android.systemui|accent</item>
+        <item>com.android.systemui|dynamic</item>
     </string-array>
 
     <!-- National Language Identifier codes for the following two config items.
@@ -2808,6 +2918,9 @@
          will prevent the system from entering a low power state until the dream ends. -->
     <bool name="config_dreamsSupported">true</bool>
 
+    <!-- Specifies whether the dream switcher should be enabled. -->
+    <bool name="config_dreamSwitcherEnabled">false</bool>
+
     <!-- If supported, are dreams enabled? (by default) -->
     <bool name="config_dreamsEnabledByDefault">true</bool>
     <!-- If supported and enabled, are dreams activated when docked? (by default) -->
@@ -2860,14 +2973,14 @@
 
     <!-- Whether there is to be a chosen Dock User who is the only user allowed to dream. -->
     <bool name="config_dreamsOnlyEnabledForDockUser">false</bool>
+
+    <!-- Whether to support restricting dreams to wireless charging. -->
+    <bool name="config_supportDreamWirelessChargingRestriction">false</bool>
     <!-- Whether dreams are disabled when ambient mode is suppressed. -->
     <bool name="config_dreamsDisabledByAmbientModeSuppressionConfig">false</bool>
     <!-- Whether to restrict dreams to wireless charging. -->
     <bool name="config_onlyDreamWhenWirelessChargingDefault">false</bool>
 
-    <!-- The default for the setting that controls when to auto-start hub mode.
-          0 means "never" -->
-    <integer name="config_whenToStartHubModeDefault">0</integer>
     <!-- Whether to restrict auto-showing glanceable hub to wireless charging. -->
     <bool name="config_onlyShowGlanceableHubWhenWirelessChargingDefault">false</bool>
     <!-- Whether glanceable hub is enabled by default. -->
@@ -2964,12 +3077,27 @@
      during initialization when the setting is still null. -->
     <bool name="config_dozePickupGestureEnabled">true</bool>
 
+    <!-- Control whether doze is enabled by default. This value will be used during initialization
+     when the setting is still null. -->
+    <bool name="config_dozeEnabled">true</bool>
+
+    <!-- Control whether the single tap gesture is enabled by default. This value will be used
+     during initialization when the setting is still null. -->
+    <bool name="config_dozeTapGestureEnabled">true</bool>
+
+    <!-- Control whether the double tap gesture is enabled by default. This value will be used
+     during initialization when the setting is still null. -->
+    <bool name="config_dozeDoubleTapGestureEnabled">true</bool>
+
     <!-- Control whether the always on display mode is enabled by default. This value will be used
          during initialization when the setting is still null. -->
     <bool name="config_dozeAlwaysOnEnabled">true</bool>
 
     <!-- If AOD can show an ambient version of the wallpaper -->
     <bool name="config_dozeSupportsAodWallpaper">false</bool>
+
+    <!-- If AOD can detect inactivity to power down the display to save power. -->
+    <bool name="config_dozeSupportsAodInactivityDetection">false</bool>
 
     <!-- Whether the display blanks itself when transitioning from a doze to a non-doze state -->
     <bool name="config_displayBlanksAfterDoze">false</bool>
@@ -3229,6 +3357,20 @@
          When set to true, config_multiuserVisibleBackgroundUsers must also be true. -->
     <bool name="config_multiuserVisibleBackgroundUsersOnDefaultDisplay">false</bool>
 
+    <!-- Allow to skip showing keyguard/bouncer upon user switch when the user being switched to
+         already has their credential-encrypted (CE) storage unlocked, and not require strong
+         authentication. This will also force users to require strong authentication when switching
+         away from them. -->
+    <bool name="config_multiuserSkipKeyguardWhenSwitchingToUnlockedUsers">false</bool>
+
+     <!-- Whether the UserSwitchingDialog should show the current wallpaper as the background during
+          the user switching animation. -->
+    <bool name="config_showWallpaperDuringUserSwitch">false</bool>
+
+     <!-- Whether the UserSwitchingDialog should render the user avatar as a 12-sided cookie instead
+          of a circle, and animate it by rotating its border.  -->
+    <bool name="config_animateUserAvatarDuringUserSwitch">false</bool>
+
     <!-- Whether to automatically switch to the designated Dock User (the user chosen for
          displaying dreams, etc.) after a timeout when the device is docked.  -->
     <bool name="config_enableTimeoutToDockUserWhenDocked">false</bool>
@@ -3266,19 +3408,32 @@
          since then the main user is a permanent admin. -->
     <bool name="config_disallowRemovingLastAdminUser">true</bool>
 
-    <!-- Whether all secondary users (and the system user) are eligible to have profiles.
-         If false, only the MainUser is eligible to have profiles.
-          NOTE: this feature not supported yet, and CTS will fail if it's set to
-          true.
+    <!-- Whether all secondary users (and a full system user) are eligible to have profiles.
+         If false, only the MainUser is eligible to have a profile.
+         Note that if config_isMainUserPermanentAdmin is false, this config is ignored,
+         and instead profile creation is not restricted to a MainUser.
+         Note that, for now, creation of managed profiles for non-MainUsers also requires setting
+         config_supportManagedProfileOnNonMainUser to true.
     -->
     <bool name="config_supportProfilesOnNonMainUser">false</bool>
 
-    <!-- Whether the system should create the initial full user on boot.
-         Notice that if config_isMainUserPermanentAdmin is true, this config is
-         ignored (as the initial user is the main user). -->
-    <bool name="config_createInitialUser">false</bool>
+    <!-- Whether all secondary users (and a full system user) are eligible to have managed profiles.
+         If false, only the MainUser is eligible to have managed profiles.
+          NOTE: this feature not supported yet, and CTS will fail if it's set to
+          true.
+    -->
+    <bool name="config_supportManagedProfileOnNonMainUser">false</bool>
 
-    <!-- Whether the system should "designate" the main user on boot:
+    <!-- Whether to automatically create a full Admin user on boot if none currently exists.
+         If false, the system will not automatically create an initial secondary user.
+         This config is only relevant on Headless System User Mode (HSUM) devices.
+         Note that if config_isMainUserPermanentAdmin is true, then this config is
+         ignored, since an initial Admin MainUser will necessarily be created regardless. -->
+    <bool name="config_createInitialAdminUserOnHsum">true</bool>
+
+    <!-- Experimental development-only config specifying whether the system should "designate" the
+         main user on boot.
+         TODO(b/428080837): Remove this config now that it is no longer needed.
          - If it's true and the device doesn't have a main user (meaning it's the first boot or it
            migrated from false to true), then the system will either promote the first admin
            (migration) to be the main user, or create a main user (first boot).
@@ -3288,17 +3443,29 @@
          Notice that if config_isMainUserPermanentAdmin is true, this config is
          ignored (i.e, the system will act as it was true) as main user is required in this case.
     -->
-    <bool name="config_designateMainUser">false</bool>
+    <bool name="config_experimental_designateMainUser">false</bool>
 
-    <!-- Whether switch to headless system user is allowed. If allowed,
-    headless system user can run in the foreground even though it is not a full user. -->
+    <!-- Whether switching to the headless system user is allowed.
+         If allowed, the headless system user can run in the foreground even though it is not a
+         full user. However, it is not a human user, and may not show up in the list of human users.
+         It is expected that, if true, its UI always provides a way to switch to a human user (and
+         create one if one doesn't already exist), and have an appropriate HOME app reflecting
+         its intended usage (e.g. a login screen app, rather than a standard launcher app).
+         This config is only relevant on Headless System User Mode (HSUM) devices. -->
     <bool name="config_canSwitchToHeadlessSystemUser">false</bool>
 
-    <!-- Whether UI for multi user should be shown.
+    <!-- Whether to automatically hide user switching UI during setup.
+         If it's true and the device setup is not complete, then the user switching dialog is
+         skipped. -->
+    <bool name="config_hideUserSwitchingUiDuringSetup">false</bool>
+
+    <!-- Whether this device supports multiple switchable users.
+         Note that, even if false, multiple users such as profiles can still be supported since
+         they are not switchable.
          Note: If true, it is expected that secondary users are supported on the device (at least
          for testing purposes, even if in practice the UI really only allows other switchable
          types, such as restricted profiles or guests, to be created).
-         @deprecated  Use config_multiuserMaximumUsers instead.
+         @deprecated  Rely on config_multiuserMaximumUsers instead. For now, OEMs must set both.
          This config will likely be removed in the future; config_multiuserMaximumUsers, which now
          only applies to full users, not profiles, should be updated accordingly as needed.
          TODO(b/435521983): Remove this since it's now made redundant by config_multiuserMaximumUsers
@@ -3307,13 +3474,30 @@
 
     <!-- Indicates the boot strategy in Headless System User Mode (HSUM)
          This config has no effect if the device is not in HSUM.
-         0 (Default) : boot to the previous foreground user if there is one, otherwise the first switchable user.
-         1 : boot to the first switchable full user for initial boot (unprovisioned device), else to the headless system user, i.e. user 0. -->
+         0 (Default) : boot to the previous foreground user (or, if there is none, some switchable
+                       user). User 0 counts if it is switchable.
+         1 : boot to the headless system user, except on the initial boot (unprovisioned device),
+             in which case, boot to the first full user. -->
     <integer name="config_hsumBootStrategy">0</integer>
+
+    <!-- Indicates the mode of activities allowlist for HSU (Headless System User)
+         This config has no effect if the device is not in HSUM.
+         0 (Default): disabled
+         1: enabled (allowlist read from arrays/hsu_allowlist_activities)
+    -->
+    <integer name="config_hsuActivitiesAllowlistMode">0</integer>
 
     <!-- Whether multiple admins are allowed on the device. If set to true, new users can be created
          with admin privileges and admin privileges can be granted/revoked from existing users. -->
     <bool name="config_enableMultipleAdmins">false</bool>
+
+    <!-- Enables or disables multiuser management capabilities.
+         This is checked by DevicePolicyManager during provisioning. If set to false, provisioning
+         for multiuser managed device and users will fail.
+         Multi user management capabilities are only possible on Headless System User Mode (HSUM)
+         devices. -->
+    <bool name="config_enableMultiuserManagement">false</bool>
+
 
     <!-- Whether to start stopped users before their scheduled alarms. If set to true, users will be
          started in background before the alarm time so that it can go off. If false, alarms of
@@ -3410,21 +3594,27 @@
          When false, presentations are not allowed on internal displays by default, but vendors can
          still explicitly override this by explicitly adding the flag to the internal display(s).
     -->
-    <bool name="config_allowPresentationOnInternalDisplay">true</bool>
+    <bool name="config_allowPresentationOnInternalDisplay">false</bool>
+
+    <!-- When true, display moves between internal displays are NOT exempt from the self-kill
+         recovery logic.
+    -->
+    <bool name="config_enableSelfKillRecoveryBetweenInternalDisplays">false</bool>
 
     <!-- When true, udfps vote is ignored. This feature is disabled by default. -->
     <bool name="config_ignoreUdfpsVote">false</bool>
 
     <!-- Controls if local secondary displays should be private or not. Value specified in the array
          represents physical port address of each display and display in this list will be marked
-         as private. {@see android.view.Display#FLAG_PRIVATE} -->
+         as private.
+	 @see android.view.Display#FLAG_PRIVATE -->
     <integer-array translatable="false" name="config_localPrivateDisplayPorts"></integer-array>
 
     <!-- Controls if local secondary displays should be able to steal focus and become top display.
          Value specified in the array represents physical port address of each display and displays
          in this list due to flag dependencies will be marked with the following flags:
-         {@see android.view.Display#FLAG_STEAL_TOP_FOCUS_DISABLED}
-         {@see android.view.Display#FLAG_OWN_FOCUS} -->
+         @see android.view.Display#FLAG_STEAL_TOP_FOCUS_DISABLED
+         @see android.view.Display#FLAG_OWN_FOCUS -->
     <integer-array translatable="false" name="config_localNotStealTopFocusDisplayPorts">
     </integer-array>
 
@@ -3489,16 +3679,6 @@
         <item>350</item>
     </integer-array>
 
-    <!-- A vibration waveform for notifications that specify DEFAULT_VIBRATE.
-         This value is a float array with values grouped as
-         { targetAmplitude (within [0,1]), targetFrequency (in hertz), duration (in milliseconds) }
-         This is only applied on devices with vibration frequency control. If the device doesn't
-         support frequency control, then the vibration specified in
-         config_defaultNotificationVibePattern is used instead.
-     -->
-    <array name="config_defaultNotificationVibeWaveform">
-    </array>
-
     <!-- Vibrator pattern to be used as the default for notifications
          that do not specify vibration but vibrate anyway because the device
          is in vibrate mode.
@@ -3509,16 +3689,6 @@
         <item>150</item>
         <item>100</item>
     </integer-array>
-
-    <!-- A vibration waveform for notifications that do not specify vibration but vibrate anyway,
-         because the device is in vibrate mode. This value is a float array with values grouped as
-         { targetAmplitude (within [0,1]), targetFrequency (in hertz), duration (in milliseconds) }
-         This is only applied on devices with vibration frequency control. If the device doesn't
-         support frequency control, then the vibration specified in
-         config_notificationFallbackVibePattern is used instead.
-     -->
-    <array name="config_notificationFallbackVibeWaveform">
-    </array>
 
     <!-- Flag indicating if the speed up audio on mt call code should be executed -->
     <bool name="config_speed_up_audio_on_mt_calls">false</bool>
@@ -3599,6 +3769,11 @@
          in. -->
     <string name="config_usbResolverActivity" translatable="false"
             >com.android.systemui/com.android.systemui.usb.UsbResolverActivity</string>
+
+    <!-- Component name of the activity to select the activity to start when a usb device is plugged
+         in. -->
+    <string name="config_usbAuthorizationActivity" translatable="false"
+            >com.android.systemui/com.android.systemui.usb.UsbAuthorizationActivity</string>
 
     <!-- Component name of the activity used to inform a user about a sensor privacy state chage. -->
     <string name="config_sensorStateChangedActivity" translatable="false"></string>
@@ -3705,6 +3880,10 @@
          config_preventImeStartupUnlessTextEditor. -->
     <string-array name="config_nonPreemptibleInputMethods" translatable="false" />
 
+    <!-- These apps are exempt from the IME startup prevention behaviour that is enabled by
+         config_preventImeStartupUnlessTextEditor. -->
+    <string-array name="config_preventImeStartupBypassedApps" translatable="false" />
+
     <!-- Flag indicating that enhanced confirmation mode is enabled. -->
     <bool name="config_enhancedConfirmationModeEnabled">true</bool>
 
@@ -3722,7 +3901,7 @@
         <item>com.android.server.notification.ValidateNotificationPeople</item>
         <item>com.android.server.notification.PriorityExtractor</item>
         <!-- depends on PriorityExtractor -->
-        <item>com.android.server.notification.ZenModeExtractor</item>
+        <item>com.android.server.modes.ZenModeExtractor</item>
         <item>com.android.server.notification.ImportanceExtractor</item>
         <!-- depends on ImportanceExtractor-->
         <item>com.android.server.notification.VisibilityExtractor</item>
@@ -3748,6 +3927,11 @@
          This can be overridden to false for devices which can't send stk sms message via
          framework, but would be sent via modem. -->
     <bool name="config_stk_sms_send_support">false</bool>
+
+    <!-- Flag indicating whether the current device allows framework-side TP-MR handling
+         for STK triggered SMS. If true, the telephony framework manages TP-MR incrementation.
+         This can be overridden to false for devices where the modem manages TP-MR. -->
+    <bool name="config_stk_sms_tp_mr_handling">false</bool>
 
     <!-- Threshold (in ms) under which a screen off / screen on will be considered a reset of the
          immersive mode confirmation prompt.-->
@@ -3907,6 +4091,7 @@
          "settings" = An action to launch settings
          "airplane" = Airplane mode toggle
          "bugreport" = Take bug report, if available
+         "feedback" = Send feedback, if available
          "silent" = silent mode
          "users" = list of users
          "restart" = restart device
@@ -4028,6 +4213,7 @@
     <!-- Flag specifying whether the device will use the "allow_hold_in_ims_call" carrier config
          option.  When false, the device will support holding of IMS calls, regardless of the
          carrier config setting. -->
+    <!-- @deprecated all carriers should support hold so this is obsolete -->
     <bool name="config_device_respects_hold_carrier_config">true</bool>
 
     <!-- Flag specifying whether VT should be available for carrier: independent of
@@ -4222,8 +4408,7 @@
          magnification settings and adjust the default magnification capability.  -->
     <bool name="config_magnification_area">true</bool>
 
-    <!-- The default value for always on magnification feature flag if the remote feature
-         flag does not exist -->
+    <!-- Whether to support always on magnification feature -->
     <bool name="config_magnification_always_on_enabled">true</bool>
 
     <!-- Whether to keep fullscreen magnification zoom level when context changes. -->
@@ -4421,6 +4606,18 @@
      </string-array> -->
     <string-array name="config_vibrationIntensityScaleFactors" translatable="false" />
 
+    <!-- The scale factor to be applied for keyboard vibrations at each vibration intensity level
+         supported by the device, defined by a positive float value. This maps to 0.38, 0.62 and
+         1.0 when 0.62 is the default value.
+         The values from config_vibrationIntensityScaleFactors will be used if this is not set.
+         The number of entries here must be the device supported scale levels for LOW/MEDIUM/HIGH.
+    -->
+    <string-array name="config_keyboardVibrationIntensityScaleFactors" translatable="false">
+        <item>0.6129</item>
+        <item>1.0</item>
+        <item>2.6129</item>
+    </string-array>
+
     <!-- The scale factor to be applied for external vibrations only (i.e. audio-coupled haptics),
          defined by a positive float value.
          The values from config_vibrationIntensityScaleFactors will be used if this is not set.
@@ -4444,16 +4641,33 @@
     <!-- Indicating if keyboard vibration settings supported or not. -->
     <bool name="config_keyboardVibrationSettingsSupported">false</bool>
 
+    <!-- Indicating if keyboard vibration intensity settings are supported or not. Only valid if config_keyboardVibrationSettingsSupported is true. -->
+    <bool name="config_keyboardVibrationSettingsIntensitySupported">false</bool>
+
     <!-- Indicating if ringtone vibration settings supported or not. -->
     <bool name="config_ringtoneVibrationSettingsSupported">false</bool>
+
+    <!-- Mapping for the ringtone vibration pattern name to metric ID for logging
+         ringtone vibration customization.
+     Example:
+     <string-array name="config_ringtoneVibrationPatternToMetricIdMapping" translatable="false">
+       <item>Classic_ringtone.xml,101</item>
+       <item>Bumps.xml,102</item>
+     </string-array> -->
+    <string-array name="config_ringtoneVibrationPatternToMetricIdMapping" translatable="false" />
+
+    <!-- Mapping for the notification vibration pattern name to metric ID for logging
+         notification vibration customization.
+     Example:
+     <string-array name="config_notificationVibrationPatternToMetricIdMapping" translatable="false">
+       <item>Classic_notification.xml,201</item>
+       <item>Taps.xml,202</item>
+     </string-array> -->
+    <string-array name="config_notificationVibrationPatternToMetricIdMapping" translatable="false" />
 
     <!-- If the device should still vibrate even in low power mode, for certain priority vibrations
      (e.g. accessibility, alarms). This is mainly for Wear devices that don't have speakers. -->
     <bool name="config_allowPriorityVibrationsInLowPowerMode">false</bool>
-
-    <!-- The duration (in milliseconds) that should be used to convert vibration ramps to a sequence
-         of fixed amplitude steps on devices without PWLE support. -->
-    <integer name="config_vibrationWaveformRampStepDuration">5</integer>
 
     <!-- The duration (in milliseconds) that should be applied to waveform vibrations that ends in
          non-zero amplitudes, to bring the vibrator amplitude down to zero using this timing. -->
@@ -4595,6 +4809,14 @@
     <!-- The maximum number of actions that is supported for picture-in-picture. This number
          must be no less than 3 for back compatibility. -->
     <integer name="config_pictureInPictureMaxNumberOfActions">3</integer>
+
+    <!-- The maximum length of title in PictureInPictureParams that is supported for
+         picture-in-picture. -->
+    <integer name="config_pictureInPictureMaxTitleLength">1024</integer>
+
+    <!-- The maximum length of subtitle in PictureInPictureParams that is supported for
+         picture-in-picture. -->
+    <integer name="config_pictureInPictureMaxSubtitleLength">1024</integer>
 
     <!-- The behavior when an activity has not specified a preference to dock big overlays or not.
          Docking puts the activity side-by-side next to the big overlay windows. -->
@@ -4874,6 +5096,11 @@
         <item>android</item>
     </string-array>
 
+    <!-- An array of packages that can make sound on the ringer or notification stream
+     if listener hints are set -->
+    <string-array translatable="false" name="config_listenerHintsExemptPackages">
+    </string-array>
+
     <!-- The default value for transition animation scale found in developer settings.
          1.0 corresponds to 1x animator scale, 0 means that there will be no transition
          animations. Note that this is only a default and will be overridden by a
@@ -4918,6 +5145,9 @@
         <item>com.example.package.second/com.example.class.SecondService</item>
         -->
     </string-array>
+
+    <!-- The flattened component name of the Setup Wizard assistive options activity. -->
+    <string name="config_setupWizardAssistiveOptionsActivity" translatable="false"></string>
 
     <string-array translatable="false" name="config_forceInvertPackageBlocklist">
         <!--
@@ -5062,6 +5292,17 @@
         -->
     <integer name="config_maxWearableSensingServiceConcurrentConnections">5</integer>
 
+    <!-- Component name for the default ContentSafetyService implementation. -->
+    <string name="config_defaultContentSafetyService" translatable="false"></string>
+
+    <!-- Component name for the default ContentSafetySandboxedService as an isolated service.-->
+    <string name="config_defaultContentSafetyIsolatedService" translatable="false"></string>
+
+    <!-- Component name for the default ContentSafetySandboxedService as a PCC service.-->
+    <string name="config_defaultContentSafetyPccService" translatable="false"></string>
+
+    <!-- Component name for the default ContentSafetySettingsService implementation. -->
+    <string name="config_defaultContentSafetySettingsService" translatable="false"></string>
 
     <!-- The component name for the default system on-device intelligence service, -->
     <string name="config_defaultOnDeviceIntelligenceService" translatable="false"></string>
@@ -5111,6 +5352,9 @@
     -->
     <bool name="config_systemCaptionsServiceCallsEnabled" translatable="false"></bool>
 
+    <!-- Indicates whether the device supports easy reader caption settings. -->
+    <bool name="config_easyReaderCaptionsSupported">false</bool>
+
     <!-- The package name for the incident report approver app.
         This app is usually PermissionController or an app that replaces it.  When
         a bugreport or incident report with EXPLICT-level sharing flags is going to be
@@ -5133,6 +5377,13 @@
          Example: "com.android.contentprotection/.ContentProtectionService"
     -->
     <string name="config_defaultContentProtectionService" translatable="false"></string>
+
+    <!-- The package name for the system's consumer of dynamic instrumentation events.
+         This service must be trusted, as it can be activated without explicit consent of the user.
+         If no service with the specified name exists on the device, the data will be discarded.
+         Example: "com.android.instrumentation/.DynamicInstrumentationEventConsumer"
+    -->
+    <string name="config_dynamicInstrumentationEventConsumer" translatable="false"></string>
 
     <!-- The package name for the system's augmented autofill service.
          This service must be trusted, as it can be activated without explicit consent of the user.
@@ -5331,6 +5582,12 @@
     <!-- Volume level of in-call notification tone playback [0..1] -->
     <item name="config_inCallNotificationVolume" format="float" type="dimen">.10</item>
 
+    <!-- TV only: Number of consecutive long press volume keys required to adjust volume up/down -->
+    <integer name="config_tvLongPressVolumeKeysPerAdjustment">1</integer>
+
+    <!-- TV only: Scaling factor for volume up/down adjustments during long presses -->
+    <item name="config_tvLongPressVolumeAdjustmentScaleFactor" format="float" type="dimen">1.0</item>
+
     <!-- URI for in call notification sound -->
     <string translatable="false" name="config_inCallNotificationSound">/product/media/audio/ui/InCallNotification.ogg</string>
 
@@ -5517,7 +5774,7 @@
          support system decorations.
          This launcher package must have an activity that supports multiple instances and has
          corresponding launch mode set in AndroidManifest.
-         {@see android.view.Display#FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS} -->
+         @see android.view.Display#FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS -->
     <string name="config_secondaryHomePackage" translatable="false">com.android.launcher3</string>
 
     <!-- Force secondary home launcher specified in config_secondaryHomePackage always. If this is
@@ -5534,8 +5791,14 @@
     <!-- If the sensor that silences alerts is available or not. -->
     <bool name="config_silenceSensorAvailable">false</bool>
 
-    <!-- Enable Zram writeback feature to allow unused pages in zram be written to flash. -->
+    <!-- Enable Zram writeback feature to allow unused pages in zram be written to flash.
+         This toggle is for the per-page idle page writeback feature. -->
     <bool name="config_zramWriteback">false</bool>
+
+    <!-- Force enable Zram writeback feature.
+         This toggle is for the "per-process" zram writeback feature.
+         This allows OEMs to enable the feature without relying on server-side phenotype flags. -->
+    <bool name="config_zramWritebackPerProcessForceEnabled">false</bool>
 
     <!-- Whether cbrs is supported on the device or not -->
     <bool translatable="false" name="config_cbrs_supported">false</bool>
@@ -5747,6 +6010,11 @@
          and config_displayWhiteBalanceHighLightAmbientBiasesStrong. Used when device is in Idle
          Screen Brightness mode. -->
     <item name="config_displayWhiteBalanceHighLightAmbientColorTemperatureStrong" format="float" type="dimen">8000.0</item>
+
+    <!-- See DisplayWhiteBalanceController.
+         Boolean indicating whether to disable the function at peak highlight (bias 1.0)
+         to prevent a drop in maximum luminance. -->
+    <bool name="config_displayWhiteBalanceHighLightAmbientDisabled">false</bool>
 
     <!-- See DisplayWhiteBalanceController.
          A float array containing a list of ambient color temperatures, in Kelvin. This array,
@@ -6088,6 +6356,11 @@
          from the package name). -->
     <string name="config_allowedSupervisionRolePackages" translatable="false"></string>
 
+    <!-- Semicolon separated list of packages allowed to hold the content safety role. If the package
+         is not a system app, the signing certificate digest must be included (separated by a colon
+         from the package name). -->
+    <string name="config_allowedContentSafetyPackages" translatable="false"></string>
+
     <!-- Trigger a warning for notifications with RemoteView objects that are larger in bytes than
     this value (default 1MB)-->
     <integer name="config_notificationWarnRemoteViewSizeBytes">2000000</integer>
@@ -6115,9 +6388,23 @@
     <!-- The list of packages that will use ANGLE as the GLES driver -->
     <string-array name="config_angleAllowList"></string-array>
 
+    <!-- The list of packages that will not use ANGLE as the GLES driver, overridden by RRO -->
+    <string-array name="config_angleDenyList"></string-array>
+
+    <!-- Whether or not to enable ANGLE as default driver for all games, overridden by RRO -->
+    <bool name="config_angleForGamesEnabled">false</bool>
+
+    <!-- The global list of packages that should not use ANGLE as the GLES driver, they should
+         either not get modified or included in the device denylist above, and it's enforced by test
+         com.android.angle.denylist.app.GtsAngleDenyListDriverTest-->
+    <string-array name="config_angleGlobalDenyList">
+        <item>net.kishonti.gfxbench</item>
+        <item>net.kishonti.gfxbench.vulkan.v50005.corporate</item>
+    </string-array>
+
     <!-- The list of packages to automatically opt in to refresh rate suppressing by small area
-    detection. Format of this array should be packageName:threshold and threshold value should
-     be between 0 to 1-->
+         detection. Format of this array should be packageName:threshold and threshold value should
+         be between 0 to 1-->
     <string-array name="config_smallAreaDetectionAllowlist" translatable="false">
         <!-- Add packages:threshold here -->
     </string-array>
@@ -6225,6 +6512,9 @@
     <!-- Retention policy: number of records to kept for the historical exit info per package. -->
     <integer name="config_app_exit_info_history_list_size">16</integer>
 
+    <!-- Retention policy: number of records to kept for the historical start info per package. -->
+    <integer name="config_app_start_info_history_list_size">16</integer>
+
     <!-- Packages that can't be killed even if it's requested to be killed on imperceptible -->
     <string-array name="config_defaultImperceptibleKillingExemptionPkgs" translatable="false" />
 
@@ -6294,10 +6584,6 @@
     <!-- If true, the wallpaper will scale regardless of the value of shouldZoomOutWallpaper() -->
     <bool name="config_alwaysScaleWallpaper">false</bool>
 
-    <!-- Set to true to offset the wallpaper when using multiple displays so that it's centered
-         at the same position as in the largest display.-->
-    <bool name="config_offsetWallpaperToCenterOfLargestDisplay">false</bool>
-
     <!-- Package name that will receive an explicit manifest broadcast for
          android.os.action.POWER_SAVE_MODE_CHANGED. -->
     <string name="config_powerSaveModeChangedListenerPackage" translatable="false"></string>
@@ -6314,9 +6600,10 @@
     <!-- If true, multiuser switcher would be automatically enabled when second user is created on the device. -->
     <bool name="config_enableUserSwitcherUponUserCreation">true</bool>
 
-    <!--
-    Whether the user switching can only happen by logging out and going through the system user (login screen).
-    -->
+    <!-- Used by Settings and SysUi to indicate whether UI-based user switching should happen by
+         logging out and going through the system user (login screen).
+         Only intended for interactive Headless System User Mode (HSUM) devices that have set up
+         their system user to serve as a login screen. -->
     <bool name="config_userSwitchingMustGoThroughLoginScreen">false</bool>
 
     <!-- Set to true to make assistant show in front of the dream/screensaver. -->
@@ -6351,6 +6638,12 @@
 
     <!-- Component names of the services which will keep critical code path warm -->
     <string-array name="config_keep_warming_services" translatable="false" />
+
+    <!-- The system virtual gamepad app package name. Empty if not supported on this device. -->
+    <string name="config_virtual_gamepad_package_name" translatable="false" />
+
+    <!-- The system virtual gamepad app activity name. Empty if not supported on this device. -->
+    <string name="config_virtual_gamepad_activity_name" translatable="false" />
 
     <!-- WindowsManager JetPack display features -->
     <string name="config_display_features" translatable="false" />
@@ -6482,7 +6775,7 @@
         - Option 0 - Left.
         - Option 1 - Center.
         - Option 2 - Right.
-    If given value is outside of this range, the option 0 (left) is assummed. -->
+    If given value is outside of this range, the option 0 (left) is assumed. -->
     <integer name="config_letterboxDefaultPositionForBookModeReachability">0</integer>
 
     <!-- Default vertical position of the letterboxed app window when reachability is
@@ -6543,21 +6836,40 @@
     <bool name="config_isCompatFakeFocusEnabled">false</bool>
 
     <!-- Whether camera compat treatment is enabled for issues caused by orientation mismatch
-        between camera buffers and an app window. This includes force rotation of fixed
-        orientation activities connected to the camera in fullscreen and showing a tooltip in
-        split screen. -->
+         between camera buffers and an app window. This includes force rotation of fixed
+         orientation activities connected to the camera in fullscreen and showing a tooltip in
+         split screen. -->
     <bool name="config_isWindowManagerCameraCompatTreatmentEnabled">false</bool>
 
     <!-- Whether should use split screen aspect ratio for the activity when camera compat treatment
-        is enabled and activity is connected to the camera in fullscreen. -->
+         is enabled and activity is connected to the camera in fullscreen. -->
     <bool name="config_isWindowManagerCameraCompatSplitScreenAspectRatioEnabled">false</bool>
 
     <!-- Whether camera compat treatment which simulates app's requested orientation is enabled. The
-        purpose of the treatment is to mitigate issues caused by orientation mismatch between camera
-        buffer and an app window. This includes letterboxing fixed orientation activities connected
-        to the camera, cropping the camera buffer (rotate-and-crop) and sandboxing display rotation
-        to match what the apps most likely expect in their requested orientation. -->
+         purpose of the treatment is to mitigate issues caused by orientation mismatch between
+         camera buffer and an app window. This includes letterboxing fixed orientation activities
+         connected to the camera, cropping the camera buffer (rotate-and-crop) and sandboxing
+         display rotation to match what the apps most likely expect in their requested
+         orientation. -->
     <bool name="config_isCameraCompatSimulateRequestedOrientationTreatmentEnabled">true</bool>
+
+    <!-- Whether camera compat treatment which simulates requested orientation heuristic
+         for fixed-orientation apps when using camera is enabled. -->
+    <bool name="config_isCameraCompatSimulateRequestedOrientationHeuristicEnabled">true</bool>
+    <!-- Whether camera compat treatment which overrides lens facing is enabled. The
+         purpose of the treatment is to mitigate issues caused by apps requiring
+         BACK facing cameras on devices with only a single FRONT facing camera. For allowlisted
+         apps, the camera framework overrides the lens facing of the sole FRONT facing camera
+         to BACK when this treatment is enabled -->
+    <bool name="config_isCameraCompatOverrideLensFacingTreatmentEnabled">false</bool>
+
+    <!-- Whether camera compat treatment which simulates app's requested orientation is enabled for
+         landscape cameras. The purpose of the treatment is to mitigate issues caused by apps
+         hardcoding portrait camera sensor. The treatment includes letterboxing fixed orientation
+         activities connected to the camera, cropping the camera buffer (rotate-and-crop) and sensor
+         orientation to portrait, and sandboxing display rotation to match what the apps most likely
+         expect in their requested orientation. -->
+    <bool name="config_isCameraCompatSimReqOrientationLandscapeTreatmentEnabled">false</bool>
 
     <!-- Docking is a uiMode configuration change and will cause activities to relaunch if it's not
          handled. If true, the configuration change will be sent but activities will not be
@@ -6834,6 +7146,12 @@
     <bool name="config_cecTvBehaviorOnStandbyMessageGoToDream_allowed">true</bool>
     <bool name="config_cecTvBehaviorOnStandbyMessageGoToDream_default">false</bool>
 
+    <bool name="config_cecSourceAvoidWakeupIfInteractive_userConfigurable">false</bool>
+    <bool name="config_cecSourceAvoidWakeupIfInteractiveEnabled_allowed">true</bool>
+    <bool name="config_cecSourceAvoidWakeupIfInteractiveEnabled_default">false</bool>
+    <bool name="config_cecSourceAvoidWakeupIfInteractiveDisabled_allowed">true</bool>
+    <bool name="config_cecSourceAvoidWakeupIfInteractiveDisabled_default">true</bool>
+
     <!-- eARC Configuration -->
     <bool name="config_earcEnabled_userConfigurable">true</bool>
     <bool name="config_earcFeatureEnabled_allowed">true</bool>
@@ -7031,6 +7349,11 @@
     <!-- Wear OS: the name of the package containing the Media Sessions APK. -->
     <string name="config_wearMediaSessionsPackage" translatable="false"/>
 
+    <!-- WebView: the name of the class to be used by WebView to customise text selection menus. -->
+    <string name="config_webViewSelectionActionMenuClientPackage" translatable="false">
+        android.webkit.SelectionActionMenuClient
+    </string>
+
     <bool name="config_secondaryBuiltInDisplayIsRound">@bool/config_windowIsRound</bool>
 
     <!-- The display round config for each display in a multi-display device. -->
@@ -7115,6 +7438,9 @@
 
     <!-- Default component for QR code scanner -->
     <string name="config_defaultQrCodeComponent"></string>
+
+    <!-- Intent action of the default QR code scanner component  -->
+    <string name="config_defaultQrCodeComponentIntentAction"></string>
 
     <!-- Whether Low Power Standby is supported and can be enabled. -->
     <bool name="config_lowPowerStandbySupported">false</bool>
@@ -7342,17 +7668,36 @@
         <item>@string/config_secondaryDisplayShape</item>
     </string-array>
 
-    <!-- Certificate digests for trusted apps that will be allowed to obtain the knownSigner
-         permission for computer control access. The digest should be computed over the
-         DER encoding of the trusted certificate using the SHA-256 digest algorithm. -->
-    <string-array name="config_accessComputerControlKnownSigners">
+    <!-- Package names for trusted development / testing apps that will be allowed to automate any
+         app using computer control on debuggable builds. They do not need to hold the
+         ACCESS_COMPUTER_CONTROL privileged permission. This must be empty in non-debuggable
+         (i.e., user) builds.
+         Each entry must be in <package_name:certificate_digest> format, where the certificate
+         digest is computed over the DER encoding of the trusted certificate using the SHA-256
+         digest algorithm. -->
+    <string-array name="config_computerControlKnownSuperAgents" translatable="false">
     </string-array>
+
+    <!-- Physical address of the display that will be used as reference for display size for running
+         computer control automations.
+         Primarily to be used for devices with multiple displays (like foldables) where you would
+         want to configure the size of the virtual display where the automation will be executed.
+         In absence of this config, we will default to the current active display for the user when
+         the session is created -->
+    <string name="config_computerControlReferenceDisplayPhysicalAddress" translatable="false"></string>
 
     <!-- Certificate digests for trusted apps that will be allowed to obtain the knownSigner
          permission for staging HealthConnect's remote data. The digest should be computed over the
          DER encoding of the trusted certificate using the SHA-256 digest algorithm. -->
     <string-array name="config_healthConnectRestoreKnownSigners">
     </string-array>
+
+    <!-- Certificate digests for trusted apps that will be allowed to obtain the knownSigner
+         permission for EXECUTE_APP_FUNCTIONS. The digest should be computed over the
+         DER encoding of the trusted certificate using the SHA-256 digest algorithm. -->
+    <string-array name="config_executeAppFunctionsKnownSigners" translatable="false">
+    </string-array>
+
     <!-- Certificate digests for trusted apps that will be allowed to obtain the knownSigner Health
         Connect Migration permissions. The digest should be computed over the DER encoding of the
         trusted certificate using the SHA-256 digest algorithm. -->
@@ -7461,6 +7806,15 @@
     {@link InputDevice#SOURCE_TOUCHSCREEN}s. -->
     <bool name="config_viewTouchScreenHapticScrollFeedbackEnabled">false</bool>
 
+    <!--  Whether the rotary hardware navigation is enabled.  -->
+    <bool name="config_rotaryNavigationEnabled">false</bool>
+    <!-- The amount of rotary scroll required to trigger a discrete focus traversal
+         when hardware rotary navigation is enabled. This applies to
+         {@link MotionEvent#AXIS_SCROLL} motions generated by
+         {@link InputDevice#SOURCE_ROTARY_NAVIGATION} devices. Measured in dp.
+         A non-negative value is required. -->
+    <dimen name="config_rotaryNavigationThreshold">1dp</dimen>
+
     <!-- Whether the media player is shown on the quick settings -->
     <bool name="config_quickSettingsShowMediaPlayer">true</bool>
 
@@ -7475,9 +7829,6 @@
     <!-- Defines the minimum interval (in ms) between two input-based user-activity poke events. -->
     <integer name="config_minMillisBetweenInputUserActivityEvents">100</integer>
 
-    <!-- Name of the starting activity for DisplayCompat host. specific to automotive.-->
-    <string name="config_defaultDisplayCompatHostActivity" translatable="false"></string>
-
     <!-- Name of the starting activity for launch on private display. specific to automotive.-->
     <string name="config_defaultLaunchOnPrivateDisplayRouterActivity" translatable="false"></string>
 
@@ -7487,6 +7838,9 @@
 
     <!-- Whether to use file hashes cache in watchlist-->
     <bool name="config_watchlistUseFileHashesCache">false</bool>
+
+    <!-- Whether to trigger network watchlist aggregation and reporting on boot. -->
+    <bool name="config_watchlistReportOnBoot">true</bool>
 
     <!-- Name of the package responsible to handle Contextual Search. -->
     <string name="config_defaultContextualSearchPackageName" translatable="false" />
@@ -7520,21 +7874,35 @@
     <integer name="config_maxDesktopWindowingActiveTasks">0</integer>
 
     <!-- Maximum number desks on a device running Desktop Windowing. Set to 0 for unlimited. -->
-    <integer name="config_maxDesktopWindowingDesks">0</integer>
+    <integer name="config_maxDesktopWindowingDesks">4</integer>
 
     <!-- Whether a display enters desktop mode by default when the windowing mode of the display's
          root TaskDisplayArea is set to WINDOWING_MODE_FREEFORM. -->
     <bool name="config_enterDesktopByDefaultOnFreeformDisplay">false</bool>
 
-    <!-- Whether a desktop window should be maximized when it's dragged to the top edge of the
-         screen. -->
-    <bool name="config_dragToMaximizeInDesktopMode">false</bool>
-
     <!-- Whether the home screen should be shown behind freeform tasks in desktop mode. -->
     <bool name="config_showHomeBehindDesktop">false</bool>
 
+    <!-- Whether navigating home is supported only on displays with a primary home, or all displays. -->
+    <bool name="config_homeGestureOnlyOnPrimaryHome">true</bool>
+
+    <!-- Whether to enable fresh start on reboot by clearing all windows and desks. -->
+    <bool name="config_freshStartOnReboot">false</bool>
+
     <!-- List of packages which should be exempt from desktop mode. -->
     <string-array name="config_desktopExemptPackages" translatable="false"/>
+
+    <!-- List of packages which should be excluded from transparency based desktop exemptions. -->
+    <string-array name="config_desktopTransparentExemptionIgnoreList" translatable="false"/>
+
+    <!-- List of activities in the home package which should be allowed in desktop mode. -->
+    <string-array name="config_desktopHomePackageFreeformActivities" translatable="false">
+        <item>com.android.launcher3.settings.SettingsActivity</item>
+        <item>com.android.launcher3.proxy.ProxyActivityStarter</item>
+    </string-array>
+
+    <!-- List of packages which default to launch in fullscreen on desktop. -->
+    <string-array name="config_desktopLaunchInFullscreenPackages" translatable="false"/>
 
     <!-- Frame rate compatibility value for Wallpaper
          FRAME_RATE_COMPATIBILITY_MIN (102) is used by default for lower power consumption -->
@@ -7646,6 +8014,7 @@
 
     <!-- The selection toolbar render service component name -->
     <string translatable="false" name="config_systemUiSelectionToolbarRenderService">com.android.systemui/.selectiontoolbar.app.service.SysUiSelectionToolbarRenderService</string>
+    <string translatable="false" name="config_systemUiSelectionToolbarRenderService2">com.android.systemui/.selectiontoolbar.app.service.SysUiSelectionToolbarRenderService2</string>
 
     <!-- An allowlist of Private Space apps that should receive {@link android.intent.action.LOCKED_BOOT_COMPLETED}
      and {@link android.intent.action.BOOT_COMPLETED} intents immediately after private space gets
@@ -7665,10 +8034,16 @@
          and displaying other apps separately. -->
     <bool name="config_resolverActivityFilterLastUsed">true</bool>
 
-    <!--For App Function, this configuration lists package names grouped as "Device Settings".
-        Packages in this list share the same App Function access settings. In the UI, they are
-        presented as a single "Device Settings" item rather than individually. -->
-    <string-array name="config_appFunctionDeviceSettingsPackages" translatable="false">
+    <!--For App Interaction, this configuration lists package names grouped as "Device assistance".
+        Packages in this list share the same App Interaction history settings. In the UI, they are
+        presented as a single "Device assistance" item rather than individually. -->
+    <string-array name="config_appInteractionDeviceAssistancePackages" translatable="false">
+    </string-array>
+
+    <!-- Defines the default allowlist of package names for preloaded agents authorized to use App
+         Function features. This static list operates as a fallback allowlist in case the
+         updatable allowlist is not available. -->
+    <string-array name="config_defaultAppFunctionAgentAllowlist" translatable="false">
     </string-array>
 
     <!-- Package name for developer verification service provider app [DO NOT TRANSLATE] -->
@@ -7679,10 +8054,15 @@
     <!-- Whether the system package installer supports the material design. -->
     <bool name="config_enableMaterialDesignInPackageInstaller">true</bool>
 
-    <!-- Whether to enable partial sleep wake locks. -->
+    <!-- Whether to enable partial sleep wake locks.
+         The intent of this lock is to simulate a powered-off state
+         It keeps the CPU awake and suppresses all standard wake triggers to ensure displays
+         remain off.
+         Note: Use with caution as this overrides standard user interactions. -->
     <bool name="config_allowPartialSleepWakeLocks">false</bool>
 
-    <!-- Maximum partial sleep wake lock duration in milliseconds. -->
+    <!-- Maximum partial sleep wake lock duration in milliseconds.
+         This timeout prevents permanent unresponsiveness if the lock is misused. -->
     <integer name="config_maximumPartialSleepWakeLockDuration">1000</integer>
 
     <!-- Package and class info to bind to ProximityProviderService -->
@@ -7698,5 +8078,169 @@
 
     <!-- The delay in milliseconds to show the toast after the user presses the power button. -->
     <integer name="config_turnOffTvToastPostDelayMs">0</integer>
+
+    <!-- A list of permissions to be granted under WatchFaceBehavior role
+        It can only contain non-AOSP permissions outside of the android.*
+        and com.android.* namespace. -->
+    <string-array name="config_watchFacePermissions" translatable="false"/>
+
+    <!-- Whether the device supports Interactive Doze mode. -->
+    <bool name="config_enableInteractiveDoze">false</bool>
+
+    <!-- Whether to force color fade. -->
+    <bool name="config_forceColorFade">false</bool>
+
+    <!-- The locale languages that force camera shutter sound-->
+    <string-array name="config_cameraSoundForcedLanguage" translatable="false">
+        <item>ja</item>
+        <item>ko</item>
+    </string-array>
+
+    <!-- location button service components -->
+    <string name="config_locationButtonRenderService" translatable="false">com.android.systemui/.locationbutton.LocationButtonRenderService</string>
+
+     <!-- Whether user information setup is enabled in SuW. -->
+    <bool name="config_enableUserInfoSetupInSuw">false</bool>
+
+     <!-- Whether inset focus rings are enabled in SuW. -->
+    <bool name="config_enableInsetFocusRingsInSuw">false</bool>
+
+     <!-- Adapt the default WindowManager behavior onBackPressed so that root activities are
+     not finished, regardless of the startup source or whether the intent was ACTION_MAIN.
+     This is particularly useful for Wear OS to better suit the wearable user experience and
+     improve performance. If the application overrides onBackPressed, this configuration will
+     be ignored. -->
+     <bool name="config_alwaysMoveTaskToBackOnBackPressed">false</bool>
+
+    <!-- Whether to override wfc roaming mode while using ntn. -->
+    <bool name="config_override_wfc_roaming_mode_while_using_ntn">true</bool>
+
+    <!-- How long to wait from eligible to freeze to freezing an app (milliseconds) -->
+    <integer name="config_defaultFreezerDebounceTimeout">10000</integer>
+
+    <!-- Whether contextual mode (e.g. Do Not Disturb Mode) sync is supported by this device. -->
+    <bool name="config_supportContextualModeSync">true</bool>
+
+     <!-- Whether to enable app launch blur -->
+    <bool name="config_enableAppLaunchBlur">true</bool>
+
+     <!-- Whether to enable blur expansion (surface blurs) -->
+    <bool name="config_enableBlurExpansion">true</bool>
+
+    <!-- Whether the native_serial service is supported by this device. -->
+    <bool name="config_supportNativeSerialService">false</bool>
+
+    <!-- Whether Airplane Mode sync is supported by this device. -->
+    <bool name="config_supportAirplaneModeSync">true</bool>
+
+    <!-- Enable wallpaper local color extraction by default -->
+    <bool name="config_enableWallpaperLocalColorExtraction">true</bool>
+
+    <!-- Whether to allow bypassing content safety sandboxing. -->
+    <bool name="config_allowBypassingContentSafetySandboxing">false</bool>
+
+    <!-- The package name of the allowlist provider service -->
+    <string name="config_allowlistProviderServicePackage" />
+
+    <!-- Whether PersonalContextManagerService is enabled on this device -->
+    <bool name="config_enablePersonalContextManagerService">false</bool>
+
+    <!-- If true, all personal context connects to must run in the PCC sandbox. If false, services
+    can also pass the check if they have allow-associations configured. -->
+    <bool name="config_enableStrictPersonalContextPccNextCheck">true</bool>
+
+    <!-- Packages allowed to publish hints to PersonalContextManagerService -->
+    <string-array translatable="false" name="config_allowlistPersonalContextHintPublishing">
+    </string-array>
+
+    <!-- Packages allowed to receive hints from PersonalContextManagerService -->
+    <string-array translatable="false" name="config_allowlistPersonalContextHintReceiving">
+    </string-array>
+
+    <!-- Packages allowed to publish insights to PersonalContextManagerService -->
+    <string-array translatable="false" name="config_allowlistPersonalContextInsightPublishing">
+    </string-array>
+
+    <!-- Packages allowed to receive insights from PersonalContextManagerService -->
+    <string-array translatable="false" name="config_allowlistPersonalContextInsightReceiving">
+    </string-array>
+
+    <!-- Packages allowed to register a visualizer with the personal context service. -->
+    <string-array translatable="false" name="config_allowlistPersonalContextVisualizers">
+    </string-array>
+
+    <!-- Packages allowed to get insights without a RenderToken from PersonalContextManagerService -->
+    <string-array translatable="false" name="config_allowlistPersonalContextInsightFiltering">
+    </string-array>
+
+    <!-- Component name of the OEM understander component -->
+    <string translatable="false" name="config_oemPersonalContextUnderstanderComponentName"></string>
+
+    <!-- Timeout for waiting on text classification suggestions from PersonalContextService (milliseconds).
+         This default is derived from config_smartSelectionInitializedTimeoutMillis. -->
+    <integer name="config_textClassifierPersonalContextTimeoutMillis">180</integer>
+
+    <!-- The merge strategy for default text classifier and personal context results.
+         These three strategies are accepted:
+         * 0 (DEFAULT_PRIORITY): Default text classifier results are prioritized. Personal context
+            results are appended to the end.
+         * 1 (PERSONAL_CONTEXT_PRIORITY): Personal context results are prioritized. Default text
+            classifier results are appended to the end.
+         * 2 (PERSONAL_CONTEXT_OVERRIDE): When present, personal context results are taken and the
+            default text classifier result is dropped. -->
+    <integer name="config_textClassifierPersonalContextMergeStrategy">0</integer>
+
+    <!-- Whether the Wear-specific charging experience is enabled -->
+    <bool name="config_wearChargingExperienceEnabled">false</bool>
+
+    <!-- List of package names to be forced to be dexopted in the synchronous phase of pre-reboot
+         dexopt. -->
+    <string-array translatable="false" name="config_pr_dexopt_sync_forced_packages">
+    </string-array>
+
+    <!-- Whether the speech compass is available. -->
+    <bool name="config_speechCompassAvailable">false</bool>
+
+    <!-- Whether to explicitly disable the Video capability over IWLAN when Wi-Fi Calling is turned off. -->
+    <bool name="config_disable_video_capability_when_wfc_off">false</bool>
+
+    <!-- Package name of the system app that implements the share cast sender code -->
+    <string translatable="false" name="config_shareCastPackage"></string>
+    <!-- meta-data label of the route id -->
+    <string translatable="false" name="config_shareCastRouteId"></string>
+
+    <!-- Whether the device allows extending the ACTION_SHUTDOWN broadcast timeout.
+         When true, system services can dynamically change the timeout via PowerManagerInternal. -->
+    <bool name="config_allowExtendedShutdownBroadcastTimeout">false</bool>
+
+
+    <!-- Whether the device supports full attention management mode behaviors (vs only supporting
+         notification filtering) -->
+    <bool name="config_supportsExtendedModesBehaviors">true</bool>
+
+    <!-- Notification cooldown settings -->
+    <!-- Transitions from default (loud) => polite (lower volume) state if a notification
+         alerts the same notification channel before this cooldown. -->
+    <integer name="config_notifCooldownPoliteMillis">60000</integer>
+    <!-- Transitions from polite => muted state if a notification alerts the same
+         notificationchannel before config_notifCooldownMuteMillis OR transitions back to the
+         default state if a notification alerts after config_notifCooldownPoliteMillis. -->
+    <integer name="config_notifCooldownMuteMillis">10000</integer>
+    <!-- Volume percentage for the 'polite' stage' -->
+    <integer name="config_notifVolumePolitePercentage">30</integer>
+    <!-- Volume percentage for the 'muted' stage' -->
+    <integer name="config_notifVolumeMutePercentage">0</integer>
+    <!-- Transitions from muted => default state if the muted notificationchannel received more than
+         config_notifCooldownCounterReset notifications OR transitions back to the polite state if a
+         notification alerts after config_notifCooldownMuteMillis. -->
+    <integer name="config_notifCooldownCounterReset">10</integer>
+    <!-- Time after an avalanche event where the avalanche cooldown strategy is in effect -->
+    <integer name="config_notifAvalancheTimeoutMillis">120000</integer>
+    <!-- Default placement of the external display relative to the internal display.
+         0 = Left
+         1 = Top
+         2 = Right
+         3 = Bottom -->
+    <integer name="config_defaultExternalDisplayPosition">1</integer>
 
 </resources>

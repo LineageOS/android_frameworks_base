@@ -1,0 +1,89 @@
+// Copyright (C) 2023 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    // See: http://go/android-license-faq
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+android_library {
+    name: "SceneTransitionLayoutDebuggerLib",
+    manifest: "lib/AndroidManifest.xml",
+
+    srcs: [
+        "src/**/*.kt",
+    ],
+
+    static_libs: [
+        "PlatformComposeCore",
+        "PlatformComposeSceneTransitionLayout",
+        "PlatformComposeSceneTransitionLayoutDemoLib",
+        "//frameworks/libs/systemui:SystemUI-compile-constants",
+        "WindowManager-Shell-shared",
+
+        "androidx.activity_activity",
+        "androidx.activity_activity-compose",
+        "androidx.appcompat_appcompat",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
+        "androidx.compose.material_material-icons-core",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.runtime_runtime-tracing",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.core_core",
+        "androidx.datastore_datastore-core",
+        "androidx.datastore_datastore-preferences",
+        "androidx.datastore_datastore-preferences-core",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-viewmodel",
+        "androidx.navigation_navigation-compose",
+        "androidx.navigationevent_navigationevent",
+        "androidx.savedstate_savedstate",
+        "kotlinx_coroutines",
+    ],
+
+    libs: ["android.test.mock.stubs.system"],
+
+    kotlincflags: [
+        "-Xjvm-default=all",
+        "-P plugin:androidx.compose.compiler.plugins.kotlin:sourceInformation=true",
+    ],
+    use_resource_processor: true,
+    strict_deps: "error",
+}
+
+android_app {
+    name: "SceneTransitionLayoutDebugger",
+    defaults: [
+        "platform_app_defaults",
+        "SystemUI_optimized_defaults",
+    ],
+
+    manifest: "app/AndroidManifest.xml",
+    static_libs: ["SceneTransitionLayoutDebuggerLib"],
+    resource_dirs: [],
+
+    platform_apis: true,
+    certificate: "platform",
+    privileged: true,
+
+    dxflags: ["--multi-dex"],
+    use_resource_processor: true,
+    strict_deps: "error",
+}

@@ -24,14 +24,6 @@ HSPLandroid/graphics/Color;->luminance()F
 # See: b/419605355
 HSPLandroid/os/MessageQueue$EnqueueOrder;->*
 
-# Concurrent MessageQueue uses ConcurrentSkipListMap.
-# See: b/415954362
-# TODO(shayba): clean up redundant entries after ag/33686358 is merged.
-HSPLjava/util/concurrent/ConcurrentSkipListMap;->*
-HSPLjava/util/concurrent/ConcurrentSkipListMap$KeyIterator;->*
-HSPLjava/util/concurrent/ConcurrentSkipListMap$KeySet;->*
-HSPLjava/util/concurrent/ConcurrentSkipListSet;->*
-
 # For now, also compile all method in the 'com.android.internal.dev.perfetto.sdk' Perfetto Trace API.
 # Similar to the existing Trace APIs, these new APIs can impact the performance
 # of many subsystems including MessageQueue. This also keeps benchmark
@@ -74,9 +66,45 @@ HSPLcom/android/internal/dev/perfetto/sdk/PerfettoNativeMemoryCleaner;->*
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoNativeMemoryCleaner$FreeNativeMemoryRunnable;->*
 HSPLcom/android/internal/dev/perfetto/sdk/PerfettoNativeMemoryCleaner$AllocationStats;->*
 
+# Include all MessageQueue methods in the profile, while profiles are still biased
+# towards the legacy paths or the concurrent paths.
+# TODO(shayba): remove this after concurrent MessageQueue is fully rolled out.
+HSPLandroid/os/MessageQueue;->*
+# DeliQueue-related support classes
+# TODO(shayba): remove the below once they're in the generated boot-image-profile.txt
+HSPLandroid/os/MessageHeap;->*
+HSPLandroid/os/MessageStack;->*
+HSPLandroid/os/WaitState;->*
+HSPLandroid/os/Message;->compareMessages(Landroid/os/Message;Landroid/os/Message;)I
+HSPLandroid/os/Message$MessageCompare;->*
+HSPLandroid/os/Message$MatchHandlerWhatAndObject;->*
+HSPLandroid/os/Message$MatchHandlerWhatAndObjectEquals;->*
+HSPLandroid/os/Message$MatchHandlerRunnableAndObject;->*
+HSPLandroid/os/Message$MatchHandler;->*
+HSPLandroid/os/Message$MatchHandlerRunnableAndObjectEquals;->*
+HSPLandroid/os/Message$MatchHandlerAndObject;->*
+HSPLandroid/os/Message$MatchHandlerAndObjectEquals;->*
+HSPLandroid/os/Message$MatchAllMessages;->*
+HSPLandroid/os/Message$MatchAllFutureMessages;->*
+HSPLandroid/os/Message$MatchBarrierToken;->*
+HSPLandroid/os/Message$MatchDeliverableMessages;->*
+HSPLandroid/os/LooperDoctor;->*
+HSPLandroid/os/LooperDoctor$LooperDoctorThread;->*
+HSPLandroid/os/LooperDoctor$Builder;->*
+HSPLcom/android/internal/hidden_from_bootclasspath/android/os/FeatureFlagsImpl;->messageQueueMonitoringEnabled()Z
+HSPLcom/android/internal/hidden_from_bootclasspath/android/os/Flags;->messageQueueMonitoringEnabled()Z
+
+
 # While the SystemFeaturesMetadata static cache isn't heavyweight, ensure it's
 # pre-initialized in the boot image to avoid redundant per-process overhead.
 # TODO(b/326623529): Consider removing this after the feature has fully ramped
 # and is captured with the boot image profiling pipeline.
 HSPLcom/android/internal/pm/SystemFeaturesMetadata;->*
 Lcom/android/internal/pm/SystemFeaturesMetadata;
+
+# These methods were previously direct `native` JNI calls, but were made into
+# Java wrappers with a recent change. Ensure they're compiled to avoid
+# regressions on any hot paths.
+# TOOD(b/417492941): Remove after inclusion in generated boot-image-profile.txt.
+HSPLandroid/os/Process;->setThreadPriority(II)V
+HSPLandroid/os/Process;->setThreadPriority(I)V

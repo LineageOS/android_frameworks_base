@@ -52,7 +52,7 @@ import java.io.PrintWriter;
 class UiAutomationManager {
     private static final ComponentName COMPONENT_NAME =
             new ComponentName("com.android.server.accessibility", "UiAutomation");
-    private static final String LOG_TAG = "UiAutomationManager";
+    private static final String LOG_TAG = UiAutomationManager.class.getSimpleName();
 
     private final Object mLock;
 
@@ -326,6 +326,12 @@ class UiAutomationManager {
         @Override
         protected boolean supportsFlagForNotImportantViews(AccessibilityServiceInfo info) {
             return true;
+        }
+
+        @Override
+        public void resetLocked() {
+            mSystemSupport.getKeyEventDispatcher().flush(mUiAutomationService);
+            super.resetLocked();
         }
 
         @PermissionManuallyEnforced

@@ -16,6 +16,7 @@
 
 package android.media.tv.interactive;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -51,7 +52,7 @@ public final class TvInteractiveAppServiceInfo implements Parcelable {
 
     private static final String XML_START_TAG_NAME = "tv-interactive-app";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "INTERACTIVE_APP_TYPE_" }, value = {
             INTERACTIVE_APP_TYPE_HBBTV,
@@ -72,6 +73,43 @@ public final class TvInteractiveAppServiceInfo implements Parcelable {
     public static final int INTERACTIVE_APP_TYPE_TARGETED_AD = 0x8;
     /** Other interactive app type */
     public static final int INTERACTIVE_APP_TYPE_OTHER = 0x80000000;
+
+    /**
+     * TODO: include subtype in parseServiceMetadata
+     */
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = { "INTERACTIVE_APP_SUBTYPE_" }, value = {
+            INTERACTIVE_APP_SUBTYPE_NONE,
+            INTERACTIVE_APP_SUBTYPE_HBBTV_COMMON,
+            INTERACTIVE_APP_SUBTYPE_HBBTV_OPAPP,
+            INTERACTIVE_APP_SUBTYPE_HBBTV_BI_ONLY
+    })
+    public @interface InteractiveAppSubtype {}
+
+    /**
+     * No interactive app subtype specified.
+     */
+    @Hide
+    public static final int INTERACTIVE_APP_SUBTYPE_NONE = 0;
+
+    /**
+     * HbbTV interactive app subtype: common
+     */
+    @Hide
+    public static final int INTERACTIVE_APP_SUBTYPE_HBBTV_COMMON = 1;
+
+    /**
+     * HbbTV interactive app subtype: Operator Application (OpApp)
+     */
+    @Hide
+    public static final int INTERACTIVE_APP_SUBTYPE_HBBTV_OPAPP = 2;
+
+    /**
+     * HbbTV interactive app subtype: broadcast-independent (BI) only
+     */
+    @Hide
+    public static final int INTERACTIVE_APP_SUBTYPE_HBBTV_BI_ONLY = 3;
 
     private final ResolveInfo mService;
     private final String mId;
@@ -107,7 +145,8 @@ public final class TvInteractiveAppServiceInfo implements Parcelable {
         mId = id;
         toTypesFlag(types);
     }
-    private TvInteractiveAppServiceInfo(
+
+    TvInteractiveAppServiceInfo(
             ResolveInfo service, String id, int types, List<String> extraTypes) {
         mService = service;
         mId = id;
@@ -159,8 +198,8 @@ public final class TvInteractiveAppServiceInfo implements Parcelable {
 
     /**
      * Returns the component of the TV Interactive App service.
-     * @hide
      */
+    @Hide
     public ComponentName getComponent() {
         return new ComponentName(mService.serviceInfo.packageName, mService.serviceInfo.name);
     }
@@ -269,6 +308,7 @@ public final class TvInteractiveAppServiceInfo implements Parcelable {
                     break;
                 case "targeted_ad":
                     mTypes |= INTERACTIVE_APP_TYPE_TARGETED_AD;
+                    break;
                 default:
                     mTypes |= INTERACTIVE_APP_TYPE_OTHER;
                     mExtraTypes.add(type);

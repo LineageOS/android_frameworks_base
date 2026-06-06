@@ -16,9 +16,9 @@
 
 package android.widget;
 
-import static android.view.accessibility.Flags.triStateChecked;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -143,12 +143,8 @@ public class CheckedTextView extends TextView implements Checkable {
         if (mChecked != checked) {
             mChecked = checked;
             refreshDrawableState();
-            if (triStateChecked()) {
-                notifyViewAccessibilityStateChangedIfNeeded(
-                        AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED);
-            }
             notifyViewAccessibilityStateChangedIfNeeded(
-                    AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED);
+                    AccessibilityEvent.CONTENT_CHANGE_TYPE_CHECKED);
         }
     }
 
@@ -379,9 +375,7 @@ public class CheckedTextView extends TextView implements Checkable {
         return mCheckMarkDrawable;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void internalSetPadding(int left, int top, int right, int bottom) {
         super.internalSetPadding(left, top, right, bottom);
@@ -564,27 +558,23 @@ public class CheckedTextView extends TextView implements Checkable {
         requestLayout();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
         super.onInitializeAccessibilityEventInternal(event);
         event.setChecked(mChecked);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
         info.setCheckable(true);
-        if (triStateChecked()) {
-            info.setChecked(mChecked ? AccessibilityNodeInfo.CHECKED_STATE_TRUE :
-                    AccessibilityNodeInfo.CHECKED_STATE_FALSE);
-        } else {
-            info.setChecked(mChecked);
-        }
+        info.setChecked(mChecked ? AccessibilityNodeInfo.CHECKED_STATE_TRUE :
+                AccessibilityNodeInfo.CHECKED_STATE_FALSE);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder stream) {
         super.encodeProperties(stream);

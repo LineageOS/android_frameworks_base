@@ -15,13 +15,16 @@
  */
 
 package android.os.strictmode;
+import android.annotation.Hide;
+
 
 /**
  * Subclass of {@code Violation} that is used when a process accesses
  * a non SDK API.
  */
 public final class NonSdkApiUsedViolation extends Violation {
-    /** @hide */
+
+    @Hide
     public NonSdkApiUsedViolation(String message) {
         super(message);
     }

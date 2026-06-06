@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -43,7 +44,7 @@ import java.util.Objects;
  */
 public final class SharedLibraryInfo implements Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "TYPE_" }, value = {
             TYPE_BUILTIN,
             TYPE_DYNAMIC,
@@ -119,8 +120,8 @@ public final class SharedLibraryInfo implements Parcelable {
      * @param declaringPackage  The package that declares the library.
      * @param dependentPackages The packages that depend on the library.
      * @param isNative          indicate if this shared lib is a native lib or not (i.e. java)
-     * @hide
      */
+    @Hide
     public SharedLibraryInfo(String path, String packageName, List<String> codePaths,
             String name, long version, int type,
             VersionedPackage declaringPackage, List<VersionedPackage> dependentPackages,
@@ -151,9 +152,8 @@ public final class SharedLibraryInfo implements Parcelable {
      * @param isNative indicate if this shared lib is a native lib or not (i.e. java)
      * @param allDependentPackages All packages that depend on the library (including the optional
      *                             sdk libraries).
-     *
-     * @hide
      */
+    @Hide
     public SharedLibraryInfo(String path, String packageName, List<String> codePaths,
             String name, long version, int type,
             VersionedPackage declaringPackage,
@@ -214,10 +214,10 @@ public final class SharedLibraryInfo implements Parcelable {
     }
 
     /**
-     * @hide
      * @param name
      * @param versionMajor
      */
+    @Hide
     public SharedLibraryInfo(String name, long versionMajor, int type) {
         //TODO: change to this(name, versionMajor, type, /* certDigest= */null); after flag removal
         mPath = null;
@@ -234,12 +234,12 @@ public final class SharedLibraryInfo implements Parcelable {
     }
 
     /**
-     * @hide
      * @param name The lib name.
      * @param versionMajor The lib major version.
      * @param type The type of shared library.
      * @param certDigests The list of certificate digests for this shared library.
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER)
     public SharedLibraryInfo(String name, long versionMajor, int type, List<String> certDigests) {
         mPath = null;
@@ -266,8 +266,6 @@ public final class SharedLibraryInfo implements Parcelable {
 
     /**
      * Tells whether this library is a native shared library or not.
-     *
-     * @hide
      */
     @TestApi
     public boolean isNative() {
@@ -289,9 +287,8 @@ public final class SharedLibraryInfo implements Parcelable {
      * Only libraries with TYPE_BUILTIN are in jar files.
      *
      * @return The path.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable String getPath() {
         return mPath;
     }
@@ -301,9 +298,8 @@ public final class SharedLibraryInfo implements Parcelable {
      * Only libraries with TYPE_DYNAMIC or TYPE_STATIC are in apks.
      *
      * @return The package name.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable String getPackageName() {
         return mPackageName;
     }
@@ -312,8 +308,6 @@ public final class SharedLibraryInfo implements Parcelable {
      * Get all code paths for that library.
      *
      * @return All code paths.
-     *
-     * @hide
      */
     @TestApi
     public @NonNull List<String> getAllCodePaths() {
@@ -330,9 +324,8 @@ public final class SharedLibraryInfo implements Parcelable {
 
     /**
      * Sets new all code paths for that library.
-     *
-     * @hide
      */
+    @Hide
     public void setAllCodePaths(List<String> paths) {
         mCodePaths = paths;
     }
@@ -340,9 +333,8 @@ public final class SharedLibraryInfo implements Parcelable {
     /**
      * Add a library dependency to that library. Note that this
      * should be called under the package manager lock.
-     *
-     * @hide
      */
+    @Hide
     public void addDependency(@Nullable SharedLibraryInfo info) {
         if (info == null) {
             // For convenience of the caller, allow null to be passed.
@@ -358,9 +350,8 @@ public final class SharedLibraryInfo implements Parcelable {
 
     /**
      * Clear all dependencies.
-     *
-     * @hide
      */
+    @Hide
     public void clearDependencies() {
         mDependencies = null;
     }
@@ -371,9 +362,8 @@ public final class SharedLibraryInfo implements Parcelable {
      * a package.
      *
      * @return The dependencies.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable List<SharedLibraryInfo> getDependencies() {
         return mDependencies;
     }
@@ -419,9 +409,7 @@ public final class SharedLibraryInfo implements Parcelable {
         return mType == TYPE_STATIC;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isSdk() {
         return mType == TYPE_SDK_PACKAGE;
     }

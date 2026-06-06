@@ -16,6 +16,7 @@
 
 package android.text.style;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.text.TextPaint;
 import android.view.View;
@@ -60,9 +61,9 @@ public abstract class ClickableSpan extends CharacterStyle implements UpdateAppe
      * Get the unique ID for this span.
      *
      * @return The unique ID.
-     * @hide
      */
-    public int getId() {
+    @Hide
+    public final int getId() {
         return mId;
     }
 

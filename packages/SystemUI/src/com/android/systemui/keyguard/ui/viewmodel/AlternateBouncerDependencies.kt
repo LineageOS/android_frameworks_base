@@ -30,7 +30,7 @@ import javax.inject.Inject
 class AlternateBouncerDependencies
 @Inject
 constructor(
-    val viewModel: AlternateBouncerViewModel,
+    val viewModelFactory: AlternateBouncerViewModel.Factory,
     val swipeUpAnywhereGestureHandler: SwipeUpAnywhereGestureHandler,
     val tapGestureDetector: TapGestureDetector,
     val udfpsIconViewModel: AlternateBouncerUdfpsIconViewModel,
@@ -40,6 +40,7 @@ constructor(
     val powerInteractor: PowerInteractor,
     @LongPressTouchLog private val touchLogBuffer: LogBuffer,
 ) {
+    val viewModel: AlternateBouncerViewModel by lazy { viewModelFactory.create() }
     val logger: TouchHandlingViewLogger = TouchHandlingViewLogger(logBuffer = touchLogBuffer, TAG)
 
     companion object {

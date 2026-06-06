@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,8 +30,9 @@ import android.content.res.XmlResourceParser;
 import android.os.LocaleList;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeep;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
-import android.ravenwood.annotation.RavenwoodThrow;
 import android.util.AttributeSet;
 import android.util.Slog;
 import android.util.Xml;
@@ -91,7 +93,7 @@ public class LocaleConfig implements Parcelable {
      */
     public static final int STATUS_PARSING_FAILED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATUS_" }, value = {
             STATUS_SUCCESS,
             STATUS_NOT_SPECIFIED,
@@ -107,11 +109,16 @@ public class LocaleConfig implements Parcelable {
      *
      * @param context the context of the application.
      *
-     * @see Context#createPackageContext(String, int).
+     * @see Context#createPackageContext(String, int)
      */
-    @RavenwoodThrow(blockedBy = LocaleManager.class)
+    @RavenwoodKeep(comment = "Locale override (LocaleManager) not supported on Ravenwood")
     public LocaleConfig(@NonNull Context context) {
-        this(context, true);
+        this(context, getAllowOverride());
+    }
+
+    @RavenwoodIgnore(blockedBy = LocaleManager.class) // Return false on Ravenwood.
+    private static boolean getAllowOverride() {
+        return true;
     }
 
     /**
@@ -120,15 +127,13 @@ public class LocaleConfig implements Parcelable {
      *
      * @param context the context of the application.
      *
-     * @see Context#createPackageContext(String, int).
+     * @see Context#createPackageContext(String, int)
      */
     @NonNull
-    @RavenwoodThrow(blockedBy = LocaleManager.class)
     public static LocaleConfig fromContextIgnoringOverride(@NonNull Context context) {
         return new LocaleConfig(context, false);
     }
 
-    @RavenwoodThrow(blockedBy = LocaleManager.class)
     private LocaleConfig(@NonNull Context context, boolean allowOverride) {
         if (allowOverride) {
             LocaleManager localeManager = context.getSystemService(LocaleManager.class);
@@ -155,11 +160,9 @@ public class LocaleConfig implements Parcelable {
      * must also be constructed enough to be able to read xml files from the app.
      *
      * It must also be noted that this does not take into account any overrides.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
-    @RavenwoodThrow(blockedBy = LocaleManager.class)
     public LocaleConfig(@NonNull ApplicationInfo appInfo, @NonNull Resources res) {
         parseLocaleConfig(appInfo.getLocaleConfigRes(), res);
     }
@@ -211,13 +214,11 @@ public class LocaleConfig implements Parcelable {
             AttributeSet attrs = Xml.asAttributeSet(parser);
 
             String defaultLocale = null;
-            if (android.content.res.Flags.defaultLocale()) {
-                // Read the defaultLocale attribute of the LocaleConfig element
-                try (TypedArray att = res.obtainAttributes(
-                        attrs, com.android.internal.R.styleable.LocaleConfig)) {
-                    defaultLocale = att.getString(
-                            R.styleable.LocaleConfig_defaultLocale);
-                }
+            // Read the defaultLocale attribute of the LocaleConfig element
+            try (TypedArray att = res.obtainAttributes(
+                    attrs, com.android.internal.R.styleable.LocaleConfig)) {
+                defaultLocale = att.getString(
+                        R.styleable.LocaleConfig_defaultLocale);
             }
 
             Set<String> localeNames = new HashSet<>();
@@ -332,9 +333,8 @@ public class LocaleConfig implements Parcelable {
      * @param other The {@link LocaleConfig} to compare for.
      *
      * @return true if the LocaleConfig is the same, false otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean isSameLocaleConfig(@Nullable LocaleConfig other) {
         if (other == this) {
             return true;
@@ -367,9 +367,8 @@ public class LocaleConfig implements Parcelable {
      *
      * @return true if the locale is existed in the {@code mLocales} of the LocaleConfig, false
      * otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean containsLocale(Locale locale) {
         if (mLocales == null) {
             return false;

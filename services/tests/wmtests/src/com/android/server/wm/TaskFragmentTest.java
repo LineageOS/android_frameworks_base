@@ -18,9 +18,7 @@ package com.android.server.wm;
 
 import static android.Manifest.permission.EMBED_ANY_APP_IN_UNTRUSTED_MODE;
 import static android.Manifest.permission.MANAGE_ACTIVITY_TASKS;
-import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
-import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
@@ -30,6 +28,7 @@ import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSET;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+import static android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND;
 import static android.view.WindowManager.LayoutParams.TYPE_BASE_APPLICATION;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.any;
@@ -46,9 +45,6 @@ import static com.android.server.wm.TaskFragment.EMBEDDED_DIM_AREA_PARENT_TASK;
 import static com.android.server.wm.TaskFragment.EMBEDDED_DIM_AREA_TASK_FRAGMENT;
 import static com.android.server.wm.TaskFragment.EMBEDDING_DISALLOWED_MIN_DIMENSION_VIOLATION;
 import static com.android.server.wm.TaskFragment.EMBEDDING_DISALLOWED_UNTRUSTED_HOST;
-import static com.android.server.wm.TaskFragment.TASK_FRAGMENT_VISIBILITY_INVISIBLE;
-import static com.android.server.wm.TaskFragment.TASK_FRAGMENT_VISIBILITY_VISIBLE;
-import static com.android.server.wm.TaskFragment.TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT;
 import static com.android.server.wm.WindowContainer.POSITION_TOP;
 
 import static org.junit.Assert.assertEquals;
@@ -68,6 +64,7 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.os.Binder;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.SurfaceControl;
@@ -257,246 +254,6 @@ public class TaskFragmentTest extends WindowTestsBase {
         // Ensure the activity below is visible
         mTaskFragment.getTask().ensureActivitiesVisible(null /* starting */);
         assertEquals(true, activityBelow.isVisibleRequested());
-    }
-
-    @Test
-    public void testVisibilityBehindOpaqueTaskFragment_withTranslucentTaskFragmentInTask() {
-        final Task topTask = createTask(mDisplayContent);
-        final Rect top = new Rect();
-        final Rect bottom = new Rect();
-        topTask.getBounds().splitVertically(top, bottom);
-
-        final TaskFragment taskFragmentA = createTaskFragmentWithActivity(topTask);
-        final TaskFragment taskFragmentB = createTaskFragmentWithActivity(topTask);
-        final TaskFragment taskFragmentC = createTaskFragmentWithActivity(topTask);
-
-        // B and C split the task window. A is behind B. C is translucent.
-        taskFragmentA.setBounds(top);
-        taskFragmentB.setBounds(top);
-        taskFragmentC.setBounds(bottom);
-        taskFragmentA.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
-        taskFragmentB.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
-        taskFragmentC.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
-        taskFragmentB.setAdjacentTaskFragments(
-                new TaskFragment.AdjacentSet(taskFragmentB, taskFragmentC));
-        doReturn(true).when(taskFragmentC).isTranslucent(any());
-
-        // Ensure the activity below is visible
-        topTask.ensureActivitiesVisible(null /* starting */);
-
-        // B and C should be visible. A should be invisible.
-        assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
-                taskFragmentA.getVisibility(null /* starting */));
-        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE,
-                taskFragmentB.getVisibility(null /* starting */));
-        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE,
-                taskFragmentC.getVisibility(null /* starting */));
-    }
-
-    @Test
-    public void testVisibilityBehindTranslucentTaskFragment() {
-        final Task topTask = createTask(mDisplayContent);
-        final Rect top = new Rect();
-        final Rect bottom = new Rect();
-        topTask.getBounds().splitVertically(top, bottom);
-
-        final TaskFragment taskFragmentA = createTaskFragmentWithActivity(topTask);
-        final TaskFragment taskFragmentB = createTaskFragmentWithActivity(topTask);
-        final TaskFragment taskFragmentC = createTaskFragmentWithActivity(topTask);
-
-        // B and C split the task window. A is behind B. B is translucent.
-        taskFragmentA.setBounds(top);
-        taskFragmentB.setBounds(top);
-        taskFragmentC.setBounds(bottom);
-        taskFragmentA.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
-        taskFragmentB.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
-        taskFragmentC.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
-        taskFragmentB.setAdjacentTaskFragments(
-                new TaskFragment.AdjacentSet(taskFragmentB, taskFragmentC));
-        doReturn(true).when(taskFragmentB).isTranslucent(any());
-
-        // Ensure the activity below is visible
-        topTask.ensureActivitiesVisible(null /* starting */);
-
-        // A, B and C should be visible.
-        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE,
-                taskFragmentC.getVisibility(null /* starting */));
-        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE,
-                taskFragmentB.getVisibility(null /* starting */));
-        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT,
-                taskFragmentA.getVisibility(null /* starting */));
-    }
-
-    @Test
-    public void testVisibility_behindEmptyTaskThatFillsParentBounds_visible() {
-        // A fullscreen task with an opaque activity.
-        final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        createActivityRecord(bottomTask);
-        // Above it, an empty fullscreen task.
-        createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-
-        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE,
-                bottomTask.getVisibility(null /* starting */));
-    }
-
-    @Test
-    public void testVisibility_behindOpaqueTaskFillingParentBounds_invisible() {
-        // A fullscreen task with an opaque activity.
-        final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        createActivityRecord(bottomTask);
-        // Above it, an opaque fullscreen task.
-        final Task topTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        final ActivityRecord topActivity = createActivityRecord(topTask);
-        topActivity.setOccludesParent(true);
-
-        assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
-                bottomTask.getVisibility(topActivity /* starting */));
-    }
-
-    @Test
-    public void testVisibility_behindTranslucentTaskFillingParentBounds_visibleBehindTranslucent() {
-        // A fullscreen task with an opaque activity.
-        final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        createActivityRecord(bottomTask);
-        // Above it, a translucent fullscreen task.
-        final Task topTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        final ActivityRecord topActivity = createActivityRecord(topTask);
-        topActivity.setOccludesParent(false);
-
-        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT,
-                bottomTask.getVisibility(topActivity /* starting */));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SEE_THROUGH_TASK_FRAGMENTS)
-    public void testVisibility_behindOpaqueNestedFreeformTasksNotFillingParenBounds_visible() {
-        // A fullscreen task with an opaque activity.
-        final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        createActivityRecord(bottomTask);
-        // Above it, a freeform root task with a freeform child task with an opaque activity.
-        final Task topTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD);
-        final Task topTaskChild = createTaskInRootTask(topTask, 0 /* userId */);
-        topTaskChild.setWindowingMode(WINDOWING_MODE_FREEFORM);
-        topTaskChild.setBounds(1, 1, 2, 2); // It does not fill its parent.
-        final ActivityRecord topActivity = createActivityRecord(topTaskChild);
-        topActivity.setOccludesParent(true);
-
-        // The freeform root should not affect the bottom's visibility because it does not fill
-        // its parent.
-        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE,
-                bottomTask.getVisibility(topActivity /* starting */));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SEE_THROUGH_TASK_FRAGMENTS)
-    public void testVisibility_behindOpaqueNestedFreeformTasksThatFillParenBounds_invisible() {
-        // A fullscreen task with an opaque activity.
-        final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        createActivityRecord(bottomTask);
-        // Above it, a freeform root task with a freeform child task with an opaque activity.
-        final Task topTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD);
-        final Task topTaskChild = createTaskInRootTask(topTask, 0 /* userId */);
-        topTaskChild.setWindowingMode(WINDOWING_MODE_FREEFORM);
-        topTaskChild.setBounds(null); // Fills parent.
-        final ActivityRecord topActivity = createActivityRecord(topTaskChild);
-        topActivity.setOccludesParent(true);
-
-        // The freeform root should not affect the bottom's visibility because it does not fill
-        // its parent.
-        assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
-                bottomTask.getVisibility(topActivity /* starting */));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SEE_THROUGH_TASK_FRAGMENTS)
-    public void testVisibility_behindTranslucentNestedFreeformFillingBounds_visBehindTranslucent() {
-        // A fullscreen task with an opaque activity.
-        final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        createActivityRecord(bottomTask);
-        // Above it, a freeform root task with a freeform child task with a translucent
-        // activity.
-        final Task topTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FREEFORM, ACTIVITY_TYPE_STANDARD);
-        final Task topTaskChild = createTaskInRootTask(topTask, 0 /* userId */);
-        topTaskChild.setWindowingMode(WINDOWING_MODE_FREEFORM);
-        topTaskChild.setBounds(null);
-        final ActivityRecord topActivity = createActivityRecord(topTaskChild);
-        topActivity.setOccludesParent(false);
-
-        // The freeform root should not affect the bottom's visibility because it does not fill
-        // its parent.
-        assertEquals(TASK_FRAGMENT_VISIBILITY_VISIBLE_BEHIND_TRANSLUCENT,
-                bottomTask.getVisibility(topActivity /* starting */));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SEE_THROUGH_TASK_FRAGMENTS)
-    public void testVisibility_behindAtLeastOneNonFillingAdjacentTaskFragments_invisible() {
-        // A fullscreen task with an opaque activity.
-        final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        createActivityRecord(bottomTask);
-        // Above it, two adjacent task fragments but one is non-filling.
-        final Task topTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        final Rect top = new Rect();
-        final Rect bottom = new Rect();
-        topTask.getBounds().splitVertically(top, bottom);
-        final TaskFragment topAdjacentTaskFragment1 = createTaskFragmentWithActivity(topTask);
-        topAdjacentTaskFragment1.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
-        topAdjacentTaskFragment1.setBounds(top);
-        topAdjacentTaskFragment1.getTopMostActivity().setBounds(new Rect(0, 0, 1, 1));
-        final TaskFragment topAdjacentTaskFragment2 = createTaskFragmentWithActivity(topTask);
-        topAdjacentTaskFragment2.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
-        topAdjacentTaskFragment2.setBounds(bottom);
-        topAdjacentTaskFragment2.getTopMostActivity().setBounds(null);
-        topAdjacentTaskFragment2.setAdjacentTaskFragments(
-                new TaskFragment.AdjacentSet(topAdjacentTaskFragment2, topAdjacentTaskFragment1));
-
-        // Bottom task should be invisible since an activity is always filling.
-        assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
-                bottomTask.getVisibility(null /* starting */));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SEE_THROUGH_TASK_FRAGMENTS)
-    public void testVisibility_behindFillingAdjacentTaskFragments_invisible() {
-        // A fullscreen task with an opaque activity.
-        final Task bottomTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        createActivityRecord(bottomTask);
-        // Above it, two adjacent task fragments that are filling.
-        final Task topTask = createTask(mDisplayContent.getDefaultTaskDisplayArea(),
-                WINDOWING_MODE_FULLSCREEN, ACTIVITY_TYPE_STANDARD);
-        final Rect top = new Rect();
-        final Rect bottom = new Rect();
-        topTask.getBounds().splitVertically(top, bottom);
-        final TaskFragment topAdjacentTaskFragment1 = createTaskFragmentWithActivity(topTask);
-        topAdjacentTaskFragment1.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
-        topAdjacentTaskFragment1.setBounds(top);
-        topAdjacentTaskFragment1.getTopMostActivity().setVisible(true);
-        topAdjacentTaskFragment1.getTopMostActivity().visibleIgnoringKeyguard = true;
-        final TaskFragment topAdjacentTaskFragment2 = createTaskFragmentWithActivity(topTask);
-        topAdjacentTaskFragment2.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
-        topAdjacentTaskFragment2.setBounds(bottom);
-        topAdjacentTaskFragment2.getTopMostActivity().setVisible(true);
-        topAdjacentTaskFragment2.getTopMostActivity().visibleIgnoringKeyguard = true;
-        topAdjacentTaskFragment2.setAdjacentTaskFragments(
-                new TaskFragment.AdjacentSet(topAdjacentTaskFragment2, topAdjacentTaskFragment1));
-
-        assertEquals(TASK_FRAGMENT_VISIBILITY_INVISIBLE,
-                bottomTask.getVisibility(null /* starting */));
     }
 
     @Test
@@ -1036,6 +793,7 @@ public class TaskFragmentTest extends WindowTestsBase {
         final TaskFragment tf = createTaskFragmentWithActivity(task);
         final ActivityRecord activity = tf.getTopMostActivity();
         tf.setVisibleRequested(true);
+        activity.visibleIgnoringKeyguard = true;
         tf.setOverrideOrientation(SCREEN_ORIENTATION_BEHIND);
 
         // Should report the override orientation
@@ -1119,6 +877,7 @@ public class TaskFragmentTest extends WindowTestsBase {
 
     @Test
     public void testGetDimBounds() {
+        doReturn(true).when(mTaskFragment).isVisible();
         final Task task = mTaskFragment.getTask();
         final Rect taskBounds = task.getBounds();
         mTaskFragment.setBounds(taskBounds.left, taskBounds.top, taskBounds.left + 10,
@@ -1128,14 +887,8 @@ public class TaskFragmentTest extends WindowTestsBase {
         // Return Task bounds if dimming on parent Task.
         final Rect dimBounds = new Rect();
         mTaskFragment.setEmbeddedDimArea(EMBEDDED_DIM_AREA_PARENT_TASK);
-        if (com.android.window.flags.Flags.removeGetDimmer()) {
-            task.setVisibleRequested(true);
-            task.mDimmer.adjustAppearance(mock(WindowState.class), 1, 0);
-        } else {
-            final Dimmer dimmer = mTaskFragment.getDimmer();
-            spyOn(dimmer);
-            doReturn(taskBounds).when(dimmer).getDimBounds();
-        }
+        task.setVisibleRequested(true);
+        task.mDimmer.adjustAppearance(mock(WindowState.class), 1, 0);
         mTaskFragment.getDimBounds(dimBounds);
         assertEquals(taskBounds, dimBounds);
 
@@ -1172,7 +925,9 @@ public class TaskFragmentTest extends WindowTestsBase {
         final ActivityRecord appLeftBottom = taskFragmentLeft.getBottomMostActivity();
         final ActivityRecord appRightTop = taskFragmentRight.getTopMostActivity();
         appLeftTop.setVisibleRequested(true);
+        appLeftTop.setVisible(true);
         appRightTop.setVisibleRequested(true);
+        appRightTop.setVisible(true);
         final WindowState winLeftTop = createAppWindow(appLeftTop, "winLeftTop");
         final WindowState winLeftBottom = createAppWindow(appLeftBottom, "winLeftBottom");
         final WindowState winRightTop = createAppWindow(appRightTop, "winRightTop");
@@ -1220,6 +975,59 @@ public class TaskFragmentTest extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FIX_FOCUS_MOVED_WHILE_DIMMING_TASK)
+    public void testMoveFocusToAdjacentWindow_modalDialogCoversAdjacent() {
+        // Setup two activities in ActivityEmbedding split.
+        final Task task = createTask(mDisplayContent);
+        final TaskFragment taskFragmentLeft = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .setOrganizer(mOrganizer)
+                .setFragmentToken(new Binder())
+                .build();
+        final TaskFragment taskFragmentRight = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .setOrganizer(mOrganizer)
+                .setFragmentToken(new Binder())
+                .build();
+        taskFragmentLeft.setAdjacentTaskFragments(
+                new TaskFragment.AdjacentSet(taskFragmentLeft, taskFragmentRight));
+        taskFragmentLeft.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        taskFragmentRight.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        taskFragmentLeft.setEmbeddedDimArea(TaskFragment.EMBEDDED_DIM_AREA_PARENT_TASK);
+        task.mDimmer.mDimState = mock(Dimmer.DimState.class);
+        task.setBounds(0, 0, 1200, 1000);
+        taskFragmentLeft.setBounds(0, 0, 600, 1000);
+        taskFragmentRight.setBounds(600, 0, 1200, 1000);
+        final ActivityRecord appLeftTop = taskFragmentLeft.getTopMostActivity();
+        final ActivityRecord appRightTop = taskFragmentRight.getTopMostActivity();
+
+        final WindowState winLeftTop = createAppWindow(appLeftTop, "winLeftTop");
+        final WindowState winRightTop = createAppWindow(appRightTop, "winRightTop");
+
+        // Create a dialog in left fragment.
+        final WindowState dialog = newWindowBuilder("dialog",
+                android.view.WindowManager.LayoutParams.TYPE_APPLICATION)
+                .setWindowToken(appLeftTop)
+                .setClientWindow(new TestIWindow())
+                .build();
+        dialog.mAttrs.flags &= ~android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+        dialog.setBounds(taskFragmentLeft.getBounds());
+
+        winLeftTop.setHasSurface(true);
+        winRightTop.setHasSurface(true);
+        dialog.setHasSurface(true);
+
+        // Focus the dialog.
+        mWm.mWindowMap.put(dialog.mClient.asBinder(), dialog);
+        appLeftTop.moveFocusableActivityToTop("test");
+
+        // Attempt to move focus to right fragment.
+        assertFalse(mWm.moveFocusToAdjacentWindow(dialog, View.FOCUS_RIGHT));
+    }
+
+    @Test
     public void testSetResumedActivity() {
         // Setup two activities in ActivityEmbedding split.
         final Task task = createTask(mDisplayContent);
@@ -1246,20 +1054,44 @@ public class TaskFragmentTest extends WindowTestsBase {
     }
 
     @Test
-    public void testShouldBeVisible_invisibleForEmptyTaskFragment() {
-        final Task task = new TaskBuilder(mSupervisor).setCreateActivity(true)
-                .setWindowingMode(WINDOWING_MODE_FULLSCREEN).build();
-        final TaskFragment taskFragment = new TaskFragmentBuilder(mAtm)
+    @EnableFlags(Flags.FLAG_UPDATE_FOCUSED_APP_IN_AE)
+    public void testSetResumedActivity_updateFocusedAppInAe() {
+        // Setup two activities in ActivityEmbedding split.
+        final Task task = createTask(mDisplayContent);
+        final TaskFragment taskFragmentLeft = new TaskFragmentBuilder(mAtm)
                 .setParentTask(task)
+                .createActivityCount(1)
                 .build();
+        final TaskFragment taskFragmentRight = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .build();
+        taskFragmentRight.setAdjacentTaskFragments(
+                new TaskFragment.AdjacentSet(taskFragmentLeft, taskFragmentRight));
+        final ActivityRecord appLeftTop = taskFragmentLeft.getTopMostActivity();
+        final ActivityRecord appRightTop = taskFragmentRight.getTopMostActivity();
 
-        // Empty taskFragment should be invisible
-        assertFalse(taskFragment.shouldBeVisible(null));
+        // In order to simplify the test, set focus to the right one initially
+        taskFragmentRight.setResumedActivity(appRightTop, "test");
+        assertEquals(appRightTop, task.getDisplayContent().mFocusedApp);
 
-        // Should be invisible even if it is ACTIVITY_TYPE_HOME.
-        when(taskFragment.getActivityType()).thenReturn(ACTIVITY_TYPE_HOME);
-        assertFalse(taskFragment.shouldBeVisible(null));
+        // Mock transition controller to simulate an OPEN transition for the left activity with
+        // existence change
+        final TransitionController controller = taskFragmentLeft.mTransitionController;
+        final Transition transition = new Transition(android.view.WindowManager.TRANSIT_OPEN,
+                0 /* flags */, controller, controller.mSyncEngine);
+        final Transition.ChangeInfo info = new Transition.ChangeInfo(appLeftTop);
+        info.mExistenceChanged = true;
+        transition.mChanges.put(appLeftTop, info);
+
+        spyOn(controller);
+        doReturn(transition).when(controller).getCollectingTransition();
+
+        // Ensure the focused app is updated when the left activity resumes in adjacent TF
+        taskFragmentLeft.setResumedActivity(appLeftTop, "test");
+        assertEquals(appLeftTop, task.getDisplayContent().mFocusedApp);
     }
+
 
     @Test
     public void testTaskFragmentSmallestScreenWidthDp() {
@@ -1382,10 +1214,249 @@ public class TaskFragmentTest extends WindowTestsBase {
         assertFalse(adjTasks.contains(task0));
     }
 
+    @Test
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    public void resumeTopActivity_topActivityLockedByAppLock_addsOverlay() {
+        // GIVEN a task fragment with a locked activity on top
+        final TaskFragment taskFragment = new TaskFragmentBuilder(mAtm)
+                .setCreateParentTask()
+                .createActivityCount(1)
+                .build();
+        final ActivityRecord activity = taskFragment.getTopMostActivity();
+
+        final AppLockController appLockController = mWm.mAppLockController;
+        spyOn(appLockController);
+        doReturn(true).when(appLockController).isActivityLockedByAppLockLocked(activity);
+
+        // WHEN we try to resume the top activity
+        final boolean result = taskFragment.resumeTopActivity(null /* prev */, null /* options */,
+                true /* skipPause */);
+
+        // THEN the resume is intercepted and an overlay is added
+        assertTrue(result);
+        verify(appLockController).addLockedByAppLockActivityOverlayLocked(activity);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP)
+    public void testResumeTopActivity_doesNotUpdateFocusIfTransient() {
+        final Task task = createTask(mDisplayContent, WINDOWING_MODE_MULTI_WINDOW,
+                ACTIVITY_TYPE_STANDARD);
+        final TaskFragment taskFragment = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .build();
+        final ActivityRecord activity = taskFragment.getTopMostActivity();
+        final TaskDisplayArea taskDisplayArea = task.getDisplayArea();
+
+        spyOn(taskDisplayArea);
+        doReturn(true).when(taskDisplayArea).allResumedActivitiesComplete();
+        doReturn(true).when(taskDisplayArea).inMultiWindowMode();
+        spyOn(taskFragment.mTransitionController);
+
+        taskFragment.setResumedActivity(activity, "test");
+        activity.setState(RESUMED, "test");
+
+        // The activity is transient
+        doReturn(true).when(taskFragment.mTransitionController).isTransientCollect(activity);
+
+        mDisplayContent.mFocusedApp = null;
+        taskFragment.resumeTopActivity(null /* prev */, null /* options */, true /* skipPause */);
+
+        assertNull(mDisplayContent.mFocusedApp);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP)
+    public void testResumeTopActivity_updatesFocusIfNotTransient() {
+        final Task task = createTask(mDisplayContent, WINDOWING_MODE_MULTI_WINDOW,
+                ACTIVITY_TYPE_STANDARD);
+        final TaskFragment taskFragment = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .build();
+        final ActivityRecord activity = taskFragment.getTopMostActivity();
+        final TaskDisplayArea taskDisplayArea = task.getDisplayArea();
+
+        spyOn(taskDisplayArea);
+        doReturn(true).when(taskDisplayArea).allResumedActivitiesComplete();
+        doReturn(true).when(taskDisplayArea).inMultiWindowMode();
+        spyOn(taskFragment.mTransitionController);
+
+        taskFragment.setResumedActivity(activity, "test");
+        activity.setState(RESUMED, "test");
+
+        // Not transient
+        doReturn(false).when(taskFragment.mTransitionController).isTransientCollect(activity);
+
+        mDisplayContent.mFocusedApp = null;
+        taskFragment.resumeTopActivity(null /* prev */, null /* options */, true /* skipPause */);
+
+        assertEquals(activity, mDisplayContent.mFocusedApp);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SHOW_HOME_BEHIND_DESKTOP)
+    public void testResumeTopActivity_updatesFocusIfTransient_whenFlagDisabled() {
+        final Task task = createTask(mDisplayContent, WINDOWING_MODE_MULTI_WINDOW,
+                ACTIVITY_TYPE_STANDARD);
+        final TaskFragment taskFragment = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .build();
+        final ActivityRecord activity = taskFragment.getTopMostActivity();
+        final TaskDisplayArea taskDisplayArea = task.getDisplayArea();
+
+        spyOn(taskDisplayArea);
+        doReturn(true).when(taskDisplayArea).allResumedActivitiesComplete();
+        doReturn(true).when(taskDisplayArea).inMultiWindowMode();
+        spyOn(taskFragment.mTransitionController);
+
+        taskFragment.setResumedActivity(activity, "test");
+        activity.setState(RESUMED, "test");
+
+        // The activity is transient
+        doReturn(true).when(taskFragment.mTransitionController).isTransientCollect(activity);
+
+        mDisplayContent.mFocusedApp = null;
+        taskFragment.resumeTopActivity(null /* prev */, null /* options */, true /* skipPause */);
+
+        assertEquals(activity, mDisplayContent.mFocusedApp);
+    }
+
+    @Test
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    public void resumeTopActivity_topActivityNotLockedByAppLock_resumesNormally() {
+        // GIVEN a task fragment with an unlocked activity on top
+        final TaskFragment taskFragment = new TaskFragmentBuilder(mAtm)
+                .setCreateParentTask()
+                .createActivityCount(1)
+                .build();
+        final ActivityRecord activity = taskFragment.getTopMostActivity();
+        spyOn(activity);
+
+        final AppLockController appLockController = mWm.mAppLockController;
+        spyOn(appLockController);
+        doReturn(false).when(appLockController).isActivityLockedByAppLockLocked(activity);
+
+        // WHEN we try to resume the top activity
+        taskFragment.resumeTopActivity(null /* prev */, null /* options */, true /* skipPause */);
+
+        // THEN the app lock controller is NOT invoked and resume proceeds normally
+        verify(appLockController, never()).addLockedByAppLockActivityOverlayLocked(any());
+    }
+
     private WindowState createAppWindow(ActivityRecord app, String name) {
         final WindowState win = newWindowBuilder(name, TYPE_BASE_APPLICATION).setWindowToken(
                 app).setClientWindow(new TestIWindow()).build();
         mWm.mWindowMap.put(win.mClient.asBinder(), win);
         return win;
+    }
+
+    @Test
+    public void testFindFocusedWindowWithDimmingTaskFragment() {
+        final Task task = createTask(mDisplayContent);
+
+        final TaskFragmentOrganizer organizer = new TaskFragmentOrganizer(Runnable::run);
+        registerTaskFragmentOrganizer(
+                ITaskFragmentOrganizer.Stub.asInterface(organizer.getOrganizerToken().asBinder()));
+        final TaskFragment tf0 = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .setOrganizer(organizer)
+                .setFragmentToken(new Binder())
+                .build();
+        final TaskFragment tf1 = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .setOrganizer(organizer)
+                .setFragmentToken(new Binder())
+                .build();
+        tf0.setAdjacentTaskFragments(new TaskFragment.AdjacentSet(tf0, tf1));
+        tf0.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        tf1.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        task.setBounds(0, 0, 1200, 1000);
+        tf0.setBounds(0, 0, 600, 1000);
+        tf1.setBounds(600, 0, 1200, 1000);
+
+        final ActivityRecord activity0 = tf0.getTopMostActivity();
+        final ActivityRecord activity1 = tf1.getTopMostActivity();
+        final WindowState win0 = newWindowBuilder("win0", TYPE_BASE_APPLICATION)
+                .setWindowToken(activity0)
+                .build();
+        final WindowState win1 = newWindowBuilder("win1", TYPE_BASE_APPLICATION)
+                .setWindowToken(activity1)
+                .build();
+        activity0.setVisibleRequested(true);
+        activity1.setVisibleRequested(true);
+        win0.setVisibleRequested(true);
+        win1.setVisibleRequested(true);
+
+        // tf0 is dimming on parent Task and has a dimming window
+        doReturn(true).when(tf0).isDimmingOnParentTask();
+        win0.mAttrs.flags |= FLAG_DIM_BEHIND;
+
+        // The Task of the TaskFragments must have focus
+        mDisplayContent.setFocusedApp(activity1);
+
+        // The window in the dimming TaskFragment should be the focused window, even if the
+        // focused app is activity1 in the adjacent TaskFragment.
+        assertEquals(win0, mDisplayContent.findFocusedWindow());
+    }
+
+    @Test
+    public void testFindFocusedWindowWithDimmingTaskFragment_TaskNotFocused() {
+        final Task task = createTask(mDisplayContent);
+
+        final TaskFragmentOrganizer organizer = new TaskFragmentOrganizer(Runnable::run);
+        registerTaskFragmentOrganizer(
+                ITaskFragmentOrganizer.Stub.asInterface(organizer.getOrganizerToken().asBinder()));
+        final TaskFragment tf0 = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .setOrganizer(organizer)
+                .setFragmentToken(new Binder())
+                .build();
+        final TaskFragment tf1 = new TaskFragmentBuilder(mAtm)
+                .setParentTask(task)
+                .createActivityCount(1)
+                .setOrganizer(organizer)
+                .setFragmentToken(new Binder())
+                .build();
+        tf0.setAdjacentTaskFragments(new TaskFragment.AdjacentSet(tf0, tf1));
+        tf0.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+        tf1.setWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+
+        final ActivityRecord activity0 = tf0.getTopMostActivity();
+        final ActivityRecord activity1 = tf1.getTopMostActivity();
+        final WindowState win0 = newWindowBuilder("win0", TYPE_BASE_APPLICATION)
+                .setWindowToken(activity0)
+                .build();
+        final WindowState win1 = newWindowBuilder("win1", TYPE_BASE_APPLICATION)
+                .setWindowToken(activity1)
+                .build();
+        activity0.setVisibleRequested(true);
+        activity1.setVisibleRequested(true);
+        win0.setVisibleRequested(true);
+        win1.setVisibleRequested(true);
+
+        // tf0 is dimming on parent Task and has a dimming window
+        doReturn(true).when(tf0).isDimmingOnParentTask();
+        win0.mAttrs.flags |= FLAG_DIM_BEHIND;
+
+        // Focused app is NOT in the task
+        final ActivityRecord activityOther = createActivityRecord(mDisplayContent);
+        final WindowState winOther = newWindowBuilder("winOther", TYPE_BASE_APPLICATION)
+                .setWindowToken(activityOther)
+                .build();
+        activityOther.setVisibleRequested(true);
+        winOther.setVisibleRequested(true);
+        mDisplayContent.setFocusedApp(activityOther);
+
+        // The window in the dimming TaskFragment should NOT be the focused window because its
+        // Task is not the focused task.
+        assertEquals(winOther, mDisplayContent.findFocusedWindow());
     }
 }

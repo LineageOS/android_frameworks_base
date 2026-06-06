@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.os.Build;
 import android.os.SystemProperties;
 import android.text.TextUtils;
@@ -28,9 +29,8 @@ import java.util.List;
 
 /**
  * Provides various methods for obtaining and converting of instruction sets.
- *
- * @hide
  */
+@Hide
 public class InstructionSets {
     private static final String PREFERRED_INSTRUCTION_SET =
             VMRuntime.getInstructionSet(Build.SUPPORTED_ABIS[0]);

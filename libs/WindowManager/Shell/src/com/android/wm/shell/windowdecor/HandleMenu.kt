@@ -23,15 +23,15 @@ import android.app.WindowConfiguration
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.graphics.Point
 import android.graphics.PointF
 import android.graphics.Rect
-import android.os.Bundle
+import android.graphics.drawable.LayerDrawable
 import android.view.Display
-import android.view.Display.DEFAULT_DISPLAY
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.MotionEvent.ACTION_OUTSIDE
@@ -42,29 +42,25 @@ import android.view.ViewGroup
 import android.view.WindowInsets.Type.systemBars
 import android.view.WindowManager.LayoutParams
 import android.view.WindowlessWindowManager
-import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction
 import android.widget.ImageButton
 import android.widget.ImageView
-import android.widget.Space
 import android.window.DesktopExperienceFlags
 import android.window.DesktopModeFlags
 import android.window.SurfaceSyncGroup
 import androidx.annotation.StringRes
 import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.view.ViewCompat
-import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK
 import androidx.core.view.isGone
 import com.android.window.flags.Flags
+import com.android.wm.shell.Flags.enableAppHandleOnFoldable
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
-import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventEnum.A11Y_APP_HANDLE_MENU_DESKTOP_VIEW
-import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventEnum.A11Y_APP_HANDLE_MENU_FULLSCREEN
-import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventEnum.A11Y_APP_HANDLE_MENU_SPLIT_SCREEN
+import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventEnum.DESKTOP_WINDOWING_APP_TO_WEB_OPEN_IN_APP
+import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger.DesktopUiEventEnum.DESKTOP_WINDOWING_APP_TO_WEB_OPEN_IN_BROWSER
+import com.android.wm.shell.gamecontrols.GameControlsHelper
 import com.android.wm.shell.shared.annotations.ShellMainThread
-import com.android.wm.shell.shared.bubbles.BubbleAnythingFlagHelper
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.shared.bubbles.ContextUtils.isRtl
-import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource.APP_HANDLE_MENU_BUTTON
 import com.android.wm.shell.shared.split.SplitScreenConstants
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.windowdecor.WindowDecoration2.SurfaceControlViewHostFactory
@@ -78,7 +74,6 @@ import com.android.wm.shell.windowdecor.common.calculateMenuPosition
 import com.android.wm.shell.windowdecor.common.createBackgroundDrawable
 import com.android.wm.shell.windowdecor.extension.isFullscreen
 import com.android.wm.shell.windowdecor.extension.isMultiWindow
-import com.android.wm.shell.windowdecor.extension.isPinned
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -106,15 +101,18 @@ private constructor(
     private val taskResourceLoader: WindowDecorTaskResourceLoader,
     private val layoutResId: Int,
     private val splitScreenController: SplitScreenController,
+    private val shouldShowAppInfoPill: Boolean,
     private val shouldShowWindowingPill: Boolean,
     private val shouldShowNewWindowButton: Boolean,
     private val shouldShowManageWindowsButton: Boolean,
     private val shouldShowChangeAspectRatioButton: Boolean,
+    private val shouldShowGameControlsButton: Boolean,
     private val shouldShowDesktopModeButton: Boolean,
     private val shouldShowRestartButton: Boolean,
-    private val isBrowserApp: Boolean,
-    private val openInAppOrBrowserIntent: Intent?,
+    private val shouldOffsetMenuBelowCaption: Boolean,
+    private val appToWebData: AppToWebData?,
     private val desktopModeUiEventLogger: DesktopModeUiEventLogger,
+    private val captionView: View,
     private val captionWidth: Int,
     private val captionHeight: Int,
     captionX: Int,
@@ -122,6 +120,7 @@ private constructor(
     private val surfaceControlBuilderSupplier: () -> SurfaceControl.Builder,
     private val surfaceControlTransactionSupplier: () -> SurfaceControl.Transaction,
     private val surfaceControlViewHostFactory: SurfaceControlViewHostFactory,
+    private val decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) {
     private val isViewAboveStatusBar: Boolean
         get() = (DesktopModeFlags.ENABLE_HANDLE_INPUT_FIX.isTrue() && !taskInfo.isFreeform)
@@ -131,8 +130,8 @@ private constructor(
     private val menuWidth = loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_width)
     private val menuHeight = getHandleMenuHeight()
     private val marginMenuTop = loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_margin_top)
-    private val marginMenuStart =
-        loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_margin_start)
+    private val marginMenuPadding =
+        loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_padding_left_bottom_right)
 
     @VisibleForTesting var handleMenuViewContainer: AdditionalViewContainer? = null
 
@@ -148,7 +147,7 @@ private constructor(
     private val globalMenuPosition: Point = Point()
 
     private val shouldShowBrowserPill: Boolean
-        get() = openInAppOrBrowserIntent != null
+        get() = appToWebData?.openInAppOrBrowserIntent != null
 
     private val shouldShowMoreActionsPill: Boolean
         get() =
@@ -156,6 +155,7 @@ private constructor(
                 shouldShowNewWindowButton ||
                 shouldShowManageWindowsButton ||
                 shouldShowChangeAspectRatioButton ||
+                shouldShowGameControlsButton ||
                 shouldShowRestartButton
 
     private var loadAppInfoJob: Job? = null
@@ -168,7 +168,7 @@ private constructor(
         openInAppOrBrowserClickListener: (Intent) -> Unit,
         onOpenByDefaultClickListener: () -> Unit,
         onCloseMenuClickListener: () -> Unit,
-        onOutsideTouchListener: () -> Unit,
+        onOutsideTouchListener: (Float, Float) -> Unit,
         onHandleMenuClicked: () -> Unit,
         forceShowSystemBars: Boolean = false,
     ) {
@@ -189,7 +189,7 @@ private constructor(
         ssg.addTransaction(t)
         ssg.markSyncReady()
 
-        handleMenuView?.animateOpenMenu()
+        handleMenuView?.animateOpenMenu(shouldOpenBelowCaption = shouldOffsetMenuBelowCaption)
     }
 
     private fun createHandleMenu(
@@ -199,7 +199,7 @@ private constructor(
         openInAppOrBrowserClickListener: (Intent) -> Unit,
         onOpenByDefaultClickListener: () -> Unit,
         onCloseMenuClickListener: () -> Unit,
-        onOutsideTouchListener: () -> Unit,
+        onOutsideTouchListener: (Float, Float) -> Unit,
         onHandleMenuClicked: () -> Unit,
         forceShowSystemBars: Boolean = false,
     ) {
@@ -210,20 +210,38 @@ private constructor(
                     windowDecorationActions = windowDecorationActions,
                     desktopModeUiEventLogger = desktopModeUiEventLogger,
                     menuWidth = menuWidth,
+                    captionView = captionView,
                     captionHeight = captionHeight,
+                    shouldShowAppInfoPill = shouldShowAppInfoPill,
                     shouldShowWindowingPill = shouldShowWindowingPill,
                     shouldShowBrowserPill = shouldShowBrowserPill,
                     shouldShowNewWindowButton = shouldShowNewWindowButton,
                     shouldShowManageWindowsButton = shouldShowManageWindowsButton,
                     shouldShowChangeAspectRatioButton = shouldShowChangeAspectRatioButton,
+                    shouldShowGameControlsButton = shouldShowGameControlsButton,
                     shouldShowDesktopModeButton = shouldShowDesktopModeButton,
                     shouldShowRestartButton = shouldShowRestartButton,
-                    isBrowserApp = isBrowserApp,
+                    appToWebData = appToWebData,
+                    splitScreenController = splitScreenController,
+                    decorThemeUtilFactory = decorThemeUtilFactory,
                 )
                 .apply {
                     bind(taskInfo, shouldShowMoreActionsPill)
                     this.onOpenInAppOrBrowserClickListener = {
-                        openInAppOrBrowserClickListener.invoke(openInAppOrBrowserIntent!!)
+                        val atwData =
+                            checkNotNull(appToWebData) { "Expected non-null App-to-Web data" }
+                        val intent =
+                            checkNotNull(atwData.openInAppOrBrowserIntent) {
+                                "Expected non-null app to web intent"
+                            }
+                        openInAppOrBrowserClickListener.invoke(intent)
+                        val uiEvent =
+                            if (atwData.isBrowserApp) {
+                                DESKTOP_WINDOWING_APP_TO_WEB_OPEN_IN_APP
+                            } else {
+                                DESKTOP_WINDOWING_APP_TO_WEB_OPEN_IN_BROWSER
+                            }
+                        desktopModeUiEventLogger.log(taskInfo, uiEvent)
                         onHandleMenuClicked.invoke()
                     }
                     this.onOpenByDefaultClickListener = onOpenByDefaultClickListener
@@ -251,8 +269,8 @@ private constructor(
                     taskId = taskInfo.taskId,
                     x = x,
                     y = y,
-                    width = menuWidth,
-                    height = menuHeight,
+                    width = menuWidth + 2 * marginMenuPadding,
+                    height = menuHeight + marginMenuPadding,
                     flags = lpFlags,
                     view = handleMenuView.rootView,
                     forciblyShownTypes =
@@ -263,7 +281,8 @@ private constructor(
                         },
                     ignoreCutouts =
                         Flags.showAppHandleLargeScreens() ||
-                            BubbleAnythingFlagHelper.enableBubbleToFullscreen(),
+                            enableAppHandleOnFoldable() ||
+                            BubbleFlagHelper.enableBubbleToFullscreen(),
                 )
             } else if (DesktopExperienceFlags.ENABLE_WINDOW_DECORATION_REFACTOR.isTrue) {
                 createAdditionalViewHostViewContainer(
@@ -271,8 +290,8 @@ private constructor(
                     t,
                     x,
                     y,
-                    menuWidth,
-                    menuHeight,
+                    menuWidth + 2 * marginMenuPadding,
+                    menuHeight + marginMenuPadding,
                     lpFlags,
                 )
             } else {
@@ -284,8 +303,8 @@ private constructor(
                     ssg,
                     x,
                     y,
-                    menuWidth,
-                    menuHeight,
+                    menuWidth + 2 * marginMenuPadding,
+                    menuHeight + marginMenuPadding,
                 )
             }
 
@@ -347,28 +366,47 @@ private constructor(
         val menuX: Int
         val menuY: Int
         val taskBounds = taskInfo.getConfiguration().windowConfiguration.bounds
+        val alignToStart =
+            layoutResId == R.layout.desktop_mode_app_header ||
+                layoutResId == R.layout.desktop_mode_fullscreen_header
         globalMenuPosition.set(
             calculateMenuPosition(
                 splitScreenController,
                 taskInfo,
-                marginStart = marginMenuStart,
                 marginMenuTop,
                 captionX,
                 captionY,
                 captionWidth,
                 menuWidth,
                 context.isRtl(),
+                alignToStart,
             )
         )
-        if (layoutResId == R.layout.desktop_mode_app_header) {
-            // Align the handle menu to the start of the header.
-            menuX =
-                if (context.isRtl()) {
-                    taskBounds.width() - menuWidth - marginMenuStart
-                } else {
-                    marginMenuStart
-                }
-            menuY = captionY + marginMenuTop
+        if (alignToStart) {
+            if (isViewAboveStatusBar && Flags.enableFullscreenWindowControls()) {
+                // Use the global position for fullscreen/split screen tasks.
+                menuX = globalMenuPosition.x
+                menuY =
+                    if (Flags.enableHandleMenuBelowHeader() && shouldOffsetMenuBelowCaption) {
+                        globalMenuPosition.y + captionHeight
+                    } else {
+                        globalMenuPosition.y
+                    }
+            } else {
+                // Align the handle menu to the start of the header.
+                menuX =
+                    if (context.isRtl()) {
+                        taskBounds.width() - menuWidth
+                    } else {
+                        0
+                    }
+                menuY =
+                    if (Flags.enableHandleMenuBelowHeader() && shouldOffsetMenuBelowCaption) {
+                        captionY + captionHeight + marginMenuTop
+                    } else {
+                        captionY + marginMenuTop
+                    }
+            }
         } else {
             if (DesktopModeFlags.ENABLE_HANDLE_INPUT_FIX.isTrue()) {
                 // In a focused decor, we use global coordinates for handle menu. Therefore we
@@ -386,10 +424,16 @@ private constructor(
     }
 
     /** Update pill layout, in case task changes have caused positioning to change. */
-    fun relayout(t: SurfaceControl.Transaction, captionX: Int, captionY: Int) {
+    fun relayout(
+        t: SurfaceControl.Transaction,
+        configuration: Configuration,
+        captionX: Int,
+        captionY: Int,
+    ) {
         handleMenuViewContainer?.let { container ->
             updateHandleMenuPillPositions(captionX, captionY)
             container.setPosition(t, handleMenuPosition.x, handleMenuPosition.y)
+            handleMenuView?.updateSplitScreenButtonOrientation(configuration)
         }
     }
 
@@ -459,6 +503,11 @@ private constructor(
     /** Determines handle menu height based the max size and the visibility of pills. */
     private fun getHandleMenuHeight(): Int {
         var menuHeight = loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_height)
+        if (Flags.enableHandleMenuBelowHeader() && !shouldShowAppInfoPill) {
+            menuHeight -=
+                loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_app_info_pill_height)
+            menuHeight -= pillTopMargin
+        }
         if (!shouldShowWindowingPill) {
             menuHeight -=
                 loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_windowing_pill_height)
@@ -477,6 +526,10 @@ private constructor(
         if (!shouldShowChangeAspectRatioButton) {
             menuHeight -=
                 loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_change_aspect_ratio_height)
+        }
+        if (!shouldShowGameControlsButton) {
+            menuHeight -=
+                loadDimensionPixelSize(R.dimen.desktop_mode_handle_menu_game_controls_height)
         }
         if (!shouldShowRestartButton) {
             menuHeight -=
@@ -505,7 +558,7 @@ private constructor(
 
     fun close() {
         loadAppInfoJob?.cancel()
-        handleMenuView?.animateCloseMenu {
+        handleMenuView?.animateCloseMenu(shouldOpenBelowCaption = shouldOffsetMenuBelowCaption) {
             handleMenuViewContainer?.releaseView()
             handleMenuViewContainer = null
         }
@@ -519,15 +572,20 @@ private constructor(
         private val windowDecorationActions: WindowDecorationActions,
         private val desktopModeUiEventLogger: DesktopModeUiEventLogger,
         menuWidth: Int,
+        private val captionView: View,
         captionHeight: Int,
+        private val shouldShowAppInfoPill: Boolean,
         private val shouldShowWindowingPill: Boolean,
         private val shouldShowBrowserPill: Boolean,
         private val shouldShowNewWindowButton: Boolean,
         private val shouldShowManageWindowsButton: Boolean,
         private val shouldShowChangeAspectRatioButton: Boolean,
+        private val shouldShowGameControlsButton: Boolean,
         private val shouldShowDesktopModeButton: Boolean,
         private val shouldShowRestartButton: Boolean,
-        private val isBrowserApp: Boolean,
+        private val appToWebData: AppToWebData?,
+        private val splitScreenController: SplitScreenController,
+        private val decorThemeUtilFactory: DecorThemeUtil.Factory,
     ) : OnClickListener {
         val rootView =
             LayoutInflater.from(context)
@@ -548,13 +606,6 @@ private constructor(
             )
         private val handleMenuCornerRadius =
             context.resources.getDimensionPixelSize(R.dimen.desktop_mode_handle_menu_corner_radius)
-        private val iconButtonDrawableInsetsBase =
-            DrawableInsets(
-                t = iconButtondrawableBaseInset,
-                b = iconButtondrawableBaseInset,
-                l = iconButtondrawableBaseInset,
-                r = iconButtondrawableBaseInset,
-            )
         private val iconButtonDrawableInsetsLeft =
             DrawableInsets(
                 t = iconButtondrawableBaseInset,
@@ -578,31 +629,22 @@ private constructor(
                 if (context.isRtl) iconButtonDrawableInsetsLeft else iconButtonDrawableInsetsRight
 
         // App Info Pill.
-        private val appInfoPill = rootView.requireViewById<View>(R.id.app_info_pill)
-        private val collapseMenuButton =
-            appInfoPill.requireViewById<HandleMenuImageButton>(R.id.collapse_menu_button)
+        private val shouldHideAppInfoPill =
+            Flags.enableHandleMenuBelowHeader() && !shouldShowAppInfoPill
+        @VisibleForTesting val appInfoPillBtn = rootView.requireViewById<View>(R.id.app_info_pill)
+        private val collapseMenuImage =
+            appInfoPillBtn.requireViewById<ImageView>(R.id.collapse_menu_image)
 
         @VisibleForTesting
-        val appIconView = appInfoPill.requireViewById<ImageView>(R.id.application_icon)
+        val appIconView = appInfoPillBtn.requireViewById<ImageView>(R.id.application_icon)
 
         @VisibleForTesting
-        val appNameView = appInfoPill.requireViewById<MarqueedTextView>(R.id.application_name)
+        val appNameView = appInfoPillBtn.requireViewById<MarqueedTextView>(R.id.application_name)
 
         // Windowing Pill.
-        private val windowingPill = rootView.requireViewById<View>(R.id.windowing_pill)
-        private val fullscreenBtn =
-            windowingPill.requireViewById<ImageButton>(R.id.fullscreen_button)
-        private val splitscreenBtn =
-            windowingPill.requireViewById<ImageButton>(R.id.split_screen_button)
-        private val splitscreenBtnSpace =
-            windowingPill.requireViewById<Space>(R.id.split_screen_button_space)
-        private val floatingBtn = windowingPill.requireViewById<ImageButton>(R.id.floating_button)
-        private val floatingBtnSpace =
-            windowingPill.requireViewById<Space>(R.id.floating_button_space)
-
-        private val desktopBtn = windowingPill.requireViewById<ImageButton>(R.id.desktop_button)
-        private val desktopBtnSpace =
-            windowingPill.requireViewById<Space>(R.id.desktop_button_space)
+        @VisibleForTesting
+        val windowingPillView: WindowingPillView =
+            rootView.requireViewById<WindowingPillView>(R.id.windowing_pill)
 
         // More Actions Pill.
         private val moreActionsPill = rootView.requireViewById<View>(R.id.more_actions_pill)
@@ -614,6 +656,8 @@ private constructor(
             moreActionsPill.requireViewById<HandleMenuActionButton>(R.id.manage_windows_button)
         private val changeAspectRatioBtn =
             moreActionsPill.requireViewById<HandleMenuActionButton>(R.id.change_aspect_ratio_button)
+        private val gameControlsBtn =
+            moreActionsPill.requireViewById<HandleMenuActionButton>(R.id.game_controls_button)
 
         // Restart Pill.
         private val restartPill = rootView.requireViewById<View>(R.id.handle_menu_restart_pill)
@@ -632,144 +676,55 @@ private constructor(
 
         private val menuButtons =
             listOf(
-                fullscreenBtn,
-                splitscreenBtn,
-                desktopBtn,
-                floatingBtn,
                 newWindowBtn,
                 changeAspectRatioBtn,
+                gameControlsBtn,
                 restartBtn,
                 manageWindowBtn,
-                collapseMenuButton,
                 openByDefaultBtn,
                 openInAppOrBrowserBtn,
+                appInfoPillBtn,
             )
 
-        private val decorThemeUtil = DecorThemeUtil(context)
-        private val animator = HandleMenuAnimator(rootView, menuWidth, captionHeight.toFloat())
+        private val decorThemeUtil = decorThemeUtilFactory.create(context)
+        private val animator =
+            HandleMenuAnimator(context, rootView, menuWidth, captionHeight.toFloat())
 
         private lateinit var style: MenuStyle
 
         var onOpenInAppOrBrowserClickListener: (() -> Unit)? = null
         var onOpenByDefaultClickListener: (() -> Unit)? = null
         var onCloseMenuClickListener: (() -> Unit)? = null
-        var onOutsideTouchListener: (() -> Unit)? = null
+        var onOutsideTouchListener: ((Float, Float) -> Unit)? = null
         var onHandleMenuClicked: (() -> Unit)? = null
 
         init {
+            windowingPillView.initialize(
+                windowDecorationActions,
+                desktopModeUiEventLogger,
+                shouldShowDesktopModeButton,
+                decorThemeUtilFactory = decorThemeUtilFactory,
+                onPillItemClicked = { onHandleMenuClicked?.invoke() },
+            )
             menuButtons.forEach { it.setOnClickListener(this) }
-
             rootView.setOnTouchListener { _, event ->
                 if (event.actionMasked == ACTION_OUTSIDE) {
-                    onOutsideTouchListener?.invoke()
-                    return@setOnTouchListener false
+                    onOutsideTouchListener?.invoke(event.rawX, event.rawY)
                 }
                 return@setOnTouchListener true
-            }
-
-            desktopBtn.accessibilityDelegate =
-                object : View.AccessibilityDelegate() {
-                    override fun performAccessibilityAction(
-                        host: View,
-                        action: Int,
-                        args: Bundle?,
-                    ): Boolean {
-                        if (action == AccessibilityAction.ACTION_CLICK.id) {
-                            desktopModeUiEventLogger.log(
-                                taskInfo,
-                                A11Y_APP_HANDLE_MENU_DESKTOP_VIEW,
-                            )
-                        }
-                        return super.performAccessibilityAction(host, action, args)
-                    }
-                }
-
-            fullscreenBtn.accessibilityDelegate =
-                object : View.AccessibilityDelegate() {
-                    override fun performAccessibilityAction(
-                        host: View,
-                        action: Int,
-                        args: Bundle?,
-                    ): Boolean {
-                        if (action == AccessibilityAction.ACTION_CLICK.id) {
-                            desktopModeUiEventLogger.log(taskInfo, A11Y_APP_HANDLE_MENU_FULLSCREEN)
-                        }
-                        return super.performAccessibilityAction(host, action, args)
-                    }
-                }
-
-            splitscreenBtn.accessibilityDelegate =
-                object : View.AccessibilityDelegate() {
-                    override fun performAccessibilityAction(
-                        host: View,
-                        action: Int,
-                        args: Bundle?,
-                    ): Boolean {
-                        if (action == AccessibilityAction.ACTION_CLICK.id) {
-                            desktopModeUiEventLogger.log(
-                                taskInfo,
-                                A11Y_APP_HANDLE_MENU_SPLIT_SCREEN,
-                            )
-                        }
-                        return super.performAccessibilityAction(host, action, args)
-                    }
-                }
-
-            with(context) {
-                // Update a11y announcement out to say "double tap to enter Fullscreen"
-                ViewCompat.replaceAccessibilityAction(
-                    fullscreenBtn,
-                    ACTION_CLICK,
-                    getString(
-                        R.string.app_handle_menu_accessibility_announce,
-                        getString(R.string.fullscreen_text),
-                    ),
-                    null,
-                )
-
-                // Update a11y announcement out to say "double tap to enter Desktop View"
-                ViewCompat.replaceAccessibilityAction(
-                    desktopBtn,
-                    ACTION_CLICK,
-                    getString(
-                        R.string.app_handle_menu_accessibility_announce,
-                        getString(R.string.desktop_text),
-                    ),
-                    null,
-                )
-
-                // Update a11y announcement to say "double tap to enter Split Screen"
-                ViewCompat.replaceAccessibilityAction(
-                    splitscreenBtn,
-                    ACTION_CLICK,
-                    getString(
-                        R.string.app_handle_menu_accessibility_announce,
-                        getString(R.string.split_screen_text),
-                    ),
-                    null,
-                )
             }
         }
 
         override fun onClick(v: View) {
             when (v.id) {
-                R.id.fullscreen_button -> {
-                    windowDecorationActions.onToFullscreen(taskInfo.taskId)
-                }
-                R.id.split_screen_button -> {
-                    windowDecorationActions.onToSplitScreen(taskInfo.taskId)
-                }
-                R.id.desktop_button -> {
-                    windowDecorationActions.onToDesktop(taskInfo.taskId, APP_HANDLE_MENU_BUTTON)
-                }
-                R.id.floating_button -> {
-                    windowDecorationActions.onToFloat(taskInfo.taskId)
-                }
                 R.id.new_window_button -> {
                     windowDecorationActions.onNewWindow(taskInfo.taskId)
                 }
                 R.id.change_aspect_ratio_button -> {
                     windowDecorationActions.onChangeAspectRatio(taskInfo)
+                }
+                R.id.game_controls_button -> {
+                    windowDecorationActions.onLaunchGameControls(taskInfo)
                 }
                 R.id.handle_menu_restart_button -> {
                     windowDecorationActions.onRestart(taskInfo.taskId)
@@ -777,14 +732,14 @@ private constructor(
                 R.id.manage_windows_button -> {
                     windowDecorationActions.onManageWindows(taskInfo.taskId)
                 }
-                R.id.collapse_menu_button -> {
-                    onCloseMenuClickListener?.invoke()
-                }
                 R.id.open_by_default_button -> {
                     onOpenByDefaultClickListener?.invoke()
                 }
                 R.id.open_in_app_or_browser_button -> {
                     onOpenInAppOrBrowserClickListener?.invoke()
+                }
+                R.id.app_info_pill -> {
+                    onCloseMenuClickListener?.invoke()
                 }
             }
             onHandleMenuClicked?.invoke()
@@ -795,9 +750,14 @@ private constructor(
             this.taskInfo = taskInfo
             this.style = calculateMenuStyle(taskInfo)
 
-            bindAppInfoPill(style)
+            appInfoPillBtn.isGone = shouldHideAppInfoPill
+            if (!shouldHideAppInfoPill) {
+                bindAppInfoPill(style)
+            }
+            windowingPillView.isGone = !shouldShowWindowingPill
             if (shouldShowWindowingPill) {
-                bindWindowingPill(style)
+                val isInSplitScreen = splitScreenController.isTaskInSplitScreen(taskInfo.taskId)
+                windowingPillView.bind(taskInfo, isInSplitScreen)
             }
             moreActionsPill.isGone = !shouldShowMoreActionsPill
             if (shouldShowMoreActionsPill) {
@@ -817,20 +777,24 @@ private constructor(
         }
 
         /** Animates the menu opening. */
-        fun animateOpenMenu() {
-            if (taskInfo.isFullscreen || taskInfo.isMultiWindow) {
-                animator.animateCaptionHandleExpandToOpen()
+        fun animateOpenMenu(shouldOpenBelowCaption: Boolean) {
+            if (Flags.enableHandleMenuBelowHeader() && shouldOpenBelowCaption) {
+                animator.animateOpenMenuBelowCaption()
+            } else if (taskInfo.isFullscreen || taskInfo.isMultiWindow) {
+                animator.animateCaptionHandleExpandToOpen(captionView)
             } else {
-                animator.animateOpen()
+                animator.animateCaptionHeaderExpandToOpen(captionView)
             }
         }
 
         /** Animates the menu closing. */
-        fun animateCloseMenu(onAnimFinish: () -> Unit) {
-            if (taskInfo.isFullscreen || taskInfo.isMultiWindow) {
-                animator.animateCollapseIntoHandleClose(onAnimFinish)
+        fun animateCloseMenu(shouldOpenBelowCaption: Boolean, onAnimFinish: () -> Unit) {
+            if (Flags.enableHandleMenuBelowHeader() && shouldOpenBelowCaption) {
+                animator.animateCloseMenuBelowHeader(onAnimFinish)
+            } else if (taskInfo.isFullscreen || taskInfo.isMultiWindow) {
+                animator.animateCollapseIntoHandleClose(captionView, onAnimFinish)
             } else {
-                animator.animateClose(onAnimFinish)
+                animator.animateCollapseIntoHeaderClose(captionView, onAnimFinish)
             }
         }
 
@@ -839,15 +803,17 @@ private constructor(
          * button if needed. Note: should only be called when regular click detection doesn't work
          * because input is detected through the status bar layer with a global input monitor.
          */
+        @Deprecated(
+            "Handle menu can no longer overlap with status bar so input should be handled directly"
+        )
         fun checkMotionEvent(ev: MotionEvent, inputPointLocal: PointF) {
             val inputInCollapseButton =
-                pointInView(collapseMenuButton, inputPointLocal.x, inputPointLocal.y)
+                pointInView(collapseMenuImage, inputPointLocal.x, inputPointLocal.y)
             val action = ev.actionMasked
-            collapseMenuButton.isHovered = inputInCollapseButton && action != MotionEvent.ACTION_UP
-            collapseMenuButton.isPressed =
-                inputInCollapseButton && action == MotionEvent.ACTION_DOWN
+            collapseMenuImage.isHovered = inputInCollapseButton && action != MotionEvent.ACTION_UP
+            collapseMenuImage.isPressed = inputInCollapseButton && action == MotionEvent.ACTION_DOWN
             if (action == MotionEvent.ACTION_UP && inputInCollapseButton) {
-                collapseMenuButton.performClick()
+                collapseMenuImage.performClick()
             }
         }
 
@@ -860,107 +826,31 @@ private constructor(
             return MenuStyle(
                 backgroundColor = colorScheme.surfaceBright.toArgb(),
                 textColor = colorScheme.onSurface.toArgb(),
-                windowingButtonColor =
-                    ColorStateList(
-                        arrayOf(
-                            intArrayOf(android.R.attr.state_pressed),
-                            intArrayOf(android.R.attr.state_focused),
-                            intArrayOf(android.R.attr.state_selected),
-                            intArrayOf(),
-                        ),
-                        intArrayOf(
-                            colorScheme.onSurface.toArgb(),
-                            colorScheme.onSurface.toArgb(),
-                            colorScheme.primary.toArgb(),
-                            colorScheme.onSurface.toArgb(),
-                        ),
-                    ),
             )
         }
 
         private fun bindAppInfoPill(style: MenuStyle) {
-            appInfoPill.background.setTint(style.backgroundColor)
-
-            collapseMenuButton.apply {
-                imageTintList = ColorStateList.valueOf(style.textColor)
-                this.taskInfo = this@HandleMenuView.taskInfo
-
-                background =
-                    createBackgroundDrawable(
-                        color = style.textColor,
-                        cornerRadius = iconButtonRippleRadius,
-                        drawableInsets = iconButtonDrawableInsetsBase,
+            appInfoPillBtn.background =
+                LayerDrawable(
+                    arrayOf(
+                        appInfoPillBtn.background.apply { setTint(style.backgroundColor) },
+                        createBackgroundDrawable(
+                            color = style.textColor,
+                            cornerRadius = iconButtonRippleRadius,
+                            drawableInsets = DrawableInsets(),
+                        ),
                     )
-            }
+                )
+
+            collapseMenuImage.imageTintList = ColorStateList.valueOf(style.textColor)
             appNameView.setTextColor(style.textColor)
             appNameView.startMarquee()
         }
 
-        private fun bindWindowingPill(style: MenuStyle) {
-            windowingPill.background.setTint(style.backgroundColor)
-
-            if (!BubbleAnythingFlagHelper.enableBubbleToFullscreen() || taskInfo.isFreeform) {
-                floatingBtn.visibility = View.GONE
-                floatingBtnSpace.visibility = View.GONE
-            }
-
-            if (
-                !DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX.isTrue &&
-                    taskInfo.displayId != DEFAULT_DISPLAY
-            ) {
-                splitscreenBtn.visibility = View.GONE
-                splitscreenBtnSpace.visibility = View.GONE
-            }
-
-            fullscreenBtn.isSelected = taskInfo.isFullscreen
-            fullscreenBtn.isEnabled = !taskInfo.isFullscreen
-            fullscreenBtn.imageTintList = style.windowingButtonColor
-            splitscreenBtn.isSelected = taskInfo.isMultiWindow
-            splitscreenBtn.isEnabled = !taskInfo.isMultiWindow
-            splitscreenBtn.imageTintList = style.windowingButtonColor
-            floatingBtn.isSelected = taskInfo.isPinned
-            floatingBtn.isEnabled = !taskInfo.isPinned
-            floatingBtn.imageTintList = style.windowingButtonColor
-            desktopBtn.isGone = !shouldShowDesktopModeButton
-            desktopBtnSpace.isGone = !shouldShowDesktopModeButton
-            desktopBtn.isSelected = taskInfo.isFreeform
-            desktopBtn.isEnabled = !taskInfo.isFreeform
-            desktopBtn.imageTintList = style.windowingButtonColor
-
-            fullscreenBtn.apply {
-                background =
-                    createBackgroundDrawable(
-                        color = style.textColor,
-                        cornerRadius = iconButtonRippleRadius,
-                        drawableInsets = iconButtonDrawableInsetStart,
-                    )
-            }
-
-            splitscreenBtn.apply {
-                background =
-                    createBackgroundDrawable(
-                        color = style.textColor,
-                        cornerRadius = iconButtonRippleRadius,
-                        drawableInsets = iconButtonDrawableInsetsBase,
-                    )
-            }
-
-            floatingBtn.apply {
-                background =
-                    createBackgroundDrawable(
-                        color = style.textColor,
-                        cornerRadius = iconButtonRippleRadius,
-                        drawableInsets = iconButtonDrawableInsetsBase,
-                    )
-            }
-
-            desktopBtn.apply {
-                background =
-                    createBackgroundDrawable(
-                        color = style.textColor,
-                        cornerRadius = iconButtonRippleRadius,
-                        drawableInsets = iconButtonDrawableInsetEnd,
-                    )
+        /** Update the split screen button (horizontal vs. vertical split) orientation. */
+        fun updateSplitScreenButtonOrientation(configuration: Configuration) {
+            if (shouldShowWindowingPill) {
+                windowingPillView.updateSplitScreenButtonOrientation(configuration)
             }
         }
 
@@ -972,6 +862,7 @@ private constructor(
                     newWindowBtn to shouldShowNewWindowButton,
                     manageWindowBtn to shouldShowManageWindowsButton,
                     changeAspectRatioBtn to shouldShowChangeAspectRatioButton,
+                    gameControlsBtn to shouldShowGameControlsButton,
                     restartBtn to shouldShowRestartButton,
                 )
             val firstVisible = buttons.find { it.second }?.first
@@ -1018,7 +909,7 @@ private constructor(
             }
 
             val btnText =
-                if (isBrowserApp) {
+                if (appToWebData?.isBrowserApp == true) {
                     getString(R.string.open_in_app_text)
                 } else {
                     getString(R.string.open_in_browser_text)
@@ -1041,7 +932,7 @@ private constructor(
             }
 
             openByDefaultBtn.apply {
-                isGone = isBrowserApp
+                isGone = appToWebData?.isBrowserApp == true || taskInfo.baseActivity == null
                 imageTintList = ColorStateList.valueOf(style.textColor)
                 background =
                     createBackgroundDrawable(
@@ -1057,9 +948,11 @@ private constructor(
         private data class MenuStyle(
             @ColorInt val backgroundColor: Int,
             @ColorInt val textColor: Int,
-            val windowingButtonColor: ColorStateList,
         )
     }
+
+    /** Data for App-to-Web feature. */
+    data class AppToWebData(val isBrowserApp: Boolean, val openInAppOrBrowserIntent: Intent?)
 
     companion object {
         private const val TAG = "HandleMenu"
@@ -1072,6 +965,10 @@ private constructor(
         fun shouldShowChangeAspectRatioButton(taskInfo: RunningTaskInfo): Boolean =
             taskInfo.appCompatTaskInfo.eligibleForUserAspectRatioButton() &&
                 taskInfo.windowingMode == WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+
+        /** Returns whether the game controls button should be shown for the task. */
+        fun shouldShowGameControlsButton(context: Context, taskInfo: RunningTaskInfo): Boolean =
+            GameControlsHelper.shouldShowGameControlsButton(context, taskInfo)
 
         /**
          * Returns whether the restart button should be shown for the task. It usually means that
@@ -1096,19 +993,23 @@ private constructor(
             taskResourceLoader: WindowDecorTaskResourceLoader,
             layoutResId: Int,
             splitScreenController: SplitScreenController,
+            shouldShowAppInfoPill: Boolean,
             shouldShowWindowingPill: Boolean,
             shouldShowNewWindowButton: Boolean,
             shouldShowManageWindowsButton: Boolean,
             shouldShowChangeAspectRatioButton: Boolean,
+            shouldShowGameControlsButton: Boolean,
             shouldShowDesktopModeButton: Boolean,
             shouldShowRestartButton: Boolean,
-            isBrowserApp: Boolean,
-            openInAppOrBrowserIntent: Intent?,
+            shouldOffsetMenuBelowCaption: Boolean,
+            appToWebData: AppToWebData?,
             desktopModeUiEventLogger: DesktopModeUiEventLogger,
+            captionView: View,
             captionWidth: Int,
             captionHeight: Int,
             captionX: Int,
             captionY: Int,
+            decorThemeUtilFactory: DecorThemeUtil.Factory,
             surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
                 SurfaceControl.Builder()
             },
@@ -1131,15 +1032,18 @@ private constructor(
                 taskResourceLoader,
                 layoutResId,
                 splitScreenController,
+                shouldShowAppInfoPill,
                 shouldShowWindowingPill,
                 shouldShowNewWindowButton,
                 shouldShowManageWindowsButton,
                 shouldShowChangeAspectRatioButton,
+                shouldShowGameControlsButton,
                 shouldShowDesktopModeButton,
                 shouldShowRestartButton,
-                isBrowserApp,
-                openInAppOrBrowserIntent,
+                shouldOffsetMenuBelowCaption,
+                appToWebData,
                 desktopModeUiEventLogger,
+                captionView,
                 captionWidth,
                 captionHeight,
                 captionX,
@@ -1147,6 +1051,7 @@ private constructor(
                 surfaceControlBuilderSupplier,
                 surfaceControlTransactionSupplier,
                 surfaceControlViewHostFactory,
+                decorThemeUtilFactory,
             )
 
         @Deprecated("Handle menu should no longer have reference to window decoration")
@@ -1164,15 +1069,17 @@ private constructor(
             shouldShowNewWindowButton: Boolean,
             shouldShowManageWindowsButton: Boolean,
             shouldShowChangeAspectRatioButton: Boolean,
+            shouldShowGameControlsButton: Boolean,
             shouldShowDesktopModeButton: Boolean,
             shouldShowRestartButton: Boolean,
-            isBrowserApp: Boolean,
-            openInAppOrBrowserIntent: Intent?,
+            appToWebData: AppToWebData?,
             desktopModeUiEventLogger: DesktopModeUiEventLogger,
+            captionView: View,
             captionWidth: Int,
             captionHeight: Int,
             captionX: Int,
             captionY: Int,
+            decorThemeUtilFactory: DecorThemeUtil.Factory,
             surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
                 SurfaceControl.Builder()
             },
@@ -1195,15 +1102,18 @@ private constructor(
                 taskResourceLoader,
                 layoutResId,
                 splitScreenController,
+                shouldShowAppInfoPill = true,
                 shouldShowWindowingPill,
                 shouldShowNewWindowButton,
                 shouldShowManageWindowsButton,
                 shouldShowChangeAspectRatioButton,
+                shouldShowGameControlsButton,
                 shouldShowDesktopModeButton,
                 shouldShowRestartButton,
-                isBrowserApp,
-                openInAppOrBrowserIntent,
+                /* shouldOffsetMenuBelowCaption= */ false,
+                appToWebData,
                 desktopModeUiEventLogger,
+                captionView,
                 captionWidth,
                 captionHeight,
                 captionX,
@@ -1211,6 +1121,7 @@ private constructor(
                 surfaceControlBuilderSupplier,
                 surfaceControlTransactionSupplier,
                 surfaceControlViewHostFactory,
+                decorThemeUtilFactory,
             )
     }
 }

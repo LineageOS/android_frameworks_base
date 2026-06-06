@@ -19,6 +19,7 @@ package com.android.settingslib.volume.data.repository
 import android.content.ContentResolver
 import android.media.AudioManager
 import android.media.IVolumeController
+import androidx.concurrent.futures.DirectExecutor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.volume.data.model.VolumeControllerEvent
@@ -50,7 +51,6 @@ class AudioRepositoryVolumeControllerEventsTest {
     @Mock private lateinit var audioManager: AudioManager
     @Mock private lateinit var contentResolver: ContentResolver
 
-    private val logger = FakeAudioRepositoryLogger()
     private val eventsReceiver = FakeAudioManagerEventsReceiver()
 
     private lateinit var underTest: AudioRepository
@@ -63,9 +63,9 @@ class AudioRepositoryVolumeControllerEventsTest {
                 eventsReceiver,
                 audioManager,
                 contentResolver,
+                DirectExecutor.INSTANCE,
                 testScope.testScheduler,
                 testScope.backgroundScope,
-                logger,
             )
     }
 

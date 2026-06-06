@@ -35,9 +35,11 @@ bool HintSessionWrapper::init() {
     return false;
 }
 
-void HintSessionWrapper::updateTargetWorkDuration(long targetWorkDurationNanos) {}
+void HintSessionWrapper::setHintSessionEnabled(bool enabled) {}
 
-void HintSessionWrapper::reportActualWorkDuration(long actualDurationNanos) {}
+void HintSessionWrapper::updateTargetWorkDuration(int64_t targetWorkDurationNanos) {}
+
+void HintSessionWrapper::reportActualWorkDuration(int64_t actualDurationNanos) {}
 
 void HintSessionWrapper::sendCpuLoadResetHint() {}
 
@@ -49,12 +51,7 @@ bool HintSessionWrapper::alive() {
     return false;
 }
 
-nsecs_t HintSessionWrapper::getLastUpdate() {
-    return -1;
-}
-
-void HintSessionWrapper::delayedDestroy(RenderThread& rt, nsecs_t delay,
-                                        std::shared_ptr<HintSessionWrapper> wrapperPtr) {}
+void HintSessionWrapper::delayedDestroy(RenderThread& rt, nsecs_t delay) {}
 
 void HintSessionWrapper::setActiveFunctorThreads(std::vector<pid_t> threadIds) {}
 

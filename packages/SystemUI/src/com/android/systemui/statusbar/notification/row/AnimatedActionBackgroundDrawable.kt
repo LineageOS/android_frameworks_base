@@ -32,7 +32,6 @@ import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
@@ -40,44 +39,42 @@ import android.graphics.drawable.RippleDrawable
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.withClip
+import com.android.systemui.blur.RenderEffect
 import com.android.systemui.res.R
 import com.android.wm.shell.shared.animation.Interpolators
 
-class AnimatedActionBackgroundDrawable(
-    context: Context,
-    onAnimationStarted: () -> Unit,
-    onAnimationEnded: () -> Unit,
-    onAnimationCancelled: () -> Unit,
-) :
+class AnimatedActionBackgroundDrawable(context: Context) :
     RippleDrawable(
         ContextCompat.getColorStateList(context, R.color.notification_ripple_untinted_color)
             ?: ColorStateList.valueOf(Color.TRANSPARENT),
-        createBaseDrawable(context, onAnimationStarted, onAnimationEnded, onAnimationCancelled),
+        BaseBackgroundDrawable(context),
         null,
+    ),
+    AnimatableActionBackground {
+
+    override fun animate(
+        onAnimationStarted: () -> Unit,
+        onAnimationEnded: () -> Unit,
+        onAnimationCancelled: () -> Unit,
     ) {
-    companion object {
-        private fun createBaseDrawable(
-            context: Context,
-            onAnimationStarted: () -> Unit,
-            onAnimationEnded: () -> Unit,
-            onAnimationCancelled: () -> Unit,
-        ): Drawable {
-            return BaseBackgroundDrawable(
-                context,
-                onAnimationStarted,
-                onAnimationEnded,
-                onAnimationCancelled,
-            )
-        }
+        (getDrawable(0) as? AnimatableActionBackground)?.animate(
+            onAnimationStarted,
+            onAnimationEnded,
+            onAnimationCancelled,
+        )
+    }
+
+    override fun stop() {
+        (getDrawable(0) as? AnimatableActionBackground)?.stop()
     }
 }
 
-class BaseBackgroundDrawable(
-    private val context: Context,
-    onAnimationStarted: () -> Unit,
-    onAnimationEnded: () -> Unit,
-    onAnimationCancelled: () -> Unit,
-) : Drawable() {
+class BaseBackgroundDrawable(private val context: Context) :
+    Drawable(), AnimatableActionBackground {
+
+    private var onAnimationStarted: (() -> Unit)? = null
+    private var onAnimationEnded: (() -> Unit)? = null
+    private var onAnimationCancelled: (() -> Unit)? = null
 
     private val cornerRadius =
         context.resources
@@ -111,7 +108,12 @@ class BaseBackgroundDrawable(
                 }
             val blurRadius = context.resources.getDimensionPixelSize(radiusResource).toFloat()
             val blurEffect =
-                RenderEffect.createBlurEffect(blurRadius, blurRadius, Shader.TileMode.MIRROR)
+                RenderEffect.createBlurEffect(
+                    "AnimatedActionBackground",
+                    blurRadius,
+                    blurRadius,
+                    Shader.TileMode.MIRROR,
+                )
             setRenderEffect(blurEffect)
         }
 
@@ -149,11 +151,17 @@ class BaseBackgroundDrawable(
                 addListener(
                     object : AnimatorListenerAdapter() {
                         override fun onAnimationEnd(animation: Animator) {
-                            onAnimationEnded()
+                            onAnimationEnded?.invoke()
+                            clearCallbacks()
                         }
 
                         override fun onAnimationCancel(animation: Animator) {
-                            onAnimationCancelled()
+                            onAnimationCancelled?.invoke()
+                            clearCallbacks()
+                        }
+
+                        override fun onAnimationStart(animation: Animator) {
+                            onAnimationStarted?.invoke()
                         }
                     }
                 )
@@ -162,7 +170,6 @@ class BaseBackgroundDrawable(
                     rotationAngle = rotationStart + animatedValue * 720f // Rotate in a spiral
                     invalidateSelf()
                 }
-                start()
             }
         fadeAnimator =
             ValueAnimator.ofFloat(0f, 1f).apply {
@@ -173,15 +180,30 @@ class BaseBackgroundDrawable(
                     innerGlowAlpha = ((1 - progress) * 255).toInt() // Fade out inner glow
                     invalidateSelf()
                 }
-                addListener(
-                    object : AnimatorListenerAdapter() {
-                        override fun onAnimationStart(animation: Animator) {
-                            onAnimationStarted()
-                        }
-                    }
-                )
-                start()
             }
+    }
+
+    override fun animate(
+        onAnimationStarted: () -> Unit,
+        onAnimationEnded: () -> Unit,
+        onAnimationCancelled: () -> Unit,
+    ) {
+        this.onAnimationStarted = onAnimationStarted
+        this.onAnimationEnded = onAnimationEnded
+        this.onAnimationCancelled = onAnimationCancelled
+        gradientAnimator.start()
+        fadeAnimator?.start()
+    }
+
+    override fun stop() {
+        gradientAnimator.cancel()
+        fadeAnimator?.cancel()
+    }
+
+    private fun clearCallbacks() {
+        onAnimationStarted = null
+        onAnimationEnded = null
+        onAnimationCancelled = null
     }
 
     override fun draw(canvas: Canvas) {
@@ -203,7 +225,10 @@ class BaseBackgroundDrawable(
 
         canvas.withClip(buttonShape) {
             drawAnimatedOutline(canvas, boundsF, 255, outlineStrokeWidth)
-            canvas.drawRenderNode(innerGlow)
+            // Software rendering doesn't support drawRenderNode
+            if (canvas.isHardwareAccelerated()) {
+                canvas.drawRenderNode(innerGlow)
+            }
         }
     }
 

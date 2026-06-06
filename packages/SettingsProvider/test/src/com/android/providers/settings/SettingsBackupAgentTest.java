@@ -16,6 +16,7 @@
 
 package com.android.providers.settings;
 
+import static com.android.providers.settings.SettingsBackupRestoreKeys.KEY_PLATFORM_MANAGED_SIM_PINS;
 import static com.android.providers.settings.SettingsBackupRestoreKeys.KEY_SIM_SPECIFIC_SETTINGS_2;
 import static com.android.providers.settings.SettingsBackupRestoreKeys.KEY_SOFTAP_CONFIG;
 import static com.android.providers.settings.SettingsBackupRestoreKeys.KEY_WIFI_NEW_CONFIG;
@@ -40,6 +41,7 @@ import android.app.backup.BackupAnnotations.OperationType;
 import android.app.backup.BackupDataInput;
 import android.app.backup.BackupDataOutput;
 import android.app.backup.BackupRestoreEventLogger.DataTypeResult;
+import android.compat.testing.PlatformCompatChangeRule;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
@@ -54,18 +56,21 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.provider.settings.validators.SettingsValidators;
 import android.provider.settings.validators.Validator;
+import android.security.Flags;
 import android.telephony.SubscriptionManager;
 import android.test.mock.MockContentProvider;
 import android.test.mock.MockContentResolver;
+import android.text.ShowSecretsSetting;
 
 import androidx.annotation.NonNull;
 import androidx.test.runner.AndroidJUnit4;
+
+import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -88,7 +93,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
-
 
 /**
  * Tests for the SettingsHelperTest
@@ -132,6 +136,10 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     @Rule
     public final MockitoRule mockito = MockitoJUnit.rule();
 
+    @Rule
+    public final PlatformCompatChangeRule mPlatformCompatChangeRule =
+            new PlatformCompatChangeRule();
+
     @Mock private BackupDataInput mBackupDataInput;
     @Mock private BackupDataOutput mBackupDataOutput;
     @Mock private static WifiManager mWifiManager;
@@ -159,7 +167,10 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
 
         byte[] settingsBackup = mAgentUnderTest.getDeviceSpecificConfiguration();
 
-        assertEquals("Not all values backed up.", DEVICE_SPECIFIC_TEST_VALUES.keySet(), helper.mReadEntries);
+        assertEquals(
+                "Not all values backed up.",
+                DEVICE_SPECIFIC_TEST_VALUES.keySet(),
+                helper.mReadEntries);
 
         mAgentUnderTest.restoreDeviceSpecificConfig(
                 settingsBackup,
@@ -167,7 +178,10 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
                 Collections.emptySet(),
                 Collections.emptySet());
 
-        assertEquals("Not all values were restored.", DEVICE_SPECIFIC_TEST_VALUES, helper.mWrittenValues);
+        assertEquals(
+                "Not all values were restored.",
+                DEVICE_SPECIFIC_TEST_VALUES,
+                helper.mWrittenValues);
     }
 
     @Test
@@ -179,7 +193,10 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
 
         byte[] settingsBackup = mAgentUnderTest.getDeviceSpecificConfiguration();
 
-        assertEquals("Not all values backed up.", DEVICE_SPECIFIC_TEST_VALUES.keySet(), helper.mReadEntries);
+        assertEquals(
+                "Not all values backed up.",
+                DEVICE_SPECIFIC_TEST_VALUES.keySet(),
+                helper.mReadEntries);
         mAgentUnderTest.setBlockedSettings(DEVICE_SPECIFIC_TEST_VALUES.keySet().toArray(new String[0]));
 
         mAgentUnderTest.restoreDeviceSpecificConfig(
@@ -332,22 +349,6 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     }
 
     @Test
-    @DisableFlags(android.view.accessibility.Flags.FLAG_TEXT_CURSOR_BLINK_INTERVAL)
-    public void testFindEqualOrNextLargestTextCursorBlinkInterval_flagOff() {
-        final Function<String, String> testedMethod =
-                getFindEqualOrNextLargestTextCursorBlinkInterval();
-
-        // Always return default if flag is off.
-        assertEquals("500", testedMethod.apply("0"));
-        assertEquals("500", testedMethod.apply("333"));
-        assertEquals("500", testedMethod.apply("385"));
-        assertEquals("500", testedMethod.apply("500"));
-        assertEquals("500", testedMethod.apply("625"));
-        assertEquals("500", testedMethod.apply("1000"));
-    }
-
-    @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_TEXT_CURSOR_BLINK_INTERVAL)
     public void testFindEqualOrNextLargestTextCursorBlinkInterval() {
         final Function<String, String> testedMethod =
                 getFindEqualOrNextLargestTextCursorBlinkInterval();
@@ -374,7 +375,6 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_TEXT_CURSOR_BLINK_INTERVAL)
     public void testFindEqualOrNextLargestTextCursorBlinkInterval_numberFormatException() {
         final Function<String, String> testedMethod =
                 getFindEqualOrNextLargestTextCursorBlinkInterval();
@@ -841,6 +841,379 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
         assertEquals(loggingResult.getFailCount(), 1);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
+    public void getPlatformManagedSimPinsData_numberOfSettingsInKeyAreRecordedIfBackedUp() {
+        mAgentUnderTest.onCreate(
+                UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.BACKUP);
+        byte[] fromSubManager = new byte[]{0, 1, 2};
+        when(mSubscriptionManager.getAllPlatformManagedPins()).thenReturn(fromSubManager);
+
+        byte[] toBackUp = mAgentUnderTest.getPlatformManagedSimPinsData(true);
+
+        assertEquals(mAgentUnderTest.getNumberOfSettingsPerKey(KEY_PLATFORM_MANAGED_SIM_PINS), 1);
+        assertArrayEquals(toBackUp, fromSubManager);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
+    public void getPlatformManagedSimPinsData_doesNotBackupIfNotEncrypted() {
+        mAgentUnderTest.onCreate(
+                UserHandle.SYSTEM, BackupDestination.DEVICE_TRANSFER, OperationType.BACKUP);
+        when(mSubscriptionManager.getAllPlatformManagedPins()).thenReturn(new byte[] {0, 1, 2});
+
+        byte[] toBackUp = mAgentUnderTest.getPlatformManagedSimPinsData(false);
+
+        assertEquals(mAgentUnderTest.getNumberOfSettingsPerKey(KEY_PLATFORM_MANAGED_SIM_PINS), 0);
+        assertEquals(toBackUp.length, 0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
+    public void restorePlatformManagedSimPins_restoreIsSuccessful_successMetricsAreLogged() {
+        mAgentUnderTest.onCreate(
+                UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        doNothing().when(mSubscriptionManager).restorePlatformManagedSimPinsFromBackup(any());
+
+        mAgentUnderTest.restorePlatformManagedSimPins(new byte[0]);
+
+        DataTypeResult loggingResult =
+                getLoggingResultForDatatype(KEY_PLATFORM_MANAGED_SIM_PINS, mAgentUnderTest);
+        assertNotNull(loggingResult);
+        assertEquals(loggingResult.getSuccessCount(), 1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUTO_SIM_PIN_MANAGEMENT)
+    public void restorePlatformManagedSimPins_restoreIsNotSuccessful_failureMetricsAreLogged() {
+        mAgentUnderTest.onCreate(
+                UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        doThrow(new RuntimeException())
+                .when(mSubscriptionManager)
+                .restorePlatformManagedSimPinsFromBackup(any());
+
+        mAgentUnderTest.restorePlatformManagedSimPins(new byte[0]);
+
+        DataTypeResult loggingResult =
+                getLoggingResultForDatatype(KEY_PLATFORM_MANAGED_SIM_PINS, mAgentUnderTest);
+        assertNotNull(loggingResult);
+        assertEquals(loggingResult.getFailCount(), 1);
+    }
+
+    @Test
+    @EnableFlags(com.android.text.flags.Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
+    @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
+    public void testRestore_onlyLegacyPasswordSetting_migratesToTouch() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] backupData = generateBackupData(Map.of(Settings.System.TEXT_SHOW_PASSWORD, "0"));
+        mAgentUnderTest.restoreSettings(
+                backupData,
+                0,
+                backupData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        assertEquals("0", settingsHelper.mWrittenValues.get(Settings.System.TEXT_SHOW_PASSWORD));
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        assertEquals("0", provider.mInsertedValues.get(Settings.Secure.TEXT_SHOW_PASSWORD_TOUCH));
+    }
+
+    @Test
+    @EnableFlags(com.android.text.flags.Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
+    @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
+    public void testRestore_onlyTouchPasswordSetting_migratesToLegacy() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] backupData =
+                generateBackupData(Map.of(Settings.Secure.TEXT_SHOW_PASSWORD_TOUCH, "1"));
+        mAgentUnderTest.restoreSettings(
+                backupData,
+                0,
+                backupData.length,
+                Settings.Secure.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_secure_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SECURE);
+
+        assertEquals(
+                "1", settingsHelper.mWrittenValues.get(Settings.Secure.TEXT_SHOW_PASSWORD_TOUCH));
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        assertEquals("1", provider.mInsertedValues.get(Settings.System.TEXT_SHOW_PASSWORD));
+    }
+
+    @Test
+    @EnableFlags(com.android.text.flags.Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
+    @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
+    public void testRestore_bothPasswordSettings_touchArrivesFirst_prioritizesTouch() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] secureData =
+                generateBackupData(Map.of(Settings.Secure.TEXT_SHOW_PASSWORD_TOUCH, "1"));
+        mAgentUnderTest.restoreSettings(
+                secureData,
+                0,
+                secureData.length,
+                Settings.Secure.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_secure_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SECURE);
+
+        byte[] systemData = generateBackupData(Map.of(Settings.System.TEXT_SHOW_PASSWORD, "0"));
+        mAgentUnderTest.restoreSettings(
+                systemData,
+                0,
+                systemData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        assertEquals(
+                "1", settingsHelper.mWrittenValues.get(Settings.Secure.TEXT_SHOW_PASSWORD_TOUCH));
+        assertNull(settingsHelper.mWrittenValues.get(Settings.System.TEXT_SHOW_PASSWORD));
+
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        assertEquals("1", provider.mInsertedValues.get(Settings.System.TEXT_SHOW_PASSWORD));
+    }
+
+    @Test
+    @EnableFlags(com.android.text.flags.Flags.FLAG_SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
+    @EnableCompatChanges(ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)
+    public void testRestore_bothPasswordSettings_legacyArrivesFirst_prioritizesTouch() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] systemData = generateBackupData(Map.of(Settings.System.TEXT_SHOW_PASSWORD, "0"));
+        mAgentUnderTest.restoreSettings(
+                systemData,
+                0,
+                systemData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        byte[] secureData =
+                generateBackupData(Map.of(Settings.Secure.TEXT_SHOW_PASSWORD_TOUCH, "1"));
+        mAgentUnderTest.restoreSettings(
+                secureData,
+                0,
+                secureData.length,
+                Settings.Secure.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_secure_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SECURE);
+
+        assertEquals(
+                "1", settingsHelper.mWrittenValues.get(Settings.Secure.TEXT_SHOW_PASSWORD_TOUCH));
+        assertEquals("0", settingsHelper.mWrittenValues.get(Settings.System.TEXT_SHOW_PASSWORD));
+
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        assertEquals("1", provider.mInsertedValues.get(Settings.System.TEXT_SHOW_PASSWORD));
+    }
+
+    @Test
+    public void testRestore_onlyKeyboardVibrationEnabled_migratesToIntensityOff() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] backupData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_ENABLED, "0"));
+        mAgentUnderTest.restoreSettings(
+                backupData,
+                0,
+                backupData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        assertEquals(
+                "0", settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_ENABLED));
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        assertEquals(
+                "0", provider.mInsertedValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
+    }
+
+    @Test
+    public void testRestore_onlyKeyboardVibrationEnabled_migratesToIntensityOn() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] backupData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_ENABLED, "1"));
+        mAgentUnderTest.restoreSettings(
+                backupData,
+                0,
+                backupData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        assertEquals(
+                "1", settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_ENABLED));
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        int defaultIntensity =
+                mContext.getResources()
+                        .getInteger(
+                                com.android.internal.R.integer
+                                        .config_defaultKeyboardVibrationIntensity);
+        assertEquals(
+                String.valueOf(defaultIntensity),
+                provider.mInsertedValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
+    }
+
+    @Test
+    public void
+            testRestore_bothKeyboardVibrationSettings_intensityArrivesFirst_prioritizesIntensity() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] intensityData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_INTENSITY, "1"));
+        mAgentUnderTest.restoreSettings(
+                intensityData,
+                0,
+                intensityData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        byte[] enabledData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_ENABLED, "0"));
+        mAgentUnderTest.restoreSettings(
+                enabledData,
+                0,
+                enabledData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        assertEquals(
+                "1",
+                settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
+        assertEquals(
+                "0", settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_ENABLED));
+
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        // Should NOT have been overwritten by derived value from toggle (which would be "0")
+        assertNull(provider.mInsertedValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
+    }
+
+    @Test
+    public void
+            testRestore_bothKeyboardVibrationSettings_legacyArrivesFirst_prioritizesIntensity() {
+        mAgentUnderTest.onCreate(UserHandle.SYSTEM, BackupDestination.CLOUD, OperationType.RESTORE);
+        TestSettingsHelper settingsHelper = new TestSettingsHelper(mContext);
+        mAgentUnderTest.mSettingsHelper = settingsHelper;
+
+        byte[] enabledData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_ENABLED, "0"));
+        mAgentUnderTest.restoreSettings(
+                enabledData,
+                0,
+                enabledData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        byte[] intensityData =
+                generateBackupData(Map.of(Settings.System.KEYBOARD_VIBRATION_INTENSITY, "1"));
+        mAgentUnderTest.restoreSettings(
+                intensityData,
+                0,
+                intensityData.length,
+                Settings.System.CONTENT_URI,
+                null,
+                null,
+                null,
+                R.array.restore_blocked_system_settings,
+                Collections.emptySet(),
+                Collections.emptySet(),
+                KEY_SYSTEM);
+
+        assertEquals(
+                "1",
+                settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
+        assertEquals(
+                "0", settingsHelper.mWrittenValues.get(Settings.System.KEYBOARD_VIBRATION_ENABLED));
+
+        DeviceSpecificInfoMockContentProvider provider =
+                ((ContextWithMockContentResolver) mContext).mockContentProvider;
+        // Initial derivation set it to "0", but then the explicit "1" from backup arrived
+        // (restored via settingsHelper.restoreValue which writes to mWrittenValues in this test)
+        assertEquals(
+                "0", provider.mInsertedValues.get(Settings.System.KEYBOARD_VIBRATION_INTENSITY));
+    }
+
     private byte[] generateBackupData(Map<String, String> keyValueData) {
         int totalBytes = 0;
         for (String key : keyValueData.keySet()) {
@@ -1026,12 +1399,14 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
     private static class ContextWithMockContentResolver extends ContextWrapper {
         private MockContentResolver mContentResolver;
 
+        public final DeviceSpecificInfoMockContentProvider mockContentProvider;
+
         ContextWithMockContentResolver(Context targetContext) {
             super(targetContext);
 
             mContentResolver = new MockContentResolver();
-            mContentResolver.addProvider(
-                    Settings.AUTHORITY, new DeviceSpecificInfoMockContentProvider());
+            mockContentProvider = new DeviceSpecificInfoMockContentProvider();
+            mContentResolver.addProvider(Settings.AUTHORITY, mockContentProvider);
         }
 
         @Override
@@ -1057,6 +1432,16 @@ public class SettingsBackupAgentTest extends BaseSettingsProviderTest {
         private static final Object[][] RESULT_ROWS = {
             {Settings.Secure.DISPLAY_DENSITY_FORCED, TEST_DISPLAY_DENSITY_FORCED},
         };
+
+        public final Map<String, String> mInsertedValues = new HashMap<>();
+
+        @Override
+        public Uri insert(Uri uri, ContentValues values) {
+            String name = values.getAsString(Settings.NameValueTable.NAME);
+            String value = values.getAsString(Settings.NameValueTable.VALUE);
+            mInsertedValues.put(name, value);
+            return uri;
+        }
 
         @Override
         public Cursor query(

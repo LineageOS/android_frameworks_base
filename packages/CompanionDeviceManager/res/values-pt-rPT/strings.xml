@@ -18,35 +18,42 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"Gestor de dispositivos associados"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"Permitir que a app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; aceda ao &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"Certifique-se de que este <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> tem o <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ativado e mantenha o <xliff:g id="PROFILE_NAME">%3$s</xliff:g> próximo."</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"Certifique-se de que este <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> tem o <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ativado e mantenha <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> perto."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Nenhum dispositivo encontrado. Tente mais tarde."</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"Bluetooth"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"Bluetooth e Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"relógio"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"um relógio"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"o seu relógio"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"Escolha um dispositivo para ser gerido pela app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"Escolha um perfil de <xliff:g id="PROFILE_NAME">%1$s</xliff:g> para configurar"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"À procura de um <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"Escolha <xliff:g id="PROFILE_NAME">%1$s</xliff:g> para configurar"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"A procurar <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
     <string name="summary_watch" msgid="8134580124808507407">"Esta app vai poder sincronizar informações, como o nome do autor de uma chamada, e aceder a estas autorizações no seu <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"um tracker de fitness"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"o seu tracker de fitness"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"Permita que a app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; faça a gestão do dispositivo &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"dispositivo"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"óculos"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"os seus óculos"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"Esta app vai poder aceder a estas autorizações no seu <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
-    <string name="title_app_streaming" msgid="237666000400427614">"Permitir que a app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; faça stream de apps e funcionalidades do sistema entre o seu <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> e o &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"um dispositivo médico"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"o seu dispositivo médico"</string>
+    <string name="title_app_streaming" msgid="237666000400427614">"Permitir que a app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; faça stream de apps e funcionalidades do sistema entre o seu <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> e &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> vai ter as seguintes autorizações:"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"A app <xliff:g id="APP_NAME_0">%1$s</xliff:g> vai ter acesso a tudo o que seja visível ou reproduzido no seu <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>, incluindo áudio, fotos, informações de pagamento, palavras-passe e mensagens.&lt;br/&gt;&lt;br/&gt;A app <xliff:g id="APP_NAME_1">%1$s</xliff:g> vai poder fazer stream de apps para o <xliff:g id="DEVICE_NAME">%3$s</xliff:g> até remover o acesso a esta autorização."</string>
-    <string name="helper_summary_app_streaming" msgid="160149899100957545">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> está a pedir autorização em nome do <xliff:g id="DEVICE_NAME">%2$s</xliff:g> para fazer stream de apps e funcionalidades do sistema entre os seus dispositivos"</string>
+    <string name="helper_summary_app_streaming" msgid="160149899100957545">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> está a pedir autorização para <xliff:g id="DEVICE_NAME">%2$s</xliff:g> a fim de fazer stream de apps e funcionalidades do sistema entre os seus dispositivos"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
     <string name="title_computer" msgid="5040395223341777259">"Permita que a app &lt;strong&gt;<xliff:g id="DISPLAY_NAME">%3$s</xliff:g>&lt;/strong&gt; aceda a estas informações do seu <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
     <string name="helper_summary_computer" msgid="2298803016482139668">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> está a pedir autorização em nome do seu dispositivo <xliff:g id="DEVICE_NAME">%2$s</xliff:g> para aceder às fotos, ao conteúdo multimédia e às notificações do seu <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Permitir que a app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; faça stream de apps e funcionalidades do sistema entre o seu <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> e o &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> vai ter as seguintes autorizações:"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"A app <xliff:g id="APP_NAME_0">%1$s</xliff:g> vai ter acesso a tudo o que seja visível ou reproduzido no <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>, incluindo áudio, fotos, informações de pagamento, palavras-passe e mensagens.&lt;br/&gt;&lt;br/&gt;A app <xliff:g id="APP_NAME_2">%1$s</xliff:g> vai poder fazer stream de apps para o <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> até remover o acesso a esta autorização."</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"A app <xliff:g id="APP_NAME">%1$s</xliff:g> está a pedir autorização em nome do dispositivo <xliff:g id="DEVICE_NAME">%2$s</xliff:g> para fazer stream de apps do seu <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"Permitir que a app &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; faça stream de áudio e funcionalidades do sistema entre o seu <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> e o &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"A app <xliff:g id="APP_NAME">%2$s</xliff:g> vai ter as seguintes autorizações:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"dispositivo"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"um dispositivo"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"o seu dispositivo"</string>
     <string name="summary_generic" msgid="1761976003668044801">"Esta app vai poder sincronizar informações, como o nome do autor de uma chamada, entre o telemóvel e o dispositivo escolhido"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"Permita que &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; sincronize informações, como as informações do autor da chamada, e execute ações inteligentes a partir do seu <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Dê autorização a &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; para sincronizar informações, como as informações do autor da chamada, e executar ações inteligentes a partir do seu <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
     <string name="consent_yes" msgid="8344487259618762872">"Permitir"</string>
     <string name="consent_no" msgid="2640796915611404382">"Não permitir"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Cancelar"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"Alterar a saída de multimédia"</string>
     <string name="permission_storage" msgid="6831099350839392343">"Fotos e multimédia"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"Notificações"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"Espelhamento e stream de apps"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"Fazer stream de dados para o <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"Espelhar o ecrã"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"Fazer stream de apps"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"Definir alarmes e lembretes"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"Contornar definições de Não incomodar"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"Fazer e gerir chamadas"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"Ler e escrever o registo de chamadas do telemóvel"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"Enviar e ver mensagens SMS"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"Gravar áudio"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"Encontrar, estabelecer ligação e determinar a posição relativa dos dispositivos próximos"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"Ler todas as notificações, incluindo informações como contactos, mensagens e fotos"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• Ler todas as notificações, incluindo informações como contactos, mensagens e fotos&lt;br/&gt;• Enviar-lhe notificações&lt;br/&gt;&lt;br/&gt;Pode gerir a capacidade de esta app ler e enviar notificações em qualquer altura em Definições &gt; Notificações."</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• Ler todas as notificações, incluindo informações como contactos, mensagens e fotos&lt;br/&gt;• Enviar-lhe notificações&lt;br/&gt;&lt;br/&gt;Pode gerir a capacidade de esta app ler e enviar notificações em qualquer altura em Definições › Notificações."</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"Partilhe as fotos e os conteúdos multimédia do telemóvel com os seus outros dispositivos."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"Enviar-lhe notificações"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"Partilhar o ecrã do telemóvel, incluindo apps, com os seus dispositivos. Os seus dispositivos vão ter acesso a tudo o que seja visível no telemóvel, incluindo áudio, fotos, informações de pagamento, palavras-passe e mensagens, mesmo quando o telemóvel estiver bloqueado.&lt;br/&gt;&lt;br/&gt;Fornecer dados do microfone, da câmara e de outros sensores dos seus dispositivos de volta ao telemóvel, incluindo interações como gestos de toque e cliques do rato."</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"Faça stream de dados do microfone, da câmara e de outros sensores do &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; para o <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>."</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"Grave, transmita ou partilhe o ecrã do <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> para &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;A app <xliff:g id="APP_NAME">%1$s</xliff:g> vai ter acesso a tudo o que seja visível ou reproduzido no seu <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g>, incluindo áudio, fotos, informações de pagamento, palavras-passe e mensagens."</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"Faça stream das apps do <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> para &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;A app <xliff:g id="APP_NAME">%1$s</xliff:g> vai ter acesso a tudo o que for visível ou reproduzido no <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g>, incluindo áudio, fotos, informações de pagamento, palavras-passe e mensagens, mesmo quando o <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> estiver bloqueado."</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"Aceda a uma lista de dispositivos disponíveis e controle qual deles faz stream ou transmite áudio ou vídeo de outras apps"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"Enviar-lhe alertas"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"Enviar-lhe alertas mesmo quando o modo Não incomodar está ativado"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"telemóvel"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tablet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>

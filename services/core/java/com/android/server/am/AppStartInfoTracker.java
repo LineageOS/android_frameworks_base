@@ -95,8 +95,6 @@ public final class AppStartInfoTracker {
 
     private static final String MONITORING_MODE_EMPTY_TEXT = "No records";
 
-    @VisibleForTesting static final int APP_START_INFO_HISTORY_LIST_SIZE = 16;
-
     @VisibleForTesting
     static final long APP_START_INFO_HISTORY_LENGTH_MS = TimeUnit.DAYS.toMillis(14);
 
@@ -212,7 +210,8 @@ public final class AppStartInfoTracker {
         }
         mProcStartInfoFile = new File(mProcStartStoreDir, APP_START_INFO_FILE);
 
-        mAppStartInfoHistoryListSize = APP_START_INFO_HISTORY_LIST_SIZE;
+        mAppStartInfoHistoryListSize = service.mContext.getResources().getInteger(
+                com.android.internal.R.integer.config_app_start_info_history_list_size);
     }
 
     void onSystemReady() {
@@ -531,13 +530,9 @@ public final class AppStartInfoTracker {
         start.setDefiningUid(definingUid > 0 ? definingUid : app.info.uid);
         start.setProcessName(app.processName);
         start.setPackageName(app.info.packageName);
-        if (android.content.pm.Flags.stayStopped()) {
-            // TODO: Verify this is created at the right time to have the correct force-stopped
-            // state in the ProcessRecord.
-            final WindowProcessController wpc = app.getWindowProcessController();
-            start.setForceStopped(app.wasForceStopped()
-                    || (wpc != null ? wpc.wasForceStopped() : false));
-        }
+        final WindowProcessController wpc = app.getWindowProcessController();
+        start.setForceStopped(app.wasForceStopped()
+                || (wpc != null ? wpc.wasForceStopped() : false));
     }
 
     /**
@@ -647,7 +642,7 @@ public final class AppStartInfoTracker {
     void getStartInfo(String packageName, int filterUid, int filterPid,
             int maxNum, ArrayList<ApplicationStartInfo> results) {
         if (maxNum == 0) {
-            maxNum = APP_START_INFO_HISTORY_LIST_SIZE;
+            maxNum = mAppStartInfoHistoryListSize;
         }
         final long identity = Binder.clearCallingIdentity();
         try {
@@ -1393,6 +1388,12 @@ public final class AppStartInfoTracker {
                 }
             }
             proto.end(token);
+            if (android.app.Flags.appStartInfoTruncateAfterRead()
+                    && mInfos.size() > getMaxCapacity()) {
+                // Prune the list only after loading everything so that mMonitoringModeEnabled is
+                // correctly restored and the size is calculated correctly.
+                mInfos.subList(getMaxCapacity(), mInfos.size()).clear();
+            }
             return mUid;
         }
     }

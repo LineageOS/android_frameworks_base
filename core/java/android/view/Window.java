@@ -23,9 +23,11 @@ import static android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
 import static android.view.WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS;
 
 import android.annotation.ColorInt;
+import android.annotation.ColorLong;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.LayoutRes;
 import android.annotation.NonNull;
@@ -165,8 +167,8 @@ public abstract class Window {
 
     /**
      * Max value used as a feature ID
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int FEATURE_MAX = FEATURE_ACTIVITY_TRANSITIONS;
 
@@ -324,6 +326,7 @@ public abstract class Window {
 
     private boolean mHaveWindowFormat = false;
     private boolean mHaveDimAmount = false;
+    private boolean mHasDimColor = false;
     private int mDefaultWindowFormat = PixelFormat.OPAQUE;
 
     private boolean mHasSoftInputMode = false;
@@ -335,9 +338,8 @@ public abstract class Window {
 
     /**
      * To check if toolkitSetFrameRateReadOnly flag is enabled
-     *
-     * @hide
      */
+    @Hide
     protected static boolean sToolkitSetFrameRateReadOnlyFlagValue =
                 android.view.flags.Flags.toolkitSetFrameRateReadOnly();
 
@@ -620,7 +622,7 @@ public abstract class Window {
         default void onPointerCaptureChanged(boolean hasCapture) { }
     }
 
-    /** @hide */
+    @Hide
     public interface OnWindowDismissedCallback {
         /**
          * Called when a window is dismissed. This informs the callback that the
@@ -632,7 +634,7 @@ public abstract class Window {
         void onWindowDismissed(boolean finishTask, boolean suppressWindowTransition);
     }
 
-    /** @hide */
+    @Hide
     public interface OnWindowSwipeDismissedCallback {
         /**
          * Called when a window is swipe dismissed. This informs the callback that the
@@ -644,7 +646,7 @@ public abstract class Window {
         void onWindowSwipeDismissed();
     }
 
-    /** @hide */
+    @Hide
     public interface WindowControllerCallback {
         /**
          * Moves the activity between {@link WindowConfiguration#WINDOWING_MODE_FREEFORM} windowing
@@ -678,7 +680,7 @@ public abstract class Window {
         void updateNavigationBarColor(int color);
     }
 
-    /** @hide */
+    @Hide
     public interface DecorCallback {
         /**
          * Called from
@@ -749,9 +751,8 @@ public abstract class Window {
     /**
      * Listener for applying window insets on the content of a window. Used only by the framework to
      * fit content according to legacy SystemUI flags.
-     *
-     * @hide
      */
+    @Hide
     public interface OnContentApplyWindowInsetsListener {
 
         /**
@@ -835,17 +836,17 @@ public abstract class Window {
         return mHasChildren;
     }
 
-    /** @hide */
+    @Hide
     public final void destroy() {
         mDestroyed = true;
         onDestroy();
     }
 
-    /** @hide */
+    @Hide
     protected void onDestroy() {
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final boolean isDestroyed() {
         return mDestroyed;
@@ -919,9 +920,8 @@ public abstract class Window {
      *     accelerated, which is default to {@code false}.
      * @param createLocalWindowManager indicate whether this window creates a new instance of
      *     {@link WindowManager} with this window attached, which is {@code true} by default.
-     *
-     * @hide
      */
+    @Hide
     public void setWindowManager(
             @Nullable WindowManager wm,
             @Nullable IBinder appToken,
@@ -1063,12 +1063,12 @@ public abstract class Window {
         }
     }
 
-    /** @hide */
+    @Hide
     public final void setOnWindowDismissedCallback(OnWindowDismissedCallback dcb) {
         mOnWindowDismissedCallback = dcb;
     }
 
-    /** @hide */
+    @Hide
     public final void dispatchOnWindowDismissed(
             boolean finishTask, boolean suppressWindowTransition) {
         if (mOnWindowDismissedCallback != null) {
@@ -1076,45 +1076,45 @@ public abstract class Window {
         }
     }
 
-    /** @hide */
+    @Hide
     public final void setOnWindowSwipeDismissedCallback(OnWindowSwipeDismissedCallback sdcb) {
         mOnWindowSwipeDismissedCallback = sdcb;
     }
 
-    /** @hide */
+    @Hide
     public final void dispatchOnWindowSwipeDismissed() {
         if (mOnWindowSwipeDismissedCallback != null) {
             mOnWindowSwipeDismissedCallback.onWindowSwipeDismissed();
         }
     }
 
-    /** @hide */
+    @Hide
     public final void setWindowControllerCallback(WindowControllerCallback wccb) {
         mWindowControllerCallback = wccb;
     }
 
-    /** @hide */
+    @Hide
     public final WindowControllerCallback getWindowControllerCallback() {
         return mWindowControllerCallback;
     }
 
-    /** @hide */
+    @Hide
     public final void setDecorCallback(DecorCallback decorCallback) {
         mDecorCallback = decorCallback;
     }
 
-    /** @hide */
+    @Hide
     public final void setSystemBarAppearance(@WindowInsetsController.Appearance int appearance) {
         mSystemBarAppearance = appearance;
     }
 
-    /** @hide */
+    @Hide
     @WindowInsetsController.Appearance
     public final int getSystemBarAppearance() {
         return mSystemBarAppearance;
     }
 
-    /** @hide */
+    @Hide
     public final void dispatchOnSystemBarAppearanceChanged(
             @WindowInsetsController.Appearance int appearance) {
         setSystemBarAppearance(appearance);
@@ -1126,7 +1126,7 @@ public abstract class Window {
         }
     }
 
-    /** @hide */
+    @Hide
     public final boolean onDrawLegacyNavigationBarBackgroundChanged(
             boolean drawLegacyNavigationBarBackground) {
         if (mDecorCallback == null) {
@@ -1309,9 +1309,8 @@ public abstract class Window {
      * <p>Refer to the individual flags for the permissions needed.
      *
      * @param flags The flag bits to add.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void addPrivateFlags(int flags) {
         setPrivateFlags(flags, flags);
@@ -1325,8 +1324,6 @@ public abstract class Window {
      * <p>Note: Only for updateable system components (aka. mainline modules)
      *
      * @param flags The flag bits to add.
-     *
-     * @hide
      */
     @SystemApi
     public void addSystemFlags(@WindowManager.LayoutParams.SystemFlags int flags) {
@@ -1370,15 +1367,19 @@ public abstract class Window {
         dispatchWindowAttributesChanged(attrs);
     }
 
+    private void setRenderingHints(int hints, int mask) {
+        final WindowManager.LayoutParams attrs = getAttributes();
+        attrs.renderingHints = (attrs.renderingHints & ~mask) | (hints & mask);
+        dispatchWindowAttributesChanged(attrs);
+    }
+
     private void setPrivateFlags(int flags, int mask) {
         final WindowManager.LayoutParams attrs = getAttributes();
         attrs.privateFlags = (attrs.privateFlags & ~mask) | (flags & mask);
         dispatchWindowAttributesChanged(attrs);
     }
 
-    /**
-     * {@hide}
-     */
+    @Hide
     protected void dispatchWindowAttributesChanged(WindowManager.LayoutParams attrs) {
         if (mCallback != null) {
             mCallback.onWindowAttributesChanged(attrs);
@@ -1602,6 +1603,22 @@ public abstract class Window {
     }
 
     /**
+     * Set the color of the dim behind the window when using
+     * {@link WindowManager.LayoutParams#FLAG_DIM_BEHIND}.  This overrides
+     * the default dim color that is selected by the Window based on
+     * its theme.
+     *
+     * @param color The new dim color.
+     */
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_SUPPORT_CUSTOM_DIM_COLOR)
+    public void setDimColor(@ColorLong long color) {
+        final WindowManager.LayoutParams attrs = getAttributes();
+        attrs.dimColor = color;
+        mHasDimColor = true;
+        dispatchWindowAttributesChanged(attrs);
+    }
+
+    /**
      * Sets whether the decor view should fit root-level content views for {@link WindowInsets}.
      * <p>
      * If set to {@code true}, the framework will inspect the now deprecated
@@ -1627,7 +1644,7 @@ public abstract class Window {
     public void setDecorFitsSystemWindows(boolean decorFitsSystemWindows) {
     }
 
-    /** @hide */
+    @Hide
     public boolean decorFitsSystemWindows() {
         return false;
     }
@@ -1672,14 +1689,14 @@ public abstract class Window {
         return mHasSoftInputMode;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void setCloseOnTouchOutside(boolean close) {
         mCloseOnTouchOutside = close;
         mSetCloseOnTouchOutside = true;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void setCloseOnTouchOutsideIfNotSet(boolean close) {
         if (!mSetCloseOnTouchOutside) {
@@ -1688,17 +1705,17 @@ public abstract class Window {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean shouldCloseOnTouchOutside() {
         return mCloseOnTouchOutside;
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     @UnsupportedAppUsage
     public abstract void alwaysReadCloseOnTouchAttr();
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public boolean shouldCloseOnTouch(Context context, MotionEvent event) {
         final boolean isOutside =
@@ -1707,13 +1724,15 @@ public abstract class Window {
         return mCloseOnTouchOutside && peekDecorView() != null && isOutside;
     }
 
-    /* Sets the Sustained Performance requirement for the calling window.
+    /**
+     * Sets the Sustained Performance requirement for the calling window.
+     *
      * @param enable disables or enables the mode.
      */
     public void setSustainedPerformanceMode(boolean enable) {
-        setPrivateFlags(enable
-                ? WindowManager.LayoutParams.PRIVATE_FLAG_SUSTAINED_PERFORMANCE_MODE : 0,
-                WindowManager.LayoutParams.PRIVATE_FLAG_SUSTAINED_PERFORMANCE_MODE);
+        setRenderingHints(
+                enable ? WindowManager.LayoutParams.RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE : 0,
+                WindowManager.LayoutParams.RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE);
     }
 
     private boolean isOutOfBounds(Context context, MotionEvent event) {
@@ -1744,8 +1763,9 @@ public abstract class Window {
     }
 
     /**
-     * @hide Used internally to help resolve conflicting features.
+     * Used internally to help resolve conflicting features.
      */
+    @Hide
     protected void removeFeature(int featureId) {
         final int flag = 1<<featureId;
         mFeatures &= ~flag;
@@ -1871,9 +1891,8 @@ public abstract class Window {
 
     /**
      * Remove the view that was used as the screen content.
-     *
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract void clearContentView();
 
@@ -1953,9 +1972,8 @@ public abstract class Window {
 
     /**
      * Gets the window elevation.
-     *
-     * @hide
      */
+    @Hide
     public float getElevation() {
         return 0.0f;
     }
@@ -2154,7 +2172,6 @@ public abstract class Window {
 
     /**
      * @return the status bar background view or null.
-     * @hide
      */
     @TestApi
     public @Nullable View getStatusBarBackgroundView() {
@@ -2163,7 +2180,6 @@ public abstract class Window {
 
     /**
      * @return the navigation bar background view or null.
-     * @hide
      */
     @TestApi
     public @Nullable View getNavigationBarBackgroundView() {
@@ -2261,9 +2277,15 @@ public abstract class Window {
         }
     }
 
-    /** @hide */
+    @Hide
     protected boolean haveDimAmount() {
         return mHaveDimAmount;
+    }
+
+    @Hide
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_SUPPORT_CUSTOM_DIM_COLOR)
+    protected boolean hasDimColor() {
+        return mHasDimColor;
     }
 
     public abstract void setChildDrawable(int featureId, Drawable drawable);
@@ -2335,9 +2357,8 @@ public abstract class Window {
      * Set the default icon for this window.
      * This will be overridden by any other icon set operation which could come from the
      * theme or another explicit set.
-     *
-     * @hide
      */
+    @Hide
     public void setDefaultIcon(@DrawableRes int resId) { }
 
     /**
@@ -2353,9 +2374,8 @@ public abstract class Window {
      * Set the default logo for this window.
      * This will be overridden by any other logo set operation which could come from the
      * theme or another explicit set.
-     *
-     * @hide
      */
+    @Hide
     public void setDefaultLogo(@DrawableRes int resId) { }
 
     /**
@@ -2771,14 +2791,14 @@ public abstract class Window {
     public abstract int getNavigationBarColor();
 
     /**
-     * Sets the color of the navigation bar to {@param color}.
+     * Sets the color of the navigation bar to {@code color}.
      *
      * For this to take effect,
      * the window must be drawing the system bar backgrounds with
      * {@link android.view.WindowManager.LayoutParams#FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS} and
      * {@link android.view.WindowManager.LayoutParams#FLAG_TRANSLUCENT_NAVIGATION} must not be set.
      *
-     * If {@param color} is not opaque, consider setting
+     * If {@code color} is not opaque, consider setting
      * {@link android.view.View#SYSTEM_UI_FLAG_LAYOUT_STABLE} and
      * {@link android.view.View#SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION}.
      * <p>
@@ -2962,8 +2982,8 @@ public abstract class Window {
      * System request to begin scroll capture.
      *
      * @param listener to receive the response
-     * @hide
      */
+    @Hide
     public void requestScrollCapture(IScrollCaptureResponseListener listener) {
     }
 
@@ -2984,25 +3004,25 @@ public abstract class Window {
     public void unregisterScrollCaptureCallback(@NonNull ScrollCaptureCallback callback) {
     }
 
-    /** @hide */
+    @Hide
     public void setTheme(int resId) {
     }
 
     /**
      * Whether the caption should be displayed directly on the content rather than push the content
      * down. This affects only freeform windows since they display the caption.
-     * @hide
      */
+    @Hide
     public void setOverlayWithDecorCaptionEnabled(boolean enabled) {
         mOverlayWithDecorCaptionEnabled = enabled;
     }
 
-    /** @hide */
+    @Hide
     public boolean isOverlayWithDecorCaptionEnabled() {
         return mOverlayWithDecorCaptionEnabled;
     }
 
-    /** @hide */
+    @Hide
     public void notifyRestrictedCaptionAreaCallback(int left, int top, int right, int bottom) {
         if (mOnRestrictedCaptionAreaChangedListener != null) {
             mRestrictedCaptionAreaRect.set(left, top, right, bottom);
@@ -3042,15 +3062,15 @@ public abstract class Window {
 
     /**
      * Called when the activity changes from fullscreen mode to multi-window mode and visa-versa.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract void onMultiWindowModeChanged();
 
     /**
      * Called when the activity changes to/from picture-in-picture mode.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract void onPictureInPictureModeChanged(boolean isInPictureInPictureMode);
 

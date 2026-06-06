@@ -18,22 +18,27 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"கம்பேனியன் சாதன நிர்வாகி"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; சாதனத்தை அணுக &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ஆப்ஸை அனுமதிக்கவா?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"இந்த <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ஆக இருக்க வேண்டும். உங்கள் <xliff:g id="PROFILE_NAME">%3$s</xliff:g> அருகில் இருக்க வேண்டும்."</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"இந்த <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> சாதனத்தில் <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ஆன் செய்யப்பட்டிருப்பதை உறுதிசெய்துகொண்டு <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> ஐ அருகில் வைத்திருங்கள்."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"சாதனங்கள் எதுவும் கண்டறியப்படவில்லை. பிறகு முயலவும்."</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"புளூடூத்"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"வைஃபை"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"புளூடூத் மற்றும் வைஃபை"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"வாட்ச்"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"வாட்ச்"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"உங்கள் வாட்ச்"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ஆப்ஸால் நிர்வகிக்கப்பட வேண்டிய சாதனத்தைத் தேர்வுசெய்யுங்கள்"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"அமைக்க <xliff:g id="PROFILE_NAME">%1$s</xliff:g> ஐத் தேர்வுசெய்யவும்"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> ஐத் தேடுகிறது"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"அமைக்க <xliff:g id="PROFILE_NAME">%1$s</xliff:g> ஐத் தேர்வுசெய்யுங்கள்"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> ஐத் தேடுகிறது"</string>
     <string name="summary_watch" msgid="8134580124808507407">"அழைப்பவரின் பெயர் போன்ற தகவல்களை ஒத்திசைக்கவும் உங்கள் <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> சாதனத்தில் இந்த அனுமதிகளை அணுகவும் இந்த ஆப்ஸ் அனுமதிக்கப்படும்"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"ஃபிட்னஸ் டிராக்கர்"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"உங்கள் ஃபிட்னஸ் டிராக்கர்"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&amp;gt சாதனத்தை நிர்வகிக்க &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ஆப்ஸை அனுமதிக்கவா?"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"சாதனம்"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"கிளாஸஸ்"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"உங்கள் ஸ்மார்ட் கண்ணாடிகள்"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"உங்கள் <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> சாதனத்தில் இந்த அனுமதிகளை அணுக இந்த ஆப்ஸ் அனுமதிக்கப்படும்"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"மருத்துவச் சாதனம்"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"உங்கள் மருத்துவச் சாதனம்"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"உங்கள் <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> மற்றும் &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; இடையே ஆப்ஸையும் சிஸ்டம் அம்சங்களையும் ஸ்ட்ரீம் செய்ய &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ஆப்ஸை அனுமதிக்கவா?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்குப் பின்வரும் அனுமதிகள் வழங்கப்படும்:"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"ஆடியோ, படங்கள், பேமெண்ட் தகவல்கள், கடவுச்சொற்கள், மெசேஜ்கள் உட்பட உங்கள் <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> இல் காட்டப்படுகின்ற/பிளே செய்யப்படுகின்ற அனைத்திற்குமான அணுகல் <xliff:g id="APP_NAME_0">%1$s</xliff:g> ஆப்ஸுக்கு இருக்கும்.&lt;br/&gt;&lt;br/&gt;இந்த அனுமதிக்கான அணுகலை நீங்கள் அகற்றும் வரை <xliff:g id="DEVICE_NAME">%3$s</xliff:g> இல் ஆப்ஸை <xliff:g id="APP_NAME_1">%1$s</xliff:g> ஸ்ட்ரீம் செய்ய முடியும்."</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"உங்கள் சாதனங்களுக்கு இடையே ஆப்ஸையும் சிஸ்டம் அம்சங்களையும் ஸ்ட்ரீம் செய்ய <xliff:g id="DEVICE_NAME">%2$s</xliff:g> சார்பாக <xliff:g id="APP_NAME">%1$s</xliff:g> அனுமதி கேட்கிறது"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
@@ -41,12 +46,14 @@
     <string name="helper_summary_computer" msgid="2298803016482139668">"உங்கள் <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> சாதனத்தில் உள்ள படங்கள், மீடியா, அறிவிப்புகள் ஆகியவற்றை அணுக உங்கள் <xliff:g id="DEVICE_NAME">%2$s</xliff:g> சார்பாக <xliff:g id="APP_NAME">%1$s</xliff:g> அனுமதி கேட்கிறது"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"உங்கள் <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> மற்றும் &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; இடையே ஆப்ஸையும் சிஸ்டம் அம்சங்களையும் ஸ்ட்ரீம் செய்ய &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ஆப்ஸை அனுமதிக்கவா?"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்குப் பின்வரும் அனுமதிகள் வழங்கப்படும்:"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"ஆடியோ, படங்கள், பேமெண்ட் தகவல்கள், கடவுச்சொற்கள், மெசேஜ்கள் உட்பட <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g> இல் காட்டப்படுகின்ற/பிளே செய்யப்படுகின்ற அனைத்திற்குமான அணுகல் <xliff:g id="APP_NAME_0">%1$s</xliff:g> ஆப்ஸுக்கு இருக்கும்.&lt;br/&gt;&lt;br/&gt;இந்த அனுமதிக்கான அணுகலை நீங்கள் அகற்றும் வரை <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> இல் ஆப்ஸை <xliff:g id="APP_NAME_2">%1$s</xliff:g> ஸ்ட்ரீம் செய்ய முடியும்."</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"உங்கள் <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> சாதனத்தில் இருந்து ஆப்ஸை ஸ்ட்ரீம் செய்ய உங்கள் <xliff:g id="DEVICE_NAME">%2$s</xliff:g> சார்பாக <xliff:g id="APP_NAME">%1$s</xliff:g> அனுமதி கேட்கிறது"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"உங்கள் <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> மற்றும் &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; இடையே ஆடியோவையும் சிஸ்டம் அம்சங்களையும் ஸ்ட்ரீம் செய்ய &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ஆப்ஸை அனுமதிக்கவா?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> ஆப்ஸுக்குப் பின்வரும் அனுமதிகள் வழங்கப்படும்:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"சாதனம்"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"சாதனம்"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"உங்கள் சாதனம்"</string>
     <string name="summary_generic" msgid="1761976003668044801">"அழைப்பவரின் பெயர் போன்ற தகவலை உங்கள் மொபைல் மற்றும் தேர்வுசெய்த சாதனத்திற்கு இடையில் இந்த ஆப்ஸால் ஒத்திசைக்க முடியும்"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"அழைப்பாளர் தகவல் போன்ற தகவல்களை ஒத்திசைக்கவும் உங்கள் <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> சாதனத்தில் இருந்து ஸ்மார்ட் செயல்களை இயக்கவும் &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; சாதனத்தை அனுமதிக்கும்"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"அழைப்பாளர் தகவல் போன்ற தகவல்களை ஒத்திசைக்கவும் உங்கள் <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> சாதனத்தில் இருந்து ஸ்மார்ட் செயல்களை இயக்கவும் &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; சாதனத்திற்கு அணுகல் வழங்கும்"</string>
     <string name="consent_yes" msgid="8344487259618762872">"அனுமதி"</string>
     <string name="consent_no" msgid="2640796915611404382">"அனுமதிக்க வேண்டாம்"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"ரத்துசெய்"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"மீடியா அவுட்புட்டை மாற்றுதல்"</string>
     <string name="permission_storage" msgid="6831099350839392343">"படங்கள் மற்றும் மீடியா"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"அறிவிப்புகள்"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"மிரர் செய்து ஸ்ட்ரீம் செய்தல்"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> உடன் தரவை ஸ்ட்ரீம் செய்தல்"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"திரையை மிரர் செய்தல்"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"ஆப்ஸை ஸ்ட்ரீம் செய்தல்"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"அலாரம் &amp; நினைவூட்டலை அமைத்தல்"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"DND அமைப்புகளை பைபாஸ் செய்தல்"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"மொபைல் அழைப்புகளைச் செய்யலாம் நிர்வகிக்கலாம்"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"மொபைல் அழைப்புப் பதிவைப் படிக்கலாம் எழுதலாம்"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"SMS செய்திகளை அனுப்பலாம் பார்க்கலாம்"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"ஆடியோவை ரெக்கார்டு செய்யலாம்"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"அருகிலுள்ள சாதனங்களைக் கண்டறியலாம், அவற்றுடன் இணையலாம், அவற்றின் தூரத்தைத் தீர்மானிக்கலாம்"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"தொடர்புகள், மெசேஜ்கள், படங்கள் போன்ற தகவல்கள் உட்பட அனைத்து அறிவிப்புகளையும் படிக்கலாம்"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• தொடர்புகள், மெசேஜ்கள், படங்கள் போன்ற தகவல்கள் உட்பட அனைத்து அறிவிப்புகளையும் படிக்கும்&lt;br/&gt;• உங்களுக்கு அறிவிப்புகளை அனுப்பும்&lt;br/&gt;&lt;br/&gt;அறிவிப்புகளைப் படிக்கும் மற்றும் அனுப்பும் இந்த ஆப்ஸின் திறனை எப்போது வேண்டுமானாலும் அமைப்புகள் &gt; அறிவிப்புகள் என்பதில் நிர்வகிக்கலாம்."</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• தொடர்புகள், மெசேஜ்கள், படங்கள் போன்ற தகவல்கள் உட்பட அனைத்து அறிவிப்புகளையும் படிக்கும்&lt;br/&gt;• உங்களுக்கு அறிவிப்புகளை அனுப்பும்&lt;br/&gt;&lt;br/&gt;அறிவிப்புகளைப் படிக்கின்ற, அனுப்புகின்ற இந்த ஆப்ஸின் திறனை நீங்கள் எப்போது வேண்டுமானாலும் அமைப்புகள் › அறிவிப்புகள் என்பதற்குச் சென்று நிர்வகிக்கலாம்."</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"உங்கள் மொபைலில் உள்ள படங்களையும் மீடியாவையும் உங்களது பிற சாதனங்களுடன் பகிரலாம்."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"அறிவிப்புகள் அனுப்பப்படுதல்"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"ஆப்ஸ் உட்பட உங்கள் மொபைலின் திரையை உங்கள் சாதனங்களுடன் பகிரலாம். உங்கள் மொபைல் பூட்டப்பட்டிருக்கும்போதும் ஆடியோ, படங்கள், பேமெண்ட் தகவல், கடவுச்சொற்கள், மெசேஜ்கள் உட்பட உங்கள் மொபைலில் தோன்றும் அனைத்திற்குமான அணுகல் உங்கள் சாதனங்களுக்கு இருக்கும்.&lt;br/&gt;&lt;br/&gt;தொடுதல் சைகைகள், மவுஸ் கிளிக்குகள் போன்ற பங்கேற்றல்கள் உட்பட உங்கள் சாதனங்களில் இருந்து மைக்ரோஃபோன், கேமரா மற்றும் பிற சென்சார் தரவை உங்கள் மொபைலுக்குத் திரும்ப வழங்கலாம்."</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"<xliff:g id="DEVICE_NAME">%3$s</xliff:g> சாதனத்தில் இருந்து &lt;strong&gt;<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>&lt;/strong&gt; சாதனத்துக்கு உங்கள் மைக்ரோஃபோன், கேமரா மற்றும் பிற சென்சார் தரவை ஸ்ட்ரீம் செய்யலாம்."</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt; உடன் உங்கள் <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> சாதனத்தின் திரையைப் பகிரலாம், அலைபரப்பலாம், ரெக்கார்டு செய்யலாம். உங்கள் <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g> சாதனத்தில் காட்டப்படும்/பிளே செய்யப்படும் எதுவாக இருந்தாலும் (ஆடியோ, படங்கள், பேமெண்ட் தகவல், கடவுச்சொற்கள், மெசேஜ்கள் உட்பட) அதற்கான அணுகல் <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்கு இருக்கும்."</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"&lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt; உடன் உங்கள் <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> இன் ஆப்ஸை ஸ்ட்ரீம் செய்யலாம்.&lt;br/&gt;&lt;br/&gt;உங்கள் <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> சாதனம் பூட்டப்பட்டிருக்கும்போதும் ஆடியோ, படங்கள், பேமெண்ட் தகவல், கடவுச்சொற்கள், மெசேஜ்கள் உட்பட <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g> இல் காட்டப்படுகின்ற/பிளே செய்யப்படுகின்ற அனைத்திற்குமான அணுகல் <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்கு இருக்கும்."</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"கிடைக்கக்கூடிய சாதனங்களின் பட்டியலை அணுகி, அவற்றில் எது பிற ஆப்ஸின் ஆடியோ/வீடியோவைப் பிளே செய்யலாம் அல்லது அலைபரப்பலாம் என்பதைக் கட்டுப்படுத்தும்"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"உங்களுக்கு விழிப்பூட்டல்களை அனுப்பும்"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"‘தொந்தரவு செய்ய வேண்டாம்’ மோட் ஆன் செய்யப்பட்டு இருந்தாலும் உங்களுக்கு விழிப்பூட்டல்களை அனுப்பும்"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"மொபைல்"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"டேப்லெட்"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"டிவி"</string>

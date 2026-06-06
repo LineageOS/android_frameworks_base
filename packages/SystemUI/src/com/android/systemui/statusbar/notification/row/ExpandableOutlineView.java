@@ -28,10 +28,10 @@ import android.util.IndentingPrintWriter;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 
+import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.notification.RoundableState;
 import com.android.systemui.statusbar.notification.stack.NotificationChildrenContainer;
-import com.android.systemui.util.DumpUtilsKt;
 
 import java.io.PrintWriter;
 
@@ -140,6 +140,7 @@ public abstract class ExpandableOutlineView extends ExpandableView {
         }
         float bottomRadius = mAlwaysRoundBothCorners ? getMaxRadius() : getBottomCornerRadius();
         getRoundedRectPath(left, top, right, bottom, topRadius, bottomRadius, mTmpPath);
+        onOutlineRadiiUpdated(topRadius, bottomRadius);
         return mTmpPath;
     }
 
@@ -166,6 +167,8 @@ public abstract class ExpandableOutlineView extends ExpandableView {
         mTmpCornerRadii[7] = bottomRoundness;
         outPath.addRoundRect(left, top, right, bottom, mTmpCornerRadii, Path.Direction.CW);
     }
+
+    protected void onOutlineRadiiUpdated(float topRoundness, float bottomRoundness) {}
 
     public ExpandableOutlineView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -227,20 +230,28 @@ public abstract class ExpandableOutlineView extends ExpandableView {
     }
 
     private void initDimens() {
+        mAlwaysRoundBothCorners = getResources().getBoolean(
+                R.bool.config_clipNotificationsToOutline);
+        updateMaxRadius();
+        setClipToOutline(mAlwaysRoundBothCorners);
+    }
+
+    float calculateMaxRadius() {
         Resources res = getResources();
-        mAlwaysRoundBothCorners = res.getBoolean(R.bool.config_clipNotificationsToOutline);
-        float maxRadius;
         if (mAlwaysRoundBothCorners) {
-            maxRadius = res.getDimension(R.dimen.notification_shadow_radius);
+            return res.getDimension(R.dimen.notification_shadow_radius);
         } else {
-            maxRadius = res.getDimensionPixelSize(R.dimen.notification_corner_radius);
+            return res.getDimensionPixelSize(R.dimen.notification_corner_radius);
         }
+    }
+
+    void updateMaxRadius() {
+        float maxRadius = calculateMaxRadius();
         if (mRoundableState == null) {
             mRoundableState = new RoundableState(this, this, maxRadius);
         } else {
             mRoundableState.setMaxRadius(maxRadius);
         }
-        setClipToOutline(mAlwaysRoundBothCorners);
     }
 
     @Override

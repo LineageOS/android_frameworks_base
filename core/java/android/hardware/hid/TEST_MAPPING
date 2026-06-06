@@ -1,0 +1,13 @@
+{
+  "presubmit": [
+    {
+      "name": "HidTests"
+    },
+    {
+      "name": "CtsHidTestCases"
+    }
+  ]
+}
+
+
+

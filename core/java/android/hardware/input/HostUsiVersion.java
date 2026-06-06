@@ -16,7 +16,9 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
 
@@ -32,6 +34,7 @@ import com.android.internal.util.DataClass;
  */
 @DataClass(genParcelable = true, genHiddenConstructor = true, genToString = true,
         genEqualsHashCode = true)
+@RavenwoodKeepWholeClass
 public final class HostUsiVersion implements Parcelable {
     /**
      * The major USI version supported by the input device.
@@ -45,7 +48,7 @@ public final class HostUsiVersion implements Parcelable {
      */
     private final int mMinorVersion;
 
-    /** @hide */
+    @Hide
     public boolean isValid() {
         return mMajorVersion >= 0 && mMinorVersion >= 0;
     }
@@ -74,8 +77,8 @@ public final class HostUsiVersion implements Parcelable {
      * @param minorVersion
      *   The minor USI version supported by the input device.
      *   For example, if the device supports USI 2.0, this will return 0.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public HostUsiVersion(
             int majorVersion,
@@ -159,7 +162,7 @@ public final class HostUsiVersion implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ HostUsiVersion(@android.annotation.NonNull android.os.Parcel in) {

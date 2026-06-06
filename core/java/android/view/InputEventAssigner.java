@@ -20,6 +20,9 @@ import static android.os.IInputConstants.INVALID_INPUT_EVENT_ID;
 import static android.view.InputDevice.SOURCE_CLASS_POINTER;
 import static android.view.InputDevice.SOURCE_CLASS_POSITION;
 
+import android.annotation.Hide;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * Process input events and assign input event id to a specific frame.
  *
@@ -40,9 +43,9 @@ import static android.view.InputDevice.SOURCE_CLASS_POSITION;
  * For VSYNC 1, we will still assign the "DOWN" input event. That means that "MOVE 1" and "MOVE 2"
  * events are not attributed to any frame.
  * For VSYNC 2, the "MOVE 3" input event will be assigned.
- *
- * @hide
  */
+@Hide
+@RavenwoodKeepWholeClass
 public class InputEventAssigner {
     private static final String TAG = "InputEventAssigner";
     private boolean mHasUnprocessedDown = false;

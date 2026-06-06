@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.compatui.letterbox.lifecycle
 
+import android.content.res.Configuration
 import android.graphics.Rect
 import android.testing.AndroidTestingRunner
 import android.view.SurfaceControl
@@ -41,8 +42,7 @@ import org.mockito.kotlin.mock
 /**
  * Tests for [ActivityLetterboxLifecycleEventFactory].
  *
- * Build/Install/Run:
- *  atest WMShellUnitTests:ActivityLetterboxLifecycleEventFactoryTest
+ * Build/Install/Run: atest WMShellUnitTests:ActivityLetterboxLifecycleEventFactoryTest
  */
 @RunWith(AndroidTestingRunner::class)
 @SmallTest
@@ -55,9 +55,7 @@ class ActivityLetterboxLifecycleEventFactoryTest : ShellTestCase() {
                 inputChange {
                     // Empty Change
                 }
-                validateCanHandle { canHandle ->
-                    assertFalse(canHandle)
-                }
+                validateCanHandle { canHandle -> assertFalse(canHandle) }
             }
         }
     }
@@ -69,15 +67,14 @@ class ActivityLetterboxLifecycleEventFactoryTest : ShellTestCase() {
                 val testLeash = mock<SurfaceControl>()
                 val testToken = mock<WindowContainerToken>()
                 inputChange {
-                    activityTransitionInfo {
-                        taskId = 10
-                    }
+                    activityTransitionInfo { taskId = 10 }
                     endAbsBounds = Rect(100, 50, 2000, 1500)
                 }
-                r.addToTaskRepository(10, LetterboxTaskInfoState(testToken, testLeash))
-                validateCanHandle { canHandle ->
-                    assertTrue(canHandle)
-                }
+                r.addToTaskRepository(
+                    10,
+                    LetterboxTaskInfoState(testToken, testLeash, configuration = Configuration()),
+                )
+                validateCanHandle { canHandle -> assertTrue(canHandle) }
                 validateCreateLifecycleEvent { event ->
                     assertEquals(Rect(0, 0, 1900, 1450), event?.taskBounds)
                 }
@@ -95,15 +92,14 @@ class ActivityLetterboxLifecycleEventFactoryTest : ShellTestCase() {
                     endAbsBounds = Rect(100, 50, 2000, 1500)
                     activityTransitionInfo {
                         taskId = 10
-                        appCompatTransitionInfo {
-                            letterboxBounds = Rect(500, 50, 1500, 800)
-                        }
+                        appCompatTransitionInfo { letterboxBounds = Rect(500, 50, 1500, 800) }
                     }
                 }
-                r.addToTaskRepository(10, LetterboxTaskInfoState(testToken, testLeash))
-                validateCanHandle { canHandle ->
-                    assertTrue(canHandle)
-                }
+                r.addToTaskRepository(
+                    10,
+                    LetterboxTaskInfoState(testToken, testLeash, configuration = Configuration()),
+                )
+                validateCanHandle { canHandle -> assertTrue(canHandle) }
                 validateCreateLifecycleEvent { event ->
                     assertEquals(Rect(0, 0, 1900, 1450), event?.taskBounds)
                     assertEquals(Rect(400, 0, 1400, 750), event?.letterboxBounds)
@@ -118,15 +114,12 @@ class ActivityLetterboxLifecycleEventFactoryTest : ShellTestCase() {
             testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
                 val testLeash = mock<SurfaceControl>()
                 val testToken = mock<WindowContainerToken>()
-                r.addToTaskRepository(10, LetterboxTaskInfoState(testToken, testLeash))
-                inputChange {
-                    activityTransitionInfo {
-                        taskId = 10
-                    }
-                }
-                validateCanHandle { canHandle ->
-                    assertTrue(canHandle)
-                }
+                r.addToTaskRepository(
+                    10,
+                    LetterboxTaskInfoState(testToken, testLeash, configuration = Configuration()),
+                )
+                inputChange { activityTransitionInfo { taskId = 10 } }
+                validateCanHandle { canHandle -> assertTrue(canHandle) }
                 validateCreateLifecycleEvent { event ->
                     assertEquals(testLeash, event?.taskLeash)
                     assertEquals(testToken, event?.containerToken)
@@ -139,14 +132,13 @@ class ActivityLetterboxLifecycleEventFactoryTest : ShellTestCase() {
     fun `supportsInput comes from LetterboxDependencyHelper`() {
         runTestScenario { r ->
             testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
-                inputChange {
-                    activityTransitionInfo {
-                        taskId = 10
-                    }
-                }
+                inputChange { activityTransitionInfo { taskId = 10 } }
                 val testLeash = mock<SurfaceControl>()
                 val testToken = mock<WindowContainerToken>()
-                r.addToTaskRepository(10, LetterboxTaskInfoState(testToken, testLeash))
+                r.addToTaskRepository(
+                    10,
+                    LetterboxTaskInfoState(testToken, testLeash, configuration = Configuration()),
+                )
                 r.shouldSupportInputSurface(shouldSupportInputSurface = true)
                 validateCreateLifecycleEvent { event ->
                     assertNotNull(event)
@@ -163,35 +155,47 @@ class ActivityLetterboxLifecycleEventFactoryTest : ShellTestCase() {
     }
 
     @Test
-    fun `Event is null if repository has no task data`() {
+    fun `mainWindowHasRoundedCorners comes from AppCompatTransitionInfo`() {
         runTestScenario { r ->
             testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
                 inputChange {
                     activityTransitionInfo {
                         taskId = 10
+                        appCompatTransitionInfo { hasRoundedCorners = true }
                     }
                 }
-                validateCanHandle { canHandle ->
-                    assertTrue(canHandle)
-                }
+                val testLeash = mock<SurfaceControl>()
+                val testToken = mock<WindowContainerToken>()
+                r.addToTaskRepository(
+                    10,
+                    LetterboxTaskInfoState(testToken, testLeash, configuration = Configuration()),
+                )
                 validateCreateLifecycleEvent { event ->
-                    assertNull(event)
+                    assertNotNull(event)
+                    assertTrue(event.mainWindowHasRoundedCorners)
                 }
             }
         }
     }
 
-    /**
-     * Runs a test scenario providing a Robot.
-     */
+    @Test
+    fun `Event is null if repository has no task data`() {
+        runTestScenario { r ->
+            testLetterboxLifecycleEventFactory(r.getLetterboxLifecycleEventFactory()) {
+                inputChange { activityTransitionInfo { taskId = 10 } }
+                validateCanHandle { canHandle -> assertTrue(canHandle) }
+                validateCreateLifecycleEvent { event -> assertNull(event) }
+            }
+        }
+    }
+
+    /** Runs a test scenario providing a Robot. */
     fun runTestScenario(consumer: Consumer<ActivityLetterboxLifecycleEventFactoryRobotTest>) {
         val robot = ActivityLetterboxLifecycleEventFactoryRobotTest()
         consumer.accept(robot)
     }
 
-    /**
-     * Robot contextual to [ActivityLetterboxLifecycleEventFactory].
-     */
+    /** Robot contextual to [ActivityLetterboxLifecycleEventFactory]. */
     class ActivityLetterboxLifecycleEventFactoryRobotTest {
 
         private val letterboxTaskInfoRepository: LetterboxTaskInfoRepository =
@@ -205,7 +209,8 @@ class ActivityLetterboxLifecycleEventFactoryTest : ShellTestCase() {
         }
 
         fun shouldSupportInputSurface(shouldSupportInputSurface: Boolean) {
-            doReturn(shouldSupportInputSurface).`when`(dependencyHelper)
+            doReturn(shouldSupportInputSurface)
+                .`when`(dependencyHelper)
                 .shouldSupportInputSurface(any())
         }
 

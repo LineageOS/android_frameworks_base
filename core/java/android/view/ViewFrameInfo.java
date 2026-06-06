@@ -16,13 +16,16 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.graphics.FrameInfo;
 import android.os.IInputConstants;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * The timing information of events taking place in ViewRootImpl
- * @hide
  */
+@Hide
+@RavenwoodKeepWholeClass
 public class ViewFrameInfo {
     public long drawStart;
 

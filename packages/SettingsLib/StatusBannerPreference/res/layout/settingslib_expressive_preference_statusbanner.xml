@@ -61,7 +61,7 @@
 
                     <com.google.android.material.progressindicator.CircularProgressIndicator
                         android:id="@+id/progress_indicator"
-                        android:theme="@style/Theme.Material3.DynamicColors.DayNight"
+                        android:theme="@style/Theme.Material3.DynamicColors.DayNight.FocusRings"
                         style="@style/Widget.Material3.CircularProgressIndicator"
                         android:layout_width="@dimen/settingslib_expressive_space_medium4"
                         android:layout_height="@dimen/settingslib_expressive_space_medium4"

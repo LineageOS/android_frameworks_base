@@ -27,8 +27,6 @@ import java.util.List;
 /**
  * This is the base class for implementing suggestion service. A suggestion service is responsible
  * to provide a collection of {@link Suggestion}s for the current user when queried.
- *
- * @hide
  */
 @SystemApi
 public abstract class SuggestionService extends Service {

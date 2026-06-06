@@ -17,6 +17,7 @@
 
 package android.filterfw;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterFactory;
 import android.filterfw.core.FilterFunction;
@@ -31,8 +32,8 @@ import android.filterfw.core.FrameManager;
  *   3. Wrap Filters into FilterFunctions by calling createFunction().
  *   4. Execute FilterFunctions individually and use the results for further processing.
  * Additionally, there is a convenience method to execute a number of filters in sequence.
- * @hide
  */
+@Hide
 public class FilterFunctionEnvironment extends MffEnvironment {
 
     /**
@@ -68,7 +69,7 @@ public class FilterFunctionEnvironment extends MffEnvironment {
         return new FilterFunction(getContext(), filter);
     }
 
-    /**
+    /*
      * Convenience method to execute a sequence of filter functions. Note that every function in
      * the list MUST have one input and one output port, except the first filter (which must not
      * have any input ports) and the last filter (which may not have any output ports).

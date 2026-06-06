@@ -19,7 +19,6 @@ package com.android.systemui.screenrecord.notification
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
@@ -27,12 +26,15 @@ import android.media.projection.StopReason
 import android.os.Bundle
 import androidx.media3.common.MimeTypes
 import com.android.systemui.res.R
+import com.android.systemui.screencapture.ScreenCaptureUiReceiver
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
 import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screencapture.record.smallscreen.ui.SmallScreenPostRecordingActivity
 import com.android.systemui.screenrecord.RecordingServiceStrings
 import com.android.systemui.screenrecord.ScreenMediaRecorder.SavedRecording
 import com.android.systemui.screenrecord.ScreenRecordingAudioSource
 import com.android.systemui.screenrecord.service.ScreenRecordingService
+import javax.inject.Inject
 
 private const val REQUEST_CODE = 2
 
@@ -45,53 +47,63 @@ private const val NOTIF_GROUP_ID_SAVED = NOTIF_BASE_ID + 1
 private const val NOTIF_GROUP_ID_ERROR_SAVING = NOTIF_BASE_ID + 2
 private const val NOTIF_GROUP_ID_ERROR_STARTING = NOTIF_BASE_ID + 3
 
-class ScreenRecordingServiceNotificationInteractor(
+class ScreenRecordingServiceNotificationInteractor
+@Inject
+constructor(
     private val context: Context,
     private val notificationManager: NotificationManager,
-    private val strings: RecordingServiceStrings,
-    private val channelId: String,
-    private val tag: String,
-    private val serviceClass: Class<out Service>,
+    private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
 ) : NotificationInteractor {
+
+    private var strings = RecordingServiceStrings()
 
     override fun notifyProcessing(notificationId: Int, audioSource: ScreenRecordingAudioSource) {
         val notificationTitle: String =
-            if (audioSource == ScreenRecordingAudioSource.NONE) {
-                strings.ongoingRecording
-            } else {
-                strings.ongoingRecordingWithAudio
-            }
+            context.getString(
+                if (audioSource == ScreenRecordingAudioSource.NONE) {
+                    strings.ongoingRecordingResId
+                } else {
+                    strings.ongoingRecordingWithAudioResId
+                }
+            )
 
         val builder: Notification.Builder =
-            Notification.Builder(context, channelId)
+            Notification.Builder(context, CHANNEL_ID)
                 .setContentTitle(notificationTitle)
-                .setContentText(strings.backgroundProcessingLabel)
+                .setContentText(context.getString(strings.backgroundProcessingLabelResId))
                 .setSmallIcon(R.drawable.ic_screenrecord)
                 .setGroup(GROUP_KEY_SAVED)
                 .addExtras(
                     Bundle().apply {
-                        putString(Notification.EXTRA_SUBSTITUTE_APP_NAME, strings.title)
+                        putString(
+                            Notification.EXTRA_SUBSTITUTE_APP_NAME,
+                            context.getString(strings.titleResId),
+                        )
                     }
                 )
-        notificationManager.notify(notificationId, builder.build())
+        notificationManager.notify(null, notificationId, builder.build())
     }
 
-    override fun notifyRecording(notificationId: Int, audioSource: ScreenRecordingAudioSource) {
+    override fun createRecordingNotification(
+        audioSource: ScreenRecordingAudioSource
+    ): Notification {
         val notificationTitle: String =
-            if (audioSource == ScreenRecordingAudioSource.NONE) {
-                strings.ongoingRecording
-            } else {
-                strings.ongoingRecordingWithAudio
-            }
+            context.getString(
+                if (audioSource == ScreenRecordingAudioSource.NONE) {
+                    strings.ongoingRecordingResId
+                } else {
+                    strings.ongoingRecordingWithAudioResId
+                }
+            )
 
         val stopAction: Notification.Action =
             Notification.Action.Builder(
                     Icon.createWithResource(context, R.drawable.ic_screenrecord),
-                    strings.stopLabel,
+                    context.getString(strings.stopLabelResId),
                     PendingIntent.getService(
                         context,
                         REQUEST_CODE,
-                        Intent(context, serviceClass)
+                        Intent(context, ScreenRecordingService::class.java)
                             .setAction(ScreenRecordingService.ACTION_STOP)
                             .putExtra(
                                 ScreenRecordingService.EXTRA_STOP_REASON,
@@ -102,7 +114,7 @@ class ScreenRecordingServiceNotificationInteractor(
                 )
                 .build()
         val builder =
-            Notification.Builder(context, channelId)
+            Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_screenrecord)
                 .setContentTitle(notificationTitle)
                 .setUsesChronometer(true)
@@ -113,33 +125,43 @@ class ScreenRecordingServiceNotificationInteractor(
                 .addAction(stopAction)
                 .addExtras(
                     Bundle().apply {
-                        putString(Notification.EXTRA_SUBSTITUTE_APP_NAME, strings.title)
+                        putString(
+                            Notification.EXTRA_SUBSTITUTE_APP_NAME,
+                            context.getString(strings.titleResId),
+                        )
                     }
                 )
-        notificationManager.notify(notificationId, builder.build())
+
+        if (screenCaptureRecordFeaturesInteractor.isSmallScreenRecordingEnabled) {
+            builder.setContentIntent(
+                PendingIntent.getBroadcast(
+                    context,
+                    REQUEST_CODE,
+                    ScreenCaptureUiReceiver.showScreenCapture(ScreenCaptureUiParameters.Record()),
+                    PendingIntent.FLAG_IMMUTABLE,
+                )
+            )
+        }
+        return builder.build()
     }
 
-    override fun notifySaved(
-        notificationId: Int,
-        audioSource: ScreenRecordingAudioSource,
-        savedRecording: SavedRecording,
-    ) {
+    override fun notifySaved(notificationId: Int, savedRecording: SavedRecording) {
         notifyGroupSummary(
-            notificationContentTitle = strings.saveTitle,
+            notificationContentTitle = context.getString(strings.saveTitleResId),
             groupKey = GROUP_KEY_SAVED,
             notificationIdForGroup = NOTIF_GROUP_ID_SAVED,
         )
 
         val viewIntent =
-            if (ScreenCaptureRecordFeaturesInteractor.isNewScreenRecordToolbarEnabled) {
-                Intent(context, SmallScreenPostRecordingActivity::class.java)
-                    .setFlags(
-                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                    .setDataAndType(savedRecording.uri, MimeTypes.VIDEO_MP4)
+            if (screenCaptureRecordFeaturesInteractor.isSmallScreenRecordingEnabled) {
+                SmallScreenPostRecordingActivity.showRecording(
+                    context,
+                    savedRecording.uri,
+                    notificationId,
+                )
             } else {
                 Intent(Intent.ACTION_VIEW)
-                    .setFlags(
+                    .addFlags(
                         Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
                     )
                     .setDataAndType(savedRecording.uri, MimeTypes.VIDEO_MP4)
@@ -148,23 +170,27 @@ class ScreenRecordingServiceNotificationInteractor(
         val shareAction: Notification.Action =
             Notification.Action.Builder(
                     Icon.createWithResource(context, R.drawable.ic_screenrecord),
-                    strings.shareLabel,
-                    PendingIntent.getService(
+                    context.getString(strings.shareLabelResId),
+                    PendingIntent.getActivity(
                         context,
-                        REQUEST_CODE,
-                        Intent(context, serviceClass)
-                            .setAction(ScreenRecordingService.ACTION_SHARE)
-                            .setDataAndType(savedRecording.uri, MimeTypes.VIDEO_MP4),
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                        notificationId,
+                        Intent.createChooser(
+                            Intent(Intent.ACTION_SEND)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                .putExtra(Intent.EXTRA_STREAM, savedRecording.uri)
+                                .setDataAndType(savedRecording.uri, MimeTypes.VIDEO_MP4),
+                            context.getString(R.string.screenrecord_share_label),
+                        ),
+                        PendingIntent.FLAG_IMMUTABLE,
                     ),
                 )
                 .build()
 
         val builder: Notification.Builder =
-            Notification.Builder(context, channelId)
+            Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_screenrecord)
-                .setContentTitle(strings.saveTitle)
-                .setContentText(strings.saveText)
+                .setContentTitle(context.getString(strings.saveTitleResId))
+                .setContentText(context.getString(strings.saveTextResId))
                 .setContentIntent(
                     PendingIntent.getActivity(
                         context,
@@ -178,7 +204,10 @@ class ScreenRecordingServiceNotificationInteractor(
                 .setGroup(GROUP_KEY_SAVED)
                 .addExtras(
                     Bundle().apply {
-                        putString(Notification.EXTRA_SUBSTITUTE_APP_NAME, strings.title)
+                        putString(
+                            Notification.EXTRA_SUBSTITUTE_APP_NAME,
+                            context.getString(strings.titleResId),
+                        )
                     }
                 )
 
@@ -190,43 +219,60 @@ class ScreenRecordingServiceNotificationInteractor(
                     .showBigPictureWhenCollapsed(true)
             builder.setStyle(pictureStyle)
         }
-        notificationManager.notify(notificationId, builder.build())
+        notificationManager.notify(null, notificationId, builder.build())
     }
 
     override fun notifyErrorSaving(notificationId: Int) {
         notifyGroupSummary(
-            notificationContentTitle = strings.saveError,
+            notificationContentTitle = context.getString(strings.saveErrorResId),
             groupKey = GROUP_KEY_ERROR_SAVING,
             notificationIdForGroup = NOTIF_GROUP_ID_ERROR_SAVING,
         )
         val notification =
             createErrorNotification(
-                notificationContentTitle = strings.saveError,
+                notificationContentTitle = context.getString(strings.saveErrorResId),
                 groupKey = GROUP_KEY_ERROR_SAVING,
             )
-        notificationManager.notify(tag, notificationId, notification)
+        notificationManager.notify(null, notificationId, notification)
     }
 
     override fun notifyErrorStarting(notificationId: Int) {
         notifyGroupSummary(
-            notificationContentTitle = strings.startError,
+            notificationContentTitle = context.getString(strings.startErrorResId),
             groupKey = GROUP_KEY_ERROR_STARTING,
             notificationIdForGroup = NOTIF_GROUP_ID_ERROR_STARTING,
         )
-        val notification = createErrorNotification(strings.startError, GROUP_KEY_ERROR_STARTING)
-        notificationManager.notify(tag, notificationId, notification)
+        val notification =
+            createErrorNotification(
+                context.getString(strings.startErrorResId),
+                GROUP_KEY_ERROR_STARTING,
+            )
+        notificationManager.notify(null, notificationId, notification)
+    }
+
+    override fun cancel(notificationId: Int) {
+        notificationManager.cancel(notificationId)
+    }
+
+    override fun updateStrings(newStrings: RecordingServiceStrings) {
+        strings = newStrings
     }
 
     private fun createErrorNotification(
         notificationContentTitle: String,
         groupKey: String,
     ): Notification =
-        Notification.Builder(context, channelId)
+        Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_screenrecord)
             .setContentTitle(notificationContentTitle)
             .setGroup(groupKey)
             .addExtras(
-                Bundle().apply { putString(Notification.EXTRA_SUBSTITUTE_APP_NAME, strings.title) }
+                Bundle().apply {
+                    putString(
+                        Notification.EXTRA_SUBSTITUTE_APP_NAME,
+                        context.getString(strings.titleResId),
+                    )
+                }
             )
             .build()
 
@@ -244,16 +290,23 @@ class ScreenRecordingServiceNotificationInteractor(
         notificationIdForGroup: Int,
     ) {
         val builder =
-            Notification.Builder(context, channelId)
+            Notification.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_screenrecord)
                 .setContentTitle(notificationContentTitle)
                 .setGroup(groupKey)
                 .setGroupSummary(true)
                 .setExtras(
                     Bundle().apply {
-                        putString(Notification.EXTRA_SUBSTITUTE_APP_NAME, strings.title)
+                        putString(
+                            Notification.EXTRA_SUBSTITUTE_APP_NAME,
+                            context.getString(strings.titleResId),
+                        )
                     }
                 )
-        notificationManager.notify(tag, notificationIdForGroup, builder.build())
+        notificationManager.notify(null, notificationIdForGroup, builder.build())
+    }
+
+    companion object {
+        const val CHANNEL_ID = "screen_record"
     }
 }

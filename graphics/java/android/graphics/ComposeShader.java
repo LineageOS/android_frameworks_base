@@ -17,6 +17,7 @@
 package android.graphics;
 
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /** A subclass of shader that returns the composition of two other shaders, combined by
@@ -88,7 +89,7 @@ public class ComposeShader extends Shader {
         mPorterDuffMode = nativeMode;
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected long createNativeInstance(long nativeMatrix, boolean filterFromPaint) {
         mNativeInstanceShaderA = mShaderA.getNativeInstance(filterFromPaint);
@@ -97,7 +98,7 @@ public class ComposeShader extends Shader {
                 mShaderA.getNativeInstance(), mShaderB.getNativeInstance(), mPorterDuffMode);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean shouldDiscardNativeInstance(boolean filterFromPaint) {
         return mShaderA.getNativeInstance(filterFromPaint) != mNativeInstanceShaderA

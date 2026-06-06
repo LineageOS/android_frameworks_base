@@ -16,6 +16,7 @@
 package android.net.wifi;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -32,7 +33,6 @@ import java.util.Set;
 
 /**
  * This class allows the storage and retrieval of non-standard Wifi certificate blobs.
- * @hide
  */
 @SystemApi
 @SuppressLint("UnflaggedApi") // Promoting from @SystemApi(MODULE_LIBRARIES)
@@ -41,7 +41,7 @@ public final class WifiKeystore {
     private static final String sPrimaryDbName =
             WifiBlobStore.supplicantCanAccessBlobstore() ? "WifiBlobstore" : "LegacyKeystore";
 
-    /** @hide */
+    @Hide
     WifiKeystore() {
     }
 
@@ -51,7 +51,6 @@ public final class WifiKeystore {
      * @param alias The name of the blob
      * @param blob The blob.
      * @return true if the blob was successfully added. False otherwise.
-     * @hide
      */
     @SystemApi
     @SuppressLint("UnflaggedApi")
@@ -82,7 +81,6 @@ public final class WifiKeystore {
      * @return The unstructured blob, that is the blob that was stored using
      *         {@link android.net.wifi.WifiKeystore#put}.
      *         Returns empty byte[] if no blob was found.
-     * @hide
      */
     @SystemApi
     @SuppressLint("UnflaggedApi")
@@ -112,7 +110,6 @@ public final class WifiKeystore {
      * Removes a blob by the name alias from the database.
      * @param alias Name of the blob to be removed.
      * @return True if a blob was removed. False if no such blob was found.
-     * @hide
      */
     @SystemApi
     @SuppressLint("UnflaggedApi")
@@ -144,7 +141,6 @@ public final class WifiKeystore {
      * Lists the blobs stored in the database.
      * @return An array of strings representing the aliases stored in the database.
      *         The return value may be empty but never null.
-     * @hide
      */
     @SystemApi
     @SuppressLint("UnflaggedApi")
@@ -198,7 +194,6 @@ public final class WifiKeystore {
      * @return True if the operation was successful (i.e. all blobs were removed, or the database
      *         was already empty). False if a critical error was encountered (ex. the database file
      *         is corrupted).
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_WIFI_KEYSTORE_REMOVE_ALL_API)

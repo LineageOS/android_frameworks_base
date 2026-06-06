@@ -29,11 +29,17 @@ import androidx.compose.ui.util.fastCoerceIn
 import com.android.compose.animation.scene.content.Content
 import com.android.compose.animation.scene.content.state.TransitionState.Companion.DistanceUnspecified
 import com.android.compose.animation.scene.effect.GestureEffect
+import com.android.compose.animation.scene.mechanics.UserActionGestureFlag
 import com.android.compose.gesture.NestedDraggable
 import com.android.compose.ui.util.SpaceVectorConverter
 import com.android.mechanics.DistanceGestureContext
 import com.android.mechanics.spec.InputDirection
+import com.android.systemui.Flags
 import kotlin.math.absoluteValue
+import kotlin.math.sign
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 internal class DraggableHandler(
@@ -48,21 +54,20 @@ internal class DraggableHandler(
         get() = dragController?.isDrivingTransition == true
 
     /**
-     * The velocity threshold at which the intent of the user is to swipe up or down. It is the same
-     * as SwipeableV2Defaults.VelocityThreshold.
+     * The velocity threshold (in px/sec) to determine if a swipe gesture should commit to the new
+     * state or snap back to its original state.
      */
     internal val velocityThreshold: Float
-        get() = with(layoutImpl.density) { 125.dp.toPx() }
+        get() = with(layoutImpl.density) { layoutImpl.swipeDetector.velocityThreshold.toPx() }
 
-    /**
-     * The positional threshold at which the intent of the user is to swipe to the next scene. It is
-     * the same as SwipeableV2Defaults.PositionalThreshold.
-     */
+    /** The positional threshold at which the intent of the user is to swipe to the next scene. */
     internal val positionalThreshold
         get() = with(layoutImpl.density) { 56.dp.toPx() }
 
     /** The [OverscrollEffect] that should consume any overscroll on this draggable. */
-    internal val overscrollEffect: OverscrollEffect = DelegatingOverscrollEffect()
+    internal val overscrollEffect: OverscrollEffect =
+        if (Flags.stlFlingDelegateUseTargetContent()) DelegatingOverscrollEffectToFlingTarget()
+        else DelegatingOverscrollEffect()
 
     override fun shouldStartDrag(change: PointerInputChange): Boolean {
         return layoutImpl.swipeDetector.detectSwipe(change)
@@ -241,6 +246,164 @@ internal class DraggableHandler(
             }
         }
     }
+
+    /**
+     * An implementation of [OverscrollEffect] that delegates to the correct content effect
+     * depending on the current scene/overlays and transition.
+     */
+    private inner class DelegatingOverscrollEffectToFlingTarget :
+        OverscrollEffect, SpaceVectorConverter by SpaceVectorConverter(orientation) {
+        private var lastDelegate: OverscrollEffect? = null
+        private var allDelegates: MutableSet<OverscrollEffect> = mutableSetOf()
+
+        override val isInProgress: Boolean
+            get() = lastDelegate?.isInProgress ?: false
+
+        override fun applyToScroll(
+            delta: Offset,
+            source: NestedScrollSource,
+            performScroll: (Offset) -> Offset,
+        ): Offset {
+            val direction = delta.toFloat().sign
+            if (direction == 0f) {
+                // Skip entirely if there is no delta in this DraggableHandler's orientation.
+                // The BaseContentOverscrollEffect delegates do assert that the orientation remains
+                // the same during the full lifecycle, by inspecting the x,y coordinates. This
+                // handler is expected to never deliver offsets with different orientations, hence
+                // the filtering has to happen here.
+                return performScroll(delta)
+            }
+
+            if (!isInProgress) {
+                // While the activeDelegate does not currently show overscroll, pick the delegate
+                // matching the user action and scroll direction.
+                val overscrollContent =
+                    dragController
+                        ?.takeIf { isDrivingTransition }
+                        ?.swipeAnimation
+                        ?.contentByDirection(direction) ?: layoutImpl.contentForUserActions().key
+
+                lastDelegate =
+                    gestureEffectProvider(overscrollContent).delegate.also { allDelegates.add(it) }
+            }
+
+            return lastDelegate
+                ?.takeIf { it.isAttached }
+                ?.applyToScroll(delta, source, performScroll) ?: performScroll(delta)
+        }
+
+        override suspend fun applyToFling(
+            velocity: Velocity,
+            performFling: suspend (Velocity) -> Velocity,
+        ): Unit = coroutineScope {
+            val swipeAnimation = dragController?.swipeAnimation
+            if (swipeAnimation == null) {
+                performFling(velocity)
+                return@coroutineScope
+            }
+
+            // The final decision about the target content will be made within performFling.
+            // Therefore, it's impossible to determine at this stage to which content's
+            // overscroll-effect the excess velocity must be dispatched to; yet the `performFling`
+            // lambda must be nested within the correct delegate's `applyToFling` call.
+            //
+            // To work around this contradiction, `applyToFling` is called for all candidate
+            // delegates, with the fling [velocity]. Each job owns has a
+            // `performFlingConsumedVelocity` deferred value, which allows to route the consumed
+            // velocity from [performFling] to the appropriate  delegate once its known; for all
+            // other delegates, the full [velocity] is returned as consumed, making the return path
+            // a no-op.
+            //
+            // This also guarantees that every delegate, which previously got a [applyToScroll]
+            // call, is guaranteed to get a `applyToFling`, and thus can rely on this to  reset
+            // internal state, if needed.
+
+            // In addition to the overscroll delegates that already received applyToScroll calls,
+            // ensure that the from / to content overscroll effects are included, so that they are
+            // ready once the target is determined.
+            allDelegates.add(swipeAnimation.fromContent.overscrollDelegate)
+            allDelegates.add(swipeAnimation.toContent.overscrollDelegate)
+
+            // For the 'pre-fling', only he lastDelegate can consume some velocity.
+            val currentDelegate = lastDelegate?.takeIf { it.isAttached }
+            lastDelegate = null
+
+            // holds the result of [performFling], once it computed. This acts as a latch to defer
+            // the target delegate.
+            val performFlingResult = CompletableDeferred<Velocity>()
+
+            // A [DelegateApplyToFling] for each delegate, to allow routing the above
+            // [performFlingResult] to the target delegate, once it can be computed.
+            val applyToFlingByDelegate =
+                allDelegates.associateWith { delegate ->
+                    val performFlingConsumedVelocity = CompletableDeferred<Velocity?>()
+                    val job = launch {
+                        delegate.applyToFling(velocity) { velocityFromDelegate ->
+                            if (delegate == currentDelegate) {
+                                performFlingResult.complete(performFling(velocityFromDelegate))
+                            }
+                            // all delegates need to wait on their gate, so that the remaining
+                            // velocity can be routed to any of the delegates.
+                            (performFlingConsumedVelocity.await() ?: velocityFromDelegate)
+                        }
+                    }
+                    DelegateApplyToFling(job, performFlingConsumedVelocity)
+                }
+            allDelegates.clear()
+
+            if (currentDelegate == null) {
+                // If no currentDelegate exists, performFling must be called nonetheless.
+                launch { performFlingResult.complete(performFling(velocity)) }
+            }
+
+            // performFlingResult will be available once [performFling] completed...
+            val consumedVelocity = performFlingResult.await()
+
+            // ... after which the swipeAnimation.currentContent was updated with the target content
+            // The target content's OverscrollEffect must be attached in order to dispatch the
+            // remaining velocity; otherwise the transition end would be delayed by the invisible
+            // animation.
+            val targetDelegate =
+                swipeAnimation.currentContent.overscrollDelegate.takeIf { it.isAttached }
+
+            // Allow all applyToFlingByDelegates, except for the targetDelegate, to finish.
+            // By completing the performFlingConsumedVelocity with null, all velocity will be marked
+            // as consumed.
+            applyToFlingByDelegate
+                .filterKeys { it != targetDelegate }
+                .forEach { it.value.performFlingConsumedVelocity.complete(null) }
+
+            val targetDelegateJob = applyToFlingByDelegate[targetDelegate]
+            if (targetDelegateJob != null) {
+                // The targetDelegate  will receive the actually consumed velocity from
+                // [performFling]...
+                targetDelegateJob.performFlingConsumedVelocity.complete(consumedVelocity)
+                // ... and wait for it to complete the animation.
+                targetDelegateJob.job.join()
+            } else if (targetDelegate != null) {
+                // The `fromContent/toContent` `overscrollDelegate` have changed during the  time
+                // `performFlingResult` was awaited.  While the `currentContent` is guaranteed to
+                // still be either `fromContent` or `toContent` (even in case of an interruption),
+                // the `targetDelegate` for `currentContent` might not be the same instance anymore
+                // as captured in `applyToFlingByDelegate`.
+                //
+                // In this case, the current `targetDelegate` must handle the leftover
+                // velocity, which was not consumed by performFling.
+                targetDelegate.applyToFling(velocity, { consumedVelocity })
+            }
+        }
+
+        private val ContentKey.overscrollDelegate
+            get() = gestureEffectProvider(this).delegate
+
+        val OverscrollEffect.isAttached: Boolean
+            get() = node.node.isAttached
+    }
+
+    private data class DelegateApplyToFling(
+        val job: Job,
+        val performFlingConsumedVelocity: CompletableDeferred<Velocity?>,
+    )
 }
 
 private fun resolveSwipe(
@@ -334,7 +497,7 @@ private class DragControllerImpl(
 
     private fun <T : ContentKey> drag(delta: Float, animation: SwipeAnimation<T>): Float {
         val distance = animation.distance()
-        val previousOffset = animation.dragOffset
+        val previousOffset = animation.gestureContext.dragOffset
         val desiredOffset = previousOffset + delta
 
         // Note: the distance could be negative if fromContent is above or to the left of toContent.
@@ -350,7 +513,7 @@ private class DragControllerImpl(
                 else -> desiredOffset.fastCoerceIn(distance, 0f)
             }
 
-        animation.dragOffset = newOffset
+        animation.gestureContext.dragOffset = newOffset
         return newOffset - previousOffset
     }
 
@@ -373,32 +536,41 @@ private class DragControllerImpl(
             return 0f
         }
 
-        val fromContent = swipeAnimation.fromContent
         // If we are halfway between two contents, we check what the target will be based on
         // the velocity and offset of the transition, then we launch the animation.
-
         val toContent = swipeAnimation.toContent
 
-        // Compute the destination content (and therefore offset) to settle in.
-        val offset = swipeAnimation.dragOffset
+        val effectiveDragOffset = swipeAnimation.effectiveDragOffset
         val distance = swipeAnimation.distance()
-        val targetContent =
-            if (
-                distance != DistanceUnspecified &&
+
+        val shouldCommitSwipe =
+            when {
+                distance == DistanceUnspecified -> false
+                UserActionGestureFlag.isEnabled ->
+                    shouldCommitSwipeWithUserActionGesture(
+                        effectiveDragOffset = effectiveDragOffset,
+                        distance = distance,
+                        velocity = velocity,
+                        wasCommitted = swipeAnimation.currentContent == toContent,
+                        requiresFullDistanceSwipe = swipeAnimation.requiresFullDistanceSwipe,
+                        isUserActionGestureCommitted = swipeAnimation.isUserActionGestureCommitted,
+                    )
+
+                else ->
                     shouldCommitSwipe(
-                        offset = offset,
+                        offset = effectiveDragOffset,
                         distance = distance,
                         velocity = velocity,
                         wasCommitted = swipeAnimation.currentContent == toContent,
                         requiresFullDistanceSwipe = swipeAnimation.requiresFullDistanceSwipe,
                     )
-            ) {
-                toContent
-            } else {
-                fromContent
             }
 
-        return swipeAnimation.animateOffset(velocity, targetContent, awaitFling = awaitFling)
+        // Compute the destination content (and therefore offset) to settle in.
+        val targeContent =
+            if (shouldCommitSwipe) swipeAnimation.toContent else swipeAnimation.fromContent
+
+        return swipeAnimation.animateOffset(velocity, targeContent, awaitFling = awaitFling)
     }
 
     /**
@@ -412,6 +584,8 @@ private class DragControllerImpl(
         wasCommitted: Boolean,
         requiresFullDistanceSwipe: Boolean,
     ): Boolean {
+        UserActionGestureFlag.assertInLegacyMode()
+
         if (requiresFullDistanceSwipe && !wasCommitted) {
             return offset / distance >= 1f
         }
@@ -441,6 +615,64 @@ private class DragControllerImpl(
             velocity >= velocityThreshold ||
                 (offset >= positionalThreshold && !wasCommitted) ||
                 isCloserToTarget()
+        }
+    }
+
+    /**
+     * Whether the swipe to the target scene should be committed or not. This is inspired by
+     * SwipeableV2.computeTarget().
+     *
+     * NOTE: This is a refactor of [shouldCommitSwipe] above, with the goal to first compute a
+     * `isPastThreshold`. This is equivalent, aside from the additional
+     * [isUserActionGestureCommitted]
+     */
+    fun shouldCommitSwipeWithUserActionGesture(
+        effectiveDragOffset: Float,
+        distance: Float,
+        velocity: Float,
+        wasCommitted: Boolean,
+        requiresFullDistanceSwipe: Boolean,
+        isUserActionGestureCommitted: Boolean?,
+    ): Boolean {
+        UserActionGestureFlag.assertInNewMode()
+
+        if (requiresFullDistanceSwipe && !wasCommitted) {
+            return effectiveDragOffset / distance >= 1f
+        }
+
+        val isUpOrLeft = distance < 0f
+
+        val velocityThresholdPx = draggableHandler.velocityThreshold
+        val positionalThresholdPx = draggableHandler.positionalThreshold
+
+        val isPastThreshold =
+            isUserActionGestureCommitted
+                ?: run {
+                    // Fallback
+                    val isPastPositionalThreshold =
+                        !wasCommitted &&
+                            if (isUpOrLeft) effectiveDragOffset <= -positionalThresholdPx
+                            else effectiveDragOffset >= positionalThresholdPx
+
+                    val isCloserToTarget =
+                        (effectiveDragOffset - distance).absoluteValue <
+                            effectiveDragOffset.absoluteValue
+
+                    isPastPositionalThreshold || isCloserToTarget
+                }
+
+        return if (isUpOrLeft) {
+            if (effectiveDragOffset > 0f || velocity >= velocityThresholdPx) {
+                false
+            } else {
+                velocity <= -velocityThresholdPx || isPastThreshold
+            }
+        } else {
+            if (effectiveDragOffset < 0f || velocity <= -velocityThresholdPx) {
+                false
+            } else {
+                velocity >= velocityThresholdPx || isPastThreshold
+            }
         }
     }
 }
@@ -518,6 +750,7 @@ internal class Swipes(val upOrLeft: Swipe.Resolved, val downOrRight: Swipe.Resol
                 val fromOverlay = key as? OverlayKey ?: return false
                 fromOverlay in state.currentOverlays && result.overlay !in state.currentOverlays
             }
+
             else -> true
         }
     }

@@ -42,6 +42,7 @@ import com.android.systemui.statusbar.notification.interruption.VisualInterrupti
 import com.android.systemui.statusbar.policy.BatteryController
 import com.android.systemui.statusbar.policy.DeviceProvisionedController
 import com.android.systemui.statusbar.policy.KeyguardStateController
+import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.util.EventLog
 import com.android.systemui.util.settings.GlobalSettings
 import com.android.systemui.util.settings.SystemSettings
@@ -75,11 +76,8 @@ constructor(
     @ShadeDisplayAware private val context: Context,
     private val notificationManager: NotificationManager,
     private val settingsInteractor: NotificationSettingsInteractor,
+    private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
 ) : VisualInterruptionDecisionProvider {
-
-    init {
-        check(!VisualInterruptionRefactor.isUnexpectedlyInLegacyMode())
-    }
 
     interface Loggable {
         val uiEventId: UiEventEnum?
@@ -100,14 +98,6 @@ constructor(
             val unsuppressed =
                 LoggableDecision(DecisionImpl(shouldInterrupt = true, logReason = "not suppressed"))
 
-            fun suppressed(legacySuppressor: NotificationInterruptSuppressor, methodName: String) =
-                LoggableDecision(
-                    DecisionImpl(
-                        shouldInterrupt = false,
-                        logReason = "${legacySuppressor.name}.$methodName",
-                    )
-                )
-
             fun suppressed(suppressor: VisualInterruptionSuppressor) =
                 LoggableDecision(
                     DecisionImpl(shouldInterrupt = false, logReason = suppressor.reason),
@@ -118,9 +108,11 @@ constructor(
         }
     }
 
-    private class FullScreenIntentDecisionImpl(
+    @VisibleForTesting
+    class FullScreenIntentDecisionImpl(
         val entry: NotificationEntry,
-        private val fsiDecision: FullScreenIntentDecisionProvider.Decision,
+        @VisibleForTesting
+        val fsiDecision: FullScreenIntentDecisionProvider.Decision,
     ) : FullScreenIntentDecision, Loggable {
         var hasBeenLogged = false
 
@@ -154,7 +146,6 @@ constructor(
             statusBarStateController,
         )
 
-    private val legacySuppressors = mutableSetOf<NotificationInterruptSuppressor>()
     private val conditions = mutableListOf<VisualInterruptionCondition>()
     private val filters = mutableListOf<VisualInterruptionFilter>()
 
@@ -192,18 +183,11 @@ constructor(
                 context,
                 notificationManager,
                 systemSettings,
+                deviceProvisioningInteractor,
             )
         )
         avalancheProvider.register()
         started = true
-    }
-
-    override fun addLegacySuppressor(suppressor: NotificationInterruptSuppressor) {
-        legacySuppressors.add(suppressor)
-    }
-
-    override fun removeLegacySuppressor(suppressor: NotificationInterruptSuppressor) {
-        legacySuppressors.remove(suppressor)
     }
 
     override fun addCondition(condition: VisualInterruptionCondition) {
@@ -253,15 +237,11 @@ constructor(
     private fun makeLoggablePeekDecision(entry: NotificationEntry): LoggableDecision =
         checkConditions(PEEK)
             ?: checkFilters(PEEK, entry)
-            ?: checkSuppressInterruptions(entry)
-            ?: checkSuppressAwakeInterruptions(entry)
-            ?: checkSuppressAwakeHeadsUp(entry)
             ?: LoggableDecision.unsuppressed
 
     private fun makeLoggablePulseDecision(entry: NotificationEntry): LoggableDecision =
         checkConditions(PULSE)
             ?: checkFilters(PULSE, entry)
-            ?: checkSuppressInterruptions(entry)
             ?: LoggableDecision.unsuppressed
 
     override fun makeAndLogBubbleDecision(entry: NotificationEntry): Decision =
@@ -276,8 +256,6 @@ constructor(
     private fun makeLoggableBubbleDecision(entry: NotificationEntry): LoggableDecision =
         checkConditions(BUBBLE)
             ?: checkFilters(BUBBLE, entry)
-            ?: checkSuppressInterruptions(entry)
-            ?: checkSuppressAwakeInterruptions(entry)
             ?: LoggableDecision.unsuppressed
 
     private fun logDecision(
@@ -336,20 +314,6 @@ constructor(
         }
     }
 
-    private fun checkSuppressInterruptions(entry: NotificationEntry) =
-        legacySuppressors
-            .firstOrNull { it.suppressInterruptions(entry) }
-            ?.let { LoggableDecision.suppressed(it, "suppressInterruptions") }
-
-    private fun checkSuppressAwakeInterruptions(entry: NotificationEntry) =
-        legacySuppressors
-            .firstOrNull { it.suppressAwakeInterruptions(entry) }
-            ?.let { LoggableDecision.suppressed(it, "suppressAwakeInterruptions") }
-
-    private fun checkSuppressAwakeHeadsUp(entry: NotificationEntry) =
-        legacySuppressors
-            .firstOrNull { it.suppressAwakeHeadsUp(entry) }
-            ?.let { LoggableDecision.suppressed(it, "suppressAwakeHeadsUp") }
 
     private fun checkConditions(type: VisualInterruptionType) =
         conditions

@@ -16,6 +16,7 @@
 
 package android.media.metrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -56,7 +57,7 @@ public final class NetworkEvent extends Event implements Parcelable {
     private final int mNetworkType;
     private final long mTimeSinceCreatedMillis;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "NETWORK_TYPE_", value = {
         NETWORK_TYPE_UNKNOWN,
         NETWORK_TYPE_OTHER,
@@ -74,8 +75,8 @@ public final class NetworkEvent extends Event implements Parcelable {
 
     /**
      * Network type to string.
-     * @hide
      */
+    @Hide
     public static String networkTypeToString(@NetworkType int value) {
         switch (value) {
             case NETWORK_TYPE_UNKNOWN:

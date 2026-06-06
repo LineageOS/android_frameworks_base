@@ -15,6 +15,7 @@
  */
 package android.app.prediction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.Context;
@@ -23,17 +24,13 @@ import java.util.Objects;
 
 /**
  * Class that provides methods to create prediction clients.
- *
- * @hide
  */
 @SystemApi
 public final class AppPredictionManager {
 
     private final Context mContext;
 
-    /**
-     * @hide
-     */
+    @Hide
     public AppPredictionManager(Context context) {
         mContext = Objects.requireNonNull(context);
     }

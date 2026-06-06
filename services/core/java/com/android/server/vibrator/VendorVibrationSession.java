@@ -75,6 +75,7 @@ final class VendorVibrationSession extends IVibrationSession.Stub
     private final long mSessionId = VibrationSession.nextSessionId();
     private final ICancellationSignal mCancellationSignal = CancellationSignal.createTransport();
     private final int[] mVibratorIds;
+    private final VibrationClock mClock;
     private final long mCreateUptime;
     private final long mCreateTime;
     private final VendorCallbackWrapper mCallback;
@@ -102,8 +103,16 @@ final class VendorVibrationSession extends IVibrationSession.Stub
     VendorVibrationSession(@NonNull CallerInfo callerInfo, @NonNull Handler handler,
             @NonNull VibratorManagerHooks managerHooks, @NonNull DeviceAdapter deviceAdapter,
             @NonNull IVibrationSessionCallback callback) {
-        mCreateUptime = SystemClock.uptimeMillis();
-        mCreateTime = System.currentTimeMillis();
+        this(callerInfo, handler, managerHooks, deviceAdapter, callback,
+                new VibrationClock.Default());
+    }
+
+    VendorVibrationSession(@NonNull CallerInfo callerInfo, @NonNull Handler handler,
+            @NonNull VibratorManagerHooks managerHooks, @NonNull DeviceAdapter deviceAdapter,
+            @NonNull IVibrationSessionCallback callback, VibrationClock clock) {
+        mClock = clock;
+        mCreateUptime = mClock.uptimeMillis();
+        mCreateTime = mClock.currentTimeMillis();
         mVibratorIds = deviceAdapter.getAvailableVibratorIds();
         mHandler = handler;
         mCallback = new VendorCallbackWrapper(callback, handler);
@@ -312,7 +321,7 @@ final class VendorVibrationSession extends IVibrationSession.Stub
                 if (DEBUG) {
                     Slog.d(TAG, "Session started at the HAL");
                 }
-                mStartTime = System.currentTimeMillis();
+                mStartTime = mClock.currentTimeMillis();
                 mCallback.notifyStarted(this);
             }
         }
@@ -416,8 +425,8 @@ final class VendorVibrationSession extends IVibrationSession.Stub
             Slog.d(TAG, "Session end request applied for status " + mEndStatusRequest);
         }
         mStatus = mEndStatusRequest;
-        mEndTime = System.currentTimeMillis();
-        mEndUptime = SystemClock.uptimeMillis();
+        mEndTime = mClock.currentTimeMillis();
+        mEndUptime = mClock.uptimeMillis();
     }
 
     /**

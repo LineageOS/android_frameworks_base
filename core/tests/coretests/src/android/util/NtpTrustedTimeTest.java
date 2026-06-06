@@ -32,14 +32,10 @@ import static java.util.Arrays.asList;
 
 import android.net.Network;
 import android.platform.test.annotations.DisabledOnRavenwood;
-import android.platform.test.ravenwood.RavenwoodRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
-import androidx.test.platform.app.InstrumentationRegistry;
 
-import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.InOrder;
@@ -58,8 +54,6 @@ import java.util.stream.Stream;
 @RunWith(AndroidJUnit4.class)
 @DisabledOnRavenwood(blockedBy = NtpTrustedTime.class)
 public class NtpTrustedTimeTest {
-    @Rule
-    public final RavenwoodRule mRavenwood = new RavenwoodRule();
 
     private static final Duration VALID_TIMEOUT = Duration.ofSeconds(5);
 
@@ -301,10 +295,13 @@ public class NtpTrustedTimeTest {
         List<URI> serverUris = createUris("ntp://ntpserver.name");
         when(ntpTrustedTime.getNtpConfigInternal()).thenReturn(
                 new NtpTrustedTime.NtpConfig(serverUris, VALID_TIMEOUT));
+        String failureString = "epic fail";
         when(ntpTrustedTime.queryNtpServer(network, serverUris.get(0), VALID_TIMEOUT))
-                .thenReturn(null);
+                .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString));
 
         assertFalse(ntpTrustedTime.forceRefresh(network));
+        assertEquals(
+                serverUris.get(0) + ": " + failureString, ntpTrustedTime.getLastFailureReason());
 
         InOrder inOrder = Mockito.inOrder(ntpTrustedTime);
         inOrder.verify(ntpTrustedTime, times(1)).isNetworkConnected(network);
@@ -328,9 +325,10 @@ public class NtpTrustedTimeTest {
         NtpTrustedTime.TimeResult successResult = new NtpTrustedTime.TimeResult(123L, 456L, 789,
                 InetSocketAddress.createUnresolved("placeholder", 123));
         when(ntpTrustedTime.queryNtpServer(network, serverUris.get(0), VALID_TIMEOUT))
-                .thenReturn(successResult);
+                .thenReturn(NtpTrustedTime.NtpQueryResult.success(successResult));
 
         assertTrue(ntpTrustedTime.forceRefresh(network));
+        assertNull(ntpTrustedTime.getLastFailureReason());
 
         InOrder inOrder = Mockito.inOrder(ntpTrustedTime);
         inOrder.verify(ntpTrustedTime, times(1)).isNetworkConnected(network);
@@ -351,14 +349,18 @@ public class NtpTrustedTimeTest {
         List<URI> serverUris = createUris("ntp://ntpserver1.name", "ntp://ntpserver2.name");
         when(ntpTrustedTime.getNtpConfigInternal()).thenReturn(
                 new NtpTrustedTime.NtpConfig(serverUris, VALID_TIMEOUT));
+        String failureString1 = "epic fail 1";
         when(ntpTrustedTime.queryNtpServer(network, serverUris.get(0), VALID_TIMEOUT))
-                .thenReturn(null);
+                .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString1));
         NtpTrustedTime.TimeResult successResult = new NtpTrustedTime.TimeResult(123L, 456L, 789,
                 InetSocketAddress.createUnresolved("placeholder", 123));
         when(ntpTrustedTime.queryNtpServer(network, serverUris.get(1), VALID_TIMEOUT))
-                .thenReturn(successResult);
+                .thenReturn(NtpTrustedTime.NtpQueryResult.success(successResult));
 
         assertTrue(ntpTrustedTime.forceRefresh(network));
+        assertEquals(
+                "{" + serverUris.get(0) + "=" + failureString1 + "}",
+                ntpTrustedTime.getLastFailureReason());
 
         InOrder inOrder = Mockito.inOrder(ntpTrustedTime);
         inOrder.verify(ntpTrustedTime, times(1)).isNetworkConnected(network);
@@ -384,9 +386,10 @@ public class NtpTrustedTimeTest {
         NtpTrustedTime.TimeResult successResult = new NtpTrustedTime.TimeResult(123L, 456L, 789,
                 InetSocketAddress.createUnresolved("placeholder", 123));
         when(ntpTrustedTime.queryNtpServer(network, serverUris.get(0), VALID_TIMEOUT))
-                .thenReturn(successResult);
+                .thenReturn(NtpTrustedTime.NtpQueryResult.success(successResult));
 
         assertTrue(ntpTrustedTime.forceRefresh(network));
+        assertNull(ntpTrustedTime.getLastFailureReason());
 
         InOrder inOrder = Mockito.inOrder(ntpTrustedTime);
         inOrder.verify(ntpTrustedTime, times(1)).isNetworkConnected(network);
@@ -413,9 +416,10 @@ public class NtpTrustedTimeTest {
             when(ntpTrustedTime.getNtpConfigInternal()).thenReturn(
                     new NtpTrustedTime.NtpConfig(serverUris, VALID_TIMEOUT));
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(0), VALID_TIMEOUT))
-                    .thenReturn(successResult);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.success(successResult));
 
             assertTrue(ntpTrustedTime.forceRefresh(network));
+            assertNull(ntpTrustedTime.getLastFailureReason());
 
             InOrder inOrder = Mockito.inOrder(ntpTrustedTime);
             inOrder.verify(ntpTrustedTime, times(1)).isNetworkConnected(network);
@@ -434,12 +438,23 @@ public class NtpTrustedTimeTest {
             when(ntpTrustedTime.isNetworkConnected(network)).thenReturn(true);
             when(ntpTrustedTime.getNtpConfigInternal()).thenReturn(
                     new NtpTrustedTime.NtpConfig(serverUris, VALID_TIMEOUT));
-            when(ntpTrustedTime.queryNtpServer(network, serverUris.get(0),
-                    VALID_TIMEOUT)).thenReturn(null);
-            when(ntpTrustedTime.queryNtpServer(network, serverUris.get(1),
-                    VALID_TIMEOUT)).thenReturn(null);
+            String failureString1 = "epic fail 1";
+            when(ntpTrustedTime.queryNtpServer(network, serverUris.get(0), VALID_TIMEOUT))
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString1));
+            String failureString2 = "epic fail 2";
+            when(ntpTrustedTime.queryNtpServer(network, serverUris.get(1), VALID_TIMEOUT))
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString2));
 
             assertFalse(ntpTrustedTime.forceRefresh(network));
+            assertEquals(
+                    serverUris.get(0)
+                            + ": "
+                            + failureString1
+                            + "\n"
+                            + serverUris.get(1)
+                            + ": "
+                            + failureString2,
+                    ntpTrustedTime.getLastFailureReason());
 
             InOrder inOrder = Mockito.inOrder(ntpTrustedTime);
             inOrder.verify(ntpTrustedTime, times(1)).isNetworkConnected(network);
@@ -480,12 +495,16 @@ public class NtpTrustedTimeTest {
             when(ntpTrustedTime.isNetworkConnected(network)).thenReturn(true);
             when(ntpTrustedTime.getNtpConfigInternal()).thenReturn(
                     new NtpTrustedTime.NtpConfig(serverUris, VALID_TIMEOUT));
+            String failureString1 = "epic fail 1";
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(0), VALID_TIMEOUT))
-                    .thenReturn(null);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString1));
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(1), VALID_TIMEOUT))
-                    .thenReturn(successResult1);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.success(successResult1));
 
             assertTrue(ntpTrustedTime.forceRefresh(network));
+            assertEquals(
+                    serverUris.get(0) + ": " + failureString1,
+                    ntpTrustedTime.getLastFailureReason());
 
             InOrder inOrder = Mockito.inOrder(ntpTrustedTime);
             inOrder.verify(ntpTrustedTime, times(1)).isNetworkConnected(network);
@@ -507,9 +526,10 @@ public class NtpTrustedTimeTest {
             when(ntpTrustedTime.getNtpConfigInternal()).thenReturn(
                     new NtpTrustedTime.NtpConfig(serverUris, VALID_TIMEOUT));
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(1), VALID_TIMEOUT))
-                    .thenReturn(successResult2);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.success(successResult2));
 
             assertTrue(ntpTrustedTime.forceRefresh(network));
+            assertNull(ntpTrustedTime.getLastFailureReason());
 
             InOrder inOrder = Mockito.inOrder(ntpTrustedTime);
             inOrder.verify(ntpTrustedTime, times(1)).isNetworkConnected(network);
@@ -529,14 +549,25 @@ public class NtpTrustedTimeTest {
             when(ntpTrustedTime.isNetworkConnected(network)).thenReturn(true);
             when(ntpTrustedTime.getNtpConfigInternal()).thenReturn(
                     new NtpTrustedTime.NtpConfig(serverUris, VALID_TIMEOUT));
+            String failureString1 = "epic fail 1";
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(1), VALID_TIMEOUT))
-                    .thenReturn(null);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString1));
+            String failureString2 = "epic fail 2";
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(0), VALID_TIMEOUT))
-                    .thenReturn(null);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString2));
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(2), VALID_TIMEOUT))
-                    .thenReturn(successResult3);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.success(successResult3));
 
             assertTrue(ntpTrustedTime.forceRefresh(network));
+            assertEquals(
+                    serverUris.get(0)
+                            + ": "
+                            + failureString2
+                            + "\n"
+                            + serverUris.get(1)
+                            + ": "
+                            + failureString1,
+                    ntpTrustedTime.getLastFailureReason());
 
             InOrder inOrder = Mockito.inOrder(ntpTrustedTime);
             inOrder.verify(ntpTrustedTime, times(1)).isNetworkConnected(network);
@@ -560,14 +591,30 @@ public class NtpTrustedTimeTest {
             when(ntpTrustedTime.isNetworkConnected(network)).thenReturn(true);
             when(ntpTrustedTime.getNtpConfigInternal()).thenReturn(
                     new NtpTrustedTime.NtpConfig(serverUris, VALID_TIMEOUT));
+            String failureString1 = "epic fail 1";
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(2), VALID_TIMEOUT))
-                    .thenReturn(null);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString1));
+            String failureString2 = "epic fail 2";
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(0), VALID_TIMEOUT))
-                    .thenReturn(null);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString2));
+            String failureString3 = "epic fail 3";
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(1), VALID_TIMEOUT))
-                    .thenReturn(null);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString3));
 
             assertFalse(ntpTrustedTime.forceRefresh(network));
+            assertEquals(
+                    serverUris.get(0)
+                            + ": "
+                            + failureString2
+                            + "\n"
+                            + serverUris.get(1)
+                            + ": "
+                            + failureString3
+                            + "\n"
+                            + serverUris.get(2)
+                            + ": "
+                            + failureString1,
+                    ntpTrustedTime.getLastFailureReason());
 
             InOrder inOrder = Mockito.inOrder(ntpTrustedTime);
             inOrder.verify(ntpTrustedTime, times(1)).isNetworkConnected(network);
@@ -591,14 +638,25 @@ public class NtpTrustedTimeTest {
             when(ntpTrustedTime.isNetworkConnected(network)).thenReturn(true);
             when(ntpTrustedTime.getNtpConfigInternal()).thenReturn(
                     new NtpTrustedTime.NtpConfig(serverUris, VALID_TIMEOUT));
+            String failureString1 = "epic fail 1";
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(2), VALID_TIMEOUT))
-                    .thenReturn(null);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString1));
+            String failureString2 = "epic fail 2";
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(0), VALID_TIMEOUT))
-                    .thenReturn(null);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.failure(failureString2));
             when(ntpTrustedTime.queryNtpServer(network, serverUris.get(1), VALID_TIMEOUT))
-                    .thenReturn(successResult1);
+                    .thenReturn(NtpTrustedTime.NtpQueryResult.success(successResult1));
 
             assertTrue(ntpTrustedTime.forceRefresh(network));
+            assertEquals(
+                    serverUris.get(0)
+                            + ": "
+                            + failureString2
+                            + "\n"
+                            + serverUris.get(2)
+                            + ": "
+                            + failureString1,
+                    ntpTrustedTime.getLastFailureReason());
 
             InOrder inOrder = Mockito.inOrder(ntpTrustedTime);
             inOrder.verify(ntpTrustedTime, times(1)).isNetworkConnected(network);

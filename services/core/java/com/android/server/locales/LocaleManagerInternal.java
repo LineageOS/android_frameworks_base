@@ -16,13 +16,13 @@
 
 package com.android.server.locales;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 /**
  * System-server internal interface to the {@link LocaleManagerService}.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class LocaleManagerInternal {
     /**
      * Returns the app-specific locales to be backed up as a data-blob.

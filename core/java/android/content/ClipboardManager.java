@@ -17,6 +17,7 @@
 package android.content;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -57,35 +58,31 @@ public class ClipboardManager extends android.text.ClipboardManager {
      * DeviceConfig property, within the clipboard namespace, that determines whether notifications
      * are shown when an app accesses clipboard. This may be overridden by a user-controlled
      * setting.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_SHOW_ACCESS_NOTIFICATIONS =
             "show_access_notifications";
 
     /**
      * Default value for the DeviceConfig property that determines whether notifications are shown
      * when an app accesses clipboard.
-     *
-     * @hide
      */
+    @Hide
     public static final boolean DEVICE_CONFIG_DEFAULT_SHOW_ACCESS_NOTIFICATIONS = true;
 
     /**
      * DeviceConfig property, within the clipboard namespace, that determines whether VirtualDevices
      * are allowed to have siloed Clipboards for the apps running on them. If false, then clipboard
      * access is blocked entirely for apps running on VirtualDevices.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_ALLOW_VIRTUALDEVICE_SILOS =
             "allow_virtualdevice_silos";
 
     /**
      * Default value for the DEVICE_CONFIG_ALLOW_VIRTUALDEVICE_SILOS property.
-     *
-     * @hide
      */
+    @Hide
     public static final boolean DEVICE_CONFIG_DEFAULT_ALLOW_VIRTUALDEVICE_SILOS = true;
 
     private final Context mContext;
@@ -126,7 +123,7 @@ public class ClipboardManager extends android.text.ClipboardManager {
         void onPrimaryClipChanged();
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public ClipboardManager(Context context, Handler handler) throws ServiceNotFoundException {
         mContext = context;
@@ -139,8 +136,6 @@ public class ClipboardManager extends android.text.ClipboardManager {
      * Determine if the Clipboard Access Notifications are enabled
      *
      * @return true if notifications are enabled, false otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_CLIPBOARD_ACCESS_NOTIFICATION)
@@ -157,7 +152,6 @@ public class ClipboardManager extends android.text.ClipboardManager {
      *
      * Set the enable state of the Clipboard Access Notifications
      * @param enable Whether to enable notifications
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_CLIPBOARD_ACCESS_NOTIFICATION)
@@ -201,8 +195,6 @@ public class ClipboardManager extends android.text.ClipboardManager {
      * @param clip The clipped data item to set.
      * @param sourcePackage The package name of the app that is the source of the clip data.
      * @throws IllegalArgumentException if the clip is null or contains no items.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.SET_CLIP_SOURCE)
@@ -377,8 +369,6 @@ public class ClipboardManager extends android.text.ClipboardManager {
     /**
      * Returns the package name of the source of the current primary clip, or null if there is no
      * primary clip or if a source is not available.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -392,6 +382,21 @@ public class ClipboardManager extends android.text.ClipboardManager {
                     mContext.getDeviceId());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Mark this uid as having been explicitly authorized by the user to access the clip.
+     *
+     * @param uid The uid which the user authorized clip access to.
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.MANAGE_CLIPBOARD_ACCESS_NOTIFICATION)
+    public void notifyUserAuthorizedClipAccess(int uid) {
+        try {
+            mService.notifyUserAuthorizedClipAccess(uid);
+        } catch (RemoteException e) {
+            e.rethrowFromSystemServer();
         }
     }
 

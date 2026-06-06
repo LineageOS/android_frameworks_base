@@ -16,15 +16,18 @@
 
 package com.android.systemui.scene.shared.model
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.TransitionKey
+import com.android.compose.animation.scene.content.state.TransitionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 
@@ -33,10 +36,13 @@ import kotlinx.coroutines.flow.stateIn
  * delegate isn't set.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class SceneDataSourceDelegator(applicationScope: CoroutineScope, config: SceneContainerConfig) :
-    SceneDataSource {
+class SceneDataSourceDelegator(
+    applicationScope: CoroutineScope,
+    private val config: SceneContainerConfig,
+) : SceneDataSource {
     private val noOpDelegate = NoOpSceneDataSource(config.initialSceneKey)
     private val delegateMutable = MutableStateFlow<SceneDataSource>(noOpDelegate)
+    private var delegateState by mutableStateOf<SceneDataSource>(noOpDelegate)
 
     override val currentScene: StateFlow<SceneKey> =
         delegateMutable
@@ -46,6 +52,9 @@ class SceneDataSourceDelegator(applicationScope: CoroutineScope, config: SceneCo
                 started = SharingStarted.WhileSubscribed(),
                 initialValue = config.initialSceneKey,
             )
+
+    override val transitionState: TransitionState
+        get() = delegateState.transitionState
 
     override val currentOverlays: StateFlow<Set<OverlayKey>> =
         delegateMutable
@@ -57,27 +66,31 @@ class SceneDataSourceDelegator(applicationScope: CoroutineScope, config: SceneCo
             )
 
     override fun changeScene(toScene: SceneKey, transitionKey: TransitionKey?) {
-        delegateMutable.value.changeScene(toScene = toScene, transitionKey = transitionKey)
+        delegateState.changeScene(toScene = toScene, transitionKey = transitionKey)
     }
 
     override fun showOverlay(overlay: OverlayKey, transitionKey: TransitionKey?) {
-        delegateMutable.value.showOverlay(overlay = overlay, transitionKey = transitionKey)
+        delegateState.showOverlay(overlay = overlay, transitionKey = transitionKey)
     }
 
     override fun hideOverlay(overlay: OverlayKey, transitionKey: TransitionKey?) {
-        delegateMutable.value.hideOverlay(overlay = overlay, transitionKey = transitionKey)
+        delegateState.hideOverlay(overlay = overlay, transitionKey = transitionKey)
     }
 
     override fun replaceOverlay(from: OverlayKey, to: OverlayKey, transitionKey: TransitionKey?) {
-        delegateMutable.value.replaceOverlay(from = from, to = to, transitionKey = transitionKey)
+        delegateState.replaceOverlay(from = from, to = to, transitionKey = transitionKey)
     }
 
     override fun freezeAndAnimateToCurrentState() {
-        delegateMutable.value.freezeAndAnimateToCurrentState()
+        delegateState.freezeAndAnimateToCurrentState()
     }
 
     override fun instantlyTransitionTo(scene: SceneKey?, overlays: Set<OverlayKey>?) {
-        delegateMutable.value.instantlyTransitionTo(scene = scene, overlays = overlays)
+        delegateState.instantlyTransitionTo(scene = scene, overlays = overlays)
+    }
+
+    override fun startTransitionImmediately(transition: TransitionState.Transition) {
+        delegateState.startTransitionImmediately(transition)
     }
 
     /**
@@ -86,35 +99,41 @@ class SceneDataSourceDelegator(applicationScope: CoroutineScope, config: SceneCo
      * In other words: once this is invoked, the state and functionality of the [SceneDataSource]
      * will be served by the given [delegate].
      *
-     * If `null` is passed in, the delegator will use a no-op implementation of [SceneDataSource].
+     * To prevent losing the previously set scene and overlay state when swapping delegates, the
+     * current state of the outgoing delegate is transferred to the incoming delegate using
+     * [SceneDataSourceMigrator.migrate].
      *
-     * This removes any previously set delegate.
+     * @param delegate The new delegate to bind.
+     * @param supportedScenes The set of scenes supported by the target container.
+     * @param supportedOverlays The set of overlays supported by the target container.
      */
-    fun setDelegate(delegate: SceneDataSource?) {
-        delegateMutable.value = delegate ?: noOpDelegate
+    fun setDelegate(
+        delegate: SceneDataSource,
+        supportedScenes: Set<SceneKey>,
+        supportedOverlays: Set<OverlayKey>,
+    ) {
+        val oldDelegate = delegateState
+
+        SceneDataSourceMigrator.migrate(
+            from = oldDelegate,
+            to = delegate,
+            supportedScenes = supportedScenes,
+            supportedOverlays = supportedOverlays,
+        )
+
+        this.delegateState = delegate
+        delegateMutable.value = delegate
     }
 
-    private class NoOpSceneDataSource(initialSceneKey: SceneKey) : SceneDataSource {
-        override val currentScene: StateFlow<SceneKey> =
-            MutableStateFlow(initialSceneKey).asStateFlow()
-
-        override val currentOverlays: StateFlow<Set<OverlayKey>> =
-            MutableStateFlow(emptySet<OverlayKey>()).asStateFlow()
-
-        override fun changeScene(toScene: SceneKey, transitionKey: TransitionKey?) = Unit
-
-        override fun showOverlay(overlay: OverlayKey, transitionKey: TransitionKey?) = Unit
-
-        override fun hideOverlay(overlay: OverlayKey, transitionKey: TransitionKey?) = Unit
-
-        override fun replaceOverlay(
-            from: OverlayKey,
-            to: OverlayKey,
-            transitionKey: TransitionKey?,
-        ) = Unit
-
-        override fun freezeAndAnimateToCurrentState() = Unit
-
-        override fun instantlyTransitionTo(scene: SceneKey?, overlays: Set<OverlayKey>?) = Unit
+    /**
+     * Clears the current delegate, reverting to a no-op implementation. State is transferred to the
+     * no-op delegate when clearing.
+     */
+    fun clearDelegate() {
+        setDelegate(
+            delegate = noOpDelegate,
+            supportedScenes = config.sceneKeys.toSet(),
+            supportedOverlays = config.overlayKeys.toSet(),
+        )
     }
 }

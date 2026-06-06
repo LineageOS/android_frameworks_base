@@ -25,7 +25,6 @@ import android.telephony.ims.SipMessage;
 /**
  * The callback associated with a {@link SipDelegateConnection}, which handles newly received
  * messages as well as the result of sending a SIP message.
- * @hide
  */
 @SystemApi
 public interface DelegateConnectionMessageCallback {

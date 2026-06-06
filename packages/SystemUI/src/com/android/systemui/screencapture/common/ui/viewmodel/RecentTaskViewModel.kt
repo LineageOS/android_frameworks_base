@@ -17,9 +17,11 @@
 package com.android.systemui.screencapture.common.ui.viewmodel
 
 import android.graphics.Bitmap
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.graphics.Color
 import com.android.app.tracing.coroutines.launchTraced
 import com.android.systemui.lifecycle.HydratedActivatable
@@ -27,44 +29,62 @@ import com.android.systemui.screencapture.common.domain.interactor.ScreenCapture
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureLabelInteractor
 import com.android.systemui.screencapture.common.domain.interactor.ScreenCaptureThumbnailInteractor
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
+import com.android.systemui.screencapture.common.domain.model.TargetModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
 
 /** Data for a UI to display a recent task. */
 class RecentTaskViewModel
 @AssistedInject
 constructor(
-    @Assisted val task: ScreenCaptureRecentTask,
+    @Assisted initialModel: ScreenCaptureRecentTask,
     private val iconInteractor: ScreenCaptureIconInteractor,
     private val labelInteractor: ScreenCaptureLabelInteractor,
     private val thumbnailInteractor: ScreenCaptureThumbnailInteractor,
-) : HydratedActivatable() {
+) : TargetViewModel, HydratedActivatable() {
 
-    var icon by mutableStateOf<Result<Bitmap>?>(null)
+    private val modelState = mutableStateOf(initialModel)
+    override val model: ScreenCaptureRecentTask by modelState
+
+    override var icon by mutableStateOf<Result<Bitmap>?>(null)
         private set
 
-    var label by mutableStateOf<Result<CharSequence>?>(null)
+    override var label by mutableStateOf<Result<CharSequence>?>(null)
         private set
 
-    var thumbnail by mutableStateOf<Result<Bitmap>?>(null)
+    override var thumbnail by mutableStateOf<Result<Bitmap>?>(null)
         private set
 
-    val backgroundColorOpaque: Color = task.backgroundColor.opaque()
+    override val backgroundColorOpaque: Color by derivedStateOf { model.backgroundColor.opaque() }
+
+    override fun updateModel(newModel: TargetModel) {
+        modelState.value = newModel as ScreenCaptureRecentTask
+    }
 
     override suspend fun onActivated() {
-        coroutineScope {
-            launchTraced { icon = iconInteractor.loadIcon(task) }
-            launchTraced { label = labelInteractor.loadLabel(task) }
-            launchTraced { thumbnail = thumbnailInteractor.loadThumbnail(task) }
-        }
+        snapshotFlow { model }
+            .collectLatest { currentModel ->
+                coroutineScope {
+                    launchTraced("RecentTaskViewModel#icon") {
+                        icon = iconInteractor.loadIcon(currentModel)
+                    }
+                    launchTraced("RecentTaskViewModel#label") {
+                        label = labelInteractor.loadLabel(currentModel)
+                    }
+                    launchTraced("RecentTaskViewModel#thumbnail") {
+                        thumbnail = thumbnailInteractor.loadThumbnail(currentModel)
+                    }
+                }
+            }
     }
 
     private fun Int?.opaque(): Color = this?.let { Color(it).copy(alpha = 1f) } ?: Color.Black
 
     @AssistedFactory
     interface Factory {
-        fun create(task: ScreenCaptureRecentTask): RecentTaskViewModel
+        fun create(model: ScreenCaptureRecentTask): RecentTaskViewModel
     }
 }

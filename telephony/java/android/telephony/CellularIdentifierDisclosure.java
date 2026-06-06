@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -33,11 +34,8 @@ import java.util.Objects;
 /**
  * A single occurrence of a cellular identifier being disclosed in the clear before a security
  * context is established.
- *
- * @hide
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_CELLULAR_IDENTIFIER_DISCLOSURE_INDICATIONS)
 public final class CellularIdentifierDisclosure implements Parcelable {
     private static final String TAG = "CellularIdentifierDisclosure";
 
@@ -83,7 +81,7 @@ public final class CellularIdentifierDisclosure implements Parcelable {
     @FlaggedApi(Flags.FLAG_VENDOR_SPECIFIC_CELLULAR_IDENTIFIER_DISCLOSURE_INDICATIONS)
     public static final int NAS_PROTOCOL_MESSAGE_THREAT_IDENTIFIER_TRUE = 13;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"NAS_PROTOCOL_MESSAGE_"}, value = {NAS_PROTOCOL_MESSAGE_UNKNOWN,
             NAS_PROTOCOL_MESSAGE_ATTACH_REQUEST, NAS_PROTOCOL_MESSAGE_IDENTITY_RESPONSE,
@@ -108,7 +106,7 @@ public final class CellularIdentifierDisclosure implements Parcelable {
     /** 5G-specific SUCI (Subscription Concealed Identifier) */
     public static final int CELLULAR_IDENTIFIER_SUCI = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CELLULAR_IDENTIFIER_"}, value = {CELLULAR_IDENTIFIER_UNKNOWN,
             CELLULAR_IDENTIFIER_IMSI, CELLULAR_IDENTIFIER_IMEI, CELLULAR_IDENTIFIER_SUCI})
@@ -122,8 +120,6 @@ public final class CellularIdentifierDisclosure implements Parcelable {
 
     /**
      * Constructor for new CellularIdentifierDisclosure instances.
-     *
-     * @hide
      */
     @TestApi
     public CellularIdentifierDisclosure(@NasProtocolMessage int nasProtocolMessage,
@@ -171,7 +167,7 @@ public final class CellularIdentifierDisclosure implements Parcelable {
      */
     @FlaggedApi(Flags.FLAG_VENDOR_SPECIFIC_CELLULAR_IDENTIFIER_DISCLOSURE_INDICATIONS)
     public boolean isBenign() {
-        return mNasProtocolMessage == NAS_PROTOCOL_MESSAGE_THREAT_IDENTIFIER_FALSE;
+        return mNasProtocolMessage != NAS_PROTOCOL_MESSAGE_THREAT_IDENTIFIER_TRUE;
     }
 
     @Override

@@ -19,23 +19,14 @@ package com.android.systemui.keyguard.ui.viewmodel
 import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.biometrics.data.repository.fingerprintPropertyRepository
-import com.android.systemui.deviceentry.domain.interactor.deviceEntryUdfpsInteractor
 import com.android.systemui.flags.andSceneContainer
-import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
-import com.android.systemui.keyguard.data.repository.keyguardOcclusionRepository
-import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.transition.fakeKeyguardTransitionAnimationCallback
 import com.android.systemui.keyguard.shared.transition.keyguardTransitionAnimationCallbackDelegator
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
-import com.android.systemui.scene.domain.interactor.sceneInteractor
-import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.shade.data.repository.shadeRepository
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -51,9 +42,11 @@ import platform.test.runner.parameterized.Parameters
 class LockscreenContentViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     private val kosmos: Kosmos = testKosmos()
-
-    private lateinit var underTest: LockscreenContentViewModel
     private val activationJob = Job()
+    private val Kosmos.underTest by
+        Kosmos.Fixture {
+            lockscreenContentViewModelFactory.create(fakeKeyguardTransitionAnimationCallback)
+        }
 
     companion object {
         @JvmStatic
@@ -70,48 +63,10 @@ class LockscreenContentViewModelTest(flags: FlagsParameterization) : SysuiTestCa
     @Before
     fun setup() {
         with(kosmos) {
-            shadeRepository.setShadeLayoutWide(false)
-            underTest =
-                lockscreenContentViewModelFactory.create(fakeKeyguardTransitionAnimationCallback)
+            enableSingleShade()
             underTest.activateIn(testScope, activationJob)
         }
     }
-
-    @Test
-    fun isContentVisible_whenNotOccluded_visible() =
-        kosmos.runTest {
-            keyguardOcclusionRepository.setShowWhenLockedActivityInfo(false, null)
-            runCurrent()
-            assertThat(underTest.isContentVisible).isTrue()
-        }
-
-    @Test
-    fun isContentVisible_whenOccluded_notVisible() =
-        kosmos.runTest {
-            keyguardOcclusionRepository.setShowWhenLockedActivityInfo(true, null)
-            fakeKeyguardTransitionRepository.transitionTo(
-                KeyguardState.LOCKSCREEN,
-                KeyguardState.OCCLUDED,
-            )
-            runCurrent()
-            assertThat(underTest.isContentVisible).isFalse()
-        }
-
-    @Test
-    fun isContentVisible_whenOccluded_notVisible_evenIfShadeShown() =
-        kosmos.runTest {
-            enableSingleShade()
-            keyguardOcclusionRepository.setShowWhenLockedActivityInfo(true, null)
-            fakeKeyguardTransitionRepository.transitionTo(
-                KeyguardState.LOCKSCREEN,
-                KeyguardState.OCCLUDED,
-            )
-            runCurrent()
-
-            sceneInteractor.snapToScene(Scenes.Shade, "")
-            runCurrent()
-            assertThat(underTest.isContentVisible).isFalse()
-        }
 
     @Test
     fun activate_setsDelegate_onKeyguardTransitionAnimationCallbackDelegator() =
@@ -127,48 +82,5 @@ class LockscreenContentViewModelTest(flags: FlagsParameterization) : SysuiTestCa
             activationJob.cancel()
             runCurrent()
             assertThat(keyguardTransitionAnimationCallbackDelegator.delegate).isNull()
-        }
-
-    @Test
-    fun isContentVisible_whenOccluded_notVisibleInOccluded_visibleInAod() =
-        kosmos.runTest {
-            enableSingleShade()
-            keyguardOcclusionRepository.setShowWhenLockedActivityInfo(true, null)
-            fakeKeyguardTransitionRepository.transitionTo(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.OCCLUDED,
-            )
-            runCurrent()
-
-            sceneInteractor.snapToScene(Scenes.Shade, "")
-            runCurrent()
-            assertThat(underTest.isContentVisible).isFalse()
-
-            fakeKeyguardTransitionRepository.transitionTo(KeyguardState.OCCLUDED, KeyguardState.AOD)
-            runCurrent()
-
-            sceneInteractor.snapToScene(Scenes.Lockscreen, "")
-            runCurrent()
-
-            assertThat(underTest.isContentVisible).isTrue()
-        }
-
-    fun isUdfpsSupported_withoutUdfps_false() =
-        kosmos.runTest {
-            val isUdfpsSupported by collectLastValue(deviceEntryUdfpsInteractor.isUdfpsSupported)
-
-            fingerprintPropertyRepository.supportsRearFps()
-            assertThat(isUdfpsSupported).isFalse()
-            assertThat(underTest.isUdfpsSupported).isFalse()
-        }
-
-    @Test
-    fun isUdfpsSupported_withUdfps_true() =
-        kosmos.runTest {
-            val isUdfpsSupported by collectLastValue(deviceEntryUdfpsInteractor.isUdfpsSupported)
-
-            fingerprintPropertyRepository.supportsUdfps()
-            assertThat(isUdfpsSupported).isTrue()
-            assertThat(underTest.isUdfpsSupported).isTrue()
         }
 }

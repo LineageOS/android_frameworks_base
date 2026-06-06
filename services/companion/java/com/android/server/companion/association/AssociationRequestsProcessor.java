@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2021 The Android Open Source Project
+ * Copyright (C) 2025 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -37,11 +37,11 @@ import static android.content.pm.PackageManager.FEATURE_WATCH;
 import static com.android.server.companion.utils.PackageUtils.enforceUsesCompanionDeviceFeature;
 import static com.android.server.companion.utils.PermissionsUtils.PERM_SET_TO_PERMS;
 import static com.android.server.companion.utils.PermissionsUtils.enforcePermissionForCreatingAssociation;
-import static com.android.server.companion.utils.RolesUtils.PROFILE_PERMISSION_SETS;
+import static com.android.server.companion.utils.PermissionsUtils.getIndividualPermissionsFromKeys;
 import static com.android.server.companion.utils.RolesUtils.addRoleHolderForAssociation;
+import static com.android.server.companion.utils.RolesUtils.getPermsForProfile;
 import static com.android.server.companion.utils.RolesUtils.isRoleHolder;
 import static com.android.server.companion.utils.RolesUtils.isRolelessProfile;
-import static com.android.server.companion.utils.Utils.generateRandom128BitKey;
 import static com.android.server.companion.utils.Utils.prepareForIpc;
 
 import static java.util.Objects.requireNonNull;
@@ -56,7 +56,6 @@ import android.companion.AssociatedDevice;
 import android.companion.AssociationInfo;
 import android.companion.AssociationRequest;
 import android.companion.CompanionDeviceManager;
-import android.companion.DeviceId;
 import android.companion.Flags;
 import android.companion.IAssociationRequestCallback;
 import android.companion.ICompanionDeviceManager;
@@ -65,12 +64,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
 import android.graphics.drawable.Icon;
 import android.net.MacAddress;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.PersistableBundle;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.UserHandle;
@@ -78,9 +79,11 @@ import android.util.ArraySet;
 import android.util.Slog;
 
 import com.android.internal.R;
+import com.android.internal.util.CollectionUtils;
 import com.android.server.companion.CompanionDeviceManagerService;
 import com.android.server.companion.transport.Transport;
 import com.android.server.companion.utils.PackageUtils;
+import com.android.server.companion.utils.PermissionsUtils;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -218,7 +221,12 @@ public class AssociationRequestsProcessor {
         request.setPackageName(packageName);
         request.setUserId(userId);
         request.setSkipPrompt(mayAssociateWithoutPrompt(packageName, userId));
-        request.setRequestedPerms(getPermsForProfile(request.getDeviceProfile()));
+        if (request.getDeviceProfile() == null) {
+            request.setRequestedPerms(new ArrayList<>(
+                    PermissionsUtils.extraPermissionsToIds(request.getExtraPermissions())));
+        } else {
+            request.setRequestedPerms(getPermsForProfile(request.getDeviceProfile()));
+        }
 
         // 2b.2. Prepare extras and create an Intent.
         final Bundle extras = new Bundle();
@@ -299,7 +307,8 @@ public class AssociationRequestsProcessor {
             createAssociation(userId, packageName, macAddress, request.getDisplayName(),
                     request.getDeviceProfile(), request.getAssociatedDevice(),
                     request.isSelfManaged(), callback, resultReceiver, request.getDeviceIcon(),
-                    /* skipRoleGrant= */ false);
+                    /* skipRoleGrant= */ false, request.getExtraPermissions(),
+                    request.isRemoteAiAgentSupported());
         });
     }
 
@@ -311,7 +320,8 @@ public class AssociationRequestsProcessor {
             @Nullable String deviceProfile, @Nullable AssociatedDevice associatedDevice,
             boolean selfManaged, @Nullable IAssociationRequestCallback callback,
             @Nullable ResultReceiver resultReceiver, @Nullable Icon deviceIcon,
-            boolean skipRoleGrant) {
+            boolean skipRoleGrant, @NonNull Set<String> extraPermissions,
+            boolean isRemoteAiAgentSupported) {
         final int id = mAssociationStore.getNextId();
         final long timestamp = System.currentTimeMillis();
 
@@ -339,6 +349,9 @@ public class AssociationRequestsProcessor {
                         .setDeviceIcon(deviceIcon)
                         .setDeviceId(null)
                         .setPackagesToNotify(null)
+                        .setMetadata(new PersistableBundle())
+                        .setExtraPermissions(extraPermissions)
+                        .setRemoteAiAgentSupported(isRemoteAiAgentSupported)
                         .build();
 
         if (skipRoleGrant) {
@@ -364,6 +377,10 @@ public class AssociationRequestsProcessor {
         // If device profile is not specified or role-less, skip role grant and store association.
         if (deviceProfile == null || isRolelessProfile(deviceProfile)) {
             mAssociationStore.addAssociation(association);
+            // Grant extra permissions that were requested for this association.
+            if (!CollectionUtils.isEmpty(association.getExtraPermissions())) {
+                grantExtraPermissionsForNonProfile(association);
+            }
             sendCallbackAndFinish(association, callback, resultReceiver);
             return;
         }
@@ -387,45 +404,28 @@ public class AssociationRequestsProcessor {
     }
 
     /**
-     * Enable system data sync.
+     * Grants requested extra runtime permissions to the specified package for the given user.
      */
-    public void enableSystemDataSync(int associationId, int flags) {
-        AssociationInfo association = mAssociationStore.getAssociationWithCallerChecks(
-                associationId);
-        AssociationInfo updated = (new AssociationInfo.Builder(association))
-                .setSystemDataSyncFlags(association.getSystemDataSyncFlags() | flags).build();
-        mAssociationStore.updateAssociation(updated);
-    }
+    public void grantExtraPermissionsForNonProfile(@NonNull AssociationInfo association) {
+        String packageName = association.getPackageName();
+        Set<String> permissionSetKeys = association.getExtraPermissions();
+        int userId = association.getUserId();
+        Set<String> individualPermissionsToGrant =
+                getIndividualPermissionsFromKeys(permissionSetKeys);
 
-    /**
-     * Disable system data sync.
-     */
-    public void disableSystemDataSync(int associationId, int flags) {
-        AssociationInfo association = mAssociationStore.getAssociationWithCallerChecks(
-                associationId);
-        AssociationInfo updated = (new AssociationInfo.Builder(association))
-                .setSystemDataSyncFlags(association.getSystemDataSyncFlags() & (~flags)).build();
-        mAssociationStore.updateAssociation(updated);
-    }
-
-    /**
-     * Set Device id for the association.
-     */
-    public DeviceId setDeviceId(int associationId, DeviceId deviceId) {
-        Slog.i(TAG, "Setting DeviceId=[" + deviceId + "] to id=[" + associationId + "]...");
-
-        AssociationInfo association = mAssociationStore.getAssociationWithCallerChecks(
-                associationId);
-        DeviceId newDeviceId = null;
-
-        if (deviceId != null) {
-            newDeviceId = new DeviceId(
-                    deviceId.getCustomId(), deviceId.getMacAddress(), generateRandom128BitKey());
+        // Create a Context for the target user
+        Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+        // Get PackageManager for the target user's context
+        PackageManager userPackageManager = userContext.getPackageManager();
+        for (String permissionToGrant : individualPermissionsToGrant) {
+            if (userPackageManager.checkPermission(permissionToGrant, packageName)
+                    != PackageManager.PERMISSION_GRANTED) {
+                mContext.getPackageManager().grantRuntimePermission(packageName, permissionToGrant,
+                        UserHandle.of(userId));
+                Slog.i(TAG, "Granted permission " + permissionToGrant + " to package "
+                        + packageName);
+            }
         }
-        association = (new AssociationInfo.Builder(association)).setDeviceId(newDeviceId).build();
-        mAssociationStore.updateAssociation(association);
-
-        return newDeviceId;
     }
 
     private void sendCallbackAndFinish(@Nullable AssociationInfo association,
@@ -554,28 +554,20 @@ public class AssociationRequestsProcessor {
         return PackageUtils.isPackageAllowlisted(mContext, mPackageManagerInternal, packageName);
     }
 
-    private List<Integer> getPermsForProfile(String profile) {
-        if (profile == null || !PROFILE_PERMISSION_SETS.containsKey(profile)) {
-            return null;
-        }
-        return PROFILE_PERMISSION_SETS.get(profile);
-    }
-
     /**
      * Get app requested permissions for the profile.
      */
     private ArrayList<Integer> getRequestedPermsForProfile(int userId, String packageName,
                                                            String profile) {
-        if (profile == null || !PROFILE_PERMISSION_SETS.containsKey(profile)) {
+        ArrayList<Integer> requestedPermsForProfile = new ArrayList<>(getPermsForProfile(profile));
+        if (requestedPermsForProfile.isEmpty()) {
             return null;
         }
-        ArrayList<Integer> requestedPermsForProfile = new ArrayList<>(
-                PROFILE_PERMISSION_SETS.get(profile));
         PackageInfo packageInfo = PackageUtils.getPackageInfo(mContext, userId, packageName);
         if (packageInfo != null) {
             List<String> requestedPermissions = Arrays.asList(packageInfo.requestedPermissions);
             // Loop thru profile perm sets and check if the app requested one of the perms per set.
-            for (Integer permSet : PROFILE_PERMISSION_SETS.get(profile)) {
+            for (Integer permSet : getPermsForProfile(profile)) {
                 if (!PERM_SET_TO_PERMS.containsKey(permSet)) {
                     continue;
                 }

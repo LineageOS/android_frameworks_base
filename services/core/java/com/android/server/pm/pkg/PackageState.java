@@ -17,6 +17,8 @@
 package com.android.server.pm.pkg;
 
 import android.annotation.AppIdInt;
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -51,8 +53,6 @@ import java.util.Set;
  *
  * This also means the data is immutable and will throw {@link UnsupportedOperationException} if
  * any collection type is mutated.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 @Immutable
@@ -127,6 +127,12 @@ public interface PackageState {
     String getPackageName();
 
     /**
+     * @return The package's PCC application ID
+     */
+    @Hide
+    int getPccId();
+
+    /**
      * @see ApplicationInfo#primaryCpuAbi
      */
     @Nullable
@@ -186,6 +192,15 @@ public interface PackageState {
      */
     boolean isUpdatedSystemApp();
 
+    /**
+     * Whether compiled package artifacts should be verified at boot.
+     * When this package is compiled it is done in a protected virtual machine where the inputs
+     * and outputs of the compilation process are recorded and then signed. This signed record
+     * is used by the compilation artifact verification process at boot.
+     */
+    @FlaggedApi(android.content.pm.Flags.FLAG_VERIFIED_DEXOPT)
+    boolean shouldVerifyCompilationArtifacts();
+
     // Methods below this comment are not yet exposed as API
 
     /**
@@ -193,95 +208,89 @@ public interface PackageState {
      * applied if the application itself does not declare a category.
      *
      * @see AndroidPackage#getCategory()
-     * @hide
      */
+    @Hide
     int getCategoryOverride();
 
     /**
      * Returns true if ELF files will be loaded in Page size compatibility mode
-     *
-     * @hide
      */
+    @Hide
     boolean isPageSizeAppCompatEnabled();
 
     /**
      * Returns dialog string based on alignment of uncompressed shared libs inside the APK and ELF
      * alignment.
-     *
-     * @hide
      */
+    @Hide
     String getPageSizeCompatWarningMessage(Context context);
 
     /**
      * The install time CPU override, if any. This value is written at install time
      * and doesn't change during the life of an install. If non-null,
      * {@link #getPrimaryCpuAbiLegacy()} will also contain the same value.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     String getCpuAbiOverride();
 
     /**
      * In epoch milliseconds. The last modified time of the file directory which houses the app
      * APKs. Only updated on package update; does not track realtime modifications.
-     *
-     * @hide
      */
+    @Hide
     long getLastModifiedTime();
 
     /**
      * In epoch milliseconds. The timestamp of the last time the package on device went through
      * an update package installation.
-     *
-     * @hide
      */
+    @Hide
     long getLastUpdateTime();
 
     /**
      * Cached here in case the physical code directory on device is unmounted.
      * @see AndroidPackage#getLongVersionCode()
-     * @hide
      */
+    @Hide
     long getVersionCode();
 
     /**
      * Maps mime group name to the set of Mime types in a group. Mime groups declared by app are
      * populated with empty sets at construction. Mime groups can not be created/removed at runtime,
      * thus keys in this map should not change.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     Map<String, Set<String>> getMimeGroups();
 
     /**
      * @see AndroidPackage#getPath()
-     * @hide
      */
+    @Hide
     @NonNull
     File getPath();
 
     /**
      * Whether the package shares the same user ID as other packages
-     * @hide
      */
+    @Hide
     boolean hasSharedUser();
 
 
     /**
      * Whether this app needs to be restore during next install/update.
      * E.g. if an app was installed as archived and never had a chance to restore its data.
-     * @hide
      */
+    @Hide
     boolean isPendingRestore();
 
     /**
      * @see ApplicationInfo#FLAG_DEBUGGABLE
      * @see R.styleable#AndroidManifestApplication_debuggable
      * @see AndroidPackage#isDebuggable
-     * @hide
      */
+    @Hide
     boolean isDebuggable();
 
     /**
@@ -290,16 +299,16 @@ public interface PackageState {
      *
      * @return the app ID of the shared user that this package is a part of, or -1 if it's not part
      * of a shared user.
-     * @hide
      */
+    @Hide
     int getSharedUserAppId();
 
-    /** @hide */
+    @Hide
     @Immutable.Ignore
     @NonNull
     SigningInfo getSigningInfo();
 
-    /** @hide */
+    @Hide
     @Immutable.Ignore
     @NonNull
     SparseArray<? extends PackageUserState> getUserStates();
@@ -307,8 +316,8 @@ public interface PackageState {
     /**
      * @return the result of {@link #getUserStates()}.get(userId) or
      * {@link PackageUserState#DEFAULT} if the state doesn't exist.
-     * @hide
      */
+    @Hide
     @NonNull
     default PackageUserState getUserStateOrDefault(@UserIdInt int userId) {
         PackageUserState userState = getUserStates().get(userId);
@@ -319,76 +328,75 @@ public interface PackageState {
      * The actual files resolved for each shared library.
      *
      * @see R.styleable#AndroidManifestUsesLibrary
-     * @hide
      */
+    @Hide
     @NonNull
     List<String> getUsesLibraryFiles();
 
     /**
      * @see R.styleable#AndroidManifestUsesSdkLibrary
-     * @hide
      */
+    @Hide
     @Immutable.Ignore
     @NonNull
     String[] getUsesSdkLibraries();
 
     /**
      * @see R.styleable#AndroidManifestUsesSdkLibrary_versionMajor
-     * @hide
      */
+    @Hide
     @Immutable.Ignore
     @NonNull
     long[] getUsesSdkLibrariesVersionsMajor();
 
     /**
      * @see R.styleable#AndroidManifestUsesSdkLibrary_optional
-     * @hide
      */
+    @Hide
     @Immutable.Ignore
     @NonNull
     boolean[] getUsesSdkLibrariesOptional();
 
     /**
      * @see R.styleable#AndroidManifestUsesStaticLibrary
-     * @hide
      */
+    @Hide
     @Immutable.Ignore
     @NonNull
     String[] getUsesStaticLibraries();
 
     /**
      * @see R.styleable#AndroidManifestUsesStaticLibrary_version
-     * @hide
      */
+    @Hide
     @Immutable.Ignore
     @NonNull
     long[] getUsesStaticLibrariesVersions();
 
     /**
      * @see AndroidPackage#getVolumeUuid()
-     * @hide
      */
+    @Hide
     @Nullable
     String getVolumeUuid();
 
     /**
      * @see AndroidPackage#isDefaultToDeviceProtectedStorage()
-     * @hide
      */
+    @Hide
     boolean isDefaultToDeviceProtectedStorage();
 
     /**
      * @see AndroidPackage#isExternalStorage()
-     * @hide
      */
+    @Hide
     boolean isExternalStorage();
 
     /**
      * Whether a package was installed --force-queryable such that it is always queryable by any
      * package, regardless of their manifest content.
-     *
-     * @hide
      */
+    @Hide
     boolean isForceQueryableOverride();
 
     /**
@@ -396,96 +404,95 @@ public interface PackageState {
      *
      * @see PackageManager#MATCH_HIDDEN_UNTIL_INSTALLED_COMPONENTS
      * @see PackageManager#setSystemAppState
-     * @hide
      */
+    @Hide
     boolean isHiddenUntilInstalled();
 
     /**
      * @see com.android.server.pm.permission.UserPermissionState
-     * @hide
      */
+    @Hide
     boolean isInstallPermissionsFixed();
 
     /**
      * @see ApplicationInfo#PRIVATE_FLAG_ODM
-     * @hide
      */
+    @Hide
     boolean isOdm();
 
     /**
      * @see ApplicationInfo#PRIVATE_FLAG_OEM
-     * @hide
      */
+    @Hide
     boolean isOem();
 
     /**
      * @see ApplicationInfo#PRIVATE_FLAG_PRODUCT
-     * @hide
      */
+    @Hide
     boolean isProduct();
 
     /**
      * @see ApplicationInfo#PRIVATE_FLAG_REQUIRED_FOR_SYSTEM_USER
-     * @hide
      */
+    @Hide
     boolean isRequiredForSystemUser();
 
     /**
      * @see ApplicationInfo#PRIVATE_FLAG_SYSTEM_EXT
-     * @hide
      */
+    @Hide
     boolean isSystemExt();
 
     /**
      * Whether or not an update is available. Ostensibly only for instant apps.
-     * @hide
      */
+    @Hide
     boolean isUpdateAvailable();
 
     /**
      * Whether this app is packaged in an updated apex.
-     *
-     * @hide
      */
+    @Hide
     boolean isApkInUpdatedApex();
 
     /**
      * @see ApplicationInfo#PRIVATE_FLAG_VENDOR
-     * @hide
      */
+    @Hide
     boolean isVendor();
 
     /**
      * @see ApplicationInfo#PRIVATE_FLAG_ALLOW_AUDIO_PLAYBACK_CAPTURE
-     * @hide
      */
+    @Hide
     boolean isAudioPlaybackCaptureAllowed();
 
     /**
      * The name of the APEX module containing this package, if it is an APEX or APK-in-APEX.
-     * @hide
      */
+    @Hide
     @Nullable
     String getApexModuleName();
 
     /**
      * @see ApplicationInfo#FLAG_PERSISTENT
      * @see R.styleable#AndroidManifestApplication_persistent
-     * @hide
      */
+    @Hide
     boolean isPersistent();
 
     /**
      * @see ApplicationInfo#targetSdkVersion
      * @see R.styleable#AndroidManifestUsesSdk_targetSdkVersion
-     * @hide
      */
+    @Hide
     int getTargetSdkVersion();
 
     /**
      * @see R.styleable#AndroidManifestRestrictUpdate
-     * @hide
      */
+    @Hide
     @Immutable.Ignore
     @Nullable
     byte[] getRestrictUpdateHash();
@@ -494,13 +501,13 @@ public interface PackageState {
      * whether the package has been scanned as a stopped system app. A package will be
      * scanned in the stopped state if it is a system app that has a launcher entry and is
      * <b>not</b> exempted by {@code <initial-package-state>} tag, and is not an APEX
-     * @hide
      */
+    @Hide
     boolean isScannedAsStoppedSystemApp();
 
     /**
      * see AndroidPackage#isLeavingSharedUser()
-     * @hide
      */
+    @Hide
     boolean isLeavingSharedUser();
 }

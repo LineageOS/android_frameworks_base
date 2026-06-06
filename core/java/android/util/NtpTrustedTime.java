@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -42,7 +43,10 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -50,10 +54,43 @@ import java.util.Objects;
  * is thread-safe. The {@link #forceRefresh()} method is synchronous, i.e. it may occupy the
  * current thread while performing an NTP request. All other threads calling {@link #forceRefresh()}
  * will block during that request.
- *
- * @hide
  */
+@Hide
 public abstract class NtpTrustedTime implements TrustedTime {
+
+    /**
+     * The result of an NTP query. Can be a success or a failure.
+     */
+    @Hide
+    public static class NtpQueryResult {
+        private final TimeResult mTimeResult;
+        private final String mFailureString;
+
+        public static NtpQueryResult success(TimeResult timeResult) {
+            return new NtpQueryResult(Objects.requireNonNull(timeResult), null);
+        }
+
+        public static NtpQueryResult failure(String failureString) {
+            return new NtpQueryResult(null, Objects.requireNonNull(failureString));
+        }
+
+        private NtpQueryResult(TimeResult timeResult, String failureString) {
+            mTimeResult = timeResult;
+            mFailureString = failureString;
+        }
+
+        public boolean isSuccess() {
+            return mTimeResult != null;
+        }
+
+        public TimeResult getTimeResult() {
+            return mTimeResult;
+        }
+
+        public String getFailureString() {
+            return mFailureString;
+        }
+    }
 
     private static final String URI_SCHEME_NTP = "ntp";
     @VisibleForTesting
@@ -62,9 +99,8 @@ public abstract class NtpTrustedTime implements TrustedTime {
 
     /**
      * NTP server configuration.
-     *
-     * @hide
      */
+    @Hide
     public static final class NtpConfig {
 
         @NonNull private final List<URI> mServerUris;
@@ -126,9 +162,8 @@ public abstract class NtpTrustedTime implements TrustedTime {
 
     /**
      * The result of a successful NTP query.
-     *
-     * @hide
      */
+    @Hide
     // Non-final for mocking frameworks
     public static class TimeResult {
         private final long mUnixEpochTimeMillis;
@@ -246,6 +281,15 @@ public abstract class NtpTrustedTime implements TrustedTime {
     @Nullable
     private volatile URI mLastSuccessfulNtpServerUri;
 
+    /**
+     * A map of NTP server URIs that failed during the latest refresh attempt and their failure
+     * reasons.
+     *
+     * <p>Written when holding {@link #mRefreshLock} but read outside synchronized blocks to avoid
+     * blocking dump() during {@link #forceRefresh}.
+     */
+    private final Map<URI, String> mLastServerFailureReasons = new LinkedHashMap<>();
+
     protected NtpTrustedTime() {
     }
 
@@ -355,13 +399,17 @@ public abstract class NtpTrustedTime implements TrustedTime {
             }
         }
 
+        mLastServerFailureReasons.clear();
         for (URI serverUri : orderedServerUris) {
-            TimeResult timeResult = queryNtpServer(network, serverUri, ntpConfig.getTimeout());
+            NtpQueryResult queryResult = queryNtpServer(network, serverUri, ntpConfig.getTimeout());
             // Only overwrite previous state if the request was successful.
-            if (timeResult != null) {
+            if (queryResult.isSuccess()) {
                 mLastSuccessfulNtpServerUri = serverUri;
-                mTimeResult = timeResult;
+                mTimeResult = queryResult.getTimeResult();
                 return true;
+            } else {
+                final String failureString = queryResult.getFailureString();
+                mLastServerFailureReasons.put(serverUri, failureString);
             }
         }
         return false;
@@ -413,8 +461,8 @@ public abstract class NtpTrustedTime implements TrustedTime {
      * <p>This method has been made public for easy replacement during tests.
      */
     @VisibleForTesting
-    @Nullable
-    public abstract TimeResult queryNtpServer(
+    @NonNull
+    public abstract NtpQueryResult queryNtpServer(
             @NonNull Network network, @NonNull URI ntpServerUri, @NonNull Duration timeout);
 
     /**
@@ -508,6 +556,27 @@ public abstract class NtpTrustedTime implements TrustedTime {
     public void clearCachedTimeResult() {
         synchronized (mRefreshLock) {
             mTimeResult = null;
+        }
+    }
+
+    /**
+     * Returns the reason for the last NTP failure. Can return {@code null} if no failure has been
+     * recorded.
+     */
+    @Nullable
+    public String getLastFailureReason() {
+        synchronized (mRefreshLock) {
+            if (mLastServerFailureReasons.isEmpty()) {
+                return null;
+            }
+            StringBuilder sb = new StringBuilder();
+            for (Map.Entry<URI, String> entry : mLastServerFailureReasons.entrySet()) {
+                if (sb.length() > 0) {
+                    sb.append('\n');
+                }
+                sb.append(entry.getKey()).append(": ").append(entry.getValue());
+            }
+            return sb.toString();
         }
     }
 
@@ -611,6 +680,7 @@ public abstract class NtpTrustedTime implements TrustedTime {
         }
 
         pw.println("mLastSuccessfulNtpServerUri=" + mLastSuccessfulNtpServerUri);
+        pw.println("mLastServerFailureReasons=" + mLastServerFailureReasons);
 
         TimeResult timeResult = mTimeResult;
         pw.println("mTimeResult=" + timeResult);
@@ -716,8 +786,8 @@ public abstract class NtpTrustedTime implements TrustedTime {
         }
 
         @Override
-        @Nullable
-        public TimeResult queryNtpServer(
+        @NonNull
+        public NtpQueryResult queryNtpServer(
                 @NonNull Network network, @NonNull URI ntpServerUri, @NonNull Duration timeout) {
 
             final SntpClient client = new SntpClient();
@@ -728,11 +798,18 @@ public abstract class NtpTrustedTime implements TrustedTime {
             if (client.requestTime(serverName, port, timeoutMillis, network)) {
                 int ntpUncertaintyMillis = saturatedCast(client.getRoundTripTime() / 2);
                 InetSocketAddress ntpServerSocketAddress = client.getServerSocketAddress();
-                return new TimeResult(
-                        client.getNtpTime(), client.getNtpTimeReference(), ntpUncertaintyMillis,
-                        ntpServerSocketAddress);
+                return NtpQueryResult.success(
+                        new TimeResult(
+                                client.getNtpTime(),
+                                client.getNtpTimeReference(),
+                                ntpUncertaintyMillis,
+                                ntpServerSocketAddress));
             } else {
-                return null;
+                String failureReason = client.getFailureReason();
+                if (failureReason == null) {
+                    failureReason = "Unknown failure";
+                }
+                return NtpQueryResult.failure(failureReason);
             }
         }
 

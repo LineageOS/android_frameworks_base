@@ -19,24 +19,32 @@ package com.android.wm.shell.startingsurface;
 import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.window.TransitionInfo.FLAG_IS_BEHIND_STARTING_WINDOW;
 
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
+import static com.android.window.flags.Flags.FLAG_SEPARATE_STARTING_WINDOW_RECORDS;
+import static com.android.wm.shell.startingsurface.StartingWindowController.RemoveStartingObserver.UncertainTracker;
+import static com.android.wm.shell.startingsurface.StartingWindowController.UNCERTAIN_TRANSITION_TIMEOUT_MS;
+
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
+import android.app.UiModeManager;
 import android.content.Context;
 import android.hardware.display.DisplayManager;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.UserManager;
+import android.platform.test.annotations.EnableFlags;
 import android.view.Display;
 import android.window.StartingWindowRemovalInfo;
 import android.window.TransitionInfo;
@@ -46,7 +54,8 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.util.function.TriConsumer;
 import com.android.launcher3.icons.IconProvider;
-import com.android.server.testutils.StubTransaction;
+import com.android.testing.wm.util.StubTransaction;
+import com.android.testing.wm.util.TransitionInfoBuilder;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestShellExecutor;
@@ -56,12 +65,12 @@ import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
-import com.android.wm.shell.transition.TransitionInfoBuilder;
 import com.android.wm.shell.transition.Transitions;
 
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -76,6 +85,7 @@ import org.mockito.MockitoAnnotations;
 public class StartingWindowControllerTests extends ShellTestCase {
 
     private @Mock Context mContext;
+    private @Mock Context mUserContext;
     private @Mock DisplayManager mDisplayManager;
     private @Mock DisplayInsetsController mDisplayInsetsController;
     private @Mock ShellCommandHandler mShellCommandHandler;
@@ -86,6 +96,7 @@ public class StartingWindowControllerTests extends ShellTestCase {
     private @Mock TransactionPool mTransactionPool;
     private @Mock UserManager mUserManager;
     private @Mock Transitions mTransitions;
+    private @Mock UiModeManager mUiModeManager;
     private StartingWindowController mController;
     private ShellInit mShellInit;
     private ShellController mShellController;
@@ -97,13 +108,16 @@ public class StartingWindowControllerTests extends ShellTestCase {
         doReturn(mock(Display.class)).when(mDisplayManager).getDisplay(anyInt());
         doReturn(mDisplayManager).when(mContext).getSystemService(eq(DisplayManager.class));
         doReturn(super.mContext.getResources()).when(mContext).getResources();
+        doReturn(mUserContext).when(mContext).createContextAsUser(any(), anyInt());
+        doReturn(mUiModeManager).when(mUserContext).getSystemService(eq(UiModeManager.class));
+
         mShellInit = spy(new ShellInit(mSplashScreenExecutor));
         mShellController = spy(new ShellController(mContext, mShellInit, mShellCommandHandler,
                 mDisplayInsetsController, mUserManager, mSplashScreenExecutor));
-        mMainExecutor = new TestShellExecutor();
+        mMainExecutor = spy(new TestShellExecutor());
         mController = new StartingWindowController(mContext, mShellInit, mShellController,
                 mTaskOrganizer, mSplashScreenExecutor, mTypeAlgorithm, mIconProvider,
-                mTransactionPool, mMainExecutor, mTransitions);
+                mTransactionPool, mMainExecutor, mTransitions, mMainExecutor);
         mShellInit.init();
     }
 
@@ -145,7 +159,7 @@ public class StartingWindowControllerTests extends ShellTestCase {
         final StartingWindowController.RemoveStartingObserver observer =
                 mController.mRemoveStartingObserver;
 
-        observer.onAddingWindow(taskId, token, appToken);
+        observer.onAddingWindow(taskId, token, appToken, false /* isWindowless */);
         observer.onTransitionReady(token, info, st, st);
         notifyTransactionCommitted(st);
         assertTrue(observer.hasPendingRemoval());
@@ -153,7 +167,7 @@ public class StartingWindowControllerTests extends ShellTestCase {
         assertFalse(observer.hasPendingRemoval());
 
         st.clear();
-        observer.onAddingWindow(taskId, token, appToken);
+        observer.onAddingWindow(taskId, token, appToken, false /* isWindowless */);
         observer.requestRemoval(taskId, removalInfo);
         observer.onTransitionReady(token, info, st, st);
         assertTrue(observer.hasPendingRemoval());
@@ -166,23 +180,68 @@ public class StartingWindowControllerTests extends ShellTestCase {
         final IBinder secondToken = new Binder();
         final TransitionInfo secondInfo = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(TRANSIT_OPEN, FLAG_IS_BEHIND_STARTING_WINDOW).build();
-        observer.onAddingWindow(taskId, token, appToken);
+        observer.onAddingWindow(taskId, token, appToken, false /* isWindowless */);
         observer.onTransitionReady(token, info, st, st);
         notifyTransactionCommitted(st);
         observer.onTransitionReady(secondToken, secondInfo, st, st);
+        final ArgumentCaptor<UncertainTracker> trackerCaptor =
+                ArgumentCaptor.forClass(UncertainTracker.class);
+        verify(mMainExecutor).executeDelayed(trackerCaptor.capture(),
+                eq(UNCERTAIN_TRANSITION_TIMEOUT_MS));
+        UncertainTracker tracker = trackerCaptor.getValue();
+        mMainExecutor.removeCallbacks(tracker);
         notifyTransactionCommitted(st);
+        verify(mMainExecutor, times(2)).removeCallbacks(eq(tracker));
         assertTrue(observer.hasPendingRemoval());
         observer.requestRemoval(taskId, removalInfo);
         assertFalse(observer.hasPendingRemoval());
 
         st.clear();
-        observer.onAddingWindow(taskId, token, appToken);
+        clearInvocations(mMainExecutor);
+        observer.onAddingWindow(taskId, token, appToken, false /* isWindowless */);
         observer.onTransitionReady(token, info, st, st);
         notifyTransactionCommitted(st);
         observer.onTransitionReady(secondToken, secondInfo, st, st);
+        verify(mMainExecutor).executeDelayed(trackerCaptor.capture(),
+                eq(UNCERTAIN_TRANSITION_TIMEOUT_MS));
         observer.requestRemoval(taskId, removalInfo);
         assertTrue(observer.hasPendingRemoval());
+        tracker = trackerCaptor.getValue();
+        mMainExecutor.removeCallbacks(tracker);
         notifyTransactionCommitted(st);
+        verify(mMainExecutor, times(2)).removeCallbacks(eq(tracker));
+        assertFalse(observer.hasPendingRemoval());
+    }
+
+    @Test
+    @EnableFlags(FLAG_SEPARATE_STARTING_WINDOW_RECORDS)
+    public void testRecordSeparation() {
+        final int taskId = 1;
+        final StartingWindowController.RemoveStartingObserver observer =
+                mController.mRemoveStartingObserver;
+        spyOn(mController);
+        final StubTransaction st = new StubTransaction();
+        final IBinder transitionToken = new Binder();
+        final IBinder appToken1 = new Binder();
+        final IBinder appToken2 = new Binder();
+        observer.onAddingWindow(taskId, transitionToken, appToken1, false /* isWindowless */);
+        observer.onAddingWindow(taskId, transitionToken, appToken2, true /* isWindowless */);
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(TRANSIT_OPEN).build();
+        observer.onTransitionReady(transitionToken, info, st, st);
+        notifyTransactionCommitted(st);
+        final StartingWindowRemovalInfo windowlessRemoval = new StartingWindowRemovalInfo();
+        windowlessRemoval.taskId = taskId;
+        windowlessRemoval.windowlessSurface = true;
+        observer.requestRemoval(taskId, windowlessRemoval);
+        verify(mController).removeStartingWindowInner(eq(windowlessRemoval));
+        assertTrue(observer.hasPendingRemoval());
+
+        final StartingWindowRemovalInfo standardRemoval = new StartingWindowRemovalInfo();
+        standardRemoval.taskId = taskId;
+        standardRemoval.windowlessSurface = false;
+        observer.requestRemoval(taskId, standardRemoval);
+        verify(mController).removeStartingWindowInner(eq(standardRemoval));
         assertFalse(observer.hasPendingRemoval());
     }
 

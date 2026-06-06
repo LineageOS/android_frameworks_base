@@ -29,8 +29,6 @@ import android.os.RemoteException;
  *
  * Each callback can only register for receiving FPS report for one task id until
  * {@link WindowManager#unregisterTaskFpsCallback()} is called.
- *
- * @hide
  */
 @SystemApi
 public abstract class TaskFpsCallback {

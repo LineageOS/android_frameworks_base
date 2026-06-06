@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.security.keymint.KeyParameter;
@@ -39,9 +40,8 @@ import javax.crypto.spec.IvParameterSpec;
 
 /**
  * Base class for Android Keystore unauthenticated AES {@link CipherSpi} implementations.
- *
- * @hide
  */
+@Hide
 abstract class AndroidKeyStoreUnauthenticatedAESCipherSpi extends AndroidKeyStoreCipherSpiBase {
 
     abstract static class ECB extends AndroidKeyStoreUnauthenticatedAESCipherSpi {

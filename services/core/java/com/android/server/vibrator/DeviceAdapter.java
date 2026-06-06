@@ -57,17 +57,14 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
         mSegmentAdapters = Arrays.asList(
                 // Replace unsupported prebaked effects with fallback
                 new PrebakedFallbackAdapter(settings.getFallbackEffects()),
+                // Remove zero-duration step segments
+                new ZeroDurationSegmentsAdapter(),
                 // Updates primitive delays to hardware supported pauses
                 new PrimitiveDelayAdapter(),
-                // Convert segments based on device capabilities
-                new RampToStepAdapter(settings.getRampStepDuration()),
-                new StepToRampAdapter(),
                 // Add extra ramp down segments as needed
-                new RampDownAdapter(settings.getRampDownDuration(), settings.getRampStepDuration()),
-                // Split segments based on their duration and device supported limits
-                new SplitSegmentsAdapter(),
-                // Clip amplitudes and frequencies of final segments based on device bandwidth curve
-                new ClippingAmplitudeAndFrequencyAdapter(),
+                new RampDownAdapter(settings.getRampDownDuration()),
+                // Convert BeatingSegments to BasicPwleSegments
+                new BeatingToBasicPwleSegmentAdapter(),
                 // Convert BasicPwleSegments to PwleSegments based on device capabilities
                 new BasicToPwleSegmentAdapter(),
                 // Split Pwle segments based on their duration and device supported limits
@@ -79,7 +76,9 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
                 // Validate primitive segments based on device support
                 new PrimitiveSegmentsValidator(),
                 // Validate prebaked segments based on device support
-                new PrebakedSegmentsValidator()
+                new PrebakedSegmentsValidator(),
+                // Validate preset segments based on device support
+                new PresetSegmentsValidator()
         );
         mAvailableVibrators = vibrators;
         mAvailableVibratorIds = new int[vibrators.size()];
@@ -113,11 +112,12 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
         VibratorInfo info = vibrator.getInfo();
         List<VibrationEffectSegment> newSegments = new ArrayList<>(composed.getSegments());
         int newRepeatIndex = composed.getRepeatIndex();
+        long repeatingDuration = composed.getRepeatingDurationMillis();
 
         int adapterCount = mSegmentAdapters.size();
         for (int i = 0; i < adapterCount; i++) {
-            newRepeatIndex =
-                    mSegmentAdapters.get(i).adaptToVibrator(info, newSegments, newRepeatIndex);
+            newRepeatIndex = mSegmentAdapters.get(i).adaptToVibrator(info, newSegments,
+                    newRepeatIndex, repeatingDuration);
         }
 
         // Validate the vibration segments. If a segment is not supported, ignore the entire
@@ -128,6 +128,6 @@ final class DeviceAdapter implements CombinedVibration.VibratorAdapter {
             }
         }
 
-        return new VibrationEffect.Composed(newSegments, newRepeatIndex);
+        return new VibrationEffect.Composed(newSegments, newRepeatIndex, repeatingDuration);
     }
 }

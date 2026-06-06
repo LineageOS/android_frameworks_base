@@ -1192,8 +1192,6 @@ public class ResolverActivityTest {
 
     @Test
     public void testTriggerFromPrivateProfile_withoutWorkProfile() throws RemoteException {
-        mSetFlagsRule.enableFlags(android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE,
-                android.multiuser.Flags.FLAG_ENABLE_PRIVATE_SPACE_FEATURES);
         markPrivateProfileUserAvailable();
         Intent sendIntent = createSendImageIntent();
         List<ResolvedComponentInfo> privateResolvedComponentInfos =
@@ -1213,8 +1211,6 @@ public class ResolverActivityTest {
 
     @Test
     public void testTriggerFromPrivateProfile_withWorkProfilePresent(){
-        mSetFlagsRule.enableFlags(android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE,
-                android.multiuser.Flags.FLAG_ENABLE_PRIVATE_SPACE_FEATURES);
         ResolverActivity.ENABLE_TABBED_VIEW = false;
         markPrivateProfileUserAvailable();
         markWorkProfileUserAvailable();
@@ -1235,9 +1231,8 @@ public class ResolverActivityTest {
 
     @Test
     public void testPrivateProfile_triggerFromPrimaryUser_withWorkProfilePresent(){
-        mSetFlagsRule.enableFlags(android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE,
-                android.multiuser.Flags.FLAG_ALLOW_RESOLVER_SHEET_FOR_PRIVATE_SPACE,
-                android.multiuser.Flags.FLAG_ENABLE_PRIVATE_SPACE_FEATURES);
+        mSetFlagsRule.enableFlags(
+            android.multiuser.Flags.FLAG_ALLOW_RESOLVER_SHEET_FOR_PRIVATE_SPACE);
         markPrivateProfileUserAvailable();
         markWorkProfileUserAvailable();
         Intent sendIntent = createSendImageIntent();
@@ -1259,9 +1254,8 @@ public class ResolverActivityTest {
 
     @Test
     public void testPrivateProfile_triggerFromWorkProfile(){
-        mSetFlagsRule.enableFlags(android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE,
-                android.multiuser.Flags.FLAG_ALLOW_RESOLVER_SHEET_FOR_PRIVATE_SPACE,
-                android.multiuser.Flags.FLAG_ENABLE_PRIVATE_SPACE_FEATURES);
+        mSetFlagsRule.enableFlags(
+                android.multiuser.Flags.FLAG_ALLOW_RESOLVER_SHEET_FOR_PRIVATE_SPACE);
         markPrivateProfileUserAvailable();
         markWorkProfileUserAvailable();
         Intent sendIntent = createSendImageIntent();
@@ -1285,9 +1279,8 @@ public class ResolverActivityTest {
 
     @Test
     public void testTriggerFromMainProfile_inSingleUserMode_withWorkProfilePresent() {
-        mSetFlagsRule.enableFlags(android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE,
-                android.multiuser.Flags.FLAG_ALLOW_RESOLVER_SHEET_FOR_PRIVATE_SPACE,
-                android.multiuser.Flags.FLAG_ENABLE_PRIVATE_SPACE_FEATURES);
+        mSetFlagsRule.enableFlags(
+                android.multiuser.Flags.FLAG_ALLOW_RESOLVER_SHEET_FOR_PRIVATE_SPACE);
         markWorkProfileUserAvailable();
         setTabOwnerUserHandleForLaunch(PERSONAL_USER_HANDLE);
         Intent sendIntent = createSendImageIntent();
@@ -1309,9 +1302,8 @@ public class ResolverActivityTest {
 
     @Test
     public void testTriggerFromWorkProfile_inSingleUserMode() {
-        mSetFlagsRule.enableFlags(android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE,
-                android.multiuser.Flags.FLAG_ALLOW_RESOLVER_SHEET_FOR_PRIVATE_SPACE,
-                android.multiuser.Flags.FLAG_ENABLE_PRIVATE_SPACE_FEATURES);
+        mSetFlagsRule.enableFlags(
+                android.multiuser.Flags.FLAG_ALLOW_RESOLVER_SHEET_FOR_PRIVATE_SPACE);
         markWorkProfileUserAvailable();
         setTabOwnerUserHandleForLaunch(sOverrides.workProfileUserHandle);
         Intent sendIntent = createSendImageIntent();
@@ -1328,6 +1320,83 @@ public class ResolverActivityTest {
             assertEquals(resolvedInfo.getResolveInfoAt(0).userHandle,
                     sOverrides.workProfileUserHandle);
         }
+    }
+
+    @Test
+    public void testAutoLaunchDisabled_noAutoLaunch() throws Exception {
+        mSetFlagsRule.enableFlags(
+                android.service.chooser.Flags.FLAG_RESOLVER_RESPECT_AUTO_LAUNCH_SINGLE_CHOICE);
+        Intent sendIntent = createSendImageIntent();
+        sendIntent.putExtra(Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE, false);
+        List<ResolvedComponentInfo> resolvedComponentInfos = createResolvedComponentsForTest(1,
+                PERSONAL_USER_HANDLE);
+
+        when(sOverrides.resolverListController.getResolversForIntent(Mockito.anyBoolean(),
+                Mockito.anyBoolean(),
+                Mockito.anyBoolean(),
+                Mockito.isA(List.class))).thenReturn(resolvedComponentInfos);
+
+        ResolveInfo[] chosen = new ResolveInfo[1];
+        sOverrides.onSafelyStartInternalCallback = result -> {
+            chosen[0] = result.first.getResolveInfo();
+            return true;
+        };
+
+        mActivityRule.launchActivity(sendIntent);
+        waitForIdle();
+
+        // Should NOT auto-launch
+        assertThat(chosen[0], is(org.hamcrest.CoreMatchers.nullValue()));
+    }
+
+    @Test
+    public void testAutoLaunchDisabled_preselectPreferred() throws Exception {
+        mSetFlagsRule.enableFlags(
+                android.service.chooser.Flags.FLAG_RESOLVER_RESPECT_AUTO_LAUNCH_SINGLE_CHOICE);
+        Intent sendIntent = createSendImageIntent();
+        sendIntent.putExtra(Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE, false);
+        List<ResolvedComponentInfo> resolvedComponentInfos = createResolvedComponentsForTest(2,
+                PERSONAL_USER_HANDLE);
+        // Set the second one as preferred
+        resolvedComponentInfos.get(1).setPreferredActivity(true);
+
+        when(sOverrides.resolverListController.getResolversForIntent(Mockito.anyBoolean(),
+                Mockito.anyBoolean(),
+                Mockito.anyBoolean(),
+                Mockito.isA(List.class))).thenReturn(resolvedComponentInfos);
+
+        mActivityRule.launchActivity(sendIntent);
+        waitForIdle();
+
+        // The "Once" button should be enabled because an item is pre-selected
+        onView(withId(R.id.button_once)).check(matches(isEnabled()));
+    }
+
+    @Test
+    public void testAutoLaunchDisabled_preselectPreferred_withWorkTab()
+            throws Exception {
+        mSetFlagsRule.enableFlags(
+                android.service.chooser.Flags.FLAG_RESOLVER_RESPECT_AUTO_LAUNCH_SINGLE_CHOICE);
+        ResolverActivity.ENABLE_TABBED_VIEW = true;
+        markWorkProfileUserAvailable();
+
+        Intent sendIntent = createSendImageIntent();
+        sendIntent.putExtra(Intent.EXTRA_AUTO_LAUNCH_SINGLE_CHOICE, false);
+
+        List<ResolvedComponentInfo> personalResolvedComponentInfos =
+                createResolvedComponentsForTest(2, PERSONAL_USER_HANDLE);
+        personalResolvedComponentInfos.get(1).setPreferredActivity(true);
+
+        List<ResolvedComponentInfo> workResolvedComponentInfos = createResolvedComponentsForTest(4,
+                sOverrides.workProfileUserHandle);
+
+        setupResolverControllers(personalResolvedComponentInfos, workResolvedComponentInfos);
+
+        mActivityRule.launchActivity(sendIntent);
+        waitForIdle();
+
+        // The "Once" button should be enabled because an item is pre-selected in the active tab
+        onView(withId(R.id.button_once)).check(matches(isEnabled()));
     }
 
     private Intent createSendImageIntent() {

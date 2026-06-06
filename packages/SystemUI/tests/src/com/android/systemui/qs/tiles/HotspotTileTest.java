@@ -16,18 +16,20 @@
 
 package com.android.systemui.qs.tiles;
 
-import static android.platform.test.flag.junit.FlagsParameterization.allCombinationsOf;
-
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.os.Handler;
-import android.platform.test.flag.junit.FlagsParameterization;
+import android.os.UserManager;
 import android.service.quicksettings.Tile;
 import android.testing.TestableLooper;
 
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
@@ -40,8 +42,6 @@ import com.android.systemui.plugins.qs.QSTile;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
 import com.android.systemui.qs.QsEventLogger;
-import com.android.systemui.qs.flags.QSComposeFragment;
-import com.android.systemui.qs.flags.QsInCompose;
 import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tileimpl.QSTileImpl;
 import com.android.systemui.res.R;
@@ -53,25 +53,17 @@ import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.MockitoSession;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
-import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
-import platform.test.runner.parameterized.Parameters;
-
-import java.util.List;
-
-@RunWith(ParameterizedAndroidJunit4.class)
+@RunWith(AndroidJUnit4.class)
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @SmallTest
 public class HotspotTileTest extends SysuiTestCase {
-
-    @Parameters(name = "{0}")
-    public static List<FlagsParameterization> getParams() {
-        return allCombinationsOf(QSComposeFragment.FLAG_NAME);
-    }
 
     @Rule
     public MockitoRule mRule = MockitoJUnit.rule();
@@ -83,21 +75,25 @@ public class HotspotTileTest extends SysuiTestCase {
     private DataSaverController mDataSaverController;
     @Mock
     private QsEventLogger mUiEventLogger;
+    @Mock
+    private UserManager mUserManager;
+    @Mock
+    private ActivityStarter mActivityStarter;
+    @Captor
+    private ArgumentCaptor<Runnable> mRunnableCaptor;
+
+    private static final int USER_ID = 10;
 
     private TestableLooper mTestableLooper;
     private HotspotTile mTile;
     private QSTile.BooleanState mState = new QSTile.BooleanState();
-
-    public HotspotTileTest(FlagsParameterization flags) {
-        super();
-        mSetFlagsRule.setFlagsParameterization(flags);
-    }
 
     @Before
     public void setUp() throws Exception {
         mTestableLooper = TestableLooper.get(this);
         when(mHost.getContext()).thenReturn(mContext);
         when(mHost.getUserContext()).thenReturn(mContext);
+        when(mHost.getUserId()).thenReturn(USER_ID);
         when(mDataSaverController.isDataSaverEnabled()).thenReturn(false);
 
         mTile = new HotspotTile(
@@ -108,13 +104,15 @@ public class HotspotTileTest extends SysuiTestCase {
                 new FalsingManagerFake(),
                 mock(MetricsLogger.class),
                 mock(StatusBarStateController.class),
-                mock(ActivityStarter.class),
+                mActivityStarter,
                 mock(QSLogger.class),
                 mHotspotController,
-                mDataSaverController
+                mDataSaverController,
+                mUserManager
         );
 
         mTile.initialize();
+        mTile.setTileSpec(HotspotTile.TILE_SPEC);
         mTestableLooper.processAllMessages();
     }
 
@@ -190,11 +188,30 @@ public class HotspotTileTest extends SysuiTestCase {
                 .isEqualTo(createExpectedIcon(R.drawable.qs_hotspot_icon_on));
     }
 
+    @Test
+    public void handleClick_userLocked_showsKeyguard() {
+        mTile.getState().value = false;
+        when(mUserManager.isUserUnlockingOrUnlocked(USER_ID)).thenReturn(false);
+
+        mTile.handleClick(null);
+        verify(mActivityStarter).postQSRunnableDismissingKeyguard(mRunnableCaptor.capture());
+        verify(mHotspotController, never()).setHotspotEnabled(any(Boolean.class));
+
+        mRunnableCaptor.getValue().run();
+        verify(mHotspotController).setHotspotEnabled(true);
+    }
+
     private QSTile.Icon createExpectedIcon(int resId) {
-        if (QsInCompose.isEnabled()) {
-            return new QSTileImpl.DrawableIconWithRes(mContext.getDrawable(resId), resId);
-        } else {
-            return QSTileImpl.ResourceIcon.get(resId);
-        }
+        return new QSTileImpl.DrawableIconWithRes(mContext.getDrawable(resId), resId);
+    }
+
+    @Test
+    public void handleClick_userUnlocked_enablesHotspotDirectly() {
+        mTile.getState().value = false;
+        when(mUserManager.isUserUnlockingOrUnlocked(USER_ID)).thenReturn(true);
+
+        mTile.handleClick(null);
+        verify(mActivityStarter, never()).postQSRunnableDismissingKeyguard(any());
+        verify(mHotspotController).setHotspotEnabled(true);
     }
 }

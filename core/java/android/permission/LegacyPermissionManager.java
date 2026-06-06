@@ -18,6 +18,7 @@ package android.permission;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -36,9 +37,8 @@ import java.util.function.Consumer;
 
 /**
  * System level service for accessing the permission capabilities of the platform, version 2.
- *
- * @hide
  */
+@Hide
 //@SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 @SystemService(Context.LEGACY_PERMISSION_SERVICE)
 public final class LegacyPermissionManager {
@@ -46,9 +46,8 @@ public final class LegacyPermissionManager {
 
     /**
      * Creates a new instance.
-     *
-     * @hide
      */
+    @Hide
     public LegacyPermissionManager() throws ServiceManager.ServiceNotFoundException {
         this(ILegacyPermissionManager.Stub.asInterface(ServiceManager.getServiceOrThrow(
                 "legacy_permission")));
@@ -58,9 +57,8 @@ public final class LegacyPermissionManager {
      * Creates a new instance with the provided instantiation of the ILegacyPermissionManager.
      *
      * @param legacyPermissionManager injectable legacy permission manager service
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public LegacyPermissionManager(@NonNull ILegacyPermissionManager legacyPermissionManager) {
         mLegacyPermissionManager = legacyPermissionManager;
@@ -77,8 +75,8 @@ public final class LegacyPermissionManager {
      * @param uid              the uid of the package to be checked
      * @return {@link PackageManager#PERMISSION_GRANTED} if the package is allowed identifier
      * access, {@link PackageManager#PERMISSION_DENIED} otherwise
-     * @hide
      */
+    @Hide
     //@SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public int checkDeviceIdentifierAccess(@Nullable String packageName, @Nullable String message,
             @Nullable String callingFeatureId, int pid, int uid) {
@@ -108,8 +106,8 @@ public final class LegacyPermissionManager {
      *     <li>{@link PackageManager#PERMISSION_DENIED} if the package does not have phone number
      *     access</li>
      * </ul>
-     * @hide
      */
+    @Hide
     public int checkPhoneNumberAccess(@Nullable String packageName, @Nullable String message,
             @Nullable String callingFeatureId, int pid, int uid) {
         try {
@@ -126,8 +124,8 @@ public final class LegacyPermissionManager {
      * @param user The user handle
      * @param executor The executor for the callback
      * @param callback The callback provided by caller to be notified when grant completes
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.GRANT_RUNTIME_PERMISSIONS_TO_TELEPHONY_DEFAULTS)
     public void grantDefaultPermissionsToLuiApp(
             @NonNull String packageName, @NonNull UserHandle user,
@@ -147,8 +145,8 @@ public final class LegacyPermissionManager {
      * @param user The user handle
      * @param executor The executor for the callback
      * @param callback The callback provided by caller to be notified when grant completes
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.GRANT_RUNTIME_PERMISSIONS_TO_TELEPHONY_DEFAULTS)
     public void revokeDefaultPermissionsFromLuiApps(
             @NonNull String[] packageNames, @NonNull UserHandle user,
@@ -168,8 +166,8 @@ public final class LegacyPermissionManager {
      * @param user The user handle
      * @param executor The executor for the callback
      * @param callback The callback provided by caller to be notified when grant completes
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.GRANT_RUNTIME_PERMISSIONS_TO_TELEPHONY_DEFAULTS)
     public void grantDefaultPermissionsToEnabledImsServices(
             @NonNull String[] packageNames, @NonNull UserHandle user,
@@ -189,8 +187,8 @@ public final class LegacyPermissionManager {
      * @param user The user handle
      * @param executor The executor for the callback
      * @param callback The callback provided by caller to be notified when grant completes
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.GRANT_RUNTIME_PERMISSIONS_TO_TELEPHONY_DEFAULTS)
     public void grantDefaultPermissionsToEnabledTelephonyDataServices(
             @NonNull String[] packageNames, @NonNull UserHandle user,
@@ -210,8 +208,8 @@ public final class LegacyPermissionManager {
      * @param user The user handle
      * @param executor The executor for the callback
      * @param callback The callback provided by caller to be notified when revoke completes
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.GRANT_RUNTIME_PERMISSIONS_TO_TELEPHONY_DEFAULTS)
     public void revokeDefaultPermissionsFromDisabledTelephonyDataServices(
             @NonNull String[] packageNames, @NonNull UserHandle user,
@@ -231,8 +229,8 @@ public final class LegacyPermissionManager {
      * @param user The user handle
      * @param executor The executor for the callback
      * @param callback The callback provided by caller to be notified when grant completes
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.GRANT_RUNTIME_PERMISSIONS_TO_TELEPHONY_DEFAULTS)
     public void grantDefaultPermissionsToEnabledCarrierApps(@NonNull String[] packageNames,
             @NonNull UserHandle user, @NonNull @CallbackExecutor Executor executor,
@@ -250,8 +248,8 @@ public final class LegacyPermissionManager {
      * Grant permissions to a newly set Carrier Services app.
      * @param packageName The newly set Carrier Services app
      * @param userId The user for which to grant the permissions.
-     * @hide
      */
+    @Hide
     public void grantDefaultPermissionsToCarrierServiceApp(@NonNull String packageName,
             @UserIdInt int userId) {
         try {

@@ -53,6 +53,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowLooper;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,7 +88,7 @@ public class LocalBluetoothProfileManagerTest {
     public void setUp() {
         MockitoAnnotations.initMocks(this);
         mContext = spy(RuntimeEnvironment.application);
-        mLocalBluetoothAdapter = LocalBluetoothAdapter.getInstance();
+        mLocalBluetoothAdapter = LocalBluetoothAdapter.getInstance(mContext);
         mEventManager =
                 spy(
                         new BluetoothEventManager(
@@ -103,6 +104,7 @@ public class LocalBluetoothProfileManagerTest {
         mProfileManager =
                 new LocalBluetoothProfileManager(
                         mContext, mLocalBluetoothAdapter, mDeviceManager, mEventManager);
+        when(mBtManager.getProfileManager()).thenReturn(mProfileManager);
     }
 
     /**
@@ -180,6 +182,7 @@ public class LocalBluetoothProfileManagerTest {
         mIntent.putExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_CONNECTED);
 
         mContext.sendBroadcast(mIntent);
+        ShadowLooper.shadowMainLooper().idle();
 
         verify(mEventManager).dispatchProfileConnectionStateChanged(
                 mCachedBluetoothDevice, BluetoothProfile.STATE_CONNECTED, BluetoothProfile.A2DP);
@@ -201,6 +204,7 @@ public class LocalBluetoothProfileManagerTest {
         mIntent.putExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_CONNECTED);
 
         mContext.sendBroadcast(mIntent);
+        ShadowLooper.shadowMainLooper().idle();
 
         verify(mEventManager).dispatchProfileConnectionStateChanged(mCachedBluetoothDevice,
                 BluetoothProfile.STATE_CONNECTED, BluetoothProfile.HEADSET);
@@ -224,6 +228,7 @@ public class LocalBluetoothProfileManagerTest {
         mIntent.putExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_CONNECTED);
 
         mContext.sendBroadcast(mIntent);
+        ShadowLooper.shadowMainLooper().idle();
 
         verify(mDeviceManager).onProfileConnectionStateChangedIfProcessed(mCachedBluetoothDevice,
                 BluetoothProfile.STATE_CONNECTED, BluetoothProfile.HEARING_AID);
@@ -246,6 +251,7 @@ public class LocalBluetoothProfileManagerTest {
         mIntent.putExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_CONNECTED);
 
         mContext.sendBroadcast(mIntent);
+        ShadowLooper.shadowMainLooper().idle();
 
         verify(mDeviceManager).syncDeviceWithinHearingAidSetIfNeeded(mCachedBluetoothDevice,
                 BluetoothProfile.STATE_CONNECTED, BluetoothProfile.HAP_CLIENT);
@@ -267,6 +273,7 @@ public class LocalBluetoothProfileManagerTest {
         mIntent.putExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_CONNECTED);
 
         mContext.sendBroadcast(mIntent);
+        ShadowLooper.shadowMainLooper().idle();
 
         verify(mEventManager).dispatchProfileConnectionStateChanged(
                 any(CachedBluetoothDevice.class), anyInt(), anyInt());
@@ -288,6 +295,7 @@ public class LocalBluetoothProfileManagerTest {
         mIntent.putExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_CONNECTED);
 
         mContext.sendBroadcast(mIntent);
+        ShadowLooper.shadowMainLooper().idle();
 
         verify(mCachedBluetoothDevice, never()).refresh();
     }
@@ -308,6 +316,7 @@ public class LocalBluetoothProfileManagerTest {
         mIntent.putExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_CONNECTED);
 
         mContext.sendBroadcast(mIntent);
+        ShadowLooper.shadowMainLooper().idle();
 
         verify(mCachedBluetoothDevice).refresh();
     }
@@ -326,6 +335,7 @@ public class LocalBluetoothProfileManagerTest {
         mIntent.putExtra(BluetoothProfile.EXTRA_STATE, BluetoothProfile.STATE_CONNECTED);
 
         mContext.sendBroadcast(mIntent);
+        ShadowLooper.shadowMainLooper().idle();
 
         verify(mDeviceManager).notifyHearingDevicesConnectionStatusChangedIfNeeded(
                 mCachedBluetoothDevice);

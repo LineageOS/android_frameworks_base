@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.media.AudioAttributes;
@@ -28,9 +29,9 @@ import java.util.NoSuchElementException;
 /**
  * An ExternalVibration represents an on-going vibration being controlled by something other than
  * the core vibrator service.
- *
- * @hide
  */
+@Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ExternalVibration implements Parcelable {
     private static final String TAG = "ExternalVibration";
     private int mUid;
@@ -52,9 +53,8 @@ public class ExternalVibration implements Parcelable {
     /**
      * Full constructor, but exposed to construct the ExternalVibration with an explicit binder
      * token (for mocks).
-     *
-     * @hide
      */
+    @Hide
     public ExternalVibration(int uid, @NonNull String pkg, @NonNull AudioAttributes attrs,
             @NonNull IExternalVibrationController controller, @NonNull IBinder token) {
         mUid = uid;

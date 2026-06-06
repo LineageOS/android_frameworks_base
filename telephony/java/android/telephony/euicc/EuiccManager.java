@@ -17,6 +17,7 @@ package android.telephony.euicc;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -98,8 +99,6 @@ public class EuiccManager {
      *
      * <p>The activity will immediately finish with {@link android.app.Activity#RESULT_CANCELED} if
      * {@link #isEnabled} is false.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -118,8 +117,6 @@ public class EuiccManager {
      *
      * <p>The activity will immediately finish with {@link android.app.Activity#RESULT_CANCELED} if
      * {@link #isEnabled} is false.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -134,8 +131,6 @@ public class EuiccManager {
      *
      * <p class="note">This is a protected intent that can only be sent
      * by the system.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -160,8 +155,6 @@ public class EuiccManager {
      *
      * <p>The activity will immediately finish with {@link android.app.Activity#RESULT_CANCELED} if
      * {@link #isEnabled} is false.
-     *
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
@@ -170,8 +163,8 @@ public class EuiccManager {
 
     /**
      * Intent action to handle a resolvable error.
-     * @hide
      */
+    @Hide
     public static final String ACTION_RESOLVE_ERROR =
             "android.telephony.euicc.action.RESOLVE_ERROR";
 
@@ -192,8 +185,6 @@ public class EuiccManager {
      *
      * <p>The launched activity will immediately finish with
      * {@link android.app.Activity#RESULT_CANCELED} if {@link #isEnabled} is false.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_TOGGLE_SUBSCRIPTION_PRIVILEGED =
@@ -215,8 +206,6 @@ public class EuiccManager {
      *
      * <p>The launched activity will immediately finish with
      * {@link android.app.Activity#RESULT_CANCELED} if {@link #isEnabled} is false.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_DELETE_SUBSCRIPTION_PRIVILEGED =
@@ -240,8 +229,6 @@ public class EuiccManager {
      *
      * <p>The launched activity will immediately finish with
      * {@link android.app.Activity#RESULT_CANCELED} if {@link #isEnabled} is false.
-     *
-     * @hide
      */
     @SystemApi
     public static final String ACTION_RENAME_SUBSCRIPTION_PRIVILEGED =
@@ -294,8 +281,6 @@ public class EuiccManager {
     /**
      * Key for an extra set on the {@link #ACTION_PROVISION_EMBEDDED_SUBSCRIPTION} intent for which
      * kind of activation flow will be evolved. (see {@code EUICC_ACTIVATION_})
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ACTIVATION_TYPE =
@@ -377,7 +362,6 @@ public class EuiccManager {
     /**
      * Key for an extra set on {@link #getDefaultDownloadableSubscriptionList} PendingIntent result
      * callbacks providing the list of available downloadable subscriptions.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_EMBEDDED_SUBSCRIPTION_DOWNLOADABLE_SUBSCRIPTIONS =
@@ -386,24 +370,24 @@ public class EuiccManager {
     /**
      * Key for an extra set on {@link PendingIntent} result callbacks providing the resolution
      * pending intent for {@link #EMBEDDED_SUBSCRIPTION_RESULT_RESOLVABLE_ERROR}s.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_INTENT =
             "android.telephony.euicc.extra.EMBEDDED_SUBSCRIPTION_RESOLUTION_INTENT";
 
     /**
      * Key for an extra set on the {@link #EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_INTENT} intent
      * containing the EuiccService action to launch for resolution.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_ACTION =
             "android.telephony.euicc.extra.EMBEDDED_SUBSCRIPTION_RESOLUTION_ACTION";
 
     /**
      * Key for an extra set on the {@link #EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_INTENT} intent
      * providing the callback to execute after resolution is completed.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_EMBEDDED_SUBSCRIPTION_RESOLUTION_CALLBACK_INTENT =
             "android.telephony.euicc.extra.EMBEDDED_SUBSCRIPTION_RESOLUTION_CALLBACK_INTENT";
 
@@ -413,7 +397,6 @@ public class EuiccManager {
      * set, eSIM provisioning flow may be skipped and the corresponding carrier's app will be
      * notified. Otherwise, eSIM provisioning flow will be started when
      * {@link #ACTION_PROVISION_EMBEDDED_SUBSCRIPTION} has been received.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_FORCE_PROVISION =
@@ -425,8 +408,6 @@ public class EuiccManager {
      * {@link #ACTION_RENAME_SUBSCRIPTION_PRIVILEGED} providing the ID of the targeted subscription.
      *
      * <p>Expected type of the extra data: int
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_SUBSCRIPTION_ID =
@@ -437,8 +418,6 @@ public class EuiccManager {
      * value of whether to enable or disable the targeted subscription.
      *
      * <p>Expected type of the extra data: boolean
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_ENABLE_SUBSCRIPTION =
@@ -449,8 +428,6 @@ public class EuiccManager {
      * nickname for the targeted subscription.
      *
      * <p>Expected type of the extra data: String
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_SUBSCRIPTION_NICKNAME =
@@ -465,8 +442,6 @@ public class EuiccManager {
      * subscription that will be disabled is the "from" subscription.
      *
      * <p>Expected type of the extra data: int
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_FROM_SUBSCRIPTION_ID =
@@ -477,8 +452,6 @@ public class EuiccManager {
      * providing the physical slot ID of the target slot.
      *
      * <p>Expected type of the extra data: int
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PHYSICAL_SLOT_ID =
@@ -503,9 +476,8 @@ public class EuiccManager {
     /**
      * Euicc activation type which will be included in {@link #EXTRA_ACTIVATION_TYPE} and used to
      * decide which kind of activation flow should be lauched.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"EUICC_ACTIVATION_"}, value = {
             EUICC_ACTIVATION_TYPE_DEFAULT,
@@ -520,8 +492,6 @@ public class EuiccManager {
     /**
      * The default euicc activation type which includes checking server side and downloading the
      * profile based on carrier's download configuration.
-     *
-     * @hide
      */
     @SystemApi
     public static final int EUICC_ACTIVATION_TYPE_DEFAULT = 1;
@@ -529,8 +499,6 @@ public class EuiccManager {
     /**
      * The euicc activation type used when the default download process failed. LPA will start the
      * backup flow and try to download the profile for the carrier.
-     *
-     * @hide
      */
     @SystemApi
     public static final int EUICC_ACTIVATION_TYPE_BACKUP = 2;
@@ -540,8 +508,6 @@ public class EuiccManager {
      * activation flow and if it's failed, the name of the carrier selected will be recorded. After
      * the future device pairing, LPA will contact this carrier to transfer it from the other device
      * to this device.
-     *
-     * @hide
      */
     @SystemApi
     public static final int EUICC_ACTIVATION_TYPE_TRANSFER = 3;
@@ -549,8 +515,6 @@ public class EuiccManager {
     /**
      * The activation flow of eSIM requiring user account will be started. This can only be used
      * when there is user account signed in. Otherwise, the flow will be failed.
-     *
-     * @hide
      */
     @SystemApi
     public static final int EUICC_ACTIVATION_TYPE_ACCOUNT_REQUIRED = 4;
@@ -558,9 +522,8 @@ public class EuiccManager {
     /**
      * The activation flow of eSIM transfer to block the transfer process before B&R flow.
      * This is needed to avoid connection overlapping between eSIM connection B&R connection.
-     *
-     * @hide
      */
+    @Hide
      // TODO(b/329212614): add system api annotation during the allowed api timeline.
      public static final int EUICC_ACTIVATION_TYPE_TRANSFER_FINAL_HOLD = 5;
 
@@ -582,35 +545,30 @@ public class EuiccManager {
     /**
      * An OTA is in progress. During this time, the eUICC is not available and the user may lose
      * network access.
-     * @hide
      */
     @SystemApi
     public static final int EUICC_OTA_IN_PROGRESS = 1;
 
     /**
      * The OTA update failed.
-     * @hide
      */
     @SystemApi
     public static final int EUICC_OTA_FAILED = 2;
 
     /**
      * The OTA update finished successfully.
-     * @hide
      */
     @SystemApi
     public static final int EUICC_OTA_SUCCEEDED = 3;
 
     /**
      * The OTA update not needed since current eUICC OS is latest.
-     * @hide
      */
     @SystemApi
     public static final int EUICC_OTA_NOT_NEEDED = 4;
 
     /**
      * The OTA status is unavailable since eUICC service is unavailable.
-     * @hide
      */
     @SystemApi
     public static final int EUICC_OTA_STATUS_UNAVAILABLE = 5;
@@ -618,9 +576,8 @@ public class EuiccManager {
     /**
      * List of OperationCode corresponding to {@link #EXTRA_EMBEDDED_SUBSCRIPTION_DETAILED_CODE}'s
      * value, an integer. @see #EXTRA_EMBEDDED_SUBSCRIPTION_DETAILED_CODE for details
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"OPERATION_"}, value = {
             OPERATION_SYSTEM,
@@ -733,8 +690,8 @@ public class EuiccManager {
     /**
      * List of ErrorCode corresponding to {@link #EXTRA_EMBEDDED_SUBSCRIPTION_DETAILED_CODE}
      * @see #EXTRA_EMBEDDED_SUBSCRIPTION_DETAILED_CODE for details
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"ERROR_"}, value = {
             ERROR_CARRIER_LOCKED,
@@ -881,8 +838,8 @@ public class EuiccManager {
     /**
      * Apps targeting on Android T and beyond will get exception whenever switchToSubscription
      * without portIndex is called for disable subscription.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long SWITCH_WITHOUT_PORT_INDEX_EXCEPTION_ON_DISABLE = 218393363L;
@@ -893,8 +850,8 @@ public class EuiccManager {
      * switchToSubscription or download API without specifying the port index, we should
      * keep the existing behaviour by always use port index 0 even the device itself has MEP eUICC,
      * this is for carrier app's backward compatibility.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long SHOULD_RESOLVE_PORT_INDEX_FOR_APPS = 224562872L;
@@ -903,8 +860,8 @@ public class EuiccManager {
      * Starting with Android U, a port is available if it is active without an enabled profile
      * on it or calling app can activate a new profile on the selected port without any user
      * interaction.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     public static final long INACTIVE_PORT_AVAILABILITY_CHECK = 240273417L;
@@ -912,13 +869,13 @@ public class EuiccManager {
     private final Context mContext;
     private int mCardId;
 
-    /** @hide */
+    @Hide
     public EuiccManager(Context context) {
         mContext = context;
         mCardId = getCardIdForDefaultEuicc();
     }
 
-    /** @hide */
+    @Hide
     private EuiccManager(Context context, int cardId) {
         mContext = context;
         mCardId = cardId;
@@ -1016,7 +973,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS)
@@ -1148,7 +1104,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS)
@@ -1187,7 +1142,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS)
@@ -1221,7 +1175,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS)
@@ -1480,7 +1433,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS)
@@ -1508,7 +1460,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS)
@@ -1541,8 +1492,8 @@ public class EuiccManager {
      * permission. This is for internal system use only.
      *
      * @param callbackIntent a PendingIntent to launch when the operation completes.
-     * @hide
      */
+    @Hide
     public void retainSubscriptionsForFactoryReset(PendingIntent callbackIntent) {
         if (!isEnabled()) {
             sendUnavailableError(callbackIntent);
@@ -1568,7 +1519,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS)
@@ -1599,7 +1549,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS)
@@ -1627,7 +1576,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS)
@@ -1653,7 +1601,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS)
@@ -1687,7 +1634,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.WRITE_EMBEDDED_SUBSCRIPTIONS)
@@ -1782,7 +1728,6 @@ public class EuiccManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
      * @throws IllegalStateException if this method is called when {@link #isEnabled} is false.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_PSIM_TO_ESIM_CONVERSION)
     @SystemApi
@@ -1808,7 +1753,6 @@ public class EuiccManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_EUICC}.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_SUPPORT_PSIM_TO_ESIM_CONVERSION)
     @SystemApi

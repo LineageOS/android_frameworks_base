@@ -14,7 +14,6 @@
  * limitations under the License.
  */
 
-#include <MimeType.h>
 #include <SkAlphaType.h>
 #include <SkAndroidCodec.h>
 #include <SkCodec.h>
@@ -39,6 +38,7 @@
 #include <sys/types.h>
 #include <unistd.h>
 #include <utils/Color.h>
+#include <utils/MimeType.h>
 #include <utils/StatsUtils.h>
 
 #include <limits>
@@ -68,7 +68,7 @@ int ResultToErrorCode(SkCodec::Result result) {
             return ANDROID_IMAGE_DECODER_SUCCESS;
         case SkCodec::kInvalidScale:
             return ANDROID_IMAGE_DECODER_INVALID_SCALE;
-        case SkCodec::kInternalError:
+        default:
             return ANDROID_IMAGE_DECODER_INTERNAL_ERROR;
     }
 }
@@ -216,6 +216,8 @@ static SkColorType getColorType(uint32_t format) {
             return kBGRA_8888_SkColorType;
         case ANDROID_BITMAP_FORMAT_BGRA_1010102:
             return kBGRA_1010102_SkColorType;
+        case ANDROID_BITMAP_FORMAT_BGRX_1010102:
+            return kBGR_101010x_SkColorType;
         default:
             return kUnknown_SkColorType;
     }
@@ -278,7 +280,7 @@ const char* AImageDecoderHeaderInfo_getMimeType(const AImageDecoderHeaderInfo* i
     if (!info) {
         return nullptr;
     }
-    return getMimeType(toDecoder(info)->mCodec->getEncodedFormat());
+    return android::getMimeType(toDecoder(info)->mCodec->getEncodedFormat());
 }
 
 int32_t AImageDecoderHeaderInfo_getDataSpace(const AImageDecoderHeaderInfo* info) {

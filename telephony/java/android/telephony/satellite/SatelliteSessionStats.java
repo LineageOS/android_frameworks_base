@@ -16,6 +16,7 @@
 
 package android.telephony.satellite;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -27,9 +28,8 @@ import java.util.Objects;
 
 /**
  * SatelliteSessionStats is used to represent the usage stats of the satellite service.
- *
- * @hide
  */
+@Hide
 public final class SatelliteSessionStats implements Parcelable {
     private int mCountOfSuccessfulUserMessages;
     private int mCountOfUnsuccessfulUserMessages;
@@ -361,7 +361,7 @@ public final class SatelliteSessionStats implements Parcelable {
         for (int i = 0; i < size; i++) {
             Integer key = in.readInt();
             SatelliteSessionStats value = in.readParcelable(
-                    SatelliteSessionStats.class.getClassLoader());
+                    SatelliteSessionStats.class.getClassLoader(), SatelliteSessionStats.class);
             datagramStats.put(key, value);
         }
     }

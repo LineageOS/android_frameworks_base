@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -24,8 +25,8 @@ import android.os.Parcelable;
 /**
  * Class for handling the additional arguments to some keystore binder calls.
  * This must be kept in sync with the deserialization code in system/security/keystore.
- * @hide
  */
+@Hide
 public class KeystoreArguments implements Parcelable {
     public byte[][] args;
 

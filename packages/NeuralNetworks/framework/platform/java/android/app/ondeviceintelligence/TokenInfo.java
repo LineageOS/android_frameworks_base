@@ -25,8 +25,6 @@ import android.os.PersistableBundle;
 /**
  * This class is used to provide a token count response for the
  * {@link OnDeviceIntelligenceManager#requestTokenInfo} outcome receiver.
- *
- * @hide
  */
 @SystemApi
 public final class TokenInfo implements Parcelable {

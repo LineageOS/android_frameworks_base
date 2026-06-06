@@ -316,4 +316,50 @@ TEST_F(ArchiveTest, ZipFileTimeZoneEastOfUTC) {
   VerifyZipFileTimestamps(output_path);
 }
 
+TEST_F(ArchiveTest, ZipFileWriteRawEntrySuccess) {
+  std::string output_path = GetTestPath("output.apk");
+  std::unique_ptr<IArchiveWriter> writer = MakeZipFileWriter(output_path);
+
+  std::vector<uint8_t> raw_payload = {0x01, 0x02, 0x03, 0x04};
+  auto raw_data = std::make_unique<uint8_t[]>(raw_payload.size());
+  std::copy(raw_payload.begin(), raw_payload.end(), raw_data.get());
+
+  auto input = std::make_unique<TestData>(raw_data, raw_payload.size());
+
+  uint16_t method = 8;
+  uint16_t gpbf = 2 | 0x0008;  // High compression with data descriptor flag
+  uint32_t uncompressed_size = 100;
+  uint32_t compressed_size = raw_payload.size();
+  uint32_t crc32 = 0x12345678;
+
+  ::ZipEntry info = {};
+  info.method = method;
+  info.gpbf = gpbf;
+  info.uncompressed_length = uncompressed_size;
+  info.compressed_length = compressed_size;
+  info.crc32 = crc32;
+
+  ASSERT_TRUE(writer->WriteFileRaw("raw_test", &info, input.get()));
+  ASSERT_FALSE(writer->HadError());
+
+  writer.reset();
+
+  std::unique_ptr<io::ZipFileCollection> zip = io::ZipFileCollection::Create(output_path, nullptr);
+  ASSERT_NE(zip, nullptr);
+  io::IFile* file = zip->FindFile("raw_test");
+  ASSERT_NE(file, nullptr);
+
+  auto zip_file = static_cast<io::ZipFile*>(file);
+  const ::ZipEntry* entry = zip_file->GetZipEntry();
+
+  // libziparchive's StartRawEntryWithTime clears the data descriptor flag.
+  uint16_t expected_gpbf = gpbf & ~0x0008;
+
+  EXPECT_EQ(entry->method, method);
+  EXPECT_EQ(entry->gpbf, expected_gpbf);
+  EXPECT_EQ(entry->uncompressed_length, uncompressed_size);
+  EXPECT_EQ(entry->compressed_length, compressed_size);
+  EXPECT_EQ(entry->crc32, crc32);
+}
+
 }  // namespace aapt

@@ -17,6 +17,7 @@
 package com.android.server.selectiontoolbar;
 
 import android.annotation.NonNull;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -35,7 +36,6 @@ import com.android.internal.R;
 import com.android.internal.infra.ServiceConnector;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
-import com.android.server.clipboard.ClipboardManagerInternal;
 import com.android.server.input.InputManagerInternal;
 
 
@@ -46,7 +46,7 @@ public class SelectionToolbarManagerService extends SystemService {
     private final RemoteRenderServiceConnector mRemoteRenderServiceConnector;
 
     private InputManagerInternal mInputManagerInternal;
-    private ClipboardManagerInternal mClipboardManagerInternal;
+    private ClipboardManager mClipboardManager;
 
 
     public SelectionToolbarManagerService(Context context) {
@@ -62,7 +62,7 @@ public class SelectionToolbarManagerService extends SystemService {
     @Override
     public void onStart() {
         mInputManagerInternal = LocalServices.getService(InputManagerInternal.class);
-        mClipboardManagerInternal = LocalServices.getService(ClipboardManagerInternal.class);
+        mClipboardManager = getContext().getSystemService(ClipboardManager.class);
 
         publishBinderService(Context.SELECTION_TOOLBAR_SERVICE, new Stub());
     }
@@ -107,7 +107,7 @@ public class SelectionToolbarManagerService extends SystemService {
 
         @Override
         public void onPasteAction(int uid) {
-            mClipboardManagerInternal.notifyUserAuthorizedClipAccess(uid);
+            mClipboardManager.notifyUserAuthorizedClipAccess(uid);
         }
     }
 

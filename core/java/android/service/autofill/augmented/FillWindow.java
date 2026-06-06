@@ -17,10 +17,11 @@ package android.service.autofill.augmented;
 
 import static android.service.autofill.augmented.AugmentedAutofillService.sDebug;
 import static android.service.autofill.augmented.AugmentedAutofillService.sVerbose;
-import static android.service.autofill.Flags.addAccessibilityTitleForAugmentedAutofillDropdown;
+
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -61,8 +62,6 @@ import java.util.Objects;
  *   <li>Create a {@link FillResponse} with the {@link FillWindow}.
  *   <li>Pass such {@link FillResponse} to {@link FillCallback#onSuccess(FillResponse)}.
  * </ol>
- *
- * @hide
  */
 @SystemApi
 public final class FillWindow implements AutoCloseable {
@@ -142,7 +141,8 @@ public final class FillWindow implements AutoCloseable {
             mFillView.setOnTouchListener(
                     (view, motionEvent) -> {
                         if (motionEvent.getAction() == MotionEvent.ACTION_OUTSIDE) {
-                            if (sVerbose) Log.v(TAG, "Outside touch detected, hiding the window");
+                            if (sVerbose) Log.v(TAG, "Outside touch detected, hiding the "
+                                    + "window");
                             hide();
                         }
                         return false;
@@ -160,7 +160,7 @@ public final class FillWindow implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     void show() {
         // TODO(b/123100712): check if updated first / throw exception
         if (sDebug) Log.d(TAG, "show()");
@@ -185,12 +185,18 @@ public final class FillWindow implements AutoCloseable {
     /**
      * Hides the window.
      *
-     * <p>The window is not destroyed and can be shown again
+     * <p> If window has been destroyed, this method does nothing. If the window is not destroyed,
+     * then it can be shown again
      */
     private void hide() {
         if (sDebug) Log.d(TAG, "hide()");
         synchronized (mLock) {
-            checkNotDestroyedLocked();
+            if (mDestroyed) {
+                if (sDebug) {
+                    Log.d(TAG, "hide(): returning when window has been destroyed");
+                }
+                return;
+            }
             if (mWm == null || mFillView == null) {
                 throw new IllegalStateException("update() not called yet, or already destroyed()");
             }
@@ -210,12 +216,10 @@ public final class FillWindow implements AutoCloseable {
             if (mWm != null && mFillView != null) {
                 try {
                     p.flags |= WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
-                    if (addAccessibilityTitleForAugmentedAutofillDropdown()) {
-                        p.accessibilityTitle =
+                    p.accessibilityTitle =
                             mFillView
                                     .getContext()
                                     .getString(R.string.autofill_picker_accessibility_title);
-                    }
                     if (!mShowing) {
                         mWm.addView(mFillView, p);
                         mShowing = true;
@@ -284,7 +288,7 @@ public final class FillWindow implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void dump(@NonNull String prefix, @NonNull PrintWriter pw) {
         synchronized (this) {
             pw.print(prefix); pw.print("destroyed: "); pw.println(mDestroyed);
@@ -302,7 +306,7 @@ public final class FillWindow implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void close() {
         destroy();

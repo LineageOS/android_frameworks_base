@@ -22,9 +22,15 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.eq;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spy;
+import static com.android.server.am.PhantomProcessList.CGROUP_FD_CACHE_SIZE;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -40,7 +46,9 @@ import android.util.ArraySet;
 import com.android.dx.mockito.inline.extended.StaticMockitoSession;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
+import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
 
 import org.junit.After;
@@ -85,6 +93,7 @@ public class AppChildProcessTest {
 
     @Before
     public void setUp() {
+        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
         mMockitoSession = mockitoSession()
             .spyStatic(Process.class)
@@ -117,6 +126,7 @@ public class AppChildProcessTest {
 
     @After
     public void tearDown() {
+        PlatformCompatCache.resetForTesting();
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         if (mMockitoSession != null) {
             mMockitoSession.finishMocking();
@@ -214,6 +224,55 @@ public class AppChildProcessTest {
         assertEquals(0, set.size());
     }
 
+    @Test
+    public void testCgroupFdLruCache() throws Exception {
+        final int appStartPid = 1000;
+        final int appStartUid = 10000;
+        final String appNamePrefix = "testApp";
+
+        // 1. Fill the cache to its limit.
+        for (int i = 0; i < CGROUP_FD_CACHE_SIZE; i++) {
+            makeAppProcess(appStartPid + i, appStartUid + i, appNamePrefix + i, appNamePrefix + i);
+            mPhantomProcessList.lookForPhantomProcessesLocked(
+                    mAms.mPidsSelfLocked.get(appStartPid + i));
+        }
+
+        // Verify FDs are opened for the first and last apps
+        InputStream in0 = mPhantomInjector.mPathToInput.get(
+                mPhantomProcessList.getCgroupFilePath(appStartUid, appStartPid));
+        InputStream inLast = mPhantomInjector.mPathToInput.get(
+                mPhantomProcessList.getCgroupFilePath(appStartUid + CGROUP_FD_CACHE_SIZE - 1,
+                        appStartPid + CGROUP_FD_CACHE_SIZE - 1));
+        assertNotNull(in0);
+        assertNotNull(inLast);
+
+        // 2. Access the first app again to promote it
+        mPhantomProcessList.lookForPhantomProcessesLocked(mAms.mPidsSelfLocked.get(appStartPid));
+        verify(in0, never()).close();
+
+        // 3. Add one more app to trigger eviction of the least recently used
+        // Since appStartPid was promoted, the oldest should be appStartPid + 1
+        InputStream in1 = mPhantomInjector.mPathToInput.get(
+                mPhantomProcessList.getCgroupFilePath(appStartUid + 1, appStartPid + 1));
+        assertNotNull(in1);
+
+        int newAppPid = appStartPid + CGROUP_FD_CACHE_SIZE;
+        int newAppUid = appStartUid + CGROUP_FD_CACHE_SIZE;
+        makeAppProcess(newAppPid, newAppUid, appNamePrefix + CGROUP_FD_CACHE_SIZE,
+                appNamePrefix + CGROUP_FD_CACHE_SIZE);
+        mPhantomProcessList.lookForPhantomProcessesLocked(mAms.mPidsSelfLocked.get(newAppPid));
+
+        // Verify in1 (the oldest now) is closed, while in0 (promoted) and inLast (still active) are
+        // not closed.
+        verify(in1, atLeastOnce()).close();
+        verify(in0, never()).close();
+        verify(inLast, never()).close();
+
+        // 4. Test explicit removal when app dies
+        mPhantomProcessList.onAppDied(appStartPid);
+        verify(in0, atLeastOnce()).close();
+    }
+
     private void verifyPhantomProcessRecord(PhantomProcessRecord pr,
             String processName, int uid, int pid) {
         assertEquals(processName, pr.mProcessName);
@@ -247,6 +306,11 @@ public class AppChildProcessTest {
         }
 
         @Override
+        public PlatformCompat getPlatformCompat() {
+            return mock(PlatformCompat.class);
+        }
+
+        @Override
         public AppOpsService getAppOpsService(Handler handler) {
             return mAppOpsService;
         }
@@ -265,6 +329,7 @@ public class AppChildProcessTest {
     private class PhantomTestInjector extends PhantomProcessList.Injector {
         ArrayMap<String, InputStream> mPathToInput = new ArrayMap<>();
         ArrayMap<String, StringBuffer> mPathToData = new ArrayMap<>();
+
         ArrayMap<InputStream, StringBuffer> mInputToData = new ArrayMap<>();
         ArrayMap<Integer, String> mPidToName = new ArrayMap<>();
 
@@ -274,8 +339,9 @@ public class AppChildProcessTest {
             if (input != null) {
                 return input;
             }
-            input = new ByteArrayInputStream(new byte[8]); // buf size doesn't matter here
+            input = spy(new ByteArrayInputStream(new byte[8])); // buf size doesn't matter here
             mPathToInput.put(path, input);
+
             StringBuffer sb = mPathToData.get(path);
             if (sb == null) {
                 sb = new StringBuffer();

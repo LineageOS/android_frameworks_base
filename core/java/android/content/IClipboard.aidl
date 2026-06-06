@@ -23,7 +23,7 @@ import android.content.IOnPrimaryClipChangedListener;
 /**
  * Programming interface to the clipboard, which allows copying and pasting
  * between applications.
- * {@hide}
+ * @hide
  */
 interface IClipboard {
     void setPrimaryClip(in ClipData clip, String callingPackage, String attributionTag, int userId,
@@ -54,4 +54,7 @@ interface IClipboard {
     boolean areClipboardAccessNotificationsEnabledForUser(int userId);
 
     void setClipboardAccessNotificationsEnabledForUser(boolean enable, int userId);
+
+    @EnforcePermission("MANAGE_CLIPBOARD_ACCESS_NOTIFICATION")
+    void notifyUserAuthorizedClipAccess(int uid);
 }

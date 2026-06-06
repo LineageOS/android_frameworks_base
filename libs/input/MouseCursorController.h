@@ -53,6 +53,9 @@ public:
     // Set/Unset flag to hide the mouse cursor on the mirrored display
     void setSkipScreenshot(bool skip);
 
+    // Set/Unset flag to hide the mouse cursor on unsecure mirrored displays
+    void setSkipOnUnsecureMirroredDisplay(bool skip);
+
     void updatePointerIcon(PointerIconStyle iconId);
     void setCustomPointerIcon(const SpriteIcon& icon);
     void reloadPointerResources(bool getAdditionalMouseResources);
@@ -96,6 +99,7 @@ private:
         PointerIconStyle resolvedPointerType;
 
         bool skipScreenshot{false};
+        bool skipOnUnsecureMirroredDisplay{false};
         bool animating{false};
 
     } mLocked GUARDED_BY(mLock);

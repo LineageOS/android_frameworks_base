@@ -32,6 +32,7 @@ import static com.android.server.biometrics.BiometricServiceStateProto.STATE_AUT
 import static com.android.server.biometrics.BiometricServiceStateProto.STATE_AUTH_STARTED;
 import static com.android.server.biometrics.BiometricServiceStateProto.STATE_AUTH_STARTED_UI_SHOWING;
 import static com.android.server.biometrics.BiometricServiceStateProto.STATE_ERROR_PENDING_SYSUI;
+import static com.android.server.biometrics.BiometricServiceStateProto.STATE_SHOWING_DEVICE_CREDENTIAL;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -58,7 +59,6 @@ import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricManager.Authenticators;
 import android.hardware.biometrics.BiometricsProtoEnums;
 import android.hardware.biometrics.ComponentInfoInternal;
-import android.hardware.biometrics.Flags;
 import android.hardware.biometrics.IBiometricAuthenticator;
 import android.hardware.biometrics.IBiometricSensorReceiver;
 import android.hardware.biometrics.IBiometricServiceReceiver;
@@ -74,7 +74,6 @@ import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.UserManager;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.security.KeyStoreAuthorization;
@@ -91,6 +90,7 @@ import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.biometrics.log.BiometricContext;
 import com.android.server.biometrics.log.BiometricFrameworkStatsLogger;
 import com.android.server.biometrics.log.OperationContextExt;
+import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -134,6 +134,7 @@ public class AuthSessionTest {
     @Mock private BiometricManager mBiometricManager;
     @Mock private IAuthenticationPolicyService mAuthenticationPolicyService;
     @Mock private Handler mHandler;
+    @Mock private VirtualDeviceManagerInternal mVirtualDeviceManagerInternal;
 
     private Random mRandom;
     private IBinder mToken;
@@ -249,7 +250,6 @@ public class AuthSessionTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_WATCH)
     public void testIdentityCheckAuthSession_startWatchRanging() throws RemoteException {
         setupFace(0 /* id */, false /* confirmationAlwaysRequired */,
                 mock(IBiometricAuthenticator.class));
@@ -271,7 +271,6 @@ public class AuthSessionTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_WATCH)
     public void testIdentityCheckAuthSession_onDialogDismissed_cancelWatchRanging()
             throws RemoteException {
         setupFace(0 /* id */, false /* confirmationAlwaysRequired */,
@@ -294,7 +293,6 @@ public class AuthSessionTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_IDENTITY_CHECK_WATCH)
     public void testIdentityCheckAuthSession_onCancelAuth_cancelWatchRanging()
             throws RemoteException {
         setupFace(0 /* id */, false /* confirmationAlwaysRequired */,
@@ -342,12 +340,12 @@ public class AuthSessionTest {
         for (BiometricSensor sensor : session.mPreAuthInfo.eligibleSensors) {
             assertEquals(BiometricSensor.STATE_CANCELING, sensor.getSensorState());
         }
-        assertEquals(STATE_ERROR_PENDING_SYSUI, session.getState());
+        assertEquals(STATE_SHOWING_DEVICE_CREDENTIAL, session.getState());
 
         // If the sensor is STATE_CANCELING, delayed onAuthenticationRejected() shouldn't change the
         // session state to STATE_AUTH_PAUSED.
         session.onAuthenticationRejected(1);
-        assertEquals(STATE_ERROR_PENDING_SYSUI, session.getState());
+        assertEquals(STATE_SHOWING_DEVICE_CREDENTIAL, session.getState());
     }
 
     @Test
@@ -959,7 +957,6 @@ public class AuthSessionTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_BP_FALLBACK_OPTIONS)
     public void testPause_ignoresCancellationErrorAndDoesNotTerminate() throws Exception {
         setupFace(0 /* id */, false, mock(IBiometricAuthenticator.class));
         final AuthSession session = createAuthSession(mSensors,
@@ -1018,7 +1015,7 @@ public class AuthSessionTest {
         session.onDialogAnimatedIn(true);
         session.onDeviceCredentialPressed();
         assertThat(session.getState()).isEqualTo(
-                BiometricServiceStateProto.STATE_SHOWING_DEVICE_CREDENTIAL);
+                STATE_SHOWING_DEVICE_CREDENTIAL);
 
         session.onResumeAuthentication();
 
@@ -1118,7 +1115,8 @@ public class AuthSessionTest {
                 checkDevicePolicyManager,
                 mContext,
                 mBiometricCameraManager,
-                mUserManager);
+                mUserManager,
+                mVirtualDeviceManagerInternal);
     }
 
     private AuthSession createAuthSession(List<BiometricSensor> sensors,
@@ -1130,7 +1128,7 @@ public class AuthSessionTest {
         final PreAuthInfo preAuthInfo = createPreAuthInfo(sensors, userId, promptInfo,
                 checkDevicePolicyManager);
         final WatchRangingHelper watchRangingHelper = new WatchRangingHelper(requestId,
-                mAuthenticationPolicyManager, mHandler, watchRangingState -> {
+                mAuthenticationPolicyManager, mHandler, (watchRangingState, errorCode) -> {
         });
         return new AuthSession(mContext, mBiometricContext, mStatusBarService, mSysuiReceiver,
                 mKeyStoreAuthorization, mRandom, mClientDeathReceiver, preAuthInfo, mToken,
@@ -1151,7 +1149,7 @@ public class AuthSessionTest {
         final PreAuthInfo preAuthInfo = createPreAuthInfo(sensors, userId, promptInfo,
                 checkDevicePolicyManager);
         final WatchRangingHelper watchRangingHelper = new WatchRangingHelper(requestId,
-                mAuthenticationPolicyManager, mHandler, watchRangingState -> {
+                mAuthenticationPolicyManager, mHandler, (watchRangingState, errorCode) -> {
         });
         return new AuthSession(mContext, mBiometricContext, mStatusBarService, mSysuiReceiver,
                 mKeyStoreAuthorization, mRandom, mClientDeathReceiver, preAuthInfo, mToken,

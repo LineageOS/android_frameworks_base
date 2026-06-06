@@ -22,6 +22,8 @@ import static android.system.OsConstants.SEEK_SET;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.AnyThread;
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -50,6 +52,8 @@ import android.system.Os;
 import android.util.DisplayMetrics;
 import android.util.Size;
 import android.util.TypedValue;
+
+import com.android.graphics.hwui.flags.Flags;
 
 import dalvik.system.CloseGuard;
 
@@ -437,9 +441,8 @@ public final class ImageDecoder implements AutoCloseable {
 
     /**
      * Takes ownership of the AssetInputStream.
-     *
-     * @hide
      */
+    @Hide
     public static class AssetInputStreamSource extends Source {
         public AssetInputStreamSource(@NonNull AssetInputStream ais,
                 @NonNull Resources res, @NonNull TypedValue value) {
@@ -726,11 +729,24 @@ public final class ImageDecoder implements AutoCloseable {
         /**
          *  The encoded data contained an error.
          */
-        public static final int SOURCE_MALFORMED_DATA      = 3;
+        public static final int SOURCE_MALFORMED_DATA = 3;
 
-        /** @hide **/
+        /**
+         * The extraction of the gainmap component of the image failed. If the partially
+         * decoded result is returned by returning true from
+         * {@link OnPartialImageListener#onPartialImage(DecodeException)} there will
+         * still be a complete base image to be viewed. It is thus recommended
+         * to return the partial image and proceed with displaying it. Applications that are
+         * doing this for editing or similar may want to consider warning the user that
+         * data was lost.
+         */
+        @FlaggedApi(Flags.FLAG_IMAGE_DECODER_GAINMAP_FAIL)
+        public static final int GAINMAP_EXTRACTION_FAILED = 4;
+
+        @Hide
         @Retention(SOURCE)
-        @IntDef(value = { SOURCE_EXCEPTION, SOURCE_INCOMPLETE, SOURCE_MALFORMED_DATA },
+        @IntDef(value = { SOURCE_EXCEPTION, SOURCE_INCOMPLETE, SOURCE_MALFORMED_DATA,
+                GAINMAP_EXTRACTION_FAILED },
                 prefix = {"SOURCE_"})
         public @interface Error {};
 
@@ -830,6 +846,11 @@ public final class ImageDecoder implements AutoCloseable {
     private final int     mHeight;
     private final boolean mAnimated;
     private final boolean mIsNinePatch;
+    private final String  mMimeType;
+    private final ColorSpace mDefaultColorSpace;
+
+    @Nullable
+    private final Rect mPadding;
 
     private int        mDesiredWidth;
     private int        mDesiredHeight;
@@ -842,6 +863,7 @@ public final class ImageDecoder implements AutoCloseable {
     private Rect       mCropRect;
     private Rect       mOutPaddingRect;
     private Source     mSource;
+    private long       mAllocationLimit = 536900000; // 0.5GiB
 
     private PostProcessor          mPostProcessor;
     private OnPartialImageListener mOnPartialImageListener;
@@ -860,7 +882,8 @@ public final class ImageDecoder implements AutoCloseable {
      */
     @SuppressWarnings("unused")
     private ImageDecoder(long nativePtr, int width, int height,
-            boolean animated, boolean isNinePatch) {
+            boolean animated, boolean isNinePatch, String mimeType,
+            ColorSpace defaultColorSpace, @Nullable Rect padding) {
         mNativePtr = nativePtr;
         mWidth = width;
         mHeight = height;
@@ -868,6 +891,9 @@ public final class ImageDecoder implements AutoCloseable {
         mDesiredHeight = height;
         mAnimated = animated;
         mIsNinePatch = isNinePatch;
+        mMimeType = mimeType;
+        mDefaultColorSpace = defaultColorSpace;
+        mPadding = padding;
         mCloseGuard.open("close");
     }
 
@@ -966,9 +992,8 @@ public final class ImageDecoder implements AutoCloseable {
 
     /**
      * Provide Resources for density scaling.
-     *
-     * @hide
      */
+    @Hide
     @AnyThread
     @NonNull
     public static Source createSource(@NonNull ContentResolver cr,
@@ -1067,9 +1092,8 @@ public final class ImageDecoder implements AutoCloseable {
      * Internal API used to generate bitmaps for use by Drawables (i.e. BitmapDrawable)
      *
      * <p>Unlike other Sources, this one cannot be reused.</p>
-     *
-     * @hide
      */
+    @Hide
     @AnyThread
     @NonNull
     public static Source createSource(Resources res, @NonNull InputStream is) {
@@ -1080,8 +1104,6 @@ public final class ImageDecoder implements AutoCloseable {
      * Internal API used to generate bitmaps for use by Drawables (i.e. BitmapDrawable)
      *
      * <p>Unlike other Sources, this one cannot be reused.</p>
-     *
-     * @hide
      */
     @AnyThread
     @TestApi
@@ -1290,7 +1312,7 @@ public final class ImageDecoder implements AutoCloseable {
      */
     public static final int ALLOCATOR_HARDWARE = 3;
 
-    /** @hide **/
+    @Hide
     @Retention(SOURCE)
     @IntDef(value = { ALLOCATOR_DEFAULT, ALLOCATOR_SOFTWARE,
               ALLOCATOR_SHARED_MEMORY, ALLOCATOR_HARDWARE },
@@ -1320,6 +1342,32 @@ public final class ImageDecoder implements AutoCloseable {
     @Allocator
     public int getAllocator() {
         return mAllocator;
+    }
+
+    /**
+     *  Set a maximum memory limit (bytes) for an image decode.
+     *
+     *  <p>Memory usage is tracked during the decoding process, for instance when
+     * calling {@link decodeBitmap} or {@link decodeDrawable}. If an allocation is expected to
+     * raise the decode memory usage over the allocation limit, the decode is aborted and an
+     * {@link IOException} is thrown by decode function.
+     * <p>The limit is applied per each image decode. The default limit is 0.5GiB. 0 indicates no
+     * limit.</p>
+     */
+    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_ALLOCATION_LIMIT)
+    public void setAllocationLimit(long limit) {
+        if (limit < 0) {
+            throw new IllegalArgumentException("allocation limit cannot be negative: " + limit);
+        }
+        mAllocationLimit = limit;
+    }
+
+    /**
+     *  Get the maximum memory limit in bytes for image decoding.
+     */
+    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_ALLOCATION_LIMIT)
+    public long getAllocationLimit() {
+        return mAllocationLimit;
     }
 
     /**
@@ -1439,11 +1487,10 @@ public final class ImageDecoder implements AutoCloseable {
      *
      *  <p>Like all setters on ImageDecoder, this must be called inside
      *  {@link OnHeaderDecodedListener#onHeaderDecoded onHeaderDecoded}.</p>
-     *
-     *  @hide
      *  Must be public for access from android.graphics.drawable,
      *  but must not be called from outside the UI module.
      */
+    @Hide
     public void setOutPaddingRect(@NonNull Rect outPadding) {
         mOutPaddingRect = outPadding;
     }
@@ -1500,7 +1547,7 @@ public final class ImageDecoder implements AutoCloseable {
      */
     public static final int MEMORY_POLICY_DEFAULT  = 1;
 
-    /** @hide **/
+    @Hide
     @Retention(SOURCE)
     @IntDef(value = { MEMORY_POLICY_DEFAULT, MEMORY_POLICY_LOW_RAM },
               prefix = {"MEMORY_POLICY_"})
@@ -1669,24 +1716,154 @@ public final class ImageDecoder implements AutoCloseable {
         return mDesiredColorSpace.getNativeInstance();
     }
 
+    // these must stay in sync with ImageDecoderCommon.h DecodeOptions
+    private static class DecodeOptions {
+        public static final int NONE = 0;
+        public static final int ALPHA_MASK = 1 << 0;
+        public static final int EXTENDED = 1 << 1;
+        public static final int PREFER_RAM_OVER_QUALITY = 1 << 2;
+        public static final int HAS_POST_PROCESS = 1 << 3;
+        public static final int P10_SUPPORTED = 1 << 4;
+        public static final int F16_HARDWARE_SUPPORTED = 1 << 5;
+        public static final int MUTABLE_REQUIRED = 1 << 6;
+        public static final int UNPREMULTIPLIED_REQUIRED = 1 << 7;
+    }
+
     @WorkerThread
     @NonNull
     private Bitmap decodeBitmapInternal() throws IOException {
         checkState(false);
-        return nDecodeBitmap(mNativePtr, this, mPostProcessor != null,
-                mDesiredWidth, mDesiredHeight, mCropRect,
-                mMutable, mAllocator, mUnpremultipliedRequired,
-                mConserveMemory, mDecodeAsAlphaMask, getColorSpacePtr(),
-                checkForExtended());
+        int flags = DecodeOptions.NONE;
+        if (mDecodeAsAlphaMask) {
+            flags |= DecodeOptions.ALPHA_MASK;
+        }
+        if (checkForExtended()) {
+            flags |= DecodeOptions.EXTENDED;
+        }
+        if (mConserveMemory) {
+            flags |= DecodeOptions.PREFER_RAM_OVER_QUALITY;
+        }
+        if (mPostProcessor != null) {
+            flags |= DecodeOptions.HAS_POST_PROCESS;
+        }
+        if (mMimeType != null) {
+            boolean p010Supported = false;
+            if (mMimeType.equalsIgnoreCase("image/avif")) {
+                p010Supported = isP010SupportedForAV1();
+            } else if (mMimeType.equalsIgnoreCase("image/heif")
+                    || mMimeType.equalsIgnoreCase("image/heic")) {
+                p010Supported = isP010SupportedForHEVC();
+            }
+            if (p010Supported) {
+                flags |= DecodeOptions.P10_SUPPORTED;
+            }
+        }
+        if (nIsF16Supported()) {
+            flags |= DecodeOptions.F16_HARDWARE_SUPPORTED;
+        }
+        if (mMutable) {
+            flags |= DecodeOptions.MUTABLE_REQUIRED;
+        }
+        if (mUnpremultipliedRequired) {
+            flags |= DecodeOptions.UNPREMULTIPLIED_REQUIRED;
+        }
+        return nDecodeBitmap(mNativePtr, this, mDesiredWidth, mDesiredHeight, mCropRect, mAllocator,
+                flags, getColorSpacePtr(), mAllocationLimit);
+    }
+
+    private static OnHeaderDecodedListener sDefaultProcessListener = null;
+    private static ThreadLocal<OnHeaderDecodedListener> sDefaultThreadListener =
+            new ThreadLocal<>();
+
+    // Listeners are nullable so must use separate object to lock.
+    private static final Object sListenerLock = new Object();
+
+    /**
+     * Set the thread-level default {@link OnHeaderDecodedListener}. A subsequent call
+     * will overwrite any previous calls.
+     *
+     * <p>If set, this is the first {@link OnHeaderDecodedListener} to run during image decoding.
+     * At the time of decoding, a listener can also be provided to
+     * {@link #decodeDrawable(Source, OnHeaderDecodedListener)} which is run after the
+     * thread-level default.
+     *
+     * <p>Note: setting a thread-level default will cause the process-level default set by
+     * {@link #setDefaultProcessListener(OnHeaderDecodedListener)} to be skipped on that thread.
+     * The listener passed to {@link #decodeDrawable} will always run.
+     */
+    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
+    public static void setDefaultThreadListener(@Nullable OnHeaderDecodedListener listener) {
+        sDefaultThreadListener.set(listener);
+    }
+
+    /**
+     * Return the thread-level default {@link OnHeaderDecodedListener}.
+     */
+    @Nullable
+    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
+    public static OnHeaderDecodedListener getDefaultThreadListener() {
+        return sDefaultThreadListener.get();
+    }
+
+    /**
+     * Set the process-level default {@link OnHeaderDecodedListener}. A subsequent call
+     * will overwrite any previous calls.
+     *
+     * <p>If there is no thread-level default set on the current thread, this is the first
+     * {@link OnHeaderDecodedListener} to run during image decoding. At the time of decoding, a
+     * listener can also be provided to {@link #decodeDrawable(Source, OnHeaderDecodedListener)}
+     * which is run after the process-level default.
+     *
+     * <p>Note: setting a thread-level default via
+     * {@link #setDefaultThreadListener(OnHeaderDecodedListener)} will cause the process-level
+     * default to be skipped on that thread. The listener passed to {@link #decodeDrawable} will
+     * always run.
+     */
+    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
+    public static void setDefaultProcessListener(@Nullable OnHeaderDecodedListener listener) {
+        synchronized (sListenerLock) {
+            sDefaultProcessListener = listener;
+        }
+    }
+
+    /**
+     * Return the process-level default {@link OnHeaderDecodedListener}.
+     */
+    @Nullable
+    @FlaggedApi(Flags.FLAG_IMAGE_DECODER_DEFAULT_LISTENER)
+    public static OnHeaderDecodedListener getDefaultProcessListener() {
+        synchronized (sListenerLock) {
+            return sDefaultProcessListener;
+        }
     }
 
     private void callHeaderDecoded(@Nullable OnHeaderDecodedListener listener,
             @NonNull Source src) {
-        if (listener != null) {
+
+        OnHeaderDecodedListener threadListener = null;
+        OnHeaderDecodedListener processListener = null;
+
+        if (Flags.imageDecoderDefaultListener()) {
+            threadListener = getDefaultThreadListener();
+            processListener = getDefaultProcessListener();
+        }
+
+        if (listener != null || threadListener != null || processListener != null) {
             ImageInfo info =
                     new ImageInfo(
                             new Size(mWidth, mHeight), mAnimated, getMimeType(), getColorSpace());
-            listener.onHeaderDecoded(this, info, src);
+
+            // Thread listener preferred over process listener to set defaults.
+            if (threadListener != null) {
+                threadListener.onHeaderDecoded(this, info, src);
+            } else if (processListener != null) {
+                processListener.onHeaderDecoded(this, info, src);
+            }
+
+            // Always invoke a provided listener.
+            if (listener != null) {
+                listener.onHeaderDecoded(this, info, src);
+            }
         }
     }
 
@@ -1700,8 +1877,8 @@ public final class ImageDecoder implements AutoCloseable {
      * @return ImageInfo describing the image.
      * @throws IOException if {@code src} is not found, is an unsupported format, or cannot be
      *     decoded for any reason.
-     * @hide
      */
+    @Hide
     @WorkerThread
     @NonNull
     public static ImageInfo decodeHeader(@NonNull Source src) throws IOException {
@@ -1795,7 +1972,11 @@ public final class ImageDecoder implements AutoCloseable {
                     if (padding == null) {
                         padding = new Rect();
                     }
-                    nGetPadding(decoder.mNativePtr, padding);
+                    if (decoder.mPadding != null) {
+                        padding.set(decoder.mPadding);
+                    } else {
+                        padding.set(new Rect(-1, -1, -1, -1));
+                    }
                     return new NinePatchDrawable(res, bm, np, padding,
                             opticalInsets, null);
                 }
@@ -1869,7 +2050,11 @@ public final class ImageDecoder implements AutoCloseable {
                 if (padding != null) {
                     byte[] np = bm.getNinePatchChunk();
                     if (np != null && NinePatch.isNinePatchChunk(np)) {
-                        nGetPadding(decoder.mNativePtr, padding);
+                        if (decoder.mPadding != null) {
+                            padding.set(decoder.mPadding);
+                        } else {
+                            padding.set(new Rect(-1, -1, -1, -1));
+                        }
                     }
                 }
                 return bm;
@@ -1955,12 +2140,12 @@ public final class ImageDecoder implements AutoCloseable {
 
     @NonNull
     private String getMimeType() {
-        return nGetMimeType(mNativePtr);
+        return mMimeType;
     }
 
     @Nullable
     private ColorSpace getColorSpace() {
-        return nGetColorSpace(mNativePtr);
+        return mDefaultColorSpace;
     }
 
     /**
@@ -2040,6 +2225,7 @@ public final class ImageDecoder implements AutoCloseable {
         }
     }
 
+
     /**
      * Checks if the device supports decoding 10-bit for the given mime type.
      */
@@ -2088,6 +2274,11 @@ public final class ImageDecoder implements AutoCloseable {
     @SuppressWarnings("unused")
     private void onPartialImage(@DecodeException.Error int error, @Nullable Throwable cause)
             throws DecodeException {
+        if (error == DecodeException.GAINMAP_EXTRACTION_FAILED) {
+            if (!Flags.imageDecoderGainmapFail() || Compatibility.getTargetSdkVersion() <= 37) {
+                return;
+            }
+        }
         DecodeException exception = new DecodeException(error, cause, mSource);
         if (mOnPartialImageListener == null
                 || !mOnPartialImageListener.onPartialImage(exception)) {
@@ -2103,9 +2294,8 @@ public final class ImageDecoder implements AutoCloseable {
      * image loads.
      *
      * Example: ID#w=300;h=250;dw=150;dh=150;src=Resource{name=@resource}
-     *
-     * @hide
      */
+    @Hide
     private static String describeDecoderForTrace(@NonNull ImageDecoder decoder) {
         StringBuilder builder = new StringBuilder();
         // Source dimensions
@@ -2133,9 +2323,8 @@ public final class ImageDecoder implements AutoCloseable {
      *
      * It significantly eases debugging of slow resource loads on main thread and
      * possible large memory consumers.
-     *
-     * @hide
      */
+    @Hide
     private static final class ImageDecoderSourceTrace implements AutoCloseable {
 
         private final boolean mResourceTracingEnabled;
@@ -2167,19 +2356,12 @@ public final class ImageDecoder implements AutoCloseable {
     private static native ImageDecoder nCreate(FileDescriptor fd, long length,
             boolean preferAnimation, Source src) throws IOException;
     @NonNull
-    private static native Bitmap nDecodeBitmap(long nativePtr,
-            @NonNull ImageDecoder decoder,
-            boolean doPostProcess,
-            int width, int height,
-            @Nullable Rect cropRect, boolean mutable,
-            int allocator, boolean unpremulRequired,
-            boolean conserveMemory, boolean decodeAsAlphaMask,
-            long desiredColorSpace, boolean extended)
+    private static native Bitmap nDecodeBitmap(long nativePtr, @NonNull ImageDecoder decoder,
+            int width, int height, @Nullable Rect cropRect, int allocator, int flags,
+            long desiredColorSpace, long allocationLimit)
         throws IOException;
     private static native Size nGetSampledSize(long nativePtr,
                                                int sampleSize);
-    private static native void nGetPadding(long nativePtr, @NonNull Rect outRect);
+    private static native boolean nIsF16Supported();
     private static native void nClose(long nativePtr);
-    private static native String nGetMimeType(long nativePtr);
-    private static native ColorSpace nGetColorSpace(long nativePtr);
 }

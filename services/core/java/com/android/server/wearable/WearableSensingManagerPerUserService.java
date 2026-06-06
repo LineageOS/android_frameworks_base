@@ -16,6 +16,7 @@
 
 package com.android.server.wearable;
 
+import static android.app.privatecompute.flags.Flags.enablePccWearableSensingService;
 import static android.service.wearable.WearableSensingService.HOTWORD_AUDIO_STREAM_BUNDLE_KEY;
 import static android.system.OsConstants.F_GETFL;
 import static android.system.OsConstants.O_ACCMODE;
@@ -45,6 +46,7 @@ import android.os.SharedMemory;
 import android.service.voice.HotwordAudioStream;
 import android.service.voice.VoiceInteractionManagerInternal;
 import android.service.voice.VoiceInteractionManagerInternal.WearableHotwordDetectionCallback;
+import android.service.wearable.IWearableSensingService;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
@@ -55,6 +57,7 @@ import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.infra.AndroidFuture;
+import com.android.internal.infra.ServiceConnector;
 import com.android.server.LocalServices;
 import com.android.server.infra.AbstractPerUserSystemService;
 
@@ -82,6 +85,10 @@ final class WearableSensingManagerPerUserService
     @GuardedBy("mLock")
     private ComponentName mComponentName;
 
+    @GuardedBy("mLock")
+    private long mMinimumRequiredUptimeMs =
+            RemoteWearableSensingService.DEFAULT_MINIMUM_REQUIRED_UPTIME_MS;
+
     private final Object mSecureChannelLock = new Object();
 
     @GuardedBy("mSecureChannelLock")
@@ -94,6 +101,15 @@ final class WearableSensingManagerPerUserService
     // concurrent connections.
     @GuardedBy("mSecureChannelMap")
     private final Map<Integer, WearableSensingSecureChannel> mSecureChannelMap = new HashMap<>();
+
+    // Keep track of the status callback for the deprecated WearableSensingManager#provideDataStream
+    // API so that we can notify the client when the remote service dies. This is not needed for the
+    // WearableSensingManager#provideConnection, WearableSensingManager#provideConcurrentConnection
+    // callbacks because they will receive STATUS_CHANNEL_ERROR when the secure channel is closed
+    // when the WearableSensingService process dies.
+    @GuardedBy("mLock")
+    @Nullable
+    private RemoteCallback mProvideDataStreamStatusCallback;
 
     private final AtomicInteger mNextConnectionId = new AtomicInteger(1);
 
@@ -131,11 +147,39 @@ final class WearableSensingManagerPerUserService
         }
     }
 
+    void onPackageUpdated() {
+        if (!enablePccWearableSensingService()) {
+            return;
+        }
+        synchronized (mLock) {
+            if (mRemoteService != null) {
+                mRemoteService.resetCrashCount();
+            }
+        }
+    }
+
     @GuardedBy("mLock")
     private void ensureRemoteServiceInitiated() {
         if (mRemoteService == null) {
             mRemoteService =
                     new RemoteWearableSensingService(getContext(), mComponentName, getUserId());
+            mRemoteService.setMinimumRequiredUptimeMs(mMinimumRequiredUptimeMs);
+            mRemoteService.setServiceLifecycleCallbacks(
+                    new ServiceConnector.ServiceLifecycleCallbacks<IWearableSensingService>() {
+                        @Override
+                        public void onBinderDied() {
+                            RemoteCallback statusCallback;
+                            synchronized (mLock) {
+                                statusCallback = mProvideDataStreamStatusCallback;
+                                mProvideDataStreamStatusCallback = null;
+                            }
+                            if (statusCallback != null) {
+                                notifyStatusCallback(
+                                        statusCallback,
+                                        WearableSensingManager.STATUS_SERVICE_UNAVAILABLE);
+                            }
+                        }
+                    });
         }
     }
 
@@ -146,6 +190,16 @@ final class WearableSensingManagerPerUserService
                     LocalServices.getService(VoiceInteractionManagerInternal.class);
         }
         return mVoiceInteractionManagerInternal != null;
+    }
+
+    /** Sets the minimum required uptime configured for the remote service. */
+    public void setMinimumRequiredUptimeMs(long minimumRequiredUptimeMs) {
+        synchronized (mLock) {
+            mMinimumRequiredUptimeMs = minimumRequiredUptimeMs;
+            if (mRemoteService != null) {
+                mRemoteService.setMinimumRequiredUptimeMs(minimumRequiredUptimeMs);
+            }
+        }
     }
 
     /** get the currently bound component name. */
@@ -487,6 +541,7 @@ final class WearableSensingManagerPerUserService
             }
             Slog.i(TAG, "calling over to remote servvice.");
             ensureRemoteServiceInitiated();
+            mProvideDataStreamStatusCallback = statusCallback;
             mRemoteService.provideDataStream(
                     parcelFileDescriptor,
                     wrapWearableSensingCallback(wearableSensingCallback),
@@ -687,9 +742,8 @@ final class WearableSensingManagerPerUserService
             Slog.w(TAG, "Cannot create WearableSensingCallback because mComponentName is null.");
             return null;
         }
-        if (Binder.getCallingUid()
-                != mPackageManagerInternal.getPackageUid(
-                        mComponentName.getPackageName(), /* flags= */ 0, mUserId)) {
+        if (!mPackageManagerInternal.isSameApp(mComponentName.getPackageName(), /* flags= */ 0,
+                Binder.getCallingUid(), mUserId)) {
             Slog.d(
                     TAG,
                     "Caller does not belong to the package that provides the WearableSensingService"

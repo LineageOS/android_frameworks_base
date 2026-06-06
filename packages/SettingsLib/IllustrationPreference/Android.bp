@@ -21,6 +21,7 @@ android_library {
     static_libs: [
         "SettingsLibColor",
         "SettingsLibSettingsTheme",
+        "IllustrationTheme",
         "androidx.preference_preference",
         "lottie",
         "settingslib_illustrationpreference_flags_lib",

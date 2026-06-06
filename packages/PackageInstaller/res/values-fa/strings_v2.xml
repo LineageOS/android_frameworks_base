@@ -41,13 +41,13 @@
     <string name="title_uninstall_updates_system_app" msgid="4827243291196043359">"به‌روزرسانی‌های برنامه حذف نصب شود؟"</string>
     <string name="title_uninstall_updates_system_app_all_users" msgid="5720572619103268328">"به‌روزرسانی‌های برنامه برای همه کاربران حذف نصب شود؟"</string>
     <string name="title_uninstall_all_users" msgid="2008934480150627653">"این برنامه برای همه کاربران حذف نصب شود؟"</string>
-    <string name="title_uninstall_other_user" msgid="7739452181899248303">"این برنامه برای کاربر «<xliff:g id="USER_NAME">%1$s</xliff:g>» حذف نصب شود؟"</string>
+    <string name="title_uninstall_other_user" msgid="2271467467800640363">"این برنامه را برای کاربر \"<xliff:g id="USER_NAME">%1$s</xliff:g>\" حذف نصب می‌کنید؟"</string>
     <string name="title_uninstall_app_not_found" msgid="501803094061097579">"برنامه یافت نشد"</string>
     <string name="title_uninstall_user_not_allowed" msgid="1555448944495159635">"این برنامه حذف نصب نمی‌شود"</string>
     <string name="title_uninstall_failed" msgid="4522950368147075143">"برنامه حذف نصب نشد"</string>
     <string name="title_archive" msgid="2876455228073419830">"این برنامه بایگانی شود؟"</string>
     <string name="title_archive_all_users" msgid="5904736601499520543">"این برنامه برای همه کاربران بایگانی شود؟"</string>
-    <string name="title_archive_other_user" msgid="5996047192919423497">"این برنامه برای کاربر «<xliff:g id="USER_NAME">%1$s</xliff:g>» بایگانی شود؟"</string>
+    <string name="title_archive_other_user" msgid="6686508642274629645">"این برنامه را برای کاربر \"<xliff:g id="USER_NAME">%1$s</xliff:g>\" بایگانی می‌کنید؟"</string>
     <string name="title_restore" msgid="8934911753892124574">"این برنامه بازگردانده شود؟"</string>
     <string name="title_restore_error_user_action_needed" msgid="5696944142011800104">"اقدام لازم"</string>
     <string name="title_restore_error_less_storage" msgid="1702198163928260711">"فضای ذخیره‌سازی کافی نیست"</string>
@@ -96,22 +96,14 @@
     <string name="message_restore_error_installer_absent" msgid="8492838251989389724">"برای بازگرداندن این برنامه، باید <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> را نصب کنید"</string>
     <string name="message_restore_error_generic" msgid="5903850636679929406">"هنگام بازگرداندن این برنامه مشکلی پیش آمد"</string>
     <string name="message_uninstall_activity" msgid="3263352475743590167">"‫<xliff:g id="ACTIVITY_NAME">%1$s</xliff:g> بخشی از این برنامه است: <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for cannot_install_app_blocked_summary (2712509801474290273) -->
-    <skip />
-    <!-- no translation found for cannot_update_app_blocked_summary (3440450480752915265) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_no_internet_summary (7724830883028720846) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_no_internet_summary (1204784740944424893) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_unavailable_summary (2484702041510825332) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_unavailable_summary (314354415455227761) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_unavailable_fail_closed_summary (757425632344179567) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_unavailable_fail_closed_summary (7020007697606511471) -->
-    <skip />
+    <string name="cannot_install_app_blocked_summary" msgid="2082063650842897085">"‏&lt;p&gt;این برنامه مسدود شد. برای حفظ ایمنی دستگاه و داده‌های شما، فقط برنامه‌هایی که توسط توسعه‌دهندگان درستی‌سنجی‌شده ارائه شده‌اند قابل‌نصب هستند.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;درباره درستی‌سنجی توسعه‌دهنده بیشتر بدانید&lt;/a&gt;"</string>
+    <string name="cannot_update_app_blocked_summary" msgid="7607734844900187499">"‏&lt;p&gt;این برنامه به‌روز نشد. برای حفظ ایمنی دستگاه و داده‌های شما، فقط به‌روزرسانی‌هایی که توسط توسعه‌دهندگان درستی‌سنجی‌شده ارائه شده‌اند قابل‌نصب هستند.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;درباره درستی‌سنجی توسعه‌دهنده بیشتر بدانید&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_no_internet_summary" msgid="7298957699553589600">"‏&lt;p&gt;این برنامه نصب نشد. برنامه‌هایی که توسط توسعه‌دهندگان درستی‌سنجی‌نشده ارائه می‌شوند ممکن است ایمن نباشند.&lt;/p&gt; &lt;p&gt;برای درستی‌سنجی توسعه‌دهنده نرم‌افزار به اتصال اینترنت نیاز دارید. اتصال را بررسی کنید و دوباره نصب کنید. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;درباره درستی‌سنجی توسعه‌دهنده بیشتر بدانید&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_no_internet_summary" msgid="8094414928318316598">"‏&lt;p&gt;این برنامه به‌روز نشد. به‌روزرسانی‌هایی که توسط توسعه‌دهندگان درستی‌سنجی‌نشده ارائه می‌شوند ممکن است ایمن نباشند.&lt;/p&gt; &lt;p&gt;برای درستی‌سنجی توسعه‌دهنده نرم‌افزار به اتصال اینترنت نیاز دارید. اتصال را بررسی کنید و دوباره به‌روزرسانی کنید. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;درباره درستی‌سنجی توسعه‌دهنده بیشتر بدانید&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_summary" msgid="3830073638843524892">"‏&lt;p&gt;مشکلی در درستی‌سنجی توسعه‌دهنده این برنامه وجود داشت. برنامه‌هایی که توسط توسعه‌دهندگان درستی‌سنجی‌نشده ارائه می‌شوند ممکن است ایمن نباشند، بنابراین برنامه نصب نشد.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;درباره درستی‌سنجی توسعه‌دهنده بیشتر بدانید&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_summary" msgid="342184955548504019">"‏&lt;p&gt;مشکلی در درستی‌سنجی توسعه‌دهنده این برنامه وجود داشت. به‌روزرسانی‌هایی که توسط توسعه‌دهندگان درستی‌سنجی‌نشده ارائه می‌شوند ممکن است ایمن نباشند، بنابراین برنامه به‌روز نشد.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;درباره درستی‌سنجی توسعه‌دهنده بیشتر بدانید&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_fail_closed_summary" msgid="3552780111383069051">"‏&lt;p&gt;این برنامه مسدود شد زیرا مشکلی در درستی‌سنجی توسعه‌دهنده وجود داشت. برای حفظ ایمنی دستگاه و داده‌های شما، فقط برنامه‌هایی که توسط توسعه‌دهندگان درستی‌سنجی‌شده ارائه شده‌اند قابل‌نصب هستند.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;درباره درستی‌سنجی توسعه‌دهنده بیشتر بدانید&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_fail_closed_summary" msgid="353457015429601377">"‏&lt;p&gt;این برنامه به‌روز نشد زیرا مشکلی در درستی‌سنجی توسعه‌دهنده وجود داشت. برای حفظ ایمنی دستگاه و داده‌های شما، فقط به‌روزرسانی‌هایی که توسط توسعه‌دهندگان درستی‌سنجی‌شده ارائه شده‌اند قابل‌نصب هستند.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;درباره درستی‌سنجی توسعه‌دهنده بیشتر بدانید&lt;/a&gt;"</string>
     <string name="more_details_expanded_install_summary" msgid="3545896392881608712">"اگر بدون درستی‌سنجی نصب کنید، به‌خاطر داشته باشید که برنامه‌های توسعه‌دهندگان درستی‌سنجی‌نشده ممکن است دستگاه و داده‌هایتان را درمعرض خطر قرار دهند."</string>
     <string name="more_details_expanded_update_summary" msgid="2239162864839036480">"اگر بدون درستی‌سنجی به‌روز کنید، به‌خاطر داشته باشید که به‌روزرسانی‌های توسعه‌دهندگان درستی‌سنجی‌نشده ممکن است دستگاه و داده‌هایتان را درمعرض خطر قرار دهند."</string>
     <string name="cannot_install_app_blocked_title" msgid="6372444121824751694">"توسعه‌دهنده نرم‌افزار درستی‌سنجی نشده است"</string>
@@ -135,7 +127,6 @@
     <string name="button_restore" msgid="4388317532933866637">"بازگرداندن"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"حذف نصب به‌روزرسانی‌ها"</string>
     <string name="button_settings" msgid="3837571366246132287">"تنظیمات"</string>
-    <!-- no translation found for button_retry (6736082260813816198) -->
-    <skip />
+    <string name="button_retry" msgid="6736082260813816198">"امتحان مجدد"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"همسانه <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

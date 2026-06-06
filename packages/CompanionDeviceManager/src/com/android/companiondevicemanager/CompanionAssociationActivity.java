@@ -16,6 +16,7 @@
 
 package com.android.companiondevicemanager;
 
+import static android.companion.AssociationRequest.DEVICE_PROFILE_WATCH;
 import static android.companion.CompanionDeviceManager.RESULT_INTERNAL_ERROR;
 import static android.companion.CompanionDeviceManager.RESULT_SECURITY_ERROR;
 import static android.companion.CompanionDeviceManager.RESULT_USER_REJECTED;
@@ -34,6 +35,7 @@ import static com.android.companiondevicemanager.CompanionDeviceDiscoveryService
 import static com.android.companiondevicemanager.CompanionDeviceDiscoveryService.sDiscoveryStarted;
 import static com.android.companiondevicemanager.CompanionDeviceResources.PROFILE_ICONS;
 import static com.android.companiondevicemanager.CompanionDeviceResources.PROFILE_NAMES;
+import static com.android.companiondevicemanager.CompanionDeviceResources.PROFILE_NAMES_POSSESSIVE;
 import static com.android.companiondevicemanager.CompanionDeviceResources.PROFILE_SUMMARIES;
 import static com.android.companiondevicemanager.CompanionDeviceResources.PROFILE_TITLES;
 import static com.android.companiondevicemanager.CompanionDeviceResources.SUPPORTED_PROFILES;
@@ -54,6 +56,7 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
 import android.annotation.SuppressLint;
+import android.companion.ActionResult;
 import android.companion.AssociatedDevice;
 import android.companion.AssociationInfo;
 import android.companion.AssociationRequest;
@@ -95,6 +98,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.android.internal.util.CollectionUtils;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+
 
 /**
  *  A CompanionDevice activity response for showing the available
@@ -104,6 +110,16 @@ import java.util.List;
 public class CompanionAssociationActivity extends FragmentActivity implements
         CompanionVendorHelperDialogFragment.CompanionVendorHelperDialogListener {
     private static final String TAG = "CDM_CompanionDeviceActivity";
+
+    private static final Map<Integer, String> RESULT_CODE_TO_STRING = buildResultCodeToStringMap();
+
+    private static Map<Integer, String> buildResultCodeToStringMap() {
+        Map<Integer, String> result = new HashMap<>();
+        result.put(ActionResult.RESULT_ACTIVATED, "RESULT_ACTIVATED");
+        result.put(ActionResult.RESULT_DEACTIVATED, "RESULT_DEACTIVATED");
+        result.put(ActionResult.RESULT_FAILED_TO_ACTIVATE, "RESULT_FAILED_TO_ACTIVATE");
+        return result;
+    }
 
     private AssociationRequest mRequest;
     private IAssociationRequestCallback mAppCallback;
@@ -174,10 +190,23 @@ public class CompanionAssociationActivity extends FragmentActivity implements
     public void onCreate(Bundle savedInstanceState) {
         boolean forceCancelDialog = getIntent().getBooleanExtra(EXTRA_FORCE_CANCEL_CONFIRMATION,
                 false);
-        // Must handle the force cancel request in onNewIntent.
         if (forceCancelDialog) {
             Slog.i(TAG, "The confirmation does not exist, skipping the cancel request");
             finish();
+            return;
+        }
+
+        final Intent intent = getIntent();
+        mRequest = intent.getParcelableExtra(EXTRA_ASSOCIATION_REQUEST, AssociationRequest.class);
+        mAppCallback = IAssociationRequestCallback.Stub.asInterface(
+                intent.getExtras().getBinder(EXTRA_APPLICATION_CALLBACK));
+        mCdmServiceReceiver = intent.getParcelableExtra(EXTRA_RESULT_RECEIVER,
+                ResultReceiver.class);
+
+        if (mRequest == null || mAppCallback == null || mCdmServiceReceiver == null) {
+            Slog.e(TAG, "A required extra is missing, skipping the request.");
+            finish();
+            return;
         }
 
         super.onCreate(savedInstanceState);
@@ -187,17 +216,6 @@ public class CompanionAssociationActivity extends FragmentActivity implements
     @Override
     protected void onStart() {
         super.onStart();
-
-        final Intent intent = getIntent();
-        mRequest = intent.getParcelableExtra(EXTRA_ASSOCIATION_REQUEST, AssociationRequest.class);
-        mAppCallback = IAssociationRequestCallback.Stub.asInterface(
-                intent.getExtras().getBinder(EXTRA_APPLICATION_CALLBACK));
-        mCdmServiceReceiver = intent.getParcelableExtra(EXTRA_RESULT_RECEIVER,
-                ResultReceiver.class);
-
-        requireNonNull(mRequest);
-        requireNonNull(mAppCallback);
-        requireNonNull(mCdmServiceReceiver);
 
         // Start discovery services if needed.
         if (!mRequest.isSelfManaged()) {
@@ -328,7 +346,8 @@ public class CompanionAssociationActivity extends FragmentActivity implements
             case IN_PROGRESS_EXTENDED: {
                 final String deviceType = getString(R.string.device_type);
                 final String discoveryType = getString(getDiscoveryMethod());
-                final String profile = getString(PROFILE_NAMES.get(mRequest.getDeviceProfile()));
+                final String profile = getString(PROFILE_NAMES_POSSESSIVE
+                        .get(mRequest.getDeviceProfile()));
                 final Spanned message = getHtmlFromResources(this,
                         R.string.message_discovery_soft_timeout,
                         deviceType, discoveryType, profile);
@@ -446,7 +465,7 @@ public class CompanionAssociationActivity extends FragmentActivity implements
     private void setResultAndFinish(@Nullable AssociationInfo association, int resultCode) {
         Slog.i(TAG, "setResultAndFinish(), association="
                 + (association == null ? "null" : association)
-                + "resultCode=" + resultCode);
+                + ", resultCode=" + resultCodeToString(resultCode));
 
         final Intent data = new Intent();
         if (association != null) {
@@ -458,6 +477,14 @@ public class CompanionAssociationActivity extends FragmentActivity implements
         setResult(resultCode, data);
 
         finish();
+    }
+
+    private static String resultCodeToString(int resultCode) {
+        String result = RESULT_CODE_TO_STRING.get(resultCode);
+        if (result != null) {
+            return result;
+        }
+        return "UNKNOWN(" + resultCode + ")";
     }
 
     private void initUiForSelfManagedAssociation() {
@@ -498,10 +525,7 @@ public class CompanionAssociationActivity extends FragmentActivity implements
         }
 
         if (PROFILE_SUMMARIES.containsKey(deviceProfile)) {
-            final int summaryResourceId = PROFILE_SUMMARIES.get(deviceProfile);
-            final Spanned summary = getHtmlFromResources(this, summaryResourceId,
-                    mAppLabel, getString(R.string.device_type), mDeviceName);
-            mSummary.setText(summary);
+            mSummary.setText(getSummary(String.valueOf(mDeviceName)));
         } else {
             mSummary.setVisibility(View.GONE);
         }
@@ -516,6 +540,8 @@ public class CompanionAssociationActivity extends FragmentActivity implements
         mTimeoutMessage.setVisibility(View.GONE);
         mProgressBar.setVisibility(View.GONE);
         mBorderBottom.setVisibility(View.GONE);
+        mTitle.post(() -> mTitle.performAccessibilityAction(
+                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
     }
 
     private void initUiForDeviceDiscovery() {
@@ -644,29 +670,63 @@ public class CompanionAssociationActivity extends FragmentActivity implements
         mCancelScanLayout.setVisibility(View.GONE);
 
         final String deviceProfile = mRequest.getDeviceProfile();
-        final int summaryResourceId = PROFILE_SUMMARIES.get(deviceProfile);
         final String remoteDeviceName = mSelectedDevice.getDisplayName();
         final Spanned title = getHtmlFromResources(
                 this, PROFILE_TITLES.get(deviceProfile), mAppLabel, remoteDeviceName,
                 getString(R.string.device_type));
-        final Spanned summary;
 
         if (deviceProfile == null && mRequest.isSingleDevice()) {
-            summary = getHtmlFromResources(this, summaryResourceId, remoteDeviceName);
-            mConstraintList.setVisibility(View.GONE);
+            if (mRequest.getRequestedPerms() == null)  {
+                mConstraintList.setVisibility(View.GONE);
+            } else {
+                setupPermissionList(mRequest.getRequestedPerms());
+            }
         } else {
-            summary = getHtmlFromResources(
-                    this, summaryResourceId, getString(R.string.device_type), mAppLabel,
-                    remoteDeviceName);
             setupPermissionList(mRequest.getRequestedPerms());
         }
 
         mTitle.setText(title);
-        mSummary.setText(summary);
+        mSummary.setText(getSummary(remoteDeviceName));
 
         mSummary.setVisibility(View.VISIBLE);
         mButtonAllow.setVisibility(View.VISIBLE);
         mButtonNotAllow.setVisibility(View.VISIBLE);
+        mTitle.post(() -> mTitle.performAccessibilityAction(
+                AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null));
+    }
+
+    private Spanned getSummary(String deviceName) {
+        final String deviceProfile = mRequest.getDeviceProfile();
+
+        if (mRequest.isSelfManaged()) {
+            return getHtmlFromResources(this, PROFILE_SUMMARIES.get(deviceProfile),
+                    mAppLabel, getString(R.string.device_type), mDeviceName);
+        }
+
+        if (mRequest.isRemoteAiAgentSupported()) {
+            if (deviceProfile == null && mRequest.getExtraPermissions().isEmpty()) {
+                return getHtmlFromResources(this,
+                        R.string.summary_generic_with_remote_ai_capability, deviceName,
+                        getString(R.string.device_type));
+            } else {
+                return getHtmlFromResources(this,
+                        R.string.summary_with_permissions_and_remote_ai_capability, deviceName,
+                        getString(R.string.device_type));
+            }
+        }
+
+        if (deviceProfile == null && mRequest.isSingleDevice()) {
+            final int summaryResourceIdNonProfile =
+                    CollectionUtils.isEmpty(mRequest.getExtraPermissions())
+                            ? PROFILE_SUMMARIES.get(null)
+                            : PROFILE_SUMMARIES.get(DEVICE_PROFILE_WATCH);
+            return getHtmlFromResources(
+                    this, summaryResourceIdNonProfile, getString(R.string.device_type));
+        } else {
+            return getHtmlFromResources(
+                    this, PROFILE_SUMMARIES.get(deviceProfile), getString(R.string.device_type),
+                    mAppLabel, deviceName);
+        }
     }
 
     private void onPositiveButtonClick(View v) {
@@ -763,15 +823,6 @@ public class CompanionAssociationActivity extends FragmentActivity implements
                                 .removeOnGlobalLayoutListener(this);
                     }
                 });
-
-        // Set accessibility for the recyclerView that to be able scroll up/down for voice access.
-        mPermissionListRecyclerView.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN);
-                info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP);
-            }
-        });
 
         mConstraintList.setVisibility(View.VISIBLE);
         mPermissionListRecyclerView.setVisibility(View.VISIBLE);

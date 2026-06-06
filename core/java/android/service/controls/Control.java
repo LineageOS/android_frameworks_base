@@ -16,6 +16,7 @@
 
 package android.service.controls;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -60,9 +61,8 @@ public final class Control implements Parcelable {
     private static final String TAG = "Control";
 
     private static final int NUM_STATUS = 5;
-    /**
-     * @hide
-     */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             STATUS_UNKNOWN,
@@ -189,8 +189,8 @@ public final class Control implements Parcelable {
 
     /**
      * @param in
-     * @hide
      */
+    @Hide
     Control(Parcel in) {
         mControlId = in.readString();
         mDeviceType = in.readInt();

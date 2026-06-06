@@ -16,13 +16,15 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
+
 import java.util.BitSet;
 import java.util.StringJoiner;
 
 /**
  * An event recorded by ConnectivityService when there is a change in the default network.
- * {@hide}
  */
+@Hide
 public class DefaultNetworkEvent {
 
     // The creation time in milliseconds of this DefaultNetworkEvent.

@@ -20,6 +20,7 @@ import static android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MANIFEST;
 import static android.os.Trace.TRACE_TAG_ACTIVITY_MANAGER;
 import static android.text.TextUtils.formatSimple;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -341,7 +342,7 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
      */
     public static final int STOP_FOREGROUND_DETACH = 1<<1;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = { "STOP_FOREGROUND_" }, value = {
             STOP_FOREGROUND_LEGACY,
             STOP_FOREGROUND_REMOVE,
@@ -450,7 +451,7 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
      */
     public static final int START_REDELIVER_INTENT = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = { "START_" }, value = {
             START_STICKY_COMPATIBILITY,
             START_STICKY,
@@ -463,8 +464,8 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
     /**
      * Special constant for reporting that we are done processing
      * {@link #onTaskRemoved(Intent)}.
-     * @hide
      */
+    @Hide
     public static final int START_TASK_REMOVED_COMPLETE = 1000;
 
     /**
@@ -482,7 +483,7 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
      */
     public static final int START_FLAG_RETRY = 0x0002;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "START_FLAG_" }, value = {
             START_FLAG_REDELIVERY,
             START_FLAG_RETRY,
@@ -671,7 +672,7 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
         }
         return false;
     }
-    
+
     /**
      * @deprecated This is a now a no-op, use
      * {@link #startForeground(int, Notification)} instead.  This method
@@ -683,9 +684,8 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
      * be killed when they would like to avoid it), vs allowing the performance
      * of the entire system to be decreased, this method was deemed less
      * important.
-     * 
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public final void setForeground(boolean isForeground) {
@@ -970,10 +970,8 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
     }
 
     // ------------------ Internal API ------------------
-    
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     public final void attach(
             Context context,
@@ -997,17 +995,16 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
      *
      * @see android.window.WindowProviderService WindowProviderService class for example
      * @see ContextWrapper#attachBaseContext(Context)
-     *
-     * @hide
      */
+    @Hide
     public Context createServiceBaseContext(ActivityThread mainThread, LoadedApk packageInfo) {
         return ContextImpl.createAppContext(mainThread, packageInfo);
     }
 
     /**
-     * @hide
      * Clean up any references to avoid leaks.
      */
+    @Hide
     public final void detachAndCleanUp() {
         mToken = null;
         logForegroundServiceStopIfNecessary();
@@ -1017,13 +1014,13 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
         return mClassName;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final ContentCaptureManager.ContentCaptureClient getContentCaptureClient() {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final ComponentName contentCaptureClientGetComponentName() {
         return new ComponentName(this, mClassName);
@@ -1095,7 +1092,7 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
     private static final ArrayMap<String, StackTrace> sStartForegroundServiceStackTraces =
             new ArrayMap<>();
 
-    /** @hide */
+    @Hide
     public static void setStartForegroundServiceStackTrace(
             @NonNull String className, @NonNull StackTrace stacktrace) {
         synchronized (sStartForegroundServiceStackTraces) {
@@ -1109,14 +1106,14 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
         }
     }
 
-    /** @hide */
+    @Hide
     public static StackTrace getStartForegroundServiceStackTrace(@NonNull String className) {
         synchronized (sStartForegroundServiceStackTraces) {
             return sStartForegroundServiceStackTraces.get(className);
         }
     }
 
-    /** @hide */
+    @Hide
     public final void callOnTimeout(int startId) {
         // Note, because all the service callbacks (and other similar callbacks, e.g. activity
         // callbacks) are delivered using the main handler, it's possible the service is already
@@ -1169,7 +1166,7 @@ public abstract class Service extends ContextWrapper implements ComponentCallbac
     public void onTimeout(int startId) {
     }
 
-    /** @hide */
+    @Hide
     public final void callOnTimeLimitExceeded(int startId, @ForegroundServiceType int fgsType) {
         // Note, because all the service callbacks (and other similar callbacks, e.g. activity
         // callbacks) are delivered using the main handler, it's possible the service is already

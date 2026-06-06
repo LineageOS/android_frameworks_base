@@ -16,13 +16,13 @@
 
 package android.media.permission;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * A composite {@link SafeCloseable}. Will close its children in reverse order.
- *
- * @hide
  */
+@Hide
 class CompositeSafeCloseable implements SafeCloseable {
     private final @NonNull SafeCloseable[] mChildren;
 

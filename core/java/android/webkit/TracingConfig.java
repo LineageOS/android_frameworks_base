@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 
@@ -34,7 +35,7 @@ public class TracingConfig {
     private final List<String> mCustomIncludedCategories = new ArrayList<String>();
     private @TracingMode int mTracingMode;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, value = {CATEGORIES_NONE, CATEGORIES_ALL, CATEGORIES_ANDROID_WEBVIEW,
             CATEGORIES_WEB_DEVELOPER, CATEGORIES_INPUT_LATENCY, CATEGORIES_RENDERING,
             CATEGORIES_JAVASCRIPT_AND_RENDERING, CATEGORIES_FRAME_VIEWER})
@@ -89,7 +90,7 @@ public class TracingConfig {
      */
     public static final int CATEGORIES_FRAME_VIEWER = 1 << 6;
 
-    /** @hide */
+    @Hide
     @IntDef({RECORD_UNTIL_FULL, RECORD_CONTINUOUSLY})
     @Retention(RetentionPolicy.SOURCE)
     public @interface TracingMode {}
@@ -111,9 +112,7 @@ public class TracingConfig {
      */
     public static final int RECORD_CONTINUOUSLY = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     public TracingConfig(@PredefinedCategories int predefinedCategories,
             @NonNull List<String> customIncludedCategories,
             @TracingMode int tracingMode) {

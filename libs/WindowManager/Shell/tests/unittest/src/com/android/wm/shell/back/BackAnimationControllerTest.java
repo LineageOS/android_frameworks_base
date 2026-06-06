@@ -32,6 +32,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -60,7 +61,6 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
-import android.platform.test.annotations.EnableFlags;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.view.IRemoteAnimationRunner;
@@ -82,10 +82,10 @@ import android.window.WindowContainerToken;
 import androidx.annotation.Nullable;
 import androidx.test.filters.SmallTest;
 
-import com.android.window.flags.Flags;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestShellExecutor;
+import com.android.wm.shell.bubbles.BubbleController;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
@@ -98,6 +98,8 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.Optional;
+
 /**
  * atest WMShellUnitTests:BackAnimationControllerTest
  */
@@ -105,6 +107,7 @@ import org.mockito.MockitoAnnotations;
 @SmallTest
 @RunWith(AndroidTestingRunner.class)
 public class BackAnimationControllerTest extends ShellTestCase {
+
 
     private final TestShellExecutor mShellExecutor = new TestShellExecutor();
 
@@ -142,6 +145,8 @@ public class BackAnimationControllerTest extends ShellTestCase {
     private Handler mHandler;
     @Mock
     private Transitions.TransitionHandler mTakeoverHandler;
+    @Mock
+    private BubbleController mMockBubbleController;
 
     private BackAnimationController mController;
 
@@ -158,15 +163,17 @@ public class BackAnimationControllerTest extends ShellTestCase {
         mContext.addMockSystemService(InputManager.class, mInputManager);
         mContext.getApplicationInfo().privateFlags |= ApplicationInfo.PRIVATE_FLAG_PRIVILEGED;
         mShellInit = spy(new ShellInit(mShellExecutor));
-        mDefaultCrossActivityBackAnimation = new DefaultCrossActivityBackAnimation(mContext,
-                mAnimationBackground, mRootTaskDisplayAreaOrganizer, mHandler);
+        mDefaultCrossActivityBackAnimation = spy(new DefaultCrossActivityBackAnimation(mContext,
+                mAnimationBackground, mRootTaskDisplayAreaOrganizer, mHandler,
+                Optional.of(mMockBubbleController)));
         mCrossTaskBackAnimation = new CrossTaskBackAnimation(mContext, mAnimationBackground,
                 mHandler);
         mShellBackAnimationRegistry =
                 new ShellBackAnimationRegistry(mDefaultCrossActivityBackAnimation,
                         mCrossTaskBackAnimation, /* dialogCloseAnimation= */ null,
                         new CustomCrossActivityBackAnimation(mContext, mAnimationBackground,
-                                mRootTaskDisplayAreaOrganizer, mHandler),
+                                mRootTaskDisplayAreaOrganizer, mHandler,
+                                Optional.of(mMockBubbleController)),
                         /* defaultBackToHomeAnimation= */ null);
         mController =
                 new BackAnimationController(
@@ -186,6 +193,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         mController.mTouchableArea.set(mTouchableRegion);
         mBackTransitionHandler = mController.mBackTransitionHandler;
         spyOn(mBackTransitionHandler);
+        doReturn(true).when(mActivityTaskManager).startPredictiveBackAnimation();
     }
 
     private void createNavigationInfo(int backType,
@@ -278,7 +286,6 @@ public class BackAnimationControllerTest extends ShellTestCase {
         }
     }
 
-    @EnableFlags(Flags.FLAG_PREDICTIVE_BACK_INTERCEPT_TRANSITION)
     @Test
     public void noStartInTransition() throws RemoteException {
         registerAnimation(BackNavigationInfo.TYPE_RETURN_TO_HOME);
@@ -287,8 +294,114 @@ public class BackAnimationControllerTest extends ShellTestCase {
                 /* isAnimationCallback = */ false);
 
         doStartEvents(0, 100);
-        verify(mAppCallback, never()).onBackStarted(any());
+        verify(mAppCallback, never()).onBackStarted(any(), anyBoolean());
         verify(mTransitions).runOnIdle(any());
+    }
+
+    @Test
+    public void testInTransition_retriesWhenIdle() throws RemoteException {
+        // Setup: First call to startBackNavigation returns IN_TRANSITION, second is successful.
+        BackNavigationInfo inTransitionInfo = new BackNavigationInfo.Builder()
+                .setType(BackNavigationInfo.TYPE_IN_TRANSITION)
+                .build();
+        BackNavigationInfo successInfo = new BackNavigationInfo.Builder()
+                .setType(BackNavigationInfo.TYPE_RETURN_TO_HOME)
+                .setOnBackInvokedCallback(mAnimatorCallback)
+                .setPrepareRemoteAnimation(true)
+                .setOnBackNavigationDone(new RemoteCallback(bundle -> {}))
+                .setTouchableRegion(mTouchableRegion)
+                .build();
+        registerAnimation(BackNavigationInfo.TYPE_RETURN_TO_HOME);
+        doReturn(inTransitionInfo)
+                .doReturn(successInfo)
+                .when(mActivityTaskManager).startBackNavigation(any(), any());
+
+        // Action: Start a gesture
+        doStartEvents(0, 100);
+        mShellExecutor.flushAll();
+
+        // Verification (Phase 1): Check that a retry has been scheduled.
+        verify(mActivityTaskManager).startBackNavigation(any(), any());
+        ArgumentCaptor<Runnable> idleRunnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mTransitions).runOnIdle(idleRunnableCaptor.capture());
+
+        // Action (Phase 2): Trigger the idle callback.
+        idleRunnableCaptor.getValue().run();
+        mShellExecutor.flushAll();
+
+        // Verification (Phase 2): Check that startBackNavigation is called again and succeeds.
+        verify(mActivityTaskManager, times(2)).startBackNavigation(any(), any());
+
+        // Verify that the normal animation flow continues
+        simulateRemoteAnimationStart();
+        mShellExecutor.flushAll();
+        verify(mAnimatorCallback, atLeastOnce()).onBackStarted(any(BackMotionEvent.class),
+                anyBoolean());
+    }
+
+    @Test
+    public void testInTransition_retryIsCancelledIfGestureFinished() throws RemoteException {
+        // Setup: startBackNavigation returns IN_TRANSITION
+        createNavigationInfo(BackNavigationInfo.TYPE_IN_TRANSITION, false, false);
+
+        // Action: Start a gesture
+        doStartEvents(0, 100);
+        mShellExecutor.flushAll();
+
+        // Verification (Phase 1): Check that a retry has been scheduled.
+        verify(mActivityTaskManager).startBackNavigation(any(), any());
+        ArgumentCaptor<Runnable> idleRunnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mTransitions).runOnIdle(idleRunnableCaptor.capture());
+
+        // Action (Phase 2): Finish the gesture before the idle callback runs.
+        releaseBackGesture();
+        mShellExecutor.flushAll();
+
+        // Action (Phase 3): Trigger the idle callback.
+        idleRunnableCaptor.getValue().run();
+        mShellExecutor.flushAll();
+
+        // Verification (Phase 3): Check that startBackNavigation is NOT called again.
+        verify(mActivityTaskManager, times(1)).startBackNavigation(any(), any());
+    }
+
+    // Delay starting gesture tracking to allow the system to receive onPointerDownOutsideFocus
+    // first. This is critical for interactions in multi-windowing mode.
+    @Test
+    public void noStartBackNavigationWhenActionDown() throws RemoteException {
+        registerAnimation(BackNavigationInfo.TYPE_RETURN_TO_HOME);
+        createNavigationInfo(BackNavigationInfo.TYPE_RETURN_TO_HOME,
+                /* enableAnimation = */ true,
+                /* isAnimationCallback = */ false);
+        doMotionEvent(MotionEvent.ACTION_DOWN, 0);
+        verify(mActivityTaskManager, never()).startBackNavigation(any(), any());
+        doMotionEvent(MotionEvent.ACTION_MOVE, 100);
+        verify(mActivityTaskManager).startBackNavigation(any(), any());
+    }
+
+    @Test
+    public void ensureStartBackAnimation_ThresholdBeforeStartBackNavigation()
+            throws RemoteException {
+        registerAnimation(BackNavigationInfo.TYPE_RETURN_TO_HOME);
+        createNavigationInfo(BackNavigationInfo.TYPE_RETURN_TO_HOME,
+                /* enableAnimation = */ true,
+                /* isAnimationCallback = */ false);
+        doMotionEvent(MotionEvent.ACTION_DOWN, 0);
+        mController.onThresholdCrossed();
+        doMotionEvent(MotionEvent.ACTION_MOVE, 100);
+        mShellExecutor.flushAll();
+        verify(mActivityTaskManager).startPredictiveBackAnimation();
+    }
+
+    @Test
+    public void ensureStarBackAnimation_ThresholdAfterStartBackNavigation() throws RemoteException {
+        registerAnimation(BackNavigationInfo.TYPE_RETURN_TO_HOME);
+        createNavigationInfo(BackNavigationInfo.TYPE_RETURN_TO_HOME,
+                /* enableAnimation = */ true,
+                /* isAnimationCallback = */ false);
+        doStartEvents(0, 100);
+        mShellExecutor.flushAll();
+        verify(mActivityTaskManager).startPredictiveBackAnimation();
     }
 
     @Test
@@ -302,7 +415,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
 
         simulateRemoteAnimationStart();
 
-        verify(mAnimatorCallback).onBackStarted(any(BackMotionEvent.class));
+        verify(mAnimatorCallback).onBackStarted(any(BackMotionEvent.class), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
         ArgumentCaptor<BackMotionEvent> backEventCaptor =
                 ArgumentCaptor.forClass(BackMotionEvent.class);
@@ -326,7 +439,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
 
         simulateRemoteAnimationStart();
 
-        verify(mAnimatorCallback).onBackStarted(any(BackMotionEvent.class));
+        verify(mAnimatorCallback).onBackStarted(any(BackMotionEvent.class), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
         ArgumentCaptor<BackMotionEvent> backEventCaptor =
                 ArgumentCaptor.forClass(BackMotionEvent.class);
@@ -374,7 +487,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         doStartEvents(0, 100);
 
         simulateRemoteAnimationStart();
-        verify(mAnimatorCallback).onBackStarted(any());
+        verify(mAnimatorCallback).onBackStarted(any(), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
     }
 
@@ -414,7 +527,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         doStartEvents(0, 100);
 
         simulateRemoteAnimationStart();
-        verify(mAnimatorCallback).onBackStarted(any());
+        verify(mAnimatorCallback).onBackStarted(any(), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
     }
 
@@ -440,8 +553,32 @@ public class BackAnimationControllerTest extends ShellTestCase {
         // Verify that a new start event is dispatched if a new gesture is started during the
         // post-commit cancel phase
         triggerBackGesture();
-        verify(mAnimatorCallback).onBackStarted(any());
+        verify(mAnimatorCallback).onBackStarted(any(), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
+    }
+
+    @Test
+    public void interruptPostCommitAnimation_DoesNotStartAnimationTwice() throws RemoteException {
+        registerAnimation(BackNavigationInfo.TYPE_RETURN_TO_HOME);
+        createNavigationInfo(BackNavigationInfo.TYPE_RETURN_TO_HOME,
+                /* enableAnimation = */ true,
+                /* isAnimationCallback = */ false);
+
+        // Start and cancel a back gesture to trigger the post-commit animation.
+        doStartEvents(0, 100);
+        simulateRemoteAnimationStart();
+        releaseBackGesture();
+
+        // Check that back cancellation is dispatched.
+        verify(mAnimatorCallback).onBackCancelled();
+        verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
+
+        // Immediately start a new gesture to interrupt the post-commit animation.
+        doStartEvents(0, 100);
+        mShellExecutor.flushAll();
+
+        // Verify that startPredictiveBackAnimation() is only called once.
+        verify(mActivityTaskManager, times(1)).startPredictiveBackAnimation();
     }
 
     @Test
@@ -466,7 +603,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
 
         doStartEvents(0, 100);
         simulateRemoteAnimationStart();
-        verify(mAnimatorCallback).onBackStarted(any());
+        verify(mAnimatorCallback).onBackStarted(any(), anyBoolean());
     }
 
     @Test
@@ -480,7 +617,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         doStartEvents(0, 100);
 
         simulateRemoteAnimationStart();
-        verify(mAnimatorCallback).onBackStarted(any());
+        verify(mAnimatorCallback).onBackStarted(any(), anyBoolean());
         verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
 
         // Check that back invocation is dispatched.
@@ -530,11 +667,11 @@ public class BackAnimationControllerTest extends ShellTestCase {
             assertTrue("TriggerBack should have been true", result.mTriggerBack);
         }
 
-        verify(mAppCallback, never()).onBackStarted(any());
+        verify(mAppCallback, never()).onBackStarted(any(), anyBoolean());
         verify(mAppCallback, never()).onBackProgressed(any());
         verify(mAppCallback, times(testTypes.length)).onBackInvoked();
 
-        verify(mAnimatorCallback, never()).onBackStarted(any());
+        verify(mAnimatorCallback, never()).onBackStarted(any(), anyBoolean());
         verify(mAnimatorCallback, never()).onBackProgressed(any());
         verify(mAnimatorCallback, never()).onBackInvoked();
     }
@@ -560,12 +697,12 @@ public class BackAnimationControllerTest extends ShellTestCase {
                 + BackNavigationInfo.typeToString(type), result.mBackNavigationDone);
         assertTrue("TriggerBack should have been true", result.mTriggerBack);
 
-        verify(mAppCallback, times(1)).onBackStarted(any());
+        verify(mAppCallback, times(1)).onBackStarted(any(), anyBoolean());
         verify(mAppCallback, times(1)).onBackInvoked();
         // Progress events should be generated from the app process.
         verify(mAppCallback, never()).onBackProgressed(any());
 
-        verify(mAnimatorCallback, never()).onBackStarted(any());
+        verify(mAnimatorCallback, never()).onBackStarted(any(), anyBoolean());
         verify(mAnimatorCallback, never()).onBackProgressed(any());
         verify(mAnimatorCallback, never()).onBackInvoked();
     }
@@ -624,7 +761,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
         doMotionEvent(MotionEvent.ACTION_CANCEL, 0);
         mShellExecutor.flushAll();
 
-        verify(mAppCallback, never()).onBackStarted(any());
+        verify(mAppCallback, never()).onBackStarted(any(), anyBoolean());
         verify(mAppCallback, never()).onBackProgressed(any());
         verify(mAppCallback, never()).onBackInvoked();
         verify(mAppCallback, never()).onBackCancelled();
@@ -792,6 +929,46 @@ public class BackAnimationControllerTest extends ShellTestCase {
                 mDefaultCrossActivityBackAnimation.getRunner());
     }
 
+    @Test
+    public void quickDoubleSwipe_startsSecondAnimationAfterFirstFinishes() throws RemoteException {
+        registerAnimation(BackNavigationInfo.TYPE_RETURN_TO_HOME);
+        createNavigationInfo(BackNavigationInfo.TYPE_RETURN_TO_HOME,
+                /* enableAnimation = */ true,
+                /* isAnimationCallback = */ false);
+
+        // Start and finish the first back gesture
+        triggerBackGesture();
+        verify(mActivityTaskManager).startBackNavigation(any(), any());
+        simulateRemoteAnimationStart();
+        releaseBackGesture();
+
+        // Verify that the first back navigation has started
+        verify(mAnimatorCallback).onBackStarted(any(BackMotionEvent.class), anyBoolean());
+        verify(mBackAnimationRunner).onAnimationStart(anyInt(), any(), any(), any(), any());
+
+        reset(mAnimatorCallback);
+
+        // Start a second gesture before the first one has finished
+        triggerBackGesture();
+
+        ArgumentCaptor<Runnable> idleRunnableCaptor = ArgumentCaptor.forClass(Runnable.class);
+        verify(mTransitions).runOnIdle(idleRunnableCaptor.capture());
+
+        // Finish the first back navigation and trigger the idle callback.
+        simulateRemoteAnimationFinished();
+        idleRunnableCaptor.getValue().run();
+        mShellExecutor.flushAll();
+
+        // Check that startBackNavigation is called again and succeeds.
+        verify(mActivityTaskManager, times(2)).startBackNavigation(any(), any());
+
+        // Verify that the normal animation flow continues
+        simulateRemoteAnimationStart();
+        mShellExecutor.flushAll();
+        verify(mAnimatorCallback, atLeastOnce()).onBackStarted(any(BackMotionEvent.class),
+                anyBoolean());
+    }
+
     private RemoteAnimationTarget[] createAppAnimationTargets(int openTaskId, int closeTaskId) {
         final RemoteAnimationTarget openT = createSingleAnimationTarget(openTaskId,
                 RemoteAnimationTarget.MODE_OPENING);
@@ -879,7 +1056,7 @@ public class BackAnimationControllerTest extends ShellTestCase {
 
         simulateRemoteAnimationStart();
 
-        verify(callback).onBackStarted(any(BackMotionEvent.class));
+        verify(callback).onBackStarted(any(BackMotionEvent.class), anyBoolean());
         verify(animationRunner).startAnimation(any(), any(), any(), any());
 
         // Check that back invocation is dispatched.

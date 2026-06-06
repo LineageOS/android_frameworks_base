@@ -16,12 +16,14 @@
 
 package com.android.systemui.screencapture.common.data.repository
 
+import android.app.ActivityManager.RunningTaskInfo
+import android.content.ComponentName
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.kairos.awaitClose
 import com.android.systemui.mediaprojection.appselector.data.RecentTask
 import com.android.systemui.mediaprojection.appselector.data.RecentTaskListProvider
-import com.android.systemui.screencapture.common.ScreenCapture
-import com.android.systemui.screencapture.common.ScreenCaptureScope
+import com.android.systemui.screencapture.common.ScreenCaptureUi
+import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.shared.system.TaskStackChangeListener
 import com.android.systemui.shared.system.TaskStackChangeListeners
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
@@ -42,11 +44,11 @@ interface ScreenCaptureRecentTaskRepository {
 }
 
 /** The default implementation of [ScreenCaptureRecentTaskRepository]. */
-@ScreenCaptureScope
+@ScreenCaptureUiScope
 class ScreenCaptureRecentTaskRepositoryImpl
 @Inject
 constructor(
-    @ScreenCapture scope: CoroutineScope,
+    @ScreenCaptureUi scope: CoroutineScope,
     @Background bgContext: CoroutineContext,
     recentTaskListProvider: RecentTaskListProvider,
     taskStackChangeListeners: TaskStackChangeListeners,
@@ -57,6 +59,22 @@ constructor(
                 val listener =
                     object : TaskStackChangeListener {
                         override fun onTaskStackChanged() {
+                            trySend(Unit)
+                        }
+
+                        override fun onTaskCreated(taskId: Int, componentName: ComponentName?) {
+                            trySend(Unit)
+                        }
+
+                        override fun onTaskRemoved(taskId: Int) {
+                            trySend(Unit)
+                        }
+
+                        override fun onTaskMovedToFront(taskInfo: RunningTaskInfo?) {
+                            trySend(Unit)
+                        }
+
+                        override fun onRecentTaskListUpdated() {
                             trySend(Unit)
                         }
                     }

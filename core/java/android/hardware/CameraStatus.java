@@ -16,6 +16,7 @@
 
 package android.hardware;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -25,9 +26,8 @@ import android.os.Parcelable;
  *
  * Contains the name of the camera device, and its current status, one of the
  * ICameraServiceListener.STATUS_* values.
- *
- * @hide
  */
+@Hide
 public class CameraStatus implements Parcelable {
     public String cameraId;
     public int status;

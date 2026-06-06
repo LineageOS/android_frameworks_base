@@ -121,6 +121,16 @@ public class TaskPersister implements PersisterQueue.Listener {
         mPersisterQueue.addListener(this);
     }
 
+    @VisibleForTesting
+    TaskPersister(File workingDir, ActivityTaskManagerService service) {
+        mTaskIdsDir = workingDir;
+        mTaskSupervisor = null;
+        mService = service;
+        mRecentTasks = null;
+        mPersisterQueue = new PersisterQueue();
+        mPersisterQueue.addListener(this);
+    }
+
     private void removeThumbnails(Task task) {
         mPersisterQueue.removeItems(
                 item -> {
@@ -187,6 +197,27 @@ public class TaskPersister implements PersisterQueue.Listener {
 
     void unloadUserDataFromMemory(int userId) {
         mTaskIdsInFile.delete(userId);
+    }
+
+    void clearPersistentStorage(int userId) {
+        synchronized (mIoLock) {
+            Slog.i(TAG, "clearPersistentStorage: clearing persistent data for userId=" + userId);
+            File tasksDir = getUserTasksDir(userId);
+            if (tasksDir.exists()) {
+                FileUtils.deleteContents(tasksDir);
+            }
+            File imagesDir = getUserImagesDir(userId);
+            if (imagesDir.exists()) {
+                FileUtils.deleteContents(imagesDir);
+            }
+            File taskIdsFile = getUserPersistedTaskIdsFile(userId);
+            if (taskIdsFile.exists()) {
+                taskIdsFile.delete();
+            }
+        }
+        synchronized (mService.mGlobalLock) {
+            unloadUserDataFromMemory(userId);
+        }
     }
 
     void wakeup(Task task, boolean flush) {

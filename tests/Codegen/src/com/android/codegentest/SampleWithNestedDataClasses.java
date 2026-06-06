@@ -16,6 +16,7 @@
 
 package com.android.codegentest;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -104,7 +105,7 @@ public class SampleWithNestedDataClasses {
         @DataClass.Generated.Member
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
         protected NestedDataClass(@NonNull Parcel in) {
@@ -228,7 +229,7 @@ public class SampleWithNestedDataClasses {
             @DataClass.Generated.Member
             public int describeContents() { return 0; }
 
-            /** @hide */
+            @Hide
             @SuppressWarnings({"unchecked", "RedundantCast"})
             @DataClass.Generated.Member
             protected NestedDataClass3(@NonNull Parcel in) {
@@ -342,7 +343,7 @@ public class SampleWithNestedDataClasses {
         @DataClass.Generated.Member
         public int describeContents() { return 0; }
 
-        /** @hide */
+        @Hide
         @SuppressWarnings({"unchecked", "RedundantCast"})
         @DataClass.Generated.Member
         protected NestedDataClass2(@NonNull Parcel in) {

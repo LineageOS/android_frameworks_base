@@ -38,16 +38,19 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.UserHandle;
+import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.Pair;
 import android.util.Slog;
 import android.view.Display;
 import android.window.DisplayWindowPolicyController;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.BlockedAppStreamingActivity;
 import com.android.modules.expresslog.Counter;
 
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -56,20 +59,13 @@ import java.util.function.Supplier;
 /**
  * A controller to control the policies of the windows that can be displayed on the virtual display.
  */
-public class GenericWindowPolicyController extends DisplayWindowPolicyController {
+final class GenericWindowPolicyController extends DisplayWindowPolicyController {
 
     private static final String TAG = "GenericWindowPolicyController";
 
     private static final ComponentName BLOCKED_APP_STREAMING_COMPONENT =
             new ComponentName("android", BlockedAppStreamingActivity.class.getName());
-
-    /** Interface to listen running applications change on virtual display. */
-    public interface RunningAppsChangedListener {
-        /**
-         * Notifies the running applications change.
-         */
-        void onRunningAppsChanged(ArraySet<Integer> runningUids);
-    }
+    private static final int FLAG_NONE = 0;
 
     /** Interface to react to activity changes on the virtual display. */
     public interface ActivityListener {
@@ -86,13 +82,39 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
                 @Nullable IntentSender intentSender);
 
         /** Called when a secure window shows on the virtual display. */
-        void onSecureWindowShown(int displayId, @NonNull ActivityInfo activityInfo);
+        void onSecureWindowShown(int displayId, @NonNull ComponentName componentName,
+                int uid);
 
-        /** Called when a secure window is no longer shown on the virtual display. */
+        /**
+         * Called when a secure window is no longer shown on the virtual display.
+         *
+         * <p>This could mean that either an activity (previously with secure content) doesn't show
+         * secure content anymore, or a different activity with insecure content is launched on the
+         * display.</p>
+         */
         void onSecureWindowHidden(int displayId);
 
         /** Returns true when an intent should be intercepted */
         boolean shouldInterceptIntent(@NonNull Intent intent);
+
+        /**
+         * Called when the set of running apps on this display changes.
+         *
+         * @param uidPackagePairs Set of pairs of UID and package name corresponding to all
+         *   activities currently present on the display.
+         */
+        void onRunningAppsChanged(int displayId,
+                @NonNull ArraySet<Pair<Integer, String>> uidPackagePairs);
+
+        /**
+         * Called when an activity launch is requested on the given display for the given user.
+         *
+         * @param displayId The display ID on which the activity launch is requested.
+         * @param componentName The component name of the activity whose launch is requested.
+         * @param user The user associated with the activity whose launch is requested.
+         */
+        void onActivityLaunchRequested(int displayId, @NonNull ComponentName componentName,
+                @NonNull UserHandle user);
     }
 
     /**
@@ -120,30 +142,27 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
     @NonNull
     private final Object mGenericWindowPolicyControllerLock = new Object();
 
-    // Do not access mDisplayId and mIsMirrorDisplay directly, instead use waitAndGetDisplayId()
-    // and waitAndGetIsMirrorDisplay()
+    // Do not access mDisplayId directly, instead use waitAndGetDisplayId()
     private int mDisplayId = Display.INVALID_DISPLAY;
-    private boolean mIsMirrorDisplay = false;
     private boolean mIsSecureDisplay = false;
     private final CountDownLatch mDisplayIdSetLatch = new CountDownLatch(1);
 
     // Used for detecting changes in the window flags.
-    private int mCurrentWindowFlags = 0;
+    @GuardedBy("mGenericWindowPolicyControllerLock")
+    private final WindowFlagsTracker mWindowFlagsTracker = new WindowFlagsTracker();
 
     @NonNull
     @GuardedBy("mGenericWindowPolicyControllerLock")
-    private final ArraySet<Integer> mRunningUids = new ArraySet<>();
+    private final ArraySet<Pair<Integer, String>> mRunningUidPackagePairs = new ArraySet<>();
     @NonNull private final ActivityListener mActivityListener;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
-    @NonNull
-    @GuardedBy("mGenericWindowPolicyControllerLock")
-    private final ArraySet<RunningAppsChangedListener> mRunningAppsChangedListeners =
-            new ArraySet<>();
     @NonNull private final Set<String> mDisplayCategories;
 
     @GuardedBy("mGenericWindowPolicyControllerLock")
     private boolean mShowTasksInHostDeviceRecents;
     @Nullable private final ComponentName mCustomHomeComponent;
+
+    private final boolean mLocalDeviceOnly;
 
     /**
      * Creates a window policy controller that is generic to the different use cases of virtual
@@ -167,9 +186,11 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
      *   {@code null}, then the system-default secondary home activity will be used. This is only
      *   applicable to displays that support home activities, i.e. they're created with the relevant
      *   virtual display flag.
+     * @param localDeviceOnly Whether it is guaranteed that the display contents will never be
+     *   streamed to a remote device.
      */
-    public GenericWindowPolicyController(
-            AttributionSource attributionSource,
+    GenericWindowPolicyController(
+            @NonNull AttributionSource attributionSource,
             @NonNull ArraySet<UserHandle> allowedUsers,
             boolean activityLaunchAllowedByDefault,
             @NonNull Set<ComponentName> activityPolicyExemptions,
@@ -179,7 +200,8 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
             @NonNull ActivityListener activityListener,
             @NonNull Set<String> displayCategories,
             boolean showTasksInHostDeviceRecents,
-            @Nullable ComponentName customHomeComponent) {
+            @Nullable ComponentName customHomeComponent,
+            boolean localDeviceOnly) {
         super();
         mAttributionSource = attributionSource;
         mAllowedUsers = allowedUsers;
@@ -192,14 +214,14 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
         mDisplayCategories = displayCategories;
         mShowTasksInHostDeviceRecents = showTasksInHostDeviceRecents;
         mCustomHomeComponent = customHomeComponent;
+        mLocalDeviceOnly = localDeviceOnly;
     }
 
     /**
      * Expected to be called once this object is associated with a newly created display.
      */
-    void setDisplayId(int displayId, boolean isMirrorDisplay, boolean isSecureDisplay) {
+    void setDisplayId(int displayId, boolean isSecureDisplay) {
         mDisplayId = displayId;
-        mIsMirrorDisplay = isMirrorDisplay;
         mIsSecureDisplay = isSecureDisplay;
         mDisplayIdSetLatch.countDown();
     }
@@ -217,25 +239,18 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
         return mDisplayId;
     }
 
-    private boolean waitAndGetIsMirrorDisplay() {
-        try {
-            if (!mDisplayIdSetLatch.await(10, TimeUnit.SECONDS)) {
-                Slog.e(TAG, "Timed out while waiting for GWPC isMirrorDisplay to be set.");
-                return false;
-            }
-        } catch (InterruptedException e) {
-            Slog.e(TAG, "Interrupted while waiting for GWPC isMirrorDisplay to be set.");
-            return false;
-        }
-        return mIsMirrorDisplay;
-    }
-
     /**
      * Set whether to show activities in recents on the host device.
      */
-    public void setShowInHostDeviceRecents(boolean showInHostDeviceRecents) {
+    void setShowInHostDeviceRecents(boolean showInHostDeviceRecents) {
         synchronized (mGenericWindowPolicyControllerLock) {
             mShowTasksInHostDeviceRecents = showInHostDeviceRecents;
+        }
+    }
+
+    boolean isActivityLaunchAllowedByDefault() {
+        synchronized (mGenericWindowPolicyControllerLock) {
+            return mActivityLaunchAllowedByDefault;
         }
     }
 
@@ -273,25 +288,15 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
         }
     }
 
-    /** Register a listener for running applications changes. */
-    public void registerRunningAppsChangedListener(@NonNull RunningAppsChangedListener listener) {
-        synchronized (mGenericWindowPolicyControllerLock) {
-            mRunningAppsChangedListeners.add(listener);
-        }
-    }
-
-    /** Unregister a listener for running applications changes. */
-    public void unregisterRunningAppsChangedListener(@NonNull RunningAppsChangedListener listener) {
-        synchronized (mGenericWindowPolicyControllerLock) {
-            mRunningAppsChangedListeners.remove(listener);
-        }
-    }
-
     @Override
     public boolean canActivityBeLaunched(@NonNull ActivityInfo activityInfo,
             @Nullable Intent intent, @WindowConfiguration.WindowingMode int windowingMode,
             int launchingFromDisplayId, boolean isNewTask, boolean isResultExpected,
             @Nullable Supplier<IntentSender> intentSender) {
+        mHandler.post(() -> mActivityListener.onActivityLaunchRequested(
+                mDisplayId, activityInfo.getComponentName(),
+                UserHandle.getUserHandleForUid(activityInfo.applicationInfo.uid)));
+
         if (intent != null && mActivityListener.shouldInterceptIntent(intent)) {
             logActivityLaunchBlocked("Virtual device intercepting intent");
             return false;
@@ -311,12 +316,8 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
     public boolean canContainActivity(@NonNull ActivityInfo activityInfo,
             @WindowConfiguration.WindowingMode int windowingMode, int launchingFromDisplayId,
             boolean isNewTask) {
-        // Mirror displays cannot contain activities.
-        if (waitAndGetIsMirrorDisplay()) {
-            logActivityLaunchBlocked("Mirror virtual displays cannot contain activities.");
-            return false;
-        }
-        if (!mIsSecureDisplay && (activityInfo.flags & FLAG_CAN_DISPLAY_ON_REMOTE_DEVICES) == 0) {
+        if (!mIsSecureDisplay && (activityInfo.flags & FLAG_CAN_DISPLAY_ON_REMOTE_DEVICES) == 0
+                && !mLocalDeviceOnly) {
             logActivityLaunchBlocked("Display requires android:canDisplayOnRemoteDevices=true");
             return false;
         }
@@ -330,10 +331,6 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
         if (BLOCKED_APP_STREAMING_COMPONENT.equals(activityComponent) && activityUser.isSystem()) {
             // The error dialog alerting users that streaming is blocked is always allowed.
             return true;
-        }
-        if (!activityUser.isSystem() && !mAllowedUsers.contains(activityUser)) {
-            logActivityLaunchBlocked("Activity launch disallowed from user " + activityUser);
-            return false;
         }
         if (!activityMatchesDisplayCategory(activityInfo)) {
             logActivityLaunchBlocked("The activity's required display category '"
@@ -367,26 +364,31 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
     public boolean keepActivityOnWindowFlagsChanged(ActivityInfo activityInfo, int windowFlags,
             int systemWindowFlags) {
-        int displayId = waitAndGetDisplayId();
+        final int displayId = waitAndGetDisplayId();
         if (displayId != INVALID_DISPLAY) {
-            // The callback is fired only when windowFlags are changed. To let VirtualDevice owner
-            // aware that the virtual display has a secure window on top.
-            // Post callback on the main thread, so it doesn't block activity launching.
-            if ((windowFlags & FLAG_SECURE) != 0 && (mCurrentWindowFlags & FLAG_SECURE) == 0) {
-                mHandler.post(
-                        () -> mActivityListener.onSecureWindowShown(displayId, activityInfo));
+            final ComponentName componentName = activityInfo.getComponentName();
+            final ComponentName topComponentName;
+            final int currentWindowFlags;
+            synchronized (mGenericWindowPolicyControllerLock) {
+                topComponentName = mWindowFlagsTracker.getTopComponentName();
+                if (Objects.equals(componentName, topComponentName)) {
+                    currentWindowFlags = mWindowFlagsTracker.getCurrentWindowFlags();
+                    mWindowFlagsTracker.setWindowFlagsForComponentName(componentName, windowFlags);
+                } else {
+                    currentWindowFlags = FLAG_NONE;
+                }
             }
-            if ((windowFlags & FLAG_SECURE) == 0 && (mCurrentWindowFlags & FLAG_SECURE) != 0) {
-                mHandler.post(() -> mActivityListener.onSecureWindowHidden(displayId));
+            if (Objects.equals(componentName, topComponentName)) {
+                detectSecureWindowStatusChange(windowFlags, currentWindowFlags, componentName,
+                        activityInfo.applicationInfo.uid, displayId);
             }
         }
-        mCurrentWindowFlags = windowFlags;
 
         if (!CompatChanges.isChangeEnabled(ALLOW_SECURE_ACTIVITY_DISPLAY_ON_REMOTE_DEVICE,
                 activityInfo.packageName,
                 UserHandle.getUserHandleForUid(activityInfo.applicationInfo.uid))) {
             // TODO(b/201712607): Add checks for the apps that use SurfaceView#setSecure.
-            if ((windowFlags & FLAG_SECURE) != 0
+            if (isSecureContent(windowFlags)
                     || (systemWindowFlags & SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS) != 0) {
                 notifyActivityBlocked(activityInfo, /* intentSender= */ null);
                 return false;
@@ -396,37 +398,47 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
         return true;
     }
 
+    // TODO(b/487544125): Support multiple top activity changes for desktop mode.
     @Override
     public void onTopActivityChanged(ComponentName topActivity, int uid, @UserIdInt int userId) {
-        int displayId = waitAndGetDisplayId();
+        final int displayId = waitAndGetDisplayId();
         // Don't send onTopActivityChanged() callback when topActivity is null because it's defined
         // as @NonNull in ActivityListener interface. Sends onDisplayEmpty() callback instead when
-        // there is no activity running on virtual display.
-        if (topActivity != null && displayId != INVALID_DISPLAY) {
-            // Post callback on the main thread so it doesn't block activity launching
-            mHandler.post(() ->
-                    mActivityListener.onTopActivityChanged(displayId, topActivity, userId));
+        // there is no activity running on the virtual display.
+        if (topActivity == null || displayId == INVALID_DISPLAY) {
+            return;
         }
+
+        // Post callback on the main thread so it doesn't block activity launching
+        mHandler.post(() ->
+                mActivityListener.onTopActivityChanged(displayId, topActivity, userId));
+
+        final int windowFlagsForComponentName;
+        final int currentWindowFlags;
+        synchronized (mGenericWindowPolicyControllerLock) {
+            windowFlagsForComponentName =
+                    mWindowFlagsTracker.getWindowFlagsForComponentName(topActivity);
+            currentWindowFlags = mWindowFlagsTracker.getCurrentWindowFlags();
+            mWindowFlagsTracker.setTopComponentName(topActivity);
+        }
+        detectSecureWindowStatusChange(windowFlagsForComponentName, currentWindowFlags,
+                topActivity, uid, displayId);
     }
 
     @Override
-    public void onRunningAppsChanged(ArraySet<Integer> runningUids) {
+    public void onRunningAppsChanged(ArraySet<Pair<Integer, String>> uidPackagePairs) {
         synchronized (mGenericWindowPolicyControllerLock) {
-            mRunningUids.clear();
-            mRunningUids.addAll(runningUids);
+            mRunningUidPackagePairs.clear();
+            mRunningUidPackagePairs.addAll(uidPackagePairs);
             int displayId = waitAndGetDisplayId();
-            if (mRunningUids.isEmpty() && displayId != INVALID_DISPLAY) {
-                // Post callback on the main thread so it doesn't block activity launching
-                mHandler.post(() -> mActivityListener.onDisplayEmpty(displayId));
+            if (displayId == INVALID_DISPLAY) {
+                return;
             }
-            if (!mRunningAppsChangedListeners.isEmpty()) {
-                final ArraySet<RunningAppsChangedListener> listeners =
-                        new ArraySet<>(mRunningAppsChangedListeners);
-                mHandler.post(() -> {
-                    for (RunningAppsChangedListener listener : listeners) {
-                        listener.onRunningAppsChanged(runningUids);
-                    }
-                });
+            mHandler.post(() ->
+                    mActivityListener.onRunningAppsChanged(displayId, uidPackagePairs));
+            if (mRunningUidPackagePairs.isEmpty()) {
+                mWindowFlagsTracker.clear();
+                mHandler.post(() -> mActivityListener.onDisplayEmpty(displayId));
             }
         }
     }
@@ -437,6 +449,7 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
             return mShowTasksInHostDeviceRecents;
         }
     }
+
     @Override
     public @Nullable ComponentName getCustomHomeComponent() {
         return mCustomHomeComponent;
@@ -448,8 +461,13 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
      */
     boolean containsUid(int uid) {
         synchronized (mGenericWindowPolicyControllerLock) {
-            return mRunningUids.contains(uid);
+            for (int i = 0; i < mRunningUidPackagePairs.size(); ++i) {
+                if (mRunningUidPackagePairs.valueAt(i).first == uid) {
+                    return true;
+                }
+            }
         }
+        return false;
     }
 
     private boolean activityMatchesDisplayCategory(ActivityInfo activityInfo) {
@@ -461,11 +479,9 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
     }
 
     private void notifyActivityBlocked(
-            ActivityInfo activityInfo, Supplier<IntentSender> intentSender) {
+            @NonNull ActivityInfo activityInfo, @Nullable Supplier<IntentSender> intentSender) {
         int displayId = waitAndGetDisplayId();
-        // Don't trigger activity blocked callback for mirror displays, because we can't show
-        // any activity or presentation on it anyway.
-        if (!waitAndGetIsMirrorDisplay() && displayId != INVALID_DISPLAY) {
+        if (displayId != INVALID_DISPLAY) {
             mActivityListener.onActivityLaunchBlocked(displayId, activityInfo,
                     intentSender == null ? null : intentSender.get());
         }
@@ -484,6 +500,25 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
         }
     }
 
+    private void detectSecureWindowStatusChange(int newWindowFlags, int previousWindowFlags,
+            @NonNull ComponentName componentName, int uid, int displayId) {
+        if (previousWindowFlags == newWindowFlags) {
+            return;
+        }
+
+        // The callback is fired only when window flags have changed, to let the VirtualDevice owner
+        // know that the secure/insecure state of the content on the virtual display has changed.
+        // Post callback on the main thread, so it doesn't block activity launching.
+        // TODO(b/487544125): Support multiple secure surfaces shown or hidden in succession in
+        // desktop mode.
+        if (isSecureContent(newWindowFlags) && !isSecureContent(previousWindowFlags)) {
+            mHandler.post(
+                    () -> mActivityListener.onSecureWindowShown(displayId, componentName, uid));
+        } else if (!isSecureContent(newWindowFlags) && isSecureContent(previousWindowFlags)) {
+            mHandler.post(() -> mActivityListener.onSecureWindowHidden(displayId));
+        }
+    }
+
     private static boolean isAllowedByPolicy(boolean allowedByDefault,
             Set<ComponentName> exemptions, ComponentName component) {
         // Either allowed and the exemptions do not contain the component,
@@ -491,10 +526,62 @@ public class GenericWindowPolicyController extends DisplayWindowPolicyController
         return allowedByDefault != exemptions.contains(component);
     }
 
-    @VisibleForTesting
-    int getRunningAppsChangedListenersSizeForTesting() {
-        synchronized (mGenericWindowPolicyControllerLock) {
-            return mRunningAppsChangedListeners.size();
+    private static boolean isSecureContent(int windowFlags) {
+        return (windowFlags & FLAG_SECURE) != 0;
+    }
+
+    private static final class WindowFlagsTracker {
+        private final Object mLock = new Object();
+        @GuardedBy("mLock")
+        private final Map<ComponentName, Integer> mComponentNameToWindowFlagsMap = new ArrayMap<>();
+        @GuardedBy("mLock")
+        @Nullable
+        private ComponentName mTopComponentName = null;
+
+        int getWindowFlagsForComponentName(@NonNull ComponentName componentName) {
+            synchronized (mLock) {
+                return getWindowFlagsForComponentNameLocked(componentName);
+            }
+        }
+
+        int getCurrentWindowFlags() {
+            synchronized (mLock) {
+                if (mTopComponentName == null) {
+                    return FLAG_NONE;
+                }
+                return getWindowFlagsForComponentNameLocked(mTopComponentName);
+            }
+        }
+
+        void setWindowFlagsForComponentName(@NonNull ComponentName componentName, int windowFlags) {
+            synchronized (mLock) {
+                mComponentNameToWindowFlagsMap.put(componentName, windowFlags);
+            }
+        }
+
+        @Nullable
+        ComponentName getTopComponentName() {
+            synchronized (mLock) {
+                return mTopComponentName;
+            }
+        }
+
+        void setTopComponentName(@NonNull ComponentName componentName) {
+            synchronized (mLock) {
+                mTopComponentName = componentName;
+            }
+        }
+
+        void clear() {
+            synchronized (mLock) {
+                mComponentNameToWindowFlagsMap.clear();
+                mTopComponentName = null;
+            }
+        }
+
+        @GuardedBy("mLock")
+        private int getWindowFlagsForComponentNameLocked(@NonNull ComponentName componentName) {
+            return mComponentNameToWindowFlagsMap.getOrDefault(componentName, FLAG_NONE);
         }
     }
 }

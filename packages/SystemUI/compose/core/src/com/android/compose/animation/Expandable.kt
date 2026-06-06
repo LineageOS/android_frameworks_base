@@ -65,14 +65,18 @@ import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.UnplacedAwareModifierNode
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.findViewTreeLifecycleOwner
@@ -84,10 +88,13 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.android.compose.modifiers.animatedBackground
 import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.FullScreenComposeViewInOverlay
+import com.android.systemui.Flags.expandableForceModifierImplementation
 import com.android.systemui.Flags.expandableUseModifierImplementation
 import com.android.systemui.animation.ComposableControllerFactory
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.TransitionAnimator
+import com.android.systemui.animation.TransitionAnimator.Companion.dynamicTargetResolutionEnabled
+import com.android.systemui.animation.TransitionSource
 import kotlin.math.max
 import kotlin.math.min
 
@@ -137,6 +144,7 @@ fun Expandable(
     color: Color,
     shape: Shape,
     modifier: Modifier = Modifier,
+    expandable: Expandable? = null,
     contentColor: Color = contentColorFor(color),
     borderStroke: BorderStroke? = null,
     onClick: ((Expandable) -> Unit)? = null,
@@ -148,20 +156,22 @@ fun Expandable(
     content: @Composable (Expandable) -> Unit,
 ) {
     Expandable(
-        rememberExpandableController(
-            color,
-            shape,
-            contentColor,
-            borderStroke,
-            transitionControllerFactory,
-        ),
-        modifier,
-        onClick,
-        onClickLabel,
-        interactionSource,
-        useModifierBasedImplementation,
-        defaultMinSize,
-        content,
+        expandable = expandable,
+        controller =
+            rememberExpandableController(
+                color,
+                shape,
+                contentColor,
+                borderStroke,
+                transitionControllerFactory,
+            ),
+        modifier = modifier,
+        onClick = onClick,
+        onClickLabel = onClickLabel,
+        interactionSource = interactionSource,
+        useModifierBasedImplementation = useModifierBasedImplementation,
+        defaultMinSize = defaultMinSize,
+        content = content,
     )
 }
 
@@ -195,6 +205,7 @@ fun Expandable(
  */
 @Composable
 fun Expandable(
+    expandable: Expandable? = null,
     controller: ExpandableController,
     modifier: Modifier = Modifier,
     onClick: ((Expandable) -> Unit)? = null,
@@ -206,23 +217,30 @@ fun Expandable(
     defaultMinSize: Boolean = true,
     content: @Composable (Expandable) -> Unit,
 ) {
-    val controller = controller as ExpandableControllerImpl
 
-    if (controller.transitionControllerFactory != null) {
-        DisposableEffect(controller.transitionControllerFactory) {
+    val expandable = expandable ?: remember { Expandable.empty() }
+
+    // If dynamicTargetResolutionEnabled is false, manually register the source.
+    // Otherwise, the source is registered via the 'registerSource' Modifier on the Expandable.
+    if (!dynamicTargetResolutionEnabled()) {
+        expandable.addSource(controller.transitionSource)
+    }
+
+    controller.transitionControllerFactory?.let { factory ->
+        DisposableEffect(factory) {
             // Notify the transition controller factory that the expandable is now available, so it
             // can move forward with any pending requests.
-            controller.transitionControllerFactory.onCompose(controller.expandable)
+            factory.onCompose(expandable)
             // Once this composable is gone, the transition controller factory must be notified so
             // it doesn't accepts requests providing stale content.
-            onDispose { controller.transitionControllerFactory.onDispose() }
+            onDispose { factory.onDispose() }
         }
     }
 
-    if (useModifierBasedImplementation) {
-        Box(modifier.expandable(controller, onClick, onClickLabel, interactionSource)) {
+    if (useModifierBasedImplementation || expandableForceModifierImplementation()) {
+        Box(modifier.expandable(expandable, controller, onClick, onClickLabel, interactionSource)) {
             WrappedContent(
-                controller.expandable,
+                expandable,
                 controller.contentColor,
                 defaultMinSize = defaultMinSize,
                 content,
@@ -275,12 +293,15 @@ fun Expandable(
             // once at all times. We make this spacer exactly the same size as this Expandable when
             // it is visible.
             Spacer(
-                modifier.requiredSize(with(controller.density) { thisExpandableSize.toDpSize() })
+                modifier
+                    .registerSource(controller.transitionSource, expandable)
+                    .requiredSize(with(controller.density) { thisExpandableSize.toDpSize() })
             )
 
             // The content and its animated background in the overlay. We draw it only when we are
             // animating.
             AnimatedContentInOverlay(
+                expandable,
                 color,
                 controller.boundsInComposeViewRoot.size,
                 controller.overlay
@@ -296,24 +317,38 @@ fun Expandable(
             Box(
                 modifier
                     .updateExpandableSize()
+                    .registerSource(controller.transitionSource, expandable)
                     .then(minInteractiveSizeModifier)
                     .drawWithContent { /* Don't draw anything when the dialog is shown. */ }
                     .onGloballyPositioned { controller.boundsInComposeViewRoot = it.boundsInRoot() }
             ) {
-                wrappedContent(controller.expandable)
+                wrappedContent(expandable)
             }
         }
         else -> {
             Box(
                 modifier
                     .updateExpandableSize()
+                    .registerSource(controller.transitionSource, expandable)
                     .then(minInteractiveSizeModifier)
-                    .then(clickModifier(controller, onClick, onClickLabel, interactionSource))
-                    .animatedBackground(color, shape = shape)
+                    .then(
+                        clickModifier(
+                            expandable,
+                            controller,
+                            onClick,
+                            onClickLabel,
+                            interactionSource,
+                        )
+                    )
+                    .animatedBackground(color, shape = { shape })
                     .border(controller)
-                    .onGloballyPositioned { controller.boundsInComposeViewRoot = it.boundsInRoot() }
+                    .onGloballyPositioned {
+                        if (it.isAttached) {
+                            controller.boundsInComposeViewRoot = it.boundsInRoot()
+                        }
+                    }
             ) {
-                wrappedContent(controller.expandable)
+                wrappedContent(expandable)
             }
         }
     }
@@ -355,29 +390,50 @@ private fun WrappedContent(
 @Composable
 @Stable
 private fun Modifier.expandable(
+    expandable: Expandable,
     controller: ExpandableController,
     onClick: ((Expandable) -> Unit)? = null,
     onClickLabel: String? = null,
     interactionSource: MutableInteractionSource? = null,
 ): Modifier {
-    val controller = controller as ExpandableControllerImpl
     val graphicsLayer = rememberGraphicsLayer()
 
     val isAnimating = controller.isAnimating
-    if (isAnimating) {
+    val showDialog = controller.isDialogShowing
+
+    val localView = LocalView.current
+    if (isAnimating || (dynamicTargetResolutionEnabled() && showDialog)) {
+        check(controller.composeViewRoot.isAttachedToWindow) {
+            "Attempting to draw Expandable in overlay with an unattached controller view root.\n" +
+                " - LocalView: $localView (isAttached=${localView.isAttachedToWindow})\n" +
+                " - Controller ViewRoot: ${controller.composeViewRoot} (isAttached=${controller.composeViewRoot.isAttachedToWindow})\n" +
+                " - Animation State: isAnimating=$isAnimating, showDialog=$showDialog\n" +
+                " - Flag State: dynamicTargetResolutionEnabled=${dynamicTargetResolutionEnabled()}"
+        }
         FullScreenComposeViewInOverlay(controller.overlay) { view ->
             Modifier.then(DrawExpandableInOverlayElement(view, controller, graphicsLayer))
         }
     }
 
-    val drawContent = !isAnimating && !controller.isDialogShowing
+    // TODO(b/412899675): create a Modifier extension for lifecycle based registration of
+    // TransitionSource
+    val drawContent =
+        !isAnimating && !controller.isDialogShowing && expandable.shouldBeVisible(default = true)
     return this.thenIf(onClick != null) { Modifier.minimumInteractiveComponentSize() }
         .thenIf(drawContent) {
             Modifier.border(controller)
-                .then(clickModifier(controller, onClick, onClickLabel, interactionSource))
-                .animatedBackground(controller.color, shape = controller.shape)
+                .then(
+                    clickModifier(expandable, controller, onClick, onClickLabel, interactionSource)
+                )
+                .animatedBackground(controller.color, shape = { controller.shape })
         }
-        .onPlaced { controller.boundsInComposeViewRoot = it.boundsInRoot() }
+        .registerSource(controller.transitionSource, expandable)
+        .onPlaced { coords ->
+            // TODO(b/415570057): Remove this check.
+            if (coords.isAttached) {
+                controller.boundsInComposeViewRoot = coords.boundsInRoot()
+            }
+        }
         .drawWithContent {
             graphicsLayer.record { this@drawWithContent.drawContent() }
 
@@ -387,9 +443,72 @@ private fun Modifier.expandable(
         }
 }
 
+/**
+ * Registers a [TransitionSource] with its [Expandable] coordinator in a lifecycle-aware manner for
+ * Compose.
+ *
+ * This modifier is the way to link a Composable-based [TransitionSource] to its [Expandable]
+ * instance. It intelligently handles registration based on the [dynamicTargetResolution] feature
+ * flag
+ *
+ * @param transitionSource The [TransitionSource] instance associated with this Composable.
+ * @param expandable The long-lived [Expandable] coordinator this source belongs to.
+ * @return A [Modifier] that handles the lifecycle-aware registration.
+ */
+@Composable
+fun Modifier.registerSource(transitionSource: TransitionSource, expandable: Expandable): Modifier {
+    return if (dynamicTargetResolutionEnabled()) {
+        this.then(RegisterTransitionSource(transitionSource, expandable))
+    } else {
+        this
+    }
+}
+
+private data class RegisterTransitionSource(
+    val transitionSource: TransitionSource,
+    val expandable: Expandable,
+) : ModifierNodeElement<TransitionSourceNode>() {
+    override fun create(): TransitionSourceNode {
+        return TransitionSourceNode(transitionSource, expandable)
+    }
+
+    override fun update(node: TransitionSourceNode) {
+        node.transitionSource = transitionSource
+        node.expandable = expandable
+    }
+}
+
+/**
+ * The core [Modifier.Node] responsible for the lifecycle-aware registration of a
+ * [TransitionSource].
+ *
+ * This node observes the Composable's layout state via [LayoutAwareModifierNode] and
+ * [UnplacedAwareModifierNode]:
+ * - [onPlaced]: Called when the Composable is placed in the layout. It registers the
+ *   [transitionSource] with the [expandable] coordinator.
+ * - [onUnplaced]: Called when the Composable is removed from the layout. It unregisters the
+ *   [transitionSource], critically preventing memory leaks.
+ *
+ * @param transitionSource The [TransitionSource] instance to register.
+ * @param expandable The [Expandable] coordinator to register with.
+ */
+private class TransitionSourceNode(
+    var transitionSource: TransitionSource,
+    var expandable: Expandable,
+) : Modifier.Node(), LayoutAwareModifierNode, UnplacedAwareModifierNode {
+
+    override fun onPlaced(coordinates: LayoutCoordinates) {
+        expandable.addSource(transitionSource)
+    }
+
+    override fun onUnplaced() {
+        expandable.removeSource(transitionSource)
+    }
+}
+
 private data class DrawExpandableInOverlayElement(
     private val overlayComposeView: ComposeView,
-    private val controller: ExpandableControllerImpl,
+    private val controller: ExpandableController,
     private val contentGraphicsLayer: GraphicsLayer,
 ) : ModifierNodeElement<DrawExpandableInOverlayNode>() {
     override fun create(): DrawExpandableInOverlayNode {
@@ -403,7 +522,7 @@ private data class DrawExpandableInOverlayElement(
 
 private class DrawExpandableInOverlayNode(
     composeView: ComposeView,
-    controller: ExpandableControllerImpl,
+    controller: ExpandableController,
     private var contentGraphicsLayer: GraphicsLayer,
 ) : Modifier.Node(), DrawModifierNode {
     private var controller = controller
@@ -417,7 +536,7 @@ private class DrawExpandableInOverlayNode(
 
     fun update(
         composeView: ComposeView,
-        controller: ExpandableControllerImpl,
+        controller: ExpandableController,
         contentGraphicsLayer: GraphicsLayer,
     ) {
         this.controller = controller
@@ -475,7 +594,8 @@ private class DrawExpandableInOverlayNode(
 }
 
 private fun clickModifier(
-    controller: ExpandableControllerImpl,
+    expandable: Expandable,
+    controller: ExpandableController,
     onClick: ((Expandable) -> Unit)?,
     onClickLabel: String? = null,
     interactionSource: MutableInteractionSource?,
@@ -492,24 +612,25 @@ private fun clickModifier(
             indication = null,
             onClickLabel = onClickLabel,
         ) {
-            onClick(controller.expandable)
+            onClick(expandable)
         }
     }
 
     // If no interaction source is provided, we draw the default indication (a ripple) and make sure
     // it's clipped by the expandable shape.
     return Modifier.clip(controller.shape).clickable(onClickLabel = onClickLabel) {
-        onClick(controller.expandable)
+        onClick(expandable)
     }
 }
 
 /** Draw [content] in [overlay] while respecting its screen position given by [animatorState]. */
 @Composable
 private fun AnimatedContentInOverlay(
+    expandable: Expandable,
     color: () -> Color,
     sizeInOriginalLayout: Size,
     overlay: ViewGroupOverlay,
-    controller: ExpandableControllerImpl,
+    controller: ExpandableController,
     content: @Composable (Expandable) -> Unit,
     composeViewRoot: View,
     onOverlayComposeViewChanged: (View?) -> Unit,
@@ -566,7 +687,7 @@ private fun AnimatedContentInOverlay(
                             // We center the content in the expanding container.
                             contentAlignment = Alignment.Center,
                         ) {
-                            Box(contentModifier) { content(controller.expandable) }
+                            Box(contentModifier) { content(expandable) }
                         }
                     }
                 }
@@ -639,13 +760,8 @@ private fun getOverlayViewGroup(context: Context, overlay: ViewGroupOverlay): Vi
     return current as ViewGroup
 }
 
-private fun Modifier.border(controller: ExpandableControllerImpl): Modifier {
-    return if (controller.borderStroke != null) {
-        this.border(controller.borderStroke, controller.shape)
-    } else {
-        this
-    }
-}
+private fun Modifier.border(controller: ExpandableController): Modifier =
+    controller.borderStroke?.let { stroke -> this.border(stroke, controller.shape) } ?: this
 
 private fun ContentDrawScope.drawBackground(
     animatorState: TransitionAnimator.State,

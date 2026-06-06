@@ -39,7 +39,7 @@ import static com.android.systemui.LauncherProxyService.LauncherProxyListener;
 import static com.android.systemui.navigationbar.NavBarHelper.transitionMode;
 import static com.android.systemui.shared.recents.utilities.Utilities.isLargeScreen;
 import static com.android.systemui.shared.rotation.RotationButtonController.DEBUG_ROTATION;
-import static com.android.systemui.shared.statusbar.phone.BarTransitions.MODE_OPAQUE;
+import static com.android.systemui.shared.statusbar.phone.BarTransitions.MODE_OPAQUE_DARK;
 import static com.android.systemui.shared.statusbar.phone.BarTransitions.TransitionMode;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_A11Y_BUTTON_CLICKABLE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_A11Y_BUTTON_LONG_CLICKABLE;
@@ -53,6 +53,7 @@ import static com.android.systemui.shared.system.QuickStepContract.isGesturalMod
 import static com.android.systemui.statusbar.phone.CentralSurfaces.DEBUG_WINDOW_STATE;
 import static com.android.systemui.statusbar.phone.CentralSurfaces.dumpBarTransitions;
 import static com.android.systemui.util.Utils.isGesturalModeOnDefaultDisplay;
+import static com.android.systemui.util.kotlin.JavaAdapterKt.collectFlow;
 
 import android.annotation.IdRes;
 import android.annotation.NonNull;
@@ -108,7 +109,6 @@ import com.android.internal.logging.UiEvent;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.statusbar.LetterboxDetails;
-import com.android.internal.util.LatencyTracker;
 import com.android.internal.view.AppearanceRegion;
 import com.android.systemui.Gefingerpoken;
 import com.android.systemui.LauncherProxyService;
@@ -132,6 +132,8 @@ import com.android.systemui.navigationbar.views.buttons.NavbarOrientationTrackin
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.recents.Recents;
 import com.android.systemui.res.R;
+import com.android.systemui.rotation.RotationPolicyWrapper;
+import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag;
 import com.android.systemui.settings.DisplayTracker;
 import com.android.systemui.settings.UserContextProvider;
 import com.android.systemui.settings.UserTracker;
@@ -163,6 +165,7 @@ import com.android.systemui.statusbar.policy.DeviceProvisionedController;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.util.DeviceConfigProxy;
 import com.android.systemui.util.ViewController;
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor;
 import com.android.wm.shell.back.BackAnimation;
 import com.android.wm.shell.pip.Pip;
 import com.android.wm.shell.shared.handles.RegionSamplingHelper;
@@ -224,6 +227,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
     private final UiEventLogger mUiEventLogger;
     private final NavBarHelper mNavBarHelper;
     private final NotificationShadeDepthController mNotificationShadeDepthController;
+    private final Lazy<WindowRootViewBlurInteractor> mWindowRootViewBlurInteractor;
     private final OnComputeInternalInsetsListener mOnComputeInternalInsetsListener;
     private final UserContextProvider mUserContextProvider;
     private final WakefulnessLifecycle mWakefulnessLifecycle;
@@ -442,7 +446,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
         }
 
         @Override
-        public void onOverviewShown(boolean fromHome) {
+        public void onOverviewShown() {
             // If the overview has fixed orientation that may change display to natural rotation,
             // we don't want the user rotation to be reset. So after user returns to application,
             // it can keep in the original rotation.
@@ -502,6 +506,9 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
 
                 @Override
                 public void onBlurRadiusChanged(int radius) {
+                    if (DepthControllerCleanupFlag.isEnabled()) {
+                        return;
+                    }
                     boolean hasBlurs = radius != 0;
                     if (hasBlurs == mHasBlurs) {
                         return;
@@ -572,6 +579,8 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
             PanelExpansionInteractor panelExpansionInteractor,
             NotificationRemoteInputManager notificationRemoteInputManager,
             NotificationShadeDepthController notificationShadeDepthController,
+            Lazy<WindowRootViewBlurInteractor> windowRootViewBlurInteractor,
+            RotationPolicyWrapper rotationPolicyWrapper,
             @Main Handler mainHandler,
             @Main Executor mainExecutor,
             @Background Executor bgExecutor,
@@ -622,6 +631,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
         mUiEventLogger = uiEventLogger;
         mNavBarHelper = navBarHelper;
         mNotificationShadeDepthController = notificationShadeDepthController;
+        mWindowRootViewBlurInteractor = windowRootViewBlurInteractor;
         mLightBarControllerStore = lightBarControllerStore;
         mAutoHideControllerStore = autoHideControllerStore;
         mTelecomManagerOptional = telecomManagerOptional;
@@ -688,6 +698,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
         mView.setBackgroundExecutor(bgExecutor);
         mView.setEdgeBackGestureHandler(mEdgeBackGestureHandler);
         mView.setDisplayTracker(mDisplayTracker);
+        mView.setRotationPolicyWrapper(rotationPolicyWrapper);
         mNavBarMode = mNavigationModeController.addListener(mModeChangedListener);
     }
 
@@ -863,6 +874,11 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
         AutoHideController autoHideController = mAutoHideControllerStore.forDisplay(mDisplayId);
         setAutoHideController(autoHideController);
         restoreAppearanceAndTransientState();
+
+        if (DepthControllerCleanupFlag.isEnabled()) {
+            collectFlow(mView, mWindowRootViewBlurInteractor.get().getHasBlursActive(),
+                    mRegionSamplingHelper::setWindowHasBlurs);
+        }
     }
 
     @Override
@@ -1124,13 +1140,13 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
 
     @Override
     public void setImeWindowStatus(int displayId, @ImeWindowVisibility int vis,
-            @BackDispositionMode int backDisposition, boolean showImeSwitcher) {
+            @BackDispositionMode int backDisposition, boolean showImeSwitcherButton) {
         if (displayId != mDisplayId) {
             return;
         }
         final boolean isImeVisible = mNavBarHelper.isImeVisible(vis);
         final int flags = Utilities.updateNavbarFlagsFromIme(mNavbarFlags, backDisposition,
-                isImeVisible, showImeSwitcher);
+                isImeVisible, showImeSwitcherButton);
         if (flags == mNavbarFlags) {
             return;
         }
@@ -1185,7 +1201,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
     }
 
     @Override
-    public void onRecentsAnimationStateChanged(boolean running) {
+    public void onRecentsAnimationStateChanged(int displayId, boolean running) {
         mView.getRotationButtonController().setRecentsAnimationRunning(running);
     }
 
@@ -1529,10 +1545,6 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
     private void onRecentsClick(View v) {
         mNavBarButtonClickLogger.logRecentsButtonClick();
 
-        if (LatencyTracker.isEnabled(mContext)) {
-            LatencyTracker.getInstance(mContext).onActionStart(
-                    LatencyTracker.ACTION_TOGGLE_RECENTS);
-        }
         mCentralSurfacesOptionalLazy.get().ifPresent(CentralSurfaces::awakenDreams);
         mCommandQueue.toggleRecentApps();
     }
@@ -1547,7 +1559,9 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
     @VisibleForTesting
     boolean onImeSwitcherLongClick(View v) {
         mNavBarButtonClickLogger.logImeSwitcherClick();
-        mInputMethodManager.showInputMethodPickerFromSystem(true /* showAuxiliarySubtypes */,
+        mInputMethodManager.showInputMethodPickerFromSystem(
+                true /* showAuxiliarySubtypes */,
+                InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
                 mDisplayId);
         mUiEventLogger.log(KeyButtonView.NavBarButtonEvent.NAVBAR_IME_SWITCHER_BUTTON_LONGPRESS);
         return true;
@@ -2060,7 +2074,7 @@ public class NavigationBar extends ViewController<NavigationBarView> implements 
     }
 
     void onBarTransition(int newMode) {
-        if (newMode == MODE_OPAQUE) {
+        if (newMode == MODE_OPAQUE_DARK) {
             // If the nav bar background is opaque, stop auto tinting since we know the icons are
             // showing over a dark background
             mRegionSamplingHelper.stop();

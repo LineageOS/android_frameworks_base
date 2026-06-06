@@ -20,6 +20,7 @@ import android.content.ContentResolver
 import android.database.ContentObserver
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import androidx.concurrent.futures.DirectExecutor
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.volume.shared.FakeAudioManagerEventsReceiver
@@ -114,9 +115,9 @@ class AudioRepositoryTest {
                 eventsReceiver,
                 audioManager,
                 contentResolver,
+                DirectExecutor.INSTANCE,
                 testScope.testScheduler,
                 testScope.backgroundScope,
-                logger,
             )
     }
 

@@ -25,18 +25,25 @@ import static android.window.TransitionInfo.FLAG_MOVED_TO_TOP;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 
+import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager.RunningTaskInfo;
 import android.os.RemoteException;
-import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.annotations.EnableFlags;
+import android.view.Display;
 import android.view.SurfaceControl;
 import android.window.TransitionInfo;
 import android.window.TransitionInfo.TransitionMode;
@@ -47,7 +54,11 @@ import androidx.test.filters.SmallTest;
 import com.android.window.flags.Flags;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestShellExecutor;
+import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.shared.FocusTransitionListener;
+import com.android.wm.shell.shared.IFocusTransitionListener;
+import com.android.wm.shell.sysui.ShellCommandHandler;
+import com.android.wm.shell.sysui.ShellInit;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -59,23 +70,33 @@ import java.util.List;
 
 /**
  * Tests for the focus transition observer.
+ *
+ * <p>Build/Install/Run:
+ * atest WMShellUnitTests:com.android.wm.shell.transition.FocusTransitionObserverTest
  */
 @SmallTest
 @RunWith(AndroidJUnit4.class)
-@RequiresFlagsEnabled(Flags.FLAG_ENABLE_DISPLAY_FOCUS_IN_SHELL_TRANSITIONS)
 public class FocusTransitionObserverTest extends ShellTestCase {
 
     static final int SECONDARY_DISPLAY_ID = 1;
 
     private FocusTransitionListener mListener;
     private final TestShellExecutor mShellExecutor = new TestShellExecutor();
+    private ShellInit mShellInit;
+    private ShellCommandHandler mShellCommandHandler;
+    private DisplayController mDisplayController;
     private FocusTransitionObserver mFocusTransitionObserver;
 
     @Before
     public void setUp() {
         mListener = mock(FocusTransitionListener.class);
-        mFocusTransitionObserver = new FocusTransitionObserver();
+        mShellInit = spy(new ShellInit(mShellExecutor));
+        mShellCommandHandler = mock(ShellCommandHandler.class);
+        mDisplayController = mock(DisplayController.class);
+        mFocusTransitionObserver = new FocusTransitionObserver(mShellInit, mShellCommandHandler,
+                mDisplayController);
         mFocusTransitionObserver.setLocalFocusTransitionListener(mListener, mShellExecutor);
+        mShellInit.init();
         mShellExecutor.flushAll();
         clearInvocations(mListener);
     }
@@ -101,7 +122,7 @@ public class FocusTransitionObserverTest extends ShellTestCase {
         // Open a task on the secondary display.
         TransitionInfo.Change change2 = setupTaskChange(changes, 2 /* taskId */, TRANSIT_OPEN,
                 SECONDARY_DISPLAY_ID, true /* focused */);
-        setupDisplayToTopChange(changes, SECONDARY_DISPLAY_ID);
+        setupDisplayToTopChange(changes, SECONDARY_DISPLAY_ID, /* isDisconnect= */ false);
         when(info.getChanges()).thenReturn(changes);
         mFocusTransitionObserver.updateFocusState(info);
         mShellExecutor.flushAll();
@@ -118,7 +139,7 @@ public class FocusTransitionObserverTest extends ShellTestCase {
         // Moving only the default display back to front, and verify that affected tasks are also
         // notified.
         changes.clear();
-        setupDisplayToTopChange(changes, DEFAULT_DISPLAY);
+        setupDisplayToTopChange(changes, DEFAULT_DISPLAY, /* isDisconnect= */ false);
         when(info.getChanges()).thenReturn(changes);
         mFocusTransitionObserver.updateFocusState(info);
         mShellExecutor.flushAll();
@@ -180,6 +201,54 @@ public class FocusTransitionObserverTest extends ShellTestCase {
                 eq(false) /* isFocusedOnDisplay */, eq(false) /* isFocusedGlobally */);
     }
 
+    @Test
+    public void testUpdateFocus_movedToTop_notTransitOpen() {
+        // This test verifies that a task focus is updated for a transition with FLAG_MOVED_TO_TOP,
+        // even if the transition mode is not TRANSIT_OPEN. This specifically tests one part of the
+        // OR condition in the focus update logic.
+
+        // Setup a transition for a task moving to the top using TRANSIT_CHANGE.
+        TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        TransitionInfo.Change change = setupTaskChange(changes, 1 /* taskId */, TRANSIT_CHANGE,
+                DEFAULT_DISPLAY, false /* focused */, true /* movedToTop */);
+        when(info.getChanges()).thenReturn(changes);
+
+        // Trigger the focus state update.
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+
+        // Verify that the listener was notified about the new focused task.
+        // This confirms that the `change.hasFlags(FLAG_MOVED_TO_TOP)` condition was sufficient
+        // to trigger the focus update.
+        verify(mListener, times(1)).onFocusedTaskChanged(
+                argThat(new RunningTaskInfoMatcher(change.getTaskInfo())),
+                eq(true) /* isFocusedOnDisplay */, eq(true) /* isFocusedGlobally */);
+    }
+
+    @Test
+    public void testUpdateFocus_transitOpen_noMovedToTopFlag() {
+        // This test verifies that a task focus is updated for a TRANSIT_OPEN transition,
+        // even if the FLAG_MOVED_TO_TOP is not set. This specifically tests the other part of the
+        // OR condition in the focus update logic.
+
+        // Setup a transition for a new task opening, but without the MOVED_TO_TOP flag.
+        TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        TransitionInfo.Change change = setupTaskChange(changes, 1 /* taskId */, TRANSIT_OPEN,
+                DEFAULT_DISPLAY, false /* focused */, false /* movedToTop */);
+        when(info.getChanges()).thenReturn(changes);
+
+        // Trigger the focus state update.
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+
+        // Verify that the listener was notified about the new focused task.
+        verify(mListener, times(1)).onFocusedTaskChanged(
+                argThat(new RunningTaskInfoMatcher(change.getTaskInfo())),
+                eq(true) /* isFocusedOnDisplay */, eq(true) /* isFocusedGlobally */);
+    }
+
 
     @Test
     public void testTaskMoveToAnotherDisplay() throws RemoteException {
@@ -203,7 +272,7 @@ public class FocusTransitionObserverTest extends ShellTestCase {
         // Open 2 tasks on the secondary display.
         TransitionInfo.Change change2 = setupTaskChange(changes, 2 /* taskId */, TRANSIT_OPEN,
                 SECONDARY_DISPLAY_ID, true /* focused */);
-        setupDisplayToTopChange(changes, SECONDARY_DISPLAY_ID);
+        setupDisplayToTopChange(changes, SECONDARY_DISPLAY_ID, /* isDisconnect= */ false);
         when(info.getChanges()).thenReturn(changes);
         mFocusTransitionObserver.updateFocusState(info);
         mShellExecutor.flushAll();
@@ -220,7 +289,7 @@ public class FocusTransitionObserverTest extends ShellTestCase {
 
         TransitionInfo.Change change3 = setupTaskChange(changes, 3 /* taskId */, TRANSIT_OPEN,
                 SECONDARY_DISPLAY_ID, true /* focused */);
-        setupDisplayToTopChange(changes, SECONDARY_DISPLAY_ID);
+        setupDisplayToTopChange(changes, SECONDARY_DISPLAY_ID, /* isDisconnect= */ false);
         when(info.getChanges()).thenReturn(changes);
         mFocusTransitionObserver.updateFocusState(info);
         mShellExecutor.flushAll();
@@ -235,10 +304,10 @@ public class FocusTransitionObserverTest extends ShellTestCase {
 
         // Move focused task in the secondary display to the default display
         setupTaskChange(changes, 3 /* taskId */, TRANSIT_CHANGE,
-                SECONDARY_DISPLAY_ID, DEFAULT_DISPLAY, true /* focused */);
+                SECONDARY_DISPLAY_ID, DEFAULT_DISPLAY, true /* focused */, true /* movedToTop */);
         setupTaskChange(changes, 2 /* taskId */, TRANSIT_TO_FRONT,
                 SECONDARY_DISPLAY_ID, true /* focused */);
-        setupDisplayToTopChange(changes, DEFAULT_DISPLAY);
+        setupDisplayToTopChange(changes, DEFAULT_DISPLAY, /* isDisconnect= */ false);
         when(info.getChanges()).thenReturn(changes);
         mFocusTransitionObserver.updateFocusState(info);
         mShellExecutor.flushAll();
@@ -254,18 +323,191 @@ public class FocusTransitionObserverTest extends ShellTestCase {
         clearInvocations(mListener);
     }
 
-    private TransitionInfo.Change setupTaskChange(List<TransitionInfo.Change> changes, int taskId,
-            @TransitionMode int mode, int displayId, boolean focused) {
-        return setupTaskChange(changes, taskId, mode, displayId, displayId, focused);
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+    public void testTaskFocusChange_whenTransitionHasOnlyFocusChange() throws RemoteException {
+        final TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        final TransitionInfo.Change change = setupTaskChange(changes, 1 /* taskId */, TRANSIT_OPEN,
+                DEFAULT_DISPLAY, true /* focused */, false /* movedToTop */);
+        when(info.getChanges()).thenReturn(changes);
+
+        mFocusTransitionObserver.updateFocusState(info);
+
+        mShellExecutor.flushAll();
+        verify(mListener, never()).onFocusedDisplayChanged(anyInt());
+        verify(mListener, times(1)).onFocusedTaskChanged(
+                argThat(new RunningTaskInfoMatcher(change.getTaskInfo())),
+                eq(true) /* isFocusedOnDisplay */, eq(true) /* isFocusedGlobally */);
+        assertTrue(mFocusTransitionObserver.hasGlobalFocus(change.getTaskInfo()));
+        clearInvocations(mListener);
+        changes.clear();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_INTERACTIVE_PICTURE_IN_PICTURE)
+    public void testTaskFocusChange_whenTaskIsAlreadyFocused_doesNotNotifyListeners()
+            throws RemoteException {
+        final TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        final TransitionInfo.Change change = setupTaskChange(changes, 1 /* taskId */, TRANSIT_OPEN,
+                DEFAULT_DISPLAY, true /* focused */, false /* movedToTop */);
+        when(info.getChanges()).thenReturn(changes);
+        // Set the task as focused in the observer and then add a new listener.
+        mFocusTransitionObserver.updateFocusState(info);
+        final FocusTransitionListener newListener = mock(FocusTransitionListener.class);
+        mFocusTransitionObserver.setLocalFocusTransitionListener(newListener, mShellExecutor);
+
+        // when updateFocusState is called again, the task should already be focused and the
+        // listener should not be notified.
+        mFocusTransitionObserver.updateFocusState(info);
+
+        mShellExecutor.flushAll();
+        // original listener notified only once (first focus update)
+        verify(mListener, never()).onFocusedDisplayChanged(anyInt());
+        verify(mListener, times(1)).onFocusedTaskChanged(
+                argThat(new RunningTaskInfoMatcher(change.getTaskInfo())),
+                eq(true) /* isFocusedOnDisplay */, eq(true) /* isFocusedGlobally */);
+        assertTrue(mFocusTransitionObserver.hasGlobalFocus(change.getTaskInfo()));
+        // new listener was not notified
+        verify(newListener, never()).onFocusedTaskChanged(any(), anyBoolean(), anyBoolean());
+        clearInvocations(mListener);
+        changes.clear();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FOCUS_RESET_ON_DISPLAY_REMOVAL)
+    public void testOnDisplayDisconnected_focused_resetsFocus() throws RemoteException {
+        // First, move focus to a secondary display.
+        TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        setupDisplayToTopChange(changes, SECONDARY_DISPLAY_ID, /* isDisconnect= */ false);
+        when(info.getChanges()).thenReturn(changes);
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+        verify(mListener, times(1)).onFocusedDisplayChanged(SECONDARY_DISPLAY_ID);
+        clearInvocations(mListener);
+
+        // Manually trigger display disconnect.
+        mFocusTransitionObserver.onDisplayDisconnected(SECONDARY_DISPLAY_ID, DEFAULT_DISPLAY);
+        mShellExecutor.flushAll();
+
+        // Verify that focus is reset to DEFAULT_DISPLAY.
+        verify(mListener, times(1)).onFocusedDisplayChanged(DEFAULT_DISPLAY);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FOCUS_RESET_ON_DISPLAY_REMOVAL)
+    public void testOnDisplayToTop_focusedDisplayNotFound_doesNotResetFocus()
+            throws RemoteException {
+        // First, move focus to a secondary display.
+        TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        setupDisplayToTopChange(changes, SECONDARY_DISPLAY_ID, /* isDisconnect= */ false);
+        when(info.getChanges()).thenReturn(changes);
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+        verify(mListener, times(1)).onFocusedDisplayChanged(SECONDARY_DISPLAY_ID);
+        clearInvocations(mListener);
+
+        // Update focus state normally; not via disconnect method.
+        changes.clear();
+        setupDisplayToTopChange(changes, DEFAULT_DISPLAY, /* isDisconnect= */ true);
+        when(info.getChanges()).thenReturn(changes);
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+
+        // Verify that focus is not reset to DEFAULT_DISPLAY.
+        verify(mListener, never()).onFocusedDisplayChanged(DEFAULT_DISPLAY);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FOCUS_RESET_ON_DISPLAY_REMOVAL)
+    public void testOnDisplayDisconnected_notFocused_doesNotResetFocus() throws RemoteException {
+        // Focus is initially on DEFAULT_DISPLAY, disconnect on different display does not reset
+        // focus.
+        mFocusTransitionObserver.onDisplayDisconnected(SECONDARY_DISPLAY_ID, DEFAULT_DISPLAY);
+        mShellExecutor.flushAll();
+
+        verify(mListener, never()).onFocusedDisplayChanged(anyInt());
+    }
+
+    @Test
+    public void testAddDump() {
+        verify(mShellCommandHandler, times(1)).addDumpCallback(
+                any(), isA(FocusTransitionObserver.class));
+    }
+
+    @Test
+    public void testRemoteListenerNotifiedOnTaskFocusChange() throws RemoteException {
+        IFocusTransitionListener remoteListener = mock(IFocusTransitionListener.class);
+        Transitions transitions = mock(Transitions.class);
+        mFocusTransitionObserver.setRemoteFocusTransitionListener(transitions, remoteListener);
+
+        // Verify that setting the listener notifies the current focused display
+        verify(remoteListener, times(1)).onFocusedDisplayChanged(DEFAULT_DISPLAY);
+        clearInvocations(remoteListener);
+
+        // Open a task on the default display.
+        TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        TransitionInfo.Change change = setupTaskChange(changes, 1 /* taskId */, TRANSIT_OPEN,
+                DEFAULT_DISPLAY, true /* focused */);
+        when(info.getChanges()).thenReturn(changes);
+
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+
+        // Verify that the remote listener is notified of the task focus change
+        verify(remoteListener, times(1)).onFocusedTaskChanged(
+                argThat(new RunningTaskInfoMatcher(change.getTaskInfo())),
+                eq(true) /* isFocusedOnDisplay */, eq(true) /* isFocusedGlobally */);
+    }
+
+    @Test
+    public void testRemoteListenerNotifiedOnTaskFocusChange_remoteException() throws RemoteException {
+        IFocusTransitionListener remoteListener = mock(IFocusTransitionListener.class);
+        Transitions transitions = mock(Transitions.class);
+        mFocusTransitionObserver.setRemoteFocusTransitionListener(transitions, remoteListener);
+
+        // Simulate a RemoteException when the listener is called
+        doThrow(new RemoteException()).when(remoteListener).onFocusedTaskChanged(
+                any(), anyBoolean(), anyBoolean());
+
+        TransitionInfo info = mock(TransitionInfo.class);
+        final List<TransitionInfo.Change> changes = new ArrayList<>();
+        setupTaskChange(changes, 1 /* taskId */, TRANSIT_OPEN,
+                DEFAULT_DISPLAY, true /* focused */);
+        when(info.getChanges()).thenReturn(changes);
+
+        // Trigger the focus state update. This should catch the RemoteException and not crash.
+        mFocusTransitionObserver.updateFocusState(info);
+        mShellExecutor.flushAll();
+
+        // Verify the method was actually called
+        verify(remoteListener, times(1)).onFocusedTaskChanged(any(), anyBoolean(), anyBoolean());
     }
 
     private TransitionInfo.Change setupTaskChange(List<TransitionInfo.Change> changes, int taskId,
-            @TransitionMode int mode, int startDisplayId, int endDisplayId, boolean focused) {
+            @TransitionMode int mode, int displayId, boolean focused) {
+        return setupTaskChange(changes, taskId, mode, displayId, displayId, focused,
+                true /* movedToTop */);
+    }
+
+    private TransitionInfo.Change setupTaskChange(List<TransitionInfo.Change> changes, int taskId,
+            @TransitionMode int mode, int displayId, boolean focused,
+            boolean movedToTop) {
+        return setupTaskChange(changes, taskId, mode, displayId, displayId, focused, movedToTop);
+    }
+
+    private TransitionInfo.Change setupTaskChange(List<TransitionInfo.Change> changes, int taskId,
+            @TransitionMode int mode, int startDisplayId, int endDisplayId, boolean taskFocused,
+            boolean movedToTop) {
         TransitionInfo.Change change = mock(TransitionInfo.Change.class);
         RunningTaskInfo taskInfo = mock(RunningTaskInfo.class);
         taskInfo.taskId = taskId;
-        taskInfo.isFocused = focused;
-        when(change.hasFlags(FLAG_MOVED_TO_TOP)).thenReturn(focused);
+        taskInfo.isFocused = taskFocused;
+        when(change.hasFlags(FLAG_MOVED_TO_TOP)).thenReturn(movedToTop);
         taskInfo.displayId = endDisplayId;
         when(change.getStartDisplayId()).thenReturn(startDisplayId);
         when(change.getEndDisplayId()).thenReturn(endDisplayId);
@@ -275,12 +517,19 @@ public class FocusTransitionObserverTest extends ShellTestCase {
         return change;
     }
 
-
-    private void setupDisplayToTopChange(List<TransitionInfo.Change> changes, int displayId) {
+    private void setupDisplayToTopChange(
+            List<TransitionInfo.Change> changes,
+            int displayId,
+            boolean isDisconnect
+    ) {
         TransitionInfo.Change change = mock(TransitionInfo.Change.class);
         when(change.hasFlags(FLAG_MOVED_TO_TOP)).thenReturn(true);
         when(change.hasFlags(FLAG_IS_DISPLAY)).thenReturn(true);
         when(change.getEndDisplayId()).thenReturn(displayId);
+        final Display displayToReturn = isDisconnect ? null : mock(Display.class);
+        when(mDisplayController.getDisplay(
+                mFocusTransitionObserver.getGloballyFocusedDisplayId())
+        ).thenReturn(displayToReturn);
         changes.add(change);
     }
 

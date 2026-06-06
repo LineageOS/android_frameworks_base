@@ -17,6 +17,7 @@
 package android.graphics.drawable;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -84,7 +85,6 @@ public class AdaptiveIconDrawable extends Drawable implements Drawable.Callback 
 
     /**
      * Mask path is defined inside device configuration in following dimension: [100 x 100]
-     * @hide
      */
     @TestApi
     public static final float MASK_SIZE = 100f;
@@ -228,7 +228,7 @@ public class AdaptiveIconDrawable extends Drawable implements Drawable.Callback 
     }
 
     /**
-     * Sets the layer to the {@param index} and invalidates cache.
+     * Sets the layer to the {@code index} and invalidates cache.
      *
      * @param index The index of the layer.
      * @param layer The layer to add.
@@ -275,9 +275,7 @@ public class AdaptiveIconDrawable extends Drawable implements Drawable.Callback 
         return EXTRA_INSET_PERCENTAGE;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static float getExtraInsetPercentage() {
         return EXTRA_INSET_PERCENTAGE;
     }
@@ -432,7 +430,6 @@ public class AdaptiveIconDrawable extends Drawable implements Drawable.Callback 
         outline.setPath(mMask);
     }
 
-    /** @hide */
     @TestApi
     public Region getSafeZone() {
         Path mask = getIconMask();
@@ -491,9 +488,8 @@ public class AdaptiveIconDrawable extends Drawable implements Drawable.Callback 
 
     /**
      * If the drawable was inflated from XML, this returns the resource ID for the drawable
-     *
-     * @hide
      */
+    @Hide
     @DrawableRes
     public int getSourceDrawableResId() {
         final LayerState state = mLayerState;
@@ -599,9 +595,7 @@ public class AdaptiveIconDrawable extends Drawable implements Drawable.Callback 
         return (mLayerState != null && mLayerState.canApplyTheme()) || super.canApplyTheme();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean isProjected() {
         if (super.isProjected()) {
@@ -923,9 +917,7 @@ public class AdaptiveIconDrawable extends Drawable implements Drawable.Callback 
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         final ChildDrawable[] array = mLayerState.mChildren;

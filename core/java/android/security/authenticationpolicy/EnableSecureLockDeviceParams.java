@@ -28,8 +28,6 @@ import java.util.Objects;
 
 /**
  * Parameters related to a request to enable secure lock on the device.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_SECURE_LOCKDOWN)

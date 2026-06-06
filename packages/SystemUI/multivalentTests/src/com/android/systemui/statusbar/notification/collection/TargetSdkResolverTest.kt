@@ -128,24 +128,22 @@ class TargetSdkResolverTest : SysuiTestCase() {
                 /* explanation = */ null,
                 /* overrideGroupKey = */ null,
                 /* channel = */ null,
-                /* overridePeople = */ null,
                 /* snoozeCriteria = */ null,
                 /* showBadge = */ true,
                 /* userSentiment = */ 0,
                 /* hidden = */ false,
                 /* lastAudiblyAlertedMs = */ -1,
-                /* noisy = */ false,
                 /* smartActions = */ null,
                 /* smartReplies = */ null,
                 /* canBubble = */ false,
                 /* isTextChanged = */ false,
                 /* isConversation = */ false,
                 /* shortcutInfo = */ null,
-                /* rankingAdjustment = */ 0,
                 /* isBubble = */ false,
                 /* proposedImportance = */ 0,
                 /* sensitiveContent = */ false,
-                /* summarization = */ null
+                /* summarization = */ null,
+                /* highestPriorityMatchingRule = */ 0,
         )
     }
 }

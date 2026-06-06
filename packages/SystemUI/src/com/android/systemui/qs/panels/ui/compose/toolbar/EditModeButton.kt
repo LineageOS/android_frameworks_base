@@ -16,14 +16,9 @@
 
 package com.android.systemui.qs.panels.ui.compose.toolbar
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -35,7 +30,6 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
@@ -62,32 +56,27 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.PopupPositionProvider
-import com.android.systemui.Flags
-import com.android.systemui.common.ui.icons.Edit
+import com.android.compose.lifecycle.DisposableEffectWithLifecycle
+import com.android.systemui.common.ui.icons.Dashboard2Edit
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButtonDefaults.SpacingBetweenTooltipAndAnchor
 import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButtonDefaults.TooltipMaxWidth
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.EditModeButtonViewModel
-import com.android.systemui.qs.ui.compose.borderOnFocus
 import com.android.systemui.res.R
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditModeButton(
     viewModel: EditModeButtonViewModel,
     modifier: Modifier = Modifier,
     isVisible: Boolean = true,
-    tooltipEnabled: Boolean = true,
 ) {
     if (!viewModel.isEditButtonVisible) {
         return
     }
-    CompositionLocalProvider(
-        value = LocalContentColor provides MaterialTheme.colorScheme.onSurface
-    ) {
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         val tooltipState = rememberTooltipState(isPersistent = true)
-        val showTooltip = tooltipEnabled && isVisible && viewModel.showTooltip
+        val showTooltip = isVisible && viewModel.showTooltip
         LaunchedEffect(showTooltip) { if (showTooltip) tooltipState.show() }
 
         // Make sure to dismiss the tooltip if it's still visible when it shouldn't be due to always
@@ -108,9 +97,11 @@ fun EditModeButton(
         val caretPath = remember { mutableStateOf(Path()) }
         val coroutineScope = rememberCoroutineScope()
 
+        DisposableEffectWithLifecycle(Unit) { onDispose(viewModel::onTooltipDisposed) }
+
         TooltipBox(
             modifier = modifier,
-            positionProvider = rememberTooltipPositionProvider(WindowInsets.displayCutout),
+            positionProvider = rememberTooltipPositionProvider(),
             state = tooltipState,
             focusable = false,
             onDismissRequest = {
@@ -120,7 +111,6 @@ fun EditModeButton(
                 viewModel.onTooltipDisposed()
             },
             tooltip = {
-                DisposableEffect(Unit) { onDispose(viewModel::onTooltipDisposed) }
                 PlainTooltip(
                     shape = RoundedCornerShape(16.dp),
                     containerColor = tertiaryColor,
@@ -154,15 +144,10 @@ fun EditModeButton(
             IconButton(
                 onClick = viewModel::onButtonClick,
                 shape = RoundedCornerShape(CornerSize(28.dp)),
-                modifier =
-                    Modifier.sysuiResTag("qs_edit_mode_button")
-                        .borderOnFocus(
-                            color = MaterialTheme.colorScheme.secondary,
-                            cornerSize = CornerSize(24.dp),
-                        ),
+                modifier = Modifier.sysuiResTag("qs_edit_mode_button"),
             ) {
                 Icon(
-                    imageVector = if (Flags.iconRefresh2025()) Edit else Icons.Default.Edit,
+                    imageVector = Dashboard2Edit,
                     contentDescription =
                         stringResource(id = R.string.accessibility_quick_settings_edit),
                 )
@@ -175,17 +160,15 @@ fun EditModeButton(
  * Variant of [TooltipDefaults.rememberTooltipPositionProvider] that favors placing the tooltip
  * below the anchor if there's enough space.
  *
- * @param windowInsets [WindowInsets] to manually consider when positioning the tooltip.
  * @param spacingBetweenTooltipAndAnchor the padding between the tooltip and its target.
  */
 @Composable
 private fun rememberTooltipPositionProvider(
-    windowInsets: WindowInsets,
-    spacingBetweenTooltipAndAnchor: Dp = SpacingBetweenTooltipAndAnchor,
+    spacingBetweenTooltipAndAnchor: Dp = SpacingBetweenTooltipAndAnchor
 ): PopupPositionProvider {
     val density = LocalDensity.current
     val tooltipAnchorSpacing = with(density) { spacingBetweenTooltipAndAnchor.roundToPx() }
-    return remember(tooltipAnchorSpacing, windowInsets, density) {
+    return remember(tooltipAnchorSpacing, density) {
         object : PopupPositionProvider {
             override fun calculatePosition(
                 anchorBounds: IntRect,
@@ -209,17 +192,12 @@ private fun rememberTooltipPositionProvider(
                     x = anchorBounds.right - popupContentSize.width
                 }
 
-                // We grab the top window inset and remove it manually from the position as it is
-                // not consumed
-                // in the QS panel (b/424438896)
-                val topInset = windowInsets.getTop(density)
-
                 // Tooltip prefers to be below the anchor,
                 // but if this causes the tooltip to be outside the window
                 // then we place it above the anchor
-                var y = anchorBounds.bottom + tooltipAnchorSpacing - topInset
+                var y = anchorBounds.bottom + tooltipAnchorSpacing
                 if (y + popupContentSize.height > windowSize.height) {
-                    y = anchorBounds.top - popupContentSize.height - tooltipAnchorSpacing - topInset
+                    y = anchorBounds.top - popupContentSize.height - tooltipAnchorSpacing
                 }
                 return IntOffset(x, y)
             }

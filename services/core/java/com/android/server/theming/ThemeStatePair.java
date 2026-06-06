@@ -16,71 +16,112 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
-import android.content.Context;
-import android.content.res.Resources;
 import android.content.theming.ThemeStyle;
-import android.os.UserHandle;
+import android.os.Trace;
 import android.util.Slog;
 
-import com.android.internal.R;
+import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.systemui.monet.ColorScheme;
 
 import java.io.PrintWriter;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.Future;
 
 /**
- * Holds the current and pending {@link ThemeState} for a user, managing updates
- * and handling potential deferments due to wallpaper changes from background apps.
+ * Holds the current and pending {@link ThemeState} for a user, managing updates and handling
+ * potential deferments due to wallpaper changes from background apps.
  * <p>
- * This class facilitates theme updates by tracking both the current and pending theme states,
- * preventing unnecessary overlay updates. It also handles deferments when wallpaper changes
- * originate from background apps, ensuring that theme updates are applied at the appropriate time.
+ * <h3>Concurrency and Locking</h3>
+ * This class has an internal lock ({@code mLock}) to ensure thread safety for all state mutations
+ * and reads. This strategy reduces contention on the global {@link ThemeStateManager} lock.
+ * <p>
+ * The {@link #commitAndGetOverlayData()} method is important for this Design. It atomically:
+ * <ol>
+ *   <li>Commits the {@code pending} state to {@code current}.</li>
+ *   <li>Generates necessary {@link ColorScheme} objects if overlays need updating.</li>
+ *   <li>Returns an immutable {@link OverlaySnapshot}.</li>
+ * </ol>
+ * This snapshot contains all data required by {@link ThemeOverlayHelper} to apply overlays,
+ * allowing that expensive operation to execute <b>without holding any locks</b>.
  */
-class ThemeStatePair {
-    private static final String TAG = ThemeStatePair.class.getSimpleName();
+@Hide
+@VisibleForTesting(visibility =
+        VisibleForTesting.Visibility.PACKAGE)
+public class ThemeStatePair {
+    private static final String TAG = "ThemeStatePair";
 
     public final int userId;
+
+    private final ThemeEnvironment mEnvironment;
+
+    private final Object mLock = new Object();
+
+    @GuardedBy("mLock")
     private ThemeState mCurrent;
+    @GuardedBy("mLock")
     private ThemeState mPending;
+    @GuardedBy("mLock")
     private boolean mThemeUpdatesDeferredOnLock = false;
-    private ScheduledFuture<?> mFuture;
+    @GuardedBy("mLock")
+    private Future<?> mFuture;
 
     // We are storing only the currently applied Schemes and Overlays
+    @GuardedBy("mLock")
     private ColorScheme mDarkScheme;
+    @GuardedBy("mLock")
     private ColorScheme mLightScheme;
 
     /**
      * Constructs a new ThemeStatePair object.
      *
-     * @param userId    The ID of the user associated with this state pair.
-     * @param isSetup   Indicates whether the user has completed setup.
-     * @param seedColor The initial seed color for the user's theme.
-     * @param contrast  The initial contrast value for the user's theme.
-     * @param style     The initial style for the user's theme.
+     * @param userId      The ID of the user associated with this state pair.
+     * @param isSetup     Indicates whether the user has completed setup.
+     * @param seedColors  The initial seed colors for the user's theme.
+     * @param contrast    The initial contrast value for the user's theme.
+     * @param style       The initial style for the user's theme.
+     * @param environment The system-wide theme environment.
      */
     @SuppressLint("WrongConstant")
-    protected ThemeStatePair(
+    ThemeStatePair(
             int userId,
             boolean isSetup,
-            int seedColor,
+            List<Integer> seedColors,
             float contrast,
-            @ThemeStyle.Type Integer style) {
+            @ThemeStyle.Type Integer style,
+            ThemeEnvironment environment) {
 
         this.userId = userId;
+        this.mEnvironment = environment;
 
-        ThemeState initialState = new ThemeState(userId, isSetup, seedColor, contrast, style,
+        ThemeState initialState = new ThemeState(userId, isSetup, seedColors, contrast, style,
                 Collections.unmodifiableSet(new HashSet<>()), 0);
 
-        mDarkScheme = new ColorScheme(seedColor, true, style, contrast);
-        mLightScheme = new ColorScheme(seedColor, false, style, contrast);
+        mDarkScheme = new ColorScheme(seedColors, true, style, contrast,
+                environment.getConfig().specVersion(), environment.getConfig().platform());
+        mLightScheme = new ColorScheme(seedColors, false, style, contrast,
+                environment.getConfig().specVersion(), environment.getConfig().platform());
 
         mPending = initialState;
         mCurrent = initialState;
+    }
+
+    /**
+     * Applies a new seed color list to the pending theme state.
+     *
+     * @param newSeedColors The new seed colors to apply.
+     */
+    void applySeedColors(List<Integer> newSeedColors) {
+        synchronized (mLock) {
+            mPending = mPending.withSeedColors(newSeedColors);
+        }
     }
 
     /**
@@ -88,8 +129,10 @@ class ThemeStatePair {
      *
      * @param newSeedColor The new seed color to apply.
      */
-    protected void applySeedColor(int newSeedColor) {
-        mPending = mPending.withSeedColor(newSeedColor);
+    void applySeedColor(int newSeedColor) {
+        synchronized (mLock) {
+            mPending = mPending.withSeedColor(newSeedColor);
+        }
     }
 
     /**
@@ -97,8 +140,10 @@ class ThemeStatePair {
      *
      * @param newStyle The new style to apply.
      */
-    protected void applyStyle(@ThemeStyle.Type Integer newStyle) {
-        mPending = mPending.withStyle(newStyle);
+    void applyStyle(@ThemeStyle.Type Integer newStyle) {
+        synchronized (mLock) {
+            mPending = mPending.withStyle(newStyle);
+        }
     }
 
     /**
@@ -106,15 +151,24 @@ class ThemeStatePair {
      *
      * @param newContrast The new contrast value to apply.
      */
-    protected void applyContrast(float newContrast) {
-        mPending = mPending.withContrast(newContrast);
+    void applyContrast(float newContrast) {
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: applyNewState");
+        try {
+            synchronized (mLock) {
+                mPending = mPending.withContrast(newContrast);
+            }
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+        }
     }
 
     /**
      * Marks the pending theme state as setup complete.
      */
-    protected void applySetupComplete() {
-        mPending = mPending.withSetupComplete();
+    void applySetupComplete() {
+        synchronized (mLock) {
+            mPending = mPending.withSetupComplete();
+        }
     }
 
     /**
@@ -122,16 +176,31 @@ class ThemeStatePair {
      *
      * @param profileId The ID of the new profile.
      */
-    protected void addProfile(int profileId) {
-        mPending = mPending.addProfile(profileId);
+    void addProfile(int profileId) {
+        synchronized (mLock) {
+            mPending = mPending.addProfile(profileId);
+        }
+    }
+
+    /**
+     * Removes a profile from the pending theme state.
+     *
+     * @param profileId The ID of the profile to remove.
+     */
+    void removeProfile(int profileId) {
+        synchronized (mLock) {
+            mPending = mPending.removeProfile(profileId);
+        }
     }
 
     /**
      * Forces an update to the theme by applying a new timestamp to the pending state.
      * This ensures that the theme will be reevaluated and overlays will be updated.
      */
-    protected void forceUpdate() {
-        mPending = mPending.withTimeStamp();
+    void forceUpdate() {
+        synchronized (mLock) {
+            mPending = mPending.withTimeStamp();
+        }
     }
 
 
@@ -142,8 +211,10 @@ class ThemeStatePair {
      *
      * @return The current state.
      */
-    protected ThemeState getCurrentState() {
-        return mCurrent;
+    ThemeState getCurrentState() {
+        synchronized (mLock) {
+            return mCurrent;
+        }
     }
 
     /**
@@ -152,33 +223,41 @@ class ThemeStatePair {
      * @return The pending state, or {@code null} if there are no scheduled updates.
      */
     @Nullable
-    protected ThemeState getPendingState() {
-        return mPending.equals(mCurrent) ? null : mPending;
+    ThemeState getPendingState() {
+        synchronized (mLock) {
+            return mPending.equals(mCurrent) ? null : mPending;
+        }
     }
 
     /**
-     * Returns the {@link ScheduledFuture} associated with the current theme update task,
+     * Returns the {@link Future} associated with the current theme update task,
      * or {@code null} if there is no task scheduled.
      */
     @Nullable
-    protected ScheduledFuture<?> getFuture() {
-        return mFuture;
+    Future<?> getFuture() {
+        synchronized (mLock) {
+            return mFuture;
+        }
     }
 
     /**
-     * Sets the {@link ScheduledFuture} associated with the current theme update task.
+     * Sets the {@link Future} associated with the current theme update task.
      *
      * @param newTask The new task to set.
      */
-    protected void setFuture(ScheduledFuture<?> newTask) {
-        mFuture = newTask;
+    void setFuture(Future<?> newTask) {
+        synchronized (mLock) {
+            mFuture = newTask;
+        }
     }
 
     /**
      * Clears the current theme update task, effectively cancelling any pending updates.
      */
-    protected void clearTimer() {
-        mFuture = null;
+    void clearTimer() {
+        synchronized (mLock) {
+            mFuture = null;
+        }
     }
 
     /**
@@ -187,8 +266,10 @@ class ThemeStatePair {
      * @return {@code true} if updates are deferred, {@code false} otherwise.
      * @see #setDeferUpdatesOnLock(boolean)
      */
-    protected boolean areUpdatesDeferredOnLock() {
-        return mThemeUpdatesDeferredOnLock;
+    boolean areUpdatesDeferredOnLock() {
+        synchronized (mLock) {
+            return mThemeUpdatesDeferredOnLock;
+        }
     }
 
     /**
@@ -202,47 +283,90 @@ class ThemeStatePair {
      * @param defer {@code true} to defer updates until the next lock, {@code false} to allow
      *              immediate updates.
      */
-    protected void setDeferUpdatesOnLock(boolean defer) {
-        mThemeUpdatesDeferredOnLock = defer;
+    void setDeferUpdatesOnLock(boolean defer) {
+        synchronized (mLock) {
+            mThemeUpdatesDeferredOnLock = defer;
+        }
     }
 
     /**
      * Returns the set of child profile IDs associated with the pending theme state.
      */
-    protected Set<Integer> getPendingChildProfiles() {
-        return mPending.childProfiles();
-    }
-
-    protected ColorScheme getDarkScheme() {
-        return mDarkScheme;
-    }
-
-    protected ColorScheme getLightScheme() {
-        return mLightScheme;
+    Set<Integer> getPendingChildProfiles() {
+        synchronized (mLock) {
+            return mPending.childProfiles();
+        }
     }
 
     /**
-     * Updates the current theme state with the provided ColorSchemes and sets the current
-     * state to the pending state, finalizing the theme update.
-     *
-     * @param newDarkScheme  The new dark {@link ColorScheme}.
-     * @param newLightScheme The new light {@link ColorScheme}.
+     * Returns the current dark color scheme.
      */
-    protected void update(ColorScheme newDarkScheme, ColorScheme newLightScheme) {
-        mDarkScheme = newDarkScheme;
-        mLightScheme = newLightScheme;
-        mCurrent = mPending;
+    ColorScheme getDarkScheme() {
+        synchronized (mLock) {
+            return mDarkScheme;
+        }
     }
 
     /**
-     * Generates a new ColorScheme based on the pending theme state and the provided
-     * darkness flag.
-     *
-     * @param isDark {@code true} to generate a dark scheme, {@code false} for light.
-     * @return The newly generated ColorScheme.
+     * Returns the current light color scheme.
      */
-    protected ColorScheme generatePendingScheme(boolean isDark) {
-        return new ColorScheme(mPending.seedColor(), isDark, mPending.style(), mPending.contrast());
+    ColorScheme getLightScheme() {
+        synchronized (mLock) {
+            return mLightScheme;
+        }
+    }
+
+    /**
+     * Commits the pending state to the current state, generating new ColorSchemes if necessary.
+     * Returns a snapshot of the state needed to apply overlays, allowing the actual
+     * application to happen outside the lock.
+     *
+     * @return A snapshot of the theme state for overlay application.
+     */
+    @Nullable
+    OverlaySnapshot commitAndGetOverlayData() {
+        ThemeState stateToCommit;
+        synchronized (mLock) {
+            // If the timestamps are different, this was a forced update.
+            // We should treat it as a content change to ensure re-registration.
+            final boolean forceContentChange = mCurrent.timeStamp() != mPending.timeStamp();
+
+            if (!shouldUpdateOverlaysLocked() && !forceContentChange) {
+                mCurrent = mPending;
+                return new OverlaySnapshot(userId, mPending.childProfiles(), mLightScheme,
+                        mDarkScheme, /*contentChanged*/ false);
+            }
+            stateToCommit = mPending;
+        }
+
+        Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "ThemeManager: Monet Calculation");
+        ColorScheme newDarkScheme = new ColorScheme(stateToCommit.seedColors(), true,
+                stateToCommit.style(), stateToCommit.contrast(),
+                mEnvironment.getConfig().specVersion(),
+                mEnvironment.getConfig().platform());
+        ColorScheme newLightScheme = new ColorScheme(stateToCommit.seedColors(), false,
+                stateToCommit.style(), stateToCommit.contrast(),
+                mEnvironment.getConfig().specVersion(),
+                mEnvironment.getConfig().platform());
+        Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
+
+        synchronized (mLock) {
+            // If the pending state has changed while we were calculating, our calculated schemes
+            // are now old. We should throw them away and let the next scheduled task deal with
+            // the new state.
+            if (!stateToCommit.equals(mPending)) {
+                Slog.d(TAG, "State changed during processing, discarding intermediate update.");
+                return null;
+            }
+
+            mDarkScheme = newDarkScheme;
+            mLightScheme = newLightScheme;
+            Slog.d(TAG, "User " + userId + " generating new overlays");
+            mCurrent = stateToCommit;
+
+            return new OverlaySnapshot(userId, mCurrent.childProfiles(), mLightScheme, mDarkScheme,
+                    /*contentChanged*/ true);
+        }
     }
 
     // Useful checks before updating state
@@ -256,7 +380,14 @@ class ThemeStatePair {
      *
      * @return {@code true} if an update is necessary, {@code false} otherwise.
      */
-    protected boolean shouldUpdateOverlays() {
+    boolean shouldUpdateOverlays() {
+        synchronized (mLock) {
+            return shouldUpdateOverlaysLocked();
+        }
+    }
+
+    @GuardedBy("mLock")
+    private boolean shouldUpdateOverlaysLocked() {
         if (mPending.equals(mCurrent)) {
             Slog.d(TAG, "No change in State for user " + userId + ". Skipping. ");
             return false;
@@ -264,7 +395,7 @@ class ThemeStatePair {
 
         // Checks if ColorScheme related state attributes (contrast, seedColor and Style) are
         // different. Only in this case we must regenerate a new Overlay
-        if (mCurrent.seedColor() == mPending.seedColor()
+        if (Objects.equals(mCurrent.seedColors(), mPending.seedColors())
                 && mCurrent.contrast() == mPending.contrast()
                 && mCurrent.style() == mPending.style()) {
             Slog.d(TAG, "User " + userId + " state updated, but new overlay was not necessary");
@@ -285,101 +416,47 @@ class ThemeStatePair {
      *
      * @return {@code true} if an update is necessary, {@code false} otherwise.
      */
-    protected boolean shouldUpdate() {
-        // force update in case of different timeStamp
-        if (mCurrent.timeStamp() != mPending.timeStamp()) {
-            Slog.d(TAG, "User " + userId + " requested forced update");
-            return true;
-        }
+    boolean shouldUpdate() {
+        synchronized (mLock) {
+            // force update in case of different timeStamp
+            if (mCurrent.timeStamp() != mPending.timeStamp()) {
+                Slog.d(TAG, "User " + userId + " requested forced update");
+                return true;
+            }
 
-        if (mPending.equals(mCurrent)) {
-            Slog.d(TAG, "No change in State for user " + userId + ". Skipping. ");
-            return false;
-        }
-
-        // never update if user is not setup, even if forced
-        if (!mPending.isSetup()) {
-            Slog.d(TAG, "Deferring theme evaluation for user " + userId + " during setup");
-            return false;
-        }
-
-        if (mThemeUpdatesDeferredOnLock) {
-            Slog.d(TAG, "Deferring theme evaluation of user " + userId
-                    + " due to wallpaper change from background app");
-            return false;
-        }
-
-        if (shouldUpdateOverlays()) {
-            return true;
-        }
-
-
-        Slog.d(TAG, "User " + userId + " will update.");
-        return true;
-    }
-
-
-    /**
-     * Checks if the current ColorScheme is correctly applied across all user profiles.
-     * <p>
-     * This method verifies that the colors extracted from the ColorScheme match the
-     * actual colors applied in the system resources for each profile associated with
-     * the current state.
-     * <p>
-     * Note: This is a heuristic check and does not verify every single color. It checks a
-     * representative subset of colors to determine if the ColorScheme is generally applied.
-     *
-     * @param mainContext The main application context.
-     * @return {@code true} if the ColorScheme is correctly applied, {@code false} otherwise.
-     */
-    protected boolean isColorSchemeApplied(Context mainContext) {
-        final Set<Integer> allProfiles = new HashSet<>(mCurrent.childProfiles());
-        allProfiles.add(userId);
-
-        for (Integer userId : allProfiles) {
-            Resources res = mainContext.createContextAsUser(UserHandle.of(userId),
-                    0).getResources();
-
-            if (!(res.getColor(R.color.system_accent1_500_dark)
-                    == mDarkScheme.getAccent1().getS500()
-                    && res.getColor(R.color.system_accent1_500_light)
-                    == mLightScheme.getAccent1().getS500()
-
-                    && res.getColor(com.android.internal.R.color.system_accent2_500_dark)
-                    == mDarkScheme.getAccent2().getS500()
-                    && res.getColor(R.color.system_accent2_500_light)
-                    == mLightScheme.getAccent2().getS500()
-
-                    && res.getColor(com.android.internal.R.color.system_accent3_500_dark)
-                    == mDarkScheme.getAccent3().getS500()
-                    && res.getColor(R.color.system_accent3_500_light)
-                    == mLightScheme.getAccent3().getS500()
-
-                    && res.getColor(com.android.internal.R.color.system_neutral1_500_dark)
-                    == mDarkScheme.getNeutral1().getS500()
-                    && res.getColor(R.color.system_neutral1_500_light)
-                    == mLightScheme.getNeutral1().getS500()
-
-                    && res.getColor(com.android.internal.R.color.system_neutral2_500_dark)
-                    == mDarkScheme.getNeutral2().getS500()
-                    && res.getColor(R.color.system_neutral2_500_light)
-                    == mLightScheme.getNeutral2().getS500()
-
-                    && res.getColor(android.R.color.system_outline_variant_dark)
-                    == mDarkScheme.getMaterialScheme().getOutlineVariant()
-                    && res.getColor(android.R.color.system_outline_variant_light)
-                    == mLightScheme.getMaterialScheme().getOutlineVariant()
-
-                    && res.getColor(android.R.color.system_primary_container_dark)
-                    == mDarkScheme.getMaterialScheme().getPrimaryContainer()
-                    && res.getColor(android.R.color.system_primary_container_light)
-                    == mLightScheme.getMaterialScheme().getPrimaryContainer())
-            ) {
+            if (mPending.equals(mCurrent)) {
+                // No change in State for this user, Skipping
                 return false;
             }
-        }
 
-        return true;
+            // If we are booting (in bootanimation), we want to allow updates even if setup is not
+            // complete or if updates would otherwise be deferred.
+            if (mEnvironment.isBooting()) {
+                return true;
+            }
+
+            // never update if user is not setup, even if forced
+            if (!mPending.isSetup()) {
+                Slog.d(TAG, "Deferring theme evaluation for user " + userId + " during setup");
+                return false;
+            }
+
+            if (mThemeUpdatesDeferredOnLock) {
+                Slog.d(TAG, "Deferring theme evaluation of user " + userId
+                        + " due to wallpaper change from background app");
+                return false;
+            }
+
+            Slog.d(TAG, "User " + userId + " should update.");
+            return true;
+        }
+    }
+
+    /**
+     * Immutable snapshot of the data required to apply overlays.
+     */
+    record OverlaySnapshot(int userId, Set<Integer> profiles, ColorScheme lightScheme,
+                           ColorScheme darkScheme, boolean contentChanged) {
     }
 
     /**
@@ -387,17 +464,20 @@ class ThemeStatePair {
      *
      * @param pw The PrintWriter to dump the state to.
      */
-    public void dump(PrintWriter pw) {
-        pw.println("    userId: " + userId);
-        pw.println("    isDeferred: " + mThemeUpdatesDeferredOnLock);
-        pw.println("    Current State:");
-        mCurrent.dump(pw, "      ");
-        ThemeState pending = getPendingState();
-        if (pending != null) {
-            pw.println("    Pending State:");
-            pending.dump(pw, "      ");
-        } else {
-            pw.println("    Pending State: (same as current)");
+    void dump(PrintWriter pw) {
+        synchronized (mLock) {
+            pw.println("    userId: " + userId);
+            pw.println("    isDeferred: " + mThemeUpdatesDeferredOnLock);
+            pw.println("    Current State:");
+            mCurrent.dump(pw, "      ");
+            ThemeState pending = mPending.equals(mCurrent) ? null : mPending;
+            if (pending != null) {
+                pw.println("    Pending State:");
+                pending.dump(pw, "      ");
+            } else {
+                pw.println("    Pending State: (same as current)");
+            }
         }
     }
 }
+

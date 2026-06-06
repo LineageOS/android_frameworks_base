@@ -22,10 +22,10 @@
 
 #include <cstdlib>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "androidfw/BigBuffer.h"
-#include "androidfw/ResourceTypes.h"
 #include "androidfw/StringPiece.h"
 #include "utils/ByteOrder.h"
 
@@ -43,6 +43,9 @@ struct NullLogger {
 #endif
 
 namespace android {
+
+class ResStringPool;
+
 namespace util {
 
 /**
@@ -116,6 +119,55 @@ std::string GetString(const android::ResStringPool& pool, size_t idx);
 
 // Copies the entire BigBuffer into a single buffer.
 std::unique_ptr<uint8_t[]> Copy(const android::BigBuffer& buffer);
+
+template <typename T, typename GetA, typename GetB, typename WriteDest>
+bool MergeSortedBags(size_t size_a, size_t size_b, GetA&& get_a, GetB&& get_b,
+                     WriteDest&& write_dest) {
+  size_t idx_a = 0;
+  size_t idx_b = 0;
+  bool sort_entries = false;
+  std::optional<uint32_t> last_key;
+
+  auto write_and_check_sort = [&](const T& entry) {
+    if (last_key.has_value() && entry.key < *last_key) {
+      sort_entries = true;
+    }
+    last_key = entry.key;
+    write_dest(entry);
+  };
+
+  while (idx_a < size_a && idx_b < size_b) {
+    const T& val_a = get_a(idx_a);
+    const T& val_b = get_b(idx_b);
+
+    // If keys are equal, we prioritize the entry from the first source ('a').
+    // The entry from the second source ('b') will be skipped by incrementing both indices.
+    // This condition is true when val_a.key == val_b.key or val_a.key > val_b.key.
+    // This ensures idx_b is incremented in both cases where val_b is consumed or superseded.
+    if (val_a.key <= val_b.key) {
+      write_and_check_sort(val_a);
+      ++idx_a;
+    } else {
+      write_and_check_sort(val_b);
+    }
+
+    if (val_a.key >= val_b.key) {
+      ++idx_b;
+    }
+  }
+
+  while (idx_a < size_a) {
+    write_and_check_sort(get_a(idx_a));
+    ++idx_a;
+  }
+
+  while (idx_b < size_b) {
+    write_and_check_sort(get_b(idx_b));
+    ++idx_b;
+  }
+
+  return sort_entries;
+}
 
 }  // namespace util
 }  // namespace android

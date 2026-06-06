@@ -17,19 +17,29 @@
 package com.android.server.am.psc;
 
 import android.content.ComponentName;
+import android.content.pm.ServiceInfo;
+import android.content.pm.ServiceInfo.ForegroundServiceType;
 import android.os.Binder;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.ArrayList;
 
 /**
  * Abstract base class for service records in the Activity Manager.
  * This class centralizes common service state fields that are essential for
- * process state management, particularly utilized by {@link com.android.server.am.OomAdjuster}.
+ * process state management, particularly utilized by {@link OomAdjuster}.
  * TODO(b/425766486): Make setter methods package-private once OomAdjuster is migrated to psc.
  */
+@RavenwoodKeepWholeClass
 public abstract class ServiceRecordInternal extends Binder {
     /** The service component's per-instance name. */
     public final ComponentName instanceName;
+    /** whether this is a sdk sandbox service */
+    public final boolean isSdkSandbox;
+    private final OomAdjuster.Constants mOomConstants;
+
+    /** where this service is running or null. */
+    private ProcessRecordInternal mHostProcess;
 
     /** Whether the service has been explicitly requested to start by an application. */
     private boolean mStartRequested;
@@ -43,10 +53,29 @@ public abstract class ServiceRecordInternal extends Binder {
     /** The last time there was notable activity associated with this service. */
     private long mLastActivity;
     /** The bitmask of foreground service types declared for this service. */
-    private int mForegroundServiceType;
+    private @ForegroundServiceType int mForegroundServiceType;
 
-    public ServiceRecordInternal(ComponentName instanceName, long lastActivity) {
+    /**
+     * The last time (in uptime timebase) a bind request was made with BIND_ALMOST_PERCEPTIBLE for
+     * this service while on TOP.
+     */
+    private long mLastTopAlmostPerceptibleBindRequestUptimeMs;
+
+    /** Constant indicating that there is no short FGS start time recorded. */
+    private static final long NO_SHORT_FGS_START_TIME = Long.MIN_VALUE;
+    /**
+     * The uptime timestamp when this service was started as a short foreground service.
+     * A value of {@link #NO_SHORT_FGS_START_TIME} indicates it is not currently running as a short
+     * FGS.
+     */
+    private long mShortFgsStartTime = NO_SHORT_FGS_START_TIME;
+
+    public ServiceRecordInternal(ComponentName instanceName, final boolean isSdkSandbox,
+            OomAdjuster.Constants oomConstants,
+            long lastActivity) {
         this.instanceName = instanceName;
+        this.isSdkSandbox = isSdkSandbox;
+        mOomConstants = oomConstants;
         mLastActivity = lastActivity;
     }
 
@@ -54,7 +83,7 @@ public abstract class ServiceRecordInternal extends Binder {
         return mStartRequested;
     }
 
-    public void setStartRequested(boolean startRequested) {
+    void setStartRequested(boolean startRequested) {
         mStartRequested = startRequested;
     }
 
@@ -62,7 +91,7 @@ public abstract class ServiceRecordInternal extends Binder {
         return mIsForeground;
     }
 
-    public void setIsForeground(boolean isForeground) {
+    void setIsForeground(boolean isForeground) {
         this.mIsForeground = isForeground;
     }
 
@@ -77,16 +106,63 @@ public abstract class ServiceRecordInternal extends Binder {
         return mLastActivity;
     }
 
-    public void setLastActivity(long lastActivity) {
+    void setLastActivity(long lastActivity) {
         mLastActivity = lastActivity;
     }
 
-    public int getForegroundServiceType() {
+    public @ForegroundServiceType int getForegroundServiceType() {
         return mForegroundServiceType;
     }
 
-    public void setForegroundServiceType(int foregroundServiceType) {
+    void setForegroundServiceType(@ForegroundServiceType int foregroundServiceType) {
         mForegroundServiceType = foregroundServiceType;
+    }
+
+    public long getLastTopAlmostPerceptibleBindRequestUptimeMs() {
+        return mLastTopAlmostPerceptibleBindRequestUptimeMs;
+    }
+
+    void setLastTopAlmostPerceptibleBindRequestUptimeMs(
+            long lastTopAlmostPerceptibleBindRequestUptimeMs) {
+        mLastTopAlmostPerceptibleBindRequestUptimeMs = lastTopAlmostPerceptibleBindRequestUptimeMs;
+    }
+
+    protected long getShortFgsStartTime() {
+        return mShortFgsStartTime;
+    }
+
+    void setShortFgsStartTime(long uptimeNow) {
+        mShortFgsStartTime = uptimeNow;
+    }
+
+    /** Resets the start time for the short foreground service. */
+    void clearShortFgsStartTime() {
+        mShortFgsStartTime = NO_SHORT_FGS_START_TIME;
+    }
+
+    /** Checks if the service has a recorded start time as a short foreground service. */
+    public boolean hasShortFgsStartTime() {
+        return mShortFgsStartTime != NO_SHORT_FGS_START_TIME;
+    }
+
+    /** Time when the special procState granted due to the short FGS state should be demoted. */
+    public long getShortFgsDemoteTime() {
+        return mShortFgsStartTime + mOomConstants.mShortFgsTimeoutDuration
+                + mOomConstants.mShortFgsProcStateExtraWaitDuration;
+    }
+
+    /**
+     * @return true if it's a foreground service of the "short service" type and does not have
+     * other FGS type bits set.
+     */
+    public boolean isShortFgs() {
+        // Note if the type contains FOREGROUND_SERVICE_TYPE_SHORT_SERVICE but also other bits
+        // set, it's _not_ considered be a short service. (because we shouldn't apply
+        // the short-service restrictions)
+        // (But we should be preventing mixture of FOREGROUND_SERVICE_TYPE_SHORT_SERVICE
+        // and other types in Service.startForeground().)
+        return isStartRequested() && isForeground() && (getForegroundServiceType()
+                == ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE);
     }
 
     /**
@@ -102,7 +178,13 @@ public abstract class ServiceRecordInternal extends Binder {
     public abstract ArrayList<? extends ConnectionRecordInternal> getConnectionAt(int index);
 
     /** Returns the host process that hosts this service. */
-    public abstract ProcessRecordInternal getHostProcess();
+    public ProcessRecordInternal getHostProcessInternal() {
+        return mHostProcess;
+    }
+
+    void setHostProcess(ProcessRecordInternal process) {
+        mHostProcess = process;
+    }
 
     /** Returns the isolation host process (e.g., for isolated or SDK sandbox processes). */
     public abstract ProcessRecordInternal getIsolationHostProcess();

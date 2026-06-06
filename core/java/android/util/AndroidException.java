@@ -15,6 +15,8 @@
  */
 
 package android.util;
+import android.annotation.Hide;
+
 
 /**
  * Base class for all checked exceptions thrown by the Android frameworks.
@@ -36,7 +38,7 @@ public class AndroidException extends Exception {
         super(cause);
     }
 
-    /** @hide */
+    @Hide
     protected AndroidException(String message, Throwable cause, boolean enableSuppression,
             boolean writableStackTrace) {
         super(message, cause, enableSuppression, writableStackTrace);

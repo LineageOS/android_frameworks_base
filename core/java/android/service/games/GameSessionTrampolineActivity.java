@@ -16,6 +16,7 @@
 
 package android.service.games;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -35,9 +36,8 @@ import java.util.concurrent.Executor;
  * GameSessionActivityCallback)} API by reusing existing activity result infrastructure in the
  * {@link Activity} class. This activity forwards activity results back to the calling
  * {@link GameSession} via {@link AndroidFuture}.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public final class GameSessionTrampolineActivity extends Activity {
     private static final String TAG = "GameSessionTrampoline";
@@ -61,8 +61,8 @@ public final class GameSessionTrampolineActivity extends Activity {
      *                     {@code targetIntent} launched.
      * @return the Intent that will launch the {@link GameSessionTrampolineActivity} with the given
      * parameters.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static Intent createIntent(
             @NonNull Intent targetIntent,

@@ -16,11 +16,22 @@
 
 package android.app.appfunctions;
 
+import android.app.appfunctions.AppFunctionActivityId;
+import android.app.appfunctions.AppFunctionAidlSearchSpec;
 import android.app.appfunctions.ExecuteAppFunctionAidlRequest;
-import android.app.appfunctions.IAppFunctionEnabledCallback;
+import android.app.appfunctions.IGetAppFunctionActivityStatesCallback;
+import android.app.appfunctions.IIsAppFunctionEnabledCallback;
+import android.app.appfunctions.ISetAppFunctionEnabledCallback;
 import android.app.appfunctions.IExecuteAppFunctionCallback;
+import android.app.IOnAppInteractionAccessChangeListener;
+import android.app.appfunctions.IAppFunctionExecutor;
+import android.app.appfunctions.IObserveAppFunctionChangesCallback;
+import android.app.appfunctions.IGetAppFunctionStatesCallback;
+import android.app.appfunctions.AppFunctionName;
 import android.os.ICancellationSignal;
 import android.os.UserHandle;
+import android.content.Intent;
+import android.content.pm.SignedPackage;
 import android.content.pm.SignedPackageParcel;
 
 import java.util.List;
@@ -38,8 +49,29 @@ interface IAppFunctionManager {
     */
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = android.Manifest.permission.EXECUTE_APP_FUNCTIONS, conditional = true)")
     ICancellationSignal executeAppFunction(
-        in ExecuteAppFunctionAidlRequest request,
-        in IExecuteAppFunctionCallback callback
+        in ExecuteAppFunctionAidlRequest request, in IExecuteAppFunctionCallback callback
+    );
+
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = android.Manifest.permission.EXECUTE_APP_FUNCTIONS, conditional = true)")
+    void observeAppFunctions(
+        in AppFunctionAidlSearchSpec aidlSearchSpec,
+        in IObserveAppFunctionChangesCallback callback
+    );
+
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = android.Manifest.permission.EXECUTE_APP_FUNCTIONS, conditional = true)")
+    void unregisterAppFunctionObserver(
+        in String callingPackage,
+        in UserHandle userHandle,
+        in IObserveAppFunctionChangesCallback callback
+    );
+
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(value = android.Manifest.permission.EXECUTE_APP_FUNCTIONS, conditional = true)")
+    void isAppFunctionEnabled(
+        in String callingPackage,
+        in String targetPackage,
+        in String functionIdentifier,
+        in UserHandle userHandle,
+        in IIsAppFunctionEnabledCallback callback
     );
 
     /**
@@ -50,7 +82,7 @@ interface IAppFunctionManager {
         in String functionIdentifier,
         in UserHandle userHandle,
         int enabledState,
-        in IAppFunctionEnabledCallback callback
+        in ISetAppFunctionEnabledCallback callback
     );
 
     int getAccessRequestState(
@@ -76,6 +108,10 @@ interface IAppFunctionManager {
         int flags
     );
 
+    void registerAppFunctions(in String packageName, in List<String> functionIds, in IAppFunctionExecutor executor, in IBinder activityToken);
+
+    void unregisterAppFunctions(in String packageName, in List<String> functionIds, in IAppFunctionExecutor executor);
+
     void revokeSelfAccess(in String targetPackageName);
 
     List<String> getValidAgents(
@@ -86,12 +122,21 @@ interface IAppFunctionManager {
         int targetUserId
     );
 
-    @EnforcePermission("MANAGE_APP_FUNCTION_ACCESS")
-    List<SignedPackageParcel> getAgentAllowlist();
+    Intent createRequestAccessIntent(in String targetPackageName);
 
-    @EnforcePermission("MANAGE_APP_FUNCTION_ACCESS")
-    void setAgentAllowlistEnabled(boolean enabled);
+    void addOnAccessChangedListener(IOnAppInteractionAccessChangeListener listener, int userId);
 
-    @EnforcePermission("MANAGE_APP_FUNCTION_ACCESS")
-    boolean isAgentAllowlistEnabled();
+    void removeOnAccessChangedListener(IOnAppInteractionAccessChangeListener listener, int userId);
+
+    void getAppFunctionStates(
+        in List<AppFunctionName> appFunctionNames,
+        in String callingPackageName,
+        int targetUserId,
+        in IGetAppFunctionStatesCallback callback);
+
+    void getAppFunctionActivityStates(
+        in List<AppFunctionActivityId> activityIds,
+        in String callingPackageName,
+        int targetUserId,
+        in IGetAppFunctionActivityStatesCallback callback);
 }

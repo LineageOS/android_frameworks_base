@@ -20,6 +20,7 @@ import android.content.Context;
 import android.util.SparseArray;
 import android.view.Display;
 
+import com.android.server.display.feature.flags.Flags;
 import com.android.server.wm.DesktopModeHelper;
 
 /**
@@ -109,7 +110,8 @@ class DisplayGroupAllocator {
             return mCanDefaultDisplayEnterDesktopMode;
         }
 
-        if (type == Display.TYPE_EXTERNAL || type == Display.TYPE_OVERLAY) {
+        if (type == Display.TYPE_EXTERNAL || type == Display.TYPE_OVERLAY
+                || (Flags.virtualDisplaysSupportDesktopMode() && type == Display.TYPE_VIRTUAL)) {
             return mInjector.canDisplayHostTasksLocked(display);
         }
         return false;
@@ -123,7 +125,8 @@ class DisplayGroupAllocator {
         // desktop mode not supported on device or this display
         // or display is internal, and should be in a different group to the
         // projected and extended mode displays.
-        if (!mCanDeviceEnterDesktopMode || type == Display.TYPE_INTERNAL) {
+        if (!mCanDeviceEnterDesktopMode || type == Display.TYPE_INTERNAL
+                || type == Display.TYPE_OVERLAY) {
             return REASON_NON_DESKTOP;
         }
 

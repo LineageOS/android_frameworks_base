@@ -18,6 +18,7 @@ package android.media;
 
 import static android.content.ContentResolver.MIME_TYPE_DEFAULT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -36,9 +37,8 @@ import java.util.Locale;
  * <p>
  * When adding a new file type, first add the MIME type mapping to
  * {@link MimeMap}, and then add the MTP format mapping here.
- *
- * @hide
  */
+@Hide
 public class MediaFile {
 
     /** @deprecated file types no longer exist */

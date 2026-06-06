@@ -16,10 +16,6 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
-import android.util.LayoutDirection
-import com.android.app.animation.Interpolators.EMPHASIZED
-import com.android.systemui.Flags
-import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor
 import com.android.systemui.dagger.SysUISingleton
@@ -33,9 +29,8 @@ import com.android.systemui.keyguard.ui.KeyguardTransitionAnimationFlow
 import com.android.systemui.keyguard.ui.StateToValue
 import com.android.systemui.keyguard.ui.transitions.DeviceEntryIconTransition
 import com.android.systemui.keyguard.ui.transitions.GlanceableHubTransition
-import com.android.systemui.res.R
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.shade.ShadeDisplayAware
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
@@ -61,7 +56,6 @@ class GlanceableHubToLockscreenTransitionViewModel
 @Inject
 constructor(
     @Application applicationScope: CoroutineScope,
-    @ShadeDisplayAware configurationInteractor: ConfigurationInteractor,
     animationFlow: KeyguardTransitionAnimationFlow,
     communalSceneInteractor: CommunalSceneInteractor,
     communalSettingsInteractor: CommunalSettingsInteractor,
@@ -93,15 +87,15 @@ constructor(
         blurFactory.create(transitionAnimation).getBlurProvider().exitBlurRadius
 
     val keyguardAlpha: Flow<Float> =
-        willRotateToPortraitInTransition.flatMapLatest { willRotate ->
-            transitionAnimation.sharedFlow(
-                duration = 167.milliseconds,
-                // If will rotate, start later to leave time for screen rotation.
-                startTime =
-                    if (willRotate || Flags.gestureBetweenHubAndLockscreenMotion()) 500.milliseconds
-                    else 167.milliseconds,
-                onStep = { step ->
-                    if (willRotate) {
+        if (SceneContainerFlag.isEnabled) {
+            // Fading keyguard elements during this transition is controlled by SceneContainer.
+            emptyFlow()
+        } else {
+            willRotateToPortraitInTransition.flatMapLatest { willRotate ->
+                transitionAnimation.sharedFlow(
+                    duration = 167.milliseconds,
+                    startTime = 500.milliseconds,
+                    onStep = { step -> if (willRotate) {
                         if (!communalSceneInteractor.rotatedToPortrait.value) {
                             0f
                         } else {
@@ -109,47 +103,18 @@ constructor(
                         }
                     } else {
                         step
-                    }
-                },
-                onFinish = { 1f },
-                onCancel = { 0f },
-                name = "GLANCEABLE_HUB->LOCKSCREEN: keyguardAlpha",
-            )
+                    } },
+                    onFinish = { 1f },
+                    onCancel = { 0f },
+                    name = "GLANCEABLE_HUB->LOCKSCREEN: keyguardAlpha",
+                )
+            }
         }
 
     // Show UMO as long as keyguard is not visible.
     val showUmo: Flow<Boolean> = keyguardAlpha.map { alpha -> alpha == 0f }
 
-    val keyguardTranslationX: Flow<StateToValue> =
-        if (Flags.gestureBetweenHubAndLockscreenMotion()) {
-            emptyFlow()
-        } else {
-            configurationInteractor
-                .directionalDimensionPixelSize(
-                    LayoutDirection.LTR,
-                    R.dimen.hub_to_lockscreen_transition_lockscreen_translation_x,
-                )
-                .flatMapLatest { translatePx: Int ->
-                    transitionAnimation.sharedFlowWithState(
-                        duration = TO_LOCKSCREEN_DURATION,
-                        onStep = { value ->
-                            // do not animate translation-x if screen rotation will happen
-                            if (willRotateToPortraitInTransition.value) {
-                                0f
-                            } else {
-                                -translatePx + value * translatePx
-                            }
-                        },
-                        interpolator = EMPHASIZED,
-                        // Move notifications back to their original position since they can be
-                        // accessed from the shade, and also keyguard elements in case the animation
-                        // is cancelled.
-                        onFinish = { 0f },
-                        onCancel = { 0f },
-                        name = "GLANCEABLE_HUB->LOCKSCREEN: keyguardTranslationX",
-                    )
-                }
-        }
+    val keyguardTranslationX: Flow<StateToValue> = emptyFlow()
 
     val notificationAlpha: Flow<Float> = keyguardAlpha
 

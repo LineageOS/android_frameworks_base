@@ -16,15 +16,14 @@
 
 package android.security.keymaster;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
 
 import java.util.Date;
 
-/**
- * @hide
- */
+@Hide
 class KeymasterDateArgument extends KeymasterArgument {
     public final Date date;
 

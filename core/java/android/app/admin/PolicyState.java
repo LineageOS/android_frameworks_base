@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -34,8 +35,6 @@ import java.util.Objects;
  * of the values in {@link #getPoliciesSetByAdmins()} as some policies might be affected by a
  * conflicting global policy set on the device (retrieved using
  * {@link DevicePolicyState#getPoliciesForUser} with {@link android.os.UserHandle#ALL}.
- *
- * @hide
  */
 @SystemApi
 public final class PolicyState<V> implements Parcelable {
@@ -44,9 +43,7 @@ public final class PolicyState<V> implements Parcelable {
     private PolicyValue<V> mCurrentResolvedPolicy;
     private ResolutionMechanism<V> mResolutionMechanism;
 
-    /**
-     * @hide
-     */
+    @Hide
     public PolicyState(
             @NonNull LinkedHashMap<EnforcingAdmin, PolicyValue<V>> policiesSetByAdmins,
             PolicyValue<V> currentEnforcedPolicy,
@@ -97,8 +94,6 @@ public final class PolicyState<V> implements Parcelable {
     /**
      * Returns the resolution mechanism used to resolve the enforced policy when the policy has
      * been set by multiple enforcing admins {@link EnforcingAdmin}.
-     *
-     * @hide
      */
     @TestApi
     @NonNull

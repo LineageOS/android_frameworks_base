@@ -23,6 +23,8 @@ import static android.view.WindowManager.LayoutParams.FLAG_SECURE;
 import static android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER;
 import static android.view.WindowManager.LayoutParams.INPUT_FEATURE_SENSITIVE_FOR_PRIVACY;
 
+import static com.android.window.flags.Flags.FLAG_ENSURE_WALLPAPER_DRAWN_ON_DISPLAY_SWITCH;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -65,6 +67,7 @@ import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.FakeWindowRootViewComponent;
+import com.android.systemui.scene.domain.interactor.SceneInteractor;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.statusbar.StatusBarState;
 import com.android.systemui.statusbar.SysuiStatusBarStateController;
@@ -153,9 +156,21 @@ public class NotificationShadeWindowControllerImplTest extends SysuiTestCase {
 
         mStatusBarStateController = spy(mKosmos.getStatusBarStateController());
 
-        mNotificationShadeWindowController = new NotificationShadeWindowControllerImpl(
+        mNotificationShadeWindowController = createController(mKosmos::getSceneInteractor);
+        mNotificationShadeWindowController.setScrimsVisibilityListener((visibility) -> {});
+        mNotificationShadeWindowController.fetchWindowRootView();
+
+        mNotificationShadeWindowController.attach();
+        verify(mWindowManager).addView(eq(mNotificationShadeWindowView), any());
+        verify(mStatusBarStateController).addCallback(mStateListener.capture(), anyInt());
+    }
+
+    private NotificationShadeWindowControllerImpl createController(
+            dagger.Lazy<SceneInteractor> sceneInteractorSupplier) {
+        return new NotificationShadeWindowControllerImpl(
                 mContext,
-                new FakeWindowRootViewComponent.Factory(mNotificationShadeWindowView),
+                new FakeWindowRootViewComponent.Factory(
+                        mNotificationShadeWindowView),
                 mWindowManager,
                 mActivityManager,
                 mDozeParameters,
@@ -174,15 +189,12 @@ public class NotificationShadeWindowControllerImplTest extends SysuiTestCase {
                 () -> mSelectedUserInteractor,
                 mUserTracker,
                 mKosmos.getNotificationShadeWindowModel(),
-                mKosmos::getCommunalInteractor,
+                mKosmos::getCommunalSceneInteractor,
+                sceneInteractorSupplier,
                 mKosmos.getShadeLayoutParams(),
-                mKosmos.getTopUiController());
-        mNotificationShadeWindowController.setScrimsVisibilityListener((visibility) -> {});
-        mNotificationShadeWindowController.fetchWindowRootView();
-
-        mNotificationShadeWindowController.attach();
-        verify(mWindowManager).addView(eq(mNotificationShadeWindowView), any());
-        verify(mStatusBarStateController).addCallback(mStateListener.capture(), anyInt());
+                mKosmos.getTopUiController(),
+                mKosmos.getKeyguardSurfaceBehindInteractor(),
+                mKosmos.getJavaAdapter());
     }
 
     @Test
@@ -274,6 +286,31 @@ public class NotificationShadeWindowControllerImplTest extends SysuiTestCase {
         assertThat((mLayoutParameters.getValue().flags & FLAG_SHOW_WALLPAPER) != 0).isTrue();
     }
 
+    @EnableFlags(FLAG_ENSURE_WALLPAPER_DRAWN_ON_DISPLAY_SWITCH)
+    @Test
+    public void attach_pendingDisplayChange_wallpaperVisible() {
+        mNotificationShadeWindowController.attach();
+        clearInvocations(mWindowManager);
+
+        mNotificationShadeWindowController.setPendingDisplayChange(true);
+
+        verify(mWindowManager).updateViewLayout(any(), mLayoutParameters.capture());
+        assertThat((mLayoutParameters.getValue().flags & FLAG_SHOW_WALLPAPER) != 0).isTrue();
+    }
+
+    @EnableFlags(FLAG_ENSURE_WALLPAPER_DRAWN_ON_DISPLAY_SWITCH)
+    @Test
+    public void attach_pendingDisplayChangeFinished_wallpaperNotVisible() {
+        mNotificationShadeWindowController.attach();
+        mNotificationShadeWindowController.setPendingDisplayChange(true);
+        clearInvocations(mWindowManager);
+
+        mNotificationShadeWindowController.setPendingDisplayChange(false);
+
+        verify(mWindowManager).updateViewLayout(any(), mLayoutParameters.capture());
+        assertThat((mLayoutParameters.getValue().flags & FLAG_SHOW_WALLPAPER) != 0).isFalse();
+    }
+
     @Test
     public void setBouncerShowing_isFocusable_whenNeedsInput() {
         mNotificationShadeWindowController.setKeyguardNeedsInput(true);
@@ -286,6 +323,7 @@ public class NotificationShadeWindowControllerImplTest extends SysuiTestCase {
     }
 
     @Test
+    @DisableFlags(com.android.systemui.Flags.FLAG_KEYGUARD_REMOVE_IME_FOCUS)
     public void setKeyguardShowing_focusable_notAltFocusable_whenNeedsInput() {
         mNotificationShadeWindowController.setKeyguardShowing(true);
         clearInvocations(mWindowManager);
@@ -294,6 +332,52 @@ public class NotificationShadeWindowControllerImplTest extends SysuiTestCase {
         verify(mWindowManager).updateViewLayout(any(), mLayoutParameters.capture());
         assertThat((mLayoutParameters.getValue().flags & FLAG_NOT_FOCUSABLE) == 0).isTrue();
         assertThat((mLayoutParameters.getValue().flags & FLAG_ALT_FOCUSABLE_IM) == 0).isTrue();
+    }
+
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_KEYGUARD_REMOVE_IME_FOCUS)
+    public void setKeyguardShowing_focusable_altFocusable_whenNeedsInput() {
+        clearInvocations(mWindowManager);
+        mNotificationShadeWindowController.setKeyguardShowing(true);
+
+        verify(mWindowManager).updateViewLayout(any(), mLayoutParameters.capture());
+        assertThat((mLayoutParameters.getValue().flags & FLAG_NOT_FOCUSABLE) == 0).isTrue();
+        assertThat((mLayoutParameters.getValue().flags & FLAG_ALT_FOCUSABLE_IM) != 0).isTrue();
+
+        clearInvocations(mWindowManager);
+        mNotificationShadeWindowController.setKeyguardNeedsInput(true);
+
+        verify(mWindowManager, never()).updateViewLayout(any(), any());
+    }
+
+    @Test
+    @DisableFlags(com.android.systemui.Flags.FLAG_KEYGUARD_REMOVE_IME_FOCUS)
+    public void setKeyguardShowing_afterBouncer_notAltFocusable_whenNeedsInput() {
+        mNotificationShadeWindowController.setKeyguardShowing(true);
+        mNotificationShadeWindowController.setKeyguardNeedsInput(true);
+        mNotificationShadeWindowController.setBouncerShowing(true);
+        clearInvocations(mWindowManager);
+
+        mNotificationShadeWindowController.setBouncerShowing(false);
+
+        verify(mWindowManager).updateViewLayout(any(), mLayoutParameters.capture());
+        assertThat((mLayoutParameters.getValue().flags & FLAG_NOT_FOCUSABLE) == 0).isTrue();
+        assertThat((mLayoutParameters.getValue().flags & FLAG_ALT_FOCUSABLE_IM) == 0).isTrue();
+    }
+
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_KEYGUARD_REMOVE_IME_FOCUS)
+    public void setKeyguardShowing_afterBouncer_altFocusable_whenNeedsInput() {
+        mNotificationShadeWindowController.setKeyguardShowing(true);
+        mNotificationShadeWindowController.setKeyguardNeedsInput(true);
+        mNotificationShadeWindowController.setBouncerShowing(true);
+        clearInvocations(mWindowManager);
+
+        mNotificationShadeWindowController.setBouncerShowing(false);
+
+        verify(mWindowManager).updateViewLayout(any(), mLayoutParameters.capture());
+        assertThat((mLayoutParameters.getValue().flags & FLAG_NOT_FOCUSABLE) == 0).isTrue();
+        assertThat((mLayoutParameters.getValue().flags & FLAG_ALT_FOCUSABLE_IM) != 0).isTrue();
     }
 
     @Test
@@ -307,6 +391,60 @@ public class NotificationShadeWindowControllerImplTest extends SysuiTestCase {
         verify(mWindowManager).updateViewLayout(any(), mLayoutParameters.capture());
         assertThat((mLayoutParameters.getValue().flags & FLAG_NOT_FOCUSABLE) == 0).isTrue();
         assertThat((mLayoutParameters.getValue().flags & FLAG_ALT_FOCUSABLE_IM) != 0).isTrue();
+    }
+
+    @Test
+    @EnableSceneContainer
+    public void setQuickActionsOverlayVisible_isFocusable_whenSceneContainerIsEnabled() {
+        SceneInteractor sceneInteractor = org.mockito.Mockito.mock(SceneInteractor.class);
+        when(sceneInteractor.getTransitionState()).thenReturn(
+                new com.android.compose.animation.scene.content.state.TransitionState.Idle(
+                        com.android.systemui.scene.shared.model.Scenes.Lockscreen,
+                        java.util.Set.of(
+                            com.android.systemui.scene.shared.model.Overlays.QuickActions))
+        );
+
+        NotificationShadeWindowControllerImpl controller = createController(() -> sceneInteractor);
+
+        controller.setScrimsVisibilityListener((visibility) -> {});
+        controller.fetchWindowRootView();
+        controller.attach();
+
+        controller.setKeyguardShowing(false);
+        controller.setNotificationShadeFocusable(true);
+
+        controller.onShadeOrQsExpanded(true);
+        clearInvocations(mWindowManager);
+        controller.onShadeOrQsExpanded(false);
+        verify(mWindowManager).updateViewLayout(any(), mLayoutParameters.capture());
+        assertThat((mLayoutParameters.getValue().flags & FLAG_NOT_FOCUSABLE) == 0).isTrue();
+        assertThat((mLayoutParameters.getValue().flags & FLAG_ALT_FOCUSABLE_IM) != 0).isTrue();
+    }
+
+    @Test
+    @EnableSceneContainer
+    public void setQuickActionsOverlayNotVisible_notFocusable_whenSceneContainerIsEnabled() {
+        SceneInteractor sceneInteractor = org.mockito.Mockito.mock(SceneInteractor.class);
+        when(sceneInteractor.getTransitionState()).thenReturn(
+                new com.android.compose.animation.scene.content.state.TransitionState.Idle(
+                        com.android.systemui.scene.shared.model.Scenes.Lockscreen,
+                        java.util.Collections.emptySet())
+        );
+
+        NotificationShadeWindowControllerImpl controller = createController(() -> sceneInteractor);
+
+        controller.setScrimsVisibilityListener((visibility) -> {});
+        controller.fetchWindowRootView();
+        controller.attach();
+
+        controller.setKeyguardShowing(false);
+        controller.setNotificationShadeFocusable(true);
+
+        controller.onShadeOrQsExpanded(true);
+        clearInvocations(mWindowManager);
+        controller.onShadeOrQsExpanded(false);
+        verify(mWindowManager).updateViewLayout(any(), mLayoutParameters.capture());
+        assertThat((mLayoutParameters.getValue().flags & FLAG_NOT_FOCUSABLE) != 0).isTrue();
     }
 
     @Test
@@ -557,6 +695,15 @@ public class NotificationShadeWindowControllerImplTest extends SysuiTestCase {
         mNotificationShadeWindowController.setForceHideAfterActivityLaunch(true);
 
         // THEN the panel is invisible
+        verify(mNotificationShadeWindowView).setVisibility(eq(View.INVISIBLE));
+    }
+
+    @Test
+    public void isAnimatingGoneToAod() {
+        mNotificationShadeWindowController.setIsAnimatingGoneToAod(true);
+        verify(mNotificationShadeWindowView).setVisibility(eq(View.VISIBLE));
+
+        mNotificationShadeWindowController.setIsAnimatingGoneToAod(false);
         verify(mNotificationShadeWindowView).setVisibility(eq(View.INVISIBLE));
     }
 

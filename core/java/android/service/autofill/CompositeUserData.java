@@ -32,8 +32,6 @@ import java.util.Objects;
 /**
  * Holds both a generic and package-specific userData used for
  * <a href="AutofillService.html#FieldClassification">field classification</a>.
- *
- * @hide
  */
 @TestApi
 public final class CompositeUserData implements FieldClassificationUserData, Parcelable {

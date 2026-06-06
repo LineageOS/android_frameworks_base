@@ -56,8 +56,6 @@ import java.util.concurrent.CountDownLatch;
  * Implementing application should extend this service and override the indicated methods.
  * Callers to the service should use {@link SharedConnectivityManager} to bind to the implemented
  * service as specified in the configuration overlay.
- *
- * @hide
  */
 @SystemApi
 public abstract class SharedConnectivityService extends Service {
@@ -237,7 +235,7 @@ public abstract class SharedConnectivityService extends Service {
 
             @RequiresPermission(anyOf = {android.Manifest.permission.NETWORK_SETTINGS,
                     android.Manifest.permission.NETWORK_SETUP_WIZARD})
-            /**
+            /*
              * checkPermissions is using checkCallingOrSelfPermission to support CTS testing of this
              * service. This does allow a process to bind to itself if it holds the proper
              * permission. We do not consider this to be an issue given that the process can already
@@ -257,12 +255,10 @@ public abstract class SharedConnectivityService extends Service {
         return serviceStub;
     }
 
-    /** @hide */
     @TestApi
     public void onBind() {
     }
 
-    /** @hide */
     @TestApi
     public final void setCountdownLatch(@Nullable CountDownLatch latch) {
         mCountDownLatch = latch;
@@ -270,13 +266,13 @@ public abstract class SharedConnectivityService extends Service {
 
     private void onRegisterCallback(ISharedConnectivityCallback callback) {
         mRemoteCallbackList.register(callback);
+        if (mCountDownLatch != null) {
+            mCountDownLatch.countDown();
+        }
         try {
             callback.onServiceConnected();
         } catch (RemoteException e) {
             if (DEBUG) Log.w(TAG, "Exception in onRegisterCallback", e);
-        }
-        if (mCountDownLatch != null) {
-            mCountDownLatch.countDown();
         }
     }
 

@@ -23,7 +23,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi
 import com.google.android.material.materialswitch.MaterialSwitch
 
 /**
@@ -35,6 +34,13 @@ class BundledNotificationInfo(context: Context?, attrs: AttributeSet?) :
     NotificationInfo(context, attrs) {
 
     override fun bindInlineControls() {
+        val originalChannel =
+            mINotificationManager.getNotificationChannel(
+                mContext.packageName,
+                mSbn.normalizedUserId,
+                mSbn.packageName,
+                mSbn.notification.channelId,
+            )
         val enabled =
             mINotificationManager.isAdjustmentSupportedForPackage(
                 mSbn.normalizedUserId,
@@ -52,13 +58,8 @@ class BundledNotificationInfo(context: Context?, attrs: AttributeSet?) :
         val done = findViewById<TextView>(R.id.done)
         done.setOnClickListener {
             try {
-                if (NotificationBundleUi.isEnabled) {
-                    if (enabled && !toggle.isChecked) {
-                        mEntryAdapter.onBundleDisabledForApp()
-                    }
-                } else {
-                    mEntry.markForUserTriggeredMovement(true)
-                    mOnUserInteractionCallback.onImportanceChanged(mEntry)
+                if (enabled && !toggle.isChecked) {
+                    mEntryAdapter.onBundleDisabledForApp()
                 }
                 mINotificationManager.setAdjustmentSupportedForPackage(
                     mSbn.normalizedUserId,
@@ -78,6 +79,10 @@ class BundledNotificationInfo(context: Context?, attrs: AttributeSet?) :
 
         findViewById<TextView>(R.id.feature_summary)
             .setText(resources.getString(R.string.notification_guts_bundle_summary, mAppName))
+
+        val turnOffButton = findViewById<View>(R.id.turn_off_notifications)
+        turnOffButton.setOnClickListener(getTurnOffNotificationsClickListener(originalChannel))
+        turnOffButton.visibility = if (turnOffButton.hasOnClickListeners()) VISIBLE else GONE
 
         val dismissButton = findViewById<View>(R.id.inline_dismiss)
         dismissButton.setOnClickListener(mOnCloseClickListener)

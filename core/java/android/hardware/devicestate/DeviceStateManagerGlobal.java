@@ -16,6 +16,7 @@
 
 package android.hardware.devicestate;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -41,9 +42,8 @@ import java.util.concurrent.Executor;
  * Provides communication with the device state system service on behalf of applications.
  *
  * @see DeviceStateManager
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = Visibility.PACKAGE)
 public final class DeviceStateManagerGlobal {
     @Nullable

@@ -17,6 +17,7 @@
 package android.service.carrier;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -32,7 +33,6 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.telephony.SmsMessage;
 
-import com.android.internal.telephony.flags.Flags;
 import com.android.internal.util.Preconditions;
 
 import java.util.List;
@@ -53,7 +53,6 @@ import java.util.concurrent.Executor;
  * </code>
  * <p> Upon completion {@link #disconnect} should be called to unbind the
  * CarrierMessagingService.
- * @hide
  */
 @SystemApi
 public final class CarrierMessagingServiceWrapper implements AutoCloseable {
@@ -75,7 +74,6 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
      * @param executor the executor to run the callback.
      * @param onServiceReadyCallback the callback when service becomes ready.
      * @return true upon successfully binding to a carrier messaging service, false otherwise
-     * @hide
      */
     @SystemApi
     public boolean bindToCarrierMessagingService(@NonNull Context context,
@@ -94,18 +92,12 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
         mOnServiceReadyCallback = onServiceReadyCallback;
         mServiceReadyCallbackExecutor = executor;
         mContext = context;
-        return Flags.supportCarrierServicesForHsum()
-                ? context.bindServiceAsUser(intent, mCarrierMessagingServiceConnection,
-                Context.BIND_AUTO_CREATE,
-                UserHandle.of(ActivityManager.getCurrentUser()))
-                : context.bindService(intent, mCarrierMessagingServiceConnection,
-                        Context.BIND_AUTO_CREATE);
+        return context.bindServiceAsUser(intent, mCarrierMessagingServiceConnection,
+                Context.BIND_AUTO_CREATE, UserHandle.of(ActivityManager.getCurrentUser()));
     }
 
     /**
      * Unbinds the carrier messaging service. This method should be called exactly once.
-     *
-     * @hide
      */
     @SystemApi
     public void disconnect() {
@@ -145,7 +137,6 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
      * @param subId SMS subscription ID of the SIM
      * @param executor the executor to run the callback.
      * @param callback the callback to notify upon completion
-     * @hide
      */
     @SystemApi
     public void receiveSms(@NonNull MessagePdu pdu, @NonNull @SmsMessage.Format String format,
@@ -173,7 +164,6 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
      *        {@link CarrierMessagingService#SEND_FLAG_REQUEST_DELIVERY_STATUS}.
      * @param executor the executor to run the callback.
      * @param callback the callback to notify upon completion
-     * @hide
      */
     @SystemApi
     public void sendTextSms(@NonNull String text, int subId, @NonNull String destAddress,
@@ -202,7 +192,6 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
      *        {@link CarrierMessagingService#SEND_FLAG_REQUEST_DELIVERY_STATUS}.
      * @param executor the executor to run the callback.
      * @param callback the callback to notify upon completion
-     * @hide
      */
     @SystemApi
     public void sendDataSms(@NonNull byte[] data, int subId, @NonNull String destAddress,
@@ -231,7 +220,6 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
      *        {@link CarrierMessagingService#SEND_FLAG_REQUEST_DELIVERY_STATUS}.
      * @param executor the executor to run the callback.
      * @param callback the callback to notify upon completion
-     * @hide
      */
     @SystemApi
     public void sendMultipartTextSms(@NonNull List<String> parts, int subId,
@@ -259,7 +247,6 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
      *        the PDU should be sent to the default MMSC URL.
      * @param executor the executor to run the callback.
      * @param callback the callback to notify upon completion
-     * @hide
      */
     @SystemApi
     public void sendMms(@NonNull Uri pduUri, int subId, @NonNull Uri location,
@@ -284,7 +271,6 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
      * @param location the URI of the message to be downloaded.
      * @param executor the executor to run the callback.
      * @param callback the callback to notify upon completion
-     * @hide
      */
     @SystemApi
     public void downloadMms(@NonNull Uri pduUri, int subId, @NonNull Uri location,
@@ -299,7 +285,7 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void close() {
         disconnect();
@@ -322,7 +308,6 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
     /**
      * Callback wrapper used for response to requests exposed by
      * {@link CarrierMessagingServiceWrapper}.
-     * @hide
      */
     @SystemApi
     public interface CarrierMessagingCallback {
@@ -331,9 +316,8 @@ public final class CarrierMessagingServiceWrapper implements AutoCloseable {
          * @param result a bitmask integer to indicate how the incoming text SMS should be handled
          *               by the platform. Bits set can be
          *               {@link CarrierMessagingService#RECEIVE_OPTIONS_DROP} and
-         *               {@link CarrierMessagingService#
-         *               RECEIVE_OPTIONS_SKIP_NOTIFY_WHEN_CREDENTIAL_PROTECTED_STORAGE_UNAVAILABLE}.
-         *               {@link CarrierMessagingService#onReceiveTextSms}.
+         * {@link CarrierMessagingService#RECEIVE_OPTIONS_SKIP_NOTIFY_WHEN_CREDENTIAL_PROTECTED_STORAGE_UNAVAILABLE}.
+         *               See {@link CarrierMessagingService#onReceiveTextSms}.
          */
         default void onReceiveSmsComplete(
                 @CarrierMessagingService.FilterCompleteResult int result) {

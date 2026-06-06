@@ -16,11 +16,12 @@
 
 package android.security.keystore;
 
+import android.annotation.Hide;
+
 /**
  * Cryptographic operation backed by Android KeyStore.
- *
- * @hide
  */
+@Hide
 public interface KeyStoreCryptoOperation {
     /**
      * Gets the Android KeyStore operation handle of this crypto operation.

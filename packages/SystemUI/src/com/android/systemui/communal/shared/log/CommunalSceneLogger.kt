@@ -24,7 +24,7 @@ import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.CommunalLog
 import javax.inject.Inject
 
-class CommunalSceneLogger @Inject constructor(@CommunalLog private val logBuffer: LogBuffer) {
+class CommunalSceneLogger @Inject constructor(@param:CommunalLog private val logBuffer: LogBuffer) {
 
     fun logSceneChangeRequested(from: SceneKey, to: SceneKey, reason: String, isInstant: Boolean) {
         logBuffer.log(

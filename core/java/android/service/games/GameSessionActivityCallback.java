@@ -28,8 +28,6 @@ import java.util.concurrent.Executor;
  * Callback invoked when an activity launched via
  * {@link GameSession#startActivityFromGameSessionForResult(Intent, Bundle, Executor,
  * GameSessionActivityCallback)}} has returned a result or failed to start.
- *
- * @hide
  */
 @SystemApi
 public interface GameSessionActivityCallback {

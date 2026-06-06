@@ -48,11 +48,9 @@ import android.net.Uri;
 import android.os.Binder;
 import android.os.RemoteException;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.ArraySet;
+import android.util.Pair;
 import android.view.Display;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -61,15 +59,14 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.internal.app.BlockedAppStreamingActivity;
 
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 @Presubmit
@@ -81,6 +78,7 @@ public class GenericWindowPolicyControllerTest {
     private static final int TEST_UID = 1234567;
     private static final String DISPLAY_CATEGORY = "com.display.category";
     private static final String NONBLOCKED_APP_PACKAGE_NAME = "com.someapp";
+    private static final String ANOTHER_NONBLOCKED_APP_PACKAGE_NAME = "com.anotherapp";
     private static final String BLOCKED_PACKAGE_NAME = "com.blockedapp";
     private static final int FLAG_CANNOT_DISPLAY_ON_REMOTE_DEVICES = 0x00000;
     private static final String TEST_SITE = "http://test";
@@ -90,14 +88,11 @@ public class GenericWindowPolicyControllerTest {
             BLOCKED_PACKAGE_NAME);
     private static final ComponentName NONBLOCKED_COMPONENT = new ComponentName(
             NONBLOCKED_APP_PACKAGE_NAME, NONBLOCKED_APP_PACKAGE_NAME);
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    private static final ComponentName ANOTHER_NONBLOCKED_COMPONENT = new ComponentName(
+            ANOTHER_NONBLOCKED_APP_PACKAGE_NAME, ANOTHER_NONBLOCKED_APP_PACKAGE_NAME);
 
     @Mock
     private GenericWindowPolicyController.ActivityListener mActivityListener;
-    @Mock
-    private GenericWindowPolicyController.RunningAppsChangedListener mRunningAppsChangedListener;
 
     @Before
     public void setUp() throws Exception {
@@ -121,7 +116,8 @@ public class GenericWindowPolicyControllerTest {
 
         assertThat(gwpc.containsUid(TEST_UID)).isFalse();
 
-        gwpc.onRunningAppsChanged(new ArraySet<>(Arrays.asList(TEST_UID)));
+        gwpc.onRunningAppsChanged(new ArraySet<>(List.of(
+                new Pair<>(TEST_UID, NONBLOCKED_APP_PACKAGE_NAME))));
         assertThat(gwpc.containsUid(TEST_UID)).isTrue();
 
         gwpc.onRunningAppsChanged(new ArraySet<>());
@@ -138,7 +134,7 @@ public class GenericWindowPolicyControllerTest {
     public void isEnteringPipAllowed_dpcSupportsPinned_allowed() {
         GenericWindowPolicyController gwpc = createGwpc();
         gwpc.setSupportedWindowingModes(new HashSet<>(
-                Arrays.asList(WindowConfiguration.WINDOWING_MODE_FULLSCREEN,
+                List.of(WindowConfiguration.WINDOWING_MODE_FULLSCREEN,
                         WindowConfiguration.WINDOWING_MODE_PINNED)));
         assertThat(gwpc.isEnteringPipAllowed(TEST_UID)).isTrue();
     }
@@ -179,6 +175,22 @@ public class GenericWindowPolicyControllerTest {
     }
 
     @Test
+    public void userAllowlisted_launchIsNotBlocked() {
+        final UserHandle allowedUser = UserHandle.of(10);
+        final int appUid = UserHandle.getUid(allowedUser.getIdentifier(), /* appId= */ 12345);
+        GenericWindowPolicyController gwpc =
+                createGwpcWithAllowedUsers(Collections.singleton(allowedUser));
+
+        ActivityInfo activityInfo = getActivityInfo(
+                NONBLOCKED_APP_PACKAGE_NAME,
+                NONBLOCKED_APP_PACKAGE_NAME,
+                /* displayOnRemoteDevices */ true,
+                /* targetDisplayCategory */ null,
+                appUid);
+        assertActivityCanBeLaunched(gwpc, activityInfo);
+    }
+
+    @Test
     public void openNonBlockedAppOnVirtualDisplay_isNotBlocked() {
         GenericWindowPolicyController gwpc = createGwpc();
         ActivityInfo activityInfo = getActivityInfo(
@@ -198,6 +210,17 @@ public class GenericWindowPolicyControllerTest {
                 /* displayOnRemoteDevices */ false,
                 /* targetDisplayCategory */ null);
         assertActivityIsBlocked(gwpc, activityInfo);
+    }
+
+    @Test
+    public void activityDoesNotSupportDisplayOnRemoteDevices_localDeviceOnly_isAllowed() {
+        GenericWindowPolicyController gwpc = createLocalDeviceOnlyGwpc();
+        ActivityInfo activityInfo = getActivityInfo(
+                NONBLOCKED_APP_PACKAGE_NAME,
+                NONBLOCKED_APP_PACKAGE_NAME,
+                /* displayOnRemoteDevices */ false,
+                /* targetDisplayCategory */ null);
+        assertActivityCanBeLaunched(gwpc, activityInfo);
     }
 
     @Test
@@ -315,19 +338,6 @@ public class GenericWindowPolicyControllerTest {
                 /* displayOnRemoteDevices */ true,
                 /* targetDisplayCategory */ null);
         assertActivityCanBeLaunched(gwpc, activityInfo);
-    }
-
-    @Test
-    public void openNonBlockedAppOnMirrorVirtualDisplay_isBlocked() {
-        GenericWindowPolicyController gwpc = createGwpc();
-        gwpc.setDisplayId(DISPLAY_ID, /* isMirrorDisplay= */ true, /* isSecureDisplay= */ false);
-
-        ActivityInfo activityInfo = getActivityInfo(
-                NONBLOCKED_APP_PACKAGE_NAME,
-                NONBLOCKED_APP_PACKAGE_NAME,
-                /* displayOnRemoteDevices */ true,
-                /* targetDisplayCategory */ null);
-        assertNoActivityLaunched(gwpc, DISPLAY_ID, activityInfo);
     }
 
     @Test
@@ -540,48 +550,22 @@ public class GenericWindowPolicyControllerTest {
     }
 
     @Test
-    public void registerRunningAppsChangedListener_onRunningAppsChanged_listenersNotified() {
-        ArraySet<Integer> uids = new ArraySet<>(Arrays.asList(TEST_UID));
+    public void onRunningAppsChanged_listenerNotified() {
+        ArraySet<Pair<Integer, String>> runningUidPackagePairs = new ArraySet<>(List.of(
+                new Pair<>(TEST_UID, NONBLOCKED_APP_PACKAGE_NAME)));
         GenericWindowPolicyController gwpc = createGwpc();
-        gwpc.registerRunningAppsChangedListener(mRunningAppsChangedListener);
-        gwpc.onRunningAppsChanged(uids);
+        gwpc.onRunningAppsChanged(runningUidPackagePairs);
 
-        assertThat(gwpc.getRunningAppsChangedListenersSizeForTesting()).isEqualTo(1);
-        verify(mRunningAppsChangedListener, timeout(TIMEOUT_MILLIS)).onRunningAppsChanged(uids);
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onRunningAppsChanged(DISPLAY_ID, runningUidPackagePairs);
     }
 
     @Test
     public void onRunningAppsChanged_empty_onDisplayEmpty() {
-        ArraySet<Integer> uids = new ArraySet<>();
         GenericWindowPolicyController gwpc = createGwpc();
-        gwpc.onRunningAppsChanged(uids);
+        gwpc.onRunningAppsChanged(new ArraySet<>());
 
-        assertThat(gwpc.getRunningAppsChangedListenersSizeForTesting()).isEqualTo(0);
         verify(mActivityListener, timeout(TIMEOUT_MILLIS)).onDisplayEmpty(DISPLAY_ID);
-    }
-
-    @Test
-    public void noRunningAppsChangedListener_onRunningAppsChanged_doesNotThrowException() {
-        ArraySet<Integer> uids = new ArraySet<>(Arrays.asList(TEST_UID));
-        GenericWindowPolicyController gwpc = createGwpc();
-        gwpc.onRunningAppsChanged(uids);
-
-        assertThat(gwpc.getRunningAppsChangedListenersSizeForTesting()).isEqualTo(0);
-        verify(mRunningAppsChangedListener, after(TIMEOUT_MILLIS).never())
-                .onRunningAppsChanged(uids);
-    }
-
-    @Test
-    public void registerUnregisterRunningAppsChangedListener_onRunningAppsChanged_doesNotThrowException() {
-        ArraySet<Integer> uids = new ArraySet<>(Arrays.asList(TEST_UID));
-        GenericWindowPolicyController gwpc = createGwpc();
-        gwpc.registerRunningAppsChangedListener(mRunningAppsChangedListener);
-        gwpc.unregisterRunningAppsChangedListener(mRunningAppsChangedListener);
-        gwpc.onRunningAppsChanged(uids);
-
-        assertThat(gwpc.getRunningAppsChangedListenersSizeForTesting()).isEqualTo(0);
-        verify(mRunningAppsChangedListener, after(TIMEOUT_MILLIS).never())
-                .onRunningAppsChanged(uids);
     }
 
     @Test
@@ -659,7 +643,65 @@ public class GenericWindowPolicyControllerTest {
     }
 
     @Test
-    public void onTopActivitychanged_null_noCallback() {
+    public void canActivityBeLaunched_blockedActivity_invokesOnActivityLaunchRequested() {
+        GenericWindowPolicyController gwpc = createGwpcWithBlockedComponent(BLOCKED_COMPONENT);
+        ActivityInfo activityInfo = getActivityInfo(
+                BLOCKED_PACKAGE_NAME,
+                BLOCKED_PACKAGE_NAME,
+                /* displayOnRemoteDevices */ true,
+                /* targetDisplayCategory */ null);
+
+        IntentSender intentSender = new IntentSender(new Binder());
+        assertThat(gwpc.canActivityBeLaunched(activityInfo, null,
+                WindowConfiguration.WINDOWING_MODE_FULLSCREEN, DISPLAY_ID, /* isNewTask= */ false,
+                /* isResultExpected= */ false, () -> intentSender)).isFalse();
+
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onActivityLaunchRequested(eq(DISPLAY_ID), eq(BLOCKED_COMPONENT),
+                        eq(UserHandle.of(0)));
+    }
+
+    @Test
+    public void canActivityBeLaunched_noAllowedUsers_invokesOnActivityLaunchRequested() {
+        GenericWindowPolicyController gwpc = createGwpcWithNoAllowedUsers();
+        ActivityInfo activityInfo = getActivityInfo(
+                NONBLOCKED_APP_PACKAGE_NAME,
+                NONBLOCKED_APP_PACKAGE_NAME,
+                /* displayOnRemoteDevices */ true,
+                /* targetDisplayCategory */ null,
+                /* uid */ UserHandle.PER_USER_RANGE + 1);
+
+        IntentSender intentSender = new IntentSender(new Binder());
+        assertThat(gwpc.canActivityBeLaunched(activityInfo, null,
+                WindowConfiguration.WINDOWING_MODE_FULLSCREEN, DISPLAY_ID, /* isNewTask= */ false,
+                /* isResultExpected= */ false, () -> intentSender)).isFalse();
+
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onActivityLaunchRequested(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT),
+                        any(UserHandle.class));
+    }
+
+    @Test
+    public void canActivityBeLaunched_allowedActivity_invokesOnActivityLaunchRequested() {
+        GenericWindowPolicyController gwpc = createGwpc();
+        ActivityInfo activityInfo = getActivityInfo(
+                NONBLOCKED_APP_PACKAGE_NAME,
+                NONBLOCKED_APP_PACKAGE_NAME,
+                /* displayOnRemoteDevices */ true,
+                /* targetDisplayCategory */ null);
+
+        IntentSender intentSender = new IntentSender(new Binder());
+        assertThat(gwpc.canActivityBeLaunched(activityInfo, null,
+                WindowConfiguration.WINDOWING_MODE_FULLSCREEN, DISPLAY_ID, /* isNewTask= */ false,
+                /* isResultExpected= */ false, () -> intentSender)).isTrue();
+
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onActivityLaunchRequested(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT),
+                        eq(UserHandle.of(0)));
+    }
+
+    @Test
+    public void onTopActivityChanged_null_noCallback() {
         GenericWindowPolicyController gwpc = createGwpc();
 
         gwpc.onTopActivityChanged(null, 0, 0);
@@ -668,7 +710,7 @@ public class GenericWindowPolicyControllerTest {
     }
 
     @Test
-    public void onTopActivitychanged_activityListenerCallbackObserved() {
+    public void onTopActivityChanged_activityListenerCallbackObserved() {
         int userId = 1000;
         GenericWindowPolicyController gwpc = createGwpc();
 
@@ -679,35 +721,43 @@ public class GenericWindowPolicyControllerTest {
 
     @Test
     public void keepActivityOnWindowFlagsChanged_noChange() {
+        final int userId = 2;
         GenericWindowPolicyController gwpc = createGwpc();
         ActivityInfo activityInfo = getActivityInfo(
                 NONBLOCKED_APP_PACKAGE_NAME,
                 NONBLOCKED_APP_PACKAGE_NAME,
                 /* displayOnRemoteDevices */ true,
                 /* targetDisplayCategory */ null);
+        gwpc.onTopActivityChanged(NONBLOCKED_COMPONENT, 0, userId);
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onTopActivityChanged(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(userId));
 
         assertThat(gwpc.keepActivityOnWindowFlagsChanged(activityInfo, 0, 0)).isTrue();
 
         verify(mActivityListener, after(TIMEOUT_MILLIS).never())
-                .onSecureWindowShown(eq(DISPLAY_ID), eq(activityInfo));
+                .onSecureWindowShown(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(0));
         verify(mActivityListener, never()).onSecureWindowHidden(eq(DISPLAY_ID));
         verify(mActivityListener, never())
                 .onActivityLaunchBlocked(eq(DISPLAY_ID), eq(activityInfo), any());
     }
 
     @Test
-    public void keepActivityOnWindowFlagsChanged_flagSecure_isAllowedAfterTM() {
+    public void keepActivityOnWindowFlagsChanged_flagSecure_isAllowedAndCallbackInvoked() {
+        final int userId = 2;
         GenericWindowPolicyController gwpc = createGwpc();
         ActivityInfo activityInfo = getActivityInfo(
                 NONBLOCKED_APP_PACKAGE_NAME,
                 NONBLOCKED_APP_PACKAGE_NAME,
                 /* displayOnRemoteDevices */ true,
                 /* targetDisplayCategory */ null);
+        gwpc.onTopActivityChanged(NONBLOCKED_COMPONENT, 0, userId);
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onTopActivityChanged(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(userId));
 
         assertThat(gwpc.keepActivityOnWindowFlagsChanged(activityInfo, FLAG_SECURE, 0)).isTrue();
 
         verify(mActivityListener, timeout(TIMEOUT_MILLIS))
-                .onSecureWindowShown(eq(DISPLAY_ID), eq(activityInfo));
+                .onSecureWindowShown(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(0));
         verify(mActivityListener, after(TIMEOUT_MILLIS).never())
                 .onActivityLaunchBlocked(eq(DISPLAY_ID), eq(activityInfo), any());
 
@@ -717,7 +767,7 @@ public class GenericWindowPolicyControllerTest {
     }
 
     @Test
-    public void keepActivityOnWindowFlagsChanged_systemFlagHideNonSystemOverlayWindows_isAllowedAfterTM() {
+    public void keepActivityOnWindowFlagsChanged_systemFlagHideNonSystemOverlayWindows_isAllowed() {
         GenericWindowPolicyController gwpc = createGwpc();
         ActivityInfo activityInfo = getActivityInfo(
                 NONBLOCKED_APP_PACKAGE_NAME,
@@ -729,10 +779,171 @@ public class GenericWindowPolicyControllerTest {
                 SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS)).isTrue();
 
         verify(mActivityListener, after(TIMEOUT_MILLIS).never())
-                .onSecureWindowShown(eq(DISPLAY_ID), eq(activityInfo));
+                .onSecureWindowShown(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(0));
         verify(mActivityListener, never()).onSecureWindowHidden(eq(DISPLAY_ID));
         verify(mActivityListener, never())
                 .onActivityLaunchBlocked(eq(DISPLAY_ID), eq(activityInfo), any());
+    }
+
+    @Test
+    public void topActivityChanged_secureWindowStateOnTopChanged_secureWindowCallbacksInvoked() {
+        final int userId = 2;
+        GenericWindowPolicyController gwpc = createGwpc();
+        ActivityInfo activityInfo = getActivityInfo(
+                NONBLOCKED_APP_PACKAGE_NAME,
+                NONBLOCKED_APP_PACKAGE_NAME,
+                /* displayOnRemoteDevices */ true,
+                /* targetDisplayCategory */ null);
+        // Set a top activity.
+        gwpc.onTopActivityChanged(NONBLOCKED_COMPONENT, 0, userId);
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onTopActivityChanged(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(userId));
+        // Top activity now has secure window.
+        assertThat(gwpc.keepActivityOnWindowFlagsChanged(activityInfo, FLAG_SECURE, 0)).isTrue();
+        // Verify that onSecureWindowShown is invoked.
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onSecureWindowShown(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(0));
+
+        // Top activity now has changed (which doesn't have a secure window).
+        gwpc.onTopActivityChanged(ANOTHER_NONBLOCKED_COMPONENT, 0, userId);
+
+        // Verify that onSecureWindowHidden is invoked (as the top activity now doesn't have a
+        // secure window anymore).
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onTopActivityChanged(eq(DISPLAY_ID), eq(ANOTHER_NONBLOCKED_COMPONENT), eq(userId));
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS)).onSecureWindowHidden(eq(DISPLAY_ID));
+
+        // Top activity has again changed (which does have a secure window).
+        gwpc.onTopActivityChanged(NONBLOCKED_COMPONENT, TEST_UID, userId);
+
+        // Verify that onSecureWindowShown is invoked (as the top activity now has a secure window).
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onSecureWindowShown(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(0));
+    }
+
+    @Test
+    public void topActivityChanged_secureWindowStateOnTopSame_secureWindowCallbacksNotInvoked() {
+        final int userId = 2;
+        GenericWindowPolicyController gwpc = createGwpc();
+        ActivityInfo activityInfo = getActivityInfo(
+                NONBLOCKED_APP_PACKAGE_NAME,
+                NONBLOCKED_APP_PACKAGE_NAME,
+                /* displayOnRemoteDevices */ true,
+                /* targetDisplayCategory */ null);
+        // Set a top activity.
+        gwpc.onTopActivityChanged(NONBLOCKED_COMPONENT, 0, userId);
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onTopActivityChanged(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(userId));
+        // Top activity now has secure window.
+        assertThat(gwpc.keepActivityOnWindowFlagsChanged(activityInfo, FLAG_SECURE, 0)).isTrue();
+        // Verify that onSecureWindowShown is invoked.
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onSecureWindowShown(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(0));
+
+        // Another activity now has secure window.
+        ActivityInfo anotherActivityInfo = getActivityInfo(
+                ANOTHER_NONBLOCKED_APP_PACKAGE_NAME,
+                ANOTHER_NONBLOCKED_APP_PACKAGE_NAME,
+                /* displayOnRemoteDevices */ true,
+                /* targetDisplayCategory */ null);
+        assertThat(gwpc.keepActivityOnWindowFlagsChanged(anotherActivityInfo, FLAG_SECURE, 0))
+                .isTrue();
+        // Verify that onSecureWindowShown is not invoked (as the top activity secure window
+        // state did not change).
+        verify(mActivityListener, after(TIMEOUT_MILLIS).never())
+                .onSecureWindowShown(eq(DISPLAY_ID), eq(ANOTHER_NONBLOCKED_COMPONENT), eq(0));
+
+        // Make this the top activity.
+        gwpc.onTopActivityChanged(ANOTHER_NONBLOCKED_COMPONENT, 0, userId);
+
+        // Verify that onSecureWindowShown is still not invoked (as the top activity secure window
+        // state is still the same, even though the top activity changed).
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onTopActivityChanged(eq(DISPLAY_ID), eq(ANOTHER_NONBLOCKED_COMPONENT), eq(userId));
+        verify(mActivityListener, after(TIMEOUT_MILLIS).never())
+                .onSecureWindowShown(eq(DISPLAY_ID), eq(ANOTHER_NONBLOCKED_COMPONENT), eq(0));
+    }
+
+    @Test
+    public void windowFlagsChangedOnBottomActivity_secureWindowNotOnTop_secureWindowCallbacksNotInvoked() {
+        final int userId = 2;
+        GenericWindowPolicyController gwpc = createGwpc();
+        ActivityInfo activityInfo = getActivityInfo(
+                NONBLOCKED_APP_PACKAGE_NAME,
+                NONBLOCKED_APP_PACKAGE_NAME,
+                /* displayOnRemoteDevices */ true,
+                /* targetDisplayCategory */ null);
+        // Set a top activity.
+        gwpc.onTopActivityChanged(NONBLOCKED_COMPONENT, 0, userId);
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onTopActivityChanged(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(userId));
+
+        // Set a new top activity.
+        gwpc.onTopActivityChanged(ANOTHER_NONBLOCKED_COMPONENT, 0, userId);
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onTopActivityChanged(eq(DISPLAY_ID), eq(ANOTHER_NONBLOCKED_COMPONENT), eq(userId));
+
+        // Previous activity (which is not on top anymore) now has secure window.
+        assertThat(gwpc.keepActivityOnWindowFlagsChanged(activityInfo, FLAG_SECURE, 0)).isTrue();
+
+        // Verify that onSecureWindowShown is never invoked (as the top activity never had a
+        // secure window).
+        verify(mActivityListener, after(TIMEOUT_MILLIS).never())
+                .onSecureWindowShown(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(0));
+
+        // Previous activity (which is not on top anymore) now doesn't have secure window.
+        assertThat(gwpc.keepActivityOnWindowFlagsChanged(activityInfo, 0, 0)).isTrue();
+
+        // Verify that onSecureWindowHidden is never invoked (as the top activity secure window
+        // state never changed).
+        verify(mActivityListener, after(TIMEOUT_MILLIS).never())
+                .onSecureWindowHidden(eq(DISPLAY_ID));
+    }
+
+    @Test
+    public void windowFlagsChangedOnBottomActivity_secureWindowOnTop_secureWindowCallbacksNotInvoked() {
+        final int userId = 2;
+        GenericWindowPolicyController gwpc = createGwpc();
+        ActivityInfo activityInfo = getActivityInfo(
+                NONBLOCKED_APP_PACKAGE_NAME,
+                NONBLOCKED_APP_PACKAGE_NAME,
+                /* displayOnRemoteDevices */ true,
+                /* targetDisplayCategory */ null);
+        // Set a top activity.
+        gwpc.onTopActivityChanged(NONBLOCKED_COMPONENT, 0, userId);
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onTopActivityChanged(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(userId));
+
+        // Set a new top activity.
+        gwpc.onTopActivityChanged(ANOTHER_NONBLOCKED_COMPONENT, 0, userId);
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onTopActivityChanged(eq(DISPLAY_ID), eq(ANOTHER_NONBLOCKED_COMPONENT), eq(userId));
+        ActivityInfo topActivityInfo = getActivityInfo(
+                ANOTHER_NONBLOCKED_APP_PACKAGE_NAME,
+                ANOTHER_NONBLOCKED_APP_PACKAGE_NAME,
+                /* displayOnRemoteDevices */ true,
+                /* targetDisplayCategory */ null);
+        // Top activity now has secure window.
+        assertThat(gwpc.keepActivityOnWindowFlagsChanged(topActivityInfo, FLAG_SECURE, 0)).isTrue();
+        // Verify that onSecureWindowShown is invoked (as the top activity now has a secure window).
+        verify(mActivityListener, timeout(TIMEOUT_MILLIS))
+                .onSecureWindowShown(eq(DISPLAY_ID), eq(ANOTHER_NONBLOCKED_COMPONENT), eq(0));
+
+        // Previous activity (which is not on top anymore) now has secure window.
+        assertThat(gwpc.keepActivityOnWindowFlagsChanged(activityInfo, FLAG_SECURE, 0)).isTrue();
+
+        // Verify that onSecureWindowShown is never invoked (as the top activity secure window
+        // state never changed).
+        verify(mActivityListener, after(TIMEOUT_MILLIS).never())
+                .onSecureWindowShown(eq(DISPLAY_ID), eq(NONBLOCKED_COMPONENT), eq(0));
+
+        // Previous activity (which is not on top anymore) now doesn't have secure window.
+        assertThat(gwpc.keepActivityOnWindowFlagsChanged(activityInfo, 0, 0)).isTrue();
+
+        // Verify that onSecureWindowHidden is never invoked (as the top activity secure window
+        // state never changed).
+        verify(mActivityListener, after(TIMEOUT_MILLIS).never())
+                .onSecureWindowHidden(eq(DISPLAY_ID));
     }
 
     @Test
@@ -760,8 +971,27 @@ public class GenericWindowPolicyControllerTest {
                 /* activityListener= */ mActivityListener,
                 /* displayCategories= */ new ArraySet<>(),
                 /* showTasksInHostDeviceRecents= */ true,
-                /* customHomeComponent= */ null);
-        gwpc.setDisplayId(DISPLAY_ID, /* isMirrorDisplay= */ false, /* isSecureDisplay= */ false);
+                /* customHomeComponent= */ null,
+                /* localDeviceOnly */ false);
+        gwpc.setDisplayId(DISPLAY_ID, /* isSecureDisplay= */ false);
+        return gwpc;
+    }
+
+    private GenericWindowPolicyController createLocalDeviceOnlyGwpc() {
+        var gwpc = new GenericWindowPolicyController(
+                AttributionSource.myAttributionSource(),
+                /* allowedUsers= */ new ArraySet<>(getCurrentUserId()),
+                /* activityLaunchAllowedByDefault= */ true,
+                /* activityPolicyExemptions= */ new ArraySet<>(),
+                /* activityPolicyPackageExemptions= */ new ArraySet<>(),
+                /* crossTaskNavigationAllowedByDefault= */ true,
+                /* crossTaskNavigationExemptions= */ new ArraySet<>(),
+                /* activityListener= */ mActivityListener,
+                /* displayCategories= */ new ArraySet<>(),
+                /* showTasksInHostDeviceRecents= */ true,
+                /* customHomeComponent= */ null,
+                /* localDeviceOnly */ true);
+        gwpc.setDisplayId(DISPLAY_ID, /* isSecureDisplay= */ false);
         return gwpc;
     }
 
@@ -777,8 +1007,28 @@ public class GenericWindowPolicyControllerTest {
                 /* activityListener= */ mActivityListener,
                 /* displayCategories= */ new ArraySet<>(),
                 /* showTasksInHostDeviceRecents= */ true,
-                /* customHomeComponent= */ null);
-        gwpc.setDisplayId(DISPLAY_ID, /* isMirrorDisplay= */ false, /* isSecureDisplay= */ false);
+                /* customHomeComponent= */ null,
+                /* localDeviceOnly */ false);
+        gwpc.setDisplayId(DISPLAY_ID, /* isSecureDisplay= */ false);
+        return gwpc;
+    }
+
+    private GenericWindowPolicyController createGwpcWithAllowedUsers(
+            Set<UserHandle> allowedUsers) {
+        var gwpc = new GenericWindowPolicyController(
+                AttributionSource.myAttributionSource(),
+                new ArraySet<>(allowedUsers),
+                /* activityLaunchAllowedByDefault= */ true,
+                /* activityPolicyExemptions= */ new ArraySet<>(),
+                /* activityPolicyPackageExemptions= */ new ArraySet<>(),
+                /* crossTaskNavigationAllowedByDefault= */ true,
+                /* crossTaskNavigationExemptions= */ new ArraySet<>(),
+                /* activityListener= */ mActivityListener,
+                /* displayCategories= */ new ArraySet<>(),
+                /* showTasksInHostDeviceRecents= */ true,
+                /* customHomeComponent= */ null,
+                /* localDeviceOnly */ false);
+        gwpc.setDisplayId(DISPLAY_ID, /* isSecureDisplay= */ false);
         return gwpc;
     }
 
@@ -795,8 +1045,9 @@ public class GenericWindowPolicyControllerTest {
                 /* activityListener= */ mActivityListener,
                 /* displayCategories= */ new ArraySet<>(),
                 /* showTasksInHostDeviceRecents= */ true,
-                /* customHomeComponent= */ homeComponent);
-        gwpc.setDisplayId(DISPLAY_ID, /* isMirrorDisplay= */ false, /* isSecureDisplay= */ false);
+                /* customHomeComponent= */ homeComponent,
+                /* localDeviceOnly */ false);
+        gwpc.setDisplayId(DISPLAY_ID, /* isSecureDisplay= */ false);
         return gwpc;
     }
 
@@ -813,8 +1064,9 @@ public class GenericWindowPolicyControllerTest {
                 /* activityListener= */ mActivityListener,
                 /* displayCategories= */ new ArraySet<>(),
                 /* showTasksInHostDeviceRecents= */ true,
-                /* customHomeComponent= */ null);
-        gwpc.setDisplayId(DISPLAY_ID, /* isMirrorDisplay= */ false, /* isSecureDisplay= */ false);
+                /* customHomeComponent= */ null,
+                /* localDeviceOnly */ false);
+        gwpc.setDisplayId(DISPLAY_ID, /* isSecureDisplay= */ false);
         return gwpc;
     }
 
@@ -831,8 +1083,9 @@ public class GenericWindowPolicyControllerTest {
                 /* activityListener= */ mActivityListener,
                 /* displayCategories= */ new ArraySet<>(),
                 /* showTasksInHostDeviceRecents= */ true,
-                /* customHomeComponent= */ null);
-        gwpc.setDisplayId(DISPLAY_ID, /* isMirrorDisplay= */ false, /* isSecureDisplay= */ false);
+                /* customHomeComponent= */ null,
+                /* localDeviceOnly */ false);
+        gwpc.setDisplayId(DISPLAY_ID, /* isSecureDisplay= */ false);
         return gwpc;
     }
 
@@ -849,8 +1102,9 @@ public class GenericWindowPolicyControllerTest {
                 /* activityListener= */ mActivityListener,
                 /* displayCategories= */ Collections.singleton(displayCategory),
                 /* showTasksInHostDeviceRecents= */ true,
-                /* customHomeComponent= */ null);
-        gwpc.setDisplayId(DISPLAY_ID, /* isMirrorDisplay= */ false, /* isSecureDisplay= */ false);
+                /* customHomeComponent= */ null,
+                /* localDeviceOnly */ false);
+        gwpc.setDisplayId(DISPLAY_ID, /* isSecureDisplay= */ false);
         return gwpc;
     }
 
@@ -867,8 +1121,9 @@ public class GenericWindowPolicyControllerTest {
                 /* activityListener= */ mActivityListener,
                 /* displayCategories= */ new ArraySet<>(),
                 /* showTasksInHostDeviceRecents= */ true,
-                /* customHomeComponent= */ null);
-        gwpc.setDisplayId(DISPLAY_ID, /* isMirrorDisplay= */ false, /* isSecureDisplay= */ false);
+                /* customHomeComponent= */ null,
+                /* localDeviceOnly */ false);
+        gwpc.setDisplayId(DISPLAY_ID, /* isSecureDisplay= */ false);
         return gwpc;
     }
 
@@ -885,37 +1140,10 @@ public class GenericWindowPolicyControllerTest {
                 /* activityListener= */ mActivityListener,
                 /* displayCategories= */ new ArraySet<>(),
                 /* showTasksInHostDeviceRecents= */ true,
-                /* customHomeComponent= */ null);
-        gwpc.setDisplayId(DISPLAY_ID, /* isMirrorDisplay= */ false, /* isSecureDisplay= */ false);
+                /* customHomeComponent= */ null,
+                /* localDeviceOnly */ false);
+        gwpc.setDisplayId(DISPLAY_ID, /* isSecureDisplay= */ false);
         return gwpc;
-    }
-
-    private Set<UserHandle> getCurrentUserId() {
-        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
-        return new ArraySet<>(Arrays.asList(context.getUser()));
-    }
-
-    private ActivityInfo getActivityInfo(
-            String packageName, String name, boolean displayOnRemoteDevices,
-            String requiredDisplayCategory) {
-        return getActivityInfo(packageName, name, displayOnRemoteDevices, requiredDisplayCategory,
-                0);
-    }
-
-    private ActivityInfo getActivityInfo(
-            String packageName, String name, boolean displayOnRemoteDevices,
-            String requiredDisplayCategory, int uid) {
-        ApplicationInfo applicationInfo = new ApplicationInfo();
-        applicationInfo.uid = uid;
-
-        ActivityInfo activityInfo = new ActivityInfo();
-        activityInfo.packageName = packageName;
-        activityInfo.name = name;
-        activityInfo.flags = displayOnRemoteDevices
-                ? FLAG_CAN_DISPLAY_ON_REMOTE_DEVICES : FLAG_CANNOT_DISPLAY_ON_REMOTE_DEVICES;
-        activityInfo.applicationInfo = applicationInfo;
-        activityInfo.requiredDisplayCategory = requiredDisplayCategory;
-        return activityInfo;
     }
 
     private void assertActivityCanBeLaunched(GenericWindowPolicyController gwpc,
@@ -953,16 +1181,31 @@ public class GenericWindowPolicyControllerTest {
                 .shouldInterceptIntent(any(Intent.class));
     }
 
-    private void assertNoActivityLaunched(GenericWindowPolicyController gwpc, int fromDisplay,
-            ActivityInfo activityInfo) {
-        IntentSender intentSender = new IntentSender(new Binder());
-        assertThat(gwpc.canActivityBeLaunched(activityInfo, null,
-                WindowConfiguration.WINDOWING_MODE_FULLSCREEN, DISPLAY_ID, /* isNewTask= */false,
-                /* isResultExpected= */ false, () -> intentSender))
-                .isFalse();
+    private static Set<UserHandle> getCurrentUserId() {
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        return new ArraySet<>(List.of(context.getUser()));
+    }
 
-        verify(mActivityListener, after(TIMEOUT_MILLIS).never())
-                .onActivityLaunchBlocked(eq(fromDisplay), eq(activityInfo), any());
-        verify(mActivityListener, never()).shouldInterceptIntent(any(Intent.class));
+    private static ActivityInfo getActivityInfo(
+            String packageName, String name, boolean displayOnRemoteDevices,
+            String requiredDisplayCategory) {
+        return getActivityInfo(packageName, name, displayOnRemoteDevices, requiredDisplayCategory,
+                0);
+    }
+
+    private static ActivityInfo getActivityInfo(
+            String packageName, String name, boolean displayOnRemoteDevices,
+            String requiredDisplayCategory, int uid) {
+        ApplicationInfo applicationInfo = new ApplicationInfo();
+        applicationInfo.uid = uid;
+
+        ActivityInfo activityInfo = new ActivityInfo();
+        activityInfo.packageName = packageName;
+        activityInfo.name = name;
+        activityInfo.flags = displayOnRemoteDevices
+                ? FLAG_CAN_DISPLAY_ON_REMOTE_DEVICES : FLAG_CANNOT_DISPLAY_ON_REMOTE_DEVICES;
+        activityInfo.applicationInfo = applicationInfo;
+        activityInfo.requiredDisplayCategory = requiredDisplayCategory;
+        return activityInfo;
     }
 }

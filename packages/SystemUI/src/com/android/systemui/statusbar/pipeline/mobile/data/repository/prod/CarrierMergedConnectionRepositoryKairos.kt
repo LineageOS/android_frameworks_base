@@ -20,17 +20,13 @@ import android.telephony.CellSignalStrength.SIGNAL_STRENGTH_NONE_OR_UNKNOWN
 import android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID
 import android.telephony.TelephonyManager
 import android.util.Log
-import com.android.systemui.KairosBuilder
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.map
 import com.android.systemui.kairos.stateOf
 import com.android.systemui.kairos.util.nameTag
-import com.android.systemui.kairosBuilder
 import com.android.systemui.log.table.TableLogBuffer
-import com.android.systemui.statusbar.pipeline.StatusBarInflateCarrierMerged
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.ResolvedNetworkType
@@ -42,6 +38,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConn
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.WifiRepository
 import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 import javax.inject.Inject
 
 /**
@@ -54,7 +51,6 @@ import javax.inject.Inject
  * See [MobileConnectionRepositoryImpl] for a repository implementation of a typical mobile
  * connection.
  */
-@ExperimentalKairosApi
 class CarrierMergedConnectionRepositoryKairos(
     override val subId: Int,
     override val tableLogBuffer: TableLogBuffer,
@@ -62,7 +58,7 @@ class CarrierMergedConnectionRepositoryKairos(
     systemUiCarrierConfig: SystemUiCarrierConfig,
     val wifiRepository: WifiRepository,
     override val isInEcmMode: State<Boolean>,
-) : MobileConnectionRepositoryKairos, KairosBuilder by kairosBuilder() {
+) : MobileConnectionRepositoryKairos, BaseKairosActivatableWithBuilder() {
     init {
         if (telephonyManager.subscriptionId != subId) {
             error(
@@ -73,21 +69,24 @@ class CarrierMergedConnectionRepositoryKairos(
         }
     }
 
-    private val isWifiEnabled: State<Boolean> = buildState {
-        wifiRepository.isWifiEnabled.toState(
-            nameTag("CarrierMergedConnectionRepositoryKairos.isWifiEnabled")
-        )
-    }
-    private val isWifiDefault: State<Boolean> = buildState {
-        wifiRepository.isWifiDefault.toState(
-            nameTag("CarrierMergedConnectionRepositoryKairos.isWifiDefault")
-        )
-    }
-    private val wifiNetwork: State<WifiNetworkModel> = buildState {
-        wifiRepository.wifiNetwork.toState(
-            nameTag("CarrierMergedConnectionRepositoryKairos.wifiNetwork")
-        )
-    }
+    private val isWifiEnabled: State<Boolean> =
+        builder.buildState {
+            wifiRepository.isWifiEnabled.toState(
+                nameTag("CarrierMergedConnectionRepositoryKairos.isWifiEnabled")
+            )
+        }
+    private val isWifiDefault: State<Boolean> =
+        builder.buildState {
+            wifiRepository.isWifiDefault.toState(
+                nameTag("CarrierMergedConnectionRepositoryKairos.isWifiDefault")
+            )
+        }
+    private val wifiNetwork: State<WifiNetworkModel> =
+        builder.buildState {
+            wifiRepository.wifiNetwork.toState(
+                nameTag("CarrierMergedConnectionRepositoryKairos.wifiNetwork")
+            )
+        }
 
     /**
      * Outputs the carrier merged network to use, or null if we don't have a valid carrier merged
@@ -133,22 +132,14 @@ class CarrierMergedConnectionRepositoryKairos(
         }
 
     override val inflateSignalStrength: State<Boolean> =
-        if (StatusBarInflateCarrierMerged.isEnabled) {
-            buildState {
-                systemUiCarrierConfig.shouldInflateSignalStrength.toState(
-                    nameTag("CarrierMergedConnectionRepositoryKairos.inflateSignalStrength")
-                )
-            }
-        } else {
-            stateOf(false)
+        builder.buildState {
+            systemUiCarrierConfig.shouldInflateSignalStrength.toState(
+                nameTag("CarrierMergedConnectionRepositoryKairos.inflateSignalStrength")
+            )
         }
 
     override val numberOfLevels: State<Int> =
-        if (StatusBarInflateCarrierMerged.isEnabled) {
-            createNumberOfLevelsState(inflateSignalStrength, defaultNumberOfLevels)
-        } else {
-            defaultNumberOfLevels
-        }
+        createNumberOfLevelsState(inflateSignalStrength, defaultNumberOfLevels)
 
     override val primaryLevel: State<Int> =
         network.map { it?.level ?: SIGNAL_STRENGTH_NONE_OR_UNKNOWN }
@@ -156,11 +147,12 @@ class CarrierMergedConnectionRepositoryKairos(
     override val cdmaLevel: State<Int> =
         network.map { it?.level ?: SIGNAL_STRENGTH_NONE_OR_UNKNOWN }
 
-    override val dataActivityDirection: State<DataActivityModel> = buildState {
-        wifiRepository.wifiActivity.toState(
-            nameTag("CarrierMergedConnectionRepositoryKairos.dataActivityDirection")
-        )
-    }
+    override val dataActivityDirection: State<DataActivityModel> =
+        builder.buildState {
+            wifiRepository.wifiActivity.toState(
+                nameTag("CarrierMergedConnectionRepositoryKairos.dataActivityDirection")
+            )
+        }
 
     override val resolvedNetworkType: State<ResolvedNetworkType> =
         network.map {

@@ -1,0 +1,26 @@
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_base_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+android_test {
+    name: "RavenwoodDeviceInfoDumper",
+    srcs: ["src/**/*.kt"],
+    static_libs: [
+        "androidx.test.ext.junit",
+        "androidx.test.rules",
+    ],
+    // Arbitrarily old SDK verion
+    sdk_version: "30",
+    target_sdk_version: "30",
+    test_config_template: "AndroidTestTemplate.xml",
+
+    // Need to run it in presubmit.
+    test_suites: [
+        "device-tests",
+    ],
+}

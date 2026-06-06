@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -24,9 +25,10 @@ import android.util.ArrayMap;
 
 import java.util.concurrent.Executor;
 
-/** Handles screen capture callbacks.
- * @hide
- **/
+/**
+ * Handles screen capture callbacks.
+ */
+@Hide
 public class ScreenCaptureCallbackHandler {
 
     private final IBinder mActivityToken;

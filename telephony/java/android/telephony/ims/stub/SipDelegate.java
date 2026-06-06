@@ -41,7 +41,6 @@ import android.telephony.ims.SipMessage;
  * as well as the associated {@link SipDelegateConfiguration} before the application can start
  * sending/receiving SIP messages via the transport. See
  * {@link android.telephony.ims.DelegateStateCallback} for more information.
- * @hide
  */
 @SystemApi
 public interface SipDelegate {

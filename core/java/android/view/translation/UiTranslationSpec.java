@@ -16,6 +16,7 @@
 
 package android.view.translation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -26,8 +27,6 @@ import com.android.internal.util.DataClass;
 
 /**
  * Specifications for configuring UI translation.
- *
- * @hide
  */
 @DataClass(
         genBuilder = true, genEqualsHashCode = true, genHiddenConstDefs = true, genToString = true)
@@ -149,7 +148,7 @@ public final class UiTranslationSpec implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ UiTranslationSpec(@NonNull Parcel in) {

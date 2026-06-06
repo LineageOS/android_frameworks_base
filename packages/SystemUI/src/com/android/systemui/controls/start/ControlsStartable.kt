@@ -25,38 +25,45 @@ import android.os.UserHandle
 import android.os.UserManager
 import androidx.annotation.WorkerThread
 import com.android.systemui.CoreStartable
+import com.android.systemui.Flags
 import com.android.systemui.broadcast.BroadcastDispatcher
-import com.android.systemui.common.shared.model.PackageChangeModel
 import com.android.systemui.common.domain.interactor.PackageChangeInteractor
+import com.android.systemui.common.shared.model.PackageChangeModel
+import com.android.systemui.controls.ControlsServiceInfo
 import com.android.systemui.controls.controller.ControlsController
 import com.android.systemui.controls.dagger.ControlsComponent
 import com.android.systemui.controls.management.ControlsListingController
 import com.android.systemui.controls.panels.AuthorizedPanelsRepository
 import com.android.systemui.controls.panels.SelectedComponentRepository
+import com.android.systemui.controls.shared.PackageSignatureChecker
 import com.android.systemui.controls.ui.SelectedItem
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.settings.UserTracker
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
+import java.util.concurrent.Executor
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import java.util.concurrent.Executor
-import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 /**
  * Started with SystemUI to perform early operations for device controls subsystem (only if enabled)
  *
  * In particular, it will perform the following:
  * * If there is no preferred selection for provider and at least one of the preferred packages
- * provides a panel, it will select the first one that does.
+ *   provides a panel, it will select the first one that does.
  * * If the preferred selection provides a panel, it will bind to that service (to reduce latency on
- * displaying the panel).
+ *   displaying the panel).
  *
  * It will also perform those operations on user change.
  */
@@ -70,6 +77,7 @@ constructor(
     private val controlsComponent: ControlsComponent,
     private val userTracker: UserTracker,
     private val authorizedPanelsRepository: AuthorizedPanelsRepository,
+    private val packageSignatureChecker: PackageSignatureChecker,
     private val selectedComponentRepository: SelectedComponentRepository,
     private val packageChangeInteractor: PackageChangeInteractor,
     private val userManager: UserManager,
@@ -110,12 +118,49 @@ constructor(
         controlsListingController.forceReload()
         selectDefaultPanelIfNecessary()
         bindToPanel()
-        monitorPackageUninstall()
+        packageJobs()
     }
 
-    private fun monitorPackageUninstall() {
-        packageJob?.cancel()
-        packageJob = packageChangeInteractor.packageChanged(userTracker.userHandle)
+    private suspend fun monitorUnauthorizedPreferredPanels() = coroutineScope {
+        conflatedCallbackFlow {
+                val serviceInfosCallback =
+                    object : ControlsListingController.ControlsListingCallback {
+                        override fun onServicesUpdated(serviceInfos: List<ControlsServiceInfo>) {
+                            trySend(serviceInfos)
+                        }
+                    }
+                controlsListingController.addCallback(serviceInfosCallback)
+                awaitClose { controlsListingController.removeCallback(serviceInfosCallback) }
+            }
+            .collect { currentInstalledServices ->
+                val preferredPackages = authorizedPanelsRepository.getPreferredPackages()
+                val toAuthorize =
+                    currentInstalledServices
+                        .filter { serviceInfo ->
+                            val packageName = serviceInfo.componentName.packageName
+                            serviceInfo.panelActivity != null &&
+                                packageName in preferredPackages &&
+                                authorizedPanelsRepository.canPackageBeAutomaticallyAuthorized(
+                                    packageName
+                                ) &&
+                                packageSignatureChecker.isPackageSignatureVerified(
+                                    serviceInfo.packageInfo
+                                )
+                        }
+                        .map { it.componentName.packageName }
+                if (toAuthorize.isNotEmpty()) {
+                    authorizedPanelsRepository.addAuthorizedPanels(toAuthorize.toSet())
+                    selectDefaultPanelIfNecessary()
+                    if (userManager.isUserUnlocked(userTracker.userId)) {
+                        bindToPanelInternal()
+                    }
+                }
+            }
+    }
+
+    private suspend fun monitorPackageUninstall() = coroutineScope {
+        packageChangeInteractor
+            .packageChanged(userTracker.userHandle)
             .filterIsInstance<PackageChangeModel.Uninstalled>()
             .filter {
                 val selectedPackage =
@@ -125,9 +170,21 @@ constructor(
             }
             .onEach { selectedComponentRepository.removeSelectedComponent() }
             .flowOn(bgDispatcher)
-            .launchIn(scope)
+            .launchIn(this)
     }
 
+    private fun packageJobs() {
+        packageJob?.cancel()
+        packageJob =
+            scope.launch {
+                launch { monitorPackageUninstall() }
+                if (Flags.controlsValidatePreferredPackages()) {
+                    launch { monitorUnauthorizedPreferredPanels() }
+                }
+            }
+    }
+
+    @WorkerThread
     private fun selectDefaultPanelIfNecessary() {
         if (!selectedComponentRepository.shouldAddDefaultComponent()) {
             return
@@ -135,7 +192,7 @@ constructor(
         val currentSelection = controlsController.getPreferredSelection()
         if (currentSelection == SelectedItem.EMPTY_SELECTION) {
             val availableServices = controlsListingController.getCurrentServices()
-            val panels = availableServices.filter { it.panelActivity != null }
+            val panels = availableServices.filter(::canServiceBeAutoSelected)
             authorizedPanelsRepository
                 .getPreferredPackages()
                 // Looking for the first element in the string array such that there is one package
@@ -152,34 +209,52 @@ constructor(
         }
     }
 
-    private fun bindToPanel() {
-        if (userManager.isUserUnlocked(userTracker.userId)) {
-            bindToPanelInternal()
+    private fun canServiceBeAutoSelected(serviceInfo: ControlsServiceInfo): Boolean {
+        return if (serviceInfo.panelActivity == null) {
+            false
+        } else if (!Flags.controlsValidatePreferredPackages()) {
+            true
         } else {
-            broadcastDispatcher.registerReceiver(
-                    receiver = object : BroadcastReceiver() {
-                        override fun onReceive(context: Context?, intent: Intent?) {
-                            if (userManager.isUserUnlocked(userTracker.userId)) {
-                                bindToPanelInternal()
-                                broadcastDispatcher.unregisterReceiver(this)
+            serviceInfo.componentName.packageName in
+                authorizedPanelsRepository.getAuthorizedPanels()
+        }
+    }
+
+    private fun bindToPanel() {
+        if (!Flags.controlsUnbindAfterInactivity()) {
+            if (userManager.isUserUnlocked(userTracker.userId)) {
+                bindToPanelInternal()
+            } else {
+                broadcastDispatcher.registerReceiver(
+                    receiver =
+                        object : BroadcastReceiver() {
+                            override fun onReceive(context: Context?, intent: Intent?) {
+                                if (userManager.isUserUnlocked(userTracker.userId)) {
+                                    bindToPanelInternal()
+                                    broadcastDispatcher.unregisterReceiver(this)
+                                }
                             }
-                        }
-                    },
+                        },
                     filter = IntentFilter(Intent.ACTION_USER_UNLOCKED),
                     executor = executor,
                     user = userTracker.userHandle,
-            )
+                )
+            }
         }
     }
 
     private fun bindToPanelInternal() {
-        val currentSelection = controlsController.getPreferredSelection()
-        val panels =
+        if (!Flags.controlsUnbindAfterInactivity()) {
+            val currentSelection = controlsController.getPreferredSelection()
+            val panels =
                 controlsListingController.getCurrentServices().filter { it.panelActivity != null }
-        if (currentSelection is SelectedItem.PanelItem &&
-                panels.firstOrNull { it.componentName == currentSelection.componentName } != null
-        ) {
-            controlsController.bindComponentForPanel(currentSelection.componentName)
+            if (
+                currentSelection is SelectedItem.PanelItem &&
+                    panels.firstOrNull { it.componentName == currentSelection.componentName } !=
+                        null
+            ) {
+                controlsController.bindComponentForPanel(currentSelection.componentName)
+            }
         }
     }
 }

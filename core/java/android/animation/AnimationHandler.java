@@ -16,11 +16,13 @@
 
 package android.animation;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.util.ArrayMap;
 import android.util.Log;
+import android.util.TimeUtils;
 import android.view.Choreographer;
 
 import java.lang.ref.WeakReference;
@@ -35,9 +37,8 @@ import java.util.ArrayList;
  * The handler uses the Choreographer by default for doing periodic callbacks. A custom
  * AnimationFrameCallbackProvider can be set on the handler to provide timing pulse that
  * may be independent of UI frame update. This could be useful in testing.
- *
- * @hide
  */
+@Hide
 public class AnimationHandler {
 
     private static final String TAG = "AnimationHandler";
@@ -50,8 +51,6 @@ public class AnimationHandler {
     private final ArrayMap<AnimationFrameCallback, Long> mDelayedCallbackStartTime =
             new ArrayMap<>();
     private final ArrayList<AnimationFrameCallback> mAnimationCallbacks =
-            new ArrayList<>();
-    private final ArrayList<AnimationFrameCallback> mCommitCallbacks =
             new ArrayList<>();
     private AnimationFrameCallbackProvider mProvider;
 
@@ -103,7 +102,7 @@ public class AnimationHandler {
     private final Choreographer.FrameCallback mFrameCallback = new Choreographer.FrameCallback() {
         @Override
         public void doFrame(long frameTimeNanos) {
-            doAnimationFrame(getProvider().getFrameTime());
+            doAnimationFrame(frameTimeNanos / TimeUtils.NANOS_PER_MS);
             if (mAnimationCallbacks.size() > 0) {
                 getProvider().postFrameCallback(this);
             }
@@ -129,8 +128,8 @@ public class AnimationHandler {
     /**
      * Sets an instance that will be returned by {@link #getInstance()} on every thread.
      * @return  the previously active test handler, if any.
-     * @hide
      */
+    @Hide
     public static @Nullable AnimationHandler setTestHandler(@Nullable AnimationHandler handler) {
         AnimationHandler oldHandler = sTestHandler;
         sTestHandler = handler;
@@ -323,28 +322,10 @@ public class AnimationHandler {
     }
 
     /**
-     * Register to get a one shot callback for frame commit timing. Frame commit timing is the
-     * time *after* traversals are done, as opposed to the animation frame timing, which is
-     * before any traversals. This timing can be used to adjust the start time of an animation
-     * when expensive traversals create big delta between the animation frame timing and the time
-     * that animation is first shown on screen.
-     *
-     * Note this should only be called when the animation has already registered to receive
-     * animation frame callbacks. This callback will be guaranteed to happen *after* the next
-     * animation frame callback.
-     */
-    public void addOneShotCommitCallback(final AnimationFrameCallback callback) {
-        if (!mCommitCallbacks.contains(callback)) {
-            mCommitCallbacks.add(callback);
-        }
-    }
-
-    /**
      * Removes the given callback from the list, so it will no longer be called for frame related
      * timing.
      */
     public void removeCallback(AnimationFrameCallback callback) {
-        mCommitCallbacks.remove(callback);
         mDelayedCallbackStartTime.remove(callback);
         int id = mAnimationCallbacks.indexOf(callback);
         if (id >= 0) {
@@ -354,7 +335,7 @@ public class AnimationHandler {
     }
 
     /**
-     * Returns the vsyncId of last animation frame if the given {@param currentVsyncId} matches
+     * Returns the vsyncId of last animation frame if the given {@code currentVsyncId} matches
      * the vsyncId from the end callback of animation. Otherwise it returns the given vsyncId.
      * It only takes effect if {@link #postEndAnimationCallback(Runnable)} is called.
      */
@@ -402,25 +383,9 @@ public class AnimationHandler {
             }
             if (isCallbackDue(callback, currentTime)) {
                 callback.doAnimationFrame(frameTime);
-                if (mCommitCallbacks.contains(callback)) {
-                    getProvider().postCommitCallback(new Runnable() {
-                        @Override
-                        public void run() {
-                            commitAnimationFrame(callback, getProvider().getFrameTime());
-                        }
-                    });
-                }
             }
         }
         cleanUpList();
-    }
-
-    private void commitAnimationFrame(AnimationFrameCallback callback, long frameTime) {
-        if (!mDelayedCallbackStartTime.containsKey(callback) &&
-                mCommitCallbacks.contains(callback)) {
-            callback.commitAnimationFrame(frameTime);
-            mCommitCallbacks.remove(callback);
-        }
     }
 
     /**
@@ -510,16 +475,6 @@ public class AnimationHandler {
         }
 
         @Override
-        public void postCommitCallback(Runnable runnable) {
-            mChoreographer.postCallback(Choreographer.CALLBACK_COMMIT, runnable, null);
-        }
-
-        @Override
-        public long getFrameTime() {
-            return mChoreographer.getFrameTime();
-        }
-
-        @Override
         public long getFrameDelay() {
             return Choreographer.getFrameDelay();
         }
@@ -532,8 +487,8 @@ public class AnimationHandler {
 
     /**
      * Callbacks that receives notifications for animation timing and frame commit timing.
-     * @hide
      */
+    @Hide
     public interface AnimationFrameCallback {
         /**
          * Run animation based on the frame time.
@@ -542,23 +497,6 @@ public class AnimationHandler {
          * @return if the animation has finished.
          */
         boolean doAnimationFrame(long frameTime);
-
-        /**
-         * This notifies the callback of frame commit time. Frame commit time is the time after
-         * traversals happen, as opposed to the normal animation frame time that is before
-         * traversals. This is used to compensate expensive traversals that happen as the
-         * animation starts. When traversals take a long time to complete, the rendering of the
-         * initial frame will be delayed (by a long time). But since the startTime of the
-         * animation is set before the traversal, by the time of next frame, a lot of time would
-         * have passed since startTime was set, the animation will consequently skip a few frames
-         * to respect the new frameTime. By having the commit time, we can adjust the start time to
-         * when the first frame was drawn (after any expensive traversals) so that no frames
-         * will be skipped.
-         *
-         * @param frameTime The frame time after traversals happen, if any, in the
-         *                  {@link SystemClock#uptimeMillis()} time base.
-         */
-        void commitAnimationFrame(long frameTime);
     }
 
     /**
@@ -566,13 +504,10 @@ public class AnimationHandler {
      * Specifically, we can have a custom implementation of the interface below and provide
      * timing pulse without using Choreographer. That way we could use any arbitrary interval for
      * our timing pulse in the tests.
-     *
-     * @hide
      */
+    @Hide
     public interface AnimationFrameCallbackProvider {
         void postFrameCallback(Choreographer.FrameCallback callback);
-        void postCommitCallback(Runnable runnable);
-        long getFrameTime();
         long getFrameDelay();
         void setFrameDelay(long delay);
     }

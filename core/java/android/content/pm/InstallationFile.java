@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -27,7 +28,6 @@ import android.annotation.SystemApi;
  * {@code PackageInstaller.Session#addFile}, when the file was first added into the session.
  *
  * @see android.content.pm.PackageInstaller.Session#addFile
- * @hide
  */
 @SystemApi
 public final class InstallationFile {
@@ -35,8 +35,8 @@ public final class InstallationFile {
 
     /**
      * Constructor, internal use only
-     * @hide
      */
+    @Hide
     public InstallationFile(@PackageInstaller.FileLocation int location, @NonNull String name,
             long lengthBytes, @Nullable byte[] metadata, @Nullable byte[] signature) {
         mParcel = new InstallationFileParcel();
@@ -89,7 +89,7 @@ public final class InstallationFile {
         return mParcel.signature;
     }
 
-    /** @hide */
+    @Hide
     public @NonNull InstallationFileParcel getData() {
         return mParcel;
     }

@@ -32,11 +32,9 @@ key 312      BUTTON_L2
 key 311      BUTTON_R1
 key 313      BUTTON_R2
 
-# Button "Start" does not emit event when gamepad is in Android mode
-# Button "Home"
-key 306      BUTTON_MODE
 key 314      BUTTON_SELECT
 key 315      BUTTON_START
+key 316      BUTTON_MODE
 
 key 317      BUTTON_THUMBL
 key 318      BUTTON_THUMBR

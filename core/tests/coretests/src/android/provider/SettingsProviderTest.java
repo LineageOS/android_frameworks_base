@@ -284,6 +284,7 @@ public class SettingsProviderTest extends AndroidTestCase {
         assertCanBeHandled(new Intent(Settings.ACTION_DATE_SETTINGS));
         assertCanBeHandled(new Intent(Settings.ACTION_DEVICE_INFO_SETTINGS));
         assertCanBeHandled(new Intent(Settings.ACTION_DISPLAY_SETTINGS));
+        assertCanBeHandled(new Intent(Settings.ACTION_HOME_TIME_ZONE_SETTINGS));
         assertCanBeHandled(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS));
         assertCanBeHandled(new Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS));
         assertCanBeHandled(new Intent(Settings.ACTION_LOCALE_SETTINGS));

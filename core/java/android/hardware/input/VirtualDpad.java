@@ -16,12 +16,16 @@
 
 package android.hardware.input;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.RemoteException;
 import android.util.Log;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 
+import java.io.Closeable;
 import java.util.Set;
 
 /**
@@ -29,11 +33,9 @@ import java.util.Set;
  *
  * <p>This registers an InputDevice that is interpreted like a physically-connected device and
  * dispatches received events to it.</p>
- *
- * @hide
  */
 @SystemApi
-public class VirtualDpad extends VirtualInputDevice {
+public class VirtualDpad implements Closeable {
 
     private static final Set<Integer> SUPPORTED_KEY_CODES = Set.of(
             KeyEvent.KEYCODE_BACK,
@@ -43,9 +45,32 @@ public class VirtualDpad extends VirtualInputDevice {
             KeyEvent.KEYCODE_DPAD_RIGHT,
             KeyEvent.KEYCODE_DPAD_CENTER);
 
-    /** @hide */
-    public VirtualDpad(VirtualDpadConfig config, IVirtualInputDevice virtualInputDevice) {
-        super(config, virtualInputDevice);
+    private static final String TAG = "VirtualDpad";
+
+    private final IVirtualDpad mVirtualDpad;
+
+    private final VirtualDpadConfig mConfig;
+
+    @Hide
+    public VirtualDpad(VirtualDpadConfig config, IVirtualDpad virtualDpad) {
+        mConfig = config;
+        mVirtualDpad = virtualDpad;
+    }
+
+    /**
+     * Returns the ID of the underlying input device.
+     *
+     * @return The input device id of this device.
+     * @see InputDevice#getId()
+     */
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CREATE_VIRTUAL_KEYBOARD_API)
+    @SystemApi
+    public int getInputDeviceId() {
+        try {
+            return mVirtualDpad.getInputDeviceId();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     /**
@@ -53,12 +78,12 @@ public class VirtualDpad extends VirtualInputDevice {
      *
      * <p>Supported key codes are:
      * <ul>
-     *     <li>{@link KeyEvent.KEYCODE_DPAD_UP}</li>
-     *     <li>{@link KeyEvent.KEYCODE_DPAD_DOWN}</li>
-     *     <li>{@link KeyEvent.KEYCODE_DPAD_LEFT}</li>
-     *     <li>{@link KeyEvent.KEYCODE_DPAD_RIGHT}</li>
-     *     <li>{@link KeyEvent.KEYCODE_DPAD_CENTER}</li>
-     *     <li>{@link KeyEvent.KEYCODE_BACK}</li>
+     *     <li>{@link KeyEvent#KEYCODE_DPAD_UP}</li>
+     *     <li>{@link KeyEvent#KEYCODE_DPAD_DOWN}</li>
+     *     <li>{@link KeyEvent#KEYCODE_DPAD_LEFT}</li>
+     *     <li>{@link KeyEvent#KEYCODE_DPAD_RIGHT}</li>
+     *     <li>{@link KeyEvent#KEYCODE_DPAD_CENTER}</li>
+     *     <li>{@link KeyEvent#KEYCODE_BACK}</li>
      * </ul>
      *
      * @param event the event to send
@@ -71,7 +96,7 @@ public class VirtualDpad extends VirtualInputDevice {
                                 + event.getKeyCode()
                                 + " sent to a VirtualDpad input device.");
             }
-            if (!mVirtualInputDevice.sendDpadKeyEvent(event)) {
+            if (!mVirtualDpad.sendDpadKeyEvent(event)) {
                 Log.w(TAG, "Failed to send key event to virtual dpad "
                         + mConfig.getInputDeviceName());
             }
@@ -82,9 +107,24 @@ public class VirtualDpad extends VirtualInputDevice {
 
     /**
      * Returns whether the given key code is supported by this Dpad device.
-     * @hide
      */
+    @Hide
     public static boolean isKeyCodeSupported(int keyCode) {
         return SUPPORTED_KEY_CODES.contains(keyCode);
+    }
+
+    @Override
+    public void close() {
+        Log.d(TAG, "Closing virtual dpad " + mConfig.getInputDeviceName());
+        try {
+            mVirtualDpad.close();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    @Override
+    public String toString() {
+        return mConfig.toString();
     }
 }

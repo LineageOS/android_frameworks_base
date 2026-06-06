@@ -25,10 +25,12 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
 import android.view.SurfaceControl;
@@ -42,6 +44,8 @@ import com.android.launcher3.icons.IconProvider;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestRunningTaskInfoBuilder;
+import com.android.wm.shell.bubbles.BubbleController;
+import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.SyncTransactionQueue;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
 
@@ -77,6 +81,10 @@ public final class StageTaskListenerTests extends ShellTestCase {
     private IconProvider mIconProvider;
     @Mock
     private WindowDecorViewModel mWindowDecorViewModel;
+    @Mock
+    private BubbleController mBubbleController;
+    @Mock
+    private BubbleHelper mBubbleHelper;
     @Spy
     private WindowContainerTransaction mWct;
     @Captor
@@ -89,6 +97,7 @@ public final class StageTaskListenerTests extends ShellTestCase {
     @UiThreadTest
     public void setup() {
         MockitoAnnotations.initMocks(this);
+        when(mBubbleController.getBubbleHelper()).thenReturn(mBubbleHelper);
         mStageTaskListener = new StageTaskListener(
                 mContext,
                 mTaskOrganizer,
@@ -97,11 +106,13 @@ public final class StageTaskListenerTests extends ShellTestCase {
                 mSyncQueue,
                 mIconProvider,
                 Optional.of(mWindowDecorViewModel),
-                STAGE_TYPE_UNDEFINED);
+                STAGE_TYPE_UNDEFINED,
+                Optional.of(mBubbleController));
         mRootTask = new TestRunningTaskInfoBuilder().build();
         mRootTask.parentTaskId = INVALID_TASK_ID;
         mSurfaceControl = new SurfaceControl.Builder().setName("test").build();
         mStageTaskListener.onTaskAppeared(mRootTask, mSurfaceControl);
+        when(mBubbleHelper.isAppBubbleTask(any())).thenReturn(false);
     }
 
     @Test
@@ -117,7 +128,7 @@ public final class StageTaskListenerTests extends ShellTestCase {
     @Test
     public void testRootTaskAppeared() {
         assertThat(mStageTaskListener.mRootTaskInfo.taskId).isEqualTo(mRootTask.taskId);
-        verify(mCallbacks).onRootTaskAppeared(mRootTask);
+        verify(mCallbacks).onRootTaskAppeared();
         verify(mCallbacks, never()).onStageVisibilityChanged(mStageTaskListener);
     }
 
@@ -244,5 +255,61 @@ public final class StageTaskListenerTests extends ShellTestCase {
         // Clear the mChildrenTaskInfo.
         mStageTaskListener.mChildrenTaskInfo.clear();
         assertThat(mStageTaskListener.mChildrenTaskInfo.size() == 0).isTrue();
+    }
+
+    @Test
+    public void testTaskVanished_notifyChildTaskNotPresent() {
+        final ActivityManager.RunningTaskInfo task =
+                new TestRunningTaskInfoBuilder()
+                        .setTaskId(1)
+                        .setVisible(true)
+                        .setVisibleRequested(true)
+                        .build();
+        mStageTaskListener.mChildrenTaskInfo.put(task.taskId, task);
+        mStageTaskListener.onTaskVanished(task);
+
+        assertThat(mStageTaskListener.containsTask(task.taskId)).isFalse();
+        verify(mCallbacks).onChildTaskStatusChanged(mStageTaskListener, task.taskId,
+                /* present= */ false, /* visible= */ true);
+    }
+
+    @Test
+    public void testTaskVanished_bubbleTask_notifyChildTaskMovedToBubble() {
+        final ActivityManager.RunningTaskInfo task =
+                new TestRunningTaskInfoBuilder()
+                        .setTaskId(1)
+                        .setVisible(true)
+                        .setVisibleRequested(true)
+                        .build();
+        mStageTaskListener.mChildrenTaskInfo.put(task.taskId, task);
+
+        when(mBubbleHelper.isAppBubbleTask(task)).thenReturn(true);
+
+        mStageTaskListener.onTaskVanished(task);
+
+        assertThat(mStageTaskListener.containsTask(task.taskId)).isFalse();
+        verify(mCallbacks).onChildTaskMovedToBubble(mStageTaskListener, task.taskId);
+    }
+
+    @Test
+    public void testGetTopChildTaskId() {
+        assertThat(mStageTaskListener.getTopChildTaskId()).isEqualTo(INVALID_TASK_ID);
+
+        final ActivityManager.RunningTaskInfo task1 =
+                new TestRunningTaskInfoBuilder()
+                        .setTaskId(1)
+                        .build();
+        task1.topActivityInfo = new android.content.pm.ActivityInfo();
+        mStageTaskListener.mChildrenTaskInfo.put(task1.taskId, task1);
+        assertThat(mStageTaskListener.getTopChildTaskId()).isEqualTo(task1.taskId);
+
+        final ActivityManager.RunningTaskInfo task2 =
+                new TestRunningTaskInfoBuilder()
+                        .setTaskId(2)
+                        .build();
+        task2.topActivityInfo = new android.content.pm.ActivityInfo();
+        mStageTaskListener.mChildrenTaskInfo.put(task2.taskId, task2);
+        // SparseArray valueAt(size - 1) will return task2 since taskId 2 > taskId 1
+        assertThat(mStageTaskListener.getTopChildTaskId()).isEqualTo(task2.taskId);
     }
 }

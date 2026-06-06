@@ -16,7 +16,6 @@
 
 package android.location.provider;
 
-import android.annotation.FlaggedApi;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -41,11 +40,8 @@ import java.util.concurrent.atomic.AtomicReference;
  * It exposes two methods: one about providing population density around a latitude / longitude,
  * and one about providing a "default" population density to fall back to in case the first API
  * can't be used or returns an error.
- *
- * @hide
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_POPULATION_DENSITY_PROVIDER)
 public abstract class PopulationDensityProviderBase {
 
     final String mTag;

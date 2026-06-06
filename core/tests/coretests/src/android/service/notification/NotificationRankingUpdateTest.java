@@ -16,6 +16,7 @@
 
 package android.service.notification;
 
+import static android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_NEGATIVE;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_NEUTRAL;
 import static android.service.notification.NotificationListenerService.Ranking.USER_SENTIMENT_POSITIVE;
@@ -40,11 +41,11 @@ import android.content.pm.ShortcutInfo;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.SharedMemory;
+import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
 
 import androidx.test.InstrumentationRegistry;
-import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import org.junit.Assert;
@@ -53,11 +54,14 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4;
+import platform.test.runner.parameterized.Parameters;
+
 import java.util.ArrayList;
 import java.util.List;
 
 @SmallTest
-@RunWith(AndroidJUnit4.class)
+@RunWith(ParameterizedAndroidJunit4.class)
 public class NotificationRankingUpdateTest {
 
     private static final String NOTIFICATION_CHANNEL_ID = "test_channel_id";
@@ -71,6 +75,17 @@ public class NotificationRankingUpdateTest {
     @Rule
     public TestableContext mContext =
             spy(new TestableContext(InstrumentationRegistry.getContext(), null));
+
+    @Parameters(name = "{0}")
+    public static List<FlagsParameterization> getParams() {
+        return FlagsParameterization.allCombinationsOf(
+                FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH);
+    }
+
+    public NotificationRankingUpdateTest(FlagsParameterization flags) {
+        mSetFlagsRule.setFlagsParameterization(flags);
+
+    }
 
     protected TestableContext getContext() {
         return mContext;
@@ -99,24 +114,22 @@ public class NotificationRankingUpdateTest {
                     getExplanation(key),
                     getOverrideGroupKey(key),
                     getChannel(key, i),
-                    getPeople(key, i),
                     getSnoozeCriteria(key, i),
                     getShowBadge(i),
                     getUserSentiment(i),
                     getHidden(i),
                     lastAudiblyAlerted(i),
-                    getNoisy(i),
                     getSmartActions(key, i, context),
                     getSmartReplies(key, i),
                     canBubble(i),
                     isTextChanged(i),
                     isConversation(i),
                     getShortcutInfo(i),
-                    getRankingAdjustment(i),
                     isBubble(i),
                     getProposedImportance(i),
                     hasSensitiveContent(i),
-                    getSummarization(i)
+                    getSummarization(i),
+                    getHighestPriorityMatchingRule(i)
             );
             rankings[i] = ranking;
         }
@@ -209,24 +222,6 @@ public class NotificationRankingUpdateTest {
     }
 
     /**
-     * Produces a boolean that can be used to represent "noisy," based on the provided index.
-     */
-    public static boolean getNoisy(int index) {
-        return index < 1;
-    }
-
-    /**
-     * Produces strings that can be used to represent people, based on the provided key and index.
-     */
-    public static ArrayList<String> getPeople(String key, int index) {
-        ArrayList<String> people = new ArrayList<>();
-        for (int i = 0; i < index; i++) {
-            people.add(i + key);
-        }
-        return people;
-    }
-
-    /**
      * Produces a number of snoozeCriteria, based on the provided key and index.
      */
     public static ArrayList<SnoozeCriterion> getSnoozeCriteria(String key, int index) {
@@ -304,13 +299,6 @@ public class NotificationRankingUpdateTest {
     }
 
     /**
-     * Produces a rankingAdjustment value, based on the provided index.
-     */
-    public static int getRankingAdjustment(int index) {
-        return index % 3 - 1;
-    }
-
-    /**
      * Produces a proposedImportance, based on the provided index.
      */
     public static int getProposedImportance(int index) {
@@ -330,10 +318,17 @@ public class NotificationRankingUpdateTest {
      * index.
      */
     public static String getSummarization(int index) {
-        if ((android.app.Flags.nmSummarizationUi() || android.app.Flags.nmSummarization())) {
-            return "summary " + index;
+        return "summary " + index;
+    }
+
+    /**
+     * Produces a matching rule ID based on the provided index.
+     */
+    static int getHighestPriorityMatchingRule(int index) {
+        if (android.app.Flags.nmContextualDisplayLaunch()) {
+            return index;
         }
-        return null;
+        return 0;
     }
 
     /**
@@ -380,14 +375,12 @@ public class NotificationRankingUpdateTest {
         Assert.assertEquals(comment, a.getImportanceExplanation(), b.getImportanceExplanation());
         Assert.assertEquals(comment, a.getOverrideGroupKey(), b.getOverrideGroupKey());
         Assert.assertEquals(comment, a.getChannel().toString(), b.getChannel().toString());
-        Assert.assertEquals(comment, a.getAdditionalPeople(), b.getAdditionalPeople());
         Assert.assertEquals(comment, a.getSnoozeCriteria(), b.getSnoozeCriteria());
         Assert.assertEquals(comment, a.canShowBadge(), b.canShowBadge());
         Assert.assertEquals(comment, a.getUserSentiment(), b.getUserSentiment());
         Assert.assertEquals(comment, a.isSuspended(), b.isSuspended());
         Assert.assertEquals(comment, a.getLastAudiblyAlertedMillis(),
                 b.getLastAudiblyAlertedMillis());
-        Assert.assertEquals(comment, a.isNoisy(), b.isNoisy());
         Assert.assertEquals(comment, a.getSmartReplies(), b.getSmartReplies());
         Assert.assertEquals(comment, a.canBubble(), b.canBubble());
         Assert.assertEquals(comment, a.isConversation(), b.isConversation());
@@ -401,6 +394,8 @@ public class NotificationRankingUpdateTest {
         assertActionsEqual(a.getSmartActions(), b.getSmartActions());
         Assert.assertEquals(a.getProposedImportance(), b.getProposedImportance());
         Assert.assertEquals(a.hasSensitiveContent(), b.hasSensitiveContent());
+        Assert.assertEquals(a.getSummarization(), b.getSummarization());
+        Assert.assertEquals(a.getHighestPriorityMatchingRule(), b.getHighestPriorityMatchingRule());
     }
 
     /**
@@ -442,24 +437,22 @@ public class NotificationRankingUpdateTest {
                 /* explanation= */ null,
                 /* overrideGroupKey= */ null,
                 mNotificationChannel,
-                /* overridePeople= */ null,
                 /* snoozeCriteria= */ null,
                 /* showBadge= */ true,
                 /* userSentiment= */ 0,
                 /* hidden= */ false,
                 /* lastAudiblyAlertedMs= */ -1,
-                /* noisy= */ false,
                 /* smartActions= */ actions,
                 /* smartReplies= */ null,
                 /* canBubble= */ false,
                 /* isTextChanged= */ false,
                 /* isConversation= */ false,
                 /* shortcutInfo= */ null,
-                /* rankingAdjustment= */ 0,
                 /* isBubble= */ false,
                 /* proposedImportance= */ 0,
                 /* sensitiveContent= */ false,
-                /* summarization = */ null
+                /* summarization = */ null,
+                /* highestPriorityMatchingRule = */ 0
         );
         return ranking;
     }
@@ -528,24 +521,22 @@ public class NotificationRankingUpdateTest {
                 tweak.getImportanceExplanation(),
                 tweak.getOverrideGroupKey(),
                 tweak.getChannel(),
-                (ArrayList) tweak.getAdditionalPeople(),
                 (ArrayList) tweak.getSnoozeCriteria(),
                 tweak.canShowBadge(),
                 tweak.getUserSentiment(),
                 tweak.isSuspended(),
                 tweak.getLastAudiblyAlertedMillis(),
-                tweak.isNoisy(),
                 (ArrayList) tweak.getSmartActions(),
                 (ArrayList) tweak.getSmartReplies(),
                 tweak.canBubble(),
                 tweak.isTextChanged(),
                 tweak.isConversation(),
                 tweak.getConversationShortcutInfo(),
-                tweak.getRankingAdjustment(),
                 tweak.isBubble(),
                 tweak.getProposedImportance(),
                 tweak.hasSensitiveContent(),
-                tweak.getSummarization()
+                tweak.getSummarization(),
+                tweak.getHighestPriorityMatchingRule()
         );
         assertNotEquals(nru, nru2);
     }

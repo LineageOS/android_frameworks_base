@@ -92,9 +92,6 @@ final class MediaRoute2ProviderWatcher {
             filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
             filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
             filter.addAction(Intent.ACTION_PACKAGE_REPLACED);
-            if (!Flags.enablePreventionOfKeepAliveRouteProviders()) {
-                filter.addAction(Intent.ACTION_PACKAGE_RESTARTED);
-            }
             filter.addDataScheme("package");
             mContext.registerReceiverAsUser(mScanPackagesReceiver,
                     new UserHandle(mUserId), filter, null, mHandler);
@@ -133,51 +130,46 @@ final class MediaRoute2ProviderWatcher {
             ServiceInfo serviceInfo = resolveInfo.serviceInfo;
             if (serviceInfo != null) {
                 boolean isSelfScanOnlyProvider = false;
-                boolean supportsSystemMediaRouting = false;
                 Iterator<String> categoriesIterator = resolveInfo.filter.categoriesIterator();
                 if (categoriesIterator != null) {
                     while (categoriesIterator.hasNext()) {
                         String category = categoriesIterator.next();
                         isSelfScanOnlyProvider |=
                                 MediaRoute2ProviderService.CATEGORY_SELF_SCAN_ONLY.equals(category);
-                        supportsSystemMediaRouting |=
-                                MediaRoute2ProviderService.CATEGORY_SYSTEM_MEDIA.equals(category);
                     }
                 }
                 int sourceIndex = findProvider(serviceInfo.packageName, serviceInfo.name);
                 if (sourceIndex < 0) {
-                    supportsSystemMediaRouting &= Flags.enableMirroringInMediaRouter2();
-                    supportsSystemMediaRouting &=
-                            mPackageManager.checkPermission(
-                                            Manifest.permission.MODIFY_AUDIO_ROUTING,
-                                            serviceInfo.packageName)
-                                    == PERMISSION_GRANTED;
+                    boolean supportsPrivilegedRouting =
+                            Flags.enableMirroringInMediaRouter2()
+                                    && mPackageManager.checkPermission(
+                                                    Manifest.permission.REMOTE_DISPLAY_PROVIDER,
+                                                    serviceInfo.packageName)
+                                            == PERMISSION_GRANTED;
                     MediaRoute2ProviderServiceProxy proxy =
                             new MediaRoute2ProviderServiceProxy(
                                     mContext,
                                     mHandler.getLooper(),
                                     new ComponentName(serviceInfo.packageName, serviceInfo.name),
                                     isSelfScanOnlyProvider,
-                                    supportsSystemMediaRouting,
+                                    supportsPrivilegedRouting,
                                     mUserId);
                     Slog.i(
                             TAG,
                             TextUtils.formatSimple(
                                     "Enabling proxy for MediaRoute2ProviderService: %s"
-                                        + " (isSelfScan=%b, supportsSystemMediaRouting=%b,"
-                                        + " userId=%d)",
+                                            + " (isSelfScan=%b, supportsPrivilegedRouting=%b,"
+                                            + " userId=%d)",
                                     proxy.mComponentName,
                                     isSelfScanOnlyProvider,
-                                    supportsSystemMediaRouting,
+                                    supportsPrivilegedRouting,
                                     mUserId));
                     proxy.start(/* rebindIfDisconnected= */ false);
                     mProxies.add(targetIndex++, proxy);
                     mCallback.onAddProviderService(proxy);
                 } else if (sourceIndex >= targetIndex) {
                     MediaRoute2ProviderServiceProxy proxy = mProxies.get(sourceIndex);
-                    proxy.start(
-                            /* rebindIfDisconnected= */
-                                    !Flags.enablePreventionOfKeepAliveRouteProviders());
+                    proxy.start(/* rebindIfDisconnected= */ false);
                     Collections.swap(mProxies, sourceIndex, targetIndex++);
                 }
             }

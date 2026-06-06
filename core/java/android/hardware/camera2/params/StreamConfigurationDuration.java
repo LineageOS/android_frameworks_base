@@ -19,6 +19,7 @@ package android.hardware.camera2.params;
 import static com.android.internal.util.Preconditions.*;
 import static android.hardware.camera2.params.StreamConfigurationMap.checkArgumentFormatInternal;
 
+import android.annotation.Hide;
 import android.graphics.ImageFormat;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.utils.HashCodeHelpers;
@@ -31,9 +32,8 @@ import android.util.Size;
  * @see CameraCharacteristics#SCALER_AVAILABLE_STREAM_CONFIGURATIONS
  * @see CameraCharacteristics#SCALER_AVAILABLE_MIN_FRAME_DURATIONS
  * @see CameraCharacteristics#SCALER_AVAILABLE_STALL_DURATIONS
- *
- * @hide
  */
+@Hide
 public final class StreamConfigurationDuration {
 
     /**
@@ -48,10 +48,8 @@ public final class StreamConfigurationDuration {
      *          if width/height were not positive, or durationNs was negative
      *          or if the format was not user-defined in ImageFormat/PixelFormat
      *              (IMPL_DEFINED is OK)
-     *
-     *
-     * @hide
      */
+    @Hide
     public StreamConfigurationDuration(
             final int format, final int width, final int height, final long durationNs) {
         mFormat =  checkArgumentFormatInternal(format);

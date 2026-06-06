@@ -16,6 +16,7 @@
 
 package com.android.server.os;
 
+import android.annotation.Hide;
 import android.content.pm.PackageManager;
 import android.os.Binder;
 import android.os.IBinder;
@@ -27,9 +28,8 @@ import com.android.server.SystemServerInitThreadPool;
 
 /**
  * The implementation of the scheduling policy service interface.
- *
- * @hide
  */
+@Hide
 public class SchedulingPolicyService extends ISchedulingPolicyService.Stub {
 
     private static final String TAG = "SchedulingPolicyService";

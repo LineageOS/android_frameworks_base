@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,7 +40,7 @@ import java.util.Objects;
 public final class PerformanceHintManager {
     private final long mNativeManagerPtr;
 
-    /** @hide */
+    @Hide
     public static PerformanceHintManager create() throws ServiceManager.ServiceNotFoundException {
         long nativeManagerPtr = nativeAcquireManager();
         if (nativeManagerPtr == 0) {
@@ -107,11 +108,12 @@ public final class PerformanceHintManager {
      * All timings should be in {@link SystemClock#uptimeNanos()}.
      */
     public static class Session implements Closeable {
-        /** @hide */
+
+        @Hide
         @UnsupportedAppUsage
         public long mNativeSessionPtr;
 
-        /** @hide */
+        @Hide
         public Session(long nativeSessionPtr) {
             mNativeSessionPtr = nativeSessionPtr;
         }
@@ -120,34 +122,29 @@ public final class PerformanceHintManager {
         * This hint indicates a sudden increase in CPU workload intensity. It means
         * that this hint session needs extra CPU resources immediately to meet the
         * target duration for the current work cycle.
-        *
-        * @hide
         */
         @TestApi
         public static final int CPU_LOAD_UP = 0;
+
         /**
         * This hint indicates a decrease in CPU workload intensity. It means that
         * this hint session can reduce CPU resources and still meet the target duration.
-        *
-        * @hide
         */
         @TestApi
         public static final int CPU_LOAD_DOWN = 1;
+
         /**
         * This hint indicates an upcoming CPU workload that is completely changed and
         * unknown. It means that the hint session should reset CPU resources to a known
         * baseline to prepare for an arbitrary load, and must wake up if inactive.
-        *
-        * @hide
         */
         @TestApi
         public static final int CPU_LOAD_RESET = 2;
+
         /**
         * This hint indicates that the most recent CPU workload is resuming after a
         * period of inactivity. It means that the hint session should allocate similar
         * CPU resources to what was used previously, and must wake up if inactive.
-        *
-        * @hide
         */
         @TestApi
         public static final int CPU_LOAD_RESUME = 3;
@@ -156,8 +153,6 @@ public final class PerformanceHintManager {
          * This hint indicates an increase in GPU workload intensity. It means that
          * this hint session needs extra GPU resources to meet the target duration.
          * This hint must be sent before reporting the actual duration to the session.
-         *
-         * @hide
          */
         @TestApi
         @FlaggedApi(Flags.FLAG_ADPF_GPU_REPORT_ACTUAL_WORK_DURATION)
@@ -166,8 +161,6 @@ public final class PerformanceHintManager {
         /**
          * This hint indicates a decrease in GPU workload intensity. It means that
          * this hint session can reduce GPU resources and still meet the target duration.
-         *
-         * @hide
          */
         @TestApi
         @FlaggedApi(Flags.FLAG_ADPF_GPU_REPORT_ACTUAL_WORK_DURATION)
@@ -177,14 +170,12 @@ public final class PerformanceHintManager {
         * This hint indicates an upcoming GPU workload that is completely changed and
         * unknown. It means that the hint session should reset GPU resources to a known
         * baseline to prepare for an arbitrary load, and must wake up if inactive.
-         *
-         * @hide
          */
         @TestApi
         @FlaggedApi(Flags.FLAG_ADPF_GPU_REPORT_ACTUAL_WORK_DURATION)
         public static final int GPU_LOAD_RESET = 7;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"CPU_LOAD_", "GPU_LOAD_"}, value = {
             CPU_LOAD_UP,
@@ -197,7 +188,7 @@ public final class PerformanceHintManager {
         })
         public @interface Hint {}
 
-        /** @hide */
+        @Hide
         @Override
         protected void finalize() throws Throwable {
             try {
@@ -250,8 +241,6 @@ public final class PerformanceHintManager {
          * Sends performance hints to inform the hint session of changes in the workload.
          *
          * @param hint The hint to send to the session
-         *
-         * @hide
          */
         @TestApi
         public void sendHint(@Hint int hint) {
@@ -300,8 +289,6 @@ public final class PerformanceHintManager {
 
         /**
          * Returns the list of thread ids.
-         *
-         * @hide
          */
         @TestApi
         public @Nullable int[] getThreadIds() {

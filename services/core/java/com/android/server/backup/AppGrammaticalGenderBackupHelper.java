@@ -17,6 +17,7 @@
 package com.android.server.backup;
 
 import static android.app.backup.BackupAgent.FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED;
+import static android.app.backup.BackupAgent.FLAG_DEVICE_TO_DEVICE_TRANSFER;
 
 import android.annotation.UserIdInt;
 import android.app.backup.BackupDataOutput;
@@ -43,8 +44,8 @@ public class AppGrammaticalGenderBackupHelper extends BlobBackupHelper {
     @Override
     public void performBackup(ParcelFileDescriptor oldStateFd, BackupDataOutput data,
             ParcelFileDescriptor newStateFd) {
-        // Only backup the gender data if e2e encryption is present
-        if ((data.getTransportFlags() & FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED) == 0) {
+        if ((data.getTransportFlags() & FLAG_CLIENT_SIDE_ENCRYPTION_ENABLED) == 0
+                && (data.getTransportFlags() & FLAG_DEVICE_TO_DEVICE_TRANSFER) == 0) {
             return;
         }
 

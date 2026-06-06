@@ -17,36 +17,43 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"တွဲဖက်ကိရိယာ မန်နေဂျာ"</string>
-    <string name="confirmation_title" msgid="2244241995958340998">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ကို သုံးရန် &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; အက်ပ်ကို ခွင့်ပြုမလား။"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"ဤ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> သည် <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ဖွင့်ထားပြီး သင့် <xliff:g id="PROFILE_NAME">%3$s</xliff:g> အနီးတွင်ရှိကြောင်း သေချာပါစေ။"</string>
+    <string name="confirmation_title" msgid="2244241995958340998">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ကို သုံးရန် &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; အက်ပ်ကို ခွင့်ပြုမလား"</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"ဤ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> သည် <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ဖွင့်ထားပြီး <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> အနီးတွင်ရှိကြောင်း သေချာပါစေ။"</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"မည်သည့်စက်မျှ မတွေ့ပါ။ နောက်မှ ထပ်စမ်းကြည့်ပါ။"</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"ဘလူးတုသ်"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"ဘလူးတုသ်၊ Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"နာရီ"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"လက်ပတ်နာရီ"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"သင့်လက်ပတ်နာရီ"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; က စီမံခန့်ခွဲရန် စက်တစ်ခုကို ရွေးပါ"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"စနစ်ထည့်သွင်းရန် <xliff:g id="PROFILE_NAME">%1$s</xliff:g> ကို ရွေးပါ"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> ကို ရှာနေသည်"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"စနစ်ထည့်သွင်းရန် <xliff:g id="PROFILE_NAME">%1$s</xliff:g> ကို ရွေးပါ"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> ကို ရှာနေပါသလား"</string>
     <string name="summary_watch" msgid="8134580124808507407">"ခေါ်ဆိုသူ၏အမည်ကဲ့သို့ အချက်အလက်ကို စင့်ခ်လုပ်ရန်နှင့် သင့် <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> တွင် ၎င်းခွင့်ပြုချက်များရယူရန် ဤအက်ပ်ကိုခွင့်ပြုမည်"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"ကြံ့ခိုင်ရေး ခြေရာခံစက်"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"သင်၏ ကြံ့ခိုင်ရေးခြေရာခံစက်"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; ကို &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; အား စီမံခွင့်ပြုမလား။"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"စက်"</string>
-    <string name="summary_glasses" msgid="5469208629679579157">"သင့် <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> တွင် ၎င်းခွင့်ပြုချက်များရယူရန် ဤအက်ပ်ကိုခွင့်ပြုမည်"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"မျက်မှန်"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"သင့်မျက်မှန်"</string>
+    <string name="summary_glasses" msgid="5469208629679579157">"သင့် <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> တွင် ၎င်းခွင့်ပြုချက်များရယူရန် ဤအက်ပ်ကို ခွင့်ပြုမည်"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"ကုသမှုဆိုင်ရာစက်ပစ္စည်း"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"သင်၏ ကုသမှုဆိုင်ရာစက်ပစ္စည်း"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"သင်၏ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> နှင့် &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; အကြား အက်ပ်နှင့် စနစ်တူးလ်များ တိုက်ရိုက်ဖွင့်ရန် &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ကို ခွင့်ပြုမလား။"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"အောက်ပါခွင့်ပြုချက်များကို <xliff:g id="APP_NAME">%1$s</xliff:g> အား ပေးပါမည်-"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> သည် အသံ၊ ဓာတ်ပုံ၊ ငွေချေအချက်အလက်၊ စကားဝှက်နှင့် မက်ဆေ့ဂျ်များအပါအဝင် သင့် <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> တွင် မြင်နိုင်သော (သို့) ဖွင့်ထားသော အရာအားလုံးကို သုံးခွင့်ရှိပါမည်။&lt;br/&gt;&lt;br/&gt;ဤခွင့်ပြုချက်သုံးခွင့်ကို သင်မဖယ်ရှားမချင်း <xliff:g id="APP_NAME_1">%1$s</xliff:g> သည် <xliff:g id="DEVICE_NAME">%3$s</xliff:g> တွင် အက်ပ်များကို တိုက်ရိုက်ဖွင့်နိုင်ပါမည်။"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> သည် သင့်စက်များအကြား အက်ပ်နှင့် စနစ်တူးလ်များ တိုက်ရိုက်ဖွင့်ရန် <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ကိုယ်စား ခွင့်ပြုချက်တောင်းနေသည်"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
     <string name="title_computer" msgid="5040395223341777259">"&lt;strong&gt;<xliff:g id="DISPLAY_NAME">%3$s</xliff:g>&lt;/strong&gt; အား သင့် <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> မှ ဤအချက်အလက်ကို သုံးခွင့်ပြုမည်"</string>
     <string name="helper_summary_computer" msgid="2298803016482139668">"<xliff:g id="APP_NAME">%1$s</xliff:g> သည် သင့် <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> ၏ ဓာတ်ပုံ၊ မီဒီယာနှင့် အကြောင်းကြားချက်များသုံးရန် <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ကိုယ်စား ခွင့်ပြုချက်တောင်းနေသည်"</string>
-    <string name="title_nearby_device_streaming" msgid="5342768208699657581">"သင်၏ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> နှင့် &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; အကြား အက်ပ်နှင့် စနစ်တူးလ်များ တိုက်ရိုက်ဖွင့်ရန် &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ကို ခွင့်ပြုမလား။"</string>
+    <string name="title_nearby_device_streaming" msgid="5342768208699657581">"သင်၏ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> နှင့် &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; အကြား အက်ပ်နှင့် စနစ်တူးလ်များ တိုက်ရိုက်ဖွင့်ရန် &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ကို ခွင့်ပြုမလား"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"အောက်ပါခွင့်ပြုချက်များကို <xliff:g id="APP_NAME">%1$s</xliff:g> အား ပေးပါမည်-"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> သည် အသံ၊ ဓာတ်ပုံ၊ စကားဝှက်နှင့် မက်ဆေ့ဂျ်များအပါအဝင် <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g> တွင် မြင်နိုင်သော (သို့) ဖွင့်ထားသော အရာအားလုံးကို သုံးခွင့်ရှိပါမည်။&lt;br/&gt;&lt;br/&gt;ဤခွင့်ပြုချက်သုံးခွင့်ကို သင်မဖယ်ရှားမချင်း <xliff:g id="APP_NAME_2">%1$s</xliff:g> သည် <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> တွင် အက်ပ်များကို တိုက်ရိုက်ဖွင့်နိုင်ပါမည်။"</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> သည် သင့် <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> မှ အက်ပ်များကို တိုက်ရိုက်ဖွင့်ရန် <xliff:g id="DEVICE_NAME">%2$s</xliff:g> ကိုယ်စား ခွင့်ပြုချက်တောင်းနေသည်"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"သင်၏ <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> နှင့် &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; အကြား အသံနှင့် စနစ်အင်္ဂါရပ်များ တိုက်ရိုက်ဖွင့်ရန် &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ကို ခွင့်ပြုမလား။"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"အောက်ပါခွင့်ပြုချက်များကို <xliff:g id="APP_NAME">%2$s</xliff:g> အား ပေးပါမည်-"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"စက်"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"စက်ပစ္စည်း"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"သင့်စက်ပစ္စည်း"</string>
     <string name="summary_generic" msgid="1761976003668044801">"ဤအက်ပ်သည် သင့်ဖုန်းနှင့် ရွေးထားသောစက်အကြား ခေါ်ဆိုသူ၏အမည်ကဲ့သို့ အချက်အလက်ကို စင့်ခ်လုပ်နိုင်ပါမည်"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; အား ဖုန်းဆက်သူ အချက်အလက်ကဲ့သို့ အချက်အလက်များကို စင့်ခ်လုပ်ခွင့်ပြုပြီး သင့် <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> မှ စမတ်လုပ်ဆောင်ချက်များ လုပ်ဆောင်ခွင့်ပြုပါ"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; အား ခေါ်ဆိုသူ အချက်အလက်ကဲ့သို့သော အချက်အလက်များကို စင့်ခ်လုပ်ခွင့်ပြုပြီး သင့် <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> မှ စမတ်လုပ်ဆောင်ချက်များ လုပ်ဆောင်ခွင့်ပြုသည်"</string>
     <string name="consent_yes" msgid="8344487259618762872">"ခွင့်ပြုရန်"</string>
     <string name="consent_no" msgid="2640796915611404382">"ခွင့်မပြုပါ"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"မလုပ်တော့"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"မီဒီယာအထွက် ပြောင်းခြင်း"</string>
     <string name="permission_storage" msgid="6831099350839392343">"ဓာတ်ပုံနှင့် မီဒီယာများ"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"အကြောင်းကြားချက်များ"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"စခရင်ပွားခြင်း၊ အက်ပ်တိုက်ရိုက်ဖွင့်ခြင်း"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> သို့ ဒေတာတိုက်ရိုက်ဖွင့်ရန်"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"စခရင် စင့်ခ်လုပ်ရန်"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"အက်ပ်များ တိုက်ရိုက်ဖွင့်ရန်"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"နှိုးစက်၊ သတိပေးချက် သတ်မှတ်ရန်"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"‘မနှောင့်ယှက်ရ’ ဆက်တင်များ ရှောင်ကွင်းရန်"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"ဖုန်းခေါ်ဆိုမှုများ ပြုလုပ်နိုင်၊ စီမံနိုင်သည်"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"ဖုန်းခေါ်ဆိုမှတ်တမ်းကို ဖတ်နိုင်၊ ရေးနိုင်သည်"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"SMS မက်ဆေ့ဂျ်များ ပို့နိုင်၊ ကြည့်နိုင်သည်"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"အသံသွင်းနိုင်သည်"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"အနီးတစ်ဝိုက်ရှိ စက်များ၏ ဆက်စပ်နေရာကို ရှာခြင်း၊ ချိတ်ဆက်ခြင်းနှင့် သတ်မှတ်ခြင်းတို့ လုပ်နိုင်သည်"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"အဆက်အသွယ်၊ မက်ဆေ့ဂျ်နှင့် ဓာတ်ပုံများကဲ့သို့ အချက်အလက်များအပါအဝင် အကြောင်းကြားချက်အားလုံးကို ဖတ်နိုင်သည်"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• အဆက်အသွယ်၊ မက်ဆေ့ဂျ်နှင့် ဓာတ်ပုံကဲ့သို့သော အချက်အလက်များအပါအဝင် အကြောင်းကြားချက်အားလုံးကို ဖတ်နိုင်သည်&lt;br/&gt;• သင့်ထံ အကြောင်းကြားချက်များ ပို့နိုင်သည်&lt;br/&gt;&lt;br/&gt;ဆက်တင်များ &gt; အကြောင်းကြားချက်များတွင် ဤအက်ပ်၏ အကြောင်းကြားချက်များ ဖတ်ခွင့်နှင့် ပို့ခွင့်တို့ကို အချိန်မရွေး စီမံနိုင်သည်။"</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• အဆက်အသွယ်၊ မက်ဆေ့ဂျ်နှင့် ဓာတ်ပုံကဲ့သို့သော အချက်အလက်များအပါအဝင် အကြောင်းကြားချက်အားလုံးကို ဖတ်ခြင်း&lt;br/&gt;• သင့်ထံ အကြောင်းကြားချက်များ ပို့ခြင်း&lt;br/&gt;&lt;br/&gt;ဆက်တင်များ › အကြောင်းကြားချက်များတွင် ဤအက်ပ်၏ အကြောင်းကြားချက်များ ဖတ်ခွင့်နှင့် ပို့ခွင့်တို့ကို အချိန်မရွေး စီမံနိုင်သည်။"</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"သင့်ဖုန်း၏ ဓာတ်ပုံနှင့် မီဒီယာများကို အခြားစက်များနှင့် မျှဝေနိုင်သည်။"</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"သင့်ထံ အကြောင်းကြားချက်များ ပို့နိုင်သည်"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"အက်ပ်များအပါအဝင် ဖုန်း၏စခရင်ကို သင့်စက်များသို့ မျှဝေနိုင်သည်။ သင့်ဖုန်းကို လော့ခ်ချထားချိန်၌ပင် အသံ၊ ဓာတ်ပုံ၊ ငွေချေအချက်အလက်၊ စကားဝှက်နှင့် မက်ဆေ့ဂျ်များအပါအဝင် ဖုန်းတွင်မြင်နိုင်သော အရာအားလုံးကို သင့်စက်များက သုံးခွင့်ရပါမည်။&lt;br/&gt;&lt;br/&gt;ထိတွေ့မှုလက်ဟန်နှင့် မောက်စ်ကလစ်များကဲ့သို့သော ပြန်လှန်တုံ့ပြန်မှုများအပါအဝင် သင့်စက်များမှ မိုက်ခရိုဖုန်း၊ ကင်မရာနှင့် အခြားအာရုံခံစနစ် ဒေတာများကို ဖုန်းသို့ ပြန်ပို့နိုင်သည်။"</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; မှ မိုက်ခရိုဖုန်း၊ ကင်မရာနှင့် အခြားသောအာရုံခံစနစ် ဒေတာများကို သင့် <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> သို့ တိုက်ရိုက်ဖွင့်ဖွင့်သည်။"</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"သင့် <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> ၏ စခရင်ကို &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; သို့ မှတ်တမ်းတင်ခြင်း၊ ကာစ်လုပ်ခြင်း (သို့) မျှဝေခြင်း လုပ်နိုင်သည်။&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> သည် အသံ၊ ဓာတ်ပုံ၊ ငွေချေအချက်အလက်၊ စကားဝှက်နှင့် မက်ဆေ့ဂျ်များအပါအဝင် သင့် <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g> တွင် မြင်နိုင်သော၊ ဖွင့်ထားသောအရာအားလုံးကို သုံးခွင့်ရမည်။"</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"သင့် <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> ၏ အက်ပ်များကို &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt; တွင် တိုက်ရိုက်ဖွင့်နိုင်သည်။&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> သည် အသံ၊ ဓာတ်ပုံ၊ ငွေချေအချက်အလက်၊ စကားဝှက်နှင့် မက်ဆေ့ဂျ်များအပါအဝင် သင့် <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g> တွင် မြင်နိုင်သော၊ ဖွင့်ထားသော အရာအားလုံးကို <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> အား လော့ခ်ချထားချိန်၌ပင် သုံးခွင့်ရှိပါမည်။"</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"အခြားအက်ပ်များတွင် အသံ (သို့) ဗီဒီယို တိုက်ရိုက်ဖွင့်၍ (သို့) ကာစ်လုပ်၍ ရနိုင်သော စက်ပစ္စည်းစာရင်းကို ဝင်ကြည့်ပြီး ရွေးလိုက်သည့်တစ်ခုကို ထိန်းချုပ်နိုင်သည်"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"သင့်ထံ သတိပေးချက်များ ပို့ခြင်း"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"‘မနှောင့်ယှက်ရ’ မုဒ် ဖွင့်ထားချိန်၌ပင် သင့်ထံ သတိပေးချက်များ ပို့သည်"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"ဖုန်း"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"တက်ဘလက်"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>

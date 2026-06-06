@@ -21,9 +21,11 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.provider.Settings
 import android.util.Log
+import com.android.systemui.Flags
 import com.android.systemui.controls.ControlsServiceInfo
 import com.android.systemui.controls.dagger.ControlsComponent
 import com.android.systemui.controls.management.ControlsListingController
+import com.android.systemui.controls.shared.PackageSignatureChecker
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserContextProvider
@@ -47,7 +49,8 @@ constructor(
     private val context: Context,
     private val controlsComponent: ControlsComponent,
     private val userContextProvider: UserContextProvider,
-    private val secureSettings: SecureSettings
+    private val secureSettings: SecureSettings,
+    private val packageSignatureChecker: PackageSignatureChecker,
 ) : DeviceControlsController {
 
     private var callback: Callback? = null
@@ -131,7 +134,7 @@ constructor(
         val prefs =
             userContextProvider.userContext.getSharedPreferences(
                 PREFS_CONTROLS_FILE,
-                Context.MODE_PRIVATE
+                Context.MODE_PRIVATE,
             )
         val seededPackages =
             prefs.getStringSet(PREFS_CONTROLS_SEEDING_COMPLETED, emptySet()) ?: emptySet()
@@ -143,6 +146,12 @@ constructor(
             val pkg = preferredControlsPackages[i]
             serviceInfos.forEach {
                 if (pkg.equals(it.componentName.packageName) && !seededPackages.contains(pkg)) {
+                    if (
+                        Flags.controlsValidatePreferredPackages() &&
+                            !packageSignatureChecker.isPackageSignatureVerified(it.packageInfo)
+                    ) {
+                        return@forEach
+                    }
                     if (controlsController.countFavoritesForComponent(it.componentName) > 0) {
                         // When there are existing controls but no saved preference, assume it
                         // is out of sync, perhaps through a device restore, and update the
@@ -176,7 +185,7 @@ constructor(
                         it.removeCallback(listingCallback)
                     }
                 }
-            }
+            },
         )
     }
 

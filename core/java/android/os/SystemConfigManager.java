@@ -17,6 +17,7 @@ package android.os;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -34,14 +35,12 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-
 /**
  * Allows apps outside the system process to access various bits of configuration defined in
  * /etc/sysconfig and its counterparts on OEM and vendor partitions.
  *
  * TODO: Intended for access by system mainline modules only. Marking as SystemApi until the
  * module-only API surface is available.
- * @hide
  */
 @SystemApi
 @SystemService(Context.SYSTEM_CONFIG_SERVICE)
@@ -50,7 +49,7 @@ public class SystemConfigManager {
 
     private final ISystemConfig mInterface;
 
-    /** @hide **/
+    @Hide
     public SystemConfigManager() {
         mInterface = ISystemConfig.Stub.asInterface(
                 ServiceManager.getService(Context.SYSTEM_CONFIG_SERVICE));
@@ -102,9 +101,8 @@ public class SystemConfigManager {
      * @return A map with keys corresponding to package names returned by
      *         {@link #getDisabledUntilUsedPreinstalledCarrierApps()} and values as lists of package
      *         names of helper apps and the SDK versions when they were first added.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.READ_CARRIER_APP_INFO)
     public @NonNull Map<String, List<CarrierAssociatedAppEntry>>
             getDisabledUntilUsedPreinstalledCarrierAssociatedAppEntries() {
@@ -140,7 +138,6 @@ public class SystemConfigManager {
      *
      * @param packageName The target package.
      * @return The enabled component
-     * {@hide}
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @NonNull
@@ -154,8 +151,8 @@ public class SystemConfigManager {
 
     /**
      * Return the components that are enabled by default as VR mode listener services.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.QUERY_ALL_PACKAGES)
     public List<ComponentName> getDefaultVrComponents() {
         try {
@@ -169,8 +166,8 @@ public class SystemConfigManager {
     /**
      * Return the packages that are prevented from being disabled, where if
      * disabled it would result in a non-functioning system or similar.
-     * @hide
      */
+    @Hide
     @NonNull
     public List<String> getPreventUserDisablePackages() {
         try {
@@ -196,8 +193,6 @@ public class SystemConfigManager {
      *   <li>The package is, or was ever, signed by *certificateDigest*, according to the package's
      *       {@link android.content.pm.SigningDetails}
      * </ol>
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @FlaggedApi(android.permission.flags.Flags.FLAG_ENHANCED_CONFIRMATION_MODE_APIS_ENABLED)
@@ -205,8 +200,14 @@ public class SystemConfigManager {
     @NonNull
     public Set<SignedPackage> getEnhancedConfirmationTrustedPackages() {
         try {
-            List<SignedPackageParcel> parcels = mInterface.getEnhancedConfirmationTrustedPackages();
-            return parcels.stream().map(SignedPackage::new).collect(Collectors.toSet());
+            if (android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2()) {
+                List<SignedPackage> parcels = mInterface.getEnhancedConfirmationTrustedPackages();
+                return new ArraySet<>(parcels);
+            } else {
+                List<SignedPackageParcel> parcels =
+                        mInterface.getEnhancedConfirmationTrustedPackagesLegacy();
+                return parcels.stream().map(SignedPackage::new).collect(Collectors.toSet());
+            }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -228,8 +229,6 @@ public class SystemConfigManager {
      *   <li>The package is, or was ever, signed by *certificateDigest*, according to the package's
      *       {@link android.content.pm.SigningDetails}
      * </ol>
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @FlaggedApi(android.permission.flags.Flags.FLAG_ENHANCED_CONFIRMATION_MODE_APIS_ENABLED)
@@ -237,9 +236,14 @@ public class SystemConfigManager {
     @NonNull
     public Set<SignedPackage> getEnhancedConfirmationTrustedInstallers() {
         try {
-            List<SignedPackageParcel> parcels =
-                    mInterface.getEnhancedConfirmationTrustedInstallers();
-            return parcels.stream().map(SignedPackage::new).collect(Collectors.toSet());
+            if (android.app.appfunctions.flags.Flags.enableAppFunctionPermissionV2()) {
+                List<SignedPackage> parcels = mInterface.getEnhancedConfirmationTrustedInstallers();
+                return new ArraySet<>(parcels);
+            } else {
+                List<SignedPackageParcel> parcels =
+                        mInterface.getEnhancedConfirmationTrustedInstallersLegacy();
+                return parcels.stream().map(SignedPackage::new).collect(Collectors.toSet());
+            }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

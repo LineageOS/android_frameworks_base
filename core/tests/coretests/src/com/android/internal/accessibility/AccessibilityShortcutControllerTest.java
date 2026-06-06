@@ -25,6 +25,7 @@ import static android.provider.Settings.Secure.USER_SETUP_COMPLETE;
 import static com.android.internal.accessibility.AccessibilityShortcutController.ACCESSIBILITY_HEARING_AIDS_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.DALTONIZER_COMPONENT_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_CONTROLLER_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.ONE_HANDED_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.REDUCE_BRIGHT_COLORS_COMPONENT_NAME;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.HARDWARE;
@@ -64,6 +65,8 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Message;
 import android.os.Vibrator;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.Voice;
@@ -73,6 +76,7 @@ import android.view.Display;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.Flags;
 import android.view.accessibility.IAccessibilityManager;
 import android.widget.Toast;
 
@@ -89,6 +93,7 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.mockito.invocation.InvocationOnMock;
 
@@ -117,6 +122,8 @@ public class AccessibilityShortcutControllerTest {
     @Rule
     public final TestableContext mContext = spy(new TestableContext(
             InstrumentationRegistry.getInstrumentation().getContext()));
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     private ContentResolver mContentResolver = mContext.getContentResolver();
     private @Mock FrameworkObjectProvider mFrameworkObjectProvider;
     private @Mock IAccessibilityManager mAccessibilityManagerService;
@@ -131,6 +138,8 @@ public class AccessibilityShortcutControllerTest {
     private @Mock TextToSpeech mTextToSpeech;
     private @Mock Voice mVoice;
     private @Mock Ringtone mRingtone;
+    private @Mock Ringtone mMockRingtone1;
+    private @Mock Ringtone mMockRingtone2;
     private @Captor ArgumentCaptor<List<String>> mListCaptor;
     private WindowManager.LayoutParams mLayoutParams = new WindowManager.LayoutParams();
 
@@ -565,7 +574,7 @@ public class AccessibilityShortcutControllerTest {
 
     @Test
     public void getFrameworkFeatureMap_oneHandedModeEnabled_containsExpectedKey() {
-        TestUtils.setOneHandedModeEnabled(this, /* enabled= */ true);
+        AccessibilityShortcutController.setSupportOneHandedModeForTesting(true);
 
         final Map<ComponentName, AccessibilityShortcutController.FrameworkFeatureInfo>
                 frameworkFeatureMap =
@@ -576,7 +585,7 @@ public class AccessibilityShortcutControllerTest {
 
     @Test
     public void getFrameworkFeatureMap_oneHandedModeDisabled_containsExpectedKey() {
-        TestUtils.setOneHandedModeEnabled(this, /* enabled= */ false);
+        AccessibilityShortcutController.setSupportOneHandedModeForTesting(false);
 
         final Map<ComponentName, AccessibilityShortcutController.FrameworkFeatureInfo>
                 frameworkFeatureMap =
@@ -727,6 +736,34 @@ public class AccessibilityShortcutControllerTest {
         assertThat(shortcut).isEqualTo("");
     }
 
+    @Test
+    public void playNotificationTone_hasCurrentTone_stopsOldPlaysNewTone() {
+        AccessibilityShortcutController controller = spy(getController());
+        controller.mCurrentRingtone = mMockRingtone1;
+        when(mFrameworkObjectProvider.getDefaultAccessibilityNotificationRingtone(mContext))
+                .thenReturn(mMockRingtone2);
+
+        controller.playNotificationTone(mContext.getUserId());
+
+        verify(mMockRingtone1).stop();
+        verify(mFrameworkObjectProvider).getDefaultAccessibilityNotificationRingtone(mContext);
+        assertThat(controller.mCurrentRingtone).isSameInstanceAs(mMockRingtone2);
+        verify(mMockRingtone2).play();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VOLUME_SHORTCUT_SILENT_FOR_MAGNIFICATION)
+    public void playNotificationTone_shortcutIsMagnification_doesNotPlay() throws Exception {
+        AccessibilityShortcutController controller = getController();
+        when(mFrameworkObjectProvider.getDefaultAccessibilityNotificationRingtone(mContext))
+                .thenReturn(mMockRingtone1);
+        configureValidHardwareShortcut(MAGNIFICATION_CONTROLLER_NAME);
+
+        controller.playNotificationTone(mContext.getUserId());
+
+        verify(mMockRingtone1, Mockito.never()).play();
+    }
+
     private void configureNoShortcutService() throws Exception {
         when(mAccessibilityManagerService
                 .getAccessibilityShortcutTargets(eq(HARDWARE), anyInt()))
@@ -735,11 +772,15 @@ public class AccessibilityShortcutControllerTest {
     }
 
     private void configureValidShortcutService() throws Exception {
+        configureValidHardwareShortcut(SERVICE_NAME_STRING);
+    }
+
+    private void configureValidHardwareShortcut(String componentNameString) throws Exception {
         when(mAccessibilityManagerService
                 .getAccessibilityShortcutTargets(eq(HARDWARE), anyInt()))
-                .thenReturn(Collections.singletonList(SERVICE_NAME_STRING));
+                .thenReturn(Collections.singletonList(componentNameString));
         Settings.Secure.putString(
-                mContentResolver, ACCESSIBILITY_SHORTCUT_TARGET_SERVICE, SERVICE_NAME_STRING);
+                mContentResolver, ACCESSIBILITY_SHORTCUT_TARGET_SERVICE, componentNameString);
     }
 
     private void configureFirstFrameworkFeature() throws Exception {

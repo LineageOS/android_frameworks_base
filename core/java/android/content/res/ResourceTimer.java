@@ -16,6 +16,7 @@
 
 package android.content.res;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.AppProtoEnums;
 import android.os.Handler;
@@ -37,8 +38,8 @@ import java.util.Arrays;
 
 /**
  * Provides access to the resource timers without intruding on other classes.
- * @hide
  */
+@Hide
 public final class ResourceTimer {
     private static final String TAG = "ResourceTimer";
 
@@ -273,8 +274,8 @@ public final class ResourceTimer {
 
     /**
      * Update the metrics information and dump it.
-     * @hide
      */
+    @Hide
     public static void dumpTimers(@NonNull FileDescriptor fd, String... args) {
         try (PrintWriter pw = new FastPrintWriter(new FileOutputStream(fd))) {
             pw.println("\nDumping ResourceTimers");

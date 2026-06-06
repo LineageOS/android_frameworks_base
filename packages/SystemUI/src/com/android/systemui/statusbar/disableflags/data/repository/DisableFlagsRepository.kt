@@ -14,16 +14,15 @@
 
 package com.android.systemui.statusbar.disableflags.data.repository
 
-import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
-import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.dagger.qualifiers.DisplayId
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.dagger.DisableFlagsRepositoryLog
 import com.android.systemui.statusbar.CommandQueue
 import com.android.systemui.statusbar.disableflags.DisableFlagsLogger
 import com.android.systemui.statusbar.disableflags.shared.model.DisableFlagsModel
 import com.android.systemui.statusbar.policy.RemoteInputQuickSettingsDisabler
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
@@ -37,17 +36,21 @@ import kotlinx.coroutines.flow.stateIn
 interface DisableFlagsRepository {
     /** A model of the disable flags last received from [IStatusBar]. */
     val disableFlags: StateFlow<DisableFlagsModel>
+
+    companion object {
+        val DISABLE_FLAGS_DEFAULT = DisableFlagsModel(animate = false)
+    }
 }
 
-@SysUISingleton
+@PerDisplaySingleton
 class DisableFlagsRepositoryImpl
 @Inject
 constructor(
     commandQueue: CommandQueue,
-    @DisplayId private val thisDisplayId: Int,
-    @Application scope: CoroutineScope,
+    @param:DisplayAware private val thisDisplayId: Int,
+    @DisplayAware scope: CoroutineScope,
     remoteInputQuickSettingsDisabler: RemoteInputQuickSettingsDisabler,
-    @DisableFlagsRepositoryLog private val logBuffer: LogBuffer,
+    @param:DisableFlagsRepositoryLog private val logBuffer: LogBuffer,
     private val disableFlagsLogger: DisableFlagsLogger,
 ) : DisableFlagsRepository {
     override val disableFlags: StateFlow<DisableFlagsModel> =
@@ -83,5 +86,5 @@ constructor(
             .distinctUntilChanged()
             .onEach { it.logChange(logBuffer, disableFlagsLogger) }
             // Use Eagerly because we always need to know about disable flags
-            .stateIn(scope, SharingStarted.Eagerly, DisableFlagsModel(animate = false))
+            .stateIn(scope, SharingStarted.Eagerly, DisableFlagsRepository.DISABLE_FLAGS_DEFAULT)
 }

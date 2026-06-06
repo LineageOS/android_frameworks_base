@@ -23,8 +23,6 @@ import android.view.ViewGroup;
 /**
  * Superclass of all {@link OnClickAction} the system understands. As this is not public, all public
  * subclasses have to implement {@link OnClickAction} again.
- *
- * @hide
  */
 @TestApi
 public abstract class InternalOnClickAction implements OnClickAction, Parcelable {

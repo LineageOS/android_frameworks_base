@@ -23,8 +23,6 @@ import android.media.tv.tuner.TunerUtils;
 
 /**
  * Filter Settings for Section data according to ISO/IEC 13818-1 and ISO/IEC 23008-1.
- *
- * @hide
  */
 @SystemApi
 public abstract class SectionSettings extends Settings {

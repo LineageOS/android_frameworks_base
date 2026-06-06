@@ -25,8 +25,6 @@ import android.os.Parcelable;
 /**
  * Represents a suggested selection within a set of on screen content. The result of a
  * {@link SelectionsRequest} to {@link ContentSuggestionsManager}.
- *
- * @hide
  */
 @SystemApi
 public final class ContentSelection implements Parcelable {

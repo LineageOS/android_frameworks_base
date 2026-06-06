@@ -15,6 +15,7 @@
  */
 package com.android.server.wm;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,35 +46,35 @@ public interface CompatScaleProvider {
 
     /**
      * The first id, used by the framework to determine the valid range of ids.
-     * @hide
      */
+    @Hide
     int COMPAT_SCALE_MODE_SYSTEM_FIRST = 0;
 
     /**
      * TODO(b/295207384)
      * The identifier for {@link android.app.GameManagerInternal} provider
-     * @hide
      */
+    @Hide
     int COMPAT_SCALE_MODE_GAME = 1;
 
     /**
      * The identifier for a provider which is specific to the type of android product like
      * Automotive, Wear, TV etc.
-     * @hide
      */
+    @Hide
     int COMPAT_SCALE_MODE_PRODUCT = 2;
 
     /**
      * The final id, used by the framework to determine the valid range of ids. Update this when
      * adding new ids.
-     * @hide
      */
+    @Hide
     int COMPAT_SCALE_MODE_SYSTEM_LAST = COMPAT_SCALE_MODE_PRODUCT;
 
     /**
      * Returns {@code true} if the id is in the range of valid system services
-     * @hide
      */
+    @Hide
     static boolean isValidOrderId(int id) {
         return (id >= COMPAT_SCALE_MODE_SYSTEM_FIRST && id <= COMPAT_SCALE_MODE_SYSTEM_LAST);
     }

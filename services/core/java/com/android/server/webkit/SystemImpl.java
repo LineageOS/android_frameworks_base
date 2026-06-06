@@ -16,6 +16,7 @@
 
 package com.android.server.webkit;
 
+import android.annotation.Hide;
 import android.app.ActivityManager;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
@@ -51,8 +52,8 @@ import java.util.List;
 
 /**
  * Default implementation for the WebView preparation Utility interface.
- * @hide
  */
+@Hide
 public class SystemImpl implements SystemInterface {
     private static final String TAG = SystemImpl.class.getSimpleName();
     private static final String TAG_START = "webviewproviders";
@@ -135,10 +136,11 @@ public class SystemImpl implements SystemInterface {
         mWebViewProviderPackages =
                 webViewProviders.toArray(new WebViewProviderInfo[webViewProviders.size()]);
     }
+
     /**
      * Returns all packages declared in the framework resources as potential WebView providers.
-     * @hide
-     * */
+     */
+    @Hide
     @Override
     public WebViewProviderInfo[] getWebViewPackages() {
         return mWebViewProviderPackages;

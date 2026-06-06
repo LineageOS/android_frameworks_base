@@ -18,6 +18,7 @@ package android.window;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -40,7 +41,6 @@ import java.util.List;
  * Used to communicate information about what are changing on embedded TaskFragments belonging to
  * the same TaskFragmentOrganizer. A transaction can contain multiple changes.
  * @see TaskFragmentTransaction.Change
- * @hide
  */
 @TestApi
 public final class TaskFragmentTransaction implements Parcelable {
@@ -144,13 +144,22 @@ public final class TaskFragmentTransaction implements Parcelable {
      */
     public static final int TYPE_ACTIVITY_REPARENTED_TO_TASK = 6;
 
+    /**
+     * Change type: an Activity is removed from the embedded TaskFragment.
+     * This is to notify the organizer to clear any pending appeared Activity.
+     * Note: this will only be triggered for Activity belonging to the organizer process.
+     */
+    @Hide
+    public static final int TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT = 7;
+
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_TASK_FRAGMENT_APPEARED,
             TYPE_TASK_FRAGMENT_INFO_CHANGED,
             TYPE_TASK_FRAGMENT_VANISHED,
             TYPE_TASK_FRAGMENT_PARENT_INFO_CHANGED,
             TYPE_TASK_FRAGMENT_ERROR,
-            TYPE_ACTIVITY_REPARENTED_TO_TASK
+            TYPE_ACTIVITY_REPARENTED_TO_TASK,
+            TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface ChangeType {}
@@ -199,6 +208,8 @@ public final class TaskFragmentTransaction implements Parcelable {
         @Nullable
         private SurfaceControl mSurfaceControl;
 
+        private boolean mIsActivityInOrganizerProcess;
+
         public Change(@ChangeType int type) {
             mType = type;
         }
@@ -215,6 +226,7 @@ public final class TaskFragmentTransaction implements Parcelable {
             mTaskFragmentParentInfo = in.readTypedObject(TaskFragmentParentInfo.CREATOR);
             mSurfaceControl = in.readTypedObject(SurfaceControl.CREATOR);
             mOtherActivityToken = in.readStrongBinder();
+            mIsActivityInOrganizerProcess = in.readBoolean();
         }
 
         @Override
@@ -230,6 +242,7 @@ public final class TaskFragmentTransaction implements Parcelable {
             dest.writeTypedObject(mTaskFragmentParentInfo, flags);
             dest.writeTypedObject(mSurfaceControl, flags);
             dest.writeStrongBinder(mOtherActivityToken);
+            dest.writeBoolean(mIsActivityInOrganizerProcess);
         }
 
         /** The change is related to the TaskFragment created with this unique token. */
@@ -303,9 +316,8 @@ public final class TaskFragmentTransaction implements Parcelable {
          * reparented one) that fills the Task and occludes other activities. It will be the
          * actual activity token if the activity belongs to the same process as the organizer.
          * Otherwise, it is {@code null}.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Change setOtherActivityToken(@NonNull IBinder activityToken) {
             mOtherActivityToken = requireNonNull(activityToken);
@@ -315,19 +327,25 @@ public final class TaskFragmentTransaction implements Parcelable {
         /**
          * Sets info of the parent Task of the embedded TaskFragment.
          * @see TaskFragmentParentInfo
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Change setTaskFragmentParentInfo(@NonNull TaskFragmentParentInfo info) {
             mTaskFragmentParentInfo = requireNonNull(info);
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public Change setTaskFragmentSurfaceControl(@Nullable SurfaceControl sc) {
             mSurfaceControl = sc;
+            return this;
+        }
+
+        @Hide
+        @NonNull
+        public Change setIsActivityInOrganizerProcess(boolean isActivityInOrganizerProcess) {
+            mIsActivityInOrganizerProcess = isActivityInOrganizerProcess;
             return this;
         }
 
@@ -371,7 +389,7 @@ public final class TaskFragmentTransaction implements Parcelable {
             return mActivityToken;
         }
 
-        /** @hide */
+        @Hide
         @Nullable
         public IBinder getOtherActivityToken() {
             return mOtherActivityToken;
@@ -393,12 +411,20 @@ public final class TaskFragmentTransaction implements Parcelable {
          * {@link TaskFragmentTransaction#TYPE_TASK_FRAGMENT_APPEARED} event. See
          * {@link ITaskFragmentOrganizerController#registerOrganizer(ITaskFragmentOrganizer,
          * boolean)}
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         public SurfaceControl getTaskFragmentSurfaceControl() {
             return mSurfaceControl;
+        }
+
+        /**
+         * Whether the activity token in this change belongs to the organizer process.
+         * Currently, this is only set for {@link #TYPE_ACTIVITY_REPARENTED_TO_TASK}.
+         */
+        @Hide
+        public boolean isActivityInOrganizerProcess() {
+            return mIsActivityInOrganizerProcess;
         }
 
         @Override

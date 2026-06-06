@@ -29,6 +29,7 @@ import static android.provider.Settings.Global.NETWORK_DEFAULT_DAILY_MULTIPATH_Q
 import static com.android.server.net.NetworkPolicyManagerInternal.QUOTA_TYPE_MULTIPATH;
 import static com.android.server.net.NetworkPolicyManagerService.OPPORTUNISTIC_QUOTA_UNKNOWN;
 
+import android.annotation.Hide;
 import android.app.usage.NetworkStatsManager;
 import android.app.usage.NetworkStatsManager.UsageCallback;
 import android.content.BroadcastReceiver;
@@ -84,9 +85,8 @@ import java.util.concurrent.TimeUnit;
  *   network (i.e., when the app explicitly selected such networks).
  *
  * Currently, quota is determined on a daily basis, from midnight to midnight local time.
- *
- * @hide
  */
+@Hide
 public class MultipathPolicyTracker {
     private static String TAG = MultipathPolicyTracker.class.getSimpleName();
 
@@ -241,12 +241,6 @@ public class MultipathPolicyTracker {
                 }
             };
             mStatsManager = mContext.getSystemService(NetworkStatsManager.class);
-            // Query stats from NetworkStatsService will trigger a poll by default.
-            // But since MultipathPolicyTracker listens NPMS events that triggered by
-            // stats updated event, and will query stats
-            // after the event. A polling -> updated -> query -> polling loop will be introduced
-            // if polls on open. Hence, set flag to false to prevent a polling loop.
-            mStatsManager.setPollOnOpen(false);
 
             updateMultipathBudget();
         }
@@ -270,8 +264,10 @@ public class MultipathPolicyTracker {
 
         private long getNetworkTotalBytes(long start, long end) {
             try {
-                final android.app.usage.NetworkStats.Bucket ret =
-                        mStatsManager.querySummaryForDevice(mNetworkTemplate, start, end);
+                final android.app.usage.NetworkStats.Bucket ret;
+                // Pass 0 to prevent polling for new stats.
+                ret = mStatsManager.querySummaryForDevice(
+                        mNetworkTemplate, start, end, 0 /* flags */);
                 return ret.getRxBytes() + ret.getTxBytes();
             } catch (RuntimeException e) {
                 Log.w(TAG, "Failed to get data usage: " + e);

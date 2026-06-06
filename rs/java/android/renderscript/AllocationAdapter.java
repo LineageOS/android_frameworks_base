@@ -16,6 +16,8 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
+
 /**
  * Only intended for use by generated reflected code.
  *
@@ -211,9 +213,7 @@ public class AllocationAdapter extends Allocation {
         updateOffsets();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setArray(int arrayNum, int arrayVal) {
         if (mAdaptedAllocation.getType().getArray(arrayNum) == 0) {
             throw new RSInvalidStateException("Cannot set arrayNum when the allocation type does not include arrayNum dim.");

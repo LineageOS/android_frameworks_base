@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.app.AppGlobals;
 import android.content.Intent;
 import android.os.RemoteException;
@@ -31,9 +32,8 @@ import java.util.List;
 
 /**
  * Helper class for querying installed applications using multiple criteria.
- *
- * @hide
  */
+@Hide
 public class AppsQueryHelper {
 
     /**

@@ -23,13 +23,19 @@ import static com.android.server.pm.shortcutmanagertest.ShortcutManagerTestUtils
 import static com.android.server.pm.shortcutmanagertest.ShortcutManagerTestUtils.makeBundle;
 import static com.android.server.pm.shortcutmanagertest.ShortcutManagerTestUtils.set;
 
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.isNull;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.reset;
@@ -84,18 +90,21 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.FileUtils;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.os.PersistableBundle;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
-import android.test.InstrumentationTestCase;
 import android.test.mock.MockContext;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.util.Pair;
 import android.util.SparseArray;
+
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
@@ -104,13 +113,14 @@ import com.android.server.uri.UriGrantsManagerInternal;
 import com.android.server.uri.UriPermissionOwner;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
-import org.junit.Assert;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
 import java.io.BufferedReader;
-import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -133,7 +143,9 @@ import java.util.function.BiPredicate;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
-public abstract class BaseShortcutManagerTest extends InstrumentationTestCase {
+
+@RunWith(AndroidJUnit4.class)
+public abstract class BaseShortcutManagerTest {
     protected static final String TAG = "ShortcutManagerTest";
 
     protected static final boolean DUMP_IN_TEARDOWN = false; // DO NOT SUBMIT WITH true
@@ -220,6 +232,11 @@ public abstract class BaseShortcutManagerTest extends InstrumentationTestCase {
         @Override
         public void startActivityAsUser(Intent intent, UserHandle user) {
             // ignore, use spy to intercept it.
+        }
+
+        @Override
+        public IBinder getActivityToken() {
+            return null;
         }
     }
 
@@ -572,58 +589,6 @@ public abstract class BaseShortcutManagerTest extends InstrumentationTestCase {
             // During tests, WTF is fatal.
             fail(message + "  exception: " + th + "\n" + Log.getStackTraceString(th));
         }
-
-        @Override
-        void injectSaveBaseState() {
-            ByteArrayOutputStream baos = new ByteArrayOutputStream();
-            try {
-                saveBaseStateAsXml(baos);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-            mBaseState = baos.toByteArray();
-        }
-
-        @Override
-        protected void injectLoadBaseState() {
-            if (mBaseState == null) {
-                return;
-            }
-            ByteArrayInputStream bais = new ByteArrayInputStream(mBaseState);
-            try {
-                loadBaseStateAsXml(bais);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        }
-
-        @Override
-        protected void injectSaveUser(@UserIdInt int userId) {
-            synchronized (mServiceLock) {
-                ByteArrayOutputStream baos = new ByteArrayOutputStream();
-                try {
-                    saveUserInternalLocked(userId, baos, /* forBackup= */ false);
-                    cleanupDanglingBitmapDirectoriesLocked(userId);
-                } catch (Exception e) {
-                    throw new RuntimeException(e);
-                }
-                mUserStates.put(userId, baos.toByteArray());
-            }
-        }
-
-        @Override
-        protected ShortcutUser injectLoadUserLocked(@UserIdInt int userId) {
-            final byte[] userState = mUserStates.get(userId);
-            if (userState == null) {
-                return null;
-            }
-            ByteArrayInputStream bais = new ByteArrayInputStream(userState);
-            try {
-                return loadUserInternal(userId, bais, /* forBackup= */ false);
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
-        }
     }
 
     /** ShortcutManager with injection override methods. */
@@ -712,6 +677,10 @@ public abstract class BaseShortcutManagerTest extends InstrumentationTestCase {
         PendingIntent injectCreatePendingIntent(int requestCode, @NonNull Intent[] intents,
                 int flags, Bundle options, String ownerPackage, int ownerUserId) {
             return new PendingIntent(mock(IIntentSender.class));
+        }
+
+        public void unregisterSettingsObserver() {
+            super.unregisterSettingsObserver();
         }
     }
 
@@ -925,10 +894,8 @@ public abstract class BaseShortcutManagerTest extends InstrumentationTestCase {
                 ShortcutQuery.FLAG_GET_ALL_KINDS);
     }
 
-    @Override
-    protected void setUp() throws Exception {
-        super.setUp();
-
+    @Before
+    public void setUp() throws Exception {
         mLooper = Looper.getMainLooper();
         mHandler = new Handler(mLooper);
 
@@ -948,6 +915,16 @@ public abstract class BaseShortcutManagerTest extends InstrumentationTestCase {
 
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.addService(PackageManagerInternal.class, mMockPackageManagerInternal);
+
+        when(mMockPackageManagerInternal.isSameApp(anyString(), anyLong(), anyInt(), anyInt()))
+                .thenAnswer(inv -> {
+                    String pkg = inv.getArgument(0);
+                    int uid = inv.getArgument(2);
+                    int userId = inv.getArgument(3);
+                    PackageInfo pi = getInjectedPackageInfo(pkg, userId, false);
+                    return pi != null && uid == pi.applicationInfo.uid;
+                });
+
         LocalServices.removeServiceForTest(UsageStatsManagerInternal.class);
         LocalServices.addService(UsageStatsManagerInternal.class, mMockUsageStatsManagerInternal);
         LocalServices.removeServiceForTest(ActivityManagerInternal.class);
@@ -1159,17 +1136,15 @@ public abstract class BaseShortcutManagerTest extends InstrumentationTestCase {
         return in;
     }
 
-    @Override
-    protected void tearDown() throws Exception {
+    @After
+    public void tearDown() throws Exception {
         if (DUMP_IN_TEARDOWN) dumpsysOnLogcat("Teardown");
 
         shutdownServices();
-
-        super.tearDown();
     }
 
     protected Context getTestContext() {
-        return getInstrumentation().getContext();
+        return InstrumentationRegistry.getInstrumentation().getContext();
     }
 
     protected Context getClientContext() {
@@ -1183,7 +1158,7 @@ public abstract class BaseShortcutManagerTest extends InstrumentationTestCase {
     protected void deleteAllSavedFiles() {
         // Empty the data directory.
         if (mInjectedFilePathRoot.exists()) {
-            Assert.assertTrue("failed to delete dir",
+            assertTrue("failed to delete dir",
                     FileUtils.deleteContents(mInjectedFilePathRoot));
         }
         mInjectedFilePathRoot.mkdirs();
@@ -1224,6 +1199,9 @@ public abstract class BaseShortcutManagerTest extends InstrumentationTestCase {
         mService = null;
         mManager = null;
         mInternal = null;
+        if (mLauncherAppImpl != null) {
+            mLauncherAppImpl.unregisterSettingsObserver();
+        }
         mLauncherAppImpl = null;
         mLauncherApps = null;
         mLauncherAppsMap.clear();
@@ -1944,8 +1922,9 @@ public abstract class BaseShortcutManagerTest extends InstrumentationTestCase {
 
         final ArgumentCaptor<Intent[]> intentsCaptor = ArgumentCaptor.forClass(Intent[].class);
         verify(mMockActivityTaskManagerInternal).startActivitiesAsPackage(
+                anyOrNull(IBinder.class) /* callingActivityToken */,
                 eq(packageName),
-                isNull(),
+                isNull() /* featureId */,
                 eq(userId),
                 intentsCaptor.capture(),
                 anyOrNull(Bundle.class));
@@ -2003,9 +1982,10 @@ public abstract class BaseShortcutManagerTest extends InstrumentationTestCase {
         }
         // This shouldn't have been called.
         verify(mMockActivityTaskManagerInternal, times(0)).startActivitiesAsPackage(
-                anyString(),
-                isNull(),
-                anyInt(),
+                anyOrNull(IBinder.class) /* callingActivityToken */,
+                anyString() /* packageName */,
+                isNull() /* featureId */,
+                anyInt() /* userId */,
                 any(Intent[].class),
                 anyOrNull(Bundle.class));
     }

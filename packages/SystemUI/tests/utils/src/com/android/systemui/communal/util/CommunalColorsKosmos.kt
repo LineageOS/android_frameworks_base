@@ -18,5 +18,4 @@ package com.android.systemui.communal.util
 
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.communalColors: CommunalColors by Kosmos.Fixture { fakeCommunalColors }
-val Kosmos.fakeCommunalColors by Kosmos.Fixture { FakeCommunalColors() }
+val Kosmos.communalColors: CommunalColors by Kosmos.Fixture { FakeCommunalColors() }

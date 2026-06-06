@@ -16,20 +16,16 @@
 
 package com.android.systemui.statusbar.systemstatusicons.datasaver.ui.viewmodel
 
-import android.content.testableContext
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.fakeDataSaverController // For controlling the fake
-import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
+import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -37,16 +33,12 @@ import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(SystemStatusIconsInCompose.FLAG_NAME)
-@android.platform.test.annotations.EnabledOnRavenwood
+@EnableSystemStatusIconsInCompose
 class DataSaverIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
-    private val underTest =
-        kosmos.dataSaverIconViewModelFactory.create(kosmos.testableContext).apply {
-            activateIn(kosmos.testScope)
-        }
+    private val underTest = kosmos.dataSaverIconViewModel
 
     @Test
     fun visible_isFalse_byDefault() = kosmos.runTest { assertThat(underTest.visible).isFalse() }
@@ -83,7 +75,7 @@ class DataSaverIconViewModelTest : SysuiTestCase() {
     companion object {
         private val expectedDataSaverIcon =
             Icon.Resource(
-                res = R.drawable.ic_data_saver,
+                resId = R.drawable.stat_sys_data_saver,
                 contentDescription =
                     ContentDescription.Resource(R.string.accessibility_data_saver_on),
             )

@@ -16,6 +16,7 @@
 
 package com.android.server.companion.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.bluetooth.BluetoothDevice;
 import android.os.Parcel;
@@ -25,17 +26,16 @@ import java.security.SecureRandom;
 
 /**
  * A miscellaneous util class for CDM
- *
- * @hide
  */
+@Hide
 public final class Utils {
 
     /**
      * Convert an instance of a "locally-defined" ResultReceiver to an instance of
      * {@link android.os.ResultReceiver} itself, which the receiving process will be able to
      * unmarshall.
-     * @hide
      */
+    @Hide
     public static <T extends ResultReceiver> ResultReceiver prepareForIpc(T resultReceiver) {
         final Parcel parcel = Parcel.obtain();
         resultReceiver.writeToParcel(parcel, 0);
@@ -77,6 +77,29 @@ public final class Utils {
         byte[] id = new byte[16];
         secureRandom.nextBytes(id);
         return id;
+    }
+
+    /**
+     * @return bitwise OR of two byte arrays.
+     */
+    public static byte[] bitwiseOr(byte[] a, byte[] b) {
+        int maxLength = Math.max(a.length, b.length);
+        byte[] result = new byte[maxLength];
+
+        // Iterate up to the length of the shorter array, performing the OR operation.
+        int minLength = Math.min(a.length, b.length);
+        for (int i = 0; i < minLength; i++) {
+            result[i] = (byte) (a[i] | b[i]);
+        }
+
+        // Copy any remaining bytes from the longer array to the result.
+        if (a.length > b.length) {
+            System.arraycopy(a, minLength, result, minLength, a.length - minLength);
+        } else if (b.length > a.length) {
+            System.arraycopy(b, minLength, result, minLength, b.length - minLength);
+        }
+
+        return result;
     }
 
     private Utils() {}

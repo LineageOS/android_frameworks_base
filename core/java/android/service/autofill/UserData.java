@@ -22,6 +22,7 @@ import static android.provider.Settings.Secure.AUTOFILL_USER_DATA_MAX_VALUE_LENG
 import static android.provider.Settings.Secure.AUTOFILL_USER_DATA_MIN_VALUE_LENGTH;
 import static android.view.autofill.Helper.sDebug;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -92,7 +93,7 @@ public final class UserData implements FieldClassificationUserData, Parcelable {
         return mDefaultAlgorithm;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public Bundle getDefaultFieldClassificationArgs() {
         return mDefaultArgs;
@@ -123,32 +124,31 @@ public final class UserData implements FieldClassificationUserData, Parcelable {
         return mId;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String[] getCategoryIds() {
         return mCategoryIds;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String[] getValues() {
         return mValues;
     }
 
-    /** @hide */
     @TestApi
     @Override
     public ArrayMap<String, String> getFieldClassificationAlgorithms() {
         return mCategoryAlgorithms;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public ArrayMap<String, Bundle> getFieldClassificationArgs() {
         return mCategoryArgs;
     }
 
-    /** @hide */
+    @Hide
     public void dump(String prefix, PrintWriter pw) {
         pw.print(prefix); pw.print("id: "); pw.print(mId);
         pw.print(prefix); pw.print("Default Algorithm: "); pw.print(mDefaultAlgorithm);
@@ -174,7 +174,7 @@ public final class UserData implements FieldClassificationUserData, Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static void dumpConstraints(String prefix, PrintWriter pw) {
         pw.print(prefix); pw.print("maxUserDataSize: "); pw.println(getMaxUserDataSize());
         pw.print(prefix); pw.print("maxFieldClassificationIdsSize: ");

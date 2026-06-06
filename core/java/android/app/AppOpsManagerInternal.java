@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AppOpsManager.AttributionFlags;
@@ -35,9 +36,8 @@ import com.android.internal.util.function.UndecFunction;
 
 /**
  * App ops service local interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class AppOpsManagerInternal {
     /** Interface to override app ops checks via composition */
     public interface CheckOpsDelegate {

@@ -24,7 +24,6 @@ import android.content.res.Resources
 import android.graphics.Point
 import android.os.SystemProperties
 import androidx.compose.ui.graphics.toArgb
-import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.desktopmode.CaptionState
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
@@ -67,8 +66,9 @@ class AppToWebEducationController(
     @ShellMainThread private val applicationCoroutineScope: CoroutineScope,
     @ShellBackgroundThread private val backgroundDispatcher: MainCoroutineDispatcher,
     private val desktopState: DesktopState,
+    decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) {
-    private val decorThemeUtil = DecorThemeUtil(context)
+    private val decorThemeUtil = decorThemeUtilFactory.create(context)
 
     init {
         runIfEducationFeatureEnabled {
@@ -117,10 +117,7 @@ class AppToWebEducationController(
     }
 
     private inline fun runIfEducationFeatureEnabled(block: () -> Unit) {
-        if (
-            desktopState.canEnterDesktopMode &&
-                Flags.enableDesktopWindowingAppToWebEducationIntegration()
-        ) {
+        if (desktopState.canEnterDesktopMode) {
             block()
         }
     }

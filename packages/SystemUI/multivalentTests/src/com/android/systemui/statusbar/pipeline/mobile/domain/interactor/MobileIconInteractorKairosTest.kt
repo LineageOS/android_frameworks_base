@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.pipeline.mobile.domain.interactor
 
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.telephony.CellSignalStrength
 import android.telephony.TelephonyManager.NETWORK_TYPE_UNKNOWN
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,20 +26,16 @@ import com.android.settingslib.mobile.MobileIconCarrierIdOverrides
 import com.android.settingslib.mobile.MobileIconCarrierIdOverridesImpl
 import com.android.settingslib.mobile.TelephonyIcons
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.flags.Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS
-import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kairos.ActivatedKairosFixture
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.KairosTestScope
 import com.android.systemui.kairos.MutableState
-import com.android.systemui.kairos.kairos
 import com.android.systemui.kairos.map
 import com.android.systemui.kairos.runKairosTest
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.log.table.logcatTableLogBuffer
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.ResolvedNetworkType.CarrierMergedNetworkType
@@ -60,15 +58,10 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 
-@OptIn(ExperimentalKairosApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class MobileIconInteractorKairosTest : SysuiTestCase() {
-    private val kosmos =
-        testKosmos().apply {
-            useUnconfinedTestDispatcher()
-            featureFlagsClassic.fake.apply { setDefault(FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS) }
-        }
+    private val kosmos = testKosmos().apply { useUnconfinedTestDispatcher() }
 
     private val Kosmos.tableLogBuffer by Fixture {
         logcatTableLogBuffer(this, "MobileIconInteractorKairosTest")
@@ -78,25 +71,25 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
         MobileIconCarrierIdOverridesImpl()
     }
 
-    private val Kosmos.defaultSubscriptionHasDataEnabled by Fixture { MutableState(kairos, true) }
+    private val Kosmos.defaultSubscriptionHasDataEnabled by Fixture { MutableState(true) }
 
-    private val Kosmos.alwaysShowDataRatIcon by Fixture { MutableState(kairos, false) }
+    private val Kosmos.alwaysShowDataRatIcon by Fixture { MutableState(false) }
 
-    private val Kosmos.alwaysUseCdmaLevel by Fixture { MutableState(kairos, false) }
+    private val Kosmos.alwaysUseCdmaLevel by Fixture { MutableState(false) }
 
-    private val Kosmos.isSingleCarrier by Fixture { MutableState(kairos, true) }
+    private val Kosmos.isSingleCarrier by Fixture { MutableState(true) }
 
-    private val Kosmos.mobileIsDefault by Fixture { MutableState(kairos, false) }
+    private val Kosmos.mobileIsDefault by Fixture { MutableState(false) }
 
     private val Kosmos.defaultMobileIconMapping by Fixture {
-        MutableState(kairos, fakeMobileIconsInteractor.TEST_MAPPING)
+        MutableState(fakeMobileIconsInteractor.TEST_MAPPING)
     }
 
-    private val Kosmos.defaultMobileIconGroup by Fixture { MutableState(kairos, TelephonyIcons.G) }
+    private val Kosmos.defaultMobileIconGroup by Fixture { MutableState(TelephonyIcons.G) }
 
-    private val Kosmos.isDefaultConnectionFailed by Fixture { MutableState(kairos, false) }
+    private val Kosmos.isDefaultConnectionFailed by Fixture { MutableState(false) }
 
-    private val Kosmos.isForceHidden by Fixture { MutableState(kairos, false) }
+    private val Kosmos.isForceHidden by Fixture { MutableState(false) }
 
     private val Kosmos.underTest by ActivatedKairosFixture {
         MobileIconInteractorKairosImpl(
@@ -116,7 +109,7 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
     }
 
     private val Kosmos.connectionRepo by Fixture {
-        FakeMobileConnectionRepositoryKairos(SUB_1_ID, kairos, tableLogBuffer).apply {
+        FakeMobileConnectionRepositoryKairos(SUB_1_ID, tableLogBuffer).apply {
             dataEnabled.setValue(true)
             isInService.setValue(true)
         }
@@ -185,7 +178,7 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
     fun numberOfLevels_comesFromRepo_whenApplicable() = runTest {
         val latest by
             underTest.signalLevelIcon
-                .map { (it as? SignalIconModel.Cellular)?.numberOfLevels }
+                .map { (it as? SignalIconModel.CellularTypeIconModel)?.numberOfLevels }
                 .collectLastValue()
 
         connectionRepo.numberOfLevels.setValue(5)
@@ -511,7 +504,9 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
         connectionRepo.isNonTerrestrial.setValue(false)
 
         val latest by
-            underTest.signalLevelIcon.map { it as? SignalIconModel.Cellular }.collectLastValue()
+            underTest.signalLevelIcon
+                .map { it as? SignalIconModel.CellularTypeIconModel.Cellular }
+                .collectLastValue()
 
         assertThat(latest?.level).isEqualTo(1)
         assertThat(latest?.showExclamationMark).isEqualTo(false)
@@ -536,7 +531,9 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
         connectionRepo.isNonTerrestrial.setValue(false)
 
         val latest by
-            underTest.signalLevelIcon.map { it as? SignalIconModel.Cellular }.collectLastValue()
+            underTest.signalLevelIcon
+                .map { it as? SignalIconModel.CellularTypeIconModel.Cellular }
+                .collectLastValue()
 
         connectionRepo.numberOfLevels.setValue(5)
         assertThat(latest!!.numberOfLevels).isEqualTo(5)
@@ -553,7 +550,8 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
 
         val latest by underTest.signalLevelIcon.collectLastValue()
 
-        assertThat((latest!! as SignalIconModel.Cellular).showExclamationMark).isTrue()
+        assertThat((latest!! as SignalIconModel.CellularTypeIconModel.Cellular).showExclamationMark)
+            .isTrue()
     }
 
     @Test
@@ -563,7 +561,8 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
 
         val latest by underTest.signalLevelIcon.collectLastValue()
 
-        assertThat((latest!! as SignalIconModel.Cellular).showExclamationMark).isTrue()
+        assertThat((latest!! as SignalIconModel.CellularTypeIconModel.Cellular).showExclamationMark)
+            .isTrue()
     }
 
     @Test
@@ -575,13 +574,16 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
 
         val latest by underTest.signalLevelIcon.collectLastValue()
 
-        assertThat((latest!! as SignalIconModel.Cellular).showExclamationMark).isFalse()
+        assertThat((latest!! as SignalIconModel.CellularTypeIconModel.Cellular).showExclamationMark)
+            .isFalse()
     }
 
     @Test
     fun cellBasedIcon_usesEmptyState_whenNotInService() = runTest {
         val latest by
-            underTest.signalLevelIcon.map { it as SignalIconModel.Cellular }.collectLastValue()
+            underTest.signalLevelIcon
+                .map { it as SignalIconModel.CellularTypeIconModel.Cellular }
+                .collectLastValue()
 
         connectionRepo.isNonTerrestrial.setValue(false)
         connectionRepo.isInService.setValue(false)
@@ -603,7 +605,9 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
     @Test
     fun cellBasedIcon_usesCarrierNetworkState_whenInCarrierNetworkChangeMode() = runTest {
         val latest by
-            underTest.signalLevelIcon.map { it as SignalIconModel.Cellular }.collectLastValue()
+            underTest.signalLevelIcon
+                .map { it as SignalIconModel.CellularTypeIconModel.Cellular }
+                .collectLastValue()
 
         connectionRepo.isNonTerrestrial.setValue(false)
         connectionRepo.isInService.setValue(true)
@@ -622,11 +626,12 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
     fun satBasedIcon_isUsedWhenNonTerrestrial() = runTest {
         val latest by underTest.signalLevelIcon.collectLastValue()
 
         // Start off using cellular
-        assertThat(latest).isInstanceOf(SignalIconModel.Cellular::class.java)
+        assertThat(latest).isInstanceOf(SignalIconModel.CellularTypeIconModel.Cellular::class.java)
 
         connectionRepo.isNonTerrestrial.setValue(true)
 
@@ -634,6 +639,21 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun satBasedIcon_isUsedWhenNonTerrestrial_newSatelliteIconEnabled() = runTest {
+        val latest by underTest.signalLevelIcon.collectLastValue()
+
+        // Start off using cellular
+        assertThat(latest).isInstanceOf(SignalIconModel.CellularTypeIconModel.Cellular::class.java)
+
+        connectionRepo.isNonTerrestrial.setValue(true)
+
+        assertThat(latest)
+            .isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
+    }
+
+    @Test
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
     // See b/346904529 for more context
     fun satBasedIcon_doesNotInflateSignalStrength_flagOn() = runTest {
         val latest by underTest.signalLevelIcon.collectLastValue()
@@ -651,6 +671,25 @@ class MobileIconInteractorKairosTest : SysuiTestCase() {
 
         // Icon level is unaffected
         assertThat(latest!!.level).isEqualTo(4)
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    // See b/346904529 for more context
+    fun satBasedIcon_doesNotInflateSignalStrength_newSatelliteIconEnabled() = runTest {
+        val latest by underTest.signalLevelIcon.collectLastValue()
+
+        // GIVEN a satellite connection
+        connectionRepo.isNonTerrestrial.setValue(true)
+        connectionRepo.inflateSignalStrength.setValue(false)
+
+        connectionRepo.satelliteLevel.setValue(4)
+        assertThat(latest!!.level).isEqualTo(4)
+
+        connectionRepo.inflateSignalStrength.setValue(true)
+        connectionRepo.primaryLevel.setValue(4)
+
+        assertThat(latest!!.level).isEqualTo(5)
     }
 
     @Test

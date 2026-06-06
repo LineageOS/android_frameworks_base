@@ -2,22 +2,6 @@ package: "android.app.supervision.flags"
 container: "system"
 
 flag {
-  name: "supervision_api"
-  is_exported: true
-  namespace: "supervision"
-  description: "Flag to enable the SupervisionService"
-  bug: "340351729"
-}
-
-flag {
-  name: "supervision_api_on_wear"
-  is_exported: true
-  namespace: "supervision"
-  description: "Flag to enable the SupervisionService on Wear devices"
-  bug: "373358935"
-}
-
-flag {
   name: "enable_sync_with_dpm"
   is_exported: true
   namespace: "supervision"
@@ -50,11 +34,11 @@ flag {
 }
 
 flag {
-  name: "enable_app_approval"
-  is_exported: true
+  name: "enable_dev_options_restriction_override"
+  is_exported: false
   namespace: "supervision"
-  description: "Flag to enable the App Approval settings in Android settings UI"
-  bug: "390185393"
+  description: "Flag that enables temporary overrides to the Developer Options restriction enforced by parental controls."
+  bug: "512486691"
 }
 
 flag {
@@ -74,19 +58,90 @@ flag {
 }
 
 flag {
-  name: "enable_web_content_filters_screen"
+  name: "enable_supervision_settings_ui_updates"
   is_exported: true
   namespace: "supervision"
-  description: "Flag that enables the web content filters screen with Supervision settings entry point"
-  bug: "395134536"
+  description: "Flag that enables supervision settings UI updates to support a unified experience for supervision apps"
+  bug: "444303437"
 }
 
 flag {
-  name: "enable_web_content_filters_screen_search_redirection"
+  name: "allow_restricted_approval_methods"
   is_exported: false
   namespace: "supervision"
-  description: "Flag that enables the web content filters screen search redirection"
-  bug: "437389231"
+  description: "Guards the logic to limit displayed supervision approval methods to those from the calling package"
+  bug: "505141978"
+}
+
+flag {
+  name: "enable_supervision_pin_ui_updates_bugfix"
+  is_exported: false
+  namespace: "supervision"
+  description: "Flag that enables supervision PIN UI updates to match the latest UI mocks"
+  bug: "470290511"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "update_supervision_delete_pin_color"
+  is_exported: false
+  namespace: "supervision"
+  description: "Updates the text color of the supervision delete PIN preference"
+  bug: "497053177"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "forward_alternative_approval_activities_result_data"
+  is_exported: false
+  namespace: "supervision"
+  description: "Updates the Pin invocation activity to forward the result data of alternative approval methods."
+  bug: "503733181"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+ name: "enable_confirm_supervision_approval_api"
+ is_exported: true
+ namespace: "supervision"
+ description: "Flag that enables the ACTION_CONFIRM_SUPERVISION_APPROVAL intent action API"
+ bug: "452112201"
+}
+
+flag {
+  name: "enable_supervision_settings_session_updates"
+  is_exported: false
+  namespace: "supervision"
+  description: "Flag that enables supervision settings session updates"
+  bug: "472342668"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "enable_supported_apps_retrieval_updates"
+  is_exported: false
+  namespace: "supervision"
+  description: "Flag that enables the update to retrieve the supported apps"
+  bug: "466388820"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "update_web_content_filters_supported_apps_title"
+  is_exported: false
+  namespace: "supervision"
+  description: "Flag that enables web content filters supported apps title updates"
+  bug: "479257218"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
@@ -99,27 +154,112 @@ flag {
   description: "Enables usage of lock task feature to enable Quick Settings on LockTask mode"
   bug: "401576820"
 }
-
-flag {
-  name: "persistent_supervision_settings"
-  is_exported: false
-  namespace: "supervision"
-  description: "Saves supervision user data and recovery info into a binary xml file"
-  bug: "406449915"
-}
-
-flag {
-  name: "enable_remove_policies_on_supervision_disable"
-  is_exported: false
-  namespace: "supervision"
-  description: "Removes all enforced policies to the user when supervision is disabled."
-  bug: "414575617"
-}
-
 flag {
     name: "enable_app_store_filters_screen"
     is_exported: false
     namespace: "supervision"
     description: "Flag that enables app store filters screen with Supervision settings entry point"
     bug: "438298503"
+}
+
+flag {
+  name: "enable_supervision_pin_metrics"
+  is_exported: false
+  namespace: "supervision"
+  description: "Flag that enables metrics log for PIN related flows"
+  bug: "443286819"
+}
+
+flag {
+  name: "enable_supervision_manager_policy_apis"
+  is_exported: true
+  namespace: "supervision"
+  description: "Flag that enables supervision policy APIs in Supervision Service"
+  bug: "443997530"
+}
+
+flag {
+    name: "enable_timeout_in_dispatch_app_service_event"
+    namespace: "supervision"
+    description: "Enables timeout parameter in dispatchAppServiceEvent"
+    bug: "474075949"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+ }
+
+flag {
+  name: "enable_supervision_package_usage_apis"
+  is_exported: true
+  namespace: "supervision"
+  description: "Enables the package usage APIs in Supervision Service"
+  bug: "482399702"
+}
+
+flag {
+  name: "remove_role_after_event_dispatch"
+  namespace: "supervision"
+  description: "Removes supervision role only after the 'disable supervision' event has been dispatched."
+  bug: "495425956"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+  name: "enable_remove_device_admin_checks_for_reset_password_token"
+  is_exported: false
+  namespace: "supervision"
+  description: "Removes device admin checks for resetPasswordWithToken-related APIs"
+  bug: "444307589"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "enable_supervision_role_consent_in_user_setup"
+  namespace: "supervision"
+  description: "Flag that enables supervision role consent during user setup flows"
+  bug: "500454188"
+}
+
+flag {
+  name: "enable_supervision_full_screen_consent"
+  namespace: "supervision"
+  description: "Flag that enables full-screen supervision role consent UI during user setup"
+  bug: "503692832"
+}
+
+flag {
+  name: "app_binding_service_refinement"
+  is_exported: false
+  namespace: "supervision"
+  description: "Enables the new refinements on AppBindingService behavior"
+  bug: "483803212"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "use_role_holders_for_is_active_supervision_app"
+  is_exported: false
+  namespace: "supervision"
+  description: "Uses role holders to determine if there is an active supervision app."
+  bug: "429401617"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "enable_app_store_filters_zero_state_preference"
+  is_exported: false
+  namespace: "supervision"
+  description: "Enables zero state preference for app store filters screen when no app stores are enabled"
+  bug: "477692457"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
 }

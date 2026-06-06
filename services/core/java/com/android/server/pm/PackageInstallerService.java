@@ -33,6 +33,7 @@ import static android.content.pm.PackageManager.INSTALL_UNARCHIVE_DRAFT;
 import static android.os.Process.INVALID_UID;
 import static android.os.Process.SYSTEM_UID;
 
+import static com.android.internal.pm.pkg.component.ParsedAttribution.MAX_ATTRIBUTION_TAG_LEN;
 import static com.android.server.pm.PackageArchiver.isArchivingEnabled;
 import static com.android.server.pm.PackageInstallerSession.isValidVerificationPolicy;
 import static com.android.server.pm.PackageManagerService.SHELL_PACKAGE_NAME;
@@ -152,6 +153,7 @@ import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -679,6 +681,12 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         // Increment the number of sessions by this installerUid.
         mHistoricalSessionsByInstaller.put(installerUid,
                 mHistoricalSessionsByInstaller.get(installerUid) + 1);
+
+        int originalInstallerUid = session.getOriginalInstallerUid();
+        if (originalInstallerUid != installerUid) {
+            mHistoricalSessionsByInstaller.put(originalInstallerUid,
+                    mHistoricalSessionsByInstaller.get(originalInstallerUid) + 1);
+        }
     }
 
     private boolean writeSessions() {
@@ -689,6 +697,9 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             sessions = new PackageInstallerSession[size];
             for (int i = 0; i < size; i++) {
                 sessions[i] = mSessions.valueAt(i);
+                if (sessions[i].isLocked()) {
+                    return false;
+                }
             }
         }
 
@@ -1037,6 +1048,14 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                 // For now, installs to adopted media are treated as internal from
                 // an install flag point-of-view.
                 params.installFlags |= PackageManager.INSTALL_INTERNAL;
+                // Check if volumeUuid value is valid, else fail.
+                try {
+                    StorageManager.convert(params.volumeUuid);
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException("Invalid volumeUuid value in session "
+                            + "params: "
+                            + params.volumeUuid);
+                }
             } else {
                 params.installFlags |= PackageManager.INSTALL_INTERNAL;
 
@@ -1063,6 +1082,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
 
         if (params.whitelistedRestrictedPermissions != null) {
+            params.whitelistedRestrictedPermissions =
+                    new ArrayList<>(new HashSet<>(params.whitelistedRestrictedPermissions));
             params.whitelistedRestrictedPermissions.retainAll(
                     mPm.getAllPlatformRestrictedPermissions());
         }
@@ -1071,6 +1092,12 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
             throw new IllegalArgumentException(
                     "Permissions states exceeds total size limit "
                             + MAX_PERMISSION_STATES_SIZE + " in length");
+        }
+
+        if (installerAttributionTag != null
+                && installerAttributionTag.length() > MAX_ATTRIBUTION_TAG_LEN) {
+            throw new IllegalArgumentException(
+                    "Attribution tag exceeds " + MAX_ATTRIBUTION_TAG_LEN + " length limit");
         }
 
         int requestedInstallerPackageUid = INVALID_UID;
@@ -1086,23 +1113,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         final int sessionId;
         final PackageInstallerSession session;
         synchronized (mSessions) {
-            // Check that the installer does not have too many active sessions.
-            final int activeCount = getSessionCount(mSessions, callingUid);
-            if (mContext.checkCallingOrSelfPermission(Manifest.permission.INSTALL_PACKAGES)
-                    == PackageManager.PERMISSION_GRANTED) {
-                if (activeCount >= MAX_ACTIVE_SESSIONS_WITH_PERMISSION) {
-                    throw new IllegalStateException(
-                            "Too many active sessions for UID " + callingUid);
-                }
-            } else if (activeCount >= MAX_ACTIVE_SESSIONS_NO_PERMISSION) {
-                throw new IllegalStateException(
-                        "Too many active sessions for UID " + callingUid);
-            }
-            final int historicalCount = mHistoricalSessionsByInstaller.get(callingUid);
-            if (historicalCount >= MAX_HISTORICAL_SESSIONS) {
-                throw new IllegalStateException(
-                        "Too many historical sessions for UID " + callingUid);
-            }
+            checkSessionQuotaLocked(callingUid);
+
             final int existingDraftSessionId =
                     getExistingDraftSessionId(requestedInstallerPackageUid, params, userId);
 
@@ -1130,6 +1142,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
 
         final var dpmi = LocalServices.getService(DevicePolicyManagerInternal.class);
+        // Only the system should be able to set this flag - so ensure it is unset when not needed.
+        params.installFlags &= ~PackageManager.INSTALL_FROM_MANAGED_USER_OR_PROFILE;
         if (dpmi != null && dpmi.isUserOrganizationManaged(userId)) {
             params.installFlags |= PackageManager.INSTALL_FROM_MANAGED_USER_OR_PROFILE;
         }
@@ -1141,7 +1155,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
 
         InstallSource installSource = InstallSource.create(installerPackageName,
                 originatingPackageName, requestedInstallerPackageName, requestedInstallerPackageUid,
-                requestedInstallerPackageName, installerAttributionTag, params.packageSource);
+                /* originalInstallerUid= */ callingUid, requestedInstallerPackageName,
+                installerAttributionTag, params.packageSource);
         final int verificationPolicy;
         synchronized (mDeveloperVerificationPolicyPerUser) {
             verificationPolicy = mDeveloperVerificationPolicyPerUser.get(
@@ -1149,7 +1164,8 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
         session = new PackageInstallerSession(mInternalCallback, mContext, mPm, this,
                 mSilentUpdatePolicy, mInstallThread.getLooper(), mStagingManager, sessionId,
-                userId, callingUid, installSource, params, createdMillis, 0L, stageDir, stageCid,
+                userId, /* installerUid= */ callingUid, installSource,
+                params, createdMillis, 0L, stageDir, stageCid,
                 null, null, false, false, false, false, null, SessionInfo.INVALID_ID,
                 false, false, false, PackageManager.INSTALL_UNKNOWN, "", null,
                 mDeveloperVerifierController, verificationPolicy, verificationPolicy,
@@ -1497,6 +1513,18 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     @Override
     public ParceledListSlice<SessionInfo> getAllSessions(int userId) {
         final int callingUid = Binder.getCallingUid();
+        return getAllSessions(userId, callingUid);
+    }
+
+    /**
+     * Overload of {@link #getAllSessions(int)} that allows passing a specific UID to be used
+     * for {@link SessionInfo} generation and filtering.
+     *
+     * @param userId the user to get sessions for
+     * @param filterCallingUid the UID used for {@link SessionInfo} scrubbing and filtering
+     */
+    ParceledListSlice<SessionInfo> getAllSessions(int userId, int filterCallingUid) {
+        final int callingUid = Binder.getCallingUid();
         final Computer snapshot = mPm.snapshotComputer();
         snapshot.enforceCrossUserPermission(callingUid, userId, true, false, "getAllSessions");
 
@@ -1506,11 +1534,13 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                 final PackageInstallerSession session = mSessions.valueAt(i);
                 if (session.userId == userId && !session.hasParentSessionId()
                         && !(session.isStaged() && session.isDestroyed())) {
-                    result.add(session.generateInfoForCaller(false /* includeIcon */, callingUid));
+                    result.add(session.generateInfoForCaller(false /* includeIcon */,
+                            filterCallingUid));
                 }
             }
         }
-        result.removeIf(info -> shouldFilterSession(snapshot, callingUid, info));
+        result.removeIf(info -> shouldFilterSession(snapshot, filterCallingUid, info));
+
         return new ParceledListSlice<>(result);
     }
 
@@ -1591,6 +1621,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         final PackageDeleteObserverAdapter adapter = new PackageDeleteObserverAdapter(mContext,
                 statusReceiver, versionedPackage.getPackageName(),
                 canSilentlyInstallPackage, userId, mPackageArchiver, flags);
+
         if (mContext.checkPermission(Manifest.permission.DELETE_PACKAGES, callingPid, callingUid)
                 == PackageManager.PERMISSION_GRANTED) {
             // Sweet, call straight through!
@@ -2097,10 +2128,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         if (verifierPackageName == null) {
             return false;
         }
-        // Here we only care about the UID of the verifier app, so we don't do apps filter
-        final int verifierUid = snapshot.getPackageUidInternal(
-                verifierPackageName, 0 /* flags */, userId, SYSTEM_UID);
-        return UserHandle.isSameApp(callingUid, verifierUid);
+        return snapshot.isCallerSameApp(verifierPackageName, callingUid);
     }
 
     private boolean isCallerDeveloperVerificationPolicyDelegate(
@@ -2109,10 +2137,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         if (delegatePackageName == null) {
             return false;
         }
-        // Here we only care about the UID of the delegate app, so we don't do apps filter
-        final int delegateUid = snapshot.getPackageUidInternal(
-                delegatePackageName, 0 /* flags */, userId, SYSTEM_UID);
-        return UserHandle.isSameApp(callingUid, delegateUid);
+        return snapshot.isCallerSameApp(delegatePackageName, callingUid);
     }
 
     @Override
@@ -2135,11 +2160,35 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
     @Override
     public void addDeveloperVerificationExperiment(String packageName, int verificationPolicy,
             int[] results) {
+        final int callerUid = Binder.getCallingUid();
+        if (!PackageManagerServiceUtils.isRootOrShell(callerUid)) {
+            throw new SecurityException("Not allowed to add developer verification experiment");
+        }
+
+        final int userId = UserHandle.getUserId(callerUid);
+        synchronized (mDeveloperVerificationPolicyPerUser) {
+            final int systemPolicy = mDeveloperVerificationPolicyPerUser.get(userId,
+                    DEFAULT_VERIFICATION_POLICY);
+            if (verificationPolicy < systemPolicy) {
+                throw new IllegalArgumentException("Cannot override developer verification policy "
+                        + "to a less strict one: " + verificationPolicy + " < " + systemPolicy);
+            }
+        }
+
         List<Integer> resultsList = new ArrayList<>(results.length);
         for (int i = 0; i < results.length; i++) {
             resultsList.add(results[i]);
         }
         mDeveloperVerifierController.addExperiment(packageName, verificationPolicy, resultsList);
+    }
+
+    @Override
+    public void clearDeveloperVerificationExperiment(String packageName) {
+        final int callerUid = Binder.getCallingUid();
+        if (!PackageManagerServiceUtils.isRootOrShell(callerUid)) {
+            throw new SecurityException("Not allowed to clear developer verification experiment");
+        }
+        mDeveloperVerifierController.clearExperiment(packageName);
     }
 
     void onUserAdded(int userId) {
@@ -2170,13 +2219,40 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
         }
     }
 
+    @GuardedBy("mSessions")
+    private void checkSessionQuotaLocked(int installerUid) {
+        final int activeCount = getSessionCount(mSessions, installerUid);
+        if (mContext.checkPermission(Manifest.permission.INSTALL_PACKAGES, -1, installerUid)
+                == PackageManager.PERMISSION_GRANTED) {
+            if (activeCount >= MAX_ACTIVE_SESSIONS_WITH_PERMISSION) {
+                throw new IllegalStateException(
+                        "Too many active sessions for UID " + installerUid);
+            }
+        } else if (activeCount >= MAX_ACTIVE_SESSIONS_NO_PERMISSION) {
+            throw new IllegalStateException(
+                    "Too many active sessions for UID " + installerUid);
+        }
+        final int historicalCount = mHistoricalSessionsByInstaller.get(installerUid);
+        if (historicalCount >= MAX_HISTORICAL_SESSIONS) {
+            throw new IllegalStateException(
+                    "Too many historical sessions for UID " + installerUid);
+        }
+    }
+
     private static int getSessionCount(SparseArray<PackageInstallerSession> sessions,
             int installerUid) {
         int count = 0;
         final int size = sessions.size();
         for (int i = 0; i < size; i++) {
             final PackageInstallerSession session = sessions.valueAt(i);
-            if (session.getInstallerUid() == installerUid) {
+            if (session.isStagedAndInTerminalState()) {
+                // No need to count sessions that are staged and in terminal state because they
+                // can't be abandoned and they will be cleared in the next reboot.
+                continue;
+            }
+            // Check both current and original installer UID to prevent quota bypass via transfer
+            if (session.getInstallerUid() == installerUid
+                    || session.getOriginalInstallerUid() == installerUid) {
                 count++;
             }
         }
@@ -2574,6 +2650,15 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public class InternalCallback {
+        /**
+         * Check if the given UID has exceeded its session quota.
+         */
+        public void checkSessionQuota(int installerUid) {
+            synchronized (mSessions) {
+                PackageInstallerService.this.checkSessionQuotaLocked(installerUid);
+            }
+        }
+
         public void onSessionBadgingChanged(PackageInstallerSession session) {
             mCallbacks.notifySessionBadgingChanged(session.sessionId, session.userId);
             mSettingsWriteRequest.schedule();
@@ -2634,7 +2719,7 @@ public class PackageInstallerService extends IPackageInstaller.Stub implements
                             }
                         }
 
-                        if (Flags.sdkDependencyInstaller()) {
+                        if (!Flags.sdkDependencyInstallerDeprecation()) {
                             mInstallDependencyHelper.notifySessionComplete(session.sessionId);
                         }
 

@@ -53,16 +53,19 @@ public class JankDataProcessorTest {
     private static String sActivityName;
     private static ActivityScenario<EmptyActivity> sEmptyActivityActivityScenario;
     private static final int APP_ID = 25;
+    private static final int VIEW_LAYER_ID = 1;
 
     @BeforeClass
     public static void classSetup() {
         sEmptyActivityActivityScenario = ActivityScenario.launch(EmptyActivity.class);
         sActivityName = sEmptyActivityActivityScenario.toString();
+        JankUtils.forceEnableJankTrackingConfig();
     }
 
     @AfterClass
     public static void classTearDown() {
         sEmptyActivityActivityScenario.close();
+        JankUtils.resetJankTrackingConfigDefaults();
     }
 
     @Rule
@@ -72,7 +75,7 @@ public class JankDataProcessorTest {
     @UiThreadTest
     public void setup() {
         mChoreographer = Choreographer.getInstance();
-        mStateTracker = new StateTracker(mChoreographer);
+        mStateTracker = new StateTracker(mChoreographer, VIEW_LAYER_ID);
         mJankDataProcessor = new JankDataProcessor(mStateTracker);
     }
 
@@ -315,13 +318,18 @@ public class JankDataProcessorTest {
         ArrayList<SurfaceControl.JankData> mockData = new ArrayList<>();
 
         for (int i = 0; i < 10; i++) {
-            mockData.add(new SurfaceControl.JankData(
-                    /*frameVsyncId*/25 + i,
-                    SurfaceControl.JankData.JANK_NONE,
-                    NANOS_PER_MS * ((long) i),
-                    NANOS_PER_MS * ((long) i),
-                    NANOS_PER_MS * ((long) i)));
-
+            mockData.add(
+                    new SurfaceControl.JankData(
+                            /*frameVsyncId*/ 25 + i,
+                            SurfaceControl.JankData.JANK_NONE,
+                            SurfaceControl.JankData.JANK_NONE,
+                            NANOS_PER_MS * ((long) i),
+                            NANOS_PER_MS * ((long) i),
+                            NANOS_PER_MS * ((long) i),
+                            /*delay*/ 0,
+                            /*actualPresentDelta*/
+                            NANOS_PER_MS * ((long) i),
+                            /*score*/ 0.0));
         }
 
         return mockData;
@@ -334,13 +342,18 @@ public class JankDataProcessorTest {
         ArrayList<SurfaceControl.JankData> mockData = new ArrayList<>();
 
         for (int i = 0; i < 10; i++) {
-            mockData.add(new SurfaceControl.JankData(
-                    /*frameVsyncId*/i,
-                    SurfaceControl.JankData.JANK_NONE,
-                    NANOS_PER_MS * ((long) i),
-                    NANOS_PER_MS * ((long) i),
-                    NANOS_PER_MS * ((long) i)));
-
+            mockData.add(
+                    new SurfaceControl.JankData(
+                            /*frameVsyncId*/ i,
+                            SurfaceControl.JankData.JANK_NONE,
+                            SurfaceControl.JankData.JANK_NONE,
+                            NANOS_PER_MS * ((long) i),
+                            NANOS_PER_MS * ((long) i),
+                            NANOS_PER_MS * ((long) i),
+                            /*delay*/ 0,
+                            /*actualPresentDelta*/
+                            NANOS_PER_MS * ((long) i),
+                            /*score*/ 0.0));
         }
 
         return mockData;

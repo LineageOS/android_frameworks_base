@@ -25,18 +25,16 @@ import android.telephony.TelephonyManager.DATA_ACTIVITY_OUT
 import com.android.settingslib.SignalIcon.MobileIconGroup
 import com.android.settingslib.mobile.TelephonyIcons
 import com.android.systemui.KairosActivatable
-import com.android.systemui.KairosBuilder
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.demomode.DemoMode.COMMAND_NETWORK
 import com.android.systemui.demomode.DemoModeController
 import com.android.systemui.kairos.Events
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.util.nameTag
-import com.android.systemui.kairosBuilder
 import com.android.systemui.statusbar.pipeline.mobile.StatusBarMobileIconKairos
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.demo.model.FakeNetworkEventModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.demo.model.FakeNetworkEventModel.Mobile
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.demo.model.FakeNetworkEventModel.MobileDisabled
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 import dagger.Binds
 import dagger.Provides
 import dagger.multibindings.ElementsIntoSet
@@ -49,17 +47,15 @@ import kotlinx.coroutines.flow.map
  * Data source that can map from demo mode commands to inputs into the
  * [DemoMobileConnectionsRepositoryKairos]
  */
-@ExperimentalKairosApi
 interface DemoModeMobileConnectionDataSourceKairos {
     val mobileEvents: Events<FakeNetworkEventModel?>
 }
 
-@ExperimentalKairosApi
 @SysUISingleton
 class DemoModeMobileConnectionDataSourceKairosImpl
 @Inject
 constructor(demoModeController: DemoModeController) :
-    KairosBuilder by kairosBuilder(), DemoModeMobileConnectionDataSourceKairos {
+    BaseKairosActivatableWithBuilder(), DemoModeMobileConnectionDataSourceKairos {
     private val demoCommandStream: Flow<Bundle> =
         demoModeController.demoFlowForCommand(COMMAND_NETWORK)
 
@@ -67,11 +63,12 @@ constructor(demoModeController: DemoModeController) :
     // commands work and it's a little silly
     private val _mobileCommands: Flow<FakeNetworkEventModel?> =
         demoCommandStream.map { args -> args.toMobileEvent() }
-    override val mobileEvents: Events<FakeNetworkEventModel?> = buildEvents {
-        _mobileCommands.toEvents(
-            nameTag("DemoModeMobileConnectionDataSourceKairosImpl.mobileEvents")
-        )
-    }
+    override val mobileEvents: Events<FakeNetworkEventModel?> =
+        builder.buildEvents {
+            _mobileCommands.toEvents(
+                nameTag("DemoModeMobileConnectionDataSourceKairosImpl.mobileEvents")
+            )
+        }
 
     private fun Bundle.toMobileEvent(): FakeNetworkEventModel? {
         val mobile = getString("mobile") ?: return null

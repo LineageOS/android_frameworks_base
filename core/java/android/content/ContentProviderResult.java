@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.Uri;
@@ -54,7 +55,7 @@ public class ContentProviderResult implements Parcelable {
         this(null, null, null, exception);
     }
 
-    /** {@hide} */
+    @Hide
     public ContentProviderResult(Uri uri, Integer count, Bundle extras, Throwable exception) {
         this.uri = uri;
         this.count = count;
@@ -85,7 +86,7 @@ public class ContentProviderResult implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public ContentProviderResult(ContentProviderResult cpr, int userId) {
         uri = ContentProvider.maybeAddUserId(cpr.uri, userId);
         count = cpr.count;

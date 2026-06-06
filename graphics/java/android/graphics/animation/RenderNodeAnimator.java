@@ -19,21 +19,21 @@ package android.graphics.animation;
 import android.animation.Animator;
 import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
+import android.annotation.Hide;
 import android.graphics.CanvasProperty;
 import android.graphics.Paint;
 import android.graphics.RecordingCanvas;
 import android.graphics.RenderNode;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.TimeUtils;
 import android.view.Choreographer;
 
 import com.android.internal.util.VirtualRefBasePtr;
 
 import java.util.ArrayList;
 
-/**
- * @hide
- */
+@Hide
 public class RenderNodeAnimator extends Animator {
     // Keep in sync with enum RenderProperty in Animator.h
     public static final int TRANSLATION_X = 0;
@@ -267,7 +267,7 @@ public class RenderNodeAnimator extends Animator {
         throw new UnsupportedOperationException();
     }
 
-    /** @hide */
+    @Hide
     public void setViewListener(ViewListener listener) {
         mViewListener = listener;
     }
@@ -421,7 +421,7 @@ public class RenderNodeAnimator extends Animator {
     private static ThreadLocal<DelayedAnimationHelper> sAnimationHelper =
             new ThreadLocal<DelayedAnimationHelper>();
 
-    private static class DelayedAnimationHelper implements Runnable {
+    private static class DelayedAnimationHelper implements Choreographer.VsyncCallback {
 
         private ArrayList<RenderNodeAnimator> mDelayedAnims = new ArrayList<RenderNodeAnimator>();
         private final Choreographer mChoreographer;
@@ -443,13 +443,13 @@ public class RenderNodeAnimator extends Animator {
         private void scheduleCallback() {
             if (!mCallbackScheduled) {
                 mCallbackScheduled = true;
-                mChoreographer.postCallback(Choreographer.CALLBACK_ANIMATION, this, null);
+                mChoreographer.postVsyncCallback(this);
             }
         }
 
         @Override
-        public void run() {
-            long frameTimeMs = mChoreographer.getFrameTime();
+        public void onVsync(Choreographer.FrameData frameData) {
+            long frameTimeMs = frameData.getFrameTimeNanos() / TimeUtils.NANOS_PER_MS;
             mCallbackScheduled = false;
 
             int end = 0;

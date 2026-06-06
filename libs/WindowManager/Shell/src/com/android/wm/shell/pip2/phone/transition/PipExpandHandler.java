@@ -18,6 +18,7 @@ package com.android.wm.shell.pip2.phone.transition;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+import static android.view.Display.INVALID_DISPLAY;
 import static android.view.Surface.ROTATION_0;
 import static android.view.Surface.ROTATION_270;
 import static android.view.Surface.ROTATION_90;
@@ -33,6 +34,7 @@ import static com.android.wm.shell.transition.Transitions.TRANSIT_EXIT_PIP_TO_SP
 import android.animation.ValueAnimator;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityManager;
 import android.app.PictureInPictureParams;
 import android.content.Context;
 import android.graphics.Rect;
@@ -46,21 +48,31 @@ import android.window.WindowContainerTransaction;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
+import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.pip.PipBoundsAlgorithm;
 import com.android.wm.shell.common.pip.PipBoundsState;
 import com.android.wm.shell.common.pip.PipDesktopState;
 import com.android.wm.shell.common.pip.PipDisplayLayoutState;
+import com.android.wm.shell.desktopmode.RunOnTransitStart;
+import com.android.wm.shell.desktopmode.desktoptaskshandlers.DesktopTasksTransitionHandler;
 import com.android.wm.shell.pip2.PipSurfaceTransactionHelper;
+import com.android.wm.shell.pip2.animation.PipAlphaAnimator;
+import com.android.wm.shell.pip2.animation.PipAnimator;
 import com.android.wm.shell.pip2.animation.PipExpandAnimator;
 import com.android.wm.shell.pip2.phone.PipInteractionHandler;
+import com.android.wm.shell.pip2.phone.PipScheduler;
 import com.android.wm.shell.pip2.phone.PipTransitionState;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
+import com.android.wm.shell.shared.TransitionUtil;
 import com.android.wm.shell.splitscreen.SplitScreenController;
 import com.android.wm.shell.transition.Transitions;
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTarget;
+import com.android.wm.shell.windowdecor.TaskLayerPropertyHandoverTargetById;
 
 import java.util.Optional;
 
-public class PipExpandHandler implements Transitions.TransitionHandler {
+public class PipExpandHandler implements Transitions.TransitionHandler,
+        PipDisplayLayoutState.DisplayIdListener {
     private Context mContext;
     private final PipBoundsState mPipBoundsState;
     private final PipBoundsAlgorithm mPipBoundsAlgorithm;
@@ -68,14 +80,24 @@ public class PipExpandHandler implements Transitions.TransitionHandler {
     private final PipDisplayLayoutState mPipDisplayLayoutState;
     private final PipDesktopState mPipDesktopState;
     private final PipInteractionHandler mPipInteractionHandler;
+    private final PipScheduler mPipScheduler;
     private final Optional<SplitScreenController> mSplitScreenControllerOptional;
+    private final DisplayController mDisplayController;
+    private final DesktopTasksTransitionHandler mDesktopTasksTransitionHandler;
 
     @Nullable
     private Transitions.TransitionFinishCallback mFinishCallback;
     @Nullable
     private ValueAnimator mTransitionAnimator;
 
+    //
+    // Transition caches
+    //
+    @Nullable
+    @VisibleForTesting IBinder mExitViaExpandTransition;
+
     private PipExpandAnimatorSupplier mPipExpandAnimatorSupplier;
+    private PipExpandAlphaAnimatorSupplier mPipExpandAlphaAnimatorSupplier;
     private final @NonNull PipSurfaceTransactionHelper mSurfaceTransactionHelper;
 
     public PipExpandHandler(Context context,
@@ -86,7 +108,10 @@ public class PipExpandHandler implements Transitions.TransitionHandler {
             PipDisplayLayoutState pipDisplayLayoutState,
             PipDesktopState pipDesktopState,
             PipInteractionHandler pipInteractionHandler,
-            Optional<SplitScreenController> splitScreenControllerOptional) {
+            PipScheduler pipScheduler,
+            Optional<SplitScreenController> splitScreenControllerOptional,
+            DisplayController displayController,
+            DesktopTasksTransitionHandler desktopTasksTransitionHandler) {
         mContext = context;
         mPipBoundsState = pipBoundsState;
         mPipBoundsAlgorithm = pipBoundsAlgorithm;
@@ -94,13 +119,18 @@ public class PipExpandHandler implements Transitions.TransitionHandler {
         mPipDisplayLayoutState = pipDisplayLayoutState;
         mPipDesktopState = pipDesktopState;
         mPipInteractionHandler = pipInteractionHandler;
+        mPipScheduler = pipScheduler;
         mSplitScreenControllerOptional = splitScreenControllerOptional;
         mSurfaceTransactionHelper = pipSurfaceTransactionHelper;
+        mDisplayController = displayController;
+        mDesktopTasksTransitionHandler = desktopTasksTransitionHandler;
 
         mPipExpandAnimatorSupplier = PipExpandAnimator::new;
+        mPipExpandAlphaAnimatorSupplier = PipAlphaAnimator::new;
     }
 
     /** Called by [PipTransition#onDisplayIdChanged] when the display id changes. */
+    @Override
     public void onDisplayIdChanged(Context context) {
         mContext = context;
     }
@@ -108,8 +138,38 @@ public class PipExpandHandler implements Transitions.TransitionHandler {
     @Override
     public WindowContainerTransaction handleRequest(@NonNull IBinder transition,
             @NonNull TransitionRequestInfo request) {
-        // All Exit-via-Expand from PiP transitions are Shell initiated.
+        ActivityManager.RunningTaskInfo taskInfo = request.getTriggerTask();
+        if (taskInfo == null) {
+            return null;
+        }
+
+        // Launching the task while it's in PiP on another display
+        if (isLaunchingPipActivityFromDifferentDisplay(request, taskInfo)) {
+            mExitViaExpandTransition = transition;
+            final WindowContainerTransaction wct = mPipScheduler.getExitPipViaExpandTransaction();
+            RunOnTransitStart desktopPipRunnable = mPipScheduler.augmentExitViaExpandWCT(wct,
+                    taskInfo.displayId);
+            if (desktopPipRunnable != null) {
+                desktopPipRunnable.invoke(transition);
+            }
+
+            return wct;
+        }
         return null;
+    }
+
+    /** Whether the task that's currently in PiP is being launched on another display. */
+    private boolean isLaunchingPipActivityFromDifferentDisplay(
+            @NonNull TransitionRequestInfo request, ActivityManager.RunningTaskInfo taskInfo) {
+        if (mPipTransitionState.getPipTaskInfo() == null) {
+            return false;
+        }
+
+        return TransitionUtil.isOpeningType(request.getType())
+                && mPipTransitionState.getPipTaskInfo().taskId == taskInfo.taskId
+                && mPipTransitionState.getPipTaskInfo().topActivity != null
+                && mPipTransitionState.getPipTaskInfo().topActivity.equals(taskInfo.topActivity)
+                && taskInfo.displayId != mPipDisplayLayoutState.getDisplayId();
     }
 
     @Override
@@ -125,6 +185,11 @@ public class PipExpandHandler implements Transitions.TransitionHandler {
             case TRANSIT_EXIT_PIP_TO_SPLIT:
                 return startExpandToSplitAnimation(info, startTransaction, finishTransaction,
                         finishCallback);
+        }
+
+        if (transition == mExitViaExpandTransition) {
+            mExitViaExpandTransition = null;
+            return startExpandAnimation(info, startTransaction, finishTransaction, finishCallback);
         }
         return false;
     }
@@ -216,10 +281,26 @@ public class PipExpandHandler implements Transitions.TransitionHandler {
             // Update PiP target change in place to prepare for fixed rotation;
             handleExpandFixedRotation(pipChange, delta);
         }
-        PipExpandAnimator animator = mPipExpandAnimatorSupplier.get(mContext,
+        final boolean isDifferentDisplay = pipChange.getEndDisplayId() != INVALID_DISPLAY
+                && pipChange.getStartDisplayId() != pipChange.getEndDisplayId();
+        final PipAnimator animator = isDifferentDisplay ? mPipExpandAlphaAnimatorSupplier.get(
+                mContext,
+                mSurfaceTransactionHelper, pipLeash,
+                startTransaction, finishTransaction, PipAlphaAnimator.FADE_IN) :
+                mPipExpandAnimatorSupplier.get(mContext,
                 mSurfaceTransactionHelper, pipLeash,
                 startTransaction, finishTransaction, endBounds, startBounds, endBounds,
-                sourceRectHint, delta, mPipDesktopState.isPipInDesktopMode());
+                sourceRectHint, delta, getHandoverTarget(pipChange, parentBeforePip),
+                mPipDesktopState.isPipInDesktopMode());
+        // For different displays, let's do alpha animation instead since trying to animate expand
+        // across displays is very jarring.
+        if (isDifferentDisplay) {
+            final Rect destinationBounds = pipChange.getEndAbsBounds();
+            startTransaction.setWindowCrop(pipLeash,
+                    destinationBounds.width(), destinationBounds.height());
+            startTransaction.setPosition(pipLeash, destinationBounds.left, destinationBounds.top);
+            finishTransaction.setPosition(pipLeash, destinationBounds.left, destinationBounds.top);
+        }
         animator.setAnimationStartCallback(() -> {
             mPipInteractionHandler.begin(pipLeash, PipInteractionHandler.INTERACTION_EXIT_PIP);
 
@@ -236,8 +317,8 @@ public class PipExpandHandler implements Transitions.TransitionHandler {
                 finishTransaction.setCrop(pipLeash, null);
             }
             if (parentBeforePip != null) {
-                setupMultiActivityAnimationFinalState(finishTransaction, finalPipChange, pipLeash,
-                        parentBeforePip);
+                setupMultiActivityAnimationFinalState(finishTransaction, finalPipChange,
+                        pipLeash, parentBeforePip);
             }
             finishTransition();
             mPipInteractionHandler.end();
@@ -336,6 +417,7 @@ public class PipExpandHandler implements Transitions.TransitionHandler {
                 mSurfaceTransactionHelper, pipLeash,
                 startTransaction, finishTransaction, endBounds, startBounds, endBounds,
                 null /* srcRectHint */, ROTATION_0 /* delta */,
+                getHandoverTarget(pipChange, parentBeforePip),
                 mPipDesktopState.isPipInDesktopMode());
 
 
@@ -442,6 +524,24 @@ public class PipExpandHandler implements Transitions.TransitionHandler {
         mTransitionAnimator.start();
     }
 
+    private @Nullable TaskLayerPropertyHandoverTarget getHandoverTarget(
+            TransitionInfo.Change pipChange, TransitionInfo.Change parentBeforePip) {
+        final TaskLayerPropertyHandoverTargetById handoverTargetById =
+                mDesktopTasksTransitionHandler.getTaskLayerPropertyHandoverTargetById();
+        if (handoverTargetById == null) {
+            return null;
+        }
+        final ActivityManager.RunningTaskInfo targetTaskInfo;
+        if (pipChange.getTaskInfo() != null) {
+            targetTaskInfo = pipChange.getTaskInfo();
+        } else if (parentBeforePip != null && parentBeforePip.getTaskInfo() != null) {
+            targetTaskInfo = parentBeforePip.getTaskInfo();
+        } else {
+            return null;
+        }
+        return handoverTargetById.getTarget(targetTaskInfo.taskId);
+    }
+
     @VisibleForTesting
     interface PipExpandAnimatorSupplier {
         PipExpandAnimator get(Context context,
@@ -454,11 +554,26 @@ public class PipExpandHandler implements Transitions.TransitionHandler {
                 @NonNull Rect endBounds,
                 @Nullable Rect sourceRectHint,
                 @Surface.Rotation int rotation,
+                @Nullable TaskLayerPropertyHandoverTarget desktopModePropertyHandoverTarget,
                 Boolean isPipInDesktopMode);
     }
 
     @VisibleForTesting
     void setPipExpandAnimatorSupplier(@NonNull PipExpandAnimatorSupplier supplier) {
         mPipExpandAnimatorSupplier = supplier;
+    }
+
+    interface PipExpandAlphaAnimatorSupplier {
+        PipAlphaAnimator get(Context context,
+                @NonNull PipSurfaceTransactionHelper pipSurfaceTransactionHelper,
+                SurfaceControl leash,
+                SurfaceControl.Transaction startTransaction,
+                SurfaceControl.Transaction finishTransaction,
+                @PipAlphaAnimator.Fade int direction);
+    }
+
+    @VisibleForTesting
+    void setPipExpandAlphaAnimatorSupplier(@NonNull PipExpandAlphaAnimatorSupplier supplier) {
+        mPipExpandAlphaAnimatorSupplier = supplier;
     }
 }

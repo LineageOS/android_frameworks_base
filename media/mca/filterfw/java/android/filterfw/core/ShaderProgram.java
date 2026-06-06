@@ -17,13 +17,12 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.filterfw.geometry.Quad;
 import android.opengl.GLES20;
 
-/**
- * @hide
- */
+@Hide
 public class ShaderProgram extends Program {
 
     private int shaderProgramId;

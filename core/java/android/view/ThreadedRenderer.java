@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -61,10 +62,10 @@ import java.util.ArrayList;
  * be managed by both threads. EGLSurface creation & deletion should ideally be
  * done on the UI thread and not the RenderThread to avoid stalling the
  * RenderThread with surface buffer allocation.
- *
- * @hide
  */
+@Hide
 public final class ThreadedRenderer extends HardwareRenderer {
+
     /**
      * System property used to enable or disable threaded rendering profiling.
      * The default value of this property is assumed to be false.
@@ -79,17 +80,15 @@ public final class ThreadedRenderer extends HardwareRenderer {
      * "false", to disable profiling
      *
      * @see #PROFILE_PROPERTY_VISUALIZE_BARS
-     *
-     * @hide
      */
+    @Hide
     public static final String PROFILE_PROPERTY = "debug.hwui.profile";
 
     /**
      * Value for {@link #PROFILE_PROPERTY}. When the property is set to this
      * value, profiling data will be visualized on screen as a bar chart.
-     *
-     * @hide
      */
+    @Hide
     public static final String PROFILE_PROPERTY_VISUALIZE_BARS = "visual_bars";
 
     /**
@@ -121,9 +120,8 @@ public final class ThreadedRenderer extends HardwareRenderer {
      * Possible values:
      * "true", to enable dirty regions debugging
      * "false", to disable dirty regions debugging
-     *
-     * @hide
      */
+    @Hide
     public static final String DEBUG_DIRTY_REGIONS_PROPERTY = "debug.hwui.show_dirty_regions";
 
     /**
@@ -132,9 +130,8 @@ public final class ThreadedRenderer extends HardwareRenderer {
      * Possible values:
      * "true", to enable hardware layers updates debugging
      * "false", to disable hardware layers updates debugging
-     *
-     * @hide
      */
+    @Hide
     public static final String DEBUG_SHOW_LAYERS_UPDATES_PROPERTY =
             "debug.hwui.show_layers_updates";
 
@@ -145,17 +142,15 @@ public final class ThreadedRenderer extends HardwareRenderer {
      * "false", to disable overdraw debugging
      * "show", to show overdraw areas on screen
      * "count", to display an overdraw counter
-     *
-     * @hide
      */
+    @Hide
     public static final String DEBUG_OVERDRAW_PROPERTY = "debug.hwui.overdraw";
 
     /**
      * Value for {@link #DEBUG_OVERDRAW_PROPERTY}. When the property is set to this
      * value, overdraw will be shown on screen by coloring pixels.
-     *
-     * @hide
      */
+    @Hide
     public static final String OVERDRAW_PROPERTY_SHOW = "show";
 
     /**
@@ -165,9 +160,8 @@ public final class ThreadedRenderer extends HardwareRenderer {
      * "hide", to disable this debug mode
      * "highlight", highlight drawing commands tested against a non-rectangular clip
      * "stencil", renders the clip region on screen when set
-     *
-     * @hide
      */
+    @Hide
     public static final String DEBUG_SHOW_NON_RECTANGULAR_CLIP_PROPERTY =
             "debug.hwui.show_non_rect_clip";
 
@@ -176,16 +170,14 @@ public final class ThreadedRenderer extends HardwareRenderer {
      *
      * Sets a positive integer as a divisor. 1 (the default value) menas the full FPS, and 2
      * means half the full FPS.
-     *
-     *
-     * @hide
      */
+    @Hide
     public static final String DEBUG_FPS_DIVISOR = "debug.hwui.fps_divisor";
 
     /**
      * Forces smart-dark to be always on.
-     * @hide
      */
+    @Hide
     public static final String DEBUG_FORCE_DARK = "debug.hwui.force_dark";
 
     public static int EGL_CONTEXT_PRIORITY_REALTIME_NV = 0x3357;
@@ -195,9 +187,8 @@ public final class ThreadedRenderer extends HardwareRenderer {
 
     /**
      * Further threaded renderer disabling for the system process.
-     *
-     * @hide
      */
+    @Hide
     public static boolean sRendererEnabled = true;
 
     /**
@@ -233,7 +224,11 @@ public final class ThreadedRenderer extends HardwareRenderer {
      * @return A threaded renderer backed by OpenGL.
      */
     public static ThreadedRenderer create(Context context, boolean translucent, String name) {
-        return new ThreadedRenderer(context, translucent, name);
+        return new ThreadedRenderer(context, translucent, name, false);
+    }
+
+   public static ThreadedRenderer create(Context context, boolean translucent, String name, boolean useIpcRendering) {
+       return new ThreadedRenderer(context, translucent, name, useIpcRendering);
     }
 
     private static final String[] VISUALIZERS = {
@@ -280,10 +275,9 @@ public final class ThreadedRenderer extends HardwareRenderer {
         private BLASTBufferQueue mBLASTBufferQueue;
         private SurfaceControl mSurfaceControl;
 
-        public boolean setSurfaceControlOpaque(boolean opaque) {
+        public boolean getSurfaceControlOpacity(boolean opaque) {
             synchronized (this) {
                 if (mHasWebViewOverlays) return false;
-                mTransaction.setOpaque(mSurfaceControl, opaque).apply();
             }
             return opaque;
         }
@@ -296,7 +290,7 @@ public final class ThreadedRenderer extends HardwareRenderer {
             synchronized (this) {
                 mSurfaceControl = surfaceControl;
                 if (mSurfaceControl != null && mHasWebViewOverlays) {
-                    mTransaction.setOpaque(surfaceControl, false).apply();
+                    mTransaction.setOpaque(mSurfaceControl, false).apply();
                 }
             }
         }
@@ -338,7 +332,11 @@ public final class ThreadedRenderer extends HardwareRenderer {
     private ArrayList<FrameDrawingCallback> mNextRtFrameCallbacks;
 
     ThreadedRenderer(Context context, boolean translucent, String name) {
-        super();
+        this(context, translucent, name, false);
+    }
+
+    ThreadedRenderer(Context context, boolean translucent, String name, boolean useIpcRendering) {
+        super(useIpcRendering);
         setName(name);
         setOpaque(!translucent);
 
@@ -355,7 +353,7 @@ public final class ThreadedRenderer extends HardwareRenderer {
     @Override
     public void destroy() {
         mInitialized = false;
-        updateEnabledState(null);
+        setEnabled(false);
         super.destroy();
     }
 
@@ -395,14 +393,6 @@ public final class ThreadedRenderer extends HardwareRenderer {
         mRequested = requested;
     }
 
-    private void updateEnabledState(Surface surface) {
-        if (surface == null || !surface.isValid()) {
-            setEnabled(false);
-        } else {
-            setEnabled(mInitialized);
-        }
-    }
-
     /**
      * Initializes the threaded renderer for the specified surface.
      *
@@ -413,7 +403,7 @@ public final class ThreadedRenderer extends HardwareRenderer {
     boolean initialize(Surface surface) throws OutOfResourcesException {
         boolean status = !mInitialized;
         mInitialized = true;
-        updateEnabledState(surface);
+        setEnabled(true);
         setSurface(surface);
         return status;
     }
@@ -454,7 +444,7 @@ public final class ThreadedRenderer extends HardwareRenderer {
      * @param surface The surface to render
      */
     void updateSurface(Surface surface) throws OutOfResourcesException {
-        updateEnabledState(surface);
+        setEnabled(mInitialized);
         setSurface(surface);
     }
 
@@ -545,21 +535,17 @@ public final class ThreadedRenderer extends HardwareRenderer {
         setLightCenter(attachInfo);
     }
 
-    RectF getRoundedClipBounds() {
-        return new RectF(-mInsetLeft, -mInsetTop, mSurfaceWidth, mSurfaceHeight);
-    }
-
-    void setCornerRadius(CornerRadii radii) {
+    RectF setCornerRadius(CornerRadii radii) {
+        mCornerRadii = radii;
         if (radii == null || radii.isEmpty()) {
             mRootNode.setClipToOutline(false);
-            return;
+            return new RectF(0, 0, 0, 0);
         }
-        mCornerRadii = radii;
         if (mOutline == null) {
             mOutline = new Outline();
         }
         Path path = new Path();
-        RectF rect = new RectF(-mInsetLeft, -mInsetTop, mSurfaceWidth, mSurfaceHeight);
+        RectF rect = new RectF(0, 0, mSurfaceWidth, mSurfaceHeight);
         float[] cwRadii = {mCornerRadii.topLeft, mCornerRadii.topLeft,
                 mCornerRadii.topRight, mCornerRadii.topRight,
                 mCornerRadii.bottomRight, mCornerRadii.bottomRight,
@@ -568,26 +554,29 @@ public final class ThreadedRenderer extends HardwareRenderer {
         mOutline.setPath(path);
         mRootNode.setOutline(mOutline);
         mRootNode.setClipToOutline(true);
+
+         // If the surface has corner radii, it can't be opaque.
+        setOpaque(false);
+        return rect;
     }
 
     /**
      * Whether or not the renderer owns the SurfaceControl's opacity. If true, use
-     * {@link #setSurfaceControlOpaque(boolean)} to update the opacity
+     * {@link #getSurfaceControlOpacity(boolean)} to update the opacity
      */
     public boolean rendererOwnsSurfaceControlOpacity() {
         return mWebViewOverlayProvider.mSurfaceControl != null;
     }
 
     /**
-     * Sets the SurfaceControl's opacity that this HardwareRenderer is rendering onto. The renderer
+     * Gets the SurfaceControl's opacity that this HardwareRenderer is rendering onto. The renderer
      * may opt to override the opacity, and will return the value that is ultimately set
      *
      * @return true if the surface is opaque, false otherwise
-     *
-     * @hide
      */
-    public boolean setSurfaceControlOpaque(boolean opaque) {
-        return mWebViewOverlayProvider.setSurfaceControlOpaque(opaque);
+    @Hide
+    public boolean getSurfaceControlOpacity(boolean opaque) {
+        return mWebViewOverlayProvider.getSurfaceControlOpacity(opaque);
     }
 
     private void updateWebViewOverlayCallbacks() {
@@ -692,7 +681,7 @@ public final class ThreadedRenderer extends HardwareRenderer {
         return flags;
     }
 
-    /** @hide */
+    @Hide
     public static void handleDumpGfxInfo(FileDescriptor fd, String[] args) {
         dumpGlobalProfileInfo(fd, dumpArgsToFlags(args));
         WindowManagerGlobal.getInstance().dumpGfxInfo(fd, args);
@@ -867,9 +856,8 @@ public final class ThreadedRenderer extends HardwareRenderer {
     /**
      * Basic synchronous renderer. Currently only used to render the Magnifier, so use with care.
      * TODO: deduplicate against ThreadedRenderer.
-     *
-     * @hide
      */
+    @Hide
     public static class SimpleRenderer extends HardwareRenderer {
         private final float mLightY, mLightZ, mLightRadius;
 

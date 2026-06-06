@@ -41,13 +41,13 @@
     <string name="title_uninstall_updates_system_app" msgid="4827243291196043359">"要解除安裝應用程式更新嗎？"</string>
     <string name="title_uninstall_updates_system_app_all_users" msgid="5720572619103268328">"要為所有使用者解除安裝應用程式更新嗎？"</string>
     <string name="title_uninstall_all_users" msgid="2008934480150627653">"要為所有使用者解除安裝此應用程式嗎？"</string>
-    <string name="title_uninstall_other_user" msgid="7739452181899248303">"要為使用者「<xliff:g id="USER_NAME">%1$s</xliff:g>」解除安裝此應用程式嗎？"</string>
+    <string name="title_uninstall_other_user" msgid="2271467467800640363">"要為使用者「<xliff:g id="USER_NAME">%1$s</xliff:g>」解除安裝此應用程式嗎？"</string>
     <string name="title_uninstall_app_not_found" msgid="501803094061097579">"找不到應用程式"</string>
     <string name="title_uninstall_user_not_allowed" msgid="1555448944495159635">"無法解除安裝此應用程式"</string>
     <string name="title_uninstall_failed" msgid="4522950368147075143">"應用程式尚未解除安裝"</string>
     <string name="title_archive" msgid="2876455228073419830">"要封存此應用程式嗎？"</string>
     <string name="title_archive_all_users" msgid="5904736601499520543">"要為所有使用者封存此應用程式嗎？"</string>
-    <string name="title_archive_other_user" msgid="5996047192919423497">"要為使用者「<xliff:g id="USER_NAME">%1$s</xliff:g>」封存此應用程式嗎？"</string>
+    <string name="title_archive_other_user" msgid="6686508642274629645">"要為使用者「<xliff:g id="USER_NAME">%1$s</xliff:g>」封存此應用程式嗎？"</string>
     <string name="title_restore" msgid="8934911753892124574">"要還原此應用程式嗎？"</string>
     <string name="title_restore_error_user_action_needed" msgid="5696944142011800104">"請即行動"</string>
     <string name="title_restore_error_less_storage" msgid="1702198163928260711">"儲存空間不足"</string>
@@ -57,7 +57,7 @@
     <string name="title_restore_error_generic" msgid="3675732737839176301">"發生問題"</string>
     <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"此應用程式通常會透過&lt;b&gt;&lt;/b&gt;「<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>」接收更新。如果透過其他來源更新，平板電腦未來可能會收到任何來源的更新。應用程式功能可能會有變動。"</string>
     <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"此應用程式通常會透過&lt;b&gt;&lt;/b&gt;「<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>」接收更新。如果透過其他來源更新，電視未來可能會收到任何來源的更新。應用程式功能可能會有變動。"</string>
-    <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"此應用程式通常會透過&lt;b&gt;&lt;/b&gt;「<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>」接收更新。如果透過其他來源更新，手機未來可能會收到任何來源的更新。應用程式功能可能會有變動。"</string>
+    <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"此應用程式通常會透過&lt;b&gt;&lt;/b&gt;「<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>」接收更新。如果透過其他來源更新，手機未來可能會從任何來源接收更新。應用程式功能亦可能出現變化。"</string>
     <string name="message_external_source_blocked" product="tablet" msgid="1404860482919177902">"為安全起見，你的平板電腦目前不得安裝此來源的不明應用程式。你可以在「設定」中變更這項設定。"</string>
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"為安全起見，你的電視目前不得安裝此來源的不明應用程式。你可以在「設定」中變更這項設定。"</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"為安全起見，你的手錶目前不得安裝此來源的不明應用程式。你可以在「設定」中變更這項設定。"</string>
@@ -96,23 +96,21 @@
     <string name="message_restore_error_installer_absent" msgid="8492838251989389724">"如要還原此應用程式，你必須安裝 <xliff:g id="INSTALLER_NAME">%1$s</xliff:g>"</string>
     <string name="message_restore_error_generic" msgid="5903850636679929406">"嘗試還原此應用程式時發生問題"</string>
     <string name="message_uninstall_activity" msgid="3263352475743590167">"「<xliff:g id="ACTIVITY_NAME">%1$s</xliff:g>」屬於以下應用程式：<xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
-    <string name="cannot_install_app_blocked_summary" msgid="2712509801474290273">"&lt;p&gt;此應用程式已被封鎖。為保障裝置和資料安全，你只可安裝已驗證開發人員的應用程式。&lt;/p&gt; &lt;a href=&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
-    <string name="cannot_update_app_blocked_summary" msgid="3440450480752915265">"&lt;p&gt;此應用程式尚未更新。為保障裝置和資料安全，你只可安裝已驗證開發人員的更新。&lt;/p&gt; &lt;a href=&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
-    <!-- no translation found for cannot_install_verification_no_internet_summary (7724830883028720846) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_no_internet_summary (1204784740944424893) -->
-    <skip />
-    <string name="cannot_install_verification_unavailable_summary" msgid="2484702041510825332">"&lt;p&gt;驗證此應用程式的開發人員時發生問題。未經驗證開發人員的應用程式未必安全，因此該應用程式尚未安裝。&lt;/p&gt; &lt;a href=&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
-    <string name="cannot_update_verification_unavailable_summary" msgid="314354415455227761">"&lt;p&gt;驗證此應用程式的開發人員時發生問題。未經驗證開發人員的更新未必安全，因此該應用程式尚未更新。&lt;/p&gt; &lt;a href=&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
-    <string name="cannot_install_verification_unavailable_fail_closed_summary" msgid="757425632344179567">"&lt;p&gt;此應用程式在驗證開發人員時發生問題，因此已遭封鎖。為保障裝置和資料安全，你只可安裝已驗證開發人員的應用程式。&lt;/p&gt; &lt;a href=&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
-    <string name="cannot_update_verification_unavailable_fail_closed_summary" msgid="7020007697606511471">"&lt;p&gt;此應用程式在驗證開發人員時發生問題，因此尚未更新。為保障裝置和資料安全，你只可安裝已驗證開發人員的更新。&lt;/p&gt; &lt;a href=&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
+    <string name="cannot_install_app_blocked_summary" msgid="2082063650842897085">"&lt;p&gt;此應用程式已被封鎖。為保障裝置和資料安全，你只可安裝已驗證開發人員所提供的應用程式。&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
+    <string name="cannot_update_app_blocked_summary" msgid="7607734844900187499">"&lt;p&gt;此應用程式尚未更新。為保障裝置和資料安全，你只可安裝已驗證開發人員所提供的更新。&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_no_internet_summary" msgid="7298957699553589600">"&lt;p&gt;此應用程式尚未安裝。未經驗證開發人員所提供的應用程式未必安全。&lt;/p&gt; &lt;p&gt;驗證應用程式開發人員需要互聯網連線。請檢查連線，然後嘗試重新安裝。&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_no_internet_summary" msgid="8094414928318316598">"&lt;p&gt;此應用程式尚未更新。未經驗證開發人員所提供的更新未必安全。&lt;/p&gt; &lt;p&gt;驗證應用程式開發人員需要互聯網連線。請檢查連線，然後嘗試重新更新。&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_summary" msgid="3830073638843524892">"&lt;p&gt;驗證此應用程式的開發人員時發生問題。未經驗證開發人員所提供的更新未必安全，因此該應用程式尚未更新。&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_summary" msgid="342184955548504019">"&lt;p&gt;驗證此應用程式的開發人員時發生問題。未經驗證開發人員所提供的更新未必安全，因此該應用程式尚未更新。&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_fail_closed_summary" msgid="3552780111383069051">"&lt;p&gt;此應用程式在驗證開發人員時發生問題，因此已遭封鎖。為保障裝置和資料安全，你只可安裝已驗證開發人員所提供的應用程式。&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_fail_closed_summary" msgid="353457015429601377">"&lt;p&gt;此應用程式在驗證開發人員時發生問題，因此尚未更新。為保障裝置和資料安全，你只可安裝已驗證開發人員所提供的更新。&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;進一步瞭解開發人員驗證&lt;/a&gt;"</string>
     <string name="more_details_expanded_install_summary" msgid="3545896392881608712">"如不驗證便安裝，必須緊記未經驗證開發人員的應用程式可能會對你的裝置和資料構成威脅。"</string>
-    <string name="more_details_expanded_update_summary" msgid="2239162864839036480">"如不驗證便更新，必須緊記未經驗證開發人員的更新可能會對你的裝置和資料構成威脅。"</string>
+    <string name="more_details_expanded_update_summary" msgid="2239162864839036480">"請注意，如不驗證開發人員就更新，有關更新可能會對你的裝置和資料構成威脅。"</string>
     <string name="cannot_install_app_blocked_title" msgid="6372444121824751694">"應用程式開發人員未驗證"</string>
     <string name="cannot_install_verification_no_internet_title" msgid="2862046642298119581">"未連線至互聯網，因此無法驗證應用程式開發人員"</string>
     <string name="cannot_install_verification_unavailable_title" msgid="2038093442302309120">"無法驗證應用程式開發人員"</string>
     <string name="install_without_verifying" msgid="5359680595440741626">"不驗證便安裝"</string>
-    <string name="update_without_verifying" msgid="2841466981431484179">"不驗證便更新"</string>
+    <string name="update_without_verifying" msgid="2841466981431484179">"不驗證，直接更新"</string>
     <string name="button_install" msgid="7434013176505680162">"安裝"</string>
     <string name="button_update" msgid="3046719350226327526">"更新"</string>
     <string name="button_update_anyway" msgid="6674207037708730779">"仍要更新"</string>
@@ -129,7 +127,6 @@
     <string name="button_restore" msgid="4388317532933866637">"還原"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"解除安裝更新"</string>
     <string name="button_settings" msgid="3837571366246132287">"設定"</string>
-    <!-- no translation found for button_retry (6736082260813816198) -->
-    <skip />
+    <string name="button_retry" msgid="6736082260813816198">"再試一次"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"「<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>」複製本"</string>
 </resources>

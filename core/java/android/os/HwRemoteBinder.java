@@ -16,11 +16,12 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import libcore.util.NativeAllocationRegistry;
 
-/** @hide */
+@Hide
 public class HwRemoteBinder implements IHwBinder {
     private static final String TAG = "HwRemoteBinder";
 

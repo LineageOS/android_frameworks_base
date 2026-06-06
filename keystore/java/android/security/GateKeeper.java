@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.os.RemoteException;
@@ -25,9 +26,8 @@ import android.service.gatekeeper.IGateKeeperService;
 
 /**
  * Convenience class for accessing the gatekeeper service.
- *
- * @hide
  */
+@Hide
 public final class GateKeeper {
 
     public static final long INVALID_SECURE_USER_ID = 0;

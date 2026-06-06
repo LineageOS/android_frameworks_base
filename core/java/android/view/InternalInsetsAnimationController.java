@@ -16,19 +16,20 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 /**
  * An internal interface which provides methods that will be only used by the framework.
- * @hide
  */
+@Hide
 public interface InternalInsetsAnimationController extends WindowInsetsAnimationController {
 
     /**
      * Flags whether {@link WindowInsetsAnimationControlListener#onReady(
      * WindowInsetsAnimationController, int)} has been invoked.
-     * @hide
      */
+    @Hide
     void setReadyDispatched(boolean dispatched);
 
     /**
@@ -36,8 +37,8 @@ public interface InternalInsetsAnimationController extends WindowInsetsAnimation
      *
      * @param outState the insets state which matches the current animation progress.
      * @return {@code true} if the animation has been finished; {@code false} otherwise.
-     * @hide
      */
+    @Hide
     boolean applyChangeInsets(@Nullable InsetsState outState);
 }
 

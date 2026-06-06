@@ -15,6 +15,7 @@
  */
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -24,16 +25,16 @@ import android.os.IBinder;
 import android.os.ServiceManager;
 
 import com.android.net.module.util.PermissionUtils;
+
 /**
  * Constants and utilities for client code communicating with the network stack service.
- * @hide
  */
 @SystemApi
 public class NetworkStack {
+
     /**
      * Permission granted only to the NetworkStack APK, defined in NetworkStackStub with signature
      * protection level.
-     * @hide
      */
     @SystemApi
     public static final String PERMISSION_MAINLINE_NETWORK_STACK =
@@ -44,7 +45,6 @@ public class NetworkStack {
 
     /**
      * Get an {@link IBinder} representing the NetworkStack stable AIDL Interface, if registered.
-     * @hide
      */
     @Nullable
     @SystemApi
@@ -59,7 +59,6 @@ public class NetworkStack {
      *
      * <p>Passing a {@code null} {@code mockService} resets {@link #getService()} to normal
      * behavior.
-     * @hide
      */
     @TestApi
     public static void setServiceForTest(@Nullable IBinder mockService) {
@@ -74,12 +73,11 @@ public class NetworkStack {
      *
      * @param context {@link android.content.Context} for the process.
      *
-     * @hide
-     *
      * @deprecated Use {@link PermissionUtils#enforceNetworkStackPermission} instead.
      *
      * TODO: remove this method and let the users call to PermissionUtils directly.
      */
+    @Hide
     @Deprecated
     public static void checkNetworkStackPermission(final @NonNull Context context) {
         PermissionUtils.enforceNetworkStackPermission(context);
@@ -92,12 +90,12 @@ public class NetworkStack {
      * @param context {@link android.content.Context} for the process.
      * @param otherPermissions The set of permissions that could be the candidate permissions , or
      *                         empty string if none of other permissions needed.
-     * @hide
      *
      * @deprecated Use {@link PermissionUtils#enforceNetworkStackPermissionOr} instead.
      *
      * TODO: remove this method and let the users call to PermissionUtils directly.
      */
+    @Hide
     @Deprecated
     public static void checkNetworkStackPermissionOr(final @NonNull Context context,
             final @NonNull String... otherPermissions) {

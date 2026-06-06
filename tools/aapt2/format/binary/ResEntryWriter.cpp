@@ -24,6 +24,8 @@
 
 namespace aapt {
 
+using ::android::ResTable_flagged_map;
+
 struct less_style_entries {
   bool operator()(const Style::Entry* a, const Style::Entry* b) const {
     if (a->key.id) {
@@ -43,8 +45,9 @@ class MapFlattenVisitor : public ConstValueVisitor {
  public:
   using ConstValueVisitor::Visit;
 
-  MapFlattenVisitor(ResTable_entry_ext* out_entry, BigBuffer* buffer)
-      : out_entry_(out_entry), buffer_(buffer) {
+  MapFlattenVisitor(ResTable_entry_ext* out_entry, BigBuffer* buffer,
+                    const FlagNameReferences& flag_name_references)
+      : out_entry_(out_entry), buffer_(buffer), flag_name_references_(flag_name_references) {
   }
 
   void Visit(const Attribute* attr) override {
@@ -87,8 +90,13 @@ class MapFlattenVisitor : public ConstValueVisitor {
 
     std::sort(sorted_entries.begin(), sorted_entries.end(), less_style_entries());
 
+    bool children_use_feature_flags = out_entry_->entry.children_use_feature_flags();
     for (const Style::Entry* entry : sorted_entries) {
-      FlattenEntry(&entry->key, entry->value.get());
+      if (children_use_feature_flags) {
+        FlattenFlaggedEntry(&entry->key, entry->value.get());
+      } else {
+        FlattenEntry(&entry->key, entry->value.get());
+      }
     }
   }
 
@@ -101,9 +109,14 @@ class MapFlattenVisitor : public ConstValueVisitor {
 
   void Visit(const Array* array) override {
     const size_t count = array->elements.size();
+    bool children_use_feature_flags = out_entry_->entry.children_use_feature_flags();
     for (size_t i = 0; i < count; i++) {
       Reference key(android::ResTable_map::ATTR_MIN + i);
-      FlattenEntry(&key, array->elements[i].get());
+      if (children_use_feature_flags) {
+        FlattenFlaggedEntry(&key, array->elements[i].get());
+      } else {
+        FlattenEntry(&key, array->elements[i].get());
+      }
     }
   }
 
@@ -170,6 +183,17 @@ class MapFlattenVisitor : public ConstValueVisitor {
     CHECK(value->Flatten(&out_entry->value)) << "flatten failed";
   }
 
+  void FlattenFlag(const Item* value, ResTable_flagged_map* out_entry) {
+    if (value->GetFlag() && value->GetFlagStatus() == FlagStatus::RWFlag) {
+      auto index = flag_name_references_.at(value->GetFlag()->name).index();
+      CHECK(index < 0x8000u) << "flag indices must be < 2^15";
+      out_entry->flag_info = ResTable_flagged_map::pack_flag_info(index, value->GetFlag()->negated);
+    } else {
+      out_entry->flag_info =
+          ResTable_flagged_map::pack_flag_info(ResTable_flagged_map::NO_FLAG, false);
+    }
+  }
+
   void FlattenEntry(const Reference* key, Item* value) {
     ResTable_map* out_entry = buffer_->NextBlock<ResTable_map>();
     FlattenKey(key, out_entry);
@@ -178,9 +202,23 @@ class MapFlattenVisitor : public ConstValueVisitor {
     entry_count_++;
   }
 
+  void FlattenFlaggedEntry(const Reference* key, Item* value) {
+    ResTable_flagged_map* out_entry = buffer_->NextBlock<ResTable_flagged_map>();
+
+    ResTable_map local_map;
+    FlattenKey(key, &local_map);
+    FlattenValue(value, &local_map);
+    local_map.value.size = android::util::HostToDevice16(sizeof(local_map.value));
+
+    out_entry->map = local_map;
+    entry_count_++;
+    FlattenFlag(value, out_entry);
+  }
+
   ResTable_entry_ext* out_entry_;
   BigBuffer* buffer_;
   size_t entry_count_ = 0;
+  const FlagNameReferences& flag_name_references_;
 };
 
 template <typename T>
@@ -201,6 +239,10 @@ void WriteEntry(const FlatEntry* entry, T* out_result, bool compact = false) {
 
   if (entry->uses_readwrite_feature_flags) {
     flags |= ResTable_entry::FLAG_USES_FEATURE_FLAGS;
+  }
+
+  if (entry->children_use_feature_flags) {
+    flags |= ResTable_entry::FLAG_CHILDREN_USE_FEATURE_FLAGS;
   }
 
   if constexpr (std::is_same_v<ResTable_entry_ext, T>) {
@@ -224,14 +266,16 @@ void WriteEntry(const FlatEntry* entry, T* out_result, bool compact = false) {
   }
 }
 
-int32_t WriteMapToBuffer(const FlatEntry* map_entry, BigBuffer* buffer) {
+int32_t WriteMapToBuffer(const FlatEntry* map_entry, BigBuffer* buffer,
+                         const FlagNameReferences& flag_name_references) {
   int32_t offset = buffer->size();
   ResTable_entry_ext* out_entry = buffer->NextBlock<ResTable_entry_ext>();
   WriteEntry<ResTable_entry_ext>(map_entry, out_entry);
 
-  MapFlattenVisitor visitor(out_entry, buffer);
+  MapFlattenVisitor visitor(out_entry, buffer, flag_name_references);
   map_entry->value->Accept(&visitor);
   visitor.Finish();
+  buffer->Align4();
   return offset;
 }
 

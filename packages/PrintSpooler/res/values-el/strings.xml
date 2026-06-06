@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"Επέκταση λαβής"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Σύμπτυξη λαβής"</string>
     <string name="print_button" msgid="645164566271246268">"Εκτύπωση"</string>
+    <string name="setup_button" msgid="323390526074568450">"Ρύθμιση"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"Αποθήκευση σε PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Έγινε επέκταση των επιλογών εκτύπωσης"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Έγινε σύμπτυξη των επιλογών εκτύπωσης"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"Δυστυχώς, αυτό δεν λειτούργησε. Δοκιμάστε ξανά."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Επανάληψη"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Αυτός ο εκτυπωτής δεν είναι διαθέσιμος αυτήν τη στιγμή."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Δεν είναι δυνατή η χρήση αυτού του εκτυπωτή μέχρι να ολοκληρωθεί η ρύθμισή του."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Αδυναμία προβολής προεπισκόπησης"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Προετοιμασία προεπισκόπησης…"</string>
 </resources>

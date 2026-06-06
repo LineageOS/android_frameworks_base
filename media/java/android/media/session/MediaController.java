@@ -16,6 +16,7 @@
 
 package android.media.session;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -453,9 +454,9 @@ public final class MediaController {
     }
 
     /**
-     * @hide
      * Returns whether this and {@code other} media controller controls the same session.
      */
+    @Hide
     @UnsupportedAppUsage(publicAlternatives = "Check equality of {@link #getSessionToken() tokens} "
             + "instead.", maxTargetSdk = Build.VERSION_CODES.R)
     public boolean controlsSameSession(@Nullable MediaController other) {
@@ -505,8 +506,8 @@ public final class MediaController {
 
     /**
      * Gets associated handler for the given callback.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public Handler getHandlerForCallback(Callback cb) {
         synchronized (mLock) {
@@ -952,9 +953,7 @@ public final class MediaController {
      */
     public static final class PlaybackInfo implements Parcelable {
 
-        /**
-         * @hide
-         */
+        @Hide
         @IntDef({PLAYBACK_TYPE_LOCAL, PLAYBACK_TYPE_REMOTE})
         @Retention(RetentionPolicy.SOURCE)
         public @interface PlaybackType {}
@@ -985,7 +984,6 @@ public final class MediaController {
          * @param currentVolume The current volume. Should be in the interval [0, maxVolume].
          * @param audioAttrs The audio attributes for this playback. Should not be null.
          * @param volumeControlId See {@link #getVolumeControlId()}.
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         public PlaybackInfo(

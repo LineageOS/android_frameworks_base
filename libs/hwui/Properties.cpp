@@ -17,6 +17,7 @@
 #include "Properties.h"
 
 #include <android-base/properties.h>
+#include <com_android_graphics_hwui_flags.h>
 #include <cutils/compiler.h>
 #include <log/log.h>
 
@@ -28,30 +29,7 @@
 #include "HWUIProperties.sysprop.h"
 #include "src/core/SkTraceEventCommon.h"
 
-#ifdef __linux__
-#include <com_android_graphics_hwui_flags.h>
 namespace hwui_flags = com::android::graphics::hwui::flags;
-#else // __linux__
-namespace hwui_flags {
-constexpr bool clip_surfaceviews() {
-    return false;
-}
-constexpr bool hdr_10bit_plus() {
-    return false;
-}
-constexpr bool initialize_gl_always() {
-    return false;
-}
-
-constexpr bool skip_eglmanager_telemetry() {
-    return false;
-}
-
-constexpr bool resample_gainmap_regions() {
-    return false;
-}
-}  // namespace hwui_flags
-#endif // __linux__
 
 namespace android {
 namespace uirenderer {
@@ -112,6 +90,8 @@ bool Properties::hdr10bitPlus = false;
 bool Properties::skipTelemetry = false;
 
 int Properties::timeoutMultiplier = 1;
+
+bool Properties::bitmapAshmemLongName = false;
 
 StretchEffectBehavior Properties::stretchEffectBehavior = StretchEffectBehavior::ShaderHWUI;
 
@@ -190,6 +170,7 @@ bool Properties::load() {
     skipTelemetry = base::GetBoolProperty(PROPERTY_SKIP_EGLMANAGER_TELEMETRY,
                                           hwui_flags::skip_eglmanager_telemetry());
 
+    bitmapAshmemLongName = base::GetBoolProperty(PROPERTY_BITMAP_ASHMEM_LONG_NAME, false);
     return (prevDebugLayersUpdates != debugLayersUpdates) || (prevDebugOverdraw != debugOverdraw);
 }
 
@@ -278,12 +259,6 @@ bool Properties::isDrawingEnabled() {
 
 bool Properties::initializeGlAlways() {
     return base::GetBoolProperty(PROPERTY_INITIALIZE_GL_ALWAYS, hwui_flags::initialize_gl_always());
-}
-
-bool Properties::resampleGainmapRegions() {
-    static bool sResampleGainmapRegions = base::GetBoolProperty(
-            "debug.hwui.resample_gainmap_regions", hwui_flags::resample_gainmap_regions());
-    return sResampleGainmapRegions;
 }
 
 }  // namespace uirenderer

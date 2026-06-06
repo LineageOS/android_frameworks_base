@@ -29,14 +29,20 @@ import static android.service.notification.NotificationListenerService.HINT_HOST
 import static android.service.notification.NotificationListenerService.HINT_HOST_DISABLE_EFFECTS;
 import static android.service.notification.NotificationListenerService.HINT_HOST_DISABLE_NOTIFICATION_EFFECTS;
 
+import static com.android.server.notification.Flags.favoritesIncomingCallLights;
+
 import android.Manifest.permission;
+import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.app.ActivityManager;
+import android.app.ActivityTaskManager;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.StatusBarManager;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
@@ -46,9 +52,11 @@ import android.content.pm.ShortcutInfo;
 import android.content.pm.UserInfo;
 import android.content.res.Resources;
 import android.database.ContentObserver;
+import android.graphics.Color;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.media.IRingtonePlayer;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.RemoteException;
@@ -56,7 +64,9 @@ import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.VibrationEffect;
+import android.provider.ContactsContract;
 import android.provider.Settings;
+import android.telecom.TelecomManager;
 import android.telephony.PhoneStateListener;
 import android.telephony.TelephonyManager;
 import android.text.TextUtils;
@@ -66,22 +76,23 @@ import android.util.Slog;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
 
+import androidx.annotation.Nullable;
+
 import com.android.internal.R;
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags;
-import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags.NotificationFlags;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
+import com.android.internal.util.VibrationStatsWriter;
 import com.android.server.EventLogTags;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
+import com.android.server.modes.ZenLog;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import com.android.internal.annotations.GuardedBy;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,8 +102,8 @@ import java.util.Set;
 /**
  * NotificationManagerService helper for handling notification attention effects:
  *  make noise, vibrate, or flash the LED.
- * @hide
  */
+@Hide
 public final class NotificationAttentionHelper {
     static final String TAG = "NotifAttentionHelper";
     static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
@@ -100,7 +111,6 @@ public final class NotificationAttentionHelper {
             "debug.notification.interruptiveness", false);
 
     private static final float DEFAULT_VOLUME = 1.0f;
-    // TODO (b/291899544): remove for release
     private static final int DEFAULT_NOTIFICATION_COOLDOWN_ENABLED = 1;
     private static final int DEFAULT_NOTIFICATION_COOLDOWN_ENABLED_FOR_WORK = 1;
     private static final int DEFAULT_NOTIFICATION_COOLDOWN_ALL = 1;
@@ -119,6 +129,10 @@ public final class NotificationAttentionHelper {
             Intent.ACTION_AIRPLANE_MODE_CHANGED, new Pair<>("state", false),
             Intent.ACTION_MANAGED_PROFILE_AVAILABLE, new Pair<>(Intent.EXTRA_QUIET_MODE, false)
     );
+
+    static final int ALERT_BUZZ = 1;
+    static final int ALERT_BEEP = 2;
+    static final int ALERT_BLINK = 4;
 
     // Bits 1, 2, 3, 4 are already taken by: beep|buzz|blink|cooldown
     static final int MUTE_REASON_NOT_MUTED = 0;
@@ -151,6 +165,9 @@ public final class NotificationAttentionHelper {
     @Retention(RetentionPolicy.SOURCE)
     @interface MuteReason {}
 
+    static final int FAVORITE_CALL_LIGHT_SETTING_VALUE_ON = 1;
+    static final int FAVORITE_CALL_LIGHT_SETTING_VALUE_OFF = 0;
+
     private final Context mContext;
     //This is NMS.mNotificationLock.
     private final Object mLock;
@@ -158,22 +175,27 @@ public final class NotificationAttentionHelper {
     private final TelephonyManager mTelephonyManager;
     private final UserManager mUm;
     private final NotificationManagerPrivate mNMP;
-    private final SystemUiSystemPropertiesFlags.FlagResolver mFlagResolver;
     private AccessibilityManager mAccessibilityManager;
     private KeyguardManager mKeyguardManager;
     private AudioManager mAudioManager;
     private final NotificationUsageStats mUsageStats;
-    private final ZenModeHelper mZenModeHelper;
+    private final ActivityTaskManager mActivityTaskManager;
+    private ComponentName mDefaultPhoneApp;
 
     private VibratorHelper mVibratorHelper;
-    // The last key in this list owns the hardware.
-    @GuardedBy("mLock")
-    ArrayList<String> mLights = new ArrayList<>();
-    private LogicalLight mNotificationLight;
-    private LogicalLight mAttentionLight;
+    private VibrationStatsWriter mVibrationStatsWriter;
 
-    private final boolean mUseAttentionLight;
-    boolean mHasLight;
+    // The key of the notification that is currently using the notification light.
+    @GuardedBy("mLock")
+    private String mNotificationLightKey;
+    // The key of the notification that is currently using the priority notification light.
+    @GuardedBy("mLock")
+    private String mPriorityNotificationLightKey;
+
+    private LogicalLight mNotificationLight;
+    private LogicalLight mPriorityNotificationLight;
+
+    boolean mHasNotificationLight;
     private final boolean mEnableNotificationAccessibilityEvents;
 
     private final SettingsObserver mSettingsObserver;
@@ -202,14 +224,26 @@ public final class NotificationAttentionHelper {
     private boolean mNotificationCooldownApplyToAll;
     private boolean mNotificationCooldownVibrateUnlocked;
 
+    private boolean mFavoritesIncomingCallLightsEnabled;
+    private boolean mFavoritesIncomingCallLightsForWorkEnabled;
+    private final Map<String, /* @ColorInt */ Integer> mPriorityNotificationMapContactToLightColor;
+    private final @ColorInt int mPriorityNotificationDefaultLightColor;
+
     private final PolitenessStrategy mStrategy;
     private int mCurrentWorkProfileId = UserHandle.USER_NULL;
+
+    private final int mCooldownPoliteMillis;
+    private final int mCooldownMuteMillis;
+    private final int mCooldownVolumePolitePercentage;
+    private final int mCooldownVolumeMutePercentage;
+    private final int mCooldownCounterReset;
+    final int mAvalancheTimeoutMillis;
 
     public NotificationAttentionHelper(Context context, Object lock, LightsManager lightsManager,
             AccessibilityManager accessibilityManager, PackageManager packageManager,
             UserManager userManager, NotificationUsageStats usageStats,
             NotificationManagerPrivate notificationManagerPrivate,
-            ZenModeHelper zenModeHelper, SystemUiSystemPropertiesFlags.FlagResolver flagResolver) {
+            VibrationStatsWriter vibrationStatsWriter) {
         mContext = context;
         mLock = lock;
         mPackageManager = packageManager;
@@ -218,21 +252,36 @@ public final class NotificationAttentionHelper {
         mUm = userManager;
         mNMP = notificationManagerPrivate;
         mUsageStats = usageStats;
-        mZenModeHelper = zenModeHelper;
-        mFlagResolver = flagResolver;
+        mActivityTaskManager = context.getSystemService(ActivityTaskManager.class);
 
         mVibratorHelper = new VibratorHelper(context);
+        mVibrationStatsWriter = vibrationStatsWriter;
 
         mNotificationLight = lightsManager.getLight(LightsManager.LIGHT_ID_NOTIFICATIONS);
-        mAttentionLight = lightsManager.getLight(LightsManager.LIGHT_ID_ATTENTION);
+        if (favoritesIncomingCallLights()) {
+            mPriorityNotificationLight =
+                    lightsManager.getLight(LightsManager.LIGHT_ID_PRIORITY_NOTIFICATIONS);
+        }
 
         Resources resources = context.getResources();
-        mUseAttentionLight = resources.getBoolean(R.bool.config_useAttentionLight);
-        mHasLight =
+        mHasNotificationLight =
                 resources.getBoolean(com.android.internal.R.bool.config_intrusiveNotificationLed);
         mEnableNotificationAccessibilityEvents =
                 resources.getBoolean(
                         com.android.internal.R.bool.config_enableNotificationAccessibilityEvents);
+
+        mCooldownPoliteMillis = resources.getInteger(
+                com.android.internal.R.integer.config_notifCooldownPoliteMillis);
+        mCooldownMuteMillis = resources.getInteger(
+                com.android.internal.R.integer.config_notifCooldownMuteMillis);
+        mCooldownVolumePolitePercentage = resources.getInteger(
+                com.android.internal.R.integer.config_notifVolumePolitePercentage);
+        mCooldownVolumeMutePercentage = resources.getInteger(
+                com.android.internal.R.integer.config_notifVolumeMutePercentage);
+        mCooldownCounterReset = resources.getInteger(
+                com.android.internal.R.integer.config_notifCooldownCounterReset);
+        mAvalancheTimeoutMillis = resources.getInteger(
+                com.android.internal.R.integer.config_notifAvalancheTimeoutMillis);
 
         // Don't start allowing notifications until the setup wizard has run once.
         // After that, including subsequent boots, init with notifications turned on.
@@ -251,10 +300,29 @@ public final class NotificationAttentionHelper {
                 .build();
         mInCallNotificationVolume = resources.getFloat(R.dimen.config_inCallNotificationVolume);
 
-        if (Flags.politeNotifications()) {
-            mStrategy = createPolitenessStrategy();
+        mStrategy = createPolitenessStrategy();
+
+
+        mPriorityNotificationMapContactToLightColor = new HashMap<>();
+        if (android.app.Flags.enableIncomingCallLightColors()) {
+            String[] colorMap = resources.getStringArray(
+                    com.android.internal.R.array.config_notificationPriorityLightColorsMap);
+            for (String entry : colorMap) {
+                String[] parts = entry.split(",");
+                if (parts.length == 2) {
+                    try {
+                        mPriorityNotificationMapContactToLightColor.put(parts[0],
+                                Color.parseColor(parts[1]));
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Invalid entry in config_notificationPriorityLightColorsMap: "
+                                + entry, e);
+                    }
+                }
+            }
+            mPriorityNotificationDefaultLightColor = resources.getColor(
+                    com.android.internal.R.color.config_notificationPriorityLightColorDefault);
         } else {
-            mStrategy = null;
+            mPriorityNotificationDefaultLightColor = Color.WHITE;
         }
 
         mSettingsObserver = new SettingsObserver();
@@ -262,51 +330,34 @@ public final class NotificationAttentionHelper {
     }
 
     private PolitenessStrategy createPolitenessStrategy() {
-        if (Flags.crossAppPoliteNotifications()) {
-            PolitenessStrategy appStrategy = new StrategyPerApp(
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_T1),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_T2),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_VOLUME1),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_VOLUME2),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_COUNTER_RESET),
-                    record -> {
-                        final String category = record.getNotification().category;
-                        if (Notification.CATEGORY_ALARM.equals(category)
-                                || Notification.CATEGORY_CAR_EMERGENCY.equals(category)
-                                || Notification.CATEGORY_CAR_WARNING.equals(category)) {
-                            return true;
-                        }
-                        return mPackageManager.checkPermission(
-                            permission.RECEIVE_EMERGENCY_BROADCAST,
-                            record.getSbn().getPackageName()) == PERMISSION_GRANTED;
-                    });
+        PolitenessStrategy appStrategy = new StrategyPerApp(
+                mCooldownPoliteMillis,
+                mCooldownMuteMillis,
+                mCooldownVolumePolitePercentage,
+                mCooldownVolumeMutePercentage,
+                mCooldownCounterReset,
+                record -> {
+                    final String category = record.getNotification().category;
+                    if (Notification.CATEGORY_ALARM.equals(category)
+                            || Notification.CATEGORY_CAR_EMERGENCY.equals(category)
+                            || Notification.CATEGORY_CAR_WARNING.equals(category)) {
+                        return true;
+                    }
+                    if (record.getNotification().isStyle(Notification.CallStyle.class)) {
+                        return true;
+                    }
+                    return mPackageManager.checkPermission(
+                        permission.RECEIVE_EMERGENCY_BROADCAST,
+                        record.getSbn().getPackageName()) == PERMISSION_GRANTED;
+                });
 
-            return new StrategyAvalanche(
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_T1),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_T2),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_VOLUME1),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_VOLUME2),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_AVALANCHE_TIMEOUT),
-                    appStrategy, appStrategy.mExemptionProvider);
-        } else {
-            return new StrategyPerApp(
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_T1),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_T2),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_VOLUME1),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_VOLUME2),
-                    mFlagResolver.getIntValue(NotificationFlags.NOTIF_COOLDOWN_COUNTER_RESET),
-                    record -> {
-                        final String category = record.getNotification().category;
-                        if (Notification.CATEGORY_ALARM.equals(category)
-                                || Notification.CATEGORY_CAR_EMERGENCY.equals(category)
-                                || Notification.CATEGORY_CAR_WARNING.equals(category)) {
-                            return true;
-                        }
-                        return mPackageManager.checkPermission(
-                            permission.RECEIVE_EMERGENCY_BROADCAST,
-                            record.getSbn().getPackageName()) == PERMISSION_GRANTED;
-                    });
-        }
+        return new StrategyAvalanche(
+                mCooldownPoliteMillis,
+                mCooldownMuteMillis,
+                mCooldownVolumePolitePercentage,
+                mCooldownVolumeMutePercentage,
+                mAvalancheTimeoutMillis,
+                appStrategy, appStrategy.mExemptionProvider);
     }
 
     @VisibleForTesting
@@ -348,27 +399,34 @@ public final class NotificationAttentionHelper {
         filter.addAction(Intent.ACTION_USER_REMOVED);
         filter.addAction(Intent.ACTION_USER_SWITCHED);
         filter.addAction(Intent.ACTION_USER_UNLOCKED);
-        if (Flags.crossAppPoliteNotifications()) {
-            for (String avalancheIntent : NOTIFICATION_AVALANCHE_TRIGGER_INTENTS) {
-                filter.addAction(avalancheIntent);
-            }
+        for (String avalancheIntent : NOTIFICATION_AVALANCHE_TRIGGER_INTENTS) {
+            filter.addAction(avalancheIntent);
         }
         mContext.registerReceiverAsUser(mIntentReceiver, UserHandle.ALL, filter, null, null);
 
         mContext.getContentResolver().registerContentObserver(
                 SettingsObserver.NOTIFICATION_LIGHT_PULSE_URI, false, mSettingsObserver,
                 UserHandle.USER_ALL);
-        if (Flags.politeNotifications()) {
-            mContext.getContentResolver().registerContentObserver(
-                    SettingsObserver.NOTIFICATION_COOLDOWN_ENABLED_URI, false, mSettingsObserver,
-                    UserHandle.USER_ALL);
-            mContext.getContentResolver().registerContentObserver(
-                    SettingsObserver.NOTIFICATION_COOLDOWN_ALL_URI, false, mSettingsObserver,
-                    UserHandle.USER_ALL);
-            mContext.getContentResolver().registerContentObserver(
-                    SettingsObserver.NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED_URI, false,
-                    mSettingsObserver, UserHandle.USER_ALL);
+
+        if (favoritesIncomingCallLights()) {
+            mContext.getContentResolver()
+                    .registerContentObserver(
+                            SettingsObserver.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED_URI,
+                            false,
+                            mSettingsObserver,
+                            UserHandle.USER_ALL);
         }
+
+        mCurrentWorkProfileId = getManagedProfileId(ActivityManager.getCurrentUser());
+        mContext.getContentResolver().registerContentObserver(
+                SettingsObserver.NOTIFICATION_COOLDOWN_ENABLED_URI, false, mSettingsObserver,
+                UserHandle.USER_ALL);
+        mContext.getContentResolver().registerContentObserver(
+                SettingsObserver.NOTIFICATION_COOLDOWN_ALL_URI, false, mSettingsObserver,
+                UserHandle.USER_ALL);
+        mContext.getContentResolver().registerContentObserver(
+                SettingsObserver.NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED_URI, false,
+                mSettingsObserver, UserHandle.USER_ALL);
     }
 
     private void loadUserSettings() {
@@ -381,35 +439,77 @@ public final class NotificationAttentionHelper {
             }
         }
 
-        if (Flags.politeNotifications()) {
-            try {
-                mCurrentWorkProfileId = getManagedProfileId(ActivityManager.getCurrentUser());
+        try {
+            mCurrentWorkProfileId = getManagedProfileId(ActivityManager.getCurrentUser());
 
-                mNotificationCooldownEnabled =
+            mNotificationCooldownEnabled =
                     Settings.System.getIntForUser(mContext.getContentResolver(),
-                        Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
-                        DEFAULT_NOTIFICATION_COOLDOWN_ENABLED, UserHandle.USER_CURRENT) != 0;
-                if (mCurrentWorkProfileId != UserHandle.USER_NULL) {
-                    mNotificationCooldownForWorkEnabled = Settings.System.getIntForUser(
+                            Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
+                            DEFAULT_NOTIFICATION_COOLDOWN_ENABLED, UserHandle.USER_CURRENT) != 0;
+            if (mCurrentWorkProfileId != UserHandle.USER_NULL) {
+                mNotificationCooldownForWorkEnabled = Settings.System.getIntForUser(
                         mContext.getContentResolver(),
                         Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
                         DEFAULT_NOTIFICATION_COOLDOWN_ENABLED_FOR_WORK, mCurrentWorkProfileId)
                         != 0;
-                } else {
-                    mNotificationCooldownForWorkEnabled = false;
-                }
-                mNotificationCooldownApplyToAll = Settings.System.getIntForUser(
+            } else {
+                mNotificationCooldownForWorkEnabled = false;
+            }
+            mNotificationCooldownApplyToAll = Settings.System.getIntForUser(
                     mContext.getContentResolver(),
                     Settings.System.NOTIFICATION_COOLDOWN_ALL, DEFAULT_NOTIFICATION_COOLDOWN_ALL,
                     UserHandle.USER_CURRENT) != 0;
-                mStrategy.setApplyCooldownPerPackage(mNotificationCooldownApplyToAll);
-                if (Flags.vibrateWhileUnlocked()) {
-                    mNotificationCooldownVibrateUnlocked = Settings.System.getIntForUser(
+            mStrategy.setApplyCooldownPerPackage(mNotificationCooldownApplyToAll);
+            if (Flags.vibrateWhileUnlocked()) {
+                mNotificationCooldownVibrateUnlocked = Settings.System.getIntForUser(
                         mContext.getContentResolver(),
                         Settings.System.NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED,
                         DEFAULT_NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED,
                         UserHandle.USER_CURRENT) != 0;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to read Settings: " + e);
+        }
+
+        if (favoritesIncomingCallLights()) {
+            try {
+                if (mCurrentWorkProfileId == UserHandle.USER_NULL) {
+                    mCurrentWorkProfileId = getManagedProfileId(ActivityManager.getCurrentUser());
                 }
+
+                final boolean favoritesIncomingCallLightsEnabled =
+                        Settings.Secure.getIntForUser(
+                                        mContext.getContentResolver(),
+                                        Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                                        FAVORITE_CALL_LIGHT_SETTING_VALUE_ON,
+                                        UserHandle.USER_CURRENT)
+                                != FAVORITE_CALL_LIGHT_SETTING_VALUE_OFF;
+                boolean favoritesIncomingCallLightsForWorkEnabled = false;
+
+                if (mCurrentWorkProfileId != UserHandle.USER_NULL) {
+                    favoritesIncomingCallLightsForWorkEnabled =
+                            Settings.Secure.getIntForUser(
+                                            mContext.getContentResolver(),
+                                            Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                                            FAVORITE_CALL_LIGHT_SETTING_VALUE_ON,
+                                            mCurrentWorkProfileId)
+                                    != FAVORITE_CALL_LIGHT_SETTING_VALUE_OFF;
+                } else {
+                    favoritesIncomingCallLightsForWorkEnabled = false;
+                }
+                synchronized (mLock) {
+                    if (mFavoritesIncomingCallLightsEnabled != favoritesIncomingCallLightsEnabled
+                            || mFavoritesIncomingCallLightsForWorkEnabled
+                                    != favoritesIncomingCallLightsForWorkEnabled) {
+
+                        mFavoritesIncomingCallLightsEnabled = favoritesIncomingCallLightsEnabled;
+                        mFavoritesIncomingCallLightsForWorkEnabled =
+                                favoritesIncomingCallLightsForWorkEnabled;
+
+                        updateLightsLocked();
+                    }
+                }
+
             } catch (Exception e) {
                 Log.e(TAG, "Failed to read Settings: " + e);
             }
@@ -457,8 +557,7 @@ public final class NotificationAttentionHelper {
                 && record.getImportance() > IMPORTANCE_MIN
                 && !suppressedByDnd
                 && isNotificationForCurrentUser(record, signals)) {
-            sendAccessibilityEvent(record);
-            sentAccessibilityEvent = true;
+            sentAccessibilityEvent = sendAccessibilityEvent(record);
         }
 
         if (aboveThreshold && isNotificationForCurrentUser(record, signals)) {
@@ -484,8 +583,7 @@ public final class NotificationAttentionHelper {
                 shouldMuteReason = shouldMuteNotificationLocked(record, signals, hasAudibleAlert);
                 if (shouldMuteReason == MUTE_REASON_NOT_MUTED) {
                     if (!sentAccessibilityEvent) {
-                        sendAccessibilityEvent(record);
-                        sentAccessibilityEvent = true;
+                        sentAccessibilityEvent = sendAccessibilityEvent(record);
                     }
                     if (DEBUG) Slog.v(TAG, "Interrupting!");
                     boolean isInsistentUpdate = isInsistentUpdate(record);
@@ -541,19 +639,41 @@ public final class NotificationAttentionHelper {
             clearVibrateLocked();
         }
 
-        // light
-        // release the light
-        boolean wasShowLights = mLights.remove(key);
-        if (canShowLightsLocked(record, signals, aboveThreshold)) {
-            mLights.add(key);
+        // lights
+        boolean canShowAnyLight = canShowAnyLightLocked(record, signals, aboveThreshold);
+        boolean canShowNotificationLight = favoritesIncomingCallLights()
+                ? canShowAnyLight && mNotificationPulseEnabled && usesNotificationLight(record)
+                : canShowAnyLight && usesNotificationLight(record);
+        boolean canShowPriorityNotificationLight =
+                canShowAnyLight && usesPriorityLight(record);
+
+        boolean wasNotificationLight = key != null && key.equals(mNotificationLightKey);
+        boolean wasPriorityNotificationLight =
+                key != null && key.equals(mPriorityNotificationLightKey);
+
+        if (canShowNotificationLight && !isSilentUpdate(record)) {
+            mNotificationLightKey = key;
             updateLightsLocked();
-            if (mUseAttentionLight && mAttentionLight != null) {
-                mAttentionLight.pulse();
-            }
             blink = true;
-        } else if (wasShowLights) {
-            updateLightsLocked();
         }
+
+        if (!canShowNotificationLight && wasNotificationLight) {
+            mNotificationLightKey = null;
+            stopNotificationLight();
+        }
+
+        if (canShowPriorityNotificationLight
+                && !wasPriorityNotificationLight) {
+            mPriorityNotificationLightKey = key;
+            startPriorityNotificationLight(record);
+            blink = true;
+        }
+
+        if (!canShowPriorityNotificationLight && wasPriorityNotificationLight) {
+            mPriorityNotificationLightKey = null;
+            stopPriorityNotificationLight();
+        }
+
         if (buzz || beep || blink) {
             // Ignore summary updates because we don't display most of the information.
             if (record.getSbn().isGroup() && record.getSbn().getNotification().isGroupSummary()) {
@@ -578,7 +698,7 @@ public final class NotificationAttentionHelper {
             }
         }
         final int buzzBeepBlinkLoggingCode =
-                (buzz ? 1 : 0) | (beep ? 2 : 0) | (blink ? 4 : 0)
+                (buzz ? ALERT_BUZZ : 0) | (beep ? ALERT_BEEP : 0) | (blink ? ALERT_BLINK : 0)
                 | getPoliteBit(record) | shouldMuteReason;
         if (buzzBeepBlinkLoggingCode > 0) {
             MetricsLogger.action(record.getLogMaker()
@@ -589,17 +709,14 @@ public final class NotificationAttentionHelper {
                     getPolitenessState(record), shouldMuteReason);
         }
 
-        if (Flags.politeNotifications()) {
-            // Update last alert time
-            if (buzz || beep) {
-                mStrategy.setLastNotificationUpdateTimeMs(record, System.currentTimeMillis());
-            }
-
-            record.setAudiblyAlerted((buzz || beep)
-                    && getPolitenessState(record) != PolitenessStrategy.POLITE_STATE_MUTED);
-        } else {
-            record.setAudiblyAlerted(buzz || beep);
+        // Update last alert time
+        if (buzz || beep) {
+            mStrategy.setLastNotificationUpdateTimeMs(record, System.currentTimeMillis());
         }
+
+        record.setAudiblyAlerted((buzz || beep)
+                && getPolitenessState(record) != PolitenessStrategy.POLITE_STATE_MUTED);
+
         return buzzBeepBlinkLoggingCode;
     }
 
@@ -764,11 +881,6 @@ public final class NotificationAttentionHelper {
     }
 
     private boolean isPoliteNotificationFeatureEnabled(final NotificationRecord record) {
-        // Check feature flag
-        if (!Flags.politeNotifications()) {
-            return false;
-        }
-
         // The user can enable/disable notifications cooldown from the Settings app
         if (!mNotificationCooldownEnabled) {
             return false;
@@ -866,6 +978,11 @@ public final class NotificationAttentionHelper {
         String reason = "Notification (" + record.getSbn().getOpPkg() + " "
                 + record.getSbn().getUid() + ") " + (delayed ? "(Delayed)" : "");
         mVibratorHelper.vibrate(effect, record.getAudioAttributes(), reason);
+        if (com.android.server.notification.Flags.notificationVibrationInSoundUri()) {
+            mVibrationStatsWriter.logCustomVibrationPatternEventIfNeeded(
+                    VibrationStatsWriter.VIBRATION_PATTERN_PLAYED,
+                    RingtoneManager.TYPE_NOTIFICATION, record.getSound());
+        }
     }
 
     void playInCallNotification() {
@@ -926,7 +1043,8 @@ public final class NotificationAttentionHelper {
 
     private void clearLightsLocked() {
         // light
-        mLights.clear();
+        mNotificationLightKey = null;
+        mPriorityNotificationLightKey = null;
         updateLightsLocked();
     }
 
@@ -937,8 +1055,16 @@ public final class NotificationAttentionHelper {
         if (key.equals(mVibrateNotificationKey)) {
             clearVibrateLocked();
         }
-        boolean removed = mLights.remove(key);
-        if (removed) {
+        boolean clearLights = false;
+        if (key.equals(mNotificationLightKey)) {
+            mNotificationLightKey = null;
+            clearLights = true;
+        }
+        if (key.equals(mPriorityNotificationLightKey)) {
+            mPriorityNotificationLightKey = null;
+            clearLights = true;
+        }
+        if (clearLights) {
             updateLightsLocked();
         }
     }
@@ -949,63 +1075,170 @@ public final class NotificationAttentionHelper {
         clearLightsLocked();
     }
 
-    void updateLightsLocked() {
+    public void evaluateLateCallLightLocked(
+            final NotificationRecord record, final Signals signals) {
+        if (!favoritesIncomingCallLights()) return;
+
+        // Should this notification make noise, vibe, or use the LED?
+        final boolean aboveThreshold =
+                mIsAutomotive
+                        ? record.getImportance() > NotificationManager.IMPORTANCE_DEFAULT
+                        : record.getImportance() >= NotificationManager.IMPORTANCE_DEFAULT;
+
+        boolean canShowPriorityNotificationLight =
+                canShowAnyLightLocked(record, signals, aboveThreshold) && usesPriorityLight(record);
+
+        String key = record.getKey();
+
+        boolean wasPriorityNotificationLight =
+                key != null && key.equals(mPriorityNotificationLightKey);
+
+        // EvaluateLateCallLightLocked is called only if contact affinity changes.
+        // So Light can be shown even if notification is silentUpdate at this stage.
+        if (canShowPriorityNotificationLight && !wasPriorityNotificationLight) {
+            mPriorityNotificationLightKey = key;
+            startPriorityNotificationLight(record);
+        }
+
+        if (!canShowPriorityNotificationLight && wasPriorityNotificationLight) {
+            mPriorityNotificationLightKey = null;
+            stopPriorityNotificationLight();
+        }
+    }
+
+    // Handles stopping the priority notification light.
+    // Priority notification light should not be restarted once stopped.
+    private void updatePriorityNotificationLightLocked() {
+        if (mPriorityNotificationLight == null) {
+            return;
+        }
+        // Stop light if user is present, or in call.
+        if (mPriorityNotificationLightKey == null || mUserPresent || isInCall()) {
+            mPriorityNotificationLightKey = null;
+            stopPriorityNotificationLight();
+        }
+    }
+
+
+    // Handles stopping and starting the notification light.
+    // Notification light can be restarted if screen is turned off or call ends.
+    private void updateNotificationLightLocked() {
         if (mNotificationLight == null) {
             return;
         }
 
-        // handle notification lights
-        NotificationRecord ledNotification = null;
-        while (ledNotification == null && !mLights.isEmpty()) {
-            final String owner = mLights.get(mLights.size() - 1);
-            ledNotification = mNMP.getNotificationByKey(owner);
-            if (ledNotification == null) {
-                Slog.wtfStack(TAG, "LED Notification does not exist: " + owner);
-                mLights.remove(owner);
-            }
+        if (mNotificationLightKey == null || isInCall() || mScreenOn) {
+            mNotificationLight.turnOff();
+            return;
         }
 
-        // Don't flash while we are in a call or screen is on
-        if (ledNotification == null || isInCall() || mScreenOn) {
+        NotificationRecord ledNotification = mNMP.getNotificationByKey(mNotificationLightKey);
+        if (ledNotification == null) {
+            Slog.wtfStack(TAG, "LED Notification does not exist: " + mNotificationLightKey);
+            return;
+        }
+
+        NotificationRecord.Light light = ledNotification.getLight();
+        if (light != null && mNotificationPulseEnabled) {
+            // pulse repeatedly
+            mNotificationLight.setFlashing(
+                    light.color, LogicalLight.LIGHT_FLASH_TIMED, light.onMs, light.offMs);
+        }
+    }
+
+    void updateLightsLocked() {
+        updateNotificationLightLocked();
+        if (favoritesIncomingCallLights()) {
+            updatePriorityNotificationLightLocked();
+        }
+    }
+
+    private void stopNotificationLight() {
+        if (mNotificationLight != null) {
             mNotificationLight.turnOff();
-        } else {
-            NotificationRecord.Light light = ledNotification.getLight();
-            if (light != null && mNotificationPulseEnabled) {
-                // pulse repeatedly
-                mNotificationLight.setFlashing(light.color, LogicalLight.LIGHT_FLASH_TIMED,
-                        light.onMs, light.offMs);
+            if (DEBUG) {
+                Slog.d(TAG, "STOP.  stopNotificationLight");
             }
         }
     }
 
-    boolean canShowLightsLocked(final NotificationRecord record, final Signals signals,
+    private void startPriorityNotificationLight(NotificationRecord record) {
+        if (android.app.Flags.enableIncomingCallLightColors()) {
+            Integer lightColor = contactColorToLightColor(record.getContactColor());
+            if (lightColor != null) {
+                startPriorityNotificationLight(lightColor);
+            }
+        } else {
+            startPriorityNotificationLight(Color.WHITE);
+        }
+    }
+
+    /**
+     * Maps a {@link ContactsContract.ContactColor} enum to actual light color. Returns the color
+     * to supply to {@link LogicalLight}, or {@code null} to indicate the light should not flash.
+     *
+     * @param contactColor value from {@link ContactsContract.Contacts#COLOR}. If
+     * {@code null}, a default light color will be used.
+     */
+    private @Nullable @ColorInt Integer contactColorToLightColor(
+            @Nullable @ContactsContract.ContactColor String contactColor) {
+        if (contactColor == null) {
+            return mPriorityNotificationDefaultLightColor;
+        }
+        if (ContactsContract.COLOR_NONE.equals(contactColor)) {
+            return null;
+        }
+        return mPriorityNotificationMapContactToLightColor.getOrDefault(contactColor,
+                mPriorityNotificationDefaultLightColor);
+    }
+
+    private void startPriorityNotificationLight(@ColorInt int color) {
+        if (mPriorityNotificationLight != null) {
+            mPriorityNotificationLight.setFlashing(
+                    color, LogicalLight.LIGHT_FLASH_TIMED, 500, 2000);
+            if (DEBUG) {
+                Slog.d(TAG, "START. startPriorityNotificationLight");
+            }
+        }
+    }
+
+    private void stopPriorityNotificationLight() {
+        if (mPriorityNotificationLight != null) {
+            mPriorityNotificationLight.turnOff();
+            if (DEBUG) {
+                Slog.d(TAG, "STOP.  stopPriorityNotificationLight");
+            }
+        }
+    }
+
+    boolean canShowAnyLightLocked(final NotificationRecord record, final Signals signals,
             boolean aboveThreshold) {
         if (!mSystemReady) {
             return false;
         }
-        // device lacks light
-        if (!mHasLight) {
+
+        if (mUserPresent) {
             return false;
         }
-        // user turned lights off globally
-        if (!mNotificationPulseEnabled) {
+
+        // no light available on device
+        if (!mHasNotificationLight && mPriorityNotificationLight == null) {
             return false;
         }
-        // the notification/channel has no light
-        if (record.getLight() == null) {
-            return false;
+
+        if (!favoritesIncomingCallLights()) {
+            // User turned LED lights off globally. Does not apply to incoming call lights.
+            if (!mNotificationPulseEnabled) {
+                return false;
+            }
         }
+
         // unimportant notification
         if (!aboveThreshold) {
             return false;
         }
         // suppressed due to DND
         if ((record.getSuppressedVisualEffects() & SUPPRESSED_EFFECT_LIGHTS) != 0) {
-            return false;
-        }
-        // Suppressed because it's a silent update
-        final Notification notification = record.getNotification();
-        if (record.isUpdate && (notification.flags & FLAG_ONLY_ALERT_ONCE) != 0) {
             return false;
         }
         // Suppressed because another notification in its group handles alerting
@@ -1022,6 +1255,36 @@ public final class NotificationAttentionHelper {
         }
         // Light, but only when the screen is off
         return true;
+    }
+
+    // Indicates that notification should not start any new alerts.
+    private boolean isSilentUpdate(final NotificationRecord record) {
+        final Notification notification = record.getNotification();
+        return record.isUpdate && (notification.flags & FLAG_ONLY_ALERT_ONCE) != 0;
+    }
+
+    private boolean usesNotificationLight(final NotificationRecord record) {
+        return mHasNotificationLight && record.getLight() != null;
+    }
+
+   private boolean usesPriorityLight(NotificationRecord record) {
+        if (!favoritesIncomingCallLights() || mPriorityNotificationLight == null) return false;
+
+        if (record == null
+                || !record.isRealCallIncomingNotification()
+                || record.getNotification() == null) {
+            return false;
+        }
+
+
+        boolean isFavoriteCall =
+                record.getContactAffinity() >= NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT;
+        boolean isFavoritesIncomingCallLightsEnabled =
+                isNotificationForWorkProfile(record)
+                        ? mFavoritesIncomingCallLightsForWorkEnabled
+                        : mFavoritesIncomingCallLightsEnabled;
+
+        return isFavoriteCall && isFavoritesIncomingCallLightsEnabled;
     }
 
     private String disableNotificationEffects(NotificationRecord record, int listenerHints) {
@@ -1046,11 +1309,24 @@ public final class NotificationAttentionHelper {
                 }
             }
         }
-        if (mCallState != TelephonyManager.CALL_STATE_IDLE && !mZenModeHelper.isCall(record)) {
+
+        if (mCallState != TelephonyManager.CALL_STATE_IDLE
+                && !isCall(record.getSbn().getPackageName())) {
             return "callState";
         }
 
         return null;
+    }
+
+    private boolean isCall(String pkg) {
+        if (mDefaultPhoneApp == null) {
+            final TelecomManager telecomm =
+                    (TelecomManager) mContext.getSystemService(Context.TELECOM_SERVICE);
+            mDefaultPhoneApp = telecomm != null ? telecomm.getDefaultPhoneApp() : null;
+            if (DEBUG) Slog.d(TAG, "Default phone app: " + mDefaultPhoneApp);
+        }
+        return pkg != null && mDefaultPhoneApp != null
+                && pkg.equals(mDefaultPhoneApp.getPackageName());
     }
 
     public void updateDisableNotificationEffectsLocked(int status) {
@@ -1113,9 +1389,11 @@ public final class NotificationAttentionHelper {
         return UserHandle.USER_NULL;
     }
 
-    void sendAccessibilityEvent(NotificationRecord record) {
-        if (!mAccessibilityManager.isEnabled() || !mEnableNotificationAccessibilityEvents) {
-            return;
+    boolean sendAccessibilityEvent(NotificationRecord record) {
+        if (!mAccessibilityManager.isEnabled() || !mEnableNotificationAccessibilityEvents
+                || (mActivityTaskManager != null && mActivityTaskManager.isInLockTaskMode())
+                || mDisableNotificationEffects) {
+            return false;
         }
 
         final Notification notification = record.getNotification();
@@ -1142,6 +1420,7 @@ public final class NotificationAttentionHelper {
         }
 
         mAccessibilityManager.sendAccessibilityEvent(event);
+        return true;
     }
 
     /**
@@ -1169,22 +1448,12 @@ public final class NotificationAttentionHelper {
         pw.println("  mSystemReady=" + mSystemReady);
         pw.print(prefix);
         pw.println("  mNotificationPulseEnabled=" + mNotificationPulseEnabled);
-
-        int N = mLights.size();
-        if (N > 0) {
-            pw.print(prefix);
-            pw.println("  Lights List:");
-            for (int i=0; i<N; i++) {
-                if (i == N - 1) {
-                    pw.print("  > ");
-                } else {
-                    pw.print("    ");
-                }
-                pw.println(mLights.get(i));
-            }
-            pw.println("  ");
-        }
-
+        pw.print(prefix);
+        pw.println("  mFavoritesIncomingCallLightsEnabled=" + mFavoritesIncomingCallLightsEnabled);
+        pw.print(prefix);
+        pw.println(
+                "  mFavoritesIncomingCallLightsForWorkEnabled="
+                        + mFavoritesIncomingCallLightsForWorkEnabled);
     }
 
     // External signals set from NMS
@@ -1375,8 +1644,6 @@ public final class NotificationAttentionHelper {
         }
     }
 
-    // TODO b/270456865: Only one of the two strategies will be released.
-    //  The other one need to be removed
     /**
      *  Polite notification strategy 1:
      *   - Transitions from default (loud) => polite (lower volume) state if a notification
@@ -1414,12 +1681,7 @@ public final class NotificationAttentionHelper {
 
             final String key = getChannelKey(record);
             @PolitenessState final int currState = getPolitenessState(record);
-            @PolitenessState int nextState;
-            if (Flags.politeNotificationsAttnUpdate()) {
-                nextState = getNextState(currState, timeSinceLastNotif, record);
-            } else {
-                nextState = getNextState(currState, timeSinceLastNotif);
-            }
+            @PolitenessState int nextState = getNextState(currState, timeSinceLastNotif, record);
 
             // Reset to default state if number of posted notifications exceed this value when muted
             int numPosted = mNumPosted.getOrDefault(key, 0) + 1;
@@ -1486,12 +1748,8 @@ public final class NotificationAttentionHelper {
 
                 final String key = getChannelKey(record);
                 @PolitenessState final int currState = getPolitenessState(record);
-                @PolitenessState int nextState;
-                if (Flags.politeNotificationsAttnUpdate()) {
-                    nextState = getNextState(currState, timeSinceLastNotif, record);
-                } else {
-                    nextState = getNextState(currState, timeSinceLastNotif);
-                }
+                @PolitenessState int nextState = getNextState(currState, timeSinceLastNotif,
+                        record);
 
                 if (DEBUG) {
                     Log.i(TAG,
@@ -1544,23 +1802,12 @@ public final class NotificationAttentionHelper {
         @Override
         String getChannelKey(final NotificationRecord record) {
             if (isAvalancheActive()) {
-                if (Flags.politeNotificationsAttnUpdate()) {
-                    // Treat high importance conversations independently
-                    if (isAvalancheExempted(record)) {
-                        return super.getChannelKey(record);
-                    } else {
-                        // Use one global key per user
-                        return record.getSbn().getNormalizedUserId() + ":" + COMMON_KEY;
-                    }
+                // Treat high importance conversations independently
+                if (isAvalancheExempted(record)) {
+                    return super.getChannelKey(record);
                 } else {
-                    // If the user explicitly changed the channel notification sound:
-                    // handle as a separate channel
-                    if (record.getChannel().hasUserSetSound()) {
-                        return super.getChannelKey(record);
-                    } else {
-                        // Use one global key per user
-                        return record.getSbn().getNormalizedUserId() + ":" + COMMON_KEY;
-                    }
+                    // Use one global key per user
+                    return record.getSbn().getNormalizedUserId() + ":" + COMMON_KEY;
                 }
             } else {
                 return mAppStrategy.getChannelKey(record);
@@ -1570,12 +1817,8 @@ public final class NotificationAttentionHelper {
         @Override
         public void setLastNotificationUpdateTimeMs(NotificationRecord record,
                 long timestampMillis) {
-            if (Flags.politeNotificationsAttnUpdate()) {
-                // Set last update per package/channel only for exempt notifications
-                if (isAvalancheExempted(record)) {
-                    super.setLastNotificationUpdateTimeMs(record, timestampMillis);
-                }
-            } else {
+            // Set last update per package/channel only for exempt notifications
+            if (isAvalancheExempted(record)) {
                 super.setLastNotificationUpdateTimeMs(record, timestampMillis);
             }
             mLastNotificationTimestamp = timestampMillis;
@@ -1583,19 +1826,11 @@ public final class NotificationAttentionHelper {
         }
 
         long getLastNotificationUpdateTimeMs(final NotificationRecord record) {
-            if (Flags.politeNotificationsAttnUpdate()) {
-                // Mute all except priority conversations
-                if (isAvalancheExempted(record)) {
-                    return super.getLastNotificationUpdateTimeMs(record);
-                } else {
-                    return mLastNotificationTimestamp;
-                }
+            // Mute all except priority conversations
+            if (isAvalancheExempted(record)) {
+                return super.getLastNotificationUpdateTimeMs(record);
             } else {
-                if (record.getChannel().hasUserSetSound()) {
-                    return super.getLastNotificationUpdateTimeMs(record);
-                } else {
-                    return mLastNotificationTimestamp;
-                }
+                return mLastNotificationTimestamp;
             }
         }
 
@@ -1696,13 +1931,13 @@ public final class NotificationAttentionHelper {
                 // until user passes through the lock screen or views the notification.
                 synchronized (mLock) {
                     mScreenOn = true;
-                    updateLightsLocked();
+                    updateNotificationLightLocked();
                 }
             } else if (action.equals(Intent.ACTION_SCREEN_OFF)) {
                 synchronized (mLock) {
                     mScreenOn = false;
                     mUserPresent = false;
-                    updateLightsLocked();
+                    updateNotificationLightLocked();
                 }
             } else if (action.equals(TelephonyManager.ACTION_PHONE_STATE_CHANGED)) {
                 mInCallStateOffHook = TelephonyManager.EXTRA_STATE_OFFHOOK
@@ -1713,9 +1948,8 @@ public final class NotificationAttentionHelper {
             } else if (action.equals(Intent.ACTION_USER_PRESENT)) {
                 mUserPresent = true;
                 // turn off LED when user passes through lock screen
-                if (mNotificationLight != null) {
-                    mNotificationLight.turnOff();
-                }
+                stopNotificationLight();
+                stopPriorityNotificationLight();
             } else if (action.equals(Intent.ACTION_USER_ADDED)
                         || action.equals(Intent.ACTION_USER_REMOVED)
                         || action.equals(Intent.ACTION_USER_SWITCHED)
@@ -1723,27 +1957,25 @@ public final class NotificationAttentionHelper {
                 loadUserSettings();
             }
 
-            if (Flags.crossAppPoliteNotifications()) {
-                if (NOTIFICATION_AVALANCHE_TRIGGER_INTENTS.contains(action)) {
-                    boolean enableAvalancheStrategy = true;
-                    // Some actions must also match extras, ie. airplane mode => disabled
-                    Pair<String, Boolean> expectedExtras =
-                            NOTIFICATION_AVALANCHE_TRIGGER_EXTRAS.get(action);
-                    if (expectedExtras != null) {
-                        enableAvalancheStrategy =
-                                intent.getBooleanExtra(expectedExtras.first, false)
-                                == expectedExtras.second;
-                    }
+            if (NOTIFICATION_AVALANCHE_TRIGGER_INTENTS.contains(action)) {
+                boolean enableAvalancheStrategy = true;
+                // Some actions must also match extras, ie. airplane mode => disabled
+                Pair<String, Boolean> expectedExtras =
+                        NOTIFICATION_AVALANCHE_TRIGGER_EXTRAS.get(action);
+                if (expectedExtras != null) {
+                    enableAvalancheStrategy =
+                            intent.getBooleanExtra(expectedExtras.first, false)
+                            == expectedExtras.second;
+                }
 
-                    if (DEBUG) {
-                        Log.i(TAG, "Avalanche trigger intent received: " + action
-                                + ". Enabling avalanche strategy: " + enableAvalancheStrategy);
-                    }
+                if (DEBUG) {
+                    Log.i(TAG, "Avalanche trigger intent received: " + action
+                            + ". Enabling avalanche strategy: " + enableAvalancheStrategy);
+                }
 
-                    if (enableAvalancheStrategy && mStrategy instanceof StrategyAvalanche) {
-                        ((StrategyAvalanche) mStrategy)
-                                .setTriggerTimeMs(System.currentTimeMillis());
-                    }
+                if (enableAvalancheStrategy && mStrategy instanceof StrategyAvalanche) {
+                    ((StrategyAvalanche) mStrategy)
+                            .setTriggerTimeMs(System.currentTimeMillis());
                 }
             }
         }
@@ -1753,6 +1985,8 @@ public final class NotificationAttentionHelper {
 
         private static final Uri NOTIFICATION_LIGHT_PULSE_URI = Settings.System.getUriFor(
                 Settings.System.NOTIFICATION_LIGHT_PULSE);
+        private static final Uri LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED_URI =
+                Settings.Secure.getUriFor(Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED);
         private static final Uri NOTIFICATION_COOLDOWN_ENABLED_URI = Settings.System.getUriFor(
                 Settings.System.NOTIFICATION_COOLDOWN_ENABLED);
         private static final Uri NOTIFICATION_COOLDOWN_ALL_URI = Settings.System.getUriFor(
@@ -1778,41 +2012,65 @@ public final class NotificationAttentionHelper {
                     }
                 }
             }
-            if (Flags.politeNotifications()) {
-                if (NOTIFICATION_COOLDOWN_ENABLED_URI.equals(uri)) {
-                    mNotificationCooldownEnabled = Settings.System.getIntForUser(
+            if (favoritesIncomingCallLights()
+                    && LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED_URI.equals(uri)) {
+                mFavoritesIncomingCallLightsEnabled =
+                        Settings.Secure.getIntForUser(
+                                        mContext.getContentResolver(),
+                                        Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                                        1,
+                                        UserHandle.USER_CURRENT)
+                                != 0;
+
+                if (mCurrentWorkProfileId != UserHandle.USER_NULL) {
+                    mFavoritesIncomingCallLightsForWorkEnabled =
+                            Settings.Secure.getIntForUser(
+                                            mContext.getContentResolver(),
+                                            Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                                            1,
+                                            mCurrentWorkProfileId)
+                                    != 0;
+                } else {
+                    mFavoritesIncomingCallLightsForWorkEnabled = false;
+                }
+
+                synchronized (mLock) {
+                    updateLightsLocked();
+                }
+            }
+            if (NOTIFICATION_COOLDOWN_ENABLED_URI.equals(uri)) {
+                mNotificationCooldownEnabled = Settings.System.getIntForUser(
+                        mContext.getContentResolver(),
+                        Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
+                        DEFAULT_NOTIFICATION_COOLDOWN_ENABLED,
+                        UserHandle.USER_CURRENT) != 0;
+
+                if (mCurrentWorkProfileId != UserHandle.USER_NULL) {
+                    mNotificationCooldownForWorkEnabled = Settings.System.getIntForUser(
                             mContext.getContentResolver(),
                             Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
-                            DEFAULT_NOTIFICATION_COOLDOWN_ENABLED,
-                            UserHandle.USER_CURRENT) != 0;
-
-                    if (mCurrentWorkProfileId != UserHandle.USER_NULL) {
-                        mNotificationCooldownForWorkEnabled = Settings.System.getIntForUser(
-                                mContext.getContentResolver(),
-                                Settings.System.NOTIFICATION_COOLDOWN_ENABLED,
-                                DEFAULT_NOTIFICATION_COOLDOWN_ENABLED_FOR_WORK,
-                                mCurrentWorkProfileId)
-                                != 0;
-                    } else {
-                        mNotificationCooldownForWorkEnabled = false;
-                    }
-                }
-                if (NOTIFICATION_COOLDOWN_ALL_URI.equals(uri)) {
-                    mNotificationCooldownApplyToAll = Settings.System.getIntForUser(
-                            mContext.getContentResolver(),
-                            Settings.System.NOTIFICATION_COOLDOWN_ALL,
-                            DEFAULT_NOTIFICATION_COOLDOWN_ALL, UserHandle.USER_CURRENT)
+                            DEFAULT_NOTIFICATION_COOLDOWN_ENABLED_FOR_WORK,
+                            mCurrentWorkProfileId)
                             != 0;
-                    mStrategy.setApplyCooldownPerPackage(mNotificationCooldownApplyToAll);
+                } else {
+                    mNotificationCooldownForWorkEnabled = false;
                 }
-                if (Flags.vibrateWhileUnlocked()) {
-                    if (NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED_URI.equals(uri)) {
-                        mNotificationCooldownVibrateUnlocked = Settings.System.getIntForUser(
+            }
+            if (NOTIFICATION_COOLDOWN_ALL_URI.equals(uri)) {
+                mNotificationCooldownApplyToAll = Settings.System.getIntForUser(
+                        mContext.getContentResolver(),
+                        Settings.System.NOTIFICATION_COOLDOWN_ALL,
+                        DEFAULT_NOTIFICATION_COOLDOWN_ALL, UserHandle.USER_CURRENT)
+                        != 0;
+                mStrategy.setApplyCooldownPerPackage(mNotificationCooldownApplyToAll);
+            }
+            if (Flags.vibrateWhileUnlocked()) {
+                if (NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED_URI.equals(uri)) {
+                    mNotificationCooldownVibrateUnlocked = Settings.System.getIntForUser(
                             mContext.getContentResolver(),
                             Settings.System.NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED,
                             DEFAULT_NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED,
                             UserHandle.USER_CURRENT) != 0;
-                    }
                 }
             }
         }
@@ -1871,7 +2129,14 @@ public final class NotificationAttentionHelper {
     @VisibleForTesting
     void setLights(LogicalLight light) {
         mNotificationLight = light;
-        mAttentionLight = light;
+        if (favoritesIncomingCallLights()) {
+            mPriorityNotificationLight = light;
+        }
+    }
+
+    @VisibleForTesting
+    void setPriorityNotificationLight(LogicalLight priorityNotificationLight) {
+        mPriorityNotificationLight = priorityNotificationLight;
     }
 
     @VisibleForTesting

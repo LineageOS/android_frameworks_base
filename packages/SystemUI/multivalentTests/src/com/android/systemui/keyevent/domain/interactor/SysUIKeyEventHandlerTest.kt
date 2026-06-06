@@ -50,11 +50,7 @@ class SysUIKeyEventHandlerTest : SysuiTestCase() {
     @Before
     fun setup() {
         keyguardInteractorWithDependencies = KeyguardInteractorFactory.create()
-        underTest =
-            SysUIKeyEventHandler(
-                backActionInteractor,
-                keyguardKeyEventInteractor,
-            )
+        underTest = SysUIKeyEventHandler(backActionInteractor, keyguardKeyEventInteractor)
     }
 
     @Test
@@ -81,66 +77,42 @@ class SysUIKeyEventHandlerTest : SysuiTestCase() {
 
     @Test
     fun dispatchKeyEvent_isNotHandledByKeyguardKeyEventInteractor() {
-        val keyEvent =
-            KeyEvent(
-                KeyEvent.ACTION_UP,
-                KeyEvent.KEYCODE_SPACE,
-            )
+        val keyEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SPACE)
         whenever(keyguardKeyEventInteractor.dispatchKeyEvent(eq(keyEvent))).thenReturn(false)
         assertThat(underTest.dispatchKeyEvent(keyEvent)).isFalse()
     }
 
     @Test
     fun dispatchKeyEvent_handledByKeyguardKeyEventInteractor() {
-        val keyEvent =
-            KeyEvent(
-                KeyEvent.ACTION_UP,
-                KeyEvent.KEYCODE_SPACE,
-            )
+        val keyEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SPACE)
         whenever(keyguardKeyEventInteractor.dispatchKeyEvent(eq(keyEvent))).thenReturn(true)
         assertThat(underTest.dispatchKeyEvent(keyEvent)).isTrue()
     }
 
     @Test
     fun interceptMediaKey_isNotHandledByKeyguardKeyEventInteractor() {
-        val keyEvent =
-            KeyEvent(
-                KeyEvent.ACTION_UP,
-                KeyEvent.KEYCODE_SPACE,
-            )
+        val keyEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SPACE)
         whenever(keyguardKeyEventInteractor.interceptMediaKey(eq(keyEvent))).thenReturn(false)
         assertThat(underTest.interceptMediaKey(keyEvent)).isFalse()
     }
 
     @Test
     fun interceptMediaKey_handledByKeyguardKeyEventInteractor() {
-        val keyEvent =
-            KeyEvent(
-                KeyEvent.ACTION_UP,
-                KeyEvent.KEYCODE_SPACE,
-            )
+        val keyEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SPACE)
         whenever(keyguardKeyEventInteractor.interceptMediaKey(eq(keyEvent))).thenReturn(true)
         assertThat(underTest.interceptMediaKey(keyEvent)).isTrue()
     }
 
     @Test
     fun dispatchKeyEventPreIme_isNotHandledByKeyguardKeyEventInteractor() {
-        val keyEvent =
-            KeyEvent(
-                KeyEvent.ACTION_UP,
-                KeyEvent.KEYCODE_SPACE,
-            )
+        val keyEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SPACE)
         whenever(keyguardKeyEventInteractor.dispatchKeyEventPreIme(eq(keyEvent))).thenReturn(false)
         assertThat(underTest.dispatchKeyEventPreIme(keyEvent)).isFalse()
     }
 
     @Test
     fun dispatchKeyEventPreIme_handledByKeyguardKeyEventInteractor() {
-        val keyEvent =
-            KeyEvent(
-                KeyEvent.ACTION_UP,
-                KeyEvent.KEYCODE_SPACE,
-            )
+        val keyEvent = KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_SPACE)
         whenever(keyguardKeyEventInteractor.dispatchKeyEventPreIme(eq(keyEvent))).thenReturn(true)
         assertThat(underTest.dispatchKeyEventPreIme(keyEvent)).isTrue()
     }

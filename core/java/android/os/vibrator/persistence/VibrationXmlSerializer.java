@@ -16,6 +16,7 @@
 
 package android.os.vibrator.persistence;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
@@ -39,10 +40,9 @@ import java.lang.annotation.RetentionPolicy;
  * Serializes {@link VibrationEffect} instances to XML.
  *
  * <p>This uses the same schema expected by the {@link VibrationXmlParser}.
- *
- * @hide
  */
 @TestApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class VibrationXmlSerializer {
 
     /**
@@ -51,21 +51,19 @@ public final class VibrationXmlSerializer {
      * <p>Note that the XML schema for non-public APIs is not backwards compatible. This is intended
      * for loading custom {@link VibrationEffect} configured per device and platform version, not
      * to be restored from old platform versions or from different devices.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_ALLOW_HIDDEN_APIS = 1 << 0;
 
     /**
      * Writes a more human-readable output XML.
      *
      * <p>This will be less compact as it includes extra whitespace for things like indentation.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_PRETTY_PRINT = 1 << 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FLAG_" }, flag = true, value = {
             FLAG_PRETTY_PRINT,
             FLAG_ALLOW_HIDDEN_APIS
@@ -85,8 +83,6 @@ public final class VibrationXmlSerializer {
      * the XML serialization. It will throw an exception otherwise.
      *
      * @throws IOException serialization of input effect failed or error writing to output stream.
-     *
-     * @hide
      */
     @TestApi
     public static void serialize(@NonNull VibrationEffect effect, @NonNull Writer writer)
@@ -99,9 +95,8 @@ public final class VibrationXmlSerializer {
      *
      * <p>Same as {@link #serialize(VibrationEffect, Writer)}, with extra flags to control the
      * serialization behavior.
-     *
-     * @hide
      */
+    @Hide
     public static void serialize(@NonNull VibrationEffect effect, @NonNull Writer writer,
             @Flags int flags) throws IOException {
         // Serialize effect first to fail early.
@@ -145,8 +140,6 @@ public final class VibrationXmlSerializer {
      *
      * <p>The serialization can fail if a given vibration cannot be represented using the public
      * format, or if it uses a non-public representation that is not supported for serialization.
-     *
-     * @hide
      */
     @TestApi
     public static final class SerializationFailedException extends IOException {

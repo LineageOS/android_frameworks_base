@@ -20,6 +20,7 @@ import static android.Manifest.permission.PACKAGE_USAGE_STATS;
 import static android.Manifest.permission.READ_RUNTIME_PROFILES;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,8 +40,6 @@ import java.util.concurrent.Executor;
 /**
  * Class for retrieving various kinds of information related to the runtime artifacts of
  * packages that are currently installed on the device.
- *
- * @hide
  */
 @SystemApi
 public class ArtManager {
@@ -58,7 +57,7 @@ public class ArtManager {
     /** Constant used for the boot image profile. */
     public static final int PROFILE_BOOT_IMAGE = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "PROFILE_" }, value = {
             PROFILE_APPS,
             PROFILE_BOOT_IMAGE,
@@ -69,9 +68,7 @@ public class ArtManager {
     private final Context mContext;
     private final IArtManager mArtManager;
 
-    /**
-     * @hide
-     */
+    @Hide
     public ArtManager(@NonNull Context context, @NonNull IArtManager manager) {
         mContext = context;
         mArtManager = manager;
@@ -152,8 +149,8 @@ public class ArtManager {
         /**
          * Called when the profile snapshot finished with an error.
          *
-         * @param errCode the error code {@see SNAPSHOT_FAILED_PACKAGE_NOT_FOUND,
-         *      SNAPSHOT_FAILED_CODE_PATH_NOT_FOUND, SNAPSHOT_FAILED_INTERNAL_ERROR}.
+         * @param errCode the error code. See {@link SNAPSHOT_FAILED_PACKAGE_NOT_FOUND},
+         *      {@link SNAPSHOT_FAILED_CODE_PATH_NOT_FOUND}, {@link SNAPSHOT_FAILED_INTERNAL_ERROR}.
          */
         public abstract void onError(int errCode);
     }
@@ -183,18 +180,16 @@ public class ArtManager {
     /**
      * Return the profile name for the given split. If {@code splitName} is null the
      * method returns the profile name for the base apk.
-     *
-     * @hide
      */
+    @Hide
     private static String getProfileName(String splitName) {
         return splitName == null ? "primary.prof" : splitName + ".split.prof";
     }
 
     /**
      * Return the path to the current profile corresponding to given package and split.
-     *
-     * @hide
      */
+    @Hide
     public static String getCurrentProfilePath(String packageName, int userId, String splitName) {
         File profileDir = Environment.getDataProfilesDePackageDirectory(userId, packageName);
         return new File(profileDir, getProfileName(splitName)).getAbsolutePath();
@@ -202,9 +197,8 @@ public class ArtManager {
 
     /**
      * Return the path to the current profile corresponding to given package and split.
-     *
-     * @hide
      */
+    @Hide
     public static String getReferenceProfilePath(String packageName, int userId, String splitName) {
         File profileDir = Environment.getDataRefProfilesDePackageDirectory(packageName);
         return new File(profileDir, getProfileName(splitName)).getAbsolutePath();

@@ -15,6 +15,7 @@
  */
 package android.service.euicc;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,8 +38,6 @@ import java.util.Objects;
 
 /**
  * Information about an embedded profile (subscription) on an eUICC.
- *
- * @hide
  */
 @SystemApi
 public final class EuiccProfileInfo implements Parcelable {
@@ -81,10 +80,11 @@ public final class EuiccProfileInfo implements Parcelable {
     public static final int PROFILE_CLASS_PROVISIONING = 1;
     /** Operational profiles which can be pre-loaded or downloaded */
     public static final int PROFILE_CLASS_OPERATIONAL = 2;
+
     /**
      * Profile class not set.
-     * @hide
      */
+    @Hide
     public static final int PROFILE_CLASS_UNSET = -1;
 
     /**
@@ -103,10 +103,11 @@ public final class EuiccProfileInfo implements Parcelable {
     public static final int PROFILE_STATE_DISABLED = 0;
     /** Enabled profile */
     public static final int PROFILE_STATE_ENABLED = 1;
+
     /**
      * Profile state not set.
-     * @hide
      */
+    @Hide
     public static final int PROFILE_STATE_UNSET = -1;
 
     /** The iccid of the subscription. */
@@ -152,10 +153,11 @@ public final class EuiccProfileInfo implements Parcelable {
     };
 
     // TODO(b/70292228): Remove this method when LPA can be updated.
+
     /**
-     * @hide
      * @deprecated - Do not use.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public EuiccProfileInfo(String iccid, @Nullable UiccAccessRule[] accessRules,

@@ -16,6 +16,7 @@
 
 package android.service.chooser;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -51,15 +52,14 @@ public final class ChooserResult implements Parcelable {
      * is provided in {@link Intent#EXTRA_CHOSEN_COMPONENT}.
      * <p>
      * See: {@link Intent#createChooser(Intent, CharSequence, IntentSender)}
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
     @Overridable
     public static final long SEND_CHOOSER_RESULT = 263474465L;
 
-    /** @hide */
+    @Hide
     @IntDef({
             CHOOSER_RESULT_UNKNOWN,
             CHOOSER_RESULT_SELECTED_COMPONENT,
@@ -89,7 +89,6 @@ public final class ChooserResult implements Parcelable {
         mIsShortcut = source.readBoolean();
     }
 
-    /** @hide */
     @TestApi
     public ChooserResult(@ResultType int type, @Nullable ComponentName componentName,
             boolean isShortcut) {

@@ -26,6 +26,7 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.AsyncTask;
@@ -43,6 +44,7 @@ import android.util.ArraySet;
 import android.util.Log;
 
 import com.android.printspooler.R;
+import com.android.printspooler.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,7 +59,9 @@ final class NotificationController {
     public static final String LOG_TAG = "NotificationController";
 
     private static final String NOTIFICATION_CHANNEL_PROGRESS = "PRINT_PROGRESS";
+    private static final String NOTIFICATION_CHANNEL_PROGRESS_V2 = "PRINT_PROGRESS_V2";
     private static final String NOTIFICATION_CHANNEL_FAILURES = "PRINT_FAILURES";
+    private static final String NOTIFICATION_CHANNEL_FAILURES_V2 = "PRINT_FAILURES_V2";
 
     private static final String INTENT_ACTION_CANCEL_PRINTJOB = "INTENT_ACTION_CANCEL_PRINTJOB";
     private static final String INTENT_ACTION_RESTART_PRINTJOB = "INTENT_ACTION_RESTART_PRINTJOB";
@@ -78,14 +82,39 @@ final class NotificationController {
                 mContext.getSystemService(Context.NOTIFICATION_SERVICE);
         mNotifications = new ArraySet<>(0);
 
+        final boolean isDesktop = context.getPackageManager().hasSystemFeature(
+                PackageManager.FEATURE_PC);
+        final boolean raiseImportance = Flags.raiseNotificationImportance();
+
+        final int progressImportance;
+        final int failuresImportance;
+        if (raiseImportance && isDesktop) {
+            progressImportance = NotificationManager.IMPORTANCE_HIGH;
+            failuresImportance = NotificationManager.IMPORTANCE_HIGH;
+        } else if (raiseImportance) {
+            // Raise importance for non-desktop devices.
+            progressImportance = NotificationManager.IMPORTANCE_DEFAULT;
+            failuresImportance = NotificationManager.IMPORTANCE_HIGH;
+        } else {
+            // Default behavior.
+            progressImportance = NotificationManager.IMPORTANCE_LOW;
+            failuresImportance = NotificationManager.IMPORTANCE_DEFAULT;
+        }
+        mNotificationManager.deleteNotificationChannel(getUnusedProgressChannel());
+        mNotificationManager.deleteNotificationChannel(getUnusedFailuresChannel());
+
+        NotificationChannel progressChannel = new NotificationChannel(getProgressChannel(),
+                context.getString(R.string.notification_channel_progress),
+                progressImportance);
+        if (raiseImportance) {
+            progressChannel.setSound(null, null);
+            progressChannel.enableVibration(false);
+        }
+        mNotificationManager.createNotificationChannel(progressChannel);
         mNotificationManager.createNotificationChannel(
-                new NotificationChannel(NOTIFICATION_CHANNEL_PROGRESS,
-                        context.getString(R.string.notification_channel_progress),
-                        NotificationManager.IMPORTANCE_LOW));
-        mNotificationManager.createNotificationChannel(
-                new NotificationChannel(NOTIFICATION_CHANNEL_FAILURES,
+                new NotificationChannel(getFailuresChannel(),
                         context.getString(R.string.notification_channel_failure),
-                        NotificationManager.IMPORTANCE_DEFAULT));
+                        failuresImportance));
     }
 
     public void onUpdateNotifications(List<PrintJobInfo> printJobs) {
@@ -184,11 +213,15 @@ final class NotificationController {
                 .setSmallIcon(computeNotificationIcon(printJob))
                 .setContentTitle(computeNotificationTitle(printJob))
                 .setWhen(System.currentTimeMillis())
-                .setOngoing(true)
                 .setShowWhen(true)
                 .setOnlyAlertOnce(true)
                 .setColor(mContext.getColor(
                         com.android.internal.R.color.system_notification_accent_color));
+
+        final boolean isFailure = printJob.getState() == PrintJobInfo.STATE_FAILED;
+        if (!Flags.raiseNotificationImportance() || !isFailure) {
+            builder.setOngoing(true);
+        }
 
         if (firstAction != null) {
             builder.addAction(firstAction);
@@ -325,18 +358,38 @@ final class NotificationController {
         }
     }
 
+    private static String getProgressChannel() {
+        return Flags.raiseNotificationImportance()
+                ? NOTIFICATION_CHANNEL_PROGRESS_V2 : NOTIFICATION_CHANNEL_PROGRESS;
+    }
+
+    private static String getFailuresChannel() {
+        return Flags.raiseNotificationImportance()
+                ? NOTIFICATION_CHANNEL_FAILURES_V2 : NOTIFICATION_CHANNEL_FAILURES;
+    }
+
+    private static String getUnusedProgressChannel() {
+        return Flags.raiseNotificationImportance()
+                ? NOTIFICATION_CHANNEL_PROGRESS : NOTIFICATION_CHANNEL_PROGRESS_V2;
+    }
+
+    private static String getUnusedFailuresChannel() {
+        return Flags.raiseNotificationImportance()
+                ? NOTIFICATION_CHANNEL_FAILURES : NOTIFICATION_CHANNEL_FAILURES_V2;
+    }
+
     private static String computeChannel(PrintJobInfo printJob) {
         if (printJob.isCancelling()) {
-            return NOTIFICATION_CHANNEL_PROGRESS;
+            return getProgressChannel();
         }
 
         switch (printJob.getState()) {
             case PrintJobInfo.STATE_FAILED:
             case PrintJobInfo.STATE_BLOCKED: {
-                return NOTIFICATION_CHANNEL_FAILURES;
+                return getFailuresChannel();
             }
             default: {
-                return NOTIFICATION_CHANNEL_PROGRESS;
+                return getProgressChannel();
             }
         }
     }

@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -105,8 +106,8 @@ public final class TelephonyDisplayInfo implements Parcelable {
      * @param overrideNetworkType The override network type
      *
      * @deprecated will not use this constructor anymore.
-     * @hide
      */
+    @Hide
     @Deprecated
     public TelephonyDisplayInfo(@NetworkType int networkType,
             @OverrideNetworkType int overrideNetworkType) {
@@ -119,9 +120,8 @@ public final class TelephonyDisplayInfo implements Parcelable {
      * @param networkType Current packet-switching cellular network type
      * @param overrideNetworkType The override network type
      * @param isRoaming True if the device is roaming after override.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     public TelephonyDisplayInfo(@NetworkType int networkType,
             @OverrideNetworkType int overrideNetworkType,
@@ -142,9 +142,8 @@ public final class TelephonyDisplayInfo implements Parcelable {
      * @param isNtn True if the device is camped to non-terrestrial network.
      * @param isSatelliteConstrainedData True if the device satellite internet is bandwidth
      *        constrained.
-     *
-     * @hide
      */
+    @Hide
     public TelephonyDisplayInfo(@NetworkType int networkType,
             @OverrideNetworkType int overrideNetworkType,
             boolean isRoaming, boolean isNtn, boolean isSatelliteConstrainedData) {
@@ -155,7 +154,7 @@ public final class TelephonyDisplayInfo implements Parcelable {
         mIsSatelliteConstrainedData = isSatelliteConstrainedData;
     }
 
-    /** @hide */
+    @Hide
     public TelephonyDisplayInfo(Parcel p) {
         mNetworkType = p.readInt();
         mOverrideNetworkType = p.readInt();
@@ -206,8 +205,8 @@ public final class TelephonyDisplayInfo implements Parcelable {
      *
      * @return {@code true} if satellite internet is connected with bandwidth constrained
      *         capability else {@code false}.
-     * @hide
      */
+    @Hide
     public boolean isSatelliteConstrainedData() {
         return mIsSatelliteConstrainedData;
     }
@@ -216,8 +215,8 @@ public final class TelephonyDisplayInfo implements Parcelable {
      * Get whether the network is a non-terrestrial network.
      *
      * @return {@code true} if network is a non-terrestrial network else {@code false}.
-     * @hide
      */
+    @Hide
     public boolean isNtn() {
         return mIsNtn;
     }
@@ -272,8 +271,8 @@ public final class TelephonyDisplayInfo implements Parcelable {
      *
      * @param type Override network type
      * @return Override network type in string format
-     * @hide
      */
+    @Hide
     public static String overrideNetworkTypeToString(@OverrideNetworkType int type) {
         switch (type) {
             case OVERRIDE_NETWORK_TYPE_NONE: return "NONE";

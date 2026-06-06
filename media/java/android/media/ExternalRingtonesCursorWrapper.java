@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.database.Cursor;
 import android.database.CursorWrapper;
 import android.net.Uri;
@@ -23,9 +24,8 @@ import android.net.Uri;
 /**
  * Cursor that adds the user id to fetched URIs. This is especially useful for {@link getCursor} as
  * a managed profile should also list its parent's ringtones
- *
- * @hide
  */
+@Hide
 public class ExternalRingtonesCursorWrapper extends CursorWrapper {
     private Uri mUri;
 

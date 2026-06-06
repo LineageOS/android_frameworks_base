@@ -16,11 +16,14 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.util.apk.ApkSignatureVerifierMetrics;
+import android.util.apk.ApkSignatureVerifierMetrics.VerificationResult;
 
 import com.android.internal.util.ArrayUtils;
 import com.android.modules.utils.TypedXmlSerializer;
@@ -78,8 +81,8 @@ public class Signature implements Parcelable {
      * compatibility.
      *
      * @throws CertificateEncodingException
-     * @hide
      */
+    @Hide
     public Signature(Certificate[] certificateChain) throws CertificateEncodingException {
         mSignature = certificateChain[0].getEncoded();
         if (certificateChain.length > 1) {
@@ -129,9 +132,8 @@ public class Signature implements Parcelable {
 
     /**
      * Copy constructor that creates a new instance from the provided {@code other} Signature.
-     *
-     * @hide
      */
+    @Hide
     public Signature(Signature other) {
         mSignature = other.mSignature.clone();
         Certificate[] otherCertificateChain = other.mCertificateChain;
@@ -144,16 +146,16 @@ public class Signature implements Parcelable {
 
     /**
      * Sets the flags representing the capabilities of the past signing certificate.
-     * @hide
      */
+    @Hide
     public void setFlags(int flags) {
         this.mFlags = flags;
     }
 
     /**
      * Returns the flags representing the capabilities of the past signing certificate.
-     * @hide
      */
+    @Hide
     public int getFlags() {
         return mFlags;
     }
@@ -219,8 +221,8 @@ public class Signature implements Parcelable {
      *
      * @throws CertificateException when Signature isn't a valid X.509
      *             certificate; shouldn't happen.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public PublicKey getPublicKey() throws CertificateException {
         final CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
@@ -234,8 +236,8 @@ public class Signature implements Parcelable {
      * during upgrades.
      *
      * @throws CertificateEncodingException
-     * @hide
      */
+    @Hide
     public Signature[] getChainSignatures() throws CertificateEncodingException {
         if (mCertificateChain == null) {
             return new Signature[] { this };
@@ -297,7 +299,7 @@ public class Signature implements Parcelable {
         }
     };
 
-    /** {@hide} */
+    @Hide
     public void writeToXmlAttributeBytesHex(@NonNull TypedXmlSerializer out,
             @Nullable String namespace, @NonNull String name) throws IOException {
         out.attributeBytesHex(namespace, name, mSignature);
@@ -309,16 +311,41 @@ public class Signature implements Parcelable {
 
     /**
      * Test if given {@link SigningDetails} are exactly equal.
-     * @hide
      */
+    @Hide
     public static boolean areExactMatch(SigningDetails ad, SigningDetails bd) {
+        if (android.security.Flags.apkPqcHybridSigning()) {
+            if (ad.isV32Hybrid() != bd.isV32Hybrid()) {
+                ApkSignatureVerifierMetrics.logSigningKeyPolicyFailure(
+                        ad.getSignatureSchemeVersion(), ad.getSignatureSchemeMinorVersion(),
+                        VerificationResult.VERIFICATION_V32_SIGNATURE_SCHEME_MISMATCH);
+                return false;
+            }
+            if (ad.isV32Hybrid()) {
+                if (!areExactArraysMatch(ad.getSignatures(), bd.getSignatures())) {
+                    ApkSignatureVerifierMetrics.logSigningKeyPolicyFailure(
+                            ad.getSignatureSchemeVersion(), ad.getSignatureSchemeMinorVersion(),
+                            VerificationResult.VERIFICATION_V32_PQC_KEY_MISMATCH);
+                    return false;
+                }
+                Signature adClassical = ad.getV32ClassicalHybridSigner();
+                Signature bdClassical = bd.getV32ClassicalHybridSigner();
+                if (adClassical == null || !adClassical.equals(bdClassical)) {
+                    ApkSignatureVerifierMetrics.logSigningKeyPolicyFailure(
+                            ad.getSignatureSchemeVersion(), ad.getSignatureSchemeMinorVersion(),
+                            VerificationResult.VERIFICATION_V32_CLASSICAL_KEY_MISMATCH);
+                    return false;
+                }
+                return true;
+            }
+        }
         return areExactArraysMatch(ad.getSignatures(), bd.getSignatures());
     }
 
     /**
      * Test if given {@link SigningDetails} and {@link Signature} set are exactly equal.
-     * @hide
      */
+    @Hide
     public static boolean areExactMatch(SigningDetails ad, Signature[] b) {
         return areExactArraysMatch(ad.getSignatures(), b);
     }
@@ -326,8 +353,8 @@ public class Signature implements Parcelable {
 
     /**
      * Test if given {@link Signature} sets are exactly equal.
-     * @hide
      */
+    @Hide
     static boolean areExactArraysMatch(Signature[] a, Signature[] b) {
         return (ArrayUtils.size(a) == ArrayUtils.size(b)) && ArrayUtils.containsAll(a, b)
                 && ArrayUtils.containsAll(b, a);
@@ -344,10 +371,36 @@ public class Signature implements Parcelable {
      *
      * @throws CertificateException if the before/after length differs
      *             substantially, usually a signal of something fishy going on.
-     * @hide
      */
+    @Hide
     public static boolean areEffectiveMatch(SigningDetails a, SigningDetails b)
             throws CertificateException {
+        if (android.security.Flags.apkPqcHybridSigning()) {
+            if (a.isV32Hybrid() != b.isV32Hybrid()) {
+                ApkSignatureVerifierMetrics.logSigningKeyPolicyFailure(
+                        a.getSignatureSchemeVersion(), a.getSignatureSchemeMinorVersion(),
+                        VerificationResult.VERIFICATION_V32_SIGNATURE_SCHEME_MISMATCH);
+                return false;
+            }
+            if (a.isV32Hybrid()) {
+                if (!areEffectiveArraysMatch(a.getSignatures(), b.getSignatures())) {
+                    ApkSignatureVerifierMetrics.logSigningKeyPolicyFailure(
+                            a.getSignatureSchemeVersion(), a.getSignatureSchemeMinorVersion(),
+                            VerificationResult.VERIFICATION_V32_PQC_KEY_MISMATCH);
+                    return false;
+                }
+                Signature aClassical = a.getV32ClassicalHybridSigner();
+                Signature bClassical = b.getV32ClassicalHybridSigner();
+                if (aClassical == null || bClassical == null
+                        || !areEffectiveMatch(aClassical, bClassical)) {
+                    ApkSignatureVerifierMetrics.logSigningKeyPolicyFailure(
+                            a.getSignatureSchemeVersion(), a.getSignatureSchemeMinorVersion(),
+                            VerificationResult.VERIFICATION_V32_CLASSICAL_KEY_MISMATCH);
+                    return false;
+                }
+                return true;
+            }
+        }
         return areEffectiveArraysMatch(a.getSignatures(), b.getSignatures());
     }
 
@@ -378,8 +431,8 @@ public class Signature implements Parcelable {
      *
      * @throws CertificateException if the before/after length differs
      *             substantially, usually a signal of something fishy going on.
-     * @hide
      */
+    @Hide
     public static boolean areEffectiveMatch(Signature a, Signature b)
             throws CertificateException {
         final CertificateFactory cf = CertificateFactory.getInstance("X.509");
@@ -395,8 +448,8 @@ public class Signature implements Parcelable {
      *
      * @throws CertificateException if the before/after length differs
      *             substantially, usually a signal of something fishy going on.
-     * @hide
      */
+    @Hide
     public static Signature bounce(CertificateFactory cf, Signature s) throws CertificateException {
         final InputStream is = new ByteArrayInputStream(s.mSignature);
         final X509Certificate cert = (X509Certificate) cf.generateCertificate(is);

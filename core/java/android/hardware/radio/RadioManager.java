@@ -19,6 +19,7 @@ package android.hardware.radio;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -58,7 +59,6 @@ import java.util.stream.Collectors;
  * It provides data structures and methods to query for available radio modules, list their
  * properties and open an interface to control tuning operations and receive callbacks when
  * asynchronous operations complete or events occur.
- * @hide
  */
 @SystemApi
 @SystemService(Context.RADIO_SERVICE)
@@ -85,9 +85,8 @@ public class RadioManager {
 
     /**
      *  Radio operation status types
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "STATUS_" }, value = {
             STATUS_OK,
             STATUS_ERROR,
@@ -228,7 +227,7 @@ public class RadioManager {
      */
     public static final int CONFIG_FORCE_ANALOG_AM = 11;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "CONFIG_" }, value = {
         CONFIG_FORCE_MONO,
         CONFIG_FORCE_ANALOG,
@@ -271,7 +270,7 @@ public class RadioManager {
         @Nullable private final Map<String, Integer> mDabFrequencyTable;
         @NonNull private final Map<String, String> mVendorInfo;
 
-        /** @hide */
+        @Hide
         public ModuleProperties(int id, String serviceName, int classId, String implementor,
                 String product, String version, String serial, int numTuners, int numAudioSources,
                 boolean isInitializationRequired, boolean isCaptureSupported,
@@ -796,7 +795,7 @@ public class RadioManager {
         private final boolean mAf;
         private final boolean mEa;
 
-        /** @hide */
+        @Hide
         public FmBandDescriptor(int region, int type, int lowerLimit, int upperLimit, int spacing,
                 boolean stereo, boolean rds, boolean ta, boolean af, boolean ea) {
             super(region, type, lowerLimit, upperLimit, spacing);
@@ -930,7 +929,7 @@ public class RadioManager {
 
         private final boolean mStereo;
 
-        /** @hide */
+        @Hide
         public AmBandDescriptor(int region, int type, int lowerLimit, int upperLimit, int spacing,
                 boolean stereo) {
             super(region, type, lowerLimit, upperLimit, spacing);
@@ -1144,7 +1143,7 @@ public class RadioManager {
         private final boolean mAf;
         private final boolean mEa;
 
-        /** @hide */
+        @Hide
         public FmBandConfig(FmBandDescriptor descriptor) {
             super((BandDescriptor)descriptor);
             mStereo = descriptor.isStereoSupported();
@@ -1393,7 +1392,7 @@ public class RadioManager {
     public static class AmBandConfig extends BandConfig {
         private final boolean mStereo;
 
-        /** @hide */
+        @Hide
         public AmBandConfig(AmBandDescriptor descriptor) {
             super((BandDescriptor)descriptor);
             mStereo = descriptor.isStereoSupported();
@@ -1547,7 +1546,7 @@ public class RadioManager {
         @NonNull private final Map<String, String> mVendorInfo;
         @Nullable private final RadioAlert mAlert;
 
-        /** @hide */
+        @Hide
         public ProgramInfo(@NonNull ProgramSelector selector,
                 @Nullable ProgramSelector.Identifier logicallyTunedTo,
                 @Nullable ProgramSelector.Identifier physicallyTunedTo,
@@ -1570,8 +1569,8 @@ public class RadioManager {
          * @param metadata Radio metadata
          * @param vendorInfo Vendor parameters
          * @param alert Radio alert
-         * @hide
          */
+        @Hide
         public ProgramInfo(@NonNull ProgramSelector selector,
                 @Nullable ProgramSelector.Identifier logicallyTunedTo,
                 @Nullable ProgramSelector.Identifier physicallyTunedTo,
@@ -2062,17 +2061,13 @@ public class RadioManager {
     @NonNull private final Context mContext;
     @NonNull private final IRadioService mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public RadioManager(Context context) throws ServiceNotFoundException {
         this(context, IRadioService.Stub.asInterface(ServiceManager.getServiceOrThrow(
                 Context.RADIO_SERVICE)));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public RadioManager(Context context, IRadioService service) {
         mContext = context;

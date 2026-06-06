@@ -108,6 +108,12 @@ final class SessionMetrics {
     private String mPackageNameWhenDeveloperVerificationFailed = null;
     private boolean mDeveloperVerificationCancelled;
     private int mUidOfPackageInstalled = INVALID_UID;
+    private long mFsVerityEnabledApksSizeBytes = 0;
+    private boolean mInstallerHasInstallPackagesPermission = false;
+    private boolean mInstallerHasRequestInstallPackagesPermission = false;
+    private boolean mInstallerHasInstallPackageUpdatesPermission = false;
+    private boolean mInstallerHasInstallSelfUpdatesPermission = false;
+    private boolean mInstallerHasUpdatePackagesWithoutUserActionPermission = false;
 
     SessionMetrics(Handler handler,
             int sessionId, int userId, int installerUid,
@@ -275,6 +281,34 @@ final class SessionMetrics {
         mDeveloperVerificationCancelled = true;
     }
 
+    public void onAddedApksSizeBytesCalculated(long apksSizeBytes) {
+        mApksSizeBytes = apksSizeBytes;
+    }
+
+    public void onFsVerityEnabledApksSizeBytesCalculated(long fsVerityEnabledApksSizeBytes) {
+        mFsVerityEnabledApksSizeBytes = fsVerityEnabledApksSizeBytes;
+    }
+
+    public void onInstallerHasInstallPackagesPermission(boolean hasPermission) {
+        mInstallerHasInstallPackagesPermission = hasPermission;
+    }
+
+    public void onInstallerHasRequestInstallPackagesPermission(boolean hasPermission) {
+        mInstallerHasRequestInstallPackagesPermission = hasPermission;
+    }
+
+    public void onInstallerHasInstallPackageUpdatesPermission(boolean hasPermission) {
+        mInstallerHasInstallPackageUpdatesPermission = hasPermission;
+    }
+
+    public void onInstallerHasInstallSelfUpdatesPermission(boolean hasPermission) {
+        mInstallerHasInstallSelfUpdatesPermission = hasPermission;
+    }
+
+    public void onInstallerHasUpdatePackagesWithoutUserActionPermission(boolean hasPermission) {
+        mInstallerHasUpdatePackagesWithoutUserActionPermission = hasPermission;
+    }
+
     private void reportStats() {
         final long sessionIdleDurationMillis = mCommittedMillis - mCreatedMillis;
         final long sessionCommitDurationMillis = mFinishedMillis - mCommittedMillis;
@@ -318,7 +352,7 @@ final class SessionMetrics {
                         mIsPreapproval, // 21
                         mIsUnarchive, // 22
                         mIsAutoInstallDependenciesEnabled, // 23
-                        mApksSizeBytes, // 24 // TODO(b/418283971): compute apks size bytes
+                        mApksSizeBytes, // 24
                         getTranslatedStatusCodeForStats(
                                 installStatusToPublicStatus(mStatusCode)), // 25
                         mWasUserActionIntentSent, // 26
@@ -358,7 +392,13 @@ final class SessionMetrics {
                         developerVerifierConnectionDurationMillis, // 54
                         mWasUserResponseReceived, // 55
                         mWasDeveloperVerificationUserResponseReceived, // 56
-                        mUidOfPackageInstalled // 57
+                        mUidOfPackageInstalled, // 57
+                        mFsVerityEnabledApksSizeBytes, // 58
+                        mInstallerHasInstallPackagesPermission, // 59
+                        mInstallerHasRequestInstallPackagesPermission, // 60
+                        mInstallerHasInstallPackageUpdatesPermission, // 61
+                        mInstallerHasInstallSelfUpdatesPermission, // 62
+                        mInstallerHasUpdatePackagesWithoutUserActionPermission // 63
                         )
         );
     }

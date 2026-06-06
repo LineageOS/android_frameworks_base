@@ -30,16 +30,20 @@ import android.window.TransitionInfo
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
+import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.ShellExecutor
-import java.util.function.Supplier
+import com.android.wm.shell.common.suppliers.TransactionSupplier
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mock
+import org.mockito.Answers
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 
 /**
  * Test class for [CloseDesktopTaskTransitionHandler]
@@ -51,11 +55,13 @@ import org.mockito.kotlin.mock
 @RunWith(AndroidTestingRunner::class)
 class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
 
-    @Mock lateinit var testExecutor: ShellExecutor
-    @Mock lateinit var closingTaskLeash: SurfaceControl
-    @Mock lateinit var mockHandler: Handler
+    private val testExecutor = mock<ShellExecutor>()
+    private val closingTaskLeash = mock<SurfaceControl>()
+    private val mockHandler = mock<Handler>()
+    private val displayController = mock<DisplayController>()
 
-    private val transactionSupplier = Supplier { mock<SurfaceControl.Transaction>() }
+    private val transactionSupplier =
+        mock<TransactionSupplier> { on { get() } doReturn mock<SurfaceControl.Transaction>() }
 
     private lateinit var handler: CloseDesktopTaskTransitionHandler
 
@@ -68,6 +74,7 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
                 testExecutor,
                 transactionSupplier,
                 mockHandler,
+                displayController,
             )
     }
 
@@ -95,17 +102,20 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    fun startAnimation_closeTransitionFullscreenTask_returnsFalse() {
+    fun startAnimation_closeTransitionFullscreenTask_returnsFalseAndDoesNotApplyTransaction() {
+        val startTransaction = mock<SurfaceControl.Transaction>()
         val animates =
             handler.startAnimation(
                 transition = mock(),
                 info = createTransitionInfo(task = createTask(WINDOWING_MODE_FULLSCREEN)),
-                startTransaction = mock(),
+                startTransaction = startTransaction,
                 finishTransaction = mock(),
                 finishCallback = {},
             )
 
         assertFalse("Should not animate fullscreen task close transition", animates)
+        // Verifies that startTransaction is not applied when the transition is not handled
+        verify(startTransaction, never()).apply()
     }
 
     @Test
@@ -127,17 +137,25 @@ class CloseDesktopTaskTransitionHandlerTest : ShellTestCase() {
     }
 
     @Test
-    fun startAnimation_closeTransitionClosingFreeformTask_returnsTrue() {
+    fun startAnimation_closeTransitionClosingFreeformTask_returnsTrueAndAppliesTransaction() {
+        val startTransaction =
+            mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
+        val info = createTransitionInfo(task = createTask(WINDOWING_MODE_FREEFORM))
         val animates =
             handler.startAnimation(
                 transition = mock(),
-                info = createTransitionInfo(task = createTask(WINDOWING_MODE_FREEFORM)),
-                startTransaction = mock(),
+                info,
+                startTransaction = startTransaction,
                 finishTransaction = mock(),
                 finishCallback = {},
             )
 
         assertTrue("Should animate closing freeform task close transition", animates)
+        verify(startTransaction).setPosition(closingTaskLeash, 0f, 0f)
+        verify(startTransaction).setWindowCrop(closingTaskLeash, 0, 0)
+        verify(startTransaction).show(closingTaskLeash)
+        // Verifies that startTransaction is applied to prevent leaks when the transition is handled
+        verify(startTransaction).apply()
     }
 
     private fun createTransitionInfo(

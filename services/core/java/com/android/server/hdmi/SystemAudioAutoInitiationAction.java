@@ -90,11 +90,16 @@ final class SystemAudioAutoInitiationAction extends HdmiCecFeatureAction {
             return;
         }
 
-        // If System Audio Control feature is enabled, turn on system audio mode when new AVR is
-        // detected. Otherwise, turn off system audio mode.
-        boolean targetSystemAudioMode = tv().isSystemAudioControlFeatureEnabled();
-        addAndStartAction(
-                    new SystemAudioActionFromTv(tv(), mAvrAddress, targetSystemAudioMode, null));
+        if (currentSystemAudioMode && (tv().isSystemAudioActivated() == currentSystemAudioMode)) {
+            HdmiLogger.debug("System Audio Mode is already on, "
+                    + "don't need start SystemAudioActionFromTv again");
+        } else {
+            // If System Audio Control feature is enabled, turn on system audio mode when new AVR
+            // is detected. Otherwise, turn off system audio mode.
+            boolean targetSystemAudioMode = tv().isSystemAudioControlFeatureEnabled();
+            addAndStartAction(new SystemAudioActionFromTv(
+                    tv(), mAvrAddress, targetSystemAudioMode, null));
+        }
         finish();
     }
 

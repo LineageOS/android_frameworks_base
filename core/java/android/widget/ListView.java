@@ -16,9 +16,12 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.jank.AppJankStats;
+import android.app.jank.JankTracker;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.Intent;
@@ -213,6 +216,12 @@ public class ListView extends AbsListView {
     // Keeps focused children visible through resizes
     private FocusSelector mFocusSelector;
 
+    // Associates scroll state changes to frame counts for jank metric reporting.
+    private JankTracker mJankTracker;
+    // Used to keep track of scroll state transitions for jank metrics. Value of -1 indicates no
+    // previous state has been set.
+    private int mPreviousScrollState = -1;
+
     public ListView(Context context) {
         this(context, null);
     }
@@ -268,6 +277,56 @@ public class ListView extends AbsListView {
         mFooterDividersEnabled = a.getBoolean(R.styleable.ListView_footerDividersEnabled, true);
 
         a.recycle();
+
+        if (android.app.jank.Flags.instrumentListviewScrollStates()) {
+            initializeScrollStateTracking(String.valueOf(this.getId()));
+        }
+    }
+
+    private void initializeScrollStateTracking(String widgetId) {
+        this.setOnScrollStateChangeListener(new OnScrollListener() {
+            @Override
+            public void onScrollStateChanged(AbsListView view, int scrollState) {
+                if (mJankTracker == null) {
+                    mJankTracker = view.getJankTracker();
+                }
+                // Certain apps are not supported based on their app category. In unsupported apps
+                // JankTracker will always be null.
+                if (mJankTracker != null && scrollState != mPreviousScrollState) {
+                    if (mPreviousScrollState == -1) {
+                        mJankTracker.addUiState(AppJankStats.WIDGET_CATEGORY_SCROLL,
+                                widgetId,
+                                getWidgetStateFromScrollState(scrollState));
+                    } else {
+                        mJankTracker.updateUiState(AppJankStats.WIDGET_CATEGORY_SCROLL, widgetId,
+                                getWidgetStateFromScrollState(mPreviousScrollState),
+                                getWidgetStateFromScrollState(scrollState));
+                    }
+                    mPreviousScrollState = scrollState;
+                }
+            }
+
+            @Override
+            public void onScroll(AbsListView view, int firstVisibleItem, int visibleItemCount,
+                    int totalItemCount) {
+                // onScroll is not needed, for jank tracking we are only concerned with state
+                // transitions, not item count and visibility.
+
+            }
+        });
+    }
+
+    private String getWidgetStateFromScrollState(int scrollState) {
+        switch (scrollState) {
+            case OnScrollListener.SCROLL_STATE_FLING -> {
+                return AppJankStats.WIDGET_STATE_FLINGING;
+            } case OnScrollListener.SCROLL_STATE_TOUCH_SCROLL -> {
+                return AppJankStats.WIDGET_STATE_SCROLLING;
+            }
+            default -> {
+                return AppJankStats.WIDGET_STATE_NONE;
+            }
+        }
     }
 
     /**
@@ -530,16 +589,6 @@ public class ListView extends AbsListView {
     }
 
     /**
-     * Sets up this AbsListView to use a remote views adapter which connects to a RemoteViewsService
-     * through the specified intent.
-     * @param intent the intent used to identify the RemoteViewsService for the adapter to connect to.
-     */
-    @android.view.RemotableViewMethod(asyncImpl="setRemoteViewsAdapterAsync")
-    public void setRemoteViewsAdapter(Intent intent) {
-        super.setRemoteViewsAdapter(intent);
-    }
-
-    /**
      * Sets the data behind this ListView.
      *
      * The adapter passed to this method may be wrapped by a {@link WrapperListAdapter},
@@ -797,7 +846,6 @@ public class ListView extends AbsListView {
             pos++;
         }
 
-        setVisibleRangeHint(mFirstPosition, mFirstPosition + getChildCount() - 1);
         return selectedView;
     }
 
@@ -832,7 +880,6 @@ public class ListView extends AbsListView {
         }
 
         mFirstPosition = pos + 1;
-        setVisibleRangeHint(mFirstPosition, mFirstPosition + getChildCount() - 1);
         return selectedView;
     }
 
@@ -1355,8 +1402,8 @@ public class ListView extends AbsListView {
     /**
      * @return True to recycle the views used to measure this ListView in
      *         UNSPECIFIED/AT_MOST modes, false otherwise.
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "list")
     protected boolean recycleOnMeasure() {
         return true;
@@ -1811,7 +1858,7 @@ public class ListView extends AbsListView {
             case LAYOUT_SPECIFIC:
                 final int selectedPosition = reconcileSelectedPosition();
                 sel = fillSpecific(selectedPosition, mSpecificTop);
-                /**
+                /*
                  * When ListView is resized, FocusSelector requests an async selection for the
                  * previously focused item to make sure it is still visible. If the item is not
                  * selectable, it won't regain focus so instead we call FocusSelector
@@ -3935,8 +3982,8 @@ public class ListView extends AbsListView {
      * be scrolled off.
      *
      * @see android.view.View#findViewByPredicate(Predicate)
-     * @hide
      */
+    @Hide
     @Override
     protected <T extends View> T findViewByPredicateTraversal(
             Predicate<View> predicate, View childToSkip) {
@@ -4099,23 +4146,34 @@ public class ListView extends AbsListView {
         return ListView.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
 
-        final int rowsCount = getCount();
-        final int selectionMode = getSelectionModeForAccessibility();
-        final CollectionInfo collectionInfo = CollectionInfo.obtain(
-                -1, -1, false, selectionMode);
-        info.setCollectionInfo(collectionInfo);
+        info.setCollectionInfo(createCollectionInfo());
 
-        if (rowsCount > 0) {
+        if (getCount() > 0) {
             info.addAction(AccessibilityAction.ACTION_SCROLL_TO_POSITION);
         }
     }
 
-    /** @hide */
+    private CollectionInfo createCollectionInfo() {
+        final ListAdapter adapter = mAdapter;
+        CollectionInfo.Builder builder =
+                new CollectionInfo.Builder()
+                        .setRowCount(CollectionInfo.UNDEFINED)
+                        .setColumnCount(CollectionInfo.UNDEFINED)
+                        .setSelectionMode(getSelectionModeForAccessibility());
+
+        if (adapter != null && adapter.areAllItemsEnabled()) {
+            int count = getCount();
+            builder.setRowCount(count).setColumnCount(1).setItemCount(count);
+        }
+        return builder.build();
+    }
+
+    @Hide
     @Override
     public boolean performAccessibilityActionInternal(int action, Bundle arguments) {
         if (super.performAccessibilityActionInternal(action, arguments)) {
@@ -4151,7 +4209,7 @@ public class ListView extends AbsListView {
         info.setCollectionItemInfo(itemInfo);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
         super.encodeProperties(encoder);
@@ -4159,7 +4217,7 @@ public class ListView extends AbsListView {
         encoder.addProperty("recycleOnMeasure", recycleOnMeasure());
     }
 
-    /** @hide */
+    @Hide
     protected HeaderViewListAdapter wrapHeaderListAdapterInternal(
             ArrayList<ListView.FixedViewInfo> headerViewInfos,
             ArrayList<ListView.FixedViewInfo> footerViewInfos,
@@ -4167,12 +4225,12 @@ public class ListView extends AbsListView {
         return new HeaderViewListAdapter(headerViewInfos, footerViewInfos, adapter);
     }
 
-    /** @hide */
+    @Hide
     protected void wrapHeaderListAdapterInternal() {
         mAdapter = wrapHeaderListAdapterInternal(mHeaderViewInfos, mFooterViewInfos, mAdapter);
     }
 
-    /** @hide */
+    @Hide
     protected void dispatchDataSetObserverOnChangedInternal() {
         if (mDataSetObserver != null) {
             mDataSetObserver.onChanged();

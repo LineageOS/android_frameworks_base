@@ -16,6 +16,8 @@
 
 package android.security.keystore;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -23,14 +25,19 @@ import android.annotation.StringDef;
 import android.annotation.SystemApi;
 import android.os.Process;
 import android.security.keymaster.KeymasterDefs;
+import android.security.keystore2.Flags;
+
+import libcore.util.EmptyArray;
+
+import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.security.spec.AlgorithmParameterSpec;
 import java.security.spec.ECParameterSpec;
 import java.security.spec.MGF1ParameterSpec;
 import java.util.Collection;
 import java.util.Locale;
-import libcore.util.EmptyArray;
 
 /**
  * Properties of <a href="{@docRoot}training/articles/keystore.html">Android Keystore</a> keys.
@@ -39,8 +46,12 @@ public abstract class KeyProperties {
     private KeyProperties() {}
 
     /**
-     * @hide
+     * OID for Ed25519. Defined in RFC 8410.
      */
+    @Hide
+    public static final String ED25519_OID = "1.3.101.112";
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "AUTH_" }, value = {
             AUTH_BIOMETRIC_STRONG,
@@ -59,9 +70,7 @@ public abstract class KeyProperties {
      */
     public static final int AUTH_BIOMETRIC_STRONG = 1 << 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "PURPOSE_" }, value = {
             PURPOSE_ENCRYPT,
@@ -120,9 +129,7 @@ public abstract class KeyProperties {
      */
     public static final int PURPOSE_ATTEST_KEY = 1 << 7;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class Purpose {
         private Purpose() {}
 
@@ -186,15 +193,17 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
+    @Target({ElementType.TYPE_USE})
     @StringDef(prefix = { "KEY_" }, value = {
         KEY_ALGORITHM_RSA,
         KEY_ALGORITHM_EC,
         KEY_ALGORITHM_XDH,
         KEY_ALGORITHM_AES,
+        KEY_ALGORITHM_ML_DSA,
+        KEY_ALGORITHM_ML_DSA_65,
+        KEY_ALGORITHM_ML_DSA_87,
         KEY_ALGORITHM_HMAC_SHA1,
         KEY_ALGORITHM_HMAC_SHA224,
         KEY_ALGORITHM_HMAC_SHA256,
@@ -209,13 +218,35 @@ public abstract class KeyProperties {
     /** Elliptic Curve (EC) Cryptography key. */
     public static final String KEY_ALGORITHM_EC = "EC";
 
-    /** Curve 25519 based Agreement key.
-     * @hide
+    /**
+     * Curve 25519 based Agreement key.
      */
+    @Hide
     public static final String KEY_ALGORITHM_XDH = "XDH";
 
     /** Advanced Encryption Standard (AES) key. */
     public static final String KEY_ALGORITHM_AES = "AES";
+
+    /**
+     * Module-Lattice-Based Digital Signature Algorithm (ML-DSA) key.
+     * Per https://openjdk.org/jeps/497, this defaults to the ML-DSA-65 variant.
+     */
+    @FlaggedApi(android.security.keystore2.Flags.FLAG_MLDSA_SUPPORT)
+    public static final String KEY_ALGORITHM_ML_DSA = "ML-DSA";
+
+    /**
+     * Module-Lattice-Based Digital Signature Algorithm (ML-DSA) key, with the parameter set
+     * corresponding to the ML-DSA-65 variant.
+     */
+    @FlaggedApi(android.security.keystore2.Flags.FLAG_MLDSA_SUPPORT)
+    public static final String KEY_ALGORITHM_ML_DSA_65 = "ML-DSA-65";
+
+    /**
+     * Module-Lattice-Based Digital Signature Algorithm (ML-DSA) key, with the parameter set
+     * corresponding to the ML-DSA-87 variant.
+     */
+    @FlaggedApi(android.security.keystore2.Flags.FLAG_MLDSA_SUPPORT)
+    public static final String KEY_ALGORITHM_ML_DSA_87 = "ML-DSA-87";
 
     /**
      * Triple Data Encryption Algorithm (3DES) key.
@@ -241,19 +272,23 @@ public abstract class KeyProperties {
     /** Keyed-Hash Message Authentication Code (HMAC) key using SHA-512 as the hash. */
     public static final String KEY_ALGORITHM_HMAC_SHA512 = "HmacSHA512";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class KeyAlgorithm {
         private KeyAlgorithm() {}
 
         public static int toKeymasterAsymmetricKeyAlgorithm(
                 @NonNull @KeyAlgorithmEnum String algorithm) {
             if (KEY_ALGORITHM_EC.equalsIgnoreCase(algorithm)
-                    || KEY_ALGORITHM_XDH.equalsIgnoreCase(algorithm)) {
+                    || KEY_ALGORITHM_XDH.equalsIgnoreCase(algorithm)
+                    || ED25519_OID.equalsIgnoreCase(algorithm)) {
                 return KeymasterDefs.KM_ALGORITHM_EC;
             } else if (KEY_ALGORITHM_RSA.equalsIgnoreCase(algorithm)) {
                 return KeymasterDefs.KM_ALGORITHM_RSA;
+            } else if (Flags.mldsaSupport()
+                    && (KEY_ALGORITHM_ML_DSA.equalsIgnoreCase(algorithm)
+                            || KEY_ALGORITHM_ML_DSA_65.equalsIgnoreCase(algorithm)
+                            || KEY_ALGORITHM_ML_DSA_87.equalsIgnoreCase(algorithm))) {
+                return KeymasterDefs.KM_ALGORITHM_ML_DSA;
             } else {
                 throw new IllegalArgumentException("Unsupported key algorithm: " + algorithm);
             }
@@ -267,6 +302,8 @@ public abstract class KeyProperties {
                     return KEY_ALGORITHM_EC;
                 case KeymasterDefs.KM_ALGORITHM_RSA:
                     return KEY_ALGORITHM_RSA;
+                case KeymasterDefs.KM_ALGORITHM_ML_DSA:
+                    return KEY_ALGORITHM_ML_DSA;
                 default:
                     throw new IllegalArgumentException(
                             "Unsupported key algorithm: " + keymasterAlgorithm);
@@ -318,10 +355,10 @@ public abstract class KeyProperties {
         }
 
         /**
-         * @hide
          *
          * @return keymaster digest or {@code -1} if the algorithm does not involve a digest.
          */
+        @Hide
         public static int toKeymasterDigest(@NonNull @KeyAlgorithmEnum String algorithm) {
             String algorithmUpper = algorithm.toUpperCase(Locale.US);
             if (algorithmUpper.startsWith("HMAC")) {
@@ -347,9 +384,7 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = { "BLOCK_MODE_" }, value = {
         BLOCK_MODE_ECB,
@@ -371,9 +406,7 @@ public abstract class KeyProperties {
     /** Galois/Counter Mode (GCM) block mode. */
     public static final String BLOCK_MODE_GCM = "GCM";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class BlockMode {
         private BlockMode() {}
 
@@ -434,9 +467,7 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = { "ENCRYPTION_PADDING_" }, value = {
         ENCRYPTION_PADDING_NONE,
@@ -466,9 +497,7 @@ public abstract class KeyProperties {
      */
     public static final String ENCRYPTION_PADDING_RSA_OAEP = "OAEPPadding";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class EncryptionPadding {
         private EncryptionPadding() {}
 
@@ -517,9 +546,7 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = { "SIGNATURE_PADDING_" }, value = {
         SIGNATURE_PADDING_RSA_PKCS1,
@@ -537,15 +564,11 @@ public abstract class KeyProperties {
      */
     public static final String SIGNATURE_PADDING_RSA_PSS = "PSS";
 
-    /**
-     * @hide
-     */
+    @Hide
     public abstract static class SignaturePadding {
         private SignaturePadding() {}
 
-        /**
-         * @hide
-         */
+        @Hide
         public static int toKeymaster(@NonNull @SignaturePaddingEnum String padding) {
             switch (padding.toUpperCase(Locale.US)) {
                 case SIGNATURE_PADDING_RSA_PKCS1:
@@ -583,9 +606,7 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = { "DIGEST_" }, value = {
         DIGEST_NONE,
@@ -633,9 +654,7 @@ public abstract class KeyProperties {
      */
     public static final String DIGEST_SHA512 = "SHA-512";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class Digest {
         private Digest() {}
 
@@ -682,9 +701,7 @@ public abstract class KeyProperties {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull public static @DigestEnum
                 AlgorithmParameterSpec fromKeymasterToMGF1ParameterSpec(int digest) {
             switch (digest) {
@@ -753,9 +770,7 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "ORIGIN_" }, value = {
             ORIGIN_GENERATED,
@@ -785,9 +800,7 @@ public abstract class KeyProperties {
     public static final int ORIGIN_SECURELY_IMPORTED = 1 << 3;
 
 
-    /**
-     * @hide
-     */
+    @Hide
     public static abstract class Origin {
         private Origin() {}
 
@@ -839,9 +852,7 @@ public abstract class KeyProperties {
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "SECURITY_LEVEL_" }, value = {
             SECURITY_LEVEL_UNKNOWN,
@@ -876,15 +887,11 @@ public abstract class KeyProperties {
      */
     public static final int SECURITY_LEVEL_STRONGBOX = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     public abstract static class SecurityLevel {
         private SecurityLevel() {}
 
-        /**
-         * @hide
-         */
+        @Hide
         public static int toKeymaster(int securityLevel) {
             switch (securityLevel) {
                 case SECURITY_LEVEL_SOFTWARE:
@@ -899,9 +906,7 @@ public abstract class KeyProperties {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public static int fromKeymaster(int securityLevel) {
             switch (securityLevel) {
@@ -918,15 +923,11 @@ public abstract class KeyProperties {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public abstract static class EcCurve {
         private EcCurve() {}
 
-        /**
-         * @hide
-         */
+        @Hide
         public static int toKeymasterCurve(ECParameterSpec spec) {
             int keySize = spec.getCurve().getField().getFieldSize();
             switch (keySize) {
@@ -943,9 +944,7 @@ public abstract class KeyProperties {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public static int fromKeymasterCurve(int ecCurve) {
             switch (ecCurve) {
                 case android.hardware.security.keymint.EcCurve.P_224:
@@ -970,13 +969,14 @@ public abstract class KeyProperties {
      *     Keystore 2.0 access-control</a>
      * {@See KeyGenParameterSpec.Builder#setNamespace}
      * {@See android.security.keystore2.AndroidKeyStoreLoadStoreParameter}
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "NAMESPACE_" }, value = {
             NAMESPACE_APPLICATION,
             NAMESPACE_WIFI,
             NAMESPACE_LOCKSETTINGS,
+            NAMESPACE_KEYCHAIN,
     })
     public @interface Namespace {}
 
@@ -984,7 +984,6 @@ public abstract class KeyProperties {
      * This value indicates the implicit keystore namespace of the calling application.
      * It is used by default. Only select system components can choose a different namespace
      * which it must be configured in SEPolicy.
-     * @hide
      */
     @SystemApi
     public static final int NAMESPACE_APPLICATION = -1;
@@ -992,7 +991,6 @@ public abstract class KeyProperties {
     /**
      * The namespace identifier for the WIFI Keystore namespace.
      * This must be kept in sync with system/sepolicy/private/keystore2_key_contexts
-     * @hide
      */
     @SystemApi
     public static final int NAMESPACE_WIFI = 102;
@@ -1000,21 +998,28 @@ public abstract class KeyProperties {
     /**
      * The namespace identifier for the LOCKSETTINGS Keystore namespace.
      * This must be kept in sync with system/sepolicy/private/keystore2_key_contexts
-     * @hide
      */
+    @Hide
     public static final int NAMESPACE_LOCKSETTINGS = 103;
+
+    /**
+     * The namespace identifier for the KEYCHAIN Keystore namespace.
+     * This must be kept in sync with system/sepolicy/private/keystore2_key_contexts
+     */
+    @Hide
+    public static final int NAMESPACE_KEYCHAIN = 104;
 
     /**
      * The legacy UID that corresponds to {@link #NAMESPACE_APPLICATION}.
      * In new code, prefer to work with Keystore namespaces directly.
-     * @hide
      */
+    @Hide
     public static final int UID_SELF = -1;
 
     /**
      * For legacy support, translate namespaces into known UIDs.
-     * @hide
      */
+    @Hide
     public static int namespaceToLegacyUid(@Namespace int namespace) {
         switch (namespace) {
             case NAMESPACE_APPLICATION:
@@ -1029,8 +1034,8 @@ public abstract class KeyProperties {
 
     /**
      * For legacy support, translate namespaces into known UIDs.
-     * @hide
      */
+    @Hide
     public static @Namespace int legacyUidToNamespace(int uid) {
         switch (uid) {
             case UID_SELF:

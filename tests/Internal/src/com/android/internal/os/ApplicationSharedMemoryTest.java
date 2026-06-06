@@ -21,13 +21,11 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.fail;
-import static org.junit.Assume.assumeTrue;
 
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.filters.SmallTest;
 
-import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
@@ -118,10 +116,8 @@ public class ApplicationSharedMemoryTest {
         }
     }
 
-    /** If system feature caching is enabled, it should be auto-written into app shared memory. */
     @Test
     public void canReadSystemFeatures() throws IOException {
-        assumeTrue(android.content.pm.Flags.cacheSdkSystemFeatures());
         ApplicationSharedMemory instance = ApplicationSharedMemory.getInstance();
         assertThat(instance.readSystemFeaturesCache()).isNotEmpty();
     }
@@ -183,5 +179,28 @@ public class ApplicationSharedMemoryTest {
                 ApplicationSharedMemory.fromFileDescriptor(
                         instance1.getReadOnlyFileDescriptor(), /* mutable= */ false);
         assertThat(instance2.getCurrentAnimatorScale()).isEqualTo(kAnimatorScaleFirst);
+    }
+
+    @Test
+    public void isDeviceUpgradingSharedMemory() throws IOException {
+        ApplicationSharedMemory instance1 = ApplicationSharedMemory.create();
+        assertThat(instance1.getIsDeviceUpgrading()).isEqualTo(-1);
+        instance1.setIsDeviceUpgrading(true);
+        assertThat(instance1.getIsDeviceUpgrading()).isEqualTo(1);
+
+        // Create a second read-only instance from the first
+        ApplicationSharedMemory instance2 =
+                ApplicationSharedMemory.fromFileDescriptor(
+                        instance1.getReadOnlyFileDescriptor(), /* mutable= */ false);
+
+        // Assert: Second instance reflects the value from the first
+        assertThat(instance2.getIsDeviceUpgrading()).isEqualTo(1);
+
+        // Test setting to false on the first instance
+        instance1.setIsDeviceUpgrading(false);
+        assertThat(instance1.getIsDeviceUpgrading()).isEqualTo(0);
+
+        // Assert: Second instance also reflects the updated value
+        assertThat(instance2.getIsDeviceUpgrading()).isEqualTo(0);
     }
 }

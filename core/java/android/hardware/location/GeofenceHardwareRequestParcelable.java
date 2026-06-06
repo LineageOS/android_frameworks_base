@@ -16,15 +16,15 @@
 
 package android.hardware.location;
 
+import android.annotation.Hide;
 import android.os.BadParcelableException;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * Geofence Hardware Request used for internal location services communication.
- *
- * @hide
  */
+@Hide
 public final class GeofenceHardwareRequestParcelable implements Parcelable {
     private GeofenceHardwareRequest mRequest;
     private int mId;

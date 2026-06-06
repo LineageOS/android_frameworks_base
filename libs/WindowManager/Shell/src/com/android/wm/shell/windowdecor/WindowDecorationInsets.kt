@@ -19,13 +19,12 @@ package com.android.wm.shell.windowdecor
 import android.graphics.Insets
 import android.graphics.Rect
 import android.os.Binder
+import android.view.InsetsBoundingRect
 import android.view.InsetsSource
 import android.view.WindowInsets
 import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
-import com.android.internal.protolog.ProtoLog
 import com.android.window.flags.Flags
-import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
 
 /** Adds, removes, and updates caption insets. */
 data class WindowDecorationInsets
@@ -34,6 +33,7 @@ private constructor(
     private val owner: Binder,
     private val frame: Frame,
     private val boundingRects: List<Rect> = emptyList(),
+    private val insetsBoundingRects: List<InsetsBoundingRect> = emptyList(),
     @InsetsSource.Flags private val flags: Int = 0,
     private val shouldAddCaptionInset: Boolean = false,
     private val appBoundsExclusion: AppBoundsExclusion? = null,
@@ -48,24 +48,24 @@ private constructor(
 
     private data class AppBoundsExclusion(val taskFrame: Rect)
 
+    private val insetsId = InsetsSource.createId(owner, INDEX, WindowInsets.Type.captionBar())
+
     constructor(
         token: WindowContainerToken,
         owner: Binder,
         frame: Rect,
         taskFrame: Rect? = null,
         boundingRects: List<Rect> = emptyList(),
+        insetsBoundingRects: List<InsetsBoundingRect> = emptyList(),
         @InsetsSource.Flags flags: Int = 0,
         shouldAddCaptionInset: Boolean = false,
         excludedFromAppBounds: Boolean = false,
     ) : this(
         token,
         owner,
-        if (Flags.relativeInsets()) {
-            Frame.Relative(frame.height())
-        } else {
-            Frame.Absolute(frame)
-        },
+        Frame.Relative(frame.height()),
         boundingRects,
+        insetsBoundingRects,
         flags,
         shouldAddCaptionInset,
         if (excludedFromAppBounds) AppBoundsExclusion(checkNotNull(taskFrame)) else null,
@@ -75,71 +75,118 @@ private constructor(
     fun update(wct: WindowContainerTransaction) {
         if (!shouldAddCaptionInset) return
         logD(
-            "update insets for wc=%s with frame=%s, rects=%s, appBoundsExclusion=%s",
+            TAG,
+            "update insets with id=%d for wc=%s with frame=%s, rects=%s, appBoundsExclusion=%s",
+            insetsId,
             token,
             frame,
-            boundingRects,
+            if (com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+                insetsBoundingRects
+            } else {
+                boundingRects
+            },
             appBoundsExclusion,
         )
-        val rects = if (boundingRects.isEmpty()) null else boundingRects.toTypedArray()
-        when (frame) {
-            is Frame.Absolute -> {
-                wct.addInsetsSource(
-                    token,
-                    owner,
-                    INDEX,
-                    WindowInsets.Type.captionBar(),
-                    frame.rect,
-                    rects,
-                    flags,
-                )
-                wct.addInsetsSource(
-                    token,
-                    owner,
-                    INDEX,
-                    WindowInsets.Type.mandatorySystemGestures(),
-                    frame.rect,
-                    rects,
-                    /* flags= */ 0,
-                )
+        if (com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+            val rects: Array<InsetsBoundingRect>? =
+                if (insetsBoundingRects.isEmpty()) null else insetsBoundingRects.toTypedArray()
+            when (frame) {
+                is Frame.Absolute -> {
+                    wct.addInsetsSource(
+                        token,
+                        owner,
+                        INDEX,
+                        WindowInsets.Type.captionBar(),
+                        frame.rect,
+                        rects,
+                        flags,
+                    )
+                    wct.addInsetsSource(
+                        token,
+                        owner,
+                        INDEX,
+                        WindowInsets.Type.mandatorySystemGestures(),
+                        frame.rect,
+                        rects,
+                        /* flags= */ 0,
+                    )
+                }
+                is Frame.Relative -> {
+                    val insets = Insets.of(0, frame.height, 0, 0)
+                    wct.addInsetsSource(
+                        token,
+                        owner,
+                        INDEX,
+                        WindowInsets.Type.captionBar(),
+                        insets,
+                        rects,
+                        flags,
+                    )
+                    wct.addInsetsSource(
+                        token,
+                        owner,
+                        INDEX,
+                        WindowInsets.Type.mandatorySystemGestures(),
+                        insets,
+                        rects,
+                        /* flags= */ 0,
+                    )
+                }
             }
-            is Frame.Relative -> {
-                val insets = Insets.of(0, frame.height, 0, 0)
-                wct.addInsetsSource(
-                    token,
-                    owner,
-                    INDEX,
-                    WindowInsets.Type.captionBar(),
-                    insets,
-                    rects,
-                    flags,
-                )
-                wct.addInsetsSource(
-                    token,
-                    owner,
-                    INDEX,
-                    WindowInsets.Type.mandatorySystemGestures(),
-                    insets,
-                    rects,
-                    /* flags= */ 0,
-                )
+        } else {
+            val rects: Array<Rect>? =
+                if (boundingRects.isEmpty()) null else boundingRects.toTypedArray()
+            when (frame) {
+                is Frame.Absolute -> {
+                    wct.addInsetsSource(
+                        token,
+                        owner,
+                        INDEX,
+                        WindowInsets.Type.captionBar(),
+                        frame.rect,
+                        rects,
+                        flags,
+                    )
+                    wct.addInsetsSource(
+                        token,
+                        owner,
+                        INDEX,
+                        WindowInsets.Type.mandatorySystemGestures(),
+                        frame.rect,
+                        rects,
+                        /* flags= */ 0,
+                    )
+                }
+                is Frame.Relative -> {
+                    val insets = Insets.of(0, frame.height, 0, 0)
+                    wct.addInsetsSource(
+                        token,
+                        owner,
+                        INDEX,
+                        WindowInsets.Type.captionBar(),
+                        insets,
+                        rects,
+                        flags,
+                    )
+                    wct.addInsetsSource(
+                        token,
+                        owner,
+                        INDEX,
+                        WindowInsets.Type.mandatorySystemGestures(),
+                        insets,
+                        rects,
+                        /* flags= */ 0,
+                    )
+                }
             }
-        }
-        appBoundsExclusion?.let { exclusion ->
-            val appBounds = Rect(exclusion.taskFrame).apply { top += frame.height }
-            wct.setAppBounds(token, appBounds)
         }
     }
 
     /** Removes the caption insets. */
     fun remove(wct: WindowContainerTransaction) {
+        logD(TAG, "removing insets with id=%d for wc=%s", insetsId, token)
         wct.removeInsetsSource(token, owner, INDEX, WindowInsets.Type.captionBar())
         wct.removeInsetsSource(token, owner, INDEX, WindowInsets.Type.mandatorySystemGestures())
-        appBoundsExclusion?.let { wct.setAppBounds(token, Rect()) }
-    }
-
-    private fun logD(msg: String, vararg arguments: Any?) {
-        ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "%s: $msg", TAG, *arguments)
     }
 
     companion object {

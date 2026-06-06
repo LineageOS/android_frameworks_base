@@ -41,6 +41,18 @@ public interface TaskViewBase {
     void setResizeBgColor(SurfaceControl.Transaction transaction, int color);
 
     /**
+     * Sets whether the background layer should be enabled.
+     * See {@link android.view.SurfaceView#setBackgroundLayerEnabled}
+     */
+    default void setBackgroundLayerEnabled(SurfaceControl.Transaction transaction,
+            boolean enabled) {}
+
+    /** Whether the surface should be hidden while the task view is closing. */
+    default boolean shouldHideSurfaceWhileClosing() {
+        return false;
+    }
+
+    /**
      * Called when a task appears on the TaskView. See
      * {@link TaskViewTaskController#onTaskAppeared(ActivityManager.RunningTaskInfo,
      * SurfaceControl)} for details.

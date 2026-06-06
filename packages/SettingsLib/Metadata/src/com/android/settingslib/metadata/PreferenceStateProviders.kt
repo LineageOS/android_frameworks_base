@@ -16,42 +16,28 @@
 
 package com.android.settingslib.metadata
 
+import android.R
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.os.Bundle
+import android.text.SpannableStringBuilder
 import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContract
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.LifecycleOwner
 import com.android.settingslib.datastore.KeyValueStore
+import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
+import com.android.settingslib.datastore.NoOpKeyedObservable
 import kotlinx.coroutines.CoroutineScope
-
-
-// A standard pattern in this file is an Async* interface which has a suspend function suffixed with
-// Async and then a synchronous subinterface with no prefixes or suffixes. Ideally the async version
-// would be unprefixed/suffixed and we would have Synchronous* subinterfaces - but as we are quite
-// deep into migrations with the current structure, and changes now would slow things now - this
-// structure will be used. We should later rename these classes.
 
 /**
  * Interface to provide dynamic preference title.
  *
  * Implement this interface implies that the preference title should not be cached for indexing.
  */
-interface AsyncPreferenceTitleProvider {
-
-    /** Provides preference title. */
-    suspend fun getTitleAsync(context: Context): CharSequence?
-}
-
-/**
- * Interface to provide dynamic preference title synchronously
- */
-interface PreferenceTitleProvider : AsyncPreferenceTitleProvider {
-
-    override suspend fun getTitleAsync(context: Context) = getTitle(context)
+interface PreferenceTitleProvider {
 
     /** Provides preference title. */
     fun getTitle(context: Context): CharSequence?
@@ -63,22 +49,7 @@ interface PreferenceTitleProvider : AsyncPreferenceTitleProvider {
  * This is used to add more context to the title, and it is effective only when building indexable
  * data in [PreferenceSearchIndexablesProvider].
  */
-interface AsyncPreferenceIndexableTitleProvider {
-
-    /** Provides preference indexable title. */
-    suspend fun getIndexableTitleAsync(context: Context): CharSequence?
-}
-
-
-/**
- * Provides preference title to be shown in search result.
- *
- * This is used to add more context to the title, and it is effective only when building indexable
- * data in [PreferenceSearchIndexablesProvider].
- */
-interface PreferenceIndexableTitleProvider : AsyncPreferenceIndexableTitleProvider {
-
-    override suspend fun getIndexableTitleAsync(context: Context) = getIndexableTitle(context)
+interface PreferenceIndexableTitleProvider {
 
     /** Provides preference indexable title. */
     fun getIndexableTitle(context: Context): CharSequence?
@@ -89,22 +60,23 @@ interface PreferenceIndexableTitleProvider : AsyncPreferenceIndexableTitleProvid
  *
  * Implement this interface implies that the preference summary should not be cached for indexing.
  */
-interface AsyncPreferenceSummaryProvider {
-    /** Provides preference summary. */
-    suspend fun getSummaryAsync(context: Context): CharSequence?
-}
-
-/**
- * Interface to provide dynamic preference summary synchronously.
- *
- * Implement this interface implies that the preference summary should not be cached for indexing.
- */
-interface PreferenceSummaryProvider : AsyncPreferenceSummaryProvider {
-
-    override suspend fun getSummaryAsync(context: Context) = getSummary(context)
+interface PreferenceSummaryProvider {
 
     /** Provides preference summary. */
     fun getSummary(context: Context): CharSequence?
+
+    /** * Helper to provide a default String storage
+     * ONLY if the class doesn't already have one.
+     */
+    fun createSummaryStorage(context: Context, key: String): KeyValueStore =
+        object : NoOpKeyedObservable<String>(), KeyValueStore {
+            override fun contains(storageKey: String) = storageKey == key
+            override fun <T : Any> getValue(key: String, valueType: Class<T>): T? =
+                getSummary(context).toString() as? T
+            override fun <T : Any> getDefaultValue(key: String, valueType: Class<T>): T? =
+                getSummary(context).toString() as? T
+            override fun <T : Any> setValue(key: String, valueType: Class<T>, value: T?) {}
+        }
 }
 
 /**
@@ -112,41 +84,43 @@ interface PreferenceSummaryProvider : AsyncPreferenceSummaryProvider {
  *
  * Implement this interface implies that the preference icon should not be cached for indexing.
  */
-interface AsyncPreferenceIconProvider {
-    /** Provides preference icon. */
-    suspend fun getIconAsync(context: Context): Int
-}
-
-/**
- * Interface to provide dynamic preference icon synchronously.
- *
- * Implement this interface implies that the preference icon should not be cached for indexing.
- */
-interface PreferenceIconProvider : AsyncPreferenceIconProvider {
-
-    override suspend fun getIconAsync(context: Context) = getIcon(context)
+interface PreferenceIconProvider {
 
     /** Provides preference icon. */
     fun getIcon(context: Context): Int
 }
 
-/** Interface to provide the state of preference availability. */
-interface AsyncPreferenceAvailabilityProvider {
+/** Interface to provide information for settings search. */
+interface PreferenceIndexableProvider {
+
     /**
-     * Provides preference availability.
+     * Returns if preference is indexable for settings search.
      *
-     * When unavailable (i.e. `false` returned),
-     * - UI framework normally does not show the preference widget.
-     * - If it is a preference screen, all children may be disabled (depends on UI framework
-     *   implementation).
+     * Return `false` only when the preference is unavailable for indexing on current device.
+     *
+     * Note:
+     * - For [PreferenceScreenMetadata], all the preferences on the screen are not indexable if
+     *   [isIndexable] returns `false`.
+     * - If [PreferenceScreenMetadata.isEnabled] is implemented, it should also implement this
+     *   interface to tell that the screen might be disabled and thus not accessible, in which case
+     *   all the preferences on the screen are not indexable.
+     * - Implement [PreferenceAvailabilityProvider] if it is available on condition but check
+     *   [PreferenceAvailabilityProvider.isAvailable] inside [isIndexable] is optional. Unavailable
+     *   preference is always non indexable no matter what [isIndexable] returns.
      */
-    suspend fun isAvailableAsync(context: Context): Boolean
+    fun isIndexable(context: Context): Boolean
 }
 
-/** Interface to provide the state of preference availability synchronously. */
-interface PreferenceAvailabilityProvider : AsyncPreferenceAvailabilityProvider {
+/** Interface to provide the state of preference availability. */
+interface PreferenceAvailabilityProvider {
 
-    override suspend fun isAvailableAsync(context: Context) = isAvailable(context)
+    /**
+     * Returns a human readable description of the availability of the preference.
+     *
+     * This should describe any preconditions that must be met for the
+     * preference to be available.
+     */
+    val availabilityDescription: String
 
     /**
      * Returns if the preference is available.
@@ -157,6 +131,13 @@ interface PreferenceAvailabilityProvider : AsyncPreferenceAvailabilityProvider {
      *   implementation).
      */
     fun isAvailable(context: Context): Boolean
+
+    /**
+     * Returns the stability of the preference availability.
+     *
+     * This should describe if the preference availability can be cached or not.
+     */
+    fun getAvailabilityStability(): PreconditionStability
 }
 
 /**
@@ -165,25 +146,23 @@ interface PreferenceAvailabilityProvider : AsyncPreferenceAvailabilityProvider {
  * See [Managed configurations](https://developer.android.com/work/managed-configurations) for the
  * Android Enterprise support.
  */
-interface AsyncPreferenceRestrictionProvider {
-
-    /** Returns if preference is restricted by managed configs. */
-    suspend fun isRestrictedAsync(context: Context): Boolean
-}
-
-/**
- * Interface to provide the managed configuration state of the preference.
- *
- * See [Managed configurations](https://developer.android.com/work/managed-configurations) for the
- * Android Enterprise support.
- */
-interface PreferenceRestrictionProvider : AsyncPreferenceRestrictionProvider {
-
-    override suspend fun isRestrictedAsync(context: Context) = isRestricted(context)
+interface PreferenceRestrictionProvider {
 
     /** Returns if preference is restricted by managed configs. */
     fun isRestricted(context: Context): Boolean
 }
+
+/** Interface to provide an optional warning before setting a preference value. */
+interface PreferenceSetWarningProvider {
+    /** [WarningInfo] of the set warning. */
+    val setWarning: WarningInfo?
+}
+
+/** Representation of a warning information. */
+class WarningInfo(
+    val preconditionsDescription: String? = null,
+    val warningMessage: String
+)
 
 /**
  * Preference lifecycle to deal with preference UI state.

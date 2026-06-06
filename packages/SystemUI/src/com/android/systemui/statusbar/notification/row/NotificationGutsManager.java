@@ -18,17 +18,22 @@ package com.android.systemui.statusbar.notification.row;
 import static android.app.AppOpsManager.OP_CAMERA;
 import static android.app.AppOpsManager.OP_RECORD_AUDIO;
 import static android.app.AppOpsManager.OP_SYSTEM_ALERT_WINDOW;
+import static android.app.Flags.nmContextualDisplayLaunch;
 
 import android.app.INotificationManager;
 import android.app.NotificationChannel;
+import android.app.NotificationRule;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.LauncherApps;
 import android.content.pm.PackageManager;
 import android.content.pm.ShortcutManager;
+import android.content.pm.UserInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -48,46 +53,38 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.logging.nano.MetricsProto;
-import com.android.internal.statusbar.IStatusBarService;
 import com.android.settingslib.notification.ConversationIconFactory;
 import com.android.systemui.CoreStartable;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
+import com.android.systemui.notifications.content.icon.AppIconProvider;
+import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider;
 import com.android.systemui.people.widget.PeopleSpaceWidgetManager;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
-import com.android.systemui.res.R;
+import com.android.systemui.power.domain.interactor.PowerInteractor;
 import com.android.systemui.scene.domain.interactor.WindowRootViewVisibilityInteractor;
 import com.android.systemui.settings.UserContextProvider;
 import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shade.ShadeDisplayAware;
+import com.android.systemui.shared.system.ActivityManagerWrapper;
 import com.android.systemui.statusbar.NotificationLockscreenUserManager;
 import com.android.systemui.statusbar.NotificationPresenter;
 import com.android.systemui.statusbar.StatusBarState;
 import com.android.systemui.statusbar.StatusBarStateControllerImpl;
-import com.android.systemui.statusbar.notification.AssistantFeedbackController;
 import com.android.systemui.statusbar.notification.NotificationActivityStarter;
 import com.android.systemui.statusbar.notification.collection.provider.HighPriorityProvider;
 import com.android.systemui.statusbar.notification.collection.render.NotifGutsViewListener;
 import com.android.systemui.statusbar.notification.collection.render.NotifGutsViewManager;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.PackageDemotionInteractor;
-import com.android.systemui.statusbar.notification.row.icon.AppIconProvider;
-import com.android.systemui.statusbar.notification.row.icon.NotificationIconStyleProvider;
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi;
 import com.android.systemui.statusbar.notification.stack.NotificationListContainer;
-import com.android.systemui.statusbar.phone.CentralSurfaces;
 import com.android.systemui.statusbar.policy.DeviceProvisionedController;
 import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.systemui.wmshell.BubblesManager;
 
-import kotlin.Unit;
-import kotlin.jvm.functions.Function0;
-import kotlin.jvm.functions.Function2;
-
-import java.util.List;
 import java.util.Optional;
 
 import javax.inject.Inject;
@@ -114,13 +111,10 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
     // Dependencies:
     private final NotificationLockscreenUserManager mLockscreenUserManager;
     private final StatusBarStateController mStatusBarStateController;
-    private final IStatusBarService mStatusBarService;
     private final DeviceProvisionedController mDeviceProvisionedController;
-    private final AssistantFeedbackController mAssistantFeedbackController;
 
     // which notification is currently being longpress-examined by the user
     private NotificationGuts mNotificationGutsExposed;
-    private NotificationMenuRowPlugin.MenuItem mGutsMenuItem;
     private NotificationPresenter mPresenter;
     private NotificationActivityStarter mNotificationActivityStarter;
     private NotificationListContainer mListContainer;
@@ -131,7 +125,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
     private final JavaAdapter mJavaAdapter;
     private final Optional<BubblesManager> mBubblesManagerOptional;
     private Runnable mOpenRunnable;
-    private final INotificationManager mNotificationManager;
+    private final INotificationManager mINotificationManager;
     private final AppIconProvider mAppIconProvider;
     private final NotificationIconStyleProvider mIconStyleProvider;
     private final PeopleSpaceWidgetManager mPeopleSpaceWidgetManager;
@@ -139,6 +133,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
     private final UserManager mUserManager;
 
     private final LauncherApps mLauncherApps;
+    private final NotificationManager mNotificationManager;
     private final ShortcutManager mShortcutManager;
     private final UserContextProvider mContextTracker;
     private final UiEventLogger mUiEventLogger;
@@ -147,6 +142,8 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
     private NotifGutsViewListener mGutsListener;
     private final HeadsUpManager mHeadsUpManager;
     private final ActivityStarter mActivityStarter;
+    private final ActivityManagerWrapper mActivityManagerWrapper;
+    private final PowerInteractor mPowerInteractor;
 
     @Inject
     public NotificationGutsManager(
@@ -156,7 +153,8 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             JavaAdapter javaAdapter,
             AccessibilityManager accessibilityManager,
             HighPriorityProvider highPriorityProvider,
-            INotificationManager notificationManager,
+            NotificationManager notificationManager,
+            INotificationManager iNotificationManager,
             AppIconProvider appIconProvider,
             NotificationIconStyleProvider iconStyleProvider,
             UserManager userManager,
@@ -166,7 +164,6 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             ChannelEditorDialogController channelEditorDialogController,
             PackageDemotionInteractor packageDemotionInteractor,
             UserContextProvider contextTracker,
-            AssistantFeedbackController assistantFeedbackController,
             Optional<BubblesManager> bubblesManagerOptional,
             UiEventLogger uiEventLogger,
             OnUserInteractionCallback onUserInteractionCallback,
@@ -174,17 +171,19 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             WindowRootViewVisibilityInteractor windowRootViewVisibilityInteractor,
             NotificationLockscreenUserManager notificationLockscreenUserManager,
             StatusBarStateController statusBarStateController,
-            IStatusBarService statusBarService,
             DeviceProvisionedController deviceProvisionedController,
             MetricsLogger metricsLogger,
             HeadsUpManager headsUpManager,
-            ActivityStarter activityStarter) {
+            ActivityStarter activityStarter,
+            ActivityManagerWrapper activityManagerWrapper,
+            PowerInteractor powerInteractor) {
         mContext = context;
         mMainHandler = mainHandler;
         mBgHandler = bgHandler;
         mJavaAdapter = javaAdapter;
         mAccessibilityManager = accessibilityManager;
         mHighPriorityProvider = highPriorityProvider;
+        mINotificationManager = iNotificationManager;
         mNotificationManager = notificationManager;
         mAppIconProvider = appIconProvider;
         mIconStyleProvider = iconStyleProvider;
@@ -195,7 +194,6 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
         mContextTracker = contextTracker;
         mChannelEditorDialogController = channelEditorDialogController;
         mPackageDemotionInteractor = packageDemotionInteractor;
-        mAssistantFeedbackController = assistantFeedbackController;
         mBubblesManagerOptional = bubblesManagerOptional;
         mUiEventLogger = uiEventLogger;
         mOnUserInteractionCallback = onUserInteractionCallback;
@@ -203,11 +201,12 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
         mWindowRootViewVisibilityInteractor = windowRootViewVisibilityInteractor;
         mLockscreenUserManager = notificationLockscreenUserManager;
         mStatusBarStateController = statusBarStateController;
-        mStatusBarService = statusBarService;
         mDeviceProvisionedController = deviceProvisionedController;
         mMetricsLogger = metricsLogger;
         mHeadsUpManager = headsUpManager;
         mActivityStarter = activityStarter;
+        mActivityManagerWrapper = activityManagerWrapper;
+        mPowerInteractor = powerInteractor;
     }
 
     public void setUpWithPresenter(NotificationPresenter presenter,
@@ -298,12 +297,8 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
     protected boolean bindGuts(final ExpandableNotificationRow row,
             NotificationMenuRowPlugin.MenuItem item) {
 
-        StatusBarNotification sbn = NotificationBundleUi.isEnabled()
-                ? row.getEntryAdapter().getSbn()
-                : row.getEntryLegacy().getSbn();
-        NotificationListenerService.Ranking ranking  = NotificationBundleUi.isEnabled()
-                ? row.getEntryAdapter().getRanking()
-                : row.getEntryLegacy().getRanking();
+        StatusBarNotification sbn = row.getEntryAdapter().getSbn();
+        NotificationListenerService.Ranking ranking  = row.getEntryAdapter().getRanking();
 
         if ((sbn == null || ranking == null) && !row.isBundle()) {
             // only valid for notification rows
@@ -318,25 +313,17 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             row.onGutsClosed();
             if (!g.willBeRemoved() && !row.isRemoved()) {
                 mListContainer.onHeightChanged(
-                        row, !mPresenter.isPresenterFullyCollapsed() /* needsAnimation */);
+                        row, !mPresenter.isPresenterFullyCollapsed() /* needsAnimation */,
+                        "NGM.bindGuts");
             }
             if (mNotificationGutsExposed == g) {
                 mNotificationGutsExposed = null;
-                mGutsMenuItem = null;
             }
             if (mGutsListener != null) {
-                if (NotificationBundleUi.isEnabled()) {
-                    mGutsListener.onGutsClose(row.getEntryAdapter());
-                    row.updateBubbleButton();
-                } else {
-                    mGutsListener.onGutsClose(row.getEntryLegacy());
-                }
+                mGutsListener.onGutsClose(row.getEntryAdapter());
+                row.updateBubbleButton();
             }
-            if(NotificationBundleUi.isEnabled()) {
-                row.getEntryAdapter().setInlineControlsShown(false);
-            } else {
-                mHeadsUpManager.setGutsShown(row.getEntryLegacy(), false);
-            }
+            row.getEntryAdapter().setInlineControlsShown(false);
         });
 
         Object gutsContent = item.getGutsContent();
@@ -344,19 +331,23 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
         try {
             if (gutsContent instanceof NotificationSnooze ns) {
                 initializeSnoozeView(row, sbn, ranking, ns);
-            } else if (gutsContent instanceof NotificationInfo ni) {
-                initializeNotificationInfo(row, sbn, ranking, ni);
             } else if (gutsContent instanceof NotificationConversationInfo nci) {
                 initializeConversationNotificationInfo(
                         row, sbn, ranking, nci);
             } else if (gutsContent instanceof PartialConversationInfo pci) {
                 initializePartialConversationNotificationInfo(row, sbn, ranking, pci);
-            } else if (gutsContent instanceof FeedbackInfo fi) {
-                initializeFeedbackInfo(row, sbn, ranking, fi);
             } else if (gutsContent instanceof PromotedPermissionGutsContent ppgc) {
                 initializeDemoteView(sbn, ppgc);
             } else if (gutsContent instanceof BundledNotificationInfo bni) {
                 initializeBundledNotificationInfo(row, sbn, ranking, bni);
+            } else if (nmContextualDisplayLaunch()
+                    && gutsContent instanceof NotifMatchingSystemRuleInfo nmsri) {
+                // TODO: b/491797576 - handle bundles as a system rule as well
+                initializeNotifMatchingSystemRuleInfo(row, sbn, ranking, nmsri);
+            } else if (gutsContent instanceof NotificationInfo ni) {
+                // Note: Keep this as the last check here, since some guts types like
+                // BundledNotificationInfo inherit from NotificationInfo.
+                initializeNotificationInfo(row, sbn, ranking, ni);
             }
             return true;
         } catch (Exception e) {
@@ -381,9 +372,9 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
         notificationSnoozeView.setSnoozeListener(mListContainer.getSwipeActionHelper());
         notificationSnoozeView.setStatusBarNotification(sbn);
         notificationSnoozeView.setSnoozeOptions(ranking.getSnoozeCriteria());
-        guts.setHeightChangedListener((NotificationGuts g) -> {
-            mListContainer.onHeightChanged(row, row.isShown() /* needsAnimation */);
-        });
+        guts.setHeightChangedListener((NotificationGuts g) -> mListContainer.onHeightChanged(row,
+                row.isShown() /* needsAnimation */,
+                "NGM.initializeSnoozeView"));
     }
 
     /**
@@ -396,7 +387,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             @NonNull PromotedPermissionGutsContent demoteGuts) {
         demoteGuts.setOnDemoteAction(v -> {
             try {
-                mNotificationManager.setCanBePromoted(
+                mINotificationManager.setCanBePromoted(
                         sbn.getPackageName(), sbn.getUid(), false, true);
                 mPackageDemotionInteractor.onPackageDemoted(sbn.getPackageName(), sbn.getUid());
                 mUiEventLogger.log(NotificationControlsEvent.NOTIFICATION_DEMOTION_COMMIT);
@@ -404,28 +395,6 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 Log.e(TAG, "Couldn't revoke live update permission", e);
             }
         });
-    }
-
-    /**
-     * Sets up the {@link FeedbackInfo} inside the notification row's guts.
-     *
-     * @param row view to set up the guts for
-     * @param feedbackInfo view to set up/bind within {@code row}
-     */
-    private void initializeFeedbackInfo(
-            final ExpandableNotificationRow row,
-            final StatusBarNotification sbn,
-            final NotificationListenerService.Ranking ranking,
-            FeedbackInfo feedbackInfo) {
-        if (mAssistantFeedbackController.getFeedbackIcon(ranking) == null) {
-            return;
-        }
-        UserHandle userHandle = sbn.getUser();
-        PackageManager pmUser = CentralSurfaces.getPackageManagerForUser(mContext,
-                userHandle.getIdentifier());
-
-        feedbackInfo.bindGuts(pmUser, sbn, ranking, row, mAssistantFeedbackController,
-                mStatusBarService, this);
     }
 
     /**
@@ -441,9 +410,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             NotificationInfo notificationInfoView) throws Exception {
         NotificationGuts guts = row.getGuts();
         String packageName = sbn.getPackageName();
-        UserHandle userHandle = sbn.getUser();
-        PackageManager pmUser = CentralSurfaces.getPackageManagerForUser(
-                mContext, userHandle.getIdentifier());
+        PackageManager pmUser = sbn.getPackageManagerForUser(mContext);
 
         NotificationInfo.OnSettingsClickListener onSettingsClick =
                 (View v, NotificationChannel channel, int appUid) -> {
@@ -462,7 +429,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
 
         notificationInfoView.bindNotification(
                 pmUser,
-                mNotificationManager,
+                mINotificationManager,
                 mAppIconProvider,
                 mIconStyleProvider,
                 mOnUserInteractionCallback,
@@ -471,21 +438,15 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 packageName,
                 ranking,
                 sbn,
-                NotificationBundleUi.isEnabled() ? null : row.getEntryLegacy(),
-                NotificationBundleUi.isEnabled() ? row.getEntryAdapter() : null,
+                row.getEntryAdapter(),
                 onSettingsClick,
                 null,
                 onNasFeedbackClick,
                 mUiEventLogger,
                 mDeviceProvisionedController.isDeviceProvisioned(),
-                NotificationBundleUi.isEnabled()
-                        ? !row.getEntryAdapter().isBlockable()
-                        : row.getIsNonblockable(),
+                !row.getEntryAdapter().isBlockable(),
                 row.canViewBeDismissed(),
-                NotificationBundleUi.isEnabled()
-                        ? row.getEntryAdapter().isHighPriority()
-                        : mHighPriorityProvider.isHighPriority(row.getEntryLegacy()),
-                mAssistantFeedbackController,
+                row.getEntryAdapter().isHighPriority(),
                 mMetricsLogger,
                 row.getDismissButtonOnClickListener());
     }
@@ -494,6 +455,83 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             ExpandableNotificationRow row) {
         final Intent intent = new Intent(Settings.ACTION_NOTIFICATION_BUNDLES);
         mNotificationActivityStarter.startNotificationGutsIntent(intent, appUid, row);
+    }
+
+    /**
+     * Sets up the {@link NotifMatchingSystemRuleInfo} inside the notification row's guts.
+     * @param row view to set up the guts for
+     * @param notificationInfoView view to set up/bind within {@code row}
+     */
+    void initializeNotifMatchingSystemRuleInfo(
+            final ExpandableNotificationRow row,
+            final StatusBarNotification sbn,
+            final NotificationListenerService.Ranking ranking,
+            NotifMatchingSystemRuleInfo notificationInfoView) throws Exception {
+        NotificationGuts guts = row.getGuts();
+        String packageName = sbn.getPackageName();
+        PackageManager pmUser = sbn.getPackageManagerForUser(mContext);
+
+        // Get the NotificationRule for this notification. This requires getting the parent ID of
+        // the notification's user, as rules are associated with profile parents.
+        int ruleOwner = sbn.getNormalizedUserId();
+        UserInfo maybeParent = mUserManager.getProfileParent(sbn.getNormalizedUserId());
+        if (maybeParent != null) {
+            ruleOwner = maybeParent.id;
+        }
+        // Note that system rules cannot be deleted, so the rule is expected to exist (be non-null).
+        NotificationRule rule = mINotificationManager.getNotificationRule(ruleOwner,
+                ranking.getHighestPriorityMatchingRule());
+
+        NotificationInfo.OnSettingsClickListener onSettingsClick = null;
+        if (rule.getEditIntentAction() != null) {
+            final Intent intent = new Intent(rule.getEditIntentAction());
+            onSettingsClick =
+                    (View v, NotificationChannel channel, int appUid) -> {
+                        mMetricsLogger.action(MetricsProto.MetricsEvent.ACTION_NOTE_INFO);
+                        guts.resetFalsingCheck();
+                        mOnSettingsClickListener.onSettingsClick(sbn.getKey());
+                        mNotificationActivityStarter.startNotificationGutsIntent(intent, appUid,
+                                row);
+                    };
+        }
+
+        NotificationInfo.OnFeedbackClickListener onNasFeedbackClick = (View v, Intent intent) -> {
+            guts.resetFalsingCheck();
+            maybeLogFeedbackClickForRule(rule.getId(), sbn);
+            mNotificationActivityStarter.startNotificationGutsIntent(intent, sbn.getUid(), row);
+        };
+
+        notificationInfoView.bindRuleInfo(rule, ruleOwner);
+        notificationInfoView.bindNotification(
+                pmUser,
+                mINotificationManager,
+                mAppIconProvider,
+                mIconStyleProvider,
+                mOnUserInteractionCallback,
+                mChannelEditorDialogController,
+                mPackageDemotionInteractor,
+                packageName,
+                ranking,
+                sbn,
+                row.getEntryAdapter(),
+                onSettingsClick,
+                null,
+                onNasFeedbackClick,
+                mUiEventLogger,
+                mDeviceProvisionedController.isDeviceProvisioned(),
+                !row.getEntryAdapter().isBlockable(),
+                row.canViewBeDismissed(),
+                row.getEntryAdapter().isHighPriority(),
+                mMetricsLogger,
+                row.getDismissButtonOnClickListener());
+    }
+
+    private void maybeLogFeedbackClickForRule(int ruleId, StatusBarNotification sbn) {
+        if (ruleId == NotificationRule.RESERVED_ID_STATIC_BUNDLES) {
+            mUiEventLogger.log(NotificationFeedbackEvent.NOTIFICATION_FEEDBACK_BUNDLE,
+                    sbn.getInstanceId());
+        }
+        // TODO: b/495721368 - log system highlight feedback if desired
     }
 
     /**
@@ -511,9 +549,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
         String packageName = sbn.getPackageName();
         // Settings link is only valid for notifications that specify a non-system user
         NotificationInfo.OnSettingsClickListener onSettingsClick = null;
-        UserHandle userHandle = sbn.getUser();
-        PackageManager pmUser = CentralSurfaces.getPackageManagerForUser(
-                mContext, userHandle.getIdentifier());
+        PackageManager pmUser = sbn.getPackageManagerForUser(mContext);
         final NotificationInfo.OnAppSettingsClickListener onAppSettingsClick =
                 (View v, Intent intent) -> {
                     mMetricsLogger.action(MetricsProto.MetricsEvent.ACTION_APP_NOTE_SETTINGS);
@@ -522,7 +558,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                             row);
                 };
 
-        if (!userHandle.equals(UserHandle.ALL)
+        if (!sbn.getUser().equals(UserHandle.ALL)
                 || mLockscreenUserManager.getCurrentUserId() == UserHandle.USER_SYSTEM) {
             onSettingsClick = (View v, NotificationChannel channel, int appUid) -> {
                 mMetricsLogger.action(MetricsProto.MetricsEvent.ACTION_NOTE_INFO);
@@ -539,7 +575,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
 
         notificationInfoView.bindNotification(
                 pmUser,
-                mNotificationManager,
+                mINotificationManager,
                 mAppIconProvider,
                 mIconStyleProvider,
                 mOnUserInteractionCallback,
@@ -548,21 +584,15 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 packageName,
                 ranking,
                 sbn,
-                NotificationBundleUi.isEnabled() ? null : row.getEntryLegacy(),
-                NotificationBundleUi.isEnabled() ? row.getEntryAdapter() : null,
+                row.getEntryAdapter(),
                 onSettingsClick,
                 onAppSettingsClick,
                 onNasFeedbackClick,
                 mUiEventLogger,
                 mDeviceProvisionedController.isDeviceProvisioned(),
-                NotificationBundleUi.isEnabled()
-                        ? !row.getEntryAdapter().isBlockable()
-                        : row.getIsNonblockable(),
+                !row.getEntryAdapter().isBlockable(),
                 row.canViewBeDismissed(),
-                NotificationBundleUi.isEnabled()
-                        ? row.getEntryAdapter().isHighPriority()
-                        : mHighPriorityProvider.isHighPriority(row.getEntryLegacy()),
-                mAssistantFeedbackController,
+                row.getEntryAdapter().isHighPriority(),
                 mMetricsLogger,
                 row.getDismissButtonOnClickListener());
     }
@@ -577,16 +607,14 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             final ExpandableNotificationRow row,
             final StatusBarNotification sbn,
             final NotificationListenerService.Ranking ranking,
-            PartialConversationInfo notificationInfoView) throws Exception {
+            PartialConversationInfo notificationInfoView) {
         NotificationGuts guts = row.getGuts();
         String packageName = sbn.getPackageName();
         // Settings link is only valid for notifications that specify a non-system user
         NotificationInfo.OnSettingsClickListener onSettingsClick = null;
-        UserHandle userHandle = sbn.getUser();
-        PackageManager pmUser = CentralSurfaces.getPackageManagerForUser(
-                mContext, userHandle.getIdentifier());
+        PackageManager pmUser = sbn.getPackageManagerForUser(mContext);
 
-        if (!userHandle.equals(UserHandle.ALL)
+        if (!sbn.getUser().equals(UserHandle.ALL)
                 || mLockscreenUserManager.getCurrentUserId() == UserHandle.USER_SYSTEM) {
             onSettingsClick = (View v, NotificationChannel channel, int appUid) -> {
                 mMetricsLogger.action(MetricsProto.MetricsEvent.ACTION_NOTE_INFO);
@@ -603,7 +631,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
 
         notificationInfoView.bindNotification(
                 pmUser,
-                mNotificationManager,
+                mINotificationManager,
                 mChannelEditorDialogController,
                 packageName,
                 ranking,
@@ -611,9 +639,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 onSettingsClick,
                 onNasFeedbackClick,
                 mDeviceProvisionedController.isDeviceProvisioned(),
-                NotificationBundleUi.isEnabled()
-                        ? !row.getEntryAdapter().isBlockable()
-                        : row.getIsNonblockable());
+                !row.getEntryAdapter().isBlockable());
     }
 
     /**
@@ -626,20 +652,18 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             final ExpandableNotificationRow row,
             final StatusBarNotification sbn,
             final NotificationListenerService.Ranking ranking,
-            NotificationConversationInfo notificationInfoView) throws Exception {
+            NotificationConversationInfo notificationInfoView) {
         NotificationGuts guts = row.getGuts();
         String packageName = sbn.getPackageName();
         // Settings link is only valid for notifications that specify a non-system user
         NotificationConversationInfo.OnSettingsClickListener onSettingsClick = null;
-        UserHandle userHandle = sbn.getUser();
-        PackageManager pmUser = CentralSurfaces.getPackageManagerForUser(
-                mContext, userHandle.getIdentifier());
+        PackageManager pmUser = sbn.getPackageManagerForUser(mContext);
 
         final NotificationConversationInfo.OnConversationSettingsClickListener
                 onConversationSettingsListener =
                 () -> startConversationSettingsActivity(sbn.getUid(), row);
 
-        if (!userHandle.equals(UserHandle.ALL)
+        if (!sbn.getUser().equals(UserHandle.ALL)
                 || mLockscreenUserManager.getCurrentUserId() == UserHandle.USER_SYSTEM) {
             onSettingsClick = (View v, NotificationChannel channel, int appUid) -> {
                 mMetricsLogger.action(MetricsProto.MetricsEvent.ACTION_NOTE_INFO);
@@ -648,10 +672,16 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 startAppNotificationSettingsActivity(packageName, appUid, channel, row);
             };
         }
-        ConversationIconFactory iconFactoryLoader = new ConversationIconFactory(mContext,
-                mLauncherApps, pmUser, IconDrawableFactory.newInstance(mContext, false),
-                mContext.getResources().getDimensionPixelSize(
-                        R.dimen.notification_guts_conversation_icon_size));
+        ConversationIconFactory iconFactoryLoader =
+                new ConversationIconFactory(
+                        mContext,
+                        mLauncherApps,
+                        pmUser,
+                        IconDrawableFactory.newInstance(mContext, false),
+                        mContext.getResources()
+                                .getDimensionPixelSize(
+                                        com.android.internal.R.dimen
+                                                .notification_icon_circle_size));
 
         NotificationInfo.OnFeedbackClickListener onNasFeedbackClick = (View v, Intent intent) -> {
             guts.resetFalsingCheck();
@@ -666,10 +696,10 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                 mUserManager,
                 mPeopleSpaceWidgetManager,
                 mNotificationManager,
+                mINotificationManager,
                 mOnUserInteractionCallback,
                 packageName,
-                NotificationBundleUi.isEnabled() ? null : row.getEntryLegacy(),
-                NotificationBundleUi.isEnabled() ? row.getEntryAdapter() : null,
+                row.getEntryAdapter(),
                 ranking,
                 sbn,
                 onSettingsClick,
@@ -757,8 +787,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                             .setLeaveOpenOnKeyguardHide(true);
                 }
 
-                Runnable r = () -> mMainHandler.post(
-                        () -> openGutsInternal(view, x, y, menuItem));
+                Runnable r = () -> mMainHandler.post(() -> openGutsInternal(view, x, y, menuItem));
                 // If the bouncer shows, it will block the TOUCH_UP event from reaching the notif,
                 // so explicitly mark it as unpressed here to reset the touch animation.
                 view.setPressed(false);
@@ -768,11 +797,11 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
                         false /* dismissShade */,
                         true /* afterKeyguardGone */,
                         true /* deferred */);
+                mPowerInteractor.wakeUpIfDozing(
+                        "NOTIFICATION_GUTS",
+                        PowerManager.WAKE_REASON_GESTURE
+                );
                 return true;
-                /**
-                 * When {@link CentralSurfaces} doesn't exist, falling through to call
-                 * {@link #openGutsInternal(View,int,int,NotificationMenuRowPlugin.MenuItem)}.
-                 */
             }
         }
         return openGutsInternal(view, x, y, menuItem);
@@ -785,7 +814,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             int y,
             NotificationMenuRowPlugin.MenuItem menuItem) {
 
-        if (!(view instanceof ExpandableNotificationRow)) {
+        if (!(view instanceof ExpandableNotificationRow row)) {
             return false;
         }
 
@@ -794,7 +823,16 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
             return false;
         }
 
-        final ExpandableNotificationRow row = (ExpandableNotificationRow) view;
+        if (mActivityManagerWrapper.isLockTaskKioskModeActive()) {
+            // If the device is locked in kiosk mode, the user should not be able to access
+            // notification guts to change any settings.
+            return false;
+        }
+
+        if (affectedByWorkProfileLock(row)) {
+            return false;
+        }
+
         if (row.isNotificationRowLongClickable()) {
             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         }
@@ -823,46 +861,44 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
         // ensure that it's laid but not visible until actually laid out
         guts.setVisibility(View.INVISIBLE);
         // Post to ensure the the guts are properly laid out.
-        mOpenRunnable = new Runnable() {
-            @Override
-            public void run() {
-                if (row.getWindowToken() == null) {
-                    Log.e(TAG, "Trying to show notification guts in post(), but not attached to "
-                            + "window");
-                    return;
-                }
-                guts.setVisibility(View.VISIBLE);
-
-                final boolean needsFalsingProtection =
-                        (mStatusBarStateController.getState() == StatusBarState.KEYGUARD &&
-                                !mAccessibilityManager.isTouchExplorationEnabled());
-
-                guts.openControls(
-                        x,
-                        y,
-                        needsFalsingProtection,
-                        row::onGutsOpened);
-
-                if (mGutsListener != null) {
-                    if(NotificationBundleUi.isEnabled()) {
-                        mGutsListener.onGutsOpen(row.getEntryAdapter(), guts);
-                    } else {
-                        mGutsListener.onGutsOpen(row.getEntryLegacy(), guts);
-                    }
-                }
-
-                row.closeRemoteInput();
-                mListContainer.onHeightChanged(row, true /* needsAnimation */);
-                mGutsMenuItem = menuItem;
-                if(NotificationBundleUi.isEnabled()) {
-                    row.getEntryAdapter().setInlineControlsShown(true);
-                } else {
-                    mHeadsUpManager.setGutsShown(row.getEntryLegacy(), true);
-                }
+        mOpenRunnable = () -> {
+            if (row.getWindowToken() == null) {
+                Log.e(TAG, "Trying to show notification guts in post(), but not attached to "
+                        + "window");
+                return;
             }
+            guts.setVisibility(View.VISIBLE);
+
+            final boolean needsFalsingProtection =
+                    (mStatusBarStateController.getState() == StatusBarState.KEYGUARD
+                            && !mAccessibilityManager.isTouchExplorationEnabled());
+
+            guts.openControls(
+                    x,
+                    y,
+                    needsFalsingProtection,
+                    row::onGutsOpened);
+
+            if (mGutsListener != null) {
+                mGutsListener.onGutsOpen(row.getEntryAdapter(), guts);
+            }
+
+            row.closeRemoteInput();
+            mListContainer.onHeightChanged(row, true /* needsAnimation */,
+                    "NGM.openGutsInternal");
+            row.getEntryAdapter().setInlineControlsShown(true);
         };
         guts.post(mOpenRunnable);
         return true;
+    }
+
+    boolean affectedByWorkProfileLock(ExpandableNotificationRow row) {
+        if (row.getEntryAdapter().isBundle()) {
+            return false;
+        }
+        int userId = row.getEntryAdapter().getSbn().getNormalizedUserId();
+        return mUserManager.isManagedProfile(userId)
+                && mLockscreenUserManager.isLockscreenPublicMode(userId);
     }
 
     /**
@@ -873,6 +909,6 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
     }
 
     public interface OnSettingsClickListener {
-        public void onSettingsClick(String key);
+        void onSettingsClick(String key);
     }
 }

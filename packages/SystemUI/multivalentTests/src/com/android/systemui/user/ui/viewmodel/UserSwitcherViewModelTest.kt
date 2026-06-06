@@ -41,10 +41,10 @@ import com.android.systemui.telephony.data.repository.FakeTelephonyRepository
 import com.android.systemui.telephony.domain.interactor.TelephonyInteractor
 import com.android.systemui.user.data.model.UserSwitcherSettingsModel
 import com.android.systemui.user.data.repository.FakeUserRepository
+import com.android.systemui.user.data.repository.UserIconProvider
 import com.android.systemui.user.domain.interactor.GuestUserInteractor
 import com.android.systemui.user.domain.interactor.HeadlessSystemUserMode
 import com.android.systemui.user.domain.interactor.RefreshUsersScheduler
-import com.android.systemui.user.domain.interactor.UserLogoutInteractor
 import com.android.systemui.user.domain.interactor.UserSwitcherInteractor
 import com.android.systemui.user.legacyhelper.ui.LegacyUserUiHelper
 import com.android.systemui.user.shared.model.UserActionModel
@@ -52,7 +52,6 @@ import com.android.systemui.util.mockito.any
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -81,11 +80,11 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
     @Mock private lateinit var resumeSessionReceiver: GuestResumeSessionReceiver
     @Mock private lateinit var resetOrExitSessionReceiver: GuestResetOrExitSessionReceiver
     @Mock private lateinit var keyguardUpdateMonitor: KeyguardUpdateMonitor
-    @Mock private lateinit var userLogoutInteractor: UserLogoutInteractor
 
     private lateinit var underTest: UserSwitcherViewModel
 
     private lateinit var userRepository: FakeUserRepository
+    private lateinit var userIconProvider: UserIconProvider
     private lateinit var keyguardRepository: FakeKeyguardRepository
 
     private lateinit var testDispatcher: TestDispatcher
@@ -97,10 +96,6 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
         whenever(manager.canAddMoreUsers(any())).thenReturn(true)
         whenever(manager.getUserSwitchability(any()))
             .thenReturn(UserManager.SWITCHABILITY_STATUS_OK)
-
-        val logoutEnabledStateFlow = MutableStateFlow<Boolean>(false)
-        whenever(userLogoutInteractor.isLogoutEnabled).thenReturn(logoutEnabledStateFlow)
-
         overrideResource(
             com.android.internal.R.string.config_supervisedUserCreationPackage,
             SUPERVISED_USER_CREATION_PACKAGE,
@@ -108,7 +103,8 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
 
         testDispatcher = UnconfinedTestDispatcher()
         testScope = TestScope(testDispatcher)
-        userRepository = FakeUserRepository()
+        userIconProvider = UserIconProvider(context, manager, testDispatcher)
+        userRepository = FakeUserRepository(context, userIconProvider)
         runBlocking {
             val userInfos =
                 listOf(
@@ -116,9 +112,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         /* id= */ 0,
                         /* name= */ "zero",
                         /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_PRIMARY or
-                            UserInfo.FLAG_ADMIN or
-                            UserInfo.FLAG_FULL,
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
                         UserManager.USER_TYPE_FULL_SYSTEM,
                     )
                 )
@@ -177,7 +171,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         uiEventLogger = uiEventLogger,
                         userRestrictionChecker = mock(),
                         processWrapper = ProcessWrapperFake(activityManager),
-                        userLogoutInteractor = userLogoutInteractor,
+                        userIconProvider = userIconProvider,
                     ),
                 guestUserInteractor = guestUserInteractor,
             )
@@ -192,9 +186,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         /* id= */ 0,
                         /* name= */ "zero",
                         /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_PRIMARY or
-                            UserInfo.FLAG_ADMIN or
-                            UserInfo.FLAG_FULL,
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
                         UserManager.USER_TYPE_FULL_SYSTEM,
                     ),
                     UserInfo(
@@ -373,9 +365,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         /* id= */ 0,
                         /* name= */ "zero",
                         /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_PRIMARY or
-                            UserInfo.FLAG_ADMIN or
-                            UserInfo.FLAG_FULL,
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
                         UserManager.USER_TYPE_FULL_SYSTEM,
                     ),
                     UserInfo(
@@ -421,9 +411,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                         /* id= */ 0,
                         /* name= */ "zero",
                         /* iconPath= */ "",
-                        /* flags= */ UserInfo.FLAG_PRIMARY or
-                            UserInfo.FLAG_ADMIN or
-                            UserInfo.FLAG_FULL,
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
                         UserManager.USER_TYPE_FULL_SYSTEM,
                     ),
                     UserInfo(
@@ -458,6 +446,57 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
             job.cancel()
         }
 
+    @Test
+    fun guestSelected_selectedUserNameIsGuest() =
+        testScope.runTest {
+            val userInfos =
+                listOf(
+                    UserInfo(
+                        /* id= */ 0,
+                        /* name= */ "zero",
+                        /* iconPath= */ "",
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
+                        UserManager.USER_TYPE_FULL_SYSTEM,
+                    ),
+                    UserInfo(
+                        /* id= */ 1,
+                        /* name= */ "Guest",
+                        /* iconPath= */ "",
+                        /* flags= */ UserInfo.FLAG_FULL,
+                        UserManager.USER_TYPE_FULL_GUEST,
+                    ),
+                )
+
+            userRepository.setUserInfos(userInfos)
+            userRepository.setSelectedUserInfo(userInfos[1])
+
+            val selectedUserViewModel = collectLastValue(underTest.selectedUser)
+
+            assertThat(selectedUserViewModel()?.name).isEqualTo(Text.Loaded("Guest"))
+        }
+
+    @Test
+    fun regularUserSelected_selectedUserNameIsName() =
+        testScope.runTest {
+            val userInfos =
+                listOf(
+                    UserInfo(
+                        /* id= */ 0,
+                        /* name= */ "zero",
+                        /* iconPath= */ "",
+                        /* flags= */ UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL,
+                        UserManager.USER_TYPE_FULL_SYSTEM,
+                    )
+                )
+
+            userRepository.setUserInfos(userInfos)
+            userRepository.setSelectedUserInfo(userInfos[0])
+
+            val selectedUserViewModel = collectLastValue(underTest.selectedUser)
+
+            assertThat(selectedUserViewModel()?.name).isEqualTo(Text.Loaded("zero"))
+        }
+
     private suspend fun setUsers(count: Int): List<UserInfo> {
         val userInfos =
             (0 until count).map { index ->
@@ -467,7 +506,7 @@ class UserSwitcherViewModelTest : SysuiTestCase() {
                     /* iconPath= */ "",
                     /* flags= */ if (index == 0) {
                         // This is the primary user.
-                        UserInfo.FLAG_PRIMARY or UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL
+                        UserInfo.FLAG_ADMIN or UserInfo.FLAG_FULL
                     } else {
                         // This isn't the primary user.
                         UserInfo.FLAG_FULL

@@ -28,6 +28,7 @@ import android.content.pm.ActivityInfo;
 import android.os.Process;
 import android.os.UserHandle;
 import android.util.ArraySet;
+import android.util.Pair;
 import android.util.Slog;
 import android.view.Display;
 import android.window.DisplayWindowPolicyController;
@@ -55,10 +56,10 @@ class DisplayWindowPolicyControllerHelper {
     private ActivityRecord mTopRunningActivity = null;
 
     /**
-     * All the uids of non-finishing activity on this display.
+     * All the uid and package pairs of non-finishing activity on this display.
      * @see DisplayWindowPolicyController#onRunningAppsChanged(ArraySet)
      */
-    private ArraySet<Integer> mRunningUid = new ArraySet<>();
+    private ArraySet<Pair<Integer, String>> mRunningUidPackagePairs = new ArraySet<>();
 
     DisplayWindowPolicyControllerHelper(DisplayContent displayContent) {
         mDisplayContent = displayContent;
@@ -178,17 +179,17 @@ class DisplayWindowPolicyControllerHelper {
                         UserHandle.USER_NULL);
             } else {
                 mDisplayWindowPolicyController.onTopActivityChanged(
-                        topActivity.info.getComponentName(), topActivity.info.applicationInfo.uid,
+                        topActivity.info.getComponentName(), topActivity.getUid(),
                         topActivity.mUserId);
             }
         }
 
-        // Update running uid.
+        // Update the running uid and package pairs.
         final boolean[] notifyChanged = {false};
-        ArraySet<Integer> runningUids = new ArraySet<>();
+        ArraySet<Pair<Integer, String>> uidPackagePairs = new ArraySet<>();
         mDisplayContent.forAllActivities((r) -> {
             if (!r.finishing) {
-                notifyChanged[0] |= runningUids.add(r.getUid());
+                notifyChanged[0] |= uidPackagePairs.add(new Pair<>(r.getUid(), r.info.packageName));
             }
         });
 
@@ -196,9 +197,9 @@ class DisplayWindowPolicyControllerHelper {
         // existence of 3 in the forAllActivities() loop.
         // Old set: 1,2,3
         // New set: 1,2
-        if (notifyChanged[0] || (mRunningUid.size() != runningUids.size())) {
-            mRunningUid = runningUids;
-            mDisplayWindowPolicyController.onRunningAppsChanged(runningUids);
+        if (notifyChanged[0] || (mRunningUidPackagePairs.size() != uidPackagePairs.size())) {
+            mRunningUidPackagePairs = uidPackagePairs;
+            mDisplayWindowPolicyController.onRunningAppsChanged(uidPackagePairs);
         }
     }
 

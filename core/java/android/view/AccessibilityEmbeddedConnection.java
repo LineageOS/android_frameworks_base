@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Matrix;
@@ -28,9 +29,8 @@ import java.lang.ref.WeakReference;
 /**
  * This class is an interface this ViewRootImpl provides to the host view to the latter
  * can interact with the view hierarchy in SurfaceControlViewHost.
- *
- * @hide
  */
+@Hide
 final class AccessibilityEmbeddedConnection extends IAccessibilityEmbeddedConnection.Stub {
     private final WeakReference<ViewRootImpl> mViewRootImpl;
     private final Matrix mTmpWindowMatrix = new Matrix();
@@ -40,17 +40,20 @@ final class AccessibilityEmbeddedConnection extends IAccessibilityEmbeddedConnec
     }
 
     @Override
-    public @Nullable IBinder associateEmbeddedHierarchy(@NonNull IBinder host, int hostViewId) {
+    public @Nullable IBinder associateEmbeddedHierarchy(@NonNull IBinder host, int hostViewId,
+            int hostWindowId) {
         final ViewRootImpl viewRootImpl = mViewRootImpl.get();
         if (viewRootImpl != null) {
             final AccessibilityManager accessibilityManager = AccessibilityManager.getInstance(
                     viewRootImpl.mContext);
             viewRootImpl.mAttachInfo.mLeashedParentToken = host;
             viewRootImpl.mAttachInfo.mLeashedParentAccessibilityViewId = hostViewId;
+            viewRootImpl.mAttachInfo.mEmbeddingHostWindowId = hostWindowId;
             if (accessibilityManager.isEnabled()) {
-                accessibilityManager.associateEmbeddedHierarchy(host, viewRootImpl.mLeashToken);
+                accessibilityManager.associateEmbeddedHierarchy(host,
+                        viewRootImpl.getAccessibilityLeashToken());
             }
-            return viewRootImpl.mLeashToken;
+            return viewRootImpl.getAccessibilityLeashToken();
         }
         return null;
     }
@@ -64,7 +67,8 @@ final class AccessibilityEmbeddedConnection extends IAccessibilityEmbeddedConnec
             viewRootImpl.mAttachInfo.mLeashedParentToken = null;
             viewRootImpl.mAttachInfo.mLeashedParentAccessibilityViewId = View.NO_ID;
             if (accessibilityManager.isEnabled()) {
-                accessibilityManager.disassociateEmbeddedHierarchy(viewRootImpl.mLeashToken);
+                accessibilityManager.disassociateEmbeddedHierarchy(
+                        viewRootImpl.getAccessibilityLeashToken());
             }
         }
     }

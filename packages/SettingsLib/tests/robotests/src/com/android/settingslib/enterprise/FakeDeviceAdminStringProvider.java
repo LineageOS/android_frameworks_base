@@ -35,6 +35,11 @@ class FakeDeviceAdminStringProvider implements DeviceAdminStringProvider {
     static final String DISABLED_BY_PARENT_CONTENT = "disabled_by_parent_constent";
     static final String DISABLED_BY_PARENTAL_CONTROLS_TITLE =
             "disabled_by_parental_controls_title";
+    static final String DEFAULT_ADD_USER_DISABLED_BY_SUPERVISION_TITLE =
+            "default_add_user_disabled_by_supervision_title";
+    static final String DEFAULT_ADD_USER_DISABLED_BY_SUPERVISION_CONTENT =
+            "default_add_user_disabled_by_supervision_content";
+
     static final DeviceAdminStringProvider DEFAULT_DEVICE_ADMIN_STRING_PROVIDER =
             new FakeDeviceAdminStringProvider(/* url = */ null);
 
@@ -112,5 +117,15 @@ class FakeDeviceAdminStringProvider implements DeviceAdminStringProvider {
     @Override
     public String getDisabledByParentalControlsTitle() {
         return DISABLED_BY_PARENTAL_CONTROLS_TITLE;
+    }
+
+    @Override
+    public String getDisabledByOtherUserSupervisionTitle() {
+        return DEFAULT_ADD_USER_DISABLED_BY_SUPERVISION_TITLE;
+    }
+
+    @Override
+    public String getDisabledByOtherUserSupervisionContent() {
+        return DEFAULT_ADD_USER_DISABLED_BY_SUPERVISION_CONTENT;
     }
 }

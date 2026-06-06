@@ -17,12 +17,15 @@
 package com.android.server.am;
 
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_ACTIVITY;
-import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_UI_VISIBILITY;
+import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_FOREGROUND_SERVICE;
+import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
+import static android.os.Process.INVALID_UID;
 
 import static com.android.internal.util.Preconditions.checkArgument;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.server.am.ActivityManagerService.MY_PID;
+import static com.android.server.am.psc.Constants.INVALID_ADJ;
 
 import static java.util.Objects.requireNonNull;
 
@@ -34,6 +37,7 @@ import android.app.ApplicationExitInfo.Reason;
 import android.app.ApplicationExitInfo.SubReason;
 import android.app.BackgroundStartPrivileges;
 import android.app.IApplicationThread;
+import android.app.ProcessMemoryState.HostingComponentType;
 import android.content.ComponentName;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManagerInternal;
@@ -54,6 +58,7 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.DebugUtils;
 import android.util.EventLog;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.TimeUtils;
 import android.util.proto.ProtoOutputStream;
@@ -65,14 +70,15 @@ import com.android.internal.app.procstats.ProcessState;
 import com.android.internal.app.procstats.ProcessStats;
 import com.android.internal.os.Zygote;
 import com.android.server.FgThread;
-import com.android.server.am.OomAdjusterImpl.ProcessRecordNode;
-import com.android.server.am.ProcessCachedOptimizerRecord.ShouldNotFreezeReason;
+import com.android.server.am.psc.Constants.OomAdjust;
+import com.android.server.am.psc.OomAdjuster;
+import com.android.server.am.psc.OomAdjusterImpl.ProcessRecordNode;
 import com.android.server.am.psc.PlatformCompatCache.CachedCompatChangeId;
 import com.android.server.am.psc.ProcessRecordInternal;
+import com.android.server.am.psc.ProcessServiceRecordInternal;
 import com.android.server.wm.WindowProcessController;
 import com.android.server.wm.WindowProcessListener;
 
-import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.Arrays;
 import java.util.List;
@@ -82,7 +88,8 @@ import java.util.function.Consumer;
  * Full information about a particular process that
  * is currently running.
  */
-class ProcessRecord extends ProcessRecordInternal implements WindowProcessListener {
+class ProcessRecord extends ProcessRecordInternal implements WindowProcessListener,
+        ProcessServiceRecordInternal.Observer {
     static final String TAG = TAG_WITH_CLASS_NAME ? "ProcessRecord" : TAG_AM;
 
     final ActivityManagerService mService; // where we came from
@@ -95,8 +102,6 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     volatile ApplicationInfo info; // all about the first app in the process
     final ProcessInfo processInfo; // if non-null, process-specific manifest info
     final boolean appZygote;    // true if this is forked from the app zygote
-    final int userId;           // user of process.
-    final String processName;   // name of the process
     final String sdkSandboxClientAppPackage; // if this is an sdk sandbox process, name of the
                                              // app package for which it is running
     final String sdkSandboxClientAppVolumeUuid; // uuid of the app for which the sandbox is running
@@ -192,6 +197,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     private long mStartSeq;
 
     /**
+     * Sequence id for identifying LRU update cycles.
+     */
+    @GuardedBy("mService")
+    private int mLruSeq;
+
+    /**
      * Params used in starting this process.
      */
     private volatile HostingRecord mHostingRecord;
@@ -238,12 +249,6 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     private boolean mUnlocked;
 
     /**
-     * TID for RenderThread.
-     */
-    @GuardedBy("mProcLock")
-    private int mRenderThreadTid;
-
-    /**
      * Last used compatibility mode.
      */
     @GuardedBy("mService")
@@ -254,6 +259,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
      */
     @GuardedBy("mService")
     private long[] mDisabledCompatChanges;
+
+    /**
+     * Set of enabled compat changes for the process (overrides).
+     */
+    @GuardedBy("mService")
+    private long[] mEnabledCompatChanges;
 
     /**
      * Set of compat changes for the process that are intended to be logged to logcat.
@@ -280,28 +291,10 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     private ActiveInstrumentation mInstr;
 
     /**
-     * True when proc has been killed by activity manager, not for RAM.
-     */
-    @CompositeRWLock({"mService", "mProcLock"})
-    private boolean mKilledByAm;
-
-    /**
-     * True once we know the process has been killed.
-     */
-    @CompositeRWLock({"mService", "mProcLock"})
-    private boolean mKilled;
-
-    /**
      * The timestamp in uptime when this process was killed.
      */
     @CompositeRWLock({"mService", "mProcLock"})
     private long mKillTime;
-
-    /**
-     * Process is waiting to be killed when in the bg, and reason.
-     */
-    @GuardedBy("mService")
-    private String mWaitingToKill;
 
     /**
      * Whether this process should be killed and removed from process list.
@@ -322,22 +315,10 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     private boolean mWaitedForDebugger;
 
     /**
-     * For managing the LRU list.
-     */
-    @CompositeRWLock({"mService", "mProcLock"})
-    private long mLastActivityTime;
-
-    /**
      * Set to true when process was launched with a wrapper attached.
      */
     @GuardedBy("mService")
     private boolean mUsingWrapper;
-
-    /**
-     * Class to run on start if this is a special isolated process.
-     */
-    @GuardedBy("mService")
-    private String mIsolatedEntryPoint;
 
     /**
      * Arguments to pass to isolatedEntryPoint's main().
@@ -369,6 +350,30 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy("mBackgroundStartPrivileges")
     private BackgroundStartPrivileges mBackgroundStartPrivilegesMerged =
             BackgroundStartPrivileges.NONE;
+
+    /**
+     * Whether we have told usage stats about it being an interaction.
+     */
+    @CompositeRWLock({"mService", "mProcLock"})
+    private boolean mHasReportedInteraction;
+
+    /**
+     * When we became foreground for interaction purposes.
+     */
+    @CompositeRWLock({"mService", "mProcLock"})
+    private long mFgInteractionTime;
+
+    /**
+     * The time we sent the last interaction event.
+     */
+    @CompositeRWLock({"mService", "mProcLock"})
+    private long mInteractionEventTime;
+
+    /**
+     * When (uptime) the process last became unimportant.
+     */
+    @CompositeRWLock({"mService", "mProcLock"})
+    private long mWhenUnimportant;
 
     /**
      * Controller for driving the process state on the window manager side.
@@ -406,6 +411,11 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     final ProcessCachedOptimizerRecord mOptRecord;
 
     /**
+     * The MemoryLimiter associated with this process.  The limiter may be null.
+     */
+    final MemoryLimiter.Limiter mMemoryLimiter;
+
+    /**
      * The preceding instance of the process, which would exist when the previous process is killed
      * but not fully dead yet; in this case, the new instance of the process should be held until
      * this preceding instance is fully dead.
@@ -439,6 +449,18 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy("mService")
     volatile boolean mWasForceStopped;
 
+    /**
+     * The last adjustment that was verified as actually being set.
+     */
+    @GuardedBy("mService")
+    private @OomAdjust int mVerifiedAdj = INVALID_ADJ;
+
+    /**
+     * Last time mSetProcState changed.
+     */
+    @CompositeRWLock({"mService", "mProcLock"})
+    private long mLastStateTime;
+
     void setStartParams(int startUid, HostingRecord hostingRecord, String seInfo,
             long startUptime, long startElapsedTime) {
         this.mStartUid = startUid;
@@ -449,12 +471,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     }
 
     @GuardedBy({"mService", "mProcLock"})
-    void dump(PrintWriter pw, String prefix) {
+    void dump(@NonNull IndentingPrintWriter pw) {
         final long nowUptime = SystemClock.uptimeMillis();
         final long nowElapsedTime = SystemClock.elapsedRealtime();
 
-        pw.print(prefix); pw.print("user #"); pw.print(userId);
-                pw.print(" uid="); pw.print(info.uid);
+        pw.print("user #"); pw.print(userId);
+        pw.print(" uid="); pw.print(info.uid);
         if (uid != info.uid) {
             pw.print(" ISOLATED uid="); pw.print(uid);
         }
@@ -467,93 +489,114 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
             }
         }
         pw.println("}");
+
         if (processInfo != null) {
-            pw.print(prefix); pw.println("processInfo:");
+            pw.println("processInfo:");
+            pw.increaseIndent();
             if (processInfo.deniedPermissions != null) {
                 for (int i = 0; i < processInfo.deniedPermissions.size(); i++) {
-                    pw.print(prefix); pw.print("  deny: ");
+                    pw.print("deny: ");
                     pw.println(processInfo.deniedPermissions.valueAt(i));
                 }
             }
             if (processInfo.gwpAsanMode != ApplicationInfo.GWP_ASAN_DEFAULT) {
-                pw.print(prefix); pw.println("  gwpAsanMode=" + processInfo.gwpAsanMode);
+                pw.print("gwpAsanMode", processInfo.gwpAsanMode).println();
             }
             if (processInfo.memtagMode != ApplicationInfo.MEMTAG_DEFAULT) {
-                pw.print(prefix); pw.println("  memtagMode=" + processInfo.memtagMode);
+                pw.print("memtagMode", processInfo.memtagMode).println();
             }
-        }
-        pw.print(prefix); pw.print("mRequiredAbi="); pw.print(mRequiredAbi);
-        pw.print(" instructionSet="); pw.println(mInstructionSet);
-        if (info.className != null) {
-            pw.print(prefix); pw.print("class="); pw.println(info.className);
-        }
-        if (info.manageSpaceActivityName != null) {
-            pw.print(prefix); pw.print("manageSpaceActivityName=");
-            pw.println(info.manageSpaceActivityName);
+            pw.decreaseIndent();
         }
 
-        pw.print(prefix); pw.print("dir="); pw.print(info.sourceDir);
-                pw.print(" publicDir="); pw.print(info.publicSourceDir);
-                pw.print(" data="); pw.println(info.dataDir);
-        mPkgList.dump(pw, prefix);
+        pw.print("mRequiredAbi", mRequiredAbi);
+        pw.print("instructionSet", mInstructionSet).println();
+        if (info.className != null) {
+            pw.print("class", info.className).println();
+        }
+        if (info.manageSpaceActivityName != null) {
+            pw.print("manageSpaceActivityName", info.manageSpaceActivityName).println();
+        }
+
+        pw.print("dir", info.sourceDir);
+        pw.print("publicDir", info.publicSourceDir);
+        pw.print("data", info.dataDir).println();
+        mPkgList.dump(pw);
         if (mPkgDeps != null) {
-            pw.print(prefix); pw.print("packageDependencies={");
+            pw.print("packageDependencies={");
             for (int i = 0; i < mPkgDeps.size(); i++) {
                 if (i > 0) pw.print(", ");
                 pw.print(mPkgDeps.valueAt(i));
             }
             pw.println("}");
         }
-        pw.print(prefix); pw.print("compat="); pw.println(mCompat);
+        pw.print("compat", mCompat).println();
         if (mInstr != null) {
-            pw.print(prefix); pw.print("mInstr="); pw.println(mInstr);
+            pw.print("mInstr", mInstr).println();
         }
-        pw.print(prefix); pw.print("thread="); pw.println(mThread);
-        pw.print(prefix); pw.print("pid="); pw.println(mPid);
-        pw.print(prefix); pw.print("lastActivityTime=");
-        TimeUtils.formatDuration(mLastActivityTime, nowUptime, pw);
-        pw.print(prefix); pw.print("startUpTime=");
+        pw.print("thread", mThread).println();
+        pw.print("pid", mPid).println();
+        pw.print("lastActivityTime=");
+        TimeUtils.formatDuration(getLastActivityTime(), nowUptime, pw);
+        pw.print(" startUpTime=");
         TimeUtils.formatDuration(mStartUptime, nowUptime, pw);
-        pw.print(prefix); pw.print("startElapsedTime=");
+        pw.print(" startElapsedTime=");
         TimeUtils.formatDuration(mStartElapsedTime, nowElapsedTime, pw);
         pw.println();
         if (mPersistent || mRemoved) {
-            pw.print(prefix); pw.print("persistent="); pw.print(mPersistent);
-            pw.print(" removed="); pw.println(mRemoved);
+            pw.print("persistent", mPersistent);
+            pw.print("removed", mRemoved).println();
         }
         if (mDebugging) {
-            pw.print(prefix); pw.print("mDebugging="); pw.println(mDebugging);
+            pw.print("mDebugging", mDebugging).println();
         }
         if (mPendingStart) {
-            pw.print(prefix); pw.print("pendingStart="); pw.println(mPendingStart);
+            pw.print("pendingStart", mPendingStart).println();
         }
-        pw.print(prefix); pw.print("startSeq="); pw.println(mStartSeq);
-        pw.print(prefix); pw.print("mountMode="); pw.println(
-                DebugUtils.valueToString(Zygote.class, "MOUNT_EXTERNAL_", mMountMode));
-        if (mKilled || mKilledByAm || mWaitingToKill != null) {
-            pw.print(prefix); pw.print("killed="); pw.print(mKilled);
-            pw.print(" killedByAm="); pw.print(mKilledByAm);
-            pw.print(" waitingToKill="); pw.println(mWaitingToKill);
+        pw.print("startSeq", mStartSeq);
+        pw.print("lruSeq", mLruSeq).println();
+        pw.print("mountMode",
+                DebugUtils.valueToString(Zygote.class, "MOUNT_EXTERNAL_", mMountMode)).println();
+        if (isKilled() || isKilledByAm() || getWaitingToKill() != null) {
+            pw.print("killed", isKilled());
+            pw.print("killedByAm", isKilledByAm());
+            pw.print("waitingToKill", getWaitingToKill()).println();
         }
-        if (mIsolatedEntryPoint != null || mIsolatedEntryPointArgs != null) {
-            pw.print(prefix); pw.print("isolatedEntryPoint="); pw.println(mIsolatedEntryPoint);
-            pw.print(prefix); pw.print("isolatedEntryPointArgs=");
-            pw.println(Arrays.toString(mIsolatedEntryPointArgs));
+        if (getIsolatedEntryPoint() != null || mIsolatedEntryPointArgs != null) {
+            pw.print("isolatedEntryPoint", getIsolatedEntryPoint()).println();
+            pw.print("isolatedEntryPointArgs", Arrays.toString(mIsolatedEntryPointArgs)).println();
         }
         if (getSetProcState() > ActivityManager.PROCESS_STATE_SERVICE) {
-            mProfile.dumpCputime(pw, prefix);
+            mProfile.dumpCputime(pw);
         }
         if (mProfile.hasPendingUiClean()) {
-            pw.print(prefix); pw.print("pendingUiClean="); pw.println(mProfile.hasPendingUiClean());
+            pw.print("pendingUiClean", mProfile.hasPendingUiClean()).println();
         }
-        mProfile.dumpPss(pw, prefix, nowUptime);
-        super.dump(pw, prefix, nowUptime);
-        mErrorState.dump(pw, prefix, nowUptime);
-        mServices.dump(pw, prefix, nowUptime);
-        mProviders.dump(pw, prefix, nowUptime);
-        mReceivers.dump(pw, prefix, nowUptime);
-        mOptRecord.dump(pw, prefix, nowUptime);
-        mWindowProcessController.dump(pw, prefix);
+        mProfile.dumpPss(pw, nowUptime);
+        if (mHasReportedInteraction || mFgInteractionTime != 0) {
+            pw.print("reportedInteraction=");
+            pw.print(mHasReportedInteraction);
+            if (mInteractionEventTime != 0) {
+                pw.print(" time=");
+                TimeUtils.formatDuration(mInteractionEventTime, SystemClock.elapsedRealtime(), pw);
+            }
+            if (mFgInteractionTime != 0) {
+                pw.print(" fgInteractionTime=");
+                TimeUtils.formatDuration(mFgInteractionTime, SystemClock.elapsedRealtime(), pw);
+            }
+            pw.println();
+        }
+        super.dump(pw, nowUptime);
+        if (getSetProcState() > ActivityManager.PROCESS_STATE_SERVICE) {
+            pw.print("whenUnimportant=");
+            TimeUtils.formatDuration(mWhenUnimportant - nowUptime, pw);
+            pw.println();
+        }
+        mErrorState.dump(pw, nowUptime);
+        mServices.dump(pw);
+        mProviders.dump(pw, nowUptime);
+        mReceivers.dump(pw, nowUptime);
+        mOptRecord.dump(pw, nowUptime);
+        mWindowProcessController.dump(pw);
     }
 
     ProcessRecord(ActivityManagerService _service, ApplicationInfo _info, String _processName,
@@ -593,8 +636,6 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         processInfo = procInfo;
         appZygote = (UserHandle.getAppId(_uid) >= Process.FIRST_APP_ZYGOTE_ISOLATED_UID
                 && UserHandle.getAppId(_uid) <= Process.LAST_APP_ZYGOTE_ISOLATED_UID);
-        userId = UserHandle.getUserId(_uid);
-        processName = _processName;
         sdkSandboxClientAppPackage = _sdkSandboxClientAppPackage;
         if (isSdkSandbox) {
             final ApplicationInfo clientInfo = getClientInfoForSdkSandbox();
@@ -612,13 +653,14 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mErrorState = new ProcessErrorStateRecord(this);
         mWindowProcessController = new WindowProcessController(
                 mService.mActivityTaskManager, info, processName, uid, userId, this, this);
-
+        mMemoryLimiter = mService.newMemoryLimiter();
 
         mOptRecord = new ProcessCachedOptimizerRecord(this);
         final long now = SystemClock.uptimeMillis();
         mProfile.init(now);
         mOptRecord.init(now);
-        super.init(mWindowProcessController, mProfile, now);
+        mLastStateTime = now;
+        super.init(mWindowProcessController, mProfile);
         mPkgList.put(_info.packageName, new ProcessStats.ProcessStateHolder(_info.longVersionCode));
         updateProcessRecordNodes(this);
     }
@@ -661,6 +703,11 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy({"mService", "mProcLock"})
     void setUidRecord(UidRecord uidRecord) {
         mUidRecord = uidRecord;
+        if (mUidRecord != null) {
+            mMemoryLimiter.setUid(mUidRecord.getUid(), info.packageName);
+        } else {
+            mMemoryLimiter.setUid(INVALID_UID, null);
+        }
     }
 
     PackageList getPkgList() {
@@ -677,8 +724,9 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mPkgDeps = pkgDeps;
     }
 
+    @Override
     @GuardedBy(anyOf = {"mService", "mProcLock"})
-    int getPid() {
+    public int getPid() {
         return mPid;
     }
 
@@ -691,6 +739,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         }
         mPid = pid;
         mWindowProcessController.setPid(pid);
+        mMemoryLimiter.setPid(getPid());
         mShortStringName = null;
         mStringName = null;
         synchronized (mProfile.mProfilerLock) {
@@ -703,6 +752,19 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         return mThread;
     }
 
+    @Override
+    @GuardedBy(anyOf = {"mService", "mProcLock"})
+    public void setProcessStateToThread(int state) {
+        if (mThread == null) {
+            return;
+        }
+
+        try {
+            mThread.setProcessState(state);
+        } catch (RemoteException ignored) {
+        }
+    }
+
     @GuardedBy(anyOf = {"mService", "mProcLock"})
     IApplicationThread getOnewayThread() {
         return mOnewayThread;
@@ -713,6 +775,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     public void makeActive(ApplicationThreadDeferred thread, ProcessStatsService tracker) {
         mProfile.onProcessActive(thread, tracker);
         mThread = thread;
+        mService.mProcessStateController.setProcessRunning(this, true);
         if (mPid == Process.myPid()) {
             mOnewayThread = new SameProcessApplicationThread(mThread, FgThread.getHandler());
         } else {
@@ -727,6 +790,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy({"mService", "mProcLock"})
     public void makeInactive(ProcessStatsService tracker) {
         mThread = null;
+        mService.mProcessStateController.setProcessRunning(this, false);
         mOnewayThread = null;
         mWindowProcessController.setThread(null);
         if (mWindowProcessController.useFifoUiScheduling()) {
@@ -735,11 +799,19 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mProfile.onProcessInactive(tracker);
     }
 
+    @Override
     @GuardedBy(anyOf = {"mService", "mProcLock"})
-    boolean useFifoUiScheduling() {
+    public boolean useFifoUiScheduling() {
+        // TODO: b/439611239 - Migrate control of mAllowSpecifiedFifoScheduling to
+        //  ProcessStateController.
         return mService.mUseFifoUiScheduling
                 || (mService.mAllowSpecifiedFifoScheduling
                         && mWindowProcessController.useFifoUiScheduling());
+    }
+
+    @Override
+    public void notifyTopProcChanged() {
+        mWindowProcessController.onTopProcChanged();
     }
 
     @GuardedBy("mService")
@@ -817,6 +889,16 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mStartSeq = startSeq;
     }
 
+    @GuardedBy("mService")
+    int getLruSeq() {
+        return mLruSeq;
+    }
+
+    @GuardedBy("mService")
+    void setLruSeq(int lruSeq) {
+        mLruSeq = lruSeq;
+    }
+
     HostingRecord getHostingRecord() {
         return mHostingRecord;
     }
@@ -892,16 +974,6 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mUnlocked = unlocked;
     }
 
-    @GuardedBy("mProcLock")
-    int getRenderThreadTid() {
-        return mRenderThreadTid;
-    }
-
-    @GuardedBy("mProcLock")
-    void setRenderThreadTid(int renderThreadTid) {
-        mRenderThreadTid = renderThreadTid;
-    }
-
     @GuardedBy("mService")
     CompatibilityInfo getCompat() {
         return mCompat;
@@ -918,6 +990,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     }
 
     @GuardedBy("mService")
+    @Nullable
+    long[] getEnabledCompatChanges() {
+        return mEnabledCompatChanges;
+    }
+
+    @GuardedBy("mService")
     long[] getLoggableCompatChanges() {
         return mLoggableCompatChanges;
     }
@@ -930,6 +1008,11 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy("mService")
     void setDisabledCompatChanges(long[] disabledCompatChanges) {
         mDisabledCompatChanges = disabledCompatChanges;
+    }
+
+    @GuardedBy("mService")
+    void setEnabledCompatChanges(@Nullable long[] enabledCompatChanges) {
+        mEnabledCompatChanges = enabledCompatChanges;
     }
 
     @GuardedBy("mService")
@@ -968,37 +1051,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
                 isInstrumenting,
                 isInstrumenting ? instr.mSourceUid : -1,
                 isInstrumenting && instr.mHasBackgroundActivityStartsPermission);
+        mService.mProcessStateController.setHasActiveInstrumentation(this, isInstrumenting);
     }
 
     @GuardedBy(anyOf = {"mService", "mProcLock"})
     ActiveInstrumentation getActiveInstrumentation() {
         return mInstr;
-    }
-
-    @Override
-    @GuardedBy(anyOf = {"mService", "mProcLock"})
-    public boolean hasActiveInstrumentation() {
-        return mInstr != null;
-    }
-
-    @GuardedBy(anyOf = {"mService", "mProcLock"})
-    boolean isKilledByAm() {
-        return mKilledByAm;
-    }
-
-    @GuardedBy({"mService", "mProcLock"})
-    void setKilledByAm(boolean killedByAm) {
-        mKilledByAm = killedByAm;
-    }
-
-    @GuardedBy(anyOf = {"mService", "mProcLock"})
-    boolean isKilled() {
-        return mKilled;
-    }
-
-    @GuardedBy({"mService", "mProcLock"})
-    void setKilled(boolean killed) {
-        mKilled = killed;
     }
 
     @GuardedBy(anyOf = {"mService", "mProcLock"})
@@ -1009,16 +1067,6 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy({"mService", "mProcLock"})
     void setKillTime(long killTime) {
         mKillTime = killTime;
-    }
-
-    @GuardedBy("mService")
-    String getWaitingToKill() {
-        return mWaitingToKill;
-    }
-
-    @GuardedBy("mService")
-    void setWaitingToKill(String waitingToKill) {
-        mWaitingToKill = waitingToKill;
     }
 
     @Override
@@ -1033,6 +1081,60 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy("mService")
     boolean isDebugging() {
         return mDebugging;
+    }
+
+    @GuardedBy({"mServiceLock", "mProcLock"})
+    void setHasReportedInteraction(boolean hasReportedInteraction) {
+        mHasReportedInteraction = hasReportedInteraction;
+    }
+
+    @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
+    boolean getHasReportedInteraction() {
+        return mHasReportedInteraction;
+    }
+
+    /**
+     * Sets the time the process became foreground for interaction purposes, and notifies the
+     * WindowProcessController.
+     */
+    @GuardedBy({"mServiceLock", "mProcLock"})
+    void setFgInteractionTime(long fgInteractionTime) {
+        mFgInteractionTime = fgInteractionTime;
+        mWindowProcessController.setFgInteractionTime(mFgInteractionTime);
+    }
+
+    @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
+    long getFgInteractionTime() {
+        return mFgInteractionTime;
+    }
+
+    /**
+     * Sets the time the last interaction event was sent, and notifies the WindowProcessController.
+     */
+    @GuardedBy({"mServiceLock", "mProcLock"})
+    void setInteractionEventTime(long interactionEventTime) {
+        mInteractionEventTime = interactionEventTime;
+        mWindowProcessController.setInteractionEventTime(mInteractionEventTime);
+    }
+
+    @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
+    long getInteractionEventTime() {
+        return mInteractionEventTime;
+    }
+
+    /**
+     * Sets the uptime in milliseconds when the process last became unimportant, and notifies the
+     * WindowProcessController.
+     */
+    @GuardedBy({"mServiceLock", "mProcLock"})
+    void setWhenUnimportant(long whenUnimportant) {
+        mWhenUnimportant = whenUnimportant;
+        mWindowProcessController.setWhenUnimportant(mWhenUnimportant);
+    }
+
+    @GuardedBy(anyOf = {"mServiceLock", "mProcLock"})
+    long getWhenUnimportant() {
+        return mWhenUnimportant;
     }
 
     @Nullable
@@ -1074,16 +1176,6 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mWaitedForDebugger = waitedForDebugger;
     }
 
-    @GuardedBy(anyOf = {"mService", "mProcLock"})
-    long getLastActivityTime() {
-        return mLastActivityTime;
-    }
-
-    @GuardedBy({"mService", "mProcLock"})
-    void setLastActivityTime(long lastActivityTime) {
-        mLastActivityTime = lastActivityTime;
-    }
-
     @GuardedBy("mService")
     boolean isUsingWrapper() {
         return mUsingWrapper;
@@ -1093,16 +1185,6 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     void setUsingWrapper(boolean usingWrapper) {
         mUsingWrapper = usingWrapper;
         mWindowProcessController.setUsingWrapper(usingWrapper);
-    }
-
-    @GuardedBy("mService")
-    String getIsolatedEntryPoint() {
-        return mIsolatedEntryPoint;
-    }
-
-    @GuardedBy("mService")
-    void setIsolatedEntryPoint(String isolatedEntryPoint) {
-        mIsolatedEntryPoint = isolatedEntryPoint;
     }
 
     @GuardedBy("mService")
@@ -1125,39 +1207,12 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mInFullBackup = inFullBackup;
     }
 
-    @Override
     public boolean hasActivities() {
         return mWindowProcessController.hasActivities();
     }
 
-    @Override
-    public boolean isHeavyWeightProcess() {
-        return mWindowProcessController.isHeavyWeightProcess();
-    }
-
-    @Override
-    public boolean hasVisibleActivities() {
-        return mWindowProcessController.hasVisibleActivities();
-    }
-
-    @Override
-    public boolean isHomeProcess() {
-        return mWindowProcessController.isHomeProcess();
-    }
-
-    @Override
-    public boolean isPreviousProcess() {
-        return mWindowProcessController.isPreviousProcess();
-    }
-
-    @Override
     public boolean hasRecentTasks() {
         return mWindowProcessController.hasRecentTasks();
-    }
-
-    @Override
-    public boolean isReceivingBroadcast(int[] outSchedGroup) {
-        return mService.isReceivingBroadcastLocked(this, outSchedGroup);
     }
 
     @Override
@@ -1181,25 +1236,39 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         return mReceivers;
     }
 
-    @Override
-    public boolean shouldNotFreeze() {
-        return mOptRecord.shouldNotFreeze();
+    /** Returns whether this process is frozen. */
+    public boolean isFrozen() {
+        return mOptRecord.isFrozen();
     }
 
-    @Override
-    public boolean setShouldNotFreeze(boolean shouldNotFreeze, boolean dryRun,
-            @ShouldNotFreezeReason int reason, int adjSeq) {
-        return mOptRecord.setShouldNotFreeze(shouldNotFreeze, dryRun, reason, adjSeq);
-    }
-
-    @Override
-    public @ShouldNotFreezeReason int shouldNotFreezeReason() {
-        return mOptRecord.shouldNotFreezeReason();
+    /** Returns whether this process has been scheduled for freezing. */
+    public boolean isPendingFreeze() {
+        return mOptRecord.isPendingFreeze();
     }
 
     @Override
     public int getApplicationUid() {
         return info.uid;
+    }
+
+    @Override
+    public String getPackageName() {
+        return info.packageName;
+    }
+
+    @Override
+    public boolean isInstantApp() {
+        return info.isInstantApp();
+    }
+
+    @Override
+    public long getLastPss() {
+        return mProfile.getLastPss();
+    }
+
+    @Override
+    public long getLastRss() {
+        return mProfile.getLastRss();
     }
 
     boolean hasActivitiesOrRecentTasks() {
@@ -1209,6 +1278,16 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     @GuardedBy("mService")
     public ApplicationInfo getApplicationInfo() {
         return info;
+    }
+
+    @GuardedBy("mService")
+    void setVerifiedAdj(@OomAdjust int verifiedAdj) {
+        mVerifiedAdj = verifiedAdj;
+    }
+
+    @GuardedBy("mService")
+    @OomAdjust int getVerifiedAdj() {
+        return mVerifiedAdj;
     }
 
     @GuardedBy({"mService", "mProcLock"})
@@ -1221,9 +1300,10 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
             unlinkDeathRecipient();
         }
         makeInactive(processStats);
-        setWaitingToKill(null);
+        mService.mProcessStateController.setWaitingToKill(this, /* reason= */ null);
 
         super.onCleanupApplicationRecordLSP();
+        mVerifiedAdj = INVALID_ADJ;
         mService.mProcessStateController.onCleanupApplicationRecord(mServices);
         mReceivers.onCleanupApplicationRecordLocked();
         mService.mOomAdjuster.onProcessEndLocked(this);
@@ -1252,12 +1332,15 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
      * @param message exception message
      * @param exceptionTypeId ID defined in {@link android.app.RemoteServiceException} or one
      *                        of its subclasses.
+     * @param extras optional extras to pass to the exception.
+     * @param subReason the subreason for the crash if it fails to schedule.
      */
     @GuardedBy("mService")
-    void scheduleCrashLocked(String message, int exceptionTypeId, @Nullable Bundle extras) {
+    void scheduleCrashLocked(String message, int exceptionTypeId, @Nullable Bundle extras,
+            @SubReason int subReason) {
         // Checking killedbyAm should keep it from showing the crash dialog if the process
         // was already dead for a good / normal reason.
-        if (!mKilledByAm) {
+        if (!isKilledByAm()) {
             if (mThread != null) {
                 if (mPid == Process.myPid()) {
                     Slog.w(TAG, "scheduleCrash: trying to crash system process!");
@@ -1270,7 +1353,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
                     // If it's already dead our work is done. If it's wedged just kill it.
                     // We won't get the crash dialog or the error reporting.
                     killLocked("scheduleCrash for '" + message + "' failed",
-                            ApplicationExitInfo.REASON_CRASH, true);
+                            ApplicationExitInfo.REASON_CRASH, subReason, true);
                 } finally {
                     Binder.restoreCallingIdentity(ident);
                 }
@@ -1283,33 +1366,17 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         return (rss != null && rss.length > 0) ? rss[0] : 0;
     }
 
+    @Override
     @GuardedBy("mService")
-    void killLocked(String reason, @Reason int reasonCode, boolean noisy) {
-        killLocked(reason, reasonCode, ApplicationExitInfo.SUBREASON_UNKNOWN, noisy, true);
-    }
-
-    @GuardedBy("mService")
-    void killLocked(String reason, @Reason int reasonCode, @SubReason int subReason,
-            boolean noisy) {
-        killLocked(reason, reason, reasonCode, subReason, noisy, true);
-    }
-
-    @GuardedBy("mService")
-    void killLocked(String reason, String description, @Reason int reasonCode,
-            @SubReason int subReason, boolean noisy) {
-        killLocked(reason, description, reasonCode, subReason, noisy, true);
-    }
-
-    @GuardedBy("mService")
-    void killLocked(String reason, @Reason int reasonCode, @SubReason int subReason,
-            boolean noisy, boolean asyncKPG) {
-        killLocked(reason, reason, reasonCode, subReason, noisy, asyncKPG);
-    }
-
-    @GuardedBy("mService")
-    void killLocked(String reason, String description, @Reason int reasonCode,
-            @SubReason int subReason, boolean noisy, boolean asyncKPG) {
-        if (!mKilledByAm) {
+    public void killLocked(
+            String reason,
+            String description,
+            @Reason int reasonCode,
+            @SubReason int subReason,
+            @Nullable ApplicationExitInfo.AnrInfo anrInfo,
+            boolean noisy,
+            boolean asyncKPG) {
+        if (!isKilledByAm()) {
             if (Trace.isTagEnabled(Trace.TRACE_TAG_ACTIVITY_MANAGER)) {
                 Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER,
                         "kill/" + processName + "/" + reasonCode + "/" + subReason);
@@ -1318,16 +1385,20 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
                     && mErrorState.getAnrAnnotation() != null) {
                 description = description + ": " + mErrorState.getAnrAnnotation();
             }
-            if (mService != null && (noisy || info.uid == mService.mCurOomAdjUid)) {
+            if (mService != null
+                    && (noisy || info.uid == mService.mProcessStateController.getDebugUid())) {
                 mService.reportUidInfoMessageLocked(TAG,
                         "Killing " + toShortString() + " (adj " + getSetAdj()
                         + "): " + reason, info.uid);
             }
             // Since the process is getting killed, reset the freezable related state.
-            mOptRecord.setPendingFreeze(false);
-            mOptRecord.setFrozen(false);
+            synchronized (mProcLock) {
+                mOptRecord.setPendingFreeze(false);
+                mOptRecord.setFrozen(false);
+            }
             if (mPid > 0) {
-                mService.mProcessList.noteAppKill(this, reasonCode, subReason, description);
+                mService.mProcessList.noteAppKill(
+                        this, reasonCode, subReason, description, anrInfo);
                 EventLog.writeEvent(EventLogTags.AM_KILL,
                         userId, mPid, processName, getSetAdj(), reason, getRss(mPid));
                 Process.killProcessQuiet(mPid);
@@ -1337,13 +1408,19 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
             }
             if (!mPersistent) {
                 synchronized (mProcLock) {
-                    mKilled = true;
-                    mKilledByAm = true;
+                    mService.mProcessStateController.setKilled(this, true);
+                    mService.mProcessStateController.setKilledByAm(this, true);
                     mKillTime = SystemClock.uptimeMillis();
                 }
             }
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
         }
+    }
+
+    @GuardedBy(anyOf = {"mService", "mProcLock"})
+    @Override
+    public long getLastStateTime() {
+        return mLastStateTime;
     }
 
     @GuardedBy("mService")
@@ -1423,6 +1500,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         return sb.toString();
     }
 
+    /** Returns a short string representation of the process, including PID, name, and UID. */
     public String toShortString() {
         final String shortStringName = mShortStringName;
         if (shortStringName != null) {
@@ -1452,8 +1530,13 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
                 sb.append(appId);
             }
             if (uid != info.uid) {
-                sb.append('i');
-                sb.append(UserHandle.getAppId(uid) - Process.FIRST_ISOLATED_UID);
+                if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid))  {
+                    sb.append('p');
+                    sb.append(UserHandle.getAppId(uid) - Process.FIRST_PCC_UID);
+                } else {
+                    sb.append('i');
+                    sb.append(UserHandle.getAppId(uid) - Process.FIRST_ISOLATED_UID);
+                }
             }
         }
     }
@@ -1476,8 +1559,8 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         final StringBuilder sb = new StringBuilder();
         sb.append(this);
         final StringWriter sw = new StringWriter();
-        final PrintWriter pw = new PrintWriter(sw);
-        dump(pw, "  ");
+        final IndentingPrintWriter pw = new IndentingPrintWriter(sw, "  ", "  ");
+        dump(pw);
         sb.append(sw);
         return sb.toString();
     }
@@ -1540,6 +1623,29 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         mServices.onProcessFrozenCancelled();
     }
 
+    /**
+     * Called when the process state is updated.
+     *
+     * @param newProcState The new process state.
+     */
+    void onProcStateUpdated(@ActivityManager.ProcessState int newProcState) {
+        if (Flags.encapsulateCurProcState()) {
+            mWindowProcessController.setCurrentProcState(newProcState);
+        }
+        mMemoryLimiter.onProcStateUpdated(newProcState);
+    }
+
+    /**
+     * Called when the OOM adjustment of this process has changed.
+     *
+     * @param newAdj The new OOM adjustment value.
+     */
+    void onOomAdjUpdated(@OomAdjust int newAdj) {
+        if (Flags.encapsulateCurOomAdj()) {
+            mWindowProcessController.setCurrentAdj(newAdj);
+        }
+    }
+
     /*
      *  Delete all packages from list except the package indicated in info
      */
@@ -1577,8 +1683,20 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
         }
     }
 
-    String[] getPackageList() {
-        return mPkgList.getPackageList();
+    /** Returns an array of package names associated with this process. */
+    public String[] getProcessPackageNames() {
+        return mPkgList.getPackageNames();
+    }
+
+    @Override
+    public boolean shouldKeepWarm() {
+        final ArraySet<ComponentName> warmServices = mService.mConstants.KEEP_WARMING_SERVICES;
+        for (int i = warmServices.size() - 1; i >= 0; i--) {
+            if (mPkgList.containsKey(warmServices.valueAt(i).getPackageName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     List<VersionedPackage> getPackageListWithVersionCode() {
@@ -1590,8 +1708,8 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     }
 
     /**
-     * Allows background activity starts using token {@param entity}. Optionally, you can provide
-     * {@param originatingToken} if you have one such originating token, this is useful for tracing
+     * Allows background activity starts using token {@code entity}. Optionally, you can provide
+     * {@code originatingToken} if you have one such originating token, this is useful for tracing
      * back the grant in the case of the notification token.
      */
     void addOrUpdateBackgroundStartPrivileges(@NonNull Binder entity,
@@ -1663,6 +1781,15 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     }
 
     @Override
+    public long getNextPssTime() {
+        return mProfile.getNextPssTime();
+    }
+
+    void setLastCpuTime(long time) {
+        mProfile.mLastCpuTime.set(time);
+    }
+
+    @Override
     public void setPendingUiClean(boolean pendingUiClean) {
         synchronized (mProcLock) {
             mProfile.setPendingUiClean(pendingUiClean);
@@ -1714,7 +1841,7 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     public void onStartActivity(int topProcessState, boolean setProfileProc, String packageName,
             long versionCode) {
         synchronized (mService) {
-            mWaitingToKill = null;
+            mService.mProcessStateController.setWaitingToKill(this, /* reason= */ null);
             if (setProfileProc) {
                 synchronized (mService.mAppProfiler.mProfilerLock) {
                     mService.mAppProfiler.setProfileProcLPf(this);
@@ -1734,9 +1861,11 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     }
 
     @Override
-    public void appDied(String reason) {
+    public void appDied(String reason, @Reason int exitInfoReason,
+            @SubReason int exitInfoSubReason) {
         synchronized (mService) {
-            mService.appDiedLocked(this, reason);
+            mService.appDiedLocked(this, mPid, mThread, false /* fromBinderDied */, reason,
+                    exitInfoReason, exitInfoSubReason);
         }
     }
 
@@ -1747,15 +1876,8 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
             return;
         }
         synchronized (mService) {
-            if (mService.mProcessStateController.setRunningRemoteAnimation(this,
-                    runningRemoteAnimation)) {
-                if (Flags.autoTriggerOomadjUpdates()) {
-                    // Do nothing.
-                    // ProcessStateController handled the update in setRunningRemoteAnimation.
-                } else {
-                    mService.mProcessStateController.runUpdate(this, OOM_ADJ_REASON_UI_VISIBILITY);
-                }
-            }
+            mService.mProcessStateController.setRunningRemoteAnimation(this,
+                    runningRemoteAnimation);
         }
     }
 
@@ -1795,18 +1917,48 @@ class ProcessRecord extends ProcessRecordInternal implements WindowProcessListen
     public void forEachConnectionHost(Consumer<ProcessRecord> consumer) {
         for (int i = mServices.numberOfConnections() - 1; i >= 0; i--) {
             final ConnectionRecord cr = mServices.getConnectionAt(i);
-            final ProcessRecord service = cr.binding.service.app;
+            final ProcessRecord service = cr.binding.service.getHostProcess();
             consumer.accept(service);
         }
         for (int i = mServices.numberOfSdkSandboxConnections() - 1; i >= 0; i--) {
             final ConnectionRecord cr = mServices.getSdkSandboxConnectionAt(i);
-            final ProcessRecord service = cr.binding.service.app;
+            final ProcessRecord service = cr.binding.service.getHostProcess();
             consumer.accept(service);
         }
         for (int i = mProviders.numberOfProviderConnections() - 1; i >= 0; i--) {
             ContentProviderConnection cpc = mProviders.getProviderConnectionAt(i);
-            ProcessRecord provider = cpc.provider.proc;
+            ProcessRecord provider = cpc.provider.mProc;
             consumer.accept(provider);
         }
+    }
+
+    @Override
+    public void onHasClientActivitiesChanged(boolean hasClientActivities) {
+        mWindowProcessController.setHasClientActivities(hasClientActivities);
+    }
+
+    @Override
+    public void onHasForegroundServicesChanged(boolean hasForegroundServices) {
+        mWindowProcessController.setHasForegroundServices(hasForegroundServices);
+        if (hasForegroundServices) {
+            mProfile.addHostingComponentType(HOSTING_COMPONENT_TYPE_FOREGROUND_SERVICE);
+        } else {
+            mProfile.clearHostingComponentType(HOSTING_COMPONENT_TYPE_FOREGROUND_SERVICE);
+        }
+    }
+
+    @Override
+    public void addHostingComponentType(@HostingComponentType int type) {
+        mProfile.addHostingComponentType(type);
+    }
+
+    @Override
+    public void clearHostingComponentType(@HostingComponentType int type) {
+        mProfile.clearHostingComponentType(type);
+    }
+
+    @GuardedBy({"mService", "mProcLock"})
+    void setLastStateTime(long lastStateTime) {
+        mLastStateTime = lastStateTime;
     }
 }

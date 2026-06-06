@@ -25,6 +25,7 @@ import static android.os.RecoverySystem.RESUME_ON_REBOOT_REBOOT_ERROR_UNSPECIFIE
 import static android.os.RecoverySystem.ResumeOnRebootRebootErrorCode;
 import static android.os.UserHandle.USER_SYSTEM;
 import static android.ota.nano.OtaPackageMetadata.ApexMetadata;
+import static android.security.Flags.improveRorDebugability;
 
 import static com.android.server.locksettings.LockSettingsInternal.ARM_REBOOT_ERROR_NONE;
 import static com.android.server.locksettings.LockSettingsInternal.ARM_REBOOT_ERROR_NO_PROVIDER;
@@ -63,6 +64,7 @@ import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.DumpUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
@@ -82,6 +84,7 @@ import java.io.FileDescriptor;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -98,7 +101,7 @@ import java.util.zip.ZipFile;
  */
 public class RecoverySystemService extends IRecoverySystem.Stub implements RebootEscrowListener {
     private static final String TAG = "RecoverySystemService";
-    private static final boolean DEBUG = false;
+    private static final boolean DEBUG = improveRorDebugability() && Log.isLoggable(TAG, Log.DEBUG);
 
     // The socket at /dev/socket/uncrypt to communicate with uncrypt.
     private static final String UNCRYPT_SOCKET = "uncrypt";
@@ -349,7 +352,11 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             try {
                 return mContext.getPackageManager().getPackageUidAsUser(packageName, USER_SYSTEM);
             } catch (PackageManager.NameNotFoundException e) {
-                Slog.w(TAG, "Failed to find uid for " + packageName);
+                if (improveRorDebugability()) {
+                    Slogf.w(TAG, "Failed to find uid for pkg %s", packageName);
+                } else {
+                    Slog.w(TAG, "Failed to find uid for " + packageName);
+                }
             }
             return -1;
         }
@@ -430,7 +437,13 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
 
     @Override // Binder call
     public boolean uncrypt(String filename, IRecoverySystemProgressListener listener) {
-        if (DEBUG) Slog.d(TAG, "uncrypt: " + filename);
+        if (DEBUG) {
+            if (improveRorDebugability()) {
+                Slogf.d(TAG, "uncrypt: %s", filename);
+            } else {
+                Slog.d(TAG, "uncrypt: " + filename);
+            }
+        }
 
         synchronized (sRequestLock) {
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.RECOVERY, null);
@@ -447,8 +460,20 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             try (FileWriter uncryptFile = mInjector.getUncryptPackageFileWriter()) {
                 uncryptFile.write(filename + "\n");
             } catch (IOException e) {
-                Slog.e(TAG, "IOException when writing \""
-                        + mInjector.getUncryptPackageFileName() + "\":", e);
+                if (improveRorDebugability()) {
+                    Slogf.e(
+                            TAG,
+                            e,
+                            "IOException when writing \"%s\":",
+                            mInjector.getUncryptPackageFileName());
+                } else {
+                    Slog.e(
+                            TAG,
+                            "IOException when writing \""
+                                    + mInjector.getUncryptPackageFileName()
+                                    + "\":",
+                            e);
+                }
                 return false;
             }
 
@@ -475,7 +500,11 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
 
                     if (status >= 0 && status <= 100) {
                         // Update status
-                        Slog.i(TAG, "uncrypt read status: " + status);
+                        if (improveRorDebugability()) {
+                            Slogf.i(TAG, "uncrypt read status: %d", status);
+                        } else {
+                            Slog.i(TAG, "uncrypt read status: " + status);
+                        }
                         if (listener != null) {
                             try {
                                 listener.onProgress(status);
@@ -493,7 +522,11 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
                         }
                     } else {
                         // Error in /system/bin/uncrypt.
-                        Slog.e(TAG, "uncrypt failed with status: " + status);
+                        if (improveRorDebugability()) {
+                            Slogf.e(TAG, "uncrypt failed with status: %d", status);
+                        } else {
+                            Slog.e(TAG, "uncrypt failed with status: " + status);
+                        }
                         // Ack receipt of the final status code. uncrypt waits
                         // for the ack so the socket won't be destroyed before
                         // we receive the code.
@@ -502,7 +535,11 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
                     }
                 }
             } catch (IOException e) {
-                Slog.e(TAG, "IOException when reading status: ", e);
+                if (improveRorDebugability()) {
+                    Slogf.e(TAG, e, "IOException when reading status:");
+                } else {
+                    Slog.e(TAG, "IOException when reading status: ", e);
+                }
                 return false;
             } finally {
                 socket.close();
@@ -522,7 +559,13 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
 
     @Override // Binder call
     public boolean setupBcb(String command) {
-        if (DEBUG) Slog.d(TAG, "setupBcb: [" + command + "]");
+        if (DEBUG) {
+            if (improveRorDebugability()) {
+                Slogf.d(TAG, "setupBcb: [%s]", command);
+            } else {
+                Slog.d(TAG, "setupBcb: [" + command + "]");
+            }
+        }
         synchronized (sRequestLock) {
             return setupOrClearBcb(true, command);
         }
@@ -530,7 +573,13 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
 
     @Override // Binder call
     public void rebootRecoveryWithCommand(String command) {
-        if (DEBUG) Slog.d(TAG, "rebootRecoveryWithCommand: [" + command + "]");
+        if (DEBUG) {
+            if (improveRorDebugability()) {
+                Slogf.d(TAG, "rebootRecoveryWithCommand: [%s]", command);
+            } else {
+                Slog.d(TAG, "rebootRecoveryWithCommand: [" + command + "]");
+            }
+        }
 
         boolean isForcedWipe = command != null && command.contains(RECOVERY_WIPE_DATA_COMMAND);
         synchronized (sRequestLock) {
@@ -610,6 +659,9 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
 
     @Override // Binder call
     public boolean requestLskf(String packageName, IntentSender intentSender) {
+        if (improveRorDebugability() && DEBUG) {
+            Slogf.d(TAG, "requestLskf() for pkg %s", packageName);
+        }
         enforcePermissionForResumeOnReboot();
 
         if (packageName == null) {
@@ -656,7 +708,11 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             String packageName, IntentSender intentSender) {
         if (!mCallerPreparedForReboot.isEmpty()) {
             if (mCallerPreparedForReboot.contains(packageName)) {
-                Slog.i(TAG, "RoR already has prepared for " + packageName);
+                if (improveRorDebugability()) {
+                    Slogf.i(TAG, "RoR already has prepared for %s", packageName);
+                } else {
+                    Slog.i(TAG, "RoR already has prepared for " + packageName);
+                }
             }
 
             // Someone else has prepared. Consider the preparation done, and send back the intent.
@@ -666,9 +722,20 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
 
         boolean needPreparation = mCallerPendingRequest.isEmpty();
         if (mCallerPendingRequest.containsKey(packageName)) {
-            Slog.i(TAG, "Duplicate RoR preparation request for " + packageName);
+            if (improveRorDebugability()) {
+                Slogf.i(TAG, "Duplicate RoR preparation request for %s", packageName);
+            } else {
+                Slog.i(TAG, "Duplicate RoR preparation request for " + packageName);
+            }
         }
         // Update the request with the new intentSender.
+        if (improveRorDebugability() && DEBUG) {
+            Slogf.d(
+                    TAG,
+                    "Setting RoR preparation request for pkg %s (needPreparation=%b)",
+                    packageName,
+                    needPreparation);
+        }
         mCallerPendingRequest.put(packageName, intentSender);
         return needPreparation ? ROR_NEED_PREPARATION : ROR_SKIP_PREPARATION_NOT_NOTIFY;
     }
@@ -695,8 +762,21 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             if (requestLskfTimestamp != -1 && currentTimestamp > requestLskfTimestamp) {
                 durationSeconds = (int) (currentTimestamp - requestLskfTimestamp) / 1000;
             }
-            Slog.i(TAG, String.format("Reporting lskf captured, lskf capture takes %d seconds for"
-                    + " package %s", durationSeconds, packageName));
+            if (improveRorDebugability()) {
+                Slogf.i(
+                        TAG,
+                        "Reporting lskf captured, lskf capture takes %d seconds for"
+                                + " package %s",
+                        durationSeconds,
+                        packageName);
+            } else {
+                Slog.i(
+                        TAG,
+                        String.format(
+                                "Reporting lskf captured, lskf capture takes %d seconds for package"
+                                        + " %s",
+                                durationSeconds, packageName));
+            }
             mInjector.reportRebootEscrowLskfCapturedMetrics(uid, preparedClients.size(),
                     durationSeconds);
         }
@@ -730,10 +810,17 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
 
     private void sendPreparedForRebootIntentIfNeeded(IntentSender intentSender) {
         if (intentSender != null) {
+            if (improveRorDebugability() && DEBUG) {
+                Slogf.d(TAG, "Notifying intentSender (%s) of preparation for reboot", intentSender);
+            }
             try {
                 intentSender.sendIntent(null, 0, null, null, null);
             } catch (IntentSender.SendIntentException e) {
-                Slog.w(TAG, "Could not send intent for prepared reboot: " + e.getMessage());
+                if (improveRorDebugability()) {
+                    Slogf.w(TAG, "Could not send intent for prepared reboot: %s", e.getMessage());
+                } else {
+                    Slog.w(TAG, "Could not send intent for prepared reboot: " + e.getMessage());
+                }
             }
         }
     }
@@ -750,7 +837,11 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
         @ResumeOnRebootActionsOnClear int action = updateRoRPreparationStateOnClear(packageName);
         switch (action) {
             case ROR_NOT_REQUESTED:
-                Slog.w(TAG, "RoR clear called before preparation for caller " + packageName);
+                if (improveRorDebugability()) {
+                    Slogf.w(TAG, "RoR clear called before preparation for caller %s", packageName);
+                } else {
+                    Slog.w(TAG, "RoR clear called before preparation for caller " + packageName);
+                }
                 return true;
             case ROR_REQUESTED_SKIP_CLEAR:
                 return true;
@@ -777,8 +868,19 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             String packageName) {
         if (!mCallerPreparedForReboot.contains(packageName) && !mCallerPendingRequest.containsKey(
                 packageName)) {
-            Slog.w(TAG, packageName + " hasn't prepared for resume on reboot");
+            if (improveRorDebugability()) {
+                Slogf.w(TAG, "Package %s hasn't prepared for resume on reboot", packageName);
+            } else {
+                Slog.w(TAG, packageName + " hasn't prepared for resume on reboot");
+            }
             return ROR_NOT_REQUESTED;
+        }
+        if (improveRorDebugability() && DEBUG) {
+            Slogf.d(
+                    TAG,
+                    "updateRoRPreparationStateOnClear(): removing pkg %s from RoR preparation "
+                            + "state",
+                    packageName);
         }
         mCallerPendingRequest.remove(packageName);
         mCallerPreparedForReboot.remove(packageName);
@@ -802,7 +904,11 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
         try {
             bootControl = mInjector.getBootControl();
         } catch (RemoteException e) {
-            Slog.w(TAG, "Failed to get the boot control HAL " + e);
+            if (improveRorDebugability()) {
+                Slogf.w(TAG, e, "Failed to get the boot control HAL");
+            } else {
+                Slog.w(TAG, "Failed to get the boot control HAL " + e);
+            }
             return false;
         }
 
@@ -822,7 +928,11 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             }
             next_active_slot = bootControl.getActiveBootSlot();
         } catch (RemoteException e) {
-            Slog.w(TAG, "Failed to query the active slots", e);
+            if (improveRorDebugability()) {
+                Slogf.w(TAG, e, "Failed to query the active slots");
+            } else {
+                Slog.w(TAG, "Failed to query the active slots", e);
+            }
             return false;
         }
 
@@ -831,8 +941,22 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             expected_active_slot = current_slot == 0 ? 1 : 0;
         }
         if (next_active_slot != expected_active_slot) {
-            Slog.w(TAG, "The next active boot slot doesn't match the expected value, "
-                    + "expected " + expected_active_slot + ", got " + next_active_slot);
+            if (improveRorDebugability()) {
+                Slogf.w(
+                        TAG,
+                        "The next active boot slot doesn't match the expected value, "
+                                + "expected %d, got %d",
+                        expected_active_slot,
+                        next_active_slot);
+            } else {
+                Slog.w(
+                        TAG,
+                        "The next active boot slot doesn't match the expected value, "
+                                + "expected "
+                                + expected_active_slot
+                                + ", got "
+                                + next_active_slot);
+            }
             return false;
         }
         return true;
@@ -872,8 +996,17 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
         }
 
         if (providerErrorCode != ARM_REBOOT_ERROR_NONE) {
-            Slog.w(TAG, "Failure to escrow key for reboot, providerErrorCode: "
-                    + providerErrorCode);
+            if (improveRorDebugability()) {
+                Slogf.w(
+                        TAG,
+                        "Failure to escrow key for reboot, providerErrorCode: %d",
+                        providerErrorCode);
+            } else {
+                Slog.w(
+                        TAG,
+                        "Failure to escrow key for reboot, providerErrorCode: "
+                                + providerErrorCode);
+            }
             return new RebootPreparationError(
                     RESUME_ON_REBOOT_REBOOT_ERROR_PROVIDER_PREPARATION_FAILURE, providerErrorCode);
         }
@@ -912,16 +1045,38 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
         int requestCount = prefs.getInt(packageName + REQUEST_LSKF_COUNT_PREF_SUFFIX, -1);
         int lskfCapturedCount = prefs.getInt(LSKF_CAPTURED_COUNT_PREF, -1);
 
-        Slog.i(TAG, String.format("Reporting reboot with lskf, package name %s, client count %d,"
-                        + " request count %d, lskf captured count %d, duration since lskf captured"
-                        + " %d seconds.", packageName, preparedClientCount, requestCount,
-                lskfCapturedCount, durationSeconds));
+        if (improveRorDebugability()) {
+            Slogf.i(
+                    TAG,
+                    "Reporting reboot with lskf, package name %s, client count %d, request count"
+                        + " %d, lskf captured count %d, duration since lskf captured %d seconds.",
+                    packageName,
+                    preparedClientCount,
+                    requestCount,
+                    lskfCapturedCount,
+                    durationSeconds);
+        } else {
+            Slog.i(
+                    TAG,
+                    String.format(
+                            "Reporting reboot with lskf, package name %s, client count %d, request"
+                                + " count %d, lskf captured count %d, duration since lskf captured"
+                                + " %d seconds.",
+                            packageName,
+                            preparedClientCount,
+                            requestCount,
+                            lskfCapturedCount,
+                            durationSeconds));
+        }
         mInjector.reportRebootEscrowRebootMetrics(escrowError.getErrorCodeForMetrics(), uid,
                 preparedClientCount, requestCount, slotSwitch, serverBased, durationSeconds,
                 lskfCapturedCount);
     }
 
     private synchronized void clearRoRPreparationState() {
+        if (improveRorDebugability() && DEBUG) {
+            Slogf.d(TAG, "Clearing RoR preparation state");
+        }
         mCallerPendingRequest.clear();
         mCallerPreparedForReboot.clear();
     }
@@ -931,8 +1086,17 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             return;
         }
 
-        Slog.w(TAG, "Clearing resume on reboot states for all clients on arm escrow error: "
-                + escrowError.mProviderErrorCode);
+        if (improveRorDebugability()) {
+            Slogf.w(
+                    TAG,
+                    "Clearing resume on reboot states for all clients on arm escrow error: %s",
+                    escrowError.mProviderErrorCode);
+        } else {
+            Slog.w(
+                    TAG,
+                    "Clearing resume on reboot states for all clients on arm escrow error: "
+                            + escrowError.mProviderErrorCode);
+        }
         clearRoRPreparationState();
     }
 
@@ -1036,7 +1200,11 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
         } catch (RemoteException e) {
             e.rethrowAsRuntimeException();
         } catch (IOException | UnsupportedOperationException e) {
-            Slog.e(TAG, "Failed to reserve space for compressed apex: ", e);
+            if (improveRorDebugability()) {
+                Slogf.e(TAG, e, "Failed to reserve space for compressed apex:");
+            } else {
+                Slog.e(TAG, "Failed to reserve space for compressed apex: ", e);
+            }
         } finally {
             Binder.restoreCallingIdentity(token);
         }
@@ -1052,8 +1220,14 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
         }
 
         if (!captured) {
-            Slog.i(TAG, "Reboot requested before prepare completed for caller "
-                    + packageName);
+            if (improveRorDebugability()) {
+                Slogf.i(
+                        TAG,
+                        "Reboot requested before prepare completed for caller %s",
+                        packageName);
+            } else {
+                Slog.i(TAG, "Reboot requested before prepare completed for caller " + packageName);
+            }
             return false;
         }
         return true;
@@ -1073,10 +1247,32 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             final boolean busy = "running".equals(uncryptService)
                     || "running".equals(setupBcbService) || "running".equals(clearBcbService);
             if (DEBUG) {
-                Slog.i(TAG, "retry: " + retry + " busy: " + busy
-                        + " uncrypt: [" + uncryptService + "]"
-                        + " setupBcb: [" + setupBcbService + "]"
-                        + " clearBcb: [" + clearBcbService + "]");
+                if (improveRorDebugability()) {
+                    Slogf.i(
+                            TAG,
+                            "retry: %d busy: %b uncrypt: [%s] setupBcb: [%s] clearBcb: [%s]",
+                            retry,
+                            busy,
+                            uncryptService,
+                            setupBcbService,
+                            clearBcbService);
+                } else {
+                    Slog.i(
+                            TAG,
+                            "retry: "
+                                    + retry
+                                    + " busy: "
+                                    + busy
+                                    + " uncrypt: ["
+                                    + uncryptService
+                                    + "]"
+                                    + " setupBcb: ["
+                                    + setupBcbService
+                                    + "]"
+                                    + " clearBcb: ["
+                                    + clearBcbService
+                                    + "]");
+                }
             }
 
             if (!busy) {
@@ -1129,15 +1325,33 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
             socket.sendAck();
 
             if (status == 100) {
-                Slog.i(TAG, "uncrypt " + (isSetup ? "setup" : "clear")
-                        + " bcb successfully finished.");
+                if (improveRorDebugability()) {
+                    Slogf.i(
+                            TAG,
+                            "uncrypt %s bcb successfully finished.",
+                            isSetup ? "setup" : "clear");
+                } else {
+                    Slog.i(
+                            TAG,
+                            "uncrypt "
+                                    + (isSetup ? "setup" : "clear")
+                                    + " bcb successfully finished.");
+                }
             } else {
                 // Error in /system/bin/uncrypt.
-                Slog.e(TAG, "uncrypt failed with status: " + status);
+                if (improveRorDebugability()) {
+                    Slogf.e(TAG, "uncrypt failed with status: %d", status);
+                } else {
+                    Slog.e(TAG, "uncrypt failed with status: " + status);
+                }
                 return false;
             }
         } catch (IOException e) {
-            Slog.e(TAG, "IOException when communicating with uncrypt:", e);
+            if (improveRorDebugability()) {
+                Slogf.e(TAG, e, "IOException when communicating with uncrypt:");
+            } else {
+                Slog.e(TAG, "IOException when communicating with uncrypt:", e);
+            }
             return false;
         } finally {
             socket.close();
@@ -1262,6 +1476,17 @@ public class RecoverySystemService extends IRecoverySystem.Stub implements Reboo
                     this, in, out, err, args, callback, resultReceiver);
         } finally {
             Binder.restoreCallingIdentity(origId);
+        }
+    }
+
+    @Override
+    protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+        if (!DumpUtils.checkDumpPermission(mContext, TAG, pw)) return;
+
+        pw.printf("DEBUG: %b TAG: %s\n", DEBUG, TAG);
+        synchronized (this) {
+            pw.printf("mCallerPreparedForReboot: %s\n", mCallerPreparedForReboot);
+            pw.printf("mCallerPendingRequest : %s\n", mCallerPendingRequest);
         }
     }
 }

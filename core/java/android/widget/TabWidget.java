@@ -21,6 +21,7 @@ import static android.view.flags.Flags.FLAG_ENABLE_ARROW_ICON_ON_HOVER_WHEN_CLIC
 
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -476,7 +477,7 @@ public class TabWidget extends LinearLayout implements OnFocusChangeListener {
         return TabWidget.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
         super.onInitializeAccessibilityEventInternal(event);

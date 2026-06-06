@@ -22,6 +22,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.inOrder;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.staticMockMarker;
 import static com.android.settingslib.fuelgauge.BatterySaverLogging.SAVER_ENABLED_QS;
+import static com.android.systemui.statusbar.pipeline.battery.shared.BatteryValuesKt.BATTERY_FULL;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -342,6 +343,53 @@ public class BatteryControllerTest extends SysuiTestCase {
 
         assertThat(callback.pluggedIn).isFalse();
         assertThat(callback.powerSaverOn).isTrue();
+    }
+
+    @Test
+    public void testBatteryLevel_defaultScale() {
+        Intent intent = new Intent(Intent.ACTION_BATTERY_CHANGED);
+        intent.putExtra(BatteryManager.EXTRA_LEVEL, 14);
+        // Don't include EXTRA_SCALE value
+
+        mBatteryController.onReceive(getContext(), intent);
+
+        assertThat(mBatteryController.mLevel).isEqualTo(14);
+    }
+
+    @Test
+    public void testBatteryLevel_positiveScale() {
+        Intent intent = new Intent(Intent.ACTION_BATTERY_CHANGED);
+        intent.putExtra(BatteryManager.EXTRA_LEVEL, 50);
+        intent.putExtra(BatteryManager.EXTRA_SCALE, 200);
+
+        mBatteryController.onReceive(getContext(), intent);
+
+        // SysUI always adjusts the battery scale to be 0-100, so the level should be 1/4 of 100.
+        assertThat(mBatteryController.mLevel).isEqualTo(25);
+    }
+
+    @Test
+    public void testBatteryLevel_zeroScale() {
+        Intent intent = new Intent(Intent.ACTION_BATTERY_CHANGED);
+        intent.putExtra(BatteryManager.EXTRA_LEVEL, 50);
+        intent.putExtra(BatteryManager.EXTRA_SCALE, 0);
+
+        mBatteryController.onReceive(getContext(), intent);
+
+        // Scale=0 should fall back to BATTERY_FULL=100
+        assertThat(mBatteryController.mLevel).isEqualTo(50);
+    }
+
+    @Test
+    public void testBatteryLevel_negativeScale() {
+        Intent intent = new Intent(Intent.ACTION_BATTERY_CHANGED);
+        intent.putExtra(BatteryManager.EXTRA_LEVEL, 50);
+        intent.putExtra(BatteryManager.EXTRA_SCALE, -1);
+
+        mBatteryController.onReceive(getContext(), intent);
+
+        // Negative scale should fall back to BATTERY_FULL=100
+        assertThat(mBatteryController.mLevel).isEqualTo(50);
     }
 
     private Intent createChargingIntent(boolean charging) {

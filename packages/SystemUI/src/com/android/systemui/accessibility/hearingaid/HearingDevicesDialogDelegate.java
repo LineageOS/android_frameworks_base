@@ -54,12 +54,13 @@ import androidx.annotation.WorkerThread;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.android.settingslib.bluetooth.AmbientVolumeUiController;
 import com.android.settingslib.bluetooth.BluetoothCallback;
 import com.android.settingslib.bluetooth.CachedBluetoothDevice;
 import com.android.settingslib.bluetooth.LocalBluetoothManager;
 import com.android.settingslib.bluetooth.LocalBluetoothProfileManager;
-import com.android.systemui.Flags;
+import com.android.settingslib.bluetooth.hearingdevices.ui.AmbientVolumeUiController;
+import com.android.settingslib.bluetooth.hearingdevices.ui.HearingDevicesSpinnerAdapter;
+import com.android.settingslib.bluetooth.hearingdevices.ui.PresetUiController;
 import com.android.systemui.accessibility.hearingaid.HearingDevicesListAdapter.HearingDeviceItemCallback;
 import com.android.systemui.animation.ActivityTransitionAnimator;
 import com.android.systemui.animation.DialogTransitionAnimator;
@@ -126,8 +127,7 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
     private HearingDevicesSpinnerAdapter mPresetInfoAdapter;
 
     private View mInputRoutingLayout;
-    private Spinner mInputRoutingSpinner;
-    private HearingDevicesInputRoutingController.Factory mInputRoutingControllerFactory;
+    private final HearingDevicesInputRoutingController.Factory mInputRoutingControllerFactory;
     private final ShadeDialogContextInteractor mShadeDialogContextInteractor;
     private HearingDevicesInputRoutingController mInputRoutingController;
     private HearingDevicesSpinnerAdapter mInputRoutingAdapter;
@@ -150,7 +150,8 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
                 }
             };
 
-    private AmbientVolumeUiController mAmbientController;
+    private PresetUiController mPresetUiController;
+    private AmbientVolumeUiController mAmbientUiController;
 
     private final List<DeviceItemFactory> mHearingDeviceItemFactoryList = List.of(
             new ActiveHearingDeviceItemFactory(),
@@ -260,8 +261,11 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
                         available -> mMainExecutor.execute(() -> mInputRoutingLayout.setVisibility(
                                 available ? VISIBLE : GONE)));
             }
-            if (mAmbientController != null) {
-                mAmbientController.loadDevice(device);
+            if (mPresetUiController != null) {
+                mPresetUiController.loadDevice(device);
+            }
+            if (mAmbientUiController != null) {
+                mAmbientUiController.loadDevice(device);
             }
         });
     }
@@ -330,13 +334,15 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
             mMainExecutor.execute(() -> {
                 setupDeviceListView(dialog, hearingDeviceItemList);
                 setupPairNewDeviceButton(dialog);
-                setupPresetSpinner(dialog, activeHearingDevice);
+                if (com.android.settingslib.flags.Flags.hearingDevicesSeparatedPresetControl()) {
+                    setupPresetControls(activeHearingDevice);
+                } else {
+                    setupPresetSpinner(dialog, activeHearingDevice);
+                }
                 if (com.android.settingslib.flags.Flags.hearingDevicesInputRoutingControl()) {
                     setupInputRoutingSpinner(dialog, activeHearingDevice);
                 }
-                if (com.android.settingslib.flags.Flags.hearingDevicesAmbientVolumeControl()) {
-                    setupAmbientControls(activeHearingDevice);
-                }
+                setupAmbientControls(activeHearingDevice);
                 setupRelatedToolsView(dialog);
             });
         });
@@ -351,8 +357,11 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
             if (mPresetController != null) {
                 mPresetController.unregisterHapCallback();
             }
-            if (mAmbientController != null) {
-                mAmbientController.stop();
+            if (mPresetUiController != null) {
+                mPresetUiController.stop();
+            }
+            if (mAmbientUiController != null) {
+                mAmbientUiController.stop();
             }
         });
     }
@@ -407,18 +416,28 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
         mBgExecutor.execute(() -> mPresetController.registerHapCallback());
     }
 
+    private void setupPresetControls(CachedBluetoothDevice activeHearingDevice) {
+        final PresetLayout presetLayout = mDialog.requireViewById(R.id.preset_layout_new);
+        presetLayout.setUiEventLogger(mUiEventLogger, mLaunchSourceId);
+        mPresetUiController = new PresetUiController(mDialog.getContext(), mLocalBluetoothManager,
+                presetLayout);
+        mPresetUiController.setHideUiWhenHapDisconnected(true);
+        mPresetUiController.loadDevice(activeHearingDevice);
+        mBgExecutor.execute(() -> mPresetUiController.start());
+    }
+
     private void setupInputRoutingSpinner(SystemUIDialog dialog,
             CachedBluetoothDevice activeHearingDevice) {
         mInputRoutingController = mInputRoutingControllerFactory.create(dialog.getContext());
         mInputRoutingController.setDevice(activeHearingDevice);
 
-        mInputRoutingSpinner = dialog.requireViewById(R.id.input_routing_spinner);
+        Spinner inputRoutingSpinner = dialog.requireViewById(R.id.input_routing_spinner);
         mInputRoutingAdapter = new HearingDevicesSpinnerAdapter(dialog.getContext());
         mInputRoutingAdapter.addAll(
                 HearingDevicesInputRoutingController.getInputRoutingOptions(dialog.getContext()));
-        mInputRoutingSpinner.setAdapter(mInputRoutingAdapter);
+        inputRoutingSpinner.setAdapter(mInputRoutingAdapter);
         // Disable redundant Touch & Hold accessibility action for Switch Access
-        mInputRoutingSpinner.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+        inputRoutingSpinner.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override
             public void onInitializeAccessibilityNodeInfo(@NonNull View host,
                     @NonNull AccessibilityNodeInfo info) {
@@ -430,9 +449,9 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
         // to avoid extra onItemSelected() get called when first register the listener.
         final int initialPosition =
                 mInputRoutingController.getUserPreferredInputRoutingValue();
-        mInputRoutingSpinner.setSelection(initialPosition, false);
+        inputRoutingSpinner.setSelection(initialPosition, false);
         mInputRoutingAdapter.setSelected(initialPosition);
-        mInputRoutingSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+        inputRoutingSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 mInputRoutingAdapter.setSelected(position);
@@ -456,11 +475,11 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
     private void setupAmbientControls(CachedBluetoothDevice activeHearingDevice) {
         final AmbientVolumeLayout ambientLayout = mDialog.requireViewById(R.id.ambient_layout);
         ambientLayout.setUiEventLogger(mUiEventLogger, mLaunchSourceId);
-        mAmbientController = new AmbientVolumeUiController(
+        mAmbientUiController = new AmbientVolumeUiController(
                 mDialog.getContext(), mLocalBluetoothManager, ambientLayout);
-        mAmbientController.setShowUiWhenLocalDataExist(false);
-        mAmbientController.loadDevice(activeHearingDevice);
-        mBgExecutor.execute(() -> mAmbientController.start());
+        mAmbientUiController.setShowUiWhenLocalDataExist(false);
+        mAmbientUiController.loadDevice(activeHearingDevice);
+        mBgExecutor.execute(() -> mAmbientUiController.start());
     }
 
     private void setupPairNewDeviceButton(SystemUIDialog dialog) {
@@ -598,9 +617,7 @@ public class HearingDevicesDialogDelegate implements SystemUIDialog.Delegate,
                     : intent.getPackage() + "/" + intent.getAction();
             mUiEventLogger.log(HearingDevicesUiEvent.HEARING_DEVICES_RELATED_TOOL_CLICK,
                     mLaunchSourceId, name);
-            if (Flags.stuckHearingDevicesQsTileFix()) {
-                mDialogTransitionAnimator.disableAllCurrentDialogsExitAnimations();
-            }
+            mDialogTransitionAnimator.disableAllCurrentDialogsExitAnimations();
             startActivityWithTransition(intent,
                     mDialogTransitionAnimator.createActivityTransitionController(view));
         });

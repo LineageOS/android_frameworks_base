@@ -30,12 +30,9 @@ import android.hardware.biometrics.SensorPropertiesInternal
 import android.os.UserManager
 import android.util.DisplayMetrics
 import android.util.Log
-import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.view.WindowMetrics
-import android.view.accessibility.AccessibilityEvent
-import android.view.accessibility.AccessibilityManager
 import com.android.internal.widget.LockPatternUtils
 import com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PASSWORD
 import com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PATTERN
@@ -57,28 +54,6 @@ object Utils {
     fun dpToPixels(context: Context, dp: Float): Float {
         val density = context.resources.displayMetrics.densityDpi.toFloat()
         return dp * (density / DisplayMetrics.DENSITY_DEFAULT)
-    }
-
-    /**
-     * Note: Talkback 14.0 has new rate-limitation design to reduce frequency of
-     * TYPE_WINDOW_CONTENT_CHANGED events to once every 30 seconds. (context: b/281765653#comment18)
-     * Using {@link View#announceForAccessibility} instead as workaround when sending events
-     * exceeding this frequency is required.
-     */
-    @JvmStatic
-    fun notifyAccessibilityContentChanged(am: AccessibilityManager, view: ViewGroup) {
-        if (!am.isEnabled) {
-            return
-        }
-        val event = AccessibilityEvent.obtain()
-        event.eventType = AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
-        event.contentChangeTypes = AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE
-        view.sendAccessibilityEventUnchecked(event)
-        view.notifySubtreeAccessibilityStateChanged(
-            view,
-            view,
-            AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE,
-        )
     }
 
     @JvmStatic

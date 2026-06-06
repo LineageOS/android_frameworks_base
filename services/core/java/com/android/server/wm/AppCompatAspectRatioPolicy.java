@@ -30,6 +30,7 @@ import static android.internal.perfetto.protos.Windowmanagerservice.ActivityReco
 
 import static com.android.server.wm.AppCompatConfiguration.DEFAULT_LETTERBOX_ASPECT_RATIO_FOR_MULTI_WINDOW;
 import static com.android.server.wm.AppCompatConfiguration.MIN_FIXED_ORIENTATION_LETTERBOX_ASPECT_RATIO;
+import static com.android.server.wm.AppCompatSandboxingPolicy.ConfigOverrideHint;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,10 +39,11 @@ import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.util.proto.ProtoOutputStream;
-import android.window.DesktopModeFlags;
+
+import com.android.window.flags.Flags;
 
 /**
- * Encapsulate app compat policy logic related to aspect ratio.
+ * Encapsulates app compat policy logic related to aspect ratio.
  */
 class AppCompatAspectRatioPolicy {
 
@@ -81,7 +83,7 @@ class AppCompatAspectRatioPolicy {
         final float letterboxAspectRatioOverride =
                 mAppCompatOverrides.getAspectRatioOverrides()
                         .getFixedOrientationLetterboxAspectRatio(newParentConfig);
-        // Aspect ratio as suggested by the system. Apps requested mix/max aspect ratio will
+        // Aspect ratio as suggested by the system. Apps requested min/max aspect ratio will
         // be respected in #applyAspectRatio.
         if (isDefaultMultiWindowLetterboxAspectRatioDesired(newParentConfig)) {
             return DEFAULT_LETTERBOX_ASPECT_RATIO_FOR_MULTI_WINDOW;
@@ -116,6 +118,10 @@ class AppCompatAspectRatioPolicy {
      * Returns the min aspect ratio of this activity.
      */
     float getMinAspectRatio() {
+        return mAppCompatAspectRatioState.mCachedMinAspectRatio = calculateMinAspectRatio();
+    }
+
+    private float calculateMinAspectRatio() {
         if (mTransparentPolicy.isRunning()) {
             return mTransparentPolicy.getInheritedMinAspectRatio();
         }
@@ -239,10 +245,11 @@ class AppCompatAspectRatioPolicy {
                 || getOverrides().hasFullscreenOverride()) {
             return;
         }
+        final ConfigOverrideHint overrideHint =
+                mActivityRecord.mAppCompatController.getSandboxingPolicy().getResolveConfigHint();
         final Configuration resolvedConfig = mActivityRecord.getResolvedOverrideConfiguration();
-        final Rect parentAppBounds =
-                mActivityRecord.mResolveConfigHint.mParentAppBoundsOverride;
-        final Rect parentBounds = mActivityRecord.mResolveConfigHint.mParentBoundsOverride;
+        final Rect parentAppBounds = overrideHint.getParentAppBoundsOverride();
+        final Rect parentBounds =  overrideHint.getParentBoundsOverride();
         final Rect resolvedBounds = resolvedConfig.windowConfiguration.getBounds();
         // Use tmp bounds to calculate aspect ratio so we can know whether the activity should
         // use restricted size (resolved bounds may be the requested override bounds).
@@ -257,8 +264,7 @@ class AppCompatAspectRatioPolicy {
             // Compute the configuration based on the resolved bounds. If aspect ratio doesn't
             // restrict, the bounds should be the requested override bounds.
             // TODO(b/384473893): Improve ActivityRecord usage here.
-            mActivityRecord.mResolveConfigHint.mTmpOverrideDisplayInfo =
-                    mActivityRecord.getFixedRotationTransformDisplayInfo();
+            mActivityRecord.mAppCompatController.getSandboxingPolicy().updateOverrideDisplayInfo();
             mActivityRecord.computeConfigByResolveHint(resolvedConfig, newParentConfiguration);
             setLetterboxBoundsForAspectRatio(new Rect(resolvedBounds));
         }
@@ -299,9 +305,7 @@ class AppCompatAspectRatioPolicy {
                 // Camera compat mode is an exception to this, where the activity is letterboxed
                 // to an aspect ratio commonly found on phones, e.g. 16:9, to avoid issues like
                 // stretching of the camera preview.
-                || (DesktopModeFlags
-                    .IGNORE_ASPECT_RATIO_RESTRICTIONS_FOR_RESIZEABLE_FREEFORM_ACTIVITIES.isTrue()
-                    && task.getWindowingMode() == WINDOWING_MODE_FREEFORM
+                || (task.getWindowingMode() == WINDOWING_MODE_FREEFORM
                     && !mActivityRecord.shouldCreateAppCompatDisplayInsets()
                     && !AppCompatCameraPolicy.shouldCameraCompatControlAspectRatio(
                             mActivityRecord))) {
@@ -418,13 +422,18 @@ class AppCompatAspectRatioPolicy {
     }
 
     public void dumpDebug(@NonNull ProtoOutputStream proto) {
-        proto.write(MIN_ASPECT_RATIO, getMinAspectRatio());
+        proto.write(MIN_ASPECT_RATIO, Flags.appCompatPropertiesCaching()
+                ? mAppCompatAspectRatioState.mCachedMinAspectRatio
+                : getMinAspectRatio());
     }
 
     private static class AppCompatAspectRatioState {
         // Whether the aspect ratio restrictions applied to the activity bounds
         // in applyAspectRatio().
         private boolean mIsAspectRatioApplied = false;
+
+        // The cached value of the min aspect ratio, used only for tracing.
+        private float mCachedMinAspectRatio = 0f;
 
         // Bounds populated in resolveAspectRatioRestriction when this activity is letterboxed for
         // aspect ratio. If not null, they are used as parent container in
@@ -453,6 +462,7 @@ class AppCompatAspectRatioPolicy {
             mIsAspectRatioApplied = false;
             mLetterboxBoundsForFixedOrientationAndAspectRatio = null;
             mLetterboxBoundsForAspectRatio = null;
+            mCachedMinAspectRatio = 0f;
         }
 
         boolean isLetterboxedForFixedOrientationAndAspectRatio() {

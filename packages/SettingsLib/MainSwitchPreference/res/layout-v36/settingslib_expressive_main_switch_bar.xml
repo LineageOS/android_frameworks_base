@@ -21,7 +21,8 @@
     android:layout_width="match_parent"
     android:minHeight="?android:attr/listPreferredItemHeight"
     android:paddingVertical="@dimen/settingslib_expressive_space_small1"
-    android:orientation="vertical">
+    android:orientation="vertical"
+    android:background="@color/settingslib_materialColorSurfaceContainer">
 
     <LinearLayout
         android:id="@+id/frame"
@@ -65,7 +66,7 @@
         </RelativeLayout>
 
         <com.google.android.material.materialswitch.MaterialSwitch
-            android:theme="@style/Theme.Material3.DynamicColors.DayNight"
+            android:theme="@style/Theme.Material3.DynamicColors.DayNight.FocusRings"
             android:id="@android:id/switch_widget"
             style="@style/SettingslibMainSwitchStyle.Expressive" />
     </LinearLayout>

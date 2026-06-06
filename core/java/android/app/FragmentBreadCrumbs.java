@@ -17,6 +17,7 @@
 package android.app;
 
 import android.animation.LayoutTransition;
+import android.annotation.Hide;
 import android.app.FragmentManager.BackStackEntry;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -96,9 +97,7 @@ public class FragmentBreadCrumbs extends ViewGroup
         this(context, attrs, defStyleAttr, 0);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public FragmentBreadCrumbs(
             Context context, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
         super(context, attrs, defStyleAttr, defStyleRes);

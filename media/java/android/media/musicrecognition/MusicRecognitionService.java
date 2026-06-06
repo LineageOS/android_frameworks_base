@@ -18,6 +18,7 @@ package android.media.musicrecognition;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -37,8 +38,6 @@ import android.util.Log;
 /**
  * Implemented by an app that wants to offer music search lookups. The system will start the
  * service and stream up to 16 seconds of audio over the given file descriptor.
- *
- * @hide
  */
 @SystemApi
 public abstract class MusicRecognitionService extends Service {
@@ -66,9 +65,8 @@ public abstract class MusicRecognitionService extends Service {
 
     /**
      * Action used to start this service.
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_MUSIC_SEARCH_LOOKUP =
             "android.service.musicrecognition.MUSIC_RECOGNITION";
 
@@ -131,9 +129,7 @@ public abstract class MusicRecognitionService extends Service {
             @NonNull AudioFormat audioFormat,
             @NonNull Callback callback);
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     @Override
     public IBinder onBind(@NonNull Intent intent) {

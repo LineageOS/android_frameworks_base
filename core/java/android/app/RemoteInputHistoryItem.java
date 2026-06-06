@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.net.Uri;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -27,9 +28,8 @@ import android.os.Parcelable;
  * or a media message (specified by providing a URI and a MIME type). Media messages must also
  * include text to insert when the image cannot be loaded, ex. when URI read permission has not been
  * granted correctly.
- *
- * @hide
  */
+@Hide
 public class RemoteInputHistoryItem implements Parcelable {
     private CharSequence mText;
     private String mMimeType;

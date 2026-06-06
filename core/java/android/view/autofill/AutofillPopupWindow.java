@@ -18,6 +18,7 @@ package android.view.autofill;
 
 import static android.view.autofill.Helper.sVerbose;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
@@ -38,9 +39,8 @@ import android.window.WindowMetricsHelper;
  * UI is rendered in a framework process, but it's controlled by the app.
  *
  * TODO(b/34943932): use an app surface control solution.
- *
- * @hide
  */
+@Hide
 public class AutofillPopupWindow extends PopupWindow {
 
     private static final String TAG = "AutofillPopupWindow";

@@ -16,9 +16,10 @@
 
 package android.view.contentcapture;
 
+import static android.view.contentcapture.ContentCaptureEvent.TYPE_SESSION_FLUSH;
 import static android.view.contentcapture.ContentCaptureEvent.TYPE_SESSION_STARTED;
-import static android.view.contentcapture.ContentCaptureSession.FLUSH_REASON_VIEW_TREE_APPEARED;
-import static android.view.contentcapture.ContentCaptureSession.FLUSH_REASON_VIEW_TREE_APPEARING;
+import static android.view.contentcapture.ContentCaptureEvent.TYPE_VIEW_TEXT_CHANGED;
+import static android.view.contentcapture.ContentCaptureSession.FLUSH_REASON_TEXT_CHANGE_TIMEOUT;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -34,13 +35,14 @@ import android.content.ContentCaptureOptions;
 import android.content.Context;
 import android.content.pm.ParceledListSlice;
 import android.graphics.Insets;
+import android.graphics.Rect;
 import android.os.Handler;
 import android.os.RemoteException;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
+import android.util.ArrayMap;
 import android.util.SparseArray;
 import android.view.View;
 import android.view.autofill.AutofillId;
@@ -413,35 +415,6 @@ public class MainContentCaptureSessionTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_FLUSH_AFTER_EACH_FRAME)
-    @SuppressWarnings("GuardedBy")
-    public void notifyContentCaptureEvents_started_ContentCaptureEnabled_ProtectionEnabled()
-            throws RemoteException {
-        ContentCaptureOptions options =
-                createOptions(
-                        /* enableContentCaptureReceiver= */ true,
-                        /* enableContentProtectionReceiver= */ true);
-        MainContentCaptureSession session = createSession(options);
-        session.mDirectServiceInterface = mMockContentCaptureDirectManager;
-
-        session.onSessionStarted(0x2, null);
-        // Override the processor for interaction verification.
-        session.mContentProtectionEventProcessor = mMockContentProtectionEventProcessor;
-        notifyContentCaptureEvents(session);
-        mTestableLooper.processAllMessages();
-
-        // Force flush will happen twice.
-        verify(mMockContentCaptureDirectManager, times(1))
-                .sendEvents(any(), eq(FLUSH_REASON_VIEW_TREE_APPEARING), any());
-        verify(mMockContentCaptureDirectManager, times(1))
-                .sendEvents(any(), eq(FLUSH_REASON_VIEW_TREE_APPEARED), any());
-        // Other than the five view events, there will be two additional tree appearing events.
-        verify(mMockContentProtectionEventProcessor, times(7)).processEvent(any());
-        assertThat(session.mEvents).isEmpty();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_FLUSH_AFTER_EACH_FRAME)
     @SuppressWarnings("GuardedBy")
     public void notifyContentCaptureEvents_started_ContentCaptureEnabled_ProtectionEnabled_Flush()
             throws RemoteException {
@@ -458,11 +431,10 @@ public class MainContentCaptureSessionTest {
         notifyContentCaptureEvents(session);
         mTestableLooper.processAllMessages();
 
-        // Force flush will happen twice.
+        // Force flush will happen only once when flag enabled.
         verify(mMockContentCaptureDirectManager, times(1))
-                .sendEvents(any(), eq(FLUSH_REASON_VIEW_TREE_APPEARING), any());
-        verify(mMockContentCaptureDirectManager, times(1))
-                .sendEvents(any(), eq(FLUSH_REASON_VIEW_TREE_APPEARED), any());
+                .sendEvents(any(), anyInt(), any());
+        verifyNoMoreInteractions(mMockContentCaptureDirectManager);
         // 5 view events + 2 view tree events + 1 flush event
         verify(mMockContentProtectionEventProcessor, times(8)).processEvent(any());
         assertThat(session.mEvents).isEmpty();
@@ -534,7 +506,186 @@ public class MainContentCaptureSessionTest {
         assertThat(session.mEventProcessQueue).hasSize(1);
     }
 
-    /** Simulates the regular content capture events sequence. */
+    @Test
+    public void notifyViewsAppeared() throws RemoteException {
+        ContentCaptureOptions options =
+                createOptions(
+                        /* enableContentCaptureReceiver= */ true,
+                        /* enableContentProtectionReceiver= */ false);
+        MainContentCaptureSession session = createSession(options);
+        session.mDirectServiceInterface = mMockContentCaptureDirectManager;
+        session.onSessionStarted(0x2, null);
+        View view = prepareView(session);
+
+        session.notifyViewsAppeared(List.of(session.newViewStructure(view)));
+        mTestableLooper.processAllMessages();
+
+        // No events should be sent to the service.
+        verifyNoMoreInteractions(mMockContentCaptureDirectManager);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FLUSH_ON_NON_EMPTY_TEXT)
+    public void sendEvent_textChanged_emptyToNonEmpty_flushesImmediately() throws Exception {
+        ContentCaptureOptions options =
+                createOptions(
+                        /* enableContentCaptureReceiver= */ true,
+                        /* enableContentProtectionReceiver= */ false);
+        MainContentCaptureSession session = createSession(options);
+        session.mDirectServiceInterface = mMockContentCaptureDirectManager;
+        session.onSessionStarted(0x2, null);
+
+        AutofillId autofillId = new AutofillId(42);
+        ContentCaptureEvent event1 =
+                new ContentCaptureEvent(session.getId(), TYPE_VIEW_TEXT_CHANGED)
+                        .setAutofillId(autofillId)
+                        .setText("");
+        session.sendEvent(event1);
+
+        ContentCaptureEvent event2 =
+                new ContentCaptureEvent(session.getId(), TYPE_VIEW_TEXT_CHANGED)
+                        .setAutofillId(autofillId)
+                        .setText("text");
+        session.sendEvent(event2);
+        mTestableLooper.processAllMessages();
+
+        verify(mMockContentCaptureDirectManager, times(1)).sendEvents(any(), anyInt(), any());
+    }
+
+    @Test
+    public void notifyViewTextChanged_scheduledFlush() throws Exception {
+        // Arrange
+        int textChangeFlushFrequencyMs = 123;
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                /* loggingLevel= */ 0,
+                BUFFER_SIZE,
+                /* idleFlushingFrequencyMs= */ 1000,
+                textChangeFlushFrequencyMs,
+                /* logHistorySize= */ 0,
+                /* enableContentCaptureReceiver= */ true,
+                ContentCaptureSession.VERSION_1,
+                new ContentCaptureOptions.ContentProtectionOptions(
+                        /* enableReceiver= */ false,
+                        BUFFER_SIZE,
+                        /* requiredGroups= */ Collections.emptyList(),
+                        /* optionalGroups= */ Collections.emptyList(),
+                        /* optionalGroupsThreshold= */ 0),
+                /* whitelistedComponents= */  null,
+                /* componentNameVersionMapping= */ new ArrayMap<>());
+        MainContentCaptureSession session = createSession(options);
+        session.mDirectServiceInterface = mMockContentCaptureDirectManager;
+        session.onSessionStarted(0x2, null);
+
+        AutofillId autofillId = new AutofillId(42);
+
+        // Act
+        session.notifyViewTextChanged(autofillId, "text");
+        // Process the initial enqueue and scheduleFlush
+        mTestableLooper.processAllMessages();
+
+        // Advance time significantly to guarantee the delayed flush triggers.
+        // Moving time forward by a larger margin avoids TestableLooper edge-case rounding limits.
+        mTestableLooper.moveTimeForward(textChangeFlushFrequencyMs + 1000);
+        mTestableLooper.processAllMessages();
+
+        // Assert
+        // Capture the arguments passed to sendEvents
+        ArgumentCaptor<ParceledListSlice> captor = ArgumentCaptor.forClass(ParceledListSlice.class);
+        verify(mMockContentCaptureDirectManager, times(1))
+                .sendEvents(captor.capture(), eq(FLUSH_REASON_TEXT_CHANGE_TIMEOUT), eq(options));
+        // Assert the events correspond to the text change and the session flush
+        List<ContentCaptureEvent> flushedEvents = captor.getValue().getList();
+        assertThat(flushedEvents).isNotNull();
+        assertThat(flushedEvents).hasSize(2);
+        // Event 0: TYPE_VIEW_TEXT_CHANGED
+        ContentCaptureEvent textChangedEvent = flushedEvents.get(0);
+        assertThat(textChangedEvent.getType()).isEqualTo(TYPE_VIEW_TEXT_CHANGED);
+        assertThat(textChangedEvent.getText().toString()).isEqualTo("text");
+        // Event 1: TYPE_SESSION_FLUSH
+        ContentCaptureEvent flushEvent = flushedEvents.get(1);
+        assertThat(flushEvent.getType()).isEqualTo(TYPE_SESSION_FLUSH);
+        assertThat(flushEvent.getSessionId()).isEqualTo(session.getId());
+    }
+
+    @Test
+    public void flush_version1Disabled() {
+        MainContentCaptureSession session = createSession(
+                createApiVersionOptions(ContentCaptureSession.VERSION_2)
+        );
+        session.onSessionStarted(/* resultCode= */ 0, /* binder= */ null);
+
+        session.flush(REASON);
+
+        mTestableLooper.processAllMessages();
+        verifyNoMoreInteractions(mMockContentCaptureDirectManager);
+    }
+
+    @Test
+    public void flush_version1Enabled() throws Exception {
+        ContentCaptureOptions options = createApiVersionOptions(ContentCaptureSession.VERSION_1);
+        MainContentCaptureSession session = createSession(options);
+        session.mEvents = new ArrayList<>(Arrays.asList(EVENT));
+        session.mDirectServiceInterface = mMockContentCaptureDirectManager;
+
+        session.flush(REASON);
+        mTestableLooper.processAllMessages();
+
+        verifyNoMoreInteractions(mMockContentProtectionEventProcessor);
+        assertThat(session.mEvents).isEmpty();
+        assertEventFlushedContentCapture(options);
+    }
+
+    @Test
+    public void notifyWindowBoundsChanged_version1Disabled() {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_2));
+        session.onSessionStarted(/* resultCode= */ 0, /* binder= */ null);
+
+        session.notifyWindowBoundsChanged(session.getId(), new Rect());
+
+        mTestableLooper.processAllMessages();
+        verifyNoMoreInteractions(mMockContentCaptureDirectManager);
+    }
+
+    @Test
+    public void notifyWindowBoundsChanged_version1Enabled() {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_1));
+        session.mDirectServiceInterface = mMockContentCaptureDirectManager;
+        session.onSessionStarted(/* resultCode= */ 0, /* binder= */ null);
+
+        session.notifyWindowBoundsChanged(session.getId(), new Rect());
+
+        mTestableLooper.processAllMessages();
+        assertThat(session.mEventProcessQueue).hasSize(1);
+    }
+
+    @Test
+    public void getContentCaptureVersion_defaultToV1() {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_1));
+        assertThat(session.getContentCaptureVersion() == ContentCaptureSession.VERSION_1).isTrue();
+    }
+
+    @Test
+    public void getContentCaptureVersion_v2DisabledByDefault() {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_1));
+        assertThat(session.getContentCaptureVersion() == ContentCaptureSession.VERSION_2).isFalse();
+    }
+
+    @Test
+    public void notifyContentCaptureEvents_version1Disabled() {
+        MainContentCaptureSession session =
+                createSession(createApiVersionOptions(ContentCaptureSession.VERSION_2));
+        session.onSessionStarted(/* resultCode= */ 0, /* binder= */ null);
+
+        notifyContentCaptureEvents(session);
+
+        mTestableLooper.processAllMessages();
+        verifyNoMoreInteractions(mMockContentCaptureDirectManager);
+    }
+
     private void notifyContentCaptureEvents(final MainContentCaptureSession session) {
         final ArrayList<Object> events = new ArrayList<>(
                 List.of(
@@ -567,10 +718,30 @@ public class MainContentCaptureSessionTest {
                 /* idleFlushingFrequencyMs= */ 0,
                 /* textChangeFlushingFrequencyMs= */ 0,
                 /* logHistorySize= */ 0,
-                /* disableFlushForViewTreeAppearing= */ false,
                 enableContentCaptureReceiver,
+                ContentCaptureSession.VERSION_1,
                 contentProtectionOptions,
-                /* whitelistedComponents= */ null);
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ new ArrayMap<>());
+    }
+
+    private static ContentCaptureOptions createApiVersionOptions(int version) {
+        return new ContentCaptureOptions(
+                /* loggingLevel= */ 0,
+                BUFFER_SIZE,
+                /* idleFlushingFrequencyMs= */ 0,
+                /* textChangeFlushingFrequencyMs= */ 0,
+                /* logHistorySize= */ 0,
+                /* enableReceiver= */ true,
+                version,
+                new ContentCaptureOptions.ContentProtectionOptions(
+                        /* enableContentProtectionReceiver= */ true,
+                        BUFFER_SIZE,
+                        /* requiredGroups= */ List.of(List.of("a")),
+                        /* optionalGroups= */ Collections.emptyList(),
+                        /* optionalGroupsThreshold= */ 0),
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ new ArrayMap<>());
     }
 
     private static ContentCaptureOptions createOptions(

@@ -20,7 +20,6 @@ import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.SceneTransitionLayoutImpl
 import com.android.compose.animation.scene.content.state.TransitionState.Transition
-import com.android.mechanics.GestureContext
 import kotlinx.coroutines.CompletableDeferred
 
 /** A [Transition.ShowOrHideOverlay] for tests that will be finished once [finish] is called. */
@@ -65,38 +64,38 @@ fun transition(
     replacedTransition: Transition? = null,
 ): TestOverlayTransition {
     return object : TestOverlayTransition(fromScene, overlay, replacedTransition) {
-        override val isEffectivelyShown: Boolean
-            get() = isEffectivelyShown()
+            override val isEffectivelyShown: Boolean
+                get() = isEffectivelyShown()
 
-        override val progress: Float
-            get() = progress()
+            override val progress: Float
+                get() = progress()
 
-        override val progressVelocity: Float
-            get() = progressVelocity()
+            override val progressVelocity: Float
+                get() = progressVelocity()
 
-        override val previewProgress: Float
-            get() = previewProgress()
+            override val previewProgress: Float
+                get() = previewProgress()
 
-        override val previewProgressVelocity: Float
-            get() = previewProgressVelocity()
+            override val previewProgressVelocity: Float
+                get() = previewProgressVelocity()
 
-        override val isInPreviewStage: Boolean
-            get() = isInPreviewStage()
+            override val isInPreviewStage: Boolean
+                get() = isInPreviewStage()
 
-        override val isInitiatedByUserInput: Boolean = isInitiatedByUserInput
-        override val isUserInputOngoing: Boolean = isUserInputOngoing
-        override val gestureContext: GestureContext? = null
+            override val isInitiatedByUserInput: Boolean = isInitiatedByUserInput
+            override val isUserInputOngoing: Boolean = isUserInputOngoing
 
-        override fun freezeAndAnimateToCurrentState() {
-            if (onFreezeAndAnimate != null) {
-                onFreezeAndAnimate(this)
-            } else {
-                finish()
+            override fun freezeAndAnimateToCurrentState() {
+                if (onFreezeAndAnimate != null) {
+                    onFreezeAndAnimate(this)
+                } else {
+                    finish()
+                }
+            }
+
+            override fun interruptionProgress(layoutImpl: SceneTransitionLayoutImpl): Float {
+                return interruptionProgress()
             }
         }
-
-        override fun interruptionProgress(layoutImpl: SceneTransitionLayoutImpl): Float {
-            return interruptionProgress()
-        }
-    }
+        .prepared()
 }

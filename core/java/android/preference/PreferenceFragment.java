@@ -16,6 +16,7 @@
 
 package android.preference;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.XmlRes;
 import android.app.Activity;
@@ -385,22 +386,22 @@ public abstract class PreferenceFragment extends Fragment implements
         onBindPreferences();
     }
 
-    /** @hide */
+    @Hide
     protected void onBindPreferences() {
     }
 
-    /** @hide */
+    @Hide
     protected void onUnbindPreferences() {
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public ListView getListView() {
         ensureList();
         return mList;
     }
 
-    /** @hide */
+    @Hide
     public boolean hasListView() {
         if (mList != null) {
             return true;

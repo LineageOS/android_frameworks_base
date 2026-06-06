@@ -21,11 +21,10 @@ import android.os.UserHandle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.toMutableStateList
-import com.android.systemui.Flags.communalWidgetResizing
 import com.android.systemui.communal.domain.model.CommunalContentModel
 import com.android.systemui.communal.shared.model.CommunalContentSize
 import com.android.systemui.communal.ui.viewmodel.BaseCommunalViewModel
-import com.android.systemui.communal.ui.viewmodel.DragHandle
+import com.android.systemui.communal.ui.viewmodel.ResizeHandle
 import com.android.systemui.communal.ui.viewmodel.ResizeInfo
 import com.android.systemui.communal.widgets.WidgetConfigurator
 
@@ -103,7 +102,6 @@ internal constructor(
         val newSpan = currentSpan + resizeInfo.spans
         // Only widgets can be resized
         if (
-            !communalWidgetResizing() ||
                 currentSpan == newSpan ||
                 item !is CommunalContentModel.WidgetContent.Widget
         ) {
@@ -115,7 +113,7 @@ internal constructor(
         val widgetIdToRankMap: Map<Int, Int> =
             if (
                 resizeInfo.isExpanding &&
-                    resizeInfo.fromHandle == DragHandle.TOP &&
+                    resizeInfo.fromHandle == ResizeHandle.TOP &&
                     prevItem is CommunalContentModel.WidgetContent.Widget
             ) {
                 onMove(index - 1, index)

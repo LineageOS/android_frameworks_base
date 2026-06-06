@@ -114,9 +114,12 @@ public class PipTaskListener implements ShellTaskOrganizer.TaskListener,
         if (params != null && (PipUtils.remoteActionsChanged(params.getActions(),
                 mPictureInPictureParams.getActions())
                 || !PipUtils.remoteActionsMatch(params.getCloseAction(),
-                mPictureInPictureParams.getCloseAction()))) {
+                mPictureInPictureParams.getCloseAction())
+                || !PipUtils.remoteActionsMatch(params.getPrimaryAction(),
+                mPictureInPictureParams.getPrimaryAction()))) {
             for (PipParamsChangedCallback listener : mPipParamsChangedListeners) {
-                listener.onActionsChanged(params.getActions(), params.getCloseAction());
+                listener.onActionsChanged(params.getActions(), params.getCloseAction(),
+                        params.getPrimaryAction());
             }
         }
         // Set the new params but make sure mPictureInPictureParams is not null.
@@ -166,6 +169,11 @@ public class PipTaskListener implements ShellTaskOrganizer.TaskListener,
             mPipTransitionState.setOnIdlePipTransitionStateRunnable(
                     () -> onAspectRatioChanged(newAspectRatio));
         }
+    }
+
+    @Override
+    public boolean supportCompatUI() {
+        return false;
     }
 
     private void onAspectRatioChanged(float ratio) {
@@ -226,9 +234,10 @@ public class PipTaskListener implements ShellTaskOrganizer.TaskListener,
 
     public interface PipParamsChangedCallback {
         /**
-         * Called if either the actions or the close action changed.
+         * Called if either the actions, the close action, or the primary action changed.
          */
-        default void onActionsChanged(List<RemoteAction> actions, RemoteAction closeAction) {
+        default void onActionsChanged(List<RemoteAction> actions, RemoteAction closeAction,
+                RemoteAction primaryAction) {
         }
     }
 

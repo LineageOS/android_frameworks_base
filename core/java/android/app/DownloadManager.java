@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -139,7 +140,7 @@ public class DownloadManager {
      */
     public final static String COLUMN_STATUS = Downloads.Impl.COLUMN_STATUS;
 
-    /** {@hide} */
+    @Hide
     public final static String COLUMN_FILE_NAME_HINT = Downloads.Impl.COLUMN_FILE_NAME_HINT;
 
     /**
@@ -179,16 +180,13 @@ public class DownloadManager {
      */
     public static final String COLUMN_MEDIAPROVIDER_URI = Downloads.Impl.COLUMN_MEDIAPROVIDER_URI;
 
-    /** {@hide} */
+    @Hide
     public static final String COLUMN_DESTINATION = Downloads.Impl.COLUMN_DESTINATION;
 
-    /** @hide */
     @TestApi
     public static final String COLUMN_MEDIASTORE_URI = Downloads.Impl.COLUMN_MEDIASTORE_URI;
 
-    /**
-     * @hide
-     */
+    @Hide
     public final static String COLUMN_ALLOW_WRITE = Downloads.Impl.COLUMN_ALLOW_WRITE;
 
     /**
@@ -273,9 +271,8 @@ public class DownloadManager {
     /**
      * Value of {@link #COLUMN_REASON} when the download has failed because of
      * {@link NetworkPolicyManager} controls on the requesting application.
-     *
-     * @hide
      */
+    @Hide
     public final static int ERROR_BLOCKED = 1010;
 
     /**
@@ -342,15 +339,14 @@ public class DownloadManager {
      */
     public static final String EXTRA_NOTIFICATION_CLICK_DOWNLOAD_IDS = "extra_click_download_ids";
 
-    /** {@hide} */
     @SystemApi
     public static final String ACTION_DOWNLOAD_COMPLETED =
             "android.intent.action.DOWNLOAD_COMPLETED";
 
     /**
      * columns to request from DownloadProvider.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String[] UNDERLYING_COLUMNS = new String[] {
         DownloadManager.COLUMN_ID,
@@ -395,8 +391,8 @@ public class DownloadManager {
         /**
          * Bit flag for {@link #setAllowedNetworkTypes} corresponding to
          * {@link ConnectivityManager#TYPE_BLUETOOTH}.
-         * @hide
          */
+        @Hide
         @Deprecated
         public static final int NETWORK_BLUETOOTH = 1 << 2;
 
@@ -871,16 +867,17 @@ public class DownloadManager {
      * This class may be used to filter download manager queries.
      */
     public static class Query {
+
         /**
          * Constant for use with {@link #orderBy}
-         * @hide
          */
+        @Hide
         public static final int ORDER_ASCENDING = 1;
 
         /**
          * Constant for use with {@link #orderBy}
-         * @hide
          */
+        @Hide
         public static final int ORDER_DESCENDING = 2;
 
         private long[] mIds = null;
@@ -903,8 +900,8 @@ public class DownloadManager {
          *
          * Include only the downloads that contains the given string in its name.
          * @return this object
-         * @hide
          */
+        @Hide
         public Query setFilterByString(@Nullable String filter) {
             mFilterString = filter;
             return this;
@@ -926,8 +923,8 @@ public class DownloadManager {
          *            the system's Downloads UI; if false (the default), this query will include
          *            both visible and invisible downloads.
          * @return this object
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public Query setOnlyIncludeVisibleInDownloadsUi(boolean value) {
             mOnlyIncludeVisibleInDownloadsUi = value;
@@ -942,8 +939,8 @@ public class DownloadManager {
          *         supported.
          * @param direction either {@link #ORDER_ASCENDING} or {@link #ORDER_DESCENDING}
          * @return this object
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public Query orderBy(String column, int direction) {
             if (direction != ORDER_ASCENDING && direction != ORDER_DESCENDING) {
@@ -1049,9 +1046,7 @@ public class DownloadManager {
     private Uri mBaseUri = Downloads.Impl.CONTENT_URI;
     private boolean mAccessFilename;
 
-    /**
-     * @hide
-     */
+    @Hide
     public DownloadManager(Context context) {
         mResolver = context.getContentResolver();
         mPackageName = context.getPackageName();
@@ -1064,8 +1059,8 @@ public class DownloadManager {
     /**
      * Makes this object access the download provider through /all_downloads URIs rather than
      * /my_downloads URIs, for clients that have permission to do so.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setAccessAllDownloads(boolean accessAllDownloads) {
         if (accessAllDownloads) {
@@ -1075,7 +1070,7 @@ public class DownloadManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void setAccessFilename(boolean accessFilename) {
         mAccessFilename = accessFilename;
@@ -1088,7 +1083,6 @@ public class DownloadManager {
      *
      * @param idToMime map from {@link BaseColumns#_ID} to
      *            {@link ContentResolver#getType(Uri)}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.WRITE_MEDIA_STORAGE)
@@ -1105,10 +1099,17 @@ public class DownloadManager {
            callExtras.putLongArray(android.provider.Downloads.EXTRA_IDS, ids);
            callExtras.putStringArray(android.provider.Downloads.EXTRA_MIME_TYPES,
                    mimeTypes);
-           client.call(android.provider.Downloads.CALL_MEDIASTORE_DOWNLOADS_DELETED,
-                   null, callExtras);
+            if (client != null) {
+                client.call(
+                        android.provider.Downloads.CALL_MEDIASTORE_DOWNLOADS_DELETED,
+                        null,
+                        callExtras);
+            } else {
+                throw new IllegalStateException(
+                        "Could not acquire stable provider for " + mBaseUri);
+            }
         } catch (RemoteException e) {
-            // Should not happen
+            throw e.rethrowFromSystemServer();
         }
     }
 
@@ -1139,8 +1140,8 @@ public class DownloadManager {
      *
      * @param ids the IDs of the downloads to be marked 'deleted'
      * @return the number of downloads actually updated
-     * @hide
      */
+    @Hide
     public int markRowDeleted(long... ids) {
         if (ids == null || ids.length == 0) {
             // called with nothing to remove!
@@ -1171,7 +1172,7 @@ public class DownloadManager {
         return query(query, UNDERLYING_COLUMNS);
     }
 
-    /** @hide */
+    @Hide
     public Cursor query(Query query, String[] projection) {
         Cursor underlyingCursor = query.runQuery(mResolver, projection, mBaseUri);
         if (underlyingCursor == null) {
@@ -1254,8 +1255,8 @@ public class DownloadManager {
      * Restart the given downloads, which must have already completed (successfully or not).  This
      * method will only work when called from within the download manager's process.
      * @param ids the IDs of the downloads
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void restartDownload(long... ids) {
         Cursor cursor = query(new Query().setFilterById(ids));
@@ -1283,9 +1284,8 @@ public class DownloadManager {
     /**
      * Force the given downloads to proceed even if their size is larger than
      * {@link #getMaxBytesOverMobile(Context)}.
-     *
-     * @hide
      */
+    @Hide
     public void forceDownload(long... ids) {
         ContentValues values = new ContentValues();
         values.put(Downloads.Impl.COLUMN_STATUS, Downloads.Impl.STATUS_PENDING);
@@ -1318,8 +1318,8 @@ public class DownloadManager {
      * @param id the downloaded id
      * @param displayName the new name to rename to
      * @return true if rename was successful, false otherwise
-     * @hide
      */
+    @Hide
     public boolean rename(Context context, long id, String displayName) {
         if (!FileUtils.isValidFatFilename(displayName)) {
             throw new SecurityException(displayName + " is not a valid filename");
@@ -1394,13 +1394,13 @@ public class DownloadManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     public static boolean isActiveNetworkExpensive(Context context) {
         // TODO: connect to NetworkPolicyManager
         return false;
     }
 
-    /** {@hide} */
+    @Hide
     public static long getActiveNetworkWarningBytes(Context context) {
         // TODO: connect to NetworkPolicyManager
         return -1;
@@ -1510,9 +1510,8 @@ public class DownloadManager {
      * @deprecated Apps should instead contribute files to
      * {@link android.provider.MediaStore.Downloads} collection to make them available to user
      * as part of Downloads.
-     *
-     * {@hide}
      */
+    @Hide
     @Deprecated
     public long addCompletedDownload(String title, String description,
             boolean isMediaScannerScannable, String mimeType, String path, long length,
@@ -1532,12 +1531,11 @@ public class DownloadManager {
      * {@link Environment#getExternalStoragePublicDirectory(String)} with
      * {@link Environment#DIRECTORY_DOWNLOADS}).
      *
-     * {@hide}
-     *
      * @deprecated Apps should instead contribute files to
      * {@link android.provider.MediaStore.Downloads} collection to make them available to user
      * as part of Downloads.
      */
+    @Hide
     @Deprecated
     public long addCompletedDownload(String title, String description,
             boolean isMediaScannerScannable, String mimeType, String path, long length,
@@ -1587,9 +1585,8 @@ public class DownloadManager {
     /**
      * Shamelessly borrowed from
      * {@code packages/providers/MediaProvider/src/com/android/providers/media/util/MimeUtils.java}
-     *
-     * @hide
      */
+    @Hide
     private static @NonNull String resolveMimeType(@NonNull File file) {
         final String extension = extractFileExtension(file.getPath());
         if (extension == null) return ClipDescription.MIMETYPE_UNKNOWN;
@@ -1604,9 +1601,8 @@ public class DownloadManager {
     /**
      * Shamelessly borrowed from
      * {@code packages/providers/MediaProvider/src/com/android/providers/media/util/FileUtils.java}
-     *
-     * @hide
      */
+    @Hide
     private static @Nullable String extractDisplayName(@Nullable String data) {
         if (data == null) return null;
         if (data.indexOf('/') == -1) {
@@ -1621,9 +1617,8 @@ public class DownloadManager {
     /**
      * Shamelessly borrowed from
      * {@code packages/providers/MediaProvider/src/com/android/providers/media/util/FileUtils.java}
-     *
-     * @hide
      */
+    @Hide
     private static @Nullable String extractFileExtension(@Nullable String data) {
         if (data == null) return null;
         data = extractDisplayName(data);
@@ -1647,9 +1642,8 @@ public class DownloadManager {
 
     /**
      * Get the DownloadProvider URI for the download with the given ID.
-     *
-     * @hide
      */
+    @Hide
     public Uri getDownloadUri(long id) {
         return ContentUris.withAppendedId(Downloads.Impl.ALL_DOWNLOADS_CONTENT_URI, id);
     }

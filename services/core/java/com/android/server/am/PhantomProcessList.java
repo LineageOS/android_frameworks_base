@@ -24,12 +24,14 @@ import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_PROCESSES;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
 
+import android.annotation.NonNull;
 import android.app.ApplicationExitInfo.Reason;
 import android.app.ApplicationExitInfo.SubReason;
 import android.os.Handler;
 import android.os.Process;
 import android.os.StrictMode;
 import android.util.FeatureFlagUtils;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.SparseArray;
 
@@ -45,7 +47,6 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.function.Function;
@@ -55,6 +56,9 @@ import java.util.function.Function;
  */
 public final class PhantomProcessList {
     static final String TAG = TAG_WITH_CLASS_NAME ? "PhantomProcessList" : TAG_AM;
+    /** The maximum number of cgroup.procs file descriptors to keep cached. */
+    @VisibleForTesting
+    static final int CGROUP_FD_CACHE_SIZE = 128;
 
     final Object mLock = new Object();
 
@@ -94,7 +98,7 @@ public final class PhantomProcessList {
     private final SparseArray<ProcessRecord> mPhantomToAppProcessMap = new SparseArray<>();
 
     @GuardedBy("mLock")
-    private final SparseArray<InputStream> mCgroupProcsFds = new SparseArray<>();
+    private final CgroupFdLruCache mCgroupFdCache = new CgroupFdLruCache();
 
     @GuardedBy("mLock")
     private final byte[] mDataBuffer = new byte[4096];
@@ -134,14 +138,15 @@ public final class PhantomProcessList {
         }
     }
 
+    @VisibleForTesting
     @GuardedBy({"mLock", "mService.mPidsSelfLocked"})
-    private void lookForPhantomProcessesLocked(ProcessRecord app) {
+    void lookForPhantomProcessesLocked(ProcessRecord app) {
         if (app.appZygote || app.isKilled() || app.isKilledByAm()) {
             // process forked from app zygote doesn't have its own acct entry
             return;
         }
         final int appPid = app.getPid();
-        InputStream input = mCgroupProcsFds.get(appPid);
+        InputStream input = mCgroupFdCache.get(appPid);
         if (input == null) {
             String path = null;
             try {
@@ -159,7 +164,7 @@ public final class PhantomProcessList {
                 return;
             }
             // Keep the FD open for better performance
-            mCgroupProcsFds.put(appPid, input);
+            mCgroupFdCache.put(appPid, input);
         }
         final byte[] buf = mDataBuffer;
         try {
@@ -194,8 +199,7 @@ public final class PhantomProcessList {
             input.skip(-totalRead);
         } catch (IOException e) {
             Slog.e(TAG, "Error in reading cgroup procs from " + app, e);
-            IoUtils.closeQuietly(input);
-            mCgroupProcsFds.delete(appPid);
+            mCgroupFdCache.remove(appPid);
         }
     }
 
@@ -259,12 +263,7 @@ public final class PhantomProcessList {
 
     void onAppDied(final int pid) {
         synchronized (mLock) {
-            final int index = mCgroupProcsFds.indexOfKey(pid);
-            if (index >= 0) {
-                final InputStream inputStream = mCgroupProcsFds.valueAt(index);
-                mCgroupProcsFds.removeAt(index);
-                IoUtils.closeQuietly(inputStream);
-            }
+            mCgroupFdCache.remove(pid);
         }
     }
 
@@ -427,8 +426,8 @@ public final class PhantomProcessList {
                                 // parent is gone, this process should have been killed too
                                 return -1;
                             }
-                            if (ra.getCurAdj() != rb.getCurAdj()) {
-                                return ra.getCurAdj() - rb.getCurAdj();
+                            if (ra.getOomAdj() != rb.getOomAdj()) {
+                                return ra.getOomAdj() - rb.getOomAdj();
                             }
                             if (a.mKnownSince != b.mKnownSince) {
                                 // In case of identical oom adj, younger one first
@@ -538,7 +537,7 @@ public final class PhantomProcessList {
             }
             for (int i = array.size() - 1; i >= 0; i--) {
                 final PhantomProcessRecord r = array.valueAt(i);
-                mService.mOomAdjuster.setProcessGroup(r.mPid, group, r.mProcessName);
+                ActivityManagerService.setProcessGroup(r.mPid, group, r.mProcessName);
             }
         }
     }
@@ -570,32 +569,155 @@ public final class PhantomProcessList {
         }
     }
 
-    void dump(PrintWriter pw, String prefix) {
+    void dump(@NonNull IndentingPrintWriter pw) {
         synchronized (mLock) {
-            dumpPhantomeProcessLocked(pw, prefix, "All Active App Child Processes:",
+            dumpPhantomProcessLocked(pw, "All Active App Child Processes:",
                     mPhantomProcesses);
-            dumpPhantomeProcessLocked(pw, prefix, "All Zombie App Child Processes:",
+            dumpPhantomProcessLocked(pw, "All Zombie App Child Processes:",
                     mZombiePhantomProcesses);
         }
     }
 
-    void dumpPhantomeProcessLocked(PrintWriter pw, String prefix, String headline,
+    void dumpPhantomProcessLocked(@NonNull IndentingPrintWriter pw, String headline,
             SparseArray<PhantomProcessRecord> list) {
         final int size = list.size();
         if (size == 0) {
             return;
         }
         pw.println();
-        pw.print(prefix);
         pw.println(headline);
+        pw.increaseIndent();
         for (int i = 0; i < size; i++) {
             final PhantomProcessRecord proc = list.valueAt(i);
-            pw.print(prefix);
-            pw.print("  proc #");
+            pw.print("proc #");
             pw.print(i);
             pw.print(": ");
             pw.println(proc.toString());
-            proc.dump(pw, prefix + "    ");
+            pw.increaseIndent();
+            proc.dump(pw);
+            pw.decreaseIndent();
+        }
+        pw.decreaseIndent();
+    }
+
+    /**
+     * A manual LRU cache for cgroup.procs file descriptors with a hard limit.
+     *
+     * <p>This cache uses two parallel arrays to track PIDs and their opened cgroup.procs
+     * InputStreams. Compared to android.util.LruCache or SparseArray, linear scan of
+     * {@link #CGROUP_FD_CACHE_SIZE} primitive ints is faster and more cache-friendly than binary
+     * search or hash lookup.</p>
+     */
+    private static final class CgroupFdLruCache {
+        /** Sentinel value indicating the PID was not found in the cache. */
+        private static final int INVALID_INDEX = -1;
+
+        /** Stack of PIDs, index 0 is most recent, mSize-1 is oldest. */
+        private final int[] mLruPids = new int[CGROUP_FD_CACHE_SIZE];
+        /** Parallel array of opened InputStreams. */
+        private final InputStream[] mFds = new InputStream[CGROUP_FD_CACHE_SIZE];
+        /** Current number of cached file descriptors. */
+        private int mSize = 0;
+
+        /**
+         * Retrieves a cached InputStream for the given PID and promotes it to the top.
+         *
+         * @param pid The process ID.
+         * @return The cached InputStream, or {@code null} if not found.
+         */
+        InputStream get(int pid) {
+            final int index = indexOf(pid);
+            if (index == INVALID_INDEX) {
+                return null;
+            }
+
+            final InputStream in = mFds[index];
+            promote(index);
+            return in;
+        }
+
+        /**
+         * Caches an InputStream for the given PID, evicting the oldest if full.
+         *
+         * @param pid The process ID.
+         * @param in The InputStream to cache.
+         */
+        void put(int pid, @NonNull InputStream in) {
+            final int index = indexOf(pid);
+            if (index != INVALID_INDEX) {
+                if (mFds[index] != in) {
+                    IoUtils.closeQuietly(mFds[index]);
+                    mFds[index] = in;
+                }
+                promote(index);
+                return;
+            }
+
+            if (mSize == CGROUP_FD_CACHE_SIZE) {
+                evictOldest();
+            }
+
+            mLruPids[mSize] = pid;
+            mFds[mSize] = in;
+            mSize++;
+            promote(mSize - 1);
+        }
+
+        /**
+         * Closes and removes the FD associated with the PID from the cache.
+         *
+         * @param pid The process ID.
+         */
+        void remove(int pid) {
+            final int index = indexOf(pid);
+            if (index == INVALID_INDEX) {
+                return;
+            }
+
+            IoUtils.closeQuietly(mFds[index]);
+            // Shift left to fill the gap
+            final int numToShift = mSize - index - 1;
+            if (numToShift > 0) {
+                System.arraycopy(/*src=*/ mLruPids, /*srcPos=*/ index + 1,
+                        /*dest=*/ mLruPids, /*destPos=*/ index, /*length=*/ numToShift);
+                System.arraycopy(/*src=*/ mFds, /*srcPos=*/ index + 1,
+                        /*dest=*/ mFds, /*destPos=*/ index, /*length=*/ numToShift);
+            }
+            mSize--;
+            mFds[mSize] = null;
+        }
+
+        /** Moves the element at the given index to the front of the LRU stack. */
+        private void promote(int index) {
+            if (index > 0) {
+                final int pid = mLruPids[index];
+                final InputStream in = mFds[index];
+                System.arraycopy(/*src=*/ mLruPids, /*srcPos=*/ 0,
+                        /*dest=*/ mLruPids, /*destPos=*/ 1, /*length=*/ index);
+                System.arraycopy(/*src=*/ mFds, /*srcPos=*/ 0,
+                        /*dest=*/ mFds, /*destPos=*/ 1, /*length=*/ index);
+                mLruPids[0] = pid;
+                mFds[0] = in;
+            }
+        }
+
+        /** Closes and removes the oldest entry in the cache. */
+        private void evictOldest() {
+            mSize--;
+            IoUtils.closeQuietly(mFds[mSize]);
+            mFds[mSize] = null;
+        }
+
+        /**
+         * Returns the index of the PID in the LRU stack, or {@link #INVALID_INDEX} if not found.
+         */
+        private int indexOf(int pid) {
+            for (int i = 0; i < mSize; i++) {
+                if (mLruPids[i] == pid) {
+                    return i;
+                }
+            }
+            return INVALID_INDEX;
         }
     }
 

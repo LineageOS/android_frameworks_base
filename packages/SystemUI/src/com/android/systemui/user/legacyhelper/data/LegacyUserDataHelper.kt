@@ -18,14 +18,11 @@
 package com.android.systemui.user.legacyhelper.data
 
 import android.content.Context
-import android.content.pm.UserInfo
-import android.graphics.Bitmap
 import android.os.UserManager
 import com.android.settingslib.RestrictedLockUtils.EnforcedAdmin
-import com.android.systemui.res.R
 import com.android.systemui.user.data.source.UserRecord
 import com.android.systemui.user.shared.model.UserActionModel
-import com.android.systemui.utils.UserRestrictionChecker
+import com.android.systemui.util.policy.UserRestrictionChecker
 
 /**
  * Defines utility functions for helping with legacy data code for users.
@@ -35,32 +32,6 @@ import com.android.systemui.utils.UserRestrictionChecker
  * simplify UserSwitcherController (or delete it), the code here could be moved into its call-sites.
  */
 object LegacyUserDataHelper {
-
-    @JvmStatic
-    fun createRecord(
-        context: Context,
-        manager: UserManager,
-        picture: Bitmap?,
-        userInfo: UserInfo,
-        isCurrent: Boolean,
-        canSwitchUsers: Boolean,
-    ): UserRecord {
-        val isGuest = userInfo.isGuest
-        return UserRecord(
-            info = userInfo,
-            picture =
-                getPicture(
-                    manager = manager,
-                    context = context,
-                    userInfo = userInfo,
-                    picture = picture,
-                ),
-            isGuest = isGuest,
-            isCurrent = isCurrent,
-            isSwitchToEnabled = canSwitchUsers || (isCurrent && !isGuest),
-        )
-    }
-
     @JvmStatic
     fun createRecord(
         context: Context,
@@ -74,7 +45,6 @@ object LegacyUserDataHelper {
             isGuest = actionType == UserActionModel.ENTER_GUEST_MODE,
             isAddUser = actionType == UserActionModel.ADD_USER,
             isAddSupervisedUser = actionType == UserActionModel.ADD_SUPERVISED_USER,
-            isSignOut = actionType == UserActionModel.SIGN_OUT,
             isRestricted = isRestricted,
             isSwitchToEnabled = isSwitchToEnabled,
             enforcedAdmin =
@@ -95,7 +65,6 @@ object LegacyUserDataHelper {
             record.isAddSupervisedUser -> UserActionModel.ADD_SUPERVISED_USER
             record.isGuest -> UserActionModel.ENTER_GUEST_MODE
             record.isManageUsers -> UserActionModel.NAVIGATE_TO_USER_MANAGEMENT
-            record.isSignOut -> UserActionModel.SIGN_OUT
             else -> error("Not a known action: $record")
         }
     }
@@ -127,25 +96,5 @@ object LegacyUserDataHelper {
         } else {
             null
         }
-    }
-
-    private fun getPicture(
-        context: Context,
-        manager: UserManager,
-        userInfo: UserInfo,
-        picture: Bitmap?,
-    ): Bitmap? {
-        if (userInfo.isGuest) {
-            return null
-        }
-
-        if (picture != null) {
-            return picture
-        }
-
-        val unscaledOrNull = manager.getUserIcon(userInfo.id) ?: return null
-
-        val avatarSize = context.resources.getDimensionPixelSize(R.dimen.max_avatar_size)
-        return Bitmap.createScaledBitmap(unscaledOrNull, avatarSize, avatarSize, /* filter= */ true)
     }
 }

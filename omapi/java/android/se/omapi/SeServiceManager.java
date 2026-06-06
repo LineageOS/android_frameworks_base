@@ -22,6 +22,7 @@
 package android.se.omapi;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -34,31 +35,24 @@ import android.os.ServiceManager;
 /**
  * Provides a way to register and obtain the system service binder objects managed by the
  * SecureElement service.
- *
- * @hide
  */
 @SystemApi(client = Client.MODULE_LIBRARIES)
 @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)
 public class SeServiceManager {
 
-    /**
-     * @hide
-     */
+    @Hide
     public SeServiceManager() {
     }
 
     /**
      * A class that exposes the methods to register and obtain each system service.
-     * @hide
      */
     @SystemApi(client = Client.MODULE_LIBRARIES)
     @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)
     public static final class ServiceRegisterer {
         private final String mServiceName;
 
-        /**
-         * @hide
-         */
+        @Hide
         public ServiceRegisterer(String serviceName) {
             mServiceName = serviceName;
         }
@@ -112,7 +106,6 @@ public class SeServiceManager {
 
     /**
      * See {@link ServiceRegisterer#getOrThrow}.
-     * @hide
      */
     @SystemApi(client = Client.MODULE_LIBRARIES)
     @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)

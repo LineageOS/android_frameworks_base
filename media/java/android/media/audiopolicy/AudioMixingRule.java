@@ -18,6 +18,7 @@ package android.media.audiopolicy;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -40,7 +41,6 @@ import java.util.Set;
 
 
 /**
- * @hide
  *
  * Here's an example of creating a mixing rule for all media playback:
  * <pre>
@@ -57,11 +57,13 @@ public class AudioMixingRule implements Parcelable {
 
     private AudioMixingRule(int mixType, Collection<AudioMixMatchCriterion> criteria,
                             boolean allowPrivilegedMediaPlaybackCapture,
-                            boolean voiceCommunicationCaptureAllowed) {
+                            boolean voiceCommunicationCaptureAllowed,
+                            boolean isBatchCapture) {
         mCriteria = new ArrayList<>(criteria);
         mTargetMixType = mixType;
         mAllowPrivilegedPlaybackCapture = allowPrivilegedMediaPlaybackCapture;
         mVoiceCommunicationCaptureAllowed = voiceCommunicationCaptureAllowed;
+        mIsBatchCapture = isBatchCapture;
     }
 
     /**
@@ -99,40 +101,45 @@ public class AudioMixingRule implements Parcelable {
     public static final int RULE_MATCH_AUDIO_SESSION_ID = 0x1 << 4;
 
     private final static int RULE_EXCLUSION_MASK = 0x8000;
+
     /**
-     * @hide
      * A rule requiring the usage information of the {@link AudioAttributes} to differ.
      */
+    @Hide
     public static final int RULE_EXCLUDE_ATTRIBUTE_USAGE =
             RULE_EXCLUSION_MASK | RULE_MATCH_ATTRIBUTE_USAGE;
+
     /**
-     * @hide
      * A rule requiring the capture preset information of the {@link AudioAttributes} to differ.
      */
+    @Hide
     public static final int RULE_EXCLUDE_ATTRIBUTE_CAPTURE_PRESET =
             RULE_EXCLUSION_MASK | RULE_MATCH_ATTRIBUTE_CAPTURE_PRESET;
+
     /**
-     * @hide
      * A rule requiring the UID information to differ.
      */
+    @Hide
     public static final int RULE_EXCLUDE_UID =
             RULE_EXCLUSION_MASK | RULE_MATCH_UID;
 
     /**
-     * @hide
      * A rule requiring the userId information to differ.
      */
+    @Hide
     public static final int RULE_EXCLUDE_USERID =
             RULE_EXCLUSION_MASK | RULE_MATCH_USERID;
 
     /**
-     * @hide
      * A rule requiring the audio session id information to differ.
      */
+    @Hide
     public static final int RULE_EXCLUDE_AUDIO_SESSION_ID =
             RULE_EXCLUSION_MASK | RULE_MATCH_AUDIO_SESSION_ID;
 
-    /** @hide */
+    private static final String BATCH_CAPTURE = "BATCH_CAPTURE";
+
+    @Hide
     public static final class AudioMixMatchCriterion implements Parcelable {
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         final AudioAttributes mAttr;
@@ -260,9 +267,8 @@ public class AudioMixingRule implements Parcelable {
     /**
       * Returns {@code true} if this rule contains a RULE_MATCH_ATTRIBUTE_USAGE criterion for
       * the given usage
-      *
-      * @hide
       */
+    @Hide
     boolean containsMatchAttributeRuleForUsage(int usage) {
         for (AudioMixMatchCriterion criterion : mCriteria) {
             if (criterion.mRule == RULE_MATCH_ATTRIBUTE_USAGE
@@ -288,7 +294,7 @@ public class AudioMixingRule implements Parcelable {
      */
     public static final int MIX_ROLE_INJECTOR = AudioMix.MIX_TYPE_RECORDERS;
 
-    /** @hide */
+    @Hide
     @IntDef({MIX_ROLE_PLAYERS, MIX_ROLE_INJECTOR})
     @Retention(SOURCE)
     public @interface MixRole {}
@@ -307,7 +313,8 @@ public class AudioMixingRule implements Parcelable {
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     private final ArrayList<AudioMixMatchCriterion> mCriteria;
-    /** @hide */
+
+    @Hide
     public ArrayList<AudioMixMatchCriterion> getCriteria() { return mCriteria; }
     /** Indicates that this rule is intended to capture media or game playback by a system component
       * with permission CAPTURE_MEDIA_OUTPUT or CAPTURE_AUDIO_OUTPUT.
@@ -318,22 +325,24 @@ public class AudioMixingRule implements Parcelable {
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     private boolean mVoiceCommunicationCaptureAllowed = false;
 
-    /** @hide */
+    private boolean mIsBatchCapture = false;
+
+    @Hide
     public boolean allowPrivilegedMediaPlaybackCapture() {
         return mAllowPrivilegedPlaybackCapture;
     }
 
-    /** @hide */
+    @Hide
     public boolean voiceCommunicationCaptureAllowed() {
         return mVoiceCommunicationCaptureAllowed;
     }
 
-    /** @hide */
+    @Hide
     public void setVoiceCommunicationCaptureAllowed(boolean allowed) {
         mVoiceCommunicationCaptureAllowed = allowed;
     }
 
-    /** @hide */
+    @Hide
     public boolean isForCallRedirection() {
         for (AudioMixMatchCriterion criterion : mCriteria) {
             if (criterion.mAttr != null
@@ -351,7 +360,7 @@ public class AudioMixingRule implements Parcelable {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -362,16 +371,18 @@ public class AudioMixingRule implements Parcelable {
                 && Objects.equals(mCriteria, that.mCriteria)
                 && (this.mAllowPrivilegedPlaybackCapture == that.mAllowPrivilegedPlaybackCapture)
                 && (this.mVoiceCommunicationCaptureAllowed
-                    == that.mVoiceCommunicationCaptureAllowed);
+                    == that.mVoiceCommunicationCaptureAllowed)
+                && (this.mIsBatchCapture == that.mIsBatchCapture);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(
-            mTargetMixType,
-            mCriteria,
-            mAllowPrivilegedPlaybackCapture,
-            mVoiceCommunicationCaptureAllowed);
+                mTargetMixType,
+                mCriteria,
+                mAllowPrivilegedPlaybackCapture,
+                mVoiceCommunicationCaptureAllowed,
+                mIsBatchCapture);
     }
 
     private static boolean isValidSystemApiRule(int rule) {
@@ -452,6 +463,7 @@ public class AudioMixingRule implements Parcelable {
         private boolean mAllowPrivilegedMediaPlaybackCapture = false;
         // This value should be set internally according to a permission check
         private boolean mVoiceCommunicationCaptureAllowed = false;
+        private boolean mIsBatchCapture = false;
 
         /**
          * Constructs a new Builder with no rules.
@@ -475,6 +487,7 @@ public class AudioMixingRule implements Parcelable {
             if (!isValidAttributesSystemApiRule(rule)) {
                 throw new IllegalArgumentException("Illegal rule value " + rule);
             }
+            mIsBatchCapture = mIsBatchCapture || attrToMatch.getTags().contains(BATCH_CAPTURE);
             return checkAddRuleObjInternal(rule, attrToMatch);
         }
 
@@ -587,9 +600,8 @@ public class AudioMixingRule implements Parcelable {
          * creates the rule.
          *
          * @return the same Builder instance.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder voiceCommunicationCaptureAllowed(boolean allowed) {
             mVoiceCommunicationCaptureAllowed = allowed;
             return this;
@@ -632,6 +644,19 @@ public class AudioMixingRule implements Parcelable {
             }
             mTargetMixType = mixRole == MIX_ROLE_INJECTOR
                     ? AudioMix.MIX_TYPE_RECORDERS : AudioMix.MIX_TYPE_PLAYERS;
+            return this;
+        }
+
+        /**
+         * Set if the caller of the rule is using batch capture, which indicates the caller
+         * will only read the playback data periodically. In the batch capture mode, the caller
+         * doesn't care about the data continuity.
+         *
+         * @param batchCapture true if the caller of the is using batch capture.
+         * @return the same Builder instance.
+         */
+        private @NonNull Builder setBatchCapture(boolean batchCapture) {
+            mIsBatchCapture = batchCapture;
             return this;
         }
 
@@ -732,7 +757,7 @@ public class AudioMixingRule implements Parcelable {
                     mTargetMixType == AudioMix.MIX_TYPE_INVALID
                             ? AudioMix.MIX_TYPE_PLAYERS : mTargetMixType,
                     mCriteria, mAllowPrivilegedMediaPlaybackCapture,
-                    mVoiceCommunicationCaptureAllowed);
+                    mVoiceCommunicationCaptureAllowed, mIsBatchCapture);
         }
     }
 
@@ -754,6 +779,8 @@ public class AudioMixingRule implements Parcelable {
         for (AudioMixingRule.AudioMixMatchCriterion criterion : mCriteria) {
             criterion.writeToParcel(dest, flags);
         }
+        // Write if it is batch capture
+        dest.writeBoolean(mIsBatchCapture);
     }
 
     public static final @NonNull Parcelable.Creator<AudioMixingRule> CREATOR =
@@ -775,6 +802,7 @@ public class AudioMixingRule implements Parcelable {
                 ruleBuilder.addRuleInternal(
                         AudioMixMatchCriterion.CREATOR.createFromParcel(source));
             }
+            ruleBuilder.setBatchCapture(source.readBoolean());
             return ruleBuilder.build();
         }
 

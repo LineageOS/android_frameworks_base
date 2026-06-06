@@ -18,11 +18,11 @@ package com.android.wm.shell.windowdecor;
 
 import static android.content.pm.ActivityInfo.CONFIG_ASSETS_PATHS;
 import static android.content.pm.ActivityInfo.CONFIG_UI_MODE;
-import static android.content.res.Configuration.DENSITY_DPI_UNDEFINED;
 import static android.view.WindowInsets.Type.statusBars;
 import static android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
 import static android.view.WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
+import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_CAPTION_BAR;
 import static android.view.WindowManager.TRANSIT_CHANGE;
 
 import android.annotation.NonNull;
@@ -51,7 +51,6 @@ import android.view.SurfaceControlViewHost;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.WindowlessWindowManager;
-import android.window.DesktopExperienceFlags;
 import android.window.DesktopModeFlags;
 import android.window.SurfaceSyncGroup;
 import android.window.TaskConstants;
@@ -61,13 +60,18 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.BoxShadowHelper;
 import com.android.wm.shell.common.DisplayController;
+import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger;
+import com.android.wm.shell.shared.annotations.ShellBackgroundThread;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalViewHostViewContainer;
+import com.android.wm.shell.windowdecor.caption.CaptionController;
 import com.android.wm.shell.windowdecor.caption.OccludingElement;
+import com.android.wm.shell.windowdecor.common.CaptionRegionHelper;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier;
+import com.android.wm.shell.windowdecor.dragresize.TaskDragResizer;
 import com.android.wm.shell.windowdecor.extension.InsetsStateKt;
 
 import java.util.ArrayList;
@@ -90,7 +94,10 @@ import java.util.function.Supplier;
  * the window captions.
  *
  * @param <T> The type of the root view
+ * @deprecated This class's logic is now split between {@link WindowDecoration2} and
+ * {@link CaptionController}.
  */
+@Deprecated
 public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         implements AutoCloseable {
 
@@ -103,14 +110,6 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
      * repositioning.
      */
     static final int CAPTION_LAYER_Z_ORDER = -1;
-    /**
-     * The Z-order of the task input sink in {@link DragPositioningCallback}.
-     * <p>
-     * This task input sink is used to prevent undesired dispatching of motion events out of task
-     * bounds; by layering it behind the caption surface, we allow captions to handle
-     * input events first.
-     */
-    static final int INPUT_SINK_Z_ORDER = -2;
 
     /**
      * Invalid corner radius that signifies that corner radius should not be set.
@@ -130,7 +129,7 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
     final @NonNull Context mUserContext;
     final @NonNull DisplayController mDisplayController;
     final @NonNull DesktopModeEventLogger mDesktopModeEventLogger;
-    final ShellTaskOrganizer mTaskOrganizer;
+    final @NonNull ShellTaskOrganizer mTaskOrganizer;
 
     final Supplier<SurfaceControl> mSurfaceControlSupplier;
     final Supplier<SurfaceControl.Builder> mSurfaceControlBuilderSupplier;
@@ -151,6 +150,7 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                     relayout(mTaskInfo, mHasGlobalFocus, mExclusionRegion);
                 }
             };
+    @ShellBackgroundThread protected final ShellExecutor mBgExecutor;
 
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public RunningTaskInfo mTaskInfo;
@@ -164,7 +164,7 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
     SurfaceControl mDecorationContainerSurface;
 
     private WindowDecorViewHost mViewHost;
-    private Configuration mWindowDecorConfig;
+    protected Configuration mWindowDecorConfig;
     TaskDragResizer mTaskDragResizer;
     boolean mIsCaptionVisible;
 
@@ -187,12 +187,13 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
             ShellTaskOrganizer taskOrganizer,
             RunningTaskInfo taskInfo,
             SurfaceControl taskSurface,
-            @NonNull WindowDecorViewHostSupplier<WindowDecorViewHost> windowDecorViewHostSupplier) {
+            @NonNull WindowDecorViewHostSupplier<WindowDecorViewHost> windowDecorViewHostSupplier,
+            @ShellBackgroundThread ShellExecutor bgExecutor) {
         this(context, handler, transitions, userContext, displayController, taskOrganizer, taskInfo,
                 taskSurface, SurfaceControl.Builder::new, SurfaceControl.Transaction::new,
                 WindowContainerTransaction::new, SurfaceControl::new,
                 new SurfaceControlViewHostFactory() {}, windowDecorViewHostSupplier,
-                new DesktopModeEventLogger());
+                new DesktopModeEventLogger(), bgExecutor);
     }
 
     WindowDecoration(
@@ -210,7 +211,8 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
             Supplier<SurfaceControl> surfaceControlSupplier,
             SurfaceControlViewHostFactory surfaceControlViewHostFactory,
             @NonNull WindowDecorViewHostSupplier<WindowDecorViewHost> windowDecorViewHostSupplier,
-            @NonNull DesktopModeEventLogger desktopModeEventLogger
+            @NonNull DesktopModeEventLogger desktopModeEventLogger,
+            @ShellBackgroundThread ShellExecutor bgExecutor
     ) {
         mContext = context;
         mHandler = handler;
@@ -231,6 +233,7 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         final InsetsState insetsState = mDisplayController.getInsetsState(mTaskInfo.displayId);
         mIsStatusBarVisible = insetsState != null
                 && InsetsStateKt.isVisible(insetsState, statusBars());
+        mBgExecutor = bgExecutor;
     }
 
     /**
@@ -251,13 +254,6 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
      */
     abstract void relayout(RunningTaskInfo taskInfo, boolean hasGlobalFocus,
             @NonNull Region displayExclusionRegion);
-
-    /**
-     * Used by the {@link DragPositioningCallback} associated with the implementing class to
-     * enforce drags ending in a valid position. A null result means no restriction.
-     */
-    @Nullable
-    abstract Rect calculateValidDragArea();
 
     void relayout(RelayoutParams params, SurfaceControl.Transaction startT,
             SurfaceControl.Transaction finishT, WindowContainerTransaction wct, T rootView,
@@ -312,6 +308,14 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         outResult.mCaptionX = (outResult.mWidth - outResult.mCaptionWidth) / 2;
         outResult.mCaptionY = 0;
         outResult.mCaptionTopPadding = params.mCaptionTopPadding;
+        final Rect localCaptionBounds = new Rect(
+                outResult.mCaptionX,
+                outResult.mCaptionY,
+                outResult.mCaptionX + outResult.mCaptionWidth,
+                outResult.mCaptionY + outResult.mCaptionHeight);
+        outResult.mCustomizableCaptionRegion.set(
+                CaptionRegionHelper.calculateCustomizableRegion(mDecorWindowContext,
+                        mTaskInfo, params.mOccludingElementsCalculator.get(), localCaptionBounds));
 
         if (params.mBorderSettingsId != Resources.ID_NULL) {
             outResult.mBorderSettings = BoxShadowHelper.getBorderSettings(mDecorWindowContext,
@@ -323,14 +327,12 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                     params.mBoxShadowSettingsIds);
         }
 
-        if (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue()) {
-            outResult.mCornerRadius = params.mCornerRadiusId == Resources.ID_NULL
-                    ? INVALID_CORNER_RADIUS : loadDimensionPixelSize(resources,
-                    params.mCornerRadiusId);
-            outResult.mShadowRadius = params.mShadowRadiusId == Resources.ID_NULL
-                    ? INVALID_SHADOW_RADIUS : loadDimensionPixelSize(resources,
-                    params.mShadowRadiusId);
-        }
+        outResult.mCornerRadius = params.mCornerRadiusId == Resources.ID_NULL
+                ? INVALID_CORNER_RADIUS : loadDimensionPixelSize(resources,
+                params.mCornerRadiusId);
+        outResult.mShadowRadius = params.mShadowRadiusId == Resources.ID_NULL
+                ? INVALID_SHADOW_RADIUS : loadDimensionPixelSize(resources,
+                params.mShadowRadiusId);
 
         Trace.beginSection("relayout-createViewHostIfNeeded");
         createViewHostIfNeeded(mDecorWindowContext, mDisplay);
@@ -340,7 +342,8 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         final SurfaceControl captionSurface = mViewHost.getSurfaceControl();
         updateDecorationContainerSurface(startT, outResult);
         updateCaptionContainerSurface(captionSurface, startT, outResult);
-        updateCaptionInsets(params, wct, outResult, taskBounds);
+        updateCaptionInsets(params, wct, outResult, taskBounds, localCaptionBounds,
+                mDecorWindowContext);
         updateTaskSurface(params, startT, finishT, outResult);
         Trace.endSection();
 
@@ -350,14 +353,9 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                 params.mCaptionTopPadding,
                 outResult.mRootView.getPaddingRight(),
                 outResult.mRootView.getPaddingBottom());
-        final Rect localCaptionBounds = new Rect(
-                outResult.mCaptionX,
-                outResult.mCaptionY,
-                outResult.mCaptionX + outResult.mCaptionWidth,
-                outResult.mCaptionY + outResult.mCaptionHeight);
-        final Region touchableRegion = params.mLimitTouchRegionToSystemAreas
-                ? calculateLimitedTouchableRegion(params, localCaptionBounds)
-                : null;
+        final Region touchableRegion = CaptionRegionHelper.calculateLimitedTouchableRegion(
+                mDecorWindowContext, mTaskInfo, params.mDisplayExclusionRegion,
+                params.mOccludingElementsCalculator.get(), localCaptionBounds);
         updateViewHierarchy(params, outResult, startT, touchableRegion);
         Trace.endSection();
 
@@ -378,7 +376,7 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                 new WindowManager.LayoutParams(
                         outResult.mCaptionWidth,
                         outResult.mCaptionHeight,
-                        TYPE_APPLICATION,
+                        TYPE_APPLICATION_CAPTION_BAR,
                         FLAG_NOT_FOCUSABLE,
                         PixelFormat.TRANSPARENT);
         lp.setTitle("Caption of Task=" + mTaskInfo.taskId);
@@ -388,11 +386,11 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
             if (params.mApplyStartTransactionOnDraw) {
                 throw new IllegalArgumentException("Cannot use sync draw tx with async relayout");
             }
-            mViewHost.updateViewAsync(outResult.mRootView, lp, mTaskInfo.configuration,
-                    touchableRegion);
+            mViewHost.updateViewAsync(mTaskInfo.token, outResult.mRootView, lp,
+                    mTaskInfo.configuration, touchableRegion);
         } else {
-            mViewHost.updateView(outResult.mRootView, lp, mTaskInfo.configuration,
-                    touchableRegion, params.mApplyStartTransactionOnDraw ? startT : null);
+            mViewHost.updateView(mTaskInfo.token, outResult.mRootView, lp, mTaskInfo.configuration,
+                    touchableRegion, params.mApplyStartTransactionOnDraw ? startT : null, null);
         }
         Trace.endSection();
     }
@@ -404,29 +402,23 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         }
 
         outResult.mRootView = rootView;
-        final boolean fontScaleChanged = mWindowDecorConfig != null
-                && mWindowDecorConfig.fontScale != mTaskInfo.configuration.fontScale;
-        final boolean localeListChanged = mWindowDecorConfig != null
-                && !mWindowDecorConfig.getLocales()
-                    .equals(mTaskInfo.getConfiguration().getLocales());
-        final int oldDensityDpi = mWindowDecorConfig != null
-                ? mWindowDecorConfig.densityDpi : DENSITY_DPI_UNDEFINED;
-        final int oldNightMode =  mWindowDecorConfig != null
-                ? (mWindowDecorConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                : Configuration.UI_MODE_NIGHT_UNDEFINED;
-        // TODO(b/437224867): Remove themeChanged workaround for "Wallpaper & Style" bug in Settings
-        final Configuration oldConfig = mWindowDecorConfig != null
-                ? mWindowDecorConfig : mTaskInfo.configuration;
-        final Configuration newConfig = params.mWindowDecorConfig != null
-                ? params.mWindowDecorConfig : mTaskInfo.configuration;
+        final Configuration oldConfig =
+                mWindowDecorConfig != null ? mWindowDecorConfig : mTaskInfo.getConfiguration();
+        final Configuration newConfig =
+                params.mWindowDecorConfig != null ? params.mWindowDecorConfig :
+                        mTaskInfo.getConfiguration();
+        final boolean fontScaleChanged = oldConfig.fontScale != mTaskInfo.configuration.fontScale;
+        final boolean localeListChanged =
+                !oldConfig.getLocales().equals(mTaskInfo.configuration.getLocales());
+        final boolean densityDpiChanged = oldConfig.densityDpi != newConfig.densityDpi;
+        final int oldNightMode = oldConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        final int newNightMode = newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK;
         final int diff = newConfig.diff(oldConfig);
-        final boolean themeChanged = (diff & CONFIG_ASSETS_PATHS) != 0
-                || (diff & CONFIG_UI_MODE) != 0;
-        mWindowDecorConfig = params.mWindowDecorConfig != null ? params.mWindowDecorConfig
-                : mTaskInfo.getConfiguration();
-        final int newDensityDpi = mWindowDecorConfig.densityDpi;
-        final int newNightMode =  mWindowDecorConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        if (oldDensityDpi != newDensityDpi
+        final boolean themeChanged =
+                (diff & CONFIG_ASSETS_PATHS) != 0 || (diff & CONFIG_UI_MODE) != 0;
+        mWindowDecorConfig = newConfig;
+
+        if (densityDpiChanged
                 || mDisplay == null
                 || mDisplay.getDisplayId() != mTaskInfo.displayId
                 || oldLayoutResId != mLayoutResId
@@ -434,8 +426,7 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                 || mDecorWindowContext == null
                 || fontScaleChanged
                 || localeListChanged
-                || themeChanged
-                || params.mForceReinflation) {
+                || themeChanged) {
             releaseViews(wct);
 
             if (!obtainDisplayOrRegisterListener()) {
@@ -486,10 +477,20 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                 .setPosition(captionSurface, outResult.mCaptionX, 0 /* y */)
                 .setLayer(captionSurface, CAPTION_LAYER_Z_ORDER)
                 .show(captionSurface);
+        SurfaceControl[] layers = {captionSurface};
+        mBgExecutor.execute(() -> {
+            synchronized (mTaskOrganizer) {
+                if (!layers[0].isValid()) {
+                    return;
+                }
+                mTaskOrganizer.setExcludeLayersFromTaskSnapshot(mTaskInfo.token, layers);
+            }
+        });
     }
 
     private void updateCaptionInsets(RelayoutParams params, WindowContainerTransaction wct,
-            RelayoutResult<T> outResult, Rect taskBounds) {
+            RelayoutResult<T> outResult, Rect taskBounds, Rect localCaptionBounds,
+            Context decorWindowContext) {
         if (!mIsCaptionVisible || !params.mIsInsetSource) {
             if (mWindowDecorationInsets != null) {
                 mWindowDecorationInsets.remove(wct);
@@ -503,31 +504,34 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         final Rect captionInsetsRect = new Rect(taskBounds);
         captionInsetsRect.bottom = captionInsetsRect.top + outResult.mCaptionHeight;
 
-        // Caption bounding rectangles: these are optional, and are used to present finer
-        // insets than traditional |Insets| to apps about where their content is occluded.
-        // These are also in absolute coordinates.
-        final List<Rect> boundingRects = new ArrayList<>();
-        final List<OccludingElement> elements = params.mOccludingElementsCalculator.get();
-        if (!elements.isEmpty()) {
-            // The customizable region can at most be equal to the caption bar.
-            if (params.hasInputFeatureSpy()) {
-                outResult.mCustomizableCaptionRegion.set(captionInsetsRect);
-            }
-            for (int i = 0; i < elements.size(); i++) {
-                final OccludingElement element = elements.get(i);
-                final Rect boundingRect = calculateBoundingRectLocal(element, captionInsetsRect);
-                boundingRects.add(boundingRect);
-                // Subtract the regions used by the caption elements, the rest is
-                // customizable.
-                if (params.hasInputFeatureSpy()) {
-                    outResult.mCustomizableCaptionRegion.op(boundingRect, Region.Op.DIFFERENCE);
-                }
-            }
-        }
-
-        final WindowDecorationInsets newInsets = new WindowDecorationInsets(
-                mTaskInfo.token, mOwner, captionInsetsRect, taskBounds, boundingRects,
-                params.mInsetSourceFlags, params.mIsInsetSource, params.mShouldSetAppBounds);
+        final WindowDecorationInsets newInsets =
+                com.android.window.flags.Flags.improveFluidResizingPerformance()
+                        ? new WindowDecorationInsets(
+                                mTaskInfo.token, mOwner, captionInsetsRect, taskBounds,
+                                Collections.emptyList(),
+                                // Caption bounding rectangles: these are optional, and are used to
+                                // present finer insets than traditional |Insets| to apps about
+                                // where their content is occluded.
+                                // These are in coordinates relative to the caption frame.
+                                CaptionRegionHelper.calculateInsetsBoundingRectsInsets(
+                                        decorWindowContext,
+                                        localCaptionBounds,
+                                        params.mOccludingElementsCalculator.get()),
+                                params.mInsetSourceFlags, params.mIsInsetSource,
+                                params.mShouldSetAppBounds)
+                        : new WindowDecorationInsets(
+                                mTaskInfo.token, mOwner, captionInsetsRect, taskBounds,
+                                // Caption bounding rectangles: these are optional, and are used to
+                                // present finer insets than traditional |Insets| to apps about
+                                // where their content is occluded.
+                                // These are in coordinates relative to the caption frame.
+                                CaptionRegionHelper.calculateBoundingRectsInsets(
+                                        decorWindowContext,
+                                        localCaptionBounds,
+                                        params.mOccludingElementsCalculator.get()),
+                                Collections.emptyList(),
+                                params.mInsetSourceFlags, params.mIsInsetSource,
+                                params.mShouldSetAppBounds);
         if (!newInsets.equals(mWindowDecorationInsets)) {
             // Add or update this caption as an insets source.
             mWindowDecorationInsets = newInsets;
@@ -564,9 +568,7 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
     private void updateTaskSurfaceOutline(
             RelayoutParams params, SurfaceControl.Transaction startT,
             SurfaceControl.Transaction finishT, RelayoutResult<T> outResult) {
-        if ((DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue()
-                || DesktopExperienceFlags.ENABLE_FREEFORM_BOX_SHADOWS.isTrue())
-                && !params.mInSyncWithTransition) {
+        if (!params.mInSyncWithTransition) {
             // Update these outline properties only when the relayout is driven by Transition
             // callbacks because they must be updated together with some of other properties (e.g.,
             // position) which is set by transition handler although the outline properties are
@@ -578,107 +580,28 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
                 && outResult.mBorderSettings.strokeWidth > 0) {
             startT.setBorderSettings(mTaskSurface, outResult.mBorderSettings);
             finishT.setBorderSettings(mTaskSurface, outResult.mBorderSettings);
+        } else {
+            startT.setBorderSettings(mTaskSurface, new BorderSettings());
+            finishT.setBorderSettings(mTaskSurface, new BorderSettings());
         }
 
         if (outResult.mBoxShadowSettings != null
                 && outResult.mBoxShadowSettings.boxShadows.length > 0) {
             startT.setBoxShadowSettings(mTaskSurface, outResult.mBoxShadowSettings);
             finishT.setBoxShadowSettings(mTaskSurface, outResult.mBoxShadowSettings);
-        }
-
-        if (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue()) {
-            if (outResult.mShadowRadius != INVALID_SHADOW_RADIUS) {
-                startT.setShadowRadius(mTaskSurface, outResult.mShadowRadius);
-                finishT.setShadowRadius(mTaskSurface, outResult.mShadowRadius);
-            }
-            if (outResult.mCornerRadius != INVALID_CORNER_RADIUS) {
-                startT.setCornerRadius(mTaskSurface, outResult.mCornerRadius);
-                finishT.setCornerRadius(mTaskSurface, outResult.mCornerRadius);
-            }
         } else {
-            if (params.mShadowRadius != INVALID_SHADOW_RADIUS) {
-                startT.setShadowRadius(mTaskSurface, params.mShadowRadius);
-                finishT.setShadowRadius(mTaskSurface, params.mShadowRadius);
-            }
-            if (params.mCornerRadius != INVALID_CORNER_RADIUS) {
-                startT.setCornerRadius(mTaskSurface, params.mCornerRadius);
-                finishT.setCornerRadius(mTaskSurface, params.mCornerRadius);
-            }
+            startT.setBoxShadowSettings(mTaskSurface, new BoxShadowSettings());
+            finishT.setBoxShadowSettings(mTaskSurface, new BoxShadowSettings());
         }
-    }
 
-    @NonNull
-    private Region calculateLimitedTouchableRegion(
-            RelayoutParams params,
-            @NonNull Rect localCaptionBounds) {
-        // Make caption bounds relative to display to align with exclusion region.
-        final Point positionInParent = params.mRunningTaskInfo.positionInParent;
-        final Rect captionBoundsInDisplay = new Rect(localCaptionBounds);
-        captionBoundsInDisplay.offsetTo(positionInParent.x, positionInParent.y);
-
-        final Region boundingRects = calculateBoundingRectsRegion(params, captionBoundsInDisplay);
-
-        final Region customizedRegion = Region.obtain();
-        customizedRegion.set(captionBoundsInDisplay);
-        customizedRegion.op(boundingRects, Region.Op.DIFFERENCE);
-        customizedRegion.op(params.mDisplayExclusionRegion, Region.Op.INTERSECT);
-
-        final Region touchableRegion = Region.obtain();
-        touchableRegion.set(captionBoundsInDisplay);
-        touchableRegion.op(customizedRegion, Region.Op.DIFFERENCE);
-        // Return resulting region back to window coordinates.
-        touchableRegion.translate(-positionInParent.x, -positionInParent.y);
-
-        boundingRects.recycle();
-        customizedRegion.recycle();
-        return touchableRegion;
-    }
-
-    @NonNull
-    private Region calculateBoundingRectsRegion(
-            @NonNull RelayoutParams params,
-            @NonNull Rect captionBoundsInDisplay) {
-        final List<OccludingElement> elements = params.mOccludingElementsCalculator.get();
-        final Region region = Region.obtain();
-        if (elements.isEmpty()) {
-            // The entire caption is a bounding rect.
-            region.set(captionBoundsInDisplay);
-            return region;
+        if (outResult.mShadowRadius != INVALID_SHADOW_RADIUS) {
+            startT.setShadowRadius(mTaskSurface, outResult.mShadowRadius);
+            finishT.setShadowRadius(mTaskSurface, outResult.mShadowRadius);
         }
-        for (OccludingElement e: elements) {
-            final Rect boundingRect = calculateBoundingRectLocal(e, captionBoundsInDisplay);
-            // Bounding rect is initially calculated relative to the caption, so offset it to make
-            // it relative to the display.
-            boundingRect.offset(captionBoundsInDisplay.left, captionBoundsInDisplay.top);
-            region.union(boundingRect);
+        if (outResult.mCornerRadius != INVALID_CORNER_RADIUS) {
+            startT.setCornerRadius(mTaskSurface, outResult.mCornerRadius);
+            finishT.setCornerRadius(mTaskSurface, outResult.mCornerRadius);
         }
-        return region;
-    }
-
-    private Rect calculateBoundingRectLocal(@NonNull OccludingElement element,
-            @NonNull Rect captionRect) {
-        final boolean isRtl =
-                mDecorWindowContext.getResources().getConfiguration().getLayoutDirection()
-                        == View.LAYOUT_DIRECTION_RTL;
-        switch (element.getAlignment()) {
-            case START -> {
-                if (isRtl) {
-                    return new Rect(captionRect.width() - element.getWidth(), 0,
-                            captionRect.width(), captionRect.height());
-                } else {
-                    return new Rect(0, 0, element.getWidth(), captionRect.height());
-                }
-            }
-            case END -> {
-                if (isRtl) {
-                    return new Rect(0, 0, element.getWidth(), captionRect.height());
-                } else {
-                    return new Rect(captionRect.width() - element.getWidth(), 0,
-                            captionRect.width(), captionRect.height());
-                }
-            }
-        }
-        throw new IllegalArgumentException("Unexpected alignment " + element.getAlignment());
     }
 
     void onKeyguardStateChanged(boolean visible, boolean occluded) {
@@ -760,9 +683,13 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         final SurfaceControl.Transaction t = mSurfaceControlTransactionSupplier.get();
         boolean released = false;
         if (mViewHost != null) {
-            mWindowDecorViewHostSupplier.release(mViewHost, t);
+            synchronized (mTaskOrganizer) {
+                mWindowDecorViewHostSupplier.release(mViewHost, t);
+            }
             mViewHost = null;
             released = true;
+            mBgExecutor.execute(() ->
+                    mTaskOrganizer.clearExcludeLayersFromTaskSnapshot(mTaskInfo.token));
         }
 
         if (mDecorationContainerSurface != null) {
@@ -790,7 +717,7 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         }
         final WindowContainerTransaction wct = mWindowContainerTransactionSupplier.get();
         releaseViews(wct);
-        if (DesktopExperienceFlags.ENABLE_DESKTOP_WINDOWING_PIP.isTrue() && !wct.isEmpty()) {
+        if (!wct.isEmpty()) {
             mHandler.post(() -> mTransitions.startTransition(TRANSIT_CHANGE, wct,
                     /* handler= */ null));
         } else {
@@ -805,13 +732,6 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
             return 0;
         }
         return resources.getDimensionPixelSize(resourceId);
-    }
-
-    static float loadDimension(Resources resources, int resourceId) {
-        if (resourceId == Resources.ID_NULL) {
-            return 0;
-        }
-        return resources.getDimension(resourceId);
     }
 
     private static SurfaceControl cloneSurfaceControl(SurfaceControl sc,
@@ -895,7 +815,8 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         final Rect captionInsets = new Rect(0, 0, 0, captionHeight);
         final WindowDecorationInsets newInsets = new WindowDecorationInsets(mTaskInfo.token,
                 mOwner, captionInsets, null  /* taskFrame */,
-                Collections.emptyList() /* boundingRects */, 0 /* flags */,
+                Collections.emptyList() /* boundingRects */,
+                Collections.emptyList() /* insetsBoundingRects */, 0 /* flags */,
                 true /* shouldAddCaptionInset */, false /* excludedFromAppBounds */);
         if (!newInsets.equals(mWindowDecorationInsets)) {
             mWindowDecorationInsets = newInsets;
@@ -938,8 +859,6 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
         boolean mShouldSetBackground;
 
         boolean mInSyncWithTransition;
-        /** TODO(b/437224867): Remove mForceReinflation */
-        boolean mForceReinflation;
 
         void reset() {
             mLayoutResId = Resources.ID_NULL;
@@ -954,13 +873,8 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
             mBorderSettingsId = Resources.ID_NULL;
             mBoxShadowSettingsIds = null;
 
-            if (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue()) {
-                mShadowRadiusId = Resources.ID_NULL;
-                mCornerRadiusId = Resources.ID_NULL;
-            } else {
-                mShadowRadius = INVALID_SHADOW_RADIUS;
-                mCornerRadius = INVALID_SHADOW_RADIUS;
-            }
+            mShadowRadiusId = Resources.ID_NULL;
+            mCornerRadiusId = Resources.ID_NULL;
 
             mCaptionTopPadding = 0;
             mIsCaptionVisible = false;
@@ -973,7 +887,6 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
             mShouldSetAppBounds = false;
             mShouldSetBackground = false;
             mInSyncWithTransition = false;
-            mForceReinflation = false;
         }
 
         boolean hasInputFeatureSpy() {
@@ -1008,23 +921,8 @@ public abstract class WindowDecoration<T extends View & TaskFocusStateConsumer>
             mRootView = null;
             mBorderSettings = null;
             mBoxShadowSettings = null;
-            if (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue()) {
-                mCornerRadius = INVALID_CORNER_RADIUS;
-                mShadowRadius = INVALID_SHADOW_RADIUS;
-            }
-        }
-    }
-
-    private static class CaptionWindowlessWindowManager extends WindowlessWindowManager {
-        CaptionWindowlessWindowManager(
-                @NonNull Configuration configuration,
-                @NonNull SurfaceControl rootSurface) {
-            super(configuration, rootSurface, /* hostInputToken= */ null);
-        }
-
-        /** Set the view host's touchable region. */
-        void setTouchRegion(@NonNull SurfaceControlViewHost viewHost, @NonNull Region region) {
-            setTouchRegion(viewHost.getWindowToken().asBinder(), region);
+            mCornerRadius = INVALID_CORNER_RADIUS;
+            mShadowRadius = INVALID_SHADOW_RADIUS;
         }
     }
 

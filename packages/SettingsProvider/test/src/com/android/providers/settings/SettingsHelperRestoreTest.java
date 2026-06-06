@@ -26,6 +26,7 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.fonts.FontStyle;
 import android.net.Uri;
 import android.os.Build;
 import android.platform.test.annotations.EnableFlags;
@@ -105,7 +106,6 @@ public class SettingsHelperRestoreTest {
         assertThat(Settings.Secure.getInt(mContentResolver, settingName, 0)).isEqualTo(1);
     }
 
-    @EnableFlags(com.android.graphics.hwui.flags.Flags.FLAG_HIGH_CONTRAST_TEXT_SMALL_TEXT_RECT)
     @Test
     public void restoreHighTextContrastEnabled_currentlyDisabled_enableInRestoredFromVanilla_sendNotification_hctKeepsDisabled()
             throws ExecutionException, InterruptedException {
@@ -342,5 +342,27 @@ public class SettingsHelperRestoreTest {
         assertThat(intentReceived.getIntExtra(
                 Intent.EXTRA_SETTING_RESTORED_FROM_SDK_INT, /* defaultValue= */ 0))
                 .isEqualTo(Build.VERSION.SDK_INT);
+    }
+
+    @Test
+    @EnableFlags(com.android.server.accessibility.Flags
+            .FLAG_BOLD_TEXT_RETAINED_FROM_SUW_AFTER_RESTORE)
+    public void restoreFontWeight_alreadyConfigured_doesNotRestore() throws Exception {
+        int configuredValue = FontStyle.FONT_WEIGHT_BOLD - FontStyle.FONT_WEIGHT_NORMAL;
+        String settingName = Settings.Secure.FONT_WEIGHT_ADJUSTMENT;
+        Settings.Secure.putInt(mContentResolver, settingName, configuredValue);
+
+        mSettingsHelper.restoreValue(
+                mInterceptingContext,
+                mContentResolver,
+                new ContentValues(2),
+                Settings.Secure.getUriFor(settingName),
+                settingName,
+                String.valueOf(0),
+                Build.VERSION.SDK_INT);
+
+        assertEquals(
+                configuredValue,
+                Settings.Secure.getInt(mContentResolver, settingName));
     }
 }

@@ -22,6 +22,8 @@
 #include <androidfw/ZipFileRO.h>
 #include <androidfw/ZipUtils.h>
 #include <elf.h>
+#include <elfpolicy/elf_policy.h>
+#include <elfutils/elf-file.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <inttypes.h>
@@ -78,7 +80,8 @@ struct {
 constexpr int PAGE_SIZE_APP_COMPAT_FLAG_ERROR = -1;
 constexpr int PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED = 0;
 constexpr int PAGE_SIZE_APP_COMPAT_FLAG_UNCOMPRESSED_LIBS_NOT_ALIGNED = 1 << 1;
-constexpr int PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED = 1 << 2;
+constexpr int PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED = 1 << 2;
+constexpr int PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED = 1 << 8;
 
 typedef install_status_t (*iterFunc)(JNIEnv*, void*, ZipFileRO*, ZipEntryRO, const char*);
 
@@ -284,7 +287,6 @@ static install_status_t copyFileIfChanged(JNIEnv* env, void* arg, ZipFileRO* zip
     jboolean debuggable = *(jboolean*)args[2];
     jboolean app_compat_16kb = *(jboolean*)args[3];
     jboolean pageSizeCompatDisabled = *(jboolean*)args[4];
-    install_status_t ret = INSTALL_SUCCEEDED;
 
     ScopedUtfChars nativeLibPath(env, *javaNativeLibPath);
 
@@ -383,7 +385,7 @@ public:
             ZipFileRO* zipFile) {
         // Do not specify a suffix to find both .so files and gdbserver.
         auto result = zipFile->startIterationOrError(APK_LIB.data(), nullptr /* suffix */);
-        if (!result.ok()) {
+        if (!result.has_value()) {
             return base::unexpected(result.error());
         }
 
@@ -395,7 +397,7 @@ public:
         ZipEntryRO nextEntry;
         while (true) {
             auto next = mZipFile->nextEntryOrError(mCookie);
-            if (!next.ok()) {
+            if (!next.has_value()) {
                 return base::unexpected(next.error());
             }
             nextEntry = next.value();
@@ -445,7 +447,7 @@ iterateOverNativeFiles(JNIEnv *env, jlong apkHandle, jstring javaCpuAbi,
     }
 
     auto result = NativeLibrariesIterator::create(zipFile);
-    if (!result.ok()) {
+    if (!result.has_value()) {
         return INSTALL_FAILED_INVALID_APK;
     }
     std::unique_ptr<NativeLibrariesIterator> it(std::move(result.value()));
@@ -458,7 +460,7 @@ iterateOverNativeFiles(JNIEnv *env, jlong apkHandle, jstring javaCpuAbi,
 
     while (true) {
         auto next = it->next();
-        if (!next.ok()) {
+        if (!next.has_value()) {
             return INSTALL_FAILED_INVALID_APK;
         }
         auto entry = next.value();
@@ -493,7 +495,7 @@ static int findSupportedAbi(JNIEnv* env, jlong apkHandle, jobjectArray supported
     }
 
     auto result = NativeLibrariesIterator::create(zipFile);
-    if (!result.ok()) {
+    if (!result.has_value()) {
         return INSTALL_FAILED_INVALID_APK;
     }
     std::unique_ptr<NativeLibrariesIterator> it(std::move(result.value()));
@@ -509,7 +511,7 @@ static int findSupportedAbi(JNIEnv* env, jlong apkHandle, jobjectArray supported
     int status = NO_NATIVE_LIBRARIES;
     while (true) {
         auto next = it->next();
-        if (!next.ok()) {
+        if (!next.has_value()) {
             return INSTALL_FAILED_INVALID_APK;
         }
         auto entry = next.value();
@@ -650,35 +652,42 @@ com_android_internal_content_NativeLibraryHelper_openApkFd(JNIEnv *env, jclass,
     return reinterpret_cast<jlong>(zipFile);
 }
 
-static jint checkLoadSegmentAlignment(const char* fileName, off64_t offset) {
-    std::vector<Elf64_Phdr> programHeaders;
-    read_elf_status_t status = getLoadSegmentPhdrs(fileName, offset, programHeaders);
-    // Ignore the ELFs which are not 64 bit.
-    if (status == ELF_IS_NOT_64_BIT) {
+static jint checkElfAlignment(const char* fileName, off64_t offset) {
+    std::unique_ptr<android::elfutils::ElfFile> elfFile =
+            android::elfutils::ElfFile::createFromIdent(fileName, offset);
+    if (!elfFile) {
+        ALOGE("Failed to parse ELF file: %s", fileName);
+        return PAGE_SIZE_APP_COMPAT_FLAG_ERROR;
+    }
+
+    if (!elfFile->is64Bit()) {
         ALOGW("ELF file is not 64 Bit");
-        // PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED is equivalent of skipping the current file.
-        // on return, flag is OR'ed with flags from other ELF files. If some app has 32 bit ELF in
-        // 64 bit directory, alignment of that ELF will be ignored.
         return PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED;
     }
 
-    if (status == ELF_READ_ERROR) {
-        ALOGE("Failed to read program headers from ELF file.");
+    if (!elfFile->parseProgramHeaders()) {
+        ALOGE("Failed to parse program headers from ELF file: %s", fileName);
+        return PAGE_SIZE_APP_COMPAT_FLAG_ERROR;
+    }
+
+    if (!elfFile->parseSections()) {
+        ALOGE("Failed to parse section headers from ELF file: %s", fileName);
         return PAGE_SIZE_APP_COMPAT_FLAG_ERROR;
     }
 
     int mode = PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED;
-    for (auto programHeader : programHeaders) {
-        if (programHeader.p_type != PT_LOAD) {
-            continue;
-        }
+    std::string errorMsg;
+    if (!android::elfpolicy::VerifyLoadSegmentsAlignment(*elfFile, 16384, errorMsg)) {
+        ALOGI("Setting page size compat mode PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED: %s",
+              errorMsg.c_str());
+        mode |= PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED;
+    }
 
-        // Set ELF alignment bit if 4 KB aligned LOAD segment is found
-        if (programHeader.p_align == 0x1000) {
-            ALOGI("Setting page size compat mode PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED");
-            mode |= PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED;
-            break;
-        }
+    errorMsg.clear();
+    if (!android::elfpolicy::VerifyRelroSegments(*elfFile, 16384, errorMsg)) {
+        ALOGI("Setting page size compat mode PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED: %s",
+              errorMsg.c_str());
+        mode |= PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED;
     }
 
     return mode;
@@ -711,7 +720,7 @@ static jint checkExtractedLibAlignment(ZipFileRO* zipFile, ZipEntryRO zipEntry,
         return PAGE_SIZE_APP_COMPAT_FLAG_ERROR;
     }
 
-    return checkLoadSegmentAlignment(localFileName, 0);
+    return checkElfAlignment(localFileName, 0);
 }
 
 static jint checkAlignment(JNIEnv* env, jstring javaNativeLibPath, jboolean extractNativeLibs,
@@ -719,7 +728,6 @@ static jint checkAlignment(JNIEnv* env, jstring javaNativeLibPath, jboolean extr
     int mode = PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED;
     // Need two separate install status for APK and ELF alignment
     static const size_t kPageSize16Kb = 16384;
-    jint ret = INSTALL_SUCCEEDED;
 
     ScopedUtfChars nativeLibPath(env, javaNativeLibPath);
     if (extractNativeLibs) {
@@ -752,7 +760,7 @@ static jint checkAlignment(JNIEnv* env, jstring javaNativeLibPath, jboolean extr
               zipFile->getZipFileName());
     }
 
-    int loadMode = checkLoadSegmentAlignment(zipFile->getZipFileName(), offset);
+    int loadMode = checkElfAlignment(zipFile->getZipFileName(), offset);
     if (loadMode == PAGE_SIZE_APP_COMPAT_FLAG_ERROR) {
         return PAGE_SIZE_APP_COMPAT_FLAG_ERROR;
     }
@@ -771,7 +779,7 @@ static jobject com_android_internal_content_NativeLibraryHelper_checkApkAlignmen
     }
 
     auto result = NativeLibrariesIterator::create(zipFile);
-    if (!result.ok()) {
+    if (!result.has_value()) {
         ALOGE("Can't iterate over native libs for file:%s", zipFile->getZipFileName());
         return nullptr;
     }
@@ -792,7 +800,7 @@ static jobject com_android_internal_content_NativeLibraryHelper_checkApkAlignmen
 
     while (true) {
         auto next = it->next();
-        if (!next.ok()) {
+        if (!next.has_value()) {
             ALOGE("next iterator not found Error:%d", next.error());
             return nullptr;
         }

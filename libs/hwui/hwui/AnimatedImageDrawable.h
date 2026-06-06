@@ -27,6 +27,7 @@
 #include <utils/RefBase.h>
 #include <utils/Timers.h>
 
+#include <chrono>
 #include <future>
 #include <mutex>
 
@@ -37,6 +38,12 @@ public:
     virtual ~OnAnimationEndListener() {}
 
     virtual void onAnimationEnd() = 0;
+};
+
+class OnFrameRateHintListener {
+public:
+    virtual ~OnFrameRateHintListener() {}
+    virtual void onFrameRateHint(float fps) = 0;
 };
 
 /**
@@ -76,7 +83,7 @@ public:
     // Draw to software canvas, and return time to next draw.
     // 0 means the animation is not running.
     // -1 means the animation advanced to the final frame.
-    int drawStaging(SkCanvas* canvas);
+    std::chrono::milliseconds drawStaging(SkCanvas* canvas);
 
     // Returns true if the animation was started; false otherwise (e.g. it was
     // already running)
@@ -96,6 +103,8 @@ public:
     void setOnAnimationEndListener(std::unique_ptr<OnAnimationEndListener> listener) {
         mEndListener = std::move(listener);
     }
+
+    void setOnFrameRateHintListener(std::unique_ptr<OnFrameRateHintListener> listener);
 
     struct Snapshot {
         sk_sp<SkPicture> mPic;
@@ -164,6 +173,9 @@ private:
     Properties mProperties;
 
     std::unique_ptr<OnAnimationEndListener> mEndListener;
+    std::unique_ptr<OnFrameRateHintListener> mFrameRateHintListener;
+
+    int mLastFrameDurationMs = -1;
 
     int adjustFrameDuration(int);
     int currentFrameDuration();

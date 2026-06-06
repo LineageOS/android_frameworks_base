@@ -18,6 +18,7 @@ package android.app.time;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.timedetector.TimeSuggestionHelper;
@@ -64,8 +65,6 @@ import java.util.Objects;
  * record why the suggestion exists and how it was entered. This information exists only to aid in
  * debugging and therefore is used by {@link #toString()}, but it is not for use in detection logic
  * and is not considered in {@link #hashCode()} or {@link #equals(Object)}.
- *
- * @hide
  */
 @SystemApi
 public final class ExternalTimeSuggestion implements Parcelable {
@@ -73,8 +72,9 @@ public final class ExternalTimeSuggestion implements Parcelable {
     public static final @NonNull Creator<ExternalTimeSuggestion> CREATOR =
             new Creator<ExternalTimeSuggestion>() {
                 public ExternalTimeSuggestion createFromParcel(Parcel in) {
-                    TimeSuggestionHelper helper = TimeSuggestionHelper.handleCreateFromParcel(
-                            ExternalTimeSuggestion.class, in);
+                    TimeSuggestionHelper helper =
+                            TimeSuggestionHelper.handleCreateFromParcel(
+                                    ExternalTimeSuggestion.class, in);
                     return new ExternalTimeSuggestion(helper);
                 }
 
@@ -90,13 +90,15 @@ public final class ExternalTimeSuggestion implements Parcelable {
      * ExternalTimeSuggestion} for more details.
      *
      * @param elapsedRealtimeMillis the elapsed realtime clock reference for the suggestion
-     * @param suggestionMillis      the suggested time in milliseconds since the start of the
-     *                              Unix epoch
+     * @param suggestionMillis the suggested time in milliseconds since the start of the Unix epoch
      */
-    public ExternalTimeSuggestion(@ElapsedRealtimeLong long elapsedRealtimeMillis,
+    public ExternalTimeSuggestion(
+            @ElapsedRealtimeLong long elapsedRealtimeMillis,
             @CurrentTimeMillisLong long suggestionMillis) {
-        mTimeSuggestionHelper = new TimeSuggestionHelper(ExternalTimeSuggestion.class,
-                new UnixEpochTime(elapsedRealtimeMillis, suggestionMillis));
+        mTimeSuggestionHelper =
+                new TimeSuggestionHelper(
+                        ExternalTimeSuggestion.class,
+                        new UnixEpochTime(elapsedRealtimeMillis, suggestionMillis));
     }
 
     private ExternalTimeSuggestion(@NonNull TimeSuggestionHelper helper) {
@@ -113,9 +115,7 @@ public final class ExternalTimeSuggestion implements Parcelable {
         mTimeSuggestionHelper.handleWriteToParcel(dest, flags);
     }
 
-    /**
-     * {@hide}
-     */
+    @Hide
     @NonNull
     public UnixEpochTime getUnixEpochTime() {
         return mTimeSuggestionHelper.getUnixEpochTime();
@@ -160,14 +160,14 @@ public final class ExternalTimeSuggestion implements Parcelable {
         return mTimeSuggestionHelper.handleToString();
     }
 
-    /** @hide */
+    @Hide
     public static ExternalTimeSuggestion parseCommandLineArg(@NonNull ShellCommand cmd)
             throws IllegalArgumentException {
         return new ExternalTimeSuggestion(
                 TimeSuggestionHelper.handleParseCommandLineArg(ExternalTimeSuggestion.class, cmd));
     }
 
-    /** @hide */
+    @Hide
     public static void printCommandLineOpts(PrintWriter pw) {
         TimeSuggestionHelper.handlePrintCommandLineOpts(
                 pw, "External", ExternalTimeSuggestion.class);

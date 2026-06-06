@@ -16,6 +16,7 @@
 
 package android.mtp;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.storage.StorageVolume;
 
@@ -25,9 +26,8 @@ import java.util.function.Supplier;
  * This class represents a storage unit on an MTP device.
  * Used only for MTP support in USB responder mode.
  * MtpStorageInfo is used in MTP host mode
- *
- * @hide
  */
+@Hide
 public class MtpStorage {
     private final int mStorageId;
     private final String mPath;

@@ -1,0 +1,786 @@
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.wm.shell.windowdecor
+
+import android.app.ActivityManager.RunningTaskInfo
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.content.res.Configuration
+import android.graphics.Rect
+import android.graphics.Region
+import android.hardware.display.DisplayManager
+import android.os.Looper
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.testing.AndroidTestingRunner
+import android.testing.TestableLooper
+import android.view.Display.DEFAULT_DISPLAY
+import android.view.InsetsState
+import android.view.SurfaceControl
+import android.view.WindowInsets.Type.statusBars
+import android.view.WindowManager
+import android.window.DisplayAreaInfo
+import androidx.test.filters.SmallTest
+import com.android.testing.wm.util.MockToken
+import com.android.testing.wm.util.StubTransaction
+import com.android.window.flags.Flags
+import com.android.wm.shell.RootTaskDisplayAreaOrganizer
+import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.TestHandler
+import com.android.wm.shell.TestShellExecutor
+import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.DisplayLayout
+import com.android.wm.shell.desktopmode.DesktopTasksController
+import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
+import com.android.wm.shell.desktopmode.DesktopTestHelpers.createSplitScreenTask
+import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
+import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
+import com.android.wm.shell.shared.desktopmode.FakeDesktopState
+import com.android.wm.shell.splitscreen.SplitScreenController
+import com.android.wm.shell.sysui.ShellInit
+import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.addInsetsSource
+import com.android.wm.shell.windowdecor.caption.CaptionController
+import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderController
+import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper
+import com.android.wm.shell.windowdecor.common.WindowDecorationGestureExclusionTracker
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.TestScope
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.kotlin.any
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+
+/**
+ * Tests for [DefaultWindowDecoration].
+ *
+ * Build/Install/Run: atest WMShellUnitTests:DefaultWindowDecorationTests
+ */
+@SmallTest
+@RunWith(AndroidTestingRunner::class)
+@TestableLooper.RunWithLooper(setAsMainLooper = true)
+class DefaultWindowDecorationTests : ShellTestCase() {
+    private val mockSplitScreenController = mock<SplitScreenController>()
+    private val mockDesktopTasksController = mock<DesktopTasksController>()
+    private val mockTaskOperations = mock<TaskOperations>()
+    private val mockDisplayController = mock<DisplayController>()
+    private val mockWindowDecorationExclusionTracker =
+        mock<WindowDecorationGestureExclusionTracker>()
+    private val mockWindowDecorationActions = mock<WindowDecorationActions>()
+    private val mockCaptionVisibilityHelper = mock<CaptionVisibilityHelper>()
+    private val mockRecentsTransitionStateListener =
+        mock<PerDisplayRecentsTransitionStateListener>()
+
+    private val testDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
+    private val testHandler = TestHandler(Looper.getMainLooper())
+    private val testExecutor = TestShellExecutor()
+    private val shellInit = ShellInit(testExecutor)
+    private val testScope = TestScope(testDispatcher)
+    private val desktopState = FakeDesktopState()
+    private val desktopConfig = FakeDesktopConfig()
+    private val insetsState = InsetsState()
+
+    private lateinit var userRepositories: DesktopUserRepositories
+
+    @Before
+    fun setup() {
+        whenever(mockDisplayController.getInsetsState(anyInt())).thenReturn(insetsState)
+        whenever(mockDisplayController.getDisplayContext(anyInt())).thenReturn(mContext)
+        val display =
+            context.getSystemService(DisplayManager::class.java).getDisplay(DEFAULT_DISPLAY)
+        whenever(mockDisplayController.getDisplay(DEFAULT_DISPLAY)).thenReturn(display)
+        whenever(mockCaptionVisibilityHelper.shouldCreateCaption(any(), anyBoolean()))
+            .thenReturn(true)
+        desktopConfig.useRoundedCorners = true
+        userRepositories =
+            DesktopUserRepositories(
+                shellInit,
+                mock(),
+                mock(),
+                mock(),
+                testScope.backgroundScope,
+                testScope.backgroundScope,
+                mock(),
+                desktopState,
+                desktopConfig,
+            )
+        userRepositories.current.apply {
+            addDesk(DEFAULT_DISPLAY, DEFAULT_DESK_ID)
+            setActiveDesk(DEFAULT_DISPLAY, DEFAULT_DESK_ID)
+        }
+        shellInit.init()
+    }
+
+    @After
+    fun tearDown() {
+        testScope.cancel()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER)
+    fun shouldForceShowCaption_isDragging_returnsTrue() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        decoration.isDragging = true
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.shouldForceShowCaption)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun isCaptionVisible_onTaskDrag_returnsTrue() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        decoration.isDragging = true
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.isCaptionVisible)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun isCaptionVisible_shouldCreateCaptionIsFalse_returnsFalse() {
+        whenever(mockCaptionVisibilityHelper.shouldCreateCaption(any(), anyBoolean()))
+            .thenReturn(false)
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.isCaptionVisible)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
+    fun isCaptionVisible_inImmersive_returnsFalse() {
+        insetsState.addInsetsSource(type = statusBars(), visible = false)
+        val task = createFullscreenTask()
+        val decoration = setUpWindowDecoration(task)
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.isCaptionVisible)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    @DisableFlags(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
+    fun isCaptionVisible_inFullImmersive_returnsFalse() {
+        insetsState.addInsetsSource(type = statusBars(), visible = false)
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        userRepositories.current.setTaskInFullImmersiveState(
+            displayId = task.displayId,
+            taskId = task.taskId,
+            immersive = true,
+        )
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.isCaptionVisible)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS)
+    fun isCaptionVisible_statusBarVisible_returnsTrue() {
+        insetsState.addInsetsSource(type = statusBars(), visible = true)
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.isCaptionVisible)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_SKIP_APP_HEADER_VIEW_UPDATE_DURING_RECENTS_TRANSITIONS)
+    fun getRelayoutParams_recentsTransitionRunning_shouldUpdateCaptionViewIsFalse() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        whenever(mockRecentsTransitionStateListener.isRecentsAnimationActive(task.displayId))
+            .thenReturn(true)
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.shouldUpdateCaptionView)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun shouldShowCaption_fullscreen_statusBarHovered_returnTrue() {
+        val task = createFullscreenTask()
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        insetsState.addInsetsSource(type = statusBars(), visible = true)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { true },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+
+        assertTrue((decoration.captionController as FullscreenHeaderController).shouldShowCaption())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun shouldShowCaption_fullscreen_statusBarNotHovered_returnFalse() {
+        val task = createFullscreenTask()
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        insetsState.addInsetsSource(type = statusBars(), visible = true)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { false },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+
+        assertFalse(
+            (decoration.captionController as FullscreenHeaderController).shouldShowCaption()
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun shouldShowCaption_fullscreen_uninitializedCaptionController_returnsStatusBarHoverState() {
+        val task = createFullscreenTask()
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+
+        // Ensure status bar is NOT visible, so it doesn't fall through to the isStatusBarVisible
+        // check
+        insetsState.addInsetsSource(type = statusBars(), visible = false)
+
+        val decorationWithHoverTrue =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { true },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        assertTrue(
+            (decorationWithHoverTrue.captionController as FullscreenHeaderController)
+                .shouldShowCaption()
+        )
+
+        val decorationWithHoverFalse =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { false },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        assertFalse(
+            (decorationWithHoverFalse.captionController as FullscreenHeaderController)
+                .shouldShowCaption()
+        )
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_DELEGATE_SHOULD_SHOW_CAPTION_TO_CONTROLLER,
+    )
+    fun createCaptionController_fullscreenHeader_initializesWithResolverState() {
+        val task = createFullscreenTask()
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { true },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        // Verify the resulting state of the caption controller reflects the resolver
+        // instead of verifying the exact number of times the resolver is invoked.
+        assertTrue((decoration.captionController as FullscreenHeaderController).shouldShowCaption())
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_SPLITSCREEN_FULLSCREEN_HEADER,
+    )
+    fun getRelayoutParams_splitScreen_returnsFullscreenHeader_onDesktopFirstDisplay() {
+        val task = createSplitScreenTask()
+        whenever(mockSplitScreenController.isTaskInSplitScreen(task.taskId)).thenReturn(true)
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.captionType == CaptionController.CaptionType.FULLSCREEN_HEADER)
+        assertTrue(relayoutParams.asyncViewHost)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    @DisableFlags(Flags.FLAG_ENABLE_SPLITSCREEN_FULLSCREEN_HEADER)
+    fun getRelayoutParams_splitScreen_returnsAppHandle_onDesktopFirstDisplay_flagDisabled() {
+        val task = createSplitScreenTask()
+        whenever(mockSplitScreenController.isTaskInSplitScreen(task.taskId)).thenReturn(true)
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertTrue(relayoutParams.captionType == CaptionController.CaptionType.APP_HANDLE)
+        assertTrue(relayoutParams.asyncViewHost)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun getRelayoutParams_maximizedTask_cornerRadiusIsZero() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val displayLayout = mock<DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.width()).thenReturn(1000)
+        whenever(displayLayout.height()).thenReturn(1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        // Task bounds match stable bounds -> maximized
+        task.configuration.windowConfiguration.bounds.set(stableBounds)
+        task.isResizeable = true
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertEquals(
+            com.android.wm.shell.shared.R.dimen.desktop_windowing_zero_rounded_corner_radius,
+            relayoutParams.cornerRadiusId,
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun getRelayoutParams_freeformTask_cornerRadiusIsDefault() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val displayLayout = mock<com.android.wm.shell.common.DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.width()).thenReturn(1000)
+        whenever(displayLayout.height()).thenReturn(1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        // Task bounds smaller than stable bounds -> not maximized
+        task.configuration.windowConfiguration.bounds.set(100, 100, 900, 900)
+        task.isResizeable = true
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertEquals(
+            com.android.wm.shell.shared.R.dimen.desktop_windowing_freeform_rounded_corner_radius,
+            relayoutParams.cornerRadiusId,
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun createPropertyValuesHolderForAnimation_returnsNotNull() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+
+        // 1. Initial relayout to set a baseline corner radius (freeform -> default radius)
+        decoration.relayout(task, true, Region())
+
+        // 2. Change task to maximized so corner radius becomes zero
+        val displayLayout = mock<com.android.wm.shell.common.DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        task.configuration.windowConfiguration.bounds.set(stableBounds)
+        task.isResizeable = true
+
+        // 3. Relayout with inSyncWithTransition = true.
+        // This should NOT apply the corner radius but update the target value in the animator.
+        decoration.relayout(
+            targetTaskInfo = task,
+            startT = StubTransaction(),
+            finishT = StubTransaction(),
+            applyStartTransactionOnDraw = true,
+            shouldSetTaskVisibilityPositionAndCrop = false,
+            hasGlobalFocus = true,
+            displayExclusionRegion = Region.obtain(),
+            inSyncWithTransition = true,
+            taskSurface = decoration.taskSurface,
+        )
+
+        val holder = decoration.createPropertyValuesHolderForAnimation()
+        assertNotNull(
+            "Animation holder should not be null when corner radius changed and " +
+                "inSyncWithTransition=true",
+            holder,
+        )
+        assertNotNull(holder?.propertyValuesHolder)
+        assertNotNull(holder?.propertyUpdater)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun commitTaskCornerRadius_maximizedBounds_setsZeroRadius() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+        val displayLayout = mock<DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        task.isResizeable = true
+
+        // Task bounds match stable bounds -> maximized -> zero radius
+        decoration.commitTaskCornerRadius(
+            mockTransaction,
+            onlyCommitWhenChanged = true,
+            displayId = task.displayId,
+            taskBounds = stableBounds,
+            cornerRadius = null,
+        )
+
+        verify(mockTransaction).setCornerRadius(any(), eq(0f))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun commitTaskCornerRadius_maximizedNonResizeableBounds_setsFreeformRadius() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+        val displayLayout = mock<DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        task.isResizeable = false
+        val freeformRadius =
+            context.resources
+                .getDimensionPixelSize(
+                    com.android.wm.shell.shared.R.dimen
+                        .desktop_windowing_freeform_rounded_corner_radius
+                )
+                .toFloat()
+
+        // Set corner radius to 0 first to ensure the next commit with freeformRadius will
+        // be a change and thus actually committed to the transaction.
+        decoration.commitTaskCornerRadius(
+            mock<SurfaceControl.Transaction>(),
+            onlyCommitWhenChanged = false,
+            displayId = task.displayId,
+            taskBounds = null,
+            cornerRadius = 0f,
+        )
+
+        val maximizedNonResizeableBounds = Rect(250, 0, 750, 1000)
+        // Task bounds smaller than stable bounds -> default radius
+        decoration.commitTaskCornerRadius(
+            mockTransaction,
+            onlyCommitWhenChanged = true,
+            displayId = task.displayId,
+            taskBounds = maximizedNonResizeableBounds,
+            cornerRadius = null,
+        )
+
+        verify(mockTransaction).setCornerRadius(any(), eq(freeformRadius))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun commitTaskCornerRadius_maximizedBoundsOfAnotherDisplay_setsZeroRadius() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+        val displayLayout = mock<DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        val anotherDisplayId = task.displayId + 1
+        whenever(mockDisplayController.getDisplayLayout(anotherDisplayId)).thenReturn(displayLayout)
+        task.isResizeable = true
+
+        // Task bounds match stable bounds of a different display -> maximized -> zero radius
+        decoration.commitTaskCornerRadius(
+            mockTransaction,
+            onlyCommitWhenChanged = true,
+            displayId = anotherDisplayId,
+            taskBounds = stableBounds,
+            cornerRadius = null,
+        )
+
+        verify(mockTransaction).setCornerRadius(any(), eq(0f))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun commitTaskCornerRadius_freeformBounds_setsDefaultRadius() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+        val displayLayout = mock<DisplayLayout>()
+        val stableBounds = Rect(0, 0, 1000, 1000)
+        whenever(displayLayout.getStableBounds(any())).thenAnswer { invocation ->
+            (invocation.arguments[0] as Rect).set(stableBounds)
+            null
+        }
+        whenever(mockDisplayController.getDisplayLayout(task.displayId)).thenReturn(displayLayout)
+        task.isResizeable = true
+        val freeformRadius =
+            context.resources
+                .getDimensionPixelSize(
+                    com.android.wm.shell.shared.R.dimen
+                        .desktop_windowing_freeform_rounded_corner_radius
+                )
+                .toFloat()
+
+        // Set corner radius to 0 first to ensure the next commit with freeformRadius will
+        // be a change and thus actually committed to the transaction.
+        decoration.commitTaskCornerRadius(
+            mock<SurfaceControl.Transaction>(),
+            onlyCommitWhenChanged = false,
+            displayId = task.displayId,
+            taskBounds = null,
+            cornerRadius = 0f,
+        )
+
+        // Task bounds smaller than stable bounds -> default radius
+        val freeformBounds = Rect(100, 100, 900, 900)
+        decoration.commitTaskCornerRadius(
+            mockTransaction,
+            onlyCommitWhenChanged = true,
+            displayId = task.displayId,
+            taskBounds = freeformBounds,
+            cornerRadius = null,
+        )
+
+        verify(mockTransaction).setCornerRadius(any(), eq(freeformRadius))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    fun commitTaskCornerRadius_nullDisplayIdAndBoundsWithRadius_setsGivenRadius() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        val decoration = setUpWindowDecoration(task)
+        val mockTransaction = mock<SurfaceControl.Transaction>()
+        val customRadius = 15f
+
+        decoration.commitTaskCornerRadius(
+            mockTransaction,
+            onlyCommitWhenChanged = true,
+            displayId = null,
+            taskBounds = null,
+            cornerRadius = customRadius,
+        )
+
+        verify(mockTransaction).setCornerRadius(any(), eq(customRadius))
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_SWIPE_DOWN_TO_SHOW_FULLSCREEN_HEADER,
+    )
+    fun shouldShowCaption_fullscreen_onSwipe_returnsTrueWithTimeout() {
+        val task = createFullscreenTask().apply { isVisible = true }
+        val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
+        val displayAreaInfo = createDesktopFirstDisplayAreaInfo(task.displayId)
+        whenever(mockRootTaskDisplayAreaOrganizer.getDisplayAreaInfo(anyInt()))
+            .thenReturn(displayAreaInfo)
+        insetsState.addInsetsSource(type = statusBars(), visible = true)
+        val decoration =
+            setUpWindowDecoration(
+                task,
+                statusBarHoverResolver = { false },
+                rootTaskDisplayAreaOrganizer = mockRootTaskDisplayAreaOrganizer,
+            )
+        testScope.testScheduler.runCurrent()
+
+        // Initially hidden
+        assertFalse(
+            (decoration.captionController as FullscreenHeaderController).shouldShowCaption()
+        )
+
+        // Swipe from top
+        decoration.onSwipeFromTop()
+        testScope.testScheduler.runCurrent()
+
+        // Visible after swipe
+        assertTrue((decoration.captionController as FullscreenHeaderController).shouldShowCaption())
+
+        // Advance time by the timeout + 50ms buffer
+        testScope.testScheduler.advanceTimeBy(FullscreenHeaderController.AUTO_HIDE_TIMEOUT_MS + 50)
+        testScope.testScheduler.runCurrent()
+        assertFalse(
+            (decoration.captionController as FullscreenHeaderController).shouldShowCaption()
+        )
+    }
+
+    @Test
+    @EnableFlags(com.android.wm.shell.Flags.FLAG_HIDE_APP_HANDLE_IN_SPLIT_PORTRAIT)
+    fun getRelayoutParams_handle_topBottomSplitOnLargeScreen_captionInvisible() {
+        val task = WindowDecorationTestHelper.createAppHeaderTask()
+        task.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+
+        val displayContext = spy(mContext)
+        val displayRes = spy(mContext.resources)
+        val displayConfig = Configuration()
+        displayConfig.smallestScreenWidthDp = 600
+        doReturn(displayConfig).whenever(displayRes).configuration
+        doReturn(displayRes).whenever(displayContext).resources
+        doReturn(mock<WindowManager>())
+            .whenever(displayContext)
+            .getSystemService(WindowManager::class.java)
+        doReturn(displayContext).whenever(displayContext).createConfigurationContext(any())
+        whenever(mockDisplayController.getDisplayContext(task.displayId)).thenReturn(displayContext)
+
+        whenever(mockSplitScreenController.isTaskInSplitScreen(task.taskId)).thenReturn(true)
+        whenever(mockSplitScreenController.isLeftRightSplit).thenReturn(false)
+
+        val decoration = setUpWindowDecoration(task)
+
+        val relayoutParams = decoration.getRelayoutParams(task)
+
+        assertFalse(relayoutParams.isCaptionVisible)
+    }
+
+    private fun setUpWindowDecoration(
+        taskInfo: RunningTaskInfo,
+        statusBarHoverResolver: (Int) -> Boolean = { false },
+        rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer = mock(),
+    ): DefaultWindowDecoration {
+        val wrappedDecoration =
+            WindowDecorationTestHelper.createWindowDecoration(
+                    context = context,
+                    taskInfo = taskInfo,
+                    desktopState = desktopState,
+                    desktopConfig = desktopConfig,
+                    scope = testScope.backgroundScope,
+                    handler = testHandler,
+                    executor = testExecutor,
+                    displayController = mockDisplayController,
+                    desktopUserRepositories = userRepositories,
+                    splitScreenController = mockSplitScreenController,
+                    desktopTasksController = mockDesktopTasksController,
+                    taskOperations = mockTaskOperations,
+                    windowDecorationActions = mockWindowDecorationActions,
+                    captionVisibilityHelper = mockCaptionVisibilityHelper,
+                    windowDecorationExclusionTracker = mockWindowDecorationExclusionTracker,
+                    recentsTransitionStateListener = mockRecentsTransitionStateListener,
+                    statusBarHoverResolver = statusBarHoverResolver,
+                    rootTaskDisplayAreaOrganizer = rootTaskDisplayAreaOrganizer,
+                )
+                .also {
+                    // First pass: Safe relayout to create surface and controller
+                    it.defaultWindowDecoration.relayout(
+                        targetTaskInfo = taskInfo,
+                        startT = StubTransaction(),
+                        finishT = StubTransaction(),
+                        applyStartTransactionOnDraw = false,
+                        shouldSetTaskVisibilityPositionAndCrop = false,
+                        hasGlobalFocus = taskInfo.isFocused,
+                        displayExclusionRegion = Region.obtain(),
+                        inSyncWithTransition = true,
+                        taskSurface = null,
+                    )
+                }
+        return wrappedDecoration.defaultWindowDecoration
+    }
+
+    private fun createDesktopFirstDisplayAreaInfo(displayId: Int): DisplayAreaInfo =
+        DisplayAreaInfo(MockToken().token(), displayId, 0).apply {
+            configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
+        }
+
+    private fun DefaultWindowDecoration.getRelayoutParams(
+        taskInfo: RunningTaskInfo,
+        applyStartTransactionOnDraw: Boolean = false,
+        shouldSetTaskVisibilityPositionAndCrop: Boolean = false,
+        hasGlobalFocus: Boolean = true,
+        displayExclusionRegion: Region = Region.obtain(),
+        shouldExcludeCaptionFromAppBounds: Boolean = false,
+        inSyncWithTransition: Boolean = false,
+    ): WindowDecoration2.RelayoutParams =
+        getRelayoutParams(
+            targetTaskInfo = taskInfo,
+            splitScreenController = mockSplitScreenController,
+            applyStartTransactionOnDraw = applyStartTransactionOnDraw,
+            shouldSetTaskVisibilityPositionAndCrop = shouldSetTaskVisibilityPositionAndCrop,
+            hasGlobalFocus = hasGlobalFocus,
+            displayExclusionRegion = displayExclusionRegion,
+            shouldExcludeCaptionFromAppBounds = shouldExcludeCaptionFromAppBounds,
+            desktopConfig = desktopConfig,
+            inSyncWithTransition = inSyncWithTransition,
+        )
+
+    companion object {
+        private const val DEFAULT_DESK_ID = 0
+    }
+}

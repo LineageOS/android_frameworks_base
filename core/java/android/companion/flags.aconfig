@@ -66,9 +66,9 @@ flag {
 }
 
 flag {
-    name: "enable_task_continuity"
+    name: "task_continuity"
     is_exported: true
-    namespace: "desktop_better_together"
+    namespace: "companion"
     description: "Enable task continuity API"
     bug: "400970610"
 }
@@ -91,6 +91,7 @@ flag {
 
 flag {
     name: "enable_data_sync"
+    is_exported: true
     namespace: "companion"
     description: "Enable data sync APIs"
     bug: "422195296"
@@ -102,4 +103,96 @@ flag {
     namespace: "companion"
     description: "Enable medical profile"
     bug: "414859687"
+}
+
+flag {
+    name: "band_device_profile"
+    is_exported: true
+    namespace: "companion"
+    description: "Introduce a new device profile for band categories"
+    bug: "420665366"
+}
+
+flag {
+    name: "enable_remote_app_access"
+    is_exported: false
+    namespace: "desktop_better_together"
+    description: "Enable the Remote App Access API"
+    bug: "400970610"
+}
+
+flag {
+    name: "universal_clipboard"
+    is_exported: true
+    namespace: "companion"
+    description: "Enable Universal Clipboard feature"
+    bug: "432068758"
+}
+
+flag {
+    name: "association_extra_permission"
+    namespace: "companion"
+    description: "Enables unified association extra permissions"
+    bug: "440175468"
+    is_exported: true
+}
+
+flag {
+    name: "trusted_devices"
+    is_exported: true
+    namespace: "companion"
+    description: "Enable APIs to support trusted devices"
+    bug: "437224522"
+}
+
+flag {
+    name: "expand_app_streaming_role_permissions"
+    is_exported: true
+    namespace: "companion"
+    description: "Enable storage and notification permissions for the APP_STREAMING role."
+    bug: "459812815"
+}
+
+flag {
+    name: "support_ai_agent"
+    namespace: "companion"
+    is_exported: true
+    description: "Add a new field in AssociationRequest to indicate if the device supports AI agent automation."
+    bug: "474639153"
+}
+
+flag {
+    name: "cmd_options"
+    namespace: "companion"
+    description: "Move the rest cmd optional args to options."
+    bug: "478509624"
+}
+
+flag {
+    name: "start_cdm_sync_service"
+    namespace: "wear_frameworks"
+    description: "Start the CrossDeviceSync service in CDM"
+    bug: "485250240"
+}
+
+flag {
+    name: "message_receiver"
+    is_exported: true
+    namespace: "companion"
+    description: "Feature flag for CDM message receiver"
+    bug: "498612509"
+}
+
+flag {
+    name: "forward_compatible_secure_channel"
+    namespace: "companion"
+    description: "Controls if forward compatible secure channel is enabled"
+    bug: "517342954"
+}
+
+flag {
+    name: "use_talisman_attestation"
+    namespace: "companion"
+    description: "Controls whether to use Talisman for attestation"
+    bug: "512736767"
 }

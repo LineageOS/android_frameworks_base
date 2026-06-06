@@ -17,27 +17,6 @@ flag {
 }
 
 flag {
-    name: "enable_report_usb_data_compliance_warning"
-    namespace: "system_sw_usb"
-    description: "Enable reporting USB data compliance warnings from HAL when set"
-    bug: "296119135"
-}
-
-flag {
-    name: "enable_usb_data_signal_staking"
-    namespace: "preload_safety"
-    description: "Enables signal API with staking"
-    bug: "287498482"
-}
-
-flag {
-    name: "enable_usb_sysfs_midi_identification"
-    namespace: "system_sw_usb"
-    description: "Enable identifying midi device using USB sysfs"
-    bug: "333778731"
-}
-
-flag {
     name: "enable_udc_sysfs_usb_state_update"
     namespace: "system_sw_usb"
     description: "Enable usb state update based on udc sysfs"
@@ -52,8 +31,33 @@ flag {
 }
 
 flag {
-    name: "enable_aoa_userspace_implementation"
+    name: "enable_power_profile_reporting"
     namespace: "system_sw_usb"
-    description: "Enables AOA userspace implementation"
-    bug: "407985367"
+    description: "Feature flag to enable power profile info and bc12 type reporting funtionality"
+    bug: "450113925"
+    is_exported: true
+}
+
+flag {
+    name: "enable_usb_dp_upstream_irq"
+    namespace: "system_sw_usb"
+    description: "Feature flag to migrate usbdp library to upstream irq reporting"
+    bug: "396745823"
+}
+
+flag {
+    name: "enable_usbdp_utils_library"
+    namespace: "system_sw_usb"
+    description: "Feature flag to enable use of UsbDpUtils library in USB HALs"
+    bug: "484049535"
+}
+
+flag {
+    name: "mtp_download_io_order_improvement"
+    namespace: "system_sw_usb"
+    description: "Slightly change the order of I/O operations in MtpFfsHandle's sendFile() to improve download throughput."
+    bug: "430242480"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }

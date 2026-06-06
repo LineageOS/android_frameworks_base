@@ -25,6 +25,7 @@ import android.media.tv.TvRecordingInfo;
 import android.media.tv.interactive.AppLinkInfo;
 import android.media.tv.interactive.ITvInteractiveAppClient;
 import android.media.tv.interactive.ITvInteractiveAppManagerCallback;
+import android.media.tv.interactive.OperatorAppServiceInfo;
 import android.media.tv.interactive.TvInteractiveAppServiceInfo;
 import android.media.PlaybackParams;
 import android.net.Uri;
@@ -43,6 +44,8 @@ interface ITvInteractiveAppManager {
     void sendAppLinkCommand(String tiasId, in Bundle command, int userId);
     void startInteractiveApp(in IBinder sessionToken, int userId);
     void stopInteractiveApp(in IBinder sessionToken, int userId);
+    void startInteractiveAppWithHandle(in IBinder sessionToken, int userId, int handle);
+    void stopInteractiveAppWithHandle(in IBinder sessionToken, int userId, int handle);
     void resetInteractiveApp(in IBinder sessionToken, int userId);
     void createBiInteractiveApp(
             in IBinder sessionToken, in Uri biIAppUri, in Bundle params, int userId);
@@ -83,7 +86,7 @@ interface ITvInteractiveAppManager {
     void notifyRecordingScheduled(
             in IBinder sessionToken, in String recordingId, in String requestId, int userId);
     void createSession(in ITvInteractiveAppClient client, in String iAppServiceId, int type,
-            int seq, int userId);
+            int subtype, int seq, int userId);
     void releaseSession(in IBinder sessionToken, int userId);
     void notifyTuned(in IBinder sessionToken, in Uri channelUri, int userId);
     void notifyTrackSelected(in IBinder sessionToken, int type, in String trackId, int userId);
@@ -97,6 +100,7 @@ interface ITvInteractiveAppManager {
     void notifyRecordingStarted(in IBinder sessionToken, in String recordingId, String requestId,
             int userId);
     void notifyRecordingStopped(in IBinder sessionToken, in String recordingId, int userId);
+    void notifyInteractiveAppFocusChanged(in IBinder sessionToken, boolean focusLost, int userId);
     void notifyTvMessage(in IBinder sessionToken, in int type, in Bundle data, int userId);
     void setSurface(in IBinder sessionToken, in Surface surface, int userId);
     void dispatchSurfaceChanged(in IBinder sessionToken, int format, int width, int height,
@@ -107,12 +111,44 @@ interface ITvInteractiveAppManager {
     void notifyAdBufferConsumed(in IBinder sessionToken, in AdBuffer buffer, int userId);
     void sendSelectedTrackInfo(in IBinder sessionToken, in List<TvTrackInfo> tracks,
             int userId);
+    void sendParentalControlApprovalResult(in IBinder sessionToken, int requestId, boolean granted,
+            int userId);
+    void sendVerifyParentalControlPinResult(in IBinder sessionToken, int requestId, int result,
+            int userId);
+    void sendParentalControlPinLength(in IBinder sessionToken, int length, int userId);
+    void sendSetParentalControlPinResult(in IBinder sessionToken, int result, int userId);
 
     void createMediaView(in IBinder sessionToken, in IBinder windowToken, in Rect frame,
             int userId);
     void relayoutMediaView(in IBinder sessionToken, in Rect frame, int userId);
     void removeMediaView(in IBinder sessionToken, int userId);
+    void selectInteractiveAppStreamingTrack(in IBinder sessionToken, int type, in String trackId,
+            int userId);
+
+    void searchOperatorApp(in String iAppServiceId, in OperatorAppServiceInfo opAppInfo, int method,
+            in Bundle extra, int userId);
+    void updateOperatorApp(in String iAppServiceId, in OperatorAppServiceInfo opAppInfo,
+            int method, in Bundle extra, int userId);
+    void installOperatorApp(in String iAppServiceId, in OperatorAppServiceInfo opAppInfo,
+            int userId);
+    void uninstallOperatorApp(in String iAppServiceId, in OperatorAppServiceInfo opAppInfo,
+            int method, in String launchLocation, int userId);
+    void requestOperatorAppPackageStatus(in String iAppServiceId,
+            in OperatorAppServiceInfo opAppInfo, int userId);
+    void cancelOngoingOperatorAppPackageOperation(in String iAppServiceId,
+            in OperatorAppServiceInfo opAppInfo, int userId);
+
+    void requestOperatorAppSupportedStatus(in IBinder sessionToken, int userId);
+    void startOperatorApp(in IBinder sessionToken, in OperatorAppServiceInfo opAppInfo,
+            in String startupLocation, in String launchLocation, in Bundle extra, int userId);
+    void stopOperatorApp(in IBinder sessionToken, in OperatorAppServiceInfo opAppInfo, int userId);
+    void switchOperatorAppState(in IBinder sessionToken, in OperatorAppServiceInfo opAppInfo,
+            int state, int userId);
 
     void registerCallback(in ITvInteractiveAppManagerCallback callback, int userId);
     void unregisterCallback(in ITvInteractiveAppManagerCallback callback, int userId);
+
+    void requestWebServiceClients(in IBinder sessionToken, int userId);
+    void updateWebServiceClientState(in IBinder sessionToken, int handle, int state, int userId);
+    void removeWebServiceClient(in IBinder sessionToken, int handle, int userId);
 }

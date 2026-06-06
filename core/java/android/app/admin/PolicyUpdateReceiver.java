@@ -17,6 +17,7 @@
 package android.app.admin;
 
 import android.annotation.BroadcastBehavior;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
 import android.annotation.TestApi;
@@ -120,16 +121,12 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
 
     /**
      * String extra containing the policy identifier.
-     *
-     * @hide
      */
     @TestApi
     public static final String EXTRA_POLICY_KEY = "android.app.admin.extra.POLICY_KEY";
 
     /**
      * Bundle extra containing additional information related to a policy.
-     *
-     * @hide
      */
     @TestApi
     public static final String EXTRA_POLICY_BUNDLE_KEY =
@@ -137,8 +134,6 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
 
     /**
      * Int extra containing the {@link PolicyUpdateResult} code.
-     *
-     * @hide
      */
     @TestApi
     public static final String EXTRA_POLICY_UPDATE_RESULT_KEY =
@@ -146,8 +141,6 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
 
     /**
      * Int extra containing the target user this policy update applies to.
-     *
-     * @hide
      */
     @TestApi
     public static final String EXTRA_POLICY_TARGET_USER_ID =
@@ -156,9 +149,8 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
     /**
      * Intercept standard policy update broadcasts. Implementations should not override this
      * method and rely on the callbacks instead.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public final void onReceive(Context context, Intent intent) {
         Objects.requireNonNull(intent.getAction());
@@ -191,9 +183,7 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     static String getPolicyKey(Intent intent) {
         if (!intent.hasExtra(EXTRA_POLICY_KEY)) {
             throw new IllegalArgumentException("PolicyKey has to be provided.");
@@ -201,18 +191,14 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
         return intent.getStringExtra(EXTRA_POLICY_KEY);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     static Bundle getPolicyExtraBundle(Intent intent) {
         Bundle bundle = intent.getBundleExtra(EXTRA_POLICY_BUNDLE_KEY);
         return bundle == null ? new Bundle() : bundle;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     static PolicyUpdateResult getPolicyChangedReason(Intent intent) {
         if (!intent.hasExtra(EXTRA_POLICY_UPDATE_RESULT_KEY)) {
@@ -223,9 +209,7 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
         return new PolicyUpdateResult(reasonCode);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     static TargetUser getTargetUser(Intent intent) {
         if (!intent.hasExtra(EXTRA_POLICY_TARGET_USER_ID)) {
@@ -236,9 +220,7 @@ public abstract class PolicyUpdateReceiver extends BroadcastReceiver {
         return new TargetUser(targetUserId);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private boolean shouldPropagatePolicy(String policyKey) {
         return !MEMORY_TAGGING_POLICY.equals(policyKey) || Flags.setMtePolicyCoexistence();
     }

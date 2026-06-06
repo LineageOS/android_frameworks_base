@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -647,7 +648,7 @@ public final class MediaExtractor {
      */
     public static final int SEEK_TO_CLOSEST_SYNC        = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({
         SEEK_TO_PREVIOUS_SYNC,
         SEEK_TO_NEXT_SYNC,
@@ -726,7 +727,7 @@ public final class MediaExtractor {
      */
     public static final int SAMPLE_FLAG_PARTIAL_FRAME = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(
         flag = true,
         value = {

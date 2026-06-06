@@ -27,7 +27,7 @@ import javax.inject.Inject
 
 private const val TAG = "systemui.shadewindow"
 
-class ShadeWindowLogger @Inject constructor(@ShadeWindowLog private val buffer: LogBuffer) :
+class ShadeWindowLogger @Inject constructor(@param:ShadeWindowLog private val buffer: LogBuffer) :
     ConstantStringsLogger by ConstantStringsLoggerImpl(buffer, TAG) {
 
     fun logNewState(state: Any) {
@@ -62,6 +62,7 @@ class ShadeWindowLogger @Inject constructor(@ShadeWindowLog private val buffer: 
         scrimsVisibilityNotTransparent: Boolean,
         launchingActivityFromNotification: Boolean,
         forceHideAfterActivityLaunch: Boolean,
+        isAnimatingGoneToAod: Boolean,
     ) {
         buffer.log(
             TAG,
@@ -77,6 +78,7 @@ class ShadeWindowLogger @Inject constructor(@ShadeWindowLog private val buffer: 
                 long1 = if (scrimsVisibilityNotTransparent) 1L else 0L
                 long2 = if (launchingActivityFromNotification) 1L else 0L
                 double1 = if (forceHideAfterActivityLaunch) 1.0 else 0.0
+                bool5 = isAnimatingGoneToAod
             },
             {
                 "Setting isExpanded to $str1: forceWindowCollapsed $bool1, " +
@@ -84,8 +86,9 @@ class ShadeWindowLogger @Inject constructor(@ShadeWindowLog private val buffer: 
                     "keyguardFadingAway $bool4, bouncerShowing ${int1 == 1}, " +
                     "headsUpNotificationShowing ${int2 == 1}, " +
                     "scrimsVisibilityNotTransparent ${long1 == 1L}, " +
-                    "launchingActivityFromNotification $${long2 == 1L}, " +
-                    "forceHideAfterActivityLaunch $${double1 == 1.0}"
+                    "launchingActivityFromNotification ${long2 == 1L}, " +
+                    "forceHideAfterActivityLaunch ${double1 == 1.0}, " +
+                    "isAnimatingGoneToAod $bool5"
             },
         )
     }
@@ -117,6 +120,18 @@ class ShadeWindowLogger @Inject constructor(@ShadeWindowLog private val buffer: 
                 int2 = newWidth
             },
             { "Config changed. SceneWindowRootView width updating from $int1 to $int2." },
+        )
+    }
+
+    fun logSetLaunchingActivity(isLaunching: Boolean, logMessage: String) {
+        buffer.log(
+            TAG,
+            DEBUG,
+            {
+                bool1 = isLaunching
+                str1 = logMessage
+            },
+            { "setIsLaunchingActivity($bool1): $str1" },
         )
     }
 }

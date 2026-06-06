@@ -35,7 +35,6 @@ import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE;
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_FULLSCREEN_OVERRIDE;
 import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE;
-import static android.window.DesktopExperienceFlags.LIMIT_SYSTEM_FULLSCREEN_OVERRIDE_TO_DEFAULT_DISPLAY;
 
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_ATM;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLASS_NAME;
@@ -46,6 +45,7 @@ import static com.android.server.wm.AppCompatUtils.isDisplayIgnoreActivitySizeRe
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.content.pm.ActivityInfo;
 import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -54,8 +54,8 @@ import android.graphics.Rect;
 import android.os.RemoteException;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
+import android.view.WindowManager;
 
-import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.wm.utils.OptPropFactory;
 
@@ -100,7 +100,8 @@ class AppCompatAspectRatioOverrides {
         mUserAspectRatioState = new UserAspectRatioState();
         mAppCompatReachabilityOverrides = appCompatReachabilityOverrides;
         mAllowMinAspectRatioOverrideOptProp = optPropBuilder.create(
-                PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE);
+                PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE,
+                this::isMinAspectRatioOverrideEnabled);
         mAllowUserAspectRatioOverrideOptProp = optPropBuilder.create(
                 PROPERTY_COMPAT_ALLOW_USER_ASPECT_RATIO_OVERRIDE,
                 mAppCompatConfiguration::isUserAppAspectRatioSettingsEnabled);
@@ -109,6 +110,69 @@ class AppCompatAspectRatioOverrides {
                 mAppCompatConfiguration::isUserAppAspectRatioFullscreenEnabled);
         mAllowOrientationOverrideOptProp = optPropBuilder.create(
                 PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE);
+    }
+
+    private boolean isMinAspectRatioOverrideEnabled() {
+        return isMinAspectRatioOnlyForScreenSizeEnabled()
+                && isMinAspectRatioOnlyForOrientationMismatchEnabled();
+    }
+
+    private boolean isMinAspectRatioOnlyForScreenSizeEnabled() {
+        // If neither the override for large screens nor the override for small screens is enabled,
+        // we can apply the min aspect ratio treatment.
+        final boolean isLargeScreenOnly = isChangeEnabled(mActivityRecord,
+                ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN);
+        final boolean isSmallScreenOnly = isChangeEnabled(mActivityRecord,
+                ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_SMALL_SCREEN);
+
+        if (!isLargeScreenOnly && !isSmallScreenOnly) {
+            return true;
+        }
+
+        final Task task = mActivityRecord.getTask();
+        if (task == null) {
+            return true;
+        }
+
+        final boolean isLargeScreen = task.getConfiguration().smallestScreenWidthDp
+                >= WindowManager.LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP;
+
+        // If MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN is enabled, we apply the treatment only on
+        // large screens.
+        if (isLargeScreenOnly && !isLargeScreen) {
+            return false;
+        }
+
+        // If MIN_ASPECT_RATIO_ONLY_FOR_SMALL_SCREEN is enabled, we apply the treatment only on
+        // small screens.
+        if (isSmallScreenOnly && isLargeScreen) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private boolean isMinAspectRatioOnlyForOrientationMismatchEnabled() {
+        if (!isChangeEnabled(mActivityRecord,
+                ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_FOR_ORIENTATION_MISMATCH)) {
+            return true;
+        }
+
+        final Task task = mActivityRecord.getTask();
+        if (task == null) {
+            return true;
+        }
+
+        final int activityOrientation = mActivityRecord.getRequestedConfigurationOrientation(
+                true /* forDisplay */);
+        final int parentOrientation = task.getConfiguration().orientation;
+
+        // If the activity doesn't request a specific orientation, it's not a mismatch.
+        if (activityOrientation == Configuration.ORIENTATION_UNDEFINED) {
+            return false;
+        }
+
+        return activityOrientation != parentOrientation;
     }
 
     /**
@@ -174,32 +238,43 @@ class AppCompatAspectRatioOverrides {
     }
 
     boolean isSystemOverrideToFullscreenEnabled(@Nullable DisplayContent dc) {
+        if (dc == null || !dc.isLargeScreen()) {
+            // According to the definition of OVERRIDE_ANY_ORIENTATION_TO_USER, it only applies
+            // on large screen devices.
+            return false;
+        }
         if (mIsSystemFullscreenOverrideEnabled != null) {
             return mIsSystemFullscreenOverrideEnabled;
         }
-        final int aspectRatio = getUserMinAspectRatioOverrideCode();
-        final boolean baseOverride =
-                isChangeEnabled(mActivityRecord, OVERRIDE_ANY_ORIENTATION_TO_USER)
-                        && !mAllowOrientationOverrideOptProp.isFalse()
-                        && (aspectRatio == USER_MIN_ASPECT_RATIO_UNSET
-                            || aspectRatio == USER_MIN_ASPECT_RATIO_FULLSCREEN);
+        final boolean baseOverride = isSystemFullscreenOverrideEnabled();
+        // If attached to display, cache full-screen override to maintain consistent
+        // override behaviour when activity is moved between displays.
+        // Only apply full-screen override if activity was started in default display.
+        mIsSystemFullscreenOverrideEnabled = baseOverride && dc.getDisplayId() == DEFAULT_DISPLAY;
+        return mIsSystemFullscreenOverrideEnabled;
 
-        if (dc != null
-                && LIMIT_SYSTEM_FULLSCREEN_OVERRIDE_TO_DEFAULT_DISPLAY.isTrue()) {
-            // If attached to display, cache full-screen override to maintain consistent
-            // override behaviour when activity is moved between displays.
-            // Only apply full-screen override if activity was started in default display.
-            mIsSystemFullscreenOverrideEnabled = baseOverride
-                    && dc.getDisplayId() == DEFAULT_DISPLAY;
-            return mIsSystemFullscreenOverrideEnabled;
+    }
+
+    private boolean isSystemFullscreenOverrideEnabled() {
+        if (!isChangeEnabled(mActivityRecord, OVERRIDE_ANY_ORIENTATION_TO_USER)) {
+            return false;
         }
-
-        return baseOverride;
+        if (mActivityRecord.mAppCompatController.getResizeOverrides()
+                .allowRestrictedResizability()) {
+            // The app declares PROPERTY_COMPAT_ALLOW_RESIZEABLE_ACTIVITY_OVERRIDES=true;
+            return false;
+        }
+        if (mAllowOrientationOverrideOptProp.isFalse()) {
+            // The app declares PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE=false.
+            return false;
+        }
+        final int userAspectRatio = getUserMinAspectRatioOverrideCode();
+        return userAspectRatio == USER_MIN_ASPECT_RATIO_UNSET
+                || userAspectRatio == USER_MIN_ASPECT_RATIO_FULLSCREEN;
     }
 
     boolean hasSystemFullscreenOverrideCache() {
-        return mIsSystemFullscreenOverrideEnabled == null
-                && LIMIT_SYSTEM_FULLSCREEN_OVERRIDE_TO_DEFAULT_DISPLAY.isTrue();
+        return mIsSystemFullscreenOverrideEnabled == null;
     }
 
     boolean resetSystemFullscreenOverrideCache() {
@@ -269,20 +344,8 @@ class AppCompatAspectRatioOverrides {
         if (displayArea == null) {
             return getDefaultMinAspectRatioForUnresizableApps();
         }
-        int dividerWindowWidth =
-                getResources().getDimensionPixelSize(R.dimen.docked_stack_divider_thickness);
-        int dividerInsets =
-                getResources().getDimensionPixelSize(R.dimen.docked_stack_divider_insets);
-        int dividerSize = dividerWindowWidth - dividerInsets * 2;
-        final Rect bounds = new Rect(displayArea.getWindowConfiguration().getAppBounds());
-        if (bounds.width() >= bounds.height()) {
-            bounds.inset(/* dx */ dividerSize / 2, /* dy */ 0);
-            bounds.right = bounds.centerX();
-        } else {
-            bounds.inset(/* dx */ 0, /* dy */ dividerSize / 2);
-            bounds.bottom = bounds.centerY();
-        }
-        return AppCompatUtils.computeAspectRatio(bounds);
+        return AppCompatUtils.computeSplitScreenAspectRatio(displayArea,
+                mActivityRecord.mWmService.mContext);
     }
 
     float getFixedOrientationLetterboxAspectRatio(@NonNull Configuration parentConfiguration) {

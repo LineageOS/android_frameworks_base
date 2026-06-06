@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import dalvik.annotation.optimization.CriticalNative;
@@ -840,9 +841,10 @@ public class Matrix {
     }
 
     /**
-     *  @hide For access by android.graphics.pdf but must not be accessed outside the module.
+     * For access by android.graphics.pdf but must not be accessed outside the module.
      *  FIXME: PdfRenderer accesses it, but the plan is to leave it out of the module.
      */
+    @Hide
     public final long ni() {
         return native_instance;
     }

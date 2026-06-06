@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -44,12 +45,14 @@ import java.util.List;
 @android.ravenwood.annotation.RavenwoodKeepPartialClass
 @android.ravenwood.annotation.RavenwoodKeepStaticInitializer
 public class TimeUtils {
-    /** @hide */ public TimeUtils() {}
-    /** {@hide} */
+
+    @Hide public TimeUtils() {}
+
+    @Hide
     private static final SimpleDateFormat sLoggingFormat =
             new SimpleDateFormat("yyyy-MM-dd HH:mm:ss");
 
-    /** @hide */
+    @Hide
     public static final SimpleDateFormat sDumpDateFormat =
             new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
 
@@ -73,11 +76,10 @@ public class TimeUtils {
      * system clock on a device is currently set correctly. The fixed value should be updated
      * occasionally, but it doesn't have to be very often as effective time zones for a country
      * don't change very often.
-     *
-     * @hide
      */
+    @Hide
     public static final Instant MIN_USE_DATE_OF_TIMEZONE =
-            Instant.ofEpochMilli(1546300800000L); // 1/1/2019 00:00 UTC
+            Instant.ofEpochMilli(1711846800000L); // 31 Mar 2024 01:00 UTC
 
     /**
      * Tries to return a time zone that would have had the specified offset
@@ -168,14 +170,17 @@ public class TimeUtils {
         return ZoneInfoDb.getInstance().getVersion();
     }
 
-    /** @hide Field length that can hold 999 days of time */
+    /**
+     * Field length that can hold 999 days of time
+     */
+    @Hide
     public static final int HUNDRED_DAY_FIELD_LEN = 19;
 
     private static final int SECONDS_PER_MINUTE = 60;
     private static final int SECONDS_PER_HOUR = 60 * 60;
     private static final int SECONDS_PER_DAY = 24 * 60 * 60;
 
-    /** @hide */
+    @Hide
     public static final long NANOS_PER_MS = 1000000;
 
     private static final Object sFormatSync = new Object();
@@ -318,7 +323,10 @@ public class TimeUtils {
         return pos + 1;
     }
 
-    /** @hide Just for debugging; not internationalized. */
+    /**
+     * Just for debugging; not internationalized.
+     */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static void formatDuration(long duration, StringBuilder builder) {
         synchronized (sFormatSync) {
@@ -327,7 +335,10 @@ public class TimeUtils {
         }
     }
 
-    /** @hide Just for debugging; not internationalized. */
+    /**
+     * Just for debugging; not internationalized.
+     */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static void formatDuration(long duration, StringBuilder builder, int fieldLen) {
         synchronized (sFormatSync) {
@@ -336,7 +347,10 @@ public class TimeUtils {
         }
     }
 
-    /** @hide Just for debugging; not internationalized. */
+    /**
+     * Just for debugging; not internationalized.
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     @android.ravenwood.annotation.RavenwoodKeep
     public static void formatDuration(long duration, PrintWriter pw, int fieldLen) {
@@ -346,7 +360,9 @@ public class TimeUtils {
         }
     }
 
-    /** @hide Just for debugging; not internationalized. */
+    /**
+     * Just for debugging; not internationalized.
+     */
     @TestApi
     @android.ravenwood.annotation.RavenwoodKeep
     public static String formatDuration(long duration) {
@@ -356,14 +372,20 @@ public class TimeUtils {
         }
     }
 
-    /** @hide Just for debugging; not internationalized. */
+    /**
+     * Just for debugging; not internationalized.
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     @android.ravenwood.annotation.RavenwoodKeep
     public static void formatDuration(long duration, PrintWriter pw) {
         formatDuration(duration, pw, 0);
     }
 
-    /** @hide Just for debugging; not internationalized. */
+    /**
+     * Just for debugging; not internationalized.
+     */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static void formatDuration(long time, long now, StringBuilder sb) {
         if (time == 0) {
@@ -373,7 +395,10 @@ public class TimeUtils {
         formatDuration(time-now, sb, 0);
     }
 
-    /** @hide Just for debugging; not internationalized. */
+    /**
+     * Just for debugging; not internationalized.
+     */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static void formatDuration(long time, long now, PrintWriter pw) {
         if (time == 0) {
@@ -383,19 +408,28 @@ public class TimeUtils {
         formatDuration(time-now, pw, 0);
     }
 
-    /** @hide Just for debugging; not internationalized. */
+    /**
+     * Just for debugging; not internationalized.
+     */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static String formatUptime(long time) {
         return formatTime(time, SystemClock.uptimeMillis());
     }
 
-    /** @hide Just for debugging; not internationalized. */
+    /**
+     * Just for debugging; not internationalized.
+     */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static String formatRealtime(long time) {
         return formatTime(time, SystemClock.elapsedRealtime());
     }
 
-    /** @hide Just for debugging; not internationalized. */
+    /**
+     * Just for debugging; not internationalized.
+     */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static String formatTime(long time, long referenceTime) {
         long diff = time - referenceTime;
@@ -414,8 +448,8 @@ public class TimeUtils {
      *
      * @param millis since the epoch (1/1/1970)
      * @return String representation of the time.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @android.ravenwood.annotation.RavenwoodKeep
     public static String logTimeOfDay(long millis) {
@@ -428,7 +462,7 @@ public class TimeUtils {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static String formatForLogging(long millis) {
         if (millis <= 0) {
@@ -440,9 +474,8 @@ public class TimeUtils {
 
     /**
      * Dump a currentTimeMillis style timestamp for dumpsys.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static void dumpTime(PrintWriter pw, long time) {
         pw.print(sDumpDateFormat.format(new Date(time)));
@@ -472,9 +505,8 @@ public class TimeUtils {
 
     /**
      * Dump a currentTimeMillis style timestamp for dumpsys, with the delta time from now.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static void dumpTimeWithDelta(PrintWriter pw, long time, long now) {
         pw.print(sDumpDateFormat.format(new Date(time)));

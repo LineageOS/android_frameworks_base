@@ -41,8 +41,6 @@ import java.util.concurrent.Executor;
  * `disabled_provider_2`" to navigate the user to Settings
  * ({@link android.provider.Settings#ACTION_CREDENTIAL_PROVIDER}) to enable these
  * disabled providers.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

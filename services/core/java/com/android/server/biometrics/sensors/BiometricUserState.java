@@ -16,6 +16,7 @@
 
 package com.android.server.biometrics.sensors;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.hardware.biometrics.BiometricAuthenticator;
@@ -44,8 +45,8 @@ import java.util.List;
 
 /**
  * Abstract base class for managing biometrics per user across device reboots.
- * @hide
  */
+@Hide
 public abstract class BiometricUserState<T extends BiometricAuthenticator.Identifier> {
     private static final String TAG = "UserState";
 

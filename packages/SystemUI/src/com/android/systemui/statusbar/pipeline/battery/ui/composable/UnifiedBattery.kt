@@ -54,6 +54,7 @@ import androidx.compose.ui.util.fastFirstOrNull
 import com.android.systemui.common.ui.compose.load
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
+import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryColors
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryFrame
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
@@ -148,10 +149,10 @@ fun BatteryCanvas(
 // Experimentally-determined value
 private const val INTER_GLYPH_PADDING_PX = 0.8f
 
-/** Calculate the right-edge of the clip for the fill-rect, based on a level of [0-100] */
+/** Calculate the right-edge of the clip for the fill-rect, based on a level of [0-BATTERY_FULL] */
 private fun Int.scaledLevel(): Float {
     val endSide = BatteryFrame.innerWidth
-    return ceil((toFloat() / 100f) * endSide)
+    return ceil((toFloat() / BATTERY_FULL) * endSide)
 }
 
 /**

@@ -13,13 +13,51 @@
   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   See the License for the specific language governing permissions and
   limitations under the License.
-  -->
+-->
 
 <ripple
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:color="?android:attr/colorControlHighlight">
 
-  <item android:id="@android:id/background">
+  <item android:id="@android:id/background"
+        android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">
+    <com.google.android.material.focus.FocusRingDrawable
+        app:focusRingsRadius="@dimen/settingslib_expressive_radius_full">
+      <layer-list
+          android:paddingMode="stack"
+          android:paddingStart="0dp"
+          android:paddingEnd="@dimen/settingslib_expressive_space_small4">
+        <item>
+          <shape>
+            <corners android:radius="@dimen/settingslib_expressive_radius_full"/>
+            <solid android:color="@color/settingslib_expressive_color_button_tonal_container"/>
+            <size android:height="@dimen/settingslib_expressive_space_medium3"/>
+          </shape>
+        </item>
+
+        <item
+            android:gravity="center|end"
+            android:width="@dimen/settingslib_expressive_space_small4"
+            android:height="@dimen/settingslib_expressive_space_small4"
+            android:end="@dimen/settingslib_expressive_space_small1">
+          <vector
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24"
+              android:tint="@color/settingslib_expressive_color_button_tonal_text_icon">
+            <path
+                android:fillColor="@android:color/white"
+                android:pathData="M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6 -1.41,-1.41z"/>
+          </vector>
+        </item>
+      </layer-list>
+    </com.google.android.material.focus.FocusRingDrawable>
+  </item>
+
+  <item android:id="@android:id/background"
+        android:featureFlag="!com.android.settingslib.flags.enable_focus_rings_read_only">
     <layer-list
         android:paddingMode="stack"
         android:paddingStart="0dp"
@@ -27,7 +65,7 @@
       <item>
         <shape>
           <corners android:radius="@dimen/settingslib_expressive_radius_full"/>
-          <solid android:color="@color/settingslib_materialColorSecondaryContainer"/>
+          <solid android:color="@color/settingslib_expressive_color_button_tonal_container"/>
           <size android:height="@dimen/settingslib_expressive_space_medium3"/>
         </shape>
       </item>
@@ -42,7 +80,7 @@
             android:height="24dp"
             android:viewportWidth="24"
             android:viewportHeight="24"
-            android:tint="@color/settingslib_materialColorOnSecondaryContainer">
+            android:tint="@color/settingslib_expressive_color_button_tonal_text_icon">
           <path
               android:fillColor="@android:color/white"
               android:pathData="M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6 -1.41,-1.41z"/>

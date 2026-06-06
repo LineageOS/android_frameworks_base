@@ -19,6 +19,8 @@ package com.android.server.wm;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
+import static android.os.UserHandle.USER_SYSTEM;
+import static android.view.Display.TYPE_OVERLAY;
 import static android.view.Display.TYPE_VIRTUAL;
 import static android.view.WindowManager.DISPLAY_IME_POLICY_LOCAL;
 
@@ -35,6 +37,7 @@ import static org.testng.Assert.assertFalse;
 import android.annotation.Nullable;
 import android.app.backup.BackupManager;
 import android.platform.test.annotations.Presubmit;
+import android.util.AtomicFile;
 import android.util.Xml;
 import android.view.Display;
 import android.view.DisplayAddress;
@@ -149,7 +152,8 @@ public class DisplayWindowSettingsProviderTests extends WindowTestsBase {
 
     @Test
     public void testReadingDisplaySettingsFromStorage_UsePortAsId() {
-        mPrimaryDisplayInfo.address = DisplayAddress.fromPortAndModel(DISPLAY_PORT, DISPLAY_MODEL);
+        mPrimaryDisplayInfo.address = DisplayAddress.fromPhysicalDisplayId(
+            DISPLAY_MODEL, DISPLAY_PORT);
 
         final String displayIdentifier = "port:" + DISPLAY_PORT;
         prepareOverrideDisplaySettings(displayIdentifier, true /* usePortAsId */);
@@ -163,7 +167,7 @@ public class DisplayWindowSettingsProviderTests extends WindowTestsBase {
     public void testReadingDisplaySettingsFromStorage_UsePortAsId_IncorrectAddress() {
         prepareOverrideDisplaySettings(mPrimaryDisplayIdentifier, true /* usePortAsId */);
 
-        mPrimaryDisplayInfo.address = DisplayAddress.fromPhysicalDisplayId(123456);
+        mPrimaryDisplayInfo.address = DisplayAddress.fromPhysicalDisplayId(123456, 0);
 
         // Verify that the entry is not matched and default settings are returned instead.
         final SettingsEntry expectedSettings = new SettingsEntry();
@@ -204,6 +208,26 @@ public class DisplayWindowSettingsProviderTests extends WindowTestsBase {
         final SettingsEntry expectedSettings = new SettingsEntry();
         expectedSettings.mWindowingMode = WINDOWING_MODE_PINNED;
         assertExpectedSettings(provider, mSecondaryDisplay, expectedSettings);
+    }
+
+    @Test
+    public void testMergeOverrideSettings() throws Exception {
+        final String displayIdentifier = mSecondaryDisplayIdentifier;
+        prepareOverrideDisplaySettings(displayIdentifier);
+
+        final DisplayWindowSettingsXmlHelper.FileData payloadData =
+                new DisplayWindowSettingsXmlHelper.FileData();
+        final SettingsEntry payloadEntry = new SettingsEntry();
+        payloadEntry.mWindowingMode = WINDOWING_MODE_FULLSCREEN;
+        payloadEntry.mShouldShowSystemDecors = true;
+        payloadData.mSettings.put(displayIdentifier, payloadEntry);
+
+        mProvider.mergeOverrideSettings(mOverrideSettingsStorage, payloadData);
+
+        final SettingsEntry expectedSettings = new SettingsEntry();
+        expectedSettings.mWindowingMode = WINDOWING_MODE_PINNED;
+        expectedSettings.mShouldShowSystemDecors = null;
+        assertExpectedSettings(mProvider, mSecondaryDisplay, expectedSettings);
     }
 
     @Test
@@ -255,7 +279,17 @@ public class DisplayWindowSettingsProviderTests extends WindowTestsBase {
     public void testDoNotWriteVirtualDisplaySettingsToStorage() throws Exception {
         final DisplayInfo secondaryDisplayInfo = mSecondaryDisplay.getDisplayInfo();
         secondaryDisplayInfo.type = TYPE_VIRTUAL;
+        verifyDoNotWriteDisplaySettingsToStorage(secondaryDisplayInfo);
+    }
 
+    @Test
+    public void testDoNotWriteOverlayDisplaySettingsToStorage() throws Exception {
+        final DisplayInfo secondaryDisplayInfo = mSecondaryDisplay.getDisplayInfo();
+        secondaryDisplayInfo.type = TYPE_OVERLAY;
+        verifyDoNotWriteDisplaySettingsToStorage(secondaryDisplayInfo);
+    }
+
+    private void verifyDoNotWriteDisplaySettingsToStorage(DisplayInfo secondaryDisplayInfo) {
         // No write to storage on virtual display change.
         updateOverrideSettings(mProvider, secondaryDisplayInfo, virtualSettings -> {
             virtualSettings.mShouldShowSystemDecors = true;
@@ -271,7 +305,8 @@ public class DisplayWindowSettingsProviderTests extends WindowTestsBase {
 
         // Store config to use port as identifier.
         final DisplayInfo secondaryDisplayInfo = mSecondaryDisplay.getDisplayInfo();
-        secondaryDisplayInfo.address = DisplayAddress.fromPortAndModel(DISPLAY_PORT, DISPLAY_MODEL);
+        secondaryDisplayInfo.address = DisplayAddress.fromPhysicalDisplayId(
+            DISPLAY_MODEL, DISPLAY_PORT);
 
         // Write some settings to storage.
         final DisplayWindowSettingsProvider provider = readDisplayWindowSettingsFromStorage();
@@ -316,10 +351,20 @@ public class DisplayWindowSettingsProviderTests extends WindowTestsBase {
 
     @Test
     public void testCleanUpVirtualDisplaySettingsOnDisplayRemoved() {
-        final int initialSize = 0;
         final DisplayInfo secondaryDisplayInfo = mSecondaryDisplay.getDisplayInfo();
         secondaryDisplayInfo.type = TYPE_VIRTUAL;
+        verifyCleanUpDisplaySettingsOnDisplayRemoved(secondaryDisplayInfo);
+    }
 
+    @Test
+    public void testCleanUpOverlayDisplaySettingsOnDisplayRemoved() {
+        final DisplayInfo secondaryDisplayInfo = mSecondaryDisplay.getDisplayInfo();
+        secondaryDisplayInfo.type = TYPE_OVERLAY;
+        verifyCleanUpDisplaySettingsOnDisplayRemoved(secondaryDisplayInfo);
+    }
+
+    private void verifyCleanUpDisplaySettingsOnDisplayRemoved(DisplayInfo secondaryDisplayInfo) {
+        final int initialSize = 0;
         updateOverrideSettings(mProvider, secondaryDisplayInfo, overrideSettings -> {
             // Size + 1 when query for a new display.
             assertEquals(initialSize + 1, mProvider.getOverrideSettingsSize());
@@ -377,6 +422,21 @@ public class DisplayWindowSettingsProviderTests extends WindowTestsBase {
 
         assertEquals("Settings should be created even with a null display name.", 123,
                 mProvider.getSettings(displayInfoWithNullName).mForcedDensity);
+    }
+
+    @Test
+    public void testGetOverrideSettingsFileForUser_systemUser_underSystemDataDirectory() {
+        final File expected = new File("/data/system/display_settings.xml");
+        final AtomicFile actual =
+                DisplayWindowSettingsProvider.getOverrideSettingsFileForUser(USER_SYSTEM);
+        assertEquals(expected, actual.getBaseFile());
+    }
+
+    @Test
+    public void testGetOverrideSettingsFileForUser_nonSystemUser_underSystemDeDirectory() {
+        final File expected = new File("/data/system_de/10/display_settings.xml");
+        final AtomicFile actual = DisplayWindowSettingsProvider.getOverrideSettingsFileForUser(10);
+        assertEquals(expected, actual.getBaseFile());
     }
 
     /** Helper method to create a DisplayInfo object with specific identifiers. */

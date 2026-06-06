@@ -18,6 +18,7 @@ package android.accounts;
 
 import static android.app.admin.DevicePolicyResources.Strings.Core.CANT_ADD_ACCOUNT_MESSAGE;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.app.admin.DevicePolicyManager;
 import android.os.Bundle;
@@ -27,9 +28,9 @@ import android.widget.TextView;
 import com.android.internal.R;
 
 /**
- * @hide
  * Just shows an error message about the account restrictions for the limited user.
  */
+@Hide
 public class CantAddAccountActivity extends Activity {
     public static final String EXTRA_ERROR_CODE = "android.accounts.extra.ERROR_CODE";
 

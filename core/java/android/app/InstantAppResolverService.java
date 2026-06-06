@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,16 +46,16 @@ import java.util.List;
 
 /**
  * Base class for implementing the resolver service.
- * @hide
  */
 @SystemApi
 public abstract class InstantAppResolverService extends Service {
     private static final boolean DEBUG_INSTANT = Build.IS_DEBUGGABLE;
     private static final String TAG = "PackageManager";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_RESOLVE_INFO = "android.app.extra.RESOLVE_INFO";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_SEQUENCE = "android.app.extra.SEQUENCE";
     Handler mHandler;
 
@@ -177,7 +178,7 @@ public abstract class InstantAppResolverService extends Service {
      * @see InstantAppResolveInfo
      *
      * @deprecated Should implement {@link #onGetInstantAppResolveInfo(InstantAppRequestInfo,
-     *             InstantAppResolutionCallback
+     *             InstantAppResolutionCallback)}
      */
     @Deprecated
     public void onGetInstantAppResolveInfo(@NonNull Intent sanitizedIntent,
@@ -302,7 +303,7 @@ public abstract class InstantAppResolverService extends Service {
         private final IRemoteCallback mCallback;
         private final int mSequence;
 
-        /** @hide **/
+        @Hide
         @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
         public InstantAppResolutionCallback(int sequence, IRemoteCallback callback) {
             mCallback = callback;

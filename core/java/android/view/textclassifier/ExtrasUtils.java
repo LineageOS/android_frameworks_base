@@ -16,6 +16,7 @@
 
 package android.view.textclassifier;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.RemoteAction;
 import android.content.Intent;
@@ -25,8 +26,8 @@ import java.util.ArrayList;
 
 /**
  * Utility class for inserting and retrieving data in TextClassifier request/response extras.
- * @hide
  */
+@Hide
 // TODO: Make this a TestApi for CTS testing.
 public final class ExtrasUtils {
 

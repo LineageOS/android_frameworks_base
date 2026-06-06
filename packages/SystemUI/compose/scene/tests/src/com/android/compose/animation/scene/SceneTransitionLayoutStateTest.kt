@@ -17,14 +17,24 @@
 package com.android.compose.animation.scene
 
 import android.util.Log
-import androidx.compose.ui.test.junit4.createComposeRule
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.compose.runtime.InternalComposeApi
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.compose.animation.scene.TestOverlays.OverlayA
 import com.android.compose.animation.scene.TestScenes.SceneA
 import com.android.compose.animation.scene.TestScenes.SceneB
 import com.android.compose.animation.scene.TestScenes.SceneC
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.subjects.assertThat
 import com.android.compose.test.TestSceneTransition
+import com.android.compose.test.setContentAndCreateMainScope
 import com.android.compose.test.transition
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.CompletableDeferred
@@ -39,11 +49,12 @@ import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.compose.createComposeRule
 import platform.test.motion.compose.runMonotonicClockTest
 
 @RunWith(AndroidJUnit4::class)
 class SceneTransitionLayoutStateTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createComposeRule(useV2ComposeTestRule = false)
 
     @Test
     fun isTransitioningTo_idle() {
@@ -477,5 +488,89 @@ class SceneTransitionLayoutStateTest {
         assertThat(cujWhenStarting[bToA]).isEqualTo(1)
         assertThat(cujWhenStarting[aToC]).isEqualTo(2)
         assertThat(cujWhenStarting[cToA]).isEqualTo(3)
+    }
+
+    // Regression test for b/462237692.
+    @OptIn(InternalComposeApi::class)
+    @Test
+    fun composingStlStateOnDetachedViewDoesNotThrow() {
+        lateinit var composeView: ComposeView
+        var composeStlState by mutableStateOf(false)
+        rule.setContent {
+            AndroidView(
+                factory = { context ->
+                    FrameLayout(context).apply {
+                        addView(
+                            ComposeView(context).apply {
+                                composeView = this
+                                setViewCompositionStrategy(
+                                    ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+                                )
+                                setContent {
+                                    if (composeStlState) {
+                                        rememberMutableSceneTransitionLayoutState(SceneA)
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+            )
+        }
+
+        rule.runOnUiThread {
+            (composeView.parent as ViewGroup).removeView(composeView)
+            composeStlState = true
+        }
+        rule.waitForIdle()
+    }
+
+    // Regression test for b/467108447.
+    @Test
+    fun readProgressDirectlyAfterTransitionIsStarted() = runMonotonicClockTest {
+        val state =
+            MutableSceneTransitionLayoutStateForTests(
+                SceneA,
+                onTransitionStart = { transition -> assertThat(transition.progress).isEqualTo(0f) },
+            )
+        state.setTargetScene(SceneB, animationScope = this)
+        state.showOverlay(OverlayA, animationScope = this)
+        state.hideOverlay(OverlayA, animationScope = this)
+    }
+
+    // Regression test for the first part of b/482599730.
+    @Test
+    fun exceptionThrownWhenStartingTransitionIsNotLost() {
+        val errorMessage = "error message"
+        val exception =
+            assertThrows(IllegalStateException::class.java) {
+                val state =
+                    MutableSceneTransitionLayoutStateForTests(
+                        SceneA,
+                        onTransitionStart = { error(errorMessage) },
+                    )
+
+                runTest {
+                    state.startTransitionImmediately(backgroundScope, transition(SceneA, SceneB))
+                }
+            }
+
+        assertThat(exception.message).isEqualTo(errorMessage)
+    }
+
+    @Test
+    fun defaultAnimationScope() {
+        val state = rule.runOnUiThread { HoistedSceneTransitionLayoutState(SceneA) }
+        val scope =
+            rule.setContentAndCreateMainScope {
+                SceneTransitionLayout(state) {
+                    scene(SceneA) {}
+                    scene(SceneB) {}
+                }
+            }
+
+        scope.launch { state.uiBoundState!!.startTransitionImmediately(transition(SceneA, SceneB)) }
+        rule.waitForIdle()
+        assertThat(state.isTransitioning(from = SceneA, to = SceneB)).isTrue()
     }
 }

@@ -18,6 +18,7 @@ package android.content;
 
 import static android.content.Intent.LOCAL_FLAG_FROM_SYSTEM;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemService;
 import android.annotation.UserHandleAware;
@@ -413,9 +414,7 @@ public class RestrictionsManager {
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     private final IRestrictionsManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public RestrictionsManager(Context context, IRestrictionsManager service) {
         mContext = context;
         mService = service;
@@ -605,7 +604,9 @@ public class RestrictionsManager {
         } catch (NameNotFoundException pnfe) {
             throw new IllegalArgumentException("No such package " + packageName);
         }
-        if (appInfo == null || !appInfo.metaData.containsKey(META_DATA_APP_RESTRICTIONS)) {
+        if (appInfo == null
+            || appInfo.metaData == null
+            || !appInfo.metaData.containsKey(META_DATA_APP_RESTRICTIONS)) {
             return null;
         }
 

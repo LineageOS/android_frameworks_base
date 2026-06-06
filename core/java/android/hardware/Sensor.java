@@ -17,16 +17,17 @@
 
 package android.hardware;
 
-import com.android.tradeinmode.flags.Flags;
-
-
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.hardware.input.InputSensorInfo;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
+import com.android.tradeinmode.flags.Flags;
 
 import java.util.UUID;
 
@@ -41,6 +42,7 @@ import java.util.UUID;
  * @see SensorEvent
  *
  */
+@RavenwoodKeepWholeClass
 public final class Sensor {
 
     /**
@@ -436,18 +438,16 @@ public final class Sensor {
      * A sensor of this type generates an event each time a tilt event is detected. A tilt event
      * is generated if the direction of the 2-seconds window average gravity changed by at
      * least 35 degrees since the activation of the sensor. It is a wake up sensor.
-     *
-     * @hide
      * @see #isWakeUpSensor()
      */
+    @Hide
     public static final int TYPE_TILT_DETECTOR = 22;
 
     /**
      * A constant string describing a wake up tilt detector sensor type.
-     *
-     * @hide
      * @see #TYPE_TILT_DETECTOR
      */
+    @Hide
     public static final String SENSOR_STRING_TYPE_TILT_DETECTOR =
             "android.sensor.tilt_detector";
 
@@ -466,16 +466,15 @@ public final class Sensor {
      * Values of events created by this sensors should not be used.
      *
      * @see #isWakeUpSensor()
-     * @hide This sensor is expected to only be used by the system ui
      */
+    @Hide
     public static final int TYPE_WAKE_GESTURE = 23;
 
     /**
      * A constant string describing a wake gesture sensor.
-     *
-     * @hide This sensor is expected to only be used by the system ui
      * @see #TYPE_WAKE_GESTURE
      */
+    @Hide
     public static final String STRING_TYPE_WAKE_GESTURE = "android.sensor.wake_gesture";
 
     /**
@@ -498,16 +497,15 @@ public final class Sensor {
      * Values of events created by this sensors should not be used.
      *
      * @see #isWakeUpSensor()
-     * @hide This sensor is expected to only be used by the system ui
      */
+    @Hide
     public static final int TYPE_GLANCE_GESTURE = 24;
 
     /**
      * A constant string describing a wake gesture sensor.
-     *
-     * @hide This sensor is expected to only be used by the system ui
      * @see #TYPE_GLANCE_GESTURE
      */
+    @Hide
     public static final String STRING_TYPE_GLANCE_GESTURE = "android.sensor.glance_gesture";
 
     /**
@@ -516,18 +514,16 @@ public final class Sensor {
      * A sensor of this type triggers when the device is picked up regardless of wherever it was
      * before (desk, pocket, bag). The only allowed return value is 1.0. This sensor deactivates
      * itself immediately after it triggers.
-     *
-     * @hide Expected to be used internally for always on display.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int TYPE_PICK_UP_GESTURE = 25;
 
     /**
      * A constant string describing a pick up sensor.
-     *
-     * @hide This sensor is expected to be used internally for always on display.
      * @see #TYPE_PICK_UP_GESTURE
      */
+    @Hide
     public static final String STRING_TYPE_PICK_UP_GESTURE = "android.sensor.pick_up_gesture";
 
     /**
@@ -536,16 +532,12 @@ public final class Sensor {
      * A sensor of this type triggers when the device face is tilted towards the user.
      * The only allowed return value is 1.0.
      * This sensor remains active until disabled.
-     *
-     * @hide This sensor is expected to only be used by the system ui
      */
     @SystemApi
     public static final int TYPE_WRIST_TILT_GESTURE = 26;
 
     /**
      * A constant string describing a wrist tilt gesture sensor.
-     *
-     * @hide This sensor is expected to only be used by the system ui
      * @see #TYPE_WRIST_TILT_GESTURE
      */
     @SystemApi
@@ -555,19 +547,16 @@ public final class Sensor {
      * The current orientation of the device.
      * <p>
      * See {@link android.hardware.SensorEvent#values SensorEvent.values} for more details.
-     *
-     * @hide Expected to be used internally for auto-rotate and speaker rotation.
-     *
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int TYPE_DEVICE_ORIENTATION = 27;
 
     /**
      * A constant string describing a device orientation sensor type.
-     *
-     * @hide
      * @see #TYPE_DEVICE_ORIENTATION
      */
+    @Hide
     public static final String STRING_TYPE_DEVICE_ORIENTATION = "android.sensor.device_orientation";
 
     /**
@@ -640,14 +629,13 @@ public final class Sensor {
      */
 
     public static final String STRING_TYPE_HEART_BEAT = "android.sensor.heart_beat";
+
     /**
      * A constant describing a dynamic sensor meta event sensor.
      *
      * A sensor event of this type is received when a dynamic sensor is added to or removed from
      * the system. This sensor type should always use special trigger report mode ({@code
      * SensorManager.REPORTING_MODE_SPECIAL_TRIGGER}).
-     *
-     * @hide This sensor is expected to be used only by system services.
      */
     @SystemApi
     public static final int TYPE_DYNAMIC_SENSOR_META = 32;
@@ -656,8 +644,6 @@ public final class Sensor {
      * A constant string describing a dynamic sensor meta event sensor.
      *
      * @see #TYPE_DYNAMIC_SENSOR_META
-     *
-     * @hide This sensor is expected to only be used by the system service
      */
     @SystemApi
     public static final String STRING_TYPE_DYNAMIC_SENSOR_META =
@@ -825,8 +811,8 @@ public final class Sensor {
      * This sensor requires permission {@code android.permission.READ_MOISTURE_INTRUSION}.
      * It will not be returned by {@code SensorManager.getSensorsList} nor
      * {@code SensorManager.getDefaultSensor} if the application doesn't have this permission.
-     * @hide This sensor is only expected to be used by platform services
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_TRADE_IN_MODE_2025Q4)
     public static final int TYPE_MOISTURE_INTRUSION = 43;
 
@@ -834,8 +820,8 @@ public final class Sensor {
      * A constant string describing a moisture intrusion sensor.
      *
      * @see #TYPE_MOISTURE_INTRUSION
-     * @hide This sensor is only expected to be used by platform services
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_TRADE_IN_MODE_2025Q4)
     public static final String STRING_TYPE_MOISTURE_INTRUSION = "android.sensor.moisture_intrusion";
     /**
@@ -1021,8 +1007,8 @@ public final class Sensor {
 
     /**
      * Return sensor's maximum length of values array
-     * @hide
      */
+    @Hide
     public static int getMaxLengthValuesArray(Sensor sensor, int sdkLevel) {
         // RotationVector length has changed to 3 to 5 for API level 18
         // Set it to 3 for backward compatibility.
@@ -1069,8 +1055,8 @@ public final class Sensor {
     /**
      * Construct a sensor object from SensorInfo of an input device.
      * This is only used for constructing an input device sensor object.
-     * @hide
      */
+    @Hide
     public Sensor(InputSensorInfo sensorInfo) {
         this.mName = sensorInfo.getName();
         this.mVendor = sensorInfo.getVendor();
@@ -1184,8 +1170,6 @@ public final class Sensor {
      * sensor ID in the MSB and 0 in the LSB.
      *
      * @see getId
-     *
-     * @hide
      */
     @SystemApi
     public java.util.UUID getUuid() {
@@ -1202,14 +1186,13 @@ public final class Sensor {
     }
 
     /**
-     * @hide
      * @return The permission required to access this sensor. If empty, no permission is required.
      */
+    @Hide
     public String getRequiredPermission() {
         return mRequiredPermission;
     }
 
-    /** @hide */
     @UnsupportedAppUsage
     @SuppressLint("UnflaggedApi") // Promotion to TestApi
     @TestApi
@@ -1298,7 +1281,6 @@ public final class Sensor {
      * @return <code>true</code> if the sensor supports data
      *         injection when the HAL is set in injection mode,
      *         false otherwise.
-     * @hide
      */
     @SystemApi
     public boolean isDataInjectionSupported() {

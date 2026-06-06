@@ -15,6 +15,7 @@
  */
 package android.metrics;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.util.EventLog;
 
@@ -31,8 +32,6 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Read platform logs.
- *
- * @hide
  */
 @SystemApi
 public class MetricsReader {
@@ -45,9 +44,8 @@ public class MetricsReader {
 
     /**
      * Set the reader to isolate unit tests from the framework
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void setLogReader(LogReader reader) {
         mReader = reader;
@@ -149,9 +147,8 @@ public class MetricsReader {
 
     /**
      * Wrapper for the Event object, to facilitate testing.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class Event {
         long mTimeMillis;
@@ -197,9 +194,8 @@ public class MetricsReader {
 
     /**
      * Wrapper for the Event reader, to facilitate testing.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class LogReader {
         public void readEvents(int[] tags, long horizonMs, Collection<Event> events)

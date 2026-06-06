@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package com.android.server.permission.access
 
 import android.content.pm.PermissionGroupInfo
 import android.content.pm.SignedPackage
 import com.android.server.SystemConfig
-import com.android.server.permission.access.immutable.* // ktlint-disable no-wildcard-imports
+import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.permission.Permission
 import com.android.server.pm.permission.PermissionAllowlist
 import com.android.server.pm.pkg.PackageState
@@ -361,12 +363,13 @@ typealias MutableAppIdPermissionFlags =
 private typealias AppIdPermissionFlagsReference =
     MutableReference<AppIdPermissionFlags, MutableAppIdPermissionFlags>
 
-typealias AppIdAppFunctionAccessFlags = IntReferenceMap<IntIntMap, MutableIntIntMap>
+typealias AppIdAppInteractionAccessFlags = IntReferenceMap<IntIntMap, MutableIntIntMap>
 
-typealias MutableAppIdAppFunctionAccessFlags = MutableIntReferenceMap<IntIntMap, MutableIntIntMap>
+typealias MutableAppIdAppInteractionAccessFlags =
+    MutableIntReferenceMap<IntIntMap, MutableIntIntMap>
 
-private typealias AppIdAppFunctionAccessFlagsReference =
-    MutableReference<AppIdAppFunctionAccessFlags, MutableAppIdAppFunctionAccessFlags>
+private typealias AppIdAppInteractionAccessFlagsReference =
+    MutableReference<AppIdAppInteractionAccessFlags, MutableAppIdAppInteractionAccessFlags>
 
 typealias DevicePermissionFlags =
     IndexedReferenceMap<String, IndexedMap<String, Int>, MutableIndexedMap<String, Int>>
@@ -406,8 +409,9 @@ sealed class UserState(
     internal val appIdDevicePermissionFlagsReference: AppIdDevicePermissionFlagsReference,
     internal val appIdAppOpModesReference: AppIdAppOpModesReference,
     internal val packageAppOpModesReference: PackageAppOpModesReference,
-    internal val appIdAppFunctionAccessFlagsReference: AppIdAppFunctionAccessFlagsReference,
+    internal val appIdAppInteractionAccessFlagsReference: AppIdAppInteractionAccessFlagsReference,
     defaultPermissionGrantFingerprint: String?,
+    appInteractionAccessPregrantFingerprint: String?,
     writeMode: Int,
 ) : WritableState, Immutable<MutableUserState> {
     val packageVersions: IndexedMap<String, Int>
@@ -425,11 +429,13 @@ sealed class UserState(
     val packageAppOpModes: PackageAppOpModes
         get() = packageAppOpModesReference.get()
 
-    val appIdAppFunctionAccessFlags: AppIdAppFunctionAccessFlags
-        get() = appIdAppFunctionAccessFlagsReference.get()
+    val appIdAppInteractionAccessFlags: AppIdAppInteractionAccessFlags
+        get() = appIdAppInteractionAccessFlagsReference.get()
 
     var defaultPermissionGrantFingerprint: String? = defaultPermissionGrantFingerprint
         protected set
+
+    var appInteractionAccessPregrantFingerprint: String? = appInteractionAccessPregrantFingerprint
 
     override var writeMode: Int = writeMode
         protected set
@@ -444,8 +450,9 @@ private constructor(
     appIdDevicePermissionFlagsReference: AppIdDevicePermissionFlagsReference,
     appIdAppOpModesReference: AppIdAppOpModesReference,
     packageAppOpModesReference: PackageAppOpModesReference,
-    appIdAppFunctionAccessFlagsReference: AppIdAppFunctionAccessFlagsReference,
+    appIdAppInteractionAccessFlagsReference: AppIdAppInteractionAccessFlagsReference,
     defaultPermissionGrantFingerprint: String?,
+    appInteractionAccessPregrantFingerprint: String?,
     writeMode: Int,
 ) :
     UserState(
@@ -454,8 +461,9 @@ private constructor(
         appIdDevicePermissionFlagsReference,
         appIdAppOpModesReference,
         packageAppOpModesReference,
-        appIdAppFunctionAccessFlagsReference,
+        appIdAppInteractionAccessFlagsReference,
         defaultPermissionGrantFingerprint,
+        appInteractionAccessPregrantFingerprint,
         writeMode,
     ),
     MutableWritableState {
@@ -466,7 +474,8 @@ private constructor(
             AppIdDevicePermissionFlagsReference(MutableAppIdDevicePermissionFlags()),
             AppIdAppOpModesReference(MutableAppIdAppOpModes()),
             PackageAppOpModesReference(MutablePackageAppOpModes()),
-            AppIdAppFunctionAccessFlagsReference(MutableAppIdAppFunctionAccessFlags()),
+            AppIdAppInteractionAccessFlagsReference(MutableAppIdAppInteractionAccessFlags()),
+            null,
             null,
             WriteMode.NONE,
         )
@@ -479,8 +488,9 @@ private constructor(
         userState.appIdDevicePermissionFlagsReference.toImmutable(),
         userState.appIdAppOpModesReference.toImmutable(),
         userState.packageAppOpModesReference.toImmutable(),
-        userState.appIdAppFunctionAccessFlagsReference.toImmutable(),
+        userState.appIdAppInteractionAccessFlagsReference.toImmutable(),
         userState.defaultPermissionGrantFingerprint,
+        userState.appInteractionAccessPregrantFingerprint,
         WriteMode.NONE,
     )
 
@@ -496,8 +506,8 @@ private constructor(
 
     fun mutatePackageAppOpModes(): MutablePackageAppOpModes = packageAppOpModesReference.mutate()
 
-    fun mutateAppIdAppFunctionAccessFlags(): MutableAppIdAppFunctionAccessFlags =
-        appIdAppFunctionAccessFlagsReference.mutate()
+    fun mutateAppIdAppInteractionAccessFlags(): MutableAppIdAppInteractionAccessFlags =
+        appIdAppInteractionAccessFlagsReference.mutate()
 
     @JvmName("setDefaultPermissionGrantFingerprintPublic")
     fun setDefaultPermissionGrantFingerprint(defaultPermissionGrantFingerprint: String?) {

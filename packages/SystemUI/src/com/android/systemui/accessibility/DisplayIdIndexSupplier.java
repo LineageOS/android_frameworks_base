@@ -65,12 +65,11 @@ abstract class DisplayIdIndexSupplier<T> {
     /**
      * Returns the object with the given display id.
      *
-     *
      * @param displayId the logical display Id
      * @return T
      */
     @Nullable
-    public T valueAt(int displayId) {
+    public T getIfPresent(int displayId) {
         return mSparseArray.get(displayId);
     }
 

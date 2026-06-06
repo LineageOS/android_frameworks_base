@@ -18,22 +18,27 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"සහායක උපාංග කළමනාකරු"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; යෙදුමට &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; වෙත ප්‍රවේශ වීමට ඉඩ දෙන්න ද?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"මෙම <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ක්‍රියාත්මක කර ඇති බවට වග බලා ගන්න, සහ ඔබේ <xliff:g id="PROFILE_NAME">%3$s</xliff:g> ළඟ තබා ගන්න."</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"මෙම <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ක්‍රියාත්මක කර ඇති බවට වග බලා ගන්න, සහ <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> ළඟ තබා ගන්න."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"උපාංග හමු නොවිණි. පසුව නැවත උත්සාහ කරන්න."</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"බ්ලූටූත්"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"බ්ලූටූත් සහ Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"ඔරලෝසුව"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"ඔරලෝසුවක්"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"ඔබේ ඔරලෝසුව"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; විසින් කළමනා කරනු ලැබීමට උපාංගයක් තෝරන්න"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"සැකසීමට <xliff:g id="PROFILE_NAME">%1$s</xliff:g>ක් තෝරන්න"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> සඳහා සොයමින්"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"පිහිටුවීමට <xliff:g id="PROFILE_NAME">%1$s</xliff:g> තෝරා ගන්න"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"සොයමින් ඉන්නේ <xliff:g id="PROFILE_NAME">%1$s</xliff:g> ද"</string>
     <string name="summary_watch" msgid="8134580124808507407">"මෙම යෙදුමට අමතන කෙනෙකුගේ නම වැනි, තතු සමමුහුර්ත කිරීමට, සහ ඔබේ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> මත මෙම අවසර වෙත ප්‍රවේශ වීමට ඉඩ දෙනු ඇත"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"යෝග්‍යතා ලුහුබඳිනයක්"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"ඔබේ යෝග්‍යතා ලුහුබඳිනය"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; හට &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; කළමනා කිරීමට ඉඩ දෙන්න ද?"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"උපාංගය"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"කණ්ණාඩි"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"ඔබේ කණ්නාඩි"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"මෙම යෙදුමට ඔබේ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> මත මෙම අවසර වෙත ප්‍රවේශ වීමට ඉඩ දෙනු ඇත"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"වෛද්‍ය උපාංගයක්"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"ඔබේ වෛද්‍ය උපාංගය"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; හට ඔබේ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> සහ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; අතර යෙදුම් සහ පද්ධති විශේෂාංග ප්‍රවාහ කිරීමට ඉඩ දෙන්න ද?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> පහත අවසර ලබා දෙනු ඇත:"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> හට ශ්‍රව්‍ය, ඡායාරූප, ගෙවීම් තොරතුරු, මුරපද සහ පණිවිඩ ඇතුළුව ඔබේ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> හි දෘශ්‍යමාන හෝ වාදනය වන ඕනෑම දෙයකට ප්‍රවේශය ඇත.&lt;br/&gt;&lt;br/&gt;ඔබ මෙම අවසරයට ප්‍රවේශය ඉවත් කරන තෙක් <xliff:g id="APP_NAME_1">%1$s</xliff:g> හට <xliff:g id="DEVICE_NAME">%3$s</xliff:g> වෙත යෙදුම් ප්‍රවාහ කිරීමට හැකි වනු ඇත."</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> ඔබේ උපාංග අතර යෙදුම් සහ පද්ධති විශේෂාංග ප්‍රවාහ කිරීමට <xliff:g id="DEVICE_NAME">%2$s</xliff:g> වෙනුවෙන් අවසර ඉල්ලා සිටී"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
@@ -41,12 +46,14 @@
     <string name="helper_summary_computer" msgid="2298803016482139668">"<xliff:g id="APP_NAME">%1$s</xliff:g> ඔබේ <xliff:g id="DEVICE_NAME">%2$s</xliff:g> වෙනුවෙන් ඔබේ <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> හි ඡායාරූප, මාධ්‍ය, සහ දැනුම්දීම් වෙත ප්‍රවේශ වීමට අවසරය ඉල්ලමින් සිටියි"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; හට ඔබේ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> සහ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; අතර යෙදුම් සහ පද්ධති විශේෂාංග ප්‍රවාහ කිරීමට ඉඩ දෙන්න ද?"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> පහත අවසර ලබා දෙනු ඇත:"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> හට ශ්‍රව්‍ය, ඡායාරූප, ගෙවීම් තොරතුරු, මුරපද සහ පණිවිඩ ඇතුළුව <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g> හි දෘශ්‍යමාන හෝ වාදනය වන ඕනෑම දෙයකට ප්‍රවේශය ඇත.&lt;br/&gt;&lt;br/&gt;ඔබ මෙම අවසරයට ප්‍රවේශය ඉවත් කරන තෙක් <xliff:g id="APP_NAME_2">%1$s</xliff:g> හට <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> වෙත යෙදුම් ප්‍රවාහ කිරීමට හැකි වනු ඇත."</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g> වෙනුවෙන් ඔබේ <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> වෙතින් යෙදුම් ප්‍රවාහ කිරීමට අවසර ඉල්ලා සිටියි"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; හට ඔබේ <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> සහ &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; අතර ශ්‍රව්‍ය සහ පද්ධති විශේෂාංග ප්‍රවාහ කිරීමට ඉඩ දෙන්න ද?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> පහත අවසර ලබා දෙනු ඇත:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"උපාංගය"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"උපාංගයක්"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"ඔබගේ උපාංගය"</string>
     <string name="summary_generic" msgid="1761976003668044801">"මෙම යෙදුමට ඔබේ දුරකථනය සහ තෝරා ගත් උපාංගය අතර, අමතන කෙනෙකුගේ නම වැනි, තතු සමමුහුර්ත කිරීමට හැකි වනු ඇත"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; හට ඇමතුම්කරු තොරතුරු වැනි තතු සමමුහුර්ත කිරීමට සහ ඔබේ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> වෙතින් ස්මාර්ට් ක්‍රියා ධාවනය කිරීමට ඉඩ දෙන්න"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; හට ඇමතුම්කරු තොරතුරු වැනි තතු සමමුහුර්ත කිරීමට සහ ඔබේ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> වෙතින් ස්මාර්ට් ක්‍රියා ධාවනය කිරීමට අවසර දෙන්න"</string>
     <string name="consent_yes" msgid="8344487259618762872">"ඉඩ දෙන්න"</string>
     <string name="consent_no" msgid="2640796915611404382">"ඉඩ නොදෙන්න"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"අවලංගු කරන්න"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"මාධ්‍ය ප්‍රතිදානය වෙනස් කරන්න"</string>
     <string name="permission_storage" msgid="6831099350839392343">"ඡායාරූප සහ මාධ්‍ය"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"දැනුම්දීම්"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"තිරය දර්පණය කර යෙදුම් ප්‍රවාහ කරන්න"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"ඔබේ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> වෙත දත්ත ප්‍රවාහ කරන්න"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"ඔබේ තිරය පිළිබිඹු කරන්න"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"යෙදුම් ප්‍රවාහ කරන්න"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"අනතුරු ඇඟවීම් සහ සිහිකැඳවීම් සකසන්න"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"බාධා නොකිරීමේ සැකසීම් මඟ හරින්න"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"දුරකථන ඇමතුම් ගැනීම සහ කළමනාකරණය කිරීම"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"දුරකථන ඇමතුම් ලොගය කියවන්න සහ ලියන්න"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"SMS පණිවිඩ යැවීම සහ බැලීම"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"ශ්‍රව්‍ය පටිගත කරන්න"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"අවට උපාංගවල සාපේක්ෂ පිහිටීම සොයා ගන්න, සම්බන්ධ වන්න, සහ තීරණය කරන්න"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"සම්බන්ධතා, පණිවිඩ, සහ ඡායාරූප වැනි තොරතුරු ඇතුළුව, සියලු දැනුම්දීම් කියවන්න"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• සම්බන්ධතා, පණිවිඩ, සහ ඡායාරූප වැනි තතු ඇතුළුව, සියලු දැනුම්දීම් කියවන්න&lt;br/&gt;• ඔබට දැනුම්දීම් යවන්න&lt;br/&gt;&lt;br/&gt;ඔබට සැකසීම් &gt; දැනුම්දීම් තුළ ඕනෑම වේලාවක මෙම යෙදුමට දැනුම්දීම් කියවීමට සහ යැවීමට ඇති හැකියාව කළමනාකරණය කළ හැක."</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• සම්බන්ධතා, පණිවිඩ, සහ ඡායාරූප වැනි තතු ඇතුළුව, සියලු දැනුම්දීම් කියවන්න&lt;br/&gt;• ඔබට දැනුම්දීම් යවන්න&lt;br/&gt;&lt;br/&gt;ඔබට සැකසීම් › දැනුම්දීම් තුළ ඕනෑම වේලාවක මෙම යෙදුමට දැනුම්දීම් කියවීමට සහ යැවීමට ඇති හැකියාව කළමනාකරණය කළ හැක."</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"ඔබේ දුරකථනයේ ඡායාරූප සහ මාධ්‍ය ඔබේ අනෙකුත් උපාංග සමග බෙදා ගන්න."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"ඔබේ දැනුම්දීම් යවන්න"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"යෙදුම් ඇතුළුව, ඔබේ දුරකථනයේ තිරය ඔබේ උපාංග වෙත බෙදා ගන්න. ඔබේ දුරකථනය අගුළු දමා ඇති විට පවා, ශ්‍රව්‍ය, ඡායාරූප, ගෙවීම් තොරතුරු, මුරපද සහ පණිවිඩ ඇතුළුව, ඔබේ දුරකථනයේ දෘශ්‍යමාන ඕනෑම දෙයකට ඔබේ උපාංගවලට ප්‍රවේශය ඇත.&lt;br/&gt;&lt;br/&gt;ස්පර්ශ ඉංගිත සහ මූසික ක්ලික් කිරීම් වැනි අන්තර්ක්‍රියා ඇතුළුව, ඔබේ උපාංගවලින් මයික්‍රොෆෝනය, කැමරාව සහ අනෙකුත් සංවේදක දත්ත ඔබේ දුරකථනයට ආපසු ලබා දෙන්න."</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"මයික්‍රෆෝනය, කැමරාව සහ අනෙකුත් සංවේදක දත්ත &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; සිට ඔබේ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> වෙත ප්‍රවාහ කරන්න."</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"ඔබේ <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> හි තිරය &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; වෙත පටිගත කරන්න, විකාශය කරන්න හෝ බෙදා ගන්න.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> හට ශ්‍රව්‍ය, ඡායාරූප, ගෙවීම් තතු, මුරපද සහ පණිවිඩ ඇතුළුව, ඔබේ <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g> හි දෘශ්‍යමාන හෝ වාදනය වන ඕනෑම දෙයකට ප්‍රවේශය ලැබෙනු ඇත."</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"ඔබේ <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> හි යෙදුම් &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt; වෙත ප්‍රවාහය කරන්න.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> හට ඔබේ <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> අගුළු දමා තිබිය දී පවා, ශ්‍රව්‍ය, ඡායාරූප, ගෙවීම් තතු, මුරපද සහ පණිවිඩ ඇතුළුව, ඔබේ <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g> හි දෘශ්‍යමාන හෝ වාදනය වන ඕනෑම දෙයකට ප්‍රවේශය ලැබෙනු ඇත."</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"පවතින උපාංග ලැයිස්තුවකට ප්‍රවේශ වන්න සහ වෙනත් යෙදුම් වෙතින් ශ්‍රව්‍ය හෝ වීඩියෝ ප්‍රවාහ කරන්නේ කුමන එකක් ද යන්න පාලනය කරන්න"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"ඔබට ඇඟවීම් යවන්න"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"බාධා නොකරන්න මාදිලිය ක්‍රියාත්මක විට පවා ඔබට ඇඟවීම් යවන්න"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"දුරකථනය"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ටැබ්ලටය"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"රූපවාහිනිය"</string>

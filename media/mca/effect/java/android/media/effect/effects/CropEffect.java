@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SizeChangeEffect;
 import android.filterpacks.imageproc.CropRectFilter;
 
-/**
- * @hide
- */
+@Hide
 //public class CropEffect extends SingleFilterEffect {
 public class CropEffect extends SizeChangeEffect {
     public CropEffect(EffectContext context, String name) {

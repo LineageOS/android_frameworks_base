@@ -17,13 +17,9 @@
 package com.android.systemui.communal.domain.interactor
 
 import android.content.pm.UserInfo
-import com.android.systemui.communal.data.model.FEATURE_AUTO_OPEN
-import com.android.systemui.communal.data.model.FEATURE_ENABLED
-import com.android.systemui.communal.data.model.FEATURE_MANUAL_OPEN
 import com.android.systemui.communal.data.model.SuppressionReason
 import com.android.systemui.communal.data.repository.CommunalSettingsRepository
 import com.android.systemui.communal.shared.model.CommunalBackgroundType
-import com.android.systemui.communal.shared.model.WhenToStartHub
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.process.domain.interactor.ProcessInteractor
@@ -59,24 +55,8 @@ constructor(
 ) {
     /** Whether communal is enabled at all. */
     val isCommunalEnabled: StateFlow<Boolean> =
-        repository
-            .isEnabled(FEATURE_ENABLED)
+        repository.isEnabled
             .stateIn(scope = bgScope, started = SharingStarted.Eagerly, initialValue = false)
-
-    /** Whether manually opening the hub is enabled */
-    val manualOpenEnabled: StateFlow<Boolean> =
-        repository
-            .isEnabled(FEATURE_MANUAL_OPEN)
-            .stateIn(scope = bgScope, started = SharingStarted.Eagerly, initialValue = false)
-
-    /** Whether auto-opening the hub is enabled */
-    val autoOpenEnabled: StateFlow<Boolean> =
-        repository
-            .isEnabled(FEATURE_AUTO_OPEN)
-            .stateIn(scope = bgScope, started = SharingStarted.Eagerly, initialValue = false)
-
-    /** When to automatically start hub for the currently selected user. */
-    val whenToStartHub: Flow<WhenToStartHub> = repository.getWhenToStartHubState()
 
     /** Whether communal hub is allowed by device policy for the current user */
     val allowedForCurrentUserByDevicePolicy: Flow<Boolean> =

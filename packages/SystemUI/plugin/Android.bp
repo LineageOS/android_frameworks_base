@@ -24,6 +24,7 @@ package {
 
 java_library {
     name: "SystemUIPluginLib",
+    strict_deps: "error",
     srcs: [
         "bcsmartspace/src/**/*.java",
         "bcsmartspace/src/**/*.kt",
@@ -31,7 +32,7 @@ java_library {
         "src/**/*.kt",
     ],
     exclude_srcs: [
-        "src/**/PluginProtectorStub.kt",
+        "src/**/PluginProtector.kt",
     ],
 
     optimize: {
@@ -50,15 +51,23 @@ java_library {
     // of the library which are used by the plugins but not by systemui itself.
     static_libs: [
         "PlatformAnimationLib",
+        "PlatformComposeCore",
         "PlatformComposeSceneTransitionLayout",
+        "PluginAnnotationLib",
         "PluginCoreLib",
         "SystemUICommon",
+        "SystemUILogCoreLib",
         "SystemUILogLib",
-        "androidx-constraintlayout_constraintlayout",
         "androidx.annotation_annotation",
-        "androidx.annotation_annotation",
+        "androidx.compose.foundation_foundation-layout",
         "androidx.compose.runtime_runtime",
+        "androidx.compose.runtime_runtime-annotation",
         "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx-constraintlayout_constraintlayout",
+        "androidx.core_core",
+        "androidx.lifecycle_lifecycle-common",
+        "kotlinx_coroutines",
         "monet",
     ],
 }
@@ -66,11 +75,22 @@ java_library {
 android_app {
     // Dummy to generate .toc files.
     name: "PluginDummyLib",
+    strict_deps: "error",
     use_resource_processor: true,
     platform_apis: true,
     srcs: ["src/**/*.java"],
 
-    libs: ["SystemUIPluginLib"],
+    libs: [
+        "SystemUIPluginLib",
+        "PluginAnnotationLib",
+        "PluginCoreLib",
+        "androidx.annotation_annotation",
+        "kotlinx_coroutines",
+    ],
+
+    static_libs: [
+        "PlatformAnimationLib",
+    ],
 
     optimize: {
         enabled: false,

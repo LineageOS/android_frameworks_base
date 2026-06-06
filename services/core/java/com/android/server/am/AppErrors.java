@@ -17,6 +17,8 @@
 package com.android.server.am;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
+import static android.app.ApplicationExitInfo.SUBREASON_INVALID_STATE;
+import static android.app.ApplicationExitInfo.SUBREASON_UNKNOWN;
 import static android.app.ApplicationExitInfo.reasonCodeToString;
 import static android.content.pm.ApplicationInfo.FLAG_SYSTEM;
 
@@ -28,12 +30,14 @@ import static com.android.server.am.ActivityManagerService.MY_PID;
 import static com.android.server.wm.ActivityTaskManagerService.RELAUNCH_REASON_FREE_RESIZE;
 import static com.android.server.wm.ActivityTaskManagerService.RELAUNCH_REASON_NONE;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.AnrController;
 import android.app.ApplicationErrorReport;
 import android.app.ApplicationExitInfo;
+import android.app.ApplicationExitInfo.SubReason;
 import android.app.RemoteServiceException.CrashedByAdbException;
 import android.app.usage.UsageStatsManager;
 import android.content.ActivityNotFoundException;
@@ -53,6 +57,7 @@ import android.provider.Settings;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.EventLog;
+import android.util.IndentingPrintWriter;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -69,8 +74,6 @@ import com.android.server.pm.UserManagerInternal;
 import com.android.server.usage.AppStandbyInternal;
 import com.android.server.wm.WindowProcessController;
 
-import java.io.FileDescriptor;
-import java.io.PrintWriter;
 import java.util.Collections;
 import java.util.List;
 
@@ -240,7 +243,7 @@ class AppErrors {
     }
 
     @GuardedBy("mProcLock")
-    boolean dumpLPr(FileDescriptor fd, PrintWriter pw, boolean needSep, String dumpPackage) {
+    boolean dumpLPr(@NonNull IndentingPrintWriter pw, boolean needSep, String dumpPackage) {
         final long now = SystemClock.uptimeMillis();
         synchronized (mBadProcessLock) {
             if (!mProcessCrashTimes.getMap().isEmpty()) {
@@ -261,14 +264,16 @@ class AppErrors {
                         if (!printed) {
                             if (needSep) pw.println();
                             needSep = true;
-                            pw.println("  Time since processes crashed:");
+                            pw.println("Time since processes crashed:");
                             printed = true;
                         }
-                        pw.print("    Process "); pw.print(pname);
+                        pw.increaseIndent();
+                        pw.print("Process "); pw.print(pname);
                         pw.print(" uid "); pw.print(puid);
                         pw.print(": last crashed ");
                         TimeUtils.formatDuration(now - uids.valueAt(i), pw);
                         pw.println(" ago");
+                        pw.decreaseIndent();
                     }
                 }
             }
@@ -292,14 +297,16 @@ class AppErrors {
                         if (!printed) {
                             if (needSep) pw.println();
                             needSep = true;
-                            pw.println("  First time processes crashed and counts:");
+                            pw.println("First time processes crashed and counts:");
                             printed = true;
                         }
-                        pw.print("    Process "); pw.print(pname);
+                        pw.increaseIndent();
+                        pw.print("Process "); pw.print(pname);
                         pw.print(" uid "); pw.print(puid);
                         pw.print(": first crashed ");
                         TimeUtils.formatDuration(now - uids.valueAt(i).first, pw);
                         pw.print(" ago; crashes since then: "); pw.println(uids.valueAt(i).second);
+                        pw.decreaseIndent();
                     }
                 }
             }
@@ -324,36 +331,32 @@ class AppErrors {
                     if (!printed) {
                         if (needSep) pw.println();
                         needSep = true;
-                        pw.println("  Bad processes:");
+                        pw.println("Bad processes:");
                         printed = true;
                     }
                     final BadProcessInfo info = uids.valueAt(i);
-                    pw.print("    Bad process "); pw.print(pname);
+                    pw.increaseIndent();
+                    pw.print("Bad process "); pw.print(pname);
                     pw.print(" uid "); pw.print(puid);
                     pw.print(": crashed at time "); pw.println(info.time);
+                    pw.increaseIndent();
                     if (info.shortMsg != null) {
-                        pw.print("      Short msg: "); pw.println(info.shortMsg);
+                        pw.print("Short msg: "); pw.println(info.shortMsg);
                     }
                     if (info.longMsg != null) {
-                        pw.print("      Long msg: "); pw.println(info.longMsg);
+                        pw.print("Long msg: "); pw.println(info.longMsg);
                     }
                     if (info.stack != null) {
-                        pw.println("      Stack:");
-                        int lastPos = 0;
-                        for (int pos = 0; pos < info.stack.length(); pos++) {
-                            if (info.stack.charAt(pos) == '\n') {
-                                pw.print("        ");
-                                pw.write(info.stack, lastPos, pos - lastPos);
-                                pw.println();
-                                lastPos = pos + 1;
-                            }
-                        }
-                        if (lastPos < info.stack.length()) {
-                            pw.print("        ");
-                            pw.write(info.stack, lastPos, info.stack.length() - lastPos);
+                        pw.println("Stack:");
+                        pw.increaseIndent();
+                        pw.print(info.stack);
+                        if (!info.stack.isEmpty() && !info.stack.endsWith("\n")) {
                             pw.println();
                         }
+                        pw.decreaseIndent();
                     }
+                    pw.decreaseIndent();
+                    pw.decreaseIndent();
                 }
             }
         }
@@ -439,11 +442,15 @@ class AppErrors {
             final int entUid = ba.keyAt(i);
             if (!resetEntireUser) {
                 if (userId == UserHandle.USER_ALL) {
-                    if (UserHandle.getAppId(entUid) == appId) {
+                    if (UserHandle.isSameAppIdWithPcc(UserHandle.getAppId(entUid), appId)) {
                         remove = true;
                     }
                 } else {
-                    if (entUid == UserHandle.getUid(userId, appId)) {
+                    final int uidFromAppIdPccAware = Process.isPrivateComputeCoreUid(appId)
+                            ? Process.getAppUidForPrivateComputeCoreUid(appId) : appId;
+                    final int entUidPccAware = Process.isPrivateComputeCoreUid(entUid)
+                            ? Process.getAppUidForPrivateComputeCoreUid(entUid) : entUid;
+                    if (entUidPccAware == UserHandle.getUid(userId, uidFromAppIdPccAware)) {
                         remove = true;
                     }
                 }
@@ -510,10 +517,15 @@ class AppErrors {
      * @param initialPid fast-path match for the target to crash
      * @param packageName fallback match if the stated pid is not found or doesn't match uid
      * @param userId If nonnegative, required to identify a match by package name
-     * @param message
+     * @param message the message to use for the crash
+     * @param force if true, force kill the app after a timeout if it doesn't crash
+     * @param exceptionTypeId the type of exception to induce
+     * @param extras optional extras to pass to the crash
+     * @param subReason the subreason for the crash
      */
     void scheduleAppCrashLocked(int uid, int initialPid, String packageName, int userId,
-            String message, boolean force, int exceptionTypeId, @Nullable Bundle extras) {
+            String message, boolean force, int exceptionTypeId, @Nullable Bundle extras,
+            @SubReason int subReason) {
         ProcessRecord proc = null;
 
         // Figure out which process to kill.  We don't trust that initialPid
@@ -546,7 +558,7 @@ class AppErrors {
         }
 
         if (exceptionTypeId == CrashedByAdbException.TYPE_ID) {
-            String[] packages = proc.getPackageList();
+            final String[] packages = proc.getProcessPackageNames();
             for (int i = 0; i < packages.length; i++) {
                 if (mService.mPackageManagerInt.isPackageStateProtected(packages[i], proc.userId)) {
                     Slog.w(TAG, "crashApplication: Can not crash protected package " + packages[i]);
@@ -555,9 +567,17 @@ class AppErrors {
             }
         }
 
-        mService.mOomAdjuster.mCachedAppOptimizer.unfreezeProcess(initialPid,
+        mService.getCachedAppOptimizer().unfreezeProcess(initialPid,
                 CachedAppOptimizer.UNFREEZE_REASON_PROCESS_END);
-        proc.scheduleCrashLocked(message, exceptionTypeId, extras);
+
+        // Only update the pending crash subreason if a specific one is provided.
+        // This ensures that generic crash requests do not overwrite a more specific
+        // subreason (like EXCESSIVE_ENQUEUED_BROADCASTS_COUNT) that was set previously.
+        if (subReason != SUBREASON_UNKNOWN) {
+            proc.mErrorState.setPendingCrashSubReason(subReason);
+            proc.mErrorState.setPendingCrashDescription(message);
+        }
+        proc.scheduleCrashLocked(message, exceptionTypeId, extras, subReason);
         if (force) {
             // If the app is responsive, the scheduled crash will happen as expected
             // and then the delayed summary kill will be a no-op.
@@ -566,9 +586,17 @@ class AppErrors {
                     () -> {
                         synchronized (mService) {
                             synchronized (mProcLock) {
-                                killAppImmediateLSP(p, ApplicationExitInfo.REASON_OTHER,
-                                        ApplicationExitInfo.SUBREASON_INVALID_STATE,
-                                        "forced", "killed for invalid state");
+                                synchronized (mProcLock) {
+                                    // If we have a specific subreason for why we are inducing this
+                                    // crash, use it. Otherwise, use the default INVALID_STATE
+                                    // subreason for forced kills.
+                                    killAppImmediateLSP(p, ApplicationExitInfo.REASON_OTHER,
+                                            subReason != SUBREASON_UNKNOWN
+                                                    ? subReason : SUBREASON_INVALID_STATE,
+                                            "forced", "killed for invalid state");
+
+
+                                }
                             }
                         }
                     },
@@ -621,12 +649,13 @@ class AppErrors {
                     PackageWatchdog.FAILURE_REASON_APP_CRASH);
 
             synchronized (mService) {
+                final String pendingCrashDescription = r.mErrorState.getPendingCrashDescription();
                 mService.mProcessList.noteAppKill(r, (crashInfo != null
                           && "Native crash".equals(crashInfo.exceptionClassName))
                           ? ApplicationExitInfo.REASON_CRASH_NATIVE
                           : ApplicationExitInfo.REASON_CRASH,
-                          ApplicationExitInfo.SUBREASON_UNKNOWN,
-                        "crash");
+                          r.mErrorState.getPendingCrashSubReason(),
+                          pendingCrashDescription != null ? pendingCrashDescription : "crash");
             }
         }
 
@@ -954,8 +983,11 @@ class AppErrors {
                 // Don't let services in this process be restarted and potentially
                 // annoy the user repeatedly.  Unless it is persistent, since those
                 // processes run critical code.
+                final String pendingCrashDescription = app.mErrorState.getPendingCrashDescription();
                 mService.mProcessList.removeProcessLocked(app, false, tryAgain,
-                        ApplicationExitInfo.REASON_CRASH, "crash");
+                        ApplicationExitInfo.REASON_CRASH,
+                        app.mErrorState.getPendingCrashSubReason(),
+                        pendingCrashDescription != null ? pendingCrashDescription : "crash");
                 mService.mAtmInternal.resumeTopActivities(false /* scheduleIdle */);
                 if (!showBackground) {
                     return false;

@@ -1,0 +1,23 @@
+package: "com.android.server.am"
+container: "system"
+
+flag {
+    name: "memory_limiter_limit_stack"
+    namespace: "system_performance"
+    description: "The memory limiter manages a stack of limits per process."
+    bug: "502289660"
+}
+
+flag {
+    name: "memory_limiter_swap"
+    namespace: "system_performance"
+    description: "The memory limiter configures swap max."
+    bug: "491137082"
+}
+
+flag {
+    name: "report_uncompressed_zram_pages"
+    namespace: "system_performance"
+    description: "Whether to report the number of uncompressed pages on zram disk."
+    bug: "505193018"
+}

@@ -17,7 +17,7 @@
 
 #define LOG_TAG "DisplayEventReceiver"
 
-//#define LOG_NDEBUG 0
+// #define LOG_NDEBUG 0
 
 #include <android_runtime/AndroidRuntime.h>
 #include <android_runtime/Log.h>
@@ -40,10 +40,8 @@ static struct {
     jmethodID dispatchVsync;
     jmethodID dispatchHotplug;
     jmethodID dispatchHotplugConnectionError;
-    jmethodID dispatchModeChanged;
     jmethodID dispatchModeChangedWithFrameRateOverrides;
     jmethodID dispatchModeRejected;
-    jmethodID dispatchFrameRateOverrides;
     jmethodID dispatchHdcpLevelsChanged;
 
     struct {
@@ -75,7 +73,7 @@ static struct {
 
 } gDisplayEventReceiverClassInfo;
 
-jobjectArray getFrameRateOverrides(std::vector<FrameRateOverride> overrides, JNIEnv* env) {
+jobjectArray getFrameRateOverrides(const std::vector<FrameRateOverride>& overrides, JNIEnv* env) {
     const auto frameRateOverrideClass =
             gDisplayEventReceiverClassInfo.frameRateOverrideClassInfo.clazz;
     const auto frameRateOverrideInit =
@@ -92,11 +90,23 @@ jobjectArray getFrameRateOverrides(std::vector<FrameRateOverride> overrides, JNI
     return frameRateOverrideArray;
 }
 
+jfloatArray getSupportedRefreshRates(const std::vector<SupportedRefreshRate>& supportedRefreshRates,
+                                     JNIEnv* env) {
+    jfloatArray floatArray = env->NewFloatArray(supportedRefreshRates.size());
+    std::vector<jfloat> refreshRates(supportedRefreshRates.size());
+
+    for (size_t i = 0; i < supportedRefreshRates.size(); i++) {
+        refreshRates[i] = supportedRefreshRates[i].refreshRate;
+    }
+    env->SetFloatArrayRegion(floatArray, 0, supportedRefreshRates.size(), refreshRates.data());
+    return floatArray;
+}
+
 class NativeDisplayEventReceiver : public DisplayEventDispatcher {
 public:
     NativeDisplayEventReceiver(JNIEnv* env, jobject receiverWeak, jobject vsyncEventDataWeak,
-                               const sp<MessageQueue>& messageQueue, jint vsyncSource,
-                               jint eventRegistration, jlong layerHandle);
+                               const sp<MessageQueue>& messageQueue, jint eventRegistration,
+                               jlong layerHandle);
 
     void dispose();
 
@@ -115,13 +125,9 @@ private:
     void dispatchModeChangedWithFrameRateOverrides(
             nsecs_t timestamp, PhysicalDisplayId displayId, int32_t modeId, nsecs_t renderPeriod,
             nsecs_t appVsyncOffset, nsecs_t presentationDeadline,
-            std::vector<FrameRateOverride> overrides) override;
-    void dispatchModeChanged(nsecs_t timestamp, PhysicalDisplayId displayId, int32_t modeId,
-                             nsecs_t renderPeriod, nsecs_t appVsyncOffset,
-                             nsecs_t presentationDeadline) override;
+            const std::vector<FrameRateOverride>& overrides,
+            const std::vector<SupportedRefreshRate>& supportedRefreshRates) override;
     void dispatchModeRejected(PhysicalDisplayId displayId, int32_t modeId) override;
-    void dispatchFrameRateOverrides(nsecs_t timestamp, PhysicalDisplayId displayId,
-                                    std::vector<FrameRateOverride> overrides) override;
     void dispatchNullEvent(nsecs_t timestamp, PhysicalDisplayId displayId) override {}
     void dispatchHdcpLevelsChanged(PhysicalDisplayId displayId, int connectedLevel,
                                    int maxLevel) override;
@@ -130,10 +136,8 @@ private:
 NativeDisplayEventReceiver::NativeDisplayEventReceiver(JNIEnv* env, jobject receiverWeak,
                                                        jobject vsyncEventDataWeak,
                                                        const sp<MessageQueue>& messageQueue,
-                                                       jint vsyncSource, jint eventRegistration,
-                                                       jlong layerHandle)
+                                                       jint eventRegistration, jlong layerHandle)
       : DisplayEventDispatcher(messageQueue->getLooper(),
-                               static_cast<gui::ISurfaceComposer::VsyncSource>(vsyncSource),
                                static_cast<gui::ISurfaceComposer::EventRegistration>(
                                        eventRegistration),
                                layerHandle != 0 ? sp<IBinder>::fromExisting(
@@ -148,6 +152,7 @@ NativeDisplayEventReceiver::NativeDisplayEventReceiver(JNIEnv* env, jobject rece
 NativeDisplayEventReceiver::~NativeDisplayEventReceiver() {
     JNIEnv* env = AndroidRuntime::getJNIEnv();
     env->DeleteGlobalRef(mReceiverWeakGlobal);
+    env->DeleteGlobalRef(mVsyncEventDataWeakGlobal);
     ALOGV("receiver %p ~ dtor display event receiver.", this);
 }
 
@@ -281,38 +286,23 @@ void NativeDisplayEventReceiver::dispatchHotplugConnectionError(nsecs_t timestam
     mMessageQueue->raiseAndClearException(env, "dispatchHotplugConnectionError");
 }
 
-void NativeDisplayEventReceiver::dispatchModeChanged(nsecs_t timestamp, PhysicalDisplayId displayId,
-                                                     int32_t modeId, nsecs_t renderPeriod,
-                                                     nsecs_t appVsyncOffset,
-                                                     nsecs_t presentationDeadline) {
-    JNIEnv* env = AndroidRuntime::getJNIEnv();
-
-    ScopedLocalRef<jobject> receiverObj(env, GetReferent(env, mReceiverWeakGlobal));
-    if (receiverObj.get()) {
-        ALOGV("receiver %p ~ Invoking mode changed handler.", this);
-        env->CallVoidMethod(receiverObj.get(), gDisplayEventReceiverClassInfo.dispatchModeChanged,
-                            timestamp, displayId.value, modeId, renderPeriod, appVsyncOffset,
-                            presentationDeadline);
-        ALOGV("receiver %p ~ Returned from mode changed handler.", this);
-    }
-
-    mMessageQueue->raiseAndClearException(env, "dispatchModeChanged");
-}
-
 void NativeDisplayEventReceiver::dispatchModeChangedWithFrameRateOverrides(
         nsecs_t timestamp, PhysicalDisplayId displayId, int32_t modeId, nsecs_t renderPeriod,
         nsecs_t appVsyncOffset, nsecs_t presentationDeadline,
-        std::vector<FrameRateOverride> overrides) {
+        const std::vector<FrameRateOverride>& overrides,
+        const std::vector<SupportedRefreshRate>& refreshRates) {
     JNIEnv* env = AndroidRuntime::getJNIEnv();
     ScopedLocalRef<jobject> receiverObj(env, GetReferent(env, mReceiverWeakGlobal));
     if (receiverObj.get()) {
         ALOGV("receiver %p ~ Invoking modeWithFrameRateOverride changed handler.", this);
         auto frameRateOverrideArray = getFrameRateOverrides(overrides, env);
+        auto supportedRefreshRateArray = getSupportedRefreshRates(refreshRates, env);
         env->CallVoidMethod(receiverObj.get(),
                             gDisplayEventReceiverClassInfo
                                     .dispatchModeChangedWithFrameRateOverrides,
                             timestamp, displayId.value, modeId, renderPeriod, appVsyncOffset,
-                            presentationDeadline, frameRateOverrideArray);
+                            presentationDeadline, frameRateOverrideArray,
+                            supportedRefreshRateArray);
         ALOGV("receiver %p ~ Returned from modeWithFrameRateOverride changed handler.", this);
     }
 
@@ -333,23 +323,6 @@ void NativeDisplayEventReceiver::dispatchModeRejected(PhysicalDisplayId displayI
     mMessageQueue->raiseAndClearException(env, "dispatchModeRejected");
 }
 
-void NativeDisplayEventReceiver::dispatchFrameRateOverrides(
-        nsecs_t timestamp, PhysicalDisplayId displayId, std::vector<FrameRateOverride> overrides) {
-    JNIEnv* env = AndroidRuntime::getJNIEnv();
-
-    ScopedLocalRef<jobject> receiverObj(env, GetReferent(env, mReceiverWeakGlobal));
-    if (receiverObj.get()) {
-        ALOGV("receiver %p ~ Invoking FrameRateOverride handler.", this);
-        auto frameRateOverrideArray = getFrameRateOverrides(overrides, env);
-        env->CallVoidMethod(receiverObj.get(),
-                            gDisplayEventReceiverClassInfo.dispatchFrameRateOverrides, timestamp,
-                            displayId.value, frameRateOverrideArray);
-        ALOGV("receiver %p ~ Returned from FrameRateOverride handler.", this);
-    }
-
-    mMessageQueue->raiseAndClearException(env, "dispatchFrameRateOverrides");
-}
-
 void NativeDisplayEventReceiver::dispatchHdcpLevelsChanged(PhysicalDisplayId displayId,
                                                            int connectedLevel, int maxLevel) {
     JNIEnv* env = AndroidRuntime::getJNIEnv();
@@ -367,8 +340,7 @@ void NativeDisplayEventReceiver::dispatchHdcpLevelsChanged(PhysicalDisplayId dis
 }
 
 static jlong nativeInit(JNIEnv* env, jclass clazz, jobject receiverWeak, jobject vsyncEventDataWeak,
-                        jobject messageQueueObj, jint vsyncSource, jint eventRegistration,
-                        jlong layerHandle) {
+                        jobject messageQueueObj, jint eventRegistration, jlong layerHandle) {
     sp<MessageQueue> messageQueue = android_os_MessageQueue_getMessageQueue(env, messageQueueObj);
     if (messageQueue == NULL) {
         jniThrowRuntimeException(env, "MessageQueue is not initialized.");
@@ -377,7 +349,7 @@ static jlong nativeInit(JNIEnv* env, jclass clazz, jobject receiverWeak, jobject
 
     sp<NativeDisplayEventReceiver> receiver =
             new NativeDisplayEventReceiver(env, receiverWeak, vsyncEventDataWeak, messageQueue,
-                                           vsyncSource, eventRegistration, layerHandle);
+                                           eventRegistration, layerHandle);
     status_t status = receiver->initialize();
     if (status) {
         String8 message;
@@ -426,7 +398,7 @@ static const JNINativeMethod gMethods[] = {
         /* name, signature, funcPtr */
         {"nativeInit",
          "(Ljava/lang/ref/WeakReference;Ljava/lang/ref/WeakReference;Landroid/os/"
-         "MessageQueue;IIJ)J",
+         "MessageQueue;IJ)J",
          (void*)nativeInit},
         {"nativeGetDisplayEventReceiverFinalizer", "()J",
          (void*)nativeGetDisplayEventReceiverFinalizer},
@@ -450,20 +422,13 @@ int register_android_view_DisplayEventReceiver(JNIEnv* env) {
     gDisplayEventReceiverClassInfo.dispatchHotplugConnectionError =
             GetMethodIDOrDie(env, gDisplayEventReceiverClassInfo.clazz,
                              "dispatchHotplugConnectionError", "(JI)V");
-    gDisplayEventReceiverClassInfo.dispatchModeChanged =
-            GetMethodIDOrDie(env, gDisplayEventReceiverClassInfo.clazz, "dispatchModeChanged",
-                             "(JJIJJJ)V");
     gDisplayEventReceiverClassInfo.dispatchModeChangedWithFrameRateOverrides =
             GetMethodIDOrDie(env, gDisplayEventReceiverClassInfo.clazz,
                              "dispatchModeChangedWithFrameRateOverrides",
-                             "(JJIJJJ[Landroid/view/DisplayEventReceiver$FrameRateOverride;)V");
+                             "(JJIJJJ[Landroid/view/DisplayEventReceiver$FrameRateOverride;[F)V");
     gDisplayEventReceiverClassInfo.dispatchModeRejected =
             GetMethodIDOrDie(env, gDisplayEventReceiverClassInfo.clazz, "dispatchModeRejected",
                              "(JI)V");
-    gDisplayEventReceiverClassInfo.dispatchFrameRateOverrides =
-            GetMethodIDOrDie(env, gDisplayEventReceiverClassInfo.clazz,
-                             "dispatchFrameRateOverrides",
-                             "(JJ[Landroid/view/DisplayEventReceiver$FrameRateOverride;)V");
     gDisplayEventReceiverClassInfo.dispatchHdcpLevelsChanged =
             GetMethodIDOrDie(env, gDisplayEventReceiverClassInfo.clazz, "dispatchHdcpLevelsChanged",
                              "(JII)V");

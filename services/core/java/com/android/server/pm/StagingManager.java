@@ -319,8 +319,8 @@ public class StagingManager {
 
     private void snapshotAndRestoreApexUserData(
             String packageName, int[] allUsers, RollbackManagerInternal rm) {
-        // appId, ceDataInode, and seInfo are not needed for APEXes
-        rm.snapshotAndRestoreUserData(packageName, UserHandle.toUserHandles(allUsers), 0, 0,
+        // appId, pccId, ceDataInode, and seInfo are not needed for APEXes
+        rm.snapshotAndRestoreUserData(packageName, UserHandle.toUserHandles(allUsers), 0, 0, 0,
                 null, 0 /*token*/);
     }
 
@@ -339,6 +339,7 @@ public class StagingManager {
         final PackageStateInternal ps = mPmi.getPackageStateInternal(packageName);
         if (ps != null) {
             appId = ps.getAppId();
+            int pccId = ps.getPccId();
             ceDataInode = ps.getUserStateOrDefault(UserHandle.USER_SYSTEM).getCeDataInode();
             // NOTE: We ignore the user specified in the InstallParam because we know this is
             // an update, and hence need to restore data for all installed users.
@@ -346,7 +347,7 @@ public class StagingManager {
 
             final String seInfo = ps.getSeInfo();
             rm.snapshotAndRestoreUserData(packageName, UserHandle.toUserHandles(installedUsers),
-                    appId, ceDataInode, seInfo, 0 /*token*/);
+                    appId, pccId, ceDataInode, seInfo, 0 /*token*/);
         }
     }
 
@@ -532,22 +533,29 @@ public class StagingManager {
             throw new IllegalStateException("Committed session must be destroyed before aborting it"
                     + " from StagingManager");
         }
+
+        // Abort the apex session. The apex session might be in one of three states:
+        // - yet to be created (abandoned before submitStagedSession() is not called)
+        // - created(VERIFIED) but not marked ready (abandoned before markStagedSessionReady())
+        // - ready(STAGED), but not committed yet (abandoned after markStagedSessionReady())
+        // Even when it's ready, the StagedSession may not be committed yet when abandon() is called
+        // before PackageSessionVerifier.Callback is called.
+        if (!ensureActiveApexSessionIsAborted(session)) {
+            // Failed to ensure apex session is aborted, so it can still be staged. We can still
+            // safely cleanup the staged session since pre-reboot verification is complete.
+            // Also, cleaning up the stageDir prevents the apex from being activated.
+            Slog.e(TAG, "Failed to abort apex session " + session.sessionId());
+        }
+
         if (getStagedSession(sessionId) == null) {
-            Slog.w(TAG, "Session " + sessionId + " has been abandoned already");
+            Slog.w(TAG, "Session " + sessionId + " has been abandoned already,"
+                    + " or not committed yet");
             return;
         }
 
-        // A session could be marked ready once its pre-reboot verification ends
-        if (session.isSessionReady()) {
-            if (!ensureActiveApexSessionIsAborted(session)) {
-                // Failed to ensure apex session is aborted, so it can still be staged. We can still
-                // safely cleanup the staged session since pre-reboot verification is complete.
-                // Also, cleaning up the stageDir prevents the apex from being activated.
-                Slog.e(TAG, "Failed to abort apex session " + session.sessionId());
-            }
-            if (session.containsApexSession()) {
-                notifyStagedApexObservers();
-            }
+        // Since we have notified observers on commitSession(), notify them on abort as well.
+        if (session.isSessionReady() && session.containsApexSession()) {
+            notifyStagedApexObservers();
         }
 
         // Session was successfully aborted from apexd (if required) and pre-reboot verification

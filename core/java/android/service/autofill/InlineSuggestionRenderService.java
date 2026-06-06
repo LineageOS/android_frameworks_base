@@ -17,6 +17,7 @@ package android.service.autofill;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -47,8 +48,6 @@ import java.lang.ref.WeakReference;
 
 /**
  * A service that renders an inline presentation view given the {@link InlinePresentation}.
- *
- * {@hide}
  */
 @SystemApi
 public abstract class InlineSuggestionRenderService extends Service {
@@ -169,6 +168,9 @@ public abstract class InlineSuggestionRenderService extends Service {
             final SurfaceControlViewHost host = new SurfaceControlViewHost(this, getDisplay(),
                     new InputTransferToken(hostInputToken), "InlineSuggestionRenderService");
             host.setView(suggestionRoot, lp);
+
+            // The IME window does not allow force invert so neither should the inline suggestion.
+            host.getViewRoot().setForceInvertAllowed(false);
 
             // Set the suggestion view to be non-focusable so that if its background is set to a
             // ripple drawable, the ripple won't be shown initially.
@@ -321,7 +323,7 @@ public abstract class InlineSuggestionRenderService extends Service {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected final void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter pw,
             @NonNull String[] args) {

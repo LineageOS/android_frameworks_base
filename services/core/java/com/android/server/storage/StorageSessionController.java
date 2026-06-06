@@ -17,6 +17,7 @@
 package com.android.server.storage;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ApplicationExitInfo;
@@ -45,6 +46,7 @@ import android.util.Slog;
 import android.util.SparseArray;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.storage.ImmutableVolumeInfo;
 
 import java.util.Objects;
@@ -369,7 +371,7 @@ public final class StorageSessionController {
         }
 
         mExternalStorageServicePackageName = provider.applicationInfo.packageName;
-        mExternalStorageServiceAppId = UserHandle.getAppId(provider.applicationInfo.uid);
+        mExternalStorageServiceAppId = UserHandle.getAppId(provider.getUid());
 
         ServiceInfo serviceInfo = resolveExternalStorageServiceAsUser(UserHandle.USER_SYSTEM);
         if (serviceInfo == null) {
@@ -399,9 +401,8 @@ public final class StorageSessionController {
      * request on {@code volumeUuid} for {@code reason}.
      *
      * This blocked state can be queried with {@link #isAppIoBlocked}
-     *
-     * @hide
      */
+    @Hide
     public void notifyAppIoBlocked(String volumeUuid, int uid, int tid,
             @StorageManager.AppIoBlockedReason int reason) {
         final int userId = UserHandle.getUserId(uid);
@@ -448,13 +449,16 @@ public final class StorageSessionController {
         return false;
     }
 
-    private void killExternalStorageService(int userId) {
+    @VisibleForTesting
+    void killExternalStorageService(int userId) {
         IActivityManager am = ActivityManager.getService();
         try {
             am.killApplication(mExternalStorageServicePackageName, mExternalStorageServiceAppId,
-                    userId, "storage_session_controller reset", ApplicationExitInfo.REASON_OTHER);
+                    userId, "storage_session_controller reset",
+                    ApplicationExitInfo.REASON_OTHER,
+                    ApplicationExitInfo.SUBREASON_STORAGE_SESSION_RESET);
         } catch (RemoteException e) {
-            Slog.i(TAG, "Failed to kill the ExtenalStorageService for user " + userId);
+            Slog.i(TAG, "Failed to kill the ExternalStorageService for user " + userId);
         }
     }
 

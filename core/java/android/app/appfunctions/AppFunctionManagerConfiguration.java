@@ -18,15 +18,15 @@ package android.app.appfunctions;
 
 import static android.app.appfunctions.flags.Flags.enableAppFunctionManager;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 
 /**
  * Represents the system configuration of support for the {@code AppFunctionManager} and associated
  * systems.
- *
- * @hide
  */
+@Hide
 public class AppFunctionManagerConfiguration {
     /**
      * Constructs a new instance of {@code AppFunctionManagerConfiguration}.

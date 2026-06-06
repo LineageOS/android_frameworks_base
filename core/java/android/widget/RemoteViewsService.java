@@ -16,8 +16,10 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.app.Service;
 import android.content.Intent;
+import android.content.Intent.FilterComparison;
 import android.os.IBinder;
 import android.os.Parcel;
 
@@ -39,8 +41,8 @@ public abstract class RemoteViewsService extends Service {
     // reclaimed), the references to the factories that are created need to be stored and used when
     // the service is restarted (in response to user input for example).  When the process is
     // destroyed, so is this static cache of RemoteViewsFactories.
-    private static final HashMap<Intent.FilterComparison, RemoteViewsFactory> sRemoteViewFactories =
-            new HashMap<Intent.FilterComparison, RemoteViewsFactory>();
+    private static final HashMap<FilterComparison, RemoteViewsFactoryAdapter> sFactoriesCache =
+            new HashMap<>();
     private static final Object sLock = new Object();
 
     /**
@@ -125,9 +127,7 @@ public abstract class RemoteViewsService extends Service {
          */
         public boolean hasStableIds();
 
-        /**
-         * @hide
-         */
+        @Hide
         default RemoteViews.RemoteCollectionItems getRemoteCollectionItems(int capSize,
                 int capBitmapSize) {
             Parcel capSizeTestParcel = Parcel.obtain();
@@ -137,7 +137,7 @@ public abstract class RemoteViewsService extends Service {
             try {
                 RemoteViews.RemoteCollectionItems.Builder itemsBuilder =
                         new RemoteViews.RemoteCollectionItems.Builder();
-                RemoteViews.BitmapCache testBitmapCache = null;
+                RemoteViews.ImageCache testImageCache = null;
 
                 itemsBuilder.setHasStableIds(hasStableIds());
                 final int numOfEntries = getCount();
@@ -153,12 +153,12 @@ public abstract class RemoteViewsService extends Service {
                     if (capSizeTestParcel.dataSize() > capSize) {
                         break;
                     }
-                    if (testBitmapCache == null) {
-                        testBitmapCache = new RemoteViews.BitmapCache(currentView.getBitmapCache());
+                    if (testImageCache == null) {
+                        testImageCache = new RemoteViews.ImageCache(currentView.getImageCache());
                     } else {
-                        testBitmapCache.mergeWithCache(currentView.getBitmapCache());
+                        testImageCache.mergeWithCache(currentView.getImageCache());
                     }
-                    if (testBitmapCache.getBitmapMemory() >= capBitmapSize) {
+                    if (testImageCache.getBitmapMemory() >= capBitmapSize) {
                         break;
                     }
 
@@ -178,101 +178,9 @@ public abstract class RemoteViewsService extends Service {
      * public RemoteViewsFactory interface.
      */
     private static class RemoteViewsFactoryAdapter extends IRemoteViewsFactory.Stub {
-        public RemoteViewsFactoryAdapter(RemoteViewsFactory factory, boolean isCreated) {
+        RemoteViewsFactoryAdapter(RemoteViewsFactory factory) {
             mFactory = factory;
-            mIsCreated = isCreated;
-        }
-        public synchronized boolean isCreated() {
-            return mIsCreated;
-        }
-        public synchronized void onDataSetChanged() {
-            try {
-                mFactory.onDataSetChanged();
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-        }
-        public synchronized void onDataSetChangedAsync() {
-            onDataSetChanged();
-        }
-        public synchronized int getCount() {
-            int count = 0;
-            try {
-                count = mFactory.getCount();
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return count;
-        }
-        public synchronized RemoteViews getViewAt(int position) {
-            RemoteViews rv = null;
-            try {
-                rv = mFactory.getViewAt(position);
-                if (rv != null) {
-                    rv.addFlags(RemoteViews.FLAG_WIDGET_IS_COLLECTION_CHILD);
-                }
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return rv;
-        }
-        public synchronized RemoteViews getLoadingView() {
-            RemoteViews rv = null;
-            try {
-                rv = mFactory.getLoadingView();
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return rv;
-        }
-        public synchronized int getViewTypeCount() {
-            int count = 0;
-            try {
-                count = mFactory.getViewTypeCount();
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return count;
-        }
-        public synchronized long getItemId(int position) {
-            long id = 0;
-            try {
-                id = mFactory.getItemId(position);
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return id;
-        }
-        public synchronized boolean hasStableIds() {
-            boolean hasStableIds = false;
-            try {
-                hasStableIds = mFactory.hasStableIds();
-            } catch (Exception ex) {
-                Thread t = Thread.currentThread();
-                Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-            }
-            return hasStableIds;
-        }
-        public void onDestroy(Intent intent) {
-            synchronized (sLock) {
-                Intent.FilterComparison fc = new Intent.FilterComparison(intent);
-                if (RemoteViewsService.sRemoteViewFactories.containsKey(fc)) {
-                    RemoteViewsFactory factory = RemoteViewsService.sRemoteViewFactories.get(fc);
-                    try {
-                        factory.onDestroy();
-                    } catch (Exception ex) {
-                        Thread t = Thread.currentThread();
-                        Thread.getDefaultUncaughtExceptionHandler().uncaughtException(t, ex);
-                    }
-                    RemoteViewsService.sRemoteViewFactories.remove(fc);
-                }
-            }
+            mIsDataUpdatePending = true;
         }
 
         @Override
@@ -281,9 +189,9 @@ public abstract class RemoteViewsService extends Service {
             RemoteViews.RemoteCollectionItems items = new RemoteViews.RemoteCollectionItems
                     .Builder().build();
             try {
-                if (mIsCreated || invalidateData) {
+                if (mIsDataUpdatePending || invalidateData) {
                     mFactory.onDataSetChanged();
-                    mIsCreated = false;
+                    mIsDataUpdatePending = false;
                 }
                 items = mFactory.getRemoteCollectionItems(capSize, capBitmapSize);
             } catch (Exception ex) {
@@ -293,26 +201,22 @@ public abstract class RemoteViewsService extends Service {
             return items;
         }
 
-        private RemoteViewsFactory mFactory;
-        private boolean mIsCreated;
+        private final RemoteViewsFactory mFactory;
+        private boolean mIsDataUpdatePending;
     }
 
     @Override
     public IBinder onBind(Intent intent) {
         synchronized (sLock) {
-            Intent.FilterComparison fc = new Intent.FilterComparison(intent);
-            RemoteViewsFactory factory = null;
-            boolean isCreated = false;
-            if (!sRemoteViewFactories.containsKey(fc)) {
-                factory = onGetViewFactory(intent);
-                sRemoteViewFactories.put(fc, factory);
-                factory.onCreate();
-                isCreated = false;
-            } else {
-                factory = sRemoteViewFactories.get(fc);
-                isCreated = true;
+            FilterComparison fc = new FilterComparison(intent);
+            RemoteViewsFactoryAdapter factory = sFactoriesCache.get(fc);
+            if (factory == null) {
+                RemoteViewsFactory rvFactory = onGetViewFactory(intent);
+                rvFactory.onCreate();
+                factory = new RemoteViewsFactoryAdapter(rvFactory);
+                sFactoriesCache.put(fc, factory);
             }
-            return new RemoteViewsFactoryAdapter(factory, isCreated);
+            return factory;
         }
     }
 

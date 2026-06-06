@@ -41,8 +41,6 @@ import java.util.Objects;
  *     <li> next_alarm_text (contain a start drawable) + supplemental_alarm_text .
  *     do_not_disturb_view </li>
  * </ul>
- *
- * @hide
  */
 @SystemApi
 @SuppressLint("ParcelNotFinal")
@@ -237,8 +235,6 @@ public class BaseTemplateData implements Parcelable {
 
     /**
      * A builder for {@link BaseTemplateData} object.
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("StaticFinalBuilder")
@@ -500,8 +496,6 @@ public class BaseTemplateData implements Parcelable {
 
         /**
          * A builder for {@link SubItemInfo} object.
-         *
-         * @hide
          */
         @SystemApi
         public static final class Builder {
@@ -666,8 +660,6 @@ public class BaseTemplateData implements Parcelable {
 
         /**
          * A builder for {@link SubItemLoggingInfo} object.
-         *
-         * @hide
          */
         @SystemApi
         public static final class Builder {

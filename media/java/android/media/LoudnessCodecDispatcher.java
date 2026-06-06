@@ -24,6 +24,7 @@ import static android.media.MediaFormat.KEY_AAC_DRC_HEAVY_COMPRESSION;
 import static android.media.MediaFormat.KEY_AAC_DRC_TARGET_REFERENCE_LEVEL;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.media.LoudnessCodecController.OnLoudnessCodecUpdateListener;
 import android.os.Bundle;
 import android.os.PersistableBundle;
@@ -42,9 +43,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Class used to handle the loudness related communication with the audio service.
- *
- * @hide
  */
+@Hide
 public class LoudnessCodecDispatcher implements CallbackUtil.DispatcherStub {
     private static final String TAG = "LoudnessCodecDispatcher";
 
@@ -204,7 +204,7 @@ public class LoudnessCodecDispatcher implements CallbackUtil.DispatcherStub {
 
     @NonNull private final IAudioService mAudioService;
 
-    /** @hide */
+    @Hide
     public LoudnessCodecDispatcher(@NonNull IAudioService audioService) {
         mAudioService = Objects.requireNonNull(audioService);
     }
@@ -224,7 +224,7 @@ public class LoudnessCodecDispatcher implements CallbackUtil.DispatcherStub {
         }
     }
 
-    /** @hide */
+    @Hide
     public void addLoudnessCodecListener(@NonNull LoudnessCodecController configurator,
                                          @NonNull @CallbackExecutor Executor executor,
                                          @NonNull OnLoudnessCodecUpdateListener listener) {
@@ -232,12 +232,12 @@ public class LoudnessCodecDispatcher implements CallbackUtil.DispatcherStub {
                 configurator, executor, listener);
     }
 
-    /** @hide */
+    @Hide
     public void removeLoudnessCodecListener(@NonNull LoudnessCodecController configurator) {
         LoudnessCodecUpdatesDispatcherStub.getInstance().removeLoudnessCodecListener(configurator);
     }
 
-    /** @hide */
+    @Hide
     public void startLoudnessCodecUpdates(int sessionId) {
         try {
             mAudioService.startLoudnessCodecUpdates(sessionId);
@@ -246,7 +246,7 @@ public class LoudnessCodecDispatcher implements CallbackUtil.DispatcherStub {
         }
     }
 
-    /** @hide */
+    @Hide
     public void stopLoudnessCodecUpdates(int sessionId) {
         try {
             mAudioService.stopLoudnessCodecUpdates(sessionId);
@@ -255,7 +255,7 @@ public class LoudnessCodecDispatcher implements CallbackUtil.DispatcherStub {
         }
     }
 
-    /** @hide */
+    @Hide
     public void addLoudnessCodecInfo(int sessionId, int mediaCodecHash,
             @NonNull LoudnessCodecInfo mcInfo) {
         try {
@@ -265,7 +265,7 @@ public class LoudnessCodecDispatcher implements CallbackUtil.DispatcherStub {
         }
     }
 
-    /** @hide */
+    @Hide
     public void removeLoudnessCodecInfo(int sessionId, @NonNull LoudnessCodecInfo mcInfo) {
         try {
             mAudioService.removeLoudnessCodecInfo(sessionId, mcInfo);
@@ -274,7 +274,7 @@ public class LoudnessCodecDispatcher implements CallbackUtil.DispatcherStub {
         }
     }
 
-    /** @hide */
+    @Hide
     public Bundle getLoudnessCodecParams(@NonNull LoudnessCodecInfo mcInfo) {
         Bundle loudnessParams = null;
         try {

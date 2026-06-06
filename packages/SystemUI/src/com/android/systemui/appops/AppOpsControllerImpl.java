@@ -45,6 +45,7 @@ import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dump.DumpManager;
+import com.android.systemui.privacy.PrivacyConfig;
 import com.android.systemui.statusbar.policy.IndividualSensorPrivacyController;
 import com.android.systemui.util.Assert;
 import com.android.systemui.util.time.SystemClock;
@@ -70,10 +71,14 @@ public class AppOpsControllerImpl extends BroadcastReceiver implements AppOpsCon
         AppOpsManager.OnOpNotedInternalListener, IndividualSensorPrivacyController.Callback,
         Dumpable {
 
+    // LINT.IfChange
     // This is the minimum time that we will keep AppOps that are noted on record. If multiple
     // occurrences of the same (op, package, uid) happen in a shorter interval, they will not be
     // notified to listeners.
     private static final long NOTED_OP_TIME_DELAY_MS = 5000;
+    // This is the minimum time that we will keep AppOps that are noted on record for location only.
+    private static final long NOTED_OP_TIME_LOCATION_ONLY_DELAY_MS = 10_000;
+    // LINT.ThenChange(/packages/SystemUI/src/com/android/systemui/privacy/PrivacyItemController.kt, /core/java/android/permission/PermissionUsageHelper.java)
     private static final String TAG = "AppOpsControllerImpl";
     private static final boolean DEBUG = false;
 
@@ -83,6 +88,7 @@ public class AppOpsControllerImpl extends BroadcastReceiver implements AppOpsCon
     private final AudioManager mAudioManager;
     private final IndividualSensorPrivacyController mSensorPrivacyController;
     private final SystemClock mClock;
+    private final PrivacyConfig mPrivacyConfig;
 
     private H mBGHandler;
     private final Executor mBgExecutor;
@@ -160,7 +166,8 @@ public class AppOpsControllerImpl extends BroadcastReceiver implements AppOpsCon
             AudioManager audioManager,
             IndividualSensorPrivacyController sensorPrivacyController,
             BroadcastDispatcher dispatcher,
-            SystemClock clock
+            SystemClock clock,
+            PrivacyConfig privacyConfig
     ) {
         mDispatcher = dispatcher;
         mAppOps = (AppOpsManager) context.getSystemService(Context.APP_OPS_SERVICE);
@@ -177,6 +184,7 @@ public class AppOpsControllerImpl extends BroadcastReceiver implements AppOpsCon
         mCameraDisabled = mSensorPrivacyController.isSensorBlocked(CAMERA);
         mContext = context;
         mClock = clock;
+        mPrivacyConfig = privacyConfig;
         dumpManager.registerDumpable(TAG, this);
     }
 
@@ -255,7 +263,7 @@ public class AppOpsControllerImpl extends BroadcastReceiver implements AppOpsCon
     }
 
     /**
-     * Adds a callback that will get notifified when an AppOp of the type the controller tracks
+     * Adds a callback that will get notified when an AppOp of the type the controller tracks
      * changes
      *
      * @param callback Callback to report changes
@@ -368,7 +376,12 @@ public class AppOpsControllerImpl extends BroadcastReceiver implements AppOpsCon
         }
         // We should keep this so we make sure it cannot time out.
         mBGHandler.removeCallbacksAndMessages(item);
-        mBGHandler.scheduleRemoval(item, NOTED_OP_TIME_DELAY_MS);
+        final long delay =
+                (mPrivacyConfig.getLocationAvailable()
+                 && isOpLocation(code))
+                        ? NOTED_OP_TIME_LOCATION_ONLY_DELAY_MS
+                        : NOTED_OP_TIME_DELAY_MS;
+        mBGHandler.scheduleRemoval(item, delay);
         return createdNew;
     }
 
@@ -622,6 +635,13 @@ public class AppOpsControllerImpl extends BroadcastReceiver implements AppOpsCon
     private boolean isOpMicrophone(int op) {
         for (int i = 0; i < OPS_MIC.length; i++) {
             if (op == OPS_MIC[i]) return true;
+        }
+        return false;
+    }
+
+    private boolean isOpLocation(int op) {
+        for (int i = 0; i < OPS_LOC.length; i++) {
+            if (op == OPS_LOC[i]) return true;
         }
         return false;
     }

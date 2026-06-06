@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -32,8 +33,6 @@ import java.lang.annotation.RetentionPolicy;
  * calling requestNetworkRegistrationInfo, to receive asynchronous feedback from
  * NetworkServiceProvider upon onRequestNetworkRegistrationInfoComplete. It's like a wrapper of
  * INetworkServiceCallback because INetworkServiceCallback can't be a parameter type in public APIs.
- *
- * @hide
  */
 @SystemApi
 public class NetworkServiceCallback {
@@ -42,8 +41,8 @@ public class NetworkServiceCallback {
 
     /**
      * Result of network requests
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({RESULT_SUCCESS, RESULT_ERROR_UNSUPPORTED, RESULT_ERROR_INVALID_ARG, RESULT_ERROR_BUSY,
             RESULT_ERROR_ILLEGAL_STATE, RESULT_ERROR_FAILED})
@@ -64,7 +63,7 @@ public class NetworkServiceCallback {
 
     private final INetworkServiceCallback mCallback;
 
-    /** @hide */
+    @Hide
     public NetworkServiceCallback(INetworkServiceCallback callback) {
         mCallback = callback;
     }

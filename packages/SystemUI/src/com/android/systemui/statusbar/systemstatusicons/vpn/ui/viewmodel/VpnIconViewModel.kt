@@ -20,30 +20,32 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.vpn.domain.interactor.VpnInteractor
 import com.android.systemui.statusbar.policy.vpn.shared.model.VpnState
+import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.IconSpecs
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 
+@SysUISingleton
 class VpnIconViewModel
-@AssistedInject
-constructor(@Assisted private val context: Context, interactor: VpnInteractor) :
-    SystemStatusIconViewModel.Default, ExclusiveActivatable() {
-    val hydrator = Hydrator(traceName = "VpnIconViewModel.hydrator")
+@Inject
+constructor(@Application private val context: Context, interactor: VpnInteractor) :
+    SystemStatusIconViewModel.Default, HydratedActivatable() {
 
     private val vpnState by
-        hydrator.hydratedStateOf(
+        interactor.vpnState.hydratedStateOf(
             traceName = "SystemStatus.vpnState",
             initialValue = VpnState(),
-            source = interactor.vpnState,
         )
 
     override val slotName = context.getString(com.android.internal.R.string.status_bar_vpn)
+
+    override val iconSpecs: IconSpecs =
+        IconSpecs(heightRes = R.dimen.status_bar_composable_vpn_icon_height)
 
     override val visible
         get() = vpnState.isEnabled
@@ -71,17 +73,8 @@ constructor(@Assisted private val context: Context, interactor: VpnInteractor) :
             }
 
         return Icon.Resource(
-            res = res,
+            resId = res,
             contentDescription = ContentDescription.Resource(R.string.accessibility_vpn_on),
         )
-    }
-
-    override suspend fun onActivated(): Nothing {
-        hydrator.activate()
-    }
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): VpnIconViewModel
     }
 }

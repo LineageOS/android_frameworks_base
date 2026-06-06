@@ -18,9 +18,11 @@ package com.android.systemui.volume.dialog.ui.binder
 
 import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.volume.dialog.captions.ui.binder.volumeDialogCaptionsButtonViewBinder
 import com.android.systemui.volume.dialog.captions.ui.viewmodel.volumeDialogCaptionsButtonViewModelKosmos
 import com.android.systemui.volume.dialog.ringer.volumeDialogRingerViewBinder
 import com.android.systemui.volume.dialog.settings.ui.binder.volumeDialogSettingsButtonViewBinder
+import com.android.systemui.volume.dialog.settings.ui.viewmodel.volumeDialogSettingsButtonViewModel
 import com.android.systemui.volume.dialog.sliders.ui.volumeDialogSlidersViewBinder
 import com.android.systemui.volume.dialog.ui.utils.jankListenerFactory
 import com.android.systemui.volume.dialog.ui.viewmodel.volumeDialogViewModel
@@ -32,6 +34,7 @@ val Kosmos.systemUiVolumeDialogViewBinders by
             volumeDialogSlidersViewBinder,
             volumeDialogRingerViewBinder,
             volumeDialogSettingsButtonViewBinder,
+            volumeDialogCaptionsButtonViewBinder,
         )
     }
 
@@ -43,6 +46,7 @@ val Kosmos.volumeDialogViewBinder by
             applicationContext,
             volumeDialogViewModel,
             volumeDialogCaptionsButtonViewModelKosmos,
+            volumeDialogSettingsButtonViewModel,
             jankListenerFactory,
             volumeTracer,
             volumeDialogViewBinders,

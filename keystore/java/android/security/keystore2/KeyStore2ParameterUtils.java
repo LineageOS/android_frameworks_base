@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.security.keymint.KeyParameter;
@@ -35,9 +36,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.function.Consumer;
 
-/**
- * @hide
- */
+@Hide
 public final class KeyStore2ParameterUtils {
 
     private KeyStore2ParameterUtils() {}
@@ -46,8 +45,8 @@ public final class KeyStore2ParameterUtils {
      * This function constructs a {@link KeyParameter} expressing a boolean value.
      * @param tag Must be KeyMint tag with the associated type BOOL.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeBool(int tag) {
         int type = KeymasterDefs.getTagType(tag);
         if (type != KeymasterDefs.KM_BOOL) {
@@ -61,46 +60,31 @@ public final class KeyStore2ParameterUtils {
 
     /**
      * This function constructs a {@link KeyParameter} expressing an enum value.
+     *
      * @param tag Must be KeyMint tag with the associated type ENUM or ENUM_REP.
      * @param v A 32bit integer.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeEnum(int tag, int v) {
         KeyParameter kp = new KeyParameter();
         kp.tag = tag;
-        switch (tag) {
-            case Tag.PURPOSE:
-                kp.value = KeyParameterValue.keyPurpose(v);
-                break;
-            case Tag.ALGORITHM:
-                kp.value = KeyParameterValue.algorithm(v);
-                break;
-            case Tag.BLOCK_MODE:
-                kp.value = KeyParameterValue.blockMode(v);
-                break;
-            case Tag.DIGEST:
-            case Tag.RSA_OAEP_MGF_DIGEST:
-                kp.value = KeyParameterValue.digest(v);
-                break;
-            case Tag.EC_CURVE:
-                kp.value = KeyParameterValue.ecCurve(v);
-                break;
-            case Tag.ORIGIN:
-                kp.value = KeyParameterValue.origin(v);
-                break;
-            case Tag.PADDING:
-                kp.value = KeyParameterValue.paddingMode(v);
-                break;
-            case Tag.USER_AUTH_TYPE:
-                kp.value = KeyParameterValue.hardwareAuthenticatorType(v);
-                break;
-            case Tag.HARDWARE_TYPE:
-                kp.value = KeyParameterValue.securityLevel(v);
-                break;
-            default:
-                throw new IllegalArgumentException("Not an enum or repeatable enum tag: " + tag);
-        }
+        kp.value =
+                switch (tag) {
+                    case Tag.PURPOSE -> KeyParameterValue.keyPurpose(v);
+                    case Tag.ALGORITHM -> KeyParameterValue.algorithm(v);
+                    case Tag.BLOCK_MODE -> KeyParameterValue.blockMode(v);
+                    case Tag.DIGEST, Tag.RSA_OAEP_MGF_DIGEST -> KeyParameterValue.digest(v);
+                    case Tag.EC_CURVE -> KeyParameterValue.ecCurve(v);
+                    case Tag.ORIGIN -> KeyParameterValue.origin(v);
+                    case Tag.PADDING -> KeyParameterValue.paddingMode(v);
+                    case Tag.USER_AUTH_TYPE -> KeyParameterValue.hardwareAuthenticatorType(v);
+                    case Tag.HARDWARE_TYPE -> KeyParameterValue.securityLevel(v);
+                    case Tag.ML_DSA_VARIANT -> KeyParameterValue.mlDsaVariant(v);
+                    default ->
+                            throw new IllegalArgumentException(
+                                    "Not an enum or repeatable enum tag: " + tag);
+                };
         return kp;
     }
 
@@ -109,8 +93,8 @@ public final class KeyStore2ParameterUtils {
      * @param tag Must be KeyMint tag with the associated type UINT or UINT_REP.
      * @param v A 32bit integer.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeInt(int tag, int v) {
         int type = KeymasterDefs.getTagType(tag);
         if (type != KeymasterDefs.KM_UINT && type != KeymasterDefs.KM_UINT_REP) {
@@ -127,8 +111,8 @@ public final class KeyStore2ParameterUtils {
      * @param tag Must be KeyMint tag with the associated type ULONG or ULONG_REP.
      * @param v A 64bit integer.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeLong(int tag, long v) {
         int type = KeymasterDefs.getTagType(tag);
         if (type != KeymasterDefs.KM_ULONG && type != KeymasterDefs.KM_ULONG_REP) {
@@ -145,8 +129,8 @@ public final class KeyStore2ParameterUtils {
      * @param tag Must be KeyMint tag with the associated type BYTES.
      * @param b A byte array to be stored in the new key parameter.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeBytes(int tag, @NonNull byte[] b) {
         if (KeymasterDefs.getTagType(tag) != KeymasterDefs.KM_BYTES) {
             throw new IllegalArgumentException("Not a bytes tag: " + tag);
@@ -162,8 +146,8 @@ public final class KeyStore2ParameterUtils {
      * @param tag Must be KeyMint tag with the associated type BIGNUM.
      * @param b A BitInteger to be stored in the new key parameter.
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeBignum(int tag, @NonNull BigInteger b) {
         if (KeymasterDefs.getTagType(tag) != KeymasterDefs.KM_BIGNUM) {
             throw new IllegalArgumentException("Not a bignum tag: " + tag);
@@ -179,8 +163,8 @@ public final class KeyStore2ParameterUtils {
      * @param tag Must be KeyMint tag with the associated type DATE.
      * @param date A date
      * @return An instance of {@link KeyParameter}.
-     * @hide
      */
+    @Hide
     static @NonNull KeyParameter makeDate(int tag, @NonNull Date date) {
         if (KeymasterDefs.getTagType(tag) != KeymasterDefs.KM_DATE) {
             throw new IllegalArgumentException("Not a date tag: " + tag);

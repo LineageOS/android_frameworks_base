@@ -20,10 +20,12 @@ import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.view.ContextThemeWrapper;
 
 import androidx.annotation.NonNull;
 
 import com.android.settingslib.widget.theme.R;
+import com.android.settingslib.widget.theme.illustration.R.attr;
 
 import com.airbnb.lottie.LottieAnimationView;
 import com.airbnb.lottie.LottieProperty;
@@ -36,8 +38,14 @@ import java.util.Map;
  * (DT) and Light Theme (LT). This class assumes the json file is for Dark Theme.
  */
 public class LottieColorUtils {
-    private static final Map<String, Integer> DARK_TO_LIGHT_THEME_COLOR_MAP;
-    private static final Map<String, Integer> MATERIAL_COLOR_MAP;
+    public static final Map<String, Integer> DARK_TO_LIGHT_THEME_COLOR_MAP;
+    public static final Map<String, Integer> MATERIAL_COLOR_MAP;
+
+    /**
+     * Additional color palette to handle custom theming needs for Lottie assets created by
+     * assigning asset parts to color roles. Supports both dark and light modes.
+     */
+    public static final Map<String, Integer> ILLO_COLOR_MAP;
 
     static {
         DARK_TO_LIGHT_THEME_COLOR_MAP = Map.ofEntries(
@@ -117,6 +125,8 @@ public class LottieColorUtils {
                 Map.entry(".onSurfaceVariant", R.color.settingslib_materialColorOnSurfaceVariant),
                 Map.entry(".surfaceInverse", R.color.settingslib_materialColorSurfaceInverse),
                 Map.entry(".onSurfaceInverse", R.color.settingslib_materialColorOnSurfaceInverse),
+                Map.entry(".inverseSurface", R.color.settingslib_materialColorSurfaceInverse),
+                Map.entry(".inverseOnSurface", R.color.settingslib_materialColorOnSurfaceInverse),
                 Map.entry(".surfaceBright", R.color.settingslib_materialColorSurfaceBright),
                 Map.entry(".surfaceDim", R.color.settingslib_materialColorSurfaceDim),
                 Map.entry(".surfaceContainer", R.color.settingslib_materialColorSurfaceContainer),
@@ -128,12 +138,67 @@ public class LottieColorUtils {
                         R.color.settingslib_materialColorSurfaceContainerHigh),
                 Map.entry(".surfaceContainerHighest",
                         R.color.settingslib_materialColorSurfaceContainerHighest));
+
+        // Mapped entirely to IllustrationTheme dynamic token parameters
+        ILLO_COLOR_MAP =
+                Map.ofEntries(
+                        Map.entry(".illoBg1", attr.colorIlloBg1),
+                        Map.entry(".illoBg2", attr.colorIlloBg2),
+                        Map.entry(".illoBg3", attr.colorIlloBg3),
+                        Map.entry(".illoBg4", attr.colorIlloBg4),
+                        Map.entry(".illoAccentSubtle1", attr.colorIlloAccentSubtle1),
+                        Map.entry(".illoAccentSubtle2", attr.colorIlloAccentSubtle2),
+                        Map.entry(".illoAccentSubtle3", attr.colorIlloAccentSubtle3),
+                        Map.entry(".illoAccentSubtle4", attr.colorIlloAccentSubtle4),
+                        Map.entry(".illoAccentDynamic1", attr.colorIlloAccentDynamic1),
+                        Map.entry(".illoAccentDynamic2", attr.colorIlloAccentDynamic2),
+                        Map.entry(".illoAccentDynamic3", attr.colorIlloAccentDynamic3),
+                        Map.entry(".illoCoreTheme0", attr.colorIlloCoreTheme0),
+                        Map.entry(".illoCoreTheme1", attr.colorIlloCoreTheme1),
+                        Map.entry(".illoCoreTheme2", attr.colorIlloCoreTheme2),
+                        Map.entry(".illoCoreTheme3", attr.colorIlloCoreTheme3),
+                        Map.entry(".illoCoreSecondary0", attr.colorIlloCoreSecondary0),
+                        Map.entry(".illoCoreSecondary1", attr.colorIlloCoreSecondary1),
+                        Map.entry(".illoCoreSecondary2", attr.colorIlloCoreSecondary2),
+                        Map.entry(".illoCoreSecondary3", attr.colorIlloCoreSecondary3),
+                        Map.entry(".illoCoreTertiary0", attr.colorIlloCoreTertiary0),
+                        Map.entry(".illoCoreTertiary1", attr.colorIlloCoreTertiary1),
+                        Map.entry(".illoCoreTertiary2", attr.colorIlloCoreTertiary2),
+                        Map.entry(".illoCoreTertiary3", attr.colorIlloCoreTertiary3),
+                        Map.entry(".illoInverse1", attr.colorIlloInverse1),
+                        Map.entry(".illoFixed1", attr.colorIlloFixed1),
+                        Map.entry(".illoFixed2", attr.colorIlloFixed2),
+                        Map.entry(".illoFixed3", attr.colorIlloFixed3),
+                        Map.entry(".illoSkinTone1", attr.colorIlloSkinTone1),
+                        Map.entry(".illoSkinTone2", attr.colorIlloSkinTone2),
+                        Map.entry(".illoSkinTone3", attr.colorIlloSkinTone3),
+                        Map.entry(".illoSkinTone4", attr.colorIlloSkinTone4),
+                        Map.entry(".illoSkinTone5", attr.colorIlloSkinTone5),
+                        Map.entry(".illoSkinTone6", attr.colorIlloSkinTone6),
+                        Map.entry(".illoFixedBlack", attr.colorIlloFixedBlack),
+                        Map.entry(".illoFixedWhite", attr.colorIlloFixedWhite),
+                        Map.entry(".illoInverseBlack", attr.colorIlloInverseBlack),
+                        Map.entry(".illoInverseWhite", attr.colorIlloInverseWhite),
+                        Map.entry(".illoError1", attr.colorIlloError1),
+                        Map.entry(".illoError2", attr.colorIlloError2),
+                        Map.entry(".illoError3", attr.colorIlloError3),
+                        Map.entry(".illoWarning1", attr.colorIlloWarning1),
+                        Map.entry(".illoWarning2", attr.colorIlloWarning2),
+                        Map.entry(".illoWarning3", attr.colorIlloWarning3),
+                        Map.entry(".illoPositive1", attr.colorIlloPositive1),
+                        Map.entry(".illoPositive2", attr.colorIlloPositive2),
+                        Map.entry(".illoPositive3", attr.colorIlloPositive3));
     }
 
     private LottieColorUtils() {
     }
 
-    private static boolean isDarkMode(Context context) {
+    /**
+     * Checks if the current theme is dark mode.
+     * @param context the current context
+     * @return true if the current theme is dark mode, false otherwise
+     */
+    public static boolean isDarkMode(Context context) {
         return (context.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
     }
@@ -164,5 +229,30 @@ public class LottieColorUtils {
                     LottieProperty.COLOR_FILTER,
                     frameInfo -> new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_ATOP));
         }
+    }
+
+    /** Applies illo colors palette. */
+    public static void applyIlloColors(
+            @NonNull Context context, @NonNull LottieAnimationView lottieAnimationView) {
+        Context themedContext = new ContextThemeWrapper(context,
+                com.android.settingslib.widget.theme.illustration.R.style
+                        .IllustrationTheme);
+        for (Map.Entry<String, Integer> entry : ILLO_COLOR_MAP.entrySet()) {
+            String key = entry.getKey();
+            final int color = getColorAttr(themedContext, entry.getValue());
+            lottieAnimationView.addValueCallback(
+                    new KeyPath("**", key, "**"),
+                    LottieProperty.COLOR_FILTER,
+                    frameInfo -> new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_ATOP));
+        }
+    }
+
+    private static int getColorAttr(Context context, int attr) {
+        android.content.res.TypedArray colorTypedArray =
+                context.obtainStyledAttributes(new int[]{attr});
+        int color = colorTypedArray.getColor(
+                /* index= */ 0, /* defValue= */ android.graphics.Color.TRANSPARENT);
+        colorTypedArray.recycle();
+        return color;
     }
 }

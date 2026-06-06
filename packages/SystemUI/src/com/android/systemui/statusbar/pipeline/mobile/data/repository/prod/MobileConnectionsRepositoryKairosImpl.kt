@@ -37,7 +37,6 @@ import com.android.settingslib.SignalIcon.MobileIconGroup
 import com.android.settingslib.mobile.MobileMappings.Config
 import com.android.systemui.Dumpable
 import com.android.systemui.KairosActivatable
-import com.android.systemui.KairosBuilder
 import com.android.systemui.activated
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.SysUISingleton
@@ -46,7 +45,6 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.kairos.BuildSpec
 import com.android.systemui.kairos.Events
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.Incremental
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.StateSelector
@@ -70,7 +68,6 @@ import com.android.systemui.kairos.switchEvents
 import com.android.systemui.kairos.transitions
 import com.android.systemui.kairos.util.WithPrev
 import com.android.systemui.kairos.util.nameTag
-import com.android.systemui.kairosBuilder
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.TableLogBufferFactory
 import com.android.systemui.log.table.logDiffsForTable
@@ -90,6 +87,7 @@ import com.android.systemui.statusbar.pipeline.shared.data.model.DefaultConnecti
 import com.android.systemui.statusbar.pipeline.shared.data.repository.ConnectivityRepository
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.WifiRepository
 import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import dagger.Binds
 import dagger.Lazy
@@ -106,7 +104,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
 
-@ExperimentalKairosApi
 @SysUISingleton
 class MobileConnectionsRepositoryKairosImpl
 @Inject
@@ -116,12 +113,12 @@ constructor(
     private val subscriptionManagerProxy: SubscriptionManagerProxy,
     private val telephonyManager: TelephonyManager,
     private val logger: MobileInputLogger,
-    @MobileSummaryLog private val tableLogger: TableLogBuffer,
+    @param:MobileSummaryLog private val tableLogger: TableLogBuffer,
     mobileMappingsProxy: MobileMappingsProxy,
     broadcastDispatcher: BroadcastDispatcher,
     private val context: Context,
-    @Background private val bgDispatcher: CoroutineDispatcher,
-    @Main private val mainDispatcher: CoroutineDispatcher,
+    @param:Background private val bgDispatcher: CoroutineDispatcher,
+    @param:Main private val mainDispatcher: CoroutineDispatcher,
     airplaneModeRepository: AirplaneModeRepository,
     // Some "wifi networks" should be rendered as a mobile connection, which is why the wifi
     // repository is an input to the mobile repository.
@@ -130,7 +127,7 @@ constructor(
     private val keyguardUpdateMonitor: KeyguardUpdateMonitor,
     dumpManager: DumpManager,
     private val mobileRepoFactory: Lazy<ConnectionRepoFactory>,
-) : MobileConnectionsRepositoryKairos, Dumpable, KairosBuilder by kairosBuilder() {
+) : MobileConnectionsRepositoryKairos, Dumpable, BaseKairosActivatableWithBuilder() {
 
     private var dumpCache: DumpCache? = null
 
@@ -138,110 +135,119 @@ constructor(
         dumpManager.registerNormalDumpable("MobileConnectionsRepositoryKairos", this)
     }
 
-    private val carrierMergedSubId: State<Int?> = buildState {
-        combine(
-                wifiRepository.wifiNetwork.toState(
-                    nameTag("MobileConnectionsRepositoryKairos.wifiNetwork")
-                ),
-                defaultConnections,
-                airplaneModeRepository.isAirplaneMode.toState(
-                    nameTag("MobileConnectionsRepositoryKairos.isAirplaneMode")
-                ),
-            ) { wifiNetwork, defaultConnections, isAirplaneMode ->
-                // The carrier merged connection should only be used if it's also the default
-                // connection or mobile connections aren't available because of airplane mode.
-                val defaultConnectionIsNonMobile =
-                    defaultConnections.carrierMerged.isDefault ||
-                        defaultConnections.wifi.isDefault ||
-                        isAirplaneMode
+    private val carrierMergedSubId: State<Int?> =
+        builder.buildState {
+            combine(
+                    wifiRepository.wifiNetwork.toState(
+                        nameTag("MobileConnectionsRepositoryKairos.wifiNetwork")
+                    ),
+                    defaultConnections,
+                    airplaneModeRepository.isAirplaneMode.toState(
+                        nameTag("MobileConnectionsRepositoryKairos.isAirplaneMode")
+                    ),
+                ) { wifiNetwork, defaultConnections, isAirplaneMode ->
+                    // The carrier merged connection should only be used if it's also the default
+                    // connection or mobile connections aren't available because of airplane mode.
+                    val defaultConnectionIsNonMobile =
+                        defaultConnections.carrierMerged.isDefault ||
+                            defaultConnections.wifi.isDefault ||
+                            isAirplaneMode
 
-                if (wifiNetwork is WifiNetworkModel.CarrierMerged && defaultConnectionIsNonMobile) {
-                    wifiNetwork.subscriptionId
-                } else {
-                    null
-                }
-            }
-            .also {
-                logDiffsForTable(
-                    name = nameTag("MobileConnectionsRepositoryKairosImpl.carrierMergedSubId"),
-                    it,
-                    tableLogger,
-                    LOGGING_PREFIX,
-                    columnName = "carrierMergedSubId",
-                )
-            }
-    }
-
-    private val mobileSubscriptionsChangeEvent: Events<Unit> = buildEvents {
-        conflatedCallbackFlow {
-                val callback =
-                    object : SubscriptionManager.OnSubscriptionsChangedListener() {
-                        override fun onSubscriptionsChanged() {
-                            logger.logOnSubscriptionsChanged()
-                            trySend(Unit)
-                        }
+                    if (
+                        wifiNetwork is WifiNetworkModel.CarrierMerged &&
+                            defaultConnectionIsNonMobile
+                    ) {
+                        wifiNetwork.subscriptionId
+                    } else {
+                        null
                     }
-                subscriptionManager.addOnSubscriptionsChangedListener(Runnable::run, callback)
-                awaitClose { subscriptionManager.removeOnSubscriptionsChangedListener(callback) }
-            }
-            .flowOn(bgDispatcher)
-            .toEvents(
-                nameTag("MobileConnectionsRepositoryKairosImpl.mobileSubscriptionsChangeEvent")
-            )
-    }
+                }
+                .also {
+                    logDiffsForTable(
+                        name = nameTag("MobileConnectionsRepositoryKairosImpl.carrierMergedSubId"),
+                        it,
+                        tableLogger,
+                        LOGGING_PREFIX,
+                        columnName = "carrierMergedSubId",
+                    )
+                }
+        }
+
+    private val mobileSubscriptionsChangeEvent: Events<Unit> =
+        builder.buildEvents {
+            conflatedCallbackFlow {
+                    val callback =
+                        object : SubscriptionManager.OnSubscriptionsChangedListener() {
+                            override fun onSubscriptionsChanged() {
+                                logger.logOnSubscriptionsChanged()
+                                trySend(Unit)
+                            }
+                        }
+                    subscriptionManager.addOnSubscriptionsChangedListener(Runnable::run, callback)
+                    awaitClose {
+                        subscriptionManager.removeOnSubscriptionsChangedListener(callback)
+                    }
+                }
+                .flowOn(bgDispatcher)
+                .toEvents(
+                    nameTag("MobileConnectionsRepositoryKairosImpl.mobileSubscriptionsChangeEvent")
+                )
+        }
 
     /** Turn ACTION_SERVICE_STATE (for subId = -1) into an event */
-    private val serviceStateChangedEvent: Events<Unit> = buildEvents {
-        broadcastDispatcher
-            .broadcastFlow(IntentFilter(Intent.ACTION_SERVICE_STATE)) { intent, _ ->
-                val subId =
-                    intent.getIntExtra(
-                        SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,
-                        INVALID_SUBSCRIPTION_ID,
-                    )
+    private val serviceStateChangedEvent: Events<Unit> =
+        builder.buildEvents {
+            broadcastDispatcher
+                .broadcastFlow(IntentFilter(Intent.ACTION_SERVICE_STATE)) { intent, _ ->
+                    val subId =
+                        intent.getIntExtra(
+                            SubscriptionManager.EXTRA_SUBSCRIPTION_INDEX,
+                            INVALID_SUBSCRIPTION_ID,
+                        )
 
-                // Only emit if the subId is not associated with an active subscription
-                if (subId == INVALID_SUBSCRIPTION_ID) {
-                    Unit
+                    // Only emit if the subId is not associated with an active subscription
+                    if (subId == INVALID_SUBSCRIPTION_ID) {
+                        Unit
+                    }
                 }
-            }
-            .toEvents(nameTag("MobileConnectionsRepositoryKairosImpl.serviceStateChangedEvent"))
-    }
+                .toEvents(nameTag("MobileConnectionsRepositoryKairosImpl.serviceStateChangedEvent"))
+        }
 
     /** Eager flow to determine the device-based emergency calls only state */
-    override val isDeviceEmergencyCallCapable: State<Boolean> = buildState {
-        rebuildOn(
-                serviceStateChangedEvent,
-                nameTag(
-                    "MobileConnectionsRepositoryKairosImpl.isDeviceEmergencyCallCapable::rebuildOn"
-                ),
-            ) {
-                asyncEvent(
+    override val isDeviceEmergencyCallCapable: State<Boolean> =
+        builder.buildState {
+            rebuildOn(
+                    serviceStateChangedEvent,
                     nameTag(
-                        "MobileConnectionsRepositoryKairosImpl.doAnyModemsSupportEmergencyCalls"
-                    )
+                        "MobileConnectionsRepositoryKairosImpl.isDeviceEmergencyCallCapable::rebuildOn"
+                    ),
                 ) {
-                    doAnyModemsSupportEmergencyCalls()
-                }
-            }
-            .switchEvents()
-            .holdState(
-                false,
-                nameTag("MobileConnectionsRepositoryKairosImpl.isDeviceEmergencyCallCapable"),
-            )
-            .also {
-                logDiffsForTable(
-                    name =
+                    asyncEvent(
                         nameTag(
-                            "MobileConnectionsRepositoryKairosImpl.isDeviceEmergencyCallCapable::logDiffs"
-                        ),
-                    it,
-                    tableLogger,
-                    LOGGING_PREFIX,
-                    columnName = "deviceEmergencyOnly",
+                            "MobileConnectionsRepositoryKairosImpl.doAnyModemsSupportEmergencyCalls"
+                        )
+                    ) {
+                        doAnyModemsSupportEmergencyCalls()
+                    }
+                }
+                .switchEvents()
+                .holdState(
+                    false,
+                    nameTag("MobileConnectionsRepositoryKairosImpl.isDeviceEmergencyCallCapable"),
                 )
-            }
-    }
+                .also {
+                    logDiffsForTable(
+                        name =
+                            nameTag(
+                                "MobileConnectionsRepositoryKairosImpl.isDeviceEmergencyCallCapable::logDiffs"
+                            ),
+                        it,
+                        tableLogger,
+                        LOGGING_PREFIX,
+                        columnName = "deviceEmergencyOnly",
+                    )
+                }
+        }
 
     private suspend fun doAnyModemsSupportEmergencyCalls(): Boolean =
         withContext(bgDispatcher) {
@@ -268,35 +274,42 @@ constructor(
      * State flow that emits the set of mobile data subscriptions, each represented by its own
      * [SubscriptionModel].
      */
-    override val subscriptions: State<List<SubscriptionModel>> = buildState {
-        rebuildOn(
-                mergeLeft(mobileSubscriptionsChangeEvent, carrierMergedSubId.changes),
-                nameTag("MobileConnectionsRepositoryKairosImpl.subscriptions::rebuildOn"),
-            ) {
-                asyncEvent(
-                    nameTag("MobileConnectionsRepositoryKairosImpl.fetchSubscriptionModels")
+    override val subscriptions: State<List<SubscriptionModel>> =
+        builder.buildState {
+            rebuildOn(
+                    mergeLeft(mobileSubscriptionsChangeEvent, carrierMergedSubId.changes),
+                    nameTag("MobileConnectionsRepositoryKairosImpl.subscriptions::rebuildOn"),
                 ) {
-                    fetchSubscriptionModels()
+                    asyncEvent(
+                        nameTag("MobileConnectionsRepositoryKairosImpl.fetchSubscriptionModels")
+                    ) {
+                        fetchSubscriptionModels()
+                    }
                 }
-            }
-            .switchEvents()
-            .holdState(emptyList(), nameTag("MobileConnectionsRepositoryKairosImpl.subscriptions"))
-            .also {
-                logDiffsForTable(
-                    name = nameTag("MobileConnectionsRepositoryKairosImpl.subscriptions::logDiffs"),
-                    it,
-                    tableLogger,
-                    LOGGING_PREFIX,
-                    columnName = "subscriptions",
+                .switchEvents()
+                .holdState(
+                    emptyList(),
+                    nameTag("MobileConnectionsRepositoryKairosImpl.subscriptions"),
                 )
-            }
-    }
+                .also {
+                    logDiffsForTable(
+                        name =
+                            nameTag(
+                                "MobileConnectionsRepositoryKairosImpl.subscriptions::logDiffs"
+                            ),
+                        it,
+                        tableLogger,
+                        LOGGING_PREFIX,
+                        columnName = "subscriptions",
+                    )
+                }
+        }
 
     val subscriptionsById: State<Map<Int, SubscriptionModel>> =
         subscriptions.map { subs -> subs.associateBy { it.subscriptionId } }
 
     override val mobileConnectionsBySubId: Incremental<Int, MobileConnectionRepositoryKairos> =
-        buildIncremental {
+        builder.buildIncremental {
             subscriptionsById
                 .map { it.mapValues {} } // only base diffs off of keys
                 .asIncremental()
@@ -311,56 +324,57 @@ constructor(
                 }
         }
 
-    private val telephonyManagerState: State<Pair<Int?, Set<Int>>> = buildState {
-        callbackFlow {
-                val callback =
-                    object :
-                        TelephonyCallback(),
-                        ActiveDataSubscriptionIdListener,
-                        EmergencyCallbackModeListener {
-                        override fun onActiveDataSubscriptionIdChanged(subId: Int) {
-                            if (subId != INVALID_SUBSCRIPTION_ID) {
-                                trySend { (_, set): Pair<Int?, Set<Int>> -> subId to set }
-                            } else {
-                                trySend { (_, set): Pair<Int?, Set<Int>> -> null to set }
+    private val telephonyManagerState: State<Pair<Int?, Set<Int>>> =
+        builder.buildState {
+            callbackFlow {
+                    val callback =
+                        object :
+                            TelephonyCallback(),
+                            ActiveDataSubscriptionIdListener,
+                            EmergencyCallbackModeListener {
+                            override fun onActiveDataSubscriptionIdChanged(subId: Int) {
+                                if (subId != INVALID_SUBSCRIPTION_ID) {
+                                    trySend { (_, set): Pair<Int?, Set<Int>> -> subId to set }
+                                } else {
+                                    trySend { (_, set): Pair<Int?, Set<Int>> -> null to set }
+                                }
+                            }
+
+                            override fun onCallbackModeStarted(
+                                type: Int,
+                                timerDuration: Duration,
+                                subId: Int,
+                            ) {
+                                trySend { (id, set): Pair<Int?, Set<Int>> -> id to (set + type) }
+                            }
+
+                            override fun onCallbackModeRestarted(
+                                type: Int,
+                                timerDuration: Duration,
+                                subId: Int,
+                            ) {
+                                // no-op
+                            }
+
+                            override fun onCallbackModeStopped(type: Int, reason: Int, subId: Int) {
+                                trySend { (id, set): Pair<Int?, Set<Int>> -> id to (set - type) }
                             }
                         }
-
-                        override fun onCallbackModeStarted(
-                            type: Int,
-                            timerDuration: Duration,
-                            subId: Int,
-                        ) {
-                            trySend { (id, set): Pair<Int?, Set<Int>> -> id to (set + type) }
-                        }
-
-                        override fun onCallbackModeRestarted(
-                            type: Int,
-                            timerDuration: Duration,
-                            subId: Int,
-                        ) {
-                            // no-op
-                        }
-
-                        override fun onCallbackModeStopped(type: Int, reason: Int, subId: Int) {
-                            trySend { (id, set): Pair<Int?, Set<Int>> -> id to (set - type) }
-                        }
-                    }
-                telephonyManager.registerTelephonyCallback(Runnable::run, callback)
-                awaitClose { telephonyManager.unregisterTelephonyCallback(callback) }
-            }
-            .flowOn(bgDispatcher)
-            .scanToState(
-                null to emptySet(),
-                nameTag("MobileConnectionsRepositoryKairosImpl.telephonyManagerState"),
-            )
-    }
+                    telephonyManager.registerTelephonyCallback(Runnable::run, callback)
+                    awaitClose { telephonyManager.unregisterTelephonyCallback(callback) }
+                }
+                .flowOn(bgDispatcher)
+                .scanToState(
+                    null to emptySet(),
+                    nameTag("MobileConnectionsRepositoryKairosImpl.telephonyManagerState"),
+                )
+        }
 
     override val activeMobileDataSubscriptionId: State<Int?> =
         telephonyManagerState
             .map { it.first }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag(
@@ -377,40 +391,44 @@ constructor(
     override val activeMobileDataRepository: State<MobileConnectionRepositoryKairos?> =
         combine(activeMobileDataSubscriptionId, mobileConnectionsBySubId) { id, cache -> cache[id] }
 
-    override val defaultDataSubId: State<Int?> = buildState {
-        broadcastDispatcher
-            .broadcastFlow(
-                IntentFilter(TelephonyManager.ACTION_DEFAULT_DATA_SUBSCRIPTION_CHANGED)
-            ) { intent, _ ->
-                intent
-                    .getIntExtra(PhoneConstants.SUBSCRIPTION_KEY, INVALID_SUBSCRIPTION_ID)
-                    .takeIf { it != INVALID_SUBSCRIPTION_ID }
-            }
-            .onStart {
-                emit(
-                    subscriptionManagerProxy.getDefaultDataSubscriptionId().takeIf {
-                        it != INVALID_SUBSCRIPTION_ID
-                    }
+    override val defaultDataSubId: State<Int?> =
+        builder.buildState {
+            broadcastDispatcher
+                .broadcastFlow(
+                    IntentFilter(TelephonyManager.ACTION_DEFAULT_DATA_SUBSCRIPTION_CHANGED)
+                ) { intent, _ ->
+                    intent
+                        .getIntExtra(PhoneConstants.SUBSCRIPTION_KEY, INVALID_SUBSCRIPTION_ID)
+                        .takeIf { it != INVALID_SUBSCRIPTION_ID }
+                }
+                .onStart {
+                    emit(
+                        subscriptionManagerProxy.getDefaultDataSubscriptionId().takeIf {
+                            it != INVALID_SUBSCRIPTION_ID
+                        }
+                    )
+                }
+                .toState(
+                    initialValue = null,
+                    nameTag("MobileConnectionsRepositoryKairosImpl.defaultDataSubId"),
                 )
-            }
-            .toState(
-                initialValue = null,
-                nameTag("MobileConnectionsRepositoryKairosImpl.defaultDataSubId"),
-            )
-            .also {
-                logDiffsForTable(
-                    name =
-                        nameTag("MobileConnectionsRepositoryKairosImpl.defaultDataSubId::logDiffs"),
-                    it,
-                    tableLogger,
-                    LOGGING_PREFIX,
-                    columnName = "defaultSubId",
-                )
-            }
-    }
+                .also {
+                    logDiffsForTable(
+                        name =
+                            nameTag(
+                                "MobileConnectionsRepositoryKairosImpl.defaultDataSubId::logDiffs"
+                            ),
+                        it,
+                        tableLogger,
+                        LOGGING_PREFIX,
+                        columnName = "defaultSubId",
+                    )
+                }
+        }
 
     private val carrierConfigChangedEvent: Events<Unit> =
-        buildEvents {
+        builder
+            .buildEvents {
                 broadcastDispatcher
                     .broadcastFlow(IntentFilter(CarrierConfigManager.ACTION_CARRIER_CONFIG_CHANGED))
                     .toEvents(
@@ -419,82 +437,94 @@ constructor(
             }
             .onEach { logger.logActionCarrierConfigChanged() }
 
-    override val defaultDataSubRatConfig: State<Config> = buildState {
-        rebuildOn(
-            rebuildSignal = mergeLeft(defaultDataSubId.changes, carrierConfigChangedEvent),
-            nameTag("MobileConnectionsRepositoryKairosImpl.defaultDataSubRatConfig::rebuildOn"),
-        ) {
-            Config.readConfig(context).also {
-                effect(
-                    name = nameTag("MobileConnectionsRepositoryKairosImpl.defaultDataSubRatConfig")
-                ) {
-                    logger.logDefaultDataSubRatConfig(it)
+    override val defaultDataSubRatConfig: State<Config> =
+        builder.buildState {
+            rebuildOn(
+                rebuildSignal = mergeLeft(defaultDataSubId.changes, carrierConfigChangedEvent),
+                nameTag("MobileConnectionsRepositoryKairosImpl.defaultDataSubRatConfig::rebuildOn"),
+            ) {
+                Config.readConfig(context).also {
+                    effect(
+                        name =
+                            nameTag("MobileConnectionsRepositoryKairosImpl.defaultDataSubRatConfig")
+                    ) {
+                        logger.logDefaultDataSubRatConfig(it)
+                    }
                 }
             }
         }
-    }
 
-    override val defaultMobileIconMapping: State<Map<String, MobileIconGroup>> = buildState {
-        defaultDataSubRatConfig
-            .map { mobileMappingsProxy.mapIconSets(it) }
-            .apply {
-                observe(
-                    name = nameTag("MobileConnectionsRepositoryKairosImpl.defaultMobileIconMapping")
-                ) {
-                    logger.logDefaultMobileIconMapping(it)
-                }
-            }
-    }
-
-    override val defaultMobileIconGroup: State<MobileIconGroup> = buildState {
-        defaultDataSubRatConfig
-            .map { mobileMappingsProxy.getDefaultIcons(it) }
-            .apply {
-                observe(
-                    name = nameTag("MobileConnectionsRepositoryKairosImpl.defaultMobileIconGroup")
-                ) {
-                    logger.logDefaultMobileIconGroup(it)
-                }
-            }
-    }
-
-    override val isAnySimSecure: State<Boolean> = buildState {
-        conflatedCallbackFlow {
-                val callback =
-                    object : KeyguardUpdateMonitorCallback() {
-                        override fun onSimStateChanged(subId: Int, slotId: Int, simState: Int) {
-                            logger.logOnSimStateChanged()
-                            trySend(keyguardUpdateMonitor.isSimPinSecure)
-                        }
+    override val defaultMobileIconMapping: State<Map<String, MobileIconGroup>> =
+        builder.buildState {
+            defaultDataSubRatConfig
+                .map { mobileMappingsProxy.mapIconSets(it) }
+                .apply {
+                    observe(
+                        name =
+                            nameTag(
+                                "MobileConnectionsRepositoryKairosImpl.defaultMobileIconMapping"
+                            )
+                    ) {
+                        logger.logDefaultMobileIconMapping(it)
                     }
-                keyguardUpdateMonitor.registerCallback(callback)
-                awaitClose { keyguardUpdateMonitor.removeCallback(callback) }
-            }
-            .flowOn(mainDispatcher)
-            .toState(false, nameTag("MobileConnectionsRepositoryKairosImpl.isAnySimSecure"))
-            .also {
-                logDiffsForTable(
-                    name =
-                        nameTag("MobileConnectionsRepositoryKairosImpl.isAnySimSecure::logDiffs"),
-                    it,
-                    tableLogger,
-                    LOGGING_PREFIX,
-                    columnName = "isAnySimSecure",
-                )
-            }
-    }
+                }
+        }
 
-    private val defaultConnections: State<DefaultConnectionModel> = buildState {
-        connectivityRepository.defaultConnections.toState(
-            nameTag("MobileConnectionsRepositoryKairos.defaultConnections")
-        )
-    }
+    override val defaultMobileIconGroup: State<MobileIconGroup> =
+        builder.buildState {
+            defaultDataSubRatConfig
+                .map { mobileMappingsProxy.getDefaultIcons(it) }
+                .apply {
+                    observe(
+                        name =
+                            nameTag("MobileConnectionsRepositoryKairosImpl.defaultMobileIconGroup")
+                    ) {
+                        logger.logDefaultMobileIconGroup(it)
+                    }
+                }
+        }
+
+    override val isAnySimSecure: State<Boolean> =
+        builder.buildState {
+            conflatedCallbackFlow {
+                    val callback =
+                        object : KeyguardUpdateMonitorCallback() {
+                            override fun onSimStateChanged(subId: Int, slotId: Int, simState: Int) {
+                                logger.logOnSimStateChanged()
+                                trySend(keyguardUpdateMonitor.isSimPinSecure)
+                            }
+                        }
+                    keyguardUpdateMonitor.registerCallback(callback)
+                    awaitClose { keyguardUpdateMonitor.removeCallback(callback) }
+                }
+                .flowOn(mainDispatcher)
+                .toState(false, nameTag("MobileConnectionsRepositoryKairosImpl.isAnySimSecure"))
+                .also {
+                    logDiffsForTable(
+                        name =
+                            nameTag(
+                                "MobileConnectionsRepositoryKairosImpl.isAnySimSecure::logDiffs"
+                            ),
+                        it,
+                        tableLogger,
+                        LOGGING_PREFIX,
+                        columnName = "isAnySimSecure",
+                    )
+                }
+        }
+
+    private val defaultConnections: State<DefaultConnectionModel> =
+        builder.buildState {
+            connectivityRepository.defaultConnections.toState(
+                nameTag("MobileConnectionsRepositoryKairos.defaultConnections")
+            )
+        }
 
     override val mobileIsDefault: State<Boolean> =
         defaultConnections
             .map { it.mobile.isDefault }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name = nameTag("MobileConnectionsRepositoryKairosImpl.mobileIsDefault"),
                         it,
@@ -509,7 +539,7 @@ constructor(
         carrierMergedSubId
             .map { it != null }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag(
@@ -527,7 +557,7 @@ constructor(
         defaultConnections
             .map { it.isValidated }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag(
@@ -550,18 +580,19 @@ constructor(
      * TODO(b/265164432): we should probably expose all change events, not just same group
      */
     @SuppressLint("MissingPermission")
-    override val activeSubChangedInGroupEvent: Events<Unit> = buildEvents {
-        activeMobileDataSubscriptionId.transitions
-            .mapNotNull { (prevVal, newVal) ->
-                prevVal?.let { newVal?.let { WithPrev(prevVal, newVal) } }
-            }
-            .mapAsyncLatest(
-                nameTag("MobileConnectionsRepositoryKairosImpl.activeSubChangedInGroupEvent")
-            ) { (prevVal, newVal) ->
-                if (isActiveSubChangeInGroup(prevVal, newVal)) Unit else null
-            }
-            .filterNotNull()
-    }
+    override val activeSubChangedInGroupEvent: Events<Unit> =
+        builder.buildEvents {
+            activeMobileDataSubscriptionId.transitions
+                .mapNotNull { (prevVal, newVal) ->
+                    prevVal?.let { newVal?.let { WithPrev(prevVal, newVal) } }
+                }
+                .mapAsyncLatest(
+                    nameTag("MobileConnectionsRepositoryKairosImpl.activeSubChangedInGroupEvent")
+                ) { (prevVal, newVal) ->
+                    if (isActiveSubChangeInGroup(prevVal, newVal)) Unit else null
+                }
+                .filterNotNull()
+        }
 
     private suspend fun isActiveSubChangeInGroup(prevId: Int, newId: Int): Boolean =
         withContext(bgDispatcher) {
@@ -642,7 +673,6 @@ constructor(
     }
 }
 
-@ExperimentalKairosApi
 class MobileConnectionRepositoryKairosFactoryImpl
 @Inject
 constructor(

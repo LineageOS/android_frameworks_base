@@ -17,6 +17,7 @@
 package android.media.tv.ad;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.Context;
@@ -121,8 +122,8 @@ public final class TvAdServiceInfo implements Parcelable {
 
     /**
      * Returns the component of the TV AD service.
-     * @hide
      */
+    @Hide
     public ComponentName getComponent() {
         return new ComponentName(mService.serviceInfo.packageName, mService.serviceInfo.name);
     }

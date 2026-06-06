@@ -21,6 +21,10 @@ import android.media.tv.AdBuffer;
 import android.media.tv.AdRequest;
 import android.media.tv.BroadcastInfoRequest;
 import android.media.tv.TvRecordingInfo;
+import android.media.tv.TvTrackInfo;
+import android.media.tv.interactive.OperatorAppServiceInfo;
+import android.media.tv.interactive.WebServiceClientInfo;
+import android.media.tv.interactive.TvInteractiveAppInfo;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.InputChannel;
@@ -37,6 +41,7 @@ oneway interface ITvInteractiveAppClient {
     void onBroadcastInfoRequest(in BroadcastInfoRequest request, int seq);
     void onRemoveBroadcastInfo(int id, int seq);
     void onSessionStateChanged(int state, int err, int seq);
+    void onInteractiveAppInfoChanged(in TvInteractiveAppInfo appInfo, int seq);
     void onBiInteractiveAppCreated(in Uri biIAppUri, in String biIAppId, int seq);
     void onTeletextAppStateChanged(int state, int seq);
     void onAdBufferReady(in AdBuffer buffer, int seq);
@@ -67,4 +72,23 @@ oneway interface ITvInteractiveAppClient {
             int port, in byte[] data, int seq);
     void onRequestCertificate(in String host, int port, int seq);
     void onAdRequest(in AdRequest request, int Seq);
+    void onSendWebServiceClientList(in List<WebServiceClientInfo> clients, int seq);
+    void onInteractiveAppStreamingTracksChanged(in List<TvTrackInfo> tracks, int seq);
+    void onInteractiveAppStreamingTrackSelected(int type, in String trackId, int seq);
+    void onStreamingPlaybackStatusChanged(int status, int seq);
+
+    void onKeySetChanged(int value, in int[] otherKeys, int seq);
+    void onReplaceUiElements(in int[] elements, int seq);
+
+    void onRequestParentalControlApproval(int requestId, boolean challengeUser, in Bundle keyValues,
+            int seq);
+    void onCancelParentalControlApproval(int seq);
+    void onRequestVerifyParentalControlPin(int requestId, in String pcPin, int seq);
+    void onRequestParentalControlPinLength(int seq);
+    void onSetParentalControlPin(in String oldPcPin, in String newPcPin, int seq);
+
+    void onOperatorAppSupportedStatus(boolean supported, int seq);
+    void onOperatorAppUpdateRequest(in OperatorAppServiceInfo opAppInfo, boolean immediate, int seq);
+    void onOperatorAppStatusChanged(in OperatorAppServiceInfo opAppInfo, int status, in Bundle extra, int seq);
+    void onOperatorAppStateChanged(in OperatorAppServiceInfo opAppInfo, int state, int seq);
 }

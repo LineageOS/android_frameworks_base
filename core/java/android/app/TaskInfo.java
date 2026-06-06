@@ -19,6 +19,7 @@ package android.app;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.window.DisplayAreaOrganizer.FEATURE_UNDEFINED;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,6 +38,7 @@ import android.os.IBinder;
 import android.os.Parcel;
 import android.view.DisplayCutout;
 import android.view.WindowInsets;
+import android.window.IWindowContainerToken;
 import android.window.WindowContainerToken;
 
 import java.util.ArrayList;
@@ -50,40 +52,36 @@ public class TaskInfo {
 
     /**
      * The value to use when the property has not a specific value.
-     * @hide
      */
+    @Hide
     public static final int PROPERTY_VALUE_UNSET = -1;
 
     /**
      * Self-movable state is not set.
-     *
-     * @hide
      */
+    @Hide
     public static final int SELF_MOVABLE_UNSET = -1;
 
     /**
      * Self-movable state is not defined. WM core uses freeform windowing mode to decide.
-     *
-     * @hide
      */
+    @Hide
     public static final int SELF_MOVABLE_DEFAULT = 0;
 
     /**
      * Self-moving is allowed. Note that there are permission checks in addition to this flag for
      * apps calling {@link android.app.ActivityManager.AppTask#moveTaskToFront}.
-     *
-     * @hide
      */
+    @Hide
     public static final int SELF_MOVABLE_ALLOWED = 1;
 
     /**
      * Self-moving is denied.
-     *
-     * @hide
      */
+    @Hide
     public static final int SELF_MOVABLE_DENIED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"SELF_MOVABLE_"},
             value = {
@@ -97,8 +95,8 @@ public class TaskInfo {
     /**
      * The id of the user the task was running as if this is a leaf task. The id of the current
      * running user of the system otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int userId;
 
@@ -109,9 +107,15 @@ public class TaskInfo {
 
     /**
      * The current effective uid of the identity of this task.
-     * @hide
      */
+    @Hide
     public int effectiveUid;
+
+    /**
+     * The current seqId of the main window of this task.
+     */
+    @Hide
+    public int seqId;
 
     /**
      * Whether or not this task has any running activities.
@@ -148,10 +152,16 @@ public class TaskInfo {
     /**
      * The component of the activity that started this task (may be the component of the activity
      * alias).
-     * @hide
      */
+    @Hide
     @Nullable
     public ComponentName realActivity;
+
+    /**
+     * Whether the package of {@link #realActivity} has App Lock enabled.
+     */
+    @Hide
+    public boolean isRealActivityAppLockEnabled;
 
     /**
      * The number of activities in this task (including running).
@@ -160,21 +170,21 @@ public class TaskInfo {
 
     /**
      * The last time this task was active since boot (including time spent in sleep).
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long lastActiveTime;
 
     /**
      * The id of the display this task is associated with.
-     * @hide
      */
+    @Hide
     public int displayId;
 
     /**
      * The feature id of {@link com.android.server.wm.TaskDisplayArea} this task is associated with.
-     * @hide
      */
+    @Hide
     public int displayAreaFeatureId = FEATURE_UNDEFINED;
 
     /**
@@ -186,86 +196,91 @@ public class TaskInfo {
 
     /**
      * The locusId of the task.
-     * @hide
      */
+    @Hide
     @Nullable
     public LocusId mTopActivityLocusId;
 
     /**
      * Whether this task supports multi windowing modes based on the device settings and the
      * root activity resizability and configuration.
-     * @hide
      */
+    @Hide
     public boolean supportsMultiWindow;
 
     /**
-     * The resize mode of the task. See {@link ActivityInfo#resizeMode}.
-     * @hide
+     * whether this task supports multi-window based on its resize mode,
+     * ignoring appCompat overrides and minimum size constraints.
      */
+    @Hide
+    public boolean supportsMultiWindowWithoutConstraints;
+
+    /**
+     * The resize mode of the task. See {@link ActivityInfo#resizeMode}.
+     */
+    @Hide
     @UnsupportedAppUsage
     public int resizeMode;
 
     /**
      * The current configuration of the task.
-     * @hide
      */
+    @Hide
     @NonNull
     @UnsupportedAppUsage
     public final Configuration configuration = new Configuration();
 
     /**
      * Used as an opaque identifier for this task.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerToken token;
 
     /**
      * The PictureInPictureParams for the Task, if set.
-     * @hide
      */
+    @Hide
     @Nullable
     public PictureInPictureParams pictureInPictureParams;
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean shouldDockBigOverlays;
 
     /**
      * The task id of the host Task of the launch-into-pip Activity, i.e., it points to the Task
      * the launch-into-pip Activity is originated from.
-     * @hide
      */
+    @Hide
     public int launchIntoPipHostTaskId;
 
     /**
      * The task id of the parent Task of the launch-into-pip Activity, i.e., if task have more than
      * one activity it will create new task for this activity, this id is the origin task id and
      * the pip activity will be reparent to origin task when it exit pip mode.
-     * @hide
      */
+    @Hide
     public int lastParentTaskIdBeforePip;
 
     /**
      * The {@link Rect} copied from {@link DisplayCutout#getSafeInsets()} if the cutout is not of
      * (LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES, LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS),
      * {@code null} otherwise.
-     * @hide
      */
+    @Hide
     @Nullable
     public Rect displayCutoutInsets;
 
     /**
      * The activity type of the top activity in this task.
-     * @hide
      */
+    @Hide
     public @WindowConfiguration.ActivityType int topActivityType;
 
     /**
      * The {@link ActivityInfo} of the top activity in this task.
-     * @hide
      */
+    @Hide
     @Nullable
     public ActivityInfo topActivityInfo;
 
@@ -273,46 +288,46 @@ public class TaskInfo {
      * Whether this task is resizable. Unlike {@link #resizeMode} (which is what the top activity
      * supports), this is what the system actually uses for resizability based on other policy and
      * developer options.
-     * @hide
      */
+    @Hide
     public boolean isResizeable;
 
     /**
      * Minimal width of the task when it's resizeable.
-     * @hide
      */
+    @Hide
     public int minWidth;
 
     /**
      * Minimal height of the task when it's resizeable.
-     * @hide
      */
+    @Hide
     public int minHeight;
 
     /**
      * The default minimal size of the task used when a minWidth or minHeight is not specified.
-     * @hide
      */
+    @Hide
     public int defaultMinSize;
 
     /**
      * Relative position of the task's top left corner in the parent container.
-     * @hide
      */
+    @Hide
     public Point positionInParent;
 
     /**
      * The launch cookies associated with activities in this task if any.
      * @see ActivityOptions#setLaunchCookie(IBinder)
-     * @hide
      */
+    @Hide
     public ArrayList<IBinder> launchCookies = new ArrayList<>();
 
     /**
      * The identifier of the parent task that is created by organizer, otherwise
      * {@link ActivityTaskManager#INVALID_TASK_ID}.
-     * @hide
      */
+    @Hide
     public int parentTaskId;
 
     /**
@@ -320,123 +335,217 @@ public class TaskInfo {
      * target the display.
      * CAUTION: This can be true for multiple tasks especially when multiple displays are connected
      * in the system.
-     * @hide
      */
+    @Hide
     public boolean isFocused;
 
     /**
-     * Whether this task is visible.
-     * @hide
+     * Represents {@link com.android.server.wm.Task}'s state where it's activity might be resumed or
+     * would be resumed.
+     * <p>
+     * It doesn't guarantee that the topmost activity is resumed at the given point of time, but it
+     * guarantees that with current task hierarchy it would be resumed when all hierarchy operations
+     * are settled down.
      */
+    @Hide
+    public boolean isInteractive;
+
+    /**
+     * Whether this task is visible.
+     */
+    @Hide
     public boolean isVisible;
 
     /**
      * Whether this task is request visible.
-     * @hide
      */
+    @Hide
     public boolean isVisibleRequested;
 
     /**
      * Whether the top activity is to be displayed. See {@link android.R.attr#windowNoDisplay}.
-     * @hide
      */
+    @Hide
     public boolean isTopActivityNoDisplay;
 
     /**
      * Whether this task is sleeping due to sleeping display.
-     * @hide
      */
+    @Hide
     public boolean isSleeping;
 
     /**
      * Whether the top activity fillsParent() is false.
-     * @hide
      */
+    @Hide
     public boolean isTopActivityTransparent;
 
     /**
      * Whether fillsParent() is false for every activity in the tasks stack.
-     * @hide
      */
+    @Hide
     public boolean isActivityStackTransparent;
 
     /**
      * The last non-fullscreen bounds the task was launched in or resized to.
-     * @hide
      */
+    @Hide
     @Nullable
     public Rect lastNonFullscreenBounds;
 
     /**
-     * The URI of the intent that generated the top-most activity opened using a URL.
-     * @hide
+     * Whether the tasks bounds of a leaf task have been set from the activity options.
      */
+    @Hide
+    public boolean leafTaskBoundsFromOptions;
+
+    /**
+     * The URI of the intent that generated the top-most activity opened using a URL.
+     */
+    @Hide
     @Nullable
     public Uri capturedLink;
 
     /**
      * The time of the last launch of the activity opened using the {@link #capturedLink}.
-     * @hide
      */
+    @Hide
     public long capturedLinkTimestamp;
 
     /**
      * The requested visible types of insets.
-     * @hide
      */
+    @Hide
     @WindowInsets.Type.InsetsType
     public int requestedVisibleTypes;
 
     /**
      * The timestamp of the top activity's last request to show the "Open in Browser" education.
-     * @hide
      */
+    @Hide
     public long topActivityRequestOpenInBrowserEducationTimestamp;
 
     /**
      * Encapsulate specific App Compat information.
-     * @hide
      */
+    @Hide
     public AppCompatTaskInfo appCompatTaskInfo = AppCompatTaskInfo.create();
 
     /**
      * Whether the Task should be an App Bubble.
      * Please use this with caution. This is just a short-term solution which should be migrated
      * to a more generic model vs. implying the Task is an App Bubble here.
-     * @hide
+     *
+     * @deprecated use {@link com.android.wm.shell.bubbles.BubbleHelper#isAppBubbleTask}
      *
      * TODO(b/407669465): remove it once migrated to the new approach
      */
+    @Hide
+    @Deprecated
     public boolean isAppBubble;
 
     /**
      * The top activity's main window frame if it doesn't match the top activity bounds.
      * {@code null}, otherwise.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Rect topActivityMainWindowFrame;
-
-    /**
-     * Whether the Task should be an Interactive Picture-in-Picture window.
-     * @hide
-     */
-    public boolean isInteractivePictureInPicture;
 
     TaskInfo() {
         // Do nothing
     }
 
-    /** @hide */
+    @Hide
+    TaskInfo(@NonNull TaskInfo other) {
+        userId = other.userId;
+        taskId = other.taskId;
+        effectiveUid = other.effectiveUid;
+        seqId = other.seqId;
+        displayId = other.displayId;
+        isRunning = other.isRunning;
+        baseIntent = other.baseIntent != null ? new Intent(other.baseIntent) : null;
+        baseActivity = other.baseActivity != null ? other.baseActivity.clone() : null;
+        topActivity = other.topActivity != null ? other.topActivity.clone() : null;
+        origActivity = other.origActivity != null ? other.origActivity.clone() : null;
+        realActivity = other.realActivity != null ? other.realActivity.clone() : null;
+        isRealActivityAppLockEnabled = other.isRealActivityAppLockEnabled;
+        numActivities = other.numActivities;
+        lastActiveTime = other.lastActiveTime;
+        taskDescription = other.taskDescription != null
+                ? new ActivityManager.TaskDescription(other.taskDescription)
+                : null;
+        supportsMultiWindow = other.supportsMultiWindow;
+        supportsMultiWindowWithoutConstraints = other.supportsMultiWindowWithoutConstraints;
+        resizeMode = other.resizeMode;
+        configuration.setTo(other.configuration);
+        token = other.token != null
+                ? new WindowContainerToken(
+                        IWindowContainerToken.Stub.asInterface(other.token.asBinder()))
+                : null;
+        topActivityType = other.topActivityType;
+        pictureInPictureParams = other.pictureInPictureParams != null
+                ? new PictureInPictureParams(other.pictureInPictureParams)
+                : null;
+        shouldDockBigOverlays = other.shouldDockBigOverlays;
+        launchIntoPipHostTaskId = other.launchIntoPipHostTaskId;
+        lastParentTaskIdBeforePip = other.lastParentTaskIdBeforePip;
+        displayCutoutInsets = other.displayCutoutInsets != null
+                ? new Rect(other.displayCutoutInsets)
+                : null;
+        topActivityInfo = other.topActivityInfo != null
+                ? new ActivityInfo(other.topActivityInfo)
+                : null;
+        isResizeable = other.isResizeable;
+        minWidth = other.minWidth;
+        minHeight = other.minHeight;
+        defaultMinSize = other.defaultMinSize;
+        launchCookies = other.launchCookies != null
+                ? new ArrayList<>(other.launchCookies)
+                : null;
+        positionInParent = other.positionInParent != null
+                ? new Point(other.positionInParent)
+                : null;
+        parentTaskId = other.parentTaskId;
+        isFocused = other.isFocused;
+        isVisible = other.isVisible;
+        isVisibleRequested = other.isVisibleRequested;
+        isTopActivityNoDisplay = other.isTopActivityNoDisplay;
+        isSleeping = other.isSleeping;
+        mTopActivityLocusId = other.mTopActivityLocusId != null
+                ? new LocusId(other.mTopActivityLocusId.getId())
+                : null;
+        displayAreaFeatureId = other.displayAreaFeatureId;
+        isTopActivityTransparent = other.isTopActivityTransparent;
+        isActivityStackTransparent = other.isActivityStackTransparent;
+        lastNonFullscreenBounds = other.lastNonFullscreenBounds != null
+                ? new Rect(other.lastNonFullscreenBounds)
+                : null;
+        leafTaskBoundsFromOptions = other.leafTaskBoundsFromOptions;
+        capturedLink = other.capturedLink != null ? Uri.parse(other.capturedLink.toString()) : null;
+        capturedLinkTimestamp = other.capturedLinkTimestamp;
+        requestedVisibleTypes = other.requestedVisibleTypes;
+        topActivityRequestOpenInBrowserEducationTimestamp
+                = other.topActivityRequestOpenInBrowserEducationTimestamp;
+        appCompatTaskInfo = other.appCompatTaskInfo != null
+                ? new AppCompatTaskInfo(other.appCompatTaskInfo)
+                : null;
+        topActivityMainWindowFrame = other.topActivityMainWindowFrame != null
+                ? new Rect(other.topActivityMainWindowFrame)
+                : null;
+        isAppBubble = other.isAppBubble;
+        isInteractive = other.isInteractive;
+    }
+
+    @Hide
     public TaskInfo(Parcel source) {
         readTaskFromParcel(source);
     }
 
     /**
      * Returns the task id.
-     * @hide
      */
+    @Hide
     public int getTaskId() {
         return taskId;
     }
@@ -448,52 +557,48 @@ public class TaskInfo {
         return isVisible;
     }
 
-    /** @hide */
     @NonNull
     @TestApi
     public WindowContainerToken getToken() {
         return token;
     }
 
-    /** @hide */
     @NonNull
     @TestApi
     public Configuration getConfiguration() {
         return configuration;
     }
 
-    /** @hide */
     @Nullable
     @TestApi
     public PictureInPictureParams getPictureInPictureParams() {
         return pictureInPictureParams;
     }
 
-    /** @hide */
     @TestApi
     public boolean shouldDockBigOverlays() {
         return shouldDockBigOverlays;
     }
 
-    /** @hide */
+    @Hide
     @WindowConfiguration.WindowingMode
     public int getWindowingMode() {
         return configuration.windowConfiguration.getWindowingMode();
     }
 
-    /** @hide */
+    @Hide
     public boolean isFreeform() {
         return configuration.windowConfiguration.getWindowingMode()
                 == WindowConfiguration.WINDOWING_MODE_FREEFORM;
     }
 
-    /** @hide */
+    @Hide
     @WindowConfiguration.ActivityType
     public int getActivityType() {
         return configuration.windowConfiguration.getActivityType();
     }
 
-    /** @hide */
+    @Hide
     public void addLaunchCookie(IBinder cookie) {
         if (cookie == null || launchCookies.contains(cookie)) return;
         launchCookies.add(cookie);
@@ -501,7 +606,6 @@ public class TaskInfo {
 
     /**
      * @return {@code true} if this task contains the launch cookie.
-     * @hide
      */
     @TestApi
     public boolean containsLaunchCookie(@NonNull IBinder cookie) {
@@ -510,14 +614,12 @@ public class TaskInfo {
 
     /**
      * @return The parent task id of this task.
-     * @hide
      */
     @TestApi
     public int getParentTaskId() {
         return parentTaskId;
     }
 
-    /** @hide */
     @TestApi
     public boolean hasParentTask() {
         return parentTaskId != INVALID_TASK_ID;
@@ -525,7 +627,6 @@ public class TaskInfo {
 
     /**
      * @return The id of the display this task is associated with.
-     * @hide
      */
     @TestApi
     public int getDisplayId() {
@@ -534,9 +635,9 @@ public class TaskInfo {
 
     /**
      * Returns {@code true} if the parameters that are important for task organizers are equal
-     * between this {@link TaskInfo} and {@param that}.
-     * @hide
+     * between this {@link TaskInfo} and {@code that}.
      */
+    @Hide
     public boolean equalsForTaskOrganizer(@Nullable TaskInfo that) {
         if (that == null) {
             return false;
@@ -544,13 +645,17 @@ public class TaskInfo {
         return topActivityType == that.topActivityType
                 && isResizeable == that.isResizeable
                 && supportsMultiWindow == that.supportsMultiWindow
+                && supportsMultiWindowWithoutConstraints
+                == that.supportsMultiWindowWithoutConstraints
                 && displayAreaFeatureId == that.displayAreaFeatureId
+                && seqId == that.seqId
                 && Objects.equals(positionInParent, that.positionInParent)
                 && Objects.equals(pictureInPictureParams, that.pictureInPictureParams)
                 && Objects.equals(shouldDockBigOverlays, that.shouldDockBigOverlays)
                 && Objects.equals(displayCutoutInsets, that.displayCutoutInsets)
                 && getWindowingMode() == that.getWindowingMode()
                 && configuration.uiMode == that.configuration.uiMode
+                && configuration.assetsSeq == that.configuration.assetsSeq
                 && Objects.equals(taskDescription, that.taskDescription)
                 && isFocused == that.isFocused
                 && isVisible == that.isVisible
@@ -563,6 +668,7 @@ public class TaskInfo {
                 && isTopActivityTransparent == that.isTopActivityTransparent
                 && isActivityStackTransparent == that.isActivityStackTransparent
                 && Objects.equals(lastNonFullscreenBounds, that.lastNonFullscreenBounds)
+                && leafTaskBoundsFromOptions == that.leafTaskBoundsFromOptions
                 && Objects.equals(capturedLink, that.capturedLink)
                 && capturedLinkTimestamp == that.capturedLinkTimestamp
                 && requestedVisibleTypes == that.requestedVisibleTypes
@@ -576,8 +682,8 @@ public class TaskInfo {
 
     /**
      * @return {@code true} if parameters that are important for size compat have changed.
-     * @hide
      */
+    @Hide
     public boolean equalsForCompatUi(@Nullable TaskInfo that) {
         if (that == null) {
             return false;
@@ -604,6 +710,7 @@ public class TaskInfo {
         userId = source.readInt();
         taskId = source.readInt();
         effectiveUid = source.readInt();
+        seqId = source.readInt();
         displayId = source.readInt();
         isRunning = source.readBoolean();
         baseIntent = source.readTypedObject(Intent.CREATOR);
@@ -611,12 +718,12 @@ public class TaskInfo {
         topActivity = ComponentName.readFromParcel(source);
         origActivity = ComponentName.readFromParcel(source);
         realActivity = ComponentName.readFromParcel(source);
-
+        isRealActivityAppLockEnabled = source.readBoolean();
         numActivities = source.readInt();
         lastActiveTime = source.readLong();
-
         taskDescription = source.readTypedObject(ActivityManager.TaskDescription.CREATOR);
         supportsMultiWindow = source.readBoolean();
+        supportsMultiWindowWithoutConstraints = source.readBoolean();
         resizeMode = source.readInt();
         configuration.readFromParcel(source);
         token = WindowContainerToken.CREATOR.createFromParcel(source);
@@ -644,6 +751,7 @@ public class TaskInfo {
         isTopActivityTransparent = source.readBoolean();
         isActivityStackTransparent = source.readBoolean();
         lastNonFullscreenBounds = source.readTypedObject(Rect.CREATOR);
+        leafTaskBoundsFromOptions = source.readBoolean();
         capturedLink = source.readTypedObject(Uri.CREATOR);
         capturedLinkTimestamp = source.readLong();
         requestedVisibleTypes = source.readInt();
@@ -651,16 +759,18 @@ public class TaskInfo {
         appCompatTaskInfo = source.readTypedObject(AppCompatTaskInfo.CREATOR);
         topActivityMainWindowFrame = source.readTypedObject(Rect.CREATOR);
         isAppBubble = source.readBoolean();
+        isInteractive = source.readBoolean();
     }
 
     /**
      * Writes the TaskInfo to a parcel.
-     * @hide
      */
+    @Hide
     public void writeTaskToParcel(Parcel dest, int flags) {
         dest.writeInt(userId);
         dest.writeInt(taskId);
         dest.writeInt(effectiveUid);
+        dest.writeInt(seqId);
         dest.writeInt(displayId);
         dest.writeBoolean(isRunning);
         dest.writeTypedObject(baseIntent, 0);
@@ -669,12 +779,14 @@ public class TaskInfo {
         ComponentName.writeToParcel(topActivity, dest);
         ComponentName.writeToParcel(origActivity, dest);
         ComponentName.writeToParcel(realActivity, dest);
+        dest.writeBoolean(isRealActivityAppLockEnabled);
 
         dest.writeInt(numActivities);
         dest.writeLong(lastActiveTime);
 
         dest.writeTypedObject(taskDescription, flags);
         dest.writeBoolean(supportsMultiWindow);
+        dest.writeBoolean(supportsMultiWindowWithoutConstraints);
         dest.writeInt(resizeMode);
         configuration.writeToParcel(dest, flags);
         token.writeToParcel(dest, flags);
@@ -702,6 +814,7 @@ public class TaskInfo {
         dest.writeBoolean(isTopActivityTransparent);
         dest.writeBoolean(isActivityStackTransparent);
         dest.writeTypedObject(lastNonFullscreenBounds, flags);
+        dest.writeBoolean(leafTaskBoundsFromOptions);
         dest.writeTypedObject(capturedLink, flags);
         dest.writeLong(capturedLinkTimestamp);
         dest.writeInt(requestedVisibleTypes);
@@ -709,12 +822,14 @@ public class TaskInfo {
         dest.writeTypedObject(appCompatTaskInfo, flags);
         dest.writeTypedObject(topActivityMainWindowFrame, flags);
         dest.writeBoolean(isAppBubble);
+        dest.writeBoolean(isInteractive);
     }
 
     @Override
     public String toString() {
         return "TaskInfo{userId=" + userId + " taskId=" + taskId
                 + " effectiveUid=" + effectiveUid
+                + " seqId=" + seqId
                 + " displayId=" + displayId
                 + " isRunning=" + isRunning
                 + " baseIntent=" + baseIntent
@@ -722,9 +837,11 @@ public class TaskInfo {
                 + " topActivity=" + topActivity
                 + " origActivity=" + origActivity
                 + " realActivity=" + realActivity
+                + " realActivityIsAppLockEnabled=" + isRealActivityAppLockEnabled
                 + " numActivities=" + numActivities
                 + " lastActiveTime=" + lastActiveTime
                 + " supportsMultiWindow=" + supportsMultiWindow
+                + " supportsMultiWindowWithoutConstraints=" + supportsMultiWindowWithoutConstraints
                 + " resizeMode=" + resizeMode
                 + " isResizeable=" + isResizeable
                 + " minWidth=" + minWidth
@@ -742,6 +859,7 @@ public class TaskInfo {
                 + " positionInParent=" + positionInParent
                 + " parentTaskId=" + parentTaskId
                 + " isFocused=" + isFocused
+                + " isInteractive=" + isInteractive
                 + " isVisible=" + isVisible
                 + " isVisibleRequested=" + isVisibleRequested
                 + " isTopActivityNoDisplay=" + isTopActivityNoDisplay
@@ -751,6 +869,7 @@ public class TaskInfo {
                 + " isTopActivityTransparent=" + isTopActivityTransparent
                 + " isActivityStackTransparent=" + isActivityStackTransparent
                 + " lastNonFullscreenBounds=" + lastNonFullscreenBounds
+                + " leafTaskBoundsFromOptions= " + leafTaskBoundsFromOptions
                 + " capturedLink=" + capturedLink
                 + " capturedLinkTimestamp=" + capturedLinkTimestamp
                 + " requestedVisibleTypes=" + requestedVisibleTypes

@@ -20,6 +20,7 @@ import static org.xmlpull.v1.XmlPullParser.END_DOCUMENT;
 import static org.xmlpull.v1.XmlPullParser.END_TAG;
 import static org.xmlpull.v1.XmlPullParser.TEXT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -200,8 +201,8 @@ public final class FactoryResetProtectionPolicy implements Parcelable {
      * <p>
      * No validation is required on the reconstructed policy since the XML was previously
      * created by the system server from a validated policy.
-     * @hide
      */
+    @Hide
     @Nullable
     public static FactoryResetProtectionPolicy readFromXml(@NonNull TypedXmlPullParser parser) {
         try {
@@ -231,9 +232,7 @@ public final class FactoryResetProtectionPolicy implements Parcelable {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeToXml(@NonNull TypedXmlSerializer out) throws IOException {
         out.attributeBoolean(null, KEY_FACTORY_RESET_PROTECTION_ENABLED,
                 mFactoryResetProtectionEnabled);
@@ -250,15 +249,13 @@ public final class FactoryResetProtectionPolicy implements Parcelable {
      * <p>
      * When a device has a non-empty factory reset protection policy, trusted factory reset
      * via Settings will no longer remove factory reset protection from the device.
-     * @hide
      */
+    @Hide
     public boolean isNotEmpty() {
         return !mFactoryResetProtectionAccounts.isEmpty() && mFactoryResetProtectionEnabled;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void dump(IndentingPrintWriter pw) {
         pw.print("factoryResetProtectionEnabled=");
         pw.println(mFactoryResetProtectionEnabled);

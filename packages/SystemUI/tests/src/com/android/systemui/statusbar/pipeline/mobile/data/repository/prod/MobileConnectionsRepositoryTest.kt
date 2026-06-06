@@ -28,7 +28,11 @@ import android.net.NetworkCapabilities.TRANSPORT_WIFI
 import android.net.vcn.VcnTransportInfo
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelUuid
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.telephony.CarrierConfigManager
 import android.telephony.ServiceState
 import android.telephony.SubscriptionInfo
@@ -55,6 +59,7 @@ import com.android.systemui.log.table.TableLogBufferFactory
 import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.statusbar.connectivity.WifiPickerTrackerFactory
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.FakeAirplaneModeRepository
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.MobileInputLogger
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.CarrierConfigRepository
@@ -65,6 +70,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.prod.FullM
 import com.android.systemui.statusbar.pipeline.mobile.util.FakeMobileMappingsProxy
 import com.android.systemui.statusbar.pipeline.mobile.util.FakeSubscriptionManagerProxy
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlots
+import com.android.systemui.statusbar.pipeline.shared.data.model.DefaultConnectionModel
 import com.android.systemui.statusbar.pipeline.shared.data.repository.ConnectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.ConnectivityRepositoryImpl
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.WifiRepository
@@ -82,6 +88,7 @@ import com.android.wifitrackerlib.WifiPickerTracker
 import com.google.common.truth.Truth.assertThat
 import java.time.Duration
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -383,6 +390,110 @@ class MobileConnectionsRepositoryImplTest :
 
             assertThat(repo1).isNotNull()
         }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun mobileIsDefault_usesResolvedConnections_whenNewSatelliteIconEnabled() =
+        testScope.runTest {
+            // GIVEN a mock connectivity repo with distinct values for default and resolved
+            val mockConnectivityRepository = mock<ConnectivityRepository>()
+            val defaultModel =
+                DefaultConnectionModel(mobile = DefaultConnectionModel.Mobile(isDefault = false))
+            val resolvedModel =
+                DefaultConnectionModel(mobile = DefaultConnectionModel.Mobile(isDefault = true))
+
+            whenever(mockConnectivityRepository.defaultConnections)
+                .thenReturn(MutableStateFlow(defaultModel))
+            whenever(mockConnectivityRepository.resolvedConnections)
+                .thenReturn(MutableStateFlow(resolvedModel))
+
+            // GIVEN the repo is recreated with the mock
+            connectivityRepository = mockConnectivityRepository
+            underTest = recreateRepo()
+
+            // WHEN we collect mobileIsDefault
+            val latest by collectLastValue(underTest.mobileIsDefault)
+
+            // THEN it reflects the resolved connection
+            assertThat(latest).isTrue()
+        }
+
+    @Test
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun mobileIsDefault_usesDefaultConnections_whenNewSatelliteIconDisabled() =
+        testScope.runTest {
+            // GIVEN a mock connectivity repo with distinct values for default and resolved
+            val mockConnectivityRepository = mock<ConnectivityRepository>()
+            val defaultModel =
+                DefaultConnectionModel(mobile = DefaultConnectionModel.Mobile(isDefault = true))
+            val resolvedModel =
+                DefaultConnectionModel(mobile = DefaultConnectionModel.Mobile(isDefault = false))
+
+            whenever(mockConnectivityRepository.defaultConnections)
+                .thenReturn(MutableStateFlow(defaultModel))
+            whenever(mockConnectivityRepository.resolvedConnections)
+                .thenReturn(MutableStateFlow(resolvedModel))
+
+            // GIVEN the repo is recreated with the mock
+            connectivityRepository = mockConnectivityRepository
+            underTest = recreateRepo()
+
+            // WHEN we collect mobileIsDefault
+            val latest by collectLastValue(underTest.mobileIsDefault)
+
+            // THEN it reflects the default connection (legacy behavior)
+            assertThat(latest).isTrue()
+        }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun defaultConnectionIsValidated_usesResolvedConnections_whenNewSatelliteIconEnabled() =
+        testScope.runTest {
+            // GIVEN a mock connectivity repo with distinct values for default and resolved
+            val mockConnectivityRepository = mock<ConnectivityRepository>()
+            val defaultModel = DefaultConnectionModel(isValidated = false)
+            val resolvedModel = DefaultConnectionModel(isValidated = true)
+
+            whenever(mockConnectivityRepository.defaultConnections)
+                .thenReturn(MutableStateFlow(defaultModel))
+            whenever(mockConnectivityRepository.resolvedConnections)
+                .thenReturn(MutableStateFlow(resolvedModel))
+
+            // GIVEN the repo is recreated with the mock
+            connectivityRepository = mockConnectivityRepository
+            underTest = recreateRepo()
+
+            // WHEN we collect defaultConnectionIsValidated
+            val latest by collectLastValue(underTest.defaultConnectionIsValidated)
+
+            // THEN it reflects the resolved connection
+            assertThat(latest).isTrue()
+        }
+
+    @Test
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun defaultConnectionIsValidated_usesDefaultConnections_whenNewSatelliteIconDisabled() =
+        testScope.runTest {
+            // GIVEN a mock connectivity repo with distinct values for default and resolved
+            val mockConnectivityRepository = mock<ConnectivityRepository>()
+            val defaultModel = DefaultConnectionModel(isValidated = true)
+            val resolvedModel = DefaultConnectionModel(isValidated = false)
+
+            whenever(mockConnectivityRepository.defaultConnections)
+                .thenReturn(MutableStateFlow(defaultModel))
+            whenever(mockConnectivityRepository.resolvedConnections)
+                .thenReturn(MutableStateFlow(resolvedModel))
+
+            // GIVEN the repo is recreated with the mock
+            connectivityRepository = mockConnectivityRepository
+            underTest = recreateRepo()
+
+            // WHEN we collect defaultConnectionIsValidated
+            val latest by collectLastValue(underTest.defaultConnectionIsValidated)
+
+            // THEN it reflects the default connection (legacy behavior)
+            assertThat(latest).isTrue()
+        }
 }
 
 abstract class MobileConnectionsRepositoryTest<T : MobileConnectionsRepository> : SysuiTestCase() {
@@ -466,6 +577,7 @@ abstract class MobileConnectionsRepositoryTest<T : MobileConnectionsRepository> 
             ConnectivityRepositoryImpl(
                 connectivityManager,
                 ConnectivitySlots(context),
+                Handler(Looper.getMainLooper()),
                 context,
                 mock(),
                 mock(),
@@ -1373,8 +1485,8 @@ abstract class MobileConnectionsRepositoryTest<T : MobileConnectionsRepository> 
     @Test
     fun carrierConfig_initialValueIsFetched() =
         testScope.runTest {
-            // Value starts out false
-            assertThat(underTest.defaultDataSubRatConfig.value.showAtLeast3G).isFalse()
+            // Value starts out null
+            assertThat(underTest.defaultDataSubRatConfig.value).isNull()
 
             overrideResource(R.bool.config_showMin3G, true)
             val configFromContext = MobileMappings.Config.readConfig(context)

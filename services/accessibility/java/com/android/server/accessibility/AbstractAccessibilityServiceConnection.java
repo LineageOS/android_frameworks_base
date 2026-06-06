@@ -36,7 +36,6 @@ import static android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK;
 import static android.view.accessibility.AccessibilityNodeInfo.ACTION_LONG_CLICK;
 
 import static com.android.server.pm.UserManagerService.enforceCurrentUserIfVisibleBackgroundEnabled;
-import static com.android.window.flags.Flags.scvhSurfaceControlLifetimeFix;
 
 import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
@@ -47,6 +46,7 @@ import android.accessibilityservice.IAccessibilityServiceConnection;
 import android.accessibilityservice.IBrailleDisplayController;
 import android.accessibilityservice.MagnificationConfig;
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -60,6 +60,7 @@ import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.ParceledListSlice;
 import android.graphics.ParcelableColorSpace;
+import android.graphics.Rect;
 import android.graphics.Region;
 import android.hardware.HardwareBuffer;
 import android.hardware.display.DisplayManager;
@@ -130,8 +131,9 @@ import java.util.Set;
 abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServiceConnection.Stub
         implements ServiceConnection, IBinder.DeathRecipient, KeyEventDispatcher.KeyEventFilter,
         FingerprintGestureDispatcher.FingerprintGestureClient {
-    private static final boolean DEBUG = false;
-    private static final String LOG_TAG = "AbstractAccessibilityServiceConnection";
+    private static final String LOG_TAG =
+            AbstractAccessibilityServiceConnection.class.getSimpleName();
+    private static final boolean DEBUG = AccessibilityLogUtil.isDebugEnabled(LOG_TAG);
     private static final String TRACE_SVC_CONN = LOG_TAG + ".IAccessibilityServiceConnection";
     private static final String TRACE_SVC_CLIENT = LOG_TAG + ".IAccessibilityServiceClient";
     private static final String TRACE_WM = "WindowManagerInternal";
@@ -254,7 +256,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
      */
     private SparseArray<Long> mRequestTakeScreenshotOfWindowTimestampMs = new SparseArray<>();
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "DISPLAY_TYPE_" }, value = {
             DISPLAY_TYPE_DEFAULT,
@@ -529,6 +531,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             Slog.e(LOG_TAG, "Observing motion events requires permission "
                     + ACCESSIBILITY_MOTION_EVENT_OBSERVING);
             info.setObservedMotionEventSources(0);
+            info.setMotionEventSources(0);
         }
         final long identity = Binder.clearCallingIdentity();
         try {
@@ -1462,11 +1465,28 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
             }
             IWindowSurfaceInfoCallback infoCallback =
                     new IWindowSurfaceInfoCallback.Stub() {
+
                         @Override
                         public void provideWindowSurfaceInfo(
+                                int windowFlags, int processUid, SurfaceControl surfaceControl) {
+                            processSurfaceInfo(windowFlags, processUid, surfaceControl, new Rect());
+                        }
+
+                        @Override
+                        public void provideWindowSurfaceInfoWithBounds(
                                 int windowFlags,
                                 int processUid,
-                                SurfaceControl surfaceControl) {
+                                SurfaceControl surfaceControl,
+                                Rect boundsInSurface) {
+                            processSurfaceInfo(
+                                    windowFlags, processUid, surfaceControl, boundsInSurface);
+                        }
+
+                        private void processSurfaceInfo(
+                                int windowFlags,
+                                int processUid,
+                                SurfaceControl surfaceControl,
+                                @NonNull Rect boundsInSurface) {
                             final boolean canCaptureSecureLayers = canCaptureSecureLayers();
                             if (!canCaptureSecureLayers
                                     && (windowFlags & WindowManager.LayoutParams.FLAG_SECURE)
@@ -1485,13 +1505,22 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
                             final int secureContentPolicy = canCaptureSecureLayers
                                     ? ScreenCaptureParams.SECURE_CONTENT_POLICY_CAPTURE
                                     : ScreenCaptureParams.SECURE_CONTENT_POLICY_REDACT;
-                            final ScreenCaptureInternal.LayerCaptureArgs captureArgs =
+
+                            ScreenCaptureInternal.LayerCaptureArgs.Builder builder =
                                     new ScreenCaptureInternal.LayerCaptureArgs.Builder(
                                                     surfaceControl)
                                             .setChildrenOnly(false)
                                             .setUid(processUid)
-                                            .setSecureContentPolicy(secureContentPolicy)
-                                            .build();
+                                            .setSecureContentPolicy(secureContentPolicy);
+
+                            if (android.view.accessibility.Flags.fixTakeScreenshotOfWindowBounds()
+                                    && !boundsInSurface.isEmpty()) {
+                                builder.setSourceCrop(boundsInSurface);
+                            }
+
+                            final ScreenCaptureInternal.LayerCaptureArgs captureArgs =
+                                    builder.build();
+
                             if (mSystemSupport.performScreenCapture(captureArgs, listener)
                                     != 0) {
                                 try {
@@ -1503,10 +1532,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
                                     // ignore - the other side will time out
                                 }
                             }
-                            if (android.view.accessibility.Flags
-                                    .copySurfaceControlForWindowScreenshots()) {
-                                surfaceControl.release();
-                            }
+                            surfaceControl.release();
                         }
                     };
             connection.getRemote().getWindowSurfaceInfo(infoCallback);
@@ -1781,7 +1807,6 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
 
     public void resetLocked() {
         mAccessibilityServiceInfo.resetDynamicallyConfigurableProperties();
-        mSystemSupport.getKeyEventDispatcher().flush(this);
         try {
             // Clear the proxy in the other process so this
             // IAccessibilityServiceConnection can be garbage collected.
@@ -1864,7 +1889,7 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
 
         final boolean includeNotImportantViews = (mFetchFlags
                 & AccessibilityNodeInfo.FLAG_SERVICE_REQUESTS_INCLUDE_NOT_IMPORTANT_VIEWS) != 0;
-        if ((event.getWindowId() != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID)
+        if ((event.getRealWindowId() != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID)
                 && !event.isImportantForAccessibility()
                 && !includeNotImportantViews) {
             return false;
@@ -2822,15 +2847,11 @@ abstract class AbstractAccessibilityServiceConnection extends IAccessibilityServ
         try {
             mSystemSupport.attachAccessibilityOverlayToDisplay(
                     interactionId, displayId, sc, callback);
-            if (scvhSurfaceControlLifetimeFix()) {
-                // AccessibilityManagerService#attachAccessibilityOverlayToDisplay releases the
-                // SurfaceControl supplied to it. In order to reparent any attached overlays when
-                // the session is removed, we need a not-released SurfaceControl. For this purpose,
-                // we store a copy of the provided SurfaceControl in mOverlays.
-                mOverlays.add(new SurfaceControl(sc, "attachAccessibilityOverlayToDisplay"));
-            } else {
-                mOverlays.add(sc);
-            }
+            // AccessibilityManagerService#attachAccessibilityOverlayToDisplay releases the
+            // SurfaceControl supplied to it. In order to reparent any attached overlays when
+            // the session is removed, we need a not-released SurfaceControl. For this purpose,
+            // we store a copy of the provided SurfaceControl in mOverlays.
+            mOverlays.add(new SurfaceControl(sc, "attachAccessibilityOverlayToDisplay"));
         } finally {
             Binder.restoreCallingIdentity(identity);
         }

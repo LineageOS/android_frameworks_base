@@ -15,6 +15,7 @@
  */
 package android.app.search;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -34,15 +35,11 @@ import java.util.Objects;
  * There are two types of events. First type of event correspends to the user interaction
  * that happens on the search surface. (e.g., {@link #ACTION_TAP}. Second type of events
  * correspends to the lifecycle event of the search surface {@link #ACTION_SURFACE_VISIBLE}.
- *
- * @hide
  */
 @SystemApi
 public final class SearchTargetEvent implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"ACTION_"}, value = {
             ACTION_SURFACE_VISIBLE,
             ACTION_TAP,
@@ -57,9 +54,7 @@ public final class SearchTargetEvent implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ActionType {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"FLAG_"}, value = {
             FLAG_IME_SHOWN
     })
@@ -222,8 +217,6 @@ public final class SearchTargetEvent implements Parcelable {
 
     /**
      * A builder for search target events.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

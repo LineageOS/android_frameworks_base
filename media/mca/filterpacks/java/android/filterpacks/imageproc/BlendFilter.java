@@ -16,6 +16,7 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Program;
 import android.filterfw.core.ShaderProgram;
@@ -23,8 +24,8 @@ import android.filterfw.core.ShaderProgram;
 /**
  * The filter linearly blends "left" and "right" frames. The blending weight is
  * the multiplication of parameter "blend" and the alpha value in "right" frame.
- * @hide
  */
+@Hide
 public class BlendFilter extends ImageCombineFilter {
 
     private final String mBlendShader =

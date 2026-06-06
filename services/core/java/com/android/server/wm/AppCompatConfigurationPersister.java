@@ -123,11 +123,12 @@ class AppCompatConfigurationPersister {
     }
 
     /**
-     * Startes the persistence queue
+     * Starts the persistence queue
      */
     void start() {
         mPersisterQueue.startPersisting();
     }
+
 
     /*
      * Gets the horizontal position of the letterboxed app window when horizontal reachability is

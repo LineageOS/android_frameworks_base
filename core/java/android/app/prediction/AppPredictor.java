@@ -71,9 +71,7 @@ import java.util.function.Consumer;
  *        mClient.close()
  *    }
  *
- * }</pre>
- *
- * @hide
+ * }}</pre>
  */
 @SystemApi
 public final class AppPredictor {
@@ -155,7 +153,7 @@ public final class AppPredictor {
      * Requests the prediction service provide continuous updates of App predictions via the
      * provided callback, until the given callback is unregistered.
      *
-     * @see Callback#onTargetsAvailable(List).
+     * @see Callback#onTargetsAvailable(List)
      *
      * @param callbackExecutor The callback executor to use when calling the callback.
      * @param callback The Callback to be called when updates of App predictions are available.
@@ -227,7 +225,7 @@ public final class AppPredictor {
      * Requests the prediction service to dispatch a new set of App predictions via the provided
      * callback.
      *
-     * @see Callback#onTargetsAvailable(List).
+     * @see Callback#onTargetsAvailable(List)
      */
     public void requestPredictionUpdate() {
         if (mIsClosed.get()) {
@@ -337,8 +335,6 @@ public final class AppPredictor {
 
     /**
      * Returns the id of this prediction session.
-     *
-     * @hide
      */
     @TestApi
     public AppPredictionSessionId getSessionId() {

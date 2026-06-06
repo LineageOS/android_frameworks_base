@@ -16,6 +16,8 @@
 
 #include "util/Util.h"
 
+#include <string.h>
+
 #include <algorithm>
 #include <ostream>
 #include <string>
@@ -399,13 +401,12 @@ typename Tokenizer::iterator& Tokenizer::iterator::operator++() {
   }
 
   start += 1;
-  const char* current = start;
-  while (current != end) {
-    if (*current == separator_) {
+  if (start < end) {
+    const char* current = static_cast<const char*>(std::memchr(start, separator_, end - start));
+    if (current != nullptr) {
       token_ = StringPiece(start, current - start);
       return *this;
     }
-    ++current;
   }
   token_ = StringPiece(start, end - start);
   return *this;

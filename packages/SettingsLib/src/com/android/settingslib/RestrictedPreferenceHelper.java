@@ -20,17 +20,20 @@ import static android.app.admin.DevicePolicyResources.Strings.Settings.CONTROLLE
 
 import static com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
 
+import android.app.Activity;
 import android.app.admin.DevicePolicyIdentifiers;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.EnforcingAdmin;
 import android.app.admin.PolicyEnforcementInfo;
 import android.app.admin.UnknownAuthority;
 import android.app.admin.flags.Flags;
+import android.app.supervision.SupervisionManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.TypedArray;
 import android.os.Build;
 import android.os.UserHandle;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.TypedValue;
@@ -55,7 +58,8 @@ public class RestrictedPreferenceHelper {
      * be a user restriction represented by a constant from {@link android.os.UserManager} or
      * a policy represented by a constant from {@link DevicePolicyIdentifiers}.
      */
-    private static class Restriction {
+    @VisibleForTesting
+    static class Restriction {
         private final String mRestriction;
         private final boolean mIsUserRestriction;
 
@@ -123,11 +127,23 @@ public class RestrictedPreferenceHelper {
     // TODO(b/414733570): Remove when feature is enabled and all calls have moved to use
     //  mEnforcingAdmin.
     EnforcedAdmin mEnforcedAdmin;
-    private Restriction mRestriction = null;
+    @VisibleForTesting
+    Restriction mRestriction = null;
     private boolean mDisabledSummary = false;
 
     private boolean mDisabledByEcm;
     private Intent mDisabledByEcmIntent = null;
+
+    private boolean mDisabledBySupervision;
+    private boolean mDisabledBySupervisionOverridable;
+    /**
+     * Request code used when starting the activity to bypass a parental control restriction.
+     *
+     * This code is sent when launching the bypass flow (e.g., Parent PIN entry dialog)
+     * and is verified in {@code onActivityResult} to temporarily lift the restriction
+     * and perform the preference click if the bypass was successful.
+     */
+    public static final int REQUEST_BYPASS_SUPERVISION_RESTRICTION = 200;
 
     public RestrictedPreferenceHelper(Context context, Preference preference,
             AttributeSet attrs, String packageName, int uid) {
@@ -195,8 +211,9 @@ public class RestrictedPreferenceHelper {
     }
 
     private @Nullable String getDisabledByAdminSummaryString() {
-        if (isRestrictionEnforcedByAdvancedProtection()) {
-            // Advanced Protection doesn't set the summary string, it keeps the current summary.
+        if (isRestrictionEnforcedByAdvancedProtection() || mDisabledBySupervision) {
+            // Advanced Protection and Supervision don't set the summary string, they keep the
+            // current summary.
             return null;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -226,27 +243,33 @@ public class RestrictedPreferenceHelper {
 
     /**
      * Configures the user restriction that this preference will track and updates the disabled
-     * state. This is equivalent to specifying
-     * {@link R.styleable#RestrictedPreference_userRestriction} in XML and allows
-     * configuring user restriction at runtime. Note that this will overwrite the policy value if
-     * it's set previously set by {@link #setAdminPolicyRestriction(String)}.
+     * state. This is equivalent to specifying {@link
+     * R.styleable#RestrictedPreference_userRestriction} in XML and allows configuring user
+     * restriction at runtime. Note that this will overwrite the policy value if it's set previously
+     * set by {@link #setAdminPolicyRestriction(String)}.
+     *
+     * @param userRestriction constant from {@link android.os.UserManager}
+     * @return {@code true} if the disabled state was changed, {@code false}
+     *     otherwise.
      */
-    public void setUserRestriction(@Nullable String userRestriction) {
+    public boolean setUserRestriction(@Nullable String userRestriction) {
+        updateSupervisionState(userRestriction);
         if (Flags.policyTransparencyRefactorEnabled()) {
             if (userRestriction == null) {
-                return;
+                return false;
             }
             // We don't need to check for base restriction here because {@link
             // checkAdminRestrictionEnforced} method considers it.
             mRestriction = Restriction.ofUserRestriction(userRestriction);
-            setDisabledByEnforcingAdmin(checkAdminRestrictionEnforced());
-            return;
+            return setDisabledByEnforcingAdmin(checkAdminRestrictionEnforced());
         }
         mRestriction =
-                userRestriction == null || RestrictedLockUtilsInternal.hasBaseUserRestriction(
-                        mContext, userRestriction, UserHandle.myUserId()) ? null
+                userRestriction == null
+                                || RestrictedLockUtilsInternal.hasBaseUserRestriction(
+                                        mContext, userRestriction, UserHandle.myUserId())
+                        ? null
                         : Restriction.ofUserRestriction(userRestriction);
-        setDisabledByAdmin(checkRestrictionEnforced());
+        return setDisabledByAdmin(checkRestrictionEnforced());
     }
 
     /**
@@ -296,6 +319,25 @@ public class RestrictedPreferenceHelper {
                 return true;
             }
         }
+        if (mDisabledBySupervisionOverridable
+                && mRestriction != null
+                && mContext.canStartActivityForResult()) {
+            Intent intent =
+                    new Intent(Settings.ACTION_BYPASS_SUPERVISION_RESTRICTION)
+                            .setPackage(mContext.getPackageName())
+                            .putExtra(
+                                    Settings.EXTRA_SUPERVISION_RESTRICTION,
+                                    mRestriction.getRestriction())
+                            .putExtra(
+                                    Settings.EXTRA_SUPERVISION_PREFERENCE_KEY,
+                                    mPreference.getKey());
+            mContext.startActivityForResult(
+                    /* who= */ null,
+                    intent,
+                    REQUEST_BYPASS_SUPERVISION_RESTRICTION,
+                    /* options= */ null);
+            return true;
+        }
         return false;
     }
 
@@ -317,6 +359,10 @@ public class RestrictedPreferenceHelper {
      */
     public void checkRestrictionAndSetDisabled(@NonNull String userRestriction, int userId) {
         Objects.requireNonNull(userRestriction);
+        // Automatically evaluate the supervision state here.
+        // This ensures that preferences inflated from XML automatically update their supervision UI
+        // state without requiring manual updates across individual fragments.
+        updateSupervisionState(userRestriction);
         if (Flags.policyTransparencyRefactorEnabled()) {
             setDisabledByEnforcingAdmin(
                     checkAdminRestrictionEnforced(Restriction.ofUserRestriction(userRestriction),
@@ -407,16 +453,34 @@ public class RestrictedPreferenceHelper {
         return checkAdminRestrictionEnforced(mRestriction, UserHandle.myUserId());
     }
 
-    private EnforcingAdmin checkAdminRestrictionEnforced(Restriction restriction, int userId) {
-        final DevicePolicyManager dpm = mContext.getSystemService(DevicePolicyManager.class);
-        if (dpm == null) {
+    /**
+     * Checks if the restriction represented by the given user restriction is enforced by an admin
+     * on the current running user and returns that admin. If not, returns null.
+     *
+     * @param context context to get the DevicePolicyManager service.
+     * @param userRestriction constant from {@link android.os.UserManager}
+     * @param userId user to check the restriction for.
+     */
+    @Nullable
+    public static EnforcingAdmin checkAdminRestrictionEnforced(Context context,
+            @NonNull String userRestriction, int userId) {
+        if(TextUtils.isEmpty(userRestriction)) {
             return null;
         }
-        PolicyEnforcementInfo policyEnforcementInfo = dpm.getEnforcingAdminsForPolicy(
-                restriction.getDevicePolicyIdentifier(),
-                userId);
-        // Don't set it disabled by admin if only system is enforcing a restriction.
-        if (policyEnforcementInfo.isOnlyEnforcedBySystem()) {
+        return checkAdminRestrictionEnforced(context,
+                Restriction.ofUserRestriction(userRestriction), userId);
+    }
+
+    private EnforcingAdmin checkAdminRestrictionEnforced(Restriction restriction, int userId) {
+        return checkAdminRestrictionEnforced(mContext, restriction, userId);
+    }
+
+    private static EnforcingAdmin checkAdminRestrictionEnforced(
+            Context context, Restriction restriction, int userId) {
+        PolicyEnforcementInfo policyEnforcementInfo =
+                getPolicyEnforcementInfo(context, restriction.getDevicePolicyIdentifier(), userId);
+        if (policyEnforcementInfo == null
+                || !policyEnforcementInfo.shouldShowEnforcingAdminDetails()) {
             return null;
         }
         return policyEnforcementInfo.getMostImportantEnforcingAdmin();
@@ -429,13 +493,15 @@ public class RestrictedPreferenceHelper {
      *     this preference will be enabled. Otherwise, it will be disabled. Only gray out the
      *     preference which is not {@link RestrictedTopLevelPreference}.
      * @return true if the disabled state was changed.
+     * @deprecated Use {@link #setDisabledByEnforcingAdmin(EnforcingAdmin)} instead.
      */
+    @Deprecated
     public boolean setDisabledByAdmin(EnforcedAdmin admin) {
         if (Flags.policyTransparencyRefactorEnabled()) {
             EnforcingAdmin enforcingAdmin = getEnforcingAdminFromEnforcedAdmin(admin);
             // Ensure that mAttrUserRestriction is set to the value passed in admin if it's unset.
             // If it's already set, we don't need to update the value.
-            if (admin != null && mRestriction == null) {
+            if (admin != null && mRestriction == null && admin.enforcedRestriction != null) {
                 mRestriction = Restriction.ofUserRestriction(admin.enforcedRestriction);
             }
             return setDisabledByEnforcingAdmin(enforcingAdmin);
@@ -447,12 +513,10 @@ public class RestrictedPreferenceHelper {
         EnforcedAdmin previousAdmin = mEnforcedAdmin;
         mEnforcedAdmin = null;
         if (admin != null) {
-            disabled = true;
+            disabled = mDisabledBySupervisionOverridable ? false : true;
             // Copy the received instance to prevent pass be reference being overwritten.
             mEnforcedAdmin = new EnforcedAdmin(admin);
-            if (android.security.Flags.aapmApi()) {
-                changed = previousAdmin == null || !previousAdmin.equals(admin);
-            }
+            changed = previousAdmin == null || !previousAdmin.equals(admin);
         }
 
         if (mDisabledByAdmin != disabled) {
@@ -479,7 +543,7 @@ public class RestrictedPreferenceHelper {
      * @return true if the disabled state was changed.
      */
     public boolean setDisabledByEnforcingAdmin(@Nullable EnforcingAdmin admin) {
-        final boolean disabled = (admin != null);
+        final boolean disabled = (admin != null) && !mDisabledBySupervisionOverridable;
         final boolean adminChanged = !Objects.equals(mEnforcingAdmin, admin);
         final boolean disabledStateChanged = mDisabledByAdmin != disabled;
 
@@ -528,7 +592,8 @@ public class RestrictedPreferenceHelper {
     }
 
     private void updateDisabledState() {
-        boolean isEnabled = !(mDisabledByAdmin || mDisabledByEcm);
+        boolean isEnabled =
+                !mDisabledByEcm && (!mDisabledByAdmin || mDisabledBySupervisionOverridable);
         if (!(mPreference instanceof RestrictedTopLevelPreference)) {
             mPreference.setEnabled(isEnabled);
         }
@@ -537,7 +602,7 @@ public class RestrictedPreferenceHelper {
             ((PrimarySwitchPreference) mPreference).setSwitchEnabled(isEnabled);
         }
 
-        if (android.security.Flags.aapmApi() && mDisabledByAdmin) {
+        if (mDisabledByAdmin) {
             String summary = getDisabledByAdminSummaryString();
             if (summary != null) {
                 mPreference.setSummary(summary);
@@ -587,16 +652,59 @@ public class RestrictedPreferenceHelper {
 
     private boolean hasBaseUserRestriction(String userRestriction) {
         if (Flags.policyTransparencyRefactorEnabled()) {
-            DevicePolicyManager dpm = mContext.getSystemService(DevicePolicyManager.class);
-            if (dpm == null) {
-                return false;
-            }
-            PolicyEnforcementInfo policyEnforcementInfo = dpm.getEnforcingAdminsForPolicy(
-                    DevicePolicyIdentifiers.getIdentifierForUserRestriction(userRestriction),
+            PolicyEnforcementInfo policyEnforcementInfo =
+                    getPolicyEnforcementInfo(
+                            mContext,
+                            DevicePolicyIdentifiers.getIdentifierForUserRestriction(
+                                    userRestriction),
                             UserHandle.myUserId());
-            return policyEnforcementInfo.isOnlyEnforcedBySystem();
+            if (android.app.supervision.flags.Flags.enableSupervisionSettingsSessionUpdates()) {
+                // If a restriction is enforced exclusively by supervision, we do not want to
+                // treat it as a base user restriction. Treating it as a base restriction clears
+                // the mRestriction field, which breaks the supervision bypass flow since the
+                // bypass intent requires the restriction key to be present.
+                return policyEnforcementInfo != null
+                        && policyEnforcementInfo.isOnlyEnforcedBySystem()
+                        && !policyEnforcementInfo.isOnlyEnforcedBySupervisionSystemEntity();
+            }
+            return policyEnforcementInfo != null && policyEnforcementInfo.isOnlyEnforcedBySystem();
         }
         return RestrictedLockUtilsInternal.hasBaseUserRestriction(mContext, userRestriction,
                 UserHandle.myUserId());
+    }
+
+    @Nullable
+    private static PolicyEnforcementInfo getPolicyEnforcementInfo(
+            Context context, @NonNull String policyIdentifier, int userId) {
+        final DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
+        if (dpm == null) {
+            return null;
+        }
+        return dpm.getEnforcingAdminsForPolicy(policyIdentifier, userId);
+    }
+
+    private void updateSupervisionState(@Nullable String userRestriction) {
+        if (!android.app.supervision.flags.Flags.enableSupervisionSettingsSessionUpdates()) {
+            return;
+        }
+        if (userRestriction != null) {
+            PolicyEnforcementInfo policyEnforcementInfo =
+                    getPolicyEnforcementInfo(
+                            mContext,
+                            DevicePolicyIdentifiers.getIdentifierForUserRestriction(
+                                    userRestriction),
+                            UserHandle.myUserId());
+            SupervisionManager sm = mContext.getSystemService(SupervisionManager.class);
+            boolean isSupervisionEnabledOnCurrentUser = sm != null
+                    && sm.isSupervisionEnabled();
+            if (policyEnforcementInfo != null && isSupervisionEnabledOnCurrentUser) {
+                mDisabledBySupervision = policyEnforcementInfo.isOnlyEnforcedBySupervision();
+                mDisabledBySupervisionOverridable =
+                        policyEnforcementInfo.isOnlyEnforcedBySupervisionSystemEntity();
+                return;
+            }
+        }
+        mDisabledBySupervision = false;
+        mDisabledBySupervisionOverridable = false;
     }
 }

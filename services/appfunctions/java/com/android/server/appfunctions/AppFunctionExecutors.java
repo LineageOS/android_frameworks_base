@@ -16,10 +16,12 @@
 
 package com.android.server.appfunctions;
 
+import java.util.ArrayDeque;
+import java.util.Queue;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
@@ -38,18 +40,60 @@ public final class AppFunctionExecutors {
                     /* workQueue= */ new LinkedBlockingQueue<>(),
                     new NamedThreadFactory("AppFunctionExecutors"));
 
-    /** Executor for stats logging. */
-    public static final ExecutorService LOGGING_THREAD_EXECUTOR =
+    /**
+     * A shared background executor.
+     *
+     * <p>This is used for operations that do not need to block.
+     */
+    public static final ExecutorService SHARED_BACKGROUND_EXECUTOR =
             Executors.newSingleThreadExecutor(
-                    new NamedThreadFactory("AppFunctionsLoggingExecutors"));
-
-    /** Executor for scheduled tasks. */
-    public static final ScheduledExecutorService SCHEDULED_EXECUTOR_SERVICE =
-            Executors.newSingleThreadScheduledExecutor(
-                    new NamedThreadFactory("AppFunctionScheduledExecutors"));
+                    new NamedThreadFactory("AppFunctionExecutors-background-priority"));
 
     static {
         THREAD_POOL_EXECUTOR.allowCoreThreadTimeOut(true);
+    }
+
+    /**
+     * Executes tasks serially, delegating execution to another base {@link Executor}.
+     *
+     * <p>Regardless of whether base executor is single-threaded or not, this ensures that all
+     * incoming tasks are enqueued and executed one after another.
+     *
+     * <p>Implementation copied from {@link Executor} javadoc.
+     */
+    static class SerialExecutor implements Executor {
+        final Queue<Runnable> mTasks = new ArrayDeque<>();
+        final Executor mExecutor;
+        Runnable mActive;
+
+        SerialExecutor(Executor executor) {
+            this.mExecutor = executor;
+        }
+
+        @Override
+        public synchronized void execute(Runnable r) {
+            mTasks.add(
+                    () -> {
+                        try {
+                            r.run();
+                        } finally {
+                            scheduleNext();
+                        }
+                    });
+            if (mActive == null) {
+                scheduleNext();
+            }
+        }
+
+        private synchronized void scheduleNext() {
+            if ((mActive = mTasks.poll()) != null) {
+                mExecutor.execute(mActive);
+            }
+        }
+
+        public synchronized boolean hasActiveOrPendingTasks() {
+            return !mTasks.isEmpty() || mActive != null;
+        }
     }
 
     private AppFunctionExecutors() {}

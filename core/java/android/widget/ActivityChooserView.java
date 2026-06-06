@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.StringRes;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -62,9 +63,8 @@ import com.android.internal.view.menu.ShowableListMenu;
  * </li>
  * </ul>
  * </p>
- *
- * @hide
  */
+@Hide
 public class ActivityChooserView extends ViewGroup implements ActivityChooserModelClient {
 
     private static final String LOG_TAG = "ActivityChooserView";
@@ -348,8 +348,8 @@ public class ActivityChooserView extends ViewGroup implements ActivityChooserMod
 
     /**
      * Set the provider hosting this view, if applicable.
-     * @hide Internal use only
      */
+    @Hide
     public void setProvider(ActionProvider provider) {
         mProvider = provider;
     }

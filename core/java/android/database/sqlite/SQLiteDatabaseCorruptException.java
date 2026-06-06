@@ -15,10 +15,13 @@
  */
 
 package android.database.sqlite;
+import android.annotation.Hide;
+
 
 /**
  * An exception that indicates that the SQLite database file is corrupt.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteDatabaseCorruptException extends SQLiteException {
     public SQLiteDatabaseCorruptException() {}
 
@@ -29,9 +32,8 @@ public class SQLiteDatabaseCorruptException extends SQLiteException {
     /**
      * @return true if a given {@link Throwable} or any of its inner causes is of
      * {@link SQLiteDatabaseCorruptException}.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isCorruptException(Throwable th) {
         while (th != null) {
             if (th instanceof SQLiteDatabaseCorruptException) {

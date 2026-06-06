@@ -50,6 +50,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.phone.slice.SlicePurchaseController;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -83,10 +84,11 @@ public class SlicePurchaseBroadcastReceiverTest {
 
     private SlicePurchaseBroadcastReceiver mSlicePurchaseBroadcastReceiver;
     private Resources mSpiedResources;
+    private AutoCloseable mClosable;
 
     @Before
     public void setUp() throws Exception {
-        MockitoAnnotations.initMocks(this);
+        mClosable = MockitoAnnotations.openMocks(this);
         mSpiedResources = spy(Resources.getSystem());
 
         doReturn("").when(mResources).getString(anyInt());
@@ -98,6 +100,13 @@ public class SlicePurchaseBroadcastReceiverTest {
         doReturn(mSpiedResources).when(mContext).getResources();
 
         mSlicePurchaseBroadcastReceiver = spy(new SlicePurchaseBroadcastReceiver());
+    }
+
+    @After
+    public void tearDown() throws Exception {
+        if (mClosable != null) {
+            mClosable.close();
+        }
     }
 
     @Test
@@ -359,5 +368,11 @@ public class SlicePurchaseBroadcastReceiverTest {
 
         // verify SlicePurchaseController was notified that notifications are disabled
         verify(mNotificationsDisabledIntent).send();
+    }
+
+    @Test
+    public void testNullAction() {
+        doReturn(null).when(mIntent).getAction();
+        mSlicePurchaseBroadcastReceiver.onReceive(mContext, mIntent);
     }
 }

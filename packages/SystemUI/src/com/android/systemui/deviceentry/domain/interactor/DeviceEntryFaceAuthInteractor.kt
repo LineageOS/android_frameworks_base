@@ -93,6 +93,10 @@ interface DeviceEntryFaceAuthInteractor : CoreStartable {
 
     fun onSecureLockDeviceBiometricAuthHidden()
 
+    fun onSecureLockDeviceConfirmButtonShowingChanged(isShowingConfirmButton: Boolean)
+
+    fun onSecureLockDeviceTryAgainButtonShowingChanged(isShowingTryAgainButton: Boolean)
+
     /** Whether face auth is considered class 3 */
     fun isFaceAuthStrong(): Boolean
 
@@ -101,7 +105,7 @@ interface DeviceEntryFaceAuthInteractor : CoreStartable {
 
 /**
  * Listener that can be registered with the [DeviceEntryFaceAuthInteractor] to receive updates about
- * face authentication & detection updates.
+ * face authentication & detection updates, after some filtering & processing.
  *
  * This is present to make it easier for use the new face auth API for code that cannot use
  * [DeviceEntryFaceAuthInteractor.authenticationStatus] or

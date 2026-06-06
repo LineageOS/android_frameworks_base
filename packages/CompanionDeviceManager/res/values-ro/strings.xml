@@ -18,22 +18,27 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"Manager de dispozitiv Companion"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"Permiți ca &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; să acceseze dispozitivul &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"Asigură-te că dispozitivul <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> are activat <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> și ține <xliff:g id="PROFILE_NAME">%3$s</xliff:g> în apropiere."</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"Asigură-te că <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> are activat <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> și ține <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> în apropiere."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Nu s-au găsit dispozitive. Încearcă din nou mai târziu."</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"Bluetooth"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"Bluetooth și Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"ceas"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"un ceas"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"ceasul tău"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"Alege un dispozitiv pe care să îl gestioneze &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"Alege un <xliff:g id="PROFILE_NAME">%1$s</xliff:g> de configurat"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"Se caută un <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"Alege <xliff:g id="PROFILE_NAME">%1$s</xliff:g> pentru a configura"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"Se caută <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
     <string name="summary_watch" msgid="8134580124808507407">"Aplicația va putea să sincronizeze informații, cum ar fi numele unui apelant, și să acceseze aceste permisiuni pe <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"un tracker de fitness"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"trackerul tău de fitness"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"Permiți ca &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; să gestioneze &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"dispozitiv"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"ochelari"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"ochelarii tăi"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"Aplicația va putea să acceseze următoarele permisiuni pe <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"un dispozitiv medical"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"dispozitivul tău medical"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"Permiți ca &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; să redea în stream aplicații și funcții de sistem între <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> și &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> va primi următoarele permisiuni:"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> va avea acces la tot conținutul vizibil sau redat pe <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>, inclusiv conținut audio, fotografii, informații de plată, parole și mesaje.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME_1">%1$s</xliff:g> va putea să redea în stream aplicații pe <xliff:g id="DEVICE_NAME">%3$s</xliff:g> până când elimini accesul la această permisiune."</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> solicită permisiunea pentru <xliff:g id="DEVICE_NAME">%2$s</xliff:g> de a reda în stream aplicații și funcții de sistem între dispozitive"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
@@ -41,12 +46,14 @@
     <string name="helper_summary_computer" msgid="2298803016482139668">"<xliff:g id="APP_NAME">%1$s</xliff:g> solicită permisiunea pentru <xliff:g id="DEVICE_NAME">%2$s</xliff:g> de a accesa fotografiile, conținutul media și notificările de pe <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Permiți ca &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; să redea în stream aplicații și funcții de sistem între <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> și &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> va primi următoarele permisiuni:"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> va avea acces la tot conținutul vizibil sau redat pe <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>, inclusiv conținut audio, fotografii, informații de plată, parole și mesaje.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME_2">%1$s</xliff:g> va putea să redea în stream aplicații pe <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> până când elimini accesul la această permisiune."</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> solicită permisiunea pentru <xliff:g id="DEVICE_NAME">%2$s</xliff:g> de a reda în stream aplicații de pe <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"Permiți ca &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; să redea în stream conținut audio și funcții de sistem între <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> și &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> va primi următoarele permisiuni:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"dispozitiv"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"un dispozitiv"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"dispozitivul tău"</string>
     <string name="summary_generic" msgid="1761976003668044801">"Aplicația va putea să sincronizeze informații, cum ar fi numele unui apelant, între telefonul tău și dispozitivul ales"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"Permite ca &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; să sincronizeze informații, cum ar fi cele despre apelant, și să ruleze acțiuni inteligente de pe <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>."</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Acordă permisiuni ca &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; să sincronizeze informații, cum ar fi cele despre apelant, și să ruleze acțiuni inteligente de pe <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>."</string>
     <string name="consent_yes" msgid="8344487259618762872">"Permite"</string>
     <string name="consent_no" msgid="2640796915611404382">"Nu permite"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Anulează"</string>
@@ -68,24 +75,30 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"Schimbă ieșirea media"</string>
     <string name="permission_storage" msgid="6831099350839392343">"Fotografii și media"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"Notificări"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"Oglindește ecranul și redă în stream aplicații"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"Să redea în stream date pe <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"Să oglindească ecranul"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"Să redea în stream aplicații"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"Setează alarme și mementouri"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"Ignoră setările Nu deranja"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"Să inițieze și să gestioneze apeluri telefonice"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"Să citească și să scrie jurnalul de apeluri telefonice"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"Să trimită și să vadă SMS-urile"</string>
     <string name="permission_contacts_summary" msgid="2840800622763086808">"Să acceseze agenda"</string>
-    <string name="permission_calendar_summary" msgid="8430353935747336165">"Să acceseze calendarul"</string>
+    <string name="permission_calendar_summary" msgid="8430353935747336165">"Accesează calendarul"</string>
     <string name="permission_microphone_summary" msgid="4862628553869973259">"Să înregistreze conținut audio"</string>
-    <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"Să găsească, să se conecteze la dispozitivele apropiate și să determine poziția relativă a acestora"</string>
+    <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"Să găsească dispozitivele apropiate, să se conecteze la ele și să le determine poziția relativă"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"Să citească toate notificările, inclusiv informații cum ar fi agenda, mesajele și fotografiile"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• Să citească toate notificările, inclusiv informații cum ar fi agenda, mesajele și fotografiile&lt;br/&gt;• Să trimită notificări&lt;br/&gt;&lt;br/&gt;Poți să gestionezi oricând permisiunea acestei aplicații de a citi și trimite notificări în Setări &gt; Notificări."</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• Să citească toate notificările, inclusiv informații cum ar fi agenda, mesajele și fotografiile&lt;br/&gt;• Să-ți trimită notificări&lt;br/&gt;&lt;br/&gt;Poți să gestionezi oricând permisiunea acestei aplicații de a citi și trimite notificări în Setări › Notificări."</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"Trimite fotografiile și conținutul media de pe telefon pe alte dispozitive."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"Să îți trimită notificări"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"Permite dispozitivelor tale să aibă acces la ecranul telefonului, inclusiv la aplicații. Dispozitivele tale vor avea acces la tot conținutul vizibil pe telefon, inclusiv conținutul audio, fotografii, informații de plată, parole și mesaje, chiar dacă telefonul este blocat.&lt;br/&gt;&lt;br/&gt;Trimite înapoi pe telefon date de la microfon, camera foto și alți senzori de pe dispozitive, inclusiv interacțiuni cum ar fi gesturile tactile și clicurile de mouse."</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"Să redea în stream date de la microfon, camera foto și alți senzori de pe &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; pe <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>."</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"Să înregistreze, să proiecteze sau să trimită ecranul <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> la &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> va avea acces la tot conținutul vizibil sau redat pe <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g>, inclusiv conținut audio, fotografii, informații de plată, parole și mesaje."</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"Să redea în stream aplicațiile de pe <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> pe &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> va avea acces la tot conținutul vizibil sau redat pe <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g>, inclusiv conținut audio, fotografii, informații de plată, parole și mesaje, chiar dacă <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> este blocat."</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"Accesează lista dispozitivelor disponibile și alege-l pe cel care redă în stream sau proiectează conținut audio sau video din alte aplicații"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"Să-ți trimită alerte"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"Să-ți trimită alerte chiar și când modul Nu deranja este activat"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"telefon"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tabletă"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"televizor"</string>

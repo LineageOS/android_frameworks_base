@@ -16,6 +16,7 @@
 
 package com.android.uiautomator.core;
 
+import android.annotation.Hide;
 import android.app.ActivityManager;
 import android.app.ContentProviderHolder;
 import android.app.IActivityManager;
@@ -38,9 +39,7 @@ import android.util.Log;
 import android.view.Display;
 import android.view.IWindowManager;
 
-/**
- * @hide
- */
+@Hide
 public class ShellUiAutomatorBridge extends UiAutomatorBridge {
 
     private static final String LOG_TAG = ShellUiAutomatorBridge.class.getSimpleName();

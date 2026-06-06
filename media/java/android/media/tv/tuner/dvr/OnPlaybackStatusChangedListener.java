@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * Listener interface for receiving information from DVR playback.
- *
- * @hide
  */
 @SystemApi
 public interface OnPlaybackStatusChangedListener {

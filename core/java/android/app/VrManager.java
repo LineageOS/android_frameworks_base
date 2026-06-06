@@ -1,6 +1,7 @@
 package android.app;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -22,7 +23,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Used to control aspects of a devices Virtual Reality (VR) capabilities.
- * @hide
  */
 @SystemApi
 @SystemService(Context.VR_SERVICE)
@@ -56,9 +56,7 @@ public class VrManager {
     private final IVrManager mService;
     private Map<VrStateCallback, CallbackEntry> mCallbackMap = new ArrayMap<>();
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public VrManager(IVrManager service) {
         mService = service;
     }

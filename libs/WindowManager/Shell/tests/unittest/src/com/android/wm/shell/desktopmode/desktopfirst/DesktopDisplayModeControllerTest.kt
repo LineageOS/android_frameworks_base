@@ -21,10 +21,11 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.content.ContentResolver
+import android.hardware.devicestate.DeviceState
+import android.hardware.devicestate.DeviceStateManager
 import android.hardware.input.InputManager
 import android.os.Binder
 import android.os.Handler
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.UsesFlags
 import android.platform.test.flag.junit.FlagsParameterization
@@ -35,31 +36,40 @@ import android.view.Display.DEFAULT_DISPLAY
 import android.view.IWindowManager
 import android.view.InputDevice
 import android.view.WindowManager.TRANSIT_CHANGE
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
+import android.view.accessibility.AccessibilityManager
 import android.window.DisplayAreaInfo
+import android.window.WindowContainerToken
 import android.window.WindowContainerTransaction
+import android.window.WindowContainerTransaction.Change
 import androidx.test.filters.SmallTest
 import com.android.server.display.feature.flags.Flags as DisplayFlags
-import com.android.window.flags.Flags
-import com.android.wm.shell.MockToken
+import com.android.testing.wm.util.MockToken
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellCommandHandler
+import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
+import com.android.wm.shell.sysui.UserChangeListener
 import com.android.wm.shell.transition.Transitions
 import com.google.common.truth.Truth.assertThat
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
 import com.google.testing.junit.testparameterinjector.TestParameterValuesProvider
+import kotlin.test.assertNotNull
 import org.junit.After
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.isNull
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.times
@@ -69,6 +79,7 @@ import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
+import org.mockito.kotlin.same
 import org.mockito.kotlin.whenever
 
 /**
@@ -85,15 +96,19 @@ class DesktopDisplayModeControllerTest(
 ) : ShellTestCase() {
     private val shellInit = mock<ShellInit>()
     private val shellCommandHandler = mock<ShellCommandHandler>()
+    private val shellController = mock<ShellController>()
     private val transitions = mock<Transitions>()
     private val rootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
     private val mockWindowManager = mock<IWindowManager>()
+    private val mockAccessibilityManager = mock<AccessibilityManager>()
     private val shellTaskOrganizer = mock<ShellTaskOrganizer>()
     private val desktopWallpaperActivityTokenProvider =
         mock<DesktopWallpaperActivityTokenProvider>()
     private val inputManager = mock<InputManager>()
     private val displayController = mock<DisplayController>()
     private val mainHandler = mock<Handler>()
+    private val mainExecutor = mock<ShellExecutor>()
+    private val deviceStateManager = mock<DeviceStateManager>()
 
     private lateinit var controller: DesktopDisplayModeController
 
@@ -110,6 +125,9 @@ class DesktopDisplayModeControllerTest(
     private val touchpadDevice = mock<InputDevice>()
     private val keyboardDevice = mock<InputDevice>()
     private val connectedDeviceIds = mutableListOf<Int>()
+    private val tabletModeListenerCaptor =
+        ArgumentCaptor.forClass(InputManager.OnTabletModeChangedListener::class.java)
+    private lateinit var tabletModeListener: InputManager.OnTabletModeChangedListener
     private lateinit var desktopState: FakeDesktopState
 
     private lateinit var extendedDisplaySettingsRestoreSession:
@@ -134,15 +152,19 @@ class DesktopDisplayModeControllerTest(
                 context,
                 shellInit,
                 shellCommandHandler,
+                shellController,
                 transitions,
                 rootTaskDisplayAreaOrganizer,
                 mockWindowManager,
+                mockAccessibilityManager,
                 shellTaskOrganizer,
                 desktopWallpaperActivityTokenProvider,
                 inputManager,
                 displayController,
                 mainHandler,
+                mainExecutor,
                 desktopState,
+                deviceStateManager,
             )
         runningTasks.add(freeformTask)
         runningTasks.add(fullscreenTask)
@@ -161,6 +183,10 @@ class DesktopDisplayModeControllerTest(
         whenever(inputManager.inputDeviceIds).thenAnswer { connectedDeviceIds.toIntArray() }
         setTouchpadConnected(false)
         setKeyboardConnected(false)
+
+        verify(inputManager)
+            .registerOnTabletModeChangedListener(tabletModeListenerCaptor.capture(), any())
+        tabletModeListener = tabletModeListenerCaptor.value
     }
 
     @After
@@ -199,48 +225,11 @@ class DesktopDisplayModeControllerTest(
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING)
-    fun displayWindowingModeSwitchOnDisplayConnected_flagDisabled() {
-        // When the flag is disabled, never switch.
-        testDisplayWindowingModeSwitchOnDisplayConnected(/* expectToSwitch= */ false)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING)
     fun displayWindowingModeSwitchOnDisplayConnected() {
         testDisplayWindowingModeSwitchOnDisplayConnected(/* expectToSwitch= */ true)
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING)
-    @DisableFlags(Flags.FLAG_FORM_FACTOR_BASED_DESKTOP_FIRST_SWITCH)
-    fun testTargetWindowingMode_formfactorDisabled(
-        @TestParameter param: ExternalDisplayBasedTargetModeTestCase,
-        @TestParameter hasAnyTouchpadDevice: Boolean,
-        @TestParameter hasAnyKeyboardDevice: Boolean,
-    ) {
-        whenever(mockWindowManager.getWindowingMode(anyInt()))
-            .thenReturn(param.defaultWindowingMode)
-        if (param.hasExternalDisplay) {
-            connectExternalDisplay()
-        } else {
-            disconnectExternalDisplay()
-        }
-        setTouchpadConnected(hasAnyTouchpadDevice)
-        setKeyboardConnected(hasAnyKeyboardDevice)
-        setExtendedMode(param.extendedDisplayEnabled)
-        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] =
-            param.isDefaultDisplayDesktopEligible
-
-        assertThat(controller.getTargetWindowingModeForDefaultDisplay())
-            .isEqualTo(param.expectedWindowingMode)
-    }
-
-    @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING,
-        Flags.FLAG_FORM_FACTOR_BASED_DESKTOP_FIRST_SWITCH,
-    )
     fun testTargetWindowingMode(@TestParameter param: FormFactorBasedTargetModeTestCase) {
         if (param.hasExternalDisplay) {
             connectExternalDisplay()
@@ -258,48 +247,6 @@ class DesktopDisplayModeControllerTest(
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING)
-    @DisableFlags(Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND)
-    fun displayWindowingModeSwitch_existingTasksOnConnected_multidesk_disabled() {
-        defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
-        whenever(mockWindowManager.getWindowingMode(anyInt())).thenReturn(WINDOWING_MODE_FULLSCREEN)
-        setExtendedMode(true)
-
-        connectExternalDisplay()
-
-        val arg = argumentCaptor<WindowContainerTransaction>()
-        verify(transitions, times(1)).startTransition(eq(TRANSIT_CHANGE), arg.capture(), isNull())
-        assertThat(arg.firstValue.changes[freeformTask.token.asBinder()]?.windowingMode)
-            .isEqualTo(WINDOWING_MODE_UNDEFINED)
-        assertThat(arg.firstValue.changes[fullscreenTask.token.asBinder()]?.windowingMode)
-            .isEqualTo(WINDOWING_MODE_FULLSCREEN)
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING)
-    @DisableFlags(Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND)
-    fun displayWindowingModeSwitch_existingTasksOnDisconnected_multidesk_disabled() {
-        defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
-        whenever(mockWindowManager.getWindowingMode(anyInt())).thenAnswer {
-            WINDOWING_MODE_FULLSCREEN
-        }
-        setExtendedMode(true)
-
-        disconnectExternalDisplay()
-
-        val arg = argumentCaptor<WindowContainerTransaction>()
-        verify(transitions, times(1)).startTransition(eq(TRANSIT_CHANGE), arg.capture(), isNull())
-        assertThat(arg.firstValue.changes[freeformTask.token.asBinder()]?.windowingMode)
-            .isEqualTo(WINDOWING_MODE_FREEFORM)
-        assertThat(arg.firstValue.changes[fullscreenTask.token.asBinder()]?.windowingMode)
-            .isEqualTo(WINDOWING_MODE_UNDEFINED)
-    }
-
-    @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING,
-        Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND,
-    )
     fun displayWindowingModeSwitch_existingTasksOnConnected() {
         defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
         whenever(mockWindowManager.getWindowingMode(anyInt())).thenReturn(WINDOWING_MODE_FULLSCREEN)
@@ -315,10 +262,6 @@ class DesktopDisplayModeControllerTest(
     }
 
     @Test
-    @EnableFlags(
-        Flags.FLAG_ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING,
-        Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND,
-    )
     fun displayWindowingModeSwitch_existingTasksOnDisconnected() {
         defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
         whenever(mockWindowManager.getWindowingMode(anyInt())).thenAnswer {
@@ -347,6 +290,130 @@ class DesktopDisplayModeControllerTest(
         verify(transitions, times(1)).startTransition(eq(TRANSIT_CHANGE), arg.capture(), isNull())
         assertThat(arg.firstValue.changes[externalTDA.token.asBinder()]?.windowingMode)
             .isEqualTo(WINDOWING_MODE_FREEFORM)
+    }
+
+    @Test
+    fun defaultDisplay_taskMoveAllowed_noWindowingModeChange() {
+        defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
+        setExtendedMode(true)
+        whenever(rootTaskDisplayAreaOrganizer.getDisplayIds())
+            .thenReturn(intArrayOf(DEFAULT_DISPLAY, EXTERNAL_DISPLAY_ID))
+
+        controller.updateDefaultDisplayWindowingMode()
+
+        val arg = argumentCaptor<WindowContainerTransaction>()
+        verify(shellTaskOrganizer, times(1)).applyTransaction(arg.capture())
+        verify(transitions, never()).startTransition(any(), any(), any())
+        arg.firstValue.assertTaskMoveAllowed(defaultTDA.token, allowed = true)
+    }
+
+    @Test
+    fun defaultDisplay_taskMoveAllowed_withWindowingModeChange() {
+        defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+        setExtendedMode(true)
+        whenever(rootTaskDisplayAreaOrganizer.getDisplayIds())
+            .thenReturn(intArrayOf(DEFAULT_DISPLAY, EXTERNAL_DISPLAY_ID))
+
+        controller.updateDefaultDisplayWindowingMode()
+
+        val arg = argumentCaptor<WindowContainerTransaction>()
+        verify(transitions, times(1)).startTransition(eq(TRANSIT_CHANGE), arg.capture(), isNull())
+        arg.firstValue.assertTaskMoveAllowed(defaultTDA.token, allowed = true)
+    }
+
+    @Test
+    @EnableFlags(DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
+    fun externalDisplay_taskMoveAllowed_noWindowingModeChange() {
+        externalTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FREEFORM
+        setExtendedMode(true)
+        whenever(rootTaskDisplayAreaOrganizer.getDisplayIds())
+            .thenReturn(intArrayOf(DEFAULT_DISPLAY, EXTERNAL_DISPLAY_ID))
+
+        controller.updateExternalDisplayWindowingMode(EXTERNAL_DISPLAY_ID)
+
+        val arg = argumentCaptor<WindowContainerTransaction>()
+        verify(shellTaskOrganizer, times(1)).applyTransaction(arg.capture())
+        verify(transitions, never()).startTransition(any(), any(), any())
+        arg.firstValue.assertTaskMoveAllowed(externalTDA.token, allowed = true)
+    }
+
+    @Test
+    @EnableFlags(DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
+    fun externalDisplay_taskMoveAllowed_withWindowingModeChange() {
+        externalTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+        setExtendedMode(true)
+        whenever(rootTaskDisplayAreaOrganizer.getDisplayIds())
+            .thenReturn(intArrayOf(DEFAULT_DISPLAY, EXTERNAL_DISPLAY_ID))
+
+        controller.updateExternalDisplayWindowingMode(EXTERNAL_DISPLAY_ID)
+
+        val arg = argumentCaptor<WindowContainerTransaction>()
+        verify(transitions, times(1)).startTransition(eq(TRANSIT_CHANGE), arg.capture(), isNull())
+        assertThat(arg.firstValue.changes[externalTDA.token.asBinder()]?.windowingMode)
+            .isEqualTo(WINDOWING_MODE_FREEFORM)
+        arg.firstValue.assertTaskMoveAllowed(externalTDA.token, allowed = true)
+    }
+
+    @Test
+    fun lidClosed_overridesNoPeripherals() {
+        val callbackCaptor =
+            ArgumentCaptor.forClass(DeviceStateManager.DeviceStateCallback::class.java)
+        verify(deviceStateManager).registerCallback(any(), callbackCaptor.capture())
+        val callback = callbackCaptor.value
+        val state = mock<DeviceState>()
+        whenever(state.hasProperty(DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_CLOSED))
+            .thenReturn(true)
+
+        // No touchpad/keyboard connected
+        setTouchpadConnected(false)
+        setKeyboardConnected(false)
+        setExtendedMode(true)
+        desktopState.overrideDesktopModeSupportPerDisplay[DEFAULT_DISPLAY] = true
+        connectExternalDisplay()
+        callback.onDeviceStateChanged(state)
+
+        assertThat(controller.getTargetWindowingModeForDefaultDisplay())
+            .isEqualTo(WINDOWING_MODE_FREEFORM)
+    }
+
+    @Test
+    @EnableFlags(DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
+    fun onUserChange_updatesWindowingMode() {
+        val initRunnableCaptor = argumentCaptor<Runnable>()
+        verify(shellInit).addInitCallback(initRunnableCaptor.capture(), same(controller))
+        initRunnableCaptor.firstValue.run()
+        val callbackCaptor = argumentCaptor<UserChangeListener>()
+        verify(shellController).addUserChangeListener(callbackCaptor.capture())
+        val userChangeListener = callbackCaptor.firstValue
+
+        whenever(rootTaskDisplayAreaOrganizer.getDisplayIds())
+            .thenReturn(intArrayOf(DEFAULT_DISPLAY, EXTERNAL_DISPLAY_ID))
+        defaultTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+        externalTDA.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+        whenever(mockWindowManager.getWindowingMode(anyInt())).thenReturn(WINDOWING_MODE_FULLSCREEN)
+        setExtendedMode(true)
+
+        userChangeListener.onUserChanged(10, context)
+
+        // Verify that transitions are triggered for both displays
+        val arg = argumentCaptor<WindowContainerTransaction>()
+        verify(transitions, times(2)).startTransition(eq(TRANSIT_CHANGE), arg.capture(), isNull())
+        assertThat(arg.allValues[0].changes[defaultTDA.token.asBinder()]?.windowingMode)
+            .isEqualTo(WINDOWING_MODE_FREEFORM)
+        assertThat(arg.allValues[1].changes[externalTDA.token.asBinder()]?.windowingMode)
+            .isEqualTo(WINDOWING_MODE_FREEFORM)
+    }
+
+    @Test
+    fun onTabletModeChanged_accessibilityEventFired() {
+        whenever(mockAccessibilityManager.isEnabled).thenReturn(true)
+
+        tabletModeListener.onTabletModeChanged(0, true)
+
+        val argumentCaptor = ArgumentCaptor.forClass(AccessibilityEvent::class.java)
+        verify(mockAccessibilityManager).sendAccessibilityEvent(argumentCaptor.capture())
+        val a11yEvent = argumentCaptor.value
+        assertThat(a11yEvent.eventType).isEqualTo(TYPE_NOTIFICATION_STATE_CHANGED)
     }
 
     private fun connectExternalDisplay() {
@@ -389,6 +456,16 @@ class DesktopDisplayModeControllerTest(
         }
     }
 
+    private fun WindowContainerTransaction.assertTaskMoveAllowed(
+        container: WindowContainerToken,
+        allowed: Boolean,
+    ) {
+        val change = changes[container.asBinder()]
+        assertNotNull(change)
+        assertThat(change.isTaskMoveAllowed).isTrue()
+        assertThat(change.changeMask and Change.CHANGE_IS_TASK_MOVE_ALLOWED).isNotEqualTo(0)
+    }
+
     private class ExtendedDisplaySettingsRestoreSession(
         private val contentResolver: ContentResolver
     ) {
@@ -405,9 +482,7 @@ class DesktopDisplayModeControllerTest(
             context: TestParameterValuesProvider.Context
         ): List<FlagsParameterization> {
             return FlagsParameterization.allCombinationsOf(
-                Flags.FLAG_FORM_FACTOR_BASED_DESKTOP_FIRST_SWITCH,
-                DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-                Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND,
+                DisplayFlags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT
             )
         }
     }
@@ -416,127 +491,6 @@ class DesktopDisplayModeControllerTest(
         const val EXTERNAL_DISPLAY_ID = 100
         const val TOUCHPAD_DEVICE_ID = 10
         const val KEYBOARD_DEVICE_ID = 11
-
-        enum class ExternalDisplayBasedTargetModeTestCase(
-            val defaultWindowingMode: Int,
-            val hasExternalDisplay: Boolean,
-            val extendedDisplayEnabled: Boolean,
-            val isDefaultDisplayDesktopEligible: Boolean,
-            val expectedWindowingMode: Int,
-        ) {
-            FREEFORM_EXTERNAL_EXTENDED_NO_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FREEFORM,
-                hasExternalDisplay = true,
-                extendedDisplayEnabled = true,
-                isDefaultDisplayDesktopEligible = true,
-                expectedWindowingMode = WINDOWING_MODE_FREEFORM,
-            ),
-            FULLSCREEN_EXTERNAL_EXTENDED_NO_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FULLSCREEN,
-                hasExternalDisplay = true,
-                extendedDisplayEnabled = true,
-                isDefaultDisplayDesktopEligible = true,
-                expectedWindowingMode = WINDOWING_MODE_FREEFORM,
-            ),
-            FREEFORM_NO_EXTERNAL_EXTENDED_NO_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FREEFORM,
-                hasExternalDisplay = false,
-                extendedDisplayEnabled = true,
-                isDefaultDisplayDesktopEligible = true,
-                expectedWindowingMode = WINDOWING_MODE_FREEFORM,
-            ),
-            FULLSCREEN_NO_EXTERNAL_EXTENDED_NO_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FULLSCREEN,
-                hasExternalDisplay = false,
-                extendedDisplayEnabled = true,
-                isDefaultDisplayDesktopEligible = true,
-                expectedWindowingMode = WINDOWING_MODE_FULLSCREEN,
-            ),
-            FREEFORM_EXTERNAL_MIRROR_NO_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FREEFORM,
-                hasExternalDisplay = true,
-                extendedDisplayEnabled = false,
-                isDefaultDisplayDesktopEligible = true,
-                expectedWindowingMode = WINDOWING_MODE_FREEFORM,
-            ),
-            FULLSCREEN_EXTERNAL_MIRROR_NO_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FULLSCREEN,
-                hasExternalDisplay = true,
-                extendedDisplayEnabled = false,
-                isDefaultDisplayDesktopEligible = true,
-                expectedWindowingMode = WINDOWING_MODE_FULLSCREEN,
-            ),
-            FREEFORM_NO_EXTERNAL_MIRROR_NO_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FREEFORM,
-                hasExternalDisplay = false,
-                extendedDisplayEnabled = false,
-                isDefaultDisplayDesktopEligible = true,
-                expectedWindowingMode = WINDOWING_MODE_FREEFORM,
-            ),
-            FULLSCREEN_NO_EXTERNAL_MIRROR_NO_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FULLSCREEN,
-                hasExternalDisplay = false,
-                extendedDisplayEnabled = false,
-                isDefaultDisplayDesktopEligible = true,
-                expectedWindowingMode = WINDOWING_MODE_FULLSCREEN,
-            ),
-            FREEFORM_EXTERNAL_EXTENDED_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FREEFORM,
-                hasExternalDisplay = true,
-                extendedDisplayEnabled = true,
-                isDefaultDisplayDesktopEligible = false,
-                expectedWindowingMode = WINDOWING_MODE_FREEFORM,
-            ),
-            FULLSCREEN_EXTERNAL_EXTENDED_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FULLSCREEN,
-                hasExternalDisplay = true,
-                extendedDisplayEnabled = true,
-                isDefaultDisplayDesktopEligible = false,
-                expectedWindowingMode = WINDOWING_MODE_FULLSCREEN,
-            ),
-            FREEFORM_NO_EXTERNAL_EXTENDED_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FREEFORM,
-                hasExternalDisplay = false,
-                extendedDisplayEnabled = true,
-                isDefaultDisplayDesktopEligible = false,
-                expectedWindowingMode = WINDOWING_MODE_FREEFORM,
-            ),
-            FULLSCREEN_NO_EXTERNAL_EXTENDED_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FULLSCREEN,
-                hasExternalDisplay = false,
-                extendedDisplayEnabled = true,
-                isDefaultDisplayDesktopEligible = false,
-                expectedWindowingMode = WINDOWING_MODE_FULLSCREEN,
-            ),
-            FREEFORM_EXTERNAL_MIRROR_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FREEFORM,
-                hasExternalDisplay = true,
-                extendedDisplayEnabled = false,
-                isDefaultDisplayDesktopEligible = false,
-                expectedWindowingMode = WINDOWING_MODE_FREEFORM,
-            ),
-            FULLSCREEN_EXTERNAL_MIRROR_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FULLSCREEN,
-                hasExternalDisplay = true,
-                extendedDisplayEnabled = false,
-                isDefaultDisplayDesktopEligible = false,
-                expectedWindowingMode = WINDOWING_MODE_FULLSCREEN,
-            ),
-            FREEFORM_NO_EXTERNAL_MIRROR_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FREEFORM,
-                hasExternalDisplay = false,
-                extendedDisplayEnabled = false,
-                isDefaultDisplayDesktopEligible = false,
-                expectedWindowingMode = WINDOWING_MODE_FREEFORM,
-            ),
-            FULLSCREEN_NO_EXTERNAL_MIRROR_PROJECTED(
-                defaultWindowingMode = WINDOWING_MODE_FULLSCREEN,
-                hasExternalDisplay = false,
-                extendedDisplayEnabled = false,
-                isDefaultDisplayDesktopEligible = false,
-                expectedWindowingMode = WINDOWING_MODE_FULLSCREEN,
-            ),
-        }
 
         enum class FormFactorBasedTargetModeTestCase(
             val hasExternalDisplay: Boolean,

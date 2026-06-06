@@ -18,6 +18,7 @@ package android.graphics;
 
 import static android.text.FontConfig.NamedFamilyList;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -46,8 +47,8 @@ import java.util.regex.Pattern;
 
 /**
  * Parser for font config files.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class FontListParser {
     private static final String TAG = "FontListParser";
@@ -145,9 +146,8 @@ public class FontListParser {
      *
      * @throws XmlPullParserException
      * @throws IOException
-     *
-     * @hide
      */
+    @Hide
     public static FontConfig readFamilies(
             @NonNull XmlPullParser parser,
             @NonNull String fontDir,
@@ -309,12 +309,7 @@ public class FontListParser {
             @Nullable Map<String, File> updatableFontMap, boolean allowNonExistingFile)
             throws XmlPullParserException, IOException {
         final String name = parser.getAttributeValue(null, "name");
-        final String fallback;
-        if (com.android.text.flags.Flags.customFallbackForCustomization()) {
-            fallback = parser.getAttributeValue(null, "fallback");
-        } else {
-            fallback = null;
-        }
+        final String fallback = parser.getAttributeValue(null, "fallback");
         throwIfAttributeExists("lang", parser);
         throwIfAttributeExists("variant", parser);
         throwIfAttributeExists("ignore", parser);
@@ -335,12 +330,7 @@ public class FontListParser {
             @Nullable Map<String, File> updatableFontMap, boolean allowNonExistingFile)
             throws XmlPullParserException, IOException {
         final String name = parser.getAttributeValue(null, "name");
-        final String fallback;
-        if (com.android.text.flags.Flags.customFallbackForCustomization()) {
-            fallback = parser.getAttributeValue(null, "fallback");
-        } else {
-            fallback = null;
-        }
+        final String fallback = parser.getAttributeValue(null, "fallback");
         final List<FontConfig.FontFamily> familyList = new ArrayList<>();
         while (keepReading(parser)) {
             if (parser.getEventType() != XmlPullParser.START_TAG) continue;

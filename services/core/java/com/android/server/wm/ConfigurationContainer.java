@@ -441,12 +441,15 @@ public abstract class ConfigurationContainer<E extends ConfigurationContainer> {
      * Indicates whether this container chooses not to override any bounds from its parent, either
      * because it doesn't request to override them or the request is dropped during configuration
      * resolution. In this case, it will inherit the bounds of the first ancestor which specifies a
-     * bounds subject to policy constraints.
+     * bounds subject to policy constraints. Or this container is fullscreen windowingMode.
      *
-     * @return {@code true} if this container level uses bounds from parent level. {@code false}
-     *         otherwise.
+     * @return {@code true} if this container level uses bounds from parent level, or is
+     *         fullscreen. {@code false} otherwise.
      */
     public boolean matchParentBounds() {
+        final int windowingMode = getWindowingMode();
+        if (windowingMode == WINDOWING_MODE_PINNED) return false;
+        if (windowingMode == WINDOWING_MODE_FULLSCREEN) return true;
         return getResolvedOverrideBounds().isEmpty();
     }
 
@@ -816,15 +819,15 @@ public abstract class ConfigurationContainer<E extends ConfigurationContainer> {
     /**
      * Returns true if this container is compatible with the input windowing mode and activity type.
      * The container is compatible:
-     * - If {@param activityType} and {@param windowingMode} match this container activity type and
+     * - If {@code activityType} and {@code windowingMode} match this container activity type and
      * windowing mode.
-     * - If {@param activityType} is {@link WindowConfiguration#ACTIVITY_TYPE_UNDEFINED} or
+     * - If {@code activityType} is {@link WindowConfiguration#ACTIVITY_TYPE_UNDEFINED} or
      * {@link WindowConfiguration#ACTIVITY_TYPE_STANDARD} and this containers activity type is also
-     * standard or undefined and its windowing mode matches {@param windowingMode}.
-     * - If {@param activityType} isn't {@link WindowConfiguration#ACTIVITY_TYPE_UNDEFINED} or
+     * standard or undefined and its windowing mode matches {@code windowingMode}.
+     * - If {@code activityType} isn't {@link WindowConfiguration#ACTIVITY_TYPE_UNDEFINED} or
      * {@link WindowConfiguration#ACTIVITY_TYPE_STANDARD} or this containers activity type isn't
-     * also standard or undefined and its activity type matches {@param activityType} regardless of
-     * if {@param windowingMode} matches the containers windowing mode.
+     * also standard or undefined and its activity type matches {@code activityType} regardless of
+     * if {@code windowingMode} matches the containers windowing mode.
      */
     public boolean isCompatible(@WindowConfiguration.WindowingMode int windowingMode,
             @WindowConfiguration.ActivityType int activityType) {

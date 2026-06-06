@@ -8,5 +8,17 @@
     {
       "name": "CtsNotificationTestCases"
     }
+  ],
+  "imports": [
+    {
+      // Changes to statusbar can impact the user's ability to interact with Desktop Mode app
+      // handles and app headers.
+      "path": "frameworks/base/libs/WindowManager/Shell/tests/e2e/desktopmode/smoke"
+    },
+    {
+      // Changes to statusbar can impact the user's ability to interact with Desktop Mode app
+      // handles and app headers.
+      "path": "frameworks/base/libs/WindowManager/Shell/tests/e2e/desktopmode/scenarios"
+    }
   ]
 }

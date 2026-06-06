@@ -22,8 +22,6 @@ import android.annotation.SystemApi;
 
 /**
  * Filter configuration for a TLV filter.
- *
- * @hide
  */
 @SystemApi
 public final class TlvFilterConfiguration extends FilterConfiguration {

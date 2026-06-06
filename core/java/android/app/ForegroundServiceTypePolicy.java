@@ -43,6 +43,7 @@ import static android.permission.PermissionCheckerManager.PERMISSION_HARD_DENIED
 import static android.permission.PermissionCheckerManager.PERMISSION_SOFT_DENIED;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -92,9 +93,8 @@ import java.util.Optional;
 
 /**
  * This class enforces the policies around the foreground service types.
- *
- * @hide
  */
+@Hide
 public abstract class ForegroundServiceTypePolicy {
     static final String TAG = "ForegroundServiceTypePolicy";
     static final boolean DEBUG_FOREGROUND_SERVICE_TYPE_POLICY = false;
@@ -106,9 +106,8 @@ public abstract class ForegroundServiceTypePolicy {
      * <p>Starting a FGS with this type (equivalent of no type) from apps with
      * targetSdkVersion {@link android.os.Build.VERSION_CODES#UPSIDE_DOWN_CAKE} or later will
      * result in a warning in the log.</p>
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = android.os.Build.VERSION_CODES.TIRAMISU)
     @Overridable
@@ -121,9 +120,8 @@ public abstract class ForegroundServiceTypePolicy {
      * <p>Starting a FGS with this type (equivalent of no type) from apps with
      * targetSdkVersion {@link android.os.Build.VERSION_CODES#UPSIDE_DOWN_CAKE} or later will
      * result in an exception.</p>
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = android.os.Build.VERSION_CODES.TIRAMISU)
     @Overridable
@@ -132,9 +130,8 @@ public abstract class ForegroundServiceTypePolicy {
     /**
      * The FGS type enforcement:
      * deprecating the {@link android.content.pm.ServiceInfo#FOREGROUND_SERVICE_TYPE_DATA_SYNC}.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @Disabled
     @Overridable
@@ -143,9 +140,8 @@ public abstract class ForegroundServiceTypePolicy {
     /**
      * The FGS type enforcement:
      * disabling the {@link android.content.pm.ServiceInfo#FOREGROUND_SERVICE_TYPE_DATA_SYNC}.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @Disabled
     @Overridable
@@ -155,9 +151,8 @@ public abstract class ForegroundServiceTypePolicy {
      * The FGS type enforcement: Starting a FGS from apps with targetSdkVersion
      * {@link android.os.Build.VERSION_CODES#UPSIDE_DOWN_CAKE} or later but without the required
      * permissions associated with the FGS type will result in a SecurityException.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = android.os.Build.VERSION_CODES.TIRAMISU)
     @Overridable
@@ -267,9 +262,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_MANIFEST}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_MANIFEST =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_MANIFEST,
@@ -284,9 +278,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_NONE}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_NONE =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_NONE,
@@ -301,9 +294,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_DATA_SYNC}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_DATA_SYNC =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_DATA_SYNC,
@@ -320,9 +312,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_MEDIA_PLAYBACK =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
@@ -339,9 +330,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_PHONE_CALL}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_PHONE_CALL =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_PHONE_CALL,
@@ -366,9 +356,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_LOCATION}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_LOCATION =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_LOCATION,
@@ -388,9 +377,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_CONNECTED_DEVICE =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
@@ -420,9 +408,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_MEDIA_PROJECTION =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
@@ -442,9 +429,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_CAMERA}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_CAMERA =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_CAMERA,
@@ -464,9 +450,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_MICROPHONE}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_MICROPHONE =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_MICROPHONE,
@@ -490,9 +475,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_HEALTH}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_HEALTH =
             new ForegroundServiceTypePolicyInfo(
                     FOREGROUND_SERVICE_TYPE_HEALTH,
@@ -518,14 +502,20 @@ public abstract class ForegroundServiceTypePolicy {
         permissions.add(new RegularPermission(HealthPermissions.READ_SKIN_TEMPERATURE));
         permissions.add(new RegularPermission(HealthPermissions.READ_OXYGEN_SATURATION));
 
+        if (android.permission.flags.Flags.granularHealthPermissionsPhaseTwoEnabled()) {
+            permissions.add(new RegularPermission(HealthPermissions.READ_BLOOD_PRESSURE));
+            permissions.add(new RegularPermission(HealthPermissions.READ_HEART_RATE_VARIABILITY));
+            permissions.add(new RegularPermission(HealthPermissions.READ_RESPIRATORY_RATE));
+            permissions.add(new RegularPermission(HealthPermissions.READ_VO2_MAX));
+        }
+
         return permissions.toArray(new ForegroundServiceTypePermission[permissions.size()]);
     }
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_REMOTE_MESSAGING =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_REMOTE_MESSAGING,
@@ -542,9 +532,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_SYSTEM_EXEMPTED =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED,
@@ -565,9 +554,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_SHORT_SERVICE}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_SHORT_SERVICE =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_SHORT_SERVICE,
@@ -582,9 +570,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_FILE_MANAGEMENT}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_FILE_MANAGEMENT =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_FILE_MANAGEMENT,
@@ -601,9 +588,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_MEDIA_PROCESSING =
             new ForegroundServiceTypePolicyInfo(
                     FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING,
@@ -621,9 +607,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The policy for the {@link ServiceInfo#FOREGROUND_SERVICE_TYPE_SPECIAL_USE}.
-     *
-     * @hide
      */
+    @Hide
     public static final @NonNull ForegroundServiceTypePolicyInfo FGS_TYPE_POLICY_SPECIAL_USE =
             new ForegroundServiceTypePolicyInfo(
             FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
@@ -640,57 +625,49 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * Foreground service policy check result code: this one is not actually being used.
-     *
-     * @hide
      */
+    @Hide
     public static final int FGS_TYPE_POLICY_CHECK_UNKNOWN =
             AppProtoEnums.FGS_TYPE_POLICY_CHECK_UNKNOWN;
 
     /**
      * Foreground service policy check result code: okay to go.
-     *
-     * @hide
      */
+    @Hide
     public static final int FGS_TYPE_POLICY_CHECK_OK =
             AppProtoEnums.FGS_TYPE_POLICY_CHECK_OK;
 
     /**
      * Foreground service policy check result code: this foreground service type is deprecated.
-     *
-     * @hide
      */
+    @Hide
     public static final int FGS_TYPE_POLICY_CHECK_DEPRECATED =
             AppProtoEnums.FGS_TYPE_POLICY_CHECK_DEPRECATED;
 
     /**
      * Foreground service policy check result code: this foreground service type is disabled.
-     *
-     * @hide
      */
+    @Hide
     public static final int FGS_TYPE_POLICY_CHECK_DISABLED =
             AppProtoEnums.FGS_TYPE_POLICY_CHECK_DISABLED;
 
     /**
      * Foreground service policy check result code: the caller doesn't have permission to start
      * foreground service with this type, but the policy is permissive.
-     *
-     * @hide
      */
+    @Hide
     public static final int FGS_TYPE_POLICY_CHECK_PERMISSION_DENIED_PERMISSIVE =
             AppProtoEnums.FGS_TYPE_POLICY_CHECK_PERMISSION_DENIED_PERMISSIVE;
 
     /**
      * Foreground service policy check result code: the caller doesn't have permission to start
      * foreground service with this type, and the policy is enforced.
-     *
-     * @hide
      */
+    @Hide
     public static final int FGS_TYPE_POLICY_CHECK_PERMISSION_DENIED_ENFORCED =
             AppProtoEnums.FGS_TYPE_POLICY_CHECK_PERMISSION_DENIED_ENFORCED;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = { "FGS_TYPE_POLICY_CHECK_" }, value = {
          FGS_TYPE_POLICY_CHECK_UNKNOWN,
          FGS_TYPE_POLICY_CHECK_OK,
@@ -734,9 +711,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * Run check on the foreground service type policy for the given uid/pid
-     *
-     * @hide
      */
+    @Hide
     @ForegroundServicePolicyCheckCode
     public abstract int checkForegroundServiceTypePolicy(@NonNull Context context,
             @NonNull String packageName, int callerUid, int callerPid, boolean allowWhileInUse,
@@ -745,9 +721,8 @@ public abstract class ForegroundServiceTypePolicy {
     /**
      * Run the given {@code policyFunctor} on the matching policy, if the flag is known
      * to the policy.
-     *
-     * @hide
      */
+    @Hide
     public abstract void updatePermissionEnforcementFlagIfNecessary(@NonNull String flag);
 
     @GuardedBy("sLock")
@@ -774,17 +749,15 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * Constructor.
-     *
-     * @hide
      */
+    @Hide
     public ForegroundServiceTypePolicy() {
     }
 
     /**
      * This class represents the policy for a specific FGS service type.
-     *
-     * @hide
      */
+    @Hide
     public static final class ForegroundServiceTypePolicyInfo {
         /**
          * The foreground service type.
@@ -862,9 +835,8 @@ public abstract class ForegroundServiceTypePolicy {
 
         /**
          * Construct a new instance.
-         *
-         * @hide
          */
+        @Hide
         public ForegroundServiceTypePolicyInfo(@ForegroundServiceType int type,
                 long deprecationChangeId, long disabledChangeId,
                 @Nullable ForegroundServiceTypePermissions allOfPermissions,
@@ -917,10 +889,21 @@ public abstract class ForegroundServiceTypePolicy {
                 sb.append("all of the permissions ");
                 sb.append(mAllOfPermissions.toString());
                 sb.append(' ');
+                if (mAnyOfPermissions != null
+                      || mCustomPermission != null) {
+                    sb.append("and ");
+                }
             }
             if (mAnyOfPermissions != null) {
                 sb.append("any of the permissions ");
                 sb.append(mAnyOfPermissions.toString());
+                sb.append(' ');
+            }
+            if (mCustomPermission != null) {
+                if (mAnyOfPermissions != null) {
+                    sb.append("or ");
+                }
+                sb.append(mCustomPermission.toString());
                 sb.append(' ');
             }
             return sb;
@@ -937,9 +920,7 @@ public abstract class ForegroundServiceTypePolicy {
                     mPermissionEnforcementFlagDefaultValue);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setCustomPermission(
                 @Nullable ForegroundServiceTypePermission customPermission) {
             mCustomPermission = customPermission;
@@ -1054,9 +1035,8 @@ public abstract class ForegroundServiceTypePolicy {
     /**
      * This represents the set of permissions that's going to be required
      * for a specific service type.
-     *
-     * @hide
      */
+    @Hide
     public static class ForegroundServiceTypePermissions {
         /**
          * The set of the permissions to be required.
@@ -1109,9 +1089,6 @@ public abstract class ForegroundServiceTypePolicy {
         @Override
         public String toString() {
             final StringBuilder sb = new StringBuilder();
-            sb.append("allOf=");
-            sb.append(mAllOf);
-            sb.append(' ');
             sb.append('[');
             for (int i = 0; i < mPermissions.length; i++) {
                 if (i > 0) {
@@ -1134,9 +1111,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * This represents a permission that's going to be required for a specific service type.
-     *
-     * @hide
      */
+    @Hide
     public abstract static class ForegroundServiceTypePermission {
         /**
          * The name of this permission.
@@ -1325,7 +1301,10 @@ public abstract class ForegroundServiceTypePolicy {
         @PackageManager.PermissionResult
         public int checkPermission(@NonNull Context context, int callerUid, int callerPid,
                 @NonNull String packageName, boolean allowWhileInUse) {
-            if (!android.app.Flags.systemDialerPhoneCallFgsGrant()) {
+            final RoleManager roleManager = context.getSystemService(RoleManager.class);
+            if (!roleManager.isRoleAvailable(RoleManager.ROLE_DIALER)) {
+                // If the Dialer role does not exist on the device, then there will not be a system
+                // dialer which can use the phone call FGS type.
                 return PERMISSION_DENIED;
             }
             final TelecomManager tm = context.getSystemService(TelecomManager.class);
@@ -1349,6 +1328,9 @@ public abstract class ForegroundServiceTypePolicy {
         public int checkPermission(@NonNull Context context, int callerUid, int callerPid,
                 String packageName, boolean allowWhileInUse) {
             final UsbManager usbManager = context.getSystemService(UsbManager.class);
+            if (usbManager == null) {
+                return PERMISSION_DENIED;
+            }
             final HashMap<String, UsbDevice> devices = usbManager.getDeviceList();
             if (!ArrayUtils.isEmpty(devices)) {
                 for (UsbDevice device : devices.values()) {
@@ -1375,10 +1357,13 @@ public abstract class ForegroundServiceTypePolicy {
         public int checkPermission(@NonNull Context context, int callerUid, int callerPid,
                 String packageName, boolean allowWhileInUse) {
             final UsbManager usbManager = context.getSystemService(UsbManager.class);
+            if (usbManager == null) {
+                return PERMISSION_DENIED;
+            }
             final UsbAccessory[] accessories = usbManager.getAccessoryList();
             if (!ArrayUtils.isEmpty(accessories)) {
                 for (UsbAccessory accessory: accessories) {
-                    if (usbManager.hasPermission(accessory, callerPid, callerUid)) {
+                    if (usbManager.hasPermission(accessory, packageName, callerPid, callerUid)) {
                         return PERMISSION_GRANTED;
                     }
                 }
@@ -1389,9 +1374,8 @@ public abstract class ForegroundServiceTypePolicy {
 
     /**
      * The default policy for the foreground service types.
-     *
-     * @hide
      */
+    @Hide
     public static class DefaultForegroundServiceTypePolicy extends ForegroundServiceTypePolicy {
         private final SparseArray<ForegroundServiceTypePolicyInfo> mForegroundServiceTypePolicies =
                 new SparseArray<>();

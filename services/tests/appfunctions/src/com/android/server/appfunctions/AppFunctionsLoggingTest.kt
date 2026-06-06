@@ -15,14 +15,16 @@
  */
 package com.android.server.appfunctions
 
+import android.app.AppInteractionAttribution
+import android.app.AppInteractionAccessServiceInterface
 import android.app.IUriGrantsManager
-import android.app.appfunctions.AppFunctionAccessServiceInterface
-import android.app.appfunctions.AppFunctionAttribution
 import android.app.appfunctions.AppFunctionException
+import android.app.appfunctions.AppFunctionMetadata
 import android.app.appfunctions.ExecuteAppFunctionAidlRequest
 import android.app.appfunctions.ExecuteAppFunctionRequest
 import android.app.appfunctions.ExecuteAppFunctionResponse
 import android.app.appfunctions.IExecuteAppFunctionCallback
+import android.app.appfunctions.flags.Flags.FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS
 import android.app.appsearch.GenericDocument
 import android.content.Context
 import android.content.pm.PackageManager
@@ -40,9 +42,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.dx.mockito.inline.extended.ExtendedMockito
 import com.android.modules.utils.testing.ExtendedMockitoRule
 import com.android.server.LocalServices
+import com.android.server.appfunctions.allowlist.AppFunctionAllowlistReader
+import com.android.server.appfunctions.dynamic.MultiUserDynamicAppFunctionRegistry
+import com.android.server.appfunctions.reader.AppFunctionMetadataReader
+import com.android.server.appinteraction.AppInteractionService
 import com.android.server.uri.UriGrantsManagerInternal
+import com.android.server.wm.ActivityTaskManagerInternal
 import com.google.common.util.concurrent.MoreExecutors
-import java.util.concurrent.Executors
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -55,6 +61,7 @@ import org.mockito.kotlin.whenever
 /** Tests that AppFunctionsStatsLog logs AppFunctionsRequestReported with the expected values. */
 @RunWith(AndroidJUnit4::class)
 class AppFunctionsLoggingTest {
+
     @get:Rule val checkFlagsRule: CheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
 
     @get:Rule
@@ -67,6 +74,9 @@ class AppFunctionsLoggingTest {
         get() = ApplicationProvider.getApplicationContext()
 
     private val mMockPackageManager = mock<PackageManager>()
+
+    private val mMetadataReader = mock<AppFunctionMetadataReader>()
+
     private val mAppFunctionsLoggerWrapper =
         AppFunctionsLoggerWrapper(
             mMockPackageManager,
@@ -78,20 +88,17 @@ class AppFunctionsLoggingTest {
         AppFunctionManagerServiceImpl(
             mContext,
             mock<PackageManagerInternal>(),
-            mock<AppFunctionAccessServiceInterface>(),
+            mock<AppInteractionAccessServiceInterface>(),
             mock<IUriGrantsManager>(),
             mock<UriGrantsManagerInternal>().apply {
                 whenever(this.newUriPermissionOwner(any())).thenReturn(mock<IBinder>())
             },
             mAppFunctionsLoggerWrapper,
-            mock<AppFunctionAgentAllowlistStorage>(),
-            MultiUserAppFunctionAccessHistory(
-                ServiceConfigImpl(),
-                Executors.newSingleThreadScheduledExecutor(),
-            ) { _ ->
-                mock()
-            },
-            MoreExecutors.directExecutor(),
+            mock<MultiUserDynamicAppFunctionRegistry>(),
+            mock<AppInteractionService>(),
+            mMetadataReader,
+            mock<ActivityTaskManagerInternal>(),
+            mock<AppFunctionAllowlistReader>(),
         )
 
     @Before
@@ -112,6 +119,7 @@ class AppFunctionsLoggingTest {
                 UserHandle.CURRENT,
                 TEST_CALLING_PKG,
                 TEST_INITIAL_REQUEST_TIME_MILLIS,
+                System.currentTimeMillis(),
             )
         val safeCallback =
             mServiceImpl.initializeSafeExecuteAppFunctionCallback(
@@ -143,6 +151,7 @@ class AppFunctionsLoggingTest {
                 /* interactionType= */ eq<Int>(
                     AppFunctionsLoggerWrapper.INTERACTION_TYPE_UNSPECIFIED
                 ),
+                /* functionType= */ eq<Int>(AppFunctionsLoggerWrapper.FUNCTION_TYPE_STATIC),
             )
         }
     }
@@ -159,6 +168,7 @@ class AppFunctionsLoggingTest {
                 UserHandle.CURRENT,
                 TEST_CALLING_PKG,
                 TEST_INITIAL_REQUEST_TIME_MILLIS,
+                System.currentTimeMillis(),
             )
         val safeCallback =
             mServiceImpl.initializeSafeExecuteAppFunctionCallback(
@@ -184,6 +194,7 @@ class AppFunctionsLoggingTest {
                 /* interactionType= */ eq<Int>(
                     AppFunctionsLoggerWrapper.INTERACTION_TYPE_UNSPECIFIED
                 ),
+                /* functionType= */ eq<Int>(AppFunctionsLoggerWrapper.FUNCTION_TYPE_STATIC),
             )
         }
     }
@@ -198,8 +209,8 @@ class AppFunctionsLoggingTest {
             ExecuteAppFunctionAidlRequest(
                 ExecuteAppFunctionRequest.Builder(TEST_TARGET_PACKAGE, TEST_FUNCTION_ID)
                     .setAttribution(
-                        AppFunctionAttribution.Builder(
-                                AppFunctionAttribution.INTERACTION_TYPE_USER_QUERY
+                        AppInteractionAttribution.Builder(
+                                AppInteractionAttribution.INTERACTION_TYPE_USER_QUERY
                             )
                             .build()
                     )
@@ -207,6 +218,7 @@ class AppFunctionsLoggingTest {
                 UserHandle.CURRENT,
                 TEST_CALLING_PKG,
                 TEST_INITIAL_REQUEST_TIME_MILLIS,
+                System.currentTimeMillis(),
             )
         val safeCallback =
             mServiceImpl.initializeSafeExecuteAppFunctionCallback(
@@ -238,6 +250,7 @@ class AppFunctionsLoggingTest {
                 /* interactionType= */ eq<Int>(
                     AppFunctionsLoggerWrapper.INTERACTION_TYPE_USER_QUERY
                 ),
+                /* functionType= */ eq<Int>(AppFunctionsLoggerWrapper.FUNCTION_TYPE_STATIC),
             )
         }
     }
@@ -252,8 +265,8 @@ class AppFunctionsLoggingTest {
             ExecuteAppFunctionAidlRequest(
                 ExecuteAppFunctionRequest.Builder(TEST_TARGET_PACKAGE, TEST_FUNCTION_ID)
                     .setAttribution(
-                        AppFunctionAttribution.Builder(
-                                AppFunctionAttribution.INTERACTION_TYPE_USER_SCHEDULED
+                        AppInteractionAttribution.Builder(
+                                AppInteractionAttribution.INTERACTION_TYPE_USER_SCHEDULED
                             )
                             .build()
                     )
@@ -261,6 +274,7 @@ class AppFunctionsLoggingTest {
                 UserHandle.CURRENT,
                 TEST_CALLING_PKG,
                 TEST_INITIAL_REQUEST_TIME_MILLIS,
+                System.currentTimeMillis(),
             )
         val safeCallback =
             mServiceImpl.initializeSafeExecuteAppFunctionCallback(
@@ -292,6 +306,7 @@ class AppFunctionsLoggingTest {
                 /* interactionType= */ eq<Int>(
                     AppFunctionsLoggerWrapper.INTERACTION_TYPE_USER_SCHEDULED
                 ),
+                /* functionType= */ eq<Int>(AppFunctionsLoggerWrapper.FUNCTION_TYPE_STATIC),
             )
         }
     }
@@ -306,8 +321,8 @@ class AppFunctionsLoggingTest {
             ExecuteAppFunctionAidlRequest(
                 ExecuteAppFunctionRequest.Builder(TEST_TARGET_PACKAGE, TEST_FUNCTION_ID)
                     .setAttribution(
-                        AppFunctionAttribution.Builder(
-                                AppFunctionAttribution.INTERACTION_TYPE_OTHER
+                        AppInteractionAttribution.Builder(
+                                AppInteractionAttribution.INTERACTION_TYPE_OTHER
                             )
                             .setCustomInteractionType("TEST_INTERACTION_TYPE")
                             .build()
@@ -316,6 +331,7 @@ class AppFunctionsLoggingTest {
                 UserHandle.CURRENT,
                 TEST_CALLING_PKG,
                 TEST_INITIAL_REQUEST_TIME_MILLIS,
+                System.currentTimeMillis(),
             )
         val safeCallback =
             mServiceImpl.initializeSafeExecuteAppFunctionCallback(
@@ -345,6 +361,150 @@ class AppFunctionsLoggingTest {
                 /* requestDurationMs= */ eq<Long>(TEST_EXPECTED_E2E_DURATION_MILLIS),
                 /* requestOverheadMs= */ eq<Long>(TEST_EXPECTED_OVERHEAD_DURATION_MILLIS),
                 /* interactionType= */ eq<Int>(AppFunctionsLoggerWrapper.INTERACTION_TYPE_OTHER),
+                /* functionType= */ eq<Int>(AppFunctionsLoggerWrapper.FUNCTION_TYPE_STATIC),
+            )
+        }
+    }
+
+    @RequiresFlagsEnabled(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
+    @Test
+    fun testOnSuccess_logsSuccessResponse_withStaticFunctionType() {
+        val aidlRequest =
+            ExecuteAppFunctionAidlRequest(
+                ExecuteAppFunctionRequest.Builder(TEST_TARGET_PACKAGE, TEST_FUNCTION_ID).build(),
+                UserHandle.CURRENT,
+                TEST_CALLING_PKG,
+                TEST_INITIAL_REQUEST_TIME_MILLIS,
+                System.currentTimeMillis(),
+            )
+        whenever(
+                mMetadataReader.getAppFunctionType(
+                    eq(TEST_TARGET_PACKAGE),
+                    eq(TEST_FUNCTION_ID),
+                    any(),
+                )
+            )
+            .thenReturn(AppFunctionMetadata.APP_FUNCTION_TYPE_STATIC)
+        val safeCallback =
+            mServiceImpl.initializeSafeExecuteAppFunctionCallback(
+                aidlRequest,
+                mock<IExecuteAppFunctionCallback>(),
+                TEST_CALLING_UID,
+            )
+        val response =
+            ExecuteAppFunctionResponse(
+                GenericDocument.Builder<GenericDocument.Builder<*>>("", "", "").build()
+            )
+
+        safeCallback.onResult(response)
+
+        ExtendedMockito.verify {
+            AppFunctionsStatsLog.write(
+                /* atomId= */ eq<Int>(AppFunctionsStatsLog.APP_FUNCTIONS_REQUEST_REPORTED),
+                /* callerPackageUid= */ eq<Int>(TEST_CALLING_UID),
+                /* targetPackageUid= */ eq<Int>(TEST_TARGET_UID),
+                /* errorCode= */ eq<Int>(AppFunctionsLoggerWrapper.SUCCESS_RESPONSE_CODE),
+                /* requestSizeBytes= */ any(),
+                /* responseSizeBytes= */ any(),
+                /* requestDurationMs= */ any(),
+                /* requestOverheadMs= */ any(),
+                /* interactionType= */ any(),
+                /* functionType= */ eq<Int>(AppFunctionsLoggerWrapper.FUNCTION_TYPE_STATIC),
+            )
+        }
+    }
+
+    @RequiresFlagsEnabled(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
+    @Test
+    fun testOnSuccess_logsSuccessResponse_withDynamicActivityFunctionType() {
+        val aidlRequest =
+            ExecuteAppFunctionAidlRequest(
+                ExecuteAppFunctionRequest.Builder(TEST_TARGET_PACKAGE, TEST_FUNCTION_ID).build(),
+                UserHandle.CURRENT,
+                TEST_CALLING_PKG,
+                TEST_INITIAL_REQUEST_TIME_MILLIS,
+                System.currentTimeMillis(),
+            )
+        whenever(
+                mMetadataReader.getAppFunctionType(
+                    eq(TEST_TARGET_PACKAGE),
+                    eq(TEST_FUNCTION_ID),
+                    any(),
+                )
+            )
+            .thenReturn(AppFunctionMetadata.APP_FUNCTION_TYPE_DYNAMIC_ACTIVITY)
+        val safeCallback =
+            mServiceImpl.initializeSafeExecuteAppFunctionCallback(
+                aidlRequest,
+                mock<IExecuteAppFunctionCallback>(),
+                TEST_CALLING_UID,
+            )
+        val response =
+            ExecuteAppFunctionResponse(
+                GenericDocument.Builder<GenericDocument.Builder<*>>("", "", "").build()
+            )
+
+        safeCallback.onResult(response)
+
+        ExtendedMockito.verify {
+            AppFunctionsStatsLog.write(
+                /* atomId= */ eq<Int>(AppFunctionsStatsLog.APP_FUNCTIONS_REQUEST_REPORTED),
+                /* callerPackageUid= */ eq<Int>(TEST_CALLING_UID),
+                /* targetPackageUid= */ eq<Int>(TEST_TARGET_UID),
+                /* errorCode= */ eq<Int>(AppFunctionsLoggerWrapper.SUCCESS_RESPONSE_CODE),
+                /* requestSizeBytes= */ any(),
+                /* responseSizeBytes= */ any(),
+                /* requestDurationMs= */ any(),
+                /* requestOverheadMs= */ any(),
+                /* interactionType= */ any(),
+                /* functionType= */ eq<Int>(
+                    AppFunctionsLoggerWrapper.FUNCTION_TYPE_DYNAMIC_ACTIVITY
+                ),
+            )
+        }
+    }
+
+    @RequiresFlagsEnabled(FLAG_ENABLE_DYNAMIC_APP_FUNCTIONS)
+    @Test
+    fun testOnError_logsFailureResponse_withDynamicGlobalAppFunctionType() {
+        val aidlRequest =
+            ExecuteAppFunctionAidlRequest(
+                ExecuteAppFunctionRequest.Builder(TEST_TARGET_PACKAGE, TEST_FUNCTION_ID).build(),
+                UserHandle.CURRENT,
+                TEST_CALLING_PKG,
+                TEST_INITIAL_REQUEST_TIME_MILLIS,
+                System.currentTimeMillis(),
+            )
+        whenever(
+                mMetadataReader.getAppFunctionType(
+                    eq(TEST_TARGET_PACKAGE),
+                    eq(TEST_FUNCTION_ID),
+                    any(),
+                )
+            )
+            .thenReturn(AppFunctionMetadata.APP_FUNCTION_TYPE_DYNAMIC_GLOBAL)
+        val safeCallback =
+            mServiceImpl.initializeSafeExecuteAppFunctionCallback(
+                aidlRequest,
+                mock<IExecuteAppFunctionCallback>(),
+                TEST_CALLING_UID,
+            )
+        safeCallback.onError(
+            AppFunctionException(AppFunctionException.ERROR_DENIED, "Error: permission denied")
+        )
+
+        ExtendedMockito.verify {
+            AppFunctionsStatsLog.write(
+                /* atomId= */ eq<Int>(AppFunctionsStatsLog.APP_FUNCTIONS_REQUEST_REPORTED),
+                /* callerPackageUid= */ eq<Int>(TEST_CALLING_UID),
+                /* targetPackageUid= */ eq<Int>(TEST_TARGET_UID),
+                /* errorCode= */ eq<Int>(AppFunctionException.ERROR_DENIED),
+                /* requestSizeBytes= */ any(),
+                /* responseSizeBytes= */ any(),
+                /* requestDurationMs= */ any(),
+                /* requestOverheadMs= */ any(),
+                /* interactionType= */ any(),
+                /* functionType= */ eq<Int>(AppFunctionsLoggerWrapper.FUNCTION_TYPE_DYNAMIC_GLOBAL),
             )
         }
     }

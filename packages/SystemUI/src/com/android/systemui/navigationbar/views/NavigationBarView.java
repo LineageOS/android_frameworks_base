@@ -75,6 +75,7 @@ import com.android.systemui.navigationbar.views.buttons.KeyButtonDrawable;
 import com.android.systemui.navigationbar.views.buttons.NearestTouchFrame;
 import com.android.systemui.recents.Recents;
 import com.android.systemui.res.R;
+import com.android.systemui.rotation.RotationPolicyWrapper;
 import com.android.systemui.settings.DisplayTracker;
 import com.android.systemui.shade.ShadeViewController;
 import com.android.systemui.shade.domain.interactor.PanelExpansionInteractor;
@@ -157,8 +158,9 @@ public class NavigationBarView extends FrameLayout {
     private ShadeViewController mShadeViewController;
     @Nullable
     private PanelExpansionInteractor mPanelExpansionInteractor;
-    private FloatingRotationButton mFloatingRotationButton;
+    @Nullable
     private RotationButtonController mRotationButtonController;
+    private FloatingRotationButton mFloatingRotationButton;
 
     /**
      * Helper that is responsible for showing the right toast when a disallowed activity operation
@@ -301,12 +303,6 @@ public class NavigationBarView extends FrameLayout {
                 R.dimen.floating_rotation_button_diameter,
                 R.dimen.key_button_ripple_max_width,
                 R.bool.floating_rotation_button_position_left);
-        mRotationButtonController = new RotationButtonController(mLightContext, mLightIconColor,
-                mDarkIconColor, R.drawable.ic_sysbar_rotate_button_ccw_start_0,
-                R.drawable.ic_sysbar_rotate_button_ccw_start_90,
-                R.drawable.ic_sysbar_rotate_button_cw_start_0,
-                R.drawable.ic_sysbar_rotate_button_cw_start_90,
-                () -> mCurrentRotation);
 
         mConfiguration = new Configuration();
         mTmpLastConfiguration = new Configuration();
@@ -326,6 +322,16 @@ public class NavigationBarView extends FrameLayout {
 
     public void setEdgeBackGestureHandler(EdgeBackGestureHandler edgeBackGestureHandler) {
         mEdgeBackGestureHandler = edgeBackGestureHandler;
+    }
+
+    public void setRotationPolicyWrapper(RotationPolicyWrapper rotationPolicyWrapper) {
+        mRotationButtonController = new RotationButtonController(rotationPolicyWrapper,
+                mLightContext, mLightIconColor, mDarkIconColor,
+                R.drawable.ic_sysbar_rotate_button_ccw_start_0,
+                R.drawable.ic_sysbar_rotate_button_ccw_start_90,
+                R.drawable.ic_sysbar_rotate_button_cw_start_0,
+                R.drawable.ic_sysbar_rotate_button_cw_start_90,
+                () -> mCurrentRotation);
     }
 
     void setBarTransitions(NavigationBarTransitions navigationBarTransitions) {
@@ -358,7 +364,9 @@ public class NavigationBarView extends FrameLayout {
 
     public void setBackgroundExecutor(Executor bgExecutor) {
         mBgExecutor = bgExecutor;
-        mRotationButtonController.setBgExecutor(bgExecutor);
+        if (mRotationButtonController != null) {
+            mRotationButtonController.setBgExecutor(bgExecutor);
+        }
     }
 
     public void setDisplayTracker(DisplayTracker displayTracker) {
@@ -389,7 +397,7 @@ public class NavigationBarView extends FrameLayout {
     }
 
     /**
-     * Applies {@param consumer} to each of the nav bar views.
+     * Applies {@code consumer} to each of the nav bar views.
      */
     public void forEachView(Consumer<View> consumer) {
         if (mVertical != null) {
@@ -400,6 +408,7 @@ public class NavigationBarView extends FrameLayout {
         }
     }
 
+    @Nullable
     public RotationButtonController getRotationButtonController() {
         return mRotationButtonController;
     }
@@ -474,8 +483,10 @@ public class NavigationBarView extends FrameLayout {
      * Updates the rotation button based on the current navigation mode.
      */
     void updateRotationButton() {
-        mRotationButtonController.setRotationButton(mFloatingRotationButton,
-                mRotationButtonListener);
+        if (mRotationButtonController != null) {
+            mRotationButtonController.setRotationButton(mFloatingRotationButton,
+                    mRotationButtonListener);
+        }
     }
 
     public KeyButtonDrawable getBackDrawable() {
@@ -533,12 +544,16 @@ public class NavigationBarView extends FrameLayout {
     }
 
     public void setWindowVisible(boolean visible) {
-        mRotationButtonController.onNavigationBarWindowVisibilityChange(visible);
+        if (mRotationButtonController != null) {
+            mRotationButtonController.onNavigationBarWindowVisibilityChange(visible);
+        }
     }
 
     public void setBehavior(@Behavior int behavior) {
-        mRotationButtonController.onBehaviorChanged(mDisplayTracker.getDefaultDisplayId(),
-                behavior);
+        if (mRotationButtonController != null) {
+            mRotationButtonController.onBehaviorChanged(mDisplayTracker.getDefaultDisplayId(),
+                    behavior);
+        }
     }
 
     @Override
@@ -822,7 +837,9 @@ public class NavigationBarView extends FrameLayout {
         mImeDrawsImeNavBar = imeDrawsImeNavBar;
         mBarTransitions.onNavigationModeChanged(mNavBarMode);
         mEdgeBackGestureHandler.onNavigationModeChanged(mNavBarMode);
-        mRotationButtonController.onNavigationModeChanged(mNavBarMode);
+        if (mRotationButtonController != null) {
+            mRotationButtonController.onNavigationModeChanged(mNavBarMode);
+        }
         updateRotationButton();
     }
 
@@ -1161,7 +1178,7 @@ public class NavigationBarView extends FrameLayout {
     }
 
     void addPipExclusionBoundsChangeListener(Pip pip) {
-        pip.addPipExclusionBoundsChangeListener(mPipListener);
+        pip.addPipExclusionBoundsChangeListener(getContext().getMainExecutor(), mPipListener);
     }
 
     void removePipExclusionBoundsChangeListener(Pip pip) {

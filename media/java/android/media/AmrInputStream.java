@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.media.MediaCodec.BufferInfo;
 import android.util.Log;
@@ -27,8 +28,8 @@ import java.nio.ByteBuffer;
 
 /**
  * DO NOT USE
- * @hide
  */
+@Hide
 public final class AmrInputStream extends InputStream {
     private final static String TAG = "AmrInputStream";
 

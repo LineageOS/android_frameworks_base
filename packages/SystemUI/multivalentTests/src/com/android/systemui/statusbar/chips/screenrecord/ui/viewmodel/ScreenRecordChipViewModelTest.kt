@@ -18,37 +18,45 @@ package com.android.systemui.statusbar.chips.screenrecord.ui.viewmodel
 
 import android.content.Context
 import android.content.DialogInterface
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.view.View
 import android.view.ViewRootImpl
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.internal.jank.Cuj
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
 import com.android.systemui.animation.mockDialogTransitionAnimator
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.headline.shared.StatusBarHeadline
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.mediaprojection.data.model.MediaProjectionState
 import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.mediaprojection.taskswitcher.FakeActivityTaskManager
+import com.android.systemui.plugins.activityStarter
 import com.android.systemui.res.R
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureType
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiState
+import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
 import com.android.systemui.screenrecord.data.model.ScreenRecordModel
 import com.android.systemui.screenrecord.data.repository.screenRecordRepository
 import com.android.systemui.statusbar.chips.mediaprojection.domain.interactor.MediaProjectionChipInteractorTest.Companion.setUpPackageManagerForMediaProjection
 import com.android.systemui.statusbar.chips.screenrecord.ui.view.EndScreenRecordingDialogDelegate
 import com.android.systemui.statusbar.chips.sharetoapp.ui.viewmodel.shareToAppChipViewModel
+import com.android.systemui.statusbar.chips.ui.model.Chronometer
 import com.android.systemui.statusbar.chips.ui.model.ColorsModel
+import com.android.systemui.statusbar.chips.ui.model.EventTime
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.chips.ui.view.ChipBackgroundContainer
-import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModelTest.Companion.getStopActionFromDialog
+import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsWithNotifsViewModelTest.Companion.getStopActionFromDialog
 import com.android.systemui.statusbar.phone.SystemUIDialog
 import com.android.systemui.statusbar.phone.mockSystemUIDialogFactory
-import com.android.systemui.statusbar.phone.ongoingcall.DisableChipsModernization
-import com.android.systemui.statusbar.phone.ongoingcall.EnableChipsModernization
 import com.android.systemui.testKosmos
 import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
@@ -58,9 +66,8 @@ import org.junit.Before
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.kotlin.any
-import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.doReturn
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -69,10 +76,16 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class ScreenRecordChipViewModelTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
+    private val underTest by lazy { kosmos.screenRecordChipViewModel }
     private val testScope = kosmos.testScope
-    private val screenRecordRepo = kosmos.screenRecordRepository
-    private val mediaProjectionRepo = kosmos.fakeMediaProjectionRepository
     private val systemClock = kosmos.fakeSystemClock
+
+    private val screenRecordRepo
+        get() = kosmos.screenRecordRepository
+
+    private val mediaProjectionRepo
+        get() = kosmos.fakeMediaProjectionRepository
+
     private val mockSystemUIDialog = mock<SystemUIDialog>()
     private val chipBackgroundView =
         mock<ChipBackgroundContainer> { on { context } doReturn context }
@@ -90,8 +103,6 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         mock<Expandable> {
             on { dialogTransitionController(any()) } doReturn dialogTransitionController
         }
-
-    private val underTest = kosmos.screenRecordChipViewModel
 
     @Before
     fun setUp() {
@@ -127,7 +138,6 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
             assertThat((latest as OngoingActivityChipModel.Active).isImportantForPrivacy).isTrue()
             assertThat((latest as OngoingActivityChipModel.Active).instanceId).isNotNull()
             assertThat((latest as OngoingActivityChipModel.Active).icon).isNull()
-            assertThat((latest as OngoingActivityChipModel.Active).onClickListenerLegacy).isNull()
         }
 
     // The millis we typically get from [ScreenRecordRepository] are around 2995, 1995, and 995.
@@ -191,11 +201,16 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
                 (((latest as OngoingActivityChipModel.Active).icon)
                         as OngoingActivityChipModel.ChipIcon.SingleColorIcon)
                     .impl as Icon.Resource
-            assertThat(icon.res).isEqualTo(R.drawable.ic_screenrecord)
+            assertThat(icon.resId).isEqualTo(R.drawable.ic_screenrecord)
             assertThat(icon.contentDescription).isNotNull()
         }
 
     @Test
+    @DisableFlags(
+        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
+        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
+        Flags.FLAG_LARGE_SCREEN_RECORDING,
+    )
     fun chip_recordingStoppedFromDialog_screenRecordAndShareToAppChipImmediatelyHidden() =
         testScope.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -258,6 +273,26 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun chip_startingState_nullNotificationKey() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(2000L)
+
+            assertThat((latest as OngoingActivityChipModel.Active).notificationKey).isNull()
+        }
+
+    @Test
+    fun chip_recordingState_nullNotificationKey() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+
+            assertThat((latest as OngoingActivityChipModel.Active).notificationKey).isNull()
+        }
+
+    @Test
     fun chip_timeResetsOnEachNewRecording() =
         testScope.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -269,9 +304,9 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
             assertThat(
                     ((latest as OngoingActivityChipModel.Active).content
                             as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
+                        .value
                 )
-                .isEqualTo(1234)
+                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(1234)))
 
             screenRecordRepo.screenRecordState.value = ScreenRecordModel.DoingNothing
             assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
@@ -283,9 +318,9 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
             assertThat(
                     ((latest as OngoingActivityChipModel.Active).content
                             as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
+                        .value
                 )
-                .isEqualTo(5678)
+                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(5678)))
         }
 
     /** Regression test for b/349620526. */
@@ -304,9 +339,9 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
             assertThat(
                     ((latest as OngoingActivityChipModel.Active).content
                             as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
+                        .value
                 )
-                .isEqualTo(1234)
+                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(1234)))
 
             // WHEN we receive the recording task info a few milliseconds later
             systemClock.setElapsedRealtime(1240)
@@ -323,90 +358,12 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
             assertThat(
                     ((latest as OngoingActivityChipModel.Active).content
                             as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
+                        .value
                 )
-                .isEqualTo(1234)
+                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(1234)))
         }
 
     @Test
-    @DisableChipsModernization
-    fun chip_notProjecting_clickListenerShowsDialog() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionRepo.mediaProjectionState.value = MediaProjectionState.NotProjecting
-
-            val clickListener = ((latest as OngoingActivityChipModel.Active).onClickListenerLegacy)
-            assertThat(clickListener).isNotNull()
-
-            clickListener!!.onClick(chipView)
-            // EndScreenRecordingDialogDelegate will test that the dialog has the right message
-            verify(kosmos.mockDialogTransitionAnimator)
-                .showFromView(eq(mockSystemUIDialog), eq(chipBackgroundView), any(), anyBoolean())
-        }
-
-    @Test
-    @DisableChipsModernization
-    fun chip_projectingEntireScreen_clickListenerShowsDialog() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionRepo.mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen("host.package")
-
-            val clickListener = ((latest as OngoingActivityChipModel.Active).onClickListenerLegacy)
-            assertThat(clickListener).isNotNull()
-
-            clickListener!!.onClick(chipView)
-            // EndScreenRecordingDialogDelegate will test that the dialog has the right message
-            verify(kosmos.mockDialogTransitionAnimator)
-                .showFromView(eq(mockSystemUIDialog), eq(chipBackgroundView), any(), anyBoolean())
-        }
-
-    @Test
-    @DisableChipsModernization
-    fun chip_projectingSingleTask_clickListenerShowsDialog() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionRepo.mediaProjectionState.value =
-                MediaProjectionState.Projecting.SingleTask(
-                    "host.package",
-                    hostDeviceName = null,
-                    FakeActivityTaskManager.createTask(taskId = 1),
-                )
-
-            val clickListener = ((latest as OngoingActivityChipModel.Active).onClickListenerLegacy)
-            assertThat(clickListener).isNotNull()
-
-            clickListener!!.onClick(chipView)
-            // EndScreenRecordingDialogDelegate will test that the dialog has the right message
-            verify(kosmos.mockDialogTransitionAnimator)
-                .showFromView(eq(mockSystemUIDialog), eq(chipBackgroundView), any(), anyBoolean())
-        }
-
-    @Test
-    @DisableChipsModernization
-    fun chip_clickListenerHasCujLegacy() =
-        testScope.runTest {
-            val latest by collectLastValue(underTest.chip)
-            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionRepo.mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen("host.package")
-
-            val clickListener = ((latest as OngoingActivityChipModel.Active).onClickListenerLegacy)
-            clickListener!!.onClick(chipView)
-
-            val cujCaptor = argumentCaptor<DialogCuj>()
-            verify(kosmos.mockDialogTransitionAnimator)
-                .showFromView(any(), any(), cujCaptor.capture(), anyBoolean())
-            assertThat(cujCaptor.firstValue.cujType)
-                .isEqualTo(Cuj.CUJ_STATUS_BAR_LAUNCH_DIALOG_FROM_CHIP)
-            assertThat(cujCaptor.firstValue.tag).contains("Screen record")
-        }
-
-    @Test
-    @EnableChipsModernization
     fun chip_recordingState_hasClickBehavior() =
         testScope.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -418,7 +375,12 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableChipsModernization
+    @DisableFlags(
+        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
+        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
+        Flags.FLAG_LARGE_SCREEN_RECORDING,
+        Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION,
+    )
     fun chip_notProjecting_expandActionBehaviorShowsDialog() =
         testScope.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -434,7 +396,34 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableChipsModernization
+    @DisableFlags(
+        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
+        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
+        Flags.FLAG_LARGE_SCREEN_RECORDING,
+    )
+    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
+    fun chip_notProjecting_expandActionBehaviorShowsDialog_withDynamicTargetResolution() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.chip)
+            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+            mediaProjectionRepo.mediaProjectionState.value = MediaProjectionState.NotProjecting
+
+            val expandAction =
+                ((latest as OngoingActivityChipModel.Active).clickBehavior
+                    as OngoingActivityChipModel.ClickBehavior.ExpandAction)
+
+            expandAction.onClick(mockExpandable)
+            verify(kosmos.mockDialogTransitionAnimator)
+                .show(any(), anyOrNull(), anyOrNull(), anyBoolean())
+        }
+
+    @Test
+    @DisableFlags(
+        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
+        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
+        Flags.FLAG_LARGE_SCREEN_RECORDING,
+        Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION,
+    )
     fun chip_projectingEntireScreen_expandActionBehaviorShowsDialog() =
         testScope.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -449,7 +438,33 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableChipsModernization
+    @DisableFlags(
+        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
+        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
+        Flags.FLAG_LARGE_SCREEN_RECORDING,
+    )
+    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
+    fun chip_projectingEntireScreen_expandActionBehaviorShowsDialog_withDynamicTargetResolution() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.chip)
+            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+
+            val expandAction =
+                ((latest as OngoingActivityChipModel.Active).clickBehavior
+                    as OngoingActivityChipModel.ClickBehavior.ExpandAction)
+
+            expandAction.onClick(mockExpandable)
+            verify(kosmos.mockDialogTransitionAnimator)
+                .show(any(), anyOrNull(), anyOrNull(), anyBoolean())
+        }
+
+    @Test
+    @DisableFlags(
+        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
+        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
+        Flags.FLAG_LARGE_SCREEN_RECORDING,
+        Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION,
+    )
     fun chip_projectingSingleTask_expandActionBehaviorShowsDialog() =
         testScope.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -467,5 +482,119 @@ class ScreenRecordChipViewModelTest : SysuiTestCase() {
 
             expandAction.onClick(mockExpandable)
             verify(kosmos.mockDialogTransitionAnimator).show(any(), any(), anyBoolean())
+        }
+
+    @Test
+    @DisableFlags(
+        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
+        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
+        Flags.FLAG_LARGE_SCREEN_RECORDING,
+    )
+    @EnableFlags(Flags.FLAG_ANIMATION_LIBRARY_DYNAMIC_TARGET_RESOLUTION)
+    fun chip_projectingSingleTask_expandActionBehaviorShowsDialog_withDynamicTargetResolution() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.chip)
+            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+            mediaProjectionRepo.mediaProjectionState.value =
+                MediaProjectionState.Projecting.SingleTask(
+                    "host.package",
+                    hostDeviceName = null,
+                    FakeActivityTaskManager.createTask(taskId = 1),
+                )
+
+            val expandAction =
+                ((latest as OngoingActivityChipModel.Active).clickBehavior
+                    as OngoingActivityChipModel.ClickBehavior.ExpandAction)
+
+            expandAction.onClick(mockExpandable)
+            verify(kosmos.mockDialogTransitionAnimator)
+                .show(any(), anyOrNull(), anyOrNull(), anyBoolean())
+        }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_NEW_SCREEN_RECORD_TOOLBAR,
+        Flags.FLAG_LARGE_SCREEN_SCREENCAPTURE,
+        Flags.FLAG_LARGE_SCREEN_RECORDING,
+    )
+    fun chip_recording_tapShowsScreenCaptureUi() =
+        kosmos.runTest {
+            whenever(
+                    activityStarter.executeRunnableDismissingKeyguard(
+                        any(),
+                        anyOrNull(),
+                        anyBoolean(),
+                        anyBoolean(),
+                        anyBoolean(),
+                    )
+                )
+                .then { (it.arguments[0] as Runnable).run() }
+            val latest by collectLastValue(underTest.chip)
+            val screenCaptureUi by
+                collectLastValue(screenCaptureUiInteractor.uiState(ScreenCaptureType.RECORD))
+            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+
+            val expandAction =
+                (latest as OngoingActivityChipModel.Active).clickBehavior
+                    as OngoingActivityChipModel.ClickBehavior.ExpandAction
+            expandAction.onClick(mockExpandable)
+
+            assertThat(screenCaptureUi).isInstanceOf(ScreenCaptureUiState.Visible::class.java)
+        }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_starting_hasExpandable() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(400)
+
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            val activeChip = latest as OngoingActivityChipModel.Active
+
+            assertThat(activeChip.expandable).isNotNull()
+        }
+
+    @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_starting_hasNoExpandable() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Starting(400)
+
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            val activeChip = latest as OngoingActivityChipModel.Active
+
+            assertThat(activeChip.expandable).isNull()
+        }
+
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_recording_hasExpandable() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            val activeChip = latest as OngoingActivityChipModel.Active
+
+            assertThat(activeChip.expandable).isNotNull()
+        }
+
+    @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_recording_hasNoExpandable() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            screenRecordRepo.screenRecordState.value = ScreenRecordModel.Recording
+
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            val activeChip = latest as OngoingActivityChipModel.Active
+
+            assertThat(activeChip.expandable).isNull()
         }
 }

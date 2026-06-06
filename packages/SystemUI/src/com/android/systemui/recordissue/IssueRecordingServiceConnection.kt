@@ -17,6 +17,7 @@
 package com.android.systemui.recordissue
 
 import android.content.Intent
+import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.settings.UserContextProvider
 import com.android.traceur.MessageConstants.SYSTEM_UI_PACKAGE_NAME
@@ -28,13 +29,20 @@ import javax.inject.Inject
  * aka, headless system user mode. In those instances, the TraceurConnection will be considered a
  * leak in between notification actions unless the tile is bound to this service to keep it alive.
  */
-class IssueRecordingServiceConnection(userContextProvider: UserContextProvider) :
-    UserAwareConnection(
-        userContextProvider,
-        Intent().setClassName(SYSTEM_UI_PACKAGE_NAME, IssueRecordingService::class.java.name),
-    ) {
+class IssueRecordingServiceConnection(userContextProvider: UserContextProvider, intent: Intent) :
+    UserAwareConnection(userContextProvider, intent) {
+
     @SysUISingleton
     class Provider @Inject constructor(private val userContextProvider: UserContextProvider) {
-        fun create() = IssueRecordingServiceConnection(userContextProvider)
+        fun create(): IssueRecordingServiceConnection {
+            val serviceName =
+                if (Flags.issueRecordingUseScreenRecordingService()) {
+                    IssueRecordingService::class.java.name
+                } else {
+                    IssueRecordingServiceLegacy::class.java.name
+                }
+            val intent = Intent().setClassName(SYSTEM_UI_PACKAGE_NAME, serviceName)
+            return IssueRecordingServiceConnection(userContextProvider, intent)
+        }
     }
 }

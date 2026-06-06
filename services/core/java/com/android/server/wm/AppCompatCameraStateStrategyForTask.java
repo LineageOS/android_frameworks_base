@@ -18,7 +18,10 @@ package com.android.server.wm;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.os.Process.INVALID_PID;
 
-import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_STATES;
+import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_CAMERA_COMPAT;
+import static com.android.server.wm.AppCompatCameraPolicy.TAG_CAMERA_COMPAT;
+import static com.android.server.wm.WindowManagerDebugConfig.TAG_WITH_CLASS_NAME;
+import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,8 +32,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
-/** {@link AppCompatCameraStateStrategy} that tracks task-cameraId (and app) pairs. */
-class AppCompatCameraStateStrategyForTask implements AppCompatCameraStateStrategy {
+// TODO(b/442299565): Rename this class once the other strategies have been removed.
+/** Class that tracks task-cameraId (and app) pairs for camera compat. */
+class AppCompatCameraStateStrategyForTask {
+    private static final String TAG = TAG_WITH_CLASS_NAME ? "AppCompatCameraStateStrategy" : TAG_WM;
     // Data set for app data and active camera IDs since we need to 1) get a camera id by a task
     // when setting up camera compat mode; 2) get a task by a camera id when camera connection is
     // closed and we need to clean up our records.
@@ -43,25 +48,37 @@ class AppCompatCameraStateStrategyForTask implements AppCompatCameraStateStrateg
             new PendingCameraUpdateRepository();
 
     @NonNull
-    private final DisplayContent mDisplayContent;
+    private final WindowManagerService mWmService;
 
-    AppCompatCameraStateStrategyForTask(@NonNull DisplayContent displayContent) {
-        mDisplayContent = displayContent;
+    AppCompatCameraStateStrategyForTask(@NonNull WindowManagerService wmService) {
+        mWmService = wmService;
     }
 
-    @Override
+    /**
+     * Allows saving information: task, process, cameraId, to be processed later on
+     * {@link AppCompatCameraStateStrategyForTask#notifyPolicyCameraOpenedIfNeeded} after a delay.
+     *
+     * <p>The {@link AppCompatCameraStateStrategyForTask} should track which camera operations have
+     * been started (delayed), as camera opened/closed operations often compete with each other, and
+     * due to built-in delays can cause different order of these operations when they are finally
+     * processed. Examples of quickly closing and opening the camera: activity relaunch due to
+     * configuration change, switching front/back cameras, new app requesting camera and taking the
+     * access rights away from the existing camera app.
+     *
+     * @return CameraAppInfo of the app which opened the camera with given cameraId.
+     */
     @NonNull
     public CameraAppInfo trackOnCameraOpened(@NonNull String cameraId,
             @NonNull String packageName) {
         final CameraAppInfo cameraAppInfo = createCameraAppInfo(cameraId, packageName);
-        ProtoLog.v(WM_DEBUG_STATES,
-                "Display id=%d is notified that Camera %s is open for package %s",
-                mDisplayContent.mDisplayId, cameraId, packageName);
         mPendingCameraUpdateRepository.trackPendingCameraOpen(cameraAppInfo);
         return cameraAppInfo;
     }
 
-    @Override
+    /**
+     * Processes camera opened signal, and if the change is relevant for {@link
+     * AppCompatCameraStatePolicy} calls {@link AppCompatCameraStatePolicy#onCameraOpened}.
+     */
     public void notifyPolicyCameraOpenedIfNeeded(@NonNull CameraAppInfo cameraAppInfo,
             @NonNull AppCompatCameraStatePolicy policy) {
         if (!mPendingCameraUpdateRepository.removePendingCameraOpen(cameraAppInfo)) {
@@ -82,8 +99,7 @@ class AppCompatCameraStateStrategyForTask implements AppCompatCameraStateStrateg
             return;
         }
 
-        // TODO(b/423883666): Use `WM_DEBUG_CAMERA_COMPAT`.
-        ProtoLog.v(WM_DEBUG_STATES,
+        ProtoLog.v(WM_DEBUG_CAMERA_COMPAT,
                 "CameraOpen: cameraApp=%s cameraInfo.mPid=%d cameraTask=%s "
                         + "cameraAppInfo.mTaskId=%d",
                 cameraApp, cameraAppInfo.mPid, cameraActivity.getTask(), cameraAppInfo.mTaskId);
@@ -108,26 +124,44 @@ class AppCompatCameraStateStrategyForTask implements AppCompatCameraStateStrateg
             // on the camera (front, back, external) this should notify when camera changes and
             // add a method policies can call to check if camera has been running (mostly used
             // to return early).
-            policy.onCameraOpened(cameraApp, cameraActivity.getTask());
+            policy.onCameraOpened(cameraAppInfo, cameraActivity.app, cameraActivity.getTask());
         }
     }
 
-    @Override
+    /**
+     * Allows saving information: task, process, cameraId, to be processed later on
+     * {@link AppCompatCameraStateStrategyForTask#notifyPolicyCameraClosedIfNeeded} after a delay.
+     *
+     * <p>The {@link AppCompatCameraStateStrategyForTask} should track which camera operations have
+     * been started (delayed), as camera opened/closed operations often compete with each other, and
+     * due to built-in delays can cause different order of these operations when they are finally
+     * processed. Examples of quickly closing and opening the camera: activity relaunch due to
+     * configuration change, switching front/back cameras, new app requesting camera and taking the
+     * access rights away from the existing camera app.
+     *
+     * @return CameraAppInfo of the app which closed the camera with given cameraId.
+     */
     @NonNull
     public CameraAppInfo trackOnCameraClosed(@NonNull String cameraId) {
         // This function is synchronous, and cameraClosed signal will come before cameraOpened.
         // Therefore, there will be only one app recorded with this camera opened.
         CameraAppInfo cameraAppInfo = mCameraAppInfoSet.getAnyCameraAppStateForCameraId(cameraId);
         if (cameraAppInfo == null) {
-            ProtoLog.w(WM_DEBUG_STATES, "Camera closed but cannot find the app which had it"
-                    + " opened.");
+            ProtoLog.w(WM_DEBUG_CAMERA_COMPAT,
+                    "%s: Camera closed but cannot find the app which had it opened.", TAG);
             cameraAppInfo = new CameraAppInfo(cameraId, INVALID_PID, INVALID_TASK_ID, null);
         }
         mPendingCameraUpdateRepository.trackPendingCameraClose(cameraAppInfo);
         return cameraAppInfo;
     }
 
-    @Override
+    /**
+     * Processes camera closed signal, and if the change is relevant for {@link
+     * AppCompatCameraStatePolicy} calls {@link AppCompatCameraStatePolicy#onCameraClosed}.
+     *
+     * @return true if policies were able to handle the camera closed event, or false if it needs to
+     * be rescheduled.
+     */
     public boolean notifyPolicyCameraClosedIfNeeded(@NonNull CameraAppInfo cameraAppInfo,
             @NonNull AppCompatCameraStatePolicy policy) {
         if (!mPendingCameraUpdateRepository.removePendingCameraClose(cameraAppInfo)) {
@@ -135,10 +169,10 @@ class AppCompatCameraStateStrategyForTask implements AppCompatCameraStateStrateg
             return true;
         }
 
-        final Task cameraTask = mDisplayContent.getTask(task ->
-                task.getTaskInfo().taskId == cameraAppInfo.mTaskId);
+        final Task cameraTask = mWmService.mRoot.getTask(task -> task.isTaskId(
+                cameraAppInfo.mTaskId));
         final boolean canClose = cameraTask == null
-                || policy.canCameraBeClosed(cameraAppInfo.mCameraId, cameraTask);
+                || policy.canCameraBeClosed(cameraAppInfo, cameraTask);
         if (canClose) {
             // Finish cleaning up. Remove only cameraId of this particular task.
             mCameraAppInfoSet.remove(cameraAppInfo);
@@ -147,21 +181,29 @@ class AppCompatCameraStateStrategyForTask implements AppCompatCameraStateStrateg
                         cameraAppInfo.mPid);
                 // Only notify the listeners if the camera is not running - this close signal
                 // could be from switching cameras (e.g. back to front camera, and vice versa).
-                policy.onCameraClosed(app, cameraTask);
+                policy.onCameraClosed(cameraAppInfo, app, cameraTask);
             }
         }
 
         return canClose;
     }
 
-    @Override
+    @Nullable
+    String getActiveCameraId(@NonNull ActivityRecord activity) {
+        if (activity.getTask() == null) {
+            return null;
+        }
+        return mCameraAppInfoSet.getCameraIdForTaskId(activity.getTask().mTaskId);
+    }
+
+    /** Returns whether a given activity holds any camera opened. */
     public boolean isCameraRunningForActivity(@NonNull ActivityRecord activity) {
         return activity.getTask() != null && mCameraAppInfoSet
                 .containsAnyCameraForTaskId(activity.getTask().mTaskId);
     }
 
     // TODO(b/336474959): try to decouple `cameraId` from the listeners.
-    @Override
+    /** Returns whether a given activity holds a specific camera opened. */
     public boolean isCameraWithIdRunningForActivity(@NonNull ActivityRecord activity,
             @NonNull String cameraId) {
         return activity.getTask() != null && mCameraAppInfoSet
@@ -191,14 +233,13 @@ class AppCompatCameraStateStrategyForTask implements AppCompatCameraStateStrateg
      */
     @Nullable
     private ActivityRecord findUniqueActivityWithPackageName(@NonNull String packageName) {
-        final ActivityRecord topActivity = mDisplayContent.topRunningActivity(
-                /* considerKeyguardState= */ true);
+        final ActivityRecord topActivity = mWmService.mRoot.topRunningActivity();
         if (topActivity != null && topActivity.packageName.equals(packageName)) {
             return topActivity;
         }
 
         final List<ActivityRecord> activitiesOfPackageWhichOpenedCamera = new ArrayList<>();
-        mDisplayContent.forAllActivities(activityRecord -> {
+        mWmService.mRoot.forAllActivities(activityRecord -> {
             if (activityRecord.isVisibleRequested()
                     && activityRecord.packageName.equals(packageName)) {
                 activitiesOfPackageWhichOpenedCamera.add(activityRecord);
@@ -206,7 +247,8 @@ class AppCompatCameraStateStrategyForTask implements AppCompatCameraStateStrateg
         });
 
         if (activitiesOfPackageWhichOpenedCamera.isEmpty()) {
-            ProtoLog.w(WM_DEBUG_STATES, "Cannot find camera activity.");
+            ProtoLog.w(WM_DEBUG_CAMERA_COMPAT, "%s: Cannot find camera activity.",
+                    TAG_CAMERA_COMPAT);
             return null;
         }
 
@@ -216,7 +258,8 @@ class AppCompatCameraStateStrategyForTask implements AppCompatCameraStateStrateg
 
         // Return null if we cannot determine which activity opened camera. This is preferred to
         // applying treatment to the wrong activity.
-        ProtoLog.w(WM_DEBUG_STATES, "Cannot determine which activity opened camera.");
+        ProtoLog.w(WM_DEBUG_CAMERA_COMPAT, "%s: Cannot determine which activity opened camera.",
+                TAG_CAMERA_COMPAT);
         return null;
     }
 
@@ -228,7 +271,7 @@ class AppCompatCameraStateStrategyForTask implements AppCompatCameraStateStrateg
 
     @Nullable
     private WindowProcessController getAppProcessForCallingId(int pid) {
-        return mDisplayContent.mAtmService.mProcessMap.getProcess(pid);
+        return mWmService.mAtmService.mProcessMap.getProcess(pid);
     }
 
     /**
@@ -267,14 +310,14 @@ class AppCompatCameraStateStrategyForTask implements AppCompatCameraStateStrateg
         }
 
         /**
-         * @return true if camera open was pending for given {@param cameraAppInfo}.
+         * @return true if camera open was pending for given {@code cameraAppInfo}.
          */
         boolean removePendingCameraOpen(@NonNull CameraAppInfo cameraAppInfo) {
             return mPendingCameraStateMap.remove(cameraAppInfo, PendingCameraState.OPENED);
         }
 
         /**
-         * @return true if camera close was pending for given {@param cameraAppInfo}.
+         * @return true if camera close was pending for given {@code cameraAppInfo}.
          */
         boolean removePendingCameraClose(@NonNull CameraAppInfo cameraAppInfo) {
             return mPendingCameraStateMap.remove(cameraAppInfo, PendingCameraState.CLOSED);

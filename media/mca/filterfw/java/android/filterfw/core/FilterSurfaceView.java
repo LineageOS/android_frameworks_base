@@ -17,14 +17,13 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 
-/**
- * @hide
- */
+@Hide
 public class FilterSurfaceView extends SurfaceView implements SurfaceHolder.Callback {
 
     private static int STATE_ALLOCATED      = 0;

@@ -20,6 +20,7 @@ import static android.system.OsConstants.EINVAL;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -42,7 +43,6 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Log;
 import android.view.flags.Flags;
-
 import dalvik.system.CloseGuard;
 import dalvik.system.VMRuntime;
 
@@ -103,6 +103,11 @@ public class Surface implements Parcelable {
 
     private static native int nativeSetFrameRate(
             long nativeObject, float frameRate, int compatibility, int changeFrameRateStrategy);
+
+    private static native int nativeSetProducerThrottlingEnabled(
+            long nativeObject, boolean enabled);
+    private static native int nativeIsProducerThrottlingEnabled(long nativeObject);
+
     private static native void nativeDestroy(long nativeObject);
 
     // 5KB is a balanced guess, since these are still pretty heavyweight objects, but if we make
@@ -153,7 +158,7 @@ public class Surface implements Parcelable {
     private boolean mIsSharedBufferModeEnabled;
     private boolean mIsAutoRefreshEnabled;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "SCALING_MODE_" }, value = {
             SCALING_MODE_FREEZE,
@@ -163,16 +168,20 @@ public class Surface implements Parcelable {
     })
     public @interface ScalingMode {}
     // From system/window.h
-    /** @hide */
+
+    @Hide
     public static final int SCALING_MODE_FREEZE = 0;
-    /** @hide */
+
+    @Hide
     public static final int SCALING_MODE_SCALE_TO_WINDOW = 1;
-    /** @hide */
+
+    @Hide
     public static final int SCALING_MODE_SCALE_CROP = 2;
-    /** @hide */
+
+    @Hide
     public static final int SCALING_MODE_NO_SCALE_CROP = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ROTATION_" }, value = {
             ROTATION_0,
             ROTATION_90,
@@ -202,7 +211,7 @@ public class Surface implements Parcelable {
      */
     public static final int ROTATION_270 = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"FRAME_RATE_COMPATIBILITY_"},
             value = {FRAME_RATE_COMPATIBILITY_DEFAULT, FRAME_RATE_COMPATIBILITY_FIXED_SOURCE,
@@ -242,7 +251,6 @@ public class Surface implements Parcelable {
      * For video, use {@link FRAME_RATE_COMPATIBILITY_FIXED_SOURCE} instead. For game content, use
      * {@link FRAME_RATE_COMPATIBILITY_DEFAULT}.
      */
-    @FlaggedApi(com.android.graphics.surfaceflinger.flags.Flags.FLAG_ARR_SETFRAMERATE_GTE_ENUM)
     public static final int FRAME_RATE_COMPATIBILITY_AT_LEAST = 2;
 
     /**
@@ -250,25 +258,27 @@ public class Surface implements Parcelable {
      * to operate at the exact frame rate.
      *
      * This is used internally by the platform and should not be used by apps.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_COMPATIBILITY_EXACT = 100;
 
     // From window.h. Keep these in sync.
+
     /**
      * This surface is ignored while choosing the refresh rate.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_COMPATIBILITY_NO_VOTE = 101;
 
     // From window.h. Keep these in sync.
+
     /**
      * This surface will vote for the minimum refresh rate.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_COMPATIBILITY_MIN = 102;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CHANGE_FRAME_RATE_"},
             value = {CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS, CHANGE_FRAME_RATE_ALWAYS})
@@ -287,7 +297,7 @@ public class Surface implements Parcelable {
      */
     public static final int CHANGE_FRAME_RATE_ALWAYS = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"FRAME_RATE_CATEGORY_"},
             value = {FRAME_RATE_CATEGORY_DEFAULT, FRAME_RATE_CATEGORY_NO_PREFERENCE,
@@ -296,33 +306,34 @@ public class Surface implements Parcelable {
     public @interface FrameRateCategory {}
 
     // From native_window.h or window.h. Keep these in sync.
+
     /**
      * Default value. This value can also be set to return to default behavior, indicating that this
      * layer has no data for the frame rate.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_DEFAULT = 0;
 
     /**
      * The layer will explicitly not influence the frame rate.
      * This may indicate a frame rate suitable for no animation updates (such as a cursor blinking
      * or a sporadic update).
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_NO_PREFERENCE = 1;
 
     /**
      * Indicates a frame rate suitable for animations that looks fine even if played at a low frame
      * rate.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_LOW = 2;
 
     /**
      * Indicates a middle frame rate suitable for animations that do not require higher frame
      * rates, or do not benefit from high smoothness. This is normally 60 Hz or close to it.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_NORMAL = 3;
 
     /**
@@ -331,21 +342,21 @@ public class Surface implements Parcelable {
      * high refresh rate, and is not an explicit request from the app.
      * As opposed to {@link #FRAME_RATE_CATEGORY_HIGH}, this vote may be ignored in favor of
      * more explicit votes.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_HIGH_HINT = 4;
 
     /**
      * Indicates a frame rate suitable for animations that require a high frame rate, which may
      * increase smoothness but may also increase power usage.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_HIGH = 5;
 
     /**
      * Create an empty surface, which will later be filled in by readFromParcel().
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Surface() {
         registerNativeMemoryUsage();
@@ -436,8 +447,8 @@ public class Surface implements Parcelable {
      * Free all server-side state associated with this surface and
      * release this object's reference.  This method can only be
      * called from the process that created the surface.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void destroy() {
         synchronized (mLock) {
@@ -451,8 +462,8 @@ public class Surface implements Parcelable {
     /**
      * Destroys the HwuiContext without completely
      * releasing the Surface.
-     * @hide
      */
+    @Hide
     public void hwuiDestroy() {
         if (mHwuiContext != null) {
             mHwuiContext.destroy();
@@ -478,8 +489,8 @@ public class Surface implements Parcelable {
      * the native surface contained within this object changes.
      *
      * @return The current generation number.
-     * @hide
      */
+    @Hide
     public int getGenerationId() {
         synchronized (mLock) {
             return mGenerationId;
@@ -489,9 +500,8 @@ public class Surface implements Parcelable {
     /**
      * Returns the next frame number which will be dequeued for rendering.
      * Intended for use with SurfaceFlinger's deferred transactions API.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long getNextFrameNumber() {
         synchronized (mLock) {
@@ -504,8 +514,8 @@ public class Surface implements Parcelable {
      * Returns true if the consumer of this Surface is running behind the producer.
      *
      * @return True if the consumer is more than one buffer ahead of the producer.
-     * @hide
      */
+    @Hide
     public boolean isConsumerRunningBehind() {
         synchronized (mLock) {
             checkNotReleasedLocked();
@@ -516,9 +526,8 @@ public class Surface implements Parcelable {
     /**
      * Returns the default size of this Surface provided by the consumer of the surface.
      * Should only be used by the producer of the surface.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Point getDefaultSize() {
         synchronized (mLock) {
@@ -648,9 +657,8 @@ public class Surface implements Parcelable {
      * @return A canvas for drawing into the surface.
      *
      * @throws IllegalStateException If the canvas cannot be locked.
-     *
-     * @hide
      */
+    @Hide
     public Canvas lockHardwareWideColorGamutCanvas() {
         synchronized (mLock) {
             checkNotReleasedLocked();
@@ -708,8 +716,8 @@ public class Surface implements Parcelable {
      * in to it.
      *
      * @param other {@link SurfaceControl} to copy from.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void copyFrom(SurfaceControl other) {
         if (other == null) {
@@ -730,8 +738,8 @@ public class Surface implements Parcelable {
      * surface's IGraphicBufferProducer.
      *
      * @param queue {@link BLASTBufferQueue} to copy from.
-     * @hide
      */
+    @Hide
     public void copyFrom(BLASTBufferQueue queue) {
         if (queue == null) {
             throw new IllegalArgumentException("queue must not be null");
@@ -754,9 +762,8 @@ public class Surface implements Parcelable {
      * in to it.
      *
      * @param other {@link SurfaceControl} to create surface from.
-     *
-     * @hide
      */
+    @Hide
     public void createFrom(SurfaceControl other) {
         if (other == null) {
             throw new IllegalArgumentException("other must not be null");
@@ -780,9 +787,9 @@ public class Surface implements Parcelable {
     /**
      * This is intended to be used by {@link SurfaceView#updateWindow} only.
      * @param other access is not thread safe
-     * @hide
      * @deprecated
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void transferFrom(Surface other) {
@@ -876,8 +883,8 @@ public class Surface implements Parcelable {
 
     /**
      * Allocate buffers ahead of time to avoid allocation delays during rendering
-     * @hide
      */
+    @Hide
     public void allocateBuffers() {
         synchronized (mLock) {
             checkNotReleasedLocked();
@@ -887,8 +894,8 @@ public class Surface implements Parcelable {
 
     /**
      * Set the scaling mode to be used for this surfaces buffers
-     * @hide
      */
+    @Hide
      public void setScalingMode(@ScalingMode int scalingMode) {
         synchronized (mLock) {
             checkNotReleasedLocked();
@@ -913,8 +920,8 @@ public class Surface implements Parcelable {
      * Transfer ownership of buffer with a color space and present it on the Surface.
      * The supported color spaces are SRGB and Display P3, other color spaces will be
      * treated as SRGB.
-     * @hide
      */
+    @Hide
     public void attachAndQueueBufferWithColorSpace(HardwareBuffer buffer, ColorSpace colorSpace) {
         synchronized (mLock) {
             checkNotReleasedLocked();
@@ -933,8 +940,8 @@ public class Surface implements Parcelable {
 
     /**
      * Returns whether or not this Surface is backed by a single-buffered SurfaceTexture
-     * @hide
      */
+    @Hide
     public boolean isSingleBuffered() {
         return mIsSingleBuffered;
     }
@@ -971,9 +978,8 @@ public class Surface implements Parcelable {
      *
      * @see #isSharedBufferModeEnabled()
      * @see #setAutoRefreshEnabled(boolean)
-     *
-     * @hide
      */
+    @Hide
     public void setSharedBufferModeEnabled(boolean enabled) {
         if (mIsSharedBufferModeEnabled != enabled) {
             int error = nativeSetSharedBufferModeEnabled(mNativeObject, enabled);
@@ -990,9 +996,8 @@ public class Surface implements Parcelable {
      * @return True if shared buffer mode is enabled on this surface, false otherwise
      *
      * @see #setSharedBufferModeEnabled(boolean)
-     *
-     * @hide
      */
+    @Hide
     public boolean isSharedBufferModeEnabled() {
         return mIsSharedBufferModeEnabled;
     }
@@ -1015,9 +1020,8 @@ public class Surface implements Parcelable {
      *
      * @see #isAutoRefreshEnabled()
      * @see #setSharedBufferModeEnabled(boolean)
-     *
-     * @hide
      */
+    @Hide
     public void setAutoRefreshEnabled(boolean enabled) {
         if (mIsAutoRefreshEnabled != enabled) {
             int error = nativeSetAutoRefreshEnabled(mNativeObject, enabled);
@@ -1031,9 +1035,8 @@ public class Surface implements Parcelable {
 
     /**
      * @return True if auto-refresh is enabled on this surface, false otherwise
-     *
-     * @hide
      */
+    @Hide
     public boolean isAutoRefreshEnabled() {
         return mIsAutoRefreshEnabled;
     }
@@ -1052,6 +1055,7 @@ public class Surface implements Parcelable {
          * rate is acceptable.
          */
         @FlaggedApi(com.android.graphics.surfaceflinger.flags.Flags.FLAG_ARR_SETFRAMERATE_API)
+        @NonNull
         public static final FrameRateParams IGNORE =
                 new FrameRateParams.Builder().setDesiredRateRange(0f, Float.MAX_VALUE).build();
 
@@ -1079,7 +1083,7 @@ public class Surface implements Parcelable {
              * The values should be greater than or equal to 0.
              *
              * If the surface has no preference and any frame rate is acceptable, use the constant
-             * {@link FrameRateParams.IGNORE} in {@link #setFrameRate(FrameRateParams)} instead of
+             * {@link FrameRateParams#IGNORE} in {@link #setFrameRate(FrameRateParams)} instead of
              * building {@link FrameRateParams.Builder}.
              *
              * @see FrameRateParams#getDesiredMinRate()
@@ -1244,6 +1248,66 @@ public class Surface implements Parcelable {
     }
 
     /**
+     * Control CPU throttling for Vulkan/EGL producers.
+     *
+     * <p>By default Vulkan and EGL producers are CPU throttled when they queue a buffer and the
+     * consumer is still processing the previous buffer. In practice, it means that eglSwapBuffers()
+     * or vkPresentKHR() calls will stall the CPU until the GPU is done processing the previous
+     * frame. This API allows to disable this throttling while queueing a buffer.</p>
+     *
+     * <p>While the default it to have throttling enabled, the more correct and efficient behavior
+     * is to have it disabled. Unfortunately, some Vulkan applications may inadvertently rely
+     * on this stall which effectively behaves as consumer/producer synchronization, albeit,
+     * inefficiently. It is therefore recommended to always disable throttling and perform
+     * proper synchronization in Vulkan.</p>
+     *
+     * <p>If the CPU produces frames faster than the GPU, natural throttling will happen when a
+     * buffer is dequeued, based on the size of the queue. This typically happen during the
+     * first drawing in OpenGL ES and in vkAcquireNextImageKHR() in Vulkan.</p>
+     *
+     * <p>This API has no effect in asynchronous mode, where throttling is always enabled.</p>
+     *
+     * @param enabled true to enable back-pressure, false to disable it.
+     * @throws IllegalArgumentException If the native window is invalid.
+     * @see #isProducerThrottlingEnabled
+     */
+    @FlaggedApi(com.android.graphics.libgui.flags.Flags.FLAG_BQ_PRODUCER_BACKPRESSURE_CONTROL)
+    public void setProducerThrottlingEnabled(boolean enabled) {
+        int error = nativeSetProducerThrottlingEnabled(mNativeObject, enabled);
+        if (error < 0) {
+            if (error == -EINVAL) {
+                throw new IllegalArgumentException(
+                        "Invalid native surface when calling "
+                                + "Surface.setProducerThrottlingEnabled()");
+            }
+            throw new RuntimeException("Surface.setProducerThrottlingEnabled() failed. "
+                    + "Native error: " + error);
+        }
+    }
+
+    /**
+     * Check if CPU throttling is enabled.
+     *
+     * @throws IllegalArgumentException If the native window is invalid.
+     * @return  true if back-pressure is enabled, false otherwise.
+     * @see #setProducerThrottlingEnabled
+     */
+    @FlaggedApi(com.android.graphics.libgui.flags.Flags.FLAG_BQ_PRODUCER_BACKPRESSURE_CONTROL)
+    public boolean isProducerThrottlingEnabled() {
+        int error = nativeIsProducerThrottlingEnabled(mNativeObject);
+        if (error < 0) {
+            if (error == -EINVAL) {
+                throw new IllegalArgumentException(
+                        "Invalid native surface when calling "
+                                + "Surface.isProducerThrottlingEnabled()");
+            }
+            throw new RuntimeException("Surface.isProducerThrottlingEnabled() failed. "
+                    + "Native error: " + error);
+        }
+        return error != 0;
+    }
+
+    /**
      * Sets the intended frame rate for this surface.
      *
      * <p>On devices that are capable of running the display at different refresh rates,
@@ -1348,9 +1412,8 @@ public class Surface implements Parcelable {
      *
      * @param rotation The rotation.
      * @return The rotation symbolic name.
-     *
-     * @hide
      */
+    @Hide
     public static String rotationToString(int rotation) {
         switch (rotation) {
             case Surface.ROTATION_0: {
@@ -1419,6 +1482,8 @@ public class Surface implements Parcelable {
         private HardwareRenderer mHardwareRenderer;
         private RecordingCanvas mCanvas;
         private final boolean mIsWideColorGamut;
+        private int mWidth;
+        private int mHeight;
 
         HwuiContext(boolean isWideColorGamut) {
             mRenderNode = RenderNode.create("HwuiCanvas", null);
@@ -1435,11 +1500,19 @@ public class Surface implements Parcelable {
                             : ActivityInfo.COLOR_MODE_DEFAULT);
             mHardwareRenderer.setLightSourceAlpha(0.0f, 0.0f);
             mHardwareRenderer.setLightSourceGeometry(0.0f, 0.0f, 0.0f, 0.0f);
+            Point p = Surface.this.getDefaultSize();
+            mWidth = p.x;
+            mHeight = p.y;
         }
 
         Canvas lockCanvas(int width, int height) {
             if (mCanvas != null) {
                 throw new IllegalStateException("Surface was already locked!");
+            }
+            if (mWidth != width || mHeight != height) {
+                mWidth = width;
+                mHeight = height;
+                mHardwareRenderer.setSurface(Surface.this, true);
             }
             mCanvas = mRenderNode.beginRecording(width, height);
             return mCanvas;
@@ -1471,14 +1544,10 @@ public class Surface implements Parcelable {
     }
 
     private static void registerNativeMemoryUsage() {
-        if (Flags.enableSurfaceNativeAllocRegistrationRo()) {
-            VMRuntime.getRuntime().registerNativeAllocation(SURFACE_NATIVE_ALLOCATION_SIZE_BYTES);
-        }
+        VMRuntime.getRuntime().registerNativeAllocation(SURFACE_NATIVE_ALLOCATION_SIZE_BYTES);
     }
 
     private static void freeNativeMemoryUsage() {
-        if (Flags.enableSurfaceNativeAllocRegistrationRo()) {
-            VMRuntime.getRuntime().registerNativeFree(SURFACE_NATIVE_ALLOCATION_SIZE_BYTES);
-        }
+        VMRuntime.getRuntime().registerNativeFree(SURFACE_NATIVE_ALLOCATION_SIZE_BYTES);
     }
 }

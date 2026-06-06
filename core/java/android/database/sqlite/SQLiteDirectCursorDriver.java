@@ -23,10 +23,9 @@ import android.os.CancellationSignal;
 
 /**
  * A cursor driver that uses the given query directly.
- * 
- * @hide
  */
 @TestApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteDirectCursorDriver implements SQLiteCursorDriver {
     private final SQLiteDatabase mDatabase;
     private final String mEditTable; 

@@ -17,6 +17,7 @@
 package android.media;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -52,7 +53,7 @@ public interface MicrophoneDirection {
      */
     int MIC_DIRECTION_EXTERNAL = 3;
 
-    /** @hide */
+    @Hide
     /*public*/ @IntDef({
             MIC_DIRECTION_UNSPECIFIED,
             MIC_DIRECTION_TOWARDS_USER,

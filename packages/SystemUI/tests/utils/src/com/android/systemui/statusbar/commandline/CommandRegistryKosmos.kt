@@ -18,12 +18,29 @@ package com.android.systemui.statusbar.commandline
 
 import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
+import java.io.PrintWriter
+import java.io.StringWriter
 
 val Kosmos.commandRegistry: CommandRegistry by
     Kosmos.Fixture {
-        CommandRegistry(
+        CommandRegistryImpl(
             context = applicationContext,
             // Immediately run anything that comes in
             mainExecutor = { command -> command.run() },
         )
     }
+
+/** Returns true if the given command is registered with [commandRegistry]. */
+fun Kosmos.isCommandRegistered(name: String): Boolean {
+    val sw = StringWriter()
+    val pw = PrintWriter(sw)
+    commandRegistry.onShellCommand(pw, emptyArray())
+    return sw.toString().contains(name)
+}
+
+/** Sends a command with the given args to [commandRegistry]. */
+fun Kosmos.executeShellCommand(args: Array<String>) {
+    val sw = StringWriter()
+    val pw = PrintWriter(sw)
+    commandRegistry.onShellCommand(pw, args)
+}

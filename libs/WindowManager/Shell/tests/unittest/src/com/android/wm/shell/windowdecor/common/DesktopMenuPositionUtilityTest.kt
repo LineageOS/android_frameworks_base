@@ -54,16 +54,83 @@ class DesktopMenuPositionUtilityTest : ShellTestCase() {
             calculateMenuPosition(
                 splitScreenController = mockSplitScreenController,
                 taskInfo = task,
-                MARGIN_START,
                 MARGIN_TOP,
                 CAPTION_X,
                 CAPTION_Y,
                 CAPTION_WIDTH,
                 MENU_WIDTH,
                 isRtl = false,
+                alignToStart = false,
             )
         assertEquals(CAPTION_X + (CAPTION_WIDTH / 2) - (MENU_WIDTH / 2), result.x)
         assertEquals(CAPTION_Y + MARGIN_TOP, result.y)
+    }
+
+    @Test
+    fun testAppHeaderPositionCalculation() {
+        val task = setupTaskInfo(WINDOWING_MODE_FULLSCREEN)
+        val result =
+            calculateMenuPosition(
+                splitScreenController = mockSplitScreenController,
+                taskInfo = task,
+                MARGIN_TOP,
+                CAPTION_X,
+                CAPTION_Y,
+                CAPTION_WIDTH,
+                MENU_WIDTH,
+                isRtl = false,
+                alignToStart = true,
+            )
+        assertEquals(task.configuration.windowConfiguration.bounds.left, result.x)
+        assertEquals(
+            task.configuration.windowConfiguration.bounds.top + CAPTION_Y + MARGIN_TOP,
+            result.y,
+        )
+    }
+
+    @Test
+    fun testAppHeaderPositionCalculation_Rtl() {
+        val task = setupTaskInfo(WINDOWING_MODE_FULLSCREEN, DISPLAY_BOUNDS)
+        val result =
+            calculateMenuPosition(
+                splitScreenController = mockSplitScreenController,
+                taskInfo = task,
+                MARGIN_TOP,
+                CAPTION_X,
+                CAPTION_Y,
+                CAPTION_WIDTH,
+                MENU_WIDTH,
+                isRtl = true,
+                alignToStart = true,
+            )
+        assertEquals(task.configuration.windowConfiguration.bounds.right - MENU_WIDTH, result.x)
+        assertEquals(
+            task.configuration.windowConfiguration.bounds.top + CAPTION_Y + MARGIN_TOP,
+            result.y,
+        )
+    }
+
+    @Test
+    fun testSplitRightAppHeaderPositionCalculation() {
+        val task = setupTaskInfo(WINDOWING_MODE_MULTI_WINDOW, SPLIT_RIGHT_BOUNDS)
+        setupMockSplitScreenController(
+            splitPosition = SPLIT_POSITION_BOTTOM_OR_RIGHT,
+            isLeftRightSplit = true,
+        )
+        val result =
+            calculateMenuPosition(
+                splitScreenController = mockSplitScreenController,
+                taskInfo = task,
+                MARGIN_TOP,
+                CAPTION_X,
+                CAPTION_Y,
+                CAPTION_WIDTH,
+                MENU_WIDTH,
+                isRtl = false,
+                alignToStart = true,
+            )
+        assertEquals(SPLIT_RIGHT_BOUNDS.left, result.x)
+        assertEquals(SPLIT_RIGHT_BOUNDS.top + CAPTION_Y + MARGIN_TOP, result.y)
     }
 
     @Test
@@ -77,13 +144,13 @@ class DesktopMenuPositionUtilityTest : ShellTestCase() {
             calculateMenuPosition(
                 splitScreenController = mockSplitScreenController,
                 taskInfo = task,
-                MARGIN_START,
                 MARGIN_TOP,
                 CAPTION_X,
                 CAPTION_Y,
                 CAPTION_WIDTH,
                 MENU_WIDTH,
                 isRtl = false,
+                alignToStart = false,
             )
         assertEquals(CAPTION_X + (CAPTION_WIDTH / 2) - (MENU_WIDTH / 2), result.x)
         assertEquals(CAPTION_Y + MARGIN_TOP, result.y)
@@ -100,13 +167,13 @@ class DesktopMenuPositionUtilityTest : ShellTestCase() {
             calculateMenuPosition(
                 splitScreenController = mockSplitScreenController,
                 taskInfo = task,
-                MARGIN_START,
                 MARGIN_TOP,
                 CAPTION_X,
                 CAPTION_Y,
                 CAPTION_WIDTH,
                 MENU_WIDTH,
                 isRtl = false,
+                alignToStart = false,
             )
         assertEquals(
             CAPTION_X + (CAPTION_WIDTH / 2) - (MENU_WIDTH / 2) + SPLIT_LEFT_BOUNDS.width(),
@@ -126,13 +193,13 @@ class DesktopMenuPositionUtilityTest : ShellTestCase() {
             calculateMenuPosition(
                 splitScreenController = mockSplitScreenController,
                 taskInfo = task,
-                MARGIN_START,
                 MARGIN_TOP,
                 CAPTION_X,
                 CAPTION_Y,
                 CAPTION_WIDTH,
                 MENU_WIDTH,
                 isRtl = false,
+                alignToStart = false,
             )
         assertEquals(CAPTION_X + (CAPTION_WIDTH / 2) - (MENU_WIDTH / 2), result.x)
         assertEquals(CAPTION_Y + MARGIN_TOP, result.y)
@@ -149,20 +216,23 @@ class DesktopMenuPositionUtilityTest : ShellTestCase() {
             calculateMenuPosition(
                 splitScreenController = mockSplitScreenController,
                 taskInfo = task,
-                MARGIN_START,
                 MARGIN_TOP,
                 CAPTION_X,
                 CAPTION_Y,
                 CAPTION_WIDTH,
                 MENU_WIDTH,
                 isRtl = false,
+                alignToStart = false,
             )
         assertEquals(CAPTION_X + (CAPTION_WIDTH / 2) - (MENU_WIDTH / 2), result.x)
         assertEquals(CAPTION_Y + MARGIN_TOP + SPLIT_TOP_BOUNDS.height(), result.y)
     }
 
-    private fun setupTaskInfo(windowingMode: Int): RunningTaskInfo {
-        return TestRunningTaskInfoBuilder().setWindowingMode(windowingMode).build()
+    private fun setupTaskInfo(windowingMode: Int, bounds: Rect = DISPLAY_BOUNDS): RunningTaskInfo {
+        return TestRunningTaskInfoBuilder()
+            .setWindowingMode(windowingMode)
+            .setBounds(bounds)
+            .build()
     }
 
     private fun setupMockSplitScreenController(isLeftRightSplit: Boolean, splitPosition: Int) {
@@ -187,13 +257,13 @@ class DesktopMenuPositionUtilityTest : ShellTestCase() {
     }
 
     companion object {
+        private val DISPLAY_BOUNDS = Rect(0, 0, 2560, 1600)
         private val SPLIT_LEFT_BOUNDS = Rect(0, 0, 1280, 1600)
         private val SPLIT_RIGHT_BOUNDS = Rect(1280, 0, 2560, 1600)
         private val SPLIT_TOP_BOUNDS = Rect(0, 0, 2560, 800)
         private val SPLIT_BOTTOM_BOUNDS = Rect(0, 800, 2560, 1600)
         private const val CAPTION_X = 800
         private const val CAPTION_Y = 50
-        private const val MARGIN_START = 30
         private const val MARGIN_TOP = 50
         private const val MENU_WIDTH = 500
         private const val CAPTION_WIDTH = 200

@@ -11,6 +11,7 @@ filegroup {
     name: "framework-media-quality-sources-aidl",
     srcs: [
         "aidl/android/media/quality/*.aidl",
+        "aidl/android/os/*.aidl",
     ],
     path: "aidl",
 }
@@ -18,25 +19,6 @@ filegroup {
 cc_library_headers {
     name: "media_quality_headers",
     export_include_dirs: ["include"],
-}
-
-cc_library_shared {
-    name: "libmedia_quality_include",
-
-    export_include_dirs: ["include"],
-    cflags: [
-        "-Wno-unused-variable",
-        "-Wunused-parameter",
-    ],
-
-    shared_libs: [
-        "libbinder",
-        "libutils",
-    ],
-
-    srcs: [
-        ":framework-media-quality-sources-aidl",
-    ],
 }
 
 aidl_interface {
@@ -48,7 +30,7 @@ aidl_interface {
             enabled: true,
         },
         cpp: {
-            additional_shared_libraries: ["libmedia_quality_include"],
+            additional_header_libraries: ["media_quality_headers"],
             enabled: true,
         },
         ndk: {

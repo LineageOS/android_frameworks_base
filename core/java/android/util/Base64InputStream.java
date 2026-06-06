@@ -16,6 +16,8 @@
 
 package android.util;
 
+import android.annotation.Hide;
+
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -56,9 +58,8 @@ public class Base64InputStream extends FilterInputStream {
      * @param flags bit flags for controlling the decoder; see the
      *        constants in {@link Base64}
      * @param encode true to encode, false to decode
-     *
-     * @hide
      */
+    @Hide
     public Base64InputStream(InputStream in, int flags, boolean encode) {
         super(in);
         eof = false;

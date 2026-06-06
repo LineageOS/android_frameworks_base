@@ -31,7 +31,6 @@ import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewRootImpl;
 import android.view.WindowManager;
-import android.view.WindowManagerGlobal;
 import android.view.accessibility.AccessibilityManager;
 import android.window.SurfaceSyncGroup;
 
@@ -125,6 +124,14 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
                 mainHandler, Context.RECEIVER_EXPORTED);
     }
 
+    /**
+     * Sets the delegate that handles actions originating from the menu controller.
+     * This must be set before {@link #attach(SurfaceControl)} is called.
+     *
+     * @param delegate The delegate to handle menu actions, typically the main PiP controller.
+     * @throws IllegalStateException if the delegate has already been set.
+     * @throws IllegalArgumentException if the delegate is null.
+     */
     void setDelegate(Delegate delegate) {
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                 "%s: setDelegate(), delegate=%s", TAG, delegate);
@@ -139,10 +146,19 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
         mDelegate = delegate;
     }
 
+    /**
+     * Sets the provider for PiP actions. This is required to populate the menu with actions.
+     *
+     * @param tvPipActionsProvider The provider that supplies actions to be displayed in the menu.
+     */
     void setTvPipActionsProvider(TvPipActionsProvider tvPipActionsProvider) {
         mTvPipActionsProvider = tvPipActionsProvider;
     }
 
+    /**
+     * Reloads the menu UI. This is typically called when a configuration change, such as a
+     * density or font scale change, requires the menu views to be recreated.
+     */
     void reloadMenu() {
         if (mLeash == null) {
             return;
@@ -240,6 +256,13 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
         mSystemWindows.addView(v, layoutParams, 0 /* displayId */, SHELL_ROOT_LAYER_PIP);
     }
 
+    /**
+     * Notifies the menu that a PiP transition has finished. This is used to trigger animations
+     * or state changes that should occur after the PiP window is settled.
+     *
+     * @param enterTransition {@code true} if the finished transition was for entering PiP,
+     *                        {@code false} otherwise.
+     */
     void onPipTransitionFinished(boolean enterTransition) {
         // There is a race between when this is called and when the last frame of the pip transition
         // is drawn. To ensure that view updates are applied only when the animation has fully drawn
@@ -256,6 +279,9 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
         });
     }
 
+    /**
+     * Shows the PiP menu in "move" mode, allowing the user to reposition the PiP window.
+     */
     void showMovementMenu() {
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                 "%s: showMovementMenu()", TAG);
@@ -269,12 +295,20 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
         requestMenuMode(MODE_ALL_ACTIONS_MENU);
     }
 
+    /**
+     * Notifies the menu that the PiP window has started a transition to new bounds.
+     *
+     * @param targetBounds The destination bounds of the PiP window.
+     */
     void onPipTransitionToTargetBoundsStarted(Rect targetBounds) {
         if (mPipMenuView != null) {
             mPipMenuView.onPipTransitionToTargetBoundsStarted(targetBounds);
         }
     }
 
+    /**
+     * Updates the menu's visual state to reflect the new gravity of the PiP window.
+     */
     void updateGravity(int gravity) {
         mPipMenuView.setPipGravity(gravity);
     }
@@ -283,6 +317,9 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
         return mPipMenuView.getPipMenuContainerBounds(pipBounds);
     }
 
+    /**
+     * Closes the PiP menu and returns it to a non-interactive state.
+     */
     void closeMenu() {
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
                 "%s: closeMenu()", TAG);
@@ -301,7 +338,8 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
     }
 
     @Override
-    public void setAppActions(List<RemoteAction> actions, RemoteAction closeAction) {
+    public void setAppActions(List<RemoteAction> actions, RemoteAction closeAction,
+            RemoteAction primaryAction) {
         // NOOP - handled via the TvPipActionsProvider
     }
 
@@ -364,7 +402,7 @@ public class TvPipMenuController implements PipMenuController, TvPipMenuView.Lis
     public void movePipMenu(@Nullable SurfaceControl.Transaction pipTx, @Nullable Rect pipBounds,
             float alpha) {
         ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
-                "%s: movePipMenu: %s, alpha %s", TAG,
+                "%s: movePipMenu: %s, alpha %f", TAG,
                 pipBounds != null ? pipBounds.toShortString() : null, alpha);
 
         if ((pipBounds == null || pipBounds.isEmpty()) && alpha == ALPHA_NO_CHANGE) {

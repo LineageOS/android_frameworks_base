@@ -19,10 +19,17 @@ package com.android.systemui.screencapture.common.ui.compose
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.android.compose.PlatformButton
@@ -41,17 +48,33 @@ fun PrimaryButton(
     icon: IconModel? = null,
     contentPadding: PaddingValues = ButtonPaddings,
     iconPadding: Dp = 5.dp,
+    stateDescription: String? = null,
+    contentDescription: String? = null,
+    colors: ButtonColors =
+        ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+        ),
 ) {
     PlatformButton(
         onClick = onClick,
-        modifier = modifier,
+        modifier =
+            modifier.semantics(true) {
+                this.contentDescription = contentDescription ?: text
+                stateDescription?.let { this.stateDescription = it }
+            },
         enabled = enabled,
+        colors = colors,
         contentPadding = contentPadding,
     ) {
         if (icon != null) {
             Icon(icon = icon, modifier = Modifier.size(20.dp).align(Alignment.CenterVertically))
             Spacer(Modifier.size(iconPadding))
         }
-        Text(text = text, maxLines = 1, modifier = Modifier.align(Alignment.CenterVertically))
+        Text(
+            text = text,
+            maxLines = 1,
+            modifier = Modifier.align(Alignment.CenterVertically).clearAndSetSemantics {},
+        )
     }
 }

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+  ~ Copyright (C) 2025 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+   -->
+
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_label" msgid="1092971641119916701">"Virtuele Toestelbestuurder"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Laat &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; toe om skermoutimering met &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; te gebruik?"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> sal hierdie app se skerminhoud kan sien en daarmee interaksie kan hê om jou te help om take te voltooi, selfs wanneer die app op die agtergrond is"</string>
+    <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Net hierdie keer"</string>
+    <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Moenie toelaat nie"</string>
+    <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Laat altyd toe"</string>
+    <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> gebruik <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>"</string>
+    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"As jy <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> nou stop, kan dit sy vordering in die <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>-app verloor.<xliff:g id="EMPTY_LINE">
+
+</xliff:g>Jy kan enige tyd die taak in die <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g>-app herbegin."</string>
+    <string name="automated_app_launch_warning_dialog_view_progress" msgid="3911769642556859032">"Bekyk vordering"</string>
+    <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Stop taak en maak app oop"</string>
+    <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Maak toe"</string>
+    <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"Optrede nodig"</string>
+    <string name="automated_app_launch_action_needed_description" msgid="1885874380400451340">"Jou taak is onderbreek, want <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> het meer inligting van jou af nodig."</string>
+    <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"Maak <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> oop"</string>
+</resources>

@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,9 +46,8 @@ import java.util.function.BinaryOperator;
  * When conflicting values have <em>inconsistent</em> data types (such as trying
  * to merge a {@link String} and a {@link Integer}), both conflicting values are
  * rejected and the key becomes undefined, regardless of the requested strategy.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class BundleMerger implements Parcelable {
     private static final String TAG = "BundleMerger";
@@ -270,9 +270,8 @@ public class BundleMerger implements Parcelable {
     /**
      * Merge the two given values. If only one of the values is defined, it
      * always wins, otherwise the given strategy is applied.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static @Nullable Object merge(@Strategy int strategy,
             @Nullable Object first, @Nullable Object last) {

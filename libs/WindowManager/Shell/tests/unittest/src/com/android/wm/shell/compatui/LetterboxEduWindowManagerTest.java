@@ -19,7 +19,6 @@ package com.android.wm.shell.compatui;
 import static android.content.res.Configuration.UI_MODE_NIGHT_YES;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
-import static com.android.window.flags.Flags.FLAG_APP_COMPAT_ASYNC_RELAYOUT;
 import static com.android.window.flags.Flags.FLAG_APP_COMPAT_UI_FRAMEWORK;
 import static com.android.wm.shell.compatui.CompatUIStatusManager.COMPAT_UI_EDUCATION_HIDDEN;
 import static com.android.wm.shell.compatui.CompatUIStatusManager.COMPAT_UI_EDUCATION_VISIBLE;
@@ -33,23 +32,25 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
 import android.app.TaskInfo;
 import android.graphics.Insets;
 import android.graphics.Rect;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.testing.AndroidTestingRunner;
 import android.util.Pair;
 import android.view.DisplayCutout;
 import android.view.DisplayInfo;
+import android.view.InsetsState;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
 import android.view.ViewGroup;
@@ -59,7 +60,6 @@ import android.view.accessibility.AccessibilityEvent;
 
 import androidx.test.filters.SmallTest;
 
-import com.android.window.flags.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
@@ -123,6 +123,7 @@ public class LetterboxEduWindowManagerTest extends ShellTestCase {
     @Mock private Transitions mTransitions;
     @Mock private Consumer<Pair<TaskInfo, ShellTaskOrganizer.TaskListener>> mOnDismissCallback;
     @Mock private DockStateReader mDockStateReader;
+    @Mock private InsetsState mInsetsState;
 
     private CompatUIConfiguration mCompatUIConfiguration;
     private TestShellExecutor mExecutor;
@@ -312,7 +313,6 @@ public class LetterboxEduWindowManagerTest extends ShellTestCase {
 
     @Test
     @RequiresFlagsDisabled(FLAG_APP_COMPAT_UI_FRAMEWORK)
-    @DisableFlags(FLAG_APP_COMPAT_ASYNC_RELAYOUT)
     public void testUpdateCompatInfo_updatesLayoutCorrectly() {
         LetterboxEduWindowManager windowManager = createWindowManager(/* eligible= */ true);
 
@@ -328,36 +328,6 @@ public class LetterboxEduWindowManagerTest extends ShellTestCase {
                 /* expectedHeight= */ 50, /* expectedExtraTopMargin= */ 0,
                 /* expectedExtraBottomMargin= */ 0);
         verify(mViewHost).relayout(mWindowAttrsCaptor.capture());
-        assertThat(mWindowAttrsCaptor.getValue()).isEqualTo(layout.getLayoutParams());
-
-        // Window manager should be released (without animation) when eligible becomes false.
-        assertFalse(windowManager.updateCompatInfo(createTaskInfo(/* eligible= */ false),
-                mTaskListener, /* canShow= */ true));
-
-        verify(windowManager).release();
-        verify(mOnDismissCallback, never()).accept(any());
-        verify(mAnimationController, never()).startExitAnimation(any(), any());
-        assertNull(windowManager.mLayout);
-    }
-
-    @Test
-    @RequiresFlagsDisabled(FLAG_APP_COMPAT_UI_FRAMEWORK)
-    @EnableFlags(FLAG_APP_COMPAT_ASYNC_RELAYOUT)
-    public void testUpdateCompatInfo_updatesLayoutCorrectlyAsync() {
-        LetterboxEduWindowManager windowManager = createWindowManager(/* eligible= */ true);
-
-        assertTrue(windowManager.createLayout(/* canShow= */ true));
-        LetterboxEduDialogLayout layout = windowManager.mLayout;
-        assertNotNull(layout);
-
-        assertTrue(windowManager.updateCompatInfo(
-                createTaskInfo(/* eligible= */ true, USER_ID_1, new Rect(50, 25, 150, 75)),
-                mTaskListener, /* canShow= */ true));
-
-        verifyLayout(layout, layout.getLayoutParams(), /* expectedWidth= */ 100,
-                /* expectedHeight= */ 50, /* expectedExtraTopMargin= */ 0,
-                /* expectedExtraBottomMargin= */ 0);
-        verify(mViewHost).relayout(mWindowAttrsCaptor.capture(), any());
         assertThat(mWindowAttrsCaptor.getValue()).isEqualTo(layout.getLayoutParams());
 
         // Window manager should be released (without animation) when eligible becomes false.
@@ -396,12 +366,11 @@ public class LetterboxEduWindowManagerTest extends ShellTestCase {
                 mTaskListener, /* canShow= */ false));
 
         assertNull(windowManager.mLayout);
-        verify(mViewHost, never()).relayout(any());
+        verify(mViewHost, never()).relayout(any(WindowManager.LayoutParams.class));
     }
 
     @Test
     @RequiresFlagsDisabled(FLAG_APP_COMPAT_UI_FRAMEWORK)
-    @DisableFlags(FLAG_APP_COMPAT_ASYNC_RELAYOUT)
     public void testUpdateDisplayLayout_updatesLayoutCorrectly() {
         LetterboxEduWindowManager windowManager = createWindowManager(/* eligible= */ true);
 
@@ -420,28 +389,7 @@ public class LetterboxEduWindowManagerTest extends ShellTestCase {
                 newDisplayCutoutTop, /* expectedExtraBottomMargin= */ newDisplayCutoutBottom);
         verify(mViewHost).relayout(mWindowAttrsCaptor.capture());
         assertThat(mWindowAttrsCaptor.getValue()).isEqualTo(layout.getLayoutParams());
-    }
-
-    @Test
-    @RequiresFlagsDisabled(FLAG_APP_COMPAT_UI_FRAMEWORK)
-    @EnableFlags(FLAG_APP_COMPAT_ASYNC_RELAYOUT)
-    public void testUpdateDisplayLayout_updatesLayoutCorrectlyAsync() {
-        LetterboxEduWindowManager windowManager = createWindowManager(/* eligible= */ true);
-
-        assertTrue(windowManager.createLayout(/* canShow= */ true));
-        LetterboxEduDialogLayout layout = windowManager.mLayout;
-        assertNotNull(layout);
-
-        int newDisplayCutoutTop = DISPLAY_CUTOUT_TOP + 7;
-        int newDisplayCutoutBottom = DISPLAY_CUTOUT_BOTTOM + 9;
-        windowManager.updateDisplayLayout(createDisplayLayout(
-                Insets.of(DISPLAY_CUTOUT_HORIZONTAL, newDisplayCutoutTop,
-                        DISPLAY_CUTOUT_HORIZONTAL, newDisplayCutoutBottom)));
-
-        verifyLayout(layout, layout.getLayoutParams(), /* expectedWidth= */ TASK_WIDTH,
-                /* expectedHeight= */ TASK_HEIGHT, /* expectedExtraTopMargin= */
-                newDisplayCutoutTop, /* expectedExtraBottomMargin= */ newDisplayCutoutBottom);
-        verify(mViewHost).relayout(mWindowAttrsCaptor.capture(), any());
+        verify(mViewHost).relayout(mWindowAttrsCaptor.capture());
         assertThat(mWindowAttrsCaptor.getValue()).isEqualTo(layout.getLayoutParams());
     }
 
@@ -477,7 +425,6 @@ public class LetterboxEduWindowManagerTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_COMPAT_UI_VISIBILITY_STATUS)
     public void testCompatUIStatus_dialogIsShown() {
         // We display the dialog
         LetterboxEduWindowManager windowManager = createWindowManager(/* eligible= */ true,
@@ -560,8 +507,14 @@ public class LetterboxEduWindowManagerTest extends ShellTestCase {
         displayInfo.logicalHeight = TASK_HEIGHT;
         displayInfo.displayCutout = new DisplayCutout(
                 insets, null, null, null, null);
-        return new DisplayLayout(displayInfo,
+        DisplayLayout dl =  new DisplayLayout(displayInfo,
                 mContext.getResources(), /* hasNavigationBar= */ false, /* hasStatusBar= */ false);
+        final Rect displayFrame = new Rect(0, 0, TASK_WIDTH, TASK_HEIGHT);
+        when(mInsetsState.getDisplayFrame()).thenReturn(displayFrame);
+        when(mInsetsState.calculateInsets(any(Rect.class), any(), anyInt(),
+                anyBoolean())).thenReturn(insets);
+        dl.setInsets(mContext.getResources(), mInsetsState);
+        return dl;
     }
 
     private static TaskInfo createTaskInfo(boolean eligible) {

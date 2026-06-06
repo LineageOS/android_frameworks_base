@@ -15,12 +15,14 @@
  */
 
 package android.database.sqlite;
+import android.annotation.Hide;
+
 
 /**
  * Describes a SQLite statement.
- *
- * @hide
  */
+@Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteStatementInfo {
     /**
      * The number of parameters that the statement has.

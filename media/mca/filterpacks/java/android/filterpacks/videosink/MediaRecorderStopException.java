@@ -17,9 +17,11 @@
 
 package android.filterpacks.videosink;
 
+import android.annotation.Hide;
+
 import java.lang.RuntimeException;
 
-/** @hide **/
+@Hide
 public class MediaRecorderStopException extends RuntimeException {
 
     private static final String TAG = "MediaRecorderStopException";

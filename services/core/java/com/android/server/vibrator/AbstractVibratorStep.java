@@ -17,7 +17,6 @@
 package com.android.server.vibrator;
 
 import android.annotation.NonNull;
-import android.os.SystemClock;
 import android.util.Slog;
 
 import java.util.Arrays;
@@ -32,19 +31,34 @@ abstract class AbstractVibratorStep extends Step {
     boolean mVibratorCompleteCallbackReceived;
 
     /**
-     * @param conductor          The VibrationStepConductor for these steps.
-     * @param startTime          The time to schedule this step in the
-     *                           {@link VibrationStepConductor}.
-     * @param vibrator           The vibrator that is playing the effect.
-     * @param pendingVibratorOffDeadline The time the vibrator is expected to complete any
-     *                           previous vibration and turn off. This is used to allow this step to
-     *                           be triggered when the completion callback is received, and can
-     *                           be used to play effects back-to-back.
+     * The original uptime in milliseconds when this step was intended to start.
+     *
+     * <p>For timeline-anchored vibrations, this corresponds to the fixed anchor point specified in
+     * the composition API. Note that if the sequential start time (when the hardware is actually
+     * ready) passes this anchor point (i.e. mIntendedStartTime), the vibration is shifted to the
+     * next available slot rather than being skipped, as part of a "best-effort" execution strategy.
+     *
+     * <p>For non-anchored (legacy) vibrations, this is 0.
      */
-    AbstractVibratorStep(VibrationStepConductor conductor, long startTime,
-            HalVibrator vibrator, long pendingVibratorOffDeadline) {
-        super(conductor, startTime);
+    protected final long mIntendedStartTime;
+
+    /**
+     * @param conductor          The VibrationStepConductor for these steps.
+     * @param scheduledStartTime The absolute uptime in milliseconds to schedule this step in the
+     *                           {@link VibrationStepConductor}'s priority queue. This usually
+     *                           includes a safety wait (pendingVibratorOffDeadline).
+     * @param intendedStartTime  The original uptime in milliseconds when this step was intended to
+     *                           start, as defined by {@link #mIntendedStartTime}.
+     *                           This is used for timeline-anchored vibrations to "revert" back to
+     *                           the correct schedule once the hardware is free.
+     * @param vibrator           The vibrator that is playing the effect.
+     * @param pendingVibratorOffDeadline The safety deadline for the previous vibration command.
+     */
+    AbstractVibratorStep(VibrationStepConductor conductor, long scheduledStartTime,
+            long intendedStartTime, HalVibrator vibrator, long pendingVibratorOffDeadline) {
+        super(conductor, scheduledStartTime);
         this.vibrator = vibrator;
+        this.mIntendedStartTime = intendedStartTime;
         mPendingVibratorOffDeadline = pendingVibratorOffDeadline;
     }
 
@@ -65,11 +79,16 @@ abstract class AbstractVibratorStep extends Step {
 
         // Only activate this step if a timeout was set to wait for the vibration to complete,
         // otherwise we are waiting for the correct time to play the next step.
-        boolean shouldAcceptCallback = mPendingVibratorOffDeadline > SystemClock.uptimeMillis();
-        if (VibrationThread.DEBUG) {
-            Slog.d(VibrationThread.TAG,
-                    "Received completion callback from " + vibratorId
-                            + ", accepted = " + shouldAcceptCallback);
+        long now = conductor.clock.uptimeMillis();
+        boolean shouldAcceptCallback = mPendingVibratorOffDeadline > now;
+
+        if (conductor.isTimelineAnchored) {
+            // For anchored vibrations, we want to play as close to the intended time as possible,
+            // but NEVER before the previous vibration has finished (the callback guarantees this).
+            // By updating startTime to Math.max(intendedStartTime, now), we ensure:
+            // 1. If it's already past the intended time, we play "now" (best effort).
+            // 2. If the callback arrived early, we play at the intended time (precise anchor).
+            setStartTime(Math.max(mIntendedStartTime, now));
         }
 
         // The callback indicates this vibrator has stopped, reset the timeout.
@@ -81,13 +100,14 @@ abstract class AbstractVibratorStep extends Step {
     @NonNull
     @Override
     public List<Step> cancel() {
-        return Arrays.asList(new CompleteEffectVibratorStep(conductor, SystemClock.uptimeMillis(),
+        return Arrays.asList(new CompleteEffectVibratorStep(conductor,
+                conductor.clock.uptimeMillis(),
                 /* cancelled= */ true, vibrator, mPendingVibratorOffDeadline));
     }
 
     @Override
     public void cancelImmediately() {
-        if (mPendingVibratorOffDeadline > SystemClock.uptimeMillis()) {
+        if (mPendingVibratorOffDeadline > conductor.clock.uptimeMillis()) {
             // Vibrator might be running from previous steps, so turn it off while canceling.
             stopVibrating();
         }
@@ -102,7 +122,7 @@ abstract class AbstractVibratorStep extends Step {
         if (mVibratorOnResult > 0) {
             // Vibrator was turned on by this step, with vibratorOnResult as the duration.
             // Set an extra timeout to wait for the vibrator completion callback.
-            mPendingVibratorOffDeadline = SystemClock.uptimeMillis() + mVibratorOnResult
+            mPendingVibratorOffDeadline = conductor.clock.uptimeMillis() + mVibratorOnResult
                     + VibrationStepConductor.CALLBACKS_EXTRA_TIMEOUT;
         } else {
             // Vibrator does not support the request or failed to turn on, reset callback deadline.

@@ -19,6 +19,7 @@ package com.android.systemui.controls.ui
 import android.app.AlertDialog
 import android.app.Dialog
 import android.content.DialogInterface
+import android.os.UserHandle
 import android.service.controls.actions.BooleanAction
 import android.service.controls.actions.CommandAction
 import android.service.controls.actions.ControlAction
@@ -31,7 +32,6 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.CheckBox
 import android.widget.EditText
-
 import com.android.systemui.res.R
 
 /**
@@ -46,122 +46,136 @@ object ChallengeDialogs {
 
     /**
      * AlertDialogs to handle [ControlAction#RESPONSE_CHALLENGE_PIN] and
-     * [ControlAction#RESPONSE_CHALLENGE_PIN] responses, decided by the useAlphaNumeric
-     * parameter.
+     * [ControlAction#RESPONSE_CHALLENGE_PIN] responses, decided by the useAlphaNumeric parameter.
      */
     fun createPinDialog(
         cvh: ControlViewHolder,
         useAlphaNumeric: Boolean,
         useRetryStrings: Boolean,
-        onCancel: () -> Unit
+        onCancel: () -> Unit,
     ): Dialog? {
         val lastAction = cvh.lastAction
         if (lastAction == null) {
-            Log.e(ControlsUiController.TAG,
-                "PIN Dialog attempted but no last action is set. Will not show")
+            Log.e(
+                ControlsUiController.TAG,
+                "PIN Dialog attempted but no last action is set. Will not show",
+            )
             return null
         }
         val res = cvh.context.resources
-        val (title, instructions) = if (useRetryStrings) {
-            Pair(
-                res.getString(R.string.controls_pin_wrong),
-                R.string.controls_pin_instructions_retry
-            )
-        } else {
-            Pair(
-                res.getString(R.string.controls_pin_verify, cvh.title.getText()),
-                R.string.controls_pin_instructions
-            )
-        }
-        return object : AlertDialog(cvh.context, STYLE) {
-            override fun dismiss() {
-                window?.decorView?.let {
-                    // workaround for b/159309083
-                    it.context.getSystemService(InputMethodManager::class.java)
-                            ?.hideSoftInputFromWindow(it.windowToken, 0)
-                }
-                super.dismiss()
+        val (title, instructions) =
+            if (useRetryStrings) {
+                Pair(
+                    res.getString(R.string.controls_pin_wrong),
+                    R.string.controls_pin_instructions_retry,
+                )
+            } else {
+                Pair(
+                    res.getString(R.string.controls_pin_verify, cvh.title.getText()),
+                    R.string.controls_pin_instructions,
+                )
             }
-        }.apply {
-            setTitle(title)
-            setView(LayoutInflater.from(context).inflate(R.layout.controls_dialog_pin, null))
-            setButton(
-                DialogInterface.BUTTON_POSITIVE,
-                context.getText(android.R.string.ok),
-                DialogInterface.OnClickListener { dialog, _ ->
-                    if (dialog is Dialog) {
-                        dialog.requireViewById<EditText>(R.id.controls_pin_input)
-                        val pin = dialog.requireViewById<EditText>(R.id.controls_pin_input)
-                            .getText().toString()
-                        cvh.action(addChallengeValue(lastAction, pin))
-                        dialog.dismiss()
+        return object : AlertDialog(cvh.context, STYLE) {
+                override fun dismiss() {
+                    window?.decorView?.let {
+                        // workaround for b/159309083
+                        it.context
+                            .getSystemService(InputMethodManager::class.java)
+                            ?.hideSoftInputFromWindow(it.windowToken, 0)
                     }
-            })
-            setButton(
-                DialogInterface.BUTTON_NEGATIVE,
-                context.getText(android.R.string.cancel),
-                DialogInterface.OnClickListener { dialog, _ ->
-                    onCancel.invoke()
-                    dialog.cancel()
+                    super.dismiss()
                 }
-            )
+            }
+            .apply {
+                setTitle(title)
+                setView(LayoutInflater.from(context).inflate(R.layout.controls_dialog_pin, null))
+                setButton(
+                    DialogInterface.BUTTON_POSITIVE,
+                    context.getText(android.R.string.ok),
+                    DialogInterface.OnClickListener { dialog, _ ->
+                        if (dialog is Dialog) {
+                            dialog.requireViewById<EditText>(R.id.controls_pin_input)
+                            val pin =
+                                dialog
+                                    .requireViewById<EditText>(R.id.controls_pin_input)
+                                    .getText()
+                                    .toString()
+                            cvh.action(addChallengeValue(lastAction, pin))
+                            dialog.dismiss()
+                        }
+                    },
+                )
+                setButton(
+                    DialogInterface.BUTTON_NEGATIVE,
+                    context.getText(android.R.string.cancel),
+                    DialogInterface.OnClickListener { dialog, _ ->
+                        onCancel.invoke()
+                        dialog.cancel()
+                    },
+                )
 
-            window?.setType(WINDOW_TYPE)
-            window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-            setOnShowListener(DialogInterface.OnShowListener { _ ->
-                val editText = requireViewById<EditText>(R.id.controls_pin_input)
-                editText.setHint(instructions)
-                val useAlphaCheckBox = requireViewById<CheckBox>(R.id.controls_pin_use_alpha)
-                useAlphaCheckBox.setChecked(useAlphaNumeric)
-                setInputType(editText, useAlphaCheckBox.isChecked())
-                requireViewById<CheckBox>(R.id.controls_pin_use_alpha).setOnClickListener { _ ->
-                    setInputType(editText, useAlphaCheckBox.isChecked())
-                }
-                editText.requestFocus()
-            })
-        }
+                window?.setType(WINDOW_TYPE)
+                window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+                setOnShowListener(
+                    DialogInterface.OnShowListener { _ ->
+                        val editText = requireViewById<EditText>(R.id.controls_pin_input)
+                        editText.setHint(instructions)
+                        editText.setTextOperationUser(UserHandle.of(cvh.currentUserId))
+                        val useAlphaCheckBox =
+                            requireViewById<CheckBox>(R.id.controls_pin_use_alpha)
+                        useAlphaCheckBox.setChecked(useAlphaNumeric)
+                        setInputType(editText, useAlphaCheckBox.isChecked())
+                        requireViewById<CheckBox>(R.id.controls_pin_use_alpha).setOnClickListener {
+                            _ ->
+                            setInputType(editText, useAlphaCheckBox.isChecked())
+                        }
+                        editText.requestFocus()
+                    }
+                )
+            }
     }
 
-    /**
-     * AlertDialogs to handle [ControlAction#RESPONSE_CHALLENGE_ACK] response type.
-     */
+    /** AlertDialogs to handle [ControlAction#RESPONSE_CHALLENGE_ACK] response type. */
     fun createConfirmationDialog(cvh: ControlViewHolder, onCancel: () -> Unit): Dialog? {
         val lastAction = cvh.lastAction
         if (lastAction == null) {
-            Log.e(ControlsUiController.TAG,
-                "Confirmation Dialog attempted but no last action is set. Will not show")
+            Log.e(
+                ControlsUiController.TAG,
+                "Confirmation Dialog attempted but no last action is set. Will not show",
+            )
             return null
         }
-        val builder = AlertDialog.Builder(cvh.context, STYLE).apply {
-            val res = cvh.context.resources
-            setTitle(res.getString(
-                R.string.controls_confirmation_message, cvh.title.getText()))
-            setPositiveButton(
-                android.R.string.ok,
-                DialogInterface.OnClickListener { dialog, _ ->
-                    cvh.action(addChallengeValue(lastAction, "true"))
-                    dialog.dismiss()
-            })
-            setNegativeButton(
-                android.R.string.cancel,
-                DialogInterface.OnClickListener { dialog, _ ->
-                    onCancel.invoke()
-                    dialog.cancel()
-                }
-            )
-        }
-        return builder.create().apply {
-            window?.setType(WINDOW_TYPE)
-        }
+        val builder =
+            AlertDialog.Builder(cvh.context, STYLE).apply {
+                val res = cvh.context.resources
+                setTitle(res.getString(R.string.controls_confirmation_message, cvh.title.getText()))
+                setPositiveButton(
+                    android.R.string.ok,
+                    DialogInterface.OnClickListener { dialog, _ ->
+                        cvh.action(addChallengeValue(lastAction, "true"))
+                        dialog.dismiss()
+                    },
+                )
+                setNegativeButton(
+                    android.R.string.cancel,
+                    DialogInterface.OnClickListener { dialog, _ ->
+                        onCancel.invoke()
+                        dialog.cancel()
+                    },
+                )
+            }
+        return builder.create().apply { window?.setType(WINDOW_TYPE) }
     }
 
     private fun setInputType(editText: EditText, useTextInput: Boolean) {
         if (useTextInput) {
             editText.setInputType(
-                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            )
         } else {
             editText.setInputType(
-                InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD)
+                InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            )
         }
     }
 

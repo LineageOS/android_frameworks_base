@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.CancellationSignal;
@@ -29,9 +30,8 @@ import java.util.ArrayList;
 /**
  * An insets controller that keeps track of pending requests. This is such that an app can freely
  * use {@link WindowInsetsController} before the view root is attached during activity startup.
- *
- * @hide
  */
+@Hide
 public class PendingInsetsController implements WindowInsetsController {
 
     private static final int KEEP_BEHAVIOR = -1;

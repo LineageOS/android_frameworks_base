@@ -25,8 +25,6 @@ import java.security.GeneralSecurityException;
  *
  * <p>This is an unexpected error, and indicates a problem with the service itself, rather than the
  * caller having performed some kind of illegal action.
- *
- * @hide
  */
 @SystemApi
 public class InternalRecoveryServiceException extends GeneralSecurityException {

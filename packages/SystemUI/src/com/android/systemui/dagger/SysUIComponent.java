@@ -16,12 +16,15 @@
 
 package com.android.systemui.dagger;
 
+import android.os.Handler;
+
 import com.android.systemui.BootCompleteCacheImpl;
 import com.android.systemui.CoreStartable;
 import com.android.systemui.Dependency;
 import com.android.systemui.InitController;
 import com.android.systemui.SystemUIAppComponentFactoryBase;
 import com.android.systemui.controls.dagger.StartControlsStartableModule;
+import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dagger.qualifiers.PerUser;
 import com.android.systemui.dump.DumpManager;
@@ -34,29 +37,35 @@ import com.android.systemui.statusbar.QsFrameTranslateModule;
 import com.android.systemui.statusbar.phone.ConfigurationForwarder;
 import com.android.systemui.statusbar.policy.ConfigurationController;
 import com.android.systemui.util.StartBinderLoggerModule;
+import com.android.systemui.util.kotlin.ComposeRoot;
 import com.android.systemui.wallpapers.dagger.WallpaperModule;
 import com.android.wm.shell.appzoomout.AppZoomOut;
 import com.android.wm.shell.back.BackAnimation;
 import com.android.wm.shell.bubbles.Bubbles;
-import com.android.wm.shell.desktopmode.DesktopMode;
+import com.android.wm.shell.desktopmode.api.DesktopMode;
 import com.android.wm.shell.displayareahelper.DisplayAreaHelper;
 import com.android.wm.shell.keyguard.KeyguardTransitions;
 import com.android.wm.shell.onehanded.OneHanded;
 import com.android.wm.shell.pip.Pip;
 import com.android.wm.shell.recents.RecentTasks;
+import com.android.wm.shell.scrolltotop.ScrollToTop;
 import com.android.wm.shell.shared.ShellTransitions;
 import com.android.wm.shell.splitscreen.SplitScreen;
 import com.android.wm.shell.startingsurface.StartingSurface;
 import com.android.wm.shell.sysui.ShellInterface;
 import com.android.wm.shell.taskview.TaskViewFactory;
-import com.android.wm.shell.windowdecor.viewholder.AppHandles;
+import com.android.wm.shell.windowdecor.WindowDecorations;
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandles;
 
 import dagger.BindsInstance;
 import dagger.Subcomponent;
 
+import kotlinx.coroutines.Job;
+
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.Executor;
 
 import javax.inject.Provider;
 
@@ -134,6 +143,13 @@ public interface SysUIComponent {
         @BindsInstance
         Builder setAppHandles(Optional<AppHandles> appHandles);
 
+        @BindsInstance
+        Builder setScrollToTop(Optional<ScrollToTop> s);
+
+        /** Binds the {@link WindowDecorations} component. */
+        @BindsInstance
+        Builder setWindowDecorations(Optional<WindowDecorations> windowDecorations);
+
         SysUIComponent build();
     }
 
@@ -162,6 +178,27 @@ public interface SysUIComponent {
      */
     @SysUISingleton
     ContextComponentHelper getContextComponentHelper();
+
+    /**
+     * Background task handler.
+     */
+    @SysUISingleton
+    @Background
+    Handler getBackgroundHandler();
+
+    /**
+     * Main thread executor.
+     */
+    @SysUISingleton
+    @Main
+    Executor getMainExecutor();
+
+    /**
+     * Compose root job.
+     */
+    @SysUISingleton
+    @ComposeRoot
+    Job getComposeRootJob();
 
     /**
      * Main dependency providing module.
@@ -193,6 +230,7 @@ public interface SysUIComponent {
      * Returns {@link CoreStartable} dependencies if there are any.
      */
     @Dependencies Map<Class<?>, Set<Class<? extends CoreStartable>>> getStartableDependencies();
+
 
     /**
      * Member injection into the supplied argument.

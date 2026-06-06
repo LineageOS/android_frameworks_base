@@ -17,6 +17,7 @@
 package android.view;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -231,15 +232,13 @@ public class SurfaceControlViewHost {
          * Gets an accessibility embedded connection interface for this SurfaceControlViewHost.
          *
          * @return {@link IAccessibilityEmbeddedConnection} interface.
-         * @hide
          */
+        @Hide
         public IAccessibilityEmbeddedConnection getAccessibilityEmbeddedConnection() {
             return mAccessibilityEmbeddedConnection;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public ISurfaceControlViewHost getRemoteInterface() {
             return mRemoteInterface;
@@ -318,7 +317,6 @@ public class SurfaceControlViewHost {
          * @see WindowManager#transferTouchGesture(InputTransferToken, InputTransferToken)
          */
         @Nullable
-        @FlaggedApi(Flags.FLAG_SURFACE_CONTROL_INPUT_RECEIVER)
         public InputTransferToken getInputTransferToken() {
             return mInputTransferToken;
         }
@@ -340,7 +338,7 @@ public class SurfaceControlViewHost {
              };
     }
 
-    /** @hide */
+    @Hide
     public SurfaceControlViewHost(@NonNull Context c, @NonNull Display d,
             @NonNull WindowlessWindowManager wwm, @NonNull String callsite) {
         mSurfaceControl = wwm.mRootSurface;
@@ -359,7 +357,7 @@ public class SurfaceControlViewHost {
      * Construct a new SurfaceControlViewHost. The root Surface will be
      * allocated internally and is accessible via getSurfacePackage().
      *
-     * The {@param hostToken} parameter, primarily used for ANR reporting,
+     * The {@code hostToken} parameter, primarily used for ANR reporting,
      * must be obtained from whomever will be hosting the embedded hierarchy.
      * It's accessible from {@link SurfaceView#getHostToken}.
      *
@@ -386,7 +384,6 @@ public class SurfaceControlViewHost {
      * @param display                The Display the hierarchy will be placed on.
      * @param hostInputTransferToken The host input transfer token, as discussed above.
      */
-    @FlaggedApi(Flags.FLAG_SURFACE_CONTROL_INPUT_RECEIVER)
     public SurfaceControlViewHost(@NonNull Context context, @NonNull Display display,
             @Nullable InputTransferToken hostInputTransferToken) {
         this(context, display, hostInputTransferToken, "untracked");
@@ -396,7 +393,7 @@ public class SurfaceControlViewHost {
      * Construct a new SurfaceControlViewHost. The root Surface will be
      * allocated internally and is accessible via getSurfacePackage().
      *
-     * The {@param hostToken} parameter, primarily used for ANR reporting,
+     * The {@code hostToken} parameter, primarily used for ANR reporting,
      * must be obtained from whomever will be hosting the embedded hierarchy.
      * It's accessible from {@link SurfaceView#getHostToken}.
      *
@@ -404,13 +401,13 @@ public class SurfaceControlViewHost {
      * @param display The Display the hierarchy will be placed on.
      * @param hostToken The host token, as discussed above.
      * @param callsite The call site, used for tracking leakage of the host
-     * @hide
      */
+    @Hide
     public SurfaceControlViewHost(@NonNull Context context, @NonNull Display display,
             @Nullable InputTransferToken hostToken, @NonNull String callsite) {
         mSurfaceControl = new SurfaceControl.Builder()
                 .setContainerLayer()
-                .setName("SurfaceControlViewHost")
+                .setName("SurfaceControlViewHost[" + context.getPackageName() + "]")
                 .setCallsite("SurfaceControlViewHost[" + callsite + "]")
                 .build();
         mOwnsSurfaceControl = true;
@@ -438,9 +435,7 @@ public class SurfaceControlViewHost {
         ViewRootImpl.addConfigCallback(mConfigChangedCallback);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void finalize() throws Throwable {
         if (mReleased) {
@@ -469,9 +464,7 @@ public class SurfaceControlViewHost {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public @NonNull AttachedSurfaceControl getRootSurfaceControl() {
         return mViewRoot;
     }
@@ -486,18 +479,27 @@ public class SurfaceControlViewHost {
      * @param height The height to layout the View within, in pixels.
      */
     public void setView(@NonNull View view, int width, int height) {
-        final WindowManager.LayoutParams lp =
-                new WindowManager.LayoutParams(width, height,
-                        WindowManager.LayoutParams.TYPE_APPLICATION, 0, PixelFormat.TRANSPARENT);
-        setView(view, lp);
+        setView(view, new LayoutParams(width, height, true /* focusable */));
     }
 
     /**
-     * @hide
+     * Sets the root view of the {@link SurfaceControlViewHost}. This view will render in to the
+     * SurfaceControl, and receive input based on the SurfaceControl's positioning on screen. It
+     * will be laid out as if it were in a window of the passed in width and height.
+     *
+     * @param view The {@link View} to add
+     * @param attrs The {@link LayoutParams} parameters for the {@link View}.
      */
+    @FlaggedApi(Flags.FLAG_SCVH_SET_FOCUSABLE_API)
+    public void setView(@NonNull View view, @NonNull LayoutParams attrs) {
+        Objects.requireNonNull(attrs);
+        setView(view, attrs.toWindowManagerLayoutParams());
+    }
+
     @TestApi
     public void setView(@NonNull View view, @NonNull WindowManager.LayoutParams attrs) {
         Objects.requireNonNull(view);
+        Objects.requireNonNull(attrs);
         attrs.flags |= WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
         addWindowToken(attrs);
         view.setLayoutParams(attrs);
@@ -513,35 +515,43 @@ public class SurfaceControlViewHost {
     }
 
     /**
-     * @return the ViewRootImpl wrapped by this host.
-     * @hide
+     * @return the window token of the ViewRootImpl wrapped by this host.
      */
+    @Hide
     public IWindow getWindowToken() {
         return mViewRoot.mWindow;
     }
 
     /**
-     * @return the WindowlessWindowManager instance that this host is attached to.
-     * @hide
+     * @return the ViewRootImpl wrapped by this host.
      */
+    @Hide
+    public ViewRootImpl getViewRoot() {
+        return mViewRoot;
+    }
+
+    /**
+     * @return the WindowlessWindowManager instance that this host is attached to.
+     */
+    @Hide
     public @NonNull WindowlessWindowManager getWindowlessWM() {
         return mWm;
     }
 
     /**
      * Forces relayout and draw and allows to set a custom callback when it is finished
-     * @hide
      */
+    @Hide
     public void relayout(WindowManager.LayoutParams attrs,
             WindowlessWindowManager.ResizeCompleteCallback callback) {
         mViewRoot.setLayoutParams(attrs, false);
         mViewRoot.setReportNextDraw(true /* syncBuffer */, "scvh_relayout");
-        mWm.setCompletionCallback(mViewRoot.mWindow.asBinder(), callback);
+        if (com.android.window.flags.Flags.perfectEdge()) {
+            mViewRoot.incrementSeqId();
+        }
+        mWm.setCompletionCallback(mViewRoot, callback);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void relayout(WindowManager.LayoutParams attrs) {
         mViewRoot.setLayoutParams(attrs, false);
@@ -554,10 +564,24 @@ public class SurfaceControlViewHost {
      * @param height Height in pixels
      */
     public void relayout(int width, int height) {
-        final WindowManager.LayoutParams lp =
-                new WindowManager.LayoutParams(width, height,
-                        WindowManager.LayoutParams.TYPE_APPLICATION, 0, PixelFormat.TRANSPARENT);
-        relayout(lp);
+        relayout(new LayoutParams(width, height, true /* focusable */));
+    }
+
+    /**
+     * Modifies the {@link LayoutParams} of the root view.
+     */
+    @FlaggedApi(Flags.FLAG_SCVH_SET_FOCUSABLE_API)
+    public void relayout(@NonNull LayoutParams attrs) {
+        Objects.requireNonNull(attrs);
+        relayout(attrs.toWindowManagerLayoutParams());
+    }
+
+    /**
+     * Returns the {@link LayoutParams} of the root view.
+     */
+    @FlaggedApi(Flags.FLAG_SCVH_SET_FOCUSABLE_API)
+    public @NonNull LayoutParams getLayoutParams() {
+        return LayoutParams.from(mViewRoot.mWindowAttributes);
     }
 
     /**
@@ -577,7 +601,7 @@ public class SurfaceControlViewHost {
 
         mViewRoot.die(immediate);
         WindowManagerGlobal.getInstance().removeWindowlessRoot(mViewRoot);
-        if (Flags.scvhSurfaceControlLifetimeFix() && mOwnsSurfaceControl) {
+        if (mOwnsSurfaceControl) {
             mSurfaceControl.release();
         }
         mReleased = true;
@@ -587,9 +611,8 @@ public class SurfaceControlViewHost {
     /**
      * Returns an input token used which can be used to request focus on the embedded surface
      * or to transfer touch gesture to the embedded surface.
-     *
-     * @hide
      */
+    @Hide
     public InputTransferToken getInputTransferToken() {
         return mWm.getInputTransferToken(getWindowToken().asBinder());
     }
@@ -632,12 +655,119 @@ public class SurfaceControlViewHost {
      *
      * WM will enforce that callers also hold the INTERNAL_SYSTEM_WINDOW permission.
      * If `focused` is false, WM will resolve focus on the next window.
-     * @hide
      */
+    @Hide
     public boolean requestInputFocus(boolean focused) {
         if (mViewRoot == null) {
             return false;
         }
         return mWm.requestInputFocus(mViewRoot, focused);
+    }
+
+    /**
+     * Specifies the layout parameters for a {@link View} hosted by a {@link
+     * SurfaceControlViewHost}. This is a subset of {@link WindowManager.LayoutParams} that are
+     * applicable for {@link View}s hosted by {@code SurfaceControlViewHost}.
+     */
+    @FlaggedApi(Flags.FLAG_SCVH_SET_FOCUSABLE_API)
+    public static class LayoutParams {
+        private final boolean mFocusable;
+        private final int mWidth;
+        private final int mHeight;
+        private String mTitle = new String();
+
+        /**
+         * Creates a new set of layout parameters. If {@code focusable} is set to false,
+         * this {@link View} won't ever get key input focus, so the user can not send key or other
+         * button events to it. Those will instead go to the current focused window.
+         * If set to true, {@link View} is focusable.
+         *
+         * @param width The width, in pixels, of the bounds for the {@link View}.
+         * @param height The height, in pixels, of the bounds for the {@link View}.
+         * @param focusable Whether the {@link View} can receive key input focus.
+         */
+        @FlaggedApi(Flags.FLAG_SCVH_SET_FOCUSABLE_API)
+        public LayoutParams(int width, int height, boolean focusable) {
+            mWidth = width;
+            mHeight = height;
+            mFocusable = focusable;
+        }
+
+        /**
+         * Returns {@code true} if this {@link View} can receive key input focus.
+         */
+        @FlaggedApi(Flags.FLAG_SCVH_SET_FOCUSABLE_API)
+        public boolean isFocusable() {
+            return mFocusable;
+        }
+
+        /**
+         * Returns the width, in pixels, of the bounds for the {@link View}.
+         */
+        @FlaggedApi(Flags.FLAG_SCVH_SET_FOCUSABLE_API)
+        public int getWidth() {
+            return mWidth;
+        }
+
+        /**
+         * Returns the height, in pixels, of the bounds for the {@link View}.
+         */
+        @FlaggedApi(Flags.FLAG_SCVH_SET_FOCUSABLE_API)
+        public int getHeight() {
+            return mHeight;
+        }
+
+        /**
+         * Sets the title for the SurfaceControlViewHost.
+         * This is used for debugging purposes to identify the SurfaceControl in tools.
+         *
+         * @param title The title to set.
+         */
+        @FlaggedApi(Flags.FLAG_SCVH_SET_FOCUSABLE_API)
+        public void setTitle(@NonNull String title) {
+            mTitle = title;
+        }
+
+        /**
+         * @return The title for the SurfaceControlViewHost.
+         */
+        @FlaggedApi(Flags.FLAG_SCVH_SET_FOCUSABLE_API)
+        public @NonNull String getTitle() {
+            return mTitle;
+        }
+
+        /**
+         * Converts these layout params to {@link WindowManager.LayoutParams} adding some defaults
+         * set for SCVH.
+         */
+        @Hide
+        WindowManager.LayoutParams toWindowManagerLayoutParams() {
+            final WindowManager.LayoutParams wmLayoutParams =
+                    new WindowManager.LayoutParams(
+                            mWidth,
+                            mHeight,
+                            WindowManager.LayoutParams.TYPE_APPLICATION,
+                            0,
+                            PixelFormat.TRANSPARENT);
+            wmLayoutParams.flags |= WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED;
+            if (!mFocusable) {
+                wmLayoutParams.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+            }
+            wmLayoutParams.setTitle(mTitle);
+            return wmLayoutParams;
+        }
+
+        /**
+         * Creates a {@link LayoutParams} from {@link WindowManager.LayoutParams}.
+         */
+        @Hide
+        static LayoutParams from(WindowManager.LayoutParams wmLayoutParams) {
+            final boolean focusable =
+                    (wmLayoutParams.flags & WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE) == 0;
+            final LayoutParams layoutParams =
+                    new LayoutParams(wmLayoutParams.width, wmLayoutParams.height, focusable);
+            layoutParams.mTitle = wmLayoutParams.getTitle().toString();
+            return layoutParams;
+        }
     }
 }

@@ -21,13 +21,15 @@ import android.hardware.biometrics.BiometricFaceConstants
 import android.hardware.biometrics.BiometricSourceType
 import android.os.PowerManager
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
+import android.security.Flags.FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS
 import android.service.dreams.Flags.FLAG_DREAMS_V2
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.keyguard.keyguardUpdateMonitor
 import com.android.keyguard.trustManager
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.data.repository.CameraInfo
 import com.android.systemui.biometrics.data.repository.facePropertyRepository
@@ -74,6 +76,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.mobileConn
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.model.SelectionStatus
 import com.android.systemui.user.data.repository.fakeUserRepository
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
 import com.android.systemui.util.mockito.eq
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -84,10 +87,16 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class DeviceEntryFaceAuthInteractorTest(flags: FlagsParameterization) : SysuiTestCase() {
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     private val kosmos = testKosmos()
 
@@ -121,6 +130,7 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
                     deviceEntryFaceAuthStatusInteractor,
                     cameraSensorPrivacyInteractor,
                     mobileConnectionsRepository,
+                    selectedUserInteractor,
                 )
             }
     }
@@ -406,11 +416,12 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
 
     @Test
     @DisableSceneContainer
-    fun faceAuthIsRequestedWhenPrimaryBouncerIsAboutToShow() =
+    fun faceAuthIsRequestedOnPrimaryBouncerShowingSoon() =
         kosmos.runTest {
             underTest.start()
 
             fakeKeyguardBouncerRepository.setPrimaryShowingSoon(false)
+            fakeKeyguardBouncerRepository.setPrimaryShow(false)
             runCurrent()
 
             fakeKeyguardBouncerRepository.setPrimaryShowingSoon(true)
@@ -427,9 +438,27 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
 
     @Test
     @DisableSceneContainer
-    fun faceAuthIsOnlyRequestedWhenPrimaryBouncerIsAboutToShow() =
+    fun faceAuthIsNotRequestedOnPrimaryBouncerShow() =
         kosmos.runTest {
             underTest.start()
+
+            fakeKeyguardBouncerRepository.setPrimaryShowingSoon(false)
+            fakeKeyguardBouncerRepository.setPrimaryShow(false)
+            runCurrent()
+
+            fakeKeyguardBouncerRepository.setPrimaryShow(true)
+            runCurrent()
+
+            // no auth request (it should only happen on showing soon)
+            assertThat(faceAuthRepository.runningAuthRequest.value).isNull()
+        }
+
+    @Test
+    @DisableSceneContainer
+    fun faceAuthIsOnlyNotRequestedWhenPrimaryBouncerIsAboutToShow_duringUserSwitch() =
+        kosmos.runTest {
+            underTest.start()
+            fakeUserRepository.setMainUserIsUserSwitching()
 
             fakeKeyguardBouncerRepository.setPrimaryShowingSoon(false)
             fakeKeyguardBouncerRepository.setPrimaryShow(false)
@@ -438,16 +467,8 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
             fakeKeyguardBouncerRepository.setPrimaryShowingSoon(true)
             runCurrent()
 
-            fakeKeyguardBouncerRepository.setPrimaryShow(true)
-            runCurrent()
-
-            assertThat(faceAuthRepository.runningAuthRequest.value)
-                .isEqualTo(
-                    Pair(
-                        FaceAuthUiEvent.FACE_AUTH_UPDATED_PRIMARY_BOUNCER_SHOWN_OR_WILL_BE_SHOWN,
-                        false,
-                    )
-                )
+            // Since we're userSwitching, face auth should not be requested
+            assertThat(faceAuthRepository.runningAuthRequest.value).isNull()
         }
 
     @Test
@@ -633,7 +654,7 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableSceneContainer
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
     fun faceAuthIsRequestedWhenDualShadeExpansionIsStarted() =
         kosmos.runTest {
             enableDualShade()
@@ -663,7 +684,7 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableSceneContainer
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
     fun faceAuthIsRequestedOnlyOnceWhenDualShadeExpansionStarts() =
         kosmos.runTest {
             enableDualShade()
@@ -838,12 +859,12 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
         kosmos.runTest {
             underTest.start()
 
-            faceAuthRepository.isAuthenticated.value = true
+            faceAuthRepository.isCurrentUserAuthenticated.value = true
             runCurrent()
             verify(trustManager, never())
                 .clearAllBiometricRecognized(eq(BiometricSourceType.FACE), anyInt())
 
-            faceAuthRepository.isAuthenticated.value = false
+            faceAuthRepository.isCurrentUserAuthenticated.value = false
             runCurrent()
 
             verify(trustManager).clearAllBiometricRecognized(eq(BiometricSourceType.FACE), anyInt())
@@ -905,6 +926,68 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
             assertThat(faceAuthRepository.runningAuthRequest.value).isNull()
         }
 
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    fun faceAuthIsNotRequestedWhenPendingConfirmation_inSecureLockDeviceMode() =
+        kosmos.runTest {
+            underTest.onSecureLockDeviceConfirmButtonShowingChanged(true)
+            underTest.start()
+            underTest.onSwipeUpOnBouncer()
+
+            runCurrent()
+            assertThat(faceAuthRepository.runningAuthRequest.value).isNull()
+        }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    fun faceAuthIsNotRequestedWhenPendingRetryBiometricAuth_inSecureLockDeviceMode() =
+        kosmos.runTest {
+            underTest.onSecureLockDeviceTryAgainButtonShowingChanged(true)
+            underTest.start()
+            underTest.onSwipeUpOnBouncer()
+
+            runCurrent()
+            assertThat(faceAuthRepository.runningAuthRequest.value).isNull()
+        }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    fun faceAuthRequestedWhenNotPendingConfirmation_inSecureLockDeviceMode() =
+        kosmos.runTest {
+            underTest.onSecureLockDeviceConfirmButtonShowingChanged(false)
+            underTest.start()
+            underTest.onSwipeUpOnBouncer()
+
+            runCurrent()
+            assertThat(faceAuthRepository.runningAuthRequest.value).isNotNull()
+        }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    fun faceAuthIsRequestedWhenNotPendingRetryBiometricAuth_inSecureLockDeviceMode() =
+        kosmos.runTest {
+            underTest.onSecureLockDeviceTryAgainButtonShowingChanged(false)
+            underTest.start()
+            underTest.onSwipeUpOnBouncer()
+
+            runCurrent()
+            assertThat(faceAuthRepository.runningAuthRequest.value).isNotNull()
+        }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE_FLEXIGLASS)
+    @Test
+    fun faceAuthIsRequestedAfterSecureLockDeviceBiometricAuthHidden() =
+        kosmos.runTest {
+            underTest.onSecureLockDeviceTryAgainButtonShowingChanged(true)
+            underTest.onSecureLockDeviceConfirmButtonShowingChanged(true)
+            underTest.start()
+            underTest.onSecureLockDeviceBiometricAuthHidden()
+            underTest.onSwipeUpOnBouncer()
+
+            runCurrent()
+            assertThat(faceAuthRepository.runningAuthRequest.value).isNotNull()
+        }
+
     @Test
     fun lockedOut_providesSameValueFromRepository() =
         kosmos.runTest {
@@ -915,7 +998,7 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
     fun authenticated_providesSameValueFromRepository() =
         kosmos.runTest {
             assertThat(underTest.isAuthenticated)
-                .isSameInstanceAs(faceAuthRepository.isAuthenticated)
+                .isSameInstanceAs(faceAuthRepository.isCurrentUserAuthenticated)
         }
 
     @Test
@@ -940,7 +1023,11 @@ class DeviceEntryFaceAuthInteractorTest : SysuiTestCase() {
     companion object {
         private const val primaryUserId = 1
         private val primaryUser = UserInfo(primaryUserId, "test user", UserInfo.FLAG_PRIMARY)
-
         private val secondaryUser = UserInfo(2, "secondary user", 0)
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun flagsParameterization() =
+            FlagsParameterization.allCombinationsOf(Flags.FLAG_FACE_AUTH_AVOID_DROPPED_STATUSES)
     }
 }

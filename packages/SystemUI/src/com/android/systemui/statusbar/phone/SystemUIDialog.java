@@ -16,8 +16,7 @@
 
 package com.android.systemui.statusbar.phone;
 
-import static com.android.systemui.Flags.moveTransitionAnimationLayer;
-
+import android.annotation.LayoutRes;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.BroadcastReceiver;
@@ -28,21 +27,31 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.util.TypedValue;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewRootImpl;
 import android.view.Window;
 import android.view.WindowInsets.Type;
 import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams;
 
+import androidx.activity.OnBackPressedDispatcher;
+import androidx.activity.OnBackPressedDispatcherOwner;
+import androidx.activity.ViewTreeOnBackPressedDispatcherOwner;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StyleRes;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.LifecycleRegistry;
+import androidx.lifecycle.ViewTreeLifecycleOwner;
+import androidx.savedstate.SavedStateRegistry;
+import androidx.savedstate.SavedStateRegistryController;
+import androidx.savedstate.SavedStateRegistryOwner;
+import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
 
 import com.android.systemui.Dependency;
 import com.android.systemui.animation.DialogTransitionAnimator;
@@ -50,18 +59,20 @@ import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.dagger.qualifiers.Application;
 import com.android.systemui.res.R;
 import com.android.systemui.util.DialogKt;
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 import javax.inject.Inject;
 
 /**
  * Class for dialogs that should appear over panels and keyguard.
  *
- * <p>DO NOT SUBCLASS THIS. See {@link DialogDelegate} for an interface that enables
- * customizing behavior via composition instead of inheritance. Clients should implement the
- * Delegate class and then pass their implementation into the SystemUIDialog constructor.
+ * <p>See {@link DialogDelegate} for an interface that enables customizing behavior. Clients should
+ * implement the Delegate class and then pass their implementation into the constructor.
  *
  * <p>Provide a {@link SystemUIDialogManager} to its constructor to send signals to listeners on
  * whether this dialog is showing and to update corresponding sysui state flags.
@@ -69,67 +80,69 @@ import javax.inject.Inject;
  * <p>The SystemUIDialog registers a listener for the screen off / close system dialogs broadcast,
  * and dismisses itself when it receives the broadcast.
  */
-public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigChangedCallback {
+public final class SystemUIDialog extends AlertDialog {
     public static final int DEFAULT_THEME = R.style.Theme_SystemUI_Dialog;
     // TODO(b/203389579): Remove this once the dialog width on large screens has been agreed on.
     private static final String FLAG_TABLET_DIALOG_WIDTH =
             "persist.systemui.flag_tablet_dialog_width";
     public static final boolean DEFAULT_DISMISS_ON_DEVICE_LOCK = true;
+    public static final int DIALOG_WINDOW_TYPE = LayoutParams.TYPE_STATUS_BAR_SUB_PANEL;
 
+    @NonNull
     private final Context mContext;
+    @NonNull
     private final DialogTransitionAnimator mDialogTransitionAnimator;
+    @NonNull
+    private final WindowRootViewBlurInteractor mBlurInteractor;
     private final DialogDelegate<SystemUIDialog> mDelegate;
     @Nullable
     private final DismissReceiver mDismissReceiver;
-    private final Handler mHandler = new Handler();
+    @NonNull
     private final SystemUIDialogManager mDialogManager;
+    /**
+     * Whether the dialog background should be refreshed when the theme changes between light and
+     * dark mode. Note, when set to `true` the content of the dialog should also handle the
+     * configuration change. Composables usually handle this by default, but Views may need a manual
+     * update.
+     */
+    private final boolean mRefreshBackgroundOnThemeChange;
+
+    /**
+     * Whether the dialog is transient, meaning it passes through touches and should take care of
+     * dismissing itself.
+     */
+    private final boolean mIsTransient;
+
+    @Nullable
+    private final ComposableState mComposableState;
 
     private int mLastWidth = Integer.MIN_VALUE;
     private int mLastHeight = Integer.MIN_VALUE;
     private int mLastConfigurationWidthDp = -1;
     private int mLastConfigurationHeightDp = -1;
+    private int mLastNightMode = -1;
 
     private final List<Runnable> mOnCreateRunnables = new ArrayList<>();
-
-    /**
-     * @deprecated Don't subclass SystemUIDialog. Please subclass {@link Delegate} and pass it to
-     * {@link Factory#create(Delegate)} to create a custom dialog.
-     */
-    @Deprecated
-    public SystemUIDialog(Context context) {
-        this(context, DEFAULT_THEME, DEFAULT_DISMISS_ON_DEVICE_LOCK);
-    }
-
-    public SystemUIDialog(Context context, int theme) {
-        this(context, theme, DEFAULT_DISMISS_ON_DEVICE_LOCK);
-    }
-
-    public SystemUIDialog(Context context, int theme, boolean dismissOnDeviceLock) {
-        // TODO(b/219008720): Remove those calls to Dependency.get by introducing a
-        // SystemUIDialogFactory and make all other dialogs create a SystemUIDialog to which we set
-        // the content and attach listeners.
-        this(context, theme, dismissOnDeviceLock,
-                Dependency.get(SystemUIDialogManager.class),
-                Dependency.get(BroadcastDispatcher.class),
-                Dependency.get(DialogTransitionAnimator.class));
-    }
 
     public static class Factory {
         private final Context mContext;
         private final SystemUIDialogManager mSystemUIDialogManager;
         private final BroadcastDispatcher mBroadcastDispatcher;
         private final DialogTransitionAnimator mDialogTransitionAnimator;
+        private final WindowRootViewBlurInteractor mBlurInteractor;
 
         @Inject
         public Factory(
                 @Application Context context,
                 SystemUIDialogManager systemUIDialogManager,
                 BroadcastDispatcher broadcastDispatcher,
-                DialogTransitionAnimator dialogTransitionAnimator) {
+                DialogTransitionAnimator dialogTransitionAnimator,
+                WindowRootViewBlurInteractor blurInteractor) {
             mContext = context;
             mSystemUIDialogManager = systemUIDialogManager;
             mBroadcastDispatcher = broadcastDispatcher;
             mDialogTransitionAnimator = dialogTransitionAnimator;
+            mBlurInteractor = blurInteractor;
         }
 
         /**
@@ -139,7 +152,8 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
          */
         public SystemUIDialog create() {
             return create(new DialogDelegate<>() {
-            }, mContext, DEFAULT_THEME, true /* shouldAcsdDismissDialog */);
+            }, mContext, DEFAULT_THEME, DEFAULT_DISMISS_ON_DEVICE_LOCK,
+                    true /* shouldAcsdDismissDialog */);
         }
 
         /**
@@ -149,7 +163,8 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
          */
         public SystemUIDialog create(Context context) {
             return create(new DialogDelegate<>() {
-            }, context, DEFAULT_THEME, true /* shouldAcsdDismissDialog */);
+            }, context, DEFAULT_THEME, DEFAULT_DISMISS_ON_DEVICE_LOCK,
+                    true /* shouldAcsdDismissDialog */);
         }
 
         /**
@@ -171,92 +186,97 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
          */
         public SystemUIDialog create(Delegate delegate, Context context,
                 boolean shouldAcsdDismissDialog) {
-            return create(delegate, context, DEFAULT_THEME, shouldAcsdDismissDialog);
+            return create(delegate, context, DEFAULT_THEME, DEFAULT_DISMISS_ON_DEVICE_LOCK,
+                    shouldAcsdDismissDialog);
         }
 
         public SystemUIDialog create(Delegate delegate, Context context, @StyleRes int theme) {
             return create((DialogDelegate<SystemUIDialog>) delegate, context, theme,
-                    true /* shouldAcsdDismissDialog */);
+                    DEFAULT_DISMISS_ON_DEVICE_LOCK, true /* shouldAcsdDismissDialog */);
         }
 
         public SystemUIDialog create(Delegate delegate) {
             return create(delegate, mContext);
         }
 
-        private SystemUIDialog create(DialogDelegate<SystemUIDialog> dialogDelegate,
-                Context context, @StyleRes int theme, boolean shouldAcsdDismissDialog) {
+        public SystemUIDialog create(DialogDelegate<SystemUIDialog> dialogDelegate,
+                Context context, @StyleRes int theme, boolean dismissOnDeviceLock,
+                boolean shouldAcsdDismissDialog) {
             return new SystemUIDialog(
                     context,
                     theme,
-                    DEFAULT_DISMISS_ON_DEVICE_LOCK,
+                    dismissOnDeviceLock,
+                    false /* refreshBackgroundOnThemeChange */,
                     mSystemUIDialogManager,
                     mBroadcastDispatcher,
                     mDialogTransitionAnimator,
+                    mBlurInteractor,
                     dialogDelegate,
-                    shouldAcsdDismissDialog);
+                    shouldAcsdDismissDialog,
+                    false /* isTransient */,
+                    false /* isComposable */);
         }
     }
 
+    /**
+     * Creates a new SystemUI dialog. This should only be called from a factory. Customization can
+     * be specified through a {@link DialogDelegate}.
+     *
+     * @param context the context for the dialog.
+     * @param theme the theme for the dialog.
+     * @param dismissOnDeviceLock whether the dialog should be dismissed when the device is locked.
+     * @param refreshBackgroundOnThemeChange whether the dialog background should be refreshed when
+     *                                       the theme changes between light and dark mode. Note,
+     *                                       when set to `true` the content of the dialog should
+     *                                       also handle the configuration change. Composables
+     *                                       usually handle this by default, but Views may need a
+     *                                       manual update.
+     * @param dialogManager the dialog manager.
+     * @param broadcastDispatcher the dispatcher to register broadcast receivers on.
+     * @param dialogTransitionAnimator the transition animator, enables a custom animation when
+     *                                 showing the dialog from a view.
+     * @param blurInteractor the interactor for the blur state for the window.
+     * @param delegate the delegate that enables customizing the dialog, and receives callbacks from
+     *                 the dialog.
+     * @param shouldAcsdDismissDialog whether the dialog should be dismissed when
+     *                                {@link Intent#ACTION_CLOSE_SYSTEM_DIALOGS} is received. Only
+     *                                takes effect if {@code dismissOnDeviceLock} is also set.
+     * @param isTransient whether the dialog is transient, meaning it passes through touches, and
+     *                    will take care of dismissing itself.
+     * @param isComposable whether the dialog is used to host Composables.
+     */
     public SystemUIDialog(
-            Context context,
-            int theme,
+            @NonNull Context context,
+            @StyleRes int theme,
             boolean dismissOnDeviceLock,
-            SystemUIDialogManager dialogManager,
-            BroadcastDispatcher broadcastDispatcher,
-            DialogTransitionAnimator dialogTransitionAnimator) {
-        this(
-                context,
-                theme,
-                dismissOnDeviceLock,
-                dialogManager,
-                broadcastDispatcher,
-                dialogTransitionAnimator,
-                new DialogDelegate<>() {
-                },
-                true /* shouldAcsdDismissDialog */);
-    }
-
-    public SystemUIDialog(
-            Context context,
-            int theme,
-            boolean dismissOnDeviceLock,
-            SystemUIDialogManager dialogManager,
-            BroadcastDispatcher broadcastDispatcher,
-            DialogTransitionAnimator dialogTransitionAnimator,
-            Delegate delegate) {
-        this(
-                context,
-                theme,
-                dismissOnDeviceLock,
-                dialogManager,
-                broadcastDispatcher,
-                dialogTransitionAnimator,
-                delegate,
-                true /* shouldAcsdDismissDialog */);
-    }
-
-    public SystemUIDialog(
-            Context context,
-            int theme,
-            boolean dismissOnDeviceLock,
-            SystemUIDialogManager dialogManager,
-            BroadcastDispatcher broadcastDispatcher,
-            DialogTransitionAnimator dialogTransitionAnimator,
+            boolean refreshBackgroundOnThemeChange,
+            @NonNull SystemUIDialogManager dialogManager,
+            @NonNull BroadcastDispatcher broadcastDispatcher,
+            @NonNull DialogTransitionAnimator dialogTransitionAnimator,
+            @NonNull WindowRootViewBlurInteractor blurInteractor,
             DialogDelegate<SystemUIDialog> delegate,
-            boolean shouldAcsdDismissDialog) {
+            boolean shouldAcsdDismissDialog,
+            boolean isTransient,
+            boolean isComposable) {
         super(context, theme);
         mContext = context;
         mDialogTransitionAnimator = dialogTransitionAnimator;
+        mBlurInteractor = blurInteractor;
         mDelegate = delegate;
+        mIsTransient = isTransient;
+        mComposableState = isComposable ? new ComposableState(super::onBackPressed) : null;
 
         applyFlags(this);
         WindowManager.LayoutParams attrs = getWindow().getAttributes();
         attrs.setTitle(getClass().getSimpleName());
         getWindow().setAttributes(attrs);
+        mLastNightMode = context.getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK;
 
         mDismissReceiver = dismissOnDeviceLock ? new DismissReceiver(this, broadcastDispatcher,
                 dialogTransitionAnimator, shouldAcsdDismissDialog) : null;
         mDialogManager = dialogManager;
+        mRefreshBackgroundOnThemeChange = refreshBackgroundOnThemeChange;
     }
 
     @Override
@@ -268,35 +288,47 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
         Configuration config = getContext().getResources().getConfiguration();
         mLastConfigurationWidthDp = config.screenWidthDp;
         mLastConfigurationHeightDp = config.screenHeightDp;
-        updateWindowSize();
+        final Window window = getWindow();
+        updateWindowSize(window);
 
         for (int i = 0; i < mOnCreateRunnables.size(); i++) {
             mOnCreateRunnables.get(i).run();
         }
-        View targetView = getWindow().getDecorView();
+        View decorView = window.getDecorView();
+        if (decorView instanceof ViewGroup decorViewGroup) {
+            decorViewGroup.addView(
+                    new ConfigurationListenerView(getContext(), this::onConfigurationChanged));
+        }
         DialogKt.registerAnimationOnBackInvoked(
                 /* dialog = */ this,
-                /* targetView = */ targetView,
+                /* targetView = */ decorView,
                 /* backAnimationSpec= */mDelegate.getBackAnimationSpec(
-                        () -> targetView.getResources().getDisplayMetrics())
+                        () -> decorView.getResources().getDisplayMetrics())
         );
-
-        if (moveTransitionAnimationLayer()) {
-            // Elevation doesn't seem to be useful anymore (there are no more shadows below
-            // dialogs), and it creates a weird flickering behavior due to some obscure Window
-            // Manager treatment. See b/404508609#comment3 for more details.
-            // Note: can be moved to styles.xml once the flag is fully rolled out.
-            getWindow().setElevation(0);
+        if (mComposableState != null) {
+            mComposableState.mOnBackPressedDispatcher
+                    .setOnBackInvokedDispatcher(getOnBackInvokedDispatcher());
+            mComposableState.mSavedStateRegistryController.performRestore(savedInstanceState);
+            mComposableState.getLifecycleRegistry().handleLifecycleEvent(Lifecycle.Event.ON_CREATE);
         }
     }
 
-    private void updateWindowSize() {
-        // Only the thread that created this dialog can update its window size.
-        if (Looper.myLooper() != mHandler.getLooper()) {
-            mHandler.post(this::updateWindowSize);
-            return;
+    @NonNull
+    @Override
+    public Bundle onSaveInstanceState() {
+        Bundle bundle = super.onSaveInstanceState();
+        if (mComposableState != null) {
+            mComposableState.mSavedStateRegistryController.performSave(bundle);
         }
+        return bundle;
+    }
 
+    /**
+     * Updates the size of the given window.
+     *
+     * @param window the window whose size to update.
+     */
+    private void updateWindowSize(@NonNull Window window) {
         int width = getWidth();
         int height = getHeight();
         if (width == mLastWidth && height == mLastHeight) {
@@ -305,17 +337,34 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
 
         mLastWidth = width;
         mLastHeight = height;
-        getWindow().setLayout(width, height);
+        window.setLayout(width, height);
     }
 
-    @Override
+    /**
+     * Called when the current configuration of the resources being used by the dialog has changed.
+     *
+     * @param configuration The new resource configuration.
+     */
     public void onConfigurationChanged(Configuration configuration) {
+        final Window window = getWindow();
+        if (window == null) {
+            return;
+        }
+
         if (mLastConfigurationWidthDp != configuration.screenWidthDp
                 || mLastConfigurationHeightDp != configuration.screenHeightDp) {
             mLastConfigurationWidthDp = configuration.screenWidthDp;
-            mLastConfigurationHeightDp = configuration.compatScreenWidthDp;
+            mLastConfigurationHeightDp = configuration.screenHeightDp;
 
-            updateWindowSize();
+            updateWindowSize(window);
+        }
+        int nightMode = configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK;
+        if (mLastNightMode != nightMode) {
+            mLastNightMode = nightMode;
+
+            if (mRefreshBackgroundOnThemeChange) {
+                refreshBackground(window);
+            }
         }
 
         mDelegate.onConfigurationChanged(this, configuration);
@@ -325,7 +374,7 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
      * Return this dialog width. This method will be invoked when this dialog is created and when
      * the device configuration changes, and the result will be used to resize this dialog window.
      */
-    protected int getWidth() {
+    int getWidth() {
         return mDelegate.getWidth(this);
     }
 
@@ -333,58 +382,67 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
      * Return this dialog height. This method will be invoked when this dialog is created and when
      * the device configuration changes, and the result will be used to resize this dialog window.
      */
-    protected int getHeight() {
+    int getHeight() {
         return mDelegate.getHeight(this);
     }
 
+    /**
+     * Returns whether this dialog should "stash" the taskbar.
+     * A stashing dialog typically hides other parts of the UI and prevents them from being
+     * interactable while the dialog is showing.
+     */
+    public boolean shouldStashTaskbar() {
+        return mDelegate.shouldStashTaskbar(this);
+    }
+
     @Override
-    protected final void onStart() {
+    protected void onStart() {
         super.onStart();
 
         if (mDismissReceiver != null) {
             mDismissReceiver.register();
         }
 
-        // Listen for configuration changes to resize this dialog window. This is mostly necessary
-        // for foldables that often go from large <=> small screen when folding/unfolding.
-        ViewRootImpl.addConfigCallback(this);
-        mDialogManager.setShowing(/* dialog= */ this, /* showing= */ true);
+        if (!mIsTransient) {
+            // TODO(b/471161535) Register transient dialogs too
+            mDialogManager.setShowing(/* dialog= */ this, /* showing= */true);
+        }
 
         mDelegate.onStart(this);
-        start();
-    }
-
-    /**
-     * Called when {@link #onStart} is called. Subclasses wishing to override {@link #onStart()}
-     * should override this method instead.
-     */
-    protected void start() {
-        // IMPORTANT: Please do not add anything here, since subclasses are likely to override this.
-        // Instead, add things to onStop above.
+        if (mComposableState != null) {
+            mComposableState.getLifecycleRegistry().handleLifecycleEvent(Lifecycle.Event.ON_RESUME);
+        }
     }
 
     @Override
-    protected final void onStop() {
+    protected void onStop() {
         super.onStop();
 
         if (mDismissReceiver != null) {
             mDismissReceiver.unregister();
         }
 
-        ViewRootImpl.removeConfigCallback(this);
-        mDialogManager.setShowing(/* dialog= */ this, /* showing= */ false);
+        if (!mIsTransient) {
+            // TODO(b/471161535) Register transient dialogs too
+            mDialogManager.setShowing(/* dialog= */ this, /* showing= */false);
+        }
 
         mDelegate.onStop(this);
-        stop();
+        if (mComposableState != null) {
+            mComposableState.getLifecycleRegistry()
+                    .handleLifecycleEvent(Lifecycle.Event.ON_DESTROY);
+            mComposableState.resetLifecycleRegistry();
+        }
     }
 
-    /**
-     * Called when {@link #onStop} is called. Subclasses wishing to override {@link #onStop()}
-     * should override this method instead.
-     */
-    protected void stop() {
-        // IMPORTANT: Please do not add anything here, since subclasses are likely to override this.
-        // Instead, add things to onStop above.
+    @Deprecated
+    @Override
+    public void onBackPressed() {
+        if (mComposableState != null) {
+            mComposableState.mOnBackPressedDispatcher.onBackPressed();
+        } else {
+            super.onBackPressed();
+        }
     }
 
     @Override
@@ -396,8 +454,35 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
             // correct when this dialog regains focus after another dialog was closed. This is
             // otherwise implicitly handled by the `SystemUIDialogManager.setShowing` call.
             // See b/386871258
-            mDialogManager.setShowing(/* dialog= */ this, /* showing= */ true);
+            if (!mIsTransient) {
+                // TODO(b/471161535) Register transient dialogs too
+                mDialogManager.setShowing(/* dialog= */ this, /* showing= */true);
+            }
         }
+    }
+
+    @Override
+    public void setContentView(@LayoutRes int layoutResID) {
+        initializeViewTreeOwners();
+        super.setContentView(layoutResID);
+    }
+
+    @Override
+    public void setContentView(@NonNull View view) {
+        initializeViewTreeOwners();
+        super.setContentView(view);
+    }
+
+    @Override
+    public void setContentView(@NonNull View view, @Nullable ViewGroup.LayoutParams params) {
+        initializeViewTreeOwners();
+        super.setContentView(view, params);
+    }
+
+    @Override
+    public void addContentView(@NonNull View view, @Nullable ViewGroup.LayoutParams params) {
+        initializeViewTreeOwners();
+        super.addContentView(view, params);
     }
 
     public void setShowForAllUsers(boolean show) {
@@ -471,10 +556,47 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
         }
     }
 
+    @Override
+    public boolean dispatchTouchEvent(@NonNull MotionEvent ev) {
+        if (mDelegate.dispatchTouchEvent(this, ev)) {
+            return true;
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
+    public boolean onTouchEvent(@NonNull MotionEvent motionEvent) {
+        if (mDelegate.onTouchEvent(this, motionEvent)) {
+            return true;
+        } else {
+            return super.onTouchEvent(motionEvent);
+        }
+    }
+
+    @Override
+    public void dismiss() {
+        mDelegate.beforeDismiss(this);
+        super.dismiss();
+    }
+
     /** Dismisses the dialog without animation. */
     public void dismissWithoutAnimation() {
         mDialogTransitionAnimator.disableAllCurrentDialogsExitAnimations();
         dismiss();
+    }
+
+    /**
+     * Set a dialog's elevation to 0. This is needed for dialogs that are not
+     * {@link SystemUIDialog}, as launching an activity from them will result in a weird flicker if
+     * they have an elevation, due to some legacy inner Window Manager behaviors.
+     */
+    public static void resetElevation(Dialog dialog) {
+        dialog.getWindow().setElevation(0);
+    }
+
+    @NonNull
+    public WindowRootViewBlurInteractor getBlurInteractor() {
+        return mBlurInteractor;
     }
 
     public static void setShowForAllUsers(Dialog dialog, boolean show) {
@@ -492,7 +614,7 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
      */
     public static void setWindowOnTop(Dialog dialog, boolean isKeyguardShowing) {
         final Window window = dialog.getWindow();
-        window.setType(LayoutParams.TYPE_STATUS_BAR_SUB_PANEL);
+        window.setType(DIALOG_WINDOW_TYPE);
         if (isKeyguardShowing) {
             window.getAttributes().setFitInsetsTypes(
                     window.getAttributes().getFitInsetsTypes() & ~Type.statusBars());
@@ -505,7 +627,7 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
 
     public static AlertDialog applyFlags(AlertDialog dialog, boolean showWhenLocked) {
         final Window window = dialog.getWindow();
-        window.setType(WindowManager.LayoutParams.TYPE_STATUS_BAR_SUB_PANEL);
+        window.setType(DIALOG_WINDOW_TYPE);
         window.addFlags(WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM);
         if (showWhenLocked) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
@@ -585,34 +707,83 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
     }
 
     /**
-     * Return the pixel width {@param dialog} should be so that it is {@param widthInDp} wide,
+     * Return the pixel width {@code dialog} should be so that it is {@code widthInDp} wide,
      * taking its background insets into consideration.
      */
-    private static int calculateDialogWidthWithInsets(Dialog dialog, int widthInDp) {
+    public static int calculateDialogWidthWithInsets(Dialog dialog, int widthInDp) {
         float widthInPixels = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, widthInDp,
                 dialog.getContext().getResources().getDisplayMetrics());
         return Math.round(widthInPixels + getHorizontalInsets(dialog));
     }
 
     private static int getHorizontalInsets(Dialog dialog) {
-        View decorView = dialog.getWindow().getDecorView();
-        if (decorView == null) {
+        final View viewWithBackground = getViewWithBackground(dialog);
+        if (viewWithBackground == null) {
             return 0;
         }
-
-        // We first look for the background on the dialogContentWithBackground added by
-        // DialogTransitionAnimator. If it's not there, we use the background of the DecorView.
-        View viewWithBackground = decorView.findViewByPredicate(
-                view -> view.getTag(
-                        com.android.systemui.animation.R.id.tag_dialog_background) != null);
-        Drawable background = viewWithBackground != null ? viewWithBackground.getBackground()
-                : decorView.getBackground();
+        Drawable background = viewWithBackground.getBackground();
         Insets insets = background != null ? background.getOpticalInsets() : Insets.NONE;
         return insets.left + insets.right;
     }
 
     static int getDefaultDialogHeight() {
         return ViewGroup.LayoutParams.WRAP_CONTENT;
+    }
+
+    /**
+     * Refreshes the background of the dialog, applying the theme change between light and dark
+     * mode.
+     *
+     * @param window the dialog window to refresh the background of.
+     */
+    private void refreshBackground(@NonNull Window window) {
+        final View viewWithBackground = getViewWithBackground(this);
+        if (viewWithBackground == null) {
+            return;
+        }
+        // Use the Window's Context as it already has the configuration change applied, the View's
+        // Context is updated with a delay.
+        final Context context = window.getContext();
+
+        final TypedValue outValue = new TypedValue();
+        context.getTheme().resolveAttribute(android.R.attr.windowBackground, outValue, true);
+        viewWithBackground.setBackground(context.getDrawable(outValue.resourceId));
+    }
+
+    /**
+     * Returns the view that draws the background of the dialog, or {@code null} if no suitable view
+     * was found. If non-{@code null}, this is either the view added by
+     * {@link DialogTransitionAnimator}, or the {@code decorView}.
+     *
+     * @param dialog the dialog to get the view with background for.
+     */
+    @Nullable
+    private static View getViewWithBackground(Dialog dialog) {
+        final Window window = dialog.getWindow();
+        if (window == null) {
+            return null;
+        }
+        final View decorView = window.getDecorView();
+        Objects.requireNonNull(decorView, "DecorView should not be null");
+        // We first look for the background on the dialogContentWithBackground added by
+        // DialogTransitionAnimator. If it's not there, we use the background of the DecorView.
+        final View viewWithBackground = decorView.findViewByPredicate(
+                view -> view.getTag(
+                        com.android.systemui.animation.R.id.tag_dialog_background) != null);
+        return viewWithBackground != null ? viewWithBackground : decorView;
+    }
+
+    /**
+     * Sets the view tree owners before setting the content view so that the inflation process and
+     * attach listeners will see them already present.
+     */
+    private void initializeViewTreeOwners() {
+        final Window window = getWindow();
+        if (mComposableState != null && window != null) {
+            ViewTreeLifecycleOwner.set(window.getDecorView(), mComposableState);
+            ViewTreeOnBackPressedDispatcherOwner.set(window.getDecorView(), mComposableState);
+            ViewTreeSavedStateRegistryOwner.set(window.getDecorView(), mComposableState);
+        }
     }
 
     private static class DismissReceiver extends BroadcastReceiver {
@@ -659,7 +830,7 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
     }
 
     /**
-     * A delegate class that should be implemented in place of sublcassing {@link SystemUIDialog}.
+     * A delegate class that should be implemented for customization.
      *
      * <p>Implement this interface and then pass an instance of your implementation to
      * {@link SystemUIDialog.Factory#create(Delegate)}.
@@ -670,5 +841,76 @@ public class SystemUIDialog extends AlertDialog implements ViewRootImpl.ConfigCh
          * construction.
          */
         SystemUIDialog createDialog();
+    }
+
+    /** Holder for all the Composable required state. */
+    private static final class ComposableState implements LifecycleOwner, SavedStateRegistryOwner,
+            OnBackPressedDispatcherOwner {
+
+        @NonNull
+        final SavedStateRegistryController mSavedStateRegistryController;
+
+        @NonNull
+        final OnBackPressedDispatcher mOnBackPressedDispatcher;
+
+        @Nullable
+        private LifecycleRegistry mLifecycleRegistry;
+
+        ComposableState(@NonNull Runnable fallbackOnBackPressed) {
+            mSavedStateRegistryController = SavedStateRegistryController.create(this);
+            mOnBackPressedDispatcher = new OnBackPressedDispatcher(fallbackOnBackPressed);
+        }
+
+        @NonNull
+        @Override
+        public Lifecycle getLifecycle() {
+            return getLifecycleRegistry();
+        }
+
+        @NonNull
+        @Override
+        public OnBackPressedDispatcher getOnBackPressedDispatcher() {
+            return mOnBackPressedDispatcher;
+        }
+
+        @NonNull
+        @Override
+        public SavedStateRegistry getSavedStateRegistry() {
+            return mSavedStateRegistryController.getSavedStateRegistry();
+        }
+
+        @NonNull
+        public LifecycleRegistry getLifecycleRegistry() {
+            if (mLifecycleRegistry == null) {
+                mLifecycleRegistry = new LifecycleRegistry(this);
+            }
+            return mLifecycleRegistry;
+        }
+
+        public void resetLifecycleRegistry() {
+            mLifecycleRegistry = null;
+        }
+    }
+
+    /** Empty view, used only to receive configuration changes. */
+    private static final class ConfigurationListenerView extends View {
+
+        /** The callback to be invoked when the configuration changes. */
+        @NonNull
+        private final Consumer<Configuration> mConfigChangedCallback;
+
+        ConfigurationListenerView(Context context,
+                @NonNull Consumer<Configuration> configChangedCallback) {
+            super(context);
+            setWillNotDraw(true);
+            setVisibility(View.GONE);
+            mConfigChangedCallback = configChangedCallback;
+        }
+
+        @Override
+        public void onConfigurationChanged(Configuration newConfig) {
+            super.onConfigurationChanged(newConfig);
+            mConfigChangedCallback.accept(newConfig);
+        }
     }
 }

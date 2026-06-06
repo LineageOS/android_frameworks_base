@@ -57,6 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"Qo‘ng‘iroq qiluvchining raqami"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Qo‘ng‘iroq qiluvchining raqamini cheklash"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Chaqiruvlarni uzatish"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Chaqiruvni uzatish\nDoim uzatish"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Chaqiruvni uzatish\nBand boʻlganda"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Chaqiruvni uzatish\nJavob berilmaganda"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Chaqiruvni uzatish\nTarmoqdan tashqarida boʻlganda"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Chaqiruvni uzatish\nСhaqiruvni shartli uzatish"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Chaqiruvni kutish"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Qo‘ng‘iroqlarni taqiqlash"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Parolni o‘zgartirish"</string>
@@ -71,17 +76,55 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"Qo‘ng‘iroq qiluvchi ma’lumotlari cheklangan. Keyingi qo‘ng‘iroq: cheklanmagan"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"Qo‘ng‘iroq qiluvchi ma’lumotlari cheklanmagan. Keyingi qo‘ng‘iroq: cheklangan"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"Qo‘ng‘iroq qiluvchi ma’lumotlari cheklanmagan. Keyingi qo‘ng‘iroq: cheklanmagan"</string>
-    <string name="page_size_compat_apk_warning" msgid="2297836366674721648">"Bu ilova 16 KB sahifa hajmi bilan mos emas. APK fayllardagi maʼlumotlarning tekislanishi tekshirilmadi. Bu ilova sahifa hajmiga mos rejimda ishlaydi. Eng yaxshi moslik uchun ilovani 16 KB sahifa hajmi bilan qayta kompilyatsiya qiling. Batafsil: &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Quyidagi kutubxonalar 16 KB qilib moslanmagan: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning" msgid="8613720928493005883">"Bu ilova 16 KB sahifa hajmi bilan mos emas. ELF fayllardagi maʼlumotlarning tekislanishi tekshirilmadi. Bu ilova sahifa hajmiga mos rejimda ishlaydi. Eng yaxshi moslik uchun ilovani 16 KB sahifa hajmi bilan qayta kompilyatsiya qiling. Batafsil: &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Quyidagi kutubxonalar 16 KB qilib moslanmagan: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning" msgid="9034695801295605229">"Bu ilova 16 KB sahifa hajmi bilan mos emas. APK va ELF fayllardagi maʼlumotlarning tekislanishi tekshirilmadi. Bu ilova sahifa hajmiga mos rejimda ishlaydi. Eng yaxshi moslik uchun ilovani 16 KB sahifa hajmi bilan qayta kompilyatsiya qiling. Batafsil: &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Quyidagi kutubxonalar 16 KB qilib moslanmagan: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_warning_4kb" msgid="5676451039424864495">"Bu hozirda sinovdan oʻtkazilayotgan nosozliklari aniqlanadigan ilova boʻlgani sababli ushbu ogohlantirish chiqmoqda. Agar dastur ishlab chiquvchi boʻlmasangiz, bu haqda ishlab chiquvchiga xabar berib, nosozliklari aniqlanmaydigan ilovani talab qiling. &lt;br&gt;&lt;br&gt; Bu ilova 16 KB hajm bilan muvofiq emas. APK fayllardagi maʼlumotlarning tekislanishi tekshirilmadi. Quyidagi koʻrsatmalarni bajaring: &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Quyidagi kutubxonalar muvofiq moslanmagan: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning_4kb" msgid="5005239480522831311">"Bu hozirda sinovdan oʻtkazilayotgan nosozliklari aniqlanadigan ilova boʻlgani sababli ushbu ogohlantirish chiqmoqda. Agar dastur ishlab chiquvchi boʻlmasangiz, bu haqda ishlab chiquvchiga xabar berib, nosozliklari aniqlanmaydigan ilovani talab qiling. &lt;br&gt;&lt;br&gt; Bu ilova 16 KB hajm bilan muvofiq emas. ELF fayllardagi maʼlumotlarning tekislanishi tekshirilmadi. Quyidagi koʻrsatmalarni bajaring: &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Quyidagi kutubxonalar muvofiq moslanmagan: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning_4kb" msgid="997926487776340721">"Bu hozirda sinovdan oʻtkazilayotgan nosozliklari aniqlanadigan ilova boʻlgani sababli ushbu ogohlantirish chiqmoqda. Agar dastur ishlab chiquvchi boʻlmasangiz, bu haqda ishlab chiquvchiga xabar berib, nosozliklari aniqlanmaydigan ilovani talab qiling. &lt;br&gt;&lt;br&gt; Bu ilova 16 KB hajm bilan muvofiq emas. APK va ELF fayllardagi maʼlumotlarning tekislanishi tekshirilmadi. Bu yerdagi qadamlarni bajaring: &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt;. &lt;br&gt;&lt;br&gt; Quyidagi kutubxonalar 16 KB qilib moslanmagan: &lt;br&gt;&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
+    <skip />
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"Boshqa chiqmasin"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Android ilovalarining mosligi"</string>
-    <string name="page_size_compat_elf_not_aligned" msgid="4404128993555194313">"&amp;#8226; %1$s : LOAD segmenti tekislanmagan&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
+    <skip />
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : Siqilmagan kutubxona tekislanmagan&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_not_aligned" msgid="7140216083697701972">"&amp;#8226; %1$s : LOAD segmenti va siqilmagan kutubxona tekislanmagan&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
+    <skip />
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : Notanish xato&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"Xizmat ishalamaydi."</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"Qo‘ng‘iroq qiluvchining ID raqami sozlamasini o‘zgartirib bo‘lmaydi."</string>
@@ -158,6 +201,10 @@
     <string name="wfc_mode_wifi_preferred_summary" msgid="1035175836270943089">"Wi-Fi orqali chaqiruv"</string>
     <string name="wfc_mode_cellular_preferred_summary" msgid="4958965609212575619">"Mobil tarmoq orqali chaqiruv"</string>
     <string name="wfc_mode_wifi_only_summary" msgid="104951993894678665">"Faqat Wi-Fi"</string>
+    <string name="adaptive_low_frequency_less_than_one_minute" msgid="8869498183646028708">"~ %s"</string>
+    <string name="adaptive_low_frequency_neg_less_than_one_minute" msgid="2590062535985417056">"~ −%s"</string>
+    <string name="elapsed_time_low_frequency_short_format_h_mm" msgid="6728141238066668781">"%1$d:%2$02d:--"</string>
+    <string name="elapsed_time_low_frequency_short_format_mm" msgid="2405181895215514414">"%1$02d:--"</string>
     <!-- no translation found for crossSimFormat_spn (9125246077491634262) -->
     <skip />
     <string name="crossSimFormat_spn_cross_sim_calling" msgid="5620807020002879057">"<xliff:g id="SPN">%s</xliff:g> Zaxiraviy chaqiruv"</string>
@@ -278,7 +325,9 @@
     <string name="global_action_restart" msgid="4678451019561687074">"Qayta ishga tushirish"</string>
     <string name="global_action_emergency" msgid="1387617624177105088">"Favqulodda chaqiruv"</string>
     <string name="global_action_bug_report" msgid="5127867163044170003">"Xatoliklar hisoboti"</string>
+    <string name="global_action_feedback" msgid="3480836834202300036">"Fikr-mulohaza"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Seansni yakunlash"</string>
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"Mehmon rejimidan chiqish"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"Skrinshot"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Kutish"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Xatoliklar hisoboti"</string>
@@ -326,6 +375,7 @@
     <string name="notification_channel_accessibility_hearing_device" msgid="7816963856388758952">"Eshitish qurilmasi"</string>
     <string name="notification_channel_accessibility_security_policy" msgid="1727787021725251912">"Qulayliklar ishlatilishi"</string>
     <string name="notification_channel_display" msgid="6905032605735615090">"Displey"</string>
+    <string name="notification_channel_parental_controls" msgid="2963963315750128538">"Ota-ona nazorati"</string>
     <string name="foreground_service_app_in_background" msgid="1439289699671273555">"<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi batareya quvvatini sarflamoqda"</string>
     <string name="foreground_service_apps_in_background" msgid="7340037176412387863">"<xliff:g id="NUMBER">%1$d</xliff:g> ta ilova batareya quvvatini sarflamoqda"</string>
     <string name="foreground_service_tap_for_details" msgid="9078123626015586751">"Batareya va trafik sarfi tafsilotlari uchun ustiga bosing"</string>
@@ -336,8 +386,8 @@
     <string name="managed_profile_label" msgid="7316778766973512382">"Ishchi profilga almashtirish"</string>
     <string name="user_owner_app_label" msgid="1553595155465750298">"Shaxsiy <xliff:g id="APP_NAME">%1$s</xliff:g> ilovasiga almashish"</string>
     <string name="managed_profile_app_label" msgid="367401088383965725">"Ishga oid <xliff:g id="APP_NAME">%1$s</xliff:g> ilovasiga almashish"</string>
-    <string name="permgrouplab_contacts" msgid="4254143639307316920">"Kontaktlar"</string>
-    <string name="permgroupdesc_contacts" msgid="9163927941244182567">"kontaktlarga kirish"</string>
+    <string name="permgrouplab_contacts" msgid="7443702399615347952">"Kontaktlar va hisoblar"</string>
+    <string name="permgroupdesc_contacts" msgid="2001771388402758264">"kontaktlaringizga kirish va bu qurilmada kontaktlarni saqlay oladigan hisoblaringiz roʻyxatini koʻrish"</string>
     <string name="permgrouplab_location" msgid="1858277002233964394">"Joylashuv"</string>
     <string name="permgroupdesc_location" msgid="1995955142118450685">"shu qurilmaning joylashuvi haqidagi axborotga kirish"</string>
     <string name="permgrouplab_calendar" msgid="6426860926123033230">"Taqvim"</string>
@@ -370,8 +420,8 @@
     <string name="permgroupdesc_xr_eye_sensitive" msgid="6050967250223079001">"koʻz harakatini yuqori aniqlikda kuzatish"</string>
     <string name="permgrouplab_xr_tracking" msgid="766634536453394700">"Harakat va hudud maʼlumotlari"</string>
     <string name="permgroupdesc_xr_tracking" msgid="812429788288001595">"koʻzlar, yuz, tanani kuzatish va hududni skanerlash"</string>
-    <string name="permgrouplab_xr_tracking_sensitive" msgid="4346975608010051186">"Yuqori aniqlikdagi harakat va hudud maʼlumotlari"</string>
-    <string name="permgroupdesc_xr_tracking_sensitive" msgid="7925014193164562556">"yuqori aniqlikda boshni kuzatish va hududni skanerlash"</string>
+    <string name="permgrouplab_xr_tracking_sensitive" msgid="6574264227123545314">"Aniq harakat va hudud maʼlumotlari"</string>
+    <string name="permgroupdesc_xr_tracking_sensitive" msgid="2480835734248509848">"hududni aniq skanerlash va boshni kuzatish"</string>
     <string name="capability_title_canRetrieveWindowContent" msgid="7554282892101587296">"Oynadagi kontentni o‘qiydi"</string>
     <string name="capability_desc_canRetrieveWindowContent" msgid="6195610527625237661">"Joriy oynadagi kontent mazmunini aniqlaydi."</string>
     <string name="capability_title_canRequestTouchExploration" msgid="327598364696316213">"Teginib o‘rganish xizmatini yoqadi"</string>
@@ -548,6 +598,8 @@
     <string name="permdesc_backgroundCamera" msgid="1615291686191138250">"Bu ilova xohlagan vaqtda kamera orqali suratga olishi va video yozib olishi mumkin."</string>
     <string name="permlab_systemCamera" msgid="3642917457796210580">"Ilova yoki xizmatga tizim kamerasi orqali surat va videolar olishga ruxsat berish"</string>
     <string name="permdesc_systemCamera" msgid="5938360914419175986">"Bu imtiyozli yoki tizim ilovasi istalgan vaqtda tizim kamerasi orqali surat va videolar olishi mumkin. Ilovada android.permission.CAMERA ruxsati ham yoqilgan boʻlishi talab qilinadi"</string>
+    <string name="permlab_warmUpCamera" msgid="6135692056406854923">"Ilova yoki xizmatga kamera quyi tizimiga isitish signalini yuborishga ruxsat berish"</string>
+    <string name="permdesc_warmUpCamera" msgid="925343364567764736">"Bu imtiyozli yoki tizim ilovasi kamera qurilmasini isitish uchun kamera quyi tizimiga signal yuborishi mumkin, bu esa boshqa afzalliklar qatorida uning unumdorligini oshirishga yordam beradi."</string>
     <string name="permlab_cameraOpenCloseListener" msgid="5548732769068109315">"Ilova yoki xizmatga kamera qurilmalari ochilayotgani yoki yopilayotgani haqida qayta chaqiruvlar qabul qilishi uchun ruxsat berish."</string>
     <string name="permdesc_cameraOpenCloseListener" msgid="2002636131008772908">"Bu ilova har qanday kamera qurilmasi ochilayotganda (istalgan ilova tarafidan) yoki yopilayotganda qayta chaqiruvlar qabul qilishi mumkin."</string>
     <string name="permlab_cameraHeadlessSystemUser" msgid="680194666834500050">"Ilova yoki xizmatga Nazoratsiz tizim foydalanuvchisi sifatida kameradan foydalanishiga ruxsat berish."</string>
@@ -639,6 +691,12 @@
     <string name="permdesc_uwb_ranging" msgid="2519723069604307055">"Ilovaga yaqin atrofdagi ultra keng polosali qurilmalarining nisbiy joylashishini aniqlashga ruxsat beradi"</string>
     <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"Yaqin-atrofdagi Wi-Fi qurilmalar bilan ishlash"</string>
     <string name="permdesc_nearby_wifi_devices" msgid="3054307728646332906">"Ilovaga yaqin-atrofdagi Wi-Fi qurilmalarga reklama yuborish, ulanish va ularning taxminiy joylashuvini aniqlash imkonini beradi."</string>
+    <string name="permlab_access_local_network" msgid="3420360767259066877">"lokal tarmoq qurilmalariga kirish"</string>
+    <string name="permdesc_access_local_network" msgid="6364679803386822638">"Ilovaga lokal tarmoq qurilmalariga kirish uchun ruxsat beradi"</string>
+    <string name="permlab_use_loopback_interface" msgid="8032765172835686213">"takroriy tekshiruv interfeysidan foydalanish"</string>
+    <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Ilovaga boshqa ilovalar bilan takroriy tekshiruv interfeysi orqali oʻzaro ishlashga ruxsat beradi"</string>
+    <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"takroriy tekshiruv interfeysidan majburan foydalanish"</string>
+    <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Ilovaga boshqa ilovalar bilan takroriy tekshiruv interfeysi orqali oʻzaro ishlashga ruxsat beradi, bunda boshqa ilovadan takroriy tekshiruv ruxsatlarini talab qilmaydi"</string>
     <string name="permlab_ranging" msgid="2854543350668593390">"atrofdagi qurilmalarning nisbiy joylashuvini aniqlash"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Ilova atrofdagi qurilmalarning nisbiy joylashuvini aniqlashi mumkin"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Asosiy NFC toʻlov xizmati haqidagi axborot"</string>
@@ -683,10 +741,12 @@
     <string name="permdesc_scene_understanding_coarse" msgid="847344305502345475">"Ilovaga atrofingizni skanerlash imkonini beradi."</string>
     <string name="permlab_scene_understanding_fine" msgid="2899904960307462936">"atrofingizdagi hududni yuqori aniqlikda skanerlash"</string>
     <string name="permdesc_scene_understanding_fine" msgid="4848943859506977588">"Ilovaga atrofingizni yuqori aniqlikda skanerlash imkonini beradi."</string>
-    <string name="permlab_xr_tracking_in_background" msgid="8659516810430027774">"fondagi XR maʼlumotlarini kuzatish"</string>
+    <string name="permlab_xr_tracking_in_background" msgid="1714941204255185460">"fonda XR treking ruxsati"</string>
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Ilovaga fondagi XR maʼlumotlardan foydalanish imkonini beradi."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"kalitlarni ushlab qolish"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Tizim yorliqlar va amallarni qayta ishlashdan oldin ilovaga kalitlarni ushlab qolish imkonini beradi."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"uydagi vaqt mintaqasini oʻqish"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Ilovaga asosiy vaqt mintaqasini aniqlash imkonini beradi."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Biometrik tasdiqlash"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Biometrika yoki ekran qulfi"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Oʻzingizni taniting"</string>
@@ -746,33 +806,48 @@
     <string name="fingerprint_icon_content_description" msgid="4741068463175388817">"Barmoq izi belgisi"</string>
     <string name="device_unlock_notification_name" msgid="2632928999862915709">"Qurilma qulfini ochish"</string>
     <string name="alternative_unlock_setup_notification_title" msgid="6241508547901933544">"Boshqa usulda oching"</string>
-    <string name="alternative_face_setup_notification_content" msgid="3384959224091897331">"Barmoq izi aniqlanmasa, masalan, barmoqlar hoʻl boʻlsa, Yuz bilan ochish funksiyasidan foydalaning"</string>
+    <string name="alternative_face_setup_notification_content" product="default" msgid="3384959224091897331">"Barmoq izi aniqlanmasa, masalan, barmoqlar hoʻl boʻlsa, Yuz bilan ochish funksiyasidan foydalaning"</string>
+    <string name="alternative_face_setup_notification_content" product="desktop" msgid="8589631194028810041">"Barmoq izi aniqlanmasa, masalan, barmoqlar hoʻl boʻlsa, Yuz bilan oching"</string>
     <string name="alternative_fp_setup_notification_content" msgid="7454096947415721639">"Yuz tanilmasa, masalan, yorugʻlik kamligida Barmoq izi bilan ochish funksiyasidan foydalaning"</string>
-    <string name="face_recalibrate_notification_name" msgid="7311163114750748686">"Yuz bilan ochish"</string>
-    <string name="face_recalibrate_notification_title" msgid="2524791952735579082">"Yuz bilan ochishda muammo bor"</string>
+    <string name="face_recalibrate_notification_name" product="default" msgid="7311163114750748686">"Yuz bilan ochish"</string>
+    <string name="face_recalibrate_notification_name" product="desktop" msgid="6343244778393495390">"Yuz bilan ochish"</string>
+    <string name="face_recalibrate_notification_title" product="default" msgid="2524791952735579082">"Yuz bilan ochishda muammo bor"</string>
+    <string name="face_recalibrate_notification_title" product="desktop" msgid="7502893130398903561">"Yuz bilan ochishda muammo"</string>
     <string name="face_recalibrate_notification_content" msgid="3064513770251355594">"Yuz modelini oʻchirish uchun bosing va keyin yana yuzni qoʻshing"</string>
-    <string name="face_sensor_privacy_enabled" msgid="7407126963510598508">"Yuz bilan ochish uchun Sozlamalar va maxfiylik orqali "<b>"kameraga kirishga ruxsat bering"</b></string>
+    <string name="face_sensor_privacy_enabled" product="default" msgid="7407126963510598508">"Yuz bilan ochish uchun Sozlamalar va maxfiylik orqali "<b>"kameraga kirishga ruxsat bering"</b></string>
+    <string name="face_sensor_privacy_enabled" product="desktop" msgid="7690221855638766930">"Yuz bilan ochish uchun Sozlamalar &gt; Maxfiylik boʻlimi orqali "<b>"Kameraga ruxsat"</b>" bering"</string>
     <string name="fingerprint_recalibrate_notification_name" msgid="1414578431898579354">"Barmoq izi bilan ochish"</string>
     <string name="fingerprint_recalibrate_notification_title" msgid="2406561052064558497">"Barmoq izi skaneridan foydalanish imkonsiz"</string>
     <string name="fingerprint_recalibrate_notification_content" msgid="8519935717822194943">"Xizmat koʻrsatish markaziga murojaat qiling."</string>
     <string name="face_acquired_insufficient" msgid="6889245852748492218">"Yuzingiz modeli yaratilmadi. Qayta urining."</string>
     <string name="face_acquired_too_bright" msgid="8070756048978079164">"Juda yorqin. Biroz soyaroq joy tanlang."</string>
     <string name="face_acquired_too_dark" msgid="8539853432479385326">"Yorugʻlik yetarli emas"</string>
-    <string name="face_acquired_too_close" msgid="4453646176196302462">"Telefonni biroz uzoqroq tuting"</string>
-    <string name="face_acquired_too_far" msgid="2922278214231064859">"Telefonni yaqinroq tuting"</string>
-    <string name="face_acquired_too_high" msgid="8278815780046368576">"Telefonni teparoq tuting"</string>
-    <string name="face_acquired_too_low" msgid="4075391872960840081">"Telefonni pastroq tuting"</string>
-    <string name="face_acquired_too_right" msgid="6245286514593540859">"Telefonni chaproq tuting"</string>
-    <string name="face_acquired_too_left" msgid="9201762240918405486">"Telefonni oʻngroq tuting"</string>
-    <string name="face_acquired_poor_gaze" msgid="4427153558773628020">"Qurilmaga tik qarang."</string>
-    <string name="face_acquired_not_detected" msgid="1057966913397548150">"Yuz koʻrinmayapti. Telefonni koʻz darajasida tuting."</string>
-    <string name="face_acquired_too_much_motion" msgid="8199691445085189528">"Ortiqcha harakatlanmoqda. Qimirlatmasdan ushlang."</string>
+    <string name="face_acquired_too_close" product="default" msgid="4453646176196302462">"Telefonni biroz uzoqroq tuting"</string>
+    <string name="face_acquired_too_close" product="desktop" msgid="7189579448504853047">"Qurilmani uzoqroq tuting"</string>
+    <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Telefonni yaqinroq tuting"</string>
+    <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Qurilmani yaqinroq tuting"</string>
+    <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Telefonni teparoq tuting"</string>
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Yuzni pastroqqa qarating"</string>
+    <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"Telefonni pastroq tuting"</string>
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"Yuzni yuqoriroqqa qarating"</string>
+    <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"Telefonni chaproq tuting"</string>
+    <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"Qurilmani chaproqqa suring"</string>
+    <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Telefonni oʻngroq tuting"</string>
+    <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Qurilmani oʻngroqqa suring"</string>
+    <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Kameraga tik qarang"</string>
+    <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Yuz koʻrinmayapti. Telefonni koʻz darajasida tuting."</string>
+    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"Yuzingiz koʻrinmayapti. Qurilmangizni koʻz balandligida tuting."</string>
+    <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Ortiqcha harakatlanmoqda. Qimirlatmasdan ushlang."</string>
+    <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Qurilmani qimirlatmang. Qurilmani qimirlatmasdan ushlang."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Yuzingizni qaytadan qayd qildiring."</string>
     <string name="face_acquired_too_different" msgid="4505278456634706967">"Yuz aniqlanmadi. Qayta urining."</string>
     <string name="face_acquired_too_similar" msgid="8882920552674125694">"Boshingiz holatini biroz oʻzgartiring"</string>
-    <string name="face_acquired_pan_too_extreme" msgid="5417928604710621088">"Telefonga tik qarab turing"</string>
-    <string name="face_acquired_tilt_too_extreme" msgid="5715715666540716620">"Telefonga tik qarab turing"</string>
-    <string name="face_acquired_roll_too_extreme" msgid="8261939882838881194">"Telefonga tik qarab turing"</string>
+    <string name="face_acquired_pan_too_extreme" product="default" msgid="5417928604710621088">"Telefonga tik qarab turing"</string>
+    <string name="face_acquired_pan_too_extreme" product="desktop" msgid="821456302944137576">"Qurilmaga tik qarab turing"</string>
+    <string name="face_acquired_tilt_too_extreme" product="default" msgid="5715715666540716620">"Telefonga tik qarab turing"</string>
+    <string name="face_acquired_tilt_too_extreme" product="desktop" msgid="1119243364774233108">"Qurilmaga tik qarab turing"</string>
+    <string name="face_acquired_roll_too_extreme" product="default" msgid="8261939882838881194">"Telefonga tik qarab turing"</string>
+    <string name="face_acquired_roll_too_extreme" product="desktop" msgid="3665467581072397682">"Qurilmaga tik qarab turing"</string>
     <string name="face_acquired_obscured" msgid="4917643294953326639">"Yuzingiz yaxshi koʻrinmayapti."</string>
     <string name="face_acquired_sensor_dirty" msgid="8968391891086721678">"Ekranning yuqori qismini, shuningdek, qora panelni ham tozalang"</string>
     <!-- no translation found for face_acquired_dark_glasses_detected (5643703296620631986) -->
@@ -785,19 +860,25 @@
   <string-array name="face_acquired_vendor">
   </string-array>
     <string name="face_error_hw_not_available" msgid="5085202213036026288">"Yuzingiz tasdiqlanmadi. Qurilma ishlamayapti."</string>
-    <string name="face_error_timeout" msgid="2598544068593889762">"Yana yuz bilan ochishga urining"</string>
+    <string name="face_error_timeout" product="default" msgid="2598544068593889762">"Yana yuz bilan ochishga urining"</string>
+    <string name="face_error_timeout" product="desktop" msgid="8136501408214657840">"Yana yuz bilan ochishga urining"</string>
     <string name="face_error_no_space" msgid="5649264057026021723">"Yuzga oid axborot saqlanmadi. Avval eskilari tozalansin."</string>
     <string name="face_error_canceled" msgid="2164434737103802131">"Yuzni aniqlash bekor qilindi."</string>
-    <string name="face_error_user_canceled" msgid="5766472033202928373">"Yuz bilan ochishni foydalanuvchi bekor qildi"</string>
+    <string name="face_error_user_canceled" product="default" msgid="5766472033202928373">"Yuz bilan ochishni foydalanuvchi bekor qildi"</string>
+    <string name="face_error_user_canceled" product="desktop" msgid="8903551031462609651">"Foydalanuvchi yuz bilan ochishni bekor qilingan"</string>
     <string name="face_error_lockout" msgid="7864408714994529437">"Juda ko‘p urinildi. Keyinroq qaytadan urining."</string>
-    <string name="face_error_lockout_permanent" msgid="8533257333130473422">"Urinishlar soni oshib ketdi. Yuz bilan ochilmaydi."</string>
+    <string name="face_error_lockout_permanent" product="default" msgid="8533257333130473422">"Urinishlar soni oshib ketdi. Yuz bilan ochilmaydi."</string>
+    <string name="face_error_lockout_permanent" product="desktop" msgid="1885291877517229762">"Juda koʻp urinildi. Yuz bilan ochish ishlamayapti."</string>
     <string name="face_error_lockout_screen_lock" msgid="5062609811636860928">"Juda koʻp urinildi. Ekran qulfi bilan oching."</string>
     <string name="face_error_unable_to_process" msgid="5723292697366130070">"Yuzingiz tasdiqlanmadi. Qaytadan urining."</string>
-    <string name="face_error_not_enrolled" msgid="1134739108536328412">"Hali yuz bilan ochishni sozlamagansiz"</string>
-    <string name="face_error_hw_not_present" msgid="7940978724978763011">"Bu qurilmada yuz bilan ochish funksiyasi ishlamaydi"</string>
+    <string name="face_error_not_enrolled" product="default" msgid="1134739108536328412">"Hali yuz bilan ochishni sozlamagansiz"</string>
+    <string name="face_error_not_enrolled" product="desktop" msgid="7350396330456504527">"Yuz bilan ochish hali sozlanmagan"</string>
+    <string name="face_error_hw_not_present" product="default" msgid="7940978724978763011">"Bu qurilmada yuz bilan ochish funksiyasi ishlamaydi"</string>
+    <string name="face_error_hw_not_present" product="desktop" msgid="4947323392112708365">"Yuz bilan ochish bu qurilmada ishlamaydi"</string>
     <string name="face_error_security_update_required" msgid="5076017208528750161">"Sensor vaqtincha faol emas."</string>
     <string name="face_name_template" msgid="3877037340223318119">"Yuz <xliff:g id="FACEID">%d</xliff:g>"</string>
-    <string name="face_app_setting_name" msgid="5854024256907828015">"Yuz bilan ochish"</string>
+    <string name="face_app_setting_name" product="default" msgid="5854024256907828015">"Yuz bilan ochish"</string>
+    <string name="face_app_setting_name" product="desktop" msgid="8226850671242901114">"Yuz bilan ochish"</string>
     <string name="face_or_screen_lock_app_setting_name" msgid="1603149075605709106">"Yuz bilan ochish yoki ekran qulfi"</string>
     <string name="face_dialog_default_subtitle" msgid="6620492813371195429">"Yuz tekshiruvi bilan davom eting"</string>
     <string name="face_or_screen_lock_dialog_default_subtitle" msgid="5006381531158341844">"Davom etish uchun yuz tekshiruvi yoki ekran qulfidan foydalaning"</string>
@@ -819,6 +900,8 @@
     <string name="permdesc_readMediaVideo" msgid="3846400073770403528">"Ilovaga video fayllarni umumiy xotiradan oʻqish imkonini beradi."</string>
     <string name="permlab_readMediaImages" msgid="4057590631020986789">"umumiy xotiradan rasmli fayllarni oʻqish"</string>
     <string name="permdesc_readMediaImages" msgid="5836219373138469259">"Ilovaga rasm fayllarini umumiy xotiradan oʻqish imkonini beradi."</string>
+    <string name="permlab_readMediaDocuments" msgid="5716810755602938263">"umumiy xotiradan hujjat fayllarini oʻqish"</string>
+    <string name="permdesc_readMediaDocuments" msgid="5665930210237304120">"Ilovaga hujjat fayllarini umumiy xotiradan oʻqish imkonini beradi."</string>
     <string name="permlab_readVisualUserSelect" msgid="5516204215354667586">"umumiy xotiradan siz tanlagan rasm va video fayllarni oʻqish"</string>
     <string name="permdesc_readVisualUserSelect" msgid="8027174717714968217">"Ilovaga siz tanlagan rasm va video fayllarni umumiy xotiradan oʻqish imkonini beradi."</string>
     <string name="permlab_sdcardWrite" msgid="4863021819671416668">"umumiy xotiradagi kontentlarni tahrirlash yoki oʻchirib tashlash"</string>
@@ -1052,8 +1135,12 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"To‘g‘ri!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Qaytadan urining"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Qaytadan urining"</string>
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Qulfdan chiqarish uchun bosing yoki suring"</string>
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Enter tugmasini bosing"</string>
+    <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Qulfni ochish uchun istalgan tugmani bosing"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Barcha funksiya va ma’lumotlar uchun qulfdan chiqaring"</string>
-    <string name="faceunlock_multiple_failures" msgid="681991538434031708">"Yuz bilan ochishga urinish miqdoridan oshib ketdi"</string>
+    <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Yuz bilan ochishga urinish miqdoridan oshib ketdi"</string>
+    <string name="faceunlock_multiple_failures" product="desktop" msgid="5388142244463490793">"Yuz bilan ochishga urinishlar maksimal limiti tugadi"</string>
     <string name="lockscreen_missing_sim_message_short" msgid="1229301273156907613">"SIM kartasiz"</string>
     <string name="lockscreen_missing_sim_message" product="tablet" msgid="3986843848305639161">"Planshetda SIM karta topilmadi."</string>
     <string name="lockscreen_missing_sim_message" product="tv" msgid="3903140876952198273">"Android TV qurilmasida SIM karta topilmadi."</string>
@@ -1107,6 +1194,7 @@
     <string name="lockscreen_access_pattern_cell_added_verbose" msgid="2931364927622563465">"<xliff:g id="CELL_INDEX">%1$s</xliff:g> katak qo‘shildi"</string>
     <string name="lockscreen_access_pattern_detected" msgid="3931150554035194012">"Grafik kalitni chizish tugallandi"</string>
     <string name="lockscreen_access_pattern_area" msgid="1288780416685002841">"Grafik kalit chiziladigan hudud."</string>
+    <string name="lockscreen_access_pattern_cell_verbose" msgid="6670905066468035137">"<xliff:g id="CELL_INDEX">%1$s</xliff:g>-katak"</string>
     <string name="keyguard_accessibility_widget_changed" msgid="7298011259508200234">"%1$s. Vidjet %2$d / %3$d."</string>
     <string name="keyguard_accessibility_add_widget" msgid="8245795023551343672">"Vidjet qo‘shish."</string>
     <string name="keyguard_accessibility_widget_empty_slot" msgid="544239307077644480">"Bo‘sh"</string>
@@ -1123,7 +1211,8 @@
     <string name="keyguard_accessibility_expand_lock_area" msgid="4215280881346033434">"Qulfni ochish maydonini kengaytirish."</string>
     <string name="keyguard_accessibility_slide_unlock" msgid="2968195219692413046">"Qulfni silab ochish"</string>
     <string name="keyguard_accessibility_pattern_unlock" msgid="8669128146589233293">"Grafik kalit bilan ochish."</string>
-    <string name="keyguard_accessibility_face_unlock" msgid="4533832120787386728">"Yuz bilan ochish."</string>
+    <string name="keyguard_accessibility_face_unlock" product="default" msgid="4533832120787386728">"Yuz bilan ochish."</string>
+    <string name="keyguard_accessibility_face_unlock" product="desktop" msgid="6739732585954513653">"Yuz bilan oching."</string>
     <string name="keyguard_accessibility_pin_unlock" msgid="4020864007967340068">"Pin qulfini ochish."</string>
     <string name="keyguard_accessibility_sim_pin_unlock" msgid="4895939120871890557">"SIM kartani PIN kod bilan ochish."</string>
     <string name="keyguard_accessibility_sim_puk_unlock" msgid="3459003464041899101">"SIM kartani PUK kod bilan ochish."</string>
@@ -1248,7 +1337,6 @@
     <string name="input_method_nav_back_button_desc" msgid="3655838793765691787">"Orqaga"</string>
     <string name="input_method_ime_switch_button_desc" msgid="2736542240252198501">"Matn kiritish usulini almashtirish"</string>
     <string name="input_method_ime_switch_long_click_action_desc" msgid="3161942124116646998">"Kiritish usulini tanlash oynasini ochish"</string>
-    <string name="input_method_switcher_settings_button" msgid="5609835654697108485">"Sozlamalar"</string>
     <string name="low_internal_storage_view_title" msgid="9024241779284783414">"Xotirada joy yetarli emas"</string>
     <string name="low_internal_storage_view_text" msgid="8172166728369697835">"Ayrim funksiyalar ishlamasligi mumkin"</string>
     <string name="low_internal_storage_view_text_no_boot" msgid="7368968163411251788">"Tizim uchun xotirada joy yetarli emas. Avval 250 megabayt joy bo‘shatib, keyin qurilmani o‘chirib yoqing."</string>
@@ -1273,6 +1361,7 @@
     <string name="whichApplicationLabel" msgid="7852182961472531728">"Amalni bajarish"</string>
     <string name="whichViewApplication" msgid="5733194231473132945">"Ochish…"</string>
     <string name="whichViewApplicationNamed" msgid="415164730629690105">"%1$s bilan ochish"</string>
+    <string name="open_app_name" msgid="6114096770130122912">"Ochish: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="whichViewApplicationLabel" msgid="7367556735684742409">"Ochish"</string>
     <string name="whichOpenHostLinksWith" msgid="7645631470199397485">"<xliff:g id="HOST">%1$s</xliff:g> havolalarini quyidagi orqali ochish"</string>
     <string name="whichOpenLinksWith" msgid="1120936181362907258">"Havolalarni quyidagi orqali ochish"</string>
@@ -1373,13 +1462,13 @@
     <string name="volume_call" msgid="7625321655265747433">"Suhbat tovushi"</string>
     <string name="volume_bluetooth_call" msgid="2930204618610115061">"Kiruvchi bluetooth tovushi"</string>
     <string name="volume_alarm" msgid="4486241060751798448">"Signal tovushi"</string>
-    <string name="volume_notification" msgid="6864412249031660057">"Eslatma tovushi"</string>
+    <string name="volume_notification" msgid="6864412249031660057">"Bildirishnoma tovushi"</string>
     <string name="volume_unknown" msgid="4041914008166576293">"Tovush balandligi"</string>
     <string name="volume_icon_description_bluetooth" msgid="7540388479345558400">"Bluetooth tovushi"</string>
     <string name="volume_icon_description_ringer" msgid="2187800636867423459">"Rington balandligi"</string>
     <string name="volume_icon_description_incall" msgid="4491255105381227919">"Suhbat tovushi"</string>
     <string name="volume_icon_description_media" msgid="4997633254078171233">"Multimedia tovushi"</string>
-    <string name="volume_icon_description_notification" msgid="579091344110747279">"Eslatma tovushi"</string>
+    <string name="volume_icon_description_notification" msgid="579091344110747279">"Bildirishnoma tovushi"</string>
     <string name="ringtone_default" msgid="9118299121288174597">"Standart rington"</string>
     <string name="ringtone_default_with_actual" msgid="2709686194556159773">"Standart (<xliff:g id="ACTUAL_RINGTONE">%1$s</xliff:g>)"</string>
     <string name="ringtone_silent" msgid="397111123930141876">"Hech qanday"</string>
@@ -1439,6 +1528,9 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Sozlash uchun bosing"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Vaqt mintaqangiz oʻzgardi"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Endi bu yerdasiz: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Soat oʻzgarishi"</string>
+    <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Soatlar <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> oldinga surildi. Endi bu yerdasiz: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Soatlar <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> orqaga surildi. Endi bu yerdasiz: <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Vaqtni o‘rnatish"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Sanani kiritish"</string>
     <string name="date_time_set" msgid="4603445265164486816">"O‘rnatish"</string>
@@ -1478,14 +1570,20 @@
     <string name="usb_contaminant_detected_message" msgid="7346100585390795743">"USB port avtomatik tarzda faolsizlashtirildi. Batafsil axborot olish uchun bosing."</string>
     <string name="usb_contaminant_not_detected_title" msgid="2651167729563264053">"USB portdan foydalanish mumkin"</string>
     <string name="usb_contaminant_not_detected_message" msgid="892863190942660462">"Telefon endi suyuqlik yoki turli parchalarni aniqlay olmaydi."</string>
+    <string name="usb_authorization_notify_on_screenlock_title" msgid="4219670768084927681">"Yangi USB qurilma ulandi"</string>
+    <string name="usb_authorization_notify_on_screenlock_message" msgid="3391658768099414499">"Bu USB qurilmaga ishonch bildirish va undan foydalanishni boshlash uchun hisobga kiring."</string>
+    <string name="usb_authorization_notify_on_screenlock_message_multiple" msgid="1722575755931059980">"Bu USB qurilmalarga ishonch bildirish va ulardan foydalanishni boshlash uchun hisobga kiring."</string>
+    <string name="usb_authorization_notify_finish_logging_in_title" msgid="3417036506115006412">"Yangi USB qurilma ulandi"</string>
+    <string name="usb_authorization_notify_finish_logging_in_message" msgid="7996802340128367690">"Bu USB qurilmaga toʻliq ishonch bildirish uchun <xliff:g id="NUM_SECONDS">%1$d</xliff:g> soniya ichida hisobga kiring. Aks holda, uni uzib, qayta ulash zarur."</string>
+    <string name="usb_authorization_notify_finish_logging_in_title_multiple" msgid="3184839817149193434">"Yangi USB qurilmalar ulandi"</string>
+    <string name="usb_authorization_notify_finish_logging_in_message_multiple" msgid="6745916608298736853">"Bu USB qurilmalarga toʻliq ishonch bildirish uchun <xliff:g id="NUM_SECONDS">%1$d</xliff:g> soniya ichida hisobga kiring. Aks holda, ularni uzib, qayta ulash kerak."</string>
+    <string name="notification_channel_usb_authorization" msgid="7567851967410736399">"USB qurilma avtorizatsiyasi"</string>
     <string name="taking_remote_bugreport_notification_title" msgid="1582531382166919850">"Xatoliklar hisoboti olinmoqda…"</string>
     <string name="share_remote_bugreport_notification_title" msgid="6708897723753334999">"Xatoliklar hisoboti yuborilsinmi?"</string>
     <string name="sharing_remote_bugreport_notification_title" msgid="3077385149217638550">"Xatoliklar hisoboti yuborilmoqda…"</string>
     <string name="share_remote_bugreport_notification_message_finished" msgid="7325635795739260135">"Administratoringiz bu qurilma nosozliklarini tuzatish uchun xatoliklar hisobotini so‘ramoqda. Ilova va ma’lumotlardan foydalanilishi mumkin."</string>
     <string name="share_remote_bugreport_action" msgid="7630880678785123682">"BAHAM KO‘RISH"</string>
     <string name="decline_remote_bugreport_action" msgid="4040894777519784346">"RAD ETISH"</string>
-    <string name="select_input_method" msgid="3971267998568587025">"Matn kiritish usulini tanlang"</string>
-    <string name="input_method_language_settings" msgid="8069089418056819437">"Til sozlamalari"</string>
     <string name="select_keyboard_layout_notification_title" msgid="5823199895322205589">"Sozlang: <xliff:g id="DEVICE_NAME">%s</xliff:g>"</string>
     <string name="select_multiple_keyboards_layout_notification_title" msgid="6999491025126641938">"Tashqi klaviaturalarni sozlang"</string>
     <string name="select_keyboard_layout_notification_message" msgid="8835158247369158154">"Til va sxemani belgilash uchun bosing"</string>
@@ -1621,6 +1719,9 @@
     <string name="gpsNotifMessage" msgid="7346649122793758032">"<xliff:g id="NAME">%1$s</xliff:g> (<xliff:g id="SERVICE">%2$s</xliff:g>) tomonidan so‘raldi"</string>
     <string name="gpsVerifYes" msgid="3719843080744112940">"Ha"</string>
     <string name="gpsVerifNo" msgid="1671201856091564741">"Yo‘q"</string>
+    <string name="emergency_location_notification_title" msgid="917557758257778958">"Joylashuv favqulodda yordam uchun ulashildi"</string>
+    <string name="emergency_location_notification_message" msgid="1877038822515882885">"Favqulodda xizmatlar joylashuvingiz axborotini aloqa operatoringizdan qabul qildi"</string>
+    <string name="emergency_location_notification_learn_more" msgid="8718634939217070481">"Batafsil"</string>
     <string name="sync_too_many_deletes" msgid="6999440774578705300">"Cheklovdan oshganlarini o‘chirish"</string>
     <string name="sync_too_many_deletes_desc" msgid="7409327940303504440">"<xliff:g id="ACCOUNT_NAME">%3$s</xliff:g> hisobi <xliff:g id="TYPE_OF_SYNC">%2$s</xliff:g> uchun  <xliff:g id="NUMBER_OF_DELETED_ITEMS">%1$d</xliff:g>ta o‘chirilgan elementlar bor. Nima qilmoqchisiz?"</string>
     <string name="sync_really_delete" msgid="5657871730315579051">"Elementlarni o‘chirish"</string>
@@ -1791,8 +1892,8 @@
     <string name="accessibility_shortcut_single_service_warning" msgid="6363127705112844257">"<xliff:g id="SERVICE">%1$s</xliff:g> funksiyasini yoqish uchun ikkala tovush tugmalarini bir necha soniya bosib turing. Qurilmangiz ishlashida oʻzgarish yuz berishi mumkin.\n\nBu tezkor tugmalarni boshqa funksiyaga Sozlamalar ichidagi Qulayliklar orqali tayinlash mumkin."</string>
     <string name="accessibility_shortcut_on" msgid="5463618449556111344">"Yoqilsin"</string>
     <string name="accessibility_shortcut_off" msgid="3651336255403648739">"Yoqilmasin"</string>
-    <string name="accessibility_shortcut_menu_item_status_on" msgid="6608392117189732543">"YONIQ"</string>
-    <string name="accessibility_shortcut_menu_item_status_off" msgid="5531598275559472393">"YOQILMAGAN"</string>
+    <string name="accessibility_shortcut_menu_item_status_on" msgid="6162756705754654002">"Yoniq"</string>
+    <string name="accessibility_shortcut_menu_item_status_off" msgid="6274512913017713543">"Yoqilmagan"</string>
     <string name="accessibility_enable_service_title" msgid="3931558336268541484">"<xliff:g id="SERVICE">%1$s</xliff:g> xizmatiga qurilmangizni boshqarish uchun toʻliq ruxsat berilsinmi?"</string>
     <string name="accessibility_service_warning_description" msgid="291674995220940133">"Toʻliq nazorat maxsus imkoniyatlar bilan ishlovchi ilovalar uchun mos, lekin barcha ilovalar uchun emas."</string>
     <string name="accessibility_service_screen_control_title" msgid="190017412626919776">"Ekranni ochish va boshqarish"</string>
@@ -1806,6 +1907,12 @@
     <string name="accessibility_select_shortcut_menu_title" msgid="6002726538854613272">"Kerakli funksiyani tanlang"</string>
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"Qulayliklar tugmasi bilan foydalanish uchun funksiyalarni tanlang"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"Tovush tugmasi bilan ishga tushiriladigan funksiyalarni tanlang"</string>
+    <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"qulayliklar tugmasi"</string>
+    <string name="accessibility_shortcut_label_volume_keys" msgid="5642990791242136231">"tovush tugmalari"</string>
+    <string name="accessibility_shortcut_label_gesture" msgid="7987298674836890931">"ishora"</string>
+    <string name="accessibility_shortcut_label_quick_settings" msgid="6851280333772213611">"tezkor sozlamalar"</string>
+    <string name="accessibility_shortcut_label_triple_tap" msgid="9058975959054454796">"uch marta teginish"</string>
+    <string name="accessibility_shortcut_label_top_row_key" msgid="1488840908672437180">"qulayliklar tugmasi"</string>
     <string name="accessibility_uncheck_legacy_item_warning" msgid="8047830891064817447">"<xliff:g id="SERVICE_NAME">%s</xliff:g> faolsizlantirildi"</string>
     <string name="edit_accessibility_shortcut_menu_button" msgid="8885752738733772935">"Tezkor tugmalarni tahrirlash"</string>
     <string name="done_accessibility_shortcut_menu_button" msgid="3668407723770815708">"OK"</string>
@@ -1817,7 +1924,10 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"Juda xira"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"Eshitish qurilmalari"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Avtoklik (kechikish vaqti)"</string>
+    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Takroriy bosilgan tugmalar nazorati"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Sinchqoncha tugmalari"</string>
+    <string name="sticky_keys_feature_name" msgid="323974774323834008">"Yopishqoq tugmalar"</string>
+    <string name="slow_keys_feature_name" msgid="6745468238017597743">"Sekin tugmalar"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Uzildi"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Ulandi"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"Faol"</string>
@@ -1839,7 +1949,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Almashtirish"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Sozlamalar"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Bunga almashilmoqda: <xliff:g id="NAME">%1$s</xliff:g>"</string>
-    <string name="user_logging_out_message" msgid="7216437629179710359">"<xliff:g id="NAME">%1$s</xliff:g> hisobidan chiqilmoqda…"</string>
+    <string name="user_logging_out_message" msgid="2968888364742643174">"Hisobdan chiqilmoqda…"</string>
     <string name="owner_name" msgid="8713560351570795743">"Egasi"</string>
     <string name="guest_name" msgid="8502103277839834324">"Mehmon"</string>
     <string name="headless_system_user_name" msgid="1849150903255530049">"Tizim foydalanuvchisi"</string>
@@ -1977,6 +2087,7 @@
     <string name="managed_profile_label_badge_3" msgid="6882151970556391957">"3-ishxona <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="clone_profile_label_badge" msgid="1871997694718793964">"<xliff:g id="LABEL">%1$s</xliff:g> nusxasini yaratish"</string>
     <string name="private_profile_label_badge" msgid="1712086003787839183">"Shaxsiy <xliff:g id="LABEL">%1$s</xliff:g>"</string>
+    <string name="hsu_label_badge" msgid="1357272000281944932">"Tizim <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="lock_to_app_unlock_pin" msgid="3890940811866290782">"Yechishda PIN kod talab qilinsin"</string>
     <string name="lock_to_app_unlock_pattern" msgid="2694204070499712503">"Yechishdan oldin grafik kalit so‘ralsin"</string>
     <string name="lock_to_app_unlock_password" msgid="9126722403506560473">"Bo‘shatishdan oldin parol so‘ralsin"</string>
@@ -1984,8 +2095,8 @@
     <string name="package_updated_device_owner" msgid="7770195449213776218">"Administrator yangilagan.\nBerilgan ruxsatlarni koʻrish uchun sozlamalarni oching"</string>
     <string name="package_deleted_device_owner" msgid="2292335928930293023">"Administrator tomonidan o‘chirilgan"</string>
     <string name="confirm_battery_saver" msgid="5247976246208245754">"OK"</string>
-    <string name="battery_saver_description_with_learn_more" msgid="5444908404021316250">"Quvvat tejash funksiyasi Tungi mavzuni va cheklovlarni yoqadi hamda fondagi harakatlar, vizual effektlar, ayrim funksiyalar va tarmoq aloqalari kabi boshqa funksiyalarni faolsizlantiradi yoki cheklaydi."</string>
-    <string name="battery_saver_description" msgid="8518809702138617167">"Quvvat tejash funksiyasi Tungi mavzuni va cheklovlarni yoqadi hamda fondagi harakatlar, vizual effektlar, ayrim funksiyalar va tarmoq aloqalari kabi boshqa funksiyalarni faolsizlantiradi yoki cheklaydi."</string>
+    <string name="battery_saver_description_with_learn_more" msgid="8969945879044849461">"Quvvat tejash funksiyasi tungi mavzuni va cheklovlarni yoqadi hamda fondagi harakatlar, vizual effektlar, ayrim funksiyalar va tarmoq aloqalari kabi boshqa funksiyalarni faolsizlantiradi yoki cheklaydi."</string>
+    <string name="battery_saver_description" msgid="2820475140307374570">"Quvvat tejash funksiyasi tungi mavzuni va cheklovlarni yoqadi hamda fondagi harakatlar, vizual effektlar, ayrim funksiyalar va tarmoq aloqalari kabi boshqa funksiyalarni faolsizlantiradi yoki cheklaydi."</string>
     <string name="data_saver_description" msgid="4995164271550590517">"Trafik tejash rejimida ayrim ilovalar uchun orqa fonda Internetdan foydalanish imkoniyati cheklanadi. Siz ishlatayotgan ilova zaruratga qarab internet-trafik sarflashi mumkin, biroq cheklangan miqdorda. Masalan, rasmlar ustiga bosmaguningizga qadar yuklanmaydi."</string>
     <string name="data_saver_enable_title" msgid="7080620065745260137">"Trafik tejash rejimi yoqilsinmi?"</string>
     <string name="data_saver_enable_button" msgid="4399405762586419726">"Yoqish"</string>
@@ -2047,12 +2158,12 @@
     <string name="maximize_button_text" msgid="4258922519914732645">"Maksimallashtirish"</string>
     <string name="close_button_text" msgid="10603510034455258">"Yopish"</string>
     <string name="notification_messaging_title_template" msgid="772857526770251989">"<xliff:g id="CONVERSATION_TITLE">%1$s</xliff:g>: <xliff:g id="SENDER_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for notification_metric_label_unit (309618413505128451) -->
-    <skip />
-    <!-- no translation found for notification_metric_label_unit_separator (5631839566551764472) -->
-    <skip />
-    <!-- no translation found for notification_metric_label_separator (8416027475779515033) -->
-    <skip />
+    <string name="notification_metric_label_unit" msgid="309618413505128451">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g> (<xliff:g id="METRIC_UNIT">%2$s</xliff:g>)"</string>
+    <string name="notification_metric_label_unit_separator" msgid="5631839566551764472">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g> (<xliff:g id="METRIC_UNIT">%2$s</xliff:g>):"</string>
+    <string name="notification_metric_label_separator" msgid="8416027475779515033">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g>:"</string>
+    <string name="notification_history_metric_subtext" msgid="7408216222655116821">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g>: <xliff:g id="METRIC_VALUE">%2$s</xliff:g>"</string>
+    <string name="notification_metric_running_timer" msgid="1096459900744921213">"Faol taymer"</string>
+    <string name="notification_metric_running_stopwatch" msgid="8039546029949295377">"Faol sekundomer"</string>
     <string name="call_notification_answer_action" msgid="5999246836247132937">"Javob berish"</string>
     <string name="call_notification_answer_video_action" msgid="2086030940195382249">"Video"</string>
     <string name="call_notification_decline_action" msgid="3700345945214000726">"Rad etish"</string>
@@ -2085,6 +2196,38 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> ishlamayapti. Uning ishlashini <xliff:g id="APP_NAME_1">%2$s</xliff:g> cheklamoqda."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Batafsil"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Ilovani pauzadan chiqarish"</string>
+    <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Ekran qulfini sozlash"</string>
+    <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Ekran qulfi PIN kod, grafik kalit yoki parol boʻlishi mumkin. Bundan qurilmani qulfdan chiqarish va qulflangan ilovalarga kirish uchun foydalanasiz."</string>
+    <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Avval ekran qulfini sozlang"</string>
+    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasiga ruxsat yopildi"</string>
+    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasiga ruxsat yopilmadi"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"Ilova qulfi olib tashlandi"</string>
+    <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g> uchun ilova qulfi yoqiladi"</string>
+    <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Ilova qulfi <xliff:g id="APP_NAME">%1$s</xliff:g> qurilmasidan olib tashlanadi"</string>
+    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Bu ilova qulf bilan himoyalangan"</string>
+    <string name="locked_app_external_display_message" msgid="5483884799685545338">"Bu ekranda ilovaga ruxsat uchun avval boshqa qurilmada shaxsingizni tasdiqlang"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasiga ruxsat yopilsinmi?"</string>
+    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"Xavfsizlik maqsadida ilovaga faqat tanlangan qulfni ochish usullari (%1$s yoki %2$s) yordamida ruxsat olish mumkin"</string>
+    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"Xavfsizlik maqsadida ilovaga faqat tanlangan qulfni ochish usuli (%1$s) yordamida ruxsat olish mumkin"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Ilovaga ruxsat yopilsa"</string>
+    <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Bildirishnoma kontenti berkitiladi"</string>
+    <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Vidjetlar va yorliqlar olib tashlanadi"</string>
+    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"%1$s ruxsatini olgan AI agentlar va xizmatlar uning maʼlumotlariga kirishda davom etadi"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Ilovani qulflash"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Yuz bilan ochish"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Yuz bilan ochish"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"Barmoq izi bilan ochish"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"Barmoq izi bilan ochish, yuz bilan ochish"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"Barmoq izi bilan ochish, Yuz bilan ochish"</string>
+    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"parol"</string>
+    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"grafik kalit"</string>
+    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN kod"</string>
+    <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Suratlaringiz avvalgidek boshqa ilovalarda chiqishi mumkin"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Suratlaringizga ruxsati bor ilovalar"</string>
+    <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Fayllaringiz avvalgidek boshqa ilovalarda chiqishi mumkin"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Fayllaringizga ruxsati bor ilovalar"</string>
+    <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Hammasi"</string>
+    <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Davom etish"</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Ishga oid ilovalar qaytarilsinmi?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Davom ettirish"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Favqulodda holat"</string>
@@ -2094,6 +2237,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"Maxfiy makon ishlatish uchun bu qurilma ekran qulfini sozlang"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"Ilova ishlamayapti"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"Ayni vaqtda <xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi ishlamayapti."</string>
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"<xliff:g id="APP_NAME">%1$s</xliff:g> bu kontentni siyosat asosida blokladi"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"Bu kontent siyosat asosida bloklandi"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"<xliff:g id="ACTIVITY">%1$s</xliff:g> kanali ish faoliyatida emas"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"Ruxsat talabi bostirildi"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"Kamera ishlamayapti"</string>
@@ -2163,13 +2308,21 @@
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Avtomatik to‘ldirishga oid takliflar yo‘q"</string>
     <string name="autofill_picker_some_suggestions" msgid="5560549696296202701">"{count,plural, =1{Avtomatik kiritishga oid bitta taklif}other{Avtomatik kiritishga oid # ta taklif}}"</string>
     <string name="autofill_save_title" msgid="7719802414283739775"><b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>" xizmatiga saqlansinmi?"</string>
+    <string name="autofill_save_title_expressive" msgid="2665408870424848558">"Axborotni saqlash: "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_type" msgid="3002460014579799605">"<xliff:g id="TYPE">%1$s</xliff:g> "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>" xizmatiga saqlansinmi?"</string>
+    <string name="autofill_save_title_with_type_expressive" msgid="6063660551496235255">"<xliff:g id="TYPE">%1$s</xliff:g> – "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>" xizmatiga saqlang"</string>
     <string name="autofill_save_title_with_2types" msgid="3783270967447869241">"<xliff:g id="TYPE_0">%1$s</xliff:g> va <xliff:g id="TYPE_1">%2$s</xliff:g> "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>" xizmatiga saqlansinmi?"</string>
+    <string name="autofill_save_title_with_2types_expressive" msgid="2996687022212666293">"<xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> va "<b>" – <xliff:g id="LABEL">%3$s</xliff:g>"</b>" xizmatiga saqlang"</string>
     <string name="autofill_save_title_with_3types" msgid="6598228952100102578">"<xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> va <xliff:g id="TYPE_2">%3$s</xliff:g> "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>" xizmatiga saqlansinmi?"</string>
+    <string name="autofill_save_title_with_3types_expressive" msgid="3301676215501214049">"<xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> va <xliff:g id="TYPE_2">%3$s</xliff:g> – "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>" xizmatiga saqlang"</string>
     <string name="autofill_update_title" msgid="3630695947047069136"><b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>" xizmatida yangilansinmi?"</string>
+    <string name="autofill_update_title_expressive" msgid="7660582214109012920"><b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>" xizmatidagi axborotni yangilang"</string>
     <string name="autofill_update_title_with_type" msgid="5264152633488495704">"<xliff:g id="TYPE">%1$s</xliff:g> "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>" xizmatida yangilansinmi?"</string>
+    <string name="autofill_update_title_with_type_expressive" msgid="6162413585161767846">"<xliff:g id="TYPE">%1$s</xliff:g> – "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>" xizmatida yangilang"</string>
     <string name="autofill_update_title_with_2types" msgid="1797514386321086273">"<xliff:g id="TYPE_0">%1$s</xliff:g> va <xliff:g id="TYPE_1">%2$s</xliff:g> "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>" xizmatida yangilansinmi?"</string>
+    <string name="autofill_update_title_with_2types_expressive" msgid="1911825941498393471">"<xliff:g id="TYPE_0">%1$s</xliff:g> va <xliff:g id="TYPE_1">%2$s</xliff:g> – "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>" xizmatida yangilang"</string>
     <string name="autofill_update_title_with_3types" msgid="8285767070604652626"><b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>" xizmatidagi <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> va <xliff:g id="TYPE_2">%3$s</xliff:g> yangilansinmi?"</string>
+    <string name="autofill_update_title_with_3types_expressive" msgid="6040725201378429027"><b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>" xizmatidagi <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> va <xliff:g id="TYPE_2">%3$s</xliff:g> obyektlarni yangilang"</string>
     <string name="autofill_save_yes" msgid="8035743017382012850">"Saqlash"</string>
     <string name="autofill_save_no" msgid="9212826374207023544">"Kerak emas"</string>
     <string name="autofill_save_notnow" msgid="2853932672029024195">"Keyinroq"</string>
@@ -2363,8 +2516,8 @@
     <string name="PERSOSUBSTATE_SIM_IMPI_ENTRY" msgid="7043865376145617024">"IMPI qulfini ochish uchun PIN kod"</string>
     <string name="PERSOSUBSTATE_SIM_NS_SP_ENTRY" msgid="6144227308185112176">"SIM karta tarmoq qismi aloqa operatorini qulfdan chiqarish uchun PIN kod"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_IN_PROGRESS" msgid="4233355366318061180">"SIM kartaning tarmoqdagi qulfini ochish soʻralmoqda…"</string>
-    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_IN_PROGRESS" msgid="6742563947637715645">"SIM karta tarmoq qismini qulfdan chiqarish soʻralmoqda…"</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_IN_PROGRESS" msgid="2033399698172403560">"SIM karta tegishli aloqa operatori qulfini ochish soʻralmoqda…"</string>
+    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_IN_PROGRESS" msgid="2917242135129860371">"SIM karta qulfini ochish soʻrovi yuborilmoqda.…"</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_IN_PROGRESS" msgid="4435641041692795695">"SIM karta xizmat provayderi qulfini ochish soʻrovi yuborilmoqda…"</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_IN_PROGRESS" msgid="4795977251920732254">"Korporativ SIM kartalar qulfini ochish soʻralmoqda…"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_IN_PROGRESS" msgid="1090425878157254446">"PUK kod bilan qulfni ochish soʻralmoqda…"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_PUK_IN_PROGRESS" msgid="6476898876518094438">"PUK kod bilan qulfni ochish soʻralmoqda…"</string>
@@ -2390,15 +2543,15 @@
     <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_PUK_IN_PROGRESS" msgid="2695678959963807782">"PUK kod bilan qulfni ochish soʻralmoqda…"</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_PUK_IN_PROGRESS" msgid="1230605365926493599">"PUK kod bilan qulfni ochish soʻralmoqda…"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_ERROR" msgid="1924844017037151535">"SIM kartaning tarmoqdagi qulfini ochish soʻrovi yuborilmadi."</string>
-    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_ERROR" msgid="3372797822292089708">"SIM karta tarmoq qismi qulfdan chiqarilmadi."</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_ERROR" msgid="1878443146720411381">"SIM karta tegishli aloqa operatori qulfini ochish soʻrovi yuborilmadi."</string>
+    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_ERROR" msgid="7136658591279283417">"SIM karta qulfini ochish soʻrovi yuborilmadi."</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_ERROR" msgid="8344463467085504202">"SIM karta xizmat provayderi qulfini ochish soʻrovi yuborilmadi."</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_ERROR" msgid="7664778312218023192">"Korporativ SIM kartalar qulfini ochish soʻrovi yuborilmadi."</string>
     <string name="PERSOSUBSTATE_SIM_SIM_ERROR" msgid="2472944311643350302">"SIM karta qulfini ochish soʻrovi yuborilmadi."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK1_ERROR" msgid="828089694480999120">"RUIM kartalaridagi network1 qulfini ochish soʻrovi yuborilmadi."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK2_ERROR" msgid="17619001007092511">"RUIM kartalaridagi network2 qulfini ochish soʻrovi yuborilmadi."</string>
     <string name="PERSOSUBSTATE_RUIM_HRPD_ERROR" msgid="807214229604353614">"RUIM HRPD kartalari qulfini ochish soʻrovi yuborilmadi."</string>
     <string name="PERSOSUBSTATE_RUIM_CORPORATE_ERROR" msgid="8644184447744175747">"Korporativ RUIM kartalar qulfini ochish soʻrovi yuborilmadi."</string>
-    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_ERROR" msgid="3801002648649640407">"RUIM kartalari aloqa operatori qulfini ochish soʻrovi yuborilmadi."</string>
+    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_ERROR" msgid="1882547895012628428">"RUIM xizmat provayderi qulfini ochish soʻrovi yuborilmadi."</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_ERROR" msgid="707397021218680753">"RUIM kartalari qulfini ochish soʻrovi yuborilmadi."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_ERROR" msgid="894358680773257820">"PUK kod bilan qulf ochilmadi."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_PUK_ERROR" msgid="352466878146726991">"PUK kod bilan qulf ochilmadi."</string>
@@ -2418,13 +2571,13 @@
     <string name="PERSOSUBSTATE_SIM_NS_SP_ERROR" msgid="1890493954453456758">"Aloqa operatori tarmoq qismini qulfdan chiqarish soʻrovi yuborilmadi."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUCCESS" msgid="4886243367747126325">"SIM karta tarmoqdagi qulfidan chiqarildi"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_SUCCESS" msgid="4053809277733513987">"SIM karta tarmoq qismi qulfdan chiqarildi."</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_SUCCESS" msgid="8249342930499801740">"SIM karta tegishli aloqa operatori qulfi ochildi"</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_SUCCESS" msgid="6233653087159353652">"SIM karta xizmat provayderi qulfi ochildi."</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_SUCCESS" msgid="2339794542560381270">"Korporativ SIM kartalar qulfi ochildi."</string>
     <string name="PERSOSUBSTATE_SIM_SIM_SUCCESS" msgid="6975608174152828954">"SIM karta qulfi ochildi."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK1_SUCCESS" msgid="2846699261330463192">"RUIM kartalaridagi network1 qulfi ochildi."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK2_SUCCESS" msgid="5335414726057102801">"RUIM kartalaridagi network2 qulfi ochildi."</string>
     <string name="PERSOSUBSTATE_RUIM_HRPD_SUCCESS" msgid="8868100318474971969">"RUIM HRPD kartalari qulfi ochilmadi"</string>
-    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_SUCCESS" msgid="6020936629725666932">"RUIM kartalari aloqa operatori qulfi ochildi."</string>
+    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_SUCCESS" msgid="6724555357287036238">"RUIM xizmat provayderi qulfi ochildi."</string>
     <string name="PERSOSUBSTATE_RUIM_CORPORATE_SUCCESS" msgid="6944873647584595489">"Korporativ RUIM kartasi qulfi ochildi."</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_SUCCESS" msgid="2526483514124121988">"RUIM kartalari qulfi ochilmadi."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_SUCCESS" msgid="7662200333621664621">"PUK kod bilan qulf ochildi."</string>
@@ -2516,6 +2669,8 @@
     <string name="accessibility_label_clone_profile" msgid="7579118375042398784">"Nusxalash"</string>
     <string name="accessibility_label_communal_profile" msgid="1437173163111334791">"Umumiy"</string>
     <string name="private_space_biometric_prompt_title" msgid="5777592909271728154">"Maxfiy makon"</string>
+    <string name="app_locked_new_notification" msgid="4409730436247596215">"Yangi bildirishnoma"</string>
+    <string name="app_locked_notification_message" msgid="4576179600328065280">"Yangi xabar"</string>
     <string name="redacted_notification_message" msgid="1520587845842228816">"Bildirishnomadagi maxfiy axborot berkitildi"</string>
     <string name="redacted_notification_action_title" msgid="6942924973335920935"></string>
     <string name="screen_not_shared_sensitive_content" msgid="7058419185079565001">"Ekran namoyishida xavfsizlik maqsadida ilova kontenti berkitildi"</string>
@@ -2555,13 +2710,16 @@
     <string name="satellite_messaging_unsupported_default_sms_app_notification_summary" msgid="17084124893763593">"Sunʼiy yoʻldosh orqali xabarlashish uchun Google Xabarlar ilovasini asosiy xabar almashinuv ilovasi sifatida sozlang"</string>
     <string name="satellite_messaging_location_disabled_notification_title" msgid="7270641894250928494">"Sunʼiy yoʻldosh orqali xabarlashuv mavjud emas"</string>
     <string name="satellite_messaging_location_disabled_notification_summary" msgid="1450824950686221810">"Bu mamlakat yoki hududda sunʼiy yoʻldosh orqali xabarlashuv mavjudligini tekshirish uchun joylashuv sozlamalarini yoqing"</string>
+    <string name="satellite_indicator" msgid="6846063647532086110">"SAT"</string>
     <string name="fingerprint_dangling_notification_title" msgid="7362075195588639989">"Barmoq izi bilan ochish funksiyasini qayta sozlang"</string>
     <string name="fingerprint_dangling_notification_msg_1" msgid="5851784577768803510">"<xliff:g id="FINGERPRINT">%s</xliff:g> endi tanilmaydi."</string>
     <string name="fingerprint_dangling_notification_msg_2" msgid="7925203589860744456">"<xliff:g id="FINGERPRINT_0">%1$s</xliff:g> va <xliff:g id="FINGERPRINT_1">%2$s</xliff:g> endi tanilmaydi."</string>
     <string name="fingerprint_dangling_notification_msg_all_deleted_1" msgid="1824812666549916586">"<xliff:g id="FINGERPRINT">%s</xliff:g> endi tanilmaydi. Barmoq izi bilan ochishni qayta sozlang."</string>
     <string name="fingerprint_dangling_notification_msg_all_deleted_2" msgid="5974657382960155099">"<xliff:g id="FINGERPRINT_0">%1$s</xliff:g> va <xliff:g id="FINGERPRINT_1">%2$s</xliff:g> endi tanilmaydi. Barmoq izi bilan ochishni qayta sozlang."</string>
-    <string name="face_dangling_notification_title" msgid="947852541060975473">"Yuz bilan ochishni qayta sozlash"</string>
-    <string name="face_dangling_notification_msg" msgid="746235263598985384">"Yuzingiz modeli endi tanilmaydi. Yuz bilan ochishni qayta sozlang."</string>
+    <string name="face_dangling_notification_title" product="default" msgid="947852541060975473">"Yuz bilan ochishni qayta sozlash"</string>
+    <string name="face_dangling_notification_title" product="desktop" msgid="4632690536207343589">"Yuz bilan ochishni qayta sozlash"</string>
+    <string name="face_dangling_notification_msg" product="default" msgid="746235263598985384">"Yuzingiz modeli endi tanilmaydi. Yuz bilan ochishni qayta sozlang."</string>
+    <string name="face_dangling_notification_msg" product="desktop" msgid="5982979430103820891">"Yuzingiz modeli endi tanilmaydi. Yuz bilan ochishni qayta sozlang."</string>
     <string name="biometric_dangling_notification_action_set_up" msgid="8246885009807817961">"Sozlash"</string>
     <string name="biometric_dangling_notification_action_not_now" msgid="8095249216864443491">"Hozir emas"</string>
     <string name="bg_user_sound_notification_title_alarm" msgid="5251678483393143527">"<xliff:g id="USER_NAME">%s</xliff:g> uchun signal"</string>
@@ -2580,27 +2738,38 @@
     <string name="keyboard_shortcut_group_applications" msgid="3010389163951364798">"Ilovalar"</string>
     <string name="fingerprint_loe_notification_msg" msgid="3927447270148854546">"Barmoq izlaringiz endi tanilmaydi. Barmoq izi bilan ochishni qayta sozlang."</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_app_title" msgid="285421860627714333">"Xavfsizlik va maxfiylik"</string>
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_replug_notification_title (3711633462195368964) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_notification_title (2426356396215833585) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_replug_notification_text (3936428118409384816) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_data_notification_text (8392199274984083972) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_charge_notification_text (6563939109526112446) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_charge_data_notification_text (411509882563364946) -->
-    <skip />
+    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_title" msgid="3711633462195368964">"Ekran qulfini oching va USB orqali qayta ulaning"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_notification_title" msgid="2426356396215833585">"USB orqali ulanish uchun ekran qulfini oching"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_text" msgid="3936428118409384816">"USB aloqani ishga tushirish uchun Kuchaytirilgan himoya ekran qulflanmasligini talab etiladi"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_data_notification_text" msgid="8392199274984083972">"USB aloqani ishga tushirish uchun Kuchaytirilgan himoya ekran qulflanmasligini talab etiladi"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_notification_text" msgid="6563939109526112446">"Tezroq quvvatlash uchun Kuchaytirilgan himoya ekran qulflanmasligini talab etiladi"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_data_notification_text" msgid="411509882563364946">"Tezroq quvvatlash uchun USB aloqani ishga tushirish uchun Kuchaytirilgan himoya ekran qulflanmasligini talab qiladi"</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_silence_action_text" msgid="5495539757631669634">"Sukut qilish"</string>
     <string name="usb_apm_usb_notification_silenced_title" msgid="5114203793430169863">"Bildirishnomalar sukut qilindi"</string>
-    <!-- no translation found for usb_apm_usb_notification_silenced_text (8394777105856033342) -->
-    <skip />
+    <string name="usb_apm_usb_notification_silenced_text" msgid="8394777105856033342">"Qurilma qayta yoqilmaguncha Kuchaytirilgan himoya USB bildirishnomalari yuborilmaydi"</string>
     <string name="usb_apm_usb_suspicious_activity_notification_title" msgid="3461195995882871461">"Shubhali USB faoliyati"</string>
-    <!-- no translation found for usb_apm_usb_suspicious_activity_notification_text (5772698072220844779) -->
-    <skip />
+    <string name="usb_apm_usb_suspicious_activity_notification_text" msgid="5772698072220844779">"USB maʼlumotlar signali faolsizlantirilgan"</string>
     <string name="fingerprint_frr_notification_title" msgid="3668331918920659093">"Barmoq izi bilan ochishda muammo bormi?"</string>
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Qulfdan chiqarish tajribangizni yaxshilash borasida maslahatlar bilan tanishish uchun bosing"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Miltillamasin"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"TVni oʻchirish uchun Quvvat tugmasini bosib turing"</string>
+    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Ota-onangiz sozlamalarni yangiladi"</string>
+    <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> olib tashlangan"</string>
+    <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> chiqdi"</string>
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"Ilova pauza qilindi"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi uchun foydalanish vaqti limiti tugadi. Bu vaqt limiti ilova cheklovlari tomonidan boshqaradi va ertaga qaytadan boshlanadi."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Ilova cheklovlarini koʻrish"</string>
+    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Boshqalarga translatsiya qilish"</string>
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"tortiladigan ajratkich"</string>
+    <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Yorqinlikni sozlash imkonsiz, chunki tepadago ilova tomonidan boshqariladi"</string>
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Parvoz rejimida sinxronlash"</string>
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Parvoz rejimi"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Parvoz rejimi endi telefon va soat orasida sinxronlanadi.\n\nRejimlar sinxronlanishini soat va telefon sozlamalari orqali boshqarish mumkin."</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Sozlamalarni boshqarish"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Bezovta qilinmasin rejimi sinxronlanmasin"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Bezovta qilinmasin"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Atrofdagi qurilma orqali sinxronlangan"</string>
+    <string name="universal_clipboard_transferred_to_nearby_devices" msgid="4726662646979595769">"Sinxronlangan qurilmalarga nusxalandi"</string>
+    <string name="universal_clipboard_clip_accessed_by_user_from_remote_devices" msgid="1702780985456126730">"<xliff:g id="DEVICE_NAME">%1$s</xliff:g> qurilmasidan joylandi"</string>
+    <string name="universal_clipboard_clip_accessed_by_app_from_remote_devices" msgid="3259086320258120737">"<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi <xliff:g id="DEVICE_NAME">%2$s</xliff:g> qurilmasidan joylandi"</string>
 </resources>

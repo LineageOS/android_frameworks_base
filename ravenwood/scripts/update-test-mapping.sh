@@ -20,8 +20,12 @@
 
 set -e
 
-# Tests that shouldn't be in presubmit.
-EXEMPT='^(SystemUiRavenTests|CtsViewTestCasesRavenwood)$'
+# Tests that shouldn't be in presubmit:
+# - See b/440069724 for CarSystemUIRavenTests and CarLibHostUnitTest
+# - RavenwoodUiTest_exp uses experimental APIs, so it shouldn't be executed.
+# - AdServicesSharedLibrariesUnitTestsRavenwood is for b/458068031
+#   (not actively maintained anyway)
+EXEMPT='^(SystemUiRavenTests|CtsViewTestCasesRavenwood|CarSystemUIRavenTests|CarLibHostUnitTest|RavenwoodUiTest_exp|AdServicesSharedLibrariesUnitTestsRavenwood)$'
 
 is_car() {
     local module="$1"
@@ -90,6 +94,7 @@ main() {
     echo "Updated $test_mapping"
 
     # `|| true` is needed because of `set -e`.
+    # (Otherwise, this script would fail when there's a diff.)
     diff -u "$test_mapping_bak" "$test_mapping" || true
     return 0
 }

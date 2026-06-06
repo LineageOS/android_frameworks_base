@@ -15,6 +15,10 @@
  */
 package com.android.systemui.statusbar.notification.collection
 
+import android.app.NotificationRule
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
+import com.android.systemui.notifications.stack.shared.BUCKET_DYNAMIC_BUNDLE
+import com.android.systemui.notifications.stack.shared.BUCKET_SILENT
 import com.android.systemui.statusbar.notification.icon.IconPack
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.data.repository.BundleRepository
@@ -26,15 +30,25 @@ import kotlinx.coroutines.flow.MutableStateFlow
  *
  * This is the model used by the pipeline.
  */
-class BundleEntry(spec: BundleSpec) : PipelineEntry(spec.key) {
+class BundleEntry(val spec: BundleSpec) : PipelineEntry(spec.key) {
 
-    override val bucket: Int = spec.bucket
+    override val bucket: Int =
+        if (NmContextualDisplayLaunch.isEnabled) BUCKET_SILENT else spec.bucket
+
+    override val bucketForLogging: Int
+        get() =
+            if (spec.bucket > NotificationRule.USER_RULE_ID_START) {
+                BUCKET_DYNAMIC_BUNDLE
+            } else {
+                spec.bucket
+            }
 
     /** The model used by UI. */
     val bundleRepository =
         BundleRepository(
             titleText = spec.titleText,
             bundleIcon = spec.icon,
+            summaryTextRes = spec.summaryTextRes,
             summaryText = spec.summaryText,
             bundleType = spec.bundleType,
         )

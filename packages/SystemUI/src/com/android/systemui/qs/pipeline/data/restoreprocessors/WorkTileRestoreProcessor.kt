@@ -17,10 +17,11 @@
 package com.android.systemui.qs.pipeline.data.restoreprocessors
 
 import android.os.UserHandle
-import android.util.SparseIntArray
+import android.util.SparseArray
 import androidx.annotation.GuardedBy
 import androidx.core.util.getOrDefault
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.qs.panels.data.repository.QSPreferencesRepository
 import com.android.systemui.qs.pipeline.data.model.RestoreData
 import com.android.systemui.qs.pipeline.data.model.RestoreProcessor
 import com.android.systemui.qs.pipeline.data.repository.QSSettingsRestoredRepository
@@ -31,6 +32,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 
 /**
@@ -41,9 +43,12 @@ import kotlinx.coroutines.flow.map
  * enabled (after restore), in the same position as it was in the restored data.
  */
 @SysUISingleton
-class WorkTileRestoreProcessor @Inject constructor() : RestoreProcessor {
+class WorkTileRestoreProcessor
+@Inject
+constructor(private val qsPreferencesRepository: QSPreferencesRepository) : RestoreProcessor {
 
-    @GuardedBy("lastRestorePosition") private val lastRestorePosition = SparseIntArray()
+    @GuardedBy("lastRestorePositionAndLarge")
+    private val lastRestorePositionAndLarge = SparseArray<Pair<Int, Boolean>>()
 
     private val _removeTrackingForUser =
         MutableSharedFlow<Int>(extraBufferCapacity = QSSettingsRestoredRepository.BUFFER_CAPACITY)
@@ -58,21 +63,24 @@ class WorkTileRestoreProcessor @Inject constructor() : RestoreProcessor {
 
     override suspend fun postProcessRestore(restoreData: RestoreData) {
         if (TILE_SPEC in restoreData.restoredTiles) {
-            synchronized(lastRestorePosition) {
-                lastRestorePosition.put(
+            // This should already be ready by now. But if it's not, let's not wait forever.
+            val large =
+                TILE_SPEC in (qsPreferencesRepository.largeTilesSpecs.firstOrNull() ?: emptySet())
+            synchronized(lastRestorePositionAndLarge) {
+                lastRestorePositionAndLarge.put(
                     restoreData.userId,
-                    restoreData.restoredTiles.indexOf(TILE_SPEC)
+                    restoreData.restoredTiles.indexOf(TILE_SPEC) to large,
                 )
             }
             _removeTrackingForUser.emit(restoreData.userId)
         }
     }
 
-    fun pollLastPosition(userId: Int): Int {
-        return synchronized(lastRestorePosition) {
-            lastRestorePosition.getOrDefault(userId, TileSpecRepository.POSITION_AT_END).also {
-                lastRestorePosition.delete(userId)
-            }
+    fun pollLastPosition(userId: Int): Pair<Int, Boolean> {
+        return synchronized(lastRestorePositionAndLarge) {
+            lastRestorePositionAndLarge
+                .getOrDefault(userId, TileSpecRepository.POSITION_AT_END to false)
+                .also { lastRestorePositionAndLarge.delete(userId) }
         }
     }
 

@@ -19,6 +19,7 @@ package android.content.pm;
 import static android.content.res.Resources.ID_NULL;
 
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -54,8 +55,6 @@ import java.util.Objects;
  * </ul>
  * System defaults are used whenever any of these are not provided, or any of the provided resource
  * ids cannot be resolved at the time of displaying the dialog.
- *
- * @hide
  * @see PackageManager#setPackagesSuspended(String[], boolean, PersistableBundle, PersistableBundle,
  * SuspendDialogInfo)
  * @see Builder
@@ -102,10 +101,9 @@ public final class SuspendDialogInfo implements Parcelable {
     /**
      * Button actions to specify what happens when the user taps on the neutral button.
      * To be used with {@link Builder#setNeutralButtonAction(int)}.
-     *
-     * @hide
      * @see Builder#setNeutralButtonAction(int)
      */
+    @Hide
     @IntDef(flag = true, prefix = {"BUTTON_ACTION_"}, value = {
             BUTTON_ACTION_MORE_DETAILS,
             BUTTON_ACTION_UNSUSPEND
@@ -116,8 +114,8 @@ public final class SuspendDialogInfo implements Parcelable {
 
     /**
      * @return the resource id of the icon to be used with the dialog
-     * @hide
      */
+    @Hide
     @DrawableRes
     public int getIconResId() {
         return mIconResId;
@@ -125,8 +123,8 @@ public final class SuspendDialogInfo implements Parcelable {
 
     /**
      * @return the resource id of the title to be used with the dialog
-     * @hide
      */
+    @Hide
     @StringRes
     public int getTitleResId() {
         return mTitleResId;
@@ -135,8 +133,8 @@ public final class SuspendDialogInfo implements Parcelable {
     /**
      * @return the title to be shown on the dialog. Returns {@code null} if {@link #getTitleResId()}
      * returns a valid resource id
-     * @hide
      */
+    @Hide
     @Nullable
     public String getTitle() {
         return mTitle;
@@ -144,8 +142,8 @@ public final class SuspendDialogInfo implements Parcelable {
 
     /**
      * @return the resource id of the text to be shown in the dialog's body
-     * @hide
      */
+    @Hide
     @StringRes
     public int getDialogMessageResId() {
         return mDialogMessageResId;
@@ -154,8 +152,8 @@ public final class SuspendDialogInfo implements Parcelable {
     /**
      * @return the text to be shown in the dialog's body. Returns {@code null} if {@link
      * #getDialogMessageResId()} returns a valid resource id
-     * @hide
      */
+    @Hide
     @Nullable
     public String getDialogMessage() {
         return mDialogMessage;
@@ -163,8 +161,8 @@ public final class SuspendDialogInfo implements Parcelable {
 
     /**
      * @return the text to be shown on the neutral button
-     * @hide
      */
+    @Hide
     @StringRes
     public int getNeutralButtonTextResId() {
         return mNeutralButtonTextResId;
@@ -173,8 +171,8 @@ public final class SuspendDialogInfo implements Parcelable {
     /**
      * @return the text to be shown on the neutral button. Returns {@code null} if
      * {@link #getNeutralButtonTextResId()} returns a valid resource id
-     * @hide
      */
+    @Hide
     @Nullable
     public String getNeutralButtonText() {
         return mNeutralButtonText;
@@ -182,16 +180,14 @@ public final class SuspendDialogInfo implements Parcelable {
 
     /**
      * @return The {@link ButtonAction} that happens on tapping this button
-     * @hide
      */
+    @Hide
     @ButtonAction
     public int getNeutralButtonAction() {
         return mNeutralButtonAction;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void saveToXml(TypedXmlSerializer out) throws IOException {
         if (mIconResId != ID_NULL) {
             out.attributeInt(null, XML_ATTR_ICON_RES_ID, mIconResId);
@@ -214,9 +210,7 @@ public final class SuspendDialogInfo implements Parcelable {
         out.attributeInt(null, XML_ATTR_BUTTON_ACTION, mNeutralButtonAction);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static SuspendDialogInfo restoreFromXml(TypedXmlPullParser in) {
         final SuspendDialogInfo.Builder dialogInfoBuilder = new SuspendDialogInfo.Builder();
         try {

@@ -50,7 +50,9 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import com.android.server.DropBoxManagerInternal;
 import com.android.server.LocalServices;
 import com.android.server.am.ActivityManagerService.Injector;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
+import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.ActivityTaskManagerService;
 
@@ -95,6 +97,8 @@ public class AsyncProcessStartTest {
     private ActivityTaskManagerInternal mActivityTaskManagerInt;
     @Mock
     private BatteryStatsService mBatteryStatsService;
+    @Mock
+    private PlatformCompat mPlatformCompat;
 
     private ActivityManagerService mRealAms;
     private ActivityManagerService mAms;
@@ -104,6 +108,7 @@ public class AsyncProcessStartTest {
 
     @Before
     public void setUp() throws Exception {
+        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
 
         mContext = InstrumentationRegistry.getInstrumentation().getTargetContext();
@@ -150,6 +155,7 @@ public class AsyncProcessStartTest {
 
     @After
     public void tearDown() throws Exception {
+        PlatformCompatCache.resetForTesting();
         mHandlerThread.quit();
     }
 
@@ -176,6 +182,11 @@ public class AsyncProcessStartTest {
         @Override
         public BatteryStatsService getBatteryStatsService() {
             return mBatteryStatsService;
+        }
+
+        @Override
+        public PlatformCompat getPlatformCompat() {
+            return mPlatformCompat;
         }
     }
 
@@ -210,7 +221,7 @@ public class AsyncProcessStartTest {
                 anyBoolean(), anyBoolean(), any(),
                 any(), any(), any(),
                 any(), any(),
-                any(), any(), any(), anyBoolean(),
+                any(), any(), any(), any(), anyBoolean(),
                 any(), any(),
                 anyLong(), anyLong());
 
@@ -275,7 +286,7 @@ public class AsyncProcessStartTest {
                 null, null,
                 null,
                 null, null, null,
-                null, null, false, null, null,
+                null, null, null, false, null, null,
                 0, 0);
 
         // Sleep until timeout should have triggered

@@ -31,11 +31,13 @@ import android.app.KeyguardManager;
 import android.app.NotificationManager;
 import android.app.StatsManager;
 import android.app.StatusBarManager;
+import android.app.ThemeManager;
 import android.app.UiModeManager;
 import android.app.WallpaperManager;
 import android.app.admin.DevicePolicyManager;
 import android.app.ambientcontext.AmbientContextManager;
 import android.app.job.JobScheduler;
+import android.app.people.IPeopleManager;
 import android.app.role.RoleManager;
 import android.app.smartspace.SmartspaceManager;
 import android.app.supervision.SupervisionManager;
@@ -70,6 +72,7 @@ import android.hardware.face.FaceManager;
 import android.hardware.fingerprint.FingerprintManager;
 import android.hardware.input.InputManager;
 import android.hardware.location.ContextHubManager;
+import android.hardware.usb.IUsbManager;
 import android.location.LocationManager;
 import android.media.AudioManager;
 import android.media.IAudioService;
@@ -96,12 +99,14 @@ import android.safetycenter.SafetyCenterManager;
 import android.security.authenticationpolicy.AuthenticationPolicyManager;
 import android.service.dreams.DreamService;
 import android.service.dreams.IDreamManager;
+import android.service.personalcontext.PersonalContextManager;
 import android.service.vr.IVrManager;
 import android.telecom.TelecomManager;
 import android.telephony.CarrierConfigManager;
 import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 import android.telephony.satellite.SatelliteManager;
+import android.uilatencystats.UiLatencyStatsManager;
 import android.view.CrossWindowBlurListeners;
 import android.view.IWindowManager;
 import android.view.LayoutInflater;
@@ -113,6 +118,7 @@ import android.view.accessibility.CaptioningManager;
 import android.view.autofill.AutofillManager;
 import android.view.inputmethod.InputMethodManager;
 import android.view.textclassifier.TextClassificationManager;
+import android.window.TaskSnapshotManager;
 
 import androidx.asynclayoutinflater.view.AsyncLayoutInflater;
 import androidx.core.app.NotificationManagerCompat;
@@ -310,6 +316,12 @@ public class FrameworkServicesModule {
 
     @Provides
     @Singleton
+    static TaskSnapshotManager provideTaskSnapshotManager() {
+        return TaskSnapshotManager.getInstance();
+    }
+
+    @Provides
+    @Singleton
     static IAudioService provideIAudioService() {
         return IAudioService.Stub.asInterface(ServiceManager.getService(Context.AUDIO_SERVICE));
     }
@@ -437,6 +449,13 @@ public class FrameworkServicesModule {
     @Singleton
     static KeyguardManager provideKeyguardManager(Context context) {
         return context.getSystemService(KeyguardManager.class);
+    }
+
+    @Provides
+    @Singleton
+    @Nullable
+    static ThemeManager provideThemeManager(Context context) {
+        return context.getSystemService(ThemeManager.class);
     }
 
     @Provides
@@ -569,6 +588,18 @@ public class FrameworkServicesModule {
     @Singleton
     static UiModeManager provideUiModeManager(Context context) {
         return context.getSystemService(UiModeManager.class);
+    }
+
+    @Provides
+    @Singleton
+    static UserScopedService<UiModeManager> provideUserScopedUiModeManager(Context context) {
+        return new UserScopedServiceImpl<>(context, UiModeManager.class);
+    }
+
+    @Provides
+    @Singleton
+    static Optional<UiLatencyStatsManager> provideUiLatencyStatsManager(Context context) {
+        return Optional.ofNullable(context.getSystemService(UiLatencyStatsManager.class));
     }
 
     /** */
@@ -839,5 +870,26 @@ public class FrameworkServicesModule {
     @Nullable
     static AutofillManager provideAutofillManager(Context context) {
         return context.getSystemService(AutofillManager.class);
+    }
+
+    @Provides
+    @Singleton
+    @Nullable
+    static IUsbManager provideIUsbManager() {
+        return IUsbManager.Stub.asInterface(ServiceManager.getService(Context.USB_SERVICE));
+    }
+
+    @Provides
+    @Singleton
+    @Nullable
+    static IPeopleManager provideIPeopleManager() {
+        return IPeopleManager.Stub.asInterface(ServiceManager.getService(Context.PEOPLE_SERVICE));
+    }
+
+    @Provides
+    @Singleton
+    @Nullable
+    static PersonalContextManager providePersonalContextManager(Context context) {
+        return context.getSystemService(PersonalContextManager.class);
     }
 }

@@ -16,9 +16,10 @@
 
 package com.android.wm.shell.scenarios
 
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
+import android.tools.traces.ConditionsFactory
 import android.tools.traces.parsers.WindowManagerStateHelper
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.KeyEvent.KEYCODE_MINUS
 import android.view.KeyEvent.META_META_ON
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
@@ -35,46 +36,60 @@ import org.junit.Rule
 import org.junit.Test
 import platform.test.desktop.SimulatedConnectedDisplayTestRule
 
-
-/**
- * Base scenario test to test if the window moved to next display via keyboard keeps the focus.
- */
+/** Base scenario test to test if the window moved to next display via keyboard keeps the focus. */
 @Ignore("Test Base Class")
-@RequiresFlagsEnabled(
-    Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-    Flags.FLAG_ENABLE_MOVE_TO_NEXT_DISPLAY_SHORTCUT
-)
-@EnableFlags(
-    Flags.FLAG_ENABLE_DISPLAY_FOCUS_IN_SHELL_TRANSITIONS,
-)
+@RequiresFlagsEnabled(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
 abstract class MoveToNextDisplayAndFocus() : TestScenarioBase() {
     private val wmHelper = WindowManagerStateHelper(getInstrumentation())
     private val device = UiDevice.getInstance(getInstrumentation())
 
     private val testAppInMainDisplay = DesktopModeAppHelper(SimpleAppHelper(getInstrumentation()))
-    private val testAppInExternalDisplay =
-            DesktopModeAppHelper(MailAppHelper(getInstrumentation()))
+    private val testAppInExternalDisplay = DesktopModeAppHelper(MailAppHelper(getInstrumentation()))
     private val keyEventHelper = KeyEventHelper(getInstrumentation())
 
     @get:Rule(order = 0) val connectedDisplayRule = SimulatedConnectedDisplayTestRule()
 
     @Before
     fun setup() {
-        connectedDisplayRule.setupTestDisplay()
-        testAppInMainDisplay.launchViaIntent(wmHelper)
+        val displayId = connectedDisplayRule.setupTestDisplay()
+        wmHelper.StateSyncBuilder().withDesktopModeOnDisplay(displayId).waitForAndVerify()
+        testAppInMainDisplay.enterDesktopMode(wmHelper, device)
+        // Launch testAppInExternalDisplay on DEFAULT_DISPLAY initially; it will be moved to the
+        // external display during the test.
+        testAppInExternalDisplay.launchViaIntentOnDisplay(wmHelper, DEFAULT_DISPLAY)
+        wmHelper
+            .StateSyncBuilder()
+            .withAppTransitionIdle()
+            .withTopVisibleApps(testAppInExternalDisplay, testAppInMainDisplay)
+            .waitForAndVerify()
     }
 
     @Test
     open fun moveToNextDisplayAndFocus() {
-        // TODO(b/434576513): Move launchViaIntent to setup()
-        testAppInExternalDisplay.launchViaIntent(wmHelper)
-        testAppInExternalDisplay.moveToNextDisplayViaKeyboard(
-            wmHelper,
-            connectedDisplayRule.addedDisplays.first()
-        )
+        val externalDisplayId = connectedDisplayRule.addedDisplays.first()
+        testAppInExternalDisplay.moveToNextDisplayViaKeyboard(wmHelper, externalDisplayId)
+
+        wmHelper
+            .StateSyncBuilder()
+            .withAppTransitionIdle()
+            .withAppTransitionIdle(externalDisplayId)
+            .add(ConditionsFactory.isWindowVisible(testAppInMainDisplay, DEFAULT_DISPLAY))
+            .add(ConditionsFactory.isWindowVisible(testAppInExternalDisplay, externalDisplayId))
+            .waitForAndVerify()
 
         // Send minimize via keyboard and observe window to check display focus.
         keyEventHelper.press(KEYCODE_MINUS, META_META_ON)
+
+        wmHelper
+            .StateSyncBuilder()
+            .withAppTransitionIdle()
+            .withAppTransitionIdle(externalDisplayId)
+            .add(ConditionsFactory.isWindowVisible(testAppInMainDisplay, DEFAULT_DISPLAY))
+            .add(
+                ConditionsFactory.isWindowVisible(testAppInExternalDisplay, externalDisplayId)
+                    .negate()
+            )
+            .waitForAndVerify()
     }
 
     @After

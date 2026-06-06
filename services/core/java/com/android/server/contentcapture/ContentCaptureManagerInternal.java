@@ -15,6 +15,7 @@
  */
 package com.android.server.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -28,9 +29,8 @@ import android.service.contentcapture.ActivityEvent.ActivityEventType;
 
 /**
  * ContentCapture Manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class ContentCaptureManagerInternal {
 
     /**
@@ -39,6 +39,13 @@ public abstract class ContentCaptureManagerInternal {
      * the given {@code userId}.
      */
     public abstract boolean isContentCaptureServiceForUser(int uid, @UserIdInt int userId);
+
+    /**
+     * Returns the package name of the {@link android.service.contentcapture.ContentCaptureService}
+     * implementation associated with the given {@code userId}, or null if one does not exist.
+     */
+    @Nullable
+    public abstract String getContentCaptureServicePackageNameForUser(@UserIdInt int userId);
 
     /**
      * Notifies the intelligence service of new intent data associated with an activity start event.

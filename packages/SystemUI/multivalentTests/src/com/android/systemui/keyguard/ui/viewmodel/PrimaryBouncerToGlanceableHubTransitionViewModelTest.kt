@@ -20,7 +20,6 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_BLURRED_BACKGROUND
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.keyguard.shared.model.KeyguardState
@@ -40,32 +39,6 @@ class PrimaryBouncerToGlanceableHubTransitionViewModelTest : SysuiTestCase() {
 
     @Test
     @DisableSceneContainer
-    @DisableFlags(FLAG_GLANCEABLE_HUB_BLURRED_BACKGROUND)
-    fun blurBecomesMinValueImmediately() =
-        kosmos.runTest {
-            val values by collectValues(underTest.windowBlurRadius)
-
-            keyguardWindowBlurTestUtil.assertTransitionToBlurRadius(
-                transitionProgress = listOf(0.0f, 0.2f, 0.3f, 0.65f, 0.7f, 1.0f),
-                startValue = blurConfig.maxBlurRadiusPx,
-                endValue = blurConfig.minBlurRadiusPx,
-                actualValuesProvider = { values },
-                transitionFactory = { step, transitionState ->
-                    TransitionStep(
-                        from = KeyguardState.PRIMARY_BOUNCER,
-                        to = KeyguardState.GLANCEABLE_HUB,
-                        value = step,
-                        transitionState = transitionState,
-                        ownerName = "PrimaryBouncerToGlanceableHubTransitionViewModelTest",
-                    )
-                },
-                checkInterpolatedValues = false,
-            )
-        }
-
-    @Test
-    @DisableSceneContainer
-    @EnableFlags(FLAG_GLANCEABLE_HUB_BLURRED_BACKGROUND)
     fun noBlurTransitionWithBlurredGlanceableHub() =
         kosmos.runTest {
             val values by collectValues(underTest.windowBlurRadius)

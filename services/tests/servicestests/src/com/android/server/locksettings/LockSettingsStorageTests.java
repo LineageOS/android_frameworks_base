@@ -222,7 +222,12 @@ public class LockSettingsStorageTests {
                         }
                     } catch (InterruptedException | BrokenBarrierException e) {
                         failure.compareAndSet(null, e);
-                        return;
+                    } catch (Throwable e) {
+                        // On Ravenwood, even when a BG thread throws, the runtime may try to
+                        // recover from it, rather than crashing the whole process.
+                        // We reset the barrier to ensure the other threads wouldn't wait anymore.
+                        barrier.reset();
+                        throw e;
                     }
                 }
             });

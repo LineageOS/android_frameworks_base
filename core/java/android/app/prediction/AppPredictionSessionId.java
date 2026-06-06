@@ -15,6 +15,7 @@
  */
 package android.app.prediction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -25,8 +26,6 @@ import java.util.Objects;
 
 /**
  * The id for an app prediction session. See {@link AppPredictor}.
- *
- * @hide
  */
 @SystemApi
 public final class AppPredictionSessionId implements Parcelable {
@@ -36,9 +35,8 @@ public final class AppPredictionSessionId implements Parcelable {
 
     /**
      * Creates a new id for a prediction session.
-     *
-     * @hide
      */
+    @Hide
     public AppPredictionSessionId(@NonNull final String id, final int userId) {
         mId = id;
         mUserId = userId;
@@ -49,9 +47,7 @@ public final class AppPredictionSessionId implements Parcelable {
         mUserId = p.readInt();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getUserId() {
         return mUserId;
     }

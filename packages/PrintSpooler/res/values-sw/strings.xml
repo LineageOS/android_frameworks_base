@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"Panua kishikio"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Kunja kishikio"</string>
     <string name="print_button" msgid="645164566271246268">"Chapisha"</string>
+    <string name="setup_button" msgid="323390526074568450">"Weka mipangilio"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"Hifadhi kwenye PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Chaguo za kuchapisha zimepanuliwa"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Chaguo za kuchapisha zimekunjwa"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"Samahani, imeshindwa kufanya kazi. Jaribu tena."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Jaribu tena"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Printa hii haipatikani kwa sasa."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Printa hii haiwezi kutumika hadi ukamilishe kuiwekea mipangilio."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Haiwezi kupakia onyesho la kuchungulia"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Inaandaa onyesho ili ukague kwanza..."</string>
 </resources>

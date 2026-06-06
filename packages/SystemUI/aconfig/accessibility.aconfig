@@ -1,7 +1,33 @@
 package: "com.android.systemui"
 container: "system"
 
-# NOTE: Keep alphabetized to help limit merge conflicts from multiple simultaneous editors.
+# go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
+flag {
+    name: "accessibility_key_launch_suw_assistive_options_in_oobe"
+    namespace: "accessibility"
+    description: "Makes accessibility top row key shortcut open the Setup Wizard assistive options activity during OOBE."
+    bug: "510437318"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "bouncer_accessibility_button_for_desktop"
+    namespace: "accessibility"
+    description: "Adds an accessibility button on the bouncer screen for desktop for accessing accessibility services."
+    bug: "446014706"
+}
+
+flag {
+    name: "floating_menu_adjust_cutout_avoidance"
+    namespace: "accessibility"
+    description: "Makes cutout avoidance behave less erratically with larger menus."
+    bug: "491674801"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
 
 flag {
     name: "floating_menu_drag_to_hide"
@@ -11,51 +37,78 @@ flag {
 }
 
 flag {
-    name: "floating_menu_radii_animation"
-    namespace: "accessibility"
-    description: "Animates the floating menu's transition between curved and jagged edges."
-    bug: "281140482"
-}
-
-flag {
-    name: "redesign_magnification_window_size"
-    namespace: "accessibility"
-    description: "Redesigns the window magnification magnifier sizes provided in the settings panel."
-    bug: "288056772"
-}
-
-flag {
-    name: "status_bar_region_sampling"
-    namespace: "accessibility"
-    description: "Uses region sampling in the Status Bar to avoid contrast bugs in the status bar when expanded dark theme is enabled"
-    bug: "379760792"
-}
-
-flag {
-    name: "update_window_magnifier_bottom_boundary_with_mouse"
-    namespace: "accessibility"
-    description:  "Update the window magnification behavior with bottom gesture insets with mouse."
-    bug: "419389153"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "hearing_devices_dialog_related_tools"
-    namespace: "accessibility"
-    description: "Shows the related tools for hearing devices dialog."
-    bug: "341648471"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "floating_menu_hearing_device_status_icon"
     namespace: "accessibility"
     description: "Update hearing device icon in floating menu according to the connection status."
     bug: "357882387"
+}
+
+flag {
+    name: "floating_menu_layout_update"
+    namespace: "accessibility"
+    description: "floating menu updates its position in response to layout updates"
+    bug: "466252014"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "floating_menu_magnification_status_fix"
+    namespace: "accessibility"
+    description: "Fixes magnification status update timing issue when toggled via FAB."
+    bug: "518552366"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "floating_menu_magnification_status_leak_fix"
+    namespace: "accessibility"
+    description: "Symmetrically manages the magnification listener and status checks to fix a memory leak and state timing issue in the floating menu."
+    bug: "515624061"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "floating_menu_more_options"
+    namespace: "accessibility"
+    description: "Adds a 'More Options' button to the accessibility floating menu, which reveals additional actions like Edit, Move, and Remove all."
+    bug: "440413395"
+}
+
+flag {
+    name: "floating_menu_on_headless_user"
+    namespace: "accessibility"
+    description: "adds condition that allows the FAB to display on bouncer for headless system user."
+    bug: "452113149"
+}
+
+flag {
+    name: "hearing_device_control_notification"
+    namespace: "accessibility"
+    description: "Display a notification to show the control of a hearing device when it's connected"
+    bug: "514534852"
+}
+
+flag {
+    name: "launch_accessibility_quick_access_dialog_permission"
+    namespace: "accessibility"
+    description: "Adds a permission to allow applications to launch the accessibility quick access dialog."
+    bug: "446014706"
+}
+
+flag {
+    name: "magnification_fullscreen_border_fix_corners"
+    namespace: "accessibility"
+    description: "Fixes the thin corners observed in Magnification's fullscreen orange border"
+    bug: "503119660"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -69,11 +122,11 @@ flag {
 }
 
 flag {
-    name: "window_magnification_move_with_mouse_on_edge"
+    name: "redesign_magnification_window_size"
     namespace: "accessibility"
-    description: "Allows window magnification to be moved by mouse further on the edge of the screen."
-    bug: "420776720"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Redesigns the window magnification magnifier sizes provided in the settings panel."
+    bug: "288056772"
 }
+
+
+# go/keep-sorted end

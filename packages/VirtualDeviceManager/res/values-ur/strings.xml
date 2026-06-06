@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+  ~ Copyright (C) 2025 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+   -->
+
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_label" msgid="1092971641119916701">"ورچوئل ڈیوائس مینیجر"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"‏‫&lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; کو &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; کے ساتھ اسکرین آٹومیشن استعمال کرنے کی اجازت دیں؟"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"ایپ کے پس منظر میں ہونے پر بھی، <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> آپ کو ٹاسکس مکمل کرنے میں مدد کرنے کے لیے اس ایپ کی اسکرین کے مواد کو دیکھ سکے گی اور اس کے ساتھ تعامل کر سکے گی"</string>
+    <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"صرف اس وقت"</string>
+    <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"اجازت نہ دیں"</string>
+    <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"ہمیشہ اجازت دیں"</string>
+    <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g> کا استعمال کر رہا ہے"</string>
+    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"اگر آپ ابھی <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> کو روکتے ہیں تو یہ <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g> ایپ میں اپنی پیشرفت سے محروم ہو سکتا ہے۔<xliff:g id="EMPTY_LINE">
+
+</xliff:g>آپ <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g> ایپ میں کسی بھی وقت ٹاسک کو دوبارہ شروع کر سکتے ہیں۔"</string>
+    <string name="automated_app_launch_warning_dialog_view_progress" msgid="3911769642556859032">"پیشرفت دیکھیں"</string>
+    <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"ٹاسک روکیں اور ایپ کھولیں"</string>
+    <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"بند کریں"</string>
+    <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"کارروائی درکار ہے"</string>
+    <string name="automated_app_launch_action_needed_description" msgid="1885874380400451340">"آپ کا ٹاسک موقوف ہے، کیونکہ <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> کو آپ سے مزید معلومات درکار ہیں۔"</string>
+    <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"‫<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> کھولیں"</string>
+</resources>

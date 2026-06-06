@@ -100,7 +100,10 @@ class StaleDataclassProcessor: AbstractProcessor() {
         return buildString {
             append(elem.modifiers.joinToString(" ") { it.name.lowercase() })
             append(" ")
-            append(elem.annotationMirrors.joinToString(" ", transform = { annotationToString(it) }))
+            elem.annotationMirrors
+                    // Ignore hide annotations.
+                    .filter { it.annotationType.toString() != "android.annotation.Hide" }
+                    .joinTo(this, " ") { annotationToString(it) }
             append(" ")
             val type = elem.asType()
             if (type is ExecutableType) {

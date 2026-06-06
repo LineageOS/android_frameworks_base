@@ -19,6 +19,7 @@ package android.app.wearable;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -66,40 +67,36 @@ import java.util.function.Consumer;
  * WearableSensingService to use for computing {@link AmbientContextEvent}s. Applications can also
  * optionally provide their own defined data to power the detection of {@link AmbientContextEvent}s.
  * Methods on this class requires the caller to hold and be granted the {@link
- * Manifest.permission.MANAGE_WEARABLE_SENSING_SERVICE}.
+ * Manifest.permission#MANAGE_WEARABLE_SENSING_SERVICE}.
  *
  * <p>The use of "Wearable" here is not the same as the Android Wear platform and should be treated
  * separately.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.WEARABLE_SENSING_SERVICE)
 public class WearableSensingManager {
+
     /**
      * The bundle key for the service status query result, used in {@code
      * RemoteCallback#sendResult}.
-     *
-     * @hide
      */
+    @Hide
     public static final String STATUS_RESPONSE_BUNDLE_KEY =
             "android.app.wearable.WearableSensingStatusBundleKey";
 
     /**
      * The Intent extra key for the data request in the Intent sent to the PendingIntent registered
      * with {@link #registerDataRequestObserver(int, PendingIntent, Executor, Consumer)}.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_WEARABLE_SENSING_DATA_REQUEST =
             "android.app.wearable.extra.WEARABLE_SENSING_DATA_REQUEST";
 
     /**
      * An invalid connection ID returned by the system_server when it encounters an error providing
      * a connection to WearableSensingService.
-     *
-     * @hide
      */
+    @Hide
     public static final int CONNECTION_ID_INVALID = -1;
 
     /** A placeholder connection ID used in an implementation detail. */
@@ -155,7 +152,7 @@ public class WearableSensingManager {
     @FlaggedApi(Flags.FLAG_ENABLE_CONCURRENT_WEARABLE_CONNECTIONS)
     public static final int STATUS_MAX_CONCURRENT_CONNECTIONS_EXCEEDED = 9;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"STATUS_"},
             value = {
@@ -207,9 +204,8 @@ public class WearableSensingManager {
 
     /**
      * Creates a WearableSensingManager.
-     *
-     * @hide
      */
+    @Hide
     public WearableSensingManager(Context context, IWearableSensingManager service) {
         mContext = context;
         mService = service;
@@ -465,6 +461,9 @@ public class WearableSensingManager {
      * WearableSensingService. If the data stream was provided successfully {@link
      * WearableSensingManager#STATUS_SUCCESS} will be provided.
      *
+     * <p>If the WearableSensingService process dies, the system will send a status code of {@link
+     * WearableSensingManager#STATUS_SERVICE_UNAVAILABLE} to the {@code statusConsumer}.
+     *
      * <p>Starting from target SDK level 35, if the WearableSensingService implementation belongs to
      * the same APK as the caller, calling this method will allow WearableSensingService to read
      * from the caller's file directory via {@link Context#openFileInput(String)}. The read will be
@@ -511,7 +510,7 @@ public class WearableSensingManager {
      * @param sharedMemory The unrestricted data blob to provide to the {@link
      *     WearableSensingService}. Use this to provide the sensing models data or other such data
      *     to the trusted process. The sharedMemory must be read only and protected with {@link
-     *     OsConstants.PROT_READ}. Other operations will be removed by the system.
+     *     OsConstants#PROT_READ}. Other operations will be removed by the system.
      * @param executor Executor on which to run the consumer callback
      * @param statusConsumer A consumer that handles the status codes, which is returned right after
      *     the call

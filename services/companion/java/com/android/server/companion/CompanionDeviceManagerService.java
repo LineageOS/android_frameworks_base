@@ -18,6 +18,7 @@
 package com.android.server.companion;
 
 import static android.Manifest.permission.ACCESS_COMPANION_INFO;
+import static android.Manifest.permission.ACCESS_COMPANION_MESSAGE_PCC;
 import static android.Manifest.permission.ASSOCIATE_COMPANION_DEVICES;
 import static android.Manifest.permission.BLUETOOTH_CONNECT;
 import static android.Manifest.permission.DELIVER_COMPANION_MESSAGES;
@@ -34,17 +35,24 @@ import static com.android.internal.util.CollectionUtils.any;
 import static com.android.internal.util.Preconditions.checkState;
 import static com.android.server.companion.association.DisassociationProcessor.REASON_API;
 import static com.android.server.companion.association.DisassociationProcessor.REASON_PKG_DATA_CLEARED;
+import static com.android.server.companion.association.DisassociationProcessor.REASON_REVOKED;
 import static com.android.server.companion.utils.PackageUtils.enforceUsesCompanionDeviceFeature;
 import static com.android.server.companion.utils.PackageUtils.isRestrictedSettingsAllowed;
+import static com.android.server.companion.utils.PermissionsUtils.checkCallerCanUseSystemDataTransports;
+import static com.android.server.companion.utils.PermissionsUtils.enforceCallerCanInteractWithSystemDataSyncFlags;
 import static com.android.server.companion.utils.PermissionsUtils.enforceCallerCanManageAssociationsForPackage;
 import static com.android.server.companion.utils.PermissionsUtils.enforceCallerIsSystemOr;
 import static com.android.server.companion.utils.PermissionsUtils.enforceCallerIsSystemOrCanInteractWithUserId;
+import static com.android.server.companion.utils.PermissionsUtils.enforceMessagePermissions;
+import static com.android.server.companion.utils.PermissionsUtils.enforceValidServiceName;
+import static com.android.server.companion.utils.Utils.generateRandom128BitKey;
 
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.PermissionManuallyEnforced;
 import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
@@ -57,12 +65,18 @@ import android.app.ecm.EnhancedConfirmationManager;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
+import android.companion.ActionRequest;
+import android.companion.ActionResult;
 import android.companion.AssociationInfo;
 import android.companion.AssociationRequest;
 import android.companion.DeviceId;
+import android.companion.DevicePresenceEvent;
+import android.companion.Flags;
 import android.companion.IAssociationRequestCallback;
 import android.companion.ICompanionDeviceManager;
+import android.companion.IOnActionResultListener;
 import android.companion.IOnAssociationsChangedListener;
+import android.companion.IOnDevicePresenceEventListener;
 import android.companion.IOnMessageReceivedListener;
 import android.companion.IOnTransportEventListener;
 import android.companion.IOnTransportsChangedListener;
@@ -75,14 +89,17 @@ import android.content.Intent;
 import android.content.pm.PackageManagerInternal;
 import android.net.MacAddress;
 import android.os.Binder;
+import android.os.Build;
+import android.os.Bundle;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
+import android.os.PersistableBundle;
 import android.os.PowerExemptionManager;
 import android.os.PowerManagerInternal;
 import android.os.RemoteException;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
-import android.permission.flags.Flags;
 import android.util.ExceptionUtils;
 import android.util.Slog;
 
@@ -93,26 +110,38 @@ import com.android.internal.util.DumpUtils;
 import com.android.server.FgThread;
 import com.android.server.LocalServices;
 import com.android.server.SystemService;
+import com.android.server.companion.actionrequest.ActionRequestProcessor;
 import com.android.server.companion.association.AssociationDiskStore;
 import com.android.server.companion.association.AssociationRequestsProcessor;
 import com.android.server.companion.association.AssociationStore;
 import com.android.server.companion.association.DisassociationProcessor;
 import com.android.server.companion.association.InactiveAssociationsRemovalService;
+import com.android.server.companion.datasync.DataSyncProcessor;
+import com.android.server.companion.datasync.LocalMetadataStore;
 import com.android.server.companion.datatransfer.SystemDataTransferProcessor;
 import com.android.server.companion.datatransfer.SystemDataTransferRequestStore;
 import com.android.server.companion.datatransfer.contextsync.CrossDeviceCall;
 import com.android.server.companion.datatransfer.contextsync.CrossDeviceSyncController;
 import com.android.server.companion.datatransfer.contextsync.CrossDeviceSyncControllerCallback;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncService;
+import com.android.server.companion.datatransfer.crossdevicesync.services.CrossDeviceSyncServiceImpl;
 import com.android.server.companion.devicepresence.CompanionAppBinder;
 import com.android.server.companion.devicepresence.DevicePresenceProcessor;
 import com.android.server.companion.devicepresence.ObservableUuid;
 import com.android.server.companion.devicepresence.ObservableUuidStore;
+import com.android.server.companion.devicetrust.BluetoothPasskeyProvider;
+import com.android.server.companion.devicetrust.RandomKeyProvider;
+import com.android.server.companion.devicetrust.TrustedDeviceProcessor;
+import com.android.server.companion.devicetrust.TrustedDeviceStore;
+import com.android.server.companion.powerexemption.CompanionExemptionProcessor;
+import com.android.server.companion.powerexemption.CompanionExemptionStore;
 import com.android.server.companion.transport.CompanionTransportManager;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -127,6 +156,7 @@ public class CompanionDeviceManagerService extends SystemService {
     private final AssociationStore mAssociationStore;
     private final SystemDataTransferRequestStore mSystemDataTransferRequestStore;
     private final ObservableUuidStore mObservableUuidStore;
+    private final TrustedDeviceStore mTrustedDeviceStore;
 
     private final CompanionExemptionProcessor mCompanionExemptionProcessor;
     private final AssociationRequestsProcessor mAssociationRequestsProcessor;
@@ -137,7 +167,12 @@ public class CompanionDeviceManagerService extends SystemService {
     private final CompanionTransportManager mTransportManager;
     private final DisassociationProcessor mDisassociationProcessor;
     private final CrossDeviceSyncController mCrossDeviceSyncController;
-
+    private final LocalMetadataStore mLocalMetadataStore;
+    private final DataSyncProcessor mDataSyncProcessor;
+    private final TrustedDeviceProcessor mTrustedDeviceProcessor;
+    private final ActionRequestProcessor mActionRequestProcessor;
+    private final CompanionExemptionStore mCompanionExemptionStore;
+    private final CrossDeviceSyncService mCrossDeviceSyncService;
     private final Object mPackageLock = new Object();
 
     public CompanionDeviceManagerService(Context context) {
@@ -163,6 +198,9 @@ public class CompanionDeviceManagerService extends SystemService {
         mAssociationStore = new AssociationStore(context, userManager, associationDiskStore);
         mSystemDataTransferRequestStore = new SystemDataTransferRequestStore();
         mObservableUuidStore = new ObservableUuidStore();
+        mLocalMetadataStore = new LocalMetadataStore();
+        mTrustedDeviceStore = new TrustedDeviceStore();
+        mCompanionExemptionStore = new CompanionExemptionStore();
 
         // Init processors
         mAssociationRequestsProcessor = new AssociationRequestsProcessor(context,
@@ -175,7 +213,7 @@ public class CompanionDeviceManagerService extends SystemService {
 
         mCompanionExemptionProcessor = new CompanionExemptionProcessor(context,
                 powerExemptionManager, appOpsManager, packageManagerInternal, atmInternal,
-                amInternal, mAssociationStore);
+                amInternal, mAssociationStore, mCompanionExemptionStore);
 
         mDevicePresenceProcessor = new DevicePresenceProcessor(context,
                 mCompanionAppBinder, userManager, mAssociationStore, mObservableUuidStore,
@@ -183,17 +221,30 @@ public class CompanionDeviceManagerService extends SystemService {
 
         mTransportManager = new CompanionTransportManager(context, mAssociationStore);
 
+        mActionRequestProcessor = new ActionRequestProcessor(mAssociationStore,
+                mDevicePresenceProcessor, mCompanionAppBinder);
+
         mDisassociationProcessor = new DisassociationProcessor(context, activityManager,
                 mAssociationStore, packageManagerInternal, mDevicePresenceProcessor,
                 mCompanionAppBinder, mSystemDataTransferRequestStore, mTransportManager,
-                notificationManager);
+                mTrustedDeviceStore, notificationManager);
 
         mSystemDataTransferProcessor = new SystemDataTransferProcessor(this,
                 packageManagerInternal, mAssociationStore,
                 mSystemDataTransferRequestStore, mTransportManager);
 
+        mDataSyncProcessor = new DataSyncProcessor(mAssociationStore, mLocalMetadataStore,
+                mTransportManager);
+
+        mTrustedDeviceProcessor = new TrustedDeviceProcessor(context, mAssociationStore,
+                mTrustedDeviceStore, mTransportManager);
+        mTrustedDeviceProcessor.addPskProvider(
+                new BluetoothPasskeyProvider(context, mAssociationStore));
+
         // TODO(b/279663946): move context sync to a dedicated system service
         mCrossDeviceSyncController = new CrossDeviceSyncController(getContext(), mTransportManager);
+
+        mCrossDeviceSyncService = new CrossDeviceSyncServiceImpl(getContext());
     }
 
     @Override
@@ -201,8 +252,13 @@ public class CompanionDeviceManagerService extends SystemService {
         // Init association stores
         mAssociationStore.refreshCache();
 
+        // Remove any revoked associations after reboot.
+        for (AssociationInfo ai : mAssociationStore.getRevokedAssociations()) {
+            mDisassociationProcessor.disassociate(ai.getId(), REASON_REVOKED);
+        }
+
         // Init UUID store
-        mObservableUuidStore.getObservableUuidsForUser(getContext().getUserId());
+        mObservableUuidStore.readObservableUuids(getContext().getUserId());
 
         // Publish "binder" service.
         final CompanionDeviceManagerImpl impl = new CompanionDeviceManagerImpl();
@@ -225,6 +281,10 @@ public class CompanionDeviceManagerService extends SystemService {
             // Run the Inactive Association Removal job service daily.
             InactiveAssociationsRemovalService.schedule(getContext());
             mCrossDeviceSyncController.onBootCompleted();
+            if (Flags.startCdmSyncService()) {
+                mCrossDeviceSyncService.onCreate();
+                LocalServices.addService(CrossDeviceSyncService.class, mCrossDeviceSyncService);
+            }
         }
     }
 
@@ -243,12 +303,16 @@ public class CompanionDeviceManagerService extends SystemService {
     @Override
     public void onUserUnlocked(@NonNull TargetUser user) {
         Slog.i(TAG, "onUserUnlocked() user=" + user);
+        final int userId = user.getUserIdentifier();
+
         // Notify and bind the app after the phone is unlocked.
-        mDevicePresenceProcessor.sendDevicePresenceEventOnUnlocked(user.getUserIdentifier());
+        mDevicePresenceProcessor.sendDevicePresenceEventOnUnlocked(userId);
 
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        executor.execute(() -> mCompanionExemptionProcessor.updateAutoRevokeExemptions(
-                user.getUserIdentifier()));
+        executor.execute(() -> {
+            mTrustedDeviceProcessor.loadKeysForUser(userId);
+            mCompanionExemptionProcessor.updateAutoRevokeExemptions(userId);
+        });
     }
 
     private void onPackageRemoveOrDataClearedInternal(
@@ -267,18 +331,20 @@ public class CompanionDeviceManagerService extends SystemService {
 
         // Clear observable UUIDs for the package.
         final List<ObservableUuid> uuidsTobeObserved =
-                mObservableUuidStore.getObservableUuidsForPackage(userId, packageName);
+                mObservableUuidStore.readObservableUuidsForPackage(userId, packageName);
         for (ObservableUuid uuid : uuidsTobeObserved) {
-            mObservableUuidStore.removeObservableUuid(userId, uuid.getUuid(), packageName);
+            mObservableUuidStore.removeObservableUuid(userId, uuid.uuid(), packageName);
         }
+        mCompanionExemptionProcessor.removePackage(userId, packageName);
     }
 
     private void onPackageModifiedInternal(@UserIdInt int userId, @NonNull String packageName) {
         final List<AssociationInfo> associations =
                 mAssociationStore.getAssociationsByPackage(userId, packageName);
-        if (!associations.isEmpty()) {
+
+       if (!associations.isEmpty()) {
             mCompanionExemptionProcessor.exemptPackage(userId, packageName, false);
-        }
+       }
     }
 
     private void onPackageAddedInternal(@UserIdInt int userId, @NonNull String packageName) {
@@ -304,9 +370,11 @@ public class CompanionDeviceManagerService extends SystemService {
         @Override
         public void associate(AssociationRequest request, IAssociationRequestCallback callback,
                 String packageName, int userId) throws RemoteException {
-            Slog.i(TAG, "associate() "
-                    + "request=" + request + ", "
-                    + "package=u" + userId + "/" + packageName);
+            if (Build.isDebuggable()) {
+                Slog.d(TAG, "associate() "
+                        + "request=" + request + ", "
+                        + "package=u" + userId + "/" + packageName);
+            }
             enforceCallerCanManageAssociationsForPackage(getContext(), userId, packageName,
                     "create associations");
 
@@ -316,7 +384,8 @@ public class CompanionDeviceManagerService extends SystemService {
                         /* macAddress= */ null, request.getDisplayName(),
                         request.getDeviceProfile(), /* associatedDevice= */ null,
                         request.isSelfManaged(), callback, /* resultReceiver= */ null,
-                        request.getDeviceIcon(), /* skipRoleGrant= */ true);
+                        request.getDeviceIcon(), /* skipRoleGrant= */ true,
+                        request.getExtraPermissions(), request.isRemoteAiAgentSupported());
             } else {
                 mAssociationRequestsProcessor.processNewAssociationRequest(
                         request, packageName, userId, callback);
@@ -353,6 +422,17 @@ public class CompanionDeviceManagerService extends SystemService {
                 return mAssociationStore.getActiveAssociations();
             }
             return mAssociationStore.getActiveAssociationsByUser(userId);
+        }
+
+        @Override
+        @EnforcePermission(ACCESS_COMPANION_MESSAGE_PCC)
+        public List<AssociationInfo> getTrustedAssociationsForUser(int userId)
+                throws RemoteException {
+            getTrustedAssociationsForUser_enforcePermission();
+
+            enforceCallerIsSystemOrCanInteractWithUserId(getContext(), userId);
+
+            return mAssociationStore.getTrustedAssociations(userId);
         }
 
         @Override
@@ -395,26 +475,34 @@ public class CompanionDeviceManagerService extends SystemService {
 
         @Override
         @EnforcePermission(USE_COMPANION_TRANSPORTS)
+        public List<AssociationInfo> getAllAssociationsWithTransports() {
+            getAllAssociationsWithTransports_enforcePermission();
+
+            return mTransportManager.getAssociationsWithTransport();
+        }
+
+        @Override
+        @PermissionManuallyEnforced
         public void sendMessage(int messageType, byte[] data, int[] associationIds) {
-            sendMessage_enforcePermission();
+            enforceMessagePermissions(getContext(), messageType);
 
             mTransportManager.sendMessage(messageType, data, associationIds);
         }
 
         @Override
-        @EnforcePermission(USE_COMPANION_TRANSPORTS)
+        @PermissionManuallyEnforced
         public void addOnMessageReceivedListener(int messageType,
                 IOnMessageReceivedListener listener) {
-            addOnMessageReceivedListener_enforcePermission();
+            enforceMessagePermissions(getContext(), messageType);
 
             mTransportManager.addListener(messageType, listener);
         }
 
         @Override
-        @EnforcePermission(USE_COMPANION_TRANSPORTS)
+        @PermissionManuallyEnforced
         public void removeOnMessageReceivedListener(int messageType,
                 IOnMessageReceivedListener listener) {
-            removeOnMessageReceivedListener_enforcePermission();
+            enforceMessagePermissions(getContext(), messageType);
 
             mTransportManager.removeListener(messageType, listener);
         }
@@ -431,7 +519,7 @@ public class CompanionDeviceManagerService extends SystemService {
         @Override
         @EnforcePermission(USE_COMPANION_TRANSPORTS)
         public void removeOnTransportEventListener(int associationId,
-                                                IOnTransportEventListener listener) {
+                IOnTransportEventListener listener) {
             removeOnTransportEventListener_enforcePermission();
 
             mTransportManager.removeListener(associationId, listener);
@@ -471,7 +559,7 @@ public class CompanionDeviceManagerService extends SystemService {
                 if (!isRestrictedSettingsAllowed(getContext(), callingPackage, callingUid)) {
                     Slog.e(TAG, "Side loaded app must enable restricted "
                             + "setting before request the notification access");
-                    if (Flags.enhancedConfirmationModeApisEnabled()) {
+                    if (android.permission.flags.Flags.enhancedConfirmationModeApisEnabled()) {
                         intent = getContext()
                                 .getSystemService(EnhancedConfirmationManager.class)
                                 .createRestrictedSettingDialogIntent(callingPackage,
@@ -613,7 +701,7 @@ public class CompanionDeviceManagerService extends SystemService {
         @Override
         @EnforcePermission(DELIVER_COMPANION_MESSAGES)
         public void attachSystemDataTransport(String packageName, int userId, int associationId,
-                                              ParcelFileDescriptor fd) {
+                ParcelFileDescriptor fd) {
             attachSystemDataTransport_enforcePermission();
 
             mTransportManager.attachSystemDataTransport(associationId, fd);
@@ -633,39 +721,49 @@ public class CompanionDeviceManagerService extends SystemService {
             overrideTransportType_enforcePermission();
 
             mTransportManager.overrideTransportType(typeOverride);
+
+            // When using raw channel, enable a random key provider for testing
+            if (typeOverride == 1) {
+                mTrustedDeviceProcessor.addPskProvider(new RandomKeyProvider());
+            } else {
+                mTrustedDeviceProcessor.removePskProvider(RandomKeyProvider.NAME);
+            }
         }
 
         @Override
+        @PermissionManuallyEnforced()
         public void enableSystemDataSync(int associationId, int flags) {
-            mAssociationRequestsProcessor.enableSystemDataSync(associationId, flags);
+            enforceCallerCanInteractWithSystemDataSyncFlags(getContext(), flags);
+
+            mDataSyncProcessor.enableSystemDataSync(associationId, flags);
         }
 
         @Override
+        @PermissionManuallyEnforced()
         public void disableSystemDataSync(int associationId, int flags) {
-            mAssociationRequestsProcessor.disableSystemDataSync(associationId, flags);
+            enforceCallerCanInteractWithSystemDataSyncFlags(getContext(), flags);
+
+            mDataSyncProcessor.disableSystemDataSync(associationId, flags);
         }
 
         @Override
         public void enablePermissionsSync(int associationId) {
-            if (UserHandle.getAppId(Binder.getCallingUid()) != SYSTEM_UID) {
-                throw new SecurityException("Caller must be system UID");
-            }
+            enforceCallerIsSystem();
+
             mSystemDataTransferProcessor.enablePermissionsSync(associationId);
         }
 
         @Override
         public void disablePermissionsSync(int associationId) {
-            if (UserHandle.getAppId(Binder.getCallingUid()) != SYSTEM_UID) {
-                throw new SecurityException("Caller must be system UID");
-            }
+            enforceCallerIsSystem();
+
             mSystemDataTransferProcessor.disablePermissionsSync(associationId);
         }
 
         @Override
         public PermissionSyncRequest getPermissionSyncRequest(int associationId) {
-            if (UserHandle.getAppId(Binder.getCallingUid()) != SYSTEM_UID) {
-                throw new SecurityException("Caller must be system UID");
-            }
+            enforceCallerIsSystem();
+
             return mSystemDataTransferProcessor.getPermissionSyncRequest(associationId);
         }
 
@@ -683,6 +781,39 @@ public class CompanionDeviceManagerService extends SystemService {
             notifySelfManagedDeviceDisappeared_enforcePermission();
 
             mDevicePresenceProcessor.notifySelfManagedDevicePresenceEvent(associationId, false);
+        }
+
+        @Override
+        @EnforcePermission(anyOf = { USE_COMPANION_TRANSPORTS, ACCESS_COMPANION_MESSAGE_PCC})
+        public void requestAction(@NonNull ActionRequest request, @NonNull String serviceName,
+                @NonNull String callingPackageName, int[] associationIds) {
+            requestAction_enforcePermission();
+
+            // If caller doesn't have the blanket permissions to use transports,
+            // enforce that the caller can manage every association.
+            if (!checkCallerCanUseSystemDataTransports(getContext())) {
+                enforceValidServiceName(serviceName, callingPackageName);
+                for (int associationId : associationIds) {
+                    mAssociationStore.getAssociationWithCallerChecks(associationId);
+                }
+            }
+
+            android.os.Trace.asyncTraceForTrackBegin(
+                    Trace.TRACE_TAG_SYSTEM_SERVER,
+                    "CompanionDeviceManager",
+                    "requestAction",
+                    request.hashCode()
+            );
+
+            mActionRequestProcessor.requestAction(request, serviceName, associationIds);
+        }
+
+        @Override
+        @EnforcePermission(USE_COMPANION_TRANSPORTS)
+        public void setRequestActionAllowList(List<String> allowList) {
+            setRequestActionAllowList_enforcePermission();
+
+            mActionRequestProcessor.setRequestActionAllowList(allowList);
         }
 
         @Override
@@ -704,7 +835,7 @@ public class CompanionDeviceManagerService extends SystemService {
 
             final MacAddress macAddressObj = MacAddress.fromString(macAddress);
             mAssociationRequestsProcessor.createAssociation(userId, packageName, macAddressObj,
-                    null, null, null, false, null, null, null, false);
+                    null, null, null, false, null, null, null, false, new HashSet<>(), false);
         }
 
         private void checkCanCallNotificationApi(String callingPackage, int userId) {
@@ -734,6 +865,12 @@ public class CompanionDeviceManagerService extends SystemService {
             }
         }
 
+        private void enforceCallerIsSystem() {
+            if (UserHandle.getAppId(Binder.getCallingUid()) != SYSTEM_UID) {
+                throw new SecurityException("Caller must be system UID");
+            }
+        }
+
         @Override
         public boolean canPairWithoutPrompt(String packageName, String macAddress, int userId) {
             final AssociationInfo association =
@@ -748,7 +885,21 @@ public class CompanionDeviceManagerService extends SystemService {
 
         @Override
         public DeviceId setDeviceId(int associationId, DeviceId deviceId) {
-            return mAssociationRequestsProcessor.setDeviceId(associationId, deviceId);
+            Slog.i(TAG, "Setting DeviceId=[" + deviceId + "] to id=[" + associationId + "]...");
+
+            DeviceId newDeviceId = deviceId != null
+                    ? new DeviceId.Builder()
+                    .setCustomId(deviceId.getCustomId())
+                    .setMacAddress(deviceId.getMacAddress())
+                    .setKey(generateRandom128BitKey())
+                    .build()
+                    : null;
+            mAssociationStore.updateAssociation(associationId,
+                    a -> (new AssociationInfo.Builder(a))
+                            .setDeviceId(newDeviceId)
+                            .build());
+
+            return newDeviceId;
         }
 
         @Override
@@ -760,29 +911,165 @@ public class CompanionDeviceManagerService extends SystemService {
         }
 
         @Override
+        @EnforcePermission(MANAGE_COMPANION_DEVICES)
+        public void setLocalMetadata(int userId, String key, PersistableBundle value) {
+            setLocalMetadata_enforcePermission();
+
+            mDataSyncProcessor.setLocalMetadata(userId, key, value);
+        }
+
+        @Override
+        @EnforcePermission(MANAGE_COMPANION_DEVICES)
+        public PersistableBundle getLocalMetadata(int userId) {
+            getLocalMetadata_enforcePermission();
+
+            return mDataSyncProcessor.getLocalMetadata(userId);
+        }
+
+        @Override
         public byte[] getBackupPayload(int userId) {
-            if (UserHandle.getAppId(Binder.getCallingUid()) != SYSTEM_UID) {
-                throw new SecurityException("Caller must be system");
-            }
+            enforceCallerIsSystem();
+
             return mBackupRestoreProcessor.getBackupPayload(userId);
         }
 
         @Override
+        @EnforcePermission(REQUEST_COMPANION_SELF_MANAGED)
+        public void notifyDevicePresence(int associationId, @NonNull DevicePresenceEvent event) {
+            notifyDevicePresence_enforcePermission();
+
+            android.os.Trace.asyncTraceForTrackBegin(
+                    Trace.TRACE_TAG_SYSTEM_SERVER,
+                    "CompanionDeviceManager",
+                    "notifyDevicePresence",
+                    event.hashCode()
+            );
+
+            mDevicePresenceProcessor.processSelfManagedDevicePresenceEvent(associationId, event);
+        }
+
+        @Override
+        @EnforcePermission(MANAGE_COMPANION_DEVICES)
+        public boolean isDevicePresent(int associationId) {
+            isDevicePresent_enforcePermission();
+
+            mAssociationStore.getAssociationWithCallerChecks(associationId);
+            return mDevicePresenceProcessor.isDevicePresent(associationId);
+        }
+
+        @Override
+        public byte[] encryptPayload(@NonNull byte[] payload, @NonNull DeviceId device) {
+            // TODO: Return the original payload for now will update the logic once CDM trust flow
+            // is ready.
+            enforceCallerIsSystem();
+            return payload;
+        }
+
+        @Override
+        public Bundle decryptPayload(@NonNull byte[] payload) {
+            // TODO: Return the original payload for now will update the logic once CDM trust flow
+            // is ready.
+            enforceCallerIsSystem();
+            Bundle bundle = new Bundle();
+            bundle.putByteArray(android.companion.CompanionDeviceManager.KEY_PAYLOAD, payload);
+            bundle.putParcelable(android.companion.CompanionDeviceManager.KEY_DEVICE_ID, null);
+            return bundle;
+        }
+
+        @Override
+        public void notifyActionResult(int associationId, @NonNull ActionResult result) {
+            android.os.Trace.asyncTraceForTrackBegin(
+                    Trace.TRACE_TAG_SYSTEM_SERVER,
+                    "CompanionDeviceManager",
+                    "notifyActionResult",
+                    result.hashCode()
+            );
+            mActionRequestProcessor.processActionResult(associationId, result);
+        }
+
+        @Override
         public void applyRestoredPayload(byte[] payload, int userId) {
-            if (UserHandle.getAppId(Binder.getCallingUid()) != SYSTEM_UID) {
-                throw new SecurityException("Caller must be system");
-            }
+            enforceCallerIsSystem();
+
             mBackupRestoreProcessor.applyRestoredPayload(payload, userId);
+        }
+
+        @Override
+        @EnforcePermission(USE_COMPANION_TRANSPORTS)
+        public void setOnDevicePresenceEventListener(int[] associationIds, String serviceName,
+                IOnDevicePresenceEventListener listener, int userId) {
+            setOnDevicePresenceEventListener_enforcePermission();
+            enforceCallerIsSystemOrCanInteractWithUserId(getContext(), userId);
+
+            mDevicePresenceProcessor.setOnDevicePresenceEventListener(
+                    associationIds, serviceName, listener);
+        }
+
+        @Override
+        @EnforcePermission(USE_COMPANION_TRANSPORTS)
+        public void removeOnDevicePresenceEventListener(@NonNull String serviceName,
+                int userId) {
+            removeOnDevicePresenceEventListener_enforcePermission();
+            enforceCallerIsSystemOrCanInteractWithUserId(getContext(), userId);
+
+            mDevicePresenceProcessor.removeOnDevicePresenceEventListener(serviceName);
+        }
+
+        @Override
+        @EnforcePermission(anyOf = { USE_COMPANION_TRANSPORTS, ACCESS_COMPANION_MESSAGE_PCC })
+        public void setOnActionResultListener(@NonNull int[] associationIds,
+                @NonNull String serviceName, @NonNull String callingPackageName,
+                IOnActionResultListener listener) {
+            setOnActionResultListener_enforcePermission();
+
+            // If caller doesn't have the blanket permissions to use transports,
+            // enforce that the caller can manage every association.
+            if (!checkCallerCanUseSystemDataTransports(getContext())) {
+                enforceValidServiceName(serviceName, callingPackageName);
+                for (int associationId : associationIds) {
+                    mAssociationStore.getAssociationWithCallerChecks(associationId);
+                }
+            }
+
+            mActionRequestProcessor.setOnActionResultListener(
+                    associationIds, serviceName, listener);
+        }
+
+        @Override
+        @EnforcePermission(anyOf = { USE_COMPANION_TRANSPORTS, ACCESS_COMPANION_MESSAGE_PCC })
+        public void clearOnActionResultListener(@NonNull String serviceName,
+                @NonNull String callingPackageName) {
+            clearOnActionResultListener_enforcePermission();
+
+            // If caller doesn't have the blanket permissions to use transports,
+            // enforce that the caller can use the serviceName.
+            if (!checkCallerCanUseSystemDataTransports(getContext())) {
+                enforceValidServiceName(serviceName, callingPackageName);
+            }
+
+            mActionRequestProcessor.clearOnActionResultListener(serviceName);
+        }
+
+        @Override
+        @PermissionManuallyEnforced
+        public boolean isSystemDataTransportAttached(int associationId) {
+            mAssociationStore.getAssociationWithCallerChecks(associationId);
+            return mTransportManager.getTransport(associationId) != null;
         }
 
         @Override
         public int handleShellCommand(@NonNull ParcelFileDescriptor in,
                 @NonNull ParcelFileDescriptor out, @NonNull ParcelFileDescriptor err,
                 @NonNull String[] args) {
+            if (Flags.startCdmSyncService()
+                   && args.length > 0 && args[0].equals("crossdevicesync")) {
+                return mCrossDeviceSyncService.handleShellCommand(this, in.getFileDescriptor(),
+                        out.getFileDescriptor(), err.getFileDescriptor(), args);
+            }
             return new CompanionDeviceShellCommand(CompanionDeviceManagerService.this,
                     mAssociationStore, mDevicePresenceProcessor, mTransportManager,
                     mSystemDataTransferProcessor, mAssociationRequestsProcessor,
-                    mBackupRestoreProcessor, mDisassociationProcessor)
+                    mBackupRestoreProcessor, mDisassociationProcessor, mDataSyncProcessor)
                     .exec(this, in.getFileDescriptor(), out.getFileDescriptor(),
                             err.getFileDescriptor(), args);
         }
@@ -799,6 +1086,9 @@ public class CompanionDeviceManagerService extends SystemService {
             mCompanionAppBinder.dump(out);
             mTransportManager.dump(out);
             mSystemDataTransferRequestStore.dump(out);
+            if (Flags.startCdmSyncService()) {
+                mCrossDeviceSyncService.dump(fd, out, args);
+            }
         }
     }
 

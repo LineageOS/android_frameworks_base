@@ -17,85 +17,125 @@
 package com.android.systemui.keyguard.ui.viewmodel
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.deviceentry.domain.interactor.DeviceEntryBypassInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardClockInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.ClockSize
-import com.android.systemui.keyguard.ui.composable.layout.UnfoldTranslations
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.keyguard.shared.model.ClockSizeSetting
+import com.android.systemui.keyguard.shared.model.KeyguardState
+import com.android.systemui.keyguard.ui.composable.elements.UnfoldTranslations
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
+import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.unfold.domain.interactor.UnfoldTransitionInteractor
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.map
 
 class LockscreenUpperRegionViewModel
 @AssistedInject
 constructor(
-    private val clockInteractor: KeyguardClockInteractor,
+    clockInteractor: KeyguardClockInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
+    keyguardInteractor: KeyguardInteractor,
     private val unfoldTransitionInteractor: UnfoldTransitionInteractor,
-    private val deviceEntryBypassInteractor: DeviceEntryBypassInteractor,
+    headsUpNotificationInteractor: HeadsUpNotificationInteractor,
     private val keyguardMediaViewModelFactory: KeyguardMediaViewModel.Factory,
-    private val activeNotificationsInteractor: ActiveNotificationsInteractor,
-) : ExclusiveActivatable() {
+    activeNotificationsInteractor: ActiveNotificationsInteractor,
+    transitionInteractor: KeyguardTransitionInteractor,
+) : HydratedActivatable() {
+    data class Decision<T>(val choice: T, val reason: String)
 
-    private val hydrator = Hydrator("LockscreenUpperRegionViewModel.hydrator")
-    private val keyguardMediaViewModel: KeyguardMediaViewModel by lazy {
-        keyguardMediaViewModelFactory.create()
-    }
-
-    val isMediaVisible: Boolean
-        get() = keyguardMediaViewModel.isMediaVisible
-
-    val isNotificationsVisible: Boolean by
-        hydrator.hydratedStateOf(
-            traceName = "isNotificationsVisible",
-            source = activeNotificationsInteractor.areAnyNotificationsPresent,
-            initialValue = activeNotificationsInteractor.areAnyNotificationsPresentValue,
+    val isNotificationStackActive: Boolean by
+        activeNotificationsInteractor.areAnyNotificationsPresent.hydratedStateOf(
+            initialValue = activeNotificationsInteractor.areAnyNotificationsPresentValue
         )
 
     val unfoldTranslations: UnfoldTranslations =
         object : UnfoldTranslations {
             override val start: Float by
-                hydrator.hydratedStateOf(
-                    traceName = "unfoldTranslations.start",
-                    initialValue = 0f,
-                    source = unfoldTransitionInteractor.unfoldTranslationX(isOnStartSide = true),
-                )
+                unfoldTransitionInteractor
+                    .unfoldTranslationX(isOnStartSide = true)
+                    .hydratedStateOf(traceName = "unfoldTranslations.start", initialValue = 0f)
 
             override val end: Float by
-                hydrator.hydratedStateOf(
-                    traceName = "unfoldTranslations.end",
-                    initialValue = 0f,
-                    source = unfoldTransitionInteractor.unfoldTranslationX(isOnStartSide = false),
-                )
+                unfoldTransitionInteractor
+                    .unfoldTranslationX(isOnStartSide = false)
+                    .hydratedStateOf(traceName = "unfoldTranslations.end", initialValue = 0f)
         }
 
-    val shadeMode: ShadeMode by
-        hydrator.hydratedStateOf(
-            traceName = "shadeMode",
-            source = shadeModeInteractor.shadeMode,
-            initialValue = shadeModeInteractor.shadeMode.value,
-        )
+    val shadeMode: ShadeMode
+        get() = shadeModeInteractor.shadeMode
 
-    val clockSize: ClockSize by
-        hydrator.hydratedStateOf(
-            traceName = "clockSize",
-            source = clockInteractor.clockSize,
-            initialValue = clockInteractor.clockSize.value,
-        )
+    val narrowLayout: Boolean
+        get() = shadeModeInteractor.isFullWidthShade
 
-    override suspend fun onActivated(): Nothing {
-        coroutineScope {
-            launch { hydrator.activate() }
-            launch { keyguardMediaViewModel.activate() }
-            awaitCancellation()
+    val notificationsHorizontalAlignment: Alignment.Horizontal
+        get() = shadeModeInteractor.notificationStackHorizontalAlignment
+
+    val shouldSkipTransition: Boolean by
+        transitionInteractor.transitionState
+            .map { state ->
+                state.transitionState.isTransitioning() &&
+                    (state.from == KeyguardState.OFF || state.from == KeyguardState.DOZING)
+            }
+            .hydratedStateOf(initialValue = false)
+
+    private val keyguardMediaViewModel: KeyguardMediaViewModel by lazy {
+        keyguardMediaViewModelFactory.create()
+    }
+
+    private val forcedClockSize: ClockSize? by
+        clockInteractor.forcedClockSize.hydratedStateOf(initialValue = null)
+
+    private val clockSizeSetting: ClockSizeSetting by
+        clockInteractor.selectedClockSize.hydratedStateOf()
+
+    val clockSize: Decision<ClockSize>
+        get() {
+            return forcedClockSize?.let { Decision(it, "forcedClockSize") }
+                ?: when (clockSizeSetting) {
+                    ClockSizeSetting.SMALL -> Decision(ClockSize.SMALL, "clockSizeSetting == SMALL")
+                    ClockSizeSetting.DYNAMIC -> {
+                        when {
+                            narrowLayout && isNotificationStackActive ->
+                                Decision(ClockSize.SMALL, "isNotificationStackActive")
+                            keyguardMediaViewModel.isMediaVisible ->
+                                Decision(ClockSize.SMALL, "isMediaVisible")
+                            else -> Decision(ClockSize.LARGE, "Default Case")
+                        }
+                    }
+                }
         }
+
+    private val isDozing: Boolean by keyguardInteractor.isDozing.hydratedStateOf()
+
+    private val isHeadsUpNotificationActive: Boolean by
+        headsUpNotificationInteractor.isHeadsUpOrAnimatingAway.hydratedStateOf(initialValue = false)
+
+    private val isPromotedNotificationActive: Boolean by
+        clockInteractor.isAodPromotedNotificationPresent.hydratedStateOf(initialValue = false)
+
+    val isTwoColumn: Decision<Boolean>
+        get() =
+            when {
+                clockSize.choice == ClockSize.SMALL -> Decision(true, "clockSize == SMALL")
+                !isDozing && (isNotificationStackActive || keyguardMediaViewModel.isMediaVisible) ->
+                    Decision(true, "!isDozing && (isNotificationStackActive || isMediaVisible)")
+                isDozing && isHeadsUpNotificationActive ->
+                    Decision(true, "isDozing && isHeadsUpNotificationActive")
+                isDozing && isPromotedNotificationActive ->
+                    Decision(true, "isDozing && isPromotedNotificationActive")
+                else -> Decision(false, "Default Case")
+            }
+
+    override suspend fun onActivated() {
+        coroutineScope { launch { keyguardMediaViewModel.activate() } }
     }
 
     @AssistedFactory

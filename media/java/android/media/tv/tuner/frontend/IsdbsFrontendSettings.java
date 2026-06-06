@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -31,12 +32,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for ISDBS.
- *
- * @hide
  */
 @SystemApi
 public class IsdbsFrontendSettings extends FrontendSettings {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "STREAM_ID_TYPE_",
             value = {STREAM_ID_TYPE_ID, STREAM_ID_TYPE_RELATIVE_NUMBER})
@@ -53,7 +53,7 @@ public class IsdbsFrontendSettings extends FrontendSettings {
             FrontendIsdbsStreamIdType.RELATIVE_STREAM_NUMBER;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "MODULATION_",
             value = {MODULATION_UNDEFINED, MODULATION_AUTO, MODULATION_MOD_BPSK,
                     MODULATION_MOD_QPSK, MODULATION_MOD_TC8PSK})
@@ -82,7 +82,7 @@ public class IsdbsFrontendSettings extends FrontendSettings {
     public static final int MODULATION_MOD_TC8PSK = FrontendIsdbsModulation.MOD_TC8PSK;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "CODERATE_",
             value = {CODERATE_UNDEFINED, CODERATE_AUTO, CODERATE_1_2, CODERATE_2_3, CODERATE_3_4,
                     CODERATE_5_6, CODERATE_7_8})
@@ -118,7 +118,7 @@ public class IsdbsFrontendSettings extends FrontendSettings {
      */
     public static final int CODERATE_7_8 = FrontendIsdbsCoderate.CODERATE_7_8;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ROLLOFF_",
             value = {ROLLOFF_UNDEFINED, ROLLOFF_0_35})

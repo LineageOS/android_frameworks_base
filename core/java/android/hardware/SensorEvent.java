@@ -16,9 +16,11 @@
 
 package android.hardware;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.compat.annotation.UnsupportedAppUsage;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 /**
  * This class represents a {@link android.hardware.Sensor Sensor} event and
@@ -56,7 +58,7 @@ import android.compat.annotation.UnsupportedAppUsage;
  * @see Sensor
  *
  */
-
+@RavenwoodKeepWholeClass
 public class SensorEvent {
     /**
      * <p>
@@ -860,8 +862,8 @@ public class SensorEvent {
     /**
      * Construct a sensor event object by sensor object, accuracy, timestamp and values.
      * This is only used for constructing an input device sensor event object.
-     * @hide
      */
+    @Hide
     public SensorEvent(@NonNull Sensor sensor, int accuracy, long timestamp, float[] values) {
         this.sensor = sensor;
         this.accuracy = accuracy;

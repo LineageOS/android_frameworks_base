@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
@@ -118,9 +119,8 @@ public class SearchManager
      * content.Intent.getBundleExtra(SEARCH_MODE)} to get the search mode used
      * to launch the intent.
      * The only current value for this is {@link #MODE_GLOBAL_SEARCH_SUGGESTION}.
-     *
-     * @hide
      */
+    @Hide
     public final static String SEARCH_MODE = "search_mode";
 
     /**
@@ -524,16 +524,15 @@ public class SearchManager
      * This means that context is voice, and therefore the SearchDialog should
      * continue showing the microphone until the user indicates that they do
      * not want to re-speak (e.g. by typing).
-     *
-     * @hide
      */
+    @Hide
     public final static String CONTEXT_IS_VOICE = "android.search.CONTEXT_IS_VOICE";
 
     /**
      * This means that the voice icon should not be shown at all, because the
      * current search engine does not support voice search.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public final static String DISABLE_VOICE_SEARCH
             = "android.search.DISABLE_VOICE_SEARCH";
@@ -613,9 +612,8 @@ public class SearchManager
     /**
      * As {@link #startSearch(String, boolean, ComponentName, Bundle, boolean)} but including
      * source bounds for the global search intent.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void startSearch(String initialQuery,
                             boolean selectInitialQuery,
@@ -687,9 +685,8 @@ public class SearchManager
     /**
      * Returns a list of installed apps that handle the global search
      * intent.
-     *
-     * @hide
      */
+    @Hide
     public List<ResolveInfo> getGlobalSearchActivities() {
         try {
             return mService.getGlobalSearchActivities();
@@ -715,9 +712,8 @@ public class SearchManager
      * @return The name of the default activity for web searches. This activity
      *         can be used to get web search suggestions. Returns {@code null} if
      *         there is no default web search activity.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public ComponentName getWebSearchActivity() {
         try {
@@ -776,9 +772,8 @@ public class SearchManager
      * This is provided primarily for application test purposes.
      *
      * @return Returns true if the search UI is currently displayed.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean isVisible() {
         return mSearchDialog == null? false : mSearchDialog.isShowing();
@@ -873,9 +868,8 @@ public class SearchManager
      * @param searchable Information about how to get the suggestions.
      * @param query The search text entered (so far).
      * @return a cursor with suggestions, or <code>null</null> the suggestion query failed.
-     *
-     * @hide because SearchableInfo is not part of the API.
      */
+    @Hide
     @UnsupportedAppUsage
     public Cursor getSuggestions(SearchableInfo searchable, String query) {
         return getSuggestions(searchable, query, -1);
@@ -889,9 +883,8 @@ public class SearchManager
      * @param limit The query limit to pass to the suggestion provider. This is advisory,
      *        the returned cursor may contain more rows. Pass {@code -1} for no limit.
      * @return a cursor with suggestions, or <code>null</null> the suggestion query failed.
-     *
-     * @hide because SearchableInfo is not part of the API.
      */
+    @Hide
     @UnsupportedAppUsage
     public Cursor getSuggestions(SearchableInfo searchable, String query, int limit) {
         if (searchable == null) {
@@ -956,9 +949,8 @@ public class SearchManager
     /**
      * Gets an intent for launching installed assistant activity, or null if not available.
      * @return The assist intent.
-     *
-     * @hide
      */
+    @Hide
     public Intent getAssistIntent(boolean inclContext) {
         try {
             Intent intent = new Intent(Intent.ACTION_ASSIST);
@@ -982,8 +974,6 @@ public class SearchManager
      *         {@link android.service.voice.VoiceInteractionSession#onShow VoiceInteractionSession}
      *         (or as {@link Intent#getExtras() extras} along
      *         {@link Intent#ACTION_ASSIST ACTION_ASSIST} for legacy assistants)
-     *
-     * @hide
      */
     @SystemApi
     public void launchAssist(@Nullable Bundle args) {

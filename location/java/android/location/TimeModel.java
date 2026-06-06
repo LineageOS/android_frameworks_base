@@ -32,8 +32,6 @@ import com.android.internal.util.Preconditions;
  * A class contains the GNSS-GNSS system time offset between the GNSS system time.
  *
  * <p>This is defined in IS-GPS-200 section 30.3.3.8.2.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

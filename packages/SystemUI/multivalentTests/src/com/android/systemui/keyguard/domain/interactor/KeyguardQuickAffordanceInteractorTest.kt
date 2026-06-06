@@ -25,7 +25,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.widget.LockPatternUtils
 import com.android.keyguard.logging.KeyguardQuickAffordancesLogger
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
 import com.android.systemui.animation.DialogTransitionAnimator
@@ -39,6 +38,7 @@ import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.FakeFeatureFlags
 import com.android.systemui.haptics.msdl.fakeMSDLPlayer
+import com.android.systemui.inputdevice.domain.interactor.PointerDeviceInteractor
 import com.android.systemui.keyguard.data.quickaffordance.BuiltInKeyguardQuickAffordanceKeys
 import com.android.systemui.keyguard.data.quickaffordance.FakeKeyguardQuickAffordanceConfig
 import com.android.systemui.keyguard.data.quickaffordance.FakeKeyguardQuickAffordanceProviderClientFactory
@@ -66,6 +66,7 @@ import com.android.systemui.settings.UserFileManager
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.cameraLauncher
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
@@ -105,6 +106,7 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
     @Mock private lateinit var logger: KeyguardQuickAffordancesLogger
     @Mock private lateinit var metricsLogger: KeyguardQuickAffordancesMetricsLogger
     @Mock private lateinit var accessibilityInteractor: AccessibilityInteractor
+    @Mock private lateinit var pointerDeviceInteractor: PointerDeviceInteractor
 
     private lateinit var underTest: KeyguardQuickAffordanceInteractor
 
@@ -187,7 +189,11 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
         featureFlags = FakeFeatureFlags()
 
         val withDeps =
-            KeyguardInteractorFactory.create(featureFlags = featureFlags, repository = repository)
+            KeyguardInteractorFactory.create(
+                featureFlags = featureFlags,
+                shadeModeInteractor = kosmos.shadeModeInteractor,
+                repository = repository,
+            )
 
         underTest =
             KeyguardQuickAffordanceInteractor(
@@ -205,17 +211,20 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
                 secureLockDeviceInteractor = { kosmos.secureLockDeviceInteractor },
                 devicePolicyManager = devicePolicyManager,
                 dockManager = dockManager,
+                pointerDeviceInteractor = pointerDeviceInteractor,
                 biometricSettingsRepository = biometricSettingsRepository,
                 backgroundDispatcher = kosmos.testDispatcher,
                 appContext = context,
                 accessibilityInteractor = accessibilityInteractor,
                 sceneInteractor = { kosmos.sceneInteractor },
-                msdlPlayer = msdlPlayer,
+                msdlPlayer = { msdlPlayer },
             )
         kosmos.keyguardQuickAffordanceInteractor = underTest
 
         whenever(shadeInteractor.anyExpansion).thenReturn(MutableStateFlow(0f))
         whenever(accessibilityInteractor.isEnabledFiltered).thenReturn(MutableStateFlow(false))
+        whenever(pointerDeviceInteractor.isAnyPointerDeviceConnected)
+            .thenReturn(MutableStateFlow(false))
     }
 
     @Test
@@ -705,16 +714,18 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
                 )
         }
 
+    @DisableSceneContainer
     @Test
-    fun useLongPress_withA11yEnabled_isFalse() =
+    fun useLongPress_sceneContainerDisabled_withA11yEnabled_isFalse() =
         testScope.runTest {
             whenever(accessibilityInteractor.isEnabledFiltered).thenReturn(MutableStateFlow(true))
             val useLongPress by collectLastValue(underTest.useLongPress())
             assertThat(useLongPress).isFalse()
         }
 
+    @DisableSceneContainer
     @Test
-    fun useLongPress_withA11yDisabled_isFalse() =
+    fun useLongPress_sceneContainerDisabled_withA11yDisabled_isFalse() =
         testScope.runTest {
             whenever(accessibilityInteractor.isEnabledFiltered).thenReturn(MutableStateFlow(false))
             val useLongPress by collectLastValue(underTest.useLongPress())
@@ -756,6 +767,28 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
             runCurrent()
 
             assertThat(secondUseLongPress).isFalse()
+        }
+
+    @Test
+    fun useLongPress_whenPointerDeviceConnected_isFalse() =
+        testScope.runTest {
+            whenever(pointerDeviceInteractor.isAnyPointerDeviceConnected)
+                .thenReturn(MutableStateFlow(true))
+
+            val useLongPress by collectLastValue(underTest.useLongPress())
+
+            assertThat(useLongPress).isFalse()
+        }
+
+    @Test
+    fun useLongPress_whenPointerDeviceNotConnected_isTrue() =
+        testScope.runTest {
+            whenever(pointerDeviceInteractor.isAnyPointerDeviceConnected)
+                .thenReturn(MutableStateFlow(false))
+
+            val useLongPress by collectLastValue(underTest.useLongPress())
+
+            assertThat(useLongPress).isTrue()
         }
 
     @Test
@@ -817,7 +850,6 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
             assertThat(launchingAffordance).isFalse()
         }
 
-    @EnableFlags(Flags.FLAG_MSDL_FEEDBACK)
     @Test
     fun onQuickAffordanceTriggered_onLaunched_playsMSDLLongPress() =
         testScope.runTest {
@@ -840,7 +872,7 @@ class KeyguardQuickAffordanceInteractorTest : SysuiTestCase() {
         private const val CONTENT_DESCRIPTION_RESOURCE_ID = 1337
         private val ICON: Icon =
             Icon.Resource(
-                res = CONTENT_DESCRIPTION_RESOURCE_ID,
+                resId = CONTENT_DESCRIPTION_RESOURCE_ID,
                 contentDescription =
                     ContentDescription.Resource(res = CONTENT_DESCRIPTION_RESOURCE_ID),
             )

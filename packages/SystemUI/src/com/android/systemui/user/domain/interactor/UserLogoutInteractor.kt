@@ -18,8 +18,10 @@
 package com.android.systemui.user.domain.interactor
 
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.Flags.hideSignOutButtonWhenUserSetupIsNotComplete
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.statusbar.policy.domain.interactor.UserSetupInteractor
 import com.android.systemui.user.data.repository.UserRepository
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -34,6 +36,7 @@ class UserLogoutInteractor
 @Inject
 constructor(
     private val userRepository: UserRepository,
+    private val userSetupInteractor: UserSetupInteractor,
     @Application private val applicationScope: CoroutineScope,
 ) {
 
@@ -41,11 +44,17 @@ constructor(
         combine(
                 userRepository.isPolicyManagerLogoutEnabled,
                 userRepository.isUserManagerLogoutEnabled,
-                Boolean::or,
-            )
+                userSetupInteractor.isUserSetUp,
+            ) { isPolicyManagerLogoutEnabled, isUserManagerLogoutEnabled, isUserSetUp ->
+                (isPolicyManagerLogoutEnabled || isUserManagerLogoutEnabled) &&
+                    (isUserSetUp || !hideSignOutButtonWhenUserSetupIsNotComplete())
+            }
             .stateIn(applicationScope, SharingStarted.Eagerly, false)
 
     val isLogoutToSystemUserEnabled: StateFlow<Boolean> = userRepository.isUserManagerLogoutEnabled
+
+    val isPolicyManagerLogoutEnabled: StateFlow<Boolean> =
+        userRepository.isPolicyManagerLogoutEnabled
 
     suspend fun logOutToSystemUser() {
         if (isLogoutToSystemUserEnabled.value) {

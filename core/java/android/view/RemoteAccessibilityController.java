@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.graphics.Matrix;
 import android.os.Handler;
 import android.os.IBinder;
@@ -26,15 +27,18 @@ import android.view.accessibility.IAccessibilityEmbeddedConnection;
 
 import java.lang.ref.WeakReference;
 
-class RemoteAccessibilityController {
+/**
+ * Manages embedding a remote {@link IAccessibilityEmbeddedConnection} into a host view.
+ */
+@Hide
+public class RemoteAccessibilityController {
     private static final String TAG = "RemoteAccessibilityController";
-    private int mHostId;
     private RemoteAccessibilityEmbeddedConnection mConnectionWrapper;
     private Matrix mWindowMatrixForEmbeddedHierarchy = new Matrix();
     private final float[] mMatrixValues = new float[9];
     private View mHostView;
 
-    RemoteAccessibilityController(View v) {
+    public RemoteAccessibilityController(View v) {
         mHostView = v;
     }
 
@@ -47,35 +51,34 @@ class RemoteAccessibilityController {
         }
     }
 
-    void assosciateHierarchy(IAccessibilityEmbeddedConnection connection,
-        IBinder leashToken, int hostId) {
-        mHostId = hostId;
+    public void associateHierarchy(IAccessibilityEmbeddedConnection connection,
+            IBinder leashToken, int hostViewId, int hostWindowId) {
 
         try {
             leashToken = connection.associateEmbeddedHierarchy(
-                leashToken, mHostId);
+                leashToken, hostViewId, hostWindowId);
             setRemoteAccessibilityEmbeddedConnection(connection, leashToken);
         } catch (RemoteException e) {
             Log.d(TAG, "Error in associateEmbeddedHierarchy " + e);
         }
     }
 
-    void disassosciateHierarchy() {
+    public void disassociateHierarchy() {
         setRemoteAccessibilityEmbeddedConnection(null, null);
     }
 
-    boolean alreadyAssociated(IAccessibilityEmbeddedConnection connection) {
+    public boolean alreadyAssociated(IAccessibilityEmbeddedConnection connection) {
         if (mConnectionWrapper == null) {
             return false;
         }
         return mConnectionWrapper.mConnection.equals(connection);
     }
 
-    boolean connected() {
+    public boolean connected() {
       return mConnectionWrapper != null;
     }
 
-    IBinder getLeashToken() {
+    public IBinder getLeashToken() {
         return mConnectionWrapper.getLeashToken();
     }
 
@@ -151,7 +154,7 @@ class RemoteAccessibilityController {
         return mConnectionWrapper;
     }
 
-    void setWindowMatrix(Matrix m, boolean force) {
+    public void setWindowMatrix(Matrix m, boolean force) {
         // If the window matrix doesn't change, do nothing.
         if (!force && m.equals(mWindowMatrixForEmbeddedHierarchy)) {
             return;
@@ -170,10 +173,4 @@ class RemoteAccessibilityController {
             Log.d(TAG, "Error while setScreenMatrix " + e);
         }
     }
-
-
-
-
-
-
 }

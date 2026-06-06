@@ -16,10 +16,14 @@
 
 package com.android.server.wm;
 
+import static com.android.server.wm.WindowManagerDebugConfig.TAG_WITH_CLASS_NAME;
+import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
+
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
+import android.util.Slog;
 import android.util.IntArray;
 import android.view.IDisplayWindowListener;
 
@@ -31,6 +35,8 @@ import java.util.Set;
  * to be remote.
  */
 class DisplayWindowListenerController {
+    static final String TAG = TAG_WITH_CLASS_NAME ? "DisplayWindowListenerController" : TAG_WM;
+
     RemoteCallbackList<IDisplayWindowListener> mDisplayListeners = new RemoteCallbackList<>();
 
     private final WindowManagerService mService;
@@ -135,6 +141,7 @@ class DisplayWindowListenerController {
     }
 
     void dispatchDesktopModeEligibleChanged(int displayId) {
+        Slog.d(TAG, "dispatchDesktopModeEligibleChanged: displayId=" + displayId);
         int count = mDisplayListeners.beginBroadcast();
         for (int i = 0; i < count; ++i) {
             try {
@@ -146,6 +153,7 @@ class DisplayWindowListenerController {
     }
 
     void dispatchDisplayAddSystemDecorations(int displayId) {
+        Slog.d(TAG, "dispatchDisplayAddSystemDecorations: displayId=" + displayId);
         int count = mDisplayListeners.beginBroadcast();
         for (int i = 0; i < count; ++i) {
             try {
@@ -157,6 +165,7 @@ class DisplayWindowListenerController {
     }
 
     void dispatchDisplayRemoveSystemDecorations(int displayId) {
+        Slog.d(TAG, "dispatchDisplayRemoveSystemDecorations: displayId=" + displayId);
         int count = mDisplayListeners.beginBroadcast();
         for (int i = 0; i < count; ++i) {
             try {

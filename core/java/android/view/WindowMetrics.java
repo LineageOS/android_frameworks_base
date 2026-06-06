@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Point;
 import android.graphics.Rect;
@@ -87,9 +88,8 @@ public final class WindowMetrics {
      * computed when {@link #getWindowInsets()} is first time called. This reduces unnecessary
      * calculation and the overhead of obtaining insets state from server side because most
      * callers are usually only interested in {@link #getBounds()}.
-     *
-     * @hide
      */
+    @Hide
     public WindowMetrics(@NonNull Rect bounds, @NonNull Supplier<WindowInsets> windowInsetsSupplier,
             float density) {
         mBounds = bounds;

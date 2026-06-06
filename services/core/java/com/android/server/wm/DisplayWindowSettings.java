@@ -25,11 +25,14 @@ import static android.view.WindowManager.REMOVE_CONTENT_MODE_UNDEFINED;
 
 import static com.android.server.wm.DisplayContent.FORCE_SCALING_MODE_AUTO;
 import static com.android.server.wm.DisplayContent.FORCE_SCALING_MODE_DISABLED;
+import static com.android.server.wm.WindowManagerDebugConfig.TAG_WITH_CLASS_NAME;
+import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.WindowConfiguration;
 import android.provider.Settings;
+import android.util.Slog;
 import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.IWindowManager;
@@ -40,7 +43,9 @@ import android.window.DesktopExperienceFlags;
 
 import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.wm.DisplayContent.ForceScalingMode;
+import com.android.window.flags.Flags;
 
+import java.io.PrintWriter;
 import java.util.Objects;
 
 /**
@@ -48,6 +53,7 @@ import java.util.Objects;
  * delegates the persistence and lookup of settings values to the supplied {@link SettingsProvider}.
  */
 class DisplayWindowSettings {
+    private static final String TAG = TAG_WITH_CLASS_NAME ? "DisplayWindowSettings" : TAG_WM;
     @NonNull
     private final WindowManagerService mService;
     @NonNull
@@ -151,7 +157,8 @@ class DisplayWindowSettings {
         }
         // No record is present so use default windowing mode policy.
         final boolean forceFreeForm = mService.mAtmService.mSupportsFreeformWindowManagement
-                && (mService.mIsPc || dc.isPublicSecondaryDisplayWithDesktopModeForceEnabled());
+                && ((mService.mIsPc && !Flags.disableDisplayForceFreeformOnPc())
+                || dc.isPublicSecondaryDisplayWithDesktopModeForceEnabled());
         if (forceFreeForm) {
             return WindowConfiguration.WINDOWING_MODE_FREEFORM;
         }
@@ -161,7 +168,8 @@ class DisplayWindowSettings {
             // Move to fullscreen as a fallback.
             return WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
         }
-        if (currentWindowingMode == WindowConfiguration.WINDOWING_MODE_FREEFORM) {
+        if (currentWindowingMode == WindowConfiguration.WINDOWING_MODE_FREEFORM
+                && !mService.mAtmService.mSupportsFreeformWindowManagement) {
             // Freeform was enabled before but disabled now, the TDA should now move to fullscreen.
             return WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
         }
@@ -279,6 +287,9 @@ class DisplayWindowSettings {
 
      void setShouldShowSystemDecorsInternalLocked(@NonNull DisplayContent dc,
             boolean shouldShow) {
+        final int displayId = dc.getDisplayId();
+        Slog.i(TAG, "Set shouldShowSystemDecors for display: displayId=" + displayId
+                + ", shouldShow=" + shouldShow);
         final DisplayInfo displayInfo = dc.getDisplayInfo();
         final SettingsProvider.SettingsEntry overrideSettings =
                 mSettingsProvider.getOverrideSettings(displayInfo);
@@ -326,6 +337,24 @@ class DisplayWindowSettings {
                 mSettingsProvider.getOverrideSettings(displayInfo);
         overrideSettings.mIgnoreActivitySizeRestrictions = enabled;
         mSettingsProvider.updateOverrideSettings(displayInfo, overrideSettings);
+    }
+
+    void setCanStealTopFocus(@NonNull DisplayContent dc, boolean canStealTopFocus) {
+        final DisplayInfo displayInfo = dc.getDisplayInfo();
+        final SettingsProvider.SettingsEntry overrideSettings =
+                mSettingsProvider.getOverrideSettings(displayInfo);
+        overrideSettings.mCanStealTopFocus = canStealTopFocus;
+        mSettingsProvider.updateOverrideSettings(displayInfo, overrideSettings);
+    }
+
+    boolean canStealTopFocus(@NonNull DisplayContent dc) {
+        // This is a dynamic override for Display flag FLAG_STEAL_TOP_FOCUS_DISABLED, and since this
+        // method inverts the condition, the default value is 'true' when the flag is not set.
+        if (dc.getDisplayId() == Display.DEFAULT_DISPLAY) {
+            return true;
+        }
+        final var settings = mSettingsProvider.getSettings(dc.getDisplayInfo());
+        return settings.mCanStealTopFocus != null ? settings.mCanStealTopFocus : true;
     }
 
     void clearDisplaySettings(@NonNull String displayUniqueId, int displayType) {
@@ -403,9 +432,8 @@ class DisplayWindowSettings {
         final int height = hasSizeOverride ? settings.mForcedHeight : dc.mInitialDisplayHeight;
         final int density = hasDensityOverride ? settings.mForcedDensity
                 : dc.getInitialDisplayDensity();
-        if (hasDensityOverrideRatio) {
-            dc.mForcedDisplayDensityRatio = settings.mForcedDensityRatio;
-        }
+        dc.mForcedDisplayDensityRatio = hasDensityOverrideRatio
+                ? settings.mForcedDensityRatio : 0.0f;
 
         dc.updateBaseDisplayMetrics(width, height, density, dc.mBaseDisplayPhysicalXDpi,
                 dc.mBaseDisplayPhysicalYDpi);
@@ -459,6 +487,13 @@ class DisplayWindowSettings {
      */
     void onDisplayRemoved(@NonNull DisplayContent dc) {
         mSettingsProvider.onDisplayRemoved(dc.getDisplayInfo());
+    }
+
+    void dump(@NonNull DisplayContent dc, @NonNull String prefix, @NonNull PrintWriter pw) {
+        final DisplayInfo displayInfo = dc.getDisplayInfo();
+        final SettingsProvider.SettingsEntry settings = mSettingsProvider.getSettings(displayInfo);
+        pw.println(prefix + "DisplayWindowSettingsProvider");
+        pw.println(prefix + "  " + settings);
     }
 
     /**
@@ -555,6 +590,8 @@ class DisplayWindowSettings {
             Boolean mDontMoveToTop;
             @Nullable
             Boolean mIgnoreActivitySizeRestrictions;
+            @Nullable
+            Boolean mCanStealTopFocus;
 
             SettingsEntry() {}
 
@@ -645,6 +682,10 @@ class DisplayWindowSettings {
                 if (!Objects.equals(other.mIgnoreActivitySizeRestrictions,
                         mIgnoreActivitySizeRestrictions)) {
                     mIgnoreActivitySizeRestrictions = other.mIgnoreActivitySizeRestrictions;
+                    changed = true;
+                }
+                if (!Objects.equals(other.mCanStealTopFocus, mCanStealTopFocus)) {
+                    mCanStealTopFocus = other.mCanStealTopFocus;
                     changed = true;
                 }
                 return changed;
@@ -749,6 +790,11 @@ class DisplayWindowSettings {
                     mIgnoreActivitySizeRestrictions = delta.mIgnoreActivitySizeRestrictions;
                     changed = true;
                 }
+                if (delta.mCanStealTopFocus != null && !Objects.equals(
+                        delta.mCanStealTopFocus, mCanStealTopFocus)) {
+                    mCanStealTopFocus = delta.mCanStealTopFocus;
+                    changed = true;
+                }
                 return changed;
             }
 
@@ -769,7 +815,8 @@ class DisplayWindowSettings {
                         && mIgnoreOrientationRequest == null
                         && mIgnoreDisplayCutout == null
                         && mDontMoveToTop == null
-                        && mIgnoreActivitySizeRestrictions == null;
+                        && mIgnoreActivitySizeRestrictions == null
+                        && mCanStealTopFocus == null;
             }
 
             @Override
@@ -796,7 +843,9 @@ class DisplayWindowSettings {
                         && Objects.equals(mIgnoreDisplayCutout, that.mIgnoreDisplayCutout)
                         && Objects.equals(mDontMoveToTop, that.mDontMoveToTop)
                         && Objects.equals(mIgnoreActivitySizeRestrictions,
-                                that.mIgnoreActivitySizeRestrictions);
+                        that.mIgnoreActivitySizeRestrictions)
+                        && Objects.equals(mCanStealTopFocus,
+                        that.mCanStealTopFocus);
             }
 
             @Override
@@ -806,7 +855,7 @@ class DisplayWindowSettings {
                         mRemoveContentMode, mShouldShowWithInsecureKeyguard,
                         mShouldShowSystemDecors, mIsHomeSupported, mImePolicy, mFixedToUserRotation,
                         mIgnoreOrientationRequest, mIgnoreDisplayCutout, mDontMoveToTop,
-                        mIgnoreActivitySizeRestrictions);
+                        mIgnoreActivitySizeRestrictions, mCanStealTopFocus);
             }
 
             @Override
@@ -830,6 +879,7 @@ class DisplayWindowSettings {
                         + ", mIgnoreDisplayCutout=" + mIgnoreDisplayCutout
                         + ", mDontMoveToTop=" + mDontMoveToTop
                         + ", mForceAppsUniversalResizable=" + mIgnoreActivitySizeRestrictions
+                        + ", mCanStealTopFocus=" + mCanStealTopFocus
                         + '}';
             }
         }

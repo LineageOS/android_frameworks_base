@@ -18,22 +18,27 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"Kasamang Device Manager"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"Payagan ang app na &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; na i-access ang &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"Siguraduhing naka-on ang <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> sa <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> na ito, at panatilihing nasa malapit ang iyong <xliff:g id="PROFILE_NAME">%3$s</xliff:g>."</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"Siguraduhing naka-on ang <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> sa <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> na ito, at panatilihing nasa malapit ang <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g>."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Walang nakitang device. Pakisubukan ulit sa ibang pagkakataon."</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"Bluetooth"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"Bluetooth at Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"relo"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"isang relo"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"iyong relo"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"Pumili ng device na papamahalaan ng &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"Pumili ng <xliff:g id="PROFILE_NAME">%1$s</xliff:g> para i-set up"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"Hinahanap ang <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"Piliin ang <xliff:g id="PROFILE_NAME">%1$s</xliff:g> para i-set up"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"Hinahanap ang <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
     <string name="summary_watch" msgid="8134580124808507407">"Papayagan ang app na ito na mag-sync ng impormasyon, tulad ng pangalan ng isang taong tumatawag, at ma-access ang mga pahintulot na ito sa iyong <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"isang fitness tracker"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"iyong fitness tracker"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"Payagan ang &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; na pamahalaan ang &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"device"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"salamin"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"iyong glasses"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"Papayagan ang app na ito na ma-access ang mga pahintulot na ito sa iyong <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"isang medical device"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"iyong medical device"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"Payagan ang &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; na mag-stream ng mga app at feature ng system sa pagitan ng iyong <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> at &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"Bibigyan ang <xliff:g id="APP_NAME">%1$s</xliff:g> ng mga sumusunod na pahintulot:"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"Magkakaroon ng access ang <xliff:g id="APP_NAME_0">%1$s</xliff:g> sa kahit anong nakikita o pine-play sa iyong <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>, kasama ang audio, mga larawan, impormasyon sa pagbabayad, mga password, at mga mensahe.&lt;br/&gt;&lt;br/&gt;Magagawa ng<xliff:g id="APP_NAME_1">%1$s</xliff:g> na mag-stream ng mga app sa <xliff:g id="DEVICE_NAME">%3$s</xliff:g> hanggang sa alisin mo ang access sa pahintulot na ito."</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"Humihingi ang <xliff:g id="APP_NAME">%1$s</xliff:g> ng pahintulot para sa <xliff:g id="DEVICE_NAME">%2$s</xliff:g> na mag-stream ng mga app at feature ng system sa pagitan ng iyong mga device"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
@@ -41,12 +46,14 @@
     <string name="helper_summary_computer" msgid="2298803016482139668">"Humihiling ng pahintulot ang <xliff:g id="APP_NAME">%1$s</xliff:g> para sa iyong <xliff:g id="DEVICE_NAME">%2$s</xliff:g> na ma-access ang mga larawan, media, at notification ng <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> mo"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Payagan ang &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; na mag-stream ng mga app at feature ng system sa pagitan ng iyong <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> at &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"Bibigyan ang <xliff:g id="APP_NAME">%1$s</xliff:g> ng mga sumusunod na pahintulot:"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"Magkakaroon ng access ang <xliff:g id="APP_NAME_0">%1$s</xliff:g> sa kahit anong nakikita o pine-play sa <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>, kasama ang audio, mga larawan, impormasyon sa pagbabayad, mga password, at mga mensahe.&lt;br/&gt;&lt;br/&gt;Magagawa ng <xliff:g id="APP_NAME_2">%1$s</xliff:g> na mag-stream ng mga app sa <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> hanggang sa alisin mo ang access sa pahintulot na ito."</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"Humihingi ang <xliff:g id="APP_NAME">%1$s</xliff:g> ng pahintulot para sa <xliff:g id="DEVICE_NAME">%2$s</xliff:g> na mag-stream ng mga app mula sa iyong <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"Payagan ang &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; na mag-stream ng audio at mga feature ng system sa pagitan ng iyong <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> at &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"Bibigyan ang <xliff:g id="APP_NAME">%2$s</xliff:g> ng mga sumusunod na pahintulot:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"device"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"isang device"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"iyong device"</string>
     <string name="summary_generic" msgid="1761976003668044801">"Magagawa ng app na ito na mag-sync ng impormasyon, tulad ng pangalan ng taong tumatawag, sa pagitan ng telepono mo at ng napiling device"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"Payagan ang &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; na mag-sync ng impormasyon gaya ng impormasyon ng tumatawag at magpagana ng mga smart action mula sa iyong <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Bigyan ang &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ng pahintulot na mag-sync ng impormasyon gaya ng impormasyon ng tumatawag at magpagana ng mga smart action mula sa iyong <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
     <string name="consent_yes" msgid="8344487259618762872">"Payagan"</string>
     <string name="consent_no" msgid="2640796915611404382">"Huwag payagan"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Kanselahin"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"Palitan ang media output"</string>
     <string name="permission_storage" msgid="6831099350839392343">"Mga larawan at media"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"Mga Notification"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"I-mirror ang screen at mag-stream ng mga app"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"I-stream ang data sa iyong <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"I-mirror ang iyong screen"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"Mag-stream ng mga app"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"Magtakda ng alarm at paalala"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"I-bypass ang Huwag Istorbohin"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"Tumawag at mamahala ng mga tawag sa telepono"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"I-read at i-write ang log ng tawag sa telepono"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"Magpadala at tumingin ng mga mensaheng SMS"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"Mag-record ng audio"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"Maghanap ng, kumonekta sa, at tukuyin ang relatibong posisyon ng mga kalapit na device"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"Basahin ang lahat ng notification, kabilang ang impormasyon tulad ng mga contact, mensahe, at larawan"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• Basahin ang lahat ng notification, kabilang ang impormasyon tulad ng mga contact, mensahe, at larawan&lt;br/&gt;• Padalhan ka ng mga notification&lt;br/&gt;&lt;br/&gt;Puwede mong pamahalaan ang kakayahan ng app na ito na magbasa at magpadala ng mga notification kahit kailan sa Mga Setting &gt; Mga Notification."</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• Basahin ang lahat ng notification, kabilang ang impormasyon tulad ng mga contact, mensahe, at larawan&lt;br/&gt;• Padalhan ka ng mga notification&lt;br/&gt;&lt;br/&gt;Puwede mong pamahalaan ang kakayahan ng app na ito na magbasa at magpadala ng mga notification kahit kailan sa Mga Setting › Mga Notification."</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"I-share ang mga larawan at media ng iyong telepono sa iba mo pang device."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"Padalhan ka ng mga notification"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"I-share ang screen ng iyong telepono, kasama ang mga app, sa mga device mo. Magkakaroon ng access ang iyong mga device sa anumang nakikita sa telepono mo, kasama ang audio, mga larawan, impormasyon sa pagbabayad, mga password, at mga mensahe, kahit naka-lock ang iyong telepono.&lt;br/&gt;&lt;br/&gt;Ibigay sa telepono mo ang data ng mikropono, camera, at iba pang sensor mula sa iyong mga device, kasama ang mga interaction tulad ng mga galaw ng pagpindot at pag-click ng mouse."</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"I-stream ang mikropono, camera, at iba pang data ng sensor sa iyong <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> mula sa &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;."</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"I-record, i-cast, o i-share ang screen ng iyong <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> sa &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Magkakaroon ng access ang <xliff:g id="APP_NAME">%1$s</xliff:g> sa anumang nakikita o nagpe-play sa <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g> mo, kasama ang audio, mga larawan, impormasyon sa pagbabayad, mga password, at mga mensahe."</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"I-stream ang mga app ng iyong <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> sa &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;Magkakaroon ng access ang <xliff:g id="APP_NAME">%1$s</xliff:g> sa anumang nakikita o nagpe-play sa <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g>, kasama ang audio, mga larawan, impormasyon sa pagbabayad, mga password, at mga mensahe, kahit kapag naka-lock ang <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> mo."</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"I-access ang listahan ng mga available na device at kontrolin kung alin ang magsi-stream o magka-cast ng audio o video mula sa iba pang app"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"Padalhan ka ng mga alerto"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"Padalhan ka ng mga alerto kahit naka-on ang mode na Huwag Istorbohin"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"telepono"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tablet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>

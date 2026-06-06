@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
 import android.graphics.Rect
 import android.os.IBinder
+import android.util.Log
 import android.view.DragEvent
 import android.view.SurfaceControl.Transaction
 import android.view.WindowManager.TRANSIT_OPEN
@@ -66,16 +67,16 @@ class DesktopModeDragAndDropTransitionHandler(
         startTransaction: Transaction,
         finishCallback: TransitionFinishCallback,
     ): Boolean {
-        val draggedTaskBounds = extractBounds(dragEvent)
-        val change = findRelevantChange(info)
+        val change = findRelevantChange(info) ?: return false
+
         val leash = change.leash
         val endBounds = change.endAbsBounds
-
         startTransaction
             .hide(leash)
             .setWindowCrop(leash, endBounds.width(), endBounds.height())
             .apply()
 
+        val draggedTaskBounds = extractBounds(dragEvent)
         val animator = animatorHelper.createAnimator(change, draggedTaskBounds, finishCallback)
         animator.start()
         return true
@@ -90,20 +91,18 @@ class DesktopModeDragAndDropTransitionHandler(
     ): Boolean {
         val dragEvent =
             pendingTransitionTokens.firstOrNull { it.first == transition }?.second ?: return false
-        val result = startAnimation(info, dragEvent, startTransaction, finishCallback)
         pendingTransitionTokens.removeIf { it.first == transition }
-        return result
+        return startAnimation(info, dragEvent, startTransaction, finishCallback)
     }
 
-    private fun findRelevantChange(info: TransitionInfo): TransitionInfo.Change {
+    private fun findRelevantChange(info: TransitionInfo): TransitionInfo.Change? {
         val matchingChanges =
             info.changes.filter { change ->
                 isValidTaskChange(change) && change.mode == TRANSIT_OPEN
             }
         if (matchingChanges.size != 1) {
-            throw IllegalStateException(
-                "Expected 1 relevant change but found: ${matchingChanges.size}"
-            )
+            Log.w(TAG, "Expected 1 relevant change but found ${matchingChanges.size}")
+            return null
         }
         return matchingChanges.first()
     }
@@ -127,5 +126,9 @@ class DesktopModeDragAndDropTransitionHandler(
         request: TransitionRequestInfo,
     ): WindowContainerTransaction? {
         return null
+    }
+
+    private companion object {
+        val TAG = "DesktopModeDragAndDropTransitionHandler"
     }
 }

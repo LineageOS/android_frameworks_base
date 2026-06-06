@@ -22,7 +22,6 @@ import android.content.Intent
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
-import android.view.View
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.InstanceId
 import com.android.systemui.SysuiTestCase
@@ -31,7 +30,7 @@ import com.android.systemui.activity.data.repository.fake
 import com.android.systemui.animation.ActivityTransitionAnimator
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription.Companion.loadContentDescription
-import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.data.repository.FakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.kosmos.Kosmos
@@ -39,23 +38,16 @@ import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.plugins.activityStarter
-import com.android.systemui.res.R
-import com.android.systemui.statusbar.StatusBarIconView
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.UnconfinedFakeHeadsUpRowRepository
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.chips.StatusBarChipsReturnAnimations
 import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
+import com.android.systemui.statusbar.chips.ui.model.Chronometer
 import com.android.systemui.statusbar.chips.ui.model.ColorsModel
+import com.android.systemui.statusbar.chips.ui.model.EventTime
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.chips.ui.view.ChipBackgroundContainer
-import com.android.systemui.statusbar.core.StatusBarConnectedDisplays
-import com.android.systemui.statusbar.core.StatusBarRootModernization
-import com.android.systemui.statusbar.notification.data.repository.UnconfinedFakeHeadsUpRowRepository
-import com.android.systemui.statusbar.notification.headsup.PinnedStatus
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
-import com.android.systemui.statusbar.phone.ongoingcall.DisableChipsModernization
-import com.android.systemui.statusbar.phone.ongoingcall.EnableChipsModernization
-import com.android.systemui.statusbar.phone.ongoingcall.StatusBarChipsModernization
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper.addOngoingCallState
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper.callPromotedContentBuilder
@@ -69,7 +61,6 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
@@ -89,15 +80,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     private val chipBackgroundView = mock<ChipBackgroundContainer>()
-    private val chipView =
-        mock<View>().apply {
-            whenever(
-                    this.requireViewById<ChipBackgroundContainer>(
-                        R.id.ongoing_activity_chip_background
-                    )
-                )
-                .thenReturn(chipBackgroundView)
-        }
     private val mockExpandable: Expandable =
         mock<Expandable>().apply { whenever(dialogTransitionController(any())).thenReturn(mock()) }
 
@@ -127,8 +109,19 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_optInPromotedEnabled_callDidNotRequestPromotion_callChipIsShown() =
+    fun chip_inCall_notificationKeyHasNoPrefix() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            addOngoingCallState(startTimeMs = 0, isAppVisible = false, key = NOTIFICATION_KEY)
+
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            assertThat((latest as OngoingActivityChipModel.Active).notificationKey)
+                .isEqualTo(NOTIFICATION_KEY)
+        }
+
+    @Test
+    fun chip_inCall_callDidNotRequestPromotion_callChipIsShown() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
 
@@ -147,8 +140,7 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_optInPromotedEnabled_callRequestedPromotion_andIsPromoted_noCallChip() =
+    fun chip_inCall_callRequestedPromotion_andIsPromoted_noCallChip() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
 
@@ -169,8 +161,7 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     /** See b/414830065. */
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_optInPromotedEnabled_callRequestedPromotion_butNotPromoted_noCallChip() =
+    fun chip_inCall_callRequestedPromotion_butNotPromoted_noCallChip() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
 
@@ -210,7 +201,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun chip_inCall_noHun_chipHasTime() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -224,7 +214,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun chip_inCall_hunPinnedBySystem_chipHasTime() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -243,7 +232,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun chip_inCall_hunPinnedByUser_forDifferentChip_chipHasTime() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -262,7 +250,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun chip_inCall_hunPinnedByUser_forThisChip_chipDoesNotHaveTime() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -281,26 +268,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_hunPinnedByUser_forThisChip_butPromotedFlagOff_chipHasTime() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            addOngoingCallState(key = "thisNotif")
-
-            headsUpNotificationRepository.setNotifications(
-                UnconfinedFakeHeadsUpRowRepository(
-                    key = "thisNotif",
-                    pinnedStatus = MutableStateFlow(PinnedStatus.PinnedByUser),
-                )
-            )
-
-            assertThat((latest as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-        }
-
-    @Test
-    @EnableChipsModernization
     fun chip_twoCallNotifs_earlierIsUsed() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -322,21 +289,8 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(StatusBarChipsReturnAnimations.FLAG_NAME, StatusBarCallChipUseIsHidden.FLAG_NAME)
-    fun chipLegacy_inCallWithVisibleApp_zeroStartTime_isHiddenAsInactive() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            addOngoingCallState(startTimeMs = 0, isAppVisible = true)
-
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-        }
-
-    @Test
     @DisableFlags(StatusBarChipsReturnAnimations.FLAG_NAME)
-    @EnableFlags(StatusBarCallChipUseIsHidden.FLAG_NAME)
-    @EnableChipsModernization
-    fun chipLegacy_useIsHidden_inCallWithVisibleApp_zeroStartTime_isHiddenAsIconOnly() =
+    fun chipLegacy_inCallWithVisibleApp_zeroStartTime_isHiddenAsIconOnly() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
 
@@ -352,7 +306,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarChipsReturnAnimations.FLAG_NAME)
-    @EnableChipsModernization
     fun chipWithReturnAnimation_inCallWithVisibleApp_zeroStartTime_isHiddenAsIconOnly() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -366,19 +319,7 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(StatusBarChipsReturnAnimations.FLAG_NAME, StatusBarCallChipUseIsHidden.FLAG_NAME)
-    fun chipLegacy_inCallWithVisibleApp_negativeStartTime_isHiddenAsInactive() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            addOngoingCallState(startTimeMs = -2, isAppVisible = true)
-
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-        }
-
-    @Test
     @EnableFlags(StatusBarChipsReturnAnimations.FLAG_NAME)
-    @EnableChipsModernization
     fun chipWithReturnAnimation_inCallWithVisibleApp_negativeStartTime_isHiddenAsIconOnly() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -392,10 +333,8 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(StatusBarCallChipUseIsHidden.FLAG_NAME)
-    @EnableChipsModernization
     @DisableFlags(StatusBarChipsReturnAnimations.FLAG_NAME)
-    fun chipLegacy_useIsHidden_animationsDisabled_negativeStartTime_isHiddenAsIconOnly() =
+    fun chipLegacy_inCallWithVisibleApp_negativeStartTime_isHiddenAsIconOnly() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
 
@@ -410,19 +349,7 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(StatusBarChipsReturnAnimations.FLAG_NAME, StatusBarCallChipUseIsHidden.FLAG_NAME)
-    fun chipLegacy_inCallWithVisibleApp_positiveStartTime_isHiddenAsInactive() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            addOngoingCallState(startTimeMs = 345, isAppVisible = true)
-
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-        }
-
-    @Test
     @EnableFlags(StatusBarChipsReturnAnimations.FLAG_NAME)
-    @EnableChipsModernization
     fun chipWithReturnAnimation_inCallWithVisibleApp_positiveStartTime_isHiddenAsTimer() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -436,10 +363,8 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(StatusBarCallChipUseIsHidden.FLAG_NAME)
-    @EnableChipsModernization
     @DisableFlags(StatusBarChipsReturnAnimations.FLAG_NAME)
-    fun chipLegacy_useIsHidden_animationsDisabled_positiveStartTime_isHiddenAsTimer() =
+    fun chipLegacy_inCallWithVisibleApp_positiveStartTime_isHiddenAsTimer() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
 
@@ -470,14 +395,13 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             assertThat(
                     ((latest as OngoingActivityChipModel.Active).content
                             as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
+                        .value
                 )
-                .isEqualTo(398_000)
+                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(398_000)))
         }
 
     @Test
-    @EnableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun chip_positiveStartTime_connectedDisplaysFlagOn_iconIsNotifIcon() =
+    fun chip_positiveStartTime_iconIsNotifIcon() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
 
@@ -496,39 +420,13 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun chip_zeroStartTime_cdFlagOff_iconIsNotifIcon_withContentDescription() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            val notifIcon = createStatusBarIconViewOrNull()
-            addOngoingCallState(
-                startTimeMs = 0,
-                statusBarChipIconView = notifIcon,
-                appName = "Fake app name",
-            )
-
-            assertThat((latest as OngoingActivityChipModel.Active).icon)
-                .isInstanceOf(OngoingActivityChipModel.ChipIcon.StatusBarView::class.java)
-            val actualIcon =
-                (latest as OngoingActivityChipModel.Active).icon
-                    as OngoingActivityChipModel.ChipIcon.StatusBarView
-            assertThat(actualIcon.impl).isEqualTo(notifIcon)
-            assertThat(actualIcon.contentDescription.loadContentDescription(context))
-                .contains("Ongoing call")
-            assertThat(actualIcon.contentDescription.loadContentDescription(context))
-                .contains("Fake app name")
-        }
-
-    @Test
-    @EnableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun chip_zeroStartTime_cdFlagOn_iconIsNotifKeyIcon_withContentDescription() =
+    fun chip_zeroStartTime_iconIsNotifKeyIcon_withContentDescription() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
 
             addOngoingCallState(
                 key = "notifKey",
-                statusBarChipIconView = createStatusBarIconViewOrNull(),
+                statusBarChipIconView = null,
                 appName = "Fake app name",
             )
 
@@ -547,26 +445,7 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun chip_notifIconFlagOn_butNullNotifIcon_cdFlagOff_iconIsPhone() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            addOngoingCallState(statusBarChipIconView = null)
-
-            assertThat((latest as OngoingActivityChipModel.Active).icon)
-                .isInstanceOf(OngoingActivityChipModel.ChipIcon.SingleColorIcon::class.java)
-            val icon =
-                (((latest as OngoingActivityChipModel.Active).icon)
-                        as OngoingActivityChipModel.ChipIcon.SingleColorIcon)
-                    .impl as Icon.Resource
-            assertThat(icon.res).isEqualTo(com.android.internal.R.drawable.ic_phone)
-            assertThat(icon.contentDescription).isNotNull()
-        }
-
-    @Test
-    @EnableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun chip_notifIconFlagOn_butNullNotifIcon_cdFlagOn_iconIsNotifKeyIcon_withContentDescription() =
+    fun chip_notifIconFlagOn_butNullNotifIcon_iconIsNotifKeyIcon_withContentDescription() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
 
@@ -613,42 +492,7 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_promotedFlagOff_promotedContentChanges_isIgnored() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            // WHEN there's promoted content
-            addOngoingCallState(
-                promotedContent =
-                    OngoingCallTestHelper.PromotedContentInput.OverrideToValue(
-                        callPromotedContentBuilder().build()
-                    )
-            )
-            // THEN the chip is active
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-
-            // WHEN the promoted content is removed
-            addOngoingCallState(
-                promotedContent = OngoingCallTestHelper.PromotedContentInput.OverrideToNull
-            )
-            // THEN the chip stays active
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-
-            // WHEN there's promoted content again
-            addOngoingCallState(
-                promotedContent =
-                    OngoingCallTestHelper.PromotedContentInput.OverrideToValue(
-                        callPromotedContentBuilder().build()
-                    )
-            )
-            // THEN the chip is still active
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-        }
-
-    @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_promotedFlagOn_requestedPromotionChanges_modelUpdates() =
+    fun chip_requestedPromotionChanges_modelUpdates() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
 
@@ -675,9 +519,9 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             assertThat(
                     ((latest as OngoingActivityChipModel.Active).content
                             as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
+                        .value
                 )
-                .isEqualTo(398_000)
+                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(398_000)))
 
             // End the call
             removeOngoingCallState(key = "testKey")
@@ -693,191 +537,13 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             assertThat(
                     ((latest as OngoingActivityChipModel.Active).content
                             as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
+                        .value
                 )
-                .isEqualTo(499_000)
+                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(499_000)))
         }
 
     @Test
-    @DisableChipsModernization
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_nullIntent_chipsModFlagOff_promotedUiFlagOff_nullClickListener() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            addOngoingCallState(contentIntent = null)
-
-            assertThat((latest as OngoingActivityChipModel.Active).onClickListenerLegacy).isNull()
-        }
-
-    @Test
-    @DisableChipsModernization
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_positiveStartTime_validIntent_chipsModFlagOff_promotedUiFlagOff_clickListenerLaunchesIntent() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            val pendingIntent = mock<PendingIntent>()
-            addOngoingCallState(startTimeMs = 1000, contentIntent = pendingIntent)
-            val clickListener = (latest as OngoingActivityChipModel.Active).onClickListenerLegacy
-            assertThat(clickListener).isNotNull()
-
-            clickListener!!.onClick(chipView)
-
-            // Ensure that the SysUI didn't modify the notification's intent by verifying it
-            // directly matches the `PendingIntent` set -- see b/212467440.
-            verify(kosmos.activityStarter).postStartActivityDismissingKeyguard(pendingIntent, null)
-        }
-
-    @Test
-    @DisableChipsModernization
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_zeroStartTime_validIntent_chipsModFlagOff_promotedUiFlagOff_clickListenerLaunchesIntent() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            val pendingIntent = mock<PendingIntent>()
-            addOngoingCallState(startTimeMs = 0, contentIntent = pendingIntent)
-            val clickListener = (latest as OngoingActivityChipModel.Active).onClickListenerLegacy
-
-            assertThat(clickListener).isNotNull()
-
-            clickListener!!.onClick(chipView)
-
-            // Ensure that the SysUI didn't modify the notification's intent by verifying it
-            // directly matches the `PendingIntent` set -- see b/212467440.
-            verify(kosmos.activityStarter).postStartActivityDismissingKeyguard(pendingIntent, null)
-        }
-
-    @Test
-    @DisableChipsModernization
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_nullIntent_chipsModFlagOff_promotedUiFlagOn_clickingChipNotifiesInteractor() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-            val latestChipTapKey by
-                collectLastValue(
-                    statusBarNotificationChipsInteractor.promotedNotificationChipTapEvent
-                )
-
-            addOngoingCallState(key = "fakeCallKey", contentIntent = null)
-
-            val clickListener = (latest as OngoingActivityChipModel.Active).onClickListenerLegacy
-            assertThat(clickListener).isNotNull()
-
-            clickListener!!.onClick(chipView)
-
-            assertThat(latestChipTapKey).isEqualTo("fakeCallKey")
-        }
-
-    @Test
-    @DisableChipsModernization
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_positiveStartTime_validIntent_chipsModFlagOff_promotedUiFlagOn_clickingChipNotifiesInteractor() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-            val latestChipTapKey by
-                collectLastValue(
-                    statusBarNotificationChipsInteractor.promotedNotificationChipTapEvent
-                )
-
-            val pendingIntent = mock<PendingIntent>()
-            addOngoingCallState(
-                key = "fakeCallKey",
-                startTimeMs = 1000,
-                contentIntent = pendingIntent,
-            )
-            val clickListener = (latest as OngoingActivityChipModel.Active).onClickListenerLegacy
-            assertThat(clickListener).isNotNull()
-
-            clickListener!!.onClick(chipView)
-
-            assertThat(latestChipTapKey).isEqualTo("fakeCallKey")
-        }
-
-    @Test
-    @DisableChipsModernization
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_zeroStartTime_validIntent_chipsModFlagOff_promotedUiFlagOn_clickingChipNotifiesInteractor() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-            val latestChipTapKey by
-                collectLastValue(
-                    statusBarNotificationChipsInteractor.promotedNotificationChipTapEvent
-                )
-
-            val pendingIntent = mock<PendingIntent>()
-            addOngoingCallState(key = "fakeCallKey", startTimeMs = 0, contentIntent = pendingIntent)
-            val clickListener = (latest as OngoingActivityChipModel.Active).onClickListenerLegacy
-
-            assertThat(clickListener).isNotNull()
-
-            clickListener!!.onClick(chipView)
-
-            assertThat(latestChipTapKey).isEqualTo("fakeCallKey")
-        }
-
-    @Test
-    @EnableChipsModernization
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_nullIntent_chipsModFlagOn_promotedUiFlagOff_noneClickBehavior() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            addOngoingCallState(startTimeMs = 1000, contentIntent = null)
-
-            assertThat((latest as OngoingActivityChipModel.Active).clickBehavior)
-                .isInstanceOf(OngoingActivityChipModel.ClickBehavior.None::class.java)
-        }
-
-    @Test
-    @EnableChipsModernization
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_positiveStartTime_validIntent_chipsModFlagOn_promotedUiFlagOff_clickBehaviorLaunchesIntent() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            val pendingIntent = mock<PendingIntent>()
-            addOngoingCallState(startTimeMs = 1000, contentIntent = pendingIntent)
-
-            val clickBehavior = (latest as OngoingActivityChipModel.Active).clickBehavior
-            assertThat(clickBehavior)
-                .isInstanceOf(OngoingActivityChipModel.ClickBehavior.ExpandAction::class.java)
-            (clickBehavior as OngoingActivityChipModel.ClickBehavior.ExpandAction).onClick(
-                mockExpandable
-            )
-
-            // Ensure that the SysUI didn't modify the notification's intent by verifying it
-            // directly matches the `PendingIntent` set -- see b/212467440.
-            verify(kosmos.activityStarter).postStartActivityDismissingKeyguard(pendingIntent, null)
-        }
-
-    @Test
-    @EnableChipsModernization
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_zeroStartTime_validIntent_chipsModFlagOn_promotedUiFlagOff_clickBehaviorLaunchesIntent() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chip)
-
-            val pendingIntent = mock<PendingIntent>()
-            addOngoingCallState(startTimeMs = 0, contentIntent = pendingIntent)
-
-            val clickBehavior = (latest as OngoingActivityChipModel.Active).clickBehavior
-            assertThat(clickBehavior)
-                .isInstanceOf(OngoingActivityChipModel.ClickBehavior.ExpandAction::class.java)
-            (clickBehavior as OngoingActivityChipModel.ClickBehavior.ExpandAction).onClick(
-                mockExpandable
-            )
-
-            // Ensure that the SysUI didn't modify the notification's intent by verifying it
-            // directly matches the `PendingIntent` set -- see b/212467440.
-            verify(kosmos.activityStarter).postStartActivityDismissingKeyguard(pendingIntent, null)
-        }
-
-    @Test
-    @EnableChipsModernization
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_nullIntent_chipsModFlagOn_promotedUiFlagOn_clickingChipNotifiesInteractor() =
+    fun chip_inCall_nullIntent_chipsModFlagOn_clickingChipNotifiesInteractor() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
             val latestChipTapKey by
@@ -894,15 +560,13 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                 )
 
             (clickBehavior as OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification)
-                .onClick()
+                .onClick(mock<Expandable>())
 
             assertThat(latestChipTapKey).isEqualTo("fakeCallKey")
         }
 
     @Test
-    @EnableChipsModernization
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_positiveStartTime_validIntent_chipsModFlagOn_promotedUiFlagOn_clickingChipNotifiesInteractor() =
+    fun chip_inCall_positiveStartTime_validIntent_clickingChipNotifiesInteractor() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
             val latestChipTapKey by
@@ -923,15 +587,13 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification::class.java
                 )
             (clickBehavior as OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification)
-                .onClick()
+                .onClick(mock<Expandable>())
 
             assertThat(latestChipTapKey).isEqualTo("fakeCallKey")
         }
 
     @Test
-    @EnableChipsModernization
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chip_inCall_zeroStartTime_validIntent_chipsModFlagOn_promotedUiFlagOn_clickingChipNotifiesInteractor() =
+    fun chip_inCall_zeroStartTime_validIntent_clickingChipNotifiesInteractor() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
             val latestChipTapKey by
@@ -948,14 +610,12 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                     OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification::class.java
                 )
             (clickBehavior as OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification)
-                .onClick()
+                .onClick(mock<Expandable>())
 
             assertThat(latestChipTapKey).isEqualTo("fakeCallKey")
         }
 
     @Test
-    @EnableChipsModernization
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun chip_inCall_noHun_clickBehaviorIsShowHun() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -971,8 +631,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableChipsModernization
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun chip_inCall_hunPinnedBySystem_clickBehaviorIsShowHun() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -993,8 +651,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableChipsModernization
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun chip_inCall_hunPinnedByUser_forDifferentChip_clickBehaviorIsShowHun() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -1015,8 +671,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
-    @EnableChipsModernization
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun chip_inCall_hunPinnedByUser_forThisChip_clickBehaviorIsHideHun() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chip)
@@ -1036,152 +690,10 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
                 )
         }
 
+    // We don't have any custom launch animation, we only have the return animation.
     @Test
     @EnableFlags(StatusBarChipsReturnAnimations.FLAG_NAME)
-    @EnableChipsModernization
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun chipWithReturnAnimation_promotedUiFlagOff_updatesCorrectly_withStateAndTransitionState() =
-        kosmos.runTest {
-            val pendingIntent = mock<PendingIntent>()
-            val intent = mock<Intent>()
-            whenever(pendingIntent.intent).thenReturn(intent)
-            val component = mock<ComponentName>()
-            whenever(intent.component).thenReturn(component)
-
-            val expandable = mock<Expandable>()
-            val activityController = mock<ActivityTransitionAnimator.Controller>()
-            whenever(
-                    expandable.activityTransitionController(
-                        anyOrNull(),
-                        anyOrNull(),
-                        any(),
-                        anyOrNull(),
-                        any(),
-                    )
-                )
-                .thenReturn(activityController)
-
-            val latest by collectLastValue(underTest.chip)
-
-            // Start off with no call.
-            removeOngoingCallState(key = NOTIFICATION_KEY)
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-            assertThat(latest!!.transitionManager!!.controllerFactory).isNull()
-
-            // Call starts [NoCall -> InCall(isAppVisible=true), NoTransition].
-            addOngoingCallState(
-                key = NOTIFICATION_KEY,
-                startTimeMs = 345,
-                contentIntent = pendingIntent,
-                uid = NOTIFICATION_UID,
-                isAppVisible = true,
-            )
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isHidden).isTrue()
-            assertThat(latest!!.transitionManager!!.hideChipForTransition).isFalse()
-            val factory = latest!!.transitionManager!!.controllerFactory
-            assertThat(factory!!.component).isEqualTo(component)
-
-            // Request a return transition [InCall(isAppVisible=true), NoTransition ->
-            // ReturnRequested].
-            factory.onCompose(expandable)
-            var controller = factory.createController(forLaunch = false)
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isHidden).isFalse()
-            assertThat(latest!!.transitionManager!!.controllerFactory).isEqualTo(factory)
-            assertThat(latest!!.transitionManager!!.hideChipForTransition).isTrue()
-
-            // Start the return transition [InCall(isAppVisible=true), ReturnRequested ->
-            // Returning].
-            controller.onTransitionAnimationStart(isExpandingFullyAbove = false)
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isHidden).isFalse()
-            assertThat(latest!!.transitionManager!!.controllerFactory).isEqualTo(factory)
-            assertThat(latest!!.transitionManager!!.hideChipForTransition).isFalse()
-
-            // End the return transition [InCall(isAppVisible=true), Returning -> NoTransition].
-            controller.onTransitionAnimationEnd(isExpandingFullyAbove = false)
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isHidden).isFalse()
-            assertThat(latest!!.transitionManager!!.controllerFactory).isEqualTo(factory)
-            assertThat(latest!!.transitionManager!!.hideChipForTransition).isFalse()
-
-            // Settle the return transition [InCall(isAppVisible=true) ->
-            // InCall(isAppVisible=false), NoTransition].
-            kosmos.activityManagerRepository.fake.setIsAppVisible(NOTIFICATION_UID, false)
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isHidden).isFalse()
-            assertThat(latest!!.transitionManager!!.controllerFactory).isEqualTo(factory)
-            assertThat(latest!!.transitionManager!!.hideChipForTransition).isFalse()
-
-            // Trigger a launch transition [InCall(isAppVisible=false), NoTransition ->
-            // LaunchRequested].
-            val clickBehavior =
-                (latest as OngoingActivityChipModel.Active).clickBehavior
-                    as OngoingActivityChipModel.ClickBehavior.ExpandAction
-            clickBehavior.onClick(expandable)
-
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isHidden).isFalse()
-            assertThat(latest!!.transitionManager!!.controllerFactory).isEqualTo(factory)
-            assertThat(latest!!.transitionManager!!.hideChipForTransition).isFalse()
-
-            // System reacts to the tap [InCall(isAppVisible=false) -> InCall(isAppVisible=true),
-            // LaunchRequested].
-            kosmos.activityManagerRepository.fake.setIsAppVisible(NOTIFICATION_UID, true)
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isHidden).isFalse()
-            assertThat(latest!!.transitionManager!!.controllerFactory).isEqualTo(factory)
-            assertThat(latest!!.transitionManager!!.hideChipForTransition).isFalse()
-
-            // Request the launch transition [InCall(isAppVisible=true), NoTransition ->
-            // LaunchRequested].
-            controller = factory.createController(forLaunch = true)
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isHidden).isFalse()
-            assertThat(latest!!.transitionManager!!.controllerFactory).isEqualTo(factory)
-            assertThat(latest!!.transitionManager!!.hideChipForTransition).isFalse()
-
-            // Start the launch transition [InCall(isAppVisible=true), LaunchRequested ->
-            // Launching].
-            controller.onTransitionAnimationStart(isExpandingFullyAbove = false)
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isHidden).isFalse()
-            assertThat(latest!!.transitionManager!!.controllerFactory).isEqualTo(factory)
-            assertThat(latest!!.transitionManager!!.hideChipForTransition).isFalse()
-
-            // End the launch transition [InCall(isAppVisible=true), Launching -> NoTransition].
-            controller.onTransitionAnimationEnd(isExpandingFullyAbove = false)
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
-            assertThat((latest as OngoingActivityChipModel.Active).isHidden).isTrue()
-            assertThat(latest!!.transitionManager!!.controllerFactory).isEqualTo(factory)
-            assertThat(latest!!.transitionManager!!.hideChipForTransition).isFalse()
-
-            // End the call with the app visible [InCall(isAppVisible=true) -> NoCall,
-            // NoTransition].
-            removeOngoingCallState(key = NOTIFICATION_KEY)
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-            assertThat(latest!!.transitionManager!!.controllerFactory).isNull()
-
-            // End the call with the app hidden [InCall(isAppVisible=false) -> NoCall,
-            // NoTransition].
-            addOngoingCallState(
-                key = NOTIFICATION_KEY,
-                startTimeMs = 345,
-                contentIntent = pendingIntent,
-                isAppVisible = false,
-            )
-            removeOngoingCallState(key = NOTIFICATION_KEY)
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-            assertThat(latest!!.transitionManager!!.controllerFactory).isNull()
-        }
-
-    // When PromotedNotificationUi flag is on, then we don't have any custom launch animation, we
-    // only have the return animation.
-    @Test
-    @EnableFlags(StatusBarChipsReturnAnimations.FLAG_NAME, PromotedNotificationUi.FLAG_NAME)
-    @EnableChipsModernization
-    fun chipWithReturnAnimation_promotedUiFlagOn_updatesCorrectly_withStateAndTransitionState() =
+    fun chipWithReturnAnimation_updatesCorrectly_withStateAndTransitionState() =
         kosmos.runTest {
             val pendingIntent = mock<PendingIntent>()
             val intent = mock<Intent>()
@@ -1275,7 +787,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarChipsReturnAnimations.FLAG_NAME)
-    @EnableChipsModernization
     fun chipWithReturnAnimation_updatesCorrectly_whenAppIsLaunchedAndClosedWithoutAnimation() =
         kosmos.runTest {
             val pendingIntent = mock<PendingIntent>()
@@ -1356,7 +867,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarChipsReturnAnimations.FLAG_NAME)
-    @EnableChipsModernization
     fun chipWithReturnAnimation_chipDataChangesMidTransition() =
         kosmos.runTest {
             val pendingIntent = mock<PendingIntent>()
@@ -1440,7 +950,6 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     @Test
     @EnableFlags(StatusBarChipsReturnAnimations.FLAG_NAME)
-    @EnableChipsModernization
     fun chipWithReturnAnimation_chipDisappearsMidTransition() =
         kosmos.runTest {
             val pendingIntent = mock<PendingIntent>()
@@ -1506,14 +1015,35 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
         }
 
-    companion object {
-        fun createStatusBarIconViewOrNull(): StatusBarIconView? =
-            if (StatusBarConnectedDisplays.isEnabled) {
-                null
-            } else {
-                mock<StatusBarIconView>()
-            }
+    @Test
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_hasExpandable() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chip)
 
+            addOngoingCallState(startTimeMs = 0, isAppVisible = false)
+
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            val activeChip = latest as OngoingActivityChipModel.Active
+
+            assertThat(activeChip.expandable).isNotNull()
+        }
+
+    @Test
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
+    fun chip_hasNoExpandable() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.chip)
+
+            addOngoingCallState(startTimeMs = 0, isAppVisible = true)
+
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            val activeChip = latest as OngoingActivityChipModel.Active
+
+            assertThat(activeChip.expandable).isNull()
+        }
+
+    companion object {
         private const val NOTIFICATION_KEY = "testKey"
         private const val NOTIFICATION_UID = 12345
         private const val PACKAGE_NAME = "testApp.package.name"
@@ -1523,11 +1053,7 @@ class CallChipViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
             get() = buildList {
                 addAll(
                     FlagsParameterization.allCombinationsOf(
-                        StatusBarCallChipUseIsHidden.FLAG_NAME,
-                        StatusBarRootModernization.FLAG_NAME,
-                        StatusBarChipsModernization.FLAG_NAME,
-                        StatusBarChipsReturnAnimations.FLAG_NAME,
-                        PromotedNotificationUi.FLAG_NAME,
+                        StatusBarChipsReturnAnimations.FLAG_NAME
                     )
                 )
             }

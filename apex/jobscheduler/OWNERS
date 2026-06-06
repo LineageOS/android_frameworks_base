@@ -23,3 +23,4 @@ per-file service/java/com/android/server/deviceidle/** = file:/apex/jobscheduler
 per-file framework/java/com/android/server/deviceidle/** = file:/apex/jobscheduler/DEVICE_IDLE_OWNERS
 
 suprabh@google.com #{LAST_RESORT_SUGGESTION}
+rajekumar@google.com #{LAST_RESORT_SUGGESTION}

@@ -16,8 +16,9 @@
 
 package android.libcore;
 
-import android.perftests.utils.BenchmarkState;
-import android.perftests.utils.PerfStatusReporter;
+import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
+import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -30,51 +31,57 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 @LargeTest
 public class StringIterationPerfTest {
-    @Rule public PerfStatusReporter mPerfStatusReporter = new PerfStatusReporter();
+    @Rule
+    public BenchmarkRule mBenchmarkRule = new BenchmarkRule();
 
     @Test
     public void timeStringIteration0() {
         String s = "hello, world!";
-        BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
+        final BenchmarkState state = mBenchmarkRule.getState();
+        int sum = 0;
         while (state.keepRunning()) {
-            char ch;
             for (int i = 0; i < s.length(); ++i) {
-                ch = s.charAt(i);
+                sum += s.charAt(i);
             }
         }
+        BlackHole.consume(sum);
     }
 
     @Test
     public void timeStringIteration1() {
         String s = "hello, world!";
-        BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
+        final BenchmarkState state = mBenchmarkRule.getState();
+        int sum = 0;
         while (state.keepRunning()) {
-            char ch;
             for (int i = 0, length = s.length(); i < length; ++i) {
-                ch = s.charAt(i);
+                sum += s.charAt(i);
             }
         }
+        BlackHole.consume(sum);
     }
 
     @Test
     public void timeStringIteration2() {
         String s = "hello, world!";
-        BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
+        final BenchmarkState state = mBenchmarkRule.getState();
+        int sum = 0;
         while (state.keepRunning()) {
-            char ch;
             char[] chars = s.toCharArray();
             for (int i = 0, length = chars.length; i < length; ++i) {
-                ch = chars[i];
+                sum += chars[i];
             }
         }
+        BlackHole.consume(sum);
     }
 
     @Test
     public void timeStringToCharArray() {
         String s = "hello, world!";
-        BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
+        final BenchmarkState state = mBenchmarkRule.getState();
+        char[] chars = null;
         while (state.keepRunning()) {
-            char[] chars = s.toCharArray();
+            chars = s.toCharArray();
         }
+        BlackHole.consume(chars);
     }
 }

@@ -18,6 +18,7 @@ package android.hardware.fingerprint;
 
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_FINGERPRINT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -40,8 +41,8 @@ import java.util.Optional;
 
 /**
  * Provides the sensor props for fingerprint sensor, if available.
- * @hide
  */
+@Hide
 
 public class FingerprintSensorConfigurations implements Parcelable {
     private static final String TAG = "FingerprintSensorConfigurations";
@@ -122,7 +123,7 @@ public class FingerprintSensorConfigurations implements Parcelable {
     }
 
     /**
-     * Checks if {@param instance} exists.
+     * Checks if {@code instance} exists.
      */
     @Nullable
     public boolean doesInstanceExist(String instance) {
@@ -130,7 +131,7 @@ public class FingerprintSensorConfigurations implements Parcelable {
     }
 
     /**
-     * Return the first HAL instance, which does not correspond to the given {@param instance}.
+     * Return the first HAL instance, which does not correspond to the given {@code instance}.
      * If another instance is not available, then null is returned.
      */
     @Nullable
@@ -202,7 +203,7 @@ public class FingerprintSensorConfigurations implements Parcelable {
     }
 
     /**
-     * Returns fingerprint sensor props for the HAL {@param instance}.
+     * Returns fingerprint sensor props for the HAL {@code instance}.
      */
     @Nullable
     public SensorProps[] getSensorPropForInstance(String instance) {

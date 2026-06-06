@@ -29,6 +29,9 @@
     <!-- Animation duration for PIP when exiting. -->
     <integer name="config_pipExitAnimationDuration">250</integer>
 
+    <!-- Animation duration for PIP when exiting into Desktop. -->
+    <integer name="config_pipExitToDesktopAnimationDuration">300</integer>
+
     <!-- Animation duration for resizing of PIP. -->
     <integer name="config_pipResizeAnimationDuration">425</integer>
 
@@ -191,4 +194,23 @@
     <string-array name="desktop_windowing_app_handle_education_allowlist_apps"></string-array>
     <!-- Apps that can trigger Desktop Windowing App-To-Web Education -->
     <string-array name="desktop_windowing_app_to_web_education_allowlist_apps"></string-array>
+
+    <!-- Whether the status bar input layer should be removed.
+         TODO: b/444730302 - remove config once status bar input layer can be removed for all
+          devices. -->
+    <bool name="config_removeStatusBarInputLayer">true</bool>
+
+    <!-- Whether to actively prompt user to use web rather than apps. -->
+    <bool name="config_appToWebActivePrompting">false</bool>
+    <!-- Packages that are exempt from the app-to-web first run prompt. -->
+    <string-array name="config_appToWebFirstRunPromptExemptPackages"></string-array>
+
+    <!-- Parameters for launching game controls -->
+    <string name="config_gameControlsSystemFeature" translatable="false"/>
+    <string name="config_gameControlsIntentReceiverPackage" translatable="false"/>
+    <string name="config_gameControlsIntentAction" translatable="false"/>
+    <string name="config_gameControlsOptOutMetadataKey" translatable="false"/>
+
+    <!-- Determines whether Home Screen Peeking supports multiple displays. -->
+    <bool name="config_desktopHomeScreenPeekMultiDisplay">false</bool>
 </resources>

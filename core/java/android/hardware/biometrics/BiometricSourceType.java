@@ -16,12 +16,11 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/**
- * @hide
- */
+@Hide
 public enum BiometricSourceType implements Parcelable {
     FINGERPRINT,
     FACE,

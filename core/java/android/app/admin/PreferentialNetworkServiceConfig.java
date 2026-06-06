@@ -20,6 +20,7 @@ import static org.xmlpull.v1.XmlPullParser.END_DOCUMENT;
 import static org.xmlpull.v1.XmlPullParser.END_TAG;
 import static org.xmlpull.v1.XmlPullParser.TEXT;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -44,8 +45,8 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 /**
- * Network configuration to be set for the user profile
- * {@see DevicePolicyManager#setPreferentialNetworkServiceConfigs}.
+ * Network configuration to be set for the user profile.
+ * @see DevicePolicyManager#setPreferentialNetworkServiceConfigs
  */
 public final class PreferentialNetworkServiceConfig implements Parcelable {
     final boolean mIsEnabled;
@@ -71,7 +72,7 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
     private static final String TAG_EXCLUDED_UIDS = "excluded_uids";
     private static final String ATTR_VALUE = "value";
 
-    /** @hide */
+    @Hide
     public static final PreferentialNetworkServiceConfig DEFAULT =
             (new PreferentialNetworkServiceConfig.Builder()).build();
 
@@ -100,7 +101,7 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
      */
     public static final int PREFERENTIAL_NETWORK_ID_5 = 5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "PREFERENTIAL_NETWORK_ID_" }, value = {
             PREFERENTIAL_NETWORK_ID_1,
@@ -179,13 +180,13 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
     /**
      * Get the array of uids that are applicable for the profile preference.
      *
-     * {@see #getExcludedUids()}
      * Included UIDs and Excluded UIDs can't both be non-empty.
      * if both are empty, it means this request applies to all uids in the user profile.
      * if included is not empty, then only included UIDs are applied.
      * if excluded is not empty, then it is all uids in the user profile except these UIDs.
      * @return Array of uids applicable for the profile preference.
      *      Empty array would mean that this request applies to all uids in the profile.
+     * @see #getExcludedUids()
      */
     public @NonNull int[] getIncludedUids() {
         return mIncludedUids;
@@ -194,13 +195,13 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
     /**
      * Get the array of uids that are excluded for the profile preference.
      *
-     * {@see #getIncludedUids()}
      * Included UIDs and Excluded UIDs can't both be non-empty.
      * if both are empty, it means this request applies to all uids in the user profile.
      * if included is not empty, then only included UIDs are applied.
      * if excluded is not empty, then it is all uids in the user profile except these UIDs.
      * @return Array of uids that are excluded for the profile preference.
      *      Empty array would mean that this request applies to all uids in the profile.
+     * @see #getIncludedUids()
      */
     public @NonNull int[] getExcludedUids() {
         return mExcludedUids;
@@ -331,13 +332,13 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
         /**
          * Set the array of uids whose network access will go through this preferential
          * network service.
-         * {@see #setExcludedUids(int[])}
          * Included UIDs and Excluded UIDs can't both be non-empty.
          * if both are empty, it means this request applies to all uids in the user profile.
          * if included is not empty, then only included UIDs are applied.
          * if excluded is not empty, then it is all uids in the user profile except these UIDs.
          * @param uids  array of included uids
          * @return The builder to facilitate chaining.
+         * @see #setExcludedUids(int[])
          */
         @NonNull
         public PreferentialNetworkServiceConfig.Builder setIncludedUids(
@@ -350,13 +351,13 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
         /**
          * Set the array of uids who are not allowed through this preferential
          * network service.
-         * {@see #setIncludedUids(int[])}
          * Included UIDs and Excluded UIDs can't both be non-empty.
          * if both are empty, it means this request applies to all uids in the user profile.
          * if included is not empty, then only included UIDs are applied.
          * if excluded is not empty, then it is all uids in the user profile except these UIDs.
          * @param uids  array of excluded uids
          * @return The builder to facilitate chaining.
+         * @see #setIncludedUids(int[])
          */
         @NonNull
         public PreferentialNetworkServiceConfig.Builder setExcludedUids(
@@ -473,9 +474,7 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
         return intArray;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static PreferentialNetworkServiceConfig getPreferentialNetworkServiceConfig(
             TypedXmlPullParser parser, String tag) throws XmlPullParserException, IOException  {
         int outerDepthDAM = parser.getDepth();
@@ -513,9 +512,7 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
         return resultBuilder.build();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeToXml(@NonNull TypedXmlSerializer out) throws IOException {
         out.startTag(null, TAG_PREFERENTIAL_NETWORK_SERVICE_CONFIG);
         writeAttributeValueToXml(out, TAG_CONFIG_ENABLED, isEnabled());
@@ -531,9 +528,7 @@ public final class PreferentialNetworkServiceConfig implements Parcelable {
         out.endTag(null, TAG_PREFERENTIAL_NETWORK_SERVICE_CONFIG);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void dump(IndentingPrintWriter pw) {
         pw.print("networkId=");
         pw.println(mNetworkId);

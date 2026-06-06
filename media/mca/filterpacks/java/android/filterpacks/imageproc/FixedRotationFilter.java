@@ -16,6 +16,7 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -30,8 +31,8 @@ import android.filterfw.geometry.Quad;
 /**
  * The FixedRotationFilter rotates the input image clockwise, it only accepts
  * 4 rotation angles: 0, 90, 180, 270
- * @hide
  */
+@Hide
 public class FixedRotationFilter extends Filter {
 
     @GenerateFieldPort(name = "rotation", hasDefault = true)

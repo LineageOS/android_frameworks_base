@@ -29,7 +29,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Objects;
 
-abstract class TvPipAction {
+public abstract class TvPipAction {
 
     /**
      * Extras key for adding a boolean to the {@link Notification.Action} to differentiate custom
@@ -90,17 +90,24 @@ abstract class TvPipAction {
         }
     }
 
-    abstract void populateButton(@NonNull TvWindowMenuActionButton button, Handler mainHandler);
+    /**
+     * Populates the given button with the data for this action.
+     */
+    public abstract void populateButton(@NonNull TvWindowMenuActionButton button,
+            Handler mainHandler);
 
     abstract PendingIntent getPendingIntent();
 
-    void executeAction() {
+    /**
+     * Executes the action.
+     */
+    public void executeAction() {
         mSystemActionsHandler.executeAction(mActionType);
     }
 
     abstract Notification.Action toNotificationAction(Context context);
 
-    interface SystemActionsHandler {
+    public interface SystemActionsHandler {
         void executeAction(@TvPipAction.ActionType int actionType);
     }
 }

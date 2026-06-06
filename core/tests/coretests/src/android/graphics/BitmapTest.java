@@ -507,4 +507,44 @@ public class BitmapTest {
         bm2.copyPixelsFromBuffer(heapBuffer);
         assertTrue(bm2.sameAs(bm1));
     }
+
+    @Test
+    public void testCreateScaledAshmemBitmap_software() {
+        Bitmap src = Bitmap.createBitmap(100, 100, Bitmap.Config.ARGB_8888);
+        src.eraseColor(Color.RED);
+        Bitmap dst = Bitmap.createScaledAshmemBitmap(src, 50, 50, true);
+        assertEquals(50, dst.getWidth());
+        assertEquals(50, dst.getHeight());
+        assertEquals(Color.RED, dst.getPixel(25, 25));
+        assertFalse(dst.isMutable());
+    }
+
+    /** Regression test for b/500066499. */
+    @Test
+    @DisabledOnRavenwood(blockedBy = HardwareBuffer.class)
+    public void testCreateScaledAshmemBitmap_hardware() {
+        GraphicBuffer buffer = GraphicBuffer.create(100, 100, PixelFormat.RGBA_8888, GRAPHICS_USAGE);
+        Canvas canvas = buffer.lockCanvas();
+        canvas.drawColor(Color.RED);
+        buffer.unlockCanvasAndPost(canvas);
+        Bitmap hardwareBitmap =
+                Bitmap.wrapHardwareBuffer(HardwareBuffer.createFromGraphicBuffer(buffer), null);
+        assertTrue(hardwareBitmap.getConfig() == Bitmap.Config.HARDWARE);
+
+        Bitmap dst = Bitmap.createScaledAshmemBitmap(hardwareBitmap, 50, 50, true);
+        assertEquals(50, dst.getWidth());
+        assertEquals(50, dst.getHeight());
+        assertEquals(Color.RED, dst.getPixel(25, 25));
+        assertFalse(dst.isMutable());
+    }
+
+    @Test
+    @DisabledOnRavenwood(reason = "Bitmap.isShared() not supported")
+    public void testIsShared() {
+        Bitmap bm = Bitmap.createBitmap(100, 200, Bitmap.Config.ARGB_8888);
+        assertFalse(bm.isShared());
+
+        Bitmap shared = bm.asShared();
+        assertTrue(shared.isShared());
+    }
 }

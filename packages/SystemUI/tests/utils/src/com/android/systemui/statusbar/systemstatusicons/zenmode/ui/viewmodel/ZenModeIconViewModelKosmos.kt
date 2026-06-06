@@ -16,14 +16,15 @@
 
 package com.android.systemui.statusbar.systemstatusicons.zenmode.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.policy.domain.interactor.zenModeInteractor
 
-val Kosmos.zenModeIconViewModelFactory: ZenModeIconViewModel.Factory by
+val Kosmos.zenModeIconViewModel: ZenModeIconViewModel by
     Kosmos.Fixture {
-        object : ZenModeIconViewModel.Factory {
-            override fun create(context: Context): ZenModeIconViewModel =
-                ZenModeIconViewModel(context, zenModeInteractor)
+        ZenModeIconViewModel(context = testableContext, interactor = zenModeInteractor).apply {
+            activateIn(testScope)
         }
     }

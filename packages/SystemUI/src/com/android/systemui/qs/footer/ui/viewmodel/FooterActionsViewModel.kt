@@ -24,6 +24,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleCoroutineScope
 import androidx.lifecycle.LifecycleOwner
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.Flags.hsuQsChanges
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
@@ -32,7 +33,6 @@ import com.android.systemui.globalactions.GlobalActionsDialogLite
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.qs.dagger.QSFlagsModule.PM_LITE_ENABLED
-import com.android.systemui.qs.flags.QsInCompose
 import com.android.systemui.qs.footer.data.model.UserSwitcherStatusModel
 import com.android.systemui.qs.footer.domain.interactor.FooterActionsInteractor
 import com.android.systemui.qs.footer.domain.model.SecurityButtonConfig
@@ -45,6 +45,7 @@ import com.android.systemui.qs.panels.ui.viewmodel.TextFeedbackContentViewModel.
 import com.android.systemui.qs.panels.ui.viewmodel.TextFeedbackViewModel
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import com.android.systemui.util.icuMessageFormat
 import javax.inject.Inject
 import javax.inject.Named
@@ -58,7 +59,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
 
@@ -76,7 +76,7 @@ class FooterActionsViewModel(
     val userSwitcher: Flow<FooterActionsButtonViewModel?>,
 
     /** The model for the settings button. */
-    val settings: FooterActionsButtonViewModel,
+    val settings: Flow<FooterActionsButtonViewModel?>,
 
     /** The model for the power button. */
     val power: FooterActionsButtonViewModel?,
@@ -128,6 +128,7 @@ class FooterActionsViewModel(
         private val globalActionsDialogLiteProvider: Provider<GlobalActionsDialogLite>,
         private val activityStarter: ActivityStarter,
         private val textFeedbackInteractor: TextFeedbackInteractor,
+        private val selectedUserInteractor: SelectedUserInteractor,
         @Named(PM_LITE_ENABLED) private val showPowerButton: Boolean,
     ) {
         /** Create a [FooterActionsViewModel] bound to the lifecycle of [lifecycleOwner]. */
@@ -156,6 +157,7 @@ class FooterActionsViewModel(
                 globalActionsDialogLite,
                 activityStarter,
                 showPowerButton,
+                selectedUserInteractor,
             )
         }
 
@@ -181,6 +183,7 @@ class FooterActionsViewModel(
                 globalActionsDialogLite,
                 activityStarter,
                 showPowerButton,
+                selectedUserInteractor,
             )
         }
     }
@@ -194,6 +197,7 @@ fun createFooterActionsViewModel(
     globalActionsDialogLite: GlobalActionsDialogLite,
     activityStarter: ActivityStarter,
     showPowerButton: Boolean,
+    selectedUserInteractor: SelectedUserInteractor,
 ): FooterActionsViewModel {
     suspend fun observeDeviceMonitoringDialogRequests(quickSettingsContext: Context) {
         footerActionsInteractor.deviceMonitoringDialogRequests.collect {
@@ -285,7 +289,14 @@ fun createFooterActionsViewModel(
     val userSwitcher =
         userSwitcherViewModel(qsThemedContext, footerActionsInteractor, ::onUserSwitcherClicked)
 
-    val settings = SettingsActionViewModel(qsThemedContext, ::onSettingsButtonClicked)
+    val settings =
+        selectedUserInteractor.isCurrentUserHeadlessSystemUser
+            .map { isHeadlessSystemUser ->
+                SettingsActionViewModel(qsThemedContext, ::onSettingsButtonClicked).takeUnless {
+                    hsuQsChanges() && isHeadlessSystemUser
+                }
+            }
+            .distinctUntilChanged()
 
     val power =
         if (showPowerButton) {
@@ -294,12 +305,7 @@ fun createFooterActionsViewModel(
             null
         }
 
-    val textFeedback =
-        if (QsInCompose.isEnabled) {
-            textFeedbackInteractor.textFeedback.map { it.load(qsThemedContext) }
-        } else {
-            flowOf(TextFeedbackViewModel.NoFeedback)
-        }
+    val textFeedback = textFeedbackInteractor.textFeedback.map { it.load(qsThemedContext) }
 
     return FooterActionsViewModel(
         security = security,
@@ -348,9 +354,9 @@ fun securityButtonViewModel(
 ): FooterActionsSecurityButtonViewModel {
     val (icon, text, isClickable) = config
     return FooterActionsSecurityButtonViewModel(
-        icon,
-        text,
-        if (isClickable) onSecurityButtonClicked else null,
+        icon = icon,
+        text = text,
+        onClick = if (isClickable) onSecurityButtonClicked else null,
     )
 }
 
@@ -370,7 +376,7 @@ fun foregroundServicesButtonViewModel(
         )
 
     return FooterActionsForegroundServicesButtonViewModel(
-        foregroundServicesCount,
+        foregroundServicesCount = foregroundServicesCount,
         text = text,
         displayText = securityModel == null && textFeedbackModel == TextFeedbackModel.NoFeedback,
         hasNewChanges = hasNewChanges,

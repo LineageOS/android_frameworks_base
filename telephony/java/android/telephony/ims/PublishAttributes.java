@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -32,7 +33,6 @@ import java.util.Objects;
  * This class provides detailed information related to publish state, SIP information and
  * presence tuples in publication.
  * This allows the application can check the detailed information of publication.
- * @hide
  */
 @SystemApi
 public final class PublishAttributes implements Parcelable {
@@ -43,8 +43,8 @@ public final class PublishAttributes implements Parcelable {
 
     /**
      * Builder for creating {@link Builder} instances.
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private PublishAttributes mAttributes;
         /**

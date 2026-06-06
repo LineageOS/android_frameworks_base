@@ -18,4 +18,4 @@ package com.android.systemui.media.controls.domain.pipeline
 
 import com.android.systemui.kosmos.Kosmos
 
-val Kosmos.mediaDataCombineLatest by Kosmos.Fixture { MediaDataCombineLatest() }
+val Kosmos.mediaDataCombineLatest by Kosmos.Fixture { MediaDataCombineLatest(mediaDeviceLogger) }

@@ -16,62 +16,31 @@
 
 package com.android.systemui.display.data.repository
 
-import android.util.Log
-import com.android.app.displaylib.PerDisplayInstanceProviderWithSetup
-import com.android.app.displaylib.PerDisplayInstanceProviderWithTeardown
 import com.android.app.displaylib.PerDisplayInstanceRepositoryImpl
 import com.android.app.displaylib.PerDisplayRepository
-import com.android.app.tracing.ListenersTracing.forEachTraced
-import com.android.app.tracing.traceSection
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
+import com.android.systemui.display.flags.DisplayComponentRepositoryFlag.isEagerInitializationEnabled
 import dagger.Module
 import dagger.Provides
 import javax.inject.Inject
-import kotlinx.coroutines.cancel
+import kotlinx.coroutines.CoroutineScope
 
 @SysUISingleton
 class DisplayComponentInstanceProvider
 @Inject
 constructor(private val componentFactory: SystemUIDisplaySubcomponent.Factory) :
-    PerDisplayInstanceProviderWithTeardown<SystemUIDisplaySubcomponent>,
-    PerDisplayInstanceProviderWithSetup<SystemUIDisplaySubcomponent> {
-
-    override fun createInstance(displayId: Int): SystemUIDisplaySubcomponent? =
-        try {
-            componentFactory.create(displayId)
-        } catch (e: Exception) {
-            Log.e(
-                TAG,
-                "DisplayComponentInstanceProvider cannot create instance for display $displayId",
-                e,
-            )
-            null
-        }
-
-    override fun destroyInstance(instance: SystemUIDisplaySubcomponent) {
-        traceSection("Destroying a display component instance") {
-            instance.displayCoroutineScope.cancel("Cancelling scope associated to the display.")
-        }
-        instance.lifecycleListeners.forEachTraced(
-            "Notifying listeners of a display component destruction"
-        ) {
-            it.stop()
-        }
-    }
-
-    override fun setupInstance(instance: SystemUIDisplaySubcomponent) {
-        instance.lifecycleListeners.forEachTraced(
-            "Notifying listeners of a display component creation"
-        ) {
-            it.start()
-        }
-    }
-
-    companion object {
-        private const val TAG = "DisplayComponentInstanceProvider"
-    }
-}
+    PerDisplaySubcomponentInstanceProvider<SystemUIDisplaySubcomponent>(
+        debugName = "SystemUIDisplaySubcomponent",
+        componentFactory = { displayId -> componentFactory.create(displayId) },
+        coroutineScopeExtractor = { displaySubcomponent ->
+            displaySubcomponent.displayCoroutineScope
+        },
+        lifecycleListenersExtractor = { displaySubcomponent ->
+            displaySubcomponent.lifecycleListeners
+        },
+    )
 
 @Module
 object DisplayComponentRepository {
@@ -80,10 +49,14 @@ object DisplayComponentRepository {
     fun provideDisplayComponentRepository(
         repositoryFactory: PerDisplayInstanceRepositoryImpl.Factory<SystemUIDisplaySubcomponent>,
         instanceProvider: DisplayComponentInstanceProvider,
+        @Background bgApplicationScope: CoroutineScope,
     ): PerDisplayRepository<SystemUIDisplaySubcomponent> {
         return repositoryFactory.create(
             debugName = "DisplayComponentInstanceProvider",
             instanceProvider,
+            createInstanceEagerly = isEagerInitializationEnabled(),
+            mainThreadForDefaultDisplayEagerlyCreation = true,
+            coroutineScope = bgApplicationScope,
         )
     }
 }

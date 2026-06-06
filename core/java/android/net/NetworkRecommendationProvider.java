@@ -45,7 +45,6 @@ import java.util.concurrent.Executor;
  * <p>
  * The default network recommendation provider is controlled via the
  * <code>config_defaultNetworkRecommendationProviderPackage</code> config key.
- * @hide
  */
 @SystemApi
 public abstract class NetworkRecommendationProvider {

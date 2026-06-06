@@ -17,6 +17,7 @@
 package android.service.trust;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -77,8 +78,6 @@ import java.util.function.Consumer;
  * <pre>
  * &lt;trust-agent xmlns:android="http://schemas.android.com/apk/res/android"
  *          android:settingsActivity=".TrustAgentSettings" /></pre>
- *
- * @hide
  */
 @SystemApi
 public class TrustAgentService extends Service {
@@ -147,7 +146,7 @@ public class TrustAgentService extends Service {
      */
     public static final int FLAG_GRANT_TRUST_DISPLAY_MESSAGE = 1 << 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "FLAG_GRANT_TRUST_" }, value = {
             FLAG_GRANT_TRUST_INITIATED_BY_USER,
@@ -171,7 +170,7 @@ public class TrustAgentService extends Service {
      */
     public static final int TOKEN_STATE_INACTIVE = 0;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "TOKEN_STATE_" }, value = {
             TOKEN_STATE_ACTIVE,
@@ -458,7 +457,7 @@ public class TrustAgentService extends Service {
      * @param durationMs amount of time in milliseconds to keep the device in a trusted state.
      *    Trust for this agent will automatically be revoked when the timeout expires unless
      *    extended by a subsequent call to this function. The timeout is measured from the
-     *    invocation of this function as dictated by {@link SystemClock#elapsedRealtime())}.
+     *    invocation of this function as dictated by {@link SystemClock#elapsedRealtime()}.
      *    For security reasons, the value should be no larger than necessary.
      *    The value may be adjusted by the system as necessary to comply with a policy controlled
      *    by the system or {@link DevicePolicyManager} restrictions. See {@link #onTrustTimeout()}

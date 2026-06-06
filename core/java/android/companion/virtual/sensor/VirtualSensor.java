@@ -17,6 +17,7 @@
 package android.companion.virtual.sensor;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -35,8 +36,6 @@ import android.os.RemoteException;
  * accelerometer or a gyroscope.
  *
  * <p>A virtual sensor device is registered with the sensor framework as a runtime sensor.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualSensor implements Parcelable {
@@ -50,17 +49,13 @@ public final class VirtualSensor implements Parcelable {
     // Only one additional info frame set at a time.
     private final Object mAdditionalInfoLock = new Object();
 
-    /**
-     * @hide
-     */
+    @Hide
     public VirtualSensor(int handle, int type, String name, IVirtualDevice virtualDevice,
             IBinder token) {
         this(handle, type, name, /*flags=*/0, virtualDevice, token);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public VirtualSensor(int handle, int type, String name, int flags, IVirtualDevice virtualDevice,
             IBinder token) {
         mHandle = handle;
@@ -71,9 +66,6 @@ public final class VirtualSensor implements Parcelable {
         mToken = token;
     }
 
-    /**
-     * @hide
-     */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
     public VirtualSensor(int handle, int type, @NonNull String name) {
@@ -91,8 +83,6 @@ public final class VirtualSensor implements Parcelable {
 
     /**
      * Returns the unique handle of the sensor.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi

@@ -16,6 +16,7 @@
 
 package android.app.timedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.time.UnixEpochTime;
@@ -31,16 +32,16 @@ import java.util.Objects;
  * A time signal from a manual (user provided) source.
  *
  * <p>See {@link TimeSuggestionHelper} for property information.
- *
- * @hide
  */
+@Hide
 public final class ManualTimeSuggestion implements Parcelable {
 
     public static final @NonNull Creator<ManualTimeSuggestion> CREATOR =
             new Creator<ManualTimeSuggestion>() {
                 public ManualTimeSuggestion createFromParcel(Parcel in) {
-                    TimeSuggestionHelper helper = TimeSuggestionHelper.handleCreateFromParcel(
-                            ManualTimeSuggestion.class, in);
+                    TimeSuggestionHelper helper =
+                            TimeSuggestionHelper.handleCreateFromParcel(
+                                    ManualTimeSuggestion.class, in);
                     return new ManualTimeSuggestion(helper);
                 }
 
@@ -81,8 +82,8 @@ public final class ManualTimeSuggestion implements Parcelable {
 
     /**
      * Associates information with the instance that can be useful for debugging / logging. The
-     * information is present in {@link #toString()} but is not considered for
-     * {@link #equals(Object)} and {@link #hashCode()}.
+     * information is present in {@link #toString()} but is not considered for {@link
+     * #equals(Object)} and {@link #hashCode()}.
      */
     public void addDebugInfo(String... debugInfos) {
         mTimeSuggestionHelper.addDebugInfo(debugInfos);
@@ -110,14 +111,14 @@ public final class ManualTimeSuggestion implements Parcelable {
         return mTimeSuggestionHelper.handleToString();
     }
 
-    /** @hide */
+    @Hide
     public static ManualTimeSuggestion parseCommandLineArg(@NonNull ShellCommand cmd)
             throws IllegalArgumentException {
         return new ManualTimeSuggestion(
                 TimeSuggestionHelper.handleParseCommandLineArg(ManualTimeSuggestion.class, cmd));
     }
 
-    /** @hide */
+    @Hide
     public static void printCommandLineOpts(PrintWriter pw) {
         TimeSuggestionHelper.handlePrintCommandLineOpts(pw, "Manual", ManualTimeSuggestion.class);
     }

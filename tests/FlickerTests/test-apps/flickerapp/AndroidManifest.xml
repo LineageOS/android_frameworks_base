@@ -46,9 +46,19 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <activity android:name=".AppToWebActivity"
+                  android:taskAffinity="com.android.server.wm.flicker.testapp.AppToWebActivity"
+                  android:label="AppToWebActivity"
+                  android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
         <activity android:name=".ImeActivity"
                   android:taskAffinity="com.android.server.wm.flicker.testapp.ImeActivity"
                   android:label="ImeActivity"
+                  android:resizeableActivity="true"
                   android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
@@ -412,7 +422,7 @@
         <activity
             android:name=".TrampolineStartActivity"
             android:exported="true"
-            android:label=".TrampolineStartActivity">
+            android:label="TrampolineStartActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER"/>
@@ -421,7 +431,7 @@
         <activity
             android:name=".TrampolineFinishActivity"
             android:exported="true"
-            android:label=".TrampolineFinishActivity" />
+            android:label="TrampolineFinishActivity" />
         <activity
             android:name=".ScrollToFinishActivity"
             android:exported="true"
@@ -429,6 +439,68 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".ImmersiveActivity"
+                  android:taskAffinity="com.android.server.wm.flicker.testapp.ImmersiveActivity"
+                  android:immersive="true"
+                  android:configChanges="screenSize"
+                  android:label="ImmersiveActivity"
+                  android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".MoveToBackOnBackPressedActivity"
+            android:exported="true"
+            android:label="MoveToBackOnBackPressedActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".StaticShortcutsActivity"
+            android:exported="true"
+            android:label="Static Shortcuts">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts"
+                android:resource="@xml/ssa_shortcuts" />
+        </activity>
+        <activity android:name=".RequestFullscreenModeActivity"
+            android:resizeableActivity="true"
+            android:taskAffinity="com.android.server.wm.flicker.testapp.RequestFullscreenModeActivity"
+            android:label="RequestFullscreenModeActivity"
+            android:exported="true"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".ClickToFinishActivity"
+            android:taskAffinity="com.android.server.wm.flicker.testapp.ClickToFinishActivity"
+            android:label="ClickToFinishActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <activity android:name=".WebIntentActivity"
+                  android:taskAffinity="com.android.server.wm.flicker.testapp.WebIntentActivity"
+                  android:label="WebIntentActivity"
+                  android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" android:host="www.android.com" />
+                <data android:scheme="https" android:host="www.android.com" />
             </intent-filter>
         </activity>
         <service

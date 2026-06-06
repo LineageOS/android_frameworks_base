@@ -23,7 +23,9 @@
 #include <SkRect.h>
 #include <gui/TraceUtils.h>
 #include <include/effects/SkImageFilters.h>
+
 #ifdef __ANDROID__
+#include <android/ipcrenderbuffer/OoprClient.h>
 #include <include/gpu/ganesh/SkImageGanesh.h>
 #endif
 
@@ -49,6 +51,14 @@ RenderNodeDrawable::~RenderNodeDrawable() {
     // Just here to move the destructor into the cpp file where we can access RenderNode.
 
     // TODO: Detangle the header nightmare.
+}
+
+void RenderNodeDrawable::setBackdropFilterDrawable(BackdropFilterDrawable* backdropFilterDrawable) {
+    mBackdropFilterDrawable = backdropFilterDrawable;
+}
+
+BackdropFilterDrawable* RenderNodeDrawable::getBackdropFilterDrawable() const {
+    return mBackdropFilterDrawable;
 }
 
 void RenderNodeDrawable::drawBackwardsProjectedNodes(SkCanvas* canvas,
@@ -226,7 +236,7 @@ void RenderNodeDrawable::drawContent(SkCanvas* canvas) const {
     // the RenderNode's properties during this pass. Those will all be applied
     // when the layer is composited.
     if (mComposeLayer) {
-        setViewProperties(properties, canvas, &alphaMultiplier);
+        setViewProperties(renderNode, canvas, &alphaMultiplier, false);
     }
     SkiaDisplayList* displayList = mRenderNode->getDisplayList().asSkiaDl();
     displayList->mParentMatrix = canvas->getTotalMatrix();
@@ -243,6 +253,24 @@ void RenderNodeDrawable::drawContent(SkCanvas* canvas) const {
         // composing a hardware layer
         if (renderNode->getLayerSurface() && mComposeLayer) {
             SkASSERT(properties.effectiveLayerType() == LayerType::RenderLayer);
+
+            const auto& backdropRegions = renderNode->getActiveBackdropRegions();
+            const auto* selfBackdropFilter = layerProperties.getBackdropImageFilter();
+            for (const auto& region : backdropRegions) {
+                if (selfBackdropFilter && selfBackdropFilter == region.filter.get()) {
+                    continue;
+                }
+                if (region.filter && !region.bounds.isEmpty()) {
+                    SkRect skiaFilterBounds = region.bounds.toSkRect();
+                    if (canvas->quickReject(skiaFilterBounds)) {
+                        continue;
+                    }
+                    SkAutoCanvasRestore acr(canvas, true);
+                    canvas->clipPath(region.path, true);
+                    SkCanvas::SaveLayerRec rec(&skiaFilterBounds, nullptr, region.filter.get(), 0);
+                    canvas->saveLayer(rec);
+                }
+            }
             SkPaint paint;
             layerNeedsPaint(layerProperties, alphaMultiplier, &paint);
             sk_sp<SkImage> snapshotImage;
@@ -260,9 +288,10 @@ void RenderNodeDrawable::drawContent(SkCanvas* canvas) const {
                 snapshotImage = renderNode->getLayerSurface()->makeImageSnapshot();
                 if (imageFilter) {
                     auto subset = SkIRect::MakeWH(srcBounds.width(), srcBounds.height());
-
 #ifdef __ANDROID__
-                    if (recordingContext) {
+                    if (OoprClient::getInstance()->isEnabled()) {
+                        paint.setImageFilter(sk_ref_sp(imageFilter));
+                    } else if (recordingContext) {
                         snapshotImage = SkImages::MakeWithFilter(
                                 recordingContext, snapshotImage, imageFilter, subset,
                                 clipBounds.roundOut(), &srcBounds, &offset);
@@ -376,8 +405,10 @@ void RenderNodeDrawable::drawContent(SkCanvas* canvas) const {
     }
 }
 
-void RenderNodeDrawable::setViewProperties(const RenderProperties& properties, SkCanvas* canvas,
-                                           float* alphaMultiplier, bool ignoreLayer) {
+void RenderNodeDrawable::setViewProperties(const RenderNode* renderNode, SkCanvas* canvas,
+                                           float* alphaMultiplier, bool ignoreLayer,
+                                           bool applyClip) {
+    const RenderProperties& properties = renderNode->properties();
     if (properties.getLeft() != 0 || properties.getTop() != 0) {
         canvas->translate(properties.getLeft(), properties.getTop());
     }
@@ -410,6 +441,24 @@ void RenderNodeDrawable::setViewProperties(const RenderProperties& properties, S
         if (CC_LIKELY(isLayer || !properties.getHasOverlappingRendering()) || ignoreLayer) {
             *alphaMultiplier = properties.getAlpha();
         } else {
+            const auto& backdropRegions = renderNode->getActiveBackdropRegions();
+            const auto* selfBackdropFilter = properties.layerProperties().getBackdropImageFilter();
+            for (const auto& region : backdropRegions) {
+                if (selfBackdropFilter && selfBackdropFilter == region.filter.get()) {
+                    continue;
+                }
+                if (region.filter && !region.bounds.isEmpty()) {
+                    SkRect skiaFilterBounds = region.bounds.toSkRect();
+                    if (canvas->quickReject(skiaFilterBounds)) {
+                        continue;
+                    }
+                    SkAutoCanvasRestore acr(canvas, true);
+                    canvas->clipPath(region.path, true);
+                    SkCanvas::SaveLayerRec rec(&skiaFilterBounds, nullptr, region.filter.get(), 0);
+                    canvas->saveLayer(rec);
+                }
+            }
+
             // savelayer needed to create an offscreen buffer
             Rect layerBounds(0, 0, properties.getWidth(), properties.getHeight());
             if (clipFlags) {
@@ -429,6 +478,13 @@ void RenderNodeDrawable::setViewProperties(const RenderProperties& properties, S
         }
     }
 
+    if (applyClip) {
+        applyViewClips(properties, canvas, clipFlags);
+    }
+}
+
+void RenderNodeDrawable::applyViewClips(const RenderProperties& properties, SkCanvas* canvas,
+                                        int clipFlags) {
     const SkRect* pendingClip = nullptr;
     SkRect clipRect;
 

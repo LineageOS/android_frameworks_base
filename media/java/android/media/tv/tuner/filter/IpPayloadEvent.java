@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * Filter event sent from {@link Filter} objects with IP payload type.
- *
- * @hide
  */
 @SystemApi
 public class IpPayloadEvent extends FilterEvent {

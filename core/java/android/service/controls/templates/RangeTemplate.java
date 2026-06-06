@@ -16,6 +16,7 @@
 
 package android.service.controls.templates;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -88,8 +89,8 @@ public final class RangeTemplate extends ControlTemplate {
      *
      * @throws IllegalArgumentException if the parameters passed do not make a valid range
      * @see RangeTemplate#RangeTemplate(String, float, float, float, float, CharSequence)
-     * @hide
      */
+    @Hide
     RangeTemplate(Bundle b) {
         super(b);
         mMinValue = b.getFloat(KEY_MIN_VALUE);
@@ -148,8 +149,8 @@ public final class RangeTemplate extends ControlTemplate {
 
     /**
      * @return
-     * @hide
      */
+    @Hide
     @Override
     @NonNull
     Bundle getDataBundle() {

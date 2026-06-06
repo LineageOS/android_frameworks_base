@@ -19,6 +19,7 @@ package android.view.inputmethod;
 import static android.view.ContentInfo.SOURCE_INPUT_METHOD;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -61,7 +62,7 @@ public class BaseInputConnection implements InputConnection {
     private static final String TAG = "BaseInputConnection";
     static final Object COMPOSING = new ComposingText();
 
-    /** @hide */
+    @Hide
     @NonNull protected final InputMethodManager mIMM;
 
     /**
@@ -118,7 +119,7 @@ public class BaseInputConnection implements InputConnection {
         setComposingSpans(text, 0, text.length());
     }
 
-    /** @hide */
+    @Hide
     public static void setComposingSpans(@NonNull Spannable text, int start, int end) {
         final Object[] sps = text.getSpans(start, end, Object.class);
         if (sps != null) {
@@ -190,9 +191,8 @@ public class BaseInputConnection implements InputConnection {
      * changes).
      *
      * <p>Default implementation does nothing.
-     *
-     * @hide
      */
+    @Hide
     public void endComposingRegionEditInternal() {}
 
     /**

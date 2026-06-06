@@ -27,6 +27,8 @@ import com.android.systemui.notetask.NoteTaskBubblesController.NoteTaskBubblesSe
 import com.android.systemui.notetask.quickaffordance.NoteTaskQuickAffordanceModule
 import com.android.systemui.notetask.shortcut.CreateNoteTaskShortcutActivity
 import com.android.systemui.notetask.shortcut.LaunchNoteTaskActivity
+import com.android.systemui.notetask.shortcut.WindowingModeFetcher
+import com.android.systemui.notetask.shortcut.WindowingModeFetcherImpl
 import com.android.systemui.qs.QsEventLogger
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.shared.model.TileCategory
@@ -37,7 +39,6 @@ import com.android.systemui.qs.tiles.base.shared.model.QSTileConfig
 import com.android.systemui.qs.tiles.base.shared.model.QSTileUIConfig
 import com.android.systemui.qs.tiles.base.ui.viewmodel.QSTileViewModel
 import com.android.systemui.qs.tiles.base.ui.viewmodel.QSTileViewModelFactory
-import com.android.systemui.qs.tiles.base.ui.viewmodel.StubQSTileViewModel
 import com.android.systemui.qs.tiles.impl.notes.domain.interactor.NotesTileDataInteractor
 import com.android.systemui.qs.tiles.impl.notes.domain.interactor.NotesTileUserActionInteractor
 import com.android.systemui.qs.tiles.impl.notes.domain.model.NotesTileModel
@@ -68,8 +69,13 @@ interface NoteTaskModule {
         activity: LaunchNotesRoleSettingsTrampolineActivity
     ): Activity
 
+    @[Binds IntoMap ClassKey(NoteTaskSetConsentActivity::class)]
+    fun bindNoteTaskSetConsentActivity(activity: NoteTaskSetConsentActivity): Activity
+
     @[Binds IntoMap ClassKey(CreateNoteTaskShortcutActivity::class)]
     fun bindNoteTaskShortcutActivity(activity: CreateNoteTaskShortcutActivity): Activity
+
+    @Binds fun bindWindowingModeFetcher(impl: WindowingModeFetcherImpl): WindowingModeFetcher
 
     @Binds
     @IntoMap
@@ -107,14 +113,12 @@ interface NoteTaskModule {
             stateInteractor: NotesTileDataInteractor,
             userActionInteractor: NotesTileUserActionInteractor,
         ): QSTileViewModel =
-            if (com.android.systemui.Flags.qsNewTilesFuture())
-                factory.create(
-                    TileSpec.create(NOTES_TILE_SPEC),
-                    userActionInteractor,
-                    stateInteractor,
-                    mapper,
-                )
-            else StubQSTileViewModel
+            factory.create(
+                TileSpec.create(NOTES_TILE_SPEC),
+                userActionInteractor,
+                stateInteractor,
+                mapper,
+            )
 
         @Provides
         @IntoMap

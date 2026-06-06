@@ -19,18 +19,15 @@ package android.window;
 import static android.window.BackEvent.EDGE_NONE;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
-import static com.android.window.flags.Flags.predictiveBackTimestampApi;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.FloatProperty;
 import android.util.TimeUtils;
-import android.view.Choreographer;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.dynamicanimation.animation.DynamicAnimation;
-import com.android.internal.dynamicanimation.animation.FlingAnimation;
-import com.android.internal.dynamicanimation.animation.FloatValueHolder;
 import com.android.internal.dynamicanimation.animation.SpringAnimation;
 import com.android.internal.dynamicanimation.animation.SpringForce;
 
@@ -40,9 +37,8 @@ import com.android.internal.dynamicanimation.animation.SpringForce;
  * The back gesture's latest touch point and committal state determines the final position of
  * the spring. The continuous movement of the spring is used to produce {@link BackEvent}s with
  * smoothly transitioning progress values.
- *
- * @hide
  */
+@Hide
 public class BackProgressAnimator implements DynamicAnimation.OnAnimationUpdateListener {
     /**
      *  A factor to scale the input progress by, so that it works better with the spring.
@@ -50,7 +46,6 @@ public class BackProgressAnimator implements DynamicAnimation.OnAnimationUpdateL
      *  always receive progress values in [0, 1].
      */
     private static final float SCALE_FACTOR = 100f;
-    private static final float FLING_FRICTION = 8f;
     private static final float BUTTON_SPRING_STIFFNESS = 100;
     private final SpringAnimation mSpring;
     private ProgressCallback mCallback;
@@ -62,9 +57,6 @@ public class BackProgressAnimator implements DynamicAnimation.OnAnimationUpdateL
     private boolean mBackAnimationInProgress = false;
     @Nullable
     private Runnable mBackCancelledFinishRunnable;
-    @Nullable
-    private Runnable mBackInvokedFinishRunnable;
-    private FlingAnimation mBackInvokedFlingAnim;
     private final SpringForce mGestureSpringForce = new SpringForce()
             .setStiffness(SpringForce.STIFFNESS_MEDIUM)
             .setDampingRatio(SpringForce.DAMPING_RATIO_NO_BOUNCY);
@@ -73,13 +65,8 @@ public class BackProgressAnimator implements DynamicAnimation.OnAnimationUpdateL
     private final DynamicAnimation.OnAnimationEndListener mOnAnimationEndListener =
             (animation, canceled, value, velocity) -> {
                 if (mBackCancelledFinishRunnable != null) invokeBackCancelledRunnable();
-                if (mBackInvokedFinishRunnable != null) invokeBackInvokedRunnable();
                 reset();
             };
-    private final DynamicAnimation.OnAnimationUpdateListener mOnBackInvokedFlingUpdateListener =
-            (animation, progress, velocity) ->
-                    updateProgressValue(progress, velocity, animation.getLastFrameTime());
-
 
     private void setProgress(float progress) {
         mProgress = progress;
@@ -104,9 +91,7 @@ public class BackProgressAnimator implements DynamicAnimation.OnAnimationUpdateL
 
     @Override
     public void onAnimationUpdate(DynamicAnimation animation, float value, float velocity) {
-        if (mBackInvokedFinishRunnable == null) {
-            updateProgressValue(value, velocity, animation.getLastFrameTime());
-        }
+        updateProgressValue(value, velocity, animation.getLastFrameTime());
     }
 
 
@@ -187,12 +172,6 @@ public class BackProgressAnimator implements DynamicAnimation.OnAnimationUpdateL
             updateProgressValue(/* progress */ 0, /* velocity */ 0,
                     /* frameTime */ System.nanoTime() / TimeUtils.NANOS_PER_MS);
             invokeBackCancelledRunnable();
-        } else if (mBackInvokedFinishRunnable != null) {
-            invokeBackInvokedRunnable();
-        }
-        if (mBackInvokedFlingAnim != null) {
-            mBackInvokedFlingAnim.cancel();
-            mBackInvokedFlingAnim = null;
         }
         mSpring.animateToFinalPosition(0);
         if (mSpring.canSkipToEnd()) {
@@ -206,30 +185,6 @@ public class BackProgressAnimator implements DynamicAnimation.OnAnimationUpdateL
         mCallback = null;
         mBackCallback = null;
         mProgress = 0;
-    }
-
-    /**
-     * Animate the back progress animation a bit further with a high friction considering the
-     * current progress and velocity.
-     *
-     * @param finishCallback the callback to be invoked when the final destination is reached
-     */
-    public void onBackInvoked(@NonNull Runnable finishCallback) {
-        mBackInvokedFinishRunnable = finishCallback;
-        mSpring.animateToFinalPosition(0);
-
-        mBackInvokedFlingAnim = new FlingAnimation(new FloatValueHolder())
-                .setStartValue(mProgress)
-                .setFriction(FLING_FRICTION)
-                .setStartVelocity(mVelocity)
-                .setMinValue(0)
-                .setMaxValue(SCALE_FACTOR);
-        mBackInvokedFlingAnim.addUpdateListener(mOnBackInvokedFlingUpdateListener);
-        mBackInvokedFlingAnim.addEndListener(mOnAnimationEndListener);
-        mBackInvokedFlingAnim.start();
-        // do an animation-frame immediately to prevent idle frame
-        mBackInvokedFlingAnim.doAnimationFrame(
-                Choreographer.getInstance().getLastFrameTimeNanos() / TimeUtils.NANOS_PER_MS);
     }
 
     /**
@@ -251,17 +206,6 @@ public class BackProgressAnimator implements DynamicAnimation.OnAnimationUpdateL
     public void removeOnBackCancelledFinishCallback() {
         mSpring.removeEndListener(mOnAnimationEndListener);
         mBackCancelledFinishRunnable = null;
-    }
-
-    /**
-     * Removes the finishCallback passed into {@link #onBackCancelled}
-     */
-    public void removeOnBackInvokedFinishCallback() {
-        if (mBackInvokedFlingAnim != null) {
-            mBackInvokedFlingAnim.removeUpdateListener(mOnBackInvokedFlingUpdateListener);
-            mBackInvokedFlingAnim.removeEndListener(mOnAnimationEndListener);
-        }
-        mBackInvokedFinishRunnable = null;
     }
 
     /** Returns true if the back animation is in progress. */
@@ -292,14 +236,8 @@ public class BackProgressAnimator implements DynamicAnimation.OnAnimationUpdateL
         if (mLastBackEvent == null || mCallback == null || !mBackAnimationInProgress) {
             return;
         }
-        BackEvent backEvent;
-        if (predictiveBackTimestampApi()) {
-            backEvent = new BackEvent(mLastBackEvent.getTouchX(), mLastBackEvent.getTouchY(),
-                    progress / SCALE_FACTOR, mLastBackEvent.getSwipeEdge(), frameTime);
-        } else {
-            backEvent = new BackEvent(mLastBackEvent.getTouchX(), mLastBackEvent.getTouchY(),
-                    progress / SCALE_FACTOR, mLastBackEvent.getSwipeEdge());
-        }
+        BackEvent backEvent = new BackEvent(mLastBackEvent.getTouchX(), mLastBackEvent.getTouchY(),
+                progress / SCALE_FACTOR, mLastBackEvent.getSwipeEdge(), frameTime);
         mCallback.onProgressUpdate(backEvent);
     }
 
@@ -307,13 +245,6 @@ public class BackProgressAnimator implements DynamicAnimation.OnAnimationUpdateL
         mSpring.removeEndListener(mOnAnimationEndListener);
         mBackCancelledFinishRunnable.run();
         mBackCancelledFinishRunnable = null;
-    }
-
-    private void invokeBackInvokedRunnable() {
-        mBackInvokedFlingAnim.removeUpdateListener(mOnBackInvokedFlingUpdateListener);
-        mBackInvokedFlingAnim.removeEndListener(mOnAnimationEndListener);
-        mBackInvokedFinishRunnable.run();
-        mBackInvokedFinishRunnable = null;
     }
 
 }

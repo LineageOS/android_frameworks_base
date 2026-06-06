@@ -1,0 +1,3 @@
+# Bug component: 136048
+# Send CLs to android-framework-input+reviews@.
+include /INPUT_OWNERS

@@ -42,4 +42,17 @@ public final class ActivityThread_ravenwood {
 
         return at;
     }
+
+    public static void addActivity(ActivityThread at, android.os.IBinder token,
+            ActivityThread.ActivityClientRecord r) {
+        at.mActivities.put(token, r);
+    }
+
+    public static void removeActivity(ActivityThread at, android.os.IBinder token) {
+        at.mActivities.remove(token);
+    }
+
+    public static void setActivityState(ActivityThread.ActivityClientRecord r, int state) {
+        r.setState(state);
+    }
 }

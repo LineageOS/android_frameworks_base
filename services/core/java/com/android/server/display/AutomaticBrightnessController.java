@@ -84,7 +84,8 @@ public class AutomaticBrightnessController {
             AUTO_BRIGHTNESS_MODE_DEFAULT,
             AUTO_BRIGHTNESS_MODE_IDLE,
             AUTO_BRIGHTNESS_MODE_DOZE,
-            AUTO_BRIGHTNESS_MODE_BEDTIME_WEAR
+            AUTO_BRIGHTNESS_MODE_BEDTIME_WEAR,
+            AUTO_BRIGHTNESS_MODE_CHARGING
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AutomaticBrightnessMode{}
@@ -93,7 +94,8 @@ public class AutomaticBrightnessController {
     public static final int AUTO_BRIGHTNESS_MODE_IDLE = 1;
     public static final int AUTO_BRIGHTNESS_MODE_DOZE = 2;
     public static final int AUTO_BRIGHTNESS_MODE_BEDTIME_WEAR = 3;
-    public static final int AUTO_BRIGHTNESS_MODE_MAX = AUTO_BRIGHTNESS_MODE_DOZE;
+    public static final int AUTO_BRIGHTNESS_MODE_CHARGING = 4;
+    public static final int AUTO_BRIGHTNESS_MODE_MAX = AUTO_BRIGHTNESS_MODE_CHARGING;
 
     // How long the current sensor reading is assumed to be valid beyond the current time.
     // This provides a bit of prediction, as well as ensures that the weight for the last sample is
@@ -197,7 +199,7 @@ public class AutomaticBrightnessController {
     private float mFastAmbientLux;
 
     // The last ambient lux value prior to passing the darkening or brightening threshold.
-    private float mPreThresholdLux;
+    private float mPreThresholdLux = INVALID_LUX;
 
     // True if mAmbientLux holds a valid value.
     private boolean mAmbientLuxValid;
@@ -262,8 +264,8 @@ public class AutomaticBrightnessController {
     private final ShortTermModel mShortTermModel;
     private final ShortTermModel mPausedShortTermModel;
 
-    // Controls Brightness range (including High Brightness Mode).
-    private final BrightnessRangeController mBrightnessRangeController;
+    // Controls Brightness range.
+    private final HighBrightnessModeController mHbmController;
 
     // Throttles (caps) maximum allowed brightness
     private final BrightnessClamperController mBrightnessClamperController;
@@ -299,7 +301,7 @@ public class AutomaticBrightnessController {
             HysteresisLevels screenBrightnessThresholds,
             HysteresisLevels ambientBrightnessThresholdsIdle,
             HysteresisLevels screenBrightnessThresholdsIdle, Context context,
-            BrightnessRangeController brightnessModeController,
+            HighBrightnessModeController hbmController,
             BrightnessClamperController clamperController, int ambientLightHorizonShort,
             int ambientLightHorizonLong, float userLux, float userNits,
             DisplayManagerFlags displayManagerFlags) {
@@ -310,9 +312,9 @@ public class AutomaticBrightnessController {
                 brighteningLightDebounceConfigIdle, darkeningLightDebounceConfigIdle,
                 resetAmbientLuxAfterWarmUpConfig, ambientBrightnessThresholds,
                 screenBrightnessThresholds, ambientBrightnessThresholdsIdle,
-                screenBrightnessThresholdsIdle, context, brightnessModeController,
-                clamperController, ambientLightHorizonShort, ambientLightHorizonLong, userLux,
-                userNits, displayManagerFlags
+                screenBrightnessThresholdsIdle, context, hbmController, clamperController,
+                ambientLightHorizonShort, ambientLightHorizonLong, userLux, userNits,
+                displayManagerFlags
         );
     }
 
@@ -328,7 +330,7 @@ public class AutomaticBrightnessController {
             HysteresisLevels screenBrightnessThresholds,
             HysteresisLevels ambientBrightnessThresholdsIdle,
             HysteresisLevels screenBrightnessThresholdsIdle, Context context,
-            BrightnessRangeController brightnessRangeController,
+            HighBrightnessModeController hbmController,
             BrightnessClamperController clamperController, int ambientLightHorizonShort,
             int ambientLightHorizonLong, float userLux, float userNits,
             DisplayManagerFlags displayManagerFlags) {
@@ -374,7 +376,7 @@ public class AutomaticBrightnessController {
         mPendingForegroundAppPackageName = null;
         mForegroundAppCategory = ApplicationInfo.CATEGORY_UNDEFINED;
         mPendingForegroundAppCategory = ApplicationInfo.CATEGORY_UNDEFINED;
-        mBrightnessRangeController = brightnessRangeController;
+        mHbmController = hbmController;
         mBrightnessClamperController = clamperController;
         mBrightnessMappingStrategyMap = brightnessMappingStrategyMap;
         mDisplayManagerFlags = displayManagerFlags;
@@ -519,6 +521,17 @@ public class AutomaticBrightnessController {
         return mAmbientLux;
     }
 
+    /**
+     * @return The absolute difference between the current and previous ambient lux values, or
+     * {@link BrightnessMappingStrategy#INVALID_LUX} if one of them is invalid.
+     */
+    float getLuxDelta() {
+        if (mPreThresholdLux == INVALID_LUX || mAmbientLux == INVALID_LUX) {
+            return INVALID_LUX;
+        }
+        return Math.abs(mAmbientLux - mPreThresholdLux);
+    }
+
     float getSlowAmbientLux() {
         return mSlowAmbientLux;
     }
@@ -574,7 +587,13 @@ public class AutomaticBrightnessController {
         Slog.i(TAG, "Resetting short term model");
     }
 
-    public boolean setBrightnessConfiguration(BrightnessConfiguration configuration,
+    /**
+     * Set the brightness configuration which defines the auto-brightness curve.
+     * @param configuration The new configuration
+     * @param shouldResetShortTermModel Whether the short-term model should be reset
+     * @return True if the config has been updated
+     */
+    public boolean setBrightnessConfiguration(@Nullable BrightnessConfiguration configuration,
             boolean shouldResetShortTermModel) {
         boolean changed = mBrightnessMappingStrategyMap.get(AUTO_BRIGHTNESS_MODE_DEFAULT)
                                   .setBrightnessConfiguration(configuration);
@@ -672,7 +691,7 @@ public class AutomaticBrightnessController {
             ipw.println("Mapper for mode "
                     + autoBrightnessModeToString(mBrightnessMappingStrategyMap.keyAt(i)) + ":");
             mBrightnessMappingStrategyMap.valueAt(i).dump(ipw,
-                    mBrightnessRangeController.getNormalBrightnessMax());
+                    mHbmController.getNormalBrightnessMax());
         }
 
         ipw.println();
@@ -718,7 +737,7 @@ public class AutomaticBrightnessController {
             mLightSensorEnabled = false;
             mAmbientLuxValid = !mResetAmbientLuxAfterWarmUpConfig;
             if (!mAmbientLuxValid) {
-                mPreThresholdLux = PowerManager.BRIGHTNESS_INVALID_FLOAT;
+                mPreThresholdLux = INVALID_LUX;
             }
             mScreenAutoBrightness = PowerManager.BRIGHTNESS_INVALID_FLOAT;
             mRawScreenAutoBrightness = PowerManager.BRIGHTNESS_INVALID_FLOAT;
@@ -793,7 +812,7 @@ public class AutomaticBrightnessController {
             mAmbientDarkeningThreshold =
                     mAmbientBrightnessThresholds.getDarkeningThreshold(lux);
         }
-        mBrightnessRangeController.onAmbientLuxChange(mAmbientLux);
+        mHbmController.onAmbientLuxChange(mAmbientLux);
 
         // If the short term model was invalidated and the change is drastic enough, reset it.
         mShortTermModel.maybeReset(mAmbientLux);
@@ -1046,12 +1065,12 @@ public class AutomaticBrightnessController {
     }
 
     private float getMinBrightness() {
-        return Math.max(mBrightnessRangeController.getCurrentBrightnessMin(),
+        return Math.max(mHbmController.getCurrentBrightnessMin(),
                 mBrightnessClamperController.getMinBrightness());
     }
 
     private float getMaxBrightness() {
-        return Math.min(mBrightnessRangeController.getCurrentBrightnessMax(),
+        return Math.min(mHbmController.getCurrentBrightnessMax(),
                 mBrightnessClamperController.getMaxBrightness());
     }
 
@@ -1302,10 +1321,12 @@ public class AutomaticBrightnessController {
 
     private boolean shouldApplyDozeScaleFactor() {
         // We don't apply the doze scale factor if we have a designated brightness curve for doze.
-        return (mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)
+        return (mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_allowNormalBrightnessForDozePolicy)
                 ? (!mUseNormalBrightnessForDoze && mDisplayPolicy == POLICY_DOZE)
                         || Display.isDozeState(mDisplayState) : Display.isDozeState(mDisplayState))
-                && getMode() != AUTO_BRIGHTNESS_MODE_DOZE;
+                && getMode() != AUTO_BRIGHTNESS_MODE_DOZE
+                && getMode() != AUTO_BRIGHTNESS_MODE_CHARGING;
     }
 
     private class ShortTermModel {
@@ -1424,7 +1445,18 @@ public class AutomaticBrightnessController {
             if (mLightSensorEnabled) {
                 // The time received from the sensor is in nano seconds, hence changing it to ms
                 final long time = TimeUnit.NANOSECONDS.toMillis(event.timestamp);
+                final long currentTime = mClock.getSensorEventScaleTime();
+                // Warn, if sensor timestamp is too far in the future.
+                if (time > currentTime + 100) {
+                    Slog.e(TAG, "Future timestamp detected: " + time
+                            + ", currentTime: " + currentTime
+                            + ", max time difference: " + 100);
+                }
                 final float lux = event.values[0];
+                if (Float.isNaN(lux)) {
+                    Slog.e(TAG, "Light sensor reported NaN lux value, ignoring.");
+                    return;
+                }
                 handleLightSensorEvent(time, lux);
             }
         }

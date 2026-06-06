@@ -28,6 +28,7 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.view.View
 import com.android.systemui.battery.unified.BatteryLayersDrawable.Companion.Metrics
+import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -103,7 +104,7 @@ class BatteryFillDrawable(private val framePath: Path) : Drawable() {
         } else {
             scaleMatrix.setScale(
                 (bounds.right / Metrics.ViewportWidth),
-                (bounds.bottom / Metrics.ViewportHeight)
+                (bounds.bottom / Metrics.ViewportHeight),
             )
         }
 
@@ -122,13 +123,13 @@ class BatteryFillDrawable(private val framePath: Path) : Drawable() {
             leftInsetNotScaled,
             0f,
             Metrics.ViewportWidth - rightInsetNotScaled,
-            Metrics.ViewportHeight
+            Metrics.ViewportHeight,
         )
     }
 
     private fun updateScale() {
-        framePath.transform(/* matrix = */ scaleMatrix, /* dst = */ scaledPath)
-        scaleMatrix.mapRect(/* dst = */ scaledFillRect, /* src = */ fillRectNotScaled)
+        framePath.transform(/* matrix= */ scaleMatrix, /* dst= */ scaledPath)
+        scaleMatrix.mapRect(/* dst= */ scaledFillRect, /* src= */ fillRectNotScaled)
 
         scaledLeftOffset = leftInsetNotScaled * hScale
         scaledRightInset = rightInsetNotScaled * hScale
@@ -158,10 +159,10 @@ class BatteryFillDrawable(private val framePath: Path) : Drawable() {
         // 4. Clip out the padding between the frame and the fill
 
         val fillLeft: Int =
-            if (batteryLevel == 100) {
+            if (batteryLevel == BATTERY_FULL) {
                 0
             } else {
-                val fillFraction = batteryLevel / 100f
+                val fillFraction = batteryLevel / BATTERY_FULL.toFloat()
                 floor(scaledFillRect.width() * (1 - fillFraction)).roundToInt()
             }
 
@@ -170,7 +171,7 @@ class BatteryFillDrawable(private val framePath: Path) : Drawable() {
             scaledLeftOffset,
             bounds.top.toFloat(),
             scaledLeftOffset + fillLeft,
-            bounds.height().toFloat()
+            bounds.height().toFloat(),
         )
         // Clip everything outside of the path
         canvas.clipPath(scaledPath)

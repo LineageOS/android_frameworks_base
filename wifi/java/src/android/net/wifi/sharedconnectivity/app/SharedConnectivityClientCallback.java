@@ -25,8 +25,6 @@ import java.util.List;
 /**
  * Interface for clients of {@link SharedConnectivityManager} to register for changes in network
  * status.
- *
- * @hide
  */
 @SystemApi
 public interface SharedConnectivityClientCallback {

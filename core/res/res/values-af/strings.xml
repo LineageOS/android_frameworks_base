@@ -40,7 +40,7 @@
     <string name="mmiComplete" msgid="6341884570892520140">"MMI voltooi."</string>
     <string name="badPin" msgid="888372071306274355">"Die ou PIN wat jy ingevoer het, is nie korrek nie."</string>
     <string name="badPuk" msgid="4232069163733147376">"Die PUK wat jy ingevoer het, is nie korrek nie."</string>
-    <string name="mismatchPin" msgid="2929611853228707473">"Die PIN\'e wat jy ingevoer het, pas nie by mekaar nie."</string>
+    <string name="mismatchPin" msgid="2929611853228707473">"Die PIN’e wat jy ingevoer het, stem nie ooreen nie."</string>
     <string name="invalidPin" msgid="7542498253319440408">"Sleutel \'n PIN wat 4 to 8 nommers lank is, in."</string>
     <string name="invalidPuk" msgid="8831151490931907083">"Voer \'n PUK van 8 syfers of langer in."</string>
     <string name="needPuk" msgid="3503414069503752211">"Jou SIM is PUK-gesluit. Voer die PUK-kode in om dit te ontsluit."</string>
@@ -57,6 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"ID van gekoppelde lyn"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"Beperking op ID van gekoppelde lyn"</string>
     <string name="CfMmi" msgid="8390012691099787178">"Oproepaanstuur"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"Oproepaanstuur\nStuur altyd aan"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"Oproepaanstuur\nWanneer besig"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"Oproepaanstuur\nWanneer onbeantwoord"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"Oproepaanstuur\nWanneer onbereikbaar"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"Oproepaanstuur\nVoorwaardelike oproepaanstuur"</string>
     <string name="CwMmi" msgid="3164609577675404761">"Oproep wag"</string>
     <string name="BaMmi" msgid="7205614070543372167">"Oproepblokkering"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"Wagwoord verander"</string>
@@ -71,17 +76,55 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"Beller-ID se verstek is beperk. Volgende oproep: nie beperk nie"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"Beller-ID se verstek is nie beperk nie. Volgende oproep: beperk"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"Beller-ID se verstek is nie beperk nie. Volgende oproep: nie beperk nie"</string>
-    <string name="page_size_compat_apk_warning" msgid="2297836366674721648">"Hierdie app is nie 16 KB-versoenbaar nie. APK-belyningkontrolering het misluk. Hierdie app sal met bladsygrootteversoenbare modus gebruik word. Stel weer die app met 16 KB-steun saam vir beste versoenbaarheid. Verwys na &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; vir meer inligting. Die volgende biblioteke is nie 16 KB-belyn nie: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning" msgid="8613720928493005883">"Hierdie app is nie 16 KB-versoenbaar nie. ELF-belyningkontrolering het misluk. Hierdie app sal met bladsygrootteversoenbare modus gebruik word. Stel weer die app met 16 KB-steun saam vir beste versoenbaarheid. Verwys na &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; vir meer inligting. Die volgende biblioteke is nie 16 KB-belyn nie: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning" msgid="9034695801295605229">"Hierdie app is nie 16 KB-versoenbaar nie. APK- en ELF-belyningkontrolerings het misluk. Hierdie app sal met bladsygrootteversoenbare modus gebruik word. Stel weer die app met 16 KB-steun saam vir beste versoenbaarheid. Verwys na &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; vir meer inligting. Die volgende biblioteke is nie 16 KB-belyn nie: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_warning_4kb" msgid="5676451039424864495">"Hierdie waarskuwing word gewys omdat dit ’n ontfoutbare app is wat tans getoets word. As jy nie die ontwikkelaar is nie, kan jy dit by die ontwikkelaar aangee en vra vir ’n nieontfoutbare app. &lt;br&gt;&lt;br&gt; Hierdie app is nie 16 KB-versoenbaar nie. APK-belyningkontrolering het misluk. Volg die stappe op &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Die volgende biblioteke is nie 16 KB-belyn nie: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning_4kb" msgid="5005239480522831311">"Hierdie waarskuwing word gewys omdat dit ’n ontfoutbare app is wat tans getoets word. As jy nie die ontwikkelaar is nie, kan jy dit by die ontwikkelaar aangee en vra vir ’n nieontfoutbare app. &lt;br&gt;&lt;br&gt; Hierdie app is nie 16 KB-versoenbaar nie. ELF-belyningkontrolering het misluk. Volg die stappe op &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; &lt;br&gt;&lt;br&gt; Die volgende biblioteke is nie 16 KB-belyn nie: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning_4kb" msgid="997926487776340721">"Hierdie waarskuwing word gewys omdat dit ’n ontfoutbare app is wat tans getoets word. As jy nie die ontwikkelaar is nie, kan jy dit by die ontwikkelaar aangee en vra vir ’n nieontfoutbare app. &lt;br&gt;&lt;br&gt; Hierdie app is nie 16 KB-versoenbaar nie. APK- en ELF-belyningkontrolerings het misluk. Volg die stappe op &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt;. &lt;br&gt;&lt;br&gt; Die volgende biblioteke is nie 16 KB-belyn nie: &lt;br&gt;&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
+    <skip />
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"Moenie weer wys nie"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Versoenbaarheid van Android-app"</string>
-    <string name="page_size_compat_elf_not_aligned" msgid="4404128993555194313">"&amp;#8226; %1$s : LAAI-segment is nie belyn nie&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
+    <skip />
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : Onsaamgeperste biblioteek is nie belyn nie&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_not_aligned" msgid="7140216083697701972">"&amp;#8226; %1$s : LAAI-segment en onsaamgeperste biblioteek is nie belyn nie&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
+    <skip />
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : Onbekende fout&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"Diens nie verskaf nie."</string>
     <string name="CLIRPermanent" msgid="166443681876381118">"Jy kan nie die beller-ID-instelling verander nie."</string>
@@ -104,7 +147,7 @@
     <string name="notification_channel_mobile_data_status" msgid="1941911162076442474">"Status van mobiele data"</string>
     <string name="notification_channel_sms" msgid="1243384981025535724">"SMS-boodskappe"</string>
     <string name="notification_channel_voice_mail" msgid="8457433203106654172">"Stemboodskappe"</string>
-    <string name="notification_channel_wfc" msgid="9048240466765169038">"Wi-Fi-oproepe"</string>
+    <string name="notification_channel_wfc" msgid="9048240466765169038">"Wi-fi-oproepe"</string>
     <string name="notification_channel_sim" msgid="5098802350325677490">"SIM-status"</string>
     <string name="notification_channel_sim_high_prio" msgid="642361929452850928">"Hoëprioriteit-SIM-status"</string>
     <string name="peerTtyModeFull" msgid="337553730440832160">"Ander party het TTY-modus VOL versoek"</string>
@@ -149,15 +192,19 @@
     <string name="wfcSpnFormat_spn_wifi" msgid="7232899594327126970">"<xliff:g id="SPN">%s</xliff:g>-Wi-Fi"</string>
     <string name="wfcSpnFormat_wifi_calling_bar_spn" msgid="8383917598312067365">"Wi-Fi-oproepe | <xliff:g id="SPN">%s</xliff:g>"</string>
     <string name="wfcSpnFormat_spn_vowifi" msgid="6865214948822061486">"<xliff:g id="SPN">%s</xliff:g>-VoWifi"</string>
-    <string name="wfcSpnFormat_wifi_calling" msgid="6178935388378661755">"Wi-Fi-oproepe"</string>
+    <string name="wfcSpnFormat_wifi_calling" msgid="6178935388378661755">"Wi-fi-oproepe"</string>
     <string name="wfcSpnFormat_wifi" msgid="1376356951297043426">"Wi-fi"</string>
-    <string name="wfcSpnFormat_wifi_calling_wo_hyphen" msgid="7178561009225028264">"Wi-Fi-oproepe"</string>
+    <string name="wfcSpnFormat_wifi_calling_wo_hyphen" msgid="7178561009225028264">"Wi-fi-oproepe"</string>
     <string name="wfcSpnFormat_vowifi" msgid="8371335230890725606">"VoWifi"</string>
     <string name="wfcSpnFormat_wifi_call" msgid="434016592539090004">"Wi-fi-oproep"</string>
     <string name="wifi_calling_off_summary" msgid="5626710010766902560">"Af"</string>
     <string name="wfc_mode_wifi_preferred_summary" msgid="1035175836270943089">"Bel oor Wi-Fi"</string>
     <string name="wfc_mode_cellular_preferred_summary" msgid="4958965609212575619">"Bel oor mobiele netwerk"</string>
     <string name="wfc_mode_wifi_only_summary" msgid="104951993894678665">"Net Wi-Fi"</string>
+    <string name="adaptive_low_frequency_less_than_one_minute" msgid="8869498183646028708">"~ %s"</string>
+    <string name="adaptive_low_frequency_neg_less_than_one_minute" msgid="2590062535985417056">"~ −%s"</string>
+    <string name="elapsed_time_low_frequency_short_format_h_mm" msgid="6728141238066668781">"%1$d:%2$02d:--"</string>
+    <string name="elapsed_time_low_frequency_short_format_mm" msgid="2405181895215514414">"%1$02d:--"</string>
     <!-- no translation found for crossSimFormat_spn (9125246077491634262) -->
     <skip />
     <string name="crossSimFormat_spn_cross_sim_calling" msgid="5620807020002879057">"<xliff:g id="SPN">%s</xliff:g>-rugsteunoproepe"</string>
@@ -278,7 +325,9 @@
     <string name="global_action_restart" msgid="4678451019561687074">"Herbegin"</string>
     <string name="global_action_emergency" msgid="1387617624177105088">"Noodgeval"</string>
     <string name="global_action_bug_report" msgid="5127867163044170003">"Foutverslag"</string>
+    <string name="global_action_feedback" msgid="3480836834202300036">"Terugvoer"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"Beëindig sessie"</string>
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"Gaan uit besoekermodus"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"Skermskoot"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"Bystand"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"Foutverslag"</string>
@@ -326,6 +375,7 @@
     <string name="notification_channel_accessibility_hearing_device" msgid="7816963856388758952">"Gehoortoestel"</string>
     <string name="notification_channel_accessibility_security_policy" msgid="1727787021725251912">"Toeganklikheidgebruik"</string>
     <string name="notification_channel_display" msgid="6905032605735615090">"Skerm"</string>
+    <string name="notification_channel_parental_controls" msgid="2963963315750128538">"Ouerkontroles"</string>
     <string name="foreground_service_app_in_background" msgid="1439289699671273555">"<xliff:g id="APP_NAME">%1$s</xliff:g> gebruik tans batterykrag"</string>
     <string name="foreground_service_apps_in_background" msgid="7340037176412387863">"<xliff:g id="NUMBER">%1$d</xliff:g> programme gebruik tans batterykrag"</string>
     <string name="foreground_service_tap_for_details" msgid="9078123626015586751">"Tik vir besonderhede oor battery- en datagebruik"</string>
@@ -336,8 +386,8 @@
     <string name="managed_profile_label" msgid="7316778766973512382">"Skakel oor na werkprofiel"</string>
     <string name="user_owner_app_label" msgid="1553595155465750298">"Skakel oor na persoonlike <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="managed_profile_app_label" msgid="367401088383965725">"Skakel oor na werk-<xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="permgrouplab_contacts" msgid="4254143639307316920">"Kontakte"</string>
-    <string name="permgroupdesc_contacts" msgid="9163927941244182567">"in te gaan by jou kontakte"</string>
+    <string name="permgrouplab_contacts" msgid="7443702399615347952">"Kontakte en rekeninge"</string>
+    <string name="permgroupdesc_contacts" msgid="2001771388402758264">"gaan by jou kontakte in en sien die lys van jou rekeninge wat kontakte op hierdie toestel kan stoor"</string>
     <string name="permgrouplab_location" msgid="1858277002233964394">"Ligging"</string>
     <string name="permgroupdesc_location" msgid="1995955142118450685">"toegang te verkry tot hierdie toestel se ligging"</string>
     <string name="permgrouplab_calendar" msgid="6426860926123033230">"Kalender"</string>
@@ -370,8 +420,8 @@
     <string name="permgroupdesc_xr_eye_sensitive" msgid="6050967250223079001">"kontroleer oogbeweging presies"</string>
     <string name="permgrouplab_xr_tracking" msgid="766634536453394700">"Beweging- en areadata"</string>
     <string name="permgroupdesc_xr_tracking" msgid="812429788288001595">"kontroleer oë, gesig, liggaam en skandeerarea"</string>
-    <string name="permgrouplab_xr_tracking_sensitive" msgid="4346975608010051186">"Presiese kopbeweging- en areadata"</string>
-    <string name="permgroupdesc_xr_tracking_sensitive" msgid="7925014193164562556">"kontroleer kop en skandeerarea"</string>
+    <string name="permgrouplab_xr_tracking_sensitive" msgid="6574264227123545314">"Presiese beweging- en areadata"</string>
+    <string name="permgroupdesc_xr_tracking_sensitive" msgid="2480835734248509848">"skandeer area en volg kop presies"</string>
     <string name="capability_title_canRetrieveWindowContent" msgid="7554282892101587296">"Venster-inhoud ophaal"</string>
     <string name="capability_desc_canRetrieveWindowContent" msgid="6195610527625237661">"Die inhoud ondersoek van \'n venster waarmee jy interaksie het."</string>
     <string name="capability_title_canRequestTouchExploration" msgid="327598364696316213">"Verken-met-raak aanskakel"</string>
@@ -548,6 +598,8 @@
     <string name="permdesc_backgroundCamera" msgid="1615291686191138250">"Hierdie app kan enige tyd met die kamera foto\'s neem en video\'s opneem."</string>
     <string name="permlab_systemCamera" msgid="3642917457796210580">"Gee \'n app of diens toegang tot stelselkameras om foto\'s en video\'s te neem"</string>
     <string name="permdesc_systemCamera" msgid="5938360914419175986">"Hierdie bevoorregte of stelselapp kan enige tyd met \'n stelselkamera foto\'s neem en video\'s opneem. Vereis dat die app ook die android.permission.CAMERA-toestemming het"</string>
+    <string name="permlab_warmUpCamera" msgid="6135692056406854923">"Laat ’n app of diens toe om ’n opwarmingsein na die kamera se substelsel toe te stuur"</string>
+    <string name="permdesc_warmUpCamera" msgid="925343364567764736">"Hierdie beskermde of stelselapp kan ’n sein na die kamera se substelsel toe stuur om ’n kameratoestel op te warm om onder meer met werkverrigting te help"</string>
     <string name="permlab_cameraOpenCloseListener" msgid="5548732769068109315">"Laat \'n app of diens toe om terugbeloproepe te ontvang oor kameratoestelle wat oopgemaak of toegemaak word."</string>
     <string name="permdesc_cameraOpenCloseListener" msgid="2002636131008772908">"Hierdie app kan terugbeloproepe ontvang wanneer enige kameratoestel oopgemaak (deur watter app) of toegemaak word."</string>
     <string name="permlab_cameraHeadlessSystemUser" msgid="680194666834500050">"Laat ’n app of diens toe om toegang tot die kamera te verkry as ’n stelselgebruiker sonder koppelvlak."</string>
@@ -637,8 +689,14 @@
     <string name="permdesc_bluetooth_advertise" product="default" msgid="6085174451034210183">"Laat die app toe om op Bluetooth-toestelle in die omtrek te adverteer"</string>
     <string name="permlab_uwb_ranging" msgid="8141915781475770665">"bepaal relatiewe posisie tussen ultrabreëbandtoestelle in die omtrek"</string>
     <string name="permdesc_uwb_ranging" msgid="2519723069604307055">"Laat die app toe om relatiewe posisie tussen ultrabreëbandtoestelle in die omtrek te bepaal"</string>
-    <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"om interaksie met wi‑fi-toestelle in die omtrek te hê"</string>
+    <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"tree in interaksie met wi‑fi-toestelle in die omtrek"</string>
     <string name="permdesc_nearby_wifi_devices" msgid="3054307728646332906">"Laat die app toe om op toestelle in die omtrek te adverteer, aan hulle te koppel en hul relatiewe posisie te bepaal"</string>
+    <string name="permlab_access_local_network" msgid="3420360767259066877">"kry toegang tot plaaslikenetwerktoestelle"</string>
+    <string name="permdesc_access_local_network" msgid="6364679803386822638">"Laat die app toe om toegang tot plaaslikenetwerktoestelle te kry"</string>
+    <string name="permlab_use_loopback_interface" msgid="8032765172835686213">"gebruik terugluskoppelvlak"</string>
+    <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"Laat die app toe om met ander apps interaksie oor terugluskoppelvlak te hê"</string>
+    <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"verplig gebruik van terugluskoppelvlak"</string>
+    <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"Die app kan met ander apps oor terugluskoppelvlak interaksie hê sonder dat die ander app teruglustoestemmings moet hou"</string>
     <string name="permlab_ranging" msgid="2854543350668593390">"bepaal relatiewe posisie tussen toestelle in die omtrek"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"Laat die app toe om relatiewe posisie tussen toestelle in die omtrek te bepaal"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"Voorkeur-NFC-betalingdiensinligting"</string>
@@ -683,10 +741,12 @@
     <string name="permdesc_scene_understanding_coarse" msgid="847344305502345475">"Laat die app toe om jou omgewing te skandeer."</string>
     <string name="permlab_scene_understanding_fine" msgid="2899904960307462936">"skandeer jou omgewing presies"</string>
     <string name="permdesc_scene_understanding_fine" msgid="4848943859506977588">"Laat die app toe om jou omgewing presies te skandeer."</string>
-    <string name="permlab_xr_tracking_in_background" msgid="8659516810430027774">"kontroleeer UR-data in die agtergrond"</string>
+    <string name="permlab_xr_tracking_in_background" msgid="1714941204255185460">"Kry toegang tot UR-nasporing in die agtergrond"</string>
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"Laat die app toe om toegang tot UR-data in die agtergrond te kry."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"vang sleutels vas"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"Laat die app toe om sleutels vas te vang voordat die stelsel stelselkortpaaie en -handelinge kan verwerk."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"lees huistydsone"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"Laat die app toe om die huistydsone te lees."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"Gebruik biometrie"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"Gebruik biometrie of skermslot"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"Verifieer dat dit jy is"</string>
@@ -746,33 +806,48 @@
     <string name="fingerprint_icon_content_description" msgid="4741068463175388817">"Vingerafdrukikoon"</string>
     <string name="device_unlock_notification_name" msgid="2632928999862915709">"Toestelontsluiting"</string>
     <string name="alternative_unlock_setup_notification_title" msgid="6241508547901933544">"Probeer ’n ander manier om te ontsluit"</string>
-    <string name="alternative_face_setup_notification_content" msgid="3384959224091897331">"Gebruik Gesigslot wanneer jou vingerafdruk nie herken word nie, soos wanneer jou vingers nat is"</string>
+    <string name="alternative_face_setup_notification_content" product="default" msgid="3384959224091897331">"Gebruik Gesigslot wanneer jou vingerafdruk nie herken word nie, soos wanneer jou vingers nat is"</string>
+    <string name="alternative_face_setup_notification_content" product="desktop" msgid="8589631194028810041">"Ontsluit met gesig wanneer jou vingerafdruk nie herken word nie, soos wanneer jou vingers nat is"</string>
     <string name="alternative_fp_setup_notification_content" msgid="7454096947415721639">"Gebruik Vingerafdrukslot wanneer jou gesig nie herken word nie, soos wanneer daar nie genoeg lig is nie"</string>
-    <string name="face_recalibrate_notification_name" msgid="7311163114750748686">"Gesigslot"</string>
-    <string name="face_recalibrate_notification_title" msgid="2524791952735579082">"Kwessie met Gesigslot"</string>
+    <string name="face_recalibrate_notification_name" product="default" msgid="7311163114750748686">"Gesigslot"</string>
+    <string name="face_recalibrate_notification_name" product="desktop" msgid="6343244778393495390">"Ontsluit met gesig"</string>
+    <string name="face_recalibrate_notification_title" product="default" msgid="2524791952735579082">"Kwessie met Gesigslot"</string>
+    <string name="face_recalibrate_notification_title" product="desktop" msgid="7502893130398903561">"Probleem met ontsluiting met gesig"</string>
     <string name="face_recalibrate_notification_content" msgid="3064513770251355594">"Tik om jou gesigmodel uit te vee en voeg jou gesig dan weer by"</string>
-    <string name="face_sensor_privacy_enabled" msgid="7407126963510598508">"Skakel "<b>"kameratoegang"</b>" in Instellings &gt; Privaatheid aan om Gesigslot te gebruik"</string>
+    <string name="face_sensor_privacy_enabled" product="default" msgid="7407126963510598508">"Skakel "<b>"kameratoegang"</b>" in Instellings &gt; Privaatheid aan om Gesigslot te gebruik"</string>
+    <string name="face_sensor_privacy_enabled" product="desktop" msgid="7690221855638766930">"Skakel "<b>"kameratoegang"</b>" in Instellings &gt; Privaatheid aan om met gesig te ontsluit"</string>
     <string name="fingerprint_recalibrate_notification_name" msgid="1414578431898579354">"Vingerafdrukslot"</string>
     <string name="fingerprint_recalibrate_notification_title" msgid="2406561052064558497">"Kan nie vingerafdruksensor gebruik nie"</string>
     <string name="fingerprint_recalibrate_notification_content" msgid="8519935717822194943">"Besoek \'n verskaffer wat herstelwerk doen."</string>
     <string name="face_acquired_insufficient" msgid="6889245852748492218">"Kan nie jou gesigmodel skep nie. Probeer weer."</string>
     <string name="face_acquired_too_bright" msgid="8070756048978079164">"Te helder. Probeer sagter beligting."</string>
     <string name="face_acquired_too_dark" msgid="8539853432479385326">"Nie genoeg lig nie"</string>
-    <string name="face_acquired_too_close" msgid="4453646176196302462">"Beweeg foon verder weg"</string>
-    <string name="face_acquired_too_far" msgid="2922278214231064859">"Beweeg foon nader"</string>
-    <string name="face_acquired_too_high" msgid="8278815780046368576">"Beweeg foon hoër op"</string>
-    <string name="face_acquired_too_low" msgid="4075391872960840081">"Beweeg foon laer af"</string>
-    <string name="face_acquired_too_right" msgid="6245286514593540859">"Beweeg foon na jou linkerkant"</string>
-    <string name="face_acquired_too_left" msgid="9201762240918405486">"Beweeg foon na jou regterkant"</string>
-    <string name="face_acquired_poor_gaze" msgid="4427153558773628020">"Kyk asseblief meer reguit na jou toestel."</string>
-    <string name="face_acquired_not_detected" msgid="1057966913397548150">"Kan nie jou gesig sien nie. Hou jou foon op oogvlak."</string>
-    <string name="face_acquired_too_much_motion" msgid="8199691445085189528">"Te veel beweging. Hou foon stil."</string>
+    <string name="face_acquired_too_close" product="default" msgid="4453646176196302462">"Beweeg foon verder weg"</string>
+    <string name="face_acquired_too_close" product="desktop" msgid="7189579448504853047">"Skuif toestel verder weg"</string>
+    <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"Beweeg foon nader"</string>
+    <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"Skuif toestel nader"</string>
+    <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"Beweeg foon hoër op"</string>
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"Skuif gesig laer"</string>
+    <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"Beweeg foon laer af"</string>
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"Skuif gesig hoër"</string>
+    <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"Beweeg foon na jou linkerkant"</string>
+    <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"Skuif toestel na jou linkerkant"</string>
+    <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"Beweeg foon na jou regterkant"</string>
+    <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"Skuif toestel na jou regterkant"</string>
+    <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"Kyk meer reguit na jou kamera"</string>
+    <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"Kan nie jou gesig sien nie. Hou jou foon op oogvlak."</string>
+    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"Kan nie gesig sien nie. Hou jou toestel op ooghoogte."</string>
+    <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"Te veel beweging. Hou foon stil."</string>
+    <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"Te veel beweging. Hou toestel stil."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"Skryf jou gesig asseblief weer in."</string>
     <string name="face_acquired_too_different" msgid="4505278456634706967">"Gesig word nie herken nie. Probeer weer."</string>
     <string name="face_acquired_too_similar" msgid="8882920552674125694">"Verander die posisie van jou kop effens"</string>
-    <string name="face_acquired_pan_too_extreme" msgid="5417928604710621088">"Kyk meer reguit na jou foon"</string>
-    <string name="face_acquired_tilt_too_extreme" msgid="5715715666540716620">"Kyk meer reguit na jou foon"</string>
-    <string name="face_acquired_roll_too_extreme" msgid="8261939882838881194">"Kyk meer reguit na jou foon"</string>
+    <string name="face_acquired_pan_too_extreme" product="default" msgid="5417928604710621088">"Kyk meer reguit na jou foon"</string>
+    <string name="face_acquired_pan_too_extreme" product="desktop" msgid="821456302944137576">"Kyk meer direk na jou toestel"</string>
+    <string name="face_acquired_tilt_too_extreme" product="default" msgid="5715715666540716620">"Kyk meer reguit na jou foon"</string>
+    <string name="face_acquired_tilt_too_extreme" product="desktop" msgid="1119243364774233108">"Kyk meer direk na jou toestel"</string>
+    <string name="face_acquired_roll_too_extreme" product="default" msgid="8261939882838881194">"Kyk meer reguit na jou foon"</string>
+    <string name="face_acquired_roll_too_extreme" product="desktop" msgid="3665467581072397682">"Kyk meer direk na jou toestel"</string>
     <string name="face_acquired_obscured" msgid="4917643294953326639">"Verwyder enigiets wat jou gesig versteek."</string>
     <string name="face_acquired_sensor_dirty" msgid="8968391891086721678">"Maak die bokant van jou skerm skoon, insluitend die swart balk"</string>
     <!-- no translation found for face_acquired_dark_glasses_detected (5643703296620631986) -->
@@ -785,19 +860,25 @@
   <string-array name="face_acquired_vendor">
   </string-array>
     <string name="face_error_hw_not_available" msgid="5085202213036026288">"Kan nie gesig verifieer nie. Hardeware nie beskikbaar nie."</string>
-    <string name="face_error_timeout" msgid="2598544068593889762">"Probeer Gesigslot weer"</string>
+    <string name="face_error_timeout" product="default" msgid="2598544068593889762">"Probeer Gesigslot weer"</string>
+    <string name="face_error_timeout" product="desktop" msgid="8136501408214657840">"Probeer weer met gesig ontsluit"</string>
     <string name="face_error_no_space" msgid="5649264057026021723">"Kan nie nuwe gesigdata berg nie. Vee eers \'n ou een uit."</string>
     <string name="face_error_canceled" msgid="2164434737103802131">"Gesighandeling is gekanselleer."</string>
-    <string name="face_error_user_canceled" msgid="5766472033202928373">"Gebruiker het Gesigslot gekanselleer"</string>
+    <string name="face_error_user_canceled" product="default" msgid="5766472033202928373">"Gebruiker het Gesigslot gekanselleer"</string>
+    <string name="face_error_user_canceled" product="desktop" msgid="8903551031462609651">"Gebruiker het ontsluiting met gesig gekanselleer"</string>
     <string name="face_error_lockout" msgid="7864408714994529437">"Te veel pogings. Probeer later weer."</string>
-    <string name="face_error_lockout_permanent" msgid="8533257333130473422">"Te veel pogings. Gesigslot is onbeskikbaar."</string>
+    <string name="face_error_lockout_permanent" product="default" msgid="8533257333130473422">"Te veel pogings. Gesigslot is onbeskikbaar."</string>
+    <string name="face_error_lockout_permanent" product="desktop" msgid="1885291877517229762">"Te veel pogings. Ontsluiting met gesig is onbeskikbaar."</string>
     <string name="face_error_lockout_screen_lock" msgid="5062609811636860928">"Te veel pogings. Gebruik eerder skermslot."</string>
     <string name="face_error_unable_to_process" msgid="5723292697366130070">"Kan nie gesig verifieer nie. Probeer weer."</string>
-    <string name="face_error_not_enrolled" msgid="1134739108536328412">"Jy het nie Gesigslot opgestel nie"</string>
-    <string name="face_error_hw_not_present" msgid="7940978724978763011">"Gesigslot word nie op hierdie toestel gesteun nie"</string>
+    <string name="face_error_not_enrolled" product="default" msgid="1134739108536328412">"Jy het nie Gesigslot opgestel nie"</string>
+    <string name="face_error_not_enrolled" product="desktop" msgid="7350396330456504527">"Ontsluiting met gesig is nog nie opgestel nie"</string>
+    <string name="face_error_hw_not_present" product="default" msgid="7940978724978763011">"Gesigslot word nie op hierdie toestel gesteun nie"</string>
+    <string name="face_error_hw_not_present" product="desktop" msgid="4947323392112708365">"Ontsluiting met gesig word nie op hierdie toestel gesteun nie"</string>
     <string name="face_error_security_update_required" msgid="5076017208528750161">"Sensor is tydelik gedeaktiveer."</string>
     <string name="face_name_template" msgid="3877037340223318119">"Gesig <xliff:g id="FACEID">%d</xliff:g>"</string>
-    <string name="face_app_setting_name" msgid="5854024256907828015">"Gebruik Gesigslot"</string>
+    <string name="face_app_setting_name" product="default" msgid="5854024256907828015">"Gebruik Gesigslot"</string>
+    <string name="face_app_setting_name" product="desktop" msgid="8226850671242901114">"Ontsluit met gesig"</string>
     <string name="face_or_screen_lock_app_setting_name" msgid="1603149075605709106">"Gebruik Gesigslot of Skermslot"</string>
     <string name="face_dialog_default_subtitle" msgid="6620492813371195429">"Gebruik jou gesig om voort te gaan"</string>
     <string name="face_or_screen_lock_dialog_default_subtitle" msgid="5006381531158341844">"Gebruik jou gesig of skermslot om voort te gaan"</string>
@@ -819,6 +900,8 @@
     <string name="permdesc_readMediaVideo" msgid="3846400073770403528">"Laat die app toe om videolêers in jou gedeelde berging te lees."</string>
     <string name="permlab_readMediaImages" msgid="4057590631020986789">"lees prentlêers in gedeelde berging"</string>
     <string name="permdesc_readMediaImages" msgid="5836219373138469259">"Laat die app toe om prentlêers in jou gedeelde berging te lees."</string>
+    <string name="permlab_readMediaDocuments" msgid="5716810755602938263">"lees dokumentlêers in gedeelde berging"</string>
+    <string name="permdesc_readMediaDocuments" msgid="5665930210237304120">"Laat die app toe om dokumentlêers in jou gedeelde berging te lees."</string>
     <string name="permlab_readVisualUserSelect" msgid="5516204215354667586">"lees prent- en videolêers wat gebruiker in gedeelde berging kies"</string>
     <string name="permdesc_readVisualUserSelect" msgid="8027174717714968217">"Laat die app toe om prent- en videolêers te lees wat jy in jou gedeelde berging kies."</string>
     <string name="permlab_sdcardWrite" msgid="4863021819671416668">"verander of vee jou gedeelde berging se inhoud uit"</string>
@@ -963,7 +1046,7 @@
   </string-array>
     <string name="phoneTypeCustom" msgid="5120365721260686814">"Gepasmaak"</string>
     <string name="phoneTypeHome" msgid="3880132427643623588">"Tuis"</string>
-    <string name="phoneTypeMobile" msgid="1178852541462086735">"Mobiel"</string>
+    <string name="phoneTypeMobile" msgid="1178852541462086735">"Selfoon"</string>
     <string name="phoneTypeWork" msgid="6604967163358864607">"Werk"</string>
     <string name="phoneTypeFaxWork" msgid="6757519896109439123">"Werkfaks"</string>
     <string name="phoneTypeFaxHome" msgid="6678559953115904345">"Tuisfaks"</string>
@@ -1052,8 +1135,12 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"Reg!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"Probeer weer"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"Probeer weer"</string>
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"Klik of swiep om te ontsluit"</string>
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"Druk Enter om te ontsluit"</string>
+    <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"Druk enige sleutel om te ontsluit"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"Ontsluit vir alle kenmerke en data"</string>
-    <string name="faceunlock_multiple_failures" msgid="681991538434031708">"Maksimum Gesigslot-pogings oorskry"</string>
+    <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"Maksimum Gesigslot-pogings oorskry"</string>
+    <string name="faceunlock_multiple_failures" product="desktop" msgid="5388142244463490793">"Maksimum aantal pogings om met gesig te ontsluit is bereik"</string>
     <string name="lockscreen_missing_sim_message_short" msgid="1229301273156907613">"Geen SIM nie"</string>
     <string name="lockscreen_missing_sim_message" product="tablet" msgid="3986843848305639161">"Geen SIM in tablet nie."</string>
     <string name="lockscreen_missing_sim_message" product="tv" msgid="3903140876952198273">"Geen SIM in jou Android TV-toestel nie."</string>
@@ -1107,6 +1194,7 @@
     <string name="lockscreen_access_pattern_cell_added_verbose" msgid="2931364927622563465">"Sel <xliff:g id="CELL_INDEX">%1$s</xliff:g> is bygevoeg"</string>
     <string name="lockscreen_access_pattern_detected" msgid="3931150554035194012">"Patroon klaar"</string>
     <string name="lockscreen_access_pattern_area" msgid="1288780416685002841">"Patroonarea."</string>
+    <string name="lockscreen_access_pattern_cell_verbose" msgid="6670905066468035137">"Sel <xliff:g id="CELL_INDEX">%1$s</xliff:g>"</string>
     <string name="keyguard_accessibility_widget_changed" msgid="7298011259508200234">"%1$s. Legstuk %2$d van %3$d."</string>
     <string name="keyguard_accessibility_add_widget" msgid="8245795023551343672">"Voeg legstuk by."</string>
     <string name="keyguard_accessibility_widget_empty_slot" msgid="544239307077644480">"Leeg"</string>
@@ -1123,7 +1211,8 @@
     <string name="keyguard_accessibility_expand_lock_area" msgid="4215280881346033434">"Vou ontsluitruimte uit."</string>
     <string name="keyguard_accessibility_slide_unlock" msgid="2968195219692413046">"Sleep-ontsluit."</string>
     <string name="keyguard_accessibility_pattern_unlock" msgid="8669128146589233293">"Patroon ontsluit."</string>
-    <string name="keyguard_accessibility_face_unlock" msgid="4533832120787386728">"Gesigslot"</string>
+    <string name="keyguard_accessibility_face_unlock" product="default" msgid="4533832120787386728">"Gesigslot"</string>
+    <string name="keyguard_accessibility_face_unlock" product="desktop" msgid="6739732585954513653">"Ontsluit met gesig."</string>
     <string name="keyguard_accessibility_pin_unlock" msgid="4020864007967340068">"PIN ontsluit."</string>
     <string name="keyguard_accessibility_sim_pin_unlock" msgid="4895939120871890557">"SIM-PIN-ontsluiting."</string>
     <string name="keyguard_accessibility_sim_puk_unlock" msgid="3459003464041899101">"SIM-PUK-ontsluiting."</string>
@@ -1248,7 +1337,6 @@
     <string name="input_method_nav_back_button_desc" msgid="3655838793765691787">"Terug"</string>
     <string name="input_method_ime_switch_button_desc" msgid="2736542240252198501">"Wissel invoermetode"</string>
     <string name="input_method_ime_switch_long_click_action_desc" msgid="3161942124116646998">"Maak invoermetodekieser oop"</string>
-    <string name="input_method_switcher_settings_button" msgid="5609835654697108485">"Instellings"</string>
     <string name="low_internal_storage_view_title" msgid="9024241779284783414">"Bergingspasie word min"</string>
     <string name="low_internal_storage_view_text" msgid="8172166728369697835">"Sommige stelselfunksies werk moontlik nie"</string>
     <string name="low_internal_storage_view_text_no_boot" msgid="7368968163411251788">"Nie genoeg berging vir die stelsel nie. Maak seker jy het 250 MB spasie beskikbaar en herbegin."</string>
@@ -1273,6 +1361,7 @@
     <string name="whichApplicationLabel" msgid="7852182961472531728">"Voltooi handeling"</string>
     <string name="whichViewApplication" msgid="5733194231473132945">"Maak oop met"</string>
     <string name="whichViewApplicationNamed" msgid="415164730629690105">"Maak oop met %1$s"</string>
+    <string name="open_app_name" msgid="6114096770130122912">"Maak <xliff:g id="APP_NAME">%1$s</xliff:g> oop"</string>
     <string name="whichViewApplicationLabel" msgid="7367556735684742409">"Maak oop"</string>
     <string name="whichOpenHostLinksWith" msgid="7645631470199397485">"Maak <xliff:g id="HOST">%1$s</xliff:g>-skakels oop met"</string>
     <string name="whichOpenLinksWith" msgid="1120936181362907258">"Maak skakels oop met"</string>
@@ -1439,6 +1528,9 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"Tik om dit op te stel"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"Jou tydsone het verander"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"Jy is nou in <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>)"</string>
+    <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"Horlosieverandering"</string>
+    <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"Horlosies het <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> vorentoe geskuif. Jy is nou in <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
+    <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"Horlosies het <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> teruggeskuif. Jy is nou in <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>)."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"Stel tyd"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"Stel datum"</string>
     <string name="date_time_set" msgid="4603445265164486816">"Stel"</string>
@@ -1478,14 +1570,20 @@
     <string name="usb_contaminant_detected_message" msgid="7346100585390795743">"USB-poort is outomaties gedeaktiveer. Tik om meer te wete te kom."</string>
     <string name="usb_contaminant_not_detected_title" msgid="2651167729563264053">"OK om USB-poort te gebruik"</string>
     <string name="usb_contaminant_not_detected_message" msgid="892863190942660462">"Foon bespeur nie meer vloeistowwe of vuilgoed nie."</string>
+    <string name="usb_authorization_notify_on_screenlock_title" msgid="4219670768084927681">"Nuwe USB-toestel is gekoppel"</string>
+    <string name="usb_authorization_notify_on_screenlock_message" msgid="3391658768099414499">"Meld aan om hierdie USB-toestel te vertrou en dit te begin gebruik."</string>
+    <string name="usb_authorization_notify_on_screenlock_message_multiple" msgid="1722575755931059980">"Meld aan om hierdie USB-toestelle te vertrou en hulle te begin gebruik."</string>
+    <string name="usb_authorization_notify_finish_logging_in_title" msgid="3417036506115006412">"Nuwe USB-toestel is gekoppel"</string>
+    <string name="usb_authorization_notify_finish_logging_in_message" msgid="7996802340128367690">"Meld binne <xliff:g id="NUM_SECONDS">%1$d</xliff:g> sekondes aan om hierdie USB-toestel ten volle te vertrou. As jy dit nie doen nie, sal jy dit moet ontkoppel en weer koppel."</string>
+    <string name="usb_authorization_notify_finish_logging_in_title_multiple" msgid="3184839817149193434">"Nuwe USB-toestelle is gekoppel"</string>
+    <string name="usb_authorization_notify_finish_logging_in_message_multiple" msgid="6745916608298736853">"Meld binne <xliff:g id="NUM_SECONDS">%1$d</xliff:g> sekondes aan om hierdie USB-toestelle ten volle te vertrou. As jy dit nie doen nie, sal jy hulle moet ontkoppel en weer koppel."</string>
+    <string name="notification_channel_usb_authorization" msgid="7567851967410736399">"USB-toestelmagtiging"</string>
     <string name="taking_remote_bugreport_notification_title" msgid="1582531382166919850">"Neem tans foutverslag …"</string>
     <string name="share_remote_bugreport_notification_title" msgid="6708897723753334999">"Deel foutverslag?"</string>
     <string name="sharing_remote_bugreport_notification_title" msgid="3077385149217638550">"Deel tans foutverslag …"</string>
     <string name="share_remote_bugreport_notification_message_finished" msgid="7325635795739260135">"Jou administrateur het \'n foutverslag versoek om met die foutsporing van hierdie toestel te help. Programme en data sal dalk gedeel word."</string>
     <string name="share_remote_bugreport_action" msgid="7630880678785123682">"DEEL"</string>
     <string name="decline_remote_bugreport_action" msgid="4040894777519784346">"WEIER"</string>
-    <string name="select_input_method" msgid="3971267998568587025">"Kies invoermetode"</string>
-    <string name="input_method_language_settings" msgid="8069089418056819437">"Taalinstellings"</string>
     <string name="select_keyboard_layout_notification_title" msgid="5823199895322205589">"Stel <xliff:g id="DEVICE_NAME">%s</xliff:g> op"</string>
     <string name="select_multiple_keyboards_layout_notification_title" msgid="6999491025126641938">"Stel fisieke sleutelborde op"</string>
     <string name="select_keyboard_layout_notification_message" msgid="8835158247369158154">"Tik om taal en uitleg te kies"</string>
@@ -1621,6 +1719,9 @@
     <string name="gpsNotifMessage" msgid="7346649122793758032">"Versoek deur <xliff:g id="NAME">%1$s</xliff:g> (<xliff:g id="SERVICE">%2$s</xliff:g>)"</string>
     <string name="gpsVerifYes" msgid="3719843080744112940">"Ja"</string>
     <string name="gpsVerifNo" msgid="1671201856091564741">"Nee"</string>
+    <string name="emergency_location_notification_title" msgid="917557758257778958">"Ligging gedeel vir noodgevalle"</string>
+    <string name="emergency_location_notification_message" msgid="1877038822515882885">"Nooddienste het jou ligging van jou diensverskaffer ontvang"</string>
+    <string name="emergency_location_notification_learn_more" msgid="8718634939217070481">"Meer inligting"</string>
     <string name="sync_too_many_deletes" msgid="6999440774578705300">"Uitveeperk is oorskry"</string>
     <string name="sync_too_many_deletes_desc" msgid="7409327940303504440">"Daar is <xliff:g id="NUMBER_OF_DELETED_ITEMS">%1$d</xliff:g> uitgeveede items vir <xliff:g id="TYPE_OF_SYNC">%2$s</xliff:g>, rekening <xliff:g id="ACCOUNT_NAME">%3$s</xliff:g>. Wat wil jy doen?"</string>
     <string name="sync_really_delete" msgid="5657871730315579051">"Vee die items uit"</string>
@@ -1791,8 +1892,8 @@
     <string name="accessibility_shortcut_single_service_warning" msgid="6363127705112844257">"As jy albei volumesleutels vir \'n paar sekondes hou, skakel dit <xliff:g id="SERVICE">%1$s</xliff:g>, \'n toeganklikheidkenmerk, aan. Dit kan verander hoe jou toestel werk.\n\nJy kan hierdie kortpad na \'n ander kenmerk in Instellings en Toeganklikheid verander."</string>
     <string name="accessibility_shortcut_on" msgid="5463618449556111344">"Skakel aan"</string>
     <string name="accessibility_shortcut_off" msgid="3651336255403648739">"Moenie aanskakel nie"</string>
-    <string name="accessibility_shortcut_menu_item_status_on" msgid="6608392117189732543">"AAN"</string>
-    <string name="accessibility_shortcut_menu_item_status_off" msgid="5531598275559472393">"AF"</string>
+    <string name="accessibility_shortcut_menu_item_status_on" msgid="6162756705754654002">"Aan"</string>
+    <string name="accessibility_shortcut_menu_item_status_off" msgid="6274512913017713543">"Af"</string>
     <string name="accessibility_enable_service_title" msgid="3931558336268541484">"Gee <xliff:g id="SERVICE">%1$s</xliff:g> volle beheer oor jou toestel?"</string>
     <string name="accessibility_service_warning_description" msgid="291674995220940133">"Volle beheer is gepas vir apps wat jou help met toeganklikheidsbehoeftes, maar nie vir die meeste apps nie."</string>
     <string name="accessibility_service_screen_control_title" msgid="190017412626919776">"Bekyk en beheer skerm"</string>
@@ -1806,6 +1907,12 @@
     <string name="accessibility_select_shortcut_menu_title" msgid="6002726538854613272">"Tik op \'n kenmerk om dit te begin gebruik:"</string>
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"Kies kenmerke om saam met die toeganklikheidknoppie te gebruik"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"Kies kenmerke om saam met die volumesleutelskortpad te gebruik"</string>
+    <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"toeganklikheidknoppie"</string>
+    <string name="accessibility_shortcut_label_volume_keys" msgid="5642990791242136231">"volumesleutels"</string>
+    <string name="accessibility_shortcut_label_gesture" msgid="7987298674836890931">"gebaar"</string>
+    <string name="accessibility_shortcut_label_quick_settings" msgid="6851280333772213611">"kitsinstellings"</string>
+    <string name="accessibility_shortcut_label_triple_tap" msgid="9058975959054454796">"tripeltik"</string>
+    <string name="accessibility_shortcut_label_top_row_key" msgid="1488840908672437180">"toeganklikheidsleutel"</string>
     <string name="accessibility_uncheck_legacy_item_warning" msgid="8047830891064817447">"<xliff:g id="SERVICE_NAME">%s</xliff:g> is afgeskakel"</string>
     <string name="edit_accessibility_shortcut_menu_button" msgid="8885752738733772935">"Wysig kortpaaie"</string>
     <string name="done_accessibility_shortcut_menu_button" msgid="3668407723770815708">"Klaar"</string>
@@ -1817,7 +1924,10 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"Ekstra donker"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"Gehoortoestelle"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"Outoklik (stilstandtydtelling)"</string>
+    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"Bonssleutels"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"Muissleutels"</string>
+    <string name="sticky_keys_feature_name" msgid="323974774323834008">"Taaisleutels"</string>
+    <string name="slow_keys_feature_name" msgid="6745468238017597743">"Stadige sleutels"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"Ontkoppel"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"Gekoppel"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"Aktief"</string>
@@ -1839,7 +1949,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"Skakel oor"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"Instellings"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"Skakel tans oor na <xliff:g id="NAME">%1$s</xliff:g> …"</string>
-    <string name="user_logging_out_message" msgid="7216437629179710359">"Meld <xliff:g id="NAME">%1$s</xliff:g> tans af …"</string>
+    <string name="user_logging_out_message" msgid="2968888364742643174">"Meld tans af …"</string>
     <string name="owner_name" msgid="8713560351570795743">"Eienaar"</string>
     <string name="guest_name" msgid="8502103277839834324">"Gas"</string>
     <string name="headless_system_user_name" msgid="1849150903255530049">"Stelselgebruiker"</string>
@@ -1956,7 +2066,7 @@
     <string name="restr_pin_enter_new_pin" msgid="3267614461844565431">"Nuwe PIN"</string>
     <string name="restr_pin_confirm_pin" msgid="7143161971614944989">"Bevestig nuwe PIN"</string>
     <string name="restr_pin_create_pin" msgid="917067613896366033">"Skep \'n PIN vir wysigingbeperkings"</string>
-    <string name="restr_pin_error_doesnt_match" msgid="7063392698489280556">"PIN\'e kom nie ooreen nie. Probeer weer."</string>
+    <string name="restr_pin_error_doesnt_match" msgid="7063392698489280556">"PIN’e stem nie ooreen nie. Probeer weer."</string>
     <string name="restr_pin_error_too_short" msgid="1547007808237941065">"PIN is te kort. Moet ten minste 4 syfers wees."</string>
     <string name="restr_pin_try_later" msgid="5897719962541636727">"Probeer later weer"</string>
     <string name="immersive_cling_title" msgid="2307034298721541791">"Bekyk tans volskerm"</string>
@@ -1977,6 +2087,7 @@
     <string name="managed_profile_label_badge_3" msgid="6882151970556391957">"3e werk-<xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="clone_profile_label_badge" msgid="1871997694718793964">"Kloon <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="private_profile_label_badge" msgid="1712086003787839183">"Privaat <xliff:g id="LABEL">%1$s</xliff:g>"</string>
+    <string name="hsu_label_badge" msgid="1357272000281944932">"Stelsel <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="lock_to_app_unlock_pin" msgid="3890940811866290782">"Vra PIN voordat jy ontspeld"</string>
     <string name="lock_to_app_unlock_pattern" msgid="2694204070499712503">"Vra ontsluitpatroon voordat jy ontspeld"</string>
     <string name="lock_to_app_unlock_password" msgid="9126722403506560473">"Vra wagwoord voordat jy ontspeld"</string>
@@ -1984,9 +2095,9 @@
     <string name="package_updated_device_owner" msgid="7770195449213776218">"Deur jou admin opgedateer.\nGaan na instellings om toegestaande toestemmings te sien"</string>
     <string name="package_deleted_device_owner" msgid="2292335928930293023">"Uitgevee deur jou administrateur"</string>
     <string name="confirm_battery_saver" msgid="5247976246208245754">"OK"</string>
-    <string name="battery_saver_description_with_learn_more" msgid="5444908404021316250">"Batterybespaarder skakel Donkertema aan en beperk of skakel agtergrondaktiwiteit, sommige visuele effekte, sekere kenmerke en sommige netwerkverbindings af"</string>
-    <string name="battery_saver_description" msgid="8518809702138617167">"Batterybespaarder skakel Donkertema aan en beperk of skakel agtergrondaktiwiteit, sommige visuele effekte, sekere kenmerke en sommige netwerkverbindings af"</string>
-    <string name="data_saver_description" msgid="4995164271550590517">"Databespaarder verhoed sommige apps om data op die agtergrond te stuur of te ontvang om datagebruik te help verminder. ’n App wat jy tans gebruik kan by data ingaan, maar sal dit dalk minder gereeld doen. Dit kan byvoorbeeld beteken dat prente nie wys voordat jy op hulle tik nie."</string>
+    <string name="battery_saver_description_with_learn_more" msgid="8969945879044849461">"Batterybespaarder skakel donkertema aan en beperk of skakel agtergrondaktiwiteit, sommige visuele effekte, sekere kenmerke en sommige netwerkverbindings af."</string>
+    <string name="battery_saver_description" msgid="2820475140307374570">"Batterybespaarder skakel donkertema aan en beperk of skakel agtergrondaktiwiteit, sommige visuele effekte, sekere kenmerke en sommige netwerkverbindings af."</string>
+    <string name="data_saver_description" msgid="4995164271550590517">"Databespaarder verhoed sommige apps om data op die agtergrond te stuur of te ontvang om datagebruik te help verminder. ’n App wat jy tans gebruik kan data gebruik, maar sal dit dalk minder gereeld doen. Dit kan byvoorbeeld beteken dat prente nie wys voordat jy op hulle tik nie."</string>
     <string name="data_saver_enable_title" msgid="7080620065745260137">"Skakel Databespaarder aan?"</string>
     <string name="data_saver_enable_button" msgid="4399405762586419726">"Skakel aan"</string>
     <string name="zen_mode_duration_minutes_summary" msgid="4555514757230849789">"{count,plural, =1{Een minuut lank (tot {formattedTime})}other{# minute lank (tot {formattedTime})}}"</string>
@@ -2047,12 +2158,12 @@
     <string name="maximize_button_text" msgid="4258922519914732645">"Maksimeer"</string>
     <string name="close_button_text" msgid="10603510034455258">"Maak toe"</string>
     <string name="notification_messaging_title_template" msgid="772857526770251989">"<xliff:g id="CONVERSATION_TITLE">%1$s</xliff:g>: <xliff:g id="SENDER_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for notification_metric_label_unit (309618413505128451) -->
-    <skip />
-    <!-- no translation found for notification_metric_label_unit_separator (5631839566551764472) -->
-    <skip />
-    <!-- no translation found for notification_metric_label_separator (8416027475779515033) -->
-    <skip />
+    <string name="notification_metric_label_unit" msgid="309618413505128451">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g> (<xliff:g id="METRIC_UNIT">%2$s</xliff:g>)"</string>
+    <string name="notification_metric_label_unit_separator" msgid="5631839566551764472">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g> (<xliff:g id="METRIC_UNIT">%2$s</xliff:g>):"</string>
+    <string name="notification_metric_label_separator" msgid="8416027475779515033">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g>:"</string>
+    <string name="notification_history_metric_subtext" msgid="7408216222655116821">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g>: <xliff:g id="METRIC_VALUE">%2$s</xliff:g>"</string>
+    <string name="notification_metric_running_timer" msgid="1096459900744921213">"Lopende afteller"</string>
+    <string name="notification_metric_running_stopwatch" msgid="8039546029949295377">"Lopende stophorlosie"</string>
     <string name="call_notification_answer_action" msgid="5999246836247132937">"Antwoord"</string>
     <string name="call_notification_answer_video_action" msgid="2086030940195382249">"Video"</string>
     <string name="call_notification_decline_action" msgid="3700345945214000726">"Wys af"</string>
@@ -2085,6 +2196,38 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> is nie nou onmiddellik beskikbaar nie. Dit word bestuur deur <xliff:g id="APP_NAME_1">%2$s</xliff:g>."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"Kom meer te wete"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"Hervat app"</string>
+    <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"Voeg skermslot by"</string>
+    <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"Jou skermslot kan ’n PIN, patroon of wagwoord wees. Jy sal dit gebruik om jou toestel te ontsluit en toegang tot geslote apps te kry."</string>
+    <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"Voeg eers ’n skermslot by"</string>
+    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> is gesluit"</string>
+    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"Kan nie <xliff:g id="APP_NAME">%1$s</xliff:g> sluit nie"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"Appslot is verwyder"</string>
+    <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"Appslot sal by <xliff:g id="APP_NAME">%1$s</xliff:g> gevoeg word"</string>
+    <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"Appslot sal vanaf <xliff:g id="APP_NAME">%1$s</xliff:g> verwyder word"</string>
+    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"Hierdie app word met appslot beskerm"</string>
+    <string name="locked_app_external_display_message" msgid="5483884799685545338">"Om toegang tot die app op hierdie skerm te kry, moet jy eers op jou ander toestel verifieer dat dit jy is"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"Voeg appslot by <xliff:g id="APP_NAME">%1$s</xliff:g>?"</string>
+    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"Vir jou sekuriteit kan net jy met %1$s of jou %2$s toegang tot hierdie app kry"</string>
+    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"Vir jou sekuriteit kan net jy met jou %1$s toegang tot hierdie app kry"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"Met appslot"</string>
+    <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"Kennisgewinginhoud sal versteek word"</string>
+    <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"Legstukke en kortpaaie sal verwyder word"</string>
+    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"KI-agente en -dienste wat jy toegelaat het om toegang tot %1$s te kry, sal steeds toegang tot die data daarvan kan kry"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"Voeg appslot by"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"Gesigslot"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"Ontsluit met gesig"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"Vingerafdrukslot"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"Vingerafdrukslot, Gesigslot"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"Vingerafdrukslot, Ontsluit met gesig"</string>
+    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"wagwoord"</string>
+    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"patroon"</string>
+    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"PIN"</string>
+    <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"Jou foto’s kan steeds in ander apps wys"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"Apps met toegang tot jou foto’s"</string>
+    <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"Jou lêers kan steeds in ander apps wys"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"Apps met toegang tot jou lêers"</string>
+    <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"Bekyk alles"</string>
+    <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"Gaan voort"</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"Hervat werkapps?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"Hervat"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"Noodgeval"</string>
@@ -2094,6 +2237,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"Stel ’n skermslot op dié toestel om privaat ruimte uit te vee"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"App is nie beskikbaar nie"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"<xliff:g id="APP_NAME">%1$s</xliff:g> is nie op die oomblik beskikbaar nie."</string>
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"<xliff:g id="APP_NAME">%1$s</xliff:g> het hierdie inhoud op grond van beleid geblokkeer"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"Hierdie inhoud is op grond van beleid geblokkeer"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"<xliff:g id="ACTIVITY">%1$s</xliff:g> is nie beskikbaar nie"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"Toestemmingsversoek is onderdruk"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"Kamera is nie beskikbaar nie"</string>
@@ -2163,13 +2308,21 @@
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"Geen outovul-voorstelle nie"</string>
     <string name="autofill_picker_some_suggestions" msgid="5560549696296202701">"{count,plural, =1{Een outovulvoorstel}other{# outovulvoorstelle}}"</string>
     <string name="autofill_save_title" msgid="7719802414283739775">"Stoor in "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_expressive" msgid="2665408870424848558">"Stoor inligting in "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_type" msgid="3002460014579799605">"Stoor <xliff:g id="TYPE">%1$s</xliff:g> in "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_with_type_expressive" msgid="6063660551496235255">"Stoor <xliff:g id="TYPE">%1$s</xliff:g> in "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_2types" msgid="3783270967447869241">"Stoor <xliff:g id="TYPE_0">%1$s</xliff:g> en <xliff:g id="TYPE_1">%2$s</xliff:g> in "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_with_2types_expressive" msgid="2996687022212666293">"Stoor <xliff:g id="TYPE_0">%1$s</xliff:g> en <xliff:g id="TYPE_1">%2$s</xliff:g> in "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b></string>
     <string name="autofill_save_title_with_3types" msgid="6598228952100102578">"Stoor <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> en <xliff:g id="TYPE_2">%3$s</xliff:g> in "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_save_title_with_3types_expressive" msgid="3301676215501214049">"Stoor <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> en <xliff:g id="TYPE_2">%3$s</xliff:g> in "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b></string>
     <string name="autofill_update_title" msgid="3630695947047069136">"Dateer op in "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_update_title_expressive" msgid="7660582214109012920">"Dateer inligting op in "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b></string>
     <string name="autofill_update_title_with_type" msgid="5264152633488495704">"Dateer <xliff:g id="TYPE">%1$s</xliff:g> op in "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_update_title_with_type_expressive" msgid="6162413585161767846">"Dateer <xliff:g id="TYPE">%1$s</xliff:g> op in "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b></string>
     <string name="autofill_update_title_with_2types" msgid="1797514386321086273">"Dateer <xliff:g id="TYPE_0">%1$s</xliff:g> en <xliff:g id="TYPE_1">%2$s</xliff:g> op in "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>"?"</string>
+    <string name="autofill_update_title_with_2types_expressive" msgid="1911825941498393471">"Dateer <xliff:g id="TYPE_0">%1$s</xliff:g> en <xliff:g id="TYPE_1">%2$s</xliff:g> op in "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b></string>
     <string name="autofill_update_title_with_3types" msgid="8285767070604652626">"Dateer hierdie items op in "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>": <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> en <xliff:g id="TYPE_2">%3$s</xliff:g>?"</string>
+    <string name="autofill_update_title_with_3types_expressive" msgid="6040725201378429027">"Dateer hierdie items op in "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>": <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g> en <xliff:g id="TYPE_2">%3$s</xliff:g>"</string>
     <string name="autofill_save_yes" msgid="8035743017382012850">"Stoor"</string>
     <string name="autofill_save_no" msgid="9212826374207023544">"Nee, dankie"</string>
     <string name="autofill_save_notnow" msgid="2853932672029024195">"Nie nou nie"</string>
@@ -2363,8 +2516,8 @@
     <string name="PERSOSUBSTATE_SIM_IMPI_ENTRY" msgid="7043865376145617024">"IMPI se ontsluiting-PIN"</string>
     <string name="PERSOSUBSTATE_SIM_NS_SP_ENTRY" msgid="6144227308185112176">"Netwerksubstel se diensverskafferontsluiting-PIN"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_IN_PROGRESS" msgid="4233355366318061180">"Versoek tans netwerkontsluiting vir SIM …"</string>
-    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_IN_PROGRESS" msgid="6742563947637715645">"Versoek tans netwerksubstelontsluiting vir SIM …"</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_IN_PROGRESS" msgid="2033399698172403560">"Versoek tans diensverskafferontsluiting vir SIM …"</string>
+    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_IN_PROGRESS" msgid="2917242135129860371">"Versoek tans netwerksubstelontsluiting vir SIM …᠎"</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_IN_PROGRESS" msgid="4435641041692795695">"Versoek tans diensverskafferontsluiting vir SIM …᠎"</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_IN_PROGRESS" msgid="4795977251920732254">"Versoek tans korporatiewe ontsluiting vir SIM …"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_IN_PROGRESS" msgid="1090425878157254446">"Versoek tans PUK-ontsluiting …"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_PUK_IN_PROGRESS" msgid="6476898876518094438">"Versoek tans PUK-ontsluiting …"</string>
@@ -2390,15 +2543,15 @@
     <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_PUK_IN_PROGRESS" msgid="2695678959963807782">"Versoek tans PUK-ontsluiting …"</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_PUK_IN_PROGRESS" msgid="1230605365926493599">"Versoek tans PUK-ontsluiting …"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_ERROR" msgid="1924844017037151535">"SIM se netwerkontsluitingsversoek onsuksesvol."</string>
-    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_ERROR" msgid="3372797822292089708">"SIM se netwerksubstelontsluitingsversoek onsuksesvol."</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_ERROR" msgid="1878443146720411381">"SIM se diensverskafferontsluitingsversoek onsuksesvol."</string>
+    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_ERROR" msgid="7136658591279283417">"SIM se netwerksubstelontsluitingsversoek was onsuksesvol."</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_ERROR" msgid="8344463467085504202">"SIM se diensverskafferontsluitingsversoek was onsuksesvol."</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_ERROR" msgid="7664778312218023192">"RUIM se korporatiewe ontsluitingsversoek onsuksesvol."</string>
     <string name="PERSOSUBSTATE_SIM_SIM_ERROR" msgid="2472944311643350302">"SIM se ontsluitingsversoek onsuksesvol."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK1_ERROR" msgid="828089694480999120">"RUIM se Netwerk1-ontsluitingsversoek onsuksesvol."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK2_ERROR" msgid="17619001007092511">"RUIM se Netwerk2-ontsluitingsversoek onsuksesvol."</string>
     <string name="PERSOSUBSTATE_RUIM_HRPD_ERROR" msgid="807214229604353614">"RUIM se HRPD-ontsluitingsversoek onsuksesvol."</string>
     <string name="PERSOSUBSTATE_RUIM_CORPORATE_ERROR" msgid="8644184447744175747">"RUIM se korporatiewe ontsluitingsversoek onsuksesvol."</string>
-    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_ERROR" msgid="3801002648649640407">"RUIM se diensverskafferontsluitingsversoek onsuksesvol."</string>
+    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_ERROR" msgid="1882547895012628428">"RUIM se diensverskafferontsluitingsversoek was onsuksesvol."</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_ERROR" msgid="707397021218680753">"RUIM se ontsluitingsversoek onsuksesvol."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_ERROR" msgid="894358680773257820">"PUK-ontsluiting onsuksesvol."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_PUK_ERROR" msgid="352466878146726991">"PUK-ontsluiting onsuksesvol."</string>
@@ -2418,13 +2571,13 @@
     <string name="PERSOSUBSTATE_SIM_NS_SP_ERROR" msgid="1890493954453456758">"Netwerksubstel se diensverskafferontsluitingsversoek onsuksesvol."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUCCESS" msgid="4886243367747126325">"SIM se netwerkontsluiting suksesvol."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_SUCCESS" msgid="4053809277733513987">"SIM se netwerksubstelontsluiting suksesvol."</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_SUCCESS" msgid="8249342930499801740">"SIM se diensverskafferontsluiting suksesvol"</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_SUCCESS" msgid="6233653087159353652">"SIM se diensverskafferontsluiting was suksesvol"</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_SUCCESS" msgid="2339794542560381270">"SIM se korporatiewe ontsluiting suksesvol."</string>
     <string name="PERSOSUBSTATE_SIM_SIM_SUCCESS" msgid="6975608174152828954">"SIM-ontsluiting suksesvol."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK1_SUCCESS" msgid="2846699261330463192">"RUIM se Netwerk1-ontsluiting suksesvol."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK2_SUCCESS" msgid="5335414726057102801">"RUIM se Netwerk2-ontsluiting suksesvol."</string>
     <string name="PERSOSUBSTATE_RUIM_HRPD_SUCCESS" msgid="8868100318474971969">"RUIM se HRPD-ontsluiting suksesvol."</string>
-    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_SUCCESS" msgid="6020936629725666932">"RUIM se diensverskafferontsluiting suksesvol."</string>
+    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_SUCCESS" msgid="6724555357287036238">"RUIM se diensverskafferontsluiting was suksesvol."</string>
     <string name="PERSOSUBSTATE_RUIM_CORPORATE_SUCCESS" msgid="6944873647584595489">"RUIM se korporatiewe ontsluiting suksesvol."</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_SUCCESS" msgid="2526483514124121988">"RUIM-ontsluiting suksesvol."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_SUCCESS" msgid="7662200333621664621">"PUK-ontsluiting suksesvol."</string>
@@ -2516,6 +2669,8 @@
     <string name="accessibility_label_clone_profile" msgid="7579118375042398784">"Kloon"</string>
     <string name="accessibility_label_communal_profile" msgid="1437173163111334791">"Gemeenskaplik"</string>
     <string name="private_space_biometric_prompt_title" msgid="5777592909271728154">"Privaat ruimte"</string>
+    <string name="app_locked_new_notification" msgid="4409730436247596215">"Nuwe kennisgewing"</string>
+    <string name="app_locked_notification_message" msgid="4576179600328065280">"Nuwe boodskap"</string>
     <string name="redacted_notification_message" msgid="1520587845842228816">"Sensitiewe kennisgewinginhoud is versteek"</string>
     <string name="redacted_notification_action_title" msgid="6942924973335920935"></string>
     <string name="screen_not_shared_sensitive_content" msgid="7058419185079565001">"Appinhoud is weens sekuriteit van skermdeling verberg"</string>
@@ -2555,13 +2710,16 @@
     <string name="satellite_messaging_unsupported_default_sms_app_notification_summary" msgid="17084124893763593">"Stel Google Boodskappe as jou verstekboodskapapp op om boodskappe per satelliet te stuur"</string>
     <string name="satellite_messaging_location_disabled_notification_title" msgid="7270641894250928494">"Satellietboodskappe is nie beskikbaar nie"</string>
     <string name="satellite_messaging_location_disabled_notification_summary" msgid="1450824950686221810">"Skakel ligginginstellings aan om te kyk of satellietboodskappe in hierdie land of streek beskikbaar is"</string>
+    <string name="satellite_indicator" msgid="6846063647532086110">"SAT"</string>
     <string name="fingerprint_dangling_notification_title" msgid="7362075195588639989">"Stel Vingerafdrukslot weer op"</string>
     <string name="fingerprint_dangling_notification_msg_1" msgid="5851784577768803510">"<xliff:g id="FINGERPRINT">%s</xliff:g> kan nie meer herken word nie."</string>
     <string name="fingerprint_dangling_notification_msg_2" msgid="7925203589860744456">"<xliff:g id="FINGERPRINT_0">%1$s</xliff:g> en <xliff:g id="FINGERPRINT_1">%2$s</xliff:g> kan nie meer herken word nie."</string>
     <string name="fingerprint_dangling_notification_msg_all_deleted_1" msgid="1824812666549916586">"<xliff:g id="FINGERPRINT">%s</xliff:g> kan nie meer herken word nie. Stel Vingerafdrukslot weer op."</string>
     <string name="fingerprint_dangling_notification_msg_all_deleted_2" msgid="5974657382960155099">"<xliff:g id="FINGERPRINT_0">%1$s</xliff:g> en <xliff:g id="FINGERPRINT_1">%2$s</xliff:g> kan nie meer herken word nie. Stel Vingerafdrukslot weer op."</string>
-    <string name="face_dangling_notification_title" msgid="947852541060975473">"Stel Gesigslot weer op"</string>
-    <string name="face_dangling_notification_msg" msgid="746235263598985384">"Jou gesigmodel kan nie meer herken word nie. Stel Gesigslot weer op."</string>
+    <string name="face_dangling_notification_title" product="default" msgid="947852541060975473">"Stel Gesigslot weer op"</string>
+    <string name="face_dangling_notification_title" product="desktop" msgid="4632690536207343589">"Stel weer ontsluiting met gesig op"</string>
+    <string name="face_dangling_notification_msg" product="default" msgid="746235263598985384">"Jou gesigmodel kan nie meer herken word nie. Stel Gesigslot weer op."</string>
+    <string name="face_dangling_notification_msg" product="desktop" msgid="5982979430103820891">"Jou gesigmodel kan nie meer herken word nie. Stel weer ontsluiting met gesig op."</string>
     <string name="biometric_dangling_notification_action_set_up" msgid="8246885009807817961">"Stel op"</string>
     <string name="biometric_dangling_notification_action_not_now" msgid="8095249216864443491">"Nie nou nie"</string>
     <string name="bg_user_sound_notification_title_alarm" msgid="5251678483393143527">"Alarm vir <xliff:g id="USER_NAME">%s</xliff:g>"</string>
@@ -2580,27 +2738,41 @@
     <string name="keyboard_shortcut_group_applications" msgid="3010389163951364798">"Apps"</string>
     <string name="fingerprint_loe_notification_msg" msgid="3927447270148854546">"Jou vingerafdrukke kan nie meer herken word nie. Stel Vingerafdrukslot weer op."</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_app_title" msgid="285421860627714333">"Sekuriteit en privaatheid"</string>
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_replug_notification_title (3711633462195368964) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_notification_title (2426356396215833585) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_replug_notification_text (3936428118409384816) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_data_notification_text (8392199274984083972) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_charge_notification_text (6563939109526112446) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_charge_data_notification_text (411509882563364946) -->
-    <skip />
+    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_title" msgid="3711633462195368964">"Ontsluit skerm en herverbind USB"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_notification_title" msgid="2426356396215833585">"Ontsluit skerm om USB te verbind"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_text" msgid="3936428118409384816">"Gevorderde Beskerming vereis dat jou skerm ontsluit moet wees om USB-verbinding te begin"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_data_notification_text" msgid="8392199274984083972">"Gevorderde Beskerming vereis dat jou skerm ontsluit moet wees om USB-verbinding te begin"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_notification_text" msgid="6563939109526112446">"Gevorderde Beskerming vereis dat jou skerm ontsluit moet wees om vinniger te laai"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_data_notification_text" msgid="411509882563364946">"Gevorderde Beskerming vereis dat jou skerm ontsluit moet wees om vinniger te laai of om USB-verbinding te begin"</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_silence_action_text" msgid="5495539757631669634">"Demp"</string>
     <string name="usb_apm_usb_notification_silenced_title" msgid="5114203793430169863">"Kennisgewings is gedemp"</string>
-    <!-- no translation found for usb_apm_usb_notification_silenced_text (8394777105856033342) -->
-    <skip />
+    <string name="usb_apm_usb_notification_silenced_text" msgid="8394777105856033342">"Jy sal nie Gevorderde Beskerming-USB-kennisgewings ontvang voordat jy jou toestel herbegin nie"</string>
     <string name="usb_apm_usb_suspicious_activity_notification_title" msgid="3461195995882871461">"Verdagte USB-aktiwiteit"</string>
-    <!-- no translation found for usb_apm_usb_suspicious_activity_notification_text (5772698072220844779) -->
-    <skip />
+    <string name="usb_apm_usb_suspicious_activity_notification_text" msgid="5772698072220844779">"USB-datasein is gedeaktiveer"</string>
     <string name="fingerprint_frr_notification_title" msgid="3668331918920659093">"Sukkel jy met Vingerafdrukslot?"</string>
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"Tik om te kyk na wenke om jou ervaring met ontsluiting te verbeter"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"Moenie flits nie"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"Langdruk die aan/af-skakelaar om TV af te skakel"</string>
+    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"Opdatering van jou ouer af"</string>
+    <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> is vir nou verwyder"</string>
+    <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> is nou beskikbaar"</string>
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"App is onderbreek"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"Jy het jou skermtydlimiet vir <xliff:g id="APP_NAME">%1$s</xliff:g> bereik. Hierdie tydlimiet word deur applimiete bestuur en sal môre weer begin."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"Bekyk applimiete"</string>
+    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"Saai uit na ander toe"</string>
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"sleepbare skeier"</string>
+    <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"Kan nie helderheid verstel nie omdat dit deur die boonste app beheer word"</string>
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"Vliegtuigmodussinkronisering"</string>
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"Vliegtuigmodus"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"Vliegtuigmodus sal nou tussen jou foon en horlosie sinkroniseer.\n\nBestuur voorkeure vir modussinkronisering op jou horlosie- en fooninstellings."</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"Bestuur instellings"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"Moenie Steur Nie-sinkronisering"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"Moenie Steur Nie"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"Gesinkroniseer vanaf jou toestel in die omtrek"</string>
+    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
+    <skip />
 </resources>

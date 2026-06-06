@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -298,10 +299,11 @@ public class ApplicationErrorReport implements Parcelable {
      * Describes an application crash.
      */
     public static class CrashInfo {
+
         /**
          * The name of the exception handler that is installed.
-         * @hide
          */
+        @Hide
         public String exceptionHandlerClassName;
 
         /**
@@ -341,8 +343,8 @@ public class ApplicationErrorReport implements Parcelable {
 
         /**
          * Crash tag for some context.
-         * @hide
          */
+        @Hide
         public String crashTag;
 
         /**
@@ -400,7 +402,7 @@ public class ApplicationErrorReport implements Parcelable {
             exceptionMessage = sanitizeString(exceptionMessage);
         }
 
-        /** {@hide} */
+        @Hide
         public void appendStackTrace(String tr) {
             stackTrace = sanitizeString(stackTrace + tr);
         }
@@ -485,9 +487,8 @@ public class ApplicationErrorReport implements Parcelable {
 
     /**
      * Parcelable version of {@link CrashInfo}
-     *
-     * @hide
      */
+    @Hide
     public static class ParcelableCrashInfo extends CrashInfo implements Parcelable {
         /**
          * Create an uninitialized instance of CrashInfo.

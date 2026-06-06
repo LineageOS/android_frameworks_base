@@ -23,6 +23,7 @@ import static android.content.pm.ApplicationInfo.PRIVATE_FLAG_PRIVILEGED;
 import static android.media.projection.MediaProjectionManager.TYPE_MIRRORING;
 import static android.media.projection.MediaProjectionManager.TYPE_SCREEN_CAPTURE;
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CANCEL;
+import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_APP_CONTENT;
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_DISPLAY;
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_TASK;
 import static android.media.projection.ReviewGrantedConsentResult.UNKNOWN;
@@ -44,9 +45,11 @@ import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -66,6 +69,8 @@ import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.ApplicationInfoFlags;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.graphics.Rect;
+import android.media.projection.IAppContentProjectionCallback;
+import android.media.projection.IAppContentProjectionSession;
 import android.media.projection.IMediaProjection;
 import android.media.projection.IMediaProjectionCallback;
 import android.media.projection.IMediaProjectionWatcherCallback;
@@ -78,8 +83,8 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.test.TestLooper;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
@@ -93,7 +98,6 @@ import androidx.test.filters.FlakyTest;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
-import com.android.internal.R;
 import com.android.media.projection.flags.Flags;
 import com.android.server.LocalServices;
 import com.android.server.testutils.OffsettableClock;
@@ -193,8 +197,7 @@ public class MediaProjectionManagerServiceTest {
     private AppOpsManager mAppOpsManager;
     @Mock
     private IMediaProjectionWatcherCallback mWatcherCallback;
-    @Mock
-    private MediaProjectionMetricsLogger mMediaProjectionMetricsLogger;
+    @Mock private MediaProjectionMetricsLogger mMediaProjectionMetricsLogger;
     @Captor
     private ArgumentCaptor<ContentRecordingSession> mSessionCaptor;
 
@@ -1201,22 +1204,7 @@ public class MediaProjectionManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY)
-    public void createProjectionForOverlay_forUnknownCaller_isNotSet() throws Exception {
-        mContext.getOrCreateTestableResources().addOverride(
-                R.string.config_defaultContextualSearchPackageName, "test.something");
-        MediaProjectionManagerService.MediaProjection projection =
-                createProjectionPreconditions(mService);
-        projection.setRecordingOverlay(true);
-
-        assertThat(projection.isRecordingOverlay()).isFalse();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY)
     public void createProjectionForOverlay_forContextualSearch() throws Exception {
-        mContext.getOrCreateTestableResources().addOverride(
-                R.string.config_defaultContextualSearchPackageName, PACKAGE_NAME);
         MediaProjectionManagerService.MediaProjection projection =
                 createProjectionPreconditions(mService);
         projection.setRecordingOverlay(true);
@@ -1225,15 +1213,62 @@ public class MediaProjectionManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_RECORDING_OVERLAY)
-    public void createProjectionForOverlay_withoutFlag() throws Exception {
-        mContext.getOrCreateTestableResources().addOverride(
-                R.string.config_defaultContextualSearchPackageName, PACKAGE_NAME);
-        MediaProjectionManagerService.MediaProjection projection = createProjectionPreconditions(
-                mService);
-        projection.setRecordingOverlay(true);
+    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY_STOP_AT_LAYER)
+    public void setRecordingOverlayStopAtLayer_withNull() throws Exception {
+        MediaProjectionManagerService.MediaProjection projection =
+                createProjectionPreconditions(mService);
+
+        projection.setRecordingOverlayStopAtLayer(null);
 
         assertThat(projection.isRecordingOverlay()).isFalse();
+        assertThat(projection.getRecordingOverlayStopAtLayer()).isNull();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY_STOP_AT_LAYER)
+    public void setRecordingOverlayStopAtLayer_withNonNull() throws Exception {
+        MediaProjectionManagerService.MediaProjection projection =
+                createProjectionPreconditions(mService);
+        IBinder token = mock(IBinder.class);
+
+        projection.setRecordingOverlayStopAtLayer(token);
+
+        assertThat(projection.isRecordingOverlay()).isTrue();
+        assertThat(projection.getRecordingOverlayStopAtLayer()).isEqualTo(token);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY_STOP_AT_LAYER)
+    public void setRecordingOverlayStopAtLayer_withNonNullThenNull() throws Exception {
+        MediaProjectionManagerService.MediaProjection projection =
+                createProjectionPreconditions(mService);
+        IBinder token = mock(IBinder.class);
+
+        projection.setRecordingOverlayStopAtLayer(token);
+
+        assertThat(projection.isRecordingOverlay()).isTrue();
+        assertThat(projection.getRecordingOverlayStopAtLayer()).isEqualTo(token);
+
+        projection.setRecordingOverlayStopAtLayer(null);
+
+        // Setting stop layer to null should unset recording overlay mode.
+        assertThat(projection.isRecordingOverlay()).isFalse();
+        assertThat(projection.getRecordingOverlayStopAtLayer()).isNull();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_RECORDING_OVERLAY_STOP_AT_LAYER)
+    public void setRecordingOverlayStopAtLayer_flagDisabled() throws Exception {
+        MediaProjectionManagerService.MediaProjection projection =
+                createProjectionPreconditions(mService);
+        IBinder token = mock(IBinder.class);
+
+        projection.setRecordingOverlayStopAtLayer(token);
+
+        // Flag is disabled, so the recording overlay stop layer should not be set and recording
+        // overlay mode should not be enabled.
+        assertThat(projection.isRecordingOverlay()).isFalse();
+        assertThat(projection.getRecordingOverlayStopAtLayer()).isNull();
     }
 
     @Test
@@ -1290,19 +1325,16 @@ public class MediaProjectionManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY)
     public void createProjectionForOverlay_grantsApplicationOverlay() throws Exception {
         mAppInfo.privateFlags |= PRIVATE_FLAG_PRIVILEGED;
         doReturn(mAppInfo).when(mPackageManager).getApplicationInfoAsUser(anyString(),
                 any(ApplicationInfoFlags.class), any(UserHandle.class));
         doReturn(mPackageInfo).when(mPackageManager).getPackageInfoAsUser(anyString(), anyInt(),
                 anyInt());
-        String packageName = mContext.getResources().getString(
-                R.string.config_defaultContextualSearchPackageName);
         MediaProjectionManagerService.MediaProjection projection =
                 mService.createProjectionInternal(
                         UID,
-                        packageName,
+                        PACKAGE_NAME,
                         TYPE_SCREEN_CAPTURE,
                         /* isPermanentGrant= */ false,
                         DEFAULT_DISPLAY);
@@ -1324,7 +1356,6 @@ public class MediaProjectionManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_RECORDING_OVERLAY)
     public void createProjectionForDisplay_doesNotGrantApplicationOverlay() throws Exception {
         mAppInfo.privateFlags |= PRIVATE_FLAG_PRIVILEGED;
         doReturn(mAppInfo).when(mPackageManager).getApplicationInfoAsUser(anyString(),
@@ -1368,6 +1399,160 @@ public class MediaProjectionManagerServiceTest {
         assertThrows(SecurityException.class, () -> projection.start(mIMediaProjectionCallback));
     }
 
+    @Test
+    public void appContentProjection_cannotProjectVideo() throws Exception {
+        IBinder binder1 = mock(IBinder.class);
+        IAppContentProjectionCallback callback1 = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session1 = mock(IAppContentProjectionSession.class);
+        when(callback1.asBinder()).thenReturn(binder1);
+        IMediaProjection projection = createAppContentProjection(session1, callback1);
+
+        assertThat(projection.canProjectVideo()).isFalse();
+    }
+
+    @Test
+    public void setAppContentProjectionCallback_notifiesListeners() throws Exception {
+        mService.addCallback(mWatcherCallback);
+
+        IBinder binder1 = mock(IBinder.class);
+        IAppContentProjectionCallback callback1 = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session1 = mock(IAppContentProjectionSession.class);
+        when(callback1.asBinder()).thenReturn(binder1);
+        IMediaProjection projection = createAppContentProjection(session1, callback1);
+
+        projection.start(mIMediaProjectionCallback);
+        mTestLooper.dispatchAll();
+        verify(mWatcherCallback, timeout(1000)).onStart(any());
+
+        assertThat(mService.getActiveProjectionInfo()).isNotNull();
+        assertThat(mService.getActiveProjectionInfo().getPackageName()).isEqualTo(PACKAGE_NAME);
+    }
+
+    @Test
+    public void setAppContentProjectionCallback_onBinderDied_stopsProjection() throws Exception {
+        createProjectionPreconditions(mService);
+        IBinder binder = mock(IBinder.class);
+        ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+        IAppContentProjectionCallback callback1 = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session1 = mock(IAppContentProjectionSession.class);
+        when(callback1.asBinder()).thenReturn(binder);
+        IMediaProjection projection = createAppContentProjection(session1, callback1);
+
+        projection.start(mIMediaProjectionCallback);
+
+        verify(binder).linkToDeath(deathRecipientCaptor.capture(), eq(0));
+
+        // Trigger death
+        deathRecipientCaptor.getValue().binderDied();
+
+        // Verify projection stopped
+        assertThat(mService.getActiveProjectionInfo()).isNull();
+    }
+
+    @Test
+    public void setAppContentProjectionCallback_oldCallbackDied_doesNotStopProjection()
+            throws Exception {
+        IBinder binder1 = mock(IBinder.class);
+        IAppContentProjectionCallback callback1 = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session1 = mock(IAppContentProjectionSession.class);
+        when(callback1.asBinder()).thenReturn(binder1);
+        ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor1 =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+
+
+        mService.new BinderService(mContext);
+        IMediaProjection projection = createAppContentProjection(session1, callback1);
+        projection.start(mIMediaProjectionCallback);
+        verify(binder1).linkToDeath(deathRecipientCaptor1.capture(), eq(0));
+        assertThat(mService.getActiveProjectionInfo()).isNotNull();
+
+        // Set a new callback
+        IBinder binder2 = mock(IBinder.class);
+        IAppContentProjectionCallback callback2 = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session2 = mock(IAppContentProjectionSession.class);
+        when(callback2.asBinder()).thenReturn(binder2);
+        projection = createAppContentProjection(session2, callback2);
+
+        projection.start(mIMediaProjectionCallback);
+
+        // Trigger death of the old callback
+        deathRecipientCaptor1.getValue().binderDied();
+
+        mTestLooper.dispatchAll();
+        // Verify projection is STILL ACTIVE
+        assertThat(mService.getActiveProjectionInfo()).isNotNull();
+    }
+
+    @Test
+    public void setAppContentProjectionCallback_onStop_notifiesCallback() throws Exception {
+        MediaProjectionManagerService.BinderService binderService =
+                mService.new BinderService(mContext);
+        IAppContentProjectionCallback callback1 = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session1 = mock(IAppContentProjectionSession.class);
+        IBinder binder1 = mock(IBinder.class);
+        when(callback1.asBinder()).thenReturn(binder1);
+        IMediaProjection projection = createAppContentProjection(session1, callback1);
+
+        projection.start(mIMediaProjectionCallback);
+        binderService.stopActiveProjection(StopReason.STOP_HOST_APP);
+
+        // Call dispatchAll twice because the first dispatch call will
+        // post again on the handler
+        mTestLooper.dispatchAll();
+        mTestLooper.dispatchAll();
+        verify(callback1, timeout(1000)).onSessionStopped();
+    }
+
+    @Test
+    public void stop_appContentProjection_callbackThrowsRemoteException_doesNotCrash()
+            throws Exception {
+        IBinder binder = mock(IBinder.class);
+        IAppContentProjectionCallback callback = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session = mock(IAppContentProjectionSession.class);
+        when(callback.asBinder()).thenReturn(binder);
+
+        // Make the callback throw a RemoteException when onSessionStopped is called
+        doThrow(new RemoteException()).when(callback).onSessionStopped();
+
+        IMediaProjection projection = createAppContentProjection(session, callback);
+        projection.start(mIMediaProjectionCallback);
+
+        // Stop the projection. This will trigger setAppContentCallback(null),
+        // which posts a task to call oldCallback.onSessionStopped().
+        projection.stop(StopReason.STOP_HOST_APP);
+
+        // Dispatch the handler to execute the posted task.
+        // It should catch the RemoteException and not crash.
+        mTestLooper.dispatchAll();
+
+        // Verify that the projection is stopped
+        assertThat(mService.getActiveProjectionInfo()).isNull();
+    }
+
+    @Test
+    public void stop_appContentProjection_unlinksDeathRecipient()
+            throws Exception {
+        IBinder binder = mock(IBinder.class);
+        IAppContentProjectionCallback callback = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session = mock(IAppContentProjectionSession.class);
+        when(callback.asBinder()).thenReturn(binder);
+
+        IMediaProjection projection = createAppContentProjection(session, callback);
+        projection.start(mIMediaProjectionCallback);
+
+        ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+        verify(binder).linkToDeath(deathRecipientCaptor.capture(), eq(0));
+
+        // Stop the projection. This will trigger setAppContentCallback(null),
+        // which should unlink the death recipient.
+        projection.stop(StopReason.STOP_HOST_APP);
+
+        // Verify that unlinkToDeath was called on the binder with the correct DeathRecipient
+        verify(binder).unlinkToDeath(deathRecipientCaptor.getValue(), 0);
+    }
+
     private void verifySetSessionWithContent(@RecordContent int content) {
         verify(mWindowManagerInternal, atLeastOnce()).setContentRecordingSession(
                 mSessionCaptor.capture());
@@ -1391,6 +1576,77 @@ public class MediaProjectionManagerServiceTest {
                 TYPE_MIRRORING,
                 /* isPermanentGrant= */ false,
                 displayId);
+    }
+
+    @Test
+    public void setUserReviewGrantedConsentResult_appContent_logsMetrics() throws Exception {
+        mService = new MediaProjectionManagerService(mContext,
+                mMediaProjectionMetricsLoggerInjector);
+        MediaProjectionManagerService.MediaProjection projection =
+                startProjectionPreconditions(mService);
+        projection.start(mIMediaProjectionCallback);
+
+        // Simulate the state where the system is waiting for the user to review consent
+        doReturn(true).when(mWindowManagerInternal)
+                .setContentRecordingSession(any(ContentRecordingSession.class));
+        mService.setContentRecordingSession(mWaitingDisplaySession);
+
+        // Act: User approves app content sharing
+        mService.setUserReviewGrantedConsentResult(RECORD_CONTENT_APP_CONTENT, projection);
+
+        // Assert: Verify the metrics logger was notified
+        verify(mMediaProjectionMetricsLogger)
+                .logTargetChanged(UID, TARGET_UID_UNKNOWN, RECORD_CONTENT_APP_CONTENT);
+    }
+
+    @Test
+    public void createProjectionForAppContent_logsMetrics() throws Exception {
+        mService = new MediaProjectionManagerService(mContext,
+                mMediaProjectionMetricsLoggerInjector);
+        IAppContentProjectionCallback callback = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session = mock(IAppContentProjectionSession.class);
+        when(callback.asBinder()).thenReturn(mock(IBinder.class));
+
+        createAppContentProjection(session, callback);
+
+        verify(mMediaProjectionMetricsLogger)
+                .logTargetChanged(UID, TARGET_UID_UNKNOWN, RECORD_CONTENT_APP_CONTENT);
+    }
+
+    @Test
+    public void createProjectionForAppContent_samePackage_preemptsPrevious() throws Exception {
+        mService = new MediaProjectionManagerService(mContext,
+                mMediaProjectionMetricsLoggerInjector);
+
+        // Start the first projection
+        IAppContentProjectionCallback callback1 = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session1 = mock(IAppContentProjectionSession.class);
+        when(callback1.asBinder()).thenReturn(mock(IBinder.class));
+        IMediaProjection projection1 = createAppContentProjection(session1, callback1);
+        FakeIMediaProjectionCallback systemCallback1 = new FakeIMediaProjectionCallback();
+        projection1.start(systemCallback1);
+
+        // Start the second projection for the same package
+        IAppContentProjectionCallback callback2 = mock(IAppContentProjectionCallback.class);
+        IAppContentProjectionSession session2 = mock(IAppContentProjectionSession.class);
+        when(callback2.asBinder()).thenReturn(mock(IBinder.class));
+        IMediaProjection projection2 = createAppContentProjection(session2, callback2);
+        projection2.start(new FakeIMediaProjectionCallback());
+
+        // Verify the first projection was preempted at the system level
+        assertThat(systemCallback1.mLatch.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+    }
+
+    private IMediaProjection createAppContentProjection(
+            IAppContentProjectionSession session, IAppContentProjectionCallback callback)
+            throws NameNotFoundException {
+        mAppInfo.privateFlags |= PRIVATE_FLAG_PRIVILEGED;
+        doReturn(mAppInfo).when(mPackageManager).getApplicationInfoAsUser(anyString(),
+                any(ApplicationInfoFlags.class), any(UserHandle.class));
+        MediaProjectionManagerService.BinderService mediaProjectionBinderService =
+                mService.new BinderService(mContext);
+        return mediaProjectionBinderService.createProjectionForAppContent(UID, PACKAGE_NAME,
+                session, 0, false, callback);
     }
 
     // Set up preconditions for starting a projection, with no foreground service requirements.

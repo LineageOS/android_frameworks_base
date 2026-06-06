@@ -2,18 +2,15 @@ package: "com.android.server.flags"
 container: "system"
 
 flag {
-    name: "pin_webview"
-    namespace: "system_performance"
-    description: "This flag controls if webview should be pinned in memory."
-    bug: "307594624"
+  name: "pinner_list_remove_wear_apks"
+  namespace: "watch_software_performance"
+  description: "Remove ClockworkSystemUI and WearServicesGoogle apk from pinned list"
+  bug: "473545873"
 }
 
 flag {
-  name: "pin_global_quota"
-  namespace: "system_performance"
-  description: "This flag controls whether pinner will use a global quota or not"
-  bug: "340935152"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
+  name: "pinner_list_empty"
+  namespace: "watch_software_performance"
+  description: "Flag to control whether the default pinned list should be empty."
+  bug: "485594621"
 }

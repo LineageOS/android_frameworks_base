@@ -18,6 +18,7 @@ package android.util;
 
 import android.annotation.AnyRes;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -108,7 +109,7 @@ public class TypedValue {
     private static final float INCHES_PER_PT = (1.0f / 72);
     private static final float INCHES_PER_MM = (1.0f / 25.4f);
 
-    /** @hide **/
+    @Hide
     @IntDef(prefix = "COMPLEX_UNIT_", value = {
             COMPLEX_UNIT_PX,
             COMPLEX_UNIT_DIP,
@@ -144,8 +145,8 @@ public class TypedValue {
      *  place appears in the mantissa. */
     public static final int COMPLEX_RADIX_SHIFT = 4;
     /** Complex data: mask to extract radix information (after shifting by
-     * {@link #COMPLEX_RADIX_SHIFT}). This give us 4 possible fixed point 
-     * representations as defined below. */ 
+     * {@link #COMPLEX_RADIX_SHIFT}). This give us 4 possible fixed point
+     * representations as defined below. */
     public static final int COMPLEX_RADIX_MASK = 0x3;
 
     /** Complex data: the mantissa is an integral number -- i.e., 0xnnnnnn.0 */
@@ -249,8 +250,8 @@ public class TypedValue {
 
     /**
      * Whether the value uses feature flags that need to be evaluated at runtime.
-     * @hide
      */
+    @Hide
     public boolean usesFeatureFlags = false;
 
     /* ------------------------------------------------------------ */
@@ -281,13 +282,13 @@ public class TypedValue {
     }
 
     /**
-     * Retrieve the base value from a complex data integer.  This uses the 
-     * {@link #COMPLEX_MANTISSA_MASK} and {@link #COMPLEX_RADIX_MASK} fields of 
-     * the data to compute a floating point representation of the number they 
-     * describe.  The units are ignored. 
-     *  
+     * Retrieve the base value from a complex data integer.  This uses the
+     * {@link #COMPLEX_MANTISSA_MASK} and {@link #COMPLEX_RADIX_MASK} fields of
+     * the data to compute a floating point representation of the number they
+     * describe.  The units are ignored.
+     *
      * @param complex A complex data value.
-     * 
+     *
      * @return A floating point value corresponding to the complex data.
      */
     public static float complexToFloat(int complex)
@@ -299,17 +300,17 @@ public class TypedValue {
     }
 
     /**
-     * Converts a complex data value holding a dimension to its final floating 
-     * point value. The given <var>data</var> must be structured as a 
+     * Converts a complex data value holding a dimension to its final floating
+     * point value. The given <var>data</var> must be structured as a
      * {@link #TYPE_DIMENSION}.
-     *  
-     * @param data A complex data value holding a unit, magnitude, and 
+     *
+     * @param data A complex data value holding a unit, magnitude, and
      *             mantissa.
-     * @param metrics Current display metrics to use in the conversion -- 
+     * @param metrics Current display metrics to use in the conversion --
      *                supplies display density and scaling information.
-     * 
-     * @return The complex floating point value multiplied by the appropriate 
-     * metrics depending on its unit. 
+     *
+     * @return The complex floating point value multiplied by the appropriate
+     * metrics depending on its unit.
      */
     public static float complexToDimension(int data, DisplayMetrics metrics)
     {
@@ -324,14 +325,14 @@ public class TypedValue {
      * as an integer pixel offset.  This is the same as
      * {@link #complexToDimension}, except the raw floating point value is
      * truncated to an integer (pixel) value.
-     * The given <var>data</var> must be structured as a 
+     * The given <var>data</var> must be structured as a
      * {@link #TYPE_DIMENSION}.
-     *  
-     * @param data A complex data value holding a unit, magnitude, and 
+     *
+     * @param data A complex data value holding a unit, magnitude, and
      *             mantissa.
-     * @param metrics Current display metrics to use in the conversion -- 
+     * @param metrics Current display metrics to use in the conversion --
      *                supplies display density and scaling information.
-     * 
+     *
      * @return The number of pixels specified by the data and its desired
      * multiplier and units.
      */
@@ -351,14 +352,14 @@ public class TypedValue {
      * converted to an integer (pixel) value for use as a size.  A size
      * conversion involves rounding the base value, and ensuring that a
      * non-zero base value is at least one pixel in size.
-     * The given <var>data</var> must be structured as a 
+     * The given <var>data</var> must be structured as a
      * {@link #TYPE_DIMENSION}.
-     *  
-     * @param data A complex data value holding a unit, magnitude, and 
+     *
+     * @param data A complex data value holding a unit, magnitude, and
      *             mantissa.
-     * @param metrics Current display metrics to use in the conversion -- 
+     * @param metrics Current display metrics to use in the conversion --
      *                supplies display density and scaling information.
-     * 
+     *
      * @return The number of pixels specified by the data and its desired
      * multiplier and units.
      */
@@ -378,9 +379,10 @@ public class TypedValue {
     }
 
     /**
-     * @hide Was accidentally exposed in API level 1 for debugging purposes.
+     * Was accidentally exposed in API level 1 for debugging purposes.
      * Kept for compatibility just in case although the debugging code has been removed.
      */
+    @Hide
     @Deprecated
     public static float complexToDimensionNoisy(int data, DisplayMetrics metrics)
     {
@@ -404,9 +406,8 @@ public class TypedValue {
      * #createComplexDimension(int, int)} etc.
      *
      * @return The complex unit type.
-     *
-     * @hide
      */
+    @Hide
     public static int getUnitFromComplexDimension(int complexDimension) {
         return COMPLEX_UNIT_MASK & (complexDimension >> TypedValue.COMPLEX_UNIT_SHIFT);
     }
@@ -421,9 +422,9 @@ public class TypedValue {
      *
      * @param unit The unit to convert from.
      * @param value The value to apply the unit to.
-     * @param metrics Current display metrics to use in the conversion -- 
+     * @param metrics Current display metrics to use in the conversion --
      *                supplies display density and scaling information.
-     * 
+     *
      * @return The equivalent pixel value—i.e. the complex floating point value multiplied by the
      * appropriate metrics depending on its unit—or zero if unit is not valid.
      */
@@ -558,14 +559,14 @@ public class TypedValue {
     }
 
     /**
-     * Return the data for this value as a dimension.  Only use for values 
-     * whose type is {@link #TYPE_DIMENSION}. 
-     * 
-     * @param metrics Current display metrics to use in the conversion -- 
+     * Return the data for this value as a dimension.  Only use for values
+     * whose type is {@link #TYPE_DIMENSION}.
+     *
+     * @param metrics Current display metrics to use in the conversion --
      *                supplies display density and scaling information.
-     * 
-     * @return The complex floating point value multiplied by the appropriate 
-     * metrics depending on its unit. 
+     *
+     * @return The complex floating point value multiplied by the appropriate
+     * metrics depending on its unit.
      */
     public float getDimension(DisplayMetrics metrics)
     {
@@ -580,11 +581,11 @@ public class TypedValue {
      * @param mantissa an integer representing the mantissa.
      * @param radix a radix option, e.g. {@link TypedValue#COMPLEX_RADIX_23p0}.
      * @return A complex data integer representing the value.
-     * @hide
      */
+    @Hide
     private static int createComplex(@IntRange(from = -0x800000, to = 0x7FFFFF) int mantissa,
             int radix) {
-        if (mantissa < -0x800000 || mantissa >= 0x800000) {
+        if (!isValidMantissa(mantissa)) {
             throw new IllegalArgumentException("Magnitude of mantissa is too large: " + mantissa);
         }
         if (radix < TypedValue.COMPLEX_RADIX_23p0 || radix > TypedValue.COMPLEX_RADIX_0p23) {
@@ -592,6 +593,17 @@ public class TypedValue {
         }
         return ((mantissa & TypedValue.COMPLEX_MANTISSA_MASK) << TypedValue.COMPLEX_MANTISSA_SHIFT)
                 | (radix << TypedValue.COMPLEX_RADIX_SHIFT);
+    }
+
+    /**
+     * Validate that the mantissa is within the valid range for a complex data integer.
+     *
+     * @param mantissa an integer representing the mantissa.
+     * @return true if the mantissa is within the valid range, false otherwise.
+     */
+    @Hide
+    private static boolean isValidMantissa(@IntRange(from = -0x800000, to = 0x7FFFFF) int mantissa) {
+        return mantissa >= -0x800000 && mantissa < 0x800000;
     }
 
     /**
@@ -603,8 +615,8 @@ public class TypedValue {
      *
      * @param value An integer value.
      * @return A complex data integer representing the value.
-     * @hide
      */
+    @Hide
     public static int intToComplex(int value) {
         if (value < -0x800000 || value >= 0x800000) {
             throw new IllegalArgumentException("Magnitude of the value is too large: " + value);
@@ -621,8 +633,8 @@ public class TypedValue {
      *
      * @param value A floating point value.
      * @return A complex data integer representing the value.
-     * @hide
      */
+    @Hide
     public static int floatToComplex(@FloatRange(from = -0x800000, to = 0x7FFFFF) float value) {
         // validate that the magnitude fits in this representation
         if (value < (float) -0x800000 - .5f || value >= (float) 0x800000 - .5f) {
@@ -636,15 +648,24 @@ public class TypedValue {
             float absValue = Math.abs(value);
             // If the magnitude is 0, we don't need any magnitude digits
             if (absValue < 1f) {
-                return createComplex(Math.round(value * (1 << 23)), TypedValue.COMPLEX_RADIX_0p23);
+                int mantissa = Math.round(value * (1 << 23));
+                if (isValidMantissa(mantissa)) {
+                    return createComplex(mantissa, TypedValue.COMPLEX_RADIX_0p23);
+                }
             }
             // If the magnitude is less than 2^8, use 8 magnitude digits
             if (absValue < (float) (1 << 8)) {
-                return createComplex(Math.round(value * (1 << 15)), TypedValue.COMPLEX_RADIX_8p15);
+                int mantissa = Math.round(value * (1 << 15));
+                if (isValidMantissa(mantissa)) {
+                    return createComplex(mantissa, TypedValue.COMPLEX_RADIX_8p15);
+                }
             }
             // If the magnitude is less than 2^16, use 16 magnitude digits
             if (absValue < (float) (1 << 16)) {
-                return createComplex(Math.round(value * (1 << 7)), TypedValue.COMPLEX_RADIX_16p7);
+                int mantissa = Math.round(value * (1 << 7));
+                if (isValidMantissa(mantissa)) {
+                    return createComplex(mantissa, TypedValue.COMPLEX_RADIX_16p7);
+                }
             }
             // The magnitude requires all 23 digits
             return createComplex(Math.round(value), TypedValue.COMPLEX_RADIX_23p0);
@@ -664,8 +685,8 @@ public class TypedValue {
      * @param value the value of the dimension
      * @param units the units of the dimension, e.g. {@link TypedValue#COMPLEX_UNIT_DIP}
      * @return A complex data integer representing the value and units of the dimension.
-     * @hide
      */
+    @Hide
     public static int createComplexDimension(
             @IntRange(from = -0x800000, to = 0x7FFFFF) int value,
             @ComplexDimensionUnit int units) {
@@ -685,8 +706,8 @@ public class TypedValue {
      * @param value the value of the dimension
      * @param units the units of the dimension, e.g. {@link TypedValue#COMPLEX_UNIT_DIP}
      * @return A complex data integer representing the value and units of the dimension.
-     * @hide
      */
+    @Hide
     public static int createComplexDimension(
             @FloatRange(from = -0x800000, to = 0x7FFFFF) float value,
             @ComplexDimensionUnit int units) {
@@ -697,20 +718,20 @@ public class TypedValue {
     }
 
     /**
-     * Converts a complex data value holding a fraction to its final floating 
-     * point value. The given <var>data</var> must be structured as a 
+     * Converts a complex data value holding a fraction to its final floating
+     * point value. The given <var>data</var> must be structured as a
      * {@link #TYPE_FRACTION}.
-     * 
-     * @param data A complex data value holding a unit, magnitude, and 
+     *
+     * @param data A complex data value holding a unit, magnitude, and
      *             mantissa.
-     * @param base The base value of this fraction.  In other words, a 
+     * @param base The base value of this fraction.  In other words, a
      *             standard fraction is multiplied by this value.
-     * @param pbase The parent base value of this fraction.  In other 
+     * @param pbase The parent base value of this fraction.  In other
      *             words, a parent fraction (nn%p) is multiplied by this
      *             value.
-     * 
-     * @return The complex floating point value multiplied by the appropriate 
-     * base value depending on its unit. 
+     *
+     * @return The complex floating point value multiplied by the appropriate
+     * base value depending on its unit.
      */
     public static float complexToFraction(int data, float base, float pbase)
     {
@@ -724,17 +745,17 @@ public class TypedValue {
     }
 
     /**
-     * Return the data for this value as a fraction.  Only use for values whose 
-     * type is {@link #TYPE_FRACTION}. 
-     * 
-     * @param base The base value of this fraction.  In other words, a 
+     * Return the data for this value as a fraction.  Only use for values whose
+     * type is {@link #TYPE_FRACTION}.
+     *
+     * @param base The base value of this fraction.  In other words, a
      *             standard fraction is multiplied by this value.
-     * @param pbase The parent base value of this fraction.  In other 
+     * @param pbase The parent base value of this fraction.  In other
      *             words, a parent fraction (nn%p) is multiplied by this
      *             value.
-     * 
-     * @return The complex floating point value multiplied by the appropriate 
-     * base value depending on its unit. 
+     *
+     * @return The complex floating point value multiplied by the appropriate
+     * base value depending on its unit.
      */
     public float getFraction(float base, float pbase)
     {
@@ -745,7 +766,7 @@ public class TypedValue {
      * Regardless of the actual type of the value, try to convert it to a
      * string value.  For example, a color type will be converted to a
      * string of the form #aarrggbb.
-     * 
+     *
      * @return CharSequence The coerced string value.  If the value is
      *         null or the type is not known, null is returned.
      */
@@ -768,10 +789,10 @@ public class TypedValue {
     /**
      * Perform type conversion as per {@link #coerceToString()} on an
      * explicitly supplied type and data.
-     * 
+     *
      * @param type The data type identifier.
      * @param data The data value.
-     * 
+     *
      * @return String The coerced string value.  If the value is
      *         null or the type is not known, null is returned.
      */
@@ -842,9 +863,8 @@ public class TypedValue {
     /**
      * A JNI interface so it can set all values in a single call, speeding up a
      * very common operation.
-     *
-     * @hide
      */
+    @Hide
     void setFields(int aType, int aAssetCookie, int aData, int aResourceId,
             int aChangingConfigurations, int aDensity, boolean aUsesFeatureFlags) {
         type = aType;

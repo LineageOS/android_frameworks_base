@@ -17,6 +17,7 @@
 #include "ShaderCache.h"
 
 #include <SkData.h>
+#include <com_android_graphics_hwui_flags.h>
 #include <gui/TraceUtils.h>
 #include <include/gpu/ganesh/GrDirectContext.h>
 #include <log/log.h>
@@ -35,10 +36,19 @@ namespace uirenderer {
 namespace skiapipeline {
 
 // Cache size limits.
-static const size_t maxKeySize = 1024;
-static const size_t maxValueSize = 2 * 1024 * 1024;
-static const size_t maxTotalSize = 4 * 1024 * 1024;
-static_assert(maxKeySize + maxValueSize < maxTotalSize);
+struct CacheLimits {
+    size_t maxKeySize;
+    size_t maxValueSize;
+    size_t maxTotalSize;
+};
+
+static const CacheLimits& getLimits() {
+    namespace hwui_flags = com::android::graphics::hwui::flags;
+    static const CacheLimits limits = hwui_flags::bigger_shader_cache()
+                                              ? CacheLimits{4096, 8 * 1024 * 1024, 16 * 1024 * 1024}
+                                              : CacheLimits{1024, 2 * 1024 * 1024, 4 * 1024 * 1024};
+    return limits;
+}
 
 ShaderCache::ShaderCache() {
     // There is an "incomplete FileBlobCache type" compilation error, if ctor is moved to header.
@@ -89,7 +99,9 @@ void ShaderCache::initShaderDiskCache(const void* identity, ssize_t size) {
     // or snapshot migration. Also, program binaries may not work well on some
     // desktop / laptop GPUs. Thus, disable the shader disk cache for emulator builds.
     if (!Properties::runningInEmulator && mFilename.length() > 0) {
-        mBlobCache.reset(new FileBlobCache(maxKeySize, maxValueSize, maxTotalSize, mFilename));
+        const auto& limits = getLimits();
+        mBlobCache.reset(new FileBlobCache(limits.maxKeySize, limits.maxValueSize,
+                                           limits.maxTotalSize, mFilename));
         validateCache(identity, size);
         mInitialized = true;
         if (identity != nullptr && size > 0 && mIDHash.size()) {
@@ -120,7 +132,7 @@ sk_sp<SkData> ShaderCache::load(const SkData& key) {
     size_t valueSize = mBlobCache->get(key.data(), keySize, valueBuffer, mObservedBlobValueSize);
     int maxTries = 3;
     while (valueSize > mObservedBlobValueSize && maxTries > 0) {
-        mObservedBlobValueSize = std::min(valueSize, maxValueSize);
+        mObservedBlobValueSize = std::min(valueSize, getLimits().maxValueSize);
         void* newValueBuffer = realloc(valueBuffer, mObservedBlobValueSize);
         if (!newValueBuffer) {
             free(valueBuffer);
@@ -199,7 +211,7 @@ void ShaderCache::store(const SkData& key, const SkData& data, const SkString& /
 
     size_t valueSize = data.size();
     size_t keySize = key.size();
-    if (keySize == 0 || valueSize == 0 || valueSize >= maxValueSize) {
+    if (keySize == 0 || valueSize == 0 || valueSize >= getLimits().maxValueSize) {
         ALOGW("ShaderCache::store: sizes %d %d not allowed", (int)keySize, (int)valueSize);
         return;
     }

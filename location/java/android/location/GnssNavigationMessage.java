@@ -17,6 +17,7 @@
 package android.location;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -38,8 +39,8 @@ public final class GnssNavigationMessage implements Parcelable {
 
     /**
      * The type of the GNSS Navigation Message
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TYPE_UNKNOWN, TYPE_GPS_L1CA, TYPE_GPS_L2CNAV, TYPE_GPS_L5CNAV, TYPE_GPS_CNAV2,
             TYPE_SBS, TYPE_GLO_L1CA, TYPE_QZS_L1CA, TYPE_BDS_D1, TYPE_BDS_D2, TYPE_BDS_CNAV1,
@@ -89,8 +90,8 @@ public final class GnssNavigationMessage implements Parcelable {
 
     /**
      * The status of the GNSS Navigation Message
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({STATUS_UNKNOWN, STATUS_PARITY_PASSED, STATUS_PARITY_REBUILT})
     public @interface GnssNavigationMessageStatus {}
@@ -118,11 +119,12 @@ public final class GnssNavigationMessage implements Parcelable {
      * {@link LocationManager#registerGnssNavigationMessageCallback}.
      */
     public static abstract class Callback {
+
         /**
          * The status of GNSS Navigation Message event.
          * @deprecated Do not use.
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef({STATUS_NOT_SUPPORTED, STATUS_READY, STATUS_LOCATION_DISABLED})
         public @interface GnssNavigationMessageStatus {}
@@ -181,9 +183,6 @@ public final class GnssNavigationMessage implements Parcelable {
     private byte[] mData;
     private int mStatus;
 
-    /**
-     * @hide
-     */
     @TestApi
     public GnssNavigationMessage() {
         initialize();
@@ -191,7 +190,6 @@ public final class GnssNavigationMessage implements Parcelable {
 
     /**
      * Sets all contents to the values stored in the provided object.
-     * @hide
      */
     @TestApi
     public void set(GnssNavigationMessage navigationMessage) {
@@ -205,7 +203,6 @@ public final class GnssNavigationMessage implements Parcelable {
 
     /**
      * Resets all the contents to its original state.
-     * @hide
      */
     @TestApi
     public void reset() {
@@ -222,7 +219,6 @@ public final class GnssNavigationMessage implements Parcelable {
 
     /**
      * Sets the type of the navigation message.
-     * @hide
      */
     @TestApi
     public void setType(@GnssNavigationMessageType int value) {
@@ -289,7 +285,6 @@ public final class GnssNavigationMessage implements Parcelable {
 
     /**
      * Sets the satellite ID.
-     * @hide
      */
     @TestApi
     public void setSvid(@IntRange(from = 1, to = 200) int value) {
@@ -335,7 +330,6 @@ public final class GnssNavigationMessage implements Parcelable {
 
     /**
      * Sets the Message Identifier.
-     * @hide
      */
     @TestApi
     public void setMessageId(@IntRange(from = -1, to = 120) int value) {
@@ -372,7 +366,6 @@ public final class GnssNavigationMessage implements Parcelable {
 
     /**
      * Sets the Sub-message identifier.
-     * @hide
      */
     @TestApi
     public void setSubmessageId(@IntRange(from = 1) int value) {
@@ -417,7 +410,6 @@ public final class GnssNavigationMessage implements Parcelable {
 
     /**
      * Sets the data associated with the Navigation Message.
-     * @hide
      */
     @TestApi
     public void setData(byte[] value) {
@@ -438,7 +430,6 @@ public final class GnssNavigationMessage implements Parcelable {
 
     /**
      * Sets the status of the navigation message.
-     * @hide
      */
     @TestApi
     public void setStatus(@GnssNavigationMessageStatus int value) {

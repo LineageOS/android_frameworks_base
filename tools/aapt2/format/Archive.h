@@ -28,6 +28,7 @@
 #include "androidfw/StringPiece.h"
 #include "google/protobuf/io/zero_copy_stream_impl_lite.h"
 #include "util/Files.h"
+#include "ziparchive/zip_archive.h"
 
 namespace aapt {
 
@@ -47,6 +48,11 @@ class IArchiveWriter : public ::google::protobuf::io::CopyingOutputStream {
   virtual ~IArchiveWriter() = default;
 
   virtual bool WriteFile(android::StringPiece path, uint32_t flags, android::InputStream* in) = 0;
+
+  virtual bool WriteFileRaw(android::StringPiece path, const ::ZipEntry* info,
+                            android::InputStream* in) {
+    return false;
+  }
 
   // Starts a new entry and allows caller to write bytes to it sequentially.
   // Only use StartEntry if code you do not control needs to write to a CopyingOutputStream.

@@ -16,6 +16,7 @@
 
 package android.telephony.satellite.stub;
 
+import android.annotation.Hide;
 import android.annotation.SdkConstant;
 import android.app.Service;
 import android.content.Intent;
@@ -44,8 +45,8 @@ import com.android.telephony.Rlog;
  * The telephony framework will then bind to the SatelliteGatewayService defined in the manifest if
  * it is the default SatelliteGatewayService defined in the device overlay
  * "config_satellite_gateway_service_package".
- * @hide
  */
+@Hide
 public abstract class SatelliteGatewayService extends Service {
     private static final String TAG = "SatelliteGatewayService";
 
@@ -55,9 +56,7 @@ public abstract class SatelliteGatewayService extends Service {
 
     private final IBinder mBinder = new ISatelliteGateway.Stub() {};
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         if (SERVICE_INTERFACE.equals(intent.getAction())) {
@@ -69,8 +68,8 @@ public abstract class SatelliteGatewayService extends Service {
 
     /**
      * @return The binder for the ISatelliteGateway.
-     * @hide
      */
+    @Hide
     public final IBinder getBinder() {
         return mBinder;
     }

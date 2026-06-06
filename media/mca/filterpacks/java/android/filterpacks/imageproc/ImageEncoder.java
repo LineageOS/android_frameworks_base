@@ -17,6 +17,7 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -28,9 +29,7 @@ import android.graphics.Bitmap.CompressFormat;
 
 import java.io.OutputStream;
 
-/**
- * @hide
- */
+@Hide
 public class ImageEncoder extends Filter {
 
     @GenerateFieldPort(name = "stream")

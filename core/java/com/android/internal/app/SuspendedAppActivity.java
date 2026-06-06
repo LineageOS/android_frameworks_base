@@ -17,6 +17,7 @@
 package com.android.internal.app;
 
 import static android.app.admin.flags.Flags.crossUserSuspensionEnabledRo;
+import static android.app.supervision.SupervisionManager.SUPERVISION_SYSTEM_ENTITY;
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_AWARE;
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_UNAWARE;
 import static android.content.pm.SuspendDialogInfo.BUTTON_ACTION_MORE_DETAILS;
@@ -31,6 +32,7 @@ import android.app.AppGlobals;
 import android.app.KeyguardManager;
 import android.app.usage.UsageStatsManager;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -64,6 +66,9 @@ public class SuspendedAppActivity extends AlertActivity
     public static final String EXTRA_DIALOG_INFO = PACKAGE_NAME + ".extra.DIALOG_INFO";
     public static final String EXTRA_ACTIVITY_OPTIONS = PACKAGE_NAME + ".extra.ACTIVITY_OPTIONS";
     public static final String EXTRA_UNSUSPEND_INTENT = PACKAGE_NAME + ".extra.UNSUSPEND_INTENT";
+
+    private static final String ACTION_MANAGE_SUPERVISION_APP_LIMITS =
+            "android.settings.action.MANAGE_SUPERVISION_APP_LIMITS";
 
     private Intent mMoreDetailsIntent;
     private IntentSender mOnUnsuspend;
@@ -127,7 +132,7 @@ public class SuspendedAppActivity extends AlertActivity
                     .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
             return moreDetailsIntent;
         }
-        return null;
+        return getFallbackIntent();
     }
 
     private Drawable resolveIcon() {
@@ -241,7 +246,7 @@ public class SuspendedAppActivity extends AlertActivity
         }
         mSuppliedDialogInfo = intent.getParcelableExtra(EXTRA_DIALOG_INFO, android.content.pm.SuspendDialogInfo.class);
         mOnUnsuspend = intent.getParcelableExtra(EXTRA_UNSUSPEND_INTENT, android.content.IntentSender.class);
-        if (mSuppliedDialogInfo != null) {
+        if (mSuppliedDialogInfo != null && !isSystemEntity(mSuspendingPackage)) {
             try {
                 mSuspendingAppResources = createContextAsUser(
                         UserHandle.of(mSuspendingUserId), /* flags */ 0).getPackageManager()
@@ -355,7 +360,9 @@ public class SuspendedAppActivity extends AlertActivity
                 }
                 break;
         }
-        mUsm.reportUserInteraction(mSuspendingPackage, mUserId);
+        if (mSuspendingPackage != null && !isSystemEntity(mSuspendingPackage)) {
+            mUsm.reportUserInteraction(mSuspendingPackage, mUserId);
+        }
         finish();
     }
 
@@ -377,5 +384,31 @@ public class SuspendedAppActivity extends AlertActivity
             intent.putExtra(EXTRA_SUSPENDING_USER, suspendingPackage.userId);
         }
         return intent;
+    }
+
+    private Intent getFallbackIntent() {
+        if (!isSystemEntity(mSuspendingPackage)) {
+            return null;
+        }
+        final Intent supervisionSettingsIntent = new Intent(ACTION_MANAGE_SUPERVISION_APP_LIMITS);
+        final ResolveInfo resolvedInfo =
+                mPm.resolveActivityAsUser(
+                        supervisionSettingsIntent,
+                        MATCH_DIRECT_BOOT_UNAWARE | MATCH_DIRECT_BOOT_AWARE,
+                        mUserId);
+        if (resolvedInfo != null
+                && resolvedInfo.activityInfo != null
+                && resolvedInfo.activityInfo.applicationInfo != null
+                && resolvedInfo.activityInfo.applicationInfo.isSystemApp()) {
+            supervisionSettingsIntent.setComponent(
+                    new ComponentName(
+                            resolvedInfo.activityInfo.packageName, resolvedInfo.activityInfo.name));
+            return supervisionSettingsIntent;
+        }
+        return null;
+    }
+
+    private static boolean isSystemEntity(String suspendingPackage) {
+        return SUPERVISION_SYSTEM_ENTITY.equals(suspendingPackage);
     }
 }

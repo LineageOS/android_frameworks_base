@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
 
@@ -74,7 +75,6 @@ public class BackupDataInput {
         int dataSize;
     }
 
-    /** @hide */
     @SystemApi
     public BackupDataInput(FileDescriptor fd) {
         if (fd == null) throw new NullPointerException();
@@ -84,7 +84,7 @@ public class BackupDataInput {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void finalize() throws Throwable {
         try {

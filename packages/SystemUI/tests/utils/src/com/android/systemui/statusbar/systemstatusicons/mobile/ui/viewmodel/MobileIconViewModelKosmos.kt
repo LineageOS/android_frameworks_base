@@ -16,19 +16,19 @@
 
 package com.android.systemui.statusbar.systemstatusicons.mobile.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.mobileIconsViewModel
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.mobileIconsStateFactory
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.stackedMobileIconViewModelFactory
 
-val Kosmos.mobileSystemStatusIconsViewModelFactory: MobileSystemStatusIconsViewModel.Factory by
+val Kosmos.mobileSystemStatusIconsViewModel: MobileSystemStatusIconsViewModel by
     Kosmos.Fixture {
-        object : MobileSystemStatusIconsViewModel.Factory {
-            override fun create(context: Context): MobileSystemStatusIconsViewModel =
-                MobileSystemStatusIconsViewModel(
-                    context,
-                    mobileIconsViewModel,
-                    stackedMobileIconViewModelFactory,
-                )
-        }
+        MobileSystemStatusIconsViewModel(
+                context = testableContext,
+                mobileIconsStateFactory = mobileIconsStateFactory,
+                stackedMobileIconViewModelFactory = stackedMobileIconViewModelFactory,
+            )
+            .apply { activateIn(testScope) }
     }

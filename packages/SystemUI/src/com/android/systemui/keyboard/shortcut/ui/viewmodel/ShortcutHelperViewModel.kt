@@ -29,8 +29,9 @@ import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.VerticalSplit
 import com.android.compose.ui.graphics.painter.DrawablePainter
 import com.android.systemui.Flags.extendedAppsShortcutCategory
-import com.android.systemui.Flags.keyboardShortcutHelperShortcutCustomizer
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
 import com.android.systemui.keyboard.shortcut.domain.interactor.ShortcutHelperCategoriesInteractor
 import com.android.systemui.keyboard.shortcut.domain.interactor.ShortcutHelperCustomizationModeInteractor
 import com.android.systemui.keyboard.shortcut.domain.interactor.ShortcutHelperStateInteractor
@@ -43,6 +44,7 @@ import com.android.systemui.keyboard.shortcut.shared.model.ShortcutCategoryType.
 import com.android.systemui.keyboard.shortcut.shared.model.ShortcutCategoryType.InputMethodEditor
 import com.android.systemui.keyboard.shortcut.shared.model.ShortcutCategoryType.MultiTasking
 import com.android.systemui.keyboard.shortcut.shared.model.ShortcutCategoryType.System
+import com.android.systemui.keyboard.shortcut.shared.model.ShortcutHelperState
 import com.android.systemui.keyboard.shortcut.shared.model.ShortcutSubCategory
 import com.android.systemui.keyboard.shortcut.ui.model.IconSource
 import com.android.systemui.keyboard.shortcut.ui.model.ShortcutCategoryUi
@@ -57,29 +59,34 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 
+@PerDisplaySingleton
 class ShortcutHelperViewModel
 @Inject
 constructor(
-    private val context: Context,
+    @DisplayAware private val context: Context,
     private val roleManager: RoleManager,
     private val userTracker: UserTracker,
-    @Background private val backgroundScope: CoroutineScope,
+    @DisplayAware private val displayScope: CoroutineScope,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val stateInteractor: ShortcutHelperStateInteractor,
     categoriesInteractor: ShortcutHelperCategoriesInteractor,
     private val customizationModeInteractor: ShortcutHelperCustomizationModeInteractor,
+    @DisplayAware private val displayId: Int,
 ) {
 
     private val searchQuery = MutableStateFlow("")
     private val userContext = userTracker.createCurrentUserContext(userTracker.userContext)
 
+    // TODO: b/429374961 - this flow should be converted to Hydrated States per SysUI best practices
     val shouldShow =
-        categoriesInteractor.shortcutCategories
-            .map { it.isNotEmpty() }
+        combine(categoriesInteractor.shortcutCategories, stateInteractor.state) { categories, state
+                ->
+                categories.isNotEmpty() &&
+                    (state as? ShortcutHelperState.Active)?.displayId == displayId
+            }
             .distinctUntilChanged()
             .flowOn(backgroundDispatcher)
 
@@ -108,8 +115,6 @@ constructor(
                         searchQuery = query,
                         shortcutCategories = shortcutCategoriesUi,
                         defaultSelectedCategory = getDefaultSelectedCategory(filteredCategories),
-                        isShortcutCustomizerFlagEnabled =
-                            keyboardShortcutHelperShortcutCustomizer(),
                         isExtendedAppCategoryFlagEnabled = extendedAppsShortcutCategory(),
                         shouldShowResetButton = shouldShowResetButton(shortcutCategoriesUi),
                         isCustomizationModeEnabled = isCustomizationModeEnabled,
@@ -122,7 +127,7 @@ constructor(
                 }
             }
             .stateIn(
-                scope = backgroundScope,
+                scope = displayScope,
                 started = SharingStarted.Lazily,
                 initialValue = ShortcutsUiState.Inactive,
             )

@@ -17,6 +17,7 @@
 package android.media.voice;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -41,7 +42,6 @@ import java.util.Objects;
  * Callers of this class are expected to be the designated voice interaction service via
  * {@link Settings.Secure.VOICE_INTERACTION_SERVICE} or a bundled voice model enrollment application
  * detected by {@link android.hardware.soundtrigger.KeyphraseEnrollmentInfo}.
- * @hide
  */
 @SystemApi
 public final class KeyphraseModelManager {
@@ -50,9 +50,7 @@ public final class KeyphraseModelManager {
 
     private final IVoiceInteractionManagerService mVoiceInteractionManagerService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public KeyphraseModelManager(
             IVoiceInteractionManagerService voiceInteractionManagerService) {
         if (DBG) {
@@ -164,7 +162,6 @@ public final class KeyphraseModelManager {
      * @param enabled - {@code true} if the model enrollment database should be overridden with an
      * in-memory fake. {@code false} if the real, persistent model enrollment database should be
      * used.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MANAGE_VOICE_KEYPHRASES)
     @TestApi

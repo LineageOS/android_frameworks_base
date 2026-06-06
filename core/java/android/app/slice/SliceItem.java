@@ -16,6 +16,7 @@
 
 package android.app.slice;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
 import android.app.PendingIntent;
@@ -63,9 +64,7 @@ public final class SliceItem implements Parcelable {
 
     private static final String TAG = "SliceItem";
 
-    /**
-     * @hide
-     */
+    @Hide
     @StringDef(prefix = { "FORMAT_" }, value = {
             FORMAT_SLICE,
             FORMAT_TEXT,
@@ -115,26 +114,20 @@ public final class SliceItem implements Parcelable {
      */
     public static final String FORMAT_BUNDLE = "bundle";
 
-    /**
-     * @hide
-     */
+    @Hide
     protected @Slice.SliceHint
     String[] mHints;
     private final String mFormat;
     private final String mSubType;
     private final Object mObj;
 
-    /**
-     * @hide
-     */
+    @Hide
     public SliceItem(Object obj, @SliceType String format, String subType,
             List<String> hints) {
         this(obj, format, subType, hints.toArray(new String[hints.size()]));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public SliceItem(Object obj, @SliceType String format, String subType,
             @Slice.SliceHint String[] hints) {
         mHints = hints;
@@ -143,9 +136,7 @@ public final class SliceItem implements Parcelable {
         mObj = obj;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public SliceItem(PendingIntent intent, Slice slice, String format, String subType,
             @Slice.SliceHint String[] hints) {
         this(new Pair<>(intent, slice), format, subType, hints);
@@ -218,8 +209,9 @@ public final class SliceItem implements Parcelable {
     }
 
     /**
-     * @hide This isn't final
+     * This isn't final
      */
+    @Hide
     public RemoteViews getRemoteView() {
         return (RemoteViews) mObj;
     }
@@ -263,9 +255,7 @@ public final class SliceItem implements Parcelable {
         return ArrayUtils.contains(mHints, hint);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public SliceItem(Parcel in) {
         mHints = in.readStringArray();
         mFormat = in.readString();
@@ -286,9 +276,7 @@ public final class SliceItem implements Parcelable {
         writeObj(dest, flags, mObj, mFormat);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasHints(@Slice.SliceHint String[] hints) {
         if (hints == null) return true;
         for (String hint : hints) {
@@ -299,9 +287,7 @@ public final class SliceItem implements Parcelable {
         return true;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasAnyHints(@Slice.SliceHint String[] hints) {
         if (hints == null) return false;
         for (String hint : hints) {

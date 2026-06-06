@@ -86,7 +86,7 @@ import java.util.stream.Collectors;
 public class MediaRouter2ManagerTest {
     private static final String TAG = "MediaRouter2ManagerTest";
     private static final int WAIT_TIME_MS = 2000;
-    private static final int TIMEOUT_MS = 5000;
+    private static final int TIMEOUT_MS = 10000;
     private static final String TEST_KEY = "test_key";
     private static final String TEST_VALUE = "test_value";
     private static final String TEST_ID_UNKNOWN = "id_unknown";
@@ -136,7 +136,9 @@ public class MediaRouter2ManagerTest {
         features.add("A test feature");
         RouteDiscoveryPreference preference =
                 new RouteDiscoveryPreference.Builder(features, false).build();
-        mRouter2.registerRouteCallback(mExecutor, new RouteCallback() {}, preference);
+        RouteCallback emptyRouteCallback = new RouteCallback() {};
+        mRouter2.registerRouteCallback(mExecutor, emptyRouteCallback, preference);
+        mRouteCallbacks.add(emptyRouteCallback);
 
         new PollingCheck(TIMEOUT_MS) {
             @Override
@@ -166,6 +168,11 @@ public class MediaRouter2ManagerTest {
             mService.setSpy(null);
         }
 
+        // We need to wait for the MediaRouter2 handler to process the session release
+        // notifications before we can reset the state. Otherwise, resetStateForTesting
+        // will throw an IllegalStateException because the internal stub is still active.
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        MediaRouter2.resetStateForTesting();
         MediaRouter2ManagerTestActivity.finishActivity();
         mUiAutomation.dropShellPermissionIdentity();
     }
@@ -319,42 +326,6 @@ public class MediaRouter2ManagerTest {
 
         assertThat(routeCount).isEqualTo(1);
         assertThat(routes.get(ROUTE_ID_SPECIAL_FEATURE)).isNotNull();
-    }
-
-    @Test
-    public void testNoAllowedPackages_returnsZeroRoutes() throws Exception {
-        RouteDiscoveryPreference preference =
-                new RouteDiscoveryPreference.Builder(FEATURES_ALL, true)
-                        .setAllowedPackages(List.of("random package name"))
-                        .build();
-        Map<String, MediaRoute2Info> routes = waitAndGetRoutesWithManager(preference);
-
-        int remoteRouteCount = 0;
-        for (MediaRoute2Info route : routes.values()) {
-            if (!route.isSystemRoute()) {
-                remoteRouteCount++;
-            }
-        }
-
-        assertThat(remoteRouteCount).isEqualTo(0);
-    }
-
-    @Test
-    public void testAllowedPackages() throws Exception {
-        RouteDiscoveryPreference preference =
-                new RouteDiscoveryPreference.Builder(FEATURES_ALL, true)
-                        .setAllowedPackages(List.of("com.android.mediaroutertest"))
-                        .build();
-        Map<String, MediaRoute2Info> routes = waitAndGetRoutesWithManager(preference);
-
-        int remoteRouteCount = 0;
-        for (MediaRoute2Info route : routes.values()) {
-            if (!route.isSystemRoute()) {
-                remoteRouteCount++;
-            }
-        }
-
-        assertThat(remoteRouteCount).isGreaterThan(0);
     }
 
     /**
@@ -1072,11 +1043,35 @@ public class MediaRouter2ManagerTest {
     }
 
     private void releaseAllSessions() {
-        // ensure ManagerRecord in MediaRouter2ServiceImpl
-        addManagerCallback(new MediaRouter2Manager.Callback() {});
+        List<RoutingSessionInfo> remoteSessions = mManager.getRemoteSessions();
+        if (remoteSessions.isEmpty()) {
+            return;
+        }
 
-        for (RoutingSessionInfo session : mManager.getRemoteSessions()) {
+        CountDownLatch latch = new CountDownLatch(remoteSessions.size());
+        MediaRouter2Manager.Callback callback =
+                new MediaRouter2Manager.Callback() {
+                    @Override
+                    public void onSessionReleased(RoutingSessionInfo session) {
+                        latch.countDown();
+                    }
+                };
+
+        mManager.registerCallback(mExecutor, callback);
+        for (RoutingSessionInfo session : remoteSessions) {
             mManager.releaseSession(session);
+        }
+
+        try {
+            // We need to make sure the release is processed so that the next test doesn't start
+            // with a spurious session being released, and so that the corresponding local
+            // MediaRouter2 doesn't remain bound after this method, causing the local MediaRouter2
+            // cleanup to fail.
+            latch.await(TIMEOUT_MS, TimeUnit.MILLISECONDS);
+        } catch (InterruptedException e) {
+            // ignore
+        } finally {
+            mManager.unregisterCallback(callback);
         }
     }
 }

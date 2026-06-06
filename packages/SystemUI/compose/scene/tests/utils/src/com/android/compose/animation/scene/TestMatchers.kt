@@ -33,3 +33,24 @@ fun isElement(element: ElementKey, content: ContentKey? = null): SemanticsMatche
 fun SemanticsMatcher.Companion.inContent(content: ContentKey): SemanticsMatcher {
     return hasAnyAncestor(hasTestTag(content.testTag))
 }
+
+/**
+ * A [SemanticsMatcher] that matches the shared [element].
+ *
+ * In contrast to [isElement], this matcher picks the currently visible shred element instance
+ * during a transition.
+ */
+fun isSharedElement(element: ElementKey): SemanticsMatcher {
+    return isElement(element) and isPlaced()
+}
+
+/**
+ * A [SemanticsMatcher] that matches placed elements only.
+ *
+ * Useful for selecting the visible, shared element.
+ *
+ * @see isSharedElement
+ */
+fun isPlaced(): SemanticsMatcher {
+    return SemanticsMatcher("is placed") { it.layoutInfo.isPlaced }
+}

@@ -27,6 +27,7 @@
         <option name="run-command" value="input keyevent KEYCODE_WAKEUP" />
         <option name="run-command" value="cmd window dismiss-keyguard" />
         <option name="run-command" value="cmd package compile -m speed android.perftests.surfaceflinger" />
+        <option name="run-command" value="appops set android.perftests.surfaceflinger MANAGE_EXTERNAL_STORAGE allow" />
     </target_preparer>
 
     <!-- Needed for pushing the trace config file -->
@@ -44,20 +45,17 @@
         <option name="hidden-api-checks" value="false"/>
 
         <!-- Listener related args for collecting the traces and waiting for the device to stabilize. -->
-        <option name="device-listeners" value="android.device.collectors.ProcLoadListener,android.device.collectors.SimpleperfListener" />
+        <option name="device-listeners" value="android.device.collectors.ProcLoadListener" />
 
-        <option name="instrumentation-arg" key="profiling-iterations" value="525" />
-
-        <!-- SimpleperfListener related arguments -->
-        <option name="instrumentation-arg" key="record" value="false"/>
-        <option name="instrumentation-arg" key="report" value="true" />
-        <option name="instrumentation-arg" key="arguments" value="-g" />
-        <option name="instrumentation-arg" key="events_to_record" value="instructions,cpu-cycles,raw-l3d-cache-refill,sched:sched_waking" />
-        <option name="instrumentation-arg" key="processes_to_record" value="surfaceflinger,android.perftests.surfaceflinger" />
-        <option name="instrumentation-arg" key="symbols_to_report" value="&quot;commit;android::SurfaceFlinger::commit(;composite;android::SurfaceFlinger::composite(;outbound;android::SurfaceComposerClient::Transaction::apply(;inbound;android::BnTransactionCompletedListener::onTransact(&quot;"/>
-
-        <!-- should match profiling-iterations -->
-        <option name="instrumentation-arg" key="test_iterations" value="525" />
+        <!-- Arguments for SurfaceFlingerPerfTest -->
+        <!-- Number of iterations to run each test -->
+        <option name="instrumentation-arg" key="iterations" value="7" />
+        <!-- Duration in milliseconds to run profiling for each iteration -->
+        <option name="instrumentation-arg" key="profiling-duration-ms" value="5000" />
+        <!-- Coefficient of Variation (CV) acceptance threshold -->
+        <option name="instrumentation-arg" key="cv-threshold" value="0.01" />
+        <!-- Capture Perfetto trace for each simpleperf run -->
+        <option name="instrumentation-arg" key="capture-perfetto-per-run" value="false" />
 
         <!-- ProcLoadListener related arguments -->
         <!-- Wait for device last minute threshold to reach 3 with 2 minute timeout before starting the test run -->
@@ -69,8 +67,6 @@
 
     <metrics_collector class="com.android.tradefed.device.metric.FilePullerLogCollector">
         <option name="directory-keys" value="/data/local/tmp/SurfaceFlingerPerfTests" />
-        <!-- Needed for pulling the collected trace config on to the host -->
-        <option name="pull-pattern-keys" value="simpleperf_file_path" />
     </metrics_collector>
 
 </configuration>

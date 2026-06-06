@@ -23,17 +23,22 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.PackageManager.NameNotFoundException
+import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.LocaleList
 import android.os.Looper
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableContext
+import android.util.DisplayMetrics
 import androidx.test.filters.SmallTest
 import com.android.launcher3.icons.BaseIconFactory
 import com.android.launcher3.icons.BaseIconFactory.Companion.MODE_DEFAULT
 import com.android.launcher3.icons.IconProvider
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
 import com.android.wm.shell.TestShellExecutor
@@ -41,7 +46,7 @@ import com.android.wm.shell.common.UserProfileContexts
 import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.sysui.UserChangeListener
-import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader.AppResources
+import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoaderImpl.AppResources
 import com.google.common.truth.Truth.assertThat
 import java.util.Locale
 import kotlin.test.assertFailsWith
@@ -58,11 +63,9 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers.anyBoolean
-import org.mockito.ArgumentMatchers.anyFloat
-import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
@@ -73,7 +76,7 @@ import org.mockito.kotlin.verifyNoMoreInteractions
 import org.mockito.kotlin.whenever
 
 /**
- * Tests for [WindowDecorTaskResourceLoader].
+ * Tests for [WindowDecorTaskResourceLoaderImpl].
  *
  * Build/Install/Run: atest WindowDecorTaskResourceLoaderTest
  */
@@ -95,7 +98,7 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
     private val testScope = TestScope(testDispatcher)
 
     private lateinit var spyContext: TestableContext
-    private lateinit var loader: WindowDecorTaskResourceLoader
+    private lateinit var loader: WindowDecorTaskResourceLoaderImpl
 
     private val userChangeListenerCaptor = argumentCaptor<UserChangeListener>()
     private val userChangeListener: UserChangeListener by lazy {
@@ -110,16 +113,24 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
 
         spyContext = spy(mContext)
         spyContext.setMockPackageManager(mockPackageManager)
-        doReturn(spyContext).whenever(spyContext).createContextAsUser(any(), anyInt())
-        doReturn(spyContext).whenever(mMockUserProfileContexts)[anyInt()]
-        doReturn(spyContext).whenever(mMockUserProfileContexts).getOrCreate(anyInt())
+        doReturn(spyContext).whenever(spyContext).createContextAsUser(any(), any())
+        doReturn(spyContext).whenever(mMockUserProfileContexts)[any()]
+        doReturn(spyContext).whenever(mMockUserProfileContexts).getOrCreate(any())
+        doAnswer { invocation ->
+                spyContext.resources.configuration.updateFrom(
+                    invocation.arguments[0] as Configuration
+                )
+                return@doAnswer spyContext
+            }
+            .whenever(spyContext)
+            .createConfigurationContext(any())
         loader =
-            WindowDecorTaskResourceLoader(
+            WindowDecorTaskResourceLoaderImpl(
                 shellInit = shellInit,
                 shellController = mockShellController,
                 mainHandler = mockHandler,
                 mainScope = testScope,
-                mainDispatcher = testDispatcher,
+                mainImmediateDispatcher = testDispatcher,
                 bgDispatcher = testDispatcher,
                 shellCommandHandler = mock(),
                 userProfilesContexts = mMockUserProfileContexts,
@@ -139,7 +150,8 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
     }
 
     @Test
-    fun testGetNameAndHeaderIcon_notCached_loadsResourceAndCaches() = runTest {
+    @DisableFlags(Flags.FLAG_USE_BASE_INTENT_LABEL_FOR_APP_HEADER_TITLE)
+    fun testGetNameAndHeaderIcon_notCached_loadsResourceAndCaches_applicationLabel() = runTest {
         val task = createTaskInfo(context.userId)
         loader.onWindowDecorCreated(task)
 
@@ -147,8 +159,30 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
         advanceUntilIdle()
 
         verify(mockPackageManager).getApplicationLabel(task.topActivityInfo!!.applicationInfo)
-        verify(mockHeaderIconFactory).createIconBitmap(any(), anyFloat(), anyInt(), anyBoolean())
-        assertThat(loader.taskToResourceCache[task.taskId]?.appName).isNotNull()
+        verify(mockIconProvider).getIcon(task.topActivityInfo, DENSITY_DPI)
+        verify(mockHeaderIconFactory).createIconBitmap(any(), any(), any(), any())
+        assertThat(loader.taskToResourceCache[task.taskId]?.appName).isEqualTo(APP_LABEL)
+        assertThat(loader.taskToResourceCache[task.taskId]?.appIcon).isNotNull()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_BASE_INTENT_LABEL_FOR_APP_HEADER_TITLE)
+    fun testGetNameAndHeaderIcon_notCached_loadsResourceAndCaches() = runTest {
+        val task = createTaskInfo(context.userId)
+        loader.onWindowDecorCreated(task)
+
+        loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        verify(mockPackageManager)
+            .getText(
+                task.topActivityInfo!!.packageName,
+                task.topActivityInfo!!.labelRes,
+                task.topActivityInfo!!.applicationInfo,
+            )
+        verify(mockIconProvider).getIcon(task.topActivityInfo, DENSITY_DPI)
+        verify(mockHeaderIconFactory).createIconBitmap(any(), any(), any(), any())
+        assertThat(loader.taskToResourceCache[task.taskId]?.appName).isEqualTo(ACTIVITY_LABEL)
         assertThat(loader.taskToResourceCache[task.taskId]?.appIcon).isNotNull()
     }
 
@@ -157,7 +191,8 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
         val task = createTaskInfo(context.userId)
         task.configuration.setLocales(LocaleList(Locale.US))
         loader.onWindowDecorCreated(task)
-        loader.taskToResourceCache[task.taskId] = AppResources("App Name", mock(), mock(), mock())
+        loader.taskToResourceCache[task.taskId] =
+            AppResources(APP_LABEL, mock(), mock(), DENSITY_DPI, true)
         loader.localeListOnCache[task.taskId] = LocaleList(Locale.US)
 
         loader.getNameAndHeaderIcon(task)
@@ -166,19 +201,63 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_USE_BASE_INTENT_LABEL_FOR_APP_HEADER_TITLE)
+    fun testGetNameAndHeaderIcon_cached_localesChanged_loadsResourceAndCaches_applicationLabel() =
+        runTest {
+            val task = createTaskInfo(context.userId)
+            loader.onWindowDecorCreated(task)
+            loader.taskToResourceCache[task.taskId] =
+                AppResources(APP_LABEL, mock(), mock(), DENSITY_DPI, true)
+            loader.localeListOnCache[task.taskId] = LocaleList(Locale.US, Locale.FRANCE)
+            task.configuration.setLocales(LocaleList(Locale.FRANCE, Locale.US))
+            val frenchAppLabel = "Le nom de l'application"
+            doReturn(frenchAppLabel).whenever(mockPackageManager).getApplicationLabel(any())
+
+            val result = loader.getNameAndHeaderIcon(task)
+            advanceUntilIdle()
+
+            assertThat(result.first).isEqualTo(frenchAppLabel)
+            assertThat(loader.taskToResourceCache[task.taskId]?.appName).isEqualTo(frenchAppLabel)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_BASE_INTENT_LABEL_FOR_APP_HEADER_TITLE)
     fun testGetNameAndHeaderIcon_cached_localesChanged_loadsResourceAndCaches() = runTest {
         val task = createTaskInfo(context.userId)
         loader.onWindowDecorCreated(task)
-        loader.taskToResourceCache[task.taskId] = AppResources("App Name", mock(), mock(), mock())
+        loader.taskToResourceCache[task.taskId] =
+            AppResources(ACTIVITY_LABEL, mock(), mock(), DENSITY_DPI, true)
         loader.localeListOnCache[task.taskId] = LocaleList(Locale.US, Locale.FRANCE)
         task.configuration.setLocales(LocaleList(Locale.FRANCE, Locale.US))
-        doReturn("Le App Name").whenever(mockPackageManager).getApplicationLabel(any())
+        val frenchActivityLabel = "Le nom de l'activité"
+        doReturn(frenchActivityLabel).whenever(mockPackageManager).getText(any(), any(), any())
 
         val result = loader.getNameAndHeaderIcon(task)
         advanceUntilIdle()
 
-        assertThat(result.first).isEqualTo("Le App Name")
-        assertThat(loader.taskToResourceCache[task.taskId]?.appName).isEqualTo("Le App Name")
+        assertThat(result.first).isEqualTo(frenchActivityLabel)
+        assertThat(loader.taskToResourceCache[task.taskId]?.appName).isEqualTo(frenchActivityLabel)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_USE_BASE_INTENT_LABEL_FOR_APP_HEADER_TITLE)
+    fun testGetNameAndHeaderIcon_cached_densityDpiChanged_loadsResourceAndCaches() = runTest {
+        val task = createTaskInfo(context.userId)
+        loader.onWindowDecorCreated(task)
+        loader.taskToResourceCache[task.taskId] =
+            AppResources(ACTIVITY_LABEL, mock(), mock(), DENSITY_DPI, true)
+        loader.localeListOnCache[task.taskId] = LocaleList(Locale.US)
+        task.configuration.densityDpi = ALTERNATIVE_DENSITY_DPI
+
+        val result = loader.getNameAndHeaderIcon(task)
+        advanceUntilIdle()
+
+        verify(mockIconProvider).getIcon(task.topActivityInfo, ALTERNATIVE_DENSITY_DPI)
+        verify(mockHeaderIconFactory).createIconBitmap(any(), any(), any(), any())
+        assertThat(result.second).isNotNull()
+        assertThat(loader.taskToResourceCache[task.taskId]?.appIcon).isNotNull()
+        assertThat(loader.taskToResourceCache[task.taskId]?.densityDpi)
+            .isEqualTo(ALTERNATIVE_DENSITY_DPI)
     }
 
     @Test
@@ -188,7 +267,7 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
 
         loader.getVeilIcon(task)
 
-        verify(mockVeilIconFactory).createScaledBitmap(any(), anyInt())
+        verify(mockVeilIconFactory).createScaledBitmap(any(), any())
         assertThat(loader.taskToResourceCache[task.taskId]?.veilIcon).isNotNull()
     }
 
@@ -196,11 +275,29 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
     fun testGetVeilIcon_cached_returnsFromCache() = runTest {
         val task = createTaskInfo(context.userId)
         loader.onWindowDecorCreated(task)
-        loader.taskToResourceCache[task.taskId] = AppResources("App Name", mock(), mock(), mock())
+        loader.taskToResourceCache[task.taskId] =
+            AppResources(ACTIVITY_LABEL, mock(), mock(), DENSITY_DPI, true)
 
         loader.getVeilIcon(task)
 
         verifyNoMoreInteractions(mockPackageManager, mockIconProvider, mockVeilIconFactory)
+    }
+
+    @Test
+    fun testGetVeilIcon_cached_dpiDensityChanged_loadsResourceAndCaches() = runTest {
+        val task = createTaskInfo(context.userId)
+        loader.onWindowDecorCreated(task)
+        loader.taskToResourceCache[task.taskId] =
+            AppResources(ACTIVITY_LABEL, mock(), mock(), DENSITY_DPI, true)
+
+        task.configuration.densityDpi = ALTERNATIVE_DENSITY_DPI
+
+        loader.getVeilIcon(task)
+
+        verify(mockVeilIconFactory).createScaledBitmap(any(), any())
+        assertThat(loader.taskToResourceCache[task.taskId]?.veilIcon).isNotNull()
+        assertThat(loader.taskToResourceCache[task.taskId]?.densityDpi)
+            .isEqualTo(ALTERNATIVE_DENSITY_DPI)
     }
 
     @Test
@@ -240,7 +337,7 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
             .thenReturn(mock())
         doThrow(NameNotFoundException())
             .whenever(mockPackageManager)
-            .getActivityInfo(eq(componentName), anyInt())
+            .getActivityInfo(eq(componentName), any<Int>())
 
         loader.getVeilIcon(task)
 
@@ -248,18 +345,48 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
         assertThat(loader.taskToResourceCache[task.taskId]).isNull()
     }
 
+    @Test
+    fun testGet_taskWithNoComponent_returnsDefaultAndDontCache() = runTest {
+        val appIconDrawable = mock<Drawable>()
+        val task =
+            TestRunningTaskInfoBuilder().setUserId(context.userId).setBaseIntent(Intent()).build()
+        loader.onWindowDecorCreated(task)
+        doReturn(appIconDrawable).whenever(mockPackageManager).getDefaultActivityIcon()
+        whenever(mockHeaderIconFactory.createIconBitmap(appIconDrawable, 1f)).thenReturn(mock())
+        whenever(mockVeilIconFactory.createScaledBitmap(appIconDrawable, MODE_DEFAULT))
+            .thenReturn(mock())
+        loader.getVeilIcon(task)
+        verify(mockVeilIconFactory).createScaledBitmap(appIconDrawable, MODE_DEFAULT)
+        assertThat(loader.taskToResourceCache[task.taskId]).isNull()
+    }
+
     private fun createTaskInfo(userId: Int): ActivityManager.RunningTaskInfo {
         val appIconDrawable = mock<Drawable>()
         val badgedAppIconDrawable = mock<Drawable>()
-        val activityInfo = ActivityInfo().apply { applicationInfo = ApplicationInfo() }
+        val activityInfo =
+            ActivityInfo().apply {
+                applicationInfo = ApplicationInfo()
+                labelRes = 1234
+                packageName = "com.foo"
+            }
         val componentName = ComponentName("com.foo", "BarActivity")
-        whenever(mockPackageManager.getActivityInfo(eq(componentName), anyInt()))
+        whenever(mockPackageManager.getActivityInfo(eq(componentName), any<Int>()))
             .thenReturn(activityInfo)
         whenever(mockPackageManager.getApplicationLabel(activityInfo.applicationInfo))
-            .thenReturn("Test App")
+            .thenReturn(APP_LABEL)
+        whenever(
+                mockPackageManager.getText(
+                    activityInfo.packageName,
+                    activityInfo.labelRes,
+                    activityInfo.applicationInfo,
+                )
+            )
+            .thenReturn(ACTIVITY_LABEL)
         whenever(mockPackageManager.getUserBadgedIcon(appIconDrawable, UserHandle.of(userId)))
             .thenReturn(badgedAppIconDrawable)
-        whenever(mockIconProvider.getIcon(activityInfo)).thenReturn(appIconDrawable)
+        whenever(mockIconProvider.getIcon(activityInfo, DENSITY_DPI)).thenReturn(appIconDrawable)
+        whenever(mockIconProvider.getIcon(activityInfo, ALTERNATIVE_DENSITY_DPI))
+            .thenReturn(appIconDrawable)
         whenever(mockHeaderIconFactory.createIconBitmap(badgedAppIconDrawable, 1f))
             .thenReturn(mock())
         whenever(mockVeilIconFactory.createScaledBitmap(appIconDrawable, MODE_DEFAULT))
@@ -268,6 +395,17 @@ class WindowDecorTaskResourceLoaderTest : ShellTestCase() {
             .setUserId(userId)
             .setBaseIntent(Intent().apply { component = componentName })
             .build()
-            .apply { topActivityInfo = activityInfo }
+            .apply {
+                topActivityInfo = activityInfo
+                configuration.densityDpi = DENSITY_DPI
+            }
+    }
+
+    companion object {
+        private const val APP_LABEL = "Test App"
+        private const val ACTIVITY_LABEL = "Test Activity"
+
+        private const val DENSITY_DPI = DisplayMetrics.DENSITY_MEDIUM
+        private const val ALTERNATIVE_DENSITY_DPI = DisplayMetrics.DENSITY_HIGH
     }
 }

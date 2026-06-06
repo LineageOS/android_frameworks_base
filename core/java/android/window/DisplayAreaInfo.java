@@ -18,6 +18,7 @@ package android.window;
 
 import static android.window.DisplayAreaOrganizer.FEATURE_UNDEFINED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.content.res.Configuration;
@@ -28,8 +29,6 @@ import android.os.Parcelable;
  * Stores information about a particular {@link com.android.server.wm.DisplayArea}. This object will
  * be sent to registered {@link DisplayAreaOrganizer} to provide information when the DisplayArea
  * is added, removed, or changed.
- *
- * @hide
  */
 @TestApi
 public final class DisplayAreaInfo implements Parcelable {
@@ -52,8 +51,8 @@ public final class DisplayAreaInfo implements Parcelable {
 
     /**
      * The feature id of the root display area this display area is associated with.
-     * @hide
      */
+    @Hide
     public int rootDisplayAreaId = FEATURE_UNDEFINED;
 
     public DisplayAreaInfo(@NonNull WindowContainerToken token, int displayId, int featureId) {

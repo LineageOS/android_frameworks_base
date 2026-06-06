@@ -1,18 +1,18 @@
 package com.android.systemui.statusbar.notification.stack
 
+import com.android.systemui.dump.util.visibilityString
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.NotificationHeadsUpLog
 import com.android.systemui.log.dagger.NotificationRenderLog
 import com.android.systemui.statusbar.notification.logKey
-import com.android.systemui.util.visibilityString
 import javax.inject.Inject
 
 class StackStateLogger
 @Inject
 constructor(
     @NotificationHeadsUpLog private val buffer: LogBuffer,
-    @NotificationRenderLog private val notificationRenderBuffer: LogBuffer
+    @NotificationRenderLog private val notificationRenderBuffer: LogBuffer,
 ) {
 
     fun logHUNViewAppearing(key: String) {
@@ -20,7 +20,7 @@ constructor(
             TAG,
             LogLevel.INFO,
             { str1 = logKey(key) },
-            { "Heads up notification view appearing $str1 " }
+            { "Heads up notification view appearing $str1 " },
         )
     }
 
@@ -29,7 +29,7 @@ constructor(
             TAG,
             LogLevel.ERROR,
             { str1 = logKey(key) },
-            { "Heads up view appearing $str1 for ANIMATION_TYPE_ADD" }
+            { "Heads up view appearing $str1 for ANIMATION_TYPE_ADD" },
         )
     }
 
@@ -38,7 +38,7 @@ constructor(
             TAG,
             LogLevel.INFO,
             { str1 = logKey(key) },
-            { "Heads up notification appear animation ended $str1 " }
+            { "Heads up notification appear animation ended $str1 " },
         )
     }
 
@@ -54,14 +54,14 @@ constructor(
             {
                 "ProcessAnimationEvents ANIMATION_TYPE_REMOVE for: $str1, " +
                     "changingViewVisibility: ${visibilityString(int1)}, isHeadsUp: $bool1"
-            }
+            },
         )
     }
 
     fun processAnimationEventsRemoveSwipeOut(
         key: String,
         isFullySwipedOut: Boolean,
-        isHeadsUp: Boolean
+        isHeadsUp: Boolean,
     ) {
         notificationRenderBuffer.log(
             TAG,
@@ -74,7 +74,7 @@ constructor(
             {
                 "ProcessAnimationEvents ANIMATION_TYPE_REMOVE_SWIPED_OUT for: $str1, " +
                     "isFullySwipedOut: $bool1, isHeadsUp: $bool2"
-            }
+            },
         )
     }
 
@@ -87,7 +87,7 @@ constructor(
                 str2 = animationType
                 bool1 = isHeadsUp
             },
-            { "Animation Start, type: $str2, notif key: $str1, isHeadsUp: $bool1" }
+            { "Animation Start, type: $str2, notif key: $str1, isHeadsUp: $bool1" },
         )
     }
 
@@ -100,7 +100,7 @@ constructor(
                 str2 = animationType
                 bool1 = isHeadsUp
             },
-            { "Animation End, type: $str2, notif key: $str1, isHeadsUp: $bool1" }
+            { "Animation End, type: $str2, notif key: $str1, isHeadsUp: $bool1" },
         )
     }
 }

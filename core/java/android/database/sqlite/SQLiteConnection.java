@@ -16,9 +16,10 @@
 
 package android.database.sqlite;
 
-import android.annotation.NonNull;
-import com.android.internal.annotations.GuardedBy;
+import static android.text.TextUtils.emptyIfNull;
 
+import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.database.Cursor;
 import android.database.CursorWindow;
 import android.database.DatabaseUtils;
@@ -34,7 +35,9 @@ import android.util.Log;
 import android.util.LruCache;
 import android.util.Pair;
 import android.util.Printer;
+
 import com.android.internal.util.RingBuffer;
+
 import dalvik.system.BlockGuard;
 import dalvik.system.CloseGuard;
 
@@ -48,7 +51,6 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.BinaryOperator;
@@ -99,9 +101,9 @@ import java.util.function.UnaryOperator;
  * This class must tolerate reentrant execution of SQLite operations because
  * triggers may call custom SQLite functions that perform additional queries.
  * </p>
- *
- * @hide
  */
+@Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteConnection implements CancellationSignal.OnCancelListener {
     private static final String TAG = "SQLiteConnection";
     private static final boolean DEBUG = false;
@@ -123,7 +125,13 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
     // The recent operations log.
     private final OperationLog mRecentOperations;
 
-    // The native SQLiteConnection pointer.  (FOR INTERNAL USE ONLY)
+    // This lock synchronizes access to the connection pointer by different threads.  In
+    // particular, this guards against closing a connection and using it for debug purposes.  All
+    // other access is guaranteed single-threaded by the framework.
+    private final Object mConnectionLock = new Object();
+
+    // The native SQLiteConnection pointer.  (FOR INTERNAL USE ONLY).  This is non-zero while the
+    // ocnnection is open and is set back to zero when the connection is closed.
     private long mConnectionPtr;
 
     // Restrict this connection to read-only operations.
@@ -145,7 +153,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
             String name, BinaryOperator<String> function);
     private static native void nativeRegisterLocalizedCollators(long connectionPtr, String locale);
     private static native long nativePrepareStatement(long connectionPtr, String sql);
-    private static native void nativeFinalizeStatement(long connectionPtr, long statementPtr);
+    private static native void nativeFinalizeStatement(long statementPtr);
     private static native int nativeGetParameterCount(long connectionPtr, long statementPtr);
     private static native boolean nativeIsReadOnly(long connectionPtr, long statementPtr);
     private static native boolean nativeUpdatesTempOnly(long connectionPtr, long statementPtr);
@@ -182,6 +190,8 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
     private static native int nativeLastInsertRowId(long connectionPtr);
     private static native long nativeChanges(long connectionPtr);
     private static native long nativeTotalChanges(long connectionPtr);
+
+    private static native String[] nativeGetDbConfig(long connectionPtr);
 
     private SQLiteConnection(SQLiteConnectionPool pool,
             SQLiteDatabaseConfiguration configuration,
@@ -300,8 +310,10 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
             final int cookie = mRecentOperations.beginOperation("close", null, null);
             try {
                 mPreparedStatementCache.evictAll();
-                nativeClose(mConnectionPtr, finalized && Flags.noCheckpointOnFinalize());
-                mConnectionPtr = 0;
+                synchronized (mConnectionLock) {
+                    nativeClose(mConnectionPtr, finalized);
+                    mConnectionPtr = 0;
+                }
             } finally {
                 mRecentOperations.endOperation(cookie);
             }
@@ -742,9 +754,8 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
 
         final int cookie = mRecentOperations.beginOperation("execute", sql, bindArgs);
         try {
-            final boolean isPragmaStmt =
-                DatabaseUtils.getSqlStatementType(sql) == DatabaseUtils.STATEMENT_PRAGMA;
             final PreparedStatement statement = acquirePreparedStatement(sql);
+            final boolean isPragmaStmt = (statement.mType == DatabaseUtils.STATEMENT_PRAGMA);
             try {
                 throwIfStatementForbidden(statement);
                 bindArguments(statement, bindArgs);
@@ -1080,7 +1091,6 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
      * Return a {@link #PreparedStatement}, possibly from the cache.
      */
     private PreparedStatement acquirePreparedStatementLI(String sql) {
-        ++mPool.mTotalPrepareStatements;
         PreparedStatement statement = mPreparedStatementCache.getStatement(sql);
         long seqNum = mPreparedStatementCache.getLastSeqNum();
 
@@ -1105,7 +1115,6 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
                 skipCache = true;
             }
         }
-        ++mPool.mTotalPrepareStatementCacheMiss;
         final long statementPtr = mPreparedStatementCache.createStatement(sql);
         seqNum = mPreparedStatementCache.getLastSeqNum();
         try {
@@ -1122,7 +1131,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
             // Finalize the statement if an exception occurred and we did not add
             // it to the cache.  If it is already in the cache, then leave it there.
             if (statement == null || !statement.mInCache) {
-                nativeFinalizeStatement(mConnectionPtr, statementPtr);
+                nativeFinalizeStatement(statementPtr);
             }
             throw ex;
         }
@@ -1171,7 +1180,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
     }
 
     private void finalizePreparedStatement(PreparedStatement statement) {
-        nativeFinalizeStatement(mConnectionPtr, statement.mStatementPtr);
+        nativeFinalizeStatement(statement.mStatementPtr);
         recyclePreparedStatement(statement);
     }
 
@@ -1345,6 +1354,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
             printer.println("  connectionPtr: 0x" + Long.toHexString(mConnectionPtr));
         }
         printer.println("  isPrimaryConnection: " + mIsPrimaryConnection);
+        dumpActiveConfiguration(printer);
         printer.println("  onlyAllowReadOnlyOperations: " + mOnlyAllowReadOnlyOperations);
         printer.println("  totalLongOperations: " + mRecentOperations.getTotalLongOperations());
 
@@ -1353,6 +1363,39 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
         if (verbose) {
             mPreparedStatementCache.dump(printer);
         }
+    }
+
+    // Report the active configuration of this database.
+    private void dumpActiveConfiguration(Printer printer) {
+        if (!Flags.reportActiveDbConfiguration()) return;
+
+        // The initial values of journal and sync will be reported if an exception is thrown while
+        // the report is being collected.  The error string will be non-empty if an error is
+        // thrown.
+        String mJournalMode = "*";
+        String mSyncMode = "*";
+        String error = "";
+
+        // It is possible that the framework is closing the connection at the same time
+        // this method is running.
+        try {
+            synchronized (mConnectionLock) {
+                if (mConnectionPtr != 0) {
+                    Log.i(TAG, "retrieving active configuration");
+                    String[] cfg = nativeGetDbConfig(mConnectionPtr);
+                    Log.i(TAG, "retrieving active configuration complete");
+                    mJournalMode = cfg[0].toUpperCase();
+                    mSyncMode = canonicalizeSyncMode(cfg[1]);
+                }
+            }
+        } catch (Exception e) {
+            error = " error=" + e.toString();
+        }
+
+        printer.println("  activeConfiguration:"
+                + " journalMode=" + emptyIfNull(mJournalMode)
+                + " syncMode=" + emptyIfNull(mSyncMode)
+                + error);
     }
 
     /**
@@ -1441,9 +1484,21 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
         } else {
             label = mConfiguration.path + " (" + mConnectionId + ")";
         }
-        return new DbStats(label, pageCount, pageSize, lookaside,
-                mPreparedStatementCache.hitCount(), mPreparedStatementCache.missCount(),
-                mPreparedStatementCache.size(), false);
+        DbStats dbStats = new DbStats(label, pageCount, pageSize, lookaside, 0, 0, 0, false);
+        dbStats.addCacheStatsFrom(this);
+        return dbStats;
+    }
+
+    int getPreparedStatementCacheHitCount() {
+        return mPreparedStatementCache.hitCount();
+    }
+
+    int getPreparedStatementCacheMissCount() {
+        return mPreparedStatementCache.missCount();
+    }
+
+    int getPreparedStatementCacheSize() {
+        return mPreparedStatementCache.size();
     }
 
     @Override
@@ -1517,6 +1572,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
         public int mNumParameters;
 
         // The statement type.
+        @DatabaseUtils.SqlStatementExtendedType
         public int mType;
 
         // True if the statement is read-only.
@@ -1662,6 +1718,7 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
         private final Operation mTransaction = new Operation();
         private long mResultLong = Long.MIN_VALUE;
         private String mResultString;
+        private final String mTraceTrackName;
 
         private final RingBuffer<Operation> mLongOperations =
                 new RingBuffer<>(()->{return new Operation();},
@@ -1671,6 +1728,10 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
 
         // Limit log messages to one every 5 minutes, except that a burst may be 10 messages long.
         private final RateLimiter mLongLimiter = new RateLimiter(300_000, 10);
+
+        OperationLog() {
+            mTraceTrackName = "SQLiteConnection-" + SQLiteConnection.this.mConnectionId;
+        }
 
         public int beginOperation(String kind, String sql, Object[] bindArgs) {
             mResultLong = Long.MIN_VALUE;
@@ -1694,10 +1755,20 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
                         }
                     }
                 }
-                operation.mTraced = Trace.isTagEnabled(Trace.TRACE_TAG_DATABASE);
-                if (operation.mTraced) {
-                    Trace.asyncTraceBegin(Trace.TRACE_TAG_DATABASE, operation.getTraceMethodName(),
-                            operation.mCookie);
+                final boolean isTraced = Trace.isTagEnabled(Trace.TRACE_TAG_DATABASE);
+                operation.mTraced = isTraced;
+                if (isTraced) {
+                    final int traceCookie;
+                    if (!mTransaction.isEmpty() && mTransaction.mTraced) {
+                        traceCookie = mTransaction.mCookie;
+                    } else {
+                        traceCookie = operation.mCookie;
+                        String instantName = "START-" + operation.getTraceMethodName() + "-"
+                                + mTraceTrackName;
+                        Trace.instant(Trace.TRACE_TAG_DATABASE, instantName);
+                    }
+                    Trace.asyncTraceForTrackBegin(Trace.TRACE_TAG_DATABASE, mTraceTrackName,
+                            operation.getTraceMethodName(), traceCookie);
                 }
                 return operation.mCookie;
             }
@@ -1709,9 +1780,14 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
                 operation.mKind = kind;
                 mTransaction.copyFrom(operation);
 
-                if (operation.mTraced) {
-                    Trace.asyncTraceBegin(Trace.TRACE_TAG_DATABASE, operation.getTraceMethodName(),
-                            operation.mCookie);
+                final boolean isTraced = Trace.isTagEnabled(Trace.TRACE_TAG_DATABASE);
+                mTransaction.mTraced = isTraced;
+                if (isTraced) {
+                    String instantName = "START-" + operation.getTraceMethodName() + "-"
+                            + mTraceTrackName;
+                    Trace.instant(Trace.TRACE_TAG_DATABASE, instantName);
+                    Trace.asyncTraceForTrackBegin(Trace.TRACE_TAG_DATABASE, mTraceTrackName,
+                            operation.getTraceMethodName(), mTransaction.mCookie);
                 }
             }
         }
@@ -1764,6 +1840,13 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
                 if (operation != null) {
                     operation.copyFrom(mTransaction);
                 }
+                if (mTransaction.mTraced) {
+                    Trace.asyncTraceForTrackEnd(
+                            Trace.TRACE_TAG_DATABASE, mTraceTrackName, mTransaction.mCookie);
+                    String instantName = "END-" + mTransaction.getTraceMethodName() + "-"
+                            + mTraceTrackName;
+                    Trace.instant(Trace.TRACE_TAG_DATABASE, instantName);
+                }
                 mTransaction.setEmpty();
                 return NoPreloadHolder.DEBUG_LOG_SLOW_QUERIES
                         && SQLiteDebug.shouldLogSlowQuery(execTime);
@@ -1788,8 +1871,17 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
             final Operation operation = getOperationLocked(cookie);
             if (operation != null) {
                 if (operation.mTraced) {
-                    Trace.asyncTraceEnd(Trace.TRACE_TAG_DATABASE, operation.getTraceMethodName(),
-                            operation.mCookie);
+                    final int traceCookie;
+                    if (!mTransaction.isEmpty() && mTransaction.mTraced) {
+                        traceCookie = mTransaction.mCookie;
+                    } else {
+                        traceCookie = operation.mCookie;
+                        String instantName = "END-" + operation.getTraceMethodName() + "-"
+                                + mTraceTrackName;
+                        Trace.instant(Trace.TRACE_TAG_DATABASE, instantName);
+                    }
+                    Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_DATABASE, mTraceTrackName,
+                            traceCookie);
                 }
                 final long execTime = finishOperationLocked(operation);
                 mPool.onStatementExecuted(execTime);
@@ -2068,8 +2160,8 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
      * Return the ROWID of the last row to be inserted under this connection.  Returns 0 if there
      * has never been an insert on this connection.
      * @return The ROWID of the last row to be inserted under this connection.
-     * @hide
      */
+    @Hide
     long getLastInsertRowId() {
         try {
             return nativeLastInsertRowId(mConnectionPtr);
@@ -2081,8 +2173,8 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
     /**
      * Return the number of database changes on the current connection made by the last SQL
      * statement
-     * @hide
      */
+    @Hide
     long getLastChangedRowCount() {
         try {
             return nativeChanges(mConnectionPtr);
@@ -2093,8 +2185,8 @@ public final class SQLiteConnection implements CancellationSignal.OnCancelListen
 
     /**
      * Return the total number of database changes made on the current connection.
-     * @hide
      */
+    @Hide
     long getTotalChangedRowCount() {
         try {
             return nativeTotalChanges(mConnectionPtr);

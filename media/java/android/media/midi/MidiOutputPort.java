@@ -16,6 +16,7 @@
 
 package android.media.midi;
 
+import android.annotation.Hide;
 import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
@@ -169,8 +170,8 @@ public final class MidiOutputPort extends MidiSender implements Closeable {
 
     /**
      * Pulls total number of bytes and sets to zero. This allows multiple callers.
-     * @hide
      */
+    @Hide
     public int pullTotalBytesCount() {
         return mTotalBytes.getAndSet(0);
     }

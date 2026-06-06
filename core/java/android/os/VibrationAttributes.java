@@ -16,10 +16,12 @@
 
 package android.os;
 
+import static android.os.vibrator.Flags.FLAG_COMPOSITION_API;
 import static android.os.vibrator.Flags.FLAG_HAPTIC_FEEDBACK_WITH_CUSTOM_USAGE;
 import static android.os.vibrator.Flags.FLAG_VIBRATION_ATTRIBUTE_IME_USAGE_API;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,7 +39,7 @@ import java.util.Objects;
 public final class VibrationAttributes implements Parcelable {
     private static final String TAG = "VibrationAttributes";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "USAGE_CLASS_" }, value = {
             USAGE_CLASS_UNKNOWN,
             USAGE_CLASS_ALARM,
@@ -47,7 +49,7 @@ public final class VibrationAttributes implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface UsageClass {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "USAGE_" }, value = {
             USAGE_UNKNOWN,
             USAGE_ACCESSIBILITY,
@@ -67,8 +69,8 @@ public final class VibrationAttributes implements Parcelable {
 
     /**
      * Vibration usage filter value to match all usages.
-     * @hide
      */
+    @Hide
     public static final int USAGE_FILTER_MATCH_ALL = -1;
     /**
      * Vibration usage class value to use when the vibration usage class is unknown.
@@ -168,14 +170,13 @@ public final class VibrationAttributes implements Parcelable {
      */
     public static final int USAGE_MEDIA = 0x10 | USAGE_CLASS_MEDIA;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "FLAG_" }, flag = true, value = {
             FLAG_BYPASS_INTERRUPTION_POLICY,
             FLAG_BYPASS_USER_VIBRATION_INTENSITY_OFF,
             FLAG_INVALIDATE_SETTINGS_CACHE,
             FLAG_PIPELINED_EFFECT,
+            FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Flag{}
@@ -196,9 +197,8 @@ public final class VibrationAttributes implements Parcelable {
      * {@link AudioAttributes#FLAG_BYPASS_MUTE}.
      *
      * <p>Only privileged apps can ignore user settings, and this flag will be ignored otherwise.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_BYPASS_USER_VIBRATION_INTENSITY_OFF = 1 << 1;
 
     /**
@@ -211,9 +211,8 @@ public final class VibrationAttributes implements Parcelable {
      * <p>This is intended to be used on scenarios where the user settings might have changed
      * recently, and needs to be applied to this vibration, like settings controllers that preview
      * newly set intensities to the user.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_INVALIDATE_SETTINGS_CACHE = 1 << 2;
 
     /**
@@ -223,18 +222,32 @@ public final class VibrationAttributes implements Parcelable {
      * <p>Pipelined effects won't cancel a running pipelined effect, but will instead play after
      * it completes. However, only one pipelined effect can be waiting at a time - so if an effect
      * is already waiting (but not running), it will be cancelled in favor of a newer one.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_PIPELINED_EFFECT = 1 << 3;
 
     /**
-     * All flags supported by vibrator service, update it when adding new flag.
-     * @hide
+     * Flag requesting that no fallback should be played if the vibration effect is a
+     * timelined composition (e.g. created via {@link VibrationEffect.Builder}) and
+     * is not supported by the HAL.
+     *
+     * <p>For more details about the background of haptics implementation and how
+     * OEMs support these effects, see the
+     * <a href="https://source.android.com/docs/core/interaction/haptics/haptics-implement">
+     * Android Haptics Implementation Guidelines</a>.
      */
+    @Hide
+    @FlaggedApi(FLAG_COMPOSITION_API)
+    public static final int FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION = 1 << 4;
+
+    /**
+     * All flags supported by vibrator service, update it when adding new flag.
+     */
+    @Hide
     public static final int FLAG_ALL_SUPPORTED =
             FLAG_BYPASS_INTERRUPTION_POLICY | FLAG_BYPASS_USER_VIBRATION_INTENSITY_OFF
-                    | FLAG_INVALIDATE_SETTINGS_CACHE | FLAG_PIPELINED_EFFECT;
+                    | FLAG_INVALIDATE_SETTINGS_CACHE | FLAG_PIPELINED_EFFECT
+                    | FLAG_NO_FALLBACK_FOR_TIMELINED_COMPOSITION;
 
     /** Creates a new {@link VibrationAttributes} instance with given usage. */
     public static @NonNull VibrationAttributes createForUsage(@Usage int usage) {
@@ -270,8 +283,8 @@ public final class VibrationAttributes implements Parcelable {
 
     /**
      * Return the original {@link AudioAttributes} used to create the vibration attributes.
-     * @hide
      */
+    @Hide
     @AudioAttributes.AttributeUsage
     public int getOriginalAudioUsage() {
         return mOriginalAudioUsage;
@@ -297,7 +310,6 @@ public final class VibrationAttributes implements Parcelable {
     /**
      * Return {@link AudioAttributes} usage equivalent to {@link #getUsage()}.
      * @return one of {@link AudioAttributes#SDK_USAGES} that represents {@link #getUsage()}
-     * @hide
      */
     @TestApi
     @AudioAttributes.AttributeUsage
@@ -383,12 +395,12 @@ public final class VibrationAttributes implements Parcelable {
                 + '}';
     }
 
-    /** @hide */
+    @Hide
     public String usageToString() {
         return usageToString(mUsage);
     }
 
-    /** @hide */
+    @Hide
     public static String usageToString(@Usage int usage) {
         switch (usage) {
             case USAGE_UNKNOWN:
@@ -545,9 +557,8 @@ public final class VibrationAttributes implements Parcelable {
          *
          * @param flags combination of flags to be set.
          * @return the same Builder instance.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setFlags(@Flag int flags) {
             return setFlags(flags, FLAG_ALL_SUPPORTED);
         }

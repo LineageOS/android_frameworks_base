@@ -16,12 +16,13 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
 import java.io.Writer;
 
-/** @hide */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class LogWriter extends Writer {
     private final int mPriority;
@@ -49,9 +50,9 @@ public class LogWriter extends Writer {
     }
 
     /**
-     * @hide
      * Same as above, but buffer is one of the LOG_ID_ constants from android.util.Log.
      */
+    @Hide
     public LogWriter(int priority, String tag, int buffer) {
         mPriority = priority;
         mTag = tag;

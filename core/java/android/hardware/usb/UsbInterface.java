@@ -16,6 +16,7 @@
 
 package android.hardware.usb;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -48,8 +49,8 @@ public class UsbInterface implements Parcelable {
 
     /**
      * UsbInterface should only be instantiated by UsbService implementation
-     * @hide
      */
+    @Hide
     public UsbInterface(int id, int alternateSetting, @Nullable String name,
             int Class, int subClass, int protocol) {
         mId = id;
@@ -141,8 +142,8 @@ public class UsbInterface implements Parcelable {
 
     /**
      * Only used by UsbService implementation
-     * @hide
      */
+    @Hide
     public void setEndpoints(Parcelable[] endpoints) {
         mEndpoints = Preconditions.checkArrayElementsNotNull(endpoints, "endpoints");
     }

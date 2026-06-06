@@ -17,6 +17,7 @@ package com.android.server.pm.parsing.library;
 
 import static com.android.server.pm.parsing.library.SharedLibraryNames.ORG_APACHE_HTTP_LEGACY;
 
+import android.annotation.Hide;
 import android.os.Build;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -26,9 +27,8 @@ import com.android.server.pm.pkg.AndroidPackage;
 /**
  * Updates a package to ensure that if it targets < P that the org.apache.http.legacy library is
  * included by default.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class OrgApacheHttpLegacyUpdater extends PackageSharedLibraryUpdater {
 

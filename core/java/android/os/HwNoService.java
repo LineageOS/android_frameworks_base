@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.hidl.manager.V1_2.IServiceManager;
 import android.util.Log;
 
@@ -23,13 +24,12 @@ import java.util.ArrayList;
 
 /**
  * A fake hwservicemanager that is used locally when HIDL isn't supported on the device.
- *
- * @hide
  */
+@Hide
 final class HwNoService extends IServiceManager.Stub implements IHwBinder, IHwInterface {
     private static final String TAG = "HwNoService";
 
-    /** @hide */
+    @Hide
     @Override
     public String toString() {
         return "[HwNoService]";

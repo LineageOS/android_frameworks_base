@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.FrameInfo;
 import android.os.Build;
@@ -40,28 +41,11 @@ import java.lang.ref.WeakReference;
  *
  * The display event receive is NOT thread safe.  Moreover, its methods must only
  * be called on the Looper thread to which it is attached.
- *
- * @hide
  */
+@Hide
 @WeaklyReferencedCallback
 @RavenwoodKeepPartialClass
 public abstract class DisplayEventReceiver {
-
-    /**
-     * When retrieving vsync events, this specifies that the vsync event should happen at the normal
-     * vsync-app tick.
-     * <p>
-     * Keep in sync with frameworks/native/libs/gui/aidl/android/gui/ISurfaceComposer.aidl
-     */
-    public static final int VSYNC_SOURCE_APP = 0;
-
-    /**
-     * When retrieving vsync events, this specifies that the vsync event should happen whenever
-     * Surface Flinger is processing a frame.
-     * <p>
-     * Keep in sync with frameworks/native/libs/gui/aidl/android/gui/ISurfaceComposer.aidl
-     */
-    public static final int VSYNC_SOURCE_SURFACE_FLINGER = 1;
 
     /**
      * Specifies to generate mode changed events from Surface Flinger.
@@ -97,7 +81,7 @@ public abstract class DisplayEventReceiver {
 
     private static native long nativeInit(WeakReference<DisplayEventReceiver> receiver,
             WeakReference<VsyncEventData> vsyncEventData,
-            MessageQueue messageQueue, int vsyncSource, int eventRegistration, long layerHandle);
+            MessageQueue messageQueue, int eventRegistration, long layerHandle);
     private static native long nativeGetDisplayEventReceiverFinalizer();
     @FastNative
     private static native void nativeScheduleVsync(long receiverPtr);
@@ -116,23 +100,22 @@ public abstract class DisplayEventReceiver {
      */
     @UnsupportedAppUsage
     public DisplayEventReceiver(Looper looper) {
-        this(looper, VSYNC_SOURCE_APP, /* eventRegistration */ 0, /* layerHandle */ 0L);
+        this(looper, /* eventRegistration */ 0, /* layerHandle */ 0L);
     }
 
-    public DisplayEventReceiver(Looper looper, int vsyncSource, int eventRegistration) {
-        this(looper, vsyncSource, eventRegistration, /* layerHandle */ 0L);
+    public DisplayEventReceiver(Looper looper, int eventRegistration) {
+        this(looper, eventRegistration, /* layerHandle */ 0L);
     }
 
     /**
      * Creates a display event receiver.
      *
      * @param looper The looper to use when invoking callbacks.
-     * @param vsyncSource The source of the vsync tick. Must be on of the VSYNC_SOURCE_* values.
      * @param eventRegistration Which events to dispatch. Must be a bitfield consist of the
      * EVENT_REGISTRATION_*_FLAG values.
      * @param layerHandle Layer to which the current instance is attached to
      */
-    public DisplayEventReceiver(Looper looper, int vsyncSource, int eventRegistration,
+    public DisplayEventReceiver(Looper looper, int eventRegistration,
             long layerHandle) {
         if (looper == null) {
             throw new IllegalArgumentException("looper must not be null");
@@ -142,7 +125,7 @@ public abstract class DisplayEventReceiver {
         mReceiverPtr = nativeInit(new WeakReference<DisplayEventReceiver>(this),
                 new WeakReference<VsyncEventData>(mVsyncEventData),
                 mMessageQueue,
-                vsyncSource, eventRegistration, layerHandle);
+                eventRegistration, layerHandle);
         mFreeNativeResources = sNativeAllocationRegistry.registerNativeAllocation(this,
                 mReceiverPtr);
     }
@@ -160,9 +143,8 @@ public abstract class DisplayEventReceiver {
 
     /**
      * Class to capture all inputs required for syncing events data.
-     *
-     * @hide
      */
+    @Hide
     @RavenwoodKeepWholeClass
     public static final class VsyncEventData {
         // The max capacity of frame timeline choices.
@@ -292,23 +274,6 @@ public abstract class DisplayEventReceiver {
     }
 
     /**
-     * Called when a display mode changed event is received.
-     *
-     * @param timestampNanos The timestamp of the event, in the {@link System#nanoTime()}
-     * timebase.
-     * @param physicalDisplayId Stable display ID that uniquely describes a (display, port) pair.
-     * @param modeId The new mode ID
-     * @param renderPeriod The render frame period, which is a multiple of the mode's vsync period
-     * @param appVsyncOffsetNanos The offset from the vsync of the display refresh rate.
-     * @param presentationDeadlineNanos The time in nanoseconds by which the frame should be ready
-     *                             from the target vsync, if target vsync is N then the frame
-     *                             should be ready by N - presentationDeadlineNanos.
-     */
-    public void onModeChanged(long timestampNanos, long physicalDisplayId, int modeId,
-            long renderPeriod, long appVsyncOffsetNanos, long presentationDeadlineNanos) {
-    }
-
-    /**
      * Called when a display mode and frame rate overrides changed event is received.
      *
      * @param timestampNanos The timestamp of the event, in the {@link System#nanoTime()}
@@ -321,11 +286,13 @@ public abstract class DisplayEventReceiver {
      *                             from the target vsync, if target vsync is N then the frame
      *                             should be ready by N - presentationDeadlineNanos.
      * @param overrides The mappings from uid to frame rates
+     * @param supportedRefreshRates The list of refresh rates supported on the display
      */
     public void onModeAndFrameRateOverridesChanged(long timestampNanos,
             long physicalDisplayId,  int modeId,  long renderPeriod,
             long appVsyncOffsetNanos,
-            long presentationDeadlineNanos, FrameRateOverride[] overrides) {
+            long presentationDeadlineNanos, FrameRateOverride[] overrides,
+            float[] supportedRefreshRates) {
     }
 
     /**
@@ -371,18 +338,6 @@ public abstract class DisplayEventReceiver {
     }
 
     /**
-     * Called when frame rate override event is received.
-     *
-     * @param timestampNanos The timestamp of the event, in the {@link System#nanoTime()}
-     * timebase.
-     * @param physicalDisplayId Stable display ID that uniquely describes a (display, port) pair.
-     * @param overrides The mappings from uid to frame rates
-     */
-    public void onFrameRateOverridesChanged(long timestampNanos, long physicalDisplayId,
-            FrameRateOverride[] overrides) {
-    }
-
-    /**
      * Schedules a single vertical sync pulse to be delivered when the next
      * display frame begins.
      */
@@ -423,32 +378,19 @@ public abstract class DisplayEventReceiver {
 
     // Called from native code.
     @SuppressWarnings("unused")
-    private void dispatchModeChanged(long timestampNanos, long physicalDisplayId, int modeId,
-            long renderPeriod, long appVsyncOffsetNanos, long presentationDeadlineNanos) {
-        onModeChanged(timestampNanos, physicalDisplayId, modeId, renderPeriod,
-                appVsyncOffsetNanos, presentationDeadlineNanos);
-    }
-
-    // Called from native code.
-    @SuppressWarnings("unused")
     private void dispatchModeChangedWithFrameRateOverrides(long timestampNanos,
             long physicalDisplayId, int modeId, long renderPeriod, long appVsyncOffsetNanos,
-            long presentationDeadlineNanos, FrameRateOverride[] overrides) {
+            long presentationDeadlineNanos, FrameRateOverride[] overrides,
+            float[] supportedRefreshRates) {
         onModeAndFrameRateOverridesChanged(timestampNanos, physicalDisplayId, modeId,
-                renderPeriod, appVsyncOffsetNanos, presentationDeadlineNanos, overrides);
+                renderPeriod, appVsyncOffsetNanos, presentationDeadlineNanos, overrides,
+                supportedRefreshRates);
     }
 
     // Called from native code.
     @SuppressWarnings("unused")
     private void dispatchModeRejected(long physicalDisplayId, int modeId) {
         onModeRejected(physicalDisplayId, modeId);
-    }
-
-    // Called from native code.
-    @SuppressWarnings("unused")
-    private void dispatchFrameRateOverrides(long timestampNanos, long physicalDisplayId,
-            FrameRateOverride[] overrides) {
-        onFrameRateOverridesChanged(timestampNanos, physicalDisplayId, overrides);
     }
 
     // Called from native code.

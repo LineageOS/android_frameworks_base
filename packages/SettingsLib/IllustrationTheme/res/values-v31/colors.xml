@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="colorIlloBg1">@android:color/system_neutral1_0</color>
+    <color name="colorIlloBg2">@color/gm3_ref_palette_dynamic_neutral98</color>
+    <color name="colorIlloBg3">@color/gm3_ref_palette_dynamic_neutral94</color>
+    <color name="colorIlloBg4">@color/gm3_ref_palette_dynamic_neutral92</color>
+    <color name="colorIlloAccentSubtle1">@color/gm3_ref_palette_dynamic_neutral98</color>
+    <color name="colorIlloAccentSubtle2">@android:color/system_neutral1_100</color>
+    <color name="colorIlloAccentSubtle3">@color/gm3_ref_palette_dynamic_neutral96</color>
+    <color name="colorIlloAccentSubtle4">@color/gm3_ref_palette_dynamic_neutral87</color>
+    <color name="colorIlloAccentDynamic1">@android:color/system_neutral2_200</color>
+    <color name="colorIlloAccentDynamic2">@android:color/system_neutral2_500</color>
+    <color name="colorIlloAccentDynamic3">@android:color/system_neutral2_700</color>
+    <color name="colorIlloCoreTheme0">@android:color/system_accent1_0</color>
+    <color name="colorIlloCoreTheme1">@android:color/system_accent1_700</color>
+    <color name="colorIlloCoreTheme2">@android:color/system_accent1_100</color>
+    <color name="colorIlloCoreTheme3">@android:color/system_accent1_600</color>
+    <color name="colorIlloCoreSecondary0">@android:color/system_accent2_0</color>
+    <color name="colorIlloCoreSecondary1">@android:color/system_accent2_700</color>
+    <color name="colorIlloCoreSecondary2">@android:color/system_accent2_100</color>
+    <color name="colorIlloCoreSecondary3">@android:color/system_accent2_600</color>
+    <color name="colorIlloCoreTertiary0">@android:color/system_accent3_0</color>
+    <color name="colorIlloCoreTertiary1">@android:color/system_accent3_700</color>
+    <color name="colorIlloCoreTertiary2">@android:color/system_accent3_100</color>
+    <color name="colorIlloCoreTertiary3">@android:color/system_accent3_600</color>
+    <color name="colorIlloInverse1">@android:color/system_accent1_200</color>
+    <color name="colorIlloFixed1">@android:color/system_accent1_300</color>
+    <color name="colorIlloFixed2">@android:color/system_accent3_300</color>
+    <color name="colorIlloFixed3">@android:color/system_accent3_900</color>
+</resources>

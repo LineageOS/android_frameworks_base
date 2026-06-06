@@ -56,7 +56,7 @@ jint convertMicrophoneInfoFromNative(JNIEnv *env, jobject *jMicrophoneInfo,
     // direct converters between Java and AIDL, this will eliminate the need
     // to have JNI code like this one.
     auto conv = aidl2legacy_MicrophoneInfoFw_audio_microphone_characteristic_t(*microphoneInfo);
-    if (!conv.ok()) {
+    if (!conv.has_value()) {
         return nativeToJavaStatus(conv.error());
     }
 

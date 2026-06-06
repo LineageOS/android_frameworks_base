@@ -22,8 +22,6 @@ import java.security.GeneralSecurityException;
 
 /**
  * Error thrown when attempting to use a {@link RecoverySession} that has since expired.
- *
- * @hide
  */
 @SystemApi
 public class SessionExpiredException extends GeneralSecurityException {

@@ -22,11 +22,11 @@ import static android.view.contentcapture.ContentCaptureHelper.sVerbose;
 import static android.view.contentcapture.ContentCaptureHelper.toList;
 import static android.view.contentcapture.ContentCaptureManager.NO_SESSION_ID;
 
-import static android.view.contentcapture.flags.Flags.reduceBinderTransactionEnabled;
-
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
 import android.annotation.CallSuper;
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -58,6 +58,7 @@ import android.view.contentcapture.ContentCaptureSessionId;
 import android.view.contentcapture.DataRemovalRequest;
 import android.view.contentcapture.DataShareRequest;
 import android.view.contentcapture.IContentCaptureDirectManager;
+import android.view.contentcapture.flags.Flags;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.IResultReceiver;
@@ -77,8 +78,6 @@ import java.util.function.Consumer;
 /**
  * A service used to capture the content of the screen to provide contextual data in other areas of
  * the system such as Autofill.
- *
- * @hide
  */
 @SystemApi
 public abstract class ContentCaptureService extends Service {
@@ -101,9 +100,8 @@ public abstract class ContentCaptureService extends Service {
      * <p>To be supported, the service must also require the {@link
      * android.Manifest.permission#BIND_CONTENT_CAPTURE_SERVICE} permission so that other
      * applications can not abuse it.
-     *
-     * @hide
      */
+    @Hide
     public static final String PROTECTION_SERVICE_INTERFACE =
             "android.service.contentcapture.ContentProtectionService";
 
@@ -143,9 +141,8 @@ public abstract class ContentCaptureService extends Service {
     /**
      * Extras key to flag that the passed in {@link AssistContent} is sent only during Activity
      * start.
-     *
-     * @hide
      */
+    @Hide
     public static final String ASSIST_CONTENT_ACTIVITY_START_KEY = "activity_start_assist_content";
 
     /**
@@ -160,9 +157,8 @@ public abstract class ContentCaptureService extends Service {
      * Holds metrics that are waiting to be flushed.
      *
      * <p>Key is the session id.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public final SparseArray<PendingMetrics> mPendingMetrics = new SparseArray<>();
 
@@ -287,7 +283,7 @@ public abstract class ContentCaptureService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), null, true);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         if (SERVICE_INTERFACE.equals(intent.getAction())) {
@@ -388,6 +384,66 @@ public abstract class ContentCaptureService extends Service {
     }
 
     /**
+     * Explicitly sets the Content Capture version status for the given packages and activities.
+     *
+     * <p>This method allows the service to granularly control which Content Capture Version
+     * is active for targeted applications or specific components. This is particularly useful
+     * during transitions between API iterations.
+     *
+     * <p>The configuration provided in this method is stateless and non-accumulating. Each call
+     * completely replaces the previous configuration.</p>
+     *
+     * <p>A version change is broadcast to allowlisted applications immediately and is made
+     * available to any allowlisted application that starts after the change. However, already
+     * created {@link ContentCaptureSession} objects are not updated to the new version
+     * configuration. Therefore, a connected Activity will continue to report to the Content Capture
+     * version that was active during its creation. Only after a restart will the activities pick
+     * up the new version configuration.</p>
+     *
+     * <p>To evaluate which Content Capture version is utilized for a particular activity, the
+     * system performs the following resolution sequence:
+     * <ol>
+     *   <li>First, the system examines the {@code activities} map. If the exact component matches,
+     *       the corresponding version configuration is applied.</li>
+     *   <li>If the activity is not specified, the system inspects the {@code packages} map.
+     *       If the activity's package is found within this map, the provided version
+     *       configuration is applied.</li>
+     *   <li>Finally, the system defaults to enabling {@link ContentCaptureSession#VERSION_1}.</li>
+     * </ol>
+     *
+     * <p><b>Note:</b> Content Capture versions are mutually exclusive for a given activity.
+     * Only one version can be active at a time.</p>
+     *
+     * <p><b>Note:</b> The version configuration does not override the allowlist. A package or
+     * component that is not allowlisted will not be considered for version control. Make sure that
+     * all given packages and components are also allowlisted.</p>
+     *
+     * @param packages A map of package names to their corresponding Version, or {@code null} to
+     *                 reset version control for all packages.
+     * @param activities A map of ComponentNames to their corresponding Version, or {@code null} to
+     *                   reset version control for all activities.
+     *
+     * @throws IllegalStateException if called before the service is connected, as signaled by
+     *         {@link #onConnected()}.
+     */
+    @FlaggedApi(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public final void setContentCaptureVersions(@Nullable Map<String, Integer> packages,
+            @Nullable Map<ComponentName, Integer> activities) {
+        final IContentCaptureServiceCallback callback = mContentCaptureServiceCallback;
+        if (callback == null) {
+            throw new IllegalStateException("Service not connected; "
+                    + "this method can only be called after onConnected()");
+        }
+
+        try {
+            callback.setContentCaptureVersions(packages, activities);
+        } catch (RemoteException e) {
+            e.rethrowFromSystemServer();
+        }
+    }
+
+
+    /**
      * Called when the Android system connects to service.
      *
      * <p>You should generally do initialization here rather than in {@link #onCreate}.
@@ -436,8 +492,6 @@ public abstract class ContentCaptureService extends Service {
      * @param request request object containing information about data being shared
      * @param callback callback to be fired with response on whether the request is "needed" and can
      *                 be handled by the Content Capture service.
-     *
-     * @hide
      */
     @SystemApi
     public void onDataShareRequest(@NonNull DataShareRequest request,
@@ -530,11 +584,9 @@ public abstract class ContentCaptureService extends Service {
 
     private void handleOnDisconnected() {
         onDisconnected();
-        if (reduceBinderTransactionEnabled()) {
-            if (mPendingMetrics.size() != 0) {
-                Log.i(TAG, "Flushing " + mPendingMetrics.size() + " pending metrics on disconnect");
-                flushAllPendingMetrics();
-            }
+        if (mPendingMetrics.size() != 0) {
+            Log.i(TAG, "Flushing " + mPendingMetrics.size() + " pending metrics on disconnect");
+            flushAllPendingMetrics();
         }
         mContentCaptureServiceCallback = null;
         mContentProtectionAllowlistCallback = null;
@@ -568,86 +620,9 @@ public abstract class ContentCaptureService extends Service {
     private void handleSendEvents(int uid,
             @NonNull ParceledListSlice<ContentCaptureEvent> parceledEvents, int reason,
             @Nullable ContentCaptureOptions options) {
-        if (reduceBinderTransactionEnabled()) {
-            handleSendEventsWithBatching(uid, parceledEvents, reason, options);
-        } else {
-            handleSendEventsNoBatching(uid, parceledEvents, reason, options);
-        }
-    }
-
-    @MainThread
-    private void handleSendEventsNoBatching(int uid,
-            @NonNull ParceledListSlice<ContentCaptureEvent> parceledEvents, int reason,
-            @Nullable ContentCaptureOptions options) {
         final List<ContentCaptureEvent> events = parceledEvents.getList();
         if (events.isEmpty()) {
             Log.w(TAG, "handleSendEvents() received empty list of events");
-            return;
-        }
-
-        // Metrics.
-        final FlushMetrics metrics = new FlushMetrics();
-        ComponentName activityComponent = null;
-
-        // Most events belong to the same session, so we can keep a reference to the last one
-        // to avoid creating too many ContentCaptureSessionId objects
-        int lastSessionId = NO_SESSION_ID;
-        ContentCaptureSessionId sessionId = null;
-
-        for (int i = 0; i < events.size(); i++) {
-            final ContentCaptureEvent event = events.get(i);
-            if (!handleIsRightCallerFor(event, uid)) continue;
-            int sessionIdInt = event.getSessionId();
-            if (sessionIdInt != lastSessionId) {
-                sessionId = new ContentCaptureSessionId(sessionIdInt);
-                lastSessionId = sessionIdInt;
-                if (i != 0) {
-                    writeFlushMetrics(lastSessionId, activityComponent, metrics, options, reason);
-                    metrics.reset();
-                }
-            }
-            final ContentCaptureContext clientContext = event.getContentCaptureContext();
-            if (activityComponent == null && clientContext != null) {
-                activityComponent = clientContext.getActivityComponent();
-            }
-            switch (event.getType()) {
-                case ContentCaptureEvent.TYPE_SESSION_STARTED:
-                    clientContext.setParentSessionId(event.getParentSessionId());
-                    mSessionUids.put(sessionIdInt, uid);
-                    onCreateContentCaptureSession(clientContext, sessionId);
-                    metrics.sessionStarted++;
-                    break;
-                case ContentCaptureEvent.TYPE_SESSION_FINISHED:
-                    mSessionUids.delete(sessionIdInt);
-                    onDestroyContentCaptureSession(sessionId);
-                    metrics.sessionFinished++;
-                    break;
-                case ContentCaptureEvent.TYPE_VIEW_APPEARED:
-                    onContentCaptureEvent(sessionId, event);
-                    metrics.viewAppearedCount++;
-                    break;
-                case ContentCaptureEvent.TYPE_VIEW_DISAPPEARED:
-                    onContentCaptureEvent(sessionId, event);
-                    metrics.viewDisappearedCount++;
-                    break;
-                case ContentCaptureEvent.TYPE_VIEW_TEXT_CHANGED:
-                    onContentCaptureEvent(sessionId, event);
-                    metrics.viewTextChangedCount++;
-                    break;
-                default:
-                    onContentCaptureEvent(sessionId, event);
-            }
-        }
-        writeFlushMetrics(lastSessionId, activityComponent, metrics, options, reason);
-    }
-
-    @MainThread
-    private void handleSendEventsWithBatching(int uid,
-            @NonNull ParceledListSlice<ContentCaptureEvent> parceledEvents, int reason,
-            @Nullable ContentCaptureOptions options) {
-        final List<ContentCaptureEvent> events = parceledEvents.getList();
-        if (events.isEmpty()) {
-            Log.w(TAG, "handleSendEventsWithBatching() received empty list of events");
             return;
         }
 
@@ -764,9 +739,7 @@ public abstract class ContentCaptureService extends Service {
 
     private void handleFinishSession(int sessionId) {
         mSessionUids.delete(sessionId);
-        if (reduceBinderTransactionEnabled()) {
-            flushMetricsForSession(sessionId);
-        }
+        flushMetricsForSession(sessionId);
         onDestroyContentCaptureSession(new ContentCaptureSessionId(sessionId));
     }
 
@@ -855,8 +828,8 @@ public abstract class ContentCaptureService extends Service {
      * @param sessionState state of the session
      * @param binder handle to the {@code IContentCaptureDirectManager} object that resides in the
      * service.
-     * @hide
      */
+    @Hide
     public static void setClientState(@NonNull IResultReceiver clientReceiver,
             int sessionState, @Nullable IBinder binder) {
         try {
@@ -935,9 +908,8 @@ public abstract class ContentCaptureService extends Service {
 
     /**
      * Container for metrics that are batched before being flushed.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class PendingMetrics {
         private final FlushMetrics metrics = new FlushMetrics();

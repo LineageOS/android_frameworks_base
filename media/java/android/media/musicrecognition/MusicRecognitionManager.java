@@ -19,6 +19,7 @@ package android.media.musicrecognition;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,8 +38,6 @@ import java.util.concurrent.Executor;
 
 /**
  * System service that manages music recognition.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.MUSIC_RECOGNITION_SERVICE)
@@ -46,9 +45,8 @@ public class MusicRecognitionManager {
 
     /**
      * Error code provided by RecognitionCallback#onRecognitionFailed()
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"RECOGNITION_FAILED_"},
             value = {RECOGNITION_FAILED_UNKNOWN,
@@ -114,7 +112,7 @@ public class MusicRecognitionManager {
 
     private final IMusicRecognitionManager mService;
 
-    /** @hide */
+    @Hide
     public MusicRecognitionManager(IMusicRecognitionManager service) {
         mService = service;
     }
@@ -127,8 +125,6 @@ public class MusicRecognitionManager {
      * @param recognitionRequest audio parameters for the stream to search
      * @param callbackExecutor where the callback is invoked
      * @param callback invoked when the result is available
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_MUSIC_RECOGNITION)

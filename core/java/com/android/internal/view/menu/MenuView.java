@@ -16,15 +16,15 @@
 
 package com.android.internal.view.menu;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.drawable.Drawable;
 
 /**
  * Minimal interface for a menu view.  {@link #initialize(MenuBuilder)} must be called for the
  * menu to be functional.
- * 
- * @hide
  */
+@Hide
 public interface MenuView {
     /**
      * Initializes the menu to the given menu. This should be called after the

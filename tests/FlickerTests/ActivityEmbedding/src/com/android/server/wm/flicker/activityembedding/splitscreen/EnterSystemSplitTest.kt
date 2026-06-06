@@ -65,7 +65,7 @@ class EnterSystemSplitTest(flicker: FlickerTest) : ActivityEmbeddingTestBase(fli
                 wmHelper.currentState.layerState.physicalDisplayBounds ?: error("Display not found")
 
             // Record the displayBounds before `goHome()` in case the launcher is fixed-portrait.
-            tapl.goHome()
+            device.pressHome()
             wmHelper
                     .StateSyncBuilder()
                     .withAppTransitionIdle()
@@ -94,7 +94,7 @@ class EnterSystemSplitTest(flicker: FlickerTest) : ActivityEmbeddingTestBase(fli
     fun activityEmbeddingSplitLayerBecomesVisible() {
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             testApp,
-            landscapePosLeft = tapl.isTablet,
+            landscapePosLeft = tapl.launcherProcessInfo.isLargeScreen,
             portraitPosTop = false
         )
     }
@@ -108,7 +108,7 @@ class EnterSystemSplitTest(flicker: FlickerTest) : ActivityEmbeddingTestBase(fli
     fun secondaryLayerBecomesVisible() {
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             secondaryApp,
-            landscapePosLeft = !tapl.isTablet,
+            landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
             portraitPosTop = true
         )
     }

@@ -21,8 +21,6 @@ import android.app.admin.DevicePolicyManager
 import android.content.Intent
 import android.graphics.drawable.Drawable
 import android.os.UserHandle
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.widget.LockPatternUtils
@@ -34,9 +32,10 @@ import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.dock.DockManagerFake
-import com.android.systemui.flags.Flags
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.fakeFeatureFlagsClassic
 import com.android.systemui.haptics.msdl.msdlPlayer
+import com.android.systemui.inputdevice.domain.interactor.pointerDeviceInteractor
 import com.android.systemui.keyguard.data.quickaffordance.BuiltInKeyguardQuickAffordanceKeys
 import com.android.systemui.keyguard.data.quickaffordance.FakeKeyguardQuickAffordanceConfig
 import com.android.systemui.keyguard.data.quickaffordance.FakeKeyguardQuickAffordanceProviderClientFactory
@@ -56,6 +55,7 @@ import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInterac
 import com.android.systemui.keyguard.shared.model.KeyguardState.AOD
 import com.android.systemui.keyguard.shared.model.KeyguardState.GONE
 import com.android.systemui.keyguard.shared.model.KeyguardState.LOCKSCREEN
+import com.android.systemui.keyguard.shared.model.KeyguardState.UNDEFINED
 import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.keyguard.shared.quickaffordance.ActivationState
 import com.android.systemui.keyguard.shared.quickaffordance.KeyguardQuickAffordancePosition
@@ -65,6 +65,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.scene.data.repository.Idle
+import com.android.systemui.scene.data.repository.Transition
 import com.android.systemui.scene.data.repository.setTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Scenes
@@ -84,7 +85,9 @@ import kotlin.math.min
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -95,7 +98,6 @@ import org.mockito.Mockito
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.verify
-import org.mockito.kotlin.verifyNoInteractions
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -155,6 +157,12 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
     @Mock
     private lateinit var glanceableHubToLockscreenTransitionViewModel:
         GlanceableHubToLockscreenTransitionViewModel
+    @Mock
+    private lateinit var toLockscreenEndStateTransitionViewModel:
+        ToLockscreenEndStateTransitionViewModel
+    @Mock private lateinit var toAodEndStateTransitionViewModel: ToAodEndStateTransitionViewModel
+    @Mock
+    private lateinit var toDozingEndStateTransitionViewModel: ToDozingEndStateTransitionViewModel
 
     private lateinit var underTest: KeyguardQuickAffordancesCombinedViewModel
 
@@ -276,6 +284,9 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
             .thenReturn(emptyFlow())
         whenever(glanceableHubToLockscreenTransitionViewModel.shortcutsAlpha)
             .thenReturn(emptyFlow())
+        whenever(toLockscreenEndStateTransitionViewModel.shortcutsAlpha).thenReturn(emptyFlow())
+        whenever(toDozingEndStateTransitionViewModel.shortcutsAlpha).thenReturn(emptyFlow())
+        whenever(toAodEndStateTransitionViewModel.shortcutsAlpha).thenReturn(emptyFlow())
         whenever(shadeInteractor.anyExpansion).thenReturn(intendedShadeAlphaMutableStateFlow)
 
         underTest =
@@ -297,12 +308,13 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                         secureLockDeviceInteractor = { kosmos.secureLockDeviceInteractor },
                         devicePolicyManager = devicePolicyManager,
                         dockManager = dockManager,
+                        pointerDeviceInteractor = kosmos.pointerDeviceInteractor,
                         biometricSettingsRepository = biometricSettingsRepository,
                         backgroundDispatcher = kosmos.testDispatcher,
                         appContext = mContext,
                         accessibilityInteractor = kosmos.accessibilityInteractor,
                         sceneInteractor = { kosmos.sceneInteractor },
-                        msdlPlayer = kosmos.msdlPlayer,
+                        msdlPlayer = { kosmos.msdlPlayer },
                     ),
                 keyguardInteractor = keyguardInteractor,
                 shadeInteractor = shadeInteractor,
@@ -326,6 +338,9 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
                 lockscreenToGlanceableHubTransitionViewModel =
                     lockscreenToGlanceableHubTransitionViewModel,
                 transitionInteractor = kosmos.keyguardTransitionInteractor,
+                toLockscreenEndStateTransitionViewModel = toLockscreenEndStateTransitionViewModel,
+                toAodEndStateTransitionViewModel = toAodEndStateTransitionViewModel,
+                toDozingEndStateTransitionViewModel = toDozingEndStateTransitionViewModel,
             )
     }
 
@@ -359,7 +374,6 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_CLEAR_SHORTCUT_ICON_TINT)
     fun nonTintedIcon_clearsTintFromIcon() =
         testScope.runTest {
             val icon: Icon.Loaded = mock()
@@ -369,19 +383,6 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
             underTest.nonTintedIcon(icon)
 
             verify(drawable).setTintList(isNull())
-        }
-
-    @Test
-    @DisableFlags(com.android.systemui.Flags.FLAG_CLEAR_SHORTCUT_ICON_TINT)
-    fun nonTintedIcon_noInteractionWithDrawable() =
-        testScope.runTest {
-            val icon: Icon.Loaded = mock()
-            val drawable: Drawable = mock()
-            whenever(icon.drawable).thenReturn(drawable)
-
-            underTest.nonTintedIcon(icon)
-
-            verifyNoInteractions(drawable)
         }
 
     @Test
@@ -420,7 +421,6 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(com.android.systemui.shared.Flags.FLAG_NEW_CUSTOMIZATION_PICKER_UI)
     fun startButton_inPreviewMode_onPreviewQuickAffordanceSelected() =
         testScope.runTest {
             underTest.onPreviewSlotSelected(KeyguardQuickAffordanceSlots.SLOT_ID_BOTTOM_START)
@@ -806,11 +806,40 @@ class KeyguardQuickAffordancesCombinedViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    @EnableSceneContainer
+    fun shadeExpansionAlpha_changes_whenTransitioningFromShadeToLockscreen() =
+        testScope.runTest {
+            kosmos.setTransition(
+                sceneTransition = Idle(Scenes.Shade),
+                stateTransition = TransitionStep(from = LOCKSCREEN, to = UNDEFINED, value = 1f),
+            )
+
+            // Ignores shadeInteractor if not in transition
+            intendedShadeAlphaMutableStateFlow.value = 0.25f
+            val alpha by collectLastValue(underTest.transitionAlpha)
+            assertEquals(0f, alpha)
+
+            kosmos.setTransition(
+                sceneTransition =
+                    Transition(
+                        from = Scenes.Shade,
+                        to = Scenes.Lockscreen,
+                        progress = flowOf(0.1f),
+                    ),
+                stateTransition = TransitionStep(from = UNDEFINED, to = LOCKSCREEN, value = 0.1f),
+            )
+            runCurrent()
+            intendedShadeAlphaMutableStateFlow.value = 0.3f
+            assertEquals(0.7f, alpha)
+        }
+
+    @Test
     fun shadeExpansionAlpha_alwaysZero_whenNotOnLockscreen() =
         testScope.runTest {
             kosmos.setTransition(
                 sceneTransition = Idle(Scenes.Gone),
                 stateTransition = TransitionStep(from = AOD, to = GONE),
+                skipChangeScene = true,
             )
             intendedShadeAlphaMutableStateFlow.value = 0.5f
             val underTest = collectLastValue(underTest.transitionAlpha)

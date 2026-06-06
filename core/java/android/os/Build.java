@@ -18,6 +18,7 @@ package android.os;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -75,7 +76,6 @@ public class Build {
      * The product name for attestation. In non-default builds (like the AOSP build) the value of
      * the 'PRODUCT' system property may be different to the one provisioned to KeyMint,
      * and Keymint attestation would still attest to the product name which was provisioned.
-     * @hide
      */
     @Nullable
     @TestApi
@@ -88,7 +88,6 @@ public class Build {
      * The device name for attestation. In non-default builds (like the AOSP build) the value of
      * the 'DEVICE' system property may be different to the one provisioned to KeyMint,
      * and Keymint attestation would still attest to the device name which was provisioned.
-     * @hide
      */
     @Nullable
     @TestApi
@@ -121,7 +120,6 @@ public class Build {
      * The manufacturer name for attestation. In non-default builds (like the AOSP build) the value
      * of the 'MANUFACTURER' system property may be different to the one provisioned to KeyMint,
      * and Keymint attestation would still attest to the manufacturer which was provisioned.
-     * @hide
      */
     @Nullable
     @TestApi
@@ -135,7 +133,6 @@ public class Build {
      * The product brand for attestation. In non-default builds (like the AOSP build) the value of
      * the 'BRAND' system property may be different to the one provisioned to KeyMint,
      * and Keymint attestation would still attest to the product brand which was provisioned.
-     * @hide
      */
     @Nullable
     @TestApi
@@ -148,7 +145,6 @@ public class Build {
      * The product model for attestation. In non-default builds (like the AOSP build) the value of
      * the 'MODEL' system property may be different to the one provisioned to KeyMint,
      * and Keymint attestation would still attest to the product model which was provisioned.
-     * @hide
      */
     @Nullable
     @TestApi
@@ -162,8 +158,39 @@ public class Build {
     @NonNull
     public static final String SOC_MODEL = SocProperties.soc_model().orElse(UNKNOWN);
 
+    /**
+     * The manufacturer of the device's StrongBox chip. If the device does not use StrongBox, this
+     * should be set to "unsupported".
+     */
+    @NonNull
+    @FlaggedApi(android.os.Flags.FLAG_STRONGBOX_PROPERTIES_API)
+    public static final String STRONGBOX_MANUFACTURER =
+            SystemProperties.get("ro.strongbox.manufacturer", "unsupported");
+
+    /**
+     * The model of the device's StrongBox chip. If the device does not use StrongBox, this
+     * should be set to "unsupported".
+     */
+    @NonNull
+    @FlaggedApi(android.os.Flags.FLAG_STRONGBOX_PROPERTIES_API)
+    public static final String STRONGBOX_MODEL =
+            SystemProperties.get("ro.strongbox.model", "unsupported");
+
     /** The system bootloader version number. */
     public static final String BOOTLOADER = getString("ro.bootloader");
+
+    /**
+     * SHA-256 digest (as a hex string) of the public key for the root of trust used for
+     * <a href="https://source.android.com/docs/security/features/verifiedboot">Verified Boot
+     * verification</a>. This field must match the value of the `rootOfTrust.verifiedBootKey` in the
+     * <a href="https://source.android.com/docs/security/features/keystore/attestation#rootoftrust-fields">key
+     * attestation certificate</a>.
+     */
+    @NonNull
+    @SuppressLint("UnflaggedApi")  // @TestApi without associated feature.
+    @TestApi
+    public static final String VBMETA_PUBLIC_KEY_DIGEST =
+            getString("ro.boot.vbmeta.public_key_digest");
 
     /**
      * The radio firmware version number.
@@ -205,7 +232,6 @@ public class Build {
 
     /**
      * Whether this build was for an emulator device.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -303,7 +329,6 @@ public class Build {
     public static final String[] SUPPORTED_64_BIT_ABIS =
             getStringList("ro.product.cpu.abilist64", ",");
 
-    /** {@hide} */
     @TestApi
     public static boolean is64BitAbi(String abi) {
         return VMRuntime.is64BitAbi(abi);
@@ -441,7 +466,6 @@ public class Build {
          * Possible values are defined in {@link Build.VERSION_CODES}.
          *
          * @see #SDK_INT
-         * @hide
          */
         @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
         @TestApi
@@ -482,8 +506,6 @@ public class Build {
          * instead use {@code PREVIEW_SDK_INT} or use reflection or other runtime checks to
          * detect the presence of an API or guard themselves against unexpected runtime
          * behavior.
-         *
-         * @hide
          */
         @SystemApi
         @NonNull public static final String PREVIEW_SDK_FINGERPRINT = SystemProperties.get(
@@ -504,8 +526,6 @@ public class Build {
          * <p>If a particular string is not present in this set, then it is either not a codename
          * or a codename for a future release. For example, during Android R development, "Tiramisu"
          * was not a known codename.
-         *
-         * @hide
          */
         @SystemApi
         @NonNull public static final Set<String> KNOWN_CODENAMES =
@@ -514,9 +534,6 @@ public class Build {
         private static final String[] ALL_CODENAMES
                 = getStringList("ro.build.version.all_codenames", ",");
 
-        /**
-         * @hide
-         */
         @UnsupportedAppUsage
         @TestApi
         public static final String[] ACTIVE_CODENAMES = "REL".equals(ALL_CODENAMES[0])
@@ -526,7 +543,6 @@ public class Build {
          * The SDK version to use when accessing resources.
          * Use the current SDK version code.  For every active development codename
          * we are operating under, we bump the assumed resource platform version by 1.
-         * @hide
          */
         @TestApi
         public static final int RESOURCES_SDK_INT = SDK_INT + ACTIVE_CODENAMES.length;
@@ -535,8 +551,8 @@ public class Build {
          * The SDK version to use when accessing resources, with minor version encoded.
          * Use the current SDK version code.  For every active development codename
          * we are operating under, we bump the assumed resource platform major version by 1.
-         * @hide
          */
+        @Hide
         public static final int RESOURCES_SDK_INT_FULL = SDK_INT_FULL
                 + (ACTIVE_CODENAMES.length * VERSION_CODES_FULL.SDK_INT_MULTIPLIER);
 
@@ -544,9 +560,8 @@ public class Build {
          * The current lowest supported value of app target SDK. Applications targeting
          * lower values may not function on devices running this SDK version. Its possible
          * values are defined in {@link Build.VERSION_CODES}.
-         *
-         * @hide
          */
+        @Hide
         public static final int MIN_SUPPORTED_TARGET_SDK_INT = SystemProperties.getInt(
                 "ro.build.version.min_supported_target_sdk", 0);
     }
@@ -942,8 +957,8 @@ public class Build {
 
         /**
          * Temporary until we completely switch to {@link #LOLLIPOP}.
-         * @hide
          */
+        @Hide
         public static final int L = 21;
 
         /**
@@ -1278,9 +1293,15 @@ public class Build {
          * Baklava.
          */
         public static final int BAKLAVA = 36;
+
+        /**
+         * Cinnamon Bun.
+         */
+        @SuppressLint("UnflaggedApi")
+        public static final int CINNAMON_BUN = 37;
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     public @interface SdkIntFull {}
 
@@ -1302,195 +1323,216 @@ public class Build {
         private static final int SDK_INT_MULTIPLIER = 100000;
 
         /**
+         * Magic version number for a current development build, which has
+         * not yet turned into an official release.
+         */
+        private static final int CUR_DEVELOPMENT =
+                VERSION_CODES.CUR_DEVELOPMENT * SDK_INT_MULTIPLIER;
+
+
+        /**
          * Android 1.0.
          */
         public static final int BASE = VERSION_CODES.BASE * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 2.0.
+         * Android 1.1.
          */
         public static final int BASE_1_1 = VERSION_CODES.BASE_1_1 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 3.0.
+         * Android 1.5.
          */
         public static final int CUPCAKE = VERSION_CODES.CUPCAKE * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 4.0.
+         * Android 1.6.
          */
         public static final int DONUT = VERSION_CODES.DONUT * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 5.0.
+         * Android 2.0.
          */
         public static final int ECLAIR = VERSION_CODES.ECLAIR * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 6.0.
+         * Android 2.0.1.
          */
         public static final int ECLAIR_0_1 = VERSION_CODES.ECLAIR_0_1 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 7.0.
+         * Android 2.1.x.
          */
         public static final int ECLAIR_MR1 = VERSION_CODES.ECLAIR_MR1 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 8.0.
+         * Android 2.2.x.
          */
         public static final int FROYO = VERSION_CODES.FROYO * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 9.0.
+         * Android 2.3.0-2.
          */
         public static final int GINGERBREAD = VERSION_CODES.GINGERBREAD * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 10.0.
+         * Android 2.3.3-4.
          */
         public static final int GINGERBREAD_MR1 =
                 VERSION_CODES.GINGERBREAD_MR1 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 11.0.
+         * Android 3.0.x.
          */
         public static final int HONEYCOMB = VERSION_CODES.HONEYCOMB * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 12.0.
+         * Android 3.1.x.
          */
         public static final int HONEYCOMB_MR1 = VERSION_CODES.HONEYCOMB_MR1 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 13.0.
+         * Android 3.2.
          */
         public static final int HONEYCOMB_MR2 = VERSION_CODES.HONEYCOMB_MR2 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 14.0.
+         * Android 4.0.0-2.
          */
         public static final int ICE_CREAM_SANDWICH =
                 VERSION_CODES.ICE_CREAM_SANDWICH * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 15.0.
+         * Android 4.0.3-4.
          */
         public static final int ICE_CREAM_SANDWICH_MR1 =
                 VERSION_CODES.ICE_CREAM_SANDWICH_MR1 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 16.0.
+         * Android 4.1.0-1.
          */
         public static final int JELLY_BEAN = VERSION_CODES.JELLY_BEAN * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 17.0.
+         * Android 4.2.0-2.
          */
         public static final int JELLY_BEAN_MR1 = VERSION_CODES.JELLY_BEAN_MR1 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 18.0.
+         * Android 4.3.
          */
         public static final int JELLY_BEAN_MR2 = VERSION_CODES.JELLY_BEAN_MR2 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 19.0.
+         * Android 4.4.
          */
         public static final int KITKAT = VERSION_CODES.KITKAT * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 20.0.
+         * Android 4.4W.
          */
         public static final int KITKAT_WATCH = VERSION_CODES.KITKAT_WATCH * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 21.0.
+         * Android 5.0.
          */
         public static final int LOLLIPOP = VERSION_CODES.LOLLIPOP * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 22.0.
+         * Android 5.1.
          */
         public static final int LOLLIPOP_MR1 = VERSION_CODES.LOLLIPOP_MR1 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 23.0.
+         * Android 6.0.
          */
         public static final int M = VERSION_CODES.M * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 24.0.
+         * Android 7.0.
          */
         public static final int N = VERSION_CODES.N * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 25.0.
+         * Android 7.1.0-1.
          */
         public static final int N_MR1 = VERSION_CODES.N_MR1 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 26.0.
+         * Android 8.0.
          */
         public static final int O = VERSION_CODES.O * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 27.0.
+         * Android 8.1.
          */
         public static final int O_MR1 = VERSION_CODES.O_MR1 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 28.0.
+         * Android 9.
          */
         public static final int P = VERSION_CODES.P * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 29.0.
+         * Android 10.
          */
         public static final int Q = VERSION_CODES.Q * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 30.0.
+         * Android 11.
          */
         public static final int R = VERSION_CODES.R * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 31.0.
+         * Android 12.
          */
         public static final int S = VERSION_CODES.S * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 32.0.
+         * Android 12v2.
          */
         public static final int S_V2 = VERSION_CODES.S_V2 * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 33.0.
+         * Android 13.
          */
         public static final int TIRAMISU = VERSION_CODES.TIRAMISU * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 34.0.
+         * Android 14.
          */
         public static final int UPSIDE_DOWN_CAKE =
                 VERSION_CODES.UPSIDE_DOWN_CAKE * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 35.0.
+         * Android 15.
          */
         public static final int VANILLA_ICE_CREAM =
                 VERSION_CODES.VANILLA_ICE_CREAM * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 36.0.
+         * Android 16.
          */
         public static final int BAKLAVA = VERSION_CODES.BAKLAVA * SDK_INT_MULTIPLIER;
 
         /**
-         * Android 36.1.
+         * Android 16, minor release 1.
          */
         @SuppressLint("UnflaggedApi")
         public static final int BAKLAVA_1 = VERSION_CODES.BAKLAVA * SDK_INT_MULTIPLIER + 1;
+
+        /**
+         * Android 17.
+         */
+        @SuppressLint("UnflaggedApi")
+        public static final int CINNAMON_BUN = VERSION_CODES.CINNAMON_BUN * SDK_INT_MULTIPLIER;
+
+        /**
+         * Android 17, minor release 1.
+         */
+        @SuppressLint("UnflaggedApi")
+        public static final int CINNAMON_BUN_1 =
+                VERSION_CODES.CINNAMON_BUN * SDK_INT_MULTIPLIER + 1;
     }
 
     /**
@@ -1520,9 +1562,8 @@ public class Build {
      * @param version the String to parse
      * @return an int encoding the major and minor version
      * @throws IllegalArgumentException if the string could not be converted into an int
-     *
-     * @hide
      */
+    @Hide
     @SuppressWarnings("FlaggedApi") // SDK_INT_MULTIPLIER is defined in this file
     @SuppressLint("InlinedApi")
     public static @SdkIntFull int parseFullVersion(@NonNull String version) {
@@ -1564,9 +1605,8 @@ public class Build {
      * @param version the int to convert to a string
      * @return a String representing the same major.minor version as the int passed in
      * @throws IllegalArgumentException if {@code version} is negative
-     *
-     * @hide
      */
+    @Hide
     public static String fullVersionToString(@SdkIntFull int version) {
         if (version < 0) {
             throw new IllegalArgumentException("failed to convert '" + version
@@ -1583,8 +1623,8 @@ public class Build {
      *
      * @see <a href="https://preview.source.android.com/docs/core/architecture/api-flags">Vendor API
      *     level</a>
-     * @hide
      */
+    @Hide
     public static final int VENDOR_API_2024_Q2 = 202404;
 
     /** The type of build, like "user" or "eng". */
@@ -1616,9 +1656,8 @@ public class Build {
 
     /**
      * The status of the backported fix for a known issue on this device.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = {"BACKPORTED_FIX_STATUS_"},
             value = {
@@ -1690,9 +1729,8 @@ public class Build {
      * Ensure that raw fingerprint system property is defined. If it was derived
      * dynamically by {@link #deriveFingerprint()} this is where we push the
      * derived value into the property service.
-     *
-     * @hide
      */
+    @Hide
     public static void ensureFingerprintProperty() {
         if (TextUtils.isEmpty(SystemProperties.get("ro.build.fingerprint"))) {
             try {
@@ -1709,9 +1747,8 @@ public class Build {
      * The intent is that products targeting software emulators that are orders of magnitude slower
      * than real hardware may set this to a large number. On real devices and hardware-accelerated
      * virtualized devices this should not be set.
-     *
-     * @hide
      */
+    @Hide
     public static final int HW_TIMEOUT_MULTIPLIER =
         SystemProperties.getInt("ro.hw_timeout_multiplier", 1);
 
@@ -1725,9 +1762,8 @@ public class Build {
      * 1) Checks that device fingerprint is defined and that it matches across
      *    various partitions.
      * 2) Verifies radio and bootloader partitions are those expected in the build.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isBuildConsistent() {
         // Don't care on eng builds.  Incremental build may trigger false negative.
         if (IS_ENG) return true;
@@ -1745,17 +1781,23 @@ public class Build {
     public static class Partition {
         /** The name identifying the system partition. */
         public static final String PARTITION_NAME_SYSTEM = "system";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_BOOTIMAGE = "bootimage";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_ODM = "odm";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_OEM = "oem";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_PRODUCT = "product";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_SYSTEM_EXT = "system_ext";
-        /** @hide */
+
+        @Hide
         public static final String PARTITION_NAME_VENDOR = "vendor";
 
         private final String mName;
@@ -1845,8 +1887,8 @@ public class Build {
      * Debuggable builds allow users to gain root access via local shell, attach debuggers to any
      * application regardless of whether they have the "debuggable" attribute set, or downgrade
      * selinux into "permissive" mode in particular.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final boolean IS_DEBUGGABLE =
             SystemProperties.getInt("ro.debuggable", 0) == 1;
@@ -1857,7 +1899,6 @@ public class Build {
      * Debuggable builds allow users to gain root access via local shell, attach debuggers to any
      * application regardless of whether they have the "debuggable" attribute set, or downgrade
      * selinux into "permissive" mode in particular.
-     * @hide
      */
     @TestApi
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -1865,11 +1906,13 @@ public class Build {
         return IS_DEBUGGABLE;
     }
 
-    /** {@hide} */
+    @Hide
     public static final boolean IS_ENG = "eng".equals(TYPE);
-    /** {@hide} */
+
+    @Hide
     public static final boolean IS_USERDEBUG = "userdebug".equals(TYPE);
-    /** {@hide} */
+
+    @Hide
     public static final boolean IS_USER = "user".equals(TYPE);
 
     /**
@@ -1886,8 +1929,8 @@ public class Build {
      * system resources being restricted, and the fact that the host OS might
      * handle some features for us.
      * For higher-level behavior differences, other checks should be preferred.
-     * @hide
      */
+    @Hide
     public static final boolean IS_ARC =
             SystemProperties.getBoolean("ro.boot.container", false);
 
@@ -1897,8 +1940,6 @@ public class Build {
      * with targetSdkVersion < 23, i.e apps using the old permission model.
      * If review is not required, permissions are reviewed before the app
      * is installed.
-     *
-     * @hide
      * @removed
      */
     @SystemApi

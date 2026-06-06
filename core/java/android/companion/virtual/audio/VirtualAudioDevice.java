@@ -16,6 +16,7 @@
 
 package android.companion.virtual.audio;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -37,8 +38,6 @@ import java.util.concurrent.Executor;
 /**
  * The class stores an {@link AudioCapture} for audio capturing and an {@link AudioInjection} for
  * audio injection.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualAudioDevice implements Closeable {
@@ -46,8 +45,6 @@ public final class VirtualAudioDevice implements Closeable {
     /**
      * Interface to be notified when playback or recording configuration of applications running on
      * virtual display was changed.
-     *
-     * @hide
      */
     @SystemApi
     public interface AudioConfigurationChangeCallback {
@@ -66,9 +63,8 @@ public final class VirtualAudioDevice implements Closeable {
 
     /**
      * Interface to be notified when {@link #close()} is called.
-     *
-     * @hide
      */
+    @Hide
     public interface CloseListener {
         /**
          * Notifies when {@link #close()} is called.
@@ -85,9 +81,7 @@ public final class VirtualAudioDevice implements Closeable {
     @Nullable
     private VirtualAudioSession mOngoingSession;
 
-    /**
-     * @hide
-     */
+    @Hide
     public VirtualAudioDevice(Context context, IVirtualDevice virtualDevice,
             @NonNull VirtualDisplay virtualDisplay, @Nullable Executor executor,
             @Nullable AudioConfigurationChangeCallback callback, @Nullable CloseListener listener) {

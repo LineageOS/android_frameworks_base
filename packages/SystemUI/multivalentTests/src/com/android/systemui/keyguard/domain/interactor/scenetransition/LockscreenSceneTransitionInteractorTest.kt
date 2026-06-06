@@ -22,6 +22,7 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.coroutines.collectValues
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.keyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.realKeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
@@ -30,21 +31,27 @@ import com.android.systemui.keyguard.shared.model.TransitionModeOnCanceled
 import com.android.systemui.keyguard.shared.model.TransitionState
 import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAsleepForTest
+import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
+import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.data.repository.sceneContainerRepository
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@EnableSceneContainer
 class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
     private val kosmos =
         testKosmos().apply { keyguardTransitionRepository = realKeyguardTransitionRepository }
@@ -232,6 +239,7 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
                     modeOnCanceled = TransitionModeOnCanceled.RESET,
                 )
             )
+            kosmos.powerInteractor.setAsleepForTest()
             sceneTransitions.value = lsToGone
 
             assertTransition(
@@ -267,6 +275,126 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
                 step = allSteps[allSteps.size - 1],
                 from = KeyguardState.UNDEFINED,
                 to = KeyguardState.AOD,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+        }
+
+    @Test
+    fun transition_from_ls_scene_on_aod_end_in_ls_when_awake_goes_to_lockscreen() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            kosmos.realKeyguardTransitionRepository.startTransition(
+                TransitionInfo(
+                    ownerName = this.javaClass.simpleName,
+                    from = KeyguardState.LOCKSCREEN,
+                    to = KeyguardState.AOD,
+                    animator = null,
+                    modeOnCanceled = TransitionModeOnCanceled.RESET,
+                )
+            )
+            // We start transitioning away from Lockscreen while device is asleep
+            sceneTransitions.value = lsToGone
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.AOD,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            progress.value = 0.5f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.5f)
+
+            // Wake up the device
+            kosmos.powerInteractor.setAwakeForTest(forceEmit = true)
+            runCurrent()
+
+            // We abort the scene transition and end up back on Lockscreen, but the device is
+            // now awake.
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.AOD,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.5f,
+            )
+
+            // Ensure we transition to LOCKSCREEN instead of AOD since we are now awake.
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.STARTED,
+                progress = 0.5f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.FINISHED,
+                progress = 1.0f,
+            )
+        }
+
+    @Test
+    fun transition_from_ls_scene_on_alternate_bouncer_end_in_ls() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            kosmos.realKeyguardTransitionRepository.startTransition(
+                TransitionInfo(
+                    ownerName = this.javaClass.simpleName,
+                    from = KeyguardState.LOCKSCREEN,
+                    to = KeyguardState.ALTERNATE_BOUNCER,
+                    animator = null,
+                    modeOnCanceled = TransitionModeOnCanceled.RESET,
+                )
+            )
+            sceneTransitions.value = lsToGone
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.ALTERNATE_BOUNCER,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            progress.value = 0.4f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.4f)
+
+            // We abort the scene transition and end up back on Lockscreen. This should cause us
+            // to transition back the KeyguardState that we came from (ALTERNATE_BOUNCER)
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.ALTERNATE_BOUNCER,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.ALTERNATE_BOUNCER,
+                state = TransitionState.STARTED,
+                progress = 0.6f, // Reversal starts at 0.6
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.ALTERNATE_BOUNCER,
                 state = TransitionState.FINISHED,
                 progress = 1f,
             )
@@ -309,6 +437,13 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
     fun transition_overlay_to_ls_scene_end_in_ls() =
         testScope.runTest {
             val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Idle(
+                    Scenes.Lockscreen,
+                    currentOverlays = setOf(Overlays.NotificationsShade),
+                )
+
             sceneTransitions.value =
                 ObservableTransitionState.Transition.ShowOrHideOverlay(
                     overlay = Overlays.NotificationsShade,
@@ -349,7 +484,7 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
     @Test
     fun transition_to_ls_scene_with_changed_next_scene_is_respected_just_once() =
         testScope.runTest {
-            underTest.onSceneAboutToChange(Scenes.Lockscreen, KeyguardState.AOD)
+            underTest.setNextLockscreenTargetState(KeyguardState.AOD)
             sceneTransitions.value = goneToLs
 
             val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
@@ -377,6 +512,265 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
                 to = KeyguardState.LOCKSCREEN,
                 state = TransitionState.RUNNING,
                 progress = 0f,
+            )
+        }
+
+    @Test
+    fun emitTransitionWithIrrelevantFieldsChanged_doesNotAffectKtf() =
+        testScope.runTest {
+            underTest.setNextLockscreenTargetState(KeyguardState.AOD)
+            sceneTransitions.value = goneToLs
+
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.AOD,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Shade,
+                    Scenes.Lockscreen,
+                    flowOf(Scenes.Lockscreen),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Shade,
+                    Scenes.Lockscreen,
+                    flowOf(Scenes.Lockscreen),
+                    progress,
+                    false,
+                    isUserInputOngoing = flowOf(true), // Change only this flow
+                )
+
+            // Should have no effect.
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+        }
+
+    /** STL: Ls -> Gone, interrupted by reversed Ls -> Gone. */
+    @Test
+    fun transition_from_ls_scene_interrupted_by_reversed_transition() =
+        testScope.runTest {
+            sceneTransitions.value = lsToGone
+
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            progress.value = 0.4f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.4f)
+
+            val reversedProgress = MutableStateFlow(0.4f)
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Lockscreen,
+                    Scenes.Gone,
+                    flowOf(Scenes.Lockscreen),
+                    reversedProgress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.STARTED,
+                progress = 0.6f,
+            )
+
+            reversedProgress.value = 0.2f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.8f)
+        }
+
+    /** STL: Ls -> Gone, interrupted by reversed Ls -> Gone (with AOD target). */
+    @Test
+    fun transition_from_ls_scene_interrupted_by_reversed_transition_to_aod() =
+        testScope.runTest {
+            sceneTransitions.value = lsToGone
+
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            progress.value = 0.4f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.4f)
+
+            underTest.setNextLockscreenTargetState(KeyguardState.AOD)
+            val reversedProgress = MutableStateFlow(0.4f)
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Lockscreen,
+                    Scenes.Gone,
+                    flowOf(Scenes.Lockscreen),
+                    reversedProgress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.AOD,
+                state = TransitionState.STARTED,
+                progress = 0.0f,
+            )
+
+            reversedProgress.value = 0.2f
+            assertTransition(step = currentStep!!, state = TransitionState.RUNNING, progress = 0.8f)
+        }
+
+    /** STL: Gone -> Ls, currentScene: [Ls, Gone, Ls, Gone] */
+    @Test
+    fun transition_to_ls_scene_interrupted_by_reversed_currentScene_twice() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            val currentScene = MutableStateFlow(Scenes.Gone)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Gone,
+                    Scenes.Lockscreen,
+                    currentScene,
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0f,
+            )
+
+            // We commit to Lockscreen, but nothing happens as we already transition Gone -> Ls
+            currentScene.value = Scenes.Lockscreen
+            progress.value = 0.4f
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            // We commit towards Gone, now we need to reverse KTF and reverse progress
+            currentScene.value = Scenes.Gone
+            runCurrent()
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.STARTED,
+                progress = 0.6f,
+            )
+
+            // Progress is reversed so should be 0.9f here
+            progress.value = 0.1f
+            runCurrent()
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.9f,
+            )
+
+            // We commit back to Lockscreen, now we need to reverse KTF again
+            currentScene.value = Scenes.Lockscreen
+            runCurrent()
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.9f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.STARTED,
+                progress = 0.1f,
+            )
+
+            // Since we transition the original path Gone -> Ls again, progress should be 0.3f
+            progress.value = 0.3f
+            runCurrent()
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0.3f,
             )
         }
 
@@ -587,7 +981,7 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
                 ObservableTransitionState.Transition(
                     Scenes.Gone,
                     Scenes.Shade,
-                    flowOf(Scenes.Lockscreen),
+                    flowOf(Scenes.Shade),
                     progress,
                     false,
                     flowOf(false),
@@ -788,7 +1182,7 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
                 ObservableTransitionState.Transition(
                     Scenes.Gone,
                     Scenes.Shade,
-                    flowOf(Scenes.Lockscreen),
+                    flowOf(Scenes.Shade),
                     progress,
                     false,
                     flowOf(false),
@@ -1194,6 +1588,66 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
             )
         }
 
+    @Test
+    fun transitionToShade() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            val currentScene = MutableStateFlow(Scenes.Lockscreen)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    fromScene = Scenes.Lockscreen,
+                    toScene = Scenes.Shade,
+                    currentScene = currentScene,
+                    progress,
+                    true,
+                    flowOf(false),
+                )
+            runCurrent()
+
+            progress.value = 0.4f
+
+            // When you lift your finger, the current scene updates to Shade prior to the Idle
+            // transition arriving.
+            currentScene.value = Scenes.Shade
+
+            sceneTransitions.value = ObservableTransitionState.Idle(currentScene = Scenes.Shade)
+
+            assertTransition(
+                step = allSteps[allSteps.size - 4],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.STARTED,
+                progress = 0.0f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.0f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.FINISHED,
+                progress = 1.0f,
+            )
+        }
+
     /**
      * STL: Ls -> Gone, then interrupted by Ls -> Bouncer. This happens when the next transition is
      * immediately started from Gone without settling in Idle. This specifically happens when
@@ -1297,8 +1751,8 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
                 step = allSteps[allSteps.size - 3],
                 from = KeyguardState.LOCKSCREEN,
                 to = KeyguardState.UNDEFINED,
-                state = TransitionState.FINISHED,
-                progress = 1f,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
             )
 
             assertTransition(
@@ -1306,26 +1760,26 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
                 from = KeyguardState.UNDEFINED,
                 to = KeyguardState.LOCKSCREEN,
                 state = TransitionState.STARTED,
-                progress = 0f,
+                progress = 0.6f,
             )
 
-            progress.value = 0.2f
+            progress.value = 0.8f
             assertTransition(
                 step = allSteps[allSteps.size - 1],
                 from = KeyguardState.UNDEFINED,
                 to = KeyguardState.LOCKSCREEN,
                 state = TransitionState.RUNNING,
-                progress = 0.2f,
+                progress = 0.8f,
             )
         }
 
     /**
-     * STL: Ls -> Gone, then interrupted by Gone -> Bouncer. This happens when the next transition
+     * STL: Ls -> Gone, then interrupted by Gone -> Occluded. This happens when the next transition
      * is immediately started from Gone without settling in Idle. In STL there is no guarantee that
      * transitions settle in Idle before continuing.
      */
     @Test
-    fun transition_from_ls_scene_interrupted_by_other_stl_transition() =
+    fun transition_from_ls_scene_interrupted_to_another_scene() =
         testScope.runTest {
             val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
             sceneTransitions.value = lsToGone
@@ -1342,13 +1796,14 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
             sceneTransitions.value =
                 ObservableTransitionState.Transition(
                     Scenes.Gone,
-                    Scenes.Dream,
-                    flowOf(Scenes.Lockscreen),
+                    Scenes.Occluded,
+                    flowOf(Scenes.Occluded),
                     progress,
                     false,
                     flowOf(false),
                 )
 
+            // Should finish going to UNDEFINED since Gone and Occluded are both UNDEFINED.
             assertTransition(
                 step = currentStep!!,
                 from = KeyguardState.LOCKSCREEN,
@@ -1359,11 +1814,50 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
         }
 
     /**
-     * When a transition away from the lockscreen is interrupted by an `Idle(Lockscreen)`, a
-     * `sceneState` that was set during the transition is consumed and passed to KTF.
+     * STL: Ls -> Gone, then interrupted by Gone -> Ls. This happens when the next transition is
+     * immediately started from Gone without settling in Idle. In STL there is no guarantee that
+     * transitions settle in Idle before continuing.
      */
     @Test
-    fun transition_from_ls_scene_sceneStateSet_then_interrupted_by_idle_on_ls() =
+    fun transition_from_ls_scene_interrupted_back_to_ls() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            sceneTransitions.value = lsToGone
+            progress.value = 0.4f
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Gone,
+                    Scenes.Lockscreen,
+                    flowOf(Scenes.Lockscreen),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+        }
+
+    /**
+     * When a transition away from the lockscreen is interrupted by an `Idle(Lockscreen)`, a
+     * `keyguardState` that was set during the transition is consumed and passed to KTF.
+     */
+    @Test
+    fun transition_from_ls_scene_keyguardStateSet_then_interrupted_by_idle_on_ls() =
         testScope.runTest {
             val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
             sceneTransitions.value =
@@ -1384,8 +1878,7 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
                 progress = 0.4f,
             )
 
-            val sceneState = KeyguardState.AOD
-            underTest.onSceneAboutToChange(toScene = Scenes.Lockscreen, sceneState = sceneState)
+            underTest.setNextLockscreenTargetState(KeyguardState.AOD)
             sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
 
             assertTransition(
@@ -1397,6 +1890,899 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
             )
         }
 
+    @Test
+    fun transitionFromLsToShade_interruptedByAod_goesToSleepAndFinishesInAod() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Lockscreen,
+                    Scenes.Shade,
+                    flowOf(Scenes.Shade),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+            progress.value = 0.4f
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            underTest.setNextLockscreenTargetState(KeyguardState.AOD)
+            kosmos.powerInteractor.setAsleepForTest()
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Lockscreen,
+                    Scenes.Shade,
+                    flowOf(Scenes.Lockscreen),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+            runCurrent()
+
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+            runCurrent()
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.AOD,
+                state = TransitionState.FINISHED,
+            )
+        }
+
+    @Test
+    fun transitionFromLsToShade_interruptedByAod_interruptedAgainByWake_finishesInLs() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Lockscreen,
+                    Scenes.Shade,
+                    flowOf(Scenes.Shade),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+            progress.value = 0.4f
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            underTest.setNextLockscreenTargetState(KeyguardState.AOD)
+            kosmos.powerInteractor.setAsleepForTest()
+            runCurrent()
+
+            // The original, canceled Lockscreen -> Shade transition is just going to run backwards
+            // and then end, even though we've meanwhile turned the screen off and back on.
+            kosmos.powerInteractor.setAwakeForTest()
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+            runCurrent()
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.FINISHED,
+            )
+        }
+
+    /**
+     * Transition from Bouncer to Lockscreen which is canceled, returning to Bouncer.
+     *
+     * We need to ensure that despite technically finishing a transition to Scenes.Lockscreen, we
+     * return to UNDEFINED since the Bouncer overlay remained visible.
+     */
+    @Test
+    fun canceledTransitionFromBouncerToLockscreen_returnsToUndefined() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            sceneTransitions.value = goneToLs
+
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition.ShowOrHideOverlay(
+                    overlay = Overlays.Bouncer,
+                    fromContent = Scenes.Lockscreen,
+                    toContent = Overlays.Bouncer,
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(emptySet()),
+                    progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+
+            // Idle on Lockscreen with Bouncer showing.
+            sceneTransitions.value =
+                ObservableTransitionState.Idle(Scenes.Lockscreen, setOf(Overlays.Bouncer))
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.FINISHED,
+            )
+
+            // Start hiding Bouncer.
+            progress.value = 0.4f
+            sceneTransitions.value =
+                ObservableTransitionState.Transition.ShowOrHideOverlay(
+                    overlay = Overlays.Bouncer,
+                    fromContent = Overlays.Bouncer,
+                    toContent = Scenes.Lockscreen,
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(setOf(Overlays.Bouncer)),
+                    progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            // Go back to Bouncer.
+            sceneTransitions.value =
+                ObservableTransitionState.Idle(Scenes.Lockscreen, setOf(Overlays.Bouncer))
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+        }
+
+    @Test
+    fun snapFromUnrelatedTransition_toIdleOnLs() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Gone)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Gone,
+                    Scenes.Shade,
+                    flowOf(Scenes.Shade),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            progress.value = 0.4f
+
+            // The most recent KTF step should be the FINISHED from Ls -> Gone. The 40% complete
+            // Gone -> Shade is not relevant to KTF and should not have started any transitions.
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+
+            val stepCount = allSteps.size
+
+            // Snap to Lockscreen/AOD.
+            underTest.setNextLockscreenTargetState(KeyguardState.AOD)
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.AOD,
+                state = TransitionState.STARTED,
+                progress = 0f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.AOD,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+
+            // Make sure those are the only two steps emitted.
+            assertEquals(stepCount + 2, allSteps.size)
+        }
+
+    @Test
+    fun snapFromRelevantTransition_toIdleOnLs() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+            underTest.setNextLockscreenTargetState(KeyguardState.LOCKSCREEN)
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Lockscreen,
+                    Scenes.Gone,
+                    flowOf(Scenes.Gone),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            progress.value = 0.4f
+
+            // We're partway from Ls -> Gone.
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            val stepCount = allSteps.size
+
+            // We snap to Lockscreen while the target state changes to AOD (sleeping while
+            // unlocking). Ensure current KTF transition is canceled and the new next state is
+            // respected.
+            underTest.setNextLockscreenTargetState(KeyguardState.AOD)
+
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.AOD,
+                state = TransitionState.STARTED,
+                progress = 0.6f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.AOD,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+
+            // Make sure those are the only two steps emitted.
+            assertEquals(stepCount + 3, allSteps.size)
+        }
+
+    @Test
+    fun snapFromRelevantOverlayTransitionAwayFromLs_toIdleOnLs() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+            underTest.setNextLockscreenTargetState(KeyguardState.LOCKSCREEN)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition.ShowOrHideOverlay(
+                    overlay = Overlays.Bouncer,
+                    fromContent = Scenes.Lockscreen,
+                    toContent = Overlays.Bouncer,
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(emptySet()),
+                    progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+
+            progress.value = 0.4f
+
+            // We're partway from Ls -> Bouncer
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            val stepCount = allSteps.size
+
+            // We snap to Lockscreen while the target state changes to AOD (sleeping while
+            // swiping up on bouncer because we are the worst kind of user). Ensure current KTF
+            // transition is canceled and the new next state is respected.
+            underTest.setNextLockscreenTargetState(KeyguardState.AOD)
+
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.AOD,
+                state = TransitionState.STARTED,
+                progress = 0.6f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.AOD,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+
+            // Make sure those are the only two steps emitted.
+            assertEquals(stepCount + 3, allSteps.size)
+        }
+
+    /**
+     * Dragging from Lockscreen to Bouncer, then snapping to transition from Lockscreen to Dream
+     * without an Idle in between.
+     *
+     * This is the case where KTF is transitioning from LS -> UNDEFINED (from the bouncer
+     * transition), and now needs to transition from... LS -> UNDEFINED again (since Dream is also
+     * UNDEFINED). Given KTF's constraints, this requires us to go back to LS before starting the
+     * new transition to UNDEFINED.
+     *
+     * We don't want to use the existing LS -> UNDEFINED transition from LS -> Bouncer since then
+     * anyone listening to that won't be aware that we've canceled it.
+     */
+    @Test
+    fun snapLockscreenToOverlayTransition_lockscreenToDreamTransition() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition.ShowOrHideOverlay(
+                    overlay = Overlays.Bouncer,
+                    fromContent = Scenes.Lockscreen,
+                    toContent = Overlays.Bouncer,
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(emptySet()),
+                    progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+            progress.value = 0.4f
+
+            // We're partway from Ls -> Bouncer
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            val stepCount = allSteps.size
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Lockscreen,
+                    Scenes.Dream,
+                    flowOf(Scenes.Dream),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 5],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 4],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.STARTED,
+                progress = 0.6f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.STARTED,
+                progress = 0f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            // Make sure those are the only five steps emitted.
+            assertEquals(stepCount + 5, allSteps.size)
+
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Dream)
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+
+            assertEquals(stepCount + 6, allSteps.size)
+        }
+
+    /**
+     * Dragging from Lockscreen to Bouncer, then snapping to a transition between two scenes totally
+     * unrelated to Lockscreen. The transition to UNDEFINED should simply end - no canceling or
+     * reversing, since there are no KTF-relevant edges between either of the new Scenes.
+     */
+    @Test
+    fun snapLockscreenToOverlayTransition_toUnrelatedTransition() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition.ShowOrHideOverlay(
+                    overlay = Overlays.Bouncer,
+                    fromContent = Scenes.Lockscreen,
+                    toContent = Overlays.Bouncer,
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(emptySet()),
+                    progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+            progress.value = 0.4f
+
+            // We're partway from Ls -> Bouncer
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            val stepCount = allSteps.size
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Shade,
+                    Scenes.Dream,
+                    flowOf(Scenes.Dream),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+
+            assertEquals(stepCount + 1, allSteps.size)
+        }
+
+    /**
+     * Dragging from Lockscreen to Bouncer, then snapping to a transition between two scenes totally
+     * unrelated to Lockscreen. The transition to UNDEFINED should simply end - no canceling or
+     * reversing, since there are no KTF-relevant edges between either of the new Scenes.
+     */
+    @Test
+    fun snapUnrelatedTransition_toLockscreenToOverlayTransition() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Shade,
+                    Scenes.Dream,
+                    flowOf(Scenes.Dream),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Dream,
+                    Scenes.Shade,
+                    flowOf(Scenes.Shade),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            progress.value = 0.4f
+
+            // We were on unrelated scenes, in transition. Should be UNDEFINED and sitting there.
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+
+            val stepCount = allSteps.size
+
+            // Snap to transitioning from Lockscreen to Bouncer. This should send KTF back to
+            // LOCKSCREEN so that it can then start LS -> UNDEFINED for Lockscreen -> Bouncer.
+            sceneTransitions.value =
+                ObservableTransitionState.Transition.ShowOrHideOverlay(
+                    overlay = Overlays.Bouncer,
+                    fromContent = Scenes.Lockscreen,
+                    toContent = Overlays.Bouncer,
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(emptySet()),
+                    progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 4],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.STARTED,
+                progress = 0f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.STARTED,
+                progress = 0f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            assertEquals(stepCount + 4, allSteps.size)
+        }
+
+    @Test
+    fun snapTransitionToLockscreen_transitionBetweenUnrelatedScenes() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition.ShowOrHideOverlay(
+                    overlay = Overlays.Bouncer,
+                    fromContent = Overlays.Bouncer,
+                    toContent = Scenes.Lockscreen,
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(setOf(Overlays.Bouncer)),
+                    progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+
+            progress.value = 0.4f
+
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            val stepCount = allSteps.size
+
+            // Snap to transitioning from Lockscreen to Bouncer. This should send KTF back to
+            // LOCKSCREEN so that it can then start LS -> UNDEFINED for Lockscreen -> Bouncer.
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Dream,
+                    Scenes.Shade,
+                    flowOf(Scenes.Shade),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.STARTED,
+                progress = 0.6f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+
+            assertEquals(stepCount + 3, allSteps.size)
+        }
+
+    /**
+     * Lockscreen -> Bouncer, snapping to Shade -> Lockscreen. Since Bouncer and Shade are different
+     * content, we should replace LS -> UNDEFINED with UNDEFINED -> LS, starting at 0f, instead of
+     * reversing from 0.4f like we would if we transitioned from Bouncer -> Lockscreen.
+     */
+    @Test
+    fun snapLockscreenToOverlayTransition_toTransitionFromThirdSceneToLockscreen() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition.ShowOrHideOverlay(
+                    overlay = Overlays.Bouncer,
+                    fromContent = Scenes.Lockscreen,
+                    toContent = Overlays.Bouncer,
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(emptySet()),
+                    progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+            progress.value = 0.4f
+
+            // We're partway from Ls -> Bouncer
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            val stepCount = allSteps.size
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Shade,
+                    Scenes.Lockscreen,
+                    flowOf(Scenes.Lockscreen),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.STARTED,
+                progress = 0f, // Progress resets because this is a totally different transition.
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            assertEquals(stepCount + 3, allSteps.size)
+
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Lockscreen)
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+            assertEquals(stepCount + 4, allSteps.size)
+        }
+
+    @Test
+    fun snapLockscreenToBouncer_toGone_finishesUndefinedTransition() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition.ShowOrHideOverlay(
+                    overlay = Overlays.Bouncer,
+                    fromContent = Scenes.Lockscreen,
+                    toContent = Overlays.Bouncer,
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(emptySet()),
+                    progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+            progress.value = 0.4f
+
+            // We're partway from Ls -> Bouncer
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            // Snap to Idle in Gone. -> Bouncer/UNDEFINED is still RUNNING, but Gone is also an
+            // UNDEFINED scene, so we should end up FINISHED.
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Gone)
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+        }
+
+    @Test
+    fun snapOverlayToLockscreenTransition_toTransitionFromLockscreenToThirdScene() =
+        testScope.runTest {
+            val currentStep by collectLastValue(kosmos.realKeyguardTransitionRepository.transitions)
+            val allSteps by collectValues(kosmos.realKeyguardTransitionRepository.transitions)
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition.ShowOrHideOverlay(
+                    overlay = Overlays.Bouncer,
+                    fromContent = Overlays.Bouncer,
+                    toContent = Scenes.Lockscreen,
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(setOf(Overlays.Bouncer)),
+                    progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                    previewProgress = flowOf(0f),
+                    isInPreviewStage = flowOf(false),
+                )
+            progress.value = 0.4f
+
+            // We're partway from Bouncer -> LS
+            assertTransition(
+                step = currentStep!!,
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            val stepCount = allSteps.size
+
+            sceneTransitions.value =
+                ObservableTransitionState.Transition(
+                    Scenes.Lockscreen,
+                    Scenes.Shade,
+                    flowOf(Scenes.Shade),
+                    progress,
+                    false,
+                    flowOf(false),
+                )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 3],
+                from = KeyguardState.UNDEFINED,
+                to = KeyguardState.LOCKSCREEN,
+                state = TransitionState.CANCELED,
+                progress = 0.4f,
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 2],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.STARTED,
+                progress = 0f, // Progress resets because this is a totally different transition.
+            )
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.RUNNING,
+                progress = 0.4f,
+            )
+
+            assertEquals(stepCount + 3, allSteps.size)
+
+            sceneTransitions.value = ObservableTransitionState.Idle(Scenes.Shade)
+
+            assertTransition(
+                step = allSteps[allSteps.size - 1],
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.UNDEFINED,
+                state = TransitionState.FINISHED,
+                progress = 1f,
+            )
+            assertEquals(stepCount + 4, allSteps.size)
+        }
+
     private fun assertTransition(
         step: TransitionStep,
         from: KeyguardState? = null,
@@ -1404,9 +2790,59 @@ class LockscreenSceneTransitionInteractorTest : SysuiTestCase() {
         state: TransitionState? = null,
         progress: Float? = null,
     ) {
-        if (from != null) assertThat(step.from).isEqualTo(from)
-        if (to != null) assertThat(step.to).isEqualTo(to)
-        if (state != null) assertThat(step.transitionState).isEqualTo(state)
-        if (progress != null) assertThat(step.value).isEqualTo(progress)
+        val mismatches = mutableListOf<String>()
+
+        val fromMismatch = from != null && step.from != from
+        val toMismatch = to != null && step.to != to
+        val stateMismatch = state != null && step.transitionState != state
+        val progressMismatch = progress != null && Math.abs(step.value - progress) > 1e-4f
+
+        if (fromMismatch) mismatches.add("from")
+        if (toMismatch) mismatches.add("to")
+        if (stateMismatch) mismatches.add("state")
+        if (progressMismatch) mismatches.add("progress")
+
+        if (mismatches.isNotEmpty()) {
+            val expectedStr =
+                buildString {
+                        if (from != null) append("from=$from ")
+                        if (to != null) append("to=$to ")
+                        if (state != null) append("state=$state ")
+                        if (progress != null) append("progress=$progress ")
+                    }
+                    .trim()
+
+            val actualStr =
+                buildString {
+                        if (from != null) append("from=${step.from} ")
+                        if (to != null) append("to=${step.to} ")
+                        if (state != null) append("state=${step.transitionState} ")
+                        if (progress != null) append("progress=${step.value} ")
+                    }
+                    .trim()
+
+            val failureMessage = buildString {
+                append("TransitionStep mismatch!")
+                append(getCallerInfo())
+                append("\nExpected:      $expectedStr")
+                append("\nActual:        $actualStr")
+                append("\nMismatched:    ${mismatches.joinToString(", ")}")
+            }
+
+            throw AssertionError(failureMessage)
+        }
+    }
+
+    private fun getCallerInfo(): String {
+        val caller =
+            Throwable()
+                .stackTrace
+                .dropWhile {
+                    it.methodName.contains("assertTransition") ||
+                        it.methodName.contains("getCallerInfo")
+                }
+                .firstOrNull()
+        if (caller == null) return ""
+        return " @ (${caller.fileName}:${caller.lineNumber})"
     }
 }

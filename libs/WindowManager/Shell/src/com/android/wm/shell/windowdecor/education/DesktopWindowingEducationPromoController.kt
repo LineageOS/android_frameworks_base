@@ -31,7 +31,6 @@ import android.view.WindowManager
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.window.DesktopExperienceFlags
 import android.window.DisplayAreaInfo
 import android.window.WindowContainerTransaction
 import androidx.dynamicanimation.animation.DynamicAnimation
@@ -42,8 +41,11 @@ import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.desktopmode.education.getLottieDrawable
 import com.android.wm.shell.shared.animation.PhysicsAnimator
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
+import com.android.wm.shell.sysui.KeyguardChangeListener
+import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.windowdecor.WindowManagerWrapper
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystemViewContainer
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import kotlin.coroutines.CoroutineContext
 
 /** Controls the lifecycle of an education promo, including showing and hiding it. */
@@ -51,7 +53,9 @@ class DesktopWindowingEducationPromoController(
     private val context: Context,
     private val additionalSystemViewContainerFactory: AdditionalSystemViewContainer.Factory,
     private val displayController: DisplayController,
+    private val shellController: ShellController,
     @ShellBackgroundThread private val bgDispatcher: CoroutineContext,
+    private val decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) : OnDisplayChangingListener {
     private var educationView: View? = null
     private var animator: PhysicsAnimator<View>? = null
@@ -62,6 +66,7 @@ class DesktopWindowingEducationPromoController(
         )
     }
     private var popupWindow: AdditionalSystemViewContainer? = null
+    private var keyguardChangeListener: EducationPromoKeyguardChangeListener? = null
 
     override fun onDisplayChange(
         displayId: Int,
@@ -91,7 +96,15 @@ class DesktopWindowingEducationPromoController(
     }
 
     /** Hide the current education view if visible */
-    private fun hideEducation() = animateHideEducationTransition { cleanUp() }
+    private fun hideEducation() {
+        animateHideEducationTransition { cleanUp() }
+        removeKeyguardChangeListener()
+    }
+
+    private fun removeKeyguardChangeListener() {
+        keyguardChangeListener?.let { shellController.removeKeyguardChangeListener(it) }
+        keyguardChangeListener = null
+    }
 
     /** Create education view by inflating layout provided. */
     private suspend fun createEducationView(
@@ -109,17 +122,16 @@ class DesktopWindowingEducationPromoController(
                     requireViewById<TextView>(R.id.education_text).apply {
                         text = viewConfig.educationText
                     }
-                    if (DesktopExperienceFlags.ENABLE_APP_TO_WEB_EDUCATION_ANIMATION.isTrue) {
-                        requireViewById<ImageView>(R.id.education_image).apply {
-                            setImageDrawable(
-                                getLottieDrawable(
-                                    viewConfig.educationImage,
-                                    context,
-                                    taskInfo,
-                                    bgDispatcher,
-                                )
+                    requireViewById<ImageView>(R.id.education_image).apply {
+                        setImageDrawable(
+                            getLottieDrawable(
+                                viewConfig.educationImage,
+                                context,
+                                taskInfo,
+                                bgDispatcher,
+                                decorThemeUtilFactory,
                             )
-                        }
+                        )
                     }
                     setOnTouchListener { _, motionEvent ->
                         if (motionEvent.action == MotionEvent.ACTION_OUTSIDE) {
@@ -132,6 +144,11 @@ class DesktopWindowingEducationPromoController(
                     setOnClickListener { hideEducation() }
                     setEducationColorScheme(viewConfig.educationColorScheme)
                 }
+
+        keyguardChangeListener =
+            EducationPromoKeyguardChangeListener().also {
+                shellController.addKeyguardChangeListener(it)
+            }
 
         createEducationPopupWindow(
             taskInfo.taskId,
@@ -241,4 +258,15 @@ class DesktopWindowingEducationPromoController(
      * @property text Text color of the [TextView] of education promo.
      */
     data class EducationColorScheme(@ColorInt val container: Int, @ColorInt val text: Int)
+
+    /** Listens to keyguard changes to hide education when keyguard is visible. */
+    inner class EducationPromoKeyguardChangeListener : KeyguardChangeListener {
+        override fun onKeyguardVisibilityChanged(
+            visible: Boolean,
+            occluded: Boolean,
+            animatingDismiss: Boolean,
+        ) {
+            if (visible) hideEducation()
+        }
+    }
 }

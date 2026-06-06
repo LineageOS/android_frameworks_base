@@ -25,12 +25,15 @@ package {
 java_library {
     name: "PlatformAnimationLib-server",
     srcs: [
-        ":PlatformAnimationLib-aidl",
         "src/com/android/systemui/animation/server/*.java",
+        "src/com/android/systemui/animation/shared/*.aidl",
+
     ],
     static_libs: [
         "WindowManager-Shell-shared",
+        "PlatformAnimationLib-aidl",
     ],
+    strict_deps: "error",
 }
 
 // This is the core animation library written in java and can be depended by java sdk libraries.
@@ -39,18 +42,21 @@ java_library {
 java_library {
     name: "PlatformAnimationLib-core",
     srcs: [
-        ":PlatformAnimationLib-aidl",
         "src/com/android/systemui/animation/*.java",
+        "src/com/android/systemui/animation/shared/*.aidl",
     ],
     static_libs: [
         "WindowManager-Shell-shared",
+        "PlatformAnimationLib-aidl",
     ],
+    strict_deps: "error",
 }
 
 filegroup {
     name: "PlatformAnimationLib-client-srcs",
     srcs: [
-        ":PlatformAnimationLib-aidl",
+        "src/com/android/systemui/animation/IOriginTransitionCallback.java",
+        "src/com/android/systemui/animation/IPreLaunchAnimationFinishedCallback.java",
         "src/com/android/systemui/animation/OriginRemoteTransition.java",
         "src/com/android/systemui/animation/OriginTransitionSession.java",
         "src/com/android/systemui/animation/SurfaceUIComponent.java",
@@ -61,9 +67,31 @@ filegroup {
     ],
 }
 
-filegroup {
+aidl_interface {
     name: "PlatformAnimationLib-aidl",
     srcs: [
         "src/**/*.aidl",
     ],
+    // include for frameworks due to (b/128940869)
+    include_dirs: [
+        "frameworks/base/core/java/",
+    ],
+    local_include_dir: "src",
+    unstable: true,
+    backend: {
+        java: {
+            enabled: true,
+            platform_apis: true,
+        },
+        // Explicitly disable backends not used
+        cpp: {
+            enabled: false,
+        },
+        ndk: {
+            enabled: false,
+        },
+        rust: {
+            enabled: false,
+        },
+    },
 }

@@ -16,6 +16,7 @@
 
 package com.android.server.pm.parsing;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.Pair;
@@ -30,9 +31,8 @@ import com.android.server.pm.pkg.PackageStateInternal;
  * TODO(chiuwinson): The fields on ParsedComponent are not actually hidden. Will need to find a
  *   way to enforce the mechanism now that they exist in core instead of server. Can't rely on
  *   package-private.
- *
- * @hide
  */
+@Hide
 public class ParsedComponentStateUtils {
 
     @NonNull

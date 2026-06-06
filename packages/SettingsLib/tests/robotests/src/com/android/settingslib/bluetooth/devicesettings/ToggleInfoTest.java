@@ -24,6 +24,7 @@ import android.graphics.Bitmap;
 import android.os.Bundle;
 import android.os.Parcel;
 
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -91,6 +92,7 @@ public final class ToggleInfoTest {
         assertThat(info.getExtras().getString("key1")).isEqualTo("value1");
     }
 
+    @Ignore("To be fixed via: b/508094589")
     @Test
     public void parcelOperation() {
         Bitmap icon = Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888);

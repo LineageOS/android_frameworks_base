@@ -38,8 +38,8 @@
     <string name="serviceErased" msgid="997354043770513494">"मिटाना सफल था."</string>
     <string name="passwordIncorrect" msgid="917087532676155877">"गलत पासवर्ड"</string>
     <string name="mmiComplete" msgid="6341884570892520140">"MMI पूरा हुआ."</string>
-    <string name="badPin" msgid="888372071306274355">"  लिखा गया पुराना पिन सही नहीं है."</string>
-    <string name="badPuk" msgid="4232069163733147376">"  लिखा गया PUK सही नहीं है."</string>
+    <string name="badPin" msgid="888372071306274355">"लिखा गया पुराना पिन सही नहीं है."</string>
+    <string name="badPuk" msgid="4232069163733147376">"लिखा गया PUK सही नहीं है."</string>
     <string name="mismatchPin" msgid="2929611853228707473">"आपने जो पिन लिखे हैं उसका मिलान नहीं होता."</string>
     <string name="invalidPin" msgid="7542498253319440408">"कोई ऐसा पिन लिखें, जिसमें 4 से 8 अंक हों."</string>
     <string name="invalidPuk" msgid="8831151490931907083">"ऐसा PUK लिखें जो 8 अंकों या ज़्यादा का हो."</string>
@@ -57,6 +57,11 @@
     <string name="ColpMmi" msgid="4736462893284419302">"कनेक्ट किया गया लाइन आईडी"</string>
     <string name="ColrMmi" msgid="5889782479745764278">"कनेक्ट किया गया लाइन आईडी प्रतिबंध"</string>
     <string name="CfMmi" msgid="8390012691099787178">"कॉल आगे भेजना"</string>
+    <string name="CfMmiAlwaysForward" msgid="1250972039439876758">"कॉल फ़ॉरवर्ड करने की सुविधा\nहमेशा दूसरे नंबर पर भेजें"</string>
+    <string name="CfMmiBusy" msgid="8543644098718124193">"कॉल फ़ॉरवर्ड करने की सुविधा\nव्यस्त होने पर"</string>
+    <string name="CfMmiNoReply" msgid="6501880217471427075">"कॉल फ़ॉरवर्ड करने की सुविधा\nजवाब न मिलने पर"</string>
+    <string name="CfMmiNotReachable" msgid="4433114743506186607">"कॉल फ़ॉरवर्ड करने की सुविधा\nपहुंच से बाहर होने पर"</string>
+    <string name="CfMmiConditional" msgid="2114292476826966972">"कॉल फ़ॉरवर्ड करने की सुविधा\nकुछ स्थितियों में कॉल फ़ॉरवर्ड करें"</string>
     <string name="CwMmi" msgid="3164609577675404761">"कॉल वेटिंग"</string>
     <string name="BaMmi" msgid="7205614070543372167">"कॉल बाधित करना"</string>
     <string name="PwdMmi" msgid="3360991257288638281">"पासवर्ड बदलें"</string>
@@ -71,20 +76,58 @@
     <string name="CLIRDefaultOnNextCallOff" msgid="5036749051007098105">"कॉलर आईडी डिफ़ॉल्ट रूप से सीमित है. अगली कॉल: सीमित नहीं"</string>
     <string name="CLIRDefaultOffNextCallOn" msgid="1022781126694885017">"कॉलर आईडी डिफ़ॉल्ट रूप से सीमित नहीं है. अगली कॉल: सीमित"</string>
     <string name="CLIRDefaultOffNextCallOff" msgid="2491576172356463443">"कॉलर आईडी डिफ़ॉल्ट रूप से सीमित नहीं है. अगली कॉल: सीमित नहीं"</string>
-    <string name="page_size_compat_apk_warning" msgid="2297836366674721648">"यह ऐप्लिकेशन, 16 केबी वाले पेज साइज़ के साथ काम नहीं करता है. APK के अलाइनमेंट की जांच नहीं की जा सकी. यह ऐप्लिकेशन, पेज साइज़ के साथ काम करने वाले मोड का इस्तेमाल करके चलेगा. कृपया ऐप्लिकेशन को 16 केबी वाले पेज साइज़ के साथ फिर से कंपाइल करें, ताकि यह पेज साइज़ के साथ बेहतर तरीके से काम कर सके. ज़्यादा जानकारी के लिए, &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; पर जाएं &lt;br&gt;&lt;br&gt; ये लाइब्रेरी, 16 केबी वाले पेज साइज़ के साथ अलाइन नहीं हैं: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning" msgid="8613720928493005883">"यह ऐप्लिकेशन, 16 केबी वाले पेज साइज़ के साथ काम नहीं करता है. ELF के अलाइनमेंट की जांच नहीं की जा सकी. यह ऐप्लिकेशन, पेज साइज़ के साथ काम करने वाले मोड का इस्तेमाल करके चलेगा. कृपया ऐप्लिकेशन को 16 केबी वाले पेज साइज़ के साथ फिर से कंपाइल करें, ताकि यह पेज साइज़ के साथ बेहतर तरीके से काम कर सके. ज़्यादा जानकारी के लिए, &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; पर जाएं &lt;br&gt;&lt;br&gt; ये लाइब्रेरी, 16 केबी वाले पेज साइज़ के साथ अलाइन नहीं हैं: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning" msgid="9034695801295605229">"यह ऐप्लिकेशन, 16 केबी वाले पेज साइज़ के साथ काम नहीं करता है. APK और ELF के अलाइनमेंट की जांच नहीं की जा सकी. यह ऐप्लिकेशन, पेज साइज़ के साथ काम करने वाले मोड का इस्तेमाल करके चलेगा. कृपया ऐप्लिकेशन को 16 केबी वाले पेज साइज़ के साथ फिर से कंपाइल करें, ताकि यह पेज साइज़ के साथ बेहतर तरीके से काम कर सके. ज़्यादा जानकारी के लिए, &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; पर जाएं &lt;br&gt;&lt;br&gt; ये लाइब्रेरी, 16 केबी वाले पेज साइज़ के साथ अलाइन नहीं हैं: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_warning_4kb" msgid="5676451039424864495">"यह चेतावनी इसलिए दिख रही है, क्योंकि इस ऐप्लिकेशन को डीबग किया जा सकता है. फ़िलहाल, इसकी जांच चल रही है. अगर आप डेवलपर नहीं हैं, तो कृपया डेवलपर को इसकी जानकारी दें और ऐसा ऐप्लिकेशन उपलब्ध कराने के लिए कहें जिसे डीबग नहीं किया जा सकता. &lt;br&gt;&lt;br&gt; यह ऐप्लिकेशन, 16 केबी वाले पेज साइज़ के साथ काम नहीं करता है. APK के अलाइनमेंट की जांच नहीं की जा सकी. कृपया &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; पर दिए गए निर्देशों का पालन करें. &lt;br&gt;&lt;br&gt; ये लाइब्रेरी, 16 केबी वाले पेज साइज़ के साथ अलाइन नहीं हैं: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_elf_warning_4kb" msgid="5005239480522831311">"यह चेतावनी इसलिए दिख रही है, क्योंकि इस ऐप्लिकेशन को डीबग किया जा सकता है. फ़िलहाल, इसकी जांच चल रही है. अगर आप डेवलपर नहीं हैं, तो कृपया डेवलपर को इसकी जानकारी दें और ऐसा ऐप्लिकेशन उपलब्ध कराने के लिए कहें जिसे डीबग नहीं किया जा सकता. &lt;br&gt;&lt;br&gt; यह ऐप्लिकेशन, 16 केबी वाले पेज साइज़ के साथ काम नहीं करता है. ELF के अलाइनमेंट की जांच नहीं की जा सकी. कृपया &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; पर दिए गए निर्देशों का पालन करें. &lt;br&gt;&lt;br&gt; ये लाइब्रेरी, 16 केबी वाले पेज साइज़ के साथ अलाइन नहीं हैं: &lt;br&gt;&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_warning_4kb" msgid="997926487776340721">"यह चेतावनी इसलिए दिख रही है, क्योंकि इस ऐप्लिकेशन को डीबग किया जा सकता है. फ़िलहाल, इसकी जांच चल रही है. अगर आप डेवलपर नहीं हैं, तो कृपया डेवलपर को इसकी जानकारी दें और ऐसा ऐप्लिकेशन उपलब्ध कराने के लिए कहें जिसे डीबग नहीं किया जा सकता. &lt;br&gt;&lt;br&gt; यह ऐप्लिकेशन, 16 केबी वाले पेज साइज़ के साथ काम नहीं करता है. APK और ELF के अलाइनमेंट की जांच नहीं की जा सकी. कृपया &lt;a href=\"https://developer.android.com/16kb-page-size\"&gt;https://developer.android.com/16kb-page-size&lt;/a&gt; पर दिए गए निर्देशों का पालन करें. &lt;br&gt;&lt;br&gt; ये लाइब्रेरी, 16 केबी वाले पेज साइज़ के साथ अलाइन नहीं हैं: &lt;br&gt;&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_prefix (1999553663223109323) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation (6274547928180676246) -->
+    <skip />
+    <!-- no translation found for page_size_compat_common_explanation_4kb (8911939503501387192) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning (6862669603583208412) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning (1235582717794947281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning (3355363890086372207) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning (1261545497373235163) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning (2999273389278262911) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning (8071900174833663065) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning (2325651063951300698) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_warning_4kb (8924255751741476697) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_warning_4kb (7757065007089022281) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_warning_4kb (2511747738703103456) -->
+    <skip />
+    <!-- no translation found for page_size_compat_relro_warning_4kb (7152736009664506501) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_warning_4kb (2463178229347300472) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_warning_4kb (2085430022537823228) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_warning_4kb (4316987855378851972) -->
+    <skip />
     <string name="page_size_compat_never_show" msgid="3391282612422783097">"फिर से न दिखाएं"</string>
     <string name="page_size_compat_title" msgid="6497719153872572204">"Android ऐप्लिकेशन के साथ काम करने की सुविधा"</string>
-    <string name="page_size_compat_elf_not_aligned" msgid="4404128993555194313">"&amp;#8226; %1$s : लोड सेगमेंट अलाइन नहीं है&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_load_not_aligned (4813359134489756641) -->
+    <skip />
     <string name="page_size_compat_apk_not_aligned" msgid="1434875607880657092">"&amp;#8226; %1$s : कंप्रेस नहीं की गई लाइब्रेरी अलाइन नहीं है&lt;br&gt;"</string>
-    <string name="page_size_compat_apk_and_elf_not_aligned" msgid="7140216083697701972">"&amp;#8226; %1$s : लोड सेगमेंट और कंप्रेस नहीं की गई लाइब्रेरी एक-दूसरे से अलाइन नहीं हैं&lt;br&gt;"</string>
+    <!-- no translation found for page_size_compat_relro_not_aligned (1660018249706443534) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_load_not_aligned (5537823891248452057) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_and_relro_not_aligned (4058715443494230011) -->
+    <skip />
+    <!-- no translation found for page_size_compat_load_and_relro_not_aligned (8699826364780345787) -->
+    <skip />
+    <!-- no translation found for page_size_compat_apk_load_and_relro_not_aligned (7365638393631290287) -->
+    <skip />
     <string name="page_size_compat_unknown" msgid="5183026525148169891">"&amp;#8226; %1$s : ऐसी गड़बड़ी जिसके बारे में जानकारी नहीं है&lt;br&gt;"</string>
     <string name="serviceNotProvisioned" msgid="8289333510236766193">"सेवा प्रावधान की हुई नहीं है."</string>
-    <string name="CLIRPermanent" msgid="166443681876381118">"आप कॉलर आईडी सेटिंग नहीं बदल सकते."</string>
+    <string name="CLIRPermanent" msgid="166443681876381118">"कॉलर आईडी की सेटिंग बदली नहीं जा सकती."</string>
     <string name="auto_data_switch_title" msgid="3286350716870518297">"डेटा को <xliff:g id="CARRIERDISPLAY">%s</xliff:g> पर स्विच किया गया"</string>
     <string name="auto_data_switch_content" msgid="803557715007110959">"सेटिंग में जाकर, इसे कभी भी बंद किया जा सकता है"</string>
     <string name="RestrictedOnDataTitle" msgid="1500576417268169774">"मोबाइल डेटा सेवा पर रोक लगा दी गई है"</string>
@@ -158,6 +201,10 @@
     <string name="wfc_mode_wifi_preferred_summary" msgid="1035175836270943089">"वाई-फ़ाई के ज़रिए कॉल करें"</string>
     <string name="wfc_mode_cellular_preferred_summary" msgid="4958965609212575619">"मोबाइल नेटवर्क के ज़रिए कॉल"</string>
     <string name="wfc_mode_wifi_only_summary" msgid="104951993894678665">"केवल वाई-फ़ाई"</string>
+    <string name="adaptive_low_frequency_less_than_one_minute" msgid="8869498183646028708">"~ %s"</string>
+    <string name="adaptive_low_frequency_neg_less_than_one_minute" msgid="2590062535985417056">"~ −%s"</string>
+    <string name="elapsed_time_low_frequency_short_format_h_mm" msgid="6728141238066668781">"%1$d:%2$02d:--"</string>
+    <string name="elapsed_time_low_frequency_short_format_mm" msgid="2405181895215514414">"%1$02d:--"</string>
     <!-- no translation found for crossSimFormat_spn (9125246077491634262) -->
     <skip />
     <string name="crossSimFormat_spn_cross_sim_calling" msgid="5620807020002879057">"<xliff:g id="SPN">%s</xliff:g> बैक अप कॉलिंग"</string>
@@ -278,7 +325,9 @@
     <string name="global_action_restart" msgid="4678451019561687074">"रीस्टार्ट करें"</string>
     <string name="global_action_emergency" msgid="1387617624177105088">"आपातकालीन सुविधाएं देखें"</string>
     <string name="global_action_bug_report" msgid="5127867163044170003">"गड़बड़ी की रिपोर्ट"</string>
+    <string name="global_action_feedback" msgid="3480836834202300036">"सुझाव/राय/शिकायत वाला ऐप"</string>
     <string name="global_action_logout" msgid="6093581310002476511">"सत्र खत्म करें"</string>
+    <string name="global_action_exit_guest" msgid="1245754306782828426">"मेहमान मोड से बाहर आएं"</string>
     <string name="global_action_screenshot" msgid="2610053466156478564">"स्क्रीनशॉट"</string>
     <string name="global_action_standby" msgid="6786920589970257642">"स्टैंडबाय"</string>
     <string name="bugreport_title" msgid="8549990811777373050">"गड़बड़ी की रिपोर्ट"</string>
@@ -326,6 +375,7 @@
     <string name="notification_channel_accessibility_hearing_device" msgid="7816963856388758952">"कान की मशीन"</string>
     <string name="notification_channel_accessibility_security_policy" msgid="1727787021725251912">"सुलभता सुविधाओं का इस्तेमाल"</string>
     <string name="notification_channel_display" msgid="6905032605735615090">"डिसप्ले"</string>
+    <string name="notification_channel_parental_controls" msgid="2963963315750128538">"माता-पिता के कंट्रोल"</string>
     <string name="foreground_service_app_in_background" msgid="1439289699671273555">"<xliff:g id="APP_NAME">%1$s</xliff:g> बैटरी का इस्तेमाल कर रहा है"</string>
     <string name="foreground_service_apps_in_background" msgid="7340037176412387863">"<xliff:g id="NUMBER">%1$d</xliff:g> ऐप बैटरी का इस्तेमाल कर रहे हैं"</string>
     <string name="foreground_service_tap_for_details" msgid="9078123626015586751">"बैटरी और डेटा खर्च की जानकारी के लिए छूएं"</string>
@@ -336,8 +386,8 @@
     <string name="managed_profile_label" msgid="7316778766973512382">"प्रोफ़ाइल बदलकर वर्क प्रोफ़ाइल पर जाएं"</string>
     <string name="user_owner_app_label" msgid="1553595155465750298">"<xliff:g id="APP_NAME">%1$s</xliff:g> की निजी प्रोफ़ाइल पर जाएं"</string>
     <string name="managed_profile_app_label" msgid="367401088383965725">"<xliff:g id="APP_NAME">%1$s</xliff:g> की वर्क प्रोफ़ाइल पर जाएं"</string>
-    <string name="permgrouplab_contacts" msgid="4254143639307316920">"संपर्क"</string>
-    <string name="permgroupdesc_contacts" msgid="9163927941244182567">"अपने संपर्कों को ऐक्सेस करें"</string>
+    <string name="permgrouplab_contacts" msgid="7443702399615347952">"संपर्क और खाते"</string>
+    <string name="permgroupdesc_contacts" msgid="2001771388402758264">"आपके संपर्क ऐक्सेस करना और इस डिवाइस पर मौजूद उन खातों की सूची देखना जिनमें संपर्क सेव किए जा सकते हैं"</string>
     <string name="permgrouplab_location" msgid="1858277002233964394">"जगह की जानकारी"</string>
     <string name="permgroupdesc_location" msgid="1995955142118450685">"इस डिवाइस की जगह तक पहुंचने दें"</string>
     <string name="permgrouplab_calendar" msgid="6426860926123033230">"कैलेंडर"</string>
@@ -370,8 +420,8 @@
     <string name="permgroupdesc_xr_eye_sensitive" msgid="6050967250223079001">"इससे ऐप्लिकेशन को आंखों के मूवमेंट को सटीक तरीके से ट्रैक करने की अनुमति मिलती है"</string>
     <string name="permgrouplab_xr_tracking" msgid="766634536453394700">"मूवमेंट और आस-पास की चीज़ों जुड़ा डेटा"</string>
     <string name="permgroupdesc_xr_tracking" msgid="812429788288001595">"इससे ऐप्लिकेशन को आंखें, चेहरे, और शरीर के मूवमेंट और आस-पास की चीज़ें सटीक तरीके से ट्रैक करने की अनुमति मिलती है"</string>
-    <string name="permgrouplab_xr_tracking_sensitive" msgid="4346975608010051186">"सिर के मूवमेंट और आस-पास की चीज़ों से जुड़ा सटीक डेटा"</string>
-    <string name="permgroupdesc_xr_tracking_sensitive" msgid="7925014193164562556">"इससे ऐप्लिकेशन को सिर के मूवमेंट और आस-पास की चीज़ें सटीक तरीके से ट्रैक करने की अनुमति मिलती है."</string>
+    <string name="permgrouplab_xr_tracking_sensitive" msgid="6574264227123545314">"मूवमेंट और आस-पास की चीज़ों का सटीक डेटा"</string>
+    <string name="permgroupdesc_xr_tracking_sensitive" msgid="2480835734248509848">"इससे आस-पास की चीज़ों को सटीक तरीके से स्कैन करने और सिर के मूवमेंट को ट्रैक करने की अनुमति मिलती है"</string>
     <string name="capability_title_canRetrieveWindowContent" msgid="7554282892101587296">"विंडो का कॉन्टेंट वापस पाएं"</string>
     <string name="capability_desc_canRetrieveWindowContent" msgid="6195610527625237661">"विंडो पर नज़र आ रहे कॉन्टेंट की जांच करें."</string>
     <string name="capability_title_canRequestTouchExploration" msgid="327598364696316213">"छूकर, किसी चीज़ से जुड़ी जानकारी सुनने की सुविधा चालू करें"</string>
@@ -515,9 +565,9 @@
     <string name="permlab_bodySensors_background" msgid="4912560779957760446">"बैकग्राउंड में चलने के दौरान, धड़कन की दर जैसे बॉडी सेंसर डेटा का ऐक्सेस दें"</string>
     <string name="permdesc_bodySensors_background" product="default" msgid="8870726027557749417">"इससे ऐप्लिकेशन के बैकग्राउंड में चलने के दौरान, उसे बॉडी सेंसर के डेटा को ऐक्सेस करने की अनुमति मिलती है. इसमें धड़कन की दर, शरीर का तापमान, और खून में ऑक्सीजन का प्रतिशत जैसी जानकारी शामिल होती है."</string>
     <string name="permlab_readCalendar" msgid="6408654259475396200">"कैलेंडर इवेंट और विवरण पढ़ें"</string>
-    <string name="permdesc_readCalendar" product="tablet" msgid="515452384059803326">"यह ऐप्लिकेशन आपके टैबलेट पर संग्रहित सभी कैलेंडर इवेंट पढ़ सकता है और आपका कैलेंडर डेटा शेयर कर सकता है या सहेज सकता है."</string>
+    <string name="permdesc_readCalendar" product="tablet" msgid="515452384059803326">"यह ऐप्लिकेशन आपके टैबलेट के सभी कैलेंडर इवेंट ऐक्सेस कर सकता है और आपके कैलेंडर का डेटा शेयर या सेव कर सकता है."</string>
     <string name="permdesc_readCalendar" product="tv" msgid="5811726712981647628">"यह ऐप्लिकेशन आपके टीवी पर सेव किए गए सभी कैलेंडर इवेंट को पढ़ सकता है. इसके अलावा यह आपके कैलेंडर का डेटा शेयर कर सकता है या सेव कर सकता है."</string>
-    <string name="permdesc_readCalendar" product="default" msgid="9118823807655829957">"यह ऐप्लिकेशन आपके फ़ोन पर संग्रहित सभी कैलेंडर इवेंट पढ़ सकता है और आपका कैलेंडर डेटा शेयर कर सकता है या सहेज सकता है."</string>
+    <string name="permdesc_readCalendar" product="default" msgid="9118823807655829957">"यह ऐप्लिकेशन आपके फ़ोन के सभी कैलेंडर इवेंट ऐक्सेस कर सकता है और आपके कैलेंडर का डेटा शेयर या सेव कर सकता है."</string>
     <string name="permlab_writeCalendar" msgid="6422137308329578076">"आपकी जानकारी के बि‍ना कैलेंडर इवेंट जोड़ें या उनमें बदलाव करें और अति‍थि‍यों को ईमेल भेजें"</string>
     <string name="permdesc_writeCalendar" product="tablet" msgid="8722230940717092850">"यह ऐप्लिकेशन आपके टैबलेट पर मौजूद कैलेंडर इवेंट जोड़, निकाल या बदल सकता है. यह ऐप्लिकेशन ऐसे संदेश भेज सकता है जो कैलेंडर स्वामियों से आए हुए लग सकते हैं या यह स्वामियों को सूचित किए बिना इवेंट में बदलाव कर सकता है."</string>
     <string name="permdesc_writeCalendar" product="tv" msgid="951246749004952706">"यह ऐप्लिकेशन आपके Android TV डिवाइस पर कैलेंडर इवेंट जोड़ सकता है, हटा सकता है या बदल सकता है. यह ऐप्लिकेशन ऐसे मैसेज भेज सकता है जो देखने में कैलेंडर के मालिकों की तरफ़ से आए हुए लग सकते हैं. यह कैलेंडर के मालिकों को बताए बिना इवेंट में बदलाव भी कर सकता है."</string>
@@ -548,6 +598,8 @@
     <string name="permdesc_backgroundCamera" msgid="1615291686191138250">"यह ऐप्लिकेशन जब चाहे, कैमरे का इस्तेमाल करके तस्वीरें ले सकता है और वीडियो रिकॉर्ड कर सकता है."</string>
     <string name="permlab_systemCamera" msgid="3642917457796210580">"तस्वीरें और वीडियो लेने के लिए ऐप्लिकेशन या सेवा को सिस्टम के कैमरे का ऐक्सेस दें"</string>
     <string name="permdesc_systemCamera" msgid="5938360914419175986">"यह खास सिस्टम ऐप्लिकेशन जब चाहे, तस्वीरें लेने और वीडियो रिकॉर्ड करने के लिए सिस्टम के कैमरे का इस्तेमाल कर सकता है. इसके लिए ऐप्लिकेशन को android.permission.CAMERA की अनुमति देना भी ज़रूरी है"</string>
+    <string name="permlab_warmUpCamera" msgid="6135692056406854923">"किसी ऐप्लिकेशन या सेवा को कैमरा के सब-सिस्टम को सिग्नल भेजने की अनुमति दें, ताकि कैमरा इस्तेमाल के लिए तैयार हो पाए"</string>
+    <string name="permdesc_warmUpCamera" msgid="925343364567764736">"अनुमति देने पर यह खास सिस्टम ऐप्लिकेशन, कैमरे के सब सिस्टम को सिग्नल भेजता है. इससे कैमरा इस्तेमाल के लिए तैयार होता है. साथ ही, इससे परफ़ॉर्मेंस बेहतर होती है और अन्य फ़ायदे मिलते हैं"</string>
     <string name="permlab_cameraOpenCloseListener" msgid="5548732769068109315">"डिवाइस का कैमरे चालू या बंद होने पर, किसी ऐप्लिकेशन या सेवा को कॉलबैक पाने की मंज़ूरी दें."</string>
     <string name="permdesc_cameraOpenCloseListener" msgid="2002636131008772908">"यह ऐप्लिकेशन, डिवाइस के कैमरे को चालू या बंद करते समय (किसी ऐप्लिकेशन से) कॉलबैक पा सकता है."</string>
     <string name="permlab_cameraHeadlessSystemUser" msgid="680194666834500050">"ऐप्लिकेशन को हेडलेस सिस्टम यूज़र के तौर पर कैमरा ऐक्सेस करने की अनुमति दें."</string>
@@ -639,6 +691,12 @@
     <string name="permdesc_uwb_ranging" msgid="2519723069604307055">"ऐप्लिकेशन को आस-पास मौजूद Ultra-Wideband डिवाइसों के बीच की दूरी का पता लगाने की अनुमति दें"</string>
     <string name="permlab_nearby_wifi_devices" msgid="392774237063608500">"आस-पास मौजूद वाई-फ़ाई डिवाइसों से इंटरैक्ट करें"</string>
     <string name="permdesc_nearby_wifi_devices" msgid="3054307728646332906">"इससे, ऐप्लिकेशन आस-पास मौजूद वाई-फ़ाई डिवाइसों की जानकारी दिखा पाएगा, उनसे कनेक्ट कर पाएगा, और उनकी दूरी पता लगा पाएगा"</string>
+    <string name="permlab_access_local_network" msgid="3420360767259066877">"लोकल नेटवर्क से कनेक्ट किए गए डिवाइस ऐक्सेस करें"</string>
+    <string name="permdesc_access_local_network" msgid="6364679803386822638">"ऐप्लिकेशन को आपके लोकल नेटवर्क से कनेक्ट किए गए डिवाइसों का ऐक्सेस मिलता है"</string>
+    <string name="permlab_use_loopback_interface" msgid="8032765172835686213">"लूपबैक इंटरफ़ेस का इस्तेमाल करें"</string>
+    <string name="permdesc_use_loopback_interface" msgid="47684087751145157">"इससे ऐप्लिकेशन को लूपबैक इंटरफ़ेस के ज़रिए अन्य ऐप्लिकेशन के साथ इंटरैक्ट करने की अनुमति मिलती है"</string>
+    <string name="permlab_force_use_loopback_interface" msgid="1319727311706416481">"लूपबैक इंटरफ़ेस का इस्तेमाल अनिवार्य करें"</string>
+    <string name="permdesc_force_use_loopback_interface" msgid="5829032514048681980">"इससे ऐप्लिकेशन को लूपबैक इंटरफ़ेस के ज़रिए, अन्य ऐप्लिकेशन के साथ इंटरैक्ट करने की अनुमति मिलती है. इसके लिए, अन्य ऐप्लिकेशन को लूपबैक की अनुमतियों की ज़रूरत नहीं होती है"</string>
     <string name="permlab_ranging" msgid="2854543350668593390">"आस-पास मौजूद डिवाइसों के बीच की दूरी का पता लगाएं"</string>
     <string name="permdesc_ranging" msgid="6703905535621521710">"ऐप्लिकेशन को, आस-पास मौजूद डिवाइसों के बीच की दूरी का पता लगाने की अनुमति दें"</string>
     <string name="permlab_preferredPaymentInfo" msgid="5274423844767445054">"NFC का इस्तेमाल करने वाली पैसे चुकाने की पसंदीदा सेवा की जानकारी"</string>
@@ -683,10 +741,12 @@
     <string name="permdesc_scene_understanding_coarse" msgid="847344305502345475">"इससे ऐप्लिकेशन को आपके आस-पास की चीज़ें स्कैन करने की अनुमति मिलती है."</string>
     <string name="permlab_scene_understanding_fine" msgid="2899904960307462936">"आस-पास की चीज़ों को सटीक तरीके से स्कैन करने की अनुमति दें"</string>
     <string name="permdesc_scene_understanding_fine" msgid="4848943859506977588">"इससे ऐप्लिकेशन को आपके आस-पास की चीज़ें सटीक तरीके से स्कैन करने की अनुमति मिलती है."</string>
-    <string name="permlab_xr_tracking_in_background" msgid="8659516810430027774">"बैकग्राउंड में एक्सआर डेटा ट्रैक करने की अनुमति दें"</string>
+    <string name="permlab_xr_tracking_in_background" msgid="1714941204255185460">"एक्सआर ट्रैकिंग को बैकग्राउंड में ऐक्सेस करना"</string>
     <string name="permdesc_xr_tracking_in_background" msgid="3151744132692357005">"इससे ऐप्लिकेशन को बैकग्राउंड में एक्सआर डेटा ऐक्सेस करने की अनुमति मिलती है."</string>
     <string name="permlab_capture_keyboard" msgid="4076894823382693032">"बटन कैप्चर करें"</string>
     <string name="permdesc_capture_keyboard" msgid="4192269470684407219">"इससे ऐप्लिकेशन को सिस्टम के शॉर्टकट और कार्रवाइयों को प्रोसेस करने से पहले बटन कैप्चर करने की अनुमति मिलती है."</string>
+    <string name="permlab_readHomeTimeZone" msgid="3237629359936018181">"आपकी मौजूदा जगह के टाइम ज़ोन को ऐक्सेस करने की अनुमति दें"</string>
+    <string name="permdesc_readHomeTimeZone" msgid="1617639728302246672">"इससे ऐप्लिकेशन को आपकी मौजूदा जगह के टाइम ज़ोन को ऐक्सेस करने की अनुमति मिलती है."</string>
     <string name="biometric_app_setting_name" msgid="3339209978734534457">"बायोमेट्रिक्स इस्तेमाल करें"</string>
     <string name="biometric_or_screen_lock_app_setting_name" msgid="5348462421758257752">"बायोमेट्रिक्स या स्क्रीन लॉक का क्रेडेंशियल इस्तेमाल करें"</string>
     <string name="biometric_dialog_default_title" msgid="55026799173208210">"अपनी पहचान की पुष्टि करें"</string>
@@ -746,33 +806,48 @@
     <string name="fingerprint_icon_content_description" msgid="4741068463175388817">"फ़िंगरप्रिंट आइकॉन"</string>
     <string name="device_unlock_notification_name" msgid="2632928999862915709">"डिवाइस अनलॉक करने की सुविधा"</string>
     <string name="alternative_unlock_setup_notification_title" msgid="6241508547901933544">"अनलॉक करने का दूसरा तरीका आज़माएं"</string>
-    <string name="alternative_face_setup_notification_content" msgid="3384959224091897331">"फ़िंगरप्रिंट की पहचान न होने पर, फ़ेस अनलॉक का इस्तेमाल करें. जैसे, जब आपकी उंगलियां गीली हों"</string>
+    <string name="alternative_face_setup_notification_content" product="default" msgid="3384959224091897331">"फ़िंगरप्रिंट की पहचान न होने पर, फ़ेस अनलॉक का इस्तेमाल करें. जैसे, जब आपकी उंगलियां गीली हों"</string>
+    <string name="alternative_face_setup_notification_content" product="desktop" msgid="8589631194028810041">"जब उंगलियां गीली होने जैसी किसी वजह से आपके फ़िंगरप्रिंट की पहचान न हो पाए, तब चेहरे से अनलॉक करने की सुविधा का इस्तेमाल करके डिवाइस अनलॉक करें"</string>
     <string name="alternative_fp_setup_notification_content" msgid="7454096947415721639">"चेहरे की पहचान न होने पर, फ़िंगरप्रिंट अनलॉक का इस्तेमाल करें. जैसे, जब रोशनी कम हो"</string>
-    <string name="face_recalibrate_notification_name" msgid="7311163114750748686">"फ़ेस अनलॉक"</string>
-    <string name="face_recalibrate_notification_title" msgid="2524791952735579082">"फ़ेस अनलॉक से जुड़ी समस्या"</string>
+    <string name="face_recalibrate_notification_name" product="default" msgid="7311163114750748686">"फ़ेस अनलॉक"</string>
+    <string name="face_recalibrate_notification_name" product="desktop" msgid="6343244778393495390">"चेहरे से अनलॉक करने की सुविधा"</string>
+    <string name="face_recalibrate_notification_title" product="default" msgid="2524791952735579082">"फ़ेस अनलॉक से जुड़ी समस्या"</string>
+    <string name="face_recalibrate_notification_title" product="desktop" msgid="7502893130398903561">"चेहरे से अनलॉक करने में समस्या आ रही है"</string>
     <string name="face_recalibrate_notification_content" msgid="3064513770251355594">"अपने चेहरे का मॉडल मिटाने के लिए टैप करें. इसके बाद, अपना चेहरा फिर से रजिस्टर करें"</string>
-    <string name="face_sensor_privacy_enabled" msgid="7407126963510598508">"फ़ेस अनलॉक की सुविधा का इस्तेमाल करने के लिए, सेटिंग और निजता में जाकर, "<b>"कैमरे का ऐक्सेस"</b>" चालू करें"</string>
+    <string name="face_sensor_privacy_enabled" product="default" msgid="7407126963510598508">"फ़ेस अनलॉक की सुविधा का इस्तेमाल करने के लिए, सेटिंग और निजता में जाकर, "<b>"कैमरे का ऐक्सेस"</b>" चालू करें"</string>
+    <string name="face_sensor_privacy_enabled" product="desktop" msgid="7690221855638766930">"चेहरे से अनलॉक करने के लिए, पहले सेटिंग और फिर \'निजता\' में जाकर "<b>"कैमरे का ऐक्सेस"</b>" चालू करें"</string>
     <string name="fingerprint_recalibrate_notification_name" msgid="1414578431898579354">"फ़िंगरप्रिंट अनलॉक"</string>
     <string name="fingerprint_recalibrate_notification_title" msgid="2406561052064558497">"फ़िंगरप्रिंट सेंसर इस्तेमाल नहीं किया जा सकता"</string>
     <string name="fingerprint_recalibrate_notification_content" msgid="8519935717822194943">"फ़िंगरप्रिंट सेंसर को रिपेयर करने की सेवा देने वाली कंपनी से संपर्क करें."</string>
     <string name="face_acquired_insufficient" msgid="6889245852748492218">"चेहरे का माॅडल नहीं बन सका. फिर से कोशिश करें."</string>
     <string name="face_acquired_too_bright" msgid="8070756048978079164">"बहुत रोशनी है. हल्की रोशनी आज़माएं."</string>
     <string name="face_acquired_too_dark" msgid="8539853432479385326">"ज़रूरत के मुताबिक रोशनी नहीं है"</string>
-    <string name="face_acquired_too_close" msgid="4453646176196302462">"फ़ोन को दूर ले जाएं"</string>
-    <string name="face_acquired_too_far" msgid="2922278214231064859">"फ़ोन को नज़दीक लाएं"</string>
-    <string name="face_acquired_too_high" msgid="8278815780046368576">"फ़ोन को थोड़ा और ऊपर ले जाएं"</string>
-    <string name="face_acquired_too_low" msgid="4075391872960840081">"फ़ोन को थोड़ा नीचे ले जाएं"</string>
-    <string name="face_acquired_too_right" msgid="6245286514593540859">"फ़ोन को अपनी बाईं ओर ले जाएं"</string>
-    <string name="face_acquired_too_left" msgid="9201762240918405486">"फ़ोन को अपनी दाईं ओर ले जाएं"</string>
-    <string name="face_acquired_poor_gaze" msgid="4427153558773628020">"कृपया अपने डिवाइस की तरफ़ सीधे देखें."</string>
-    <string name="face_acquired_not_detected" msgid="1057966913397548150">"आपका चेहरा नहीं दिख रहा है. फ़ोन को अपनी आंखों की सीध में रखें."</string>
-    <string name="face_acquired_too_much_motion" msgid="8199691445085189528">"डिवाइस बहुत ज़्यादा हिल रहा है. फ़ोन को बिना हिलाएं पकड़ें."</string>
+    <string name="face_acquired_too_close" product="default" msgid="4453646176196302462">"फ़ोन को दूर ले जाएं"</string>
+    <string name="face_acquired_too_close" product="desktop" msgid="7189579448504853047">"डिवाइस को थोड़ा दूर करें"</string>
+    <string name="face_acquired_too_far" product="default" msgid="2922278214231064859">"फ़ोन को नज़दीक लाएं"</string>
+    <string name="face_acquired_too_far" product="desktop" msgid="6590730829823321223">"डिवाइस को थोड़ा पास लाएं"</string>
+    <string name="face_acquired_too_high" product="default" msgid="8278815780046368576">"फ़ोन को थोड़ा और ऊपर ले जाएं"</string>
+    <string name="face_acquired_too_high" product="desktop" msgid="7189212263592102228">"चेहरे को थोड़ा नीचे करें"</string>
+    <string name="face_acquired_too_low" product="default" msgid="4075391872960840081">"फ़ोन को थोड़ा नीचे ले जाएं"</string>
+    <string name="face_acquired_too_low" product="desktop" msgid="1607383169899152946">"चेहरे को थोड़ा ऊपर करें"</string>
+    <string name="face_acquired_too_right" product="default" msgid="6245286514593540859">"फ़ोन को अपनी बाईं ओर ले जाएं"</string>
+    <string name="face_acquired_too_right" product="desktop" msgid="4058756237538843740">"डिवाइस को अपनी बाईं ओर ले जाएं"</string>
+    <string name="face_acquired_too_left" product="default" msgid="9201762240918405486">"फ़ोन को अपनी दाईं ओर ले जाएं"</string>
+    <string name="face_acquired_too_left" product="desktop" msgid="5804819007366973778">"डिवाइस को अपनी दाईं ओर ले जाएं"</string>
+    <string name="face_acquired_poor_gaze" msgid="6746437451436776485">"कैमरे की तरफ़ सीधे देखें"</string>
+    <string name="face_acquired_not_detected" product="default" msgid="1057966913397548150">"आपका चेहरा नहीं दिख रहा है. फ़ोन को अपनी आंखों की सीध में रखें."</string>
+    <string name="face_acquired_not_detected" product="desktop" msgid="1047701586390904260">"आपका चेहरा नहीं दिख रहा है. अपने डिवाइस को आंखों के ठीक सामने रखें."</string>
+    <string name="face_acquired_too_much_motion" product="default" msgid="8199691445085189528">"डिवाइस बहुत ज़्यादा हिल रहा है. फ़ोन को बिना हिलाएं पकड़ें."</string>
+    <string name="face_acquired_too_much_motion" product="desktop" msgid="7135563968992659161">"डिवाइस ज़्यादा हिल रहा है. डिवाइस को स्थिर रखें."</string>
     <string name="face_acquired_recalibrate" msgid="8724013080976469746">"कृपया फिर से अपने चेहरे की पहचान कराएं."</string>
     <string name="face_acquired_too_different" msgid="4505278456634706967">"चेहरा नहीं पहचाना गया. फिर से कोशिश करें."</string>
     <string name="face_acquired_too_similar" msgid="8882920552674125694">"अपने सिर की पोज़िशन को थोड़ा बदलें"</string>
-    <string name="face_acquired_pan_too_extreme" msgid="5417928604710621088">"अपने फ़ोन की तरफ़ बिलकुल सीधा देखें"</string>
-    <string name="face_acquired_tilt_too_extreme" msgid="5715715666540716620">"अपने फ़ोन की तरफ़ बिलकुल सीधा देखें"</string>
-    <string name="face_acquired_roll_too_extreme" msgid="8261939882838881194">"अपने फ़ोन की तरफ़ बिलकुल सीधा देखें"</string>
+    <string name="face_acquired_pan_too_extreme" product="default" msgid="5417928604710621088">"अपने फ़ोन की तरफ़ बिलकुल सीधा देखें"</string>
+    <string name="face_acquired_pan_too_extreme" product="desktop" msgid="821456302944137576">"अपने डिवाइस की तरफ़ सीधे देखें"</string>
+    <string name="face_acquired_tilt_too_extreme" product="default" msgid="5715715666540716620">"अपने फ़ोन की तरफ़ बिलकुल सीधा देखें"</string>
+    <string name="face_acquired_tilt_too_extreme" product="desktop" msgid="1119243364774233108">"अपने डिवाइस की तरफ़ सीधे देखें"</string>
+    <string name="face_acquired_roll_too_extreme" product="default" msgid="8261939882838881194">"अपने फ़ोन की तरफ़ बिलकुल सीधा देखें"</string>
+    <string name="face_acquired_roll_too_extreme" product="desktop" msgid="3665467581072397682">"अपने डिवाइस की तरफ़ सीधे देखें"</string>
     <string name="face_acquired_obscured" msgid="4917643294953326639">"आपके चेहरे को छिपाने वाली सभी चीज़ों को हटाएं."</string>
     <string name="face_acquired_sensor_dirty" msgid="8968391891086721678">"अपनी स्क्रीन के सबसे ऊपरी हिस्से को साफ़ करें, जिसमें काले रंग वाला बार भी शामिल है"</string>
     <!-- no translation found for face_acquired_dark_glasses_detected (5643703296620631986) -->
@@ -785,19 +860,25 @@
   <string-array name="face_acquired_vendor">
   </string-array>
     <string name="face_error_hw_not_available" msgid="5085202213036026288">"चेहरा नहीं पहचान पा रहे. हार्डवेयर उपलब्ध नहीं है."</string>
-    <string name="face_error_timeout" msgid="2598544068593889762">"फ़ेस अनलॉक की सुविधा फिर से आज़माएं"</string>
+    <string name="face_error_timeout" product="default" msgid="2598544068593889762">"फ़ेस अनलॉक की सुविधा फिर से आज़माएं"</string>
+    <string name="face_error_timeout" product="desktop" msgid="8136501408214657840">"चेहरे से अनलॉक करने की फिर से कोशिश करें"</string>
     <string name="face_error_no_space" msgid="5649264057026021723">"चेहरे का नया डेटा सेव नहीं हो सकता. कोई पुराना डेटा मिटाएं."</string>
     <string name="face_error_canceled" msgid="2164434737103802131">"चेहरा पहचानने की कार्रवाई रद्द की गई."</string>
-    <string name="face_error_user_canceled" msgid="5766472033202928373">"उपयोगकर्ता ने फ़ेस अनलॉक को रद्द किया"</string>
+    <string name="face_error_user_canceled" product="default" msgid="5766472033202928373">"उपयोगकर्ता ने फ़ेस अनलॉक को रद्द किया"</string>
+    <string name="face_error_user_canceled" product="desktop" msgid="8903551031462609651">"चेहरे से अनलॉक करने की प्रोसेस को उपयोगकर्ता ने रद्द कर दिया है"</string>
     <string name="face_error_lockout" msgid="7864408714994529437">"कई बार कोशिश की गई. बाद में कोशिश करें."</string>
-    <string name="face_error_lockout_permanent" msgid="8533257333130473422">"कई बार कोशिश की गई. फ़ेस अनलॉक की सुविधा उपलब्ध नहीं है."</string>
+    <string name="face_error_lockout_permanent" product="default" msgid="8533257333130473422">"कई बार कोशिश की गई. फ़ेस अनलॉक की सुविधा उपलब्ध नहीं है."</string>
+    <string name="face_error_lockout_permanent" product="desktop" msgid="1885291877517229762">"कई बार कोशिश की जा चुकी है. चेहरे से अनलॉक करने की सुविधा उपलब्ध नहीं है."</string>
     <string name="face_error_lockout_screen_lock" msgid="5062609811636860928">"कई बार कोशिश की जा चुकी है. इसके बजाय, स्क्रीन लॉक का इस्तेमाल करें."</string>
     <string name="face_error_unable_to_process" msgid="5723292697366130070">"चेहरा नहीं पहचान पा रहे. फिर से कोशिश करें."</string>
-    <string name="face_error_not_enrolled" msgid="1134739108536328412">"आपने फ़ेस अनलॉक सेट अप नहीं किया है"</string>
-    <string name="face_error_hw_not_present" msgid="7940978724978763011">"फ़ेस अनलॉक की सुविधा इस डिवाइस पर उपलब्ध नहीं है"</string>
+    <string name="face_error_not_enrolled" product="default" msgid="1134739108536328412">"आपने फ़ेस अनलॉक सेट अप नहीं किया है"</string>
+    <string name="face_error_not_enrolled" product="desktop" msgid="7350396330456504527">"चेहरे से अनलॉक करने की सुविधा अब तक सेट अप नहीं की गई है"</string>
+    <string name="face_error_hw_not_present" product="default" msgid="7940978724978763011">"फ़ेस अनलॉक की सुविधा इस डिवाइस पर उपलब्ध नहीं है"</string>
+    <string name="face_error_hw_not_present" product="desktop" msgid="4947323392112708365">"इस डिवाइस पर, चेहरे से अनलॉक करने की सुविधा उपलब्ध नहीं है"</string>
     <string name="face_error_security_update_required" msgid="5076017208528750161">"सेंसर कुछ समय के लिए बंद कर दिया गया है."</string>
     <string name="face_name_template" msgid="3877037340223318119">"चेहरा <xliff:g id="FACEID">%d</xliff:g>"</string>
-    <string name="face_app_setting_name" msgid="5854024256907828015">"फ़ेस अनलॉक का इस्तेमाल करें"</string>
+    <string name="face_app_setting_name" product="default" msgid="5854024256907828015">"फ़ेस अनलॉक का इस्तेमाल करें"</string>
+    <string name="face_app_setting_name" product="desktop" msgid="8226850671242901114">"चेहरे से अनलॉक करने की सुविधा"</string>
     <string name="face_or_screen_lock_app_setting_name" msgid="1603149075605709106">"\'फ़ेस अनलॉक\' या स्क्रीन लॉक का क्रेडेंशियल इस्तेमाल करें"</string>
     <string name="face_dialog_default_subtitle" msgid="6620492813371195429">"जारी रखने के लिए, अपने चेहरे की मदद से पुष्टि करें"</string>
     <string name="face_or_screen_lock_dialog_default_subtitle" msgid="5006381531158341844">"जारी रखने के लिए, अपना चेहरा दिखाकर या स्क्रीन लॉक क्रेडेंशियल डालकर पुष्टि करें"</string>
@@ -819,6 +900,8 @@
     <string name="permdesc_readMediaVideo" msgid="3846400073770403528">"अपने डिवाइस के शेयर किए गए स्टोरेज से, ऐप्लिकेशन को वीडियो फ़ाइलें पढ़ने की अनुमति दें."</string>
     <string name="permlab_readMediaImages" msgid="4057590631020986789">"डिवाइस के शेयर किए गए स्टोरेज से, इमेज फ़ाइलें देखने की अनुमति"</string>
     <string name="permdesc_readMediaImages" msgid="5836219373138469259">"अपने डिवाइस के शेयर किए गए स्टोरेज से, ऐप्लिकेशन को इमेज फ़ाइलें देखने की अनुमति दें."</string>
+    <string name="permlab_readMediaDocuments" msgid="5716810755602938263">"शेयर किए गए स्टोरेज से दस्तावेज़ वाली फ़ाइलें पढ़ने की अनुमति"</string>
+    <string name="permdesc_readMediaDocuments" msgid="5665930210237304120">"इससे ऐप्लिकेशन, शेयर किए गए स्टोरेज से दस्तावेज़ वाली फ़ाइलें देख पाता है."</string>
     <string name="permlab_readVisualUserSelect" msgid="5516204215354667586">"डिवाइस के शेयर किए गए स्टोरेज से चुनी गई इमेज और वीडियो फ़ाइलों को देखने की अनुमति दें"</string>
     <string name="permdesc_readVisualUserSelect" msgid="8027174717714968217">"इससे ऐप्लिकेशन को, डिवाइस के शेयर किए गए स्टोरेज से चुनी गई इमेज और वीडियो फ़ाइलों को देखने की अनुमति मिलती है."</string>
     <string name="permlab_sdcardWrite" msgid="4863021819671416668">"आपकी शेयर की गई मेमोरी की सामग्री में बदलाव करना या उसे मिटाना"</string>
@@ -1052,8 +1135,12 @@
     <string name="lockscreen_pattern_correct" msgid="8050630103651508582">"सही!"</string>
     <string name="lockscreen_pattern_wrong" msgid="2940138714468358458">"फिर से कोशिश करें"</string>
     <string name="lockscreen_password_wrong" msgid="8605355913868947490">"फिर से कोशिश करें"</string>
+    <string name="lockscreen_click_to_unlock_hint" msgid="5512503138583163339">"अनलॉक करने के लिए क्लिक या स्वाइप करें"</string>
+    <string name="lockscreen_enter_to_unlock_hint" msgid="4248057180339112937">"अनलॉक करने के लिए Enter दबाएं"</string>
+    <string name="lockscreen_key_to_unlock_hint" msgid="9042402393653798264">"डिवाइस अनलॉक करने के लिए कोई भी बटन दबाएं"</string>
     <string name="lockscreen_storage_locked" msgid="634993789186443380">"सभी सुविधाओं और डेटा के लिए अनलॉक करें"</string>
-    <string name="faceunlock_multiple_failures" msgid="681991538434031708">"मालिक का चेहरा पहचानकर अनलॉक करने की तय सीमा खत्म हो गई"</string>
+    <string name="faceunlock_multiple_failures" product="default" msgid="681991538434031708">"मालिक का चेहरा पहचानकर अनलॉक करने की तय सीमा खत्म हो गई"</string>
+    <string name="faceunlock_multiple_failures" product="desktop" msgid="5388142244463490793">"चेहरे से अनलॉक करने की और कोशिशें नहीं की जा सकतीं"</string>
     <string name="lockscreen_missing_sim_message_short" msgid="1229301273156907613">"कोई सिम नहीं है"</string>
     <string name="lockscreen_missing_sim_message" product="tablet" msgid="3986843848305639161">"टैबलेट में कोई सिम नहीं है."</string>
     <string name="lockscreen_missing_sim_message" product="tv" msgid="3903140876952198273">"आपके Android TV डिवाइस में कोई सिम नहीं है."</string>
@@ -1107,6 +1194,7 @@
     <string name="lockscreen_access_pattern_cell_added_verbose" msgid="2931364927622563465">"सेल <xliff:g id="CELL_INDEX">%1$s</xliff:g> जोड़ा गया"</string>
     <string name="lockscreen_access_pattern_detected" msgid="3931150554035194012">"आकार पूरा किया गया"</string>
     <string name="lockscreen_access_pattern_area" msgid="1288780416685002841">"प्रतिमान क्षेत्र."</string>
+    <string name="lockscreen_access_pattern_cell_verbose" msgid="6670905066468035137">"सेल <xliff:g id="CELL_INDEX">%1$s</xliff:g>"</string>
     <string name="keyguard_accessibility_widget_changed" msgid="7298011259508200234">"%1$s. %3$d विजेट में से %2$d."</string>
     <string name="keyguard_accessibility_add_widget" msgid="8245795023551343672">"विजेट जोड़ें"</string>
     <string name="keyguard_accessibility_widget_empty_slot" msgid="544239307077644480">"खाली"</string>
@@ -1123,7 +1211,8 @@
     <string name="keyguard_accessibility_expand_lock_area" msgid="4215280881346033434">"अनलॉक क्षेत्र का विस्तार करें."</string>
     <string name="keyguard_accessibility_slide_unlock" msgid="2968195219692413046">"स्लाइड अनलॉक."</string>
     <string name="keyguard_accessibility_pattern_unlock" msgid="8669128146589233293">"आकार अनलॉक."</string>
-    <string name="keyguard_accessibility_face_unlock" msgid="4533832120787386728">"फ़ेस अनलॉक."</string>
+    <string name="keyguard_accessibility_face_unlock" product="default" msgid="4533832120787386728">"फ़ेस अनलॉक."</string>
+    <string name="keyguard_accessibility_face_unlock" product="desktop" msgid="6739732585954513653">"चेहरे से अनलॉक करने की सुविधा."</string>
     <string name="keyguard_accessibility_pin_unlock" msgid="4020864007967340068">"पिन अनलॉक."</string>
     <string name="keyguard_accessibility_sim_pin_unlock" msgid="4895939120871890557">"पिन के ज़रिए सिम अनलॉक करें."</string>
     <string name="keyguard_accessibility_sim_puk_unlock" msgid="3459003464041899101">"पीयूके के ज़रिए सिम अनलॉक करें."</string>
@@ -1248,7 +1337,6 @@
     <string name="input_method_nav_back_button_desc" msgid="3655838793765691787">"वापस जाएं"</string>
     <string name="input_method_ime_switch_button_desc" msgid="2736542240252198501">"इनपुट का तरीका बदलें"</string>
     <string name="input_method_ime_switch_long_click_action_desc" msgid="3161942124116646998">"\'इनपुट का तरीका\' पिकर को खोलें"</string>
-    <string name="input_method_switcher_settings_button" msgid="5609835654697108485">"सेटिंग"</string>
     <string name="low_internal_storage_view_title" msgid="9024241779284783414">"मेमोरी में जगह नहीं बची है"</string>
     <string name="low_internal_storage_view_text" msgid="8172166728369697835">"हो सकता है कुछ सिस्टम फ़ंक्शन काम नहीं करें"</string>
     <string name="low_internal_storage_view_text_no_boot" msgid="7368968163411251788">"सिस्टम के लिए ज़रूरी मेमोरी नहीं है. पक्का करें कि आपके पास 250एमबी की खाली जगह है और फिर से शुरू करें."</string>
@@ -1273,6 +1361,7 @@
     <string name="whichApplicationLabel" msgid="7852182961472531728">"कार्रवाई पूरी करें"</string>
     <string name="whichViewApplication" msgid="5733194231473132945">"इसमें खोलें"</string>
     <string name="whichViewApplicationNamed" msgid="415164730629690105">"%1$s में खोलें"</string>
+    <string name="open_app_name" msgid="6114096770130122912">"<xliff:g id="APP_NAME">%1$s</xliff:g> खोलें"</string>
     <string name="whichViewApplicationLabel" msgid="7367556735684742409">"खोलें"</string>
     <string name="whichOpenHostLinksWith" msgid="7645631470199397485">"इसे इस्तेमाल करके <xliff:g id="HOST">%1$s</xliff:g> लिंक खोलें"</string>
     <string name="whichOpenLinksWith" msgid="1120936181362907258">"इसे इस्तेमाल करके लिंक खोलें"</string>
@@ -1439,6 +1528,9 @@
     <string name="carrier_app_notification_text" msgid="6567057546341958637">"इसे सेट करने के लिए टैप करें"</string>
     <string name="time_zone_change_notification_title" msgid="5232503069219193218">"आपका टाइम ज़ोन बदल गया है"</string>
     <string name="time_zone_change_notification_body" msgid="6135793674904665585">"अब आप <xliff:g id="TIME_ZONE_DISPLAY_NAME">%1$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET">%2$s</xliff:g>) में हैं"</string>
+    <string name="time_zone_offset_change_notification_title" msgid="8232305835199459588">"घड़ी के समय में बदलाव"</string>
+    <string name="time_zone_offset_change_notification_body_forward" msgid="1299493962341887576">"घड़ियों का समय <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> आगे बढ़ाया गया. अब आप <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) में हैं."</string>
+    <string name="time_zone_offset_change_notification_body_backward" msgid="6643532078142642118">"घड़ियों का समय <xliff:g id="TIME_ZONE_OFFSET_DURATION">%1$s</xliff:g> पीछे किया गया. अब आप <xliff:g id="TIME_ZONE_DISPLAY_NAME">%2$s</xliff:g> (<xliff:g id="TIME_ZONE_OFFSET_0">%3$s</xliff:g>) में हैं."</string>
     <string name="time_picker_dialog_title" msgid="9053376764985220821">"समय सेट करें"</string>
     <string name="date_picker_dialog_title" msgid="5030520449243071926">"तारीख सेट करें"</string>
     <string name="date_time_set" msgid="4603445265164486816">"सेट करें"</string>
@@ -1460,8 +1552,8 @@
     <string name="usb_power_notification_message" msgid="7284765627437897702">"जोड़ा गया डिवाइस चार्ज हो रहा है. ज़्यादा विकल्पों के लिए टैप करें."</string>
     <string name="usb_unsupported_audio_accessory_title" msgid="2335775548086533065">"एनालॉग ऑडियो एक्सेसरी का पता चला"</string>
     <string name="usb_unsupported_audio_accessory_message" msgid="1300168007129796621">"अटैच किया गया डिवाइस इस फ़ोन से संगत नहीं है. ज़्यादा जानने के लिए टैप करें."</string>
-    <string name="adb_active_notification_title" msgid="408390247354560331">"यूएसबी डीबग करने के लिए adb कनेक्ट किया गया"</string>
-    <string name="adb_active_notification_message" msgid="5617264033476778211">"यूएसबी डीबग करने की सुविधा बंद करने के लिए टैप करें"</string>
+    <string name="adb_active_notification_title" msgid="408390247354560331">"यूएसबी के ज़रिए डीबग करने के लिए, एडीबी को फ़ोन से कनेक्ट किया गया"</string>
+    <string name="adb_active_notification_message" msgid="5617264033476778211">"यूएसबी के ज़रिए डीबग करने की सुविधा बंद करने के लिए, टैप करें"</string>
     <string name="adb_active_notification_message" product="tv" msgid="6624498401272780855">"USB डीबग करना अक्षम करने के लिए चुनें."</string>
     <string name="adbwifi_active_notification_title" msgid="6147343659168302473">"वॉयरलेस डीबगिंग कनेक्ट है"</string>
     <string name="adbwifi_active_notification_message" msgid="930987922852867972">"वॉयरलेस डीबगिंग की सुविधा बंद करने के लिए टैप करें"</string>
@@ -1478,14 +1570,20 @@
     <string name="usb_contaminant_detected_message" msgid="7346100585390795743">"यूएसबी पोर्ट अपने आप बंद हो गया है. ज़्यादा जानने के लिए टैप करें."</string>
     <string name="usb_contaminant_not_detected_title" msgid="2651167729563264053">"यूएसबी पोर्ट का इस्तेमाल करना सुरक्षित है"</string>
     <string name="usb_contaminant_not_detected_message" msgid="892863190942660462">"फ़ोन अब तरल चीज़ों या कचरे की पहचान नहीं करता."</string>
+    <string name="usb_authorization_notify_on_screenlock_title" msgid="4219670768084927681">"नया यूएसबी डिवाइस कनेक्ट किया गया"</string>
+    <string name="usb_authorization_notify_on_screenlock_message" msgid="3391658768099414499">"इस यूएसबी डिवाइस को अनुमति देने और इसका इस्तेमाल शुरू करने के लिए साइन इन करें."</string>
+    <string name="usb_authorization_notify_on_screenlock_message_multiple" msgid="1722575755931059980">"इन यूएसबी डिवाइसों को अनुमति देने और इनका इस्तेमाल शुरू करने के लिए साइन इन करें."</string>
+    <string name="usb_authorization_notify_finish_logging_in_title" msgid="3417036506115006412">"नया यूएसबी डिवाइस कनेक्ट किया गया"</string>
+    <string name="usb_authorization_notify_finish_logging_in_message" msgid="7996802340128367690">"इस यूएसबी डिवाइस को अनुमति देने के लिए, <xliff:g id="NUM_SECONDS">%1$d</xliff:g> सेकंड के अंदर साइन इन करें. ऐसा न करने पर, आपको इसे डिसकनेक्ट करके फिर से कनेक्ट करना होगा."</string>
+    <string name="usb_authorization_notify_finish_logging_in_title_multiple" msgid="3184839817149193434">"नए यूएसबी डिवाइस कनेक्ट किए गए"</string>
+    <string name="usb_authorization_notify_finish_logging_in_message_multiple" msgid="6745916608298736853">"इन यूएसबी डिवाइसों को अनुमति देने के लिए, <xliff:g id="NUM_SECONDS">%1$d</xliff:g> सेकंड के अंदर साइन इन करें. ऐसा न करने पर, आपको इन्हें डिसकनेक्ट करके फिर से कनेक्ट करना होगा."</string>
+    <string name="notification_channel_usb_authorization" msgid="7567851967410736399">"यूएसबी डिवाइस के लिए अनुमति"</string>
     <string name="taking_remote_bugreport_notification_title" msgid="1582531382166919850">"गड़बड़ी की रिपोर्ट ली जा रही है…"</string>
     <string name="share_remote_bugreport_notification_title" msgid="6708897723753334999">"गड़बड़ी की रिपोर्ट शेयर करें?"</string>
     <string name="sharing_remote_bugreport_notification_title" msgid="3077385149217638550">"गड़बड़ी की रिपोर्ट शेयर की जा रही है…"</string>
     <string name="share_remote_bugreport_notification_message_finished" msgid="7325635795739260135">"आपके एडमिन ने इस डिवाइस की समस्या को हल करने में सहायता के लिए एक गड़बड़ी की रिपोर्ट का अनुरोध किया है. ऐप्लिकेशन और डेटा शेयर किए जा सकते हैं."</string>
     <string name="share_remote_bugreport_action" msgid="7630880678785123682">"शेयर करें"</string>
     <string name="decline_remote_bugreport_action" msgid="4040894777519784346">"अस्वीकार करें"</string>
-    <string name="select_input_method" msgid="3971267998568587025">"इनपुट का तरीका चुनें"</string>
-    <string name="input_method_language_settings" msgid="8069089418056819437">"भाषा की सेटिंग"</string>
     <string name="select_keyboard_layout_notification_title" msgid="5823199895322205589">"<xliff:g id="DEVICE_NAME">%s</xliff:g> को कॉन्फ़िगर करें"</string>
     <string name="select_multiple_keyboards_layout_notification_title" msgid="6999491025126641938">"फ़िज़िकल कीबोर्ड को कॉन्फ़िगर करें"</string>
     <string name="select_keyboard_layout_notification_message" msgid="8835158247369158154">"भाषा और लेआउट चुनने के लिए टैप करें"</string>
@@ -1621,6 +1719,9 @@
     <string name="gpsNotifMessage" msgid="7346649122793758032">"<xliff:g id="NAME">%1$s</xliff:g> (<xliff:g id="SERVICE">%2$s</xliff:g>) द्वारा अनुरोधित"</string>
     <string name="gpsVerifYes" msgid="3719843080744112940">"हां"</string>
     <string name="gpsVerifNo" msgid="1671201856091564741">"नहीं"</string>
+    <string name="emergency_location_notification_title" msgid="917557758257778958">"आपातकालीन स्थिति में जगह की जानकारी शेयर की गई"</string>
+    <string name="emergency_location_notification_message" msgid="1877038822515882885">"आपातकालीन सेवाओं को आपकी जगह की जानकारी, मोबाइल और इंटरनेट सेवा देने वाली कंपनी से मिली"</string>
+    <string name="emergency_location_notification_learn_more" msgid="8718634939217070481">"ज़्यादा जानें"</string>
     <string name="sync_too_many_deletes" msgid="6999440774578705300">"हटाने की सीमा पार हो गई"</string>
     <string name="sync_too_many_deletes_desc" msgid="7409327940303504440">"<xliff:g id="TYPE_OF_SYNC">%2$s</xliff:g>, <xliff:g id="ACCOUNT_NAME">%3$s</xliff:g> खाते के <xliff:g id="NUMBER_OF_DELETED_ITEMS">%1$d</xliff:g> आइटम हटा दिए गए हैं. आप क्‍या करना चाहते हैं?"</string>
     <string name="sync_really_delete" msgid="5657871730315579051">"आइटम मिटाएं"</string>
@@ -1735,7 +1836,7 @@
     <string name="media_route_status_available" msgid="1477537663492007608">"मौजूद"</string>
     <string name="media_route_status_not_available" msgid="480912417977515261">"उपलब्‍ध नहीं"</string>
     <string name="media_route_status_in_use" msgid="6684112905244944724">"इस्तेमाल में है"</string>
-    <string name="display_manager_built_in_display_name" msgid="1015775198829722440">"अंतर्निहित स्क्रीन"</string>
+    <string name="display_manager_built_in_display_name" msgid="1015775198829722440">"बिल्ट-इन स्क्रीन"</string>
     <string name="display_manager_hdmi_display_name" msgid="1022758026251534975">"HDMI स्क्रीन"</string>
     <string name="display_manager_overlay_display_name" msgid="5306088205181005861">"ओवरले #<xliff:g id="ID">%1$d</xliff:g>"</string>
     <string name="display_manager_overlay_display_title" msgid="1480158037150469170">"<xliff:g id="NAME">%1$s</xliff:g>: <xliff:g id="WIDTH">%2$d</xliff:g>x<xliff:g id="HEIGHT">%3$d</xliff:g>, <xliff:g id="DPI">%4$d</xliff:g> dpi"</string>
@@ -1791,8 +1892,8 @@
     <string name="accessibility_shortcut_single_service_warning" msgid="6363127705112844257">"आवाज़ कम और ज़्यादा करने वाले दोनों बटन को कुछ सेकंड तक दबाकर रखने से <xliff:g id="SERVICE">%1$s</xliff:g> चालू हो जाती है, जो एक सुलभता सुविधा है. ऐसा करने से आपके डिवाइस के काम करने के तरीके में बदलाव हो सकता है.\n\nआप सेटिंग और सुलभता में जाकर इस शॉर्टकट को किसी दूसरी सुविधा के लिए बदल सकते हैं."</string>
     <string name="accessibility_shortcut_on" msgid="5463618449556111344">"चालू करें"</string>
     <string name="accessibility_shortcut_off" msgid="3651336255403648739">"चालू न करें"</string>
-    <string name="accessibility_shortcut_menu_item_status_on" msgid="6608392117189732543">"चालू है"</string>
-    <string name="accessibility_shortcut_menu_item_status_off" msgid="5531598275559472393">"बंद है"</string>
+    <string name="accessibility_shortcut_menu_item_status_on" msgid="6162756705754654002">"चालू है"</string>
+    <string name="accessibility_shortcut_menu_item_status_off" msgid="6274512913017713543">"बंद है"</string>
     <string name="accessibility_enable_service_title" msgid="3931558336268541484">"<xliff:g id="SERVICE">%1$s</xliff:g> को अपना डिवाइस पूरी तरह कंट्रोल करने की अनुमति देनी है?"</string>
     <string name="accessibility_service_warning_description" msgid="291674995220940133">"पूरी तरह कंट्रोल करने की अनुमति उन ऐप्लिकेशन के लिए ठीक है जो सुलभता से जुड़ी ज़रूरतों के लिए बने हैं, लेकिन ज़्यादातर ऐप्लिकेशन के लिए यह ठीक नहीं है."</string>
     <string name="accessibility_service_screen_control_title" msgid="190017412626919776">"स्क्रीन को देखें और कंट्रोल करें"</string>
@@ -1806,6 +1907,12 @@
     <string name="accessibility_select_shortcut_menu_title" msgid="6002726538854613272">"किसी सुविधा का इस्तेमाल करने के लिए, उस पर टैप करें:"</string>
     <string name="accessibility_edit_shortcut_menu_button_title" msgid="239446795930436325">"सुलभता बटन पर टैप करके, इस्तेमाल करने के लिए सुविधाएं चुनें"</string>
     <string name="accessibility_edit_shortcut_menu_volume_title" msgid="2245540598834891500">"वे सुविधाएं चुनें जिन्हें आवाज़ बटनों के शॉर्टकट के ज़रिए इस्तेमाल करना है"</string>
+    <string name="accessibility_shortcut_label_button" msgid="6473341300585254821">"सुलभता बटन"</string>
+    <string name="accessibility_shortcut_label_volume_keys" msgid="5642990791242136231">"आवाज़ बटन"</string>
+    <string name="accessibility_shortcut_label_gesture" msgid="7987298674836890931">"हाथ के जेस्चर"</string>
+    <string name="accessibility_shortcut_label_quick_settings" msgid="6851280333772213611">"क्विक सेटिंग"</string>
+    <string name="accessibility_shortcut_label_triple_tap" msgid="9058975959054454796">"तीन बार टैप करें"</string>
+    <string name="accessibility_shortcut_label_top_row_key" msgid="1488840908672437180">"सुलभता बटन"</string>
     <string name="accessibility_uncheck_legacy_item_warning" msgid="8047830891064817447">"<xliff:g id="SERVICE_NAME">%s</xliff:g> को बंद कर दिया गया है"</string>
     <string name="edit_accessibility_shortcut_menu_button" msgid="8885752738733772935">"शॉर्टकट में बदलाव करें"</string>
     <string name="done_accessibility_shortcut_menu_button" msgid="3668407723770815708">"हो गया"</string>
@@ -1817,7 +1924,10 @@
     <string name="reduce_bright_colors_feature_name" msgid="3222994553174604132">"स्क्रीन की रोशनी को सामान्य लेवल से और कम करने की सुविधा"</string>
     <string name="hearing_aids_feature_name" msgid="1125892105105852542">"कान की मशीन"</string>
     <string name="autoclick_feature_name" msgid="4056260617171267864">"अपने-आप क्लिक होने की सुविधा (जब कर्सर तय समय तक रुके)"</string>
+    <string name="bounce_keys_feature_name" msgid="3046311724915540868">"बाउंस बटन"</string>
     <string name="mouse_keys_feature_name" msgid="3362643216513384542">"कीबोर्ड पर माउस के लिए बटन"</string>
+    <string name="sticky_keys_feature_name" msgid="323974774323834008">"स्टिकी बटन"</string>
+    <string name="slow_keys_feature_name" msgid="6745468238017597743">"स्लो बटन"</string>
     <string name="hearing_device_status_disconnected" msgid="497547752953543832">"डिसकनेक्ट हो गया"</string>
     <string name="hearing_device_status_connected" msgid="2149385149669918764">"कनेक्ट हो गया"</string>
     <string name="hearing_device_status_active" msgid="4770378695482566032">"चालू है"</string>
@@ -1839,7 +1949,7 @@
     <string name="hearing_device_notification_switch_button" msgid="3619524619430941300">"स्विच करें"</string>
     <string name="hearing_device_notification_settings_button" msgid="6673651052880279178">"सेटिंग"</string>
     <string name="user_switching_message" msgid="1912993630661332336">"<xliff:g id="NAME">%1$s</xliff:g> पर स्विच किया जा रहा है…"</string>
-    <string name="user_logging_out_message" msgid="7216437629179710359">"<xliff:g id="NAME">%1$s</xliff:g> द्वारा प्रस्‍थान किया जा रहा है…"</string>
+    <string name="user_logging_out_message" msgid="2968888364742643174">"साइन आउट किया जा रहा है…"</string>
     <string name="owner_name" msgid="8713560351570795743">"मालिक"</string>
     <string name="guest_name" msgid="8502103277839834324">"मेहमान"</string>
     <string name="headless_system_user_name" msgid="1849150903255530049">"सिस्टम यूज़र"</string>
@@ -1977,6 +2087,7 @@
     <string name="managed_profile_label_badge_3" msgid="6882151970556391957">"तीसरा काम <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="clone_profile_label_badge" msgid="1871997694718793964">"<xliff:g id="LABEL">%1$s</xliff:g> का क्लोन"</string>
     <string name="private_profile_label_badge" msgid="1712086003787839183">"निजी <xliff:g id="LABEL">%1$s</xliff:g>"</string>
+    <string name="hsu_label_badge" msgid="1357272000281944932">"सिस्टम <xliff:g id="LABEL">%1$s</xliff:g>"</string>
     <string name="lock_to_app_unlock_pin" msgid="3890940811866290782">"अनपिन करने से पहले पिन के लिए पूछें"</string>
     <string name="lock_to_app_unlock_pattern" msgid="2694204070499712503">"अनपिन करने से पहले लॉक खोलने के पैटर्न के लिए पूछें"</string>
     <string name="lock_to_app_unlock_password" msgid="9126722403506560473">"अनपिन करने से पहले पासवर्ड के लिए पूछें"</string>
@@ -1984,9 +2095,9 @@
     <string name="package_updated_device_owner" msgid="7770195449213776218">"इसे आपके एडमिन ने अपडेट किया है.\nजिन अनुमतियों को मंज़ूरी मिली है उन्हें देखने के लिए, सेटिंग में जाएं"</string>
     <string name="package_deleted_device_owner" msgid="2292335928930293023">"आपके व्यवस्थापक ने हटा दिया है"</string>
     <string name="confirm_battery_saver" msgid="5247976246208245754">"ठीक है"</string>
-    <string name="battery_saver_description_with_learn_more" msgid="5444908404021316250">"बैटरी सेवर, गहरे रंग वाली थीम को चालू करता है. साथ ही, इस मोड में बैकग्राउंड की गतिविधि, कुछ विज़ुअल इफ़ेक्ट, और कुछ खास सुविधाएं कम या बंद हो जाती हैं. कुछ इंटरनेट कनेक्शन भी पूरी तरह काम नहीं करते."</string>
-    <string name="battery_saver_description" msgid="8518809702138617167">"बैटरी सेवर, गहरे रंग वाली थीम को चालू करता है. साथ ही, इस मोड में बैकग्राउंड की गतिविधि, कुछ विज़ुअल इफ़ेक्ट, और कुछ सुविधाएं सीमित या बंद हो जाती हैं. कुछ इंटरनेट कनेक्शन भी पूरी तरह काम नहीं करते."</string>
-    <string name="data_saver_description" msgid="4995164271550590517">"डेटा खर्च को कम करने के लिए, डेटा बचाने की सेटिंग बैकग्राउंड में चलने वाले कुछ ऐप्लिकेशन को डेटा भेजने या पाने से रोकती है. हालांकि, फ़िलहाल इस्तेमाल किया जा रहा ऐप्लिकेशन, डेटा को ऐक्सेस कर सकता है, लेकिन वह अक्सर ऐसा नहीं कर पाएगा. उदाहरण के लिए, ऐसा हो सकता है कि इमेज तब तक न दिखें, जब तक आप उन पर टैप न करें."</string>
+    <string name="battery_saver_description_with_learn_more" msgid="8969945879044849461">"बैटरी सेवर मोड, गहरे रंग वाली थीम चालू करता है और बैकग्राउंड में होने वाली गतिविधियों को कम या बंद कर देता है. इसके अलावा, यह कुछ विज़ुअल इफ़ेक्ट, इंटरनेट कनेक्शन, और चुनिंदा सुविधाओं के इस्तेमाल को भी कम या बंद कर देता है."</string>
+    <string name="battery_saver_description" msgid="2820475140307374570">"बैटरी सेवर मोड, गहरे रंग वाली थीम चालू करता है और बैकग्राउंड में होने वाली गतिविधियों को कम या बंद कर देता है. इसके अलावा, यह कुछ विज़ुअल इफ़ेक्ट, इंटरनेट कनेक्शन, और चुनिंदा सुविधाओं के इस्तेमाल को भी कम या बंद कर देता है."</string>
+    <string name="data_saver_description" msgid="4995164271550590517">"डेटा खर्च कम करने की यह सेटिंग, बैकग्राउंड में चलने वाले कुछ ऐप्लिकेशन को डेटा भेजने या पाने से रोकती है. हालांकि, यह सेटिंग चालू रहने के दौरान इस्तेमाल किया जा रहा ऐप्लिकेशन, डेटा को ऐक्सेस कर सकता है, लेकिन पहले जितनी बार नहीं. इसका मतलब, ऐसा हो सकता है कि इमेज तब तक न दिखे, जब तक आप उन पर टैप न करें."</string>
     <string name="data_saver_enable_title" msgid="7080620065745260137">"डेटा बचाने की सेटिंग चालू करनी है?"</string>
     <string name="data_saver_enable_button" msgid="4399405762586419726">"चालू करें"</string>
     <string name="zen_mode_duration_minutes_summary" msgid="4555514757230849789">"{count,plural, =1{एक मिनट के लिए ({formattedTime} तक)}one{# मिनट के लिए ({formattedTime} तक)}other{# मिनट के लिए ({formattedTime} तक)}}"</string>
@@ -2047,12 +2158,12 @@
     <string name="maximize_button_text" msgid="4258922519914732645">"बड़ा करें"</string>
     <string name="close_button_text" msgid="10603510034455258">"बंद करें"</string>
     <string name="notification_messaging_title_template" msgid="772857526770251989">"<xliff:g id="CONVERSATION_TITLE">%1$s</xliff:g>: <xliff:g id="SENDER_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for notification_metric_label_unit (309618413505128451) -->
-    <skip />
-    <!-- no translation found for notification_metric_label_unit_separator (5631839566551764472) -->
-    <skip />
-    <!-- no translation found for notification_metric_label_separator (8416027475779515033) -->
-    <skip />
+    <string name="notification_metric_label_unit" msgid="309618413505128451">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g> (<xliff:g id="METRIC_UNIT">%2$s</xliff:g>)"</string>
+    <string name="notification_metric_label_unit_separator" msgid="5631839566551764472">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g> (<xliff:g id="METRIC_UNIT">%2$s</xliff:g>):"</string>
+    <string name="notification_metric_label_separator" msgid="8416027475779515033">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g>:"</string>
+    <string name="notification_history_metric_subtext" msgid="7408216222655116821">"<xliff:g id="METRIC_LABEL">%1$s</xliff:g>: <xliff:g id="METRIC_VALUE">%2$s</xliff:g>"</string>
+    <string name="notification_metric_running_timer" msgid="1096459900744921213">"टाइमर चालू है"</string>
+    <string name="notification_metric_running_stopwatch" msgid="8039546029949295377">"स्टॉपवॉच चालू है"</string>
     <string name="call_notification_answer_action" msgid="5999246836247132937">"जवाब दें"</string>
     <string name="call_notification_answer_video_action" msgid="2086030940195382249">"वीडियो"</string>
     <string name="call_notification_decline_action" msgid="3700345945214000726">"अस्वीकार करें"</string>
@@ -2085,6 +2196,38 @@
     <string name="app_suspended_default_message" msgid="6451215678552004172">"फ़िलहाल <xliff:g id="APP_NAME_0">%1$s</xliff:g> उपलब्ध नहीं है. इसे <xliff:g id="APP_NAME_1">%2$s</xliff:g> के ज़रिए प्रबंधित किया जाता है."</string>
     <string name="app_suspended_more_details" msgid="211260942831587014">"ज़्यादा जानें"</string>
     <string name="app_suspended_unsuspend_message" msgid="1665438589450555459">"ऐप्लिकेशन पर लगी रोक हटाएं"</string>
+    <string name="app_lock_add_screen_lock_button_text" msgid="9209013414563206600">"स्क्रीन लॉक जोड़ें"</string>
+    <string name="app_lock_add_screen_lock_message" msgid="6107009360675769892">"स्क्रीन लॉक के तौर पर पिन, पैटर्न या पासवर्ड का इस्तेमाल किया जा सकता है. इसका इस्तेमाल, डिवाइस को अनलॉक करने और लॉक किए गए ऐप्लिकेशन को ऐक्सेस करने के लिए किया जाएगा."</string>
+    <string name="app_lock_add_screen_lock_title" msgid="6905612843620128689">"सबसे पहले एक स्क्रीन लॉक जोड़ें"</string>
+    <string name="enable_app_lock_success_toast_message" msgid="3339622779190529987">"<xliff:g id="APP_NAME">%1$s</xliff:g> के लिए ऐप्लिकेशन लॉक सेट अप कर दिया गया है"</string>
+    <string name="enable_app_lock_failure_toast_message" msgid="1055838896510445566">"<xliff:g id="APP_NAME">%1$s</xliff:g> के लिए ऐप्लिकेशन लॉक सेट अप नहीं किया जा सका"</string>
+    <string name="disable_app_lock_success_toast_message" msgid="360172251656799346">"ऐप्लिकेशन लॉक हटा दिया गया"</string>
+    <string name="enable_app_lock_biometric_prompt_subtitle" msgid="8215241065630017088">"<xliff:g id="APP_NAME">%1$s</xliff:g> के लिए ऐप्लिकेशन लॉक सेट अप कर दिया जाएगा"</string>
+    <string name="disable_app_lock_biometric_prompt_subtitle" msgid="3963064765974508170">"<xliff:g id="APP_NAME">%1$s</xliff:g> के लिए ऐप्लिकेशन लॉक हटा दिया जाएगा"</string>
+    <string name="locked_app_biometric_prompt_description" msgid="5892653396104581919">"इस ऐप्लिकेशन को ऐप्लिकेशन लॉक की मदद से सुरक्षित किया गया है"</string>
+    <string name="locked_app_external_display_message" msgid="5483884799685545338">"इस डिस्पले पर ऐप्लिकेशन ऐक्सेस करने के लिए, पहले अपने दूसरे डिवाइस पर अपनी पहचान की पुष्टि करें"</string>
+    <string name="app_lock_edu_dialog_enable_app_lock_title" msgid="283314042336592322">"क्या <xliff:g id="APP_NAME">%1$s</xliff:g> के लिए ऐप्लिकेशन लॉक सेट अप करना है?"</string>
+    <string name="app_lock_edu_dialog_description_template" msgid="8563718120753342530">"आपकी सुरक्षा के लिए, सिर्फ़ आपके पास इस ऐप्लिकेशन को ऐक्सेस करने का विकल्प होगा. इसके लिए, आपको %1$s या अपना %2$s इस्तेमाल करना होगा"</string>
+    <string name="app_lock_edu_dialog_description_template_no_biometrics" msgid="7122017109150633691">"आपकी सुरक्षा के लिए, सिर्फ़ आपके पास इस ऐप्लिकेशन को ऐक्सेस करने का विकल्प होगा. इसके लिए, आपको अपना %1$s इस्तेमाल करना होगा"</string>
+    <string name="app_lock_edu_dialog_info_header" msgid="5876120209204270990">"ऐप्लिकेशन लॉक सेट अप करने पर"</string>
+    <string name="app_lock_edu_dialog_info_notifications" msgid="1124438392204873305">"सूचना से जुड़ा कॉन्टेंट छिप जाएगा"</string>
+    <string name="app_lock_edu_dialog_info_widgets" msgid="8809009414650740872">"विजेट और शॉर्टकट हटा दिए जाएंगे"</string>
+    <string name="app_lock_edu_dialog_info_ai_disclaimer" msgid="5623615653703542050">"जिन एआई एजेंट और सेवाओं को आपने %1$s का डेटा ऐक्सेस करने की अनुमति दी है वे अब भी इसका डेटा ऐक्सेस कर पाएंगी"</string>
+    <string name="app_lock_edu_dialog_button_lock" msgid="3914687128135704801">"ऐप लॉक सेट अप करें"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_face" product="default" msgid="1348151645996748654">"फ़ेस अनलॉक"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_face" product="desktop" msgid="380233309639495358">"चेहरे से अनलॉक करना"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint" msgid="5206107469561561455">"फ़िंगरप्रिंट अनलॉक"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="default" msgid="6551410616110497401">"फ़िंगरप्रिंट अनलॉक और फ़ेस अनलॉक"</string>
+    <string name="app_lock_edu_dialog_biometric_description_has_fingerprint_and_face" product="desktop" msgid="4797005135507921547">"फ़िंगरप्रिंट अनलॉक, चेहरे से अनलॉक करना"</string>
+    <string name="app_lock_edu_dialog_lockscreen_password_name" msgid="6019284267033007445">"पासवर्ड"</string>
+    <string name="app_lock_edu_dialog_lockscreen_pattern_name" msgid="2370939002644936965">"पैटर्न"</string>
+    <string name="app_lock_edu_dialog_lockscreen_pin_name" msgid="6458607126966304795">"पिन"</string>
+    <string name="app_lock_permission_review_dialog_title_photos" msgid="6193222920123912729">"अन्य ऐप्लिकेशन अब भी फ़ोटो ऐक्सेस कर सकते हैं"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_photos" msgid="1854948251386976703">"वे ऐप जो फ़ोटो ऐक्सेस कर सकते हैं"</string>
+    <string name="app_lock_permission_review_dialog_title_files" msgid="8820759644609198515">"अन्य ऐप्लिकेशन अब भी आपकी फ़ाइलें ऐक्सेस कर सकते हैं"</string>
+    <string name="app_lock_permission_review_dialog_subtitle_files" msgid="2999447193189851364">"वे ऐप जो आपकी फ़ाइलें ऐक्सेस कर सकते हैं"</string>
+    <string name="app_lock_permission_review_expand_app_list_button" msgid="3214809707125223273">"सभी ऐप्लिकेशन देखें"</string>
+    <string name="app_lock_permission_review_continue_button" msgid="4045066724173414043">"जारी रखें"</string>
     <string name="work_mode_off_title" msgid="6367463960165135829">"वर्क ऐप्लिकेशन चालू करने हैं?"</string>
     <string name="work_mode_turn_on" msgid="5316648862401307800">"चालू करें"</string>
     <string name="work_mode_emergency_call_button" msgid="6818855962881612322">"आपातकालीन कॉल"</string>
@@ -2094,6 +2237,8 @@
     <string name="private_space_set_up_screen_lock_for_reset" msgid="7817091386408432097">"प्राइवेट स्पेस मिटाने के लिए, इस डिवाइस पर स्क्रीन लॉक सेट करें"</string>
     <string name="app_blocked_title" msgid="7353262160455028160">"ऐप्लिकेशन उपलब्ध नहीं है"</string>
     <string name="app_blocked_message" msgid="542972921087873023">"<xliff:g id="APP_NAME">%1$s</xliff:g> इस समय उपलब्ध नहीं है."</string>
+    <string name="content_safety_dialog_message" msgid="8029972338303936392">"<xliff:g id="APP_NAME">%1$s</xliff:g> ने सुरक्षा नीति के तहत इस कॉन्टेंट को ब्लॉक किया है"</string>
+    <string name="content_safety_dialog_message_generic" msgid="7010863965077427850">"सुरक्षा नीति के तहत इस कॉन्टेंट को ब्लॉक किया गया है"</string>
     <string name="app_streaming_blocked_title" msgid="6090945835898766139">"<xliff:g id="ACTIVITY">%1$s</xliff:g> उपलब्ध नहीं है"</string>
     <string name="app_streaming_blocked_title_for_permission_dialog" msgid="3805704317624448487">"अनुमति के अनुरोध को अस्वीकार किया गया"</string>
     <string name="app_streaming_blocked_title_for_camera_dialog" msgid="3935701653713853065">"कैमरा उपलब्ध नहीं है"</string>
@@ -2163,13 +2308,21 @@
     <string name="autofill_picker_no_suggestions" msgid="1076022650427481509">"ऑटोमैटिक भरने का कोई सुझाव नहीं"</string>
     <string name="autofill_picker_some_suggestions" msgid="5560549696296202701">"{count,plural, =1{जानकारी अपने-आप भरने के लिए एक सुझाव}one{जानकारी अपने-आप भरने के लिए # सुझाव}other{जानकारी अपने-आप भरने के लिए # सुझाव}}"</string>
     <string name="autofill_save_title" msgid="7719802414283739775">"क्या आप "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>" में सेव करना चाहते हैं?"</string>
+    <string name="autofill_save_title_expressive" msgid="2665408870424848558">"जानकारी को "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>" में सेव करें"</string>
     <string name="autofill_save_title_with_type" msgid="3002460014579799605">"क्या आप "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>" में <xliff:g id="TYPE">%1$s</xliff:g> सेव करना चाहते हैं?"</string>
+    <string name="autofill_save_title_with_type_expressive" msgid="6063660551496235255">"<xliff:g id="TYPE">%1$s</xliff:g> को "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>" में सेव करें"</string>
     <string name="autofill_save_title_with_2types" msgid="3783270967447869241">"क्या आप "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>" में <xliff:g id="TYPE_0">%1$s</xliff:g> और <xliff:g id="TYPE_1">%2$s</xliff:g> सेव करना चाहते हैं?"</string>
+    <string name="autofill_save_title_with_2types_expressive" msgid="2996687022212666293">"<xliff:g id="TYPE_0">%1$s</xliff:g> और <xliff:g id="TYPE_1">%2$s</xliff:g> को "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>" में सेव करें"</string>
     <string name="autofill_save_title_with_3types" msgid="6598228952100102578">"क्या आप "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>" में <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g>, और <xliff:g id="TYPE_2">%3$s</xliff:g> सेव करना चाहते हैं?"</string>
+    <string name="autofill_save_title_with_3types_expressive" msgid="3301676215501214049">"<xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g>, और <xliff:g id="TYPE_2">%3$s</xliff:g> को "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>" में सेव करें"</string>
     <string name="autofill_update_title" msgid="3630695947047069136">"क्या आप "<b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>" में अपडेट करना चाहते हैं?"</string>
+    <string name="autofill_update_title_expressive" msgid="7660582214109012920"><b>"<xliff:g id="LABEL">%1$s</xliff:g>"</b>" में जानकारी अपडेट करें"</string>
     <string name="autofill_update_title_with_type" msgid="5264152633488495704">"क्या आप "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>" में <xliff:g id="TYPE">%1$s</xliff:g> अपडेट करना चाहते हैं?"</string>
+    <string name="autofill_update_title_with_type_expressive" msgid="6162413585161767846">"<xliff:g id="TYPE">%1$s</xliff:g> को "<b>"<xliff:g id="LABEL">%2$s</xliff:g>"</b>" में अपडेट करें"</string>
     <string name="autofill_update_title_with_2types" msgid="1797514386321086273">"क्या आप "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>" में <xliff:g id="TYPE_0">%1$s</xliff:g> और <xliff:g id="TYPE_1">%2$s</xliff:g> अपडेट करना चाहते हैं?"</string>
+    <string name="autofill_update_title_with_2types_expressive" msgid="1911825941498393471">"<xliff:g id="TYPE_0">%1$s</xliff:g> और <xliff:g id="TYPE_1">%2$s</xliff:g> को "<b>"<xliff:g id="LABEL">%3$s</xliff:g>"</b>" में अपडेट करें"</string>
     <string name="autofill_update_title_with_3types" msgid="8285767070604652626">"क्या आपको "<b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>" में इन आइटम को अपडेट करना है: <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g>, और <xliff:g id="TYPE_2">%3$s</xliff:g>?"</string>
+    <string name="autofill_update_title_with_3types_expressive" msgid="6040725201378429027"><b>"<xliff:g id="LABEL">%4$s</xliff:g>"</b>" में ये आइटम अपडेट करें: <xliff:g id="TYPE_0">%1$s</xliff:g>, <xliff:g id="TYPE_1">%2$s</xliff:g>, और <xliff:g id="TYPE_2">%3$s</xliff:g>"</string>
     <string name="autofill_save_yes" msgid="8035743017382012850">"सेव करें"</string>
     <string name="autofill_save_no" msgid="9212826374207023544">"नहीं, धन्यवाद"</string>
     <string name="autofill_save_notnow" msgid="2853932672029024195">"अभी नहीं"</string>
@@ -2363,8 +2516,8 @@
     <string name="PERSOSUBSTATE_SIM_IMPI_ENTRY" msgid="7043865376145617024">"आईएमपीआई को अनलॉक करने का पिन"</string>
     <string name="PERSOSUBSTATE_SIM_NS_SP_ENTRY" msgid="6144227308185112176">"नेटवर्क के सबसेट की सेवा देने वाली कंपनी के लॉक को अनलॉक करने का पिन"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_IN_PROGRESS" msgid="4233355366318061180">"कारोबार के लिए इस्तेमाल होने वाले सिम को अनलॉक करने का अनुरोध किया जा रहा है…"</string>
-    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_IN_PROGRESS" msgid="6742563947637715645">"सिम नेटवर्क के सबसेट को अनलॉक करने का अनुरोध किया जा रहा है …"</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_IN_PROGRESS" msgid="2033399698172403560">"सिम नेटवर्क को अनलॉक करने का अनुरोध किया जा रहा है…"</string>
+    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_IN_PROGRESS" msgid="2917242135129860371">"सिम नेटवर्क के सबसेट पर लगी रोक हटाने का अनुरोध किया जा रहा है…"</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_IN_PROGRESS" msgid="4435641041692795695">"सिम कार्ड की सेवा देने वाली कंपनी के मोबाइल नेटवर्क से रोक हटाने का अनुरोध किया जा रहा है…"</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_IN_PROGRESS" msgid="4795977251920732254">"कारोबार के लिए इस्तेमाल होने वाले सिम को अनलॉक करने का अनुरोध किया जा रहा है…"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_IN_PROGRESS" msgid="1090425878157254446">"PUK अनलॉक करने का अनुरोध किया जा रहा है…"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_PUK_IN_PROGRESS" msgid="6476898876518094438">"PUK अनलॉक करने का अनुरोध किया जा रहा है…"</string>
@@ -2390,15 +2543,15 @@
     <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_PUK_IN_PROGRESS" msgid="2695678959963807782">"PUK अनलॉक करने का अनुरोध किया जा रहा है…"</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_PUK_IN_PROGRESS" msgid="1230605365926493599">"PUK अनलॉक करने का अनुरोध किया जा रहा है…"</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_ERROR" msgid="1924844017037151535">"सिम नेटवर्क को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
-    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_ERROR" msgid="3372797822292089708">"सिम नेटवर्क के सबसेट को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_ERROR" msgid="1878443146720411381">"सिम नेटवर्क को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
+    <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_ERROR" msgid="7136658591279283417">"सिम नेटवर्क के सबसेट पर लगी रोक हटाने का अनुरोध पूरा नहीं हो सका."</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_ERROR" msgid="8344463467085504202">"सिम कार्ड की सेवा देने वाली कंपनी के मोबाइल नेटवर्क से रोक हटाने का अनुरोध पूरा नहीं हो सका."</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_ERROR" msgid="7664778312218023192">"कारोबार के लिए इस्तेमाल होने वाले सिम को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
     <string name="PERSOSUBSTATE_SIM_SIM_ERROR" msgid="2472944311643350302">"सिम को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK1_ERROR" msgid="828089694480999120">"RUIM कार्ड के Network1 को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK2_ERROR" msgid="17619001007092511">"RUIM कार्ड के network2 को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
     <string name="PERSOSUBSTATE_RUIM_HRPD_ERROR" msgid="807214229604353614">"hrpd नेटवर्क वाले RUIM कार्ड को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
     <string name="PERSOSUBSTATE_RUIM_CORPORATE_ERROR" msgid="8644184447744175747">"कारोबार के लिए इस्तेमाल होने वाले RUIM कार्ड को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
-    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_ERROR" msgid="3801002648649640407">"RUIM कार्ड की सेवा देने वाली कंपनी के लॉक को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
+    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_ERROR" msgid="1882547895012628428">"RUIM कार्ड की सेवा देने वाली कंपनी के मोबाइल नेटवर्क से रोक हटाने का अनुरोध पूरा नहीं हो सका."</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_ERROR" msgid="707397021218680753">"RUIM कार्ड को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_ERROR" msgid="894358680773257820">"PUK को अनलॉक नहीं किया जा सका."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_PUK_ERROR" msgid="352466878146726991">"PUK को अनलॉक नहीं किया जा सका."</string>
@@ -2418,13 +2571,13 @@
     <string name="PERSOSUBSTATE_SIM_NS_SP_ERROR" msgid="1890493954453456758">"नेटवर्क के सबसेट की सेवा देने वाली कंपनी के लॉक को अनलॉक करने का अनुरोध पूरा नहीं हो सका."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUCCESS" msgid="4886243367747126325">"सिम नेटवर्क को अनलॉक किया गया."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_SUBSET_SUCCESS" msgid="4053809277733513987">"सिम नेटवर्क के सबसेट को अनलॉक किया गया."</string>
-    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_SUCCESS" msgid="8249342930499801740">"सिम नेटवर्क को अनलॉक किया गया ."</string>
+    <string name="PERSOSUBSTATE_SIM_SERVICE_PROVIDER_SUCCESS" msgid="6233653087159353652">"सिम कार्ड की सेवा देने वाली कंपनी के मोबाइल नेटवर्क से रोक हटाने का अनुरोध पूरा हुआ."</string>
     <string name="PERSOSUBSTATE_SIM_CORPORATE_SUCCESS" msgid="2339794542560381270">"कारोबार के लिए इस्तेमाल होने वाले सिम को अनलॉक किया गया."</string>
     <string name="PERSOSUBSTATE_SIM_SIM_SUCCESS" msgid="6975608174152828954">"सिम को अनलॉक किया गया."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK1_SUCCESS" msgid="2846699261330463192">"RUIM कार्ड के network1 को अनलॉक किया गया."</string>
     <string name="PERSOSUBSTATE_RUIM_NETWORK2_SUCCESS" msgid="5335414726057102801">"RUIM कार्ड के network2 को अनलॉक किया गया."</string>
     <string name="PERSOSUBSTATE_RUIM_HRPD_SUCCESS" msgid="8868100318474971969">"Hrpd नेटवर्क वाले RUIM कार्ड को अनलॉक किया गया."</string>
-    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_SUCCESS" msgid="6020936629725666932">"RUIM कार्ड की सेवा देने वाली कंपनी के लॉक को अनलॉक किया गया."</string>
+    <string name="PERSOSUBSTATE_RUIM_SERVICE_PROVIDER_SUCCESS" msgid="6724555357287036238">"RUIM कार्ड की सेवा देने वाली कंपनी के मोबाइल नेटवर्क से रोक हटाने का अनुरोध पूरा हुआ."</string>
     <string name="PERSOSUBSTATE_RUIM_CORPORATE_SUCCESS" msgid="6944873647584595489">"कारोबार के लिए इस्तेमाल होने वाले RUIM कार्ड को अनलॉक किया गया."</string>
     <string name="PERSOSUBSTATE_RUIM_RUIM_SUCCESS" msgid="2526483514124121988">"RUIM कार्ड को अनलॉक किया गया."</string>
     <string name="PERSOSUBSTATE_SIM_NETWORK_PUK_SUCCESS" msgid="7662200333621664621">"PUK अनलॉक किया गया."</string>
@@ -2516,6 +2669,8 @@
     <string name="accessibility_label_clone_profile" msgid="7579118375042398784">"क्लोन"</string>
     <string name="accessibility_label_communal_profile" msgid="1437173163111334791">"कम्यूनिटी"</string>
     <string name="private_space_biometric_prompt_title" msgid="5777592909271728154">"प्राइवेट स्पेस"</string>
+    <string name="app_locked_new_notification" msgid="4409730436247596215">"नई सूचना"</string>
+    <string name="app_locked_notification_message" msgid="4576179600328065280">"नया मैसेज"</string>
     <string name="redacted_notification_message" msgid="1520587845842228816">"संवेदनशील जानकारी वाली सूचना का कॉन्टेंट छिपा है"</string>
     <string name="redacted_notification_action_title" msgid="6942924973335920935"></string>
     <string name="screen_not_shared_sensitive_content" msgid="7058419185079565001">"स्क्रीन शेयर करने के दौरान सुरक्षा के लिए, ऐप्लिकेशन का कॉन्टेंट छिपाया गया"</string>
@@ -2555,13 +2710,16 @@
     <string name="satellite_messaging_unsupported_default_sms_app_notification_summary" msgid="17084124893763593">"सैटलाइट से मैसेज भेजने के लिए, Google Messages को डिफ़ॉल्ट मैसेजिंग ऐप्लिकेशन के तौर पर सेट करें"</string>
     <string name="satellite_messaging_location_disabled_notification_title" msgid="7270641894250928494">"सैटलाइट के ज़रिए मैसेज भेजने की सुविधा उपलब्ध नहीं है"</string>
     <string name="satellite_messaging_location_disabled_notification_summary" msgid="1450824950686221810">"जगह की जानकारी की सेटिंग चालू करें. इससे यह देखा जा सकता है कि इस देश या इलाके में सैटलाइट के ज़रिए मैसेज भेजने की सुविधा उपलब्ध है या नहीं"</string>
+    <string name="satellite_indicator" msgid="6846063647532086110">"SAT"</string>
     <string name="fingerprint_dangling_notification_title" msgid="7362075195588639989">"फ़िंगरप्रिंट अनलॉक की सुविधा दोबारा सेट अप करें"</string>
     <string name="fingerprint_dangling_notification_msg_1" msgid="5851784577768803510">"अब <xliff:g id="FINGERPRINT">%s</xliff:g> की पहचान नहीं की जा सकती."</string>
     <string name="fingerprint_dangling_notification_msg_2" msgid="7925203589860744456">"अब <xliff:g id="FINGERPRINT_0">%1$s</xliff:g> और <xliff:g id="FINGERPRINT_1">%2$s</xliff:g> की पहचान नहीं की जा सकती."</string>
     <string name="fingerprint_dangling_notification_msg_all_deleted_1" msgid="1824812666549916586">"अब <xliff:g id="FINGERPRINT">%s</xliff:g> की पहचान नहीं की जा सकती. फ़िंगरप्रिंट अनलॉक की सुविधा दोबारा सेट अप करें."</string>
     <string name="fingerprint_dangling_notification_msg_all_deleted_2" msgid="5974657382960155099">"अब <xliff:g id="FINGERPRINT_0">%1$s</xliff:g> और <xliff:g id="FINGERPRINT_1">%2$s</xliff:g> की पहचान नहीं की जा सकती. फ़िंगरप्रिंट अनलॉक की सुविधा दोबारा सेट अप करें."</string>
-    <string name="face_dangling_notification_title" msgid="947852541060975473">"फ़ेस अनलॉक की सुविधा को दोबारा सेट अप करें"</string>
-    <string name="face_dangling_notification_msg" msgid="746235263598985384">"अब आपके चेहरे के मॉडल की पहचान नहीं की जा सकती. फ़ेस अनलॉक की सुविधा को दोबारा सेट अप करें."</string>
+    <string name="face_dangling_notification_title" product="default" msgid="947852541060975473">"फ़ेस अनलॉक की सुविधा को दोबारा सेट अप करें"</string>
+    <string name="face_dangling_notification_title" product="desktop" msgid="4632690536207343589">"चेहरे से अनलॉक करने की सुविधा फिर से सेट अप करें"</string>
+    <string name="face_dangling_notification_msg" product="default" msgid="746235263598985384">"अब आपके चेहरे के मॉडल की पहचान नहीं की जा सकती. फ़ेस अनलॉक की सुविधा को दोबारा सेट अप करें."</string>
+    <string name="face_dangling_notification_msg" product="desktop" msgid="5982979430103820891">"अब आपके चेहरे के मॉडल की पहचान नहीं की जा सकती. चेहरे से अनलॉक करने की सुविधा फिर से सेट अप करें."</string>
     <string name="biometric_dangling_notification_action_set_up" msgid="8246885009807817961">"सेट अप करें"</string>
     <string name="biometric_dangling_notification_action_not_now" msgid="8095249216864443491">"अभी नहीं"</string>
     <string name="bg_user_sound_notification_title_alarm" msgid="5251678483393143527">"<xliff:g id="USER_NAME">%s</xliff:g> के लिए अलार्म"</string>
@@ -2569,7 +2727,7 @@
     <string name="bg_user_sound_notification_button_mute" msgid="4942158515665615243">"म्यूट करें"</string>
     <string name="bg_user_sound_notification_message" msgid="8613881975316976673">"आवाज़ म्यूट करने के लिए टैप करें"</string>
     <string name="keyboard_shortcut_group_applications_browser" msgid="6535007304687100909">"ब्राउज़र"</string>
-    <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"संपर्क"</string>
+    <string name="keyboard_shortcut_group_applications_contacts" msgid="2750702518068326356">"Contacts"</string>
     <string name="keyboard_shortcut_group_applications_email" msgid="4229037666415353683">"ईमेल"</string>
     <string name="keyboard_shortcut_group_applications_sms" msgid="3523799286376321137">"एसएमएस"</string>
     <string name="keyboard_shortcut_group_applications_music" msgid="2051507523525651067">"संगीत"</string>
@@ -2580,27 +2738,41 @@
     <string name="keyboard_shortcut_group_applications" msgid="3010389163951364798">"ऐप्लिकेशन"</string>
     <string name="fingerprint_loe_notification_msg" msgid="3927447270148854546">"अब आपके फ़िंगरप्रिंट की पहचान नहीं की जा सकती. फ़िंगरप्रिंट अनलॉक की सुविधा को दोबारा सेट अप करें."</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_app_title" msgid="285421860627714333">"सुरक्षा और निजता"</string>
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_replug_notification_title (3711633462195368964) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_notification_title (2426356396215833585) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_replug_notification_text (3936428118409384816) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_data_notification_text (8392199274984083972) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_charge_notification_text (6563939109526112446) -->
-    <skip />
-    <!-- no translation found for usb_apm_usb_plugged_in_when_locked_charge_data_notification_text (411509882563364946) -->
-    <skip />
+    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_title" msgid="3711633462195368964">"स्क्रीन अनलॉक करें और यूएसबी को फिर से कनेक्ट करें"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_notification_title" msgid="2426356396215833585">"यूएसबी को कनेक्ट करने के लिए स्क्रीन को अनलॉक करें"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_replug_notification_text" msgid="3936428118409384816">"ऐडवांस सुरक्षा की सुविधा चालू होने पर, यूएसबी को कनेक्ट करने के लिए स्क्रीन को अनलॉक करना ज़रूरी है"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_data_notification_text" msgid="8392199274984083972">"ऐडवांस सुरक्षा की सुविधा चालू होने पर, यूएसबी को कनेक्ट करने के लिए स्क्रीन को अनलॉक करना ज़रूरी है"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_notification_text" msgid="6563939109526112446">"ऐडवांस सुरक्षा की सुविधा चालू होने पर, तेज़ी से चार्ज करने के लिए स्क्रीन को अनलॉक करना ज़रूरी है"</string>
+    <string name="usb_apm_usb_plugged_in_when_locked_charge_data_notification_text" msgid="411509882563364946">"ऐडवांस सुरक्षा की सुविधा चालू होने पर, तेज़ी से चार्ज करने या यूएसबी कनेक्ट करने के लिए, स्क्रीन को अनलॉक करना ज़रूरी है"</string>
     <string name="usb_apm_usb_plugged_in_when_locked_notification_silence_action_text" msgid="5495539757631669634">"आवाज़ बंद करें"</string>
     <string name="usb_apm_usb_notification_silenced_title" msgid="5114203793430169863">"सूचनाओं की आवाज़ या वाइब्रेशन को बंद कर दिया गया"</string>
-    <!-- no translation found for usb_apm_usb_notification_silenced_text (8394777105856033342) -->
-    <skip />
+    <string name="usb_apm_usb_notification_silenced_text" msgid="8394777105856033342">"फ़ोन रीस्टार्ट करने के बाद ही आपको ऐडवांस सुरक्षा के तहत यूएसबी से जुड़ी सूचनाएं मिलेंगी"</string>
     <string name="usb_apm_usb_suspicious_activity_notification_title" msgid="3461195995882871461">"यूएसबी से कोई संदिग्ध गतिविधि की गई"</string>
-    <!-- no translation found for usb_apm_usb_suspicious_activity_notification_text (5772698072220844779) -->
-    <skip />
+    <string name="usb_apm_usb_suspicious_activity_notification_text" msgid="5772698072220844779">"यूएसबी से डेटा ट्रांसफ़र करने की सुविधा बंद कर दी गई है"</string>
     <string name="fingerprint_frr_notification_title" msgid="3668331918920659093">"क्या आपको फ़िंगरप्रिंट अनलॉक की सुविधा का इस्तेमाल करने में समस्या आ रही है?"</string>
     <string name="fingerprint_frr_notification_msg" msgid="2162966846624639252">"डिवाइस को अनलॉक करने का अनुभव बेहतर बनाने की सलाह देखने के लिए टैप करें"</string>
     <string name="no_blink_accessibility_text_cursor_blink_label" msgid="223072797385428874">"कर्सर ब्लिंक करने की सेटिंग बंद करें"</string>
     <string name="long_press_power_to_turn_off_tv_toast" msgid="2231397748028498986">"टीवी बंद करने के लिए पावर बटन को दबाकर रखें"</string>
+    <string name="supervision_blocked_app_title" msgid="5546803865875383588">"माता-पिता की ओर से किया गया अपडेट"</string>
+    <string name="supervision_blocked_app_content" msgid="4125452996088641559">"<xliff:g id="APP_NAME">%1$s</xliff:g> को फ़िलहाल हटा दिया गया है"</string>
+    <string name="supervision_unblocked_app_content" msgid="8282985265957852278">"<xliff:g id="APP_NAME">%1$s</xliff:g> अब उपलब्ध है"</string>
+    <string name="supervision_suspended_app_dialog_title" msgid="1681184677123826389">"ऐप्लिकेशन रोका गया"</string>
+    <string name="supervision_suspended_app_time_limits_dialog_message" msgid="3280910460775446246">"आपने <xliff:g id="APP_NAME">%1$s</xliff:g> के लिए, स्क्रीन टाइम की तय सीमा पूरी कर ली है. यह समयसीमा, ऐप्लिकेशन इस्तेमाल करने की सीमा तय करने की सुविधा के ज़रिए मैनेज की जाती है. यह कल फिर से शुरू होगी."</string>
+    <string name="supervision_suspended_app_time_limits_dialog_button" msgid="5302357979362417185">"ऐप्लिकेशन इस्तेमाल करने की सीमा तय करने की सुविधा देखें"</string>
+    <string name="media_route_chooser_share_cast_others" msgid="8797886650999355673">"अन्य डिवाइसों पर कास्ट करें"</string>
+    <string name="activity_embedding_divider_drag_handle_description" msgid="4922243158119077780">"खींचने और छोड़ने लायक डिवाइडर"</string>
+    <string name="brightness_unable_adjust_msg" msgid="739363986705194491">"स्क्रीन की रोशनी को अडजस्ट नहीं किया जा सकता, क्योंकि इसे टॉप ऐप्लिकेशन कंट्रोल कर रहा है"</string>
+    <string name="airplane_mode_sync_notification_channel_name" msgid="474278137226432576">"फ़्लाइट मोड में डेटा सिंक करने की सुविधा"</string>
+    <string name="airplane_mode_sync_notification_title" msgid="1093374489486832486">"फ़्लाइट मोड"</string>
+    <string name="airplane_mode_sync_notification_content" msgid="300807352375759726">"फ़्लाइट मोड अब आपके फ़ोन और स्मार्टवॉच पर सिंक हो जाएगा.\n\nमोड सिंक करने की सेटिंग को अपनी स्मार्टवॉच और फ़ोन की सेटिंग में जाकर मैनेज करें."</string>
+    <string name="apm_sync_notification_settings_action" msgid="3453490777165524861">"सेटिंग मैनेज करें"</string>
+    <string name="do_not_disturb_sync_notification_channel_name" msgid="8652220979613037381">"\'परेशान न करें\' मोड को सिंक करने की सुविधा"</string>
+    <string name="do_not_disturb_sync_notification_title" msgid="6732475150089465528">"परेशान न करें"</string>
+    <string name="do_not_disturb_sync_notification_content" msgid="2755604717509797896">"आस-पास मौजूद डिवाइस के साथ सिंक किया गया"</string>
+    <!-- no translation found for universal_clipboard_transferred_to_nearby_devices (4726662646979595769) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_user_from_remote_devices (1702780985456126730) -->
+    <skip />
+    <!-- no translation found for universal_clipboard_clip_accessed_by_app_from_remote_devices (3259086320258120737) -->
+    <skip />
 </resources>

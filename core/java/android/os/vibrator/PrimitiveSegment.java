@@ -16,6 +16,7 @@
 
 package android.os.vibrator;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -23,6 +24,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.VibrationEffect;
 import android.os.VibratorInfo;
+import android.util.MathUtils;
 
 import com.android.internal.util.Preconditions;
 
@@ -32,19 +34,18 @@ import java.util.Objects;
 /**
  * Representation of {@link VibrationEffectSegment} that plays a primitive vibration effect after a
  * specified delay and applying a given scale.
- *
- * @hide
  */
 @TestApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class PrimitiveSegment extends VibrationEffectSegment {
 
-    /** @hide */
+    @Hide
     public static final float DEFAULT_SCALE = 1f;
 
-    /** @hide */
+    @Hide
     public static final int DEFAULT_DELAY_MILLIS = 0;
 
-    /** @hide */
+    @Hide
     public static final int DEFAULT_DELAY_TYPE = VibrationEffect.Composition.DELAY_TYPE_PAUSE;
 
     private final int mPrimitiveId;
@@ -56,13 +57,14 @@ public final class PrimitiveSegment extends VibrationEffectSegment {
         this(in.readInt(), in.readFloat(), in.readInt(), in.readInt());
     }
 
-    /** @hide */
+    @Hide
     public PrimitiveSegment(int id, float scale, int delay) {
         this(id, scale, delay, DEFAULT_DELAY_TYPE);
     }
 
-    /** @hide */
+    @Hide
     public PrimitiveSegment(int id, float scale, int delay, int delayType) {
+        super(/* startTimeMillis= */ -1);
         mPrimitiveId = id;
         mScale = scale;
         mDelay = delay;
@@ -81,7 +83,7 @@ public final class PrimitiveSegment extends VibrationEffectSegment {
         return mDelay;
     }
 
-    /** @hide */
+    @Hide
     public int getDelayType() {
         return mDelayType;
     }
@@ -91,36 +93,36 @@ public final class PrimitiveSegment extends VibrationEffectSegment {
         return -1;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public long getDuration(@Nullable VibratorInfo vibratorInfo) {
         if (vibratorInfo == null) {
             return getDuration();
         }
         int duration = vibratorInfo.getPrimitiveDuration(mPrimitiveId);
-        return duration > 0 ? duration + mDelay : getDuration();
+        return duration > 0 ? duration : getDuration();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
         return vibratorInfo.isPrimitiveSupported(mPrimitiveId);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isHapticFeedbackCandidate() {
         return true;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PrimitiveSegment resolve(int defaultAmplitude) {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PrimitiveSegment scale(float scaleFactor) {
@@ -131,25 +133,33 @@ public final class PrimitiveSegment extends VibrationEffectSegment {
         return new PrimitiveSegment(mPrimitiveId, newScale, mDelay, mDelayType);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
-    public PrimitiveSegment scaleLinearly(float scaleFactor) {
-        float newScale = VibrationEffect.scaleLinearly(mScale, scaleFactor);
+    public PrimitiveSegment applyAdaptiveScale(float scaleFactor) {
+        float newScale = MathUtils.constrain(mScale * scaleFactor, 0f, 1f);
         if (Float.compare(mScale, newScale) == 0) {
             return this;
         }
         return new PrimitiveSegment(mPrimitiveId, newScale, mDelay, mDelayType);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PrimitiveSegment applyEffectStrength(int effectStrength) {
         return this;
     }
 
-    /** @hide */
+    @Hide
+    @NonNull
+    @Override
+    public PrimitiveSegment applyStartTime(long startTimeMillis) {
+        throw new UnsupportedOperationException(
+                "PrimitiveSegment does not support applying start time.");
+    }
+
+    @Hide
     @Override
     public void validate() {
         Preconditions.checkArgumentInRange(mPrimitiveId, VibrationEffect.Composition.PRIMITIVE_NOOP,
@@ -175,15 +185,14 @@ public final class PrimitiveSegment extends VibrationEffectSegment {
 
     @Override
     public String toString() {
-        return "Primitive{"
-                + "primitive=" + VibrationEffect.Composition.primitiveToString(mPrimitiveId)
+        return "Primitive{primitive=" + VibrationEffect.Composition.primitiveToString(mPrimitiveId)
                 + ", scale=" + mScale
                 + ", delay=" + mDelay
                 + ", delayType=" + VibrationEffect.Composition.delayTypeToString(mDelayType)
                 + '}';
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toDebugString() {
         return String.format(Locale.ROOT, "Primitive=%s(scale=%.2f, %s=%dms)",

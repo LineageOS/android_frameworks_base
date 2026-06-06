@@ -18,13 +18,13 @@
 package com.android.systemui.keyguard.domain.interactor
 
 import android.app.StatusBarManager
-import android.platform.test.annotations.DisableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
-import com.android.systemui.Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.data.repository.keyguardBouncerRepository
+import com.android.systemui.bouncer.domain.interactor.bouncerIsNotShowing
+import com.android.systemui.bouncer.domain.interactor.bouncerIsShowing
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.coroutines.collectValues
@@ -121,7 +121,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableSceneContainer
     fun testKeyguardGuardVisibilityStopsSecureCamera() =
         testScope.runTest {
             val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
@@ -145,7 +145,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableSceneContainer
     fun testBouncerShowingResetsSecureCameraState() =
         testScope.runTest {
             val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
@@ -163,6 +163,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
             assertThat(secureCameraActive()).isTrue()
 
             bouncerRepository.setPrimaryShow(true)
+            kosmos.bouncerIsShowing()
             assertThat(secureCameraActive()).isFalse()
         }
 
@@ -212,7 +213,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
 
     /** Regression test for b/373700726. */
     @Test
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableSceneContainer
     fun testSecureCameraStillFalseAfterDeviceUnlocked() =
         testScope.runTest {
             val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
@@ -239,7 +240,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
 
     /** Regression test for b/373700726. */
     @Test
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableSceneContainer
     fun testSecureCameraStillFalseAfterBouncerDismissed() =
         testScope.runTest {
             val secureCameraActive = collectLastValue(underTest.isSecureCameraActive)
@@ -254,10 +255,12 @@ class KeyguardInteractorTest : SysuiTestCase() {
 
             // Show bouncer
             bouncerRepository.setPrimaryShow(true)
+            kosmos.bouncerIsShowing()
             assertThat(secureCameraActive()).isFalse()
 
             // WHEN device is unlocked (and therefore the bouncer is no longer showing)
             bouncerRepository.setPrimaryShow(false)
+            kosmos.bouncerIsNotShowing()
 
             // THEN we still show secure camera as *not* active
             assertThat(secureCameraActive()).isFalse()
@@ -283,7 +286,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @DisableSceneContainer
     fun keyguardVisibilityIsDefinedAsKeyguardShowingButNotOccluded() = runTest {
         val isVisible = collectLastValue(underTest.isKeyguardVisible)
         repository.setKeyguardShowing(true)
@@ -309,6 +312,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableSceneContainer
     fun dismissAlpha() =
         testScope.runTest {
             val dismissAlpha by collectLastValue(underTest.dismissAlpha)
@@ -330,6 +334,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableSceneContainer
     fun dismissAlpha_whenShadeResetsEmitsOne() =
         testScope.runTest {
             val dismissAlpha by collectValues(underTest.dismissAlpha)
@@ -354,6 +359,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableSceneContainer
     fun dismissAlpha_doesNotEmitWhenNotDismissible() =
         testScope.runTest {
             val dismissAlpha by collectValues(underTest.dismissAlpha)
@@ -372,6 +378,33 @@ class KeyguardInteractorTest : SysuiTestCase() {
 
             // Shade reset should not affect dismiss alpha when not dismissible
             shadeRepository.setLegacyShadeExpansion(0f)
+            assertThat(dismissAlpha[0]).isEqualTo(1f)
+            assertThat(dismissAlpha.size).isEqualTo(1)
+        }
+
+    @Test
+    @DisableSceneContainer
+    fun dismissAlpha_doesNotEmitWhenQsIsExpandedAndKeyguardDismissible() =
+        testScope.runTest {
+            val dismissAlpha by collectValues(underTest.dismissAlpha)
+            assertThat(dismissAlpha[0]).isEqualTo(1f)
+            assertThat(dismissAlpha.size).isEqualTo(1)
+
+            keyguardTransitionRepository.sendTransitionSteps(from = AOD, to = LOCKSCREEN, testScope)
+
+            // QS is fully expanded
+            shadeRepository.setQsExpansion(1f)
+
+            // User begins to swipe up when dimissible
+            repository.setStatusBarState(StatusBarState.KEYGUARD)
+            repository.setKeyguardDismissible(true)
+
+            shadeRepository.setLegacyShadeExpansion(0.5f)
+            runCurrent()
+
+            shadeRepository.setLegacyShadeExpansion(0.98f)
+            runCurrent()
+
             assertThat(dismissAlpha[0]).isEqualTo(1f)
             assertThat(dismissAlpha.size).isEqualTo(1)
         }
@@ -411,6 +444,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableSceneContainer
     fun dismissAlpha_doesNotEmitWhileTransitioning() =
         testScope.runTest {
             val dismissAlpha by collectLastValue(underTest.dismissAlpha)
@@ -535,34 +569,34 @@ class KeyguardInteractorTest : SysuiTestCase() {
         }
 
     @Test
-    fun isAbleToDream_falseWhenDozing() =
+    fun isDreamingNotDozing_falseWhenDozing() =
         testScope.runTest {
-            val isAbleToDream by collectLastValue(underTest.isAbleToDream)
+            val isDreamingNotDozing by collectLastValue(underTest.isDreamingNotDozing)
 
             repository.setDozeTransitionModel(
                 DozeTransitionModel(from = DozeStateModel.INITIALIZED, to = DozeStateModel.DOZE_AOD)
             )
 
-            assertThat(isAbleToDream).isEqualTo(false)
+            assertThat(isDreamingNotDozing).isEqualTo(false)
         }
 
     @Test
-    fun isAbleToDream_falseWhenNotDozingAndNotDreaming() =
+    fun isDreamingNotDozing_falseWhenNotDozingAndNotDreaming() =
         testScope.runTest {
-            val isAbleToDream by collectLastValue(underTest.isAbleToDream)
+            val isDreamingNotDozing by collectLastValue(underTest.isDreamingNotDozing)
 
             repository.setDozeTransitionModel(
                 DozeTransitionModel(from = DozeStateModel.DOZE, to = DozeStateModel.FINISH)
             )
             advanceTimeBy(1000L)
 
-            assertThat(isAbleToDream).isEqualTo(false)
+            assertThat(isDreamingNotDozing).isEqualTo(false)
         }
 
     @Test
-    fun isAbleToDream_trueWhenNotDozingAndIsDreaming_afterDelay() =
+    fun isDreamingNotDozing_trueWhenNotDozingAndIsDreaming_afterDelay() =
         testScope.runTest {
-            val isAbleToDream by collectLastValue(underTest.isAbleToDream)
+            val isDreamingNotDozing by collectLastValue(underTest.isDreamingNotDozing)
             runCurrent()
 
             repository.setDreaming(true)
@@ -571,16 +605,16 @@ class KeyguardInteractorTest : SysuiTestCase() {
             )
             // After some delay, still false
             advanceTimeBy(300L)
-            assertThat(isAbleToDream).isEqualTo(false)
+            assertThat(isDreamingNotDozing).isEqualTo(false)
 
             // After more delay, is true
             advanceTimeBy(300L)
-            assertThat(isAbleToDream).isEqualTo(true)
+            assertThat(isDreamingNotDozing).isEqualTo(true)
 
             // Also changes back after the minimal debounce
             repository.setDreaming(false)
             advanceTimeBy(55L)
-            assertThat(isAbleToDream).isEqualTo(false)
+            assertThat(isDreamingNotDozing).isEqualTo(false)
         }
 
     @Test
@@ -675,6 +709,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         testScope.runTest {
             val primaryBouncerShowing by collectLastValue(underTest.primaryBouncerShowing)
             bouncerRepository.setPrimaryShow(true)
+            kosmos.bouncerIsShowing()
             runCurrent()
             assertThat(primaryBouncerShowing).isTrue()
         }
@@ -684,6 +719,7 @@ class KeyguardInteractorTest : SysuiTestCase() {
         testScope.runTest {
             val primaryBouncerShowing by collectLastValue(underTest.primaryBouncerShowing)
             bouncerRepository.setPrimaryShowingSoon(true)
+            kosmos.bouncerIsShowing()
             runCurrent()
             assertThat(primaryBouncerShowing).isTrue()
         }

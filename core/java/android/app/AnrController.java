@@ -15,11 +15,13 @@
  */
 
 package android.app;
+import android.annotation.Hide;
+
 
 /**
  * Interface to control the ANR dialog within the activity manager
- * {@hide}
  */
+@Hide
 public interface AnrController {
     /**
      * Returns the delay in milliseconds for an ANR dialog that is about to be shown for

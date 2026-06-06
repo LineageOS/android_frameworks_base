@@ -16,6 +16,7 @@
 
 package android.app.usage;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -25,39 +26,25 @@ import android.os.Parcelable;
  */
 public final class EventStats implements Parcelable {
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public int mEventType;
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public long mBeginTimeStamp;
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public long mEndTimeStamp;
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public long mLastEventTime;
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public long mTotalTime;
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public int mCount;
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public EventStats() {
     }
 

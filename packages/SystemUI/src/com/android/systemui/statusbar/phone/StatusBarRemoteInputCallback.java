@@ -41,7 +41,7 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.shade.ShadeController;
 import com.android.systemui.statusbar.ActionClickLogger;
@@ -54,7 +54,6 @@ import com.android.systemui.statusbar.StatusBarState;
 import com.android.systemui.statusbar.SysuiStatusBarStateController;
 import com.android.systemui.statusbar.notification.collection.render.GroupExpansionManager;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi;
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.util.kotlin.JavaAdapter;
@@ -89,10 +88,9 @@ public class StatusBarRemoteInputCallback implements Callback, Callbacks,
     private int mDisabled2;
     protected BroadcastReceiver mChallengeReceiver = new ChallengeReceiver();
     private final Lazy<DeviceUnlockedInteractor> mDeviceUnlockedInteractorLazy;
-    private final Lazy<SceneInteractor> mSceneInteractorLazy;
+    private final Lazy<LegacySceneInteractor> mSceneInteractorLazy;
 
-    /**
-     */
+    /** */
     @Inject
     public StatusBarRemoteInputCallback(
             Context context,
@@ -107,7 +105,7 @@ public class StatusBarRemoteInputCallback implements Callback, Callbacks,
             ActionClickLogger clickLogger,
             @Main Executor executor,
             Lazy<DeviceUnlockedInteractor> deviceUnlockedInteractorLazy,
-            Lazy<SceneInteractor> sceneInteractorLazy,
+            Lazy<LegacySceneInteractor> sceneInteractorLazy,
             JavaAdapter javaAdapter) {
         mContext = context;
         mStatusBarKeyguardViewManager = statusBarKeyguardViewManager;
@@ -134,7 +132,7 @@ public class StatusBarRemoteInputCallback implements Callback, Callbacks,
                     mDeviceUnlockedInteractorLazy.get().getDeviceUnlockStatus(),
                     deviceUnlockStatus -> onStateChanged(mStatusBarStateController.getState()));
             javaAdapter.alwaysCollectFlow(
-                    mSceneInteractorLazy.get().getTransitionState(),
+                    mSceneInteractorLazy.get().getTransitionStateFlow(),
                     deviceUnlockStatus -> onStateChanged(mStatusBarStateController.getState()));
         }
     }
@@ -214,59 +212,23 @@ public class StatusBarRemoteInputCallback implements Callback, Callbacks,
         if (!deferBouncer && mKeyguardStateController.isShowing()) {
             onLockedRemoteInput(row, clickedView);
         } else {
-            if (ExpandHeadsUpOnInlineReply.isEnabled()) {
-                if (row.isChildInGroup() && !row.areChildrenExpanded()) {
-                    // The group isn't expanded, let's make sure it's visible!
-                    if (NotificationBundleUi.isEnabled()) {
-                        mGroupExpansionManager.toggleGroupExpansion(row.getEntryAdapter());
-                    } else {
-                        mGroupExpansionManager.toggleGroupExpansion(row.getEntryLegacy());
-                    }
-                } else if (!row.isChildInGroup()) {
-                    final boolean expandNotification;
-                    if (row.isPinned()) {
-                        expandNotification = !row.isPinnedAndExpanded();
-                    } else {
-                        expandNotification = !row.isExpanded();
-                    }
-
-                    if (expandNotification) {
-                        // notification isn't expanded, let's make sure it's expanded!
-                        row.toggleExpansionState();
-                    }
-                }
-                row.getPrivateLayout().setOnExpandedVisibleListener(runnable);
-            } else {
-                if (row.isChildInGroup() && !row.areChildrenExpanded()) {
-                    // The group isn't expanded, let's make sure it's visible!
-                    if (NotificationBundleUi.isEnabled()) {
-                        mGroupExpansionManager.toggleGroupExpansion(row.getEntryAdapter());
-                    } else {
-                        mGroupExpansionManager.toggleGroupExpansion(row.getEntryLegacy());
-                    }
-                }
-
-                if (android.app.Flags.compactHeadsUpNotificationReply()
-                        && row.isCompactConversationHeadsUpOnScreen()) {
-                    // Notification can be system expanded true and it is set user expanded in
-                    // activateRemoteInput. notifyHeightChanged also doesn't work as visibleType
-                    // doesn't change. To expand huning notification properly,
-                    // we need set userExpanded false.
-                    if (!row.isPinned() && row.isExpanded()) {
-                        row.setUserExpanded(false);
-                    }
-                    // expand notification emits expanded information to HUN listener.
-                    row.expandNotification();
+            if (row.isChildInGroup() && !row.areChildrenExpanded()) {
+                // The group isn't expanded, let's make sure it's visible!
+                mGroupExpansionManager.toggleGroupExpansion(row.getEntryAdapter());
+            } else if (!row.isChildInGroup()) {
+                final boolean expandNotification;
+                if (row.isPinned()) {
+                    expandNotification = !row.isPinnedAndExpanded();
                 } else {
-                    // TODO(b/346976443) Group and normal notification expansions are two different
-                    // concepts. We should never call setUserExpanded for expanding groups.
-
-                    // Note: Since Normal HUN has remote input view in it, we don't expect to hit
-                    // onMakeExpandedVisibleForRemoteInput from activateRemoteInput for Normal HUN.
-                    row.setUserExpanded(true);
+                    expandNotification = !row.isExpanded();
                 }
-                row.getPrivateLayout().setOnExpandedVisibleListener(runnable);
+
+                if (expandNotification) {
+                    // notification isn't expanded, let's make sure it's expanded!
+                    row.toggleExpansionState();
+                }
             }
+            row.getPrivateLayout().setOnExpandedVisibleListener(runnable);
         }
     }
 
@@ -368,7 +330,7 @@ public class StatusBarRemoteInputCallback implements Callback, Callbacks,
             final boolean isUnlocked = mDeviceUnlockedInteractorLazy.get()
                     .getDeviceUnlockStatus().getValue().isUnlocked();
             final boolean isIdle = mSceneInteractorLazy.get()
-                    .getTransitionState().getValue() instanceof ObservableTransitionState.Idle;
+                    .getTransitionStateFlow().getValue() instanceof ObservableTransitionState.Idle;
             return isUnlocked && isIdle;
         } else {
             return mKeyguardStateController.isUnlocked()

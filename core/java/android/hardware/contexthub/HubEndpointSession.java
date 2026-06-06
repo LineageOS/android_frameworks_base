@@ -17,6 +17,7 @@
 package android.hardware.contexthub;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -32,8 +33,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * An object representing a communication session between two different hub endpoints.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)
@@ -49,7 +48,7 @@ public class HubEndpointSession implements AutoCloseable {
 
     private final AtomicBoolean mIsClosed = new AtomicBoolean(true);
 
-    /** @hide */
+    @Hide
     HubEndpointSession(
             int id,
             @NonNull HubEndpoint hubEndpoint,
@@ -101,18 +100,18 @@ public class HubEndpointSession implements AutoCloseable {
         return ret;
     }
 
-    /** @hide */
+    @Hide
     public int getId() {
         return mId;
     }
 
-    /** @hide */
+    @Hide
     public void setOpened() {
         mIsClosed.set(false);
         mCloseGuard.open("close");
     }
 
-    /** @hide */
+    @Hide
     public void setClosed() {
         mIsClosed.set(true);
         mCloseGuard.close();
@@ -186,7 +185,7 @@ public class HubEndpointSession implements AutoCloseable {
         return Objects.hash(mId, mServiceDescriptor, mInitiator, mDestination);
     }
 
-    /** @hide */
+    @Hide
     protected void finalize() throws Throwable {
         try {
             // Note that guard could be null if the constructor threw.

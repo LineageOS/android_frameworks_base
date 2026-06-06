@@ -15,16 +15,20 @@
  */
 package com.android.wm.shell.common
 
+import android.app.WindowConfiguration
 import android.graphics.Rect
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.SurfaceControl
 import com.android.dx.mockito.inline.extended.ExtendedMockito
 import com.android.dx.mockito.inline.extended.StaticMockitoSession
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.TestRunningTaskInfoBuilder
+import com.android.wm.shell.desktopmode.multidesks.DesksController
 import com.android.wm.shell.shared.R
 import org.junit.After
 import org.junit.Before
@@ -49,6 +53,7 @@ import org.mockito.quality.Strictness
 class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
     private lateinit var display: Display
     private val taskInfo = TestRunningTaskInfoBuilder().build()
+    private val mockDesksController = mock<DesksController>()
     private val mockSurface = mock<SurfaceControl>()
     private val mockTransaction = mock<SurfaceControl.Transaction>()
     private val mockRootTaskDisplayAreaOrganizer = mock<RootTaskDisplayAreaOrganizer>()
@@ -74,13 +79,13 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
 
         whenever(mockTransaction.remove(any())).thenReturn(mockTransaction)
         whenever(mockTransaction.setCrop(any(), any())).thenReturn(mockTransaction)
-        whenever(mockTransaction.setCornerRadius(any(), anyFloat()))
-                                                                  .thenReturn(mockTransaction)
+        whenever(mockTransaction.setCornerRadius(any(), anyFloat())).thenReturn(mockTransaction)
         whenever(mockTransaction.show(any())).thenReturn(mockTransaction)
         whenever(mockTransaction.hide(any())).thenReturn(mockTransaction)
         whenever(mockTransaction.setColor(any(), any())).thenReturn(mockTransaction)
         whenever(mockTransaction.setLayer(any(), any())).thenReturn(mockTransaction)
         whenever(mockTransaction.setAlpha(any(), any())).thenReturn(mockTransaction)
+        whenever(mockDesksController.reparentToDesk(any(), any(), any())).thenReturn(true)
         whenever(SurfaceControl.mirrorSurface(any())).thenReturn(mockSurface)
 
         dragIndicatorSurface =
@@ -109,8 +114,9 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
         verify(mockTransaction, never()).remove(any())
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
     @Test
-    fun show_reparentsSetsCropShowsSetsColorAppliesTransaction() {
+    fun show_hasDeskId_reparentsToDesk() {
         dragIndicatorSurface.show(
             mockTransaction,
             taskInfo,
@@ -119,17 +125,87 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
             BOUNDS,
             MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
             SCALE,
+            mockDesksController,
+            DESK_ID,
+            isPinned = false,
+        )
+
+        verify(mockDesksController)
+            .reparentToDesk(eq(DESK_ID), eq(mockSurface), eq(mockTransaction))
+        verify(mockRootTaskDisplayAreaOrganizer, never()).reparentToDisplayArea(any(), any(), any())
+        verify(mockTransaction).show(eq(mockSurface))
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun show_noDeskId_isPinned_reparentsToDisplayArea() {
+        dragIndicatorSurface.show(
+            mockTransaction,
+            taskInfo,
+            mockRootTaskDisplayAreaOrganizer,
+            DEFAULT_DISPLAY,
+            BOUNDS,
+            MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
+            SCALE,
+            desksController = null,
+            deskId = null,
+            isPinned = true,
         )
 
         verify(mockRootTaskDisplayAreaOrganizer)
             .reparentToDisplayArea(eq(DEFAULT_DISPLAY), eq(mockSurface), eq(mockTransaction))
-        verify(mockTransaction).setCornerRadius(eq(mockSurface), eq(CORNER_RADIUS.toFloat()))
-        verify(mockTransaction)
-            .setPosition(eq(mockSurface), eq(BOUNDS.left.toFloat()), eq(BOUNDS.top.toFloat()))
         verify(mockTransaction).show(eq(mockSurface))
-        verify(mockTransaction).setScale(eq(mockSurface), eq(SCALE), eq(SCALE))
+        verify(mockDesksController, never()).reparentToDesk(any(), any(), any())
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun show_noDeskId_notPinned_doesNotReparent() {
+        dragIndicatorSurface.show(
+            mockTransaction,
+            taskInfo,
+            mockRootTaskDisplayAreaOrganizer,
+            DEFAULT_DISPLAY,
+            BOUNDS,
+            MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
+            SCALE,
+            desksController = null,
+            deskId = null,
+            isPinned = false,
+        )
+
+        verify(mockRootTaskDisplayAreaOrganizer, never()).reparentToDisplayArea(any(), any(), any())
+        verify(mockDesksController, never()).reparentToDesk(any(), any(), any())
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
+    @Test
+    fun show_hasDeskId_alwaysOnTop_reparentsToDesk() {
+        val aotTaskInfo =
+            TestRunningTaskInfoBuilder()
+                .setWindowingMode(WindowConfiguration.WINDOWING_MODE_FREEFORM)
+                .build()
+        aotTaskInfo.configuration.windowConfiguration.setAlwaysOnTop(true)
+
+        dragIndicatorSurface.show(
+            mockTransaction,
+            aotTaskInfo,
+            mockRootTaskDisplayAreaOrganizer,
+            DEFAULT_DISPLAY,
+            BOUNDS,
+            MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
+            SCALE,
+            mockDesksController,
+            DESK_ID,
+            isPinned = false,
+        )
+
+        verify(mockDesksController)
+            .reparentToDesk(eq(DESK_ID), eq(mockSurface), eq(mockTransaction))
+        verify(mockRootTaskDisplayAreaOrganizer, never()).reparentToDisplayArea(any(), any(), any())
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
     @Test
     fun relayout_whenVisibleAndDoesntChangeVisibility_setsCropAndPosition() {
         dragIndicatorSurface.show(
@@ -140,6 +216,8 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
             BOUNDS,
             MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
             SCALE,
+            mockDesksController,
+            DESK_ID,
         )
         clearInvocations(mockTransaction)
 
@@ -157,6 +235,7 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
             )
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
     @Test
     fun relayout_whenVisibleAndShouldBeInvisible_setsCropAndPosition() {
         dragIndicatorSurface.show(
@@ -167,6 +246,8 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
             BOUNDS,
             MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
             SCALE,
+            mockDesksController,
+            DESK_ID,
         )
         clearInvocations(mockTransaction)
         dragIndicatorSurface.relayout(
@@ -210,6 +291,7 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
         verify(mockTransaction, never()).setPosition(any(), any(), any())
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
     @Test
     fun relayout_whenVisibleAndShouldBeTranslucent_setAlpha() {
         dragIndicatorSurface.show(
@@ -220,6 +302,8 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
             BOUNDS,
             MultiDisplayDragMoveIndicatorSurface.Visibility.VISIBLE,
             SCALE,
+            mockDesksController,
+            DESK_ID,
         )
         clearInvocations(mockTransaction)
         dragIndicatorSurface.relayout(
@@ -231,6 +315,7 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
         verify(mockTransaction).setAlpha(eq(mockSurface), eq(ALPHA_FOR_TRANSLUCENT))
     }
 
+    @EnableFlags(Flags.FLAG_ENABLE_ATTACH_DRAG_INDICATOR_TO_DESK)
     @Test
     fun relayout_whenTranslucentAndShouldBeVisible_setAlpha() {
         dragIndicatorSurface.show(
@@ -241,6 +326,8 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
             BOUNDS,
             MultiDisplayDragMoveIndicatorSurface.Visibility.TRANSLUCENT,
             SCALE,
+            mockDesksController,
+            DESK_ID,
         )
         clearInvocations(mockTransaction)
         dragIndicatorSurface.relayout(
@@ -253,6 +340,7 @@ class MultiDisplayDragMoveIndicatorSurfaceTest : ShellTestCase() {
     }
 
     companion object {
+        private const val DESK_ID = 123
         private const val CORNER_RADIUS = 32
         private const val SCALE = 1.5f
         private val BOUNDS = Rect(10, 20, 100, 200)

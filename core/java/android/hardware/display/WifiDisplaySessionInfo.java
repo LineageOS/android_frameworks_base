@@ -16,6 +16,7 @@
 
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -26,9 +27,8 @@ import android.os.Parcelable;
  * <p>
  * This object is immutable.
  * </p>
- *
- * @hide
  */
+@Hide
 public final class WifiDisplaySessionInfo implements Parcelable {
     private final boolean mClient;
     private final int mSessionId;

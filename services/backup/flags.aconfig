@@ -11,27 +11,10 @@ flag {
 }
 
 flag {
-    name: "enable_metrics_system_backup_agents"
-    namespace: "onboarding"
-    description: "Enable SystemBackupAgent to collect B&R agent metrics by passing an instance of "
-            "the logger to each BackupHelper."
-    bug: "296844513"
-    is_fixed_read_only: true
-}
-
-flag {
     name: "enable_max_size_writes_to_pipes"
     namespace: "onboarding"
     description: "Enables the write buffer to pipes to be of maximum size."
     bug: "265976737"
-    is_fixed_read_only: true
-}
-
-flag {
-    name: "enable_clear_pipe_after_restore_file"
-    namespace: "onboarding"
-    description: "Enables clearing the pipe buffer after restoring a single file to a BackupAgent."
-    bug: "320633449"
     is_fixed_read_only: true
 }
 
@@ -94,4 +77,41 @@ flag {
     description: "Enables delayed restore API for system components"
     bug: "399038494"
     is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "enable_kv_backup_logs_from_transport_with_proper_flow_id"
+    namespace: "onboarding"
+    description: "Enables getting the backup manager monitor from the transport "
+            "on KV backup and logging agent logs with the proper flow id."
+    bug: "443738546"
+}
+
+flag {
+    name: "enable_synchronous_restore_session_cleanup"
+    namespace: "onboarding"
+    description: "Make restore session cleanup synchronous to fix flaky backup tests"
+    bug: "493162233"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_restore_any_version_system_backup_agent"
+    namespace: "onboarding"
+    description: "Make SystemBackupAgent support restore any version, passing version info to helpers"
+    bug: "448353634"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "enable_skip_restore_finished_when_null_agent"
+    namespace: "onboarding"
+    description: "Skip calling doRestoreFinished when agent is null during full restore to prevent NPE."
+    bug: "500932642"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }

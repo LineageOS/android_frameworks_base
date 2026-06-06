@@ -17,6 +17,7 @@
 package android.telephony.ims;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -54,7 +55,6 @@ import java.util.stream.Collectors;
  * <p>
  * See the following specifications for more information about this class: GSMA IR.92/IR.94,
  * 3GPP TS 24.229/TS 26.114/TS26.111.
- * @hide
  */
 @SystemApi
 public final class ImsCallProfile implements Parcelable {
@@ -145,7 +145,6 @@ public final class ImsCallProfile implements Parcelable {
      * Boolean extra properties - {@code true} / {@code false}.
      *
      * This extra is set on an instance of {@link ImsCallProfile} via {@link #setCallExtraBoolean}.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_CONFERENCE = "android.telephony.ims.extra.CONFERENCE";
@@ -156,9 +155,8 @@ public final class ImsCallProfile implements Parcelable {
      * EXTRA_CONFERENCE_DEPRECATED and EXTRA_CONFERENCE.
      *
      * @deprecated Remove when not needed anymore.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CONFERENCE_DEPRECATED = "conference";
 
     /**
@@ -168,13 +166,10 @@ public final class ImsCallProfile implements Parcelable {
      */
     public static final String EXTRA_EMERGENCY_CALL = "e_call";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String EXTRA_VMS = "vms";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String EXTRA_CALL_MODE_CHANGEABLE = "call_mode_changeable";
 
     /**
@@ -183,7 +178,6 @@ public final class ImsCallProfile implements Parcelable {
      * Boolean extra properties - {@code true} / {@code false}.
      *
      * This extra is set on an instance of {@link ImsCallProfile} via {@link #setCallExtraBoolean}.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_EXTENDING_TO_CONFERENCE_SUPPORTED =
@@ -196,15 +190,13 @@ public final class ImsCallProfile implements Parcelable {
      * EXTRA_EXTENDING_TO_CONFERENCE_SUPPORTED and EXTRA_CONFERENCE_AVAIL.
      *
      * @deprecated Remove when not needed anymore.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CONFERENCE_AVAIL = "conference_avail";
 
     /**
      * Extra key used to store a Bundle containing proprietary extras to send to the ImsService.
      * Use {@link #getProprietaryCallExtras()} instead.
-     * @hide
      */
     @TestApi
     public static final String EXTRA_OEM_EXTRAS = "android.telephony.ims.extra.OEM_EXTRAS";
@@ -230,23 +222,23 @@ public final class ImsCallProfile implements Parcelable {
      *      {@link ImsCallProfile#DIALSTRING_USSD}
      */
     public static final String EXTRA_DIALSTRING = "dialstring";
+
     /**
      * This extra holds call fail cause because of which redial is attempted.
      * see {@link android.telephony.ims.ImsReasonInfo} {@code CODE_*}
      * for possible values this extra can hold.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_RETRY_CALL_FAIL_REASON =
             "android.telephony.ims.extra.RETRY_CALL_FAIL_REASON";
+
     /**
      * This extra holds call network type on which lower layers
      * may try attempting redial.
      * See {@link TelephonyManager} {@code NETWORK_TYPE_*}
      * for possible values this extra can hold.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_RETRY_CALL_FAIL_NETWORKTYPE =
             "android.telephony.ims.extra.RETRY_CALL_FAIL_NETWORKTYPE";
 
@@ -269,7 +261,7 @@ public final class ImsCallProfile implements Parcelable {
     public static final String EXTRA_CALL_SUBJECT = "android.telephony.ims.extra.CALL_SUBJECT";
 
     /**
-     * Extra for the call composer call location, an {@Link android.location.Location} parcelable
+     * Extra for the call composer call location, an {@link android.location.Location} parcelable
      * class to represent the geolocation as a latitude and longitude pair. It can be set via
      * {@link #setCallExtraParcelable(String, Parcelable)}.
      *
@@ -314,9 +306,46 @@ public final class ImsCallProfile implements Parcelable {
      * Call(Video CRBT).  Vendor IMS stack {@link ImsService} sets this on a call
      * to indicate that the modem/network has identified the call as a video CRBT call.
      */
-    @FlaggedApi(com.android.server.telecom.flags.Flags.FLAG_IS_USING_VIDEO_RINGBACK)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_IS_USING_VIDEO_RINGBACK)
     public static final String EXTRA_IS_USING_VIDEO_RINGBACK  =
              "android.telephony.ims.extra.IS_USING_VIDEO_RINGBACK";
+
+    /**
+     * Extra key to indicate the media type of a Customized Ringing Signal (CRS) call.
+     * The value should be an integer bitmask of
+     * {@link android.telecom.Call#CRS_MEDIA_TYPE_AUDIO} and
+     * {@link android.telecom.Call#CRS_MEDIA_TYPE_VIDEO}.
+     * <p>
+     * Vendor IMS stack {@link ImsService} sets this
+     * on a call to indicate the type of media (e.g., audio, video) the network-provided
+     * ringing signal contains.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_IS_USING_CRS)
+    public static final String EXTRA_CRS_MEDIA_TYPE  =
+             "android.telephony.ims.extra.CRS_MEDIA_TYPE";
+
+    /**
+     * Extra key for the audio mode of a Customized Ringing Signal (CRS) call. The value should be
+     * one of the {@code AudioManager#MODE_*} integer constants, such as
+     * {@link android.media.AudioManager#MODE_RINGTONE} or
+     * {@link android.media.AudioManager#MODE_IN_CALL}.
+     *
+     * <p>Used when {@link #EXTRA_CRS_MEDIA_TYPE} indicates audio is present. The vendor
+     * {@link ImsService} sets this to suggest an audio mode for the network ringtone. If not set,
+     * Telecom will use a default.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_IS_USING_CRS)
+    public static final String EXTRA_CRS_AUDIO_MODE =
+            "android.telephony.ims.extra.CRS_AUDIO_MODE";
+
+    /**
+     * Boolean extra property indicates that this call is a Unidirectional Video Service
+     * Call(UVS). Vendor IMS stack {@link ImsService} sets this on a call
+     * to indicate that the modem/network has identified the call as a UVS call.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_IS_USING_UNIDIRECTIONAL_VIDEO_SERVICE)
+    public static final String EXTRA_IS_USING_UNIDIRECTIONAL_VIDEO_SERVICE =
+            "android.telephony.ims.extra.IS_USING_UNIDIRECTIONAL_VIDEO_SERVICE";
 
     /**
      * Values for EXTRA_OIR / EXTRA_CNAP
@@ -396,7 +425,7 @@ public final class ImsCallProfile implements Parcelable {
      */
     public static final int CALL_RESTRICT_CAUSE_HD = 3;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CALL_RESTRICT_CAUSE_", value = {
             CALL_RESTRICT_CAUSE_NONE,
@@ -452,8 +481,9 @@ public final class ImsCallProfile implements Parcelable {
      * Note: Despite the fact the {@link android.telephony.ServiceState} values are integer
      * constants, the values passed for the {@link #EXTRA_CALL_RAT_TYPE} should be strings (e.g.
      * "14" vs (int) 14).
-     * Note: This is used by {@link com.android.internal.telephony.imsphone.ImsPhoneConnection#
-     *      updateImsCallRatFromExtras(Bundle)} to determine whether to set the
+     * Note: This is used by
+     * {@link com.android.internal.telephony.imsphone.ImsPhoneConnection#updateImsCallRatFromExtras(Bundle)}
+     * to determine whether to set the
      * {@link android.telecom.TelecomManager#EXTRA_CALL_NETWORK_TYPE} extra value and
      * {@link android.telecom.Connection#PROPERTY_WIFI} property on a connection.
      * @deprecated the constants associated with this extra are hidden, instead use
@@ -476,9 +506,9 @@ public final class ImsCallProfile implements Parcelable {
      * Similar to {@link #EXTRA_CALL_RAT_TYPE}, except with a lowercase 'c'.  Used to ensure
      * compatibility with modems that are non-compliant with the {@link #EXTRA_CALL_RAT_TYPE}
      * extra key.  Should be removed when the non-compliant modems are fixed.
-     * @hide
      * @deprecated Use {@link #EXTRA_CALL_NETWORK_TYPE} instead.
      */
+    @Hide
     @Deprecated
     public static final String EXTRA_CALL_RAT_TYPE_ALT = "callRadioTech";
 
@@ -499,12 +529,14 @@ public final class ImsCallProfile implements Parcelable {
     public static final String EXTRA_IS_CROSS_SIM_CALL =
             "android.telephony.ims.extra.IS_CROSS_SIM_CALL";
 
-    /** @hide */
+    @Hide
     public int mServiceType;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int mCallType;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @CallRestrictCause int mRestrictCause = CALL_RESTRICT_CAUSE_NONE;
 
@@ -530,7 +562,7 @@ public final class ImsCallProfile implements Parcelable {
      */
     public static final int VERIFICATION_STATUS_FAILED = 2;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "VERIFICATION_STATUS_", value = {
             VERIFICATION_STATUS_NOT_VERIFIED,
@@ -593,6 +625,14 @@ public final class ImsCallProfile implements Parcelable {
     private Set<RtpHeaderExtensionType> mAcceptedRtpHeaderExtensionTypes = new ArraySet<>();
 
     /**
+     * Boolean extra property set on an {@link ImsCallProfile} to indicate whether the device has
+     * entered low battery state while this call session is ongoing.
+     */
+    @FlaggedApi(com.android.internal.telephony.flags.Flags.FLAG_ENABLE_VT_CALL_LOW_BATTERY_CONFIG)
+    @SystemApi
+    public static final String EXTRA_LOW_BATTERY = "android.telephony.ims.extra.LOW_BATTERY";
+
+    /**
      * Extras associated with this {@link ImsCallProfile}.
      * <p>
      * Valid data types include:
@@ -614,14 +654,16 @@ public final class ImsCallProfile implements Parcelable {
      * Invalid types will be removed when the {@link ImsCallProfile} is parceled for transmit across
      * a {@link android.os.Binder}.
      */
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public Bundle mCallExtras;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ImsStreamMediaProfile mMediaProfile;
 
-    /** @hide */
+    @Hide
     public ImsCallProfile(Parcel in) {
         readFromParcel(in);
     }
@@ -1005,8 +1047,8 @@ public final class ImsCallProfile implements Parcelable {
     /**
      * Badly named old method, kept for compatibility.
      * See {@link #presentationToOir(int)}.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static int presentationToOIR(int presentation) {
         switch (presentation) {
@@ -1038,8 +1080,8 @@ public final class ImsCallProfile implements Parcelable {
      * Translate OIR value to presentation value
      * @param oir value
      * @return presentation value
-     * @hide
      */
+    @Hide
     public static int OIRToPresentation(int oir) {
         switch(oir) {
             case ImsCallProfile.OIR_PRESENTATION_RESTRICTED:
@@ -1117,9 +1159,8 @@ public final class ImsCallProfile implements Parcelable {
      * Reference: 3gpp 23.167, Section 6 - Functional description;
      *            3gpp 24.503, Section 5.1.6.8.1 - General;
      *            3gpp 22.101, Section 10 - Emergency Calls.
-     *
-     * @hide
      */
+    @Hide
     public void setEmergencyCallInfo(EmergencyNumber num, boolean hasKnownUserIntentEmergency) {
         setEmergencyServiceCategories(num.getEmergencyServiceCategoryBitmaskInternalDial());
         setEmergencyUrns(num.getEmergencyUrns());

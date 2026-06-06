@@ -22,8 +22,6 @@ import android.media.tv.tuner.TunerUtils;
 
 /**
  * Filter Settings for a PES Data.
- *
- * @hide
  */
 @SystemApi
 public class PesSettings extends Settings {

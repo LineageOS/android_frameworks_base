@@ -1,0 +1,499 @@
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package com.android.wm.shell.desktopmode.multidesks
+
+import android.content.Context
+import android.graphics.Rect
+import android.os.Handler
+import android.os.IBinder
+import android.view.Choreographer
+import android.view.SurfaceControl
+import android.window.TransitionInfo
+import android.window.TransitionRequestInfo
+import android.window.WindowContainerTransaction
+import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_DESK_SWITCH
+import com.android.internal.jank.InteractionJankMonitor
+import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes
+import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.desktopmode.SnapController
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig
+import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig.FADE_IN_SPRING_CONFIG
+import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig.FADE_IN_START_FRACTION
+import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig.FADE_OUT_SPRING_CONFIG
+import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig.FADE_OUT_START_FRACTION
+import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig.LATERAL_MOTION_SCREEN_PCT
+import com.android.wm.shell.shared.animation.DeskSwitchAnimationConfig.LATERAL_MOVEMENT_SPRING_CONFIG
+import com.android.wm.shell.shared.animation.PhysicsAnimator
+import com.android.wm.shell.shared.desktopmode.DesktopState
+import com.android.wm.shell.transition.Transitions
+
+/** A transition handler to animate a switch between two desks in the same display. */
+class DeskSwitchTransitionHandler(
+    private val context: Context,
+    private val desktopUserRepositories: DesktopUserRepositories,
+    private val desktopState: DesktopState,
+    private val transitions: Transitions,
+    private val displayController: DisplayController,
+    private val transactionProvider: () -> SurfaceControl.Transaction,
+    private val shellMainHandler: Handler,
+    private val interactionJankMonitor: InteractionJankMonitor,
+    private val snapController: SnapController,
+) : Transitions.TransitionHandler {
+
+    constructor(
+        context: Context,
+        desktopUserRepositories: DesktopUserRepositories,
+        desktopState: DesktopState,
+        transitions: Transitions,
+        displayController: DisplayController,
+        shellMainHandler: Handler,
+        interactionJankMonitor: InteractionJankMonitor,
+        snapController: SnapController,
+    ) : this(
+        context = context,
+        desktopUserRepositories = desktopUserRepositories,
+        desktopState = desktopState,
+        transitions = transitions,
+        displayController = displayController,
+        transactionProvider = { SurfaceControl.Transaction() },
+        shellMainHandler = shellMainHandler,
+        interactionJankMonitor = interactionJankMonitor,
+        snapController = snapController,
+    )
+
+    private val pendingTransitions = mutableMapOf<IBinder, PendingSwitch>()
+
+    /** Adds a pending transition that will switch between two desks in the same display. */
+    fun addPendingTransition(
+        transition: IBinder,
+        userId: Int,
+        displayId: Int,
+        fromDeskId: Int,
+        toDeskId: Int,
+    ) {
+        pendingTransitions[transition] =
+            PendingSwitch(
+                displayId = displayId,
+                userId = userId,
+                fromDeskId = fromDeskId,
+                toDeskId = toDeskId,
+            )
+    }
+
+    /** Starts a transition to switch between two desks in the same display. */
+    fun startTransition(
+        wct: WindowContainerTransaction,
+        userId: Int,
+        displayId: Int,
+        fromDeskId: Int,
+        toDeskId: Int,
+    ): IBinder {
+        val transition =
+            transitions.startTransition(
+                DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_DESK_TO_DESK_SWITCH,
+                wct,
+                this,
+            )
+        pendingTransitions[transition] =
+            PendingSwitch(
+                displayId = displayId,
+                userId = userId,
+                fromDeskId = fromDeskId,
+                toDeskId = toDeskId,
+            )
+        return transition
+    }
+
+    override fun startAnimation(
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: Transitions.TransitionFinishCallback,
+    ): Boolean {
+        // Find the changes using the pending state set for transitions started by this handler.
+        // If there's no pending state try to detect a desk-switch for transitions started
+        // elsewhere.
+        val changes =
+            pendingTransitions[transition]?.let { pendingSwitch ->
+                getDeskSwitchChanges(pendingSwitch, info)
+            } ?: return false
+        val displayLayout = displayController.getDisplayLayout(changes.displayId) ?: return false
+        val displayBounds = Rect(0, 0, displayLayout.width(), displayLayout.height())
+        val lateralMotionWidth = (displayBounds.width() * LATERAL_MOTION_SCREEN_PCT).toInt()
+
+        // All tasks inside each desk will move laterally by the same amount, so use display bounds
+        // as the reference point for the physics animator.
+        val fromDeskStartBounds = Rect(displayBounds)
+        val fromDeskEndBounds =
+            when (changes.direction) {
+                DeskSwitchChanges.Direction.LEFT ->
+                    Rect(fromDeskStartBounds).apply {
+                        // Moving to desk on the left, so motion is to the right, hence the positive
+                        // offset.
+                        offset(lateralMotionWidth, 0)
+                    }
+                DeskSwitchChanges.Direction.RIGHT ->
+                    Rect(fromDeskStartBounds).apply {
+                        // Moving to desk on the right, so motion is to the left, hence the negative
+                        // offset.
+                        offset(-lateralMotionWidth, 0)
+                    }
+            }
+        val toDeskStartBounds =
+            when (changes.direction) {
+                DeskSwitchChanges.Direction.LEFT ->
+                    Rect(displayBounds).apply {
+                        // Moving to desk on the left, so motion is to the right, hence the negative
+                        // offset.
+                        offset(-lateralMotionWidth, 0)
+                    }
+                DeskSwitchChanges.Direction.RIGHT ->
+                    Rect(displayBounds).apply {
+                        // Moving to desk on the right, so motion is to the left, hence the positive
+                        // offset.
+                        offset(lateralMotionWidth, 0)
+                    }
+            }
+        val toDeskEndBounds = Rect(displayBounds)
+
+        val instrumentationChange = changes.fromDesk ?: changes.toDesk
+        val instrumentationSurface = instrumentationChange?.leash
+        if (instrumentationSurface != null) {
+            interactionJankMonitor.begin(
+                instrumentationSurface,
+                context,
+                shellMainHandler,
+                CUJ_DESKTOP_MODE_DESK_SWITCH,
+            )
+        }
+
+        startTransaction.apply {
+            changes.fromDeskTasks.forEach { c -> setAlpha(c.leash, 1f) }
+            changes.fromDesk?.leash?.let { leash ->
+                setPosition(
+                    leash,
+                    fromDeskStartBounds.left.toFloat(),
+                    fromDeskStartBounds.top.toFloat(),
+                )
+            }
+            changes.toDeskTasks.forEach { c -> setAlpha(c.leash, 0f) }
+            changes.toDesk?.leash?.let { leash ->
+                setPosition(
+                    leash,
+                    toDeskStartBounds.left.toFloat(),
+                    toDeskStartBounds.top.toFloat(),
+                )
+            }
+            apply()
+        }
+
+        // Fade in/out animations will be started half-way through the bounds animation with
+        // different springs, so since they could finish at different times we need to track each
+        // finish separately to trigger the |finishCallback| once all have finished.
+        var runningAnimationCount = 0
+        val onAnimationEnd = {
+            runningAnimationCount--
+            if (runningAnimationCount <= 0) {
+                logD("All animations finished, finishing transition")
+                snapController.onDeskSwitchAnimationEnded(changes.displayId, changes.toDeskId)
+                finishTransaction.apply {
+                    changes.fromDeskTasks.forEach { c -> setAlpha(c.leash, 0f) }
+                    changes.toDeskTasks.forEach { c -> setAlpha(c.leash, 1f) }
+                }
+                finishCallback.onTransitionFinished(/* wct */ null)
+                interactionJankMonitor.end(CUJ_DESKTOP_MODE_DESK_SWITCH)
+            }
+        }
+
+        // Flags to ensure we only trigger the alpha animations once.
+        var isFadeOutStarted = false
+        var isFadeInStarted = false
+
+        // Now actually start the animations.
+        logD("startAnimation: changes=%s", changes)
+        snapController.onDeskSwitchAnimationStarting(
+            changes.displayId,
+            changes.fromDeskId,
+            changes.toDeskId,
+        )
+        val tx = transactionProvider()
+        // Animate the bounds animation, which triggers fade-in/out animations within it.
+        PhysicsAnimator.getInstance(
+                DeskSwitchAnimationConfig.DeskBoundsChange(
+                    fromDeskBounds = Rect(fromDeskStartBounds),
+                    toDeskBounds = Rect(toDeskStartBounds),
+                )
+            )
+            .spring(
+                property = DeskSwitchAnimationConfig.DESK_BOUNDS_FROM_X,
+                toPosition = fromDeskEndBounds.left.toFloat(),
+                config = LATERAL_MOVEMENT_SPRING_CONFIG,
+            )
+            .spring(
+                property = DeskSwitchAnimationConfig.DESK_BOUNDS_TO_X,
+                toPosition = toDeskEndBounds.left.toFloat(),
+                config = LATERAL_MOVEMENT_SPRING_CONFIG,
+            )
+            .addUpdateListener { change, _ ->
+                val fromDeskAnimBounds = change.fromDeskBounds
+                val toDeskAnimBounds = change.toDeskBounds
+                val animFraction =
+                    getAnimationFraction(
+                        startBounds = fromDeskStartBounds,
+                        endBounds = fromDeskEndBounds,
+                        animBounds = fromDeskAnimBounds,
+                    )
+
+                // Remap the progress for the fade-out, which starts at 10%
+                // This converts the [0.1, 1.0] range of animFraction into a [0.0, 1.0] range.
+                val fadeOutTotalRange = 1f - FADE_OUT_START_FRACTION
+                val fadeOutProgress =
+                    ((animFraction - FADE_OUT_START_FRACTION) / fadeOutTotalRange).coerceIn(
+                        0f,
+                        1f,
+                    ) // Clamp between 0 and 1
+
+                // Remap the progress for the fade-in, which starts at 40%
+                val fadeInTotalRange = 1f - FADE_IN_START_FRACTION
+                val fadeInProgress =
+                    ((animFraction - FADE_IN_START_FRACTION) / fadeInTotalRange).coerceIn(
+                        0f,
+                        1f,
+                    ) // Clamp between 0 and 1
+
+                // When progress > 10% for the first time, start the fade-out spring
+                if (animFraction >= FADE_OUT_START_FRACTION && !isFadeOutStarted) {
+                    isFadeOutStarted = true
+                    val fadeOutTx = transactionProvider()
+                    runningAnimationCount++
+                    logD("fade out animation starting")
+                    startFadeOutAnimation(fadeOutTx, changes.fromDeskTasks, onAnimationEnd)
+                }
+
+                // When progress > 40% for the first time, start the fade-in spring
+                if (animFraction >= FADE_IN_START_FRACTION && !isFadeInStarted) {
+                    isFadeInStarted = true
+                    val fadeInTx = transactionProvider()
+                    // Set the desk alpha to 1 so its children can be shown
+                    fadeInTx.apply {
+                        changes.toDesk?.leash?.let { leash -> setAlpha(leash, 1f) }
+                        apply()
+                    }
+                    runningAnimationCount++
+                    logD("fade in animation starting")
+                    startFadeInAnimation(fadeInTx, changes.toDeskTasks, onAnimationEnd)
+                }
+
+                if (DeskSwitchAnimationConfig.DEBUG) {
+                    logD(
+                        "tick(%f): fromAnimBounds=%s toAnimBounds=%s fadeOut=%f fadeIn=%f",
+                        animFraction,
+                        fromDeskAnimBounds,
+                        toDeskAnimBounds,
+                        fadeOutProgress,
+                        fadeInProgress,
+                    )
+                }
+                tx.apply {
+                    changes.fromDesk?.leash?.let { leash ->
+                        setPosition(
+                            leash,
+                            fromDeskAnimBounds.left.toFloat(),
+                            fromDeskAnimBounds.top.toFloat(),
+                        )
+                    }
+                    changes.toDesk?.leash?.let { leash ->
+                        setPosition(
+                            leash,
+                            toDeskAnimBounds.left.toFloat(),
+                            toDeskAnimBounds.top.toFloat(),
+                        )
+                    }
+                    setFrameTimeline(Choreographer.getInstance().vsyncId)
+                    apply()
+                }
+            }
+            .withEndActions({
+                logD("lateral animation finished")
+                onAnimationEnd()
+            })
+            .apply {
+                runningAnimationCount++
+                start()
+            }
+        return true
+    }
+
+    override fun handleRequest(
+        transition: IBinder,
+        request: TransitionRequestInfo,
+    ): WindowContainerTransaction? = null
+
+    private fun getDeskSwitchChanges(
+        pendingSwitch: PendingSwitch,
+        info: TransitionInfo,
+    ): DeskSwitchChanges? {
+        return getDeskSwitchChanges(
+            info = info,
+            displayId = pendingSwitch.displayId,
+            userId = pendingSwitch.userId,
+            fromDeskId = pendingSwitch.fromDeskId,
+            toDeskId = pendingSwitch.toDeskId,
+        )
+    }
+
+    private fun getDeskSwitchChanges(
+        info: TransitionInfo,
+        displayId: Int,
+        userId: Int,
+        fromDeskId: Int,
+        toDeskId: Int,
+    ): DeskSwitchChanges? {
+        val fromDesk = info.changes.find { c -> c.taskInfo?.taskId == fromDeskId }
+        val toDesk = info.changes.find { c -> c.taskInfo?.taskId == toDeskId }
+        val repository = desktopUserRepositories.getProfile(userId)
+        val fromDeskPosition = repository.getDeskPosition(fromDeskId) ?: return null
+        val toDeskPosition = repository.getDeskPosition(toDeskId) ?: return null
+        if (fromDeskPosition == toDeskPosition) return null
+        val direction =
+            if (fromDeskPosition < toDeskPosition) {
+                DeskSwitchChanges.Direction.RIGHT
+            } else {
+                DeskSwitchChanges.Direction.LEFT
+            }
+        val fromDeskTasks = info.changes.filter { c -> c.taskInfo?.parentTaskId == fromDeskId }
+        val toDeskTasks = info.changes.filter { c -> c.taskInfo?.parentTaskId == toDeskId }
+        return DeskSwitchChanges(
+            displayId = displayId,
+            fromDesk = fromDesk,
+            fromDeskTasks = fromDeskTasks,
+            toDesk = toDesk,
+            toDeskTasks = toDeskTasks,
+            direction = direction,
+            fromDeskPosition = fromDeskPosition,
+            toDeskPosition = toDeskPosition,
+            totalDesks = repository.getNumberOfDesks(displayId),
+            fromDeskId = fromDeskId,
+            toDeskId = toDeskId,
+        )
+    }
+
+    private fun getAnimationFraction(startBounds: Rect, endBounds: Rect, animBounds: Rect): Float {
+        val totalDistance = (endBounds.left - startBounds.left).toFloat()
+        if (totalDistance == 0f) return 0f
+        val distanceTravelled = (animBounds.left - startBounds.left).toFloat()
+        return (distanceTravelled / totalDistance).let { kotlin.math.abs(it) }
+    }
+
+    private fun startFadeOutAnimation(
+        fadeOutTx: SurfaceControl.Transaction,
+        tasksToFadeOut: List<TransitionInfo.Change>,
+        onAnimationEnd: () -> Unit,
+    ) {
+        PhysicsAnimator.getInstance(
+                DeskSwitchAnimationConfig.DeskOpacityChange(
+                    leashes = tasksToFadeOut.map { it.leash },
+                    alpha = 1f,
+                )
+            )
+            .spring(
+                property = DeskSwitchAnimationConfig.DeskAlphaProperty(fadeOutTx),
+                toPosition = 0f,
+                config = FADE_OUT_SPRING_CONFIG,
+            )
+            .withEndActions({
+                logD("fade out animation finished")
+                onAnimationEnd()
+            })
+            .start()
+    }
+
+    private fun startFadeInAnimation(
+        fadeInTx: SurfaceControl.Transaction,
+        tasksToFadeIn: List<TransitionInfo.Change>,
+        onAnimationEnd: () -> Unit,
+    ) {
+        PhysicsAnimator.getInstance(
+                DeskSwitchAnimationConfig.DeskOpacityChange(
+                    leashes = tasksToFadeIn.map { it.leash },
+                    alpha = 0f,
+                )
+            )
+            .spring(
+                property = DeskSwitchAnimationConfig.DeskAlphaProperty(fadeInTx),
+                toPosition = 1f,
+                config = FADE_IN_SPRING_CONFIG,
+            )
+            .withEndActions({
+                logD("fade in animation finished")
+                onAnimationEnd()
+            })
+            .start()
+    }
+
+    /** Describes the changes involved in a desk switch transition. */
+    private data class DeskSwitchChanges(
+        val displayId: Int,
+        val fromDesk: TransitionInfo.Change?,
+        val fromDeskTasks: List<TransitionInfo.Change>,
+        val toDesk: TransitionInfo.Change?,
+        val toDeskTasks: List<TransitionInfo.Change>,
+        val direction: Direction,
+        val fromDeskPosition: Int,
+        val toDeskPosition: Int,
+        val totalDesks: Int,
+        val fromDeskId: Int,
+        val toDeskId: Int,
+    ) {
+        override fun toString(): String {
+            val fromDeskTaskIds = fromDeskTasks.mapNotNull { it.taskInfo?.taskId }
+            val toDeskTaskIds = toDeskTasks.mapNotNull { it.taskInfo?.taskId }
+            return "DeskSwitchChanges(displayId=$displayId, " +
+                "fromDesk=$fromDeskId with tasks=$fromDeskTaskIds, " +
+                "toDesk=$toDeskId with tasks=$toDeskTaskIds, " +
+                "direction=$direction, " +
+                "fromDeskPosition=$fromDeskPosition, toDeskPosition=$toDeskPosition, " +
+                "totalDesks=$totalDesks)"
+        }
+
+        enum class Direction {
+            LEFT,
+            RIGHT,
+        }
+    }
+
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
+    private fun logD(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
+    }
+
+    private data class PendingSwitch(
+        val displayId: Int,
+        val userId: Int,
+        val fromDeskId: Int,
+        val toDeskId: Int,
+    )
+
+    companion object {
+        const val TAG = "DeskSwitchTransitionHandler"
+    }
+}

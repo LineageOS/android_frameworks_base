@@ -32,8 +32,6 @@ import android.annotation.SystemApi;
  * @see Filter#stop()
  * @see Filter#start()
  * @see Filter#configure(FilterConfiguration)
- *
- * @hide
  */
 @SystemApi
 public final class RestartEvent extends FilterEvent {

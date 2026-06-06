@@ -16,13 +16,12 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.ViewConfiguration;
-import android.widget.flags.FeatureFlags;
-import android.widget.flags.FeatureFlagsImpl;
 
 import com.android.internal.annotations.VisibleForTesting;
 
@@ -42,17 +41,14 @@ import com.android.internal.annotations.VisibleForTesting;
  * As such, it works independently of horizontal/vertical orientations. It requests its client to
  * start/stop fling, and it's up to the client to choose the fling direction based on its specific
  * internal configurations and/or preferences.
- *
- * @hide
  */
+@Hide
 public class DifferentialMotionFlingHelper {
     private final Context mContext;
     private final DifferentialMotionFlingTarget mTarget;
 
     private final FlingVelocityThresholdCalculator mVelocityThresholdCalculator;
     private final DifferentialVelocityProvider mVelocityProvider;
-
-    private final FeatureFlags mWidgetFeatureFlags;
 
     @Nullable private VelocityTracker mVelocityTracker;
 
@@ -138,8 +134,7 @@ public class DifferentialMotionFlingHelper {
         this(context,
                 target,
                 DifferentialMotionFlingHelper::calculateFlingVelocityThresholds,
-                DifferentialMotionFlingHelper::getCurrentVelocity,
-                /* widgetFeatureFlags= */ new FeatureFlagsImpl());
+                DifferentialMotionFlingHelper::getCurrentVelocity);
     }
 
     @VisibleForTesting
@@ -147,13 +142,11 @@ public class DifferentialMotionFlingHelper {
             Context context,
             DifferentialMotionFlingTarget target,
             FlingVelocityThresholdCalculator velocityThresholdCalculator,
-            DifferentialVelocityProvider velocityProvider,
-            FeatureFlags widgetFeatureFlags) {
+            DifferentialVelocityProvider velocityProvider) {
         mContext = context;
         mTarget = target;
         mVelocityThresholdCalculator = velocityThresholdCalculator;
         mVelocityProvider = velocityProvider;
-        mWidgetFeatureFlags = widgetFeatureFlags;
     }
 
     /**
@@ -163,9 +156,6 @@ public class DifferentialMotionFlingHelper {
      * @param axis the axis being processed by the target View.
      */
     public void onMotionEvent(MotionEvent event, int axis) {
-        if (!mWidgetFeatureFlags.enablePlatformWidgetDifferentialMotionFling()) {
-            return;
-        }
         boolean flingParamsChanged = calculateFlingVelocityThresholds(event, axis);
         if (mFlingVelocityThresholds[0] == Integer.MAX_VALUE) {
             // Integer.MAX_VALUE means that the device does not support fling for the current

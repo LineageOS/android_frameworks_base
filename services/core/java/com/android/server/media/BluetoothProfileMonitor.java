@@ -16,6 +16,8 @@
 
 package com.android.server.media;
 
+import static android.bluetooth.BluetoothAdapter.ACTIVE_DEVICE_AUDIO;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.bluetooth.BluetoothA2dp;
@@ -40,7 +42,6 @@ import android.provider.Settings;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.media.flags.Flags;
 
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -129,14 +130,12 @@ import java.util.concurrent.ThreadLocalRandom;
         mBluetoothAdapter.getProfileProxy(mContext, mProfileListener, BluetoothProfile.A2DP);
         mBluetoothAdapter.getProfileProxy(mContext, mProfileListener, BluetoothProfile.HEARING_AID);
         mBluetoothAdapter.getProfileProxy(mContext, mProfileListener, BluetoothProfile.LE_AUDIO);
-        if (Flags.enableOutputSwitcherPersonalAudioSharing()) {
-            mBluetoothAdapter.getProfileProxy(
-                    mContext, mProfileListener, BluetoothProfile.LE_AUDIO_BROADCAST);
-            mBluetoothAdapter.getProfileProxy(
-                    mContext, mProfileListener, BluetoothProfile.LE_AUDIO_BROADCAST_ASSISTANT);
-            mBluetoothAdapter.getProfileProxy(
-                    mContext, mProfileListener, BluetoothProfile.VOLUME_CONTROL);
-        }
+        mBluetoothAdapter.getProfileProxy(
+                mContext, mProfileListener, BluetoothProfile.LE_AUDIO_BROADCAST);
+        mBluetoothAdapter.getProfileProxy(
+                mContext, mProfileListener, BluetoothProfile.LE_AUDIO_BROADCAST_ASSISTANT);
+        mBluetoothAdapter.getProfileProxy(
+                mContext, mProfileListener, BluetoothProfile.VOLUME_CONTROL);
     }
 
     /* package */ boolean isProfileSupported(int profile, @NonNull BluetoothDevice device) {
@@ -249,26 +248,34 @@ import java.util.concurrent.ThreadLocalRandom;
     /**
      * Stops the broadcast, optionally making a new BT device active.
      *
-     * <p>This method is expected to use this ID to determine which unicast fallback group should be
-     * set the broadcast stops.
+     * <p>This method is expected to use the given device to determine which unicast fallback group
+     * should be set or which classic device should be active when the broadcast stops.
      *
-     * @param routeId id of the bluetooth route that should become active once the broadcast stops,
-     *     or null if no BT route should become active once broadcast stops.
+     * @param device BT device that should become active once the broadcast stops, or null if no BT
+     *     device should become active once broadcast stops.
      */
-    public synchronized void stopBroadcast(@Nullable String routeId) {
+    public synchronized void stopBroadcast(@Nullable BluetoothDevice device) {
         if (mBroadcastProfile == null) {
             Slog.e(TAG, "Fail to stop broadcast, LeBroadcast is null");
             return;
         }
-        if (routeId == null) {
-            if (mLeAudioProfile == null) {
-                Slog.e(TAG, "Fail to set fall back group, LeProfile is null");
-            } else {
-                // TODO: b/430200199 - Map the route id to group id if not null, so that
-                // the target BT route becomes active.
-                mLeAudioProfile.setBroadcastToUnicastFallbackGroup(
-                        BluetoothLeAudio.GROUP_ID_INVALID);
+        if (mLeAudioProfile == null) {
+            Slog.e(TAG, "Fail to set fall back group, LeProfile is null");
+        } else {
+            // if no valid group id, set the fallback to -1, no LEA device should become active
+            // once broadcast stops
+            int groupId =
+                    (device == null || !isProfileSupported(BluetoothProfile.LE_AUDIO, device))
+                            ? BluetoothLeAudio.GROUP_ID_INVALID
+                            : (int) getGroupId(BluetoothProfile.LE_AUDIO, device);
+            if (device != null && groupId == BluetoothLeAudio.GROUP_ID_INVALID) {
+                // for classic device, we need set active for it explicitly, because when broadcast
+                // stops, bt stack will only deal with fallback LEA device.
+                Slog.d(TAG, "stopBroadcast: set active device to " + device.getAnonymizedAddress());
+                mBluetoothAdapter.setActiveDevice(device, ACTIVE_DEVICE_AUDIO);
             }
+            Slog.d(TAG, "stopBroadcast: set broadcast fallabck group to " + groupId);
+            mLeAudioProfile.setBroadcastToUnicastFallbackGroup(groupId);
         }
         mBroadcastProfile.stopBroadcast(mBroadcastId);
     }
@@ -356,7 +363,7 @@ import java.util.concurrent.ThreadLocalRandom;
 
         if (settingBroadcastName == null || settingBroadcastName.isEmpty()) {
             int postfix = ThreadLocalRandom.current().nextInt(DEFAULT_CODE_MIN, DEFAULT_CODE_MAX);
-            String name = BluetoothAdapter.getDefaultAdapter().getName();
+            String name = mBluetoothAdapter.getName();
             if (name == null || name.isEmpty()) {
                 name = DEFAULT_BROADCAST_NAME_PREFIX;
             }
@@ -517,23 +524,17 @@ import java.util.concurrent.ThreadLocalRandom;
                         mLeAudioProfile = (BluetoothLeAudio) proxy;
                         break;
                     case BluetoothProfile.LE_AUDIO_BROADCAST:
-                        if (Flags.enableOutputSwitcherPersonalAudioSharing()) {
-                            mBroadcastProfile = (BluetoothLeBroadcast) proxy;
-                            mBroadcastProfile.registerCallback(mHandler::post, mBroadcastCallback);
-                        }
+                        mBroadcastProfile = (BluetoothLeBroadcast) proxy;
+                        mBroadcastProfile.registerCallback(mHandler::post, mBroadcastCallback);
                         break;
                     case BluetoothProfile.LE_AUDIO_BROADCAST_ASSISTANT:
-                        if (Flags.enableOutputSwitcherPersonalAudioSharing()) {
-                            mAssistantProfile = (BluetoothLeBroadcastAssistant) proxy;
-                            mAssistantProfile.registerCallback(
-                                    mHandler::post, mBroadcastAssistantCallback);
-                        }
+                        mAssistantProfile = (BluetoothLeBroadcastAssistant) proxy;
+                        mAssistantProfile.registerCallback(
+                                mHandler::post, mBroadcastAssistantCallback);
                         break;
                     case BluetoothProfile.VOLUME_CONTROL:
-                        if (Flags.enableOutputSwitcherPersonalAudioSharing()) {
-                            mVolumeProfile = (BluetoothVolumeControl) proxy;
-                            mVolumeProfile.registerCallback(mHandler::post, mVolumeCallback);
-                        }
+                        mVolumeProfile = (BluetoothVolumeControl) proxy;
+                        mVolumeProfile.registerCallback(mHandler::post, mVolumeCallback);
                         break;
                 }
             }
@@ -553,23 +554,17 @@ import java.util.concurrent.ThreadLocalRandom;
                         mLeAudioProfile = null;
                         break;
                     case BluetoothProfile.LE_AUDIO_BROADCAST:
-                        if (Flags.enableOutputSwitcherPersonalAudioSharing()) {
-                            mBroadcastProfile.unregisterCallback(mBroadcastCallback);
-                            mBroadcastProfile = null;
-                            mBroadcastId = INVALID_BROADCAST_ID;
-                        }
+                        mBroadcastProfile.unregisterCallback(mBroadcastCallback);
+                        mBroadcastProfile = null;
+                        mBroadcastId = INVALID_BROADCAST_ID;
                         break;
                     case BluetoothProfile.LE_AUDIO_BROADCAST_ASSISTANT:
-                        if (Flags.enableOutputSwitcherPersonalAudioSharing()) {
-                            mAssistantProfile.unregisterCallback(mBroadcastAssistantCallback);
-                            mAssistantProfile = null;
-                        }
+                        mAssistantProfile.unregisterCallback(mBroadcastAssistantCallback);
+                        mAssistantProfile = null;
                         break;
                     case BluetoothProfile.VOLUME_CONTROL:
-                        if (Flags.enableOutputSwitcherPersonalAudioSharing()) {
-                            mVolumeProfile.unregisterCallback(mVolumeCallback);
-                            mVolumeProfile = null;
-                        }
+                        mVolumeProfile.unregisterCallback(mVolumeCallback);
+                        mVolumeProfile = null;
                         break;
                 }
             }

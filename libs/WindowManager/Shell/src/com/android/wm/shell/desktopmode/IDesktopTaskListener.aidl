@@ -40,7 +40,7 @@ oneway interface IDesktopTaskListener {
      * Shows taskbar corner radius when running desktop tasks are updated if
      * [hasTasksRequiringTaskbarRounding] is true.
      */
-    void onTaskbarCornerRoundingUpdate(boolean hasTasksRequiringTaskbarRounding);
+    void onTaskbarCornerRoundingUpdate(boolean hasTasksRequiringTaskbarRounding, int displayId);
 
     /** Entering desktop mode transition is started, send the signal with transition duration. */
     void onEnterDesktopModeTransitionStarted(int transitionDuration);
@@ -71,4 +71,14 @@ oneway interface IDesktopTaskListener {
      * If `oldActiveDesk` is -1, it means a desk was not active on the display.
      */
     void onActiveDeskChanged(int displayId, int newActiveDesk, int oldActiveDesk);
+
+    /** Called when overview is showing and a new task appears in a desk. */
+    void onTaskAppearingInDeskWithOverviewShowing(int taskId, int displayId, int deskId);
+
+    /**
+     * Called when the default desk changes on the display whose ID is `displayId`.
+     * If `newDefaultDesk` is -1, it means there is no longer a default desk on the display.
+     * If `oldDefaultDesk` is -1, it means a desk was not the default on the display.
+     */
+    void onDefaultDeskChanged(int displayId, int newDefaultDesk, int oldDefaultDesk);
 }

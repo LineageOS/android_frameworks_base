@@ -16,10 +16,14 @@
 
 package com.android.systemui.util.kotlin
 
+import androidx.compose.ui.platform.AndroidUiDispatcher
 import com.android.systemui.Flags
 import com.android.systemui.coroutines.newTracingContext
+import com.android.systemui.dagger.qualifiers.AndroidUi
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.dagger.qualifiers.MainImmediate
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import dagger.Module
 import dagger.Provides
 import javax.inject.Singleton
@@ -27,6 +31,8 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 
 /** Providers for various application-wide coroutines-related constructs. */
 @Module
@@ -39,25 +45,63 @@ class GlobalCoroutinesModule {
 
     @Provides
     @Singleton
+    @MainImmediate
+    fun mainImmediateScope(@MainImmediate dispatcherContext: CoroutineContext): CoroutineScope =
+        CoroutineScope(dispatcherContext + newTracingContext("MainImmediateScope"))
+
+    @OptIn(ExperimentalStdlibApi::class)
+    @Provides
+    @Singleton
     @Main
     @Deprecated(
         "Use @Main CoroutineContext instead",
         ReplaceWith("mainCoroutineContext()", "kotlin.coroutines.CoroutineContext"),
     )
     fun mainDispatcher(): CoroutineDispatcher =
-        if (Flags.doNotUseImmediateCoroutineDispatcher()) {
-            Dispatchers.Main
+        if (Flags.useAndroidUiDispatcher()) {
+            AndroidUiDispatcher.Main[CoroutineDispatcher.Key]!!
         } else {
-            Dispatchers.Main.immediate
+            if (Flags.doNotUseImmediateCoroutineDispatcher()) {
+                Dispatchers.Main
+            } else {
+                Dispatchers.Main.immediate
+            }
         }
+
+    @Provides
+    @Singleton
+    @MainImmediate
+    fun mainImmediateDispatcher(): CoroutineDispatcher = Dispatchers.Main.immediate
+
+    @Provides
+    @Singleton
+    @AndroidUi
+    fun androidUiDispatcher(): CoroutineContext = AndroidUiDispatcher.Main
 
     @Provides
     @Singleton
     @Main
     fun mainCoroutineContext(): CoroutineContext =
-        if (Flags.doNotUseImmediateCoroutineDispatcher()) {
-            Dispatchers.Main
+        if (Flags.useAndroidUiDispatcher()) {
+            AndroidUiDispatcher.Main
         } else {
-            Dispatchers.Main.immediate
+            if (Flags.doNotUseImmediateCoroutineDispatcher()) {
+                Dispatchers.Main
+            } else {
+                Dispatchers.Main.immediate
+            }
         }
+
+    @Provides
+    @Singleton
+    @MainImmediate
+    fun mainImmediateContext(): CoroutineContext = Dispatchers.Main.immediate
+
+    @Provides @Singleton @Main fun mainSnapshotFlowBuilder() = SnapshotFlowBuilder.Main
+
+    /**
+     * This [Job] is going to be used as the root of the coroutine [Job] tree for any/all Composable
+     * hierarchies that are initialized by `ComposeInitializer`.
+     */
+    @Provides @Singleton @ComposeRoot fun provideComposeRootJob(): Job = SupervisorJob()
 }

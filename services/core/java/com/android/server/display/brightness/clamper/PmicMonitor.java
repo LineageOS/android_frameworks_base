@@ -172,6 +172,10 @@ public class PmicMonitor {
     * Start polling the power IC.
     */
     public void start() {
+        if (mExecutor.isShutdown()) {
+            Slog.e(TAG, "mExecutor is shut down, ignore start.");
+            return;
+        }
         if (mPowerStatsInternal == null) {
             Slog.w(TAG, "Power stats service not found for monitoring.");
             return;
@@ -222,6 +226,7 @@ public class PmicMonitor {
      * Shutdown power IC service and worker thread.
      */
     public void shutdown() {
+        stop();
         mExecutor.shutdownNow();
     }
 }

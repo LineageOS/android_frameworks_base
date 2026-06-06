@@ -16,6 +16,8 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
+
 /**
  * Vector version of the basic int type.
  * Provides three int fields packed.
@@ -33,7 +35,7 @@ public class Int3 {
     public Int3() {
     }
 
-    /** @hide */
+    @Hide
     public Int3(int i) {
         this.x = this.y = this.z = i;
     }
@@ -44,31 +46,33 @@ public class Int3 {
         this.z = z;
     }
 
-    /** @hide */
+    @Hide
     public Int3(Int3 source) {
         this.x = source.x;
         this.y = source.y;
         this.z = source.z;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      */
+    @Hide
     public void add(Int3 a) {
         this.x += a.x;
         this.y += a.y;
         this.z += a.z;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Int3 add(Int3 a, Int3 b) {
         Int3 result = new Int3();
         result.x = a.x + b.x;
@@ -78,24 +82,26 @@ public class Int3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param value
      */
+    @Hide
     public void add(int value) {
         x += value;
         y += value;
         z += value;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Int3 add(Int3 a, int b) {
         Int3 result = new Int3();
         result.x = a.x + b;
@@ -105,24 +111,26 @@ public class Int3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      */
+    @Hide
     public void sub(Int3 a) {
         this.x -= a.x;
         this.y -= a.y;
         this.z -= a.z;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Int3 sub(Int3 a, Int3 b) {
         Int3 result = new Int3();
         result.x = a.x - b.x;
@@ -132,24 +140,26 @@ public class Int3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param value
      */
+    @Hide
     public void sub(int value) {
         x -= value;
         y -= value;
         z -= value;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Int3 sub(Int3 a, int b) {
         Int3 result = new Int3();
         result.x = a.x - b;
@@ -159,24 +169,26 @@ public class Int3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      */
+    @Hide
     public void mul(Int3 a) {
         this.x *= a.x;
         this.y *= a.y;
         this.z *= a.z;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Int3 mul(Int3 a, Int3 b) {
         Int3 result = new Int3();
         result.x = a.x * b.x;
@@ -186,24 +198,26 @@ public class Int3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param value
      */
+    @Hide
     public void mul(int value) {
         x *= value;
         y *= value;
         z *= value;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Int3 mul(Int3 a, int b) {
         Int3 result = new Int3();
         result.x = a.x * b;
@@ -213,24 +227,26 @@ public class Int3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      */
+    @Hide
     public void div(Int3 a) {
         this.x /= a.x;
         this.y /= a.y;
         this.z /= a.z;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Int3 div(Int3 a, Int3 b) {
         Int3 result = new Int3();
         result.x = a.x / b.x;
@@ -240,24 +256,26 @@ public class Int3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param value
      */
+    @Hide
     public void div(int value) {
         x /= value;
         y /= value;
         z /= value;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Int3 div(Int3 a, int b) {
         Int3 result = new Int3();
         result.x = a.x / b;
@@ -267,24 +285,26 @@ public class Int3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector Modulo
      *
      * @param a
      */
+    @Hide
     public void mod(Int3 a) {
         this.x %= a.x;
         this.y %= a.y;
         this.z %= a.z;
     }
 
-    /** @hide
+    /**
      * Vector Modulo
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Int3 mod(Int3 a, Int3 b) {
         Int3 result = new Int3();
         result.x = a.x % b.x;
@@ -294,24 +314,26 @@ public class Int3 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector Modulo
      *
      * @param value
      */
+    @Hide
     public void mod(int value) {
         x %= value;
         y %= value;
         z %= value;
     }
 
-    /** @hide
+    /**
      * Vector Modulo
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Int3 mod(Int3 a, int b) {
         Int3 result = new Int3();
         result.x = a.x % b;
@@ -321,96 +343,105 @@ public class Int3 {
         return result;
     }
 
-    /** @hide
+    /**
      * get vector length
      *
      * @return
      */
+    @Hide
     public int length() {
         return 3;
     }
 
-    /** @hide
+    /**
      * set vector negate
      */
+    @Hide
     public void negate() {
         this.x = -x;
         this.y = -y;
         this.z = -z;
     }
 
-    /** @hide
+    /**
      * Vector dot Product
      *
      * @param a
      * @return
      */
+    @Hide
     public int dotProduct(Int3 a) {
         return (int)((x * a.x) + (y * a.y) + (z * a.z));
     }
 
-    /** @hide
+    /**
      * Vector dot Product
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static int dotProduct(Int3 a, Int3 b) {
         return (int)((b.x * a.x) + (b.y * a.y) + (b.z * a.z));
     }
 
-    /** @hide
+    /**
      * Vector add Multiple
      *
      * @param a
      * @param factor
      */
+    @Hide
     public void addMultiple(Int3 a, int factor) {
         x += a.x * factor;
         y += a.y * factor;
         z += a.z * factor;
     }
 
-    /** @hide
+    /**
      * set vector value by Int3
      *
      * @param a
      */
+    @Hide
     public void set(Int3 a) {
         this.x = a.x;
         this.y = a.y;
         this.z = a.z;
     }
 
-    /** @hide
+    /**
      * set the vector field value by Int
      *
      * @param a
      * @param b
      * @param c
      */
+    @Hide
     public void setValues(int a, int b, int c) {
         this.x = a;
         this.y = b;
         this.z = c;
     }
 
-    /** @hide
+    /**
      * return the element sum of vector
      *
      * @return
      */
+    @Hide
     public int elementSum() {
         return (int)(x + y + z);
     }
 
-    /** @hide
+    /**
      * get the vector field value by index
      *
      * @param i
      * @return
      */
+    @Hide
     public int get(int i) {
         switch (i) {
         case 0:
@@ -424,12 +455,13 @@ public class Int3 {
         }
     }
 
-    /** @hide
+    /**
      * set the vector field value by index
      *
      * @param i
      * @param value
      */
+    @Hide
     public void setAt(int i, int value) {
         switch (i) {
         case 0:
@@ -446,12 +478,13 @@ public class Int3 {
         }
     }
 
-    /** @hide
+    /**
      * add the vector field value by index
      *
      * @param i
      * @param value
      */
+    @Hide
     public void addAt(int i, int value) {
         switch (i) {
         case 0:
@@ -468,12 +501,13 @@ public class Int3 {
         }
     }
 
-    /** @hide
+    /**
      * copy the vector to int array
      *
      * @param data
      * @param offset
      */
+    @Hide
     public void copyTo(int[] data, int offset) {
         data[offset] = (int)(x);
         data[offset + 1] = (int)(y);

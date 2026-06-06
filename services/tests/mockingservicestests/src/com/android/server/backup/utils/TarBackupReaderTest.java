@@ -60,7 +60,7 @@ import com.android.frameworks.mockingservicestests.R;
 import com.android.server.backup.FileMetadata;
 import com.android.server.backup.Flags;
 import com.android.server.backup.UserBackupManagerService;
-import com.android.server.backup.restore.PerformAdbRestoreTask;
+import com.android.server.backup.adb.PerformAdbRestoreTask;
 import com.android.server.backup.restore.RestorePolicy;
 import com.android.server.backup.testutils.PackageManagerStub;
 
@@ -90,7 +90,7 @@ public class TarBackupReaderTest {
     private static final Signature FAKE_SIGNATURE_1 = new Signature("1234");
     private static final Signature FAKE_SIGNATURE_2 = new Signature("5678");
 
-    @Mock private BytesReadListener mBytesReadListenerMock;
+
     @Mock private IBackupManagerMonitor mBackupManagerMonitorMock;
     @Mock private PackageManagerInternal mMockPackageManagerInternal;
     @Rule
@@ -115,7 +115,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, "123");
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         FileMetadata fileMetadata = tarBackupReader.readTarHeaders();
 
         assertThat(fileMetadata.packageName).isEqualTo(TELEPHONY_PACKAGE_NAME);
@@ -132,7 +132,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         FileMetadata fileMetadata = tarBackupReader.readTarHeaders();
 
         assertThat(fileMetadata.packageName).isEqualTo(TELEPHONY_PACKAGE_NAME);
@@ -150,7 +150,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
 
         // Read manifest file.
         FileMetadata fileMetadata = tarBackupReader.readTarHeaders();
@@ -189,7 +189,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, "123");
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         FileMetadata fileMetadata = tarBackupReader.readTarHeaders();
 
         Signature[] signatures = tarBackupReader.readAppManifestAndReturnSignatures(fileMetadata);
@@ -210,7 +210,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         FileMetadata fileMetadata = tarBackupReader.readTarHeaders();
 
         Signature[] signatures = tarBackupReader.readAppManifestAndReturnSignatures(fileMetadata);
@@ -231,7 +231,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
 
         RestorePolicy policy = tarBackupReader.chooseRestorePolicy(mPackageManagerStub,
                 true /* allowApks */, new FileMetadata(), null /* signatures */,
@@ -249,7 +249,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         FileMetadata info = new FileMetadata();
         info.hasApk = true;
         PackageManagerStub.sPackageInfo = null;
@@ -274,7 +274,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         FileMetadata info = new FileMetadata();
         info.hasApk = false;
         PackageManagerStub.sPackageInfo = null;
@@ -302,7 +302,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         PackageManagerStub.sPackageInfo = null;
 
         RestorePolicy policy = tarBackupReader.chooseRestorePolicy(mPackageManagerStub,
@@ -323,7 +323,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
 
         PackageInfo packageInfo = new PackageInfo();
         packageInfo.applicationInfo = new ApplicationInfo();
@@ -348,7 +348,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
 
         PackageInfo packageInfo = new PackageInfo();
         packageInfo.applicationInfo = new ApplicationInfo();
@@ -376,7 +376,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         Signature[] signatures = new Signature[]{FAKE_SIGNATURE_1};
 
         PackageInfo packageInfo = new PackageInfo();
@@ -411,7 +411,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         Signature[] signatures = new Signature[]{FAKE_SIGNATURE_1};
 
         PackageInfo packageInfo = new PackageInfo();
@@ -449,7 +449,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         Signature[] signatures = new Signature[]{FAKE_SIGNATURE_1};
 
         PackageInfo packageInfo = new PackageInfo();
@@ -488,7 +488,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         Signature[] signatures = new Signature[]{FAKE_SIGNATURE_1};
         FileMetadata info = new FileMetadata();
         info.version = 1;
@@ -635,7 +635,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
 
         Settings.Secure.putString(mContext.getContentResolver(),
                 Settings.Secure.V_TO_U_RESTORE_ALLOWLIST, "pkg");
@@ -680,7 +680,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
 
         Settings.Secure.putString(mContext.getContentResolver(),
                 Settings.Secure.V_TO_U_RESTORE_ALLOWLIST, "pkg");
@@ -754,7 +754,7 @@ public class TarBackupReaderTest {
         InputStream tarInputStream = PerformAdbRestoreTask.parseBackupFileHeaderAndReturnTarStream(
                 inputStream, null);
         TarBackupReader tarBackupReader = new TarBackupReader(tarInputStream,
-                mBytesReadListenerMock, mBackupManagerMonitorMock);
+                mBackupManagerMonitorMock);
         return tarBackupReader;
     }
 

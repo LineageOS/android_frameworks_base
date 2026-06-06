@@ -18,6 +18,7 @@ package android.app;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.IAccessibilityServiceClient;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -37,6 +38,7 @@ import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.permission.IPermissionManager;
 import android.util.Log;
+import android.view.Display;
 import android.view.IWindowManager;
 import android.view.InputDevice;
 import android.view.InputEvent;
@@ -65,9 +67,8 @@ import java.util.List;
  * instrumentation cannot. These privileged operations are needed for implementing
  * a {@link UiAutomation} that enables across application testing by simulating
  * user actions and performing screen introspection.
- *
- * @hide
  */
+@Hide
 public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
 
     private static final String TAG = "UiAutomationConnection";
@@ -713,7 +714,8 @@ public final class UiAutomationConnection extends IUiAutomationConnection.Stub {
             if (mWindowManager.isRotationFrozen()) {
                 // Calling out with a lock held is fine since if the system
                 // process is gone the client calling in will be killed.
-                mInitialFrozenRotation = mWindowManager.getDefaultDisplayRotation();
+                int displayId = Display.DEFAULT_DISPLAY;
+                mInitialFrozenRotation = mWindowManager.getDisplayUserRotation(displayId);
             }
         } catch (RemoteException re) {
             /* ignore */

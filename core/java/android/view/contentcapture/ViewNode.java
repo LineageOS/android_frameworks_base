@@ -15,6 +15,7 @@
  */
 package android.view.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -40,7 +41,7 @@ import java.util.Objects;
 //TODO(b/122484602): for now it's extending ViewNode directly as it needs most of its properties,
 // but it might be better to create a common, abstract android.view.ViewNode class that both extend
 // instead
-/** @hide */
+
 @SystemApi
 public final class ViewNode extends AssistStructure.ViewNode {
 
@@ -116,7 +117,7 @@ public final class ViewNode extends AssistStructure.ViewNode {
     private CharSequence[] mAutofillOptions;
     private String[] mReceiveContentMimeTypes;
 
-    /** @hide */
+    @Hide
     public ViewNode() {
     }
 
@@ -480,7 +481,7 @@ public final class ViewNode extends AssistStructure.ViewNode {
         return mLocaleList;
     }
 
-    /** @hide */
+    @Hide
     public void setTextIdEntry(@NonNull String textIdEntry) {
         mTextIdEntry = textIdEntry;
     }
@@ -638,7 +639,6 @@ public final class ViewNode extends AssistStructure.ViewNode {
         }
     }
 
-    /** @hide */
     @TestApi
     public static void writeToParcel(@NonNull Parcel parcel, @Nullable ViewNode node, int flags) {
         if (node == null) {
@@ -648,20 +648,17 @@ public final class ViewNode extends AssistStructure.ViewNode {
         }
     }
 
-    /** @hide */
     @TestApi
     public static @Nullable ViewNode readFromParcel(@NonNull Parcel parcel) {
         final long nodeFlags = parcel.readLong();
         return nodeFlags == 0 ? null : new ViewNode(nodeFlags, parcel);
     }
 
-    /** @hide */
     @TestApi
     public static final class ViewStructureImpl extends ViewStructure {
 
         final ViewNode mNode = new ViewNode();
 
-        /** @hide */
         @TestApi
         public ViewStructureImpl(@NonNull View view) {
             mNode.mAutofillId = Objects.requireNonNull(view).getAutofillId();
@@ -671,14 +668,12 @@ public final class ViewNode extends AssistStructure.ViewNode {
             }
         }
 
-        /** @hide */
         @TestApi
         public ViewStructureImpl(@NonNull AutofillId parentId, long virtualId, int sessionId) {
             mNode.mParentAutofillId = Objects.requireNonNull(parentId);
             mNode.mAutofillId = new AutofillId(parentId, virtualId, sessionId);
         }
 
-        /** @hide */
         @TestApi
         public ViewNode getNode() {
             return mNode;

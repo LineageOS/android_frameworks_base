@@ -25,7 +25,6 @@
 #include <android/binder_parcel.h>
 #include <android/binder_parcel_jni.h>
 #include <utils/Log.h>
-#include <vibratorservice/VibratorManagerHalController.h>
 
 #include <condition_variable>
 #include <mutex>
@@ -35,9 +34,6 @@
 #include "jni.h"
 
 namespace android {
-
-// TODO(b/409002423): remove this once remove_hidl_support flag removed
-extern vibrator::ManagerHalController* android_server_vibrator_VibratorManagerService_getManager();
 
 // IVibratorCallback implementation using JNI to send callback ID to vibrator service.
 class VibratorCallback : public aidl::android::hardware::vibrator::BnVibratorCallback {

@@ -24,8 +24,6 @@ import android.view.SurfaceControl;
 
 /**
  * Data object for the DisplayArea info provided when a DisplayArea is presented to an organizer.
- *
- * @hide
  */
 @TestApi
 public final class DisplayAreaAppearedInfo implements Parcelable {

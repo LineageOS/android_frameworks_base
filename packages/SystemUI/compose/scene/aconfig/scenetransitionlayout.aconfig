@@ -1,0 +1,24 @@
+package: "com.android.compose.animation.scene"
+container: "system"
+
+# go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
+flag {
+    name: "cache_element_state"
+    namespace: "systemui"
+    description: "Cache calls to elementState to improve performance"
+    bug: "515013577"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "redesign_element_state"
+    namespace: "systemui"
+    description: "all elementState calls traverse a global state tree instead of only their local transitions"
+    bug: "507386095"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+# go/keep-sorted end

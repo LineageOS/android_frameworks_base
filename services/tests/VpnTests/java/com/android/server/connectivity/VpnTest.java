@@ -43,7 +43,6 @@ import static android.net.ipsec.ike.IkeSessionParams.ESP_ENCAP_TYPE_UDP;
 import static android.net.ipsec.ike.IkeSessionParams.ESP_IP_VERSION_AUTO;
 import static android.net.ipsec.ike.IkeSessionParams.ESP_IP_VERSION_IPV4;
 import static android.net.ipsec.ike.IkeSessionParams.ESP_IP_VERSION_IPV6;
-import static android.net.platform.flags.Flags.FLAG_COLLECT_VPN_METRICS;
 import static android.os.UserHandle.PER_USER_RANGE;
 import static android.telephony.CarrierConfigManager.KEY_CARRIER_CONFIG_APPLIED_BOOL;
 import static android.telephony.CarrierConfigManager.KEY_MIN_UDP_PORT_4500_NAT_TIMEOUT_SEC_INT;
@@ -91,6 +90,7 @@ import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
@@ -158,7 +158,6 @@ import android.os.Process;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.test.TestLooper;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.security.Credentials;
@@ -227,7 +226,6 @@ import java.util.regex.Pattern;
  */
 @RunWith(AndroidJUnit4.class)
 @SmallTest
-@EnableFlags(FLAG_COLLECT_VPN_METRICS)
 public class VpnTest extends VpnTestBase {
     private static final String TAG = "VpnTest";
 
@@ -287,6 +285,9 @@ public class VpnTest extends VpnTestBase {
     private static final long TIMEOUT_CROSSTHREAD_MS = 20_000L;
     private static final String PRIMARY_USER_APP_EXCLUDE_KEY =
             "VPNAPPEXCLUDED_27_com.testvpn.vpn";
+    protected static final String TEST_OTHER_PKG = "com.other.app";
+    private static final String PRIMARY_USER_OTHER_APP_EXCLUDE_KEY =
+            "VPNAPPEXCLUDED_27_com.other.app";
     static final String PKGS_BYTES = getPackageByteString(List.of(PKGS));
     private static final Range<Integer> PRIMARY_USER_RANGE = uidRangeForUser(PRIMARY_USER.id);
     private static final int TEST_KEEPALIVE_TIMER = 800;
@@ -1145,20 +1146,29 @@ public class VpnTest extends VpnTestBase {
         return vpn;
     }
 
+    private void verifySetAppExclusionList(Vpn vpn, String sessionKey, String[] packages) {
+        verify(mVpnProfileStore, never()).put(eq(PRIMARY_USER_APP_EXCLUDE_KEY), any());
+        vpn.setAppExclusionList(TEST_VPN_PKG, Arrays.asList(packages));
+        verify(mVpnProfileStore)
+                .put(eq(PRIMARY_USER_APP_EXCLUDE_KEY),
+                        eq(HexDump.hexStringToByteArray(PKGS_BYTES)));
+
+        verifyUidRangeUpdate(vpn, sessionKey, packages);
+        assertEquals(Arrays.asList(packages), vpn.getAppExclusionList(TEST_VPN_PKG));
+    }
+
+    private void verifyUidRangeUpdate(Vpn vpn, String sessionKey, String[] packages) {
+        final Set<Range<Integer>> uidRanges = vpn.createUserAndRestrictedProfilesRanges(
+                PRIMARY_USER.id, null /* allowedApplications */, Arrays.asList(packages));
+        verify(mConnectivityManager).setVpnDefaultForUids(eq(sessionKey), eq(uidRanges));
+        assertEquals(uidRanges, vpn.mNetworkCapabilities.getUids());
+    }
+
     @Test
     public void testSetAndGetAppExclusionList() throws Exception {
         final Vpn vpn = createVpn(AppOpsManager.OPSTR_ACTIVATE_PLATFORM_VPN);
         final String sessionKey = startVpnForVerifyAppExclusionList(vpn);
-        verify(mVpnProfileStore, never()).put(eq(PRIMARY_USER_APP_EXCLUDE_KEY), any());
-        vpn.setAppExclusionList(TEST_VPN_PKG, Arrays.asList(PKGS));
-        verify(mVpnProfileStore)
-                .put(eq(PRIMARY_USER_APP_EXCLUDE_KEY),
-                     eq(HexDump.hexStringToByteArray(PKGS_BYTES)));
-        final Set<Range<Integer>> uidRanges = vpn.createUserAndRestrictedProfilesRanges(
-                PRIMARY_USER.id, null /* allowedApplications */, Arrays.asList(PKGS));
-        verify(mConnectivityManager).setVpnDefaultForUids(eq(sessionKey), eq(uidRanges));
-        assertEquals(uidRanges, vpn.mNetworkCapabilities.getUids());
-        assertEquals(Arrays.asList(PKGS), vpn.getAppExclusionList(TEST_VPN_PKG));
+        verifySetAppExclusionList(vpn, sessionKey, PKGS);
     }
 
     @Test
@@ -1263,6 +1273,61 @@ public class VpnTest extends VpnTestBase {
     }
 
     @Test
+    public void testClearAppExclusionList() throws Exception {
+        final Vpn vpn = createVpn(AppOpsManager.OPSTR_ACTIVATE_PLATFORM_VPN);
+        final String sessionKey = startVpnForVerifyAppExclusionList(vpn);
+        verifySetAppExclusionList(vpn, sessionKey, PKGS);
+
+        // Mock VpnProfileStore.remove to return true.
+        when(mVpnProfileStore.remove(eq(PRIMARY_USER_APP_EXCLUDE_KEY))).thenReturn(true);
+
+        assertTrue(vpn.clearAppExclusionList(TEST_VPN_PKG));
+        verify(mVpnProfileStore).remove(eq(PRIMARY_USER_APP_EXCLUDE_KEY));
+
+        // After clearing, subsequent calls to get should return null.
+        when(mVpnProfileStore.get(PRIMARY_USER_APP_EXCLUDE_KEY)).thenReturn(null);
+
+        assertEquals(Collections.emptyList(), vpn.getAppExclusionList(TEST_VPN_PKG));
+        verifyUidRangeUpdate(vpn, sessionKey, new String[0]);
+    }
+
+    @Test
+    public void testClearAppExclusionList_forNotRunningVpn() throws Exception {
+        final Vpn vpn = createVpn(AppOpsManager.OPSTR_ACTIVATE_PLATFORM_VPN);
+        final String sessionKey = startVpnForVerifyAppExclusionList(vpn);
+        verifySetAppExclusionList(vpn, sessionKey, PKGS);
+
+        // Mock the remove operation for a *different* app's list to succeed.
+        when(mVpnProfileStore.get(PRIMARY_USER_OTHER_APP_EXCLUDE_KEY))
+                .thenReturn(HexDump.hexStringToByteArray(PKGS_BYTES));
+        when(mVpnProfileStore.remove(eq(PRIMARY_USER_OTHER_APP_EXCLUDE_KEY))).thenReturn(true);
+
+        clearInvocations(mConnectivityManager);
+
+        assertTrue(vpn.clearAppExclusionList(TEST_OTHER_PKG));
+        verify(mVpnProfileStore).remove(eq(PRIMARY_USER_OTHER_APP_EXCLUDE_KEY));
+        assertEquals(Arrays.asList(PKGS), vpn.getAppExclusionList(TEST_VPN_PKG));
+        verify(mConnectivityManager, never()).setVpnDefaultForUids(eq(sessionKey), any());
+    }
+
+    @Test
+    public void testClearAppExclusionList_forNonExistentList()
+            throws Exception {
+        final Vpn vpn = createVpn(AppOpsManager.OPSTR_ACTIVATE_PLATFORM_VPN);
+        final String sessionKey = startVpnForVerifyAppExclusionList(vpn);
+        verifySetAppExclusionList(vpn, sessionKey, PKGS);
+
+        when(mVpnProfileStore.get(PRIMARY_USER_OTHER_APP_EXCLUDE_KEY)).thenReturn(null);
+
+        clearInvocations(mConnectivityManager);
+
+        assertFalse(vpn.clearAppExclusionList(TEST_OTHER_PKG));
+        verify(mVpnProfileStore, never()).remove(eq(PRIMARY_USER_OTHER_APP_EXCLUDE_KEY));
+        assertEquals(Arrays.asList(PKGS), vpn.getAppExclusionList(TEST_VPN_PKG));
+        verify(mConnectivityManager, never()).setVpnDefaultForUids(anyString(), any());
+    }
+
+    @Test
     public void testProvisionVpnProfilePreconsented() throws Exception {
         final Vpn vpn = createVpn(AppOpsManager.OPSTR_ACTIVATE_PLATFORM_VPN);
 
@@ -1324,6 +1389,26 @@ public class VpnTest extends VpnTestBase {
                 .remove(eq(vpn.getProfileNameForPackage(TEST_VPN_PKG)));
     }
 
+    @Test
+    public void testDeleteVpnProfileDueToAppRemoval() throws Exception {
+        final Vpn vpn = createVpn(AppOpsManager.OPSTR_ACTIVATE_PLATFORM_VPN);
+
+        when(mVpnProfileStore.get(vpn.getProfileNameForPackage(TEST_VPN_PKG)))
+                .thenReturn(mVpnProfile.encode());
+
+        vpn.startVpnProfile(TEST_VPN_PKG);
+        verifyPlatformVpnIsActivated(TEST_VPN_PKG);
+
+        // This mock is to make sure verifyCallingUidOrSystemUidAndPackage() would pass, the test
+        // will fail since the unit test UID is not the SYSTEM_UID.
+        when(mPackageManager.getPackageUidAsUser(any(), anyInt())).thenReturn(Process.myUid());
+        vpn.deleteVpnProfileDueToAppRemoval(
+                TEST_VPN_PKG, UserHandle.getUid(PRIMARY_USER.id, Process.myUid()));
+
+        verify(mVpnProfileStore)
+                .remove(eq(vpn.getProfileNameForPackage(TEST_VPN_PKG)));
+        verifyPlatformVpnIsDeactivated(TEST_VPN_PKG);
+    }
     @Test
     public void testDeleteVpnProfileRestrictedUser() throws Exception {
         final Vpn vpn =
@@ -1813,6 +1898,50 @@ public class VpnTest extends VpnTestBase {
         return cb;
     }
 
+    private NetworkCallback getVpnNetworkCallback() {
+        final ArgumentCaptor<NetworkCallback> networkCallbackCaptor =
+                ArgumentCaptor.forClass(NetworkCallback.class);
+        verify(mConnectivityManager, timeout(TEST_TIMEOUT_MS))
+                .registerNetworkCallback(any(), networkCallbackCaptor.capture());
+
+        return networkCallbackCaptor.getValue();
+    }
+
+    private LinkProperties getVpnNetworkLinkProperties(
+            boolean mtuSupportsIpv6, boolean hasIpv6Address) {
+        final LinkProperties lp = new LinkProperties();
+        lp.setInterfaceName(TEST_IFACE_NAME);
+        lp.setMtu(mtuSupportsIpv6 ? IPV6_MIN_MTU : IPV6_MIN_MTU - 1);
+        lp.setDomains("");
+
+        // Add IPv4 address, DNS, and route
+        lp.addLinkAddress(new LinkAddress(TEST_VPN_INTERNAL_IP, IP4_PREFIX_LEN));
+        lp.addDnsServer(TEST_VPN_INTERNAL_DNS);
+        lp.addRoute(
+                new RouteInfo(
+                        new IpPrefix(Inet4Address.ANY, 0),
+                        null,
+                        TEST_IFACE_NAME,
+                        RouteInfo.RTN_UNICAST
+                )
+        );
+
+        // Add IPv6 address, DNS, and route if applicable
+        if (hasIpv6Address) {
+            lp.addLinkAddress(new LinkAddress(TEST_VPN_INTERNAL_IP6, IP6_PREFIX_LEN));
+            lp.addDnsServer(TEST_VPN_INTERNAL_DNS6);
+            lp.addRoute(
+                    new RouteInfo(
+                            new IpPrefix(Inet6Address.ANY, 0),
+                            null,
+                            TEST_IFACE_NAME,
+                            RouteInfo.RTN_UNICAST
+                    )
+            );
+        }
+        return lp;
+    }
+
     private void verifyInterfaceSetCfgWithFlags(String flag) throws Exception {
         // Add a timeout for waiting for interfaceSetCfg to be called.
         verify(mNetd, timeout(TEST_TIMEOUT_MS)).interfaceSetCfg(argThat(
@@ -2130,13 +2259,19 @@ public class VpnTest extends VpnTestBase {
         public final NetworkCallback nwCb;
         public final IkeSessionCallback ikeCb;
         public final ChildSessionCallback childCb;
+        private final NetworkCallback mVpnNwCb;
 
-        PlatformVpnSnapshot(Vpn vpn, NetworkCallback nwCb,
-                IkeSessionCallback ikeCb, ChildSessionCallback childCb) {
+        PlatformVpnSnapshot(
+                Vpn vpn,
+                NetworkCallback nwCb,
+                IkeSessionCallback ikeCb,
+                ChildSessionCallback childCb,
+                NetworkCallback vpnNwCb) {
             this.vpn = vpn;
             this.nwCb = nwCb;
             this.ikeCb = ikeCb;
             this.childCb = childCb;
+            this.mVpnNwCb = vpnNwCb;
         }
     }
 
@@ -2197,6 +2332,9 @@ public class VpnTest extends VpnTestBase {
                 verifyCreateIkeAndCaptureCbs();
         final IkeSessionCallback ikeCb = cbPair.first;
         final ChildSessionCallback childCb = cbPair.second;
+
+        // Specific NetworkCallback for Vpn network
+        final NetworkCallback vpnNwCb = getVpnNetworkCallback();
 
         ikeCb.onOpened(ikeConfig);
         childCb.onIpSecTransformCreated(createIpSecTransform(), IpSecManager.DIRECTION_IN);
@@ -2282,7 +2420,7 @@ public class VpnTest extends VpnTestBase {
         assertTrue(info.isBypassable());
         assertEquals(areLongLivedTcpConnectionsExpensive,
                 info.areLongLivedTcpConnectionsExpensive());
-        return new PlatformVpnSnapshot(vpn, nwCb, ikeCb, childCb);
+        return new PlatformVpnSnapshot(vpn, nwCb, ikeCb, childCb, vpnNwCb);
     }
 
     @Test
@@ -2480,6 +2618,193 @@ public class VpnTest extends VpnTestBase {
                 expectedIpVersion, expectedEncapType, expectedKeepalive);
 
         vpnSnapShot.vpn.mVpnRunner.exitVpnRunner();
+    }
+
+    private void doTestOnChildMigrated(boolean supportsV6Before, int newMtu) throws Exception {
+        // Create a VPN
+        final PlatformVpnSnapshot vpnSnapShot =
+                verifySetupPlatformVpn(
+                        createIkeConfig(createIkeConnectInfo(), true /* isMobikeEnabled */),
+                        supportsV6Before /* mtuSupportsIpv6 */);
+
+        // Reset interaction to only focus on flow inside onChildMigrated
+        reset(mVpnConnectivityMetrics);
+        reset(mIpSecService);
+
+        doReturn(newMtu).when(mTestDeps).calculateVpnMtu(any(), anyInt(), anyInt(), anyBoolean());
+
+        vpnSnapShot.childCb.onIpSecTransformsMigrated(
+                createIpSecTransform(), createIpSecTransform());
+
+        verify(mVpnConnectivityMetrics)
+                .updateUnderlyingNetworkTypes(
+                        argThat(networks -> Arrays.asList(networks).contains(TEST_NETWORK)));
+        verify(mVpnConnectivityMetrics).setMtu(newMtu);
+        verify(mIpSecService)
+                .setNetworkForTunnelInterface(
+                        eq(TEST_TUNNEL_RESOURCE_ID), eq(TEST_NETWORK), anyString());
+        verifyApplyTunnelModeTransforms(1);
+        vpnSnapShot.vpn.mVpnRunner.exitVpnRunner();
+    }
+
+    @Test
+    public void testOnChildMigrated_remove_v6() throws Exception {
+        final int newMtu = IPV6_MIN_MTU - 1;
+        doTestOnChildMigrated(true /* supportsV6Before */, newMtu);
+
+        // Verify removal of IPv6 addresses and routes triggers a network agent restart
+        final ArgumentCaptor<LinkProperties> lpCaptor =
+                ArgumentCaptor.forClass(LinkProperties.class);
+        verify(mTestDeps, times(2))
+                .newNetworkAgent(
+                        any(),
+                        any(),
+                        anyString(),
+                        any(),
+                        lpCaptor.capture(),
+                        any(),
+                        any(),
+                        any(),
+                        any());
+        verify(mMockNetworkAgent).unregister();
+        // mMockNetworkAgent is an old NetworkAgent, so it won't update LinkProperties after
+        // unregistering.
+        verify(mMockNetworkAgent, never()).doSendLinkProperties(any());
+
+        final LinkProperties lp = lpCaptor.getValue();
+        // verify LP: mtu is changed to NOT support v6, LP should not contain any v6 related info
+        for (LinkAddress addr : lp.getLinkAddresses()) {
+            if (addr.isIpv6()) {
+                fail("IPv6 address found on VPN with MTU < IPv6 minimum MTU");
+            }
+        }
+
+        for (InetAddress dnsAddr : lp.getDnsServers()) {
+            if (dnsAddr instanceof Inet6Address) {
+                fail("IPv6 DNS server found on VPN with MTU < IPv6 minimum MTU");
+            }
+        }
+
+        for (RouteInfo routeInfo : lp.getRoutes()) {
+            if (routeInfo.getDestinationLinkAddress().isIpv6()
+                    && !routeInfo.isIPv6UnreachableDefault()) {
+                fail("IPv6 route found on VPN with MTU < IPv6 minimum MTU");
+            }
+        }
+
+        assertEquals(newMtu, lp.getMtu());
+    }
+
+    @Test
+    public void testOnChildMigrated_v6_support_unchanged() throws Exception {
+        final int newMtu = IPV6_MIN_MTU + 1;
+        doTestOnChildMigrated(true /* supportsV6Before */, newMtu);
+
+        final ArgumentCaptor<LinkProperties> lpCaptor =
+                ArgumentCaptor.forClass(LinkProperties.class);
+        LinkAddress ipv6Addr = new LinkAddress(TEST_VPN_INTERNAL_IP6, IP6_PREFIX_LEN);
+
+        // verify LP: mtu is changed(still support v6) and LP still contain v6 address
+        verify(mMockNetworkAgent).doSendLinkProperties(lpCaptor.capture());
+        final LinkProperties lp = lpCaptor.getValue();
+
+        assertTrue(lp.getAllLinkAddresses().contains(ipv6Addr));
+        assertEquals(newMtu, lp.getMtu());
+    }
+
+    @Test
+    public void testOnChildMigrated_reenable_IPv6() throws Exception {
+        final int newMtu = IPV6_MIN_MTU + 1;
+        doTestOnChildMigrated(false /* supportsV6Before */, newMtu);
+
+        final ArgumentCaptor<LinkProperties> lpCaptor =
+                ArgumentCaptor.forClass(LinkProperties.class);
+
+        // Verify LP: mtu is changed to support v6 but not yet add IPv6 address back to LP
+        verify(mMockNetworkAgent).doSendLinkProperties(lpCaptor.capture());
+        final LinkProperties lp = lpCaptor.getValue();
+        for (LinkAddress addr : lp.getLinkAddresses()) {
+            if (addr.isIpv6()) {
+                fail("IPv6 address found when reenable IPv6 during onChildMigrated");
+            }
+        }
+        assertEquals(newMtu, lp.getMtu());
+    }
+
+    private void doTestOnVpnNetworkLpChanged(
+            boolean mtuSupportsV6Before,
+            boolean mtuSupportsV6After,
+            boolean lpHasIpv6Address,
+            boolean localCacheMtuSupportsIPv6)
+            throws Exception {
+        final PlatformVpnSnapshot vpnSnapShot =
+                verifySetupPlatformVpn(
+                        createIkeConfig(createIkeConnectInfo(), true /* isMobikeEnabled */),
+                        mtuSupportsV6Before /* mtuSupportsIpv6 */);
+
+        reset(mExecutor);
+
+        // Reset interaction for verifying Vpn network logic
+        reset(mIpSecService);
+
+        // Simulate mtu got update via onChildMigrated
+        vpnSnapShot.vpn.mConfig.mtu = localCacheMtuSupportsIPv6 ? IPV6_MIN_MTU : (IPV6_MIN_MTU - 1);
+
+        // Simulate getting LinkProperties from NetworkCallback
+        final LinkProperties lp =
+                getVpnNetworkLinkProperties(
+                        mtuSupportsV6After /* mtuSupportsIpv6 */,
+                        lpHasIpv6Address /* hasIpv6Address */);
+
+
+        // Allow Executor finished calling onLinkPropertiesChanged
+        mExecutor.delayMs = TestExecutor.REAL_DELAY;
+        mExecutor.executeDirect = true;
+
+        // Trigger LinkProperties changes
+        vpnSnapShot.mVpnNwCb.onLinkPropertiesChanged(TEST_NETWORK_2, lp);
+
+        verify(mExecutor).execute(any(Runnable.class));
+    }
+
+    @Test
+    public void testOnVpnNetworkLpChanged_v6_support_unchanged() throws Exception {
+        // Create a VPN support IPv4+IPv6, and simulate network still have v6 capability
+        doTestOnVpnNetworkLpChanged(
+                true /* mtuSupportsV6Before */,
+                true /* mtuSupportsV6After */,
+                true /* lpHasIpv6Address */,
+                true /* localCacheMtuSupportsIPv6 */);
+
+        // Verify getting the same v6 capability LP will not trigger any interaction with
+        // mMockNetworkAgent and mIpSecService
+        verify(mMockNetworkAgent, never()).doSendLinkProperties(any());
+        verifyNoInteractions(mIpSecService);
+    }
+
+    @Test
+    public void testOnVpnNetworkLpChanged_reenable_IPv6() throws Exception {
+        // Create a VPN support IPv4 only, and simulate receiving callback that LinkProperties's mtu
+        // got updated to support v6
+        doTestOnVpnNetworkLpChanged(
+                false /* mtuSupportsV6Before */,
+                true /* mtuSupportsV6After */,
+                false /* lpHasIpv6Address */,
+                true /* localCacheMtuSupportsIPv6 */);
+
+        // Verify network gains IPv6 capability will add LinkAddress into tunnel/kernel if
+        // exists, also verify LinkProperties does update via doSendLinkProperties
+        final ArgumentCaptor<LinkProperties> lpCaptor =
+                ArgumentCaptor.forClass(LinkProperties.class);
+        LinkAddress ipv6Addr = new LinkAddress(TEST_VPN_INTERNAL_IP6, IP6_PREFIX_LEN);
+
+        verify(mIpSecService, timeout(TEST_TIMEOUT_MS))
+                .addAddressToTunnelInterface(anyInt(), eq(ipv6Addr), any());
+        verify(mMockNetworkAgent).doSendLinkProperties(lpCaptor.capture());
+
+        LinkProperties lp = lpCaptor.getValue();
+        assertTrue(lp.getAllLinkAddresses().contains(ipv6Addr));
+        assertEquals(IPV6_MIN_MTU, lp.getMtu());
     }
 
     @Test

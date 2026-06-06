@@ -18,7 +18,6 @@ package com.android.systemui.statusbar.pipeline.mobile.data.repository
 
 import android.telephony.CellSignalStrength
 import android.telephony.TelephonyManager
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.State
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
@@ -27,17 +26,17 @@ import com.android.systemui.statusbar.pipeline.mobile.data.model.ResolvedNetwork
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 
 /**
- * Every mobile line of service can be identified via a [SubscriptionInfo] object. We set up a
- * repository for each individual, tracked subscription via [MobileConnectionsRepository], and this
- * repository is responsible for setting up a [TelephonyManager] object tied to its subscriptionId
+ * Every mobile line of service can be identified via a
+ * [SubscriptionInfo][android.telephony.SubscriptionInfo] object. We set up a repository for each
+ * individual, tracked subscription via [MobileConnectionsRepositoryKairos], and this repository is
+ * responsible for setting up a [TelephonyManager] object tied to its subscriptionId
  *
- * There should only ever be one [MobileConnectionRepository] per subscription, since
+ * There should only ever be one [MobileConnectionRepositoryKairos] per subscription, since
  * [TelephonyManager] limits the number of callbacks that can be registered per process.
  *
- * This repository should have all of the relevant information for a single line of service, which
+ * This repository should have all the relevant information for a single line of service, which
  * eventually becomes a single icon in the status bar.
  */
-@ExperimentalKairosApi
 interface MobileConnectionRepositoryKairos {
     /** The subscriptionId that this connection represents */
     val subId: Int
@@ -82,18 +81,23 @@ interface MobileConnectionRepositoryKairos {
 
     /**
      * True if this subscription is actively connected to a non-terrestrial network and false
-     * otherwise. Reflects [android.telephony.ServiceState.isUsingNonTerrestrialNetwork].
+     * otherwise. Reflects
+     * [ServiceState.isUsingNonTerrestrialNetwork][android.telephony.ServiceState.isUsingNonTerrestrialNetwork].
      *
      * Notably: This value reflects that this subscription is **currently** using a non-terrestrial
      * network, because some subscriptions can switch between terrestrial and non-terrestrial
-     * networks. [SubscriptionModel.isExclusivelyNonTerrestrial] reflects whether a subscription is
-     * configured to exclusively connect to non-terrestrial networks. [isNonTerrestrial] can change
-     * during the lifetime of a subscription but [SubscriptionModel.isExclusivelyNonTerrestrial]
-     * will stay constant.
+     * networks.
+     * [SubscriptionModel.isExclusivelyNonTerrestrial][com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel.isExclusivelyNonTerrestrial]
+     * reflects whether a subscription is configured to exclusively connect to non-terrestrial
+     * networks. [isNonTerrestrial] can change during the lifetime of a subscription but
+     * `SubscriptionModel.isExclusivelyNonTerrestrial` will stay constant.
      */
     val isNonTerrestrial: State<Boolean>
 
-    /** True if [android.telephony.SignalStrength] told us that this connection is using GSM */
+    /**
+     * True if [SignalStrength][android.telephony.SignalStrength] told us that this connection is
+     * using GSM
+     */
     val isGsm: State<Boolean>
 
     /**
@@ -103,7 +107,7 @@ interface MobileConnectionRepositoryKairos {
     // @IntRange(from = 0, to = 4)
     val cdmaLevel: State<Int>
 
-    /** [android.telephony.SignalStrength]'s concept of the overall signal level */
+    /** [SignalStrength][android.telephony.SignalStrength]'s concept of the overall signal level */
     // @IntRange(from = 0, to = 4)
     val primaryLevel: State<Int>
 
@@ -123,12 +127,15 @@ interface MobileConnectionRepositoryKairos {
     val carrierNetworkChangeActive: State<Boolean>
 
     /**
-     * [resolvedNetworkType] is the [TelephonyDisplayInfo.getOverrideNetworkType] if it exists or
-     * [TelephonyDisplayInfo.getNetworkType]. This is used to look up the proper network type icon
+     * [resolvedNetworkType] is the
+     * [TelephonyDisplayInfo.getOverrideNetworkType][android.telephony.TelephonyDisplayInfo.getOverrideNetworkType]
+     * if it exists or
+     * [TelephonyDisplayInfo.getNetworkType][android.telephony.TelephonyDisplayInfo.getNetworkType].
+     * This is used to look up the proper network type icon
      */
     val resolvedNetworkType: State<ResolvedNetworkType>
 
-    /** The total number of levels. Used with [SignalDrawable]. */
+    /** The total number of levels. Used with [com.android.settingslib.graph.SignalDrawable]. */
     val numberOfLevels: State<Int>
 
     /** Observable tracking [TelephonyManager.isDataConnectionAllowed] */

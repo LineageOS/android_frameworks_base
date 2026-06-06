@@ -18,6 +18,7 @@ package android.telephony;
 
 import static android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -69,7 +70,6 @@ public class MbmsDownloadSession implements AutoCloseable {
     /**
      * Service action which must be handled by the middleware implementing the MBMS file download
      * interface.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
@@ -78,7 +78,6 @@ public class MbmsDownloadSession implements AutoCloseable {
 
     /**
      * Metadata key that specifies the component name of the service to bind to for file-download.
-     * @hide
      */
     @TestApi
     public static final String MBMS_DOWNLOAD_SERVICE_OVERRIDE_METADATA =
@@ -134,7 +133,7 @@ public class MbmsDownloadSession implements AutoCloseable {
     public static final String DEFAULT_TOP_LEVEL_TEMP_DIRECTORY = "androidMbmsTempFileRoot";
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {RESULT_SUCCESSFUL, RESULT_CANCELLED, RESULT_EXPIRED, RESULT_IO_ERROR,
             RESULT_SERVICE_ID_NOT_DEFINED, RESULT_DOWNLOAD_FAILURE, RESULT_OUT_OF_STORAGE,
@@ -195,7 +194,7 @@ public class MbmsDownloadSession implements AutoCloseable {
      */
     public static final int RESULT_FILE_ROOT_UNREACHABLE = 8;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({STATUS_UNKNOWN, STATUS_ACTIVELY_DOWNLOADING, STATUS_PENDING_DOWNLOAD,
             STATUS_PENDING_REPAIR, STATUS_PENDING_DOWNLOAD_WINDOW})

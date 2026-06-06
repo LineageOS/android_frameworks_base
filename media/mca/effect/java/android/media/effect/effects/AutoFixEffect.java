@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.AutoFixFilter;
 
-/**
- * @hide
- */
+@Hide
 public class AutoFixEffect extends SingleFilterEffect {
     public AutoFixEffect(EffectContext context, String name) {
         super(context, name, AutoFixFilter.class, "image", "image");

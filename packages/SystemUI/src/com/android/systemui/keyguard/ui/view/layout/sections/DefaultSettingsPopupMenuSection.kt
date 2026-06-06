@@ -30,6 +30,7 @@ import androidx.constraintlayout.widget.ConstraintSet.VISIBILITY_MODE_IGNORE
 import androidx.constraintlayout.widget.ConstraintSet.WRAP_CONTENT
 import androidx.core.view.isVisible
 import com.android.systemui.animation.view.LaunchableLinearLayout
+import com.android.systemui.classifier.domain.interactor.FalsingInteractor
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyguard.shared.model.KeyguardSection
 import com.android.systemui.keyguard.ui.binder.KeyguardSettingsViewBinder
@@ -51,6 +52,7 @@ constructor(
     private val keyguardRootViewModel: KeyguardRootViewModel,
     private val vibratorHelper: VibratorHelper,
     private val activityStarter: ActivityStarter,
+    private val falsingInteractor: FalsingInteractor,
 ) : KeyguardSection() {
     private var settingsPopupMenuHandle: DisposableHandle? = null
 
@@ -75,6 +77,7 @@ constructor(
                 keyguardRootViewModel,
                 vibratorHelper,
                 activityStarter,
+                falsingInteractor,
             )
     }
 

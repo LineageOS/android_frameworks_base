@@ -270,6 +270,91 @@ def write_xml(outfile: str, xml: FallbackXml):
     doc.writexml(f, encoding='utf-8', newl='\n', indent='', addindent='  ')
 
 
+def write_fonts_xml(outfile: str, xml: FallbackXml):
+  """Writes given xml object into outfile as fonts.xml format (expanded)."""
+  familyset = ElementTree.Element('familyset')
+  familyset.set('version', '23')
+
+  for family in xml.families:
+    family_node = ElementTree.SubElement(familyset, 'family')
+    if family.lang:
+      family_node.set('lang', family.lang)
+    if family.name:
+      family_node.set('name', family.name)
+    if family.variant:
+      family_node.set('variant', family.variant)
+
+    for font in family.fonts:
+      if font.supported_axes:
+        # Expand variable font
+        weights = [100, 200, 300, 400, 500, 600, 700, 800, 900]
+        styles = ['normal']
+        if font.supported_axes == 'wght,ital':
+          styles = ['normal', 'italic']
+
+        for style in styles:
+          for weight in weights:
+            font_node = ElementTree.SubElement(family_node, 'font')
+            font_node.set('weight', str(weight))
+            font_node.set('style', style)
+            if font.index:
+              font_node.set('index', font.index)
+            if font.fallback_for:
+              font_node.set('fallbackFor', font.fallback_for)
+            if font.post_script_name:
+              font_node.set('postScriptName', font.post_script_name)
+
+            font_node.text = font.file
+
+            axes_to_write = {}
+            if font.axes:
+              axes_to_write.update(font.axes)
+            axes_to_write['wght'] = str(weight)
+            if font.supported_axes == 'wght,ital':
+              axes_to_write['ital'] = '1' if style == 'italic' else '0'
+
+            for tag in sorted(axes_to_write.keys()):
+              axis_node = ElementTree.SubElement(font_node, 'axis')
+              axis_node.set('tag', tag)
+              axis_node.set('stylevalue', str(axes_to_write[tag]))
+      else:
+        # Non-variable font
+        font_node = ElementTree.SubElement(family_node, 'font')
+        if font.weight:
+          font_node.set('weight', font.weight)
+        if font.style:
+          font_node.set('style', font.style)
+        if font.index:
+          font_node.set('index', font.index)
+        if font.fallback_for:
+          font_node.set('fallbackFor', font.fallback_for)
+        if font.post_script_name:
+          font_node.set('postScriptName', font.post_script_name)
+
+        font_node.text = font.file
+
+        if font.axes:
+          for tag in sorted(font.axes.keys()):
+            axis_node = ElementTree.SubElement(font_node, 'axis')
+            axis_node.set('tag', tag)
+            axis_node.set('stylevalue', font.axes[tag])
+
+  for alias in xml.aliases:
+    alias_node = ElementTree.SubElement(familyset, 'alias')
+    alias_node.set('name', alias.name)
+    alias_node.set('to', alias.to)
+    if alias.weight:
+      alias_node.set('weight', alias.weight)
+
+  doc = minidom.parseString(ElementTree.tostring(familyset, 'utf-8'))
+  with open(outfile, 'w') as f:
+    doc.writexml(f, encoding='utf-8', newl='\n', indent='', addindent='  ')
+
+
 def main(args: CommandlineArgs):
   xml = generate_xml(args.fallback, args.aliases, args.families)
-  write_xml(args.outfile, xml)
+  if args.outfile:
+    if args.output_legacy_xml:
+      write_fonts_xml(args.outfile, xml)
+    else:
+      write_xml(args.outfile, xml)

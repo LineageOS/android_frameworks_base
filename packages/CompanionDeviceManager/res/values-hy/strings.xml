@@ -18,35 +18,42 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"Companion Device Manager"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"Թույլատրե՞լ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; հավելվածին կառավարել &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; սարքը"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"Համոզվեք, որ այս <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>ի <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g>-ը միացված է, և ձեր <xliff:g id="PROFILE_NAME">%3$s</xliff:g>ը մոտ պահեք։"</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"Համոզվեք, որ այս <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>ի <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g>-ը միացված է, և <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g>ը մոտ պահեք։"</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Սարքեր չեն գտնվել։ Փորձեք ավելի ուշ։"</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"Bluetooth"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"Bluetooth և Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"ժամացույց"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"ժամացույց"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"ձեր ժամացույցը"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"Ընտրեք սարքը, որը պետք է կառավարվի &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; հավելվածի միջոցով"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"Կարգավորելու համար ընտրեք <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"Որոնվում է <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"Կարգավորելու համար ընտրեք <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"Փնտրո՞ւմ եք <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
     <string name="summary_watch" msgid="8134580124808507407">"Այս հավելվածը կկարողանա համաժամացնել տվյալները, օր․՝ զանգողի անունը, և կստանա հետևյալ թույլտվությունները ձեր <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>ում"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"ֆիթնեսի հետագծիչ"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"ֆիթնեսի ձեր հետագծիչը"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"Թույլատրե՞լ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; հավելվածին կառավարել &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; սարքը"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"սարք"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"ակնոց"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"ձեր ակնոցը"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"Այս հավելվածը կստանա հետևյալ թույլտվությունները ձեր <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>ում"</string>
-    <string name="title_app_streaming" msgid="237666000400427614">"Թույլատրե՞լ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; հավելվածին հավելվածի և համակարգի գործառույթներ հեռարձակել ձեր <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>ի և &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>-ի&lt;/strong&gt; միջև"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"բժշկական սարք"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"ձեր բժշկական սարքը"</string>
+    <string name="title_app_streaming" msgid="237666000400427614">"Թույլատրե՞լ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;-ին հավելվածներ և համակարգային գործառույթներ հեռարձակել ձեր <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>ի և &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>ի&lt;/strong&gt; միջև"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածը կստանա հետևյալ թույլտվությունները․"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> հավելվածին հասանելի կլինի ձեր <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>ում ցուցադրվող կամ նվագարկվող բովանդակությունը՝ ներառյալ աուդիոն, լուսանկարները, վճարային տեղեկությունները, գաղտնաբառերը և հաղորդագրությունները։&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME_1">%1$s</xliff:g> հավելվածը կկարողանա հավելվածներ հեռարձակել <xliff:g id="DEVICE_NAME">%3$s</xliff:g> սարքին, քանի դեռ չեք չեղարկել այս թույլտվությունը։"</string>
-    <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածը <xliff:g id="DEVICE_NAME">%2$s</xliff:g>-ի անունից թույլտվություն է խնդրում՝ ձեր սարքերի միջև հավելվածների և համակարգի գործառույթներ հեռարձակելու համար։"</string>
+    <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածը <xliff:g id="DEVICE_NAME">%2$s</xliff:g>ի անունից թույլտվություն է խնդրում՝ ձեր սարքերի միջև հավելվածներ և համակարգային գործառույթներ հեռարձակելու համար։"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
     <string name="title_computer" msgid="5040395223341777259">"Թույլատրեք &lt;strong&gt;<xliff:g id="DISPLAY_NAME">%3$s</xliff:g>&lt;/strong&gt; հավելվածին օգտագործել այս տեղեկությունները ձեր <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>ից"</string>
     <string name="helper_summary_computer" msgid="2298803016482139668">"<xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածը ձեր <xliff:g id="DEVICE_NAME">%2$s</xliff:g> սարքի անունից թույլտվություն է խնդրում՝ ձեր <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>ի լուսանկարները, մեդիաֆայլերն ու ծանուցումները տեսնելու համար"</string>
-    <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Թույլատրե՞լ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; հավելվածին հավելվածի և համակարգի գործառույթներ հեռարձակել ձեր <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>ի և &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>-ի&lt;/strong&gt; միջև"</string>
+    <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Թույլատրե՞լ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;-ին հավելվածներ և համակարգային գործառույթներ հեռարձակել ձեր <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>ի և &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>ի&lt;/strong&gt; միջև"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածը կստանա հետևյալ թույլտվությունները․"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> հավելվածին հասանելի կլինի ձեր <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>-ում ցուցադրվող կամ նվագարկվող բովանդակությունը՝ ներառյալ աուդիոն, լուսանկարները, վճարային տեղեկությունները, գաղտնաբառերը և հաղորդագրությունները։&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME_2">%1$s</xliff:g> հավելվածը կկարողանա հավելվածներ հեռարձակել <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> սարքին, քանի դեռ չեք չեղարկել այս թույլտվությունը։"</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածը <xliff:g id="DEVICE_NAME">%2$s</xliff:g> սարքի անունից թույլտվություն է խնդրում՝ ձեր <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>ից հավելվածներ հեռարձակելու համար"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"Թույլատրե՞լ &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; հավելվածին աուդիո և համակարգի գործառույթներ հեռարձակել ձեր <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>ի և &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>-ի&lt;/strong&gt; միջև"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> հավելվածը կստանա հետևյալ թույլտվությունները․"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"սարք"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"սարք"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"ձեր սարքը"</string>
     <string name="summary_generic" msgid="1761976003668044801">"Այս հավելվածը կկարողանա համաժամացնել ձեր հեռախոսի և ընտրված սարքի տվյալները, օր․՝ զանգողի անունը"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"Թույլատրեք &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; սարքին համաժամացնել տեղեկություններ, օրինակ՝ զանգողի տվյալները, և կատարել խելացի գործողություններ ձեր <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>ից"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Թույլատրեք &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; սարքին համաժամացնել տեղեկությունները, օրինակ՝ զանգողի տվյալները, և կատարել խելացի գործողություններ ձեր <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>ից"</string>
     <string name="consent_yes" msgid="8344487259618762872">"Թույլատրել"</string>
     <string name="consent_no" msgid="2640796915611404382">"Չթույլատրել"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Չեղարկել"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"Փոխել մեդիա արտածումը"</string>
     <string name="permission_storage" msgid="6831099350839392343">"Լուսանկարներ և մուլտիմեդիա"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"Ծանուցումներ"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"Հայելապատճենել և հեռարձակել"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"Տվյալներ հեռարձակել <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>ին"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"Հայելապատճենել էկրանը"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"Հեռարձակել հավելվածներ"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"Զարթուցիչներ և հիշեցումներ"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"Անտեսել «Չանհանգստացնել» ռեժիմը"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"Կատարել զանգեր և կառավարել զանգերը"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"Դիտել հեռախոսի զանգերի մատյանը և կատարել գրանցում"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"Ուղարկել և կարդալ SMS հաղորդագրություններ"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"Ձայնագրել"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"Գտնել և որոշել մոտակա սարքերի մոտավոր դիրքը և միանալ դրանց"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"Կարդալ բոլոր ծանուցումները, ներառյալ տեղեկությունները, օրինակ՝ կոնտակտները, հաղորդագրությունները և լուսանկարները"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• Կարդալ բոլոր ծանուցումները, այդ թվում՝ կոնտակտները, հաղորդագրությունները և լուսանկարները&lt;br/&gt;• Ուղարկել ձեզ ծանուցումներ&lt;br/&gt;&lt;br/&gt;Դուք ցանկացած պահի կարող եք կառավարել այս հավելվածի՝ ծանուցումներ կարդալու հնարավորությունը՝ անցնելով Կարգավորումներ &gt; Ծանուցումներ։"</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
-    <string name="permission_post_notifications_summary" msgid="1099188848900200165">"Ծանուցումների ուղարկում"</string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• Կարդալ բոլոր ծանուցումները, այդ թվում՝ կոնտակտները, հաղորդագրությունները և լուսանկարները&lt;br/&gt;• Ուղարկել ձեզ ծանուցումներ&lt;br/&gt;&lt;br/&gt;Դուք ցանկացած պահի կարող եք կառավարել այս հավելվածի՝ ծանուցումներ կարդալու հնարավորությունը՝ անցնելով Կարգավորումներ › Ծանուցումներ։"</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"Կիսվեք ձեր հեռախոսի լուսանկարներով և մեդիաֆայլերով ձեր մյուս սարքերի հետ։"</string>
+    <string name="permission_post_notifications_summary" msgid="1099188848900200165">"Ծանուցումներ ուղարկել ձեզ"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"Հեռարձակեք հեռախոսի էկրանը, այդ թվում՝ հավելվածները, ձեր սարքերում։ Սարքերին հասանելի կլինի հեռախոսում ցուցադրվող կամ նվագարկվող բովանդակությունը՝ ներառյալ աուդիոն, լուսանկարները, վճարային տեղեկությունները, գաղտնաբառերը և հաղորդագրությունները, նույնիսկ եթե հեռախոսը կողպված է։&lt;br/&gt;&lt;br/&gt;Սարքերից հեռախոսին փոխանցեք խոսափողի, տեսախցիկի և սենսորների տվյալները, այդ թվում՝ փոխազդեցությունների մասին տեղեկությունները, օրինակ՝ հպման ժեստերը և մկնիկով սեղմումները։"</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"Հեռարձակեք խոսափողի, տեսախցիկի և սենսորների տվյալները &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; սարքից ձեր <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>ին։"</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"Տեսագրեք ձեր <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g>ի էկրանը կամ այն ցուցադրեք &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; սարքում։&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածին հասանելի կլինի այն ամենը, ինչ ցուցադրվում կամ նվագարկվում է ձեր <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g>ում՝ ներառյալ աուդիո ֆայլերը, լուսանկարները, վճարային տեղեկությունները, գաղտնաբառերը և հաղորդագրությունները։"</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"Հեռարձակեք ձեր <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g>ի էկրանը &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt; սարքում։&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածին հասանելի կլինի այն ամենը, ինչ ցուցադրվում կամ նվագարկվում է <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g> սարքում՝ ներառյալ աուդիո ֆայլերը, լուսանկարները, վճարային տեղեկությունները, գաղտնաբառերը և հաղորդագրությունները, նույնիսկ եթե <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g>ը կողպված է։"</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"Բացել հասանելի սարքերի ցանկը և կառավարել, թե որ սարքը աուդիո կամ վիդեո հեռարձակի այլ հավելվածներից"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"Ուղարկել ձեզ ծանուցումներ"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"Ուղարկել ձեզ ծանուցումներ նույնիսկ «Չանհանգստացնել» ռեժիմում"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"հեռախոս"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"պլանշետ"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"հեռուստացույց"</string>

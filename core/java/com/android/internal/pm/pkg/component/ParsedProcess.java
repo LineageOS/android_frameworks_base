@@ -19,8 +19,10 @@ package com.android.internal.pm.pkg.component;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.MemoryBudget;
 import android.util.ArrayMap;
 
+import java.util.List;
 import java.util.Set;
 
 /** @hide */
@@ -53,4 +55,12 @@ public interface ParsedProcess {
     int getNativeHeapZeroInitialized();
 
     boolean isUseEmbeddedDex();
+
+    /**
+     * Returns the memory budgets for the processn.
+     */
+    @NonNull
+    List<MemoryBudget> getMemoryBudgets();
+
+    boolean isSingleUser();
 }

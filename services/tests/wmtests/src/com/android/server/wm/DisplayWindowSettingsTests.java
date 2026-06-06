@@ -17,6 +17,7 @@
 package com.android.server.wm;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
+import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_DEFAULT;
 import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_DISABLED;
 import static android.view.IWindowManager.FIXED_TO_USER_ROTATION_ENABLED;
@@ -30,6 +31,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -42,6 +44,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import android.annotation.NonNull;
 import android.app.WindowConfiguration;
 import android.content.ContentResolver;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.provider.Settings;
@@ -131,6 +134,7 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
     public void testPrimaryDisplayDefaultToFullscreen_HasFreeformSupport_NonPc_NoDesktopMode() {
         mWm.mAtmService.mSupportsFreeformWindowManagement = true;
 
@@ -141,6 +145,7 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
     public void testPrimaryDisplayDefaultToFullscreen_HasFreeformSupport_NonPc_HasDesktopMode() {
         mWm.mAtmService.mSupportsFreeformWindowManagement = true;
         mWm.setForceDesktopModeOnExternalDisplays(true);
@@ -152,6 +157,7 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
     public void testPrimaryDisplayDefaultToFreeform_HasFreeformSupport_IsPc() {
         mWm.mAtmService.mSupportsFreeformWindowManagement = true;
         mWm.setIsPc(true);
@@ -163,6 +169,7 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
     public void testPrimaryDisplayUpdateToFreeform_HasFreeformSupport_IsPc() {
         mDisplayWindowSettings.applySettingsToDisplayLocked(mPrimaryDisplay);
 
@@ -184,6 +191,7 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
     public void testSecondaryDisplayDefaultToFreeform_HasFreeformSupport_NonPc_NoDesktopMode() {
         mWm.mAtmService.mSupportsFreeformWindowManagement = true;
 
@@ -194,6 +202,8 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags({FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
+            Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC})
     public void testSecondaryDisplayDefaultToFreeform_HasFreeformSupport_NonPc_HasDesktopMode() {
         mWm.mAtmService.mSupportsFreeformWindowManagement = true;
         mWm.setForceDesktopModeOnExternalDisplays(true);
@@ -205,6 +215,7 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
     public void testSecondaryDisplayDefaultToFreeform_HasFreeformSupport_IsPc() {
         mWm.mAtmService.mSupportsFreeformWindowManagement = true;
         mWm.setIsPc(true);
@@ -212,6 +223,68 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
         mDisplayWindowSettings.applySettingsToDisplayLocked(mSecondaryDisplay);
 
         assertEquals(WINDOWING_MODE_FREEFORM,
+                mSecondaryDisplay.getDefaultTaskDisplayArea().getWindowingMode());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
+    public void testPrimaryDisplayDefaultToFullscreen_HasFreeformSupport_IsPc() {
+        mWm.mAtmService.mSupportsFreeformWindowManagement = true;
+        mWm.setIsPc(true);
+
+        mDisplayWindowSettings.applySettingsToDisplayLocked(mPrimaryDisplay);
+
+        assertEquals(WINDOWING_MODE_FULLSCREEN,
+                mPrimaryDisplay.getDefaultTaskDisplayArea().getWindowingMode());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
+    public void testPrimaryDisplayUpdateToFullscreen_HasFreeformSupport_IsPc() {
+        mDisplayWindowSettings.applySettingsToDisplayLocked(mPrimaryDisplay);
+
+        mWm.mAtmService.mSupportsFreeformWindowManagement = true;
+        mWm.setIsPc(true);
+
+        mDisplayWindowSettings.updateSettingsForDisplay(mPrimaryDisplay);
+
+        assertEquals(WindowConfiguration.WINDOWING_MODE_FULLSCREEN,
+                mPrimaryDisplay.getDefaultTaskDisplayArea().getWindowingMode());
+    }
+
+    @Test
+    public void testPrimaryDisplayStickyFreeform_HasFreeformSupport_NonPc() {
+        mWm.mAtmService.mSupportsFreeformWindowManagement = true;
+        mWm.setIsPc(false);
+        mPrimaryDisplay.getDefaultTaskDisplayArea().setWindowingMode(WINDOWING_MODE_FREEFORM);
+
+        mDisplayWindowSettings.updateSettingsForDisplay(mPrimaryDisplay);
+
+        assertEquals(WINDOWING_MODE_FREEFORM,
+                mPrimaryDisplay.getDefaultTaskDisplayArea().getWindowingMode());
+    }
+
+    @Test
+    public void testPrimaryDisplayRevertToFullscreen_NoFreeformSupport_NonPc() {
+        mWm.mAtmService.mSupportsFreeformWindowManagement = false;
+        mWm.setIsPc(false);
+        mPrimaryDisplay.getDefaultTaskDisplayArea().setWindowingMode(WINDOWING_MODE_FREEFORM);
+
+        mDisplayWindowSettings.updateSettingsForDisplay(mPrimaryDisplay);
+
+        assertEquals(WINDOWING_MODE_FULLSCREEN,
+                mPrimaryDisplay.getDefaultTaskDisplayArea().getWindowingMode());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DISABLE_DISPLAY_FORCE_FREEFORM_ON_PC)
+    public void testSecondaryDisplayDefaultToFullscreen_HasFreeformSupport_IsPc() {
+        mWm.mAtmService.mSupportsFreeformWindowManagement = true;
+        mWm.setIsPc(true);
+
+        mDisplayWindowSettings.applySettingsToDisplayLocked(mSecondaryDisplay);
+
+        assertEquals(WINDOWING_MODE_FULLSCREEN,
                 mSecondaryDisplay.getDefaultTaskDisplayArea().getWindowingMode());
     }
 
@@ -277,7 +350,6 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
                 mSecondaryDisplay.mBaseDisplayDensity);
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_PERSISTING_DISPLAY_SIZE_FOR_CONNECTED_DISPLAYS)
     @Test
     public void testSetForcedDensityRatio() {
         DisplayInfo info = new DisplayInfo(mDisplayInfo);
@@ -396,8 +468,7 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(com.android.server.display.feature.flags.Flags
-            .FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
+    @EnableFlags(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testSetShouldShowSystemDecorsNotifyNotificationManager() {
         final NotificationManagerInternal notificationManager = Mockito.mock(
                 NotificationManagerInternal.class);
@@ -505,6 +576,7 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testShouldShowImeOnDisplayWithinForceDesktopMode() {
         mWm.mAtmService.mSupportsFreeformWindowManagement = true;
         mWm.setForceDesktopModeOnExternalDisplays(true);
@@ -523,8 +595,7 @@ public class DisplayWindowSettingsTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(com.android.server.display.feature.flags.Flags
-            .FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
+    @EnableFlags(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testShouldShowImeOnDisplayForDisplayWithEligibleForDesktopMode() {
         mWm.mAtmService.mSupportsFreeformWindowManagement = true;
 

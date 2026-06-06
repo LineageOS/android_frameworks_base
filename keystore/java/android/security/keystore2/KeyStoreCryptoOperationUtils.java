@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.app.ActivityThread;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.security.keymint.ErrorCode;
@@ -42,9 +43,8 @@ import java.util.List;
 
 /**
  * Assorted utility methods for implementing crypto operations on top of KeyStore.
- *
- * @hide
  */
+@Hide
 abstract class KeyStoreCryptoOperationUtils {
 
     private static volatile SecureRandom sRng;

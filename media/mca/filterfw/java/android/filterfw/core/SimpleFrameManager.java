@@ -17,6 +17,7 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.filterfw.core.Frame;
 import android.filterfw.core.FrameFormat;
 import android.filterfw.core.FrameManager;
@@ -25,9 +26,7 @@ import android.filterfw.core.NativeFrame;
 import android.filterfw.core.SimpleFrame;
 import android.filterfw.core.VertexFrame;
 
-/**
- * @hide
- */
+@Hide
 public class SimpleFrameManager extends FrameManager {
 
     public SimpleFrameManager() {

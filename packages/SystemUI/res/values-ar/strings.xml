@@ -21,8 +21,8 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4811759950673118541">"واجهة مستخدم النظام"</string>
     <string name="battery_low_title" msgid="5319680173344341779">"هل تريد تفعيل ميزة \"توفير شحن البطارية\"؟"</string>
-    <string name="battery_low_description" msgid="3282977755476423966">"يتبقى لديك <xliff:g id="PERCENTAGE">%s</xliff:g> من شحن البطارية. يؤدي استخدام ميزة \"توفير شحن البطارية\" إلى تفعيل وضع \"المظهر الداكن\" وحظر الأنشطة في الخلفية وتأخير الإشعارات."</string>
-    <string name="battery_low_intro" msgid="5148725009653088790">"يؤدي استخدام ميزة \"توفير شحن البطارية\" إلى تفعيل وضع \"المظهر الداكن\" وتقييد الأنشطة في الخلفية وتأخير الإشعارات."</string>
+    <string name="battery_low_description" msgid="7848989602036547056">"‏مستوى شحن البطارية المتبقي ‎<xliff:g id="PERCENTAGE">%s</xliff:g>. يؤدي استخدام ميزة \"توفير شحن البطارية\" إلى تفعيل \"المظهر الداكن\" والحد من الأنشطة في الخلفية وتأخير الإشعارات."</string>
+    <string name="battery_low_intro" msgid="8033783734931200690">"يؤدي استخدام ميزة \"توفير شحن البطارية\" إلى تفعيل \"المظهر الداكن\" والحد من الأنشطة في الخلفية وتأخير الإشعارات."</string>
     <string name="battery_low_percent_format" msgid="4276661262843170964">"متبقي <xliff:g id="PERCENTAGE">%s</xliff:g>"</string>
     <string name="invalid_charger_title" msgid="938685362320735167">"‏يتعذّر الشحن باستخدام USB."</string>
     <string name="invalid_charger_text" msgid="2339310107232691577">"استخدم الشاحن المرفق بجهازك."</string>
@@ -36,8 +36,8 @@
     <string name="status_bar_settings_auto_rotation" msgid="8329080442278431708">"تدوير الشاشة تلقائيًا"</string>
     <string name="usb_device_permission_prompt" msgid="4414719028369181772">"هل تريد السماح لتطبيق <xliff:g id="APPLICATION">%1$s</xliff:g> بالدخول إلى <xliff:g id="USB_DEVICE">%2$s</xliff:g>؟"</string>
     <string name="usb_device_permission_prompt_warn" msgid="2309129784984063656">"‏هل تريد السماح لتطبيق <xliff:g id="APPLICATION">%1$s</xliff:g> بالدخول إلى <xliff:g id="USB_DEVICE">%2$s</xliff:g>؟\nلم يتم منح هذا التطبيق إذن تسجيل، ولكن يمكنه تسجيل الصوت من خلال جهاز USB هذا."</string>
-    <string name="usb_audio_device_permission_prompt_title" msgid="4221351137250093451">"هل تريد السماح لتطبيق \"<xliff:g id="APPLICATION">%1$s</xliff:g>\" بالوصول إلى <xliff:g id="USB_DEVICE">%2$s</xliff:g>؟"</string>
-    <string name="usb_audio_device_confirm_prompt_title" msgid="8828406516732985696">"هل تريد فتح تطبيق \"<xliff:g id="APPLICATION">%1$s</xliff:g>\" لإدارة <xliff:g id="USB_DEVICE">%2$s</xliff:g>؟"</string>
+    <string name="usb_audio_device_permission_prompt_title" msgid="6812876813400484157">"‏السماح لـ &lt;b&gt;<xliff:g id="APPLICATION">%1$s</xliff:g>&lt;/b&gt; بالوصول إلى &lt;b&gt;<xliff:g id="USB_DEVICE">%2$s</xliff:g>&lt;/b&gt;؟"</string>
+    <string name="usb_audio_device_confirm_prompt_title" msgid="7623364019381948073">"‏فتح &lt;b&gt;<xliff:g id="APPLICATION">%1$s</xliff:g>&lt;/b&gt; لمعالجة &lt;b&gt;<xliff:g id="USB_DEVICE">%2$s</xliff:g>&lt;/b&gt;؟"</string>
     <string name="usb_audio_device_prompt_warn" msgid="2504972133361130335">"‏لم يتم منح هذا التطبيق الإذن بتسجيل الصوت، ولكن يمكنه التقاط الصوت من خلال جهاز USB هذا. إنّ استخدام التطبيق <xliff:g id="APPLICATION">%1$s</xliff:g> مع هذا الجهاز قد يحول دون سماع المكالمات والإشعارات والمنبّهات."</string>
     <string name="usb_audio_device_prompt" msgid="7944987408206252949">"قد يحول استخدام التطبيق <xliff:g id="APPLICATION">%1$s</xliff:g> على هذا الجهاز دون سماع المكالمات والإشعارات والمنبّهات."</string>
     <string name="usb_accessory_permission_prompt" msgid="717963550388312123">"هل تريد السماح لتطبيق <xliff:g id="APPLICATION">%1$s</xliff:g> بالدخول إلى <xliff:g id="USB_ACCESSORY">%2$s</xliff:g>؟"</string>
@@ -46,6 +46,11 @@
     <string name="usb_accessory_confirm_prompt" msgid="5728408382798643421">"هل تريد فتح تطبيق \"<xliff:g id="APPLICATION">%1$s</xliff:g>\" لإدارة <xliff:g id="USB_ACCESSORY">%2$s</xliff:g>؟"</string>
     <string name="usb_accessory_uri_prompt" msgid="6756649383432542382">"‏لا يعمل أي تطبيق مثبت مع ملحق UEB هذا. مزيد من المعلومات عن هذا الملحق على <xliff:g id="URL">%1$s</xliff:g>."</string>
     <string name="title_usb_accessory" msgid="1236358027511638648">"‏ملحق USB"</string>
+    <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"السماح دومًا"</string>
+    <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"هذه المرّة فقط"</string>
+    <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"إلغاء"</string>
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"جهاز غير معروف من <xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g>"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"جهاز غير معروف [<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"عرض"</string>
     <string name="always_use_device" msgid="210535878779644679">"فتح تطبيق \"<xliff:g id="APPLICATION">%1$s</xliff:g>\" دائمًا عند توصيل <xliff:g id="USB_DEVICE">%2$s</xliff:g>"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"فتح تطبيق \"<xliff:g id="APPLICATION">%1$s</xliff:g>\" دائمًا عند توصيل <xliff:g id="USB_ACCESSORY">%2$s</xliff:g>"</string>
@@ -55,6 +60,20 @@
     <string name="usb_debugging_allow" msgid="1722643858015321328">"سماح"</string>
     <string name="usb_debugging_secondary_user_title" msgid="7843050591380107998">"‏لا يُسمح بتصحيح أخطاء USB"</string>
     <string name="usb_debugging_secondary_user_message" msgid="1888835696965417845">"‏لا يمكن للمستخدم المسجِّل دخوله حاليًا على هذا الجهاز تفعيل ميزة \"تصحيح أخطاء الجهاز عبر USB\". لاستخدام هذه الميزة، يمكنك التبديل إلى مستخدم مشرف."</string>
+    <string name="usb_authorization_title" msgid="3332796080113535331">"‏السماح لجهاز USB بالاتصال؟"</string>
+    <string name="usb_authorization_title_multi" msgid="1966181648363433366">"‏السماح لأجهزة USB بالاتصال؟"</string>
+    <string name="usb_authorization_message" msgid="1107567912094941105">"تم ربط الجهاز التالي بجهاز \"<xliff:g id="NAME">%1$s</xliff:g>\":"</string>
+    <string name="usb_authorization_message_multi" msgid="4867596373922923637">"تم توصيل الأجهزة التالية بجهاز \"<xliff:g id="NAME">%1$s</xliff:g>\":"</string>
+    <string name="usb_authorization_message_untrusted" msgid="4407977362840907960">"تم ربط الجهاز التالي بجهاز \"<xliff:g id="NAME">%1$s</xliff:g>\". لن يتم اعتبار هذا الجهاز موثوقًا إلا بعد تسجيل الدخول."</string>
+    <string name="usb_authorization_message_multi_untrusted" msgid="85055448435495205">"تم توصيل الأجهزة التالية بجهاز \"<xliff:g id="NAME">%1$s</xliff:g>\". لن يتم اعتبار هذه الأجهزة موثوقة إلا بعد تسجيل الدخول."</string>
+    <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"منتج غير معروف (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
+    <string name="usb_authorization_allow" msgid="5517449937301874244">"السماح"</string>
+    <string name="usb_authorization_deny" msgid="8156333001876101456">"عدم السماح"</string>
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"السماح لتطبيق \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" بالوصول إلى جهاز واجهة بشرية؟"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"‏يحتاج تطبيق \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" للوصول المباشر إلى جهاز الواجهة البشرية (HID) التالي. يُرجى التأكّد من أنّ هذا التطبيق موثوق به، مع العلم أنّه لا يمكن لأكثر من تطبيق واحد الوصول إلى جهاز HID في الوقت نفسه."</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"رفض"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"هذه المرّة فقط"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"السماح دائمًا"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"هل تريد تغيير لغة النظام إلى <xliff:g id="LANGUAGE">%1$s</xliff:g>؟"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"طلب جهاز آخر تغيير لغة النظام."</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"تغيير اللغة"</string>
@@ -67,7 +86,6 @@
     <string name="wifi_debugging_allow" msgid="4573224609684957886">"سماح"</string>
     <string name="wifi_debugging_secondary_user_title" msgid="2493201475880517725">"غير مسموح باستخدام ميزة \"تصحيح الأخطاء اللاسلكي\""</string>
     <string name="wifi_debugging_secondary_user_message" msgid="9085779370142222881">"لا يمكن للمستخدم المسجِّل دخوله حاليًا على هذا الجهاز تفعيل ميزة \"تصحيح الأخطاء اللاسلكي\". لاستخدام هذه الميزة، يمكنك التبديل إلى مستخدم مشرف."</string>
-    <string name="change_connected_wifi_text" msgid="6346095920396568246">"يمكنك تغيير هذا الإعداد بعد تسجيل الدخول"</string>
     <string name="usb_contaminant_title" msgid="894052515034594113">"‏تمّ إيقاف منفذ USB"</string>
     <string name="usb_contaminant_message" msgid="7730476585174719805">"‏لحماية جهازك من السوائل أو الشوائب، سيتمّ إيقاف منفذ USB ولن يتم رصد أيّ ملحقات.\n\nوسيتمّ إعلامك عندما يُسمح باستخدام منفذ USB مرة أخرى."</string>
     <string name="usb_port_enabled" msgid="531823867664717018">"‏تم تفعيل منفذ USB لاكتشاف أجهزة الشحن والملحقات."</string>
@@ -81,12 +99,18 @@
     <string name="screenshot_saving_private_profile" msgid="8934706048497093297">"يتم حاليًا حفظ لقطة الشاشة في الملف الشخصي الخاص"</string>
     <string name="screenshot_saved_title" msgid="8893267638659083153">"تم حفظ لقطة الشاشة."</string>
     <string name="screenshot_failed_title" msgid="3259148215671936891">"تعذّر حفظ لقطة الشاشة"</string>
+    <string name="screenshot_save_to" msgid="3294574417295882864">"حفظ في"</string>
+    <string name="screenshot_select_folder" msgid="4770537414396025502">"اختيار مجلد"</string>
+    <string name="screenshot_custom_uri_save_fail_title" msgid="1584124511048051054">"‏تم الحفظ في مجلد \"%1$s\""</string>
+    <string name="screenshot_custom_uri_save_fail_message" msgid="8548656555271518389">"‏حدث خطأ. يتعذّر الحفظ في مجلد \"%1$s\"."</string>
     <string name="screenshot_failed_external_display_indication" msgid="6555673132061101936">"الشاشة الخارجية"</string>
     <string name="screenshot_failed_to_save_user_locked_text" msgid="6156607948256936920">"يجب أن يتم فتح قفل الجهاز قبل حفظ لقطة الشاشة."</string>
     <string name="screenshot_failed_to_save_unknown_text" msgid="1506621600548684129">"جرّب أخذ لقطة الشاشة مرة أخرى"</string>
     <string name="screenshot_failed_to_save_text" msgid="7232739948999195960">"يتعذّر حفظ لقطة الشاشة."</string>
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"يحظر التطبيق أو تحظر مؤسستك التقاط لقطات شاشة"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"حَظَر مشرف تكنولوجيا المعلومات عملية أخذ لقطات للشاشة."</string>
+    <string name="screenshot_copy_label" msgid="3551237076438128722">"نسخ"</string>
+    <string name="screenshot_copy_description" msgid="2857172429942249976">"نسخ لقطة الشاشة إلى الحافظة"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"تعديل"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"تعديل لقطة الشاشة"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"مشاركة"</string>
@@ -94,6 +118,8 @@
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"التقاط المزيد من المحتوى"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"إغلاق لقطة الشاشة"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"تجاهل رسالة ملف العمل"</string>
+    <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"عرض"</string>
+    <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"‏عرض لقطة الشاشة في تطبيق \"Files من Google\""</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"معاينة لقطة الشاشة"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"الحد العلوي <xliff:g id="PERCENT">%1$d</xliff:g> في المئة"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"الحد السفلى <xliff:g id="PERCENT">%1$d</xliff:g> في المئة"</string>
@@ -115,7 +141,7 @@
     <string name="screenrecord_permission_dialog_option_text_single_app" msgid="1996450687814647583">"تسجيل شاشة تطبيق واحد"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen" msgid="4882406311415082016">"تسجيل محتوى هذه الشاشة"</string>
     <string name="screenrecord_permission_dialog_option_text_entire_screen_for_display" msgid="4169494703993148253">"‏تسجيل محتوى \"%s\""</string>
-    <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"أثناء تسجيل محتوى الشاشة بالكامل، يتم تسجيل كل المحتوى المعروض على شاشتك، لذا يُرجى توخي الحذر بشأن المعلومات الظاهرة، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور والمقاطع الصوتية والفيديوهات."</string>
+    <string name="screenrecord_permission_dialog_warning_entire_screen" msgid="1321758636709366068">"سيتم تسجيل كل المحتوى المعروض أو المشغّل على الشاشة بكاملها، لذا يُرجى توخي الحذر بشأن المعلومات الظاهرة، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور والصوت والفيديوهات."</string>
     <string name="screenrecord_permission_dialog_warning_single_app" msgid="3738199712880063924">"سيتم تسجيل كل المحتوى المعروض أو المشغَّل على شاشة التطبيق، لذا يُرجى توخي الحذر بشأن المعلومات الظاهرة، مثل كلمات المرور وتفاصيل الدفع والرسائل والصور والمقاطع الصوتية والفيديوهات."</string>
     <string name="screenrecord_permission_dialog_continue_entire_screen" msgid="5557974446773486600">"تسجيل الشاشة"</string>
     <string name="screenrecord_app_selector_title" msgid="3854492366333954736">"يُرجى اختيار تطبيق لتسجيل شاشته"</string>
@@ -129,6 +155,8 @@
     <string name="screenrecord_ongoing_screen_and_audio" msgid="5351133763125180920">"جارٍ تسجيل الشاشة والصوت"</string>
     <string name="screenrecord_taps_label" msgid="1595690528298857649">"إظهار اللمسات على الشاشة"</string>
     <string name="screenrecord_stop_label" msgid="72699670052087989">"إيقاف"</string>
+    <string name="screenrecord_stop_description" msgid="4656717003438764637">"إيقاف التسجيل"</string>
+    <string name="screenrecord_start_description" msgid="8173864933793754995">"بدء التسجيل"</string>
     <string name="screenrecord_share_label" msgid="5025590804030086930">"مشاركة"</string>
     <string name="screenrecord_save_title" msgid="1886652605520893850">"تم حفظ تسجيل الشاشة"</string>
     <string name="screenrecord_save_text" msgid="3008973099800840163">"انقر لعرض التسجيل"</string>
@@ -138,20 +166,92 @@
     <string name="screenrecord_stop_dialog_message" msgid="6262768207331626817">"يتم حاليًا تسجيل محتوى الشاشة بأكمله"</string>
     <string name="screenrecord_stop_dialog_message_specific_app" msgid="5995770227684523244">"يتم حاليًا تسجيل محتوى \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"إيقاف التسجيل"</string>
+    <string name="screen_record_entire_screen" msgid="66944996337928170">"الشاشة بكاملها"</string>
+    <string name="screen_record_single_app" msgid="7355880948574569290">"تطبيق واحد"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"التطبيق التي سيتم تسجيل شاشته"</string>
+    <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"تطبيق واحد (يُرجى فتح أي تطبيق لاختياره)"</string>
     <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"تسجيل صوت الجهاز"</string>
     <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"التسجيل من الميكروفون"</string>
+    <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"لا يمكن تغيير إعدادات الصوت أثناء التسجيل"</string>
+    <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"عرض كاميرا السيلفي"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"عرض أماكن اللمس"</string>
     <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"يُرجى اختيار تطبيق لتسجيل محتوى شاشته"</string>
+    <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"عرض التالي"</string>
+    <string name="screen_record_accessibility_label_show_previous" msgid="5202414285722078012">"عرض السابق"</string>
+    <string name="screen_record_settings" msgid="2377267679200139285">"إعدادات تسجيل الشاشة"</string>
+    <string name="screen_record_markup" msgid="5583986085046693669">"وضع علامات"</string>
+    <string name="screen_record_color_picker" msgid="6732567862106107021">"علبة الألوان"</string>
     <string name="screen_record_video_saved" msgid="1345283626390232282">"تم حفظ الفيديو"</string>
-    <string name="screen_record_retake" msgid="3846643688365398450">"إعادة تسجيل الشاشة"</string>
+    <string name="screen_record_video_deleted" msgid="30786214839944540">"تم حذف الفيديو"</string>
+    <string name="screen_record_undo" msgid="7942716736019800870">"تراجع"</string>
+    <string name="screen_record_take_another" msgid="5877933424208100617">"جديد"</string>
     <string name="screen_record_edit" msgid="8733014191240769309">"تعديل"</string>
-    <string name="screen_record_delete" msgid="1023421937978254537">"حذف"</string>
+    <string name="screen_record_delete_dialog_title" msgid="5868561491974057044">"حذف هذا التسجيل؟"</string>
+    <string name="screen_record_delete_dialog_content" msgid="2610040845214024496">"يؤدي حذف التسجيل إلى حذف الفيديو نهائيًا من جهازك."</string>
+    <string name="screen_record_play" msgid="4732544724679889445">"تشغيل"</string>
+    <string name="screen_record_pause" msgid="1715012292444967776">"إيقاف مؤقت"</string>
+    <string name="screen_record_mute" msgid="8111682249858638168">"كتم الصوت"</string>
+    <string name="screen_record_unmute" msgid="2207912659365156472">"إعادة الصوت"</string>
+    <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"‫<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> من <xliff:g id="DURATION">%2$s</xliff:g>"</string>
+    <string name="screen_record_selfie_hint" msgid="7176948583444196453">"يمكنك ضبط صورة السيلفي من خلال تصغيرها أو تكبيرها بإصبعيك أو سحبها أو النقر عليها"</string>
+    <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"حظرَ مشرف تكنولوجيا المعلومات إمكانية تصوير الشاشة"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"أخْذ لقطة للشاشة بأكملها"</string>
+    <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"تسجيل الشاشة بأكملها"</string>
     <string name="screen_capture_region_selection_button" msgid="515608875142444130">"أخْذ لقطة شاشة للمنطقة المحدّدة"</string>
+    <string name="screen_capture_record_region_selection_button" msgid="3699353194755563053">"تسجيل المنطقة المحدّدة"</string>
     <string name="screen_capture_toolbar_screenshot_button" msgid="5676585348709494125">"لقطة شاشة"</string>
     <string name="screen_capture_toolbar_record_button" msgid="7533814143351870339">"تسجيل"</string>
+    <string name="screen_capture_region_box_top_left_handle_description" msgid="3619310281612042126">"المقبض في أعلى اليمين: يمكنك استخدام مفاتيح الأسهم لتغيير الحجم"</string>
+    <string name="screen_capture_region_box_top_right_handle_description" msgid="7732373569053287436">"المقبض في أعلى اليسار: يمكنك استخدام مفاتيح الأسهم لتغيير الحجم"</string>
+    <string name="screen_capture_region_box_bottom_right_handle_description" msgid="5444943380877006881">"المقبض في أسفل اليسار: يمكنك استخدام مفاتيح الأسهم لتغيير الحجم"</string>
+    <string name="screen_capture_region_box_bottom_left_handle_description" msgid="6095764656409143184">"المقبض في أسفل اليمين: يمكنك استخدام مفاتيح الأسهم لتغيير الحجم"</string>
     <string name="screen_share_toolbar_share_button" msgid="9182050596136815833">"مشاركة"</string>
+    <string name="screen_share_no_select_app_thumbnail" msgid="1886183147809224215">"يجب اختيار نافذة التطبيق لمشاركتها"</string>
+    <string name="screen_share_no_select_tab_thumbnail" msgid="677801966729809584">"يجب اختيار علامة تبويب لمشاركتها"</string>
+    <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"يجب اختيار شاشة لمشاركتها"</string>
+    <string name="screen_share_audio_sharing_text" msgid="7829391478284315787">"مشاركة الصوت"</string>
+    <string name="screen_share_app_window_sharing_title" msgid="2063554880747318383">"نافذة \"مشاركة التطبيق\""</string>
+    <string name="screen_share_app_window_sharing_title_with_hint" msgid="1247855540622401923">"يجب مشاركة نافذة التطبيق مع \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
+    <string name="screen_share_tab_sharing_title" msgid="1178046793832072728">"مشاركة علامة التبويب"</string>
+    <string name="screen_share_tab_sharing_title_with_hint" msgid="2360537125593420651">"يجب مشاركة علامة التبويب مع \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
+    <string name="screen_share_entire_screen_sharing_title" msgid="9093580141248337998">"مشاركة الشاشة بأكملها"</string>
+    <string name="screen_share_entire_screen_sharing_title_with_hint" msgid="5299475821206029589">"يجب مشاركة الشاشة بأكملها مع \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
+    <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"بعد مشاركة تطبيق، سيتمكّن \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" من رؤية أي محتوى معروض أو مشغَّل عليه، لذا يُرجى توخي الحذر بشأن معلوماتك الحساسة."</string>
+    <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"بعد مشاركة علامة تبويب، سيتمكّن \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" من رؤية أي محتوى معروض عليها، لذا يُرجى توخي الحذر بشأن معلوماتك الحساسة."</string>
+    <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"بعد مشاركة شاشتك بأكملها، سيتمكّن \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" من رؤية أي محتوى معروض عليها، لذا يُرجى توخي الحذر بشأن معلوماتك الحساسة."</string>
+    <string name="screen_share_a11y_announcement" msgid="8938007210094494367">"لمشاركة علامات تبويب أو تطبيقات أو الشاشة بأكملها، يجب اختيارها ثم الضغط على \"مشاركة\"."</string>
+    <string name="screen_share_cancel_announcement" msgid="5940879227647436383">"انتهت محاولة بدء مشاركة الشاشة، ولم تتم مشاركتها مع أي مستخدِم."</string>
+    <string name="screen_share_a11y_sharing_app" msgid="3445421300603336524">"جارٍ الآن مشاركة تطبيق: \"<xliff:g id="APP_NAME">%1$s</xliff:g>\". ويمكنك استخدام مؤشر الخصوصية لإنهاء المشاركة."</string>
+    <string name="screen_share_a11y_sharing_tab" msgid="2963542572740628746">"جارٍ الآن مشاركة علامة التبويب: \"<xliff:g id="TAB_TITLE">%1$s</xliff:g>\". ويمكنك استخدام مؤشر الخصوصية لإنهاء المشاركة."</string>
+    <string name="screen_share_a11y_sharing_display" msgid="5919924998949424031">"جارٍ الآن مشاركة شاشة: \"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>\". ويمكنك استخدام مؤشر الخصوصية لإنهاء المشاركة."</string>
+    <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"تم إيقاف مشاركة محتوى التطبيق \"<xliff:g id="APP_NAME">%1$s</xliff:g>\". ولم تتم مشاركة الشاشة مع أي مستخدم."</string>
+    <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"تم إيقاف مشاركة علامة التبويب \"<xliff:g id="TAB_TITLE">%1$s</xliff:g>\". ولم تتم مشاركة الشاشة مع أي مستخدم."</string>
+    <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"تم إيقاف مشاركة الشاشة \"<xliff:g id="DISPLAY_NAME">%1$s</xliff:g>\" ولم تتم مشاركتها مع أي مستخدم."</string>
+    <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"أخْذ لقطة شاشة للنافذة"</string>
+    <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"تسجيل النافذة"</string>
+    <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"أخْذ لقطة شاشة للمنطقة المحدّدة"</string>
+    <string name="screen_capture_toolbar_region_button_record_a11y" msgid="6829009792885846867">"تسجيل المنطقة المحدّدة"</string>
+    <string name="screen_capture_toolbar_fullscreen_button_screenshot_a11y" msgid="8699983355979869210">"أخْذ لقطة للشاشة بأكملها"</string>
+    <string name="screen_capture_toolbar_fullscreen_button_record_a11y" msgid="852148867883959158">"تسجيل الشاشة بأكملها"</string>
+    <string name="screen_capture_toolbar_settings_button_a11y" msgid="8014446956996739704">"إعدادات لقطة الشاشة"</string>
+    <string name="screen_capture_post_recording_shelf_share_button_a11y" msgid="2907313384921655711">"مشاركة تسجيل الشاشة"</string>
+    <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"فتح تسجيل الشاشة في مدير الملفات"</string>
+    <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"حذف تسجيل الشاشة"</string>
+    <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"فتح تسجيل الشاشة في تطبيق العرض"</string>
+    <string name="screenshot_delete_description" msgid="6845188997168251451">"حذف لقطة الشاشة"</string>
+    <string name="screenshot_delete_dialog_title" msgid="1188666525283994612">"حذف لقطة الشاشة هذه؟"</string>
+    <string name="screenshot_delete_dialog_content" msgid="280984635646204060">"يؤدي حذف لقطة الشاشة هذه إلى حذف ملف الصورة نهائيًا من جهازك."</string>
+    <string name="screenshot_deleted" msgid="1965217053242827255">"تم حذف لقطة الشاشة"</string>
+    <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"إظهار النقرات والمفاتيح"</string>
+    <string name="screen_capture_device_audio" msgid="1537290197773737349">"صوت الجهاز"</string>
+    <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"الميكروفون"</string>
+    <string name="screen_capture_front_camera" msgid="1214647538302639358">"الكاميرا الأمامية"</string>
     <string name="screen_capture_region_dimensions" msgid="2317064050253056256">"‫<xliff:g id="WIDTH">%1$d</xliff:g> × <xliff:g id="HEIGHT">%2$d</xliff:g>"</string>
+    <string name="screen_capture_a11y_toolbar_radio_button_action" msgid="978101981178584140">"اختيار"</string>
+    <string name="screen_capture_a11y_settings_menu_expanded" msgid="3063066229912137755">"تم توسيع القائمة"</string>
+    <string name="screen_capture_a11y_settings_menu_collapsed" msgid="3669791857195646127">"تم تصغير القائمة"</string>
+    <string name="screen_share_privacy_indicator_stop_sharing" msgid="2297045039651417274">"إيقاف المشاركة"</string>
+    <string name="share_screen_privacy_indicator_accessibility_label" msgid="8748931450480306816">"ميزة \"مشاركة الشاشة\" مفعَّلة. ويمكنك استخدام مؤشر الخصوصية لإنهاء المشاركة."</string>
     <string name="share_to_app_chip_accessibility_label" msgid="4210256229976947065">"جارِ مشاركة محتوى الشاشة"</string>
     <string name="share_to_app_chip_accessibility_label_generic" msgid="5517431657924536133">"مشاركة المحتوى"</string>
     <string name="share_to_app_stop_dialog_title" msgid="9212915050910250438">"هل تريد إيقاف مشاركة الشاشة؟"</string>
@@ -176,12 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"مسجّلة المشاكل"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"يجري معالجة تسجيل المشكلة."</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"إشعار بنشاط مستمر في الخلفية لجلسة جمع البيانات حول المشكلة"</string>
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"تسجيل المشكلة"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"يجري تسجيل المشكلة."</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"مشاركة"</string>
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"إيقاف"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"تم حفظ تسجيل المشكلة."</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"انقر لعرض التسجيل."</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"حدث خطأ أثناء حفظ تسجيل المشكلة."</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"حدث خطأ أثناء بدء تسجيل المشكلة."</string>
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"تسجيل تتبُّع النظام"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"جارٍ تسجيل المشكلة"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"جارٍ العرض بملء الشاشة"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"للخروج، مرِّر سريعًا من أسفل الشاشة لأعلاها"</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"حسنًا"</string>
@@ -199,10 +303,10 @@
     <string name="accessibility_unlock_button" msgid="3613812140816244310">"تم فتح القفل"</string>
     <string name="accessibility_lock_icon" msgid="661492842417875775">"الجهاز مُقفل."</string>
     <string name="accessibility_confirm_biometric_auth_to_unlock" msgid="1600162805010332470">"التأكيد وفتح قفل الجهاز"</string>
-    <string name="accessibility_retry_face_auth" msgid="3018310877303150273">"يُرجى محاولة فتح الجهاز مجددًا ببصمة وجهك"</string>
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"مسح الوجه"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"إرسال"</string>
     <string name="cancel" msgid="1089011503403416730">"إلغاء"</string>
+    <string name="delete" msgid="935459247708791140">"حذف"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"شعار التطبيق"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"تأكيد"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"إعادة المحاولة"</string>
@@ -212,26 +316,19 @@
     <string name="biometric_dialog_face_icon_description_authenticated" msgid="2242167416140740920">"تمّت مصادقة الوجه."</string>
     <string name="biometric_dialog_face_icon_description_confirmed" msgid="7918067993953940778">"تمّ التأكيد."</string>
     <string name="biometric_dialog_tap_confirm" msgid="9166350738859143358">"يمكنك النقر على \"تأكيد\" لإكمال المهمة."</string>
-    <string name="biometric_dialog_tap_confirm_with_face" msgid="2378151312221818694">"تم فتح قفل جهازك عند تقريبه من وجهك."</string>
-    <string name="biometric_dialog_tap_confirm_with_face_alt_1" msgid="439152621640507113">"تم فتح الجهاز بالتعرّف على وجهك. اضغط للمتابعة."</string>
     <string name="biometric_dialog_tap_confirm_with_face_alt_2" msgid="8586608186457385108">"تم التعرّف على الوجه. اضغط للمتابعة."</string>
     <string name="biometric_dialog_tap_confirm_with_face_alt_3" msgid="2192670471930606539">"تم التعرّف على الوجه. للمتابعة، اضغط على رمز فتح القفل."</string>
-    <string name="biometric_dialog_tap_confirm_with_face_sfps" msgid="2499213248903257928">"تمّ فتح قفل جهازك باستخدام بصمة الوجه. انقر للمتابعة."</string>
     <string name="biometric_dialog_authenticated" msgid="7337147327545272484">"مصادقة"</string>
     <string name="biometric_dialog_cancel_authentication" msgid="981316588773442637">"إلغاء المصادقة"</string>
     <string name="biometric_dialog_content_view_more_options_button" msgid="2663810393874865475">"مزيد من الخيارات"</string>
-    <!-- no translation found for biometric_dialog_fallback_title (2337887849267443214) -->
-    <skip />
+    <string name="biometric_dialog_fallback_title" msgid="2337887849267443214">"التحقّق من الهوية بطريقة أخرى"</string>
     <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"إثبات الهوية بطريقة أخرى"</string>
     <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"إدارة ميزة \"التحقّق من الهوية\""</string>
-    <!-- no translation found for biometric_dialog_identity_check_footer_link_text (5445804502968287214) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_identity_check_footer (4176895548458429932) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_identity_check_watch_ranging (2994378079915744485) -->
-    <skip />
+    <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"مزيد من المعلومات حول ميزة \"التحقّق من الهوية\""</string>
+    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"‏ميزة \"التحقّق من الهوية\" مفعَّلة ويمكنها تأكيد هويتك فقط باستخدام بصمة إصبعك أو وجهك. %1$s"</string>
+    <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"جارٍ تقييم المخاطر…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"غير متوفّر"</string>
-    <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"استخدام رقم تعريف شخصي"</string>
+    <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"استخدام رقم التعريف الشخصي"</string>
     <string name="biometric_dialog_use_pattern" msgid="2315593393167211194">"استخدام النقش"</string>
     <string name="biometric_dialog_use_password" msgid="3445033859393474779">"استخدام كلمة المرور"</string>
     <string name="biometric_dialog_enter_pin" msgid="8625265944863623975">"إدخال رقم التعريف الشخصي"</string>
@@ -265,19 +362,13 @@
     <string name="fingerprint_re_enroll_dialog_content" msgid="4866561176695984879">"لإعادة إعداد ميزة \"فتح الجهاز ببصمة الإصبع\"، سيتم حذف صور بصمة الإصبع ونماذجها.\n\nبعد حذفها، عليك إعادة إعداد ميزة \"فتح الجهاز ببصمة الإصبع\" لتتمكن من استخدام بصمة الإصبع في فتح قفل الهاتف أو إثبات هويتك."</string>
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"لإعادة إعداد ميزة \"فتح الجهاز ببصمة الإصبع\"، سيتم حذف صور بصمة الإصبع ونموذجها.\n\nبعد حذفها، عليك إعادة إعداد ميزة \"فتح الجهاز ببصمة الإصبع\" لتتمكن من استخدام بصمة الإصبع في فتح قفل الهاتف أو إثبات هويتك."</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"تعذّر إعداد ميزة \"فتح الجهاز ببصمة الإصبع\". انتقِل إلى \"الإعدادات\" لإعادة المحاولة."</string>
-    <string name="face_re_enroll_notification_title" msgid="1850838867718410520">"إعادة إعداد ميزة \"فتح الجهاز ببصمة الوجه\""</string>
-    <string name="face_re_enroll_notification_name" msgid="7384545252206120659">"فتح الجهاز ببصمة الوجه"</string>
-    <string name="face_re_enroll_dialog_title" msgid="6392173708176069994">"إعداد ميزة \"فتح الجهاز ببصمة الوجه\""</string>
-    <string name="face_re_enroll_dialog_content" msgid="7353502359464038511">"لإعادة إعداد ميزة \"فتح الجهاز ببصمة الوجه\"، سيتم حذف نموذج الوجه الحالي.\n\nعليك إعادة إعداد الميزة لتتمكن من فتح قفل الهاتف باستخدام وجهك."</string>
-    <string name="face_reenroll_failure_dialog_content" msgid="7073947334397236935">"تعذّر إعداد ميزة \"فتح الجهاز ببصمة الوجه\". انتقِل إلى \"الإعدادات\" لإعادة المحاولة."</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"المس أداة استشعار بصمة الإصبع"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"للمتابعة، اضغط على رمز فتح القفل."</string>
-    <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"يتعذّر التعرّف على الوجه. يمكنك استخدام بصمة إصبعك."</string>
+    <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"لم يتم التعرّف على وجهك. يُرجى استخدام بصمة إصبعك."</string>
     <!-- no translation found for keyguard_face_failed_use_fp (7140293906176164263) -->
     <skip />
     <string name="keyguard_face_failed" msgid="2346762871330729634">"يتعذّر التعرّف على الوجه."</string>
     <string name="keyguard_suggest_fingerprint" msgid="8742015961962702960">"يمكنك استخدام بصمة إصبعك."</string>
-    <string name="keyguard_face_unlock_unavailable" msgid="1581949044193418736">"ميزة \"فتح الجهاز ببصمة الوجه\" غير متاحة."</string>
     <string name="accessibility_bluetooth_connected" msgid="4745196874551115205">"تم توصيل البلوتوث."</string>
     <string name="accessibility_bluetooth_device_icon" msgid="9163840051642587982">"رمز الجهاز الذي يتضمّن بلوتوث"</string>
     <string name="accessibility_bluetooth_device_settings_gear" msgid="3314916468105272540">"انقر هنا لضبط إعدادات الجهاز."</string>
@@ -291,8 +382,6 @@
     <string name="accessibility_cast_name" msgid="7344437925388773685">"تم الاتصال بـ <xliff:g id="CAST">%s</xliff:g>."</string>
     <string name="accessibility_expand_group" msgid="521237935987978624">"سيتم توسيع المجموعة."</string>
     <string name="accessibility_collapse_group" msgid="1842704016768329517">"تصغير المجموعة"</string>
-    <string name="accessibility_add_device_to_group" msgid="5446422960697860806">"إضافة الجهاز إلى المجموعة"</string>
-    <string name="accessibility_remove_device_from_group" msgid="3114694270949142228">"إزالة الجهاز من المجموعة"</string>
     <string name="accessibility_add_device_to_group_with_name" msgid="1042306202917036858">"إضافة <xliff:g id="DEVICE_NAME">%s</xliff:g> إلى المجموعة"</string>
     <string name="accessibility_remove_device_from_group_with_name" msgid="5582015497111561027">"إزالة <xliff:g id="DEVICE_NAME">%s</xliff:g> من المجموعة"</string>
     <string name="accessibility_open_application" msgid="1749126077501259712">"سيتم فتح التطبيق."</string>
@@ -333,6 +422,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"الكاميرا قيد الاستخدام"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"الميكروفون قيد الاستخدام"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"الكاميرا والميكروفون قيد الاستخدام"</string>
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"الكاميرا مُستخدَمة حاليًا. وميزة \"مشاركة الشاشة\" مفعَّلة."</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"الميكروفون مُستخدَم حاليًا. وميزة \"مشاركة الشاشة\" مفعَّلة."</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"الكاميرا والميكروفون مُستخدمان حاليًا. وميزة \"مشاركة الشاشة\" مفعَّلة."</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"تم إيقاف بيانات الجوّال مؤقتًا"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"تم إيقاف البيانات مؤقتًا"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"تم الوصول إلى حد البيانات الذي عيَّنته. لم يُعد بإمكانك استخدام بيانات الجوال.\n\nفي حالة الاستئناف، قد يتم تطبيق الرسوم لاستخدام البيانات."</string>
@@ -340,6 +432,15 @@
     <string name="accessibility_location_active" msgid="2845747916764660369">"طلبات الموقع نشطة"</string>
     <string name="accessibility_sensors_off_active" msgid="2619725434618911551">"أجهزة الاستشعار غير مفعّلة"</string>
     <string name="accessibility_clear_all" msgid="970525598287244592">"محو جميع الإشعارات."</string>
+    <string name="accessibility_notification_bell" msgid="7149451526721220526">"الإشعارات"</string>
+    <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"‏مساعد Google"</string>
+    <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"لوحة المفاتيح"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"اختيار أسلوب الإدخال"</string>
+    <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"لوحة المفاتيح"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"الإعدادات"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"إعدادات اللغة"</string>
+    <string name="input_method_switcher_select_item" msgid="5370389660346295303">"اختيار"</string>
+    <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"إغلاق"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
     <string name="notification_group_overflow_description" msgid="7176322877233433278">"{count,plural, =1{إشعار واحد آخر بداخل المجموعة.}zero{# إشعار آخر بداخل المجموعة.}two{إشعاران آخران بداخل المجموعة.}few{# إشعارات أخرى بداخل المجموعة.}many{# إشعارًا آخر بداخل المجموعة.}other{# إشعار آخر بداخل المجموعة.}}"</string>
     <string name="accessibility_rotation_lock_on_landscape" msgid="936972553861524360">"تم قفل الشاشة في الاتجاه الأفقي."</string>
@@ -355,10 +456,10 @@
     <string name="pair_new_bluetooth_devices" msgid="4601767620843349645">"إقران جهاز جديد"</string>
     <string name="see_all_bluetooth_devices" msgid="1761596816620200433">"عرض الكل"</string>
     <string name="turn_on_bluetooth" msgid="5681370462180289071">"استخدام البلوتوث"</string>
-    <string name="quick_settings_bluetooth_device_connected" msgid="7884777006729260996">"متّصل"</string>
+    <string name="quick_settings_bluetooth_device_connected" msgid="7884777006729260996">"الجهاز متّصل"</string>
     <string name="quick_settings_bluetooth_device_audio_sharing" msgid="1496358082943301670">"مشاركة الصوت"</string>
     <string name="quick_settings_bluetooth_device_audio_sharing_or_switch_active" msgid="8680997711431098238">"ميزة \"مشاركة الصوت\" متاحة"</string>
-    <string name="quick_settings_bluetooth_device_saved" msgid="7549938728928069477">"محفوظ"</string>
+    <string name="quick_settings_bluetooth_device_saved" msgid="7549938728928069477">"الجهاز محفوظ"</string>
     <string name="accessibility_quick_settings_bluetooth_device_tap_to_disconnect" msgid="415980329093277342">"إلغاء الربط"</string>
     <string name="accessibility_quick_settings_bluetooth_device_tap_to_activate" msgid="3724301751036877403">"تفعيل"</string>
     <string name="turn_on_bluetooth_auto_tomorrow" msgid="3345758139235739006">"التفعيل تلقائيًا غدًا"</string>
@@ -371,18 +472,16 @@
     <string name="quick_settings_bluetooth_audio_sharing_dialog_title" msgid="4406818346036286793">"مشاركة صوت جهازك"</string>
     <string name="quick_settings_bluetooth_audio_sharing_dialog_subtitle" msgid="3014906864710059236">"‫\"<xliff:g id="AVAILABLE_DEVICE_NAME">%1$s</xliff:g>\" و\"<xliff:g id="ACTIVE_DEVICE_NAME">%2$s</xliff:g>\""</string>
     <string name="quick_settings_bluetooth_audio_sharing_dialog_switch_to_button" msgid="7546825655978203773">"التبديل إلى \"<xliff:g id="AVAILABLE_DEVICE_NAME">%1$s</xliff:g>\""</string>
-    <string name="quick_settings_bluetooth_secondary_label_battery_level" msgid="4182034939479344093">"مستوى طاقة البطارية <xliff:g id="BATTERY_LEVEL_AS_PERCENTAGE">%s</xliff:g>"</string>
+    <string name="quick_settings_bluetooth_secondary_label_battery_level" msgid="4182034939479344093">"البطارية: <xliff:g id="BATTERY_LEVEL_AS_PERCENTAGE">%s</xliff:g>"</string>
     <string name="quick_settings_bluetooth_secondary_label_audio" msgid="780333390310051161">"صوت"</string>
     <string name="quick_settings_bluetooth_secondary_label_headset" msgid="2332093067553000852">"سماعة الرأس"</string>
     <string name="quick_settings_bluetooth_secondary_label_input" msgid="3887552721233148132">"الإدخال"</string>
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"سماعات الأذن الطبية"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"جارٍ التفعيل…"</string>
-    <string name="quick_settings_brightness_unable_adjust_msg" msgid="4124028416057617517">"لا يمكن ضبط مستوى السطوع لأنّ التطبيق العلوي يتحكّم فيه"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"التدوير التلقائي"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"تدوير الشاشة تلقائيًا"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"الموقع الجغرافي"</string>
-    <string name="quick_settings_screensaver_label" msgid="1495003469366524120">"شاشة الاستراحة"</string>
-    <string name="quick_settings_camera_label" msgid="5612076679385269339">"الوصول إلى الكاميرا"</string>
+    <string name="quick_settings_camera_label" msgid="5612076679385269339">"الوصول للكاميرا"</string>
     <string name="quick_settings_mic_label" msgid="8392773746295266375">"الوصول للميكروفون"</string>
     <string name="quick_settings_camera_mic_available" msgid="1453719768420394314">"متاح"</string>
     <string name="quick_settings_camera_mic_blocked" msgid="4710884905006788281">"محظور"</string>
@@ -398,10 +497,19 @@
     <string name="quick_settings_casting" msgid="1435880708719268055">"جارٍ الإرسال"</string>
     <string name="quick_settings_cast_device_default_name" msgid="6988469571141331700">"جهاز لا يحمل اسمًا"</string>
     <string name="quick_settings_cast_detail_empty_text" msgid="2846282280014617785">"لا يتوفر أي جهاز"</string>
+    <string name="quick_settings_cast_detail_title" msgid="8212426967651562547">"بث الشاشة على الجهاز"</string>
+    <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"جارٍ البحث عن أجهزة…"</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"‏لا يتوفّر اتصال بشبكة Wi-Fi أو شبكة إيثرنت."</string>
-    <!-- no translation found for quick_settings_cast_disconnect (4836025217838730930) -->
+    <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"قطع الاتصال"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
     <skip />
+    <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"الميكروفون الحالي هو"</string>
+    <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"الإخراج"</string>
+    <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"الإدخال"</string>
+    <string name="quick_settings_audio_input_disclaimer_text" msgid="442891508001590727">"سيتم ضبط مستوى صوت الميكروفون تلقائيًا"</string>
+    <string name="quick_settings_audio_effects_section_title" msgid="6770520531879816578">"التأثيرات"</string>
     <string name="quick_settings_brightness_dialog_title" msgid="4980669966716685588">"السطوع"</string>
+    <string name="brightness_dialog_title" msgid="4825333776724111824">"مربّع حوار السطوع"</string>
     <string name="quick_settings_inversion_label" msgid="3501527749494755688">"قلب الألوان"</string>
     <string name="quick_settings_color_correction_label" msgid="5636617913560474664">"تصحيح الألوان"</string>
     <string name="quick_settings_font_scaling_label" msgid="5289001009876936768">"حجم الخط"</string>
@@ -410,8 +518,7 @@
     <string name="quick_settings_close_user_panel" msgid="5599724542275896849">"إغلاق"</string>
     <string name="quick_settings_connected" msgid="3873605509184830379">"متصل"</string>
     <string name="quick_settings_connecting" msgid="2381969772953268809">"جارٍ الاتصال..."</string>
-    <!-- no translation found for quick_settings_scanning_for_wifi (5875402701266073463) -->
-    <skip />
+    <string name="quick_settings_scanning_for_wifi" msgid="5875402701266073463">"‏جارٍ البحث عن شبكات Wi‑Fi…"</string>
     <string name="quick_settings_hotspot_label" msgid="1199196300038363424">"نقطة اتصال"</string>
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"جارٍ التفعيل…"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"توفير البيانات مفعّل"</string>
@@ -431,13 +538,13 @@
     <string name="quick_settings_work_mode_label" msgid="6440531507319809121">"تطبيقات العمل"</string>
     <string name="quick_settings_work_mode_paused_state" msgid="6681788236383735976">"متوقّف مؤقَّتًا"</string>
     <string name="quick_settings_night_display_label" msgid="8180030659141778180">"الإضاءة الليلية"</string>
-    <string name="quick_settings_night_secondary_label_on_at_sunset" msgid="3358706312129866626">"تفعيل عند غروب الشمس"</string>
+    <string name="quick_settings_night_secondary_label_on_at_sunset" msgid="3358706312129866626">"التفعيل عند الغروب"</string>
     <string name="quick_settings_night_secondary_label_until_sunrise" msgid="4063448287758262485">"حتى شروق الشمس"</string>
     <string name="quick_settings_night_secondary_label_on_at" msgid="3584738542293528235">"تفعيل الإعداد في <xliff:g id="TIME">%s</xliff:g>"</string>
     <string name="quick_settings_secondary_label_until" msgid="1883981263191927372">"حتى <xliff:g id="TIME">%s</xliff:g>"</string>
     <string name="quick_settings_ui_mode_night_label" msgid="1398928270610780470">"مظهر داكن"</string>
     <string name="quick_settings_dark_mode_secondary_label_battery_saver" msgid="4990712734503013251">"توفير شحن البطارية"</string>
-    <string name="quick_settings_dark_mode_secondary_label_on_at_sunset" msgid="6017379738102015710">"تفعيل عند غروب الشمس"</string>
+    <string name="quick_settings_dark_mode_secondary_label_on_at_sunset" msgid="6017379738102015710">"التفعيل عند الغروب"</string>
     <string name="quick_settings_dark_mode_secondary_label_until_sunrise" msgid="4404885070316716472">"حتى شروق الشمس"</string>
     <string name="quick_settings_dark_mode_secondary_label_on_at" msgid="5128758823486361279">"تفعيل الوضع في <xliff:g id="TIME">%s</xliff:g>"</string>
     <string name="quick_settings_dark_mode_secondary_label_until" msgid="2289774641256492437">"حتى <xliff:g id="TIME">%s</xliff:g>"</string>
@@ -447,6 +554,7 @@
     <string name="quick_settings_nfc_off" msgid="3465000058515424663">"تم إيقاف الاتصال القريب المدى"</string>
     <string name="quick_settings_nfc_on" msgid="1004976611203202230">"تم تفعيل الاتصال القريب المدى"</string>
     <string name="quick_settings_screen_record_label" msgid="8650355346742003694">"تسجيل الشاشة"</string>
+    <string name="quick_settings_screen_capture_label" msgid="4400625606618045690">"تصوير الشاشة"</string>
     <string name="quick_settings_screen_record_start" msgid="1574725369331638985">"بدء"</string>
     <string name="quick_settings_screen_record_stop" msgid="8087348522976412119">"إيقاف"</string>
     <string name="qs_record_issue_label" msgid="8166290137285529059">"تسجيل المشكلة"</string>
@@ -471,12 +579,13 @@
     <string name="accessibility_hearing_device_pair_new_device" msgid="8440082580186130090">"انقر لإقران جهاز جديد"</string>
     <string name="hearing_devices_presets_error" msgid="350363093458408536">"تعذَّر تعديل الإعداد المسبق"</string>
     <string name="hearing_devices_preset_label" msgid="7878267405046232358">"الإعدادات المسبقة"</string>
+    <string name="hearing_devices_preset_label_left" msgid="7427947566560179945">"الإعداد المُسبَق للسماعة اليسرى"</string>
+    <string name="hearing_devices_preset_label_right" msgid="1847206329436268522">"الإعداد المُسبَق للسماعة اليمنى"</string>
     <string name="hearing_devices_input_routing_label" msgid="730396728151232306">"الميكروفون التلقائي لإجراء المكالمات"</string>
   <string-array name="hearing_device_input_routing_options">
     <item msgid="4582190415045337003">"ميكروفون سماعة الأذن الطبية"</item>
     <item msgid="8501466270452446450">"ميكروفون هذا الهاتف"</item>
   </string-array>
-    <string name="hearing_devices_spinner_item_selected" msgid="3137083889662762383">"تمّ اختياره"</string>
     <string name="hearing_devices_ambient_label" msgid="629440938614895797">"الأصوات المحيطة"</string>
     <string name="hearing_devices_ambient_control_left" msgid="3586965448230412600">"اليسرى"</string>
     <string name="hearing_devices_ambient_control_right" msgid="6192137602448918383">"اليمنى"</string>
@@ -490,7 +599,8 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"الأدوات"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"النسخ النصي التلقائي"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"الإعدادات"</string>
-    <string name="quick_settings_notes_label" msgid="1028004078001002623">"ملاحظات"</string>
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"تدوين الملاحظات"</string>
+    <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"لوحة المفاتيح"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"هل تريد إزالة حظر ميكروفون الجهاز؟"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"هل تريد إزالة حظر كاميرا الجهاز؟"</string>
     <string name="sensor_privacy_start_use_mic_camera_dialog_title" msgid="4316471859905020023">"هل تريد إزالة حظر الكاميرا والميكروفون؟"</string>
@@ -530,7 +640,7 @@
     <string name="zen_mode_set_up" msgid="8231201163894922821">"لم يتم ضبط الوضع"</string>
     <string name="zen_mode_no_manual_invocation" msgid="1769975741344633672">"الإدارة في الإعدادات"</string>
     <string name="zen_mode_active_modes" msgid="1625850411578488856">"{count,plural, =0{ما مِن أوضاع مفعَّلة}=1{‫\"{mode}\" مفعَّل}two{وضعان مفعَّلان}few{‫# أوضاع مفعَّلة}many{‫# وضعًا مفعَّلاً}other{‫# وضع مفعَّل}}"</string>
-    <string name="zen_modes_multiple_on_title" msgid="4918235362988982304">"عدد الأوضاع: <xliff:g id="NUMBER">%s</xliff:g>"</string>
+    <string name="zen_modes_multiple_on_title" msgid="4918235362988982304">"عدد الأوضاع: <xliff:g id="NUMBER">%d</xliff:g>"</string>
     <string name="zen_modes_multiple_on_status" msgid="8120633422509269588">"مفعّلة"</string>
     <string name="zen_priority_introduction" msgid="3159291973383796646">"لن يتم إزعاجك بالأصوات والاهتزاز، باستثناء المُنبِّهات والتذكيرات والأحداث والمتصلين الذين تحددهم. وسيظل بإمكانك سماع أي عناصر أخرى تختار تشغيلها، بما في ذلك الموسيقى والفيديوهات والألعاب."</string>
     <string name="zen_alarms_introduction" msgid="3987266042682300470">"لن يتم إزعاجك بالأصوات والاهتزاز، باستثناء المُنبِّهات. وسيظل بإمكانك سماع أي عناصر أخرى تختار تشغيلها، بما في ذلك الموسيقى والفيديوهات والألعاب."</string>
@@ -541,16 +651,10 @@
     <string name="tap_again" msgid="1315420114387908655">"انقر مرة أخرى"</string>
     <string name="keyguard_unlock" msgid="8031975796351361601">"مرِّر إلى الأعلى لفتح القفل"</string>
     <string name="keyguard_unlock_press" msgid="9140109453735019209">"اضغط على رمز فتح القفل لفتح قفل الشاشة."</string>
-    <string name="keyguard_face_successful_unlock_swipe" msgid="6180997591385846073">"تم فتح قفل جهازك عند تقريبه من وجهك. مرِّر سريعًا للأعلى لفتح الجهاز."</string>
-    <string name="keyguard_face_successful_unlock_confirm_button" msgid="3862344771780817393">"تم فتح الجهاز بالتعرّف على وجهك. يُرجى الضغط للمتابعة."</string>
-    <string name="keyguard_face_successful_unlock_press" msgid="25520941264602588">"تم فتح القفل ببصمة وجهك. لفتح الجهاز، اضغط على رمز فتح القفل."</string>
-    <string name="keyguard_face_successful_unlock_press_alt_1" msgid="5715461103913071474">"تم فتح قفل جهازك عند تقريبه من وجهك. اضغط لفتح الجهاز."</string>
     <string name="keyguard_face_successful_unlock_press_alt_2" msgid="8310787946357120406">"تم التعرّف على الوجه. اضغط لفتح الجهاز."</string>
     <string name="keyguard_face_successful_unlock_press_alt_3" msgid="7219030481255573962">"تم التعرّف على الوجه. اضغط على رمز فتح القفل لفتح الجهاز."</string>
-    <string name="keyguard_face_successful_unlock" msgid="4203999851465708287">"تم فتح قفل جهازك عند تقريبه من وجهك."</string>
     <string name="keyguard_face_successful_unlock_alt1" msgid="5853906076353839628">"تم التعرّف على الوجه."</string>
     <string name="keyguard_retry" msgid="886802522584053523">"مرِّر سريعًا للأعلى لإعادة المحاولة."</string>
-    <string name="accesssibility_keyguard_retry" msgid="8880238862712870676">"مرِّر سريعًا للأعلى لاستخدام ميزة \"فتح الجهاز ببصمة الوجه\""</string>
     <string name="require_unlock_for_nfc" msgid="1305686454823018831">"‏افتح قفل الشاشة لاستخدام تقنية NFC"</string>
     <string name="do_disclosure_generic" msgid="4896482821974707167">"هذا الجهاز يخص مؤسستك."</string>
     <string name="do_disclosure_with_name" msgid="2091641464065004091">"هذا الجهاز يخص <xliff:g id="ORGANIZATION_NAME">%s</xliff:g>."</string>
@@ -571,6 +675,7 @@
     <string name="keyguard_indication_charging_time_slowly" msgid="301936949731705417">"<xliff:g id="PERCENTAGE">%2$s</xliff:g> • جارٍ الشحن ببطء • ستمتلئ البطارية خلال <xliff:g id="CHARGING_TIME_LEFT">%1$s</xliff:g>"</string>
     <string name="keyguard_indication_charging_time_dock" msgid="3149328898931741271">"<xliff:g id="PERCENTAGE">%2$s</xliff:g> • جارٍ الشحن • ستمتلئ البطارية خلال <xliff:g id="CHARGING_TIME_LEFT">%1$s</xliff:g>"</string>
     <string name="accessibility_action_open_communal_hub" msgid="3081702792413787849">"التطبيقات المصغّرة على شاشة القفل"</string>
+    <string name="accessibility_action_customize_lock_screen" msgid="1998560311105362696">"تخصيص شاشة القفل"</string>
     <string name="accessibility_announcement_communal_widget_added" msgid="6911593106099328271">"تمت إضافة تطبيق \"<xliff:g id="WIDGET_NAME">%1$s</xliff:g>\" المصغّر إلى شاشة القفل"</string>
     <string name="communal_tutorial_indicator_text" msgid="4503010353591430123">"مرِّر سريعًا لليمين لبدء الدليل التوجيهي العام."</string>
     <string name="cta_tile_button_to_open_widget_editor" msgid="3871562362382963878">"تخصيص"</string>
@@ -598,11 +703,16 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"اختيار التطبيق المصغّر"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"إزالة التطبيق المصغّر"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"إضافة التطبيق المصغّر المحدَّد"</string>
+    <string name="communal_floating_edit_menu_move_previous" msgid="2339935675302047879">"نقل التطبيق المصغّر إلى الموضع السابق"</string>
+    <string name="communal_floating_edit_menu_move_next" msgid="3527518858333573393">"نقل التطبيق المصغّر إلى الموضع التالي"</string>
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"التطبيقات المصغّرة على شاشة القفل"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"يمكن للجميع رؤية التطبيقات المصغّرة على شاشة القفل، حتى في حال قفل الجهاز."</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"إلغاء اختيار التطبيق المصغّر"</string>
+    <string name="accessibility_action_label_resize_widget" msgid="639756010934310745">"تغيير حجم التطبيق المصغّر"</string>
     <string name="accessibility_action_label_shrink_widget" msgid="8259511040536438771">"تقليل الارتفاع"</string>
     <string name="accessibility_action_label_expand_widget" msgid="9190524260912211759">"زيادة الارتفاع"</string>
+    <string name="accessibility_announcement_expand_widget" msgid="1123324821904704150">"تم توسيع الارتفاع"</string>
+    <string name="accessibility_announcement_shrink_widget" msgid="2720176058287945622">"تم تصغير الارتفاع"</string>
     <string name="accessibility_action_label_umo_show_next" msgid="8033581654789193281">"عرض التالي"</string>
     <string name="accessibility_action_label_umo_show_previous" msgid="5935831384525173810">"عرض السابق"</string>
     <string name="communal_widgets_disclaimer_title" msgid="1150954395585308868">"التطبيقات المصغّرة المصمَّمة لشاشة القفل"</string>
@@ -613,6 +723,11 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"يمكنك الاطّلاع على التطبيقات المصغّرة وشاشات الاستراحة المفضَّلة لديك أثناء شحن الجهاز."</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"لنبدأ"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"سيتم عرض شاشات الاستراحة المفضَّلة أثناء شحن الجهاز"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"يُرجى اختيار شاشة استراحة"</string>
+    <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"تعديل \"<xliff:g id="DREAM_NAME">%1$s</xliff:g>\""</string>
+    <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"الانتقال إلى \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"المزيد من شاشات الاستراحة"</string>
+    <string name="dreams_switcher_accessibility_action" msgid="8974522217487019772">"فتح قائمة اختيار شاشة الاستراحة"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"تبديل المستخدم"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"القائمة المنسدلة"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"سيتم حذف كل التطبيقات والبيانات في هذه الجلسة."</string>
@@ -669,16 +784,18 @@
     <string name="clear_all_notifications_text" msgid="348312370303046130">"محو الكل"</string>
     <string name="manage_notifications_text" msgid="6885645344647733116">"إدارة"</string>
     <string name="manage_notifications_history_text" msgid="57055985396576230">"السجلّ"</string>
+    <string name="notification_dismiss_button_text" msgid="2443352751894142153">"إغلاق"</string>
     <string name="notification_settings_button_description" msgid="2441994740884163889">"إعدادات الإشعارات"</string>
     <string name="notification_history_button_description" msgid="1578657591405033383">"سجلّ الإشعارات"</string>
     <string name="notification_section_header_incoming" msgid="850925217908095197">"الإشعارات الجديدة"</string>
     <string name="notification_section_header_gentle" msgid="6804099527336337197">"إشعارات صامتة"</string>
     <string name="notification_section_header_alerting" msgid="5581175033680477651">"الإشعارات"</string>
     <string name="notification_section_header_conversations" msgid="821834744538345661">"المحادثات"</string>
+    <string name="notification_section_header_highlights" msgid="1671475076192152483">"أهم الإشعارات"</string>
     <string name="accessibility_notification_section_header_gentle_clear_all" msgid="6490207897764933919">"محو جميع الإشعارات الصامتة"</string>
     <string name="accessibility_notification_section_header_open_settings" msgid="6235202417954844004">"يؤدي النقر على هذا الزر إلى فتح إعدادات الإشعارات"</string>
-    <string name="dnd_suppressing_shade_text" msgid="5588252250634464042">"تم إيقاف الإشعارات مؤقتًا وفقًا لإعداد \"عدم الإزعاج\""</string>
     <string name="modes_suppressing_shade_text" msgid="6037581130837903239">"{count,plural,offset:1 =0{ما مِن إشعارات}=1{تم إيقاف الإشعارات مؤقتًا بواسطة \"{mode}\"}=2{تم إيقاف الإشعارات مؤقتًا بواسطة \"{mode}\" ووضع واحد آخر}few{تم إيقاف الإشعارات مؤقتًا بواسطة \"{mode}\" و# أوضاع أخرى}many{تم إيقاف الإشعارات مؤقتًا بواسطة \"{mode}\" و# وضعًا آخر}other{تم إيقاف الإشعارات مؤقتًا بواسطة \"{mode}\" و# وضع آخر}}"</string>
+    <string name="caught_up_shade_text" msgid="8166221989384139659">"ما مِن إشعارات جديدة"</string>
     <string name="media_projection_action_text" msgid="3634906766918186440">"البدء الآن"</string>
     <string name="empty_shade_text" msgid="8935967157319717412">"ما مِن إشعارات"</string>
     <string name="no_unseen_notif_text" msgid="395512586119868682">"ما مِن إشعارات جديدة"</string>
@@ -686,7 +803,8 @@
     <string name="adaptive_notification_edu_hun_text" msgid="7743367744129536610">"يتم تلقائيًا خفض مستوى صوت جهازك والتنبيهات لمدة تصل إلى دقيقتين عند تلقّي إشعارات كثيرة في آنٍ واحد."</string>
     <string name="go_to_adaptive_notification_settings" msgid="2423690125178298479">"إيقاف"</string>
     <string name="unlock_to_see_notif_text" msgid="7439033907167561227">"افتَح قفل الشاشة لعرض الإشعارات الأقدم."</string>
-    <string name="quick_settings_disclosure_parental_controls" msgid="2114102871438223600">"يتولّى أحد الوالدين إدارة هذا الجهاز."</string>
+    <string name="quick_settings_disclosure_parental_controls" msgid="9196246842317344981">"\"أدوات رقابة الأهل\" مفعَّلة"</string>
+    <string name="quick_settings_disclosure_parental_controls_legacy" msgid="4116797775361496057">"يدير أحد والدَيك هذا الجهاز"</string>
     <string name="quick_settings_disclosure_pin_protection" msgid="9219481515114868267">"بعض إعدادات الجهاز محمية برقم تعريف شخصي."</string>
     <string name="quick_settings_disclosure_management_monitoring" msgid="8231336875820702180">"تملك مؤسستك هذا الجهاز ويمكنها تتبّع حركة بيانات الشبكة."</string>
     <string name="quick_settings_disclosure_named_management_monitoring" msgid="2831423806103479812">"تملك مؤسسة <xliff:g id="ORGANIZATION_NAME">%1$s</xliff:g> هذا الجهاز ويمكنها تتبّع حركة بيانات الشبكة"</string>
@@ -727,8 +845,9 @@
     <string name="monitoring_description_personal_profile_named_vpn" msgid="5083909710727365452">"‏تطبيقاتك الشخصية متّصلة بالإنترنت من خلال <xliff:g id="VPN_APP">%1$s</xliff:g>. تظهر أنشطة الشبكة، بما في ذلك الرسائل الإلكترونية وبيانات التصفُّح، لمزوّد خدمة شبكة VPN."</string>
     <string name="monitoring_description_vpn_settings_separator" msgid="8292589617720435430">" "</string>
     <string name="monitoring_description_vpn_settings" msgid="5264167033247632071">"‏فتح إعدادات شبكة VPN"</string>
-    <string name="monitoring_description_parental_controls" msgid="8184693528917051626">"يتولّى أحد الوالدين إدارة هذا الجهاز. يمكن للوالدين عرض وإدارة معلوماتك، مثلاً التطبيقات التي تستخدمها وموقعك الجغرافي ووقت النظر إلى الشاشة."</string>
+    <string name="monitoring_description_parental_controls_legacy" msgid="3331029441820725897">"يتولّى أحد والدَيك إدارة هذا الجهاز. ويمكنه الاطّلاع على معلوماتك وإدارتها، مثل التطبيقات المُستخدَمة وموقعك الجغرافي ومدة النظر إلى الشاشة."</string>
     <string name="monitoring_description_pin_protection" msgid="1983580207046670355">"لا يمكن تغيير بعض عناصر التحكّم على جهازك، مثل الحدود اليومية ووقت الاستراحة، إلا باستخدام رقم تعريف شخصي."</string>
+    <string name="monitoring_description_parental_controls" msgid="4255592993669461543">"لا يمكن تغيير بعض عناصر التحكّم إلا من قِبل والدَيك"</string>
     <string name="legacy_vpn_name" msgid="4174223520162559145">"‏شبكة VPN"</string>
     <string name="keyguard_indication_trust_unlocked" msgid="7395154975733744547">"‏فتح القفل باستمرار بواسطة TrustAgent"</string>
     <string name="kg_prompt_after_adaptive_auth_lock" msgid="6065186971000690782">"تم قفل الشاشة بسبب إجراء العديد من محاولات المصادقة."</string>
@@ -744,6 +863,7 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"إيقاف"</string>
     <string name="sound_settings" msgid="8874581353127418308">"الصوت والاهتزاز"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"الإعدادات"</string>
+    <string name="volume_settings" msgid="827026192222493520">"إعدادات مستوى الصوت"</string>
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"النسخ النصي التلقائي"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"تم خفض مستوى الصوت إلى مستوى أكثر أمانًا"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"كان مستوى صوت سمّاعة الرأس مرتفعًا لمدة أطول مما يُنصَح به."</string>
@@ -790,6 +910,7 @@
     <string name="volume_stream_content_description_vibrate_a11y" msgid="2742330052979397471">"‏%1$s. انقر للتعيين على الاهتزاز."</string>
     <string name="volume_stream_content_description_mute_a11y" msgid="5743548478357238156">"‏%1$s. انقر لكتم الصوت."</string>
     <string name="volume_panel_noise_control_title" msgid="7413949943872304474">"التحكّم بالضوضاء"</string>
+    <string name="volume_panel_mic_noise_cancellation_title" msgid="2324838199042895036">"إلغاء الضوضاء في الميكروفون"</string>
     <string name="volume_panel_spatial_audio_title" msgid="3367048857932040660">"الصوت المكاني"</string>
     <string name="volume_panel_spatial_audio_off" msgid="4177490084606772989">"عدم التفعيل"</string>
     <string name="volume_panel_spatial_audio_fixed" msgid="3136080137827746046">"التفعيل بدون تتبّع"</string>
@@ -811,7 +932,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"تم كتم الصوت"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"اهتزاز"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"تشغيل <xliff:g id="LABEL">%s</xliff:g> على"</string>
-    <string name="media_output_title_without_playing" msgid="3825663683169305013">"سيتم تشغيل الصوت على"</string>
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"سيتم تشغيل الوسائط على"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"هناك مكالمة جارية"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"أداة ضبط واجهة مستخدم النظام"</string>
     <string name="status_bar" msgid="4357390266055077437">"شريط الحالة"</string>
@@ -843,6 +964,7 @@
     <string name="accessibility_status_bar_satellite_poor_connection" msgid="5231478574952724160">"قمر صناعي، الاتصال ضعيف"</string>
     <string name="accessibility_status_bar_satellite_good_connection" msgid="308079391708578704">"قمر صناعي، الاتصال جيد"</string>
     <string name="accessibility_status_bar_satellite_available" msgid="6514855015496916829">"قمر صناعي، الاتصال متوفّر"</string>
+    <string name="accessibility_status_bar_satellite_symbol" msgid="3840194796890095832">"القمر الصناعي"</string>
     <string name="satellite_connected_carrier_text" msgid="118524195198532589">"اتصالات الطوارئ بالقمر الصناعي"</string>
     <string name="satellite_emergency_only_carrier_text" msgid="9103913890116841786">"مكالمات الطوارئ أو اتصالات الطوارئ فقط"</string>
     <string name="satellite_network_title_text" msgid="1483004114819442028">"شبكات الأقمار الصناعية"</string>
@@ -861,6 +983,7 @@
     <string name="tuner_toast" msgid="3812684836514766951">"تهانينا! تمت إضافة أداة ضبط واجهة مستخدم النظام إلى الإعدادات"</string>
     <string name="remove_from_settings" msgid="633775561782209994">"إزالة من الإعدادات"</string>
     <string name="remove_from_settings_prompt" msgid="551565437265615426">"هل تريد إزالة أداة ضبط واجهة مستخدم النظام من الإعدادات وإيقاف استخدام كل ميزاتها؟"</string>
+    <string name="qs_customize_remove" msgid="1840904349092819026">"إزالة"</string>
     <string name="enable_bluetooth_title" msgid="866883307336662596">"تفعيل البلوتوث؟"</string>
     <string name="enable_bluetooth_message" msgid="6740938333772779717">"لتوصيل لوحة المفاتيح بالجهاز اللوحي، يلزمك تفعيل بلوتوث أولاً."</string>
     <string name="enable_bluetooth_confirmation_ok" msgid="2866408183324184876">"تفعيل"</string>
@@ -872,23 +995,28 @@
     <string name="notification_guts_news_summary" msgid="638697931043407835">"أهم الأخبار والمقالات التحريرية والمزيد"</string>
     <string name="notification_guts_social_summary" msgid="3749147631983977040">"الإعجابات والمنشورات والمزيد"</string>
     <string name="notification_guts_recs_summary" msgid="8391881843238947007">"النشرات الإخبارية والوسائط المقترَحة والمزيد"</string>
-    <string name="notification_onboarding_summaries_turn_on" msgid="5050003857531272655">"تفعيل"</string>
+    <string name="notification_onboarding_summaries_turn_on" msgid="3831339570984683297">"يمكنك تفعيل الميزة من خلال \"الإعدادات\""</string>
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"يمكن الآن تلخيص المحادثات الطويلة لتقديم ملخّصات سريعة"</string>
+    <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"يمكن لجهازك وتطبيقاتك الآن تلخيص المحادثات الطويلة لتقديم ملخّصات سريعة"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"تعمل ميزة \"منظّم الإشعارات\" على جمع الإشعارات ذات الأولوية المنخفضة وكتم صوتها. ويمكنك إضافة المزيد من الفئات في \"الإعدادات\"."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{إشعار واحد}zero{‫# إشعار}two{إشعاران}few{‫# إشعارات}many{‫# إشعارًا}other{‫# إشعار}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>، <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"تمّ"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"تطبيق"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"إيقاف"</string>
+    <string name="bridged_source_device" msgid="3547318634370157430">"الهاتف"</string>
+    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"إعدادات <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"إشعارات صامتة"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"تلقائية"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"تلقائي"</string>
+    <string name="notification_bridged_title" msgid="4213554380230273828">"هذا الإشعار من <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="notification_channel_summary_low" msgid="4860617986908931158">"بدون صوت أو اهتزاز"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"سيظهر الإشعار في قسم المحادثات ولكن بدون صوت أو اهتزاز"</string>
-    <string name="notification_channel_summary_default" msgid="777294388712200605">"يمكن إصدار رنين أو اهتزاز بناءً على إعدادات الجهاز"</string>
-    <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"يمكن إصدار رنين أو اهتزاز بناءً على إعدادات الجهاز. تظهر المحادثات من \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" كفقاعات تلقائيًا."</string>
+    <string name="notification_channel_summary_default" msgid="777294388712200605">"قد يرنّ الجهاز أو يهتزّ حسب إعداداته"</string>
+    <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"قد يرنّ الجهاز أو يهتزّ حسب إعداداته. تظهر المحادثات من \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" كفقاعات تلقائيًا."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"السماح للنظام بتحديد ما إذا يجب اهتزاز الجهاز أو إصدار رنين عند تلقّي هذا الإشعار"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"‏&lt;b&gt;الحالة:&lt;/b&gt; تمت الترقية إلى الإعداد التلقائي"</string>
+    <string name="notification_channel_summary_bridged" msgid="6837698421232117637">"يمكنك من خلال \"<xliff:g id="DEVICE_NAME">%1$s</xliff:g>\" تعديل أولوية وإعدادات الإشعارات التي تمت مزامنتها"</string>
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"‏&lt;b&gt;الحالة:&lt;/b&gt; تم خفض الترتيب إلى الوضع صامت"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"‏&lt;b&gt;الحالة:&lt;/b&gt; تمت زيادة الترتيب"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"‏&lt;b&gt;الحالة:&lt;/b&gt; تم خفض الترتيب"</string>
@@ -908,6 +1036,7 @@
     <string name="notification_unblockable_call_desc" msgid="5907328164696532169">"لا يمكن تعديل إشعارات المكالمات."</string>
     <string name="notification_multichannel_desc" msgid="7414593090056236179">"يتعذّر ضبط مجموعة الإشعارات هذه هنا."</string>
     <string name="notification_delegate_header" msgid="1264510071031479920">"إشعار مستند إلى خادم وكيل"</string>
+    <string name="notification_summarization_header" msgid="511445254923268688">"تم التلخيص بواسطة \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="notification_channel_dialog_title" msgid="6856514143093200019">"جميع إشعارات <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="see_more_title" msgid="7409317011708185729">"عرض المزيد"</string>
     <string name="feedback_alerted" msgid="5192459808484271208">"‏تم تلقائيًا &lt;b&gt;ترقية الإشعار إلى إعداد تلقائي&lt;/b&gt; من خلال النظام."</string>
@@ -931,6 +1060,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{ساعة واحدة}=2{ساعتان}zero{# ساعة}few{# ساعات}many{# ساعةً}other{# ساعة}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{دقيقة واحدة}zero{# دقيقة}two{دقيقتان}few{# دقائق}many{# دقيقةً}other{# دقيقة}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"لفتح قائمة خفض الترتيب"</string>
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"تمييز الإشعارات العاجلة من \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"توفير شحن البطارية"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"الزر <xliff:g id="NAME">%1$s</xliff:g>"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Home"</string>
@@ -978,6 +1108,7 @@
     <string name="group_system_access_notification_shade" msgid="1619028907006553677">"عرض الإشعارات"</string>
     <string name="group_system_access_quick_settings_panel" msgid="1844771096582064926">"عرض الإعدادات السريعة"</string>
     <string name="group_system_full_screenshot" msgid="5742204844232667785">"أخذ لقطة شاشة"</string>
+    <string name="group_system_partial_screenshot" msgid="2114314797127648010">"أخذ لقطة شاشة جزئية"</string>
     <string name="group_system_access_system_app_shortcuts" msgid="8562482996626694026">"عرض الاختصارات"</string>
     <string name="group_system_go_back" msgid="2730322046244918816">"رجوع"</string>
     <string name="group_system_access_home_screen" msgid="4130366993484706483">"الانتقال إلى الشاشة الرئيسية"</string>
@@ -987,9 +1118,11 @@
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"فتح قائمة التطبيقات"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"فتح الإعدادات"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"فتح المساعد الرقمي"</string>
+    <string name="group_system_access_contextual_search" msgid="525635757621336007">"بحث سياقي"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"شاشة القفل"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"تدوين ملاحظة"</string>
-    <string name="group_system_close_window" msgid="1506354809787837043">"إغلاق النافذة الحالية"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"تعدُّد المهام"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"استخدام \"وضع تقسيم الشاشة\" مع تثبيت التطبيق على اليمين"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"استخدام \"وضع تقسيم الشاشة\" مع تثبيت التطبيق على اليسار"</string>
@@ -1003,7 +1136,10 @@
     <string name="system_desktop_mode_snap_right_window" msgid="2162560187639411929">"نقل النافذة إلى اليسار"</string>
     <string name="system_desktop_mode_toggle_maximize_window" msgid="4084100093691768239">"تكبير النافذة"</string>
     <string name="system_desktop_mode_minimize_window" msgid="1248714536732927092">"تصغير النافذة"</string>
+    <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"إغلاق النافذة الحالية"</string>
+    <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"إظهار سطح المكتب أو إخفاؤه"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"التنقّل بين أجهزة الكمبيوتر المكتبي"</string>
+    <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"نقل نافذة نشطة بين أسطح المكتب"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"الإدخال"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"التبديل إلى اللغة التالية"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"التبديل إلى اللغة السابقة"</string>
@@ -1023,7 +1159,7 @@
     <string name="group_accessibility_toggle_mouse_keys" msgid="534757719357514361">"تفعيل ميزة \"مفاتيح الماوس\" أو إيقافها"</string>
     <string name="group_accessibility_toggle_sticky_keys" msgid="7722214637652104184">"تفعيل ميزة \"تثبيت المفاتيح\" أو إيقافها"</string>
     <string name="group_accessibility_toggle_slow_keys" msgid="8569881436531795062">"تفعيل ميزة \"المفاتيح البطيئة\" أو إيقافها"</string>
-    <string name="group_accessibility_toggle_voice_access" msgid="5436708239015479017">"‏تفعيل تطبيق Voice Access أو إيقافه"</string>
+    <string name="group_accessibility_toggle_voice_access" msgid="5436708239015479017">"تفعيل تطبيق \"الوصول الصوتي\" أو إيقافه"</string>
     <string name="group_accessibility_toggle_talkback" msgid="5017967056006325713">"‏تفعيل ميزة TalkBack أو إيقافها"</string>
     <string name="group_accessibility_toggle_magnification" msgid="3892267763383743128">"تفعيل ميزة \"التكبير\" أو إيقافها"</string>
     <string name="group_accessibility_activate_select_to_speak" msgid="9157775915495428592">"تفعيل ميزة \"سماع الاختيار\""</string>
@@ -1065,19 +1201,17 @@
     <string name="right_keycode" msgid="2480715509844798438">"رمز مفتاح اليمين"</string>
     <string name="left_icon" msgid="5036278531966897006">"رمز اليسار"</string>
     <string name="right_icon" msgid="1103955040645237425">"رمز اليمين"</string>
-    <string name="drag_to_add_tiles" msgid="8933270127508303672">"اضغط باستمرار مع السحب لإضافة المربّعات"</string>
-    <string name="drag_to_rearrange_tiles" msgid="2143204300089638620">"اضغط باستمرار مع السحب لإعادة ترتيب الميزات"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"يمكنك اختيار المربّعات لإعادة ترتيبها وتغيير حجمها"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"يمكنك النقر لإزالة المربّعات"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"تغيير حجم تنسيق المربّعات وإعادة ترتيبه"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"يمكنك سحب المربّعات لإعادة ترتيبها"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"تعديل"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"تنسيق المربّعات"</string>
+    <string name="qs_layout_media_player" msgid="4124860926864492767">"مشغّل الوسائط"</string>
+    <string name="qs_layout_tiles_grid" msgid="7184365388752998376">"شبكة المربّعات"</string>
+    <string name="qs_layout_brightness" msgid="3700981025322140301">"شريط تمرير مستوى السطوع"</string>
     <string name="tap_to_position_tile" msgid="6282815817773342757">"عليك النقر لتحديد موضع المربّع"</string>
-    <string name="drag_to_remove_tiles" msgid="4682194717573850385">"اسحب هنا للإزالة"</string>
-    <string name="drag_to_remove_disabled" msgid="933046987838658850">"الحدّ الأدنى من عدد المربعات الذي تحتاج إليه هو <xliff:g id="MIN_NUM_TILES">%1$d</xliff:g>"</string>
-    <string name="qs_edit" msgid="5583565172803472437">"تعديل"</string>
+    <string name="tap_to_position_component" msgid="713673021513203550">"يُرجى النقر لتحديد موضع المكوّن"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"تعديل المربّعات"</string>
-    <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"يتيح هذا الوضع تغيير حجم مربّعات الإعدادات السريعة"</string>
+    <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"تتيح هذه الأداة تغيير حجم مربّعات \"الإعدادات السريعة\""</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"الإعدادات"</string>
     <string name="qs_edit_menu_content_description" msgid="4420651071119623791">"الخيارات"</string>
     <string name="tuner_time" msgid="2450785840990529997">"الوقت"</string>
@@ -1093,19 +1227,15 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"إظهار رموز الإشعارات ذات الأولوية المنخفضة"</string>
     <string name="other" msgid="429768510980739978">"غير ذلك"</string>
-    <string name="accessibility_qs_edit_toggle_tile_size_action" msgid="1485194410119733586">"تبديل حجم المربّع"</string>
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"زيادة حجم المربّع"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"تصغير حجم المربّع"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"إزالة مربّع"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"اختيار مكان المربّع"</string>
-    <string name="accessibility_qs_edit_toggle_placement_mode" msgid="3870429389210569610">"تفعيل أو إيقاف وضع الترتيب"</string>
-    <string name="accessibility_qs_edit_toggle_selection" msgid="2201248304072372239">"تفعيل أو إيقاف الاختيار"</string>
-    <string name="accessibility_qs_edit_tile_add_action" msgid="7188303979684400620">"إضافة مربّع إلى الموضع الأخير"</string>
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"تفعيل وضع ترتيب العناصر"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"إيقاف وضع ترتيب العناصر"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"اختيار"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"إلغاء الاختيار"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"إضافة \"<xliff:g id="NAME">%1$s</xliff:g>\" إلى الموضع الأخير"</string>
-    <string name="accessibility_qs_edit_tile_start_move" msgid="2009373939914517817">"نقل بطاقة"</string>
-    <string name="accessibility_qs_edit_tile_start_add" msgid="8141710006899065161">"إضافة مربّع إلى الموضع المطلوب"</string>
-    <string name="accessibility_qs_edit_tile_move_to_position" msgid="5198161544045930556">"الانتقال إلى <xliff:g id="POSITION">%1$d</xliff:g>"</string>
-    <string name="accessibility_qs_edit_tile_add_to_position" msgid="9029163095148274690">"الإضافة إلى الموضع <xliff:g id="POSITION">%1$d</xliff:g>"</string>
-    <string name="accessibilit_qs_edit_tile_add_move_invalid_position" msgid="2858467994472624487">"الموضِع غير صالح."</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"الموضع: <xliff:g id="POSITION">%1$d</xliff:g>"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"سبق أن تمت إضافة شاشة المعلومات"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"تمت إضافة البطاقة."</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"تمت إزالة البطاقة."</string>
@@ -1114,19 +1244,54 @@
     <string name="accessibility_quick_settings_settings" msgid="7098489591715844713">"فتح الإعدادات."</string>
     <string name="accessibility_quick_settings_expand" msgid="2609275052412521467">"فتح الإعدادات السريعة."</string>
     <string name="accessibility_quick_settings_collapse" msgid="4674876336725041982">"إغلاق الإعدادات السريعة."</string>
-    <string name="accessibility_quick_settings_user" msgid="505821942882668619">"تم تسجيل الدخول باعتبارك <xliff:g id="ID_1">%s</xliff:g>"</string>
+    <string name="accessibility_quick_settings_user" msgid="505821942882668619">"تم تسجيل الدخول باسم <xliff:g id="ID_1">%s</xliff:g>"</string>
     <string name="accessibility_quick_settings_choose_user_action" msgid="4554388498186576087">"اختيار مستخدم"</string>
     <string name="data_connection_no_internet" msgid="691058178914184544">"لا يتوفر اتصال إنترنت."</string>
     <string name="accessibility_quick_settings_open_settings" msgid="536838345505030893">"فتح إعدادات <xliff:g id="ID_1">%s</xliff:g>."</string>
     <string name="accessibility_quick_settings_edit" msgid="6544873823850165">"تعديل ترتيب الإعدادات السريعة"</string>
     <string name="accessibility_quick_settings_power_menu" msgid="6820426108301758412">"قائمة زر التشغيل"</string>
+    <string name="accessibility_quick_settings_power_menu_expanded" msgid="4665161431290201722">"موسَّعة"</string>
+    <string name="accessibility_quick_settings_power_menu_collapsed" msgid="5800930916550853776">"مصغَّرة"</string>
     <string name="accessibility_quick_settings_page" msgid="7506322631645550961">"الصفحة <xliff:g id="ID_1">%1$d</xliff:g> من <xliff:g id="ID_2">%2$d</xliff:g>"</string>
-    <string name="accessibility_key_gesture_dialog_title" msgid="7614965716626605518">"هل المطلوب تفعيل <xliff:g id="ID_1">%1$s</xliff:g>؟"</string>
-    <string name="accessibility_key_gesture_dialog_content" msgid="4519838108423437794">"‏الإجراء "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g> هو اختصار لوحة المفاتيح لاستخدام \"<xliff:g id="ID_3">^3</xliff:g>\". ‫<xliff:g id="ID_4">^4</xliff:g>"</string>
-    <string name="accessibility_key_gesture_dialog_magnifier_intro" msgid="627023269951856071">"يتيح لك هذا الإجراء تكبير الشاشة بسرعة لعرض المحتوى بحجم أكبر."</string>
-    <string name="accessibility_key_gesture_dialog_talkback_intro" msgid="1617808784388544741">"‫<xliff:g id="ID_1">%1$s</xliff:g> هو قارئ شاشة يقرأ العناصر المعروضة عليها بصوتٍ عالٍ، ما يجعله مفيدًا للأشخاص الذين يجدون صعوبة في النظر إلى الشاشة."</string>
-    <string name="accessibility_key_gesture_dialog_va_intro" msgid="4709198503441288289">"يتيح لك تطبيق \"<xliff:g id="ID_1">%1$s</xliff:g>\" التحكّم في جهازك بدون لمسه."</string>
-    <string name="accessibility_key_gesture_dialog_positive_button_text" msgid="3670746017523589293">"تفعيل"</string>
+    <string name="accessibility_key_gesture_dialog_title" msgid="7614965716626605518">"تفعيل <xliff:g id="ID_1">%1$s</xliff:g>؟"</string>
+    <string name="accessibility_key_gesture_dialog_content" msgid="2409946187069273612">"‏‫<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> هو اختصار لوحة المفاتيح لاستخدام <xliff:g id="ID_4">^4</xliff:g>. <xliff:g id="ID_5">^5</xliff:g>"</string>
+    <string name="accessibility_key_gesture_dialog_screen_reader_tts" msgid="6466269887128043486">"يُرجى الضغط على <xliff:g id="ID_1">%1$s</xliff:g> + <xliff:g id="ID_2">%2$s</xliff:g> + <xliff:g id="ID_3">%3$s</xliff:g> مرة أخرى لتفعيل <xliff:g id="ID_4">%4$s</xliff:g>"</string>
+    <string name="accessibility_key_gesture_shortcut_not_yet_enabled_dialog_title" msgid="5331043821287212071">"تفعيل اختصار لوحة المفاتيح \"<xliff:g id="ID_1">%1$s</xliff:g>\"؟"</string>
+    <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"عدم التفعيل"</string>
+    <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"تفعيل الاختصار"</string>
+    <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"‏‫<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> هو اختصار لوحة المفاتيح لاستخدام ميزة \"قلب الألوان\". تغيّر ميزة \"قلب الألوان\" مظهر الشاشات من الفاتح إلى الداكن والعكس."</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"تفعيل اختصار لوحة المفاتيح لميزة \"تجاهل النقرات المتكرّرة\"؟"</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"‏‫<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> هو اختصار لوحة المفاتيح لاستخدام ميزة \"تجاهل النقرات المتكرّرة\". يسمح هذا الخيار لجهازك بتجاهل الضغطات المتكررة بسرعة على المفتاح نفسه."</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"تفعيل اختصار لوحة المفاتيح لميزة \"مفاتيح الماوس\"؟"</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"‏‫<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> هو اختصار لوحة المفاتيح لاستخدام \"مفاتيح الماوس\"، ويتيح لك التحكّم في المؤشر من خلال لوحة المفاتيح."</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_title" msgid="1488513678205948291">"تفعيل اختصار لوحة المفاتيح لميزة \"تثبيت المفاتيح\"؟"</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201">"‏‫<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> هو اختصار لوحة المفاتيح لاستخدام ميزة \"تثبيت المفاتيح\"، ويتيح لك الضغط على مفتاح واحد في كل مرة لاستخدام الاختصارات بدلاً من الضغط مع الاستمرار على كل المفاتيح معًا."</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_title" msgid="3725197302349066499">"تفعيل اختصار لوحة المفاتيح لميزة \"المفاتيح البطيئة\"؟"</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243">"‏‫<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> هو اختصار لوحة المفاتيح لاستخدام ميزة \"المفاتيح البطيئة\"، ويتيح لك تغيير مدة الضغط مع الاستمرار على مفتاح معيّن قبل تسجيله."</string>
+    <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"تم تفعيل اختصار لوحة المفاتيح \"<xliff:g id="ID_1">%1$s</xliff:g>\""</string>
+    <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"‏‎‫<xliff:g id="ID_1">^1</xliff:g>‎ ‎"<annotation id="action_key_icon">"icon"</annotation>" +‎ <xliff:g id="ID_2">^2</xliff:g>‎ ‎+ <xliff:g id="ID_3">^3</xliff:g> هو اختصار لوحة المفاتيح لاستخدام \"<xliff:g id="ID_4">^4</xliff:g>\"، وهي إحدى ميزات تسهيل الاستخدام. يتيح لك هذا الإجراء تكبير الشاشة بسرعة لعرض المحتوى بحجم أكبر. بعد تفعيل تكبير الشاشة، يمكنك الضغط على <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> والرمز \"+\" أو \"-\" لضبط التكبير أو التصغير."</string>
+    <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"إيقاف الاختصار"</string>
+    <string name="accessibility_key_gesture_magnification_dialog_positive_button_text" msgid="895076240681888057">"عدم الإيقاف"</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_content" msgid="2322728522389883751">"‏‫<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + ‎<xliff:g id="ID_2">^2</xliff:g> + ‎<xliff:g id="ID_3">^3</xliff:g>‎ هو اختصار لوحة المفاتيح لاستخدام <xliff:g id="ID_4">^4</xliff:g>. ‫<xliff:g id="ID_5">^4</xliff:g> هو قارئ شاشة يقرأ العناصر المعروضة عليها بصوتٍ عالٍ، ما يجعله مفيدًا للأشخاص الذين يجدون صعوبة في رؤية ما على الشاشة. وقد يؤدي ذلك إلى تغيير طريقة عمل جهازك."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_heading" msgid="5958960812509429136">"‏عند تفعيل اختصار لوحة المفاتيح، يتم السماح لميزة TalkBack بالتحكّم الكامل في جهازك."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_message" msgid="2026368922103788492">"أذونات التحكم الكامل مناسبة لتطبيقات تسهيل الاستخدام، وليس لكل التطبيقات."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_heading" msgid="5346128898440400425">"عرض محتوى الشاشة والتحكّم فيه"</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_message" msgid="5810348116536082139">"يتيح هذا الإذن قراءة كل محتوى الشاشة وعرضه فوق تطبيقات أخرى."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_heading" msgid="6032379987970298008">"عرض الإجراءات وتنفيذها"</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_message" msgid="4565304881759944542">"يتيح هذا الإذن تتبّع تفاعلاتك مع تطبيق أو جهاز استشعار والتفاعل مع التطبيقات نيابةً عنك."</string>
+    <string name="accessibility_key_gesture_select_to_speak_dialog_content" msgid="2241403419620826861">"‏‫<xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + ‏<xliff:g id="ID_2">^2</xliff:g> +‏ <xliff:g id="ID_3">^3</xliff:g> هو اختصار لوحة المفاتيح لاستخدام <xliff:g id="ID_4">^4</xliff:g>. يتيح لك ذلك تخصيص الخط والمسافات وسماع النص بصوت عالٍ مباشرةً على جهازك."</string>
+    <string name="accessibility_key_gesture_voice_access_dialog_content" msgid="8539054865187379687">"‏يؤدي الضغط على <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> إلى تفعيل \"<xliff:g id="ID_4">^4</xliff:g>\"، وهي إحدى ميزات تسهيل الاستخدام التي تتيح لك التحكّم في جهازك بدون لمسه."</string>
+    <string name="accessibility_shortcutchooser_toprow_tutorial_dialog_title" msgid="4659318395231105188">"مفتاح تسهيل الاستخدام"</string>
+    <string name="accessibility_shortcutchooser_toprow_tutorial_dialog_content" msgid="7058726404278534674">"يمكنك الضغط على مفتاح تسهيل الاستخدام لبدء استخدام \"ميزات تسهيل الاستخدام\"."</string>
+    <string name="accessibility_shortcutchooser_toprow_tutorial_dialog_positive_button_text" msgid="7095579813773247709">"إضافة ميزات"</string>
+    <string name="accessibility_shortcutchooser_toprow_editor_dialog_title" msgid="1898531469029411168">"إعداد مفتاح أدوات تسهيل الاستخدام"</string>
+    <string name="accessibility_shortcutchooser_editor_dialog_title" msgid="7881631878787325869">"إعداد \"<xliff:g id="ID_1">%1$s</xliff:g>\""</string>
+    <string name="accessibility_shortcutchooser_done_button" msgid="5288975589451082156">"تم"</string>
+    <string name="accessibility_shortcutchooser_picker_dialog_title" msgid="6067291073174568750">"اختَر ميزة"</string>
+    <string name="accessibility_shortcutchooser_edit_button" msgid="1924449663239985111">"تعديل"</string>
+    <string name="accessibility_nav_bar_more_options_title" msgid="2549386798738178479">"اختيار ميزة"</string>
+    <string name="accessibility_nav_bar_more_options_subtitle" msgid="4336832036115080533">"سيتم فتح هذه الميزة عند النقر على زر أدوات تسهيل الاستخدام في المرة القادمة"</string>
+    <string name="accessibility_quick_access_dialog_title" msgid="8792322423145117379">"تسهيل الاستخدام"</string>
     <string name="tuner_lock_screen" msgid="2267383813241144544">"شاشة القفل"</string>
     <string name="shutdown_progress" msgid="5464239146561542178">"جارٍ إيقاف التشغيل…"</string>
     <string name="thermal_shutdown_dialog_help_text" msgid="6413474593462902901">"الاطّلاع على خطوات العناية"</string>
@@ -1138,7 +1303,7 @@
     <string name="lockscreen_shortcut_right" msgid="4138414674531853719">"اختصار اليمين"</string>
     <string name="lockscreen_unlock_left" msgid="1417801334370269374">"اختصار اليسار يلغي أيضًا تأمين"</string>
     <string name="lockscreen_unlock_right" msgid="4658008735541075346">"اختصار اليمين يلغي أيضًا تأمين"</string>
-    <string name="lockscreen_none" msgid="4710862479308909198">"بدون"</string>
+    <string name="lockscreen_none" msgid="4710862479308909198">"بدون اختصار"</string>
     <string name="tuner_launch_app" msgid="3906265365971743305">"تشغيل <xliff:g id="APP">%1$s</xliff:g>"</string>
     <string name="tuner_other_apps" msgid="7767462881742291204">"تطبيقات أخرى"</string>
     <string name="tuner_circle" msgid="5270591778160525693">"دائرة"</string>
@@ -1175,13 +1340,10 @@
     <string name="running_foreground_services_title" msgid="5137313173431186685">"التطبيقات التي تعمل في الخلفية"</string>
     <string name="running_foreground_services_msg" msgid="3009459259222695385">"انقر للحصول على تفاصيل حول البطارية واستخدام البيانات"</string>
     <string name="mobile_data_disable_title" msgid="5366476131671617790">"هل تريد إيقاف بيانات الجوّال؟"</string>
-    <!-- no translation found for mobile_data_enable_title (8259903353761259200) -->
-    <skip />
-    <!-- no translation found for mobile_data_enable_message (2013861580086078913) -->
-    <skip />
-    <!-- no translation found for mobile_data_enable_turn_on (5577732543207882533) -->
-    <skip />
-    <string name="mobile_data_disable_message" msgid="8604966027899770415">"‏لن تتمكّن من استخدام البيانات أو الإنترنت من خلال <xliff:g id="CARRIER">%s</xliff:g>. ولن يتوفر اتصال الإنترنت إلا عبر Wi-Fi."</string>
+    <string name="mobile_data_enable_title" msgid="8259903353761259200">"هل المطلوب تفعيل بيانات الجوّال؟"</string>
+    <string name="mobile_data_enable_message" msgid="2013861580086078913">"قد يتم تحصيل رسوم مقابل استخدام بيانات الجوّال حسب خطة خدمة الجوّال."</string>
+    <string name="mobile_data_enable_turn_on" msgid="5577732543207882533">"تفعيل"</string>
+    <string name="mobile_data_disable_message" msgid="8604966027899770415">"‏لن يكون بإمكانك استخدام البيانات أو الإنترنت من خلال <xliff:g id="CARRIER">%s</xliff:g>. ولن يتوفر اتصال الإنترنت إلا عبر Wi-Fi."</string>
     <string name="mobile_data_disable_message_default_carrier" msgid="6496033312431658238">"مشغّل شبكة الجوّال"</string>
     <string name="auto_data_switch_disable_title" msgid="5146527155665190652">"هل تريد التبديل مرة أخرى إلى \"<xliff:g id="CARRIER">%s</xliff:g>\"؟"</string>
     <string name="auto_data_switch_disable_message" msgid="5885533647399535852">"لن يتم تلقائيًا تبديل بيانات الجوّال بناءً على التوفّر."</string>
@@ -1212,6 +1374,7 @@
     <string name="privacy_type_location" msgid="7991481648444066703">"الموقع"</string>
     <string name="privacy_type_microphone" msgid="9136763906797732428">"الميكروفون"</string>
     <string name="privacy_type_media_projection" msgid="8136723828804251547">"تسجيل محتوى الشاشة"</string>
+    <string name="privacy_chip_container_leading_title" msgid="4911201935798986077">"الخصوصية"</string>
     <string name="music_controls_no_title" msgid="4166497066552290938">"بلا عنوان"</string>
     <string name="inattentive_sleep_warning_title" msgid="3891371591713990373">"وضع الاستعداد"</string>
     <string name="font_scaling_dialog_title" msgid="6273107303850248375">"حجم الخط"</string>
@@ -1272,8 +1435,8 @@
     <string name="accessibility_floating_button_action_remove_menu" msgid="6730432848162552135">"إزالة"</string>
     <string name="accessibility_floating_button_action_double_tap_to_toggle" msgid="7976492639670692037">"إيقاف/تفعيل"</string>
     <string name="accessibility_floating_button_action_edit" msgid="1688227814600463987">"تعديل"</string>
-    <string name="quick_controls_title" msgid="6839108006171302273">"التحكم بالجهاز"</string>
-    <string name="controls_providers_title" msgid="6879775889857085056">"اختيار تطبيق لإضافة عناصر التحكّم"</string>
+    <string name="quick_controls_title" msgid="6839108006171302273">"أدوات التحكم بالجهاز"</string>
+    <string name="controls_providers_title" msgid="6879775889857085056">"اختَر تطبيقًا لإضافة عناصر تحكّم"</string>
     <string name="controls_number_of_favorites" msgid="4481806788981836355">"{count,plural, =1{تمت إضافة عنصر تحكّم واحد.}zero{تمت إضافة # عنصر تحكّم.}two{تمت إضافة عنصرَي تحكّم.}few{تمت إضافة # عناصر تحكّم.}many{تمت إضافة # عنصر تحكّم.}other{تمت إضافة # عنصر تحكّم.}}"</string>
     <string name="controls_removed" msgid="3731789252222856959">"تمت الإزالة"</string>
     <string name="controls_panel_authorization_title" msgid="267429338785864842">"هل تريد إضافة \"<xliff:g id="APPNAME">%s</xliff:g>\"؟"</string>
@@ -1321,7 +1484,7 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"هل تريد إخفاء عنصر التحكم في الوسائط هذا للتطبيق <xliff:g id="APP_NAME">%1$s</xliff:g>؟"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"لا يمكن إخفاء جلسة الوسائط الحالية."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"إخفاء"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"الإعدادات"</string>
+    <string name="controls_media_settings_button" msgid="2655026936750090374">"إعدادات الوسائط"</string>
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"يتم تشغيل <xliff:g id="SONG_NAME">%1$s</xliff:g> للفنان <xliff:g id="ARTIST_NAME">%2$s</xliff:g> من تطبيق <xliff:g id="APP_LABEL">%3$s</xliff:g>."</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> من إجمالي <xliff:g id="TOTAL_TIME">%2$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"‫\"<xliff:g id="APP_NAME">%1$s</xliff:g>\" قيد التشغيل"</string>
@@ -1330,6 +1493,7 @@
     <string name="controls_media_button_prev" msgid="8126822360056482970">"المقطع الصوتي السابق"</string>
     <string name="controls_media_button_next" msgid="6662636627525947610">"المقطع الصوتي التالي"</string>
     <string name="controls_media_button_connecting" msgid="3138354625847598095">"يتم الاتصال الآن."</string>
+    <string name="controls_media_output_chip" msgid="324952606619594635">"فتح إعدادات الإخراج"</string>
     <string name="media_transfer_undo" msgid="1895606387620728736">"تراجع"</string>
     <string name="media_move_closer_to_start_cast" msgid="2673104707465013176">"عليك الاقتراب لتشغيل الوسائط على <xliff:g id="DEVICENAME">%1$s</xliff:g>."</string>
     <string name="media_move_closer_to_end_cast" msgid="7302555909119374738">"للتشغيل هنا، عليك الاقتراب من \"<xliff:g id="DEVICENAME">%1$s</xliff:g>\"."</string>
@@ -1350,32 +1514,26 @@
     <string name="controls_menu_edit" msgid="890623986951347062">"تعديل عناصر التحكّم"</string>
     <string name="controls_menu_add_another_app" msgid="8661172304650786705">"إضافة تطبيق"</string>
     <string name="controls_menu_remove" msgid="3006525275966023468">"إزالة التطبيق"</string>
-    <string name="media_output_dialog_add_output" msgid="5642703238877329518">"إضافة مخرجات"</string>
     <string name="media_output_dialog_group" msgid="5571251347877452212">"مجموعة"</string>
-    <string name="media_output_dialog_single_device" msgid="3102758980643351058">"تم اختيار جهاز واحد."</string>
-    <string name="media_output_dialog_multiple_devices" msgid="1093771040315422350">"تم اختيار <xliff:g id="COUNT">%1$d</xliff:g> جهاز."</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"متّصل"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"لا يمكن التبديل. انقر لإعادة المحاولة."</string>
-    <string name="media_output_dialog_pairing_new" msgid="5098212763195577270">"ربط جهاز"</string>
-    <string name="media_output_dialog_button_connect_device" msgid="2819038239946643550">"ربط الجهاز"</string>
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"ربط جهاز"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"تطبيق غير معروف"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"إيقاف البث"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"الأجهزة المتاحة لإخراج الصوت"</string>
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"مستوى الصوت"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"%%<xliff:g id="PERCENTAGE">%1$d</xliff:g>"</string>
+    <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"لعرض المزيد من الأجهزة، يجب منح الأذونات لتطبيق \"<xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g>\""</string>
+    <string name="media_output_dialog_warning_button_fix" msgid="3650735180540135181">"فتح \"<xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g>\""</string>
     <string name="media_output_group_title_connected_speakers" msgid="3413876972919684479">"مكبرات الصوت المتصلة"</string>
     <string name="media_output_group_title_speakers_and_displays" msgid="7169712332365659820">"مكبّرات الصوت والشاشات"</string>
     <string name="media_output_group_title_suggested" msgid="5097061363820410332">"الاقتراحات"</string>
-    <string name="media_output_group_title_suggested_device" msgid="4157186235837903826">"الأجهزة المقترَحة"</string>
     <string name="media_input_group_title" msgid="2057057473860783021">"الإدخال"</string>
     <string name="media_output_group_title" msgid="6789001895863332576">"الإخراج"</string>
-    <string name="media_output_end_session_dialog_summary" msgid="5954520685989877347">"أوقِف الجلسة المشتركة لنقل الوسائط إلى جهاز آخر."</string>
-    <string name="media_output_end_session_dialog_stop" msgid="208189434474624412">"إيقاف"</string>
     <string name="media_output_dialog_button_stop_sharing" msgid="5043482739689716185">"إيقاف المشاركة"</string>
     <string name="media_output_dialog_button_sharing_audio" msgid="8312910741492835648">"جارٍ مشاركة الصوت"</string>
     <string name="media_output_dialog_button_share_audio" msgid="827604934548421520">"مشاركة الصوت"</string>
     <string name="build_number_clip_data_label" msgid="3623176728412560914">"رقم الإصدار"</string>
-    <string name="build_number_copy_toast" msgid="877720921605503046">"تم نسخ رقم الإصدار إلى الحافظة."</string>
     <string name="copy_to_clipboard_a11y_action" msgid="4312789069718446749">"نسخ المحتوى إلى الحافظة"</string>
     <string name="basic_status" msgid="2315371112182658176">"محادثة مفتوحة"</string>
     <string name="select_conversation_title" msgid="6716364118095089519">"التطبيقات المصغّرة للمحادثات"</string>
@@ -1417,6 +1575,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"انقر للحصول على مزيد من المعلومات."</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"لم يتم ضبط منبّه"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"إدخال الرمز لفتح القفل"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"يجب إدخال رقم التعريف الشخصي"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"يجب إدخال كلمة المرور"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"يجب إدخال النقش"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"المس أداة استشعار بصمة الإصبع المدمَجة في الزر الأقصر في جانب الهاتف"</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"مستشعر بصمات الإصبع"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"المصادقة"</string>
@@ -1438,18 +1599,22 @@
     <string name="non_carrier_network_unavailable" msgid="770049357024492372">"لا تتوفّر شبكات أخرى."</string>
     <string name="all_network_unavailable" msgid="4112774339909373349">"لا تتوفّر أي شبكات."</string>
     <string name="turn_on_wifi" msgid="1308379840799281023">"Wi-Fi"</string>
-    <string name="tap_a_network_to_connect" msgid="1565073330852369558">"انقر على إحدى الشبكات للاتصال بالإنترنت."</string>
+    <string name="tap_a_network_to_connect" msgid="1565073330852369558">"انقر على إحدى الشبكات للاتصال بالإنترنت"</string>
     <string name="unlock_to_view_networks" msgid="5072880496312015676">"فتح القفل لعرض الشبكات"</string>
     <string name="wifi_empty_list_wifi_on" msgid="3864376632067585377">"جارٍ البحث عن شبكات…"</string>
     <string name="wifi_failed_connect_message" msgid="4161863112079000071">"تعذّر الاتصال بالشبكة."</string>
     <string name="wifi_wont_autoconnect_for_now" msgid="5782282612749867762">"‏لن يتم الاتصال بشبكة Wi-Fi تلقائيًا في الوقت الحالي."</string>
     <string name="see_all_networks" msgid="3773666844913168122">"عرض الكل"</string>
     <string name="to_switch_networks_disconnect_ethernet" msgid="6698111101156951955">"للتبديل بين الشبكات، يجب فصل إيثرنت."</string>
-    <string name="wifi_scan_notify_message" msgid="3753839537448621794">"‏لتحسين تجربتك على الجهاز، يظل بإمكان التطبيقات والخدمات البحث عن شبكات Wi‑Fi في أي وقت، حتى عند إيقاف شبكة Wi‑Fi. وبإمكانك تغيير هذا الخيار في إعدادات البحث عن شبكات Wi-Fi. "<annotation id="link">"تغيير"</annotation></string>
+    <string name="wifi_scan_notify_message" msgid="3753839537448621794">"‏لتحسين تجربتك على الجهاز، يظل بإمكان التطبيقات والخدمات البحث عن شبكات Wi‑Fi في أي وقت، حتى عند إيقاف إعداد Wi‑Fi. وبإمكانك تغيير هذا الخيار في إعدادات البحث عن شبكات Wi-Fi. "<annotation id="link">"تغيير"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"إيقاف وضع الطيران"</string>
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"يريد تطبيق <xliff:g id="APPNAME">%1$s</xliff:g> إضافة المربّع التالي إلى \"الإعدادات السريعة\""</string>
+    <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"يريد \"<xliff:g id="APPNAME">%1$s</xliff:g>\" إضافة مربّع إلى \"الإعدادات السريعة\". يُرجى اختيار حجم المربّع للمتابعة."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"إضافة المربّع"</string>
-    <string name="qs_tile_request_dialog_not_add" msgid="4168716573114067296">"عدم إضافة المربّع"</string>
+    <string name="qs_tile_request_dialog_not_add" msgid="8375425041428574394">"عدم إضافة المربّع"</string>
+    <string name="qs_tile_request_dialog_title" msgid="5654666862347548966">"إضافة مربّع إلى \"الإعدادات السريعة\""</string>
+    <string name="qs_tile_request_dialog_small_format_content_description" msgid="5429197059724172135">"تنسيق صغير"</string>
+    <string name="qs_tile_request_dialog_large_format_content_description" msgid="67983044110405787">"تنسيق كبير"</string>
     <string name="qs_user_switch_dialog_title" msgid="3045189293587781366">"اختيار المستخدم"</string>
     <string name="fgs_manager_footer_label" msgid="8276763570622288231">"{count,plural, =1{تطبيق واحد نشط}zero{# تطبيق نشط}two{تطبيقَان نشطَان}few{# تطبيقات نشطة}many{# تطبيقًا نشطًا}other{# تطبيق نشط}}"</string>
     <string name="fgs_dot_content_description" msgid="2865071539464777240">"معلومات جديدة"</string>
@@ -1460,7 +1625,6 @@
     <string name="clipboard_edit_text_done" msgid="4551887727694022409">"تم"</string>
     <string name="clipboard_overlay_text_copied" msgid="1872624400464891363">"تم النسخ."</string>
     <string name="clipboard_edit_source" msgid="9156488177277788029">"من <xliff:g id="APPNAME">%1$s</xliff:g>"</string>
-    <string name="clipboard_dismiss_description" msgid="3335990369850165486">"إغلاق حافظة النص المنسوخ"</string>
     <string name="clipboard_edit_text_description" msgid="805254383912962103">"تعديل النص المنسوخ"</string>
     <string name="clipboard_edit_image_description" msgid="8904857948976041306">"تعديل الصورة المنسوخة"</string>
     <string name="clipboard_send_nearby_description" msgid="4629769637846717650">"الإرسال إلى جهاز مجاور"</string>
@@ -1473,6 +1637,7 @@
     <string name="clipboard_image_preview" msgid="2156475174343538128">"معاينة الصورة"</string>
     <string name="clipboard_edit" msgid="4500155216174011640">"التعديل"</string>
     <string name="add" msgid="81036585205287996">"إضافة"</string>
+    <string name="remove" msgid="7031760447233505700">"إزالة"</string>
     <string name="manage_users" msgid="1823875311934643849">"إدارة المستخدمين"</string>
     <string name="drag_split_not_supported" msgid="7173481676120546121">"لا يتيح هذا الإشعار إمكانية السحب لتقسيم الشاشة."</string>
     <string name="dream_overlay_location_active" msgid="6484763493158166618">"الموقع الجغرافي نشط"</string>
@@ -1501,6 +1666,9 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• توفُّر جهاز واحد أو لوحة جهاز واحدة على الأقل"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"اختَر تطبيقًا تلقائيًا لتدوين الملاحظات لاستخدام اختصار تدوين الملاحظات."</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"اختيار تطبيق"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"قد تتيح تطبيقات الملاحظات المثبَّتة الوصول إلى ملاحظاتك الحالية على شاشة القفل"</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"حسنًا"</string>
+    <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"الملاحظات على شاشة القفل"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"انقر مع الاستمرار على الاختصار"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"إلغاء"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"تبديل الشاشتَين الآن"</string>
@@ -1528,6 +1696,8 @@
     <string name="keyguard_unlock_to_customize_ls" msgid="2068542308086253819">"الفتح لتخصيص شاشة القفل"</string>
     <string name="wifi_unavailable_dream_overlay_content_description" msgid="2024166212194640100">"‏لا يتوفّر اتصال Wi-Fi."</string>
     <string name="location_active_dream_overlay_content_description" msgid="6208885541020673916">"الموقع الجغرافي نشط"</string>
+    <string name="camera_privacy_dream_overlay_content_description" msgid="4503818441101346249">"الكاميرا نشطة"</string>
+    <string name="mic_privacy_dream_overlay_content_description" msgid="1164197684411086751">"الميكروفون نشط"</string>
     <string name="camera_blocked_dream_overlay_content_description" msgid="4074759493559418130">"استخدام الكاميرا محظور."</string>
     <string name="camera_and_microphone_blocked_dream_overlay_content_description" msgid="7891078093416249764">"استخدام الكاميرا والميكروفون محظور."</string>
     <string name="microphone_blocked_dream_overlay_content_description" msgid="5466897982130007033">"استخدام الميكروفون محظور."</string>
@@ -1545,7 +1715,8 @@
     <string name="start_desktop_mode" msgid="5459815912537830841">"كمبيوتر مكتبي"</string>
     <string name="start_mirroring" msgid="3611044878130481882">"النسخ المطابق"</string>
     <string name="connected_display_icon_desc" msgid="6373560639989971997">"تم توصيل الشاشة"</string>
-    <string name="connected_display_extended_mode_text" msgid="2457269692913653696">"تم الاتصال بشاشة خارجية"</string>
+    <string name="connected_display_connection_text" msgid="6787771675124372815">"تم الاتصال بشاشة خارجية"</string>
+    <string name="connected_display_removal_text" msgid="8270253839172935318">"تم قطع الاتصال بشاشة خارجية"</string>
     <string name="privacy_dialog_title" msgid="5201413527644766025">"الميكروفون والكاميرا والموقع الجغرافي"</string>
     <string name="privacy_dialog_summary" msgid="2458769652125995409">"آخر استخدام في التطبيقات"</string>
     <string name="privacy_dialog_more_button" msgid="7610604080293562345">"عرض آخر استخدام في التطبيقات"</string>
@@ -1553,7 +1724,7 @@
     <string name="privacy_dialog_expand_action" msgid="9129262348628331377">"توسيع الخيارات وعرضها"</string>
     <string name="privacy_dialog_collapse_action" msgid="277419962019466347">"تصغير"</string>
     <string name="privacy_dialog_close_app_button" msgid="8006250171305878606">"إغلاق هذا التطبيق"</string>
-    <string name="privacy_dialog_close_app_message" msgid="1316408652526310985">"تم إغلاق <xliff:g id="APP_NAME">%1$s</xliff:g>."</string>
+    <string name="privacy_dialog_close_app_message" msgid="1316408652526310985">"تم إغلاق \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="privacy_dialog_manage_service" msgid="8320590856621823604">"إدارة الخدمة"</string>
     <string name="privacy_dialog_manage_permissions" msgid="2543451567190470413">"إدارة أذونات الوصول"</string>
     <string name="privacy_dialog_active_call_usage" msgid="7858746847946397562">"قيد الاستخدام في المكالمة الهاتفية"</string>
@@ -1593,6 +1764,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"أو"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"زائد"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"شرطة مائلة للأمام"</string>
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"قوس مربع أيسر"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"قوس مربع أيمن"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"نقطة"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"علامة الطرح"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"مقبض السحب"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"إعدادات لوحة المفاتيح"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"ضبط الاختصار"</string>
@@ -1600,6 +1775,7 @@
     <string name="shortcut_helper_customize_dialog_reset_button_label" msgid="7645535254306312685">"نعم، أريد إعادة الضبط"</string>
     <string name="shortcut_helper_customize_dialog_cancel_button_label" msgid="5595546460431741178">"إلغاء"</string>
     <string name="shortcut_helper_add_shortcut_dialog_placeholder" msgid="9154297849458741995">"اضغط على مفتاح"</string>
+    <string name="shortcut_helper_customizer_action_key_text" msgid="3979063901857046887">"الإجراء"</string>
     <string name="shortcut_customizer_key_combination_in_use_error_message" msgid="3325858369539848162">"يتم حاليًا استخدام مجموعة المفاتيح هذه. يُرجى تجربة مجموعة أخرى من المفاتيح."</string>
     <string name="shortcut_customizer_generic_error_message" msgid="3128454624049722741">"تعذَّر ضبط الاختصار."</string>
     <string name="shortcut_helper_plus_symbol" msgid="4534843157353732011">"+"</string>
@@ -1619,7 +1795,7 @@
     <string name="touchpad_tutorial_switch_apps_gesture_button" msgid="7768255095423767779">"التبديل بين التطبيقات"</string>
     <string name="touchpad_tutorial_done_button" msgid="176168488821755503">"تم"</string>
     <string name="touchpad_tutorial_next_button" msgid="9169718126626806688">"التالي"</string>
-    <string name="gesture_error_title" msgid="469064941635578511">"يُرجى إعادة المحاولة"</string>
+    <string name="gesture_error_title" msgid="6041718460759544782">"إعادة المحاولة"</string>
     <string name="touchpad_back_gesture_action_title" msgid="7199067250654332735">"رجوع"</string>
     <string name="touchpad_back_gesture_guidance" msgid="5352221087725906542">"مرِّر سريعًا لليمين أو لليسار باستخدام 3 أصابع على لوحة اللمس"</string>
     <string name="touchpad_back_gesture_success_title" msgid="7370719098633023496">"أحسنت."</string>
@@ -1627,14 +1803,19 @@
     <string name="touchpad_back_gesture_error_body" msgid="7112668207481458792">"للرجوع باستخدام لوحة اللمس، يُرجى التمرير سريعًا لليمين أو لليسار باستخدام ثلاثة أصابع"</string>
     <string name="touchpad_home_gesture_action_title" msgid="8885107349719257882">"الانتقال إلى الشاشة الرئيسية"</string>
     <string name="touchpad_home_gesture_guidance" msgid="4178219118381915899">"مرّر سريعًا للأعلى باستخدام 3 أصابع على لوحة اللمس"</string>
+    <string name="touchpad_home_gesture_updated_guidance" msgid="606317296917583468">"أولاً، يُرجى التمرير سريعًا للأعلى باستخدام ثلاثة أصابع لعرض التطبيقات المستخدَمة مؤخرًا"</string>
     <string name="touchpad_home_gesture_success_title" msgid="3648264553645798470">"أحسنت صنعًا."</string>
     <string name="touchpad_home_gesture_success_body" msgid="2590690589194027059">"لقد أكملت الدليل التوجيهي عن إيماءة \"الانتقال إلى الشاشة الرئيسية\""</string>
     <string name="touchpad_home_gesture_error_body" msgid="3810674109999513073">"يُرجى التمرير سريعًا للأعلى باستخدام ثلاثة أصابع على لوحة اللمس للانتقال إلى الشاشة الرئيسية"</string>
+    <string name="touchpad_home_gesture_partial_success_title" msgid="5618869261676484908">"لقد أوشكت على الانتهاء."</string>
+    <string name="touchpad_home_gesture_partial_success_body" msgid="8133100850302405630">"بعد ذلك، يُرجى التمرير سريعًا للأعلى باستخدام ثلاثة أصابع مرة أخرى للانتقال إلى الشاشة الرئيسية"</string>
     <string name="touchpad_recent_apps_gesture_action_title" msgid="934906836867137906">"عرض التطبيقات المستخدَمة مؤخرًا"</string>
     <string name="touchpad_recent_apps_gesture_guidance" msgid="6304446013842271822">"مرِّر سريعًا للأعلى مع الاستمرار باستخدام 3 أصابع على لوحة اللمس"</string>
+    <string name="touchpad_recent_apps_updated_gesture_guidance" msgid="828804493094219998">"يُرجى التمرير سريعًا للأعلى باستخدام ثلاثة أصابع على لوحة اللمس"</string>
     <string name="touchpad_recent_apps_gesture_success_title" msgid="8481920554139332593">"أحسنت."</string>
-    <string name="touchpad_recent_apps_gesture_success_body" msgid="4334263906697493273">"لقد أكملْت التدريب على إيماءة عرض التطبيقات المستخدَمة مؤخرًا."</string>
+    <string name="touchpad_recent_apps_gesture_success_body" msgid="6217687180479342625">"لقد أكملْت التدريب على إيماءة عرض التطبيقات المستخدَمة مؤخرًا"</string>
     <string name="touchpad_recent_gesture_error_body" msgid="8695535720378462022">"لعرض التطبيقات المستخدَمة مؤخرًا، يُرجى التمرير سريعًا للأعلى مع الاستمرار باستخدام ثلاثة أصابع على لوحة اللمس"</string>
+    <string name="touchpad_recent_updated_gesture_error_body" msgid="3310047209458414383">"يُرجى التمرير سريعًا للأعلى باستخدام ثلاثة أصابع على لوحة اللمس للانتقال إلى شاشة التطبيقات المستخدَمة مؤخرًا"</string>
     <string name="touchpad_switch_apps_gesture_action_title" msgid="6835222344612924512">"التبديل بين التطبيقات"</string>
     <string name="touchpad_switch_apps_gesture_guidance" msgid="2554844933805502538">"يُرجى التمرير سريعًا لليمين باستخدام أربعة أصابع على لوحة اللمس"</string>
     <string name="touchpad_switch_apps_gesture_success_title" msgid="4894947244328032458">"أحسنت صنعًا."</string>
@@ -1649,7 +1830,7 @@
     <string name="keyboard_backlight_dialog_title" msgid="8273102932345564724">"الإضاءة الخلفية للوحة المفاتيح"</string>
     <string name="keyboard_backlight_value" msgid="7336398765584393538">"‏مستوى الإضاءة: %1$d من %2$d"</string>
     <string name="home_controls_dream_label" msgid="6567105701292324257">"إدارة المنزل آليًّا"</string>
-    <string name="home_controls_dream_description" msgid="4644150952104035789">"يمكنك إدارة المنزل آليًّا بسرعة من شاشة الاستراحة"</string>
+    <string name="home_controls_dream_description" msgid="4644150952104035789">"لإدارة المنزل آليًّا بسرعة من شاشة الاستراحة"</string>
     <string name="volume_undo_action" msgid="5815519725211877114">"تراجع"</string>
     <string name="back_edu_toast_content" msgid="4530314597378982956">"للرجوع، مرِّر سريعًا لليمين أو لليسار على لوحة اللمس باستخدام 3 أصابع"</string>
     <string name="home_edu_toast_content" msgid="3381071147871955415">"للانتقال إلى الشاشة الرئيسية، مرِّر سريعًا للأعلى على لوحة اللمس باستخدام 3 أصابع"</string>
@@ -1679,7 +1860,7 @@
     <string name="qs_edit_mode_category_providedByApps" msgid="4736433865199049415">"من التطبيقات المثبَّتة"</string>
     <string name="qs_edit_mode_category_display" msgid="4749511439121053942">"العرض"</string>
     <string name="qs_edit_mode_category_unknown" msgid="509314252124053550">"غير معروفة"</string>
-    <string name="qs_edit_mode_reset_dialog_title" msgid="5344853290033761627">"هل المطلوب ضبط كل المربّعات؟"</string>
+    <string name="qs_edit_mode_reset_dialog_title" msgid="5344853290033761627">"ضبط كل المربّعات؟"</string>
     <string name="qs_edit_mode_reset_dialog_content" msgid="7474773130622653653">"ستتم إعادة ضبط جميع مربّعات \"الإعدادات السريعة\" إلى الإعدادات الأصلية للجهاز"</string>
     <string name="ambientcue_first_time_edu_title" msgid="4786708463521594957">"احصل على اقتراحات مفيدة"</string>
     <string name="ambientcue_first_time_edu_text" msgid="7541905631076606020">"نستخدم الذكاء الاصطناعي لاقتراح معلومات وإجراءات بشكل استباقي متعلّقة بأنشطتك على الشاشة"</string>
@@ -1691,9 +1872,82 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"رمز الاقتراحات السياقية"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"لفتح الإشعارات، عليك التمرير سريعًا من أعلى يمين الشاشة"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"لفتح \"الإعدادات السريعة\"، عليك التمرير سريعًا من أعلى يسار الشاشة"</string>
+    <string name="bouncer_username_fallback" msgid="7823159498553611743">"(اسم المستخدم)"</string>
     <string name="back_button_on_bouncer" msgid="809134628434396761">"رجوع"</string>
+    <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"تسجيل الدخول"</string>
+    <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"تسهيل الاستخدام"</string>
     <string name="pager_dots_previous_content_description" msgid="26963508904918908">"السابق"</string>
     <string name="pager_dots_next_content_description" msgid="613943992626163120">"التالي"</string>
+    <string name="accessibility_pager_dots_navigate_to_next_page_action" msgid="7662720613169169465">"الانتقال إلى الصفحة التالية"</string>
+    <string name="accessibility_close_overlay_action" msgid="3581095146209387670">"رجوع"</string>
     <string name="ambient_cue_autofill_action" msgid="9213025887835308128">"الملء التلقائي"</string>
     <string name="ambient_cue_expand_action" msgid="6803711089932959312">"توسيع"</string>
+    <string name="location_button_text_precise_location" msgid="4441259889842542799">"الموقع الجغرافي الدقيق"</string>
+    <string name="location_button_text_use_precise_location" msgid="3499475231656390476">"استخدام الموقع الجغرافي الدقيق"</string>
+    <string name="location_button_text_share_precise_location" msgid="5341882050169860712">"مشاركة الموقع الجغرافي الدقيق"</string>
+    <string name="location_button_text_near_my_precise_location" msgid="7590342799002942963">"بالقرب من موقعي الجغرافي الدقيق"</string>
+    <string name="location_button_text_near_your_precise_location" msgid="3792598666253599055">"بالقرب من موقعك الجغرافي الدقيق"</string>
+    <string name="privacy_chip_use_string" msgid="979159484631969073">"<xliff:g id="SENSOR">%1$s</xliff:g> قيد الاستخدام"</string>
+    <string name="privacy_chip_use_string_with_app" msgid="6807216002072346877">"<xliff:g id="SENSOR">%1$s</xliff:g> قيد الاستخدام بواسطة \"<xliff:g id="APP">%2$s</xliff:g>\""</string>
+    <string name="privacy_chip_camera_and_mic_text" msgid="6254449489859255607">"الكاميرا والميكروفون"</string>
+    <string name="av_panel_title" msgid="455230832870768515">"الخصوصية"</string>
+    <string name="sensor_activity_header" msgid="2145727448786698035">"يمكنك الاطّلاع على التطبيقات التي تستخدم هذه الأذونات حاليًا أو استخدمتها مؤخرًا."</string>
+    <string name="sensor_activity_see_all_access_button" msgid="8005330122289549048">"عرض كل أذونات الوصول"</string>
+    <string name="sensor_activity_camera_label" msgid="4260675418606211259">"الكاميرا"</string>
+    <string name="sensor_activity_microphone_label" msgid="4012136402420177411">"الميكروفون"</string>
+    <string name="sensor_activity_manage_access_button" msgid="1275701280501357102">"إدارة أذونات الوصول"</string>
+    <string name="sensor_activity_close_app_button" msgid="6907314738150753330">"إغلاق التطبيق"</string>
+    <string name="sensor_activity_back_button_cd" msgid="6894532284650291222">"رجوع"</string>
+    <string name="privacy_chip_apps_using_sensor_suffix" msgid="527247786536767096">"و<xliff:g id="COUNT">%1$d</xliff:g> غيره"</string>
+    <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"الكاميرا قيد الاستخدام"</string>
+    <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"الميكروفون قيد الاستخدام"</string>
+    <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"الكاميرا والميكروفون قيد الاستخدام"</string>
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"تتم مشاركة محتوى الشاشة"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"الكاميرا قيد الاستخدام، وتتم مشاركة محتوى الشاشة"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"الميكروفون قيد الاستخدام، وتتم مشاركة محتوى الشاشة"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"الكاميرا والميكروفون قيد الاستخدام، وتتم مشاركة محتوى الشاشة"</string>
+    <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"تحسين صورة الوجه"</string>
+    <string name="av_mic_label" msgid="5427348054144789879">"الميكروفون"</string>
+    <string name="av_camera_label" msgid="7719772172590702343">"الكاميرا"</string>
+    <string name="av_camera_blur_drill_in_title" msgid="3392789469292685354">"تمويه الخلفية"</string>
+    <string name="av_camera_blur_off" msgid="3170334995799202022">"تمويه الخلفية غير مفعّل"</string>
+    <string name="av_camera_blur_light" msgid="5105255788203563538">"تمويه خفيف"</string>
+    <string name="av_camera_blur_full" msgid="6493497965254048479">"تمويه كامل"</string>
+    <string name="av_camera_improve_lighting" msgid="1540549414296669133">"تحسين الإضاءة"</string>
+    <string name="av_camera_face_retouch" msgid="45890971969486224">"تحسين صورة الوجه"</string>
+    <string name="av_camera_framing" msgid="2948988841290208034">"ضبط إطارات الكاميرا"</string>
+    <string name="av_studio_mic" msgid="1815195630183143501">"ميكروفون استوديو"</string>
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"إلغاء الضوضاء"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"ميكروفون بجودة الاستوديو الاحترافية"</string>
+    <string name="av_directional_audio_isolation" msgid="7848846108565298373">"عزل الصوت الموجّه"</string>
+    <string name="av_studio_look" msgid="631085505786989852">"مُحسِّن الصورة الذكي"</string>
+    <string name="av_studio_look_effects" msgid="4105109585851068415">"‏عدد التأثيرات: %d"</string>
+    <string name="av_blur" msgid="405131343487260171">"تمويه"</string>
+    <string name="av_live_captions" msgid="802763867449401889">"النسخ النصي التلقائي"</string>
+    <string name="av_effects_mic_warning" msgid="2976735276728015527">"قد لا تعمل بعض التأثيرات مع الميكروفون."</string>
+    <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"رجوع"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
+    <string name="more_options_edit" msgid="6337988646114341329">"تعديل"</string>
+    <string name="more_options_move" msgid="2226159413422979066">"تحريك"</string>
+    <string name="more_options_remove_all" msgid="194855000797536179">"إزالة الكل"</string>
+    <string name="floating_menu_more_options_label" msgid="7859269790323628599">"خيارات إضافية"</string>
+    <string name="dream_setup_title" msgid="7996530071414508238">"إعداد شاشة الاستراحة"</string>
+    <string name="dream_setup_button_not_now" msgid="8028385323668620805">"لاحقًا"</string>
+    <string name="dream_setup_button_setup" msgid="4755361016017554826">"إعداد"</string>
+    <string name="ace_attribution_dialog_settings_label" msgid="8898211593287114433">"الإعدادات"</string>
+    <string name="ace_attribution_dialog_title" msgid="5236154464063969824">"‏اقتراحات Magic Cue"</string>
+    <string name="ace_attribution_dialog_description" msgid="1431906058759687758">"العناصر المستخدَمة في إنشاء هذا الاقتراح"</string>
+    <string name="ace_attribution_header_icon_accessibility_description" msgid="7385840112370423581">"‏رمز Android Device Intelligence"</string>
+    <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"زرّ الإعدادات"</string>
+    <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"زر إرسال الملاحظات \"يعجبني\""</string>
+    <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"زر إرسال الملاحظات \"لا يعجبني\""</string>
 </resources>

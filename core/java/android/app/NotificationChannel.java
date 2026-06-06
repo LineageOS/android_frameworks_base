@@ -23,6 +23,7 @@ import static android.service.notification.Flags.FLAG_NOTIFICATION_CONVERSATION_
 import static android.service.notification.Flags.FLAG_NOTIFICATION_GET_ORIGINAL_IMPORTANCE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -34,7 +35,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutInfo;
 import android.media.AudioAttributes;
-import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -42,11 +42,10 @@ import android.os.VibrationEffect;
 import android.os.vibrator.persistence.VibrationXmlParser;
 import android.os.vibrator.persistence.VibrationXmlSerializer;
 import android.provider.Settings;
-import android.service.notification.Adjustment;
 import android.service.notification.NotificationListenerService;
 import android.text.TextUtils;
 import android.util.Log;
-import android.util.Slog;
+import android.util.Pair;
 import android.util.proto.ProtoOutputStream;
 
 import com.android.internal.util.Preconditions;
@@ -59,7 +58,6 @@ import org.json.JSONObject;
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlSerializer;
 
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringReader;
@@ -83,55 +81,44 @@ public final class NotificationChannel implements Parcelable {
     public static final String DEFAULT_CHANNEL_ID = "miscellaneous";
 
     /**
+     * A reserved prefix for dynamic bundle channels
+     */
+    @Hide
+    public static final String DYNAMIC_BUNDLE_PREFIX = "android.app.dynamic.";
+
+    /**
      * A reserved id for a system channel reserved for promotional notifications.
-     *  @hide
      */
     @TestApi
-    @FlaggedApi(android.service.notification.Flags.FLAG_NOTIFICATION_CLASSIFICATION)
     public static final String PROMOTIONS_ID = "android.app.promotions";
+
     /**
      * A reserved id for a system channel reserved for non-conversation social media notifications.
-     *  @hide
      */
     @TestApi
-    @FlaggedApi(android.service.notification.Flags.FLAG_NOTIFICATION_CLASSIFICATION)
     public static final String SOCIAL_MEDIA_ID = "android.app.social";
+
     /**
      * A reserved id for a system channel reserved for news notifications.
-     *  @hide
      */
     @TestApi
-    @FlaggedApi(android.service.notification.Flags.FLAG_NOTIFICATION_CLASSIFICATION)
     public static final String NEWS_ID = "android.app.news";
+
     /**
      * A reserved id for a system channel reserved for content recommendation notifications.
-     *  @hide
      */
     @TestApi
-    @FlaggedApi(android.service.notification.Flags.FLAG_NOTIFICATION_CLASSIFICATION)
     public static final String RECS_ID = "android.app.recs";
 
-    /** @hide */
-    @FlaggedApi(android.service.notification.Flags.FLAG_NOTIFICATION_CLASSIFICATION)
+    @Hide
     public static final ArrayList<String> SYSTEM_RESERVED_IDS = new ArrayList<>(
             List.of(NEWS_ID, SOCIAL_MEDIA_ID, PROMOTIONS_ID, RECS_ID));
 
     /**
-     * The formatter used by the system to create an id for notification
-     * channels when it automatically creates conversation channels on behalf of an app. The format
-     * string takes two arguments, in this order: the
-     * {@link #getId()} of the original notification channel, and the
-     * {@link ShortcutInfo#getId() id} of the conversation.
-     * @hide
-     */
-    // TODO: b/432250872 - Delete when inlining random_conversation_ids flag.
-    public static final String OLD_CONVERSATION_CHANNEL_ID_FORMAT = "%1$s : %2$s";
-
-    /**
      * TODO: STOPSHIP  remove
      * Conversation id to use for apps that aren't providing them yet.
-     * @hide
      */
+    @Hide
     public static final String PLACEHOLDER_CONVERSATION_ID = ":placeholder_id";
 
     /**
@@ -179,16 +166,14 @@ public final class NotificationChannel implements Parcelable {
     /**
      * The maximum length for text fields in a NotificationChannel. Fields will be truncated at this
      * limit.
-     * @hide
      */
+    @Hide
     public static final int MAX_TEXT_LENGTH = 1000;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int MAX_VIBRATION_LENGTH = 500;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int MAX_SERIALIZED_VIBRATION_LENGTH = 32_768;
 
     private static final String TAG_CHANNEL = "channel";
@@ -225,46 +210,34 @@ public final class NotificationChannel implements Parcelable {
     private static final String ATT_DEMOTE = "dem";
     private static final String ATT_DELETED_TIME_MS = "del_time";
     private static final String DELIMITER = ",";
+    private static final String ATT_BUNDLE = "is_bundle";
+    private static final String ATT_EMOJI = "emoji";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int USER_LOCKED_PRIORITY = 0x00000001;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int USER_LOCKED_VISIBILITY = 0x00000002;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int USER_LOCKED_IMPORTANCE = 0x00000004;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int USER_LOCKED_LIGHTS = 0x00000008;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int USER_LOCKED_VIBRATION = 0x00000010;
-    /**
-     * @hide
-     */
+
     @SystemApi
     public static final int USER_LOCKED_SOUND = 0x00000020;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int USER_LOCKED_SHOW_BADGE = 0x00000080;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int USER_LOCKED_ALLOW_BUBBLE = 0x00000100;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int[] LOCKABLE_FIELDS = new int[] {
             USER_LOCKED_PRIORITY,
             USER_LOCKED_VISIBILITY,
@@ -276,17 +249,13 @@ public final class NotificationChannel implements Parcelable {
             USER_LOCKED_ALLOW_BUBBLE
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int DEFAULT_ALLOW_BUBBLE = -1;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int ALLOW_BUBBLE_ON = 1;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int ALLOW_BUBBLE_OFF = 0;
 
     private static final int DEFAULT_LIGHT_COLOR = 0;
@@ -334,6 +303,8 @@ public final class NotificationChannel implements Parcelable {
      * is reset on each boot {@link NotificationAttentionHelper#buzzBeepBlinkLocked}.
      */
     private long mLastNotificationUpdateTimeMs = 0;
+    private boolean mIsBundleChannel;
+    private @Nullable String mEmoji;
 
     /**
      * Creates a notification channel.
@@ -353,9 +324,7 @@ public final class NotificationChannel implements Parcelable {
         this.mImportance = importance;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected NotificationChannel(Parcel in) {
         if (in.readByte() != 0) {
             mId = getTrimmedString(in.readString());
@@ -404,35 +373,31 @@ public final class NotificationChannel implements Parcelable {
         mDeletedTime = in.readLong();
         mImportanceLockedDefaultApp = in.readBoolean();
 
-        // Add new fields above this line and not after vibration effect! When
-        // notif_channel_estimate_effect_size is true, we use parcel size to detect whether the
-        // vibration effect might be too large to handle, so this must remain at the end lest any
-        // following fields cause the data to get incorrectly dropped.
         mVibrationPattern = in.createLongArray();
         if (mVibrationPattern != null && mVibrationPattern.length > MAX_VIBRATION_LENGTH) {
             mVibrationPattern = Arrays.copyOf(mVibrationPattern, MAX_VIBRATION_LENGTH);
         }
-        boolean largeEffect = false;
-        if (Flags.notifChannelEstimateEffectSize()) {
-            // Note that we must check the length of remaining data in the parcel before reading in
-            // the data.
-            largeEffect = (in.dataAvail() > MAX_SERIALIZED_VIBRATION_LENGTH);
-        }
         if (Flags.notificationChannelVibrationEffectApi()) {
             mVibrationEffect =
                     in.readInt() != 0 ? VibrationEffect.CREATOR.createFromParcel(in) : null;
-            if (Flags.notifChannelCropVibrationEffects() && mVibrationEffect != null) {
-                if (Flags.notifChannelEstimateEffectSize()) {
-                    // Try trimming the effect if the remaining parcel size is large. If trimming is
-                    // not applicable for the effect, rather than serializing to XML (expensive) to
-                    // check the exact serialized length, we just reject the effect.
-                    if (largeEffect) {
-                        mVibrationEffect = mVibrationEffect.cropToLengthOrNull(
-                                MAX_VIBRATION_LENGTH);
-                    }
-                } else {
-                    mVibrationEffect = getTrimmedVibrationEffect(mVibrationEffect);
+            // As an optimization, preemptively trim too-long effects. But if trimming is not
+            // possible, keep it as-is (for now) and we'll check again when serializing (checking
+            // the serialized value right now, for every unparceling, is too expensive).
+            if (mVibrationEffect != null) {
+                VibrationEffect trimmed = mVibrationEffect.cropToLengthOrNull(MAX_VIBRATION_LENGTH);
+                if (trimmed != null) {
+                    mVibrationEffect = trimmed;
                 }
+            }
+        }
+        if (Flags.nmContextualDisplayLaunch()) {
+            mIsBundleChannel = in.readBoolean();
+        }
+        if (Flags.nmContextualDisplayLaunch()) {
+            if (in.readByte() != 0) {
+                mEmoji = getTrimmedString(in.readString());
+            } else {
+                mEmoji = null;
             }
         }
     }
@@ -495,7 +460,6 @@ public final class NotificationChannel implements Parcelable {
         dest.writeLong(mDeletedTime);
         dest.writeBoolean(mImportanceLockedDefaultApp);
 
-        // Add new fields above this line; vibration effect must remain the last entry.
         dest.writeLongArray(mVibrationPattern);
         if (Flags.notificationChannelVibrationEffectApi()) {
             if (mVibrationEffect != null) {
@@ -505,9 +469,18 @@ public final class NotificationChannel implements Parcelable {
                 dest.writeInt(0);
             }
         }
+
+        if (Flags.nmContextualDisplayLaunch()) {
+            dest.writeBoolean(mIsBundleChannel);
+            if (mEmoji != null) {
+                dest.writeByte((byte) 1);
+                dest.writeString(mEmoji);
+            } else {
+                dest.writeByte((byte) 0);
+            }
+        }
     }
 
-    /** @hide */
     @TestApi
     @NonNull
     public NotificationChannel copy() {
@@ -537,51 +510,37 @@ public final class NotificationChannel implements Parcelable {
         copy.setDeletedTimeMs(mDeletedTime);
         copy.setImportanceLockedByCriticalDeviceFunction(mImportanceLockedDefaultApp);
         copy.setLastNotificationUpdateTimeMs(mLastNotificationUpdateTimeMs);
+        copy.setIsBundleChannel(mIsBundleChannel);
+        copy.setEmoji(mEmoji);
 
         return copy;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void lockFields(int field) {
         mUserLockedFields |= field;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void unlockFields(int field) {
         mUserLockedFields &= ~field;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setUserVisibleTaskShown(boolean shown) {
         mUserVisibleTaskShown = shown;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setDeleted(boolean deleted) {
         mDeleted = deleted;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setDeletedTimeMs(long time) {
         mDeletedTime = time;
     }
 
-    /** @hide */
-    @TestApi
     @SystemApi
     @FlaggedApi(FLAG_NOTIFICATION_CONVERSATION_CHANNEL_MANAGEMENT)
     public void setImportantConversation(boolean importantConvo) {
@@ -648,9 +607,7 @@ public final class NotificationChannel implements Parcelable {
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setId(String id) {
         mId = getTrimmedString(id);
     }
@@ -751,10 +708,8 @@ public final class NotificationChannel implements Parcelable {
     public void setVibrationPattern(long[] vibrationPattern) {
         this.mVibrationEnabled = vibrationPattern != null && vibrationPattern.length > 0;
         this.mVibrationPattern = vibrationPattern;
-        if (Flags.notifChannelCropVibrationEffects()) {
-            if (vibrationPattern != null && vibrationPattern.length > MAX_VIBRATION_LENGTH) {
-                this.mVibrationPattern = Arrays.copyOf(vibrationPattern, MAX_VIBRATION_LENGTH);
-            }
+        if (vibrationPattern != null && vibrationPattern.length > MAX_VIBRATION_LENGTH) {
+            this.mVibrationPattern = Arrays.copyOf(vibrationPattern, MAX_VIBRATION_LENGTH);
         }
         if (Flags.notificationChannelVibrationEffectApi()) {
             try {
@@ -802,7 +757,7 @@ public final class NotificationChannel implements Parcelable {
     public void setVibrationEffect(@Nullable VibrationEffect effect) {
         this.mVibrationEnabled = effect != null;
         this.mVibrationEffect = effect;
-        if (Flags.notifChannelCropVibrationEffects() && effect != null) {
+        if (effect != null) {
             long[] pattern = effect.computeCreateWaveformOffOnTimingsOrNull();
             if (pattern != null) {
                 // If this effect has an equivalent pattern, AND the pattern needs to be truncated
@@ -821,9 +776,8 @@ public final class NotificationChannel implements Parcelable {
                 this.mVibrationPattern = null;
             }
         } else {
-            this.mVibrationPattern =
-                    mVibrationEffect == null
-                            ? null : mVibrationEffect.computeCreateWaveformOffOnTimingsOrNull();
+            // effect is set to null, so also set pattern to null.
+            this.mVibrationPattern = null;
         }
     }
 
@@ -876,9 +830,7 @@ public final class NotificationChannel implements Parcelable {
         mAllowBubbles = allowBubbles ? ALLOW_BUBBLE_ON : ALLOW_BUBBLE_OFF;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setAllowBubbles(int allowed) {
         mAllowBubbles = allowed;
     }
@@ -898,6 +850,15 @@ public final class NotificationChannel implements Parcelable {
             @NonNull String conversationId) {
         mParentId = getTrimmedString(parentChannelId);
         mConversationId = getTrimmedString(conversationId);
+    }
+
+    /**
+     * Sets whether this channel is a reserved notification channel for bundling (silencing
+     * and minimizing).
+     */
+    @Hide
+    public void setIsBundleChannel(boolean isBundleChannel) {
+        mIsBundleChannel = isBundleChannel;
     }
 
     /**
@@ -1071,9 +1032,7 @@ public final class NotificationChannel implements Parcelable {
         return mAllowBubbles == ALLOW_BUBBLE_ON;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getAllowBubbles() {
         return mAllowBubbles;
     }
@@ -1095,31 +1054,31 @@ public final class NotificationChannel implements Parcelable {
     }
 
     /**
-     * @hide
+     * Returns whether this channel backs a bundle.
      */
+    @TestApi
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public boolean isBundleChannel() {
+        return SYSTEM_RESERVED_IDS.contains(mId)
+                || (Flags.nmContextualDisplayLaunch() && mIsBundleChannel);
+    }
+
     @SystemApi
     public boolean isDeleted() {
         return mDeleted;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public long getDeletedTimeMs() {
         return mDeletedTime;
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public int getUserLockedFields() {
         return mUserLockedFields;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isUserVisibleTaskShown() {
         return mUserVisibleTaskShown;
     }
@@ -1132,17 +1091,11 @@ public final class NotificationChannel implements Parcelable {
         return mBlockableSystem;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setImportanceLockedByCriticalDeviceFunction(boolean locked) {
         mImportanceLockedDefaultApp = locked;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public boolean isImportanceLockedByCriticalDeviceFunction() {
         return mImportanceLockedDefaultApp;
@@ -1161,17 +1114,11 @@ public final class NotificationChannel implements Parcelable {
         return mOriginalImportance;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setOriginalImportance(@Importance int importance) {
         mOriginalImportance = importance;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setDemoted(boolean demoted) {
         mDemoted = demoted;
@@ -1206,38 +1153,43 @@ public final class NotificationChannel implements Parcelable {
     /**
      * Returns the time of the notification post or last update for this channel.
      * @return time of post / last update
-     * @hide
      */
+    @Hide
     public long getLastNotificationUpdateTimeMs() {
         return mLastNotificationUpdateTimeMs;
     }
 
     /**
      * Sets the time of the notification post or last update for this channel.
-     * @hide
      */
+    @Hide
     public void setLastNotificationUpdateTimeMs(long updateTimeMs) {
         mLastNotificationUpdateTimeMs = updateTimeMs;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
+    public void setEmoji(String emoji) {
+        mEmoji = emoji;
+    }
+
+    @Hide
+    public String getEmoji() {
+        return mEmoji;
+    }
+
+    @Hide
     public void populateFromXmlForRestore(XmlPullParser parser, boolean pkgInstalled,
             Context context) {
         populateFromXml(XmlUtils.makeTyped(parser), true, pkgInstalled, context);
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public void populateFromXml(XmlPullParser parser) {
         populateFromXml(XmlUtils.makeTyped(parser), false, true, null);
     }
 
     /**
-     * If {@param forRestore} is true, {@param Context} MUST be non-null.
+     * If {@code forRestore} is true, {@code Context} MUST be non-null.
      */
     private void populateFromXml(TypedXmlPullParser parser, boolean forRestore,
             boolean pkgInstalled, @Nullable Context context) {
@@ -1253,9 +1205,15 @@ public final class NotificationChannel implements Parcelable {
         Uri sound = safeUri(parser, ATT_SOUND);
 
         final AudioAttributes audioAttributes = safeAudioAttributes(parser);
-        final int usage = audioAttributes.getUsage();
-        setSound(forRestore ? restoreSoundUri(context, sound, pkgInstalled, usage) : sound,
-                audioAttributes);
+        if (forRestore) {
+            final int usage = audioAttributes.getUsage();
+            Pair<Uri, Boolean> restorationResult = NotificationSoundCanonicalizer.restoreSoundUri(
+                    context, sound, pkgInstalled, usage, mSoundRestored);
+            setSoundRestored(restorationResult.second);
+            setSound(restorationResult.first, audioAttributes);
+        } else {
+            setSound(sound, audioAttributes);
+        }
 
         enableLights(safeBool(parser, ATT_LIGHTS, false));
         setLightColor(safeInt(parser, ATT_LIGHT_COLOR, DEFAULT_LIGHT_COLOR));
@@ -1269,8 +1227,7 @@ public final class NotificationChannel implements Parcelable {
                 // Restore the effect only if it is not null. This allows to avoid undoing a
                 // `setVibrationPattern` call above, if that was done with a non-null pattern
                 // (e.g. back up from a version that did not support `setVibrationEffect`), or
-                // when notif_channel_crop_vibration_effects is true, if there is an equivalent
-                // vibration pattern available.
+                // if there is an equivalent vibration pattern available.
                 setVibrationEffect(vibrationEffect);
             }
         }
@@ -1289,141 +1246,42 @@ public final class NotificationChannel implements Parcelable {
                 parser.getAttributeValue(null, ATT_CONVERSATION_ID));
         setDemoted(safeBool(parser, ATT_DEMOTE, false));
         setImportantConversation(safeBool(parser, ATT_IMP_CONVERSATION, false));
+        if (Flags.nmContextualDisplayLaunch()) {
+            setIsBundleChannel(safeBool(parser, ATT_BUNDLE, false));
+
+            if (isBundleChannel()) {
+                setEmoji(parser.getAttributeValue(null, ATT_EMOJI));
+            }
+        }
     }
 
     /**
      * Returns whether the sound for this channel was successfully restored
      *  from backup.
      * @return false if the sound was not restored successfully. true otherwise (default value)
-     * @hide
      */
+    @Hide
     public boolean isSoundRestored() {
         return mSoundRestored;
     }
 
-    @Nullable
-    private Uri getCanonicalizedSoundUri(ContentResolver contentResolver, @NonNull Uri uri) {
-        if (Settings.System.DEFAULT_NOTIFICATION_URI.equals(uri)) {
-            return uri;
-        }
-
-        if (ContentResolver.SCHEME_ANDROID_RESOURCE.equals(uri.getScheme())) {
-            try {
-                contentResolver.getResourceId(uri);
-                return uri;
-            } catch (FileNotFoundException e) {
-                return null;
-            }
-        }
-
-        if (ContentResolver.SCHEME_FILE.equals(uri.getScheme())) {
-            return uri;
-        }
-        return contentResolver.canonicalize(uri);
+    @Hide
+    public void setSoundRestored(boolean soundRestored) {
+        mSoundRestored = soundRestored;
     }
 
-    @Nullable
-    private Uri getUncanonicalizedSoundUri(
-            ContentResolver contentResolver, @NonNull Uri uri, int usage) {
-        if (Settings.System.DEFAULT_NOTIFICATION_URI.equals(uri)
-                || ContentResolver.SCHEME_ANDROID_RESOURCE.equals(uri.getScheme())
-                || ContentResolver.SCHEME_FILE.equals(uri.getScheme())) {
-            return uri;
-        }
-        int ringtoneType = 0;
-
-        // Consistent with UI(SoundPreferenceController.handlePreferenceTreeClick).
-        if (AudioAttributes.USAGE_ALARM == usage) {
-            ringtoneType = RingtoneManager.TYPE_ALARM;
-        } else if (AudioAttributes.USAGE_NOTIFICATION_RINGTONE == usage) {
-            ringtoneType = RingtoneManager.TYPE_RINGTONE;
-        } else {
-            ringtoneType = RingtoneManager.TYPE_NOTIFICATION;
-        }
-        try {
-            return RingtoneManager.getRingtoneUriForRestore(
-                    contentResolver, uri.toString(), ringtoneType);
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to uncanonicalized sound uri for " + uri + " " + e);
-            return Settings.System.DEFAULT_NOTIFICATION_URI;
-        }
-    }
-
-    /**
-     * Restore/validate sound Uri from backup
-     * @param context The Context
-     * @param uri The sound Uri to restore
-     * @param pkgInstalled If the parent package is installed
-     * @return restored and validated Uri
-     * @hide
-     */
-    @Nullable
-    public Uri restoreSoundUri(
-            Context context, @Nullable Uri uri, boolean pkgInstalled, int usage) {
-        if (uri == null || Uri.EMPTY.equals(uri)) {
-            return null;
-        }
-        ContentResolver contentResolver = context.getContentResolver();
-        // There are backups out there with uncanonical uris (because we fixed this after
-        // shipping). If uncanonical uris are given to MediaProvider.uncanonicalize it won't
-        // verify the uri against device storage and we'll possibly end up with a broken uri.
-        // We then canonicalize the uri to uncanonicalize it back, which means we properly check
-        // the uri and in the case of not having the resource we end up with the default - better
-        // than broken. As a side effect we'll canonicalize already canonicalized uris, this is fine
-        // according to the docs because canonicalize method has to handle canonical uris as well.
-        Uri canonicalizedUri = getCanonicalizedSoundUri(contentResolver, uri);
-        if (canonicalizedUri == null) {
-            // Uri failed to restore with package installed
-            if (!mSoundRestored && pkgInstalled) {
-                mSoundRestored = true;
-                // We got a null because the uri in the backup does not exist here, so we return
-                // default
-                return Settings.System.DEFAULT_NOTIFICATION_URI;
-            } else {
-                // Flag as unrestored and try again later (on package install)
-                mSoundRestored = false;
-                return uri;
-            }
-        }
-        mSoundRestored = true;
-        return getUncanonicalizedSoundUri(contentResolver, canonicalizedUri, usage);
-    }
-
-    /**
-     * @hide
-     */
     @SystemApi
     public void writeXml(XmlSerializer out) throws IOException {
         writeXml(XmlUtils.makeTyped(out), false, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeXmlForBackup(XmlSerializer out, Context context) throws IOException {
         writeXml(XmlUtils.makeTyped(out), true, context);
     }
 
-    private Uri getSoundForBackup(Context context) {
-        Uri sound = getSound();
-        if (sound == null || Uri.EMPTY.equals(sound)) {
-            return null;
-        }
-        try {
-            Uri canonicalSound = getCanonicalizedSoundUri(context.getContentResolver(), sound);
-            if (canonicalSound == null) {
-                // The content provider does not support canonical uris so we backup the default
-                return Settings.System.DEFAULT_NOTIFICATION_URI;
-            }
-            return canonicalSound;
-        } catch (Exception e) {
-            Slog.e(TAG, "Cannot find file for sound " + sound + " using default");
-            return Settings.System.DEFAULT_NOTIFICATION_URI;
-        }
-    }
-
     /**
-     * If {@param forBackup} is true, {@param Context} MUST be non-null.
+     * If {@code forBackup} is true, {@code Context} MUST be non-null.
      */
     private void writeXml(TypedXmlSerializer out, boolean forBackup, @Nullable Context context)
             throws IOException {
@@ -1446,7 +1304,9 @@ public final class NotificationChannel implements Parcelable {
         if (getLockscreenVisibility() != DEFAULT_VISIBILITY) {
             out.attributeInt(null, ATT_VISIBILITY, getLockscreenVisibility());
         }
-        Uri sound = forBackup ? getSoundForBackup(context) : getSound();
+        Uri sound = forBackup
+                ? NotificationSoundCanonicalizer.getSoundForBackup(context, getSound())
+                : getSound();
         if (sound != null) {
             out.attribute(null, ATT_SOUND, sound.toString());
         }
@@ -1467,11 +1327,13 @@ public final class NotificationChannel implements Parcelable {
         if (getVibrationPattern() != null) {
             out.attribute(null, ATT_VIBRATION, longArrayToString(getVibrationPattern()));
         }
-        if (getVibrationEffect() != null) {
-            if (!Flags.notifChannelCropVibrationEffects() || getVibrationPattern() == null) {
-                // When notif_channel_crop_vibration_effects is on, only serialize the vibration
-                // effect if we do not already have an equivalent vibration pattern.
-                out.attribute(null, ATT_VIBRATION_EFFECT, vibrationToString(getVibrationEffect()));
+        if (getVibrationEffect() != null && getVibrationPattern() == null) {
+            // Only serialize the vibration effect if we do not already have an equivalent
+            // vibration pattern AND if it's not "too long". Note that "too long" should be fairly
+            // rare here since setVibrationEffect() fixes most cases.
+            String serializedVibrationEffect = vibrationToString(getVibrationEffect());
+            if (serializedVibrationEffect.length() <= MAX_SERIALIZED_VIBRATION_LENGTH) {
+                out.attribute(null, ATT_VIBRATION_EFFECT, serializedVibrationEffect);
             }
         }
         if (getUserLockedFields() != 0) {
@@ -1514,15 +1376,20 @@ public final class NotificationChannel implements Parcelable {
             out.attributeBoolean(null, ATT_IMP_CONVERSATION, isImportantConversation());
         }
 
+        if (Flags.nmContextualDisplayLaunch() && isBundleChannel()) {
+            out.attributeBoolean(null, ATT_BUNDLE, isBundleChannel());
+        }
+
+        if (Flags.nmContextualDisplayLaunch() && isBundleChannel() && getEmoji() != null) {
+            out.attribute(null, ATT_EMOJI, getEmoji());
+        }
+
         // mImportanceLockedDefaultApp has a different source of truth and so isn't written to
         // this xml file
 
         out.endTag(null, TAG_CHANNEL);
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public JSONObject toJson() throws JSONException {
         JSONObject record = new JSONObject();
@@ -1584,6 +1451,7 @@ public final class NotificationChannel implements Parcelable {
         return val == null ? null : Uri.parse(val);
     }
 
+    @NonNull
     private static String vibrationToString(VibrationEffect effect) {
         StringWriter writer = new StringWriter();
         try {
@@ -1644,11 +1512,11 @@ public final class NotificationChannel implements Parcelable {
 
     /**
      * Get the reserved bundle channel ID for an Adjustment type
-     * @param the Adjustment type
+     * @param type the Adjustment type
      * @return the channel ID, or null if type is invalid
-     * @hide
      */
-    public static @Nullable String getChannelIdForBundleType(@Adjustment.Types int type) {
+    @Hide
+    public static @Nullable String getChannelIdForBundleType(int type) {
         switch (type) {
             case TYPE_CONTENT_RECOMMENDATION:
                 return RECS_ID;
@@ -1658,6 +1526,11 @@ public final class NotificationChannel implements Parcelable {
                 return PROMOTIONS_ID;
             case TYPE_SOCIAL_MEDIA:
                 return SOCIAL_MEDIA_ID;
+        }
+        if (Flags.nmContextualDisplayLaunch()
+                && type >= NotificationRule.USER_RULE_ID_START
+                && type <= NotificationRule.USER_RULE_ID_END) {
+            return DYNAMIC_BUNDLE_PREFIX + type;
         }
         return null;
     }
@@ -1685,7 +1558,8 @@ public final class NotificationChannel implements Parcelable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         NotificationChannel that = (NotificationChannel) o;
-        return getImportance() == that.getImportance()
+
+        boolean isEqual = getImportance() == that.getImportance()
                 && mBypassDnd == that.mBypassDnd
                 && getLockscreenVisibility() == that.getLockscreenVisibility()
                 && mLights == that.mLights
@@ -1712,6 +1586,13 @@ public final class NotificationChannel implements Parcelable {
                 && Objects.equals(getConversationId(), that.getConversationId())
                 && isDemoted() == that.isDemoted()
                 && isImportantConversation() == that.isImportantConversation();
+        if (Flags.nmContextualDisplayLaunch()) {
+                isEqual = isEqual
+                        && (isBundleChannel() == that.isBundleChannel())
+                        && Objects.equals(getEmoji(), that.getEmoji());
+        }
+
+        return isEqual;
     }
 
     @Override
@@ -1722,12 +1603,12 @@ public final class NotificationChannel implements Parcelable {
                 mVibrationEnabled, mShowBadge, isDeleted(), getDeletedTimeMs(),
                 getGroup(), getAudioAttributes(), isBlockable(), mAllowBubbles,
                 mImportanceLockedDefaultApp, mOriginalImportance, getVibrationEffect(),
-                mParentId, mConversationId, mDemoted, mImportantConvo);
+                mParentId, mConversationId, mDemoted, mImportantConvo, isBundleChannel(), mEmoji);
         result = 31 * result + Arrays.hashCode(mVibrationPattern);
         return result;
     }
 
-    /** @hide */
+    @Hide
     public void dump(PrintWriter pw, String prefix, boolean redacted) {
         String redactedName = redacted ? TextUtils.trimToLengthWithEllipsis(mName, 3) : mName;
         String output = "NotificationChannel{"
@@ -1774,10 +1655,12 @@ public final class NotificationChannel implements Parcelable {
                 + ", mConversationId=" + mConversationId
                 + ", mDemoted=" + mDemoted
                 + ", mImportantConvo=" + mImportantConvo
-                + ", mLastNotificationUpdateTimeMs=" + mLastNotificationUpdateTimeMs;
+                + ", mLastNotificationUpdateTimeMs=" + mLastNotificationUpdateTimeMs
+                + ", isBundle=" + isBundleChannel()
+                + ", emoji=" + getEmoji();
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
 

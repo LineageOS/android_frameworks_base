@@ -19,38 +19,21 @@
 
 // To make sure cpu_set_t is included from sched.h
 #define _GNU_SOURCE 1
-#include <utils/Log.h>
-#include <binder/IPCThreadState.h>
-#include <binder/IServiceManager.h>
-#include <utils/String8.h>
-#include <utils/Vector.h>
-#include <meminfo/procmeminfo.h>
-#include <meminfo/sysmeminfo.h>
-#include <processgroup/processgroup.h>
-#include <processgroup/sched_policy.h>
 #include <android-base/logging.h>
 #include <android-base/unique_fd.h>
+#include <binder/IPCThreadState.h>
+#include <binder/IServiceManager.h>
 #include <cutils/misc.h>
-
-#include <algorithm>
-#include <array>
-#include <cctype>
-#include <cstring>
-#include <limits>
-#include <memory>
-#include <string>
-#include <vector>
-
-#include "core_jni_helpers.h"
-
-#include "android_util_Binder.h"
-#include <nativehelper/JNIHelp.h>
-#include "android_os_Debug.h"
-
 #include <dirent.h>
 #include <fcntl.h>
 #include <grp.h>
 #include <inttypes.h>
+#include <meminfo/procmeminfo.h>
+#include <meminfo/sysmeminfo.h>
+#include <nativehelper/JNIHelp.h>
+#include <processgroup/processgroup.h>
+#include <processgroup/processgroup_platform.h>
+#include <processgroup/sched_policy.h>
 #include <pwd.h>
 #include <signal.h>
 #include <sys/epoll.h>
@@ -63,8 +46,22 @@
 #include <sys/types.h>
 #include <time.h>
 #include <unistd.h>
+#include <utils/Log.h>
+#include <utils/String8.h>
+#include <utils/Vector.h>
 
-#define GUARD_THREAD_PRIORITY 0
+#include <algorithm>
+#include <array>
+#include <cctype>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "android_os_Debug.h"
+#include "android_util_Binder.h"
+#include "core_jni_helpers.h"
 
 using namespace android;
 
@@ -82,11 +79,6 @@ static constexpr size_t kProcReadStackBufferSize = 1024;
 // retry with a relatively large heap-allocated buffer.  We double
 // this size and retry until the whole file fits.
 static constexpr size_t kProcReadMinHeapBufferSize = 4096;
-
-#if GUARD_THREAD_PRIORITY
-Mutex gKeyCreateMutex;
-static pthread_key_t gBgKey = -1;
-#endif
 
 // For both of these, err should be in the errno range (positive), not a status_t (negative)
 static void signalExceptionForError(JNIEnv* env, int err, int tid) {
@@ -131,6 +123,16 @@ static void signalExceptionForGroupError(JNIEnv* env, int err, int tid) {
         default:
             signalExceptionForError(env, err, tid);
             break;
+    }
+}
+
+static void boostProcessThreads(DIR* d) {
+    struct dirent* de;
+    while ((de = readdir(d))) {
+        if (isdigit(de->d_name[0])) {
+            pid_t t_pid = atoi(de->d_name);
+            setpriority(PRIO_PROCESS, t_pid, 0);
+        }
     }
 }
 
@@ -377,11 +379,12 @@ jint android_os_Process_createProcessGroup(JNIEnv* env, jobject clazz, jint uid,
  */
 static void parse_cpuset_cpus(char *cpus, cpu_set_t *cpu_set) {
     unsigned int start, end, matched, i;
-    char *cpu_range = strtok(cpus, ",");
+    char* saveptr;
+    char* cpu_range = strtok_r(cpus, ",", &saveptr);
     while (cpu_range != NULL) {
         start = end = 0;
         matched = sscanf(cpu_range, "%u-%u", &start, &end);
-        cpu_range = strtok(NULL, ",");
+        cpu_range = strtok_r(NULL, ",", &saveptr);
         if (start >= CPU_SETSIZE) {
             ALOGE("parse_cpuset_cpus: ignoring CPU number larger than %d.", CPU_SETSIZE);
             continue;
@@ -534,23 +537,6 @@ jlongArray android_os_Process_getSchedAffinity(JNIEnv* env, jobject clazz, jint 
     return masks;
 }
 
-static void android_os_Process_setCanSelfBackground(JNIEnv* env, jobject clazz, jboolean bgOk) {
-    // Establishes the calling thread as illegal to put into the background.
-    // Typically used only for the system process's main looper.
-#if GUARD_THREAD_PRIORITY
-    ALOGV("Process.setCanSelfBackground(%d) : tid=%d", bgOk, gettid());
-    {
-        Mutex::Autolock _l(gKeyCreateMutex);
-        if (gBgKey == -1) {
-            pthread_key_create(&gBgKey, NULL);
-        }
-    }
-
-    // inverted:  not-okay, we set a sentinel value
-    pthread_setspecific(gBgKey, (void*)(bgOk ? 0 : 0xbaad));
-#endif
-}
-
 jint android_os_Process_getThreadScheduler(JNIEnv* env, jclass clazz,
                                               jint tid)
 {
@@ -584,24 +570,7 @@ void android_os_Process_setThreadScheduler(JNIEnv* env, jclass clazz,
 #endif
 }
 
-void android_os_Process_setThreadPriority(JNIEnv* env, jobject clazz,
-                                              jint pid, jint pri)
-{
-#if GUARD_THREAD_PRIORITY
-    // if we're putting the current thread into the background, check the TLS
-    // to make sure this thread isn't guarded.  If it is, raise an exception.
-    if (pri >= ANDROID_PRIORITY_BACKGROUND) {
-        if (pid == gettid()) {
-            void* bgOk = pthread_getspecific(gBgKey);
-            if (bgOk == ((void*)0xbaad)) {
-                ALOGE("Thread marked fg-only put self in background!");
-                jniThrowException(env, "java/lang/SecurityException", "May not put this thread into background");
-                return;
-            }
-        }
-    }
-#endif
-
+void android_os_Process_setThreadPriorityNative(JNIEnv* env, jobject clazz, jint pid, jint pri) {
     int rc = androidSetThreadPriority(pid, pri);
     if (rc != 0) {
         if (rc == INVALID_OPERATION) {
@@ -613,12 +582,6 @@ void android_os_Process_setThreadPriority(JNIEnv* env, jobject clazz,
 
     //ALOGI("Setting priority of %" PRId32 ": %" PRId32 ", getpriority returns %d\n",
     //     pid, pri, getpriority(PRIO_PROCESS, pid));
-}
-
-void android_os_Process_setCallingThreadPriority(JNIEnv* env, jobject clazz,
-                                                        jint pri)
-{
-    android_os_Process_setThreadPriority(env, clazz, gettid(), pri);
 }
 
 jint android_os_Process_getThreadPriority(JNIEnv* env, jobject clazz,
@@ -1165,7 +1128,19 @@ void android_os_Process_sendSignal(JNIEnv* env, jobject clazz, jint pid, jint si
 void android_os_Process_sendSignalQuiet(JNIEnv* env, jobject clazz, jint pid, jint sig)
 {
     if (pid > 0) {
+        DIR* d = nullptr;
+        if (sig == SIGKILL) {
+            char proc_path[PATH_MAX];
+            snprintf(proc_path, sizeof(proc_path), "/proc/%d/task", pid);
+            d = opendir(proc_path);
+        }
+
         kill(pid, sig);
+
+        if (d) {
+            boostProcessThreads(d);
+            closedir(d);
+        }
     }
 }
 
@@ -1350,14 +1325,23 @@ jintArray android_os_Process_getPidsForCommands(JNIEnv* env, jobject clazz,
     return pidArray;
 }
 
-jint android_os_Process_killProcessGroup(JNIEnv* env, jobject clazz, jint uid, jint pid)
+jboolean android_os_Process_killProcessGroup(JNIEnv* env, jobject clazz, jint uid, jint pid)
 {
     if (uid < 0) {
         return jniThrowExceptionFmt(env, "java/lang/IllegalArgumentException",
                                     "uid is negative: %d", uid);
     }
 
-    return killProcessGroup(uid, pid, SIGKILL);
+    char proc_path[PATH_MAX];
+    snprintf(proc_path, sizeof(proc_path), "/proc/%d/task", pid);
+    DIR* d = opendir(proc_path);
+
+    if (d) {
+        boostProcessThreads(d);
+        closedir(d);
+    }
+
+    return libprocessgroup_platform::killProcessGroup(uid, pid);
 }
 
 jboolean android_os_Process_sendSignalToProcessGroup(JNIEnv* env, jobject clazz, jint uid, jint pid,
@@ -1367,7 +1351,21 @@ jboolean android_os_Process_sendSignalToProcessGroup(JNIEnv* env, jobject clazz,
                                     "uid is negative: %d", uid);
     }
 
-    return sendSignalToProcessGroup(uid, pid, signal);
+    DIR* d = nullptr;
+    if (signal == SIGKILL) {
+        char proc_path[PATH_MAX];
+        snprintf(proc_path, sizeof(proc_path), "/proc/%d/task", pid);
+        d = opendir(proc_path);
+    }
+
+    jboolean result = sendSignalToProcessGroup(uid, pid, signal);
+
+    if (d) {
+        boostProcessThreads(d);
+        closedir(d);
+    }
+
+    return result;
 }
 
 void android_os_Process_removeAllProcessGroups(JNIEnv* env, jobject clazz)
@@ -1406,10 +1404,10 @@ void android_os_Process_freezeCgroupUID(JNIEnv* env, jobject clazz, jint uid, jb
 static const JNINativeMethod methods[] = {
         {"getUidForName", "(Ljava/lang/String;)I", (void*)android_os_Process_getUidForName},
         {"getGidForName", "(Ljava/lang/String;)I", (void*)android_os_Process_getGidForName},
-        {"setThreadPriority", "(II)V", (void*)android_os_Process_setThreadPriority},
         {"setThreadScheduler", "(III)V", (void*)android_os_Process_setThreadScheduler},
-        {"setCanSelfBackground", "(Z)V", (void*)android_os_Process_setCanSelfBackground},
-        {"setThreadPriority", "(I)V", (void*)android_os_Process_setCallingThreadPriority},
+        // @FastNative
+        {"setThreadPriorityNative", "(II)V", (void*)android_os_Process_setThreadPriorityNative},
+        // @FastNative
         {"getThreadPriority", "(I)I", (void*)android_os_Process_getThreadPriority},
         {"getThreadScheduler", "(I)I", (void*)android_os_Process_getThreadScheduler},
         {"setThreadGroup", "(II)V", (void*)android_os_Process_setThreadGroup},
@@ -1446,7 +1444,7 @@ static const JNINativeMethod methods[] = {
          (void*)android_os_Process_getPidsForCommands},
         //{"setApplicationObject", "(Landroid/os/IBinder;)V",
         //(void*)android_os_Process_setApplicationObject},
-        {"killProcessGroup", "(II)I", (void*)android_os_Process_killProcessGroup},
+        {"killProcessGroup", "(II)Z", (void*)android_os_Process_killProcessGroup},
         {"sendSignalToProcessGroup", "(III)Z", (void*)android_os_Process_sendSignalToProcessGroup},
         {"removeAllProcessGroups", "()V", (void*)android_os_Process_removeAllProcessGroups},
         {"nativePidFdOpen", "(II)I", (void*)android_os_Process_nativePidFdOpen},

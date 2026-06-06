@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 
@@ -89,8 +90,9 @@ public final class ArrayMap<K, V> implements Map<K, V> {
     static final int[] EMPTY_IMMUTABLE_INTS = new int[0];
 
     /**
-     * @hide Special immutable empty ArrayMap.
+     * Special immutable empty ArrayMap.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = 28) // Use your own singleton empty map.
     public static final ArrayMap EMPTY = new ArrayMap<>(-1);
 
@@ -335,7 +337,7 @@ public final class ArrayMap<K, V> implements Map<K, V> {
         this(capacity, false);
     }
 
-    /** {@hide} */
+    @Hide
     public ArrayMap(int capacity, boolean identityHashCode) {
         mIdentityHashCode = identityHashCode;
 
@@ -384,9 +386,9 @@ public final class ArrayMap<K, V> implements Map<K, V> {
     }
 
     /**
-     * @hide
      * Like {@link #clear}, but doesn't reduce the capacity of the ArrayMap.
      */
+    @Hide
     public void erase() {
         if (mSize > 0) {
             final int N = mSize<<1;
@@ -637,8 +639,8 @@ public final class ArrayMap<K, V> implements Map<K, V> {
     /**
      * Special fast path for appending items to the end of the array without validation.
      * The array must already be large enough to contain the item.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = 28) // Storage is an implementation detail. Use put(K, V).
     public void append(K key, V value) {
         int index = mSize;
@@ -668,8 +670,8 @@ public final class ArrayMap<K, V> implements Map<K, V> {
      * the array map is valid, throwing IllegalArgumentException if a problem is found.  The
      * main use for this method is validating an array map after unpacking from an IPC, to
      * protect against malicious callers.
-     * @hide
      */
+    @Hide
     public void validate() {
         final int N = mSize;
         if (N <= 1) {

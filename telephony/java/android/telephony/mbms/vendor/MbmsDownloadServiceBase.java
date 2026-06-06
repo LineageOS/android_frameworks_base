@@ -16,6 +16,7 @@
 
 package android.telephony.mbms.vendor;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.Intent;
@@ -41,7 +42,6 @@ import java.util.Map;
 /**
  * Base class for MbmsDownloadService. The middleware should return an instance of this object from
  * its {@link android.app.Service#onBind(Intent)} method.
- * @hide
  */
 @SystemApi
 public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
@@ -113,8 +113,8 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
 
     /**
      * Actual AIDL implementation -- hides the callback AIDL from the API.
-     * @hide
      */
+    @Hide
     @Override
     public final int initialize(final int subscriptionId,
             final IMbmsDownloadSessionCallback callback) throws RemoteException {
@@ -274,8 +274,8 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
 
     /**
      * Actual AIDL implementation -- hides the listener AIDL from the API.
-     * @hide
      */
+    @Hide
     @Override
     public final int addStatusListener(final DownloadRequest downloadRequest,
             final IDownloadStatusListener listener) throws RemoteException {
@@ -336,8 +336,8 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
 
     /**
      * Actual AIDL implementation -- hides the listener AIDL from the API.
-     * @hide
      */
+    @Hide
     public final int removeStatusListener(
             final DownloadRequest downloadRequest, final IDownloadStatusListener listener)
             throws RemoteException {
@@ -387,8 +387,8 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
 
     /**
      * Actual AIDL implementation -- hides the listener AIDL from the API.
-     * @hide
      */
+    @Hide
     @Override
     public final int addProgressListener(final DownloadRequest downloadRequest,
             final IDownloadProgressListener listener) throws RemoteException {
@@ -449,8 +449,8 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
 
     /**
      * Actual AIDL implementation -- hides the listener AIDL from the API.
-     * @hide
      */
+    @Hide
     public final int removeProgressListener(
             final DownloadRequest downloadRequest, final IDownloadProgressListener listener)
             throws RemoteException {
@@ -572,14 +572,13 @@ public class MbmsDownloadServiceBase extends IMbmsDownloadService.Stub {
     }
 
     // Following two methods exist to workaround b/124210145
-    /** @hide */
+
     @SystemApi
     @Override
     public android.os.IBinder asBinder() {
         return super.asBinder();
     }
 
-    /** @hide */
     @SystemApi
     @Override
     public boolean onTransact(int code, android.os.Parcel data, android.os.Parcel reply,

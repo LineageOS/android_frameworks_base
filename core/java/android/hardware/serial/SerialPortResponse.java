@@ -16,6 +16,7 @@
 package android.hardware.serial;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.ParcelFileDescriptor;
 
@@ -30,7 +31,7 @@ public final class SerialPortResponse {
     @NonNull
     private final ParcelFileDescriptor mFileDescriptor;
 
-    /** @hide */
+    @Hide
     SerialPortResponse(@NonNull SerialPort port, @NonNull ParcelFileDescriptor fileDescriptor) {
         mPort = port;
         mFileDescriptor = fileDescriptor;

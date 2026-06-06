@@ -59,7 +59,6 @@ import java.util.function.Consumer;
 
 /**
  * Service for translating text.
- * @hide
  */
 @SystemApi
 public abstract class TranslationService extends Service {

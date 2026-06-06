@@ -19,12 +19,9 @@ package com.android.wm.shell.compatui.letterbox
 import android.os.IBinder
 import android.view.SurfaceControl
 import android.window.TransitionInfo
-import android.window.TransitionInfo.Change
 import com.android.internal.protolog.ProtoLog
-import com.android.window.flags.Flags
 import com.android.wm.shell.compatui.letterbox.lifecycle.LetterboxLifecycleController
 import com.android.wm.shell.compatui.letterbox.lifecycle.LetterboxLifecycleEventFactory
-import com.android.wm.shell.compatui.letterbox.lifecycle.isChangeForALeafTask
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_APP_COMPAT
 import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.Transitions
@@ -46,10 +43,8 @@ class DelegateLetterboxTransitionObserver(
     }
 
     init {
-        if (Flags.appCompatRefactoring()) {
-            logV("Initializing LetterboxTransitionObserver")
-            shellInit.addInitCallback({ transitions.registerObserver(this) }, this)
-        }
+        logV("Initializing LetterboxTransitionObserver")
+        shellInit.addInitCallback({ transitions.registerObserver(this) }, this)
     }
 
     override fun onTransitionReady(
@@ -63,7 +58,7 @@ class DelegateLetterboxTransitionObserver(
             return
         }
         info.changes.forEach { change ->
-            if (taskAllowed(change) && letterboxLifecycleEventFactory.canHandle(change)) {
+            if (letterboxLifecycleEventFactory.canHandle(change)) {
                 letterboxLifecycleEventFactory.createLifecycleEvent(change)?.let { event ->
                     letterboxLifecycleController.onLetterboxLifecycleEvent(
                         event,
@@ -75,15 +70,10 @@ class DelegateLetterboxTransitionObserver(
         }
     }
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logV(msg: String) {
-        ProtoLog.v(WM_SHELL_APP_COMPAT, "%s: %s", TAG, msg)
+        // protolog:skip-transform
+        ProtoLog.v(WM_SHELL_APP_COMPAT, "$TAG: $msg")
     }
-
-    // When the flag is disabled all the changes related to leaf Tasks are skipped. This is because
-    // a leaf task surfaces should not be the parent of letterbox surfaces.
-    // When the flag is enabled, leaf Tasks are handled to cover the case of split screen when
-    // Task in the Change is not a leaf Task but it's still useful to find the actual leaf Task used
-    // to identify the right letterbox surfaces. Check [TaskIdResolver] for additional information.
-    private fun taskAllowed(change: Change): Boolean =
-        Flags.appCompatRefactoringFixMultiwindowTaskHierarchy() || change.isChangeForALeafTask()
 }

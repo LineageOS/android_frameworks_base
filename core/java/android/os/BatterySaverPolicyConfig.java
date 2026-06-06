@@ -27,8 +27,6 @@ import java.util.Set;
 
 /**
  * Config to set Battery Saver policy flags.
- *
- * @hide
  */
 @SystemApi
 public final class BatterySaverPolicyConfig implements Parcelable {

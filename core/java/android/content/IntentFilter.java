@@ -17,6 +17,7 @@
 package android.content;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -47,6 +48,7 @@ import org.xmlpull.v1.XmlPullParserException;
 import org.xmlpull.v1.XmlSerializer;
 
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
@@ -192,9 +194,8 @@ public class IntentFilter implements Parcelable {
      * An intent with action set as null used to always pass the action test during intent
      * filter matching. This causes a lot of confusion and unexpected intent matches.
      * Null action intents should be blocked when the intent sender application targets V or higher.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @Disabled
     @Overridable
@@ -295,41 +296,44 @@ public class IntentFilter implements Parcelable {
      * that were not in the Intent.
      */
     public static final int NO_MATCH_CATEGORY = -4;
+
     /**
      * That filter didn't match due to different extras data.
-     * @hide
      */
+    @Hide
     public static final int NO_MATCH_EXTRAS = -5;
 
     /**
      * HTTP scheme.
      *
      * @see #addDataScheme(String)
-     * @hide
      */
+    @Hide
     public static final String SCHEME_HTTP = "http";
+
     /**
      * HTTPS scheme.
      *
      * @see #addDataScheme(String)
-     * @hide
      */
+    @Hide
     public static final String SCHEME_HTTPS = "https";
 
     /**
      * Package scheme
      *
      * @see #addDataScheme(String)
-     * @hide
      */
+    @Hide
     public static final String SCHEME_PACKAGE = "package";
 
     /**
      * The value to indicate a wildcard for incoming match arguments.
-     * @hide
      */
+    @Hide
     public static final String WILDCARD = "*";
-    /** @hide */
+
+    @Hide
     public static final String WILDCARD_PATH = "/" + WILDCARD;
 
     private int mPriority;
@@ -356,13 +360,17 @@ public class IntentFilter implements Parcelable {
     private static final int STATE_VERIFIED            = 0x00001000;
 
     private int mVerifyState;
-    /** @hide */
+
+    @Hide
     public static final int VISIBILITY_NONE = 0;
-    /** @hide */
+
+    @Hide
     public static final int VISIBILITY_EXPLICIT = 1;
-    /** @hide */
+
+    @Hide
     public static final int VISIBILITY_IMPLICIT = 2;
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = { "VISIBILITY_" }, value = {
             VISIBILITY_NONE,
             VISIBILITY_EXPLICIT,
@@ -555,7 +563,7 @@ public class IntentFilter implements Parcelable {
         mInstantAppVisibility = o.mInstantAppVisibility;
     }
 
-    /** @hide */
+    @Hide
     public String toLongString() {
         // Not implemented directly as toString() due to potential memory regression
         final StringBuilder sb = new StringBuilder();
@@ -611,13 +619,11 @@ public class IntentFilter implements Parcelable {
         return mPriority;
     }
 
-    /** @hide */
     @SystemApi
     public final void setOrder(int order) {
         mOrder = order;
     }
 
-    /** @hide */
     @SystemApi
     public final int getOrder() {
         return mOrder;
@@ -643,9 +649,8 @@ public class IntentFilter implements Parcelable {
      * @see #getCategory(int)
      * @see #addDataScheme(String)
      * @see #getDataScheme(int)
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final void setAutoVerify(boolean autoVerify) {
         mVerifyState &= ~STATE_VERIFY_AUTO;
@@ -658,9 +663,8 @@ public class IntentFilter implements Parcelable {
      * @return True if the filter will needs to be automatically verified. False otherwise.
      *
      * @see #setAutoVerify(boolean)
-     *
-     * @hide
      */
+    @Hide
     public final boolean getAutoVerify() {
         return ((mVerifyState & STATE_VERIFY_AUTO) == STATE_VERIFY_AUTO);
     }
@@ -677,9 +681,8 @@ public class IntentFilter implements Parcelable {
      * - either the Intent action is {@link android.content.Intent#ACTION_VIEW} and
      * the Intent category is {@link android.content.Intent#CATEGORY_BROWSABLE} and the Intent
      * data scheme is "http" or "https" and that there is no specific host defined.
-     *
-     * @hide
      */
+    @Hide
     public final boolean handleAllWebDataURI() {
         return hasCategory(Intent.CATEGORY_APP_BROWSER) ||
                 (handlesWebUris(false) && countDataAuthorities() == 0);
@@ -699,8 +702,8 @@ public class IntentFilter implements Parcelable {
      * @param onlyWebSchemes When true, requires that the intent filter declare
      *     that it handles *only* http: or https: schemes.  This is a requirement for
      *     the intent filter's domain linkage being verifiable.
-     * @hide
      */
+    @Hide
     public final boolean handlesWebUris(boolean onlyWebSchemes) {
         // Require ACTION_VIEW, CATEGORY_BROWSEABLE, and at least one scheme
         if (!hasAction(Intent.ACTION_VIEW)
@@ -748,9 +751,8 @@ public class IntentFilter implements Parcelable {
      * data scheme is "http" or "https".
      *
      * @see #setAutoVerify(boolean)
-     *
-     * @hide
      */
+    @Hide
     public final boolean needsVerification() {
         return getAutoVerify() && handlesWebUris(true);
     }
@@ -759,9 +761,8 @@ public class IntentFilter implements Parcelable {
      * Return if this filter has been verified
      *
      * @return true if the filter has been verified or if autoVerify is false.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public final boolean isVerified() {
         if ((mVerifyState & STATE_NEED_VERIFY_CHECKED) == STATE_NEED_VERIFY_CHECKED) {
@@ -774,32 +775,35 @@ public class IntentFilter implements Parcelable {
      * Set if this filter has been verified
      *
      * @param verified true if this filter has been verified. False otherwise.
-     *
-     * @hide
      */
+    @Hide
     public void setVerified(boolean verified) {
         mVerifyState |= STATE_NEED_VERIFY_CHECKED;
         mVerifyState &= ~STATE_VERIFIED;
         if (verified) mVerifyState |= STATE_VERIFIED;
     }
 
-    /** @hide */
+    @Hide
     public void setVisibilityToInstantApp(@InstantAppVisibility int visibility) {
         mInstantAppVisibility = visibility;
     }
-    /** @hide */
+
+    @Hide
     public @InstantAppVisibility int getVisibilityToInstantApp() {
         return mInstantAppVisibility;
     }
-    /** @hide */
+
+    @Hide
     public boolean isVisibleToInstantApp() {
         return mInstantAppVisibility != VISIBILITY_NONE;
     }
-    /** @hide */
+
+    @Hide
     public boolean isExplicitlyVisibleToInstantApp() {
         return mInstantAppVisibility == VISIBILITY_EXPLICIT;
     }
-    /** @hide */
+
+    @Hide
     public boolean isImplicitlyVisibleToInstantApp() {
         return mInstantAppVisibility == VISIBILITY_IMPLICIT;
     }
@@ -826,8 +830,8 @@ public class IntentFilter implements Parcelable {
      * Returns the number of actions in the filter, or {@code 0} if there are no actions.
      * <p> This method provides a safe alternative to {@link #countActions()}, which
      * may throw an exception if there are no actions.
-     * @hide
      */
+    @Hide
     public final int safeCountActions() {
         return mActions == null ? 0 : mActions.size();
     }
@@ -956,8 +960,8 @@ public class IntentFilter implements Parcelable {
      * @param type Name of the data type to match, such as "vnd.android.cursor.dir/person".
      *
      * @see #clearDynamicDataTypes()
-     * @hide
      */
+    @Hide
     public final void addDynamicDataType(String type)
             throws MalformedMimeTypeException {
         processMimeType(type, (internalType, isPartial) -> {
@@ -999,8 +1003,8 @@ public class IntentFilter implements Parcelable {
      * Remove all previously added Intent data types from IntentFilter.
      *
      * @see #addDynamicDataType(String)
-     * @hide
      */
+    @Hide
     public final void clearDynamicDataTypes() {
         if (mDataTypes == null) {
             return;
@@ -1018,8 +1022,8 @@ public class IntentFilter implements Parcelable {
 
     /**
      * Return the number of static data types in the filter.
-     * @hide
      */
+    @Hide
     public int countStaticDataTypes() {
         return mStaticDataTypes != null ? mStaticDataTypes.size() : 0;
     }
@@ -1036,18 +1040,18 @@ public class IntentFilter implements Parcelable {
         return mDataTypes != null && findMimeType(type);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final boolean hasExactDataType(String type) {
         return mDataTypes != null && mDataTypes.contains(type);
     }
 
-    /** @hide */
+    @Hide
     public final boolean hasExactDynamicDataType(String type) {
         return hasExactDataType(type) && !hasExactStaticDataType(type);
     }
 
-    /** @hide */
+    @Hide
     public final boolean hasExactStaticDataType(String type) {
         return mStaticDataTypes != null && mStaticDataTypes.contains(type);
     }
@@ -1075,13 +1079,13 @@ public class IntentFilter implements Parcelable {
 
     /**
      * Return copy of filter's data types.
-     * @hide
      */
+    @Hide
     public final List<String> dataTypes() {
         return mDataTypes != null ? new ArrayList<>(mDataTypes) : null;
     }
 
-    /** @hide */
+    @Hide
     public final void addMimeGroup(String name) {
         if (mMimeGroups == null) {
             mMimeGroups = new ArrayList<>();
@@ -1091,22 +1095,22 @@ public class IntentFilter implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public final boolean hasMimeGroup(String name) {
         return mMimeGroups != null && mMimeGroups.contains(name);
     }
 
-    /** @hide */
+    @Hide
     public final String getMimeGroup(int index) {
         return mMimeGroups.get(index);
     }
 
-    /** @hide */
+    @Hide
     public final int countMimeGroups() {
         return mMimeGroups != null ? mMimeGroups.size() : 0;
     }
 
-    /** @hide */
+    @Hide
     public final Iterator<String> mimeGroupsIterator() {
         return mMimeGroups != null ? mMimeGroups.iterator() : null;
     }
@@ -1216,7 +1220,7 @@ public class IntentFilter implements Parcelable {
             return mPort;
         }
 
-        /** @hide */
+        @Hide
         public boolean match(AuthorityEntry other) {
             if (mWild != other.mWild) {
                 return false;
@@ -1258,8 +1262,8 @@ public class IntentFilter implements Parcelable {
          * path of the provided {@link Uri}
          *
          * @param wildcardSupported if true, will allow parameters to use wildcards
-         * @hide
          */
+        @Hide
         public int match(Uri data, boolean wildcardSupported) {
             String host = data.getHost();
             if (host == null) {
@@ -1324,7 +1328,7 @@ public class IntentFilter implements Parcelable {
         addDataSchemeSpecificPart(new PatternMatcher(ssp, type));
     }
 
-    /** @hide */
+    @Hide
     public final void addDataSchemeSpecificPart(PatternMatcher ssp) {
         if (mDataSchemeSpecificParts == null) {
             mDataSchemeSpecificParts = new ArrayList<PatternMatcher>();
@@ -1382,7 +1386,7 @@ public class IntentFilter implements Parcelable {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final boolean hasDataSchemeSpecificPart(PatternMatcher ssp) {
         if (mDataSchemeSpecificParts == null) {
@@ -1431,7 +1435,7 @@ public class IntentFilter implements Parcelable {
         addDataAuthority(new AuthorityEntry(host.intern(), port));
     }
 
-    /** @hide */
+    @Hide
     public final void addDataAuthority(AuthorityEntry ent) {
         if (mDataAuthorities == null) mDataAuthorities =
                 new ArrayList<AuthorityEntry>();
@@ -1466,7 +1470,7 @@ public class IntentFilter implements Parcelable {
         return matchDataAuthority(data) >= 0;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final boolean hasDataAuthority(AuthorityEntry auth) {
         if (mDataAuthorities == null) {
@@ -1519,7 +1523,7 @@ public class IntentFilter implements Parcelable {
         addDataPath(new PatternMatcher(path.intern(), type));
     }
 
-    /** @hide */
+    @Hide
     public final void addDataPath(PatternMatcher path) {
         if (mDataPaths == null) mDataPaths = new ArrayList<PatternMatcher>();
         mDataPaths.add(path);
@@ -1576,7 +1580,7 @@ public class IntentFilter implements Parcelable {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final boolean hasDataPath(PatternMatcher path) {
         if (mDataPaths == null) {
@@ -1675,8 +1679,8 @@ public class IntentFilter implements Parcelable {
      * authority.
      *
      * @param wildcardSupported if true, will allow parameters to use wildcards
-     * @hide
      */
+    @Hide
     public final int matchDataAuthority(Uri data, boolean wildcardSupported) {
         if (data == null || mDataAuthorities == null) {
             return NO_MATCH_DATA;
@@ -1935,9 +1939,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return If all extras match (success), null; else the name of the
      *         first extra that didn't match.
-     *
-     * @hide
      */
+    @Hide
     private String matchExtras(@Nullable Bundle extras) {
         if (mExtras == null) {
             return null;
@@ -1967,9 +1970,8 @@ public class IntentFilter implements Parcelable {
      *
      * @param name the name of the extra to match against.
      * @param value the value of the extra to match against.
-     *
-     * @hide
      */
+    @Hide
     public final void addExtra(@NonNull String name, int value) {
         Objects.requireNonNull(name);
         if (mExtras == null) {
@@ -1983,8 +1985,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return the value that was previously set using {@link #addExtra(String, int)} or
      *         {@code 0} if no value has been set.
-     * @hide
      */
+    @Hide
     public final int getIntExtra(@NonNull String name) {
         Objects.requireNonNull(name);
         return mExtras == null ? 0 : mExtras.getInt(name);
@@ -2000,9 +2002,8 @@ public class IntentFilter implements Parcelable {
      *
      * @param name the name of the extra to match against.
      * @param value the value of the extra to match against.
-     *
-     * @hide
      */
+    @Hide
     public final void addExtra(@NonNull String name, @NonNull int[] value) {
         Objects.requireNonNull(name);
         Objects.requireNonNull(value);
@@ -2017,8 +2018,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return the value that was previously set using {@link #addExtra(String, int[])} or
      *         an empty int array if no value has been set.
-     * @hide
      */
+    @Hide
     @NonNull
     public final int[] getIntArrayExtra(@NonNull String name) {
         Objects.requireNonNull(name);
@@ -2035,9 +2036,8 @@ public class IntentFilter implements Parcelable {
      *
      * @param name the name of the extra to match against.
      * @param value the value of the extra to match against.
-     *
-     * @hide
      */
+    @Hide
     public final void addExtra(@NonNull String name, long value) {
         Objects.requireNonNull(name);
         if (mExtras == null) {
@@ -2051,8 +2051,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return the value that was previously set using {@link #addExtra(String, long)} or
      *         {@code 0L} if no value has been set.
-     * @hide
      */
+    @Hide
     public final long getLongExtra(@NonNull String name) {
         Objects.requireNonNull(name);
         return mExtras == null ? 0L : mExtras.getLong(name);
@@ -2068,9 +2068,8 @@ public class IntentFilter implements Parcelable {
      *
      * @param name the name of the extra to match against.
      * @param value the value of the extra to match against.
-     *
-     * @hide
      */
+    @Hide
     public final void addExtra(@NonNull String name, @NonNull long[] value) {
         Objects.requireNonNull(name);
         Objects.requireNonNull(value);
@@ -2085,8 +2084,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return the value that was previously set using {@link #addExtra(String, long[])} or
      *         an empty long array if no value has been set.
-     * @hide
      */
+    @Hide
     @NonNull
     public final long[] getLongArrayExtra(@NonNull String name) {
         Objects.requireNonNull(name);
@@ -2103,9 +2102,8 @@ public class IntentFilter implements Parcelable {
      *
      * @param name the name of the extra to match against.
      * @param value the value of the extra to match against.
-     *
-     * @hide
      */
+    @Hide
     public final void addExtra(@NonNull String name, double value) {
         Objects.requireNonNull(name);
         if (mExtras == null) {
@@ -2119,8 +2117,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return the value that was previously set using {@link #addExtra(String, double)} or
      *         {@code 0.0} if no value has been set.
-     * @hide
      */
+    @Hide
     @NonNull
     public final double getDoubleExtra(@NonNull String name) {
         Objects.requireNonNull(name);
@@ -2137,9 +2135,8 @@ public class IntentFilter implements Parcelable {
      *
      * @param name the name of the extra to match against.
      * @param value the value of the extra to match against.
-     *
-     * @hide
      */
+    @Hide
     public final void addExtra(@NonNull String name, @NonNull double[] value) {
         Objects.requireNonNull(name);
         Objects.requireNonNull(value);
@@ -2154,8 +2151,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return the value that was previously set using {@link #addExtra(String, double[])} or
      *         an empty double array if no value has been set.
-     * @hide
      */
+    @Hide
     @NonNull
     public final double[] getDoubleArrayExtra(@NonNull String name) {
         Objects.requireNonNull(name);
@@ -2172,9 +2169,8 @@ public class IntentFilter implements Parcelable {
      *
      * @param name the name of the extra to match against.
      * @param value the value of the extra to match against.
-     *
-     * @hide
      */
+    @Hide
     public final void addExtra(@NonNull String name, @NonNull String value) {
         Objects.requireNonNull(name);
         Objects.requireNonNull(value);
@@ -2189,8 +2185,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return the value that was previously set using {@link #addExtra(String, String)} or a
      *         {@code null} if no value has been set.
-     * @hide
      */
+    @Hide
     @Nullable
     public final String getStringExtra(@NonNull String name) {
         Objects.requireNonNull(name);
@@ -2207,9 +2203,8 @@ public class IntentFilter implements Parcelable {
      *
      * @param name the name of the extra to match against.
      * @param value the value of the extra to match against.
-     *
-     * @hide
      */
+    @Hide
     public final void addExtra(@NonNull String name, @NonNull String[] value) {
         Objects.requireNonNull(name);
         Objects.requireNonNull(value);
@@ -2224,8 +2219,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return the value that was previously set using {@link #addExtra(String, String[])} or
      *         an empty string array if no value has been set.
-     * @hide
      */
+    @Hide
     @NonNull
     public final String[] getStringArrayExtra(@NonNull String name) {
         Objects.requireNonNull(name);
@@ -2242,9 +2237,8 @@ public class IntentFilter implements Parcelable {
      *
      * @param name the name of the extra to match against.
      * @param value the value of the extra to match against.
-     *
-     * @hide
      */
+    @Hide
     public final void addExtra(@NonNull String name, boolean value) {
         Objects.requireNonNull(name);
         if (mExtras == null) {
@@ -2258,8 +2252,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return the value that was previously set using {@link #addExtra(String, boolean)} or
      *         {@code false} if no value has been set.
-     * @hide
      */
+    @Hide
     public final boolean getBooleanExtra(@NonNull String name) {
         Objects.requireNonNull(name);
         return mExtras == null ? false : mExtras.getBoolean(name);
@@ -2275,9 +2269,8 @@ public class IntentFilter implements Parcelable {
      *
      * @param name the name of the extra to match against.
      * @param value the value of the extra to match against.
-     *
-     * @hide
      */
+    @Hide
     public final void addExtra(@NonNull String name, @NonNull boolean[] value) {
         Objects.requireNonNull(name);
         Objects.requireNonNull(value);
@@ -2292,8 +2285,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return the value that was previously set using {@link #addExtra(String, boolean[])} or
      *         an empty boolean array if no value has been set.
-     * @hide
      */
+    @Hide
     @NonNull
     public final boolean[] getBooleanArrayExtra(@NonNull String name) {
         Objects.requireNonNull(name);
@@ -2305,8 +2298,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return {@code true} if an extra with {@code name} is included in the filter.
      *         Otherwise {@code false}.
-     * @hide
      */
+    @Hide
     public final boolean hasExtra(@NonNull String name) {
         Objects.requireNonNull(name);
         return mExtras == null ? false : mExtras.containsKey(name);
@@ -2319,8 +2312,8 @@ public class IntentFilter implements Parcelable {
      * <p> Subsequent calls to this method  will override any previously set extras.
      *
      * @param extras The intent extras to match against.
-     * @hide
      */
+    @Hide
     public final void setExtras(@NonNull PersistableBundle extras) {
         mExtras = extras;
     }
@@ -2330,8 +2323,8 @@ public class IntentFilter implements Parcelable {
      *
      * @return the extras that were previously set using {@link #setExtras(PersistableBundle)} or
      *         an empty {@link PersistableBundle} object if no extras were set.
-     * @hide
      */
+    @Hide
     public final @NonNull PersistableBundle getExtras() {
         return mExtras == null ? new PersistableBundle() : mExtras;
     }
@@ -2434,8 +2427,8 @@ public class IntentFilter implements Parcelable {
      * @param ignoreActions a collection of actions that, if not null should be ignored and not used
      *                      if provided as the matching action or the set of actions defined by this
      *                      filter
-     * @hide
      */
+    @Hide
     public final int match(String action, String type, String scheme,
             Uri data, Set<String> categories, String logTag, boolean supportWildcards,
             @Nullable Collection<String> ignoreActions) {
@@ -2446,9 +2439,8 @@ public class IntentFilter implements Parcelable {
     /**
      * Variant of {@link #match(String, String, String, Uri, Set, String, boolean, Collection)}
      * that supports matching the extra values in the intent.
-     *
-     * @hide
      */
+    @Hide
     public final int match(String action, String type, String scheme,
             Uri data, Set<String> categories, String logTag, boolean supportWildcards,
             @Nullable Collection<String> ignoreActions, @Nullable Bundle extras) {
@@ -2607,6 +2599,43 @@ public class IntentFilter implements Parcelable {
         }
     }
 
+    @Hide
+    public void printIntentFilterMatchDetails(PrintWriter pw, Intent intent) {
+        pw.println("\n  Intent Filter Match (AndroidManifest.xml)");
+        if (hasDataScheme(intent.getScheme())) {
+            pw.println("    Scheme: '" + intent.getScheme() + "' matched android:scheme=\""
+                    + intent.getScheme() + "\"");
+        }
+
+        if (intent.getData().getHost() != null) {
+            Iterator<AuthorityEntry> it = authoritiesIterator();
+            if (it != null) {
+                while (it.hasNext()) {
+                    AuthorityEntry ae = it.next();
+                    if (ae.match(intent.getData()) >= 0) {
+                        pw.println("    Host: '" + intent.getData().getHost()
+                                + "' matched android:host=\"" + ae.getHost() + "\"");
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (intent.getData().getPath() != null) {
+            Iterator<PatternMatcher> it = pathsIterator();
+            if (it != null) {
+                while (it.hasNext()) {
+                    PatternMatcher pm = it.next();
+                    if (pm.match(intent.getData().getPath())) {
+                        pw.println("    Path: '" + intent.getData().getPath() + "' matched "
+                                + pm.toPrettyString());
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
     /**
      * Write data types (both static and dynamic) to XML.
      * In implementation we rely on two facts:
@@ -2743,7 +2772,7 @@ public class IntentFilter implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         long token = proto.start(fieldId);
         if (mActions.size() > 0) {
@@ -3034,9 +3063,8 @@ public class IntentFilter implements Parcelable {
     /**
      * For debugging -- perform a check on the filter, return true if it passed
      * or false if it failed.
-     *
-     * {@hide}
      */
+    @Hide
     public boolean debugCheck() {
         return true;
 
@@ -3060,8 +3088,8 @@ public class IntentFilter implements Parcelable {
     /**
      * Perform a check on data paths and scheme specific parts of the intent filter.
      * Return true if it passed.
-     * @hide
      */
+    @Hide
     public boolean checkDataPathAndSchemeSpecificParts() {
         final int numDataPath = mDataPaths == null
                 ? 0 : mDataPaths.size();
@@ -3080,7 +3108,7 @@ public class IntentFilter implements Parcelable {
         return true;
     }
 
-    /** @hide */
+    @Hide
     public IntentFilter(Parcel source) {
         List<String> actions = new ArrayList<>();
         source.readStringList(actions);
@@ -3191,9 +3219,7 @@ public class IntentFilter implements Parcelable {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ArrayList<String> getHostsList() {
         ArrayList<String> result = new ArrayList<>();
         Iterator<IntentFilter.AuthorityEntry> it = authoritiesIterator();
@@ -3206,17 +3232,13 @@ public class IntentFilter implements Parcelable {
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public String[] getHosts() {
         ArrayList<String> list = getHostsList();
         return list.toArray(new String[list.size()]);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean filterEquals(IntentFilter f1, IntentFilter f2) {
         int s1 = f1.countActions();
         int s2 = f2.countActions();

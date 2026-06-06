@@ -25,7 +25,6 @@ import android.os.IBinder
 import android.view.SurfaceControl.Transaction
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.animation.PathInterpolator
-import android.window.DesktopExperienceFlags
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
@@ -66,11 +65,9 @@ class DesktopImeHandler(
     }
 
     private fun onInit() {
-        if (DesktopExperienceFlags.ENABLE_DESKTOP_IME_BUGFIX.isTrue()) {
-            displayImeController.addPositionProcessor(this)
-            desktopModeWindowDecorViewModel.ifPresent { it ->
-                it.registerCaptionTouchStatusListener(this)
-            }
+        displayImeController.addPositionProcessor(this)
+        desktopModeWindowDecorViewModel.ifPresent { it ->
+            it.registerCaptionTouchStatusListener(this)
         }
     }
 
@@ -176,11 +173,7 @@ class DesktopImeHandler(
     }
 
     private fun getFocusedTask(displayId: Int): ActivityManager.RunningTaskInfo? =
-        if (DesktopExperienceFlags.ENABLE_DISPLAY_FOCUS_IN_SHELL_TRANSITIONS.isTrue()) {
-            shellTaskOrganizer.getRunningTaskInfo(focusTransitionObserver.globallyFocusedTaskId)
-        } else {
-            shellTaskOrganizer.getRunningTasks(displayId).find { taskInfo -> taskInfo.isFocused }
-        }
+        shellTaskOrganizer.getRunningTaskInfo(focusTransitionObserver.globallyFocusedTaskId)
 
     /**
      * If a transition related to a target that we have previously moved up, remove it from the
@@ -277,7 +270,10 @@ class DesktopImeHandler(
         request: TransitionRequestInfo,
     ): WindowContainerTransaction? = null
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logD(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 

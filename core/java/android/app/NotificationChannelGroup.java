@@ -15,6 +15,7 @@
  */
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -45,8 +46,8 @@ public final class NotificationChannelGroup implements Parcelable {
     /**
      * The maximum length for text fields in a NotificationChannelGroup. Fields will be truncated at
      * this limit.
-     * @hide
      */
+    @Hide
     public static final int MAX_TEXT_LENGTH = 1000;
 
     private static final String TAG_GROUP = "channelGroup";
@@ -56,9 +57,7 @@ public final class NotificationChannelGroup implements Parcelable {
     private static final String ATT_BLOCKED = "blocked";
     private static final String ATT_USER_LOCKED = "locked";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int USER_LOCKED_BLOCKED_STATE = 0x00000001;
 
     /**
@@ -88,9 +87,7 @@ public final class NotificationChannelGroup implements Parcelable {
         this.mName = name != null ? getTrimmedString(name.toString()) : null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected NotificationChannelGroup(Parcel in) {
         if (in.readByte() != 0) {
             mId = getTrimmedString(in.readString());
@@ -202,24 +199,17 @@ public final class NotificationChannelGroup implements Parcelable {
         mDescription = getTrimmedString(description);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setBlocked(boolean blocked) {
         mBlocked = blocked;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void addChannel(NotificationChannel channel) {
         mChannels.add(channel);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setChannels(List<NotificationChannel> channels) {
         mChannels.clear();
         if (channels != null) {
@@ -227,41 +217,29 @@ public final class NotificationChannelGroup implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void lockFields(int field) {
         mUserLockedFields |= field;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void unlockFields(int field) {
         mUserLockedFields &= ~field;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public int getUserLockedFields() {
         return mUserLockedFields;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void populateFromXml(TypedXmlPullParser parser) {
         // Name, id, and importance are set in the constructor.
         setDescription(parser.getAttributeValue(null, ATT_DESC));
         setBlocked(parser.getAttributeBoolean(null, ATT_BLOCKED, false));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void writeXml(TypedXmlSerializer out) throws IOException {
         out.startTag(null, TAG_GROUP);
 
@@ -278,9 +256,6 @@ public final class NotificationChannelGroup implements Parcelable {
         out.endTag(null, TAG_GROUP);
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public JSONObject toJson() throws JSONException {
         JSONObject record = new JSONObject();
@@ -353,7 +328,7 @@ public final class NotificationChannelGroup implements Parcelable {
                 + '}';
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
 

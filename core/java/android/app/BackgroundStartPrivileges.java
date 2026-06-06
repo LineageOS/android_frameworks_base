@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.IBinder;
@@ -27,8 +28,8 @@ import java.util.Objects;
 
 /**
  * Privileges granted to a Process that allows it to execute starts from the background.
- * @hide
  */
+@Hide
 public final class BackgroundStartPrivileges {
     /** No privileges. */
     public static final BackgroundStartPrivileges NONE = new BackgroundStartPrivileges(

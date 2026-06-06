@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.text.TextUtils;
@@ -23,8 +24,8 @@ import android.text.TextUtils;
 /**
  * Represents the Ussd response, including
  * the message and the return code.
- * @hide
  */
+@Hide
 public final class UssdResponse implements Parcelable {
     private CharSequence mReturnMessage;
     private String mUssdRequest;

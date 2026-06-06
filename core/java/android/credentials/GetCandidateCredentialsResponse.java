@@ -33,8 +33,6 @@ import java.util.List;
 
 /**
  * A list of candidate credentials.
- *
- * @hide
  */
 @Hide
 public final class GetCandidateCredentialsResponse implements Parcelable {
@@ -47,9 +45,6 @@ public final class GetCandidateCredentialsResponse implements Parcelable {
     @NonNull
     private final Intent mIntent;
 
-    /**
-     * @hide
-     */
     @Hide
     public GetCandidateCredentialsResponse(
             @NonNull List<GetCredentialProviderData> candidateProviderDataList,
@@ -66,18 +61,16 @@ public final class GetCandidateCredentialsResponse implements Parcelable {
 
     /**
      * Returns candidate provider data list.
-     *
-     * @hide
      */
+    @Hide
     public List<GetCredentialProviderData> getCandidateProviderDataList() {
         return mCandidateProviderDataList;
     }
 
     /**
      * Returns the primary provider component name.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public ComponentName getPrimaryProviderComponentName() {
         return mPrimaryProviderComponentName;
@@ -85,9 +78,8 @@ public final class GetCandidateCredentialsResponse implements Parcelable {
 
     /**
      * Returns candidate provider data list.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public Intent getIntent() {
         return mIntent;

@@ -18,6 +18,7 @@ package android.widget;
 
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.MenuRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -144,6 +145,7 @@ public class Toolbar extends ViewGroup {
     private ImageView mLogoView;
 
     private Drawable mCollapseIcon;
+    private int mCollapseIconResId;
     private CharSequence mCollapseDescription;
     private ImageButton mCollapseButtonView;
     View mExpandedActionView;
@@ -295,7 +297,7 @@ public class Toolbar extends ViewGroup {
         mContentInsetEndWithActions = a.getDimensionPixelOffset(
                 R.styleable.Toolbar_contentInsetEndWithActions, RtlSpacingHelper.UNDEFINED);
 
-        mCollapseIcon = a.getDrawable(R.styleable.Toolbar_collapseIcon);
+        mCollapseIconResId = a.getResourceId(R.styleable.Toolbar_collapseIcon, 0);
         mCollapseDescription = a.getText(R.styleable.Toolbar_collapseContentDescription);
 
         final CharSequence title = a.getText(R.styleable.Toolbar_title);
@@ -524,7 +526,7 @@ public class Toolbar extends ViewGroup {
         setLogo(getContext().getDrawable(resId));
     }
 
-    /** @hide */
+    @Hide
     public boolean canShowOverflowMenu() {
         return getVisibility() == VISIBLE && mMenuView != null && mMenuView.isOverflowReserved();
     }
@@ -539,7 +541,7 @@ public class Toolbar extends ViewGroup {
         return mMenuView != null && mMenuView.isOverflowMenuShowing();
     }
 
-    /** @hide */
+    @Hide
     public boolean isOverflowMenuShowPending() {
         return mMenuView != null && mMenuView.isOverflowMenuShowPending();
     }
@@ -562,7 +564,7 @@ public class Toolbar extends ViewGroup {
         return mMenuView != null && mMenuView.hideOverflowMenu();
     }
 
-    /** @hide */
+    @Hide
     public void setMenu(MenuBuilder menu, ActionMenuPresenter outerPresenter) {
         if (menu == null && mMenuView == null) {
             return;
@@ -607,7 +609,7 @@ public class Toolbar extends ViewGroup {
         }
     }
 
-    /** @hide */
+    @Hide
     public boolean isTitleTruncated() {
         if (mTitleTextView == null) {
             return false;
@@ -1020,9 +1022,6 @@ public class Toolbar extends ViewGroup {
         mNavButtonView.setOnClickListener(listener);
     }
 
-    /**
-     * @hide
-     */
     @Nullable
     @TestApi
     public View getNavigationView() {
@@ -1087,7 +1086,8 @@ public class Toolbar extends ViewGroup {
     @InspectableProperty
     @Nullable
     public Drawable getCollapseIcon() {
-        return mCollapseButtonView != null ? mCollapseButtonView.getDrawable() : null;
+        return mCollapseButtonView != null
+                ? mCollapseButtonView.getDrawable() : getDefaultCollapseIcon();
     }
 
     /**
@@ -1116,10 +1116,10 @@ public class Toolbar extends ViewGroup {
      */
     public void setCollapseIcon(@Nullable Drawable icon) {
         if (icon != null) {
-            ensureCollapseButtonView();
+            ensureCollapseButtonView(icon);
             mCollapseButtonView.setImageDrawable(icon);
         } else if (mCollapseButtonView != null) {
-            mCollapseButtonView.setImageDrawable(mCollapseIcon);
+            mCollapseButtonView.setImageDrawable(getDefaultCollapseIcon());
         }
     }
 
@@ -1500,10 +1500,21 @@ public class Toolbar extends ViewGroup {
         }
     }
 
+    private Drawable getDefaultCollapseIcon() {
+        if (mCollapseIcon == null && mCollapseIconResId != 0) {
+            mCollapseIcon = getContext().getDrawable(mCollapseIconResId);
+        }
+        return mCollapseIcon;
+    }
+
     private void ensureCollapseButtonView() {
+        ensureCollapseButtonView(getDefaultCollapseIcon());
+    }
+
+    private void ensureCollapseButtonView(Drawable icon) {
         if (mCollapseButtonView == null) {
             mCollapseButtonView = new ImageButton(getContext(), null, 0, mNavButtonStyle);
-            mCollapseButtonView.setImageDrawable(mCollapseIcon);
+            mCollapseButtonView.setImageDrawable(icon);
             mCollapseButtonView.setContentDescription(mCollapseDescription);
             final LayoutParams lp = generateDefaultLayoutParams();
             lp.gravity = Gravity.START | (mButtonGravity & Gravity.VERTICAL_GRAVITY_MASK);
@@ -1606,9 +1617,7 @@ public class Toolbar extends ViewGroup {
         return true;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     protected void onSetLayoutParams(View child, ViewGroup.LayoutParams lp) {
         /*
@@ -2219,7 +2228,7 @@ public class Toolbar extends ViewGroup {
         return ((LayoutParams) child.getLayoutParams()).mViewType == LayoutParams.CUSTOM;
     }
 
-    /** @hide */
+    @Hide
     public DecorToolbar getWrapper() {
         if (mWrapper == null) {
             mWrapper = new ToolbarWidgetWrapper(this, true);
@@ -2256,8 +2265,8 @@ public class Toolbar extends ViewGroup {
     /**
      * Force the toolbar to collapse to zero-height during measurement if
      * it could be considered "empty" (no visible elements with nonzero measured size)
-     * @hide
      */
+    @Hide
     public void setCollapsible(boolean collapsible) {
         mCollapsible = collapsible;
         requestLayout();
@@ -2265,8 +2274,8 @@ public class Toolbar extends ViewGroup {
 
     /**
      * Must be called before the menu is accessed
-     * @hide
      */
+    @Hide
     public void setMenuCallbacks(MenuPresenter.Callback pcb, MenuBuilder.Callback mcb) {
         mActionMenuPresenterCallback = pcb;
         mMenuBuilderCallback = mcb;

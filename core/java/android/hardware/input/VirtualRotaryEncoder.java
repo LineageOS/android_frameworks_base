@@ -17,28 +17,51 @@
 package android.hardware.input;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
-import android.companion.virtualdevice.flags.Flags;
 import android.os.RemoteException;
 import android.util.Log;
+import android.view.InputDevice;
+
+import java.io.Closeable;
 
 /**
  * A virtual rotary encoder representing a scroll input mechanism on a remote device.
  *
  * <p>This registers an {@link android.view.InputDevice} that is interpreted like a
  * physically-connected device and dispatches received events to it.</p>
- *
- * @hide
  */
-@FlaggedApi(Flags.FLAG_VIRTUAL_ROTARY)
 @SystemApi
-public class VirtualRotaryEncoder extends VirtualInputDevice {
+public class VirtualRotaryEncoder implements Closeable {
 
-    /** @hide */
+    private static final String TAG = "VirtualRotaryEncoder";
+
+    private final IVirtualRotaryEncoder mVirtualRotaryEncoder;
+
+    private final VirtualRotaryEncoderConfig mConfig;
+
+    @Hide
     public VirtualRotaryEncoder(VirtualRotaryEncoderConfig config,
-            IVirtualInputDevice virtualInputDevice) {
-        super(config, virtualInputDevice);
+            IVirtualRotaryEncoder virtualRotaryEncoder) {
+        mConfig = config;
+        mVirtualRotaryEncoder = virtualRotaryEncoder;
+    }
+
+    /**
+     * Returns the ID of the underlying input device.
+     *
+     * @return The input device id of this device.
+     * @see InputDevice#getId()
+     */
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CREATE_VIRTUAL_KEYBOARD_API)
+    @SystemApi
+    public int getInputDeviceId() {
+        try {
+            return mVirtualRotaryEncoder.getInputDeviceId();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     /**
@@ -48,12 +71,27 @@ public class VirtualRotaryEncoder extends VirtualInputDevice {
      */
     public void sendScrollEvent(@NonNull VirtualRotaryEncoderScrollEvent event) {
         try {
-            if (!mVirtualInputDevice.sendRotaryEncoderScrollEvent(event)) {
+            if (!mVirtualRotaryEncoder.sendRotaryEncoderScrollEvent(event)) {
                 Log.w(TAG, "Failed to send scroll event from virtual rotary "
                         + mConfig.getInputDeviceName());
             }
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    @Override
+    public void close() {
+        Log.d(TAG, "Closing virtual rotary encoder " + mConfig.getInputDeviceName());
+        try {
+            mVirtualRotaryEncoder.close();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    @Override
+    public String toString() {
+        return mConfig.toString();
     }
 }

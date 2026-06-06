@@ -16,6 +16,7 @@
 
 package android.service.ambientcontext;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.ambientcontext.AmbientContextManager;
@@ -28,16 +29,14 @@ import java.util.Objects;
 
 /**
  * Represents a status for the {@code AmbientContextDetectionService}.
- *
- * @hide
  */
 @SystemApi
 public final class AmbientContextDetectionServiceStatus implements Parcelable {
+
     /**
      * The bundle key for this class of object, used in {@code RemoteCallback#sendResult}.
-     *
-     * @hide
      */
+    @Hide
     public static final String STATUS_RESPONSE_BUNDLE_KEY =
             "android.app.ambientcontext.AmbientContextServiceStatusBundleKey";
 
@@ -85,7 +84,7 @@ public final class AmbientContextDetectionServiceStatus implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     AmbientContextDetectionServiceStatus(@NonNull android.os.Parcel in) {
         byte flg = in.readByte();

@@ -17,6 +17,7 @@
 package android.app.ondeviceintelligence;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -29,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Callback functions used for feature downloading via the
  * {@link OnDeviceIntelligenceManager#requestFeatureDownload}.
- *
- * @hide
  */
 @SystemApi
 public interface DownloadCallback {
@@ -61,7 +60,7 @@ public interface DownloadCallback {
      */
     int DOWNLOAD_FAILURE_STATUS_UNAVAILABLE = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             DOWNLOAD_FAILURE_STATUS_UNKNOWN,
             DOWNLOAD_FAILURE_STATUS_NOT_ENOUGH_DISK_SPACE,

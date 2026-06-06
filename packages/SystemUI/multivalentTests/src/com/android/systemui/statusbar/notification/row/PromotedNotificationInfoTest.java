@@ -18,11 +18,13 @@ package com.android.systemui.statusbar.notification.row;
 
 import static android.app.Notification.EXTRA_BUILDER_APPLICATION_INFO;
 import static android.app.NotificationManager.IMPORTANCE_LOW;
+import static android.os.Process.SYSTEM_UID;
+
+import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import android.app.INotificationManager;
 import android.app.Notification;
@@ -30,7 +32,6 @@ import android.app.NotificationChannel;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.UserHandle;
-import android.platform.test.annotations.EnableFlags;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.telecom.TelecomManager;
@@ -45,8 +46,9 @@ import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.testing.UiEventLoggerFake;
 import com.android.systemui.Dependency;
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.notifications.content.icon.AppIconProvider;
+import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider;
 import com.android.systemui.res.R;
-import com.android.systemui.statusbar.notification.AssistantFeedbackController;
 import com.android.systemui.statusbar.notification.NotificationActivityStarter;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.collection.EntryAdapterFactoryImpl;
@@ -58,10 +60,7 @@ import com.android.systemui.statusbar.notification.collection.provider.HighPrior
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
 import com.android.systemui.statusbar.notification.people.PeopleNotificationIdentifier;
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.PackageDemotionInteractor;
-import com.android.systemui.statusbar.notification.row.icon.AppIconProvider;
-import com.android.systemui.statusbar.notification.row.icon.NotificationIconStyleProvider;
 
-import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -106,21 +105,18 @@ public class PromotedNotificationInfoTest extends SysuiTestCase {
     @Mock
     private PackageDemotionInteractor mPackageDemotionInteractor;
     @Mock
-    private AssistantFeedbackController mAssistantFeedbackController;
-    @Mock
     private TelecomManager mTelecomManager;
 
-    @Before
-    public void setUp() throws Exception {
+    private void setUpEntry(int uid) {
         final ApplicationInfo applicationInfo = new ApplicationInfo();
-        applicationInfo.uid = TEST_UID;  // non-zero
+        applicationInfo.uid = uid;
 
         mNotificationChannel = new NotificationChannel(
                 TEST_CHANNEL, TEST_CHANNEL_NAME, IMPORTANCE_LOW);
         Notification notification = new Notification();
         notification.extras.putParcelable(EXTRA_BUILDER_APPLICATION_INFO, applicationInfo);
-        mSbn = new StatusBarNotification(TEST_PACKAGE_NAME, TEST_PACKAGE_NAME, 0, null, TEST_UID, 0,
-                notification, UserHandle.getUserHandleForUid(TEST_UID), null, 0);
+        mSbn = new StatusBarNotification(TEST_PACKAGE_NAME, TEST_PACKAGE_NAME, 0, null, uid, 0,
+                notification, UserHandle.getUserHandleForUid(uid), null, 0);
         mEntry = new NotificationEntryBuilder().setSbn(mSbn).updateRanking(rankingBuilder -> {
             rankingBuilder.setChannel(mNotificationChannel);
         }).build();
@@ -135,7 +131,6 @@ public class PromotedNotificationInfoTest extends SysuiTestCase {
                 mock(NotifPipeline.class)
         ).create(mEntry);
         mRanking = mEntry.getRanking();
-        when(mAssistantFeedbackController.isFeedbackEnabled()).thenReturn(false);
 
         mTestableLooper = TestableLooper.get(this);
 
@@ -154,9 +149,8 @@ public class PromotedNotificationInfoTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NOTIFICATION_CLASSIFICATION_UI)
     public void testBindNotification_setsOnClickListenerForFeedback() throws Exception {
-
+        setUpEntry(TEST_UID);
         // Bind the notification to the Info object
         mInfo.bindNotification(
                 mMockPackageManager,
@@ -169,7 +163,6 @@ public class PromotedNotificationInfoTest extends SysuiTestCase {
                 TEST_PACKAGE_NAME,
                 mRanking,
                 mSbn,
-                mEntry,
                 mEntryAdapter,
                 null,
                 null,
@@ -179,15 +172,48 @@ public class PromotedNotificationInfoTest extends SysuiTestCase {
                 false,
                 true,
                 true,
-                mAssistantFeedbackController,
                 mMetricsLogger,
                 null);
+
+        View promotedInfoGroup = mInfo.findViewById(R.id.live_notifications_group);
+        assertThat(promotedInfoGroup.getVisibility()).isEqualTo(View.VISIBLE);
+
         // Click demote button
         final View demoteButton = mInfo.findViewById(R.id.promoted_demote);
         demoteButton.performClick();
         // verify that notiManager tried to demote
         verify(mMockINotificationManager, atLeastOnce()).setCanBePromoted(TEST_PACKAGE_NAME,
                 mSbn.getUid(), false, true);
+    }
 
+    @Test
+    public void testBindNotification_systemUidPackage_cannotDemote() throws Exception {
+        setUpEntry(SYSTEM_UID);
+        // Bind the notification to the Info object
+        mInfo.bindNotification(
+                mMockPackageManager,
+                mMockINotificationManager,
+                mMockAppIconProvider,
+                mMockIconStyleProvider,
+                mOnUserInteractionCallback,
+                mChannelEditorDialogController,
+                mPackageDemotionInteractor,
+                TEST_PACKAGE_NAME,
+                mRanking,
+                mSbn,
+                mEntryAdapter,
+                null,
+                null,
+                null,
+                mUiEventLogger,
+                true,
+                false,
+                true,
+                true,
+                mMetricsLogger,
+                null);
+
+        View promotedInfoGroup = mInfo.findViewById(R.id.live_notifications_group);
+        assertThat(promotedInfoGroup.getVisibility()).isEqualTo(View.GONE);
     }
 }

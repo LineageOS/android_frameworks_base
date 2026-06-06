@@ -18,6 +18,7 @@ package android.service.wearable;
 
 import android.annotation.BinderThread;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -83,8 +84,6 @@ import java.util.function.Consumer;
  *
  * <p>The use of "Wearable" here is not the same as the Android Wear platform and should be treated
  * separately.
- *
- * @hide
  */
 @SystemApi
 public abstract class WearableSensingService extends Service {
@@ -92,17 +91,15 @@ public abstract class WearableSensingService extends Service {
 
     /**
      * The bundle key for this class of object, used in {@code RemoteCallback#sendResult}.
-     *
-     * @hide
      */
+    @Hide
     public static final String STATUS_RESPONSE_BUNDLE_KEY =
             "android.app.wearable.WearableSensingStatusBundleKey";
 
     /**
      * The bundle key for hotword audio stream, used in {@code RemoteCallback#sendResult}.
-     *
-     * @hide
      */
+    @Hide
     public static final String HOTWORD_AUDIO_STREAM_BUNDLE_KEY =
             "android.app.wearable.HotwordAudioStreamBundleKey";
 

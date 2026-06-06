@@ -17,6 +17,7 @@
 package android.telephony.ims;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Binder;
@@ -29,15 +30,13 @@ import java.util.concurrent.Executor;
 
 /**
  * This callback is used to notify listeners of SIP Dialog state changes.
- * @hide
  */
 @SystemApi
 public abstract class SipDialogStateCallback {
 
     private CallbackBinder mCallback;
-    /**
-    * @hide
-    */
+
+    @Hide
     public void attachExecutor(@NonNull @CallbackExecutor Executor executor) {
         if (executor == null) {
             throw new IllegalArgumentException("SipDialogStateCallback Executor must be non-null");
@@ -85,8 +84,8 @@ public abstract class SipDialogStateCallback {
 
     /**
      * The callback to notify the death of telephony process
-     * @hide
      */
+    @Hide
     public final void binderDied() {
         if (mCallback != null) {
             mCallback.getExecutor().execute(() -> onError());
@@ -95,8 +94,8 @@ public abstract class SipDialogStateCallback {
 
     /**
      * Return the callback binder
-     * @hide
      */
+    @Hide
     public CallbackBinder getCallbackBinder() {
         return mCallback;
     }

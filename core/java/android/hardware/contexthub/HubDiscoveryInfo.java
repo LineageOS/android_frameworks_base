@@ -17,6 +17,7 @@
 package android.hardware.contexthub;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -34,8 +35,6 @@ import android.hardware.location.ContextHubManager;
  *
  * <p>Application may use the values {@link #getHubServiceInfo()} to retrieve the {@link
  * HubServiceInfo} that describes the service that matches the query.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)
@@ -43,13 +42,13 @@ public class HubDiscoveryInfo {
     @NonNull private final HubEndpointInfo mEndpointInfo;
     @Nullable private final HubServiceInfo mServiceInfo;
 
-    /** @hide */
+    @Hide
     public HubDiscoveryInfo(@NonNull HubEndpointInfo endpointInfo) {
         mEndpointInfo = endpointInfo;
         mServiceInfo = null;
     }
 
-    /** @hide */
+    @Hide
     public HubDiscoveryInfo(
             @NonNull HubEndpointInfo endpointInfo, @NonNull HubServiceInfo serviceInfo) {
         mEndpointInfo = endpointInfo;

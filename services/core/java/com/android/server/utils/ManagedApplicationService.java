@@ -15,6 +15,7 @@
  */
 package com.android.server.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.PendingIntent;
@@ -37,9 +38,8 @@ import java.util.Date;
 
 /**
  * Manages the lifecycle of an application-provided service bound from system server.
- *
- * @hide
  */
+@Hide
 public class ManagedApplicationService {
     private final String TAG = getClass().getSimpleName();
 

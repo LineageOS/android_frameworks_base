@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.app.KeyguardManager;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -33,18 +34,15 @@ import java.lang.annotation.RetentionPolicy;
  *
  * NOTE: The error messages must be consistent between BiometricConstants, Biometric*Constants,
  *       and the frameworks/support/biometric/.../BiometricConstants files.
- *
- * @hide
  */
+@Hide
 public interface BiometricFingerprintConstants {
     //
     // Error messages from fingerprint hardware during initilization, enrollment, authentication or
     // removal. Must agree with the list in fingerprint.h
     //
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({FINGERPRINT_ERROR_HW_UNAVAILABLE,
             FINGERPRINT_ERROR_UNABLE_TO_PROCESS,
             FINGERPRINT_ERROR_TIMEOUT,
@@ -100,9 +98,8 @@ public interface BiometricFingerprintConstants {
     /**
      * The {@link FingerprintManager#remove} call failed. Typically this will happen when the
      * provided fingerprint id was incorrect.
-     *
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ERROR_UNABLE_TO_REMOVE = 6;
 
     /**
@@ -148,18 +145,16 @@ public interface BiometricFingerprintConstants {
     /**
      * The user pressed the negative button. This is a placeholder that is currently only used
      * by the support library.
-     *
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ERROR_NEGATIVE_BUTTON = 13;
 
     /**
      * The device does not have pin, pattern, or password set up. See
      * {@link BiometricPrompt.Builder#setDeviceCredentialAllowed(boolean)} and
      * {@link KeyguardManager#isDeviceSecure()}
-     *
-     * @hide
      */
+    @Hide
     int BIOMETRIC_ERROR_NO_DEVICE_CREDENTIAL = 14;
 
     /**
@@ -167,37 +162,35 @@ public interface BiometricFingerprintConstants {
      * security update has addressed this issue. This error can be received if for example,
      * authentication was requested with {@link Authenticators#BIOMETRIC_STRONG}, but the
      * sensor's strength can currently only meet {@link Authenticators#BIOMETRIC_WEAK}.
-     * @hide
      */
+    @Hide
     int BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED = 15;
 
     /**
      * Authentication cannot proceed because re-enrollment is required.
-     * @hide
      */
+    @Hide
     int BIOMETRIC_ERROR_RE_ENROLL = 16;
 
     /**
      * Unknown error received from the HAL.
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ERROR_UNKNOWN = 17;
 
     /**
      * Error indicating that the fingerprint sensor has bad calibration.
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ERROR_BAD_CALIBRATION = 18;
 
     /**
      * A power press stopped this biometric operation.
-     * @hide
      */
+    @Hide
     int BIOMETRIC_ERROR_POWER_PRESSED = 19;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     int FINGERPRINT_ERROR_VENDOR_BASE = 1000;
 
@@ -205,9 +198,7 @@ public interface BiometricFingerprintConstants {
     // Image acquisition messages. Must agree with those in fingerprint.h
     //
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({FINGERPRINT_ACQUIRED_GOOD,
             FINGERPRINT_ACQUIRED_PARTIAL,
             FINGERPRINT_ACQUIRED_INSUFFICIENT,
@@ -268,9 +259,8 @@ public interface BiometricFingerprintConstants {
     /**
      * Hardware vendors may extend this list if there are conditions that do not fall under one of
      * the above categories. Vendors are responsible for providing error strings for these errors.
-     *
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ACQUIRED_VENDOR = 6;
 
     /**
@@ -279,54 +269,51 @@ public interface BiometricFingerprintConstants {
      * authentication is restarted.
      * The framework will measure latency based on the time between the last START message and the
      * onAuthenticated callback.
-     *
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ACQUIRED_START = 7;
 
     /**
      * Unknown acquired code received from the HAL.
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ACQUIRED_UNKNOWN = 8;
 
     /**
      * This message may be sent during enrollment if the same area of the finger has already
      * been captured during this enrollment session. In general, enrolling multiple areas of the
      * same finger can help against false rejections.
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ACQUIRED_IMMOBILE = 9;
 
     /**
      * For sensors that require illumination, such as optical under-display fingerprint sensors,
      * the image was too bright to be used for matching.
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ACQUIRED_TOO_BRIGHT = 10;
 
     /**
      * For sensors that have the power button co-located with their sensor, this event will
      * be sent during enrollment.
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ACQUIRED_POWER_PRESSED = 11;
 
     /**
      * This message is sent to encourage the user to re-enroll their fingerprints.
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ACQUIRED_RE_ENROLL_OPTIONAL = 12;
 
     /**
      * This message is sent to force the user to re-enroll their fingerprints.
-     * @hide
      */
+    @Hide
     int FINGERPRINT_ACQUIRED_RE_ENROLL_FORCED = 13;
 
-    /**
-     * @hide
-     */
+    @Hide
     int FINGERPRINT_ACQUIRED_VENDOR_BASE = 1000;
 
     /**

@@ -15,12 +15,14 @@
  */
 
 package android.provider;
+import android.annotation.Hide;
+
 
 /**
  * Columns for tables that are synced to a server.
  * @deprecated Do not use.
- * @hide
  */
+@Hide
 @Deprecated
 public interface SyncConstValue
 {

@@ -18,6 +18,7 @@ package android.content.res;
 
 import android.annotation.AnyRes;
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.StyleableRes;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -27,6 +28,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.StrictMode;
+import android.ravenwood.annotation.RavenwoodIgnore;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.AttributeSet;
 import android.util.DisplayMetrics;
@@ -330,8 +332,8 @@ public class TypedArray implements AutoCloseable {
      * @return String holding string data. Any styling information is removed.
      *         Returns {@code null} if the attribute is not defined.
      * @throws RuntimeException if the TypedArray has already been recycled.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public String getNonConfigurationString(@StyleableRes int index,
             @Config int allowedChangingConfigs) {
@@ -556,8 +558,8 @@ public class TypedArray implements AutoCloseable {
      *         been recycled.
      * @throws UnsupportedOperationException if the attribute is defined but is
      *         not an integer color, color state list or GradientColor.
-     * @hide
      */
+    @Hide
     @Nullable
     public ComplexColor getComplexColor(@StyleableRes int index) {
         if (mRecycled) {
@@ -964,8 +966,8 @@ public class TypedArray implements AutoCloseable {
      *
      * @return Theme attribute resource identifier, or defValue if not defined.
      * @throws RuntimeException if the TypedArray has already been recycled.
-     * @hide
      */
+    @Hide
     public int getThemeAttributeId(@StyleableRes int index, int defValue) {
         if (mRecycled) {
             throw new RuntimeException("Cannot make calls to a recycled instance!");
@@ -999,8 +1001,8 @@ public class TypedArray implements AutoCloseable {
 
     /**
      * Version of {@link #getDrawable(int)} that accepts an override density.
-     * @hide
      */
+    @Hide
     @Nullable
     public Drawable getDrawableForDensity(@StyleableRes int index, int density) {
         if (mRecycled) {
@@ -1266,6 +1268,13 @@ public class TypedArray implements AutoCloseable {
         mTheme = null;
         mAssets = null;
 
+        releaseToPool();
+    }
+
+    @RavenwoodIgnore(
+            bug = 447612418,
+            comment = "Better fix in b/447612418#comment2, but it might not be safe")
+    private void releaseToPool() {
         mResources.mTypedArrayPool.release(this);
     }
 
@@ -1290,17 +1299,15 @@ public class TypedArray implements AutoCloseable {
      *         attributes, or null if there are no theme attributes in the typed
      *         array
      * @throws RuntimeException if the TypedArray has already been recycled.
-     * @hide
      */
+    @Hide
     @Nullable
     @UnsupportedAppUsage
     public int[] extractThemeAttrs() {
         return extractThemeAttrs(null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     @UnsupportedAppUsage
     public int[] extractThemeAttrs(@Nullable int[] scrap) {
@@ -1411,7 +1418,7 @@ public class TypedArray implements AutoCloseable {
         return value;
     }
 
-    /** @hide */
+    @Hide
     protected TypedArray(Resources resources) {
         mResources = resources;
         mMetrics = mResources.getDisplayMetrics();

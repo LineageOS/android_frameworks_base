@@ -15,7 +15,9 @@
  */
 package com.android.systemui.shared.system;
 
-import android.hardware.input.InputManagerGlobal;
+import android.content.Context;
+import android.hardware.input.InputManager;
+import android.os.IBinder;
 import android.os.Looper;
 import android.os.Trace;
 import android.util.Log;
@@ -30,19 +32,24 @@ import com.android.systemui.shared.system.InputChannelCompat.InputEventReceiver;
 
 /**
  * @see android.view.InputMonitor
+ * @deprecated Use SPY windows instead.
  */
+@Deprecated
 public class InputMonitorCompat {
     static final String TAG = "InputMonitorCompat";
     private final InputMonitor mInputMonitor;
+    private final IBinder mInputChannelToken;
     private final String mName;
+    private final InputManager mInputManager;
 
     /**
      * Monitor input on the specified display for gestures.
      */
-    public InputMonitorCompat(@NonNull String name, int displayId) {
+    public InputMonitorCompat(@NonNull String name, int displayId, Context context) {
         mName = name + "-disp" + displayId;
-        mInputMonitor = InputManagerGlobal.getInstance()
-                .monitorGestureInput(name, displayId);
+        mInputManager = context.getSystemService(InputManager.class);
+        mInputMonitor = mInputManager.monitorGestureInput(name, displayId);
+        mInputChannelToken = mInputMonitor.getInputChannel().getToken();
         Trace.instant(Trace.TRACE_TAG_INPUT, "InputMonitorCompat-" + mName + " created");
         Log.d(TAG, "Input monitor (" + mName + ") created");
 
@@ -52,7 +59,7 @@ public class InputMonitorCompat {
      * @see InputMonitor#pilferPointers()
      */
     public void pilferPointers() {
-        mInputMonitor.pilferPointers();
+        mInputManager.pilferPointers(mInputChannelToken);
     }
 
     /**
@@ -73,6 +80,8 @@ public class InputMonitorCompat {
 
     /**
      * @see InputMonitor#getInputChannel()
+     * This may only be called once because the returned InputEventReceiver will be the new
+     * owner of the input channel.
      */
     public InputEventReceiver getInputReceiver(Looper looper, Choreographer choreographer,
             InputEventListener listener) {

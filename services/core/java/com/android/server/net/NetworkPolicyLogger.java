@@ -44,6 +44,7 @@ import static android.os.Process.INVALID_UID;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessCapability;
+import android.app.ActivityManager.ProcessState;
 import android.net.NetworkPolicyManager;
 import android.os.UserHandle;
 import android.util.ArraySet;
@@ -52,7 +53,6 @@ import android.util.Slog;
 
 import com.android.internal.util.IndentingPrintWriter;
 import com.android.internal.util.RingBuffer;
-import com.android.server.am.ProcessList;
 import com.android.server.net.NetworkPolicyManagerService.UidBlockedState;
 
 import java.text.SimpleDateFormat;
@@ -114,12 +114,12 @@ public class NetworkPolicyLogger {
         }
     }
 
-    void uidStateChanged(int uid, int procState, long procStateSeq,
-            @ProcessCapability int capability) {
+    void uidStateChanged(int uid, @ProcessState int procState,
+            long procStateSeq, @ProcessCapability int capability) {
         synchronized (mLock) {
             if (LOGV || uid == mDebugUid) {
                 Slog.v(TAG, uid + " state changed to "
-                        + ProcessList.makeProcStateString(procState) + ",seq=" + procStateSeq
+                        + ActivityManager.procStateToString(procState) + ",seq=" + procStateSeq
                         + ",cap=" + ActivityManager.getCapabilitiesSummary(capability));
             }
             mUidStateChangeBuffer.uidStateChanged(uid, procState, procStateSeq, capability);
@@ -432,8 +432,8 @@ public class NetworkPolicyLogger {
             super(Data::new, Data[]::new, capacity);
         }
 
-        public void uidStateChanged(int uid, int procState, long procStateSeq,
-                @ProcessCapability int capability) {
+        public void uidStateChanged(int uid, @ProcessState int procState,
+                long procStateSeq, @ProcessCapability int capability) {
             final Data data = getNextSlot();
             if (data == null) return;
 
@@ -658,7 +658,7 @@ public class NetworkPolicyLogger {
                     return data.ifield1 + "-" + UidBlockedState.toString(
                             data.ifield2, data.ifield3, data.ifield4);
                 case EVENT_UID_STATE_CHANGED:
-                    return data.ifield1 + ":" + ProcessList.makeProcStateString(data.ifield2)
+                    return data.ifield1 + ":" + ActivityManager.procStateToString(data.ifield2)
                             + ":" + ActivityManager.getCapabilitiesSummary(data.ifield3)
                             + ":" + data.lfield1;
                 case EVENT_POLICIES_CHANGED:

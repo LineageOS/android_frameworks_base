@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.UserIdInt;
 import android.app.AppOpsManager.Mode;
 import android.os.UserHandle;
@@ -25,9 +26,8 @@ import java.util.List;
 /**
  * Exposes internal methods from {@link com.android.server.pm.CrossProfileAppsServiceImpl} to other
  * system server classes.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class CrossProfileAppsInternal {
     /**
      * Returns whether the package has the necessary permissions to communicate cross-profile.

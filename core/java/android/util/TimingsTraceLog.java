@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Build;
 import android.os.SystemClock;
@@ -31,9 +32,8 @@ import java.util.List;
  * Helper class for reporting boot and shutdown timing metrics.
  *
  * <p><b>NOTE:</b> This class is not thread-safe. Use a separate copy for other threads.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class TimingsTraceLog {
     // Debug boot time for every step if it's non-user build.

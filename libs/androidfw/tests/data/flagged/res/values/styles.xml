@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+  <style name="flagged_style">
+    <item name="com.android.basic:attr1">111</item>
+    <item name="com.android.basic:attr2"
+          android:featureFlag="android.content.res.test_flag_1">222</item>
+  </style>
+</resources>

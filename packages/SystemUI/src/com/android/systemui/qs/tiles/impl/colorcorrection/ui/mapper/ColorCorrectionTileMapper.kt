@@ -36,9 +36,10 @@ constructor(
 
     override fun map(config: QSTileConfig, data: ColorCorrectionTileModel): QSTileState =
         QSTileState.build(resources, theme, config.uiConfig) {
-            val subtitleArray = resources.getStringArray(R.array.tile_states_color_correction)
-            val iconRes = R.drawable.ic_qs_color_correction
-            icon = Icon.Loaded(resources.getDrawable(iconRes, theme), null, iconRes)
+            val iconResId = R.drawable.ic_qs_color_correction
+            if (iconResId != config.uiConfig.iconRes) {
+                icon = Icon.Loaded(resources.getDrawable(iconResId, theme), null, iconResId)
+            }
             if (data.isEnabled) {
                 activationState = QSTileState.ActivationState.ACTIVE
             } else {

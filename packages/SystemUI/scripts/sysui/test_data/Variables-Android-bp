@@ -1,0 +1,7 @@
+a = "foo"
+a += "bar"
+b = a
+rule {
+    p: b,
+    u: unresolved,
+}

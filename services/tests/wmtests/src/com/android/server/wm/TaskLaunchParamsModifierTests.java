@@ -35,6 +35,7 @@ import static com.android.server.wm.LaunchParamsController.LaunchParamsModifier.
 import static com.android.server.wm.LaunchParamsController.LaunchParamsModifier.RESULT_SKIP;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
@@ -46,12 +47,15 @@ import android.content.pm.ApplicationInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Build;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.view.Gravity;
 
 import androidx.test.filters.SmallTest;
 
 import com.android.server.wm.LaunchParamsController.LaunchParams;
+import com.android.window.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -203,6 +207,7 @@ public class TaskLaunchParamsModifierTests extends
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_PRIORITIZE_VISIBLE_TASK_DISPLAY_OVER_SOURCE)
     public void testUsesSourcesDisplayAreaIdPriorToTaskIfSet() {
         final TestDisplayContent freeformDisplay = createNewDisplayContent(
                 WINDOWING_MODE_FREEFORM);
@@ -220,6 +225,29 @@ public class TaskLaunchParamsModifierTests extends
                         .calculate());
 
         assertEquals(freeformDisplay.getDefaultTaskDisplayArea(),
+                mResult.mPreferredTaskDisplayArea);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PRIORITIZE_VISIBLE_TASK_DISPLAY_OVER_SOURCE)
+    public void testUsesVisibleTaskDisplayAreaIdOverSource() {
+        final TestDisplayContent freeformDisplay = createNewDisplayContent(
+                WINDOWING_MODE_FREEFORM);
+        final TestDisplayContent fullscreenDisplay = createNewDisplayContent(
+                WINDOWING_MODE_FULLSCREEN);
+
+        mCurrent.mPreferredTaskDisplayArea = freeformDisplay.getDefaultTaskDisplayArea();
+        ActivityRecord reusableActivity = createSourceActivity(fullscreenDisplay);
+        reusableActivity.setVisibleRequested(true);
+        ActivityRecord source = createSourceActivity(freeformDisplay);
+
+        assertEquals(RESULT_CONTINUE,
+                new CalculateRequestBuilder()
+                        .setTask(reusableActivity.getTask())
+                        .setSource(source)
+                        .calculate());
+
+        assertEquals(fullscreenDisplay.getDefaultTaskDisplayArea(),
                 mResult.mPreferredTaskDisplayArea);
     }
 
@@ -679,6 +707,28 @@ public class TaskLaunchParamsModifierTests extends
 
         assertEquivalentWindowingMode(WINDOWING_MODE_FREEFORM, mResult.mWindowingMode,
                 WINDOWING_MODE_FULLSCREEN);
+        assertFalse(mResult.mIsTaskMoveDisallowed);
+    }
+
+    @Test
+    public void testBubbleTaskDoesNotInheritFreeformModeFromSource() {
+        final TestDisplayContent fullscreenDisplay = createNewDisplayContent(
+                WINDOWING_MODE_FULLSCREEN);
+        // Source activity is in a freeform trampoline task.
+        final ActivityRecord source = createSourceActivity(fullscreenDisplay);
+        source.getTask().setWindowingMode(WINDOWING_MODE_FREEFORM);
+        // The task to be launched is a bubble task
+        final Task bubbleTask = new TaskBuilder(mSupervisor)
+                .setTaskDisplayArea(fullscreenDisplay.getDefaultTaskDisplayArea())
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        bubbleTask.mLaunchNextToBubble = true;
+
+        assertEquals(RESULT_CONTINUE,
+                new CalculateRequestBuilder().setSource(source).setTask(bubbleTask).calculate());
+
+        assertEquivalentWindowingMode(WINDOWING_MODE_MULTI_WINDOW, mResult.mWindowingMode,
+                WINDOWING_MODE_FULLSCREEN /* parentWindowingMode */);
     }
 
     @Test
@@ -806,6 +856,7 @@ public class TaskLaunchParamsModifierTests extends
 
         assertEquivalentWindowingMode(WINDOWING_MODE_FULLSCREEN, mResult.mWindowingMode,
                 WINDOWING_MODE_FREEFORM);
+        assertTrue(mResult.mIsTaskMoveDisallowed);
     }
 
     @Test
@@ -999,6 +1050,56 @@ public class TaskLaunchParamsModifierTests extends
                 WINDOWING_MODE_FULLSCREEN);
     }
 
+    @Test
+    public void testCalculate_relaunchFromHomeToReparent_setsFullscreenAndFlag() {
+        final TestDisplayContent fullscreenDisplay =
+                createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
+        // Source activity is in a fullscreen trampoline task.
+        final ActivityRecord source = createSourceActivity(fullscreenDisplay);
+        // The task to be launched is a bubble task
+        final Task bubbleTask = new TaskBuilder(mSupervisor)
+                .setTaskDisplayArea(fullscreenDisplay.getDefaultTaskDisplayArea())
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        bubbleTask.getRootTask().mReparentLeafTaskIfRelaunchFromHome = true;
+        final int homeUid = 51121;
+        final Task homeTask = mRootWindowContainer.getDefaultTaskDisplayArea().getRootHomeTask();
+        final ActivityRecord homeActivity = new ActivityBuilder(mAtm).setTask(homeTask).build();
+        mAtm.mHomeProcess = mSystemServicesTestRule.addProcess(homeActivity.packageName,
+                homeActivity.processName, 114514 /* pid */, homeUid);
+        final Request request = new Request();
+        request.mOriginalCallerUid = homeUid;
+
+        assertEquals(RESULT_CONTINUE,
+                new CalculateRequestBuilder().setRequest(request)
+                        .setSource(source).setTask(bubbleTask).calculate());
+
+        assertEquivalentWindowingMode(WINDOWING_MODE_FULLSCREEN, mResult.mWindowingMode,
+                WINDOWING_MODE_MULTI_WINDOW /* parentWindowingMode */);
+        assertTrue(mResult.mIsRelaunchFromHomeToReparent);
+    }
+
+    @Test
+    public void testCalculate_preserveLeafTaskIfRelaunch_doesNotInheritFromSource() {
+        final TestDisplayContent fullscreenDisplay =
+                createNewDisplayContent(WINDOWING_MODE_FULLSCREEN);
+        // Source activity is a freeform desktop task.
+        final ActivityRecord source = createSourceActivity(fullscreenDisplay);
+        source.getTask().setWindowingMode(WINDOWING_MODE_FREEFORM);
+        // The task to be launched is a bubble task.
+        final Task bubbleTask = new TaskBuilder(mSupervisor)
+                .setTaskDisplayArea(fullscreenDisplay.getDefaultTaskDisplayArea())
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        bubbleTask.getRootTask().mCreatedByOrganizer = true;
+        bubbleTask.getRootTask().mPreserveLeafTaskIfRelaunch = true;
+
+        assertEquals(RESULT_CONTINUE,
+                new CalculateRequestBuilder().setSource(source).setTask(bubbleTask).calculate());
+
+        assertEquals(WINDOWING_MODE_MULTI_WINDOW, mResult.mWindowingMode);
+    }
+
     // ================================
     // Launching Bounds Related Tests
     // ===============================
@@ -1047,7 +1148,7 @@ public class TaskLaunchParamsModifierTests extends
         final ActivityRecord source = createSourceActivity(fullscreenDisplay);
         source.getTask().setWindowingMode(WINDOWING_MODE_FREEFORM);
         // Set some bounds to avoid conflict with the other activity.
-        source.setBounds(100, 100, 200, 200);
+        source.getTask().setBounds(100, 100, 200, 200);
 
         final ActivityOptions options = ActivityOptions.makeBasic();
         final Rect expected = new Rect(0, 0, 150, 150);
@@ -1703,11 +1804,31 @@ public class TaskLaunchParamsModifierTests extends
     }
 
     @Test
+    public void testNoShiftIfConflictingTaskIsNotVisible() {
+        final TestDisplayContent freeformDisplay = createNewDisplayContent(
+                WINDOWING_MODE_FREEFORM);
+
+        addFreeformTaskTo(freeformDisplay, new Rect(50, 50, 100, 150),
+                /* isVisible */ false);
+
+        final Rect launchingTaskBounds = new Rect(50, 50, 500, 300);
+        final ActivityOptions options = ActivityOptions.makeBasic();
+        options.setLaunchDisplayId(freeformDisplay.mDisplayId);
+        options.setLaunchBounds(launchingTaskBounds);
+
+        assertEquals(RESULT_CONTINUE,
+                new CalculateRequestBuilder().setOptions(options).calculate());
+
+        assertEquals(launchingTaskBounds, mResult.mBounds);
+    }
+
+    @Test
     public void testShiftsToRightForCloseToLeftBoundsWhenConflict() {
         final TestDisplayContent freeformDisplay = createNewDisplayContent(
                 WINDOWING_MODE_FREEFORM);
 
-        addFreeformTaskTo(freeformDisplay, new Rect(50, 50, 100, 150));
+        addFreeformTaskTo(freeformDisplay, new Rect(50, 50, 100, 150),
+                /* isVisible */ true);
 
         final ActivityOptions options = ActivityOptions.makeBasic();
         options.setLaunchDisplayId(freeformDisplay.mDisplayId);
@@ -1724,7 +1845,8 @@ public class TaskLaunchParamsModifierTests extends
         final TestDisplayContent freeformDisplay = createNewDisplayContent(
                 WINDOWING_MODE_FREEFORM);
 
-        addFreeformTaskTo(freeformDisplay, new Rect(1720, 50, 1830, 150));
+        addFreeformTaskTo(freeformDisplay, new Rect(1720, 50, 1830, 150),
+                /* isVisible */ true);
 
         final ActivityOptions options = ActivityOptions.makeBasic();
         options.setLaunchDisplayId(freeformDisplay.mDisplayId);
@@ -1741,7 +1863,8 @@ public class TaskLaunchParamsModifierTests extends
         final TestDisplayContent freeformDisplay = createNewDisplayContent(
                 WINDOWING_MODE_FREEFORM);
 
-        addFreeformTaskTo(freeformDisplay, new Rect(0, 0, 100, 300));
+        addFreeformTaskTo(freeformDisplay, new Rect(0, 0, 100, 300),
+                /* isVisible */ true);
 
         final ActivityOptions options = ActivityOptions.makeBasic();
         options.setLaunchDisplayId(freeformDisplay.mDisplayId);
@@ -1758,7 +1881,8 @@ public class TaskLaunchParamsModifierTests extends
         final TestDisplayContent freeformDisplay = createNewDisplayContent(
                 WINDOWING_MODE_FREEFORM);
 
-        addFreeformTaskTo(freeformDisplay, new Rect(120, 0, 240, 300));
+        addFreeformTaskTo(freeformDisplay, new Rect(120, 0, 240, 300),
+                /* isVisible */ true);
 
         final ActivityOptions options = ActivityOptions.makeBasic();
         options.setLaunchDisplayId(freeformDisplay.mDisplayId);
@@ -1775,7 +1899,8 @@ public class TaskLaunchParamsModifierTests extends
         final TestDisplayContent freeformDisplay = createNewDisplayContent(
                 WINDOWING_MODE_FREEFORM);
 
-        addFreeformTaskTo(freeformDisplay, new Rect(120, 0, 240, 100));
+        addFreeformTaskTo(freeformDisplay, new Rect(120, 0, 240, 100),
+                /* isVisible */ true);
 
         final ActivityOptions options = ActivityOptions.makeBasic();
         options.setLaunchDisplayId(freeformDisplay.mDisplayId);
@@ -1792,7 +1917,8 @@ public class TaskLaunchParamsModifierTests extends
         final TestDisplayContent freeformDisplay = createNewDisplayContent(
                 WINDOWING_MODE_FREEFORM);
 
-        addFreeformTaskTo(freeformDisplay, new Rect(120, 67, 240, 100));
+        addFreeformTaskTo(freeformDisplay, new Rect(120, 67, 240, 100),
+                /* isVisible */ true);
 
         final ActivityOptions options = ActivityOptions.makeBasic();
         options.setLaunchDisplayId(freeformDisplay.mDisplayId);
@@ -1839,7 +1965,8 @@ public class TaskLaunchParamsModifierTests extends
         final TestDisplayContent freeformDisplay = createNewDisplayContent(
                 WINDOWING_MODE_FREEFORM);
 
-        addFreeformTaskTo(freeformDisplay, new Rect(0, 0, 200, 100));
+        addFreeformTaskTo(freeformDisplay, new Rect(0, 0, 200, 100),
+                /* isVisible */ true);
 
         mCurrent.mPreferredTaskDisplayArea = freeformDisplay.getDefaultTaskDisplayArea();
         mCurrent.mWindowingMode = WINDOWING_MODE_FREEFORM;
@@ -1896,11 +2023,13 @@ public class TaskLaunchParamsModifierTests extends
         return new ActivityBuilder(mAtm).setTask(rootTask).build();
     }
 
-    private void addFreeformTaskTo(TestDisplayContent display, Rect bounds) {
+    private void addFreeformTaskTo(TestDisplayContent display, Rect bounds, Boolean isVisible) {
         final Task rootTask = display.getDefaultTaskDisplayArea()
                 .createRootTask(display.getWindowingMode(), ACTIVITY_TYPE_STANDARD, true);
         rootTask.setWindowingMode(WINDOWING_MODE_FREEFORM);
-        final Task task = new TaskBuilder(mSupervisor).setParentTask(rootTask).build();
+        final Task task = new TaskBuilder(mSupervisor).setParentTask(rootTask)
+                .setDisplay(display).setCreateActivity(true).build();
+        task.getRootActivity().setVisibility(isVisible);
         // Just work around the unnecessary adjustments for bounds.
         task.getWindowConfiguration().setBounds(bounds);
     }

@@ -17,6 +17,7 @@
 package android.content;
 
 import android.accounts.Account;
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -33,7 +34,7 @@ public class SyncInfo implements Parcelable {
      */
     private static final Account REDACTED_ACCOUNT = new Account("*****", "*****");
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public final int authorityId;
 
@@ -58,14 +59,14 @@ public class SyncInfo implements Parcelable {
      * Creates a SyncInfo object with an unusable Account. Used when the caller receiving this
      * object doesn't have access to the accounts on the device.
      * @See Manifest.permission.GET_ACCOUNTS
-     * @hide
      */
+    @Hide
     public static SyncInfo createAccountRedacted(
         int authorityId, String authority, long startTime) {
             return new SyncInfo(authorityId, REDACTED_ACCOUNT, authority, startTime);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public SyncInfo(int authorityId, Account account, String authority, long startTime) {
         this.authorityId = authorityId;
@@ -74,7 +75,7 @@ public class SyncInfo implements Parcelable {
         this.startTime = startTime;
     }
 
-    /** @hide */
+    @Hide
     public SyncInfo(SyncInfo other) {
         this.authorityId = other.authorityId;
         this.account = new Account(other.account.name, other.account.type);
@@ -82,12 +83,12 @@ public class SyncInfo implements Parcelable {
         this.startTime = other.startTime;
     }
 
-    /** @hide */
+    @Hide
     public int describeContents() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcel(Parcel parcel, int flags) {
         parcel.writeInt(authorityId);
         parcel.writeParcelable(account, flags);
@@ -95,7 +96,7 @@ public class SyncInfo implements Parcelable {
         parcel.writeLong(startTime);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     SyncInfo(Parcel parcel) {
         authorityId = parcel.readInt();
@@ -104,7 +105,7 @@ public class SyncInfo implements Parcelable {
         startTime = parcel.readLong();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static final @android.annotation.NonNull Creator<SyncInfo> CREATOR = new Creator<SyncInfo>() {
         public SyncInfo createFromParcel(Parcel in) {

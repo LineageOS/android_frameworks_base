@@ -20,8 +20,11 @@ import static com.android.internal.util.Preconditions.checkCollectionElementsNot
 import static com.android.internal.util.Preconditions.checkCollectionNotEmpty;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SdkConstant;
+import android.annotation.SdkConstant.SdkConstantType;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentProvider;
@@ -97,7 +100,7 @@ public final class DocumentsContract {
      */
     public static final String PROVIDER_INTERFACE = "android.content.action.DOCUMENTS_PROVIDER";
 
-    /** {@hide} */
+    @Hide
     @Deprecated
     public static final String EXTRA_PACKAGE_NAME = Intent.EXTRA_PACKAGE_NAME;
 
@@ -105,13 +108,11 @@ public final class DocumentsContract {
      * The value is decide whether to show advance mode or not.
      * If the value is true, the local/device storage root must be
      * visible in DocumentsUI.
-     *
-     * {@hide}
      */
     @SystemApi
     public static final String EXTRA_SHOW_ADVANCED = "android.provider.extra.SHOW_ADVANCED";
 
-    /** {@hide} */
+    @Hide
     public static final String EXTRA_TARGET_URI = "android.content.extra.TARGET_URI";
 
     /**
@@ -203,8 +204,6 @@ public final class DocumentsContract {
      * or
      * {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} for the set user(s) to be
      * excluded.
-     *
-     * {@hide}
      */
     @SystemApi
     @FlaggedApi(android.multiuser.Flags.FLAG_ENABLE_MOVING_CONTENT_INTO_PRIVATE_SPACE)
@@ -241,22 +240,50 @@ public final class DocumentsContract {
 
     /**
      * The action to manage document in Downloads root in DocumentsUI.
-     *  {@hide}
      */
     @SystemApi
     public static final String ACTION_MANAGE_DOCUMENT = "android.provider.action.MANAGE_DOCUMENT";
 
     /**
      * The action to launch the settings of this root.
-     * {@hide}
      */
     @SystemApi
     public static final String
             ACTION_DOCUMENT_ROOT_SETTINGS = "android.provider.action.DOCUMENT_ROOT_SETTINGS";
 
     /**
+     * Intent category to filter for activities that can handle document intents.
+     *
+     * <p>Indicates that an approved activity can receive intents {@link Intent#ACTION_SEND} and/or
+     * {@link Intent#ACTION_SEND_MULTIPLE}. The activity's package must be allowlisted by the system
+     * file manager. The activity will appear in the system file manager as a menu item when
+     * acceptable files are selected. The activity must also define an `android:label` to be
+     * accepted as a menu item.
+     *
+     * <p>Optionally, the activity can declare the intent to be shown as an action button instead of
+     * a menu item in `AndroidManifest.xml`. It must include an `android:icon` and a meta-data entry
+     * `android.approvedtarget.as_button` with a value of `true`.
+     *
+     * <p>An example declaration:
+     *
+     * <pre>
+     * &lt;activity android:name=".ApprovedDocumentHandlerActivity"
+     *         ...
+     *   &lt;intent-filter&gt;
+     *       &lt;action android:name="android.intent.action.SEND" /&gt;
+     *       &lt;category android:name="android.provider.category.APPROVED_DOCUMENT_HANDLER" /&gt;
+     *       &lt;data android:mimeType="text/plain" /&gt;
+     *   &lt;/intent-filter&gt;
+     * &lt;/activity&gt;
+     * </pre>
+     */
+    @SdkConstant(SdkConstantType.INTENT_CATEGORY)
+    @FlaggedApi(Flags.FLAG_CATEGORY_APPROVED_DOCUMENT_HANDLER)
+    public static final String CATEGORY_APPROVED_DOCUMENT_HANDLER =
+            "android.provider.category.APPROVED_DOCUMENT_HANDLER";
+
+    /**
      * External Storage Provider's authority string
-     * {@hide}
      */
     @SystemApi
     public static final String EXTERNAL_STORAGE_PROVIDER_AUTHORITY =
@@ -264,15 +291,14 @@ public final class DocumentsContract {
 
     /**
      * Download Manager's authority string
-     * {@hide}
      */
     @SystemApi
     public static final String DOWNLOADS_PROVIDER_AUTHORITY = Downloads.Impl.AUTHORITY;
 
-    /** {@hide} */
+    @Hide
     public static final String EXTERNAL_STORAGE_PRIMARY_EMULATED_ROOT_ID = "primary";
 
-    /** {@hide} */
+    @Hide
     public static final String PACKAGE_DOCUMENTS_UI = "com.android.documentsui";
 
     /**
@@ -420,6 +446,84 @@ public final class DocumentsContract {
          * Type: INTEGER (long)
          */
         public static final String COLUMN_SIZE = OpenableColumns.SIZE;
+
+        /**
+         * Column indicating the synchronization state of the document's contents represented as a
+         * bitmask, {@code null} if not provided. This is an optional column.
+         * Type: Integer (int)
+         *
+         * @see #SYNC_STATE_FLAG_AVAILABLE_LOCALLY
+         * @see #SYNC_STATE_FLAG_LOCAL_CHANGES
+         * @see #SYNC_STATE_FLAG_UPLOAD_PROGRESS
+         * @see #SYNC_STATE_FLAG_DOWNLOAD_PROGRESS
+         * @see #SYNC_STATE_FLAG_UPLOAD_ERROR
+         * @see #SYNC_STATE_FLAG_DOWNLOAD_ERROR
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_SYNC_STATE)
+        public static final String COLUMN_CONTENT_SYNC_STATE_FLAGS = "content_sync_state_flags";
+
+        /**
+         * The relative path of the original location of a trashed document.
+         * This column is only valid for trashed documents.
+         * <p>Type: STRING
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API)
+        public static final String COLUMN_ORIGINAL_RELATIVE_PATH = "original_relative_path";
+        /**
+         * Flag indicating that the document's contents are available locally. When the device does
+         * not have internet connection, certain document operations may be disabled, see
+         * {@link Root#FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE} for more details.
+         *
+         * @see Root#FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_SYNC_STATE)
+        public static final int SYNC_STATE_FLAG_AVAILABLE_LOCALLY = 1 << 0;
+
+        /**
+         * Flag indicating that the local version of the document has changes that require an
+         * upload. This flag is only meaningful if {@link #SYNC_STATE_FLAG_AVAILABLE_LOCALLY} is
+         * also set.
+         *
+         * @see #COLUMN_CONTENT_SYNC_STATE_FLAGS
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_SYNC_STATE)
+        public static final int SYNC_STATE_FLAG_LOCAL_CHANGES = 1 << 1;
+
+        /**
+         * Flag indicating that an upload of local changes is currently in progress. This flag
+         * typically implies {@link #SYNC_STATE_FLAG_AVAILABLE_LOCALLY} and
+         * {@link #SYNC_STATE_FLAG_LOCAL_CHANGES} are also set.
+         *
+         * @see #COLUMN_CONTENT_SYNC_STATE_FLAGS
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_SYNC_STATE)
+        public static final int SYNC_STATE_FLAG_UPLOAD_PROGRESS = 1 << 2;
+
+        /**
+         * Flag indicating that a download of remote changes is currently in progress.
+         *
+         * @see #COLUMN_CONTENT_SYNC_STATE_FLAGS
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_SYNC_STATE)
+        public static final int SYNC_STATE_FLAG_DOWNLOAD_PROGRESS = 1 << 3;
+
+        /**
+         * Flag indicating that the last upload attempt resulted in an error. This flag typically
+         * implies {@link #SYNC_STATE_FLAG_AVAILABLE_LOCALLY} and
+         * {@link #SYNC_STATE_FLAG_LOCAL_CHANGES} are also set.
+         *
+         * @see #COLUMN_CONTENT_SYNC_STATE_FLAGS
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_SYNC_STATE)
+        public static final int SYNC_STATE_FLAG_UPLOAD_ERROR = 1 << 4;
+
+        /**
+         * Flag indicating that the last download attempt resulted in an error.
+         *
+         * @see #COLUMN_CONTENT_SYNC_STATE_FLAGS
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_SYNC_STATE)
+        public static final int SYNC_STATE_FLAG_DOWNLOAD_ERROR = 1 << 5;
 
         /**
          * MIME type of a document which is a directory that may contain
@@ -622,6 +726,24 @@ public final class DocumentsContract {
 
         @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API)
         public static final int FLAG_SUPPORTS_RESTORE = 1 << 17;
+
+        /**
+         * Flag indicating this document supports subtree searching.
+         *
+         * <p>When set, this directory acts as a valid starting point for searches restricted to its
+         * descendants. This flag is only valid when {@link #COLUMN_MIME_TYPE} is {@link
+         * #MIME_TYPE_DIR}.
+         *
+         * <p>When set, the system will call {@link DocumentsProvider#querySearchDocuments(String,
+         * String[], Bundle, CancellationSignal)} when a user initiates a search within this
+         * document.
+         *
+         * @see #COLUMN_FLAGS
+         * @see DocumentsContract#buildSearchDocumentsUri(Uri, String)
+         * @see DocumentsProvider#querySearchDocuments(String, String[], Bundle, CancellationSignal)
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+        public static final int FLAG_SUPPORTS_SUBTREE_SEARCH = 1 << 18;
     }
 
     /**
@@ -655,6 +777,8 @@ public final class DocumentsContract {
          * @see #FLAG_SUPPORTS_CREATE
          * @see #FLAG_SUPPORTS_RECENTS
          * @see #FLAG_SUPPORTS_SEARCH
+         * @see #FLAG_SUPPORTS_QUERY_TRASH
+         * @see #FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE
          */
         public static final String COLUMN_FLAGS = "flags";
 
@@ -779,12 +903,9 @@ public final class DocumentsContract {
          * Flag indicating that this root supports search.
          *
          * @see #COLUMN_FLAGS
-         * @see DocumentsContract#buildSearchDocumentsUri(String, String,
-         *      String)
-         * @see DocumentsProvider#querySearchDocuments(String, String,
-         *      String[])
-         * @see DocumentsProvider#querySearchDocuments(String, String[],
-         *      Bundle)
+         * @see DocumentsContract#buildSearchDocumentsUri(String, String, String)
+         * @see DocumentsProvider#querySearchDocuments(String, String, String[])
+         * @see DocumentsProvider#querySearchDocuments(String, String[], Bundle)
          */
         public static final int FLAG_SUPPORTS_SEARCH = 1 << 3;
 
@@ -825,7 +946,6 @@ public final class DocumentsContract {
          * users.
          *
          * @see #COLUMN_FLAGS
-         * {@hide}
          */
         @SystemApi
         public static final int FLAG_ADVANCED = 1 << 16;
@@ -835,7 +955,6 @@ public final class DocumentsContract {
          *
          * @see #COLUMN_FLAGS
          * @see DocumentsContract#ACTION_DOCUMENT_ROOT_SETTINGS
-         * {@hide}
          */
         @SystemApi
         public static final int FLAG_HAS_SETTINGS = 1 << 17;
@@ -844,7 +963,6 @@ public final class DocumentsContract {
          * Flag indicating that this root is on removable SD card storage.
          *
          * @see #COLUMN_FLAGS
-         * {@hide}
          */
         @SystemApi
         public static final int FLAG_REMOVABLE_SD = 1 << 18;
@@ -853,10 +971,68 @@ public final class DocumentsContract {
          * Flag indicating that this root is on removable USB storage.
          *
          * @see #COLUMN_FLAGS
-         * {@hide}
          */
         @SystemApi
         public static final int FLAG_REMOVABLE_USB = 1 << 19;
+
+        /**
+         * Flag indicating that this root can be queried to provide trashed documents.
+         *
+         * @see #COLUMN_FLAGS
+         * @see DocumentsContract#buildTrashDocumentsUri(String, String)
+         * @see DocumentsProvider#queryTrashDocuments(String, String[], Bundle, CancellationSignal)
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API)
+        public static final int FLAG_SUPPORTS_QUERY_TRASH = 1 << 20;
+
+        /**
+         * Flag indicating that this root has limited functionality when the device does not have an
+         * internet connection. This will affect how the system file picker and file manager
+         * presents files to the user when the device does not have internet connection.
+         *
+         * Operations such as open, copy and move, that require reading file contents, will be
+         * disabled on files that do not have content available locally. Specifically, the following
+         * conditions have to be met to disable these actions:
+         * <ul>
+         *    <li>the device does not have internet connection
+         *    <li>{@link Document#COLUMN_CONTENT_SYNC_STATE_FLAGS} is non-null and
+         *          {@link Document#SYNC_STATE_FLAG_AVAILABLE_LOCALLY} is not set
+         *    <li>{@link #FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE} is set
+         *    <li>{@link Document#FLAG_VIRTUAL_DOCUMENT} is not set
+         *    <li>{@link Document#COLUMN_MIME_TYPE} does not equal {@link Document#MIME_TYPE_DIR}
+         * </ul>
+         *
+         * Folder opens will be unaffected by the state of this flag to allow users to be able to
+         * still navigate around the file system. However, other operations that require reading
+         * file contents will be disabled on folders because they may contain files that don't have
+         * content available locally. Specifically, the following conditions have to be met to
+         * disable these actions:
+         * <ul>
+         *    <li>the device does not have internet connection
+         *    <li>{@link #FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE} is set
+         *    <li>{@link Document#COLUMN_MIME_TYPE} equals {@link Document#MIME_TYPE_DIR}
+         * </ul>
+         *
+         * Operations such as rename and delete, that don't require reading file contents, will be
+         * unaffected by the state of this flag.
+         *
+         * In addition, when this flag is set and the device if offline, the file picker and file
+         * manager will show a message to the user indicating that there is limited functionality
+         * when offline.
+         *
+         * Note that even if the device has an internet connection, the documents provider
+         * implementation may be limited or prevented from accessing it because of various system
+         * restrictions and battery saving features. There will be no UI change for this case.
+         *
+         * @see #COLUMN_FLAGS
+         * @see Document#COLUMN_CONTENT_SYNC_STATE_FLAGS
+         * @see Document#SYNC_STATE_FLAG_AVAILABLE_LOCALLY
+         * @see Document#FLAG_VIRTUAL_DOCUMENT
+         * @see Document#COLUMN_MIME_TYPE
+         */
+        @FlaggedApi(Flags.FLAG_ENABLE_SYNC_STATE)
+        public static final int FLAG_LIMITED_FUNCTIONALITY_WHEN_OFFLINE = 1 << 21;
+
     }
 
     /**
@@ -889,49 +1065,63 @@ public final class DocumentsContract {
 
     /**
      * Optional result (I'm thinking boolean) answer to a question.
-     * {@hide}
      */
+    @Hide
     public static final String EXTRA_RESULT = "result";
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final String METHOD_CREATE_DOCUMENT = "android:createDocument";
-    /** {@hide} */
+
+    @Hide
     public static final String METHOD_RENAME_DOCUMENT = "android:renameDocument";
-    /** {@hide} */
+
+    @Hide
     public static final String METHOD_DELETE_DOCUMENT = "android:deleteDocument";
-    /** {@hide} */
+
+    @Hide
     public static final String METHOD_COPY_DOCUMENT = "android:copyDocument";
-    /** {@hide} */
+
+    @Hide
     public static final String METHOD_MOVE_DOCUMENT = "android:moveDocument";
-    /** {@hide} */
+
+    @Hide
     public static final String METHOD_IS_CHILD_DOCUMENT = "android:isChildDocument";
-    /** {@hide} */
+
+    @Hide
     public static final String METHOD_REMOVE_DOCUMENT = "android:removeDocument";
-    /** {@hide} */
+
+    @Hide
     public static final String METHOD_EJECT_ROOT = "android:ejectRoot";
-    /** {@hide} */
+
+    @Hide
     public static final String METHOD_FIND_DOCUMENT_PATH = "android:findDocumentPath";
-    /** {@hide} */
+
+    @Hide
     public static final String METHOD_CREATE_WEB_LINK_INTENT = "android:createWebLinkIntent";
-    /** {@hide} */
+
+    @Hide
     public static final String METHOD_GET_DOCUMENT_METADATA = "android:getDocumentMetadata";
-    /** {@hide} */
+
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API)
     public static final String METHOD_TRASH_DOCUMENT = "android:trashDocument";
-    /** {@hide} */
+
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API)
     public static final String METHOD_RESTORE_DOCUMENT_FROM_TRASH =
             "android:restoreDocumentFromTrash";
 
-    /** {@hide} */
+    @Hide
     public static final String EXTRA_PARENT_URI = "parentUri";
-    /** {@hide} */
+
+    @Hide
     public static final String EXTRA_URI = "uri";
-    /** {@hide} */
+
+    @Hide
     public static final String EXTRA_URI_PERMISSIONS = "uriPermissions";
 
-    /** {@hide} */
+    @Hide
     public static final String EXTRA_OPTIONS = "options";
 
     private static final String PATH_ROOT = "root";
@@ -984,18 +1174,18 @@ public final class DocumentsContract {
                 .appendPath(PATH_RECENT).build();
     }
 
-
-
     /**
      * Returns URI representing the query trash documents of a specific document provider.
      *
-     * @see DocumentsProvider#queryTrashDocuments(String[])
+     * @see DocumentsProvider#queryTrashDocuments(String, String[], Bundle, CancellationSignal)
+     * @see #getRootId(Uri)
      */
     @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTS_TRASH_API)
     @NonNull
-    public static Uri buildTrashDocumentsUri(@NonNull String authority) {
+    public static Uri buildTrashDocumentsUri(@NonNull String authority, @NonNull String rootId) {
         return new Uri.Builder().scheme(ContentResolver.SCHEME_CONTENT)
-                .authority(authority).appendPath(PATH_TRASH).build();
+                .authority(authority).appendPath(PATH_ROOT).appendPath(rootId)
+                .appendPath(PATH_TRASH).build();
     }
 
     /**
@@ -1024,8 +1214,6 @@ public final class DocumentsContract {
     /**
      * Builds URI as described in {@link #buildDocumentUri(String, String)}, but such that it will
      * be associated with the given user.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -1035,7 +1223,7 @@ public final class DocumentsContract {
                 buildDocumentUri(authority, documentId), user.getIdentifier());
     }
 
-    /** {@hide} */
+    @Hide
     public static Uri buildBaseDocumentUri(String authority) {
         return getBaseDocumentUriBuilder(authority).build();
     }
@@ -1075,7 +1263,7 @@ public final class DocumentsContract {
                 .appendPath(documentId).build();
     }
 
-    /** {@hide} */
+    @Hide
     public static Uri buildDocumentUriMaybeUsingTree(Uri baseUri, String documentId) {
         if (isTreeUri(baseUri)) {
             return buildDocumentUriUsingTree(baseUri, documentId);
@@ -1149,6 +1337,29 @@ public final class DocumentsContract {
     }
 
     /**
+     * Build URI representing a search for matching documents under a specific directory in a
+     * document provider. When queried, a provider will return zero or more rows with columns
+     * defined by {@link Document}.
+     *
+     * @param parentDocumentUri the document that search results should be restricted to, which must
+     *     be a directory with mime type of {@link Document#MIME_TYPE_DIR} and have {@link
+     *     Document#FLAG_SUPPORTS_SUBTREE_SEARCH} set.
+     * @param query string to match documents against.
+     * @see DocumentsProvider#querySearchDocuments(String, String[], Bundle, CancellationSignal)
+     * @see #getDocumentId(Uri)
+     * @see #getSearchDocumentsQuery(Uri)
+     */
+    @FlaggedApi(Flags.FLAG_ENABLE_DOCUMENTSPROVIDER_SEARCH_BY_DOCUMENT_API)
+    public static @NonNull Uri buildSearchDocumentsUri(
+            @NonNull Uri parentDocumentUri, @Nullable String query) {
+        return parentDocumentUri
+                .buildUpon()
+                .appendPath(PATH_SEARCH)
+                .appendQueryParameter(PARAM_QUERY, query)
+                .build();
+    }
+
+    /**
      * Check if the values match the query arguments.
      *
      * @param queryArgs the query arguments
@@ -1156,8 +1367,8 @@ public final class DocumentsContract {
      * @param mimeType the mime type to check against
      * @param lastModified the last modified time to check against
      * @param size the size to check against
-     * @hide
      */
+    @Hide
     public static boolean matchSearchQueryArguments(Bundle queryArgs, String displayName,
             String mimeType, long lastModified, long size) {
         if (queryArgs == null) {
@@ -1207,8 +1418,8 @@ public final class DocumentsContract {
      *
      * @param queryArgs the query arguments to be parsed.
      * @return the handled query arguments
-     * @hide
      */
+    @Hide
     public static String[] getHandledQueryArguments(Bundle queryArgs) {
         if (queryArgs == null) {
             return new String[0];
@@ -1282,7 +1493,7 @@ public final class DocumentsContract {
         return isRootUri(context, uri, 2 /* pathSize */);
     }
 
-    /** {@hide} */
+    @Hide
     public static boolean isContentUri(@Nullable Uri uri) {
         return uri != null && ContentResolver.SCHEME_CONTENT.equals(uri.getScheme());
     }
@@ -1371,8 +1582,8 @@ public final class DocumentsContract {
     /**
      * Extract the search query from a Bundle
      * {@link #QUERY_ARG_DISPLAY_NAME}.
-     * {@hide}
      */
+    @Hide
     public static String getSearchDocumentsQuery(@NonNull Bundle bundle) {
         Preconditions.checkNotNull(bundle, "bundle can not be null");
         return bundle.getString(QUERY_ARG_DISPLAY_NAME, "" /* defaultValue */);
@@ -1382,7 +1593,6 @@ public final class DocumentsContract {
      * Build URI that append the query parameter {@link PARAM_MANAGE} to
      * enable the manage mode.
      * @see DocumentsProvider#queryChildDocumentsForManage(String parentDocId, String[], String)
-     * {@hide}
      */
     @SystemApi
     public static @NonNull Uri setManageMode(@NonNull Uri uri) {
@@ -1393,7 +1603,6 @@ public final class DocumentsContract {
     /**
      * Extract the manage mode from a URI built by
      * {@link #setManageMode(Uri)}.
-     * {@hide}
      */
     @SystemApi
     public static boolean isManageMode(@NonNull Uri uri) {
@@ -1859,9 +2068,8 @@ public final class DocumentsContract {
      * Open the given image for thumbnail purposes, using any embedded EXIF
      * thumbnail if available, and providing orientation hints from the parent
      * image.
-     *
-     * @hide
      */
+    @Hide
     public static AssetFileDescriptor openImageThumbnail(File file) throws FileNotFoundException {
         final ParcelFileDescriptor pfd = ParcelFileDescriptor.open(
                 file, ParcelFileDescriptor.MODE_READ_ONLY);

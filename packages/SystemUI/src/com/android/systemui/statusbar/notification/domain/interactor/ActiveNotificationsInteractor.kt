@@ -15,23 +15,21 @@
 
 package com.android.systemui.statusbar.notification.domain.interactor
 
-import android.app.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.statusbar.notification.data.model.NotifStats
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationListRepository
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationsStore
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi
-import com.android.systemui.statusbar.notification.shared.ActiveBundleModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationGroupModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
-import com.android.systemui.statusbar.notification.shared.ActivePipelineEntryModel
-import com.android.systemui.statusbar.notification.shared.CallType
+import com.android.systemui.notifications.data.model.ActiveBundleModel
+import com.android.systemui.notifications.data.model.ActiveNotificationGroupModel
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
+import com.android.systemui.notifications.data.model.ActivePipelineEntryModel
+import com.android.systemui.notifications.data.model.CallType
+import com.android.systemui.notifications.data.model.NotifStats
+import com.android.systemui.notifications.data.repository.ActiveNotificationListRepository
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
+import com.android.systemui.notifications.data.repository.get
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
@@ -77,14 +75,10 @@ constructor(
      * criteria.
      */
     val promotedOngoingNotifications: Flow<List<ActiveNotificationModel>> =
-        if (PromotedNotificationUi.isEnabled) {
-            topLevelRepresentativeNotifications
-                .map { notifs -> notifs.filter { it.promotedContent != null } }
-                .distinctUntilChanged()
-                .flowOn(backgroundDispatcher)
-        } else {
-            flowOf(emptyList())
-        }
+        topLevelRepresentativeNotifications
+            .map { notifs -> notifs.filter { it.promotedContent != null } }
+            .distinctUntilChanged()
+            .flowOn(backgroundDispatcher)
 
     /**
      * The priority ongoing call notification, or null if there is no ongoing call.

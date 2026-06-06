@@ -123,6 +123,10 @@ final class NetworkLogger {
 
     boolean startNetworkLogging() {
         Log.d(TAG, "Starting network logging.");
+        if (mIsLoggingEnabled.get()) {
+            Log.e(TAG, "Network logging already enabled.");
+            return true;
+        }
         if (!checkIpConnectivityMetricsService()) {
             // the IIpConnectivityMetrics service should have been present at this point
             Slog.wtf(TAG, "Failed to register callback with IIpConnectivityMetrics.");
@@ -153,6 +157,9 @@ final class NetworkLogger {
         // stop the logging regardless of whether we fail to unregister listener
         mIsLoggingEnabled.set(false);
         discardLogs();
+        if (mNetworkLoggingHandler != null) {
+            mNetworkLoggingHandler.stop();
+        }
 
         try {
             if (!checkIpConnectivityMetricsService()) {

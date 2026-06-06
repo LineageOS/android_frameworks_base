@@ -16,6 +16,7 @@
 
 package com.android.server.power;
 
+import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.PowerManager;
@@ -29,14 +30,13 @@ import com.android.internal.os.BackgroundThread;
 
 import java.io.PrintWriter;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.ConcurrentModificationException;
 import java.util.Date;
 import java.util.Iterator;
-import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Objects;
+import java.util.TimeZone;
+import java.util.TreeMap;
 
 /**
  * Simple Log for wake lock events. Optimized to reduce memory usage.
@@ -84,8 +84,8 @@ final class WakeLockLog {
     private static final int LOG_SIZE = 1024 * 3;
     private static final int LOG_SIZE_MIN = MAX_LOG_ENTRY_BYTE_SIZE + 1;
 
-    private static final int TAG_DATABASE_SIZE = 64;
-    private static final int TAG_DATABASE_SIZE_MAX = 128;
+    private static final int TAG_DATABASE_SIZE = 128;
+    private static final int TAG_DATABASE_SIZE_MAX = 256;
     private static final int TAG_DATABASE_STARTING_SIZE = 16;
 
     private static final int LEVEL_SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK = 0;
@@ -96,6 +96,7 @@ final class WakeLockLog {
     private static final int LEVEL_PROXIMITY_SCREEN_OFF_WAKE_LOCK = 5;
     private static final int LEVEL_DOZE_WAKE_LOCK = 6;
     private static final int LEVEL_DRAW_WAKE_LOCK = 7;
+    private static final int LEVEL_PARTIAL_SLEEP_WAKE_LOCK = 8;
 
     private static final String[] LEVEL_TO_STRING = {
         "override",
@@ -105,7 +106,8 @@ final class WakeLockLog {
         "screen-bright",
         "prox",
         "doze",
-        "draw"
+        "draw",
+        "partial-sleep"
     };
 
     /**
@@ -187,6 +189,11 @@ final class WakeLockLog {
     }
 
     @VisibleForTesting
+    TagData getTagOnIndex(int index) {
+        return mTagDatabase.getTag(index);
+    }
+
+    @VisibleForTesting
     void dump(PrintWriter pw, boolean includeTagDb) {
         try {
             synchronized (mLock) {
@@ -194,16 +201,9 @@ final class WakeLockLog {
                 int numEvents = 0;
                 int numResets = 0;
                 SparseArray<String[]> uidToPackagesCache = new SparseArray();
-
-                for (int i = 0; i < mLog.mSavedAcquisitions.size(); i++) {
+                for (LogEntry entry : mLog.mSavedAcquisitions.values()) {
                     numEvents++;
-                    LogEntry entry = mLog.mSavedAcquisitions.get(i);
-
                     entry.updatePackageName(uidToPackagesCache, mContext.getPackageManager());
-
-                    if (DEBUG) {
-                        pw.print("Saved acquisition no. " + i);
-                    }
                     entry.dump(pw, mDumpsysDateFormat);
                 }
 
@@ -281,7 +281,8 @@ final class WakeLockLog {
             long time) {
         synchronized (mLock) {
             final TagData tagData = mTagDatabase.findOrCreateTag(
-                    tag, ownerUid, true /* shouldCreate */);
+                    tag, ownerUid,
+                    eventType == TYPE_ACQUIRE /* shouldCreate */);
             mLog.addEntry(new LogEntry(time, eventType, tagData, flags));
         }
     }
@@ -322,6 +323,9 @@ final class WakeLockLog {
                 break;
             case PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK:
                 newFlags = LEVEL_SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK;
+                break;
+            case PowerManager.PARTIAL_SLEEP_WAKE_LOCK:
+                newFlags = LEVEL_PARTIAL_SLEEP_WAKE_LOCK;
                 break;
             default:
                 Slog.w(TAG, "Unsupported lock level for logging, flags: " + flags);
@@ -474,6 +478,7 @@ final class WakeLockLog {
          */
         private String toStringInternal(SimpleDateFormat dateFormat) {
             StringBuilder sb = new StringBuilder();
+            dateFormat.setTimeZone(TimeZone.getDefault());
             if (type == TYPE_TIME_RESET) {
                 return dateFormat.format(new Date(time)) + " - RESET";
             }
@@ -829,7 +834,7 @@ final class WakeLockLog {
          * Wake lock acquisition events should continue to be printed until their corresponding
          * release event is removed from the log.
          */
-        private final List<LogEntry> mSavedAcquisitions;
+        private final TreeMap<TagData, LogEntry> mSavedAcquisitions;
 
         TheLog(Injector injector, EntryByteTranslator translator, TagDatabase tagDatabase) {
             final int logSize = Math.max(injector.getLogSize(), LOG_SIZE_MIN);
@@ -846,7 +851,7 @@ final class WakeLockLog {
                 }
             });
 
-            mSavedAcquisitions = new ArrayList();
+            mSavedAcquisitions = new TreeMap<TagData, LogEntry>();
         }
 
         /**
@@ -1065,17 +1070,15 @@ final class WakeLockLog {
 
             // Copy the contents of the start of the buffer to our temporary buffer.
             LogEntry entry = readEntryAt(mStart, mStartTime, null);
-            if (entry.type == TYPE_ACQUIRE) {
-                // We'll continue to print the event until the corresponding release event is also
-                // removed from the log.
-                mSavedAcquisitions.add(entry);
-            } else if (entry.type == TYPE_RELEASE) {
-                // We no longer need to print the corresponding acquire event.
-                for (int i = 0; i < mSavedAcquisitions.size(); i++) {
-                    if (Objects.equals(mSavedAcquisitions.get(i).tag, entry.tag)) {
-                        mSavedAcquisitions.remove(i);
-                        break;
-                    }
+
+            if (entry.tag != null) {
+                if (entry.type == TYPE_ACQUIRE) {
+                    // We'll continue to print the event until the corresponding release event is
+                    // also removed from the log.
+                    mSavedAcquisitions.put(entry.tag, entry);
+                } else if (entry.type == TYPE_RELEASE) {
+                    // We no longer need to print the corresponding acquire event.
+                    LogEntry removed = mSavedAcquisitions.remove(entry.tag);
                 }
             }
             if (DEBUG) {
@@ -1227,17 +1230,6 @@ final class WakeLockLog {
         }
 
         /**
-         * Returns an existing tag for the specified wake lock tag + ownerUid.
-         *
-         * @param tag The wake lock tag.
-         * @param ownerUid The wake lock's ownerUid.
-         * @return the TagData instance.
-         */
-        public TagData getTag(String tag, int ownerUid) {
-            return findOrCreateTag(tag, ownerUid, false /* shouldCreate */);
-        }
-
-        /**
          * Returns the index for the corresponding tag.
          *
          * @param tagData The tag-data to search for.
@@ -1297,6 +1289,8 @@ final class WakeLockLog {
                     System.arraycopy(mArray, 0, newArray, 0, oldSize);
                     mArray = newArray;
                     firstAvailable = oldSize;
+                    Slog.i(TAG, "Changing the tag database size from " + oldSize + " to  "
+                            + newSize);
                 }
             }
 
@@ -1365,8 +1359,8 @@ final class WakeLockLog {
      * Contains both the wake lock tag data (tag + ownerUid) as well as index and last-used
      * time data as it relates to the tag-database.
      */
-    static class TagData {
-        public String tag;  // Wake lock tag
+    static class TagData implements Comparable<TagData> {
+        @Nullable public String tag;  // Wake lock tag
         public int ownerUid;  // Wake lock owner Uid
         public int index;  // Index of the tag in the tag-database
         public long lastUsedTime;  // Last time that this entry was used
@@ -1381,9 +1375,9 @@ final class WakeLockLog {
             if (this == o) {
                 return true;
             }
-            if (o instanceof TagData) {
+            if (o != null && o instanceof TagData) {
                 TagData other = (TagData) o;
-                return TextUtils.equals(tag, other.tag) && ownerUid == other.ownerUid;
+                return ownerUid == other.ownerUid && TextUtils.equals(tag, other.tag);
             }
             return false;
         }
@@ -1408,6 +1402,22 @@ final class WakeLockLog {
             bytes += 8;  // lastUsedTime
             return bytes;
         }
+
+        @Override
+        public int hashCode() {
+            int result = ownerUid;
+            result = 31 * result + tag.hashCode();
+            return result;
+        }
+
+        @Override
+        public int compareTo(TagData other) {
+            if (other == null) {
+                return -1;
+            }
+            return Long.compare(lastUsedTime, other.lastUsedTime);
+        }
+
     }
 
     /**

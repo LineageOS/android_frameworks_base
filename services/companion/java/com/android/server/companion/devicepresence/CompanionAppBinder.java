@@ -45,6 +45,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Manages communication with companion applications via
@@ -91,6 +92,17 @@ public class CompanionAppBinder {
     @NonNull
     @GuardedBy("mScheduledForRebindingCompanionApplications")
     private final Set<Pair<Integer, String>> mScheduledForRebindingCompanionApplications;
+
+    /** Listener for app binding changes. */
+    public interface AppBindingListener {
+        void onAppBindingDied(@UserIdInt int userId, @NonNull String packageName);
+    }
+
+    private final List<AppBindingListener> mAppBindingListeners = new CopyOnWriteArrayList<>();
+
+    public void addAppBindingListener(AppBindingListener listener) {
+        mAppBindingListeners.add(listener);
+    }
 
     public CompanionAppBinder(@NonNull Context context) {
         mContext = context;
@@ -191,6 +203,10 @@ public class CompanionAppBinder {
         synchronized (mScheduledForRebindingCompanionApplications) {
             mScheduledForRebindingCompanionApplications.remove(new Pair<>(userId, packageName));
         }
+
+        for (AppBindingListener listener : mAppBindingListeners) {
+            listener.onAppBindingDied(userId, packageName);
+        }
     }
 
     /**
@@ -270,6 +286,7 @@ public class CompanionAppBinder {
                                 String.valueOf(serviceConnector.isPrimary()));
                     }
                 }
+                out.append("\n");
             }
         }
 
@@ -283,12 +300,13 @@ public class CompanionAppBinder {
                     out.append("<u").append(String.valueOf(app.first)).append(", ")
                             .append(app.second).append(">");
                 }
+                out.append("\n");
             }
         }
     }
 
     @Nullable
-    CompanionServiceConnector getPrimaryServiceConnector(
+    public CompanionServiceConnector getPrimaryServiceConnector(
             @UserIdInt int userId, @NonNull String packageName) {
         final List<CompanionServiceConnector> connectors;
         synchronized (mBoundCompanionApplications) {

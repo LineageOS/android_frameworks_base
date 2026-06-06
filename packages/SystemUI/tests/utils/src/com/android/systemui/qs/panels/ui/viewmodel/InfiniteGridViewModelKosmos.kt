@@ -17,6 +17,8 @@
 package com.android.systemui.qs.panels.ui.viewmodel
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeLayoutTab
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.editModeTabs
 import com.android.systemui.qs.panels.ui.dialog.qsResetDialogDelegateFactoryKosmos
 
 val Kosmos.infiniteGridViewModelFactory by
@@ -24,12 +26,15 @@ val Kosmos.infiniteGridViewModelFactory by
         object : InfiniteGridViewModel.Factory {
             override fun create(): InfiniteGridViewModel {
                 return InfiniteGridViewModel(
-                    dynamicIconTilesViewModelFactory,
-                    qsColumnsViewModelFactory,
-                    tileSquishinessViewModel,
-                    infiniteGridSnapshotViewModelFactory,
-                    qsResetDialogDelegateFactoryKosmos,
-                    editTopBarActionsViewModelFactory,
+                    dynamicIconTilesViewModelFactory = dynamicIconTilesViewModelFactory,
+                    columnsWithMediaViewModelFactory = qsColumnsViewModelFactory,
+                    squishinessViewModel = tileSquishinessViewModel,
+                    snapshotViewModelFactory = infiniteGridSnapshotViewModelFactory,
+                    resetDialogDelegateFactory = qsResetDialogDelegateFactoryKosmos,
+                    editTopBarActionsViewModelFactory = editTopBarActionsViewModelFactory,
+                    editModeLayoutTabViewModelFactory = editModeLayoutTabViewModelFactory,
+                    editModeLayoutTabComposer = editModeLayoutTab,
+                    editModeTabsComposer = editModeTabs,
                 )
             }
         }

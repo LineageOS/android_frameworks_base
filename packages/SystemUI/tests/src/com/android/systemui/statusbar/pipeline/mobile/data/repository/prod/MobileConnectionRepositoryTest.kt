@@ -21,6 +21,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.ConnectivityManager.NetworkCallback
+import android.net.Network
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.telephony.AccessNetworkConstants.TRANSPORT_TYPE_WLAN
@@ -68,6 +69,8 @@ import android.telephony.TelephonyManager.EXTRA_SPN
 import android.telephony.TelephonyManager.EXTRA_SUBSCRIPTION_ID
 import android.telephony.TelephonyManager.NETWORK_TYPE_LTE
 import android.telephony.TelephonyManager.NETWORK_TYPE_UNKNOWN
+import android.telephony.satellite.NtnSignalStrength
+import android.telephony.satellite.NtnSignalStrength.NTN_SIGNAL_STRENGTH_GREAT
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.mobile.MobileMappings
@@ -1404,6 +1407,78 @@ abstract class MobileConnectionRepositoryTest : SysuiTestCase() {
             assertThat(latest).isFalse()
         }
 
+    @Test
+    fun hasPrioritizedCaps_multipleNetworks_trueWhenOneNetworkIsLostAndOneStillExists() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.hasPrioritizedNetworkCapabilities)
+
+            val net1 = testNetwork(netId = 1)
+            val net2 = testNetwork(netId = 2)
+
+            val callback: NetworkCallback =
+                withArgCaptor<NetworkCallback> {
+                    verify(connectivityManager).registerNetworkCallback(any(), capture())
+                }
+
+            // WHEN there are 2 networks that have prioritized capabilities
+            callback.onAvailable(net1)
+            callback.onAvailable(net2)
+
+            assertThat(latest).isTrue()
+
+            // WHEN one of them is lost
+            callback.onLost(net1)
+
+            // THEN we still track the remaining one
+            assertThat(latest).isTrue()
+        }
+
+    @Test
+    fun hasPrioritizedCaps_multipleNetworks_falseOnceAllNetworksAreLost() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.hasPrioritizedNetworkCapabilities)
+
+            val net1 = testNetwork(netId = 1)
+            val net2 = testNetwork(netId = 2)
+
+            val callback: NetworkCallback =
+                withArgCaptor<NetworkCallback> {
+                    verify(connectivityManager).registerNetworkCallback(any(), capture())
+                }
+
+            // WHEN there are 2 networks that have prioritized capabilities
+            callback.onAvailable(net1)
+            callback.onAvailable(net2)
+
+            assertThat(latest).isTrue()
+
+            // WHEN one of them is lost
+            callback.onLost(net1)
+
+            assertThat(latest).isTrue()
+
+            // WHEN the last network is lost
+            callback.onLost(net2)
+
+            // THEN we report false
+            assertThat(latest).isFalse()
+        }
+
+    @Test
+    fun satelliteLevel_updatesWithCallback() =
+        testScope.runTest {
+            val latest by collectLastValue(underTest.satelliteLevel)
+            val callback =
+                withArgCaptor<TelephonyCallback> {
+                    verify(telephonyManager).registerTelephonyCallback(any(), capture())
+                }
+            callback as CarrierRoamingNtnListener
+            callback.onCarrierRoamingNtnSignalStrengthChanged(
+                NtnSignalStrength(NTN_SIGNAL_STRENGTH_GREAT)
+            )
+            assertThat(latest).isEqualTo(NTN_SIGNAL_STRENGTH_GREAT)
+        }
+
     private inline fun <reified T> getTelephonyCallbackForType(): T {
         return MobileTelephonyHelpers.getTelephonyCallbackForType(telephonyManager)
     }
@@ -1430,6 +1505,9 @@ abstract class MobileConnectionRepositoryTest : SysuiTestCase() {
             putExtra(EXTRA_SHOW_PLMN, showPlmn)
             putExtra(EXTRA_PLMN, plmn)
         }
+
+    private fun testNetwork(netId: Int = 0) =
+        mock<Network>().also { whenever(it.netId).thenReturn(netId) }
 
     companion object {
         const val SUB_1_ID = 1

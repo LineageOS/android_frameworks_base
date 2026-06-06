@@ -29,7 +29,7 @@ import android.hardware.power.SessionConfig;
 import android.hardware.power.SessionTag;
 import android.hardware.power.SupportInfo;
 
-/** {@hide} */
+/** @hide */
 interface IHintManager {
     /**
      * Creates a {@link Session} for the given set of threads and associates to a binder token.
@@ -49,6 +49,7 @@ interface IHintManager {
         IHintSession session;
         // True if the graphics pipeline thread limit is being exceeded
         boolean pipelineThreadLimitExceeded = false;
+        SessionTag tag = SessionTag.APP;
     }
 
     /**

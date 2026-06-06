@@ -27,8 +27,8 @@ java_library {
     name: "SystemUILogCoreLib",
     device_supported: true,
     srcs: [
-        "src/**/core/*.java",
-        "src/**/core/*.kt",
+        "core/src/**/*.java",
+        "core/src/**/*.kt",
     ],
     static_libs: [
         "error_prone_annotations",
@@ -36,6 +36,7 @@ java_library {
 
     // Enforce compat with PluginCoreLib
     java_version: "1.8",
+    strict_deps: "error",
 }
 
 java_library {
@@ -44,13 +45,12 @@ java_library {
         "src/**/*.java",
         "src/**/*.kt",
     ],
-    exclude_srcs: [
-        "src/**/core/*.java",
-        "src/**/core/*.kt",
-    ],
     static_libs: [
         "SystemUICommon",
         "SystemUILogCoreLib",
+        "androidx.annotation_annotation",
+        "error_prone_annotations",
     ],
     kotlincflags: ["-Xjvm-default=all"],
+    strict_deps: "error",
 }

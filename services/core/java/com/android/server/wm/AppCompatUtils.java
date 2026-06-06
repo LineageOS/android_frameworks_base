@@ -16,8 +16,8 @@
 
 package com.android.server.wm;
 
-import static android.app.WindowConfiguration.ROTATION_UNDEFINED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
+import static android.content.res.Configuration.UI_MODE_TYPE_DESK;
 import static android.content.res.Configuration.UI_MODE_TYPE_MASK;
 import static android.content.res.Configuration.UI_MODE_TYPE_VR_HEADSET;
 
@@ -27,7 +27,6 @@ import static com.android.server.wm.DesktopModeHelper.canEnterDesktopMode;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AppCompatTaskInfo;
-import android.app.CameraCompatTaskInfo;
 import android.app.TaskInfo;
 import android.app.WindowConfiguration.WindowingMode;
 import android.content.Context;
@@ -38,6 +37,7 @@ import android.view.InsetsState;
 import android.view.WindowInsets;
 import android.window.AppCompatTransitionInfo;
 
+import com.android.internal.R;
 import com.android.window.flags.Flags;
 
 import java.util.function.BooleanSupplier;
@@ -92,9 +92,17 @@ final class AppCompatUtils {
     }
 
     /**
+     * @param config The current {@link Configuration}
+     * @return {@code true} if in desk UI mode.
+     */
+    static boolean isInDeskUiMode(Configuration config) {
+        return (config.uiMode & UI_MODE_TYPE_MASK) == UI_MODE_TYPE_DESK;
+    }
+
+    /**
      * @param activityRecord The {@link ActivityRecord} for the app package.
      * @param overrideChangeId The per-app override identifier.
-     * @return {@code true} if the per-app override is enable for the given activity and the
+     * @return {@code true} if the per-app override is enabled for the given activity and the
      * display does not ignore fixed orientation, aspect ratio and resizability of activity.
      */
     static boolean isChangeEnabled(@NonNull ActivityRecord activityRecord, long overrideChangeId) {
@@ -108,8 +116,7 @@ final class AppCompatUtils {
     static boolean isDisplayIgnoreActivitySizeRestrictions(
             @NonNull ActivityRecord activityRecord) {
         final DisplayContent dc = activityRecord.mDisplayContent;
-        return Flags.vdmForceAppUniversalResizableApi() && dc != null
-                && dc.isDisplayIgnoreActivitySizeRestrictions();
+        return dc != null && dc.isDisplayIgnoreActivitySizeRestrictions();
     }
 
     /**
@@ -150,10 +157,11 @@ final class AppCompatUtils {
         // Whether the direct top activity is in size compat mode.
         appCompatTaskInfo.setTopActivityInSizeCompat(
                 isTopActivityVisible && top.inSizeCompatMode());
-        if (appCompatTaskInfo.isTopActivityInSizeCompat()
-                && top.mWmService.mAppCompatConfiguration.isTranslucentLetterboxingEnabled()) {
-            // We hide the restart button in case of transparent activities.
-            appCompatTaskInfo.setTopActivityInSizeCompat(top.fillsParent());
+        if (appCompatTaskInfo.isTopActivityInSizeCompat()) {
+            // We hide the restart button in case of transparent activities with an opaque
+            // activity below.
+            appCompatTaskInfo.setTopActivityInSizeCompat(
+                    !top.mAppCompatController.getTransparentPolicy().isRunning());
         }
         // Whether the direct top activity is eligible for letterbox education.
         appCompatTaskInfo.setEligibleForLetterboxEducation(isTopActivityResumed
@@ -164,7 +172,7 @@ final class AppCompatUtils {
                         .isLetterboxEducationEnabled());
 
         appCompatTaskInfo.setRestartMenuEnabledForDisplayMove(top.mAppCompatController
-                .getDisplayCompatModePolicy().isRestartMenuEnabledForDisplayMove());
+                .getDisplayCompatPolicy().isRestartMenuEnabledForDisplayMove());
 
         // Whether the activity is using safe region letterboxing bounds. This happens when the
         // activity is in compat mode and is being sandboxed within the safe region bounds or if
@@ -183,15 +191,17 @@ final class AppCompatUtils {
         appCompatTaskInfo.setIsFromLetterboxDoubleTap(reachabilityOverrides.isFromDoubleTap());
 
         appCompatTaskInfo.topActivityAppBounds.set(getAppBounds(top));
-        appCompatTaskInfo.topNonResizableActivityAspectRatio =
-                top.getAppCompatDisplayInsets() != null
-                        ? top.getAppCompatDisplayInsets().mAspectRatio
-                        : TaskInfo.PROPERTY_VALUE_UNSET;
+        final float aspectRatio = task.getCompatAspectRatio();
+        appCompatTaskInfo.topNonResizableActivityAspectRatio = aspectRatio >= 0
+                ? aspectRatio : TaskInfo.PROPERTY_VALUE_UNSET;
         final AppCompatLetterboxPolicy letterboxPolicy =
                 top.mAppCompatController.getLetterboxPolicy();
-        final boolean isTopActivityLetterboxed = letterboxPolicy.isRunning();
-        appCompatTaskInfo.setTopActivityLetterboxed(isTopActivityLetterboxed);
-        if (isTopActivityLetterboxed) {
+        final boolean isLetterboxRunning = letterboxPolicy.isRunning();
+        appCompatTaskInfo.setTopActivityLetterboxed(top.areBoundsLetterboxed());
+        appCompatTaskInfo.setHasMainWindowRoundedCorners(
+                letterboxPolicy.hasMainWindowRoundedCorners());
+        appCompatTaskInfo.setTopActivityLetterboxRunning(isLetterboxRunning);
+        if (isLetterboxRunning) {
             // TODO(b/379824541) Remove duplicate information.
             appCompatTaskInfo.topActivityLetterboxBounds = new Rect();
             letterboxPolicy.getLetterboxInnerBounds(appCompatTaskInfo.topActivityLetterboxBounds);
@@ -229,18 +239,10 @@ final class AppCompatUtils {
                 !info.isTopActivityTransparent && !appCompatTaskInfo.isTopActivityInSizeCompat()
                         && aspectRatioOverrides.shouldEnableUserAspectRatioSettings();
         appCompatTaskInfo.setEligibleForUserAspectRatioButton(eligibleForAspectRatioButton);
-        // Obsolete way of sending camera compat mode data to CameraManager.
-        if (!Flags.enableCameraCompatCompatibilityInfoRotateAndCropBugfix()) {
-            appCompatTaskInfo.cameraCompatTaskInfo.cameraCompatMode =
-                    AppCompatCameraPolicy.getCameraCompatSimReqOrientationMode(top);
-            appCompatTaskInfo.cameraCompatTaskInfo.displayRotation =
-                    Flags.enableCameraCompatCheckDeviceRotationBugfix()
-                            ? AppCompatCameraPolicy.getCameraDeviceRotation(top)
-                            : ROTATION_UNDEFINED;
-        }
         appCompatTaskInfo.setHasMinAspectRatioOverride(top.mAppCompatController
                 .getDesktopAspectRatioPolicy().hasMinAspectRatioOverride(task));
         appCompatTaskInfo.setOptOutEdgeToEdge(top.mOptOutEdgeToEdge);
+        appCompatTaskInfo.setIsExcludeCaptionInsets(task.getIsCaptionInsetsExcluded());
     }
 
     /**
@@ -312,12 +314,31 @@ final class AppCompatUtils {
         inOutConfig.windowConfiguration.getAppBounds().offset(offsetX, offsetY);
     }
 
+    static void adjustCropBoundsForSurfaceInsets(@NonNull Rect cropBounds,
+            @NonNull WindowState mainWindow) {
+        // Surface insets are usually set for dialog style window for shadow effect to expand
+        // the surface. If dialog inherits letterboxed bounds, this could lead to cropped dialog
+        // as surface is offset due to insets. Account for insets in the window crop.
+        cropBounds.right +=
+                mainWindow.mAttrs.surfaceInsets.left + mainWindow.mAttrs.surfaceInsets.right;
+        cropBounds.bottom +=
+                mainWindow.mAttrs.surfaceInsets.top + mainWindow.mAttrs.surfaceInsets.bottom;
+    }
+
     /**
      * Return {@code true} if window is currently in desktop mode.
      */
     static boolean isInDesktopMode(@NonNull Context context,
             @WindowingMode int parentWindowingMode) {
         return parentWindowingMode == WINDOWING_MODE_FREEFORM && canEnterDesktopMode(context);
+    }
+
+    /**
+     * Return {@code true} if the given display area is desktop-first.
+     */
+    static boolean isDesktopFirst(@Nullable TaskDisplayArea taskDisplayArea) {
+        return taskDisplayArea != null
+                && taskDisplayArea.getWindowingMode() == WINDOWING_MODE_FREEFORM;
     }
 
     /**
@@ -336,7 +357,8 @@ final class AppCompatUtils {
         if (letterboxPolicy.isRunning()) {
             final Rect letterboxBounds = new Rect();
             letterboxPolicy.getLetterboxInnerBounds(letterboxBounds);
-            return new AppCompatTransitionInfo(letterboxBounds);
+            return new AppCompatTransitionInfo(letterboxBounds,
+                    letterboxPolicy.hasMainWindowRoundedCorners());
         }
         return null;
     }
@@ -348,9 +370,44 @@ final class AppCompatUtils {
         info.topActivityLetterboxHeight = TaskInfo.PROPERTY_VALUE_UNSET;
         info.topActivityAppBounds.setEmpty();
         info.topActivityLetterboxBounds = null;
-        info.cameraCompatTaskInfo.cameraCompatMode =
-                CameraCompatTaskInfo.CAMERA_COMPAT_UNSPECIFIED;
         info.topNonResizableActivityAspectRatio = TaskInfo.PROPERTY_VALUE_UNSET;
         info.clearTopActivityFlags();
+    }
+
+    /**
+     * Calculates the aspect ratio of the available display area when an app enters split-screen on
+     * a given device, taking into account any dividers and insets.
+     */
+    static float computeSplitScreenAspectRatio(@NonNull DisplayArea displayArea,
+            @NonNull Context context) {
+        final int dividerWindowWidth =
+                context.getResources().getDimensionPixelSize(
+                        R.dimen.docked_stack_divider_thickness);
+        final int dividerInsets =
+                context.getResources().getDimensionPixelSize(
+                        R.dimen.docked_stack_divider_insets);
+        final int dividerSize = dividerWindowWidth - dividerInsets * 2;
+        final Rect bounds = new Rect(displayArea.getWindowConfiguration().getAppBounds());
+        if (Flags.fixSplitScreenAspectRatioDivider()) {
+            // Calculate exact primary pane dimensions directly rather than using independent
+            // left/right insets. This avoids geometric off-by-one rounding errors when the
+            // scaled divider thickness evaluates to an odd pixel integer.
+            if (bounds.width() >= bounds.height()) {
+                final int splitWidth = (bounds.width() - dividerSize) / 2;
+                bounds.right = bounds.left + splitWidth;
+            } else {
+                final int splitHeight = (bounds.height() - dividerSize) / 2;
+                bounds.bottom = bounds.top + splitHeight;
+            }
+        } else {
+            if (bounds.width() >= bounds.height()) {
+                bounds.inset(/* dx */ dividerSize / 2, /* dy */ 0);
+                bounds.right = bounds.centerX();
+            } else {
+                bounds.inset(/* dx */ 0, /* dy */ dividerSize / 2);
+                bounds.bottom = bounds.centerY();
+            }
+        }
+        return computeAspectRatio(bounds);
     }
 }

@@ -21,6 +21,7 @@ import android.app.ActivityTaskManager.INVALID_TASK_ID
 import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
 import android.content.ComponentName
+import android.content.Context
 import android.platform.test.annotations.EnableFlags
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_CLOSE
@@ -31,22 +32,23 @@ import android.view.WindowManager.TransitionType
 import android.window.ActivityTransitionInfo
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.filters.SmallTest
+import com.android.testing.wm.util.MockToken
+import com.android.testing.wm.util.TransitionInfoBuilder
+import com.android.testing.wm.util.TransitionInfoBuilder.Companion.DEFAULT_DISPLAY_ID
+import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION
 import com.android.wm.shell.Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE
-import com.android.wm.shell.Flags.FLAG_ENABLE_ENTER_SPLIT_REMOVE_BUBBLE
-import com.android.wm.shell.MockToken
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
 import com.android.wm.shell.bubbles.util.BubbleTestUtils.verifyExitBubbleTransaction
+import com.android.wm.shell.shared.bubbles.FakeBubbleFeatureConfig
 import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.taskview.TaskView
 import com.android.wm.shell.taskview.TaskViewTaskController
 import com.android.wm.shell.taskview.TaskViewTransitions
-import com.android.wm.shell.transition.TransitionInfoBuilder
-import com.android.wm.shell.transition.TransitionInfoBuilder.Companion.DEFAULT_DISPLAY_ID
 import com.google.testing.junit.testparameterinjector.TestParameter
 import com.google.testing.junit.testparameterinjector.TestParameterInjector
-import java.util.Optional
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.never
@@ -61,35 +63,36 @@ import org.mockito.kotlin.verifyNoInteractions
 /**
  * Unit tests of [BubblesTransitionObserver].
  *
- * Build/Install/Run:
- * atest WMShellUnitTests:BubblesTransitionObserverTest
+ * Build/Install/Run: atest WMShellUnitTests:BubblesTransitionObserverTest
  */
 @SmallTest
 @RunWith(TestParameterInjector::class)
 class BubblesTransitionObserverTest : ShellTestCase() {
 
-    private val bubble = mock<Bubble> {
-        on { taskId } doReturn 1
-    }
-    private val bubbleData = mock<BubbleData> {
-        on { isExpanded } doReturn true
-        on { selectedBubble } doReturn bubble
-        on { hasBubbles() } doReturn true
-    }
-    private val bubbleController = mock<BubbleController> {
-        on { isStackAnimating } doReturn false
-    }
+    private val bubble = mock<Bubble> { on { taskId } doReturn 1 }
+    private val bubbleData =
+        mock<BubbleData> {
+            on { isExpanded } doReturn true
+            on { selectedBubble } doReturn bubble
+            on { hasBubbles() } doReturn true
+        }
+    private val bubbleHelper = mock<BubbleHelper>()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+
+    private val bubbleController =
+        mock<BubbleController> {
+            on { isStackAnimating } doReturn false
+            on { bubbleHelper } doReturn bubbleHelper
+            on { context } doReturn context
+        }
     private val taskViewTransitions = mock<TaskViewTransitions>()
-    private val splitScreenController = mock<SplitScreenController> {
-        on { isTaskRootOrStageRoot(any()) } doReturn false
-    }
+    private val splitScreenController =
+        mock<SplitScreenController> { on { isTaskRootOrStageRoot(any()) } doReturn false }
+
+    private val featureConfig = FakeBubbleFeatureConfig()
     private val transitionObserver =
-        BubblesTransitionObserver(
-            bubbleController,
-            bubbleData,
-            taskViewTransitions,
-            { Optional.of(splitScreenController) },
-        )
+        BubblesTransitionObserver(bubbleController, bubbleData, taskViewTransitions, featureConfig)
 
     @Test
     fun testOnTransitionReady_openWithTaskTransition_collapsesStack() {
@@ -98,6 +101,60 @@ class BubblesTransitionObserverTest : ShellTestCase() {
         transitionObserver.onTransitionReady(mock(), info, mock(), mock())
 
         verify(bubbleData).setExpanded(false)
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    @Test
+    fun testOnTransitionReady_openWithTaskTransition_pinningEnabled_doesNotCollapseStack() {
+        featureConfig.isPinningEnabled = true
+        val info = createTaskTransition(TRANSIT_OPEN, taskId = 2)
+
+        transitionObserver.onTransitionReady(mock(), info, mock(), mock())
+
+        verify(bubbleData, never()).setExpanded(false)
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    @Test
+    fun testOnTransitionReady_activityTransitionHome_pinningEnabled_collapsesStack() {
+        featureConfig.isPinningEnabled = true
+        val taskInfo =
+            createTaskInfo(taskId = 2).apply {
+                this.configuration.windowConfiguration.activityType =
+                    android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+            }
+        val info = createTaskTransition(TRANSIT_OPEN, taskInfo)
+
+        transitionObserver.onTransitionReady(mock(), info, mock(), mock())
+
+        verify(bubbleData).setExpanded(false)
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    @Test
+    fun testOnTransitionReady_activityTransitionRecents_pinningEnabled_collapsesStack() {
+        featureConfig.isPinningEnabled = true
+        val taskInfo =
+            createTaskInfo(taskId = 2).apply {
+                this.configuration.windowConfiguration.activityType =
+                    android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS
+            }
+        val info = createTaskTransition(TRANSIT_OPEN, taskInfo)
+
+        transitionObserver.onTransitionReady(mock(), info, mock(), mock())
+
+        verify(bubbleData).setExpanded(false)
+    }
+
+    @EnableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    @Test
+    fun testOnTransitionReady_closeTransition_pinningEnabled_skip() {
+        featureConfig.isPinningEnabled = true
+        val info = createTaskTransition(TRANSIT_CLOSE, taskId = 2)
+
+        transitionObserver.onTransitionReady(mock(), info, mock(), mock())
+
+        verify(bubbleData, never()).setExpanded(false)
     }
 
     @Test
@@ -142,8 +199,8 @@ class BubblesTransitionObserverTest : ShellTestCase() {
     @Test
     fun testOnTransitionReady_openTaskByBubble_doesNotCollapseStack() {
         val taskInfo = createTaskInfo(taskId = 2)
-        bubbleController.stub {
-            on { shouldBeAppBubble(taskInfo) } doReturn true // Launched by another bubble.
+        bubbleHelper.stub {
+            on { isAppBubbleTask(taskInfo) } doReturn true // Launched by another bubble.
         }
         val info = createTaskTransition(TRANSIT_OPEN, taskInfo)
 
@@ -161,9 +218,20 @@ class BubblesTransitionObserverTest : ShellTestCase() {
         verify(bubbleData).setExpanded(false)
     }
 
+    @EnableFlags(FLAG_ENABLE_BUBBLE_PIN_OVER_TASK_REORGANIZATION)
+    @Test
+    fun testOnTransitionReady_toFrontWithTaskTransition_pinningEnabled_doesNotCollapseStack() {
+        featureConfig.isPinningEnabled = true
+        val info = createTaskTransition(TRANSIT_TO_FRONT, taskId = 2)
+
+        transitionObserver.onTransitionReady(mock(), info, mock(), mock())
+
+        verify(bubbleData, never()).setExpanded(false)
+    }
+
     @Test
     fun testOnTransitionReady_noTaskInfoNoActivityInfo_skip() {
-        val info = createTaskTransition(TRANSIT_TO_FRONT, taskInfo = null) // Null task info
+        val info = createTaskTransition(TRANSIT_TO_FRONT) // Null task info
 
         transitionObserver.onTransitionReady(mock(), info, mock(), mock())
 
@@ -231,25 +299,16 @@ class BubblesTransitionObserverTest : ShellTestCase() {
         verify(bubbleData, never()).setExpanded(false)
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_ENTER_SPLIT_REMOVE_BUBBLE)
+    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun testOnTransitionReady_bubbleMovingToSplit_removeBubble() {
         val taskOrganizer = mock<ShellTaskOrganizer>()
-        val taskViewTaskController = mock<TaskViewTaskController> {
-            on { this.taskOrganizer } doReturn taskOrganizer
-        }
-        val taskView = mock<TaskView> {
-            on { controller } doReturn taskViewTaskController
-        }
-        bubble.stub {
-            on { this.taskView } doReturn taskView
-        }
-        bubbleData.stub {
-            on { getBubbleInStackWithTaskId(bubble.taskId) } doReturn bubble
-        }
-        splitScreenController.stub {
-            on { isTaskRootOrStageRoot(10) } doReturn true
-        }
+        val taskViewTaskController =
+            mock<TaskViewTaskController> { on { this.taskOrganizer } doReturn taskOrganizer }
+        val taskView = mock<TaskView> { on { controller } doReturn taskViewTaskController }
+        bubble.stub { on { this.taskView } doReturn taskView }
+        bubbleData.stub { on { getBubbleInStackWithTaskId(bubble.taskId) } doReturn bubble }
+        splitScreenController.stub { on { isTaskRootOrStageRoot(10) } doReturn true }
         val taskInfo =
             createTaskInfo(taskId = 1).apply {
                 this.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_MULTI_WINDOW
@@ -268,15 +327,14 @@ class BubblesTransitionObserverTest : ShellTestCase() {
             wctCaptor.firstValue,
             taskInfo.token.asBinder(), /* captionInsetsOwner */
             null,
+            false,
         )
     }
 
-    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE, FLAG_ENABLE_ENTER_SPLIT_REMOVE_BUBBLE)
+    @EnableFlags(FLAG_ENABLE_CREATE_ANY_BUBBLE)
     @Test
     fun testOnTransitionReady_noBubbles_doesNotCheckForSplitState() {
-        bubbleData.stub {
-            on { hasBubbles() } doReturn false
-        }
+        bubbleData.stub { on { hasBubbles() } doReturn false }
         val info = createTaskTransition(TRANSIT_TO_FRONT, taskId = 1)
         transitionObserver.onTransitionReady(mock(), info, mock(), mock())
 
@@ -298,7 +356,7 @@ class BubblesTransitionObserverTest : ShellTestCase() {
 
     // Invalid task id.
     enum class InvalidTaskIdTestCase(
-        private val transitionCreator: (changeType: Int, taskId: Int) -> TransitionInfo,
+        private val transitionCreator: (changeType: Int, taskId: Int) -> TransitionInfo
     ) {
         ACTIVITY_TRANSITION(transitionCreator = ::createActivityTransition),
         TASK_TRANSITION(transitionCreator = ::createTaskTransition);
@@ -314,28 +372,36 @@ class BubblesTransitionObserverTest : ShellTestCase() {
             @TransitionType changeType: Int,
             taskId: Int,
             displayId: Int = DEFAULT_DISPLAY_ID,
-        ) = createTaskTransition(changeType, taskInfo = createTaskInfo(taskId), displayId)
+        ) = createTaskTransition(changeType, createTaskInfo(taskId), displayId)
 
         private fun createTaskTransition(
             @TransitionType changeType: Int,
-            taskInfo: ActivityManager.RunningTaskInfo?,
+            taskInfo: ActivityManager.RunningTaskInfo,
             displayId: Int = DEFAULT_DISPLAY_ID,
-        ) = TransitionInfoBuilder(TRANSIT_OPEN, displayId = displayId)
-            .addChange(changeType, taskInfo)
-            .build()
+        ) =
+            TransitionInfoBuilder(TRANSIT_OPEN, displayId = displayId)
+                .addChange(changeType, taskInfo)
+                .build()
+
+        private fun createTaskTransition(
+            @TransitionType changeType: Int,
+            displayId: Int = DEFAULT_DISPLAY_ID,
+        ) = TransitionInfoBuilder(TRANSIT_OPEN, displayId = displayId).addChange(changeType).build()
 
         private fun createActivityTransition(
             @TransitionType changeType: Int,
             taskId: Int,
             displayId: Int = DEFAULT_DISPLAY_ID,
-        ) = TransitionInfoBuilder(TRANSIT_OPEN, displayId = displayId)
-            .addChange(changeType, ActivityTransitionInfo(COMPONENT, taskId))
-            .build()
+        ) =
+            TransitionInfoBuilder(TRANSIT_OPEN, displayId = displayId)
+                .addChange(changeType, ActivityTransitionInfo(COMPONENT, taskId))
+                .build()
 
-        private fun createTaskInfo(taskId: Int) = ActivityManager.RunningTaskInfo().apply {
-            this.taskId = taskId
-            this.token = MockToken().token()
-            this.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
-        }
+        private fun createTaskInfo(taskId: Int) =
+            ActivityManager.RunningTaskInfo().apply {
+                this.taskId = taskId
+                this.token = MockToken().token()
+                this.configuration.windowConfiguration.windowingMode = WINDOWING_MODE_FULLSCREEN
+            }
     }
 }

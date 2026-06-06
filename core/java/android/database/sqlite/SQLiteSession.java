@@ -16,8 +16,8 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
-
 import android.compat.annotation.UnsupportedAppUsage;
 import android.database.CursorWindow;
 import android.database.DatabaseUtils;
@@ -164,9 +164,9 @@ import java.util.ArrayDeque;
  * This class must tolerate reentrant execution of SQLite operations because
  * triggers may call custom SQLite functions that perform additional queries.
  * </p>
- *
- * @hide
  */
+@Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteSession {
     private final SQLiteConnectionPool mConnectionPool;
 
@@ -997,8 +997,8 @@ public final class SQLiteSession {
      * row inserted on the same connection as that used by this statement.  The function checks that
      * it is currently in a transaction before executing.  Because of this check, it is not
      * necessary to acquire and release the connection: the connection has already been acquired.
-     * @hide
      */
+    @Hide
     long getLastInsertRowId() {
         throwIfNoTransaction();
         return mConnection.getLastInsertRowId();
@@ -1007,8 +1007,8 @@ public final class SQLiteSession {
     /**
      * Return the number of database rows that were changed by the most recent SQL statement on
      * this connection.
-     * @hide
      */
+    @Hide
     long getLastChangedRowCount() {
         throwIfNoTransaction();
         return mConnection.getLastChangedRowCount();
@@ -1017,8 +1017,8 @@ public final class SQLiteSession {
     /**
      * Return the total number of database rows that were changed on the current connection, since
      * it was created.
-     * @hide
      */
+    @Hide
     long getTotalChangedRowCount() {
         throwIfNoTransaction();
         return mConnection.getTotalChangedRowCount();

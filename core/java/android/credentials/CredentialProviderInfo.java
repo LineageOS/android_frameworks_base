@@ -17,6 +17,7 @@
 package android.credentials;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -35,8 +36,6 @@ import java.util.List;
 
 /**
  * {@link ServiceInfo} and meta-data about a credential provider.
- *
- * @hide
  */
 @TestApi
 public final class CredentialProviderInfo implements Parcelable {
@@ -121,8 +120,6 @@ public final class CredentialProviderInfo implements Parcelable {
 
     /**
      * Returns the settings activity.
-     *
-     * @hide
      */
     @Nullable
     @TestApi
@@ -241,9 +238,8 @@ public final class CredentialProviderInfo implements Parcelable {
 
         /**
          * Sets the label to be used instead of getting from the system (for unit tests).
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setOverrideLabel(@NonNull CharSequence overrideLabel) {
             mOverrideLabel = overrideLabel;
             return this;
@@ -257,9 +253,8 @@ public final class CredentialProviderInfo implements Parcelable {
 
         /**
          * Sets the settings activity.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setSettingsActivity(@Nullable CharSequence settingsActivity) {
             mSettingsActivity = settingsActivity;
             return this;
@@ -283,9 +278,8 @@ public final class CredentialProviderInfo implements Parcelable {
          * <p>Primary provider will be used for saving credentials by default. In most cases, there
          * should only one primary provider exist. However, if there are multiple credential
          * providers exist in the same package, all of them will be marked as primary.
-         *
-         * @hide
          */
+        @Hide
         public @NonNull Builder setPrimary(boolean isPrimary) {
             mIsPrimary = isPrimary;
             return this;

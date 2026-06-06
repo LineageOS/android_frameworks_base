@@ -105,6 +105,16 @@ public class DeviceConfigProxyFake extends DeviceConfigProxy {
     }
 
     @Override
+    public float getFloat(String namespace, String name, float defaultValue) {
+        Properties props = propsForNamespaceAndName(namespace, name);
+        if (props != null) {
+            return props.getFloat(name, defaultValue);
+        }
+
+        return defaultValue;
+    }
+
+    @Override
     public int getInt(String namespace, String name, int defaultValue) {
         Properties props = propsForNamespaceAndName(namespace, name);
         if (props != null) {

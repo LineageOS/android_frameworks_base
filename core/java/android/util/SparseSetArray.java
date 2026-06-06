@@ -15,13 +15,13 @@
  */
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * A sparse array of ArraySets, which is suitable to hold userid->packages association.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SparseSetArray<T> {
     private final SparseArray<ArraySet<T>> mData;

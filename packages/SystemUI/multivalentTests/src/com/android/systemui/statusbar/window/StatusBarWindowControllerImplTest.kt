@@ -18,19 +18,18 @@ package com.android.systemui.statusbar.window
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.view.Display
+import android.view.WindowManager
 import android.view.fakeWindowManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.fragments.fragmentService
-import com.android.systemui.statusbar.core.StatusBarConnectedDisplays
-import com.android.systemui.statusbar.core.StatusBarRootModernization
 import com.android.systemui.statusbar.policy.mockStatusBarConfigurationController
 import com.android.systemui.testKosmos
+import com.android.systemui.unfold.fakeUnfoldTransitionProgressProvider
+import com.android.systemui.unfold.unfoldTransitionProgressProvider
 import com.google.common.truth.Truth.assertThat
-import org.junit.Assert
-import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -42,7 +41,10 @@ import org.mockito.kotlin.verify
 class StatusBarWindowControllerImplTest : SysuiTestCase() {
 
     private val kosmos =
-        testKosmos().also { it.statusBarWindowViewInflater = it.fakeStatusBarWindowViewInflater }
+        testKosmos().also {
+            it.statusBarWindowViewInflater = it.fakeStatusBarWindowViewInflater
+            it.unfoldTransitionProgressProvider = it.fakeUnfoldTransitionProgressProvider
+        }
 
     private val fakeExecutor = kosmos.fakeExecutor
     private val fakeWindowManager = kosmos.fakeWindowManager
@@ -51,8 +53,7 @@ class StatusBarWindowControllerImplTest : SysuiTestCase() {
     private val statusBarConfigurationController = kosmos.mockStatusBarConfigurationController
 
     @Test
-    @EnableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun attach_connectedDisplaysFlagEnabled_setsConfigControllerOnWindowView() {
+    fun attach_setsConfigControllerOnWindowView() {
         val underTest = kosmos.statusBarWindowControllerImpl
         val windowView = fakeStatusBarWindowViewInflater.inflatedMockViews.first()
 
@@ -62,19 +63,7 @@ class StatusBarWindowControllerImplTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun attach_connectedDisplaysFlagDisabled_doesNotSetConfigControllerOnWindowView() {
-        val underTest = kosmos.statusBarWindowControllerImpl
-        val mockWindowView = fakeStatusBarWindowViewInflater.inflatedMockViews.first()
-
-        underTest.attach()
-
-        verify(mockWindowView, never()).setStatusBarConfigurationController(any())
-    }
-
-    @Test
-    @EnableFlags(StatusBarRootModernization.FLAG_NAME, StatusBarConnectedDisplays.FLAG_NAME)
-    fun stop_statusBarModernizationFlagEnabled_doesNotRemoveFragment() {
+    fun stop_doesNotRemoveFragment() {
         val underTest = kosmos.statusBarWindowControllerImpl
         val windowView = fakeStatusBarWindowViewInflater.inflatedMockViews.first()
 
@@ -85,34 +74,6 @@ class StatusBarWindowControllerImplTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(StatusBarRootModernization.FLAG_NAME)
-    @EnableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun stop_statusBarModernizationFlagDisabled_removesFragment() {
-        val underTest = kosmos.statusBarWindowControllerImpl
-        val windowView = fakeStatusBarWindowViewInflater.inflatedMockViews.first()
-
-        underTest.stop()
-        fakeExecutor.runAllReady()
-
-        verify(mockFragmentService).removeAndDestroy(windowView)
-    }
-
-    @Test
-    @DisableFlags(StatusBarRootModernization.FLAG_NAME)
-    @EnableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun stop_statusBarModernizationFlagDisabled_removesFragmentOnExecutor() {
-        val underTest = kosmos.statusBarWindowControllerImpl
-        val windowView = fakeStatusBarWindowViewInflater.inflatedMockViews.first()
-
-        underTest.stop()
-
-        verify(mockFragmentService, never()).removeAndDestroy(windowView)
-        fakeExecutor.runAllReady()
-        verify(mockFragmentService).removeAndDestroy(windowView)
-    }
-
-    @Test
-    @EnableFlags(StatusBarConnectedDisplays.FLAG_NAME)
     fun stop_removesWindowViewFromWindowManager() {
         val underTest = kosmos.statusBarWindowControllerImpl
 
@@ -120,16 +81,6 @@ class StatusBarWindowControllerImplTest : SysuiTestCase() {
         underTest.stop()
 
         assertThat(fakeWindowManager.addedViews).isEmpty()
-    }
-
-    @Test
-    @DisableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun stop_connectedDisplaysFlagDisabled_crashes() {
-        val underTest = kosmos.statusBarWindowControllerImpl
-
-        assertThrows(IllegalStateException::class.java) {
-            underTest.stop()
-        }
     }
 
     @Test
@@ -143,8 +94,7 @@ class StatusBarWindowControllerImplTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun attachThenStops_connectedDisplaysFlagEnabled_registersAndUnregistersConfigControllerListener() {
+    fun attachThenStops_registersAndUnregistersConfigControllerListener() {
         val underTest = kosmos.statusBarWindowControllerImpl
         underTest.attach()
 
@@ -153,16 +103,6 @@ class StatusBarWindowControllerImplTest : SysuiTestCase() {
         underTest.stop()
 
         verify(statusBarConfigurationController).removeCallback(any())
-    }
-
-    @Test
-    @DisableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun attach_connectedDisplaysFlagDisabled_doesNotRegisterConfigControllerListener() {
-        val underTest = kosmos.statusBarWindowControllerImpl
-
-        underTest.attach()
-
-        verify(statusBarConfigurationController, never()).addCallback(any())
     }
 
     @Test
@@ -187,5 +127,94 @@ class StatusBarWindowControllerImplTest : SysuiTestCase() {
 
         val windowParams = fakeWindowManager.addedViews[windowView]!!
         assertThat(windowParams.title).isEqualTo("StatusBar(displayId=123)")
+    }
+
+    @Test
+    fun attach_hasLowPriorityRenderingHint() {
+        val underTest = kosmos.statusBarWindowControllerImpl
+        val windowView = fakeStatusBarWindowViewInflater.inflatedMockViews.first()
+
+        underTest.attach()
+
+        val windowParams = fakeWindowManager.addedViews[windowView]!!
+        assertThat(
+                windowParams.renderingHints and
+                    WindowManager.LayoutParams.RENDERING_HINT_LOW_PRIORITY
+            )
+            .isNotEqualTo(0)
+    }
+
+    @Test
+    fun stop_removesUnfoldProgressProviderCallback() {
+        val underTest = kosmos.statusBarWindowControllerImpl
+        val unfoldProgressProvider = kosmos.fakeUnfoldTransitionProgressProvider
+
+        underTest.attach()
+        assertThat(unfoldProgressProvider.listeners).hasSize(1)
+
+        underTest.stop()
+        assertThat(unfoldProgressProvider.listeners).isEmpty()
+    }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun attach_flagEnabled_windowIsFocusable() {
+        val underTest = kosmos.statusBarWindowControllerImpl
+        val windowView = fakeStatusBarWindowViewInflater.inflatedMockViews.first()
+
+        underTest.attach()
+
+        val windowParams = fakeWindowManager.addedViews[windowView]!!
+        assertThat(windowParams.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+            .isEqualTo(0)
+    }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun attach_flagEnabled_setsSkipAutoAndTouchFocusFeatures() {
+        val underTest = kosmos.statusBarWindowControllerImpl
+        val windowView = fakeStatusBarWindowViewInflater.inflatedMockViews.first()
+
+        underTest.attach()
+
+        val windowParams = fakeWindowManager.addedViews[windowView]!!
+        assertThat(
+                windowParams.inputFeatures and
+                    WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH
+            )
+            .isNotEqualTo(0)
+        assertThat(
+                windowParams.inputFeatures and
+                    WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH
+            )
+            .isNotEqualTo(0)
+        assertThat(windowParams.flags and WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM)
+            .isNotEqualTo(0)
+    }
+
+    @Test
+    @EnableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun attach_flagEnabled_hasNotTouchModalFlag() {
+        val underTest = kosmos.statusBarWindowControllerImpl
+        val windowView = fakeStatusBarWindowViewInflater.inflatedMockViews.first()
+
+        underTest.attach()
+
+        val windowParams = fakeWindowManager.addedViews[windowView]!!
+        assertThat(windowParams.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+            .isNotEqualTo(0)
+    }
+
+    @Test
+    @DisableFlags(android.view.flags.Flags.FLAG_ENABLE_GLOBAL_KEYBOARD_WINDOW_NAVIGATION)
+    fun attach_flagDisabled_windowIsNotFocusable() {
+        val underTest = kosmos.statusBarWindowControllerImpl
+        val windowView = fakeStatusBarWindowViewInflater.inflatedMockViews.first()
+
+        underTest.attach()
+
+        val windowParams = fakeWindowManager.addedViews[windowView]!!
+        assertThat(windowParams.flags and WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE)
+            .isNotEqualTo(0)
     }
 }

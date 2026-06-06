@@ -29,7 +29,6 @@ import java.util.List;
  * This is the main entry-point into the WebView back end implementations, which the WebView
  * proxy class uses to instantiate all the other objects as needed. The backend must provide an
  * implementation of this interface, and make it available to the WebView via mechanism TBD.
- * @hide
  */
 @SystemApi
 public interface WebViewFactoryProvider {

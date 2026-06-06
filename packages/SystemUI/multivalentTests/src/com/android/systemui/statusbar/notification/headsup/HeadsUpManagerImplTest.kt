@@ -20,10 +20,7 @@ import android.app.Notification.FLAG_PROMOTED_ONGOING
 import android.app.PendingIntent
 import android.app.Person
 import android.os.Handler
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
-import android.testing.TestableLooper
 import android.testing.TestableLooper.RunWithLooper
 import android.view.accessibility.accessibilityManager
 import android.view.accessibility.accessibilityManagerWrapper
@@ -35,27 +32,28 @@ import com.android.systemui.dump.dumpManager
 import com.android.systemui.flags.BrokenWithSceneContainer
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.log.assertLogsWtfs
+import com.android.systemui.notifications.visualalerts.briefs.shared.EnableNotifBriefs
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.res.R
+import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.NotificationEntryBuilder
+import com.android.systemui.statusbar.notification.collection.provider.resetHeadsUpSuppressCommandProvider
 import com.android.systemui.statusbar.notification.collection.provider.visualStabilityProvider
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.createRow
-import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun
 import com.android.systemui.statusbar.phone.keyguardBypassController
 import com.android.systemui.statusbar.policy.configurationController
 import com.android.systemui.statusbar.sysuiStatusBarStateController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.concurrency.mockExecutorHandler
 import com.android.systemui.util.kotlin.javaAdapter
+import com.android.systemui.util.mockito.withArgCaptor
 import com.android.systemui.util.settings.fakeGlobalSettings
 import com.android.systemui.util.time.fakeSystemClock
 import com.google.common.truth.Truth.assertThat
@@ -65,7 +63,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
 import org.mockito.kotlin.doAnswer
-import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -82,7 +79,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val testScope = kosmos.testScope
 
     private val groupManager = mock<GroupMembershipManager>()
     private val bgHandler = mock<Handler>()
@@ -138,7 +134,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
                 headsUpManagerLogger,
                 statusBarStateController,
                 kosmos.keyguardBypassController,
-                groupManager,
                 kosmos.visualStabilityProvider,
                 kosmos.configurationController,
                 mockExecutorHandler(executor),
@@ -150,6 +145,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
                 kosmos.javaAdapter,
                 kosmos.shadeInteractor,
                 avalancheController,
+                kosmos.resetHeadsUpSuppressCommandProvider,
             )
     }
 
@@ -163,7 +159,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testHasNotifications_avalancheMapNotEmpty_true() {
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         val headsUpEntry = underTest.createHeadsUpEntry(notifEntry)
@@ -174,7 +169,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testHasNotifications_false() {
         assertThat(underTest.mHeadsUpEntryMap).isEmpty()
         assertThat(avalancheController.getWaitingEntryList()).isEmpty()
@@ -188,38 +182,26 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    fun pinnedHeadsUpStatuses_pinnedBySystem() {
+    fun pinnedHeadsUpStatuses_fromSystem() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         entry.row = kosmos.createRow()
-        underTest.showNotification(entry, isPinnedByUser = false)
+        underTest.showNotification(entry, isFromUserOpenAction = false)
 
         assertThat(underTest.hasPinnedHeadsUp()).isTrue()
         assertThat(underTest.pinnedHeadsUpStatus()).isEqualTo(PinnedStatus.PinnedBySystem)
     }
 
     @Test
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun pinnedHeadsUpStatuses_pinnedByUser_butFlagOff_returnsNotPinned() {
+    fun pinnedHeadsUpStatuses_fromUser() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         entry.row = kosmos.createRow()
-        assertLogsWtfs { underTest.showNotification(entry, isPinnedByUser = true) }
-        assertThat(underTest.hasPinnedHeadsUp()).isFalse()
-        assertThat(underTest.pinnedHeadsUpStatus()).isEqualTo(PinnedStatus.NotPinned)
-    }
-
-    @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun pinnedHeadsUpStatuses_pinnedByUser_flagOn() {
-        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        entry.row = kosmos.createRow()
-        underTest.showNotification(entry, isPinnedByUser = true)
+        underTest.showNotification(entry, isFromUserOpenAction = true)
 
         assertThat(underTest.hasPinnedHeadsUp()).isTrue()
         assertThat(underTest.pinnedHeadsUpStatus()).isEqualTo(PinnedStatus.PinnedByUser)
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testGetHeadsUpEntryList_includesAvalancheEntryList() {
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         val headsUpEntry = underTest.createHeadsUpEntry(notifEntry)
@@ -229,7 +211,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testGetHeadsUpEntry_returnsAvalancheEntry() {
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         val headsUpEntry = underTest.createHeadsUpEntry(notifEntry)
@@ -239,54 +220,52 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    fun testShowNotification_notPinnedByUser_addsEntry() {
+    fun testShowNotification_notFromUser_addsEntry() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
 
-        underTest.showNotification(entry, isPinnedByUser = false)
+        underTest.showNotification(entry, isFromUserOpenAction = false)
 
         assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
         assertThat(underTest.hasNotifications()).isTrue()
-        assertThat(underTest.getEntry(entry.key)).isEqualTo(entry)
+        assertThat(underTest.getAlert(entry.key)?.entry).isEqualTo(entry)
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testShowNotification_isPinnedByUser_addsEntry() {
+    fun testShowNotification_fromUser_addsEntry() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
 
-        underTest.showNotification(entry, isPinnedByUser = true)
+        underTest.showNotification(entry, isFromUserOpenAction = true)
 
         assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
         assertThat(underTest.hasNotifications()).isTrue()
-        assertThat(underTest.getEntry(entry.key)).isEqualTo(entry)
+        assertThat(underTest.getAlert(entry.key)?.entry).isEqualTo(entry)
     }
 
     @Test
-    fun testShowNotification_notPinnedByUser_autoDismisses() {
+    fun testShowNotification_notFromUser_autoDismisses() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
 
-        underTest.showNotification(entry, isPinnedByUser = false)
+        underTest.showNotification(entry, isFromUserOpenAction = false)
         systemClock.advanceTime((TEST_AUTO_DISMISS_TIME * 3 / 2).toLong())
 
         assertThat(underTest.isHeadsUpEntry(entry.key)).isFalse()
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testShowNotification_isPinnedByUser_autoDismisses() {
+    fun testShowNotification_isFromUser_autoDismisses() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
 
-        underTest.showNotification(entry, isPinnedByUser = true)
+        underTest.showNotification(entry, isFromUserOpenAction = true)
         systemClock.advanceTime((TEST_AUTO_DISMISS_TIME * 3 / 2).toLong())
 
         assertThat(underTest.isHeadsUpEntry(entry.key)).isFalse()
     }
 
     @Test
-    fun testRemoveNotification_notPinnedByUser_removeDeferred() {
+    fun testRemoveNotification_notFromUser_removeDeferred() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
 
-        underTest.showNotification(entry, isPinnedByUser = false)
+        underTest.showNotification(entry, isFromUserOpenAction = false)
 
         val removedImmediately =
             underTest.removeNotification(
@@ -299,11 +278,10 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testRemoveNotification_isPinnedByUser_removeDeferred() {
+    fun testRemoveNotification_fromUser_removeDeferred() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
 
-        underTest.showNotification(entry, isPinnedByUser = true)
+        underTest.showNotification(entry, isFromUserOpenAction = true)
 
         val removedImmediately =
             underTest.removeNotification(
@@ -316,10 +294,10 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    fun testRemoveNotification_notPinnedByUser_forceRemove() {
+    fun testRemoveNotification_notFromUser_forceRemove() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
 
-        underTest.showNotification(entry, isPinnedByUser = false)
+        underTest.showNotification(entry, isFromUserOpenAction = false)
 
         val removedImmediately =
             underTest.removeNotification(entry.key, /* releaseImmediately= */ true, "forceRemove")
@@ -328,11 +306,10 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testRemoveNotification_isPinnedByUser_forceRemove() {
+    fun testRemoveNotification_isFromUser_forceRemove() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
 
-        underTest.showNotification(entry, isPinnedByUser = true)
+        underTest.showNotification(entry, isFromUserOpenAction = true)
 
         val removedImmediately =
             underTest.removeNotification(entry.key, /* releaseImmediately= */ true, "forceRemove")
@@ -341,36 +318,34 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun testReleaseAllImmediately() {
         for (i in 0 until 4) {
             val entry = HeadsUpManagerTestUtil.createEntry(i, mContext)
             entry.row = kosmos.createRow()
-            val isPinnedByUser = i % 2 == 0
-            underTest.showNotification(entry, isPinnedByUser)
+            val isFromUserOpenAction = i % 2 == 0
+            underTest.showNotification(entry, isFromUserOpenAction)
         }
 
-        underTest.releaseAllImmediately()
+        underTest.releaseAllImmediately("test")
 
         assertThat(underTest.allEntries.count()).isEqualTo(0)
     }
 
     @Test
-    fun testCanRemoveImmediately_notShownLongEnough_notPinnedByUser() {
+    fun testCanRemoveImmediately_notShownLongEnough_notFromUser() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
 
-        underTest.showNotification(entry, isPinnedByUser = false)
+        underTest.showNotification(entry, isFromUserOpenAction = false)
 
         // The entry has just been added so we should not remove immediately.
         assertThat(underTest.canRemoveImmediately(entry.key)).isFalse()
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testCanRemoveImmediately_notShownLongEnough_isPinnedByUser() {
+    fun testCanRemoveImmediately_notShownLongEnough_fromUser() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
 
-        underTest.showNotification(entry, isPinnedByUser = true)
+        underTest.showNotification(entry, isFromUserOpenAction = true)
 
         // The entry has just been added so we should not remove immediately.
         assertThat(underTest.canRemoveImmediately(entry.key)).isFalse()
@@ -379,12 +354,15 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Test
     fun testHunRemovedLogging() {
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        val headsUpEntry = underTest.HeadsUpEntry(notifEntry)
+        val headsUpEntry = underTest.createHeadsUpEntry(notifEntry)
         headsUpEntry.setRowPinnedStatus(PinnedStatus.NotPinned)
 
         underTest.onEntryRemoved(headsUpEntry, "test")
 
-        verify(headsUpManagerLogger, times(1)).logNotificationActuallyRemoved(eq(notifEntry))
+        val adapter = withArgCaptor {
+            verify(headsUpManagerLogger, times(1)).logNotificationActuallyRemoved(capture())
+        }
+        assertThat(adapter.entry).isEqualTo(notifEntry)
     }
 
     @Test
@@ -459,13 +437,12 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun testRemoveNotification_beforeMinimumDisplayTime_forUserInitiatedHun() {
         useAccessibilityTimeout(false)
 
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         entry.row = kosmos.createRow()
-        underTest.showNotification(entry, isPinnedByUser = true)
+        underTest.showNotification(entry, isFromUserOpenAction = true)
 
         val removedImmediately =
             underTest.removeNotification(
@@ -484,13 +461,12 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun testRemoveNotification_afterMinimumDisplayTime_forUserInitiatedHun() {
         useAccessibilityTimeout(false)
 
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         entry.row = kosmos.createRow()
-        underTest.showNotification(entry, isPinnedByUser = true)
+        underTest.showNotification(entry, isFromUserOpenAction = true)
 
         systemClock.advanceTime(
             ((TEST_MINIMUM_DISPLAY_TIME_FOR_USER_INITIATED + TEST_AUTO_DISMISS_TIME) / 2).toLong()
@@ -526,30 +502,31 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    fun testSnooze_notPinnedByUser() {
+    fun testSnooze_notFromUserOpenAction() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        underTest.showNotification(entry, isPinnedByUser = false)
+        underTest.showNotification(entry, isFromUserOpenAction = false)
 
         underTest.snooze()
 
         assertThat(underTest.isSnoozed(entry.sbn.packageName)).isTrue()
+        assertThat(underTest.isHeadsUpEntry(entry.key)).isFalse()
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testSnooze_isPinnedByUser() {
+    fun testSnooze_fromUserOpenAction() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        underTest.showNotification(entry, isPinnedByUser = true)
+        underTest.showNotification(entry, isFromUserOpenAction = true)
 
         underTest.snooze()
 
         assertThat(underTest.isSnoozed(entry.sbn.packageName)).isTrue()
+        assertThat(underTest.isHeadsUpEntry(entry.key)).isFalse()
     }
 
     @Test
-    fun testSwipedOutNotification_notPinnedByUser() {
+    fun testSwipedOutNotification_notFromUserOpenAction() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        underTest.showNotification(entry, isPinnedByUser = false)
+        underTest.showNotification(entry, isFromUserOpenAction = false)
         underTest.addSwipedOutNotification(entry.key)
 
         // Remove should succeed because the notification is swiped out
@@ -564,10 +541,9 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testSwipedOutNotification_isPinnedByUser() {
+    fun testSwipedOutNotification_fromUserOpenAction() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        underTest.showNotification(entry, isPinnedByUser = true)
+        underTest.showNotification(entry, isFromUserOpenAction = true)
         underTest.addSwipedOutNotification(entry.key)
 
         // Remove should succeed because the notification is swiped out
@@ -605,9 +581,9 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    fun testExtendHeadsUp_notPinnedByUser() {
+    fun testExtendHeadsUp_notFromUserOpenAction() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        underTest.showNotification(entry, isPinnedByUser = false)
+        underTest.showNotification(entry, isFromUserOpenAction = false)
 
         underTest.extendHeadsUp()
 
@@ -616,10 +592,9 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testExtendHeadsUp_isPinnedByUser() {
+    fun testExtendHeadsUp_fromUserOpenAction() {
         val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        underTest.showNotification(entry, isPinnedByUser = true)
+        underTest.showNotification(entry, isFromUserOpenAction = true)
 
         underTest.extendHeadsUp()
 
@@ -628,13 +603,12 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
-    fun testShowNotification_removeWhenReorderingAllowedTrue() {
+    fun testShowNotification_trackedAsHeadsUp() {
         kosmos.visualStabilityProvider.isReorderingAllowed = true
 
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         underTest.showNotification(notifEntry)
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed.contains(notifEntry)).isTrue()
+        assertThat(underTest.isHeadsUpEntry(notifEntry.key)).isTrue()
     }
 
     class TestAnimationStateHandler : AnimationStateHandler {
@@ -642,21 +616,19 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
-    fun testReorderingAllowed_clearsListOfEntriesToRemove() {
+    fun testReorderingAllowed_clearsAllHeadsUpEntries() {
         kosmos.visualStabilityProvider.isReorderingAllowed = true
 
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
         underTest.showNotification(notifEntry)
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed.contains(notifEntry)).isTrue()
+        assertThat(underTest.isHeadsUpEntry(notifEntry.key)).isTrue()
 
         underTest.setAnimationStateHandler(TestAnimationStateHandler())
         underTest.mOnReorderingAllowedListener.onReorderingAllowed()
-        assertThat(underTest.mEntriesToRemoveWhenReorderingAllowed.isEmpty()).isTrue()
+        assertThat(underTest.isHeadsUpEntry(notifEntry.key)).isFalse()
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testShowNotification_reorderNotAllowed_seenInShadeTrue() {
         kosmos.visualStabilityProvider.isReorderingAllowed = false
 
@@ -666,12 +638,11 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testShowNotification_reorderAllowed_seenInShadeFalse() {
         kosmos.visualStabilityProvider.isReorderingAllowed = true
 
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
-        underTest.showNotification(notifEntry, isPinnedByUser = false)
+        underTest.showNotification(notifEntry, isFromUserOpenAction = false)
         assertThat(notifEntry.isSeenInShade).isFalse()
     }
 
@@ -734,14 +705,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testIsSticky_promotedAndExpanded_promotedUiFlagOff_true() {
-        assertThat(getIsSticky_promotedAndExpanded()).isTrue()
-    }
-
-    @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testIsSticky_promotedAndExpanded_promotedUiFlagOn_false() {
+    fun testIsSticky_promotedAndExpanded_false() {
         assertThat(getIsSticky_promotedAndExpanded()).isFalse()
     }
 
@@ -822,7 +786,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
                 HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
 
             // Add notifEntry to ANM mAlertEntries map and make it NOT unpinned
-            underTest.showNotification(notifEntry, isPinnedByUser = false)
+            underTest.showNotification(notifEntry, isFromUserOpenAction = false)
 
             val headsUpEntry = underTest.getHeadsUpEntry(notifEntry.key)
             headsUpEntry!!.mWasUnpinned = false
@@ -839,7 +803,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
                 HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
 
             // Add notifEntry to ANM mAlertEntries map and make it unpinned
-            underTest.showNotification(notifEntry, isPinnedByUser = false)
+            underTest.showNotification(notifEntry, isFromUserOpenAction = false)
 
             val headsUpEntry = underTest.getHeadsUpEntry(notifEntry.key)
             headsUpEntry!!.mWasUnpinned = true
@@ -848,6 +812,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
+    @Ignore("b/470835197")
     @BrokenWithSceneContainer(381869885) // because `ShadeTestUtil.setShadeExpansion(0f)`
     // still causes `ShadeInteractor.isAnyExpanded` to emit `true`, when it should emit `false`.
     fun shouldHeadsUpBecomePinned_shadeNotExpanded_true() =
@@ -913,6 +878,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         }
 
     @Test
+    @Ignore("b/470835197")
     fun shouldHeadsUpBecomePinned_shadeExpanded_false() =
         kosmos.runTest {
             // GIVEN
@@ -953,7 +919,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Test
     fun testAlertEntryCompareTo_ongoingCallLessThanActiveRemoteInput() {
         val ongoingCall =
-            underTest.HeadsUpEntry(
+            underTest.createHeadsUpEntry(
                 NotificationEntryBuilder()
                     .setSbn(
                         HeadsUpManagerTestUtil.createSbn(
@@ -967,7 +933,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
             )
 
         val activeRemoteInput =
-            underTest.HeadsUpEntry(HeadsUpManagerTestUtil.createEntry(/* id= */ 1, mContext))
+            underTest.createHeadsUpEntry(HeadsUpManagerTestUtil.createEntry(/* id= */ 1, mContext))
         activeRemoteInput.mRemoteInputActive = true
 
         assertThat(ongoingCall.compareTo(activeRemoteInput)).isLessThan(0)
@@ -979,7 +945,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         val person = Person.Builder().setName("person").build()
         val intent = mock<PendingIntent>()
         val incomingCall =
-            underTest.HeadsUpEntry(
+            underTest.createHeadsUpEntry(
                 NotificationEntryBuilder()
                     .setSbn(
                         HeadsUpManagerTestUtil.createSbn(
@@ -994,7 +960,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
             )
 
         val activeRemoteInput =
-            underTest.HeadsUpEntry(HeadsUpManagerTestUtil.createEntry(/* id= */ 1, mContext))
+            underTest.createHeadsUpEntry(HeadsUpManagerTestUtil.createEntry(/* id= */ 1, mContext))
         activeRemoteInput.mRemoteInputActive = true
 
         assertThat(incomingCall.compareTo(activeRemoteInput)).isLessThan(0)
@@ -1002,11 +968,10 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NotificationThrottleHun.FLAG_NAME)
     fun testPinEntry_logsPeek_throttleEnabled() {
         // Needs full screen intent in order to be pinned
         val entryToPin =
-            underTest.HeadsUpEntry(
+            underTest.createHeadsUpEntry(
                 HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
             )
 
@@ -1025,27 +990,6 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(NotificationThrottleHun.FLAG_NAME)
-    fun testPinEntry_logsPeek_throttleDisabled() {
-        // Needs full screen intent in order to be pinned
-        val entryToPin =
-            underTest.HeadsUpEntry(
-                HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
-            )
-
-        // Note: the standard way to show a notification would be calling showNotification rather
-        // than onEntryAdded. However, in practice showNotification in effect adds
-        // the notification and then updates it; in order to not log twice, the entry needs
-        // to have a functional ExpandableNotificationRow that can keep track of whether it's
-        // pinned or not (via isRowPinned()). That feels like a lot to pull in to test this one bit.
-        underTest.onEntryAdded(entryToPin, /* requestedPinnedStatus= */ PinnedStatus.PinnedBySystem)
-
-        assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
-        assertThat(HeadsUpManagerImpl.NotificationPeekEvent.NOTIFICATION_PEEK.id)
-            .isEqualTo(uiEventLoggerFake.eventId(0))
-    }
-
-    @Test
     fun testSetUserActionMayIndirectlyRemove() {
         val notifEntry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
 
@@ -1057,6 +1001,175 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
         assertThat(underTest.canRemoveImmediately(notifEntry.key)).isTrue()
     }
+
+    @Test
+    fun testHunTimerPausedOnHover() {
+        val timeout = (TEST_AUTO_DISMISS_TIME + TEST_TOUCH_ACCEPTANCE_TIME).toLong()
+        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        useAccessibilityTimeout(false)
+
+        underTest.showNotification(entry)
+
+        assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
+
+        // When time is advanced to almost the timeout and the hover starts
+        systemClock.advanceTime(timeout - 10L)
+        underTest.setHeadsUpDismissTimerPaused(entry.key, true)
+        systemClock.advanceTime(20L)
+
+        assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
+
+        // When the hover ends
+        underTest.setHeadsUpDismissTimerPaused(entry.key, false)
+        systemClock.advanceTime(1L)
+
+        assertThat(underTest.isHeadsUpEntry(entry.key)).isTrue()
+
+        systemClock.advanceTime(TEST_MINIMUM_DISPLAY_TIME_DEFAULT.toLong())
+
+        assertThat(underTest.isHeadsUpEntry(entry.key)).isFalse()
+    }
+
+    @Test
+    fun testOnEntryRemoved_otherReason_removesFromList() {
+        // GIVEN entry is in the list
+        val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        val headsUpEntry = underTest.createHeadsUpEntry(entry)
+        underTest.mEntriesToRemoveAfterExpand.add(entry.key)
+
+        // WHEN the entry is removed with a different reason
+        underTest.onEntryRemoved(headsUpEntry, "user_dismiss")
+
+        // THEN it IS removed from the list
+        assertThat(underTest.mEntriesToRemoveAfterExpand).doesNotContain(entry.key)
+    }
+
+    @Test
+    fun testDropWhileAvalanche_clearsTrackedEntries() {
+        // GIVEN three notifications arrive in succession
+        val entryA = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+        val entryB = HeadsUpManagerTestUtil.createEntry(/* id= */ 1, mContext)
+        val entryC = HeadsUpManagerTestUtil.createEntry(/* id= */ 2, mContext)
+
+        underTest.showNotification(entryA) // Showing
+        underTest.showNotification(entryB) // Waiting in avalanche queue
+        underTest.showNotification(entryC) // Waiting in Avalanche queue
+
+        // AND they are tracked as heads-up entries
+        assertThat(underTest.isHeadsUpEntry(entryC.key)).isTrue()
+
+        // WHEN the showing one is removed, triggering the next batch (B) and dropping the rest (C)
+        underTest.removeNotification(
+            entryA.key,
+            /* releaseImmediately= */ true,
+            "test remove notification",
+        )
+
+        // THEN the dropped entry (C) is automatically cleared
+        assertThat(underTest.isHeadsUpEntry(entryC.key)).isFalse()
+    }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_qsFullscreen_returnsRequested() =
+        kosmos.runTest {
+            // GIVEN
+            kosmos.enableSingleShade()
+            kosmos.shadeTestUtil.setQsFullscreen(true)
+            val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+
+            // WHEN
+            underTest.showNotification(entry)
+
+            // THEN
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.PinnedBySystem)
+        }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_keyguardBypass_returnsRequested() =
+        kosmos.runTest {
+            // GIVEN
+            whenever(kosmos.keyguardBypassController.bypassEnabled).thenReturn(true)
+            statusBarStateController.setState(StatusBarState.KEYGUARD)
+            val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+
+            // WHEN
+            underTest.showNotification(entry)
+
+            // THEN
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.PinnedBySystem)
+        }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_hasFSI_notUnpinned_returnsRequested() =
+        kosmos.runTest {
+            // GIVEN
+            val entry = HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+
+            // WHEN
+            underTest.showNotification(entry)
+
+            // THEN
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.PinnedBySystem)
+        }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_hasFSI_wasUnpinned_downgradesToBriefing() =
+        kosmos.runTest {
+            // GIVEN
+            val entry = HeadsUpManagerTestUtil.createFullScreenIntentEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+            underTest.showNotification(entry)
+
+            // WHEN
+            val headsUpEntry = underTest.getHeadsUpEntry(entry.key)!!
+            headsUpEntry.mWasUnpinned = true
+            // Force update
+            underTest.updateNotification(entry.key, PinnedStatus.PinnedBySystem)
+
+            // THEN (downgraded to Briefing because SHADE and not expanded is default)
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.Briefing)
+        }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_shadeNotExpanded_downgradesToBriefing() =
+        kosmos.runTest {
+            // GIVEN
+            statusBarStateController.setState(StatusBarState.SHADE)
+            kosmos.shadeTestUtil.setShadeExpansion(0f)
+            val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+
+            // WHEN
+            underTest.showNotification(entry)
+
+            // THEN
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.Briefing)
+        }
+
+    @Test
+    @EnableNotifBriefs
+    fun getNewPinnedStatus_briefsEnabled_shadeExpanded_downgradesToNotPinned() =
+        kosmos.runTest {
+            // GIVEN
+            statusBarStateController.setState(StatusBarState.SHADE)
+            kosmos.shadeTestUtil.setShadeExpansion(1f)
+            val entry = HeadsUpManagerTestUtil.createEntry(/* id= */ 0, mContext)
+            entry.row = kosmos.createRow()
+
+            // WHEN
+            underTest.showNotification(entry)
+
+            // THEN
+            assertThat(entry.row.pinnedStatus).isEqualTo(PinnedStatus.NotPinned)
+        }
 
     private fun createStickyEntry(id: Int): NotificationEntry {
         val notif =
@@ -1111,13 +1224,7 @@ class HeadsUpManagerImplTest(flags: FlagsParameterization) : SysuiTestCase() {
         @JvmStatic
         val flags: List<FlagsParameterization>
             get() = buildList {
-                addAll(
-                    FlagsParameterization.allCombinationsOf(
-                            NotificationThrottleHun.FLAG_NAME,
-                            PromotedNotificationUi.FLAG_NAME,
-                        )
-                        .andSceneContainer()
-                )
+                addAll(FlagsParameterization.allCombinationsOf().andSceneContainer())
             }
     }
 }

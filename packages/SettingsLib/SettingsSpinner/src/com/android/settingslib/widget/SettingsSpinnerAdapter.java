@@ -22,21 +22,27 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.os.Build;
+import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.AccessibilityDelegateCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
 import com.android.settingslib.widget.SettingsSpinnerPreference.Style;
 import com.android.settingslib.widget.spinner.R;
 
 /**
  * An ArrayAdapter which was used by Spinner with settings style.
+ *
  * @param <T> the data type to be loaded.
  */
 public class SettingsSpinnerAdapter<T> extends ArrayAdapter<T> {
@@ -53,8 +59,6 @@ public class SettingsSpinnerAdapter<T> extends ArrayAdapter<T> {
             com.android.settingslib.widget.theme.R.color.settingslib_materialColorOnSurface;
     private static final int DEFAULT_DROPDOWN_SELECTED_COLOR =
             com.android.settingslib.widget.theme.R.color.settingslib_materialColorOnPrimaryContainer;
-
-    private static boolean sIsExpressive;
     private ColorStateList mDropdownColor;
     private ColorStateList mDropdownSelectedColor;
 
@@ -68,11 +72,10 @@ public class SettingsSpinnerAdapter<T> extends ArrayAdapter<T> {
     public SettingsSpinnerAdapter(Context context) {
         super(context, getDefaultResource(context, Style.NORMAL));
 
-        sIsExpressive = SettingsThemeHelper.isExpressiveTheme(context);
         setDropDownViewResource(getDropdownResource(context));
         mDefaultInflater = LayoutInflater.from(context);
 
-        if (sIsExpressive) {
+        if (SettingsThemeHelper.isExpressiveTheme(context)) {
             try {
                 mDropdownColor = context.getColorStateList(DEFAULT_DROPDOWN_COLOR);
                 mDropdownSelectedColor = context.getColorStateList(DEFAULT_DROPDOWN_SELECTED_COLOR);
@@ -81,6 +84,18 @@ public class SettingsSpinnerAdapter<T> extends ArrayAdapter<T> {
                 mDropdownColor = context.getColorStateList(android.R.color.black);
                 mDropdownSelectedColor = context.getColorStateList(android.R.color.darker_gray);
             }
+        }
+    }
+
+    public SettingsSpinnerAdapter(Context context, SettingsSpinnerPreference.Style style) {
+        super(context, getDefaultResource(context, style));
+
+        setDropDownViewResource(getDropdownResource(context));
+        mDefaultInflater = LayoutInflater.from(context);
+
+        if (SettingsThemeHelper.isExpressiveTheme(context)) {
+            mDropdownColor = context.getColorStateList(DEFAULT_DROPDOWN_COLOR);
+            mDropdownSelectedColor = context.getColorStateList(DEFAULT_DROPDOWN_SELECTED_COLOR);
         }
     }
 
@@ -96,34 +111,63 @@ public class SettingsSpinnerAdapter<T> extends ArrayAdapter<T> {
         }
         TextView textView = view.findViewById(android.R.id.text1);
         ImageView iconView = view.findViewById(android.R.id.icon);
-        if (iconView != null) {
-            iconView.setImageTintList(mDropdownSelectedColor);
-            iconView.setVisibility((position == mSelectedPosition) ? View.VISIBLE : View.GONE);
-        }
+        boolean isSelected = position == mSelectedPosition;
+
         T item = getItem(position);
         textView.setText(item == null ? "" : item.toString());
-        if (sIsExpressive) {
-            textView.setTextColor(
-                    (position == mSelectedPosition) ? mDropdownSelectedColor : mDropdownColor);
+        if (SettingsThemeHelper.isExpressiveTheme(getContext())) {
+            textView.setTextColor((isSelected) ? mDropdownSelectedColor : mDropdownColor);
         }
+        if (iconView != null) {
+            iconView.setVisibility(isSelected ? View.VISIBLE : View.GONE);
+        }
+
+        ViewCompat.setAccessibilityDelegate(view, new AccessibilityDelegateCompat() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(
+                    @NonNull View host,
+                    @NonNull AccessibilityNodeInfoCompat info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setCollectionItemInfo(
+                        AccessibilityNodeInfoCompat.CollectionItemInfoCompat.obtain(
+                            /* rowIndex= */ position,
+                            /* rowSpan= */ 0,
+                            /* columnIndex= */ 0,
+                            /* columnSpan= */ 1,
+                            /* heading= */ false,
+                            /* selected= */ false));
+                info.setStateDescription(getContext().getString(isSelected
+                        ? com.android.settingslib.widget.theme.R.string
+                                .settingslib_spinner_item_selected
+                        : com.android.settingslib.widget.theme.R.string
+                                .settingslib_spinner_item_not_selected));
+                info.setClickable(true);
+                info.addAction(
+                        new AccessibilityNodeInfoCompat.AccessibilityActionCompat(
+                                AccessibilityNodeInfoCompat.ACTION_CLICK, null));
+            }
+
+            @Override
+            public boolean performAccessibilityAction(
+                    @NonNull View host,
+                    int action,
+                    @Nullable Bundle args) {
+                if (action == AccessibilityNodeInfoCompat.ACTION_CLICK) {
+                    // Trigger the selection on the parent AdapterView.
+                    if (parent instanceof AdapterView) {
+                        return ((AdapterView<?>) parent)
+                                .performItemClick(host, position, getItemId(position));
+                    }
+                }
+                return super.performAccessibilityAction(host, action, args);
+            }
+        });
+
         return view;
     }
 
     public void setSelectedPosition(int pos) {
         mSelectedPosition = pos;
-    }
-
-    public SettingsSpinnerAdapter(Context context, SettingsSpinnerPreference.Style style) {
-        super(context, getDefaultResource(context, style));
-
-        sIsExpressive = SettingsThemeHelper.isExpressiveTheme(context);
-        setDropDownViewResource(getDropdownResource(context));
-        mDefaultInflater = LayoutInflater.from(context);
-
-        if (sIsExpressive) {
-            mDropdownColor = context.getColorStateList(DEFAULT_DROPDOWN_COLOR);
-            mDropdownSelectedColor = context.getColorStateList(DEFAULT_DROPDOWN_SELECTED_COLOR);
-        }
     }
 
     private static int getDefaultResourceWithStyle(Style style) {
@@ -155,7 +199,7 @@ public class SettingsSpinnerAdapter<T> extends ArrayAdapter<T> {
     /**
      * In overridded {@link #getView(int, View, ViewGroup)}, use this method to get default view.
      */
-    public View getDefaultView(int position, View convertView, ViewGroup parent) {
+    public View getDefaultView(ViewGroup parent) {
         return mDefaultInflater.inflate(
                 getDefaultResource(getContext(), Style.NORMAL), parent, false /* attachToRoot */);
     }
@@ -164,22 +208,22 @@ public class SettingsSpinnerAdapter<T> extends ArrayAdapter<T> {
      * In overridded {@link #getDropDownView(int, View, ViewGroup)}, use this method to get default
      * drop down view.
      */
-    public View getDefaultDropDownView(int position, View convertView, ViewGroup parent) {
+    public View getDefaultDropDownView(ViewGroup parent) {
         return mDefaultInflater.inflate(
                 getDropdownResource(getContext()), parent, false /* attachToRoot */);
     }
 
     private static int getDefaultResource(Context context, Style style) {
-        int resId = sIsExpressive
-            ? getDefaultResourceWithStyle(style) : DEFAULT_DROPDOWN_RESOURCE;
+        int resId = SettingsThemeHelper.isExpressiveTheme(context)
+                ? getDefaultResourceWithStyle(style) : DEFAULT_DROPDOWN_RESOURCE;
         return (SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-            ? resId : android.R.layout.simple_spinner_dropdown_item;
+                ? resId : android.R.layout.simple_spinner_dropdown_item;
     }
 
     private static int getDropdownResource(Context context) {
-        int resId = sIsExpressive
-            ? DEFAULT_EXPRESSIVE_DROPDOWN_RESOURCE : DEFAULT_DROPDOWN_RESOURCE;
+        int resId = SettingsThemeHelper.isExpressiveTheme(context)
+                ? DEFAULT_EXPRESSIVE_DROPDOWN_RESOURCE : DEFAULT_DROPDOWN_RESOURCE;
         return (SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-            ? resId : android.R.layout.simple_spinner_dropdown_item;
+                ? resId : android.R.layout.simple_spinner_dropdown_item;
     }
 }

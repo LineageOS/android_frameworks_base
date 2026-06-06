@@ -23,6 +23,7 @@ import static android.os.VibrationAttributes.USAGE_CLASS_MASK;
 import static android.os.Trace.TRACE_TAG_APP;
 import static android.os.Trace.TRACE_TAG_VIEW;
 import static android.service.autofill.Flags.FLAG_AUTOFILL_CREDMAN_DEV_INTEGRATION;
+import static android.service.autofill.Flags.getAutofillViewIdFromAutofillManager;
 import static android.view.ContentInfo.SOURCE_DRAG_AND_DROP;
 import static android.view.Surface.FRAME_RATE_CATEGORY_HIGH;
 import static android.view.Surface.FRAME_RATE_CATEGORY_HIGH_HINT;
@@ -33,24 +34,28 @@ import static android.view.Surface.FRAME_RATE_COMPATIBILITY_FIXED_SOURCE;
 import static android.view.Surface.FRAME_RATE_COMPATIBILITY_AT_LEAST;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 import static android.view.accessibility.AccessibilityEvent.CONTENT_CHANGE_TYPE_UNDEFINED;
-import static android.view.accessibility.Flags.a11ySequentialFocusStartingPoint;
+import static android.view.accessibility.Flags.a11yExtraRenderingInfoColorAdditions;
 import static android.view.accessibility.Flags.FLAG_DEPRECATE_ACCESSIBILITY_ANNOUNCEMENT_APIS;
-import static android.view.accessibility.Flags.FLAG_REQUEST_RECTANGLE_WITH_SOURCE;
 import static android.view.accessibility.Flags.FLAG_SUPPLEMENTAL_DESCRIPTION;
 import static android.view.accessibility.Flags.removeChildHoverCheckForTouchExploration;
 import static android.view.accessibility.Flags.supplementalDescription;
 import static android.view.accessibility.Flags.supportMultipleLabeledby;
+import static android.view.contentcapture.flags.Flags.newHeuristicsForImportanceEnabled;
+import static android.view.contentcapture.flags.Flags.contentInteractionApiEnabled;
 import static android.view.displayhash.DisplayHashResultCallback.DISPLAY_HASH_ERROR_INVALID_BOUNDS;
 import static android.view.displayhash.DisplayHashResultCallback.DISPLAY_HASH_ERROR_MISSING_WINDOW;
 import static android.view.displayhash.DisplayHashResultCallback.DISPLAY_HASH_ERROR_NOT_VISIBLE_ON_SCREEN;
 import static android.view.displayhash.DisplayHashResultCallback.DISPLAY_HASH_ERROR_UNKNOWN;
 import static android.view.displayhash.DisplayHashResultCallback.EXTRA_DISPLAY_HASH;
 import static android.view.displayhash.DisplayHashResultCallback.EXTRA_DISPLAY_HASH_ERROR_CODE;
+import static android.view.flags.Flags.FLAG_CALLED_FROM_WRONG_THREAD_LISTENER_API;
 import static android.view.flags.Flags.FLAG_SENSITIVE_CONTENT_APP_PROTECTION_API;
+import static android.view.flags.Flags.FLAG_SCROLL_TO_TOP;
 import static android.view.flags.Flags.FLAG_TOOLKIT_SET_FRAME_RATE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_VIEW_VELOCITY_API;
 import static android.view.flags.Flags.enableUseMeasureCacheDuringForceLayout;
 import static android.view.flags.Flags.sensitiveContentAppProtection;
+import static android.view.flags.Flags.skipDrawingCacheForLayers;
 import static android.view.flags.Flags.toolkitFrameRateBySizeReadOnly;
 import static android.view.flags.Flags.toolkitMetricsForFrameRateDecision;
 import static android.view.flags.Flags.toolkitSetFrameRateReadOnly;
@@ -59,12 +64,13 @@ import static android.view.flags.Flags.viewVelocityApi;
 import static android.view.inputmethod.Flags.FLAG_HOME_SCREEN_HANDWRITING_DELEGATOR;
 import static android.view.inputmethod.Flags.initiationWithoutInputConnection;
 
+import static com.android.hardware.input.Flags.pointerCaptureModes;
+import static com.android.hardware.input.Flags.relativeCaptureModeByDefault;
+import static com.android.server.display.feature.flags.Flags.frameRateMappingApi;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__DEEP_PRESS;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__LONG_PRESS;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__SINGLE_TAP;
 import static com.android.internal.util.FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED__CLASSIFICATION__UNKNOWN_CLASSIFICATION;
-import static com.android.window.flags.Flags.FLAG_DELEGATE_UNHANDLED_DRAGS;
-import static com.android.window.flags.Flags.FLAG_SUPPORTS_DRAG_ASSISTANT_TO_MULTIWINDOW;
 import static com.android.window.flags.Flags.reduceChangedExclusionRectsMsgs;
 
 import static java.lang.Math.max;
@@ -77,6 +83,7 @@ import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
@@ -148,6 +155,7 @@ import android.os.Message;
 import android.os.OutcomeReceiver;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.PerfettoCategories;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.SystemClock;
@@ -223,6 +231,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.Preconditions;
@@ -912,7 +921,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     private static final boolean DBG = false;
 
-    /** @hide */
+    @Hide
     public static boolean DEBUG_DRAW = false;
 
     /**
@@ -936,16 +945,14 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * When set to true, this view will save its attribute data.
-     *
-     * @hide
      */
+    @Hide
     public static boolean sDebugViewAttributes = false;
 
     /**
      * When set to this application package view will save its attribute data.
-     *
-     * @hide
      */
+    @Hide
     public static String sDebugViewAttributesApplicationPackage;
 
     /**
@@ -955,9 +962,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Last ID that is given to Views that are no part of activities.
-     *
-     * {@hide}
      */
+    @Hide
     public static final int LAST_APP_AUTOFILL_ID = Integer.MAX_VALUE / 2;
 
     /**
@@ -974,7 +980,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     private static boolean sCompatibilityDone = false;
 
-    /** @hide */
+    @Hide
     public HapticScrollFeedbackProvider mScrollFeedbackProvider = null;
 
     /**
@@ -999,9 +1005,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * MarginLayoutParams. For instance, converting LinearLayout.LayoutParams to
      * RelativeLayout.LayoutParams would lose margin information. This is fixed on N but target API
      * check is implemented for backwards compatibility.
-     *
-     * {@hide}
      */
+    @Hide
     protected static boolean sPreserveMarginParamsInLayoutParamConversion;
 
     /**
@@ -1089,8 +1094,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * From Q, {@link com.android.internal.policy.DecorView#setBackgroundDrawable(Drawable)} is
      * the same as {@link com.android.internal.policy.DecorView#setWindowBackground(Drawable)}
      * which updates the window format.
-     * @hide
      */
+    @Hide
     protected static boolean sBrokenWindowBackground;
 
     /**
@@ -1100,7 +1105,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     static boolean sForceLayoutWhenInsetsChanged;
 
-    /** @hide */
+    @Hide
     @IntDef({NOT_FOCUSABLE, FOCUSABLE, FOCUSABLE_AUTO})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Focusable {}
@@ -1139,7 +1144,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     private static final int FITS_SYSTEM_WINDOWS = 0x00000002;
 
-    /** @hide */
+    @Hide
     @IntDef({VISIBLE, INVISIBLE, GONE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Visibility {}
@@ -1167,8 +1172,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Mask for use with setFlags indicating bits used for visibility.
-     * {@hide}
      */
+    @Hide
     static final int VISIBILITY_MASK = 0x0000000C;
 
     private static final int[] VISIBILITY_FLAGS = {VISIBLE, INVISIBLE, GONE};
@@ -1371,17 +1376,16 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * This is a heuristic-based hint that is meant to be used by UI Toolkit developers when a
      * view is a password field but doesn't specify a
      * <code>{@value View#AUTOFILL_HINT_PASSWORD}</code>.
-     * @hide
      */
+    @Hide
     // TODO(229765029): unhide this for UI toolkit
     public static final String AUTOFILL_HINT_PASSWORD_AUTO = "passwordAuto";
 
     /**
      * Hint indicating that the developer intends to fill this view with output from
      * CredentialManager.
-     *
-     * @hide
      */
+    @Hide
     public static final String AUTOFILL_HINT_CREDENTIAL_MANAGER = "credential";
 
     /**
@@ -1394,7 +1398,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     private AutofillId mAutofillId;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "AUTOFILL_TYPE_" }, value = {
             AUTOFILL_TYPE_NONE,
             AUTOFILL_TYPE_TEXT,
@@ -1465,7 +1469,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     public static final int AUTOFILL_TYPE_DATE = 4;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "IMPORTANT_FOR_AUTOFILL_" }, value = {
             IMPORTANT_FOR_AUTOFILL_AUTO,
             IMPORTANT_FOR_AUTOFILL_YES,
@@ -1516,7 +1520,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     public static final int IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS = 0x8;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "AUTOFILL_FLAG_" }, value = {
             AUTOFILL_FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
     })
@@ -1529,7 +1533,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     public static final int AUTOFILL_FLAG_INCLUDE_NOT_IMPORTANT_VIEWS = 0x1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "IMPORTANT_FOR_CONTENT_CAPTURE_" }, value = {
             IMPORTANT_FOR_CONTENT_CAPTURE_AUTO,
             IMPORTANT_FOR_CONTENT_CAPTURE_YES,
@@ -1581,7 +1585,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     public static final int IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS = 0x8;
 
-    /** {@hide} */
+    @Hide
     @IntDef(flag = true, prefix = {"SCROLL_CAPTURE_HINT_"},
             value = {
                     SCROLL_CAPTURE_HINT_AUTO,
@@ -1633,69 +1637,69 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * This view is enabled. Interpretation varies by subclass.
      * Use with ENABLED_MASK when calling setFlags.
-     * {@hide}
      */
+    @Hide
     static final int ENABLED = 0x00000000;
 
     /**
      * This view is disabled. Interpretation varies by subclass.
      * Use with ENABLED_MASK when calling setFlags.
-     * {@hide}
      */
+    @Hide
     static final int DISABLED = 0x00000020;
 
     /**
      * Mask for use with setFlags indicating bits used for indicating whether
      * this view is enabled
-     * {@hide}
      */
+    @Hide
     static final int ENABLED_MASK = 0x00000020;
 
     /**
      * This view won't draw. {@link #onDraw(android.graphics.Canvas)} won't be
      * called and further optimizations will be performed. It is okay to have
      * this flag set and a background. Use with DRAW_MASK when calling setFlags.
-     * {@hide}
      */
+    @Hide
     static final int WILL_NOT_DRAW = 0x00000080;
 
     /**
      * Mask for use with setFlags indicating bits used for indicating whether
      * this view is will draw
-     * {@hide}
      */
+    @Hide
     static final int DRAW_MASK = 0x00000080;
 
     /**
      * <p>This view doesn't show scrollbars.</p>
-     * {@hide}
      */
+    @Hide
     static final int SCROLLBARS_NONE = 0x00000000;
 
     /**
      * <p>This view shows horizontal scrollbars.</p>
-     * {@hide}
      */
+    @Hide
     static final int SCROLLBARS_HORIZONTAL = 0x00000100;
 
     /**
      * <p>This view shows vertical scrollbars.</p>
-     * {@hide}
      */
+    @Hide
     static final int SCROLLBARS_VERTICAL = 0x00000200;
 
     /**
      * <p>Mask for use with setFlags indicating bits used for indicating which
      * scrollbars are enabled.</p>
-     * {@hide}
      */
+    @Hide
     static final int SCROLLBARS_MASK = 0x00000300;
 
     /**
      * Indicates that the view should filter touches when its window is obscured.
      * Refer to the class comments for more information about this security feature.
-     * {@hide}
      */
+    @Hide
     static final int FILTER_TOUCHES_WHEN_OBSCURED = 0x00000400;
 
     /**
@@ -1711,68 +1715,68 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * <p>This view doesn't show fading edges.</p>
-     * {@hide}
      */
+    @Hide
     static final int FADING_EDGE_NONE = 0x00000000;
 
     /**
      * <p>This view shows horizontal fading edges.</p>
-     * {@hide}
      */
+    @Hide
     static final int FADING_EDGE_HORIZONTAL = 0x00001000;
 
     /**
      * <p>This view shows vertical fading edges.</p>
-     * {@hide}
      */
+    @Hide
     static final int FADING_EDGE_VERTICAL = 0x00002000;
 
     /**
      * <p>Mask for use with setFlags indicating bits used for indicating which
      * fading edges are enabled.</p>
-     * {@hide}
      */
+    @Hide
     static final int FADING_EDGE_MASK = 0x00003000;
 
     /**
      * <p>Indicates this view can be clicked. When clickable, a View reacts
      * to clicks by notifying the OnClickListener.<p>
-     * {@hide}
      */
+    @Hide
     static final int CLICKABLE = 0x00004000;
 
     /**
      * <p>Indicates this view is caching its drawing into a bitmap.</p>
-     * {@hide}
      */
+    @Hide
     static final int DRAWING_CACHE_ENABLED = 0x00008000;
 
     /**
      * <p>Indicates that no icicle should be saved for this view.<p>
-     * {@hide}
      */
+    @Hide
     static final int SAVE_DISABLED = 0x000010000;
 
     /**
      * <p>Mask for use with setFlags indicating bits used for the saveEnabled
      * property.</p>
-     * {@hide}
      */
+    @Hide
     static final int SAVE_DISABLED_MASK = 0x000010000;
 
     /**
      * <p>Indicates that no drawing cache should ever be created for this view.<p>
-     * {@hide}
      */
+    @Hide
     static final int WILL_NOT_CACHE_DRAWING = 0x000020000;
 
     /**
      * <p>Indicates this view can take / keep focus when int touch mode.</p>
-     * {@hide}
      */
+    @Hide
     static final int FOCUSABLE_IN_TOUCH_MODE = 0x00040000;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "DRAWING_CACHE_QUALITY_" }, value = {
             DRAWING_CACHE_QUALITY_LOW,
@@ -1845,8 +1849,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * <p>Mask for use with setFlags indicating bits used for the cache
      * quality property.</p>
-     * {@hide}
      */
+    @Hide
     static final int DRAWING_CACHE_QUALITY_MASK = 0x00180000;
 
     /**
@@ -1855,16 +1859,15 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * reacts to long clicks by notifying the OnLongClickListener or showing a
      * context menu.
      * </p>
-     * {@hide}
      */
+    @Hide
     static final int LONG_CLICKABLE = 0x00200000;
 
     /**
      * <p>Indicates that this view gets its drawable states from its direct parent
      * and ignores its original internal states.</p>
-     *
-     * @hide
      */
+    @Hide
     static final int DUPLICATE_PARENT_STATE = 0x00400000;
 
     /**
@@ -1873,11 +1876,11 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * context click (e.g. a primary stylus button press or right mouse click) by notifying the
      * OnContextClickListener.
      * </p>
-     * {@hide}
      */
+    @Hide
     static final int CONTEXT_CLICKABLE = 0x00800000;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SCROLLBARS_" }, value = {
             SCROLLBARS_INSIDE_OVERLAY,
             SCROLLBARS_INSIDE_INSET,
@@ -1917,20 +1920,20 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Mask to check if the scrollbar style is overlay or inset.
-     * {@hide}
      */
+    @Hide
     static final int SCROLLBARS_INSET_MASK = 0x01000000;
 
     /**
      * Mask to check if the scrollbar style is inside or outside.
-     * {@hide}
      */
+    @Hide
     static final int SCROLLBARS_OUTSIDE_MASK = 0x02000000;
 
     /**
      * Mask for scrollbar style.
-     * {@hide}
      */
+    @Hide
     static final int SCROLLBARS_STYLE_MASK = 0x03000000;
 
     /**
@@ -1957,25 +1960,25 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * <p>Indicates that the view hierarchy should stop saving state when
      * it reaches this view.  If state saving is initiated immediately at
      * the view, it will be allowed.
-     * {@hide}
      */
+    @Hide
     static final int PARENT_SAVE_DISABLED = 0x20000000;
 
     /**
      * <p>Mask for use with setFlags indicating bits used for PARENT_SAVE_DISABLED.</p>
-     * {@hide}
      */
+    @Hide
     static final int PARENT_SAVE_DISABLED_MASK = 0x20000000;
 
     private static Paint sDebugPaint;
 
     /**
      * <p>Indicates this view can display a tooltip on hover or long press.</p>
-     * {@hide}
      */
+    @Hide
     static final int TOOLTIP = 0x40000000;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "CONTENT_SENSITIVITY_" }, value = {
             CONTENT_SENSITIVITY_AUTO,
             CONTENT_SENSITIVITY_SENSITIVE,
@@ -2030,7 +2033,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     @FlaggedApi(FLAG_SENSITIVE_CONTENT_APP_PROTECTION_API)
     public static final int CONTENT_SENSITIVITY_NOT_SENSITIVE = 0x2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FOCUSABLES_" }, value = {
             FOCUSABLES_ALL,
             FOCUSABLES_TOUCH_MODE
@@ -2050,7 +2053,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     public static final int FOCUSABLES_TOUCH_MODE = 0x00000001;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FOCUS_" }, value = {
             FOCUS_BACKWARD,
             FOCUS_FORWARD,
@@ -2062,7 +2065,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     @Retention(RetentionPolicy.SOURCE)
     public @interface FocusDirection {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FOCUS_" }, value = {
             FOCUS_LEFT,
             FOCUS_UP,
@@ -2403,72 +2406,70 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * This indicates that the frame rate category was chosen for an unknown reason.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_REASON_UNKNOWN = 0x0000_0000;
 
     /**
      * This indicates that the frame rate category was chosen because it was a small area update.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_REASON_SMALL = 0x0100_0000;
 
     /**
      * This indicates that the frame rate category was chosen because it was an intermittent update.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_REASON_INTERMITTENT = 0x0200_0000;
 
     /**
      * This indicates that the frame rate category was chosen because it was a large View.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_REASON_LARGE = 0x03000000;
 
     /**
      * This indicates that the frame rate category was chosen because it was requested.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_REASON_REQUESTED = 0x0400_0000;
 
     /**
      * This indicates that the frame rate category was chosen because an invalid frame rate was
      * requested.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_REASON_INVALID = 0x0500_0000;
 
     /**
      * This indicates that the frame rate category was chosen because the view has a velocity
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_REASON_VELOCITY = 0x0600_0000;
 
     /**
      * This indicates that the frame rate category was chosen because it is currently boosting.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_REASON_BOOST = 0x0800_0000;
 
     /**
      * This indicates that the frame rate category was chosen because it is currently having
      * touch boost.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_REASON_TOUCH = 0x0900_0000;
 
     /**
      * This indicates that the frame rate category was chosen because it is currently having
      * touch boost.
-     * @hide
      */
+    @Hide
     public static final int FRAME_RATE_CATEGORY_REASON_CONFLICTED = 0x0A00_0000;
 
     private static final int FRAME_RATE_CATEGORY_REASON_MASK = 0xFFFF_0000;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected static boolean sToolkitSetFrameRateReadOnlyFlagValue;
     private static boolean sToolkitMetricsForFrameRateDecisionFlagValue;
     private static final boolean sToolkitFrameRateBySizeReadOnlyFlagValue =
@@ -2479,23 +2480,46 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     // The read-write flag toolkitVelocityMapSysprop() cannot be initialized at Zygote. To prevent
     // this, initialize inside this class with special name NoPreloadHolder which prevents
     // initialization at Zygote.
-    /** @hide */
+
+    @Hide
     @VisibleForTesting
     public static final class NoPreloadHolder {
         private static String sFrameRateSysProp =
                 ViewProperties.vrr_velocity_threshold().orElse("");
 
+        /**
+         * When true, extends heuristics for calculating whether a node is considered important for
+         * content capture. This will consider nodes with content descriptions and
+         * accessibility-related fields as important.
+         */
+        private static final boolean sNewHeuristicsForContentCaptureImportanceEnabledFlagValue;
+
+        /**
+         * When true, enables reporting content interaction events.
+         */
+        private static final boolean sContentInteractionApiEnabledFlagValue;
+
         static {
             if (!sFrameRateSysProp.isEmpty()) {
                 sFrameRateMappings = parseFrameRateMapping(sFrameRateSysProp);
             }
+            sNewHeuristicsForContentCaptureImportanceEnabledFlagValue =
+                    newHeuristicsForImportanceEnabled();
+            sContentInteractionApiEnabledFlagValue = contentInteractionApiEnabled();
+        }
+
+        public static boolean isNewHeuristicsForContentCaptureImportanceEnabled() {
+            return sNewHeuristicsForContentCaptureImportanceEnabledFlagValue;
+        }
+
+        public static boolean isContentInteractionApiEnabled() {
+            return sContentInteractionApiEnabledFlagValue;
         }
 
         /**
          * For parsing the frame rate mapping string.
-         *
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public static int[][] parseFrameRateMapping(String mappings) {
             if (mappings.isEmpty()) {
@@ -2713,22 +2737,22 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * The animation currently associated with this view.
-     * @hide
      */
+    @Hide
     protected Animation mCurrentAnimation = null;
 
     /**
      * Width as measured during measure pass.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "measurement")
     @UnsupportedAppUsage
     int mMeasuredWidth;
 
     /**
      * Height as measured during measure pass.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "measurement")
     @UnsupportedAppUsage
     int mMeasuredHeight;
@@ -2739,19 +2763,18 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * its display list. This flag, used only when hw accelerated, allows us to clear the
      * flag while retaining this information until it's needed (at getDisplayList() time and
      * in drawChild(), when we decide to draw a view's children's display lists into our own).
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     boolean mRecreateDisplayList = false;
 
     /**
      * The view's identifier.
-     * {@hide}
      *
      * @see #setId(int)
      * @see #getId()
      */
+    @Hide
     @IdRes
     @ViewDebug.ExportedProperty(resolveId = true)
     int mID = NO_ID;
@@ -2776,11 +2799,11 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * The view's tag.
-     * {@hide}
      *
      * @see #setTag(Object)
      * @see #getTag()
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected Object mTag = null;
 
@@ -2822,48 +2845,61 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *  1                                PFLAG_INVALIDATED
      * |-------|-------|-------|-------|
      */
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_WANTS_FOCUS                 = 0x00000001;
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_FOCUSED                     = 0x00000002;
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_SELECTED                    = 0x00000004;
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_IS_ROOT_NAMESPACE           = 0x00000008;
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_HAS_BOUNDS                  = 0x00000010;
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_DRAWN                       = 0x00000020;
+
     /**
      * When this flag is set, this view is running an animation on behalf of its
      * children and should therefore not cancel invalidate requests, even if they
      * lie outside of this view's bounds.
-     *
-     * {@hide}
      */
+    @Hide
     static final int PFLAG_DRAW_ANIMATION              = 0x00000040;
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_SKIP_DRAW                   = 0x00000080;
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_REQUEST_TRANSPARENT_REGIONS = 0x00000200;
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_DRAWABLE_STATE_DIRTY        = 0x00000400;
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_MEASURED_DIMENSION_SET      = 0x00000800;
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_FORCE_LAYOUT                = 0x00001000;
-    /** {@hide} */
+
+    @Hide
     static final int PFLAG_LAYOUT_REQUIRED             = 0x00002000;
 
     private static final int PFLAG_PRESSED             = 0x00004000;
 
-    /** {@hide} */
+    @Hide
     static final int PFLAG_DRAWING_CACHE_VALID         = 0x00008000;
+
     /**
      * Flag used to indicate that this view should be drawn once more (and only once
      * more) after its animation has completed.
-     * {@hide}
      */
+    @Hide
     static final int PFLAG_ANIMATION_STARTED           = 0x00010000;
 
     private static final int PFLAG_SAVE_STATE_CALLED   = 0x00020000;
@@ -2871,8 +2907,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Indicates that the View returned true when onSetAlpha() was called and that
      * the alpha must be restored.
-     * {@hide}
      */
+    @Hide
     static final int PFLAG_ALPHA_SET                   = 0x00040000;
 
     /**
@@ -2887,37 +2923,32 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * View flag indicating whether this view was invalidated (fully or partially.)
-     *
-     * @hide
      */
+    @Hide
     static final int PFLAG_DIRTY                       = 0x00200000;
 
     /**
      * Mask for {@link #PFLAG_DIRTY}.
-     *
-     * @hide
      */
+    @Hide
     static final int PFLAG_DIRTY_MASK                  = 0x00200000;
 
     /**
      * Indicates whether the background is opaque.
-     *
-     * @hide
      */
+    @Hide
     static final int PFLAG_OPAQUE_BACKGROUND           = 0x00800000;
 
     /**
      * Indicates whether the scrollbars are opaque.
-     *
-     * @hide
      */
+    @Hide
     static final int PFLAG_OPAQUE_SCROLLBARS           = 0x01000000;
 
     /**
      * Indicates whether the view is opaque.
-     *
-     * @hide
      */
+    @Hide
     static final int PFLAG_OPAQUE_MASK                 = 0x01800000;
 
     /**
@@ -2925,16 +2956,14 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * the short time between ACTION_DOWN and recognizing
      * a 'real' press. Prepressed is used to recognize quick taps
      * even when they are shorter than ViewConfiguration.getTapTimeout().
-     *
-     * @hide
      */
+    @Hide
     private static final int PFLAG_PREPRESSED          = 0x02000000;
 
     /**
      * Indicates whether the view is temporarily detached.
-     *
-     * @hide
      */
+    @Hide
     static final int PFLAG_CANCEL_NEXT_UP_EVENT        = 0x04000000;
 
     /**
@@ -2942,15 +2971,14 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * PLEASE NOTE: This flag is now unused as we now send onVisibilityChanged
      * during window attachment and it is no longer needed. Feel free to repurpose it.
-     *
-     * @hide
      */
+    @Hide
     private static final int PFLAG_AWAKEN_SCROLL_BARS_ON_ATTACH = 0x08000000;
 
     /**
      * Indicates that the view has received HOVER_ENTER.  Cleared on HOVER_EXIT.
-     * @hide
      */
+    @Hide
     private static final int PFLAG_HOVERED             = 0x10000000;
 
     /**
@@ -2958,7 +2986,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     private static final int PFLAG_NOTIFY_AUTOFILL_MANAGER_ON_CLICK = 0x20000000;
 
-    /** {@hide} */
+    @Hide
     static final int PFLAG_ACTIVATED                   = 0x40000000;
 
     /**
@@ -2966,9 +2994,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * child view was invalidated. The flag is used to determine when we need to recreate
      * a view's display list (as opposed to just returning a reference to its existing
      * display list).
-     *
-     * @hide
      */
+    @Hide
     static final int PFLAG_INVALIDATED                 = 0x80000000;
 
     /* End of masks for mPrivateFlags */
@@ -3018,19 +3045,19 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Indicates that this view has reported that it can accept the current drag's content.
      * Cleared when the drag operation concludes.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_DRAG_CAN_ACCEPT            = 0x00000001;
 
     /**
      * Indicates that this view is currently directly under the drag location in a
      * drag-and-drop operation involving content that it can accept.  Cleared when
      * the drag exits the view, or when the drag operation concludes.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_DRAG_HOVERED               = 0x00000002;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "LAYOUT_DIRECTION_" }, value = {
             LAYOUT_DIRECTION_LTR,
             LAYOUT_DIRECTION_RTL,
@@ -3041,7 +3068,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     // Not called LayoutDirection to avoid conflict with android.util.LayoutDirection
     public @interface LayoutDir {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "LAYOUT_DIRECTION_" }, value = {
             LAYOUT_DIRECTION_LTR,
             LAYOUT_DIRECTION_RTL
@@ -3051,8 +3078,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * A flag to indicate that the layout direction of this view has not been defined yet.
-     * @hide
      */
+    @Hide
     public static final int LAYOUT_DIRECTION_UNDEFINED = LayoutDirection.UNDEFINED;
 
     /**
@@ -3081,33 +3108,33 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Bit shift to get the horizontal layout direction. (bits after DRAG_HOVERED)
-     * @hide
      */
+    @Hide
     static final int PFLAG2_LAYOUT_DIRECTION_MASK_SHIFT = 2;
 
     /**
      * Mask for use with private flags indicating bits used for horizontal layout direction.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_LAYOUT_DIRECTION_MASK = 0x00000003 << PFLAG2_LAYOUT_DIRECTION_MASK_SHIFT;
 
     /**
      * Indicates whether the view horizontal layout direction has been resolved and drawn to the
      * right-to-left direction.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_LAYOUT_DIRECTION_RESOLVED_RTL = 4 << PFLAG2_LAYOUT_DIRECTION_MASK_SHIFT;
 
     /**
      * Indicates whether the view horizontal layout direction has been resolved.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_LAYOUT_DIRECTION_RESOLVED = 8 << PFLAG2_LAYOUT_DIRECTION_MASK_SHIFT;
 
     /**
      * Mask for use with private flags indicating bits used for resolved horizontal layout direction.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_LAYOUT_DIRECTION_RESOLVED_MASK = 0x0000000C
             << PFLAG2_LAYOUT_DIRECTION_MASK_SHIFT;
 
@@ -3130,8 +3157,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Default horizontal layout direction.
-     * @hide
      */
+    @Hide
     static final int LAYOUT_DIRECTION_RESOLVED_DEFAULT = LAYOUT_DIRECTION_LTR;
 
     /**
@@ -3189,28 +3216,28 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Default resolved text direction
-     * @hide
      */
+    @Hide
     static final int TEXT_DIRECTION_RESOLVED_DEFAULT = TEXT_DIRECTION_FIRST_STRONG;
 
     /**
      * Bit shift to get the horizontal layout direction. (bits after LAYOUT_DIRECTION_RESOLVED)
-     * @hide
      */
+    @Hide
     static final int PFLAG2_TEXT_DIRECTION_MASK_SHIFT = 6;
 
     /**
      * Mask for use with private flags indicating bits used for text direction.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_TEXT_DIRECTION_MASK = 0x00000007
             << PFLAG2_TEXT_DIRECTION_MASK_SHIFT;
 
     /**
      * Array of text direction flags for mapping attribute "textDirection" to correct
      * flag value.
-     * @hide
      */
+    @Hide
     private static final int[] PFLAG2_TEXT_DIRECTION_FLAGS = {
             TEXT_DIRECTION_INHERIT << PFLAG2_TEXT_DIRECTION_MASK_SHIFT,
             TEXT_DIRECTION_FIRST_STRONG << PFLAG2_TEXT_DIRECTION_MASK_SHIFT,
@@ -3224,32 +3251,32 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Indicates whether the view text direction has been resolved.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_TEXT_DIRECTION_RESOLVED = 0x00000008
             << PFLAG2_TEXT_DIRECTION_MASK_SHIFT;
 
     /**
      * Bit shift to get the horizontal layout direction. (bits after DRAG_HOVERED)
-     * @hide
      */
+    @Hide
     static final int PFLAG2_TEXT_DIRECTION_RESOLVED_MASK_SHIFT = 10;
 
     /**
      * Mask for use with private flags indicating bits used for resolved text direction.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_TEXT_DIRECTION_RESOLVED_MASK = 0x00000007
             << PFLAG2_TEXT_DIRECTION_RESOLVED_MASK_SHIFT;
 
     /**
      * Indicates whether the view text direction has been resolved to the "first strong" heuristic.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_TEXT_DIRECTION_RESOLVED_DEFAULT =
             TEXT_DIRECTION_RESOLVED_DEFAULT << PFLAG2_TEXT_DIRECTION_RESOLVED_MASK_SHIFT;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "TEXT_ALIGNMENT_" }, value = {
             TEXT_ALIGNMENT_INHERIT,
             TEXT_ALIGNMENT_GRAVITY,
@@ -3320,27 +3347,27 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Default resolved text alignment
-     * @hide
      */
+    @Hide
     static final int TEXT_ALIGNMENT_RESOLVED_DEFAULT = TEXT_ALIGNMENT_GRAVITY;
 
     /**
       * Bit shift to get the horizontal layout direction. (bits after DRAG_HOVERED)
-      * @hide
       */
+    @Hide
     static final int PFLAG2_TEXT_ALIGNMENT_MASK_SHIFT = 13;
 
     /**
       * Mask for use with private flags indicating bits used for text alignment.
-      * @hide
       */
+    @Hide
     static final int PFLAG2_TEXT_ALIGNMENT_MASK = 0x00000007 << PFLAG2_TEXT_ALIGNMENT_MASK_SHIFT;
 
     /**
      * Array of text direction flags for mapping attribute "textAlignment" to correct
      * flag value.
-     * @hide
      */
+    @Hide
     private static final int[] PFLAG2_TEXT_ALIGNMENT_FLAGS = {
             TEXT_ALIGNMENT_INHERIT << PFLAG2_TEXT_ALIGNMENT_MASK_SHIFT,
             TEXT_ALIGNMENT_GRAVITY << PFLAG2_TEXT_ALIGNMENT_MASK_SHIFT,
@@ -3353,20 +3380,20 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Indicates whether the view text alignment has been resolved.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_TEXT_ALIGNMENT_RESOLVED = 0x00000008 << PFLAG2_TEXT_ALIGNMENT_MASK_SHIFT;
 
     /**
      * Bit shift to get the resolved text alignment.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_TEXT_ALIGNMENT_RESOLVED_MASK_SHIFT = 17;
 
     /**
      * Mask for use with private flags indicating bits used for text alignment.
-     * @hide
      */
+    @Hide
     static final int PFLAG2_TEXT_ALIGNMENT_RESOLVED_MASK = 0x00000007
             << PFLAG2_TEXT_ALIGNMENT_RESOLVED_MASK_SHIFT;
 
@@ -3439,7 +3466,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     public static final int ACCESSIBILITY_DATA_SENSITIVE_NO = 0x00000002;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ACCESSIBILITY_DATA_SENSITIVE_" }, value = {
             ACCESSIBILITY_DATA_SENSITIVE_AUTO,
             ACCESSIBILITY_DATA_SENSITIVE_YES,
@@ -3694,7 +3721,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     static final int SCROLL_INDICATORS_TO_PFLAGS3_LSHIFT = 8;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "SCROLL_INDICATOR_" }, value = {
             SCROLL_INDICATOR_TOP,
@@ -4084,14 +4111,16 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /* End of masks for mPrivateFlags4 */
 
-    /** @hide */
+    @Hide
     protected static final int VIEW_STRUCTURE_FOR_ASSIST = 0;
-    /** @hide */
+
+    @Hide
     protected  static final int VIEW_STRUCTURE_FOR_AUTOFILL = 1;
-    /** @hide */
+
+    @Hide
     protected  static final int VIEW_STRUCTURE_FOR_CONTENT_CAPTURE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "VIEW_STRUCTURE_FOR" }, value = {
             VIEW_STRUCTURE_FOR_ASSIST,
             VIEW_STRUCTURE_FOR_AUTOFILL,
@@ -4391,7 +4420,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     public static final int STATUS_BAR_VISIBLE = SYSTEM_UI_FLAG_VISIBLE;
 
     /**
-     * @hide
      *
      * NOTE: This flag may only be used in subtreeSystemUiVisibility. It is masked
      * out of the public fields to keep the undefined bits out of the developer's way.
@@ -4399,21 +4427,21 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Flag to make the status bar not expandable.  Unless you also
      * set {@link #STATUS_BAR_DISABLE_NOTIFICATION_ICONS}, new notifications will continue to show.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int STATUS_BAR_DISABLE_EXPAND = 0x00010000;
 
     /**
-     * @hide
      *
      * NOTE: This flag may only be used in subtreeSystemUiVisibility. It is masked
      * out of the public fields to keep the undefined bits out of the developer's way.
      *
      * Flag to hide notification icons and scrolling ticker text.
      */
+    @Hide
     public static final int STATUS_BAR_DISABLE_NOTIFICATION_ICONS = 0x00020000;
 
     /**
-     * @hide
      *
      * NOTE: This flag may only be used in subtreeSystemUiVisibility. It is masked
      * out of the public fields to keep the undefined bits out of the developer's way.
@@ -4421,10 +4449,10 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Flag to disable incoming notification alerts.  This will not block
      * icons, but it will block sound, vibrating and other visual or aural notifications.
      */
+    @Hide
     public static final int STATUS_BAR_DISABLE_NOTIFICATION_ALERTS = 0x00040000;
 
     /**
-     * @hide
      *
      * NOTE: This flag may only be used in subtreeSystemUiVisibility. It is masked
      * out of the public fields to keep the undefined bits out of the developer's way.
@@ -4433,20 +4461,20 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * {@link #STATUS_BAR_DISABLE_NOTIFICATION_ICONS} implies
      * {@link #STATUS_BAR_DISABLE_NOTIFICATION_TICKER}.
      */
+    @Hide
     public static final int STATUS_BAR_DISABLE_NOTIFICATION_TICKER = 0x00080000;
 
     /**
-     * @hide
      *
      * NOTE: This flag may only be used in subtreeSystemUiVisibility. It is masked
      * out of the public fields to keep the undefined bits out of the developer's way.
      *
      * Flag to hide the center system info area.
      */
+    @Hide
     public static final int STATUS_BAR_DISABLE_SYSTEM_INFO = 0x00100000;
 
     /**
-     * @hide
      *
      * NOTE: This flag may only be used in subtreeSystemUiVisibility. It is masked
      * out of the public fields to keep the undefined bits out of the developer's way.
@@ -4454,11 +4482,11 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Flag to hide only the home button.  Don't use this
      * unless you're a special part of the system UI (i.e., setup wizard, keyguard).
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int STATUS_BAR_DISABLE_HOME = 0x00200000;
 
     /**
-     * @hide
      *
      * NOTE: This flag may only be used in subtreeSystemUiVisibility. It is masked
      * out of the public fields to keep the undefined bits out of the developer's way.
@@ -4466,11 +4494,11 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Flag to hide only the back button. Don't use this
      * unless you're a special part of the system UI (i.e., setup wizard, keyguard).
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int STATUS_BAR_DISABLE_BACK = 0x00400000;
 
     /**
-     * @hide
      *
      * NOTE: This flag may only be used in subtreeSystemUiVisibility. It is masked
      * out of the public fields to keep the undefined bits out of the developer's way.
@@ -4478,10 +4506,10 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Flag to hide only the clock.  You might use this if your activity has
      * its own clock making the status bar's clock redundant.
      */
+    @Hide
     public static final int STATUS_BAR_DISABLE_CLOCK = 0x00800000;
 
     /**
-     * @hide
      *
      * NOTE: This flag may only be used in subtreeSystemUiVisibility. It is masked
      * out of the public fields to keep the undefined bits out of the developer's way.
@@ -4489,11 +4517,11 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Flag to hide only the recent apps button. Don't use this
      * unless you're a special part of the system UI (i.e., setup wizard, keyguard).
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int STATUS_BAR_DISABLE_RECENT = 0x01000000;
 
     /**
-     * @hide
      *
      * NOTE: This flag may only be used in subtreeSystemUiVisibility. It is masked
      * out of the public fields to keep the undefined bits out of the developer's way.
@@ -4501,29 +4529,28 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Flag to disable the global search gesture. Don't use this
      * unless you're a special part of the system UI (i.e., setup wizard, keyguard).
      */
+    @Hide
     public static final int STATUS_BAR_DISABLE_SEARCH = 0x02000000;
 
     /**
-     * @hide
      *
      * NOTE: This flag may only be used in subtreeSystemUiVisibility. It is masked
      * out of the public fields to keep the undefined bits out of the developer's way.
      *
      * Flag to disable the ongoing call chip.
      */
+    @Hide
     public static final int STATUS_BAR_DISABLE_ONGOING_CALL_CHIP = 0x04000000;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int PUBLIC_STATUS_BAR_VISIBILITY_MASK = 0x00003FF7;
 
     /**
      * These are the system UI flags that can be cleared by events outside
      * of an application.  Currently this is just the ability to tap on the
      * screen while hiding the navigation bar to have it return.
-     * @hide
      */
+    @Hide
     public static final int SYSTEM_UI_CLEARABLE_FLAGS =
             SYSTEM_UI_FLAG_LOW_PROFILE | SYSTEM_UI_FLAG_HIDE_NAVIGATION
             | SYSTEM_UI_FLAG_FULLSCREEN;
@@ -4538,7 +4565,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
             SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
             | SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FIND_VIEWS_" }, value = {
             FIND_VIEWS_WITH_TEXT,
             FIND_VIEWS_WITH_CONTENT_DESCRIPTION
@@ -4570,16 +4597,14 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * representing the virtual views with this text.
      *
      * @see #findViewsWithText(ArrayList, CharSequence, int)
-     *
-     * @hide
      */
+    @Hide
     public static final int FIND_VIEWS_WITH_ACCESSIBILITY_NODE_PROVIDERS = 0x00000004;
 
     /**
      * The undefined cursor position.
-     *
-     * @hide
      */
+    @Hide
     public static final int ACCESSIBILITY_CURSOR_POSITION_UNDEFINED = -1;
 
     /**
@@ -4621,15 +4646,14 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * The parent this view is attached to.
-     * {@hide}
      *
      * @see #getParent()
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     protected ViewParent mParent;
 
     /**
-     * {@hide}
      *
      * Not available for general use. If you need help, hang up and then dial one of the following
      * public APIs:
@@ -4647,12 +4671,11 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #hasWindowFocus() for whether the attached window is currently focused
      * @see #getWindowVisibility() for checking the visibility of the attached window
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     AttachInfo mAttachInfo;
 
-    /**
-     * {@hide}
-     */
+    @Hide
     @ViewDebug.ExportedProperty(flagMapping = {
         @ViewDebug.FlagToString(mask = PFLAG_FORCE_LAYOUT, equals = PFLAG_FORCE_LAYOUT,
                 name = "FORCE_LAYOUT"),
@@ -4677,8 +4700,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * This view's request for the visibility of the status bar.
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(flagMapping = {
             @ViewDebug.FlagToString(mask = SYSTEM_UI_FLAG_LOW_PROFILE,
                     equals = SYSTEM_UI_FLAG_LOW_PROFILE,
@@ -4747,9 +4770,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     @SystemUiVisibility
     int mSystemUiVisibility;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = "", value = {
             SYSTEM_UI_FLAG_LOW_PROFILE,
             SYSTEM_UI_FLAG_HIDE_NAVIGATION,
@@ -4795,8 +4816,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * The field should not be used directly. Instead {@link #getLayoutParams()} and {@link
      * #setLayoutParams(ViewGroup.LayoutParams)} should be used. The setter guarantees internal
      * state correctness of the class.
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     protected ViewGroup.LayoutParams mLayoutParams;
 
@@ -4805,8 +4826,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * Use {@link #setTransitionVisibility(int)} to change the visibility of this view without
      * triggering updates.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(formatToHexString = true)
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     int mViewFlags;
@@ -4845,7 +4866,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         float mTransitionAlpha = 1f;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public TransformationInfo mTransformationInfo;
 
@@ -4860,8 +4881,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * The distance in pixels from the left edge of this view's parent
      * to the left edge of this view.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "layout")
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     protected int mLeft;
@@ -4870,19 +4891,21 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * refresh rate.
      */
     private int mLastFrameLeft;
+
     /**
      * The distance in pixels from the left edge of this view's parent
      * to the right edge of this view.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "layout")
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     protected int mRight;
+
     /**
      * The distance in pixels from the top edge of this view's parent
      * to the top edge of this view.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "layout")
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     protected int mTop;
@@ -4891,11 +4914,12 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * refresh rate.
      */
     private int mLastFrameTop;
+
     /**
      * The distance in pixels from the top edge of this view's parent
      * to the bottom edge of this view.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "layout")
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     protected int mBottom;
@@ -4905,18 +4929,19 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * horizontally.
      * Please use {@link View#getScrollX()} and {@link View#setScrollX(int)} instead of
      * accessing these directly.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "scrolling")
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     protected int mScrollX;
+
     /**
      * The offset, in pixels, by which the content of this view is scrolled
      * vertically.
      * Please use {@link View#getScrollY()} and {@link View#setScrollY(int)} instead of
      * accessing these directly.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "scrolling")
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     protected int mScrollY;
@@ -4924,32 +4949,35 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * The final computed left padding in pixels that is used for drawing. This is the distance in
      * pixels between the left edge of this view and the left edge of its content.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "padding")
     @UnsupportedAppUsage
     protected int mPaddingLeft = 0;
+
     /**
      * The final computed right padding in pixels that is used for drawing. This is the distance in
      * pixels between the right edge of this view and the right edge of its content.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "padding")
     @UnsupportedAppUsage
     protected int mPaddingRight = 0;
+
     /**
      * The final computed top padding in pixels that is used for drawing. This is the distance in
      * pixels between the top edge of this view and the top edge of its content.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "padding")
     @UnsupportedAppUsage
     protected int mPaddingTop;
+
     /**
      * The final computed bottom padding in pixels that is used for drawing. This is the distance in
      * pixels between the bottom edge of this view and the bottom edge of its content.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "padding")
     @UnsupportedAppUsage
     protected int mPaddingBottom;
@@ -5040,25 +5068,22 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * The right padding after RTL resolution, but before taking account of scroll bars.
-     *
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "padding")
     protected int mUserPaddingRight;
 
     /**
      * The resolved bottom padding before taking account of scroll bars.
-     *
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "padding")
     protected int mUserPaddingBottom;
 
     /**
      * The left padding after RTL resolution, but before taking account of scroll bars.
-     *
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "padding")
     protected int mUserPaddingLeft;
 
@@ -5079,17 +5104,15 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * The left padding as set by a setter method, a background's padding, or via XML property
      * resolution. This value is the padding before LTR resolution or taking account of scrollbars.
-     *
-     * @hide
      */
+    @Hide
     int mUserPaddingLeftInitial;
 
     /**
      * The right padding as set by a setter method, a background's padding, or via XML property
      * resolution. This value is the padding before LTR resolution or taking account of scrollbars.
-     *
-     * @hide
      */
+    @Hide
     int mUserPaddingRightInitial;
 
     /**
@@ -5109,13 +5132,10 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     private boolean mRightPaddingDefined = false;
 
-    /**
-     * @hide
-     */
+    @Hide
     int mOldWidthMeasureSpec = Integer.MIN_VALUE;
-    /**
-     * @hide
-     */
+
+    @Hide
     int mOldHeightMeasureSpec = Integer.MIN_VALUE;
 
     private LongSparseLongArray mMeasureCache;
@@ -5136,8 +5156,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * When non-null and valid, this is expected to contain an up-to-date copy
      * of the background drawable. It is cleared on temporary detach, and reset
      * on cleanup.
-     * @hide
      */
+    @Hide
     RenderNode mBackgroundRenderNode;
 
     @UnsupportedAppUsage
@@ -5194,8 +5214,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         /**
          * Listener used to dispatch focus change events.
          * This field should be made private, so it is hidden from the SDK.
-         * {@hide}
          */
+        @Hide
         @UnsupportedAppUsage
         protected OnFocusChangeListener mOnFocusChangeListener;
 
@@ -5214,31 +5234,31 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         /**
          * Listener used to dispatch click events.
          * This field should be made private, so it is hidden from the SDK.
-         * {@hide}
          */
+        @Hide
         @UnsupportedAppUsage
         public OnClickListener mOnClickListener;
 
         /**
          * Listener used to dispatch long click events.
          * This field should be made private, so it is hidden from the SDK.
-         * {@hide}
          */
+        @Hide
         @UnsupportedAppUsage
         protected OnLongClickListener mOnLongClickListener;
 
         /**
          * Listener used to dispatch context click events. This field should be made private, so it
          * is hidden from the SDK.
-         * {@hide}
          */
+        @Hide
         protected OnContextClickListener mOnContextClickListener;
 
         /**
          * Listener used to build the context menu.
          * This field should be made private, so it is hidden from the SDK.
-         * {@hide}
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         protected OnCreateContextMenuListener mOnCreateContextMenuListener;
 
@@ -5369,8 +5389,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * The application environment this view lives in.
      * This field should be made private, so it is hidden from the SDK.
-     * {@hide}
      */
+    @Hide
     @ViewDebug.ExportedProperty(deepExport = true)
     @UnsupportedAppUsage
     @UiContext
@@ -5603,8 +5623,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * This flag has no effect if the system decides that a cancel-drag animation does not need to
      * occur.
-     * @hide
      */
+    @Hide
     public static final int DRAG_FLAG_REQUEST_SURFACE_FOR_RETURN_ANIMATION = 1 << 11;
 
     /**
@@ -5618,7 +5638,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * DRAG_FLAG_GLOBAL_SAME_APPLICATION takes precedence and the drag will only go to visible
      * windows from the same application.
      */
-    @FlaggedApi(FLAG_DELEGATE_UNHANDLED_DRAGS)
     public static final int DRAG_FLAG_GLOBAL_SAME_APPLICATION = 1 << 12;
 
     /**
@@ -5632,7 +5651,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * size or windowing mode. If the system does not launch the intent, it will be canceled via the
      * normal drag and drop flow.
      */
-    @FlaggedApi(FLAG_DELEGATE_UNHANDLED_DRAGS)
     public static final int DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG = 1 << 13;
 
     /**
@@ -5641,8 +5659,17 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * the current drag gesture. Only the current
      * {@link android.service.voice.VoiceInteractionService} may use this flag.
      */
-    @FlaggedApi(FLAG_SUPPORTS_DRAG_ASSISTANT_TO_MULTIWINDOW)
     public static final int DRAG_FLAG_HIDE_CALLING_TASK_ON_DRAG_START = 1 << 14;
+
+    /**
+     * Flag indicating that the caller wishes to disable the default {@link PointerIcon} that would
+     * otherwise be set on drag start when the input source is {@link InputDevice.SOURCE_MOUSE}.
+     *
+     * The caller must hold the {@link android.Manifest.permission#START_TASKS_FROM_RECENTS}
+     * permission in order to use this flag.
+     */
+    @Hide
+    public static final int DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON = 1 << 15;
 
     /**
      * Vertical scroll factor cached by {@link #getVerticalScrollFactor}.
@@ -5733,7 +5760,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     public static final int LAYER_TYPE_HARDWARE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "LAYER_TYPE_" }, value = {
             LAYER_TYPE_NONE,
             LAYER_TYPE_SOFTWARE,
@@ -5747,9 +5774,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Set to true when drawing cache is enabled and cannot be created.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean mCachingFailed;
     @UnsupportedAppUsage
@@ -5795,8 +5821,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Consistency verifier for debugging purposes.
-     * @hide
      */
+    @Hide
     protected final InputEventConsistencyVerifier mInputEventConsistencyVerifier =
             InputEventConsistencyVerifier.isInstrumentationEnabled() ?
                     new InputEventConsistencyVerifier(this, 0) : null;
@@ -5814,8 +5840,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Holds pairs of adjacent attribute data: attribute name followed by its value.
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "attributes", hasAdjacentMapping = true)
     public String[] mAttributes;
 
@@ -5835,9 +5861,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      */
     private PointerIcon mMousePointerIcon;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     String mStartActivityRequestWho;
 
@@ -5931,9 +5955,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     private int mSizeBasedFrameRateCategoryAndReason;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "RECTANGLE_ON_SCREEN_REQUEST_SOURCE_" }, value = {
             RECTANGLE_ON_SCREEN_REQUEST_SOURCE_UNDEFINED,
             RECTANGLE_ON_SCREEN_REQUEST_SOURCE_SCROLL_ONLY,
@@ -5950,7 +5972,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * RECTANGLE_ON_SCREEN_REQUEST_SOURCE_UNDEFINED should be reserved for backward
      * compatibility and should only be provided from calls to the original API.
      */
-    @FlaggedApi(FLAG_REQUEST_RECTANGLE_WITH_SOURCE)
     public static final int RECTANGLE_ON_SCREEN_REQUEST_SOURCE_UNDEFINED = 0x00000000;
 
     /**
@@ -5958,21 +5979,18 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * only to scroll the View on screen, and the rectangle is not associated with a text cursor or
      * keyboard focus.
      */
-    @FlaggedApi(FLAG_REQUEST_RECTANGLE_WITH_SOURCE)
     public static final int RECTANGLE_ON_SCREEN_REQUEST_SOURCE_SCROLL_ONLY = 0x00000001;
 
     /**
      * Represents that the user interaction that is requesting a rectangle on screen is
      * doing so because the View contains a text cursor (caret).
      */
-    @FlaggedApi(FLAG_REQUEST_RECTANGLE_WITH_SOURCE)
     public static final int RECTANGLE_ON_SCREEN_REQUEST_SOURCE_TEXT_CURSOR = 0x00000002;
 
     /**
      * Represents that the user interaction that is requesting a rectangle on screen is
      * doing so because the View has input/keyboard focus.
      */
-    @FlaggedApi(FLAG_REQUEST_RECTANGLE_WITH_SOURCE)
     public static final int RECTANGLE_ON_SCREEN_REQUEST_SOURCE_INPUT_FOCUS = 0x00000003;
 
     /**
@@ -7012,8 +7030,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Used to test isShowingLayoutBounds(). This sets the local value used
      * by that function. This method does nothing if the layout isn't attached.
-     *
-     * @hide
      */
     @TestApi
     public final void setShowingLayoutBounds(boolean debugLayout) {
@@ -7248,8 +7264,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * </p>
      *
      * @param a the styled attributes set to initialize the fading edges from
-     * @hide This is the real method; the public one is shimmed to be safe to call from apps.
      */
+    @Hide
     protected void initializeFadingEdgeInternal(TypedArray a) {
         initScrollCache();
 
@@ -7352,9 +7368,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public ViewCredentialHandler getViewCredentialHandler() {
         return mViewCredentialHandler;
@@ -7468,8 +7483,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * </p>
      *
      * @param a the styled attributes set to initialize the scrollbars from
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected void initializeScrollbarsInternal(TypedArray a) {
         initScrollCache();
@@ -7811,7 +7826,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * logical OR of the desired types. If multiple types are specified, they
      * will all be set to the same enabled state.
      * <p>
-     * For example, to enable the top scroll indicatorExample: {@code setScrollIndicators
+     * For example, to enable the top scroll indicatorExample: {@code setScrollIndicators}
      *
      * @param indicators the indicator direction, or the logical OR of multiple
      *             indicator directions. One or more of:
@@ -8035,8 +8050,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @return the registered {@link OnLongClickListener} if there is one, {@code null} otherwise.
-     * @hide
      */
+    @Hide
     @Nullable
     public OnLongClickListener getOnLongClickListener() {
         ListenerInfo li = mListenerInfo;
@@ -8073,9 +8088,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Set an observer to collect stats for each frame rendered for this view.
-     *
-     * @hide
      */
+    @Hide
     public void addFrameMetricsListener(Window window,
             Window.OnFrameMetricsAvailableListener listener,
             Handler handler) {
@@ -8103,9 +8117,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Remove observer configured to collect frame stats for this view.
-     *
-     * @hide
      */
+    @Hide
     public void removeFrameMetricsListener(
             Window.OnFrameMetricsAvailableListener listener) {
         ThreadedRenderer renderer = getThreadedRenderer();
@@ -8150,7 +8163,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return null;
     }
 
-    /** @hide */
+    @Hide
     public void setNotifyAutofillManagerOnClick(boolean notify) {
         if (notify) {
             mPrivateFlags |= PFLAG_NOTIFY_AUTOFILL_MANAGER_ON_CLICK;
@@ -8213,6 +8226,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
 
         sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CLICKED);
+
+        dispatchContentCaptureInteractionEvent();
 
         notifyEnterOrExitForAutoFillIfNeeded(true);
 
@@ -8283,6 +8298,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     private boolean performLongClickInternal(float x, float y) {
         sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_LONG_CLICKED);
 
+        dispatchContentCaptureInteractionEvent();
+
         boolean handled = false;
         final OnLongClickListener listener =
                 mListenerInfo == null ? null : mListenerInfo.mOnLongClickListener;
@@ -8330,6 +8347,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     public boolean performContextClick() {
         sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_CONTEXT_CLICKED);
 
+        dispatchContentCaptureInteractionEvent();
+
         boolean handled = false;
         ListenerInfo li = mListenerInfo;
         if (li != null && li.mOnContextClickListener != null) {
@@ -8346,9 +8365,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param event The event.
      * @return True if the down was consumed.
-     *
-     * @hide
      */
+    @Hide
     protected boolean performButtonActionOnTouchDown(MotionEvent event) {
         if (event.isFromSource(InputDevice.SOURCE_MOUSE) &&
             (event.getButtonState() & MotionEvent.BUTTON_SECONDARY) != 0) {
@@ -8424,8 +8442,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param intent The Intent to be started.
      * @param requestCode The request code to use.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void startActivityForResult(Intent intent, int requestCode) {
         mStartActivityRequestWho = "@android:view:" + System.identityHashCode(this);
@@ -8443,8 +8461,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param data An Intent, which can return result data to the caller
      *               (various data can be attached to Intent "extras").
      * @return {@code true} if the activity result was dispatched.
-     * @hide
      */
+    @Hide
     public boolean dispatchActivityResult(
             String who, int requestCode, int resultCode, Intent data) {
         if (mStartActivityRequestWho != null && mStartActivityRequestWho.equals(who)) {
@@ -8465,8 +8483,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *                   through its setResult().
      * @param data An Intent, which can return result data to the caller
      *               (various data can be attached to Intent "extras").
-     * @hide
      */
+    @Hide
     public void onActivityResult(int requestCode, int resultCode, Intent data) {
         // Do nothing.
     }
@@ -8601,8 +8619,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * the hotspot bounds are identical to the screen bounds.
      *
      * @param outRect rect to populate with hotspot bounds
-     * @hide Only for internal use by views and widgets.
      */
+    @Hide
     public void getHotspotBounds(Rect outRect) {
         final Drawable background = getBackground();
         if (background != null) {
@@ -8626,6 +8644,12 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param rectangle The rectangle in the View's content coordinate space
      * @return Whether any parent scrolled.
      * @see AccessibilityAction#ACTION_SHOW_ON_SCREEN
+     * @see #requestRectangleOnScreen(Rect, boolean, int)
+     * <p><b>WARNING:</b> Use of this API is discouraged because it does not support
+     * user-configurable options related to display magnification behaviors. Instead, use
+     * {@link #requestRectangleOnScreen(Rect, boolean, int)} to include a request source. A request
+     * source of {@link #RECTANGLE_ON_SCREEN_REQUEST_SOURCE_UNDEFINED} will be inferred from
+     * invocations of this original API.
      */
     public boolean requestRectangleOnScreen(Rect rectangle) {
         return requestRectangleOnScreen(rectangle, false);
@@ -8647,6 +8671,12 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param rectangle The rectangle in the View's content coordinate space
      * @param immediate True to forbid animated scrolling, false otherwise
      * @return Whether any parent scrolled.
+     * @see #requestRectangleOnScreen(Rect, boolean, int)
+     * <p><b>WARNING:</b> Use of this API is discouraged because it does not support
+     * user-configurable options related to display magnification behaviors. Instead, use
+     * {@link #requestRectangleOnScreen(Rect, boolean, int)} to include a request source. A request
+     * source of {@link #RECTANGLE_ON_SCREEN_REQUEST_SOURCE_UNDEFINED} will be inferred from
+     * invocations of this original API.
      */
     public boolean requestRectangleOnScreen(Rect rectangle, boolean immediate) {
         return requestRectangleOnScreen(rectangle, immediate,
@@ -8682,7 +8712,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param source The type of user interaction that requested this rectangle
      * @return Whether any parent scrolled.
      */
-    @FlaggedApi(FLAG_REQUEST_RECTANGLE_WITH_SOURCE)
     public boolean requestRectangleOnScreen(@NonNull Rect rectangle, boolean immediate,
             @RectangleOnScreenRequestSource int source) {
         if (mParent == null) {
@@ -8732,8 +8761,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
 
         ViewRootImpl viewRoot = getViewRootImpl();
-        final boolean accessibilityFocusPresent = a11ySequentialFocusStartingPoint()
-                && viewRoot != null
+        final boolean accessibilityFocusPresent = viewRoot != null
                 && viewRoot.getAccessibilityFocusedHost() != null;
         final boolean refocus = sAlwaysAssignFocus
                                 || (!isInTouchMode() && !accessibilityFocusPresent);
@@ -8748,8 +8776,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *            hierarchy
      * @param refocus when propagate is true, specifies whether to request the
      *            root view place new focus
-     * @hide
      */
+    @Hide
     public void clearFocusInternal(View focused, boolean propagate, boolean refocus) {
         if ((mPrivateFlags & PFLAG_FOCUSED) != 0) {
             mPrivateFlags &= ~PFLAG_FOCUSED;
@@ -8930,13 +8958,18 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 }
             }
 
-            if (android.view.accessibility.Flags.requestRectangleWithSource()) {
-                if (mAttachInfo != null) {
-                    final Rect r = mAttachInfo.mTmpInvalRect;
+            if (mAttachInfo != null) {
+                final Rect r = mAttachInfo.mTmpInvalRect;
+                if (android.view.accessibility.Flags.fixFocusScrollingOffsets()) {
+                    // Request that the entire view be made visible (even if some is currently
+                    // not visible).
+                    getDrawingRect(r);
+                } else {
                     getLocalVisibleRect(r);
-                    requestRectangleOnScreen(r, false,
-                            RECTANGLE_ON_SCREEN_REQUEST_SOURCE_INPUT_FOCUS);
                 }
+
+                requestRectangleOnScreen(r, false,
+                        RECTANGLE_ON_SCREEN_REQUEST_SOURCE_INPUT_FOCUS);
             }
         }
 
@@ -8970,7 +9003,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         mAttachInfo.mViewRootImpl.getImeFocusController().onViewFocusChanged(this, hasFocus);
     }
 
-    /** @hide */
+    @Hide
     public void notifyEnterOrExitForAutoFillIfNeeded(boolean enter) {
         if (canNotifyAutofillEnterExitEvent()) {
             AutofillManager afm = getAutofillManager();
@@ -9040,7 +9073,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param accessibilityPaneTitle The pane's title. Setting to {@code null} indicates that this
      *                               View is not a pane.
      *
-     * {@see AccessibilityNodeInfo#setPaneTitle(CharSequence)}
+     * @see AccessibilityNodeInfo#setPaneTitle(CharSequence)
      *
      * @attr ref android.R.styleable#View_accessibilityPaneTitle
      */
@@ -9073,7 +9106,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @return The current pane title.
      *
-     * {@see #setAccessibilityPaneTitle}.
+     * @see #setAccessibilityPaneTitle
      *
      * @attr ref android.R.styleable#View_accessibilityPaneTitle
      */
@@ -9188,9 +9221,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #sendAccessibilityEvent(int)
      *
      * Note: Called from the default {@link AccessibilityDelegate}.
-     *
-     * @hide
      */
+    @Hide
     public void sendAccessibilityEventInternal(int eventType) {
         if (AccessibilityManager.getInstance(mContext).isEnabled()) {
             sendAccessibilityEventUnchecked(AccessibilityEvent.obtain(eventType));
@@ -9224,9 +9256,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #sendAccessibilityEventUnchecked(AccessibilityEvent)
      *
      * Note: Called from the default {@link AccessibilityDelegate}.
-     *
-     * @hide
      */
+    @Hide
     public void sendAccessibilityEventUncheckedInternal(AccessibilityEvent event) {
         // Panes disappearing are relevant even if though the view is no longer visible.
         boolean isWindowStateChanged =
@@ -9360,9 +9391,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #dispatchPopulateAccessibilityEvent(AccessibilityEvent)
      *
      * Note: Called from the default {@link AccessibilityDelegate}.
-     *
-     * @hide
      */
+    @Hide
     public boolean dispatchPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         onPopulateAccessibilityEvent(event);
         return false;
@@ -9415,9 +9445,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #onPopulateAccessibilityEvent(AccessibilityEvent)
      *
      * Note: Called from the default {@link AccessibilityDelegate}.
-     *
-     * @hide
      */
+    @Hide
     public void onPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         if ((event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED)
                 && isAccessibilityPane()) {
@@ -9464,9 +9493,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #onInitializeAccessibilityEvent(AccessibilityEvent)
      *
      * Note: Called from the default {@link AccessibilityDelegate}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
         event.setSource(this);
@@ -9525,9 +9553,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @see #createAccessibilityNodeInfo()
-     *
-     * @hide
      */
+    @Hide
     public @Nullable AccessibilityNodeInfo createAccessibilityNodeInfoInternal() {
         AccessibilityNodeProvider provider = getAccessibilityNodeProvider();
         if (provider != null) {
@@ -9583,8 +9610,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Gets the location of this view in screen coordinates.
      *
      * @param outRect The output location
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void getBoundsOnScreen(Rect outRect) {
         getBoundsOnScreen(outRect, false);
@@ -9595,7 +9622,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param outRect The output location
      * @param clipToParent Whether to clip child bounds to the parent ones.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -9617,8 +9643,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param outRect The output location
      * @param clipToParent Whether to clip child bounds to the parent ones.
-     * @hide
      */
+    @Hide
     public void getBoundsOnScreen(RectF outRect, boolean clipToParent) {
         if (mAttachInfo == null) {
             return;
@@ -9633,8 +9659,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param outRect The output location
      * @param clipToParent Whether to clip child bounds to the parent ones.
-     * @hide
      */
+    @Hide
     public void getBoundsInWindow(Rect outRect, boolean clipToParent) {
         if (mAttachInfo == null) {
             return;
@@ -9660,8 +9686,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param rect The rectangle to be mapped
      * @param clipToParent Whether to clip child bounds to the parent ones.
-     * @hide
      */
+    @Hide
     public void mapRectFromViewToScreenCoords(RectF rect, boolean clipToParent) {
         mapRectFromViewToWindowCoords(rect, clipToParent);
         rect.offset(mAttachInfo.mWindowLeft, mAttachInfo.mWindowTop);
@@ -9672,8 +9698,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param rect The rectangle to be mapped
      * @param clipToParent Whether to clip child bounds to the parent ones.
-     * @hide
      */
+    @Hide
     public void mapRectFromViewToWindowCoords(RectF rect, boolean clipToParent) {
         if (!hasIdentityMatrix()) {
             getMatrix().mapRect(rect);
@@ -9862,7 +9888,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         onProvideStructure(structure, VIEW_STRUCTURE_FOR_CONTENT_CAPTURE, flags);
     }
 
-    /** @hide */
+    @Hide
     protected void onProvideStructure(@NonNull ViewStructure structure,
             @ViewStructureType int viewFor, int flags) {
         final int id = mID;
@@ -10124,7 +10150,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
         if (mimeTypes != null) {
             Preconditions.checkArgument(Arrays.stream(mimeTypes).noneMatch(t -> t.startsWith("*")),
-                    "A MIME type set here must not start with *: " + Arrays.toString(mimeTypes));
+                    "A MIME type set here must not start with *: %s", Arrays.toString(mimeTypes));
         }
         mReceiveContentMimeTypes = ArrayUtils.isEmpty(mimeTypes) ? null : mimeTypes;
         getListenerInfo().mOnReceiveContentListener = listener;
@@ -10294,9 +10320,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void onGetCredentialResponse(GetCredentialResponse response) {
         if (getPendingCredentialCallback() == null) {
             Log.w(AUTOFILL_LOG_TAG, "onGetCredentialResponse called but no callback found");
@@ -10305,9 +10329,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         getPendingCredentialCallback().onResult(response);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void onGetCredentialException(String errorType, String errorMsg) {
         if (getPendingCredentialCallback() == null) {
             Log.w(AUTOFILL_LOG_TAG, "onGetCredentialException called but no callback found");
@@ -10461,9 +10483,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * <p>This is useful if the views are being recycled, since an autofill id should uniquely
      * identify a particular piece of content.
-     *
-     * @hide
      */
+    @Hide
     public void resetSubtreeAutofillIds() {
         if (mAutofillViewId == NO_ID) {
             return;
@@ -10513,17 +10534,12 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return mAutofillHints;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public boolean isAutofilled() {
         return (mPrivateFlags3 & PFLAG3_IS_AUTOFILLED) != 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hideAutofillHighlight() {
         return (mPrivateFlags4 & PFLAG4_AUTOFILL_HIDE_HIGHLIGHT) != 0;
     }
@@ -10988,6 +11004,18 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
             return true;
         }
 
+        if (NoPreloadHolder.isNewHeuristicsForContentCaptureImportanceEnabled()) {
+            // If the app developer has set a content description, it's important.
+            if (getContentDescription() != null) {
+                return true;
+            }
+
+            // If the app developer has set an accessibility node provider, it's important.
+            if (getAccessibilityNodeProvider() != null || getAccessibilityDelegate() != null) {
+                return true;
+            }
+        }
+
         // Otherwise, assume it's not important...
         return false;
     }
@@ -11015,6 +11043,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
         // First check if context has client, so it saves a service lookup when it doesn't
         if (mContext.getContentCaptureOptions() == null) return;
+
+        ContentCaptureSession session = getContentCaptureSession();
+        if (session == null || !session.isContentCaptureVersion1()) return;
 
         if (appeared) {
             // The appeared event stops sending to AiAi.
@@ -11052,9 +11083,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 return;
             }
         }
-
-        ContentCaptureSession session = getContentCaptureSession();
-        if (session == null) return;
 
         // ... and finally at the view level
         // NOTE: isImportantForContentCapture() is more expensive than cm.isContentCaptureEnabled()
@@ -11113,7 +11141,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         mPrivateFlags4 &= ~PFLAG4_NOTIFIED_CONTENT_CAPTURE_DISAPPEARED;
     }
 
-    /** @hide */
+    @Hide
     protected boolean getNotifiedContentCaptureAppeared() {
         return (mPrivateFlags4 & PFLAG4_NOTIFIED_CONTENT_CAPTURE_APPEARED) != 0;
     }
@@ -11287,7 +11315,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return true;
     }
 
-    /** @hide */
+    @Hide
     public boolean canNotifyAutofillEnterExitEvent() {
         if (DBG) {
             Log.d(VIEW_LOG_TAG, "canNotifyAutofillEnterExitEvent() entered. "
@@ -11485,9 +11513,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Dispatches the initial content capture events for a view structure.
-     *
-     * @hide
      */
+    @Hide
     public void dispatchInitialProvideContentCaptureStructure() {
         AttachInfo ai = mAttachInfo;
         if (ai == null) {
@@ -11534,7 +11561,38 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
     }
 
-    /** @hide */
+    private void dispatchContentCaptureInteractionEvent() {
+     if (!NoPreloadHolder.isContentInteractionApiEnabled()) {
+        return;
+     }
+
+     if (!getNotifiedContentCaptureAppeared()) {
+        if (Log.isLoggable(CONTENT_CAPTURE_LOG_TAG, Log.DEBUG)) {
+                Log.d(CONTENT_CAPTURE_LOG_TAG, "dispatchContentCaptureInteractionEvent(): "
+                        + "View has not appeared.");
+        }
+        return;
+      }
+      ContentCaptureSession session = getContentCaptureSession();
+      if (session == null) {
+        if (Log.isLoggable(CONTENT_CAPTURE_LOG_TAG, Log.DEBUG)) {
+            Log.d(CONTENT_CAPTURE_LOG_TAG,
+                        "dispatchContentCaptureInteractionEvent(): no session for " + this);
+        }
+        return;
+      }
+      AttachInfo ai = mAttachInfo;
+      if (ai == null) {
+        if (Log.isLoggable(CONTENT_CAPTURE_LOG_TAG, Log.DEBUG)) {
+            Log.d(CONTENT_CAPTURE_LOG_TAG,
+                        "dispatchContentCaptureInteractionEvent(): no AttachInfo for " + this);
+        }
+        return;
+      }
+      ai.delayNotifyContentInteractionEvent(session, this);
+    }
+
+    @Hide
     void dispatchProvideContentCaptureStructure() {
         ContentCaptureSession session = getContentCaptureSession();
         if (session != null) {
@@ -11549,9 +11607,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo)
      *
      * Note: Called from the default {@link AccessibilityDelegate}.
-     *
-     * @hide
      */
+    @Hide
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         if (mAttachInfo == null) {
             return;
@@ -11720,8 +11777,12 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         if (canAcceptAccessibilityDrop()) {
             info.addAction(AccessibilityAction.ACTION_DRAG_DROP);
         }
-    }
 
+        if (a11yExtraRenderingInfoColorAdditions()) {
+            info.setAvailableExtraData(
+                    Collections.singletonList(AccessibilityNodeInfo.EXTRA_DATA_RENDERING_INFO_KEY));
+        }
+    }
 
     /**
      * Adds extra data to an {@link AccessibilityNodeInfo} based on an explicit request for the
@@ -11740,9 +11801,39 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @see AccessibilityNodeInfo#setAvailableExtraData(List)
      */
+    @FlaggedApi(android.view.accessibility.Flags.FLAG_A11Y_EXTRA_RENDERING_INFO_COLOR_ADDITIONS)
+    @CallSuper
     public void addExtraDataToAccessibilityNodeInfo(
             @NonNull AccessibilityNodeInfo info, @NonNull String extraDataKey,
             @Nullable Bundle arguments) {
+        if (mAccessibilityDelegate != null) {
+            mAccessibilityDelegate.addExtraDataToAccessibilityNodeInfo(
+                    this, info, extraDataKey, arguments);
+        } else {
+            addExtraDataToAccessibilityNodeInfoInternal(info, extraDataKey, arguments);
+        }
+    }
+
+    /**
+     * @see #addExtraDataToAccessibilityNodeInfo(AccessibilityNodeInfo, String, Bundle)
+     *
+     * Note: Called from the default {@link AccessibilityDelegate}.
+     *
+     */
+    private void addExtraDataToAccessibilityNodeInfoInternal(
+            @NonNull AccessibilityNodeInfo info, @NonNull String extraDataKey,
+            @Nullable Bundle arguments) {
+        if (extraDataKey.equals(AccessibilityNodeInfo.EXTRA_DATA_RENDERING_INFO_KEY)
+                && a11yExtraRenderingInfoColorAdditions()) {
+            final AccessibilityNodeInfo.ExtraRenderingInfo.Builder builder =
+                    new AccessibilityNodeInfo.ExtraRenderingInfo.Builder();
+            Drawable background = getBackground();
+            if (background instanceof ColorDrawable backgroundColorDrawable) {
+                builder.setBackgroundColor(backgroundColorDrawable.getColor());
+            }
+            builder.setAlpha(getAlpha());
+            info.setExtraRenderingInfo(builder.build());
+        }
     }
 
     /**
@@ -11855,9 +11946,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * entirely by its predecessors, and has an alpha greater than zero.
      *
      * @return Whether the view is visible on the screen.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isVisibleToUser() {
         return isVisibleToUser(null);
@@ -11877,9 +11967,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *                    outside of the visible area of the view will be clipped.
      *
      * @return Whether the specified portion of the view is visible on the screen.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(trackingBug = 171933273)
     protected boolean isVisibleToUser(Rect boundInView) {
         if (mAttachInfo != null) {
@@ -11985,9 +12074,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Gets the unique identifier of this view on the screen for accessibility purposes.
      *
      * @return The view accessibility id.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getAccessibilityViewId() {
         if (mAccessibilityViewId == NO_ID) {
@@ -12000,13 +12088,30 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Gets the unique identifier of this view on the screen for autofill purposes.
      *
      * @return The view autofill id.
-     *
-     * @hide
      */
-    public int getAutofillViewId() {
+    @Hide
+    public final int getAutofillViewId() {
         if (mAutofillViewId == NO_ID) {
             mAutofillViewId = mContext.getNextAutofillId();
         }
+
+        // There is a chance AutofillManager is created with activity context, in which case
+        // autofill could still work.
+        if (getAutofillViewIdFromAutofillManager()
+                && mAutofillViewId <= LAST_APP_AUTOFILL_ID) {
+            AutofillManager afm = getAutofillManager();
+            if (afm != null) {
+                int autofillViewId = afm.getNextAutofillViewId();
+                if (autofillViewId > LAST_APP_AUTOFILL_ID) {
+                    if (DBG) {
+                        Log.d(AUTOFILL_LOG_TAG, "getAutofillViewId(): Using autofill view id "
+                                + "created from autofill manager");
+                    }
+                    mAutofillViewId = autofillViewId;
+                }
+            }
+        }
+
         return mAutofillViewId;
     }
 
@@ -12014,9 +12119,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Gets the unique identifier of the window in which this View resides.
      *
      * @return The window accessibility id.
-     *
-     * @hide
      */
+    @Hide
     public int getAccessibilityWindowId() {
         return mAttachInfo != null ? mAttachInfo.mAccessibilityWindowId
                 : AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
@@ -12152,7 +12256,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param contentDescription The content description.
      * @see #getContentDescription()
-     * @see #setStateDescription(CharSequence)} for state changes.
+     * @see #setStateDescription(CharSequence) for state changes.
      * @attr ref android.R.styleable#View_contentDescription
      */
     @RemotableViewMethod
@@ -12375,9 +12479,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @see #onFocusChanged(boolean, int, android.graphics.Rect)
      * @see #onWindowFocusChanged(boolean)
-     *
-     * @hide pending API council approval
      */
+    @Hide
     @CallSuper
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected void onFocusLost() {
@@ -12964,8 +13067,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * @return {@code true} if any {@link WindowInsetsAnimation.Callback} is registered on the view
      *         or view tree of the sub-hierarchy {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean hasWindowInsetsAnimationCallback() {
         return getListenerInfo().mWindowInsetsAnimationCallback != null;
     }
@@ -13264,8 +13367,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #getPreferKeepClearRects
      *
      * @param rects A list of rects in this view's local coordinate system
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.SET_UNRESTRICTED_KEEP_CLEAR_AREAS)
@@ -13287,8 +13388,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @return the list of rects, set by {@link #setPreferKeepClearRects}.
      *
      * @see #setPreferKeepClearRects
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -13448,9 +13547,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @see android.view.inputmethod.InputMethodManager#startStylusHandwriting(View)
      * @see #setAutoHandwritingEnabled(boolean)
-     *
-     * @hide
      */
+    @Hide
     public void setHandwritingArea(@Nullable Rect rect) {
         final ListenerInfo info = getListenerInfo();
         info.mHandwritingArea = rect;
@@ -13461,9 +13559,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Return the handwriting areas set on this view, in its local coordinates.
      * @see #setHandwritingArea(Rect)
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Rect getHandwritingArea() {
         final ListenerInfo info = mListenerInfo;
@@ -13496,8 +13593,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Returns whether the handwriting initiator should track the handwriting area for this view,
      * either to initiate handwriting mode, or to prepare handwriting delegation, or to show the
      * handwriting unsupported message.
-     * @hide
      */
+    @Hide
     public boolean shouldTrackHandwritingArea() {
         return shouldInitiateHandwriting();
     }
@@ -13741,7 +13838,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
-     * @hide Compute the insets that should be consumed by this view and the ones
      * that should propagate to those under it.
      *
      * Note: This is used by appcompat's ActionBarOverlayLayout through reflection.
@@ -13751,6 +13847,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @deprecated use {@link #computeSystemWindowInsets}
      * @return
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     protected boolean computeFitSystemWindows(Rect inoutInsets, Rect outLocalInsets) {
@@ -13794,8 +13891,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * @return True if the window has the {@link OnContentApplyWindowInsetsListener}, and this means
      *         the framework will apply window insets on the content of the window.
-     * @hide
      */
+    @Hide
     protected boolean hasContentOnApplyWindowInsetsListener() {
         return mAttachInfo != null && mAttachInfo.mContentOnApplyWindowInsetsListener != null;
     }
@@ -13842,9 +13939,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return (mViewFlags & FITS_SYSTEM_WINDOWS) == FITS_SYSTEM_WINDOWS;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    public boolean fitsSystemWindows() {
+    public final boolean fitsSystemWindows() {
         return getFitsSystemWindows();
     }
 
@@ -13868,8 +13965,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @see #OPTIONAL_FITS_SYSTEM_WINDOWS
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void makeOptionalFitsSystemWindows() {
         setFlags(OPTIONAL_FITS_SYSTEM_WINDOWS, OPTIONAL_FITS_SYSTEM_WINDOWS);
@@ -13877,16 +13974,14 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @see #PFLAG4_FRAMEWORK_OPTIONAL_FITS_SYSTEM_WINDOWS
-     * @hide
      */
+    @Hide
     public void makeFrameworkOptionalFitsSystemWindows() {
         mPrivateFlags4 |= PFLAG4_FRAMEWORK_OPTIONAL_FITS_SYSTEM_WINDOWS;
     }
 
-    /**
-     * @hide
-     */
-    public boolean isFrameworkOptionalFitsSystemWindows() {
+    @Hide
+    public final boolean isFrameworkOptionalFitsSystemWindows() {
         return (mPrivateFlags4 & PFLAG4_FRAMEWORK_OPTIONAL_FITS_SYSTEM_WINDOWS) != 0;
     }
 
@@ -14066,9 +14161,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public void setAutofilled(boolean isAutofilled, boolean hideHighlight) {
         boolean wasChanged = isAutofilled != isAutofilled();
@@ -14159,9 +14251,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *   {@link #LAYOUT_DIRECTION_LOCALE}.
      *
      * @attr ref android.R.styleable#View_layoutDirection
-     *
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "layout", mapping = {
         @ViewDebug.IntToString(from = LAYOUT_DIRECTION_LTR,     to = "LTR"),
         @ViewDebug.IntToString(from = LAYOUT_DIRECTION_RTL,     to = "RTL"),
@@ -14242,9 +14333,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * layout attribute and/or the inherited value from the parent
      *
      * @return true if the layout is right-to-left.
-     *
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "layout")
     @UnsupportedAppUsage
     public boolean isLayoutRtl() {
@@ -14312,8 +14402,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * translation.
      *
      * @param hasTranslationTransientState true if this view has translation transient state
-     * @hide
      */
+    @Hide
     public void setHasTranslationTransientState(boolean hasTranslationTransientState) {
         if (hasTranslationTransientState) {
             mPrivateFlags4 |= PFLAG4_HAS_TRANSLATION_TRANSIENT_STATE;
@@ -14322,17 +14412,13 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean hasTranslationTransientState() {
         return (mPrivateFlags4 & PFLAG4_HAS_TRANSLATION_TRANSIENT_STATE)
                 == PFLAG4_HAS_TRANSLATION_TRANSIENT_STATE;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearTranslationState() {
         if (mViewTranslationCallback != null) {
             mViewTranslationCallback.onClearTranslation(this);
@@ -14605,7 +14691,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
-     * @hide
      * Indicates whether this view will participate in data collection through
      * {@link ViewStructure}.  If true, it will not provide any data
      * for itself or its children.  If false, the normal data collection will be allowed.
@@ -14615,12 +14700,12 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #setAssistBlocked(boolean)
      * @attr ref android.R.styleable#View_assistBlocked
      */
-    public boolean isAssistBlocked() {
+    @Hide
+    public final boolean isAssistBlocked() {
         return (mPrivateFlags3 & PFLAG3_ASSIST_BLOCKED) != 0;
     }
 
     /**
-     * @hide
      * Controls whether assist data collection from this view and its children is enabled
      * (that is, whether {@link #onProvideStructure} and
      * {@link #onProvideVirtualStructure} will be called).  The default value is false,
@@ -14634,8 +14719,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #onProvideVirtualStructure
      * @attr ref android.R.styleable#View_assistBlocked
      */
+    @Hide
     @UnsupportedAppUsage
-    public void setAssistBlocked(boolean enabled) {
+    public final void setAssistBlocked(boolean enabled) {
         if (enabled) {
             mPrivateFlags3 |= PFLAG3_ASSIST_BLOCKED;
         } else {
@@ -14932,8 +15018,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Sets this View as the one which receives focus the next time cluster navigation jumps
      * to the cluster containing this View. This does NOT change focus even if the cluster
      * containing this view is current.
-     *
-     * @hide
      */
     @TestApi
     public final void setFocusedInCluster() {
@@ -15357,9 +15441,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * by device and screen reader version.
      *
      * @return Whether this view actually took accessibility focus.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean requestAccessibilityFocus() {
         AccessibilityManager manager = AccessibilityManager.getInstance(mContext);
@@ -15387,9 +15470,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * See also {@link #focusSearch(int)}, which is what you call to say that you
      * have focus, and you want your parent to look for the next one.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void clearAccessibilityFocus() {
         clearAccessibilityFocusNoCallbacks(0);
@@ -15485,8 +15567,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * This will request focus for whichever View was last focused within this
      * cluster before a focus-jump out of it.
-     *
-     * @hide
      */
     @TestApi
     public boolean restoreFocusInCluster(@FocusRealDirection int direction) {
@@ -15501,8 +15581,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * This will request focus for whichever View not in a cluster was last focused before a
      * focus-jump to a cluster. If no non-cluster View has previously had focus, this will focus
      * the "first" focusable view it finds.
-     *
-     * @hide
      */
     @TestApi
     public boolean restoreFocusNotInCluster() {
@@ -15931,7 +16009,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return null;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     View getSelfOrParentImportantForA11y() {
         if (isImportantForAccessibility()) return this;
@@ -15954,8 +16032,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @see #includeForAccessibility(boolean)
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean includeForAccessibility() {
         return includeForAccessibility(true);
@@ -15964,33 +16042,37 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Whether to regard this view for accessibility.
      *
-     * <p>
-     * If this decision is used for generating the accessibility node tree then this returns false
-     * for {@link #isAccessibilityDataPrivate()} views queried by non-accessibility tools.
-     * </p>
-     * <p>
-     * Otherwise, a view is regarded for accessibility if:
-     * <li>the view returns true for {@link #isImportantForAccessibility()}, or</li>
+     * <p>A view is regarded for accessibility if:
+     * <li>the view returns {@code true} for {@link #isImportantForAccessibility()}, or</li>
      * <li>the querying accessibility service has explicitly requested that views not important for
      * accessibility are regarded by setting
      * {@link android.accessibilityservice.AccessibilityServiceInfo#FLAG_INCLUDE_NOT_IMPORTANT_VIEWS}</li>
-     * </p>
      *
-     * @param forNodeTree True if the result of this function will be used for generating a node
-     *                    tree, otherwise false (like when sending {@link AccessibilityEvent}s).
-     * @return Whether to regard the view for accessibility.
-     * @hide
+     * <p>In certain cases, e.g. when this decision is used for generating the accessibility node
+     * tree or used to control dispatch of accessibility events originating from views other than
+     * this one, the {@link #isAccessibilityDataSensitive()} property should also be taken into
+     * account by using the {@code considerDataSensitivity} param. When {@code true}, this method
+     * will only regard a view for accessibility if it is not considered sensitive or if queried by
+     * an accessibility service known to be an accessibility tool.
+     *
+     * @param considerDataSensitivity {@code true} if the {@code isAccessibilityDataSensitive()}
+     *                                property should be taken into account when determining if the
+     *                                view should be regarded for accessibility
+     * @return {@code true} if the view should be regarded for accessibility, {@code false}
+     *         otherwise
      */
-    public boolean includeForAccessibility(boolean forNodeTree) {
+    @Hide
+    public boolean includeForAccessibility(boolean considerDataSensitivity) {
         if (mAttachInfo == null) {
             return false;
         }
 
-        if (forNodeTree) {
-            // The AccessibilityDataPrivate property should not effect whether this View is
-            // included for consideration when sending AccessibilityEvents. Events copy their
-            // source View's AccessibilityDataPrivate value, and then filtering is done when
-            // AccessibilityManagerService propagates events to each recipient AccessibilityService.
+        if (considerDataSensitivity) {
+            // The isAccessibilityDataSensitive property should not effect whether this View is
+            // included for consideration when sending AccessibilityEvents that originate directly
+            // from itself. Events copy their source View's isAccessibilityDataSensitive value, and
+            // then filtering is done when AccessibilityManagerService propagates events to each
+            // recipient AccessibilityService.
             if (!AccessibilityManager.getInstance(mContext).isRequestFromAccessibilityTool()
                     && isAccessibilityDataSensitive()) {
                 return false;
@@ -16066,9 +16148,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * accessibility.
      *
      * @return True if the view is actionable for accessibility.
-     *
-     * @hide
      */
+    @Hide
     public boolean isActionableForAccessibility() {
         return (isClickable() || isLongClickable() || isFocusable() || isContextClickable()
                 || isScreenReaderFocusable());
@@ -16095,9 +16176,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * {@link ViewConfiguration#getSendRecurringAccessibilityEventsInterval()}
      * to avoid unnecessary load to the system. Also once a view has a pending
      * notification this method is a NOP until the notification has been sent.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void notifyViewAccessibilityStateChangedIfNeeded(int changeType) {
         if (!AccessibilityManager.getInstance(mContext).isEnabled() || mAttachInfo == null) {
@@ -16158,9 +16238,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * {@link ViewConfiguration#getSendRecurringAccessibilityEventsInterval()}
      * to avoid unnecessary load to the system. Also once a view has a pending
      * notification this method is a NOP until the notification has been sent.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void notifySubtreeAccessibilityStateChangedIfNeeded() {
         if (!AccessibilityManager.getInstance(mContext).isEnabled() || mAttachInfo == null) {
@@ -16283,9 +16362,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #performAccessibilityAction(int, Bundle)
      *
      * Note: Called from the default {@link AccessibilityDelegate}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean performAccessibilityActionInternal(int action, @Nullable Bundle arguments) {
         if (isNestedScrollingEnabled()
@@ -16391,7 +16469,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 if (mAttachInfo != null) {
                     final Rect r = mAttachInfo.mTmpInvalRect;
                     getDrawingRect(r);
-                    return requestRectangleOnScreen(r, true);
+                    return requestRectangleOnScreen(r,
+                            true,
+                            RECTANGLE_ON_SCREEN_REQUEST_SOURCE_UNDEFINED);
                 }
             } break;
             case R.id.accessibilityActionContextClick: {
@@ -16498,9 +16578,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Gets the text reported for accessibility purposes.
      *
      * @return The accessibility text.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public CharSequence getIterableTextForAccessibility() {
         return getContentDescription();
@@ -16510,38 +16589,31 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Gets whether accessibility selection can be extended.
      *
      * @return If selection is extensible.
-     *
-     * @hide
      */
+    @Hide
     public boolean isAccessibilitySelectionExtendable() {
         return false;
     }
 
     /**
      * Prepare for extended selection.
-     * @hide
      */
+    @Hide
     public void prepareForExtendedAccessibilitySelection() {
         return;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getAccessibilitySelectionStart() {
         return mAccessibilityCursorPosition;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getAccessibilitySelectionEnd() {
         return getAccessibilitySelectionStart();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setAccessibilitySelection(int start, int end) {
         if (start ==  end && end == mAccessibilityCursorPosition) {
             return;
@@ -16570,9 +16642,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         mParent.requestSendAccessibilityEvent(this, event);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public TextSegmentIterator getIteratorForGranularity(int granularity) {
         switch (granularity) {
@@ -16744,6 +16814,32 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
+     * Dispatches a command to scroll the main content to the top.
+     *
+     * @param x The x-coordinate of the scroll-to-top command, in the coordinate
+     *          space of this view.
+     * @return true if the event was consumed and should not be propagated to other
+     * potential handlers.
+     */
+    @FlaggedApi(FLAG_SCROLL_TO_TOP)
+    public boolean dispatchScrollToTop(int x) {
+        return onScrollToTop(x);
+    }
+
+    /**
+     * Called when a scroll-to-top command is received.
+     *
+     * @param x The x-coordinate of the scroll-to-top command, in the coordinate
+     *          space of this view.
+     * @return true if the event was consumed and should not be propagated to other
+     * potential handlers.
+     */
+    @FlaggedApi(FLAG_SCROLL_TO_TOP)
+    public boolean onScrollToTop(int x) {
+        return false;
+    }
+
+    /**
      * Pass the touch screen motion event down to the target view, or this
      * view if it is the target.
      *
@@ -16837,8 +16933,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Returns whether this view can receive pointer events.
      *
      * @return {@code true} if this view can receive pointer events.
-     * @hide
      */
+    @Hide
     protected boolean canReceivePointerEvents() {
         return (mViewFlags & VISIBILITY_MASK) == VISIBLE || getAnimation() != null;
     }
@@ -17053,17 +17149,16 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Returns true if the view has a child to which it has recently sent
      * {@link MotionEvent#ACTION_HOVER_ENTER}.  If this view is hovered and
      * it does not have a hovered child, then it must be the innermost hovered view.
-     * @hide
      */
+    @Hide
     protected boolean hasHoveredChild() {
         return false;
     }
 
     /**
      * Returns true if the given point, in local coordinates, is inside the hovered child.
-     *
-     * @hide
      */
+    @Hide
     protected boolean pointInHoveredChild(MotionEvent event) {
         return false;
     }
@@ -17107,8 +17202,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param event The motion event to be dispatched.
      * @return True if the event was handled by the view, false otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final boolean dispatchPointerEvent(MotionEvent event) {
         if (event.isTouchEvent()) {
@@ -17174,8 +17269,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @return {@code true} if this view is in a window that currently has IME focusable state.
-     * @hide
      */
+    @Hide
     public boolean hasImeFocus() {
         return getViewRootImpl() != null && getViewRootImpl().getImeFocusController().hasImeFocus();
     }
@@ -17261,9 +17356,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * @return true if this view and all ancestors are visible as of the last
      * {@link #onVisibilityAggregated(boolean)} call.
-     *
-     * @hide
      */
+    @Hide
     public boolean isAggregatedVisible() {
         return (mPrivateFlags3 & PFLAG3_AGGREGATED_VISIBLE) != 0;
     }
@@ -17404,8 +17498,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Like {@link #getWindowVisibleDisplayFrame}, but returns the "full" display frame this window
      * is currently in without any insets.
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -17708,9 +17800,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param handler The dedicated {@link Handler} on which IPC method calls from input methods
      * will be dispatched. This is the handler returned by {@link InputConnection#getHandler()}. If
      * that method returns null, this parameter will be null also.
-     *
-     * @hide
      */
+    @Hide
     public void onInputConnectionOpenedInternal(@NonNull InputConnection inputConnection,
             @NonNull EditorInfo editorInfo, @Nullable Handler handler) {}
 
@@ -17725,9 +17816,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * the {@link InputConnection} is closed or the connection is not valid and managed by
      * {@link com.android.server.inputmethod.InputMethodManagerService}.
      * TODO(b/170645312): Before un-hiding this API, handle the detached view scenario.
-     *
-     * @hide
      */
+    @Hide
     public void onInputConnectionClosedInternal() {}
 
     /**
@@ -18139,12 +18229,11 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Handles scroll bar dragging by mouse input.
-     *
-     * @hide
      * @param event The motion event.
      *
      * @return true if the event was handled as a scroll bar dragging, false otherwise.
      */
+    @Hide
     protected boolean handleScrollBarDragging(MotionEvent event) {
         if (mScrollCache == null) {
             return false;
@@ -18496,9 +18585,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return durationFromVsyncTimeMs > 3L || info.getAndIncreaseViewMeasuredCount() > 10;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean isInScrollingContainer() {
         ViewParent p = getParent();
@@ -18511,7 +18598,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return false;
     }
 
-    /** @hide */
+    @Hide
     protected int getLongPressTimeoutMillis() {
         return Flags.viewconfigurationApis()
                 ? mViewConfiguration.getLongPressTimeoutMillis()
@@ -19272,8 +19359,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Recomputes the matrix if necessary.
      *
      * @return True if the transform matrix is the identity matrix, false otherwise.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public final boolean hasIdentityMatrix() {
         return mRenderNode.hasIdentityMatrix();
@@ -19292,8 +19379,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * have not changed.
      *
      * @return The inverse of the current matrix of this view.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final Matrix getInverseMatrix() {
         ensureTransformationInfo();
@@ -20603,9 +20690,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * HierarchyViewer only
-     *
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "drawing")
     public boolean hasShadow() {
         return mRenderNode.hasShadow();
@@ -20670,7 +20756,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
 
-    /** @hide */
+    @Hide
     public void setRevealClip(boolean shouldClip, float x, float y, float radius) {
         mRenderNode.setRevealClip(shouldClip, x, y, radius);
         invalidateViewProperty(false, false);
@@ -20705,9 +20791,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * is inside the view, where the area of the view is expanded by the slop factor.
      * This method is called while processing touch-move events to determine if the event
      * is still within the view.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean pointInView(float localX, float localY, float slop) {
         return localX >= -slop && localY >= -slop && localX < ((mRight - mLeft) + slop) &&
@@ -20968,9 +21053,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Resolve the layout parameters depending on the resolved layout direction
-     *
-     * @hide
      */
+    @Hide
     public void resolveLayoutParams() {
         if (mLayoutParams != null) {
             mLayoutParams.resolveLayoutDirection(getLayoutDirection());
@@ -21163,7 +21247,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
             // Tell mScrollCache when we should start fading. This may
             // extend the fade start time if one was already scheduled
-            long fadeStartTime = AnimationUtils.currentAnimationTimeMillis() + startDelay;
+            long fadeStartTime = SystemClock.uptimeMillis() + startDelay;
             scrollCache.fadeStartTime = fadeStartTime;
             scrollCache.state = ScrollabilityCache.ON;
 
@@ -21266,8 +21350,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *            invalidated as well. This is usually true for a full
      *            invalidate, but may be set to false if the View's contents or
      *            dimensions have not changed.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void invalidate(boolean invalidateCache) {
         invalidateInternal(0, 0, mRight - mLeft, mBottom - mTop, invalidateCache, true);
@@ -21382,9 +21466,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Tells the parent view to damage this view's bounds.
-     *
-     * @hide
      */
+    @Hide
     protected void damageInParent() {
         if (mParent != null && mAttachInfo != null) {
             mParent.onDescendantInvalidated(this, this);
@@ -21397,9 +21480,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * which is necessary when various parent-managed properties of the view change, such as
      * alpha, translationX/Y, scrollX/Y, scaleX/Y, and rotation/X/Y. This method only
      * clears the parent caches and does not causes an invalidate event.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected void invalidateParentCaches() {
         if (mParent instanceof View) {
@@ -21413,9 +21495,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * which is necessary when various parent-managed properties of the view change, such as
      * alpha, translationX/Y, scrollX/Y, scaleX/Y, and rotation/X/Y. This method will propagate
      * an invalidation event to the parent.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected void invalidateParentIfNeeded() {
         if (isHardwareAccelerated() && mParent instanceof View) {
@@ -21423,9 +21504,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void invalidateParentIfNeededAndWasQuickRejected() {
         if ((mPrivateFlags2 & PFLAG2_VIEW_QUICK_REJECTED) != 0) {
             // View was rejected last time it was drawn by its parent; this may have changed
@@ -21450,9 +21529,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 getFinalAlpha() >= 1.0f;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     protected void computeOpaqueFlags() {
         // Opaque if:
@@ -21476,9 +21553,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected boolean hasOpaqueScrollbars() {
         return (mPrivateFlags & PFLAG_OPAQUE_SCROLLBARS) == PFLAG_OPAQUE_SCROLLBARS;
     }
@@ -21510,8 +21585,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Gets the view root associated with the View.
      * @return The view root, or null if none.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public ViewRootImpl getViewRootImpl() {
         if (mAttachInfo != null) {
@@ -21520,9 +21595,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ThreadedRenderer getThreadedRenderer() {
         return mAttachInfo != null ? mAttachInfo.mThreadedRenderer : null;
@@ -21901,8 +21974,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @return One of {@link #FADING_EDGE_NONE}, {@link #FADING_EDGE_VERTICAL},
      *         or {@link #FADING_EDGE_HORIZONTAL}
-     * @hide
      */
+    @Hide
     @InspectableProperty(name = "requiresFadingEdge", flagMapping = {
             @FlagEntry(target = FADING_EDGE_NONE, mask = FADING_EDGE_MASK, name = "none"),
             @FlagEntry(target = FADING_EDGE_VERTICAL, name = "vertical"),
@@ -21916,8 +21989,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Get the fading edge length, used for inspection
      *
      * @return The fading edge length or 0
-     * @hide
      */
+    @Hide
     @InspectableProperty
     public int getFadingEdgeLength() {
         if (mScrollCache != null && (mViewFlags & FADING_EDGE_MASK) != FADING_EDGE_NONE) {
@@ -22044,9 +22117,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     protected void recomputePadding() {
         internalSetPadding(mUserPaddingLeft, mPaddingTop, mUserPaddingRight, mUserPaddingBottom);
@@ -22648,8 +22719,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Override this if the vertical scrollbar needs to be hidden in a subclass, like when
      * FastScroller is visible.
      * @return whether to temporarily hide the vertical scrollbar
-     * @hide
      */
+    @Hide
     protected boolean isVerticalScrollBarHidden() {
         return false;
     }
@@ -22665,8 +22736,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #computeHorizontalScrollRange()
      * @see #computeHorizontalScrollExtent()
      * @see #computeHorizontalScrollOffset()
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected void onDrawHorizontalScrollBar(@NonNull Canvas canvas, Drawable scrollBar,
             int l, int t, int r, int b) {
@@ -22685,8 +22756,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @see #computeVerticalScrollRange()
      * @see #computeVerticalScrollExtent()
      * @see #computeVerticalScrollOffset()
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected void onDrawVerticalScrollBar(@NonNull Canvas canvas, Drawable scrollBar,
             int l, int t, int r, int b) {
@@ -22760,9 +22831,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Resolve all RTL related properties.
      *
      * @return true if resolution of RTL properties has been done
-     *
-     * @hide
      */
+    @Hide
     public boolean resolveRtlPropertiesIfNeeded() {
         if (!needRtlPropertiesResolution()) return false;
 
@@ -22792,8 +22862,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Reset resolution of all RTL related properties.
-     *
-     * @hide
      */
     @TestApi
     public void resetRtlProperties() {
@@ -22850,9 +22918,68 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param config Configuration of the resources on new display after move.
      *
      * @see #onConfigurationChanged(Configuration)
-     * @hide
      */
+    @Hide
     public void onMovedToDisplay(int displayId, Configuration config) {
+    }
+
+    /**
+     * A listener that is notified when certain View APIs are called from the wrong thread.
+     *
+     * <p>Example use case:
+     * <pre><code>
+     * View.registerCalledFromWrongThreadListener(() -> {
+     *     // Handle the issue, e.g. crash if this is a dev build, or log an event
+     *     // Unregister the listener to avoid being notified again of possibly the same problem
+     *     View.unregisterCalledFromWrongThreadListener(this);
+     * });
+     * </code></pre>
+     *
+     * @see #registerCalledFromWrongThreadListener(CalledFromWrongThreadListener)
+     * @see #unregisterCalledFromWrongThreadListener(CalledFromWrongThreadListener)
+     */
+    @FlaggedApi(FLAG_CALLED_FROM_WRONG_THREAD_LISTENER_API)
+    public interface CalledFromWrongThreadListener {
+        /**
+         * Called when a View API is called from the wrong thread.
+         */
+        void onCalledFromWrongThread();
+    }
+
+    /**
+     * Registers a listener that is notified when a View API is called from the wrong thread.
+     *
+     * <p>Most View APIs should only be called on the UI thread, and will throw a
+     * {@code CalledFromWrongThreadException} if they are called from the wrong thread. View APIs
+     * that throw {@code CalledFromWrongThreadException} will not notify registered listeners.
+     *
+     * <p>For certain APIs, if they are called on the wrong thread
+     * then an exception may not be thrown, subject to App Compatibility settings. Instead,
+     * applications may be notified when a call to such an API is made from the wrong thread by
+     * registering a {@link CalledFromWrongThreadListener} using this method.
+     *
+     * @param listener The listener to register.
+     *
+     * @see #unregisterCalledFromWrongThreadListener(CalledFromWrongThreadListener)
+     */
+    @FlaggedApi(FLAG_CALLED_FROM_WRONG_THREAD_LISTENER_API)
+    public static void registerCalledFromWrongThreadListener(
+            @NonNull CalledFromWrongThreadListener listener) {
+        ViewRootImpl.sCalledFromWrongThreadListeners.add(listener);
+    }
+
+    /**
+     * Unregisters a listener that was previously registered with
+     * {@link #registerCalledFromWrongThreadListener(CalledFromWrongThreadListener)}.
+     *
+     * @param listener The listener to unregister.
+     *
+     * @see {@link #registerCalledFromWrongThreadListener(CalledFromWrongThreadListener)}
+     */
+    @FlaggedApi(FLAG_CALLED_FROM_WRONG_THREAD_LISTENER_API)
+    public static void unregisterCalledFromWrongThreadListener(
+            @NonNull CalledFromWrongThreadListener listener) {
+        ViewRootImpl.sCalledFromWrongThreadListeners.remove(listener);
     }
 
     /**
@@ -22901,9 +23028,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * that the parent directionality can and will be resolved before its children.
      *
      * @return true if resolution has been done, false otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean resolveLayoutDirection() {
         // Clear any previous layout direction resolution
         mPrivateFlags2 &= ~PFLAG2_LAYOUT_DIRECTION_RESOLVED_MASK;
@@ -22974,8 +23100,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Reset the resolved layout direction. Layout direction will be resolved during a call to
      * {@link #onMeasure(int, int)}.
-     *
-     * @hide
      */
     @TestApi
     public void resetResolvedLayoutDirection() {
@@ -22985,9 +23109,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @return true if the layout direction is inherited.
-     *
-     * @hide
      */
+    @Hide
     public boolean isLayoutDirectionInherited() {
         return (getRawLayoutDirection() == LAYOUT_DIRECTION_INHERIT);
     }
@@ -23001,9 +23124,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Return if padding has been resolved
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     boolean isPaddingResolved() {
         return (mPrivateFlags2 & PFLAG2_PADDING_RESOLVED) == PFLAG2_PADDING_RESOLVED;
@@ -23012,9 +23134,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Resolves padding depending on layout direction, if applicable, and
      * recomputes internal padding values to adjust for scroll bars.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void resolvePadding() {
         final int resolvedLayoutDirection = getLayoutDirection();
@@ -23076,8 +23197,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Reset the resolved layout direction.
-     *
-     * @hide
      */
     @TestApi
     public void resetResolvedPadding() {
@@ -23109,9 +23228,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * If you override this you *MUST* call super.onDetachedFromWindowInternal()!
      * The super method should be called at the end of the overridden method to ensure
      * subclasses are destroyed first
-     *
-     * @hide
      */
+    @Hide
     @CallSuper
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected void onDetachedFromWindowInternal() {
@@ -23241,8 +23359,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Return the window this view is currently attached to.
-     * @hide
      */
+    @Hide
     protected IWindow getWindow() {
         return mAttachInfo != null ? mAttachInfo.mWindow : null;
     }
@@ -23260,8 +23378,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Fake send a focus event after attaching to window.
      * See {@link android.view.ViewRootImpl#dispatchCompatFakeFocus()} for details.
-     * @hide
      */
+    @Hide
     public void fakeFocusAfterAttachingToWindow() {
         mShouldFakeFocus = true;
     }
@@ -23772,10 +23890,11 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * is provided, the previous content behind this View will be blurred before this View is drawn.
      * @param renderEffect to be applied to the View. Passing null clears the previously configured
      *                     {@link RenderEffect}
-     * @hide
      */
+    @Hide
     public void setBackdropRenderEffect(@Nullable RenderEffect renderEffect) {
         if (mRenderNode.setBackdropRenderEffect(renderEffect)) {
+            invalidateParentCaches();
             invalidateViewProperty(true, true);
         }
     }
@@ -23906,9 +24025,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * The initial implementation does not return false positives, but callers should not rely on
      * it: false positives may occur in future OS releases.
-     *
-     * @hide
      */
+    @Hide
     public boolean probablyHasInput() {
         ViewRootImpl viewRootImpl = getViewRootImpl();
         if (viewRootImpl == null) {
@@ -23925,9 +24043,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Note: you <strong>must</strong> call
      * <code>super.destroyHardwareResources()</code> when overriding
      * this method.
-     *
-     * @hide
      */
+    @Hide
     @CallSuper
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected void destroyHardwareResources() {
@@ -24015,9 +24132,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Debugging utility which recursively outputs the dirty state of a view and its
      * descendants.
-     *
-     * @hide
      */
+    @Hide
     @SuppressWarnings({"UnusedDeclaration"})
     public void outputDirtyFlags(String indent, boolean clear, int clearMask) {
         Log.d(VIEW_LOG_TAG, indent + this + "             DIRTY("
@@ -24043,9 +24159,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * display lists. It is called by getDisplayList() when the parent ViewGroup does not need
      * to recreate its own display list, which would happen if it went through the normal
      * draw/dispatchDraw mechanisms.
-     *
-     * @hide
      */
+    @Hide
     protected void dispatchGetDisplayList() {}
 
     /**
@@ -24053,17 +24168,16 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * This method checks these conditions and returns the appropriate result.
      *
      * @return true if view has the ability to create a display list, false otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean canHaveDisplayList() {
         return !(mAttachInfo == null || mAttachInfo.mThreadedRenderer == null);
     }
 
     /**
      * Gets the RenderNode for the view, and updates its DisplayList (if needed and supported)
-     * @hide
      */
+    @Hide
     @NonNull
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public RenderNode updateDisplayListIfDirty() {
@@ -24554,9 +24668,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Create a snapshot of the view into a bitmap.  We should probably make
      * some form of this public, but should think about the API.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Bitmap createSnapshot(ViewDebug.CanvasProvider canvasProvider, boolean skipChildren) {
         int width = mRight - mLeft;
@@ -24709,9 +24822,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
-     * @hide
      * @param offsetRequired
      */
+    @Hide
     protected int getFadeTop(boolean offsetRequired) {
         int top = mPaddingTop;
         if (offsetRequired) top += getTopPaddingOffset();
@@ -24719,9 +24832,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
-     * @hide
      * @param offsetRequired
      */
+    @Hide
     protected int getFadeHeight(boolean offsetRequired) {
         int padding = mPaddingTop;
         if (offsetRequired) padding += getTopPaddingOffset();
@@ -24915,9 +25028,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * If a view is dettached, its DisplayList shouldn't exist. If the canvas isn't
      * HW accelerated, it can't handle drawing RenderNodes.
-     *
-     * @hide
      */
+    @Hide
     protected final boolean drawsWithRenderNode(@NonNull Canvas canvas) {
         return mAttachInfo != null
                 && mAttachInfo.mHardwareAccelerated
@@ -25001,7 +25113,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         Bitmap cache = null;
         int layerType = getLayerType(); // TODO: signify cache state with just 'cache' local
         if (layerType == LAYER_TYPE_SOFTWARE || !drawingWithRenderNode) {
-             if (layerType != LAYER_TYPE_NONE) {
+            if (!skipDrawingCacheForLayers() && layerType != LAYER_TYPE_NONE) {
                  // If not drawing with RenderNode, treat HW layers as SW
                  layerType = LAYER_TYPE_SOFTWARE;
                  buildDrawingCache(true);
@@ -25109,7 +25221,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                     if (!onSetAlpha(multipliedAlpha)) {
                         if (drawingWithRenderNode) {
                             renderNode.setAlpha(alpha * getAlpha() * getTransitionAlpha());
-                        } else if (layerType == LAYER_TYPE_NONE) {
+                        } else if (skipDrawingCacheForLayers() || layerType == LAYER_TYPE_NONE) {
                             canvas.saveLayerAlpha(sx, sy, sx + getWidth(), sy + getHeight(),
                                     multipliedAlpha);
                         }
@@ -25126,7 +25238,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
         if (!drawingWithRenderNode) {
             // apply clips directly, since RenderNode won't do it for this draw
-            if ((parentFlags & ViewGroup.FLAG_CLIP_CHILDREN) != 0 && cache == null) {
+            boolean shouldClipChildren = (parentFlags & ViewGroup.FLAG_CLIP_CHILDREN) != 0
+                    || (skipDrawingCacheForLayers() && mLayerPaint != null);
+            if (shouldClipChildren && cache == null) {
                 if (offsetForScroll) {
                     canvas.clipRect(sx, sy, sx + getWidth(), sy + getHeight());
                 } else {
@@ -25149,12 +25263,20 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 mPrivateFlags &= ~PFLAG_DIRTY_MASK;
                 ((RecordingCanvas) canvas).drawRenderNode(renderNode);
             } else {
+                int saveCount = -1;
+                if (skipDrawingCacheForLayers() && mLayerPaint != null) {
+                    // The layer bounds is taken from the clip bounds set previously
+                    saveCount = canvas.saveLayer(null, mLayerPaint);
+                }
                 // Fast path for layouts with no backgrounds
                 if ((mPrivateFlags & PFLAG_SKIP_DRAW) == PFLAG_SKIP_DRAW) {
                     mPrivateFlags &= ~PFLAG_DIRTY_MASK;
                     dispatchDraw(canvas);
                 } else {
                     draw(canvas);
+                }
+                if (saveCount != -1) {
+                    canvas.restoreToCount(saveCount);
                 }
             }
         } else if (cache != null) {
@@ -25540,9 +25662,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @see RenderNode#setUsageHint(int)
-     *
-     * @hide
      */
+    @Hide
     public void setUsageHint(@RenderNode.UsageHint int usageHint) {
         if (mRenderNode != null) {
             mRenderNode.setUsageHint(usageHint);
@@ -25738,8 +25859,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Return true if o is a ViewGroup that is laying out using optical bounds.
-     * @hide
      */
+    @Hide
     public static boolean isLayoutModeOptical(Object o) {
         return o instanceof ViewGroup && ((ViewGroup) o).isLayoutModeOptical();
     }
@@ -25748,8 +25869,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Enable measure/layout debugging on traces.
      *
      * @see Trace
-     * @hide
      */
+    @Hide
     public static void setTraceLayoutSteps(boolean traceLayoutSteps) {
         sTraceLayoutSteps = traceLayoutSteps;
     }
@@ -25762,8 +25883,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * This applies only to views attached from this point onwards.
      *
      * @see Trace#instant(long, String)
-     * @hide
      */
+    @Hide
     public static void setTracedRequestLayoutClassClass(String s) {
         sTraceRequestLayoutClass = s;
     }
@@ -25931,8 +26052,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param bottom Bottom position, relative to parent
      * @return true if the new size and position are different than the
      *         previous ones
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     protected boolean setFrame(int left, int top, int right, int bottom) {
         boolean changed = false;
@@ -26008,7 +26129,10 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param right Right position, relative to parent
      * @param bottom Bottom position, relative to parent
      *
-     * @see #setLeft(int), #setRight(int), #setTop(int), #setBottom(int)
+     * @see #setLeft(int)
+     * @see #setRight(int)
+     * @see #setTop(int)
+     * @see #setBottom(int)
      */
     public final void setLeftTopRightBottom(int left, int top, int right, int bottom) {
         setFrame(left, top, right, bottom);
@@ -26162,9 +26286,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * that the View directionality can and will be resolved before its Drawables.
      *
      * Will call {@link View#onResolveDrawables} when resolution is done.
-     *
-     * @hide
      */
+    @Hide
     protected void resolveDrawables() {
         // Drawables resolution may need to happen before resolving the layout direction (which is
         // done only during the measure() call).
@@ -26207,15 +26330,11 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @see #LAYOUT_DIRECTION_LTR
      * @see #LAYOUT_DIRECTION_RTL
-     *
-     * @hide
      */
+    @Hide
     public void onResolveDrawables(@ResolvedLayoutDir int layoutDirection) {
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     protected void resetResolvedDrawables() {
         resetResolvedDrawablesInternal();
@@ -26416,7 +26535,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *     <li>This view is attached to window.</li>
      * </ul>
      * @return {@code true} if a default focus highlight is needed.
-     * @hide
      */
     @TestApi
     public boolean isDefaultFocusHighlightNeeded(Drawable background, Drawable foreground) {
@@ -27005,8 +27123,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @return true if the foreground should draw inside the padding region or false
      *         if it should draw inset by the view's padding
-     * @hide internal use only; only used by FrameLayout and internal screen layouts.
      */
+    @Hide
     public boolean isForegroundInsidePadding() {
         return mForegroundInfo != null ? mForegroundInfo.mInsidePadding : true;
     }
@@ -27310,9 +27428,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         internalSetPadding(left, top, right, bottom);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123768420)
     protected void internalSetPadding(int left, int top, int right, int bottom) {
         mUserPaddingLeft = left;
@@ -27521,9 +27637,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return (mBackground == null) ? Insets.NONE : mBackground.getOpticalInsets();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void resetPaddingToInitialValues() {
         if (isRtlCompatibilityMode()) {
@@ -27540,9 +27654,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Insets getOpticalInsets() {
         if (mLayoutInsets == null) {
             mLayoutInsets = computeOpticalInsets();
@@ -27558,8 +27670,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * This method does not request layout. If you are setting optical insets outside of
      * measure/layout itself you will want to call requestLayout() yourself.
      * </p>
-     * @hide
      */
+    @Hide
     public void setOpticalInsets(Insets insets) {
         mLayoutInsets = insets;
     }
@@ -27704,8 +27816,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param ev the view-local motion event
      * @return false if the transformation could not be applied
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean toGlobalMotionEvent(MotionEvent ev) {
         final AttachInfo info = mAttachInfo;
@@ -27726,8 +27838,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param ev the on-screen motion event
      * @return false if the transformation could not be applied
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean toLocalMotionEvent(MotionEvent ev) {
         final AttachInfo info = mAttachInfo;
@@ -27797,8 +27909,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * coordinates.
      *
      * @param matrix input matrix to modify
-     * @hide
      */
+    @Hide
     public void transformMatrixRootToLocal(@NonNull Matrix matrix) {
         final ViewParent parent = mParent;
         if (parent instanceof final View vp) {
@@ -27815,9 +27927,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @ViewDebug.ExportedProperty(category = "layout", indexMapping = {
             @ViewDebug.IntToString(from = 0, to = "x"),
             @ViewDebug.IntToString(from = 1, to = "y")
@@ -27901,7 +28011,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         transformFromViewToWindowSpace(outLocation);
     }
 
-    /** @hide */
+    @Hide
     public void transformFromViewToWindowSpace(@Size(2) int[] inOutLocation) {
         if (inOutLocation == null || inOutLocation.length < 2) {
             throw new IllegalArgumentException("inOutLocation must be an array of two integers");
@@ -27954,8 +28064,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * @param id the id of the view to be found
      * @return the view of the specified id, null if cannot be found
-     * @hide
      */
+    @Hide
     protected <T extends View> T findViewTraversal(@IdRes int id) {
         if (id == mID) {
             return (T) this;
@@ -27966,8 +28076,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * @param tag the tag of the view to be found
      * @return the view of specified tag, null if cannot be found
-     * @hide
      */
+    @Hide
     protected <T extends View> T findViewWithTagTraversal(Object tag) {
         if (tag != null && tag.equals(mTag)) {
             return (T) this;
@@ -27979,8 +28089,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param predicate The predicate to evaluate.
      * @param childToSkip If not null, ignores this child during the recursive traversal.
      * @return The first view that matches the predicate or null.
-     * @hide
      */
+    @Hide
     protected <T extends View> T findViewByPredicateTraversal(Predicate<View> predicate,
             View childToSkip) {
         if (predicate.test(this)) {
@@ -28048,8 +28158,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param accessibilityId The accessibility id.
      * @return The found view.
-     * @hide
      */
+    @Hide
     public <T extends View> T findViewByAccessibilityIdTraversal(int accessibilityId) {
         if (getAccessibilityViewId() == accessibilityId) {
             return (T) this;
@@ -28065,8 +28175,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param autofillId The autofill id.
      * @return The found view.
-     * @hide
      */
+    @Hide
     public <T extends View> T findViewByAutofillIdTraversal(int autofillId) {
         if (getAutofillViewId() == autofillId) {
             return (T) this;
@@ -28083,8 +28193,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * boundary.
      *
      * @param autofillableViews The output list of autofillable Views.
-     * @hide
      */
+    @Hide
     public void findAutofillableViewsByTraversal(@NonNull List<View> autofillableViews) {
         if (isAutofillable()) {
             autofillableViews.add(this);
@@ -28111,8 +28221,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param predicate The predicate to evaluate.
      * @return The first view that matches the predicate or null.
-     * @hide
      */
+    @Hide
     public final <T extends View> T findViewByPredicate(Predicate<View> predicate) {
         return findViewByPredicateTraversal(predicate, null);
     }
@@ -28131,8 +28241,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param start The view to start from.
      * @param predicate The predicate to evaluate.
      * @return The first view that matches the predicate or null.
-     * @hide
      */
+    @Hide
     public final <T extends View> T findViewByPredicateInsideOut(
             View start, Predicate<View> predicate) {
         View childToSkip = null;
@@ -28173,7 +28283,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
-     * {@hide}
      *
      * @param isRoot true if the view belongs to the root namespace, false
      *        otherwise
@@ -28189,10 +28298,10 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
-     * {@hide}
      *
      * @return true if the view belongs to the root namespace, false otherwise
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isRootNamespace() {
         return (mPrivateFlags&PFLAG_IS_ROOT_NAMESPACE) != 0;
@@ -28306,9 +28415,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Variation of {@link #setTag(int, Object)} that enforces the key to be a
      * framework id.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setTagInternal(int key, Object tag) {
         if ((key >>> 24) != 0x1) {
@@ -28330,9 +28438,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Prints information about this view in the log output, with the tag
      * {@link #VIEW_LOG_TAG}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void debug() {
         debug(0);
@@ -28344,9 +28451,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * indentation defined by the <code>depth</code>.
      *
      * @param depth the indentation level
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected void debug(int depth) {
         String output = debugIndent(depth - 1);
@@ -28412,9 +28518,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *
      * @param depth the indentation level
      * @return a String containing (depth * 2 + 3) * 2 white spaces
-     *
-     * @hide
      */
+    @Hide
     protected static String debugIndent(int depth) {
         StringBuilder spaces = new StringBuilder((depth * 2 + 3) * 2);
         for (int i = 0; i < (depth * 2) + 3; i++) {
@@ -28451,22 +28556,27 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /** To be used only for debugging purposes. */
     private void printStackStrace(String name) {
-        Log.d(VIEW_LOG_TAG, "---- ST:" + name);
-
-        StringBuilder sb = new StringBuilder();
         StackTraceElement[] stackTraceElements = Thread.currentThread().getStackTrace();
-        int startIndex = 1;
-        int endIndex = Math.min(stackTraceElements.length, startIndex + 20); // max 20 entries.
-        for (int i = startIndex; i < endIndex; i++) {
-            StackTraceElement s = stackTraceElements[i];
-            sb.append(s.getMethodName())
-                    .append("(")
-                    .append(s.getFileName())
-                    .append(":")
-                    .append(s.getLineNumber())
-                    .append(") <- ");
+        Log.d(VIEW_LOG_TAG, "---- ST:" + name);
+        if (android.os.Flags.perfettoSdkTracingV3()
+                && PerfettoCategories.DEBUG_RELAYOUT.isEnabled()) {
+            PerfettoTrace.expensiveDebugCallStack(
+                    PerfettoCategories.DEBUG_RELAYOUT, name, stackTraceElements).emit();
+        } else {
+            StringBuilder sb = new StringBuilder();
+            int startIndex = 1;
+            int endIndex = Math.min(stackTraceElements.length, startIndex + 20);
+            for (int i = startIndex; i < endIndex; i++) {
+                StackTraceElement s = stackTraceElements[i];
+                sb.append(s.getMethodName())
+                        .append("(")
+                        .append(s.getFileName())
+                        .append(":")
+                        .append(s.getLineNumber())
+                        .append(") <- ");
+            }
+            Log.d(VIEW_LOG_TAG, name + ": " + sb);
         }
-        Log.d(VIEW_LOG_TAG, name + ": " + sb);
     }
     /**
      * Call this when something has changed which has invalidated the
@@ -29179,9 +29289,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *          triggered this haptic feedback request.
      * @param inputSource The input source of the event which triggered this haptic feedback
      *          request, defined as {@code InputDevice#SOURCE_*}.
-     *
-     * @hide
      */
+    @Hide
     public void performHapticFeedbackForInputDevice(int feedbackConstant, int inputDeviceId,
             int inputSource, int flags) {
         if (isPerformHapticFeedbackSuppressed(feedbackConstant, flags)) {
@@ -29372,7 +29481,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return false;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setDisabledSystemUiVisibility(int flags) {
         if (mAttachInfo != null) {
@@ -29388,8 +29497,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * This needs to be a better API before it is exposed. For now, only the root view will get
      * notified.
-     * @hide
      */
+    @Hide
     public void onSystemBarAppearanceChanged(@WindowInsetsController.Appearance int appearance) {
     }
 
@@ -29590,20 +29699,16 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
 
         if (data != null) {
-            if (com.android.window.flags.Flags.delegateUnhandledDrags()) {
-                data.prepareToLeaveProcess(
-                        (flags & (DRAG_FLAG_GLOBAL_SAME_APPLICATION | DRAG_FLAG_GLOBAL)) != 0);
-                if ((flags & DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG) != 0) {
-                    if (!hasActivityPendingIntents(data)) {
-                        // Reset the flag if there is no launchable activity intent
-                        flags &= ~DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG;
-                        Log.w(VIEW_LOG_TAG, "startDragAndDrop called with "
-                                + "DRAG_FLAG_START_INTENT_ON_UNHANDLED_DRAG but the clip data "
-                                + "contains non-activity PendingIntents");
-                    }
+            data.prepareToLeaveProcess(
+                    (flags & (DRAG_FLAG_GLOBAL_SAME_APPLICATION | DRAG_FLAG_GLOBAL)) != 0);
+            if ((flags & DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG) != 0) {
+                if (!hasActivityPendingIntents(data)) {
+                    // Reset the flag if there is no launchable activity intent
+                    flags &= ~DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG;
+                    Log.w(VIEW_LOG_TAG, "startDragAndDrop called with "
+                            + "DRAG_FLAG_START_INTENT_ON_UNHANDLED_DRAG but the clip data "
+                            + "contains non-activity PendingIntents");
                 }
-            } else {
-                data.prepareToLeaveProcess((flags & DRAG_FLAG_GLOBAL) != 0);
             }
         }
 
@@ -29623,6 +29728,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                         mAttachInfo.mViewRootImpl.getLastTouchSource(),
                         mAttachInfo.mViewRootImpl.getLastTouchDeviceId(),
                         mAttachInfo.mViewRootImpl.getLastTouchPointerId(),
+                        mAttachInfo.mViewRootImpl.getLastTouchMetaState(),
                         0f, 0f, 0f, 0f, data);
                 if (ViewDebug.DEBUG_DRAG) {
                     Log.d(VIEW_LOG_TAG, "startDragAndDrop via a11y action returned " + token);
@@ -29645,8 +29751,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         Point shadowTouchPoint = new Point();
         shadowBuilder.onProvideShadowMetrics(shadowSize, shadowTouchPoint);
 
-        if ((shadowSize.x < 0) || (shadowSize.y < 0)
-                || (shadowTouchPoint.x < 0) || (shadowTouchPoint.y < 0)) {
+        if ((shadowSize.x < 0) || (shadowSize.y < 0)) {
             throw new IllegalStateException("Drag shadow dimensions must not be negative");
         }
         final float overrideInvScale = CompatibilityInfo.getOverrideInvertedScale();
@@ -29702,8 +29807,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
             try {
                 token = mAttachInfo.mSession.performDrag(mAttachInfo.mWindow, flags, surfaceControl,
                         root.getLastTouchSource(), root.getLastTouchDeviceId(),
-                        root.getLastTouchPointerId(), lastTouchPoint.x, lastTouchPoint.y,
-                        shadowTouchPoint.x, shadowTouchPoint.y, data);
+                        root.getLastTouchPointerId(), root.getLastTouchMetaState(),
+                        lastTouchPoint.x, lastTouchPoint.y, shadowTouchPoint.x, shadowTouchPoint.y,
+                        data);
                 if (ViewDebug.DEBUG_DRAG) {
                     Log.d(VIEW_LOG_TAG, "performDrag returned " + token);
                 }
@@ -29742,8 +29848,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
      /**
      * Checks if this clip data has a pending intent that is an activity type.
-     * @hide
      */
+     @Hide
     static boolean hasActivityPendingIntents(ClipData data) {
         final int size = data.getItemCount();
         for (int i = 0; i < size; i++) {
@@ -29760,8 +29866,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Cleans up all pending intents in the ClipData.
-     * @hide
      */
+    @Hide
     static void cleanUpPendingIntents(ClipData data) {
         final int size = data.getItemCount();
         for (int i = 0; i < size; i++) {
@@ -29867,8 +29973,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param startX horizontal coordinate where the move started.
      * @param startY vertical coordinate where the move started.
      * @return whether moving was started successfully.
-     * @hide
      */
+    @Hide
     public final boolean startMovingTask(float startX, float startY) {
         if (ViewDebug.DEBUG_POSITIONING) {
             Log.d(VIEW_LOG_TAG, "startMovingTask: {" + startX + "," + startY + "}");
@@ -29883,8 +29989,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Finish a window move task.
-     * @hide
      */
+    @Hide
     public void finishMovingTask() {
         if (ViewDebug.DEBUG_POSITIONING) {
             Log.d(VIEW_LOG_TAG, "finishMovingTask");
@@ -30050,8 +30156,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * This needs to be a better API (NOT ON VIEW) before it is exposed.  If
      * it is ever exposed at all.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void onCloseSystemDialogs(String reason) {
     }
@@ -30069,8 +30175,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * transparent.  On return, this region will be modified to have the
      * transparency information reduced by the corresponding parts of the
      * Drawable that are not transparent.
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void applyDrawableToTransparentRegion(Drawable dr, Region region) {
         if (DBG) {
@@ -30571,8 +30677,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Gets a scale factor that determines the distance the view should scroll
      * vertically in response to {@link MotionEvent#ACTION_SCROLL}.
      * @return The vertical scroll scale factor.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected float getVerticalScrollFactor() {
         if (mVerticalScrollFactor == 0) {
@@ -30592,8 +30698,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Gets a scale factor that determines the distance the view should scroll
      * horizontally in response to {@link MotionEvent#ACTION_SCROLL}.
      * @return The horizontal scroll scale factor.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected float getHorizontalScrollFactor() {
         // TODO: Should use something else.
@@ -30616,9 +30722,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * {@link #TEXT_DIRECTION_FIRST_STRONG_RTL}
      *
      * @attr ref android.R.styleable#View_textDirection
-     *
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "text", mapping = {
             @ViewDebug.IntToString(from = TEXT_DIRECTION_INHERIT, to = "INHERIT"),
             @ViewDebug.IntToString(from = TEXT_DIRECTION_FIRST_STRONG, to = "FIRST_STRONG"),
@@ -30723,9 +30828,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Resolve the text direction.
      *
      * @return true if resolution has been done, false otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean resolveTextDirection() {
         // Reset any previous text direction resolution
         mPrivateFlags2 &= ~(PFLAG2_TEXT_DIRECTION_RESOLVED | PFLAG2_TEXT_DIRECTION_RESOLVED_MASK);
@@ -30832,8 +30936,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Reset resolved text direction. Text direction will be resolved during a call to
      * {@link #onMeasure(int, int)}.
-     *
-     * @hide
      */
     @TestApi
     public void resetResolvedTextDirection() {
@@ -30845,9 +30947,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @return true if text direction is inherited.
-     *
-     * @hide
      */
+    @Hide
     public boolean isTextDirectionInherited() {
         return (getRawTextDirection() == TEXT_DIRECTION_INHERIT);
     }
@@ -30874,9 +30975,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * {@link #TEXT_ALIGNMENT_VIEW_END}
      *
      * @attr ref android.R.styleable#View_textAlignment
-     *
-     * @hide
      */
+    @Hide
     @ViewDebug.ExportedProperty(category = "text", mapping = {
             @ViewDebug.IntToString(from = TEXT_ALIGNMENT_INHERIT, to = "INHERIT"),
             @ViewDebug.IntToString(from = TEXT_ALIGNMENT_GRAVITY, to = "GRAVITY"),
@@ -30979,9 +31079,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Resolve the text alignment.
      *
      * @return true if resolution has been done, false otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean resolveTextAlignment() {
         // Reset any previous text alignment resolution
         mPrivateFlags2 &= ~(PFLAG2_TEXT_ALIGNMENT_RESOLVED | PFLAG2_TEXT_ALIGNMENT_RESOLVED_MASK);
@@ -31088,8 +31187,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Reset resolved text alignment. Text alignment will be resolved during a call to
      * {@link #onMeasure(int, int)}.
-     *
-     * @hide
      */
     @TestApi
     public void resetResolvedTextAlignment() {
@@ -31101,9 +31198,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @return true if text alignment is inherited.
-     *
-     * @hide
      */
+    @Hide
     public boolean isTextAlignmentInherited() {
         return (getRawTextAlignment() == TEXT_ALIGNMENT_INHERIT);
     }
@@ -31144,8 +31240,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param transitioningViews This View will be added to transitioningViews if it is VISIBLE and
      *                           a normal View or a ViewGroup with
      *                           {@link android.view.ViewGroup#isTransitionGroup()} true.
-     * @hide
      */
+    @Hide
     public void captureTransitioningViews(List<View> transitioningViews) {
         if (getVisibility() == View.VISIBLE) {
             transitioningViews.add(this);
@@ -31155,8 +31251,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Adds all Views that have {@link #getTransitionName()} non-null to namedElements.
      * @param namedElements Will contain all Views in the hierarchy having a transitionName.
-     * @hide
      */
+    @Hide
     public void findNamedViews(Map<String, View> namedElements) {
         if (getVisibility() == VISIBLE || mGhostView != null) {
             String transitionName = getTransitionName();
@@ -31285,13 +31381,13 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * way that other touches on devices with {@link InputDevice#SOURCE_CLASS_POINTER} are reported.
      * <p>
      * Events will be delivered with the source {@link InputDevice#SOURCE_TOUCHPAD}. The absolute
-     * position of each of touch will be available through {@link MotionEvent#getX(int)} and {@link
+     * position of each touch will be available through {@link MotionEvent#getX(int)} and {@link
      * MotionEvent#getY(int)}, and their relative movements through {@link
      * MotionEvent#AXIS_RELATIVE_X} and {@link MotionEvent#AXIS_RELATIVE_Y}. If the touchpad
      * supports them, touch dimension information may be available through the {@link
      * MotionEvent#AXIS_PRESSURE}, {@link MotionEvent#AXIS_TOUCH_MAJOR}, {@link
-     * MotionEvent#AXIS_TOUCH_MINOR}, {@link MotionEvent#AXIS_TOOL_MAJOR}, and {@link
-     * MotionEvent#AXIS_TOOL_MINOR} axes.
+     * MotionEvent#AXIS_TOUCH_MINOR}, {@link MotionEvent#AXIS_TOOL_MAJOR}, {@link
+     * MotionEvent#AXIS_TOOL_MINOR}, and {@link MotionEvent#AXIS_ORIENTATION} axes.
      * <p>
      * Events from mice are always reported in the same way regardless of capture mode.
      *
@@ -31300,60 +31396,112 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_POINTER_CAPTURE_MODES)
     public static final int POINTER_CAPTURE_MODE_ABSOLUTE = android.os.PointerCaptureMode.ABSOLUTE;
 
-    /** @hide */
+    /**
+     * A pointer capture mode in which touchpad gestures are recognized and reported like mouse
+     * movements.
+     * <p>
+     * In this capture mode, the following gestures made on a captured touchpad will be recognized
+     * and reported:
+     * <ul>
+     *     <li>Pointer movement gestures (such as moving a single finger on the pad) will be
+     *     reported like mouse movements, with the {@link MotionEvent#ACTION_MOVE} action and their
+     *     relative position changes available through {@link MotionEvent#getX} and {@link
+     *     MotionEvent#getY}.
+     *     </li>
+     *
+     *     <li>Scrolling gestures (such as two-finger swipes) will be reported like scroll wheel
+     *     movements on a mouse, with the {@link MotionEvent#ACTION_SCROLL} action and the scroll
+     *     amounts available through the {@link MotionEvent#AXIS_VSCROLL} and {@link
+     *     MotionEvent#AXIS_HSCROLL} axes.
+     *     </li>
+     * </ul>
+     * <p>
+     * Motion values are proportional to the physical motion of the gesturing finger(s), and the
+     * physical movement in mm can be found using the resolution reported by {@link
+     * InputDevice.MotionRange#getResolution} for the relevant axis.
+     * <p>
+     * These events will be reported with {@link InputDevice#SOURCE_MOUSE_RELATIVE}.
+     * <p>
+     * Events from mice are always reported in the same way regardless of capture mode.
+     *
+     * @see #requestPointerCapture(int)
+     */
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_POINTER_CAPTURE_MODES)
+    public static final int POINTER_CAPTURE_MODE_RELATIVE = android.os.PointerCaptureMode.RELATIVE;
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "POINTER_CAPTURE_MODE_", value = {
             POINTER_CAPTURE_MODE_UNCAPTURED,
             POINTER_CAPTURE_MODE_ABSOLUTE,
+            POINTER_CAPTURE_MODE_RELATIVE,
     })
     public @interface PointerCaptureMode {}
 
     /**
-     * Requests pointer capture mode.
-     * <p>
-     * When the window has pointer capture, the mouse pointer icon will disappear and will not
-     * change its position. Enabling pointer capture will change the behavior of input devices in
-     * the following ways:
-     * <ul>
-     *     <li>Events from a mouse will be delivered with the source
-     *     {@link InputDevice#SOURCE_MOUSE_RELATIVE}, and relative position changes will be
-     *     available through {@link MotionEvent#getX} and {@link MotionEvent#getY}.</li>
+     * {@if (flag(com.android.hardware.input.Flags.FLAG_POINTER_CAPTURE_MODES)) {
+     *     Requests pointer capture in
+     *     {@if (flag(com.android.hardware.input.Flags.FLAG_RELATIVE_CAPTURE_MODE_BY_DEFAULT))
+     *         {relative}
+     *     else
+     *         {absolute}
+     *     } mode.
+     *     <p>
+     *     Equivalent to calling {@link #requestPointerCapture(int)} with
+     *     {@if (flag(com.android.hardware.input.Flags.FLAG_RELATIVE_CAPTURE_MODE_BY_DEFAULT))
+     *         {{@link #POINTER_CAPTURE_MODE_RELATIVE}}
+     *     else
+     *         {{@link #POINTER_CAPTURE_MODE_ABSOLUTE}}
+     *     }.
+     * } else {
+     *     Requests pointer capture mode.
+     *     <p>
+     *     When the window has pointer capture, the mouse pointer icon will disappear and will not
+     *     change its position. Enabling pointer capture will change the behavior of input devices
+     *     in the following ways:
+     *     <ul>
+     *         <li>Events from a mouse will be delivered with the source
+     *         {@link InputDevice#SOURCE_MOUSE_RELATIVE}, and relative position changes will be
+     *         available through {@link MotionEvent#getX} and {@link MotionEvent#getY}.</li>
      *
-     *     <li>Events from a touchpad or trackpad will be delivered with the source
-     *     {@link InputDevice#SOURCE_TOUCHPAD}, where the absolute position of each of the pointers
-     *     on the touchpad will be available through {@link MotionEvent#getX(int)} and
-     *     {@link MotionEvent#getY(int)}, and their relative movements are stored in
-     *     {@link MotionEvent#AXIS_RELATIVE_X} and {@link MotionEvent#AXIS_RELATIVE_Y}.</li>
+     *         <li>Events from a touchpad or trackpad will be delivered with the source {@link
+     *         InputDevice#SOURCE_TOUCHPAD}, where the absolute position of each of the pointers on
+     *         the touchpad will be available through {@link MotionEvent#getX(int)} and {@link
+     *         MotionEvent#getY(int)}, and their relative movements are stored in {@link
+     *         MotionEvent#AXIS_RELATIVE_X} and {@link MotionEvent#AXIS_RELATIVE_Y}.</li>
      *
-     *     <li>Events from other types of devices, such as touchscreens, will not be affected.</li>
-     * </ul>
-     * <p>
-     * When pointer capture changes, connected mouse and trackpad devices may be reconfigured,
-     * and their properties (such as their sources or motion ranges) may change. Use an
-     * {@link android.hardware.input.InputManager.InputDeviceListener} to be notified when a device
-     * changes (which may happen after enabling or disabling pointer capture), and use
-     * {@link InputDevice#getDevice(int)} to get the updated {@link InputDevice}.
-     * <p>
-     * Events captured through pointer capture will be dispatched to
-     * {@link OnCapturedPointerListener#onCapturedPointer(View, MotionEvent)} if an
-     * {@link OnCapturedPointerListener} is set, and otherwise to
-     * {@link #onCapturedPointerEvent(MotionEvent)}.
-     * <p>
-     * If the window already has pointer capture, this call does nothing.
-     * <p>
-     * The capture may be released through {@link #releasePointerCapture()}, or will be lost
-     * automatically when the window loses focus.
+     *         <li>Events from other types of devices, such as touchscreens, will not be
+     *         affected.</li>
+     *     </ul>
+     *     <p>
+     *     When pointer capture changes, connected mouse and trackpad devices may be reconfigured,
+     *     and their properties (such as their sources or motion ranges) may change. Use an {@link
+     *     android.hardware.input.InputManager.InputDeviceListener} to be notified when a device
+     *     changes (which may happen after enabling or disabling pointer capture), and use {@link
+     *     InputDevice#getDevice(int)} to get the updated {@link InputDevice}.
+     *     <p>
+     *     Events captured through pointer capture will be dispatched to
+     *     {@link OnCapturedPointerListener#onCapturedPointer(View, MotionEvent)} if an
+     *     {@link OnCapturedPointerListener} is set, and otherwise to
+     *     {@link #onCapturedPointerEvent(MotionEvent)}.
+     *     <p>
+     *     If the window already has pointer capture, this call does nothing.
+     *     <p>
+     *     The capture may be released through {@link #releasePointerCapture()}, or will be lost
+     *     automatically when the window loses focus.
+     * }}
      *
      * @see #releasePointerCapture()
      * @see #hasPointerCapture()
      * @see #onPointerCaptureChange(boolean)
      */
-    // TODO(b/403531245): when the flag launches, update this JavaDoc to say that calling this
-    //  method is equivalent to calling requestPointerCapture(int) with a particular mode.
     public void requestPointerCapture() {
         final ViewRootImpl viewRootImpl = getViewRootImpl();
         if (viewRootImpl != null) {
-            viewRootImpl.requestPointerCapture(POINTER_CAPTURE_MODE_ABSOLUTE);
+            viewRootImpl.requestPointerCapture(
+                    pointerCaptureModes() && relativeCaptureModeByDefault()
+                            ? POINTER_CAPTURE_MODE_RELATIVE
+                            : POINTER_CAPTURE_MODE_ABSOLUTE);
         }
     }
 
@@ -31369,7 +31517,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      *     available through {@link MotionEvent#getX} and {@link MotionEvent#getY}.</li>
      *
      *     <li>Events from a touchpad (also known as a trackpad) will be delivered according to the
-     *     chosen pointer capture mode. See {@link #POINTER_CAPTURE_MODE_ABSOLUTE} for details.</li>
+     *     chosen pointer capture mode. See {@link #POINTER_CAPTURE_MODE_RELATIVE} and {@link
+     *     #POINTER_CAPTURE_MODE_ABSOLUTE} for details.</li>
      *
      *     <li>Events from other types of devices, such as touchscreens, will not be affected.</li>
      * </ul>
@@ -31388,17 +31537,22 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * {@link OnCapturedPointerListener} is set, and otherwise to
      * {@link #onCapturedPointerEvent(MotionEvent)}.
      * <p>
+     * If the window already has pointer capture in the same mode, this call does nothing.
+     * <p>
      * The capture may be released through {@link #releasePointerCapture()}, or will be lost
      * automatically when the window loses focus.
      *
      * @param mode The mode in which to capture the pointer, which determines how events from
      *             touchpads are delivered.
      *
+     * @see #POINTER_CAPTURE_MODE_RELATIVE
      * @see #POINTER_CAPTURE_MODE_ABSOLUTE
      * @see #releasePointerCapture()
      * @see #hasPointerCapture()
      * @see #onPointerCaptureChange(boolean)
      */
+    // TODO(b/403531245): update the paragraph on what happens if the window already has pointer
+    //   capture in a different mode.
     @FlaggedApi(com.android.hardware.input.Flags.FLAG_POINTER_CAPTURE_MODES)
     public void requestPointerCapture(@PointerCaptureMode int mode) {
         final ViewRootImpl viewRootImpl = getViewRootImpl();
@@ -31697,7 +31851,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         private static final int MODE_SHIFT = 30;
         private static final int MODE_MASK  = 0x3 << MODE_SHIFT;
 
-        /** @hide */
+        @Hide
         @IntDef({UNSPECIFIED, EXACTLY, AT_MOST})
         @Retention(RetentionPolicy.SOURCE)
         public @interface MeasureSpecMode {}
@@ -31750,9 +31904,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         /**
          * Like {@link #makeMeasureSpec(int, int)}, but any spec with a mode of UNSPECIFIED
          * will automatically get a size of 0. Older apps expect this.
-         *
-         * @hide internal use only for compatibility with system widgets and older apps
          */
+        @Hide
         @UnsupportedAppUsage
         public static int makeSafeMeasureSpec(int size, int mode) {
             return makeMeasureSpec(size, mode);
@@ -31898,7 +32051,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         // To avoid negatively impacting View performance, the latency and displacement metrics
         // are omitted.
         FrameworkStatsLog.write(FrameworkStatsLog.TOUCH_GESTURE_CLASSIFIED, getClass().getName(),
-                classification);
+                classification, (int) 0 /* latency_millis */, (float) 0 /* displacement_px */,
+                (float) 0 /* velocity_px_millis */);
     }
 
     /**
@@ -31939,9 +32093,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         return mTransitionName;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void requestKeyboardShortcuts(List<KeyboardShortcutGroup> data, int deviceId) {
         // Do nothing.
     }
@@ -32774,6 +32926,12 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         SparseArray<ArrayList<Object>> mContentCaptureEvents;
 
         /**
+         * Map(keyed by session) of content capture interaction events that need to be notified
+         * after the view hierarchy is traversed: value is the autofill id.
+         */
+        SparseArray<ArrayList<Object>> mContentCaptureInteractionEvents;
+
+        /**
          * Cached reference to the {@link ContentCaptureManager}.
          */
         ContentCaptureManager mContentCaptureManager;
@@ -32794,6 +32952,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
          * hierarchy that is re-parented to another window.
          */
         int mLeashedParentAccessibilityViewId;
+
+        /** The id of the window that embeds this view's window. */
+        int mEmbeddingHostWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
 
         /**
          *
@@ -32875,32 +33036,69 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 return;
             }
 
-            ArrayList<Object> events = ensureEvents(
-                        mContentCaptureManager.getMainContentCaptureSession());
+            ContentCaptureSession mainSession =
+                    mContentCaptureManager.getMainContentCaptureSession();
+
+            if (!mainSession.isContentCaptureVersion1()) {
+                return;
+            }
+
+            ArrayList<Object> events = ensureEvents(mainSession);
             events.add(insets);
         }
 
         private void delayNotifyContentCaptureEvent(@NonNull ContentCaptureSession session,
                 @NonNull View view, boolean appeared) {
+            // No need to guard with Version check since all callers are guarded
             ArrayList<Object> events = ensureEvents(session);
             events.add(appeared ? view : view.getAutofillId());
         }
 
+
+        private void delayNotifyContentInteractionEvent(@NonNull ContentCaptureSession session,
+                @NonNull View view) {
+            // No need to guard with Version check since all callers are guarded
+            ArrayList<Object> events = ensureInteractionEvents(session);
+            events.add(view.getAutofillId());
+        }
+
         @NonNull
         private ArrayList<Object> ensureEvents(@NonNull ContentCaptureSession session) {
-            if (mContentCaptureEvents == null) {
-                // Most of the time there will be just one session, so intial capacity is 1
-                mContentCaptureEvents = new SparseArray<>(1);
-            }
             int sessionId = session.getId();
-            // TODO: life would be much easier if we provided a MultiMap implementation somwhere...
-            ArrayList<Object> events = mContentCaptureEvents.get(sessionId);
-            if (events == null) {
-                events = new ArrayList<>();
-                mContentCaptureEvents.put(sessionId, events);
+            mContentCaptureEvents = getOrCreateSessionEvents(mContentCaptureEvents,
+                        sessionId);
+            return mContentCaptureEvents.get(sessionId);
+        }
+
+        @NonNull
+        private ArrayList<Object> ensureInteractionEvents(@NonNull ContentCaptureSession session) {
+            int sessionId = session.getId();
+            mContentCaptureInteractionEvents = getOrCreateSessionEvents(
+                        mContentCaptureInteractionEvents, sessionId);
+            return mContentCaptureInteractionEvents.get(sessionId);
+        }
+
+
+        /**
+         * Returns a map of session id to list of events by creating a new map if necessary.
+         *
+         * @param sessionEvents the map to return if not null, otherwise create a new map
+         * @param sessionId the session id to get the events for
+         * @return the map of session id to list of events. The input sessionId is guaranteed to be
+         *         present in the returned map
+         */
+        private SparseArray<ArrayList<Object>> getOrCreateSessionEvents(
+            @Nullable SparseArray<ArrayList<Object>> sessionEvents, int sessionId) {
+            if (sessionEvents == null) {
+                // Most of the time there will be just one session, so initial capacity is 1
+                sessionEvents = new SparseArray<>(1);
+            }
+            if (!sessionEvents.contains(sessionId)) {
+                ArrayList<Object> events = new ArrayList<>();
+                sessionEvents.put(sessionId, events);
             }
 
-            return events;
+            return sessionEvents;
         }
 
         @Nullable
@@ -33038,7 +33236,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         }
 
         public void run() {
-            long now = AnimationUtils.currentAnimationTimeMillis();
+            long now = SystemClock.uptimeMillis();
             if (now >= fadeStartTime) {
                 fadeScrollBarsScheduled = false;
                 handler = null;
@@ -33046,7 +33244,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
                 // the animation fades the scrollbars out by changing
                 // the opacity (alpha) from fully opaque to fully
                 // transparent
-                int nextFrame = (int) now;
+                int nextFrame = (int) AnimationUtils.currentAnimationTimeMillis();
                 int framesCount = 0;
 
                 Interpolator interpolator = scrollBarInterpolator;
@@ -33368,7 +33566,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
          * </p>
          * <p>
          * The default implementation behaves as
-         * {@link View#addExtraDataToAccessibilityNodeInfo(AccessibilityNodeInfo, String, Bundle)
+         * {@link View#addExtraDataToAccessibilityNodeInfo(AccessibilityNodeInfo, String, Bundle)}
          * for the case where no accessibility delegate is set.
          * </p>
          *
@@ -33386,7 +33584,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         public void addExtraDataToAccessibilityNodeInfo(@NonNull View host,
                 @NonNull AccessibilityNodeInfo info, @NonNull String extraDataKey,
                 @Nullable Bundle arguments) {
-            host.addExtraDataToAccessibilityNodeInfo(info, extraDataKey, arguments);
+            host.addExtraDataToAccessibilityNodeInfoInternal(info, extraDataKey, arguments);
         }
 
         /**
@@ -33452,9 +33650,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
          * @return A populated {@link AccessibilityNodeInfo}.
          *
          * @see AccessibilityNodeInfo
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public AccessibilityNodeInfo createAccessibilityNodeInfo(@NonNull View host) {
             return host.createAccessibilityNodeInfoInternal();
@@ -33561,7 +33758,7 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         getListenerInfo().mScrollCaptureCallback = callback;
     }
 
-    /** {@hide} */
+    @Hide
     @Nullable
     public ScrollCaptureCallback createScrollCaptureCallbackInternal(@NonNull Rect localVisibleRect,
             @NonNull Point windowOffset) {
@@ -33679,14 +33876,14 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         found.put(key, output);
     }
 
-    /** {@hide} */
+    @Hide
     public void encode(@NonNull ViewHierarchyEncoder stream) {
         stream.beginObject(this);
         encodeProperties(stream);
         stream.endObject();
     }
 
-    /** {@hide} */
+    @Hide
     @CallSuper
     protected void encodeProperties(@NonNull ViewHierarchyEncoder stream) {
         Object resolveId = ViewDebug.resolveId(getContext(), mID);
@@ -33878,8 +34075,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
-     * @hide Binary compatibility stub. To be removed when we finalize O APIs.
+     * Binary compatibility stub. To be removed when we finalize O APIs.
      */
+    @Hide
     @UnsupportedAppUsage
     public void setTooltip(@Nullable CharSequence tooltipText) {
         setTooltipText(tooltipText);
@@ -33903,8 +34101,9 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     /**
-     * @hide Binary compatibility stub. To be removed when we finalize O APIs.
+     * Binary compatibility stub. To be removed when we finalize O APIs.
      */
+    @Hide
     @Nullable
     public CharSequence getTooltip() {
         return getTooltipText();
@@ -34042,7 +34241,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * @return The content view of the tooltip popup currently being shown, or null if the tooltip
      * is not showing.
-     * @hide
      */
     @TestApi
     public View getTooltipView() {
@@ -34054,7 +34252,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * @return {@code true} if the default focus highlight is enabled, {@code false} otherwies.
-     * @hide
      */
     @TestApi
     public static boolean isDefaultFocusHighlightEnabled() {
@@ -34148,9 +34345,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * Set the view to be detached or not detached.
      *
      * @param detached Whether the view is detached.
-     *
-     * @hide
      */
+    @Hide
     protected void setDetached(boolean detached) {
         if (detached) {
             mPrivateFlags4 |= PFLAG4_DETACHED;
@@ -34167,7 +34363,13 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @param isCredential Whether the view is a credential.
      *
      * @attr ref android.R.styleable#View_isCredential
+     *
+     * @deprecated The {@link #isCredential} is no longer used by the system and is not
+     * recommended for use by apps. The purpose and usage expectations of this property were
+     * never clearly defined.
      */
+    @FlaggedApi(android.view.flags.Flags.FLAG_DEPRECATE_IS_CREDENTIAL_API)
+    @Deprecated
     public void setIsCredential(boolean isCredential) {
         if (isCredential) {
             mPrivateFlags4 |= PFLAG4_IMPORTANT_FOR_CREDENTIAL_MANAGER;
@@ -34184,7 +34386,13 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
      * @return false by default, or value passed to {@link #setIsCredential(boolean)}.
      *
      * @attr ref android.R.styleable#View_isCredential
+     *
+     * @deprecated The {@link #isCredential} is no longer used by the system and is not
+     * recommended for use by apps. The purpose and usage expectations of this property were
+     * never clearly defined.
      */
+    @FlaggedApi(android.view.flags.Flags.FLAG_DEPRECATE_IS_CREDENTIAL_API)
+    @Deprecated
     public boolean isCredential() {
         return ((mPrivateFlags4 & PFLAG4_IMPORTANT_FOR_CREDENTIAL_MANAGER)
                 == PFLAG4_IMPORTANT_FOR_CREDENTIAL_MANAGER);
@@ -34236,8 +34444,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Return whether the stylus handwriting is available for this View.
-     * @hide
      */
+    @Hide
     public boolean isStylusHandwritingAvailable() {
         return getContext().getSystemService(InputMethodManager.class)
                 .isStylusHandwritingAvailable();
@@ -34321,9 +34529,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Returns a {@link ViewTranslationCallback} that is used to display the translated information
      * or {@code null} if this View doesn't support translation.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public ViewTranslationCallback getViewTranslationCallback() {
         return mViewTranslationCallback;
@@ -34381,9 +34588,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     /**
      * Clears the ViewTranslationResponse stored by the default implementation of {@link
      * #onViewTranslationResponse}.
-     *
-     * @hide
      */
+    @Hide
     public void clearViewTranslationResponse() {
         mViewTranslationResponse = null;
     }
@@ -34559,9 +34765,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Used to calculate the frame rate category of a View.
-     *
-     * @hide
      */
+    @Hide
     protected int calculateFrameRateCategory() {
         ViewRootImpl viewRootImpl = getViewRootImpl();
         ViewParent parent = mParent;
@@ -34604,9 +34809,8 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Used to vote the preferred frame rate and frame rate category to ViewRootImpl
-     *
-     * @hide
      */
+    @Hide
     protected void votePreferredFrameRate() {
         // use toolkitSetFrameRate flag to gate the change
         ViewRootImpl viewRootImpl = getViewRootImpl();
@@ -34694,6 +34898,19 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
     }
 
     private float convertVelocityToFrameRate(float velocityPps) {
+        float density = mAttachInfo.mDensity;
+
+        if (frameRateMappingApi()) {
+            // Getting the frame rate / velocity mapping values
+            // from Display#getFrameRateVelocityMapping.
+            Display display = getDisplay();
+            List<FrameRateVelocityPoint> mapping = display != null
+                    ? display.getFrameRateVelocityMapping() : Collections.emptyList();
+            if (!mapping.isEmpty()) {
+                return getFrameRateByVelocity(mapping, velocityPps / density);
+            }
+        }
+
         if (sFrameRateMappings != null && sFrameRateMappings.length > 0) {
             return getFrameRateByVelocity(sFrameRateMappings, (int) velocityPps);
         }
@@ -34701,7 +34918,6 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
         // above 300dp/s => 120fps
         // between 300dp/s and 125fps => 80fps
         // below 125dp/s => 60fps
-        float density = mAttachInfo.mDensity;
         float velocityDps = velocityPps / density;
         float frameRate;
         if (velocityDps > 300f) {
@@ -34852,14 +35068,27 @@ public class View implements Drawable.Callback, KeyEvent.Callback,
 
     /**
      * Called by widgets to get a reference to JankTracker in order to update states.
-     * @hide
      */
+    @Hide
     public @Nullable JankTracker getJankTracker() {
         View rootView = getRootView();
         if (rootView == this) {
             return null;
         }
         return rootView.getJankTracker();
+    }
+
+    private float getFrameRateByVelocity(
+            @NonNull @Size(min = 1) List<FrameRateVelocityPoint> mappings,
+            float velocity) {
+
+        float frameRate = mappings.get(0).getFramePerSecond();
+        for (FrameRateVelocityPoint point : mappings) {
+            if (velocity >= point.getDpPerSecond()) {
+                frameRate = point.getFramePerSecond();
+            }
+        }
+        return frameRate;
     }
 
     private int getFrameRateByVelocity(int[][] mappings, int velocity) {

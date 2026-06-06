@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.content.Context;
 import java.util.ArrayList;
 import java.util.List;
@@ -24,22 +25,20 @@ import java.util.List;
  * A simple list of initialized plugins. This list gets
  * populated when the plugins are initialized (at
  * browser startup, at the moment).
- *
- * @hide
  * @deprecated This interface was intended to be used by Gears. Since Gears was
  * deprecated, so is this class.
  */
+@Hide
 @Deprecated
 public class PluginList {
     private ArrayList<Plugin> mPlugins;
 
    /**
     * Public constructor. Initializes the list of plugins.
-    *
-    * @hide
     * @deprecated This interface was intended to be used by Gears. Since Gears was
     * deprecated, so is this class.
     */
+   @Hide
     @Deprecated
     public PluginList() {
         mPlugins = new ArrayList<Plugin>();
@@ -47,11 +46,10 @@ public class PluginList {
 
    /**
     * Returns the list of plugins as a java.util.List.
-    *
-    * @hide
     * @deprecated This interface was intended to be used by Gears. Since Gears was
     * deprecated, so is this class.
     */
+   @Hide
     @Deprecated
     public synchronized List getList() {
         return mPlugins;
@@ -59,11 +57,10 @@ public class PluginList {
 
    /**
     * Adds a plugin to the list.
-    *
-    * @hide
     * @deprecated This interface was intended to be used by Gears. Since Gears was
     * deprecated, so is this class.
     */
+   @Hide
     @Deprecated
     public synchronized void addPlugin(Plugin plugin) {
         if (!mPlugins.contains(plugin)) {
@@ -73,11 +70,10 @@ public class PluginList {
 
    /**
     * Removes a plugin from the list.
-    *
-    * @hide
     * @deprecated This interface was intended to be used by Gears. Since Gears was
     * deprecated, so is this class.
     */
+   @Hide
     @Deprecated
     public synchronized void removePlugin(Plugin plugin) {
         int location = mPlugins.indexOf(plugin);
@@ -88,11 +84,10 @@ public class PluginList {
 
    /**
     * Clears the plugin list.
-    *
-    * @hide
     * @deprecated This interface was intended to be used by Gears. Since Gears was
     * deprecated, so is this class.
     */
+   @Hide
     @Deprecated
     public synchronized void clear() {
         mPlugins.clear();
@@ -100,11 +95,10 @@ public class PluginList {
 
    /**
     * Dispatches the click event to the appropriate plugin.
-    *
-    * @hide
     * @deprecated This interface was intended to be used by Gears. Since Gears was
     * deprecated, so is this class.
     */
+   @Hide
     @Deprecated
     public synchronized void pluginClicked(Context context, int position) {
         try {

@@ -16,8 +16,6 @@
 
 package com.android.server.usb;
 
-import com.android.internal.annotations.Keep;
-
 import static android.hardware.usb.UsbPortStatus.DATA_ROLE_DEVICE;
 import static android.hardware.usb.UsbPortStatus.DATA_ROLE_HOST;
 import static android.hardware.usb.UsbPortStatus.MODE_AUDIO_ACCESSORY;
@@ -27,6 +25,7 @@ import static android.hardware.usb.UsbPortStatus.POWER_ROLE_SOURCE;
 import static com.android.internal.usb.DumpUtils.writeAccessory;
 import static com.android.internal.util.dump.DumpUtils.writeStringIfNotNull;
 
+import android.annotation.RequiresNoPermission;
 import android.app.ActivityManager;
 import android.app.KeyguardManager;
 import android.app.Notification;
@@ -47,6 +46,8 @@ import android.debug.AdbManagerInternal;
 import android.debug.AdbNotifications;
 import android.debug.AdbTransportType;
 import android.debug.IAdbTransport;
+import android.hardware.usb.AoaConnectionInputHandle;
+import android.hardware.usb.AoaConnectionOutputHandle;
 import android.hardware.usb.ParcelableUsbPort;
 import android.hardware.usb.UsbAccessory;
 import android.hardware.usb.UsbConfiguration;
@@ -56,6 +57,12 @@ import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
 import android.hardware.usb.UsbPort;
 import android.hardware.usb.UsbPortStatus;
+import android.hardware.usb.aoa.AccessoryHandshakeState;
+import android.hardware.usb.aoa.AccessoryMetadata;
+import android.hardware.usb.aoa.AoaInitializationStatus;
+import android.hardware.usb.aoa.AoaStreamOutputHandle;
+import android.hardware.usb.aoa.IUsbAoa;
+import android.hardware.usb.aoa.IUsbAoaCallback;
 import android.hardware.usb.gadget.V1_0.GadgetFunction;
 import android.hardware.usb.gadget.V1_0.Status;
 import android.hardware.usb.gadget.V1_2.UsbSpeed;
@@ -71,6 +78,7 @@ import android.os.Message;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 import android.os.SELinux;
+import android.os.ServiceManager;
 import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UEventObserver;
@@ -78,6 +86,7 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
+import android.os.usb.UsbStatsEnums;
 import android.provider.Settings;
 import android.service.usb.UsbDeviceManagerProto;
 import android.service.usb.UsbHandlerProto;
@@ -87,11 +96,13 @@ import android.util.Slog;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.Keep;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.messages.nano.SystemMessageProto.SystemMessage;
 import com.android.internal.notification.SystemNotificationChannels;
 import com.android.internal.os.SomeArgs;
+import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.IndentingPrintWriter;
 import com.android.internal.util.dump.DualDumpOutputStream;
 import com.android.server.FgThread;
@@ -192,6 +203,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
     private static final int MSG_UPDATE_USB_SPEED = 22;
     private static final int MSG_UPDATE_HAL_VERSION = 23;
     private static final int MSG_USER_UNLOCKED_AFTER_BOOT = 24;
+    private static final long FUNCTION_CTRL = 1 << 8;
 
     // Delay for debouncing USB disconnects.
     // We often get rapid connect/disconnect events when enabling USB functions,
@@ -221,6 +233,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
     private UsbHandler mHandler;
 
     private final Object mLock = new Object();
+    private final Object mUsbAoaLock = new Object();
 
     private final Context mContext;
     private final ContentResolver mContentResolver;
@@ -241,10 +254,81 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
     private final boolean mEnableUdcSysfsUsbStateUpdate;
     private String mUdcName = "";
 
+    private static final String DEVICE_UAOA_ENABLED_PROPERTY = "ro.usb.userspace.aoa.enabled";
+    private static final String KERNEL_AOA_ENABLED_PATH =
+            "/sys/module/libcomposite/parameters/android_kernel_aoa_enabled";
+    private boolean mEnableAoaUserspaceImplementation = false;
+
+    private static final Pattern KERNEL_VERSION_PATTERN = Pattern.compile("^(\\d+)\\.(\\d+).*");
+
     /**
      * Counter for tracking UsbOperation operations.
      */
     private static final AtomicInteger sUsbOperationCount = new AtomicInteger();
+
+    @GuardedBy("mUsbAoaLock")
+    private IUsbAoa mUsbAoaService;
+    private final IUsbAoaCallback mUsbAoaCallback = new IUsbAoaCallback.Stub() {
+        @Override
+        @RequiresNoPermission
+        public void onAccessoryStateChanged(int status) {
+            if (DEBUG) Slog.d(TAG, "Received AOA status change: " + status);
+            mHandler.post(() -> updateAccessoryState(status));
+        }
+
+        @Override
+        @RequiresNoPermission
+        public void onHandshakeError(int errorCode) {
+            if (DEBUG) Slog.d(TAG, "Received AOA handshake error: " + errorCode);
+            mHandler.post(() -> mHandler.handleHandshakeError(errorCode));
+        }
+    };
+
+    private void waitForAoadService() {
+        Slog.w(TAG, "Waiting for aoad service to come back up.");
+        ServiceManager.waitForService("aoad");
+        Slog.w(TAG, "aoad up. reinitializing.");
+        getUsbAoaService(); // reinit
+    }
+
+    private IUsbAoa getUsbAoaService() {
+        synchronized (mUsbAoaLock) {
+            if (mUsbAoaService != null) {
+                return mUsbAoaService;
+            }
+
+            try {
+                IBinder b = ServiceManager.getService("aoad");
+                if (b != null) {
+                    mUsbAoaService = IUsbAoa.Stub.asInterface(b);
+                    try {
+                        Slog.i(TAG, "Registering AOA callback with new service connection");
+                        mUsbAoaService.setCallback(mUsbAoaCallback);
+
+                        //Register a linkToDeath to clear the variable if the daemon crashes
+                        b.linkToDeath(() -> {
+                            Slog.w(TAG, "aoad died! Clearing service handle.");
+                            synchronized (mUsbAoaLock) {
+                                mUsbAoaService = null;
+                            }
+                            Slog.w(TAG, "Switching to handler to wait for aoad to come back up.");
+                            mHandler.post(this::waitForAoadService);
+                        }, 0);
+
+                    } catch (RemoteException e) {
+                        Slog.e(TAG, "Failed to register callback or linkToDeath", e);
+                        mUsbAoaService = null;
+                    }
+                } else {
+                    Slog.e(TAG, "aoad service not found!");
+                }
+            } catch (Exception e) {
+                Slog.e(TAG, "Error getting aoad service", e);
+            }
+
+            return mUsbAoaService;
+        }
+    }
 
     static {
         sDenyInterfaces = new HashSet<>();
@@ -280,6 +364,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             if ("GETPROTOCOL".equals(accessory)) {
                 if (DEBUG) Slog.d(TAG, "got accessory get protocol");
                 mHandler.setAccessoryUEventTime(SystemClock.elapsedRealtime());
+                mHandler.mHandshakeTelemetryLogged = false;
                 resetAccessoryHandshakeTimeoutHandler();
             } else if ("SENDSTRING".equals(accessory)) {
                 if (DEBUG) Slog.d(TAG, "got accessory send string");
@@ -361,11 +446,98 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         }
         mControlFds.put(UsbManager.FUNCTION_PTP, ptpFd);
 
-        if (android.hardware.usb.flags.Flags.enableAoaUserspaceImplementation()) {
-            if (!nativeOpenAccessoryControl()) {
-                Slog.e(TAG, "Failed to open control for accessory");
+        boolean deviceEnabledUserspaceAoa =
+                SystemProperties.getBoolean(DEVICE_UAOA_ENABLED_PROPERTY, false);
+        Slog.i(TAG, "Device enabled userspace AOA: " + deviceEnabledUserspaceAoa);
+
+        boolean featureEnabledUserspaceAoa =
+                android.hardware.usb.flags.Flags.enableAoaUserspaceImplementation();
+        boolean checkAccessoryFfsDirectories = false;
+
+        mEnableAoaUserspaceImplementation =
+                featureEnabledUserspaceAoa
+                && deviceEnabledUserspaceAoa;
+
+        Slog.i(TAG, "Initial userspace AOA enablement: " + mEnableAoaUserspaceImplementation);
+
+        int openControlResult = UsbStatsEnums.NOT_CALLED;
+        boolean disabledByUser = false;
+        if (mEnableAoaUserspaceImplementation) {
+            try {
+                IUsbAoa service = getUsbAoaService();
+                if (service != null) {
+                    AoaInitializationStatus status = service.getInitializationStatus();
+                    checkAccessoryFfsDirectories = status.isFfsDirectoryPresent;
+                    openControlResult = status.openControlResult;
+                    disabledByUser = status.disabledByUser;
+                } else {
+                    Slog.i(TAG, "No service: aoad");
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "RemoteException calling getInitializationStatus", e);
+            }
+            Slog.i(TAG, "FFS directories exist: " + checkAccessoryFfsDirectories);
+            Slog.i(TAG, "openControlResult AOA enablement: " + openControlResult);
+            Slog.i(TAG, "disabled by user: " + disabledByUser);
+
+            if (disabledByUser) {
+                Slog.w(TAG, "Userspace AOA disabled by user, disabling userspace AOA");
+                mEnableAoaUserspaceImplementation = false;
+            } else if (UsbStatsEnums.SUCCESS != openControlResult) {
+                Slog.e(TAG, "Failed to open control for accessory, disabling userspace AOA");
+                mEnableAoaUserspaceImplementation = false;
+            } else {
+                // nativeOpenAccessoryControl was successful. Now, check kernel version
+                // and disable kernel AOA if necessary.
+                Boolean isKernelOld = isKernelVersionLessThan(6, 6);
+
+                // isKernelOld can be true, false, or null.
+                // We need to disable the kernel driver if the kernel is old (true)
+                // or if we can't determine the version (null), just in case it's old.
+                // We do nothing if we know the kernel is new (false).
+                if (isKernelOld == null || isKernelOld) { // Covers true and null cases
+                    if (isKernelOld == null) {
+                        Slog.w(TAG, "Can't determine kernel version. Assuming it's old for "
+                                + "safety.");
+                    }
+
+                    File kernelAoaEnabledFile = new File(KERNEL_AOA_ENABLED_PATH);
+                    if (kernelAoaEnabledFile.exists()) {
+                        try {
+                            Slog.d(TAG, "Disabling kernel AOA");
+                            FileUtils.stringToFile(KERNEL_AOA_ENABLED_PATH, "0");
+                        } catch (IOException e) {
+                            Slog.e(TAG, "Failed to write to android_kernel_aoa_enabled, "
+                                    + "disabling userspace AOA.", e);
+                            mEnableAoaUserspaceImplementation = false;
+                        }
+                    } else {
+                        // If we have made it this far, the device has explicitly enabled uaoa, so
+                        // only consider a missing toggle an error if we are sure the kernel is old.
+                        if (Boolean.TRUE.equals(isKernelOld)) {
+                            Slog.e(TAG, "android_kernel_aoa_enabled not found on kernel < 6.6");
+                            mEnableAoaUserspaceImplementation = false;
+                        }
+                    }
+                }
             }
         }
+
+        Slog.i(TAG, "Userspace AOA enabled: " + mEnableAoaUserspaceImplementation);
+
+        int userspaceAoaState = mEnableAoaUserspaceImplementation
+                ? UsbStatsEnums.USERSPACE_AOA_STATE_ENABLED :
+                UsbStatsEnums.USERSPACE_AOA_STATE_DISABLED;
+
+        FrameworkStatsLog.write(
+                FrameworkStatsLog.USB_USERSPACE_AOA_ENABLED,
+                userspaceAoaState,
+                featureEnabledUserspaceAoa,
+                checkAccessoryFfsDirectories,
+                openControlResult,
+                deviceEnabledUserspaceAoa,
+                disabledByUser
+        );
 
         if (mUsbGadgetHal == null) {
             /**
@@ -427,16 +599,14 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             }
         };
 
-        if (Flags.checkUserActionUnlocked()) {
-            BroadcastReceiver userUnlockedAfterBootReceiver = new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context context, Intent intent) {
-                    mHandler.sendEmptyMessage(MSG_USER_UNLOCKED_AFTER_BOOT);
-                }
-            };
-            mContext.registerReceiver(userUnlockedAfterBootReceiver,
-                    new IntentFilter(Intent.ACTION_USER_UNLOCKED));
-        }
+        BroadcastReceiver userUnlockedAfterBootReceiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                mHandler.sendEmptyMessage(MSG_USER_UNLOCKED_AFTER_BOOT);
+            }
+        };
+        mContext.registerReceiver(userUnlockedAfterBootReceiver,
+                new IntentFilter(Intent.ACTION_USER_UNLOCKED));
 
         mContext.registerReceiver(portReceiver,
                 new IntentFilter(UsbManager.ACTION_USB_PORT_CHANGED));
@@ -460,6 +630,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                 && context.getResources().getBoolean(R.bool.config_enableUdcSysfsUsbStateUpdate)
                 && SELinux.getGenfsLabelsVersion() > MIN_SELINUX_GENFS_LABELS_VERSION;
 
+        Slog.d(TAG, "Enable UDC Sysfs USB State Update: " + mEnableUdcSysfsUsbStateUpdate);
         if (mEnableUdcSysfsUsbStateUpdate) {
             mUEventObserver.startObserving(UDC_SUBSYS_MATCH);
             new Thread("GetUsbControllerSysprop") {
@@ -476,9 +647,6 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             mUEventObserver.startObserving(USB_STATE_MATCH);
         }
 
-        if (android.hardware.usb.flags.Flags.enableAoaUserspaceImplementation()) {
-            nativeStartVendorControlRequestMonitor();
-        }
         sEventLogger = new EventLogger(DUMPSYS_LOG_BUFFER, "UsbDeviceManager activity");
     }
 
@@ -537,20 +705,59 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
     }
 
     private void startAccessoryMode() {
-        if (!mHasUsbAccessory) return;
-
+        if (!mHasUsbAccessory) {
+            Slog.d(TAG, "startAccessoryMode: FEATURE_USB_ACCESSORY not supported");
+            return;
+        }
         int operationId = sUsbOperationCount.incrementAndGet();
 
-        if (android.hardware.usb.flags.Flags.enableAoaUserspaceImplementation()) {
-            mAccessoryStrings = nativeGetAccessoryStringsFromFfs();
+        String[] localStrings = null;
+        if (mEnableAoaUserspaceImplementation) {
+            try {
+                IUsbAoa service = getUsbAoaService();
+                if (service != null) {
+                    AccessoryMetadata metadata = service.getAccessoryStrings();
+                    if (metadata != null) {
+                        localStrings = new String[6];
+                        // Map fields to the standard AOA string indexes
+                        localStrings[0] = metadata.manufacturer;
+                        localStrings[1] = metadata.model;
+                        localStrings[2] = metadata.description;
+                        localStrings[3] = metadata.version;
+                        localStrings[4] = metadata.uri;
+                        localStrings[5] = metadata.serial;
+                    }
+                } else {
+                    Slog.e(TAG, " no aoad service");
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "RemoteException calling getAccessoryStrings", e);
+            }
         } else {
-            mAccessoryStrings = nativeGetAccessoryStrings();
+            localStrings = nativeGetAccessoryStrings();
         }
 
-        // don't start accessory mode if our mandatory strings have not been set
-        boolean enableAccessory = (mAccessoryStrings != null &&
-                mAccessoryStrings[UsbAccessory.MANUFACTURER_STRING] != null &&
-                mAccessoryStrings[UsbAccessory.MODEL_STRING] != null);
+        boolean enableAccessory = false;
+        int mask = 0;
+        synchronized (mLock) {
+            mAccessoryStrings = localStrings;
+            mHandler.mTelemetryAccessoryStrings = localStrings;
+
+            // don't start accessory mode if our mandatory strings have not been set
+            enableAccessory = (mAccessoryStrings != null
+                && mAccessoryStrings[UsbAccessory.MANUFACTURER_STRING] != null
+                && mAccessoryStrings[UsbAccessory.MODEL_STRING] != null);
+
+            // Calculate mask for telemetry
+            if (mAccessoryStrings != null) {
+                for (int i = 0; i < mAccessoryStrings.length; i++) {
+                    if (mAccessoryStrings[i] != null) {
+                        mask |= (1 << i);
+                    }
+                }
+            }
+        }
+        mHandler.mHandshakeStringsMask = mask;
 
         long functions = UsbManager.FUNCTION_NONE;
         if (enableAccessory) {
@@ -558,11 +765,27 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         }
 
         if (functions != UsbManager.FUNCTION_NONE) {
+            Slog.d(TAG, "startAccessoryMode: Setting FUNCTION_ACCESSORY");
             mHandler.sendMessageDelayed(mHandler.obtainMessage(MSG_ACCESSORY_MODE_ENTER_TIMEOUT),
                     ACCESSORY_REQUEST_TIMEOUT);
             mHandler.sendMessageDelayed(mHandler.obtainMessage(MSG_ACCESSORY_HANDSHAKE_TIMEOUT),
                     ACCESSORY_HANDSHAKE_TIMEOUT);
             setCurrentFunctions(functions, operationId);
+        } else {
+            if (!mHandler.mHandshakeTelemetryLogged) {
+                long duration =
+                        SystemClock.elapsedRealtime() - mHandler.mAccessoryConnectionStartTime;
+                int initiatorType = mHandler.getInitiatorTypeFromStrings(localStrings);
+                FrameworkStatsLog.write(
+                        FrameworkStatsLog.USB_ACCESSORY_HANDSHAKE_REPORTED,
+                        UsbStatsEnums.HANDSHAKE_RESULT_MISSING_MANDATORY_STRINGS,
+                        mask,
+                        duration,
+                        mEnableAoaUserspaceImplementation,
+                        initiatorType
+                );
+                mHandler.mHandshakeTelemetryLogged = true;
+            }
         }
     }
 
@@ -603,6 +826,27 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         if (pw != null) {
             pw.println(msg + e);
         }
+    }
+
+    private static Boolean isKernelVersionLessThan(int major, int minor) {
+        String kernelVersion = System.getProperty("os.version");
+        if (TextUtils.isEmpty(kernelVersion)) {
+            Slog.e(TAG, "os.version is null or empty");
+            return null;
+        }
+        Matcher matcher = KERNEL_VERSION_PATTERN.matcher(kernelVersion);
+        if (matcher.find()) {
+            try {
+                int kernelMajor = Integer.parseInt(matcher.group(1));
+                int kernelMinor = Integer.parseInt(matcher.group(2));
+                return kernelMajor < major || (kernelMajor == major && kernelMinor < minor);
+            } catch (NumberFormatException e) {
+                Slog.e(TAG, "Failed to parse kernel version string: " + kernelVersion, e);
+            }
+        } else {
+            Slog.e(TAG, "Could not parse kernel version from os.version: " + kernelVersion);
+        }
+        return null;
     }
 
     abstract static class UsbHandler extends Handler {
@@ -666,6 +910,9 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         protected int mUsbSpeed;
         protected int mCurrentGadgetHalVersion;
         protected boolean mPendingBootAccessoryHandshakeBroadcast;
+        protected boolean mHandshakeTelemetryLogged;
+        protected int mHandshakeStringsMask = 0;
+        private String[] mTelemetryAccessoryStrings;
         protected boolean mUserUnlockedAfterBoot;
         /**
          * The persistent property which stores whether adb is enabled or not.
@@ -875,6 +1122,21 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             mUsbDeviceManager.getCurrentSettings().accessoryAttached(mCurrentAccessory);
             removeMessages(MSG_ACCESSORY_HANDSHAKE_TIMEOUT);
             broadcastUsbAccessoryHandshake();
+
+            if (!mHandshakeTelemetryLogged) {
+                long duration = SystemClock.elapsedRealtime() - mAccessoryConnectionStartTime;
+                String[] strings = mUsbDeviceManager.getAccessoryStrings();
+                int initiatorType = getInitiatorTypeFromStrings(strings);
+                FrameworkStatsLog.write(
+                        FrameworkStatsLog.USB_ACCESSORY_HANDSHAKE_REPORTED,
+                        UsbStatsEnums.HANDSHAKE_RESULT_SUCCESS,
+                        mHandshakeStringsMask,
+                        duration,
+                        mUsbDeviceManager.mEnableAoaUserspaceImplementation,
+                        initiatorType
+                );
+                mHandshakeTelemetryLogged = true;
+            }
         }
 
         private void updateCurrentAccessory() {
@@ -908,13 +1170,10 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                         serialReader.setDevice(mCurrentAccessory);
 
                         Slog.d(TAG, "entering USB accessory mode: " + mCurrentAccessory);
-                        // defer accessoryAttached if system is not ready
-                        if (!Flags.checkUserActionUnlocked() && mBootCompleted) {
-                            attachAccessory();
-                        }
                         // Defer accessoryAttached till user unlocks after boot.
                         // When no pin pattern is set, ACTION_USER_UNLOCKED would fire anyways
-                        if (Flags.checkUserActionUnlocked() && mUserUnlockedAfterBoot) {
+                        // defer accessoryAttached if system is not ready
+                        if (mUserUnlockedAfterBoot) {
                             attachAccessory();
                         } // else handle in boot completed
                     } else {
@@ -935,14 +1194,11 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         protected void notifyAccessoryModeExit(int operationId) {
             // make sure accessory mode is off
             // and restore default functions
-            Slog.d(TAG, "exited USB accessory mode");
+            Slog.d(TAG, "exited USB accessory mode, operationId= " + operationId);
             setEnabledFunctions(UsbManager.FUNCTION_NONE, false, operationId);
 
             if (mCurrentAccessory != null) {
-                if (!Flags.checkUserActionUnlocked() && mBootCompleted) {
-                    mPermissionManager.usbAccessoryRemoved(mCurrentAccessory);
-                }
-                if (Flags.checkUserActionUnlocked() && mUserUnlockedAfterBoot) {
+                if (mUserUnlockedAfterBoot) {
                     mPermissionManager.usbAccessoryRemoved(mCurrentAccessory);
                 }
                 mCurrentAccessory = null;
@@ -978,6 +1234,24 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             return false;
         }
 
+        public void handleHandshakeError(int errorCode) {
+            Slog.e(TAG, "Handshake error: " + errorCode);
+
+            if (!mHandshakeTelemetryLogged) {
+                long duration = SystemClock.elapsedRealtime() - mAccessoryConnectionStartTime;
+                int initiatorType = getInitiatorTypeFromStrings(mTelemetryAccessoryStrings);
+                FrameworkStatsLog.write(
+                        FrameworkStatsLog.USB_ACCESSORY_HANDSHAKE_REPORTED,
+                        errorCode,
+                        mHandshakeStringsMask,
+                        duration,
+                        mUsbDeviceManager.mEnableAoaUserspaceImplementation,
+                        initiatorType
+                );
+                mHandshakeTelemetryLogged = true;
+            }
+        }
+
         private void broadcastUsbAccessoryHandshake() {
             // send a sticky broadcast containing USB accessory handshake information
             Intent intent = new Intent(UsbManager.ACTION_USB_ACCESSORY_HANDSHAKE)
@@ -998,6 +1272,39 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
 
             sendStickyBroadcast(intent);
             resetUsbAccessoryHandshakeDebuggingInfo();
+        }
+
+        private int getInitiatorTypeFromStrings(String[] accessoryString) {
+            if (accessoryString == null) {
+                return UsbStatsEnums.AOA_INITIATOR_OTHER;
+            }
+
+            String mfg = accessoryString[UsbAccessory.MANUFACTURER_STRING];
+            String model = accessoryString[UsbAccessory.MODEL_STRING];
+            String desc = accessoryString[UsbAccessory.DESCRIPTION_STRING];
+            String uri = accessoryString[UsbAccessory.URI_STRING];
+
+            mfg = mfg != null ? mfg.toLowerCase(Locale.ROOT) : "";
+            model = model != null ? model.toLowerCase(Locale.ROOT) : "";
+            desc = desc != null ? desc.toLowerCase(Locale.ROOT) : "";
+            uri = uri != null ? uri.toLowerCase(Locale.ROOT) : "";
+
+            if (model.contains("android auto") || model.contains("android open automotive")
+                    || ("android".equals(model) && "android".equals(mfg))
+                    || uri.contains("android.com/auto")) {
+                return UsbStatsEnums.AOA_INITIATOR_ANDROID_AUTO;
+            }
+            if (mfg.contains("android cts") || model.contains("android cts")
+                    || desc.contains("cts verifier") || uri.contains("compatibility/cts")) {
+                return UsbStatsEnums.AOA_INITIATOR_CTS_VERIFIER;
+            }
+            if ("devicemigration".equals(model)
+                    || "data transfer tool".equals(desc)
+                    || uri.contains("smartswitch")) {
+                return UsbStatsEnums.AOA_INITIATOR_BACKUP_RESTORE;
+            }
+
+            return UsbStatsEnums.AOA_INITIATOR_OTHER;
         }
 
         protected void updateUsbStateBroadcastIfNeeded(long functions) {
@@ -1083,13 +1390,11 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
             if (enabled != mMidiEnabled) {
                 if (enabled) {
                     boolean midiDeviceFound = false;
-                    if (android.hardware.usb.flags.Flags.enableUsbSysfsMidiIdentification()) {
-                        try {
-                            getMidiCardDevice();
-                            midiDeviceFound = true;
-                        } catch (FileNotFoundException e) {
-                            Slog.w(TAG, "could not identify MIDI device", e);
-                        }
+                    try {
+                        getMidiCardDevice();
+                        midiDeviceFound = true;
+                    } catch (FileNotFoundException e) {
+                        Slog.w(TAG, "could not identify MIDI device", e);
                     }
                     // For backward compatibility with older kernels without
                     // https://lore.kernel.org/r/20240307030922.3573161-1-royluo@google.com
@@ -1124,10 +1429,6 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
          * from freezing the corresponding process.
          */
         private void updateMtpFunction() {
-            if (!Flags.enableBindToMtpService()) {
-                return;
-            }
-
             boolean mtpEnabled = ((mCurrentFunctions & UsbManager.FUNCTION_MTP) != 0);
             boolean ptpEnabled = ((mCurrentFunctions & UsbManager.FUNCTION_PTP) != 0);
 
@@ -1224,6 +1525,12 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                     if (DEBUG) {
                         Slog.i(TAG, "handleMessage MSG_UPDATE_STATE " + "mConnected:" + mConnected
                                + " mConfigured:" + mConfigured);
+                    }
+                    if (!mConnected) {
+                        if (!hasMessages(MSG_ACCESSORY_HANDSHAKE_TIMEOUT)) {
+                            mHandshakeTelemetryLogged = false;
+                            mTelemetryAccessoryStrings = null;
+                        }
                     }
                     updateUsbNotification(false);
                     updateAdbNotification(false);
@@ -1465,9 +1772,16 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                     break;
                 }
                 case MSG_ACCESSORY_HANDSHAKE_TIMEOUT: {
-                    if (DEBUG) {
-                        Slog.v(TAG, "Accessory handshake timeout");
+                    Slog.i(TAG, "Accessory handshake timeout");
+                    int result;
+                    if (!mStartAccessory && mSendStringCount == 0) {
+                        result = UsbStatsEnums.HANDSHAKE_RESULT_TIMEOUT_WAITING_FOR_SEND_STRING;
+                    } else if (!mStartAccessory && mSendStringCount > 0) {
+                        result = UsbStatsEnums.HANDSHAKE_RESULT_TIMEOUT_WAITING_FOR_START;
+                    } else {
+                        result = UsbStatsEnums.HANDSHAKE_RESULT_TIMEOUT_WAITING_FOR_CONFIGURATION;
                     }
+
                     if (mBootCompleted) {
                         broadcastUsbAccessoryHandshake();
                     } else {
@@ -1475,6 +1789,23 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                                 + "not boot completed yet.");
                         mPendingBootAccessoryHandshakeBroadcast = true;
                     }
+
+                    // Add Telemetry
+                    if (!mHandshakeTelemetryLogged) {
+                        long duration = SystemClock.elapsedRealtime()
+                                - mAccessoryConnectionStartTime;
+                        int initiatorType = getInitiatorTypeFromStrings(mTelemetryAccessoryStrings);
+                        FrameworkStatsLog.write(
+                                FrameworkStatsLog.USB_ACCESSORY_HANDSHAKE_REPORTED,
+                                result,
+                                mHandshakeStringsMask,
+                                duration,
+                                mUsbDeviceManager.mEnableAoaUserspaceImplementation,
+                                initiatorType
+                        );
+                    }
+                    mHandshakeTelemetryLogged = false;
+                    mTelemetryAccessoryStrings = null;
                     break;
                 }
                 case MSG_INCREASE_SENDSTRING_COUNT: {
@@ -1521,10 +1852,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                 } else {
                     setEnabledFunctions(UsbManager.FUNCTION_NONE, false, operationId);
                 }
-                if (!Flags.checkUserActionUnlocked()) {
-                    attachAccessoryAfterBoot();
-                }
-                if (Flags.checkUserActionUnlocked() && mUserUnlockedAfterBoot) {
+                if (mUserUnlockedAfterBoot) {
                     attachAccessoryAfterBoot();
                 }
                 updateUsbNotification(false);
@@ -1534,8 +1862,13 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
         }
 
         protected boolean isUsbDataTransferActive(long functions) {
+            boolean isUvcActive =
+                    Flags.considerUvcAsDataTransferActive()
+                            && (functions & UsbManager.FUNCTION_UVC) != 0;
+
             return (functions & UsbManager.FUNCTION_MTP) != 0
-                    || (functions & UsbManager.FUNCTION_PTP) != 0;
+                    || (functions & UsbManager.FUNCTION_PTP) != 0
+                    || isUvcActive;
         }
 
         public UsbAccessory getCurrentAccessory() {
@@ -2168,11 +2501,9 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                 setUsbConfig(oemFunctions);
 
                 if (mBootCompleted
-                        && (containsFunction(functions, UsbManager.USB_FUNCTION_MTP)
-                        || containsFunction(functions, UsbManager.USB_FUNCTION_PTP))) {
-                    /**
-                     * Start up dependent services.
-                     */
+                        && (isUsbDataTransferActive(
+                                UsbManager.usbFunctionsFromString(functions)))) {
+                    // Start up dependent services.
                     updateUsbStateBroadcastIfNeeded(getAppliedFunctions(mCurrentFunctions));
                 }
 
@@ -2387,6 +2718,11 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                         Slog.i(TAG, "updating mCurrentFunctions");
                         // Mask out adb, since it is stored in mAdbEnabled
                         mCurrentFunctions = ((Long) msg.obj) & ~UsbManager.FUNCTION_ADB;
+                        if (mUsbDeviceManager.mEnableAoaUserspaceImplementation) {
+                            // Mask out ctrl, since it is always applied
+                            if (DEBUG) Slog.d(TAG, "Masking out CTRL in mCurrentFunctions");
+                            mCurrentFunctions = mCurrentFunctions & ~FUNCTION_CTRL;
+                        }
                         Slog.i(TAG,
                                 "mCurrentFunctions:" + mCurrentFunctions + "applied:" + msg.arg1);
                         mCurrentFunctionsApplied = msg.arg1 == 1;
@@ -2564,6 +2900,10 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                 boolean chargingFunctions = functions == UsbManager.FUNCTION_NONE;
                 functions = getAppliedFunctions(functions);
 
+                if (mUsbDeviceManager.mEnableAoaUserspaceImplementation) {
+                    // Always add CTRL if userspace aoa is enabled
+                    functions = functions | FUNCTION_CTRL;
+                }
                 // Set the new USB configuration.
                 setUsbConfig(functions, chargingFunctions, operationId);
 
@@ -2592,19 +2932,56 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
      * @param uid Uid of the caller
      */
     public ParcelFileDescriptor openAccessory(UsbAccessory accessory,
-            UsbUserPermissionManager permissions, int pid, int uid) {
-        UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
-        if (currentAccessory == null) {
-            throw new IllegalArgumentException("no accessory attached");
+            UsbUserPermissionManager permissions, String packageName, int pid, int uid) {
+        int result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NATIVE_FAILURE;
+
+        try {
+            UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
+            if (currentAccessory == null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NO_ACCESSORY;
+                throw new IllegalArgumentException("no accessory attached");
+            }
+            if (!currentAccessory.equals(accessory)) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_ACCESSORY_MISMATCH;
+                String error = accessory.toString()
+                        + " does not match current accessory " + currentAccessory;
+                throw new IllegalArgumentException(error);
+            }
+
+            try {
+                permissions.checkPermission(accessory, packageName, pid, uid);
+            } catch (SecurityException e) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_PERMISSION_DENIED;
+                throw e;
+            }
+
+            ParcelFileDescriptor fd = null;
+            if (mEnableAoaUserspaceImplementation) {
+                try {
+                    IUsbAoa service = getUsbAoaService();
+                    if (service != null) {
+                        fd = service.openAccessory();
+                    }
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "RemoteException calling openAccessory", e);
+                }
+            } else {
+                fd = nativeOpenAccessory();
+            }
+            if (fd != null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_SUCCESS;
+            }
+            return fd;
+
+        } finally {
+            FrameworkStatsLog.write(
+                    FrameworkStatsLog.USB_ACCESSORY_OPENED,
+                    uid,
+                    mEnableAoaUserspaceImplementation,
+                    UsbStatsEnums.ACCESSORY_API_TYPE_OPEN_ACCESSORY,
+                    result
+            );
         }
-        if (!currentAccessory.equals(accessory)) {
-            String error = accessory.toString()
-                    + " does not match current accessory "
-                    + currentAccessory;
-            throw new IllegalArgumentException(error);
-        }
-        permissions.checkPermission(accessory, pid, uid);
-        return nativeOpenAccessory();
     }
 
     /**
@@ -2616,18 +2993,56 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
      * @param uid Uid of the caller
      */
     public ParcelFileDescriptor openAccessoryForInputStream(
-            UsbAccessory accessory, UsbUserPermissionManager permissions, int pid, int uid) {
-        UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
-        if (currentAccessory == null) {
-            throw new IllegalArgumentException("no accessory attached");
+            UsbAccessory accessory, UsbUserPermissionManager permissions,
+            String packageName, int pid, int uid) {
+        int result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NATIVE_FAILURE;
+
+        try {
+            UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
+            if (currentAccessory == null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NO_ACCESSORY;
+                throw new IllegalArgumentException("no accessory attached");
+            }
+            if (!currentAccessory.equals(accessory)) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_ACCESSORY_MISMATCH;
+                String error = accessory.toString() + " does not match current accessory "
+                        + currentAccessory;
+                throw new IllegalArgumentException(error);
+            }
+
+            try {
+                permissions.checkPermission(accessory, packageName, pid, uid);
+            } catch (SecurityException e) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_PERMISSION_DENIED;
+                throw e;
+            }
+
+            ParcelFileDescriptor fd = null;
+            if (mEnableAoaUserspaceImplementation) {
+                try {
+                    IUsbAoa service = getUsbAoaService();
+                    if (service != null) {
+                        fd = service.openAccessoryForInputStream();
+                    }
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "RemoteException calling openAccessoryForInputStream", e);
+                }
+            }
+
+            if (fd != null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_SUCCESS;
+            }
+            return fd;
+
+        } finally {
+            FrameworkStatsLog.write(
+                    FrameworkStatsLog.USB_ACCESSORY_OPENED,
+                    uid,
+                    mEnableAoaUserspaceImplementation,
+                    UsbStatsEnums.ACCESSORY_API_TYPE_OPEN_ACCESSORY_INPUT_STREAM,
+                    result
+            );
         }
-        if (!currentAccessory.equals(accessory)) {
-            String error =
-                    accessory.toString() + " does not match current accessory " + currentAccessory;
-            throw new IllegalArgumentException(error);
-        }
-        permissions.checkPermission(accessory, pid, uid);
-        return nativeOpenAccessoryForInputStream();
     }
 
     /**
@@ -2639,21 +3054,61 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
      * @param uid Uid of the caller
      */
     public ParcelFileDescriptor openAccessoryForOutputStream(
-            UsbAccessory accessory, UsbUserPermissionManager permissions, int pid, int uid) {
-        UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
-        if (currentAccessory == null) {
-            throw new IllegalArgumentException("no accessory attached");
+            UsbAccessory accessory, UsbUserPermissionManager permissions,
+            String packageName, int pid, int uid) {
+        int result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NATIVE_FAILURE;
+
+        try {
+            UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
+            if (currentAccessory == null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_NO_ACCESSORY;
+                throw new IllegalArgumentException("no accessory attached");
+            }
+            if (!currentAccessory.equals(accessory)) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_ACCESSORY_MISMATCH;
+                String error = accessory.toString() + " does not match current accessory "
+                        + currentAccessory;
+                throw new IllegalArgumentException(error);
+            }
+
+            try {
+                permissions.checkPermission(accessory, packageName, pid, uid);
+            } catch (SecurityException e) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_ERROR_PERMISSION_DENIED;
+                throw e;
+            }
+
+            ParcelFileDescriptor fd = null;
+            if (mEnableAoaUserspaceImplementation) {
+                try {
+                    IUsbAoa service = getUsbAoaService();
+                    if (service != null) {
+                        fd = service.openAccessoryForOutputStream();
+                    }
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "RemoteException calling openAccessoryForOutputStream", e);
+                }
+            }
+
+            if (fd != null) {
+                result = UsbStatsEnums.ACCESSORY_OPEN_RESULT_SUCCESS;
+            }
+            return fd;
+
+        } finally {
+            FrameworkStatsLog.write(
+                    FrameworkStatsLog.USB_ACCESSORY_OPENED,
+                    uid,
+                    mEnableAoaUserspaceImplementation,
+                    UsbStatsEnums.ACCESSORY_API_TYPE_OPEN_ACCESSORY_OUTPUT_STREAM,
+                    result
+            );
         }
-        if (!currentAccessory.equals(accessory)) {
-            String error =
-                    accessory.toString() + " does not match current accessory " + currentAccessory;
-            throw new IllegalArgumentException(error);
-        }
-        permissions.checkPermission(accessory, pid, uid);
-        return nativeOpenAccessoryForOutputStream();
     }
 
     public int getMaxPacketSize(UsbAccessory accessory) {
+        int maxPacketSize = -1;
+        if (!mEnableAoaUserspaceImplementation) return maxPacketSize;
         UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
         if (currentAccessory == null) {
             throw new IllegalArgumentException("no accessory attached");
@@ -2663,8 +3118,95 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
                     accessory.toString() + " does not match current accessory " + currentAccessory;
             throw new IllegalArgumentException(error);
         }
+        try {
+            IUsbAoa service = getUsbAoaService();
+            if (service != null) {
+                maxPacketSize = service.getMaxPacketSize();
+            } else {
+                Slog.e(TAG, "aoad service not available");
+            }
+        } catch (RemoteException e) {
+            Slog.e(TAG, "RemoteException calling getMaxPacketSize", e);
+        }
+        return maxPacketSize;
+    }
 
-        return nativeGetMaxPacketSize();
+    public AoaConnectionOutputHandle openAccessoryForOutputStreamEncapsulated(
+            UsbAccessory accessory, UsbUserPermissionManager permissions,
+            String packageName, int pid, int uid) {
+        UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
+        if (currentAccessory == null) {
+            throw new IllegalArgumentException("no accessory attached");
+        }
+        if (!currentAccessory.equals(accessory)) {
+            String error =
+                    accessory.toString() + " does not match current accessory " + currentAccessory;
+            throw new IllegalArgumentException(error);
+        }
+        permissions.checkPermission(accessory, packageName, pid, uid);
+
+        if (mEnableAoaUserspaceImplementation) {
+            try {
+                IUsbAoa service = getUsbAoaService();
+                if (service != null) {
+                    AoaStreamOutputHandle handle =
+                            service.openAccessoryForOutputStreamEncapsulated();
+                    if (handle != null) {
+                        if (handle.fd == null) {
+                            Slog.e(TAG, "UAOA daemon returned handle with null FD in "
+                                    + "openAccessoryForOutputStreamEncapsulated");
+                            return null;
+                        }
+                        AoaConnectionOutputHandle connection = new AoaConnectionOutputHandle();
+                        connection.fd = handle.fd;
+                        connection.maxPacketSize = handle.maxPacketSize;
+                        connection.isAccessoryFfsEnabled = mEnableAoaUserspaceImplementation;
+                        return connection;
+                    }
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "RemoteException calling openAccessoryForOutputStreamEncapsulated",
+                        e);
+            }
+        }
+        return null;
+    }
+
+    public AoaConnectionInputHandle openAccessoryForInputStreamEncapsulated(
+            UsbAccessory accessory, UsbUserPermissionManager permissions,
+            String packageName, int pid, int uid) {
+        UsbAccessory currentAccessory = mHandler.getCurrentAccessory();
+        if (currentAccessory == null) {
+            throw new IllegalArgumentException("no accessory attached");
+        }
+        if (!currentAccessory.equals(accessory)) {
+            String error =
+                    accessory.toString() + " does not match current accessory " + currentAccessory;
+            throw new IllegalArgumentException(error);
+        }
+        permissions.checkPermission(accessory, packageName, pid, uid);
+
+        if (mEnableAoaUserspaceImplementation) {
+            try {
+                IUsbAoa service = getUsbAoaService();
+                if (service != null) {
+                    ParcelFileDescriptor fd = service.openAccessoryForInputStream();
+                    if (fd != null) {
+                        AoaConnectionInputHandle connection = new AoaConnectionInputHandle();
+                        connection.fd = fd;
+                        connection.isAccessoryFfsEnabled = mEnableAoaUserspaceImplementation;
+                        return connection;
+                    }
+                }
+            } catch (RemoteException e) {
+                Slog.e(TAG, "RemoteException calling openAccessoryForInputStream", e);
+            }
+        }
+        return null;
+    }
+
+    public boolean isAccessoryFfsEnabled() {
+        return mEnableAoaUserspaceImplementation;
     }
 
     public long getCurrentFunctions() {
@@ -2801,23 +3343,24 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
 
     /** Update accessory control state (Called by native code). */
     @Keep
-    private void updateAccessoryState(String state) {
-        if (!android.hardware.usb.flags.Flags.enableAoaUserspaceImplementation()) {
+    private void updateAccessoryState(int state) {
+        if (!mEnableAoaUserspaceImplementation) {
             Slog.w(TAG, "Accessory state update from userspace is not supported!");
             return;
         }
 
         Slog.d(TAG, "Accessory state update " + state);
 
-        if ("GETPROTOCOL".equals(state)) {
+        if (state == AccessoryHandshakeState.GET_PROTOCOL) {
             if (DEBUG) Slog.d(TAG, "got accessory get protocol");
             mHandler.setAccessoryUEventTime(SystemClock.elapsedRealtime());
+            mHandler.mHandshakeTelemetryLogged = false;
             resetAccessoryHandshakeTimeoutHandler();
-        } else if ("SENDSTRING".equals(state)) {
+        } else if (state == AccessoryHandshakeState.SEND_STRING) {
             if (DEBUG) Slog.d(TAG, "got accessory send string");
             mHandler.sendEmptyMessage(MSG_INCREASE_SENDSTRING_COUNT);
             resetAccessoryHandshakeTimeoutHandler();
-        } else if ("START".equals(state)) {
+        } else if (state == AccessoryHandshakeState.START) {
             if (DEBUG) Slog.d(TAG, "got accessory start");
             mHandler.removeMessages(MSG_ACCESSORY_HANDSHAKE_TIMEOUT);
             mHandler.setStartAccessoryTrue();
@@ -2827,15 +3370,7 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
 
     private native String[] nativeGetAccessoryStrings();
 
-    private native String[] nativeGetAccessoryStringsFromFfs();
-
-    private native int nativeGetMaxPacketSize();
-
     private native ParcelFileDescriptor nativeOpenAccessory();
-
-    private native ParcelFileDescriptor nativeOpenAccessoryForInputStream();
-
-    private native ParcelFileDescriptor nativeOpenAccessoryForOutputStream();
 
     private native String nativeWaitAndGetProperty(String propName);
 
@@ -2847,7 +3382,4 @@ public class UsbDeviceManager implements ActivityTaskManagerInternal.ScreenObser
 
     private native void nativeStopGadgetMonitor();
 
-    private native boolean nativeStartVendorControlRequestMonitor();
-
-    private native boolean nativeOpenAccessoryControl();
 }

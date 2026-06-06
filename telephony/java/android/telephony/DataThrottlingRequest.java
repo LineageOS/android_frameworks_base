@@ -15,6 +15,7 @@
  */
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresFeature;
@@ -30,16 +31,14 @@ import java.lang.annotation.RetentionPolicy;
  * Class stores information related to the type of data throttling request. Must be populated as
  * field in {@link ThermalMitigationRequest} for sending of thermal mitigation request at {@link
  * TelephonyManager#sendThermalMitigationRequest(ThermalMitigationResult)}.
- * @hide
  */
 @SystemApi
 public final class DataThrottlingRequest implements Parcelable {
+
     /**
      * Clear all existing data throttling, enable data, and attempt to enable radio for thermal
      * mitigation all within the requested completion window. Note that attempting to enable radio
      * will not guarantee that radio will actually be enabled.
-     *
-     * @hide
      */
     @SystemApi
     public static final int DATA_THROTTLING_ACTION_NO_DATA_THROTTLING = 0;
@@ -49,8 +48,6 @@ public final class DataThrottlingRequest implements Parcelable {
      * attempts to enables radio if currently disabled for thermal mitigation, enables data, and
      * removes any existing data throttling on primary carrier. Note that attempting to enable radio
      * will not guarantee that radio will actually be enabled.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresFeature(
@@ -63,8 +60,6 @@ public final class DataThrottlingRequest implements Parcelable {
      * to enable radio if currently disabled for thermal mitigation and disables data on secondary
      * carrier if currently enabled. Note that attempting to enable radio will not guarantee that
      * radio will actually be enabled.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresFeature(
@@ -79,8 +74,6 @@ public final class DataThrottlingRequest implements Parcelable {
      * and request an appropriate thermal mitigation action. {@link
      * #THERMAL_MITIGATION_RESULT_INVALID_PARAMETERS} will be returned if completion window is not
      * 0.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresFeature(
@@ -90,8 +83,8 @@ public final class DataThrottlingRequest implements Parcelable {
 
     /**
      * Type of data throttling action to carry out.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "DATA_THROTTLING_ACTION_" }, value = {
         DATA_THROTTLING_ACTION_NO_DATA_THROTTLING,
@@ -189,8 +182,6 @@ public final class DataThrottlingRequest implements Parcelable {
      *     .setCompletionDurationMillis(10000L)
      *     .build();
      * </code></pre>
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

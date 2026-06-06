@@ -18,7 +18,6 @@ package com.android.systemui.navigationbar;
 
 import static com.android.systemui.navigationbar.gestural.EdgeBackGestureHandler.DEBUG_MISSING_GESTURE_TAG;
 import static com.android.systemui.shared.recents.utilities.Utilities.isLargeScreen;
-import static com.android.wm.shell.Flags.enableTaskbarNavbarUnification;
 import static com.android.wm.shell.Flags.enableTaskbarOnPhones;
 
 import android.content.Context;
@@ -160,7 +159,8 @@ public class NavigationBarControllerImpl implements
                 navBarHelper, navigationModeController, sysUiFlagsContainer,
                 dumpManager, autoHideControllerStore.forDisplay(mContext.getDisplayId()),
                 lightBarController, pipOptional, backAnimation.orElse(null),
-                taskStackChangeListeners, displayTracker);
+                taskStackChangeListeners, displayTracker, displaysWithDecorationsRepositoryCompat,
+                mainCoroutineDispatcher);
         mIsLargeScreen = isLargeScreen(mContext);
         mIsPhone = determineIfPhone(mContext, deviceStateManager);
         dumpManager.registerDumpable(this);
@@ -292,7 +292,7 @@ public class NavigationBarControllerImpl implements
         // Enable for tablets, unfolded state on a foldable device, (non handheld AND flag is set),
         // or handheld when enableTaskbarOnPhones() returns true.
         boolean foldedOrPhone = !mIsPhone || enableTaskbarOnPhones();
-        return mIsLargeScreen || (foldedOrPhone && enableTaskbarNavbarUnification());
+        return mIsLargeScreen || foldedOrPhone;
     }
 
     // TODO: b/408503553 - Remove system decor callbacks once the flag is cleaned up.
@@ -416,6 +416,13 @@ public class NavigationBarControllerImpl implements
             return;
         }
 
+        // Taskbar on connected displays will be created by TaskbarManager through display
+        // decoration callback when flag is on.
+        if (!isOnDefaultDisplay
+                && DesktopExperienceFlags.ENABLE_TASKBAR_CONNECTED_DISPLAYS.isTrue()) {
+            return;
+        }
+
         // We may show TaskBar on the default display for large screen device. Don't need to create
         // navigation bar for this case.
         if (isOnDefaultDisplay && initializeTaskbarIfNecessary()) {
@@ -425,6 +432,7 @@ public class NavigationBarControllerImpl implements
         final Context context = isOnDefaultDisplay
                 ? mContext
                 : mContext.createDisplayContext(display);
+
         NavigationBarComponent component = mNavigationBarComponentFactory.create(
                 context, savedState);
         NavigationBar navBar = component.getNavigationBar();
@@ -436,7 +444,7 @@ public class NavigationBarControllerImpl implements
             public void onViewAttachedToWindow(View v) {
                 if (result != null) {
                     navBar.setImeWindowStatus(display.getDisplayId(), result.mImeWindowVis,
-                            result.mImeBackDisposition, result.mShowImeSwitcher);
+                            result.mImeBackDisposition, result.mShowImeSwitcherButton);
                 }
             }
 

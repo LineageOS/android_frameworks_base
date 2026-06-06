@@ -17,10 +17,12 @@
 package com.android.server.pm.parsing;
 
 import android.annotation.CheckResult;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.content.pm.ActivityInfo;
+import android.content.pm.AllowComponentAccessPolicyInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.Attribution;
 import android.content.pm.ComponentInfo;
@@ -41,12 +43,16 @@ import android.content.pm.ProviderInfo;
 import android.content.pm.ServiceInfo;
 import android.content.pm.SharedLibraryInfo;
 import android.content.pm.Signature;
+import android.content.pm.SignedPackage;
 import android.content.pm.SigningDetails;
 import android.content.pm.SigningInfo;
+import android.content.pm.UsesPermissionPurposeInfo;
+import android.content.pm.ValidGeneralPurposeInfo;
 import android.content.pm.ValidPurposeInfo;
 import android.content.pm.overlay.OverlayPaths;
 import android.os.Environment;
 import android.os.PatternMatcher;
+import android.os.Process;
 import android.os.UserHandle;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -58,6 +64,7 @@ import com.android.internal.pm.parsing.pkg.AndroidPackageLegacyUtils;
 import com.android.internal.pm.parsing.pkg.PackageImpl;
 import com.android.internal.pm.pkg.component.ComponentParseUtils;
 import com.android.internal.pm.pkg.component.ParsedActivity;
+import com.android.internal.pm.pkg.component.ParsedAllowComponentAccessPolicy;
 import com.android.internal.pm.pkg.component.ParsedAttribution;
 import com.android.internal.pm.pkg.component.ParsedComponent;
 import com.android.internal.pm.pkg.component.ParsedInstrumentation;
@@ -68,12 +75,14 @@ import com.android.internal.pm.pkg.component.ParsedProcess;
 import com.android.internal.pm.pkg.component.ParsedProvider;
 import com.android.internal.pm.pkg.component.ParsedService;
 import com.android.internal.pm.pkg.component.ParsedUsesPermission;
+import com.android.internal.pm.pkg.component.ParsedValidGeneralPurpose;
 import com.android.internal.pm.pkg.component.ParsedValidPurpose;
 import com.android.internal.pm.pkg.parsing.ParsingPackageUtils;
 import com.android.internal.pm.pkg.parsing.ParsingUtils;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.CollectionUtils;
 import com.android.server.SystemConfig;
+import com.android.server.pm.AppLockPackageHelper;
 import com.android.server.pm.PackageArchiver;
 import com.android.server.pm.parsing.pkg.AndroidPackageUtils;
 import com.android.server.pm.pkg.AndroidPackage;
@@ -95,9 +104,8 @@ import java.util.Set;
  * Methods that use a {@link PackageStateInternal} use it to override information provided from the
  * raw package, or to provide information that would otherwise be missing. Null can be passed if
  * none of the state values should be applied.
- *
- * @hide
- **/
+ */
+@Hide
 public class PackageInfoUtils {
     private static final String TAG = ParsingUtils.TAG;
 
@@ -199,6 +207,9 @@ public class PackageInfoUtils {
             if (size > 0) {
                 info.requestedPermissions = new String[size];
                 info.requestedPermissionsFlags = new int[size];
+                if (android.permission.flags.Flags.ppdManifestEnabled()) {
+                    info.requestedPermissionsPurposes = new ArrayMap<>();
+                }
                 int index = 0;
                 for (ParsedUsesPermission usesPermission : usesPermissions) {
                     info.requestedPermissions[index] = usesPermission.getName();
@@ -215,9 +226,35 @@ public class PackageInfoUtils {
                         info.requestedPermissionsFlags[index] |=
                                 PackageInfo.REQUESTED_PERMISSION_NEVER_FOR_LOCATION;
                     }
+                    if ((usesPermission.getUsesPermissionFlags()
+                            & ParsedUsesPermission.FLAG_ONLY_FOR_LOCATION_BUTTON) != 0) {
+                        info.requestedPermissionsFlags[index] |=
+                                PackageInfo.REQUESTED_PERMISSION_ONLY_FOR_LOCATION_BUTTON;
+                    }
                     if (pkg.getImplicitPermissions().contains(info.requestedPermissions[index])) {
                         info.requestedPermissionsFlags[index] |=
                                 PackageInfo.REQUESTED_PERMISSION_IMPLICIT;
+                    }
+                    if (android.permission.flags.Flags.ppdManifestEnabled()) {
+                        Set<String> purposes = Set.of();
+                        Set<String> generalPurposes = Set.of();
+                        int purposeStringResource = usesPermission.getPurposeStringResource();
+                        if (!usesPermission.getPurposes().isEmpty()) {
+                            purposes = usesPermission.getPurposes();
+                        }
+                        if (!usesPermission.getGeneralPurposes().isEmpty()) {
+                            generalPurposes = usesPermission.getGeneralPurposes();
+                        }
+                        // only add entry if any purpose info exists for this permission
+                        if (!generalPurposes.isEmpty() || !purposes.isEmpty()
+                                || purposeStringResource != 0) {
+                            UsesPermissionPurposeInfo ppi =
+                                    new UsesPermissionPurposeInfo(usesPermission.getName(),
+                                            purposes,
+                                            generalPurposes,
+                                            purposeStringResource);
+                            info.requestedPermissionsPurposes.put(usesPermission.getName(), ppi);
+                        }
                     }
                     index++;
                 }
@@ -382,7 +419,7 @@ public class PackageInfoUtils {
     }
 
     private static void updateApplicationInfo(ApplicationInfo ai, long flags,
-            PackageUserState state) {
+            PackageUserState state, AndroidPackage pkg, int userId) {
         if ((flags & PackageManager.GET_META_DATA) == 0) {
             ai.metaData = null;
         }
@@ -432,6 +469,15 @@ public class PackageInfoUtils {
             // The data dir has been deleted
             ai.dataDir = null;
         }
+        if ((flags & PackageManager.GET_APP_LOCK_INFO) != 0) {
+            if (pkg != null) {
+                ai.isAppLockSupported = AppLockPackageHelper.isAppLockSupported(
+                        pkg.getPackageName(),
+                        userId,
+                        pkg.getActivities());
+            }
+            ai.isAppLockEnabled = state.isAppLockEnabled();
+        }
     }
 
     @Nullable
@@ -446,7 +492,7 @@ public class PackageInfoUtils {
         ai.initForUser(userId);
         ai.icon = (ParsingPackageUtils.sUseRoundIcon && ai.roundIconRes != 0) ? ai.roundIconRes
                 : ai.iconRes;
-        updateApplicationInfo(ai, flags, state);
+        updateApplicationInfo(ai, flags, state, /* pkg= */ null, userId);
         return ai;
     }
 
@@ -471,9 +517,9 @@ public class PackageInfoUtils {
         // Make shallow copy so we can store the metadata/libraries safely
         ApplicationInfo info = AndroidPackageUtils.generateAppInfoWithoutState(pkg);
 
-        updateApplicationInfo(info, flags, state);
+        updateApplicationInfo(info, flags, state, pkg, userId);
 
-        initForUser(info, pkg, userId, state);
+        initForUser(info, pkg, pkgSetting, userId, state);
 
         // TODO(b/135203078): Remove PackageParser1/toAppInfoWithoutState and clean all this up
         PackageStateUnserialized pkgState = pkgSetting.getTransientState();
@@ -785,8 +831,9 @@ public class PackageInfoUtils {
         pi.descriptionRes = p.getDescriptionRes();
         pi.flags = p.getFlags();
         pi.knownCerts = p.getKnownCerts();
-        pi.requiresPurpose = p.isPurposeRequired();
         pi.requiresPurposeTargetSdkVersion = p.getRequiresPurposeTargetSdkVersion();
+        pi.requiresPurposeStringTargetSdkVersion = p.getRequiresPurposeStringTargetSdkVersion();
+        pi.requiresGeneralPurposeTargetSdkVersion = p.getRequiresGeneralPurposeTargetSdkVersion();
         for (ParsedValidPurpose validPurpose : p.getValidPurposes()) {
             if (validPurpose != null) {
                 pi.validPurposes =
@@ -794,6 +841,15 @@ public class PackageInfoUtils {
                                 new ValidPurposeInfo(
                                         validPurpose.getName(),
                                         validPurpose.getMaxTargetSdkVersion()));
+            }
+        }
+        for (ParsedValidGeneralPurpose validGeneralPurpose : p.getValidGeneralPurposes()) {
+            if (validGeneralPurpose != null) {
+                pi.validGeneralPurposes =
+                        CollectionUtils.add(pi.validGeneralPurposes, validGeneralPurpose.getName(),
+                                new ValidGeneralPurposeInfo(
+                                        validGeneralPurpose.getName(),
+                                        validGeneralPurpose.getMaxTargetSdkVersion()));
             }
         }
 
@@ -849,7 +905,8 @@ public class PackageInfoUtils {
             retProcs.put(proc.getName(),
                     new ProcessInfo(proc.getName(), new ArraySet<>(proc.getDeniedPermissions()),
                             proc.getGwpAsanMode(), proc.getMemtagMode(),
-                            proc.getNativeHeapZeroInitialized(), proc.isUseEmbeddedDex()));
+                            proc.getNativeHeapZeroInitialized(), proc.isUseEmbeddedDex(),
+                            proc.isSingleUser()));
         }
         return retProcs;
     }
@@ -868,10 +925,11 @@ public class PackageInfoUtils {
             return false;
         }
 
-        // If available for the target user, or trying to match uninstalled packages and it's
-        // a system app.
+        // If available for the target user, or if returnOnlySystemAppsInstalledInUser
+        // flag is disabled trying to match uninstalled packages and it's a system app.
         return PackageUserStateUtils.isAvailable(state, flags)
-                || (pkgSetting.isSystem() && matchUninstalledOrHidden(flags));
+                || (!Flags.returnOnlySystemAppsInstalledInUser()
+                && pkgSetting.isSystem() && matchUninstalledOrHidden(flags));
     }
 
     private static boolean checkUseInstalledOrHidden(long flags,
@@ -1074,10 +1132,21 @@ public class PackageInfoUtils {
     }
 
     private static void initForUser(ApplicationInfo output, AndroidPackage input,
-            @UserIdInt int userId, PackageUserStateInternal state) {
+            PackageStateInternal pkgSetting, @UserIdInt int userId,
+            PackageUserStateInternal state) {
         PackageImpl pkg = ((PackageImpl) input);
         String packageName = input.getPackageName();
         output.uid = UserHandle.getUid(userId, UserHandle.getAppId(input.getUid()));
+        int pccId = pkgSetting.getPccId();
+        if (Process.isPrivateComputeCoreUid(pccId)) {
+            output.pccUid = UserHandle.getUid(userId, pccId);
+        } else {
+            // The only other expected value is INVALID_UID
+            if (pccId != Process.INVALID_UID) {
+                Slog.wtf(TAG, "Package " + packageName + " has a non-PCC uid assigned: " + pccId);
+            }
+            output.pccUid = Process.INVALID_UID;
+        }
 
         if ("android".equals(packageName)) {
             output.dataDir = SYSTEM_DATA_PATH;
@@ -1193,6 +1262,29 @@ public class PackageInfoUtils {
             return Environment.getDataUserCePackageDirectory(ps.getVolumeUuid(), userId,
                     ps.getPackageName());
         }
+    }
+
+    /**
+     * Converts a {@link ParsedAllowComponentAccessPolicy} into a shared
+     * {@link AllowComponentAccessPolicyInfo} object. The shared object is an immutable,
+     * optimized representation of the policy that is suitable for use by the system server.
+     *
+     * @param parsedPolicy The parsed policy object from the manifest.
+     * @return The shared, immutable policy object, or null if the parsed policy is null.
+     */
+    @Hide
+    @Nullable
+    public static AllowComponentAccessPolicyInfo generateAllowComponentAccessPolicyInfo(
+            @Nullable ParsedAllowComponentAccessPolicy parsedPolicy) {
+        if (parsedPolicy == null) {
+            return null;
+        }
+
+        final List<SignedPackage> allowlistedSignedPackages =
+                parsedPolicy.getParsedAllowlistedSignedPackages();
+
+        return new AllowComponentAccessPolicyInfo(allowlistedSignedPackages);
+
     }
 
     /**

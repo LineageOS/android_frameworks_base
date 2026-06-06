@@ -17,6 +17,7 @@
 package android.security.attestationverification;
 
 import android.annotation.CheckResult;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.Service;
 import android.os.Bundle;
@@ -58,9 +59,8 @@ import android.security.attestationverification.AttestationVerificationManager.V
  *              android:value="com.example.profile.PROFILE_FOO" />
  * </pre>
  * }
- *
- * @hide
  */
+@Hide
 public abstract class AttestationVerificationService extends Service {
 
     /**

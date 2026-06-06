@@ -20,9 +20,8 @@ import androidx.annotation.VisibleForTesting
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dump.DumpManager
-import com.android.systemui.statusbar.notification.collection.NotificationEntry
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printCollection
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
 import java.io.PrintWriter
 import javax.inject.Inject
 

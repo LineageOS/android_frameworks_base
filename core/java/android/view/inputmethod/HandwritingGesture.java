@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -91,63 +92,54 @@ public abstract class HandwritingGesture {
 
     /**
      * Undefined gesture type.
-     * @hide
      */
     @TestApi
     public static final int GESTURE_TYPE_NONE = 0x0000;
 
     /**
      * Gesture of type {@link SelectGesture} to select an area of text.
-     * @hide
      */
     @TestApi
     public static final int GESTURE_TYPE_SELECT = 0x0001;
 
     /**
      * Gesture of type {@link InsertGesture} to insert text at a designated point.
-     * @hide
      */
     @TestApi
     public static final int GESTURE_TYPE_INSERT = 1 << 1;
 
     /**
      * Gesture of type {@link DeleteGesture} to delete an area of text.
-     * @hide
      */
     @TestApi
     public static final int GESTURE_TYPE_DELETE = 1 << 2;
 
     /**
      * Gesture of type {@link RemoveSpaceGesture} to remove whitespace from text.
-     * @hide
      */
     @TestApi
     public static final int GESTURE_TYPE_REMOVE_SPACE = 1 << 3;
 
     /**
      * Gesture of type {@link JoinOrSplitGesture} to join or split text.
-     * @hide
      */
     @TestApi
     public static final int GESTURE_TYPE_JOIN_OR_SPLIT = 1 << 4;
 
     /**
      * Gesture of type {@link SelectRangeGesture} to select range of text.
-     * @hide
      */
     @TestApi
     public static final int GESTURE_TYPE_SELECT_RANGE = 1 << 5;
 
     /**
      * Gesture of type {@link DeleteRangeGesture} to delete range of text.
-     * @hide
      */
     @TestApi
     public static final int GESTURE_TYPE_DELETE_RANGE = 1 << 6;
 
     /**
      * Gesture of type {@link InsertModeGesture} to begin an insert mode at a designated point.
-     * @hide
      */
     @TestApi
     public static final int GESTURE_TYPE_INSERT_MODE = 1 << 7;
@@ -174,8 +166,8 @@ public abstract class HandwritingGesture {
      * {@link #GESTURE_TYPE_INSERT}, or {@link #GESTURE_TYPE_DELETE}.
      * {@link GestureTypeFlags} can be used by editors to declare what gestures are supported
      *  and report them in {@link EditorInfo#setSupportedHandwritingGestures(List)}.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = {"GESTURE_TYPE_"}, value = {
             GESTURE_TYPE_SELECT,
             GESTURE_TYPE_SELECT_RANGE,
@@ -194,7 +186,6 @@ public abstract class HandwritingGesture {
      * Returns the gesture type {@link GestureType}.
      * {@link GestureType} can be used by editors to declare what gestures are supported and report
      * them in {@link EditorInfo#setSupportedHandwritingGestures(List)}.
-     * @hide
      */
     @TestApi
     public final @GestureType int getGestureType() {
@@ -220,7 +211,6 @@ public abstract class HandwritingGesture {
      *
      * @return byte array data.
      * @see #fromByteArray(byte[])
-     * @hide
      */
     @TestApi
     @NonNull
@@ -249,7 +239,6 @@ public abstract class HandwritingGesture {
      *
      * @param buffer byte array obtained from {@link #toByteArray()}
      * @return A new instance of {@link HandwritingGesture} subclass.
-     * @hide
      */
     @TestApi
     @NonNull

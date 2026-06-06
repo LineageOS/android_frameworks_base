@@ -16,6 +16,7 @@
 
 package android.test.mock;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.AttributionSource;
@@ -43,9 +44,8 @@ import java.util.ArrayList;
  * Mock implementation of IContentProvider.  All methods are non-functional and throw
  * {@link java.lang.UnsupportedOperationException}.  Tests can extend this class to
  * implement behavior needed for tests.
- *
- * @hide - @hide because this exposes bulkQuery() and call(), which must also be hidden.
  */
+@Hide
 public class MockIContentProvider implements IContentProvider {
     @Override
     public int bulkInsert(@NonNull AttributionSource attributionSource, Uri url,
@@ -201,7 +201,7 @@ public class MockIContentProvider implements IContentProvider {
         throw new UnsupportedOperationException("unimplemented mock method");
     }
 
-    /** {@hide} */
+    @Hide
     @Override
     public int checkUriPermission(@NonNull AttributionSource attributionSource, Uri uri, int uid,
             int modeFlags) {

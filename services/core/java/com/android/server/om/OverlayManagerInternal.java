@@ -16,8 +16,10 @@
 
 package com.android.server.om;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.om.IOverlayManager;
+import android.content.om.OverlayConstraint;
 import android.content.om.OverlayIdentifier;
 import android.content.om.OverlayInfo;
 import android.content.om.OverlayManagerTransaction;
@@ -25,6 +27,9 @@ import android.os.UserHandle;
 
 import java.util.List;
 
+/**
+ * Overlay manager local service interface. Only for use within system server.
+ */
 public interface OverlayManagerInternal {
 
     /**
@@ -51,8 +56,8 @@ public interface OverlayManagerInternal {
      * @param userHandle  The user to get the OverlayInfos for.
      * @return An OverlayInfo object; if no overlays exist with the
      * requested package name, null is returned.
-     * @hide
      */
+    @Hide
     OverlayInfo getOverlayInfo(@NonNull String packageName, @NonNull UserHandle userHandle);
 
     /**
@@ -61,9 +66,21 @@ public interface OverlayManagerInternal {
      * @param overlay    the identifier representing the overlay
      * @param userHandle the user of which to get overlay state info
      * @return the overlay info or null if the overlay cannot be found
-     * @hide
      */
+    @Hide
     OverlayInfo getOverlayInfo(@NonNull OverlayIdentifier overlay, @NonNull UserHandle userHandle);
+
+    /**
+     * Returns the list of {@link OverlayConstraint} for the overlay represented by the given
+     * baseCodePath for the specified user.
+     *
+     * @param overlayBaseCodePath the baseCodePath of the overlay
+     * @param userId the user id for which to get overlay constraints
+     * @return the list of constraints for the overlay, or empty list if no overlay is found
+     */
+    @Hide
+    @NonNull
+    List<OverlayConstraint> getOverlayConstraints(@NonNull String overlayBaseCodePath, int userId);
 
     /**
      * Commit the overlay manager transaction.

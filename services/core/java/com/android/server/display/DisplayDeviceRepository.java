@@ -25,10 +25,11 @@ import android.view.Surface;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.server.display.DisplayManagerService.SyncRoot;
+import com.android.server.display.persistence.PersistentDataStoreDelegate;
 import com.android.server.display.utils.DebugUtils;
 
-import java.util.Arrays;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -64,14 +65,15 @@ class DisplayDeviceRepository implements DisplayAdapter.Listener {
     /** Global lock object from {@link DisplayManagerService}. */
     private final SyncRoot mSyncRoot;
 
-    private final PersistentDataStore mPersistentDataStore;
+    private final PersistentDataStoreDelegate mPersistentDataStore;
 
     /**
-     * @param syncRoot The global lock for DisplayManager related objects.
+     * @param syncRoot            The global lock for DisplayManager related objects.
      * @param persistentDataStore Settings data store from {@link DisplayManagerService}.
+     *
      */
     DisplayDeviceRepository(@NonNull SyncRoot syncRoot,
-            @NonNull PersistentDataStore persistentDataStore) {
+            @NonNull PersistentDataStoreDelegate persistentDataStore) {
         mSyncRoot = syncRoot;
         mPersistentDataStore = persistentDataStore;
     }
@@ -132,8 +134,9 @@ class DisplayDeviceRepository implements DisplayAdapter.Listener {
         for (int i = mDisplayDevices.size() - 1; i >= 0; i--) {
             final DisplayDevice device = mDisplayDevices.get(i);
             final DisplayDeviceInfo info = device.getDisplayDeviceInfoLocked();
+
             if (address.equals(info.address)
-                    || DisplayAddress.Physical.isPortMatch(address, info.address)) {
+                    || DisplayAddress.matchDisplays(address, info.address)) {
                 return device;
             }
         }

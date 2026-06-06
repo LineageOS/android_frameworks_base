@@ -17,6 +17,7 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.filterfw.core.Frame;
 import android.filterfw.core.FrameFormat;
 import android.filterfw.core.FrameManager;
@@ -33,9 +34,8 @@ import java.nio.ByteBuffer;
 /**
  * A frame that serializes any assigned values. Such a frame is used when passing data objects
  * between threads.
- *
- * @hide
  */
+@Hide
 public class SerializedFrame extends Frame {
 
     /**

@@ -15,6 +15,7 @@
  */
 package android.view.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.app.ActivityThread;
@@ -46,7 +47,7 @@ public final class DataRemovalRequest implements Parcelable {
      */
     public static final int FLAG_IS_PREFIX = 0x1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FLAG" }, flag = true, value = {
             FLAG_IS_PREFIX
     })

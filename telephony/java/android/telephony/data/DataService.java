@@ -18,6 +18,7 @@ package android.telephony.data;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -67,7 +68,6 @@ import java.util.function.Consumer;
  *         <action android:name="android.telephony.data.DataService" />
  *     </intent-filter>
  * </service>
- * @hide
  */
 @SystemApi
 public abstract class DataService extends Service {
@@ -76,7 +76,7 @@ public abstract class DataService extends Service {
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
     public static final String SERVICE_INTERFACE = "android.telephony.data.DataService";
 
-    /** {@hide} */
+    @Hide
     @IntDef(prefix = "REQUEST_REASON_", value = {
             REQUEST_REASON_UNKNOWN,
             REQUEST_REASON_NORMAL,
@@ -85,7 +85,7 @@ public abstract class DataService extends Service {
     @Retention(RetentionPolicy.SOURCE)
     public @interface SetupDataReason {}
 
-    /** {@hide} */
+    @Hide
     @IntDef(prefix = "REQUEST_REASON_", value = {
             REQUEST_REASON_UNKNOWN,
             REQUEST_REASON_NORMAL,
@@ -127,6 +127,7 @@ public abstract class DataService extends Service {
     private static final int DATA_SERVICE_REQUEST_SET_USER_DATA_ENABLED                = 18;
     private static final int DATA_SERVICE_REQUEST_SET_USER_DATA_ROAMING_ENABLED        = 19;
     private static final int DATA_SERVICE_REQUEST_NOTIFY_IMS_DATA_NETWORK              = 20;
+    private static final int DATA_SERVICE_INDICATION_DATA_CALL_LIST_UPDATED            = 21;
 
 
     private final HandlerThread mHandlerThread;
@@ -137,7 +138,7 @@ public abstract class DataService extends Service {
 
     private final SparseArray<DataServiceProvider> mServiceMap = new SparseArray<>();
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public final IDataServiceWrapper mBinder = new IDataServiceWrapper();
 
@@ -320,9 +321,8 @@ public abstract class DataService extends Service {
          *
          * @param cid The identifier of the data call which is provided in {@link DataCallResponse}
          * @param callback The result callback for this request.
-         *
-         * @hide
          */
+        @Hide
         public void startHandover(int cid, @NonNull DataServiceCallback callback) {
             Objects.requireNonNull(callback, "callback cannot be null");
             // The default implementation is to return unsupported.
@@ -351,9 +351,8 @@ public abstract class DataService extends Service {
          *
          * @param cid The identifier of the data call which is provided in {@link DataCallResponse}
          * @param callback The result callback for this request.
-         *
-         * @hide
          */
+        @Hide
         public void cancelHandover(int cid, @NonNull DataServiceCallback callback) {
             Objects.requireNonNull(callback, "callback cannot be null");
             // The default implementation is to return unsupported.
@@ -491,6 +490,24 @@ public abstract class DataService extends Service {
                 for (IDataServiceCallback callback : mDataCallListChangedCallbacks) {
                     mHandler.obtainMessage(DATA_SERVICE_INDICATION_DATA_CALL_LIST_CHANGED,
                             mSlotIndex, 0, new DataCallListChangedIndication(dataCallList,
+                                    callback)).sendToTarget();
+                }
+            }
+        }
+
+        /**
+         * Notify the system that current data call list changed. the framework should not treat
+         * removal from the list as a disconnect, but wait for LinkStatus.INACTIVE.
+         *
+         * @param dataCallList List of the current active data call.
+         */
+        @Hide
+        public final void notifyDataCallListUpdated(List<DataCallResponse> dataCallList) {
+            synchronized (mDataCallListChangedCallbacks) {
+                for (IDataServiceCallback callback : mDataCallListChangedCallbacks) {
+                    mHandler.obtainMessage(
+                            DATA_SERVICE_INDICATION_DATA_CALL_LIST_UPDATED,
+                            mSlotIndex, 0, new DataCallListUpdatedIndication(dataCallList,
                                     callback)).sendToTarget();
                 }
             }
@@ -642,6 +659,16 @@ public abstract class DataService extends Service {
         public final IDataServiceCallback callback;
         DataCallListChangedIndication(List<DataCallResponse> dataCallList,
                                       IDataServiceCallback callback) {
+            this.dataCallList = dataCallList;
+            this.callback = callback;
+        }
+    }
+
+    private static final class DataCallListUpdatedIndication {
+        public final List<DataCallResponse> dataCallList;
+        public final IDataServiceCallback callback;
+        DataCallListUpdatedIndication(List<DataCallResponse> dataCallList,
+                IDataServiceCallback callback) {
             this.dataCallList = dataCallList;
             this.callback = callback;
         }
@@ -823,6 +850,18 @@ public abstract class DataService extends Service {
                         loge("Failed to call onDataCallListChanged. " + e);
                     }
                     break;
+                case DATA_SERVICE_INDICATION_DATA_CALL_LIST_UPDATED:
+                    if (serviceProvider == null) break;
+                    DataCallListUpdatedIndication dataCallListUpdatedIndication =
+                            (DataCallListUpdatedIndication) message.obj;
+                    try {
+                        dataCallListUpdatedIndication.callback.onDataCallListUpdated(
+                                dataCallListUpdatedIndication.dataCallList
+                        );
+                    } catch (RemoteException e) {
+                        loge("Failed to call onDataCallListUpdated. " + e);
+                    }
+                    break;
                 case DATA_SERVICE_REQUEST_START_HANDOVER:
                     if (serviceProvider == null) break;
                     BeginCancelHandoverRequest bReq = (BeginCancelHandoverRequest) message.obj;
@@ -932,7 +971,7 @@ public abstract class DataService extends Service {
      * will call this method after binding the data service for each active SIM slot id.
      *
      * This methead is guaranteed to be invoked in {@link DataService}'s internal handler thread
-     * whose looper can be retrieved with {@link Looper.myLooper()} when override this method.
+     * whose looper can be retrieved with {@link Looper#myLooper()} when override this method.
      *
      * @param slotIndex SIM slot id the data service associated with.
      * @return Data service object. Null if failed to create the provider (e.g. invalid slot index)

@@ -32,8 +32,6 @@ import java.time.Duration;
  *
  * <p>The callback is tied to the VirtualDevice's lifetime as the virtual sensors are created when
  * the device is created and destroyed when the device is destroyed.
- *
- * @hide
  */
 @SystemApi
 public interface VirtualSensorCallback {

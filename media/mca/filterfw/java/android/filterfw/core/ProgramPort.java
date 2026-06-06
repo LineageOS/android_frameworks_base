@@ -17,11 +17,11 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
+
 import java.lang.reflect.Field;
 
-/**
- * @hide
- */
+@Hide
 public class ProgramPort extends FieldPort {
 
     protected String mVarName;

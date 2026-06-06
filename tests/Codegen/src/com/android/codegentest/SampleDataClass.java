@@ -16,6 +16,7 @@
 package com.android.codegentest;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -132,14 +133,15 @@ public final class SampleDataClass implements Parcelable {
      * @see #mNum2 ..and so should blocks at the bottom, e.g. {@code @see} blocks.
      */
     private int mNum2;
+
     /**
      * {@code @hide} javadoc annotation is also propagated, which can be used to adjust the
      * desired public API surface.
      *
      * @see #getNum4() is hidden
      * @see Builder#setNum4(int) also hidden
-     * @hide
      */
+    @Hide
     private int mNum4;
 
     /**
@@ -236,10 +238,11 @@ public final class SampleDataClass implements Parcelable {
      * Transient fields are completely ignored and can be used for caching.
      */
     private transient LinkAddress[] mLinkAddresses6;
+
     /**
      * For hidden lists, getters, setters and adders will be hidden.
-     * @hide
      */
+    @Hide
     private @NonNull List<LinkAddress> mLinkAddresses7 = new ArrayList<>();
 
     /**
@@ -664,8 +667,8 @@ public final class SampleDataClass implements Parcelable {
      *
      * @see #getNum4() is hidden
      * @see Builder#setNum4(int) also hidden
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public int getNum4() {
         return mNum4;
@@ -788,9 +791,8 @@ public final class SampleDataClass implements Parcelable {
 
     /**
      * For hidden lists, getters, setters and adders will be hidden.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @NonNull List<LinkAddress> getLinkAddresses7() {
         return mLinkAddresses7;
@@ -904,8 +906,8 @@ public final class SampleDataClass implements Parcelable {
      *
      * @see #getNum4() is hidden
      * @see Builder#setNum4(int) also hidden
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setNum4( int value) {
         mNum4 = value;
@@ -1086,9 +1088,8 @@ public final class SampleDataClass implements Parcelable {
 
     /**
      * For hidden lists, getters, setters and adders will be hidden.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @NonNull SampleDataClass setLinkAddresses7(@NonNull List<LinkAddress> value) {
         mLinkAddresses7 = value;
@@ -1405,7 +1406,7 @@ public final class SampleDataClass implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ SampleDataClass(@NonNull Parcel in) {
@@ -1658,8 +1659,8 @@ public final class SampleDataClass implements Parcelable {
          *
          * @see #getNum4() is hidden
          * @see Builder#setNum4(int) also hidden
-         * @hide
          */
+        @Hide
         @DataClass.Generated.Member
         public @NonNull Builder setNum4(int value) {
             checkNotUsed();
@@ -1865,9 +1866,8 @@ public final class SampleDataClass implements Parcelable {
 
         /**
          * For hidden lists, getters, setters and adders will be hidden.
-         *
-         * @hide
          */
+        @Hide
         @DataClass.Generated.Member
         public @NonNull Builder setLinkAddresses7(@NonNull List<LinkAddress> value) {
             checkNotUsed();

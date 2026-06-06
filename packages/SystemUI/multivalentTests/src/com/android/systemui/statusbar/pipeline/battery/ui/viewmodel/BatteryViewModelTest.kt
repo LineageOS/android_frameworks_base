@@ -16,58 +16,71 @@
 
 package com.android.systemui.statusbar.pipeline.battery.ui.viewmodel
 
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.core.StatusBarConnectedDisplays
 import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class) // Required for bodyMediumEmphasized style
 class BatteryViewModelTest : SysuiTestCase() {
 
+    @get:Rule val rule = createComposeRule()
+
     @Test
-    @DisableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun getStatusBarBatteryHeight_flagDisabled_scaleIsOne_returnsDefaultHeight() {
+    fun getStatusBarBatteryTextStyle_scaleIsOne_returnsDefaultFontSize() {
         overrideResource(R.dimen.status_bar_icon_scale_factor, 1.0f)
 
-        val height = BatteryViewModel.getStatusBarBatteryHeight(context)
-
-        assertThat(height.value).isEqualTo(13f)
+        var actualTextStyle: TextStyle? = null
+        rule.setContent {
+            CompositionLocalProvider(
+                LocalContext provides context,
+                LocalDensity provides Density(density = 1f, fontScale = 1f),
+            ) {
+                MaterialTheme(
+                    typography =
+                        Typography().copy(bodyMediumEmphasized = TextStyle(fontSize = 14.sp))
+                ) {
+                    actualTextStyle = BatteryViewModel.getStatusBarBatteryTextStyle()
+                }
+            }
+        }
+        assertThat(actualTextStyle!!.fontSize.value).isEqualTo(14f)
     }
 
     @Test
-    @DisableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun getStatusBarBatteryHeight_flagDisabled_scaleIsTwo_returnsDefaultHeight() {
+    fun getStatusBarBatteryTextStyle_scaleIsTwo_returnsScaledFontSize() {
         overrideResource(R.dimen.status_bar_icon_scale_factor, 2.0f)
 
-        val height = BatteryViewModel.getStatusBarBatteryHeight(context)
-
-        assertThat(height.value).isEqualTo(13f)
-    }
-
-    @Test
-    @EnableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun getStatusBarBatteryHeight_flagEnabled_scaleIsOne_returnsDefaultHeight() {
-        overrideResource(R.dimen.status_bar_icon_scale_factor, 1.0f)
-
-        val height = BatteryViewModel.getStatusBarBatteryHeight(context)
-
-        assertThat(height.value).isEqualTo(13f)
-    }
-
-    @Test
-    @EnableFlags(StatusBarConnectedDisplays.FLAG_NAME)
-    fun getStatusBarBatteryHeight_flagEnabled_scaleIsTwo_returnsScaledHeight() {
-        overrideResource(R.dimen.status_bar_icon_scale_factor, 2.0f)
-
-        val height = BatteryViewModel.getStatusBarBatteryHeight(context)
-
-        assertThat(height.value).isEqualTo(26f)
+        var actualTextStyle: TextStyle? = null
+        rule.setContent {
+            CompositionLocalProvider(
+                LocalContext provides context,
+                LocalDensity provides Density(density = 1f, fontScale = 1f),
+            ) {
+                MaterialTheme(
+                    typography =
+                        Typography().copy(bodyMediumEmphasized = TextStyle(fontSize = 14.sp))
+                ) {
+                    actualTextStyle = BatteryViewModel.getStatusBarBatteryTextStyle()
+                }
+            }
+        }
+        assertThat(actualTextStyle!!.fontSize.value).isEqualTo(28f)
     }
 }

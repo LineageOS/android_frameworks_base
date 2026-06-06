@@ -17,6 +17,7 @@ package android.service.autofill;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -48,8 +49,6 @@ import java.util.Map;
  * at least one default algorithm (which is used when the algorithm is not specified or is invalid),
  * but it could provide more (in which case the algorithm name should be specified by the caller
  * when calculating the scores).
- *
- * {@hide}
  */
 @SystemApi
 public abstract class AutofillFieldClassificationService extends Service {
@@ -98,7 +97,7 @@ public abstract class AutofillFieldClassificationService extends Service {
      */
     public static final String REQUIRED_ALGORITHM_CREDIT_CARD = "CREDIT_CARD";
 
-    /** {@hide} **/
+    @Hide
     public static final String EXTRA_SCORES = "scores";
 
     private AutofillFieldClassificationServiceWrapper mWrapper;
@@ -117,7 +116,6 @@ public abstract class AutofillFieldClassificationService extends Service {
 
     private final Handler mHandler = new Handler(Looper.getMainLooper(), null, true);
 
-    /** @hide */
     @SystemApi
     public AutofillFieldClassificationService() {
     }
@@ -190,8 +188,6 @@ public abstract class AutofillFieldClassificationService extends Service {
      * @param actualValues values entered by the user.
      * @param userDataValues values predicted from the user data.
      * @return the calculated scores of {@code actualValues} x {@code userDataValues}.
-     *
-     * {@hide}
      *
      * @deprecated Use {@link AutofillFieldClassificationService#onCalculateScores} instead.
      */
@@ -271,8 +267,6 @@ public abstract class AutofillFieldClassificationService extends Service {
      * @param defaultAlgorithm default field classification algorithm
      * @param algorithms array of field classification algorithms
      * @return the calculated scores of {@code actualValues} x {@code userDataValues}.
-     *
-     * {@hide}
      */
     @Nullable
     @SystemApi
@@ -302,9 +296,8 @@ public abstract class AutofillFieldClassificationService extends Service {
 
     /**
      * Helper class used to encapsulate a float[][] in a Parcelable.
-     *
-     * {@hide}
      */
+    @Hide
     public static final class Scores implements Parcelable {
         @NonNull
         public final float[][] scores;

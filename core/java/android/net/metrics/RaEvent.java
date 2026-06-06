@@ -16,6 +16,7 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -24,7 +25,6 @@ import android.os.Parcelable;
 
 /**
  * An event logged when the APF packet socket receives an RA packet.
- * {@hide}
  * @deprecated The event may not be sent in Android S and above. The events
  * are logged by a single caller in the system using signature permissions
  * and that caller is migrating to statsd.
@@ -37,20 +37,26 @@ public final class RaEvent implements IpConnectivityLog.Event {
 
     // Lifetime in seconds of options found in a single RA packet.
     // When an option is not set, the value of the associated field is -1;
-    /** @hide */
+
+    @Hide
     public final long routerLifetime;
-    /** @hide */
+
+    @Hide
     public final long prefixValidLifetime;
-    /** @hide */
+
+    @Hide
     public final long prefixPreferredLifetime;
-    /** @hide */
+
+    @Hide
     public final long routeInfoLifetime;
-    /** @hide */
+
+    @Hide
     public final long rdnssLifetime;
-    /** @hide */
+
+    @Hide
     public final long dnsslLifetime;
 
-    /** @hide */
+    @Hide
     public RaEvent(long routerLifetime, long prefixValidLifetime, long prefixPreferredLifetime,
             long routeInfoLifetime, long rdnssLifetime, long dnsslLifetime) {
         this.routerLifetime = routerLifetime;
@@ -61,7 +67,7 @@ public final class RaEvent implements IpConnectivityLog.Event {
         this.dnsslLifetime = dnsslLifetime;
     }
 
-    /** @hide */
+    @Hide
     private RaEvent(Parcel in) {
         routerLifetime          = in.readLong();
         prefixValidLifetime     = in.readLong();
@@ -71,7 +77,7 @@ public final class RaEvent implements IpConnectivityLog.Event {
         dnsslLifetime           = in.readLong();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeLong(routerLifetime);
@@ -82,7 +88,7 @@ public final class RaEvent implements IpConnectivityLog.Event {
         out.writeLong(dnsslLifetime);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
@@ -113,7 +119,7 @@ public final class RaEvent implements IpConnectivityLog.Event {
                 && dnsslLifetime == other.dnsslLifetime;
     }
 
-    /** @hide */
+    @Hide
     public static final @android.annotation.NonNull Parcelable.Creator<RaEvent> CREATOR = new Parcelable.Creator<RaEvent>() {
         public RaEvent createFromParcel(Parcel in) {
             return new RaEvent(in);

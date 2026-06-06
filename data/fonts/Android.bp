@@ -55,7 +55,7 @@ soong_config_bool_variable {
 
 prebuilt_etc {
     name: "fonts.xml",
-    src: "fonts.xml",
+    src: ":generate_fonts_xml_output",
 }
 
 prebuilt_etc {
@@ -77,13 +77,8 @@ filegroup {
     ],
 }
 
-genrule {
-    name: "generate_font_fallback",
-    tools: [":generate_fonts_xml"],
-    tool_files: [
-        "alias.json",
-        "fallback_order.json",
-    ],
+filegroup {
+    name: "font_config_inputs",
     srcs: [
         ":CarroisGothicSC",
         ":ComingSoon",
@@ -93,6 +88,7 @@ genrule {
         ":RobotoFlex",
         ":SourceSansPro",
         ":noto-fonts",
+        ":google-fonts",
     ] + select(release_flag("RELEASE_USE_ROBOTO_MONO_FONT"), {
         true: [
             ":RobotoMono",
@@ -101,6 +97,20 @@ genrule {
             ":DroidSansMono",
         ],
     }),
+}
+
+genrule {
+    name: "generate_font_fallback",
+    tools: [":generate_fonts_xml"],
+    tool_files: [
+        "alias.json",
+        // Supplemental alias rules intended explicitly for desktop build configurations.
+        // These provide metric-compatible name mappings for standard proprietary web fonts
+        // to ensure rigorous font fallback parity and layout consistency across desktop web browsers.
+        "alias_desktop.json",
+        "fallback_order.json",
+    ],
+    srcs: [":font_config_inputs"],
     exclude_srcs: [
         "alias.json",
         "fallback_order.json",
@@ -108,7 +118,43 @@ genrule {
     out: ["font_fallback.xml"],
     cmd: "$(location :generate_fonts_xml) " +
         "--alias=$(location alias.json) " +
+        select((
+            release_flag("RELEASE_ENABLE_SUPPLEMENTAL_FONT_FOR_DESKTOP"),
+            soong_config_variable("product_characteristics", "has_desktop"),
+        ), {
+            (true, true): "--alias=$(location alias_desktop.json) ",
+            (default, default): "",
+        }) +
         "--fallback=$(location fallback_order.json) " +
         "$(in) " +
+        "-o $(out)",
+}
+
+genrule {
+    name: "generate_fonts_xml_output",
+    tools: [":generate_fonts_xml"],
+    tool_files: [
+        "alias.json",
+        "alias_desktop.json",
+        "fallback_order.json",
+    ],
+    srcs: [":font_config_inputs"],
+    exclude_srcs: [
+        "alias.json",
+        "fallback_order.json",
+    ],
+    out: ["fonts.xml"],
+    cmd: "$(location :generate_fonts_xml) " +
+        "--alias=$(location alias.json) " +
+        select((
+            release_flag("RELEASE_ENABLE_SUPPLEMENTAL_FONT_FOR_DESKTOP"),
+            soong_config_variable("product_characteristics", "has_desktop"),
+        ), {
+            (true, true): "--alias=$(location alias_desktop.json) ",
+            (default, default): "",
+        }) +
+        "--fallback=$(location fallback_order.json) " +
+        "$(in) " +
+        "--output-legacy-xml " +
         "-o $(out)",
 }

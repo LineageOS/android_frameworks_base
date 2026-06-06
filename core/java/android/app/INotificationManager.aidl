@@ -24,6 +24,7 @@ import android.app.NotificationChannel;
 import android.app.NotificationChannelGroup;
 import android.app.NotificationHistory;
 import android.app.NotificationManager;
+import android.app.NotificationRule;
 import android.app.ICallNotificationEventCallback;
 import android.content.AttributionSource;
 import android.content.ComponentName;
@@ -44,7 +45,7 @@ import android.app.AutomaticZenRule;
 import android.service.notification.ZenModeConfig;
 import android.service.notification.ZenDeviceEffects;
 
-/** {@hide} */
+/** @hide */
 interface INotificationManager
 {
     @UnsupportedAppUsage
@@ -79,7 +80,6 @@ interface INotificationManager
 
     @UnsupportedAppUsage
     boolean areNotificationsEnabledForPackage(String pkg, int uid);
-    boolean areNotificationsEnabled(String pkg);
     int getPackageImportance(String pkg);
     boolean isImportanceLocked(String pkg, int uid);
 
@@ -141,6 +141,9 @@ interface INotificationManager
     @EnforcePermission("ACCESS_NOTIFICATIONS")
     StatusBarNotification[] getActiveNotificationsWithAttribution(String callingPkg,
             String callingAttributionTag);
+    @EnforcePermission("ACCESS_NOTIFICATIONS")
+    StatusBarNotification[] getActiveNotificationsWithAttributionForUser(String callingPkg,
+            String callingAttributionTag, int userId);
     @UnsupportedAppUsage(maxTargetSdk = 30, trackingBug = 170729553)
     StatusBarNotification[] getHistoricalNotifications(String callingPkg, int count, boolean includeSnoozed);
     @EnforcePermission("ACCESS_NOTIFICATIONS")
@@ -162,9 +165,6 @@ interface INotificationManager
     void requestBindListener(in ComponentName component);
     void requestUnbindListener(in INotificationListener token);
     void requestUnbindListenerComponent(in ComponentName component);
-    void requestBindProvider(in ComponentName component);
-    void requestUnbindProvider(in IConditionProvider token);
-
 
     void setNotificationsShownFromListener(in INotificationListener token, in String[] keys);
     ParceledListSlice getActiveNotificationsFromListener(in INotificationListener token, in String[] keys, int trim);
@@ -173,12 +173,10 @@ interface INotificationManager
     void requestHintsFromListener(in INotificationListener token, int hints);
     int getHintsFromListener(in INotificationListener token);
     int getHintsFromListenerNoToken();
-    void requestInterruptionFilterFromListener(in INotificationListener token, int interruptionFilter);
-    int getInterruptionFilterFromListener(in INotificationListener token);
     void setOnNotificationPostedTrimFromListener(in INotificationListener token, int trim);
-    void setInterruptionFilter(String pkg, int interruptionFilter, boolean fromUser);
 
     NotificationChannel createConversationNotificationChannelForPackageFromPrivilegedListener(in INotificationListener token, String pkg, in UserHandle user, String parentChannelId, String conversationId);
+    void deleteConversationNotificationChannelFromPrivilegedListener(in INotificationListener token, String pkg, in UserHandle user, String channelId);
     void updateNotificationChannelFromPrivilegedListener(in INotificationListener token, String pkg, in UserHandle user, in NotificationChannel channel);
     ParceledListSlice getNotificationChannelsFromPrivilegedListener(in INotificationListener token, String pkg, in UserHandle user);
     ParceledListSlice getNotificationChannelGroupsFromPrivilegedListener(in INotificationListener token, String pkg, in UserHandle user);
@@ -190,9 +188,6 @@ interface INotificationManager
     void unsnoozeNotificationFromSystemListener(in INotificationListener token, String key);
 
     ComponentName getEffectsSuppressor();
-    boolean matchesCallFilter(in Bundle extras);
-    void cleanUpCallersAfter(long timeThreshold);
-    boolean isSystemConditionProviderEnabled(String path);
 
     boolean isNotificationListenerAccessGranted(in ComponentName listener);
     boolean isNotificationListenerAccessGrantedForUser(in ComponentName listener, int userId);
@@ -208,31 +203,6 @@ interface INotificationManager
     ComponentName getDefaultNotificationAssistant();
     void setNASMigrationDoneAndResetDefault(int userId, boolean loadFromConfig);
     boolean hasEnabledNotificationListener(String packageName, int userId);
-
-    @UnsupportedAppUsage
-    int getZenMode();
-    @UnsupportedAppUsage
-    ZenModeConfig getZenModeConfig();
-    NotificationManager.Policy getConsolidatedNotificationPolicy();
-    oneway void setZenMode(int mode, in Uri conditionId, String reason, boolean fromUser);
-    oneway void notifyConditions(String pkg, in IConditionProvider provider, in Condition[] conditions);
-    boolean isNotificationPolicyAccessGranted(String pkg);
-    NotificationManager.Policy getNotificationPolicy(String pkg);
-    void setNotificationPolicy(String pkg, in NotificationManager.Policy policy, boolean fromUser);
-    boolean isNotificationPolicyAccessGrantedForPackage(String pkg);
-    void setNotificationPolicyAccessGranted(String pkg, boolean granted);
-    void setNotificationPolicyAccessGrantedForUser(String pkg, int userId, boolean granted);
-    ZenPolicy getDefaultZenPolicy();
-    AutomaticZenRule getAutomaticZenRule(String id);
-    ParceledListSlice getAutomaticZenRules();
-    String addAutomaticZenRule(in AutomaticZenRule automaticZenRule, String pkg, boolean fromUser);
-    boolean updateAutomaticZenRule(String id, in AutomaticZenRule automaticZenRule, boolean fromUser);
-    boolean removeAutomaticZenRule(String id, boolean fromUser);
-    boolean removeAutomaticZenRules(String packageName, boolean fromUser);
-    int getRuleInstanceCount(in ComponentName owner);
-    int getAutomaticZenRuleState(String id);
-    void setAutomaticZenRuleState(String id, in Condition condition);
-    void setManualZenRuleDeviceEffects(in ZenDeviceEffects effects);
 
     byte[] getBackupPayload(int user);
     void applyRestore(in byte[] payload, int user);
@@ -270,7 +240,55 @@ interface INotificationManager
 
     int[] getAllowedClassificationTypes();
     void setAssistantClassificationTypeState(int type, boolean enabled);
+    void setAssistantClassificationTypeStateForUser(int userId, int type, boolean enabled);
     String[] getAdjustmentDeniedPackages(int userId, String key);
     boolean isAdjustmentSupportedForPackage(int userId, String key, String pkg);
     void setAdjustmentSupportedForPackage(int userId, String key, String pkg, boolean enabled);
+    oneway void requestSystemAdjustments(in List<Adjustment> adjustments);
+
+    NotificationRule addNotificationRule(int userId, in NotificationRule rule, int position);
+    NotificationRule updateNotificationRule(int userId, in NotificationRule rule);
+    boolean removeNotificationRule(int userId, int ruleId);
+    ParceledListSlice getNotificationRules(in INotificationListener token, int userId);
+    NotificationRule getNotificationRule(int userId, int ruleId);
+
+    @EnforcePermission("STATUS_BAR_SERVICE")
+    oneway void logHsuNotificationPostStatus(in StatusBarNotification sbn, int status);
+
+    // START TODO(b/501407192): remove when refactor_modes_code is cleaned up
+    void requestBindProvider(in ComponentName component);
+    void requestUnbindProvider(in IConditionProvider token);
+    void requestInterruptionFilterFromListener(in INotificationListener token, int interruptionFilter);
+    int getInterruptionFilterFromListener(in INotificationListener token);
+    void setInterruptionFilter(String pkg, int interruptionFilter, boolean fromUser);
+    boolean matchesCallFilter(in Bundle extras);
+    void cleanUpCallersAfter(long timeThreshold);
+    boolean isSystemConditionProviderEnabled(String path);
+    List<String> getEnabledZenPackages();
+    @UnsupportedAppUsage
+    int getZenMode();
+    @UnsupportedAppUsage
+    ZenModeConfig getZenModeConfig();
+    NotificationManager.Policy getConsolidatedNotificationPolicy();
+    oneway void setZenMode(int mode, in Uri conditionId, String reason, boolean fromUser);
+    oneway void notifyConditions(String pkg, in IConditionProvider provider, in Condition[] conditions);
+    boolean isNotificationPolicyAccessGranted(String pkg);
+    NotificationManager.Policy getNotificationPolicy(String pkg);
+    void setNotificationPolicy(String pkg, in NotificationManager.Policy policy, boolean fromUser);
+    boolean isNotificationPolicyAccessGrantedForPackage(String pkg);
+    void setNotificationPolicyAccessGranted(String pkg, boolean granted);
+    void setNotificationPolicyAccessGrantedForUser(String pkg, int userId, boolean granted);
+    ZenPolicy getDefaultZenPolicy();
+    AutomaticZenRule getAutomaticZenRule(String id);
+    ParceledListSlice getAutomaticZenRules();
+    String addAutomaticZenRule(in AutomaticZenRule automaticZenRule, String pkg, boolean fromUser);
+    boolean updateAutomaticZenRule(String id, in AutomaticZenRule automaticZenRule, boolean fromUser);
+    boolean removeAutomaticZenRule(String id, boolean fromUser);
+    boolean removeAutomaticZenRules(String packageName, boolean fromUser);
+    int getRuleInstanceCount(in ComponentName owner);
+    int getAutomaticZenRuleState(String id);
+    void setAutomaticZenRuleState(String id, in Condition condition);
+    void setManualZenRuleDeviceEffects(in ZenDeviceEffects effects);
+
+    // END TODO(b/501407192): remove when refactor_modes_code is cleaned up
 }

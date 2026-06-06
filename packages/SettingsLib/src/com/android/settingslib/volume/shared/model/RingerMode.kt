@@ -26,13 +26,14 @@ value class RingerMode(val value: Int) {
         require(value in supportedRingerModes) { "Unsupported stream=$value" }
     }
 
+    override fun toString(): String = supportedRingerModes[value] ?: "unknown:$value"
+
     private companion object {
         val supportedRingerModes =
-            setOf(
-                AudioManager.RINGER_MODE_SILENT,
-                AudioManager.RINGER_MODE_VIBRATE,
-                AudioManager.RINGER_MODE_NORMAL,
-                AudioManager.RINGER_MODE_MAX,
+            mapOf(
+                AudioManager.RINGER_MODE_SILENT to "silent",
+                AudioManager.RINGER_MODE_VIBRATE to "vibrate",
+                AudioManager.RINGER_MODE_NORMAL to "normal",
             )
     }
 }

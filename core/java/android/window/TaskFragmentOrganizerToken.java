@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -29,7 +30,6 @@ import android.os.Parcelable;
  * Window manager will dispatch TaskFragment information updates via this interface.
  * It is necessary because {@link ITaskFragmentOrganizer} aidl interface can not be used as a
  * {@link TestApi}.
- * @hide
  */
 @TestApi
 public final class TaskFragmentOrganizerToken implements Parcelable {
@@ -39,18 +39,18 @@ public final class TaskFragmentOrganizerToken implements Parcelable {
         mRealToken = realToken;
     }
 
-    /** @hide */
+    @Hide
     public IBinder asBinder() {
         return mRealToken.asBinder();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeStrongInterface(mRealToken);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;

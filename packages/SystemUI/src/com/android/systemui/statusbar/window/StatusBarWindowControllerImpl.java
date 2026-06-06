@@ -21,6 +21,7 @@ import static android.view.WindowInsets.Type.statusBars;
 import static android.view.WindowInsets.Type.tappableElement;
 import static android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
 import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_COLOR_SPACE_AGNOSTIC;
+import static android.view.WindowManager.LayoutParams.RENDERING_HINT_LOW_PRIORITY;
 
 import static com.android.systemui.util.leak.RotationUtils.ROTATION_LANDSCAPE;
 import static com.android.systemui.util.leak.RotationUtils.ROTATION_NONE;
@@ -46,20 +47,17 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.flags.Flags;
 
 import androidx.annotation.NonNull;
 
 import com.android.internal.policy.SystemBarUtils;
 import com.android.systemui.animation.ActivityTransitionAnimator;
-import com.android.systemui.animation.DelegateTransitionAnimatorController;
-import com.android.systemui.dagger.qualifiers.Main;
-import com.android.systemui.fragments.FragmentHostManager;
-import com.android.systemui.fragments.FragmentService;
+import com.android.systemui.animation.DelegateActivityTransitionController;
 import com.android.systemui.log.LogBuffer;
+import com.android.systemui.log.MultiDisplayStatusBarLogger;
 import com.android.systemui.log.core.LogLevel;
 import com.android.systemui.res.R;
-import com.android.systemui.statusbar.core.StatusBarConnectedDisplays;
-import com.android.systemui.statusbar.core.StatusBarRootModernization;
 import com.android.systemui.statusbar.data.repository.StatusBarConfigurationController;
 import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider;
 import com.android.systemui.statusbar.policy.ConfigurationController;
@@ -72,7 +70,6 @@ import dagger.assisted.AssistedFactory;
 import dagger.assisted.AssistedInject;
 
 import java.util.Optional;
-import java.util.concurrent.Executor;
 
 /**
  * Encapsulates all logic for the status bar window state management.
@@ -86,15 +83,15 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
     private final StatusBarConfigurationController mStatusBarConfigurationController;
     private final IWindowManager mIWindowManager;
     private final StatusBarContentInsetsProvider mContentInsetsProvider;
-    private final Executor mMainExecutor;
     private final LogBuffer mLogBuffer;
+    private final MultiDisplayStatusBarLogger mMultiDisplayLogger;
+    private final Optional<UnfoldTransitionProgressProvider> mUnfoldTransitionProgressProvider;
     private final int mDisplayId;
     private int mBarHeight = -1;
     private final State mCurrentState = new State();
     private boolean mIsAttached;
 
     private final StatusBarWindowView mStatusBarWindowView;
-    private final FragmentService mFragmentService;
     // The container in which we should run launch animations started from the status bar and
     //   expanding into the opening window.
     private final ViewGroup mLaunchAnimationContainer;
@@ -110,6 +107,8 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
                 }
             };
 
+    private final JankMonitorTransitionProgressListener mJankMonitorTransitionProgressListener;
+
     @AssistedInject
     public StatusBarWindowControllerImpl(
             @Assisted Context context,
@@ -118,21 +117,20 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
             @Assisted StatusBarConfigurationController statusBarConfigurationController,
             IWindowManager iWindowManager,
             @Assisted StatusBarContentInsetsProvider contentInsetsProvider,
-            FragmentService fragmentService,
             Optional<UnfoldTransitionProgressProvider> unfoldTransitionProgressProvider,
-            @Main Executor mainExecutor,
             @StatusBarWindowLog LogBuffer logBuffer,
-            @Assisted int displayId) {
+            @Assisted int displayId,
+            MultiDisplayStatusBarLogger multiDisplayLogger) {
         mContext = context;
+        mUnfoldTransitionProgressProvider = unfoldTransitionProgressProvider;
         mDisplayId = displayId;
         mWindowManager = windowManager;
         mStatusBarConfigurationController = statusBarConfigurationController;
         mIWindowManager = iWindowManager;
         mContentInsetsProvider = contentInsetsProvider;
-        mMainExecutor = mainExecutor;
         mLogBuffer = logBuffer;
+        mMultiDisplayLogger = multiDisplayLogger;
         mStatusBarWindowView = statusBarWindowViewInflater.inflate(context);
-        mFragmentService = fragmentService;
         mLaunchAnimationContainer = mStatusBarWindowView.findViewById(
                 R.id.status_bar_launch_animation_container);
         mLpChanged = new WindowManager.LayoutParams();
@@ -140,11 +138,14 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
         if (mBarHeight < 0) {
             mBarHeight = SystemBarUtils.getStatusBarHeight(mContext);
         }
-        unfoldTransitionProgressProvider.ifPresent(
-                unfoldProgressProvider -> unfoldProgressProvider.addCallback(
-                        new JankMonitorTransitionProgressListener(
-                                /* attachedViewProvider=*/ () -> mStatusBarWindowView)));
-    }
+    mJankMonitorTransitionProgressListener =
+        new JankMonitorTransitionProgressListener(
+            /* attachedViewProvider= */ () -> mStatusBarWindowView);
+
+    unfoldTransitionProgressProvider.ifPresent(
+        unfoldProgressProvider ->
+            unfoldProgressProvider.addCallback(mJankMonitorTransitionProgressListener));
+  }
 
     @Override
     public int getStatusBarHeight() {
@@ -170,10 +171,7 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
 
     @Override
     public void attach() {
-        if (StatusBarConnectedDisplays.isEnabled()) {
-            mStatusBarWindowView.setStatusBarConfigurationController(
-                    mStatusBarConfigurationController);
-        }
+        mStatusBarWindowView.setStatusBarConfigurationController(mStatusBarConfigurationController);
         // Now that the status bar window encompasses the sliding panel and its
         // translucent backdrop, the entire thing is made TRANSLUCENT and is
         // hardware-accelerated.
@@ -183,7 +181,9 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
 
         try {
             mWindowManager.addView(mStatusBarWindowView, mLp);
+            mMultiDisplayLogger.logStatusBarWindowAdded(mDisplayId);
         } catch (WindowManager.InvalidDisplayException e) {
+            mMultiDisplayLogger.logStatusBarWindowAddFailure(mDisplayId);
             // Wrapping this in a try/catch to avoid crashes when a display is instantly removed
             // after being added, and initialization hasn't finished yet.
             Log.e(
@@ -193,10 +193,8 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
                             + " doesn't exist anymore.",
                     e);
         }
-        if (StatusBarConnectedDisplays.isEnabled()) {
-            mStatusBarConfigurationController.addCallback(mConfigurationListener);
-            refreshStatusBarHeight();
-        }
+        mStatusBarConfigurationController.addCallback(mConfigurationListener);
+        refreshStatusBarHeight();
         mLpChanged.copyFrom(mLp);
 
         mContentInsetsProvider.addCallback(this::calculateStatusBarLocationsForAllRotations);
@@ -207,11 +205,16 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
 
     @Override
     public void stop() {
-        StatusBarConnectedDisplays.unsafeAssertInNewMode();
+        mUnfoldTransitionProgressProvider.ifPresent(
+                unfoldProgressProvider ->
+                        unfoldProgressProvider.removeCallback(
+                                mJankMonitorTransitionProgressListener));
 
         try {
             mWindowManager.removeView(mStatusBarWindowView);
+            mMultiDisplayLogger.logStatusBarWindowRemoved(mDisplayId);
         } catch (IllegalArgumentException e) {
+            mMultiDisplayLogger.logStatusBarWindowRemoveFailure(mDisplayId);
             // Wrapping this in a try/catch to avoid crashes when a display is instantly removed
             // after being added, and initialization hasn't finished yet.
             // When that happens, adding the View to WindowManager fails, and therefore removing
@@ -219,11 +222,6 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
             Log.e(TAG, "Failed to remove View from WindowManager. View was not attached", e);
         }
         mStatusBarConfigurationController.removeCallback(mConfigurationListener);
-        if (StatusBarRootModernization.isEnabled()) {
-            return;
-        }
-        // Fragment transactions need to happen on the main thread.
-        mMainExecutor.execute(() -> mFragmentService.removeAndDestroy(mStatusBarWindowView));
     }
 
     @Override
@@ -239,12 +237,6 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
 
     @NonNull
     @Override
-    public FragmentHostManager getFragmentHostManager() {
-        return mFragmentService.getFragmentHostManager(mStatusBarWindowView);
-    }
-
-    @NonNull
-    @Override
     public Optional<ActivityTransitionAnimator.Controller> wrapAnimationControllerIfInStatusBar(
             @NonNull View rootView,
             @NonNull ActivityTransitionAnimator.Controller animationController) {
@@ -254,7 +246,7 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
 
         animationController.setTransitionContainer(mLaunchAnimationContainer);
         return Optional.of(
-                new DelegateTransitionAnimatorController(animationController) {
+                new DelegateActivityTransitionController(animationController) {
                     @Override
                     public void onTransitionAnimationStart(boolean isExpandingFullyAbove) {
                         getDelegate().onTransitionAnimationStart(isExpandingFullyAbove);
@@ -281,15 +273,26 @@ public class StatusBarWindowControllerImpl implements StatusBarWindowController 
     }
 
     private WindowManager.LayoutParams getBarLayoutParamsForRotation(int rotation) {
+        int flags = WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS;
+        if (!Flags.enableGlobalKeyboardWindowNavigation()) {
+            flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        } else {
+            flags |= WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
+            flags |= WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
+        }
         int height = SystemBarUtils.getStatusBarHeightForRotation(mContext, rotation);
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
                 height,
                 WindowManager.LayoutParams.TYPE_STATUS_BAR,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS,
+                flags,
                 PixelFormat.TRANSLUCENT);
+        if (Flags.enableGlobalKeyboardWindowNavigation()) {
+            lp.inputFeatures |= WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_ON_TOUCH;
+            lp.inputFeatures |= WindowManager.LayoutParams.INPUT_FEATURE_SKIP_FOCUS_DURING_SEARCH;
+        }
         lp.privateFlags |= PRIVATE_FLAG_COLOR_SPACE_AGNOSTIC;
+        lp.renderingHints |= RENDERING_HINT_LOW_PRIORITY;
         lp.token = new Binder();
         lp.gravity = Gravity.TOP;
         lp.setFitInsetsTypes(0 /* types */);

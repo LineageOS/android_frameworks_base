@@ -15,6 +15,7 @@
 package android.service.carrier;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.app.Service;
@@ -222,14 +223,17 @@ public abstract class CarrierService extends Service {
     /**
      * A wrapper around ICarrierService that forwards calls to implementations of
      * {@link CarrierService}.
-     * @hide
      */
+    @Hide
     public class ICarrierServiceWrapper extends ICarrierService.Stub {
-        /** @hide */
+
+        @Hide
         public static final int RESULT_OK = 0;
-        /** @hide */
+
+        @Hide
         public static final int RESULT_ERROR = 1;
-        /** @hide */
+
+        @Hide
         public static final String KEY_CONFIG_BUNDLE = "config_bundle";
 
         @Override

@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * Filter event sent from {@link Filter} objects for Timed External Media Information (TEMI) data.
- *
- * @hide
  */
 @SystemApi
 public class TemiEvent extends FilterEvent {

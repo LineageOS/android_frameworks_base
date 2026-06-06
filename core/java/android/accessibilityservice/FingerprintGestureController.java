@@ -16,6 +16,7 @@
 
 package android.accessibilityservice;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
@@ -48,7 +49,7 @@ import com.android.internal.annotations.VisibleForTesting;
  * should provide a way for the user to disable the use of this feature so multiple services don't
  * conflict with each other.
  * <p>
- * {@see android.hardware.fingerprint.FingerprintManager#isHardwareDetected}
+ * @see android.hardware.fingerprint.FingerprintManager#isHardwareDetected
  */
 public final class FingerprintGestureController {
     /** Identifier for a swipe right on the fingerprint sensor */
@@ -72,8 +73,8 @@ public final class FingerprintGestureController {
 
     /**
      * @param connection The connection to use for system interactions
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public FingerprintGestureController(IAccessibilityServiceConnection connection) {
         mAccessibilityServiceConnection = connection;
@@ -123,8 +124,8 @@ public final class FingerprintGestureController {
 
     /**
      * Called when gesture detection becomes active or inactive
-     * @hide
      */
+    @Hide
     public void onGestureDetectionActiveChanged(boolean active) {
         final ArrayMap<FingerprintGestureCallback, Handler> handlerMap;
         synchronized (mLock) {
@@ -144,8 +145,8 @@ public final class FingerprintGestureController {
 
     /**
      * Called when gesture is detected.
-     * @hide
      */
+    @Hide
     public void onGesture(int gesture) {
         final ArrayMap<FingerprintGestureCallback, Handler> handlerMap;
         synchronized (mLock) {

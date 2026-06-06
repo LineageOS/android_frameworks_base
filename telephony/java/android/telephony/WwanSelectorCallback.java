@@ -30,7 +30,6 @@ import java.util.function.Consumer;
 /**
  * A callback class used to communicate with the framework to request network scans
  * and notify the framework when a WWAN domain has been selected.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_USE_OEM_DOMAIN_SELECTION_SERVICE)

@@ -32,8 +32,6 @@ import java.util.List;
 
 /**
  * Base class for the print service recommendation services.
- *
- * @hide
  */
 @SystemApi
 public abstract class RecommendationService extends Service {

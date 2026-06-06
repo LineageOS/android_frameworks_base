@@ -27,7 +27,10 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.app.admin.DevicePolicyManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -35,16 +38,20 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.server.locksettings.LockSettingsStorage.PersistentData;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.nio.ByteBuffer;
+import java.time.Duration;
 
 /** Tests that involve the Factory Reset Protection (FRP) credential. */
 @SmallTest
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class LockscreenFrpTest extends BaseLockSettingsServiceTests {
+
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() throws Exception {
@@ -200,5 +207,70 @@ public class LockscreenFrpTest extends BaseLockSettingsServiceTests {
         assertEquals(PersistentData.TYPE_SP_GATEKEEPER, data.type);
         ByteBuffer buffer = ByteBuffer.wrap(data.payload);
         assertEquals(CREDENTIAL_TYPE_PIN, buffer.getInt());
+    }
+
+    @Test
+    @DisableFlags({
+        android.security.Flags.FLAG_ENABLE_GET_LOCKOUT_END_TIME_FOR_SPECIAL_USER_IDS,
+    })
+    public void testFrpCredential_zeroApparentTimeoutAfterTooManyAttempts() {
+        mService.setLockCredential(newPin("1234"), nonePassword(), PRIMARY_USER_ID);
+
+        for (int i = 0; i < 5; ++i) {
+            String pin = "1234" + i;
+            assertFalse(
+                    mService.verifyCredential(newPin(pin), USER_FRP, 0 /* flags */).isMatched());
+        }
+
+        assertEquals(Duration.ZERO, mService.getLockoutEndTime(USER_FRP).getDuration());
+    }
+
+    @Test
+    @EnableFlags({
+        android.security.Flags.FLAG_ENABLE_GET_LOCKOUT_END_TIME_FOR_SPECIAL_USER_IDS,
+    })
+    public void testFrpCredential_nonZeroTimeoutAfterTooManyAttempts() {
+        Duration now = Duration.ofMinutes(1);
+        mInjector.setTimeSinceBoot(now);
+        mService.setLockCredential(newPin("1234"), nonePassword(), PRIMARY_USER_ID);
+
+        for (int i = 0; i < 5; ++i) {
+            String pin = "1234" + i;
+            assertFalse(
+                    mService.verifyCredential(newPin(pin), USER_FRP, 0 /* flags */).isMatched());
+        }
+
+        assertEquals(now.plusMinutes(1), mService.getLockoutEndTime(USER_FRP).getDuration());
+    }
+
+    @Test
+    @DisableFlags({
+        android.security.Flags.FLAG_ENABLE_GET_LOCKOUT_END_TIME_FOR_SPECIAL_USER_IDS,
+    })
+    public void testFrpCredential_zeroApparentHwTimeout() {
+        mSpManager.enableWeaver();
+        mService.setLockCredential(newPin("1234"), nonePassword(), PRIMARY_USER_ID);
+
+        mSpManager.injectWeaverTimeout(Duration.ofMinutes(1));
+
+        assertEquals(Duration.ZERO, mService.getLockoutEndTime(USER_FRP).getDuration());
+    }
+
+    @Test
+    @EnableFlags({
+        android.security.Flags.FLAG_ENABLE_GET_LOCKOUT_END_TIME_FOR_SPECIAL_USER_IDS,
+    })
+    public void testFrpCredential_nonZeroHwTimeout() {
+        mSpManager.enableWeaver();
+        Duration now = Duration.ofMinutes(1);
+        mInjector.setTimeSinceBoot(now);
+        mService.setLockCredential(newPin("1234"), nonePassword(), PRIMARY_USER_ID);
+
+        mSpManager.injectWeaverTimeout(Duration.ofMinutes(1));
+
+        assertEquals(
+                Duration.ofMinutes(1),
+                getHardwareRateLimiterTimeout(
+                        new LskfIdentifier(USER_FRP, SyntheticPasswordManager.NULL_PROTECTOR_ID)));
     }
 }

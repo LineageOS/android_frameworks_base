@@ -48,11 +48,11 @@
 #include <ftl/enum.h>
 #include <include/gestures.h>
 #include <input/Input.h>
-#include <input/InputFlags.h>
 #include <input/PointerController.h>
 #include <input/PrintTools.h>
 #include <input/SpriteController.h>
 #include <inputflinger/InputManager.h>
+#include <jni.h>
 #include <limits.h>
 #include <nativehelper/ScopedLocalFrame.h>
 #include <nativehelper/ScopedLocalRef.h>
@@ -67,6 +67,7 @@
 #include <utils/threads.h>
 
 #include <atomic>
+#include <chrono>
 #include <cinttypes>
 #include <map>
 #include <variant>
@@ -77,6 +78,7 @@
 #include "android_hardware_input_InputApplicationHandle.h"
 #include "android_hardware_input_InputWindowHandle.h"
 #include "android_util_Binder.h"
+#include "com_android_server_attention_InteractionProviderServiceInternal.h"
 #include "com_android_server_power_PowerManagerService.h"
 
 #define INDENT "  "
@@ -115,10 +117,13 @@ static struct {
     jmethodID notifyTouchpadGestureInfo;
     jmethodID notifyTouchpadThreeFingerTap;
     jmethodID notifySwitch;
+    jmethodID notifyButtonIntercepted;
     jmethodID notifyInputChannelBroken;
     jmethodID notifyNoFocusedWindowAnr;
     jmethodID notifyWindowUnresponsive;
     jmethodID notifyWindowResponsive;
+    jmethodID notifyPreNoFocusedWindowAnr;
+    jmethodID notifyPreWindowUnresponsive;
     jmethodID notifyFocusChanged;
     jmethodID notifySensorEvent;
     jmethodID notifySensorAccuracy;
@@ -137,10 +142,9 @@ static struct {
     jmethodID getInputPortAssociations;
     jmethodID getInputUniqueIdAssociationsByPort;
     jmethodID getInputUniqueIdAssociationsByDescriptor;
-    jmethodID getDeviceTypeAssociations;
+    jmethodID getDeviceConfigurationOverrides;
     jmethodID getKeyboardLayoutAssociations;
     jmethodID getVirtualDevicePorts;
-    jmethodID getPointerLayer;
     jmethodID getLoadedPointerIcon;
     jmethodID getKeyboardLayoutOverlay;
     jmethodID getDeviceAlias;
@@ -148,6 +152,40 @@ static struct {
     jmethodID notifyDropWindow;
     jmethodID getParentSurfaceForPointers;
 } gServiceClassInfo;
+
+static struct {
+    jclass clazz;
+    jmethodID entrySet;
+} gMapClassInfo;
+
+static struct {
+    jclass clazz;
+    jmethodID iterator;
+} gSetClassInfo;
+
+static struct {
+    jclass clazz;
+    jmethodID hasNext;
+    jmethodID next;
+} gIteratorClassInfo;
+
+static struct {
+    jclass clazz;
+    jmethodID getKey;
+    jmethodID getValue;
+} gMapEntryClassInfo;
+
+static struct {
+    jclass clazz;
+    jfieldID mDeviceType;
+    jfieldID mViewBehaviorConfig;
+} gConfigurationOverrideClassInfo;
+
+static struct {
+    jclass clazz;
+    jfieldID mPrimaryDirectionalMotionAxis;
+    jfieldID mShouldSmoothScroll;
+} gViewBehaviorConfigClassInfo;
 
 static struct {
     jclass clazz;
@@ -309,12 +347,14 @@ class NativeInputManager : public virtual InputReaderPolicyInterface,
                            public virtual InputDispatcherPolicyInterface,
                            public virtual PointerControllerPolicyInterface,
                            public virtual PointerChoreographerPolicyInterface,
-                           public virtual InputFilterPolicyInterface {
+                           public virtual InputFilterPolicyInterface,
+                           public virtual MotionButtonInterceptorPolicyInterface {
 protected:
     virtual ~NativeInputManager();
 
 public:
-    NativeInputManager(jobject serviceObj, const sp<Looper>& looper);
+    NativeInputManager(jobject serviceObj, const sp<Looper>& looper,
+                       bool createInteractionProvider);
 
     inline sp<InputManagerInterface> getInputManager() const { return mInputManager; }
 
@@ -337,7 +377,6 @@ public:
     void setMinTimeBetweenUserActivityPokes(int64_t intervalMillis);
     void setInputDispatchMode(bool enabled, bool frozen);
     void setSystemUiLightsOut(bool lightsOut);
-    void setPointerDisplayId(ui::LogicalDisplayId displayId);
     int32_t getMousePointerSpeed();
     void setPointerSpeed(int32_t speed);
     void setMouseScalingEnabled(ui::LogicalDisplayId displayId, bool enabled);
@@ -357,8 +396,8 @@ public:
     void setTouchpadAccelerationEnabled(bool enabled);
     void setTouchpadsEnabled(bool enabled);
     void setInputDeviceEnabled(uint32_t deviceId, bool enabled);
-    void setShowTouches(bool enabled);
-    void setNonInteractiveDisplays(const std::set<ui::LogicalDisplayId>& displayIds);
+    void setShowTouchesEnabled(bool enabled);
+    void setForceShowTouchesOnDisplay(ui::LogicalDisplayId displayId, bool enabled);
     void reloadCalibration();
     void reloadPointerIcons();
     void requestPointerCapture(const sp<IBinder>& windowToken, PointerCaptureMode mode);
@@ -373,15 +412,22 @@ public:
     std::optional<vec2> getMouseCursorPositionInLogicalDisplay(ui::LogicalDisplayId displayId);
     void setStylusPointerIconEnabled(bool enabled);
     void setInputMethodConnectionIsActive(bool isActive);
-    void setKeyRemapping(const std::map<int32_t, int32_t>& keyRemapping);
+    void setKeyRemapping(const std::unordered_map<int32_t, int32_t>& keyRemapping);
+    void setKeyRemappingForDevice(int32_t deviceId,
+                                  const std::unordered_map<int32_t, int32_t>& keyRemapping);
+    void setKeyToAxisRemappingForDevice(DeviceId deviceId,
+                                        std::map<KeyCode, MotionEventAxis>&& keyToAxisRemapping);
+    void setAxisRemappingForDevice(int32_t deviceId,
+                                   const std::unordered_map<int32_t, int32_t>& axisRemapping);
+    void setInteractionProviderService(jobject interactionProviderService);
 
     /* --- InputReaderPolicyInterface implementation --- */
 
     void getReaderConfiguration(InputReaderConfiguration* outConfig) override;
     void notifyInputDevicesChanged(const std::vector<InputDeviceInfo>& inputDevices) override;
     void notifyTouchpadHardwareState(const SelfContainedHardwareState& schs,
-                                     int32_t deviceId) override;
-    void notifyTouchpadGestureInfo(enum GestureType type, int32_t deviceId) override;
+                                     DeviceId deviceId) override;
+    void notifyTouchpadGestureInfo(enum GestureType type, DeviceId deviceId) override;
     void notifyTouchpadThreeFingerTap() override;
     std::shared_ptr<KeyCharacterMap> getKeyboardLayoutOverlay(
             const InputDeviceIdentifier& identifier,
@@ -391,7 +437,7 @@ public:
                                                            ui::Rotation surfaceRotation) override;
 
     TouchAffineTransformation getTouchAffineTransformation(JNIEnv* env, jfloatArray matrixArr);
-    void notifyStylusGestureStarted(int32_t deviceId, nsecs_t eventTime) override;
+    void notifyStylusGestureStarted(DeviceId deviceId, nsecs_t eventTime) override;
     bool isInputMethodConnectionActive() override;
     std::optional<DisplayViewport> getPointerViewportForAssociatedDisplay(
             ui::LogicalDisplayId associatedDisplayId) override;
@@ -401,19 +447,28 @@ public:
     void notifySwitch(nsecs_t when, uint32_t switchValues, uint32_t switchMask,
                       uint32_t policyFlags) override;
     // ANR-related callbacks -- start
-    void notifyNoFocusedWindowAnr(const std::shared_ptr<InputApplicationHandle>& handle) override;
+    void notifyNoFocusedWindowAnr(const std::shared_ptr<InputApplicationHandle>& handle,
+                                  int32_t eventId, nsecs_t eventTime,
+                                  std::chrono::milliseconds timeoutDuration) override;
+    void notifyPreNoFocusedWindowAnr(const std::shared_ptr<InputApplicationHandle>& handle,
+                                     int32_t eventId, std::chrono::milliseconds elapsedDuration,
+                                     std::chrono::milliseconds timeoutDuration) override;
     void notifyWindowUnresponsive(const sp<IBinder>& token, std::optional<gui::Pid> pid,
-                                  const std::string& reason) override;
+                                  const std::string& reason, int32_t eventId, nsecs_t eventTime,
+                                  std::chrono::milliseconds timeoutDuration) override;
+    void notifyPreWindowUnresponsive(const sp<IBinder>& token, std::optional<gui::Pid> pid,
+                                     int32_t eventId, std::chrono::milliseconds elapsedMs,
+                                     std::chrono::milliseconds timeoutDuration) override;
     void notifyWindowResponsive(const sp<IBinder>& token, std::optional<gui::Pid> pid) override;
     // ANR-related callbacks -- end
     void notifyInputChannelBroken(const sp<IBinder>& token) override;
     void notifyFocusChanged(const sp<IBinder>& oldToken, const sp<IBinder>& newToken) override;
-    void notifySensorEvent(int32_t deviceId, InputDeviceSensorType sensorType,
+    void notifySensorEvent(DeviceId deviceId, InputDeviceSensorType sensorType,
                            InputDeviceSensorAccuracy accuracy, nsecs_t timestamp,
                            const std::vector<float>& values) override;
-    void notifySensorAccuracy(int32_t deviceId, InputDeviceSensorType sensorType,
+    void notifySensorAccuracy(DeviceId deviceId, InputDeviceSensorType sensorType,
                               InputDeviceSensorAccuracy accuracy) override;
-    void notifyVibratorState(int32_t deviceId, bool isOn) override;
+    void notifyVibratorState(DeviceId deviceId, bool isOn) override;
     bool filterInputEvent(const InputEvent& inputEvent, uint32_t policyFlags) override;
     void interceptKeyBeforeQueueing(const KeyEvent& keyEvent, uint32_t& policyFlags) override;
     void interceptMotionBeforeQueueing(ui::LogicalDisplayId displayId, uint32_t source,
@@ -428,7 +483,8 @@ public:
                           ui::LogicalDisplayId displayId) override;
     void onPointerDownOutsideFocus(const sp<IBinder>& touchedToken) override;
     void setPointerCapture(const PointerCaptureRequest& request) override;
-    void notifyDropWindow(const sp<IBinder>& token, float x, float y) override;
+    void notifyDropWindow(const sp<IBinder>& token, vec2 location, vec2 rawLocation,
+                          int32_t metaState) override;
     void notifyDeviceInteraction(int32_t deviceId, nsecs_t timestamp,
                                  const std::set<gui::Uid>& uids) override;
     void notifyFocusedDisplayChanged(ui::LogicalDisplayId displayId) override;
@@ -448,7 +504,8 @@ public:
 
     /* --- PointerChoreographerPolicyInterface implementation --- */
     std::shared_ptr<PointerControllerInterface> createPointerController(
-            PointerControllerInterface::ControllerType type) override;
+            PointerControllerInterface::ControllerType type,
+            const std::vector<gui::DisplayInfo>& initialDisplayInfos) override;
     void notifyPointerDisplayIdChanged(ui::LogicalDisplayId displayId,
                                        const vec2& position) override;
     void notifyMouseCursorFadedOnTyping() override;
@@ -458,6 +515,10 @@ public:
     /* --- InputFilterPolicyInterface implementation --- */
     void notifyStickyModifierStateChanged(uint32_t modifierState,
                                           uint32_t lockedModifierState) override;
+
+    /* --- MotionButtonInterceptorPolicyInterface implementation --- */
+    void notifyButtonIntercepted(DeviceId deviceId, int32_t button, int32_t action,
+                                 ui::LogicalDisplayId displayId) override;
 
 private:
     sp<InputManagerInterface> mInputManager;
@@ -556,10 +617,24 @@ private:
         bool isInputMethodConnectionActive{false};
 
         // Keycodes to be remapped.
-        std::map<int32_t /* fromKeyCode */, int32_t /* toKeyCode */> keyRemapping{};
+        std::unordered_map<int32_t /* fromKeyCode */, int32_t /* toKeyCode */> keyRemapping{};
 
-        // Displays which are non-interactive.
-        std::set<ui::LogicalDisplayId> nonInteractiveDisplays;
+        // Keycodes to be remapped for device. This take precedence over global key remapping stored
+        // in keyRemapping map which applies to all devices.
+        std::unordered_map<int32_t /* deviceId */,
+                           std::unordered_map<int32_t /* fromKeyCode */, int32_t /* toKeyCode */>>
+                keyRemappingPerDevice{};
+
+        // Keycodes to be remapped to axes for device.
+        std::map<DeviceId, std::map</* from */ KeyCode, /* to */ MotionEventAxis>>
+                keyToAxisRemappingPerDevice{};
+
+        // Axes to be remapped for device.
+        std::unordered_map<
+                int32_t /* deviceId */,
+                std::unordered_map<int32_t /* fromAndroidAxisId */, int32_t /* toAndroidAxisId */>>
+                axisRemappingPerDevice{};
+
     } mLocked GUARDED_BY(mLock);
 
     void updateInactivityTimeoutLocked();
@@ -575,18 +650,20 @@ private:
     void forEachPointerControllerLocked(std::function<void(PointerController&)> apply)
             REQUIRES(mLock);
     PointerIcon loadPointerIcon(JNIEnv* env, ui::LogicalDisplayId displayId, PointerIconStyle type);
-    bool isDisplayInteractive(ui::LogicalDisplayId displayId);
-
     static inline JNIEnv* jniEnv() { return AndroidRuntime::getJNIEnv(); }
 };
 
-NativeInputManager::NativeInputManager(jobject serviceObj, const sp<Looper>& looper)
+NativeInputManager::NativeInputManager(jobject serviceObj, const sp<Looper>& looper,
+                                       bool createInteractionProvider)
       : mLooper(looper) {
     JNIEnv* env = jniEnv();
 
     mServiceObj = env->NewGlobalRef(serviceObj);
 
-    InputManager* im = new InputManager(this, *this, *this, *this, env);
+    JavaVM* vm;
+    env->GetJavaVM(&vm);
+    InputManager* im =
+            new InputManager(this, *this, *this, *this, *this, vm, createInteractionProvider);
     mInputManager = im;
     defaultServiceManager()->addService(String16("inputflinger"), im);
 }
@@ -601,9 +678,6 @@ void NativeInputManager::dump(std::string& dump) {
     dump += "Input Manager State:\n";
     { // acquire lock
         std::scoped_lock _l(mLock);
-        dump += StringPrintf(INDENT "Display not interactive: %s\n",
-                             dumpContainer(mLocked.nonInteractiveDisplays, streamableToString)
-                                     .c_str());
         dump += StringPrintf(INDENT "System UI Lights Out: %s\n",
                              toString(mLocked.systemUiLightsOut));
         dump += StringPrintf(INDENT "Pointer Speed: %" PRId32 "\n", mLocked.pointerSpeed);
@@ -666,13 +740,9 @@ void NativeInputManager::setDisplayViewports(JNIEnv* env, jobjectArray viewportO
 }
 
 void NativeInputManager::setDisplayTopology(JNIEnv* env, jobject topologyGraph) {
-    if (!InputFlags::connectedDisplaysCursorEnabled()) {
-        return;
-    }
-
     const base::Result<DisplayTopologyGraph> result =
             android_hardware_display_DisplayTopologyGraph_toNative(env, topologyGraph);
-    if (!result.ok()) {
+    if (!result.has_value()) {
         LOG(ERROR) << "Ignoring Invalid DisplayTopology" << result.error();
         return;
     }
@@ -691,7 +761,10 @@ base::Result<std::unique_ptr<InputChannel>> NativeInputManager::createInputChann
 base::Result<std::unique_ptr<InputChannel>> NativeInputManager::createFocusInputMonitor(
         ui::LogicalDisplayId displayId, const std::string& name, gui::Pid pid) {
     ATRACE_CALL();
-    return mInputManager->getDispatcher().createFocusInputMonitor(displayId, name, pid);
+    const std::chrono::nanoseconds timeout = std::chrono::milliseconds(
+            android::os::IInputConstants::UNMULTIPLIED_DEFAULT_DISPATCHING_TIMEOUT_MILLIS *
+            android::base::HwTimeoutMultiplier());
+    return mInputManager->getDispatcher().createFocusInputMonitor(displayId, name, pid, timeout);
 }
 
 status_t NativeInputManager::removeInputChannel(const sp<IBinder>& connectionToken) {
@@ -762,10 +835,67 @@ void NativeInputManager::getReaderConfiguration(InputReaderConfiguration* outCon
             std::string>(gServiceClassInfo.getInputUniqueIdAssociationsByDescriptor,
                          "getInputUniqueIdAssociationsByDescriptor");
 
-    outConfig->deviceTypeAssociations =
-            readMapFromInterleavedJavaArray<std::string>(gServiceClassInfo
-                                                                 .getDeviceTypeAssociations,
-                                                         "getDeviceTypeAssociations");
+    outConfig->deviceConfigurationOverrides.clear();
+    if (jobject configMap =
+                env->CallObjectMethod(mServiceObj,
+                                      gServiceClassInfo.getDeviceConfigurationOverrides);
+        !checkAndClearExceptionFromCallback(env, "getDeviceConfigurationOverrides") && configMap) {
+        ScopedLocalRef<jobject> entrySet(env,
+                                         env->CallObjectMethod(configMap, gMapClassInfo.entrySet));
+        ScopedLocalRef<jobject> iterator(env,
+                                         env->CallObjectMethod(entrySet.get(),
+                                                               gSetClassInfo.iterator));
+
+        while (env->CallBooleanMethod(iterator.get(), gIteratorClassInfo.hasNext)) {
+            ScopedLocalRef<jobject> entry(env,
+                                          env->CallObjectMethod(iterator.get(),
+                                                                gIteratorClassInfo.next));
+            ScopedLocalRef<jstring> key(env,
+                                        jstring(env->CallObjectMethod(entry.get(),
+                                                                      gMapEntryClassInfo.getKey)));
+            ScopedLocalRef<jobject> value(env,
+                                          env->CallObjectMethod(entry.get(),
+                                                                gMapEntryClassInfo.getValue));
+
+            std::string inputPort;
+            {
+                ScopedUtfChars keyChars(env, key.get());
+                inputPort = keyChars.c_str();
+            }
+
+            InputDeviceConfigurationOverride deviceConfigOverride;
+
+            ScopedLocalRef<jstring>
+                    deviceType(env,
+                               jstring(env->GetObjectField(value.get(),
+                                                           gConfigurationOverrideClassInfo
+                                                                   .mDeviceType)));
+            if (deviceType.get()) {
+                ScopedUtfChars typeChars(env, deviceType.get());
+                deviceConfigOverride.deviceType = std::make_optional(typeChars.c_str());
+            }
+
+            ScopedLocalRef<jobject> viewBehavior(env,
+                                                 env->GetObjectField(value.get(),
+                                                                     gConfigurationOverrideClassInfo
+                                                                             .mViewBehaviorConfig));
+            if (viewBehavior.get()) {
+                InputDeviceViewBehavior behavior{};
+                behavior.primaryDirectionalMotionAxis = std::make_optional(
+                        env->GetIntField(viewBehavior.get(),
+                                         gViewBehaviorConfigClassInfo
+                                                 .mPrimaryDirectionalMotionAxis));
+                behavior.shouldSmoothScroll = std::make_optional(
+                        env->GetBooleanField(viewBehavior.get(),
+                                             gViewBehaviorConfigClassInfo.mShouldSmoothScroll));
+                deviceConfigOverride.viewBehavior = std::make_optional(behavior);
+            }
+
+            outConfig->deviceConfigurationOverrides.insert({inputPort, deviceConfigOverride});
+        }
+        env->DeleteLocalRef(configMap);
+    }
+
     outConfig->keyboardLayoutAssociations = readMapFromInterleavedJavaArray<
             KeyboardLayoutInfo>(gServiceClassInfo.getKeyboardLayoutAssociations,
                                 "getKeyboardLayoutAssociations", [](auto&& layoutIdentifier) {
@@ -832,6 +962,9 @@ void NativeInputManager::getReaderConfiguration(InputReaderConfiguration* outCon
         outConfig->stylusPointerIconEnabled = mLocked.stylusPointerIconEnabled;
 
         outConfig->keyRemapping = mLocked.keyRemapping;
+        outConfig->keyRemappingPerDevice = mLocked.keyRemappingPerDevice;
+        outConfig->keyToAxisRemappingPerDevice = mLocked.keyToAxisRemappingPerDevice;
+        outConfig->axisRemappingPerDevice = mLocked.axisRemappingPerDevice;
     } // release lock
 }
 
@@ -890,11 +1023,13 @@ PointerIcon NativeInputManager::loadPointerIcon(JNIEnv* env, ui::LogicalDisplayI
 }
 
 std::shared_ptr<PointerControllerInterface> NativeInputManager::createPointerController(
-        PointerControllerInterface::ControllerType type) {
+        PointerControllerInterface::ControllerType type,
+        const std::vector<gui::DisplayInfo>& initialDisplayInfos) {
     std::scoped_lock _l(mLock);
     ensureSpriteControllerLocked();
     std::shared_ptr<PointerController> pc =
-            PointerController::create(this, mLooper, *mLocked.spriteController, type);
+            PointerController::create(this, mLooper, *mLocked.spriteController, type,
+                                      initialDisplayInfos);
     mLocked.pointerControllers.emplace_back(pc);
     return pc;
 }
@@ -924,6 +1059,16 @@ void NativeInputManager::notifyStickyModifierStateChanged(uint32_t modifierState
     env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyStickyModifierStateChanged,
                         modifierState, lockedModifierState);
     checkAndClearExceptionFromCallback(env, "notifyStickyModifierStateChanged");
+}
+
+void NativeInputManager::notifyButtonIntercepted(DeviceId deviceId, int32_t button, int32_t action,
+                                                 ui::LogicalDisplayId displayId) {
+    ATRACE_CALL();
+    JNIEnv* env = jniEnv();
+
+    env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyButtonIntercepted, deviceId, button,
+                        action, displayId.val());
+    checkAndClearExceptionFromCallback(env, "notifyButtonIntercepted");
 }
 
 std::optional<vec2> NativeInputManager::filterPointerMotionForAccessibility(
@@ -963,16 +1108,11 @@ void NativeInputManager::ensureSpriteControllerLocked() REQUIRES(mLock) {
     if (mLocked.spriteController) {
         return;
     }
-    JNIEnv* env = jniEnv();
-    jint layer = env->CallIntMethod(mServiceObj, gServiceClassInfo.getPointerLayer);
-    if (checkAndClearExceptionFromCallback(env, "getPointerLayer")) {
-        layer = -1;
-    }
+
     mLocked.spriteController =
-            std::make_shared<SpriteController>(mLooper, layer,
-                                               [this](ui::LogicalDisplayId displayId) {
-                                                   return getParentSurfaceForPointers(displayId);
-                                               });
+            std::make_shared<SpriteController>(mLooper, [this](ui::LogicalDisplayId displayId) {
+                return getParentSurfaceForPointers(displayId);
+            });
     // The SpriteController needs to be shared pointer because the handler callback needs to hold
     // a weak reference so that we can avoid racy conditions when the controller is being destroyed.
     mLocked.spriteController->setHandlerController(mLocked.spriteController);
@@ -1076,7 +1216,7 @@ static ScopedLocalRef<jobject> createTouchpadHardwareStateObj(
 }
 
 void NativeInputManager::notifyTouchpadHardwareState(const SelfContainedHardwareState& schs,
-                                                     int32_t deviceId) {
+                                                     DeviceId deviceId) {
     ATRACE_CALL();
     JNIEnv* env = jniEnv();
 
@@ -1090,7 +1230,7 @@ void NativeInputManager::notifyTouchpadHardwareState(const SelfContainedHardware
     checkAndClearExceptionFromCallback(env, "notifyTouchpadHardwareState");
 }
 
-void NativeInputManager::notifyTouchpadGestureInfo(enum GestureType type, int32_t deviceId) {
+void NativeInputManager::notifyTouchpadGestureInfo(enum GestureType type, DeviceId deviceId) {
     ATRACE_CALL();
     JNIEnv* env = jniEnv();
 
@@ -1144,7 +1284,7 @@ std::shared_ptr<KeyCharacterMap> NativeInputManager::getKeyboardLayoutOverlay(
         base::Result<std::shared_ptr<KeyCharacterMap>> ret =
                 KeyCharacterMap::loadContents(filenameChars.c_str(), contentsChars.c_str(),
                                               KeyCharacterMap::Format::OVERLAY);
-        if (ret.ok()) {
+        if (ret.has_value()) {
             result = *ret;
         }
     }
@@ -1194,8 +1334,28 @@ static jobject getInputApplicationHandleObjLocalRef(
     return handle->getInputApplicationHandleObjLocalRef(env);
 }
 
+void NativeInputManager::notifyPreNoFocusedWindowAnr(
+        const std::shared_ptr<InputApplicationHandle>& handle, int32_t eventId,
+        std::chrono::milliseconds elapsedDuration, std::chrono::milliseconds timeoutDuration) {
+#if DEBUG_INPUT_DISPATCHER_POLICY
+    ALOGD("notifyPreNoFocusedWindowAnr");
+#endif
+    ATRACE_CALL();
+
+    JNIEnv* env = jniEnv();
+    ScopedLocalFrame localFrame(env);
+
+    jobject inputApplicationHandleObj = getInputApplicationHandleObjLocalRef(env, handle);
+
+    env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyPreNoFocusedWindowAnr,
+                        inputApplicationHandleObj, eventId, elapsedDuration.count(),
+                        timeoutDuration.count());
+    checkAndClearExceptionFromCallback(env, "notifyPreNoFocusedWindowAnr");
+}
+
 void NativeInputManager::notifyNoFocusedWindowAnr(
-        const std::shared_ptr<InputApplicationHandle>& inputApplicationHandle) {
+        const std::shared_ptr<InputApplicationHandle>& inputApplicationHandle, int32_t eventId,
+        nsecs_t eventTime, std::chrono::milliseconds timeoutDuration) {
 #if DEBUG_INPUT_DISPATCHER_POLICY
     ALOGD("notifyNoFocusedWindowAnr");
 #endif
@@ -1208,13 +1368,15 @@ void NativeInputManager::notifyNoFocusedWindowAnr(
             getInputApplicationHandleObjLocalRef(env, inputApplicationHandle);
 
     env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyNoFocusedWindowAnr,
-                        inputApplicationHandleObj);
+                        inputApplicationHandleObj, eventId, eventTime, timeoutDuration.count());
     checkAndClearExceptionFromCallback(env, "notifyNoFocusedWindowAnr");
 }
 
 void NativeInputManager::notifyWindowUnresponsive(const sp<IBinder>& token,
                                                   std::optional<gui::Pid> pid,
-                                                  const std::string& reason) {
+                                                  const std::string& reason, int32_t eventId,
+                                                  nsecs_t eventTime,
+                                                  std::chrono::milliseconds timeoutDuration) {
 #if DEBUG_INPUT_DISPATCHER_POLICY
     ALOGD("notifyWindowUnresponsive");
 #endif
@@ -1227,8 +1389,29 @@ void NativeInputManager::notifyWindowUnresponsive(const sp<IBinder>& token,
     ScopedLocalRef<jstring> reasonObj(env, env->NewStringUTF(reason.c_str()));
 
     env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyWindowUnresponsive, tokenObj,
-                        pid.value_or(gui::Pid{0}).val(), pid.has_value(), reasonObj.get());
+                        pid.value_or(gui::Pid{0}).val(), pid.has_value(), reasonObj.get(), eventId,
+                        eventTime, timeoutDuration.count());
     checkAndClearExceptionFromCallback(env, "notifyWindowUnresponsive");
+}
+
+void NativeInputManager::notifyPreWindowUnresponsive(const sp<IBinder>& token,
+                                                     std::optional<gui::Pid> pid, int32_t eventId,
+                                                     std::chrono::milliseconds elapsedMs,
+                                                     std::chrono::milliseconds timeoutDuration) {
+#if DEBUG_INPUT_DISPATCHER_POLICY
+    ALOGD("notifyPreWindowUnresponsive");
+#endif
+    ATRACE_CALL();
+
+    JNIEnv* env = jniEnv();
+    ScopedLocalFrame localFrame(env);
+
+    jobject tokenObj = javaObjectForIBinder(env, token);
+
+    env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyPreWindowUnresponsive, tokenObj,
+                        pid.value_or(gui::Pid{0}).val(), pid.has_value(), eventId,
+                        elapsedMs.count(), timeoutDuration.count());
+    checkAndClearExceptionFromCallback(env, "notifyPreWindowUnresponsive");
 }
 
 void NativeInputManager::notifyWindowResponsive(const sp<IBinder>& token,
@@ -1281,7 +1464,8 @@ void NativeInputManager::notifyFocusChanged(const sp<IBinder>& oldToken,
     checkAndClearExceptionFromCallback(env, "notifyFocusChanged");
 }
 
-void NativeInputManager::notifyDropWindow(const sp<IBinder>& token, float x, float y) {
+void NativeInputManager::notifyDropWindow(const sp<IBinder>& token, vec2 location, vec2 rawLocation,
+                                          int32_t metaState) {
 #if DEBUG_INPUT_DISPATCHER_POLICY
     ALOGD("notifyDropWindow");
 #endif
@@ -1291,7 +1475,8 @@ void NativeInputManager::notifyDropWindow(const sp<IBinder>& token, float x, flo
     ScopedLocalFrame localFrame(env);
 
     jobject tokenObj = javaObjectForIBinder(env, token);
-    env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyDropWindow, tokenObj, x, y);
+    env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyDropWindow, tokenObj, location.x,
+                        location.y, rawLocation.x, rawLocation.y, static_cast<jint>(metaState));
     checkAndClearExceptionFromCallback(env, "notifyDropWindow");
 }
 
@@ -1390,10 +1575,6 @@ void NativeInputManager::updateInactivityTimeoutLocked() REQUIRES(mLock) {
     forEachPointerControllerLocked([lightsOut = mLocked.systemUiLightsOut](PointerController& pc) {
         pc.setInactivityTimeout(lightsOut ? InactivityTimeout::SHORT : InactivityTimeout::NORMAL);
     });
-}
-
-void NativeInputManager::setPointerDisplayId(ui::LogicalDisplayId displayId) {
-    mInputManager->getChoreographer().setDefaultMouseDisplayId(displayId);
 }
 
 int32_t NativeInputManager::getMousePointerSpeed() {
@@ -1697,19 +1878,18 @@ void NativeInputManager::setInputDeviceEnabled(uint32_t deviceId, bool enabled) 
     }
 }
 
-void NativeInputManager::setShowTouches(bool enabled) {
+void NativeInputManager::setShowTouchesEnabled(bool enabled) {
     mInputManager->getChoreographer().setShowTouchesEnabled(enabled);
+}
+
+void NativeInputManager::setForceShowTouchesOnDisplay(ui::LogicalDisplayId displayId,
+                                                      bool enabled) {
+    mInputManager->getChoreographer().setForceShowTouchesOnDisplay(displayId, enabled);
 }
 
 void NativeInputManager::requestPointerCapture(const sp<IBinder>& windowToken,
                                                PointerCaptureMode mode) {
     mInputManager->getDispatcher().requestPointerCapture(windowToken, mode);
-}
-
-void NativeInputManager::setNonInteractiveDisplays(
-        const std::set<ui::LogicalDisplayId>& displayIds) {
-    std::scoped_lock _l(mLock);
-    mLocked.nonInteractiveDisplays = displayIds;
 }
 
 void NativeInputManager::reloadCalibration() {
@@ -1779,7 +1959,7 @@ TouchAffineTransformation NativeInputManager::getTouchAffineTransformation(
     return transform;
 }
 
-void NativeInputManager::notifyStylusGestureStarted(int32_t deviceId, nsecs_t eventTime) {
+void NativeInputManager::notifyStylusGestureStarted(DeviceId deviceId, nsecs_t eventTime) {
     JNIEnv* env = jniEnv();
     env->CallVoidMethod(mServiceObj, gServiceClassInfo.notifyStylusGestureStarted, deviceId,
                         eventTime);
@@ -1834,21 +2014,6 @@ bool NativeInputManager::filterInputEvent(const InputEvent& inputEvent, uint32_t
 void NativeInputManager::interceptKeyBeforeQueueing(const KeyEvent& keyEvent,
                                                     uint32_t& policyFlags) {
     ATRACE_CALL();
-    // Policy:
-    // - Ignore untrusted events and pass them along.
-    // - Ask the window manager what to do with normal events and trusted injected events.
-    // - For normal events wake and brighten the screen if currently off or dim.
-    const bool interactive = isDisplayInteractive(keyEvent.getDisplayId());
-    if (interactive) {
-        policyFlags |= POLICY_FLAG_INTERACTIVE;
-    }
-
-    if ((policyFlags & POLICY_FLAG_TRUSTED) == 0) {
-        if (interactive) {
-            policyFlags |= POLICY_FLAG_PASS_TO_USER;
-        }
-        return;
-    }
 
     const nsecs_t when = keyEvent.getEventTime();
     JNIEnv* env = jniEnv();
@@ -1871,27 +2036,6 @@ void NativeInputManager::interceptMotionBeforeQueueing(ui::LogicalDisplayId disp
                                                        uint32_t source, int32_t action,
                                                        nsecs_t when, uint32_t& policyFlags) {
     ATRACE_CALL();
-    // Policy:
-    // - Ignore untrusted events and pass them along.
-    // - No special filtering for injected events required at this time.
-    // - Filter normal events based on screen state.
-    // - For normal events brighten (but do not wake) the screen if currently dim.
-    const bool interactive = isDisplayInteractive(displayId);
-    if (interactive) {
-        policyFlags |= POLICY_FLAG_INTERACTIVE;
-    }
-
-    if ((policyFlags & POLICY_FLAG_TRUSTED) == 0 || (policyFlags & POLICY_FLAG_INJECTED)) {
-        if (interactive) {
-            policyFlags |= POLICY_FLAG_PASS_TO_USER;
-        }
-        return;
-    }
-
-    if (policyFlags & POLICY_FLAG_INTERACTIVE) {
-        policyFlags |= POLICY_FLAG_PASS_TO_USER;
-        return;
-    }
 
     JNIEnv* env = jniEnv();
     const jint wmActions =
@@ -1913,24 +2057,6 @@ void NativeInputManager::handleInterceptActions(jint wmActions, nsecs_t when,
         ALOGD("handleInterceptActions: Not passing key to user.");
 #endif
     }
-}
-
-bool NativeInputManager::isDisplayInteractive(ui::LogicalDisplayId displayId) {
-    // If an input event doesn't have an associated id, use the default display id
-    if (displayId == ui::LogicalDisplayId::INVALID) {
-        displayId = ui::LogicalDisplayId::DEFAULT;
-    }
-
-    { // acquire lock
-        std::scoped_lock _l(mLock);
-
-        auto it = mLocked.nonInteractiveDisplays.find(displayId);
-        if (it != mLocked.nonInteractiveDisplays.end()) {
-            return false;
-        }
-    } // release lock
-
-    return true;
 }
 
 std::variant<nsecs_t, inputdispatcher::KeyEntry::InterceptKeyResult>
@@ -2187,9 +2313,10 @@ void NativeInputManager::setInputMethodConnectionIsActive(bool isActive) {
     } // release lock
 
     mInputManager->getDispatcher().setInputMethodConnectionIsActive(isActive);
+    mInputManager->getReader().setInputMethodConnectionIsActive(isActive);
 }
 
-void NativeInputManager::setKeyRemapping(const std::map<int32_t, int32_t>& keyRemapping) {
+void NativeInputManager::setKeyRemapping(const std::unordered_map<int32_t, int32_t>& keyRemapping) {
     { // acquire lock
         std::scoped_lock _l(mLock);
         mLocked.keyRemapping = keyRemapping;
@@ -2197,6 +2324,105 @@ void NativeInputManager::setKeyRemapping(const std::map<int32_t, int32_t>& keyRe
 
     mInputManager->getReader().requestRefreshConfiguration(
             InputReaderConfiguration::Change::KEY_REMAPPING);
+}
+
+void NativeInputManager::setKeyRemappingForDevice(
+        int32_t deviceId, const std::unordered_map<int32_t, int32_t>& keyRemapping) {
+    bool needsRefresh = false;
+    { // acquire lock
+        std::scoped_lock _l(mLock);
+        auto it = mLocked.keyRemappingPerDevice.find(deviceId);
+        if (it == mLocked.keyRemappingPerDevice.end()) {
+            // The key doesn't exist. If the new remapping is not empty, we need to add it.
+            if (!keyRemapping.empty()) {
+                mLocked.keyRemappingPerDevice.emplace(deviceId, keyRemapping);
+                needsRefresh = true;
+            }
+        } else {
+            // The key exists. Check if the value is different.
+            if (it->second != keyRemapping) {
+                if (keyRemapping.empty()) {
+                    mLocked.keyRemappingPerDevice.erase(it);
+                } else {
+                    it->second = keyRemapping;
+                }
+                needsRefresh = true;
+            }
+        }
+    } // release lock
+
+    if (needsRefresh) {
+        mInputManager->getReader().requestRefreshConfiguration(
+                InputReaderConfiguration::Change::KEY_REMAPPING);
+    }
+}
+
+void NativeInputManager::setKeyToAxisRemappingForDevice(
+        DeviceId deviceId, std::map<KeyCode, MotionEventAxis>&& keyToAxisRemapping) {
+    bool needsRefresh = false;
+    { // acquire lock
+        std::scoped_lock _l(mLock);
+        auto it = mLocked.keyToAxisRemappingPerDevice.find(deviceId);
+        if (it == mLocked.keyToAxisRemappingPerDevice.end()) {
+            if (!keyToAxisRemapping.empty()) {
+                mLocked.keyToAxisRemappingPerDevice.emplace(deviceId,
+                                                            std::move(keyToAxisRemapping));
+                needsRefresh = true;
+            }
+        } else {
+            if (it->second != keyToAxisRemapping) {
+                if (keyToAxisRemapping.empty()) {
+                    mLocked.keyToAxisRemappingPerDevice.erase(it);
+                } else {
+                    it->second = std::move(keyToAxisRemapping);
+                }
+                needsRefresh = true;
+            }
+        }
+    } // release lock
+
+    if (needsRefresh) {
+        mInputManager->getReader().requestRefreshConfiguration(
+                InputReaderConfiguration::Change::AXIS_REMAPPING);
+    }
+}
+
+void NativeInputManager::setAxisRemappingForDevice(
+        int32_t deviceId, const std::unordered_map<int32_t, int32_t>& axisRemapping) {
+    bool needsRefresh = false;
+    { // acquire lock
+        std::scoped_lock _l(mLock);
+        auto it = mLocked.axisRemappingPerDevice.find(deviceId);
+        if (it == mLocked.axisRemappingPerDevice.end()) {
+            // The key doesn't exist. If the new remapping is not empty, we need to add it.
+            if (!axisRemapping.empty()) {
+                mLocked.axisRemappingPerDevice.emplace(deviceId, axisRemapping);
+                needsRefresh = true;
+            }
+        } else {
+            // The key exists. Check if the value is different.
+            if (it->second != axisRemapping) {
+                if (axisRemapping.empty()) {
+                    mLocked.axisRemappingPerDevice.erase(it);
+                } else {
+                    it->second = axisRemapping;
+                }
+                needsRefresh = true;
+            }
+        }
+    } // release lock
+
+    if (needsRefresh) {
+        mInputManager->getReader().requestRefreshConfiguration(
+                InputReaderConfiguration::Change::AXIS_REMAPPING);
+    }
+}
+
+void NativeInputManager::setInteractionProviderService(jobject interactionProviderService) {
+    LOG_ALWAYS_FATAL_IF(interactionProviderService == NULL,
+                        "InteractionProviderService expected to be nonnull");
+    mInputManager->getInteractionReporter().setInteractionProviderService(
+            std::make_unique<NativeInteractionProviderServiceInternal>(interactionProviderService));
 }
 
 // ----------------------------------------------------------------------------
@@ -2207,7 +2433,7 @@ static NativeInputManager* getNativeInputManager(JNIEnv* env, jobject clazz) {
 }
 
 static jlong nativeInit(JNIEnv* env, jclass /* clazz */, jobject serviceObj,
-                        jobject messageQueueObj) {
+                        jobject messageQueueObj, bool createInteractionReporter) {
     sp<MessageQueue> messageQueue = android_os_MessageQueue_getMessageQueue(env, messageQueueObj);
     if (messageQueue == nullptr) {
         jniThrowRuntimeException(env, "MessageQueue is not initialized.");
@@ -2219,7 +2445,8 @@ static jlong nativeInit(JNIEnv* env, jclass /* clazz */, jobject serviceObj,
     std::call_once(nativeInitialize, [&]() {
         // Create the NativeInputManager, which should not be destroyed or deallocated for the
         // lifetime of the process.
-        im = new NativeInputManager(serviceObj, messageQueue->getLooper());
+        im = new NativeInputManager(serviceObj, messageQueue->getLooper(),
+                                    createInteractionReporter);
     });
     LOG_ALWAYS_FATAL_IF(im == nullptr, "NativeInputManager was already initialized.");
     return reinterpret_cast<jlong>(im);
@@ -2286,11 +2513,62 @@ static void nativeSetKeyRemapping(JNIEnv* env, jobject nativeImplObj, jintArray 
         jniThrowRuntimeException(env, "FromKeycodes and toKeycodes cannot match.");
     }
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
-    std::map<int32_t, int32_t> keyRemapping;
+    std::unordered_map<int32_t, int32_t> keyRemapping;
     for (int i = 0; i < fromKeycodes.size(); i++) {
         keyRemapping.insert_or_assign(fromKeycodes[i], toKeycodes[i]);
     }
     im->setKeyRemapping(keyRemapping);
+}
+
+static void nativeSetKeyRemappingForDevice(JNIEnv* env, jobject nativeImplObj, jint deviceId,
+                                           jintArray fromKeyCodesArr, jintArray toKeyCodesArr) {
+    const std::vector<int32_t> fromKeyCodes = getIntArray(env, fromKeyCodesArr);
+    const std::vector<int32_t> toKeycodes = getIntArray(env, toKeyCodesArr);
+    if (fromKeyCodes.size() != toKeycodes.size()) {
+        jniThrowRuntimeException(env, "FromKeycodes and toKeycodes sizes don't match.");
+    }
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    std::unordered_map<int32_t, int32_t> keyRemapping;
+    for (int i = 0; i < fromKeyCodes.size(); i++) {
+        keyRemapping.insert_or_assign(fromKeyCodes[i], toKeycodes[i]);
+    }
+    im->setKeyRemappingForDevice(deviceId, keyRemapping);
+}
+
+static void nativeSetKeyToAxisRemappingForDevice(JNIEnv* env, jobject nativeImplObj, jint deviceId,
+                                                 jintArray fromKeyCodesArr, jintArray toAxisArr) {
+    const std::vector<int32_t> fromKeyCodes = getIntArray(env, fromKeyCodesArr);
+    const std::vector<int32_t> toAxis = getIntArray(env, toAxisArr);
+    if (fromKeyCodes.size() != toAxis.size()) {
+        jniThrowRuntimeException(env, "FromKeycodes and toAxis sizes don't match.");
+    }
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    std::map<KeyCode, MotionEventAxis> keyToAxisRemapping;
+    for (int i = 0; i < fromKeyCodes.size(); i++) {
+        keyToAxisRemapping.insert_or_assign(KeyCode(fromKeyCodes[i]), MotionEventAxis(toAxis[i]));
+    }
+    im->setKeyToAxisRemappingForDevice(deviceId, std::move(keyToAxisRemapping));
+}
+
+static void nativeSetAxisRemappingForDevice(JNIEnv* env, jobject nativeImplObj, jint deviceId,
+                                            jintArray fromAxisArr, jintArray toKAxisArr) {
+    const std::vector<int32_t> fromAxisVec = getIntArray(env, fromAxisArr);
+    const std::vector<int32_t> toAxisVec = getIntArray(env, toKAxisArr);
+    if (fromAxisVec.size() != toAxisVec.size()) {
+        jniThrowRuntimeException(env, "FromAxis and toAxis sizes don't match.");
+    }
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    std::unordered_map<int32_t, int32_t> axisRemapping;
+    for (int i = 0; i < fromAxisVec.size(); i++) {
+        axisRemapping.insert_or_assign(fromAxisVec[i], toAxisVec[i]);
+    }
+    im->setAxisRemappingForDevice(deviceId, axisRemapping);
+}
+
+static void nativeRequestPolicyInterceptionForButtons(JNIEnv* env, jobject nativeImplObj,
+                                                      jint deviceId, jint buttons) {
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    im->getInputManager()->requestPolicyInterceptionForButtons(deviceId, buttons);
 }
 
 static jboolean nativeHasKeys(JNIEnv* env, jobject nativeImplObj, jint deviceId, jint sourceMask,
@@ -2314,6 +2592,16 @@ static jboolean nativeHasKeys(JNIEnv* env, jobject nativeImplObj, jint deviceId,
     return result;
 }
 
+static jint nativeGetSupportedButtons(JNIEnv* env, jobject nativeImplObj, jint deviceId,
+                                      jint sourceMask) {
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    const std::bitset<32> supportedButtons =
+            im->getInputManager()->getReader().getSupportedButtons(deviceId,
+                                                                   static_cast<uint32_t>(
+                                                                           sourceMask));
+    return static_cast<jint>(supportedButtons.to_ulong());
+}
+
 static jint nativeGetKeyCodeForKeyLocation(JNIEnv* env, jobject nativeImplObj, jint deviceId,
                                            jint locationKeyCode) {
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
@@ -2329,7 +2617,7 @@ static jobject nativeCreateInputChannel(JNIEnv* env, jobject nativeImplObj, jstr
 
     base::Result<std::unique_ptr<InputChannel>> inputChannel = im->createInputChannel(name);
 
-    if (!inputChannel.ok()) {
+    if (!inputChannel.has_value()) {
         std::string message = inputChannel.error().message();
         message += StringPrintf(" Status=%d", static_cast<int>(inputChannel.error().code()));
         jniThrowRuntimeException(env, message.c_str());
@@ -2361,7 +2649,7 @@ static jobject nativeCreateFocusInputMonitor(JNIEnv* env, jobject nativeImplObj,
     base::Result<std::unique_ptr<InputChannel>> inputChannel =
             im->createFocusInputMonitor(ui::LogicalDisplayId{displayId}, name, gui::Pid{pid});
 
-    if (!inputChannel.ok()) {
+    if (!inputChannel.has_value()) {
         std::string message = inputChannel.error().message();
         message += StringPrintf(" Status=%d", static_cast<int>(inputChannel.error().code()));
         jniThrowRuntimeException(env, message.c_str());
@@ -2569,6 +2857,21 @@ static jboolean nativeTransferTouchGesture(JNIEnv* env, jobject nativeImplObj,
     }
 }
 
+static jboolean nativeWaitForWindow(JNIEnv* env, jobject nativeImplObj, jobject windowTokenObj,
+                                    jlong timeoutMillis) {
+    if (windowTokenObj == nullptr) {
+        return JNI_FALSE;
+    }
+
+    sp<IBinder> windowToken = ibinderForJavaObject(env, windowTokenObj);
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    return im->getInputManager()->getDispatcher().waitForWindow(windowToken,
+                                                                std::chrono::milliseconds(
+                                                                        timeoutMillis))
+            ? JNI_TRUE
+            : JNI_FALSE;
+}
+
 static jboolean nativeTransferTouchOnDisplay(JNIEnv* env, jobject nativeImplObj,
                                              jobject destChannelTokenObj, jint displayId) {
     sp<IBinder> destChannelToken = ibinderForJavaObject(env, destChannelTokenObj);
@@ -2666,10 +2969,17 @@ static void nativeSetTouchpadsEnabled(JNIEnv* env, jobject nativeImplObj, jboole
     getNativeInputManager(env, nativeImplObj)->setTouchpadsEnabled(enabled);
 }
 
-static void nativeSetShowTouches(JNIEnv* env, jobject nativeImplObj, jboolean enabled) {
+static void nativeSetShowTouchesEnabled(JNIEnv* env, jobject nativeImplObj, jboolean enabled) {
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
 
-    im->setShowTouches(enabled);
+    im->setShowTouchesEnabled(enabled);
+}
+
+static void nativeSetForceShowTouchesOnDisplay(JNIEnv* env, jobject nativeImplObj, jint displayId,
+                                               jboolean enabled) {
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+
+    im->setForceShowTouchesOnDisplay(ui::LogicalDisplayId{displayId}, enabled);
 }
 
 static void nativeSetNonInteractiveDisplays(JNIEnv* env, jobject nativeImplObj,
@@ -2677,12 +2987,12 @@ static void nativeSetNonInteractiveDisplays(JNIEnv* env, jobject nativeImplObj,
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
 
     const std::vector displayIdsVec = getIntArray(env, displayIds);
-    std::set<ui::LogicalDisplayId> logicalDisplayIds;
+    std::flat_set<ui::LogicalDisplayId> logicalDisplayIds;
     for (int displayId : displayIdsVec) {
         logicalDisplayIds.emplace(ui::LogicalDisplayId{displayId});
     }
 
-    im->setNonInteractiveDisplays(logicalDisplayIds);
+    im->getInputManager()->getDispatcher().setNonInteractiveDisplays(logicalDisplayIds);
 }
 
 static void nativeReloadCalibration(JNIEnv* env, jobject nativeImplObj) {
@@ -3047,10 +3357,10 @@ static void nativeChangeUniqueIdAssociation(JNIEnv* env, jobject nativeImplObj) 
             InputReaderConfiguration::Change::DISPLAY_INFO);
 }
 
-static void nativeChangeTypeAssociation(JNIEnv* env, jobject nativeImplObj) {
+static void nativeChangeConfigurationOverrides(JNIEnv* env, jobject nativeImplObj) {
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
     im->getInputManager()->getReader().requestRefreshConfiguration(
-            InputReaderConfiguration::Change::DEVICE_TYPE);
+            InputReaderConfiguration::Change::DEVICE_CONFIGURATION_OVERRIDES);
 }
 
 static void changeKeyboardLayoutAssociation(JNIEnv* env, jobject nativeImplObj) {
@@ -3218,11 +3528,6 @@ static void nativeCancelCurrentTouch(JNIEnv* env, jobject nativeImplObj) {
     im->getInputManager()->getDispatcher().cancelCurrentTouch();
 }
 
-static void nativeSetPointerDisplayId(JNIEnv* env, jobject nativeImplObj, jint displayId) {
-    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
-    im->setPointerDisplayId(ui::LogicalDisplayId{displayId});
-}
-
 static jstring nativeGetBluetoothAddress(JNIEnv* env, jobject nativeImplObj, jint deviceId) {
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
     const auto address = im->getBluetoothAddress(deviceId);
@@ -3332,10 +3637,27 @@ static jboolean nativeSetKernelWakeEnabled(JNIEnv* env, jobject nativeImplObj, j
     return im->getInputManager()->getReader().setKernelWakeEnabled(deviceId, enabled);
 }
 
+static jlong nativeGetKernelWakeupEventCount(JNIEnv* env, jobject nativeImplObj, jint deviceId) {
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    return im->getInputManager()->getReader().getKernelWakeupEventCount(deviceId).value_or(-1);
+}
+
 static void nativeSetAccessibilityPointerMotionFilterEnabled(JNIEnv* env, jobject nativeImplObj,
                                                              jboolean enabled) {
     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
     im->getInputManager()->getChoreographer().setAccessibilityPointerMotionFilterEnabled(enabled);
+}
+
+static jstring nativeGetPhysicalLocationPath(JNIEnv* env, jobject nativeImplObj, jint deviceId) {
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    const auto phys = im->getInputManager()->getReader().getPhysicalLocationPath(deviceId);
+    return !phys.has_value() || phys->empty() ? nullptr : env->NewStringUTF(phys->c_str());
+}
+
+static void nativeSetInteractionProviderService(JNIEnv* env, jobject nativeImplObj,
+                                                jobject interactionProviderService) {
+    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+    im->setInteractionProviderService(interactionProviderService);
 }
 
 // ----------------------------------------------------------------------------
@@ -3344,7 +3666,7 @@ static const JNINativeMethod gInputManagerMethods[] = {
         /* name, signature, funcPtr */
         {"init",
          "(Lcom/android/server/input/InputManagerService;Landroid/os/"
-         "MessageQueue;)J",
+         "MessageQueue;Z)J",
          (void*)nativeInit},
         {"start", "()V", (void*)nativeStart},
         {"setDisplayViewports", "([Landroid/hardware/display/DisplayViewport;)V",
@@ -3355,7 +3677,13 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"getKeyCodeState", "(III)I", (void*)nativeGetKeyCodeState},
         {"getSwitchState", "(III)I", (void*)nativeGetSwitchState},
         {"setKeyRemapping", "([I[I)V", (void*)nativeSetKeyRemapping},
+        {"setKeyRemappingForDevice", "(I[I[I)V", (void*)nativeSetKeyRemappingForDevice},
+        {"setKeyToAxisRemappingForDevice", "(I[I[I)V", (void*)nativeSetKeyToAxisRemappingForDevice},
+        {"setAxisRemappingForDevice", "(I[I[I)V", (void*)nativeSetAxisRemappingForDevice},
+        {"requestPolicyInterceptionForButtons", "(II)V",
+         (void*)nativeRequestPolicyInterceptionForButtons},
         {"hasKeys", "(II[I[Z)Z", (void*)nativeHasKeys},
+        {"getSupportedButtons", "(II)I", (void*)nativeGetSupportedButtons},
         {"getKeyCodeForKeyLocation", "(II)I", (void*)nativeGetKeyCodeForKeyLocation},
         {"createInputChannel", "(Ljava/lang/String;)Landroid/view/InputChannel;",
          (void*)nativeCreateInputChannel},
@@ -3383,6 +3711,7 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"transferTouchGesture", "(Landroid/os/IBinder;Landroid/os/IBinder;ZZ)Z",
          (void*)nativeTransferTouchGesture},
         {"transferTouch", "(Landroid/os/IBinder;I)Z", (void*)nativeTransferTouchOnDisplay},
+        {"waitForWindow", "(Landroid/os/IBinder;J)Z", (void*)nativeWaitForWindow},
         {"getMousePointerSpeed", "()I", (void*)nativeGetMousePointerSpeed},
         {"setPointerSpeed", "(I)V", (void*)nativeSetPointerSpeed},
         {"setMouseScalingEnabled", "(IZ)V", (void*)nativeSetMouseScalingEnabled},
@@ -3406,7 +3735,8 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"setTouchpadSystemGesturesEnabled", "(Z)V", (void*)nativeSetTouchpadSystemGesturesEnabled},
         {"setTouchpadAccelerationEnabled", "(Z)V", (void*)nativeSetTouchpadAccelerationEnabled},
         {"setTouchpadsEnabled", "(Z)V", (void*)nativeSetTouchpadsEnabled},
-        {"setShowTouches", "(Z)V", (void*)nativeSetShowTouches},
+        {"setShowTouchesEnabled", "(Z)V", (void*)nativeSetShowTouchesEnabled},
+        {"setForceShowTouchesOnDisplay", "(IZ)V", (void*)nativeSetForceShowTouchesOnDisplay},
         {"setNonInteractiveDisplays", "([I)V", (void*)nativeSetNonInteractiveDisplays},
         {"reloadCalibration", "()V", (void*)nativeReloadCalibration},
         {"vibrate", "(I[J[III)V", (void*)nativeVibrate},
@@ -3437,7 +3767,7 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"canDispatchToDisplay", "(II)Z", (void*)nativeCanDispatchToDisplay},
         {"notifyPortAssociationsChanged", "()V", (void*)nativeNotifyPortAssociationsChanged},
         {"changeUniqueIdAssociation", "()V", (void*)nativeChangeUniqueIdAssociation},
-        {"changeTypeAssociation", "()V", (void*)nativeChangeTypeAssociation},
+        {"changeConfigurationOverrides", "()V", (void*)nativeChangeConfigurationOverrides},
         {"changeKeyboardLayoutAssociation", "()V", (void*)changeKeyboardLayoutAssociation},
         {"changeVirtualDevices", "()V", (void*)changeVirtualDevices},
         {"setDisplayEligibilityForPointerCapture", "(IZ)V",
@@ -3453,7 +3783,6 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"disableSensor", "(II)V", (void*)nativeDisableSensor},
         {"flushSensor", "(II)Z", (void*)nativeFlushSensor},
         {"cancelCurrentTouch", "()V", (void*)nativeCancelCurrentTouch},
-        {"setPointerDisplayId", "(I)V", (void*)nativeSetPointerDisplayId},
         {"getBluetoothAddress", "(I)Ljava/lang/String;", (void*)nativeGetBluetoothAddress},
         {"setStylusButtonMotionEventsEnabled", "(Z)V",
          (void*)nativeSetStylusButtonMotionEventsEnabled},
@@ -3471,8 +3800,13 @@ static const JNINativeMethod gInputManagerMethods[] = {
         {"setInputMethodConnectionIsActive", "(Z)V", (void*)nativeSetInputMethodConnectionIsActive},
         {"getLastUsedInputDeviceId", "()I", (void*)nativeGetLastUsedInputDeviceId},
         {"setKernelWakeEnabled", "(IZ)Z", (void*)nativeSetKernelWakeEnabled},
+        {"getKernelWakeupEventCount", "(I)J", (void*)nativeGetKernelWakeupEventCount},
         {"setAccessibilityPointerMotionFilterEnabled", "(Z)V",
          (void*)nativeSetAccessibilityPointerMotionFilterEnabled},
+        {"getPhysicalLocationPath", "(I)Ljava/lang/String;", (void*)nativeGetPhysicalLocationPath},
+        {"setInteractionProviderService",
+         "(Lcom/android/server/attention/InteractionProviderInternal;)V",
+         (void*)nativeSetInteractionProviderService},
 };
 
 #define FIND_CLASS(var, className) \
@@ -3528,13 +3862,16 @@ int register_android_server_InputManager(JNIEnv* env) {
     GET_METHOD_ID(gServiceClassInfo.notifySwitch, clazz,
             "notifySwitch", "(JII)V");
 
+    GET_METHOD_ID(gServiceClassInfo.notifyButtonIntercepted, clazz, "notifyButtonIntercepted",
+                  "(IIII)V");
+
     GET_METHOD_ID(gServiceClassInfo.notifyInputChannelBroken, clazz,
             "notifyInputChannelBroken", "(Landroid/os/IBinder;)V");
 
     GET_METHOD_ID(gServiceClassInfo.notifyFocusChanged, clazz,
             "notifyFocusChanged", "(Landroid/os/IBinder;Landroid/os/IBinder;)V");
     GET_METHOD_ID(gServiceClassInfo.notifyDropWindow, clazz, "notifyDropWindow",
-                  "(Landroid/os/IBinder;FF)V");
+                  "(Landroid/os/IBinder;FFFFI)V");
 
     GET_METHOD_ID(gServiceClassInfo.notifySensorEvent, clazz, "notifySensorEvent", "(IIIJ[F)V");
 
@@ -3545,11 +3882,17 @@ int register_android_server_InputManager(JNIEnv* env) {
 
     GET_METHOD_ID(gServiceClassInfo.notifyVibratorState, clazz, "notifyVibratorState", "(IZ)V");
 
+    GET_METHOD_ID(gServiceClassInfo.notifyPreNoFocusedWindowAnr, clazz,
+                  "notifyPreNoFocusedWindowAnr", "(Landroid/view/InputApplicationHandle;IJJ)V");
+
     GET_METHOD_ID(gServiceClassInfo.notifyNoFocusedWindowAnr, clazz, "notifyNoFocusedWindowAnr",
-                  "(Landroid/view/InputApplicationHandle;)V");
+                  "(Landroid/view/InputApplicationHandle;IJJ)V");
+
+    GET_METHOD_ID(gServiceClassInfo.notifyPreWindowUnresponsive, clazz,
+                  "notifyPreWindowUnresponsive", "(Landroid/os/IBinder;IZIJJ)V");
 
     GET_METHOD_ID(gServiceClassInfo.notifyWindowUnresponsive, clazz, "notifyWindowUnresponsive",
-                  "(Landroid/os/IBinder;IZLjava/lang/String;)V");
+                  "(Landroid/os/IBinder;IZLjava/lang/String;IJJ)V");
 
     GET_METHOD_ID(gServiceClassInfo.notifyWindowResponsive, clazz, "notifyWindowResponsive",
                   "(Landroid/os/IBinder;IZ)V");
@@ -3594,17 +3937,14 @@ int register_android_server_InputManager(JNIEnv* env) {
     GET_METHOD_ID(gServiceClassInfo.getInputUniqueIdAssociationsByDescriptor, clazz,
                   "getInputUniqueIdAssociationsByDescriptor", "()[Ljava/lang/String;");
 
-    GET_METHOD_ID(gServiceClassInfo.getDeviceTypeAssociations, clazz, "getDeviceTypeAssociations",
-                  "()[Ljava/lang/String;");
+    GET_METHOD_ID(gServiceClassInfo.getDeviceConfigurationOverrides, clazz,
+                  "getDeviceConfigurationOverrides", "()Ljava/util/Map;");
 
     GET_METHOD_ID(gServiceClassInfo.getKeyboardLayoutAssociations, clazz,
                   "getKeyboardLayoutAssociations", "()[Ljava/lang/String;");
 
     GET_METHOD_ID(gServiceClassInfo.getVirtualDevicePorts, clazz, "getVirtualDevicePorts",
                   "()[Ljava/lang/String;");
-
-    GET_METHOD_ID(gServiceClassInfo.getPointerLayer, clazz,
-            "getPointerLayer", "()I");
 
     GET_METHOD_ID(gServiceClassInfo.getLoadedPointerIcon, clazz, "getLoadedPointerIcon",
                   "(II)Landroid/view/PointerIcon;");
@@ -3622,6 +3962,52 @@ int register_android_server_InputManager(JNIEnv* env) {
 
     GET_METHOD_ID(gServiceClassInfo.getParentSurfaceForPointers, clazz,
                   "getParentSurfaceForPointers", "(I)J");
+
+    // Map
+    FIND_CLASS(gMapClassInfo.clazz, "java/util/Map");
+    gMapClassInfo.clazz = jclass(env->NewGlobalRef(gMapClassInfo.clazz));
+    GET_METHOD_ID(gMapClassInfo.entrySet, gMapClassInfo.clazz, "entrySet", "()Ljava/util/Set;");
+
+    // Set
+    FIND_CLASS(gSetClassInfo.clazz, "java/util/Set");
+    gSetClassInfo.clazz = jclass(env->NewGlobalRef(gSetClassInfo.clazz));
+    GET_METHOD_ID(gSetClassInfo.iterator, gSetClassInfo.clazz, "iterator",
+                  "()Ljava/util/Iterator;");
+
+    // Iterator
+    FIND_CLASS(gIteratorClassInfo.clazz, "java/util/Iterator");
+    gIteratorClassInfo.clazz = jclass(env->NewGlobalRef(gIteratorClassInfo.clazz));
+    GET_METHOD_ID(gIteratorClassInfo.hasNext, gIteratorClassInfo.clazz, "hasNext", "()Z");
+    GET_METHOD_ID(gIteratorClassInfo.next, gIteratorClassInfo.clazz, "next",
+                  "()Ljava/lang/Object;");
+
+    // Map.Entry
+    FIND_CLASS(gMapEntryClassInfo.clazz, "java/util/Map$Entry");
+    gMapEntryClassInfo.clazz = jclass(env->NewGlobalRef(gMapEntryClassInfo.clazz));
+    GET_METHOD_ID(gMapEntryClassInfo.getKey, gMapEntryClassInfo.clazz, "getKey",
+                  "()Ljava/lang/Object;");
+    GET_METHOD_ID(gMapEntryClassInfo.getValue, gMapEntryClassInfo.clazz, "getValue",
+                  "()Ljava/lang/Object;");
+
+    // ConfigurationOverride
+    FIND_CLASS(gConfigurationOverrideClassInfo.clazz,
+               "com/android/server/input/InputManagerService$ConfigurationOverride");
+    gConfigurationOverrideClassInfo.clazz =
+            jclass(env->NewGlobalRef(gConfigurationOverrideClassInfo.clazz));
+    GET_FIELD_ID(gConfigurationOverrideClassInfo.mDeviceType, gConfigurationOverrideClassInfo.clazz,
+                 "mDeviceType", "Ljava/lang/String;");
+    GET_FIELD_ID(gConfigurationOverrideClassInfo.mViewBehaviorConfig,
+                 gConfigurationOverrideClassInfo.clazz, "mViewBehaviorConfig",
+                 "Landroid/hardware/input/ViewBehaviorConfig;");
+
+    // ViewBehaviorConfig
+    FIND_CLASS(gViewBehaviorConfigClassInfo.clazz, "android/hardware/input/ViewBehaviorConfig");
+    gViewBehaviorConfigClassInfo.clazz =
+            jclass(env->NewGlobalRef(gViewBehaviorConfigClassInfo.clazz));
+    GET_FIELD_ID(gViewBehaviorConfigClassInfo.mPrimaryDirectionalMotionAxis,
+                 gViewBehaviorConfigClassInfo.clazz, "mPrimaryDirectionalMotionAxis", "I");
+    GET_FIELD_ID(gViewBehaviorConfigClassInfo.mShouldSmoothScroll,
+                 gViewBehaviorConfigClassInfo.clazz, "mShouldSmoothScroll", "Z");
 
     // InputDevice
 

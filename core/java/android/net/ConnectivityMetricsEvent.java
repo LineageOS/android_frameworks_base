@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -24,8 +25,8 @@ import java.util.BitSet;
 /**
  * Represents a core networking event defined in package android.net.metrics.
  * Logged by IpConnectivityLog and managed by ConnectivityMetrics service.
- * {@hide}
- * */
+ */
+@Hide
 public final class ConnectivityMetricsEvent implements Parcelable {
 
     /** Time when this event was collected, as returned by System.currentTimeMillis(). */

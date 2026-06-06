@@ -16,13 +16,14 @@
 
 package android.database;
 
+import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.OperationApplicationException;
-import android.database.sqlite.Flags;
 import android.database.sqlite.SQLiteAbortException;
 import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
@@ -43,6 +44,8 @@ import com.android.internal.util.ArrayUtils;
 
 import java.io.FileNotFoundException;
 import java.io.PrintStream;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.text.Collator;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -52,6 +55,7 @@ import java.util.Map;
 /**
  * Static utility methods for dealing with databases and {@link Cursor}s.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class DatabaseUtils {
     private static final String TAG = "DatabaseUtils";
 
@@ -78,15 +82,40 @@ public class DatabaseUtils {
     /** One of the values returned by {@link #getSqlStatementType(String)}. */
     public static final int STATEMENT_OTHER = 99;
 
+    @Hide
+    @IntDef(flag = true, prefix = { "STATEMENT_" }, value = {
+            STATEMENT_SELECT, STATEMENT_UPDATE, STATEMENT_ATTACH, STATEMENT_BEGIN,
+            STATEMENT_COMMIT, STATEMENT_ABORT, STATEMENT_PRAGMA, STATEMENT_DDL,
+            STATEMENT_UNPREPARED, STATEMENT_OTHER
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface SqlStatementType {}
+
     // The following statement types are "extended" and are for internal use only.  These types
     // are not public and are never returned by {@link #getSqlStatementType(String)}.
 
-    /** An internal statement type @hide **/
+    /** An internal statement type, collapses to STATEMENT_OTHER. */
+
+    @Hide
     public static final int STATEMENT_WITH = 100;
-    /** An internal statement type @hide **/
+    /** An internal statement type, collapses to STATEMENT_DDL. */
+
+    @Hide
     public static final int STATEMENT_CREATE = 101;
-    /** An internal statement type denoting a comment. @hide **/
+    /** An internal statement type denoting a comment, collapses to STATEMENT_OTHER. */
+
+    @Hide
     public static final int STATEMENT_COMMENT = 102;
+
+    @Hide
+    @IntDef(flag = true, prefix = { "STATEMENT_" }, value = {
+            STATEMENT_SELECT, STATEMENT_UPDATE, STATEMENT_ATTACH, STATEMENT_BEGIN,
+            STATEMENT_COMMIT, STATEMENT_ABORT, STATEMENT_PRAGMA, STATEMENT_DDL,
+            STATEMENT_UNPREPARED, STATEMENT_OTHER,
+            STATEMENT_WITH, STATEMENT_CREATE, STATEMENT_COMMENT
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface SqlStatementExtendedType {}
 
     /**
      * Special function for writing an exception result at the header of
@@ -202,7 +231,7 @@ public class DatabaseUtils {
         }
     }
 
-    /** {@hide} */
+    @Hide
     public static long executeInsert(@NonNull SQLiteDatabase db, @NonNull String sql,
             @Nullable Object[] bindArgs) throws SQLException {
         try (SQLiteStatement st = db.compileStatement(sql)) {
@@ -211,7 +240,7 @@ public class DatabaseUtils {
         }
     }
 
-    /** {@hide} */
+    @Hide
     public static int executeUpdateDelete(@NonNull SQLiteDatabase db, @NonNull String sql,
             @Nullable Object[] bindArgs) throws SQLException {
         try (SQLiteStatement st = db.compileStatement(sql)) {
@@ -220,7 +249,7 @@ public class DatabaseUtils {
         }
     }
 
-    /** {@hide} */
+    @Hide
     private static void bindArgs(@NonNull SQLiteStatement st, @Nullable Object[] bindArgs) {
         if (bindArgs == null) return;
 
@@ -293,9 +322,8 @@ public class DatabaseUtils {
      * <p>
      * This method is typically useful for trusted code that needs to cook up a
      * fully-bound selection.
-     *
-     * @hide
      */
+    @Hide
     public static @Nullable String bindSelection(@Nullable String selection,
             @Nullable Object... selectionArgs) {
         if (selection == null) return null;
@@ -374,9 +402,8 @@ public class DatabaseUtils {
     /**
      * Make a deep copy of the given argument list, ensuring that the returned
      * value is completely isolated from any changes to the original arguments.
-     *
-     * @hide
      */
+    @Hide
     public static @Nullable Object[] deepCopyOf(@Nullable Object[] args) {
         if (args == null) return null;
 
@@ -414,8 +441,8 @@ public class DatabaseUtils {
      *
      * @param obj the object whose value type is to be returned
      * @return object value type
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public static int getTypeOfObject(Object obj) {
         if (obj == null) {
@@ -442,8 +469,8 @@ public class DatabaseUtils {
      * @param cursor The cursor that contains the data to put in the window.
      * @param position The start position for filling the window.
      * @param window The window to fill.
-     * @hide
      */
+    @Hide
     public static void cursorFillWindow(final Cursor cursor,
             int position, final CursorWindow window) {
         if (position < 0 || position >= cursor.getCount()) {
@@ -957,8 +984,8 @@ public class DatabaseUtils {
      * a cursor window, or 0 if unknown.
      * @return The recommended start position, always less than or equal to
      * the requested row.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int cursorPickFillWindowStartPosition(
             int cursorPosition, int cursorWindowCapacity) {
@@ -1013,8 +1040,8 @@ public class DatabaseUtils {
      * @param db the database the table is in
      * @param table the name of the table to query
      * @return True if the table is empty
-     * @hide
      */
+    @Hide
     public static boolean queryIsEmpty(SQLiteDatabase db, String table) {
         long isEmpty = longForQuery(db, "select exists(select 1 from " + table + ")", null);
         return isEmpty == 0;
@@ -1208,19 +1235,18 @@ public class DatabaseUtils {
         private SQLiteStatement mPreparedStatement = null;
 
         /**
-         * {@hide}
          *
          * These are the columns returned by sqlite's "PRAGMA
          * table_info(...)" command that we depend on.
          */
+        @Hide
         public static final int TABLE_INFO_PRAGMA_COLUMNNAME_INDEX = 1;
 
         /**
          * This field was accidentally exposed in earlier versions of the platform
          * so we can hide it but we can't remove it.
-         *
-         * @hide
          */
+        @Hide
         public static final int TABLE_INFO_PRAGMA_DEFAULT_INDEX = 4;
 
         /**
@@ -1632,8 +1658,8 @@ public class DatabaseUtils {
     /**
      * Return the extended statement type for the SQL statement.  This is not a public API and it
      * can return values that are not publicly visible.
-     * @hide
      */
+    @Hide
     private static int categorizeStatement(@NonNull String prefix, @NonNull String sql) {
         if (prefix == null) return STATEMENT_OTHER;
 
@@ -1671,17 +1697,19 @@ public class DatabaseUtils {
     /**
      * Return the extended statement type for the SQL statement.  This is not a public API and it
      * can return values that are not publicly visible.
-     * @hide
      */
+    @Hide
+    @SqlStatementExtendedType
     public static int getSqlStatementTypeExtended(@NonNull String sql) {
       return categorizeStatement(getSqlStatementPrefixExtendedNoRegex(sql), sql);
     }
 
     /**
      * Convert an extended statement type to a public SQL statement type value.
-     * @hide
      */
-    public static int getSqlStatementType(int extended) {
+    @Hide
+    @SqlStatementType
+    public static int getSqlStatementType(@SqlStatementExtendedType int extended) {
         switch (extended) {
             case STATEMENT_CREATE: return STATEMENT_DDL;
             case STATEMENT_WITH: return STATEMENT_OTHER;
@@ -1707,6 +1735,7 @@ public class DatabaseUtils {
      * @param sql the SQL statement whose type is returned by this method
      * @return one of the values listed above
      */
+    @SqlStatementType
     public static int getSqlStatementType(String sql) {
         return getSqlStatementType(getSqlStatementTypeExtended(sql));
     }
@@ -1727,8 +1756,8 @@ public class DatabaseUtils {
 
     /**
      * Returns column index of "_id" column, or -1 if not found.
-     * @hide
      */
+    @Hide
     public static int findRowIdColumnIndex(String[] columnNames) {
         int length = columnNames.length;
         for (int i = 0; i < length; i++) {
@@ -1741,8 +1770,8 @@ public class DatabaseUtils {
 
     /**
      * Escape the given argument for use in a {@code LIKE} statement.
-     * @hide
      */
+    @Hide
     public static String escapeForLike(@NonNull String arg) {
         // Shamelessly borrowed from com.android.providers.media.util.DatabaseUtils
         final StringBuilder sb = new StringBuilder();

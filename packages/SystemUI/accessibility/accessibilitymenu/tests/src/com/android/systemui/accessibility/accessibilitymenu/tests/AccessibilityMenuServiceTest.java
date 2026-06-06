@@ -466,9 +466,8 @@ public class AccessibilityMenuServiceTest {
     @Test
     public void testOnScreenLock_closesMenu() throws Throwable {
         openMenu();
-        closeScreen();
-        wakeUpScreen();
-        assertThat(sKeyguardManager.isKeyguardLocked()).isTrue();
+
+        lockScreen();
 
         TestUtils.waitUntil("Menu did not close.",
                 TIMEOUT_UI_CHANGE_S,
@@ -478,9 +477,7 @@ public class AccessibilityMenuServiceTest {
 
     @Test
     public void testOnScreenLock_cannotOpenMenu() throws Throwable {
-        closeScreen();
-        wakeUpScreen();
-        assertThat(sKeyguardManager.isKeyguardLocked()).isTrue();
+        lockScreen();
 
         sInstrumentation.getContext().sendBroadcast(INTENT_OPEN_MENU);
         sUiDevice.waitForIdle();
@@ -528,10 +525,35 @@ public class AccessibilityMenuServiceTest {
         }
     }
 
+    @Test
+    public void onBackKey_hidesMenu() throws Throwable {
+        openMenu();
+
+        sUiDevice.pressBack();
+
+        TestUtils.waitUntil("Back key should close menu", () -> !isMenuVisible());
+    }
+
+    @Test
+    public void onEscKey_hidesMenu() throws Throwable {
+        openMenu();
+
+        sUiDevice.pressKeyCode(KeyEvent.KEYCODE_ESCAPE);
+
+        TestUtils.waitUntil("Escape key should close menu", () -> !isMenuVisible());
+    }
+
     private void setUserRestriction(String restriction, boolean isRestricted) throws Throwable {
         final Context context = sInstrumentation.getTargetContext();
         final UserManager userManager = context.getSystemService(UserManager.class);
         userManager.setUserRestriction(restriction, isRestricted);
+    }
+
+    private static void lockScreen() throws Exception {
+        closeScreen();
+        wakeUpScreen();
+        TestUtils.waitUntil("Keyguard is locked",
+                TIMEOUT_UI_CHANGE_S, () -> sKeyguardManager.isKeyguardLocked());
     }
 
     private static void unlockSignal() throws IOException {

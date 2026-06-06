@@ -16,6 +16,7 @@
 
 package android.security.keystore;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -33,14 +34,12 @@ import javax.crypto.Mac;
 
 /**
  * A provider focused on providing JCA interfaces for the Android KeyStore.
- *
- * @hide
  */
 @SystemApi
 public class AndroidKeyStoreProvider extends Provider {
     private static final String PROVIDER_NAME = "AndroidKeyStore";
 
-    /** @hide */
+    @Hide
     public AndroidKeyStoreProvider(@NonNull String name) {
         super(name, 1.0, "Android KeyStore security provider");
         throw new IllegalStateException("Should not be instantiated.");
@@ -58,8 +57,8 @@ public class AndroidKeyStoreProvider extends Provider {
      * @throws IllegalArgumentException if the provided primitive is not supported or is not backed
      *         by AndroidKeyStore provider.
      * @throws IllegalStateException if the provided primitive is not initialized.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static long getKeyStoreOperationHandle(Object cryptoPrimitive) {
         return android.security.keystore2.AndroidKeyStoreProvider
@@ -80,7 +79,6 @@ public class AndroidKeyStoreProvider extends Provider {
      * available from the specified provider.
      * @throws NoSuchProviderException If the specified provider is not registered in the security
      * provider list.
-     * @hide
      */
     @SystemApi
     @NonNull

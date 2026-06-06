@@ -17,11 +17,11 @@
 package com.android.server.am;
 
 import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
-import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_ACTIVITY;
-import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_BROADCAST_RECEIVER;
 import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_EMPTY;
 import static android.app.ProcessMemoryState.HOSTING_COMPONENT_TYPE_STARTED_SERVICE;
 
+import android.annotation.NonNull;
+import android.app.ActivityManager;
 import android.app.IApplicationThread;
 import android.app.ProcessMemoryState.HostingComponentType;
 import android.content.pm.ApplicationInfo;
@@ -29,6 +29,7 @@ import android.os.Debug;
 import android.os.Process;
 import android.os.SystemClock;
 import android.util.DebugUtils;
+import android.util.IndentingPrintWriter;
 import android.util.TimeUtils;
 
 import com.android.internal.annotations.CompositeRWLock;
@@ -36,10 +37,10 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.app.procstats.ProcessState;
 import com.android.internal.app.procstats.ProcessStats;
 import com.android.server.am.ProcessList.ProcStateMemTracker;
+import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.power.stats.BatteryStatsImpl;
 
-import java.io.PrintWriter;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -109,8 +110,6 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
 
     /**
      * Last computed rss when in cached state.
-     *
-     * This value is not set or retrieved unless Flags.removeAppProfilerPssCollection() is true.
      */
     @GuardedBy("mProfilerLock")
     private long mLastCachedRss;
@@ -131,7 +130,7 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
      * Currently requesting pss for.
      */
     @GuardedBy("mProfilerLock")
-    private int mPssProcState = PROCESS_STATE_NONEXISTENT;
+    private @ActivityManager.ProcessState int mPssProcState = PROCESS_STATE_NONEXISTENT;
 
     /**
      * The type of stat collection that we are currently requesting.
@@ -198,13 +197,16 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
     private IApplicationThread mThread;
 
     @GuardedBy("mProfilerLock")
-    private int mSetProcState;
+    private @ActivityManager.ProcessState  int mSetProcState;
 
     @GuardedBy("mProfilerLock")
-    private int mSetAdj;
+    private @OomAdjust int mSetAdj;
 
+    /**
+     * TODO: b/489901078 - Remove this field after {@link Flags#encapsulateCurOomAdj()} is enabled.
+     */
     @GuardedBy("mProfilerLock")
-    private int mCurRawAdj;
+    private @OomAdjust int mCurRawAdj;
 
     @GuardedBy("mProfilerLock")
     private long mLastStateTime;
@@ -434,12 +436,13 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
     }
 
     @GuardedBy("mProfilerLock")
+    @ActivityManager.ProcessState
     int getPssProcState() {
         return mPssProcState;
     }
 
     @GuardedBy("mProfilerLock")
-    void setPssProcState(int pssProcState) {
+    void setPssProcState(@ActivityManager.ProcessState int pssProcState) {
         mPssProcState = pssProcState;
     }
 
@@ -537,7 +540,7 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
         }
     }
 
-    void setProcessTrackerState(int procState, int memFactor) {
+    void setProcessTrackerState(@ActivityManager.ProcessState int procState, int memFactor) {
         synchronized (mService.mProcessStats.mLock) {
             final ProcessState tracker = mBaseProcessTracker;
             if (tracker != null) {
@@ -564,12 +567,13 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
     }
 
     @GuardedBy("mProfilerLock")
-    long computeNextPssTime(int procState, boolean test, boolean sleeping, long now) {
+    long computeNextPssTime(@ActivityManager.ProcessState int procState, boolean test,
+            boolean sleeping, long now) {
         return ProcessList.computeNextPssTime(procState, mProcStateMemTracker, test, sleeping, now,
                 // Cap the Pss time to make sure no Pss is collected during the very few
                 // minutes after the system is boot, given the system is already busy.
                 Math.max(mService.mBootCompletedTimestamp, mService.mLastIdleTime)
-                + mService.mConstants.FULL_PSS_MIN_INTERVAL);
+                        + mService.mConstants.FULL_PSS_MIN_INTERVAL);
     }
 
     private static void commitNextPssTime(ProcStateMemTracker tracker) {
@@ -616,17 +620,31 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
     }
 
     @GuardedBy("mProfilerLock")
+    @ActivityManager.ProcessState
     int getSetProcState() {
         return mSetProcState;
     }
 
+    /**
+     * TODO: b/489901078 - After {@link Flags#encapsulateCurOomAdj()} is enabled, rename
+     *                     this method to {@link #getOomAdj()} and remove the old one.
+     */
     @GuardedBy("mProfilerLock")
-    int getSetAdj() {
+    @OomAdjust int getSetAdj() {
         return mSetAdj;
     }
 
+    /**
+     * Returns the OOM adjustment of the process.
+     *
+     * If {@link Flags#encapsulateCurOomAdj()} is enabled, it returns the stable {@link #mSetAdj};
+     * otherwise, it returns the transient {@link #mCurRawAdj}.
+     */
     @GuardedBy("mProfilerLock")
-    int getCurRawAdj() {
+    @OomAdjust int getOomAdj() {
+        if (Flags.encapsulateCurOomAdj()) {
+            return mSetAdj;
+        }
         return mCurRawAdj;
     }
 
@@ -635,11 +653,24 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
         return mLastStateTime;
     }
 
+    /**
+     * Updates the process state and OOM adjustment values from the given state.
+     *
+     * @param state The process record state.
+     * @param newProcState The new process state.
+     * @param newOomAdj The new OOM adjustment value.
+     * @param curRawAdj The current raw OOM adjustment value.
+     *
+     * TODO: b/489901078 - Remove curRawAdj after {@link Flags#encapsulateCurOomAdj()} is enabled.
+     */
     @GuardedBy({"mService", "mProfilerLock"})
-    void updateProcState(ProcessRecordInternal state) {
-        mSetProcState = state.getCurProcState();
-        mSetAdj = state.getCurAdj();
-        mCurRawAdj = state.getCurRawAdj();
+    void updateProcState(ProcessRecordInternal state,
+            @ActivityManager.ProcessState int newProcState, @OomAdjust int newOomAdj,
+            @OomAdjust int curRawAdj) {
+        // TODO: b/489196673 - Switch to update the state from the state listener of the PSC.
+        mSetProcState = newProcState;
+        mSetAdj = newOomAdj;
+        mCurRawAdj = curRawAdj;
         mLastStateTime = state.getLastStateTime();
     }
 
@@ -661,11 +692,10 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
     }
 
     @GuardedBy("mService")
-    void dumpPss(PrintWriter pw, String prefix, long nowUptime) {
+    void dumpPss(@NonNull IndentingPrintWriter pw, long nowUptime) {
         synchronized (mProfilerLock) {
             // TODO(b/297542292): Remove this case once PSS profiling is replaced
             if (mService.mAppProfiler.isProfilingPss()) {
-                pw.print(prefix);
                 pw.print("lastPssTime=");
                 TimeUtils.formatDuration(mLastPssTime, nowUptime, pw);
                 pw.print(" pssProcState=");
@@ -675,7 +705,7 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
                 pw.print(" nextPssTime=");
                 TimeUtils.formatDuration(mNextPssTime, nowUptime, pw);
                 pw.println();
-                pw.print(prefix);
+
                 pw.print("lastPss=");
                 DebugUtils.printSizeValue(pw, mLastPss * 1024);
                 pw.print(" lastSwapPss=");
@@ -687,7 +717,6 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
                 pw.print(" lastRss=");
                 DebugUtils.printSizeValue(pw, mLastRss * 1024);
             } else {
-                pw.print(prefix);
                 pw.print("lastRssTime=");
                 TimeUtils.formatDuration(mLastPssTime, nowUptime, pw);
                 pw.print(" rssProcState=");
@@ -697,19 +726,20 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
                 pw.print(" nextRssTime=");
                 TimeUtils.formatDuration(mNextPssTime, nowUptime, pw);
                 pw.println();
-                pw.print(prefix);
+
                 pw.print("lastRss=");
                 DebugUtils.printSizeValue(pw, mLastRss * 1024);
                 pw.print(" lastCachedRss=");
                 DebugUtils.printSizeValue(pw, mLastCachedRss * 1024);
             }
             pw.println();
-            pw.print(prefix);
+
             pw.print("trimMemoryLevel=");
             pw.println(mTrimMemoryLevel);
-            pw.print(prefix); pw.print("procStateMemTracker: ");
+
+            pw.print("procStateMemTracker: ");
             mProcStateMemTracker.dumpLine(pw);
-            pw.print(prefix);
+
             pw.print("lastRequestedGc=");
             TimeUtils.formatDuration(mLastRequestedGc, nowUptime, pw);
             pw.print(" lastLowMemory=");
@@ -717,20 +747,18 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
             pw.print(" reportLowMemory=");
             pw.println(mReportLowMemory);
         }
-        pw.print(prefix);
+
         pw.print("currentHostingComponentTypes=0x");
         pw.print(Integer.toHexString(getCurrentHostingComponentTypes()));
         pw.print(" historicalHostingComponentTypes=0x");
         pw.println(Integer.toHexString(getHistoricalHostingComponentTypes()));
     }
 
-    void dumpCputime(PrintWriter pw, String prefix) {
+    void dumpCputime(@NonNull IndentingPrintWriter pw) {
         final long lastCpuTime = mLastCpuTime.get();
-        pw.print(prefix);
-        pw.print("lastCpuTime=");
-        pw.print(lastCpuTime);
+        pw.print("lastCpuTime", lastCpuTime);
         if (lastCpuTime > 0) {
-            pw.print(" timeUsed=");
+            pw.print("timeUsed=");
             TimeUtils.formatDuration(mCurCpuTime.get() - lastCpuTime, pw);
         }
         pw.println();
@@ -742,24 +770,6 @@ final class ProcessProfileRecord implements ProcessRecordInternal.StartedService
             addHostingComponentType(HOSTING_COMPONENT_TYPE_STARTED_SERVICE);
         } else {
             clearHostingComponentType(HOSTING_COMPONENT_TYPE_STARTED_SERVICE);
-        }
-    }
-
-    @Override
-    public void onIsReceivingBroadcastChanged(boolean isReceivingBroadcast) {
-        if (isReceivingBroadcast) {
-            addHostingComponentType(HOSTING_COMPONENT_TYPE_BROADCAST_RECEIVER);
-        } else {
-            clearHostingComponentType(HOSTING_COMPONENT_TYPE_BROADCAST_RECEIVER);
-        }
-    }
-
-    @Override
-    public void onHasActivitiesChanged(boolean hasActivities) {
-        if (hasActivities) {
-            addHostingComponentType(HOSTING_COMPONENT_TYPE_ACTIVITY);
-        } else {
-            clearHostingComponentType(HOSTING_COMPONENT_TYPE_ACTIVITY);
         }
     }
 }

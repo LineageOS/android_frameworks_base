@@ -33,8 +33,6 @@ import java.util.Objects;
 /**
  * Class containing info about the admin enforcing a certain policy, e.g. its {@code packageName}
  * and {@link Authority}.
- *
- * @hide
  */
 @SystemApi
 public final class EnforcingAdmin implements Parcelable {
@@ -57,8 +55,6 @@ public final class EnforcingAdmin implements Parcelable {
 
     /**
      * Creates an enforcing admin with the given params.
-     *
-     * @hide
      */
     @TestApi
     public EnforcingAdmin(

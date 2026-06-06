@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.common.split;
 
+import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.WindowManager.DOCKED_LEFT;
 import static android.view.WindowManager.DOCKED_RIGHT;
 
@@ -31,6 +32,7 @@ import static com.android.wm.shell.shared.split.SplitScreenConstants.SnapPositio
 
 import android.content.res.Resources;
 import android.graphics.Rect;
+import android.window.DesktopExperienceFlags;
 
 import androidx.annotation.Nullable;
 
@@ -139,14 +141,16 @@ public class DividerSnapAlgorithm {
     private MotionSpec mMotionSpec;
 
     public DividerSnapAlgorithm(Resources res, int displayWidth, int displayHeight, int dividerSize,
-            boolean isLeftRightSplit, Rect insets, Rect pinnedTaskbarInsets, int dockSide) {
+            boolean isLeftRightSplit, Rect insets, Rect pinnedTaskbarInsets, int dockSide,
+            int displayId) {
         this(res, displayWidth, displayHeight, dividerSize, isLeftRightSplit, insets,
-                pinnedTaskbarInsets, dockSide, false /* minimized */, true /* resizable */);
+                pinnedTaskbarInsets, dockSide, displayId, false /* minimized */,
+                true /* resizable */);
     }
 
     public DividerSnapAlgorithm(Resources res, int displayWidth, int displayHeight, int dividerSize,
             boolean isLeftRightSplit, Rect insets, Rect pinnedTaskbarInsets, int dockSide,
-            boolean isMinimizedMode, boolean isHomeResizable) {
+            int displayId, boolean isMinimizedMode, boolean isHomeResizable) {
         mMinFlingVelocityPxPerSecond =
                 MIN_FLING_VELOCITY_DP_PER_SECOND * res.getDisplayMetrics().density;
         mMinDismissVelocityPxPerSecond =
@@ -158,7 +162,9 @@ public class DividerSnapAlgorithm {
         mDockSide = dockSide;
         mInsets.set(insets);
         mPinnedTaskbarInsets.set(pinnedTaskbarInsets);
-        if (Flags.enableFlexibleTwoAppSplit()) {
+        final boolean enableNonDefaultDisplaySplitBugfix =
+                DesktopExperienceFlags.ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX.isTrue();
+        if (!enableNonDefaultDisplaySplitBugfix || displayId == DEFAULT_DISPLAY) {
             mSnapMode = SNAP_FLEXIBLE_HYBRID;
         } else {
             // Set SNAP_MODE_MINIMIZED, SNAP_MODE_16_9, or SNAP_FIXED_RATIO depending on config
@@ -212,9 +218,9 @@ public class DividerSnapAlgorithm {
             return snap(position, hardToDismiss);
         }
         if (velocity < 0) {
-            return Flags.enableFlexibleTwoAppSplit() ? snapToPrev(position) : mFirstSplitTarget;
+            return snapToPrev(position);
         } else {
-            return Flags.enableFlexibleTwoAppSplit() ? snapToNext(position) : mLastSplitTarget;
+            return snapToNext(position);
         }
     }
 
@@ -335,7 +341,7 @@ public class DividerSnapAlgorithm {
      * From the given position, returns the closest SnapTarget on the left/top side. If there is
      * no such target, return the left/top-most target.
      */
-    private SnapTarget snapToPrev(int position) {
+    public SnapTarget snapToPrev(int position) {
         // Iterate backwards until we reach the first target "smaller" than the given position.
         for (int i = mTargets.size() - 1; i >= 0; i--) {
             SnapTarget currentTarget = mTargets.get(i);
@@ -350,7 +356,7 @@ public class DividerSnapAlgorithm {
      * From the given position, returns the closest SnapTarget on the right/bottom side. If there is
      * no such target, return the right/bottom-most target.
      */
-    private SnapTarget snapToNext(int position) {
+    public SnapTarget snapToNext(int position) {
         // Iterate until we reach the first target "larger" than the given position.
         for (int i = 0; i < mTargets.size(); i++) {
             SnapTarget currentTarget = mTargets.get(i);
@@ -601,7 +607,7 @@ public class DividerSnapAlgorithm {
 
     @Nullable
     public MotionSpec getMotionSpec(Resources resources) {
-        if (Flags.enableFlexibleTwoAppSplit() && mMotionSpec == null) {
+        if (mMotionSpec == null) {
             mMotionSpec = MagneticDividerUtils.generateMotionSpec(mTargets, resources);
         }
         return mMotionSpec;

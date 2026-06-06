@@ -18,6 +18,7 @@ package android.app.servertransaction;
 
 import static android.os.Trace.TRACE_TAG_ACTIVITY_MANAGER;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityClient;
@@ -29,9 +30,8 @@ import android.os.Trace;
 
 /**
  * Top resumed activity changed callback.
- *
- * @hide
  */
+@Hide
 public class TopResumedActivityChangeItem extends ActivityTransactionItem {
 
     private final boolean mOnTop;
@@ -62,7 +62,7 @@ public class TopResumedActivityChangeItem extends ActivityTransactionItem {
         // 2. Activity wasn't RESUMED yet, which means that it didn't receive the top state yet.
         // 3. Activity is PAUSED or in other lifecycle state after PAUSED. In this case top resumed
         // state loss was already called right before pausing.
-        ActivityClient.getInstance().activityTopResumedStateLost();
+        ActivityClient.getInstance().activityTopResumedStateLost(getActivityToken());
     }
 
     // Parcelable implementation

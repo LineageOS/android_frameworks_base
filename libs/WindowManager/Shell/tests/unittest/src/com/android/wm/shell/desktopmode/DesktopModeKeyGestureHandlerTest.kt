@@ -30,17 +30,14 @@ import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.KeyEvent
+import android.view.accessibility.AccessibilityManager
 import android.window.DisplayAreaInfo
 import androidx.test.filters.SmallTest
 import com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer
 import com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession
 import com.android.dx.mockito.inline.extended.StaticMockitoSession
+import com.android.testing.wm.util.MockToken
 import com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE
-import com.android.window.flags.Flags.FLAG_ENABLE_DISPLAY_FOCUS_IN_SHELL_TRANSITIONS
-import com.android.window.flags.Flags.FLAG_ENABLE_MOVE_TO_NEXT_DISPLAY_SHORTCUT
-import com.android.window.flags.Flags.FLAG_ENABLE_TASK_RESIZING_KEYBOARD_SHORTCUTS
-import com.android.window.flags.Flags.FLAG_MOVE_TO_NEXT_DISPLAY_SHORTCUT_WITH_PROJECTED_MODE
-import com.android.wm.shell.MockToken
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.ShellTestCase
@@ -51,8 +48,11 @@ import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.EnterRe
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.MinimizeReason
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFreeformTask
 import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
+import com.android.wm.shell.desktopmode.DesktopTestHelpers.createSplitScreenTask
 import com.android.wm.shell.desktopmode.common.ToggleTaskSizeInteraction
 import com.android.wm.shell.desktopmode.data.DesktopRepository
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekController
+import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource
 import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 import com.android.wm.shell.sysui.ShellController
@@ -73,8 +73,10 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -102,6 +104,9 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
     private val desktopTasksController = mock<DesktopTasksController>()
     private val desktopState = FakeDesktopState()
     private val shellController = mock<ShellController>()
+    private val accessibilityManager = mock<AccessibilityManager>()
+    private val keyguardManager = mock<android.app.KeyguardManager>()
+    private val desktopHomeScreenPeekController = mock<DesktopHomeScreenPeekController>()
 
     private lateinit var desktopModeKeyGestureHandler: DesktopModeKeyGestureHandler
     private lateinit var keyGestureEventHandler: KeyGestureEventHandler
@@ -172,6 +177,10 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
                 testExecutor,
                 displayController,
                 desktopState,
+                accessibilityManager,
+                shellController,
+                keyguardManager,
+                desktopHomeScreenPeekController,
             )
     }
 
@@ -185,10 +194,6 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        FLAG_ENABLE_DISPLAY_FOCUS_IN_SHELL_TRANSITIONS,
-        FLAG_ENABLE_MOVE_TO_NEXT_DISPLAY_SHORTCUT,
-    )
     fun keyGestureMoveToNextDisplay_shouldMoveToNextDisplay() {
         // Set up two display ids
         whenever(rootTaskDisplayAreaOrganizer.displayIds)
@@ -222,11 +227,6 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(
-        FLAG_ENABLE_DISPLAY_FOCUS_IN_SHELL_TRANSITIONS,
-        FLAG_ENABLE_MOVE_TO_NEXT_DISPLAY_SHORTCUT,
-        FLAG_MOVE_TO_NEXT_DISPLAY_SHORTCUT_WITH_PROJECTED_MODE,
-    )
     fun keyGestureMoveToNextDisplay_fullscreenTaskOnDefaultDisplay_shouldMoveToNextDisplay() {
         // Set up two display ids
         whenever(rootTaskDisplayAreaOrganizer.displayIds)
@@ -267,7 +267,6 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_TASK_RESIZING_KEYBOARD_SHORTCUTS)
     fun keyGestureSnapLeft_shouldSnapResizeTaskToLeft() {
         val task = setUpDesktopTask()
         task.isFocused = true
@@ -293,7 +292,6 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_TASK_RESIZING_KEYBOARD_SHORTCUTS)
     fun keyGestureSnapRight_shouldSnapResizeTaskToRight() {
         val task = setUpDesktopTask()
         task.isFocused = true
@@ -319,7 +317,6 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_TASK_RESIZING_KEYBOARD_SHORTCUTS)
     fun keyGestureToggleFreeformWindowSize_shouldToggleTaskSize() {
         val task = setUpDesktopTask()
         task.isFocused = true
@@ -335,11 +332,12 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         keyGestureEventHandler.handleKeyGestureEvent(event, null)
         testExecutor.flushAll()
 
+        val displayLayout = displayController.getDisplayLayout(task.displayId)
         verify(desktopTasksController)
             .toggleDesktopTaskSize(
                 task,
                 ToggleTaskSizeInteraction(
-                    isMaximized = isTaskMaximized(task, displayController),
+                    isMaximized = isTaskMaximized(task, displayLayout!!),
                     source = ToggleTaskSizeInteraction.Source.KEYBOARD_SHORTCUT,
                     inputMethod = DesktopModeEventLogger.Companion.InputMethod.KEYBOARD,
                 ),
@@ -347,7 +345,6 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_TASK_RESIZING_KEYBOARD_SHORTCUTS)
     fun keyGestureMinimizeFreeformWindow_shouldMinimizeTask() {
         val task = setUpDesktopTask()
         task.isFocused = true
@@ -364,6 +361,115 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         testExecutor.flushAll()
 
         verify(desktopTasksController).minimizeTask(task, MinimizeReason.KEY_GESTURE)
+    }
+
+    @Test
+    fun keyGestureMinimizeFreeformWindow_shouldSendA11yEvent() {
+        val task = setUpDesktopTask()
+        task.isFocused = true
+        whenever(accessibilityManager.isEnabled).thenReturn(true)
+        whenever(shellTaskOrganizer.getRunningTasks()).thenReturn(arrayListOf(task))
+        whenever(focusTransitionObserver.hasGlobalFocus(eq(task))).thenReturn(true)
+
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_MINIMIZE_FREEFORM_WINDOW)
+                .setKeycodes(intArrayOf(KeyEvent.KEYCODE_MINUS))
+                .setModifierState(KeyEvent.META_META_ON)
+                .build()
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(accessibilityManager).sendAccessibilityEvent(any())
+    }
+
+    @Test
+    fun keyGestureQuitFocusedDesktopTask_shouldQuitTask() {
+        val task = setUpDesktopTask()
+        task.isFocused = true
+        whenever(shellTaskOrganizer.getRunningTasks()).thenReturn(arrayListOf(task))
+        whenever(focusTransitionObserver.hasGlobalFocus(eq(task))).thenReturn(true)
+
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK)
+                .setKeycodes(intArrayOf(KeyEvent.KEYCODE_Q))
+                .setModifierState(KeyEvent.META_META_ON)
+                .build()
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopModeWindowDecorViewModel).closeTask(task)
+    }
+
+    @Test
+    fun keyGestureQuitFocusedDesktopTask_shouldSendA11yEvent() {
+        val task = setUpDesktopTask()
+        task.isFocused = true
+        whenever(accessibilityManager.isEnabled).thenReturn(true)
+        whenever(shellTaskOrganizer.getRunningTasks()).thenReturn(arrayListOf(task))
+        whenever(focusTransitionObserver.hasGlobalFocus(eq(task))).thenReturn(true)
+
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK)
+                .setKeycodes(intArrayOf(KeyEvent.KEYCODE_Q))
+                .setModifierState(KeyEvent.META_META_ON)
+                .build()
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(accessibilityManager).sendAccessibilityEvent(any())
+    }
+
+    @Test
+    fun keyGestureQuitFocusedDesktopTask_shouldQuitFullscreenTask() {
+        // Setup a focused fullscreen task
+        val task = setUpFullscreenTask()
+        whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(task.displayId)
+        whenever(
+                desktopTasksController.getFocusedNonDesktopTasks(task.displayId, repository.userId)
+            )
+            .thenReturn(listOf(task))
+
+        // Create and handle the key gesture event
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK)
+                .setKeycodes(intArrayOf(KeyEvent.KEYCODE_Q))
+                .setModifierState(KeyEvent.META_META_ON)
+                .build()
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        // Verify closeTask is called
+        verify(desktopModeWindowDecorViewModel).closeTask(task)
+    }
+
+    @Test
+    fun keyGestureQuitFocusedDesktopTask_shouldQuitSplitScreenTask() {
+        // Setup a focused split screen task
+        val task = setUpSplitScreenTask()
+        val splitRoot = setUpFullscreenTask()
+        task.parentTaskId = splitRoot.taskId
+        whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(task.displayId)
+        whenever(
+                desktopTasksController.getFocusedNonDesktopTasks(task.displayId, repository.userId)
+            )
+            .thenReturn(listOf(splitRoot, task))
+
+        // Create and handle the key gesture event
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK)
+                .setKeycodes(intArrayOf(KeyEvent.KEYCODE_Q))
+                .setModifierState(KeyEvent.META_META_ON)
+                .build()
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        // Verify closeTask is called
+        verify(desktopModeWindowDecorViewModel).closeTask(task)
     }
 
     @Test
@@ -398,6 +504,165 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
             .activateNextDesk(displayId, DEFAULT_USER_ID, EnterReason.KEYBOARD_SHORTCUT_ENTER)
     }
 
+    @Test
+    fun keyGestureToggleFullscreen_toggleFocusedTaskFullscreenState() {
+        val displayId = 2
+        whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(displayId)
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN)
+                .build()
+
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopTasksController)
+            .toggleFocusedTaskFullscreenState(
+                displayId = displayId,
+                userId = repository.userId,
+                transitionSource = DesktopModeTransitionSource.KEYBOARD_SHORTCUT,
+            )
+    }
+
+    @Test
+    fun keyGesture_overviewVisible_doesNotHandleGesture() {
+        val displayId = 2
+        whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(displayId)
+        whenever(shellController.isOverviewVisible(displayId)).thenReturn(true)
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN)
+                .build()
+
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopTasksController, never())
+            .toggleFocusedTaskFullscreenState(
+                displayId = any(),
+                userId = any(),
+                transitionSource = any(),
+            )
+    }
+
+    @Test
+    fun keyGesture_keyguardLocked_doesNotHandleGesture() {
+        val displayId = 2
+        whenever(focusTransitionObserver.globallyFocusedDisplayId).thenReturn(displayId)
+        whenever(keyguardManager.isKeyguardLocked).thenReturn(true)
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN)
+                .build()
+
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopTasksController, never())
+            .toggleFocusedTaskFullscreenState(
+                displayId = any(),
+                userId = any(),
+                transitionSource = any(),
+            )
+    }
+
+    @Test
+    fun keyGestureTogglePeek_peeking_shouldUnpeek() {
+        whenever(desktopHomeScreenPeekController.isPeeking(DEFAULT_DISPLAY)).thenReturn(true)
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK)
+                .build()
+
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopHomeScreenPeekController).unpeek(DEFAULT_DISPLAY)
+    }
+
+    @Test
+    fun keyGestureTogglePeek_notPeeking_shouldPeek() {
+        whenever(desktopHomeScreenPeekController.isPeeking(DEFAULT_DISPLAY)).thenReturn(false)
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_TOGGLE_PEEK)
+                .build()
+
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopHomeScreenPeekController).peek(DEFAULT_DISPLAY)
+    }
+
+    @Test
+    fun keyGestureMoveToPreviousDesk_shouldMoveTaskToPreviousDesk() {
+        val displayId = DEFAULT_DISPLAY
+        // The initial active desk of DEFAULT_DISPLAY is 10
+        repository.addDesk(displayId = displayId, deskId = 9)
+        repository.setActiveDesk(displayId = displayId, deskId = 9)
+
+        val task = setUpDesktopTask(displayId = displayId)
+        task.isFocused = true
+        whenever(shellTaskOrganizer.getRunningTasks()).thenReturn(arrayListOf(task))
+        whenever(focusTransitionObserver.hasGlobalFocus(eq(task))).thenReturn(true)
+
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(
+                    KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK
+                )
+                .setKeycodes(intArrayOf(KeyEvent.KEYCODE_LEFT_BRACKET))
+                .setModifierState(KeyEvent.META_META_ON or KeyEvent.META_SHIFT_ON)
+                .build()
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopTasksController)
+            .moveTaskToDesk(
+                taskId = eq(task.taskId),
+                deskId = eq(10),
+                userId = eq(repository.userId),
+                wct = any(),
+                transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
+                remoteTransition = anyOrNull(),
+                callback = anyOrNull(),
+                targetTransition = anyOrNull(),
+            )
+    }
+
+    @Test
+    fun keyGestureMoveToNextDesk_shouldMoveTaskToNextDesk() {
+        val displayId = DEFAULT_DISPLAY
+        // The initial active desk of DEFAULT_DISPLAY is 10
+        repository.addDesk(displayId = displayId, deskId = 11)
+
+        val task = setUpDesktopTask(displayId = displayId)
+        task.isFocused = true
+        whenever(shellTaskOrganizer.getRunningTasks()).thenReturn(arrayListOf(task))
+        whenever(focusTransitionObserver.hasGlobalFocus(eq(task))).thenReturn(true)
+
+        val event =
+            KeyGestureEvent.Builder()
+                .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK)
+                .setKeycodes(intArrayOf(KeyEvent.KEYCODE_RIGHT_BRACKET))
+                .setModifierState(KeyEvent.META_META_ON or KeyEvent.META_SHIFT_ON)
+                .build()
+        keyGestureEventHandler.handleKeyGestureEvent(event, null)
+        testExecutor.flushAll()
+
+        verify(desktopTasksController)
+            .moveTaskToDesk(
+                taskId = eq(task.taskId),
+                deskId = eq(11),
+                userId = eq(repository.userId),
+                wct = any(),
+                transitionSource = eq(DesktopModeTransitionSource.KEYBOARD_SHORTCUT),
+                remoteTransition = anyOrNull(),
+                callback = anyOrNull(),
+                targetTransition = anyOrNull(),
+            )
+    }
+
     private fun setUpDesktopTask(
         displayId: Int = DEFAULT_DISPLAY,
         bounds: Rect? = null,
@@ -420,6 +685,13 @@ class DesktopModeKeyGestureHandlerTest : ShellTestCase() {
         val task = createFullscreenTask(displayId)
         val activityInfo = ActivityInfo()
         task.topActivityInfo = activityInfo
+        whenever(shellTaskOrganizer.getRunningTaskInfo(task.taskId)).thenReturn(task)
+        runningTasks.add(task)
+        return task
+    }
+
+    private fun setUpSplitScreenTask(): RunningTaskInfo {
+        val task = createSplitScreenTask()
         whenever(shellTaskOrganizer.getRunningTaskInfo(task.taskId)).thenReturn(task)
         runningTasks.add(task)
         return task

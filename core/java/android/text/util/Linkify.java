@@ -16,6 +16,7 @@
 
 package android.text.util;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -139,7 +140,7 @@ public class Linkify {
      */
     private static final int PHONE_NUMBER_MINIMUM_DIGITS = 5;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, value = { WEB_URLS, EMAIL_ADDRESSES, PHONE_NUMBERS, MAP_ADDRESSES, ALL })
     @Retention(RetentionPolicy.SOURCE)
     public @interface LinkifyMask {}
@@ -348,8 +349,8 @@ public class Linkify {
      * links. Also logs the error.
      *
      * @param text the text to apply links to
-     * @hide
      */
+    @Hide
     public static boolean containsUnsupportedCharacters(String text) {
         if (text.contains("\u202C")) {
             Log.e(LOG_TAG, "Unsupported character for applying links: u202C");

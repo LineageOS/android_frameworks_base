@@ -20,14 +20,17 @@ import android.content.res.Configuration
 import android.content.testableContext
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import androidx.compose.ui.geometry.Rect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags.FLAG_NOTIFICATION_SHADE_BLUR
+import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.systemui.Flags.FLAG_DUAL_SHADE
+import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
-import com.android.systemui.authentication.domain.interactor.AuthenticationResult
 import com.android.systemui.authentication.domain.interactor.authenticationInteractor
-import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.authentication.shared.model.AuthenticationResult
+import com.android.systemui.keyguard.ui.transitions.blurConfig
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
@@ -39,6 +42,7 @@ import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.se
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
 import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
+import com.android.systemui.qs.panels.data.repository.qsPanelAppearanceRepository
 import com.android.systemui.res.R
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.domain.startable.sceneContainerStartable
@@ -46,7 +50,6 @@ import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
-import com.android.systemui.shade.domain.interactor.enableSplitShade
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.statusbar.core.StatusBarForDesktop
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
@@ -54,16 +57,16 @@ import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrim
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.policy.configurationController
 import com.android.systemui.testKosmos
+import com.android.systemui.user.data.repository.fakeUserRepository
 import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.launch
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableSceneContainer
+@EnableFlags(FLAG_SCENE_CONTAINER, FLAG_DUAL_SHADE)
 class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
 
     private val kosmos =
@@ -71,17 +74,16 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
             usingMediaInComposeFragment = false // This is not for the compose fragment
         }
 
+    private val fakeUserRepository by lazy { kosmos.fakeUserRepository }
     private val Kosmos.underTest by
         Kosmos.Fixture { quickSettingsShadeOverlayContentViewModelFactory.create() }
 
     @Before
-    fun setUp() =
+    fun setUp(): Unit =
         with(kosmos) {
             sceneContainerStartable.start()
             enableDualShade()
-            runCurrent()
             underTest.activateIn(testScope)
-            testScope.backgroundScope.launch { underTest.detectShadeModeChanges() }
         }
 
     @Test
@@ -110,6 +112,41 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun replaceOverlayIfStale_toSingleShade_switchesToQuickSettingsScene() =
+        kosmos.runTest {
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+
+            enableDualShade()
+            shadeInteractor.expandQuickSettingsShade("test")
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+            assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
+
+            enableSingleShade()
+            underTest.replaceOverlayIfStale()
+            assertThat(currentScene).isEqualTo(Scenes.QuickSettings)
+            assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
+        }
+
+    @Test
+    fun replaceOverlayIfStale_toLockscreen_doesNotSwitchToQuickSettingsScene() =
+        kosmos.runTest {
+            val currentScene by collectLastValue(sceneInteractor.currentScene)
+            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
+
+            enableDualShade()
+            shadeInteractor.expandQuickSettingsShade("test")
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+            assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
+
+            enableSingleShade()
+            sceneInteractor.changeScene(Scenes.Lockscreen, "test")
+            underTest.replaceOverlayIfStale()
+            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
+            assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
+        }
+
+    @Test
     fun shadeNotTouchable_hidesShade() =
         kosmos.runTest {
             val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
@@ -120,42 +157,6 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
 
             lockDevice()
             assertThat(isShadeTouchable).isFalse()
-            assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
-        }
-
-    @Test
-    fun shadeModeChanged_single_switchesToQuickSettingsScene() =
-        kosmos.runTest {
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-
-            enableDualShade()
-            shadeInteractor.expandQuickSettingsShade("test")
-            runCurrent()
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
-
-            enableSingleShade()
-            runCurrent()
-            assertThat(currentScene).isEqualTo(Scenes.QuickSettings)
-            assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
-        }
-
-    @Test
-    fun shadeModeChanged_split_switchesToShadeScene() =
-        kosmos.runTest {
-            val currentScene by collectLastValue(sceneInteractor.currentScene)
-            val currentOverlays by collectLastValue(sceneInteractor.currentOverlays)
-
-            enableDualShade()
-            shadeInteractor.expandQuickSettingsShade("test")
-            runCurrent()
-            assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
-            assertThat(currentOverlays).contains(Overlays.QuickSettingsShade)
-
-            enableSplitShade()
-            runCurrent()
-            assertThat(currentScene).isEqualTo(Scenes.Shade)
             assertThat(currentOverlays).doesNotContain(Overlays.QuickSettingsShade)
         }
 
@@ -178,66 +179,179 @@ class QuickSettingsShadeOverlayContentViewModelTest : SysuiTestCase() {
             underTest.onPanelShapeInWindowChanged(expected)
 
             assertThat(actual).isEqualTo(expected)
+            assertThat(kosmos.qsPanelAppearanceRepository.qsPanelShape.value).isEqualTo(expected)
 
             disposable.dispose()
         }
 
     @Test
-    fun showHeader_desktopFeatureSetDisabled_true() =
+    fun onShadeBoundsChanged_forwardsToShadeOverlayInteractor() =
         kosmos.runTest {
-            setEnableDesktopFeatureSet(false)
+            var shadeBounds: android.graphics.Rect? = null
+            shadeInteractor.addShadeOverlayBoundsListener { shadeBounds = it }
+            assertThat(shadeBounds).isNull()
+
+            val bounds = Rect(0f, 0f, 100f, 100f)
+            val expectedShadeBounds = android.graphics.Rect(0, 0, 100, 100)
+
+            underTest.onShadeOverlayBoundsChanged(bounds)
+            assertThat(shadeBounds).isEqualTo(expectedShadeBounds)
+        }
+
+    @Test
+    fun showHeader_desktopStatusBarDisabled_true() =
+        kosmos.runTest {
+            setUseDesktopStatusBar(false)
             assertThat(underTest.showHeader).isTrue()
         }
 
     @Test
     @EnableFlags(StatusBarForDesktop.FLAG_NAME)
-    fun showHeader_desktopFeatureSetEnabled_statusBarForDesktopEnabled_false() =
+    fun showHeader_desktopStatusBarEnabled_statusBarForDesktopEnabled_false() =
         kosmos.runTest {
-            setEnableDesktopFeatureSet(true)
+            setUseDesktopStatusBar(true)
             assertThat(underTest.showHeader).isFalse()
         }
 
     @Test
     @DisableFlags(StatusBarForDesktop.FLAG_NAME)
-    fun showHeader_desktopFeatureSetEnabled_statusBarForDesktopDisabled_true() =
+    fun showHeader_desktopStatusBarEnabled_statusBarForDesktopDisabled_true() =
         kosmos.runTest {
-            setEnableDesktopFeatureSet(true)
+            setUseDesktopStatusBar(true)
             assertThat(underTest.showHeader).isTrue()
         }
 
-    private fun Kosmos.setEnableDesktopFeatureSet(enable: Boolean) {
+    private fun Kosmos.setUseDesktopStatusBar(enable: Boolean) {
         testableContext.orCreateTestableResources.addOverride(
-            R.bool.config_enableDesktopFeatureSet,
+            R.bool.config_useDesktopStatusBar,
             enable,
         )
         configurationController.onConfigurationChanged(Configuration())
     }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
-    fun transparencyEnabled_shadeBlurFlagOff_isDisabled() =
+    fun transparencyEnabled_blurredWallpaperNotSupported_isDisabled() =
         kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, false)
             fakeWindowRootViewBlurRepository.isBlurSupported.value = true
 
             assertThat(underTest.isTransparencyEnabled).isFalse()
         }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
-    fun transparencyEnabled_shadeBlurFlagOn_blurSupported_isEnabled() =
+    fun transparencyEnabled_blurredWallpaperSupported_blurSupported_isEnabled() =
         kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, true)
             fakeWindowRootViewBlurRepository.isBlurSupported.value = true
 
             assertThat(underTest.isTransparencyEnabled).isTrue()
         }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_SHADE_BLUR)
-    fun transparencyEnabled_shadeBlurFlagOn_blurUnsupported_isDisabled() =
+    fun transparencyEnabled_blurredWallpaperSupported_blurUnsupported_isDisabled() =
         kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, true)
             fakeWindowRootViewBlurRepository.isBlurSupported.value = false
 
             assertThat(underTest.isTransparencyEnabled).isFalse()
+        }
+
+    @Test
+    fun addShadow_changesBasedonHsuAndBlur() =
+        kosmos.runTest {
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
+            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
+
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(true)
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
+
+            kosmos.fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+            runCurrent()
+            assertThat(underTest.addShadow).isTrue()
+
+            fakeUserRepository.setIsCurrentUserHeadlessSystemUser(false)
+            runCurrent()
+            assertThat(underTest.addShadow).isFalse()
+        }
+
+    @Test
+    fun calculateTargetBlurRadius() =
+        kosmos.runTest {
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+            overrideResource(R.bool.config_supportBlurredWallpaper, true)
+
+            // Only bouncer shown: no blur.
+            assertThat(
+                    underTest.calculateTargetBlurRadius(
+                        transitionState =
+                            TransitionState.Idle(
+                                currentScene = Scenes.Lockscreen,
+                                currentOverlays = setOf(Overlays.Bouncer),
+                            )
+                    )
+                )
+                .isEqualTo(0f)
+
+            // Quick Settings shade and bouncer shown: apply blur.
+            assertThat(
+                    underTest.calculateTargetBlurRadius(
+                        transitionState =
+                            TransitionState.Idle(
+                                currentScene = Scenes.Lockscreen,
+                                currentOverlays =
+                                    setOf(Overlays.Bouncer, Overlays.QuickSettingsShade),
+                            )
+                    )
+                )
+                .isEqualTo(blurConfig.maxBlurRadiusPx)
+
+            // No bouncer shown: no blur.
+            assertThat(
+                    underTest.calculateTargetBlurRadius(
+                        transitionState =
+                            TransitionState.Idle(
+                                currentScene = Scenes.Lockscreen,
+                                currentOverlays = setOf(Overlays.QuickSettingsShade),
+                            )
+                    )
+                )
+                .isEqualTo(0)
+
+            // Blur not supported: no blur.
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+            assertThat(
+                    underTest.calculateTargetBlurRadius(
+                        transitionState =
+                            TransitionState.Idle(
+                                currentScene = Scenes.Lockscreen,
+                                currentOverlays =
+                                    setOf(Overlays.Bouncer, Overlays.QuickSettingsShade),
+                            )
+                    )
+                )
+                .isEqualTo(0f)
+        }
+
+    @Test
+    fun calculateTargetBlurRadius_noBlurredWallpaper_stillBlurOnBouncer() =
+        // Quick Settings shade and bouncer shown: apply blur.
+        kosmos.runTest {
+            overrideResource(R.bool.config_supportBlurredWallpaper, false)
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+            assertThat(
+                    underTest.calculateTargetBlurRadius(
+                        transitionState =
+                            TransitionState.Idle(
+                                currentScene = Scenes.Lockscreen,
+                                currentOverlays =
+                                    setOf(Overlays.Bouncer, Overlays.QuickSettingsShade),
+                            )
+                    )
+                )
+                .isEqualTo(blurConfig.maxBlurRadiusPx)
         }
 
     private fun Kosmos.lockDevice() {

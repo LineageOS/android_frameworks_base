@@ -26,11 +26,10 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.os.Bundle;
 import android.os.UserHandle;
-import android.service.notification.Adjustment;
-import android.service.notification.StatusBarNotification;
-
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.service.notification.Adjustment;
+import android.service.notification.StatusBarNotification;
 
 import com.android.server.UiServiceTestCase;
 
@@ -65,7 +64,8 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
                 r.isConversation(),
                 r.getProposedImportance(),
                 r.hasSensitiveContent(),
-                r.getSummarization());
+                r.getSummarization(),
+                r.getHighestPriorityMatchingRule());
 
         assertFalse(extractorData.hasDiffForRankingLocked(r, 1));
         assertFalse(extractorData.hasDiffForLoggingLocked(r, 1));
@@ -94,7 +94,8 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
                 r.isConversation(),
                 r.getProposedImportance(),
                 r.hasSensitiveContent(),
-                r.getSummarization());
+                r.getSummarization(),
+                r.getHighestPriorityMatchingRule());
 
         Bundle signals = new Bundle();
         signals.putInt(Adjustment.KEY_IMPORTANCE_PROPOSAL, IMPORTANCE_HIGH);
@@ -129,7 +130,8 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
                 r.isConversation(),
                 r.getProposedImportance(),
                 r.hasSensitiveContent(),
-                r.getSummarization());
+                r.getSummarization(),
+                r.getHighestPriorityMatchingRule());
 
         Bundle signals = new Bundle();
         signals.putString(Adjustment.KEY_GROUP_KEY, "ranker_group");
@@ -165,7 +167,8 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
                 r.isConversation(),
                 r.getProposedImportance(),
                 r.hasSensitiveContent(),
-                r.getSummarization());
+                r.getSummarization(),
+                r.getHighestPriorityMatchingRule());
 
         Bundle signals = new Bundle();
         signals.putBoolean(Adjustment.KEY_SENSITIVE_CONTENT, true);
@@ -178,7 +181,6 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.app.Flags.FLAG_NM_SUMMARIZATION)
     public void testHasDiffs_summarization() {
         NotificationRecord r = generateRecord();
 
@@ -201,7 +203,8 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
                 r.isConversation(),
                 r.getProposedImportance(),
                 r.hasSensitiveContent(),
-                r.getSummarization());
+                r.getSummarization(),
+                r.getHighestPriorityMatchingRule());
 
         Bundle signals = new Bundle();
         signals.putString(Adjustment.KEY_SUMMARIZATION, "SUMMARIZED!");
@@ -211,6 +214,24 @@ public class NotificationRecordExtractorDataTest extends UiServiceTestCase {
 
         assertTrue(extractorData.hasDiffForRankingLocked(r, 1));
         assertTrue(extractorData.hasDiffForLoggingLocked(r, 1));
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void testHasDiffs_highestPriorityRuleId() {
+        NotificationRecord r = generateRecord();
+        NotificationRecordExtractorData orig = new NotificationRecordExtractorData(1, r);
+
+        r.setHighestPriorityMatchingRule(101);
+        assertTrue(orig.hasDiffForRankingLocked(r, 1));
+        assertTrue(orig.hasDiffForLoggingLocked(r, 1));
+
+        // keep extractor data after this set of adjustments
+        NotificationRecordExtractorData adj1Data = new NotificationRecordExtractorData(1, r);
+
+        r.setHighestPriorityMatchingRule(103);
+        assertTrue(adj1Data.hasDiffForRankingLocked(r, 1));
+        assertTrue(adj1Data.hasDiffForLoggingLocked(r, 1));
     }
 
     private NotificationRecord generateRecord() {

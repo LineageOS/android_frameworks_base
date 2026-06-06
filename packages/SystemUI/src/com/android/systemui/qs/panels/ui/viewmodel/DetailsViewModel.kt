@@ -19,13 +19,20 @@ package com.android.systemui.qs.panels.ui.viewmodel
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import com.android.internal.logging.UiEventLogger
+import com.android.systemui.Flags.hsuQsDisableSettingsIconOnDetailPanels
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.plugins.qs.TileDetailsViewModel
+import com.android.systemui.qs.QSEvent
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.tiles.dialog.AudioDetailsViewModel
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.user.domain.interactor.SelectedUserInteractor
 import javax.inject.Inject
+import kotlinx.coroutines.flow.map
 
 @SysUISingleton
 @Stable
@@ -34,7 +41,24 @@ class DetailsViewModel
 constructor(
     val currentTilesInteractor: CurrentTilesInteractor,
     val shadeModeInteractor: ShadeModeInteractor,
-) {
+    val uiEventLogger: UiEventLogger,
+    selectedUserInteractor: SelectedUserInteractor,
+) : HydratedActivatable() {
+    /**
+     * Whether the settings icon should be shown in the detailed view. It is disabled for the
+     * headless system user when the hsuQsChanges flag is enabled.
+     */
+    val showSettings by
+        selectedUserInteractor.isCurrentUserHeadlessSystemUser
+            .map { isHsu -> if (hsuQsDisableSettingsIconOnDetailPanels()) !isHsu else true }
+            .hydratedStateOf(
+                initialValue =
+                    if (hsuQsDisableSettingsIconOnDetailPanels()) {
+                        !selectedUserInteractor.isCurrentUserHeadlessSystemUser.value
+                    } else {
+                        true
+                    }
+            )
 
     /**
      * The current active [TileDetailsViewModel]. If it's `null`, it means the qs overlay is not
@@ -42,6 +66,7 @@ constructor(
      */
     private val _activeTileDetails = mutableStateOf<TileDetailsViewModel?>(null)
     val activeTileDetails by _activeTileDetails
+    private var _activeTile: QSTile? = null
 
     /**
      * Update the active [TileDetailsViewModel] to `null`.
@@ -49,7 +74,18 @@ constructor(
      * @see activeTileDetails
      */
     fun closeDetailedView() {
+        if (_activeTileDetails.value != null) {
+            _activeTile?.let {
+                uiEventLogger.logWithInstanceId(
+                    QSEvent.QS_DETAILS_CLOSE,
+                    0,
+                    it.metricsSpec,
+                    it.instanceId,
+                )
+            }
+        }
         _activeTileDetails.value = null
+        _activeTile = null
     }
 
     /**
@@ -72,7 +108,24 @@ constructor(
             currentTilesInteractor.currentQSTiles.firstOrNull { it.tileSpec == spec.spec }
 
         return currentTile?.getDetailsViewModel { detailsViewModel ->
+            if (_activeTileDetails.value != null) {
+                _activeTile?.let {
+                    uiEventLogger.logWithInstanceId(
+                        QSEvent.QS_DETAILS_CLOSE,
+                        0,
+                        it.metricsSpec,
+                        it.instanceId,
+                    )
+                }
+            }
             _activeTileDetails.value = detailsViewModel
+            _activeTile = currentTile
+            uiEventLogger.logWithInstanceId(
+                QSEvent.QS_DETAILS_OPEN,
+                0,
+                currentTile.metricsSpec,
+                currentTile.instanceId,
+            )
         } ?: false
     }
 
@@ -80,6 +133,17 @@ constructor(
     fun onVolumeSettingsButtonClicked(audioDetailsViewModel: AudioDetailsViewModel?) {
         if (shadeModeInteractor.isDualShade) {
             _activeTileDetails.value = audioDetailsViewModel
+        }
+    }
+
+    fun logOnSettingsClicked() {
+        _activeTile?.let {
+            uiEventLogger.logWithInstanceId(
+                QSEvent.QS_DETAILS_SETTINGS_CLICK,
+                0,
+                it.metricsSpec,
+                it.instanceId,
+            )
         }
     }
 }

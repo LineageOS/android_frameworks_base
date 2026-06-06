@@ -33,6 +33,7 @@ import android.database.CursorWrapper;
  * {@link CrossProcessCursor}.
  * </p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class CrossProcessCursorWrapper extends CursorWrapper implements CrossProcessCursor {
     /**
      * Creates a cross process cursor wrapper.

@@ -15,6 +15,7 @@
  */
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -25,17 +26,14 @@ import android.os.BluetoothServiceManager;
 /**
  * Provides a way to register and obtain the system service binder objects managed by the bluetooth
  * service.
- *
- * @hide
  */
 @SystemApi(client = Client.MODULE_LIBRARIES)
 public class BluetoothServiceManager {
 
-    /** @hide */
+    @Hide
     public static final String BLUETOOTH_MANAGER_SERVICE = "bluetooth_manager";
-    /**
-     * @hide
-     */
+
+    @Hide
     public BluetoothServiceManager() {
     }
 
@@ -45,9 +43,7 @@ public class BluetoothServiceManager {
     public static final class ServiceRegisterer {
         private final String mServiceName;
 
-        /**
-         * @hide
-         */
+        @Hide
         public ServiceRegisterer(String serviceName) {
             mServiceName = serviceName;
         }

@@ -19,6 +19,7 @@ package android.hardware.serial;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.content.Context;
@@ -42,7 +43,7 @@ public final class SerialPort {
      */
     public static final int INVALID_ID = -1;
 
-    /** @hide */
+    @Hide
     @Retention(SOURCE)
     @IntDef(flag = true, prefix = {"OPEN_FLAG_"}, value = {OPEN_FLAG_READ_ONLY,
             OPEN_FLAG_WRITE_ONLY, OPEN_FLAG_READ_WRITE, OPEN_FLAG_NONBLOCK, OPEN_FLAG_DATA_SYNC,
@@ -92,7 +93,7 @@ public final class SerialPort {
     private final @NonNull SerialPortInfo mInfo;
     private final @NonNull ISerialManager mService;
 
-    /** @hide */
+    @Hide
     public SerialPort(@NonNull Context context, @NonNull SerialPortInfo info,
             @NonNull ISerialManager service) {
         mContext = context;
@@ -151,6 +152,12 @@ public final class SerialPort {
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    @Override
+    public String toString() {
+        return String.format("SerialPort{name=%s, vid=%04x, pid=%04x}", mInfo.getName(),
+                mInfo.getVendorId(), mInfo.getProductId());
     }
 
     private class SerialPortResponseCallback extends ISerialPortResponseCallback.Stub {

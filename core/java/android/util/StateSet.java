@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.R;
@@ -44,25 +45,34 @@ public class StateSet {
      */
     private static final int[][] VIEW_STATE_SETS;
 
-    /** @hide */
+    @Hide
     public static final int VIEW_STATE_WINDOW_FOCUSED = 1;
-    /** @hide */
+
+    @Hide
     public static final int VIEW_STATE_SELECTED = 1 << 1;
-    /** @hide */
+
+    @Hide
     public static final int VIEW_STATE_FOCUSED = 1 << 2;
-    /** @hide */
+
+    @Hide
     public static final int VIEW_STATE_ENABLED = 1 << 3;
-    /** @hide */
+
+    @Hide
     public static final int VIEW_STATE_PRESSED = 1 << 4;
-    /** @hide */
+
+    @Hide
     public static final int VIEW_STATE_ACTIVATED = 1 << 5;
-    /** @hide */
+
+    @Hide
     public static final int VIEW_STATE_ACCELERATED = 1 << 6;
-    /** @hide */
+
+    @Hide
     public static final int VIEW_STATE_HOVERED = 1 << 7;
-    /** @hide */
+
+    @Hide
     public static final int VIEW_STATE_DRAG_CAN_ACCEPT = 1 << 8;
-    /** @hide */
+
+    @Hide
     public static final int VIEW_STATE_DRAG_HOVERED = 1 << 9;
 
     static final int[] VIEW_STATE_IDS = new int[] {
@@ -110,7 +120,7 @@ public class StateSet {
         }
     }
 
-    /** @hide */
+    @Hide
     public static int[] get(int mask) {
         if (mask >= VIEW_STATE_SETS.length) {
             throw new IllegalArgumentException("Invalid state set mask");
@@ -118,7 +128,7 @@ public class StateSet {
         return VIEW_STATE_SETS[mask];
     }
 
-    /** @hide */
+    @Hide
     public StateSet() {}
 
     /**
@@ -235,8 +245,8 @@ public class StateSet {
      * @param stateSpecs a list of state specs we're checking.
      * @param attr an attribute we're looking for.
      * @return {@code true} if the attribute is contained in the state specs.
-     * @hide
      */
+    @Hide
     public static boolean containsAttribute(int[][] stateSpecs, int attr) {
         if (stateSpecs != null) {
             for (int[] spec : stateSpecs) {

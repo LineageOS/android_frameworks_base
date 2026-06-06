@@ -94,7 +94,6 @@ public class BootReceiver extends BroadcastReceiver {
     private static final int GMSCORE_LASTK_LOG_SIZE = 196608;
 
     private static final String TAG_TOMBSTONE = "SYSTEM_TOMBSTONE";
-    private static final String TAG_TOMBSTONE_PROTO = "SYSTEM_TOMBSTONE_PROTO";
     private static final String TAG_TOMBSTONE_PROTO_WITH_HEADERS =
             "SYSTEM_TOMBSTONE_PROTO_WITH_HEADERS";
 
@@ -115,6 +114,8 @@ public class BootReceiver extends BroadcastReceiver {
     private static final String LAST_HEADER_FILE = "last-header.txt";
     private static final File lastHeaderFile = new File(
             Environment.getDataSystemDirectory(), LAST_HEADER_FILE);
+
+    private static final String BOOT_ID_FILE = "/proc/sys/kernel/random/boot_id";
 
     // example: fs_stat,/dev/block/platform/soc/by-name/userdata,0x5
     private static final String FS_STAT_PATTERN = "fs_stat,[^,]*/([^/,]+),(0x[0-9a-fA-F]+)";
@@ -250,6 +251,14 @@ public class BootReceiver extends BroadcastReceiver {
     }
 
     private static String getCurrentBootHeaders() throws IOException {
+        // Read boot id from the kernel. 37 = 36 + 1 for the new line character.
+        String bootId = null;
+        try {
+            bootId = FileUtils.readTextFile(new File(BOOT_ID_FILE), 37, null);
+        } catch (IOException e) {
+            Slog.w(TAG, "Failed to read " + BOOT_ID_FILE, e);
+        }
+
         StringBuilder builder =  new StringBuilder(512)
                 .append("Build: ").append(Build.FINGERPRINT).append("\n")
                 .append("Hardware: ").append(Build.BOARD).append("\n")
@@ -258,7 +267,8 @@ public class BootReceiver extends BroadcastReceiver {
                 .append("Bootloader: ").append(Build.BOOTLOADER).append("\n")
                 .append("Radio: ").append(Build.getRadioVersion()).append("\n")
                 .append("Kernel: ")
-                .append(FileUtils.readTextFile(new File("/proc/version"), 1024, "...\n"));
+                .append(FileUtils.readTextFile(new File("/proc/version"), 1024, "...\n"))
+                .append("Boot ID: ").append(bootId != null ? bootId.trim() : "").append("\n");
 
         // If device is not using 4KB pages, add the PageSize
         long pageSize = Os.sysconf(OsConstants._SC_PAGESIZE);
@@ -354,57 +364,6 @@ public class BootReceiver extends BroadcastReceiver {
         sDropboxRateLimiter.reset();
     }
 
-    /**
-     * Add a tombstone to the DropBox.
-     *
-     * @param ctx Context
-     * @param tombstone path to the tombstone
-     * @param proto whether the tombstone is stored as proto
-     * @param processName the name of the process corresponding to the tombstone
-     * @param tmpFileLock the lock for reading/writing tmp files
-     */
-    public static void addTombstoneToDropBox(
-                Context ctx, File tombstone, boolean proto, String processName,
-                ReentrantLock tmpFileLock) {
-        final DropBoxManager db = ctx.getSystemService(DropBoxManager.class);
-        if (db == null) {
-            Slog.e(TAG, "Can't log tombstone: DropBoxManager not available");
-            return;
-        }
-
-        // Check if we should rate limit and abort early if needed.
-        DropboxRateLimiter.RateLimitResult rateLimitResult =
-                sDropboxRateLimiter.shouldRateLimit(
-                        proto ? TAG_TOMBSTONE_PROTO_WITH_HEADERS : TAG_TOMBSTONE, processName);
-        if (rateLimitResult.shouldRateLimit()) return;
-
-        HashMap<String, Long> timestamps = readTimestamps();
-        try {
-            if (proto) {
-                if (recordFileTimestamp(tombstone, timestamps)) {
-                    // We need to attach the count indicating the number of dropped dropbox entries
-                    // due to rate limiting. Do this by enclosing the proto tombsstone in a
-                    // container proto that has the dropped entry count and the proto tombstone as
-                    // bytes (to avoid the complexity of reading and writing nested protos).
-                    tmpFileLock.lock();
-                    try {
-                        addAugmentedProtoToDropbox(tombstone, db, rateLimitResult);
-                    } finally {
-                        tmpFileLock.unlock();
-                    }
-                }
-            } else {
-                // Add the header indicating how many events have been dropped due to rate limiting.
-                final String headers = getBootHeadersToLogAndUpdate()
-                        + rateLimitResult.createHeader();
-                addFileToDropBox(db, timestamps, headers, tombstone.getPath(), LOG_SIZE,
-                                 TAG_TOMBSTONE);
-            }
-        } catch (IOException e) {
-            Slog.e(TAG, "Can't log tombstone", e);
-        }
-        writeTimestamps(timestamps);
-    }
 
     /**
      * Processes a tombstone file and adds it to the DropBox after filtering and applying
@@ -578,8 +537,10 @@ public class BootReceiver extends BroadcastReceiver {
         } catch (FileNotFoundException ex) {
             Slog.e(TAG, "failed to open for write: " + tombstoneProtoWithHeaders, ex);
             throw ex;
-        } catch (IOException ex) {
-            Slog.e(TAG, "IO exception during write: " + tombstoneProtoWithHeaders, ex);
+        } catch (RuntimeException ex) {
+            // in the method ProtoOutputStream.flush(), it tries to catch IOException
+            // then re-throw RuntimeException, so better catch it here.
+            Slog.e(TAG, "failed to flush proto tombstone: " + tombstoneProtoWithHeaders, ex);
         } finally {
             // Remove the temporary file and unlock the lock.
             if (tombstoneProtoWithHeaders != null) {

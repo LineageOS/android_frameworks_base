@@ -22,14 +22,14 @@ import android.content.Context
 import android.hardware.biometrics.BiometricAuthenticator
 import android.hardware.biometrics.BiometricConstants
 import android.hardware.biometrics.BiometricPrompt
-import android.hardware.biometrics.Flags
 import android.hardware.face.FaceManager
-import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+import android.view.ViewStub
 import android.view.accessibility.AccessibilityManager
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -47,14 +47,13 @@ import com.airbnb.lottie.LottieAnimationView
 import com.airbnb.lottie.LottieCompositionFactory
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.compose.theme.PlatformTheme
+import com.android.systemui.biometrics.BiometricAuthIconAssets
 import com.android.systemui.biometrics.Utils.ellipsize
 import com.android.systemui.biometrics.shared.model.BiometricModalities
 import com.android.systemui.biometrics.shared.model.BiometricModality
-import com.android.systemui.biometrics.shared.model.PromptKind
 import com.android.systemui.biometrics.shared.model.asBiometricModality
 import com.android.systemui.biometrics.ui.NegativeButtonState
 import com.android.systemui.biometrics.ui.PositiveButtonState
-import com.android.systemui.biometrics.ui.PromptSize
 import com.android.systemui.biometrics.ui.view.BiometricPromptFallbackView
 import com.android.systemui.biometrics.ui.viewmodel.FingerprintStartMode
 import com.android.systemui.biometrics.ui.viewmodel.PromptFallbackViewModel
@@ -113,10 +112,6 @@ object BiometricViewBinder {
         val descriptionView = view.requireViewById<TextView>(R.id.description)
         val customizedViewContainer =
             view.requireViewById<LinearLayout>(R.id.customized_view_container)
-        val udfpsGuidanceView =
-            view.requireViewById<UdfpsAccessibilityOverlay>(
-                R.id.biometric_prompt_udfps_accessibility_overlay
-            )
 
         // set selected to enable marquee unless a screen reader is enabled
         titleView.isSelected =
@@ -126,6 +121,8 @@ object BiometricViewBinder {
 
         val iconView = view.requireViewById<LottieAnimationView>(R.id.biometric_icon)
         val indicatorMessageView = view.requireViewById<TextView>(R.id.indicator)
+
+        val closeButton = view.requireViewById<ImageButton>(R.id.close_button)
 
         // Negative-side (left) buttons
         val negativeButton = view.requireViewById<Button>(R.id.button_negative)
@@ -138,10 +135,8 @@ object BiometricViewBinder {
         val retryButton = view.requireViewById<Button>(R.id.button_try_again)
 
         val moreOptionsScreen = view.requireViewById<ComposeView>(R.id.fallback_view)
-        if (Flags.bpFallbackOptions()) {
-            moreOptionsScreen.setContent {
-                PlatformTheme { BiometricPromptFallbackView(viewModel, legacyCallback) }
-            }
+        moreOptionsScreen.setContent {
+            PlatformTheme { BiometricPromptFallbackView(viewModel, legacyCallback) }
         }
 
         // Handles custom "Cancel Authentication" talkback action
@@ -178,17 +173,20 @@ object BiometricViewBinder {
             // these do not change and need to be set before any size transitions
             val modalities = viewModel.modalities.first()
 
+            val coexAssets = BiometricAuthIconAssets.getCoexAssetsList(hasSfps = true)
+            val fingerprintAssets = BiometricAuthIconAssets.getFingerprintAssetsList(hasSfps = true)
+            val faceAssets = BiometricAuthIconAssets.getFaceAssetsList()
             /**
              * Load the given [rawResources] immediately so they are cached for use in the
              * [context].
              */
             val rawResources =
                 if (modalities.hasFaceAndFingerprint) {
-                    viewModel.iconViewModel.getCoexAssetsList(modalities.hasSfps)
+                    coexAssets
                 } else if (modalities.hasFingerprintOnly) {
-                    viewModel.iconViewModel.getFingerprintAssetsList(modalities.hasSfps)
+                    fingerprintAssets
                 } else if (modalities.hasFaceOnly) {
-                    viewModel.iconViewModel.getFaceAssetsList()
+                    faceAssets
                 } else {
                     listOf()
                 }
@@ -206,31 +204,35 @@ object BiometricViewBinder {
             titleView.text = viewModel.title.first()
             subtitleView.text = viewModel.subtitle.first()
             descriptionView.text = viewModel.description.first()
+            viewModel.showAuthenticating(modalities.asDefaultHelpMessage(view.context))
 
             if (modalities.hasUdfps) {
-                UdfpsAccessibilityOverlayBinder.bind(
-                    udfpsGuidanceView,
-                    viewModel.udfpsAccessibilityOverlayViewModel,
-                )
+                val udfpsGuidanceViewStub =
+                    view.findViewById<ViewStub>(R.id.biometric_prompt_udfps_accessibility_overlay)
+                if (udfpsGuidanceViewStub != null) {
+                    UdfpsAccessibilityOverlayBinder.bind(
+                        udfpsGuidanceViewStub.inflate() as UdfpsAccessibilityOverlay,
+                        viewModel.udfpsAccessibilityOverlayViewModel,
+                    )
+                }
             }
 
             BiometricCustomizedViewBinder.bind(
                 customizedViewContainer,
                 viewModel.contentView.first(),
-                legacyCallback,
+                legacyCallback::onContentViewMoreOptionsButtonPressed,
             )
 
             // set button listeners
+            closeButton.setOnClickListener { legacyCallback.onUserCanceled() }
             cancelButton.setOnClickListener { legacyCallback.onUserCanceled() }
             credentialFallbackButton.setOnClickListener {
                 viewModel.onSwitchToCredential()
                 legacyCallback.onUseDeviceCredential()
             }
-            if (Flags.bpFallbackOptions()) {
-                fallbackButton.setOnClickListener {
-                    viewModel.onSwitchToFallback()
-                    legacyCallback.onPauseAuthentication()
-                }
+            fallbackButton.setOnClickListener {
+                viewModel.onSwitchToFallback()
+                legacyCallback.onPauseAuthentication()
             }
             confirmationButton.setOnClickListener { viewModel.confirmAuthenticated() }
             retryButton.setOnClickListener {
@@ -285,27 +287,6 @@ object BiometricViewBinder {
             }
 
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // handle background clicks
-                launch {
-                    combine(viewModel.isAuthenticated, viewModel.size) { (authenticated, _), size ->
-                            when {
-                                authenticated -> false
-                                size == PromptSize.SMALL -> false
-                                size == PromptSize.LARGE -> false
-                                else -> true
-                            }
-                        }
-                        .collect { dismissOnClick ->
-                            backgroundView.setOnClickListener {
-                                if (dismissOnClick) {
-                                    legacyCallback.onUserCanceled()
-                                } else {
-                                    Log.w(TAG, "Ignoring background click")
-                                }
-                            }
-                        }
-                }
-
                 launch {
                     viewModel.isShadeInteracted.collect { isShadeInteracted ->
                         if (isShadeInteracted) {
@@ -321,138 +302,66 @@ object BiometricViewBinder {
                     }
                 }
 
-                if (Flags.bpFallbackOptions()) {
-                    launch {
-                        viewModel.positiveButtonState.collect { state ->
-                            when (state) {
-                                is PositiveButtonState.Confirm -> {
-                                    confirmationButton.visibility = View.VISIBLE
-                                }
-                                is PositiveButtonState.TryAgain -> {
-                                    retryButton.visibility = View.VISIBLE
-                                }
-                                is PositiveButtonState.Gone -> {
-                                    confirmationButton.visibility = View.GONE
-                                    retryButton.visibility = View.GONE
-                                }
+                launch {
+                    viewModel.positiveButtonState.collect { state ->
+                        when (state) {
+                            is PositiveButtonState.Confirm -> {
+                                confirmationButton.visibility = View.VISIBLE
+                                retryButton.visibility = View.GONE
+                            }
+                            is PositiveButtonState.TryAgain -> {
+                                confirmationButton.visibility = View.GONE
+                                retryButton.visibility = View.VISIBLE
+                            }
+                            is PositiveButtonState.Gone -> {
+                                confirmationButton.visibility = View.GONE
+                                retryButton.visibility = View.GONE
                             }
                         }
                     }
-                    launch {
-                        viewModel.negativeButtonState.collect { state ->
-                            // Set all buttons gone to start
-                            negativeButton.visibility = View.GONE
-                            cancelButton.visibility = View.GONE
-                            credentialFallbackButton.visibility = View.GONE
-                            fallbackButton.visibility = View.GONE
+                }
+                launch {
+                    viewModel.negativeButtonState.collect { state ->
+                        // Set all buttons gone to start
+                        negativeButton.visibility = View.GONE
+                        cancelButton.visibility = View.GONE
+                        credentialFallbackButton.visibility = View.GONE
+                        fallbackButton.visibility = View.GONE
 
-                            when (state) {
-                                is NegativeButtonState.Cancel -> {
-                                    cancelButton.text = state.text
-                                    cancelButton.visibility = View.VISIBLE
-                                }
-                                is NegativeButtonState.SetNegative -> {
-                                    negativeButton.text = state.text
-                                    negativeButton.visibility = View.VISIBLE
-                                    negativeButton.setOnClickListener {
-                                        legacyCallback.onButtonNegative()
-                                    }
-                                }
-                                is NegativeButtonState.SingleFallback -> {
-                                    negativeButton.text = state.text
-                                    negativeButton.visibility = View.VISIBLE
-                                    // If using the negative button to show a fallback, there's only
-                                    // one
-                                    negativeButton.setOnClickListener {
-                                        legacyCallback.onFallbackOptionPressed(0)
-                                    }
-                                }
-                                is NegativeButtonState.UseCredential -> {
-                                    credentialFallbackButton.text = state.text
-                                    credentialFallbackButton.visibility = View.VISIBLE
-                                }
-                                is NegativeButtonState.FallbackOptions -> {
-                                    fallbackButton.text = state.text
-                                    fallbackButton.visibility = View.VISIBLE
-                                }
-                                is NegativeButtonState.Gone -> {
-                                    negativeButton.visibility = View.GONE
-                                    cancelButton.visibility = View.GONE
-                                    credentialFallbackButton.visibility = View.GONE
-                                    fallbackButton.visibility = View.GONE
-                                }
+                        when (state) {
+                            is NegativeButtonState.Cancel -> {
+                                cancelButton.text = state.text
+                                cancelButton.visibility = View.VISIBLE
                             }
-                        }
-                    }
-                } else {
-                    // configure & hide/disable buttons
-                    launch {
-                        viewModel.credentialKind
-                            .map { kind ->
-                                when (kind) {
-                                    PromptKind.Pin ->
-                                        view.resources.getString(R.string.biometric_dialog_use_pin)
-
-                                    PromptKind.Password ->
-                                        view.resources.getString(
-                                            R.string.biometric_dialog_use_password
-                                        )
-
-                                    PromptKind.Pattern ->
-                                        view.resources.getString(
-                                            R.string.biometric_dialog_use_pattern
-                                        )
-
-                                    else -> ""
-                                }
-                            }
-                            .collect { credentialFallbackButton.text = it }
-                    }
-                    launch {
-                        viewModel.usingFallbackAsNegative.collect { usingFallbackAsNegative ->
-                            if (usingFallbackAsNegative) {
-                                negativeButton.setOnClickListener {
-                                    // If using the negative button to show a fallback, there's only
-                                    // one
-                                    legacyCallback.onFallbackOptionPressed(0)
-                                }
-                            } else {
+                            is NegativeButtonState.SetNegative -> {
+                                negativeButton.text = state.text
+                                negativeButton.visibility = View.VISIBLE
                                 negativeButton.setOnClickListener {
                                     legacyCallback.onButtonNegative()
                                 }
                             }
-                        }
-                    }
-                    launch { viewModel.negativeButtonText.collect { negativeButton.text = it } }
-                    launch {
-                        viewModel.isConfirmButtonVisible.collect { show ->
-                            confirmationButton.visibility = show.asVisibleOrGone()
-                        }
-                    }
-                    launch {
-                        viewModel.isCancelButtonVisible.collect { show ->
-                            cancelButton.visibility = show.asVisibleOrGone()
-                        }
-                    }
-                    launch {
-                        viewModel.isNegativeButtonVisible.collect { show ->
-                            negativeButton.visibility = show.asVisibleOrGone()
-                        }
-                    }
-                    launch {
-                        viewModel.isTryAgainButtonVisible.collect { show ->
-                            retryButton.visibility = show.asVisibleOrGone()
-                        }
-                    }
-                    launch {
-                        viewModel.isCredentialButtonVisible.collect { show ->
-                            credentialFallbackButton.visibility = show.asVisibleOrGone()
-                        }
-                    }
-                    launch {
-                        viewModel.isFallbackButtonVisible.collect { show ->
-                            if (Flags.bpFallbackOptions()) {
-                                fallbackButton.visibility = show.asVisibleOrGone()
+                            is NegativeButtonState.SingleFallback -> {
+                                negativeButton.text = state.text
+                                negativeButton.visibility = View.VISIBLE
+                                // If using the negative button to show a fallback, there's only
+                                // one
+                                negativeButton.setOnClickListener {
+                                    legacyCallback.onFallbackOptionPressed(0)
+                                }
+                            }
+                            is NegativeButtonState.UseCredential -> {
+                                credentialFallbackButton.text = state.text
+                                credentialFallbackButton.visibility = View.VISIBLE
+                            }
+                            is NegativeButtonState.FallbackOptions -> {
+                                fallbackButton.text = state.text
+                                fallbackButton.visibility = View.VISIBLE
+                            }
+                            is NegativeButtonState.Gone -> {
+                                negativeButton.visibility = View.GONE
+                                cancelButton.visibility = View.GONE
+                                credentialFallbackButton.visibility = View.GONE
+                                fallbackButton.visibility = View.GONE
                             }
                         }
                     }
@@ -757,6 +666,9 @@ class Spaghetti(
     fun isFaceOnly() = modalities.hasFaceOnly
 
     fun asView() = view
+
+    fun isFingerprintPending() =
+        viewModel.fingerprintStartMode.value == FingerprintStartMode.Pending
 }
 
 private fun BiometricModalities.asDefaultHelpMessage(context: Context): String =

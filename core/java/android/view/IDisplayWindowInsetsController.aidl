@@ -61,4 +61,9 @@ oneway interface IDisplayWindowInsetsController {
      * the IDisplayWindowInsetsController
      */
     void setImeInputTargetRequestedVisibility(boolean visible, in ImeTracker.Token statsToken);
+
+    /**
+     * Reports that a swipe-from-top gesture has occurred.
+     */
+    oneway void onSwipeFromTop(int displayId);
 }

@@ -16,6 +16,8 @@
 
 package android.graphics.drawable;
 
+import android.annotation.Hide;
+
 import java.io.IOException;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -165,9 +167,7 @@ public class LevelListDrawable extends DrawableContainer {
         return new LevelListState(mLevelListState, this, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         mMutated = false;

@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -78,11 +79,14 @@ public abstract class BroadcastReceiver {
      * for setting any results and finally calling {@link #finish()}.
      */
     public static class PendingResult {
-        /** @hide */
+
+        @Hide
         public static final int TYPE_COMPONENT = 0;
-        /** @hide */
+
+        @Hide
         public static final int TYPE_REGISTERED = 1;
-        /** @hide */
+
+        @Hide
         public static final int TYPE_UNREGISTERED = 2;
 
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
@@ -113,7 +117,7 @@ public abstract class BroadcastReceiver {
         final int mSentFromUid;
         final String mSentFromPackage;
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
         public PendingResult(int resultCode, String resultData, Bundle resultExtras, int type,
                 boolean ordered, boolean sticky, IBinder token, int userId, int flags) {
@@ -122,7 +126,7 @@ public abstract class BroadcastReceiver {
                     Process.INVALID_UID, null);
         }
 
-        /** @hide */
+        @Hide
         public PendingResult(int resultCode, String resultData, Bundle resultExtras, int type,
                 boolean ordered, boolean sticky, boolean assumeDelivered, IBinder token,
                 int userId, int flags, int sentFromUid, String sentFromPackage) {
@@ -140,7 +144,7 @@ public abstract class BroadcastReceiver {
             mSentFromPackage = sentFromPackage;
         }
 
-        /** @hide */
+        @Hide
         public static boolean guessAssumeDelivered(int type, boolean ordered) {
             // When a caller didn't provide a concrete way of knowing if we need
             // to report delivery, make a best-effort guess
@@ -299,15 +303,18 @@ public abstract class BroadcastReceiver {
             }
         }
 
-        /** @hide */
+        @Hide
         public void setExtrasClassLoader(ClassLoader cl) {
             if (mResultExtras != null) {
                 mResultExtras.setClassLoader(cl);
             }
         }
 
-        /** @hide */
+        @Hide
         public void sendFinished(IActivityManager am) {
+            if (DEBUG_STORE_ENABLED) {
+                DebugStore.recordSendFinished(System.identityHashCode(this));
+            }
             synchronized (this) {
                 if (mFinished) {
                     throw new IllegalStateException("Broadcast already finished");
@@ -334,17 +341,17 @@ public abstract class BroadcastReceiver {
             }
         }
 
-        /** @hide */
+        @Hide
         public int getSendingUserId() {
             return mSendingUser;
         }
 
-        /** @hide */
+        @Hide
         public int getSentFromUid() {
             return mSentFromUid;
         }
 
-        /** @hide */
+        @Hide
         public String getSentFromPackage() {
             return mSentFromPackage;
         }
@@ -681,16 +688,18 @@ public abstract class BroadcastReceiver {
     }
 
     /**
-     * For internal use to set the result data that is active. @hide
+     * For internal use to set the result data that is active.
      */
+    @Hide
     @UnsupportedAppUsage
     public final void setPendingResult(PendingResult result) {
         mPendingResult = result;
     }
 
     /**
-     * For internal use to set the result data that is active. @hide
+     * For internal use to set the result data that is active.
      */
+    @Hide
     @UnsupportedAppUsage
     public final PendingResult getPendingResult() {
         return mPendingResult;
@@ -702,15 +711,13 @@ public abstract class BroadcastReceiver {
      * <p>It can be used in a receiver registered by
      * {@link Context#registerReceiverForAllUsers Context.registerReceiverForAllUsers()}
      * to determine on which user the broadcast was sent.
-     *
-     * @hide
      */
     @SystemApi
     public final @NonNull UserHandle getSendingUser() {
         return UserHandle.of(getSendingUserId());
     }
 
-    /** @hide */
+    @Hide
     public int getSendingUserId() {
         return mPendingResult.mSendingUser;
     }
@@ -773,4 +780,3 @@ public abstract class BroadcastReceiver {
         Log.e("BroadcastReceiver", e.getMessage(), e);
     }
 }
-

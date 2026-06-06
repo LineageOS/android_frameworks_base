@@ -29,8 +29,6 @@ import java.util.ArrayList;
  * It currently supports {@link HwAudioSource#start()} and {@link HwAudioSource#stop()} only
  * corresponding to {@link AudioSystem#startAudioSource(AudioPortConfig, AudioAttributes)}
  * and {@link AudioSystem#stopAudioSource(int)}.
- *
- * @hide
  */
 @SystemApi
 public class HwAudioSource extends PlayerBase {

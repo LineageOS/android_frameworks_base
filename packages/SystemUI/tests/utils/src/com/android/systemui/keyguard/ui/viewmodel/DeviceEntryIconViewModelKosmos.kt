@@ -17,6 +17,7 @@
 package com.android.systemui.keyguard.ui.viewmodel
 
 import com.android.systemui.accessibility.domain.interactor.accessibilityInteractor
+import com.android.systemui.authentication.domain.interactor.authenticationInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntrySourceInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryUdfpsInteractor
@@ -45,12 +46,12 @@ val Kosmos.deviceEntryIconViewModel by Fixture {
         deviceEntryUdfpsInteractor = deviceEntryUdfpsInteractor,
         transitionInteractor = keyguardTransitionInteractor,
         keyguardInteractor = keyguardInteractor,
-        viewModel = aodToLockscreenTransitionViewModel,
         keyguardViewController = { statusBarKeyguardViewManager },
         deviceEntryInteractor = deviceEntryInteractor,
         deviceEntrySourceInteractor = deviceEntrySourceInteractor,
         accessibilityInteractor = accessibilityInteractor,
         scope = testScope.backgroundScope,
         sceneInteractor = { sceneInteractor },
+        authenticationInteractor = { authenticationInteractor },
     )
 }

@@ -24,6 +24,7 @@ import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_DENIED;
 import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_SYSTEM_DEFINED;
 import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -32,7 +33,6 @@ import android.os.Bundle;
 
 /**
  * Base class for {@link ActivityOptions} and {@link BroadcastOptions}.
- * @hide
  */
 // Expose the methods and constants required to test the SystemApis in subclasses.
 @TestApi
@@ -45,8 +45,8 @@ public class ComponentOptions {
      * PendingIntent caller allows activity start even if PendingIntent creator is in background.
      * This only works if the PendingIntent caller is allowed to start background activities,
      * for example if it's in the foreground, or has BAL permission.
-     * @hide
      */
+    @Hide
     public static final String KEY_PENDING_INTENT_BACKGROUND_ACTIVITY_ALLOWED =
             "android.pendingIntent.backgroundActivityAllowed";
 
@@ -71,8 +71,8 @@ public class ComponentOptions {
      *
      * @deprecated use #setPendingIntentBackgroundActivityStartMode(int) to set the full range
      * of states
-     * @hide
      */
+    @Hide
     @Deprecated public void setPendingIntentBackgroundActivityLaunchAllowed(boolean allowed) {
         mPendingIntentBalAllowed = allowed ? MODE_BACKGROUND_ACTIVITY_START_ALLOWED
                 : MODE_BACKGROUND_ACTIVITY_START_DENIED;
@@ -85,8 +85,8 @@ public class ComponentOptions {
      * @deprecated use {@link #getPendingIntentBackgroundActivityStartMode()} since for apps
      * targeting {@link android.os.Build.VERSION_CODES#UPSIDE_DOWN_CAKE} or higher this value might
      * not match the actual behavior if the value was not explicitly set.
-     * @hide
      */
+    @Hide
     @Deprecated public boolean isPendingIntentBackgroundActivityLaunchAllowed() {
         // cannot return all detail, so return the value used up to API level 33 for compatibility
         return mPendingIntentBalAllowed != MODE_BACKGROUND_ACTIVITY_START_DENIED;
@@ -100,8 +100,8 @@ public class ComponentOptions {
      * methods. A privileged sender of a PendingIntent should only grant
      * {@link #MODE_BACKGROUND_ACTIVITY_START_ALLOWED} if the PendingIntent is from a trusted source
      * and/or executed on behalf the user.
-     * @hide
      */
+    @Hide
     public @NonNull ComponentOptions setPendingIntentBackgroundActivityStartMode(
             @BackgroundActivityStartMode int state) {
         switch (state) {
@@ -124,15 +124,15 @@ public class ComponentOptions {
     /**
      * Gets the mode for allowing or denying the senders privileges to start background activities
      * to the PendingIntent.
-     * @hide
      *
      * @see #setPendingIntentBackgroundActivityStartMode(int)
      */
+    @Hide
     public @BackgroundActivityStartMode int getPendingIntentBackgroundActivityStartMode() {
         return mPendingIntentBalAllowed;
     }
 
-    /** @hide */
+    @Hide
     public Bundle toBundle() {
         Bundle b = new Bundle();
         if (mPendingIntentBalAllowed != MODE_BACKGROUND_ACTIVITY_START_SYSTEM_DEFINED) {
@@ -141,7 +141,7 @@ public class ComponentOptions {
         return b;
     }
 
-    /** @hide */
+    @Hide
     public static @Nullable ComponentOptions fromBundle(@Nullable Bundle options) {
         return (options != null) ? new ComponentOptions(options) : null;
     }

@@ -45,6 +45,7 @@ import android.hardware.contexthub.Reason;
 import android.hardware.location.IContextHubTransactionCallback;
 import android.hardware.location.NanoAppState;
 import android.os.Binder;
+import android.os.DeadObjectException;
 import android.os.RemoteException;
 import android.platform.test.annotations.Presubmit;
 import android.util.Log;
@@ -104,6 +105,8 @@ public class ContextHubEndpointTest {
     @Mock private IContextHubWrapper mMockContextHubWrapper;
     @Mock private IContextHubEndpointCallback mMockCallback;
     @Rule public final MockitoRule mockito = MockitoJUnit.rule();
+
+    private int mNumHalRestarts = 0;
 
     @Before
     public void setUp() throws RemoteException, InstantiationException {
@@ -170,6 +173,14 @@ public class ContextHubEndpointTest {
         assertThat(statusCaptor.getValue().errorCode).isEqualTo(ErrorCode.DESTINATION_NOT_FOUND);
     }
 
+    private void restartHalAndVerifyHubRegistration() throws RemoteException {
+        mEndpointManager.onHalDeath();
+        mEndpointManager.onHalRestart();
+        mNumHalRestarts++;
+        verify(mMockContextHubWrapper, times(mNumHalRestarts + 1))
+                .registerEndpointHub(any(), any());
+    }
+
     @Test
     public void testHalRestart() throws RemoteException {
         IContextHubEndpoint endpoint = registerExampleEndpoint();
@@ -177,11 +188,39 @@ public class ContextHubEndpointTest {
         // Verify that the endpoint is still registered after a HAL restart
         HubEndpointInfo assignedInfo = endpoint.getAssignedHubEndpointInfo();
         HubEndpointIdentifier assignedIdentifier = assignedInfo.getIdentifier();
-        mEndpointManager.onHalRestart();
+        restartHalAndVerifyHubRegistration();
         ArgumentCaptor<EndpointInfo> statusCaptor = ArgumentCaptor.forClass(EndpointInfo.class);
         verify(mMockEndpointCommunications, times(2)).registerEndpoint(statusCaptor.capture());
         assertThat(statusCaptor.getValue().id.id).isEqualTo(assignedIdentifier.getEndpoint());
         assertThat(statusCaptor.getValue().id.hubId).isEqualTo(assignedIdentifier.getHub());
+
+        unregisterExampleEndpoint(endpoint);
+    }
+
+    @Test
+    public void testHalRestartCanOpenSession() throws RemoteException {
+        IContextHubEndpoint endpoint = registerExampleEndpoint();
+
+        // Verify that the endpoint is still registered after a HAL restart
+        HubEndpointInfo assignedInfo = endpoint.getAssignedHubEndpointInfo();
+        HubEndpointIdentifier assignedIdentifier = assignedInfo.getIdentifier();
+        restartHalAndVerifyHubRegistration();
+        ArgumentCaptor<EndpointInfo> statusCaptor = ArgumentCaptor.forClass(EndpointInfo.class);
+        verify(mMockEndpointCommunications, times(2)).registerEndpoint(statusCaptor.capture());
+        assertThat(statusCaptor.getValue().id.id).isEqualTo(assignedIdentifier.getEndpoint());
+        assertThat(statusCaptor.getValue().id.hubId).isEqualTo(assignedIdentifier.getHub());
+
+        // Verify that the endpoint can open a session after a HAL restart
+        HubEndpointInfo targetInfo =
+                new HubEndpointInfo(
+                        TARGET_ENDPOINT_NAME,
+                        TARGET_ENDPOINT_ID,
+                        ENDPOINT_PACKAGE_NAME,
+                        Collections.emptyList(),
+                        /* sharedDataSupportVersion= */ null);
+        int sessionId = endpoint.openSession(targetInfo, /* serviceDescriptor= */ null);
+        mEndpointManager.onEndpointSessionOpenComplete(sessionId);
+        assertThat(mEndpointManager.getNumAvailableSessions()).isEqualTo(SESSION_ID_RANGE - 1);
 
         unregisterExampleEndpoint(endpoint);
     }
@@ -196,13 +235,13 @@ public class ContextHubEndpointTest {
                         TARGET_ENDPOINT_NAME,
                         TARGET_ENDPOINT_ID,
                         ENDPOINT_PACKAGE_NAME,
-                        Collections.emptyList());
+                        Collections.emptyList(),
+                        /* sharedDataSupportVersion= */ null);
         int sessionId = endpoint.openSession(targetInfo, /* serviceDescriptor= */ null);
         mEndpointManager.onEndpointSessionOpenComplete(sessionId);
         assertThat(mEndpointManager.getNumAvailableSessions()).isEqualTo(SESSION_ID_RANGE - 1);
 
-        mEndpointManager.onHalRestart();
-
+        restartHalAndVerifyHubRegistration();
         HubEndpointInfo assignedInfo = endpoint.getAssignedHubEndpointInfo();
         HubEndpointIdentifier assignedIdentifier = assignedInfo.getIdentifier();
         ArgumentCaptor<EndpointInfo> statusCaptor = ArgumentCaptor.forClass(EndpointInfo.class);
@@ -228,7 +267,8 @@ public class ContextHubEndpointTest {
                         TARGET_ENDPOINT_NAME,
                         TARGET_ENDPOINT_ID,
                         ENDPOINT_PACKAGE_NAME,
-                        Collections.emptyList());
+                        Collections.emptyList(),
+                        /* sharedDataSupportVersion= */ null);
         int sessionId = endpoint.openSession(targetInfo, /* serviceDescriptor= */ null);
         mEndpointManager.onEndpointSessionOpenComplete(sessionId);
         assertThat(mEndpointManager.getNumAvailableSessions()).isEqualTo(SESSION_ID_RANGE - 1);
@@ -248,7 +288,8 @@ public class ContextHubEndpointTest {
                         TARGET_ENDPOINT_NAME,
                         TARGET_ENDPOINT_ID,
                         ENDPOINT_PACKAGE_NAME,
-                        Collections.emptyList());
+                        Collections.emptyList(),
+                        /* sharedDataSupportVersion= */ null);
         mHubInfoRegistry.onEndpointStarted(new HubEndpointInfo[] {targetInfo});
         mEndpointManager.onEndpointSessionOpenRequest(
                 SESSION_ID_FOR_OPEN_REQUEST,
@@ -284,7 +325,8 @@ public class ContextHubEndpointTest {
                         TARGET_ENDPOINT_NAME,
                         TARGET_ENDPOINT_ID,
                         ENDPOINT_PACKAGE_NAME,
-                        Collections.emptyList());
+                        Collections.emptyList(),
+                        /* sharedDataSupportVersion= */ null);
         mHubInfoRegistry.onEndpointStarted(new HubEndpointInfo[] {targetInfo});
         mEndpointManager.onEndpointSessionOpenRequest(
                 INVALID_SESSION_ID_FOR_OPEN_REQUEST,
@@ -315,7 +357,8 @@ public class ContextHubEndpointTest {
                         TARGET_ENDPOINT_NAME,
                         TARGET_ENDPOINT_ID,
                         ENDPOINT_PACKAGE_NAME,
-                        Collections.emptyList());
+                        Collections.emptyList(),
+                        /* sharedDataSupportVersion= */ null);
         mHubInfoRegistry.onEndpointStarted(new HubEndpointInfo[] {targetInfo});
         mEndpointManager.onEndpointSessionOpenRequest(
                 SESSION_ID_FOR_OPEN_REQUEST,
@@ -353,7 +396,8 @@ public class ContextHubEndpointTest {
                         TARGET_ENDPOINT_NAME,
                         TARGET_ENDPOINT_ID,
                         ENDPOINT_PACKAGE_NAME,
-                        Collections.emptyList());
+                        Collections.emptyList(),
+                        /* sharedDataSupportVersion= */ null);
         mHubInfoRegistry.onEndpointStarted(new HubEndpointInfo[] {targetInfo});
         mEndpointManager.onEndpointSessionOpenRequest(
                 SESSION_ID_FOR_OPEN_REQUEST,
@@ -395,7 +439,8 @@ public class ContextHubEndpointTest {
                         TARGET_ENDPOINT_NAME,
                         TARGET_ENDPOINT_ID,
                         ENDPOINT_PACKAGE_NAME,
-                        Collections.emptyList());
+                        Collections.emptyList(),
+                        /* sharedDataSupportVersion= */ null);
         mHubInfoRegistry.onEndpointStarted(new HubEndpointInfo[] {targetInfo});
         mEndpointManager.onEndpointSessionOpenRequest(
                 SESSION_ID_FOR_OPEN_REQUEST,
@@ -525,6 +570,24 @@ public class ContextHubEndpointTest {
         unregisterExampleEndpoint(endpoint);
     }
 
+    @Test
+    public void testSendMessageDeadObjectExceptionClosesSession() throws RemoteException {
+        IContextHubEndpoint endpoint = registerExampleEndpoint();
+        int sessionId = openTestSession(endpoint);
+
+        doThrow(new DeadObjectException("Intended exception in test"))
+                .when(mMockEndpointCommunications)
+                .sendMessageToEndpoint(anyInt(), any(Message.class));
+        endpoint.sendMessage(sessionId, SAMPLE_MESSAGE, null);
+        restartHalAndVerifyHubRegistration();
+
+        // Confirm that the service can close our session on our behalf when the HAL restarts.
+        verify(mMockCallback).onSessionClosed(sessionId, HubEndpoint.REASON_ENDPOINT_STOPPED);
+        assertThat(mEndpointManager.getNumAvailableSessions()).isEqualTo(SESSION_ID_RANGE);
+
+        unregisterExampleEndpoint(endpoint);
+    }
+
     /** A helper method to create a session and validates reliable message sending. */
     private void testMessageTransactionInternal(
             IContextHubEndpoint endpoint, boolean deliverMessageStatus) throws RemoteException {
@@ -561,7 +624,11 @@ public class ContextHubEndpointTest {
     private IContextHubEndpoint registerExampleEndpoint() throws RemoteException {
         HubEndpointInfo info =
                 new HubEndpointInfo(
-                        ENDPOINT_NAME, ENDPOINT_ID, ENDPOINT_PACKAGE_NAME, Collections.emptyList());
+                        ENDPOINT_NAME,
+                        ENDPOINT_ID,
+                        ENDPOINT_PACKAGE_NAME,
+                        Collections.emptyList(),
+                        /* sharedDataSupportVersion= */ null);
         IContextHubEndpoint endpoint =
                 mEndpointManager.registerEndpoint(
                         info, mMockCallback, ENDPOINT_PACKAGE_NAME, /* attributionTag= */ null);
@@ -599,7 +666,8 @@ public class ContextHubEndpointTest {
                         TARGET_ENDPOINT_NAME,
                         TARGET_ENDPOINT_ID,
                         ENDPOINT_PACKAGE_NAME,
-                        Collections.emptyList());
+                        Collections.emptyList(),
+                        /* sharedDataSupportVersion= */ null);
         int sessionId = endpoint.openSession(targetInfo, /* serviceDescriptor= */ null);
         mEndpointManager.onEndpointSessionOpenComplete(sessionId);
         return sessionId;

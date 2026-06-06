@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -196,9 +197,8 @@ public final class ComponentName implements Parcelable, Cloneable, Comparable<Co
     /**
      * Helper to get {@link #flattenToShortString()} in a {@link ComponentName} reference that can
      * be {@code null}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static String flattenToShortString(@Nullable ComponentName componentName) {
         return componentName == null ? null : componentName.flattenToShortString();
@@ -237,19 +237,19 @@ public final class ComponentName implements Parcelable, Cloneable, Comparable<Co
         return sb.toString();
     }
 
-    /** @hide */
+    @Hide
     public void appendShortString(StringBuilder sb) {
         appendShortString(sb, mPackage, mClass);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static void appendShortString(StringBuilder sb, String packageName, String className) {
         sb.append(packageName).append('/');
         appendShortClassName(sb, packageName, className);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static void printShortString(PrintWriter pw, String packageName, String className) {
         pw.print(packageName);
@@ -299,7 +299,10 @@ public final class ComponentName implements Parcelable, Cloneable, Comparable<Co
         return "ComponentInfo{" + mPackage + "/" + mClass + "}";
     }
 
-    /** Put this here so that individual services don't have to reimplement this. @hide */
+    /**
+     * Put this here so that individual services don't have to reimplement this.
+     */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
         proto.write(ComponentNameProto.PACKAGE_NAME, mPackage);
@@ -420,8 +423,8 @@ public final class ComponentName implements Parcelable, Cloneable, Comparable<Co
 
     /**
      * Interface for classes associated with a component name.
-     * @hide
      */
+    @Hide
     @FunctionalInterface
     public interface WithComponentName {
         /** Return the associated component name. */

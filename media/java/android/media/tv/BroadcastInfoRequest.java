@@ -17,6 +17,7 @@
 package android.media.tv;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -32,7 +33,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @SuppressLint("ParcelNotFinal")
 public abstract class BroadcastInfoRequest implements Parcelable {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({REQUEST_OPTION_REPEAT, REQUEST_OPTION_AUTO_UPDATE,
             REQUEST_OPTION_ONEWAY, REQUEST_OPTION_ONESHOT})

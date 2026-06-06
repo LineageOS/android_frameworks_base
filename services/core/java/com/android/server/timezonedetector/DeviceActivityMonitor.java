@@ -16,15 +16,15 @@
 
 package com.android.server.timezonedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
- * The interface for the class that is responsible for detecting device activities relevant to
- * time zone detection. This interface exists to decouple parts of the time zone detector from each
- * other and to enable easier testing.
- *
- * @hide
+ * The interface for the class that is responsible for detecting device activities relevant to time
+ * zone detection. This interface exists to decouple parts of the time zone detector from each other
+ * and to enable easier testing.
  */
+@Hide
 interface DeviceActivityMonitor extends Dumpable {
 
     /** Adds a listener. */

@@ -3155,4 +3155,52 @@ public class HdmiCecLocalDevicePlaybackTest {
         mTestLooper.moveTimeForward(STANDBY_AFTER_ACTIVE_SOURCE_LOST_DELAY_MS);
         mTestLooper.dispatchAll();
     }
+
+    @Test
+    public void testWakeUpIfActiveSource_AvoidWakeup_Interactive_SkipWakeup() {
+        mHdmiControlService.getHdmiCecConfig().setIntValue(
+                HdmiControlManager.CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE,
+                HdmiControlManager.SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_ENABLED);
+        mPowerManager.setInteractive(true);
+        mHdmiCecLocalDevicePlayback.setActiveSource(mPlaybackLogicalAddress,
+                mPlaybackPhysicalAddress, "HdmiCecLocalDevicePlaybackTest");
+
+        mWokenUp = false;
+        mHdmiCecLocalDevicePlayback.wakeUpIfActiveSource();
+        mTestLooper.dispatchAll();
+
+        assertThat(mWokenUp).isFalse();
+    }
+
+    @Test
+    public void testWakeUpIfActiveSource_AvoidWakeup_NonInteractive_Wakeup() {
+        mHdmiControlService.getHdmiCecConfig().setIntValue(
+                HdmiControlManager.CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE,
+                HdmiControlManager.SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_ENABLED);
+        mPowerManager.setInteractive(false);
+        mHdmiCecLocalDevicePlayback.setActiveSource(mPlaybackLogicalAddress,
+                mPlaybackPhysicalAddress, "HdmiCecLocalDevicePlaybackTest");
+
+        mWokenUp = false;
+        mHdmiCecLocalDevicePlayback.wakeUpIfActiveSource();
+        mTestLooper.dispatchAll();
+
+        assertThat(mWokenUp).isTrue();
+    }
+
+    @Test
+    public void testWakeUpIfActiveSource_NormalWakeup_Interactive_Wakeup() {
+        mHdmiControlService.getHdmiCecConfig().setIntValue(
+                HdmiControlManager.CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE,
+                HdmiControlManager.SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_DISABLED);
+        mPowerManager.setInteractive(true);
+        mHdmiCecLocalDevicePlayback.setActiveSource(mPlaybackLogicalAddress,
+                mPlaybackPhysicalAddress, "HdmiCecLocalDevicePlaybackTest");
+
+        mWokenUp = false;
+        mHdmiCecLocalDevicePlayback.wakeUpIfActiveSource();
+        mTestLooper.dispatchAll();
+
+        assertThat(mWokenUp).isTrue();
+    }
 }

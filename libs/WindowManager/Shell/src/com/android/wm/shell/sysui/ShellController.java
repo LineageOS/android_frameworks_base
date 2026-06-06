@@ -36,6 +36,7 @@ import android.os.Bundle;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.ArrayMap;
+import android.util.SparseBooleanArray;
 import android.view.InsetsSource;
 import android.view.InsetsState;
 import android.view.SurfaceControlRegistry;
@@ -81,6 +82,8 @@ public class ShellController {
             new CopyOnWriteArrayList<>();
     private final ConcurrentHashMap<DisplayImeChangeListener, Executor> mDisplayImeChangeListeners =
             new ConcurrentHashMap<>();
+    private final CopyOnWriteArrayList<OverviewVisibilityChangeListener>
+            mOverviewVisibilityChangeListeners = new CopyOnWriteArrayList<>();
 
     private ArrayMap<String, Supplier<ExternalInterfaceBinder>> mExternalInterfaceSuppliers =
             new ArrayMap<>();
@@ -91,6 +94,7 @@ public class ShellController {
     private int mUserId;
     private Context mUserContext;
     private List<UserInfo> mProfiles;
+    private SparseBooleanArray mDisplayToOverviewVisibleMap = new SparseBooleanArray();
 
     private OnInsetsChangedListener mInsetsChangeListener = new OnInsetsChangedListener() {
         private InsetsState mInsetsState = new InsetsState();
@@ -174,7 +178,13 @@ public class ShellController {
     /**
      * Adds a new configuration listener. The configuration change callbacks are not made in any
      * particular order.
+     *
+     * Note: This callback only propagates the application configuration from SysUI which will be
+     * incomplete for multi-display scenarios. To cover both single and multi-display scenarios,
+     * you should use {@link DisplayController#addDisplayChangingController()} to register for
+     * callbacks for your display.
      */
+    @Deprecated
     public void addConfigurationChangeListener(ConfigurationChangeListener listener) {
         mConfigChangeListeners.remove(listener);
         mConfigChangeListeners.add(listener);
@@ -182,14 +192,17 @@ public class ShellController {
 
     /**
      * Removes an existing configuration listener.
+     *
+     * Note: Callers use {@link DisplayController#add/removeDisplayChangingController()}
      */
+    @Deprecated
     public void removeConfigurationChangeListener(ConfigurationChangeListener listener) {
         mConfigChangeListeners.remove(listener);
     }
 
     /**
      * Adds a new Keyguard listener. The Keyguard change callbacks are not made in any
-     * particular order.
+     * particular order, and are not synchronized with transitions.
      */
     public void addKeyguardChangeListener(KeyguardChangeListener listener) {
         mKeyguardChangeListeners.remove(listener);
@@ -205,7 +218,7 @@ public class ShellController {
 
     /**
      * Adds a new user-change listener. The user change callbacks are not made in any
-     * particular order.
+     * particular order, and are not synchronized with transitions.
      */
     public void addUserChangeListener(UserChangeListener listener) {
         mUserChangeListeners.remove(listener);
@@ -219,6 +232,12 @@ public class ShellController {
      */
     public void removeUserChangeListener(UserChangeListener listener) {
         mUserChangeListeners.remove(listener);
+    }
+
+    /** Adds a new overview visibility listener. */
+    public void addOverviewVisibilityChangeListener(OverviewVisibilityChangeListener listener) {
+        mOverviewVisibilityChangeListeners.remove(listener);
+        mOverviewVisibilityChangeListeners.add(listener);
     }
 
     /**
@@ -275,6 +294,11 @@ public class ShellController {
     @NonNull
     public List<UserInfo> getCurrentUserProfiles() {
         return mProfiles;
+    }
+
+    /** Returns whether overview is currently visible in the given display. */
+    public boolean isOverviewVisible(int displayId) {
+        return mDisplayToOverviewVisibleMap.get(displayId);
     }
 
     @VisibleForTesting
@@ -380,6 +404,32 @@ public class ShellController {
                     mContext.getDisplayId(), isShowing)));
     }
 
+    @VisibleForTesting
+    void onOverviewShown(int displayId) {
+        ProtoLog.v(WM_SHELL_SYSUI_EVENTS, "Overview visibility changed: displayId=%d to visible",
+                displayId);
+        if (!updateOverviewVisibility(displayId, /* visible = */ true)) {
+            // No change, do not notify listeners.
+            return;
+        }
+        for (OverviewVisibilityChangeListener listener : mOverviewVisibilityChangeListeners) {
+            listener.onOverviewShown(displayId);
+        }
+    }
+
+    @VisibleForTesting
+    void onOverviewHidden(int displayId) {
+        ProtoLog.v(WM_SHELL_SYSUI_EVENTS, "Overview visibility changed: displayId=%d to hidden",
+                displayId);
+        if (!updateOverviewVisibility(displayId, /* visible = */ false)) {
+            // No change, do not notify listeners.
+            return;
+        }
+        for (OverviewVisibilityChangeListener listener : mOverviewVisibilityChangeListeners) {
+            listener.onOverviewHidden(displayId);
+        }
+    }
+
     private void handleInit() {
         SurfaceControlRegistry.createProcessInstance(mContext);
         mShellInit.init();
@@ -421,15 +471,25 @@ public class ShellController {
         return mUserManager.getProfiles(userId);
     }
 
+    /** Updates the overview visibility and returns {@code true} if it changed. */
+    private boolean updateOverviewVisibility(int displayId, boolean visible) {
+        if (mDisplayToOverviewVisibleMap.get(displayId) == visible) return false;
+        mDisplayToOverviewVisibleMap.put(displayId, visible);
+        return true;
+    }
+
     public void dump(@NonNull PrintWriter pw, String prefix) {
         final String innerPrefix = prefix + "  ";
         pw.println(prefix + TAG);
         pw.println(innerPrefix + "mUserId=" + mUserId);
         pw.println(innerPrefix + "mProfiles=" + mProfiles);
+        pw.println(innerPrefix + "mDisplayToOverviewVisibleMap=" + mDisplayToOverviewVisibleMap);
         pw.println(innerPrefix + "mConfigChangeListeners=" + mConfigChangeListeners.size());
         pw.println(innerPrefix + "mLastConfiguration=" + mLastConfiguration);
         pw.println(innerPrefix + "mKeyguardChangeListeners=" + mKeyguardChangeListeners.size());
         pw.println(innerPrefix + "mUserChangeListeners=" + mUserChangeListeners.size());
+        pw.println(innerPrefix + "mOverviewVisibilityChangeListeners="
+                + mOverviewVisibilityChangeListeners.size());
 
         if (!mExternalInterfaces.isEmpty()) {
             pw.println(innerPrefix + "mExternalInterfaces={");
@@ -493,6 +553,18 @@ public class ShellController {
         public void removeDisplayImeChangeListener(DisplayImeChangeListener listener) {
             ProtoLog.v(WM_SHELL_SYSUI_EVENTS, "Removing DisplayImeChangeListener");
             mDisplayImeChangeListeners.remove(listener);
+        }
+
+        @Override
+        public void onOverviewShown(int displayId) {
+            ProtoLog.v(WM_SHELL_SYSUI_EVENTS, "onOverviewShown in displayId=%d", displayId);
+            mMainExecutor.execute(() -> ShellController.this.onOverviewShown(displayId));
+        }
+
+        @Override
+        public void onOverviewHidden(int displayId) {
+            ProtoLog.v(WM_SHELL_SYSUI_EVENTS, "onOverviewHidden in displayId=%d", displayId);
+            mMainExecutor.execute(() -> ShellController.this.onOverviewHidden(displayId));
         }
 
         @Override

@@ -16,6 +16,7 @@
 
 package com.android.server.dreams;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.internal.logging.UiEvent;
@@ -25,8 +26,8 @@ import com.android.internal.logging.UiEventLogger;
  * Logging interface for Dream UI events. Normal implementation is DreamUiEventLoggerImpl.
  *
  * See DreamUiEventReported atom in atoms.proto for more context.
- * @hide
  */
+@Hide
 public interface DreamUiEventLogger {
     /** Put your Event IDs in enums that implement this interface, and document them using the
      * UiEventEnum annotation.
@@ -52,11 +53,20 @@ public interface DreamUiEventLogger {
         }
     }
 
+    /** Sentinel value used when the device angle is unknown or the feature is disabled. */
+    int INVALID_ANGLE = -1;
+
     /**
      * Log a simple event with dream component name, with no package information. Does nothing if
      * event.getId() <= 0.
+     *
      * @param event an enum implementing UiEventEnum interface.
      * @param dreamComponentName the component name of the dream in use.
+     * @param deviceAngle The device angle in degrees [0-360]. Use {@link #INVALID_ANGLE} if the
+     *     angle is unknown or the feature is disabled.
      */
-    void log(@NonNull UiEventLogger.UiEventEnum event, @NonNull String dreamComponentName);
+    void log(
+            @NonNull UiEventLogger.UiEventEnum event,
+            @NonNull String dreamComponentName,
+            int deviceAngle);
 }

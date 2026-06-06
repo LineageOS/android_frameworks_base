@@ -15,6 +15,7 @@
  */
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,17 +30,15 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Class stores information related to the type of data throttling request to be sent to {@link
  * TelephonyManager#sendThermalMitigationRequest(ThermalMitigationResult)}.
- * @hide
  */
 @SystemApi
 public final class ThermalMitigationRequest implements Parcelable {
+
     /**
      * Sent as a thermal mititgation action to {@link
      * TelephonyManager#sendThermalMitigationRequest(ThermalMitigationResult)} to start data
      * throttling. {@link TelephonyManager#InvalidThermalMitigationRequestException} will be thrown
      * if dataThrottlingRequest is {@code null} or if completion duration is < 0.
-     *
-     * @hide
      */
     @SystemApi
     public static final int THERMAL_MITIGATION_ACTION_DATA_THROTTLING = 0;
@@ -51,30 +50,26 @@ public final class ThermalMitigationRequest implements Parcelable {
      * disabled for thermal mitigation with no guarantee of it actually turning on.
      * dataThrottlingRequest must be {@code null} or {@link
      * TelephonyManager#InvalidThermalMitigationRequestException} will be thrown.
-     *
-     * @hide
      */
     @SystemApi
     public static final int THERMAL_MITIGATION_ACTION_VOICE_ONLY = 1;
 
     /**
-     * Sent as a thermal mititgation action to {@link'
+     * Sent as a thermal mititgation action to {@link
      * TelephonyManager#sendThermalMitigationRequest(ThermalMitigationResult)} to turn radio off. If
      * radio is not able to be powered off because of an ongoing voice call, pending emergency call,
      * or any other state that wouldn't allow radio off, {@link
      * TelephonyManager#THERMAL_MITIGATION_RESULT_INVALID_STATE}.
      * dataThrottlingRequest must be {@code null} or
      * {@link TelephonyManager#InvalidThermalMitigationRequestException} will be returned.
-     *
-     * @hide
      */
     @SystemApi
     public static final int THERMAL_MITIGATION_ACTION_RADIO_OFF = 2;
 
     /**
      * Type of thermal mitigation action.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "THERMAL_MITIGATION_ACTION_" }, value = {
         THERMAL_MITIGATION_ACTION_DATA_THROTTLING,
@@ -172,8 +167,6 @@ public final class ThermalMitigationRequest implements Parcelable {
      *          .build())
      *     .build();
      * </code></pre>
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

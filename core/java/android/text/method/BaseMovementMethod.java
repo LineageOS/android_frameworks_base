@@ -16,6 +16,7 @@
 
 package android.text.method;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.text.Layout;
 import android.text.Spannable;
@@ -369,12 +370,12 @@ public class BaseMovementMethod implements MovementMethod {
         return false;
     }
 
-    /** {@hide} */
+    @Hide
     protected boolean leftWord(TextView widget, Spannable buffer) {
         return false;
     }
 
-    /** {@hide} */
+    @Hide
     protected boolean rightWord(TextView widget, Spannable buffer) {
         return false;
     }
@@ -491,8 +492,8 @@ public class BaseMovementMethod implements MovementMethod {
      * @param buffer The text buffer.
      * @param amount The number of characters to scroll by.  Must be at least 1.
      * @return True if the event was handled.
-     * @hide
      */
+    @Hide
     protected boolean scrollLeft(TextView widget, Spannable buffer, int amount) {
         final int minScrollX = getScrollBoundsLeft(widget);
         int scrollX = widget.getScrollX();
@@ -512,8 +513,8 @@ public class BaseMovementMethod implements MovementMethod {
      * @param buffer The text buffer.
      * @param amount The number of characters to scroll by.  Must be at least 1.
      * @return True if the event was handled.
-     * @hide
      */
+    @Hide
     protected boolean scrollRight(TextView widget, Spannable buffer, int amount) {
         final int maxScrollX = getScrollBoundsRight(widget) - getInnerWidth(widget);
         int scrollX = widget.getScrollX();
@@ -533,8 +534,8 @@ public class BaseMovementMethod implements MovementMethod {
      * @param buffer The text buffer.
      * @param amount The number of lines to scroll by.  Must be at least 1.
      * @return True if the event was handled.
-     * @hide
      */
+    @Hide
     protected boolean scrollUp(TextView widget, Spannable buffer, int amount) {
         final Layout layout = widget.getLayout();
         final int top = widget.getScrollY();
@@ -560,8 +561,8 @@ public class BaseMovementMethod implements MovementMethod {
      * @param buffer The text buffer.
      * @param amount The number of lines to scroll by.  Must be at least 1.
      * @return True if the event was handled.
-     * @hide
      */
+    @Hide
     protected boolean scrollDown(TextView widget, Spannable buffer, int amount) {
         final Layout layout = widget.getLayout();
         final int innerHeight = getInnerHeight(widget);
@@ -590,8 +591,8 @@ public class BaseMovementMethod implements MovementMethod {
      * @param widget The text view.
      * @param buffer The text buffer.
      * @return True if the event was handled.
-     * @hide
      */
+    @Hide
     protected boolean scrollPageUp(TextView widget, Spannable buffer) {
         final Layout layout = widget.getLayout();
         final int top = widget.getScrollY() - getInnerHeight(widget);
@@ -610,8 +611,8 @@ public class BaseMovementMethod implements MovementMethod {
      * @param widget The text view.
      * @param buffer The text buffer.
      * @return True if the event was handled.
-     * @hide
      */
+    @Hide
     protected boolean scrollPageDown(TextView widget, Spannable buffer) {
         final Layout layout = widget.getLayout();
         final int innerHeight = getInnerHeight(widget);
@@ -632,8 +633,8 @@ public class BaseMovementMethod implements MovementMethod {
      * @param widget The text view.
      * @param buffer The text buffer.
      * @return True if the event was handled.
-     * @hide
      */
+    @Hide
     protected boolean scrollTop(TextView widget, Spannable buffer) {
         final Layout layout = widget.getLayout();
         if (getTopLine(widget) >= 0) {
@@ -650,8 +651,8 @@ public class BaseMovementMethod implements MovementMethod {
      * @param widget The text view.
      * @param buffer The text buffer.
      * @return True if the event was handled.
-     * @hide
      */
+    @Hide
     protected boolean scrollBottom(TextView widget, Spannable buffer) {
         final Layout layout = widget.getLayout();
         final int lineCount = layout.getLineCount();
@@ -670,8 +671,8 @@ public class BaseMovementMethod implements MovementMethod {
      * @param widget The text view.
      * @param buffer The text buffer.
      * @return True if the event was handled.
-     * @hide
      */
+    @Hide
     protected boolean scrollLineStart(TextView widget, Spannable buffer) {
         final int minScrollX = getScrollBoundsLeft(widget);
         int scrollX = widget.getScrollX();
@@ -689,8 +690,8 @@ public class BaseMovementMethod implements MovementMethod {
      * @param widget The text view.
      * @param buffer The text buffer.
      * @return True if the event was handled.
-     * @hide
      */
+    @Hide
     protected boolean scrollLineEnd(TextView widget, Spannable buffer) {
         final int maxScrollX = getScrollBoundsRight(widget) - getInnerWidth(widget);
         int scrollX = widget.getScrollX();

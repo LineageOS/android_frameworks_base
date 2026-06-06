@@ -12,41 +12,13 @@ flag {
 }
 
 flag {
-    name: "enable_screen_timeout_policy_listener_api"
-    namespace: "power"
-    description: "Enables APIs that allow to listen to screen timeout policy changes"
-    bug: "363174979"
-    is_fixed_read_only: true
+    name: "separate_timeouts_flicker"
+    namespace: "lse_desktop_experience"
+    description: "Prevent timeout flicker when timing out"
+    bug: "425275163"
     metadata {
       purpose: PURPOSE_BUGFIX
     }
-}
-
-flag {
-    name: "wakelock_attribution_via_workchain"
-    namespace: "power"
-    description: "Enables the attribution of wakelocks via WorkChain for updateWakelockUids"
-    bug: "331304805"
-    is_fixed_read_only: true
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "improve_wakelock_latency"
-    namespace: "power"
-    description: "Feature flag for tracking the optimizations to improve the latency of acquiring and releasing a wakelock."
-    bug: "339590565"
-    is_fixed_read_only: true
-}
-
-flag {
-    name: "per_display_wake_by_touch"
-    namespace: "power"
-    description: "Feature flag to enable per-display wake by touch"
-    bug: "343295183"
-    is_fixed_read_only: true
 }
 
 flag {
@@ -60,21 +32,6 @@ flag {
 }
 
 flag {
-    name: "policy_reason_in_display_power_request"
-    namespace: "wear_frameworks"
-    description: "Whether the policy reason is populted in DisplayPowerRequest."
-    bug: "364349703"
-    is_fixed_read_only: true
-}
-
-flag {
-    name: "move_wsc_logging_to_notifier"
-    namespace: "power"
-    description: "Feature flag to move logging of WakelockStateChanged atoms from BatteryStatsImpl to Notifier."
-    bug: "352602149"
-}
-
-flag {
     name: "disable_frozen_process_wakelocks"
     namespace: "power"
     description: "Feature flag to disable/enable wakelocks of a process when it is frozen/unfrozen"
@@ -82,17 +39,13 @@ flag {
 }
 
 flag {
-    name: "force_disable_wakelocks"
-    namespace: "power"
-    description: "Feature flag to force disable wakelocks"
-    bug: "370557028"
-}
-
-flag {
-    name: "enable_app_wakelock_data_source"
-    namespace: "power"
-    description: "Feature flag to enable a new Perfetto data source for tracing app wakelocks."
-    bug: "400774865"
+    name: "tap_to_wake_cd"
+    namespace: "lse_desktop_experience"
+    description: "Feature flag to enable tap to wake on connected displays"
+    bug: "425279223"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -100,6 +53,17 @@ flag {
     namespace: "power"
     description: "Feature flag to have a system API which shuts down the device."
     bug: "365055195"
+    is_exported: true
+}
+
+flag {
+    name: "lock_on_power_group_disconnect"
+    namespace: "lse_desktop_experience"
+    description: "Fixes device locking when all remaining power groups are disconnected"
+    bug: "449662568"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -108,14 +72,88 @@ flag {
     description: "Enable new wakelock to keep device asleep - for the user, but ensure that the CPU remains awake."
     bug: "401624085"
     is_fixed_read_only: true
+    is_exported: true
 }
 
 flag {
-    name: "extra_logging_separate_timeout"
-    namespace: "power"
-    description: "Adds extra logs to triage some test flakiness"
-    bug: "428848574"
+    namespace: "wear_frameworks"
+    name: "interactive_doze_experience"
+    description: "Enable active user interaction in doze power state."
+    bug: "331963926"
     metadata {
-      purpose: PURPOSE_BUGFIX
+      purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    name: "wait_for_user_boot_complete"
+    namespace: "power"
+    description: "When enabled, holds the BootSuspendBlocker until after the ACTION_BOOT_COMPLETED broadcast is sent. This prevents the CPU from suspending prematurely during a quiescent reboot."
+    bug: "440425374"
+    metadata {
+          purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "remove_cached_uids_from_wakelock"
+    namespace: "power"
+    description: "When enabled, removes the attribution of the cached uids from wakelock"
+    bug: "397943328"
+}
+flag {
+    name: "allow_extended_shutdown_broadcast_timeout"
+    namespace: "power"
+    description: "Allow to extend the ACTION_SHUTDOWN broadcast timeout"
+    bug: "463977495"
+}
+
+flag {
+    name: "defer_low_power_standby_system_ready"
+    namespace: "power"
+    description: "Fixes low power standby deadlock issue"
+    bug: "504488452"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "dream_manager_state_listener_enabled"
+    namespace: "power"
+    description: "Enable DreamManagerStateListener to handle all dream events"
+    bug: "458631623"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "dream_failure_fallback_enabled"
+    namespace: "power"
+    description: "Enable fallback behaviour when dream fails to start"
+    bug: "458631623"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "face_down_detector_wakelock_bugfix"
+    namespace: "power"
+    description: "Disable FaceDownDetector sensor registration when screen is kept awake by wake locks or stay-on settings."
+    bug: "514385392"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "register_timeout_policy_listeners_when_system_ready"
+    namespace: "power"
+    description: "Cache and register timeout policy listeners when the system is fully ready"
+    bug: "511415362"
+    metadata {
+        purpose: PURPOSE_BUGFIX
     }
 }

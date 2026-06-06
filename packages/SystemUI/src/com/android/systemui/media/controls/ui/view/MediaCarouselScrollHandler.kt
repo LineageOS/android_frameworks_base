@@ -31,12 +31,14 @@ import com.android.settingslib.Utils
 import com.android.systemui.Gefingerpoken
 import com.android.systemui.classifier.Classifier.MEDIA_CAROUSEL_SWIPE
 import com.android.systemui.media.controls.util.MediaUiEventLogger
+import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.qs.PageIndicator
 import com.android.systemui.res.R
 import com.android.systemui.util.animation.TransitionLayout
 import com.android.systemui.util.concurrency.DelayableExecutor
 import com.android.wm.shell.shared.animation.PhysicsAnimator
+import kotlin.math.abs
 import kotlin.math.sign
 
 private const val FLING_SLOP = 1000000
@@ -63,7 +65,7 @@ class MediaCarouselScrollHandler(
     private var seekBarUpdateListener: (visibleToUser: Boolean) -> Unit,
     private val closeGuts: (immediate: Boolean) -> Unit,
     private val falsingManager: FalsingManager,
-    private val onCarouselVisibleToUser: () -> Unit,
+    private val onVisibleCardChanged: () -> Unit,
     private val logger: MediaUiEventLogger,
 ) {
     /** Trace state logger for media carousel visibility */
@@ -179,7 +181,9 @@ class MediaCarouselScrollHandler(
                     return
                 }
 
-                val relativeScrollX = scrollView.relativeScrollX
+                // Absolute value so we get the correct index - this can occasionally be flipped
+                // when adding new players in RTL mode
+                val relativeScrollX = abs(scrollView.relativeScrollX)
                 onMediaScrollingChanged(
                     relativeScrollX / playerWidthPlusPadding,
                     relativeScrollX % playerWidthPlusPadding,
@@ -202,22 +206,24 @@ class MediaCarouselScrollHandler(
 
     init {
         gestureDetector = GestureDetector(scrollView.context, gestureListener)
-        scrollView.touchListener = touchListener
-        scrollView.setOverScrollMode(View.OVER_SCROLL_NEVER)
         mediaContent = scrollView.contentContainer
-        scrollView.setOnScrollChangeListener(scrollChangedListener)
-        scrollView.outlineProvider =
-            object : ViewOutlineProvider() {
-                override fun getOutline(view: View?, outline: Outline?) {
-                    outline?.setRoundRect(
-                        0,
-                        0,
-                        carouselWidth,
-                        carouselHeight,
-                        cornerRadius.toFloat(),
-                    )
+        if (!MediaControlsInComposeFlag.isEnabled) {
+            scrollView.touchListener = touchListener
+            scrollView.setOverScrollMode(View.OVER_SCROLL_NEVER)
+            scrollView.setOnScrollChangeListener(scrollChangedListener)
+            scrollView.outlineProvider =
+                object : ViewOutlineProvider() {
+                    override fun getOutline(view: View?, outline: Outline?) {
+                        outline?.setRoundRect(
+                            0,
+                            0,
+                            carouselWidth,
+                            carouselHeight,
+                            cornerRadius.toFloat(),
+                        )
+                    }
                 }
-            }
+        }
     }
 
     fun onSettingsButtonUpdated(button: View) {
@@ -545,7 +551,10 @@ class MediaCarouselScrollHandler(
             val visible = (i == visibleMediaIndex) || ((i == (visibleMediaIndex + 1)) && scrolledIn)
             view.visibility = if (visible) View.VISIBLE else View.INVISIBLE
         }
-        onCarouselVisibleToUser()
+        if (!scrolledIn) {
+            // Ignore events with a partial scroll, only proceed if the card is fully visible.
+            onVisibleCardChanged()
+        }
     }
 
     /**

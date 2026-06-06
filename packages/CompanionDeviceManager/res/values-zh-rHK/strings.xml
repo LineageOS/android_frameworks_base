@@ -18,35 +18,42 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"隨附裝置管理工具"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」應用程式&lt;strong&gt;&lt;/strong&gt;存取「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;嗎？"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"請確保你已開啟此<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>的<xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g>，並將<xliff:g id="PROFILE_NAME">%3$s</xliff:g>放在附近。"</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"請確保你已開啟此<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>的<xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g>，並將<xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g>放在附近。"</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"找不到任何裝置，請稍後再試。"</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"藍牙"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"藍牙和 Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"手錶"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"手錶"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"你的手錶"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"選擇要讓 &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; 管理的裝置"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"選擇要設定的<xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"正在搜尋<xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"選擇要設定的<xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"正在尋找<xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
     <string name="summary_watch" msgid="8134580124808507407">"此應用程式將可同步資訊 (例如來電者的名稱)，並可在<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>上取得以下權限"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"智能健身手環"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"你的智能健身手環"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;管理「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;嗎？"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"裝置"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"眼鏡"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"你的眼鏡"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"此應用程式將可在<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>上取得以下權限"</string>
-    <string name="title_app_streaming" msgid="237666000400427614">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;在你的<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>和「<xliff:g id="DEVICE_NAME">%3$s</xliff:g>」之間串流應用程式和系統功能嗎&lt;strong&gt;&lt;/strong&gt;？"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"醫療裝置"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"你的醫療裝置"</string>
+    <string name="title_app_streaming" msgid="237666000400427614">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;在你的<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>和「<xliff:g id="DEVICE_NAME">%3$s</xliff:g>」間串流應用程式和系統功能嗎&lt;strong&gt;&lt;/strong&gt;？"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」將獲授予以下權限："</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"「<xliff:g id="APP_NAME_0">%1$s</xliff:g>」將能存取<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>上顯示或播放的任何內容，包括音訊、相片、付款資料、密碼和訊息。&lt;br/&gt;&lt;br/&gt;「<xliff:g id="APP_NAME_1">%1$s</xliff:g>」將能串流應用程式內容至「<xliff:g id="DEVICE_NAME">%3$s</xliff:g>」，直至你移除此存取權限為止。"</string>
-    <string name="helper_summary_app_streaming" msgid="160149899100957545">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」正在代表「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」要求權限，以便在裝置之間串流應用程式和系統功能"</string>
+    <string name="helper_summary_app_streaming" msgid="160149899100957545">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」正在代表<xliff:g id="DEVICE_NAME">%2$s</xliff:g>要求權限，以便在裝置間串流應用程式和系統功能"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
     <string name="title_computer" msgid="5040395223341777259">"允許 <xliff:g id="DISPLAY_NAME">%3$s</xliff:g> 在<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>上存取這項資料"</string>
     <string name="helper_summary_computer" msgid="2298803016482139668">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」正在代表「<xliff:g id="DEVICE_NAME">%2$s</xliff:g>」要求權限，以便存取<xliff:g id="DEVICE_TYPE">%3$s</xliff:g>上的相片、媒體和通知"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;在你的<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>和「<xliff:g id="DEVICE_NAME">%3$s</xliff:g>」之間串流應用程式和系統功能嗎&lt;strong&gt;&lt;/strong&gt;？"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」將獲授予以下權限："</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"「<xliff:g id="APP_NAME_0">%1$s</xliff:g>」將能存取「<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>」上顯示或播放的任何內容，包括音訊、相片、付款資料、密碼和訊息。&lt;br/&gt;&lt;br/&gt;「<xliff:g id="APP_NAME_2">%1$s</xliff:g>」將能串流應用程式內容至「<xliff:g id="DEVICE_NAME_3">%3$s</xliff:g>」，直至你移除此存取權限為止。"</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」正在代表 <xliff:g id="DEVICE_NAME">%2$s</xliff:g> 要求權限，以便從你的<xliff:g id="DEVICE_TYPE">%3$s</xliff:g>串流應用程式內容"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;在你的<xliff:g id="DEVICE_TYPE">%3$s</xliff:g>和 <xliff:g id="DEVICE_NAME">%2$s</xliff:g> 之間串流音訊和系統功能嗎&lt;strong&gt;&lt;/strong&gt;？"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"「<xliff:g id="APP_NAME">%2$s</xliff:g>」將獲授予以下權限："</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"裝置"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"裝置"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"你的裝置"</string>
     <string name="summary_generic" msgid="1761976003668044801">"此應用程式將可同步手機和所選裝置的資訊，例如來電者的名稱"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"允許「<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;同步處理來電者資料等資訊，並透過<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>執行智能操作"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"授予「<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;權限同步處理來電者資料等資訊，並透過<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>執行智能操作"</string>
     <string name="consent_yes" msgid="8344487259618762872">"允許"</string>
     <string name="consent_no" msgid="2640796915611404382">"不允許"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"取消"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"變更媒體輸出"</string>
     <string name="permission_storage" msgid="6831099350839392343">"相片和媒體"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"通知"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"鏡像螢幕畫面和串流應用程式"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"串流資料至你的<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"鏡像顯示螢幕畫面"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"串流應用程式"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"設定鬧鐘或提醒"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"繞過「請勿騷擾」設定"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"撥打及管理通話"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"讀取及寫入手機通話記錄"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"傳送和查看短訊"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"錄音"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"尋找、連接及判斷附近裝置的相對位置"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"讀取所有通知，包括聯絡人、訊息和相片等資訊"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• 讀取所有通知，包括聯絡人、訊息和相片等資訊&lt;br/&gt;• 傳送通知給你&lt;br/&gt;&lt;br/&gt;你隨時可前往 [設定] &gt; [通知]，管理此應用程式讀取和傳送通知的功能。"</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• 讀取所有通知，包括聯絡人、訊息和相片等資訊&lt;br/&gt;• 傳送通知給你&lt;br/&gt;&lt;br/&gt;你隨時可前往 [設定] › [通知]，管理此應用程式讀取和傳送通知的功能。"</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"與其他裝置分享手機上的相片和媒體。"</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"傳送通知給你"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"將手機畫面 (包括應用程式) 分享至其他裝置。你的裝置將可存取手機上顯示的任何內容，包括音訊、相片、付款資料、密碼和訊息，即使手機鎖定亦然。&lt;br/&gt;&lt;br/&gt;向手機提供裝置的麥克風、相機和其他感應器資料 (包括輕觸手勢和滑鼠點擊等互動)。"</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"將「<xliff:g id="DEVICE_NAME">%3$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;的麥克風、相片和其他感應器資料串流至你的<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>。"</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"錄影、投放或分享<xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g>的螢幕畫面至「<xliff:g id="DEVICE_NAME">%3$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;「<xliff:g id="APP_NAME">%1$s</xliff:g>」將可存取<xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g>顯示或播放的所有內容，包括音訊、相片、付款資料、密碼和訊息。"</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"將<xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g>的應用程式串流至「<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>」&lt;strong&gt;&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;「<xliff:g id="APP_NAME">%1$s</xliff:g>」將可存取「<xliff:g id="DEVICE_NAME_2">%3$s</xliff:g>」顯示或播放的所有內容，包括音訊、相片、付款資料、密碼和訊息，即使<xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g>鎖定亦可以。"</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"存取可用裝置清單，並控制哪一部裝置可串流播放或投放其他應用程式的音訊或影片"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"向你傳送警示"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"即使在「請勿騷擾」模式下，仍向你傳送警示"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"手機"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"平板電腦"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"電視"</string>

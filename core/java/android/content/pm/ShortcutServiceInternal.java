@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -38,8 +39,8 @@ import java.util.List;
  *
  * <p>No permission / argument checks will be performed inside.
  * Callers must check the calling app permission and the calling package name.
- * @hide
  */
+@Hide
 public abstract class ShortcutServiceInternal {
     public interface ShortcutChangeListener {
         void onShortcutChanged(@NonNull String packageName, @UserIdInt int userId);
@@ -102,7 +103,8 @@ public abstract class ShortcutServiceInternal {
             @NonNull AppWidgetProviderInfo appWidget, @Nullable Bundle extras,
             @Nullable IntentSender resultIntent, int userId);
 
-    public abstract boolean isRequestPinItemSupported(int callingUserId, int requestType);
+    public abstract boolean isRequestPinItemSupported(String callingPackageName,
+            int callingUserId, int requestType);
 
     public abstract boolean isForegroundDefaultLauncher(@NonNull String callingPackage,
             int callingUid);

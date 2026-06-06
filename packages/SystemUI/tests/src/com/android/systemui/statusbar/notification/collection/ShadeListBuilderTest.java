@@ -40,6 +40,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import static java.util.Arrays.asList;
 import static java.util.Collections.singletonList;
@@ -47,8 +48,6 @@ import static java.util.Collections.singletonList;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.os.SystemClock;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
@@ -64,7 +63,6 @@ import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.log.LogAssertKt;
 import com.android.systemui.statusbar.NotificationInteractionTracker;
 import com.android.systemui.statusbar.RankingBuilder;
-import com.android.systemui.statusbar.notification.NotifPipelineFlags;
 import com.android.systemui.statusbar.notification.collection.ShadeListBuilder.OnRenderListListener;
 import com.android.systemui.statusbar.notification.collection.listbuilder.NotifSection;
 import com.android.systemui.statusbar.notification.collection.listbuilder.OnBeforeFinalizeFilterListener;
@@ -81,7 +79,6 @@ import com.android.systemui.statusbar.notification.collection.listbuilder.plugga
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifStabilityManager;
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.Pluggable;
 import com.android.systemui.statusbar.notification.collection.notifcollection.CollectionReadyForBuildListener;
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi;
 import com.android.systemui.util.time.FakeSystemClock;
 
 import org.junit.Assert;
@@ -114,9 +111,7 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     private final KosmosJavaAdapter mKosmos = new KosmosJavaAdapter(this);
     private ShadeListBuilder mListBuilder;
     private final FakeSystemClock mSystemClock = new FakeSystemClock();
-    private final NotifPipelineFlags mNotifPipelineFlags = mock(NotifPipelineFlags.class);
-    private final ShadeListBuilderLogger mLogger = new ShadeListBuilderLogger(
-            mNotifPipelineFlags, logcatLogBuffer());
+    private final ShadeListBuilderLogger mLogger = new ShadeListBuilderLogger(logcatLogBuffer());
     @Mock private DumpManager mDumpManager;
     @Mock private NotifCollection mNotifCollection;
     @Mock private NotificationInteractionTracker mInteractionTracker;
@@ -151,7 +146,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
         mListBuilder = new ShadeListBuilder(
                 mDumpManager,
                 mPipelineChoreographer,
-                mNotifPipelineFlags,
                 mInteractionTracker,
                 mLogger,
                 mSystemClock
@@ -281,7 +275,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testSingleNotifPromotedOutOfGroupInBundle() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
 
@@ -625,31 +618,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @DisableFlags(NotificationBundleUi.FLAG_NAME)
-    public void testFilter_resetsInitalizationTime() {
-        // GIVEN a NotifFilter that filters out a specific package
-        NotifFilter filter1 = spy(new PackageFilter(PACKAGE_1));
-        mListBuilder.addFinalizeFilter(filter1);
-
-        // GIVEN a notification that was initialized 1 second ago that will be filtered out
-        final NotificationEntry entry = new NotificationEntryBuilder()
-                .setPkg(PACKAGE_1)
-                .setId(nextId(PACKAGE_1))
-                .setRank(nextRank())
-                .build();
-        entry.setInitializationTime(SystemClock.elapsedRealtime() - 1000);
-        assertTrue(entry.hasFinishedInitialization());
-
-        // WHEN the pipeline is kicked off
-        mReadyForBuildListener.onBuildList(singletonList(entry), "test");
-        mPipelineChoreographer.runIfScheduled();
-
-        // THEN the entry's initialization time is reset
-        assertFalse(entry.hasFinishedInitialization());
-    }
-
-    @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testFilter_resetsInitializationTime_onRow() throws Exception {
         // GIVEN a NotifFilter that filters out a specific package
         NotifFilter filter1 = spy(new PackageFilter(PACKAGE_1));
@@ -948,7 +916,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_singleNotif() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
 
@@ -966,7 +933,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_combineTwoNotifs_intoOneGroup() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
 
@@ -1001,7 +967,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_multipleBundles() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
 
@@ -1030,7 +995,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_notifNotPromoted() {
         final int promotableId = 123;
 
@@ -1051,7 +1015,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_groupNotifNotPromoted() {
         final int promotableId = 123;
 
@@ -1083,7 +1046,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_bundleChildrenAreSorted() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
         // GIVEN a simple pipeline
@@ -1106,7 +1068,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_groupChildrenAreSorted() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
 
@@ -1134,7 +1095,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_childrenAssignedSection() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
 
@@ -1422,7 +1382,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_filterOutNotif() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
 
@@ -1445,7 +1404,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_filterOutGroupChild() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
 
@@ -1474,7 +1432,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_pruneIncompleteGroup() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
 
@@ -1495,7 +1452,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_pruneIncompleteGroup_postFinalizeFilter() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
 
@@ -1515,7 +1471,6 @@ public class ShadeListBuilderTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     public void testBundle_pruneEmptyBundle() {
         mListBuilder.setBundler(TestBundler.INSTANCE);
 
@@ -2068,6 +2023,72 @@ public class ShadeListBuilderTest extends SysuiTestCase {
 
         // THEN the section updates
         assertEquals(newSectioner, mEntrySet.get(0).getSection().getSectioner());
+    }
+
+    @Test
+    public void testStabilizeSectionAllowsChangeIfSiblingAllowed() {
+        // GIVEN a sectioner
+        final NotifSectioner sectionerA = new PackageSectioner(PACKAGE_1);
+        mListBuilder.setSectioners(List.of(sectionerA));
+
+        // GIVEN a group with two children in sectionerA
+        addGroupSummary(0, PACKAGE_1, GROUP_1);
+        addGroupChild(1, PACKAGE_1, GROUP_1);
+        addGroupChild(2, PACKAGE_1, GROUP_1);
+        dispatchBuild();
+
+        assertEquals(sectionerA, mEntrySet.get(1).getSection().getSectioner());
+        assertEquals(sectionerA, mEntrySet.get(2).getSection().getSectioner());
+
+        // GIVEN section changes are generally disallowed, but allowed for child 2
+        final NotifSectioner sectionerB = new PackageSectioner(PACKAGE_1);
+        mListBuilder.setSectioners(List.of(sectionerB, sectionerA)); // sectionerB is now preferred
+
+        mStabilityManager.setAllowSectionChanges(false);
+        when(mStabilityManager.isSectionChangeAllowed(mEntrySet.get(0))).thenReturn(true);
+        when(mStabilityManager.isSectionChangeAllowed(mEntrySet.get(1))).thenReturn(true);
+        when(mStabilityManager.isSectionChangeAllowed(mEntrySet.get(2))).thenReturn(false);
+
+        // WHEN we run the pipeline
+        dispatchBuild();
+
+        // THEN child 1 is allowed to change section because its sibling (child 2) is allowed!
+        assertEquals(sectionerB, mEntrySet.get(0).getSection().getSectioner());
+        assertEquals(sectionerB, mEntrySet.get(1).getSection().getSectioner());
+        assertEquals(sectionerB, mEntrySet.get(2).getSection().getSectioner());
+    }
+
+    @Test
+    public void testStabilizeParentChangeAllowsChangeIfSiblingAllowed() {
+        // GIVEN group children posted without a summary
+        addGroupChild(0, PACKAGE_1, GROUP_1);
+        addGroupChild(1, PACKAGE_1, GROUP_1);
+        dispatchBuild();
+
+        // Verify they are top-level
+        verifyBuiltList(
+                notif(0),
+                notif(1)
+        );
+
+        // GIVEN visual stability manager doesn't allow parent changes for child 0, but allows
+        // for child 1
+        mStabilityManager.mAllowGroupChanges = false;
+        when(mStabilityManager.isParentChangeAllowed(mEntrySet.get(0))).thenReturn(false);
+        when(mStabilityManager.isParentChangeAllowed(mEntrySet.get(1))).thenReturn(true);
+
+        // WHEN the delayed summary is posted
+        addGroupSummary(2, PACKAGE_1, GROUP_1);
+        dispatchBuild();
+
+        // THEN entries are grouped because child 0's sibling (child 1) is allowed to change parent!
+        verifyBuiltList(
+                group(
+                        summary(2),
+                        child(0),
+                        child(1)
+                )
+        );
     }
 
     @Test
@@ -3325,9 +3346,23 @@ class TestBundler extends NotifBundler {
     public static final TestBundler INSTANCE = new TestBundler();
 
     List<BundleSpec> mBundleSpecs = List.of(
-            new BundleSpec("bundle_1", 0, 0, 0, 0, 0),
-            new BundleSpec("bundle_2", 0, 0, 0, 0, 0)
-    );
+            new BundleSpec(
+                    /* key= */ "bundle_1",
+                    new BundleTitle.StringResource(0),
+                    /* summaryTextRes= */ 0,
+                    /* summaryText= */ null,
+                    new BundleIcon.DrawableResource(0),
+                    /* bucket= */ 0,
+                    /* bucketType= */ 0),
+            new BundleSpec(
+                    /* key= */ "bundle_2",
+                    new BundleTitle.StringResource(0),
+                    /* summaryTextRes= */ 0,
+                    /* summaryText= */ null,
+                    new BundleIcon.DrawableResource(0),
+                    /* bucket= */ 0,
+                    /* bucketType= */ 0)
+            );
 
     List<String> mBundleIds = this.mBundleSpecs.stream()
             .map(BundleSpec::getKey)

@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Canvas;
@@ -46,7 +47,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Vector;
 
-/** @hide */
+@Hide
 public class ClosedCaptionRenderer extends SubtitleController.Renderer {
     private final Context mContext;
     private Cea608CCWidget mCCWidget;
@@ -77,7 +78,7 @@ public class ClosedCaptionRenderer extends SubtitleController.Renderer {
     }
 }
 
-/** @hide */
+@Hide
 class Cea608CaptionTrack extends SubtitleTrack {
     private final Cea608CCParser mCCParser;
     private final Cea608CCWidget mRenderingWidget;
@@ -107,12 +108,11 @@ class Cea608CaptionTrack extends SubtitleTrack {
 
 /**
  * Abstract widget class to render a closed caption track.
- *
- * @hide
  */
+@Hide
 abstract class ClosedCaptionWidget extends ViewGroup implements SubtitleTrack.RenderingWidget {
 
-    /** @hide */
+    @Hide
     interface ClosedCaptionLayout {
         void setCaptionStyle(CaptionStyle captionStyle);
         void setFontScale(float scale);
@@ -249,14 +249,13 @@ abstract class ClosedCaptionWidget extends ViewGroup implements SubtitleTrack.Re
 }
 
 /**
- * @hide
  *
  * CCParser processes CEA-608 closed caption data.
  *
  * It calls back into OnDisplayChangedListener upon
  * display change with styled text for rendering.
- *
  */
+@Hide
 class Cea608CCParser {
     public static final int MAX_ROWS = 15;
     public static final int MAX_COLS = 32;
@@ -626,9 +625,8 @@ class Cea608CCParser {
 
     /**
      * Mutable version of BackgroundSpan to facilitate text rendering with edge styles.
-     *
-     * @hide
      */
+    @Hide
     public static class MutableBackgroundColorSpan extends CharacterStyle
             implements UpdateAppearance {
         private int mColor;
@@ -1215,9 +1213,8 @@ class Cea608CCParser {
 
 /**
  * Widget capable of rendering CEA-608 closed captions.
- *
- * @hide
  */
+@Hide
 class Cea608CCWidget extends ClosedCaptionWidget implements Cea608CCParser.DisplayListener {
     private static final Rect mTextBounds = new Rect();
     private static final String mDummyText = "1234567890123456789012345678901234";

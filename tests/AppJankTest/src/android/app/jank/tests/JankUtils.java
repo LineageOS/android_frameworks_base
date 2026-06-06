@@ -19,11 +19,23 @@ package android.app.jank.tests;
 import android.app.jank.AppJankStats;
 import android.app.jank.JankTracker;
 import android.app.jank.RelativeFrameTimeHistogram;
+import android.app.jank.StateTracker;
 import android.os.Process;
+import android.os.SystemClock;
+import android.util.Log;
 
+import com.android.compatibility.common.util.SystemUtil;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class JankUtils {
     private static final int APP_ID = Process.myUid();
+
+    private static final String OVERRIDE_CONFIG_SHELL_CMD = "device_config override %s %s %s";
+    private static final String CLEAR_OVERRIDE_CONFIG_SHELL_CMD =
+            "device_config clear_override %s %s";
 
     /**
      * Returns a mock AppJankStats object to be used in tests.
@@ -78,5 +90,81 @@ public class JankUtils {
                 // do nothing and continue.
             }
         }
+    }
+
+    /**
+     * Aggregates the different states into a single map where state type is the key and the number
+     * of times the state was observed is the value.
+     *
+     * @param stateData data to be aggregated from JankTracker.
+     * @param printKeyToLogcat if true will print the different widget states to logcat under the
+     *     JANKTRACKER tag.
+     * @return a Map where the key is the state and the value is the number of times that state was
+     *     observed.
+     */
+    public static Map<String, Integer> aggregateCountsByState(
+            List<StateTracker.StateData> stateData, boolean printKeyToLogcat) {
+        Map<String, Integer> aggregateStateData = new HashMap<>();
+        if (stateData == null) return aggregateStateData;
+
+        for (StateTracker.StateData data : stateData) {
+            if (printKeyToLogcat) {
+                Log.d("JANKTRACKER", String.format("Key: %s", data.mWidgetState));
+            }
+            aggregateStateData.merge(data.mWidgetState, 1, Integer::sum);
+        }
+        return aggregateStateData;
+    }
+
+    /**
+     * Aggregates the different states into a single map where state type is the key and the number
+     * of times the state was observed is the value..
+     *
+     * @param stateData data to be aggregated from JankTracker
+     * @return a Map where the key is the state and the value is the number of times that state was
+     *     observed.
+     */
+    public static Map<String, Integer> aggregateCountsByState(
+            List<StateTracker.StateData> stateData) {
+        return aggregateCountsByState(stateData, false);
+    }
+
+    /** Overrides the device config key in the specified namespace with the passed in value. */
+    public static void overrideDeviceConfig(String nameSpace, String key, String value) {
+        SystemUtil.runShellCommand(String.format(OVERRIDE_CONFIG_SHELL_CMD, nameSpace, key, value));
+    }
+
+    /** Removes any device config overrides for namespace and key */
+    public static void removeDeviceConfigOverride(String nameSpace, String key) {
+        SystemUtil.runShellCommand(String.format(CLEAR_OVERRIDE_CONFIG_SHELL_CMD, nameSpace, key));
+    }
+
+    /** Forces jank tracking to be enabled by overriding the current config */
+    public static void forceEnableJankTrackingConfig() {
+        overrideDeviceConfig(
+                JankTracker.NAMESPACE_SYSTEM_PERFORMANCE,
+                JankTracker.KEY_JANK_METRIC_COLLECTION_ENABLED,
+                "true");
+    }
+
+    /** Removes the current config override enabling jank tracking */
+    public static void resetJankTrackingConfigDefaults() {
+        removeDeviceConfigOverride(
+                JankTracker.NAMESPACE_SYSTEM_PERFORMANCE,
+                JankTracker.KEY_JANK_METRIC_COLLECTION_ENABLED);
+    }
+
+    /** Wait until shouldTrack returns true, this indicates JankTracker is fully initialized. */
+    public static void waitForShouldTrackTrue(JankTracker tracker, int maxWaitTimeMs) {
+        int checkIntervalMs = 500;
+        int currentWaitTimeMs = 0;
+        while (currentWaitTimeMs < maxWaitTimeMs) {
+            if (tracker.shouldTrack()) {
+                return;
+            }
+            SystemClock.sleep(checkIntervalMs);
+            currentWaitTimeMs += checkIntervalMs;
+        }
+        throw new RuntimeException("Timeout waiting for shouldTrack to be true");
     }
 }

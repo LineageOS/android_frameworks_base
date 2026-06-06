@@ -17,6 +17,7 @@
 package android.hardware.camera2;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -44,7 +45,8 @@ import java.util.concurrent.Executor;
  * from {@link CameraExtensionCharacteristics}. </p>
  */
 public abstract class CameraExtensionSession implements AutoCloseable {
-     /** @hide */
+
+     @Hide
     public CameraExtensionSession () {}
 
     /**

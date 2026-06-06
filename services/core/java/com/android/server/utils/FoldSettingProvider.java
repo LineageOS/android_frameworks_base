@@ -82,7 +82,10 @@ public class FoldSettingProvider {
         return getFoldSettingValue().equals(SETTING_VALUE_SLEEP_ON_FOLD);
     }
 
-    private String getFoldSettingValue() {
+    /**
+     * Returns the current value of the fold setting.
+     */
+    public String getFoldSettingValue() {
         boolean isFoldLockBehaviorAvailable =
                 mFoldLockSettingAvailabilityProvider.isFoldLockBehaviorAvailable();
         if (!isFoldLockBehaviorAvailable) {

@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 
@@ -72,7 +73,7 @@ public final class SubtitleData
     private long mDurationUs;
     private byte[] mData;
 
-    /** @hide */
+    @Hide
     public SubtitleData(Parcel parcel) {
         if (!parseParcel(parcel)) {
             throw new IllegalArgumentException("parseParcel() fails");

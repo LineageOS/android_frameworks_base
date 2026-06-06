@@ -24,18 +24,15 @@ import static android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION;
 import static android.view.Display.DEFAULT_DISPLAY;
 
-import static com.android.wm.shell.Flags.enableFlexibleSplit;
+import static com.android.wm.shell.Flags.enable2x1Split;
+import static com.android.wm.shell.Flags.enableShellModes;
 import static com.android.wm.shell.common.MultiInstanceHelper.getComponent;
 import static com.android.wm.shell.common.MultiInstanceHelper.getShortcutComponent;
-import static com.android.wm.shell.common.MultiInstanceHelper.samePackage;
 import static com.android.wm.shell.common.split.SplitScreenUtils.isValidToSplit;
 import static com.android.wm.shell.common.split.SplitScreenUtils.reverseSplitPosition;
 import static com.android.wm.shell.common.split.SplitScreenUtils.splitFailureMessage;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.KEY_EXTRA_WIDGET_INTENT;
-import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_0;
-import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_1;
-import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_UNDEFINED;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED;
@@ -50,9 +47,12 @@ import android.app.TaskInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.LauncherApps;
+import android.content.pm.PackageManager;
 import android.content.pm.ShortcutInfo;
 import android.graphics.Rect;
+import android.hardware.input.InputManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.RemoteException;
@@ -80,11 +80,13 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.logging.InstanceId;
 import com.android.internal.protolog.ProtoLog;
 import com.android.launcher3.icons.IconProvider;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.RootDisplayAreaOrganizer;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.bubbles.BubbleController;
+import com.android.wm.shell.common.ClientFullscreenRequestController;
 import com.android.wm.shell.common.ComponentUtils;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayImeController;
@@ -100,21 +102,24 @@ import com.android.wm.shell.common.split.SplitScreenUtils;
 import com.android.wm.shell.common.split.SplitState;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
+import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.draganddrop.DragAndDropController;
 import com.android.wm.shell.draganddrop.SplitDragPolicy;
+import com.android.wm.shell.packageupdate.PackageUpdateController;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.recents.RecentTasksController;
 import com.android.wm.shell.shared.TransactionPool;
 import com.android.wm.shell.shared.annotations.ExternalThread;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
+import com.android.wm.shell.shared.split.SplitLaunchRequest;
 import com.android.wm.shell.shared.split.SplitScreenConstants.PersistentSnapPosition;
-import com.android.wm.shell.shared.split.SplitScreenConstants.SplitIndex;
 import com.android.wm.shell.shared.split.SplitScreenConstants.SplitPosition;
 import com.android.wm.shell.splitscreen.SplitScreen.StageType;
 import com.android.wm.shell.sysui.KeyguardChangeListener;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
+import com.android.wm.shell.transition.FocusTransitionObserver;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
 
@@ -136,6 +141,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 // TODO(b/198577848): Implement split screen flicker test to consolidate CUJ of split screen.
 public class SplitScreenController implements SplitDragPolicy.Starter,
         RemoteCallable<SplitScreenController>, KeyguardChangeListener {
+    public static final boolean FLAG_ENABLE_3_APP_SPLIT = enable2x1Split() && enableShellModes();
+
     private static final String TAG = SplitScreenController.class.getSimpleName();
 
     public static final int EXIT_REASON_UNKNOWN = 0;
@@ -153,6 +160,8 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     public static final int EXIT_REASON_DESKTOP_MODE = 12;
     public static final int EXIT_REASON_FULLSCREEN_REQUEST = 13;
     public static final int EXIT_REASON_CHILD_TASK_ENTER_BUBBLE = 14;
+    public static final int EXIT_REASON_DRAG_TO_FULLSCREEN = 15;
+
     @IntDef(value = {
             EXIT_REASON_UNKNOWN,
             EXIT_REASON_APP_DOES_NOT_SUPPORT_MULTIWINDOW,
@@ -168,7 +177,8 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             EXIT_REASON_FULLSCREEN_SHORTCUT,
             EXIT_REASON_DESKTOP_MODE,
             EXIT_REASON_FULLSCREEN_REQUEST,
-            EXIT_REASON_CHILD_TASK_ENTER_BUBBLE
+            EXIT_REASON_CHILD_TASK_ENTER_BUBBLE,
+            EXIT_REASON_DRAG_TO_FULLSCREEN
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface ExitReason{}
@@ -187,6 +197,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     public @interface SplitEnterReason {
     }
 
+    private static final String METADATA_TWA = "android.support.customtabs.trusted.DEFAULT_URL";
     private final ShellCommandHandler mShellCommandHandler;
     private final ShellController mShellController;
     private final ShellTaskOrganizer mTaskOrganizer;
@@ -213,13 +224,21 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     private final SplitState mSplitState;
     private final RootDisplayAreaOrganizer mRootDisplayAreaOrganizer;
     private final IActivityTaskManager mActivityTaskManager;
+    private final FocusTransitionObserver mFocusTransitionObserver;
+    private final Optional<DesksController> mDesksController;
     private final SplitScreenShellCommandHandler mSplitScreenShellCommandHandler;
     private final DesktopState mDesktopState;
     private final MSDLPlayer mMSDLPlayer;
     private final Optional<BubbleController> mBubbleController;
+    private final Optional<ClientFullscreenRequestController> mClientFullscreenRequestController;
+    private final Optional<PackageUpdateController> mPackageUpdateController;
+    private final InputManager mInputManager;
 
     @VisibleForTesting
     StageCoordinator mStageCoordinator;
+
+    private record PackageAndUser(@Nullable String packageName, int userId) {
+    }
 
     /**
      * @param stageCoordinator if null, a stage coordinator will be created when this controller is
@@ -253,7 +272,12 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             DesktopState desktopState,
             IActivityTaskManager activityTaskManager,
             MSDLPlayer msdlPlayer,
-            Optional<BubbleController> bubbleController) {
+            Optional<BubbleController> bubbleController,
+            Optional<ClientFullscreenRequestController> clientFullscreenRequestController,
+            Optional<PackageUpdateController> packageUpdateController,
+            FocusTransitionObserver focusTransitionObserver,
+            InputManager inputManager,
+            Optional<DesksController> desksController) {
         mShellCommandHandler = shellCommandHandler;
         mShellController = shellController;
         mTaskOrganizer = shellTaskOrganizer;
@@ -280,10 +304,15 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         mSplitState = splitState;
         mRootDisplayAreaOrganizer = rootDisplayAreaOrganizer;
         mActivityTaskManager = activityTaskManager;
+        mFocusTransitionObserver = focusTransitionObserver;
+        mDesksController = desksController;
         mSplitScreenShellCommandHandler = new SplitScreenShellCommandHandler(this);
         mDesktopState = desktopState;
         mMSDLPlayer = msdlPlayer;
         mBubbleController = bubbleController;
+        mClientFullscreenRequestController = clientFullscreenRequestController;
+        mPackageUpdateController = packageUpdateController;
+        mInputManager = inputManager;
         // TODO(b/238217847): Temporarily add this check here until we can remove the dynamic
         //                    override for this controller from the base module
         if (ActivityTaskManager.supportsSplitScreenMultiWindow(context)) {
@@ -293,6 +322,10 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
 
     public SplitScreen asSplitScreen() {
         return mImpl;
+    }
+
+    public boolean isSplitScreenReady() {
+        return mStageCoordinator != null;
     }
 
     private ExternalInterfaceBinder createExternalInterface() {
@@ -320,17 +353,30 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         }
         mWindowDecorViewModel.ifPresent(viewModel -> viewModel.setSplitScreenController(this));
         mDesktopTasksController.ifPresent(controller -> controller.setSplitScreenController(this));
+        mClientFullscreenRequestController.ifPresent(c -> {
+            new SplitScreenFullscreenRequestHandler(mTaskOrganizer, mStageCoordinator, c);
+        });
+
+        // We don't do anything w/ this var, but we want to instantiate for the init to run
+        SplitKeyGestureHandler splitKeyGestureHandler = new SplitKeyGestureHandler(
+                mStageCoordinator,
+                mDesktopTasksController,
+                mDesksController,
+                mInputManager,
+                mFocusTransitionObserver,
+                mTaskOrganizer
+        );
     }
 
     protected StageCoordinator createStageCoordinator() {
-        return new StageCoordinator(mContext, DEFAULT_DISPLAY, mSyncQueue,
-                mTaskOrganizer, mDisplayController, mDisplayImeController,
+        return StageCoordinatorAbstract.createStageCoordinator(mContext, DEFAULT_DISPLAY,
+                mSyncQueue, mTaskOrganizer, mDisplayController, mDisplayImeController,
                 mDisplayInsetsController, mTransitions, mTransactionPool, mIconProvider,
                 mMainExecutor, mMainHandler, mRecentTasksOptional, mLaunchAdjacentController,
                 mWindowDecorViewModel, mSplitState, mDesktopTasksController,
-                mDesktopUserRepositories, mRootTDAOrganizer,
-                mRootDisplayAreaOrganizer, mDesktopState, mActivityTaskManager, mMSDLPlayer,
-                mBubbleController);
+                mDesktopUserRepositories, mRootTDAOrganizer, mRootDisplayAreaOrganizer,
+                mDesktopState, mActivityTaskManager, mMSDLPlayer, mBubbleController,
+                mPackageUpdateController);
     }
 
     @Override
@@ -350,6 +396,11 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     public boolean isSplitScreenVisible() {
         return mStageCoordinator.isSplitScreenVisible();
     }
+
+    public boolean isSplitScreenFocused() {
+        return mStageCoordinator.isSplitScreenFocused();
+    }
+
 
     public StageCoordinator getTransitionHandler() {
         return mStageCoordinator;
@@ -386,12 +437,12 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
 
     /** Check task is under split or not by taskId. */
     public boolean isTaskInSplitScreen(int taskId) {
-        return mStageCoordinator.getStageOfTask(taskId) != STAGE_TYPE_UNDEFINED;
+        return mStageCoordinator.getCurrentStageTypeOfTask(taskId) != STAGE_TYPE_UNDEFINED;
     }
 
     /** Get the split stage of task is under it. */
     public @StageType int getStageOfTask(int taskId) {
-        return mStageCoordinator.getStageOfTask(taskId);
+        return mStageCoordinator.getCurrentStageTypeOfTask(taskId);
     }
 
     /**
@@ -410,6 +461,11 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     /** Check whether the task is the single-top root or the root of one of the stages. */
     public boolean isTaskRootOrStageRoot(int taskId) {
         return mStageCoordinator.isRootOrStageRoot(taskId);
+    }
+
+    /** Returns true if a divider fling animation is currently playing. */
+    public boolean isDividerFlinging() {
+        return mStageCoordinator.isDividerFlinging();
     }
 
     public @SplitPosition int getSplitPosition(int taskId) {
@@ -451,7 +507,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     public void prepareEnterSplitScreen(WindowContainerTransaction wct,
             ActivityManager.RunningTaskInfo taskInfo, int startPosition) {
         mStageCoordinator.prepareEnterSplitScreen(wct, taskInfo, startPosition,
-                false /* resizeAnim */, SPLIT_INDEX_UNDEFINED);
+                false /* resizeAnim */);
     }
 
     /**
@@ -482,6 +538,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         mStageCoordinator.prepareExitSplitScreen(stageToTop, wct, reason);
         mStageCoordinator.setDividerVisibility(false, null);
         mStageCoordinator.clearSplitPairedInRecents(reason);
+        mStageCoordinator.onExitingSplit();
     }
 
     /**
@@ -498,24 +555,6 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         }
     }
 
-    /**
-     * Determines which split index a new instance of a task should take.
-     * @param callingTask The task requesting a new instance.
-     * @return the split index of the new instance
-     */
-    @SplitIndex
-    public int determineNewInstanceIndex(@NonNull ActivityManager.RunningTaskInfo callingTask) {
-        if (!enableFlexibleSplit()) {
-            throw new IllegalStateException("Use determineNewInstancePosition");
-        }
-        if (callingTask.getWindowingMode() == WINDOWING_MODE_FULLSCREEN
-                || getSplitPosition(callingTask.taskId) == SPLIT_POSITION_TOP_OR_LEFT) {
-            return SPLIT_INDEX_1;
-        } else {
-            return SPLIT_INDEX_0;
-        }
-    }
-
     public void enterSplitScreen(int taskId, boolean leftOrTop) {
         enterSplitScreen(taskId, leftOrTop, new WindowContainerTransaction());
     }
@@ -528,6 +567,14 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
 
     public void exitSplitScreen(int toTopTaskId, @ExitReason int exitReason) {
         mStageCoordinator.dismissSplitScreen(toTopTaskId, exitReason);
+    }
+
+    /**
+     * Closes a task in split screen. This does not necessarily dismiss split if other tasks exist
+     * in the same stage where the task is being closed.
+     */
+    public void closeTask(int taskId) {
+        mStageCoordinator.closeTask(taskId);
     }
 
     @Override
@@ -587,6 +634,11 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         }
     }
 
+    /** Returns the taskId of the task at the specified x position, or -1 if none. */
+    public int getTaskInSplitAt(int x, int displayId) {
+        return mStageCoordinator.getTaskIdAt(x, displayId);
+    }
+
     /** Move the specified task to fullscreen, regardless of focus state. */
     public void moveTaskToFullscreen(int taskId, int exitReason) {
         mStageCoordinator.moveTaskToFullscreen(taskId, exitReason);
@@ -616,20 +668,20 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
      * @param taskBounds current freeform bounds of the task entering split
      * @param startRecents whether this request should start a recents transition
      * @param withRecentsWct a wct so include in the recents transition
+     * @return true if request was handled
      */
-    public void requestEnterSplitSelect(ActivityManager.RunningTaskInfo taskInfo,
+    public boolean requestEnterSplitSelect(ActivityManager.RunningTaskInfo taskInfo,
             int splitPosition, Rect taskBounds, boolean startRecents,
             @Nullable WindowContainerTransaction withRecentsWct) {
         if (!startRecents && withRecentsWct != null) {
             throw new IllegalArgumentException("Must be starting recents to include a wct");
         }
-        mStageCoordinator.requestEnterSplitSelect(taskInfo, splitPosition, taskBounds,
+        return mStageCoordinator.requestEnterSplitSelect(taskInfo, splitPosition, taskBounds,
                 startRecents, withRecentsWct);
     }
 
     /**
      * Starts an existing task into split.
-     * TODO(b/351900580): We should remove this path and use StageCoordinator#startTask() instead
      * @param hideTaskToken is not supported.
      */
     public void startTask(int taskId, @SplitPosition int position, @Nullable Bundle options,
@@ -637,6 +689,10 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_DRAG_AND_DROP,
                 "Legacy startTask does not support hide task token");
         if (isTaskInSplitScreenForeground(taskId)) return;
+        if (com.android.systemui.shared.Flags.enableRecentsInTaskbar()) {
+            mStageCoordinator.startTask(taskId, position, options, hideTaskToken);
+            return;
+        }
         final int[] result = new int[1];
         IRemoteAnimationRunner wrapper = new IRemoteAnimationRunner.Stub() {
             @Override
@@ -678,13 +734,13 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         }
     }
 
-    /**
-     * Starts an existing task via StageCoordinator.
-     */
-    public void startTask(int taskId, @SplitPosition int position, @Nullable Bundle options,
-            @Nullable WindowContainerToken hideTaskToken, @SplitIndex int index) {
-        mStageCoordinator.startTask(taskId, position, options, hideTaskToken, index);
-    }
+//    /**
+//     * Starts an existing task via StageCoordinator.
+//     */
+//    public void startTask(int taskId, @SplitPosition int position, @Nullable Bundle options,
+//            @Nullable WindowContainerToken hideTaskToken, int index) {
+//        mStageCoordinator.startTask(taskId, position, options, hideTaskToken);
+//    }
 
     /**
      * See {@link #startShortcut(String, String, int, Bundle, UserHandle)}
@@ -703,11 +759,13 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         if (options == null) options = new Bundle();
         final ActivityOptions activityOptions = ActivityOptions.fromBundle(options);
         final int userId = user.getIdentifier();
-
-        if (samePackage(packageName, getPackageName(reverseSplitPosition(position), null),
-                userId, getUserId(reverseSplitPosition(position), null))) {
-            if (mMultiInstanceHelpher.supportsMultiInstanceSplit(
-                    getShortcutComponent(packageName, shortcutId, user, mLauncherApps), userId)) {
+        final ComponentName shortcutComponent =
+                getShortcutComponent(packageName, shortcutId, user, mLauncherApps);
+        if (matchPackageAndUser(packageName, userId,
+                getPackageName(reverseSplitPosition(position), null),
+                getUserId(reverseSplitPosition(position), null),
+                isTwaActivity(shortcutComponent, userId))) {
+            if (mMultiInstanceHelpher.supportsMultiInstanceSplit(shortcutComponent, userId)) {
                 activityOptions.setApplyMultipleTaskFlagForShortcut(true);
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN, "Adding MULTIPLE_TASK");
             } else if (isSplitScreenVisible()) {
@@ -734,26 +792,31 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             InstanceId instanceId) {
         if (options1 == null) options1 = new Bundle();
         final ActivityOptions activityOptions = ActivityOptions.fromBundle(options1);
-        final String packageName1 = shortcutInfo.getPackage();
-        // NOTE: This doesn't correctly pull out packageName2 if taskId is referring to a task in
-        //       recents that hasn't launched and is not being organized
-        final String packageName2 = ComponentUtils.getPackageName(taskId, mTaskOrganizer);
+        final String shortcutPackageName = shortcutInfo.getPackage();
         final int userId1 = shortcutInfo.getUserId();
-        final int userId2 = SplitScreenUtils.getUserId(taskId, mTaskOrganizer);
-        if (samePackage(packageName1, packageName2, userId1, userId2)) {
+        if (mRecentTasksOptional.isEmpty()) {
+            Log.w(TAG, splitFailureMessage("startShortcutAndTask",
+                    "Recent tasks controller not initialized"));
+            return;
+        }
+        RecentTasksController recentTasksController = mRecentTasksOptional.get();
+        final int userId2 = SplitScreenUtils.getUserId(taskId, recentTasksController);
+        if (matchPackageAndUser(shortcutPackageName, userId1,
+                ComponentUtils.getPackageName(taskId, recentTasksController), userId2,
+                isTwaActivity(shortcutInfo.getActivity(), userId1))) {
             if (mMultiInstanceHelpher.supportsMultiInstanceSplit(shortcutInfo.getActivity(),
                     userId1)) {
                 activityOptions.setApplyMultipleTaskFlagForShortcut(true);
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN, "Adding MULTIPLE_TASK");
             } else {
-                if (mRecentTasksOptional.isPresent()) {
-                    mRecentTasksOptional.get().removeSplitPair(taskId);
-                }
+                mRecentTasksOptional.get().removeSplitPair(taskId);
                 taskId = INVALID_TASK_ID;
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
                         "Cancel entering split as not supporting multi-instances");
-                Log.w(TAG, splitFailureMessage("startShortcutAndTask",
-                        "app package " + packageName1 + " does not support multi-instance"));
+                Log.w(TAG,
+                        splitFailureMessage("startShortcutAndTask",
+                                "app package " + shortcutPackageName
+                                        + " does not support multi-instance"));
                 Toast.makeText(mContext, R.string.dock_multi_instances_not_supported_text,
                         Toast.LENGTH_SHORT).show();
             }
@@ -774,8 +837,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         mStageCoordinator.getLogger().enterRequested(instanceId, ENTER_REASON_LAUNCHER);
         // TODO(b/349828130) currently pass in index_undefined until we can revisit these
         //  specific cases in the future. Only focusing on parity with starting intent/task
-        startIntent(intent, userId, fillInIntent, position, options, null /* hideTaskToken */,
-                SPLIT_INDEX_UNDEFINED);
+        startIntent(intent, userId, fillInIntent, position, options, null /* hideTaskToken */);
     }
 
     private void startIntentAndTask(PendingIntent pendingIntent, int userId1,
@@ -783,26 +845,30 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             @SplitPosition int splitPosition, @PersistentSnapPosition int snapPosition,
             @Nullable RemoteTransition remoteTransition, InstanceId instanceId) {
         Intent fillInIntent = null;
-        final String packageName1 = ComponentUtils.getPackageName(pendingIntent);
-        // NOTE: This doesn't correctly pull out packageName2 if taskId is referring to a task in
-        //       recents that hasn't launched and is not being organized
-        final String packageName2 = ComponentUtils.getPackageName(taskId, mTaskOrganizer);
-        final int userId2 = SplitScreenUtils.getUserId(taskId, mTaskOrganizer);
+        if (mRecentTasksOptional.isEmpty()) {
+            Log.w(TAG, splitFailureMessage("startIntentAndTask",
+                    "Recent tasks controller not initialized"));
+            return;
+        }
+        RecentTasksController recentTasksController = mRecentTasksOptional.get();
+        final String packageName = ComponentUtils.getPackageName(pendingIntent);
+        final String packageName2 = ComponentUtils.getPackageName(taskId, recentTasksController);
+        final int userId2 = SplitScreenUtils.getUserId(taskId, recentTasksController);
         boolean setSecondIntentMultipleTask = false;
-        if (samePackage(packageName1, packageName2, userId1, userId2)) {
+        if (matchPackageAndUser(packageName, userId1, packageName2, userId2,
+                isTwaActivity(getComponent(pendingIntent), userId1))) {
             if (mMultiInstanceHelpher.supportsMultiInstanceSplit(getComponent(pendingIntent),
                     userId1)) {
                 setSecondIntentMultipleTask = true;
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN, "Adding MULTIPLE_TASK");
             } else {
-                if (mRecentTasksOptional.isPresent()) {
-                    mRecentTasksOptional.get().removeSplitPair(taskId);
-                }
+                mRecentTasksOptional.get().removeSplitPair(taskId);
                 taskId = INVALID_TASK_ID;
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
                         "Cancel entering split as not supporting multi-instances");
-                Log.w(TAG, splitFailureMessage("startIntentAndTask",
-                        "app package " + packageName1 + " does not support multi-instance"));
+                Log.w(TAG,
+                        splitFailureMessage("startIntentAndTask",
+                                "app package " + packageName + " does not support multi-instance"));
                 Toast.makeText(mContext, R.string.dock_multi_instances_not_supported_text,
                         Toast.LENGTH_SHORT).show();
             }
@@ -824,13 +890,15 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         Intent fillInIntent1 = null;
         Intent fillInIntent2 = null;
         final String packageName1 = ComponentUtils.getPackageName(pendingIntent1);
-        final String packageName2 = ComponentUtils.getPackageName(pendingIntent2);
+        final String packageName2 =
+                getDestinationPackageName(ComponentUtils.getPackageName(pendingIntent2));
         final ActivityOptions activityOptions1 = options1 != null
                 ? ActivityOptions.fromBundle(options1) : ActivityOptions.makeBasic();
         final ActivityOptions activityOptions2 = options2 != null
                 ? ActivityOptions.fromBundle(options2) : ActivityOptions.makeBasic();
         boolean setSecondIntentMultipleTask = false;
-        if (samePackage(packageName1, packageName2, userId1, userId2)) {
+        if (matchPackageAndUser(packageName1, userId1, packageName2, userId2,
+                isTwaActivity(getComponent(pendingIntent1), userId1))) {
             if (mMultiInstanceHelpher.supportsMultiInstanceSplit(getComponent(pendingIntent1),
                     userId1)) {
                 fillInIntent1 = new Intent();
@@ -848,8 +916,10 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
                 pendingIntent2 = null;
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
                         "Cancel entering split as not supporting multi-instances");
-                Log.w(TAG, splitFailureMessage("startIntents",
-                        "app package " + packageName1 + " does not support multi-instance"));
+                Log.w(TAG,
+                        splitFailureMessage("startIntents",
+                                "app package " + packageName1
+                                        + " does not support multi-instance"));
                 Toast.makeText(mContext, R.string.dock_multi_instances_not_supported_text,
                         Toast.LENGTH_SHORT).show();
             }
@@ -867,9 +937,18 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     @Override
     public void startIntent(PendingIntent intent, int userId1, @Nullable Intent fillInIntent,
             @SplitPosition int position, @Nullable Bundle options,
-            @Nullable WindowContainerToken hideTaskToken, @SplitIndex int index) {
+            @Nullable WindowContainerToken hideTaskToken) {
         startIntent(intent, userId1, fillInIntent, position, options, hideTaskToken, null /* wct */,
-                false /* forceLaunchNewTask */, index, DEFAULT_DISPLAY);
+                false /* forceLaunchNewTask */, DEFAULT_DISPLAY);
+    }
+
+    public void startSplitGroup(SplitLaunchRequest splitLaunchRequest, InstanceId instanceId,
+            RemoteTransition remoteTransition) {
+        if (!FLAG_ENABLE_3_APP_SPLIT) {
+            return;
+        }
+        StageCoordinator2 stageCoordinator = (StageCoordinator2) mStageCoordinator;
+        stageCoordinator.startSplitIntents(splitLaunchRequest, instanceId, remoteTransition);
     }
 
     /**
@@ -883,7 +962,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     public void startIntent(PendingIntent intent, int userId1, @Nullable Intent fillInIntent,
             @SplitPosition int position, @Nullable Bundle options,
             @Nullable WindowContainerToken hideTaskToken, @Nullable WindowContainerTransaction wct,
-            boolean forceLaunchNewTask, @SplitIndex int index, int displayId) {
+            boolean forceLaunchNewTask, int displayId) {
         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
                 "startIntent(): intent=%s user=%d fillInIntent=%s position=%d", intent, userId1,
                 fillInIntent, position);
@@ -893,7 +972,6 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         if (fillInIntent == null) fillInIntent = new Intent();
         fillInIntent.addFlags(FLAG_ACTIVITY_NO_USER_ACTION);
 
-        final String packageName1 = ComponentUtils.getPackageName(intent);
         final String packageName2 = getPackageName(reverseSplitPosition(position), hideTaskToken);
         final int userId2 = getUserId(reverseSplitPosition(position), hideTaskToken);
         final ComponentName component = intent.getIntent().getComponent();
@@ -909,12 +987,14 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         if (taskInfo != null) {
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
                     "Found suitable background task=%s", taskInfo);
-            mStageCoordinator.startTask(taskInfo.taskId, position, options, hideTaskToken, index);
+            mStageCoordinator.startTask(taskInfo.taskId, position, options, hideTaskToken);
 
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN, "Start task in background");
             return;
         }
-        if (samePackage(packageName1, packageName2, userId1, userId2)) {
+        final String packageName = ComponentUtils.getPackageName(intent);
+        if (matchPackageAndUser(packageName, userId1, packageName2, userId2,
+                isTwaActivity(getComponent(intent), userId1))) {
             if (mMultiInstanceHelpher.supportsMultiInstanceSplit(getComponent(intent), userId1)) {
                 // Flag with MULTIPLE_TASK if this is launching the same activity into both sides of
                 // the split and there is no reusable background task.
@@ -926,8 +1006,9 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             } else {
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN,
                         "Cancel entering split as not supporting multi-instances");
-                Log.w(TAG, splitFailureMessage("startIntent",
-                        "app package " + packageName1 + " does not support multi-instance"));
+                Log.w(TAG,
+                        splitFailureMessage("startIntent",
+                                "app package " + packageName + " does not support multi-instance"));
                 Toast.makeText(mContext, R.string.dock_multi_instances_not_supported_text,
                         Toast.LENGTH_SHORT).show();
                 return;
@@ -935,7 +1016,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         }
 
         mStageCoordinator.startIntent(intent, fillInIntent, position, options, hideTaskToken,
-                wct, index, displayId);
+                wct, displayId);
     }
 
     /**
@@ -946,6 +1027,80 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     @Nullable
     private String getPackageName(@SplitPosition int position,
             @Nullable WindowContainerToken ignoreTaskToken) {
+        final TaskInfo taskInfo = getTaskInfo(position, ignoreTaskToken);
+        return taskInfo != null ? ComponentUtils.getPackageName(taskInfo.baseIntent) : null;
+    }
+
+    boolean matchPackageAndUser(@Nullable String originalPackageName, int originalUserId,
+            @Nullable String targetPackageName, int targetUserId, boolean isTwaActivity) {
+        if (originalPackageName == null || targetPackageName == null) {
+            return false;
+        }
+
+        final PackageAndUser target = new PackageAndUser(targetPackageName, targetUserId);
+        final PackageAndUser original = new PackageAndUser(originalPackageName, originalUserId);
+        if (original.equals(target)) {
+            return true;
+        }
+
+        if (isTwaActivity) {
+            return false;
+        }
+
+        if (!Flags.resolveTrampolineDestinationPackages()) {
+            return false;
+        }
+
+        final String resolvedDestinationPackageName =
+                getDestinationPackageName(originalPackageName);
+        final PackageAndUser destination =
+                new PackageAndUser(resolvedDestinationPackageName, originalUserId);
+        return destination.equals(target);
+    }
+
+    boolean isTwaActivity(@Nullable ComponentName componentName, int userId) {
+        if (componentName == null) {
+            return false;
+        }
+
+        try {
+            final Context userContext = (userId == mContext.getUserId()) ? mContext
+                    : mContext.createContextAsUser(UserHandle.of(userId), 0);
+            final ActivityInfo ai = userContext.getPackageManager().getActivityInfo(componentName,
+                    PackageManager.GET_META_DATA);
+            final Bundle metaData = ai.metaData;
+            return metaData != null && metaData.containsKey(METADATA_TWA);
+        } catch (PackageManager.NameNotFoundException e) {
+            Log.e(TAG, "isTwaActivity check failed for user " + userId + " , component="
+                    + componentName);
+        }
+        return false;
+    }
+
+    @NonNull
+    private String getDestinationPackageName(@NonNull String originalPackageName) {
+        if (!Flags.resolveTrampolineDestinationPackages()) {
+            return originalPackageName;
+        }
+        try {
+            final String destinationPackageName =
+                    mActivityTaskManager.getDestinationPackage(originalPackageName);
+            if (destinationPackageName != null
+                    && !destinationPackageName.equals(originalPackageName)) {
+                ProtoLog.d(WM_SHELL_SPLIT_SCREEN,
+                        "Resolved destination package name from %s to %s", originalPackageName,
+                        destinationPackageName);
+            }
+            return (destinationPackageName != null) ? destinationPackageName : originalPackageName;
+        } catch (RemoteException | NullPointerException e) {
+            ProtoLog.e(WM_SHELL_SPLIT_SCREEN, "Unable to getDestinationPackageName - %s: %s",
+                    originalPackageName, e.getMessage());
+            return originalPackageName;
+        }
+    }
+
+    private TaskInfo getTaskInfo(
+            @SplitPosition int position, @Nullable WindowContainerToken ignoreTaskToken) {
         ActivityManager.RunningTaskInfo taskInfo;
         if (isSplitScreenVisible()) {
             taskInfo = getTaskInfo(position);
@@ -957,8 +1112,11 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
                 return null;
             }
         }
+        return taskInfo;
+    }
 
-        return taskInfo != null ? ComponentUtils.getPackageName(taskInfo.baseIntent) : null;
+    private int getTaskId(@Nullable TaskInfo taskInfo) {
+        return taskInfo != null ? taskInfo.taskId : INVALID_TASK_ID;
     }
 
     /**
@@ -968,18 +1126,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
      */
     private int getUserId(@SplitPosition int position,
             @Nullable WindowContainerToken ignoreTaskToken) {
-        ActivityManager.RunningTaskInfo taskInfo;
-        if (isSplitScreenVisible()) {
-            taskInfo = getTaskInfo(position);
-        } else {
-            taskInfo = mRecentTasksOptional
-                    .map(recentTasks -> recentTasks.getTopRunningTask(ignoreTaskToken))
-                    .orElse(null);
-            if (!isValidToSplit(taskInfo)) {
-                return -1;
-            }
-        }
-
+        final TaskInfo taskInfo = getTaskInfo(position, ignoreTaskToken);
         return taskInfo != null ? taskInfo.userId : -1;
     }
 
@@ -993,7 +1140,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
      *       (returns null) </li>
      *
      * @return an {@link Intent} with the appropriate {@link Intent#FLAG_ACTIVITY_MULTIPLE_TASK}
-     *         added on or not depending on {@param launchMultipleTasks}.
+     *         added on or not depending on {@code launchMultipleTasks}.
      */
     @Nullable
     private Intent resolveWidgetFillinIntent(@Nullable Intent widgetIntent,
@@ -1051,7 +1198,7 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
     }
 
     /**
-     * Return the {@param exitReason} as a string.
+     * Return the {@code exitReason} as a string.
      */
     public static String exitReasonToString(int exitReason) {
         switch (exitReason) {
@@ -1081,6 +1228,10 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
                 return "DESKTOP_MODE";
             case EXIT_REASON_FULLSCREEN_REQUEST:
                 return "FULLSCREEN_REQUEST";
+            case EXIT_REASON_DRAG_TO_FULLSCREEN:
+                return "EXIT_REASON_DRAG_TO_FULLSCREEN";
+            case EXIT_REASON_CHILD_TASK_ENTER_BUBBLE:
+                return "CHILD_TASK_ENTER_BUBBLE";
             default:
                 return "unknown reason, reason int = " + exitReason;
         }
@@ -1149,6 +1300,13 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
             mMainExecutor.execute(() -> SplitScreenController.this.startTasks(
                     taskId1, options1, taskId2, options2, splitPosition, snapPosition,
                     remoteTransition, instanceId));
+        }
+
+        @Override
+        public void startSplitGroup(@NonNull SplitLaunchRequest request,
+                @Nullable RemoteTransition remoteTransition, InstanceId instanceId) {
+            mMainExecutor.execute(() -> SplitScreenController.this.startSplitGroup(
+                    request, instanceId, remoteTransition));
         }
 
         @Override
@@ -1241,8 +1399,12 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
                             Rect taskBounds, boolean startRecents,
                             @Nullable WindowContainerTransaction withRecentsWct) {
                         AtomicBoolean result = new AtomicBoolean(false);
-                        mSelectListener.call(l -> result.set(l.onRequestSplitSelect(taskInfo,
-                                splitPosition, taskBounds, startRecents, withRecentsWct)));
+                        mSelectListener.call(l -> {
+                            l.onRequestSplitSelect(taskInfo, splitPosition, taskBounds,
+                                    startRecents, withRecentsWct);
+                            // Set to true only if the request got executed
+                            result.set(true);
+                        });
                         return result.get();
                     }
                 };
@@ -1378,6 +1540,14 @@ public class SplitScreenController implements SplitDragPolicy.Starter,
         public void switchSplitPosition() {
             executeRemoteCallWithTaskPermission(mController, "switchSplitPosition",
                     (controller) -> controller.switchSplitPosition("remoteCall"));
+        }
+
+        @Override
+        public void startSplitGroup(SplitLaunchRequest request,
+                @Nullable RemoteTransition remoteTransition, InstanceId instanceId) {
+            executeRemoteCallWithTaskPermission(mController, "startSplitGroup",
+                    (controller) -> controller.startSplitGroup(request, instanceId,
+                            remoteTransition));
         }
     }
 }

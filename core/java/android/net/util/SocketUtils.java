@@ -37,7 +37,6 @@ import java.net.SocketAddress;
 
 /**
  * Collection of utilities to interact with raw sockets.
- * @hide
  */
 @SystemApi
 public final class SocketUtils {

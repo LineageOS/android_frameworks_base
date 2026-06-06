@@ -19,10 +19,10 @@ package com.android.systemui.qs.ui.viewmodel
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.LifecycleOwner
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.Flags
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.keyguard.ui.transitions.BlurConfig
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.qs.FooterActionsController
 import com.android.systemui.qs.footer.ui.viewmodel.FooterActionsViewModel
 import com.android.systemui.scene.domain.interactor.SceneInteractor
@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
@@ -59,28 +59,40 @@ constructor(
     private val sceneInteractor: SceneInteractor,
     @Main private val mainDispatcher: CoroutineDispatcher,
     windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
-) : ExclusiveActivatable() {
+    private val blurConfig: BlurConfig,
+) : HydratedActivatable() {
     val qsContainerViewModel =
         qsContainerViewModelFactory.create(supportsBrightnessMirroring = true)
-
-    private val hydrator = Hydrator("QuickSettingsSceneContentViewModel.hydrator")
 
     /**
      * Whether the shade container transparency effect should be enabled (`true`), or whether to
      * render a fully-opaque shade container (`false`).
      */
     val isTransparencyEnabled: Boolean by
-        hydrator.hydratedStateOf(
-            traceName = "isTransparencyEnabled",
-            source =
-                if (Flags.notificationShadeBlur()) {
-                    windowRootViewBlurInteractor.isBlurCurrentlySupported
-                } else {
-                    MutableStateFlow(false)
-                },
-        )
+        windowRootViewBlurInteractor.isBlurCurrentlySupported
+            .map { it && windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported }
+            .hydratedStateOf(
+                initialValue =
+                    windowRootViewBlurInteractor.isBlurCurrentlySupported.value &&
+                        windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported
+            )
 
     private val footerActionsControllerInitialized = AtomicBoolean(false)
+
+    /**
+     * Calculates the blur radius to apply to the scene UI.
+     *
+     * @param transitionState The current transition state of the scene (from its `ContentScope`)
+     * @return The blur radius to apply to the scene UI, in pixels.
+     */
+    fun calculateBlur(transitionState: TransitionState): Float {
+        return when {
+            !isTransparencyEnabled -> 0f
+            Scenes.QuickSettings != transitionState.currentScene -> 0f
+            Overlays.Bouncer in transitionState.currentOverlays -> blurConfig.maxBlurRadiusPx
+            else -> 0f
+        }
+    }
 
     fun getFooterActionsViewModel(lifecycleOwner: LifecycleOwner): FooterActionsViewModel {
         if (footerActionsControllerInitialized.compareAndSet(false, true)) {
@@ -89,14 +101,8 @@ constructor(
         return footerActionsViewModelFactory.create(lifecycleOwner)
     }
 
-    override suspend fun onActivated(): Nothing {
-        coroutineScope {
-            launch { hydrator.activate() }
-
-            launch { qsContainerViewModel.activate() }
-
-            awaitCancellation()
-        }
+    override suspend fun onActivated() {
+        coroutineScope { launch { qsContainerViewModel.activate() } }
     }
 
     /**
@@ -107,7 +113,7 @@ constructor(
      * [onActivated()] while this scene uses `alwaysCompose`.
      */
     suspend fun detectShadeModeChanges(): Nothing {
-        shadeModeInteractor.shadeMode.collect { shadeMode ->
+        shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
             withContext(mainDispatcher) {
                 val loggingReason = "Unfold while on Quick Settings"
                 when (shadeMode) {
@@ -124,6 +130,7 @@ constructor(
                 }
             }
         }
+        awaitCancellation()
     }
 
     @AssistedFactory

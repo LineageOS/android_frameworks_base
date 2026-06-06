@@ -18,12 +18,16 @@ package android.view.accessibility;
 
 import static com.android.internal.util.CollectionUtils.isEmpty;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
+import android.os.Build;
 import android.os.Parcelable;
+import android.os.Process;
 import android.view.Display;
+import android.view.SurfaceView;
 import android.view.View;
 
 import java.util.ArrayList;
@@ -61,7 +65,8 @@ import java.util.List;
  * @see AccessibilityNodeInfo
  */
 public class AccessibilityRecord {
-    /** @hide */
+
+    @Hide
     protected static final boolean DEBUG_CONCISE_TOSTRING = false;
 
     private static final int UNDEFINED = -1;
@@ -99,6 +104,7 @@ public class AccessibilityRecord {
     @UnsupportedAppUsage
     long mSourceNodeId = AccessibilityNodeInfo.UNDEFINED_NODE_ID;
     int mSourceWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+    int mEmbeddingHostWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
     int mSourceDisplayId = Display.INVALID_DISPLAY;
 
     CharSequence mClassName;
@@ -171,8 +177,8 @@ public class AccessibilityRecord {
      * Set the source node ID directly
      *
      * @param sourceNodeId The source node Id
-     * @hide
      */
+    @Hide
     public void setSourceNodeId(long sourceNodeId) {
         mSourceNodeId = sourceNodeId;
     }
@@ -216,8 +222,6 @@ public class AccessibilityRecord {
      * Sets the display id.
      *
      * @param displayId The displayId id.
-     *
-     * @hide
      */
     @TestApi
     public void setDisplayId(int displayId) {
@@ -237,20 +241,53 @@ public class AccessibilityRecord {
      * Sets the window id.
      *
      * @param windowId The window id.
-     *
-     * @hide
      */
+    @Hide
     public void setWindowId(int windowId) {
         mSourceWindowId = windowId;
     }
 
     /**
-     * Gets the id of the window from which the event comes from.
+     * Returns the id of the window that sent this event, or owns UI that sent this event.
+     *
+     * <p>
+     * <strong>Note:</strong> If this event comes from a window that is embedded in another window
+     * using {@link SurfaceView} then the return value is the id of the window that embeds this
+     * event's window.
      *
      * @return The window id.
      */
     public int getWindowId() {
+        if (Build.isDebuggable() && Process.myUid() == Process.SYSTEM_UID) {
+            throw new IllegalStateException(
+                    "Internal implementation logic should use getRealWindowId");
+        }
+        if (mEmbeddingHostWindowId != AccessibilityWindowInfo.UNDEFINED_WINDOW_ID) {
+            return mEmbeddingHostWindowId;
+        }
         return mSourceWindowId;
+    }
+
+    /**
+     * Returns the real id of the window that sent this event, or owns UI that sent this event.
+     *
+     * <p>
+     * <strong>Note:</strong> Use this for all internal implementation logic that needs access to
+     * the window, and not {@link #getWindowId()}. That method is the public APIs used by
+     * AccessibilityServices which may result in inaccurate results if used for internal node or
+     * window lookup logic.
+     */
+    @Hide
+    public int getRealWindowId() {
+        return mSourceWindowId;
+    }
+
+    /**
+     * Sets the id of the window that embeds this event's window.
+     */
+    @Hide
+    public void setEmbeddingHostWindowId(int windowId) {
+        mEmbeddingHostWindowId = windowId;
     }
 
     /**
@@ -368,9 +405,8 @@ public class AccessibilityRecord {
      *
      * @return True if the source is important for accessibility,
      *        false otherwise.
-     *
-     * @hide
      */
+    @Hide
     public boolean isImportantForAccessibility() {
         return getBooleanProperty(PROPERTY_IMPORTANT_FOR_ACCESSIBILITY);
     }
@@ -382,8 +418,8 @@ public class AccessibilityRecord {
      *                                  false otherwise.
      *
      * @throws IllegalStateException If called from an AccessibilityService.
-     * @hide
      */
+    @Hide
     public void setImportantForAccessibility(boolean importantForAccessibility) {
         enforceNotSealed();
         setBooleanProperty(PROPERTY_IMPORTANT_FOR_ACCESSIBILITY, importantForAccessibility);
@@ -391,16 +427,16 @@ public class AccessibilityRecord {
 
     /**
      * @see AccessibilityEvent#isAccessibilityDataSensitive
-     * @hide
      */
+    @Hide
     boolean isAccessibilityDataSensitive() {
         return getBooleanProperty(PROPERTY_ACCESSIBILITY_DATA_SENSITIVE);
     }
 
     /**
      * @see AccessibilityEvent#setAccessibilityDataSensitive
-     * @hide
      */
+    @Hide
     void setAccessibilityDataSensitive(boolean accessibilityDataSensitive) {
         enforceNotSealed();
         setBooleanProperty(PROPERTY_ACCESSIBILITY_DATA_SENSITIVE, accessibilityDataSensitive);
@@ -756,9 +792,8 @@ public class AccessibilityRecord {
      * Gets the id of the source node.
      *
      * @return The id.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long getSourceNodeId() {
         return mSourceNodeId;
@@ -769,9 +804,8 @@ public class AccessibilityRecord {
      * this instance can send requests to the system.
      *
      * @param connectionId The connection id.
-     *
-     * @hide
      */
+    @Hide
     public void setConnectionId(int connectionId) {
         enforceNotSealed();
         mConnectionId = connectionId;
@@ -781,9 +815,8 @@ public class AccessibilityRecord {
      * Sets if this instance is sealed.
      *
      * @param sealed Whether is sealed.
-     *
-     * @hide
      */
+    @Hide
     public void setSealed(boolean sealed) {
         mSealed = sealed;
     }
@@ -907,6 +940,7 @@ public class AccessibilityRecord {
         mParcelableData = record.mParcelableData;
         mText.addAll(record.mText);
         mSourceWindowId = record.mSourceWindowId;
+        mEmbeddingHostWindowId = record.mEmbeddingHostWindowId;
         mSourceNodeId = record.mSourceNodeId;
         mSourceDisplayId = record.mSourceDisplayId;
         mConnectionId = record.mConnectionId;
@@ -937,6 +971,7 @@ public class AccessibilityRecord {
         mText.clear();
         mSourceNodeId = AccessibilityNodeInfo.UNDEFINED_ITEM_ID;
         mSourceWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
+        mEmbeddingHostWindowId = AccessibilityWindowInfo.UNDEFINED_WINDOW_ID;
         mSourceDisplayId = Display.INVALID_DISPLAY;
         mConnectionId = UNDEFINED;
     }

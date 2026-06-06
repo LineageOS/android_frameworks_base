@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.KeyStoreSecurityLevel;
 import android.system.keystore2.KeyDescriptor;
@@ -25,9 +26,8 @@ import javax.crypto.SecretKey;
 
 /**
  * {@link SecretKey} backed by Android Keystore.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreSecretKey extends AndroidKeyStoreKey implements SecretKey {
 
     public AndroidKeyStoreSecretKey(@NonNull KeyDescriptor descriptor,

@@ -32,6 +32,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.systemui.Flags;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dump.DumpManager;
 
@@ -76,8 +77,12 @@ public class CastControllerImpl implements CastController {
         mMediaRouter.setRouterGroupId(MediaRouter.MIRRORING_GROUP_ID);
         mProjectionManager = (MediaProjectionManager)
                 context.getSystemService(Context.MEDIA_PROJECTION_SERVICE);
-        mProjection = mProjectionManager.getActiveProjectionInfo();
-        mProjectionManager.addCallback(mProjectionCallback, new Handler());
+        if (Flags.qsCastTileFilterMediaProjection()) {
+            mProjection = null;
+        } else {
+            mProjection = mProjectionManager.getActiveProjectionInfo();
+            mProjectionManager.addCallback(mProjectionCallback, new Handler());
+        }
         dumpManager.registerNormalDumpable(TAG, this);
     }
 

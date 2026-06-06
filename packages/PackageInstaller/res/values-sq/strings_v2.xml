@@ -41,13 +41,13 @@
     <string name="title_uninstall_updates_system_app" msgid="4827243291196043359">"Të çinstalohen përditësimet e aplikacionit?"</string>
     <string name="title_uninstall_updates_system_app_all_users" msgid="5720572619103268328">"Të çinstalohen përditësimet e aplikacionit për të gjithë përdoruesit?"</string>
     <string name="title_uninstall_all_users" msgid="2008934480150627653">"Të çinstalohet ky aplikacion për të gjithë përdoruesit?"</string>
-    <string name="title_uninstall_other_user" msgid="7739452181899248303">"Të çinstalohet ky aplikacion për përdoruesin \"<xliff:g id="USER_NAME">%1$s</xliff:g>\"?"</string>
+    <string name="title_uninstall_other_user" msgid="2271467467800640363">"Të çinstalohet ky aplikacion për përdoruesin \"<xliff:g id="USER_NAME">%1$s</xliff:g>\"?"</string>
     <string name="title_uninstall_app_not_found" msgid="501803094061097579">"Aplikacioni nuk u gjet"</string>
     <string name="title_uninstall_user_not_allowed" msgid="1555448944495159635">"Ky aplikacion nuk mund të çinstalohet"</string>
     <string name="title_uninstall_failed" msgid="4522950368147075143">"Aplikacioni nuk u çinstalua"</string>
     <string name="title_archive" msgid="2876455228073419830">"Të arkivohet ky aplikacion?"</string>
     <string name="title_archive_all_users" msgid="5904736601499520543">"Të arkivohet ky aplikacion për të gjithë përdoruesit?"</string>
-    <string name="title_archive_other_user" msgid="5996047192919423497">"Të arkivohet ky aplikacion për përdoruesin \"<xliff:g id="USER_NAME">%1$s</xliff:g>\"?"</string>
+    <string name="title_archive_other_user" msgid="6686508642274629645">"Të arkivohet ky aplikacion për përdoruesin \"<xliff:g id="USER_NAME">%1$s</xliff:g>\"?"</string>
     <string name="title_restore" msgid="8934911753892124574">"Të restaurohet ky aplikacion?"</string>
     <string name="title_restore_error_user_action_needed" msgid="5696944142011800104">"Kërkohet veprim"</string>
     <string name="title_restore_error_less_storage" msgid="1702198163928260711">"Nuk ka hapësirë ruajtëse të mjaftueshme"</string>
@@ -96,25 +96,17 @@
     <string name="message_restore_error_installer_absent" msgid="8492838251989389724">"Për ta restauruar këtë aplikacion, do të të duhet të instalosh \"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g>\""</string>
     <string name="message_restore_error_generic" msgid="5903850636679929406">"Pati një problem gjatë përpjekjes për të restauruar këtë aplikacion"</string>
     <string name="message_uninstall_activity" msgid="3263352475743590167">"\"<xliff:g id="ACTIVITY_NAME">%1$s</xliff:g>\" është pjesë e aplikacionit të mëposhtëm: <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for cannot_install_app_blocked_summary (2712509801474290273) -->
-    <skip />
-    <!-- no translation found for cannot_update_app_blocked_summary (3440450480752915265) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_no_internet_summary (7724830883028720846) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_no_internet_summary (1204784740944424893) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_unavailable_summary (2484702041510825332) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_unavailable_summary (314354415455227761) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_unavailable_fail_closed_summary (757425632344179567) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_unavailable_fail_closed_summary (7020007697606511471) -->
-    <skip />
+    <string name="cannot_install_app_blocked_summary" msgid="2082063650842897085">"&lt;p&gt;Ky aplikacion është bllokuar. Për të mbajtur pajisjen dhe të dhënat e tua të sigurta, mund të instalohen vetëm aplikacionet nga zhvilluesit e verifikuar.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;Mëso më shumë rreth verifikimit të zhvilluesve&lt;/a&gt;"</string>
+    <string name="cannot_update_app_blocked_summary" msgid="7607734844900187499">"&lt;p&gt;Ky aplikacion nuk u përditësua. Për të mbajtur pajisjen dhe të dhënat e tua të sigurta, mund të instalohen vetëm përditësimet nga zhvilluesit e verifikuar.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;Mëso më shumë rreth verifikimit të zhvilluesve&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_no_internet_summary" msgid="7298957699553589600">"&lt;p&gt;Ky aplikacion nuk u instalua. Aplikacionet nga zhvilluesit e paverifikuar mund të jenë të pasigurta.&lt;/p&gt; &lt;p&gt;Kërkohet një lidhje interneti për të verifikuar zhvilluesin e aplikacionit. Kontrollo lidhjen dhe më pas provo ta instalosh përsëri. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;Mëso më shumë rreth verifikimit të zhvilluesve&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_no_internet_summary" msgid="8094414928318316598">"&lt;p&gt;Ky aplikacion nuk u përditësua. Përditësimet nga zhvilluesit e paverifikuar mund të jenë të pasigurta.&lt;/p&gt; &lt;p&gt;Kërkohet një lidhje interneti për të verifikuar zhvilluesin e aplikacionit. Kontrollo lidhjen dhe më pas provo ta përditësosh përsëri. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;Mëso më shumë rreth verifikimit të zhvilluesve&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_summary" msgid="3830073638843524892">"&lt;p&gt;Pati një problem gjatë verifikimit të zhvilluesit të këtij aplikacioni. Aplikacionet nga zhvilluesit e paverifikuar mund të jenë të pasigurta, prandaj aplikacioni nuk u instalua.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;Mëso më shumë rreth verifikimit të zhvilluesve&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_summary" msgid="342184955548504019">"&lt;p&gt;Pati një problem gjatë verifikimit të zhvilluesit të këtij aplikacioni. Përditësimet nga zhvilluesit e paverifikuar mund të jenë të pasigurta.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;Mëso më shumë rreth verifikimit të zhvilluesve&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_fail_closed_summary" msgid="3552780111383069051">"&lt;p&gt;Ky aplikacion është bllokuar sepse pati një problem gjatë verifikimit të zhvilluesit. Për të mbajtur pajisjen dhe të dhënat e tua të sigurta, mund të instalohen vetëm aplikacionet nga zhvilluesit e verifikuar.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;Mëso më shumë rreth verifikimit të zhvilluesve&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_fail_closed_summary" msgid="353457015429601377">"&lt;p&gt;Ky aplikacion nuk u përditësua sepse pati një problem gjatë verifikimit të zhvilluesit. Për të mbajtur pajisjen dhe të dhënat e tua të sigurta, mund të instalohen vetëm përditësimet nga zhvilluesit e verifikuar.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;Mëso më shumë rreth verifikimit të zhvilluesve&lt;/a&gt;"</string>
     <string name="more_details_expanded_install_summary" msgid="3545896392881608712">"Nëse e instalon pa e verifikuar, ki parasysh se aplikacionet nga zhvilluesit e paverifikuar mund të vendosin pajisjen dhe të dhënat e tua në rrezik."</string>
     <string name="more_details_expanded_update_summary" msgid="2239162864839036480">"Nëse e përditëson pa e verifikuar, ki parasysh se përditësimet nga zhvilluesit e paverifikuar mund të vendosin pajisjen dhe të dhënat e tua në rrezik."</string>
-    <string name="cannot_install_app_blocked_title" msgid="6372444121824751694">"Zhvilluesi i aplikacionit nuk është verifikuar"</string>
+    <string name="cannot_install_app_blocked_title" msgid="6372444121824751694">"Zhvilluesi i aplikacionit nuk është i verifikuar"</string>
     <string name="cannot_install_verification_no_internet_title" msgid="2862046642298119581">"Nuk ka internet. Zhvilluesi i aplikacionit nuk mund të verifikohet"</string>
     <string name="cannot_install_verification_unavailable_title" msgid="2038093442302309120">"Zhvilluesi i aplikacionit nuk mund të verifikohet"</string>
     <string name="install_without_verifying" msgid="5359680595440741626">"Instalo pa verifikim"</string>
@@ -135,7 +127,6 @@
     <string name="button_restore" msgid="4388317532933866637">"Restauro"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Çinstalo përditësimet"</string>
     <string name="button_settings" msgid="3837571366246132287">"Cilësimet"</string>
-    <!-- no translation found for button_retry (6736082260813816198) -->
-    <skip />
+    <string name="button_retry" msgid="6736082260813816198">"Provo përsëri"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Klon i \"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>\""</string>
 </resources>

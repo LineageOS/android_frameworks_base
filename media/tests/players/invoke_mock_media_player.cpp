@@ -24,9 +24,11 @@
 #include <media/MediaPlayerInterface.h>
 #include <utils/Errors.h>
 
+#include <gui/Flags.h> // TODO(b/506147227) Remove with MediaSurfaceType
+
 using android::INVALID_OPERATION;
 using android::Surface;
-using android::IGraphicBufferProducer;
+using android::MediaSurfaceType;
 using android::IMediaHTTPService;
 using android::MediaPlayerBase;
 using android::OK;
@@ -73,7 +75,7 @@ class Player: public MediaPlayerBase
         return OK;
     }
     virtual status_t    setVideoSurfaceTexture(
-                                const sp<IGraphicBufferProducer>& /* bufferProducer */) {
+                                const sp<MediaSurfaceType>& /* surface */) {
         return OK;
     }
     virtual status_t    prepare() { return OK; }

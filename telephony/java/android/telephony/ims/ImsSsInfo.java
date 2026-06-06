@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,12 +36,11 @@ import java.lang.annotation.RetentionPolicy;
  * Communication Rejection (ACR), as per 3GPP 24.611.
  *
  * @see Builder
- * @hide
  */
 @SystemApi
 public final class ImsSsInfo implements Parcelable {
 
-    /**@hide*/
+    @Hide
     @IntDef(value = {
             NOT_REGISTERED,
             DISABLED,
@@ -58,8 +58,8 @@ public final class ImsSsInfo implements Parcelable {
 
     /**
      * Provision status of service.
-     * @hide
      */
+    @Hide
     @IntDef(value = {
             SERVICE_PROVISIONING_UNKNOWN,
             SERVICE_NOT_PROVISIONED,
@@ -83,7 +83,7 @@ public final class ImsSsInfo implements Parcelable {
      */
     public static final int SERVICE_PROVISIONED = 1;
 
-    /**@hide*/
+    @Hide
     @IntDef(value = {
             CLIR_OUTGOING_DEFAULT,
             CLIR_OUTGOING_INVOCATION,
@@ -143,7 +143,7 @@ public final class ImsSsInfo implements Parcelable {
      */
     public static final int CLIR_STATUS_TEMPORARILY_ALLOWED = 4;
 
-    /**@hide*/
+    @Hide
     @IntDef(value = {
             CLIR_STATUS_NOT_PROVISIONED,
             CLIR_STATUS_PROVISIONED_PERMANENT,
@@ -155,18 +155,21 @@ public final class ImsSsInfo implements Parcelable {
     public @interface ClirInterrogationStatus {}
 
     // 0: disabled, 1: enabled
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int mStatus;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public String mIcbNum;
-    /** @hide */
+
+    @Hide
     public int mProvisionStatus = SERVICE_PROVISIONING_UNKNOWN;
     private int mClirInterrogationStatus = CLIR_STATUS_UNKNOWN;
     private int mClirOutgoingState = CLIR_OUTGOING_DEFAULT;
 
-    /**@hide*/
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ImsSsInfo() {
     }
@@ -340,8 +343,8 @@ public final class ImsSsInfo implements Parcelable {
 
     /**
      * Parts of telephony still use the old {m,n} 3GPP definition, so convert to that format.
-     * @hide
      */
+    @Hide
     public int[] getCompatArray(@ImsSsData.ServiceType int type) {
         int[] result = new int[2];
         // Convert ImsSsInfo into a form that telephony can read (as per 3GPP 27.007)

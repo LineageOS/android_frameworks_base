@@ -15,6 +15,7 @@
  */
 package android.util;
 
+import android.annotation.Hide;
 import android.text.TextUtils;
 import android.util.proto.ProtoOutputStream;
 
@@ -26,8 +27,8 @@ import java.time.format.DateTimeParseException;
  * Parses a list of key=value pairs, separated by some delimiter, and puts the results in
  * an internal Map. Values can be then queried by key, or if not found, a default value
  * can be used.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class KeyValueListParser {
     private final ArrayMap<String, String> mValues = new ArrayMap<>();
@@ -197,9 +198,9 @@ public class KeyValueListParser {
     }
 
     /**
-     * {@hide}
      * Parse a duration in millis based on java.time.Duration or just a number (millis)
      */
+    @Hide
     public long getDurationMillis(String key, long def) {
         String value = mValues.get(key);
         if (value != null) {

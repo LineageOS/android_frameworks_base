@@ -34,6 +34,7 @@ import com.android.systemui.volume.panel.domain.VolumePanelStartable
 import com.android.systemui.volume.panel.domain.interactor.ComponentsInteractor
 import com.android.systemui.volume.panel.domain.interactor.VolumePanelGlobalStateInteractor
 import com.android.systemui.volume.panel.shared.VolumePanelLogger
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource
 import com.android.systemui.volume.panel.ui.composable.ComponentsFactory
 import com.android.systemui.volume.panel.ui.layout.ComponentsLayout
 import com.android.systemui.volume.panel.ui.layout.ComponentsLayoutManager
@@ -75,7 +76,7 @@ class VolumePanelViewModel(
     private val componentsInteractor: ComponentsInteractor
         get() = volumePanelComponent.componentsInteractor()
 
-    private val componentsFactory: ComponentsFactory
+    val componentsFactory: ComponentsFactory
         get() = volumePanelComponent.componentsFactory()
 
     private val componentsLayoutManager: ComponentsLayoutManager
@@ -96,14 +97,11 @@ class VolumePanelViewModel(
                 SharingStarted.Eagerly,
                 VolumePanelState(
                     orientation = resources.configuration.orientation,
-                    isLargeScreen = resources.getBoolean(R.bool.volume_panel_is_large_screen)
+                    isLargeScreen = resources.getBoolean(R.bool.volume_panel_is_large_screen),
                 ),
             )
     val componentsLayout: StateFlow<ComponentsLayout?> =
-        combine(
-                componentsInteractor.components,
-                volumePanelState,
-            ) { components, scope ->
+        combine(componentsInteractor.components, volumePanelState) { components, scope ->
                 val componentStates =
                     components.map { model ->
                         ComponentState(
@@ -114,11 +112,7 @@ class VolumePanelViewModel(
                     }
                 componentsLayoutManager.layout(scope, componentStates)
             }
-            .stateIn(
-                scope,
-                SharingStarted.Eagerly,
-                null,
-            )
+            .stateIn(scope, SharingStarted.Eagerly, null)
 
     init {
         scope.launchAndDispose {
@@ -129,12 +123,12 @@ class VolumePanelViewModel(
         volumePanelComponent.volumePanelStartables().onEach(VolumePanelStartable::start)
         broadcastDispatcher
             .broadcastFlow(IntentFilter(VolumePanelDialogReceiver.DISMISS_ACTION))
-            .onEach { dismissPanel() }
+            .onEach { dismissPanel(VolumePanelGlobalStateChangedSource.INTENT) }
             .launchIn(scope)
     }
 
-    fun dismissPanel() {
-        volumePanelGlobalStateInteractor.setVisible(false)
+    fun dismissPanel(source: VolumePanelGlobalStateChangedSource) {
+        volumePanelGlobalStateInteractor.setVisible(false, source)
     }
 
     override fun dump(pw: PrintWriter, args: Array<out String>) {

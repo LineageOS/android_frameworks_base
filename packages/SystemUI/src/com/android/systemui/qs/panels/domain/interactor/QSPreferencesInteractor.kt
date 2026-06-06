@@ -18,6 +18,7 @@ package com.android.systemui.qs.panels.domain.interactor
 
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.qs.panels.data.repository.QSPreferencesRepository
+import com.android.systemui.qs.panels.shared.model.QsShadeComponentOrdering
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.pipeline.shared.TilesUpgradePath
 import javax.inject.Inject
@@ -26,6 +27,8 @@ import kotlinx.coroutines.flow.Flow
 @SysUISingleton
 class QSPreferencesInteractor @Inject constructor(private val repo: QSPreferencesRepository) {
     val largeTilesSpecs: Flow<Set<TileSpec>> = repo.largeTilesSpecs
+    val qsSingleShadeComponents: Flow<QsShadeComponentOrdering> = repo.qsSingleShadeComponents
+    val qsDualShadeComponents: Flow<QsShadeComponentOrdering> = repo.qsDualShadeComponents
     val editTooltipShown: Flow<Boolean> = repo.editTooltipShown
 
     fun setLargeTilesSpecs(specs: Set<TileSpec>) {
@@ -34,6 +37,14 @@ class QSPreferencesInteractor @Inject constructor(private val repo: QSPreference
 
     fun removeLargeTilesSpecs(specs: Set<TileSpec>) {
         repo.removeLargeTileSpecs(specs)
+    }
+
+    fun setQsSingleShadeComponents(ordering: QsShadeComponentOrdering) {
+        repo.writeQsSingleShadeComponents(ordering)
+    }
+
+    fun setQsDualShadeComponents(ordering: QsShadeComponentOrdering) {
+        repo.writeQsDualShadeComponents(ordering)
     }
 
     fun setEditTooltipShown(value: Boolean) {
@@ -48,9 +59,5 @@ class QSPreferencesInteractor @Inject constructor(private val repo: QSPreference
      */
     fun setInitialOrUpgradeLargeTilesSpecs(specs: TilesUpgradePath, user: Int) {
         repo.setInitialOrUpgradeLargeTiles(specs, user)
-    }
-
-    suspend fun deleteLargeTilesDataJob() {
-        repo.deleteLargeTileDataJob()
     }
 }

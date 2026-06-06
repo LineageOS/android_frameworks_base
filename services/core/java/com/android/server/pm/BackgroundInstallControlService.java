@@ -19,6 +19,7 @@ package com.android.server.pm;
 import static android.Manifest.permission.GET_BACKGROUND_INSTALLED_PACKAGES;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -75,9 +76,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
-/**
- * @hide
- */
+@Hide
 public class BackgroundInstallControlService extends SystemService {
     public static final int INSTALL_EVENT_TYPE_UNKNOWN = 0;
     public static final int INSTALL_EVENT_TYPE_INSTALL = 1;
@@ -92,7 +91,7 @@ public class BackgroundInstallControlService extends SystemService {
     @Retention(RetentionPolicy.SOURCE)
     public @interface InstallEventType {}
 
-    private static final String TAG = "BackgroundInstallControlService";
+    private static final String TAG = "BicService";
 
     private static final String DISK_FILE_NAME = "states";
     private static final String DISK_DIR_NAME = "bic";
@@ -279,7 +278,9 @@ public class BackgroundInstallControlService extends SystemService {
 
         @Override
         public void handleMessage(Message msg) {
-            Slog.d(TAG, "Package event received: " + msg.what);
+            if (Build.IS_DEBUGGABLE && Log.isLoggable(TAG, Log.DEBUG)) {
+                Slog.d(TAG, "Package event received: " + msg.what);
+            }
             switch (msg.what) {
                 case MSG_USAGE_EVENT_RECEIVED:
                     mService.handleUsageEvent(

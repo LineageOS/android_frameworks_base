@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.VignetteFilter;
 
-/**
- * @hide
- */
+@Hide
 public class VignetteEffect extends SingleFilterEffect {
     public VignetteEffect(EffectContext context, String name) {
         super(context, name, VignetteFilter.class, "image", "image");

@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.systemstatusicons.ringer.ui.viewmodel
 
-import android.content.testableContext
 import android.media.AudioManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -25,9 +24,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.android.systemui.volume.data.repository.fakeAudioRepository
@@ -40,10 +37,7 @@ import org.junit.runner.RunWith
 class MuteIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val underTest =
-        kosmos.muteIconViewModelFactory.create(kosmos.testableContext).apply {
-            activateIn(kosmos.testScope)
-        }
+    private val underTest = kosmos.muteIconViewModel
 
     @Test
     fun visible_isFalse_byDefault() = kosmos.runTest { assertThat(underTest.visible).isFalse() }
@@ -94,7 +88,7 @@ class MuteIconViewModelTest : SysuiTestCase() {
 
             val expected =
                 Icon.Resource(
-                    R.drawable.ic_speaker_mute,
+                    R.drawable.stat_sys_ringer_silent,
                     ContentDescription.Resource(R.string.accessibility_ringer_silent),
                 )
             assertThat(underTest.icon).isEqualTo(expected)

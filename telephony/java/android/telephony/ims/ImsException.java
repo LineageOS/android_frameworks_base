@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -64,7 +65,7 @@ public final class ImsException extends Exception {
      */
     public static final int CODE_ERROR_INVALID_SUBSCRIPTION = 3;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CODE_ERROR_", value = {
             CODE_ERROR_UNSPECIFIED,
@@ -79,7 +80,6 @@ public final class ImsException extends Exception {
     /**
      * A new {@link ImsException} with an unspecified {@link ImsErrorCode} code.
      * @param message an optional message to detail the error condition more specifically.
-     * @hide
      */
     @SystemApi
     public ImsException(@Nullable String message) {
@@ -89,7 +89,6 @@ public final class ImsException extends Exception {
     /**
      * A new {@link ImsException} that includes an {@link ImsErrorCode} error code.
      * @param message an optional message to detail the error condition more specifically.
-     * @hide
      */
     @SystemApi
     public ImsException(@Nullable String message, @ImsErrorCode int code) {
@@ -102,7 +101,6 @@ public final class ImsException extends Exception {
      * {@link Throwable} that contains the original error that was thrown to lead to this Exception.
      * @param message an optional message to detail the error condition more specifically.
      * @param cause the {@link Throwable} that caused this {@link ImsException} to be created.
-     * @hide
      */
     @SystemApi
     public ImsException(@Nullable String message, @ImsErrorCode  int code,

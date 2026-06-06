@@ -18,6 +18,7 @@ package android.service.rotationresolver;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -63,8 +64,6 @@ import java.util.Objects;
  *          android:permission="android.permission.BIND_ROTATION_RESOLVER_SERVICE">
  * </service>}
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class RotationResolverService extends Service {
@@ -94,9 +93,8 @@ public abstract class RotationResolverService extends Service {
 
     /**
      * Result codes explaining why rotation recommendation request was not successful.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"ROTATION_RESULT_FAILURE_"}, value = {
             ROTATION_RESULT_FAILURE_CANCELLED,
             ROTATION_RESULT_FAILURE_TIMED_OUT, ROTATION_RESULT_FAILURE_PREEMPTED,
@@ -217,9 +215,8 @@ public abstract class RotationResolverService extends Service {
 
     /**
      * An implementation of the callback that receives rotation resolution results.
-     *
-     * @hide
      */
+    @Hide
     public static final class RotationResolverCallbackWrapper implements RotationResolverCallback {
 
         @NonNull

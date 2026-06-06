@@ -17,6 +17,7 @@
 package android.view;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -184,21 +185,21 @@ public interface WindowInsetsAnimationController {
     boolean isCancelled();
 
     /**
-     * @hide
      * @return {@code true} when controller controls IME and IME has no insets (floating,
      *  fullscreen or non-overlapping).
      */
+    @Hide
     boolean hasZeroInsetsIme();
 
     /**
-     * @hide
      * @return The duration of the animation in {@link java.util.concurrent.TimeUnit#MILLISECONDS}.
      */
+    @Hide
     long getDurationMs();
 
     /**
-     * @hide
      * @return The interpolator of the animation.
      */
+    @Hide
     Interpolator getInsetsInterpolator();
 }

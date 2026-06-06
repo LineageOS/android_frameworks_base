@@ -16,6 +16,7 @@
 
 package android.view.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -29,9 +30,8 @@ import java.util.List;
 
 /**
  * This rewrites stylus button events for an application targeting older SDK.
- *
- * @hide
  */
+@Hide
 public class StylusButtonCompatibility extends InputEventCompatProcessor {
     private static final int STYLUS_BUTTONS_MASK =
             MotionEvent.BUTTON_STYLUS_PRIMARY | MotionEvent.BUTTON_STYLUS_SECONDARY;

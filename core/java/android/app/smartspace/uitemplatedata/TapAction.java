@@ -38,8 +38,6 @@ import java.util.Objects;
  * PendingIntents. These actions can be called from another process or within the client process.
  *
  * Clients can also receive ShorcutInfos in the extras bundle.
- *
- * @hide
  */
 @SystemApi
 public final class TapAction implements Parcelable {
@@ -171,7 +169,7 @@ public final class TapAction implements Parcelable {
     public String toString() {
         return "SmartspaceTapAction{"
                 + "mId=" + mId
-                + "mIntent=" + mIntent
+                + ", mIntent=" + mIntent
                 + ", mPendingIntent=" + mPendingIntent
                 + ", mUserHandle=" + mUserHandle
                 + ", mExtras=" + mExtras
@@ -181,8 +179,6 @@ public final class TapAction implements Parcelable {
 
     /**
      * A builder for {@link TapAction} object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

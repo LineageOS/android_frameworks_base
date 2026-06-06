@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.StringDef;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -59,13 +60,16 @@ public final class CellSignalStrengthWcdma extends CellSignalStrength implements
             WCDMA_RSCP_POOR, WCDMA_RSCP_MODERATE, WCDMA_RSCP_GOOD, WCDMA_RSCP_GREAT};
 
     // TODO: Because these are used as values in CarrierConfig, they should be exposed somehow.
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef({LEVEL_CALCULATION_METHOD_RSSI, LEVEL_CALCULATION_METHOD_RSCP})
     public @interface LevelCalculationMethod {}
-    /** @hide */
+
+    @Hide
     public static final String LEVEL_CALCULATION_METHOD_RSSI = "rssi";
-    /** @hide */
+
+    @Hide
     public static final String LEVEL_CALCULATION_METHOD_RSCP = "rscp";
 
     // Default to RSSI for backwards compatibility with older devices
@@ -80,12 +84,12 @@ public final class CellSignalStrengthWcdma extends CellSignalStrength implements
     private int mEcNo; // range -24, 1, CellInfo.UNAVAILABLE if unknown
     private int mLevel;
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthWcdma() {
         setDefaultValues();
     }
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthWcdma(int rssi, int ber, int rscp, int ecno) {
         mRssi = inRangeOrUnavailable(rssi, WCDMA_RSSI_MIN, WCDMA_RSSI_MAX);
         mBitErrorRate = inRangeOrUnavailable(ber, 0, 7, 99);
@@ -94,12 +98,12 @@ public final class CellSignalStrengthWcdma extends CellSignalStrength implements
         updateLevel(null, null);
     }
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthWcdma(CellSignalStrengthWcdma s) {
         copyFrom(s);
     }
 
-    /** @hide */
+    @Hide
     protected void copyFrom(CellSignalStrengthWcdma s) {
         mRssi = s.mRssi;
         mBitErrorRate = s.mBitErrorRate;
@@ -108,13 +112,13 @@ public final class CellSignalStrengthWcdma extends CellSignalStrength implements
         mLevel = s.mLevel;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellSignalStrengthWcdma copy() {
         return new CellSignalStrengthWcdma(this);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setDefaultValues() {
         mRssi = CellInfo.UNAVAILABLE;
@@ -131,7 +135,7 @@ public final class CellSignalStrengthWcdma extends CellSignalStrength implements
         return mLevel;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void updateLevel(PersistableBundle cc, ServiceState ss) {
         String calcMethod;
@@ -166,7 +170,7 @@ public final class CellSignalStrengthWcdma extends CellSignalStrength implements
             default:
                 loge("Invalid Level Calculation Method for CellSignalStrengthWcdma = "
                         + calcMethod);
-                /** fall through */
+                /* fall through */
             case LEVEL_CALCULATION_METHOD_RSSI:
                 if (mRssi < WCDMA_RSSI_MIN || mRssi > WCDMA_RSSI_MAX) {
                     mLevel = SIGNAL_STRENGTH_NONE_OR_UNKNOWN;
@@ -205,18 +209,16 @@ public final class CellSignalStrengthWcdma extends CellSignalStrength implements
 
     /**
      * Get the RSSI as dBm
-     *
-     * @hide
      */
+    @Hide
     public int getRssi() {
         return mRssi;
     }
 
     /**
      * Get the RSCP as dBm
-     *
-     * @hide
      */
+    @Hide
     public int getRscp() {
         return mRscp;
     }
@@ -237,8 +239,8 @@ public final class CellSignalStrengthWcdma extends CellSignalStrength implements
      * Return the Bit Error Rate
      *
      * @returns the bit error rate (0-7, 99) as defined in TS 27.007 8.5 or UNAVAILABLE.
-     * @hide
      */
+    @Hide
     public int getBitErrorRate() {
         return mBitErrorRate;
     }
@@ -250,7 +252,7 @@ public final class CellSignalStrengthWcdma extends CellSignalStrength implements
 
     private static final CellSignalStrengthWcdma sInvalid = new CellSignalStrengthWcdma();
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isValid() {
         return !this.equals(sInvalid);

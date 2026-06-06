@@ -61,7 +61,7 @@ class NotificationSettingsRepositoryTest : SysuiTestCase() {
     @Test
     fun getIsShowNotificationsOnLockscreenEnabled() =
         testScope.runTest {
-            val showNotifs by collectLastValue(underTest.isShowNotificationsOnLockScreenEnabled())
+            val showNotifs by collectLastValue(underTest.isShowNotificationsOnLockScreenEnabled)
 
             secureSettingsRepository.setInt(
                 name = Settings.Secure.LOCK_SCREEN_SHOW_NOTIFICATIONS,
@@ -79,7 +79,7 @@ class NotificationSettingsRepositoryTest : SysuiTestCase() {
     @Test
     fun setIsShowNotificationsOnLockscreenEnabled() =
         testScope.runTest {
-            val showNotifs by collectLastValue(underTest.isShowNotificationsOnLockScreenEnabled())
+            val showNotifs by collectLastValue(underTest.isShowNotificationsOnLockScreenEnabled)
 
             underTest.setShowNotificationsOnLockscreenEnabled(true)
             assertThat(showNotifs).isEqualTo(true)
@@ -129,10 +129,7 @@ class NotificationSettingsRepositoryTest : SysuiTestCase() {
         testScope.runTest {
             val zenDuration by collectLastValue(underTest.zenDuration)
 
-            secureSettingsRepository.setInt(
-                name = Settings.Secure.ZEN_DURATION,
-                value = 60,
-            )
+            secureSettingsRepository.setInt(name = Settings.Secure.ZEN_DURATION, value = 60)
             assertThat(zenDuration).isEqualTo(60)
 
             secureSettingsRepository.setInt(

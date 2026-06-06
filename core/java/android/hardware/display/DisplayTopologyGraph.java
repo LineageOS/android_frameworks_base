@@ -16,15 +16,13 @@
 
 package android.hardware.display;
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.TestApi;
 import android.graphics.RectF;
 import android.util.IndentingPrintWriter;
 import android.util.SparseArray;
 
 import androidx.annotation.NonNull;
-
-import com.android.server.display.feature.flags.Flags;
 
 import java.io.StringWriter;
 import java.util.Arrays;
@@ -37,23 +35,21 @@ import java.util.Objects;
  *
  * <p>If there is a corner adjacency, the same display will appear twice in the list of adjacent
  * displays with both possible placements.
- *
- * @hide
  */
 @TestApi
-@FlaggedApi(Flags.FLAG_DISPLAY_TOPOLOGY_API)
+
 public class DisplayTopologyGraph {
 
     private final int mPrimaryDisplayId;
     private final DisplayNode[] mDisplayNodes;
 
-    /** @hide */
+    @Hide
     public DisplayTopologyGraph(int primaryDisplayId, DisplayNode[] displayNodes) {
         mPrimaryDisplayId = primaryDisplayId;
         mDisplayNodes = displayNodes;
     }
 
-    /** @hide */
+    @Hide
     public int getPrimaryDisplayId() {
         return mPrimaryDisplayId;
     }
@@ -72,9 +68,9 @@ public class DisplayTopologyGraph {
 
     /**
      * Print the object's state and debug information into the given stream.
-     * @hide
      * @param pw The stream to dump information to.
      */
+    @Hide
     public void dump(IndentingPrintWriter pw) {
         pw.println("DisplayTopologyGraph{" + "mPrimaryDisplayId=" + mPrimaryDisplayId + '}');
         pw.increaseIndent();
@@ -99,7 +95,7 @@ public class DisplayTopologyGraph {
         private final RectF mBoundsInGlobalDp;
         private AdjacentEdge[] mAdjacentEdges;
 
-        /** @hide */
+        @Hide
         public DisplayNode(int displayId, int density, @NonNull RectF boundsInGlobalDp) {
             mDisplayId = displayId;
             mDensity = density;
@@ -113,17 +109,17 @@ public class DisplayTopologyGraph {
             return mDisplayId;
         }
 
-        /** @hide */
+        @Hide
         public int getDensity() {
             return mDensity;
         }
 
-        /** @hide */
+        @Hide
         public @NonNull RectF getBoundsInGlobalDp() {
             return mBoundsInGlobalDp;
         }
 
-        /** @hide */
+        @Hide
         void setAdjacentEdges(@NonNull AdjacentEdge[] edges) {
             mAdjacentEdges = edges;
         }
@@ -137,9 +133,9 @@ public class DisplayTopologyGraph {
 
         /**
          * Print the object's state and debug information into the given stream.
-         * @hide
          * @param pw The stream to dump information to.
          */
+        @Hide
         public void dump(IndentingPrintWriter pw) {
             pw.println("DisplayNode{" + "displayId=" + mDisplayId + ", density=" + mDensity
                     + ", bounds=" + mBoundsInGlobalDp + '}');
@@ -169,7 +165,7 @@ public class DisplayTopologyGraph {
         // POSITION_BOTTOM). The unit used is density-independent pixels (dp).
         private final float mOffsetDp;
 
-        /** @hide */
+        @Hide
         public AdjacentEdge(DisplayNode displayNode, @DisplayTopology.Position int position,
                 float offsetDp) {
             mDisplayNode = displayNode;
@@ -192,7 +188,7 @@ public class DisplayTopologyGraph {
             return mPosition;
         }
 
-        /** @hide */
+        @Hide
         public float getOffsetDp() {
             return mOffsetDp;
         }

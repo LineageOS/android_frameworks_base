@@ -17,6 +17,7 @@
 package android.text.style;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -262,7 +263,7 @@ public class SuggestionSpan extends CharacterStyle implements ParcelableSpan {
                 /* grammarErrorUnderlineThickness= */ src.readFloat());
     }
 
-    /** @hide */
+    @Hide
     public SuggestionSpan(String[] suggestions, int flags, String localeStringForCompatibility,
             String languageTag, int hashCode, int easyCorrectUnderlineColor,
             float easyCorrectUnderlineThickness, int misspelledUnderlineColor,
@@ -320,10 +321,9 @@ public class SuggestionSpan extends CharacterStyle implements ParcelableSpan {
 
     /**
      * @return {@code null}.
-     *
-     * @hide
      * @deprecated Do not use. Always returns {@code null}.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public String getNotificationTargetClassName() {
@@ -348,7 +348,7 @@ public class SuggestionSpan extends CharacterStyle implements ParcelableSpan {
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcelInternal(Parcel dest, int flags) {
         dest.writeStringArray(mSuggestions);
         dest.writeInt(mFlags);
@@ -370,7 +370,7 @@ public class SuggestionSpan extends CharacterStyle implements ParcelableSpan {
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     public int getSpanTypeIdInternal() {
         return TextUtils.SUGGESTION_SPAN;
     }
@@ -467,50 +467,50 @@ public class SuggestionSpan extends CharacterStyle implements ParcelableSpan {
      * Does nothing.
      *
      * @deprecated this is deprecated in {@link android.os.Build.VERSION_CODES#Q}.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Deprecated
     public void notifySelection(Context context, String original, int index) {
         Log.w(TAG, "notifySelection() is deprecated.  Does nothing.");
     }
 
-    /** @hide */
+    @Hide
     public float getEasyCorrectUnderlineThickness() {
         return mEasyCorrectUnderlineThickness;
     }
 
-    /** @hide */
+    @Hide
     public int getEasyCorrectUnderlineColor() {
         return mEasyCorrectUnderlineColor;
     }
 
-    /** @hide */
+    @Hide
     public float getMisspelledUnderlineThickness() {
         return mMisspelledUnderlineThickness;
     }
 
-    /** @hide */
+    @Hide
     public int getMisspelledUnderlineColor() {
         return mMisspelledUnderlineColor;
     }
 
-    /** @hide */
+    @Hide
     public float getAutoCorrectionUnderlineThickness() {
         return mAutoCorrectionUnderlineThickness;
     }
 
-    /** @hide */
+    @Hide
     public int getAutoCorrectionUnderlineColor() {
         return mAutoCorrectionUnderlineColor;
     }
 
-    /** @hide */
+    @Hide
     public float getGrammarErrorUnderlineThickness() {
         return mGrammarErrorUnderlineThickness;
     }
 
-    /** @hide */
+    @Hide
     public int getGrammarErrorUnderlineColor() {
         return mGrammarErrorUnderlineColor;
     }

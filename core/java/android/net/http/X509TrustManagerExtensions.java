@@ -16,15 +16,17 @@
 
 package android.net.http;
 
-import static com.android.org.conscrypt.flags.Flags.certificateTransparencyCheckservertrustedApi;
-
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
-import android.security.Flags;
+import android.security.NetworkSecurityPolicy;
 import android.security.net.config.UserCertificateSource;
+import android.util.Log;
 
+import com.android.org.conscrypt.ConscryptNetworkSecurityPolicy;
+import com.android.org.conscrypt.ConscryptX509TrustManager;
 import com.android.org.conscrypt.TrustManagerImpl;
 
 import java.lang.reflect.InvocationTargetException;
@@ -33,6 +35,7 @@ import java.security.cert.CertificateException;
 import java.security.cert.X509Certificate;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 import javax.net.ssl.X509TrustManager;
 
@@ -45,6 +48,8 @@ import javax.net.ssl.X509TrustManager;
  * </p>
  */
 public class X509TrustManagerExtensions {
+
+    private static final String TAG = "X509TrustManager";
 
     private final TrustManagerImpl mDelegate;
     // Methods to use when mDelegate is not a TrustManagerImpl and duck typing is being used.
@@ -140,37 +145,29 @@ public class X509TrustManagerExtensions {
      *
      * <p>See {@link X509TrustManager#checkServerTrusted(X509Certificate[], String)} for a
      * description of the chain and authType parameters. The final parameter, host, should be the
-     * hostname of the server.</p>
+     * hostname of the server.
      *
      * <p>ocspData and tlsSctData may be provided to verify any Signed Certificate Timestamp (SCT)
-     * attached to the connection. These are ASN.1 octet strings (SignedCertificateTimestampList)
-     * as described in RFC 6962, Section 3.3. Note that SCTs embedded in the certificate chain
-     * will automatically be processed.
-     * </p>
+     * attached to the connection. These are ASN.1 octet strings (SignedCertificateTimestampList) as
+     * described in RFC 6962, Section 3.3. Note that SCTs embedded in the certificate chain will
+     * automatically be processed.
      *
      * @throws CertificateException if the chain does not verify correctly.
      * @throws IllegalArgumentException if the TrustManager is not compatible.
      * @return the properly ordered chain used for verification as a list of X509Certificates.
      */
-    @FlaggedApi(Flags.FLAG_CERTIFICATE_TRANSPARENCY_CONFIGURATION)
     @NonNull
     public List<X509Certificate> checkServerTrusted(
             @SuppressLint("ArrayReturn") @NonNull X509Certificate[] chain,
             @Nullable byte[] ocspData,
             @Nullable byte[] tlsSctData,
             @NonNull String authType,
-            @NonNull String host) throws CertificateException {
+            @NonNull String host)
+            throws CertificateException {
         List<X509Certificate> result;
         if (mDelegate != null) {
-            if (certificateTransparencyCheckservertrustedApi()) {
-                result = mDelegate.checkServerTrusted(chain, ocspData, tlsSctData, authType, host);
-                return result == null ? Collections.emptyList() : result;
-            } else {
-                // The conscrypt mainline module does not have the required method.
-                throw new IllegalArgumentException("Required method"
-                    + " checkServerTrusted(X509Certificate[], byte[], byte[], String, String)"
-                    + " not available in TrustManagerImpl");
-            }
+            result = mDelegate.checkServerTrusted(chain, ocspData, tlsSctData, authType, host);
+            return result == null ? Collections.emptyList() : result;
         }
         if (mCheckServerTrustedOcspAndTlsData == null) {
             throw new IllegalArgumentException("Required method"
@@ -226,6 +223,61 @@ public class X509TrustManagerExtensions {
             } else {
                 throw new RuntimeException("isSameTrustConfiguration failed", e.getCause());
             }
+        }
+    }
+
+
+    /**
+     * Attach a {@link ConscryptNetworkSecurityPolicy} object to the TrustManager.
+     *
+     * @param policy the network security policy
+     */
+    @Hide
+    //TODO(b/453608356): merge this method with the public one below.
+    public void setNetworkSecurityPolicy(@NonNull ConscryptNetworkSecurityPolicy policy) {
+        if (com.android.org.conscrypt.net.flags.Flags.dynamicNetworkSecurityPolicy()) {
+            if (mTrustManager instanceof ConscryptX509TrustManager tm) {
+                tm.setNetworkSecurityPolicy(policy);
+            }
+            if (mDelegate != null) {
+                mDelegate.setNetworkSecurityPolicy(policy);
+            }
+        } else {
+            Log.w(TAG, "setNetworkSecurityPolicy was requested but not enabled in conscrypt.");
+        }
+    }
+
+    /**
+     * Sets the {@link NetworkSecurityPolicy} to be used by this TrustManager.
+     *
+     * <p>This method allows an application to associate a specific security policy with this {@link
+     * X509TrustManager} instance. When a policy is set, it overrides the default process-wide
+     * policy returned by {@link NetworkSecurityPolicy#getInstance()} for all certificate
+     * verifications performed by this TrustManager.
+     *
+     * <p>The TrustManager will query the provided policy for security decisions, including:
+     *
+     * <ul>
+     *   <li>Whether cleartext traffic is permitted for a specific hostname.
+     *   <li>Whether Certificate Transparency (CT) verification is required for a hostname.
+     *   <li>The domain encryption mode (e.g., Encrypted Client Hello) to be used.
+     * </ul>
+     *
+     * <p>By using a custom {@link NetworkSecurityPolicy}, applications can programmatically define
+     * granular security constraints that differ from the global application configuration. This is
+     * useful for specialized network stacks or for enforcing stricter security on specific
+     * sensitive connections.
+     *
+     * @param policy the {@link NetworkSecurityPolicy} to associate with this TrustManager. Must not
+     *     be {@code null}.
+     * @see NetworkSecurityPolicy
+     * @see NetworkSecurityPolicy#getInstance()
+     */
+    @FlaggedApi(android.security.Flags.FLAG_DYNAMIC_NETWORK_SECURITY_POLICY)
+    public void setNetworkSecurityPolicy(@NonNull NetworkSecurityPolicy policy) {
+        Objects.requireNonNull(policy);
+        if (com.android.org.conscrypt.net.flags.Flags.dynamicNetworkSecurityPolicy()) {
+            setNetworkSecurityPolicy(policy.toConscryptNetworkSecurityPolicy());
         }
     }
 }

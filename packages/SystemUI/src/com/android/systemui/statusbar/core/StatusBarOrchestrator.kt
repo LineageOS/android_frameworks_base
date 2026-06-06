@@ -20,16 +20,16 @@ import android.view.Display
 import android.view.View
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Dumpable
-import com.android.systemui.bouncer.domain.interactor.PrimaryBouncerInteractor
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.demomode.DemoModeController
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.plugins.PluginDependencyProvider
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.power.domain.interactor.PowerInteractor
-import com.android.systemui.shade.NotificationShadeWindowViewController
 import com.android.systemui.shade.ShadeSurface
+import com.android.systemui.shade.domain.interactor.ShadeDisplaysInteractor
 import com.android.systemui.statusbar.AutoHideUiElement
 import com.android.systemui.statusbar.NotificationRemoteInputManager
 import com.android.systemui.statusbar.data.model.StatusBarMode
@@ -39,11 +39,11 @@ import com.android.systemui.statusbar.phone.AutoHideController
 import com.android.systemui.statusbar.phone.CentralSurfaces
 import com.android.systemui.statusbar.phone.PhoneStatusBarTransitions
 import com.android.systemui.statusbar.phone.PhoneStatusBarViewController
+import com.android.systemui.statusbar.phone.shared.FixMultiDisplayAutoHide
 import com.android.systemui.statusbar.window.StatusBarWindowController
 import com.android.systemui.statusbar.window.data.repository.StatusBarWindowStatePerDisplayRepository
 import com.android.systemui.statusbar.window.shared.model.StatusBarWindowState
 import com.android.wm.shell.bubbles.Bubbles
-import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -77,14 +77,13 @@ constructor(
     @Assisted private val autoHideController: AutoHideController,
     private val demoModeController: DemoModeController,
     private val pluginDependencyProvider: PluginDependencyProvider,
-    private val remoteInputManager: NotificationRemoteInputManager,
-    private val notificationShadeWindowViewControllerLazy:
-        Lazy<NotificationShadeWindowViewController>,
+    private val notificationRemoteInputManager: NotificationRemoteInputManager,
+    private val shadeDisplaysInteractor: ShadeDisplaysInteractor,
     private val shadeSurface: ShadeSurface,
     private val bubblesOptional: Optional<Bubbles>,
     private val dumpManager: DumpManager,
     powerInteractor: PowerInteractor,
-    primaryBouncerInteractor: PrimaryBouncerInteractor,
+    keyguardInteractor: KeyguardInteractor,
 ) : Dumpable {
 
     private val dumpableName: String =
@@ -116,7 +115,7 @@ constructor(
     private val controllerAndBouncerShowing =
         combine(
             phoneStatusBarViewController.filterNotNull(),
-            primaryBouncerInteractor.isShowing,
+            keyguardInteractor.primaryBouncerShowing,
             ::Pair,
         )
 
@@ -133,22 +132,43 @@ constructor(
                 statusBarWindowState != StatusBarWindowState.Hidden
         }
 
-    private val barModeUpdate =
+    private data class BarModeAppearance(
+        val animate: Boolean,
+        val barTransitions: PhoneStatusBarTransitions,
+        val statusBarMode: StatusBarMode,
+        val isTransientShown: Boolean,
+    )
+
+    private val barModeAppearance =
         combine(
-                shouldAnimateNextBarModeChange,
-                phoneStatusBarTransitions.filterNotNull(),
-                statusBarModeRepository.statusBarMode,
-                ::Triple,
-            )
-            .distinctUntilChangedBy { (_, barTransitions, statusBarMode) ->
-                // We only want to collect when either bar transitions or status bar mode
-                // changed.
-                Pair(barTransitions, statusBarMode)
-            }
+            shouldAnimateNextBarModeChange,
+            phoneStatusBarTransitions.filterNotNull(),
+            statusBarModeRepository.statusBarMode,
+            statusBarModeRepository.isTransientShown,
+            ::BarModeAppearance,
+        )
+
+    private val barModeUpdate =
+        barModeAppearance.distinctUntilChangedBy {
+            // We only want to collect when either bar transitions or status bar mode changed.
+            Pair(it.barTransitions, it.statusBarMode)
+        }
+
+    private val autoHideUpdate =
+        barModeAppearance.distinctUntilChangedBy {
+            // Update auto-hide whenever `isTransientShown` changes so that we always hide the
+            // transient status bar even if `statusBarMode` hasn't changed. See b/428659575.
+            Triple(it.barTransitions, it.statusBarMode, it.isTransientShown)
+        }
+
+    private val isShadeOnCurrentDisplay
+        get() = shadeDisplaysInteractor.displayId.value == displayId
+
+    private val isNotificationInputActiveOnCurrentDisplay
+        get() = isShadeOnCurrentDisplay && notificationRemoteInputManager.isRemoteInputActive
 
     /** Starts status bar orchestration. To be called when status bar is created. */
     fun start() {
-        StatusBarConnectedDisplays.unsafeAssertInNewMode()
         startJob =
             coroutineScope
                 // Perform animations on the main thread to prevent crashes.
@@ -168,10 +188,11 @@ constructor(
                     }
                     launch { statusBarVisible.collect { updateBubblesVisibility(it) } }
                     launch {
-                        barModeUpdate.collect { (animate, barTransitions, statusBarMode) ->
-                            updateBarMode(animate, barTransitions, statusBarMode)
+                        barModeUpdate.collect {
+                            updateBarMode(it.animate, it.barTransitions, it.statusBarMode)
                         }
                     }
+                    launch { autoHideUpdate.collect { autoHideController.touchAutoHide() } }
                 }
         createAndAddWindow()
         setupPluginDependencies()
@@ -218,7 +239,11 @@ constructor(
                 override fun synchronizeState() {}
 
                 override fun shouldHideOnTouch(): Boolean {
-                    return !remoteInputManager.isRemoteInputActive
+                    return if (FixMultiDisplayAutoHide.isEnabled) {
+                        !isNotificationInputActiveOnCurrentDisplay
+                    } else {
+                        !notificationRemoteInputManager.isRemoteInputActive
+                    }
                 }
 
                 override fun isVisible(): Boolean {
@@ -238,7 +263,6 @@ constructor(
         if (!demoModeController.isInDemoMode) {
             barTransitions.transitionTo(barMode.toTransitionModeInt(), animate)
         }
-        autoHideController.touchAutoHide()
     }
 
     private fun updateBubblesVisibility(statusBarVisible: Boolean) {
@@ -277,7 +301,6 @@ constructor(
      * Called when the [StatusBarOrchestrator] should stop doing any work and clean up if needed.
      */
     fun stop() {
-        StatusBarConnectedDisplays.unsafeAssertInNewMode()
         dumpManager.unregisterDumpable(dumpableName)
         statusBarIconRefreshInteractor.stop()
         startJob?.cancel()

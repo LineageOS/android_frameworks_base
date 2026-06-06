@@ -17,9 +17,11 @@
 package android.hardware.fingerprint;
 
 import static android.hardware.fingerprint.FingerprintSensorProperties.TYPE_POWER_BUTTON;
+import static android.hardware.fingerprint.FingerprintSensorProperties.TYPE_STANDALONE;
 import static android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_OPTICAL;
 import static android.hardware.fingerprint.FingerprintSensorProperties.TYPE_UDFPS_ULTRASONIC;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.biometrics.ComponentInfoInternal;
@@ -32,8 +34,8 @@ import java.util.List;
 
 /**
  * Container for fingerprint sensor properties.
- * @hide
  */
+@Hide
 public class FingerprintSensorPropertiesInternal extends SensorPropertiesInternal {
     /**
      * See {@link FingerprintSensorProperties.SensorType}.
@@ -143,6 +145,13 @@ public class FingerprintSensorPropertiesInternal extends SensorPropertiesInterna
             default:
                 return false;
         }
+    }
+
+    /**
+     * Returns if sensor type is standalone sensor
+     */
+    public boolean isStandalone() {
+        return sensorType == TYPE_STANDALONE;
     }
 
     /**

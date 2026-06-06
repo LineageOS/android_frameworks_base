@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"Uchwyt rozwijający"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Uchwyt zwijający"</string>
     <string name="print_button" msgid="645164566271246268">"Drukuj"</string>
+    <string name="setup_button" msgid="323390526074568450">"Skonfiguruj"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"Zapisz jako PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Opcje wydruku są rozwinięte"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Opcje wydruku są zwinięte"</string>
@@ -110,6 +111,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"To nie zadziałało. Spróbuj jeszcze raz."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Ponów próbę"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Drukarka nie jest teraz dostępna."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Aby używać tej drukarki, należy ukończyć jej konfigurowanie."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Nie można wyświetlić podglądu"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Przygotowuję podgląd…"</string>
 </resources>

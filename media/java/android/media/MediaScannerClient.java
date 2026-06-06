@@ -15,10 +15,10 @@
  */
 
 package android.media;
+import android.annotation.Hide;
 
-/**
- * {@hide}
- */
+
+@Hide
 public interface MediaScannerClient
 {    
     public void scanFile(String path, long lastModified, long fileSize,

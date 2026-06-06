@@ -20,6 +20,7 @@ import static android.hardware.devicestate.DeviceStateManager.MAXIMUM_DEVICE_STA
 import static android.hardware.devicestate.DeviceStateManager.MINIMUM_DEVICE_STATE_IDENTIFIER;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -45,8 +46,6 @@ import java.util.Set;
  * state of the system. This is useful for variable-state devices, like foldable or rollable
  * devices, that can be configured by users into differing hardware states, which each may have a
  * different expected use case.
- *
- * @hide
  * @see DeviceStateManager
  */
 @SystemApi
@@ -75,8 +74,8 @@ public final class DeviceState {
     /**
      * Property that indicates override requests should be cancelled when the device is physically
      * put into this state.
-     * @hide
      */
+    @Hide
     public static final int PROPERTY_POLICY_CANCEL_OVERRIDE_REQUESTS = 4;
 
     /**
@@ -84,22 +83,22 @@ public final class DeviceState {
      * the requesting app is no longer on top. The app is considered not on top when (1) the top
      * activity in the system is from a different app, (2) the device is in sleep mode, or
      * (3) the keyguard shows up.
-     * @hide
      */
+    @Hide
     public static final int PROPERTY_POLICY_CANCEL_WHEN_REQUESTER_NOT_ON_TOP = 5;
 
     /**
      * This property indicates that the corresponding state should be disabled when the device is
      * overheating and reaching the critical status.
-     * @hide
      */
+    @Hide
     public static final int PROPERTY_POLICY_UNSUPPORTED_WHEN_THERMAL_STATUS_CRITICAL = 6;
 
     /**
      * This property indicates that the corresponding state should be disabled when power save mode
      * is enabled.
-     * @hide
      */
+    @Hide
     public static final int PROPERTY_POLICY_UNSUPPORTED_WHEN_POWER_SAVE_MODE = 7;
 
     /**
@@ -107,7 +106,6 @@ public final class DeviceState {
      * server should deny any request that comes from a process that does not hold the
      * CONTROL_DEVICE_STATE permission if it is requesting a state that does not have this property
      * on it.
-     * @hide
      */
     @TestApi
     public static final int PROPERTY_POLICY_AVAILABLE_FOR_APP_REQUEST = 8;
@@ -116,8 +114,8 @@ public final class DeviceState {
      * Property that indicates this device state is inaccessible for applications to be made
      * visible to the user. This could be a device-state where the {@link Display#DEFAULT_DISPLAY}
      * is not enabled.
-     * @hide
      */
+    @Hide
     public static final int PROPERTY_APP_INACCESSIBLE = 9;
 
     /**
@@ -218,14 +216,12 @@ public final class DeviceState {
      * show a UI affordance for exiting the mode.
      *
      * Clients should strongly consider relying on {@link #PROPERTY_FEATURE_REAR_DISPLAY} instead.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(Flags.FLAG_DEVICE_STATE_RDM_V2)
     public static final int PROPERTY_FEATURE_REAR_DISPLAY_OUTER_DEFAULT = 1001;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"PROPERTY_"}, flag = false, value = {
             PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_CLOSED,
             PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_HALF_OPEN,
@@ -254,7 +250,7 @@ public final class DeviceState {
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
     public @interface DeviceStateProperties {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"PROPERTY_"}, flag = false, value = {
             PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_CLOSED,
             PROPERTY_FOLDABLE_HARDWARE_CONFIGURATION_FOLD_IN_HALF_OPEN,
@@ -268,7 +264,7 @@ public final class DeviceState {
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
     public @interface PhysicalDeviceStateProperties {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"PROPERTY_"}, flag = false, value = {
             PROPERTY_POLICY_CANCEL_OVERRIDE_REQUESTS,
             PROPERTY_POLICY_CANCEL_WHEN_REQUESTER_NOT_ON_TOP,
@@ -292,7 +288,6 @@ public final class DeviceState {
     @NonNull
     private final DeviceState.Configuration mDeviceStateConfiguration;
 
-    /** @hide */
     @TestApi
     public DeviceState(@NonNull DeviceState.Configuration deviceStateConfiguration) {
         Objects.requireNonNull(deviceStateConfiguration, "Device StateConfiguration is null");
@@ -359,8 +354,8 @@ public final class DeviceState {
     /**
      * Returns the underlying {@link DeviceState.Configuration} object used to model the
      * device state.
-     * @hide
      */
+    @Hide
     public Configuration getConfiguration() {
         return mDeviceStateConfiguration;
     }
@@ -374,7 +369,6 @@ public final class DeviceState {
      * {@link DeviceStateManager} will receive {@link DeviceState} objects.
      *
      * @see DeviceStateManager
-     * @hide
      */
     @TestApi
     public static final class Configuration implements Parcelable {
@@ -486,7 +480,6 @@ public final class DeviceState {
             }
         };
 
-        /** @hide */
         @TestApi
         public static final class Builder {
             private final int mIdentifier;

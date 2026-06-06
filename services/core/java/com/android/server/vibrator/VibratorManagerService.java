@@ -21,9 +21,8 @@ import static android.os.VibrationAttributes.USAGE_CLASS_ALARM;
 import static android.os.VibrationAttributes.USAGE_CLASS_FEEDBACK;
 import static android.os.VibrationAttributes.USAGE_CLASS_MASK;
 import static android.os.VibrationAttributes.USAGE_UNKNOWN;
-import static android.os.VibrationEffect.VibrationParameter.targetAmplitude;
-import static android.os.VibrationEffect.VibrationParameter.targetFrequency;
 
+import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -36,10 +35,11 @@ import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.hardware.vibrator.CompositeEffect;
 import android.hardware.vibrator.CompositePwleV2;
+import android.hardware.vibrator.HapticGeneratorConfig;
 import android.hardware.vibrator.IVibrator;
 import android.hardware.vibrator.IVibratorManager;
-import android.hardware.vibrator.PrimitivePwle;
 import android.hardware.vibrator.VendorEffect;
+import android.hardware.vibrator.VibrationEffectContent;
 import android.os.BatteryStats;
 import android.os.Binder;
 import android.os.Build;
@@ -67,10 +67,15 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.VibratorInfo;
 import android.os.vibrator.Flags;
+import android.os.vibrator.IHapticGeneratorSessionCallback;
 import android.os.vibrator.IVibrationSession;
 import android.os.vibrator.IVibrationSessionCallback;
 import android.os.vibrator.PrebakedSegment;
 import android.os.vibrator.PrimitiveSegment;
+import android.os.vibrator.PresetSegment;
+import android.os.vibrator.StepSegment;
+import android.os.vibrator.BasicPwleSegment;
+import android.os.vibrator.PwleSegment;
 import android.os.vibrator.VibrationConfig;
 import android.os.vibrator.VibrationEffectSegment;
 import android.os.vibrator.VibratorInfoFactory;
@@ -78,6 +83,8 @@ import android.os.vibrator.persistence.ParsedVibration;
 import android.os.vibrator.persistence.VibrationXmlParser;
 import android.text.TextUtils;
 import android.util.IndentingPrintWriter;
+import android.util.IntArray;
+import android.util.LongArray;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
@@ -87,12 +94,14 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.IBatteryStats;
 import com.android.internal.util.DumpUtils;
+import com.android.server.LocalServices;
 import com.android.server.SystemService;
 import com.android.server.pm.BackgroundUserSoundNotifier;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.vibrator.VibrationSession.CallerInfo;
 import com.android.server.vibrator.VibrationSession.DebugInfo;
 import com.android.server.vibrator.VibrationSession.Status;
+import com.android.server.vibrator.VibratorManagerInternal;
 import com.android.tools.r8.keepanno.annotations.KeepItemKind;
 import com.android.tools.r8.keepanno.annotations.UsedByNative;
 
@@ -103,7 +112,6 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringReader;
 import java.lang.ref.WeakReference;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -151,6 +159,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         public void onStart() {
             mService = new VibratorManagerService(getContext(), new Injector());
             publishBinderService(Context.VIBRATOR_MANAGER_SERVICE, mService);
+            mService.publishLocalServices();
         }
 
         @Override
@@ -167,6 +176,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     private final PowerManager.WakeLock mWakeLock;
     private final IBatteryStats mBatteryStatsService;
     private final VibratorFrameworkStatsLogger mFrameworkStatsLogger;
+    private final VibrationClock mClock;
     private final Handler mHandler;
     private final VibrationThread mVibrationThread;
     private final AppOpsManager mAppOps;
@@ -178,12 +188,16 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             new ExternalVibrationCallbacks();
     private final VendorVibrationSessionCallbacks mVendorVibrationSessionCallbacks =
             new VendorVibrationSessionCallbacks();
+    private final HapticGeneratorSessionCallbacks mHapticGeneratorSessionCallbacks =
+            new HapticGeneratorSessionCallbacks();
     @GuardedBy("mLock")
     private final SparseArray<AlwaysOnVibration> mAlwaysOnEffects = new SparseArray<>();
     @GuardedBy("mLock")
     private VibrationSession mCurrentSession;
     @GuardedBy("mLock")
     private VibrationSession mNextSession;
+    @GuardedBy("mLock")
+    private VibrationSession mDuckingSession;
     @GuardedBy("mLock")
     private boolean mServiceReady;
 
@@ -194,6 +208,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     private final VibratorControlService mVibratorControlService;
     private final InputDeviceDelegate mInputDeviceDelegate;
     private final DeviceAdapter mDeviceAdapter;
+    private final VibratorManagerInternal mInternalService;
 
     @GuardedBy("mLock")
     @Nullable private SparseArray<VibratorInfo> mVibratorInfos;
@@ -242,7 +257,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             };
 
     /** Create native objects and keep weak references to global callbacks. */
-    private static native long nativeNewInit(HalVibratorManager.Callbacks managerCallbacks,
+    private static native long nativeInit(HalVibratorManager.Callbacks managerCallbacks,
             HalVibrator.Callbacks vibratorCallbacks);
 
     /** Return pointer to function to destroy native objects created by {@link #nativeInit}. */
@@ -250,6 +265,10 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
     /** Calls {@link IVibratorManager#triggerSynced} with callback. */
     private static native boolean nativeTriggerSyncedWithCallback(long nativePtr, long vibrationId);
+
+    /** Calls {@link IVibratorManager#setVibrationMetadata} with callback. */
+    private static native boolean nativeSetVibrationMetadata(
+            long nativePtr, android.os.Parcel parcel);
 
     /** Calls {@link IVibratorManager#startSession} with callback. */
     private static native IBinder nativeStartSessionWithCallback(long nativePtr, long sessionId,
@@ -271,33 +290,35 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     private static native int nativeVibratorComposeEffectWithCallback(long nativePtr,
             int vibratorId, long vibrationId, long stepId, Parcel effect);
 
-    /** Calls {@link IVibrator#composePwle} with given {@link PrimitivePwle} array and callback. */
-    private static native int nativeVibratorComposePwleEffectWithCallback(long nativePtr,
-            int vibratorId, long vibrationId, long stepId, Parcel effect);
-
     /** Calls {@link IVibrator#composePwleV2} with callback. */
     private static native int nativeVibratorComposePwleV2EffectWithCallback(long nativePtr,
             int vibratorId, long vibrationId, long stepId, Parcel effect);
 
-    // TODO(b/409002423): remove native methods below once remove_hidl_support flag removed
-    static native long nativeInit(HalVibratorManager.Callbacks callback);
+    /**Calls {@link IVibratorManager#startHapticGeneratorSession} with callback. */
+    private static native boolean nativeStartHapticGeneratorSessionWithCallback(long nativePtr,
+            long sessionId, int vibratorId, Parcel config);
 
-    static native long nativeGetCapabilities(long nativeServicePtr);
+    /** Closes a native haptic generator session. */
+    private static native boolean nativeCloseHapticGeneratorSession(long nativePtr, long sessionId);
 
-    static native int[] nativeGetVibratorIds(long nativeServicePtr);
+    /**
+     * Destroys native objects created for this session. This will be triggered when haptic
+     * generator session is completed by the HAL.
+     */
+    private static native void nativeClearHapticGeneratorSession(long nativeServicePtr,
+            long sessionId);
 
-    static native boolean nativePrepareSynced(long nativeServicePtr, int[] vibratorIds);
+    /** Starts a new haptic generator stream for a given session. */
+    private static native boolean nativeStartHapticGeneratorStream(long nativeServicePtr,
+            long sessionId, int vibratorId, Parcel effect);
 
-    static native boolean nativeTriggerSynced(long nativeServicePtr, long vibrationId);
+    /** Reads PCM data from a haptic generator stream. */
+    private static native int nativeReadHapticGeneratorStream(long nativeServicePtr,
+            long sessionId, int vibratorId, byte[] buffer);
 
-    static native void nativeCancelSynced(long nativeServicePtr);
-
-    static native boolean nativeStartSession(long nativeServicePtr, long sessionId,
-            int[] vibratorIds);
-
-    static native void nativeEndSession(long nativeServicePtr, long sessionId, boolean shouldAbort);
-
-    static native void nativeClearSessions(long nativeServicePtr);
+    /** Stops a haptic generator stream. */
+    private static native boolean nativeStopHapticGeneratorStream(long nativeServicePtr,
+            long sessionId, int vibratorId);
 
     @VisibleForTesting
     VibratorManagerService(Context context, Injector injector) {
@@ -305,6 +326,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         mInjector = injector;
         mHandler = injector.createHandler(Looper.myLooper());
         mFrameworkStatsLogger = injector.getFrameworkStatsLogger(mHandler);
+        mClock = injector.getClock();
 
         mVibrationConfig = new VibrationConfig(context.getResources());
         mVibrationSettings = new VibrationSettings(mContext, mHandler, mVibrationConfig);
@@ -315,9 +337,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         mInputDeviceDelegate = new InputDeviceDelegate(mContext, mHandler);
 
         HalListener halListener = new HalListener(this);
-        mVibratorManager = Flags.removeHidlSupport()
-                ? injector.createHalVibratorManager(mHandler)
-                : injector.createNativeHalVibratorManager();
+        mVibratorManager = injector.createHalVibratorManager(mHandler);
         mVibratorManager.init(halListener, halListener);
 
         int recentDumpSizeLimit = mContext.getResources().getInteger(
@@ -350,6 +370,9 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         // Load vibrator adapter, that depends on hardware info.
         mDeviceAdapter = new DeviceAdapter(mVibrationSettings, availableVibrators);
 
+        // Initiate Local Service
+        mInternalService = new LocalService();
+
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         if (UserManagerInternal.shouldShowNotificationForBackgroundUserSounds()) {
@@ -362,6 +385,14 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             injector.addService(VIBRATOR_CONTROL_SERVICE, mVibratorControlService);
         }
 
+    }
+
+    /** Publishes the local service. Separated for testability. */
+    @VisibleForTesting
+    void publishLocalServices() {
+        if (Flags.enableTrustedCallers()) {
+            LocalServices.addService(VibratorManagerInternal.class, mInternalService);
+        }
     }
 
     /** Finish initialization at boot phase {@link SystemService#PHASE_SYSTEM_SERVICES_READY}. */
@@ -415,28 +446,12 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         if (vibrator == null) {
             return null;
         }
-        if (Flags.removeHidlSupport()) {
-            synchronized (mLock) {
-                if (!mServiceReady) {
-                    return null;
-                }
+        synchronized (mLock) {
+            if (!mServiceReady) {
+                return null;
             }
-            return vibrator.getInfo();
-        } else {
-            final VibratorInfo info = vibrator.getInfo();
-            synchronized (mLock) {
-                if (mServiceReady) {
-                    return info;
-                }
-            }
-            if (vibrator instanceof VibratorController controller) {
-                // If the service is not ready and the load was unsuccessful then return null while
-                // waiting for the service to be ready. It will retry to load the complete info from
-                // the HAL.
-                return controller.isVibratorInfoLoadSuccessful() ? info : null;
-            }
-            return null;
         }
+        return vibrator.getInfo();
     }
 
     @android.annotation.EnforcePermission(android.Manifest.permission.ACCESS_VIBRATOR_STATE)
@@ -653,11 +668,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             return null;
         }
         if (effect.hasVendorEffects()) {
-            if (!Flags.vendorVibrationEffects()) {
-                Slog.e(TAG, "vibrate; vendor effects feature disabled");
-                logAndRecordVibrationAttempt(effect, callerInfo, Status.IGNORED_UNSUPPORTED);
-                return null;
-            }
             if (!hasPermission(android.Manifest.permission.VIBRATE_VENDOR_EFFECTS)) {
                 Slog.e(TAG, "vibrate; no permission for vendor effects");
                 logAndRecordVibrationAttempt(effect, callerInfo, Status.IGNORED_MISSING_PERMISSION);
@@ -667,9 +677,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         // Create Vibration.Stats as close to the received request as possible, for tracking.
         SingleVibrationSession session = new SingleVibrationSession(token, callerInfo, effect);
         HalVibration vib = session.getVibration();
-        if (!Flags.removeHidlSupport()) {
-            vib.fillFallbacks(mVibrationSettings::getFallbackEffect);
-        }
 
         if (attrs.isFlagSet(VibrationAttributes.FLAG_INVALIDATE_SETTINGS_CACHE)) {
             // Force update of user settings before checking if this vibration effect should
@@ -712,8 +719,32 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                         } else {
                             vib.stats.reportInterruptedAnotherVibration(
                                     mCurrentSession.getCallerInfo());
-                            mCurrentSession.requestEnd(Status.CANCELLED_SUPERSEDED, callerInfo,
-                                    /* immediate= */ false);
+                            if (Flags.audioCoupledHapticsDucking()
+                                    && mCurrentSession instanceof ExternalVibrationSession evs) {
+                                if (DEBUG) {
+                                    Slog.d(TAG, "Ducking external vibration " + evs.id);
+                                }
+                                if (!evs.mute()) {
+                                    Slog.w(TAG, "External vibration mute failed.");
+                                    // If we failed to mute the external vibration, we should end
+                                    // the external vibration session as usual.
+                                    mCurrentSession.requestEnd(Status.CANCELLED_SUPERSEDED,
+                                            callerInfo, /* immediate= */ false);
+                                } else {
+                                    setExternalControl(false, evs.stats);
+                                    // For external vibration ducking, always prioritize the new
+                                    // ducking session over the old ducking session.
+                                    if (mDuckingSession != null) {
+                                        mDuckingSession.requestEnd(Status.CANCELLED_SUPERSEDED,
+                                                callerInfo, /* immediate= */ false);
+                                    }
+                                    mDuckingSession = evs;
+                                    mCurrentSession = null;
+                                }
+                            } else {
+                                mCurrentSession.requestEnd(Status.CANCELLED_SUPERSEDED, callerInfo,
+                                        /* immediate= */ false);
+                            }
                         }
                     }
                     clearNextSessionLocked(Status.CANCELLED_SUPERSEDED, callerInfo);
@@ -738,31 +769,49 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             mContext.enforceCallingOrSelfPermission(
                     android.Manifest.permission.VIBRATE,
                     "cancelVibrate");
-
-            synchronized (mLock) {
-                if (DEBUG) {
-                    Slog.d(TAG, "Canceling vibration");
-                }
-                // TODO(b/378492007): Investigate if we can move this around AppOpsManager calls
-                final long ident = Binder.clearCallingIdentity();
-                try {
-                    // TODO(b/370948466): investigate why token not checked on external vibrations.
-                    IBinder cancelToken =
-                            (mNextSession instanceof ExternalVibrationSession) ? null : token;
-                    if (shouldCancelSession(mNextSession, usageFilter, cancelToken)) {
-                        clearNextSessionLocked(Status.CANCELLED_BY_USER);
-                    }
-                    cancelToken =
-                            (mCurrentSession instanceof ExternalVibrationSession) ? null : token;
-                    if (shouldCancelSession(mCurrentSession, usageFilter, cancelToken)) {
-                        mCurrentSession.requestEnd(Status.CANCELLED_BY_USER);
-                    }
-                } finally {
-                    Binder.restoreCallingIdentity(ident);
-                }
-            }
+            cancelVibrateInternal(usageFilter, token);
         } finally {
             Trace.traceEnd(TRACE_TAG_VIBRATOR);
+        }
+    }
+
+    void cancelVibrateWithoutPermissionCheck(int usageFilter, IBinder token) {
+        Trace.traceBegin(TRACE_TAG_VIBRATOR, "cancelVibrateWithoutPermissionCheck");
+        try {
+            cancelVibrateInternal(usageFilter, token);
+        } finally {
+            Trace.traceEnd(TRACE_TAG_VIBRATOR);
+        }
+    }
+
+    private void cancelVibrateInternal(int usageFilter, IBinder token) {
+        synchronized (mLock) {
+            if (DEBUG) {
+                Slog.d(TAG, "Canceling vibration");
+            }
+            // TODO(b/378492007): Investigate if we can move this around AppOpsManager calls
+            final long ident = Binder.clearCallingIdentity();
+            try {
+                // TODO(b/370948466): investigate why token not checked on external vibrations.
+                IBinder cancelToken =
+                        (mNextSession instanceof ExternalVibrationSession) ? null : token;
+                if (shouldCancelSession(mNextSession, usageFilter, cancelToken)) {
+                    clearNextSessionLocked(Status.CANCELLED_BY_USER);
+                }
+                if (Flags.audioCoupledHapticsDucking()) {
+                    cancelToken = (mDuckingSession instanceof ExternalVibrationSession)
+                            ? null : token;
+                    if (shouldCancelSession(mDuckingSession, usageFilter, cancelToken)) {
+                        mDuckingSession.requestEnd(Status.CANCELLED_BY_USER);
+                    }
+                }
+                cancelToken = (mCurrentSession instanceof ExternalVibrationSession) ? null : token;
+                if (shouldCancelSession(mCurrentSession, usageFilter, cancelToken)) {
+                    mCurrentSession.requestEnd(Status.CANCELLED_BY_USER);
+                }
+            } finally {
+                Binder.restoreCallingIdentity(ident);
+            }
         }
     }
 
@@ -789,9 +838,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     VendorVibrationSession startVendorVibrationSessionInternal(int uid, int deviceId, String opPkg,
             int[] vibratorIds, VibrationAttributes attrs, String reason,
             IVibrationSessionCallback callback) {
-        if (!Flags.vendorVibrationEffects()) {
-            throw new UnsupportedOperationException("Vibration sessions not supported");
-        }
         attrs = fixupVibrationAttributes(attrs, /* effect= */ null);
         CallerInfo callerInfo = new CallerInfo(attrs, uid, deviceId, opPkg, reason);
         if (callback == null) {
@@ -814,7 +860,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         }
         DeviceAdapter deviceAdapter = new DeviceAdapter(mVibrationSettings, sessionVibrators);
         VendorVibrationSession session = new VendorVibrationSession(callerInfo, mHandler,
-                mVendorVibrationSessionCallbacks, deviceAdapter, callback);
+                mVendorVibrationSessionCallbacks, mDeviceAdapter, callback, mClock);
 
         if (attrs.isFlagSet(VibrationAttributes.FLAG_INVALIDATE_SETTINGS_CACHE)) {
             // Force update of user settings before checking if this vibration effect should
@@ -936,6 +982,95 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         }
     }
 
+    @android.annotation.EnforcePermission(Manifest.permission.USE_VIBRATOR_HAPTIC_GENERATOR)
+    @Override // Binder call
+    public void startHapticGeneratorSession(int vibratorId,
+            android.os.vibrator.HapticGeneratorSession.Config config,
+            IHapticGeneratorSessionCallback callback) {
+        startHapticGeneratorSession_enforcePermission();
+        Trace.traceBegin(TRACE_TAG_VIBRATOR, "startHapticGeneratorSession");
+        try {
+            if (!Flags.hapticPcmGeneration()) {
+                throw new UnsupportedOperationException("Haptic generator not supported.");
+            }
+            Objects.requireNonNull(callback, "haptic generator session callback must not be null");
+            mHandler.post(() -> startHapticGeneratorSessionInternal(vibratorId, config, callback));
+        } finally {
+            Trace.traceEnd(TRACE_TAG_VIBRATOR);
+        }
+    }
+
+    private void startHapticGeneratorSessionInternal(int vibratorId,
+            android.os.vibrator.HapticGeneratorSession.Config config,
+            IHapticGeneratorSessionCallback callback) {
+        Trace.traceBegin(TRACE_TAG_VIBRATOR, "startHapticGeneratorSessionInternal");
+        try {
+            HapticGeneratorConfig sessionConfig = null;
+            try {
+                config.validate();
+                sessionConfig = VintfUtils.toHalHapticGeneratorConfig(config);
+            } catch (Exception e) {
+                // Catch Exception to be robust against any validation or conversion failures.
+                Slog.e(TAG, "Haptic generator session config is invalid.", e);
+            }
+
+            HapticGeneratorSession session = null;
+            int errorCode = IHapticGeneratorSessionCallback.ERROR_CODE_UNKNOWN;
+            try {
+                if (sessionConfig == null) {
+                    if (DEBUG) {
+                        Slog.d(TAG, "Failed to start haptic generator session, bad config");
+                    }
+                    errorCode = IHapticGeneratorSessionCallback.ERROR_CODE_ILLEGAL_ARGUMENT;
+                    return;
+                }
+
+                if (!mVibratorManager.hasCapability(IVibratorManager.CAP_HAPTIC_GENERATOR)) {
+                    if (DEBUG) {
+                        Slog.d(TAG, "Failed to start haptic generator session, missing capability");
+                    }
+                    errorCode = IHapticGeneratorSessionCallback.ERROR_CODE_UNSUPPORTED;
+                    return;
+                }
+
+                long sessionId = HapticGeneratorSession.getNextSessionId();
+                if (!mVibratorManager.startHapticGeneratorSession(
+                        sessionId, vibratorId, sessionConfig)) {
+                    Slog.e(TAG, "Failed to start haptic generator session " + sessionId);
+                    errorCode = IHapticGeneratorSessionCallback.ERROR_CODE_UNSUPPORTED;
+                    return;
+                }
+
+                session = new HapticGeneratorSession(mHapticGeneratorSessionCallbacks,
+                        sessionId, vibratorId, mVibrationConfig, mDeviceAdapter, callback);
+
+                if (!session.linkToDeath()) {
+                    Slog.e(TAG, "Failed to link to death for haptic generator session "
+                            + sessionId);
+                    errorCode = IHapticGeneratorSessionCallback.ERROR_CODE_ILLEGAL_STATE;
+                    session.close(); // This will also unlink to death.
+                    session = null; // This makes sure the session won't be returned to the callback
+                }
+            } finally { // Make sure we always report something to the client callback.
+                try {
+                    if (session != null) {
+                        callback.onSessionStarted(session);
+                    } else {
+                        callback.onError(errorCode);
+                    }
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to send haptic generator session to callback", e);
+                    if (session != null) {
+                        // Make sure to close the session if failed to send it back to the client.
+                        session.close();
+                    }
+                }
+            }
+        } finally {
+            Trace.traceEnd(TRACE_TAG_VIBRATOR);
+        }
+    }
+
     @Override
     protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
         if (!DumpUtils.checkDumpPermission(mContext, TAG, pw)) return;
@@ -995,6 +1130,19 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 pw.println("null");
             }
             pw.decreaseIndent();
+
+            if (Flags.audioCoupledHapticsDucking()) {
+                pw.println();
+                pw.println("DuckingVibration:");
+                pw.increaseIndent();
+                if (mDuckingSession != null) {
+                    mDuckingSession.getDebugInfo().dump(pw);
+                } else {
+                    pw.println("null");
+                }
+                pw.decreaseIndent();
+                pw.println();
+            }
         }
 
         pw.println();
@@ -1172,6 +1320,30 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 }
                 endSessionLocked(session, errorStatus);
             }
+        } else if (Flags.audioCoupledHapticsDucking()
+                && mNextSession == null && mDuckingSession != null) {
+            if (mDuckingSession instanceof ExternalVibrationSession session
+                    && !session.hasEnded() && session.getCallerToken().isBinderAlive()) {
+                if (DEBUG) {
+                    Slog.d(TAG, "Unmuting ducking external vibration " + session.id);
+                }
+                setExternalControl(true, session.stats);
+                if (!session.unmute()) {
+                    if (DEBUG) {
+                        Slog.d(TAG, "Failed to unmute external vibration " + session.id);
+                    }
+                    setExternalControl(false, session.stats);
+                    session.requestEnd(Status.IGNORED_ERROR_TOKEN, null, false);
+                } else {
+                    if (DEBUG) {
+                        Slog.d(TAG, "Successfully unmuted external vibration " + session.id);
+                    }
+                    mCurrentSession = session;
+                    mDuckingSession = null;
+                }
+            }
+            // We do not clean the mDuckingSession here, because it should be cleaned by
+            // ExternalVibrationSession.binderDied -> onExternalVibrationReleased.
         } // External vibrations cannot be started asynchronously.
     }
 
@@ -1199,8 +1371,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             DeviceAdapter deviceAdapter, boolean isInSession) {
         CompletableFuture<Void> requestVibrationParamsFuture = null;
 
-        if (Flags.adaptiveHapticsEnabled()
-                && mVibratorControlService.shouldRequestVibrationParams(
+        if (mVibratorControlService.shouldRequestVibrationParams(
                 vib.callerInfo.attrs.getUsage())) {
             requestVibrationParamsFuture =
                     mVibratorControlService.triggerVibrationParamsRequest(
@@ -1210,7 +1381,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
         return new VibrationStepConductor(vib, isInSession, mVibrationSettings,
                 deviceAdapter, mVibrationScaler, mFrameworkStatsLogger,
-                requestVibrationParamsFuture, mVibrationThreadCallbacks);
+                requestVibrationParamsFuture, mVibrationThreadCallbacks, mClock);
     }
 
     private Status startVibrationOnInputDevicesLocked(HalVibration vib) {
@@ -1236,7 +1407,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     private void logAndRecordSessionAttempt(CallerInfo callerInfo, Status status) {
         logAndRecordVibration(
                 new VendorVibrationSession.DebugInfoImpl(status, callerInfo,
-                        SystemClock.uptimeMillis(), System.currentTimeMillis(),
+                        mClock.uptimeMillis(), mClock.currentTimeMillis(),
                         /* startTime= */ 0, /* endUptime= */ 0, /* endTime= */ 0,
                         /* endedByVendor= */ false, /* vibrations= */ null));
     }
@@ -1338,6 +1509,15 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         }
     }
 
+    private void onHapticGeneratorSessionComplete(long sessionId) {
+        synchronized (mLock) {
+            if (DEBUG) {
+                Slog.d(TAG, "Haptic generator session " + sessionId + " completed by HAL.");
+            }
+            mVibratorManager.clearHapticGeneratorSession(sessionId);
+        }
+    }
+
     /**
      * Check if given vibration should be ignored by this service because of the ongoing vibration.
      *
@@ -1347,12 +1527,19 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
     @Nullable
     private Vibration.EndInfo shouldIgnoreForOngoingLocked(VibrationSession session) {
         if (mNextSession != null) {
-            Vibration.EndInfo vibrationEndInfo = shouldIgnoreForOngoing(session,
+            if (Flags.fixRedundantPriorityComparison()) {
+                // If next session exists, we only need to compare the priority of the new session
+                // with the next session, i.e. no need to compare with the current session because
+                // the next session ALWAYS has higher priority than the current session.
+                return shouldIgnoreForOngoing(session, mNextSession);
+            } else {
+                Vibration.EndInfo vibrationEndInfo = shouldIgnoreForOngoing(session,
                     mNextSession);
-            if (vibrationEndInfo != null) {
-                // Next vibration has higher importance than the new one, so the new vibration
-                // should be ignored.
-                return vibrationEndInfo;
+                if (vibrationEndInfo != null) {
+                    // Next vibration has higher importance than the new one, so the new vibration
+                    // should be ignored.
+                    return vibrationEndInfo;
+                }
             }
         }
 
@@ -1788,10 +1975,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             return VintfHalVibratorManager.createHalVibratorManager(handler, new NativeHandler());
         }
 
-        HalVibratorManager createNativeHalVibratorManager() {
-            return new NativeHalVibratorManager(new NativeWrapper());
-        }
-
         HapticFeedbackVibrationProvider createHapticFeedbackVibrationProvider(
                 Resources resources, VibratorInfo vibratorInfo) {
             return new HapticFeedbackVibrationProvider(resources, vibratorInfo);
@@ -1803,6 +1986,10 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
         VibratorControllerHolder createVibratorControllerHolder() {
             return new VibratorControllerHolder();
+        }
+
+        VibrationClock getClock() {
+            return new VibrationClock.Default();
         }
 
         boolean isServiceDeclared(String name) {
@@ -1848,6 +2035,22 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             } finally {
                 Trace.traceEnd(TRACE_TAG_VIBRATOR);
             }
+        }
+
+        @Override
+        public boolean setVibrationMetadata(
+                android.hardware.vibrator.VibrationMetadata[] metadata) {
+            Trace.traceBegin(TRACE_TAG_VIBRATOR, "setVibrationMetadata");
+            try {
+                return mVibratorManager.setVibrationMetadata(metadata);
+            } finally {
+                Trace.traceEnd(TRACE_TAG_VIBRATOR);
+            }
+        }
+
+        @Override
+        public boolean hasManagerCapability(long capability) {
+            return mVibratorManager.hasCapability(capability);
         }
 
         @Override
@@ -1947,6 +2150,17 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             Trace.traceBegin(TRACE_TAG_VIBRATOR, "onExternalVibrationReleased");
             try {
                 synchronized (mLock) {
+                    if (Flags.audioCoupledHapticsDucking()
+                            && mDuckingSession instanceof ExternalVibrationSession session
+                            && session.id == vibrationId) {
+                        if (DEBUG) {
+                            Slog.d(TAG, "Releasing ducking external vibration " + vibrationId);
+                        }
+                        mDuckingSession.unlinkToDeath();
+                        logAndRecordVibration(mDuckingSession.getDebugInfo());
+                        mDuckingSession = null;
+                        return;
+                    }
                     if (!(mCurrentSession instanceof ExternalVibrationSession session)) {
                         if (Build.IS_DEBUGGABLE) {
                             Slog.wtf(TAG, "VibrationSession invalid on external vibration release."
@@ -1968,6 +2182,43 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             } finally {
                 Trace.traceEnd(TRACE_TAG_VIBRATOR);
             }
+        }
+    }
+
+    /**
+     * Implementation of the
+     * {@link com.android.server.vibrator.HapticGeneratorSession.VibratorManagerHooks}
+     * interface that controls starting and closing haptic generator sessions, as well as starting,
+     * stopping, and reading from haptic generator streams.
+     */
+    private final class HapticGeneratorSessionCallbacks implements
+            com.android.server.vibrator.HapticGeneratorSession.VibratorManagerHooks {
+
+        @Override
+        public boolean startHapticGeneratorSession(long sessionId,
+                int vibratorId, HapticGeneratorConfig config) {
+            return mVibratorManager.startHapticGeneratorSession(sessionId, vibratorId, config);
+        }
+
+        @Override
+        public boolean closeHapticGeneratorSession(long sessionId) {
+            return mVibratorManager.closeHapticGeneratorSession(sessionId);
+        }
+
+        @Override
+        public boolean startHapticGeneratorStream(long sessionId, int vibratorId,
+                VibrationEffectContent[] segments) {
+            return mVibratorManager.startHapticGeneratorStream(sessionId, vibratorId, segments);
+        }
+
+        @Override
+        public int readHapticGeneratorStream(long sessionId, int vibratorId, byte[] buffer) {
+            return mVibratorManager.readHapticGeneratorStream(sessionId, vibratorId, buffer);
+        }
+
+        @Override
+        public boolean stopHapticGeneratorStream(long sessionId, int vibratorId) {
+            return mVibratorManager.stopHapticGeneratorStream(sessionId, vibratorId);
         }
     }
 
@@ -2024,10 +2275,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                         return;
                     }
                     // Create Vibration.Stats as close to the request as possible, for tracking.
-                    HalVibration vib = new HalVibration(callerInfo, effect);
-                    if (!Flags.removeHidlSupport()) {
-                        vib.fillFallbacks(mVibrationSettings::getFallbackEffect);
-                    }
+                    HalVibration vib = new HalVibration(callerInfo, effect, mClock);
 
                     if (callerInfo.attrs.isFlagSet(
                             VibrationAttributes.FLAG_INVALIDATE_SETTINGS_CACHE)) {
@@ -2149,6 +2397,14 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 service.onVibrationComplete(vibratorId, vibrationId, stepId);
             }
         }
+
+        @Override
+        public void onHapticGeneratorSessionComplete(long sessionId) {
+            VibratorManagerService service = mServiceRef.get();
+            if (service != null) {
+                service.onHapticGeneratorSessionComplete(sessionId);
+            }
+        }
     }
 
     /**
@@ -2165,191 +2421,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             this.alwaysOnId = alwaysOnId;
             this.callerInfo = callerInfo;
             this.effects = effects;
-        }
-    }
-
-    /** Controls the vibrator manager HAL. */
-    // TODO(b/409002423): remove this class once remove_hidl_support flag removed
-    public static class NativeHalVibratorManager implements HalVibratorManager {
-        private final NativeWrapper mNativeWrapper;
-        private final SparseArray<HalVibrator> mVibrators = new SparseArray<>();
-
-        // Variables that are updated from synchronized blocks but can be read anytime
-        // for a snippet of the current known vibrator manager info.
-        private volatile long mCapabilities;
-        private volatile int[] mVibratorIds = new int[0];
-
-        NativeHalVibratorManager(NativeWrapper nativeWrapper) {
-            mNativeWrapper = nativeWrapper;
-        }
-
-        @Override
-        public void init(@NonNull Callbacks cb, @NonNull HalVibrator.Callbacks vibratorCb) {
-            mNativeWrapper.init(cb);
-
-            // Load vibrator hardware info. The vibrator ids and manager capabilities are loaded
-            // once and assumed unchanged for the lifecycle of this service. Each vibrator can still
-            // retry loading each individual vibrator hardware spec once more at systemReady.
-            mCapabilities = mNativeWrapper.getCapabilities();
-            // Keep original vibrator id order, which might be meaningful.
-            int[] vibratorIds = mNativeWrapper.getVibratorIds();
-            if (vibratorIds != null) {
-                mVibratorIds = vibratorIds;
-                for (int id : vibratorIds) {
-                    HalVibrator vibrator = mNativeWrapper.createVibrator(id);
-                    vibrator.init(vibratorCb);
-                    mVibrators.put(id, vibrator);
-                }
-            }
-
-            // Reset the hardware to a default state.
-            // In case this is a runtime restart instead of a fresh boot.
-            cancelSynced();
-            if (Flags.vendorVibrationEffects()) {
-                mNativeWrapper.clearSessions();
-            }
-        }
-
-        @Override
-        public void onSystemReady() {
-            for (int i = 0; i < mVibrators.size(); i++) {
-                mVibrators.valueAt(i).onSystemReady();
-            }
-        }
-
-        @Override
-        public long getCapabilities() {
-            return mCapabilities;
-        }
-
-        @NonNull
-        @Override
-        public int[] getVibratorIds() {
-            return mVibratorIds;
-        }
-
-        @Nullable
-        @Override
-        public HalVibrator getVibrator(int id) {
-            return mVibrators.get(id);
-        }
-
-        @Override
-        public boolean prepareSynced(@NonNull int[] vibratorIds) {
-            return mNativeWrapper.prepareSynced(vibratorIds);
-        }
-
-        @Override
-        public boolean triggerSynced(long vibrationId) {
-            return mNativeWrapper.triggerSynced(vibrationId);
-        }
-
-        @Override
-        public boolean cancelSynced() {
-            mNativeWrapper.cancelSynced();
-            return hasCapability(IVibratorManager.CAP_SYNC);
-        }
-
-        @Override
-        public boolean startSession(long sessionId, @NonNull int[] vibratorIds) {
-            return mNativeWrapper.startSession(sessionId, vibratorIds);
-        }
-
-        @Override
-        public boolean endSession(long sessionId, boolean shouldAbort) {
-            mNativeWrapper.endSession(sessionId, shouldAbort);
-            return hasCapability(IVibratorManager.CAP_START_SESSIONS);
-        }
-
-        @Override
-        public void dump(IndentingPrintWriter pw) {
-            pw.println("Native HAL VibratorManager:");
-            pw.increaseIndent();
-
-            pw.println("capabilitiesFlags = " + Long.toBinaryString(mCapabilities));
-            pw.println("vibratorIds = " + Arrays.toString(mVibratorIds));
-            pw.println("Vibrators:");
-            pw.increaseIndent();
-            for (int i = 0; i < mVibrators.size(); i++) {
-                mVibrators.valueAt(i).dump(pw);
-            }
-            pw.decreaseIndent();
-
-            pw.decreaseIndent();
-            pw.println();
-        }
-
-        @Override
-        public String toString() {
-            return "NativeHalVibratorManager{"
-                    + "mCapabilities flags=" + Long.toBinaryString(mCapabilities)
-                    + ", mVibratorIds=" + Arrays.toString(mVibratorIds)
-                    + '}';
-        }
-    }
-
-    /** Wrapper around the static-native methods of {@link VibratorManagerService} for tests. */
-    // TODO(b/409002423): remove this class once remove_hidl_support flag removed
-    public static class NativeWrapper {
-
-        private long mNativeServicePtr = 0;
-
-        /** Create the {@link HalVibrator} instance for given vibrator ID. */
-        public HalVibrator createVibrator(int vibratorId) {
-            return new VibratorController(vibratorId);
-        }
-
-        /** Returns native pointer to newly created controller and connects with HAL service. */
-        public void init(HalVibratorManager.Callbacks callback) {
-            mNativeServicePtr = nativeInit(callback);
-            long finalizerPtr = nativeGetFinalizer();
-
-            if (finalizerPtr != 0) {
-                NativeAllocationRegistry registry =
-                        NativeAllocationRegistry.createMalloced(
-                                VibratorManagerService.class.getClassLoader(), finalizerPtr);
-                registry.registerNativeAllocation(this, mNativeServicePtr);
-            }
-        }
-
-        /** Returns manager capabilities. */
-        public long getCapabilities() {
-            return nativeGetCapabilities(mNativeServicePtr);
-        }
-
-        /** Returns vibrator ids. */
-        public int[] getVibratorIds() {
-            return nativeGetVibratorIds(mNativeServicePtr);
-        }
-
-        /** Prepare vibrators for triggering vibrations in sync. */
-        public boolean prepareSynced(int[] vibratorIds) {
-            return nativePrepareSynced(mNativeServicePtr, vibratorIds);
-        }
-
-        /** Trigger prepared synced vibration. */
-        public boolean triggerSynced(long vibrationId) {
-            return nativeTriggerSynced(mNativeServicePtr, vibrationId);
-        }
-
-        /** Cancel prepared synced vibration. */
-        public void cancelSynced() {
-            nativeCancelSynced(mNativeServicePtr);
-        }
-
-        /** Start vibration session. */
-        public boolean startSession(long sessionId, int[] vibratorIds) {
-            return nativeStartSession(mNativeServicePtr, sessionId, vibratorIds);
-        }
-
-        /** End vibration session. */
-        public void endSession(long sessionId, boolean shouldAbort) {
-            nativeEndSession(mNativeServicePtr, sessionId, shouldAbort);
-        }
-
-        /** Clear vibration sessions. */
-        public void clearSessions() {
-            nativeClearSessions(mNativeServicePtr);
         }
     }
 
@@ -2372,7 +2443,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 @NonNull HalVibrator.Callbacks vibratorCallbacks) {
             mManagerCallbacks = managerCallback; // Used from native as a weak global reference
             mVibratorCallbacks = vibratorCallbacks; // Used from native as a weak global reference
-            mNativePtr = nativeNewInit(managerCallback, vibratorCallbacks);
+            mNativePtr = nativeInit(managerCallback, vibratorCallbacks);
             long finalizerPtr = nativeGetFinalizer();
 
             if (finalizerPtr != 0) {
@@ -2386,6 +2457,22 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         @Override
         public boolean triggerSyncedWithCallback(long vibrationId) {
             return nativeTriggerSyncedWithCallback(mNativePtr, vibrationId);
+        }
+
+        @Override
+        public boolean setVibrationMetadata(
+                android.hardware.vibrator.VibrationMetadata[] metadata) {
+            android.os.Parcel parcel = android.os.Parcel.obtain();
+            try {
+                parcel.writeInt(metadata.length);
+                for (android.hardware.vibrator.VibrationMetadata m : metadata) {
+                    m.writeToParcel(parcel, /* flags= */ 0);
+                }
+                parcel.setDataPosition(0);
+                return nativeSetVibrationMetadata(mNativePtr, parcel);
+            } finally {
+                parcel.recycle();
+            }
         }
 
         @Nullable
@@ -2448,24 +2535,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
         @Override
         public int vibrateWithCallback(int vibratorId, long vibrationId, long stepId,
-                PrimitivePwle[] effects) {
-            Parcel parcel = Parcel.obtain();
-            try {
-                parcel.writeInt(effects.length);
-                for (PrimitivePwle effect : effects) {
-                    effect.writeToParcel(parcel, /* flags= */ 0);
-                }
-                parcel.setDataPosition(0);
-                return nativeVibratorComposePwleEffectWithCallback(mNativePtr, vibratorId,
-                        vibrationId, stepId, parcel);
-            } finally {
-                parcel.recycle();
-                Trace.traceEnd(TRACE_TAG_VIBRATOR);
-            }
-        }
-
-        @Override
-        public int vibrateWithCallback(int vibratorId, long vibrationId, long stepId,
                 CompositePwleV2 composite) {
             Parcel parcel = Parcel.obtain();
             try {
@@ -2477,6 +2546,59 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 parcel.recycle();
                 Trace.traceEnd(TRACE_TAG_VIBRATOR);
             }
+        }
+
+        @Override
+        public boolean startHapticGeneratorSessionWithCallback(long sessionId, int vibratorId,
+                @NonNull android.hardware.vibrator.HapticGeneratorConfig config) {
+            Parcel parcel = Parcel.obtain();
+            try {
+                config.writeToParcel(parcel, /* flags= */ 0);
+                parcel.setDataPosition(0);
+                return nativeStartHapticGeneratorSessionWithCallback(mNativePtr, sessionId,
+                        vibratorId, parcel);
+            } finally {
+                parcel.recycle();
+            }
+        }
+
+        @Override
+        public boolean closeHapticGeneratorSession(long sessionId) {
+            return nativeCloseHapticGeneratorSession(mNativePtr, sessionId);
+        }
+
+        @Override
+        public void clearHapticGeneratorSession(long sessionId) {
+            nativeClearHapticGeneratorSession(mNativePtr, sessionId);
+        }
+
+        @Override
+        public boolean startHapticGeneratorStream(long sessionId, int vibratorId,
+                @NonNull android.hardware.vibrator.VibrationEffectContent[] effects) {
+            Parcel parcel = Parcel.obtain();
+            try {
+                parcel.writeInt(effects.length);
+                for (android.hardware.vibrator.VibrationEffectContent effect : effects) {
+                    effect.writeToParcel(parcel, /* flags= */ 0);
+                }
+                parcel.setDataPosition(0);
+                return nativeStartHapticGeneratorStream(mNativePtr, sessionId,
+                        vibratorId, parcel);
+            } finally {
+                parcel.recycle();
+            }
+
+        }
+
+        @Override
+        public int readHapticGeneratorStream(long sessionId, int vibratorId,
+                @NonNull byte[] buffer) {
+            return nativeReadHapticGeneratorStream(mNativePtr, sessionId, vibratorId, buffer);
+        }
+
+        @Override
+        public boolean stopHapticGeneratorStream(long sessionId, int vibratorId) {
+            return nativeStopHapticGeneratorStream(mNativePtr, sessionId, vibratorId);
         }
     }
 
@@ -2632,6 +2754,10 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         if (shouldEndSessionPredicate.test(mNextSession)) {
             clearNextSessionLocked(endStatus);
         }
+        if (Flags.audioCoupledHapticsDucking()
+                && shouldEndSessionPredicate.test(mDuckingSession)) {
+            mDuckingSession.requestEnd(endStatus);
+        }
         if (shouldEndSessionPredicate.test(mCurrentSession)) {
             mCurrentSession.requestEnd(endStatus);
         }
@@ -2699,7 +2825,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 // Create Vibration.Stats as close to the received request as possible, for
                 // tracking.
                 ExternalVibrationSession session = new ExternalVibrationSession(vib,
-                        mExternalVibrationCallbacks);
+                        mExternalVibrationCallbacks, mClock);
                 // Mute the request until we run all the checks and accept the vibration.
                 session.muteScale();
                 boolean waitForCompletion = false;
@@ -2827,9 +2953,17 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                             Slog.d(TAG, "Stopping external vibration: " + vib);
                         }
                         mCurrentSession.requestEnd(Status.FINISHED);
+                    } else if (Flags.audioCoupledHapticsDucking()
+                            && (mDuckingSession instanceof ExternalVibrationSession evs)
+                            && evs.isHoldingSameVibration(vib)) {
+                        if (DEBUG) {
+                            Slog.d(TAG, "Stopping ducking external vibration: " + vib);
+                        }
+                        mDuckingSession.requestEnd(Status.FINISHED);
                     } else if (Build.IS_DEBUGGABLE) {
                         Slog.wtf(TAG, "VibrationSession invalid on external vibration stop."
-                                + " currentSession=" + mCurrentSession + ", received=" + vib);
+                                + " currentSession=" + mCurrentSession + ", duckingSession="
+                                + mDuckingSession + ", received=" + vib);
                     }
                 }
             } finally {
@@ -2849,9 +2983,44 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
         }
     }
 
+    @VisibleForTesting
+    final class LocalService extends VibratorManagerInternal {
+        @Override
+        public void vibrateWithoutPermissionCheck(
+                int deviceId,
+                @NonNull VibrationEffect effect,
+                @NonNull VibrationAttributes attrs,
+                String reason,
+                @NonNull IBinder token) {
+            Trace.traceBegin(TRACE_TAG_VIBRATOR, "LocalService.vibrateWithoutPermissionCheck");
+            try {
+                final int uid = Binder.getCallingUid();
+                final String opPkg = mContext.getOpPackageName();
+                final String decoratedReason = "[LocalService] " + reason;
+                CombinedVibration vib = CombinedVibration.createParallel(effect);
+                VibratorManagerService.this.vibrateWithoutPermissionCheck(
+                        uid, deviceId, opPkg, vib, attrs, decoratedReason, token);
+            } finally {
+                Trace.traceEnd(TRACE_TAG_VIBRATOR);
+            }
+        }
+
+        @Override
+        public void cancelVibrateWithoutPermissionCheck(int usageFilter, @NonNull IBinder token) {
+            Trace.traceBegin(
+                    TRACE_TAG_VIBRATOR, "LocalService.cancelVibrateWithoutPermissionCheck");
+            try {
+                VibratorManagerService.this.cancelVibrateWithoutPermissionCheck(usageFilter, token);
+            } finally {
+                Trace.traceEnd(TRACE_TAG_VIBRATOR);
+            }
+        }
+    }
+
     /** Provide limited functionality from {@link VibratorManagerService} as shell commands. */
     private final class VibratorManagerShellCommand extends ShellCommand {
         public static final String SHELL_PACKAGE_NAME = "com.android.shell";
+        public static final String EVENT_SEPARATOR = ",";
         public static final long VIBRATION_END_TIMEOUT_MS = 500; // Clean up shouldn't be too long.
 
         private final class CommonOptions {
@@ -2926,9 +3095,17 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                     Trace.traceBegin(TRACE_TAG_VIBRATOR, "onCommand: combined");
                     return runStereo();
                 }
-                if ("sequential".equals(cmd)) {
-                    Trace.traceBegin(TRACE_TAG_VIBRATOR, "onCommand: sequential");
-                    return runSequential();
+                if ("synced_timeline".equals(cmd)) {
+                    Trace.traceBegin(TRACE_TAG_VIBRATOR, "onCommand: synced_timeline");
+                    return runMonoWithTimeline();
+                }
+                if ("combined_timeline".equals(cmd)) {
+                    Trace.traceBegin(TRACE_TAG_VIBRATOR, "onCommand: combined_timeline");
+                    return runStereoWithTimeline();
+                }
+                if ("get_events".equals(cmd)) {
+                    Trace.traceBegin(TRACE_TAG_VIBRATOR, "onCommand: get_events");
+                    return runGetEvents();
                 }
                 if ("xml".equals(cmd)) {
                     Trace.traceBegin(TRACE_TAG_VIBRATOR, "onCommand: xml");
@@ -3074,18 +3251,6 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             return 0;
         }
 
-        private int runSequential() {
-            CommonOptions commonOptions = new CommonOptions();
-            CombinedVibration.SequentialCombination combination =
-                    CombinedVibration.startSequential();
-            while ("-v".equals(getNextOption())) {
-                int vibratorId = parseInt(getNextArgRequired(), "Expected vibrator id after -v");
-                combination.addNext(vibratorId, nextEffect());
-            }
-            runVibrate(commonOptions, combination.combine());
-            return 0;
-        }
-
         private int runXml() {
             CommonOptions commonOptions = new CommonOptions();
             String xml = getNextArgRequired();
@@ -3118,21 +3283,194 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             return 0;
         }
 
+        private int runMonoWithTimeline() {
+            if (!Flags.compositionApi()) {
+                getErrPrintWriter().println(
+                        "Timelined effects are not supported: composition_api flag is disabled.");
+                return -1;
+            }
+            runVibrate(new CommonOptions(),
+                    CombinedVibration.createParallel(nextTimelinedEffect()));
+            return 0;
+        }
+
+        private int runStereoWithTimeline() {
+            if (!Flags.compositionApi()) {
+                getErrPrintWriter().println(
+                        "Timelined effects are not supported: composition_api flag is disabled.");
+                return -1;
+            }
+            CommonOptions commonOptions = new CommonOptions();
+            CombinedVibration.ParallelCombination combination =
+                    CombinedVibration.startParallel();
+            while ("-v".equals(getNextOption())) {
+                int vibratorId = parseInt(getNextArgRequired(), "Expected vibrator id after -v");
+                combination.addVibrator(vibratorId, nextTimelinedEffect());
+            }
+            runVibrate(commonOptions, combination.combine());
+            return 0;
+        }
+
+        private int runGetEvents() {
+            if (!Flags.compositionApi()) {
+                getErrPrintWriter().println(
+                        "Command get_events is not supported: composition_api flag is disabled.");
+                return -1;
+            }
+
+            VibrationEffect effect;
+            if ("-t".equals(getNextOption())) {
+                effect = nextTimelinedEffect();
+            } else {
+                effect = nextEffect();
+            }
+
+            PrintWriter pw = getOutPrintWriter();
+            List<VibrationEffect.Event> events;
+            try {
+                events = effect.getEvents();
+            } catch (IllegalStateException e) {
+                pw.println("Cannot get events for repeating effect: " + e.getMessage());
+                return -1;
+            }
+            pw.println("Effect duration: " + effect.getDuration() + "ms");
+            pw.println("Events count: " + events.size());
+            List<String> formattedEvents = new ArrayList<>();
+            for (int i = 0; i < events.size(); i++) {
+                VibrationEffect.Event event = events.get(i);
+                pw.println("Event #" + i + ": startTime=" + event.getStartTimeMillis()
+                        + "ms, effect=" + event.getEffect());
+                String formatted = formatEvent(event.getEffect());
+                if (!"unknown".equals(formatted) && !formatted.isEmpty()) {
+                    formattedEvents.add(event.getStartTimeMillis() + " " + formatted);
+                }
+            }
+            pw.println("Timeline command: " + String.join(EVENT_SEPARATOR + " ", formattedEvents));
+            return 0;
+        }
+
+        private String formatEvent(VibrationEffect effect) {
+            if (!(effect instanceof VibrationEffect.Composed)) {
+                return "unknown";
+            }
+            List<VibrationEffectSegment> segments =
+                    ((VibrationEffect.Composed) effect).getSegments();
+            if (segments.isEmpty()) {
+                return "";
+            }
+            VibrationEffectSegment first = segments.get(0);
+            if (first instanceof PrebakedSegment prebaked) {
+                return "prebaked " + (prebaked.shouldFallback() ? "-b " : "")
+                        + prebaked.getEffectId();
+            }
+            if (first instanceof PresetSegment preset) {
+                return "preset " + (preset.getScale() != 1f ? "-s " + preset.getScale() + " " : "")
+                        + preset.getPresetId();
+            }
+            if (first instanceof PrimitiveSegment primitive) {
+                return "unknown";
+            }
+            if (first instanceof StepSegment) {
+                if (segments.size() == 1) {
+                    StepSegment step = (StepSegment) first;
+                    String amplitudeArg = "";
+                    if (Float.compare(step.getAmplitude(),
+                                VibrationEffect.DEFAULT_AMPLITUDE) != 0) {
+                        amplitudeArg = "-a " + (int) (step.getAmplitude() * 255) + " ";
+                    }
+                    return "oneshot " + amplitudeArg + step.getDuration();
+                } else {
+                    StringBuilder sb = new StringBuilder("waveform ");
+                    boolean hasAmplitudes = false;
+                    for (VibrationEffectSegment s : segments) {
+                        if (s instanceof StepSegment step && Float.compare(step.getAmplitude(),
+                                VibrationEffect.DEFAULT_AMPLITUDE) != 0) {
+                            hasAmplitudes = true;
+                            break;
+                        }
+                    }
+                    if (hasAmplitudes) sb.append("-a ");
+                    for (VibrationEffectSegment s : segments) {
+                        if (s instanceof StepSegment step) {
+                            sb.append(step.getDuration()).append(" ");
+                            if (hasAmplitudes) {
+                                sb.append((int) (step.getAmplitude() * 255)).append(" ");
+                            }
+                        }
+                    }
+                    return sb.toString().trim();
+                }
+            }
+            if (first instanceof BasicPwleSegment || first instanceof PwleSegment) {
+                StringBuilder sb = new StringBuilder("envelope ");
+                if (first instanceof PwleSegment) sb.append("-a ");
+                for (VibrationEffectSegment s : segments) {
+                    if (s instanceof BasicPwleSegment pwle) {
+                        sb.append(pwle.getDuration()).append(" ").append(pwle.getEndIntensity())
+                                .append(" ").append(pwle.getEndSharpness()).append(" ");
+                    } else if (s instanceof PwleSegment pwle) {
+                        sb.append(pwle.getDuration()).append(" ").append(pwle.getEndAmplitude())
+                                .append(" ").append(pwle.getEndFrequencyHz()).append(" ");
+                    }
+                }
+                return sb.toString().trim();
+            }
+            return "unknown";
+        }
+
+        private VibrationEffect nextTimelinedEffect() {
+            VibrationEffect.Builder builder = new VibrationEffect.Builder();
+            String nextArg;
+
+            while ((nextArg = peekNextArg()) != null) {
+                if (EVENT_SEPARATOR.equals(nextArg)) {
+                    getNextArgRequired(); // consume standalone separator
+                    continue;
+                }
+                try {
+                    String cleanArg = nextArg;
+                    if (cleanArg.endsWith(EVENT_SEPARATOR)) {
+                        cleanArg = cleanArg.substring(0, cleanArg.length() - 1);
+                    }
+                    long startTime = Long.parseLong(cleanArg);
+                    getNextArgRequired(); // consume startTime
+                    String eventType = getNextArgRequired();
+                    VibrationEffect effect = parseEffect(eventType);
+                    if (effect != null) {
+                        if (effect instanceof VibrationEffect.Composed composed
+                                && composed.getRepeatIndex() >= 0) {
+                            throw new IllegalArgumentException(
+                                    "Repeating effects are not supported in timelined mode.");
+                        } else {
+                            builder.addEvents(startTime, effect.getEvents());
+                        }
+                    } else if ("preset".equals(eventType)) {
+                        builder.addPreset(startTime, parsePreset());
+                    } else {
+                        throw new IllegalArgumentException("Unknown event type: " + eventType);
+                    }
+                } catch (NumberFormatException e) {
+                    // nextArg is not a startTime, finish reading.
+                    break;
+                }
+            }
+
+            return builder.build();
+        }
+
         private VibrationEffect nextEffect() {
             VibrationEffect.Composition composition = VibrationEffect.startComposition();
             String nextArg;
 
             while ((nextArg = peekNextArg()) != null) {
-                if ("oneshot".equals(nextArg)) {
-                    addOneShotToComposition(composition);
-                } else if ("waveform".equals(nextArg)) {
-                    addWaveformToComposition(composition);
-                } else if ("prebaked".equals(nextArg)) {
-                    addPrebakedToComposition(composition);
-                } else if ("primitives".equals(nextArg)) {
+                if ("primitives".equals(nextArg)) {
+                    getNextArgRequired(); // consume "primitives"
                     addPrimitivesToComposition(composition);
-                } else if ("envelope".equals(nextArg)) {
-                    addEnvelopeToComposition(composition);
+                    continue;
+                }
+                if (isEffectName(nextArg)) {
+                    VibrationEffect effect = parseEffect(getNextArgRequired());
+                    composition.addEffect(effect);
                 } else {
                     // nextArg is not an effect, finish reading.
                     break;
@@ -3142,26 +3480,115 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             return composition.compose();
         }
 
-        private void addOneShotToComposition(VibrationEffect.Composition composition) {
-            boolean hasAmplitude = false;
-            int delay = 0;
+        private static boolean isEffectName(String name) {
+            return "oneshot".equals(name) || "waveform".equals(name)
+                    || "prebaked".equals(name) || "envelope".equals(name);
+        }
 
-            getNextArgRequired(); // consume "oneshot"
+        private VibrationEffect parseEffect(String eventType) {
+            return switch (eventType) {
+                case "oneshot" -> parseOneShot();
+                case "waveform" -> parseWaveform();
+                case "prebaked" -> parsePrebaked();
+                case "envelope" -> parseEnvelope();
+                default -> null;
+            };
+        }
+
+        private VibrationEffect parseOneShot() {
+            boolean hasAmplitude = false;
             String nextOption;
             while ((nextOption = getNextOption()) != null) {
                 if ("-a".equals(nextOption)) {
                     hasAmplitude = true;
-                } else if ("-w".equals(nextOption)) {
-                    delay = parseInt(getNextArgRequired(), "Expected delay millis after -w");
                 }
             }
 
-            long duration = parseInt(getNextArgRequired(), "Expected one-shot duration millis");
-            int amplitude = hasAmplitude
-                    ? parseInt(getNextArgRequired(), "Expected one-shot amplitude")
-                    : VibrationEffect.DEFAULT_AMPLITUDE;
-            composition.addOffDuration(Duration.ofMillis(delay));
-            composition.addEffect(VibrationEffect.createOneShot(duration, amplitude));
+            String durArg = getNextArgRequired();
+            long duration = parseInt(durArg, "Expected one-shot duration millis");
+
+            int amplitude;
+            if (hasAmplitude) {
+                String ampArg = getNextArgRequired();
+                amplitude = parseInt(ampArg, "Expected one-shot amplitude");
+            } else {
+                amplitude = VibrationEffect.DEFAULT_AMPLITUDE;
+            }
+            return VibrationEffect.createOneShot(duration, amplitude);
+        }
+
+        private VibrationEffect parseWaveform() {
+            boolean hasAmplitudes = false;
+            int repeat = -1;
+
+            String nextOption;
+            while ((nextOption = getNextOption()) != null) {
+                if ("-a".equals(nextOption)) {
+                    hasAmplitudes = true;
+                } else if ("-r".equals(nextOption)) {
+                    repeat = parseInt(getNextArgRequired(), "Expected repeat index after -r");
+                }
+            }
+            LongArray durations = new LongArray();
+            IntArray amplitudes = new IntArray();
+
+            String nextArg;
+            boolean shouldBreak = false;
+            while ((nextArg = peekNextArg()) != null) {
+                try {
+                    if (nextArg.endsWith(EVENT_SEPARATOR)) {
+                        shouldBreak = true;
+                    }
+                    durations.add(parseLong(nextArg, "Expected waveform duration"));
+                    getNextArgRequired(); // consume the duration
+                } catch (IllegalArgumentException e) {
+                    // nextArg is not a duration, finish reading.
+                    break;
+                }
+                if (hasAmplitudes) {
+
+                    String ampArg = getNextArgRequired();
+                    if (ampArg.endsWith(EVENT_SEPARATOR)) {
+                        shouldBreak = true;
+                    }
+                    amplitudes.add(parseInt(ampArg, "Expected waveform amplitude"));
+                }
+                if (shouldBreak) {
+                    break;
+                }
+            }
+
+            if (hasAmplitudes) {
+                return VibrationEffect.createWaveform(
+                        durations.toArray(), amplitudes.toArray(), repeat);
+            } else {
+                return VibrationEffect.createWaveform(durations.toArray(), repeat);
+            }
+        }
+
+        private VibrationEffect parsePrebaked() {
+            boolean shouldFallback = false;
+            String nextOption;
+            while ((nextOption = getNextOption()) != null) {
+                if ("-b".equals(nextOption)) {
+                    shouldFallback = true;
+                }
+            }
+
+            int effectId = parseInt(getNextArgRequired(), "Expected prebaked effect id");
+            return VibrationEffect.get(effectId, shouldFallback);
+        }
+
+        private VibrationEffect.Preset parsePreset() {
+            float scale = 1f;
+            String nextOption;
+            while ((nextOption = getNextOption()) != null) {
+                if ("-s".equals(nextOption)) {
+                    scale = parseFloat(getNextArgRequired(), "Expected scale after -s");
+                }
+            }
+            int presetId = parseInt(getNextArgRequired(), "Expected preset id");
+            return VibrationEffect.Preset.create(presetId, scale);
         }
 
         private interface EnvelopeBuilder {
@@ -3223,8 +3650,7 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             }
         }
 
-        private void addEnvelopeToComposition(VibrationEffect.Composition composition) {
-            getNextArgRequired(); // consume "envelope"
+        private VibrationEffect parseEnvelope() {
             int repeat = -1;
             float initialSharpness = Float.NaN;
             VibrationEffect preamble = null;
@@ -3250,150 +3676,55 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
             int duration, pos = 0;
             float intensity, sharpness = 0f;
             String nextArg;
+            boolean shouldBreak = false;
             while ((nextArg = peekNextArg()) != null) {
                 if (pos > 0 && pos == repeat) {
                     preamble = builder.build();
                     builder.reset(sharpness);
                 }
                 try {
-                    duration = Integer.parseInt(nextArg);
+                    if (nextArg.endsWith(EVENT_SEPARATOR)) {
+                        shouldBreak = true;
+                    }
+                    duration = parseInt(nextArg, "Expected envelope duration");
                     getNextArgRequired(); // consume the duration
-                } catch (NumberFormatException e) {
+                } catch (IllegalArgumentException e) {
                     // nextArg is not a duration, finish reading.
                     break;
                 }
-                intensity = parseFloat(getNextArgRequired(), "Expected envelope intensity");
-                sharpness = parseFloat(getNextArgRequired(), "Expected envelope sharpness");
+
+                String intensityArg = getNextArgRequired();
+                if (intensityArg.endsWith(EVENT_SEPARATOR)) {
+                    shouldBreak = true;
+                }
+                intensity = parseFloat(intensityArg, "Expected envelope intensity");
+
+                String sharpnessArg = getNextArgRequired();
+                if (sharpnessArg.endsWith(EVENT_SEPARATOR)) {
+                    shouldBreak = true;
+                }
+                sharpness = parseFloat(sharpnessArg, "Expected envelope sharpness");
+
                 builder.addControlPoint(intensity, sharpness, duration);
                 pos++;
+
+                if (shouldBreak) {
+                    break;
+                }
             }
 
             if (repeat >= 0) {
                 if (preamble == null) {
-                    composition.addEffect(VibrationEffect.createRepeatingEffect(builder.build()));
+                    return VibrationEffect.createRepeatingEffect(builder.build());
                 } else {
-                    composition.addEffect(
-                            VibrationEffect.createRepeatingEffect(preamble, builder.build()));
-                }
-                return;
-            }
-
-            composition.addEffect(builder.build());
-        }
-
-        private void addWaveformToComposition(VibrationEffect.Composition composition) {
-            boolean hasAmplitudes = false;
-            boolean hasFrequencies = false;
-            boolean isContinuous = false;
-            int repeat = -1;
-            int delay = 0;
-
-            getNextArgRequired(); // consume "waveform"
-            String nextOption;
-            while ((nextOption = getNextOption()) != null) {
-                switch (nextOption) {
-                    case "-a" -> hasAmplitudes = true;
-                    case "-f" -> hasFrequencies = true;
-                    case "-c" -> isContinuous = true;
-                    case "-r" -> repeat = parseInt(getNextArgRequired(),
-                            "Expected repeat index after -r");
-                    case "-w" -> delay = parseInt(getNextArgRequired(),
-                            "Expected delay millis after -w");
-                }
-            }
-            List<Integer> durations = new ArrayList<>();
-            List<Float> amplitudes = new ArrayList<>();
-            List<Float> frequencies = new ArrayList<>();
-
-            float nextAmplitude = 0;
-            String nextArg;
-            while ((nextArg = peekNextArg()) != null) {
-                try {
-                    durations.add(Integer.parseInt(nextArg));
-                    getNextArgRequired(); // consume the duration
-                } catch (NumberFormatException e) {
-                    // nextArg is not a duration, finish reading.
-                    break;
-                }
-                if (hasAmplitudes) {
-                    int amplitude = parseInt(getNextArgRequired(), "Expected waveform amplitude");
-                    amplitudes.add((float) amplitude / VibrationEffect.MAX_AMPLITUDE);
-                } else {
-                    amplitudes.add(nextAmplitude);
-                    nextAmplitude = 1 - nextAmplitude;
-                }
-                if (hasFrequencies) {
-                    frequencies.add(
-                            parseFloat(getNextArgRequired(), "Expected waveform frequency"));
+                    return VibrationEffect.createRepeatingEffect(preamble, builder.build());
                 }
             }
 
-            // Add delay before the waveform.
-            composition.addOffDuration(Duration.ofMillis(delay));
-
-            VibrationEffect.WaveformBuilder waveform = VibrationEffect.startWaveform();
-            for (int i = 0; i < durations.size(); i++) {
-                Duration transitionDuration = isContinuous
-                        ? Duration.ofMillis(durations.get(i))
-                        : Duration.ZERO;
-                Duration sustainDuration = isContinuous
-                        ? Duration.ZERO
-                        : Duration.ofMillis(durations.get(i));
-
-                if (hasFrequencies) {
-                    waveform.addTransition(transitionDuration, targetAmplitude(amplitudes.get(i)),
-                            targetFrequency(frequencies.get(i)));
-                } else {
-                    waveform.addTransition(transitionDuration, targetAmplitude(amplitudes.get(i)));
-                }
-                if (!sustainDuration.isZero()) {
-                    // Add sustain only takes positive durations. Skip this since we already
-                    // did a transition to the desired values (even when duration is zero).
-                    waveform.addSustain(sustainDuration);
-                }
-
-                if ((i > 0) && (i == repeat)) {
-                    // Add segment that is not repeated to the composition and reset builder.
-                    composition.addEffect(waveform.build());
-
-                    if (hasFrequencies) {
-                        waveform = VibrationEffect.startWaveform(targetAmplitude(amplitudes.get(i)),
-                                targetFrequency(frequencies.get(i)));
-                    } else {
-                        waveform = VibrationEffect.startWaveform(
-                                targetAmplitude(amplitudes.get(i)));
-                    }
-                }
-            }
-            if (repeat < 0) {
-                composition.addEffect(waveform.build());
-            } else {
-                // The waveform was already split at the repeat index, just repeat what remains.
-                composition.repeatEffectIndefinitely(waveform.build());
-            }
-        }
-
-        private void addPrebakedToComposition(VibrationEffect.Composition composition) {
-            boolean shouldFallback = false;
-            int delay = 0;
-
-            getNextArgRequired(); // consume "prebaked"
-            String nextOption;
-            while ((nextOption = getNextOption()) != null) {
-                if ("-b".equals(nextOption)) {
-                    shouldFallback = true;
-                } else if ("-w".equals(nextOption)) {
-                    delay = parseInt(getNextArgRequired(), "Expected delay millis after -w");
-                }
-            }
-
-            int effectId = parseInt(getNextArgRequired(), "Expected prebaked effect id");
-            composition.addOffDuration(Duration.ofMillis(delay));
-            composition.addEffect(VibrationEffect.get(effectId, shouldFallback));
+            return builder.build();
         }
 
         private void addPrimitivesToComposition(VibrationEffect.Composition composition) {
-            getNextArgRequired(); // consume "primitives"
             while (peekNextArg() != null) {
                 int delay = 0;
                 float scale = 1f;
@@ -3472,7 +3803,21 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
         private static int parseInt(String text, String errorMessage) {
             try {
+                if (text != null && text.endsWith(EVENT_SEPARATOR)) {
+                    text = text.substring(0, text.length() - 1);
+                }
                 return Integer.parseInt(text);
+            } catch (NumberFormatException | NullPointerException e) {
+                throw new IllegalArgumentException(errorMessage, e);
+            }
+        }
+
+        private static long parseLong(String text, String errorMessage) {
+            try {
+                if (text != null && text.endsWith(EVENT_SEPARATOR)) {
+                    text = text.substring(0, text.length() - 1);
+                }
+                return Long.parseLong(text);
             } catch (NumberFormatException | NullPointerException e) {
                 throw new IllegalArgumentException(errorMessage, e);
             }
@@ -3480,6 +3825,9 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
 
         private static float parseFloat(String text, String errorMessage) {
             try {
+                if (text != null && text.endsWith(EVENT_SEPARATOR)) {
+                    text = text.substring(0, text.length() - 1);
+                }
                 return Float.parseFloat(text);
             } catch (NumberFormatException | NullPointerException e) {
                 throw new IllegalArgumentException(errorMessage, e);
@@ -3498,8 +3846,17 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 pw.println("    Vibrates effect on all vibrators in sync.");
                 pw.println("  combined [options] (-v <vibrator-id> <effect>...)...");
                 pw.println("    Vibrates different effects on each vibrator in sync.");
-                pw.println("  sequential [options] (-v <vibrator-id> <effect>...)...");
-                pw.println("    Vibrates different effects on each vibrator in sequence.");
+                pw.println("  synced_timeline [options] <startTime1> <effect1>, <startTime2>"
+                            + " <effect2>, ...");
+                pw.println("    Vibrates timelined effect on all vibrators in sync.");
+                pw.println("    Events can be separated by commas (e.g. 0 oneshot 100, 200 preset"
+                            + " 1).");
+                pw.println("  combined_timeline [options] (-v <vibrator-id> <startTime1>"
+                            + " <effect1>, <startTime2> <effect2>, ...)...");
+                pw.println("    Vibrates different timelined effects on each vibrator in sync.");
+                pw.println("    Events can be separated by commas.");
+                pw.println("  get_events [-t] <effect>...");
+                pw.println("    Prints the events of a vibration effect. Use -t for timelined.");
                 pw.println("  xml [options] <xml>");
                 pw.println("    Vibrates using combined vibration described in given XML string");
                 pw.println("    on all vibrators in sync. The XML could be:");
@@ -3511,28 +3868,18 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 pw.println("    Cancels any active vibration");
                 pw.println("");
                 pw.println("Effect commands:");
-                pw.println("  oneshot [-w delay] [-a] <duration> [<amplitude>]");
+                pw.println("  oneshot [-a] <duration> [<amplitude>]");
                 pw.println("    Vibrates for duration milliseconds.");
-                pw.println("    If -w is provided, the effect will be played after the specified");
-                pw.println("    wait time in milliseconds.");
                 pw.println("    If -a is provided, the command accepts a second argument for ");
                 pw.println("    amplitude, in a scale of 1-255.");
-                pw.print("  waveform [-w delay] [-r index] [-a] [-f] [-c] ");
-                pw.println("(<duration> [<amplitude>] [<frequency>])...");
+                pw.print("  waveform [-r index] [-a] ");
+                pw.println("(<duration> [<amplitude>])...");
                 pw.println("    Vibrates for durations and amplitudes in list.");
-                pw.println("    If -w is provided, the effect will be played after the specified");
-                pw.println("    wait time in milliseconds.");
                 pw.println("    If -r is provided, the waveform loops back to the specified");
                 pw.println("    index (e.g. 0 loops from the beginning).");
                 pw.println("    If -a is provided, the command expects amplitude to follow each");
                 pw.println("    duration; otherwise, it accepts durations only and alternates");
                 pw.println("    off/on.");
-                pw.println("    If -f is provided, the command expects frequency to follow each");
-                pw.println("    amplitude or duration; otherwise, it uses resonant frequency.");
-                pw.println("    If -c is provided, the waveform is continuous and will ramp");
-                pw.println("    between values; otherwise each entry is a fixed step.");
-                pw.println("    Duration is in milliseconds; amplitude is a scale of 1-255;");
-                pw.println("    frequency is an absolute value in hertz.");
                 pw.print("  envelope [-a] [-i initial sharpness] [-r index]  ");
                 pw.println("[<duration1> <intensity1> <sharpness1>]...");
                 pw.println("    Generates a vibration pattern based on a series of duration, ");
@@ -3545,20 +3892,22 @@ public class VibratorManagerService extends IVibratorManagerService.Stub {
                 pw.println("    it will start from.");
                 pw.println("    If -r is provided, the waveform loops back to the specified index");
                 pw.println("    (e.g. 0 loops from the beginning).");
-                pw.println("  prebaked [-w delay] [-b] <effect-id>");
+                pw.println("  prebaked [-b] <effect-id>");
                 pw.println("    Vibrates with prebaked effect.");
-                pw.println("    If -w is provided, the effect will be played after the specified");
-                pw.println("    wait time in milliseconds.");
                 pw.println("    If -b is provided, the prebaked fallback effect will be played if");
                 pw.println("    the device doesn't support the given effect-id.");
-                pw.print("  primitives ([-w delay] [-o time] [-s scale]");
-                pw.println("<primitive-id> [<scale>])...");
+                pw.print("  primitives ([-w delay] [-o time] [-s scale] ");
+                pw.println("<primitive-id>)...");
                 pw.println("    Vibrates with a composed effect.");
                 pw.println("    If -w is provided, the next primitive will be played after the ");
                 pw.println("    specified wait time in milliseconds.");
                 pw.println("    If -o is provided, the next primitive will be played at the ");
-                pw.println("    specified start offset time in milliseconds.");
+                pw.println("    specified relative start offset time in milliseconds.");
                 pw.println("    If -s is provided, the next primitive will be played with the");
+                pw.println("    specified amplitude scale, in a scale of [0,1].");
+                pw.println("  preset [-s scale] <preset-id>");
+                pw.println("    Vibrates with a preset effect. Only for timelined effects.");
+                pw.println("    If -s is provided, the preset will be played with the");
                 pw.println("    specified amplitude scale, in a scale of [0,1].");
                 pw.println("");
                 pw.println("Common Options:");

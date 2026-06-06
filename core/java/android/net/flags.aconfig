@@ -12,6 +12,13 @@ flag {
 }
 
 flag {
+    name: "powered_off_finding_message_new_product_name"
+    namespace: "nearby"
+    description: "Controls whether the Powered Off Finding message uses the new product name"
+    bug: "417428201"
+}
+
+flag {
   name: "register_nsd_offload_engine"
   is_exported: true
   namespace: "android_core_networking"
@@ -41,7 +48,7 @@ flag {
 flag {
   name: "vpn_type_oem_service_and_legacy"
   namespace: "android_core_networking"
-  is_exported: false
+  is_exported: true
   description: "Flags the TYPE_VPN_OEM_SERVICE and TYPE_VPN_OEM_LEGACY VpnManager API constants"
   bug: "389829981"
 }
@@ -63,17 +70,66 @@ flag {
 }
 
 flag {
-    name: "collect_vpn_metrics"
-    namespace: "android_core_networking"
-    is_exported: false
-    description: "This flag controls VPN metrics collection."
-    bug: "306313287"
+  name: "create_app_specific_network_permission"
+  namespace: "android_core_networking"
+  is_exported: false
+  description: "Flag for adding CREATE_APP_SPECIFIC_NETWORK permission"
+  bug: "435313135"
 }
 
 flag {
-  name: "create_app_specific_network_permission"
+  name: "make_app_specific_network_permission_api"
   namespace: "android_core_networking"
   is_exported: true
-  description: "Flag for adding CREATE_APP_SPECIFIC_NETWORK permission"
+  description: "Flag for making CREATE_APP_SPECIFIC_NETWORK permission API"
   bug: "435313135"
+}
+
+flag {
+  name: "delete_vpn_profile_when_app_uninstalled"
+  namespace: "android_core_networking"
+  is_exported: false
+  description: "Flag for deleting VPN profile when the provisioning app is uninstalled"
+  bug: "440083803"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "connectivity_service_modify_qdisc_clsact"
+  namespace: "android_core_networking"
+  is_exported: true
+  description: "Flag for moving the modify qdisc clsact logic in Netd to the Connectivity service"
+  bug: "430428527"
+}
+
+flag {
+  name: "autonomous_repairing_initiation"
+  is_exported: true
+  namespace: "bluetooth"
+  description: "Enable Autonomous repairing changes for Android Bluetooth from 26Q2"
+  bug: "459761960"
+}
+
+flag {
+  name: "bluetooth_pairing_hardening"
+  is_exported: true
+  namespace: "bluetooth"
+  description: "Enable pairing API hardening changes for Android Bluetooth from 26Q2"
+  bug: "461869367"
+}
+
+flag {
+  name: "enable_multi_proxy_system_platform"
+  namespace: "android_core_networking"
+  description: "Platform-side flag to control interactions related to multi-proxy support."
+  bug: "463367733"
+}
+
+flag {
+  name: "move_connect_hooks_to_bpf"
+  namespace: "android_core_networking"
+  description: "Flag for moving the socket connect hooks in Netd to eBPF"
+  bug: "513034606"
 }

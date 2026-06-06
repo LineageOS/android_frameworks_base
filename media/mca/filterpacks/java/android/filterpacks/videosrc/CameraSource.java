@@ -17,6 +17,7 @@
 
 package android.filterpacks.videosrc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -36,9 +37,7 @@ import java.util.List;
 
 import android.util.Log;
 
-/**
- * @hide
- */
+@Hide
 public class CameraSource extends Filter {
 
     /** User-visible parameters */

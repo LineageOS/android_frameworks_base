@@ -15,7 +15,7 @@
  * limitations under the License.
 */
 -->
-<resources>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Height of the status bar header bar when on Keyguard.
          On large screens should be the same as the regular status bar. -->
     <dimen name="status_bar_header_height_keyguard">@dimen/status_bar_height</dimen>
@@ -68,21 +68,12 @@
 
     <dimen name="global_actions_grid_item_layout_height">80dp</dimen>
 
-    <dimen name="qs_brightness_margin_bottom">16dp</dimen>
-
     <dimen name="qs_panel_padding_top">8dp</dimen>
 
     <!-- The width of large/content heavy dialogs (e.g. Internet, Media output, etc) -->
     <dimen name="large_dialog_width">472dp</dimen>
 
     <dimen name="large_screen_shade_header_height">42dp</dimen>
-
-    <!--
-    The horizontal distance between the shade overlay panel (both notifications and quick settings)
-    and the edge of the screen. On Compact screens in portrait orientation (< w600dp) this is
-    ignored in the shade layout, which takes up the full screen width without margins.
-    -->
-    <dimen name="shade_panel_margin_horizontal">24dp</dimen>
 
     <!-- start padding is smaller to account for status icon margins coming from drawable itself -->
     <dimen name="hover_system_icons_container_padding_start">3dp</dimen>
@@ -128,4 +119,19 @@
     <dimen name="control_list_horizontal_spacing">16dp</dimen>
 
     <dimen name="communal_to_dream_button_size">64dp</dimen>
+
+    <!-- Tile Details start -->
+    <dimen
+        name="tile_details_title_row_button_size"
+        android:featureFlag="com.android.systemui.desktop_sizing">36dp</dimen>
+    <dimen
+        name="tile_details_title_row_start"
+        android:featureFlag="com.android.systemui.desktop_sizing">14dp</dimen>
+    <dimen
+        name="tile_details_title_row_end"
+        android:featureFlag="com.android.systemui.desktop_sizing">14dp</dimen>
+    <!-- Tile Details end -->
+
+    <dimen name="notification_footer_button_text_size">13sp</dimen>
+
 </resources>

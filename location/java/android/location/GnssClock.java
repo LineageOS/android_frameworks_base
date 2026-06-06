@@ -62,9 +62,6 @@ public final class GnssClock implements Parcelable {
     private double mReferenceCarrierFrequencyHzForIsb;
     private String mReferenceCodeTypeForIsb;
 
-    /**
-     * @hide
-     */
     @TestApi
     public GnssClock() {
         initialize();
@@ -72,7 +69,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets all contents to the values stored in the provided object.
-     * @hide
      */
     @TestApi
     public void set(GnssClock clock) {
@@ -95,7 +91,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets all the contents to its original state.
-     * @hide
      */
     @TestApi
     public void reset() {
@@ -124,7 +119,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the leap second associated with the clock's time.
-     * @hide
      */
     @TestApi
     public void setLeapSecond(int leapSecond) {
@@ -134,7 +128,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets the leap second associated with the clock's time.
-     * @hide
      */
     @TestApi
     public void resetLeapSecond() {
@@ -159,7 +152,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the GNSS receiver internal clock in nanoseconds.
-     * @hide
      */
     @TestApi
     public void setTimeNanos(long timeNanos) {
@@ -191,7 +183,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the clock's Time Uncertainty (1-Sigma) in nanoseconds.
-     * @hide
      */
     @TestApi
     public void setTimeUncertaintyNanos(@FloatRange(from = 0.0f) double timeUncertaintyNanos) {
@@ -201,7 +192,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets the clock's Time Uncertainty (1-Sigma) in nanoseconds.
-     * @hide
      */
     @TestApi
     public void resetTimeUncertaintyNanos() {
@@ -238,7 +228,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the full bias in nanoseconds.
-     * @hide
      */
     @TestApi
     public void setFullBiasNanos(long value) {
@@ -248,7 +237,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets the full bias in nanoseconds.
-     * @hide
      */
     @TestApi
     public void resetFullBiasNanos() {
@@ -280,7 +268,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the sub-nanosecond bias.
-     * @hide
      */
     @TestApi
     public void setBiasNanos(double biasNanos) {
@@ -290,7 +277,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets the clock's Bias in nanoseconds.
-     * @hide
      */
     @TestApi
     public void resetBiasNanos() {
@@ -320,7 +306,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the clock's Bias Uncertainty (1-Sigma) in nanoseconds.
-     * @hide
      */
     @TestApi
     public void setBiasUncertaintyNanos(@FloatRange(from = 0.0f) double biasUncertaintyNanos) {
@@ -330,7 +315,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets the clock's Bias Uncertainty (1-Sigma) in nanoseconds.
-     * @hide
      */
     @TestApi
     public void resetBiasUncertaintyNanos() {
@@ -363,7 +347,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the clock's Drift in nanoseconds per second.
-     * @hide
      */
     @TestApi
     public void setDriftNanosPerSecond(double driftNanosPerSecond) {
@@ -373,7 +356,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets the clock's Drift in nanoseconds per second.
-     * @hide
      */
     @TestApi
     public void resetDriftNanosPerSecond() {
@@ -401,7 +383,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the clock's Drift Uncertainty (1-Sigma) in nanoseconds per second.
-     * @hide
      */
     @TestApi
     public void setDriftUncertaintyNanosPerSecond(
@@ -412,7 +393,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets the clock's Drift Uncertainty (1-Sigma) in nanoseconds per second.
-     * @hide
      */
     @TestApi
     public void resetDriftUncertaintyNanosPerSecond() {
@@ -439,7 +419,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the elapsed real-time of this clock since system boot, in nanoseconds.
-     * @hide
      */
     @TestApi
     public void setElapsedRealtimeNanos(long elapsedRealtimeNanos) {
@@ -449,7 +428,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets the elapsed real-time of this clock since system boot, in nanoseconds.
-     * @hide
      */
     @TestApi
     public void resetElapsedRealtimeNanos() {
@@ -482,7 +460,6 @@ public final class GnssClock implements Parcelable {
      * Sets the estimate of the relative precision of the alignment of the
      * {@link #getElapsedRealtimeNanos()} timestamp, with the reported measurements in
      * nanoseconds (68% confidence).
-     * @hide
      */
     @TestApi
     public void setElapsedRealtimeUncertaintyNanos(
@@ -495,7 +472,6 @@ public final class GnssClock implements Parcelable {
      * Resets the estimate of the relative precision of the alignment of the
      * {@link #getElapsedRealtimeNanos()} timestamp, with the reported measurements in
      * nanoseconds (68% confidence).
-     * @hide
      */
     @TestApi
     public void resetElapsedRealtimeUncertaintyNanos() {
@@ -526,7 +502,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the reference constellation type for inter-signal bias.
-     * @hide
      */
     @TestApi
     public void setReferenceConstellationTypeForIsb(@GnssStatus.ConstellationType int value) {
@@ -536,7 +511,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets the reference constellation type for inter-signal bias.
-     * @hide
      */
     @TestApi
     public void resetReferenceConstellationTypeForIsb() {
@@ -565,7 +539,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the reference carrier frequency in Hz for inter-signal bias.
-     * @hide
      */
     @TestApi
     public void setReferenceCarrierFrequencyHzForIsb(@FloatRange(from = 0.0) double value) {
@@ -575,7 +548,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets the reference carrier frequency in Hz for inter-signal bias.
-     * @hide
      */
     @TestApi
     public void resetReferenceCarrierFrequencyHzForIsb() {
@@ -606,7 +578,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets the reference code type for inter-signal bias.
-     * @hide
      */
     @TestApi
     public void setReferenceCodeTypeForIsb(@NonNull String codeType) {
@@ -616,7 +587,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Resets the reference code type for inter-signal bias.
-     * @hide
      */
     @TestApi
     public void resetReferenceCodeTypeForIsb() {
@@ -645,7 +615,6 @@ public final class GnssClock implements Parcelable {
 
     /**
      * Sets count of last hardware clock discontinuity.
-     * @hide
      */
     @TestApi
     public void setHardwareClockDiscontinuityCount(int value) {

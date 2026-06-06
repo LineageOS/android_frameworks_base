@@ -18,6 +18,7 @@ package android.os;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -92,6 +93,7 @@ import java.util.concurrent.Executor;
  *
  * @see Binder
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public interface IBinder {
     /**
      * The first transaction code available for user commands.
@@ -114,8 +116,8 @@ public interface IBinder {
 
     /**
      * IBinder protocol transaction code: execute a shell command.
-     * @hide
      */
+    @Hide
     int SHELL_COMMAND_TRANSACTION = ('_'<<24)|('C'<<16)|('M'<<8)|'D';
 
     /**
@@ -155,7 +157,7 @@ public interface IBinder {
      */
     int LIKE_TRANSACTION   = ('_'<<24)|('L'<<16)|('I'<<8)|'K';
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     int SYSPROPS_TRANSACTION = ('_'<<24)|('S'<<16)|('P'<<8)|'R';
 
@@ -180,21 +182,19 @@ public interface IBinder {
      *
      * Be very careful when using this flag in Java, since Java objects read from a Java
      * Parcel may be non-trivial to clear.
-     * @hide
      */
+    @Hide
     int FLAG_CLEAR_BUF          = 0x00000020;
 
-    /**
-     * @hide
-     */
+    @Hide
     int FLAG_COLLECT_NOTED_APP_OPS = 0x00000002;
 
     /**
      * Limit that should be placed on IPC sizes to keep them safely under the
      * transaction buffer limit. This is a recommendation, and is not the real
      * limit. Transactions should be preferred to be even smaller than this.
-     * @hide
      */
+    @Hide
     public static final int MAX_IPC_SIZE = 64 * 1024;
 
     /**
@@ -266,8 +266,8 @@ public interface IBinder {
      * @param args Command-line arguments.
      * @param shellCallback Optional callback to the caller's shell to perform operations in it.
      * @param resultReceiver Called when the command has finished executing, with the result code.
-     * @hide
      */
+    @Hide
     public void shellCommand(@Nullable FileDescriptor in, @Nullable FileDescriptor out,
             @Nullable FileDescriptor err,
             @NonNull String[] args, @Nullable ShellCallback shellCallback,
@@ -279,8 +279,8 @@ public interface IBinder {
      *
      * @return null if don't have binder extension
      * @throws RemoteException
-     * @hide
      */
+    @Hide
     public default @Nullable IBinder getExtension() throws RemoteException {
         throw new IllegalStateException("Method is not implemented");
     }
@@ -322,15 +322,15 @@ public interface IBinder {
          * The function called when the process hosting an IBinder
          * has gone away.
          *
-         * This callback will be called from any binder thread like any other binder
+         * <p>This callback will be called from any binder thread like any other binder
          * transaction. If the process receiving this notification is multithreaded
          * then synchronization may be required because other threads may be executing
          * at the same time.
          *
-         * No locks are held in libbinder when {@link binderDied} is called.
+         * <p>No locks are held in libbinder when {@link #binderDied} is called.
          *
-         * There is no need to call {@link unlinkToDeath} in the binderDied callback.
-         * The binder is already dead so {@link unlinkToDeath} is a no-op.
+         * <p>There is no need to call {@link #unlinkToDeath} in the binderDied callback.
+         * The binder is already dead so {@link #unlinkToDeath} is a no-op.
          * It will be unlinked when the last local reference of that binder proxy is
          * dropped.
          *
@@ -388,9 +388,8 @@ public interface IBinder {
      */
     @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
     interface FrozenStateChangeCallback {
-        /**
-         * @hide
-         */
+
+        @Hide
         @IntDef(prefix = {"STATE_"}, value = {
                 STATE_FROZEN,
                 STATE_UNFROZEN,
@@ -451,7 +450,7 @@ public interface IBinder {
      * @param executor The executor on which to run the callback.
      * @param callback The callback used to deliver state change notifications.
      *
-     * @throws {@link UnsupportedOperationException} if the kernel binder driver does not support
+     * @throws UnsupportedOperationException if the kernel binder driver does not support
      * this feature.
      */
     @FlaggedApi(Flags.FLAG_BINDER_FROZEN_STATE_CHANGE_CALLBACK)
@@ -465,9 +464,8 @@ public interface IBinder {
     /**
      * Same as {@link #addFrozenStateChangeCallback(Executor, FrozenStateChangeCallback)} except
      * that callbacks are invoked on a binder thread.
-     *
-     * @hide
      */
+    @Hide
     default void addFrozenStateChangeCallback(@NonNull FrozenStateChangeCallback callback)
             throws RemoteException {
         addFrozenStateChangeCallback(Runnable::run, callback);

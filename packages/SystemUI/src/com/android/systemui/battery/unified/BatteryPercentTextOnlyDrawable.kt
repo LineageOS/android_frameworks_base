@@ -25,6 +25,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.view.View
 import com.android.systemui.battery.unified.BatteryLayersDrawable.Companion.Metrics
+import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 
 /**
  * (Names are hard) this drawable calculates the percent text for inside of the
@@ -42,8 +43,8 @@ class BatteryPercentTextOnlyDrawable(font: Typeface) : Drawable() {
     private var hScale = 1f
     private var vScale = 1f
 
-    // range 0-100
-    var batteryLevel: Int = 100
+    // range 0-BATTERY_FULL
+    var batteryLevel: Int = BATTERY_FULL
         set(value) {
             field = value
             percentText = "$value"
@@ -90,7 +91,7 @@ class BatteryPercentTextOnlyDrawable(font: Typeface) : Drawable() {
             percentText,
             (startOffset * hScale) + offsetX,
             (ViewportInsetTop * vScale) + offsetY,
-            textPaint
+            textPaint,
         )
     }
 

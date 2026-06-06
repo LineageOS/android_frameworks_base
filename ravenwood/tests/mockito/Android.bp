@@ -10,32 +10,41 @@ package {
 android_ravenwood_test {
     name: "RavenwoodMockitoTest",
 
+    // Use the same "srcs" as the device test.
+    import: {
+        name: "RavenwoodMockitoTest_device",
+    },
+
+    // Also add extra tests that run only on Ravenwood. (Optional)
     srcs: [
-        "test/**/*.java",
+        "src/**/*RavenwoodOnly*.java",
     ],
-    exclude_srcs: [
-        "test/**/*DeviceOnly*.java",
+
+    // Read android properties from ravenwood.sysprop. (optional)
+    // For now (as of 2026-06), ExtrededMockito support on Ravenwood is
+    // experimental, and need to be explicitly enabled with this.
+    java_resource_dirs: ["ravenwood-javares"],
+
+    // This file is no longer used, but we keep this file so that incremental build will stomp the old file.
+    data: [
+        "ravenwood.sysprop",
     ],
-    static_libs: [
-        "junit",
-        "truth",
-    ],
-    libs: [
-        "android.test.mock.stubs.system",
-        "android.test.base.stubs.system",
-        "android.test.runner.stubs.system",
-    ],
-    auto_gen_config: true,
+
+    // If you do _not_ use "import" and use "srcs" instead, and if you use
+    // Mockito, you need it.
+    //ravenizer: {
+    //    strip_mockito: true,
+    //},
 }
 
 android_test {
     name: "RavenwoodMockitoTest_device",
 
     srcs: [
-        "test/**/*.java",
+        "src/**/*.java",
     ],
     exclude_srcs: [
-        "test/**/*RavenwoodOnly*.java",
+        "src/**/*RavenwoodOnly*.java",
     ],
     static_libs: [
         "junit",
@@ -63,4 +72,5 @@ android_test {
     optimize: {
         enabled: false,
     },
+    sdk_version: "34", // Arbitrarily old version to install on older devices.
 }

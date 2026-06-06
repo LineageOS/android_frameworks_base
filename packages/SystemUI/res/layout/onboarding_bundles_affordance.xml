@@ -18,6 +18,7 @@
 <com.android.systemui.statusbar.notification.stack.OnboardingAffordanceView
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content">
 
@@ -40,7 +41,7 @@
         android:forceHasOverlappingRendering="false"
         android:padding="16dp"
         android:background="@drawable/rounded_bg_full"
-        android:backgroundTint="@androidprv:color/materialColorTertiaryFixed">
+        android:backgroundTint="@color/materialColorTertiaryFixed">
 
       <LinearLayout
           android:id="@+id/row1"
@@ -57,7 +58,7 @@
                 android:layout_gravity="center"
                 android:paddingRight="16dp"
                 android:src="@drawable/ic_lightbulb"
-                android:tint="@androidprv:color/materialColorOnTertiaryFixed" />
+                android:tint="@color/materialColorOnTertiaryFixed" />
 
             <TextView
                 android:id="@+id/message"
@@ -67,18 +68,32 @@
                 android:focusable="true"
                 android:forceHasOverlappingRendering="false"
                 android:text="@string/notification_onboarding_bundles_message"
-                android:textColor="@androidprv:color/materialColorOnTertiaryFixed" />
+                android:textColor="@color/materialColorOnTertiaryFixed" />
       </LinearLayout>
 
-      <LinearLayout
+      <androidx.constraintlayout.widget.ConstraintLayout
           android:id="@+id/row2"
           android:layout_width="match_parent"
           android:layout_height="wrap_content"
-          android:layout_gravity="center"
+          android:layout_gravity="center|end"
           android:clipChildren="false"
           android:forceHasOverlappingRendering="false"
           android:gravity="end"
-          android:orientation="horizontal">
+          android:theme="@style/Theme.SystemUI.Dialog">
+          <androidx.constraintlayout.helper.widget.Flow
+              android:id="@+id/flow"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="8dp"
+              android:layout_marginStart="8dp"
+              android:layout_marginEnd="8dp"
+              app:constraint_referenced_ids="btn_turn_on,btn_dismiss"
+              app:flow_horizontalGap="8dp"
+              app:flow_horizontalStyle="spread"
+              app:flow_horizontalAlign="end"
+              app:flow_wrapMode="aligned"
+              app:layout_constraintEnd_toEndOf="parent"
+              app:layout_constraintTop_toBottomOf="@+id/row1" />
             <TextView
                 android:id="@+id/btn_turn_on"
                 android:fontFamily="variable-title-small"
@@ -88,11 +103,11 @@
                 android:minHeight="48dp"
                 android:focusable="true"
                 android:forceHasOverlappingRendering="false"
-                android:paddingHorizontal="16dp"
+                android:paddingHorizontal="8dp"
                 android:gravity="center"
                 android:text="@string/learn_more"
-                style="@androidprv:style/NotificationAction"
-                android:textColor="@androidprv:color/materialColorOnTertiaryFixedVariant" />
+                style="@style/Widget.Dialog.Button.BorderButton"
+                android:textColor="@color/materialColorOnTertiaryFixedVariant" />
             <TextView
                 android:id="@+id/btn_dismiss"
                 android:fontFamily="variable-title-small"
@@ -102,12 +117,12 @@
                 android:minHeight="48dp"
                 android:focusable="true"
                 android:forceHasOverlappingRendering="false"
-                android:paddingHorizontal="16dp"
+                android:paddingHorizontal="8dp"
                 android:gravity="center"
                 android:text="@string/got_it"
-                style="@androidprv:style/NotificationAction"
-                android:textColor="@androidprv:color/materialColorOnTertiaryFixedVariant" />
-      </LinearLayout>
+                style="@style/Widget.Dialog.Button.BorderButton"
+                android:textColor="@color/materialColorOnTertiaryFixedVariant" />
+      </androidx.constraintlayout.widget.ConstraintLayout>
 
     </LinearLayout>
 
@@ -115,7 +130,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:tint="@androidprv:color/materialColorTertiaryFixed"
+        android:tint="@color/materialColorTertiaryFixed"
         android:src="@drawable/ic_notif_beak" />
   </LinearLayout>
 

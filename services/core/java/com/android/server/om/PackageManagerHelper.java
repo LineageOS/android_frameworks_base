@@ -16,6 +16,7 @@
 
 package com.android.server.om;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.om.OverlayableInfo;
@@ -32,9 +33,8 @@ import java.util.Map;
 /**
  * Delegate for {@link PackageManager} and {@link PackageManagerInternal} functionality,
  * separated for easy testing.
- *
- * @hide
  */
+@Hide
 interface PackageManagerHelper {
 
     /**

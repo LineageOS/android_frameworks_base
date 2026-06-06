@@ -45,6 +45,7 @@ import static com.android.internal.widget.PasswordValidationError.TOO_SHORT;
 import static com.android.internal.widget.PasswordValidationError.TOO_SHORT_WHEN_ALL_NUMERIC;
 import static com.android.internal.widget.PasswordValidationError.WEAK_CREDENTIAL_TYPE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -67,9 +68,8 @@ import java.util.Objects;
 /**
  * A class that represents the metrics of a credential that are used to decide whether or not a
  * credential meets the requirements.
- *
- * {@hide}
  */
+@Hide
 public final class PasswordMetrics implements Parcelable {
     private static final String TAG = "PasswordMetrics";
 

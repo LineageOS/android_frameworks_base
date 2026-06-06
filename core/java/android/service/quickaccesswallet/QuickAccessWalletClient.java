@@ -18,6 +18,7 @@ package android.service.quickaccesswallet;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -32,8 +33,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Facilitates accessing cards from the {@link QuickAccessWalletService}.
- *
- * @hide
  */
 @TestApi
 public interface QuickAccessWalletClient extends Closeable {
@@ -52,8 +51,8 @@ public interface QuickAccessWalletClient extends Closeable {
      * service is unavailable, {@link #isWalletServiceAvailable()} will return false.
      * @param context Context.
      * @param bgExecutor A background {@link Executor} for service registration.
-     * @hide
      */
+    @Hide
     @NonNull
     static QuickAccessWalletClient create(@NonNull Context context, @Nullable Executor bgExecutor) {
         return new QuickAccessWalletClientImpl(context, bgExecutor);
@@ -218,17 +217,15 @@ public interface QuickAccessWalletClient extends Closeable {
      * Returns the logo associated with the {@link QuickAccessWalletService}. This is specified by
      * {@code android:logo} manifest entry. If the logo is not specified, the app icon will be
      * returned instead ({@code android:icon}).
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     Drawable getLogo();
 
     /**
      * Returns the tile icon associated with the {@link QuickAccessWalletService}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     Drawable getTileIcon();
 
@@ -236,16 +233,15 @@ public interface QuickAccessWalletClient extends Closeable {
      * Returns the user that should receive the wallet intents
      *
      * @return UserHandle
-     * @hide
      */
+    @Hide
     @Nullable
     UserHandle getUser();
 
     /**
      * Returns the service label specified by {@code android:label} in the service manifest entry.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     CharSequence getServiceLabel();
 
@@ -253,9 +249,8 @@ public interface QuickAccessWalletClient extends Closeable {
      * Returns the text specified by the {@link android:shortcutShortLabel} in the service manifest
      * entry. If the shortcutShortLabel isn't specified, the service label ({@code android:label})
      * will be returned instead.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     CharSequence getShortcutShortLabel();
 
@@ -263,9 +258,8 @@ public interface QuickAccessWalletClient extends Closeable {
      * Returns the text specified by the {@link android:shortcutLongLabel} in the service manifest
      * entry. If the shortcutShortLabel isn't specified, the service label ({@code android:label})
      * will be returned instead.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     CharSequence getShortcutLongLabel();
 }

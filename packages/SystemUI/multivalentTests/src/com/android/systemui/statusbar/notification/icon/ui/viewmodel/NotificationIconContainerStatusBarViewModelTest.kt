@@ -16,15 +16,18 @@
 
 package com.android.systemui.statusbar.notification.icon.ui.viewmodel
 
+import android.app.Notification
+import android.content.applicationContext
 import android.graphics.Rect
 import android.graphics.drawable.Icon
-import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.activity.data.repository.activityManagerRepository
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.flags.andSceneContainer
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.DozeStateModel
@@ -37,21 +40,22 @@ import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.power.data.repository.fakePowerRepository
 import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.power.shared.model.WakefulnessState
+import com.android.systemui.scene.data.repository.sceneContainerRepository
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.shadeTestUtil
-import com.android.systemui.statusbar.headsup.shared.StatusBarNoHunBehavior
+import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationsStore
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
-import com.android.systemui.statusbar.notification.data.repository.headsUpNotificationIconViewStateRepository
+import com.android.systemui.statusbar.notification.data.repository.addNotif
+import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
 import com.android.systemui.statusbar.phone.SysuiDarkIconDispatcher
 import com.android.systemui.statusbar.phone.data.repository.fakeDarkIconRepository
 import com.android.systemui.statusbar.phone.dozeParameters
 import com.android.systemui.testKosmos
-import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.whenever
-import com.android.systemui.util.ui.isAnimating
-import com.android.systemui.util.ui.value
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -60,6 +64,7 @@ import org.junit.runner.RunWith
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(ParameterizedAndroidJunit4::class)
 class NotificationIconContainerStatusBarViewModelTest(flags: FlagsParameterization) :
@@ -84,7 +89,6 @@ class NotificationIconContainerStatusBarViewModelTest(flags: FlagsParameterizati
     private val powerRepository = kosmos.fakePowerRepository
     private val keyguardTransitionRepository = kosmos.fakeKeyguardTransitionRepository
     private val darkIconRepository = kosmos.fakeDarkIconRepository
-    private val headsUpViewStateRepository = kosmos.headsUpNotificationIconViewStateRepository
     private val activeNotificationsRepository = kosmos.activeNotificationListRepository
 
     private val shadeTestUtil by lazy { kosmos.shadeTestUtil }
@@ -96,6 +100,7 @@ class NotificationIconContainerStatusBarViewModelTest(flags: FlagsParameterizati
     @Before
     fun setup() {
         underTest = kosmos.notificationIconContainerStatusBarViewModel
+        kosmos.statusBarNotificationChipsInteractor.start()
         keyguardRepository.setKeyguardShowing(false)
         powerRepository.updateWakefulness(
             rawState = WakefulnessState.AWAKE,
@@ -260,141 +265,66 @@ class NotificationIconContainerStatusBarViewModelTest(flags: FlagsParameterizati
                 .isEqualTo(DarkIconDispatcher.DEFAULT_ICON_TINT)
         }
 
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
-    @DisableFlags(StatusBarNoHunBehavior.FLAG_NAME)
-    fun isolatedIcon_animateOnAppear_shadeCollapsed() =
+    fun icons_withHeadline_tracksAppVisibilityChanges() =
         testScope.runTest {
-            val icon: Icon = mock()
-            shadeTestUtil.setShadeExpansion(0f)
-            activeNotificationsRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
-                    .apply {
-                        addIndividualNotif(
-                            activeNotificationModel(
-                                key = "notif1",
-                                groupKey = "group",
-                                statusBarIcon = icon,
-                            )
-                        )
-                    }
-                    .build()
-            val isolatedIcon by collectLastValue(underTest.isolatedIcon)
+            // Headline doesn't show on lockscreen
+            if (SceneContainerFlag.isEnabled) {
+                kosmos.sceneContainerRepository.instantlyTransitionTo(Scenes.Gone)
+            } else {
+                kosmos.fakeKeyguardTransitionRepository.transitionTo(
+                    KeyguardState.LOCKSCREEN,
+                    KeyguardState.GONE,
+                )
+            }
+
+            val notifKey = "notif1"
+            val notifUid = 12345
+            addPromotedNotification(notifKey, notifUid)
+
+            val latest by collectLastValue(underTest.icons)
             runCurrent()
 
-            headsUpViewStateRepository.isolatedNotification.value = "notif1"
+            // The app isn't visible, so headline will have the chip. It will be filtered out of the
+            // notification container.
+            assertThat(latest!!.visibleIcons.map { it.notifKey }).doesNotContain(notifKey)
+
+            // Now make the app visible
+            val fakeActivityManagerRepository = kosmos.activityManagerRepository
+            fakeActivityManagerRepository.setIsAppVisible(notifUid, true)
             runCurrent()
 
-            assertThat(isolatedIcon?.value?.notifKey).isEqualTo("notif1")
-            assertThat(isolatedIcon?.isAnimating).isTrue()
+            // The chip is removed from headline and will appear in the notification container.
+            assertThat(latest!!.visibleIcons.map { it.notifKey }).contains(notifKey)
         }
 
-    @Test
-    @DisableFlags(StatusBarNoHunBehavior.FLAG_NAME)
-    fun isolatedIcon_dontAnimateOnAppear_shadeExpanded() =
-        testScope.runTest {
-            val icon: Icon = mock()
-            shadeTestUtil.setShadeExpansion(.5f)
-            activeNotificationsRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
-                    .apply {
-                        addIndividualNotif(
-                            activeNotificationModel(
-                                key = "notif1",
-                                groupKey = "group",
-                                statusBarIcon = icon,
-                            )
-                        )
-                    }
-                    .build()
-            val isolatedIcon by collectLastValue(underTest.isolatedIcon)
-            runCurrent()
-
-            headsUpViewStateRepository.isolatedNotification.value = "notif1"
-            runCurrent()
-
-            assertThat(isolatedIcon?.value?.notifKey).isEqualTo("notif1")
-            assertThat(isolatedIcon?.isAnimating).isFalse()
+    private fun addPromotedNotification(notifKey: String, notifUid: Int) {
+        val promotedContentBuilder = PromotedNotificationContentBuilder(notifKey)
+        promotedContentBuilder.applyToShared {
+            this.compactContent =
+                Notification.ResolvedBasicCompactContent(
+                    Notification.ResolvedCompactIcon(
+                        Notification.ResolvedCompactIcon.SOURCE_SMALL_ICON,
+                        null,
+                    ),
+                    null,
+                    0,
+                )
         }
-
-    @Test
-    @DisableFlags(StatusBarNoHunBehavior.FLAG_NAME)
-    fun isolatedIcon_updateWhenIconDataChanges() =
-        testScope.runTest {
-            val icon: Icon = mock()
-            val isolatedIcon by collectLastValue(underTest.isolatedIcon)
-            runCurrent()
-
-            headsUpViewStateRepository.isolatedNotification.value = "notif1"
-            runCurrent()
-
-            activeNotificationsRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
-                    .apply {
-                        addIndividualNotif(
-                            activeNotificationModel(
-                                key = "notif1",
-                                groupKey = "group",
-                                statusBarIcon = icon,
-                            )
-                        )
-                    }
-                    .build()
-            runCurrent()
-
-            assertThat(isolatedIcon?.value?.notifKey).isEqualTo("notif1")
-        }
-
-    @Test
-    @DisableFlags(StatusBarNoHunBehavior.FLAG_NAME)
-    fun isolatedIcon_lastMessageIsFromReply_notNull() =
-        testScope.runTest {
-            val icon: Icon = mock()
-            headsUpViewStateRepository.isolatedNotification.value = "notif1"
-            activeNotificationsRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
-                    .apply {
-                        addIndividualNotif(
-                            activeNotificationModel(
-                                key = "notif1",
-                                groupKey = "group",
-                                statusBarIcon = icon,
-                                isLastMessageFromReply = true,
-                            )
-                        )
-                    }
-                    .build()
-
-            val isolatedIcon by collectLastValue(underTest.isolatedIcon)
-            runCurrent()
-
-            assertThat(isolatedIcon?.value?.notifKey).isEqualTo("notif1")
-        }
-
-    @Test
-    @EnableFlags(StatusBarNoHunBehavior.FLAG_NAME)
-    fun isolatedIcon_noHunBehaviorFlagEnabled_doesNothing() =
-        testScope.runTest {
-            val icon: Icon = mock()
-            val isolatedIcon by collectLastValue(underTest.isolatedIcon)
-            runCurrent()
-
-            headsUpViewStateRepository.isolatedNotification.value = "notif1"
-            runCurrent()
-
-            activeNotificationsRepository.activeNotifications.value =
-                ActiveNotificationsStore.Builder()
-                    .apply {
-                        addIndividualNotif(
-                            activeNotificationModel(
-                                key = "notif1",
-                                groupKey = "group",
-                                statusBarIcon = icon,
-                            )
-                        )
-                    }
-                    .build()
-            runCurrent()
-
-            assertThat(isolatedIcon?.value).isNull()
-        }
+        activeNotificationsRepository.addNotif(
+            activeNotificationModel(
+                key = notifKey,
+                uid = notifUid,
+                groupKey = "group.$notifKey",
+                packageName = "fake.package.$notifKey",
+                statusBarIcon =
+                    Icon.createWithResource(
+                        kosmos.applicationContext,
+                        com.android.systemui.res.R.drawable.ic_android,
+                    ),
+                promotedContent = promotedContentBuilder.build(),
+            )
+        )
+    }
 }

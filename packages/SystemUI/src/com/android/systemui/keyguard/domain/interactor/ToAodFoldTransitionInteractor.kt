@@ -47,6 +47,10 @@ constructor(private val keyguardClockInteractor: KeyguardClockInteractor) {
                         }
                         .start()
                 }
+                    ?: run {
+                        // Since no animation is going to run, ensure the cancelAction is called
+                        cancelAction.run()
+                    }
             }
 
             override fun cancelFoldToAodAnimation() {

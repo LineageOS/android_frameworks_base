@@ -12,13 +12,6 @@ flag {
 }
 
 flag {
-     namespace: "media_projection"
-     name: "stop_media_projection_on_call_end"
-     description: "Stops MediaProjection sessions when a call ends"
-     bug: "368336349"
-}
-
-flag {
     name: "media_projection_connected_display_no_virtual_device"
     namespace: "media_projection"
     description: "Filter out display associated with a virtual device for media projection use case"
@@ -49,20 +42,11 @@ flag {
 }
 
 flag {
-  name: "media_projection_connected_display_screen_sharing"
-  namespace: "media_projection"
-  description: "Enable sharing and casting connected display"
-  bug: "406217983"
-}
-
-flag {
     namespace: "media_projection"
-    name: "recording_overlay"
-    description: "Allows overlay recordings via MediaProjection"
-    bug: "395054309"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
+    name: "recording_overlay_stop_at_layer"
+    description: "Allows specifying a layer to stop the recording overlay at via MediaProjection"
+    bug: "501462919"
+    is_exported: true
 }
 
 flag {

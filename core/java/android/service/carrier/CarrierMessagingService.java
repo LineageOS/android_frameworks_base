@@ -16,7 +16,7 @@
 
 package android.service.carrier;
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -26,8 +26,6 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.IBinder;
 import android.os.RemoteException;
-
-import com.android.internal.telephony.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -80,7 +78,7 @@ public abstract class CarrierMessagingService extends Service {
      */
     public static final int RECEIVE_OPTIONS_SKIP_NOTIFY_WHEN_CREDENTIAL_PROTECTED_STORAGE_UNAVAILABLE = 0x2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "RECEIVE_OPTIONS_" }, value = {
             RECEIVE_OPTIONS_DEFAULT,
             RECEIVE_OPTIONS_DROP,
@@ -119,153 +117,134 @@ public abstract class CarrierMessagingService extends Service {
     /**
      * Generic failure cause.
      *
-     * @see android.telephony.SmsManager.RESULT_ERROR_GENERIC_FAILURE
+     * @see android.telephony.SmsManager#RESULT_ERROR_GENERIC_FAILURE
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_ERROR_GENERIC_FAILURE = 200;
 
     /**
      * Failed because no pdu provided.
      *
-     * @see android.telephony.SmsManager.RESULT_ERROR_NULL_PDU
+     * @see android.telephony.SmsManager#RESULT_ERROR_NULL_PDU
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_ERROR_NULL_PDU = 201;
 
     /**
      * Failed because service is currently unavailable.
      *
-     * @see android.telephony.SmsManager.RESULT_ERROR_NO_SERVICE
+     * @see android.telephony.SmsManager#RESULT_ERROR_NO_SERVICE
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_ERROR_NO_SERVICE = 202;
 
     /**
      * Failed because we reached the sending queue limit.
      *
-     * @see android.telephony.SmsManager.RESULT_ERROR_LIMIT_EXCEEDED
+     * @see android.telephony.SmsManager#RESULT_ERROR_LIMIT_EXCEEDED
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_ERROR_LIMIT_EXCEEDED = 203;
 
     /**
      * Failed because FDN is enabled.
      *
-     * @see android.telephony.SmsManager.RESULT_ERROR_FDN_CHECK_FAILURE
+     * @see android.telephony.SmsManager#RESULT_ERROR_FDN_CHECK_FAILURE
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_ERROR_FDN_CHECK_FAILURE = 204;
 
     /**
      * Failed because user denied the sending of this short code.
      *
-     * @see android.telephony.SmsManager.RESULT_ERROR_SHORT_CODE_NOT_ALLOWED
+     * @see android.telephony.SmsManager#RESULT_ERROR_SHORT_CODE_NOT_ALLOWED
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_ERROR_SHORT_CODE_NOT_ALLOWED = 205;
 
     /**
      * Failed because the user has denied this app ever send premium short codes.
      *
-     * @see android.telephony.SmsManager.RESULT_ERROR_SHORT_CODE_NEVER_ALLOWED
+     * @see android.telephony.SmsManager#RESULT_ERROR_SHORT_CODE_NEVER_ALLOWED
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_ERROR_SHORT_CODE_NEVER_ALLOWED = 206;
 
     /**
      * Failed because of network rejection.
      *
-     * @see android.telephony.SmsManager.RESULT_NETWORK_REJECT
+     * @see android.telephony.SmsManager#RESULT_NETWORK_REJECT
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_NETWORK_REJECT = 207;
 
     /**
      * Failed because of invalid arguments.
      *
-     * @see android.telephony.SmsManager.RESULT_INVALID_ARGUMENTS
+     * @see android.telephony.SmsManager#RESULT_INVALID_ARGUMENTS
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_INVALID_ARGUMENTS = 208;
 
     /**
      * Failed because of an invalid state.
      *
-     * @see android.telephony.SmsManager.RESULT_INVALID_STATE
+     * @see android.telephony.SmsManager#RESULT_INVALID_STATE
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_INVALID_STATE = 209;
 
     /**
      * Failed because the sms format is not valid.
      *
-     * @see android.telephony.SmsManager.RESULT_INVALID_SMS_FORMAT
+     * @see android.telephony.SmsManager#RESULT_INVALID_SMS_FORMAT
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_INVALID_SMS_FORMAT = 210;
 
     /**
      * Failed because of a network error.
      *
-     * @see android.telephony.SmsManager.RESULT_NETWORK_ERROR
+     * @see android.telephony.SmsManager#RESULT_NETWORK_ERROR
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_NETWORK_ERROR = 211;
 
     /**
      * Failed because of an encoding error.
      *
-     * @see android.telephony.SmsManager.RESULT_ENCODING_ERROR
+     * @see android.telephony.SmsManager#RESULT_ENCODING_ERROR
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_ENCODING_ERROR = 212;
 
     /**
      * Failed because of an invalid smsc address
      *
-     * @see android.telephony.SmsManager.RESULT_INVALID_SMSC_ADDRESS
+     * @see android.telephony.SmsManager#RESULT_INVALID_SMSC_ADDRESS
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_INVALID_SMSC_ADDRESS = 213;
 
     /**
      * Failed because the operation is not allowed.
      *
-     * @see android.telephony.SmsManager.RESULT_OPERATION_NOT_ALLOWED
+     * @see android.telephony.SmsManager#RESULT_OPERATION_NOT_ALLOWED
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_OPERATION_NOT_ALLOWED = 214;
 
     /**
      * Failed because the operation was cancelled.
      *
-     * @see android.telephony.SmsManager.RESULT_CANCELLED
+     * @see android.telephony.SmsManager#RESULT_CANCELLED
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_CANCELLED = 215;
 
     /**
      * Failed because the request is not supported.
      *
-     * @see android.telephony.SmsManager.RESULT_REQUEST_NOT_SUPPORTED
+     * @see android.telephony.SmsManager#RESULT_REQUEST_NOT_SUPPORTED
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_REQUEST_NOT_SUPPORTED = 216;
 
     /**
      * Failed sending during an emergency call.
      *
-     * @see android.telephony.SmsManager.RESULT_SMS_BLOCKED_DURING_EMERGENCY
+     * @see android.telephony.SmsManager#RESULT_SMS_BLOCKED_DURING_EMERGENCY
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_SMS_BLOCKED_DURING_EMERGENCY = 217;
 
     /**
      * Failed to send an sms retry.
      *
-     * @see android.telephony.SmsManager.RESULT_SMS_SEND_RETRY_FAILED
+     * @see android.telephony.SmsManager#RESULT_SMS_SEND_RETRY_FAILED
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_RESULT_SMS_SEND_RETRY_FAILED = 218;
 
     /**
@@ -279,100 +258,88 @@ public abstract class CarrierMessagingService extends Service {
     /**
      * Unspecific MMS error occurred during send.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_UNSPECIFIED
+     * @see android.telephony.SmsManager#MMS_ERROR_UNSPECIFIED
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_UNSPECIFIED = 400;
 
     /**
      * ApnException occurred during MMS network setup.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_INVALID_APN
+     * @see android.telephony.SmsManager#MMS_ERROR_INVALID_APN
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_INVALID_APN = 401;
 
     /**
      * An error occurred during the MMS connection setup.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_UNABLE_CONNECT_MMS
+     * @see android.telephony.SmsManager#MMS_ERROR_UNABLE_CONNECT_MMS
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_UNABLE_CONNECT_MMS = 402;
 
     /**
      * An error occurred during the HTTP client setup.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_HTTP_FAILURE
+     * @see android.telephony.SmsManager#MMS_ERROR_HTTP_FAILURE
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_HTTP_FAILURE = 403;
 
     /**
      * An I/O error occurred reading the PDU.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_IO_ERROR
+     * @see android.telephony.SmsManager#MMS_ERROR_IO_ERROR
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_IO_ERROR = 404;
 
     /**
      * An error occurred while retrying sending the MMS.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_RETRY
+     * @see android.telephony.SmsManager#MMS_ERROR_RETRY
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_RETRY = 405;
 
     /**
      * The carrier-dependent configuration values could not be loaded.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_CONFIGURATION_ERROR
+     * @see android.telephony.SmsManager#MMS_ERROR_CONFIGURATION_ERROR
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_CONFIGURATION_ERROR = 406;
 
     /**
      * There is neither Wi-Fi nor mobile data network.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_NO_DATA_NETWORK
+     * @see android.telephony.SmsManager#MMS_ERROR_NO_DATA_NETWORK
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_NO_DATA_NETWORK = 407;
 
     /**
      * The subscription id for the send is invalid.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_INVALID_SUBSCRIPTION_ID
+     * @see android.telephony.SmsManager#MMS_ERROR_INVALID_SUBSCRIPTION_ID
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_INVALID_SUBSCRIPTION_ID = 408;
 
     /**
      * The subscription id for the send is inactive.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_INACTIVE_SUBSCRIPTION
+     * @see android.telephony.SmsManager#MMS_ERROR_INACTIVE_SUBSCRIPTION
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_INACTIVE_SUBSCRIPTION = 409;
 
     /**
      * Data is disabled for the MMS APN.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_DATA_DISABLED
+     * @see android.telephony.SmsManager#MMS_ERROR_DATA_DISABLED
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_DATA_DISABLED = 410;
 
     /**
      * MMS is disabled by a carrier.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_MMS_DISABLED_BY_CARRIER
+     * @see android.telephony.SmsManager#MMS_ERROR_MMS_DISABLED_BY_CARRIER
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int SEND_STATUS_MMS_ERROR_MMS_DISABLED_BY_CARRIER = 411;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"SEND_STATUS_"},
             value = {
@@ -444,100 +411,88 @@ public abstract class CarrierMessagingService extends Service {
     /**
      * Unspecific MMS error occurred during download.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_UNSPECIFIED
+     * @see android.telephony.SmsManager#MMS_ERROR_UNSPECIFIED
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_UNSPECIFIED = 600;
 
     /**
      * ApnException occurred during MMS network setup.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_INVALID_APN
+     * @see android.telephony.SmsManager#MMS_ERROR_INVALID_APN
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_INVALID_APN = 601;
 
     /**
      * An error occurred during the MMS connection setup.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_UNABLE_CONNECT_MMS
+     * @see android.telephony.SmsManager#MMS_ERROR_UNABLE_CONNECT_MMS
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_UNABLE_CONNECT_MMS = 602;
 
     /**
      * An error occurred during the HTTP client setup.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_HTTP_FAILURE
+     * @see android.telephony.SmsManager#MMS_ERROR_HTTP_FAILURE
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_HTTP_FAILURE = 603;
 
     /**
      * An I/O error occurred reading the PDU.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_IO_ERROR
+     * @see android.telephony.SmsManager#MMS_ERROR_IO_ERROR
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_IO_ERROR = 604;
 
     /**
      * An error occurred while retrying downloading the MMS.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_RETRY
+     * @see android.telephony.SmsManager#MMS_ERROR_RETRY
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_RETRY = 605;
 
     /**
      * The carrier-dependent configuration values could not be loaded.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_CONFIGURATION_ERROR
+     * @see android.telephony.SmsManager#MMS_ERROR_CONFIGURATION_ERROR
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_CONFIGURATION_ERROR = 606;
 
     /**
      * There is neither Wi-Fi nor mobile data network.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_NO_DATA_NETWORK
+     * @see android.telephony.SmsManager#MMS_ERROR_NO_DATA_NETWORK
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_NO_DATA_NETWORK = 607;
 
     /**
      * The subscription id for the download is invalid.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_INVALID_SUBSCRIPTION_ID
+     * @see android.telephony.SmsManager#MMS_ERROR_INVALID_SUBSCRIPTION_ID
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_INVALID_SUBSCRIPTION_ID = 608;
 
     /**
      * The subscription id for the download is inactive.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_INACTIVE_SUBSCRIPTION
+     * @see android.telephony.SmsManager#MMS_ERROR_INACTIVE_SUBSCRIPTION
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_INACTIVE_SUBSCRIPTION = 609;
 
     /**
      * Data is disabled for the MMS APN.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_DATA_DISABLED
+     * @see android.telephony.SmsManager#MMS_ERROR_DATA_DISABLED
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_DATA_DISABLED = 610;
 
     /**
      * MMS is disabled by a carrier.
      *
-     * @see android.telephony.SmsManager.MMS_ERROR_MMS_DISABLED_BY_CARRIER
+     * @see android.telephony.SmsManager#MMS_ERROR_MMS_DISABLED_BY_CARRIER
      */
-    @FlaggedApi(Flags.FLAG_TEMPORARY_FAILURES_IN_CARRIER_MESSAGING_SERVICE)
     public static final int DOWNLOAD_STATUS_MMS_ERROR_MMS_DISABLED_BY_CARRIER = 611;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"DOWNLOAD_STATUS_"},
             value = {
@@ -565,7 +520,7 @@ public abstract class CarrierMessagingService extends Service {
      */
     public static final int SEND_FLAG_REQUEST_DELIVERY_STATUS = 0x1;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "SEND_FLAG_" }, value = {
             SEND_FLAG_REQUEST_DELIVERY_STATUS
     })

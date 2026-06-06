@@ -28,9 +28,21 @@ import android.content.Context
 import android.graphics.drawable.Icon
 import android.service.notification.StatusBarNotification
 import android.util.ArrayMap
+import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.traceSection
 import com.android.internal.logging.InstanceId
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.notifications.content.shared.model.NotificationBriefContentModel
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
+import com.android.systemui.notifications.data.model.ActiveBundleModel
+import com.android.systemui.notifications.data.model.ActiveNotificationEntryModel
+import com.android.systemui.notifications.data.model.ActiveNotificationGroupModel
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
+import com.android.systemui.notifications.data.model.CallType
+import com.android.systemui.notifications.data.model.NotifStyle
+import com.android.systemui.notifications.data.repository.ActiveNotificationListRepository
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
 import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.notification.collection.BundleEntry
 import com.android.systemui.statusbar.notification.collection.GroupEntry
@@ -38,16 +50,7 @@ import com.android.systemui.statusbar.notification.collection.ListEntry
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.PipelineEntry
 import com.android.systemui.statusbar.notification.collection.provider.SectionStyleProvider
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationListRepository
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationsStore
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModels
-import com.android.systemui.statusbar.notification.shared.ActiveBundleModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationEntryModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationGroupModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
-import com.android.systemui.statusbar.notification.shared.CallType
-import com.android.systemui.statusbar.notification.shared.NotifStyle
+import com.android.systemui.statusbar.notification.domain.interactor.RenderNotificationListInteractor.Companion.IS_SCREEN_SHARE_NOTIFICATION
 import javax.inject.Inject
 import kotlinx.coroutines.flow.update
 
@@ -61,7 +64,7 @@ class RenderNotificationListInteractor
 constructor(
     private val repository: ActiveNotificationListRepository,
     private val sectionStyleProvider: SectionStyleProvider,
-    @Main private val context: Context,
+    @param:Main private val context: Context,
 ) {
     /**
      * Sets the current list of rendered notification entries as displayed in the notification list.
@@ -75,6 +78,11 @@ constructor(
                 }
             }
         }
+    }
+
+    companion object {
+        @VisibleForTesting
+        const val IS_SCREEN_SHARE_NOTIFICATION = "android.isScreenShareLiveUpdate"
     }
 }
 
@@ -93,7 +101,7 @@ private class ActiveNotificationsStoreBuilder(
     private val sectionStyleProvider: SectionStyleProvider,
     private val context: Context,
 ) {
-    private val builder = ActiveNotificationsStore.Builder()
+    private val builder = ActiveNotificationsStoreImpl.Builder()
 
     fun build(): ActiveNotificationsStore = builder.build()
 
@@ -121,7 +129,7 @@ private class ActiveNotificationsStoreBuilder(
         builder.addBundle(
             existingModels.createOrReuseBundle(
                 key = entry.key,
-                icon = Icon.createWithResource(context, entry.bundleRepository.bundleIcon),
+                icon = entry.bundleRepository.bundleIcon.getIcon(context),
                 children = childModels,
             )
         )
@@ -190,13 +198,6 @@ private class ActiveNotificationsStoreBuilder(
         }
 
     private fun NotificationEntry.toModel(): ActiveNotificationModel {
-        val promotedContent =
-            if (PromotedNotificationContentModel.featureFlagEnabled()) {
-                promotedNotificationContentModels
-            } else {
-                null
-            }
-
         return existingModels.createOrReuseNotif(
             key = key,
             groupKey = sbn.groupKey,
@@ -221,11 +222,17 @@ private class ActiveNotificationsStoreBuilder(
             isGroupSummary = sbn.notification.isGroupSummary,
             bucket = bucket,
             callType = sbn.toCallType(),
-            promotedContent = promotedContent,
+            promotedContent = promotedNotificationContentModels,
+            briefContent = notificationBriefContentModel,
             requestedPromotion = sbn.notification.isRequestPromotedOngoing,
+            isScreenShareNotification = sbn.notification.isScreenShareNotification(),
             notifStyle = notifStyle(sbn.notification),
         )
     }
+}
+
+private fun Notification.isScreenShareNotification(): Boolean {
+    return extras.getBoolean(IS_SCREEN_SHARE_NOTIFICATION, false)
 }
 
 private fun ActiveNotificationsStore.createOrReuseNotif(
@@ -253,7 +260,9 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
     bucket: Int,
     callType: CallType,
     promotedContent: PromotedNotificationContentModels?,
+    briefContent: NotificationBriefContentModel?,
     requestedPromotion: Boolean,
+    isScreenShareNotification: Boolean,
     notifStyle: NotifStyle?,
 ): ActiveNotificationModel {
     return individuals[key]?.takeIf {
@@ -282,7 +291,9 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
             bucket = bucket,
             callType = callType,
             promotedContent = promotedContent,
+            briefContent = briefContent,
             requestedPromotion = requestedPromotion,
+            isScreenShareNotification = isScreenShareNotification,
             style = notifStyle,
         )
     }
@@ -301,7 +312,7 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
             aodIcon = aodIcon,
             shelfIcon = shelfIcon,
             statusBarIcon = statusBarIcon,
-            statusBarChipIconView = statusBarChipIconView,
+            statusBarChipIconViewProxy = statusBarChipIconView,
             uid = uid,
             instanceId = instanceId,
             isGroupSummary = isGroupSummary,
@@ -311,7 +322,9 @@ private fun ActiveNotificationsStore.createOrReuseNotif(
             bucket = bucket,
             callType = callType,
             promotedContent = promotedContent,
+            briefContent = briefContent,
             requestedPromotion = requestedPromotion,
+            isScreenShareNotification = isScreenShareNotification,
             style = notifStyle,
         )
 }
@@ -341,7 +354,9 @@ private fun ActiveNotificationModel.isCurrent(
     bucket: Int,
     callType: CallType,
     promotedContent: PromotedNotificationContentModels?,
+    briefContent: NotificationBriefContentModel?,
     requestedPromotion: Boolean,
+    isScreenShareNotification: Boolean,
     style: NotifStyle?,
 ): Boolean {
     return when {
@@ -359,7 +374,7 @@ private fun ActiveNotificationModel.isCurrent(
         aodIcon != this.aodIcon -> false
         shelfIcon != this.shelfIcon -> false
         statusBarIcon != this.statusBarIcon -> false
-        statusBarChipIconView != this.statusBarChipIconView -> false
+        statusBarChipIconView != this.statusBarChipIconViewProxy -> false
         uid != this.uid -> false
         instanceId != this.instanceId -> false
         isGroupSummary != this.isGroupSummary -> false
@@ -371,7 +386,9 @@ private fun ActiveNotificationModel.isCurrent(
         // QQQ: Do we need to do the same `isCurrent` thing within the content model to avoid
         // recreating the active notification model constantly?
         promotedContent != this.promotedContent -> false
+        briefContent != this.briefContent -> false
         requestedPromotion != this.requestedPromotion -> false
+        isScreenShareNotification != this.isScreenShareNotification -> false
         style != this.style -> false
         else -> true
     }

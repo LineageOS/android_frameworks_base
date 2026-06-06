@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -56,14 +57,10 @@ import java.nio.ByteBuffer;
  * @see ImageReader
  */
 public abstract class Image implements AutoCloseable {
-    /**
-     * @hide
-     */
+
+    @Hide
     protected boolean mIsImageValid = false;
 
-    /**
-     * @hide
-     */
     @UnsupportedAppUsage
     @TestApi
     protected Image() {
@@ -71,9 +68,8 @@ public abstract class Image implements AutoCloseable {
 
     /**
      * Throw IllegalStateException if the image is invalid (already closed).
-     *
-     * @hide
      */
+    @Hide
     protected void throwISEIfImageIsInvalid() {
         if (!mIsImageValid) {
             throw new IllegalStateException("Image is already closed");
@@ -226,16 +222,16 @@ public abstract class Image implements AutoCloseable {
     /**
      * Get the transformation associated with this frame.
      * @return The window transformation that needs to be applied for this frame.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract int getTransform();
 
     /**
      * Get the scaling mode associated with this frame.
      * @return The scaling mode that needs to be applied for this frame.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("HiddenAbstractMethod")
     public abstract int getScalingMode();
 
@@ -256,8 +252,8 @@ public abstract class Image implements AutoCloseable {
     /**
      * Get the number of planes.
      * @return The number of expected planes.
-     * @hide
      */
+    @Hide
     public int getPlaneCount() {
         return -1;
     }
@@ -416,8 +412,8 @@ public abstract class Image implements AutoCloseable {
      * @return true if the image is attachable to a new owner, false if the image is still attached
      *         to its current owner, or the image is a stand-alone image and is not attachable to
      *         a new owner.
-     * @hide
      */
+    @Hide
     public boolean isAttachable() {
         throwISEIfImageIsInvalid();
 
@@ -474,9 +470,7 @@ public abstract class Image implements AutoCloseable {
      * @see #getFormat
      */
     public static abstract class Plane {
-        /**
-         * @hide
-         */
+
         @UnsupportedAppUsage
         @TestApi
         protected Plane() {

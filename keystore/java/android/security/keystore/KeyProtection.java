@@ -17,6 +17,7 @@
 package android.security.keystore;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -559,7 +560,6 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
      * This is only applicable when {@link #isUserAuthenticationRequired} is {@code true}
      *
      * @see KeymasterUtils#addUserAuthArgs
-     * @hide
      */
     @TestApi
     public long getBoundToSpecificSecureUserId() {
@@ -570,8 +570,8 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
      * Return whether this key is critical to the device encryption flow.
      *
      * @see Builder#setCriticalToDeviceEncryption(boolean)
-     * @hide
      */
+    @Hide
     public boolean isCriticalToDeviceEncryption() {
         return mCriticalToDeviceEncryption;
     }
@@ -587,8 +587,8 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
 
     /**
      * Returns {@code true} if the key is protected by a Strongbox security chip.
-     * @hide
      */
+    @Hide
     public boolean isStrongBoxBacked() {
         return mIsStrongBoxBacked;
     }
@@ -609,8 +609,8 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
      * guaranteed to be permanently deleted and unusable.
      *
      * @see Builder#setRollbackResistant(boolean)
-     * @hide
      */
+    @Hide
     public boolean isRollbackResistant() {
         return mRollbackResistant;
     }
@@ -880,7 +880,7 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
          * disabled (reconfigured to None, Swipe or other mode which does not authenticate the user)
          * or when the secure lock screen is forcibly reset (e.g., by a Device Administrator).
          * Additionally, if the key requires that user authentication takes place for every use of
-         * the key, it is also irreversibly invalidated once a new biometric is enrolled or once\
+         * the key, it is also irreversibly invalidated once a new biometric is enrolled or once
          * no more biometrics are enrolled, unless {@link
          * #setInvalidatedByBiometricEnrollment(boolean)} is used to allow validity after
          * enrollment. Attempts to initialize cryptographic operations using such keys will throw
@@ -1091,7 +1091,6 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
          * {@code true}
          *
          * @see KeyProtection#getBoundToSpecificSecureUserId()
-         * @hide
          */
         @TestApi
         public Builder setBoundToSpecificSecureUserId(long secureUserId) {
@@ -1106,9 +1105,8 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
          * is part of the device encryption flow. Setting this flag causes the key to not
          * be cryptographically bound to the LSKF even if the key is otherwise authentication
          * bound.
-         *
-         * @hide
          */
+        @Hide
         public Builder setCriticalToDeviceEncryption(boolean critical) {
             mCriticalToDeviceEncryption = critical;
             return this;
@@ -1221,9 +1219,8 @@ public final class KeyProtection implements ProtectionParameter, UserAuthArgs {
          * rollback-resistant keys.  This method is hidden because implementations only support a
          * limited number of rollback-resistant keys; currently the available space is reserved for
          * critical system keys.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setRollbackResistant(boolean rollbackResistant) {
             mRollbackResistant = rollbackResistant;

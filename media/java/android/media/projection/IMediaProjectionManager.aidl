@@ -17,6 +17,8 @@
 package android.media.projection;
 
 import android.graphics.Rect;
+import android.media.projection.IAppContentProjectionCallback;
+import android.media.projection.IAppContentProjectionSession;
 import android.media.projection.IMediaProjection;
 import android.media.projection.IMediaProjectionCallback;
 import android.media.projection.IMediaProjectionWatcherCallback;
@@ -26,7 +28,7 @@ import android.media.projection.StopReason;
 import android.os.IBinder;
 import android.view.ContentRecordingSession;
 
-/** {@hide} */
+/** @hide */
 interface IMediaProjectionManager {
     /**
      * Intent extra indicating if user must review access to the consent token already granted.
@@ -72,7 +74,7 @@ interface IMediaProjectionManager {
      *
      * @param processUid the process UID as returned by {@link android.os.Process.myUid()}.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     IMediaProjection getProjection(int processUid, String packageName);
@@ -103,6 +105,7 @@ interface IMediaProjectionManager {
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     void requestConsentForInvalidProjection(in IMediaProjection projection);
 
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     MediaProjectionInfo getActiveProjectionInfo();
@@ -145,6 +148,16 @@ interface IMediaProjectionManager {
             in IMediaProjection projection);
 
     /**
+     * Creates a new projection for app content, by setting the callback and notifying it that
+     * the projection has started.
+     */
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
+    @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)")
+    IMediaProjection createProjectionForAppContent(int uid, String packageName,
+            in IAppContentProjectionSession session, int contentId,
+            boolean isAudioRequested, in IAppContentProjectionCallback callback);
+
+    /**
      * Sets the result of the user reviewing the recording permission, when the host app is re-using
      * the consent token.
      *
@@ -160,7 +173,7 @@ interface IMediaProjectionManager {
      * @param projection The projection associated with the consent result. Must be the current
      * projection instance, unless the given result is RECORD_CANCEL.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     void setUserReviewGrantedConsentResult(ReviewGrantedConsentResult consentResult,
@@ -178,7 +191,7 @@ interface IMediaProjectionManager {
      *                              a valid state defined
      *                              in the SessionCreationSource enum.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     oneway void notifyPermissionRequestInitiated(int hostProcessUid, int sessionCreationSource);
@@ -191,7 +204,7 @@ interface IMediaProjectionManager {
      * @param hostProcessUid The uid of the process requesting consent to capture, may be an app or
      *                       SystemUI.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     oneway void notifyPermissionRequestDisplayed(int hostProcessUid);
@@ -204,7 +217,7 @@ interface IMediaProjectionManager {
      * @param hostProcessUid The uid of the process requesting consent to capture, may be an app or
      *                       SystemUI.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     oneway void notifyPermissionRequestCancelled(int hostProcessUid);
@@ -217,7 +230,7 @@ interface IMediaProjectionManager {
      * @param hostProcessUid The uid of the process requesting consent to capture, may be an app or
      *                       SystemUI.
      */
-    @EnforcePermission("android.Manifest.permission.MANAGE_MEDIA_PROJECTION")
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     oneway void notifyAppSelectorDisplayed(int hostProcessUid);
@@ -232,4 +245,9 @@ interface IMediaProjectionManager {
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     oneway void notifyCaptureBoundsChanged(int contentToRecord, int targetProcessUid,
             in Rect captureBounds);
+
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
+    @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
+            + ".permission.MANAGE_MEDIA_PROJECTION)")
+    oneway void notifyShareScreenDisplaySelected(int hostProcessUid);
 }

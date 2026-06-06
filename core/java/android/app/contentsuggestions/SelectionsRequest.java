@@ -30,8 +30,6 @@ import android.os.Parcelable;
  * <p>Selections are requested for a given taskId as specified by
  * {@link android.app.ActivityManager} and optionally take an interest point that specifies the
  * point on the screen that should be considered as the most important.
- *
- * @hide
  */
 @SystemApi
 public final class SelectionsRequest implements Parcelable {
@@ -97,7 +95,6 @@ public final class SelectionsRequest implements Parcelable {
 
     /**
      * A builder for selections requests events.
-     * @hide
      */
     @SystemApi
     public static final class Builder {

@@ -43,7 +43,6 @@ import dagger.multibindings.IntoMap
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -56,11 +55,19 @@ class DualShadeEducationInteractor
 @Inject
 constructor(
     @Background private val backgroundScope: CoroutineScope,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val repository: DualShadeEducationRepository,
 ) : ExclusiveActivatable(), CoreStartable {
+
+    /** Whether an education tooltip is in progress. */
+    var isEducationInProgress: Boolean by mutableStateOf(false)
+        private set
+
+    /** Whether the educational tooltips are important for accessibility. */
+    val isImportantForAccessibility: Boolean
+        get() = sceneInteractor.currentOverlaysAsState.lastOrNull() != Overlays.Bouncer
 
     /** The education that's still needed, regardless of the tooltip that needs to be shown. */
     var education: DualShadeEducationModel by mutableStateOf(DualShadeEducationModel.None)
@@ -77,12 +84,11 @@ constructor(
         backgroundScope.launch { activate() }
     }
 
-    override suspend fun onActivated(): Nothing {
+    override suspend fun onActivated() {
         coroutineScope {
             launch { hydrateRepository() }
             launch { showTooltipsAsNeeded() }
         }
-        awaitCancellation()
     }
 
     fun recordNotificationsShadeTooltipImpression() {
@@ -99,7 +105,7 @@ constructor(
         logD(TAG) { "marking notification shade tooltip as dismissed" }
         backgroundScope.launch {
             if (education == DualShadeEducationModel.ForNotificationsShade) {
-                education = DualShadeEducationModel.None
+                dismissEducation()
             }
         }
     }
@@ -108,7 +114,7 @@ constructor(
         logD(TAG) { "marking quick settings shade tooltip as dismissed" }
         backgroundScope.launch {
             if (education == DualShadeEducationModel.ForQuickSettingsShade) {
-                education = DualShadeEducationModel.None
+                dismissEducation()
             }
         }
     }
@@ -164,6 +170,32 @@ constructor(
                         }
                     }
                 }
+
+                launch {
+                    repeatWhenOverlayBecomesHidden(Overlays.NotificationsShade) {
+                        if (education == DualShadeEducationModel.ForQuickSettingsShade) {
+                            logD(TAG) {
+                                "${Overlays.NotificationsShade.debugName} hidden while" +
+                                    " the tooltip for the other overlay is still showing, hiding" +
+                                    " tooltip"
+                            }
+                            dismissEducation()
+                        }
+                    }
+                }
+
+                launch {
+                    repeatWhenOverlayBecomesHidden(Overlays.QuickSettingsShade) {
+                        if (education == DualShadeEducationModel.ForNotificationsShade) {
+                            logD(TAG) {
+                                "${Overlays.QuickSettingsShade.debugName} hidden while" +
+                                    " the tooltip for the other overlay is still showing, hiding" +
+                                    " tooltip"
+                            }
+                            dismissEducation()
+                        }
+                    }
+                }
             }
         }
     }
@@ -174,7 +206,7 @@ constructor(
      */
     private suspend fun repeatWhenDualShadeMode(cancellable: suspend () -> Unit) {
         logD(TAG) { "Monitoring dual shade mode" }
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .map { it == ShadeMode.Dual }
             .distinctUntilChanged()
             .collectLatest { isDualShade ->
@@ -258,11 +290,26 @@ constructor(
             }
     }
 
+    private suspend fun repeatWhenOverlayBecomesHidden(
+        overlay: OverlayKey,
+        cancellable: suspend () -> Unit,
+    ) {
+        sceneInteractor.currentOverlays
+            .map { it.contains(overlay) }
+            .distinctUntilChanged()
+            .collect { isOverlayShown ->
+                if (!isOverlayShown) {
+                    cancellable()
+                }
+            }
+    }
+
     private suspend fun showTooltip(shownOverlay: OverlayKey, overlayToEducateAbout: OverlayKey) {
         try {
             logD(TAG) {
                 "${shownOverlay.debugName} shown, waiting ${TOOLTIP_APPEARANCE_DELAY_MS}ms before starting to educate about ${overlayToEducateAbout.debugName}"
             }
+            isEducationInProgress = true
 
             delay(TOOLTIP_APPEARANCE_DELAY_MS)
             logD(TAG) {
@@ -279,8 +326,13 @@ constructor(
             logD(TAG) {
                 "Canceled education for ${overlayToEducateAbout.debugName}, resetting state"
             }
-            education = DualShadeEducationModel.None
+            dismissEducation()
         }
+    }
+
+    private fun dismissEducation() {
+        isEducationInProgress = false
+        education = DualShadeEducationModel.None
     }
 
     companion object {

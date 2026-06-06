@@ -16,12 +16,14 @@
 
 package com.android.systemui.qs.panels.ui.compose.infinitegrid
 
-import com.android.systemui.haptics.msdl.tileHapticsViewModelFactoryProvider
+import com.android.systemui.haptics.msdl.tileHapticsViewModelFactory
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.qs.panels.ui.viewmodel.detailsViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.editModeHapticsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.iconTilesViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.infiniteGridViewModelFactory
 import com.android.systemui.qs.panels.ui.viewmodel.textFeedbackContentViewModelFactory
+import com.android.systemui.shade.domain.interactor.fakeShadeModeInteractor
 
 val Kosmos.infiniteGridLayout by
     Kosmos.Fixture {
@@ -30,6 +32,8 @@ val Kosmos.infiniteGridLayout by
             iconTilesViewModel,
             infiniteGridViewModelFactory,
             textFeedbackContentViewModelFactory,
-            tileHapticsViewModelFactoryProvider,
+            tileHapticsViewModelFactory,
+            fakeShadeModeInteractor,
+            editModeHapticsViewModel,
         )
     }

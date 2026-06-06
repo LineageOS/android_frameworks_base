@@ -17,12 +17,12 @@
 package com.android.wm.shell.flicker.pip
 
 import android.platform.test.annotations.Presubmit
-import androidx.test.filters.RequiresDevice
 import android.platform.test.annotations.RequiresFlagsDisabled
-import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
+import android.tools.flicker.junit.FlickerParametersRunnerFactory
+import androidx.test.filters.RequiresDevice
 import com.android.server.wm.flicker.testapp.ActivityOptions
 import com.android.wm.shell.Flags
 import com.android.wm.shell.flicker.pip.common.PipTransition
@@ -48,7 +48,7 @@ class PipDragTest(flicker: FlickerTest) : PipTransition(flicker) {
     override val defaultEnterPip: FlickerBuilder.() -> Unit = {
         val stringExtras = mapOf(ActivityOptions.Pip.EXTRA_ENTER_PIP to "true")
         setup {
-            tapl.setEnableRotation(true)
+            tapl.launcherProcessInfo.setEnableRotation(true)
             pipApp.launchViaIntent(wmHelper, stringExtras = stringExtras)
             pipApp.waitForPip(wmHelper)
 
@@ -63,7 +63,7 @@ class PipDragTest(flicker: FlickerTest) : PipTransition(flicker) {
             pipApp.releasePipAfterDragging()
 
             pipApp.exit(wmHelper)
-            tapl.setEnableRotation(false)
+            tapl.launcherProcessInfo.setEnableRotation(false)
         }
     }
 

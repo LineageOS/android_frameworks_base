@@ -16,6 +16,7 @@
 
 package android.os.storage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -118,9 +119,8 @@ public final class StorageVolume implements Parcelable {
 
     /**
      * Name of the String extra used by {@link #createAccessIntent(String) createAccessIntent}.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_DIRECTORY_NAME = "android.os.storage.extra.DIRECTORY_NAME";
 
     /**
@@ -129,12 +129,13 @@ public final class StorageVolume implements Parcelable {
     private static final String ACTION_OPEN_EXTERNAL_DIRECTORY =
             "android.os.storage.action.OPEN_EXTERNAL_DIRECTORY";
 
-    /** {@hide} */
+    @Hide
     public static final int STORAGE_ID_INVALID = 0x00000000;
-    /** {@hide} */
+
+    @Hide
     public static final int STORAGE_ID_PRIMARY = 0x00010001;
 
-    /** {@hide} */
+    @Hide
     public StorageVolume(String id, File path, File internalPath, String description,
             boolean primary, boolean removable, boolean emulated, boolean externallyManaged,
             boolean allowMassStorage, long maxFileSize, UserHandle owner, UUID uuid, String fsUuid,
@@ -178,8 +179,6 @@ public final class StorageVolume implements Parcelable {
 
     /**
      * Return an opaque ID that can be used to identify this volume.
-     *
-     * @hide
      */
     @SystemApi
     public @NonNull String getId() {
@@ -190,7 +189,6 @@ public final class StorageVolume implements Parcelable {
      * Returns the mount path for the volume.
      *
      * @return the mount path
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.Q, publicAlternatives = "{@link StorageVolume#getDirectory()}")
     @TestApi
@@ -202,13 +200,13 @@ public final class StorageVolume implements Parcelable {
      * Returns the path of the underlying filesystem.
      *
      * @return the internal path
-     * @hide
      */
+    @Hide
     public String getInternalPath() {
         return mInternalPath.toString();
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.Q, publicAlternatives = "{@link StorageVolume#getDirectory()}")
     public File getPathFile() {
         return mPath;
@@ -274,8 +272,6 @@ public final class StorageVolume implements Parcelable {
 
     /**
      * Returns true if the volume is managed from outside Android.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isExternallyManaged() {
@@ -286,8 +282,8 @@ public final class StorageVolume implements Parcelable {
      * Returns true if this volume can be shared via USB mass storage.
      *
      * @return whether mass storage is allowed
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean allowMassStorage() {
         return mAllowMassStorage;
@@ -297,8 +293,8 @@ public final class StorageVolume implements Parcelable {
      * Returns maximum file size for the volume, or zero if it is unbounded.
      *
      * @return maximum file size
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long getMaxFileSize() {
         return mMaxFileSize;
@@ -352,12 +348,12 @@ public final class StorageVolume implements Parcelable {
         }
     }
 
-    /** {@hide} */
+    @Hide
     public static @Nullable String normalizeUuid(@Nullable String fsUuid) {
         return fsUuid != null ? fsUuid.toLowerCase(Locale.US) : null;
     }
 
-    /** {@hide} */
+    @Hide
     public @Nullable String getNormalizedUuid() {
         return normalizeUuid(mFsUuid);
     }
@@ -365,8 +361,8 @@ public final class StorageVolume implements Parcelable {
     /**
      * Parse and return volume UUID as FAT volume ID, or return -1 if unable to
      * parse or UUID is unknown.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public int getFatVolumeId() {
         if (mFsUuid == null || mFsUuid.length() != 9) {
@@ -379,7 +375,7 @@ public final class StorageVolume implements Parcelable {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public String getUserLabel() {
         return mDescription;
@@ -497,7 +493,7 @@ public final class StorageVolume implements Parcelable {
         return buffer.toString();
     }
 
-    /** {@hide} */
+    @Hide
     // TODO: find out where toString() is called internally and replace these calls by dump().
     public String dump() {
         final CharArrayWriter writer = new CharArrayWriter();
@@ -505,7 +501,7 @@ public final class StorageVolume implements Parcelable {
         return writer.toString();
     }
 
-    /** {@hide} */
+    @Hide
     public void dump(IndentingPrintWriter pw) {
         pw.println("StorageVolume:");
         pw.increaseIndent();
@@ -565,7 +561,6 @@ public final class StorageVolume implements Parcelable {
         parcel.writeString8(mState);
     }
 
-    /** @hide */
     // This class is used by the mainline test suite, so we have to keep these APIs around across
     // releases. Consider making this class public to help external developers to write tests as
     // well.

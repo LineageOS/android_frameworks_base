@@ -26,7 +26,7 @@ import com.android.systemui.dagger.GlobalRootComponent;
 import com.android.systemui.dagger.SysUIComponent;
 import com.android.systemui.res.R;
 import com.android.systemui.util.InitializationChecker;
-import com.android.wm.shell.dagger.WMComponent;
+import com.android.wm.shell.dagger.BaseWMComponent;
 import com.android.wm.shell.dagger.WMShellConcurrencyModule;
 import com.android.wm.shell.keyguard.KeyguardTransitions;
 import com.android.wm.shell.shared.ShellTransitions;
@@ -47,7 +47,7 @@ public abstract class SystemUIInitializer {
     private final Context mContext;
 
     private GlobalRootComponent mRootComponent;
-    private WMComponent mWMComponent;
+    private BaseWMComponent mBaseWMComponent;
     private SysUIComponent mSysUIComponent;
     private InitializationChecker mInitializationChecker;
 
@@ -60,10 +60,9 @@ public abstract class SystemUIInitializer {
     /**
      * Prepares the SysUIComponent builder before it is built.
      * @param sysUIBuilder the builder provided by the root component's getSysUIComponent() method
-     * @param wm the built WMComponent from the root component's getWMComponent() method
      */
     protected SysUIComponent.Builder prepareSysUIComponentBuilder(
-            SysUIComponent.Builder sysUIBuilder, WMComponent wm) {
+            SysUIComponent.Builder sysUIBuilder) {
         return sysUIBuilder;
     }
 
@@ -79,53 +78,57 @@ public abstract class SystemUIInitializer {
         mInitializationChecker = mRootComponent.getInitializationChecker();
         boolean initializeComponents = mInitializationChecker.initializeComponents();
 
-        // Stand up WMComponent
-        setupWmComponent(mContext);
+        // Stand up BaseWMComponent
+        setupBaseWmComponent(mContext);
 
         // And finally, retrieve whatever SysUI needs from WMShell and build SysUI.
         SysUIComponent.Builder builder = mRootComponent.getSysUIComponent();
         if (initializeComponents) {
             // Only initialize when not starting from tests since this currently initializes some
             // components that shouldn't be run in the test environment
-            builder = prepareSysUIComponentBuilder(builder, mWMComponent)
-                    .setShell(mWMComponent.getShell())
-                    .setPip(mWMComponent.getPip())
-                    .setSplitScreen(mWMComponent.getSplitScreen())
-                    .setOneHanded(mWMComponent.getOneHanded())
-                    .setBubbles(mWMComponent.getBubbles())
-                    .setTaskViewFactory(mWMComponent.getTaskViewFactory())
-                    .setShellTransitions(mWMComponent.getShellTransitions())
-                    .setKeyguardTransitions(mWMComponent.getKeyguardTransitions())
-                    .setStartingSurface(mWMComponent.getStartingSurface())
-                    .setDisplayAreaHelper(mWMComponent.getDisplayAreaHelper())
-                    .setRecentTasks(mWMComponent.getRecentTasks())
-                    .setBackAnimation(mWMComponent.getBackAnimation())
-                    .setDesktopMode(mWMComponent.getDesktopMode())
-                    .setAppZoomOut(mWMComponent.getAppZoomOut())
-                    .setAppHandles(mWMComponent.getAppHandles());
+            builder = prepareSysUIComponentBuilder(builder)
+                    .setShell(mBaseWMComponent.getShell())
+                    .setPip(mBaseWMComponent.getPip())
+                    .setSplitScreen(mBaseWMComponent.getSplitScreen())
+                    .setOneHanded(mBaseWMComponent.getOneHanded())
+                    .setBubbles(mBaseWMComponent.getBubbles())
+                    .setTaskViewFactory(mBaseWMComponent.getTaskViewFactory())
+                    .setShellTransitions(mBaseWMComponent.getShellTransitions())
+                    .setKeyguardTransitions(mBaseWMComponent.getKeyguardTransitions())
+                    .setStartingSurface(mBaseWMComponent.getStartingSurface())
+                    .setDisplayAreaHelper(mBaseWMComponent.getDisplayAreaHelper())
+                    .setRecentTasks(mBaseWMComponent.getRecentTasks())
+                    .setBackAnimation(mBaseWMComponent.getBackAnimation())
+                    .setDesktopMode(mBaseWMComponent.getDesktopMode())
+                    .setAppZoomOut(mBaseWMComponent.getAppZoomOut())
+                    .setAppHandles(mBaseWMComponent.getAppHandles())
+                    .setScrollToTop(mBaseWMComponent.getScrollToTop())
+                    .setWindowDecorations(mBaseWMComponent.getWindowDecorations());
 
             // Only initialize when not starting from tests since this currently initializes some
             // components that shouldn't be run in the test environment
-            mWMComponent.init();
+            mBaseWMComponent.init();
         } else {
             // TODO: Call on prepareSysUIComponentBuilder but not with real components. Other option
             // is separating this logic into newly creating SystemUITestsFactory.
-            builder = prepareSysUIComponentBuilder(builder, mWMComponent)
+            builder = prepareSysUIComponentBuilder(builder)
                     .setShell(new ShellInterface() {})
-                    .setPip(Optional.ofNullable(null))
-                    .setSplitScreen(Optional.ofNullable(null))
-                    .setOneHanded(Optional.ofNullable(null))
-                    .setBubbles(Optional.ofNullable(null))
-                    .setTaskViewFactory(Optional.ofNullable(null))
+                    .setPip(Optional.empty())
+                    .setSplitScreen(Optional.empty())
+                    .setOneHanded(Optional.empty())
+                    .setBubbles(Optional.empty())
+                    .setTaskViewFactory(Optional.empty())
                     .setShellTransitions(new ShellTransitions() {})
                     .setKeyguardTransitions(new KeyguardTransitions() {})
-                    .setDisplayAreaHelper(Optional.ofNullable(null))
-                    .setStartingSurface(Optional.ofNullable(null))
-                    .setRecentTasks(Optional.ofNullable(null))
-                    .setBackAnimation(Optional.ofNullable(null))
-                    .setDesktopMode(Optional.ofNullable(null))
-                    .setAppZoomOut(Optional.ofNullable(null))
-                    .setAppHandles(Optional.ofNullable(null));
+                    .setDisplayAreaHelper(Optional.empty())
+                    .setRecentTasks(Optional.empty())
+                    .setStartingSurface(Optional.empty())
+                    .setBackAnimation(Optional.empty())
+                    .setDesktopMode(Optional.empty())
+                    .setAppZoomOut(Optional.empty())
+                    .setAppHandles(Optional.empty())
+                    .setScrollToTop(Optional.empty())
+                    .setWindowDecorations(Optional.empty());
         }
         mSysUIComponent = builder.build();
 
@@ -136,17 +139,17 @@ public abstract class SystemUIInitializer {
     }
 
     /**
-     * Sets up {@link #mWMComponent}. On devices where the Shell runs on its own main thread,
+     * Sets up {@link #mBaseWMComponent}. On devices where the Shell runs on its own main thread,
      * this will pre-create the thread to ensure that the components are constructed on the
      * same thread, to reduce the likelihood of side effects from running the constructors on
      * a different thread than the rest of the class logic.
      */
-    private void setupWmComponent(Context context) {
-        WMComponent.Builder wmBuilder = mRootComponent.getWMComponentBuilder();
+    private void setupBaseWmComponent(Context context) {
+        BaseWMComponent.Builder wmBuilder = mRootComponent.getWMComponentBuilder();
         if (!mInitializationChecker.initializeComponents()
                 || !WMShellConcurrencyModule.enableShellMainThread(context)) {
             // If running under tests or shell thread is not enabled, we don't need anything special
-            mWMComponent = wmBuilder.build();
+            mBaseWMComponent = wmBuilder.build();
             return;
         }
 
@@ -158,7 +161,7 @@ public abstract class SystemUIInitializer {
         Handler shellHandler = Handler.createAsync(shellThread.getLooper());
         boolean built = shellHandler.runWithScissors(() -> {
             wmBuilder.setShellMainThread(shellThread);
-            mWMComponent = wmBuilder.build();
+            mBaseWMComponent = wmBuilder.build();
         }, 5000);
         if (!built) {
             Log.w(TAG, "Failed to initialize WMComponent");
@@ -170,8 +173,8 @@ public abstract class SystemUIInitializer {
         return mRootComponent;
     }
 
-    public WMComponent getWMComponent() {
-        return mWMComponent;
+    public BaseWMComponent getBaseWMComponent() {
+        return mBaseWMComponent;
     }
 
     public SysUIComponent getSysUIComponent() {

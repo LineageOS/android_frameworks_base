@@ -36,7 +36,6 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyFloat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.any;
@@ -82,7 +81,6 @@ import android.os.test.TestLooper;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
-import android.server.app.Flags;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
@@ -244,8 +242,6 @@ public class GameManagerServiceTests {
         mPackageName = mMockContext.getPackageName();
         mockAppCategory(mPackageName, DEFAULT_PACKAGE_UID, ApplicationInfo.CATEGORY_GAME, -1);
         LocalServices.addService(PowerManagerInternal.class, mMockPowerManager);
-
-        mSetFlagsRule.enableFlags(Flags.FLAG_GAME_DEFAULT_FRAME_RATE);
     }
 
     private void mockAppCategory(String packageName, int packageUid,
@@ -1540,6 +1536,39 @@ public class GameManagerServiceTests {
     }
 
     @Test
+    public void testParseInterventionFromXml_outOfMemoryError_setsDefaultValues() throws Exception {
+        mockModifyGameModeGranted();
+
+        final ApplicationInfo applicationInfo = mMockPackageManager.getApplicationInfoAsUser(
+                mPackageName, PackageManager.GET_META_DATA, USER_ID_1);
+        Bundle metaDataBundle = new Bundle();
+        metaDataBundle.putInt(
+                GameManagerService.GamePackageConfiguration.METADATA_GAME_MODE_CONFIG, 123);
+        applicationInfo.metaData = metaDataBundle;
+        when(mMockPackageManager.getApplicationInfoAsUser(anyString(), anyInt(), anyInt()))
+                .thenReturn(applicationInfo);
+
+        // Simulate an OutOfMemoryError when parsing a large XML file.
+        when(mMockPackageManager.getXml(eq(mPackageName), eq(123), any()))
+                .thenThrow(new OutOfMemoryError("Test OOM"));
+
+        mockDeviceConfigAll();
+        GameManagerService gameManagerService = createServiceAndStartUser(USER_ID_1);
+        GameModeInfo gameModeInfo = gameManagerService.getGameModeInfo(mPackageName, USER_ID_1);
+
+        // Verify default values are set when OOM occurs.
+        // By default, downscaling and FPS override are allowed (true).
+        assertTrue(gameModeInfo.isDownscalingAllowed());
+        assertTrue(gameModeInfo.isFpsOverrideAllowed());
+
+        GameManagerService.GamePackageConfiguration config =
+                gameManagerService.getConfig(mPackageName, USER_ID_1);
+        // By default, the game will not perform optimizations (false).
+        assertFalse(config.willGamePerformOptimizations(GameManager.GAME_MODE_PERFORMANCE));
+        assertFalse(config.willGamePerformOptimizations(GameManager.GAME_MODE_BATTERY));
+    }
+
+    @Test
     public void testSetGameState_loadingRequiresPerformanceMode() {
         mockDeviceConfigNone();
         mockModifyGameModeGranted();
@@ -2489,7 +2518,7 @@ public class GameManagerServiceTests {
     }
 
     @Test
-    public void testGameDefaultFrameRate_FlagOn() throws Exception {
+    public void testGameDefaultFrameRate() throws Exception {
         mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_GAME_MODE);
 
         GameManagerService gameManagerService = Mockito.spy(
@@ -2541,53 +2570,5 @@ public class GameManagerServiceTests {
                 ArgumentMatchers.eq(DEFAULT_PACKAGE_UID), ArgumentMatchers.eq(0.0f));
         Mockito.verify(gameManagerService).setGameDefaultFrameRateOverride(
                 ArgumentMatchers.eq(somePackageId), ArgumentMatchers.eq(0.0f));
-    }
-
-    @Test
-    public void testGameDefaultFrameRate_FlagOff() throws Exception {
-        mSetFlagsRule.disableFlags(Flags.FLAG_GAME_DEFAULT_FRAME_RATE);
-        mFakePermissionEnforcer.grant(Manifest.permission.MANAGE_GAME_MODE);
-
-        GameManagerService gameManagerService = Mockito.spy(
-                new GameManagerService(mMockContext, mTestLooper.getLooper(),
-                        InstrumentationRegistry.getContext().getFilesDir(),
-                        new Injector(){
-                            @Override
-                            public GameManagerServiceSystemPropertiesWrapper
-                                    createSystemPropertiesWrapper() {
-                                return mSysPropsMock;
-                            }
-                        }));
-
-        // Set up a game in the foreground.
-        gameManagerService.mUidObserver.onUidStateChanged(
-                DEFAULT_PACKAGE_UID, ActivityManager.PROCESS_STATE_TOP, 0, 0);
-
-        // Toggle game default frame rate on.
-        when(mSysPropsMock.getInt(
-                ArgumentMatchers.eq(PROPERTY_RO_SURFACEFLINGER_GAME_DEFAULT_FRAME_RATE),
-                anyInt())).thenReturn(60);
-
-        gameManagerService.toggleGameDefaultFrameRate(true);
-
-        // Verify that:
-        // setGameDefaultFrameRateOverride() should never be called if the flag is disabled.
-        Mockito.verify(gameManagerService, never())
-                .setGameDefaultFrameRateOverride(anyInt(), anyFloat());
-
-        // Toggle game default frame rate off.
-        String anotherGamePkg = "another.game";
-        int somePackageId = DEFAULT_PACKAGE_UID + 1;
-        mockAppCategory(anotherGamePkg, somePackageId, ApplicationInfo.CATEGORY_GAME);
-        gameManagerService.mUidObserver.onUidStateChanged(
-                somePackageId, ActivityManager.PROCESS_STATE_TOP, 0, 0);
-        gameManagerService.mUidObserver.onUidStateChanged(
-                somePackageId, ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE, 0, 0);
-
-        gameManagerService.toggleGameDefaultFrameRate(false);
-        // Verify that:
-        // setGameDefaultFrameRateOverride() should never be called if the flag is disabled.
-        Mockito.verify(gameManagerService, never())
-                .setGameDefaultFrameRateOverride(anyInt(), anyFloat());
     }
 }

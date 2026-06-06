@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.IAlarmManager;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -105,15 +106,11 @@ import java.time.ZoneOffset;
  *     {@link android.content.Intent} broadcast when they occur.
  * </ul>
  */
+@android.ravenwood.annotation.RavenwoodKeepPartialClass
 public final class SystemClock {
     private static final String TAG = "SystemClock";
 
     private static volatile IAlarmManager sIAlarmManager;
-
-    /**
-     * Since {@code nanoTime()} is arbitrary, anchor our Ravenwood clocks against it.
-     */
-    private static final long sAnchorNanoTime$ravenwood = System.nanoTime();
 
     /**
      * This class is uninstantiable.
@@ -197,7 +194,7 @@ public final class SystemClock {
     @android.ravenwood.annotation.RavenwoodReplace
     native public static long uptimeMillis();
 
-    /** @hide */
+    @Hide
     public static long uptimeMillis$ravenwood() {
         return uptimeNanos() / 1_000_000;
     }
@@ -212,9 +209,9 @@ public final class SystemClock {
     @android.ravenwood.annotation.RavenwoodReplace
     public static native long uptimeNanos();
 
-    /** @hide */
+    @Hide
     public static long uptimeNanos$ravenwood() {
-        return System.nanoTime() - sAnchorNanoTime$ravenwood;
+        return System.nanoTime();
     }
 
     /**
@@ -241,7 +238,7 @@ public final class SystemClock {
     @android.ravenwood.annotation.RavenwoodReplace
     native public static long elapsedRealtime();
 
-    /** @hide */
+    @Hide
     public static long elapsedRealtime$ravenwood() {
         return elapsedRealtimeNanos() / 1_000_000;
     }
@@ -270,9 +267,10 @@ public final class SystemClock {
     @android.ravenwood.annotation.RavenwoodReplace
     public static native long elapsedRealtimeNanos();
 
-    /** @hide */
+    @Hide
     public static long elapsedRealtimeNanos$ravenwood() {
-        // Elapsed realtime is uptime plus an hour that we've been "asleep"
+        // Make sure the elapse time is more advanced than the uptime (by one hour).
+        // This is to catch accidental mix-up of uptime and elapse time.
         return uptimeNanos() + (DateUtils.HOUR_IN_MILLIS * 1_000_000);
     }
 
@@ -288,9 +286,8 @@ public final class SystemClock {
      * Returns microseconds running in the current thread.
      *
      * @return elapsed microseconds in the thread
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @CriticalNative
     public static native long currentThreadTimeMicro();
@@ -299,15 +296,14 @@ public final class SystemClock {
      * Returns current wall time in  microseconds.
      *
      * @return elapsed microseconds in wall time
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @CriticalNative
     @android.ravenwood.annotation.RavenwoodReplace
     public static native long currentTimeMicro();
 
-    /** @hide */
+    @Hide
     public static long currentTimeMicro$ravenwood() {
         // Ravenwood booted in Jan 2023, and has been in deep sleep for one week
         return System.nanoTime() / 1000L;
@@ -331,8 +327,8 @@ public final class SystemClock {
      * that are out of order.
      *
      * @throws DateTimeException when no network time can be provided.
-     * @hide
      */
+    @Hide
     public static long currentNetworkTimeMillis() {
         final long latestNetworkTimeUnixEpochMillisAtZeroElapsedRealtimeMillis =
                 ApplicationSharedMemory.getInstance()

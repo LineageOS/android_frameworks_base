@@ -18,6 +18,7 @@ package android.service.autofill;
 
 import static android.view.autofill.Helper.sDebug;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -102,25 +103,24 @@ public final class CustomDescription implements Parcelable {
         mActions = builder.mActions;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public RemoteViews getPresentation() {
         return mPresentation;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public ArrayList<Pair<Integer, InternalTransformation>> getTransformations() {
         return mTransformations;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public ArrayList<Pair<InternalValidator, BatchUpdates>> getUpdates() {
         return mUpdates;
     }
 
-    /** @hide */
     @Nullable
     @TestApi
     public SparseArray<InternalOnClickAction> getActions() {

@@ -17,10 +17,15 @@
 package android.security.authenticationpolicy;
 
 import android.os.UserHandle;
+import android.companion.DeviceId;
 import android.proximity.IProximityResultCallback;
 import android.security.authenticationpolicy.EnableSecureLockDeviceParams;
 import android.security.authenticationpolicy.DisableSecureLockDeviceParams;
 import android.security.authenticationpolicy.ISecureLockDeviceStatusListener;
+import android.security.authenticationpolicy.IParseCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.ICreateCrossDeviceAuthenticationCallback;
+import android.security.authenticationpolicy.CrossDeviceAuthenticationSourceDeviceInfo;
+import android.security.authenticationpolicy.IDeserializeCrossDeviceAuthenticationCallback;
 
 /**
  * Communication channel from AuthenticationPolicyManager to AuthenticationPolicyService.
@@ -57,4 +62,16 @@ interface IAuthenticationPolicyService {
 
     @EnforcePermission("USE_BIOMETRIC_INTERNAL")
     void isWatchRangingAvailable(in IProximityResultCallback resultCallback);
+
+    @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
+    void createCrossDeviceAuthenticationRequest(in DeviceId deviceId, in String requestingPackageName, in ICreateCrossDeviceAuthenticationCallback callback);
+
+    @EnforcePermission("MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES")
+    void parseCrossDeviceAuthenticationRequest(in byte[] encryptedRequest, in String originatingPackage, in IParseCrossDeviceAuthenticationCallback callback);
+
+    @EnforcePermission(allOf = {"MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES", "TEST_BIOMETRIC"})
+    void createTestCrossDeviceAuthenticationRequest(in CrossDeviceAuthenticationSourceDeviceInfo deviceProps, in DeviceId deviceId, in String requestingPackageName, in ICreateCrossDeviceAuthenticationCallback callback);
+
+    @EnforcePermission(allOf = {"MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES", "TEST_BIOMETRIC"})
+    void deserializeTestCrossDeviceAuthenticationRequest(in byte[] encryptedRequest, in IDeserializeCrossDeviceAuthenticationCallback callback);
 }

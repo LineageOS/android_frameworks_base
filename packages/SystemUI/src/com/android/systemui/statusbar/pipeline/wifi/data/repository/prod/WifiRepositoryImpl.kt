@@ -26,7 +26,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import com.android.internal.annotations.VisibleForTesting
-import com.android.systemui.Flags.multiuserWifiPickerTrackerSupport
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -72,6 +71,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -100,11 +100,7 @@ constructor(
 
     override val lifecycle =
         LifecycleRegistry(this).also {
-            if (multiuserWifiPickerTrackerSupport()) {
-                mainExecutor.execute { it.currentState = Lifecycle.State.STARTED }
-            } else {
-                mainExecutor.execute { it.currentState = Lifecycle.State.CREATED }
-            }
+            mainExecutor.execute { it.currentState = Lifecycle.State.STARTED }
         }
 
     private var wifiPickerTracker: WifiPickerTracker? = null
@@ -123,131 +119,38 @@ constructor(
         )
 
     private val wifiPickerTrackerInfo: StateFlow<WifiPickerTrackerInfo> =
-        if (multiuserWifiPickerTrackerSupport()) {
-            selectedUserContext
-                .flatMapLatest { currentContext
-                    -> // flatMapLatest because when selectedUserContext emits a new value, we want
-                    // to re-create a whole flow
-                    callbackFlow {
-                            val callback =
-                                object : WifiPickerTracker.WifiPickerTrackerCallback {
-                                    override fun onWifiEntriesChanged() {
-                                        val connectedEntry =
-                                            wifiPickerTracker.mergedOrPrimaryConnection
-                                        logOnWifiEntriesChanged(connectedEntry)
-
-                                        val activeNetworks =
-                                            wifiPickerTracker?.activeWifiEntries ?: emptyList()
-                                        val secondaryNetworks =
-                                            activeNetworks
-                                                .filter {
-                                                    it != connectedEntry && !it.isPrimaryNetwork
-                                                }
-                                                .map { it.toWifiNetworkModel() }
-
-                                        // [WifiPickerTracker.connectedWifiEntry] will return the
-                                        // same instance but with updated internals. For example,
-                                        // when its validation status changes from false to true,
-                                        // the same instance is re-used but with the validated
-                                        // field updated.
-                                        //
-                                        // Because it's the same instance, the flow won't re-emit
-                                        // the value (even though the internals have changed). So,
-                                        // we need to transform it into our internal model
-                                        // immediately. [toWifiNetworkModel] always returns a new
-                                        // instance, so the flow is guaranteed to emit.
-                                        send(
-                                            newPrimaryNetwork =
-                                                connectedEntry?.toPrimaryWifiNetworkModel()
-                                                    ?: WIFI_NETWORK_DEFAULT,
-                                            newSecondaryNetworks = secondaryNetworks,
-                                            newIsDefault = connectedEntry?.isDefaultNetwork ?: false,
-                                        )
-                                    }
-
-                                    override fun onWifiStateChanged() {
-                                        val state = wifiPickerTracker?.wifiState
-                                        logOnWifiStateChanged(state)
-                                        send(newState = state ?: WIFI_STATE_DEFAULT)
-                                    }
-
-                                    override fun onNumSavedNetworksChanged() {}
-
-                                    override fun onNumSavedSubscriptionsChanged() {}
-
-                                    private fun send(
-                                        newState: Int = current.state,
-                                        newIsDefault: Boolean = current.isDefault,
-                                        newPrimaryNetwork: WifiNetworkModel =
-                                            current.primaryNetwork,
-                                        newSecondaryNetworks: List<WifiNetworkModel> =
-                                            current.secondaryNetworks,
-                                    ) {
-                                        val new =
-                                            WifiPickerTrackerInfo(
-                                                newState,
-                                                newIsDefault,
-                                                newPrimaryNetwork,
-                                                newSecondaryNetworks,
-                                            )
-                                        current = new
-                                        trySend(new)
-                                    }
-                                }
-
-                            // If a WifiPicker already exists, call onStop to begin its shutdown
-                            // process in preparation for a new one to be created.
-                            wifiPickerTracker?.onStop()
-                            wifiPickerTracker =
-                                wifiPickerTrackerFactory
-                                    .create(currentContext, lifecycle, callback, "WifiRepository")
-                                    .apply {
-                                        // By default, [WifiPickerTracker] will scan to see all
-                                        // available wifi networks in the area. Because SysUI only
-                                        // needs to display the **connected** network, we don't
-                                        // need scans to be running (and in fact, running scans is
-                                        // costly and should be avoided whenever possible).
-                                        this?.disableScanning()
-                                    }
-                            awaitClose { mainExecutor.execute { wifiPickerTracker?.onStop() } }
-                        }
-                        .stateIn(scope, SharingStarted.Eagerly, current)
-                }
-                .stateIn(scope, SharingStarted.Eagerly, current)
-        } else {
-
-            run {
-                var current =
-                    WifiPickerTrackerInfo(
-                        state = WIFI_STATE_DEFAULT,
-                        isDefault = false,
-                        primaryNetwork = WIFI_NETWORK_DEFAULT,
-                        secondaryNetworks = emptyList(),
-                    )
+        selectedUserContext
+            .flatMapLatest { currentContext
+                -> // flatMapLatest because when selectedUserContext emits a new value, we want
+                // to re-create a whole flow
                 callbackFlow {
                         val callback =
                             object : WifiPickerTracker.WifiPickerTrackerCallback {
                                 override fun onWifiEntriesChanged() {
-                                    val connectedEntry = wifiPickerTracker.mergedOrPrimaryConnection
+                                    val connectedEntry =
+                                        wifiPickerTracker.mergedOrPrimaryConnection
                                     logOnWifiEntriesChanged(connectedEntry)
 
                                     val activeNetworks =
                                         wifiPickerTracker?.activeWifiEntries ?: emptyList()
                                     val secondaryNetworks =
                                         activeNetworks
-                                            .filter { it != connectedEntry && !it.isPrimaryNetwork }
+                                            .filter {
+                                                it != connectedEntry && !it.isPrimaryNetwork
+                                            }
                                             .map { it.toWifiNetworkModel() }
 
-                                    // [WifiPickerTracker.connectedWifiEntry] will return the same
-                                    // instance but with updated internals. For example, when its
-                                    // validation status changes from false to true, the same
-                                    // instance is re-used but with the validated field updated.
+                                    // [WifiPickerTracker.connectedWifiEntry] will return the
+                                    // same instance but with updated internals. For example,
+                                    // when its validation status changes from false to true,
+                                    // the same instance is re-used but with the validated
+                                    // field updated.
                                     //
-                                    // Because it's the same instance, the flow won't re-emit the
-                                    // value (even though the internals have changed). So, we need
-                                    // to transform it into our internal model immediately.
-                                    // [toWifiNetworkModel] always returns a new instance, so the
-                                    // flow is guaranteed to emit.
+                                    // Because it's the same instance, the flow won't re-emit
+                                    // the value (even though the internals have changed). So,
+                                    // we need to transform it into our internal model
+                                    // immediately. [toWifiNetworkModel] always returns a new
+                                    // instance, so the flow is guaranteed to emit.
                                     send(
                                         newPrimaryNetwork =
                                             connectedEntry?.toPrimaryWifiNetworkModel()
@@ -270,7 +173,8 @@ constructor(
                                 private fun send(
                                     newState: Int = current.state,
                                     newIsDefault: Boolean = current.isDefault,
-                                    newPrimaryNetwork: WifiNetworkModel = current.primaryNetwork,
+                                    newPrimaryNetwork: WifiNetworkModel =
+                                        current.primaryNetwork,
                                     newSecondaryNetworks: List<WifiNetworkModel> =
                                         current.secondaryNetworks,
                                 ) {
@@ -285,9 +189,13 @@ constructor(
                                     trySend(new)
                                 }
                             }
-                        wifiPickerTracker =
+
+                        // If a WifiPicker already exists, call close() to begin its shutdown
+                        // process in preparation for a new one to be created.
+                        wifiPickerTracker?.close()
+                        val newWifiPickerTracker =
                             wifiPickerTrackerFactory
-                                .create(applicationContext, lifecycle, callback, "WifiRepository")
+                                .create(currentContext, lifecycle, callback, "WifiRepository")
                                 .apply {
                                     // By default, [WifiPickerTracker] will scan to see all
                                     // available wifi networks in the area. Because SysUI only
@@ -296,23 +204,27 @@ constructor(
                                     // costly and should be avoided whenever possible).
                                     this?.disableScanning()
                                 }
-                        // The lifecycle must be STARTED in order for the callback to receive
-                        // events.
-                        mainExecutor.execute { lifecycle.currentState = Lifecycle.State.STARTED }
-                        awaitClose {
-                            mainExecutor.execute {
-                                lifecycle.currentState = Lifecycle.State.CREATED
-                            }
-                        }
+                        wifiPickerTracker = newWifiPickerTracker
+                        awaitClose { mainExecutor.execute { newWifiPickerTracker?.close() } }
                     }
-                    .stateIn(scope, SharingStarted.Eagerly, current)
             }
-        }
+            .stateIn(scope, SharingStarted.Eagerly, current)
+
+    private val _wifiToggleState = MutableStateFlow<WifiToggleState>(WifiToggleState.Normal)
+    override val wifiToggleState: StateFlow<WifiToggleState> = _wifiToggleState.asStateFlow()
 
     override val isWifiEnabled: StateFlow<Boolean> =
         wifiPickerTrackerInfo
             .map { it.state == WifiManager.WIFI_STATE_ENABLED }
             .distinctUntilChanged()
+            .onEach { enabled ->
+                // TODO: Find a better way to achieve this cancellation effect without introducing
+                // a Flow side-effect.
+                if (!enabled) {
+                    _wifiToggleState.value = WifiToggleState.Normal
+                    cancelOptimisticToggleTimeoutJobs()
+                }
+            }
             .logDiffsForTable(tableLogger, columnName = COL_NAME_IS_ENABLED, initialValue = false)
             .stateIn(scope, SharingStarted.Eagerly, false)
 
@@ -396,7 +308,7 @@ constructor(
             }
 
         return WifiNetworkModel.Active.of(
-            isValidated = this.hasInternetAccess(),
+            showExclamation = this.shouldShowXLevelIcon(),
             level = this.level,
             ssid = this.title,
             hotspotDeviceType = hotspotDeviceType,
@@ -444,9 +356,6 @@ constructor(
             .stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     private fun List<ScanResult>.toModel(): List<WifiScanEntry> = map { WifiScanEntry(it.SSID) }
-
-    private val _wifiToggleState = MutableStateFlow<WifiToggleState>(WifiToggleState.Normal)
-    override val wifiToggleState: StateFlow<WifiToggleState> = _wifiToggleState.asStateFlow()
 
     private fun cancelOptimisticToggleTimeoutJobs() {
         scanForWifiTimeoutJob?.cancel()

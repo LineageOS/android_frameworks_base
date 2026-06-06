@@ -16,9 +16,7 @@
 
 package android.os.vibrator.persistence;
 
-import static android.os.vibrator.Flags.FLAG_VIBRATION_XML_APIS;
-
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -35,21 +33,18 @@ import java.util.Objects;
  * The result of parsing a serialized vibration.
  *
  * @see VibrationXmlParser
- *
- * @hide
  */
 @SystemApi
-@FlaggedApi(FLAG_VIBRATION_XML_APIS)
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class ParsedVibration {
     private final ArrayList<VibrationEffect> mEffects;
 
-    /** @hide */
     @TestApi
     public ParsedVibration(@NonNull List<VibrationEffect> effects) {
         mEffects = new ArrayList<>(effects);
     }
 
-    /** @hide */
+    @Hide
     public ParsedVibration(@NonNull VibrationEffect effect) {
         mEffects = new ArrayList<>(1);
         mEffects.add(effect);
@@ -58,11 +53,8 @@ public final class ParsedVibration {
     /**
      * Returns the first parsed vibration supported by {@code vibrator}, or {@code null} if none of
      * the parsed vibrations are supported.
-     *
-     * @hide
      */
     @SystemApi
-    @FlaggedApi(FLAG_VIBRATION_XML_APIS)
     @Nullable
     public VibrationEffect resolve(@NonNull Vibrator vibrator) {
         return resolve(vibrator.getInfo());
@@ -70,9 +62,8 @@ public final class ParsedVibration {
 
     /**
      * Same as {@link #resolve(Vibrator)}, but uses {@link VibratorInfo} instead for resolving.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public VibrationEffect resolve(@NonNull VibratorInfo info) {
         for (int i = 0; i < mEffects.size(); i++) {

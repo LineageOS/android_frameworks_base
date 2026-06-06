@@ -17,17 +17,6 @@ flag {
 }
 
 flag {
-    name: "stage_all_aconfig_flags"
-    namespace: "core_experiments_team_internal"
-    description: "Stage _all_ aconfig flags on writes, even local ones."
-    bug: "326598713"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "use_new_storage_value"
     namespace: "core_experiments_team_internal"
     description: "When enabled, read the new storage value in aconfig codegen, and actually use it."
@@ -35,40 +24,10 @@ flag {
 }
 
 flag {
-    name: "load_apex_aconfig_protobufs"
-    namespace: "core_experiments_team_internal"
-    description: "When enabled, loads aconfig default values in apex flag protobufs into DeviceConfig on boot."
-    bug: "327383546"
-    is_fixed_read_only: true
-}
-
-flag {
     name: "storage_test_mission_1"
     namespace: "core_experiments_team_internal"
     description: "If this flag is detected as true on boot, writes a logfile to track storage migration correctness."
     bug: "328444881"
-}
-
-flag {
-    name: "ignore_xml_for_read_only_flags"
-    namespace: "core_experiments_team_internal"
-    description: "When enabled, ignore any flag in the SettingsProvider XML for RO flags."
-    bug: "345007098"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "notify_individual_aconfig_sysprop_changed"
-    namespace: "core_experiments_team_internal"
-    description: "When enabled, propagate individual aconfig sys props on flag stage."
-    bug: "331963764"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {
@@ -93,16 +52,6 @@ flag {
 }
 
 flag {
-    name: "support_local_overrides_sysprops"
-    namespace: "core_experiments_team_internal"
-    description: "When DeviceConfig overrides are deleted, delete new storage overrides too."
-    bug: "366022906"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "use_new_stay_on_while_plugged_in_default"
     namespace: "desktop_pnp"
     description: "Sets the default for def_stay_on_while_plugged_in to BATTERY_PLUGGED_ANY from BATTERY_PLUGGED_AC."
@@ -113,10 +62,20 @@ flag {
 }
 
 flag {
-    name: "allow_default_value_for_text_show_password"
-    namespace: "desktop_privacy"
-    description: "Allows setting a default value for Settings.System.TEXT_SHOW_PASSWORD."
-    bug: "339270220"
+    name: "keep_default_location_mode_when_user_restriction_change"
+    namespace: "location"
+    description: "When enabled, do not change the default location mode when user restriction changes."
+    bug: "478337740"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "load_config_resources_from_user_context"
+    namespace: "multiuser"
+    description: "When enabled, uses a Context for the given user (instead of the system context) on DatabaseHelper."
+    bug: "508337870"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

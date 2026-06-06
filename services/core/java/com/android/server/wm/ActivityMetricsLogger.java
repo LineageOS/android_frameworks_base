@@ -9,6 +9,7 @@ import static android.app.WaitResult.LAUNCH_STATE_COLD;
 import static android.app.WaitResult.LAUNCH_STATE_HOT;
 import static android.app.WaitResult.LAUNCH_STATE_RELAUNCH;
 import static android.app.WaitResult.LAUNCH_STATE_WARM;
+import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
@@ -68,23 +69,28 @@ import static com.android.internal.util.FrameworkStatsLog.APP_START_OCCURRED__PA
 import static com.android.internal.util.FrameworkStatsLog.APP_START_OCCURRED__PACKAGE_STOPPED_STATE__PACKAGE_STATE_STOPPED;
 import static com.android.server.am.MemoryStatUtil.MemoryStat;
 import static com.android.server.am.MemoryStatUtil.readMemoryStatFromFilesystem;
-import static com.android.server.am.ProcessList.INVALID_ADJ;
+import static com.android.server.am.psc.Constants.INVALID_ADJ;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.DEBUG_METRICS;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_ATM;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.server.wm.ActivityTaskManagerInternal.APP_TRANSITION_RECENTS_ANIM;
 import static com.android.server.wm.ActivityTaskManagerInternal.APP_TRANSITION_TIMEOUT;
 import static com.android.server.wm.EventLogTags.WM_ACTIVITY_LAUNCH_TIME;
+import static com.android.window.flags.Flags.trampolineTracing;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityManager.ProcessState;
 import android.app.ActivityOptions;
 import android.app.ActivityOptions.SourceInfo;
+import android.app.ApplicationExitInfo;
 import android.app.ApplicationStartInfo;
 import android.app.WaitResult;
+import android.app.WindowConfiguration;
 import android.app.WindowConfiguration.WindowingMode;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.IncrementalStatesInfo;
 import android.content.pm.dex.ArtManagerInternal;
@@ -98,6 +104,7 @@ import android.os.incremental.IncrementalManager;
 import android.util.ArrayMap;
 import android.util.EventLog;
 import android.util.Log;
+import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.TimeUtils;
@@ -110,11 +117,13 @@ import com.android.internal.util.LatencyTracker;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.FgThread;
 import com.android.server.LocalServices;
+import com.android.server.am.psc.Constants.OomAdjust;
 import com.android.server.apphibernation.AppHibernationManagerInternal;
 import com.android.server.apphibernation.AppHibernationService;
 
 import java.util.ArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.function.IntSupplier;
 
 /**
  * Listens to activity launches, transitions, visibility changes and window drawn callbacks to
@@ -127,7 +136,7 @@ import java.util.concurrent.TimeUnit;
  * {@link #notifyWindowsDrawn}.
  * <p>
  * Tests:
- * atest CtsWindowManagerDeviceTestCases:ActivityMetricsLoggerTests
+ * atest CtsWindowManagerDeviceActivity:ActivityMetricsLoggerTests
  */
 class ActivityMetricsLogger {
 
@@ -182,6 +191,11 @@ class ActivityMetricsLogger {
     /** SparseArray : Package UID => {@link PackageCompatStateInfo} */
     private final SparseArray<PackageCompatStateInfo> mPackageUidToCompatStateInfo =
             new SparseArray<>(0);
+    /**
+     * Snapshot of the process state before it is updated for the launch, ensuring consistent
+     * logging even if the state changes asynchronously.
+     */
+    private final LaunchingProcessState mCurrentLaunchingProcessState = new LaunchingProcessState();
 
     private ArtManagerInternal mArtManagerInternal;
     private final StringBuilder mStringBuilder = new StringBuilder();
@@ -193,6 +207,14 @@ class ActivityMetricsLogger {
     private final LaunchObserverRegistryImpl mLaunchObserver;
     private final ArrayMap<String, Boolean> mLastHibernationStates = new ArrayMap<>();
     private AppHibernationManagerInternal mAppHibernationManagerInternal;
+
+    private final CrossPackageLaunchTracker mCrossPackageLaunchTracker =
+            new CrossPackageLaunchTracker();
+
+    private TaskTrampolineDetector mTaskTrampolineDetector;
+
+    /** Used to classify trampoline launches. */
+    final TrampolineClassifier mTrampolines = new TrampolineClassifier();
 
     /**
      * The information created when an intent is incoming but we do not yet know whether it will be
@@ -211,6 +233,8 @@ class ActivityMetricsLogger {
         final long mStartRealtimeNs = SystemClock.elapsedRealtimeNanos();
         /** Non-null when a {@link TransitionInfo} is created for this state. */
         private TransitionInfo mAssociatedTransitionInfo;
+        /** Tracking origination for the consecutive launch among trampoline activities. */
+        private int mOriginalCallerUid = ActivityStarter.Request.DEFAULT_REAL_CALLING_UID;
         /** The sequence id for trace. It is used to map the traces before resolving intent. */
         private static int sTraceSeqId;
         /** The trace format is "launchingActivity#$seqId:$state(:$packageName)". */
@@ -272,17 +296,36 @@ class ActivityMetricsLogger {
         boolean contains(ActivityRecord r) {
             return mAssociatedTransitionInfo != null && mAssociatedTransitionInfo.contains(r);
         }
+
+        /**
+         * Tracks the original caller UID for the launch sequence.
+         *
+         * <p>If the original caller UID is already set, this method simply returns it. If it is
+         * not set, this method sets it using the provided {@code originatorSupplier}. This is
+         * used by {@link ActivityStarter#execute()} to track the originator of the launch,
+         * especially for trampoline launches.
+         *
+         * @param originatorSupplier a provider that resolves the original caller UID if it is not
+         *                           already tracked.
+         * @return the original caller UID.
+         */
+        int tracksOriginator(@NonNull IntSupplier originatorSupplier) {
+            if (mOriginalCallerUid == ActivityStarter.Request.DEFAULT_REAL_CALLING_UID) {
+                mOriginalCallerUid = originatorSupplier.getAsInt();
+            }
+            return mOriginalCallerUid;
+        }
     }
 
     /** The information created when an activity is confirmed to be launched. */
-    private static final class TransitionInfo {
+    static final class TransitionInfo {
         /**
          * The field to lookup and update an existing transition efficiently between
          * {@link #notifyActivityLaunching} and {@link #notifyActivityLaunched}.
          *
          * @see LaunchingState#mAssociatedTransitionInfo
          */
-        final LaunchingState mLaunchingState;
+        @NonNull final LaunchingState mLaunchingState;
 
         /** The type can be cold (new process), warm (new activity), or hot (bring to front). */
         int mTransitionType;
@@ -291,13 +334,15 @@ class ActivityMetricsLogger {
         /** whether the process of the launching activity didn't have any active activity. */
         final boolean mProcessSwitch;
         /** The process state of the launching activity prior to the launch */
-        final int mProcessState;
+        final @ProcessState int mProcessState;
         /** The oom adj score of the launching activity prior to the launch */
-        final int mProcessOomAdj;
+        final @OomAdjust int mProcessOomAdj;
         /** Whether the activity is launched above a visible activity in the same task. */
         final boolean mIsInTaskActivityStart;
         /** Whether the last launched activity has reported drawn. */
         boolean mIsDrawn;
+        /** The first activity launched in the launch sequence (which may be a trampoline). */
+        @NonNull final ActivityRecord mStartActivity;
         /** The latest activity to have been launched. */
         @NonNull ActivityRecord mLastLaunchedActivity;
         /** The next activity if the latest launched activity in the same task is finishing. */
@@ -335,8 +380,9 @@ class ActivityMetricsLogger {
         @Nullable
         static TransitionInfo create(@NonNull ActivityRecord r,
                 @NonNull LaunchingState launchingState, @Nullable ActivityOptions options,
-                boolean processRunning, boolean processSwitch, int processState, int processOomAdj,
-                boolean newActivityCreated, boolean isInTaskActivityStart, int startResult) {
+                boolean processRunning, boolean processSwitch, @ProcessState int processState,
+                @OomAdjust int processOomAdj, boolean newActivityCreated,
+                boolean isInTaskActivityStart, int startResult) {
             if (startResult != START_SUCCESS && startResult != START_TASK_TO_FRONT) {
                 return null;
             }
@@ -357,7 +403,7 @@ class ActivityMetricsLogger {
         /** Use {@link TransitionInfo#create} instead to ensure the transition type is valid. */
         private TransitionInfo(ActivityRecord r, LaunchingState launchingState,
                 ActivityOptions options, int transitionType, boolean processRunning,
-                boolean processSwitch, int processState, int processOomAdj,
+                boolean processSwitch, @ProcessState int processState, @OomAdjust int processOomAdj,
                 boolean isInTaskActivityStart) {
             mLaunchingState = launchingState;
             mTransitionType = transitionType;
@@ -367,6 +413,7 @@ class ActivityMetricsLogger {
             mProcessOomAdj = processOomAdj;
             mIsInTaskActivityStart = isInTaskActivityStart;
             setLatestLaunchedActivity(r);
+            mStartActivity = mLastLaunchedActivity;
             // The launching state can be reused by consecutive launch. Its original association
             // shouldn't be changed by a separated transition.
             if (launchingState.mAssociatedTransitionInfo == null) {
@@ -501,6 +548,11 @@ class ActivityMetricsLogger {
         final private int reason;
         final private int startingWindowDelayMs;
         final private int bindApplicationDelayMs;
+        /**
+         * The uid of the launching activity. It can be either ApplicationInfo.uid
+         * or ApplicationInfo.pccuid based on where the activity should run
+         */
+        final private int uid;
         final int windowsDrawnDelayMs;
         final int type;
         final int userId;
@@ -536,6 +588,7 @@ class ActivityMetricsLogger {
             type = info.mTransitionType;
             processRecord = launchedActivity.app;
             processName = launchedActivity.processName;
+            uid = launchedActivity.getUid();
             sourceType = info.mSourceType;
             userId = launchedActivity.mUserId;
             launchedActivityShortComponentName = launchedActivity.shortComponentName;
@@ -588,10 +641,53 @@ class ActivityMetricsLogger {
         @Nullable ActivityRecord mLastLoggedActivity;
     }
 
+    private static final class LaunchingProcessState {
+        int mPid = -1;
+        @ProcessState int mProcState;
+        @OomAdjust int mOomAdj;
+    }
+
+    private static final class CrossPackageLaunchTracker {
+        // Hardcode the max package size to 50.
+        private static final int PACKAGE_MAX_SIZE = 50;
+        // Maps the package name of the original activity (A) to the package name of the
+        // activity it launched (B), where A != B.
+        private final ArrayMap<String, String> mOriginalToDestinationPackageMap = new ArrayMap<>();
+        /**
+         * Tracking the packaged if the launch represents a new, cross-package transition
+         * that can be coalesced.
+         */
+        void track(@NonNull String startPackage, @NonNull String launchedPackage) {
+            if (!mOriginalToDestinationPackageMap.containsKey(startPackage)
+                    && mOriginalToDestinationPackageMap.size() >= PACKAGE_MAX_SIZE) {
+                mOriginalToDestinationPackageMap.removeAt(0);
+            }
+
+            mOriginalToDestinationPackageMap.put(startPackage, launchedPackage);
+        }
+
+        /**
+         * Retrieves the package name of the destination activity for a given original package.
+         *
+         * @param originalPackageName The package name of the activity that initiated the
+         *         transition.
+         * @return The destination package name, or the original package name if no transition is
+         *         tracked.
+         */
+        String getDestinationPackage(String originalPackageName) {
+            final String destinationPackage = mOriginalToDestinationPackageMap.getOrDefault(
+                    originalPackageName, originalPackageName);
+            Slog.d(TAG,
+                    "getDestinationPackage " + originalPackageName + " -> " + destinationPackage);
+            return destinationPackage;
+        }
+    }
+
     ActivityMetricsLogger(ActivityTaskSupervisor supervisor, Looper looper) {
         mLastLogTimeSecs = SystemClock.elapsedRealtime() / 1000;
         mSupervisor = supervisor;
         mLaunchObserver = new LaunchObserverRegistryImpl(looper);
+        mTaskTrampolineDetector = new TaskTrampolineDetector();
     }
 
     private void logWindowState(String state, int durationSecs) {
@@ -655,6 +751,7 @@ class ActivityMetricsLogger {
      *
      * @see #notifyActivityLaunching(Intent, ActivityRecord, int)
      */
+    @NonNull
     LaunchingState notifyActivityLaunching(Intent intent) {
         return notifyActivityLaunching(intent, null /* caller */, IGNORE_CALLER);
     }
@@ -665,6 +762,7 @@ class ActivityMetricsLogger {
      * with the returned {@link LaunchingState}. If the caller is found in an active transition,
      * it will be considered as consecutive launch and coalesced into the active transition.
      */
+    @NonNull
     LaunchingState notifyActivityLaunching(Intent intent, @Nullable ActivityRecord caller,
             int callingUid) {
         TransitionInfo existingInfo = null;
@@ -691,6 +789,10 @@ class ActivityMetricsLogger {
 
         if (existingInfo == null) {
             final LaunchingState launchingState = new LaunchingState();
+            if (com.android.window.flags.Flags.logTaskTrampolines() && caller != null) {
+                final TransitionInfo lastInfo = mLastTransitionInfo.get(caller);
+                mTaskTrampolineDetector.checkAndTrackCandidate(launchingState, lastInfo);
+            }
             // Only notify the observer for a new launching event.
             launchObserverNotifyIntentStarted(intent, launchingState.mStartUptimeNs);
             return launchingState;
@@ -699,13 +801,58 @@ class ActivityMetricsLogger {
     }
 
     /**
+     * Resolves the original caller UID for a trampoline launch.
+     *
+     * <p>This method checks if the current launch is a consecutive (trampoline) launch
+     * that should inherit the originator UID from a previous state. This is specifically
+     * targeted at cases where an app is launched from home but passes through an internal
+     * trampoline, which would otherwise obscure the original home caller.
+     *
+     * <p>A launch is considered consecutive only if all the following conditions are met:
+     * <ul>
+     *   <li>Valid caller and target: the caller {@link ActivityRecord} and its {@code packageName}
+     *       are non-null, and the target {@link ActivityInfo} is non-null.</li>
+     *   <li>Package-internal trampoline: the caller and target belong to the same package,
+     *       indicating an internal trampoline.</li>
+     *   <li>Focused fullscreen task: a top focused leaf task exists and is in
+     *       {@link WindowConfiguration#WINDOWING_MODE_FULLSCREEN}.</li>
+     *   <li>Standard activity type: the top running activity in that task of
+     *       {@link WindowConfiguration#ACTIVITY_TYPE_STANDARD}.</li>
+     *   <li>Available last transition: the top running activity has an entry in
+     *       {@code mLastTransitionInfo}, ensuring the activity has not been removed.</li>
+     * </ul>
+     *
+     * @param caller the {@link ActivityRecord} starting the new activity.
+     * @param callingActivityInfo the {@link ActivityInfo} of the target activity.
+     * @param callingUid the UID of the current caller, used as the fallback return value.
+     * @return the original caller UID {@link LaunchingState#mOriginalCallerUid} if a valid
+     *         trampoline is detected; otherwise the launch is treated as a new, independent
+     *         launch, {@code callingUid}.
+     */
+    int getOriginatorForConsecutiveLaunch(@Nullable ActivityRecord caller,
+            @Nullable ActivityInfo callingActivityInfo, int callingUid) {
+        if (caller == null || caller.packageName == null) return callingUid;
+        if (callingActivityInfo == null) return callingUid;
+        if (!caller.packageName.equals(callingActivityInfo.packageName)) return callingUid;
+
+        final ActivityRecord r = mSupervisor.mRootWindowContainer.getTopResumedActivity();
+        if (r != caller || r.getActivityType() != ACTIVITY_TYPE_STANDARD) return callingUid;
+
+        @WindowingMode final int windowingMode = r.getWindowingMode();
+        if (windowingMode != WINDOWING_MODE_FULLSCREEN) return callingUid;
+
+        final TransitionInfo info = mLastTransitionInfo.get(r);
+        return info != null ? info.mLaunchingState.mOriginalCallerUid : callingUid;
+    }
+
+    /**
      * Notifies the tracker that the activity is actually launching.
      *
      * @param launchingState The launching state to track the new or active transition.
      * @param resultCode One of the {@link android.app.ActivityManager}.START_* flags, indicating
      *                   the result of the launch.
-     * @param launchedActivity The activity that is being launched
      * @param newActivityCreated Whether a new activity instance is created.
+     * @param launchedActivity The activity that is being launched
      * @param options The given options of the launching activity.
      */
     void notifyActivityLaunched(@NonNull LaunchingState launchingState, int resultCode,
@@ -720,7 +867,7 @@ class ActivityMetricsLogger {
         final WindowProcessController processRecord = launchedActivity.app != null
                 ? launchedActivity.app
                 : mSupervisor.mService.getProcessController(
-                        launchedActivity.processName, launchedActivity.info.applicationInfo.uid);
+                        launchedActivity.processName, launchedActivity.getUid());
         // Whether the process that will contains the activity is already running.
         final boolean processRunning = processRecord != null;
         // We consider this a "process switch" if the process of the activity that gets launched
@@ -729,15 +876,21 @@ class ActivityMetricsLogger {
         // interesting.
         final boolean processSwitch = !processRunning
                 || !processRecord.hasStartedActivity(launchedActivity);
-        final int processState;
-        final int processOomAdj;
+        final @ProcessState int processState;
+        final @OomAdjust int processOomAdj;
         if (processRunning) {
-            processState = processRecord.getCurrentProcState();
-            processOomAdj = processRecord.getCurrentAdj();
+            if (mCurrentLaunchingProcessState.mPid == processRecord.getPid()) {
+                processState = mCurrentLaunchingProcessState.mProcState;
+                processOomAdj = mCurrentLaunchingProcessState.mOomAdj;
+            } else {
+                processState = processRecord.getCurrentProcState();
+                processOomAdj = processRecord.getCurrentAdj();
+            }
         } else {
             processState = PROCESS_STATE_NONEXISTENT;
             processOomAdj = INVALID_ADJ;
         }
+        mCurrentLaunchingProcessState.mPid = -1;
 
         final TransitionInfo info = launchingState.mAssociatedTransitionInfo;
         if (DEBUG_METRICS) {
@@ -749,21 +902,20 @@ class ActivityMetricsLogger {
                     + " newActivityCreated=" + newActivityCreated + " info=" + info);
         }
 
-        if (launchedActivity.isReportedDrawn() && launchedActivity.isVisible()) {
-            // Launched activity is already visible. We cannot measure windows drawn delay.
-            abort(launchingState, "launched activity already visible");
-            return;
-        }
-
         // If the launched activity is started from an existing active transition, it will be put
         // into the transition info.
         if (info != null && info.canCoalesce(launchedActivity)) {
             if (DEBUG_METRICS) Slog.i(TAG, "notifyActivityLaunched consecutive launch");
+            detectTaskTrampoline(info, launchedActivity, true /* canCoalesce */);
 
             final boolean crossPackage =
                     !info.mLastLaunchedActivity.packageName.equals(launchedActivity.packageName);
             // The trace name uses package name so different packages should be separated.
             if (crossPackage) {
+                if (com.android.wm.shell.Flags.resolveTrampolineDestinationPackages()) {
+                    mCrossPackageLaunchTracker.track(info.mStartActivity.packageName,
+                            launchedActivity.packageName);
+                }
                 stopLaunchTrace(info);
             }
 
@@ -777,6 +929,12 @@ class ActivityMetricsLogger {
                 startLaunchTrace(info);
             }
             scheduleCheckActivityToBeDrawnIfSleeping(launchedActivity);
+            abortIfAlreadyVisible(launchedActivity, launchingState);
+            return;
+        }
+        detectTaskTrampoline(mTaskTrampolineDetector.removeTrampolineCandidate(launchingState),
+                launchedActivity, false /* canCoalesce */);
+        if (abortIfAlreadyVisible(launchedActivity, launchingState)) {
             return;
         }
 
@@ -825,7 +983,46 @@ class ActivityMetricsLogger {
     }
 
     /**
-     * Updates all transition infos including the given {@param info} if they are a part of a
+     * Detect task trampoline pattern. A task trampoline occurs when an activity launches
+     * another activity in a different task as part of the same launch sequence.
+     *
+     * @param info the transition info.
+     * @param launchedActivity the newly launched activity.
+     * @param canCoalesce whether the launchedActivity can coalesce with the transition info.
+     */
+    private void detectTaskTrampoline(@Nullable TransitionInfo info,
+            @NonNull ActivityRecord launchedActivity, boolean canCoalesce) {
+        if (info != null) {
+            mTaskTrampolineDetector.checkTaskTrampoline(info.mLastLaunchedActivity,
+                    launchedActivity, canCoalesce);
+        }
+    }
+
+    void setLastLaunchingProcessState(int pid, int procState, int oomAdj) {
+        mCurrentLaunchingProcessState.mPid = pid;
+        mCurrentLaunchingProcessState.mProcState = procState;
+        mCurrentLaunchingProcessState.mOomAdj = oomAdj;
+    }
+
+    String getDestinationPackage(String originalPackageName) {
+        return mCrossPackageLaunchTracker.getDestinationPackage(originalPackageName);
+    }
+
+    /**
+     * Returns {@code true} if the launched activity is already visible, indicating that window
+     * draw delay cannot be measured and the operation should be aborted.
+     */
+    private boolean abortIfAlreadyVisible(@NonNull ActivityRecord launchedActivity,
+            @NonNull LaunchingState launchingState) {
+        if (launchedActivity.isReportedDrawn() && launchedActivity.isVisible()) {
+            abort(launchingState, "launched activity already visible");
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Updates all transition infos including the given {@code info} if they are a part of a
      * split pair launch.
      */
     private void updateSplitPairLaunches(@NonNull TransitionInfo info) {
@@ -876,6 +1073,7 @@ class ActivityMetricsLogger {
     @Nullable
     TransitionInfoSnapshot notifyWindowsDrawn(@NonNull ActivityRecord r) {
         if (DEBUG_METRICS) Slog.i(TAG, "notifyWindowsDrawn " + r);
+        mTrampolines.onActivityDrawn(r);
 
         final long timestampNs = SystemClock.uptimeNanos();
         final TransitionInfo info = getActiveTransitionInfo(r);
@@ -889,6 +1087,9 @@ class ActivityMetricsLogger {
         final TransitionInfoSnapshot infoSnapshot = new TransitionInfoSnapshot(info);
         if (info.mLoggedTransitionStarting || !r.mTransitionController.isCollecting(r)) {
             done(false /* abort */, info, "notifyWindowsDrawn", timestampNs);
+        } else if (!r.isVisibleRequested() && r.mDisplayContent.isSleeping()) {
+            done(true /* abort */, info, "drawnWhileSleeping", timestampNs);
+            return null;
         }
 
         final int pid = r.getPid();
@@ -896,7 +1097,7 @@ class ActivityMetricsLogger {
         mLoggerHandler.post(
                 () -> mSupervisor.mService.mWindowManager.mAmInternal.addStartInfoTimestamp(
                         ApplicationStartInfo.START_TIMESTAMP_FIRST_FRAME,
-                        timestampNs, infoSnapshot.applicationInfo.uid, pid,
+                        timestampNs, infoSnapshot.uid, pid,
                         infoSnapshot.userId));
 
         return infoSnapshot;
@@ -923,6 +1124,7 @@ class ActivityMetricsLogger {
      */
     void notifyTransitionStarting(ArrayMap<WindowContainer, Integer> activityToReason) {
         if (DEBUG_METRICS) Slog.i(TAG, "notifyTransitionStarting " + activityToReason);
+        mTrampolines.onTransitionEnd();
 
         final long timestampNs = SystemClock.uptimeNanos();
         for (int index = activityToReason.size() - 1; index >= 0; index--) {
@@ -948,6 +1150,11 @@ class ActivityMetricsLogger {
         }
     }
 
+    void notifyTransitionAbort() {
+        if (DEBUG_METRICS) Slog.i(TAG, "notifyTransitionAbort");
+        mTrampolines.onTransitionEnd();
+    }
+
     void notifyActivityRelaunched(ActivityRecord r) {
         final TransitionInfo info = getActiveTransitionInfo(r);
         if (info != null) {
@@ -967,6 +1174,7 @@ class ActivityMetricsLogger {
                     // then do not abort the tracker because a new activity will be added.
                     || !task.isClearingToReuseTask()
                     || !r.mAtmService.getActivityStartController().isInExecution()) {
+                logAppTransitionCancel(info);
                 abort(info, "activity removed");
             }
         }
@@ -1014,7 +1222,7 @@ class ActivityMetricsLogger {
                 }
             }
         }
-        if (!r.isVisibleRequested() || r.finishing) {
+        if (!r.isVisibleRequested() && !r.finishing) {
             // Check if the tracker can be cancelled because the last launched activity may be
             // no longer visible.
             scheduleCheckActivityToBeDrawn(r, 0 /* delay */);
@@ -1045,9 +1253,12 @@ class ActivityMetricsLogger {
             // If the task of the launched activity contains any activity to be drawn, then the
             // window drawn event should report later to complete the transition. Otherwise all
             // activities in this task may be finished, invisible or drawn, so the transition event
-            // should be cancelled.
-            if (t != null && t.forAllActivities(
-                    a -> a.isVisibleRequested() && !a.isReportedDrawn() && !a.finishing)) {
+            // should be cancelled. The info is also aborted if the activity to be drawn is tracked
+            // by another info or no info tracks it.
+            final ActivityRecord drawingActivity = t == null ? null : t.getActivity(
+                    a -> a.isVisibleRequested() && !a.isReportedDrawn() && !a.finishing);
+            if (drawingActivity != null && getActiveTransitionInfo(drawingActivity) == info) {
+                // If the activity is tracked by the current info, then wait for it to draw.
                 return;
             }
 
@@ -1115,6 +1326,7 @@ class ActivityMetricsLogger {
         if (DEBUG_METRICS) Slog.i(TAG, "abort launch cause=" + cause);
         state.stopTrace(true /* abort */, null /* endInfo */, cause);
         launchObserverNotifyIntentFailed(state.mStartUptimeNs);
+        mTaskTrampolineDetector.removeTrampolineCandidate(state);
     }
 
     /** Aborts tracking of current launch metrics. */
@@ -1131,6 +1343,7 @@ class ActivityMetricsLogger {
         }
         info.mLaunchingState.stopTrace(abort, info, cause);
         stopLaunchTrace(info);
+        mTaskTrampolineDetector.removeTrampolineCandidate(info.mLaunchingState);
         final Boolean isHibernating =
                 mLastHibernationStates.remove(info.mLastLaunchedActivity.packageName);
         if (abort) {
@@ -1151,6 +1364,7 @@ class ActivityMetricsLogger {
             }
         }
         mTransitionInfoList.remove(info);
+        mCurrentLaunchingProcessState.mPid = -1;
     }
 
     private void logAppTransitionCancel(TransitionInfo info) {
@@ -1163,13 +1377,13 @@ class ActivityMetricsLogger {
         mMetricsLogger.write(builder);
         FrameworkStatsLog.write(
                 FrameworkStatsLog.APP_START_CANCELED,
-                activity.info.applicationInfo.uid,
+                activity.getUid(),
                 activity.packageName,
                 getAppStartTransitionType(type, info.mRelaunched),
                 activity.info.name);
         if (DEBUG_METRICS) {
             Slog.i(TAG, String.format("APP_START_CANCELED(%s, %s, %s, %s)",
-                    activity.info.applicationInfo.uid,
+                    activity.getUid(),
                     activity.packageName,
                     getAppStartTransitionType(type, info.mRelaunched),
                     activity.info.name));
@@ -1185,8 +1399,8 @@ class ActivityMetricsLogger {
         final boolean isOpaque = info.mLastLaunchedActivity.mStyleFillsParent;
         final long uptimeNs = info.mLaunchingState.mStartUptimeNs;
         final int transitionDelay = info.mCurrentTransitionDelayMs;
-        final int processState = info.mProcessState;
-        final int processOomAdj = info.mProcessOomAdj;
+        final @ProcessState int processState = info.mProcessState;
+        final @OomAdjust int processOomAdj = info.mProcessOomAdj;
         mLoggerHandler.post(() -> {
             if (info.isInterestingToLoggerAndObserver()) {
                 logAppTransition(uptimeNs, transitionDelay, infoSnapshot, isHibernating,
@@ -1209,7 +1423,7 @@ class ActivityMetricsLogger {
     // This gets called on another thread without holding the activity manager lock.
     private void logAppTransition(long transitionDeviceUptimeNs,
             int currentTransitionDelayMs, TransitionInfoSnapshot info, boolean isHibernating,
-            int processState, int processOomAdj) {
+            @ProcessState int processState, @OomAdjust int processOomAdj) {
         final LogMaker builder = new LogMaker(APP_TRANSITION);
         builder.setPackageName(info.packageName);
         builder.setType(info.type);
@@ -1256,11 +1470,11 @@ class ActivityMetricsLogger {
         final int packageState = stopped
                 ? APP_START_OCCURRED__PACKAGE_STOPPED_STATE__PACKAGE_STATE_STOPPED
                 : APP_START_OCCURRED__PACKAGE_STOPPED_STATE__PACKAGE_STATE_NORMAL;
-
         final boolean firstLaunch = wasFirstLaunch(info);
+
         FrameworkStatsLog.write(
                 FrameworkStatsLog.APP_START_OCCURRED,
-                info.applicationInfo.uid,
+                info.uid,
                 info.packageName,
                 getAppStartTransitionType(info.type, info.relaunched),
                 info.launchedActivityName,
@@ -1297,7 +1511,7 @@ class ActivityMetricsLogger {
         if (DEBUG_METRICS) {
             Slog.i(TAG, String.format(
                     "APP_START_OCCURRED(%s, %s, %s, %s, %s, wasStopped=%b, firstLaunch=%b)",
-                    info.applicationInfo.uid,
+                    info.uid,
                     info.packageName,
                     getAppStartTransitionType(info.type, info.relaunched),
                     info.launchedActivityName,
@@ -1306,6 +1520,10 @@ class ActivityMetricsLogger {
         }
 
         logAppStartMemoryStateCapture(info);
+
+        if (android.app.Flags.logAppRestartOccurred()) {
+            logAppRestartOccurred(info);
+        }
     }
 
     private boolean isIncrementalLoading(String packageName, int userId) {
@@ -1322,7 +1540,7 @@ class ActivityMetricsLogger {
                     + " transitionDelayMs=" + transitionDelayMs + "ms");
         }
         FrameworkStatsLog.write(FrameworkStatsLog.IN_TASK_ACTIVITY_STARTED,
-                info.applicationInfo.uid,
+                info.uid,
                 getAppStartTransitionType(info.type, info.relaunched),
                 isOpaque,
                 transitionDelayMs,
@@ -1447,7 +1665,7 @@ class ActivityMetricsLogger {
         }
         FrameworkStatsLog.write(
                 FrameworkStatsLog.APP_START_FULLY_DRAWN,
-                info.applicationInfo.uid,
+                info.uid,
                 info.packageName,
                 restoredFromBundle
                         ? FrameworkStatsLog.APP_START_FULLY_DRAWN__TYPE__WITH_BUNDLE
@@ -1476,10 +1694,9 @@ class ActivityMetricsLogger {
     }
 
     void logAbortedBgActivityStart(Intent intent, WindowProcessController callerApp,
-            int callingUid, String callingPackage, int callingUidProcState,
-            boolean callingUidHasAnyVisibleWindow,
-            int realCallingUid, int realCallingUidProcState,
-            boolean realCallingUidHasAnyVisibleWindow,
+            int callingUid, String callingPackage, @ProcessState int callingUidProcState,
+            boolean callingUidHasAnyVisibleWindow, int realCallingUid,
+            @ProcessState int realCallingUidProcState, boolean realCallingUidHasAnyVisibleWindow,
             boolean comingFromPendingIntent) {
 
         final long nowElapsed = SystemClock.elapsedRealtime();
@@ -1543,8 +1760,14 @@ class ActivityMetricsLogger {
             return;
         }
 
+        if (info.type != TYPE_TRANSITION_COLD_LAUNCH) {
+            // We don't know the baseline for process' MemoryStat, so the current values only
+            // make sense if it's a cold launch.
+            return;
+        }
+
         final int pid = info.processRecord.getPid();
-        final int uid = info.applicationInfo.uid;
+        final int uid = info.uid;
         final MemoryStat memoryStat = readMemoryStatFromFilesystem(uid, pid);
         if (memoryStat == null) {
             if (DEBUG_METRICS) Slog.i(TAG, "logAppStartMemoryStateCapture memoryStat null");
@@ -1561,6 +1784,50 @@ class ActivityMetricsLogger {
                 memoryStat.rssInBytes,
                 memoryStat.cacheInBytes,
                 memoryStat.swapInBytes);
+    }
+
+    private void logAppRestartOccurred(TransitionInfoSnapshot info) {
+        if (info.processRecord == null || info.processRecord.isAppRestartLogged()) {
+            return;
+        }
+        info.processRecord.setAppRestartLogged();
+
+        final ApplicationExitInfo lastExitInfo = info.processRecord.getLastExitInfo();
+        if (lastExitInfo == null) {
+            return;
+        }
+
+        final int startType;
+        if (info.type == TYPE_TRANSITION_COLD_LAUNCH) {
+            startType = FrameworkStatsLog.APP_RESTART_OCCURRED__TYPE__COLD;
+        } else if (info.type == TYPE_TRANSITION_WARM_LAUNCH) {
+            startType = FrameworkStatsLog.APP_RESTART_OCCURRED__TYPE__WARM;
+        } else {
+            return;
+        }
+
+        final long millisSinceLastExit = System.currentTimeMillis() - lastExitInfo.getTimestamp();
+
+        FrameworkStatsLog.write(
+                FrameworkStatsLog.APP_RESTART_OCCURRED,
+                info.uid,
+                startType,
+                millisSinceLastExit,
+                lastExitInfo.getReason(),
+                lastExitInfo.getSubReason(),
+                lastExitInfo.getImportance());
+
+        if (DEBUG_METRICS) {
+            final String message = String.format(
+                    "APP_RESTART_OCCURRED(%s, %s, %s, lastExit={%.1fs ago, %s / %s})",
+                    info.uid,
+                    info.packageName,
+                    WaitResult.launchStateToString(info.getLaunchState()),
+                    millisSinceLastExit / 1000.0,
+                    ApplicationExitInfo.reasonCodeToString(lastExitInfo.getReason()),
+                    ApplicationExitInfo.subreasonToString(lastExitInfo.getSubReason()));
+            Slog.i(TAG, message);
+        }
     }
 
     /**
@@ -1702,7 +1969,7 @@ class ActivityMetricsLogger {
      * Logs the changing of the letterbox position along with its package UID
      */
     void logLetterboxPositionChange(@NonNull ActivityRecord activity, int position) {
-        int packageUid = activity.info.applicationInfo.uid;
+        int packageUid = activity.info.getUid();
         FrameworkStatsLog.write(FrameworkStatsLog.LETTERBOX_POSITION_CHANGED, packageUid, position);
 
         if (!mPackageUidToCompatStateInfo.contains(packageUid)) {
@@ -1802,7 +2069,8 @@ class ActivityMetricsLogger {
         // Beginning a launch is timing sensitive and so should be observed as soon as possible.
         mLaunchObserver.onActivityLaunched(info.mLaunchingState.mStartUptimeNs,
                 info.mLastLaunchedActivity.mActivityComponent, temperature,
-                info.mLastLaunchedActivity.mUserId);
+                info.mLastLaunchedActivity.processName,
+                info.mLastLaunchedActivity.getUid());
 
         Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
     }
@@ -1880,6 +2148,305 @@ class ActivityMetricsLogger {
         } catch (Exception e) {
             // Couldn't find the state record, so must be a newly installed app
             return true;
+        }
+    }
+
+    private static class ActivityTrampoline {
+        /** This is a task -> task "trampoline". */
+        static final int TRAMPOLINE_TASK = 1;
+
+        /** This is an activity -> activity trampoline. */
+        static final int TRAMPOLINE_ACTIVITY = 1 << 1;
+
+        /** This is connected to its launch-er via a source-record. */
+        static final int TRAMPOLINE_SOURCE = 1 << 2;
+
+        /**
+         * The activity/task which launched this one has finished itself during the launch. This
+         * means it is gone (not even in backstack).
+         */
+        static final int TRAMPOLINE_FINISH = 1 << 3;
+
+        /**
+         * The activity/task which launched this one is not visible after the launch chain. It is
+         * still in the backstack though.
+         */
+        static final int TRAMPOLINE_REPLACE = 1 << 4;
+
+        /** The activity/task which launched this one did so before drawing. */
+        static final int TRAMPOLINE_PREDRAW = 1 << 5;
+
+        /** The activity/task which launched this one did so before resuming. */
+        static final int TRAMPOLINE_PRERESUME = 1 << 6;
+
+        /**
+         * The connection between the launch-er and this activity is implied by various
+         * heuristics (not via a source-record):
+         *   - launched into the same task or in the same process.
+         *   - replaces the prior task (prior task finishes).
+         */
+        static final int TRAMPOLINE_IMPLIED = 1 << 7;
+
+        /**
+         * This was launched as a "cluster-launch" (eg. startActivities, AE) alongside other
+         * activities.
+         */
+        static final int TRAMPOLINE_CLUSTER = 1 << 8;
+
+        /** Presumed launching activity is same process as this one (and no source-record) */
+        static final int TRAMPOLINE_UID_MATCH = 1 << 9;
+
+        final ActivityRecord mActivity;
+        final int mActivityCookie;
+        ActivityTrampoline mPrior;
+        int mTrampolineFlags;
+        ActivityRecord mClusterSource;
+        boolean mDrawn = false;
+        boolean mResumed = false;
+
+        /**
+         * Once trampoline chains are sorted-out, this will be an id shared by all activities
+         * that are logically connected to each other.
+         */
+        int mChainId;
+
+        ActivityTrampoline(ActivityRecord ar, int cookie, int flags) {
+            mActivity = ar;
+            mActivityCookie = cookie;
+            mTrampolineFlags = flags;
+        }
+
+        static String flagsToString(int flags) {
+            if (flags == 0) return "";
+            final StringBuilder sb = new StringBuilder();
+            if ((flags & TRAMPOLINE_TASK) != 0) sb.append("TASK,");
+            if ((flags & TRAMPOLINE_ACTIVITY) != 0) sb.append("ACT,");
+            if ((flags & TRAMPOLINE_SOURCE) != 0) sb.append("SOURCE,");
+            if ((flags & TRAMPOLINE_FINISH) != 0) sb.append("FINISH,");
+            if ((flags & TRAMPOLINE_FINISH) != 0) sb.append("REPLACE,");
+            if ((flags & TRAMPOLINE_PREDRAW) != 0) sb.append("PREDRAW,");
+            if ((flags & TRAMPOLINE_PRERESUME) != 0) sb.append("PRERESUME,");
+            if ((flags & TRAMPOLINE_IMPLIED) != 0) sb.append("IMPLIED,");
+            if ((flags & TRAMPOLINE_CLUSTER) != 0) sb.append("CLUSTER,");
+            if ((flags & TRAMPOLINE_UID_MATCH) != 0) sb.append("SAMEUID,");
+            sb.setLength(sb.length() - 1);
+            return sb.toString();
+        }
+    }
+
+    static class TrampolineClassifier {
+        static final String TRACE_TRACK = "ChainLaunch";
+
+        private int mNextActivityCookie = 1;
+        private int mNextChainId = 1;
+        private int mSeqId = 1;
+        private final ArrayList<ActivityTrampoline> mActivityLaunchOrder = new ArrayList<>();
+
+        /**
+         * Keeps track of latest activity launched from a non-trampoline source. If there are
+         * multiple with the same source.
+         */
+        private final ArrayList<ActivityTrampoline> mClusterHeads = new ArrayList<>();
+
+        /**
+         * For task-to-task, FINISH must be based on task visibility not activity.
+         */
+        private final ArrayList<Pair<Task, ActivityTrampoline>> mPriorTasks = new ArrayList<>();
+
+        private ActivityTrampoline findEntry(ActivityRecord r) {
+            for (int i = mActivityLaunchOrder.size() - 1; i >= 0; --i) {
+                if (mActivityLaunchOrder.get(i).mActivity == r) return mActivityLaunchOrder.get(i);
+            }
+            return null;
+        }
+
+        private void traceInstant(ActivityTrampoline at) {
+            final int cookie = at.mActivityCookie;
+            Trace.asyncTraceForTrackBegin(Trace.TRACE_TAG_WINDOW_MANAGER, TRACE_TRACK,
+                    "" + at.mChainId + ":" + cookie
+                    + ":F=" + ActivityTrampoline.flagsToString(at.mTrampolineFlags)
+                    + ":N=" + at.mActivity.shortComponentName, cookie);
+            Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_WINDOW_MANAGER, TRACE_TRACK, cookie);
+        }
+
+        private void cleanUp() {
+            mActivityLaunchOrder.clear();
+            mPriorTasks.clear();
+            mClusterHeads.clear();
+            mSeqId++;
+        }
+
+        private boolean tryEndSequence() {
+            for (int i = mActivityLaunchOrder.size() - 1; i >= 0; --i) {
+                final var entry = mActivityLaunchOrder.get(i);
+                if (!entry.mActivity.isVisibleRequested()) {
+                    // invisible so not waiting for this
+                    continue;
+                }
+                if (!entry.mActivity.mTransitionController
+                        .inCollectingTransition(entry.mActivity)) {
+                    // no collecting transitions watching this still
+                    continue;
+                }
+                if (entry.mResumed || entry.mDrawn) {
+                    // drawn or resumed, so past any point where we'd expect a trampoline launch.
+                    continue;
+                }
+                // otherwise, this activity is still "unsettled" (meaning it could still trampoline)
+                return false;
+            }
+            // Things are settled, so determine final trampoline information.
+
+            // finalize task trampolines
+            for (int i = mPriorTasks.size() - 1; i >= 0; --i) {
+                final var condition = mPriorTasks.get(i);
+                if (condition.first == null || !condition.first.isAttached()) {
+                    condition.second.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_FINISH;
+                } else if (!condition.first.isVisibleRequested()) {
+                    condition.second.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_REPLACE;
+                }
+            }
+
+            // Group launch-chains together, assign unique chain ids, and record trace.
+            for (int i = 0; i < mActivityLaunchOrder.size(); ++i) {
+                final ActivityTrampoline at = mActivityLaunchOrder.get(i);
+                if (at.mPrior == null) {
+                    at.mTrampolineFlags = 0;
+                    at.mChainId = mNextChainId;
+                    mNextChainId++;
+                } else {
+                    final ActivityRecord prior = at.mPrior.mActivity;
+                    if ((at.mTrampolineFlags & ActivityTrampoline.TRAMPOLINE_TASK) == 0) {
+                        if (!prior.isAttached()) {
+                            at.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_FINISH;
+                        } else if (!prior.isVisibleRequested()) {
+                            at.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_REPLACE;
+                        }
+                    }
+                    at.mChainId = at.mPrior.mChainId;
+                    if (at.mChainId == 0) {
+                        Slog.e(TAG, "PRIOR is missing: " + at);
+                        at.mChainId = mNextChainId;
+                        mNextChainId++;
+                    }
+                }
+                traceInstant(at);
+                Trace.asyncTraceForTrackEnd(Trace.TRACE_TAG_WINDOW_MANAGER, TRACE_TRACK,
+                        at.mActivityCookie);
+            }
+
+            cleanUp();
+            return true;
+        }
+
+        void onTransitionEnd() {
+            if (mActivityLaunchOrder.isEmpty()) return;
+            tryEndSequence();
+        }
+
+        void onActivityDrawn(ActivityRecord r) {
+            final ActivityTrampoline entry = findEntry(r);
+            if (entry == null) return;
+            entry.mDrawn = true;
+            // if transition system is idle, check for sequence ending now as a failsafe
+            if (r.mTransitionController.isCollecting()) return;
+            tryEndSequence();
+        }
+
+        void onActivityResumed(ActivityRecord r) {
+            final ActivityTrampoline entry = findEntry(r);
+            if (entry == null) return;
+            entry.mResumed = true;
+            // if transition system is idle, check for sequence ending now as a failsafe
+            if (r.mTransitionController.isCollecting()) return;
+            tryEndSequence();
+        }
+
+        void onActivityStart(ActivityRecord r, ActivityRecord sourceRecord, int callingUid) {
+            if (!trampolineTracing()) return;
+            if (!Trace.isTagEnabled(Trace.TRACE_TAG_WINDOW_MANAGER)) return;
+            if (!r.mTransitionController.isCollecting()) return;
+            ActivityTrampoline entry = new ActivityTrampoline(r, mNextActivityCookie, 0);
+            mNextActivityCookie++;
+            Trace.asyncTraceForTrackBegin(Trace.TRACE_TAG_WINDOW_MANAGER, TRACE_TRACK, "#"
+                    + mSeqId + ":" + entry.mActivityCookie, entry.mActivityCookie);
+            final boolean hasSourceConnection = sourceRecord != null;
+            ActivityTrampoline likelySource = null;
+            boolean isActivityToActivity = false;
+            boolean uidMatch = false;
+            if (hasSourceConnection) {
+                likelySource = findEntry(sourceRecord);
+                if (likelySource != null) {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_SOURCE;
+                    isActivityToActivity = sourceRecord.getTask() == r.getTask();
+                } else {
+                    // First activity in the launch-chain. However, these can still be part of
+                    // a shared logical action if launched as a cluster (eg. startActivities).
+                    entry.mClusterSource = sourceRecord;
+                    boolean found = false;
+                    for (int c = mClusterHeads.size() - 1; c >= 0; --c) {
+                        if (mClusterHeads.get(c).mClusterSource == sourceRecord) {
+                            entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_CLUSTER;
+                            found = true;
+                            likelySource = mClusterHeads.get(c);
+                            mClusterHeads.set(c, entry);
+                            break;
+                        }
+                    }
+                    if (!found) {
+                        mClusterHeads.add(entry);
+                    }
+                }
+            } else {
+                // search all other activities in the same sequence to see if any are a likely
+                // source -- search backwards since more-recent is more-likely
+                for (int i = mActivityLaunchOrder.size() - 1; i >= 0; --i) {
+                    final ActivityTrampoline potentialSource = mActivityLaunchOrder.get(i);
+                    final boolean sameUid = potentialSource.mActivity.getUid() == callingUid;
+                    // sourceTask may be null if source activity has since been detached
+                    final Task sourceTask = potentialSource.mActivity.getTask();
+                    if (sourceTask == r.getTask()) {
+                        // activity -> activity is most-likely
+                        isActivityToActivity = true;
+                        uidMatch = sameUid;
+                        likelySource = potentialSource;
+                        break;
+                    } else if (likelySource == null && sameUid) {
+                        uidMatch = true;
+                        likelySource = potentialSource;
+                        // don't break here in case we find a same-task match
+                    } else if (likelySource == null && sourceTask != null
+                            && sourceTask.getParent() == r.getTask().getParent()) {
+                        uidMatch = false;
+                        likelySource = potentialSource;
+                    }
+                }
+            }
+            if (likelySource != null) {
+                entry.mPrior = likelySource;
+                if (!likelySource.mResumed) {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_PRERESUME;
+                }
+                if (!likelySource.mDrawn) {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_PREDRAW;
+                }
+                if (hasSourceConnection) {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_SOURCE;
+                } else {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_IMPLIED;
+                    if (uidMatch) {
+                        entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_UID_MATCH;
+                    }
+                }
+                if (isActivityToActivity) {
+                    // always consider this trampoline even if source doesn't finish.
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_ACTIVITY;
+                } else {
+                    entry.mTrampolineFlags |= ActivityTrampoline.TRAMPOLINE_TASK;
+                    mPriorTasks.add(new Pair<>(likelySource.mActivity.getTask(), entry));
+                }
+            }
+            mActivityLaunchOrder.add(entry);
         }
     }
 }

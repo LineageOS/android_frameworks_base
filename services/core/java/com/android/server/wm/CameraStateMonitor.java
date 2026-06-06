@@ -15,18 +15,25 @@
  */
 package com.android.server.wm;
 
-import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_STATES;
+import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_CAMERA_COMPAT;
+import static com.android.server.wm.AppCompatCameraPolicy.TAG_CAMERA_COMPAT;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.hardware.camera2.CameraAccessException;
+import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
 import android.os.Handler;
+import android.util.ArrayMap;
+import android.util.ArraySet;
+import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
-import com.android.window.flags.Flags;
+
+import java.io.PrintWriter;
 
 /**
  * Class that listens to camera open/closed signals, keeps track of the current apps using camera,
@@ -49,8 +56,6 @@ class CameraStateMonitor {
 
     /** Returns the information about apps using camera, for logging purposes. */
     @NonNull
-    private final DisplayContent mDisplayContent;
-    @NonNull
     private final WindowManagerService mWmService;
     @Nullable
     private final CameraManager mCameraManager;
@@ -58,9 +63,13 @@ class CameraStateMonitor {
     private final Handler mHandler;
 
     @VisibleForTesting
-    final AppCompatCameraStateStrategy mAppCompatCameraStateStrategy;
+    final AppCompatCameraStateStrategyForTask mAppCompatCameraStateStrategy;
     @VisibleForTesting
     final AppCompatCameraStatePolicy mAppCompatCameraStatePolicy;
+
+    /** Available camera characteristics per cameraId. */
+    private final ArrayMap<String, AvailableCameraCharacteristics> mAvailableCameraCharacteristics =
+            new ArrayMap<>();
 
     /**
      * Value toggled on {@link #startListeningToCameraState()} to {@code true} and on {@link
@@ -82,20 +91,32 @@ class CameraStateMonitor {
                         notifyCameraClosedWithDelay(cameraId);
                     }
                 }
+
+                @Override
+                public void onCameraAvailable(@NonNull String cameraId) {
+                    super.onCameraAvailable(cameraId);
+                    synchronized (mWmService.mGlobalLock) {
+                        fetchCameraCharacteristics(cameraId);
+                    }
+                }
+
+                @Override
+                public void onCameraRemoved(@NonNull String cameraId) {
+                    super.onCameraRemoved(cameraId);
+                    synchronized (mWmService.mGlobalLock) {
+                        mAvailableCameraCharacteristics.remove(cameraId);
+                    }
+                }
             };
 
-    CameraStateMonitor(@NonNull DisplayContent displayContent, @NonNull Handler handler,
+    CameraStateMonitor(@NonNull WindowManagerService wmService, @NonNull Handler handler,
             @NonNull AppCompatCameraStatePolicy appCompatCameraStatePolicy) {
-        // This constructor is called from DisplayContent constructor. Don't use any fields in
-        // DisplayContent here since they aren't guaranteed to be set.
+        // This constructor is called from WindowManagerService constructor.
         mHandler = handler;
-        mDisplayContent = displayContent;
         mAppCompatCameraStatePolicy = appCompatCameraStatePolicy;
-        mWmService = displayContent.mWmService;
+        mWmService = wmService;
         mCameraManager = mWmService.mContext.getSystemService(CameraManager.class);
-        mAppCompatCameraStateStrategy = Flags.enableCameraCompatTrackTaskAndAppBugfix()
-                ? new AppCompatCameraStateStrategyForTask(displayContent)
-                : new AppCompatCameraStateStrategyForPackage(displayContent);
+        mAppCompatCameraStateStrategy = new AppCompatCameraStateStrategyForTask(mWmService);
     }
 
     /** Starts listening to camera opened/closed signals. */
@@ -124,15 +145,21 @@ class CameraStateMonitor {
         return mIsListeningToCameraState;
     }
 
+    void dump(@NonNull PrintWriter pw, @NonNull String prefix) {
+        pw.println(prefix + "CameraStateMonitor:");
+        pw.println(prefix + "  activeCameraConnections=" + mAppCompatCameraStateStrategy);
+        pw.println(prefix + "  mAvailableRotateAndCropModesForCamera="
+                + mAvailableCameraCharacteristics);
+    }
+
     private void notifyCameraOpenedWithDelay(@NonNull String cameraId,
             @NonNull String packageName) {
         // Some apps can’t handle configuration changes coming at the same time with Camera setup so
         // delaying orientation update to accommodate for that.
         // If an activity is restarting or camera is flipping, the camera connection can be
         // quickly closed and reopened.
-        ProtoLog.v(WM_DEBUG_STATES,
-                "Display id=%d is notified that Camera %s is open for package %s",
-                mDisplayContent.mDisplayId, cameraId, packageName);
+        ProtoLog.v(WM_DEBUG_CAMERA_COMPAT, "%s: Camera %s is open for package %s",
+                TAG_CAMERA_COMPAT, cameraId, packageName);
         final CameraAppInfo cameraAppInfo = mAppCompatCameraStateStrategy.trackOnCameraOpened(
                 cameraId, packageName);
         mHandler.postDelayed(() -> {
@@ -153,9 +180,8 @@ class CameraStateMonitor {
      * and when an activity is refreshed due to camera compat treatment.
      */
     private void notifyCameraClosedWithDelay(@NonNull String cameraId) {
-        ProtoLog.v(WM_DEBUG_STATES,
-                "Display id=%d is notified that Camera %s is closed.",
-                mDisplayContent.mDisplayId, cameraId);
+        ProtoLog.v(WM_DEBUG_CAMERA_COMPAT, "%s: Camera %s is closed.", TAG_CAMERA_COMPAT,
+                cameraId);
         scheduleRemoveCameraId(cameraId);
     }
 
@@ -192,9 +218,122 @@ class CameraStateMonitor {
         }
     }
 
+    @Nullable
+    Integer getCameraFacing(@NonNull ActivityRecord activity) {
+        final String cameraId = mAppCompatCameraStateStrategy.getActiveCameraId(activity);
+        if (cameraId == null) {
+            return null;
+        }
+        if (!fetchCameraCharacteristics(cameraId)) {
+            return null;
+        }
+
+        return mAvailableCameraCharacteristics.get(cameraId).mCameraFacing;
+    }
+
+    /**
+     * Checks whether the rotate-and-crop mode - a certain number of degrees - is supported on
+     * Camera HAL.
+     *
+     * <p>This method with find which camera does the current activity use, and check supported
+     * rotate-and-crop degrees.
+     */
+    boolean isRotateAndCropModeSupported(@NonNull ActivityRecord activity, int rotateAndCropMode) {
+        final String cameraId = mAppCompatCameraStateStrategy.getActiveCameraId(activity);
+        return cameraId != null && isRotateAndCropModeSupported(cameraId, rotateAndCropMode);
+    }
+
+    private boolean isRotateAndCropModeSupported(@NonNull String cameraId, int rotateAndCropMode) {
+        if (!fetchCameraCharacteristics(cameraId)) {
+            return false;
+        }
+
+        return mAvailableCameraCharacteristics.get(cameraId).mAvailableRotateAndCropModes
+                .contains(rotateAndCropMode);
+    }
+
+    @Nullable
+    String getCameraId(@NonNull ActivityRecord activity) {
+        return mAppCompatCameraStateStrategy.getActiveCameraId(activity);
+    }
+
+    @Nullable
+    AvailableCameraCharacteristics getAvailableCameraCharacteristics(@NonNull String cameraId) {
+        return fetchCameraCharacteristics(cameraId)
+                ? mAvailableCameraCharacteristics.get(cameraId) : null;
+    }
+
+    /**
+     * Queries {@link CameraManager} for relevant {@link CameraCharacteristics} for given camera.
+     *
+     * <p>This method will skip querying values if they are cached in
+     * {@link CameraStateMonitor#mAvailableCameraCharacteristics}.
+     *
+     * @return whether camera characteristics are now available in
+     * {@link CameraStateMonitor#mAvailableCameraCharacteristics}. Value {@code false} can happen if
+     * camera has been disconnected.
+     */
+    private boolean fetchCameraCharacteristics(@NonNull String cameraId) {
+        if (mCameraManager != null && !mAvailableCameraCharacteristics.containsKey(cameraId)) {
+            try {
+                final CameraCharacteristics characteristics =
+                        mCameraManager.getCameraCharacteristics(cameraId);
+                final int cameraFacing = characteristics.get(CameraCharacteristics.LENS_FACING);
+                final int[] availableRotateAndCropModes = characteristics
+                        .get(CameraCharacteristics.SCALER_AVAILABLE_ROTATE_AND_CROP_MODES);
+                final ArraySet<Integer> modes = new ArraySet<>();
+                if (availableRotateAndCropModes != null) {
+                    for (int i = 0; i < availableRotateAndCropModes.length; i++) {
+                        modes.add(availableRotateAndCropModes[i]);
+                    }
+                }
+                final Integer sensorOrientation = characteristics
+                        .get(CameraCharacteristics.SENSOR_ORIENTATION);
+                mAvailableCameraCharacteristics.put(cameraId,
+                        new AvailableCameraCharacteristics(cameraFacing, modes,
+                                sensorOrientation != null ? sensorOrientation : -1));
+            } catch (IllegalArgumentException | CameraAccessException e) {
+                Slog.w(TAG, "Unable to access camera to check available rotate-and-crop modes.");
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     @NonNull
     @Override
     public String toString() {
         return mAppCompatCameraStateStrategy.toString();
+    }
+
+    /** Encapsulates camera characteristics for a specific camera device. */
+    static class AvailableCameraCharacteristics {
+        /** Which camera buffer rotations are supported by camera HAL or camera framework.
+         *
+         * <p>Values are prefixed with {@code CameraMetadata.SCALER_ROTATE_AND_CROP_}, and possible
+         * values are NONE, 90, 180, 270, AUTO. Values from NONE to 270 correspond to
+         * {@link ROTATION_0} to {@link ROTATION_270}. AUTO is not relevant for this use-case.
+         */
+        @NonNull
+        final ArraySet<Integer> mAvailableRotateAndCropModes;
+        final int mSensorOrientation;
+        final int mCameraFacing;
+
+        AvailableCameraCharacteristics(int cameraFacing,
+                @NonNull ArraySet<Integer> availableRotateAndCropModes, int sensorOrientation) {
+            mCameraFacing = cameraFacing;
+            mAvailableRotateAndCropModes = availableRotateAndCropModes;
+            mSensorOrientation = sensorOrientation;
+        }
+
+        @Override
+        public String toString() {
+            return "AvailableCameraCharacteristics{"
+                    + "mCameraFacing=" + mCameraFacing
+                    + ", mAvailableRotateAndCropModes=" + mAvailableRotateAndCropModes
+                    + ", mSensorOrientation=" + mSensorOrientation
+                    + '}';
+        }
     }
 }

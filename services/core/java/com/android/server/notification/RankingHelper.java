@@ -15,8 +15,6 @@
  */
 package com.android.server.notification;
 
-import static android.text.TextUtils.formatSimple;
-
 import android.annotation.NonNull;
 import android.content.Context;
 import android.service.notification.RankingHelperProto;
@@ -54,8 +52,9 @@ public class RankingHelper {
                         methodName = "<init>")
             })
     public RankingHelper(Context context, RankingHandler rankingHandler, RankingConfig config,
-            ZenModeHelper zenHelper, NotificationUsageStats usageStats, String[] extractorNames,
-            IPlatformCompat platformCompat, GroupHelper groupHelper) {
+            NotificationUsageStats usageStats, String[] extractorNames,
+            IPlatformCompat platformCompat, GroupHelper groupHelper,
+            NotificationRuleManager ruleManager) {
         mContext = context;
         mRankingHandler = rankingHandler;
         mPreliminaryComparator = new NotificationTimeComparator();
@@ -69,8 +68,8 @@ public class RankingHelper {
                         (NotificationSignalExtractor) extractorClass.newInstance();
                 extractor.initialize(mContext, usageStats);
                 extractor.setConfig(config);
-                extractor.setZenHelper(zenHelper);
                 extractor.setGroupHelper(groupHelper);
+                extractor.setRuleManager(ruleManager);
                 extractor.setCompatChangeLogger(platformCompat);
                 mSignalExtractors[i] = extractor;
             } catch (ClassNotFoundException e) {
@@ -154,16 +153,19 @@ public class RankingHelper {
                     groupSortKeyPortion = "gsk=" + groupSortKey;
                 }
 
-                boolean isGroupSummary = record.getNotification().isGroupSummary();
-                char intrusiveRank = '2';
-                record.setGlobalSortKey(
-                        formatSimple("crtcl=0x%04x:intrsv=%c:grnk=0x%04x:gsmry=%c:%s:rnk=0x%04x",
-                        record.getCriticality(),
-                        intrusiveRank,
-                        groupProxy.getAuthoritativeRank(),
-                        isGroupSummary ? '0' : '1',
-                        groupSortKeyPortion,
-                        record.getAuthoritativeRank()));
+                // 60 is the size of the sorting key when {@code groupeSortKey is empty}
+                StringBuilder sb = new StringBuilder(60);
+                sb.append("crtcl=0x");
+                appendLowHexDigits(sb, record.getCriticality());
+                sb.append(":intrsv=2:grnk=0x");
+                appendLowHexDigits(sb, groupProxy.getAuthoritativeRank());
+                sb.append(":gsmry=");
+                sb.append(record.getNotification().isGroupSummary() ? '0' : '1');
+                sb.append(":");
+                sb.append(groupSortKeyPortion);
+                sb.append(":rnk=0x");
+                appendLowHexDigits(sb, record.getAuthoritativeRank());
+                record.setGlobalSortKey(sb.toString());
             }
             mProxyByGroupTmp.clear();
         }
@@ -196,5 +198,35 @@ public class RankingHelper {
             proto.write(RankingHelperProto.NOTIFICATION_SIGNAL_EXTRACTORS,
                     mSignalExtractors[i].getClass().getSimpleName());
         }
+    }
+
+    /**
+     * Appends four hexadecimal characters for the four LSB bytes of the int value to the given
+     * {@link StringBuilder}. The upper four MSB bytes are ignored.
+     *
+     * @param sb a StringBuilder to append to, non-null
+     * @param v an int value
+     */
+    private static void appendLowHexDigits(@NonNull StringBuilder sb, int v) {
+        sb.append(toLowHexDigit(v >> 12));
+        sb.append(toLowHexDigit(v >> 8));
+        sb.append(toLowHexDigit(v >> 4));
+        sb.append(toLowHexDigit(v));
+    }
+
+    /**
+     * Returns the hexadecimal character for the low 4 bits of the int value. The values in the
+     * range {@code 10-15} are returned as {@code "a-f"}, The values in the range {@code 0-9} are
+     * returned as {@code "0-9"}.
+     *
+     * @param v a value, only the low 4 bits {@code 0-3} of the value are used
+     * @return the hexadecimal character for the low 4 bits {@code 0-3} of the value
+     */
+    private static char toLowHexDigit(int v) {
+        v = 0xf & v;
+        if (v < 10) {
+            return (char) ('0' + v);
+        }
+        return (char) ('a' - 10 + v);
     }
 }

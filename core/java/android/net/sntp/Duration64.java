@@ -15,6 +15,8 @@
  */
 package android.net.sntp;
 
+import android.annotation.Hide;
+
 import java.time.Duration;
 
 /**
@@ -23,9 +25,8 @@ import java.time.Duration;
  * represent half the magnitude of {@link Timestamp64}.
  *
  * <p>See <a href="https://www.eecis.udel.edu/~mills/time.html">4. Time Difference Calculations</a>.
- *
- * @hide
  */
+@Hide
 public final class Duration64 {
 
     public static final Duration64 ZERO = new Duration64(0);

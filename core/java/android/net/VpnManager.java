@@ -22,12 +22,14 @@ import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 import static com.android.internal.util.Preconditions.checkNotNull;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.RestrictedForEnvironment;
 import android.annotation.SdkConstant;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.UserIdInt;
 import android.app.Activity;
@@ -38,6 +40,7 @@ import android.content.res.Resources;
 import android.net.platform.flags.Flags;
 import android.os.Build;
 import android.os.RemoteException;
+import android.os.UserHandle;
 
 import com.android.internal.net.LegacyVpnInfo;
 import com.android.internal.net.VpnConfig;
@@ -48,6 +51,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.security.GeneralSecurityException;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * This class provides an interface for apps to manage platform VPN profiles
@@ -66,34 +70,33 @@ import java.util.List;
 @RestrictedForEnvironment(
         environments = ENVIRONMENT_SDK_RUNTIME, from = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 public class VpnManager {
-    /** Type representing a lack of VPN @hide */
+
+    /**
+     * Type representing a lack of VPN
+     */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_NONE = -1;
 
     /**
      * A VPN created by an app using the {@link VpnService} API.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_SERVICE = 1;
 
     /**
      * A VPN created using a {@link VpnManager} API such as {@link #startProvisionedVpnProfile}.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_PLATFORM = 2;
 
     /**
      * An IPsec VPN created by the built-in LegacyVpnRunner.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_LEGACY = 3;
 
     /**
      * A VPN created by OEM code through other means than {@link VpnService} or {@link VpnManager}.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int TYPE_VPN_OEM = 4;
@@ -102,7 +105,6 @@ public class VpnManager {
      * A VPN created by OEM code using {@link VpnService}, and which OEM code desires to
      * differentiate from other VPN types. The core networking stack will treat this VPN type
      * similarly to {@link #TYPE_VPN_SERVICE}.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VPN_TYPE_OEM_SERVICE_AND_LEGACY)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -112,7 +114,6 @@ public class VpnManager {
      * A VPN created by OEM code using the legacy VPN mechanisms, and which OEM code desires to
      * differentiate from other VPN types. The core networking stack will treat this VPN type
      * similarly to {@link #TYPE_VPN_LEGACY}.
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_VPN_TYPE_OEM_SERVICE_AND_LEGACY)
     @SystemApi(client = MODULE_LIBRARIES)
@@ -120,8 +121,8 @@ public class VpnManager {
 
     /**
      * Channel for VPN notifications.
-     * @hide
      */
+    @Hide
     public static final String NOTIFICATION_CHANNEL_VPN = "VPN";
 
     /**
@@ -303,7 +304,8 @@ public class VpnManager {
      * network host isn't known.
      *
      * This happens when domain name resolution could not resolve an IP address for the
-     * specified host. {@see java.net.UnknownHostException}
+     * specified host.
+     * @see java.net.UnknownHostException
      */
     public static final int ERROR_CODE_NETWORK_UNKNOWN_HOST = 0;
 
@@ -311,7 +313,7 @@ public class VpnManager {
      * An {@link #EXTRA_ERROR_CODE} for {@link #CATEGORY_EVENT_NETWORK_ERROR} indicating a timeout.
      *
      * For Ikev2 VPNs, this happens typically after a retransmission failure.
-     * {@see android.net.ipsec.ike.exceptions.IkeTimeoutException}
+     * @see android.net.ipsec.ike.exceptions.IkeTimeoutException
      */
     public static final int ERROR_CODE_NETWORK_PROTOCOL_TIMEOUT = 1;
 
@@ -320,7 +322,7 @@ public class VpnManager {
      * network connectivity was lost.
      *
      * The most common reason for this error is that the underlying network was disconnected,
-     * {@see android.net.ipsec.ike.exceptions.IkeNetworkLostException}.
+     * see {@link android.net.ipsec.ike.exceptions.IkeNetworkLostException}.
      */
     public static final int ERROR_CODE_NETWORK_LOST = 2;
 
@@ -329,11 +331,12 @@ public class VpnManager {
      * input/output error.
      *
      * This code happens when reading or writing to sockets on the underlying networks was
-     * terminated by an I/O error. {@see IOException}.
+     * terminated by an I/O error.
+     * @see IOException
      */
     public static final int ERROR_CODE_NETWORK_IO = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {TYPE_VPN_NONE, TYPE_VPN_SERVICE, TYPE_VPN_PLATFORM, TYPE_VPN_LEGACY,
             TYPE_VPN_OEM, TYPE_VPN_OEM_SERVICE, TYPE_VPN_OEM_LEGACY})
     @Retention(RetentionPolicy.SOURCE)
@@ -356,9 +359,8 @@ public class VpnManager {
      *
      * <p>Internal only. Applications are expected to obtain an instance of the VpnManager via the
      * {@link Context.getSystemService()} method call.
-     *
-     * @hide
      */
+    @Hide
     public VpnManager(@NonNull Context ctx, @NonNull IVpnManager service) {
         mContext = checkNotNull(ctx, "missing Context");
         mService = checkNotNull(service, "missing IVpnManager");
@@ -456,8 +458,8 @@ public class VpnManager {
 
     /**
      * Return the VPN configuration for the given user ID.
-     * @hide
      */
+    @Hide
     @Nullable
     public VpnConfig getVpnConfig(@UserIdInt int userId) {
         try {
@@ -484,8 +486,8 @@ public class VpnManager {
 
     /**
      * Resets all VPN settings back to factory defaults.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.NETWORK_SETTINGS)
     public void factoryReset() {
         try {
@@ -506,9 +508,8 @@ public class VpnManager {
      * @param newPackage Package name of the application which should gain control of VPN, or
      *                   {@code null} to disable.
      * @param userId User for whom to prepare the new VPN.
-     *
-     * @hide
      */
+    @Hide
     public boolean prepareVpn(@Nullable String oldPackage, @Nullable String newPackage,
             int userId) {
         try {
@@ -529,8 +530,8 @@ public class VpnManager {
      * @param vpnType The {@link VpnManager.VpnType} constant representing what class of VPN
      *     permissions should be granted. When unauthorizing an app, {@link
      *     VpnManager.TYPE_VPN_NONE} should be used.
-     * @hide
      */
+    @Hide
     public void setVpnPackageAuthorization(
             String packageName, int userId, @VpnManager.VpnType int vpnType) {
         try {
@@ -553,8 +554,8 @@ public class VpnManager {
      * @param userId The identifier of the user for whom the VPN app is installed.
      * @param vpnPackage The canonical package name of the VPN app.
      * @return {@code true} if and only if the VPN app exists and supports always-on mode.
-     * @hide
      */
+    @Hide
     public boolean isAlwaysOnVpnPackageSupportedForUser(int userId, @Nullable String vpnPackage) {
         try {
             return mService.isAlwaysOnVpnPackageSupported(userId, vpnPackage);
@@ -582,8 +583,8 @@ public class VpnManager {
      *         uninstalled.
      * @return {@code true} if the package is set as always-on VPN controller;
      *         {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CONTROL_ALWAYS_ON_VPN)
     public boolean setAlwaysOnVpnPackageForUser(int userId, @Nullable String vpnPackage,
             boolean lockdownEnabled, @Nullable List<String> lockdownAllowlist) {
@@ -602,8 +603,8 @@ public class VpnManager {
      *
      * @return Package name of VPN controller responsible for always-on VPN,
      *         or {@code null} if none is set.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CONTROL_ALWAYS_ON_VPN)
     public String getAlwaysOnVpnPackageForUser(int userId) {
         try {
@@ -615,9 +616,8 @@ public class VpnManager {
 
     /**
      * @return whether always-on VPN is in lockdown mode.
-     *
-     * @hide
-     **/
+     */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CONTROL_ALWAYS_ON_VPN)
     public boolean isVpnLockdownEnabled(int userId) {
         try {
@@ -632,8 +632,70 @@ public class VpnManager {
      *
      * <p>If an app in the set of excluded apps is not installed for the given user, it will be
      * skipped in the list of app exclusions. If apps are installed or removed, any active VPN will
-     * have its UID set updated automatically. If the caller is not {@code userId},
-     * {@link android.Manifest.permission.INTERACT_ACROSS_USERS_FULL} permission is required.
+     * have its UID set updated automatically. If the caller is not {@code user}, {@link
+     * android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} permission is required.
+     *
+     * <p>This will ONLY affect VpnManager profiles. As such, the NETWORK_SETTINGS provider MUST NOT
+     * allow configuration of these options if the application has not provided a VPN profile.
+     *
+     * @param user the user to set app exclusion list for
+     * @param vpnPackage The package name for an installed VPN app on the device
+     * @param excludedApps the app exclusion list
+     * @throws IllegalStateException exception if vpn for the @code user} is not ready yet.
+     * @return whether setting the list is successful or not
+     */
+    @RequiresPermission(anyOf = {
+            android.Manifest.permission.NETWORK_SETTINGS,
+            NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
+            android.Manifest.permission.NETWORK_STACK})
+    @SystemApi(client = MODULE_LIBRARIES)
+    @FlaggedApi(android.provider.Flags.FLAG_EXPOSE_VPN_APP_EXCLUSION_SETTINGS)
+    // SuppressLint("UserHandle"): Context user can be different from UserHandle user.
+    // SuppressLint("RequiresPermission"): Additional permission is required to call this API
+    // when the caller is not {@code user}.
+    @SuppressLint({"UserHandle", "RequiresPermission"})
+    public boolean setAppExclusionList(
+            @NonNull UserHandle user,
+            @NonNull String vpnPackage,
+            @NonNull List<String> excludedApps) {
+        return setAppExclusionList(
+                Objects.requireNonNull(user).getIdentifier(), vpnPackage, excludedApps);
+    }
+
+    /**
+     * Gets the application exclusion list for the specified VPN profile. If the caller is not
+     * {@code user}, {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} permission is
+     * required.
+     *
+     * @param user the user to get app exclusion list for
+     * @param vpnPackage The package name for an installed VPN app on the device
+     * @return the list of packages for the specified VPN profile or null if no corresponding VPN
+     *     profile configured.
+     */
+    @RequiresPermission(anyOf = {
+            android.Manifest.permission.NETWORK_SETTINGS,
+            NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
+            android.Manifest.permission.NETWORK_STACK})
+    @SystemApi(client = MODULE_LIBRARIES)
+    @FlaggedApi(android.provider.Flags.FLAG_EXPOSE_VPN_APP_EXCLUSION_SETTINGS)
+    // SuppressLint("UserHandle"): Context user can be different from UserHandle user.
+    // SuppressLint("NullableCollection"): Distinguish empty exclusion list from corresponding VPN
+    // not configured.
+    // SuppressLint("RequiresPermission"): Additional permission is required to call this API
+    // when the caller is not {@code user}.
+    @SuppressLint({"UserHandle", "NullableCollection", "RequiresPermission"})
+    @Nullable
+    public List<String> getAppExclusionList(@NonNull UserHandle user, @NonNull String vpnPackage) {
+        return getAppExclusionList(Objects.requireNonNull(user).getIdentifier(), vpnPackage);
+    }
+
+    /**
+     * Sets the application exclusion list for the specified VPN profile.
+     *
+     * <p>If an app in the set of excluded apps is not installed for the given user, it will be
+     * skipped in the list of app exclusions. If apps are installed or removed, any active VPN will
+     * have its UID set updated automatically. If the caller is not {@code userId}, {@link
+     * android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} permission is required.
      *
      * <p>This will ONLY affect VpnManager profiles. As such, the NETWORK_SETTINGS provider MUST NOT
      * allow configuration of these options if the application has not provided a VPN profile.
@@ -642,16 +704,15 @@ public class VpnManager {
      * @param vpnPackage The package name for an installed VPN app on the device
      * @param excludedApps the app exclusion list
      * @throws IllegalStateException exception if vpn for the @code userId} is not ready yet.
-     *
      * @return whether setting the list is successful or not
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.NETWORK_SETTINGS,
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
             android.Manifest.permission.NETWORK_STACK})
-    public boolean setAppExclusionList(int userId, @NonNull String vpnPackage,
-            @NonNull List<String> excludedApps) {
+    public boolean setAppExclusionList(
+            int userId, @NonNull String vpnPackage, @NonNull List<String> excludedApps) {
         try {
             return mService.setAppExclusionList(userId, vpnPackage, excludedApps);
         } catch (RemoteException e) {
@@ -661,16 +722,15 @@ public class VpnManager {
 
     /**
      * Gets the application exclusion list for the specified VPN profile. If the caller is not
-     * {@code userId}, {@link android.Manifest.permission.INTERACT_ACROSS_USERS_FULL} permission
-     * is required.
+     * {@code userId}, {@link android.Manifest.permission#INTERACT_ACROSS_USERS_FULL} permission is
+     * required.
      *
      * @param userId the identifier of the user to set app exclusion list
      * @param vpnPackage The package name for an installed VPN app on the device
      * @return the list of packages for the specified VPN profile or null if no corresponding VPN
-     *         profile configured.
-     *
-     * @hide
+     *     profile configured.
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.NETWORK_SETTINGS,
             NetworkStack.PERMISSION_MAINLINE_NETWORK_STACK,
@@ -687,9 +747,8 @@ public class VpnManager {
     /**
      * @return the list of packages that are allowed to access network when always-on VPN is in
      * lockdown mode but not connected. Returns {@code null} when VPN lockdown is not active.
-     *
-     * @hide
-     **/
+     */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CONTROL_ALWAYS_ON_VPN)
     public List<String> getVpnLockdownAllowlist(int userId) {
         try {
@@ -701,8 +760,8 @@ public class VpnManager {
 
     /**
      * Return the legacy VPN information for the specified user ID.
-     * @hide
      */
+    @Hide
     public LegacyVpnInfo getLegacyVpnInfo(@UserIdInt int userId) {
         try {
             return mService.getLegacyVpnInfo(userId);
@@ -717,8 +776,8 @@ public class VpnManager {
      * Legacy VPN is deprecated starting from Android S. So this API shouldn't be called if the
      * initial SDK version of device is Android S+. Otherwise, UnsupportedOperationException will be
      * thrown.
-     * @hide
      */
+    @Hide
     public void startLegacyVpn(VpnProfile profile) {
         try {
             mService.startLegacyVpn(profile);
@@ -734,9 +793,8 @@ public class VpnManager {
      *
      * <p>This method can only be called by the system UID
      * @return a boolean indicating success
-     *
-     * @hide
      */
+    @Hide
     public boolean updateLockdownVpn() {
         try {
             return mService.updateLockdownVpn();
@@ -753,8 +811,8 @@ public class VpnManager {
      * @param name The name of the profile to retrieve.
      * @return the unstructured blob for the matching vpn profile.
      * Returns null if no profile with a matching name was found.
-     * @hide
      */
+    @Hide
     @Nullable
     public byte[] getFromVpnProfileStore(@NonNull String name) {
         try {
@@ -774,8 +832,8 @@ public class VpnManager {
      * @param name The name of the profile to put.
      * @param blob The profile.
      * @return true if the profile was successfully added. False otherwise.
-     * @hide
      */
+    @Hide
     public boolean putIntoVpnProfileStore(@NonNull String name, @NonNull byte[] blob) {
         try {
             return mService.putIntoVpnProfileStore(name, blob);
@@ -792,8 +850,8 @@ public class VpnManager {
      *
      * @param name The name of the profile to be removed.
      * @return true if a profile was removed. False if no profile with a matching name was found.
-     * @hide
      */
+    @Hide
     public boolean removeFromVpnProfileStore(@NonNull String name) {
         try {
             return mService.removeFromVpnProfileStore(name);
@@ -811,8 +869,8 @@ public class VpnManager {
      * @param prefix The prefix to match.
      * @return an array of strings representing the name suffixes stored in the profile database
      * matching the given prefix. The return value may be empty but never null.
-     * @hide
      */
+    @Hide
     @NonNull
     public String[] listFromVpnProfileStore(@NonNull String prefix) {
         try {

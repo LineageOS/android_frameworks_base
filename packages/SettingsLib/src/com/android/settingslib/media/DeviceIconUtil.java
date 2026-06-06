@@ -43,7 +43,6 @@ import androidx.annotation.NonNull;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.settingslib.R;
-import com.android.settingslib.media.flags.Flags;
 
 import java.util.Arrays;
 import java.util.Objects;
@@ -55,22 +54,29 @@ public class DeviceIconUtil {
 
     private final boolean mIsTv;
     private final boolean mIsTablet;
+    private final boolean mIsDesktop;
     private final Context mContext;
+
     public DeviceIconUtil(@NonNull Context context) {
         mContext = Objects.requireNonNull(context);
-        mIsTv =
-                mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)
-                        && Flags.enableTvMediaOutputDialog();
+        mIsTv = mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
         mIsTablet =
                 Arrays.asList(SystemProperties.get("ro.build.characteristics").split(","))
                         .contains("tablet");
+        mIsDesktop = mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC);
     }
 
     @VisibleForTesting
     /* package */ DeviceIconUtil(boolean isTv) {
+        this(isTv, false);
+    }
+
+    @VisibleForTesting
+    /* package */ DeviceIconUtil(boolean isTv, boolean isDesktop) {
         mContext = null;
         mIsTv = isTv;
         mIsTablet = false;
+        mIsDesktop = isDesktop;
     }
 
     /** Returns a drawable for an icon representing the given audioDeviceType. */
@@ -91,26 +97,29 @@ public class DeviceIconUtil {
     public int getIconResIdFromMediaRouteType(@MediaRoute2Info.Type int type) {
         return mIsTv
                 ? getIconResourceIdForTv(type)
-                : getIconResourceIdForPhoneOrTablet(type, mIsTablet);
+                : getStandardDeviceIconResourceId(type, mIsTablet, mIsDesktop);
     }
 
     @SuppressLint("SwitchIntDef")
     @DrawableRes
-    private static int getIconResourceIdForPhoneOrTablet(
-            @MediaRoute2Info.Type int type, boolean isTablet) {
-        int defaultResId = isTablet ? R.drawable.ic_media_tablet : R.drawable.ic_smartphone;
+    private static int getStandardDeviceIconResourceId(
+            @MediaRoute2Info.Type int type, boolean isTablet, boolean isDesktop) {
+        int defaultResId =
+                isDesktop
+                        ? R.drawable.ic_media_device
+                        : (isTablet ? R.drawable.ic_media_tablet : R.drawable.ic_smartphone);
 
         return switch (type) {
             case MediaRoute2Info.TYPE_USB_DEVICE,
-                            MediaRoute2Info.TYPE_USB_HEADSET,
-                            MediaRoute2Info.TYPE_USB_ACCESSORY,
-                            MediaRoute2Info.TYPE_WIRED_HEADSET,
-                            MediaRoute2Info.TYPE_WIRED_HEADPHONES ->
+                    MediaRoute2Info.TYPE_USB_HEADSET,
+                    MediaRoute2Info.TYPE_USB_ACCESSORY,
+                    MediaRoute2Info.TYPE_WIRED_HEADSET,
+                    MediaRoute2Info.TYPE_WIRED_HEADPHONES ->
                     R.drawable.ic_headphone;
             case MediaRoute2Info.TYPE_DOCK -> R.drawable.ic_dock_device;
             case MediaRoute2Info.TYPE_HDMI,
-                            MediaRoute2Info.TYPE_HDMI_ARC,
-                            MediaRoute2Info.TYPE_HDMI_EARC ->
+                    MediaRoute2Info.TYPE_HDMI_ARC,
+                    MediaRoute2Info.TYPE_HDMI_EARC ->
                     R.drawable.ic_external_display;
             default -> defaultResId; // Includes TYPE_BUILTIN_SPEAKER.
         };
@@ -141,8 +150,7 @@ public class DeviceIconUtil {
             return true;
         }
         AudioManager audioManager = mContext.getSystemService(AudioManager.class);
-        AudioDeviceInfo[] devices = audioManager.getDevices(
-                AudioManager.GET_DEVICES_OUTPUTS);
+        AudioDeviceInfo[] devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS);
         // If we have an HDMI output (not ARC/eARC) we can assume it's a dongle / set top box.
         for (AudioDeviceInfo device : devices) {
             if (device.getType() == TYPE_HDMI) {

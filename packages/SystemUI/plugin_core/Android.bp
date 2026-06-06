@@ -28,8 +28,8 @@ java_library {
     host_supported: true,
     device_supported: true,
     srcs: [
-        "src/**/annotations/*.java",
-        "src/**/annotations/*.kt",
+        "annotations/src/**/*.java",
+        "annotations/src/**/*.kt",
     ],
     optimize: {
         proguard_flags_files: ["proguard.flags"],
@@ -41,6 +41,7 @@ java_library {
     // Enforce that the library is built against java 8 so that there are
     // no compatibility issues with launcher
     java_version: "1.8",
+    strict_deps: "error",
 }
 
 java_library {
@@ -50,10 +51,6 @@ java_library {
     srcs: [
         "src/**/*.java",
         "src/**/*.kt",
-    ],
-    exclude_srcs: [
-        "src/**/annotations/*.java",
-        "src/**/annotations/*.kt",
     ],
     static_libs: [
         "PluginAnnotationLib",
@@ -69,6 +66,7 @@ java_library {
     // Enforce that the library is built against java 8 so that there are
     // no compatibility issues with launcher
     java_version: "1.8",
+    strict_deps: "error",
 }
 
 java_library {
@@ -89,6 +87,7 @@ java_library {
         "guava",
         "jsr330",
     ],
+    strict_deps: "error",
 }
 
 java_plugin {

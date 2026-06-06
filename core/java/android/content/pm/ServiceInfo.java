@@ -18,6 +18,7 @@ package android.content.pm;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.RequiresPermission;
 import android.health.connect.HealthPermissions;
@@ -88,7 +89,7 @@ public class ServiceInfo extends ComponentInfo
      * apps from different vendors.
      *
      * Shared isolated processes are created when using the
-     * {@link android.content.Context#BIND_SHARED_ISOLATED_PROCESS) during service binding.
+     * {@link android.content.Context#BIND_SHARED_ISOLATED_PROCESS} during service binding.
      *
      * Note that when this flag is used, the {@link android.R.attr#process} attribute is
      * ignored when the process is bound into a shared isolated process by a client.
@@ -96,17 +97,39 @@ public class ServiceInfo extends ComponentInfo
     public static final int FLAG_ALLOW_SHARED_ISOLATED_PROCESS = 0x0010;
 
     /**
-     * Bit in {@link #flags} indicating if the service is visible to ephemeral applications.
-     * @hide
+     * Bit in {@link #flags}: If set, the system does not initialize the Android Runtime in a
+     * process which runs the service. Instead the system loads a library into the process and
+     * then starts the service from the entrypoint function in the library. The library and
+     * the entrypoint names are specified in metadata to the service tag.
+     *
+     * This flag is ignored if {@link #FLAG_ISOLATED_PROCESS}  is false or isn't specified.
+     *
+     * Set from the {@link android.R.attr#nativeService} attribute.
      */
+    @FlaggedApi(android.os.Flags.FLAG_NATIVE_FRAMEWORK_PROTOTYPE)
+    public static final int FLAG_NATIVE_SERVICE = 0x0020;
+
+    /**
+     * Bit in {@link #flags} indicating if the service should run in the Private Compute Core
+     * sandbox.
+     * @see android.R.styleable#AndroidManifestService_privateComputeCore
+     */
+    @Hide
+    public static final int FLAG_RUN_IN_PCC_SANDBOX = 0x80000;
+
+    /**
+     * Bit in {@link #flags} indicating if the service is visible to ephemeral applications.
+     */
+    @Hide
     public static final int FLAG_VISIBLE_TO_INSTANT_APP = 0x100000;
 
     /**
-     * @hide Bit in {@link #flags}: If set, this service will only be available
+     * Bit in {@link #flags}: If set, this service will only be available
      * for the system user.
      * Set from the android.R.attr#systemUserOnly attribute.
      * In Sync with {@link ActivityInfo#FLAG_SYSTEM_USER_ONLY}
      */
+    @Hide
     public static final int FLAG_SYSTEM_USER_ONLY = ActivityInfo.FLAG_SYSTEM_USER_ONLY;
 
     /**
@@ -121,7 +144,7 @@ public class ServiceInfo extends ComponentInfo
      * manifest.
      * These include:
      * {@link #FLAG_STOP_WITH_TASK}, {@link #FLAG_ISOLATED_PROCESS},
-     * {@link #FLAG_SINGLE_USER}.
+     * {@link #FLAG_SINGLE_USER}, {@link #FLAG_NATIVE_SERVICE}.
      */
     public int flags;
 
@@ -366,6 +389,10 @@ public class ServiceInfo extends ComponentInfo
      * {@link android.health.connect.HealthPermissions#READ_HEART_RATE},
      * {@link android.health.connect.HealthPermissions#READ_SKIN_TEMPERATURE},
      * {@link android.health.connect.HealthPermissions#READ_OXYGEN_SATURATION},
+     * {@link android.health.connect.HealthPermissions#READ_BLOOD_PRESSURE},
+     * {@link android.health.connect.HealthPermissions#READ_HEART_RATE_VARIABILITY},
+     * {@link android.health.connect.HealthPermissions#READ_RESPIRATORY_RATE},
+     * {@link android.health.connect.HealthPermissions#READ_VO2_MAX},
      */
     @RequiresPermission(
             allOf = {
@@ -377,9 +404,12 @@ public class ServiceInfo extends ComponentInfo
                 HealthPermissions.READ_HEART_RATE,
                 HealthPermissions.READ_SKIN_TEMPERATURE,
                 HealthPermissions.READ_OXYGEN_SATURATION,
+                HealthPermissions.READ_BLOOD_PRESSURE,
+                HealthPermissions.READ_HEART_RATE_VARIABILITY,
+                HealthPermissions.READ_RESPIRATORY_RATE,
+                HealthPermissions.READ_VO2_MAX,
             }
     )
-    @FlaggedApi(android.permission.flags.Flags.FLAG_REPLACE_BODY_SENSOR_PERMISSION_ENABLED)
     public static final int FOREGROUND_SERVICE_TYPE_HEALTH = 1 << 8;
 
     /**
@@ -501,9 +531,8 @@ public class ServiceInfo extends ComponentInfo
      * the {@link android.R.attr#foregroundServiceType} attribute.
      * The file management use case which manages files/directories, often involving file I/O
      * across the file system.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(
             value = Manifest.permission.FOREGROUND_SERVICE_FILE_MANAGEMENT
     )
@@ -592,9 +621,8 @@ public class ServiceInfo extends ComponentInfo
 
     /**
      * The max index being used in the definition of foreground service types.
-     *
-     * @hide
      */
+    @Hide
     public static final int FOREGROUND_SERVICE_TYPES_MAX_INDEX = 30;
 
     /**
@@ -606,8 +634,8 @@ public class ServiceInfo extends ComponentInfo
      * The set of flags for foreground service type.
      * The foreground service type is set in {@link android.R.attr#foregroundServiceType}
      * attribute.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "FOREGROUND_SERVICE_TYPE_" }, value = {
             FOREGROUND_SERVICE_TYPE_MANIFEST,
             FOREGROUND_SERVICE_TYPE_NONE,
@@ -634,8 +662,8 @@ public class ServiceInfo extends ComponentInfo
      * The type of foreground service, set in
      * {@link android.R.attr#foregroundServiceType} attribute by ORing flags in
      * {@link ForegroundServiceType}
-     * @hide
      */
+    @Hide
     public @ForegroundServiceType int mForegroundServiceType = FOREGROUND_SERVICE_TYPE_NONE;
 
     public ServiceInfo() {
@@ -656,11 +684,20 @@ public class ServiceInfo extends ComponentInfo
         return mForegroundServiceType;
     }
 
+    /**
+     * Returns whether if the service should run in PCC sandbox
+     */
+    @Hide
+    @Override
+    public boolean shouldRunInPccSandbox() {
+        return (flags & FLAG_RUN_IN_PCC_SANDBOX) != 0;
+    }
+
     public void dump(Printer pw, String prefix) {
         dump(pw, prefix, DUMP_FLAG_ALL);
     }
 
-    /** @hide */
+    @Hide
     void dump(Printer pw, String prefix, int dumpFlags) {
         super.dumpFront(pw, prefix);
         pw.println(prefix + "permission=" + permission);
@@ -676,9 +713,8 @@ public class ServiceInfo extends ComponentInfo
 
     /**
      * @return The label for the given foreground service type.
-     *
-     * @hide
      */
+    @Hide
     public static String foregroundServiceTypeToLabel(@ForegroundServiceType int type) {
         switch (type) {
             case FOREGROUND_SERVICE_TYPE_MANIFEST:

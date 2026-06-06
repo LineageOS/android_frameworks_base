@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Parcel;
@@ -40,9 +41,9 @@ public final class ContentValues implements Parcelable {
     public static final String TAG = "ContentValues";
 
     /**
-     * @hide
      * @deprecated kept around for lame people doing reflection
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     private HashMap<String, Object> mValues;
@@ -77,9 +78,9 @@ public final class ContentValues implements Parcelable {
     }
 
     /**
-     * @hide
      * @deprecated kept around for lame people doing reflection
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     private ContentValues(HashMap<String, Object> from) {
@@ -87,7 +88,7 @@ public final class ContentValues implements Parcelable {
         mMap.putAll(from);
     }
 
-    /** {@hide} */
+    @Hide
     private ContentValues(Parcel in) {
         mMap = new ArrayMap<>(in.readInt());
         in.readArrayMap(mMap, null);
@@ -101,7 +102,7 @@ public final class ContentValues implements Parcelable {
         return mMap.equals(((ContentValues) object).mMap);
     }
 
-    /** {@hide} */
+    @Hide
     public ArrayMap<String, Object> getValues() {
         return mMap;
     }
@@ -219,7 +220,7 @@ public final class ContentValues implements Parcelable {
         mMap.put(key, null);
     }
 
-    /** {@hide} */
+    @Hide
     public void putObject(@Nullable String key, @Nullable Object value) {
         if (value == null) {
             putNull(key);
@@ -550,8 +551,8 @@ public final class ContentValues implements Parcelable {
 
     /**
      * Unsupported, here until we get proper bulk insert APIs.
-     * {@hide}
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
     public void putStringArrayList(String key, ArrayList<String> value) {
@@ -560,8 +561,8 @@ public final class ContentValues implements Parcelable {
 
     /**
      * Unsupported, here until we get proper bulk insert APIs.
-     * {@hide}
      */
+    @Hide
     @SuppressWarnings("unchecked")
     @Deprecated
     @UnsupportedAppUsage
@@ -584,7 +585,7 @@ public final class ContentValues implements Parcelable {
         return sb.toString();
     }
 
-    /** {@hide} */
+    @Hide
     public static boolean isSupportedValue(Object value) {
         if (value == null) {
             return true;

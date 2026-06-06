@@ -17,6 +17,7 @@
 package com.android.wm.shell;
 
 
+import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
@@ -33,6 +34,7 @@ import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_TASK_ORG
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_TRANSITIONS;
 
 import android.annotation.IntDef;
+import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager.RunningTaskInfo;
@@ -41,20 +43,23 @@ import android.app.WindowConfiguration;
 import android.content.LocusId;
 import android.content.pm.ActivityInfo;
 import android.graphics.Rect;
-import android.os.Binder;
 import android.os.Debug;
 import android.os.IBinder;
+import android.os.RemoteException;
 import android.util.ArrayMap;
 import android.util.Log;
+import android.util.Pair;
 import android.util.SparseArray;
 import android.view.SurfaceControl;
 import android.window.ITaskOrganizerController;
 import android.window.StartingWindowInfo;
 import android.window.StartingWindowRemovalInfo;
 import android.window.TaskAppearedInfo;
+import android.window.TaskCreationParams;
 import android.window.TaskOrganizer;
 import android.window.TransitionInfo;
 import android.window.TransitionRequestInfo;
+import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 import android.window.WindowContainerTransactionCallback;
 
@@ -66,9 +71,12 @@ import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.compatui.CompatUIController;
 import com.android.wm.shell.compatui.api.CompatUIHandler;
 import com.android.wm.shell.compatui.api.CompatUIInfo;
+import com.android.wm.shell.compatui.api.CompatUITypeUtils;
 import com.android.wm.shell.compatui.impl.CompatUIEvents.SizeCompatRestartButtonAppeared;
 import com.android.wm.shell.compatui.impl.CompatUIEvents.SizeCompatRestartButtonClicked;
 import com.android.wm.shell.recents.RecentTasksController;
+import com.android.wm.shell.shared.IOverviewOverlayLeashInvalidationCallback;
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.startingsurface.StartingWindowController;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellInit;
@@ -108,6 +116,24 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     public @interface TaskListenerType {}
 
     /**
+     * Specifically for notifying the container hierarchy when root tasks are created.
+     */
+    public interface ContainerHierarchyRootTaskListener {
+        /**
+         * Called when a root task is created via {@link #createTask(TaskCreationParams)}.
+         */
+        default void onRootTaskCreated(@NonNull TaskAppearedInfo appearedInfo,
+                @NonNull String name) {}
+
+        /**
+         * Called when a root task is removed, this includes all root tasks, not only those created
+         * via {@link #createTask(TaskCreationParams)}, as we may have created the root task
+         * in another session (ie. previous instance of SystemUI).
+         */
+        default void onRootTaskRemoved(@NonNull WindowContainerToken token) {}
+    }
+
+    /**
      * Callbacks for when the tasks change in the system.
      */
     public interface TaskListener extends TaskVanishedListener, TaskAppearedListener,
@@ -118,8 +144,15 @@ public class ShellTaskOrganizer extends TaskOrganizer {
          * organized, there will be no callback.
          *
          * @param taskInfo The RunningTaskInfo for the Task which received back event.
+         * @param isFromBackPress {@code true} if this is from back button press,
+         *                                     {@code false} if this is from an app calling
+         *                                     Activity#moveTaskToBack().
+         * @param isOptInOnBackInvoked {@code true} if the app opts in enableOnBackInvokedCallback.
+         * @param hasOpaqueSibling Whether the task has an opaque sibling
          */
-        default void onBackPressedOnTaskRoot(RunningTaskInfo taskInfo) {}
+        default void onBackOnTaskRoot(RunningTaskInfo taskInfo,
+                boolean isFromBackPress, boolean isOptInOnBackInvoked,
+                boolean hasOpaqueSibling) {}
         /** Whether this task listener supports compat UI. */
         default boolean supportCompatUI() {
             // All TaskListeners should support compat UI except PIP and StageCoordinator.
@@ -136,6 +169,17 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             throw new IllegalStateException(
                     "This task listener doesn't support child surface reparent.");
         }
+
+        /**
+         * Invoked when a new TaskListener is found from the most recent TaskInfo.
+         *
+         * @return {code true} if the new listener should be used. {code false} otherwise.
+         */
+        default boolean onNewTaskListenerDetected(RunningTaskInfo taskInfo,
+                TaskListener newListener) {
+            return true;
+        }
+
         default void dump(@NonNull PrintWriter pw, String prefix) {};
     }
 
@@ -205,6 +249,37 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     }
 
     /**
+     * Callbacks for when the top task occluding the Keyguard has changed.
+     *
+     * <p>This listener is executed on the main thread.
+     */
+    @MainThread
+    public interface KeyguardOccludingTaskListener {
+        /**
+         * Called when the top task occluding the Keyguard has changed.
+         *
+         * @param displayId The ID of the display where the occlusion state has changed.
+         * @param taskInfo The {@link RunningTaskInfo} of the task that is now occluding the
+         *     Keyguard, or {@code null} if no task is occluding it.
+         */
+        void onKeyguardOccludingTaskChanged(int displayId, @Nullable RunningTaskInfo taskInfo);
+    }
+
+    /**
+     * Callbacks for events on tasks that are going through package update.
+     */
+    public interface PackageUpdateListener {
+        /**
+         * Notifies when a package update is requested for a list of tasks.
+         */
+        void onPackageUpdateRequested(List<RunningTaskInfo> updatingTasks);
+
+        /**
+         * Notifies when a package update is finished for a list of tasks.
+         */
+        void onPackageUpdateFinished(List<RunningTaskInfo> updatedTasks);
+    }
+    /**
      * Keys map from either a task id or {@link TaskListenerType}.
      * @see #addListenerForTaskId
      * @see #addListenerForType
@@ -244,6 +319,17 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     private final CopyOnWriteArrayList<TaskInfoChangedListener> mTaskInfoChangedListeners =
             new CopyOnWriteArrayList<>();
 
+    // Listeners that should be notified when a task is updated
+    private final CopyOnWriteArrayList<PackageUpdateListener> mPackageUpdateListeners =
+            new CopyOnWriteArrayList<>();
+
+    // Listeners that should be notified when the top task occluding the keyguard changes
+    private final CopyOnWriteArrayList<KeyguardOccludingTaskListener>
+            mKeyguardOccludingTaskListeners = new CopyOnWriteArrayList<>();
+
+    // Listener for when root tasks are created
+    private ContainerHierarchyRootTaskListener mRootTaskListener;
+
     private final Object mLock = new Object();
     private StartingWindowController mStartingWindow;
 
@@ -261,6 +347,9 @@ public class ShellTaskOrganizer extends TaskOrganizer {
      */
     private final SparseArray<SurfaceControl> mOverviewOverlayLeashes = new SparseArray<>();
 
+    private final SparseArray<IOverviewOverlayLeashInvalidationCallback>
+            mLeashInvalidationCallbacks = new SparseArray<>();
+
     /**
      * In charge of showing compat UI. Can be {@code null} if the device doesn't support sizef
      * compat or if this isn't the main {@link ShellTaskOrganizer}.
@@ -274,10 +363,10 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     @NonNull
     private final ShellCommandHandler mShellCommandHandler;
 
-    @NonNull
+    @Nullable
     private final RootTaskDisplayAreaOrganizer mRootTaskDisplayAreaOrganizer;
 
-    @Nullable
+    @NonNull
     private final Optional<RecentTasksController> mRecentTasks;
 
     @Nullable
@@ -298,10 +387,10 @@ public class ShellTaskOrganizer extends TaskOrganizer {
 
     public ShellTaskOrganizer(ShellInit shellInit,
             ShellCommandHandler shellCommandHandler,
-            RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
+            @Nullable RootTaskDisplayAreaOrganizer rootTaskDisplayAreaOrganizer,
             @Nullable CompatUIHandler compatUI,
             Optional<UnfoldAnimationController> unfoldAnimationController,
-            Optional<RecentTasksController> recentTasks,
+            @NonNull Optional<RecentTasksController> recentTasks,
             ShellExecutor mainExecutor) {
         this(shellInit, shellCommandHandler, rootTaskDisplayAreaOrganizer,
                 null /* taskOrganizerController */, compatUI,
@@ -311,11 +400,11 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     @VisibleForTesting
     protected ShellTaskOrganizer(ShellInit shellInit,
             ShellCommandHandler shellCommandHandler,
-            RootTaskDisplayAreaOrganizer rootDisplayAreaOrganizer,
+            @Nullable RootTaskDisplayAreaOrganizer rootDisplayAreaOrganizer,
             ITaskOrganizerController taskOrganizerController,
             @Nullable CompatUIHandler compatUI,
             Optional<UnfoldAnimationController> unfoldAnimationController,
-            Optional<RecentTasksController> recentTasks,
+            @NonNull Optional<RecentTasksController> recentTasks,
             ShellExecutor mainExecutor) {
         super(taskOrganizerController, mainExecutor);
         mShellCommandHandler = shellCommandHandler;
@@ -328,19 +417,22 @@ public class ShellTaskOrganizer extends TaskOrganizer {
         }
     }
 
-    private void onInit() {
+    @VisibleForTesting
+    void onInit() {
         mShellCommandHandler.addDumpCallback(this::dump, this);
         if (mCompatUI != null) {
             mCompatUI.setCallback(compatUIEvent -> {
-                switch(compatUIEvent.getEventId()) {
+                switch (compatUIEvent.getEventId()) {
                     case SIZE_COMPAT_RESTART_BUTTON_APPEARED:
-                        onSizeCompatRestartButtonAppeared(compatUIEvent.asType());
+                        onSizeCompatRestartButtonAppeared(
+                                CompatUITypeUtils.asTypeJava(compatUIEvent,
+                                        SizeCompatRestartButtonAppeared.class));
                         break;
                     case SIZE_COMPAT_RESTART_BUTTON_CLICKED:
-                        onSizeCompatRestartButtonClicked(compatUIEvent.asType());
+                        onSizeCompatRestartButtonClicked(CompatUITypeUtils.asTypeJava(compatUIEvent,
+                                SizeCompatRestartButtonClicked.class));
                         break;
                     default:
-
                 }
             });
         }
@@ -348,6 +440,13 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             // wait to register until Transitions is initialized
             registerOrganizer();
         }
+        mRecentTasks.ifPresent(controller -> controller.setBinderDiedCallback(
+                () -> {
+                    ProtoLog.v(WM_SHELL_TASK_ORG, "RecentTasksController binder died");
+                    for (int i = mOverviewOverlayLeashes.size() - 1; i >= 0; i--) {
+                        removeOverviewOverlayLeash(mOverviewOverlayLeashes.keyAt(i));
+                    }
+                }));
     }
 
     @Override
@@ -374,11 +473,34 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     }
 
     /**
+     * Returns the initial set of tasks.
+     * This can be removed once we have a synchronizing transition for the initial state when SysUI
+     * starts up.
+     */
+    @NonNull
+    public List<Pair<RunningTaskInfo, SurfaceControl>> getInitialTasks() {
+        final ArrayList<Pair<RunningTaskInfo, SurfaceControl>> tasks = new ArrayList<>();
+        for (int i = mTasks.size() - 1; i >= 0; --i) {
+            final TaskAppearedInfo task = mTasks.valueAt(i);
+            tasks.add(new Pair<>(task.getTaskInfo(), task.getLeash()));
+        }
+        return tasks;
+    }
+
+    /**
      * Initialize this organizer with required components.
      */
     public void initializeDependencies(Transitions transitions) {
         mTransitions = transitions;
         registerOrganizer();
+    }
+
+    /**
+     * Sets a listener for when root tasks are created. Only to be used by the container hierarchy.
+     */
+    public void setContainerHierarchyCreateRootTaskListener(
+            @NonNull ContainerHierarchyRootTaskListener listener) {
+        mRootTaskListener = listener;
     }
 
     @Override
@@ -401,72 +523,46 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     }
 
     /**
-     * Creates a persistent root task in WM for a particular windowing-mode.
-     * @param displayId The display to create the root task on.
-     * @param windowingMode Windowing mode to put the root task in.
+     * Creates a persistent task with the given {@link TaskCreationParams}.
+     * @param params The creation params
      * @param listener The listener to get the created task callback.
-     *
-     * @deprecated Use {@link #createRootTask(CreateRootTaskRequest, TaskListener)}
+     * @return the TaskAppearedInfo of the newly created Task. This can be {@code null} if the
+     * Task creation fails in the system server (e.g., due to invalid displayId).
      */
-    public void createRootTask(int displayId, int windowingMode, TaskListener listener) {
-        createRootTask(new CreateRootTaskRequest()
-                        .setDisplayId(displayId)
-                        .setWindowingMode(windowingMode),
-                listener);
+    @Nullable
+    public TaskAppearedInfo createTask(@NonNull TaskCreationParams params,
+            TaskListener listener) {
+        if (listener != null) {
+            setPendingLaunchCookieListener(params.getLaunchCookie(), listener);
+        }
+        final TaskAppearedInfo info = createTask(params);
+        ProtoLog.v(WM_SHELL_TASK_ORG,
+                "createTask(): token=%s displayId=%d winMode=%d listener=%s",
+                info != null ? info.getTaskInfo().token : null, params.getDisplayId(),
+                params.getWindowingMode(), listener);
+        return info;
     }
 
-    /**
-     * Creates a persistent root task in WM for a particular windowing-mode.
-     * @param displayId The display to create the root task on.
-     * @param windowingMode Windowing mode to put the root task in.
-     * @param listener The listener to get the created task callback.
-     * @param removeWithTaskOrganizer True if this task should be removed when organizer destroyed.
-     *
-     * @deprecated Use {@link #createRootTask(CreateRootTaskRequest, TaskListener)}
-     */
-    public void createRootTask(int displayId, int windowingMode, TaskListener listener,
-            boolean removeWithTaskOrganizer) {
-        createRootTask(new CreateRootTaskRequest()
-                        .setDisplayId(displayId)
-                        .setWindowingMode(windowingMode)
-                        .setRemoveWithTaskOrganizer(removeWithTaskOrganizer),
-                listener);
+    @Nullable
+    @Override
+    public TaskAppearedInfo createTask(@NonNull TaskCreationParams params) {
+        final TaskAppearedInfo info = super.createTask(params);
+        if (info != null && mRootTaskListener != null) {
+            final String name = params.getName() != null
+                    ? params.getName()
+                    : "unknown_root_task";
+            mRootTaskListener.onRootTaskCreated(info, name);
+        }
+        return info;
     }
 
-    /**
-     * Creates a persistent root task in WM for a particular windowing-mode.
-     * @param displayId The display to create the root task on.
-     * @param windowingMode Windowing mode to put the root task in.
-     * @param listener The listener to get the created task callback.
-     * @param removeWithTaskOrganizer True if this task should be removed when organizer destroyed.
-     * @param reparentOnDisplayRemoval True if this task should be reparented on display removal.
-     *
-     * @deprecated Use {@link #createRootTask(CreateRootTaskRequest, TaskListener)}
-     */
-    public void createRootTask(int displayId, int windowingMode, TaskListener listener,
-            boolean removeWithTaskOrganizer, boolean reparentOnDisplayRemoval) {
-        createRootTask(new CreateRootTaskRequest()
-                        .setDisplayId(displayId)
-                        .setWindowingMode(windowingMode)
-                        .setRemoveWithTaskOrganizer(removeWithTaskOrganizer)
-                        .setReparentOnDisplayRemoval(reparentOnDisplayRemoval),
-                listener);
-    }
-
-    /**
-     * Creates a persistent root task in WM for a particular windowing-mode.
-     * @param request The data for this request
-     * @param listener The listener to get the created task callback.
-     *
-     * @hide
-     */
-    public void createRootTask(@NonNull CreateRootTaskRequest request, TaskListener listener) {
-        ProtoLog.v(WM_SHELL_TASK_ORG, "createRootTask() displayId=%d winMode=%d listener=%s" ,
-                request.displayId, request.windowingMode, listener.toString());
-        final IBinder cookie = new Binder();
-        request.setLaunchCookie(cookie);
-        setPendingLaunchCookieListener(cookie, listener);
-        super.createRootTask(request);
+    @Override
+    public boolean deleteTask(@NonNull WindowContainerToken windowContainerToken) {
+        ProtoLog.v(WM_SHELL_TASK_ORG, "deleteTask(): token=%s", windowContainerToken);
+        if (mRootTaskListener != null) {
+            mRootTaskListener.onRootTaskRemoved(windowContainerToken);
+        }
+        return super.deleteTask(windowContainerToken);
     }
 
     /**
@@ -481,7 +577,7 @@ public class ShellTaskOrganizer extends TaskOrganizer {
      */
     public void addListenerForTaskId(TaskListener listener, int taskId) {
         synchronized (mLock) {
-            ProtoLog.v(WM_SHELL_TASK_ORG, "addListenerForTaskId taskId=%s", taskId);
+            ProtoLog.v(WM_SHELL_TASK_ORG, "addListenerForTaskId taskId=%d", taskId);
             final TaskListener existingListener = mTaskListeners.get(taskId);
             if (existingListener != null) {
                 if (existingListener == listener) {
@@ -696,6 +792,50 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     }
 
     /**
+     * Adds a listener to be notified about package updates in tasks.
+     */
+    public void addPackageUpdateListener(PackageUpdateListener listener) {
+        synchronized (mLock) {
+            mPackageUpdateListeners.add(listener);
+        }
+    }
+
+    /**
+     * Removes a package-update listener.
+     */
+    public void removePackageUpdateListener(PackageUpdateListener listener) {
+        synchronized (mLock) {
+            mPackageUpdateListeners.remove(listener);
+        }
+    }
+
+    /** Adds a listener to be notified when the top task occluding the keyguard changes. */
+    public void addKeyguardOccludingTaskListener(@NonNull KeyguardOccludingTaskListener listener) {
+        Objects.requireNonNull(listener, "listener cannot be null");
+        mKeyguardOccludingTaskListeners.add(listener);
+    }
+
+    /** Removes a keyguard-occluding-task listener. */
+    public void removeKeyguardOccludingTaskListener(
+            @NonNull KeyguardOccludingTaskListener listener) {
+        Objects.requireNonNull(listener, "listener cannot be null");
+        mKeyguardOccludingTaskListeners.remove(listener);
+    }
+
+    @Override
+    @MainThread
+    public void onKeyguardOccludingTaskChanged(int displayId, @Nullable RunningTaskInfo taskInfo) {
+        ProtoLog.d(
+                WM_SHELL_TRANSITIONS,
+                "onKeyguardOccludingTaskChanged displayId=%d taskId=%d",
+                displayId,
+                taskInfo != null ? taskInfo.taskId : INVALID_TASK_ID);
+        for (KeyguardOccludingTaskListener listener : mKeyguardOccludingTaskListeners) {
+            listener.onKeyguardOccludingTaskChanged(displayId, taskInfo);
+        }
+    }
+
+    /**
      * Returns a surface which can be used to attach overview overlays above home root task
      */
     @Nullable
@@ -704,14 +844,76 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     }
 
     /**
+     * Registers a callback for when the overview overlay leash for the given {@code displayId} is
+     * invalidated.
+     */
+    public void registerOverviewOverlayLeashInvalidationCallback(
+            int displayId, IOverviewOverlayLeashInvalidationCallback callback) {
+        if (!isOverviewOverlayEnabled(displayId)) {
+            ProtoLog.v(WM_SHELL_TASK_ORG,
+                    "registerOverviewOverlayLeashInvalidationCallback: "
+                            + "overview overlay is not enabled on displayId=%d",
+                    displayId);
+            return;
+        }
+        ProtoLog.v(WM_SHELL_TASK_ORG,
+                "Registering overview overlay leash invalidation callback: "
+                        + "displayId=%d, callback=%s",
+                displayId,
+                callback);
+        mLeashInvalidationCallbacks.put(displayId, callback);
+    }
+
+    /**
+     * Requests to unregister the given {@code callback} for the given {@code displayId}.
+     * <p>
+     * No-op if the given {@code callback} is not currently registered for the given
+     * {@code displayId}.
+     */
+    public void unregisterOverviewOverlayLeashInvalidationCallback(
+            int displayId, IOverviewOverlayLeashInvalidationCallback callback) {
+        if (!isOverviewOverlayEnabled(displayId)) {
+            ProtoLog.v(WM_SHELL_TASK_ORG,
+                    "unregisterOverviewOverlayLeashInvalidationCallback: "
+                            + "overview overlay is not enabled on displayId=%d",
+                    displayId);
+            return;
+        }
+        IOverviewOverlayLeashInvalidationCallback registeredCallback =
+                mLeashInvalidationCallbacks.get(displayId);
+        if (registeredCallback == null
+                || callback == null
+                || registeredCallback.asBinder() != callback.asBinder()) {
+            // Handle variable ordering of Launcher restarts and calls into the shell
+            ProtoLog.v(WM_SHELL_TASK_ORG,
+                    "unregisterOverviewOverlayLeashInvalidationCallback: "
+                            + "requested callback cannot be unregistered "
+                            + "(displayId=%d, requested=%s, registered=%s)",
+                    displayId,
+                    callback,
+                    registeredCallback);
+            return;
+        }
+        ProtoLog.v(WM_SHELL_TASK_ORG,
+                "Unregistering overview overlay leash invalidation callback: "
+                        + "displayId=%d, callback=%s",
+                displayId,
+                callback);
+        mLeashInvalidationCallbacks.remove(displayId);
+    }
+
+    /**
      * Returns or creates a surface which can be used to attach overlays to the home root task
      */
+    @Nullable
     private SurfaceControl getOrCreateOverviewOverlayContainer(int displayId) {
         if (!isOverviewOverlayEnabled(displayId)) {
             return null;
         }
-        if (!mOverviewOverlayLeashes.contains(displayId)
-                && Flags.enableOverviewOnConnectedDisplays()) {
+        if (mRootTaskDisplayAreaOrganizer == null) {
+            return null;
+        }
+        if (!mOverviewOverlayLeashes.contains(displayId)) {
             SurfaceControl.Builder builder = new SurfaceControl.Builder()
                     .setName("overview_overlay_container")
                     .setContainerLayer()
@@ -808,12 +1010,17 @@ public class ShellTaskOrganizer extends TaskOrganizer {
         int displayId = info.getTaskInfo().displayId;
         if (isOverviewOverlayEnabled(displayId)
                 && info.getTaskInfo().getActivityType() == ACTIVITY_TYPE_HOME) {
-            ProtoLog.v(WM_SHELL_TASK_ORG,
-                    "Adding overview overlay to home task on displayId=%d", displayId);
             SurfaceControl overviewOverlay = getOrCreateOverviewOverlayContainer(displayId);
-            final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-            t.setRelativeLayer(overviewOverlay, info.getLeash(), 1);
-            t.apply();
+            if (overviewOverlay == null) {
+                ProtoLog.v(WM_SHELL_TASK_ORG,
+                        "Couldn't create overview overlay for displayId=%d", displayId);
+            } else {
+                ProtoLog.v(WM_SHELL_TASK_ORG,
+                        "Adding overview overlay to home task on displayId=%d", displayId);
+                final SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+                t.setRelativeLayer(overviewOverlay, info.getLeash(), 1);
+                t.apply();
+            }
         }
 
         if (isHomeTaskOnDefaultDisplay(info.getTaskInfo())) {
@@ -832,6 +1039,24 @@ public class ShellTaskOrganizer extends TaskOrganizer {
         }
     }
 
+    /** A hook to notify about task info updates from external sources */
+    public void onTaskInfoUpdated(RunningTaskInfo transitionTaskInfo) {
+        synchronized (mLock) {
+            int taskId = transitionTaskInfo.taskId;
+            TaskAppearedInfo info = mTasks.get(taskId);
+            if (info == null) {
+                ProtoLog.v(WM_SHELL_TASK_ORG_NOISY,
+                        "Task info taskId=%d is updated from transition, but it haven't appeared "
+                                + "yet.",
+                        transitionTaskInfo.taskId);
+                return;
+            }
+
+            RunningTaskInfo cachedTaskInfo = info.getTaskInfo();
+            cachedTaskInfo.isInteractive = transitionTaskInfo.isInteractive;
+        }
+    }
+
     @Override
     public void onTaskInfoChanged(RunningTaskInfo taskInfo) {
         synchronized (mLock) {
@@ -845,11 +1070,16 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             final TaskListener oldListener = getTaskListener(data.getTaskInfo());
             final TaskListener newListener = getTaskListener(taskInfo,
                     true /* removeLaunchCookieIfNeeded */);
+
+            // Interactivity is updated via transitions and onTaskInfoChanged may contain stale
+            // data. Preserve the cached value.
+            taskInfo.isInteractive = data.getTaskInfo().isInteractive;
+
             mTasks.put(taskInfo.taskId, new TaskAppearedInfo(taskInfo, data.getLeash()));
             final boolean updated = updateTaskListenerIfNeeded(
                     taskInfo, data.getLeash(), oldListener, newListener);
-            if (!updated && newListener != null) {
-                newListener.onTaskInfoChanged(taskInfo);
+            if (!updated && oldListener != null) {
+                oldListener.onTaskInfoChanged(taskInfo);
             }
             notifyLocusVisibilityIfNeeded(taskInfo);
             if (updated || !taskInfo.equalsForCompatUi(data.getTaskInfo())) {
@@ -895,12 +1125,18 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     }
 
     @Override
-    public void onBackPressedOnTaskRoot(RunningTaskInfo taskInfo) {
+    public void onBackOnTaskRoot(RunningTaskInfo taskInfo,
+            boolean isFromBackPress, boolean isOptInOnBackInvoked,
+            boolean hasOpaqueSibling) {
         synchronized (mLock) {
-            ProtoLog.v(WM_SHELL_TASK_ORG, "Task root back pressed taskId=%d", taskInfo.taskId);
+            ProtoLog.v(WM_SHELL_TASK_ORG, "Task root back pressed taskId=%d "
+                    + "isFromBackPress=%b isOptInOnBackInvoked=%b hasOpaqueSibling=%b",
+                    taskInfo.taskId, isFromBackPress, isOptInOnBackInvoked,
+                    hasOpaqueSibling);
             final TaskListener listener = getTaskListener(taskInfo);
             if (listener != null) {
-                listener.onBackPressedOnTaskRoot(taskInfo);
+                listener.onBackOnTaskRoot(taskInfo, isFromBackPress,
+                        isOptInOnBackInvoked, hasOpaqueSibling);
             }
         }
     }
@@ -926,16 +1162,11 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             // Notify the recent tasks that a task has been removed
             mRecentTasks.ifPresent(recentTasks -> recentTasks.onTaskRemoved(taskInfo));
 
-            int displayId = taskInfo.displayId;
-            if (isOverviewOverlayEnabled(displayId)
-                    && taskInfo.getActivityType() == ACTIVITY_TYPE_HOME
-                    && mOverviewOverlayLeashes.contains(displayId)) {
-                ProtoLog.v(WM_SHELL_TASK_ORG,
-                        "Removing overview overlay on displayId=%d", displayId);
-                SurfaceControl surfaceControl = mOverviewOverlayLeashes.removeReturnOld(displayId);
-                SurfaceControl.Transaction t = new SurfaceControl.Transaction();
-                t.remove(surfaceControl);
-                t.apply();
+            // The appeared info holds the state from the last appeared/infoChanged callback,
+            // which had the correct display ID that was used to create an overview overlay leash.
+            int displayId = appearedInfo.getTaskInfo().displayId;
+            if (taskInfo.getActivityType() == ACTIVITY_TYPE_HOME) {
+                removeOverviewOverlayLeash(displayId);
             }
 
             if (isHomeTaskOnDefaultDisplay(taskInfo)) {
@@ -947,6 +1178,38 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             for (TaskVanishedListener l : mTaskVanishedListeners) {
                 l.onTaskVanished(taskInfo);
             }
+        }
+    }
+
+    @VisibleForTesting
+    void removeOverviewOverlayLeash(int displayId) {
+        if (!isOverviewOverlayEnabled(displayId)) {
+            return;
+        }
+        SurfaceControl surfaceControl = mOverviewOverlayLeashes.removeReturnOld(displayId);
+        if (surfaceControl == null) {
+            return;
+        }
+        ProtoLog.v(WM_SHELL_TASK_ORG,
+                "Removing overview overlay on displayId=%d", displayId);
+        SurfaceControl.Transaction t = new SurfaceControl.Transaction();
+        t.remove(surfaceControl);
+        t.apply();
+
+        IOverviewOverlayLeashInvalidationCallback invalidationCallback =
+                mLeashInvalidationCallbacks.removeReturnOld(displayId);
+        if (invalidationCallback == null) {
+            return;
+        }
+        try {
+            ProtoLog.v(WM_SHELL_TASK_ORG,
+                    "Running overview overlay leash invalidation callback on displayId=%d",
+                    displayId);
+            invalidationCallback.onOverviewOverlayLeashInvalidated();
+        } catch (RemoteException e) {
+            ProtoLog.v(WM_SHELL_TASK_ORG,
+                    "Could not run overview overlay leash invalidation callback on displayId=%d",
+                    displayId);
         }
     }
 
@@ -1003,10 +1266,22 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     private boolean updateTaskListenerIfNeeded(RunningTaskInfo taskInfo, SurfaceControl leash,
             TaskListener oldListener, TaskListener newListener) {
         if (oldListener == newListener) return false;
-        ProtoLog.v(WM_SHELL_TASK_ORG, "  Migrating from listener %s to %s",
-                oldListener, newListener);
-        // TODO: We currently send vanished/appeared as the task moves between types, but
-        //       we should consider adding a different mode-changed callback
+
+        // Notify the old listener (if any) that a new listener is found.
+        if (BubbleFlagHelper.enableRootTaskForBubble() && oldListener != null) {
+            final boolean shouldUpdate = oldListener.onNewTaskListenerDetected(taskInfo,
+                    newListener);
+            if (!shouldUpdate) {
+                ProtoLog.v(WM_SHELL_TASK_ORG, "  Abort updating listener %s to %s", oldListener,
+                        newListener);
+                newListener.onTaskVanished(taskInfo);
+                mTaskListeners.put(taskInfo.taskId, oldListener);
+                return false;
+            }
+        }
+
+        ProtoLog.v(WM_SHELL_TASK_ORG, "  Migrating from listener %s to %s", oldListener,
+                newListener);
         if (oldListener != null) {
             oldListener.onTaskVanished(taskInfo);
         }
@@ -1255,7 +1530,7 @@ public class ShellTaskOrganizer extends TaskOrganizer {
     private boolean isOverviewOverlayEnabled(int displayId) {
         return (Flags.enableLauncherOverviewInWindow()
                 || Flags.enableFallbackOverviewInWindow()
-                || (Flags.enableOverviewOnConnectedDisplays() && displayId != DEFAULT_DISPLAY));
+                || displayId != DEFAULT_DISPLAY);
     }
 
     @Override
@@ -1276,6 +1551,24 @@ public class ShellTaskOrganizer extends TaskOrganizer {
             throw new IllegalStateException("No transition player registered!");
         }
         mTransitions.requestStartTransition(iBinder, request);
+    }
+
+    @Override
+    public void onPackageUpdateRequested(@NonNull List<RunningTaskInfo> updatingTasks) {
+        synchronized (mLock) {
+            for (PackageUpdateListener listener : mPackageUpdateListeners) {
+                listener.onPackageUpdateRequested(updatingTasks);
+            }
+        }
+    }
+
+    @Override
+    public void onPackageUpdateFinished(@NonNull List<RunningTaskInfo> updatedTasks) {
+        synchronized (mLock) {
+            for (PackageUpdateListener listener : mPackageUpdateListeners) {
+                listener.onPackageUpdateFinished(updatedTasks);
+            }
+        }
     }
 
     public void dump(@NonNull PrintWriter pw, String prefix) {

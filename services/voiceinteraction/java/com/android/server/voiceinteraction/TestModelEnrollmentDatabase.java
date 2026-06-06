@@ -16,6 +16,7 @@
 
 package com.android.server.voiceinteraction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.soundtrigger.SoundTrigger.Keyphrase;
 import android.hardware.soundtrigger.SoundTrigger.KeyphraseSoundModel;
@@ -30,8 +31,8 @@ import java.util.StringJoiner;
 
 /**
  * In memory model enrollment database for testing purposes.
- * @hide
  */
+@Hide
 public class TestModelEnrollmentDatabase implements IEnrolledModelDb {
 
     // Record representing the primary key used in the real model database.

@@ -100,6 +100,9 @@ public:
     /* Sets the flag to hide sprite on mirrored displays.
      * This will add ISurfaceComposerClient::eSkipScreenshot flag to the sprite. */
     virtual void setSkipScreenshot(bool skip) = 0;
+
+    /* Sets the flag to hide sprite on unsecure mirrored displays. */
+    virtual void setSkipOnUnsecureMirroredDisplay(bool skip) = 0;
 };
 
 /*
@@ -116,7 +119,7 @@ public:
 class SpriteController {
 public:
     using ParentSurfaceProvider = std::function<sp<SurfaceControl>(ui::LogicalDisplayId)>;
-    SpriteController(const sp<Looper>& looper, int32_t overlayLayer, ParentSurfaceProvider parent);
+    SpriteController(const sp<Looper>& looper, ParentSurfaceProvider parent);
     SpriteController(const SpriteController&) = delete;
     SpriteController& operator=(const SpriteController&) = delete;
     virtual ~SpriteController();
@@ -160,6 +163,7 @@ private:
         DIRTY_ICON_STYLE = 1 << 8,
         DIRTY_DRAW_DROP_SHADOW = 1 << 9,
         DIRTY_SKIP_SCREENSHOT = 1 << 10,
+        DIRTY_SKIP_ON_UNSECURE_MIRRORED_DISPLAY = 1 << 11,
     };
 
     /* Describes the state of a sprite.
@@ -185,6 +189,7 @@ private:
         bool surfaceDrawn{false};
         bool surfaceVisible{false};
         bool skipScreenshot{false};
+        bool skipOnUnsecureMirroredDisplay{false};
 
         inline bool wantSurfaceVisible() const {
             return visible && alpha > 0.0f && icon.isValid();
@@ -213,6 +218,7 @@ private:
         virtual void setTransformationMatrix(const SpriteTransformationMatrix& matrix);
         virtual void setDisplayId(ui::LogicalDisplayId displayId);
         virtual void setSkipScreenshot(bool skip);
+        virtual void setSkipOnUnsecureMirroredDisplay(bool skip);
 
         inline const SpriteState& getStateLocked() const {
             return mLocked.state;
@@ -256,7 +262,6 @@ private:
     mutable Mutex mLock;
 
     sp<Looper> mLooper;
-    const int32_t mOverlayLayer;
     sp<Handler> mHandler;
     ParentSurfaceProvider mParentSurfaceProvider;
 

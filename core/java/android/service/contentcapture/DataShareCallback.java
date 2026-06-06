@@ -28,9 +28,7 @@ import java.util.concurrent.Executor;
  *
  * If the request is rejected, client app would receive a signal and the data share session wouldn't
  * be started.
- *
- * @hide
- **/
+ */
 @SystemApi
 public interface DataShareCallback {
 

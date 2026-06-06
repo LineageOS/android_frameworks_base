@@ -16,6 +16,7 @@
 
 package android.text.format;
 
+import android.annotation.Hide;
 import android.icu.text.DateFormat;
 import android.icu.text.DateTimePatternGenerator;
 import android.icu.text.DisplayContext;
@@ -26,9 +27,8 @@ import android.util.LruCache;
 
 /**
  * A formatter that outputs a single date/time.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 class DateTimeFormat {
     private static final FormatterCache CACHED_FORMATTERS = new FormatterCache();

@@ -26,11 +26,16 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.qs.FakeQSFactory
 import com.android.systemui.qs.FakeQSTile
+import com.android.systemui.qs.panels.data.repository.qsPreferencesRepository
+import com.android.systemui.qs.panels.domain.interactor.iconTilesInteractor
+import com.android.systemui.qs.panels.domain.interactor.qsPreferencesInteractor
 import com.android.systemui.qs.pipeline.data.model.RestoreData
 import com.android.systemui.qs.pipeline.data.repository.fakeRestoreRepository
 import com.android.systemui.qs.pipeline.data.repository.fakeTileSpecRepository
+import com.android.systemui.qs.pipeline.domain.autoaddable.withWorkTileAutoAddable
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.qsTileFactory
+import com.android.systemui.qs.tiles.impl.custom.TileSubject.Companion.tiles
 import com.android.systemui.settings.fakeUserTracker
 import com.android.systemui.settings.userTracker
 import com.android.systemui.testKosmos
@@ -53,7 +58,10 @@ import org.junit.runner.RunWith
 class WorkProfileAutoAddedAfterRestoreTest : SysuiTestCase() {
 
     private val kosmos by lazy {
-        testKosmos().apply { fakeUserTracker.set(listOf(USER_0_INFO), 0) }
+        testKosmos().apply {
+            fakeUserTracker.set(listOf(USER_0_INFO), 0)
+            withWorkTileAutoAddable()
+        }
     }
     // Getter here so it can change when there is a managed profile.
     private val workTileAvailable: Boolean
@@ -69,7 +77,7 @@ class WorkProfileAutoAddedAfterRestoreTest : SysuiTestCase() {
     fun setUp() {
         kosmos.qsTileFactory = FakeQSFactory(::tileCreator)
         kosmos.restoreReconciliationInteractor.start()
-        kosmos.autoAddInteractor.init(kosmos.currentTilesInteractor)
+        kosmos.autoAddInteractor.init(kosmos.currentTilesInteractor, kosmos.iconTilesInteractor)
     }
 
     @Test
@@ -100,6 +108,38 @@ class WorkProfileAutoAddedAfterRestoreTest : SysuiTestCase() {
 
             // THEN the work profile is added in the correct place
             assertThat(tiles!!.first().spec).isEqualTo(WORK_TILE_SPEC)
+        }
+
+    @Test
+    fun workTileRestoredAndPreviouslyAutoAdded_large_willBeAutoaddedLarge() =
+        testScope.runTest {
+            val largeTiles by collectLastValue(kosmos.qsPreferencesInteractor.largeTilesSpecs)
+
+            // Set up
+            val currentTiles = listOf("a".toTileSpec())
+            kosmos.fakeTileSpecRepository.setTiles(currentUser, currentTiles)
+
+            val restoredTiles =
+                listOf(WORK_TILE_SPEC) + listOf("b", "c", "d").map { it.toTileSpec() }
+            val restoredAutoAdded = setOf(WORK_TILE_SPEC)
+
+            // Fake the restore by setting the value
+            kosmos.qsPreferencesRepository.setLargeTilesForUser(
+                currentUser,
+                largeTiles = setOf(WORK_TILE_SPEC),
+            )
+
+            val restoreData = RestoreData(restoredTiles, restoredAutoAdded, currentUser)
+
+            // WHEN we restore tiles that auto-added the WORK tile and it's not available (there
+            // are no managed profiles)
+            kosmos.fakeRestoreRepository.onDataRestored(restoreData)
+
+            // WHEN we add a work profile
+            createManagedProfileAndAdd()
+
+            // THEN the work profile is large
+            assertThat(largeTiles).contains(WORK_TILE_SPEC)
         }
 
     @Test

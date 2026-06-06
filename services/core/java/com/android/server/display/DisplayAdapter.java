@@ -18,13 +18,19 @@ package com.android.server.display;
 
 import android.content.Context;
 import android.os.Handler;
+import android.os.IBinder;
+import android.util.Slog;
 import android.view.Display;
 import android.view.SurfaceControl;
 
+import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.display.feature.DisplayManagerFlags;
+import com.android.server.display.mode.DisplayModeDirector;
 
 import java.io.PrintWriter;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * A display adapter makes zero or more display devices available to the system
@@ -36,7 +42,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Display adapters are guarded by the {@link DisplayManagerService.SyncRoot} lock.
  * </p>
  */
-abstract class DisplayAdapter {
+public abstract class DisplayAdapter {
     private final DisplayManagerService.SyncRoot mSyncRoot;
     private final Context mContext;
     private final Handler mHandler;
@@ -47,11 +53,6 @@ abstract class DisplayAdapter {
     public static final int DISPLAY_DEVICE_EVENT_ADDED = 1;
     public static final int DISPLAY_DEVICE_EVENT_CHANGED = 2;
     public static final int DISPLAY_DEVICE_EVENT_REMOVED = 3;
-
-    /**
-     * Used to generate globally unique display mode ids.
-     */
-    private static final AtomicInteger NEXT_DISPLAY_MODE_ID = new AtomicInteger(1);  // 0 = no mode.
 
     // Called with SyncRoot lock held.
     DisplayAdapter(DisplayManagerService.SyncRoot syncRoot, Context context, Handler handler,
@@ -113,6 +114,8 @@ abstract class DisplayAdapter {
     public void dumpLocked(PrintWriter pw) {
     }
 
+    public void stop() {}
+
     /**
      * Sends a display device event to the display adapter listener asynchronously.
      */
@@ -128,17 +131,6 @@ abstract class DisplayAdapter {
         mHandler.post(() -> mListener.onTraversalRequested());
     }
 
-    public static Display.Mode createMode(int width, int height, float refreshRate) {
-        return createMode(width, height, refreshRate, refreshRate, new float[0], new int[0]);
-    }
-
-    public static Display.Mode createMode(int width, int height, float refreshRate, float vsyncRate,
-            float[] alternativeRefreshRates,
-            @Display.HdrCapabilities.HdrType int[] supportedHdrTypes) {
-        return new Display.Mode(NEXT_DISPLAY_MODE_ID.getAndIncrement(), width, height, refreshRate,
-                vsyncRate, /* isSynthetic= */ false, alternativeRefreshRates, supportedHdrTypes);
-    }
-
     static int getPowerModeForState(int state) {
         switch (state) {
             case Display.STATE_OFF:
@@ -151,6 +143,37 @@ abstract class DisplayAdapter {
                 return SurfaceControl.POWER_MODE_ON_SUSPEND;
             default:
                 return SurfaceControl.POWER_MODE_NORMAL;
+        }
+    }
+
+    /**
+     * Sends a batch of desired display mode specs to surface flinger.
+     * @param applyToken The token to use for applying the batch display mode updates.
+     * @param specs The map of display devices to their desired display mode specs.
+     */
+    public void applyBatchDisplayModeUpdatesLocked(IBinder applyToken,
+            Map<DisplayDevice, DisplayModeDirector.DesiredDisplayModeSpecs> specs) {
+        List<SurfaceControl.DesiredDisplayModeSpecs> localSpecs = new ArrayList<>();
+        for (var entry : specs.entrySet()) {
+            DisplayDevice device = entry.getKey();
+            if (device.getAdapterLocked() != this) {
+                continue;
+            }
+            if (this instanceof LocalDisplayAdapter) {
+                LocalDisplayAdapter.LocalDisplayDevice localDevice =
+                        (LocalDisplayAdapter.LocalDisplayDevice) device;
+                localSpecs.add(localDevice.getDisplayModeSpecs(entry.getValue()));
+            } else if (this instanceof OverlayDisplayAdapter) {
+                ((OverlayDisplayAdapter.OverlayDisplayDevice) device)
+                        .applyDisplayModeUpdateLocked(entry.getValue().baseModeId);
+            }
+        }
+        if ((this instanceof LocalDisplayAdapter) && (!localSpecs.isEmpty())) {
+            Slog.i(ModeRequestManager.TAG, "Applying batch display mode updates.");
+            getHandler().sendMessage(PooledLambda.obtainMessage(
+                    LocalDisplayAdapter::setDesiredDisplayModeSpecsAsync,
+                    (LocalDisplayAdapter) this, applyToken,
+                    localSpecs.toArray(new SurfaceControl.DesiredDisplayModeSpecs[0])));
         }
     }
 

@@ -16,19 +16,20 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
 /**
  * Defines failure codes for handoff task data requests.
- * @hide
  */
+@Hide
 public final class HandoffFailureCode {
 
     private HandoffFailureCode() {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "HANDOFF_FAILURE_" }, value = {
             HANDOFF_FAILURE_TIMEOUT,
             HANDOFF_FAILURE_UNSUPPORTED_DEVICE,

@@ -21,13 +21,18 @@ import android.hardware.input.InputManager
 import android.hardware.input.KeyGestureEvent
 import android.os.UserHandle
 import android.os.UserManager
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import android.view.KeyEvent.KEYCODE_STYLUS_BUTTON_TAIL
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.keyguard.KeyguardUpdateMonitor
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.notetask.NoteTaskEntryPoint.KEYBOARD_SHORTCUT
 import com.android.systemui.notetask.NoteTaskEntryPoint.TAIL_BUTTON
+import com.android.systemui.notetask.quickaffordance.NoteTaskQuickAffordanceConfig
 import com.android.systemui.settings.FakeUserTracker
 import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.mockito.mock
@@ -36,8 +41,10 @@ import com.android.systemui.util.mockito.withArgCaptor
 import com.android.systemui.util.time.FakeSystemClock
 import com.android.wm.shell.bubbles.Bubbles
 import com.google.common.truth.Truth.assertThat
+import dagger.Lazy
 import java.util.Optional
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mock
@@ -55,12 +62,15 @@ import org.mockito.kotlin.eq
 @RunWith(AndroidJUnit4::class)
 internal class NoteTaskInitializerTest : SysuiTestCase() {
 
+    @get:Rule val setFlagsRule = SetFlagsRule()
+
     @Mock lateinit var inputManager: InputManager
     @Mock lateinit var bubbles: Bubbles
     @Mock lateinit var controller: NoteTaskController
     @Mock lateinit var roleManager: RoleManager
     @Mock lateinit var userManager: UserManager
     @Mock lateinit var keyguardMonitor: KeyguardUpdateMonitor
+    @Mock lateinit var quickAffordanceConfig: NoteTaskQuickAffordanceConfig
 
     private val executor = FakeExecutor(FakeSystemClock())
     private val userTracker = FakeUserTracker()
@@ -81,6 +91,7 @@ internal class NoteTaskInitializerTest : SysuiTestCase() {
             keyguardUpdateMonitor = keyguardMonitor,
             inputManager = inputManager,
             backgroundExecutor = executor,
+            quickAffordanceConfig = Lazy { quickAffordanceConfig },
         )
 
     @Test
@@ -112,7 +123,14 @@ internal class NoteTaskInitializerTest : SysuiTestCase() {
 
         underTest.initialize()
 
-        verifyNoMoreInteractions(bubbles, controller, roleManager, userManager, keyguardMonitor)
+        verifyNoMoreInteractions(
+            bubbles,
+            controller,
+            roleManager,
+            userManager,
+            keyguardMonitor,
+            quickAffordanceConfig,
+        )
     }
 
     @Test
@@ -121,7 +139,14 @@ internal class NoteTaskInitializerTest : SysuiTestCase() {
 
         underTest.initialize()
 
-        verifyNoMoreInteractions(bubbles, controller, roleManager, userManager, keyguardMonitor)
+        verifyNoMoreInteractions(
+            bubbles,
+            controller,
+            roleManager,
+            userManager,
+            keyguardMonitor,
+            quickAffordanceConfig,
+        )
     }
 
     @Test
@@ -239,5 +264,25 @@ internal class NoteTaskInitializerTest : SysuiTestCase() {
         userTracker.callbacks.first().onUserChanged(0, mock())
 
         verify(controller, times(2)).updateNoteTaskForCurrentUserAndManagedProfiles()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNC_NOTE_LOCKSCREEN_SHORTCUT_WITH_APP_SELECTION)
+    fun initialize_shouldCallSetupNoteShortcutAvailabilityRefresh() {
+        val underTest = createUnderTest(isEnabled = true, bubbles = bubbles)
+
+        underTest.initialize()
+
+        verify(quickAffordanceConfig).setupNoteShortcutAvailabilityRefresh()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SYNC_NOTE_LOCKSCREEN_SHORTCUT_WITH_APP_SELECTION)
+    fun initialize_flagDisabled_shouldNotCallSetupNoteShortcutAvailabilityRefresh() {
+        val underTest = createUnderTest(isEnabled = true, bubbles = bubbles)
+
+        underTest.initialize()
+
+        verify(quickAffordanceConfig, never()).setupNoteShortcutAvailabilityRefresh()
     }
 }

@@ -14,14 +14,12 @@
  * limitations under the License.
  */
 
-@file:OptIn(ExperimentalKairosApi::class)
-
 package com.android.systemui.shade.ui.viewmodel
 
 import com.android.systemui.battery.batteryMeterViewControllerFactory
 import com.android.systemui.clock.domain.interactor.clockInteractor
+import com.android.systemui.clock.ui.viewmodel.clockViewModelFactory
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.kairos
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.plugins.activityStarter
@@ -30,43 +28,46 @@ import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.privacyChipInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
+import com.android.systemui.statusbar.domain.interactor.emptySystemStatusIconBlockListInteractor
 import com.android.systemui.statusbar.phone.domain.interactor.shadeDarkIconInteractor
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.batteryViewModelAlwaysShowPercentFactory
+import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.fakeCarrierTextInteractor
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.mobileIconsInteractor
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.mobileIconsViewModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.mobileIconsViewModelKairos
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.systemStatusIconsViewModelFactory
+import com.android.systemui.statusbar.ui.systemBarUtilsState
 import org.mockito.kotlin.mock
-
-val Kosmos.shadeHeaderViewModel: ShadeHeaderViewModel by
-    Kosmos.Fixture {
-        ShadeHeaderViewModel(
-            activityStarter = activityStarter,
-            sceneInteractor = sceneInteractor,
-            shadeInteractor = shadeInteractor,
-            shadeModeInteractor = shadeModeInteractor,
-            shadeDarkIconInteractor = shadeDarkIconInteractor,
-            mobileIconsInteractor = mobileIconsInteractor,
-            mobileIconsViewModel = mobileIconsViewModel,
-            privacyChipInteractor = privacyChipInteractor,
-            clockInteractor = clockInteractor,
-            batteryMeterViewControllerFactory = batteryMeterViewControllerFactory,
-            statusBarIconController = mock<StatusBarIconController>(),
-            batteryViewModelFactory = batteryViewModelAlwaysShowPercentFactory,
-            kairosNetwork = kairos,
-            mobileIconsViewModelKairos = { mobileIconsViewModelKairos },
-            dualShadeEducationInteractor = dualShadeEducationInteractor,
-            desktopInteractor = desktopInteractor,
-            systemStatusIconsViewModelFactory = systemStatusIconsViewModelFactory,
-        )
-    }
 
 val Kosmos.shadeHeaderViewModelFactory: ShadeHeaderViewModel.Factory by
     Kosmos.Fixture {
         object : ShadeHeaderViewModel.Factory {
-            override fun create(): ShadeHeaderViewModel {
-                return shadeHeaderViewModel
+            override fun create(ignoreTestHarness: Boolean): ShadeHeaderViewModel {
+                return ShadeHeaderViewModel(
+                    activityStarter = activityStarter,
+                    sceneInteractor = sceneInteractor,
+                    shadeInteractor = shadeInteractor,
+                    carrierTextInteractor = fakeCarrierTextInteractor,
+                    shadeModeInteractor = shadeModeInteractor,
+                    shadeDarkIconInteractor = shadeDarkIconInteractor,
+                    mobileIconsInteractor = mobileIconsInteractor,
+                    mobileIconsViewModel = { mobileIconsViewModel },
+                    privacyChipInteractor = privacyChipInteractor,
+                    clockInteractor = clockInteractor,
+                    clockViewModelFactory = clockViewModelFactory,
+                    batteryMeterViewControllerFactory = batteryMeterViewControllerFactory,
+                    statusBarIconController = mock<StatusBarIconController>(),
+                    batteryViewModelFactory = batteryViewModelAlwaysShowPercentFactory,
+                    kairosNetwork = kairos,
+                    mobileIconsViewModelKairos = { mobileIconsViewModelKairos },
+                    dualShadeEducationInteractor = dualShadeEducationInteractor,
+                    desktopInteractor = desktopInteractor,
+                    systemStatusIconsViewModelFactory = systemStatusIconsViewModelFactory,
+                    systemBarUtilsState = systemBarUtilsState,
+                    systemStatusIconsBlockListInteractor = emptySystemStatusIconBlockListInteractor,
+                    ignoreTestHarness = true,
+                )
             }
         }
     }

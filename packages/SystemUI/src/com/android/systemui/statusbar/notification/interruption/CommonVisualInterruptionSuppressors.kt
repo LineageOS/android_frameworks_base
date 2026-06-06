@@ -53,17 +53,19 @@ import com.android.systemui.shared.notifications.domain.interactor.NotificationS
 import com.android.systemui.statusbar.StatusBarState.SHADE
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
-import com.android.systemui.statusbar.notification.interruption.NotificationInterruptStateProviderImpl.MAX_HUN_WHEN_AGE_MS
-import com.android.systemui.statusbar.notification.interruption.NotificationInterruptStateProviderImpl.NotificationInterruptEvent.HUN_SUPPRESSED_OLD_WHEN
+import com.android.systemui.statusbar.notification.interruption.NotificationInterruptEvent.HUN_SUPPRESSED_OLD_WHEN
 import com.android.systemui.statusbar.notification.interruption.VisualInterruptionType.BUBBLE
 import com.android.systemui.statusbar.notification.interruption.VisualInterruptionType.PEEK
 import com.android.systemui.statusbar.notification.interruption.VisualInterruptionType.PULSE
 import com.android.systemui.statusbar.policy.BatteryController
+import com.android.systemui.statusbar.policy.data.repository.DeviceProvisioningRepository
+import com.android.systemui.statusbar.policy.domain.interactor.DeviceProvisioningInteractor
 import com.android.systemui.util.NotificationChannels
 import com.android.systemui.util.settings.GlobalSettings
 import com.android.systemui.util.settings.SystemSettings
 import com.android.systemui.util.time.SystemClock
 import com.android.wm.shell.bubbles.Bubbles
+import java.time.Duration
 import java.util.Optional
 import kotlin.jvm.optionals.getOrElse
 
@@ -94,7 +96,7 @@ class PeekDisabledSuppressor(
                     // registered for it directly?
                     if (wasEnabled && !isEnabled) {
                         logger.logWillDismissAll()
-                        headsUpManager.releaseAllImmediately()
+                        headsUpManager.releaseAllImmediately("CommonVisualInterruptionSuppressors")
                     }
                 }
             }
@@ -196,6 +198,10 @@ class PeekOldWhenSuppressor(private val systemClock: SystemClock) :
             // Otherwise, check if the HUN's "when" is too old.
             else -> whenAge(entry) >= MAX_HUN_WHEN_AGE_MS
         }
+
+    companion object {
+        const val MAX_HUN_WHEN_AGE_MS: Long = 24 * 60 * 60 * 1000
+    }
 }
 
 class PulseEffectSuppressor :
@@ -272,6 +278,8 @@ private const val FORCE_SHOW_AVALANCHE_EDU_ONCE = "persist.force_show_avalanche_
 
 private const val PREF_HAS_SEEN_AVALANCHE_EDU = "has_seen_avalanche_edu"
 
+private val AVALANCHE_EDU_DELAY_AFTER_SUW: Duration = Duration.ofDays(1)
+
 class AvalancheSuppressor(
     private val avalancheProvider: AvalancheProvider,
     private val systemClock: SystemClock,
@@ -281,6 +289,7 @@ class AvalancheSuppressor(
     private val context: Context,
     private val notificationManager: NotificationManager,
     private val systemSettings: SystemSettings,
+    private val deviceProvisioningInteractor: DeviceProvisioningInteractor,
 ) : VisualInterruptionFilter(types = setOf(PEEK, PULSE), reason = "avalanche") {
     val TAG = "AvalancheSuppressor"
 
@@ -301,11 +310,6 @@ class AvalancheSuppressor(
     // so let's directly check settings until we confirm that the flow is initialized and in sync
     // with the real settings value.
     private var isCooldownFlowInSync = false
-
-    private fun shouldShowEdu(): Boolean {
-        val forceShowOnce = SystemProperties.get(FORCE_SHOW_AVALANCHE_EDU_ONCE, "").equals("1")
-        return !hasSeenEdu || (forceShowOnce && !hasShownOnceForDebug)
-    }
 
     enum class State {
         ALLOW_CONVERSATION_AFTER_AVALANCHE,
@@ -372,6 +376,24 @@ class AvalancheSuppressor(
             showEdu()
         }
         return true
+    }
+
+    private fun shouldShowEdu(): Boolean {
+        val forceShowOnce = SystemProperties.get(FORCE_SHOW_AVALANCHE_EDU_ONCE, "").equals("1")
+        return (!hasSeenEdu && hasTimeElapsedSinceProvisioning()) ||
+            (forceShowOnce && !hasShownOnceForDebug)
+    }
+
+    private fun hasTimeElapsedSinceProvisioning(): Boolean {
+        val provisioned = deviceProvisioningInteractor.getProvisionedTimestamp()
+        return when (provisioned) {
+            is DeviceProvisioningRepository.ProvisionedTimestamp.Unknown -> true // :(
+            is DeviceProvisioningRepository.ProvisionedTimestamp.NotProvisioned -> false
+            is DeviceProvisioningRepository.ProvisionedTimestamp.AtInstant ->
+                systemClock
+                    .currentTime()
+                    .isAfter(provisioned.instant.plus(AVALANCHE_EDU_DELAY_AFTER_SUW))
+        }
     }
 
     /** Show avalanche education HUN from SystemUI. */

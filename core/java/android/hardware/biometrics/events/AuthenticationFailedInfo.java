@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics.events;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.biometrics.BiometricRequestConstants;
@@ -27,8 +28,8 @@ import com.android.internal.util.DataClass;
 
 /**
  * Information related to a failed biometric authentication.
- * @hide
  */
+@Hide
 @DataClass(
         genParcelable = true,
         genAidl = true,
@@ -153,7 +154,7 @@ public final class AuthenticationFailedInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ AuthenticationFailedInfo(@NonNull Parcel in) {

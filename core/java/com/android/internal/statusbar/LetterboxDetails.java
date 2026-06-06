@@ -16,6 +16,7 @@
 
 package com.android.internal.statusbar;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Rect;
@@ -192,7 +193,7 @@ public class LetterboxDetails implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected LetterboxDetails(@NonNull Parcel in) {

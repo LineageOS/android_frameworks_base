@@ -31,8 +31,6 @@ import java.util.Objects;
  * This represents a signed notification which is defined in SGP.22. It can be either a profile
  * installation result or a notification generated for profile operations (e.g., enabling,
  * disabling, or deleting).
- *
- * @hide
  */
 @SystemApi
 public final class EuiccNotification implements Parcelable {

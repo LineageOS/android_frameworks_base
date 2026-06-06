@@ -26,8 +26,6 @@ import android.os.Parcelable;
  * It represents a measurement of the GPS receiver's clock.
  *
  * @deprecated use {@link GnssClock} instead.
- *
- * @hide
  */
 @Deprecated
 @SystemApi
@@ -227,7 +225,7 @@ public class GpsClock implements Parcelable {
     }
 
     /**
-     * Returns true if {@link @getFullBiasInNs()} is available, false otherwise.
+     * Returns true if {@link #getFullBiasInNs()} is available, false otherwise.
      */
     public boolean hasFullBiasInNs() {
         return isFlagSet(HAS_FULL_BIAS);

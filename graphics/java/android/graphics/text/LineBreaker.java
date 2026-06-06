@@ -23,6 +23,7 @@ import static com.android.text.flags.Flags.FLAG_MISSING_GETTER_APIS;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -93,7 +94,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class LineBreaker {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = { "BREAK_STRATEGY_" }, value = {
             BREAK_STRATEGY_SIMPLE,
             BREAK_STRATEGY_HIGH_QUALITY,
@@ -129,7 +131,7 @@ public class LineBreaker {
      */
     public static final int BREAK_STRATEGY_BALANCED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "HYPHENATION_FREQUENCY_" }, value = {
             HYPHENATION_FREQUENCY_NORMAL,
             HYPHENATION_FREQUENCY_FULL,
@@ -164,7 +166,7 @@ public class LineBreaker {
      */
     public static final int HYPHENATION_FREQUENCY_FULL = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "JUSTIFICATION_MODE_" }, value = {
             JUSTIFICATION_MODE_NONE,
             JUSTIFICATION_MODE_INTER_WORD,

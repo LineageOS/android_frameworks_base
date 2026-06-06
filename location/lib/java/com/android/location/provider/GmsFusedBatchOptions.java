@@ -22,7 +22,6 @@ import android.annotation.SystemApi;
  * Class that exposes FusedBatchOptions to the GmsCore.
  *
  * @deprecated This class may no longer be used from Android P and onwards.
- * @hide
  */
 @Deprecated
 @SystemApi

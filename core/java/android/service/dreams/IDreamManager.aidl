@@ -21,6 +21,8 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.ParcelFileDescriptor;
 import android.os.IBinder;
+import android.service.dreams.IDreamManagerListener;
+import android.service.dreams.DreamPlaylist;
 
 /** @hide */
 interface IDreamManager {
@@ -48,16 +50,31 @@ interface IDreamManager {
     void forceAmbientDisplayEnabled(boolean enabled);
     ComponentName[] getDreamComponentsForUser(int userId);
     void setDreamComponentsForUser(int userId, in ComponentName[] componentNames);
-    void setSystemDreamComponent(in ComponentName componentName);
+    /**
+     * Sets the system dream component.
+     *
+     * @param componentName The component to set.
+     * @param token A binder token used to track the lifecycle of the requesting app.
+     * If the app dies, the system dream will be cleared automatically.
+     */
+    void setSystemDreamComponent(in ComponentName componentName, in IBinder token);
     void registerDreamOverlayService(in ComponentName componentName);
     void startDreamActivity(in Intent intent);
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)")
     oneway void setDreamIsObscured(in boolean isObscured);
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_DREAM_STATE)")
-    oneway void setDevicePostured(in boolean isPostured);
+    oneway void setDevicePostured(in boolean isPostured, in int deviceAngle);
     oneway void startDozingOneway(in IBinder token, int screenState, int reason,
             float screenBrightness, boolean useNormalBrightnessForDoze);
     oneway void finishSelfOneway(in IBinder token, boolean immediate);
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)")
     void setScreensaverEnabled(boolean enabled);
+    @EnforcePermission("READ_DREAM_STATE")
+    void registerListener(in IDreamManagerListener listener, int userId);
+    @EnforcePermission("READ_DREAM_STATE")
+    void unregisterListener(in IDreamManagerListener listener, int userId);
+    @EnforcePermission("READ_DREAM_STATE")
+    DreamPlaylist getDreamPlaylist(int userId);
+    @EnforcePermission("WRITE_DREAM_STATE")
+    boolean setActiveDream(in ComponentName componentName, int userId);
 }

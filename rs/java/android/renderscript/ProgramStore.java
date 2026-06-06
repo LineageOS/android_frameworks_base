@@ -16,12 +16,12 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
 
 /**
- * @hide
  * <p>ProgramStore contains a set of parameters that control how
  * the graphics hardware handles writes to the framebuffer.
  * It could be used to:</p>
@@ -37,7 +37,8 @@ import android.os.Build;
  * @deprecated Renderscript has been deprecated in API level 31. Please refer to the <a
  * href="https://developer.android.com/guide/topics/renderscript/migration-guide">migration
  * guide</a> for the proposed alternatives.
- **/
+ */
+@Hide
 @Deprecated
 public class ProgramStore extends BaseObj {
     /**

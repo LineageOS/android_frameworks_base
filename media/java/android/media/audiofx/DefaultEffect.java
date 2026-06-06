@@ -15,6 +15,8 @@
  */
 
 package android.media.audiofx;
+import android.annotation.Hide;
+
 
 /**
  * DefaultEffect is the base class for controlling default audio effects linked into the
@@ -30,8 +32,8 @@ package android.media.audiofx;
  * <p>Creating a DefaultEffect object will register the corresponding effect engine as a default
  * for the specified criteria. Whenever an audio session meets the criteria, an AudioEffect will
  * be created and attached to it using the specified priority.
- * @hide
  */
+@Hide
 
 public abstract class DefaultEffect {
     /**

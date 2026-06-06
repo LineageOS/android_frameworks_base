@@ -1,0 +1,17 @@
+package: "android.os.multisensory"
+container: "system"
+
+flag {
+    namespace: "feedback"
+    name: "enable_multisensory_feedback"
+    description: "Enable multisensory playback via the MultisensoryService"
+    bug: "449229683"
+    is_exported: true
+}
+
+flag {
+    namespace: "feedback"
+    name: "enable_continuous_feedback"
+    description: "Enable playback of continuous haptic signals that are modified at runtime"
+    bug: "508339325"
+}

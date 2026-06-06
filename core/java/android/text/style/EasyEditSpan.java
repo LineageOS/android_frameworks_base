@@ -16,6 +16,7 @@
 
 package android.text.style;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.PendingIntent;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -96,7 +97,7 @@ public class EasyEditSpan implements ParcelableSpan {
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcelInternal(@NonNull Parcel dest, int flags) {
         dest.writeParcelable(mPendingIntent, 0);
         dest.writeByte((byte) (mDeleteEnabled ? 1 : 0));
@@ -107,16 +108,15 @@ public class EasyEditSpan implements ParcelableSpan {
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     public int getSpanTypeIdInternal() {
         return TextUtils.EASY_EDIT_SPAN;
     }
 
     /**
      * @return True if the {@link TextView} should offer the ability to delete the text.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean isDeleteEnabled() {
         return mDeleteEnabled;
@@ -124,9 +124,8 @@ public class EasyEditSpan implements ParcelableSpan {
 
     /**
      * Enables or disables the deletion of the text.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setDeleteEnabled(boolean value) {
         mDeleteEnabled = value;
@@ -134,9 +133,8 @@ public class EasyEditSpan implements ParcelableSpan {
 
     /**
      * @return the pending intent to send when the wrapped text is deleted or modified.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public PendingIntent getPendingIntent() {
         return mPendingIntent;

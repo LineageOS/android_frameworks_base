@@ -15,12 +15,13 @@
  */
 
 package android.text;
+import android.annotation.Hide;
+
 
 /**
  * Does the native Hyphenator initialization.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class Hyphenator {
     private Hyphenator() {}

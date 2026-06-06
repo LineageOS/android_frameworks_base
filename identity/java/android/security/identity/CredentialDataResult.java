@@ -18,6 +18,8 @@ package android.security.identity;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,11 +31,20 @@ import java.util.Collection;
 /**
  * An object that contains the result of retrieving data from a credential. This is used to return
  * data requested in a {@link PresentationSession}.
+ *
+ * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore instead.
  */
+@FlaggedApi(Flags.FLAG_API_DEPRECATION)
+@Deprecated
 public abstract class CredentialDataResult {
+
     /**
-     * @hide
+     * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+     * instead.
      */
+    @Hide
+    @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+    @Deprecated
     protected CredentialDataResult() {}
 
     /**
@@ -81,7 +92,11 @@ public abstract class CredentialDataResult {
      * as defined above.
      *
      * @return The bytes of the {@code DeviceNameSpaces} CBOR structure.
+     * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+     * instead.
      */
+    @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+    @Deprecated
     public abstract @NonNull byte[] getDeviceNameSpaces();
 
     /**
@@ -102,7 +117,11 @@ public abstract class CredentialDataResult {
      *
      * @return A COSE_Mac0 structure with the message authentication code as described above
      *         or {@code null} if the conditions specified above are not met.
+     * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+     * instead.
      */
+    @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+    @Deprecated
     public abstract @Nullable byte[] getDeviceMac();
 
     /**
@@ -124,7 +143,11 @@ public abstract class CredentialDataResult {
      *
      * @return A COSE_Sign1 structure as described above or {@code null} if the conditions
      *     specified above are not met.
+     * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+     * instead.
      */
+    @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+    @Deprecated
     public @Nullable byte[] getDeviceSignature() {
         throw new UnsupportedOperationException();
     }
@@ -135,26 +158,43 @@ public abstract class CredentialDataResult {
      *
      * @return The static authentication data associated with dynamic authentication key used to
      * MAC the data.
+     * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+     * instead.
      */
+    @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+    @Deprecated
     public abstract @NonNull byte[] getStaticAuthenticationData();
 
     /**
      * Gets the device-signed entries that was returned.
      *
      * @return an object to examine the entries returned.
+     * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+     * instead.
      */
+    @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+    @Deprecated
     public abstract @NonNull Entries getDeviceSignedEntries();
 
     /**
      * Gets the issuer-signed entries that was returned.
      *
      * @return an object to examine the entries returned.
+     * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+     * instead.
      */
+    @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+    @Deprecated
     public abstract @NonNull Entries getIssuerSignedEntries();
 
     /**
      * A class for representing data elements returned.
+     *
+     * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+     * instead.
      */
+    @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+    @Deprecated
     public interface Entries {
         /** Value was successfully retrieved. */
         int STATUS_OK = 0;
@@ -185,7 +225,11 @@ public abstract class CredentialDataResult {
          *
          * @return collection of name of namespaces containing retrieved entries. May be empty if no
          *     data was retrieved.
+         * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+         * instead.
          */
+        @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+        @Deprecated
         @NonNull Collection<String> getNamespaces();
 
         /**
@@ -196,7 +240,11 @@ public abstract class CredentialDataResult {
          * @param namespaceName the namespace name to get entries for.
          * @return A collection of names for the given namespace or the empty collection if no
          *   entries was returned for the given name space.
+         * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+         * instead.
          */
+        @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+        @Deprecated
         @NonNull Collection<String> getEntryNames(@NonNull String namespaceName);
 
         /**
@@ -208,7 +256,11 @@ public abstract class CredentialDataResult {
          * @param namespaceName the namespace name to get entries for.
          * @return The entries in the given namespace that were successfully rerieved or the
          *   empty collection if no entries was returned for the given name space.
+         * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+         * instead.
          */
+        @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+        @Deprecated
         @NonNull Collection<String> getRetrievedEntryNames(@NonNull String namespaceName);
 
         /**
@@ -227,7 +279,11 @@ public abstract class CredentialDataResult {
          * @param namespaceName the namespace name of the entry.
          * @param name the name of the entry to get the value for.
          * @return the status indicating whether the value was retrieved and if not, why.
+         * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+         * instead.
          */
+        @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+        @Deprecated
         @Status int getStatus(@NonNull String namespaceName, @NonNull String name);
 
         /**
@@ -239,13 +295,17 @@ public abstract class CredentialDataResult {
          * @param namespaceName the namespace name of the entry.
          * @param name the name of the entry to get the value for.
          * @return the raw CBOR data or {@code null} if no entry with the given name exists.
+         * @deprecated Use {@code java.security.KeyStore} with the Android hardware-backed keystore
+         * instead.
          */
+        @FlaggedApi(Flags.FLAG_API_DEPRECATION)
+        @Deprecated
         @Nullable byte[] getEntry(@NonNull String namespaceName, @NonNull String name);
 
         /**
          * The type of the entry status.
-         * @hide
          */
+        @Hide
         @Retention(SOURCE)
         @IntDef({STATUS_OK, STATUS_NO_SUCH_ENTRY, STATUS_NOT_REQUESTED,
                     STATUS_NOT_IN_REQUEST_MESSAGE, STATUS_USER_AUTHENTICATION_FAILED,

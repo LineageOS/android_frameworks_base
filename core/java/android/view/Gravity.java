@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.graphics.Rect;
@@ -130,9 +131,7 @@ public class Gravity
     public static final int RELATIVE_HORIZONTAL_GRAVITY_MASK = START | END;
 
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
         Gravity.FILL,
@@ -475,9 +474,7 @@ public class Gravity
         return result;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String toString(int gravity) {
         final StringBuilder result = new StringBuilder();
         if ((gravity & FILL) == FILL) {

@@ -52,6 +52,7 @@ import com.android.server.display.plugin.PluginManager;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Executor;
 
 /**
@@ -289,6 +290,34 @@ public class BrightnessClamperController {
     }
 
     /**
+     * Set the current state of auto-brightness.
+     */
+    public void setAutoBrightnessState(int state) {
+        mModifiers.forEach(modifier -> modifier.setAutoBrightnessState(state));
+    }
+
+    /**
+     * Set whether High Brightness Mode is currently allowed.
+     */
+    public void setIsHbmAllowed(boolean isHbmAllowed) {
+        mModifiers.forEach(modifier -> modifier.setIsHbmAllowed(isHbmAllowed));
+    }
+
+    /**
+     * Returns the thermal throttling status of the brightness thermal modifier.
+     */
+    public @PowerManager.ThermalStatus int getBrightnessThermalThrottlingStatus() {
+        if (!mModifiers.isEmpty()) {
+            for (BrightnessStateModifier modifier : mModifiers) {
+                if (modifier instanceof BrightnessThermalModifier) {
+                    return ((BrightnessThermalModifier) modifier).getThermalStatus();
+                }
+            }
+        }
+        return PowerManager.THERMAL_STATUS_NONE;
+    }
+
+    /**
      * Clampers change listener
      */
     public interface ClamperChangeListener {
@@ -309,33 +338,30 @@ public class BrightnessClamperController {
                 DisplayDeviceData data, float currentBrightness) {
             List<BrightnessStateModifier> modifiers = new ArrayList<>();
             modifiers.add(new BrightnessThermalModifier(handler, listener, data));
-            if (flags.isBrightnessWearBedtimeModeClamperEnabled()) {
-                modifiers.add(new BrightnessWearBedtimeModeModifier(handler, context,
-                        listener, data));
-            }
             if (applyBrightnessClampingForModes()) {
                 modifiers.add(new ExternalBrightnessModifier(handler, listener));
             }
-            if (flags.isPowerThrottlingClamperEnabled()) {
-                // Check if power-throttling config is present.
-                PowerThrottlingConfigData configData = data.getPowerThrottlingConfigData();
-                if (configData != null) {
-                    modifiers.add(new BrightnessPowerModifier(handler, listener,
-                            data, currentBrightness));
-                }
+            // Check if power-throttling config is present.
+            PowerThrottlingConfigData configData = data.getPowerThrottlingConfigData();
+            if (configData != null) {
+                modifiers.add(new BrightnessPowerModifier(handler, listener,
+                        data, currentBrightness));
             }
 
             modifiers.add(new DisplayDimModifier(data.mDisplayId, context));
             modifiers.add(new BrightnessLowPowerModeModifier());
-            if (flags.isEvenDimmerEnabled() && data.mDisplayDeviceConfig.isEvenDimmerAvailable()) {
+            if (data.mDisplayDeviceConfig.isEvenDimmerAvailable()) {
                 modifiers.add(new BrightnessLowLuxModifier(handler, listener, context,
                         data.mDisplayDeviceConfig));
             }
             modifiers.add(new HdrBrightnessModifier(
                     handler, context, flags, pluginManager, listener, data));
+            modifiers.add(new BrightnessPluginModifier(
+                    handler, context, flags, pluginManager, listener, data));
             if (flags.isMinmodeCapBrightnessEnabled()) {
                 modifiers.add(new BrightnessMinModeModifier(handler, context, listener, data));
             }
+            modifiers.add(new BrightnessMaxLuxModifier(handler, listener, data));
             return modifiers;
         }
 
@@ -359,7 +385,6 @@ public class BrightnessClamperController {
      */
     public static class DisplayDeviceData implements BrightnessThermalModifier.ThermalData,
             BrightnessPowerModifier.PowerData,
-            BrightnessWearBedtimeModeModifier.WearBedtimeModeData,
             BrightnessMinModeModifier.MinModeBrightnessData {
         @NonNull
         private final String mUniqueDisplayId;
@@ -438,11 +463,6 @@ public class BrightnessClamperController {
         }
 
         @Override
-        public float getBrightnessWearBedtimeModeCap() {
-            return mDisplayDeviceConfig.getBrightnessCapForWearBedtimeMode();
-        }
-
-        @Override
         public float getBrightnessMinModeCap() {
             return mDisplayDeviceConfig.getBrightnessCapForMinMode();
         }
@@ -451,6 +471,11 @@ public class BrightnessClamperController {
         @Override
         public SensorData getTempSensor() {
             return mDisplayDeviceConfig.getTempSensor();
+        }
+
+        public Map<DisplayDeviceConfig.BrightnessLimitMapType, Map<Float, Float>>
+                getMaxBrightnessLimits() {
+            return mDisplayDeviceConfig.getLuxThrottlingData();
         }
 
         @NonNull

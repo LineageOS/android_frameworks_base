@@ -17,22 +17,145 @@
 package com.android.systemui.clock.data.repository
 
 import android.app.PendingIntent
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.UserHandle
+import androidx.annotation.VisibleForTesting
+import com.android.systemui.Flags
+import com.android.systemui.broadcast.BroadcastDispatcher
+import com.android.systemui.common.ui.data.repository.ConfigurationRepository
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.statusbar.policy.NextAlarmController
+import com.android.systemui.util.kotlin.emitOnStart
+import com.android.systemui.util.time.SystemClock
+import java.util.Date
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.stateIn
+
+interface ClockRepository {
+    val currentTime: StateFlow<Date>
+    val showSeconds: StateFlow<Boolean>
+    val nextAlarmIntent: StateFlow<PendingIntent?>
+    val onTimeFormatChange: Flow<Unit>
+}
 
 @SysUISingleton
-class ClockRepository @Inject constructor(nextAlarmController: NextAlarmController) {
-    private val nextAlarmCallback =
-        NextAlarmController.NextAlarmChangeCallback { nextAlarm ->
-            nextAlarmIntent = nextAlarm?.showIntent
+class ClockRepositoryImpl
+@Inject
+constructor(
+    @param:Application private val applicationScope: CoroutineScope,
+    @param:Background private val backgroundScope: CoroutineScope,
+    private val systemClock: SystemClock,
+    private val broadcastDispatcher: BroadcastDispatcher,
+    private val nextAlarmController: NextAlarmController,
+    @param:Main private val configurationRepository: ConfigurationRepository,
+    secureSettingsRepository: SecureSettingsRepository,
+) : ClockRepository {
+
+    override val showSeconds: StateFlow<Boolean> =
+        if (!Flags.clockModernization()) {
+            MutableStateFlow(false)
+        } else {
+            secureSettingsRepository
+                .boolSetting(CLOCK_SECONDS_TUNER_KEY, false)
+                .stateIn(
+                    scope = applicationScope,
+                    started = SharingStarted.WhileSubscribed(),
+                    initialValue = false,
+                )
         }
 
-    init {
-        nextAlarmController.addCallback(nextAlarmCallback)
+    /**
+     * [StateFlow] that emits the current `Date`.
+     *
+     * This flow is designed to be efficient; it ticks once per second only if seconds are being
+     * displayed, else it ticks once per minute. It will also emit a new value whenever the time is
+     * changed by the system.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val currentTime: StateFlow<Date> =
+        showSeconds
+            .flatMapLatest { show ->
+                val ticker =
+                    if (show) {
+                        flow {
+                            val startTime = systemClock.currentTimeMillis()
+                            while (true) {
+                                emit(Unit)
+                                val delaySkewMillis =
+                                    (systemClock.currentTimeMillis() - startTime) % 1000L
+                                delay(1000L - delaySkewMillis)
+                            }
+                        }
+                    } else {
+                        broadcastFlowForActions(Intent.ACTION_TIME_TICK)
+                    }
+                val manualOrTimezoneChanges = broadcastFlowForActions(Intent.ACTION_TIME_CHANGED)
+                merge(ticker, manualOrTimezoneChanges).emitOnStart()
+            }
+            .map { Date(systemClock.currentTimeMillis()) }
+            .stateIn(
+                scope = backgroundScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = Date(systemClock.currentTimeMillis()),
+            )
+
+    /**
+     * Returns a `Flow` that, when collected, emits `Unit` whenever a broadcast matching one of the
+     * given [actionsToFilter] is received.
+     */
+    private fun broadcastFlowForActions(
+        vararg actionsToFilter: String,
+        user: UserHandle? = null,
+    ): Flow<Unit> {
+        return broadcastDispatcher.broadcastFlow(
+            filter = IntentFilter().apply { actionsToFilter.forEach(::addAction) },
+            user = user,
+        )
     }
 
-    /** Intent to show the next active alarm. */
-    var nextAlarmIntent: PendingIntent? = null
-        private set
+    /** [Flow] that emits `Unit` whenever the time settings have changed. */
+    override val onTimeFormatChange: Flow<Unit> =
+        merge(
+                broadcastFlowForActions(
+                    Intent.ACTION_TIMEZONE_CHANGED,
+                    Intent.ACTION_TIME_CHANGED,
+                    Intent.ACTION_USER_SWITCHED,
+                ),
+                configurationRepository.onAnyConfigurationChange,
+            )
+            .emitOnStart()
+
+    override val nextAlarmIntent: StateFlow<PendingIntent?> =
+        callbackFlow {
+                val callback =
+                    NextAlarmController.NextAlarmChangeCallback { nextAlarm ->
+                        trySend(nextAlarm?.showIntent)
+                    }
+                nextAlarmController.addCallback(callback)
+                awaitClose { nextAlarmController.removeCallback(callback) }
+            }
+            .stateIn(backgroundScope, SharingStarted.Eagerly, null)
+
+    companion object {
+        @VisibleForTesting const val CLOCK_SECONDS_TUNER_KEY = "clock_seconds"
+    }
 }

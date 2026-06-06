@@ -20,6 +20,7 @@ import static android.Manifest.permission.CAMERA;
 import static android.Manifest.permission.RECORD_AUDIO;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -52,9 +53,7 @@ import java.util.function.Consumer;
  *
  * This detector provides necessary functionalities to initialize, start, update and destroy a
  * {@link VisualQueryDetectionService}.
- *
- * @hide
- **/
+ */
 @SystemApi
 @SuppressLint("NotCloseable")
 public class VisualQueryDetector {
@@ -182,7 +181,6 @@ public class VisualQueryDetector {
      * {@link VisualQueryDetectedResult#setAccessibilityDetectionData(byte[])} is enabled.
      *
      * @return boolean value denoting if the setting is on. Default is {@code false}.
-     * @hide
      */
     @SystemApi
     @SuppressLint("UnflaggedApi") // b/325678077 flags not supported in isolated process
@@ -209,7 +207,6 @@ public class VisualQueryDetector {
      * {@link IllegalStateException}.
      *
      * @param listener Listener of type {@code Consumer<Boolean>} to subscribe to the value update.
-     * @hide
      */
     @SystemApi
     @SuppressLint("UnflaggedApi") // b/325678077 flags not supported in isolated process
@@ -241,8 +238,6 @@ public class VisualQueryDetector {
      *
      * If there is not listener that has been registered, the call to this method will lead to a
      * {@link IllegalStateException}.
-     *
-     * @hide
      */
     @SystemApi
     @SuppressLint("UnflaggedApi") // b/325678077 flags not supported in isolated process
@@ -279,19 +274,19 @@ public class VisualQueryDetector {
         }
     }
 
-    /** @hide */
+    @Hide
     public void dump(String prefix, PrintWriter pw) {
         synchronized (mInitializationDelegate.getLock()) {
             mInitializationDelegate.dump(prefix, pw);
         }
     }
 
-    /** @hide */
+    @Hide
     public HotwordDetector getInitializationDelegate() {
         return mInitializationDelegate;
     }
 
-    /** @hide */
+    @Hide
     void registerOnDestroyListener(Consumer<AbstractDetector> onDestroyListener) {
         synchronized (mInitializationDelegate.getLock()) {
             mInitializationDelegate.registerOnDestroyListener(onDestroyListener);

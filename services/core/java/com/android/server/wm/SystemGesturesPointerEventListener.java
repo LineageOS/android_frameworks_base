@@ -23,6 +23,7 @@ import static android.view.DisplayCutout.BOUNDS_POSITION_TOP;
 import static android.view.MotionEvent.AXIS_GESTURE_SWIPE_FINGER_COUNT;
 import static android.view.MotionEvent.CLASSIFICATION_MULTI_FINGER_SWIPE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.res.Resources;
@@ -45,8 +46,8 @@ import java.io.PrintWriter;
 
 /**
  * Listens for system-wide input gestures, firing callbacks when detected.
- * @hide
  */
+@Hide
 class SystemGesturesPointerEventListener implements PointerEventListener {
     private static final String TAG = "SystemGestures";
     private static final boolean DEBUG = false;

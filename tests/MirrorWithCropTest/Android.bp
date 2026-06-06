@@ -1,0 +1,19 @@
+package {
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+android_test {
+    name: "MirrorWithCropTest",
+    team: "trendy_team_android_core_graphics_stack",
+    srcs: ["src/**/*.java"],
+    static_libs: [
+        "androidx.test.rules",
+        "androidx.test.runner",
+        "CtsSurfaceValidatorLib",
+        "flag-junit",
+        "platform-test-annotations",
+    ],
+    platform_apis: true,
+    certificate: "platform",
+    test_suites: ["device-tests"],
+}

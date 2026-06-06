@@ -60,8 +60,6 @@ import java.util.concurrent.atomic.AtomicReference;
  *
  * <p>GNSS assistance providers are identified by their UID / package name / attribution tag. Based
  * on this identity, geocode providers may be given some special privileges.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

@@ -25,8 +25,7 @@ import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.scene.shared.model.Overlays
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -43,27 +42,29 @@ constructor(
     authenticationInteractor: AuthenticationInteractor,
     private val deviceUnlockedInteractor: DeviceUnlockedInteractor,
     private val interactionJankMonitor: InteractionJankMonitor,
-) : ExclusiveActivatable() {
-
-    private val hydrator = Hydrator("SceneJankMonitor.hydrator")
+) : HydratedActivatable() {
     private val authMethod: AuthenticationMethodModel? by
-        hydrator.hydratedStateOf(
-            traceName = "authMethod",
-            initialValue = null,
-            source = authenticationInteractor.authenticationMethod,
-        )
-
-    override suspend fun onActivated(): Nothing {
-        hydrator.activate()
-    }
+        authenticationInteractor.authenticationMethod.hydratedStateOf(initialValue = null)
 
     /**
      * Notifies that a transition is at its start.
      *
      * Should be called exactly once each time a new transition starts.
      */
-    fun onTransitionStart(view: View, from: ContentKey, to: ContentKey, @CujType cuj: Int?) {
-        cuj.orCalculated(from, to) { nonNullCuj -> interactionJankMonitor.begin(view, nonNullCuj) }
+    fun onTransitionStart(
+        view: View,
+        from: ContentKey,
+        to: ContentKey,
+        @CujType cuj: Int?,
+        cujTag: String? = null,
+    ) {
+        cuj.orCalculated(from, to) { nonNullCuj ->
+            if (cujTag == null) {
+                interactionJankMonitor.begin(view, nonNullCuj)
+            } else {
+                interactionJankMonitor.begin(view, nonNullCuj, cujTag)
+            }
+        }
     }
 
     /**
@@ -101,8 +102,7 @@ constructor(
                     is AuthenticationMethodModel.Sim -> Cuj.CUJ_LOCKSCREEN_PIN_APPEAR
                     is AuthenticationMethodModel.Pattern -> Cuj.CUJ_LOCKSCREEN_PATTERN_APPEAR
                     is AuthenticationMethodModel.Password -> Cuj.CUJ_LOCKSCREEN_PASSWORD_APPEAR
-                    is AuthenticationMethodModel.None -> null
-                    null -> null
+                    else -> null
                 }
             from == Overlays.Bouncer && isDeviceUnlocked ->
                 when (authMethod) {
@@ -110,8 +110,7 @@ constructor(
                     is AuthenticationMethodModel.Sim -> Cuj.CUJ_LOCKSCREEN_PIN_DISAPPEAR
                     is AuthenticationMethodModel.Pattern -> Cuj.CUJ_LOCKSCREEN_PATTERN_DISAPPEAR
                     is AuthenticationMethodModel.Password -> Cuj.CUJ_LOCKSCREEN_PASSWORD_DISAPPEAR
-                    is AuthenticationMethodModel.None -> null
-                    null -> null
+                    else -> null
                 }
             else -> null
         }

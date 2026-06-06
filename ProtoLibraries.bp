@@ -305,6 +305,7 @@ rust_protobuf {
         "-I external/protobuf/src",
     ],
     host_supported: true,
+    use_expansive_default_srcs: false,
 }
 
 rust_protobuf {
@@ -322,6 +323,7 @@ rust_protobuf {
         "-I external/protobuf/src",
     ],
     host_supported: true,
+    use_expansive_default_srcs: false,
 }
 
 rust_protobuf {
@@ -341,4 +343,5 @@ rust_protobuf {
         "-I external/protobuf/src",
     ],
     host_supported: true,
+    use_expansive_default_srcs: false,
 }

@@ -16,19 +16,19 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 
 /**
- * @hide
  * @deprecated in API 16
  * <p>ProgramFragmentFixedFunction is a helper class that provides
  * a way to make a simple fragment shader without writing any
  * GLSL code. This class allows for display of constant color, interpolated
  * color from the vertex shader, or combinations of the both
  * blended with results of up to two texture lookups.</p
- *
- **/
+ */
+@Hide
 @Deprecated
 public class ProgramFragmentFixedFunction extends ProgramFragment {
     ProgramFragmentFixedFunction(long id, RenderScript rs) {

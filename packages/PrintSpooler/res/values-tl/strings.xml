@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"Palakihin ang handle"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Paliitin ang handle"</string>
     <string name="print_button" msgid="645164566271246268">"I-print"</string>
+    <string name="setup_button" msgid="323390526074568450">"I-set up"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"I-save sa PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Pinalaki ang mga opsyon sa pag-print"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Pinaliit ang mga opsyon sa pag-print"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"Paumanhin, hindi iyon gumana. Subukang muli."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Subukang muli"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Hindi available ang printer na ito sa ngayon."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Hindi magagamit ang printer na ito hangga\'t hindi natatapos ang pag-set up nito."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Hindi maipakita ang preview"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Inihahanda ang preview…"</string>
 </resources>

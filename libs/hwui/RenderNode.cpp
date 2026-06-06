@@ -27,7 +27,6 @@
 
 #include "DamageAccumulator.h"
 #include "Debug.h"
-#include "FeatureFlags.h"
 #include "Properties.h"
 #include "TreeInfo.h"
 #include "VectorDrawable.h"
@@ -37,7 +36,6 @@
 #ifdef __ANDROID__
 #include "include/gpu/ganesh/SkImageGanesh.h"
 #endif
-#include "FeatureFlags.h"
 #include "utils/ForceDark.h"
 #include "utils/MathUtils.h"
 #include "utils/StringUtils.h"
@@ -69,12 +67,24 @@ RenderNode::RenderNode()
         , mDisplayList(nullptr)
         , mStagingDisplayList(nullptr)
         , mAnimatorManager(*this)
-        , mParentCount(0) {}
+        , mParentCount(0) {
+#ifdef __ANDROID__
+    if (OoprClient::getInstance()->isEnabled()) {
+        OoprClient::getInstance()->createNode(getOoprNodeHandle());
+    }
+#endif
+}
 
 RenderNode::~RenderNode() {
     ImmediateRemoved observer(nullptr);
     deleteDisplayList(observer);
     LOG_ALWAYS_FATAL_IF(hasLayer(), "layer missed detachment!");
+
+#ifdef __ANDROID__
+    if (OoprClient::getInstance()->isEnabled()) {
+        OoprClient::getInstance()->destroyNode(getOoprNodeHandle());
+    }
+#endif
 }
 
 void RenderNode::setStagingDisplayList(DisplayList&& newData) {
@@ -132,7 +142,6 @@ int RenderNode::getAllocatedSize() {
     size += mDisplayList.getAllocatedSize();
     return size;
 }
-
 
 void RenderNode::prepareTree(TreeInfo& info) {
     ATRACE_CALL();
@@ -277,18 +286,55 @@ void RenderNode::prepareTreeImpl(TreeObserver& observer, TreeInfo& info, bool fu
     if (mDisplayList) {
         info.out.hasFunctors |= mDisplayList.hasFunctor();
         mHasHolePunches = mDisplayList.hasHolePunches();
+        mActiveBackdropRegions.clear();
+
+        auto backdropFilter = mProperties.layerProperties().getBackdropImageFilter();
+        if (backdropFilter) {
+            mHasBackdropFilters = true;
+            BackdropFilterRegion region;
+            region.filter = sk_ref_sp(backdropFilter);
+            region.bounds.set(0, 0, properties().getWidth(), properties().getHeight());
+            const auto& outline = properties().getOutline();
+            if (outline.getShouldClip() && outline.getPath()) {
+                region.path = *(outline.getPath());
+            } else {
+                region.path = SkPath::Rect(region.bounds.toSkRect());
+            }
+            mActiveBackdropRegions.push_back(std::move(region));
+        }
+
         bool isDirty = mDisplayList.prepareListAndChildren(
                 observer, info, childFunctorsNeedLayer,
-                [this](RenderNode* child, TreeObserver& observer, TreeInfo& info,
-                       bool functorsNeedLayer) {
+                [this](RenderNode* child, const Matrix4& recordedMatrix, TreeObserver& observer,
+                       TreeInfo& info, bool functorsNeedLayer) {
                     child->prepareTreeImpl(observer, info, functorsNeedLayer);
                     mHasHolePunches |= child->hasHolePunches();
+                    if (child->hasBackdropFilters()) {
+                        mHasBackdropFilters = true;
+                        for (const auto& childRegion : child->getActiveBackdropRegions()) {
+                            BackdropFilterRegion region;
+                            region.filter = childRegion.filter;
+
+                            Rect transformedBounds = childRegion.bounds;
+                            Matrix4 transform = recordedMatrix;
+                            child->applyViewPropertyTransforms(transform);
+                            transform.mapRect(transformedBounds);
+                            region.bounds = transformedBounds;
+
+                            SkMatrix skiaMatrix;
+                            transform.copyTo(skiaMatrix);
+                            region.path = childRegion.path.makeTransform(skiaMatrix);
+                            mActiveBackdropRegions.push_back(std::move(region));
+                        }
+                    }
                 });
         if (isDirty) {
             damageSelf(info);
         }
     } else {
         mHasHolePunches = false;
+        mHasBackdropFilters = false;
+        mActiveBackdropRegions.clear();
     }
     pushLayerUpdate(info);
 
@@ -346,18 +392,14 @@ void RenderNode::pushStagingPropertiesChanges(TreeInfo& info) {
 }
 
 std::optional<RenderNode::SnapshotResult> RenderNode::updateSnapshotIfRequired(
-    GrRecordingContext* context,
-    const SkImageFilter* imageFilter,
-    const SkIRect& clipBounds
-) {
+        GrRecordingContext* context, const SkImageFilter* imageFilter, const SkIRect& clipBounds) {
     auto* layerSurface = getLayerSurface();
     if (layerSurface == nullptr) {
         return std::nullopt;
     }
 
     sk_sp<SkImage> snapshot = layerSurface->makeImageSnapshot();
-    const auto subset = SkIRect::MakeWH(properties().getWidth(),
-                                        properties().getHeight());
+    const auto subset = SkIRect::MakeWH(properties().getWidth(), properties().getHeight());
     uint32_t layerSurfaceGenerationId = layerSurface->generationID();
     // If we don't have an ImageFilter just return the snapshot
     if (imageFilter == nullptr) {
@@ -372,7 +414,30 @@ std::optional<RenderNode::SnapshotResult> RenderNode::updateSnapshotIfRequired(
                mTargetImageFilterLayerSurfaceGenerationId != layerSurfaceGenerationId) {
         // Otherwise create a new snapshot with the given filter and snapshot
 #ifdef __ANDROID__
-        if (context) {
+        if (auto* oopr = OoprClient::getInstance(); oopr->isEnabled()) {
+            SkPaint p;
+            p.setImageFilter(sk_ref_sp(imageFilter));
+
+            // Calculate true bounds and offsets WITHOUT executing the filter
+            SkIRect outBounds = imageFilter->filterBounds(
+                    subset, SkMatrix::I(), SkImageFilter::kForward_MapDirection, &clipBounds);
+            SkIPoint calculatedOffset = SkIPoint::Make(outBounds.x(), outBounds.y());
+
+            OoprNodeHandle handle = getOoprNodeHandle();
+            oopr->setNodeSurfaceFilter(handle, subset, clipBounds, p);
+
+            // Create dummy SkImage for filtered result and bind it
+            static const uint8_t kNullData[1] = {0};
+            SkImageInfo info =
+                    SkImageInfo::MakeN32Premul(layerSurface->width(), layerSurface->height());
+            SkPixmap pixmap(info, kNullData, info.minRowBytes());
+            sk_sp<SkImage> filteredDummy = SkImages::RasterFromPixmap(pixmap, nullptr, nullptr);
+            oopr->bindSkImage(filteredDummy, {handle, kOoprNodeImageIndex_Filter});
+
+            mSnapshotResult.snapshot = filteredDummy;
+            mSnapshotResult.outSubset = SkIRect::MakeWH(outBounds.width(), outBounds.height());
+            mSnapshotResult.outOffset = calculatedOffset;
+        } else if (context) {
             mSnapshotResult.snapshot = SkImages::MakeWithFilter(
                     context, snapshot, imageFilter, subset, clipBounds, &mSnapshotResult.outSubset,
                     &mSnapshotResult.outOffset);
@@ -410,8 +475,7 @@ void RenderNode::syncDisplayList(TreeObserver& observer, TreeInfo* info) {
 // Return true if the tree should use the force invert feature that inverts
 // the entire tree to darken it.
 inline bool RenderNode::isForceInvertDark(TreeInfo& info) {
-    return CC_UNLIKELY(view_accessibility_flags::force_invert_color() &&
-                       info.forceDarkType ==
+    return CC_UNLIKELY(info.forceDarkType ==
                                android::uirenderer::ForceDarkType::FORCE_INVERT_COLOR_DARK &&
                        info.colorArea && info.colorArea->getPolarity() == Polarity::Light);
 }
@@ -428,7 +492,8 @@ void RenderNode::gatherColorAreasForSubtree(ColorArea& target, bool isModeFull) 
         displayList = &mStagingDisplayList;
     }
 
-    if (displayList && displayList->isValid() && !(displayList->isEmpty())) {
+    if (displayList && displayList->isValid() && !(displayList->isEmpty()) &&
+        usageHint() != UsageHint::NavigationBarBackground) {
         displayList->findFillAreas(target);
         displayList->updateChildren([&target, &isModeFull](RenderNode* node) {
             if (!node) return;
@@ -457,6 +522,18 @@ void RenderNode::handleForceDark(android::uirenderer::TreeInfo* info) {
             transform = ColorTransform::Invert;
         }
         mDisplayList.applyColorTransform(transform);
+        if (mProperties.hasShadow()) {
+            SkColor newAmbientShadowColor =
+                    transformColor(ColorTransform::Invert,
+                                   SkColor4f::FromColor(mProperties.getAmbientShadowColor()))
+                            .toSkColor();
+            SkColor newSpotShadowColor =
+                    transformColor(ColorTransform::Invert,
+                                   SkColor4f::FromColor(mProperties.getSpotShadowColor()))
+                            .toSkColor();
+            mProperties.setAmbientShadowColor(newAmbientShadowColor);
+            mProperties.setSpotShadowColor(newSpotShadowColor);
+        }
         return;
     }
 
@@ -465,18 +542,14 @@ void RenderNode::handleForceDark(android::uirenderer::TreeInfo* info) {
     }
     auto usage = usageHint();
     FatVector<RenderNode*, 6> children;
-    mDisplayList.updateChildren([&children](RenderNode* node) {
-        children.push_back(node);
-    });
+    mDisplayList.updateChildren([&children](RenderNode* node) { children.push_back(node); });
     if (mDisplayList.hasText()) {
         usage = UsageHint::Foreground;
     }
     if (usage == UsageHint::Unknown) {
         if (children.size() > 1) {
             usage = UsageHint::Background;
-        } else if (children.size() == 1 &&
-                children.front()->usageHint() !=
-                        UsageHint::Background) {
+        } else if (children.size() == 1 && children.front()->usageHint() != UsageHint::Background) {
             usage = UsageHint::Background;
         }
     }
@@ -486,7 +559,8 @@ void RenderNode::handleForceDark(android::uirenderer::TreeInfo* info) {
         for (auto iter = children.rbegin(); iter != children.rend(); ++iter) {
             const auto& child = *iter;
             // We use stagingProperties here because we haven't yet sync'd the children
-            SkRect bounds = SkRect::MakeXYWH(child->stagingProperties().getX(), child->stagingProperties().getY(),
+            SkRect bounds = SkRect::MakeXYWH(
+                    child->stagingProperties().getX(), child->stagingProperties().getY(),
                     child->stagingProperties().getWidth(), child->stagingProperties().getHeight());
             if (bounds.contains(drawn)) {
                 // This contains everything drawn after it, so make it a background
@@ -633,8 +707,7 @@ const SkPath* RenderNode::getClippedOutline(const SkRect& clipRect) const {
         mClippedOutlineCache.clipRect = clipRect;
 
         // update the cache value by recomputing a new path
-        SkPath clipPath;
-        clipPath.addRect(clipRect);
+        const SkPath clipPath = SkPath::Rect(clipRect);
         Op(*outlinePath, clipPath, kIntersect_SkPathOp, &mClippedOutlineCache.clippedOutline);
     }
     return &mClippedOutlineCache.clippedOutline;
@@ -649,8 +722,8 @@ template <typename... T>
 static void format(StringBuffer& buffer, const std::string_view& format, T... args) {
     buffer.resize(buffer.capacity());
     while (1) {
-        int needed = snprintf(buffer.data(), buffer.size(),
-                format.data(), std::forward<T>(args)...);
+        int needed =
+                snprintf(buffer.data(), buffer.size(), format.data(), std::forward<T>(args)...);
         if (needed < 0) {
             buffer[0] = '\0';
             buffer.resize(1);

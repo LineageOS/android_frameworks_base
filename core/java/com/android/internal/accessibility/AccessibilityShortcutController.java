@@ -20,6 +20,7 @@ import static android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL
 import static android.view.WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG;
 
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.HARDWARE;
+import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
 import static com.android.internal.accessibility.dialog.AccessibilityTargetHelper.getTargets;
 import static com.android.internal.os.RoSystemProperties.SUPPORT_ONE_HANDED_MODE;
 import static com.android.internal.util.ArrayUtils.convertToLongArray;
@@ -38,6 +39,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.ContentObserver;
+import android.hardware.input.InputSettings;
 import android.media.AudioAttributes;
 import android.media.Ringtone;
 import android.net.Uri;
@@ -53,6 +55,7 @@ import android.util.Slog;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityManager;
+import android.view.accessibility.Flags;
 import android.widget.Toast;
 
 import com.android.internal.R;
@@ -95,8 +98,14 @@ public class AccessibilityShortcutController {
             new ComponentName("com.android.server.accessibility", "FontSize");
     public static final ComponentName AUTOCLICK_COMPONENT_NAME =
             new ComponentName("com.android.server.accessibility", "Autoclick");
+    public static final ComponentName BOUNCE_KEYS_COMPONENT_NAME =
+            new ComponentName("com.android.server.accessibility", "BounceKeys");
     public static final ComponentName MOUSE_KEYS_COMPONENT_NAME =
             new ComponentName("com.android.server.accessibility", "MouseKeys");
+    public static final ComponentName STICKY_KEYS_COMPONENT_NAME =
+            new ComponentName("com.android.server.accessibility", "StickyKeys");
+    public static final ComponentName SLOW_KEYS_COMPONENT_NAME =
+            new ComponentName("com.android.server.accessibility", "SlowKeys");
 
     // The component name for the sub setting of Accessibility button in Accessibility settings
     public static final ComponentName ACCESSIBILITY_BUTTON_COMPONENT_NAME =
@@ -141,13 +150,15 @@ public class AccessibilityShortcutController {
     private boolean mIsShortcutEnabled;
     private boolean mEnabledOnLockScreen;
     private int mUserId;
+    @VisibleForTesting
+    public Ringtone mCurrentRingtone;
 
+    /** Denotes the user shortcut type. */
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             DialogStatus.NOT_SHOWN,
             DialogStatus.SHOWN,
     })
-    /** Denotes the user shortcut type. */
     public @interface DialogStatus {
         int NOT_SHOWN = 0;
         int SHOWN  = 1;
@@ -155,6 +166,26 @@ public class AccessibilityShortcutController {
 
     // Visible for testing
     public FrameworkObjectProvider mFrameworkObjectProvider = new FrameworkObjectProvider();
+
+    private static Boolean sSupportOneHandedModeForTesting = null;
+
+    /**
+     * Sets whether One-Handed mode is supported for testing.
+     *
+     * @param enabled {@code true} if supported.
+     */
+    @VisibleForTesting
+    public static void setSupportOneHandedModeForTesting(Boolean enabled) {
+        sSupportOneHandedModeForTesting = enabled;
+        // Clear the cache so it rebuilds on the next call to getFrameworkShortcutFeaturesMap
+        sFrameworkShortcutFeaturesMap = null;
+    }
+
+    private static boolean isOneHandedModeSupported() {
+        return sSupportOneHandedModeForTesting != null
+                ? sSupportOneHandedModeForTesting
+                : SUPPORT_ONE_HANDED_MODE;
+    }
 
     /**
      * @return An immutable map from placeholder component names to feature
@@ -180,12 +211,37 @@ public class AccessibilityShortcutController {
                             Settings.Secure.ACCESSIBILITY_AUTOCLICK_ENABLED,
                             "1" /* Value to enable */, "0" /* Value to disable */,
                             R.string.autoclick_feature_name));
+            if (enableKeyboardA11yConfirmationDialogs()) {
+                final String bounceKeysThresholdMillis =
+                        String.valueOf(InputSettings.DEFAULT_BOUNCE_KEYS_THRESHOLD_MILLIS);
+                featuresMap.put(
+                        BOUNCE_KEYS_COMPONENT_NAME,
+                        new ToggleableFrameworkFeatureInfo(
+                                Settings.Secure.ACCESSIBILITY_BOUNCE_KEYS,
+                                bounceKeysThresholdMillis /* Value to enable */,
+                                "0" /* Value to disable */,
+                                R.string.bounce_keys_feature_name));
+                featuresMap.put(STICKY_KEYS_COMPONENT_NAME,
+                        new ToggleableFrameworkFeatureInfo(
+                                Settings.Secure.ACCESSIBILITY_STICKY_KEYS,
+                                 "1" /* Value to enable */, "0" /* Value to disable */,
+                                R.string.sticky_keys_feature_name));
+                final String slowKeysThresholdMillis =
+                        String.valueOf(InputSettings.DEFAULT_SLOW_KEYS_THRESHOLD_MILLIS);
+                featuresMap.put(
+                        SLOW_KEYS_COMPONENT_NAME,
+                        new ToggleableFrameworkFeatureInfo(
+                                Settings.Secure.ACCESSIBILITY_SLOW_KEYS,
+                                slowKeysThresholdMillis /* Value to enable */,
+                                "0" /* Value to disable */,
+                                R.string.slow_keys_feature_name));
+            }
             featuresMap.put(MOUSE_KEYS_COMPONENT_NAME,
                     new ToggleableFrameworkFeatureInfo(
                             Settings.Secure.ACCESSIBILITY_MOUSE_KEYS_ENABLED,
                              "1" /* Value to enable */, "0" /* Value to disable */,
                             R.string.mouse_keys_feature_name));
-            if (SUPPORT_ONE_HANDED_MODE) {
+            if (isOneHandedModeSupported()) {
                 featuresMap.put(ONE_HANDED_COMPONENT_NAME,
                         new ToggleableFrameworkFeatureInfo(
                                 Settings.Secure.ONE_HANDED_MODE_ACTIVATED,
@@ -288,7 +344,7 @@ public class AccessibilityShortcutController {
                 return;
             }
             if (!performTtsPrompt(mAlertDialog)) {
-                playNotificationTone();
+                playNotificationTone(userId);
             }
             Window w = mAlertDialog.getWindow();
             WindowManager.LayoutParams attr = w.getAttributes();
@@ -300,7 +356,7 @@ public class AccessibilityShortcutController {
                     userId);
         } else {
             enableDefaultHardwareShortcut(userId);
-            playNotificationTone();
+            playNotificationTone(userId);
             if (mAlertDialog != null) {
                 mAlertDialog.dismiss();
                 mAlertDialog = null;
@@ -482,10 +538,29 @@ public class AccessibilityShortcutController {
         return mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
     }
 
-    private void playNotificationTone() {
-        Ringtone tone =
+    /**
+     * Play notification tone
+     * <p>
+     * This method is public solely for testing purposes.
+     */
+    @VisibleForTesting
+    public void playNotificationTone(int userId) {
+        if (Flags.volumeShortcutSilentForMagnification()) {
+            final List<String> shortcutTargets = mFrameworkObjectProvider
+                    .getAccessibilityManagerInstance(mContext)
+                    .getAccessibilityShortcutTargets(HARDWARE, userId);
+            if (shortcutTargets.size() == 1
+                    && MAGNIFICATION_CONTROLLER_NAME.equals(shortcutTargets.getFirst())) {
+                return;
+            }
+        }
+
+        if (mCurrentRingtone != null) {
+            mCurrentRingtone.stop();
+        }
+        mCurrentRingtone =
                 mFrameworkObjectProvider.getDefaultAccessibilityNotificationRingtone(mContext);
-        AccessibilityUtils.playNotificationTone(mContext, tone);
+        AccessibilityUtils.playNotificationTone(mContext, mCurrentRingtone);
     }
 
     /**
@@ -748,8 +823,7 @@ public class AccessibilityShortcutController {
          * @return True if the accessibility service is enabled, false otherwise.
          */
         public boolean activateShortcut(Context context, int userId) {
-            if (com.android.server.display.feature.flags.Flags.evenDimmer()
-                    && context.getResources().getBoolean(
+            if (context.getResources().getBoolean(
                     com.android.internal.R.bool.config_evenDimmerEnabled)) {
                 launchExtraDimDialog(context);
                 return true;

@@ -24,8 +24,6 @@ import com.android.internal.telephony.flags.Flags;
 
 /**
  * A callback class for disallowed reason of satellite change events.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)

@@ -16,33 +16,60 @@
 
 package com.android.systemui.notifications.ui.composable
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
+import com.android.compose.lifecycle.DisposableEffectWithLifecycle
+import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
+import com.android.compose.modifiers.thenIf
+import com.android.compose.ui.graphics.ContainerState
+import com.android.compose.ui.graphics.container
+import com.android.compose.ui.graphics.drawInContainer
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.keyguard.ui.viewmodel.KeyguardClockViewModel
+import com.android.systemui.keyguard.ui.composable.elements.LockscreenElements
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
+import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
+import com.android.systemui.notifications.intelligence.rules.ui.viewmodel.NotificationRulesParentViewModel
 import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlayActionsViewModel
 import com.android.systemui.notifications.ui.viewmodel.NotificationsShadeOverlayContentViewModel
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenMovableParentKeys
 import com.android.systemui.res.R
 import com.android.systemui.scene.session.ui.composable.SaveableSession
 import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.ui.composable.LocalSceneContainerPreloadedResources
 import com.android.systemui.scene.ui.composable.Overlay
+import com.android.systemui.scene.ui.composable.OverlayPanel
+import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
-import com.android.systemui.shade.ui.composable.OverlayShade
 import com.android.systemui.shade.ui.composable.OverlayShadeHeader
-import com.android.systemui.shade.ui.composable.isFullWidthShade
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import dagger.Lazy
 import javax.inject.Inject
@@ -54,10 +81,11 @@ class NotificationsShadeOverlay
 constructor(
     private val actionsViewModelFactory: NotificationsShadeOverlayActionsViewModel.Factory,
     private val contentViewModelFactory: NotificationsShadeOverlayContentViewModel.Factory,
+    private val notificationRulesParentViewModelFactory: NotificationRulesParentViewModel.Factory,
     private val shadeSession: SaveableSession,
     private val stackScrollView: Lazy<NotificationScrollView>,
-    private val keyguardClockViewModel: KeyguardClockViewModel,
     private val jankMonitor: InteractionJankMonitor,
+    private val lockscreenElements: LockscreenElements,
 ) : Overlay {
     override val key = Overlays.NotificationsShade
 
@@ -67,7 +95,7 @@ constructor(
 
     override val userActions: Flow<Map<UserAction, UserActionResult>> = actionsViewModel.actions
 
-    override val alwaysCompose: Boolean = false
+    override val alwaysCompose: Boolean = DualShadeFlag.isEnabled
 
     override suspend fun activate(): Nothing {
         actionsViewModel.activate()
@@ -75,7 +103,8 @@ constructor(
 
     @Composable
     override fun ContentScope.Content(modifier: Modifier) {
-        val notificationStackPadding = dimensionResource(id = R.dimen.notification_side_paddings)
+        val notificationStackPadding =
+            dimensionResource(id = R.dimen.notification_side_paddings_dual)
 
         val viewModel =
             rememberViewModel("NotificationsShadeOverlay-viewModel") {
@@ -83,17 +112,64 @@ constructor(
             }
         val placeholderViewModel =
             rememberViewModel("NotificationsShadeOverlay-notifPlaceholderViewModel") {
-                viewModel.notificationsPlaceholderViewModelFactory.create()
+                viewModel.notificationsPlaceholderViewModelFactory.create(
+                    Overlays.NotificationsShade
+                )
+            }
+        val notificationRulesParentViewModel =
+            if (NotificationRulesUi.isEnabled) {
+                rememberViewModel("NotificationsShadeOverlay-notifRulesParentViewModel") {
+                    notificationRulesParentViewModelFactory.create()
+                }
+            } else {
+                null
             }
 
-        val isFullWidth = isFullWidthShade()
+        DisposableEffectWithLifecycle(viewModel.isDualShade) {
+            // If Dual Shade got disabled while this overlay was shown, the overlay should be
+            // replaced. This can happen when the device is folded.
+            viewModel.replaceOverlayIfStale()
 
-        OverlayShade(
+            onDispose {}
+        }
+
+        DisposableEffectWithLifecycle(Unit) {
+            onDispose { viewModel.onShadeOverlayBoundsChanged(null) }
+        }
+
+        LaunchedEffectWithLifecycle(Unit) { viewModel.detectIsShadeTouchable() }
+
+        val isFullWidth = LocalSceneContainerPreloadedResources.current.isFullWidthShade
+
+        val targetBlurRadiusPx: Float by
+            remember(layoutState) {
+                derivedStateOf { viewModel.calculateTargetBlurRadius(layoutState.transitionState) }
+            }
+        val animatedBlurRadiusPx: Float by
+            animateFloatAsState(targetValue = targetBlurRadiusPx, label = "NSOverlay-blurRadius")
+
+        val isLockscreenToNotificationShadeTransition by
+            remember(layoutState) {
+                derivedStateOf {
+                    layoutState.isTransitioning(
+                        from = LockscreenMovableParentKeys.Lockscreen,
+                        to = LockscreenMovableParentKeys.NotificationsShade,
+                    )
+                }
+            }
+        val shadeContainerState = remember { ContainerState() }
+        OverlayPanel(
             panelElement = NotificationsShade.Elements.Panel,
-            alignmentOnWideScreens = Alignment.TopStart,
+            alignmentOnWideScreens = viewModel.alignmentOnWideScreens,
+            statusBarHeightPx = viewModel.statusBarHeightPx,
             enableTransparency = viewModel.isTransparencyEnabled,
-            modifier = modifier,
+            addShadow = viewModel.addShadow,
+            modifier =
+                modifier
+                    .blur("shade-Overlay") { animatedBlurRadiusPx }
+                    .container(shadeContainerState),
             onScrimClicked = viewModel::onScrimClicked,
+            onBackgroundPlaced = { bounds, _, _ -> viewModel.onShadeOverlayBoundsChanged(bounds) },
             header = {
                 if (viewModel.showHeader) {
                     val headerViewModel =
@@ -110,42 +186,111 @@ constructor(
                 }
             },
         ) {
-            Column {
-                if (viewModel.showMedia) {
-                    Element(
-                        key = Media.Elements.mediaCarousel,
-                        modifier =
-                            Modifier.padding(
-                                top = notificationStackPadding,
+            val focusRequester = remember { FocusRequester() }
+
+            LaunchedEffectWithLifecycle(focusRequester) {
+                // Request focus on the content's column without user interaction so that the user
+                // can press the tab key once to enter the notification area. Without this line, the
+                // user has to tab through unrelated views of the higher view hierarchy level.
+                focusRequester.requestFocus()
+            }
+
+            val accessibilityTitle = stringResource(R.string.accessibility_desc_notification_shade)
+
+            Column(
+                modifier =
+                    Modifier.focusRequester(focusRequester).focusable().semantics {
+                        paneTitle = accessibilityTitle
+                    }
+            ) {
+                if (isFullWidth) {
+                    Box(
+                        Modifier.padding(
                                 start = notificationStackPadding,
                                 end = notificationStackPadding,
-                            ),
+                                top = 4.dp,
+                            )
+                            .clickable(role = Role.Button) { viewModel.onClockClicked() }
                     ) {
-                        Media(
-                            viewModelFactory = viewModel.mediaViewModelFactory,
-                            presentationStyle = MediaPresentationStyle.Default,
-                            behavior = viewModel.mediaUiBehavior,
-                            onDismissed = viewModel::onMediaSwipeToDismiss,
-                        )
+                        with(lockscreenElements) {
+                            LockscreenElement(
+                                LockscreenElementKeys.Clock.Small,
+                                Modifier.height(88.dp)
+                                    .doNotClipByShadeIf(
+                                        isLockscreenToNotificationShadeTransition,
+                                        shadeContainerState,
+                                    ),
+                            )
+                        }
                     }
                 }
 
-                NotificationScrollingStack(
+                val stackScrollView = stackScrollView.get()
+                ScrollingNotificationPanel(
+                    tag = "NotifShadeOverlay",
                     shadeSession = shadeSession,
-                    stackScrollView = stackScrollView.get(),
+                    stackScrollView = stackScrollView,
                     viewModel = placeholderViewModel,
                     jankMonitor = jankMonitor,
-                    maxScrimTop = { 0f },
-                    shouldPunchHoleBehindScrim = false,
                     stackTopPadding = notificationStackPadding,
-                    stackBottomPadding = notificationStackPadding,
-                    shouldFillMaxSize = false,
-                    shouldShowScrim = false,
-                    supportNestedScrolling = false,
-                    modifier = Modifier.fillMaxWidth(),
+                    stackBottomPadding = { notificationStackPadding },
+                    shouldDrawScrimBackground = false,
+                    modifier =
+                        Modifier.fillMaxWidth().focusProperties {
+                            // The `ScrollingNotificationPanel` is a compose placeholder. Therefore,
+                            // focus on the view that actually shows notifications.
+                            onEnter = { stackScrollView.asView().requestFocus() }
+                        },
+                    scrollableContent = {
+                        if (viewModel.showMedia) {
+                            Element(
+                                key = Media.Elements.MediaCarousel,
+                                modifier =
+                                    Modifier.padding(bottom = 16.dp)
+                                        .padding(horizontal = notificationStackPadding)
+                                        .doNotClipByShadeIf(
+                                            isLockscreenToNotificationShadeTransition,
+                                            shadeContainerState,
+                                        ),
+                            ) {
+                                Media(
+                                    viewModelFactory = viewModel.mediaViewModelFactory,
+                                    presentationStyle = MediaPresentationStyle.Default,
+                                    behavior = viewModel.mediaUiBehavior,
+                                    onDismissed = viewModel::onMediaSwipeToDismiss,
+                                    location = Media.Location.SHADE,
+                                )
+                            }
+                        }
+                        StackPlaceholder(
+                            tag = "NotifShadeOverlay",
+                            viewModel = placeholderViewModel,
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .notificationStackHeight(view = stackScrollView),
+                        )
+                    },
+                    fixedContent = {
+                        NonScrollingNotificationShadeContent(
+                            tag = "NotifShadeOverlay",
+                            viewModel = placeholderViewModel,
+                            stackScrollView = stackScrollView,
+                            notificationRulesParentViewModel = notificationRulesParentViewModel,
+                            stackTopPadding = notificationStackPadding,
+                        )
+                    },
+                    isEmptySpaceClickable = false,
+                    onEmptySpaceClick = {},
                 )
             }
         }
+    }
+
+    private fun Modifier.doNotClipByShadeIf(
+        condition: Boolean,
+        shadeState: ContainerState,
+    ): Modifier {
+        return this.thenIf(condition) { Modifier.drawInContainer(shadeState) }
     }
 }
 

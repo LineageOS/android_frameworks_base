@@ -16,6 +16,7 @@
 
 package android.text;
 
+import android.annotation.Hide;
 import android.graphics.BaseCanvas;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -23,9 +24,8 @@ import android.graphics.Paint;
 /**
  * Please implement this interface if your CharSequence can do quick draw/measure/widths
  * calculations from an internal array.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public interface GraphicsOperations extends CharSequence {
     /**

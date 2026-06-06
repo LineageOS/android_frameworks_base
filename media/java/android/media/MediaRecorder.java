@@ -18,11 +18,14 @@ package android.media;
 
 import static android.media.audio.Flags.FLAG_ROUTED_DEVICE_IDS;
 import static android.media.mediarecorder.Flags.FLAG_APV_RECORDING_SUPPORT;
+import static android.media.mediarecorder.Flags.FLAG_QUALITY_SETTING_SUPPORT;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -280,7 +283,7 @@ public class MediaRecorder implements AudioRouting,
 
         private AudioSource() {}
 
-        /** @hide */
+        @Hide
         public final static int AUDIO_SOURCE_INVALID = -1;
 
       /* Do not change these values without updating their counterparts
@@ -385,7 +388,6 @@ public class MediaRecorder implements AudioRouting,
          * This permission is reserved for use by system components and is not available to
          * third-party applications.
          * </p>
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.CAPTURE_AUDIO_OUTPUT)
@@ -397,7 +399,6 @@ public class MediaRecorder implements AudioRouting,
          * {@link android.Manifest.permission#CAPTURE_TUNER_AUDIO_INPUT} permission.
          * This permission is reserved for use by system components and is not available to
          * third-party applications.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.CAPTURE_TUNER_AUDIO_INPUT)
@@ -412,15 +413,14 @@ public class MediaRecorder implements AudioRouting,
          * that might want to read from the microphone.
          * </p>
          * This is a hidden audio source.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.CAPTURE_AUDIO_HOTWORD)
         public static final int HOTWORD = 1999;
 
-        /** Microphone audio source for ultrasound sound if available, behaves like
+        /**
+         * Microphone audio source for ultrasound sound if available, behaves like
          *  {@link #DEFAULT} otherwise.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.ACCESS_ULTRASOUND)
@@ -428,7 +428,7 @@ public class MediaRecorder implements AudioRouting,
 
     }
 
-    /** @hide */
+    @Hide
     @IntDef({
         AudioSource.DEFAULT,
         AudioSource.MIC,
@@ -444,7 +444,7 @@ public class MediaRecorder implements AudioRouting,
     @Retention(RetentionPolicy.SOURCE)
     public @interface Source {}
 
-    /** @hide */
+    @Hide
     @IntDef({
         AudioSource.DEFAULT,
         AudioSource.MIC,
@@ -466,11 +466,12 @@ public class MediaRecorder implements AudioRouting,
     public @interface SystemSource {}
 
     // TODO make AudioSource static (API change) and move this method inside the AudioSource class
+
     /**
-     * @hide
      * @param source An audio source to test
      * @return true if the source is only visible to system components
      */
+    @Hide
     public static boolean isSystemOnlyAudioSource(int source) {
         switch(source) {
             case AudioSource.DEFAULT:
@@ -491,10 +492,10 @@ public class MediaRecorder implements AudioRouting,
     }
 
     /**
-     * @hide
      * @param source An audio source to test
      * @return true if the source is a valid one
      */
+    @Hide
     public static boolean isValidAudioSource(int source) {
         switch(source) {
             case AudioSource.MIC:
@@ -517,7 +518,7 @@ public class MediaRecorder implements AudioRouting,
         }
     }
 
-    /** @hide */
+    @Hide
     public static final String toLogFriendlyAudioSource(int source) {
         switch(source) {
             case AudioSource.DEFAULT:
@@ -615,13 +616,19 @@ public class MediaRecorder implements AudioRouting,
         /** AMR WB file format */
         public static final int AMR_WB = 4;
 
-        /** @hide AAC ADIF file format */
+        /**
+         * AAC ADIF file format
+         */
+        @Hide
         public static final int AAC_ADIF = 5;
 
         /** AAC ADTS file format */
         public static final int AAC_ADTS = 6;
 
-        /** @hide Stream over a socket, limited to a single stream */
+        /**
+         * Stream over a socket, limited to a single stream
+         */
+        @Hide
         public static final int OUTPUT_FORMAT_RTP_AVP = 7;
 
         /** H.264/AAC data encapsulated in MPEG2/TS */
@@ -630,16 +637,17 @@ public class MediaRecorder implements AudioRouting,
         /** VP8/VORBIS data in a WEBM container */
         public static final int WEBM = 9;
 
-        /** @hide HEIC data in a HEIF container */
+        /**
+         * HEIC data in a HEIF container
+         */
+        @Hide
         public static final int HEIF = 10;
 
         /** Opus data in a Ogg container */
         public static final int OGG = 11;
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({
         OutputFormat.DEFAULT,
         OutputFormat.THREE_GPP,
@@ -682,9 +690,7 @@ public class MediaRecorder implements AudioRouting,
         public static final int OPUS = 7;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({
         AudioEncoder.DEFAULT,
         AudioEncoder.AMR_NB,
@@ -730,9 +736,7 @@ public class MediaRecorder implements AudioRouting,
         public static final int APV = 9;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({
         VideoEncoder.DEFAULT,
         VideoEncoder.H263,
@@ -1158,6 +1162,27 @@ public class MediaRecorder implements AudioRouting,
     }
 
     /**
+     * Sets the video encoding quality for recording. Call this method before {@link #prepare}.
+     * {@link #prepare} may perform additional checks on the parameter to make sure the
+     * specified quality value is applicable. The parameter will only be applied if {@link
+     * MediaCodecInfo.EncoderCapabilities#BITRATE_MODE_CQ} mode is supported for the selected
+     * encoder. Applications should not set both encoding quality and encoding bitrate,
+     * because in this case behavior is undefined.
+     *
+     * @param quality the video encoding quality. Range of possible values can be obtained for a
+     *         specific encoder by querying {@link
+     * MediaCodecInfo.EncoderCapabilities#getQualityRange}. Quality is implementation-specific. As
+     * a general rule, a higher quality setting results in a better image quality and a lower
+     * compression ratio.
+     * @throws IllegalArgumentException when negative quality value is used.
+     */
+    @FlaggedApi(FLAG_QUALITY_SETTING_SUPPORT)
+    public void setVideoEncodingQuality(@IntRange(from = 0) int quality) {
+        Preconditions.checkArgument(quality >= 0, "Video encoding quality is negative");
+        setParameter("video-param-encoding-quality=" + quality);
+    }
+
+    /**
      * Sets the desired video encoding profile and level for recording. The profile and level
      * must be valid for the video encoder set by {@link #setVideoEncoder}. This method can
      * called before or after {@link #setVideoEncoder} but it must be called before {@link #prepare}.
@@ -1187,8 +1212,8 @@ public class MediaRecorder implements AudioRouting,
      * Currently not implemented. It does nothing.
      * @deprecated Time lapse mode video recording using camera still image capture
      * is not desirable, and will not be supported.
-     * @hide
      */
+    @Hide
     public void setAuxiliaryOutputFile(FileDescriptor fd)
     {
         Log.w(TAG, "setAuxiliaryOutputFile(FileDescriptor) is no longer supported.");
@@ -1198,8 +1223,8 @@ public class MediaRecorder implements AudioRouting,
      * Currently not implemented. It does nothing.
      * @deprecated Time lapse mode video recording using camera still image capture
      * is not desirable, and will not be supported.
-     * @hide
      */
+    @Hide
     public void setAuxiliaryOutputFile(String path)
     {
         Log.w(TAG, "setAuxiliaryOutputFile(String) is no longer supported.");
@@ -1499,7 +1524,8 @@ public class MediaRecorder implements AudioRouting,
      */
     public static final int MEDIA_RECORDER_INFO_NEXT_OUTPUT_FILE_STARTED = 803;
 
-    /** informational events for individual tracks, for testing purpose.
+    /**
+     * informational events for individual tracks, for testing purpose.
      * The track informational event usually contains two parts in the ext1
      * arg of the onInfo() callback: bit 31-28 contains the track id; and
      * the rest of the 28 bits contains the informational event defined here.
@@ -1514,57 +1540,75 @@ public class MediaRecorder implements AudioRouting,
      * Please update the comment for onInfo also when these
      * events are unhidden so that application knows how to extract the track
      * id and the informational event type from onInfo callback.
-     *
-     * {@hide}
      */
+    @Hide
     public static final int MEDIA_RECORDER_TRACK_INFO_LIST_START        = 1000;
-    /** Signal the completion of the track for the recording session.
-     * {@hide}
+
+    /**
+     * Signal the completion of the track for the recording session.
      */
+    @Hide
     public static final int MEDIA_RECORDER_TRACK_INFO_COMPLETION_STATUS = 1000;
-    /** Indicate the recording progress in time (ms) during recording.
-     * {@hide}
+
+    /**
+     * Indicate the recording progress in time (ms) during recording.
      */
+    @Hide
     public static final int MEDIA_RECORDER_TRACK_INFO_PROGRESS_IN_TIME  = 1001;
-    /** Indicate the track type: 0 for Audio and 1 for Video.
-     * {@hide}
+
+    /**
+     * Indicate the track type: 0 for Audio and 1 for Video.
      */
+    @Hide
     public static final int MEDIA_RECORDER_TRACK_INFO_TYPE              = 1002;
-    /** Provide the track duration information.
-     * {@hide}
+
+    /**
+     * Provide the track duration information.
      */
+    @Hide
     public static final int MEDIA_RECORDER_TRACK_INFO_DURATION_MS       = 1003;
-    /** Provide the max chunk duration in time (ms) for the given track.
-     * {@hide}
+
+    /**
+     * Provide the max chunk duration in time (ms) for the given track.
      */
+    @Hide
     public static final int MEDIA_RECORDER_TRACK_INFO_MAX_CHUNK_DUR_MS  = 1004;
-    /** Provide the total number of recordd frames.
-     * {@hide}
+
+    /**
+     * Provide the total number of recordd frames.
      */
+    @Hide
     public static final int MEDIA_RECORDER_TRACK_INFO_ENCODED_FRAMES    = 1005;
-    /** Provide the max spacing between neighboring chunks for the given track.
-     * {@hide}
+
+    /**
+     * Provide the max spacing between neighboring chunks for the given track.
      */
+    @Hide
     public static final int MEDIA_RECORDER_TRACK_INTER_CHUNK_TIME_MS    = 1006;
-    /** Provide the elapsed time measuring from the start of the recording
+
+    /**
+     * Provide the elapsed time measuring from the start of the recording
      * till the first output frame of the given track is received, excluding
      * any intentional start time offset of a recording session for the
      * purpose of eliminating the recording sound in the recorded file.
-     * {@hide}
      */
+    @Hide
     public static final int MEDIA_RECORDER_TRACK_INFO_INITIAL_DELAY_MS  = 1007;
-    /** Provide the start time difference (delay) betweeen this track and
-     * the start of the movie.
-     * {@hide}
-     */
-    public static final int MEDIA_RECORDER_TRACK_INFO_START_OFFSET_MS   = 1008;
-    /** Provide the total number of data (in kilo-bytes) encoded.
-     * {@hide}
-     */
-    public static final int MEDIA_RECORDER_TRACK_INFO_DATA_KBYTES       = 1009;
+
     /**
-     * {@hide}
+     * Provide the start time difference (delay) betweeen this track and
+     * the start of the movie.
      */
+    @Hide
+    public static final int MEDIA_RECORDER_TRACK_INFO_START_OFFSET_MS   = 1008;
+
+    /**
+     * Provide the total number of data (in kilo-bytes) encoded.
+     */
+    @Hide
+    public static final int MEDIA_RECORDER_TRACK_INFO_DATA_KBYTES       = 1009;
+
+    @Hide
     public static final int MEDIA_RECORDER_TRACK_INFO_LIST_END          = 2000;
 
 
@@ -1647,7 +1691,7 @@ public class MediaRecorder implements AudioRouting,
                 return;
 
             case MEDIA_RECORDER_AUDIO_ROUTING_CHANGED:
-                AudioManager.resetAudioPortGeneration();
+                AudioManager.resetAudioDevicePortGeneration();
                 synchronized (mRoutingChangeListeners) {
                     for (NativeRoutingEventHandlerDelegate delegate
                             : mRoutingChangeListeners.values()) {
@@ -1924,9 +1968,8 @@ public class MediaRecorder implements AudioRouting,
     //---------------------------------------------------------
     // Implementation of AudioRecordingMonitorClient interface
     //--------------------
-    /**
-     * @hide
-     */
+
+    @Hide
     public int getPortId() {
         if (mNativeContext == 0) {
             return 0;
@@ -1975,7 +2018,12 @@ public class MediaRecorder implements AudioRouting,
      * may be expected when unnecessary multiple instances are used
      * at the same time.
      */
-    public native void release();
+    public void release() {
+        native_release();
+        mRecordingInfoImpl.endRecordingCallbackHandling();
+    }
+
+    private native void native_release();
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     private static native final void native_init();

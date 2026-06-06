@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 package android.os.strictmode;
+import android.annotation.Hide;
+
 
 public final class IntentReceiverLeakedViolation extends Violation {
-    /** @hide */
+
+    @Hide
     public IntentReceiverLeakedViolation(Throwable originStack) {
         super(null);
         setStackTrace(originStack.getStackTrace());

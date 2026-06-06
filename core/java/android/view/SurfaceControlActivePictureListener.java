@@ -16,14 +16,15 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 
 import libcore.util.NativeAllocationRegistry;
 
 /**
  * Allows for the monitoring of visible layers that are using picture processing.
- * @hide
  */
+@Hide
 public abstract class SurfaceControlActivePictureListener {
     private static final NativeAllocationRegistry sRegistry =
             NativeAllocationRegistry.createMalloced(

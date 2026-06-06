@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,9 +33,8 @@ import java.lang.annotation.RetentionPolicy;
  * Provides information about the selected layout and the selection criteria when the caller calls
  * {@link InputManager#getKeyboardLayoutForInputDevice(InputDeviceIdentifier, int, InputMethodInfo,
  * InputMethodSubtype)}
- *
- * @hide
  */
+@Hide
 
 @DataClass(genParcelable = true, genToString = true, genEqualsHashCode = true)
 public final class KeyboardLayoutSelectionResult implements Parcelable {
@@ -199,7 +199,7 @@ public final class KeyboardLayoutSelectionResult implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ KeyboardLayoutSelectionResult(@NonNull android.os.Parcel in) {

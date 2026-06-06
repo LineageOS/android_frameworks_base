@@ -16,11 +16,14 @@
 
 package com.android.server;
 
+import android.annotation.Hide;
+
+import java.util.concurrent.Executor;
+
 /**
  * UiModeManager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 public abstract class UiModeManagerInternal {
 
     /** Returns whether night mode is enabled on the given display. */
@@ -36,4 +39,15 @@ public abstract class UiModeManagerInternal {
 
     /** Returns the UI mode for the given display. */
     public abstract int getDisplayUiMode(int displayId);
+
+    /** Returns contrast level for the given user. */
+    public abstract float getContrast(int userId);
+
+    public interface ContrastListenerInternal {
+        /** Called when the contrast level changes. */
+        void onContrastChange(int userId, float contrastLevel);
+    }
+
+    /** Adds a contrast listener for all users. */
+    public abstract void addContrastListener(ContrastListenerInternal listener, Executor executor);
 }

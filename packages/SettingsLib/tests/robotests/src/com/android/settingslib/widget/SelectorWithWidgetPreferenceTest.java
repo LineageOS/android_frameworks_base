@@ -19,11 +19,14 @@ package com.android.settingslib.widget;
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 
 import android.app.Application;
 import android.util.AttributeSet;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.preference.PreferenceViewHolder;
@@ -34,8 +37,11 @@ import com.android.settingslib.widget.preference.selector.R;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.Mockito;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+
+import java.util.function.Consumer;
 
 @RunWith(RobolectricTestRunner.class)
 public class SelectorWithWidgetPreferenceTest {
@@ -155,6 +161,29 @@ public class SelectorWithWidgetPreferenceTest {
     }
 
     @Test
+    public void setTitleMaxLines_updatesTitleViewMaxLines() {
+        final int newMaxLines = 5;
+        View view = LayoutInflater.from(mContext)
+                .inflate(mPreference.getLayoutResource(), null /* root */);
+        PreferenceViewHolder preferenceViewHolder =
+                PreferenceViewHolder.createInstanceForTests(view);
+        TextView title = (TextView) preferenceViewHolder.findViewById(android.R.id.title);
+
+        // Bind to set the initial state and verify it's the default.
+        mPreference.onBindViewHolder(preferenceViewHolder);
+        assertThat(title.getMaxLines()).isEqualTo(SelectorWithWidgetPreference.DEFAULT_MAX_LINES);
+
+        // Set a new max lines value programmatically.
+        mPreference.setTitleMaxLines(newMaxLines);
+
+        // Re-bind the view holder to apply the change.
+        mPreference.onBindViewHolder(preferenceViewHolder);
+
+        // Assert that the TextView's max lines property is updated.
+        assertThat(title.getMaxLines()).isEqualTo(newMaxLines);
+    }
+
+    @Test
     public void onBindViewHolder_appliesWidgetContentDescription() {
         mPreference = new SelectorWithWidgetPreference(mContext);
         View view = LayoutInflater.from(mContext)
@@ -199,6 +228,20 @@ public class SelectorWithWidgetPreferenceTest {
         mPreference.onBindViewHolder(holder);
 
         assertThat(holder.findViewById(R.id.appendix).getVisibility()).isEqualTo(View.GONE);
+    }
+
+    @Test
+    public void setExtraWidgetConsumer_getsCalled() {
+        View view = LayoutInflater.from(mContext)
+                .inflate(mPreference.getLayoutResource(), null /* root */);
+        PreferenceViewHolder holder =
+                PreferenceViewHolder.createInstanceForTests(view);
+        Consumer<ImageView> consumer = (Consumer<ImageView>) Mockito.mock(Consumer.class);
+        mPreference.setExtraWidgetOnBindConsumer(consumer);
+
+        mPreference.onBindViewHolder(holder);
+
+        verify(consumer).accept(any(ImageView.class));
     }
 
     @Test

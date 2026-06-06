@@ -22,18 +22,20 @@ import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.shade.domain.interactor.shadeInteractor
-import com.android.systemui.statusbar.notification.domain.interactor.headsUpNotificationIconInteractor
+import com.android.systemui.statusbar.chips.ui.viewmodel.ongoingActivityChipsViewModel
 import com.android.systemui.statusbar.notification.icon.domain.interactor.statusBarNotificationIconsInteractor
 import com.android.systemui.statusbar.phone.domain.interactor.darkIconInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.homeStatusBarVisibilityInteractor
 
 val Kosmos.notificationIconContainerStatusBarViewModel by
     Kosmos.Fixture {
         NotificationIconContainerStatusBarViewModel(
             bgContext = testDispatcher,
             darkIconInteractor = darkIconInteractor,
+            ongoingActivityChipsViewModel = ongoingActivityChipsViewModel,
+            homeStatusBarVisibilityInteractor = homeStatusBarVisibilityInteractor,
             dumpManager = dumpManager,
             iconsInteractor = statusBarNotificationIconsInteractor,
-            headsUpIconInteractor = headsUpNotificationIconInteractor,
             keyguardInteractor = keyguardInteractor,
             resources = mainResources,
             shadeInteractor = shadeInteractor,

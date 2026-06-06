@@ -16,6 +16,7 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.telephony.MbmsStreamingSession;
 
@@ -167,7 +168,7 @@ public class MbmsErrors {
         public static final int ERROR_DUPLICATE_START_GROUP_CALL = 502;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             SUCCESS,
             ERROR_NO_UNIQUE_MIDDLEWARE,

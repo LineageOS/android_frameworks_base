@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.pipeline.battery.domain.interactor
 
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.statusbar.pipeline.battery.data.repository.BatteryRepository
+import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.combine
@@ -26,7 +27,9 @@ import kotlinx.coroutines.flow.map
 @OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
 class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
-    /** The current level in the range of [0-100], or null if we don't know the level yet */
+    /**
+     * The current level in the range of [0-BATTERY_FULL], or null if we don't know the level yet
+     */
     val level =
         combine(repo.isStateUnknown, repo.level) { unknown, level ->
             if (unknown) {
@@ -107,7 +110,7 @@ class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
         /** Level below which we consider to be critically low */
         private const val CRITICAL_LEVEL = 20
 
-        fun isBatteryFull(level: Int?) = level != null && level >= 100
+        fun isBatteryFull(level: Int?) = level != null && level >= BATTERY_FULL
     }
 }
 

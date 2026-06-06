@@ -18,8 +18,8 @@ package com.android.wm.shell.flicker.appcompat
 
 import android.content.Context
 import android.tools.flicker.FlickerBuilder
-import android.tools.flicker.FlickerTestData
 import android.tools.flicker.FlickerTest
+import android.tools.flicker.FlickerTestData
 import android.tools.traces.component.ComponentNameMatcher
 import com.android.server.wm.flicker.helpers.LetterboxAppHelper
 import com.android.server.wm.flicker.helpers.setRotation
@@ -51,7 +51,9 @@ abstract class BaseAppCompat(flicker: FlickerTest) : BaseTest(flicker) {
 
     @Before
     fun setUp() {
-        Assume.assumeTrue(tapl.isTablet && letterboxRule.isIgnoreOrientationRequest)
+        Assume.assumeTrue(
+            tapl.launcherProcessInfo.isLargeScreen && letterboxRule.isIgnoreOrientationRequest
+        )
     }
 
     fun FlickerTestData.setStartRotation() = setRotation(flicker.scenario.startRotation)

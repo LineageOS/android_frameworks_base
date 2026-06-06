@@ -15,6 +15,8 @@
  */
 package android.accessibilityservice;
 
+import android.annotation.Hide;
+
 import java.util.AbstractMap;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,9 +25,8 @@ import java.util.Set;
 
 /**
  * Interface to log accessibility trace.
- *
- * @hide
  */
+@Hide
 public interface AccessibilityTrace {
     String NAME_ACCESSIBILITY_SERVICE_CONNECTION = "IAccessibilityServiceConnection";
     String NAME_ACCESSIBILITY_SERVICE_CLIENT = "IAccessibilityServiceClient";

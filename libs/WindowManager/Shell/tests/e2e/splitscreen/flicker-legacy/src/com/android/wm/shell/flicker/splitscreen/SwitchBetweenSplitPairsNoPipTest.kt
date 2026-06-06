@@ -18,10 +18,10 @@ package com.android.wm.shell.flicker.splitscreen
 
 import android.platform.test.annotations.Presubmit
 import android.tools.NavBar
-import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
+import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.traces.component.ComponentNameMatcher
 import androidx.test.filters.RequiresDevice
 import com.android.server.wm.flicker.helpers.PipAppHelper
@@ -68,7 +68,7 @@ class SwitchBetweenSplitPairsNoPipTest(override val flicker: FlickerTest) :
                     device,
                     primaryApp,
                     secondaryApp,
-                    flicker.scenario.startRotation
+                    flicker.scenario.startRotation,
                 )
                 SplitScreenUtils.enterSplit(
                     wmHelper,
@@ -76,7 +76,7 @@ class SwitchBetweenSplitPairsNoPipTest(override val flicker: FlickerTest) :
                     device,
                     thirdApp,
                     pipApp,
-                    flicker.scenario.startRotation
+                    flicker.scenario.startRotation,
                 )
                 pipApp.enableAutoEnterForPipActivity()
                 SplitScreenUtils.waitForSplitComplete(wmHelper, thirdApp, pipApp)
@@ -119,8 +119,8 @@ class SwitchBetweenSplitPairsNoPipTest(override val flicker: FlickerTest) :
     fun primaryAppBoundsIsVisibleAtEnd() =
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             primaryApp,
-            landscapePosLeft = tapl.isTablet,
-            portraitPosTop = false
+            landscapePosLeft = tapl.launcherProcessInfo.isLargeScreen,
+            portraitPosTop = false,
         )
 
     @Presubmit
@@ -128,8 +128,8 @@ class SwitchBetweenSplitPairsNoPipTest(override val flicker: FlickerTest) :
     fun secondaryAppBoundsIsVisibleAtEnd() =
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             secondaryApp,
-            landscapePosLeft = !tapl.isTablet,
-            portraitPosTop = true
+            landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
+            portraitPosTop = true,
         )
 
     /** Checks the [pipApp] task become invisible after transition finish. */
@@ -142,9 +142,9 @@ class SwitchBetweenSplitPairsNoPipTest(override val flicker: FlickerTest) :
         flicker.assertLayersStart {
             this.splitAppLayerBoundsSnapToDivider(
                 pipApp,
-                landscapePosLeft = !tapl.isTablet,
+                landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
                 portraitPosTop = true,
-                flicker.scenario.startRotation
+                flicker.scenario.startRotation,
             )
         }
 

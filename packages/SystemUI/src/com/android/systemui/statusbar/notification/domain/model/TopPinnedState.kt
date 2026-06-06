@@ -16,7 +16,7 @@
 
 package com.android.systemui.statusbar.notification.domain.model
 
-import com.android.systemui.statusbar.notification.headsup.PinnedStatus
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 
 /** A class representing the state of the top pinned row. */
 sealed interface TopPinnedState {

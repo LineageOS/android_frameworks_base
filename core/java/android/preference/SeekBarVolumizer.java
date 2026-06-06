@@ -17,6 +17,7 @@
 package android.preference;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.app.NotificationManager;
@@ -52,7 +53,6 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Turns a {@link SeekBar} into a volume control.
- * @hide
  *
  * @deprecated Use the <a href="{@docRoot}jetpack/androidx.html">AndroidX</a>
  *      <a href="{@docRoot}reference/androidx/preference/package-summary.html">
@@ -60,6 +60,7 @@ import java.util.concurrent.TimeUnit;
  *      using the AndroidX Preference Library see
  *      <a href="{@docRoot}guide/topics/ui/settings.html">Settings</a>.
  */
+@Hide
 @Deprecated
 public class SeekBarVolumizer implements OnSeekBarChangeListener, Handler.Callback {
     private static final String TAG = "SeekBarVolumizer";

@@ -16,8 +16,6 @@
 
 package com.android.systemui.statusbar.systemstatusicons.profile.ui.viewmodel
 
-import android.content.testableContext
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
@@ -27,18 +25,16 @@ import com.android.systemui.authentication.data.repository.fakeAuthenticationRep
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
-import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryRepository
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.domain.startable.sceneContainerStartable
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.policy.profile.data.repository.managedProfileRepository
 import com.android.systemui.statusbar.policy.profile.shared.model.ProfileInfo
-import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
+import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.flowOf
@@ -48,17 +44,11 @@ import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(SystemStatusIconsInCompose.FLAG_NAME)
-@android.platform.test.annotations.EnabledOnRavenwood
+@EnableSystemStatusIconsInCompose
 class ManagedProfileIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val Kosmos.underTest by
-        Kosmos.Fixture {
-            managedProfileIconViewModelFactory.create(kosmos.testableContext).apply {
-                activateIn(kosmos.testScope)
-            }
-        }
+    private val underTest = kosmos.managedProfileIconViewModel
 
     @Before
     fun setUp() {
@@ -104,7 +94,7 @@ class ManagedProfileIconViewModelTest : SysuiTestCase() {
 
     private fun Kosmos.setDeviceAsEntered() {
         fakeAuthenticationRepository.setAuthenticationMethod(AuthenticationMethodModel.None)
-        fakeDeviceEntryRepository.setLockscreenEnabled(false)
+        fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(false)
         setCurrentScene(Scenes.Gone)
     }
 
@@ -127,7 +117,7 @@ class ManagedProfileIconViewModelTest : SysuiTestCase() {
 
         private val expectedManagedProfileIcon =
             Icon.Resource(
-                res = TEST_ICON_RES_ID,
+                resId = TEST_ICON_RES_ID,
                 contentDescription = ContentDescription.Loaded(TEST_ACCESSIBILITY_STRING),
             )
     }

@@ -16,16 +16,26 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.app.ActivityManager.RunningTaskInfo
 import android.graphics.Rect
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import androidx.test.filters.SmallTest
+import com.android.window.flags.Flags
+import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.common.DisplayLayout
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
 
 @SmallTest
 @RunWith(AndroidTestingRunner::class)
-class DesktopModeUtilsTest {
+class DesktopModeUtilsTest : ShellTestCase() {
+
     @Test
     fun isTaskBoundsEqual_stableBoundsAreEqual_returnTrue() {
         assertThat(isTaskBoundsEqual(task2Bounds, stableBounds)).isTrue()
@@ -54,6 +64,63 @@ class DesktopModeUtilsTest {
     @Test
     fun isTaskWidthOrHeightEqual_stableBoundsWidthOrHeightAreNotEquals_returnFalse() {
         assertThat(isTaskWidthOrHeightEqual(task1Bounds, stableBounds)).isTrue()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_MAXIMIZE_NON_RESIZABLE_IN_PLACE)
+    fun calculateMaximizeBounds_nonResizable_maximizedInPlace() {
+        val displayLayout = mock(DisplayLayout::class.java)
+        val stableBounds = Rect(0, 0, 800, 1000)
+        `when`(displayLayout.getStableBounds(any())).thenAnswer {
+            val rect = it.arguments[0] as Rect
+            rect.set(stableBounds)
+            null
+        }
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                isResizeable = false
+                configuration.windowConfiguration.bounds.set(400, 400, 600, 500)
+                appCompatTaskInfo.topNonResizableActivityAspectRatio = 2.0f
+            }
+
+        val bounds = calculateMaximizeBounds(displayLayout, taskInfo)
+
+        // Expected bounds: centered on (500, 450) with size 800x400
+        // left = 500 - 400 = 100 -> shifted to 0 because width=800 fills stableBounds width
+        // top = 450 - 200 = 250
+        // right = 800, bottom = 650
+        assertThat(bounds).isEqualTo(Rect(0, 250, 800, 650))
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_MAXIMIZE_NON_RESIZABLE_IN_PLACE)
+    fun calculateMaximizeBounds_nonResizable_maximizedInCenter() {
+        val displayLayout = mock(DisplayLayout::class.java)
+        val stableBounds = Rect(0, 0, 800, 1000)
+        `when`(displayLayout.getStableBounds(any())).thenAnswer {
+            val rect = it.arguments[0] as Rect
+            rect.set(stableBounds)
+            null
+        }
+
+        val taskInfo =
+            RunningTaskInfo().apply {
+                isResizeable = false
+                // size: (200, 100)
+                configuration.windowConfiguration.bounds.set(400, 400, 600, 500)
+                appCompatTaskInfo.topNonResizableActivityAspectRatio = 2.0f
+            }
+
+        val bounds = calculateMaximizeBounds(displayLayout, taskInfo)
+
+        // Expected bounds: centered on screen (stable bounds)
+        // size 800x400
+        // center of stable bounds is (400, 500)
+        // left = 400 - 400 = 0
+        // top = 500 - 200 = 300
+        // right = 800, bottom = 700
+        assertThat(bounds).isEqualTo(Rect(0, 300, 800, 700))
     }
 
     private companion object {

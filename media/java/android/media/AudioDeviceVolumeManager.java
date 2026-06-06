@@ -27,6 +27,7 @@ import static com.android.media.flags.Flags.FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTI
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -48,7 +49,6 @@ import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
- * @hide
  * AudioDeviceVolumeManager provides access to audio device volume control.
  */
 @SystemApi
@@ -57,22 +57,22 @@ public class AudioDeviceVolumeManager {
     private static final String TAG = "AudioDeviceVolumeManager";
 
     /**
-     * @hide
      * Volume behavior for an audio device that has no particular volume behavior set. Invalid as
      * an argument to {@link #setDeviceVolumeBehavior(AudioDeviceAttributes, int)} and should not
      * be returned by {@link #getDeviceVolumeBehavior(AudioDeviceAttributes)}.
      */
+    @Hide
     public static final int DEVICE_VOLUME_BEHAVIOR_UNSET = -1;
+
     /**
-     * @hide
      * Volume behavior for an audio device where a software attenuation is applied
      * @see #setDeviceVolumeBehavior(AudioDeviceAttributes, int)
      */
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_VARIABLE = 0;
+
     /**
-     * @hide
      * Volume behavior for an audio device where the volume is always set to provide no attenuation
      *     nor gain (e.g. unit gain).
      * @see #setDeviceVolumeBehavior(AudioDeviceAttributes, int)
@@ -80,8 +80,8 @@ public class AudioDeviceVolumeManager {
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_FULL = 1;
+
     /**
-     * @hide
      * Volume behavior for an audio device where the volume is either set to muted, or to provide
      *     no attenuation nor gain (e.g. unit gain).
      * @see #setDeviceVolumeBehavior(AudioDeviceAttributes, int)
@@ -89,8 +89,8 @@ public class AudioDeviceVolumeManager {
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_FIXED = 2;
+
     /**
-     * @hide
      * Volume behavior for an audio device where no software attenuation is applied, and
      *     the volume is kept synchronized between the host and the device itself through a
      *     device-specific protocol such as BT AVRCP.
@@ -99,8 +99,8 @@ public class AudioDeviceVolumeManager {
     @SystemApi
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_ABSOLUTE = 3;
+
     /**
-     * @hide
      * Volume behavior for an audio device where no software attenuation is applied, and
      *     the volume is kept synchronized between the host and the device itself through a
      *     device-specific protocol (such as for hearing aids), based on the audio mode (e.g.
@@ -113,7 +113,6 @@ public class AudioDeviceVolumeManager {
     public static final int DEVICE_VOLUME_BEHAVIOR_ABSOLUTE_MULTI_MODE = 4;
 
     /**
-     * @hide
      * A variant of {@link #DEVICE_VOLUME_BEHAVIOR_ABSOLUTE} where the host cannot reliably set
      * the volume percentage of the audio device. Specifically, {@link AudioManager#setStreamVolume}
      * will have no effect, or an unreliable effect.
@@ -122,7 +121,7 @@ public class AudioDeviceVolumeManager {
     @FlaggedApi(FLAG_UNIFY_ABSOLUTE_VOLUME_MANAGEMENT)
     public static final int DEVICE_VOLUME_BEHAVIOR_ABSOLUTE_ADJUST_ONLY = 5;
 
-    /** @hide */
+    @Hide
     @IntDef({
             DEVICE_VOLUME_BEHAVIOR_VARIABLE,
             DEVICE_VOLUME_BEHAVIOR_FULL,
@@ -134,7 +133,7 @@ public class AudioDeviceVolumeManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface DeviceVolumeBehavior {}
 
-    /** @hide */
+    @Hide
     @IntDef({
             DEVICE_VOLUME_BEHAVIOR_UNSET,
             DEVICE_VOLUME_BEHAVIOR_VARIABLE,
@@ -149,8 +148,8 @@ public class AudioDeviceVolumeManager {
 
     /**
      * Variants of absolute volume behavior that are set in for absolute volume management.
-     * @hide
      */
+    @Hide
     @IntDef({
             DEVICE_VOLUME_BEHAVIOR_ABSOLUTE,
             DEVICE_VOLUME_BEHAVIOR_ABSOLUTE_ADJUST_ONLY,
@@ -158,7 +157,7 @@ public class AudioDeviceVolumeManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AbsoluteDeviceVolumeBehavior {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "ADJUST", value = {
             ADJUST_RAISE,
             ADJUST_LOWER
@@ -168,10 +167,10 @@ public class AudioDeviceVolumeManager {
     public @interface VolumeAdjustmentNoMute {}
 
     /**
-     * @hide
      * Throws IAE on an invalid volume behavior value
      * @param volumeBehavior behavior value to check
      */
+    @Hide
     public static void enforceValidVolumeBehavior(int volumeBehavior) {
         switch (volumeBehavior) {
             case DEVICE_VOLUME_BEHAVIOR_VARIABLE:
@@ -186,23 +185,30 @@ public class AudioDeviceVolumeManager {
         }
     }
 
-    /** @hide
-     * Indicates no special treatment in the handling of the volume adjustment */
+    /**
+     * Indicates no special treatment in the handling of the volume adjustment
+     */
+    @Hide
     public static final int ADJUST_MODE_NORMAL = 0;
-    /** @hide
-     * Indicates the start of a volume adjustment */
+
+    /**
+     * Indicates the start of a volume adjustment
+     */
+    @Hide
     public static final int ADJUST_MODE_START = 1;
-    /** @hide
-     * Indicates the end of a volume adjustment */
+
+    /**
+     * Indicates the end of a volume adjustment
+     */
+    @Hide
     public static final int ADJUST_MODE_END = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "ADJUST_MODE", value = {
             ADJUST_MODE_NORMAL,
             ADJUST_MODE_START,
             ADJUST_MODE_END}
     )
-    /** @hide */
     @Retention(RetentionPolicy.SOURCE)
     public @interface VolumeAdjustmentMode {}
 
@@ -211,17 +217,16 @@ public class AudioDeviceVolumeManager {
     private final @NonNull String mPackageName;
 
     /**
-     * @hide
      * Constructor
      * @param context the Context for the device volume operations
      */
+    @Hide
     public AudioDeviceVolumeManager(@NonNull Context context) {
         Objects.requireNonNull(context);
         mPackageName = context.getApplicationContext().getOpPackageName();
     }
 
     /**
-     * @hide
      * Interface to receive volume changes on a device that behaves in absolute volume mode.
      * @see #setDeviceAbsoluteMultiVolumeBehavior(AudioDeviceAttributes, List, boolean, Executor,
      *          OnAudioDeviceVolumeChangedListener)
@@ -265,7 +270,7 @@ public class AudioDeviceVolumeManager {
                 @VolumeAdjustmentMode int mode);
     }
 
-    /** @hide */
+    @Hide
     static class ListenerInfo {
         final @NonNull OnAudioDeviceVolumeChangedListener mListener;
         final @NonNull Executor mExecutor;
@@ -292,7 +297,7 @@ public class AudioDeviceVolumeManager {
     @GuardedBy("mDeviceVolumeListenerLock")
     private DeviceVolumeDispatcherStub mDeviceVolumeDispatcherStub;
 
-    /** @hide */
+    @Hide
     final class DeviceVolumeDispatcherStub extends IAudioDeviceVolumeDispatcher.Stub {
         /**
          * Register / unregister the stub
@@ -348,7 +353,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Sets the volume behavior for an audio output device.
      * @see #DEVICE_VOLUME_BEHAVIOR_VARIABLE
      * @see #DEVICE_VOLUME_BEHAVIOR_FULL
@@ -379,7 +383,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Returns the volume device behavior for the given audio device
      * @param device the audio device
      * @return the volume behavior for the device
@@ -405,7 +408,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Returns {@code true} if the volume device behavior is {@link #DEVICE_VOLUME_BEHAVIOR_FULL}.
      */
     @TestApi
@@ -436,7 +438,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Configures a device to use absolute volume model, and registers a listener for receiving
      * volume updates to apply on that device
      *
@@ -464,7 +465,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Configures a device to use absolute volume model, and registers a listener for receiving
      * volume updates to apply on that device.
      *
@@ -476,6 +476,7 @@ public class AudioDeviceVolumeManager {
      * @param executor the Executor used for receiving volume updates through the listener
      * @param vclistener the callback for volume updates
      */
+    @Hide
     @RequiresPermission(anyOf = { android.Manifest.permission.MODIFY_AUDIO_ROUTING,
             android.Manifest.permission.BLUETOOTH_PRIVILEGED})
     public void setDeviceAbsoluteVolumeBehavior(
@@ -491,7 +492,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Configures a device to use absolute volume model applied to different volume types, and
      * registers a listener for receiving volume updates to apply on that device.
      *
@@ -519,7 +519,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Configures a device to use absolute volume model applied to different volume types, and
      * registers a listener for receiving volume updates to apply on that device
      * @param device the audio device set to absolute multi-volume mode
@@ -530,6 +529,7 @@ public class AudioDeviceVolumeManager {
      * @param executor the Executor used for receiving volume updates through the listener
      * @param vclistener the callback for volume updates
      */
+    @Hide
     @RequiresPermission(anyOf = { android.Manifest.permission.MODIFY_AUDIO_ROUTING,
             android.Manifest.permission.BLUETOOTH_PRIVILEGED})
     public void setDeviceAbsoluteMultiVolumeBehavior(
@@ -543,7 +543,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Configures a device to use absolute volume model, and registers a listener for receiving
      * volume updates to apply on that device.
      *
@@ -558,6 +557,7 @@ public class AudioDeviceVolumeManager {
      * @param executor the Executor used for receiving volume updates through the listener
      * @param vclistener the callback for volume updates
      */
+    @Hide
     @RequiresPermission(anyOf = { android.Manifest.permission.MODIFY_AUDIO_ROUTING,
             android.Manifest.permission.BLUETOOTH_PRIVILEGED })
     public void setDeviceAbsoluteVolumeAdjustOnlyBehavior(
@@ -573,7 +573,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Configures a device to use absolute volume model applied to different volume types, and
      * registers a listener for receiving volume updates to apply on that device.
      *
@@ -588,6 +587,7 @@ public class AudioDeviceVolumeManager {
      * @param executor the Executor used for receiving volume updates through the listener
      * @param vclistener the callback for volume updates
      */
+    @Hide
     @RequiresPermission(anyOf = { android.Manifest.permission.MODIFY_AUDIO_ROUTING,
             android.Manifest.permission.BLUETOOTH_PRIVILEGED })
     public void setDeviceAbsoluteMultiVolumeAdjustOnlyBehavior(
@@ -601,7 +601,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Resets any set volume behavior to
      * {@link AudioDeviceVolumeManager#DEVICE_VOLUME_BEHAVIOR_VARIABLE} for the given device
      */
@@ -670,10 +669,10 @@ public class AudioDeviceVolumeManager {
             mDeviceVolumeBehaviorChangedListenerMgr = new CallbackUtil.LazyListenerManager();
 
     /**
-     * @hide
      * Interface definition of a callback to be invoked when the volume behavior of an audio device
      * is updated.
      */
+    @Hide
     public interface OnDeviceVolumeBehaviorChangedListener {
         /**
          * Called on the listener to indicate that the volume behavior of a device has changed.
@@ -686,10 +685,10 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Adds a listener for being notified of changes to any device's volume behavior.
      * @throws SecurityException if the caller doesn't hold the required permission
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MODIFY_AUDIO_ROUTING,
             android.Manifest.permission.QUERY_AUDIO_STATE
@@ -704,9 +703,9 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Removes a previously added listener of changes to device volume behavior.
      */
+    @Hide
     @RequiresPermission(anyOf = {
             android.Manifest.permission.MODIFY_AUDIO_ROUTING,
             android.Manifest.permission.QUERY_AUDIO_STATE
@@ -718,7 +717,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Changes the volume setting for an audio device, without affecting the current volume for the
      * corresponding use case, regardless of the current audio path.
      *
@@ -742,7 +740,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Sets the volume on the given audio device
      *
      * @param vi the volume information, only stream-based volumes are supported for now.
@@ -771,7 +768,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Adjusts the volume on the given audio device
      *
      * @param vi the volume information, only stream-based volume infos are supported
@@ -794,7 +790,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Notifies the audio framework that the volume on the given absolute volume device has changed.
      * @param vi the volume information, only stream-based volumes are supported
      * @param ada the device for which volume is to be modified. Must have been registered before
@@ -816,7 +811,6 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Returns the volume on the given audio device for the given volume information.
      * For instance if using a {@link VolumeInfo} configured for {@link AudioManager#STREAM_ALARM},
      * it will return the alarm volume. When no volume index has ever been set for the given
@@ -842,12 +836,12 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Sets the input gain index for a particular AudioDeviceAttributes.
      * TODO(b/364923030): create InputVolumeInfo on top of VolumeInfo rather than using index to
      * handle volume information, to solve issues e.g. gain index ranges might be different for
      * different categories of devices.
      */
+    @Hide
     @FlaggedApi(FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public void setInputGainIndex(@NonNull AudioDeviceAttributes ada, int index) {
@@ -859,9 +853,9 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Gets the input gain index for a particular AudioDeviceAttributes.
      */
+    @Hide
     @FlaggedApi(FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public int getInputGainIndex(@NonNull AudioDeviceAttributes ada) {
@@ -873,9 +867,9 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Gets the maximum input gain index for input device.
      */
+    @Hide
     @FlaggedApi(FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public int getMaxInputGainIndex() {
@@ -887,9 +881,9 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Gets the minimum input gain index for input device.
      */
+    @Hide
     @FlaggedApi(FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public int getMinInputGainIndex() {
@@ -901,13 +895,13 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Indicates if an input device does not support input gain control.
      *     <p>The following APIs have no effect when input gain is fixed:
      *     <ul>
      *       <li>{@link #setInputGainIndex(AudioDeviceAttributes, int)}
      *     </ul>
      */
+    @Hide
     @FlaggedApi(FLAG_ENABLE_AUDIO_INPUT_DEVICE_ROUTING_AND_VOLUME_CONTROL)
     @RequiresPermission(Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
     public boolean isInputGainFixed(@NonNull AudioDeviceAttributes ada) {
@@ -919,11 +913,11 @@ public class AudioDeviceVolumeManager {
     }
 
     /**
-     * @hide
      * Return human-readable name for volume behavior
      * @param behavior one of the volume behaviors defined in AudioManager
      * @return a string for the given behavior
      */
+    @Hide
     public static String volumeBehaviorName(@DeviceVolumeBehavior int behavior) {
         switch (behavior) {
             case DEVICE_VOLUME_BEHAVIOR_VARIABLE:

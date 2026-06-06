@@ -15,13 +15,14 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 /**
- * @hide
  * An audio class-specific Endpoint
  * see audio10.pdf section 4.4.1.2
  */
+@Hide
 abstract class UsbACEndpoint extends UsbDescriptor {
     private static final String TAG = "UsbACEndpoint";
 

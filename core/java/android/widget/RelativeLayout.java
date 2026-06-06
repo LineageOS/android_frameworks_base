@@ -18,6 +18,7 @@ package android.widget;
 
 import static android.os.Build.VERSION_CODES.JELLY_BEAN_MR1;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -1138,7 +1139,7 @@ public class RelativeLayout extends ViewGroup {
         return new LayoutParams(lp);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean dispatchPopulateAccessibilityEventInternal(AccessibilityEvent event) {
         if (mTopToBottomLeftToRightSet == null) {
@@ -1676,9 +1677,8 @@ public class RelativeLayout extends ViewGroup {
          *                        or {@link View#LAYOUT_DIRECTION_RTL}
          * @return the supported rules
          * @see #addRule(int, int)
-         *
-         * @hide
          */
+        @Hide
         public int[] getRules(int layoutDirection) {
             resolveLayoutDirection(layoutDirection);
             return mRules;
@@ -1720,14 +1720,14 @@ public class RelativeLayout extends ViewGroup {
                     && (mRulesChanged || layoutDirection != getLayoutDirection());
         }
 
-        /** @hide */
+        @Hide
         @Override
         protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
             super.encodeProperties(encoder);
             encoder.addProperty("layout:alignWithParent", alignWithParent);
         }
 
-        /** @hide */
+        @Hide
         public static final class InspectionCompanion
                 implements android.view.inspector.InspectionCompanion<LayoutParams> {
             private boolean mPropertiesMapped;

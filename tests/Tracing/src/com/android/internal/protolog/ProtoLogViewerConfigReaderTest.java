@@ -34,6 +34,8 @@ import perfetto.protos.ProtologCommon;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 @Presubmit
 @RunWith(JUnit4.class)
@@ -46,47 +48,47 @@ public class ProtoLogViewerConfigReaderTest {
 
     private static final byte[] TEST_VIEWER_CONFIG =
             perfetto.protos.Protolog.ProtoLogViewerConfig.newBuilder()
-                .addGroups(
-                        perfetto.protos.Protolog.ProtoLogViewerConfig.Group.newBuilder()
-                                .setId(1)
-                                .setName(TEST_GROUP_NAME)
-                                .setTag(TEST_GROUP_TAG)
-                ).addGroups(
-                        perfetto.protos.Protolog.ProtoLogViewerConfig.Group.newBuilder()
-                                .setId(2)
-                                .setName(OTHER_TEST_GROUP_NAME)
-                                .setTag(OTHER_TEST_GROUP_TAG)
-                ).addMessages(
-                        perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
-                                .setMessageId(1)
-                                .setMessage("My Test Log Message 1 %b")
-                                .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
-                                .setGroupId(1)
-                ).addMessages(
-                        perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
-                                .setMessageId(2)
-                                .setMessage("My Test Log Message 2 %b")
-                                .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_VERBOSE)
-                                .setGroupId(1)
-                ).addMessages(
-                        perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
-                                .setMessageId(3)
-                                .setMessage("My Test Log Message 3 %b")
-                                .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_WARN)
-                                .setGroupId(1)
-                ).addMessages(
-                        perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
-                                .setMessageId(4)
-                                .setMessage("My Test Log Message 4 %b")
-                                .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_ERROR)
-                                .setGroupId(2)
-                ).addMessages(
-                        perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
-                                .setMessageId(5)
-                                .setMessage("My Test Log Message 5 %b")
-                                .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_WTF)
-                                .setGroupId(2)
-                ).build().toByteArray();
+            .addGroups(
+                    perfetto.protos.Protolog.ProtoLogViewerConfig.Group.newBuilder()
+                            .setId(1)
+                            .setName(TEST_GROUP_NAME)
+                            .setTag(TEST_GROUP_TAG))
+            .addGroups(
+                    perfetto.protos.Protolog.ProtoLogViewerConfig.Group.newBuilder()
+                            .setId(2)
+                            .setName(OTHER_TEST_GROUP_NAME)
+                            .setTag(OTHER_TEST_GROUP_TAG))
+            .addMessages(
+                    perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                            .setMessageId(1)
+                            .setMessage("My Test Log Message 1 %b")
+                            .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_DEBUG)
+                            .setGroupId(1))
+            .addMessages(
+                    perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                            .setMessageId(2)
+                            .setMessage("My Test Log Message 2 %b")
+                            .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_VERBOSE)
+                            .setGroupId(1))
+            .addMessages(
+                    perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                            .setMessageId(3)
+                            .setMessage("My Test Log Message 3 %b")
+                            .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_WARN)
+                            .setGroupId(1))
+            .addMessages(
+                    perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                            .setMessageId(4)
+                            .setMessage("My Test Log Message 4 %b")
+                            .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_ERROR)
+                            .setGroupId(2))
+            .addMessages(
+                    perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                            .setMessageId(5)
+                            .setMessage("My Test Log Message 5 %b")
+                            .setLevel(ProtologCommon.ProtoLogLevel.PROTOLOG_LEVEL_WTF)
+                            .setGroupId(2))
+            .build().toByteArray();
 
     private final ViewerConfigInputStreamProvider mViewerConfigInputStreamProvider =
             () -> new AutoClosableProtoInputStream(TEST_VIEWER_CONFIG);
@@ -162,5 +164,109 @@ public class ProtoLogViewerConfigReaderTest {
         Truth.assertThat(mConfig.messageHashIsAvailableInFile(4)).isTrue();
         Truth.assertThat(mConfig.messageHashIsAvailableInFile(5)).isTrue();
         Truth.assertThat(mConfig.messageHashIsAvailableInFile(6)).isFalse();
+    }
+
+    @Test
+    public void testGetMessageDataForHashFromFile() throws IOException {
+        ProtoLogViewerConfigReader.MessageData data1 = mConfig.getMessageDataForHashFromFile(1);
+        Truth.assertThat(data1).isNotNull();
+        Truth.assertThat(data1.message).isEqualTo("My Test Log Message 1 %b");
+        Truth.assertThat(data1.group).isEqualTo(TEST_GROUP_NAME);
+
+        ProtoLogViewerConfigReader.MessageData data4 = mConfig.getMessageDataForHashFromFile(4);
+        Truth.assertThat(data4).isNotNull();
+        Truth.assertThat(data4.message).isEqualTo("My Test Log Message 4 %b");
+        Truth.assertThat(data4.group).isEqualTo(OTHER_TEST_GROUP_NAME);
+
+        Truth.assertThat(mConfig.getMessageDataForHashFromFile(6)).isNull();
+    }
+
+    private static final int CONCURRENCY_TEST_GROUPS = 10;
+    private static final int CONCURRENCY_TEST_MESSAGES_PER_GROUP = 10;
+
+    private static byte[] buildConcurrencyTestViewerConfig() {
+        perfetto.protos.Protolog.ProtoLogViewerConfig.Builder builder =
+                perfetto.protos.Protolog.ProtoLogViewerConfig.newBuilder();
+        for (int g = 0; g < CONCURRENCY_TEST_GROUPS; g++) {
+            builder.addGroups(
+                    perfetto.protos.Protolog.ProtoLogViewerConfig.Group.newBuilder()
+                            .setId(g)
+                            .setName("GROUP_" + g)
+                            .setTag("TAG_" + g));
+            for (int m = 0; m < CONCURRENCY_TEST_MESSAGES_PER_GROUP; m++) {
+                long hash = g * 1000L + m;
+                builder.addMessages(
+                        perfetto.protos.Protolog.ProtoLogViewerConfig.MessageData.newBuilder()
+                                .setMessageId(hash)
+                                .setMessage("Message " + hash)
+                                .setGroupId(g));
+            }
+        }
+        return builder.build().toByteArray();
+    }
+
+    @Test
+    public void testConcurrentReadAndWrite() throws Exception {
+        byte[] testViewerConfig = buildConcurrencyTestViewerConfig();
+        ViewerConfigInputStreamProvider provider =
+                () -> new AutoClosableProtoInputStream(testViewerConfig);
+        ProtoLogViewerConfigReader configReader = new ProtoLogViewerConfigReader(provider);
+
+        final int numReaderThreads = 4;
+        final int numWriterIterations = 20;
+        final AtomicBoolean writerRunning = new AtomicBoolean(true);
+        final AtomicReference<Throwable> exception = new AtomicReference<>();
+
+        Thread[] readers = new Thread[numReaderThreads];
+        for (int i = 0; i < numReaderThreads; i++) {
+            readers[i] = new Thread(() -> {
+                java.util.Random random = new java.util.Random();
+                while (writerRunning.get()) {
+                    for (int j = 0; j < 100; j++) {
+                        long hash = random.nextInt(CONCURRENCY_TEST_GROUPS) * 1000L
+                                + random.nextInt(CONCURRENCY_TEST_MESSAGES_PER_GROUP);
+                        configReader.getViewerString(hash);
+                    }
+                    // Yield to avoid starving the writer thread
+                    Thread.yield();
+                }
+            });
+        }
+
+        Thread writer = new Thread(() -> {
+            try {
+                for (int iter = 0; iter < numWriterIterations; iter++) {
+                    for (int i = 0; i < CONCURRENCY_TEST_GROUPS; i++) {
+                        configReader.loadViewerConfig(new String[] { "GROUP_" + i });
+                    }
+                    for (int i = 0; i < CONCURRENCY_TEST_GROUPS; i++) {
+                        configReader.unloadViewerConfig(new String[] { "GROUP_" + i });
+                    }
+                }
+            } catch (Exception e) {
+                exception.set(e);
+            } finally {
+                writerRunning.set(false);
+            }
+        });
+
+        writer.setUncaughtExceptionHandler((t, e) -> exception.set(e));
+        for (Thread r : readers) {
+            r.setUncaughtExceptionHandler((t, e) -> exception.set(e));
+        }
+
+        for (Thread r : readers) {
+            r.start();
+        }
+        writer.start();
+
+        writer.join();
+        for (Thread r : readers) {
+            r.join();
+        }
+
+        if (exception.get() != null) {
+            throw new AssertionError("Concurrent execution failed", exception.get());
+        }
     }
 }

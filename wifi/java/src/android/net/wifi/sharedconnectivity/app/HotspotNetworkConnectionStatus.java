@@ -16,6 +16,7 @@
 
 package android.net.wifi.sharedconnectivity.app;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -30,8 +31,6 @@ import java.util.Objects;
 /**
  * The status of a connection to a hotspot network after the client called
  * {@link SharedConnectivityManager#connectHotspotNetwork}.
- *
- * @hide
  */
 @SystemApi
 public final class HotspotNetworkConnectionStatus implements Parcelable {
@@ -86,9 +85,7 @@ public final class HotspotNetworkConnectionStatus implements Parcelable {
      */
     public static final int CONNECTION_STATUS_CONNECT_TO_HOTSPOT_FAILED = 9;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             CONNECTION_STATUS_UNKNOWN,
@@ -243,9 +240,8 @@ public final class HotspotNetworkConnectionStatus implements Parcelable {
 
     /**
      * Creates a {@link HotspotNetworkConnectionStatus} object from a parcel.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static HotspotNetworkConnectionStatus readFromParcel(@NonNull Parcel in) {
         return new HotspotNetworkConnectionStatus(in.readInt(),

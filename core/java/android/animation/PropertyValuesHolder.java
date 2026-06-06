@@ -16,6 +16,7 @@
 
 package android.animation;
 
+import android.annotation.Hide;
 import android.graphics.Path;
 import android.graphics.PointF;
 import android.util.FloatProperty;
@@ -44,9 +45,7 @@ public class PropertyValuesHolder implements Cloneable {
      */
     String mPropertyName;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected Property mProperty;
 
     /**
@@ -1074,8 +1073,8 @@ public class PropertyValuesHolder implements Cloneable {
      * PropertyValuesHolder is Animators use to hold internal animation related data.
      * Therefore, in order to replicate the animation behavior, we need to get data out of
      * PropertyValuesHolder.
-     * @hide
      */
+    @Hide
     public void getPropertyValues(PropertyValues values) {
         init();
         values.propertyName = mPropertyName;
@@ -1111,9 +1110,7 @@ public class PropertyValuesHolder implements Cloneable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Class getValueType() {
         return mValueType;
     }
@@ -1691,9 +1688,7 @@ public class PropertyValuesHolder implements Cloneable {
         }
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class PropertyValues {
         public String propertyName;
         public Class type;

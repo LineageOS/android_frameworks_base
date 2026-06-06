@@ -41,12 +41,15 @@ public class PathData extends Operation implements VariableSupport, Serializable
     int mInstanceId;
     float[] mFloatPath;
     float[] mOutputPath;
+    int mWinding;
     private boolean mPathChanged = true;
 
-    PathData(int instanceId, float[] floatPath) {
+    @SuppressWarnings("UnknownNullness") // Annotations on a primitive array are compile error.
+    public PathData(int instanceId, float[] floatPath, int winding) {
         mInstanceId = instanceId;
         mFloatPath = floatPath;
         mOutputPath = Arrays.copyOf(mFloatPath, mFloatPath.length);
+        mWinding = winding;
     }
 
     @Override
@@ -158,6 +161,8 @@ public class PathData extends Operation implements VariableSupport, Serializable
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
         int imageId = buffer.readInt();
+        int winding = imageId >> 24;
+        imageId &= 0xffffff;
         int len = buffer.readInt();
         if (len > MAX_PATH_LENGTH) {
             throw new RuntimeException("Path too long");
@@ -166,7 +171,7 @@ public class PathData extends Operation implements VariableSupport, Serializable
         for (int i = 0; i < data.length; i++) {
             data[i] = buffer.readFloat();
         }
-        operations.add(new PathData(imageId, data));
+        operations.add(new PathData(imageId, data, winding));
     }
 
     /**
@@ -175,11 +180,11 @@ public class PathData extends Operation implements VariableSupport, Serializable
      * @param doc to append the description to.
      */
     public static void documentation(@NonNull DocumentationBuilder doc) {
-        doc.operation("Data Operations", OP_CODE, CLASS_NAME)
-                .description("Encode a Path ")
-                .field(DocumentedOperation.INT, "id", "id string")
-                .field(INT, "length", "id string")
-                .field(FLOAT_ARRAY, "pathData", "length", "path encoded as floats");
+        doc.operation("Canvas Operations", OP_CODE, CLASS_NAME)
+                .description("Define a complete static path")
+                .field(DocumentedOperation.INT, "idAndWinding", "Encoded ID and winding rule")
+                .field(INT, "length", "The number of elements in the path data")
+                .field(FLOAT_ARRAY, "pathData", "The sequence of commands and coordinates");
     }
 
     /**
@@ -240,7 +245,7 @@ public class PathData extends Operation implements VariableSupport, Serializable
     @Override
     public void apply(@NonNull RemoteContext context) {
         if (mPathChanged) {
-            context.loadPathData(mInstanceId, mOutputPath);
+            context.loadPathData(mInstanceId, mWinding, mOutputPath);
         }
         mPathChanged = false;
     }

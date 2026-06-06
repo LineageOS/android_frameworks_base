@@ -20,11 +20,11 @@ import android.app.Notification
 import android.os.UserHandle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.keyguard.KeyguardUpdateMonitor
-import com.android.server.notification.Flags.screenshareNotificationHiding
+
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.plugins.statusbar.StatusBarStateController
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.statusbar.NotificationLockscreenUserManager
@@ -75,7 +75,7 @@ constructor(
     private val sensitiveNotificationProtectionController:
         SensitiveNotificationProtectionController,
     private val deviceEntryInteractor: DeviceEntryInteractor,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     @Application private val scope: CoroutineScope,
 ) :
     Invalidator("SensitiveContentInvalidator"),
@@ -95,8 +95,7 @@ constructor(
                         sbn.notification?.visibility == Notification.VISIBILITY_SECRET
 
             override fun shouldFilterOut(entry: NotificationEntry, now: Long): Boolean {
-                return screenshareNotificationHiding() &&
-                    sensitiveNotificationProtectionController.isSensitiveStateActive &&
+                return sensitiveNotificationProtectionController.isSensitiveStateActive &&
                     entry.isSecret
             }
         }
@@ -105,20 +104,16 @@ constructor(
         if (!SceneContainerFlag.isEnabled) {
             dynamicPrivacyController.addListener(this)
         }
-        if (screenshareNotificationHiding()) {
-            sensitiveNotificationProtectionController.registerSensitiveStateListener(
-                onSensitiveStateChanged
-            )
-        }
+        sensitiveNotificationProtectionController.registerSensitiveStateListener(
+            onSensitiveStateChanged
+        )
         pipeline.addOnBeforeRenderListListener(this)
         pipeline.addPreRenderInvalidator(this)
-        if (screenshareNotificationHiding()) {
-            pipeline.addFinalizeFilter(screenshareSecretFilter)
-        }
+        pipeline.addFinalizeFilter(screenshareSecretFilter)
 
         if (SceneContainerFlag.isEnabled) {
             scope.launch {
-                sceneInteractor.transitionState
+                sceneInteractor.transitionStateFlow
                     .mapNotNull {
                         val transitioningToGone = it.isTransitioning(to = Scenes.Gone)
                         val deviceEntered = deviceEntryInteractor.isDeviceEntered.value
@@ -175,8 +170,7 @@ constructor(
         }
 
         val isSensitiveContentProtectionActive =
-            screenshareNotificationHiding() &&
-                sensitiveNotificationProtectionController.isSensitiveStateActive
+            sensitiveNotificationProtectionController.isSensitiveStateActive
         val currentUserId = lockscreenUserManager.currentUserId
         val devicePublic = lockscreenUserManager.isLockscreenPublicMode(currentUserId)
         val deviceSensitive =
@@ -208,16 +202,13 @@ constructor(
                 }
 
             val shouldProtectNotification =
-                screenshareNotificationHiding() &&
-                    sensitiveNotificationProtectionController.shouldProtectNotification(entry)
+                sensitiveNotificationProtectionController.shouldProtectNotification(entry)
 
             val needsRedaction =
                 lockscreenUserManager.getRedactionType(entry) != REDACTION_TYPE_NONE
             val isSensitive = userPublic && needsRedaction
             entry.setSensitive(isSensitive || shouldProtectNotification, deviceSensitive)
-            if (screenshareNotificationHiding()) {
-                entry.row?.setPublicExpanderVisible(!shouldProtectNotification)
-            }
+            entry.row?.setPublicExpanderVisible(!shouldProtectNotification)
         }
     }
 }

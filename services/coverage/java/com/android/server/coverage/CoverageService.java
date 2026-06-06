@@ -16,6 +16,7 @@
 
 package com.android.server.coverage;
 
+import android.annotation.Hide;
 import android.os.Binder;
 import android.os.ParcelFileDescriptor;
 import android.os.ShellCallback;
@@ -33,8 +34,8 @@ import java.io.PrintWriter;
 /**
  * A service that responds to `cmd coverage ...` and provides a mechanism for dumping code coverage
  * information from the system server process.
- * @hide
  */
+@Hide
 public class CoverageService extends Binder {
 
     public static final String COVERAGE_SERVICE = "coverage";

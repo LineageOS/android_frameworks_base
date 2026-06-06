@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -89,7 +90,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @RavenwoodKeepWholeClass
 public interface Parcelable {
-    /** @hide */
+
+    @Hide
     @IntDef(flag = true, prefix = { "PARCELABLE_" }, value = {
             PARCELABLE_WRITE_RETURN_VALUE,
             PARCELABLE_ELIDE_DUPLICATES,
@@ -113,8 +115,8 @@ public interface Parcelable {
      * across its inner data members.  This flag instructs the inner data
      * types to omit that data during marshaling.  Exact behavior may vary
      * on a case by case basis.
-     * @hide
      */
+    @Hide
     public static final int PARCELABLE_ELIDE_DUPLICATES = 0x0002;
 
     /*
@@ -123,14 +125,14 @@ public interface Parcelable {
      * marshalled.
      */
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "CONTENTS_" }, value = {
             CONTENTS_FILE_DESCRIPTOR,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface ContentsFlags {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "PARCELABLE_STABILITY_" }, value = {
             PARCELABLE_STABILITY_LOCAL,
             PARCELABLE_STABILITY_VINTF,
@@ -148,15 +150,14 @@ public interface Parcelable {
      * For instance, contained entirely within system partitions.
      * @see #getStability()
      * @see ParcelableHolder
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
     public static final int PARCELABLE_STABILITY_LOCAL = 0x0000;
+
     /**
      * Something that is meant to be used between system and vendor.
      * @see #getStability()
      * @see ParcelableHolder
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
     public static final int PARCELABLE_STABILITY_VINTF = 0x0001;
@@ -189,7 +190,6 @@ public interface Parcelable {
      * OR @JavaOnlyStableParcelable marked Parcelable only if there is guaranteed to
      * be only once copy of the parcelable on the system.
      * @return true if this parcelable is stable.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
     default @Stability int getStability() {

@@ -28,6 +28,8 @@ import static android.app.NotificationManager.Policy.SUPPRESSED_EFFECT_AMBIENT;
 import static com.android.systemui.statusbar.NotificationEntryHelper.modifyRanking;
 import static com.android.systemui.statusbar.NotificationEntryHelper.modifySbn;
 
+import static com.google.common.truth.Truth.assertThat;
+
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
@@ -45,7 +47,6 @@ import android.os.Bundle;
 import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.flag.junit.SetFlagsRule;
 import android.service.notification.NotificationListenerService.Ranking;
 import android.service.notification.SnoozeCriterion;
 import android.service.notification.StatusBarNotification;
@@ -54,14 +55,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.kosmos.KosmosJavaAdapter;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.RankingBuilder;
 import com.android.systemui.statusbar.SbnBuilder;
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi;
+import com.android.systemui.statusbar.notification.NmSummarizationAllFlag;
 import com.android.systemui.util.time.FakeSystemClock;
 
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mockito;
@@ -82,9 +83,7 @@ public class NotificationEntryTest extends SysuiTestCase {
     private NotificationEntry mEntry;
     private NotificationChannel mChannel = Mockito.mock(NotificationChannel.class);
     private final FakeSystemClock mClock = new FakeSystemClock();
-
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    private final KosmosJavaAdapter mKosmos = new KosmosJavaAdapter(this);
 
     @Before
     public void setup() {
@@ -245,7 +244,6 @@ public class NotificationEntryTest extends SysuiTestCase {
                 .setKey(sbn.getKey())
                 .setSmartActions(systemGeneratedSmartActions)
                 .setChannel(NOTIFICATION_CHANNEL)
-                .setUserSentiment(Ranking.USER_SENTIMENT_NEGATIVE)
                 .setSnoozeCriteria(snoozeCriterions)
                 .build();
 
@@ -254,7 +252,6 @@ public class NotificationEntryTest extends SysuiTestCase {
 
         assertEquals(systemGeneratedSmartActions, entry.getSmartActions());
         assertEquals(NOTIFICATION_CHANNEL, entry.getChannel());
-        assertEquals(Ranking.USER_SENTIMENT_NEGATIVE, entry.getUserSentiment());
         assertEquals(snoozeCriterions, entry.getSnoozeCriteria());
     }
 
@@ -289,7 +286,6 @@ public class NotificationEntryTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     public void isPromotedOngoing_flagOnNotif_true() {
         mEntry.getSbn().getNotification().flags |= FLAG_PROMOTED_ONGOING;
 
@@ -297,17 +293,8 @@ public class NotificationEntryTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     public void isPromotedOngoing_noFlagOnNotif_false() {
         mEntry.getSbn().getNotification().flags &= ~FLAG_PROMOTED_ONGOING;
-
-        assertFalse(mEntry.isPromotedOngoing());
-    }
-
-    @Test
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    public void isPromotedOngoing_flagOff_false() {
-        mEntry.getSbn().getNotification().flags |= FLAG_PROMOTED_ONGOING;
 
         assertFalse(mEntry.isPromotedOngoing());
     }
@@ -438,6 +425,46 @@ public class NotificationEntryTest extends SysuiTestCase {
         // no crash, good
     }
 
+    @Test
+    public void getSummarization_onlyRankingSummarization() {
+        NotificationEntry entry = mKosmos.buildNotificationEntry(builder -> {
+            builder.updateRanking(rankingBuilder -> rankingBuilder.setSummarization("nas"));
+            return builder.done();
+        });
+        assertThat(entry.getSummarization()).isEqualTo("nas");
+    }
+
+    @Test
+    @EnableFlags(NmSummarizationAllFlag.FLAG_NAME)
+    public void getSummarization_onlyAppSummarization() {
+        NotificationEntry entry = mKosmos.buildNotificationEntry(builder -> {
+            builder.modifyNotification(mContext).setSummarizedContent("app");
+            return builder.done();
+        });
+        assertThat(entry.getSummarization()).isEqualTo("app");
+    }
+
+    @Test
+    @EnableFlags(NmSummarizationAllFlag.FLAG_NAME)
+    public void getSummarization_preferAppGeneratedSummarization() {
+        NotificationEntry entry = mKosmos.buildNotificationEntry(builder -> {
+            builder.modifyNotification(mContext).setSummarizedContent("app");
+            builder.updateRanking(rankingBuilder -> rankingBuilder.setSummarization("nas"));
+            return builder.done();
+        });
+        assertThat(entry.getSummarization()).isEqualTo("app");
+    }
+
+    @Test
+    @DisableFlags(NmSummarizationAllFlag.FLAG_NAME)
+    public void getSummarization_rankingSummarization() {
+        NotificationEntry entry = mKosmos.buildNotificationEntry(builder -> {
+            builder.modifyNotification(mContext).setSummarizedContent("app");
+            builder.updateRanking(rankingBuilder -> rankingBuilder.setSummarization("nas"));
+            return builder.done();
+        });
+        assertThat(entry.getSummarization()).isEqualTo("nas");
+    }
     private Notification.Action createContextualAction(String title) {
         return new Notification.Action.Builder(
                 Icon.createWithResource(getContext(), android.R.drawable.sym_def_app_icon),

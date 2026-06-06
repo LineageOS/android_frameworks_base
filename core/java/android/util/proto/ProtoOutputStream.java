@@ -16,6 +16,7 @@
 
 package android.util.proto;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.Log;
@@ -106,9 +107,8 @@ import java.io.UnsupportedEncodingException;
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class ProtoOutputStream extends ProtoStream {
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final String TAG = "ProtoOutputStream";
 
     /**
@@ -168,7 +168,7 @@ public final class ProtoOutputStream extends ProtoStream {
     }
 
     /**
-     * Construct a {@link ProtoOutputStream with the given chunk size.
+     * Construct a {@link ProtoOutputStream} with the given chunk size.
      *
      * <p>This is for an in-memory proto. The caller should use {@link #getBytes()} for the result.
      */
@@ -194,9 +194,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * <p>The {@link #flush()} method must be called when done writing
      * to flush any remaining data, although data *may* be written at intermediate
      * points within the writing as well.
-     *
-     * @hide
      */
+    @Hide
     public ProtoOutputStream(@NonNull FileDescriptor fd) {
         this(new FileOutputStream(fd));
     }
@@ -892,8 +891,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "double" type field value.
      *
      * @deprecated Use {@link #write(long, double)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeDouble(long fieldId, double val) {
         assertNotCompacted();
@@ -913,8 +912,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "double" type field value.
      *
      * @deprecated Use {@link #write(long, double)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedDouble(long fieldId, double val) {
         assertNotCompacted();
@@ -932,8 +931,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto "double" type field values.
      *
      * @deprecated Use {@link #write(long, double)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedDouble(long fieldId, @Nullable double[] val) {
         assertNotCompacted();
@@ -959,8 +958,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "float" type field value.
      *
      * @deprecated Use {@link #write(long, float)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeFloat(long fieldId, float val) {
         assertNotCompacted();
@@ -980,8 +979,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "float" type field value.
      *
      * @deprecated Use {@link #write(long, float)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedFloat(long fieldId, float val) {
         assertNotCompacted();
@@ -999,8 +998,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto "float" type field value.
      *
      * @deprecated Use {@link #write(long, float)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedFloat(long fieldId, @Nullable float[] val) {
         assertNotCompacted();
@@ -1049,8 +1048,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * to be negative, use "sint32".
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeInt32(long fieldId, int val) {
         assertNotCompacted();
@@ -1074,8 +1073,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * to be negative, use "sint32".
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedInt32(long fieldId, int val) {
         assertNotCompacted();
@@ -1097,8 +1096,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * to be negative, use "sint32".
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedInt32(long fieldId, @Nullable int[] val) {
         assertNotCompacted();
@@ -1130,8 +1129,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "int64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeInt64(long fieldId, long val) {
         assertNotCompacted();
@@ -1151,8 +1150,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "int64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedInt64(long fieldId, long val) {
         assertNotCompacted();
@@ -1170,8 +1169,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto "int64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedInt64(long fieldId, @Nullable long[] val) {
         assertNotCompacted();
@@ -1202,8 +1201,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "uint32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeUInt32(long fieldId, int val) {
         assertNotCompacted();
@@ -1223,8 +1222,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "uint32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedUInt32(long fieldId, int val) {
         assertNotCompacted();
@@ -1242,8 +1241,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto "uint32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedUInt32(long fieldId, @Nullable int[] val) {
         assertNotCompacted();
@@ -1274,8 +1273,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "uint64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeUInt64(long fieldId, long val) {
         assertNotCompacted();
@@ -1295,8 +1294,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "uint64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedUInt64(long fieldId, long val) {
         assertNotCompacted();
@@ -1314,8 +1313,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "uint64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedUInt64(long fieldId, @Nullable long[] val) {
         assertNotCompacted();
@@ -1346,8 +1345,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "sint32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeSInt32(long fieldId, int val) {
         assertNotCompacted();
@@ -1367,8 +1366,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "sint32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedSInt32(long fieldId, int val) {
         assertNotCompacted();
@@ -1386,8 +1385,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto "sint32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedSInt32(long fieldId, @Nullable int[] val) {
         assertNotCompacted();
@@ -1418,8 +1417,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "sint64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeSInt64(long fieldId, long val) {
         assertNotCompacted();
@@ -1439,8 +1438,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "sint64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedSInt64(long fieldId, long val) {
         assertNotCompacted();
@@ -1458,8 +1457,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto "sint64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedSInt64(long fieldId, @Nullable long[] val) {
         assertNotCompacted();
@@ -1489,8 +1488,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "fixed32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeFixed32(long fieldId, int val) {
         assertNotCompacted();
@@ -1510,8 +1509,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "fixed32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedFixed32(long fieldId, int val) {
         assertNotCompacted();
@@ -1529,8 +1528,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto "fixed32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedFixed32(long fieldId, @Nullable int[] val) {
         assertNotCompacted();
@@ -1556,8 +1555,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "fixed64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeFixed64(long fieldId, long val) {
         assertNotCompacted();
@@ -1577,8 +1576,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "fixed64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedFixed64(long fieldId, long val) {
         assertNotCompacted();
@@ -1596,8 +1595,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto "fixed64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedFixed64(long fieldId, @Nullable long[] val) {
         assertNotCompacted();
@@ -1618,12 +1617,13 @@ public final class ProtoOutputStream extends ProtoStream {
     // encoding: little endian
     // wire type: WIRE_TYPE_FIXED32
     //
+
     /**
      * Write a single proto "sfixed32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeSFixed32(long fieldId, int val) {
         assertNotCompacted();
@@ -1643,8 +1643,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "sfixed32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedSFixed32(long fieldId, int val) {
         assertNotCompacted();
@@ -1662,8 +1662,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto "sfixed32" type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedSFixed32(long fieldId, @Nullable int[] val) {
         assertNotCompacted();
@@ -1689,8 +1689,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "sfixed64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeSFixed64(long fieldId, long val) {
         assertNotCompacted();
@@ -1710,8 +1710,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "sfixed64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedSFixed64(long fieldId, long val) {
         assertNotCompacted();
@@ -1729,8 +1729,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto "sfixed64" type field value.
      *
      * @deprecated Use {@link #write(long, long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedSFixed64(long fieldId, @Nullable long[] val) {
         assertNotCompacted();
@@ -1756,8 +1756,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "bool" type field value.
      *
      * @deprecated Use {@link #write(long, boolean)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeBool(long fieldId, boolean val) {
         assertNotCompacted();
@@ -1778,8 +1778,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "bool" type field value.
      *
      * @deprecated Use {@link #write(long, boolean)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedBool(long fieldId, boolean val) {
         assertNotCompacted();
@@ -1797,8 +1797,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto "bool" type field value.
      *
      * @deprecated Use {@link #write(long, boolean)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedBool(long fieldId, @Nullable boolean[] val) {
         assertNotCompacted();
@@ -1828,8 +1828,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "string" type field value.
      *
      * @deprecated Use {@link #write(long, String)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeString(long fieldId, @Nullable String val) {
         assertNotCompacted();
@@ -1848,8 +1848,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "string" type field value.
      *
      * @deprecated Use {@link #write(long, String)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedString(long fieldId, @Nullable String val) {
         assertNotCompacted();
@@ -1891,8 +1891,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto "bytes" type field value.
      *
      * @deprecated Use {@link #write(long, byte[])} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeBytes(long fieldId, @Nullable byte[] val) {
         assertNotCompacted();
@@ -1912,8 +1912,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto "bytes" type field value.
      *
      * @deprecated Use {@link #write(long, byte[])} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedBytes(long fieldId, @Nullable byte[] val) {
         assertNotCompacted();
@@ -1939,8 +1939,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single proto enum type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeEnum(long fieldId, int val) {
         assertNotCompacted();
@@ -1960,8 +1960,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a single repeated proto enum type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedEnum(long fieldId, int val) {
         assertNotCompacted();
@@ -1979,8 +1979,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write a list of packed proto enum type field value.
      *
      * @deprecated Use {@link #write(long, int)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writePackedEnum(long fieldId, @Nullable int[] val) {
         assertNotCompacted();
@@ -2008,8 +2008,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * nested properly.
      *
      * @deprecated Use {@link #start(long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public long startObject(long fieldId) {
         assertNotCompacted();
@@ -2022,8 +2022,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * End a child object. Pass in the token from the correspoinding startObject call.
      *
      * @deprecated Use {@link #end(long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void endObject(long token) {
         assertNotCompacted();
@@ -2038,8 +2038,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * nested properly.
      *
      * @deprecated Use {@link #start(long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public long startRepeatedObject(long fieldId) {
         assertNotCompacted();
@@ -2052,8 +2052,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * End a child object. Pass in the token from the correspoinding startRepeatedObject call.
      *
      * @deprecated Use {@link #end(long)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void endRepeatedObject(long token) {
         assertNotCompacted();
@@ -2138,8 +2138,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write an object that has already been flattened.
      *
      * @deprecated Use {@link #write(long, byte[])} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeObject(long fieldId, @Nullable byte[] value) {
         assertNotCompacted();
@@ -2159,8 +2159,8 @@ public final class ProtoOutputStream extends ProtoStream {
      * Write an object that has already been flattened.
      *
      * @deprecated Use {@link #write(long, byte[])} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public void writeRepeatedObject(long fieldId, @Nullable byte[] value) {
         assertNotCompacted();
@@ -2202,7 +2202,7 @@ public final class ProtoOutputStream extends ProtoStream {
      *    REPEATED      x           false       true        false
      *    PACKED        x           false       true        true
      *
-     * @throws {@link IllegalArgumentException} if it is not.
+     * @throws IllegalArgumentException if it is not.
      *
      * @return The raw ID of that field.
      */

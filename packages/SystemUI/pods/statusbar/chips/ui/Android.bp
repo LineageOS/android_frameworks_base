@@ -1,0 +1,77 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
+}
+
+android_library {
+    name: "com.android.systemui.statusbar.chips.ui_api",
+    defaults: ["sysui_api"],
+    manifest: "AndroidManifest.xml",
+    static_libs: ["androidx.compose.runtime_runtime"],
+    libs: [
+        // go/keep-sorted start
+        "PlatformAnimationLib",
+        "PlatformComposeCore",
+        "SystemUI-res",
+        "androidx.annotation_annotation",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-runtime",
+        "androidx.lifecycle_lifecycle-runtime-compose",
+        "com.android.systemui.common.shared.model_api",
+        "com.android.systemui.flags_api",
+        "com.android.systemui.util.time_api",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
+    ],
+}
+
+android_library {
+    name: "com.android.systemui.statusbar.chips.ui_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        // go/keep-sorted start
+        "PlatformAnimationLib",
+        "SystemUI-res",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-test",
+        "androidx.compose.ui_ui-test-junit4",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
+        "com.android.systemui.common.shared.model_api",
+        "com.android.systemui.flags_api",
+        "com.android.systemui.statusbar.chips.ui_api",
+        "com.android.systemui.util.time_api",
+        "flag-junit",
+        "junit",
+        "kotlinx_coroutines",
+        "platform-parametric-runner-lib",
+        "platform-test-annotations",
+        "testables",
+        // go/keep-sorted end
+    ],
+}

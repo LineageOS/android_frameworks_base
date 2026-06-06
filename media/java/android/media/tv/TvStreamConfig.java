@@ -25,9 +25,6 @@ import android.util.Log;
 
 import java.util.Objects;
 
-/**
- * @hide
- */
 @SystemApi
 public class TvStreamConfig implements Parcelable {
     static final String TAG = TvStreamConfig.class.getSimpleName();

@@ -17,6 +17,7 @@
 package android.graphics;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -40,14 +41,16 @@ import java.lang.annotation.RetentionPolicy;
 public final class Outline {
     private static final float RADIUS_UNDEFINED = Float.NEGATIVE_INFINITY;
 
-    /** @hide */
+    @Hide
     public static final int MODE_EMPTY = 0;
-    /** @hide */
+
+    @Hide
     public static final int MODE_ROUND_RECT = 1;
-    /** @hide */
+
+    @Hide
     public static final int MODE_PATH = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false,
             value = {
@@ -57,23 +60,24 @@ public final class Outline {
             })
     public @interface Mode {}
 
-    /** @hide */
+    @Hide
     @Mode
     public int mMode = MODE_EMPTY;
 
     /**
      * Only guaranteed to be non-null when mode == MODE_PATH
-     *
-     * @hide
      */
+    @Hide
     public Path mPath;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public final Rect mRect = new Rect();
-    /** @hide */
+
+    @Hide
     public float mRadius = RADIUS_UNDEFINED;
-    /** @hide */
+
+    @Hide
     public float mAlpha;
 
     /**

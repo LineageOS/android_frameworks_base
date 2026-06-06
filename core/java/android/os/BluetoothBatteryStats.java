@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.ArrayList;
@@ -23,13 +24,12 @@ import java.util.List;
 
 /**
  * Snapshot of Bluetooth battery stats.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class BluetoothBatteryStats implements Parcelable {
 
-    /** @hide */
+    @Hide
     public static class UidStats {
         public final int uid;
         public final long scanTimeMs;

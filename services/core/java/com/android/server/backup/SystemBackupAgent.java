@@ -19,14 +19,16 @@ package com.android.server.backup;
 import android.app.IWallpaperManager;
 import android.app.backup.BackupAgentHelper;
 import android.app.backup.BackupAnnotations.BackupDestination;
+import android.app.backup.BackupAnnotations.OperationType;
 import android.app.backup.BackupDataInput;
-import android.app.backup.BackupHelperWithLogger;
+import android.app.backup.BackupHelperInternal;
 import android.app.backup.BackupRestoreEventLogger;
 import android.app.backup.FullBackup;
 import android.app.backup.FullBackupDataOutput;
 import android.app.backup.WallpaperBackupHelper;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
@@ -34,7 +36,6 @@ import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.Slog;
-import android.window.DesktopExperienceFlags;
 
 import com.android.server.display.DisplayBackupHelper;
 import com.android.server.notification.NotificationBackupHelper;
@@ -119,13 +120,21 @@ public class SystemBackupAgent extends BackupAgentHelper {
                     Sets.newArraySet(ACCOUNT_MANAGER_HELPER, USAGE_STATS_HELPER, PREFERRED_HELPER,
                             SHORTCUT_MANAGER_HELPER, INPUT_HELPER, WEAR_BACKUP_HELPER));
 
+    /** Helpers that are enabled for SDK downgrade scenarios */
+    private static final Set<String> sEligibleHelpersForDowngrade = Sets.newArraySet();
+
     private int mUserId = UserHandle.USER_SYSTEM;
     private boolean mIsProfileUser = false;
     private BackupRestoreEventLogger mLogger;
+    private boolean mIsDowngradeRestore = false;
+    private int mSourceSdk = -1;
 
     @Override
-    public void onCreate(UserHandle user, @BackupDestination int backupDestination) {
-        super.onCreate(user, backupDestination);
+    public void onCreate(
+            UserHandle user,
+            @BackupDestination int backupDestination,
+            @OperationType int operationType) {
+        super.onCreate(user, backupDestination, operationType);
         mLogger = this.getBackupRestoreEventLogger();
 
         mUserId = user.getIdentifier();
@@ -135,35 +144,14 @@ public class SystemBackupAgent extends BackupAgentHelper {
             mIsProfileUser = userManager.isProfile();
         }
 
-        addHelperIfEligibleForUser(
-                SYNC_SETTINGS_HELPER, new AccountSyncSettingsBackupHelper(this, mUserId));
-        addHelperIfEligibleForUser(PREFERRED_HELPER, new PreferredActivityBackupHelper(mUserId));
-        addHelperIfEligibleForUser(NOTIFICATION_HELPER, new NotificationBackupHelper(mUserId));
-        addHelperIfEligibleForUser(PERMISSION_HELPER, new PermissionBackupHelper(mUserId));
-        addHelperIfEligibleForUser(USAGE_STATS_HELPER, new UsageStatsBackupHelper(mUserId));
-        addHelperIfEligibleForUser(SHORTCUT_MANAGER_HELPER, new ShortcutBackupHelper(mUserId));
-        addHelperIfEligibleForUser(ACCOUNT_MANAGER_HELPER, new AccountManagerBackupHelper(mUserId));
-        if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_SLICES_DISABLED)) {
-            addHelperIfEligibleForUser(SLICES_HELPER, new SliceBackupHelper(this));
-        }
-        addHelperIfEligibleForUser(PEOPLE_HELPER, new PeopleBackupHelper(mUserId));
-        addHelperIfEligibleForUser(APP_LOCALES_HELPER, new AppSpecificLocalesBackupHelper(mUserId));
-        addHelperIfEligibleForUser(APP_GENDER_HELPER,
-                new AppGrammaticalGenderBackupHelper(mUserId));
-        addHelperIfEligibleForUser(COMPANION_HELPER, new CompanionBackupHelper(mUserId));
-        addHelperIfEligibleForUser(SYSTEM_GENDER_HELPER,
-                new SystemGrammaticalGenderBackupHelper(mUserId));
-        addHelperIfEligibleForUser(DISPLAY_HELPER, new DisplayBackupHelper(mUserId));
-        if (com.android.hardware.input.Flags.enableBackupAndRestoreForInputGestures()) {
-            addHelperIfEligibleForUser(INPUT_HELPER, new InputBackupHelper(mUserId));
-        }
-        if (DesktopExperienceFlags.ENABLE_BACKUP_AND_RESTORE_DISPLAY_WINDOW_SETTINGS.isTrue()) {
-            addHelperIfEligibleForUser(DISPLAY_WINDOW_HELPER,
-                    new DisplayWindowSettingsBackupHelper(mUserId));
-        }
-        // Add Wear helper only if the device is a watch
-        if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH)) {
-            addHelperIfEligibleForUser(WEAR_BACKUP_HELPER, new WearBackupHelper());
+        // Helpers are added later during onRestore for RESTORE operations, when the downgrade
+        // feature is enabled.
+        // We add them in onCreate when this is not the case.
+        boolean addHelpersInOnCreate = !(Flags.enableRestoreAnyVersionSystemBackupAgent()
+                && operationType == OperationType.RESTORE);
+
+        if (addHelpersInOnCreate) {
+            addEligibleHelpersForOperationType(operationType);
         }
     }
 
@@ -175,16 +163,18 @@ public class SystemBackupAgent extends BackupAgentHelper {
     @Override
     public void onRestore(BackupDataInput data, int appVersionCode, ParcelFileDescriptor newState)
             throws IOException {
-        // Slot in a restore helper for the older wallpaper backup schema to support restore
-        // from devices still generating data in that format.
-        //TODO(b/147732386): Add multi-display support for wallpaper backup.
-        addHelper(WALLPAPER_HELPER, new WallpaperBackupHelper(this,
-                new String[] { WALLPAPER_IMAGE_KEY}));
+        if (!Flags.enableRestoreAnyVersionSystemBackupAgent() && (appVersionCode
+                > Build.VERSION.SDK_INT)) {
+            Slog.i(TAG, "RestoreAnyVersion disabled by flag, ignoring the data");
+            return;
+        }
 
-        // On restore, we also support a long-ago wallpaper data schema "system_files"
-        addHelper("system_files", new WallpaperBackupHelper(this,
-                new String[] { WALLPAPER_IMAGE_KEY} ));
-
+        if (Flags.enableRestoreAnyVersionSystemBackupAgent()) {
+            mIsDowngradeRestore = appVersionCode > Build.VERSION.SDK_INT;
+            mSourceSdk = appVersionCode;
+            // Add eligible helpers since we did not add them in onCreate for restore operations.
+            addEligibleHelpersForOperationType(OperationType.RESTORE);
+        }
         super.onRestore(data, appVersionCode, newState);
     }
 
@@ -193,7 +183,8 @@ public class SystemBackupAgent extends BackupAgentHelper {
      */
     @Override
     public void onRestoreFile(ParcelFileDescriptor data, long size,
-            int type, String domain, String path, long mode, long mtime)
+            int type, String domain, String path, long mode, long mtime,
+            long appVersionCode, int transportFlags, String contentVersion)
             throws IOException {
         Slog.i(TAG, "Restoring file domain=" + domain + " path=" + path);
 
@@ -220,7 +211,7 @@ public class SystemBackupAgent extends BackupAgentHelper {
 
             if (restoredWallpaper) {
                 IWallpaperManager wallpaper =
-                        (IWallpaperManager)ServiceManager.getService(
+                        (IWallpaperManager) ServiceManager.getService(
                                 Context.WALLPAPER_SERVICE);
                 if (wallpaper != null) {
                     try {
@@ -239,11 +230,61 @@ public class SystemBackupAgent extends BackupAgentHelper {
         }
     }
 
-    private void addHelperIfEligibleForUser(String keyPrefix, BackupHelperWithLogger helper) {
+    private void addEligibleHelpersForOperationType(@OperationType int operationType) {
+        // Helpers for which we do both backup and restore
+        addHelperIfEligibleForUser(
+                SYNC_SETTINGS_HELPER, new AccountSyncSettingsBackupHelper(this, mUserId));
+        addHelperIfEligibleForUser(PREFERRED_HELPER, new PreferredActivityBackupHelper(mUserId));
+        addHelperIfEligibleForUser(NOTIFICATION_HELPER, new NotificationBackupHelper(mUserId));
+        addHelperIfEligibleForUser(PERMISSION_HELPER, new PermissionBackupHelper(mUserId));
+        addHelperIfEligibleForUser(USAGE_STATS_HELPER, new UsageStatsBackupHelper(mUserId));
+        addHelperIfEligibleForUser(SHORTCUT_MANAGER_HELPER, new ShortcutBackupHelper(mUserId));
+        addHelperIfEligibleForUser(ACCOUNT_MANAGER_HELPER, new AccountManagerBackupHelper(mUserId));
+        if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_SLICES_DISABLED)) {
+            addHelperIfEligibleForUser(SLICES_HELPER, new SliceBackupHelper(this));
+        }
+        addHelperIfEligibleForUser(PEOPLE_HELPER, new PeopleBackupHelper(mUserId));
+        addHelperIfEligibleForUser(APP_LOCALES_HELPER, new AppSpecificLocalesBackupHelper(mUserId));
+        addHelperIfEligibleForUser(APP_GENDER_HELPER,
+                new AppGrammaticalGenderBackupHelper(mUserId));
+        addHelperIfEligibleForUser(COMPANION_HELPER, new CompanionBackupHelper(mUserId));
+        addHelperIfEligibleForUser(SYSTEM_GENDER_HELPER,
+                new SystemGrammaticalGenderBackupHelper(mUserId));
+        addHelperIfEligibleForUser(DISPLAY_HELPER, new DisplayBackupHelper(mUserId));
+        addHelperIfEligibleForUser(INPUT_HELPER, new InputBackupHelper(mUserId));
+        addHelperIfEligibleForUser(DISPLAY_WINDOW_HELPER,
+                new DisplayWindowSettingsBackupHelper(mUserId));
+        // Add Wear helper only if the device is a watch
+        if (getPackageManager().hasSystemFeature(PackageManager.FEATURE_WATCH)) {
+            addHelperIfEligibleForUser(WEAR_BACKUP_HELPER, new WearBackupHelper());
+        }
+
+        // Additional restore-only helpers, for supporting old backups. Since these are only
+        // added for very old backups, we do not support downgrade by definition
+        if (operationType == OperationType.RESTORE && !mIsDowngradeRestore) {
+            // Slot in a restore helper for the older wallpaper backup schema to support restore
+            // from devices still generating data in that format.
+            //TODO(b/147732386): Add multi-display support for wallpaper backup.
+            addHelper(WALLPAPER_HELPER, new WallpaperBackupHelper(this,
+                    new String[]{WALLPAPER_IMAGE_KEY}));
+
+            // On restore, we also support a long-ago wallpaper data schema "system_files"
+            addHelper("system_files", new WallpaperBackupHelper(this,
+                    new String[]{WALLPAPER_IMAGE_KEY}));
+        }
+    }
+
+    private void addHelperIfEligibleForUser(String keyPrefix, BackupHelperInternal helper) {
+        if (Flags.enableRestoreAnyVersionSystemBackupAgent() && mIsDowngradeRestore) {
+            if (!sEligibleHelpersForDowngrade.contains(keyPrefix)) {
+                return;
+            }
+        }
         if (isHelperEligibleForUser(keyPrefix)) {
             addHelper(keyPrefix, helper);
-            if (Flags.enableMetricsSystemBackupAgents()) {
-                helper.setLogger(mLogger);
+            helper.setLogger(mLogger);
+            if (Flags.enableRestoreAnyVersionSystemBackupAgent() && mSourceSdk > -1) {
+                helper.setSourceVersion(mSourceSdk);
             }
         }
     }

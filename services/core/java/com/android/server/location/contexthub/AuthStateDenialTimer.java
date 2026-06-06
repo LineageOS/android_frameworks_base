@@ -18,6 +18,7 @@ package com.android.server.location.contexthub;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
 
+import android.annotation.Hide;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -28,9 +29,8 @@ import android.os.SystemClock;
  * {@link ContextHubClientBroker} has its authorization state changed with a nanoapp from
  * DENIED_GRACE_PERIOD to DENIED. Much of this implementation is copied from
  * {@link android.os.CountDownTimer} while adding the ability to specify the provided looper.
- *
- * @hide
  */
+@Hide
 public class AuthStateDenialTimer {
     private static final long TIMEOUT_MS = SECONDS.toMillis(60);
 

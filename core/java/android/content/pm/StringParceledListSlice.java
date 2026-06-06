@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -27,9 +28,8 @@ import java.util.List;
  * multiple transactions if needed.
  *
  * @see BaseParceledListSlice
- *
- * @hide
  */
+@Hide
 public class StringParceledListSlice extends BaseParceledListSlice<String> {
     public StringParceledListSlice(List<String> list) {
         super(list);

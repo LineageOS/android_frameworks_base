@@ -18,6 +18,7 @@ package android.app.servertransaction;
 
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ClientTransactionHandler;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * {@link android.window.WindowContext} window removal message.
- *
- * @hide
  */
+@Hide
 public class WindowContextWindowRemovalItem extends ClientTransactionItem {
 
     @NonNull

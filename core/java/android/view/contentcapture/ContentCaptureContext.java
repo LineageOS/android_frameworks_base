@@ -16,7 +16,10 @@
 package android.view.contentcapture;
 
 import static android.view.contentcapture.ContentCaptureManager.NO_SESSION_ID;
+import static android.view.contentcapture.flags.Flags.deprecateSetContentCaptureEnabled;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -58,17 +61,19 @@ public final class ContentCaptureContext implements Parcelable {
      * (using {@link ContentCaptureManager#setContentCaptureEnabled(boolean)}),
      * in which case the service will just receive activity-level events.
      *
-     * @hide
+     * @deprecated For apps targeting SDK 37 and higher, this flag is deprecated. To opt
+     * out of content capture, you should use
+     * {@link android.view.WindowManager.LayoutParams#FLAG_SECURE}.
      */
     @SystemApi
+    @Deprecated
+    @FlaggedApi("android.view.contentcapture.flags.deprecate_set_content_capture_enabled")
     public static final int FLAG_DISABLED_BY_APP = 0x1;
 
     /**
      * Flag used to indicate that the activity's window is tagged with
      * {@link android.view.Display#FLAG_SECURE}, in which case the service will just receive
      * activity-level events.
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_DISABLED_BY_FLAG_SECURE = 0x2;
@@ -76,25 +81,17 @@ public final class ContentCaptureContext implements Parcelable {
     /**
      * Flag used when the event is sent because the Android System reconnected to the service (for
      * example, after its process died).
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_RECONNECTED = 0x4;
 
-    /**
-     * Flag used to disable flush when receiving a VIEW_TREE_APPEARING event.
-     *
-     * @hide
-     */
-    public static final int FLAG_DISABLED_FLUSH_FOR_VIEW_TREE_APPEARING = 1 << 3;
 
-    /** @hide */
+
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_DISABLED_BY_APP,
             FLAG_DISABLED_BY_FLAG_SECURE,
-            FLAG_RECONNECTED,
-            FLAG_DISABLED_FLUSH_FOR_VIEW_TREE_APPEARING
+            FLAG_RECONNECTED
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface ContextCreationFlags{}
@@ -119,7 +116,7 @@ public final class ContentCaptureContext implements Parcelable {
     // Fields below are set by the service upon "delivery" and are not marshalled in the parcel
     private int mParentSessionId = NO_SESSION_ID;
 
-    /** @hide */
+    @Hide
     public ContentCaptureContext(@Nullable ContentCaptureContext clientContext,
             @NonNull ActivityId activityId, @NonNull ComponentName componentName, int displayId,
             IBinder windowToken, int flags) {
@@ -151,7 +148,7 @@ public final class ContentCaptureContext implements Parcelable {
         mWindowToken = null;
     }
 
-    /** @hide */
+    @Hide
     public ContentCaptureContext(@Nullable ContentCaptureContext original, int extraFlags) {
         mHasClientContext = original.mHasClientContext;
         mExtras = original.mExtras;
@@ -183,8 +180,6 @@ public final class ContentCaptureContext implements Parcelable {
 
     /**
      * Gets the id of the {@link TaskInfo task} associated with this context.
-     *
-     * @hide
      */
     @SystemApi
     public int getTaskId() {
@@ -193,8 +188,6 @@ public final class ContentCaptureContext implements Parcelable {
 
     /**
      * Gets the activity associated with this context, or {@code null} when it is a child session.
-     *
-     * @hide
      */
     @SystemApi
     public @Nullable ComponentName getActivityComponent() {
@@ -204,8 +197,6 @@ public final class ContentCaptureContext implements Parcelable {
     /**
      * Gets the Activity id information associated with this context, or {@code null} when it is a
      * child session.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -217,8 +208,6 @@ public final class ContentCaptureContext implements Parcelable {
      * Gets the id of the session that originated this session (through
      * {@link ContentCaptureSession#createContentCaptureSession(ContentCaptureContext)}),
      * or {@code null} if this is the main session associated with the Activity's {@link Context}.
-     *
-     * @hide
      */
     @SystemApi
     public @Nullable ContentCaptureSessionId getParentSessionId() {
@@ -226,7 +215,7 @@ public final class ContentCaptureContext implements Parcelable {
                 : new ContentCaptureSessionId(mParentSessionId);
     }
 
-    /** @hide */
+    @Hide
     public void setParentSessionId(int parentSessionId) {
         mParentSessionId = parentSessionId;
     }
@@ -234,8 +223,6 @@ public final class ContentCaptureContext implements Parcelable {
     /**
      * Gets the ID of the display associated with this context, as defined by
      * {G android.hardware.display.DisplayManager#getDisplay(int) DisplayManager.getDisplay()}.
-     *
-     * @hide
      */
     @SystemApi
     public int getDisplayId() {
@@ -247,8 +234,6 @@ public final class ContentCaptureContext implements Parcelable {
      *
      * <p>The token can be used to attach relevant overlay views to the activity's window. This can
      * be done through {@link android.view.WindowManager.LayoutParams#token}.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -260,10 +245,7 @@ public final class ContentCaptureContext implements Parcelable {
      * Gets the flags associated with this context.
      *
      * @return any combination of {@link #FLAG_DISABLED_BY_FLAG_SECURE},
-     * {@link #FLAG_DISABLED_BY_APP}, {@link #FLAG_RECONNECTED} and {@link
-     * #FLAG_DISABLED_FLUSH_FOR_VIEW_TREE_APPEARING}.
-     *
-     * @hide
+     * {@link #FLAG_DISABLED_BY_APP} and {@link #FLAG_RECONNECTED}.
      */
     @SystemApi
     public @ContextCreationFlags int getFlags() {
@@ -343,9 +325,7 @@ public final class ContentCaptureContext implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     // TODO(b/111276913): dump to proto as well
     public void dump(PrintWriter pw) {
         if (mComponentName != null) {

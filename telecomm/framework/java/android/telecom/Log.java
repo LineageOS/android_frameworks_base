@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
@@ -27,9 +28,10 @@ import android.telecom.Logging.Session;
 import android.telecom.Logging.SessionManager;
 import android.telephony.PhoneNumberUtils;
 import android.text.TextUtils;
+import android.util.IndentingPrintWriter;
 
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.util.IndentingPrintWriter;
+import com.android.internal.telecom.BuildType;
 
 import java.util.Arrays;
 import java.util.IllegalFormatException;
@@ -38,9 +40,8 @@ import java.util.stream.Collectors;
 
 /**
  * Manages logging for the entire module.
- *
- * @hide
  */
+@Hide
 public class Log {
 
     private static final long EXTENDED_LOGGING_DURATION_MILLIS = 60000 * 30; // 30 minutes
@@ -51,7 +52,7 @@ public class Log {
     /**
      * When generating a bug report, include the last X dialable digits when logging phone numbers.
      */
-    private static final int NUM_DIALABLE_DIGITS_TO_LOG = Build.IS_USER ? 0 : 2;
+    private static final int NUM_DIALABLE_DIGITS_TO_LOG = BuildType.IS_USER ? 0 : 2;
 
     // Generic tag for all Telecom logging
     @VisibleForTesting
@@ -65,7 +66,6 @@ public class Log {
     public static boolean ERROR = isLoggable(android.util.Log.ERROR);
 
     private static final boolean FORCE_LOGGING = false; /* STOP SHIP if true */
-    private static final boolean USER_BUILD = Build.IS_USER;
 
     // Used to synchronize singleton logging lazy initialization
     private static final Object sSingletonSync = new Object();
@@ -298,8 +298,8 @@ public class Log {
     /**
      * Dumps the events in a timeline format.
      * @param pw The {@link IndentingPrintWriter} to write to.
-     * @hide
      */
+    @Hide
     public static void dumpEventsTimeline(IndentingPrintWriter pw) {
         // If the Events logger has not been initialized, then there have been no events logged.
         // Don't load it now!
@@ -415,7 +415,7 @@ public class Log {
      */
     public static void setLock(Object lock) {
         // Don't do lock monitoring on user builds.
-        if (!Build.IS_USER) {
+        if (!BuildType.IS_USER) {
             sLock = lock;
         }
     }
@@ -556,8 +556,8 @@ public class Log {
      * E.g. com.android.phone becomes cap
      * @param componentName The component name to abbreviate.
      * @return Abbreviation of empty string if component is null.
-     * @hide
      */
+    @Hide
     public static String getPackageAbbreviation(ComponentName componentName) {
         if (componentName == null) {
             return "";
@@ -570,8 +570,8 @@ public class Log {
      * E.g. com.android.phone becomes cap
      * @param packageName The packageName name to abbreviate.
      * @return Abbreviation of empty string if package is null.
-     * @hide
      */
+    @Hide
     public static String getPackageAbbreviation(String packageName) {
         if (packageName == null) {
             return "";

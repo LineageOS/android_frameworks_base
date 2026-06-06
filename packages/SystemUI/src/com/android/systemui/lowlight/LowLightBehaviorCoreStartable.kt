@@ -17,9 +17,10 @@ package com.android.systemui.lowlight
 
 import android.os.Flags
 import android.os.UserHandle
+import androidx.annotation.VisibleForTesting
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.CoreStartable
-import com.android.systemui.common.domain.interactor.BatteryInteractorDeprecated
+import com.android.systemui.Flags.lowLightSensorWhileScreenOn
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.display.domain.interactor.DisplayStateInteractor
 import com.android.systemui.dreams.domain.interactor.DreamSettingsInteractor
@@ -38,7 +39,6 @@ import com.android.systemui.lowlightclock.LowLightDockEvent
 import com.android.systemui.lowlightclock.LowLightLogger
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryInteractor
-import com.android.systemui.statusbar.pipeline.battery.shared.StatusBarUniversalBatteryDataSource
 import com.android.systemui.user.domain.interactor.UserLockedInteractor
 import com.android.systemui.util.kotlin.BooleanFlowOperators.allOf
 import com.android.systemui.util.kotlin.BooleanFlowOperators.anyOf
@@ -46,13 +46,16 @@ import com.android.systemui.util.kotlin.BooleanFlowOperators.not
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.flowOf
@@ -78,7 +81,6 @@ constructor(
     private val uiEventLogger: UiEventLogger,
     private val lowLightBehaviorShellCommand: LowLightBehaviorShellCommand,
     private val lowLightShellCommand: LowLightShellCommand,
-    batteryInteractorDeprecated: BatteryInteractorDeprecated,
     batteryInteractor: BatteryInteractor,
 ) : CoreStartable {
 
@@ -86,13 +88,7 @@ constructor(
     private val isScreenOn = not(displayStateInteractor.isDefaultDisplayOff).distinctUntilChanged()
 
     /** Whether device is plugged in */
-    private val isPluggedIn =
-        if (StatusBarUniversalBatteryDataSource.isEnabled) {
-                batteryInteractor.isPluggedIn
-            } else {
-                batteryInteractorDeprecated.isDevicePluggedIn
-            }
-            .distinctUntilChanged()
+    private val isPluggedIn = batteryInteractor.isPluggedIn.distinctUntilChanged()
 
     /** Whether the device is currently in a low-light environment. */
     private val isLowLightFromSensor =
@@ -125,11 +121,21 @@ constructor(
             MutableStateFlow(false)
         }
 
-    private val isLowLight: Flow<Boolean> =
-        combine(lowLightShellCommand.forcedLowLight, isLowLightFromSensor) {
-            forcedValue,
-            sensorValue ->
-            forcedValue ?: sensorValue
+    /** Whether the device should force low light behavior in direct boot-mode */
+    private val isDirectBootLowLightFromConfigurations: Flow<Boolean> =
+        if (lowLightSettingsInteractor.allowLowLightBehaviorWhenLocked) {
+            not(userLockedInteractor.isUserUnlocked(UserHandle.CURRENT))
+        } else {
+            flowOf(false)
+        }
+
+    private val shouldChangeToLowLight: Flow<Boolean> =
+        combine(
+            lowLightShellCommand.forcedLowLight,
+            isLowLightFromSensor,
+            isDirectBootLowLightFromConfigurations,
+        ) { forcedValue, sensorValue, directBootValue ->
+            forcedValue ?: (sensorValue || directBootValue)
         }
 
     /**
@@ -157,25 +163,50 @@ constructor(
      * Whether the device is idle (lockscreen showing or dreaming or asleep) and not in doze/AOD, as
      * we do not want to override doze/AOD with lowlight dream.
      */
+    @OptIn(FlowPreview::class)
     private val isDeviceIdleAndNotDozing: Flow<Boolean> =
         allOf(
             not(anyDoze),
             anyOf(
-                keyguardInteractor.isDreaming,
+                keyguardInteractor.isDreaming.debounce(
+                    DREAM_STATE_DEBOUNCE_DURATION_MS.milliseconds
+                ),
                 keyguardInteractor.isKeyguardShowing,
                 powerInteractor.isAsleep,
             ),
         )
 
-    private fun shouldTrackLowLight(behavior: LowLightDisplayBehavior): Flow<Boolean> {
+    /**
+     * Initial conditions if it should track low light sensor when flag {@link
+     * lowLightSensorWhileScreenOn} is enabled.
+     */
+    private fun initialLowLightTrackingConditionsNew(): Flow<Boolean> {
+        return allOf(dreamSettingsInteractor.dreamingEnabled, isPluggedIn, isScreenOn, not(anyDoze))
+    }
+
+    /**
+     * Initial conditions if it should track low light sensor when flag {@link
+     * lowLightSensorWhileScreenOn} is disabled.
+     */
+    private fun initialLowLightTrackingConditionsLegacy(
+        behavior: LowLightDisplayBehavior
+    ): Flow<Boolean> {
         return allOf(
-                dreamSettingsInteractor.dreamingEnabled,
-                isPluggedIn,
-                anyOf(
-                    allOf(isScreenOn, isDeviceIdleAndNotDozing),
-                    allOf(not(isScreenOn), flowOf(behavior.allowedInScreenState(ScreenState.OFF))),
-                ),
-            )
+            dreamSettingsInteractor.dreamingEnabled,
+            isPluggedIn,
+            anyOf(
+                allOf(isScreenOn, isDeviceIdleAndNotDozing),
+                allOf(not(isScreenOn), flowOf(behavior.allowedInScreenState(ScreenState.OFF))),
+            ),
+        )
+    }
+
+    private fun shouldTrackLowLight(behavior: LowLightDisplayBehavior): Flow<Boolean> {
+        return if (lowLightSensorWhileScreenOn()) {
+                initialLowLightTrackingConditionsNew()
+            } else {
+                initialLowLightTrackingConditionsLegacy(behavior)
+            }
             .flatMapLatestConflated {
                 // The second set of conditions are separated from the above allOf flow combination
                 // to prevent isLowLight flow from activating while we're not in the correct
@@ -186,14 +217,7 @@ constructor(
                 // Force lowlight only if idle and in either direct-boot
                 // mode or in a lowlight environment.
                 if (it) {
-                    anyOf(
-                        isLowLight,
-                        if (lowLightSettingsInteractor.allowLowLightBehaviorWhenLocked) {
-                            not(userLockedInteractor.isUserUnlocked(UserHandle.CURRENT))
-                        } else {
-                            flowOf(false)
-                        },
-                    )
+                    shouldChangeToLowLight
                 } else {
                     flowOf(false)
                 }
@@ -224,5 +248,7 @@ constructor(
 
     companion object {
         private const val TAG = "LowLightBehaviorCoreStartable"
+
+        @VisibleForTesting const val DREAM_STATE_DEBOUNCE_DURATION_MS = 100
     }
 }

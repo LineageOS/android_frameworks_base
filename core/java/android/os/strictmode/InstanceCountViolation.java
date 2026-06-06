@@ -14,6 +14,8 @@
  * limitations under the License.
  */
 package android.os.strictmode;
+import android.annotation.Hide;
+
 
 public class InstanceCountViolation extends Violation {
     private final long mInstances;
@@ -23,7 +25,7 @@ public class InstanceCountViolation extends Violation {
                 "android.os.StrictMode", "setClassInstanceLimit", "StrictMode.java", 1)
     };
 
-    /** @hide */
+    @Hide
     public InstanceCountViolation(Class klass, long instances, int limit) {
         super(klass.toString() + "; instances=" + instances + "; limit=" + limit);
         setStackTrace(FAKE_STACK);

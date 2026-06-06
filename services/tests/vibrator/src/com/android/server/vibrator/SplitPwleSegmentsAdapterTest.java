@@ -66,8 +66,8 @@ public class SplitPwleSegmentsAdapterTest {
         List<VibrationEffectSegment> originalSegments = new ArrayList<>(segments);
 
         VibratorInfo vibratorInfo = createVibratorInfo(
-                /*maxEnvelopeControlPointDuration=*/1000, TEST_FREQUENCY_PROFILE,
-                IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
+                /*maxEnvelopeControlPointDuration=*/1000, /*maxEnvelopeEffectSize=*/ 10,
+                TEST_FREQUENCY_PROFILE, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
 
         assertThat(mAdapter.adaptToVibrator(vibratorInfo, segments, /*repeatIndex= */ -1))
                 .isEqualTo(-1);
@@ -86,7 +86,8 @@ public class SplitPwleSegmentsAdapterTest {
         List<VibrationEffectSegment> originalSegments = new ArrayList<>(segments);
 
         VibratorInfo vibratorInfo = createVibratorInfo(
-                /*maxEnvelopeControlPointDuration=*/1000, TEST_FREQUENCY_PROFILE);
+                /*maxEnvelopeControlPointDuration=*/1000, /*maxEnvelopeEffectSize=*/ 10,
+                TEST_FREQUENCY_PROFILE);
 
         assertThat(mAdapter.adaptToVibrator(vibratorInfo, segments, /*repeatIndex= */ -1))
                 .isEqualTo(-1);
@@ -104,7 +105,8 @@ public class SplitPwleSegmentsAdapterTest {
                 new PwleSegment(0.0f, 1.0f, 300.0f, 300.0f, 5000)));
         List<VibrationEffectSegment> originalSegments = new ArrayList<>(segments);
         VibratorInfo vibratorInfo = createVibratorInfo(/*maxEnvelopeControlPointDuration=*/ 0,
-                TEST_FREQUENCY_PROFILE, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
+                /*maxEnvelopeEffectSize=*/ 10, TEST_FREQUENCY_PROFILE,
+                IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
 
         assertThat(mAdapter.adaptToVibrator(vibratorInfo, segments, /*repeatIndex= */ -1))
                 .isEqualTo(-1);
@@ -130,20 +132,140 @@ public class SplitPwleSegmentsAdapterTest {
                 new PwleSegment(0.6f, 0.8f, 300.0f, 300.0f, 1000),
                 new PwleSegment(0.8f, 1.0f, 300.0f, 300.0f, 1000));
         VibratorInfo vibratorInfo = createVibratorInfo(
-                /*maxEnvelopeControlPointDuration=*/1000, TEST_FREQUENCY_PROFILE,
-                IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
+                /*maxEnvelopeControlPointDuration=*/1000, /*maxEnvelopeEffectSize=*/ 10,
+                TEST_FREQUENCY_PROFILE, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
 
         assertThat(mAdapter.adaptToVibrator(vibratorInfo, segments, /*repeatIndex= */ 0))
                 .isEqualTo(0);
         assertThat(segments).isEqualTo(expectedSegments);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
+    public void testSplitPwleSegmentsAdapter_propagatesStartTime() {
+        long startTime = 1234L;
+        List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
+                new PwleSegment(0.0f, 1.0f, 300.0f, 300.0f, 5000, startTime)));
+        VibratorInfo vibratorInfo = createVibratorInfo(
+                /*maxEnvelopeControlPointDuration=*/1000, /*maxEnvelopeEffectSize=*/ 10,
+                TEST_FREQUENCY_PROFILE, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
+
+        mAdapter.adaptToVibrator(vibratorInfo, segments, -1);
+
+        assertThat(segments.size()).isEqualTo(5);
+        assertThat(segments.get(0).getStartTimeMillis()).isEqualTo(startTime);
+        assertThat(segments.get(1).getStartTimeMillis()).isEqualTo(-1);
+        assertThat(segments.get(2).getStartTimeMillis()).isEqualTo(-1);
+        assertThat(segments.get(3).getStartTimeMillis()).isEqualTo(-1);
+        assertThat(segments.get(4).getStartTimeMillis()).isEqualTo(-1);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_NORMALIZED_PWLE_EFFECTS, Flags.FLAG_COMPOSITION_API})
+    public void testSplitPwleSegmentsAdapter_withCompositionApi_splitsBySize() {
+        // limit = 3 points (2 segments)
+        // [S0, S1, S2, S3, S4] -> Points: [Start(0), End(0), End(1), End(2), End(3), End(4)]
+        // Should break after S1 (3 points)
+        // Then [S2, S3, S4] -> Should break after S3 (3 points)
+        // Result: [S0, S1, S2(anchored), S3, S4(anchored)]
+        List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
+                new PwleSegment(0.0f, 1.0f, 200.0f, 200.0f, 100),
+                new PwleSegment(1.0f, 0.5f, 200.0f, 200.0f, 100),
+                new PwleSegment(0.5f, 1.0f, 200.0f, 200.0f, 100),
+                new PwleSegment(1.0f, 0.5f, 200.0f, 200.0f, 100),
+                new PwleSegment(0.5f, 1.0f, 200.0f, 200.0f, 100)));
+
+        VibratorInfo vibratorInfo = createVibratorInfo(
+                /*maxEnvelopeControlPointDuration=*/1000, /*maxEnvelopeEffectSize=*/ 3,
+                TEST_FREQUENCY_PROFILE, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
+
+        mAdapter.adaptToVibrator(vibratorInfo, segments, -1);
+
+        assertThat(segments.size()).isEqualTo(5);
+        assertThat(segments.get(0).getStartTimeMillis()).isEqualTo(0);
+        assertThat(segments.get(1).getStartTimeMillis()).isEqualTo(-1);
+        assertThat(segments.get(2).getStartTimeMillis()).isEqualTo(200); // 100 + 100
+        assertThat(segments.get(3).getStartTimeMillis()).isEqualTo(-1);
+        assertThat(segments.get(4).getStartTimeMillis()).isEqualTo(400); // 200 + 100 + 100
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_NORMALIZED_PWLE_EFFECTS, Flags.FLAG_COMPOSITION_API})
+    public void testSplitPwleSegmentsAdapter_withCompositionApi_respectsBestBreakPosition() {
+        // limit = 4 points (3 segments)
+        // [S0(1.0), S1(0.0), S2(1.0), S3(1.0)]
+        // S1 has end amplitude 0.0, which is a better break position.
+        // Even though we could fit S2, we should prefer breaking at S1.
+        List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
+                new PwleSegment(0.0f, 1.0f, 200.0f, 200.0f, 100),
+                new PwleSegment(1.0f, 0.0f, 200.0f, 200.0f, 100),
+                new PwleSegment(0.0f, 1.0f, 200.0f, 200.0f, 100),
+                new PwleSegment(1.0f, 1.0f, 200.0f, 200.0f, 100)));
+
+        VibratorInfo vibratorInfo = createVibratorInfo(
+                /*maxEnvelopeControlPointDuration=*/1000, /*maxEnvelopeEffectSize=*/ 4,
+                TEST_FREQUENCY_PROFILE, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
+
+        mAdapter.adaptToVibrator(vibratorInfo, segments, -1);
+
+        assertThat(segments.size()).isEqualTo(4);
+        assertThat(segments.get(0).getStartTimeMillis()).isEqualTo(0);
+        assertThat(segments.get(1).getStartTimeMillis()).isEqualTo(-1);
+        assertThat(segments.get(2).getStartTimeMillis()).isEqualTo(200); // Broken at S1.end
+        assertThat(segments.get(3).getStartTimeMillis()).isEqualTo(-1);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_NORMALIZED_PWLE_EFFECTS, Flags.FLAG_COMPOSITION_API})
+    public void testSplitPwleSegmentsAdapter_withCompositionApi_splitsAfterNonPwle() {
+        // [Step(100), Pwle(100), Pwle(100), Pwle(100)]
+        // limit = 3 points (2 segments)
+        // Sequence starting at i=1: [S1, S2, S3]
+        // Should break after S2.
+        List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
+                new android.os.vibrator.StepSegment(0.5f, 0, 100),
+                new PwleSegment(0.0f, 1.0f, 200.0f, 200.0f, 100),
+                new PwleSegment(1.0f, 1.0f, 200.0f, 200.0f, 100),
+                new PwleSegment(1.0f, 1.0f, 200.0f, 200.0f, 100)));
+
+        VibratorInfo vibratorInfo = createVibratorInfo(
+                /*maxEnvelopeControlPointDuration=*/1000, /*maxEnvelopeEffectSize=*/ 3,
+                TEST_FREQUENCY_PROFILE, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
+
+        mAdapter.adaptToVibrator(vibratorInfo, segments, -1);
+
+        assertThat(segments.size()).isEqualTo(4);
+        assertThat(segments.get(0).getStartTimeMillis()).isEqualTo(100);
+        assertThat(segments.get(1).getStartTimeMillis()).isEqualTo(-1); // Starts after step
+        assertThat(segments.get(2).getStartTimeMillis()).isEqualTo(-1);
+        assertThat(segments.get(3).getStartTimeMillis()).isEqualTo(300); // Broken after S2
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_NORMALIZED_PWLE_EFFECTS, Flags.FLAG_COMPOSITION_API})
+    public void
+            testSplitPwleSegmentsAdapter_withCompositionApi_limitOfOne_returnsOriginalSegments() {
+        // A PwleSegment has 2 points. If limit is 1, it's invalid for PWLE.
+        // splitBySize should return early to avoid infinite loops.
+        List<VibrationEffectSegment> segments = new ArrayList<>(Arrays.asList(
+                new PwleSegment(0.0f, 1.0f, 200.0f, 200.0f, 100)));
+        List<VibrationEffectSegment> originalSegments = new ArrayList<>(segments);
+
+        VibratorInfo vibratorInfo = createVibratorInfo(
+                /*maxEnvelopeControlPointDuration=*/1000, /*maxEnvelopeEffectSize=*/ 1,
+                TEST_FREQUENCY_PROFILE, IVibrator.CAP_COMPOSE_PWLE_EFFECTS_V2);
+
+        assertThat(mAdapter.adaptToVibrator(vibratorInfo, segments, -1)).isEqualTo(-1);
+        assertThat(segments).isEqualTo(originalSegments);
+    }
+
     private static VibratorInfo createVibratorInfo(int maxEnvelopeControlPointDuration,
+            int maxEnvelopeEffectSize,
             VibratorInfo.FrequencyProfile frequencyProfile, int... capabilities) {
         return new VibratorInfo.Builder(0)
                 .setCapabilities(IntStream.of(capabilities).reduce((a, b) -> a | b).orElse(0))
                 .setFrequencyProfile(frequencyProfile)
-                .setMaxEnvelopeEffectSize(1)
+                .setMaxEnvelopeEffectSize(maxEnvelopeEffectSize)
                 .setMaxEnvelopeEffectControlPointDurationMillis(maxEnvelopeControlPointDuration)
                 .build();
     }

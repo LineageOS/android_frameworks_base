@@ -16,6 +16,7 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.res.AssetManager;
 import android.content.res.Resources;
@@ -28,7 +29,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * @hide
  * @deprecated in API 16
  * <p>This class gives users a simple way to draw hardware accelerated text.
  * Internally, the glyphs are rendered using the Freetype library and an internal cache of
@@ -44,7 +44,8 @@ import java.util.Map;
  * <p>Font color and transparency are not part of the font object and you can freely modify
  * them in the script to suit the user's rendering needs. Font colors work as a state machine.
  * Every new call to draw text uses the last color set in the script.</p>
- **/
+ */
+@Hide
 @Deprecated
 public class Font extends BaseObj {
 

@@ -26,10 +26,8 @@ import javax.inject.Inject
 
 /** A logger for all events related to the media tap-to-transfer sender experience. */
 @SysUISingleton
-class MediaTttSenderLogger
-@Inject
-constructor(
-    @MediaTttSenderLogBuffer private val buffer: LogBuffer,
+class MediaTttSenderLogger @Inject constructor(
+    @param:MediaTttSenderLogBuffer private val buffer: LogBuffer,
 ) {
     /** Logs a change in the chip state for the given [mediaRouteId]. */
     fun logStateChange(

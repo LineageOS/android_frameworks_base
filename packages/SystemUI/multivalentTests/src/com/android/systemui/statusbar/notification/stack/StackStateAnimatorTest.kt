@@ -27,7 +27,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.AnimatorTestRule
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.headsup.HeadsUpAnimator
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi
+import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.ExpandableView
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayout.AnimationEvent
 import com.android.systemui.statusbar.notification.stack.StackStateAnimator.ANIMATION_DURATION_HEADS_UP_APPEAR
@@ -48,6 +48,7 @@ import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.description
 import org.mockito.Mockito.eq
 import org.mockito.Mockito.verify
+import org.mockito.kotlin.doReturn
 
 private const val VIEW_HEIGHT = 100
 private const val FULL_SHADE_APPEAR_TRANSLATION = 300
@@ -113,7 +114,36 @@ class StackStateAnimatorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
+    fun startAnimationForEvents_headsUpFromTop_bypassSpringIfAnimatedBackground() {
+        val rowState =
+            ExpandableViewState().apply {
+                height = VIEW_HEIGHT
+                setYTranslation(100f, "test")
+            }
+        val row: ExpandableNotificationRow =
+            org.mockito.kotlin.mock {
+                on { viewState } doReturn rowState
+                on { usingAnimatedBackground() } doReturn true
+            }
+
+        val event = AnimationEvent(row, AnimationEvent.ANIMATION_TYPE_HEADS_UP_APPEAR)
+
+        stackStateAnimator.startAnimationForEvents(arrayListOf(event), 0)
+
+        verify(row).setFinalActualHeight(VIEW_HEIGHT)
+        verify(row, description("should set translationY to final value immediately"))
+            .translationY = 100f
+        verify(row)
+            .performAddAnimation(
+                /* delay= */ 0L,
+                /* duration= */ ANIMATION_DURATION_HEADS_UP_APPEAR.toLong(),
+                /* isHeadsUpAppear= */ true,
+                /* isHeadsUpCycling= */ false,
+                /* onEndRunnable= */ null,
+            )
+    }
+
+    @Test
     fun startAnimationForEvents_headsUpFromTop_andHasStatusBarChipFalse() {
         val statusBarHeight = 156
         val topMargin = 50f
@@ -141,7 +171,6 @@ class StackStateAnimatorTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun startAnimationForEvents_headsUpFromTop_andHasStatusBarChipTrue() {
         val statusBarHeight = 156
         val topMargin = 50f

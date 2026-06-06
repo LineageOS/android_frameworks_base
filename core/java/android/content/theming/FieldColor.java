@@ -17,6 +17,7 @@
 package android.content.theming;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Color;
 
@@ -25,7 +26,7 @@ import androidx.annotation.Nullable;
 import java.util.Objects;
 import java.util.regex.Pattern;
 
-/** @hide */
+@Hide
 @FlaggedApi(android.server.Flags.FLAG_ENABLE_THEME_SERVICE)
 public final class FieldColor extends ThemeSettingsField<Color, String> {
     private static final Pattern COLOR_PATTERN = Pattern.compile("[0-9a-fA-F]{6,8}");

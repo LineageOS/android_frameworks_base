@@ -18,6 +18,7 @@ package com.android.internal.accessibility.dialog;
 
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.GESTURE;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.HARDWARE;
+import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.QUICK_ACCESS;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.SOFTWARE;
 
 import android.annotation.NonNull;
@@ -34,7 +35,6 @@ import com.android.internal.accessibility.common.ShortcutConstants;
 import com.android.internal.accessibility.common.ShortcutConstants.AccessibilityFragmentType;
 import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType;
 import com.android.internal.accessibility.dialog.TargetAdapter.ViewHolder;
-import com.android.internal.accessibility.util.ShortcutUtils;
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.Set;
@@ -61,15 +61,19 @@ public abstract class AccessibilityTarget implements TargetOperations, OnTargetS
     private Drawable mIcon;
     private String mKey;
     private CharSequence mStateDescription;
+    private boolean mIsStateOn;
 
     @VisibleForTesting
-    public AccessibilityTarget(Context context, @UserShortcutType int shortcutType,
-            @AccessibilityFragmentType int fragmentType, boolean isShortcutSwitched, String id,
-            int uid, CharSequence label, Drawable icon, String key) {
-        if (!isRecognizedShortcutType(shortcutType)) {
-            throw new IllegalArgumentException(
-                    "Unexpected shortcut type " + ShortcutUtils.convertToKey(shortcutType));
-        }
+    public AccessibilityTarget(
+            Context context,
+            @UserShortcutType int shortcutType,
+            @AccessibilityFragmentType int fragmentType,
+            boolean isShortcutSwitched,
+            String id,
+            int uid,
+            CharSequence label,
+            Drawable icon,
+            String key) {
         mContext = context;
         mShortcutType = shortcutType;
         mFragmentType = fragmentType;
@@ -120,8 +124,16 @@ public abstract class AccessibilityTarget implements TargetOperations, OnTargetS
                 isChecked, getShortcutType(), Set.of(mId), UserHandle.myUserId());
     }
 
+    public boolean isToggleable() {
+        return false;
+    }
+
     public void setStateDescription(CharSequence stateDescription) {
         mStateDescription = stateDescription;
+    }
+
+    public void setIsStateOn(boolean isStateOn) {
+        mIsStateOn = isStateOn;
     }
 
     /**
@@ -132,6 +144,10 @@ public abstract class AccessibilityTarget implements TargetOperations, OnTargetS
     @Nullable
     public CharSequence getStateDescription() {
         return mStateDescription;
+    }
+
+    public boolean getIsStateOn() {
+        return mIsStateOn;
     }
 
     public void setShortcutEnabled(boolean enabled) {
@@ -180,12 +196,13 @@ public abstract class AccessibilityTarget implements TargetOperations, OnTargetS
 
     /**
      * Determines if the provided shortcut type is valid for use with AccessibilityTargets.
+     *
      * @param shortcutType shortcut type to check.
      * @return {@code true} if the shortcut type can be used, {@code false} otherwise.
      */
     @VisibleForTesting
     public static boolean isRecognizedShortcutType(@UserShortcutType int shortcutType) {
-        int mask = SOFTWARE | HARDWARE | GESTURE;
+        int mask = SOFTWARE | HARDWARE | GESTURE | QUICK_ACCESS;
         return (shortcutType != 0 && (shortcutType & mask) == shortcutType);
     }
 }

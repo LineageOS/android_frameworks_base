@@ -16,14 +16,14 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.util.Log;
 
 /**
  * Localized strings for the error codes defined in EventHandler.
- *
- * @hide
  */
+@Hide
 class LegacyErrorStrings {
     private LegacyErrorStrings() { /* Utility class, don't instantiate. */ }
 

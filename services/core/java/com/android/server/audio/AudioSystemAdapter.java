@@ -16,8 +16,10 @@
 
 package com.android.server.audio;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.content.Context;
 import android.media.AudioAttributes;
 import android.media.AudioDeviceAttributes;
 import android.media.AudioMixerAttributes;
@@ -29,7 +31,6 @@ import android.media.ISoundDoseCallback;
 import android.media.audiopolicy.AudioMix;
 import android.media.audiopolicy.AudioMixingRule;
 import android.media.audiopolicy.AudioProductStrategy;
-import android.media.audiopolicy.Flags;
 import android.os.IBinder;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
@@ -85,9 +86,11 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
             mDevicesForAttrCache;
     @GuardedBy("sDeviceCacheLock")
     private long mDevicesForAttributesCacheClearTimeMs = System.currentTimeMillis();
-    private static final Object sAudioProductStrategiesLock = new Object();
-    @GuardedBy("sAudioProductStrategiesLock")
-    private static List<AudioProductStrategy> sAudioProductStrategies;
+    private final Object mAudioProductStrategiesLock = new Object();
+    @GuardedBy("mAudioProductStrategiesLock")
+    private List<AudioProductStrategy> mAudioProductStrategies;
+    @GuardedBy("mAudioProductStrategiesLock")
+    private List<AudioProductStrategy> mAudioProductStrategiesWithoutInternal;
     private int[] mMethodCacheHit;
     /**
      * Map that stores all attributes + forVolume pairs that are registered for
@@ -304,7 +307,16 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
     }
 
     /**
-     * Same as {@link AudioSystem#getDevicesForAttributes(AudioAttributes)}
+     * Same as {@link AudioSystem#getDevicesForAttributes(AudioAttributes, int, boolean)}
+     */
+    public @NonNull List<AudioDeviceAttributes> getDevicesForAttributes(
+            @NonNull AudioAttributes attributes, int uid, boolean forVolume) {
+        // not using cache for version with UID. Would need to generate a key with UserId? Uid?
+        return AudioSystem.getDevicesForAttributes(attributes, uid, forVolume);
+    }
+
+    /**
+     * Same as {@link AudioSystem#getDevicesForAttributes(AudioAttributes, boolean)}
      * @param attributes the attributes for which the routing is queried
      * @return the devices that the stream with the given attributes would be routed to
      */
@@ -562,11 +574,6 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
         return AudioSystem.setVolumeIndexForAttributes(attributes, index, muted, device);
     }
 
-    /** Same as {@link AudioSystem#setVolumeIndexForGroup(int, int, boolean, int)} */
-    public int setVolumeIndexForGroup(int groupId, int index, boolean muted, int device) {
-        return AudioSystem.setVolumeIndexForGroup(groupId, index, muted, device);
-    }
-
     /** Same as {@link AudioSystem#getVolumeIndexForGroup(int, int)} */
     public int getVolumeIndexForGroup(int groupId, int device) {
         return AudioSystem.getVolumeIndexForGroup(groupId, device);
@@ -590,6 +597,12 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
     /** Same as {@link AudioSystem#setMaxVolumeIndexForGroup(int, int)} */
     public int setMaxVolumeIndexForGroup(int groupId, int index) {
         return AudioSystem.setMaxVolumeIndexForGroup(groupId, index);
+    }
+
+    /** Same as {@link AudioSystem#setVolumeIndexForGroup(int, int, int, boolean, int)} */
+    /** Same as {@link AudioSystem#setVolumeIndexForGroup(int, int, int, boolean, int)} */
+    public int setVolumeIndexForGroup(int groupId, int uid, int index, boolean muted, int device) {
+        return AudioSystem.setVolumeIndexForGroup(groupId, uid, index, muted, device);
     }
 
     /**
@@ -754,32 +767,58 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
      * otherwise.
      */
     public List<AudioProductStrategy> getAudioProductStrategies(boolean filterInternal) {
-        if (filterInternal) {
-            return AudioProductStrategy.filterNonInternalStrategies(getAllProductStrategies());
+        synchronized (mAudioProductStrategiesLock) {
+            if (!loadProductStrategies()) {
+                return Collections.emptyList();
+            }
+            return filterInternal ? mAudioProductStrategiesWithoutInternal
+                    : mAudioProductStrategies;
         }
-        return getAllProductStrategies();
     }
 
     /**
-     * Returns all audio product strategies
-     *
-     * @return the {@link AudioProductStrategy} discovered from the platform configuration file
+     * Centralized loader for product strategies.
+     * Loads from native, validates, and populates both raw and filtered caches.
+     * Returns false if loading failed or if the configuration is invalid (empty/internal-only).
      */
-    private List<AudioProductStrategy> getAllProductStrategies() {
-        synchronized (sAudioProductStrategiesLock) {
-            if (sAudioProductStrategies == null) {
-                ArrayList<AudioProductStrategy> strategies = new ArrayList<>();
-                int status = AudioProductStrategy.native_list_audio_product_strategies(strategies);
-                if (status != AudioSystem.SUCCESS) {
-                    Log.e(TAG, "Error while getting audio product strategies "
-                            + AudioSystem.audioSystemErrorToString(status));
-                    return Collections.emptyList();
-                }
-                sAudioProductStrategies = strategies;
-            }
+    @GuardedBy("mAudioProductStrategiesLock")
+    private boolean loadProductStrategies() {
+        if (mAudioProductStrategies != null) {
+            return true;
+        }
+        ArrayList<AudioProductStrategy> strategies = new ArrayList<>();
+        int status = AudioProductStrategy.native_list_audio_product_strategies(strategies);
+        if (status != AudioSystem.SUCCESS) {
+            Log.e(TAG, "Error while getting audio product strategies "
+                    + AudioSystem.audioSystemErrorToString(status));
+            return false;
         }
 
-        return sAudioProductStrategies;
+        // Filter out internal strategies (like REROUTING and PATCH)
+        List<AudioProductStrategy> publicStrategies =
+                AudioProductStrategy.filterNonInternalStrategies(strategies);
+
+        // Safety Check: If we have no public strategies, the configuration is broken.
+        // Do NOT cache it so we can retry later.
+        if (publicStrategies.isEmpty()) {
+            Log.w(TAG, "loadProductStrategies: returned empty or internal-only strategies list!");
+            return false;
+        }
+
+        mAudioProductStrategies = Collections.unmodifiableList(strategies);
+        mAudioProductStrategiesWithoutInternal = publicStrategies;
+        return true;
+    }
+
+    /**
+     * Clears the cached audio product strategies.
+     * Should be called when audioserver dies to force reloading strategies on restart.
+     */
+    public void clearAudioProductStrategies() {
+        synchronized (mAudioProductStrategiesLock) {
+            mAudioProductStrategies = null;
+            mAudioProductStrategiesWithoutInternal = null;
+        }
     }
 
     /**
@@ -833,11 +872,19 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
      * Same as {@link AudioSystem#registerAudioVolumeGroupCallback(INativeAudioVolumeGroupCallback)}
      * @param callback to register
      * @return {@link #SUCCESS} if successfully registered.
-     *
-     * @hide
      */
+    @Hide
     public int registerAudioVolumeGroupCallback(INativeAudioVolumeGroupCallback callback) {
         return AudioSystem.registerAudioVolumeGroupCallback(callback);
+    }
+
+    /**
+     * Same as {@link AudioSystem#getPlatformType(Context)}
+     * @param context for getting the platform type
+     * @return the platform type
+     */
+    public int getPlatformType(Context context) {
+        return AudioSystem.getPlatformType(context);
     }
 
     /**
@@ -845,11 +892,43 @@ public class AudioSystemAdapter implements AudioSystem.RoutingUpdateCallback,
      * {@link AudioSystem#unregisterAudioVolumeGroupCallback(INativeAudioVolumeGroupCallback)}.
      * @param callback to register
      * @return {@link #SUCCESS} if successfully registered.
-     *
-     * @hide
      */
+    @Hide
     public int unregisterAudioVolumeGroupCallback(INativeAudioVolumeGroupCallback callback) {
         return AudioSystem.unregisterAudioVolumeGroupCallback(callback);
+    }
+
+    /**
+     * Same as {@link AudioSystem#setProductStrategiesZoneIdForUserId(int, userid_t)}
+     */
+    public int setProductStrategiesZoneIdForUserId(int userId, int zoneId) {
+        return AudioSystem.setProductStrategiesZoneIdForUserId(userId, zoneId);
+    }
+
+    /**
+     * Same as {@link AudioSystem#resetProductStrategiesZoneIdForUserId(userid_t)}
+     */
+    public int resetProductStrategiesZoneIdForUserId(int userId) {
+        return AudioSystem.resetProductStrategiesZoneIdForUserId(userId);
+    }
+
+    /**
+     * Returns the zone ID for the given group ID
+     *
+     * @param groupId group id to query
+     * @return zone ID for the given group id if found, @link AudioProductStrategy#INVALID_ZONE_ID}
+     * otherwise.
+     */
+    public int getZoneIdForAudioVolumeGroupId(int groupId) {
+        List<AudioProductStrategy> strategies =
+                getAudioProductStrategies(/* filterInternal= */ true);
+        return AudioProductStrategy.getZoneIdForAudioVolumeGroupId(strategies, groupId);
+    }
+
+    /** Same as {@link AudioSystem#getPreferredMixerAttributes(AudioAttributes, int, int, List)} */
+    public int getPreferredMixerAttributes(AudioAttributes attributes, int portId, int uid,
+            List<AudioMixerAttributes> mixerAttrList) {
+        return AudioSystem.getPreferredMixerAttributes(attributes, portId, uid, mixerAttrList);
     }
 
     /**

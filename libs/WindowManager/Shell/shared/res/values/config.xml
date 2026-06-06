@@ -16,5 +16,17 @@
 -->
 <resources>
     <!-- The time duration for animating a fullscreen task to a desktop. -->
-    <integer name="to_desktop_animation_duration_ms">336</integer>
+    <integer name="to_desktop_animation_duration_ms">300</integer>
+
+    <!-- The time duration for animating a desktop task to a fullscreen. -->
+    <integer name="to_fullscreen_animation_duration_ms">300</integer>
+
+    <!-- The time duration for animating the quick resize of a desktop task. -->
+    <integer name="desktop_mode_toggle_resize_duration_ms">300</integer>
+
+    <!-- The default time duration for minimizing a desktop window. -->
+    <integer name="desktop_mode_default_minimize_duration_ms">250</integer>
+
+    <!-- The default taskbar vertical settle offset in dp for minimizing a desktop window. -->
+    <integer name="desktop_mode_default_minimize_offset_dp">50</integer>
 </resources>

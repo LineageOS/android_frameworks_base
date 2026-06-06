@@ -31,7 +31,6 @@ from pathlib import Path
 import io
 import sys
 
-
 class MemLoc(Enum):
     FIELD = 0
     ARRAY = 1
@@ -42,7 +41,7 @@ def to_camel_case(word):
     return ''.join(c for c in word.title() if not c == '_')
 
 
-LOOP ="BenchmarkState state = mPerfStatusReporter.getBenchmarkState();\n        while (state.keepRunning())"
+LOOP ="final BenchmarkState state = mBenchmarkRule.getState();\n        while (state.keepRunning())"
 
 class Benchmark:
     def __init__(self, code, static, vartype, flavour, klass, method, memloc,
@@ -158,10 +157,11 @@ BANNER = """/*
 VH_IMPORTS = """
 package android.libcore.varhandles;
 
-import android.perftests.utils.BenchmarkState;
-import android.perftests.utils.PerfStatusReporter;
-import android.test.suitebuilder.annotation.LargeTest;
+import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
+import androidx.benchmark.junit4.BenchmarkRule;
 
+import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.After;
@@ -179,7 +179,7 @@ VH_START = BANNER + VH_IMPORTS + """
 @RunWith(AndroidJUnit4.class)
 @LargeTest
 public class {name} {{
-    @Rule public PerfStatusReporter mPerfStatusReporter = new PerfStatusReporter();
+    @Rule public BenchmarkRule mBenchmarkRule = new BenchmarkRule();
     static final {vartype} FIELD_VALUE = {value1};
     {static_kwd}{vartype} {static_prefix}Field = FIELD_VALUE;
     VarHandle mVh;
@@ -196,6 +196,20 @@ END = """
 }}"""
 
 
+END_CONSUME_X = """
+        }}
+        BlackHole.consume(x);
+    }}
+}}"""
+
+
+END_CONSUME_SUCCESS = """
+        }}
+        BlackHole.consume(success);
+    }}
+}}"""
+
+
 VH_GET = VH_START + """
     @Before
     public void setup() {{
@@ -207,9 +221,9 @@ VH_GET = VH_START + """
 
     @Test
     public void run() {{
-        {vartype} x;
+        {vartype} x = {value1};
         {loop} {{""" + """
-            x = ({vartype}) mVh.{method}{flavour}({this});""" * REPEAT + END
+            x = ({vartype}) mVh.{method}{flavour}({this});""" * REPEAT + END_CONSUME_X
 
 
 VH_SET = VH_START + """
@@ -222,7 +236,6 @@ VH_SET = VH_START + """
 
     @Test
     public void run() {{
-        {vartype} x;
         {loop} {{""" + """
             mVh.{method}{flavour}({this_comma}FIELD_VALUE);""" * REPEAT + END
 
@@ -230,50 +243,50 @@ VH_SET = VH_START + """
 VH_CAS = VH_START + """
     @Test
     public void run() {{
-        boolean success;
+        boolean success = false;
         {loop} {{""" + """
             success = mVh.{method}{flavour}({this_comma}{static_prefix}Field, {value2});
-            success = mVh.{method}{flavour}({this_comma}{static_prefix}Field, {value1});""" * REPEAT_HALF + END
+            success = mVh.{method}{flavour}({this_comma}{static_prefix}Field, {value1});""" * REPEAT_HALF + END_CONSUME_SUCCESS
 
 
 VH_CAE = VH_START + """
     @Test
     public void run() {{
-        {vartype} x;
+        {vartype} x = {value1};
         {loop} {{""" + """
             x = ({vartype}) mVh.{method}{flavour}({this_comma}{static_prefix}Field, {value2});
-            x = ({vartype}) mVh.{method}{flavour}({this_comma}{static_prefix}Field, {value1});""" * REPEAT_HALF + END
+            x = ({vartype}) mVh.{method}{flavour}({this_comma}{static_prefix}Field, {value1});""" * REPEAT_HALF + END_CONSUME_X
 
 
 VH_GAS = VH_START + """
     @Test
     public void run() {{
-        {vartype} x;
+        {vartype} x = {value1};
         {loop} {{""" + """
-            x = ({vartype}) mVh.{method}{flavour}({this_comma}{value2});""" * REPEAT + END
+            x = ({vartype}) mVh.{method}{flavour}({this_comma}{value2});""" * REPEAT + END_CONSUME_X
 
 
 VH_GAA = VH_START + """
     @Test
     public void run() {{
-        {vartype} x;
+        {vartype} x = {value1};
         {loop} {{""" + """
-            x = ({vartype}) mVh.{method}{flavour}({this_comma}{value2});""" * REPEAT + END
+            x = ({vartype}) mVh.{method}{flavour}({this_comma}{value2});""" * REPEAT + END_CONSUME_X
 
 
 VH_GAB = VH_START + """
     @Test
     public void run() {{
-        int x;
+        int x = 0;
         {loop} {{""" + """
-            x = ({vartype}) mVh.{method}{flavour}({this_comma}{value2});""" * REPEAT + END
+            x = ({vartype}) mVh.{method}{flavour}({this_comma}{value2});""" * REPEAT + END_CONSUME_X
 
 
 VH_START_ARRAY = BANNER + VH_IMPORTS + """
 @RunWith(AndroidJUnit4.class)
 @LargeTest
 public class {name} {{
-    @Rule public PerfStatusReporter mPerfStatusReporter = new PerfStatusReporter();
+    @Rule public BenchmarkRule mBenchmarkRule = new BenchmarkRule();
     static final {vartype} ELEMENT_VALUE = {value1};
     {vartype}[] mArray = {{ ELEMENT_VALUE }};
     VarHandle mVh;
@@ -296,9 +309,9 @@ VH_GET_A = VH_START_ARRAY + """
     @Test
     public void run() {{
         {vartype}[] a = mArray;
-        {vartype} x;
+        {vartype} x = {value1};
         {loop} {{""" + """
-            x = ({vartype}) mVh.{method}{flavour}(a, 0);""" * REPEAT + END
+            x = ({vartype}) mVh.{method}{flavour}(a, 0);""" * REPEAT + END_CONSUME_X
 
 
 VH_SET_A = VH_START_ARRAY + """
@@ -312,7 +325,6 @@ VH_SET_A = VH_START_ARRAY + """
     @Test
     public void run() {{
         {vartype}[] a = mArray;
-        {vartype} x;
         {loop} {{""" + """
             mVh.{method}{flavour}(a, 0, {value2});""" * REPEAT + END
 
@@ -324,7 +336,7 @@ import java.nio.ByteOrder;
 @RunWith(AndroidJUnit4.class)
 @LargeTest
 public class {name} {{
-    @Rule public PerfStatusReporter mPerfStatusReporter = new PerfStatusReporter();
+    @Rule public BenchmarkRule mBenchmarkRule = new BenchmarkRule();
     static final {vartype} VALUE = {value1};
     byte[] mArray1 = {value1_byte_array};
     byte[] mArray2 = {value2_byte_array};
@@ -348,9 +360,9 @@ VH_GET_BAV = VH_START_BYTE_ARRAY_VIEW + """
     @Test
     public void run() {{
         byte[] a = mArray1;
-        {vartype} x;
+        {vartype} x = {value1};
         {loop} {{""" + """
-            x = ({vartype}) mVh.{method}{flavour}(a, 0);""" * REPEAT + END
+            x = ({vartype}) mVh.{method}{flavour}(a, 0);""" * REPEAT + END_CONSUME_X
 
 
 VH_SET_BAV = VH_START_BYTE_ARRAY_VIEW + """
@@ -375,7 +387,7 @@ import java.lang.reflect.Field;
 @RunWith(AndroidJUnit4.class)
 @LargeTest
 public class {name} {{
-    @Rule public PerfStatusReporter mPerfStatusReporter = new PerfStatusReporter();
+    @Rule public BenchmarkRule mBenchmarkRule = new BenchmarkRule();
     Field mField;
     {static_kwd}{vartype} {static_prefix}Value;
 
@@ -388,9 +400,9 @@ public class {name} {{
 REFLECT_GET = REFLECT_START + """
     @Test
     public void run() throws Throwable {{
-        {vartype} x;
+        {vartype} x = {value1};
         {loop} {{""" + """
-            x = ({vartype}) mField.{method}({this});""" * REPEAT + END
+            x = ({vartype}) mField.{method}({this});""" * REPEAT + END_CONSUME_X
 
 
 REFLECT_SET = REFLECT_START + """
@@ -407,7 +419,7 @@ import jdk.internal.misc.Unsafe;
 @RunWith(AndroidJUnit4.class)
 @LargeTest
 public class {name} {{
-    @Rule public PerfStatusReporter mPerfStatusReporter = new PerfStatusReporter();
+    @Rule public BenchmarkRule mBenchmarkRule = new BenchmarkRule();
     long mOffset;
     public {static_kwd}{vartype} {static_prefix}Value = {value1};
 
@@ -421,9 +433,9 @@ public class {name} {{
 UNSAFE_GET = UNSAFE_START + """
     @Test
     public void run() throws Throwable {{
-        {vartype} x;
+        {vartype} x = {value1};
         {loop} {{""" + """
-            x = ({vartype}) theUnsafe.{method}({this_comma}mOffset);""" * REPEAT + END
+            x = ({vartype}) theUnsafe.{method}({this_comma}mOffset);""" * REPEAT + END_CONSUME_X
 
 
 UNSAFE_PUT = UNSAFE_START + """

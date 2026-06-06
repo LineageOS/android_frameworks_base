@@ -26,15 +26,18 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
+import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManagerInternal;
 import android.app.BackgroundStartPrivileges;
 import android.app.UserSwitchObserver;
+import android.app.compat.CompatChanges;
 import android.app.job.JobInfo;
 import android.app.job.JobParameters;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.os.BatteryStats;
 import android.os.Handler;
@@ -91,11 +94,22 @@ class JobConcurrencyManager {
     /** The maximum number of concurrent jobs we'll aim to run at one time. */
     @VisibleForTesting
     static final int MAX_CONCURRENCY_LIMIT = 64;
+
+    /**
+     * The minimum number of concurrent jobs we'll aim to run at one time. This is set to {@value}
+     * for standard Android devices to ensure minimum viable concurrency for critical system jobs,
+     * but may be lower on some form factors (e.g., TV).
+     */
+    @VisibleForTesting static final int MIN_CONCURRENCY_LIMIT = 8;
+
     /** The maximum number of objects we should retain in memory when not in use. */
     private static final int MAX_RETAINED_OBJECTS = (int) (1.5 * MAX_CONCURRENCY_LIMIT);
 
     static final String CONFIG_KEY_PREFIX_CONCURRENCY = "concurrency_";
-    private static final String KEY_CONCURRENCY_LIMIT = CONFIG_KEY_PREFIX_CONCURRENCY + "limit";
+
+    @VisibleForTesting
+    static final String KEY_CONCURRENCY_LIMIT = CONFIG_KEY_PREFIX_CONCURRENCY + "limit";
+
     static final int DEFAULT_CONCURRENCY_LIMIT;
 
     static {
@@ -429,7 +443,7 @@ class JobConcurrencyManager {
      * The maximum number of jobs we'll attempt to have running at one time. This may occasionally
      * be exceeded based on other factors.
      */
-    private int mSteadyStateConcurrencyLimit = DEFAULT_CONCURRENCY_LIMIT;
+    @VisibleForTesting int mSteadyStateConcurrencyLimit = DEFAULT_CONCURRENCY_LIMIT;
 
     /**
      * The maximum number of expedited jobs a single userId-package can have running simultaneously.
@@ -583,14 +597,26 @@ class JobConcurrencyManager {
                     if (mPowerManager != null && mPowerManager.isDeviceIdleMode()) {
                         synchronized (mLock) {
                             stopUnexemptedJobsForDoze();
-                            stopOvertimeJobsLocked("deep doze");
+                            stopOvertimeJobsLocked(JobParameters.STOP_REASON_DEVICE_STATE,
+                                    JobParameters.INTERNAL_STOP_REASON_TIMEOUT, "deep doze");
                         }
                     }
                     break;
                 case PowerManager.ACTION_POWER_SAVE_MODE_CHANGED:
                     if (mPowerManager != null && mPowerManager.isPowerSaveMode()) {
                         synchronized (mLock) {
-                            stopOvertimeJobsLocked("battery saver");
+                            // Uses the new specific stop reason code as
+                            // STOP_REASON_DEVICE_STATE_BATTERY_SAVER when flag is enabled,
+                            // otherwise fall back to the generic stop reason code
+                            // STOP_REASON_DEVICE_STATE.
+                            int stopReason = JobParameters.STOP_REASON_DEVICE_STATE;
+                            if (android.app.job.Flags.enhancedPendingAndStopReasonsApi()
+                                    && CompatChanges.isChangeEnabled(JobStatus
+                                    .INTRODUCE_NEW_PENDING_AND_STOP_DEVICE_STATE_REASONS)) {
+                                stopReason = JobParameters.STOP_REASON_DEVICE_STATE_BATTERY_SAVER;
+                            }
+                            stopOvertimeJobsLocked(stopReason,
+                                    JobParameters.INTERNAL_STOP_REASON_TIMEOUT, "battery saver");
                         }
                     }
                     break;
@@ -1257,7 +1283,8 @@ class JobConcurrencyManager {
                 return false;
             case PRIVILEGED_STATE_UNDEFINED:
             default:
-                final int procState = mActivityManagerInternal.getUidProcessState(uid);
+                final @ProcessState int procState =
+                        mActivityManagerInternal.getUidProcessState(uid);
                 if (procState == ActivityManager.PROCESS_STATE_TOP) {
                     cachedPrivilegedState.put(uid, PRIVILEGED_STATE_TOP);
                     return true;
@@ -1353,14 +1380,14 @@ class JobConcurrencyManager {
     }
 
     @GuardedBy("mLock")
-    private void stopOvertimeJobsLocked(@NonNull String debugReason) {
+    private void stopOvertimeJobsLocked(@JobParameters.StopReason int stopReason,
+                                        int internalReason, @NonNull String debugReason) {
         for (int i = 0; i < mActiveServices.size(); ++i) {
             final JobServiceContext jsc = mActiveServices.get(i);
             final JobStatus jobStatus = jsc.getRunningJobLocked();
 
             if (jobStatus != null && !jsc.isWithinExecutionGuaranteeTime()) {
-                jsc.cancelExecutingJobLocked(JobParameters.STOP_REASON_DEVICE_STATE,
-                        JobParameters.INTERNAL_STOP_REASON_TIMEOUT, debugReason);
+                jsc.cancelExecutingJobLocked(stopReason, internalReason, debugReason);
             }
         }
     }
@@ -2033,14 +2060,25 @@ class JobConcurrencyManager {
         return s.toString();
     }
 
+    private boolean isTv() {
+        return mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
+    }
+
     @GuardedBy("mLock")
     void updateConfigLocked() {
         DeviceConfig.Properties properties =
                 DeviceConfig.getProperties(DeviceConfig.NAMESPACE_JOB_SCHEDULER);
 
-        // Concurrency limit should be in the range [1, MAX_CONCURRENCY_LIMIT].
-        mSteadyStateConcurrencyLimit = Math.max(1, Math.min(MAX_CONCURRENCY_LIMIT,
-                properties.getInt(KEY_CONCURRENCY_LIMIT, DEFAULT_CONCURRENCY_LIMIT)));
+        // Concurrency limit should be in the range [minConcurrencyLimit, MAX_CONCURRENCY_LIMIT].
+        int minConcurrencyLimit =
+                Flags.allowConcurrencyLimitToOneOnTv() && isTv() ? 1 : MIN_CONCURRENCY_LIMIT;
+        mSteadyStateConcurrencyLimit =
+                Math.max(
+                        minConcurrencyLimit,
+                        Math.min(
+                                MAX_CONCURRENCY_LIMIT,
+                                properties.getInt(
+                                        KEY_CONCURRENCY_LIMIT, DEFAULT_CONCURRENCY_LIMIT)));
 
         mScreenOffAdjustmentDelayMs = properties.getLong(
                 KEY_SCREEN_OFF_ADJUSTMENT_DELAY_MS, DEFAULT_SCREEN_OFF_ADJUSTMENT_DELAY_MS);

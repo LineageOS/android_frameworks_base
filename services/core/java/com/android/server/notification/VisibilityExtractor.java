@@ -74,7 +74,6 @@ public class VisibilityExtractor implements NotificationSignalExtractor {
                         DevicePolicyManager.KEYGUARD_DISABLE_UNREDACTED_NOTIFICATIONS);
                 boolean channelCanShowContents = record.getChannel().getLockscreenVisibility()
                         != Notification.VISIBILITY_PRIVATE;
-
                 if (!userCanShowContents || !dpmCanShowContents || !channelCanShowContents) {
                     record.setPackageVisibilityOverride(Notification.VISIBILITY_PRIVATE);
                 } else {
@@ -89,11 +88,6 @@ public class VisibilityExtractor implements NotificationSignalExtractor {
     @Override
     public void setConfig(RankingConfig config) {
         mConfig = config;
-    }
-
-    @Override
-    public void setZenHelper(ZenModeHelper helper) {
-
     }
 
     private boolean adminAllowsKeyguardFeature(int userHandle, int feature) {

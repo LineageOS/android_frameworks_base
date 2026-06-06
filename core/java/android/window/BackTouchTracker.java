@@ -17,6 +17,7 @@
 package android.window;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.os.SystemProperties;
 import android.util.MathUtils;
 import android.view.MotionEvent;
@@ -25,8 +26,8 @@ import java.io.PrintWriter;
 
 /**
  * Helper class to record the touch location for gesture and generate back events.
- * @hide
  */
+@Hide
 public class BackTouchTracker {
     private static final String PREDICTIVE_BACK_LINEAR_DISTANCE_PROP =
             "persist.wm.debug.predictive_back_linear_distance";
@@ -52,12 +53,14 @@ public class BackTouchTracker {
     private boolean mShouldUpdateStartLocation = false;
     private TouchTrackerState mState = TouchTrackerState.INITIAL;
     private boolean mIsInterceptedMotionEvent;
+    // To track if the Shell allow client to drive progress animations from motion event.
+    private boolean mGenerateProgressAllowed;
 
     /**
      * Updates the tracker with a new motion event.
      */
     public void update(float touchX, float touchY) {
-        /**
+        /*
          * If back was previously cancelled but the user has started swiping in the forward
          * direction again, restart back.
          */
@@ -131,6 +134,20 @@ public class BackTouchTracker {
         mIsInterceptedMotionEvent = true;
     }
 
+    /**
+     * Gets whether the app can generate progress from motion event.
+     */
+    public boolean isGenerateProgressAllowed() {
+        return mGenerateProgressAllowed;
+    }
+
+    /**
+     * Marks the app can generate progress from motion event.
+     */
+    public void setGenerateProgressAllowed(boolean generateProgressAllowed) {
+        mGenerateProgressAllowed = generateProgressAllowed;
+    }
+
     /** Sets the start location of the back gesture. */
     public void setGestureStartLocation(float touchX, float touchY, int swipeEdge) {
         mInitTouchX = touchX;
@@ -169,6 +186,7 @@ public class BackTouchTracker {
         mSwipeEdge = BackEvent.EDGE_LEFT;
         mShouldUpdateStartLocation = false;
         mIsInterceptedMotionEvent = false;
+        mGenerateProgressAllowed = false;
     }
 
     /** Creates a start {@link BackMotionEvent}. */

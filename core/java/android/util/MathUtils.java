@@ -16,14 +16,14 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Rect;
 
 /**
  * A class that contains utility methods related to numbers.
- *
- * @hide Pending API council approval
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class MathUtils {
     private static final float DEG_TO_RAD = 3.1415926f / 180.0f;
@@ -281,7 +281,7 @@ public final class MathUtils {
     }
 
     /**
-     * Resize a {@link Rect} so one size would be {@param largestSide}.
+     * Resize a {@link Rect} so one size would be {@code largestSide}.
      *
      * @param outToResize Rectangle that will be resized.
      * @param largestSide Size of the largest side.

@@ -16,6 +16,8 @@
 
 package android.os;
 
+import android.annotation.Hide;
+
 import java.io.IOException;
 
 /**
@@ -31,9 +33,8 @@ import java.io.IOException;
  * <li>The receiver side must catch any thrown {@link ParcelableException} and
  * call {@link #maybeRethrow(Class)} for all expected exception types.
  * </ul>
- *
- * @hide
  */
+@Hide
 public final class ParcelableException extends RuntimeException implements Parcelable {
     public ParcelableException(Throwable t) {
         super(t);
@@ -46,7 +47,7 @@ public final class ParcelableException extends RuntimeException implements Parce
         }
     }
 
-    /** {@hide} */
+    @Hide
     public static Throwable readFromParcel(Parcel in) {
         final String name = in.readString();
         final String msg = in.readString();
@@ -60,7 +61,7 @@ public final class ParcelableException extends RuntimeException implements Parce
         return new RuntimeException(name + ": " + msg);
     }
 
-    /** {@hide} */
+    @Hide
     public static void writeToParcel(Parcel out, Throwable t) {
         out.writeString(t.getClass().getName());
         out.writeString(t.getMessage());

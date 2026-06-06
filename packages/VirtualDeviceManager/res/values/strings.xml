@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (C) 2025 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+
+    <!-- Title of the VirtualDeviceManager application. [CHAR LIMIT=50] -->
+    <string name="app_label">Virtual Device Manager</string>
+
+    <!-- START REQUEST COMPUTER CONTROL ACCESS DIALOG -->
+
+    <!-- Label for the title of request computer control access dialog with per-app consent [CHAR LIMIT=70] [SCREENSHOT=screen/AxSKroN7QB7beZx] -->
+    <string name="request_computer_control_access_dialog_title">Allow &lt;strong&gt;<xliff:g id="agent_app_name" example="Example Agent App">%1$s</xliff:g>&lt;/strong&gt; to use screen automation with &lt;strong&gt;<xliff:g id="automatable_app_name" example="Example Automatable App">%2$s</xliff:g>&lt;/strong&gt;?</string>
+
+    <!-- Label for the description of request computer control access dialog [CHAR LIMIT=NONE] [SCREENSHOT=screen/AxSKroN7QB7beZx] -->
+    <string name="request_computer_control_access_dialog_description"><xliff:g id="agent_app_name" example="Example Agent App">%1$s</xliff:g> will be able to see and interact with this app\u2019s screen content to help you complete tasks, even when the app is in the background</string>
+
+    <!-- Label for the allow button for request computer control access dialog. [CHAR LIMIT=40] -->
+    <string name="request_computer_control_access_dialog_button_allow">Only this time</string>
+
+    <!-- Label for the deny button for request computer control access dialog. [CHAR LIMIT=40] -->
+    <string name="request_computer_control_access_dialog_button_dont_allow">Don\u2019t allow</string>
+
+    <!-- Label for the always allow button for request computer control access dialog. [CHAR LIMIT=40] -->
+    <string name="request_computer_control_access_dialog_button_always_allow">Always allow</string>
+
+    <!-- END REQUEST COMPUTER CONTROL ACCESS DIALOG -->
+
+    <!-- START AUTOMATED APP LAUNCH WARNING ACTIVITY DIALOG -->
+
+    <!-- Label for the title of automated app launch warning dialog [CHAR LIMIT=70] -->
+    <string name="automated_app_launch_warning_dialog_title"><xliff:g id="agent_app_name" example="Example Agent App">%1$s</xliff:g> is using <xliff:g id="target_app_name" example="Example Target App">%2$s</xliff:g></string>
+
+    <!-- Label for the description of automated app launch warning dialog [CHAR LIMIT=NONE] -->
+    <string name="automated_app_launch_warning_dialog_description">If you stop <xliff:g id="agent_app_name" example="Example Agent App">%1$s</xliff:g> now, it may lose its progress in the <xliff:g id="target_app_name" example="Example Target App">%2$s</xliff:g> app.<xliff:g id="empty_line">\n\n</xliff:g>You can restart the task anytime in the <xliff:g id="agent_app_name" example="Example Agent App">%1$s</xliff:g> app.</string>
+
+    <!-- Label for the button to view task progress [CHAR LIMIT=40] -->
+    <string name="automated_app_launch_warning_dialog_view_progress">View progress</string>
+
+    <!-- Label for the stop button for automated app launch warning dialog. [CHAR LIMIT=40] -->
+    <string name="automated_app_launch_warning_dialog_stop">Stop task &amp; open app</string>
+
+    <!-- Label for the wait button for automated app launch warning dialog. [CHAR LIMIT=40] -->
+    <string name="automated_app_launch_warning_dialog_wait">Close</string>
+
+    <!-- Label for the title of action needed dialog [CHAR LIMIT=70] -->
+    <string name="automated_app_launch_action_needed_title">Action needed</string>
+
+    <!-- Label for the description of action needed dialog [CHAR LIMIT=NONE] -->
+    <string name="automated_app_launch_action_needed_description">Your task is paused, because <xliff:g id="agent_app_name" example="Example Agent App">%1$s</xliff:g> needs more information from you.</string>
+
+    <!-- Label for the button to open the agent app [CHAR LIMIT=40] -->
+    <string name="automated_app_launch_action_needed_open_button">Open <xliff:g id="agent_app_name" example="Example Agent App">%1$s</xliff:g></string>
+
+    <!-- END AUTOMATED APP LAUNCH WARNING ACTIVITY DIALOG -->
+
+</resources>

@@ -16,6 +16,7 @@
 package com.android.server.infra;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -43,8 +44,8 @@ import java.io.PrintWriter;
  *
  * @param <M> "main" service class.
  * @param <S> "real" service class.
- * @hide
  */
+@Hide
 public abstract class AbstractPerUserSystemService<S extends AbstractPerUserSystemService<S, M>,
         M extends AbstractMasterSystemService<M, S>> {
 
@@ -264,7 +265,7 @@ public abstract class AbstractPerUserSystemService<S extends AbstractPerUserSyst
             if (mMaster.verbose) Slog.v(mTag, "getServiceUidLocked(): no mServiceInfo");
             return Process.INVALID_UID;
         }
-        return mServiceInfo.applicationInfo.uid;
+        return mServiceInfo.getUid();
     }
 
     /**
@@ -439,7 +440,7 @@ public abstract class AbstractPerUserSystemService<S extends AbstractPerUserSyst
         if (mServiceInfo != null) {
             pw.print(prefix);
             pw.print("Service UID: ");
-            pw.println(mServiceInfo.applicationInfo.uid);
+            pw.println(mServiceInfo.getUid());
         }
         pw.println();
     }

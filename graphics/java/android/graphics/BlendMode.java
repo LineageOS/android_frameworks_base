@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -286,9 +287,9 @@ public enum BlendMode {
      *      C_{out} =
      *      \begin{cases}
      *          C_{src} * (1 - \alpha_{dst}) & C_{dst} = 0 \\
-     *          C_{src} + \alpha_{dst}*(1 - \alpha_{src}) & C_{src} = \alpha_{src} \\
+     *          C_{src} + \C_{dst}*(1 - \alpha_{src}) & C_{src} = \alpha_{src} \\
      *          \alpha_{src} * min(\alpha_{dst}, C_{dst} * \alpha_{src}/(\alpha_{src} - C_{src}))
-     *              + C_{src} *(1 - \alpha_{dst} + \alpha_{dst}*(1 - \alpha_{src}) & otherwise
+     *              + C_{src} *(1 - \alpha_{dst} + \C_{dst}*(1 - \alpha_{src}) & otherwise
      *      \end{cases}
      *      \end{equation}
      * </p>
@@ -310,10 +311,10 @@ public enum BlendMode {
      *     C_{out} =
      *     \begin{cases}
      *         C_{dst} + C_{src}*(1 - \alpha_{dst}) & C_{dst} = \alpha_{dst} \\
-     *         \alpha_{dst}*(1 - \alpha_{src}) & C_{src} = 0 \\
+     *         C_{dst}*(1 - \alpha_{src}) & C_{src} = 0 \\
      *         \alpha_{src}*(\alpha_{dst} - min(\alpha_{dst}, (\alpha_{dst}
      *         - C_{dst})*\alpha_{src}/C_{src}))
-     *         + C_{src} * (1 - \alpha_{dst}) + \alpha_{dst}*(1-\alpha_{src}) & otherwise
+     *         + C_{src} * (1 - \alpha_{dst}) + \C{dst}*(1-\alpha_{src}) & otherwise
      *     \end{cases}
      *     \end{equation}
      * </p>
@@ -501,9 +502,7 @@ public enum BlendMode {
 
     private static final BlendMode[] BLEND_MODES = values();
 
-    /**
-     * @hide
-     */
+    @Hide
     public static @Nullable BlendMode fromValue(int value) {
         for (BlendMode mode : BLEND_MODES) {
             if (mode.mXfermode.porterDuffMode == value) {
@@ -513,16 +512,12 @@ public enum BlendMode {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static int toValue(BlendMode mode) {
         return mode.getXfermode().porterDuffMode;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static @Nullable PorterDuff.Mode blendModeToPorterDuffMode(@Nullable BlendMode mode) {
         if (mode != null) {
             switch (mode) {
@@ -579,9 +574,7 @@ public enum BlendMode {
         mXfermode.porterDuffMode = mode;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @NonNull
     public PorterDuffXfermode getXfermode() {
         return mXfermode;

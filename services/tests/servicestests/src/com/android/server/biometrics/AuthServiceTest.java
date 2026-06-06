@@ -16,15 +16,18 @@
 
 package com.android.server.biometrics;
 
+import static android.Manifest.permission.ACCESS_BIOMETRIC_SENSOR_STRENGTHS;
 import static android.Manifest.permission.MANAGE_BIOMETRIC;
+import static android.Manifest.permission.SET_BIOMETRIC_DIALOG_ADVANCED;
 import static android.Manifest.permission.TEST_BIOMETRIC;
+import static android.Manifest.permission.USE_BIOMETRIC;
 import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
+import static android.Manifest.permission.USE_FINGERPRINT;
 import static android.hardware.biometrics.BiometricAuthenticator.TYPE_NONE;
 import static android.hardware.biometrics.BiometricConstants.BIOMETRIC_ERROR_CANCELED;
 import static android.hardware.biometrics.BiometricConstants.BIOMETRIC_SUCCESS;
 
-import static junit.framework.Assert.assertEquals;
-
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -34,6 +37,7 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -50,6 +54,7 @@ import android.hardware.biometrics.IBiometricService;
 import android.hardware.biometrics.IBiometricServiceReceiver;
 import android.hardware.biometrics.PromptInfo;
 import android.hardware.biometrics.SensorProperties;
+import android.hardware.biometrics.StrongSensorStrengthInternal;
 import android.hardware.biometrics.fingerprint.SensorProps;
 import android.hardware.face.FaceSensorConfigurations;
 import android.hardware.face.FaceSensorProperties;
@@ -69,6 +74,7 @@ import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.view.Display;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
@@ -95,6 +101,7 @@ import java.util.List;
 public class AuthServiceTest {
 
     private static final String TEST_OP_PACKAGE_NAME = "test_package";
+    private static final int DISPLAY_ID = Display.DEFAULT_DISPLAY;
 
     private final @UserIdInt int mUserId = UserHandle.getCallingUserId();
 
@@ -106,7 +113,8 @@ public class AuthServiceTest {
     public final CheckFlagsRule mCheckFlagsRule =
             DeviceFlagsValueProvider.createCheckFlagsRule();
 
-    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock
     private Context mContext;
@@ -127,12 +135,12 @@ public class AuthServiceTest {
     @Mock
     IFaceService mFaceService;
     @Mock
-
     AppOpsManager mAppOpsManager;
     @Mock
     private VirtualDeviceManagerInternal mVdmInternal;
     @Mock
     private BiometricHandlerProvider mBiometricHandlerProvider;
+
     @Captor
     private ArgumentCaptor<List<FingerprintSensorPropertiesInternal>> mFingerprintPropsCaptor;
     @Captor
@@ -166,6 +174,7 @@ public class AuthServiceTest {
 
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mContext.getResources()).thenReturn(mResources);
+
         when(mInjector.getBiometricService()).thenReturn(mBiometricService);
         when(mInjector.getConfiguration(any())).thenReturn(config);
         when(mInjector.getFaceConfiguration(any())).thenReturn(config);
@@ -181,8 +190,17 @@ public class AuthServiceTest {
                 new Handler(mFingerprintLooper.getLooper()));
         when(mBiometricHandlerProvider.getFaceHandler()).thenReturn(
                 new Handler(mFaceLooper.getLooper()));
+        when(mInjector.isForeground(anyInt(), anyInt())).thenReturn(true);
 
         setInternalAndTestBiometricPermissions(mContext, false /* hasPermission */);
+
+        // By default, set `USE_BIOMETRIC` as permission granted, since it is the basic
+        // permission for an app to use device-supported biometric modalities.
+        setPermission(mContext, USE_BIOMETRIC, true);
+
+        // `USE_FINGERPRINT` is deprecated, thus setting it as permission denied to prevent
+        // `AuthService.checkPermission` from not truly checking `USE_BIOMETRIC` under the hood.
+        setPermission(mContext, USE_FINGERPRINT, false);
     }
 
     @Test
@@ -348,27 +366,7 @@ public class AuthServiceTest {
         waitForIdle();
     }
 
-    @Test
-    public void testAuthenticate_callsVirtualDeviceManagerOnAuthenticationPrompt()
-            throws Exception {
-        mAuthService = new AuthService(mContext, mInjector);
-        mAuthService.onStart();
 
-        final Binder token = new Binder();
-
-        mAuthService.mImpl.authenticate(
-                token,
-                0, /* sessionId */
-                mUserId,
-                mReceiver,
-                TEST_OP_PACKAGE_NAME,
-                new PromptInfo());
-        waitForIdle();
-
-        ArgumentCaptor<Integer> uidCaptor = ArgumentCaptor.forClass(Integer.class);
-        verify(mVdmInternal).onAuthenticationPrompt(uidCaptor.capture());
-        assertEquals((int) (uidCaptor.getValue()), Binder.getCallingUid());
-    }
 
     @Test
     public void testAuthenticate_throwsWhenUsingTestApis() {
@@ -419,11 +417,11 @@ public class AuthServiceTest {
 
         final int expectedResult = BIOMETRIC_SUCCESS;
         final int authenticators = 0;
-        when(mBiometricService.canAuthenticate(anyString(), anyInt(), anyInt(), anyInt()))
+        when(mBiometricService.canAuthenticate(anyString(), anyInt(), anyInt(), anyInt(), anyInt()))
                 .thenReturn(expectedResult);
 
         final int result = mAuthService.mImpl
-                .canAuthenticate(TEST_OP_PACKAGE_NAME, mUserId, authenticators);
+                .canAuthenticate(TEST_OP_PACKAGE_NAME, mUserId, authenticators, DISPLAY_ID);
 
         assertEquals(expectedResult, result);
         waitForIdle();
@@ -431,7 +429,8 @@ public class AuthServiceTest {
                 eq(TEST_OP_PACKAGE_NAME),
                 eq(mUserId),
                 eq(UserHandle.getCallingUserId()),
-                eq(authenticators));
+                eq(authenticators),
+                eq(DISPLAY_ID));
     }
 
     @Test
@@ -523,8 +522,151 @@ public class AuthServiceTest {
     }
 
     @Test
+    public void testGetEnrollmentStatus_throwsSecurityException() throws Exception {
+        setInternalAndTestBiometricPermissions(mContext, false /* hasPermission */);
+        setSensorProperties();
+        mAuthService = new AuthService(mContext, mInjector);
+        mAuthService.onStart();
+
+        assertThrows(SecurityException.class, () -> {
+            mAuthService.mImpl.getEnrollmentStatusList(mUserId, TEST_OP_PACKAGE_NAME);
+        });
+    }
+
+    @Test
     public void testGetEnrollmentStatus_callsFingerprintAndFaceService() throws Exception {
         setInternalAndTestBiometricPermissions(mContext, true /* hasPermission */);
+        setSensorProperties();
+        mAuthService = new AuthService(mContext, mInjector);
+        mAuthService.onStart();
+
+        final List<BiometricEnrollmentStatusInternal> statusList =
+                mAuthService.mImpl.getEnrollmentStatusList(mUserId, TEST_OP_PACKAGE_NAME);
+
+        waitForIdle();
+        assertEquals(BiometricManager.Authenticators.BIOMETRIC_STRONG, statusList.get(
+                0).getStatus().getStrength());
+        assertEquals(BiometricManager.Authenticators.BIOMETRIC_CONVENIENCE, statusList.get(
+                1).getStatus().getStrength());
+
+        verify(mFaceService).getEnrolledFaces(eq(0), eq(mUserId), eq(TEST_OP_PACKAGE_NAME));
+        verify(mFingerprintService).getEnrolledFingerprints(eq(mUserId), eq(TEST_OP_PACKAGE_NAME),
+                eq("tag"));
+    }
+
+    @Test
+    public void testGetEnrollmentStatus_withNonCallingId_throwsSecurityException()
+            throws Exception {
+        setInternalAndTestBiometricPermissions(mContext, true /* hasPermission */);
+        setPermission(mContext, USE_BIOMETRIC_INTERNAL, false /* hasPermission */);
+
+        final @UserIdInt int nonCallingId = UserHandle.MIN_SECONDARY_USER_ID + 1;
+        setSensorProperties();
+        mAuthService = new AuthService(mContext, mInjector);
+        mAuthService.onStart();
+
+        assertThrows(SecurityException.class, () -> {
+            mAuthService.mImpl.getEnrollmentStatusList(nonCallingId, TEST_OP_PACKAGE_NAME);
+        });
+    }
+
+    @Test
+    public void testGetEnrollmentStatus_withNonCallingId_callsFingerprintAndFaceService()
+            throws Exception {
+        setInternalAndTestBiometricPermissions(mContext, true /* hasPermission */);
+        final @UserIdInt int nonCallingId = UserHandle.MIN_SECONDARY_USER_ID + 1;
+        setSensorProperties();
+        mAuthService = new AuthService(mContext, mInjector);
+        mAuthService.onStart();
+
+        final List<BiometricEnrollmentStatusInternal> statusList =
+                mAuthService.mImpl.getEnrollmentStatusList(nonCallingId, TEST_OP_PACKAGE_NAME);
+
+        waitForIdle();
+        assertEquals(BiometricManager.Authenticators.BIOMETRIC_STRONG, statusList.get(
+                0).getStatus().getStrength());
+        assertEquals(BiometricManager.Authenticators.BIOMETRIC_CONVENIENCE, statusList.get(
+                1).getStatus().getStrength());
+
+        verify(mFaceService, times(0)).getEnrolledFaces(eq(0), eq(mUserId),
+                eq(TEST_OP_PACKAGE_NAME));
+        verify(mFingerprintService, times(0)).getEnrolledFingerprints(eq(mUserId),
+                eq(TEST_OP_PACKAGE_NAME), eq("tag"));
+        verify(mFaceService).getEnrolledFaces(eq(0), eq(nonCallingId),
+                eq(TEST_OP_PACKAGE_NAME));
+        verify(mFingerprintService).getEnrolledFingerprints(eq(nonCallingId),
+                eq(TEST_OP_PACKAGE_NAME), eq("tag"));
+    }
+
+    @Test
+    public void testGetBiometricSensorStrengths_allowedRoleHolder() throws Exception {
+        setPermission(mContext, ACCESS_BIOMETRIC_SENSOR_STRENGTHS, true);
+        setSensorProperties();
+
+        mAuthService = new AuthService(mContext, mInjector);
+        mAuthService.onStart();
+        final List<StrongSensorStrengthInternal> actualSensorStrengths =
+                mAuthService.mImpl.getBiometricSensorStrengths(TEST_OP_PACKAGE_NAME);
+
+        assertEquals(2, actualSensorStrengths.size());
+        long actualFingerprintCount = actualSensorStrengths.stream()
+                .filter(s -> s.getModality() == BiometricManager.TYPE_FINGERPRINT)
+                .filter(s -> s.getStrength() == BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .count();
+        assertEquals("Exactly one Class-3 fingerprint sensor is expected to be retrieved.", 1,
+                actualFingerprintCount);
+        long actualFaceCount = actualSensorStrengths.stream()
+                .filter(s -> s.getModality() == BiometricManager.TYPE_FACE)
+                .filter(s -> s.getStrength() == BiometricManager.Authenticators.LESS_THAN_STRONG)
+                .count();
+        assertEquals("Exactly one unknown/unexposed face sensor is expected to be retrieved.", 1,
+                actualFaceCount);
+    }
+
+    @Test
+    public void testGetBiometricSensorStrengths_rolePermissionDenied_throwsSecurityException()
+            throws Exception {
+        // From an end-to-end perspective, this could be due to not declaring
+        // `ACCESS_BIOMETRIC_SENSOR_STRENGTHS`, or declaring it but not holding the required roles.
+        setPermission(mContext, ACCESS_BIOMETRIC_SENSOR_STRENGTHS, false);
+
+        mAuthService = new AuthService(mContext, mInjector);
+        mAuthService.onStart();
+
+        assertThrows(SecurityException.class, () -> {
+            mAuthService.mImpl.getBiometricSensorStrengths(TEST_OP_PACKAGE_NAME);
+        });
+    }
+
+    @Test
+    public void testGetBiometricSensorStrengths_withoutBioPermission_throwsSecurityException()
+            throws Exception {
+        setPermission(mContext, USE_BIOMETRIC, false);
+        setPermission(mContext, USE_BIOMETRIC_INTERNAL, true);
+
+        mAuthService = new AuthService(mContext, mInjector);
+        mAuthService.onStart();
+
+        assertThrows(SecurityException.class, () -> {
+            mAuthService.mImpl.getBiometricSensorStrengths(TEST_OP_PACKAGE_NAME);
+        });
+    }
+
+    @Test
+    public void testGetBiometricSensorStrengths_backgroundCaller_throwsSecurityException()
+            throws Exception {
+        setPermission(mContext, ACCESS_BIOMETRIC_SENSOR_STRENGTHS, true);
+        when(mInjector.isForeground(anyInt(), anyInt())).thenReturn(false);
+
+        mAuthService = new AuthService(mContext, mInjector);
+        mAuthService.onStart();
+
+        assertThrows(SecurityException.class, () -> {
+            mAuthService.mImpl.getBiometricSensorStrengths(TEST_OP_PACKAGE_NAME);
+        });
+    }
+
+    private void setSensorProperties() throws Exception {
         List<FaceSensorPropertiesInternal> faceProps = List.of(new FaceSensorPropertiesInternal(
                 0 /* id */,
                 FaceSensorProperties.STRENGTH_CONVENIENCE,
@@ -546,37 +688,25 @@ public class AuthServiceTest {
         when(mFingerprintService.getSensorPropertiesInternal(eq(TEST_OP_PACKAGE_NAME))).thenReturn(
                 fpProps);
         when(mContext.getAttributionTag()).thenReturn("tag");
-        mAuthService = new AuthService(mContext, mInjector);
-        mAuthService.onStart();
-
-        final List<BiometricEnrollmentStatusInternal> statusList =
-                mAuthService.mImpl.getEnrollmentStatusList(TEST_OP_PACKAGE_NAME);
-
-        waitForIdle();
-        assertEquals(BiometricManager.Authenticators.BIOMETRIC_STRONG, statusList.get(
-                0).getStatus().getStrength());
-        assertEquals(BiometricManager.Authenticators.BIOMETRIC_CONVENIENCE, statusList.get(
-                1).getStatus().getStrength());
-
-        //getStatus().getEnrollmentCount() is tested in BiometricSimpleTests.
-
-        verify(mFaceService).getEnrolledFaces(eq(0), eq(mUserId), eq(TEST_OP_PACKAGE_NAME));
-        verify(mFingerprintService).getEnrolledFingerprints(eq(mUserId), eq(TEST_OP_PACKAGE_NAME),
-                eq("tag"));
     }
 
     private static void setInternalAndTestBiometricPermissions(
             Context context, boolean hasPermission) {
-        for (String p : List.of(TEST_BIOMETRIC, MANAGE_BIOMETRIC, USE_BIOMETRIC_INTERNAL)) {
-            when(context.checkCallingPermission(eq(p))).thenReturn(hasPermission
-                    ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED);
-            when(context.checkCallingOrSelfPermission(eq(p))).thenReturn(hasPermission
-                    ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED);
-            final Stubber doPermCheck =
-                    hasPermission ? doNothing() : doThrow(SecurityException.class);
-            doPermCheck.when(context).enforceCallingPermission(eq(p), any());
-            doPermCheck.when(context).enforceCallingOrSelfPermission(eq(p), any());
+        for (String p : List.of(TEST_BIOMETRIC, MANAGE_BIOMETRIC, USE_BIOMETRIC_INTERNAL,
+                SET_BIOMETRIC_DIALOG_ADVANCED)) {
+            setPermission(context, p, hasPermission);
         }
+    }
+
+    private static void setPermission(Context context, String permission, boolean hasPermission) {
+        when(context.checkCallingPermission(eq(permission))).thenReturn(hasPermission
+                ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED);
+        when(context.checkCallingOrSelfPermission(eq(permission))).thenReturn(hasPermission
+                ? PackageManager.PERMISSION_GRANTED : PackageManager.PERMISSION_DENIED);
+        final Stubber doPermCheck =
+                hasPermission ? doNothing() : doThrow(SecurityException.class);
+        doPermCheck.when(context).enforceCallingPermission(eq(permission), any());
+        doPermCheck.when(context).enforceCallingOrSelfPermission(eq(permission), any());
     }
 
     private static void waitForIdle() {

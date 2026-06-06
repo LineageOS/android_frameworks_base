@@ -18,14 +18,14 @@ package com.android.wm.shell.desktopmode.data
 
 import android.app.ActivityManager
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.Region
 import android.util.ArrayMap
 import android.util.ArraySet
 import android.util.Slog
 import android.util.SparseArray
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.Display.INVALID_DISPLAY
-import android.window.DesktopExperienceFlags
-import android.window.DesktopModeFlags
 import androidx.core.util.forEach
 import androidx.core.util.valueIterator
 import androidx.tracing.Trace
@@ -44,7 +44,6 @@ import java.io.PrintWriter
 import java.util.concurrent.Executor
 import java.util.function.Consumer
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 /** Tracks desktop data for Android Desktop Windowing. */
 class DesktopRepository(
@@ -54,13 +53,6 @@ class DesktopRepository(
     val userId: Int,
     val desktopConfig: DesktopConfig,
 ) {
-    /** A display that supports desktops. */
-    private class DesktopDisplay(val displayId: Int) {
-        // The set implementation must preserve order.
-        val orderedDesks: MutableSet<Desk> = mutableSetOf()
-        var activeDeskId: Int? = null
-    }
-
     /** Tiling data preserved after a display got disconnected. */
     data class PreservedTiledAppData(val leftTiledTask: Int?, val rightTiledTask: Int?)
 
@@ -79,8 +71,8 @@ class DesktopRepository(
     /* Tracks corner/caption regions of desktop tasks, used to determine gesture exclusion. */
     private val desktopExclusionRegions = SparseArray<Region>()
 
-    /* Tracks last bounds of task before toggled to stable bounds. */
-    private val boundsBeforeMaximizeByTaskId = SparseArray<Rect>()
+    /* Tracks previous bounds of the task right before being snapped or maximized. */
+    private val boundsBeforeSnapOrMaximizeByTaskId = SparseArray<Rect>()
 
     /* Tracks last bounds of task before it is minimized. */
     private val boundsBeforeMinimizeByTaskId = SparseArray<Rect>()
@@ -88,18 +80,18 @@ class DesktopRepository(
     /* Tracks last bounds of task before toggled to immersive state. */
     private val boundsBeforeFullImmersiveByTaskId = SparseArray<Rect>()
 
+    /* Tracks last known bounds of task per display. */
+    @VisibleForTesting val lastKnownBoundsByTaskPerDisplay = ArrayMap<Int, MutableMap<Int, Rect>>()
+
     private var desktopGestureExclusionListener: Consumer<Region>? = null
     private var desktopGestureExclusionExecutor: Executor? = null
+
+    private val rememberedBoundsRatioByPackageName = ArrayMap<String, RectF>()
 
     // TODO - b/365873835: Add this to persistent repository.
     private val preservedDisplaysByUniqueId = ArrayMap<String, DesktopDisplay>()
 
-    private val desktopData: DesktopData =
-        if (DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) {
-            MultiDesktopData()
-        } else {
-            SingleDesktopData()
-        }
+    private val desktopData: DesktopData = MultiDesktopData()
 
     /** Adds a listener to be notified of updates about desk changes. */
     fun addDeskChangeListener(listener: DeskChangeListener, executor: Executor) {
@@ -126,38 +118,76 @@ class DesktopRepository(
             }
     }
 
+    /** Returns true if the task has previous bounds. */
+    fun hasBoundsBeforeSnapOrMaximize(taskInfo: ActivityManager.RunningTaskInfo): Boolean =
+        taskInfo.taskId in boundsBeforeSnapOrMaximizeByTaskId
+
     /** Updates tasks changes on all the active task listeners for given display id. */
     private fun updateActiveTasksListeners(displayId: Int) {
         activeTasksListeners.onEach { it.onActiveTasksChanged(displayId) }
     }
 
+    private fun updateTaskAppearedInDeskListeners(taskId: Int, displayId: Int, deskId: Int) {
+        deskChangeListeners.forEach { (listener, executor) ->
+            executor.execute {
+                listener.onTaskAppearingInDesk(
+                    taskId = taskId,
+                    displayId = displayId,
+                    deskId = deskId,
+                )
+            }
+        }
+    }
+
     /** Stores the last state of the given display, along with the bounds of the tasks on it. */
-    fun preserveDisplay(displayId: Int, uniqueId: String) {
-        logD("preserveDisplay for displayId=%d, uniqueId=%s", displayId, uniqueId)
+    fun preserveDisplay(displayId: Int, uniqueDisplayId: String) {
+        logD("preserveDisplay for displayId=%d, uniqueId=%s", displayId, uniqueDisplayId)
+        if (preservedDisplaysByUniqueId.containsKey(uniqueDisplayId)) {
+            // Prevents multiple preserve requests from overwriting the previously
+            // preserved display. Occurs during boot where we see display disabled
+            // + display becoming desktop ineligible both requesting preserve.
+            logD("Display already preserved; aborting.")
+            return
+        }
         val orderedDesks = desktopData.getOrderedDesks(displayId)
         // Do not preserve the display if there are no active tasks on it.
-        if (!orderedDesks.any { it.activeTasks.isNotEmpty() }) return
-        val preservedDisplay = DesktopDisplay(displayId)
+        if (!orderedDesks.any { it.activeTasks.isNotEmpty() }) {
+            logD("No active tasks on display; aborting.")
+            return
+        }
+        val preservedDisplay = DesktopDisplay(INVALID_DISPLAY)
         orderedDesks.mapTo(preservedDisplay.orderedDesks) { it.deepCopy() }
         preservedDisplay.activeDeskId = desktopData.getActiveDesk(displayId)?.deskId
-        preservedDisplaysByUniqueId[uniqueId] = preservedDisplay
+        preservedDisplaysByUniqueId[uniqueDisplayId] = preservedDisplay
+    }
+
+    /** Stores the last state of a single desk, creating a new PreservedDisplay if needed. */
+    fun preserveDesk(deskId: Int, uniqueDisplayId: String, preserveAsActive: Boolean) {
+        logD(
+            "preserveDesk for deskId=%d, uniqueDisplayId=%s, preserveAsActive=%b",
+            deskId,
+            uniqueDisplayId,
+            preserveAsActive,
+        )
+        val desk = desktopData.getDesk(deskId) ?: return
+        if (desk.activeTasks.isEmpty()) return
+        val preservedDisplay =
+            preservedDisplaysByUniqueId[uniqueDisplayId]
+                ?: DesktopDisplay(INVALID_DISPLAY).also {
+                    preservedDisplaysByUniqueId[uniqueDisplayId] = it
+                }
+        preservedDisplay.orderedDesks.add(desk)
+        if (preserveAsActive) preservedDisplay.activeDeskId = deskId
     }
 
     /** Removes the specified preserved display. */
-    fun removePreservedDisplay(uniqueDisplayId: String) {
+    fun removePreservedDisplay(uniqueDisplayId: String) =
         preservedDisplaysByUniqueId.remove(uniqueDisplayId)
-    }
-
-    /** Whether or not the given uniqueDisplayId matches a display that is being preserved. */
-    fun hasPreservedDisplayForUniqueDisplayId(uniqueDisplayId: String): Boolean =
-        preservedDisplaysByUniqueId.containsKey(uniqueDisplayId)
 
     /** Returns all active tasks on the preserved display separated by desk. */
-    fun getPreservedTasksByDeskIdInZOrder(uniqueDisplayId: String): Map<Int, List<Int>> {
-        val preservedDesks =
-            preservedDisplaysByUniqueId[uniqueDisplayId]?.orderedDesks ?: emptySet()
+    fun getPreservedTasksByDeskIdInZOrder(preservedDisplay: DesktopDisplay): Map<Int, List<Int>> {
         val tasksByDeskId = mutableMapOf<Int, List<Int>>()
-        for (desk in preservedDesks) {
+        for (desk in preservedDisplay.orderedDesks) {
             tasksByDeskId[desk.deskId] = desk.freeformTasksInZOrder
         }
         return tasksByDeskId
@@ -166,28 +196,21 @@ class DesktopRepository(
     /**
      * Returns all preserved tasks for the preserved display regardless of what desk they appear in.
      */
-    fun getPreservedTasks(uniqueDisplayId: String): List<Int> {
-        val preservedDesks =
-            preservedDisplaysByUniqueId[uniqueDisplayId]?.orderedDesks ?: emptySet()
+    fun getPreservedTasks(preservedDisplay: DesktopDisplay): List<Int> {
         val preservedTasks = mutableListOf<Int>()
-        for (desk in preservedDesks) {
+        for (desk in preservedDisplay.orderedDesks) {
             desk.freeformTasksInZOrder.forEach { taskId -> preservedTasks.add(taskId) }
         }
         return preservedTasks
     }
 
-    /** Returns the active desk on the preserved display for the specified unique display id. */
-    fun getPreservedActiveDesk(uniqueDisplayId: String): Int? =
-        preservedDisplaysByUniqueId[uniqueDisplayId]?.activeDeskId
-
     /** Returns a preserved desk data post a display reconnect event. */
     fun getPreservedTilingData(
-        uniqueDisplayId: String,
+        preservedDisplay: DesktopDisplay,
         preservedDeskId: Int?,
     ): PreservedTiledAppData? =
-        preservedDisplaysByUniqueId[uniqueDisplayId]
-            ?.orderedDesks
-            ?.firstOrNull { desk -> desk.deskId == preservedDeskId }
+        preservedDisplay.orderedDesks
+            .firstOrNull { desk -> desk.deskId == preservedDeskId }
             ?.let { PreservedTiledAppData(it.leftTiledTaskId, it.rightTiledTaskId) }
             ?.takeIf { it.leftTiledTask != null || it.rightTiledTask != null }
 
@@ -201,19 +224,17 @@ class DesktopRepository(
         } ?: false
 
     /** Returns the bounds of all tasks in all desks of the preserved display. */
-    fun getPreservedTaskBounds(uniqueDisplayId: String): Map<Int, Rect> {
+    fun getPreservedTaskBounds(preservedDisplay: DesktopDisplay): Map<Int, Rect> {
         val combinedBoundsMap = mutableMapOf<Int, Rect>()
-        val orderedDesks =
-            preservedDisplaysByUniqueId[uniqueDisplayId]?.orderedDesks ?: return emptyMap()
-        for (desk in orderedDesks) {
+        for (desk in preservedDisplay.orderedDesks) {
             combinedBoundsMap.putAll(desk.boundsByTaskId)
         }
         return combinedBoundsMap
     }
 
     @VisibleForTesting
-    fun getPreservedDeskIds(uniqueDisplayId: String): List<Int> =
-        preservedDisplaysByUniqueId[uniqueDisplayId]?.orderedDesks?.map { it.deskId } ?: emptyList()
+    fun getPreservedDeskIds(preservedDisplay: DesktopDisplay): List<Int> =
+        preservedDisplay.orderedDesks.map { it.deskId }
 
     /** Returns a list of all [Desk]s in the repository. */
     private fun desksSequence(): Sequence<Desk> = desktopData.desksSequence()
@@ -231,15 +252,32 @@ class DesktopRepository(
     fun setExclusionRegionListener(regionListener: Consumer<Region>, executor: Executor) {
         desktopGestureExclusionListener = regionListener
         desktopGestureExclusionExecutor = executor
-        executor.execute {
-            desktopGestureExclusionListener?.accept(calculateDesktopExclusionRegion())
+        notifyDesktopGestureExclusionListener()
+    }
+
+    /**
+     * Calculates the desktop gesture exclusion region and notifies
+     * [desktopGestureExclusionListener] if set.
+     */
+    private fun notifyDesktopGestureExclusionListener() {
+        val executor = desktopGestureExclusionExecutor
+        val listener = desktopGestureExclusionListener
+        if (executor == null || listener == null) {
+            return
         }
+
+        val desktopExclusionRegion = calculateDesktopExclusionRegion()
+        executor.execute { listener.accept(desktopExclusionRegion) }
     }
 
     /** Creates a new merged region representative of all exclusion regions in all desktop tasks. */
     private fun calculateDesktopExclusionRegion(): Region {
+        // TODO: b/457129297 - Remove log once bug is fixed
+        logD("calculateDesktopExclusionRegion: desktopExclusionRegions=%s", desktopExclusionRegions)
         val desktopExclusionRegion = Region()
-        desktopExclusionRegions.valueIterator().forEach { taskExclusionRegion ->
+        // TODO: b/466443921 - Investigate why a non-Region object is in desktopExclusionRegions
+        desktopExclusionRegions.valueIterator().asSequence().filterIsInstance<Region>().forEach {
+            taskExclusionRegion ->
             desktopExclusionRegion.op(taskExclusionRegion, Region.Op.UNION)
         }
         return desktopExclusionRegion
@@ -261,14 +299,28 @@ class DesktopRepository(
     }
 
     /** Adds the given desk under the given display. */
-    fun addDesk(displayId: Int, deskId: Int, uniqueDisplayId: String? = null) {
+    // TODO: b/441764871 - Extract transientDesk logic into desk-creating vs desk-saving functions.
+    //  To avoid ifs in order to dodge listener execution on transient desks, we should create
+    //  the desk fully before deciding to either commit it to DesktopData or preserve it.
+    fun addDesk(
+        displayId: Int,
+        deskId: Int,
+        uniqueDisplayId: String? = null,
+        transientDesk: Boolean = false,
+    ) {
         logD("addDesk for displayId=%d and deskId=%d", displayId, deskId)
         val couldCreateDesk = canCreateDesks()
-        desktopData.createDesk(displayId, deskId, uniqueDisplayId)
+        val oldDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
+        desktopData.createDesk(displayId, deskId, uniqueDisplayId, transientDesk)
+        if (transientDesk) return
         val canCreateDesk = canCreateDesks()
+        val newDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
         deskChangeListeners.forEach { (listener, executor) ->
             executor.execute {
                 listener.onDeskAdded(displayId = displayId, deskId = deskId)
+                if (oldDefaultDeskId != newDefaultDeskId) {
+                    listener.onDefaultDeskChanged(displayId, newDefaultDeskId, oldDefaultDeskId)
+                }
                 if (couldCreateDesk != canCreateDesk) {
                     listener.onCanCreateDesksChanged(canCreateDesk)
                 }
@@ -278,19 +330,34 @@ class DesktopRepository(
 
     /** Update the data to reflect a desk changing displays. */
     fun onDeskDisplayChanged(deskId: Int, newDisplayId: Int, newUniqueDisplayId: String?) {
+        logD(
+            "onDeskDisplayChanged for deskId=%d, newDisplayId=%d, and newUniqueDisplayId=%s",
+            deskId,
+            newDisplayId,
+            newUniqueDisplayId,
+        )
+        val oldDefaultDeskIdNewDisplay = getDefaultDeskId(newDisplayId) ?: INVALID_DESK_ID
         val couldCreateDesk = canCreateDesks()
         val desk =
             desktopData.getDesk(deskId)?.deepCopy()
                 ?: error("Expected to find desk with id: $deskId")
         desk.displayId = newDisplayId
         desk.uniqueDisplayId = newUniqueDisplayId
-        // TODO: b/412484513 - consider de-duping unnecessary updates to listeners, such as the one
-        //  made here by |removeDesk| that will be reverted at the end of this method.
-        removeDesk(deskId)
+        removeDesk(deskId = deskId, checkCanCreateDesksChanged = false)
         desktopData.addDesk(newDisplayId, desk)
         val canCreateDesk = canCreateDesks()
+        val newDefaultDeskIdNewDisplay = getDefaultDeskId(newDisplayId) ?: INVALID_DESK_ID
         deskChangeListeners.forEach { (listener, executor) ->
-            executor.execute { listener.onDeskAdded(displayId = newDisplayId, deskId = deskId) }
+            executor.execute {
+                listener.onDeskAdded(displayId = newDisplayId, deskId = deskId)
+                if (oldDefaultDeskIdNewDisplay != newDefaultDeskIdNewDisplay) {
+                    listener.onDefaultDeskChanged(
+                        newDisplayId,
+                        newDefaultDeskIdNewDisplay,
+                        oldDefaultDeskIdNewDisplay,
+                    )
+                }
+            }
             if (couldCreateDesk != canCreateDesk) {
                 listener.onCanCreateDesksChanged(canCreateDesk)
             }
@@ -320,6 +387,14 @@ class DesktopRepository(
 
     /** Returns the default desk in the given display. */
     private fun getDefaultDesk(displayId: Int): Desk? = desktopData.getDefaultDesk(displayId)
+
+    /** Returns the index of the given desk in the ordered list of desks. */
+    fun getDeskPosition(deskId: Int): Int? {
+        val desks = desktopData.getOrderedDesks(getDisplayForDesk(deskId))
+        val index = desks.indexOfFirst { it.deskId == deskId }
+        if (index < 0) return null
+        return index
+    }
 
     /** Returns the id of the desk ordered previous to the given one, or null if there isn't one. */
     fun getPreviousDeskId(deskId: Int): Int? {
@@ -351,7 +426,10 @@ class DesktopRepository(
         if (deskId == INVALID_DESK_ID || deskId == oldActiveDeskId) {
             return
         }
+        val oldDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
         desktopData.setActiveDesk(displayId = displayId, deskId = deskId)
+        if (desktopData.getDesk(deskId)?.transientDesk == true) return
+        val newDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
         deskChangeListeners.forEach { (listener, executor) ->
             executor.execute {
                 listener.onActiveDeskChanged(
@@ -359,6 +437,9 @@ class DesktopRepository(
                     newActiveDeskId = deskId,
                     oldActiveDeskId = oldActiveDeskId,
                 )
+                if (oldDefaultDeskId != newDefaultDeskId) {
+                    listener.onDefaultDeskChanged(displayId, newDefaultDeskId, oldDefaultDeskId)
+                }
             }
         }
     }
@@ -371,7 +452,9 @@ class DesktopRepository(
             // Desk wasn't active.
             return
         }
+        val oldDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
         desktopData.setDeskInactive(deskId)
+        val newDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
         deskChangeListeners.forEach { (listener, executor) ->
             executor.execute {
                 listener.onActiveDeskChanged(
@@ -379,6 +462,9 @@ class DesktopRepository(
                     newActiveDeskId = INVALID_DESK_ID,
                     oldActiveDeskId = deskId,
                 )
+                if (oldDefaultDeskId != newDefaultDeskId) {
+                    listener.onDefaultDeskChanged(displayId, newDefaultDeskId, oldDefaultDeskId)
+                }
             }
         }
     }
@@ -392,12 +478,8 @@ class DesktopRepository(
         )
         val desk = checkNotNull(desktopData.getDesk(deskId)) { "Did not find desk: $deskId" }
         desk.leftTiledTaskId = taskId
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            if (DesktopExperienceFlags.REPOSITORY_BASED_PERSISTENCE.isTrue) {
-                updatePersistentRepository(displayId)
-            } else {
-                updatePersistentRepositoryForDesk(deskId)
-            }
+        if (!desk.transientDesk) {
+            updatePersistentRepository(displayId)
         }
     }
 
@@ -410,12 +492,8 @@ class DesktopRepository(
         )
         val desk = checkNotNull(desktopData.getDesk(deskId)) { "Did not find desk: $deskId" }
         desk.rightTiledTaskId = taskId
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            if (DesktopExperienceFlags.REPOSITORY_BASED_PERSISTENCE.isTrue) {
-                updatePersistentRepository(displayId)
-            } else {
-                updatePersistentRepositoryForDesk(deskId)
-            }
+        if (!desk.transientDesk) {
+            updatePersistentRepository(displayId)
         }
     }
 
@@ -436,13 +514,7 @@ class DesktopRepository(
         val desk = desktopData.getDesk(deskId)
         if (desk == null) return
         desk.leftTiledTaskId = null
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            if (DesktopExperienceFlags.REPOSITORY_BASED_PERSISTENCE.isTrue) {
-                updatePersistentRepository(displayId)
-            } else {
-                updatePersistentRepositoryForDesk(deskId)
-            }
-        }
+        updatePersistentRepository(displayId)
     }
 
     fun removeRightTiledTaskFromDesk(displayId: Int, deskId: Int) {
@@ -450,13 +522,7 @@ class DesktopRepository(
         val desk = desktopData.getDesk(deskId)
         if (desk == null) return
         desk.rightTiledTaskId = null
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            if (DesktopExperienceFlags.REPOSITORY_BASED_PERSISTENCE.isTrue) {
-                updatePersistentRepository(displayId)
-            } else {
-                updatePersistentRepositoryForDesk(deskId)
-            }
-        }
+        updatePersistentRepository(displayId)
     }
 
     /** Returns the id of the active desk in the given display, if any. */
@@ -466,11 +532,18 @@ class DesktopRepository(
     fun getDeskIdForTask(taskId: Int): Int? =
         desktopData.desksSequence().find { desk -> desk.activeTasks.contains(taskId) }?.deskId
 
+    /** Returns whether the given task is currently tiled on its desk. */
+    fun isTaskTiled(taskId: Int): Boolean {
+        val deskId = getDeskIdForTask(taskId) ?: return false
+        return getLeftTiledTask(deskId) == taskId || getRightTiledTask(deskId) == taskId
+    }
+
     /**
      * Adds task with [taskId] to the list of freeform tasks on [displayId]'s active desk.
      *
      * TODO: b/389960283 - add explicit [deskId] argument.
      */
+    @Deprecated("Use addTaskToDesk() instead.", ReplaceWith("addTaskToDesk()"))
     fun addTask(displayId: Int, taskId: Int, isVisible: Boolean, taskBounds: Rect) {
         logD(
             "addTask for displayId=%d, taskId=%d, isVisible=%b," + "taskBounds=%s",
@@ -526,9 +599,14 @@ class DesktopRepository(
 
         // Removes task if it is active on another desk excluding this desk.
         removeActiveTask(taskId, excludedDeskId = deskId)
-
         if (desk.activeTasks.add(taskId)) {
+            if (desk.transientDesk) return
             updateActiveTasksListeners(displayId)
+            updateTaskAppearedInDeskListeners(
+                taskId = taskId,
+                displayId = displayId,
+                deskId = deskId,
+            )
         } else {
             logD("Active task=%d already added, displayId=%d, deskId=%d", taskId, displayId, deskId)
         }
@@ -550,7 +628,7 @@ class DesktopRepository(
                         desk.displayId,
                         desk.deskId,
                     )
-                    affectedDisplays.add(desk.displayId)
+                    if (!desk.transientDesk) affectedDisplays.add(desk.displayId)
                 }
             }
         affectedDisplays.forEach { displayId -> updateActiveTasksListeners(displayId) }
@@ -602,9 +680,20 @@ class DesktopRepository(
         }
     }
 
+    /** Removes the last known bounds per display data for the specified task */
+    fun removeKnownBounds(taskId: Int) {
+        lastKnownBoundsByTaskPerDisplay.remove(taskId)
+    }
+
+    /** Returns the last known bounds for a task on a specific display, or null if not found. */
+    fun getLastKnownBounds(taskId: Int, displayId: Int): Rect? {
+        val bounds = lastKnownBoundsByTaskPerDisplay[taskId]?.get(displayId)
+        if (bounds != null) return Rect(bounds) else return null
+    }
+
     fun isActiveTask(taskId: Int) = desksSequence().any { taskId in it.activeTasks }
 
-    @VisibleForTesting
+    /** Returns whether the given task is active in the given desk. */
     fun isActiveTaskInDesk(taskId: Int, deskId: Int): Boolean {
         val desk = desktopData.getDesk(deskId) ?: return false
         return taskId in desk.activeTasks
@@ -612,15 +701,33 @@ class DesktopRepository(
 
     fun isClosingTask(taskId: Int) = desksSequence().any { taskId in it.closingTasks }
 
+    /** Returns whether the given task is in the closing task list of the given desk. */
+    fun isClosingTaskInDesk(taskId: Int, deskId: Int): Boolean {
+        val desk = desktopData.getDesk(deskId) ?: return false
+        return taskId in desk.closingTasks
+    }
+
     fun isVisibleTask(taskId: Int) = desksSequence().any { taskId in it.visibleTasks }
 
-    @VisibleForTesting
+    /** Returns whether the given task is visible in the given desk. */
     fun isVisibleTaskInDesk(taskId: Int, deskId: Int): Boolean {
         val desk = desktopData.getDesk(deskId) ?: return false
         return taskId in desk.visibleTasks
     }
 
     fun isMinimizedTask(taskId: Int) = desksSequence().any { taskId in it.minimizedTasks }
+
+    /** Returns whether the given task is minimized in the given desk. */
+    fun isMinimizedTaskInDesk(taskId: Int, deskId: Int): Boolean {
+        val desk = desktopData.getDesk(deskId) ?: return false
+        return taskId in desk.minimizedTasks
+    }
+
+    /**
+     * Returns whether the given task is minimized as a result of a non-transition removal action.
+     */
+    fun isNonTransitionRemovalMinimizedTask(taskId: Int) =
+        desksSequence().any { taskId in it.nonTransitionRemovalMinimizedTasks }
 
     /**
      * Checks if a task is the only visible, non-closing, non-minimized task on the active desk of
@@ -664,6 +771,15 @@ class DesktopRepository(
     fun isOnlyTaskInDesk(taskId: Int, deskId: Int): Boolean {
         val desk = desktopData.getDesk(deskId) ?: return false
         return desk.activeTasks.size == 1 && desk.activeTasks.single() == taskId
+    }
+
+    /** Returns the number of tasks in each desk mapped by deskId. */
+    fun getTasksPerDesk(): MutableMap<Int, Int> {
+        val tasksPerDesk = mutableMapOf<Int, Int>()
+        desktopData.desksSequence().forEach { desk ->
+            tasksPerDesk[desk.deskId] = desk.activeTasks.size
+        }
+        return tasksPerDesk
     }
 
     /** Whether the task is the only visible desktop task in the display. */
@@ -817,7 +933,17 @@ class DesktopRepository(
         } else {
             desk.visibleTasks.remove(taskId)
         }
-        taskBounds?.let { desk.boundsByTaskId[taskId] = it }
+        taskBounds?.let {
+            desk.boundsByTaskId[taskId] = it
+            if (Flags.enableDisconnectResize()) {
+                lastKnownBoundsByTaskPerDisplay.getOrPut(taskId) { ArrayMap() }[displayId] =
+                    Rect(it)
+            }
+        }
+        boundsBeforeSnapOrMaximizeByTaskId.get(taskId)?.let {
+            desk.boundsBeforeSnapOrMaximizeByTaskId[taskId] = it
+        }
+        if (desk.transientDesk) return
         val newCount = getVisibleTaskCountInDesk(deskId)
         if (prevCount != newCount) {
             logD(
@@ -828,9 +954,7 @@ class DesktopRepository(
                 desk.visibleTasks,
             )
             notifyVisibleTaskListeners(displayId, newCount)
-            if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-                updatePersistentRepository(displayId)
-            }
+            updatePersistentRepository(displayId)
         }
     }
 
@@ -841,6 +965,7 @@ class DesktopRepository(
      *   an explicit desk id instead of using this function and defaulting to the active one.
      */
     fun setTaskInFullImmersiveState(displayId: Int, taskId: Int, immersive: Boolean) {
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) return
         val activeDesk = desktopData.getActiveDesk(displayId) ?: return
         setTaskInFullImmersiveStateInDesk(
             deskId = activeDesk.deskId,
@@ -851,6 +976,7 @@ class DesktopRepository(
 
     /** Sets whether the given task is the full-immersive task in the given desk. */
     fun setTaskInFullImmersiveStateInDesk(deskId: Int, taskId: Int, immersive: Boolean) {
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) return
         val desk = desktopData.getDesk(deskId) ?: return
         if (immersive) {
             desk.fullImmersiveTaskId = taskId
@@ -863,6 +989,7 @@ class DesktopRepository(
 
     /* Whether the task is in full-immersive state. */
     fun isTaskInFullImmersiveState(taskId: Int): Boolean {
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) return false
         return desksSequence().any { taskId == it.fullImmersiveTaskId }
     }
 
@@ -872,7 +999,8 @@ class DesktopRepository(
      * TODO: b/389960283 - add explicit [deskId] argument.
      */
     fun getTaskInFullImmersiveState(displayId: Int): Int? =
-        desktopData.getActiveDesk(displayId)?.fullImmersiveTaskId
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) null
+        else desktopData.getActiveDesk(displayId)?.fullImmersiveTaskId
 
     /** Sets the top transparent fullscreen task data for a given desk. */
     fun setTopTransparentFullscreenTaskData(deskId: Int, task: ActivityManager.RunningTaskInfo) {
@@ -908,29 +1036,6 @@ class DesktopRepository(
 
     /** Whether the display is currently showing any desk. */
     fun isAnyDeskActive(displayId: Int): Boolean {
-        if (!DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) {
-            val desk = desktopData.getDefaultDesk(displayId)
-            if (desk == null) {
-                logE("Could not find default desk for display: $displayId")
-                return false
-            }
-            val hasVisibleTasks = desk.visibleTasks.isNotEmpty()
-            val hasTopTransparentFullscreenTask =
-                getTopTransparentFullscreenTaskData(desk.deskId) != null
-            if (
-                DesktopModeFlags.INCLUDE_TOP_TRANSPARENT_FULLSCREEN_TASK_IN_DESKTOP_HEURISTIC
-                    .isTrue && DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_MODALS_POLICY.isTrue
-            ) {
-                logD(
-                    "isAnyDeskActive: hasVisibleTasks=%s hasTopTransparentFullscreenTask=%s",
-                    hasVisibleTasks,
-                    hasTopTransparentFullscreenTask,
-                )
-                return hasVisibleTasks || hasTopTransparentFullscreenTask
-            }
-            logD("isAnyDeskActive: hasVisibleTasks=%s", hasVisibleTasks)
-            return hasVisibleTasks
-        }
         return desktopData.getActiveDesk(displayId) != null
     }
 
@@ -939,7 +1044,7 @@ class DesktopRepository(
     @VisibleForTesting
     fun getVisibleTaskCount(displayId: Int): Int =
         (desktopData.getActiveDesk(displayId)?.visibleTasks?.size ?: 0).also {
-            logD("getVisibleTaskCount=$it")
+            logD("getVisibleTaskCount=%d", it)
         }
 
     /** Gets the number of visible tasks on the given desk. */
@@ -954,16 +1059,19 @@ class DesktopRepository(
     private fun addOrMoveTaskToTopOfDesk(displayId: Int, deskId: Int, taskId: Int) {
         val desk = desktopData.getDesk(deskId) ?: error("Could not find desk: $deskId")
         val bounds = Rect()
-        desktopData.forAllDesks { _, desk1 ->
-            desk1.freeformTasksInZOrder.remove(taskId)
-            desk1.boundsByTaskId[taskId]?.let { bounds.set(it) }
+        // If the desk is transient, don't remove from a nontransient desk as this
+        // functionally won't be a duplicate; the transient desk will be removed once finished.
+        if (!desk.transientDesk) {
+            desktopData.forAllDesks { _, desk1 ->
+                desk1.freeformTasksInZOrder.remove(taskId)
+                desk1.boundsByTaskId[taskId]?.let { bounds.set(it) }
+            }
         }
         desk.freeformTasksInZOrder.add(0, taskId)
         if (!bounds.isEmpty) desk.boundsByTaskId[taskId] = bounds
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            // TODO: can probably just update the desk.
-            updatePersistentRepository(displayId)
-        }
+        if (desk.transientDesk) return
+        // TODO: can probably just update the desk.
+        updatePersistentRepository(displayId)
     }
 
     /**
@@ -988,19 +1096,36 @@ class DesktopRepository(
         minimizeTaskInDesk(displayId, deskId, taskId)
     }
 
-    /** Minimizes the task in its desk. */
-    fun minimizeTaskInDesk(displayId: Int, deskId: Int, taskId: Int) {
-        logD("MinimizeTaskInDesk: displayId=%d deskId=%d, task=%d", displayId, deskId, taskId)
-        desktopData.getDesk(deskId)?.minimizedTasks?.add(taskId)
+    /**
+     * Minimizes the task in its desk.
+     *
+     * @param isTaskRemoval whether the given task is being minimized as the result of a task
+     *   removal (this prevents the task from being fully removed when we receive its
+     *   onTaskVanished() callback).
+     */
+    fun minimizeTaskInDesk(
+        displayId: Int,
+        deskId: Int,
+        taskId: Int,
+        isTaskRemoval: Boolean = false,
+    ) {
+        logD(
+            "MinimizeTaskInDesk: displayId=%d deskId=%d, task=%d, isTaskRemoval=%b",
+            displayId,
+            deskId,
+            taskId,
+            isTaskRemoval,
+        )
+        val desk = desktopData.getDesk(deskId)
+        desk?.minimizedTasks?.add(taskId)
             ?: logD("Minimize task: No active desk found for task: taskId=%d", taskId)
-        updateTaskInDesk(displayId, deskId, taskId, isVisible = false, taskBounds = null)
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            if (DesktopExperienceFlags.REPOSITORY_BASED_PERSISTENCE.isTrue) {
-                updatePersistentRepository(displayId)
-            } else {
-                updatePersistentRepositoryForDesk(deskId)
-            }
+        if (isTaskRemoval) {
+            desk?.nonTransitionRemovalMinimizedTasks?.add(taskId)
+                ?: logD("Minimize task (task-removal): No desk found for task: taskId=%d", taskId)
         }
+        updateTaskInDesk(displayId, deskId, taskId, isVisible = false, taskBounds = null)
+        if (desk?.transientDesk == true) return
+        updatePersistentRepository(displayId)
     }
 
     /**
@@ -1016,6 +1141,20 @@ class DesktopRepository(
         logD("Unminimize Task from desk: deskId=%d, taskId=%d", deskId, taskId)
         if (desktopData.getDesk(deskId)?.minimizedTasks?.remove(taskId) != true) {
             logW("Unminimize Task: deskId=%d, taskId=%d, no task data", deskId, taskId)
+        }
+        desktopData.getDesk(deskId)?.nonTransitionRemovalMinimizedTasks?.remove(taskId)
+    }
+
+    /**
+     * Mark the given task as ready for removal.
+     *
+     * This should only be used for tasks minimized as the result of a (back-navigation) task
+     * removal, see [isNonTransitionRemovalMinimizedTask].
+     */
+    fun markNonTransitionRemovalDoneForTask(taskId: Int) {
+        logD("Mark minimized task ready for removal: taskId=%d", taskId)
+        desktopData.forAllDesks { desk ->
+            desktopData.getDesk(desk.deskId)?.nonTransitionRemovalMinimizedTasks?.remove(taskId)
         }
     }
 
@@ -1058,11 +1197,12 @@ class DesktopRepository(
         // TODO: b/362720497 - consider not clearing bounds on any removal, such as when moving
         //  it between desks. It might be better to allow restoring to the previous bounds as long
         //  as they're valid (probably valid if in the same display).
-        boundsBeforeMaximizeByTaskId.remove(taskId)
+        boundsBeforeSnapOrMaximizeByTaskId.remove(taskId)
         boundsBeforeFullImmersiveByTaskId.remove(taskId)
         val desk = desktopData.getDesk(deskId) ?: return
         if (desk.freeformTasksInZOrder.remove(taskId)) {
             desk.boundsByTaskId.remove(taskId)
+            desk.boundsBeforeSnapOrMaximizeByTaskId.remove(taskId)
             logD(
                 "Remaining freeform tasks in desk: %d, tasks: %s",
                 desk.deskId,
@@ -1074,17 +1214,11 @@ class DesktopRepository(
         setTaskInFullImmersiveStateInDesk(deskId = deskId, taskId = taskId, immersive = false)
         removeActiveTaskFromDesk(deskId = deskId, taskId = taskId)
         removeVisibleTaskFromDesk(deskId = deskId, taskId = taskId)
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue) {
-            if (DesktopExperienceFlags.REPOSITORY_BASED_PERSISTENCE.isTrue) {
-                updatePersistentRepository(desk.displayId)
-            } else {
-                updatePersistentRepositoryForDesk(deskId)
-            }
-        }
+        if (!desk.transientDesk) updatePersistentRepository(desk.displayId)
     }
 
     /** Removes the given desk and returns the active tasks in that desk. */
-    fun removeDesk(deskId: Int): Set<Int> {
+    fun removeDesk(deskId: Int, checkCanCreateDesksChanged: Boolean = true): Set<Int> {
         logD("removeDesk %d", deskId)
         val couldCreateDesks = canCreateDesks()
         val desk =
@@ -1092,36 +1226,37 @@ class DesktopRepository(
                 ?: return emptySet<Int>().also {
                     logW("Could not find desk to remove: deskId=%d", deskId)
                 }
-        val wasActive = desktopData.getActiveDesk(desk.displayId)?.deskId == desk.deskId
+        val displayId = desk.displayId
+        val oldDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
+        val wasActive = desktopData.getActiveDesk(displayId)?.deskId == desk.deskId
         val activeTasks = ArraySet(desk.activeTasks)
         desktopData.remove(desk.deskId)
+        if (desk.transientDesk) {
+            // No need to inform listeners; just return active tasks.
+            return activeTasks
+        }
         val canCreateDesks = canCreateDesks()
-        notifyVisibleTaskListeners(desk.displayId, getVisibleTaskCount(displayId = desk.displayId))
+        val newDefaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
+        notifyVisibleTaskListeners(displayId, getVisibleTaskCount(displayId = displayId))
         deskChangeListeners.forEach { (listener, executor) ->
             executor.execute {
                 if (wasActive) {
                     listener.onActiveDeskChanged(
-                        displayId = desk.displayId,
+                        displayId = displayId,
                         newActiveDeskId = INVALID_DESK_ID,
                         oldActiveDeskId = desk.deskId,
                     )
                 }
-                listener.onDeskRemoved(displayId = desk.displayId, deskId = desk.deskId)
-                if (couldCreateDesks != canCreateDesks) {
+                listener.onDeskRemoved(displayId = displayId, deskId = desk.deskId)
+                if (oldDefaultDeskId != newDefaultDeskId) {
+                    listener.onDefaultDeskChanged(displayId, newDefaultDeskId, oldDefaultDeskId)
+                }
+                if (checkCanCreateDesksChanged && couldCreateDesks != canCreateDesks) {
                     listener.onCanCreateDesksChanged(canCreateDesks)
                 }
             }
         }
-        if (
-            DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_PERSISTENCE.isTrue &&
-                DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue
-        ) {
-            if (DesktopExperienceFlags.REPOSITORY_BASED_PERSISTENCE.isTrue) {
-                updatePersistentRepository(desk.displayId)
-            } else {
-                removeDeskFromPersistentRepository(desk)
-            }
-        }
+        updatePersistentRepository(displayId)
         return activeTasks
     }
 
@@ -1132,10 +1267,9 @@ class DesktopRepository(
      * appropriate classes.
      */
     fun updateTaskExclusionRegions(taskId: Int, taskExclusionRegions: Region) {
-        desktopExclusionRegions.put(taskId, taskExclusionRegions)
-        desktopGestureExclusionExecutor?.execute {
-            desktopGestureExclusionListener?.accept(calculateDesktopExclusionRegion())
-        }
+        val exclusionRegion = Region.obtain(taskExclusionRegions)
+        desktopExclusionRegions.put(taskId, exclusionRegion)
+        notifyDesktopGestureExclusionListener()
     }
 
     /**
@@ -1146,18 +1280,28 @@ class DesktopRepository(
      */
     fun removeExclusionRegion(taskId: Int) {
         desktopExclusionRegions.delete(taskId)
-        desktopGestureExclusionExecutor?.execute {
-            desktopGestureExclusionListener?.accept(calculateDesktopExclusionRegion())
-        }
+        notifyDesktopGestureExclusionListener()
     }
 
-    /** Removes and returns the bounds saved before maximizing the given task. */
-    fun removeBoundsBeforeMaximize(taskId: Int): Rect? =
-        boundsBeforeMaximizeByTaskId.removeReturnOld(taskId)
+    /** Returns the bounds saved before snapping or maximizing the given task. */
+    fun getBoundsBeforeSnapOrMaximize(taskId: Int): Rect? =
+        boundsBeforeSnapOrMaximizeByTaskId.get(taskId)
 
-    /** Saves the bounds of the given task before maximizing. */
-    fun saveBoundsBeforeMaximize(taskId: Int, bounds: Rect) =
-        boundsBeforeMaximizeByTaskId.set(taskId, Rect(bounds))
+    /** Removes and returns the bounds saved before snapping or maximizing the given task. */
+    fun removeBoundsBeforeSnapOrMaximize(taskId: Int): Rect? =
+        boundsBeforeSnapOrMaximizeByTaskId.removeReturnOld(taskId)
+
+    /**
+     * Saves the bounds of the given task before snapping or maximizing if there is no existence for
+     * the given taskId.
+     *
+     * This prevents unwanted overwrites.
+     */
+    fun saveBoundsBeforeSnapOrMaximize(taskId: Int, bounds: Rect) {
+        if (taskId !in boundsBeforeSnapOrMaximizeByTaskId) {
+            boundsBeforeSnapOrMaximizeByTaskId.set(taskId, Rect(bounds))
+        }
+    }
 
     /** Removes and returns the bounds saved before minimizing the given task. */
     fun removeBoundsBeforeMinimize(taskId: Int): Rect? =
@@ -1169,11 +1313,14 @@ class DesktopRepository(
 
     /** Removes and returns the bounds saved before entering immersive with the given task. */
     fun removeBoundsBeforeFullImmersive(taskId: Int): Rect? =
-        boundsBeforeFullImmersiveByTaskId.removeReturnOld(taskId)
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) null
+        else boundsBeforeFullImmersiveByTaskId.removeReturnOld(taskId)
 
     /** Saves the bounds of the given task before entering immersive. */
-    fun saveBoundsBeforeFullImmersive(taskId: Int, bounds: Rect) =
+    fun saveBoundsBeforeFullImmersive(taskId: Int, bounds: Rect) {
+        if (com.android.window.flags.Flags.disableDesktopWindowingFullImmersive()) return
         boundsBeforeFullImmersiveByTaskId.set(taskId, Rect(bounds))
+    }
 
     /** Returns the current state of the desktop, formatted for usage by remote clients. */
     fun getDeskDisplayStateForRemote(): Array<DisplayDeskState> =
@@ -1186,99 +1333,83 @@ class DesktopRepository(
                     this.displayId = displayId
                     this.activeDeskId = activeDeskId ?: INVALID_DESK_ID
                     this.deskIds = desks.map { it.deskId }.toIntArray()
+                    this.defaultDeskId = getDefaultDeskId(displayId) ?: INVALID_DESK_ID
                 }
             }
             .toTypedArray()
+
+    /** Returns the remembered bounds ratio for the given package. */
+    fun getRememberedBoundsRatio(packageName: String): RectF? {
+        if (!Flags.enableRememberedBounds()) {
+            return null
+        }
+        return rememberedBoundsRatioByPackageName[packageName]
+    }
+
+    /** Sets the remembered bounds ratio for the given package. */
+    fun setRememberedBoundsRatio(packageName: String, bounds: RectF) {
+        if (!Flags.enableRememberedBounds()) {
+            return
+        }
+        rememberedBoundsRatioByPackageName[packageName] = bounds
+    }
+
+    /** Clears the remembered bounds ratio for the given package. */
+    fun clearRememberedBoundsRatio(packageName: String) {
+        if (!Flags.enableRememberedBounds()) {
+            return
+        }
+        rememberedBoundsRatioByPackageName.remove(packageName)?.let {
+            // The display ID doesn't matter actually because only
+            // [rememberedBoundsRatioByPackageName] needs to be updated.
+            updatePersistentRepository(DEFAULT_DISPLAY)
+        }
+    }
+
+    /** Clears the remembered bounds ratio for all package. */
+    fun clearAllRememberedBoundsRatio() {
+        if (!Flags.enableRememberedBounds()) {
+            return
+        }
+        rememberedBoundsRatioByPackageName.clear()
+        // The display ID doesn't matter actually because only [rememberedBoundsRatioByPackageName]
+        // needs to be updated.
+        updatePersistentRepository(DEFAULT_DISPLAY)
+    }
+
+    fun restoreRememberedBoundsRatioByPackageName(source: ArrayMap<String, RectF>) {
+        if (!Flags.enableRememberedBounds()) {
+            return
+        }
+        rememberedBoundsRatioByPackageName.putAll(
+            source.filterKeys { it !in rememberedBoundsRatioByPackageName }
+        )
+    }
 
     private fun updatePersistentRepository(displayId: Int): Unit =
         traceSection("DesktopRepository#updatePersistentRepository") {
             logD("updatePersistentRepository: displayId=%d", displayId)
             if (displayId == INVALID_DISPLAY) return
 
-            val desks = desktopData.desksSequence(displayId).map { it.deepCopy() }.toList()
-            if (desks.isEmpty()) {
-                logD(
-                    "updatePersistentRepository: no desks found for displayId=%d, skipping",
-                    displayId,
-                )
-                return
-            }
-            if (DesktopExperienceFlags.REPOSITORY_BASED_PERSISTENCE.isTrue) {
-                persistentUpdateQueue.post {
-                    Trace.beginSection("DesktopRepository#UpdateRepoWork")
-                    logD("updatePersistentRepository user=%d display=%d", userId, displayId)
-                    try {
-                        persistentRepository.addOrUpdateRepository(userId, desks)
-                    } catch (exception: Exception) {
-                        logE(
-                            "An exception occurred while updating the persistent repository \n%s",
-                            exception.stackTrace,
-                        )
-                    } finally {
-                        Trace.endSection()
-                    }
-                }
-            } else {
-                mainCoroutineScope.launch {
-                    desks.forEach { desk -> updatePersistentRepositoryForDesk(desk) }
-                }
-            }
-        }
-
-    @Deprecated(
-        "Use updatePersistentRepository() instead.",
-        ReplaceWith("updatePersistentRepository()"),
-    )
-    private fun updatePersistentRepositoryForDesk(deskId: Int): Unit =
-        traceSection("DesktopRepository#updatePersistentRepositoryForDeskId") {
-            val desk = desktopData.getDesk(deskId)?.deepCopy() ?: return
-            mainCoroutineScope.launch { updatePersistentRepositoryForDesk(desk) }
-        }
-
-    @Deprecated(
-        "Use updatePersistentRepository() instead.",
-        ReplaceWith("updatePersistentRepository()"),
-    )
-    private suspend fun updatePersistentRepositoryForDesk(desk: Desk): Unit =
-        traceSection("DesktopRepository#updatePersistentRepositoryForDesk") {
-            try {
-                persistentRepository.addOrUpdateDesktop(
-                    userId = userId,
-                    desktopId = desk.deskId,
-                    uniqueDisplayId = desk.uniqueDisplayId,
-                    visibleTasks = desk.visibleTasks,
-                    minimizedTasks = desk.minimizedTasks,
-                    freeformTasksInZOrder = desk.freeformTasksInZOrder,
-                    leftTiledTask = desk.leftTiledTaskId,
-                    rightTiledTask = desk.rightTiledTaskId,
-                )
-            } catch (exception: Exception) {
-                logE(
-                    "An exception occurred while updating the persistent repository \n%s",
-                    exception.stackTrace,
-                )
-            }
-        }
-
-    @Deprecated(
-        "Use updatePersistentRepository() instead.",
-        ReplaceWith("updatePersistentRepository()"),
-    )
-    private fun removeDeskFromPersistentRepository(desk: Desk) =
-        traceSection("DesktopRepository#removeDeskFromPersistentRepository") {
-            mainCoroutineScope.launch {
-                logD(
-                    "updatePersistentRepositoryForRemovedDesk user=%d desk=%d",
-                    userId,
-                    desk.deskId,
-                )
-                Trace.beginSection("DesktopRepository#removeDeskWork")
+            val desks = desktopData.desksSequence().map { it.deepCopy() }.toList()
+            persistentUpdateQueue.post {
+                Trace.beginSection("DesktopRepository#UpdateRepoWork")
+                logD("updatePersistentRepository user=%d", userId)
                 try {
-                    persistentRepository.removeDesktop(userId = userId, desktopId = desk.deskId)
-                } catch (throwable: Throwable) {
+                    persistentRepository.addOrUpdateRepository(
+                        userId,
+                        desks,
+                        desktopData
+                            .getAllActiveDesks()
+                            .map { desk -> desk.uniqueDisplayId to desk.deskId }
+                            .toMap(),
+                        preservedDisplaysByUniqueId,
+                        rememberedBoundsRatioByPackageName,
+                    )
+                } catch (exception: Exception) {
                     logE(
                         "An exception occurred while updating the persistent repository \n%s",
-                        throwable.stackTrace,
+                        exception.stackTrace,
                     )
                 } finally {
                     Trace.endSection()
@@ -1287,7 +1418,6 @@ class DesktopRepository(
         }
 
     private fun canCreateDesks(): Boolean {
-        if (!DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) return false
         val deskLimit = desktopConfig.maxDeskLimit
         if (deskLimit == 0) return true
         return deskLimit > desktopData.getNumberOfDesks()
@@ -1300,6 +1430,12 @@ class DesktopRepository(
         dumpDesktopTaskData(pw, innerPrefix)
         pw.println("${innerPrefix}activeTasksListeners=${activeTasksListeners.size}")
         pw.println("${innerPrefix}visibleTasksListeners=${visibleTasksListeners.size}")
+        if (Flags.enableRememberedBounds()) {
+            pw.println("${innerPrefix}rememberedBoundsRatioByPackageName:")
+            rememberedBoundsRatioByPackageName.forEach { (packageName, bounds) ->
+                pw.println("$innerPrefix  $packageName -> $bounds")
+            }
+        }
     }
 
     private fun dumpDesktopTaskData(pw: PrintWriter, prefix: String) {
@@ -1326,6 +1462,8 @@ class DesktopRepository(
                     pw.println(desk.freeformTasksInZOrder.toDumpString())
                     pw.print("$desksPrefix  minimizedTasks=")
                     pw.println(desk.minimizedTasks.toDumpString())
+                    pw.print("$desksPrefix  nonTransitionMinimizedTasks=")
+                    pw.println(desk.nonTransitionRemovalMinimizedTasks.toDumpString())
                     pw.print("$desksPrefix  fullImmersiveTaskId=")
                     pw.println(desk.fullImmersiveTaskId)
                     pw.print("$desksPrefix  topTransparentFullscreenTaskData=")
@@ -1345,8 +1483,14 @@ class DesktopRepository(
         /** Called when the active desk in a display has changed. */
         fun onActiveDeskChanged(displayId: Int, newActiveDeskId: Int, oldActiveDeskId: Int)
 
+        /** Called when the default desk in a display has changed. */
+        fun onDefaultDeskChanged(displayId: Int, newDefaultDeskId: Int, oldDefaultDeskId: Int) {}
+
         /** Called when the conditions that allow the creation of a new desk change. */
         fun onCanCreateDesksChanged(canCreateDesks: Boolean)
+
+        /** Called when a task is appearing in a desk. */
+        fun onTaskAppearingInDesk(taskId: Int, displayId: Int, deskId: Int)
     }
 
     /** Listens to changes for active tasks in desktop mode. */
@@ -1362,7 +1506,12 @@ class DesktopRepository(
     /** An interface for the desktop hierarchy's data managed by this repository. */
     private interface DesktopData {
         /** Creates a desk record. */
-        fun createDesk(displayId: Int, deskId: Int, uniqueDisplayId: String?)
+        fun createDesk(
+            displayId: Int,
+            deskId: Int,
+            uniqueDisplayId: String?,
+            transientDesk: Boolean,
+        )
 
         /** Adds an existing desk to a specific display */
         fun addDesk(displayId: Int, desk: Desk)
@@ -1427,105 +1576,16 @@ class DesktopRepository(
         fun removeDisplay(displayId: Int)
     }
 
-    /**
-     * A [DesktopData] implementation that only supports one desk per display.
-     *
-     * Internally, it reuses the displayId as that display's single desk's id. It also never truly
-     * "removes" a desk, it just clears its content.
-     */
-    private class SingleDesktopData : DesktopData {
-        private val deskByDisplayId =
-            object : SparseArray<Desk>() {
-                /** Gets [Desk] for existing [displayId] or creates a new one. */
-                fun getOrCreate(displayId: Int, uniqueDisplayId: String? = null): Desk =
-                    this[displayId]
-                        ?: Desk(
-                                deskId = displayId,
-                                displayId = displayId,
-                                uniqueDisplayId = uniqueDisplayId,
-                            )
-                            .also { this[displayId] = it }
-            }
-
-        override fun createDesk(displayId: Int, deskId: Int, uniqueDisplayId: String?) {
-            check(displayId == deskId) { "Display and desk ids must match" }
-            deskByDisplayId.getOrCreate(displayId, uniqueDisplayId)
-        }
-
-        override fun addDesk(displayId: Int, desk: Desk) {
-            // No-op, not supported
-        }
-
-        override fun getDesk(deskId: Int): Desk =
-            // TODO: b/362720497 - consider enforcing that the desk has been created before trying
-            //  to use it. As of now, there are cases where a task may be created faster than a
-            //  desk is, so just create it here if needed. See b/391984373.
-            deskByDisplayId.getOrCreate(deskId)
-
-        override fun getActiveDesk(displayId: Int): Desk {
-            // TODO: 389787966 - consider migrating to an "active" state instead of checking the
-            //   number of visible active tasks, PIP in desktop, and empty desktop logic. In
-            //   practice, existing single-desktop devices are ok with this function returning the
-            //   only desktop, even if it's not active.
-            return deskByDisplayId.getOrCreate(displayId)
-        }
-
-        override fun setActiveDesk(displayId: Int, deskId: Int) {
-            // No-op, in single-desk setups, which desktop is "active" is determined by the
-            // existence of visible desktop windows, among other factors.
-        }
-
-        override fun setDeskInactive(deskId: Int) {
-            // No-op, in single-desk setups, which desktop is "active" is determined by the
-            // existence of visible desktop windows, among other factors.
-        }
-
-        override fun getDefaultDesk(displayId: Int): Desk = getDesk(deskId = displayId)
-
-        override fun getAllActiveDesks(): Set<Desk> =
-            deskByDisplayId.valueIterator().asSequence().toSet()
-
-        override fun getNumberOfDesks(displayId: Int): Int = 1
-
-        override fun getNumberOfDesks(): Int = 1
-
-        override fun getOrderedDesks(displayId: Int): List<Desk> =
-            listOf(getDesk(deskId = displayId))
-
-        override fun forAllDesks(consumer: (Desk) -> Unit) {
-            deskByDisplayId.forEach { _, desk -> consumer(desk) }
-        }
-
-        override fun forAllDesks(consumer: (Int, Desk) -> Unit) {
-            deskByDisplayId.forEach { displayId, desk -> consumer(displayId, desk) }
-        }
-
-        override fun forAllDesks(displayId: Int, consumer: (Desk) -> Unit) {
-            consumer(getDesk(deskId = displayId))
-        }
-
-        override fun desksSequence(): Sequence<Desk> = deskByDisplayId.valueIterator().asSequence()
-
-        override fun desksSequence(displayId: Int): Sequence<Desk> =
-            deskByDisplayId[displayId]?.let { sequenceOf(it) } ?: emptySequence()
-
-        override fun remove(deskId: Int) {
-            setDeskInactive(deskId)
-            deskByDisplayId[deskId]?.clear()
-        }
-
-        override fun getDisplayForDesk(deskId: Int): Int = deskId
-
-        override fun removeDisplay(displayId: Int) {
-            deskByDisplayId.remove(displayId)
-        }
-    }
-
     /** A [DesktopData] implementation that supports multiple desks. */
     private class MultiDesktopData : DesktopData {
         private val desktopDisplays = SparseArray<DesktopDisplay>()
 
-        override fun createDesk(displayId: Int, deskId: Int, uniqueDisplayId: String?) {
+        override fun createDesk(
+            displayId: Int,
+            deskId: Int,
+            uniqueDisplayId: String?,
+            transientDesk: Boolean,
+        ) {
             val display =
                 desktopDisplays[displayId]
                     ?: DesktopDisplay(displayId).also { desktopDisplays[displayId] = it }
@@ -1533,7 +1593,12 @@ class DesktopRepository(
                 "Attempting to create desk#$deskId that already exists in display#$displayId"
             }
             display.orderedDesks.add(
-                Desk(deskId = deskId, displayId = displayId, uniqueDisplayId = uniqueDisplayId)
+                Desk(
+                    deskId = deskId,
+                    displayId = displayId,
+                    uniqueDisplayId = uniqueDisplayId,
+                    transientDesk = transientDesk,
+                )
             )
         }
 
@@ -1651,16 +1716,25 @@ class DesktopRepository(
         }
     }
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logD(msg: String, vararg arguments: Any?) {
-        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
+        // protolog:skip-transform
+        ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s(%d): $msg", TAG, userId, *arguments)
     }
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logW(msg: String, vararg arguments: Any?) {
-        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
+        // protolog:skip-transform
+        ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s(%d): $msg", TAG, userId, *arguments)
     }
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logE(msg: String, vararg arguments: Any?) {
-        ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
+        // protolog:skip-transform
+        ProtoLog.e(WM_SHELL_DESKTOP_MODE, "%s(%d): $msg", TAG, userId, *arguments)
     }
 
     companion object {

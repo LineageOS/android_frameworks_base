@@ -17,16 +17,12 @@
 package com.android.systemui.statusbar.notification.row;
 
 import com.android.systemui.dagger.SysUISingleton;
-import com.android.systemui.statusbar.notification.row.icon.AppIconProviderModule;
-import com.android.systemui.statusbar.notification.row.icon.NotificationIconStyleProviderModule;
 
 import dagger.Binds;
 import dagger.Module;
 
-/**
- * Dagger Module containing notification row and view inflation implementations.
- */
-@Module(includes = {AppIconProviderModule.class, NotificationIconStyleProviderModule.class})
+/** Dagger Module containing notification row and view inflation implementations. */
+@Module
 public abstract class NotificationRowModule {
 
     /**
@@ -42,22 +38,20 @@ public abstract class NotificationRowModule {
      */
     @Binds
     @SysUISingleton
-    public abstract NotifRemoteViewCache provideNotifRemoteViewCache(
-            NotifRemoteViewCacheImpl cacheImpl);
+    public abstract NotifRemoteViewCache provideNotifRemoteViewCache(NotifRemoteViewCacheImpl impl);
 
     /**
-     * Provides notification remote view factory container
+     * Provides notification remote view factory container instance.
      */
     @Binds
     @SysUISingleton
     public abstract NotifRemoteViewsFactoryContainer provideNotifRemoteViewsFactoryContainer(
-            NotifRemoteViewsFactoryContainerImpl containerImpl);
+            NotifRemoteViewsFactoryContainerImpl impl);
 
     /**
-     * Provides heads up style manager
+     * Provides heads up style manager instance.
      */
     @Binds
     @SysUISingleton
-    public abstract HeadsUpStyleProvider provideHeadsUpStyleManager(
-            HeadsUpStyleProviderImpl headsUpStyleManagerImpl);
+    public abstract HeadsUpStyleProvider provideHeadsUpStyleManager(HeadsUpStyleProviderImpl impl);
 }

@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -40,8 +41,6 @@ import java.util.Objects;
  * </ul>
  *
  * @see android.telephony.Annotation.CallState which contains generic call states.
- *
- * @hide
  */
 @SystemApi
 public final class PreciseCallState implements Parcelable {
@@ -86,8 +85,6 @@ public final class PreciseCallState implements Parcelable {
      * @param backgroundCall background call state
      * @param disconnectCause disconnect cause
      * @param preciseDisconnectCause precise disconnect cause
-     *
-     * @hide
      */
     @SystemApi
     public PreciseCallState(@PreciseCallStates int ringingCall,
@@ -104,17 +101,15 @@ public final class PreciseCallState implements Parcelable {
 
     /**
      * Empty Constructor
-     *
-     * @hide
      */
+    @Hide
     public PreciseCallState() {
     }
 
     /**
      * Construct a PreciseCallState object from the given parcel.
-     *
-     * @hide
      */
+    @Hide
     private PreciseCallState(Parcel in) {
         mRingingCallState = in.readInt();
         mForegroundCallState = in.readInt();
@@ -188,9 +183,8 @@ public final class PreciseCallState implements Parcelable {
      *
      * TODO: remove disconnect cause from preciseCallState as there is no link between random
      * connection disconnect cause with foreground, background or ringing call.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getDisconnectCause() {
         return mDisconnectCause;
@@ -232,9 +226,8 @@ public final class PreciseCallState implements Parcelable {
      *
      * TODO: remove precise disconnect cause from preciseCallState as there is no link between
      * random connection disconnect cause with foreground, background or ringing call.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getPreciseDisconnectCause() {
         return mPreciseDisconnectCause;

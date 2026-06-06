@@ -140,9 +140,9 @@ static jlong Font_Builder_clone(JNIEnv* env, jobject clazz, jlong fontPtr, jlong
     sk_sp<SkTypeface> newTypeface = minikinSkia->GetSkTypeface()->makeClone(args);
 
     std::shared_ptr<minikin::MinikinFont> newMinikinFont = std::make_shared<MinikinFontSkia>(
-            std::move(newTypeface), minikinSkia->GetSourceId(), minikinSkia->GetFontData(),
-            minikinSkia->GetFontSize(), minikinSkia->getFilePath(), minikinSkia->GetFontIndex(),
-            minikin::VariationSettings(builder->axes, false));
+            minikinSkia->GetSourceId(), minikinSkia->getFilePath(), ttcIndex,
+            minikin::VariationSettings(builder->axes, false), std::move(newTypeface),
+            minikinSkia->RefSkData());
     std::shared_ptr<minikin::Font> newFont = minikin::Font::Builder(newMinikinFont)
               .setWeight(weight)
               .setSlant(static_cast<minikin::FontStyle::Slant>(italic))
@@ -168,7 +168,7 @@ static jfloat Font_getGlyphBounds(JNIEnv* env, jobject, jlong fontHandle, jint g
     uint16_t glyph16 = glyphId;
     SkRect skBounds;
     SkScalar skWidth;
-    skFont->getWidthsBounds(&glyph16, 1, &skWidth, &skBounds, nullptr);
+    skFont->getWidthsBounds({&glyph16, 1}, {&skWidth, 1}, {&skBounds, 1}, nullptr);
     GraphicsJNI::rect_to_jrectf(skBounds, env, rect);
     return SkScalarToFloat(skWidth);
 }

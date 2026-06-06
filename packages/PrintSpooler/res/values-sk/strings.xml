@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"Obslužný nástroj na rozbalenie"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Obslužný nástroj na zbalenie"</string>
     <string name="print_button" msgid="645164566271246268">"Tlačiť"</string>
+    <string name="setup_button" msgid="323390526074568450">"Nastaviť"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"Uložiť do súboru PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Možnosti tlače sú rozbalené"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Možnosti tlače sú zbalené"</string>
@@ -110,6 +111,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"Ľutujeme, nepodarilo sa. Skúste to znova."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Opakovať"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Táto tlačiareň nie je momentálne k dispozícii."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Túto tlačiareň budete môcť používať, až keď dokončíte jej nastavenie."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Ukážka sa nedá zobraziť"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Pripravuje sa ukážka..."</string>
 </resources>

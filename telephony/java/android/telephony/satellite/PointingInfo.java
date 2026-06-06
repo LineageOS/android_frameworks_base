@@ -17,6 +17,7 @@
 package android.telephony.satellite;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -28,7 +29,6 @@ import java.util.Objects;
  * PointingInfo is used to store the position of satellite received from satellite modem.
  * The position of satellite is represented by azimuth and elevation angles
  * with degrees as unit of measurement. Satellite position is based on magnetic north direction.
- * @hide
  */
 @SystemApi
 public final class PointingInfo implements Parcelable {
@@ -38,9 +38,7 @@ public final class PointingInfo implements Parcelable {
     /** Satellite elevation in degrees */
     private float mSatelliteElevationDegrees;
 
-    /**
-     * @hide
-     */
+    @Hide
     public PointingInfo(float satelliteAzimuthDegrees, float satelliteElevationDegrees) {
         mSatelliteAzimuthDegrees = satelliteAzimuthDegrees;
         mSatelliteElevationDegrees = satelliteElevationDegrees;

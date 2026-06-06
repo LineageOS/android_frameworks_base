@@ -24,6 +24,7 @@ import static android.view.accessibility.AccessibilityNodeInfo.EXTRA_DATA_TEXT_C
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
 import android.accessibilityservice.AccessibilityService;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.graphics.Matrix;
 import android.graphics.Rect;
@@ -33,7 +34,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
-import android.os.Parcelable;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemClock;
@@ -75,9 +75,8 @@ import java.util.function.Predicate;
  * called from the interaction connection ViewAncestor gives the system to
  * talk to it and a corresponding *UiThread method that is executed on the
  * UI thread.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public final class AccessibilityInteractionController {
 
@@ -87,8 +86,8 @@ public final class AccessibilityInteractionController {
     private static final boolean ENFORCE_NODE_TREE_CONSISTENT = false;
 
     // Constants for readability
-    private static final boolean IGNORE_REQUEST_PREPARERS = true;
-    private static final boolean CONSIDER_REQUEST_PREPARERS = false;
+    private static final boolean IGNORE_REQUEST_PREPARERS = false;
+    private static final boolean CONSIDER_REQUEST_PREPARERS = true;
 
     // If an app holds off accessibility for longer than this, the hold-off is canceled to prevent
     // accessibility from hanging
@@ -144,26 +143,30 @@ public final class AccessibilityInteractionController {
     }
 
     private void scheduleMessage(Message message, int interrogatingPid, long interrogatingTid,
-            boolean ignoreRequestPreparers) {
-        if (ignoreRequestPreparers
-                || !holdOffMessageIfNeeded(message, interrogatingPid, interrogatingTid)) {
-            // If the interrogation is performed by the same thread as the main UI
-            // thread in this process, set the message as a static reference so
-            // after this call completes the same thread but in the interrogating
-            // client can handle the message to generate the result.
-            if (interrogatingPid == mMyProcessId && interrogatingTid == mMyLooperThreadId
-                    && mHandler.hasAccessibilityCallback(message)) {
-                AccessibilityInteractionClient.getInstanceForThread(
-                        interrogatingTid).setSameThreadMessage(message);
+            boolean considerRequestPreparers) {
+        // If more time is needed to handle a prior request or prepare for this one,
+        // don't schedule the message.
+        if (considerRequestPreparers
+                && holdOffMessageIfNeeded(message, interrogatingPid, interrogatingTid)) {
+            return;
+        }
+
+        // If the interrogation is performed by the same thread as the main UI
+        // thread in this process, set the message as a static reference so
+        // after this call completes the same thread but in the interrogating
+        // client can handle the message to generate the result.
+        if (interrogatingPid == mMyProcessId && interrogatingTid == mMyLooperThreadId
+                && mHandler.hasAccessibilityCallback(message)) {
+            AccessibilityInteractionClient.getInstanceForThread(
+                    interrogatingTid).setSameThreadMessage(message);
+        } else {
+            // For messages without callback of interrogating client, just handle the
+            // message immediately if this is UI thread.
+            if (!mHandler.hasAccessibilityCallback(message)
+                    && Thread.currentThread().getId() == mMyLooperThreadId) {
+                mHandler.handleMessage(message);
             } else {
-                // For messages without callback of interrogating client, just handle the
-                // message immediately if this is UI thread.
-                if (!mHandler.hasAccessibilityCallback(message)
-                        && Thread.currentThread().getId() == mMyLooperThreadId) {
-                    mHandler.handleMessage(message);
-                } else {
-                    mHandler.sendMessage(message);
-                }
+                mHandler.sendMessage(message);
             }
         }
     }
@@ -331,7 +334,7 @@ public final class AccessibilityInteractionController {
             MessageHolder request = mMessagesWaitingForRequestPreparer.get(i);
             scheduleMessage(request.mMessage, request.mInterrogatingPid,
                     request.mInterrogatingTid,
-                    (i == 0) /* the app is ready for the first request */);
+                    (i != 0) /* First request can ignore preparers, as the app should be ready. */);
         }
         mMessagesWaitingForRequestPreparer.clear();
         mNumActiveRequestPreparers = 0; // Just to be safe - should be unnecessary
@@ -649,19 +652,32 @@ public final class AccessibilityInteractionController {
 
     private void getWindowSurfaceInfoUiThread(IWindowSurfaceInfoCallback callback) {
         try {
-            if (Flags.copySurfaceControlForWindowScreenshots()) {
-                SurfaceControl sc = mViewRootImpl.getSurfaceControl();
-                if (sc.isValid()) {
-                    SurfaceControl copiedSc = new SurfaceControl(sc,
-                            "AccessibilityInteractionController"
-                                    + "#getWindowSurfaceInfoUiThread");
-                    callback.provideWindowSurfaceInfo(mViewRootImpl.getWindowFlags(),
+            SurfaceControl sc = mViewRootImpl.getSurfaceControl();
+            if (sc.isValid()) {
+                SurfaceControl copiedSc = new SurfaceControl(sc,
+                        "AccessibilityInteractionController"
+                                + "#getWindowSurfaceInfoUiThread");
+
+                if (Flags.fixTakeScreenshotOfWindowBounds()) {
+                    // For floating windows, the capture bounds need to be offset by the surface
+                    // insets. For non-floating windows, the surface insets are 0, so this
+                    // behaves correctly.
+                    Rect insets = mViewRootImpl.mWindowAttributes.surfaceInsets;
+                    Rect crop = new Rect(
+                            insets.left, insets.top,
+                            insets.left + mViewRootImpl.mWidth,
+                            insets.top + mViewRootImpl.mHeight);
+                    callback.provideWindowSurfaceInfoWithBounds(
+                            mViewRootImpl.getWindowFlags(),
+                            Process.myUid(),
+                            copiedSc,
+                            crop);
+                } else {
+                    callback.provideWindowSurfaceInfo(
+                            mViewRootImpl.getWindowFlags(),
                             Process.myUid(),
                             copiedSc);
                 }
-            } else {
-                callback.provideWindowSurfaceInfo(mViewRootImpl.getWindowFlags(), Process.myUid(),
-                        mViewRootImpl.getSurfaceControl());
             }
         } catch (RemoteException re) {
             // ignore - the other side will time out
@@ -980,23 +996,13 @@ public final class AccessibilityInteractionController {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public View getRootView() {
         if (!isVisibleToAccessibilityService(mViewRootImpl.mView)) {
             return null;
         }
-        if (Flags.ignoreUnimportantRoot()) {
-            if (mViewRootImpl.mView == null || !mViewRootImpl.mView.includeForAccessibility()) {
-                return null;
-            } else {
-                return mViewRootImpl.mView;
-            }
-        } else {
-            return mViewRootImpl.mView;
-        }
+        return mViewRootImpl.mView;
     }
 
     private void setAccessibilityFetchFlags(int flags) {
@@ -1077,6 +1083,13 @@ public final class AccessibilityInteractionController {
                 mViewRootImpl.mAttachInfo.mLeashedParentAccessibilityViewId);
     }
 
+    private void associateEmbeddingHostWindowId(AccessibilityNodeInfo info) {
+        if (info == null) {
+            return;
+        }
+        info.setEmbeddingHostWindowId(mViewRootImpl.mAttachInfo.mEmbeddingHostWindowId);
+    }
+
     private boolean shouldBypassAssociateLeashedParent() {
         return (mViewRootImpl.mAttachInfo.mLeashedParentToken == null
                 && mViewRootImpl.mAttachInfo.mLeashedParentAccessibilityViewId == View.NO_ID);
@@ -1097,6 +1110,7 @@ public final class AccessibilityInteractionController {
     private void updateInfoForViewPort(AccessibilityNodeInfo info, MagnificationSpec spec,
             float[] matrixValues, Region interactiveRegion) {
         associateLeashedParentIfNeeded(info);
+        associateEmbeddingHostWindowId(info);
 
         applyHostWindowMatrixIfNeeded(info);
         // Transform view bounds from window coordinates to screen coordinates.
@@ -1302,11 +1316,11 @@ public final class AccessibilityInteractionController {
 
     private boolean handleClickableSpanActionUiThread(
             View view, int virtualDescendantId, Bundle arguments) {
-        Parcelable span = arguments.getParcelable(ACTION_ARGUMENT_ACCESSIBLE_CLICKABLE_SPAN);
-        if (!(span instanceof AccessibilityClickableSpan)) {
+        AccessibilityClickableSpan span = arguments.getParcelable(
+                ACTION_ARGUMENT_ACCESSIBLE_CLICKABLE_SPAN, AccessibilityClickableSpan.class);
+        if (span == null) {
             return false;
         }
-
         // Find the original ClickableSpan if it's still on the screen
         AccessibilityNodeInfo infoWithSpan = null;
         AccessibilityNodeProvider provider = view.getAccessibilityNodeProvider();
@@ -1320,7 +1334,7 @@ public final class AccessibilityInteractionController {
         }
 
         // Click on the corresponding span
-        ClickableSpan clickableSpan = ((AccessibilityClickableSpan) span).findClickableSpan(
+        ClickableSpan clickableSpan = span.findClickableSpan(
                 infoWithSpan.getOriginalText());
         if (clickableSpan != null) {
             clickableSpan.onClick(view);

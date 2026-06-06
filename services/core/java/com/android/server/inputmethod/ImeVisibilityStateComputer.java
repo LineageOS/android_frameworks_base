@@ -19,7 +19,6 @@ package com.android.server.inputmethod;
 import static android.accessibilityservice.AccessibilityService.SHOW_MODE_HIDDEN;
 import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.ACCESSIBILITY_REQUESTING_NO_SOFT_KEYBOARD;
 import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.INPUT_SHOWN;
-import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 import static android.view.MotionEvent.TOOL_TYPE_UNKNOWN;
 import static android.view.WindowManager.LayoutParams.SOFT_INPUT_IS_FORWARD_NAVIGATION;
@@ -36,7 +35,6 @@ import android.annotation.AnyThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
-import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.os.Binder;
 import android.os.IBinder;
@@ -55,7 +53,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.inputmethod.SoftInputShowHideReason;
 import com.android.internal.protolog.ProtoLog;
 import com.android.server.LocalServices;
-import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import java.io.PrintWriter;
@@ -74,7 +71,6 @@ public final class ImeVisibilityStateComputer {
     private final int mUserId;
 
     private final InputMethodManagerService mService;
-    private final UserManagerInternal mUserManagerInternal;
     private final WindowManagerInternal mWindowManagerInternal;
 
     final InputMethodManagerService.ImeDisplayValidator mImeDisplayValidator;
@@ -123,24 +119,33 @@ public final class ImeVisibilityStateComputer {
 
     public ImeVisibilityStateComputer(@NonNull InputMethodManagerService service,
             @UserIdInt int userId) {
-        this(service,
-                LocalServices.getService(UserManagerInternal.class),
-                LocalServices.getService(WindowManagerInternal.class),
-                LocalServices.getService(WindowManagerInternal.class)::getDisplayImePolicy,
-                new ImeVisibilityPolicy(), userId);
+        this(service, LocalServices.getService(WindowManagerInternal.class), userId);
+    }
+
+    private ImeVisibilityStateComputer(@NonNull InputMethodManagerService service,
+            WindowManagerInternal wmInternal, @UserIdInt int userId) {
+        this(service, wmInternal,
+                new InputMethodManagerService.ImeDisplayValidator() {
+                    @Override
+                    public int getDisplayImePolicy(int displayId) {
+                        return wmInternal.getDisplayImePolicy(displayId);
+                    }
+
+                    @Override
+                    public int getFallbackDisplayId(int displayId) {
+                        return wmInternal.getImeFallbackDisplayId(displayId);
+                    }
+                }, new ImeVisibilityPolicy(), userId);
     }
 
     @VisibleForTesting
     public ImeVisibilityStateComputer(@NonNull InputMethodManagerService service,
             @NonNull Injector injector) {
-        this(service, injector.getUserManagerService(), injector.getWmService(),
+        this(service, injector.getWmService(),
                 injector.getImeValidator(), new ImeVisibilityPolicy(), injector.getUserId());
     }
 
     interface Injector {
-        @NonNull
-        UserManagerInternal getUserManagerService();
-
         @NonNull
         WindowManagerInternal getWmService();
 
@@ -152,13 +157,11 @@ public final class ImeVisibilityStateComputer {
     }
 
     private ImeVisibilityStateComputer(InputMethodManagerService service,
-            UserManagerInternal userManagerInternal,
             WindowManagerInternal wmService,
             InputMethodManagerService.ImeDisplayValidator imeDisplayValidator,
             ImeVisibilityPolicy imePolicy, @UserIdInt int userId) {
         mUserId = userId;
         mService = service;
-        mUserManagerInternal = userManagerInternal;
         mWindowManagerInternal = wmService;
         mImeDisplayValidator = imeDisplayValidator;
         mPolicy = imePolicy;
@@ -179,9 +182,11 @@ public final class ImeVisibilityStateComputer {
         if (mHasVisibleImeLayeringOverlay
                 && mCurVisibleImeInputTarget == imeInputTarget) {
             final int reason = SoftInputShowHideReason.HIDE_WHEN_INPUT_TARGET_INVISIBLE;
-            final var statsToken = ImeTracker.forLogging().onStart(ImeTracker.TYPE_HIDE,
-                    ImeTracker.ORIGIN_SERVER, reason, false /* fromUser */);
             final var userData = mService.getUserData(mUserId);
+            final var client = userData.mImeBindingState.mFocusedWindowClient;
+            final var statsToken = ImeTracker.forLogging().onStart(ImeTracker.TYPE_HIDE,
+                    ImeTracker.ORIGIN_SERVER, reason, false /* fromUser */, mUserId,
+                    client != null ? client.mSelfReportedDisplayId : INVALID_DISPLAY);
             mService.setImeVisibilityOnFocusedWindowClient(false /* visible */, userData,
                     statsToken);
         }
@@ -199,18 +204,8 @@ public final class ImeVisibilityStateComputer {
     }
 
     @GuardedBy("ImfLock.class")
-    int computeImeDisplayId(@NonNull ImeTargetWindowState state, int displayId) {
-        final int displayToShowIme;
-        final PackageManager pm = mService.mContext.getPackageManager();
-        if (pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
-                && mUserManagerInternal.isVisibleBackgroundFullUser(mUserId)
-                && Flags.fallbackDisplayForSecondaryUserOnSecondaryDisplay()) {
-            displayToShowIme = mService.computeImeDisplayIdForVisibleBackgroundUserOnAutomotive(
-                    displayId, mUserId, mImeDisplayValidator);
-        } else {
-            displayToShowIme = computeImeDisplayIdForTarget(displayId, mImeDisplayValidator);
-        }
-        state.setImeDisplayId(displayToShowIme);
+    int computeImeDisplayId(int displayId) {
+        final int displayToShowIme = computeImeDisplayIdForTarget(displayId, mImeDisplayValidator);
         final boolean imeHiddenByPolicy = displayToShowIme == INVALID_DISPLAY;
         mPolicy.setImeHiddenByDisplayPolicy(imeHiddenByPolicy);
         return displayToShowIme;
@@ -273,39 +268,21 @@ public final class ImeVisibilityStateComputer {
         mRequestWindowStateMap.put(windowToken, newState);
     }
 
-    static class ImeVisibilityResult {
-        private final boolean mVisible;
-        private final @SoftInputShowHideReason int mReason;
-
-        ImeVisibilityResult(boolean visible, @SoftInputShowHideReason int reason) {
-            mVisible = visible;
-            mReason = reason;
-        }
-
-        public boolean isVisible() {
-            return mVisible;
-        }
-
-        @SoftInputShowHideReason int getReason() {
-            return mReason;
-        }
-    }
-
     /**
      * Computes the IME visibility state from the given IME target window state.
      *
-     * @param state               the state of the IME target window.
-     * @param allowVisible        whether the soft input modes
-     *                            {@link WindowManager.LayoutParams#SOFT_INPUT_STATE_VISIBLE} and
-     *                            {@link WindowManager.LayoutParams#SOFT_INPUT_STATE_ALWAYS_VISIBLE}
-     *                            are allowed.
+     * @param state the state of the IME target window.
+     * @param allowVisible whether the soft input modes {@link
+     *     WindowManager.LayoutParams#SOFT_INPUT_STATE_VISIBLE} and {@link
+     *     WindowManager.LayoutParams#SOFT_INPUT_STATE_ALWAYS_VISIBLE} are allowed.
      * @param imeRequestedVisible whether the IME target window has the IME insets type in the
-     *                            requestedVisibleTypes (see
-     *                            {@link InputMethodManager#hasViewImeRequestedVisible}).
+     *     requestedVisibleTypes (see {@link InputMethodManager#hasViewImeRequestedVisible}).
      */
     @GuardedBy("ImfLock.class")
-    @Nullable
-    ImeVisibilityResult computeState(@NonNull ImeTargetWindowState state, boolean allowVisible,
+    @SoftInputShowHideReason
+    int computeState(
+            @NonNull ImeTargetWindowState state,
+            boolean allowVisible,
             boolean imeRequestedVisible) {
         // TODO: Output the request IME visibility state according to the requested window state
         final var softInputMode = state.getSoftInputModeState();
@@ -337,8 +314,7 @@ public final class ImeVisibilityStateComputer {
             // focused with an editor.
             state.setRequestedImeVisible(true);
             setWindowStateInner(getWindowTokenFrom(state), state);
-            return new ImeVisibilityResult(true /* visible */,
-                    SoftInputShowHideReason.SHOW_RESTORE_IME_VISIBILITY);
+            return SoftInputShowHideReason.SHOW_RESTORE_IME_VISIBILITY;
         }
 
         switch (softInputVisibility) {
@@ -350,8 +326,7 @@ public final class ImeVisibilityStateComputer {
                         // soft input window if it is shown.
                         ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG,
                                 "Unspecified window will hide input");
-                        return new ImeVisibilityResult(false /* visible */,
-                                SoftInputShowHideReason.HIDE_UNSPECIFIED_WINDOW);
+                        return SoftInputShowHideReason.HIDE_UNSPECIFIED_WINDOW;
                     }
                 } else if (state.hasEditorFocused() && doAutoShow && isForwardNavigation) {
                     // There is a focus view, and we are navigating forward
@@ -362,8 +337,7 @@ public final class ImeVisibilityStateComputer {
                     // by the IME) or if running on a large screen where there
                     // is more room for the target window + IME.
                     ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG, "Unspecified window will show input");
-                    return new ImeVisibilityResult(true /* visible */,
-                            SoftInputShowHideReason.SHOW_AUTO_EDITOR_FORWARD_NAV);
+                    return SoftInputShowHideReason.SHOW_AUTO_EDITOR_FORWARD_NAV;
                 }
                 break;
             case WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED:
@@ -386,8 +360,7 @@ public final class ImeVisibilityStateComputer {
                     if (allowVisible) {
                         ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG,
                                 "Window asks to show input going forward");
-                        return new ImeVisibilityResult(true /* visible */,
-                                SoftInputShowHideReason.SHOW_STATE_VISIBLE_FORWARD_NAV);
+                        return SoftInputShowHideReason.SHOW_STATE_VISIBLE_FORWARD_NAV;
                     } else {
                         Slog.e(TAG, "SOFT_INPUT_STATE_VISIBLE is ignored because"
                                 + " there is no focused view that also returns true from"
@@ -399,8 +372,7 @@ public final class ImeVisibilityStateComputer {
                 ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG, "Window asks to always show input");
                 if (allowVisible) {
                     if (state.hasImeFocusChanged()) {
-                        return new ImeVisibilityResult(true /* visible */,
-                                SoftInputShowHideReason.SHOW_STATE_ALWAYS_VISIBLE);
+                        return SoftInputShowHideReason.SHOW_STATE_ALWAYS_VISIBLE;
                     }
                 } else {
                     Slog.e(TAG, "SOFT_INPUT_STATE_ALWAYS_VISIBLE is ignored because"
@@ -420,13 +392,19 @@ public final class ImeVisibilityStateComputer {
             if (state.isStartInputByWindowGainFocus()) {
                 ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG,
                         "Same window without editor will hide input");
-                return new ImeVisibilityResult(false /* visible */,
-                        SoftInputShowHideReason.HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR);
+                return SoftInputShowHideReason.HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR;
             }
         }
-        if (!state.hasEditorFocused() && (mInputShown || imeRequestedVisible)
+        if (!state.hasEditorFocused()
                 && state.isStartInputByWindowGainFocus()
                 && mService.mInputMethodDeviceConfigs.shouldHideImeWhenNoEditorFocus()) {
+            if (Flags.softInputStateUnchangedRequestedImeVisibilityFix()
+                    || (mInputShown || imeRequestedVisible)) {
+                ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG,
+                        "Window without editor will not request IME to be visible");
+                state.setRequestedImeVisible(false);
+            }
+
             // Hide the soft-keyboard when the system do nothing for softInputModeState
             // of the window being gained focus without an editor. This behavior benefits
             // to resolve some unexpected IME visible cases while that window with following
@@ -434,12 +412,12 @@ public final class ImeVisibilityStateComputer {
             // 1) SOFT_INPUT_STATE_UNCHANGED state without an editor
             // 2) SOFT_INPUT_STATE_VISIBLE state without an editor
             // 3) SOFT_INPUT_STATE_ALWAYS_VISIBLE state without an editor
-            ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG, "Window without editor will hide input");
-            state.setRequestedImeVisible(false);
-            return new ImeVisibilityResult(false /* visible */,
-                    SoftInputShowHideReason.HIDE_WINDOW_GAINED_FOCUS_WITHOUT_EDITOR);
+            if (mInputShown || imeRequestedVisible) {
+                ProtoLog.v(IME_VIS_STATE_COMPUTER_DEBUG, "Window without editor will hide input");
+                return SoftInputShowHideReason.HIDE_WINDOW_GAINED_FOCUS_WITHOUT_EDITOR;
+            }
         }
-        return null;
+        return SoftInputShowHideReason.NOT_SET;
     }
 
     /**
@@ -673,12 +651,6 @@ public final class ImeVisibilityStateComputer {
         @GuardedBy("ImfLock.class")
         private IBinder mRequestImeToken;
 
-        /**
-         * The IME target display id for which the latest startInput was called.
-         */
-        @GuardedBy("ImfLock.class")
-        private int mImeDisplayId = DEFAULT_DISPLAY;
-
         @AnyThread
         @SoftInputModeFlags
         int getSoftInputModeState() {
@@ -732,16 +704,6 @@ public final class ImeVisibilityStateComputer {
             return mRequestImeToken;
         }
 
-        @GuardedBy("ImfLock.class")
-        private void setImeDisplayId(int imeDisplayId) {
-            mImeDisplayId = imeDisplayId;
-        }
-
-        @GuardedBy("ImfLock.class")
-        int getImeDisplayId() {
-            return mImeDisplayId;
-        }
-
         @Override
         public String toString() {
             return "ImeTargetWindowState{"
@@ -753,7 +715,6 @@ public final class ImeVisibilityStateComputer {
                     + " toolType: " + mToolType
                     + " requestedImeVisible " + mRequestedImeVisible
                     + " requestImeToken " + mRequestImeToken
-                    + " imeDisplayId " + mImeDisplayId
                     + "}";
         }
     }

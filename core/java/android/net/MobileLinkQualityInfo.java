@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -23,8 +24,8 @@ import android.os.Parcel;
 /**
  *  Class that represents useful attributes of mobile network links
  *  such as the upload/download throughput or error rate etc.
- *  @hide
  */
+@Hide
 public class MobileLinkQualityInfo extends LinkQualityInfo {
     // Represents TelephonyManager.NetworkType
     private int mMobileNetworkType = UNKNOWN_INT;
@@ -47,8 +48,8 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
 
     /**
      * Implement the Parcelable interface.
-     * @hide
      */
+    @Hide
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         super.writeToParcel(dest, flags, OBJECT_TYPE_MOBILE_LINK_QUALITY_INFO);
@@ -69,9 +70,8 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
     }
 
     /* Un-parceling helper */
-    /**
-     * @hide
-     */
+
+    @Hide
     public static MobileLinkQualityInfo createFromParcelBody(Parcel in) {
 
         MobileLinkQualityInfo li = new MobileLinkQualityInfo();
@@ -104,9 +104,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mMobileNetworkType;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setMobileNetworkType(int mobileNetworkType) {
         mMobileNetworkType = mobileNetworkType;
@@ -120,9 +118,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mRssi;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setRssi(int Rssi) {
         mRssi = Rssi;
@@ -136,9 +132,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mGsmErrorRate;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setGsmErrorRate(int gsmErrorRate) {
         mGsmErrorRate = gsmErrorRate;
@@ -152,9 +146,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mCdmaDbm;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setCdmaDbm(int cdmaDbm) {
         mCdmaDbm = cdmaDbm;
@@ -168,9 +160,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mCdmaEcio;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setCdmaEcio(int cdmaEcio) {
         mCdmaEcio = cdmaEcio;
@@ -184,9 +174,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mEvdoDbm;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setEvdoDbm(int evdoDbm) {
         mEvdoDbm = evdoDbm;
@@ -200,9 +188,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mEvdoEcio;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setEvdoEcio(int evdoEcio) {
         mEvdoEcio = evdoEcio;
@@ -216,9 +202,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mEvdoSnr;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setEvdoSnr(int evdoSnr) {
         mEvdoSnr = evdoSnr;
@@ -232,9 +216,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mLteSignalStrength;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setLteSignalStrength(int lteSignalStrength) {
         mLteSignalStrength = lteSignalStrength;
@@ -248,9 +230,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mLteRsrp;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setLteRsrp(int lteRsrp) {
         mLteRsrp = lteRsrp;
@@ -264,9 +244,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mLteRsrq;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setLteRsrq(int lteRsrq) {
         mLteRsrq = lteRsrq;
@@ -280,9 +258,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mLteRssnr;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setLteRssnr(int lteRssnr) {
         mLteRssnr = lteRssnr;
@@ -296,9 +272,7 @@ public class MobileLinkQualityInfo extends LinkQualityInfo {
         return mLteCqi;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setLteCqi(int lteCqi) {
         mLteCqi = lteCqi;

@@ -16,6 +16,7 @@
 
 package android.text.style;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
@@ -67,7 +68,7 @@ public class URLSpan extends ClickableSpan implements ParcelableSpan {
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getSpanTypeIdInternal() {
         return TextUtils.URL_SPAN;
@@ -83,7 +84,7 @@ public class URLSpan extends ClickableSpan implements ParcelableSpan {
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcelInternal(@NonNull Parcel dest, int flags) {
         dest.writeString(mURL);

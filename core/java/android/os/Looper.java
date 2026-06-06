@@ -16,14 +16,29 @@
 
 package android.os;
 
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMessageQueue.MESSAGE_CODE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMessageQueue.MESSAGE_DELAY_MS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMessageQueue.RECEIVING_THREAD_NAME;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidMessageQueue.SENDING_THREAD_NAME;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.MESSAGE_QUEUE;
+
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.compat.CompatChanges;
+import android.compat.annotation.ChangeId;
+import android.compat.annotation.EnabledSince;
+import android.compat.annotation.Overridable;
 import android.compat.annotation.UnsupportedAppUsage;
+import android.ravenwood.annotation.RavenwoodRedirect;
+import android.ravenwood.annotation.RavenwoodRedirectionClass;
 import android.util.Log;
 import android.util.Printer;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
 
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 import java.util.Objects;
 
 /**
@@ -57,7 +72,7 @@ import java.util.Objects;
   *  }</pre>
   */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
-@android.ravenwood.annotation.RavenwoodRedirectionClass("Looper_ravenwood")
+@RavenwoodRedirectionClass("Looper_ravenwood")
 public final class Looper {
     /*
      * API Implementation Note:
@@ -110,6 +125,19 @@ public final class Looper {
      */
     private boolean mSlowDeliveryDetected;
 
+    /**
+     * Whether Looper clears Thread.interrupted() between tasks.
+     *
+     * When enabled, tasks don't propagate and pollute each other's interrupted state.
+     * When disabled, the backwards-compatible behavior is kept,
+     * preserving the legacy behavior and any associated app bugs.
+     */
+    @Hide
+    @ChangeId
+    @EnabledSince(targetSdkVersion = android.os.Build.VERSION_CODES.CINNAMON_BUN)
+    @Overridable // Can be overridden on user builds
+    public static final long LOOPER_CLEARS_THREAD_INTERRUPTED = 458413887L;
+
     /** Initialize the current thread as a looper.
       * This gives you a chance to create handlers that then reference
       * this looper, before actually starting the loop. Be sure to call
@@ -157,9 +185,8 @@ public final class Looper {
     /**
      * Force the application's main looper to the given value.  The main looper is typically
      * configured automatically by the OS, so this capability is only intended to enable testing.
-     *
-     * @hide
      */
+    @Hide
     public static void setMainLooperForTest(@NonNull Looper looper) {
         synchronized (Looper.class) {
             sMainLooper = Objects.requireNonNull(looper);
@@ -169,9 +196,8 @@ public final class Looper {
     /**
      * Clear the application's main looper to be undefined.  The main looper is typically
      * configured automatically by the OS, so this capability is only intended to enable testing.
-     *
-     * @hide
      */
+    @Hide
     public static void clearMainLooperForTest() {
         synchronized (Looper.class) {
             sMainLooper = null;
@@ -180,11 +206,17 @@ public final class Looper {
 
     /**
      * Set the transaction observer for all Loopers in this process.
-     *
-     * @hide
      */
+    @Hide
     public static void setObserver(@Nullable Observer observer) {
         sObserver = observer;
+    }
+
+    // On Ravenwood, compat-IDs may not be initialized when it's called,
+    // so we have a separate check in Looper_ravenwood.
+    @RavenwoodRedirect(bug = 470164731)
+    private static boolean isLooperClearsThreadInterruptedEnabled() {
+        return CompatChanges.isChangeEnabled(LOOPER_CLEARS_THREAD_INTERRUPTED);
     }
 
     /**
@@ -200,27 +232,20 @@ public final class Looper {
             return false;
         }
 
-        if (PerfettoTrace.isMQCategoryEnabled()) {
-            if (PerfettoTrace.IS_USE_SDK_TRACING_API_V3) {
-                com.android.internal.dev.perfetto.sdk.PerfettoTrace.begin(
-                                PerfettoTrace.MQ_CATEGORY_V3, "message_queue_receive")
-                        .beginProto()
-                        .beginNested(2004 /* message_queue */)
-                        .addField(1 /* sending_thread_name */, msg.sendingThreadName)
-                        .endNested()
-                        .endProto()
-                        .setTerminatingFlow(msg.eventId)
-                        .emit();
-            } else {
-                PerfettoTrace.begin(PerfettoTrace.MQ_CATEGORY, "message_queue_receive")
-                        .beginProto()
-                        .beginNested(2004 /* message_queue */)
-                        .addField(1 /* sending_thread_name */, msg.sendingThreadName)
-                        .endNested()
-                        .endProto()
-                        .setTerminatingFlow(msg.eventId)
-                        .emit();
-            }
+        if (android.os.Flags.perfettoSdkTracingV3() && PerfettoCategories.MQ_CATEGORY.isEnabled()) {
+            final long messageDelayMs = Math.max(0L, msg.when - SystemClock.uptimeMillis());
+            com.android.internal.dev.perfetto.sdk.PerfettoTrace
+                    .begin(PerfettoCategories.MQ_CATEGORY, "message_queue_receive")
+                    .beginProto()
+                    .beginNested(MESSAGE_QUEUE)
+                    .addField(SENDING_THREAD_NAME, msg.sendingThreadName)
+                    .addField(RECEIVING_THREAD_NAME, Thread.currentThread().getName())
+                    .addField(MESSAGE_CODE, msg.what)
+                    .addField(MESSAGE_DELAY_MS, messageDelayMs)
+                    .endNested()
+                    .endProto()
+                    .setTerminatingFlow(msg.eventId)
+                    .emit();
         }
 
         // This must be in a local variabe, in case a UI event sets the logger
@@ -259,8 +284,18 @@ public final class Looper {
             token = observer.messageDispatchStarting();
         }
         long origWorkSource = ThreadLocalWorkSource.setUid(msg.workSourceUid);
+
+        final LooperDoctor doctor = Flags.messageQueueMonitoringEnabled() ? me.mLooperDoctor : null;
+        if (doctor != null) {
+            doctor.startMessageTimer(me.mAlarm);
+        }
         try {
-            dispatchMessage(msg);
+            msg.target.dispatchMessage(msg);
+            if (isLooperClearsThreadInterruptedEnabled()) {
+                // Clear the interrupted state of the thread after dispatching the message.
+                // This ensures that a new message dispatch starts with a clean interrupted state.
+                Thread.interrupted();
+            }
             if (observer != null) {
                 observer.messageDispatched(token, msg);
             }
@@ -271,6 +306,9 @@ public final class Looper {
             }
             throw exception;
         } finally {
+            if (doctor != null) {
+                doctor.stopMessageTimer(me.mAlarm);
+            }
             ThreadLocalWorkSource.restore(origWorkSource);
             if (traceTag != 0) {
                 Trace.traceEnd(traceTag);
@@ -312,25 +350,14 @@ public final class Looper {
                     + msg.target.getClass().getName() + " "
                     + msg.callback + " what=" + msg.what);
         }
-        if (PerfettoTrace.isMQCategoryEnabled()) {
-            if (PerfettoTrace.IS_USE_SDK_TRACING_API_V3) {
-                com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(
-                                PerfettoTrace.MQ_CATEGORY_V3)
-                        .emit();
-            } else {
-                PerfettoTrace.end(PerfettoTrace.MQ_CATEGORY).emit();
-            }
+        if (android.os.Flags.perfettoSdkTracingV3() && PerfettoCategories.MQ_CATEGORY.isEnabled()) {
+            com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(PerfettoCategories.MQ_CATEGORY)
+                    .emit();
         }
 
         msg.recycleUnchecked();
 
         return true;
-    }
-
-    /** Allow ravenwood to hook any "dispatch". */
-    @android.ravenwood.annotation.RavenwoodRedirect
-    private static void dispatchMessage(Message msg) {
-        msg.target.dispatchMessage(msg);
     }
 
     /**
@@ -370,7 +397,7 @@ public final class Looper {
         }
     }
 
-    @android.ravenwood.annotation.RavenwoodReplace
+    @android.ravenwood.annotation.RavenwoodRedirect
     private static int getThresholdOverride() {
         // Allow overriding the threshold for all processes' main looper with a system prop.
         // e.g. adb shell 'setprop log.looper.any.main.slow 1 && stop && start'
@@ -393,10 +420,6 @@ public final class Looper {
                 + Process.myUid() + "."
                 + Thread.currentThread().getName()
                 + ".slow", -1);
-    }
-
-    private static int getThresholdOverride$ravenwood() {
-        return -1;
     }
 
     private static int getThreadGroup() {
@@ -493,10 +516,13 @@ public final class Looper {
      * null to disable message logging.
      */
     public void setMessageLogging(@Nullable Printer printer) {
+        if (printer != null) {
+            StrictMode.noteSlowCall("setMessageLogging");
+        }
         mLogging = printer;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public void setTraceTag(long traceTag) {
         mTraceTag = traceTag;
@@ -504,8 +530,8 @@ public final class Looper {
 
     /**
      * Set a thresholds for slow dispatch/delivery log.
-     * {@hide}
      */
+    @Hide
     public void setSlowLogThresholdMs(long slowDispatchThresholdMs, long slowDeliveryThresholdMs) {
         mSlowDispatchThresholdMs = slowDispatchThresholdMs;
         mSlowDeliveryThresholdMs = slowDeliveryThresholdMs;
@@ -531,6 +557,7 @@ public final class Looper {
      * @see #quitSafely
      */
     public void quit() {
+        clearLooperDoctor();
         mQueue.quit(false);
     }
 
@@ -550,6 +577,7 @@ public final class Looper {
      * </p>
      */
     public void quitSafely() {
+        clearLooperDoctor();
         mQueue.quit(true);
     }
 
@@ -571,6 +599,46 @@ public final class Looper {
         return mQueue;
     }
 
+    private static final VarHandle sLooperDoctor;
+    private volatile LooperDoctor mLooperDoctor;
+    private LooperDoctor.LooperDoctorAlarm mAlarm;
+
+    static {
+        try {
+            MethodHandles.Lookup l = MethodHandles.lookup();
+            sLooperDoctor = l.findVarHandle(Looper.class, "mLooperDoctor", LooperDoctor.class);
+        } catch (ReflectiveOperationException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    /**
+     * Set a Looper Doctor for this Looper.
+     *
+     * This method is NOT thread-safe. It must be called ideally at most once, and never
+     * concurrently on the same looper instance.
+     */
+    @Hide
+    public void setLooperDoctor(LooperDoctor d) {
+        if (mLooperDoctor == null) {
+            mAlarm = d.notifyLooperStartedLooping(mThread);
+            mLooperDoctor = d;
+            mQueue.setLooperDoctor(d);
+        }
+    }
+
+    /**
+     * Clear the Looper Doctor for this Looper.
+     */
+    @Hide
+    public void clearLooperDoctor() {
+        LooperDoctor doctor = mLooperDoctor;
+        if (doctor != null && sLooperDoctor.compareAndSet(this, doctor, null)) {
+            doctor.notifyLooperQuit(mAlarm);
+            mQueue.setLooperDoctor(null);
+        }
+    }
+
     /**
      * Dumps the state of the looper for debugging purposes.
      *
@@ -588,14 +656,14 @@ public final class Looper {
      * @param pw A printer to receive the contents of the dump.
      * @param prefix A prefix to prepend to each line which is printed.
      * @param handler Only dump messages for this Handler.
-     * @hide
      */
+    @Hide
     public void dump(@NonNull Printer pw, @NonNull String prefix, Handler handler) {
         pw.println(prefix + toString());
         mQueue.dump(pw, prefix + "  ", handler);
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long looperToken = proto.start(fieldId);
         proto.write(LooperProto.THREAD_NAME, mThread.getName());
@@ -612,7 +680,7 @@ public final class Looper {
                 + ") {" + Integer.toHexString(System.identityHashCode(this)) + "}";
     }
 
-    /** {@hide} */
+    @Hide
     public interface Observer {
         /**
          * Called right before a message is dispatched.

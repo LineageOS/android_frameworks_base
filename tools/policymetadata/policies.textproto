@@ -1,0 +1,1019 @@
+policy_metadata {
+  identifier {
+    field_name: "APP_INSTALL"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether app installation is allowed or disallowed."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.PolicyIdentifier.AppInstallValue"
+      documentation: "Possible values {@link APP_INSTALL}\n\n@hide"
+      values {
+        field_name {
+          field_name: "APP_INSTALL_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Installing Apps is allowed."
+      }
+      values {
+        field_name {
+          field_name: "APP_INSTALL_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Installing Apps is disallowed."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_APPS_CONTROL"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_FINANCED_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  feature_flag: "android.app.admin.flags.policy_streamlining_app_install"
+}
+policy_metadata {
+  identifier {
+    field_name: "APP_UNINSTALL"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether app uninstallation is allowed or disallowed."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.PolicyIdentifier.AppUninstallValue"
+      documentation: "Possible values {@link APP_UNINSTALL}\n\n@hide"
+      values {
+        field_name {
+          field_name: "APP_UNINSTALL_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Uninstalling Apps is allowed."
+      }
+      values {
+        field_name {
+          field_name: "APP_UNINSTALL_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Uninstalling Apps is disallowed."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_APPS_CONTROL"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_FINANCED_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  feature_flag: "android.app.admin.flags.policy_streamlining_app_uninstall"
+}
+policy_metadata {
+  identifier {
+    field_name: "ASSIST_CONTENT"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether assist content is allowed or disallowed. Disallowing assist\ncontent prevents screenshots and information about an app from being sent to a privileged app\nsuch as the Assistant app.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#DISALLOW_ASSIST_CONTENT}. Using both simultaneously will cause\nundefined behavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.AssistContentValue"
+      documentation: "Possible values for {@link #ASSIST_CONTENT}.\n\n@hide"
+      values {
+        field_name {
+          field_name: "ASSIST_CONTENT_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Assist content is disallowed."
+      }
+      values {
+        field_name {
+          field_name: "ASSIST_CONTENT_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Assist content is allowed."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 1
+          most_to_least_restrictive: 2
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_ASSIST_CONTENT"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  feature_flag: "android.app.admin.flags.policy_streamlining_assist_content"
+}
+policy_metadata {
+  identifier {
+    field_name: "AUTO_TIME"
+    class_name: "DateTime"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the time is automatically obtained from the network or not."
+  type_specific_metadata {
+    enum_metadata {
+      int_def_name: "android.app.admin.policy.DateTime.AutoTimeValue"
+      documentation: "Possible values {@link AUTO_TIME}\n\n@hide"
+      values {
+        field_name {
+          field_name: "AUTO_TIME_USER_CHOICE"
+          class_name: "DateTime"
+          package_name: "android.app.admin.policy"
+        }
+        documentation: "The user can choose whether the time is automatically obtained from the network or not."
+      }
+      values {
+        field_name {
+          field_name: "AUTO_TIME_DISABLED_UNENFORCED"
+          class_name: "DateTime"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "The admin has disabled the time to be automatically obtained from the network. This is not\nenforced and the user can still enable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_DISABLED} instead."
+      }
+      values {
+        field_name {
+          field_name: "AUTO_TIME_ENABLED_UNENFORCED"
+          class_name: "DateTime"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "The admin has enabled the time to be automatically obtained from the network. This is not\nenforced and the user can still disable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_ENABLED} instead."
+      }
+      values {
+        field_name {
+          field_name: "AUTO_TIME_DISABLED"
+          class_name: "DateTime"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 3
+        documentation: "The admin has disabled the time to be automatically obtained from the network. This is\nenforced and the user cannot enable it."
+      }
+      values {
+        field_name {
+          field_name: "AUTO_TIME_ENABLED"
+          class_name: "DateTime"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 4
+        documentation: "The admin has enabled the time to be automatically obtained from the network. This is\nenforced and the user cannot disable it."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.SET_TIME"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_auto_time"
+}
+policy_metadata {
+  identifier {
+    field_name: "AUTO_TIME_ZONE"
+    class_name: "DateTime"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the device\'s time zone is set automatically, e.g. obtained from\nnetwork or location."
+  type_specific_metadata {
+    enum_metadata {
+      int_def_name: "android.app.admin.policy.DateTime.AutoTimeZoneValue"
+      documentation: "Possible values {@link #AUTO_TIME_ZONE}\n\n@hide"
+      values {
+        field_name {
+          field_name: "AUTO_TIME_ZONE_USER_CHOICE"
+          class_name: "DateTime"
+          package_name: "android.app.admin.policy"
+        }
+        documentation: "The user can choose whether the device\'s time zone is set automatically or not."
+      }
+      values {
+        field_name {
+          field_name: "AUTO_TIME_ZONE_DISABLED_UNENFORCED"
+          class_name: "DateTime"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "The admin has disabled automatic time zone detection. This is not enforced and the user can\nstill enable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_ZONE_DISABLED} instead."
+      }
+      values {
+        field_name {
+          field_name: "AUTO_TIME_ZONE_ENABLED_UNENFORCED"
+          class_name: "DateTime"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "The admin has enabled the time zone to be automatically obtained from the network. This is\nnot enforced and the user can still disable it.\n\n<p><b>Note:</b> Using this value is highly discouraged. Prefer using the {@link\n#AUTO_TIME_ZONE_ENABLED} instead."
+      }
+      values {
+        field_name {
+          field_name: "AUTO_TIME_ZONE_DISABLED"
+          class_name: "DateTime"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 3
+        documentation: "The admin has disabled automatic time zone detection. This is enforced and the user cannot\nenable it."
+      }
+      values {
+        field_name {
+          field_name: "AUTO_TIME_ZONE_ENABLED"
+          class_name: "DateTime"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 4
+        documentation: "The admin has enabled the time zone to be automatically obtained from the network. This is\nenforced and the user cannot disable it."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.SET_TIME_ZONE"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_auto_time_zone"
+}
+policy_metadata {
+  identifier {
+    field_name: "BLUETOOTH_SHARING"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether Bluetooth sharing is allowed or disallowed."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.BluetoothSharingValue"
+      documentation: "Possible values {@link BLUETOOTH_SHARING}\n\n@hide"
+      values {
+        field_name {
+          field_name: "BLUETOOTH_SHARING_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Bluetooth sharing is disallowed."
+      }
+      values {
+        field_name {
+          field_name: "BLUETOOTH_SHARING_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Bluetooth sharing is allowed."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_BLUETOOTH"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  feature_flag: "android.app.admin.flags.policy_streamlining_bluetooth_sharing"
+}
+policy_metadata {
+  identifier {
+    field_name: "CONTENT_SAFETY_APPS"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "List<android.app.admin.PackageIdentifier>"
+    package_name: "java.util"
+  }
+  documentation: "Policy that sets the list of packages as the holders of the {@link\nandroid.app.role.RoleManager#ROLE_CONTENT_SAFETY} role.\n\n<p>When a package is removed from this list, the role will be removed from the package as\nwell."
+  type_specific_metadata {
+    list_metadata {
+      resolution_mechanism {
+        union: true
+      }
+      package_metadata {
+      }
+      max_list_length: 10000
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_CONTENT_SAFETY_APPS"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_FULL"
+  feature_flag: "android.app.contentsafety.flags.content_restriction_api"
+}
+policy_metadata {
+  identifier {
+    field_name: "EASTER_EGGS"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the user is allowed to access various Easter egg games across\nthe system (for instance, in settings)."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.EasterEggsValue"
+      documentation: "Possible values {@link EASTER_EGGS}\n\n@hide"
+      values {
+        field_name {
+          field_name: "EASTER_EGGS_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Easter eggs are disallowed."
+      }
+      values {
+        field_name {
+          field_name: "EASTER_EGGS_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Easter eggs are allowed."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_FUN"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  feature_flag: "android.app.admin.flags.policy_streamlining_easter_eggs"
+}
+policy_metadata {
+  identifier {
+    field_name: "FACTORY_RESET"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls if the factory reset option is available in the settings menu. Even if\nit is disabled factory reset might still be possible through other means."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.FactoryResetValue"
+      documentation: "Possible values {@link FACTORY_RESET}\n\n@hide"
+      values {
+        field_name {
+          field_name: "FACTORY_RESET_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "The settings menu of the user has factory reset disabled."
+      }
+      values {
+        field_name {
+          field_name: "FACTORY_RESET_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "The settings menu of the user has the factory reset option."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  allowed_scopes: POLICY_SCOPE_USER
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_FACTORY_RESET"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_FINANCED_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  feature_flag: "android.app.admin.flags.policy_streamlining_disallow_factory_reset"
+}
+policy_metadata {
+  identifier {
+    field_name: "LOCKSCREEN_MESSAGE"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "String"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that sets a custom message to be shown on the lock screen. This message is displayed\non the device screen when locked, and is useful for a lost or stolen device.\n\n<p>The message set using this method overrides any owner information manually set by the user\nand prevents the user from further changing it.\n\n<p>If the message is {@code null} then the device owner info is cleared and the user owner\ninfo is shown on the lock screen if it is set.\n\n<p>If the message contains only whitespaces then the message on the lock screen will be blank\nand the user will not be allowed to change it.\n\n<p>If the message needs to be localized, it is the responsibility of the {@link\nDeviceAdminReceiver} to listen to the {@link Intent#ACTION_LOCALE_CHANGED} broadcast and set\na new version of this string accordingly."
+  type_specific_metadata {
+    string_metadata {
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_LOCKSCREEN_MESSAGE"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_lockscreen_message"
+}
+policy_metadata {
+  identifier {
+    field_name: "MANAGED_ESIM_OUTGOING_TRANSFER"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether outgoing transfer is allowed for managed embedded subscriptions."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.PolicyIdentifier.ManagedEsimOutgoingTransfer"
+      documentation: "@hide "
+      values {
+        field_name {
+          field_name: "MANAGED_ESIM_OUTGOING_TRANSFER_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Specifies that the user is allowed to transfer managed eSIMs from the device."
+      }
+      values {
+        field_name {
+          field_name: "MANAGED_ESIM_OUTGOING_TRANSFER_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Specifies that the user is not allowed to transfer managed eSIMs from the device."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_MANAGED_SUBSCRIPTIONS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  feature_flag: "android.app.admin.flags.managed_esim_outgoing_transfer_policy"
+}
+policy_metadata {
+  identifier {
+    field_name: "PHYSICAL_SIM"
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the usage of physical SIMs is allowed.\n\n<p>When enforced, this policy blocks all functionality of physical SIMs, effectively\npreventing them from being activated or used on the device. This policy does not affect any\nembedded SIMs (eSIMs).\n\n<p><b>Warning:</b> This policy applies immediately upon enablement. Callers should proceed\nwith caution to avoid unintended user disruption."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.DeviceConnectivityManagement.PhysicalSimValue"
+      documentation: "@hide "
+      values {
+        field_name {
+          field_name: "PHYSICAL_SIM_ALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Specifies that the user is allowed to use physical SIMs on the device."
+      }
+      values {
+        field_name {
+          field_name: "PHYSICAL_SIM_DISALLOWED"
+          class_name: "DeviceConnectivityManagement"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Specifies that the user is NOT allowed to use physical SIMs on the device."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_PHYSICAL_SIM"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.physical_sim_policy"
+}
+policy_metadata {
+  identifier {
+    field_name: "SAFE_BOOT"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the user is allowed to reboot the device into safe boot mode.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#DISALLOW_SAFE_BOOT}. Using both simultaneously will cause undefined\nbehavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.SafeBootValue"
+      documentation: "Possible values {@link SAFE_BOOT}\n\n@hide"
+      values {
+        field_name {
+          field_name: "SAFE_BOOT_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Safe boot is disallowed."
+      }
+      values {
+        field_name {
+          field_name: "SAFE_BOOT_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Safe boot is allowed."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_SAFE_BOOT"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_FINANCED_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_safe_boot"
+}
+policy_metadata {
+  identifier {
+    field_name: "SCREEN_CAPTURE"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the screen capture is allowed or disallowed. Disallowing screen\ncapture also prevents the content from being shown on display devices that do not have a\nsecure video output. See {@link android.view.Display#FLAG_SECURE} for more details about\nsecure surfaces and secure displays. Throws SecurityException if the caller is not permitted\nto control screen capture policy. If the scope is set to {@link\nDevicePolicyManager#POLICY_SCOPE_DEVICE} and the caller is not a profile owner of an\norganization-owned managed profile or a device owner, a security exception will be thrown."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.ScreenCaptureValue"
+      documentation: "Possible values {@link SCREEN_CAPTURE}\n\n@hide"
+      values {
+        field_name {
+          field_name: "SCREEN_CAPTURE_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Screen capture is disallowed. See {@link android.view.Display#FLAG_SECURE} for more details\non how blocking works."
+      }
+      values {
+        field_name {
+          field_name: "SCREEN_CAPTURE_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Screen capture is allowed."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_SCREEN_CAPTURE"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  feature_flag: "android.app.admin.flags.policy_streamlining_screen_capture_api"
+}
+policy_metadata {
+  identifier {
+    field_name: "UNIVERSAL_CLIPBOARD"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the Universal Clipboard feature is allowed or disallowed.\nUniversal Clipboard is the feature that allows users to share clip data among their own\ndevices automatically. When disallowed, users cannot enable the feature. When allowed, users\ncan choose to enabled or disable the feature."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.UniversalClipboardValue"
+      documentation: "Possible values {@link UNIVERSAL_CLIPBOARD}\n\n@hide"
+      values {
+        field_name {
+          field_name: "UNIVERSAL_CLIPBOARD_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Universal Clipboard is disallowed, preventing clip data being shared user\'s other devices"
+      }
+      values {
+        field_name {
+          field_name: "UNIVERSAL_CLIPBOARD_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Universal Clipboard is allowed, allowing user to opt in clip data sharing among other user\nowned devices."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 1
+          most_to_least_restrictive: 2
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_UNIVERSAL_CLIPBOARD"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  feature_flag: "android.companion.universal_clipboard"
+}
+policy_metadata {
+  identifier {
+    field_name: "UNTRUSTED_APPS"
+    class_name: "AdvancedSecurityOverrides"
+    package_name: "android.app.admin.policy"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy to control whether the user is allowed to enable the \"Unknown Sources\" setting, that\nallows installation of apps from unknown sources. Unknown sources exclude ADB and special\napps such as trusted app stores.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#DISALLOW_INSTALL_UNKNOWN_SOURCES} and {@link\nandroid.os.UserManager#DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY}. Using both simultaneously\nwill cause undefined behavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.policy.AdvancedSecurityOverrides.UntrustedAppsValue"
+      documentation: "Possible values for {@link #UNTRUSTED_APPS}.\n\n@hide"
+      values {
+        field_name {
+          field_name: "UNTRUSTED_APPS_ALLOWED"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 1
+        documentation: "Enum value for {@link #UNTRUSTED_APPS} indicating that installing apps from untrusted sources\nis allowed."
+      }
+      values {
+        field_name {
+          field_name: "UNTRUSTED_APPS_DISALLOWED"
+          class_name: "AdvancedSecurityOverrides"
+          package_name: "android.app.admin.policy"
+        }
+        int_value: 2
+        documentation: "Enum value for {@link #UNTRUSTED_APPS} indicating that installing apps from untrusted sources\nis disallowed."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_FINANCED_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_untrusted_apps"
+}
+policy_metadata {
+  identifier {
+    field_name: "USER_CONFIGURED_VPN"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the user is allowed to configure VPN. Disallowing VPN\nconfiguration prevents the user from adding, removing, or modifying VPN configurations, and\nalso removes the VPNs that were previously configured by the user.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#DISALLOW_CONFIG_VPN}. Using both simultaneously will cause undefined\nbehavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.UserConfiguredVpnValue"
+      documentation: "Possible values {@link #USER_CONFIGURED_VPN}\n\n@hide"
+      values {
+        field_name {
+          field_name: "USER_CONFIGURED_VPN_DISALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Configuring VPN is disallowed."
+      }
+      values {
+        field_name {
+          field_name: "USER_CONFIGURED_VPN_ALLOWED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Configuring VPN is allowed."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 1
+          most_to_least_restrictive: 2
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_USER
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_PER_USER
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_VPN"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_user_configured_vpn"
+}
+policy_metadata {
+  identifier {
+    field_name: "VERIFY_APPS"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether application verification is enforced. When enforced, the user\ncan not turn off application verification.\n\n<p>Note: This policy shares internal state with {@link\nandroid.os.UserManager#ENSURE_VERIFY_APPS}. Using both simultaneously will cause undefined\nbehavior."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 2
+      int_def_name: "android.app.admin.PolicyIdentifier.VerifyAppsValue"
+      documentation: "Possible values {@link #VERIFY_APPS}\n\n@hide"
+      values {
+        field_name {
+          field_name: "VERIFY_APPS_ENFORCED"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "Application verification is enforced and the user can not turn it off."
+      }
+      values {
+        field_name {
+          field_name: "VERIFY_APPS_USER_CHOICE"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "Application verification is not enforced and the user can choose whether to enable it."
+      }
+      resolution_mechanism {
+        custom: true
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_INSTALL_UNKNOWN_SOURCES"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS_SECURITY_CRITICAL"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_FINANCED_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_PROFILE_OWNER_ON_USER0
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_PERSONAL_OWNED_DEVICE
+  allowed_dpc_types: DPC_TYPE_UNAFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_dpc_types: DPC_TYPE_AFFILIATED_FULL_USER_PROFILE_OWNER
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_verify_apps"
+}
+policy_metadata {
+  identifier {
+    field_name: "WIFI_NETWORK_SELECTION"
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  type {
+    class_name: "Integer"
+    package_name: "java.lang"
+  }
+  documentation: "Policy that controls whether the device\'s Wi-Fi selection is restricted to managed networks."
+  type_specific_metadata {
+    enum_metadata {
+      default_value: 1
+      int_def_name: "android.app.admin.PolicyIdentifier.WifiNetworkSelectionValue"
+      documentation: "Possible values for {@link #WIFI_NETWORK_SELECTION}\n\n@hide"
+      values {
+        field_name {
+          field_name: "WIFI_NETWORK_SELECTION_NO_RESTRICTION"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 1
+        documentation: "The device can connect to any Wi-Fi network."
+      }
+      values {
+        field_name {
+          field_name: "WIFI_NETWORK_SELECTION_MANAGED_WHEN_AVAILABLE"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 2
+        documentation: "The device can only connect to managed Wi-Fi networks if any are available. If no managed\nWi-Fi networks are available, the device can connect to any network."
+      }
+      values {
+        field_name {
+          field_name: "WIFI_NETWORK_SELECTION_MANAGED_ONLY"
+          class_name: "PolicyIdentifier"
+          package_name: "android.app.admin"
+        }
+        int_value: 3
+        documentation: "The device can connect to managed Wi-Fi networks only."
+      }
+      resolution_mechanism {
+        most_restrictive {
+          most_to_least_restrictive: 3
+          most_to_least_restrictive: 2
+          most_to_least_restrictive: 1
+        }
+      }
+    }
+  }
+  allowed_scopes: POLICY_SCOPE_DEVICE
+  affected_resource: RESOURCE_DEVICE_WIDE
+  required_permission: "android.permission.MANAGE_DEVICE_POLICY_WIFI"
+  required_cross_user_permission: "android.permission.MANAGE_DEVICE_POLICY_ACROSS_USERS"
+  allowed_dpc_types: DPC_TYPE_DEVICE_OWNER
+  allowed_dpc_types: DPC_TYPE_MANAGED_PROFILE_OWNER_OF_ORGANIZATION_OWNED_DEVICE
+  allowed_roles: ROLE_DEVICE_CONTROLLER
+  feature_flag: "android.app.admin.flags.policy_streamlining_wifi_network_selection"
+}
+policy_groups {
+  class_name {
+    class_name: "PolicyIdentifier"
+    package_name: "android.app.admin"
+  }
+  documentation: "Represents a type safe identifier for a policy. Use it as a key for {@link\nDevicePolicyManager#setPolicy setPolicy} and related APIs.\n\n<p>Policies should be structured as:\n\n<pre>{@code\n{@literal @}TypePolicyDefinition\nprivate static final PolicyIdentifier<Type> POLICY_NAME =\n    new PolicyIdentifier<>(\"POLICY_NAME\");\n}</pre>\n\n<p>Currently policy definitions are restricted to fields of {@link PolicyIdentifier}. This\nrestriction might be lifted in the future.\n\n@param <T> Represents the type of the value that is associated with this identifier."
+}
+policy_groups {
+  class_name {
+    class_name: "DateTime"
+    package_name: "android.app.admin.policy"
+  }
+  documentation: "Policies related to date and time."
+}
+policy_groups {
+  class_name {
+    class_name: "DeviceConnectivityManagement"
+    package_name: "android.app.admin.policy"
+  }
+  documentation: "Policies related to device connectivity management."
+}

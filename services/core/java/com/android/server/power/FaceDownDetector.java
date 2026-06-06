@@ -150,6 +150,7 @@ public class FaceDownDetector implements SensorEventListener {
     private boolean mFaceDown = false;
     private boolean mInteractive = false;
     private boolean mActive = false;
+    private boolean mWakeLockActive = false;
 
     private float mPrevAcceleration = 0;
     private long mPrevAccelerationTime = 0;
@@ -203,7 +204,8 @@ public class FaceDownDetector implements SensorEventListener {
         final long currentTime = SystemClock.uptimeMillis();
         final boolean sawRecentInteraction = mPreviousResultType == USER_INTERACTION
                 && currentTime - mPreviousResultTime  < mUserInteractionBackoffMillis;
-        final boolean shouldBeActive = mInteractive && mIsEnabled && !sawRecentInteraction;
+        final boolean shouldBeActive = mInteractive && mIsEnabled && !sawRecentInteraction
+                && !mWakeLockActive;
         if (mActive != shouldBeActive) {
             if (shouldBeActive) {
                 BackgroundThread.getHandler().post(() -> {
@@ -237,6 +239,7 @@ public class FaceDownDetector implements SensorEventListener {
         pw.println("FaceDownDetector:");
         pw.println("  mFaceDown=" + mFaceDown);
         pw.println("  mActive=" + mActive);
+        pw.println("  mWakeLockActive=" + mWakeLockActive);
         pw.println("  mLastFlipTime=" + mLastFlipTime);
         pw.println("  mSensorMaxLatencyMicros=" + mSensorMaxLatencyMicros);
         pw.println("  mUserInteractionBackoffMillis=" + mUserInteractionBackoffMillis);
@@ -462,6 +465,22 @@ public class FaceDownDetector implements SensorEventListener {
     public void setEnabledOverride(boolean enabled) {
         mEnabledOverride = enabled;
         mIsEnabled = isEnabled();
+    }
+
+    /**
+     * Sets whether a stay-awake wake lock or settings are currently keeping the screen on.
+     * If active, we temporarily stop listening to accelerometer changes.
+     */
+    public void setWakeLockActive(boolean active) {
+        if (mWakeLockActive != active) {
+            mWakeLockActive = active;
+            updateActiveState();
+        }
+    }
+
+    @VisibleForTesting
+    boolean isWakeLockActive() {
+        return mWakeLockActive;
     }
 
     /**

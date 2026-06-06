@@ -37,8 +37,6 @@ import java.util.List;
  * {@code packages/providers/TelephonyProvider/res/values/config.xml} as the
  * {@code apn_source_service}.
  * </p>
- *
- * @hide
  */
 @SystemApi
 public abstract class ApnService extends Service {

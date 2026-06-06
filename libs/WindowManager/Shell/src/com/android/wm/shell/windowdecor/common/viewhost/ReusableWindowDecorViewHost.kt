@@ -25,8 +25,10 @@ import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-import android.view.WindowManager.LayoutParams.TYPE_APPLICATION
+import android.view.WindowManager.LayoutParams.TYPE_APPLICATION_CAPTION_BAR
+import android.view.WindowlessWindowManager
 import android.widget.FrameLayout
+import android.window.WindowContainerToken
 import androidx.tracing.Trace
 import com.android.app.tracing.traceSection
 import com.android.internal.annotations.VisibleForTesting
@@ -48,7 +50,7 @@ import kotlinx.coroutines.launch
 class ReusableWindowDecorViewHost(
     private val context: Context,
     @ShellMainThread private val mainScope: CoroutineScope,
-    display: Display,
+    private val display: Display,
     val id: Int,
     @VisibleForTesting
     val viewHostAdapter: SurfaceControlViewHostAdapter =
@@ -61,7 +63,7 @@ class ReusableWindowDecorViewHost(
         WindowManager.LayoutParams(
                 0 /* width*/,
                 0 /* height */,
-                TYPE_APPLICATION,
+                TYPE_APPLICATION_CAPTION_BAR,
                 FLAG_NOT_FOCUSABLE,
                 PixelFormat.TRANSPARENT,
             )
@@ -75,6 +77,9 @@ class ReusableWindowDecorViewHost(
     override val surfaceControl: SurfaceControl
         get() = viewHostAdapter.rootSurface
 
+    override val displayId: Int
+        get() = display.displayId
+
     override fun warmUp() {
         if (viewHostAdapter.isInitialized()) {
             // Already warmed up.
@@ -84,19 +89,30 @@ class ReusableWindowDecorViewHost(
     }
 
     override fun updateView(
+        taskToken: WindowContainerToken,
         view: View,
         attrs: WindowManager.LayoutParams,
         configuration: Configuration,
         touchableRegion: Region?,
         onDrawTransaction: SurfaceControl.Transaction?,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
     ) {
         Trace.beginSection("ReusableWindowDecorViewHost#updateView")
         clearCurrentUpdateJob()
-        updateViewHost(view, attrs, configuration, touchableRegion, onDrawTransaction)
+        updateViewHost(
+            taskToken,
+            view,
+            attrs,
+            configuration,
+            touchableRegion,
+            onDrawTransaction,
+            onDrawCallback,
+        )
         Trace.endSection()
     }
 
     override fun updateViewAsync(
+        taskToken: WindowContainerToken,
         view: View,
         attrs: WindowManager.LayoutParams,
         configuration: Configuration,
@@ -107,11 +123,13 @@ class ReusableWindowDecorViewHost(
         currentUpdateJob =
             mainScope.launch {
                 updateViewHost(
+                    taskToken,
                     view,
                     attrs,
                     configuration,
                     touchableRegion,
                     onDrawTransaction = null,
+                    onDrawCallback = null,
                 )
             }
         Trace.endSection()
@@ -121,11 +139,13 @@ class ReusableWindowDecorViewHost(
         traceSection(traceTag = TRACE_TAG_WINDOW_MANAGER, name = "$TAG#reset") {
             clearCurrentUpdateJob()
             updateViewHost(
+                taskToken = WindowContainerToken.createProxy(""),
                 view = null,
                 defaultLayoutParams,
                 context.resources.configuration,
                 touchableRegion = null,
                 onDrawTransaction = null,
+                onDrawCallback = null,
             )
         }
 
@@ -135,13 +155,16 @@ class ReusableWindowDecorViewHost(
     }
 
     private fun updateViewHost(
+        taskToken: WindowContainerToken?,
         view: View?,
         attrs: WindowManager.LayoutParams,
         configuration: Configuration,
         touchableRegion: Region?,
         onDrawTransaction: SurfaceControl.Transaction?,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
     ) {
         Trace.beginSection("ReusableWindowDecorViewHost#updateViewHost")
+        rootView.layoutDirection = configuration.layoutDirection
         viewHostAdapter.prepareViewHost(configuration, touchableRegion)
         onDrawTransaction?.let { viewHostAdapter.applyTransactionOnDraw(it) }
         when {
@@ -151,7 +174,29 @@ class ReusableWindowDecorViewHost(
                 rootView.addView(view)
             }
         }
-        viewHostAdapter.updateView(rootView, attrs)
+        viewHostAdapter.updateView(rootView, attrs, taskToken, onDrawCallback)
+        Trace.endSection()
+    }
+
+    private fun updateViewHost(
+        taskToken: WindowContainerToken?,
+        view: View?,
+        attrs: WindowManager.LayoutParams,
+        configuration: Configuration,
+        touchableRegion: Region?,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback?,
+    ) {
+        Trace.beginSection("ReusableWindowDecorViewHost#updateViewHost")
+        rootView.layoutDirection = configuration.layoutDirection
+        viewHostAdapter.prepareViewHost(configuration, touchableRegion)
+        when {
+            view == null -> rootView.removeAllViews()
+            view.parent != rootView -> {
+                rootView.removeAllViews()
+                rootView.addView(view)
+            }
+        }
+        viewHostAdapter.updateView(rootView, attrs, taskToken, onDrawCallback)
         Trace.endSection()
     }
 

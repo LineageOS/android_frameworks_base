@@ -15,6 +15,7 @@
  */
 package android.hardware.camera2.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.camera2.params.SessionConfiguration;
 import android.os.Parcel;
@@ -25,8 +26,8 @@ import android.os.Parcelable;
  *
  * Includes the pair of a cameraId and its corresponding SessionConfiguration, to be used with
  * ICameraService.isConcurrentSessionConfigurationSupported.
- * @hide
  */
+@Hide
 public class CameraIdAndSessionConfiguration implements Parcelable {
 
     private String mCameraId;

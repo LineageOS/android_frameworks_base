@@ -21,19 +21,16 @@ java_defaults {
     name: "structured_concurrency_perf_tests_defaults",
     defaults: [
         "platform_app_defaults",
-        "SystemUI_optimized_defaults",
     ],
     srcs: [
         "src/**/*.kt",
     ],
-    optimize: {
-        proguard_flags_files: ["proguard.flags"],
-    },
     static_libs: [
         "collector-device-lib",
         "tracinglib-platform",
         "kotlinx_coroutines_android",
         "kairos",
+        "com.android.systemui.util.kotlin",
         "androidx.benchmark_benchmark-common",
         "androidx.benchmark_benchmark-junit4",
         "androidx.benchmark_benchmark-macro",
@@ -53,6 +50,21 @@ android_test {
     name: "StructuredConcurrencyPerfTests",
     defaults: [
         "structured_concurrency_perf_tests_defaults",
+        "SystemUI_optimized_defaults",
+    ],
+    optimize: {
+        proguard_flags_files: ["proguard.flags"],
+        included_proguard_flags_files: [":sysui_proguard_common_and_kotlin"],
+    },
+    test_config: "configs/structured-concurrency-perf.xml",
+    test_options: {
+        extra_test_configs: [
+            "configs/structured-concurrency-perf.xml",
+            "configs/structured-concurrency-base.xml",
+        ],
+    },
+    srcs: [
+        "src-perf/**/*.kt",
     ],
 }
 
@@ -61,11 +73,14 @@ android_test {
     defaults: [
         "structured_concurrency_perf_tests_defaults",
     ],
-    test_config: "AndroidTest-debug.xml",
+    test_config: "configs/structured-concurrency-debug.xml",
+    test_options: {
+        extra_test_configs: [
+            "configs/structured-concurrency-debug.xml",
+            "configs/structured-concurrency-base.xml",
+        ],
+    },
     srcs: [
         "src-debug/**/*.kt",
-    ],
-    exclude_srcs: [
-        "src/com/android/app/concurrent/benchmark/util/Constants.kt",
     ],
 }

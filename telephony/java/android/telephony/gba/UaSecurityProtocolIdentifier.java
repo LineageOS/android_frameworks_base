@@ -15,6 +15,7 @@
  */
 package android.telephony.gba;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -30,16 +31,14 @@ import java.util.Objects;
 
 /**
  * Description of ua security protocol identifier defined in 3GPP TS 33.220 H.2
- * @hide
  */
 @SystemApi
 public final class UaSecurityProtocolIdentifier implements Parcelable {
 
     /**
      * Organization code defined in 3GPP TS 33.220 H.3
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"ORG_"}, value = {
         ORG_NONE,
@@ -77,9 +76,8 @@ public final class UaSecurityProtocolIdentifier implements Parcelable {
 
     /**
      * 3GPP UA Security Protocol ID defined in 3GPP TS 33.220 H.3
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"UA_SECURITY_PROTOCOL_3GPP_"}, value = {
         UA_SECURITY_PROTOCOL_3GPP_SUBSCRIBER_CERTIFICATE,

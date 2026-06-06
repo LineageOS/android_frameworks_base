@@ -39,6 +39,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -46,6 +47,9 @@ import android.content.Intent;
 import android.metrics.LogMaker;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.UserHandle;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.provider.Settings;
 import android.service.quicksettings.Tile;
 import android.testing.TestableLooper;
@@ -60,6 +64,7 @@ import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.logging.testing.UiEventLoggerFake;
 import com.android.settingslib.RestrictedLockUtils.EnforcedAdmin;
+import com.android.systemui.Flags;
 import com.android.systemui.InstanceIdSequenceFake;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.animation.Expandable;
@@ -152,6 +157,104 @@ public class QSTileImplTest extends SysuiTestCase {
         mTile.destroy();
         mTestableLooper.processAllMessages();
     }
+
+    // TODO (b/512803495) add UiEvent check here
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testClick_checksIfTileIsDisallowed() {
+        mTile.click(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost).isTileClickDisallowed(anyInt(), any());
+    }
+
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testClick_tileDisallowed_usesActivityStarter() {
+        when(mHost.isTileClickDisallowed(anyInt(), any())).thenReturn(true);
+
+        mTile.click(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mActivityStarter).postQSRunnableDismissingKeyguard(any());
+    }
+
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testClick_tileAllowed_doesNotCallActivityStarter() {
+        when(mHost.isTileClickDisallowed(anyInt(), any())).thenReturn(false);
+
+        mTile.click(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mActivityStarter, never()).postQSRunnableDismissingKeyguard(any());
+    }
+
+    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testClick_tileDisallowed_butFlagIsOff_doesNotCallActivityStarter() {
+        when(mHost.isTileClickDisallowed(anyInt(), any())).thenReturn(true);
+
+        mTile.click(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mActivityStarter, never()).postQSRunnableDismissingKeyguard(any());
+    }
+
+    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testClick_whenFlagDisable_doesNotCheckIfTileIsDisallowed() {
+        mTile.click(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost, never()).isTileClickDisallowed(anyInt(), any());
+    }
+
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testSecondaryClick_withLockFlag_checksIfTileIsDisallowed() {
+        mTile.secondaryClick(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost).isTileClickDisallowed(anyInt(), any());
+    }
+
+    @EnableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testLongClick_withLockFlag_checksIfTileIsDisallowed() {
+        mTile.longClick(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost).isTileClickDisallowed(anyInt(), any());
+    }
+
+    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testSecondaryClick_withoutLockFlag_doesNotCheckIfTileIsDisallowed() {
+        mTile.secondaryClick(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost, never()).isTileClickDisallowed(anyInt(), any());
+    }
+
+    @DisableFlags(com.android.settingslib.flags.Flags.FLAG_QS_GLOBAL_LOCK)
+    @Test
+    public void testLongClick_withoutLockFlag_doesNotCheckIfTileIsDisallowed() {
+        mTile.longClick(null);
+
+        mTestableLooper.processAllMessages();
+
+        verify(mHost, never()).isTileClickDisallowed(anyInt(), any());
+    }
+
 
     @Test
     public void testClick_Metrics() {
@@ -525,6 +628,43 @@ public class QSTileImplTest extends SysuiTestCase {
     public void testIsDestroyedImmediately() {
         mTile.destroy();
         assertThat(mTile.isDestroyed()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HSU_QS_CHANGES)
+    public void testUpdateHandlesLongClickForHsumWithFlagEnabled() {
+        boolean originalValue = true;
+        mTile.getState().handlesLongClick = originalValue;
+        when(mHost.isCurrentUserHeadlessSystemUser()).thenReturn(true);
+
+        // Switching to user 0 should set handlesLongClick to false.
+        mTile.userSwitch(UserHandle.USER_SYSTEM);
+        mTestableLooper.processAllMessages();
+        assertThat(mTile.getState().handlesLongClick).isFalse();
+
+        // Switching to user 10 should reset handlesLongClick to true.
+        when(mHost.isCurrentUserHeadlessSystemUser()).thenReturn(false);
+        mTile.userSwitch(10);
+        mTestableLooper.processAllMessages();
+        assertThat(mTile.getState().handlesLongClick).isEqualTo(originalValue);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_HSU_QS_CHANGES)
+    public void testUpdateHandlesLongClickForHsumWithFlagDisabled() {
+        boolean originalValue = true;
+        mTile.getState().handlesLongClick = originalValue;
+        when(mHost.isCurrentUserHeadlessSystemUser()).thenReturn(true);
+
+        // No changes since flag is disabled.
+        mTile.userSwitch(UserHandle.USER_SYSTEM);
+        mTestableLooper.processAllMessages();
+        assertThat(mTile.getState().handlesLongClick).isEqualTo(originalValue);
+
+        when(mHost.isCurrentUserHeadlessSystemUser()).thenReturn(false);
+        mTile.userSwitch(10);
+        mTestableLooper.processAllMessages();
+        assertThat(mTile.getState().handlesLongClick).isEqualTo(originalValue);
     }
 
     private void assertEvent(UiEventLogger.UiEventEnum eventType,

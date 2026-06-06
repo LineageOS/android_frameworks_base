@@ -18,10 +18,10 @@ package com.android.server.am.compaction;
 
 import android.app.ActivityManagerInternal;
 
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.server.am.CachedAppOptimizer;
-import com.android.server.am.OomAdjuster;
+import com.android.server.am.Flags;
+import com.android.server.am.psc.OomAdjuster;
 
 import dalvik.annotation.optimization.NeverCompile;
 
@@ -32,7 +32,7 @@ public final class SingleCompactionStats {
     private static final float STATSD_SAMPLE_RATE = 0.1f;
     private static final Random mRandom = new Random();
     private final long[] mRssAfterCompaction;
-    public CachedAppOptimizer.CompactSource mSourceType;
+    public @CachedAppOptimizer.CompactSource int mSourceType;
     public String mProcessName;
     public final int mUid;
     public long mDeltaAnonRssKBs;
@@ -44,7 +44,8 @@ public final class SingleCompactionStats {
     public int mOomAdj;
     public @ActivityManagerInternal.OomAdjReason int mOomAdjReason;
 
-    SingleCompactionStats(long[] rss, CachedAppOptimizer.CompactSource source, String processName,
+    SingleCompactionStats(long[] rss, @CachedAppOptimizer.CompactSource int source,
+            String processName,
             long deltaAnonRss, long zramConsumed, long anonMemFreed, long origAnonRss,
             long cpuTimeMillis, int procState, int oomAdj,
             @ActivityManagerInternal.OomAdjReason int oomAdjReason, int uid) {
@@ -77,7 +78,9 @@ public final class SingleCompactionStats {
 
     @NeverCompile
     void dump(PrintWriter pw) {
-        pw.println("    (" + mProcessName + "," + mSourceType.name() + "," + mDeltaAnonRssKBs
+        pw.println("    (" + mProcessName + ","
+                + CachedAppOptimizer.compactSourceToString(mSourceType) + ","
+                + mDeltaAnonRssKBs
                 + "," + mZramConsumedKBs + "," + mAnonMemFreedKBs + ","
                 + getSwapEfficiency() + "," + getCompactEfficiency()
                 + "," + getCompactCost() + "," + mProcState + "," + mOomAdj + ","
@@ -85,7 +88,7 @@ public final class SingleCompactionStats {
     }
 
     void sendStat() {
-        if (mRandom.nextFloat() < STATSD_SAMPLE_RATE) {
+        if (mRandom.nextFloat() < STATSD_SAMPLE_RATE || Flags.unsampledCompactAtomLogging()) {
             FrameworkStatsLog.write(FrameworkStatsLog.APP_COMPACTED_V2, mUid, mProcState,
                     mOomAdj, mDeltaAnonRssKBs, mZramConsumedKBs, mCpuTimeMillis, mOrigAnonRss,
                     mOomAdjReason);

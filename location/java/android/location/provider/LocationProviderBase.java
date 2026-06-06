@@ -67,8 +67,6 @@ import java.util.Objects;
  * <p>Location providers are identified by their UID / package name / attribution tag. Based on this
  * identity, location providers may be given some special privileges (such as making special
  * requests to other location providers).
- *
- * @hide
  */
 @SystemApi
 public abstract class LocationProviderBase {

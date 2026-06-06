@@ -17,14 +17,14 @@
 package android.media.tv.interactive;
 
 import android.graphics.Rect;
-import android.media.tv.BroadcastInfoResponse;
-import android.net.Uri;
-import android.media.tv.AdBuffer;
 import android.media.PlaybackParams;
+import android.media.tv.AdBuffer;
 import android.media.tv.AdResponse;
 import android.media.tv.BroadcastInfoResponse;
-import android.media.tv.TvTrackInfo;
 import android.media.tv.TvRecordingInfo;
+import android.media.tv.TvTrackInfo;
+import android.media.tv.interactive.OperatorAppServiceInfo;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Surface;
 
@@ -37,6 +37,8 @@ oneway interface ITvInteractiveAppSession {
     void startInteractiveApp();
     void stopInteractiveApp();
     void resetInteractiveApp();
+    void startInteractiveAppWithHandle(int handle);
+    void stopInteractiveAppWithHandle(int handle);
     void createBiInteractiveApp(in Uri biIAppUri, in Bundle params);
     void destroyBiInteractiveApp(in String biIAppId);
     void setTeletextAppEnabled(boolean enable);
@@ -74,6 +76,7 @@ oneway interface ITvInteractiveAppSession {
     void notifySignalStrength(int strength);
     void notifyRecordingStarted(in String recordingId, in String requestId);
     void notifyRecordingStopped(in String recordingId);
+    void notifyInteractiveAppFocusChanged(boolean focusLost);
     void notifyTvMessage(int type, in Bundle data);
     void setSurface(in Surface surface);
     void dispatchSurfaceChanged(int format, int width, int height);
@@ -81,8 +84,23 @@ oneway interface ITvInteractiveAppSession {
     void notifyAdResponse(in AdResponse response);
     void notifyAdBufferConsumed(in AdBuffer buffer);
     void sendSelectedTrackInfo(in List<TvTrackInfo> tracks);
+    void sendParentalControlApprovalResult(int requestId, boolean granted);
+    void sendVerifyParentalControlPinResult(int requestId, int result);
+    void sendParentalControlPinLength(int length);
+    void sendSetParentalControlPinResult(int result);
 
     void createMediaView(in IBinder windowToken, in Rect frame);
     void relayoutMediaView(in Rect frame);
     void removeMediaView();
+
+    void selectInteractiveAppStreamingTrack(int type, in String trackId);
+    void startOperatorApp(in OperatorAppServiceInfo opAppInfo, in String startupLocation,
+            in String launchLocation, in Bundle extra);
+    void stopOperatorApp(in OperatorAppServiceInfo opAppInfo);
+    void switchOperatorAppState(in OperatorAppServiceInfo opAppInfo, int state);
+    void requestOperatorAppSupportedStatus();
+
+    void requestWebServiceClients();
+    void updateWebServiceClientState(int handle, int state);
+    void removeWebServiceClient(int handle);
 }

@@ -23,6 +23,7 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.keyguard.logging.deviceEntryIconLogger
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.AuthController
 import com.android.systemui.flags.FakeFeatureFlags
@@ -39,6 +40,7 @@ import com.android.systemui.shade.NotificationPanelView
 import com.android.systemui.statusbar.VibratorHelper
 import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.whenever
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import com.google.android.msdl.domain.MSDLPlayer
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -56,6 +58,7 @@ import org.mockito.MockitoAnnotations
 class DefaultDeviceEntrySectionTest : SysuiTestCase() {
     @Mock private lateinit var authController: AuthController
     @Mock(answer = Answers.RETURNS_DEEP_STUBS) private lateinit var windowManager: WindowManager
+    @Mock private lateinit var windowRootViewBlurInteractor: WindowRootViewBlurInteractor
     @Mock private lateinit var notificationPanelView: NotificationPanelView
     private lateinit var featureFlags: FakeFeatureFlags
     @Mock private lateinit var falsingManager: FalsingManager
@@ -75,6 +78,7 @@ class DefaultDeviceEntrySectionTest : SysuiTestCase() {
                 testKosmos().testDispatcher,
                 authController,
                 windowManager,
+                windowRootViewBlurInteractor,
                 context,
                 notificationPanelView,
                 featureFlags,
@@ -86,6 +90,7 @@ class DefaultDeviceEntrySectionTest : SysuiTestCase() {
                 { msdlPlayer },
                 logcatLogBuffer(),
                 logcatLogBuffer("blueprints"),
+                testKosmos().deviceEntryIconLogger,
             )
     }
 

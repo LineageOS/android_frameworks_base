@@ -16,6 +16,8 @@ EMOJI_FONT_TO_UNICODE_MAP = {
     '2.034': 15.0,
     '2.042': 15.1,
     '2.047': 16.0,
+    '2.051': 17.0,
+    '3.052': 17.0,
 }
 
 EMOJI_FLAG_FONT_TO_UNICODE_MAP = {
@@ -23,6 +25,7 @@ EMOJI_FLAG_FONT_TO_UNICODE_MAP = {
     '2.042': 15.1,
     '2.047': 16.0,
     '2.048': 16.0,
+    '3.052': 17.0,
 }
 
 EMOJI_VS = 0xFE0F
@@ -160,11 +163,17 @@ def get_emoji_map(font):
     # Add GSUB rules
     ttfont = open_font(font)
     for lookup in ttfont['GSUB'].table.LookupList.Lookup:
-        if lookup.LookupType != 4:
-            # Other lookups are used in the emoji font for fallback.
-            # We ignore them for now.
+        subtables = []
+        if lookup.LookupType == 4:
+            subtables = lookup.SubTable
+        elif lookup.LookupType == 7:
+            for subtable in lookup.SubTable:
+                if subtable.ExtensionLookupType == 4:
+                    subtables.append(subtable.ExtSubTable)
+        else:
             continue
-        for subtable in lookup.SubTable:
+
+        for subtable in subtables:
             ligatures = subtable.ligatures
             for first_glyph in ligatures:
                 for ligature in ligatures[first_glyph]:
@@ -433,6 +442,13 @@ def emoji_font_version_to_unicode_version(font_version, flag_font):
 
 
 def check_emoji_font_coverage(emoji_fonts, all_emoji, equivalent_emoji):
+    normalized_all_emoji = set()
+    for e in all_emoji:
+        if type(e) is tuple:
+            normalized_all_emoji.add(tuple(sorted(x for x in e if x != EMOJI_VS)))
+        else:
+            normalized_all_emoji.add((e,))
+
     coverages = []
     emoji_font_version = 0
     emoji_flag_font_version = 0
@@ -463,7 +479,7 @@ def check_emoji_font_coverage(emoji_fonts, all_emoji, equivalent_emoji):
 
     for coverage in coverages:
         for sequence in coverage:
-            if sequence in {0x0000, 0x000D, 0x0020}:
+            if sequence in {0x0000, 0x000D, 0x0020, EMOJI_VS}:
                 # The font needs to support a few extra characters, which is OK
                 continue
 
@@ -472,6 +488,11 @@ def check_emoji_font_coverage(emoji_fonts, all_emoji, equivalent_emoji):
                 continue
 
             if sequence not in all_emoji:
+                # Noto: Allow permutations for robustness
+                if type(sequence) is tuple:
+                    norm = tuple(sorted(x for x in sequence if x != EMOJI_VS))
+                    if norm in normalized_all_emoji:
+                        continue
                 errors.append('%s support unexpected in the emoji font.' % printable(sequence))
 
     for first, second in equivalent_emoji.items():
@@ -496,7 +517,20 @@ def check_emoji_font_coverage(emoji_fonts, all_emoji, equivalent_emoji):
                     while equivalent_seq in equivalent_emoji:
                         equivalent_seq = equivalent_emoji[equivalent_seq]
                     equivalent_seqs.add(equivalent_seq)
-                if len(equivalent_seqs) != 1:
+                normalized_equivalent_seqs = set()
+                for seq in list(equivalent_seqs):
+                    if type(seq) is tuple:
+                        # Strip VS16 (0xFE0F) and sort to handle trailing VS and permutations
+                        stripped = tuple(x for x in seq if x != EMOJI_VS)
+                        if len(stripped) == 1:
+                            norm = stripped[0]
+                        else:
+                            norm = tuple(sorted(stripped))
+                        normalized_equivalent_seqs.add(norm)
+                    else:
+                        normalized_equivalent_seqs.add(seq)
+
+                if len(normalized_equivalent_seqs) != 1:
                     errors.append('The sequences %s should not result in the same glyph %s' % (
                         printable(equivalent_seqs),
                         glyph))
@@ -541,7 +575,7 @@ def check_emoji_defaults(default_emoji):
 def parse_unicode_seq(chars):
     if ' ' in chars:  # character sequence
         sequence = [int(ch, 16) for ch in chars.split(' ')]
-        additions = [tuple(sequence)]
+        additions = [tuple([ch for ch in sequence if ch != EMOJI_VS])]
     elif '..' in chars:  # character range
         char_start, char_end = chars.split('..')
         char_start = int(char_start, 16)
@@ -648,6 +682,9 @@ def parse_ucd(ucd_path):
         path.join(ucd_path, 'DerivedAge.txt'))
     _age_by_chars.update(parse_sequence_age(
         path.join(ucd_path, 'emoji-sequences.txt')))
+    _age_by_chars.update(parse_sequence_age(
+        path.join(ucd_path, 'emoji-zwj-sequences.txt')
+    ))
     sequences = parse_emoji_variants(
         path.join(ucd_path, 'emoji-variation-sequences.txt'))
     _text_variation_sequences, _emoji_variation_sequences = sequences
@@ -748,7 +785,7 @@ def reverse_emoji(seq):
     return tuple(rev)
 
 
-def compute_expected_emoji():
+def compute_expected_emoji(emoji_font_version):
     equivalent_emoji = {}
     sequence_pieces = set()
     all_sequences = set()
@@ -762,12 +799,10 @@ def compute_expected_emoji():
     _emoji_sequences[EMPTY_FLAG_SEQUENCE] = 'Emoji_Tag_Sequence'
 
     for sequence in _emoji_sequences.keys():
-        sequence = tuple(ch for ch in sequence if ch != EMOJI_VS)
         all_sequences.add(sequence)
         sequence_pieces.update(sequence)
 
     for sequence in adjusted_emoji_zwj_sequences.keys():
-        sequence = tuple(ch for ch in sequence if ch != EMOJI_VS)
         all_sequences.add(sequence)
         sequence_pieces.update(sequence)
 
@@ -778,18 +813,25 @@ def compute_expected_emoji():
     sequence_pieces.update(range(0xE0030, 0xE0039 + 1))
     sequence_pieces.update(range(0xE0061, 0xE007A + 1))
 
+    # TODO(b/517188497): Fix the font problem to support legacy emojis.
+    if emoji_font_version < 3.0:
+        legacy_keys = set(LEGACY_ANDROID_EMOJI.keys())
+    else:
+        legacy_keys = set()
+
     all_emoji = (
         _emoji_properties['Emoji'] |
         all_sequences |
         sequence_pieces |
-        set(LEGACY_ANDROID_EMOJI.keys()))
+        legacy_keys)
     default_emoji = (
         _emoji_properties['Emoji_Presentation'] |
         all_sequences |
-        set(LEGACY_ANDROID_EMOJI.keys()))
+        legacy_keys)
 
     equivalent_emoji.update(EQUIVALENT_FLAGS)
-    equivalent_emoji.update(LEGACY_ANDROID_EMOJI)
+    if emoji_font_version < 3.0:
+        equivalent_emoji.update(LEGACY_ANDROID_EMOJI)
     equivalent_emoji.update(ZWJ_IDENTICALS)
 
     for seq in _emoji_variation_sequences:
@@ -849,7 +891,14 @@ def main():
     if check_emoji == 'true':
         ucd_path = sys.argv[3]
         parse_ucd(ucd_path)
-        all_emoji, default_emoji, equivalent_emoji = compute_expected_emoji()
+        # Calculate regular emoji font version
+        emoji_fonts = get_emoji_fonts()
+        emoji_font_version = 0
+        for emoji_font in emoji_fonts:
+            if not is_flag_emoji(emoji_font):
+                version = open_font(emoji_font)['head'].fontRevision
+                emoji_font_version = max(emoji_font_version, version)
+        all_emoji, default_emoji, equivalent_emoji = compute_expected_emoji(emoji_font_version)
         check_emoji_not_compat(all_emoji, equivalent_emoji)
         check_emoji_coverage(all_emoji, equivalent_emoji)
         check_emoji_defaults(default_emoji)

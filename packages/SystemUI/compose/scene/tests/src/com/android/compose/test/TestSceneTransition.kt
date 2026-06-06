@@ -18,6 +18,9 @@ package com.android.compose.test
 
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.SceneTransitionLayoutImpl
+import com.android.compose.animation.scene.TransformationSpec
+import com.android.compose.animation.scene.TransitionKey
+import com.android.compose.animation.scene.TransitionSpecImpl
 import com.android.compose.animation.scene.content.state.TransitionState.Transition
 import com.android.mechanics.GestureContext
 import kotlinx.coroutines.CompletableDeferred
@@ -52,44 +55,68 @@ fun transition(
     isInPreviewStage: () -> Boolean = { false },
     interruptionProgress: () -> Float = { 0f },
     isInitiatedByUserInput: Boolean = false,
-    isUserInputOngoing: Boolean = false,
+    isUserInputOngoing: () -> Boolean = { false },
     onFreezeAndAnimate: ((TestSceneTransition) -> Unit)? = null,
     replacedTransition: Transition? = null,
-    gestureContext: GestureContext? = null,
+    gestureContext: (GestureContext?) -> GestureContext? = { it }, // This keep the superclass value
+    key: TransitionKey? = null,
 ): TestSceneTransition {
     return object : TestSceneTransition(from, to, replacedTransition) {
-        override val currentScene: SceneKey
-            get() = current()
+            override val currentScene: SceneKey
+                get() = current()
 
-        override val progress: Float
-            get() = progress()
+            override val progress: Float
+                get() = progress()
 
-        override val progressVelocity: Float
-            get() = progressVelocity()
+            override val progressVelocity: Float
+                get() = progressVelocity()
 
-        override val previewProgress: Float
-            get() = previewProgress()
+            override val previewProgress: Float
+                get() = previewProgress()
 
-        override val previewProgressVelocity: Float
-            get() = previewProgressVelocity()
+            override val previewProgressVelocity: Float
+                get() = previewProgressVelocity()
 
-        override val isInPreviewStage: Boolean
-            get() = isInPreviewStage()
+            override val isInPreviewStage: Boolean
+                get() = isInPreviewStage()
 
-        override val isInitiatedByUserInput: Boolean = isInitiatedByUserInput
-        override val isUserInputOngoing: Boolean = isUserInputOngoing
-        override val gestureContext: GestureContext? = gestureContext
+            override val isInitiatedByUserInput: Boolean = isInitiatedByUserInput
 
-        override fun freezeAndAnimateToCurrentState() {
-            if (onFreezeAndAnimate != null) {
-                onFreezeAndAnimate(this)
-            } else {
-                finish()
+            override val isUserInputOngoing: Boolean
+                get() = isUserInputOngoing()
+
+            override val gestureContext: GestureContext?
+                get() = gestureContext(super.gestureContext)
+
+            override val key: TransitionKey? = key
+
+            override fun freezeAndAnimateToCurrentState() {
+                if (onFreezeAndAnimate != null) {
+                    onFreezeAndAnimate(this)
+                } else {
+                    finish()
+                }
+            }
+
+            override fun interruptionProgress(layoutImpl: SceneTransitionLayoutImpl): Float {
+                return interruptionProgress()
             }
         }
+        .prepared()
+}
 
-        override fun interruptionProgress(layoutImpl: SceneTransitionLayoutImpl): Float {
-            return interruptionProgress()
-        }
-    }
+internal fun <T : Transition> T.prepared(): T {
+    this.prepare(
+        TransitionSpecImpl(
+            key = null,
+            from = fromContent,
+            to = toContent,
+            cuj = null,
+            cujTag = null,
+            previewTransformationSpec = null,
+            reversePreviewTransformationSpec = null,
+            transformationSpec = { TransformationSpec.Empty },
+        )
+    )
+    return this
 }

@@ -16,11 +16,13 @@
 
 package android.os;
 
+import android.annotation.Hide;
+
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 
-/** {@hide} */
+@Hide
 public abstract class SimpleClock extends Clock {
     private final ZoneId zone;
 

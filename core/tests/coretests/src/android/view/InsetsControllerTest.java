@@ -41,6 +41,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
@@ -60,7 +61,9 @@ import android.graphics.Insets;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.os.CancellationSignal;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.view.WindowInsets.Type.InsetsType;
 import android.view.WindowInsetsController.OnControllableInsetsChangedListener;
 import android.view.WindowManager.BadTokenException;
@@ -76,6 +79,7 @@ import com.android.server.testutils.OffsettableClock;
 import com.android.server.testutils.TestHandler;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -98,6 +102,9 @@ import java.util.concurrent.CountDownLatch;
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class InsetsControllerTest {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     private static final int ID_STATUS_BAR = InsetsSource.createId(
             null /* owner */, 0 /* index */, statusBars());
@@ -199,6 +206,29 @@ public class InsetsControllerTest {
             mController.onControlsChanged(new InsetsSourceControl[0]);
             verify(mockListener).onCancelled(notNull());
             assertTrue(animationController.getValue().isCancelled());
+        });
+    }
+
+    @Test
+    public void testOnControllableInsetsChangedListener() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            mController.addOnControllableInsetsChangedListener(
+                    new WindowInsetsController.OnControllableInsetsChangedListener() {
+                        @Override
+                        public void onControllableInsetsChanged(
+                                @NonNull WindowInsetsController controller, int typeMask) {
+                            if ((typeMask & statusBars()) != 0) {
+                                // This removes the listener while invoking listeners to test if
+                                // there won't be any exception.
+                                mController.removeOnControllableInsetsChangedListener(this);
+                            }
+                        }
+                    });
+            final int[] controlledTypes = new int[1];
+            mController.addOnControllableInsetsChangedListener(
+                    (controller, typeMask) -> controlledTypes[0] = typeMask);
+            mController.onControlsChanged(createSingletonControl(ID_STATUS_BAR, statusBars()));
+            assertEquals(statusBars(), controlledTypes[0]);
         });
     }
 
@@ -532,6 +562,79 @@ public class InsetsControllerTest {
             assertFalse(isRequestedVisible(mController, statusBars()));
         });
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testCancellation_beforeStart() throws Exception {
+        mViewRoot.setUsesSyncedInsetsAnimationByDefault(true);
+        mController.onControlsChanged(createSingletonControl(ID_STATUS_BAR, statusBars()));
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            assertTrue("dispatchesApplyInsetsDuringAnimationProgress should be true initially",
+                    mViewRoot.dispatchesApplyInsetsDuringAnimationProgress());
+
+            WindowInsetsAnimationControlListener mockListener =
+                    mock(WindowInsetsAnimationControlListener.class);
+            CancellationSignal cancellationSignal = new CancellationSignal();
+            mController.controlWindowInsetsAnimation(
+                    statusBars(), 0 /* durationMs */,
+                    new LinearInterpolator(), cancellationSignal, mockListener);
+
+            // Cancel before predraw (which triggers Start)
+            cancellationSignal.cancel();
+
+            verify(mockListener).onCancelled(any());
+        });
+        waitUntilNextFrame();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            assertTrue("dispatchesApplyInsetsDuringAnimationProgress should be true",
+                    mViewRoot.dispatchesApplyInsetsDuringAnimationProgress());
+        });
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+    }
+
+    @Test
+    public void testControlWindowInsetsAnimation_ime_createsStatsToken() {
+        // Arrange
+        prepareControls();
+        clearInvocations(mTestHost);
+
+        // Act: Control the IME insets, which should trigger ImeTracker.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            WindowInsetsAnimationControlListener listener =
+                    mock(WindowInsetsAnimationControlListener.class);
+            mController.controlWindowInsetsAnimation(ime(), 0, new LinearInterpolator(),
+                    null /* cancellationSignal */, listener);
+        });
+
+        // Assert: Verify that the host is updated with a non-null stats token.
+        ArgumentCaptor<ImeTracker.Token> tokenCaptor =
+                ArgumentCaptor.forClass(ImeTracker.Token.class);
+        verify(mTestHost).updateRequestedVisibleTypes(anyInt(), tokenCaptor.capture());
+        assertNotNull("A statsToken should be created for IME animations", tokenCaptor.getValue());
+    }
+
+    @Test
+    public void testControlWindowInsetsAnimation_nonIme_noStatsToken() {
+        // Arrange
+        prepareControls();
+        clearInvocations(mTestHost);
+
+        // Act: Control non-IME insets, which should not trigger ImeTracker.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            WindowInsetsAnimationControlListener listener =
+                    mock(WindowInsetsAnimationControlListener.class);
+            mController.controlWindowInsetsAnimation(statusBars(), 0, new LinearInterpolator(),
+                    null /* cancellationSignal */, listener);
+        });
+
+        // Assert: Verify that the host is updated with a null stats token.
+        ArgumentCaptor<ImeTracker.Token> tokenCaptor =
+                ArgumentCaptor.forClass(ImeTracker.Token.class);
+        verify(mTestHost).updateRequestedVisibleTypes(anyInt(), tokenCaptor.capture());
+        assertNull("No statsToken should be created for non-IME animations",
+                tokenCaptor.getValue());
     }
 
     @Test
@@ -973,6 +1076,89 @@ public class InsetsControllerTest {
     }
 
     @Test
+    @EnableFlags({
+            com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION,
+            com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_SYNCED_IME_ANIMATION
+    })
+    public void testPredictiveBackSyncAnimationConsistency() {
+        prepareControls();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            clearInvocations(mTestHost);
+
+            // start control request (for predictive back animation)
+            WindowInsetsAnimationControlListener listener = mock(
+                    WindowInsetsAnimationControlListener.class);
+            mController.controlWindowInsetsAnimation(ime(), /* cancellationSignal */ null,
+                    listener, /* duration */ -1, /* interpolator */ null,
+                    ANIMATION_TYPE_USER, /* fromPredictiveBack */ true);
+
+            // Verify that prepare was NOT called for predictive back synced animation
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationPrepare(any(), anyBoolean(),
+                    anyBoolean(), anyBoolean());
+
+            mViewRoot.getView().getViewTreeObserver().dispatchOnPreDraw();
+
+            // Verify that start was NOT called for predictive back synced animation
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationStart(any(), any(),
+                    anyBoolean(), anyBoolean(), anyBoolean());
+        });
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testNoEndWithoutPrepare_onAnimationThread() {
+        mViewRoot.setUsesSyncedInsetsAnimationByDefault(false);
+        prepareControls();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            clearInvocations(mTestHost);
+
+            // Call applyAnimation which should use InsetsAnimationThreadControlRunner
+            mController.applyAnimation(ime(), true /* show */, false /* skipsAnim */,
+                    false /* skipsCallbacks */, null /* statsToken */);
+
+            // Verify that prepare was not called when running on the animation thread.
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationPrepare(
+                    any(WindowInsetsAnimation.class), anyBoolean(), anyBoolean(), anyBoolean());
+
+            // Cancel the animation
+            mController.cancelExistingAnimations();
+
+            // Verify that end was not called when running on the animation thread.
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationEnd(
+                    any(WindowInsetsAnimation.class), anyBoolean(), anyBoolean(), anyBoolean());
+        });
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testEndWithoutPrepare_onAppThread() {
+        mViewRoot.setUsesSyncedInsetsAnimationByDefault(true);
+        prepareControls();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            clearInvocations(mTestHost);
+
+            // Call applyAnimation which should use InsetsAnimationControlImpl
+            mController.applyAnimation(ime(), true /* show */, false /* skipsAnim */,
+                    false /* skipsCallbacks */, null /* statsToken */);
+
+            // Verify that prepare was called when running on the application thread.
+            verify(mTestHost).dispatchWindowInsetsAnimationPrepare(
+                    any(WindowInsetsAnimation.class), anyBoolean(), anyBoolean(), anyBoolean());
+
+            // Verify that end was not called yet.
+            verify(mTestHost, never()).dispatchWindowInsetsAnimationEnd(
+                    any(WindowInsetsAnimation.class), anyBoolean(), anyBoolean(), anyBoolean());
+
+            // Cancel the animation
+            mController.cancelExistingAnimations();
+
+            // Verify that end was called from cancel when running on the application thread.
+            verify(mTestHost).dispatchWindowInsetsAnimationEnd(
+                    any(WindowInsetsAnimation.class), anyBoolean(), anyBoolean(), anyBoolean());
+        });
+    }
+
+    @Test
     public void testImeRequestedInvisibleDuringPredictiveBackAnimWithCallback() {
         prepareControls();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
@@ -1143,6 +1329,54 @@ public class InsetsControllerTest {
         verify(mTestHost, times(1)).updateAnimatingTypes(eq(0) /* animatingTypes */,
                 any() /* statsToken */);
     }
+
+    @Test
+    public void testInternalAnimationControlListener_imeSyncedFlag() {
+        mSetFlagsRule.enableFlags(com.android.window.flags.Flags.FLAG_SYNCED_INSETS_ANIMATION);
+
+        // Create reference listeners to get the expected interpolator and duration
+        InsetsController.InternalAnimationControlListener listenerSync =
+                new InsetsController.InternalAnimationControlListener(
+                        false /* show */, true /* hasAnimationCallbacks */, ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
+                        0 /* floatingImeBottomInset */, null /* loggingListener */,
+                        null /* jankContext */, false /* usesSyncedInsetsAnimationByDefault */);
+        InsetsController.InternalAnimationControlListener listenerUnsync =
+                new InsetsController.InternalAnimationControlListener(
+                        false /* show */, false /* hasAnimationCallbacks */, ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
+                        0 /* floatingImeBottomInset */, null /* loggingListener */,
+                        null /* jankContext */, false /* usesSyncedInsetsAnimationByDefault */);
+
+        // The listener under test (no app callbacks, but synced by default)
+        InsetsController.InternalAnimationControlListener listenerSyncedByDefault =
+                new InsetsController.InternalAnimationControlListener(
+                        false /* show */, false /* hasAnimationCallbacks */, ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
+                        0 /* floatingImeBottomInset */, null /* loggingListener */,
+                        null /* jankContext */, true /* usesSyncedInsetsAnimationByDefault */);
+
+        // If synced by default (and flag is enabled), behavior should match listenerSync
+        assertEquals(listenerSync.getInsetsInterpolator(false /* hasZeroInsetsIme */),
+                listenerSyncedByDefault.getInsetsInterpolator(false /* hasZeroInsetsIme */));
+        assertEquals(listenerSync.getDurationMs(false /* hasZeroInsetsIme */),
+                listenerSyncedByDefault.getDurationMs(false /* hasZeroInsetsIme */));
+
+        // The listener under test (no app callbacks, NOT synced by default)
+        InsetsController.InternalAnimationControlListener listenerNotSyncedByDefault =
+                new InsetsController.InternalAnimationControlListener(
+                        false /* show */, false /* hasAnimationCallbacks */, ime(),
+                        WindowInsetsController.BEHAVIOR_DEFAULT, false /* disable */,
+                        0 /* floatingImeBottomInset */, null /* loggingListener */,
+                        null /* jankContext */, false /* usesSyncedInsetsAnimationByDefault */);
+
+        // If NOT synced by default (even with flag enabled), behavior should match listenerUnsync
+        assertEquals(listenerUnsync.getInsetsInterpolator(false /* hasZeroInsetsIme */),
+                listenerNotSyncedByDefault.getInsetsInterpolator(false /* hasZeroInsetsIme */));
+        assertEquals(listenerUnsync.getDurationMs(false /* hasZeroInsetsIme */),
+                listenerNotSyncedByDefault.getDurationMs(false /* hasZeroInsetsIme */));
+    }
+
 
     private void waitUntilNextFrame() throws Exception {
         final CountDownLatch latch = new CountDownLatch(1);

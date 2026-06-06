@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.os.Parcelable;
@@ -28,8 +29,8 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Data container for information associated with the RTT connection on a call.
- * @hide
  */
+@Hide
 public class ParcelableRttCall implements Parcelable {
     private final int mRttMode;
     private final ParcelFileDescriptor mTransmitStream;

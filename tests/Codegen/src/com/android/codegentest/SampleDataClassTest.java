@@ -39,6 +39,7 @@ import androidx.test.runner.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
 import java.util.HashMap;
@@ -221,18 +222,24 @@ public class SampleDataClassTest {
     public void testDataStructures_parcelCorrectly() {
         SampleWithCustomBuilder otherParcelable = new SampleWithCustomBuilder.Builder().setDelay(3, SECONDS).build();
 
+        SparseArray<SampleWithCustomBuilder> sparseArray = new SparseArray<>();
+        sparseArray.put(45, otherParcelable);
+
+        SparseIntArray sparseIntArray = new SparseIntArray();
+        sparseIntArray.put(48, 49);
+
+        ArrayList<SampleWithCustomBuilder> parcelableList = new ArrayList<>();
+        parcelableList.add(otherParcelable);
+
         ParcelAllTheThingsDataClass instance = new ParcelAllTheThingsDataClass.Builder()
                 .setIntArray(40, 41)
                 .addMap("foo", otherParcelable)
-                .setSparseArray(new SparseArray<SampleWithCustomBuilder>() {{
-                    put(45, otherParcelable);
-                }})
-                .setSparseIntArray(new SparseIntArray() {{
-                    put(48, 49);
-                }})
+                .setSparseArray(sparseArray)
+                .setSparseIntArray(sparseIntArray)
                 .addStringMap("foo2", "fooValue")
                 .setStringArray("foo", "bar")
                 .addStringList("foo")
+                .setParcelableList(parcelableList)
                 .build();
 
         ParcelAllTheThingsDataClass unparceledInstance =

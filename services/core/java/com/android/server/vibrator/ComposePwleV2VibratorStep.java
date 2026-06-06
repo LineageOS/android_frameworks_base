@@ -36,13 +36,12 @@ import java.util.List;
  */
 final class ComposePwleV2VibratorStep extends AbstractComposedVibratorStep {
 
-    ComposePwleV2VibratorStep(VibrationStepConductor conductor, long startTime,
-            HalVibrator vibrator, VibrationEffect.Composed effect, int index,
-            long pendingVibratorOffDeadline) {
-        // This step should wait for the last vibration to finish (with the timeout) and for the
-        // intended step start time (to respect the effect delays).
-        super(conductor, Math.max(startTime, pendingVibratorOffDeadline), vibrator, effect,
-                index, pendingVibratorOffDeadline);
+    ComposePwleV2VibratorStep(VibrationStepConductor conductor, long scheduledStartTime,
+            long intendedStartTime, HalVibrator vibrator, VibrationEffect.Composed effect,
+            int index, int repeatIteration, long pendingVibratorOffDeadline) {
+        super(conductor, Math.max(scheduledStartTime, pendingVibratorOffDeadline),
+                intendedStartTime, vibrator, effect, index, repeatIteration,
+                pendingVibratorOffDeadline);
     }
 
     @NonNull
@@ -74,7 +73,8 @@ final class ComposePwleV2VibratorStep extends AbstractComposedVibratorStep {
             long vibratorOnResult = vibrator.on(getVibration().id, stepId, pwlesArray);
             handleVibratorOnResult(vibratorOnResult);
             getVibration().stats.reportComposePwle(vibratorOnResult, pwlesArray);
-            return vibratorOnNextSteps(/* segmentsPlayed= */ pwles.size());
+            return vibratorOnNextSteps(/* segmentsPlayed= */
+                    (pwles.isEmpty() ? 0 : pwles.size() - 1));
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_VIBRATOR);
         }
@@ -101,7 +101,9 @@ final class ComposePwleV2VibratorStep extends AbstractComposedVibratorStep {
                 }
             }
             VibrationEffectSegment segment = effect.getSegments().get(i);
-            if (segment instanceof PwleSegment pwleSegment) {
+            if (segment instanceof PwleSegment pwleSegment
+                    && (!conductor.isTimelineAnchored
+                            || (i == startIndex || segment.getStartTimeMillis() < 0))) {
                 if (pwlePoints.isEmpty()) {
                     // The initial state is defined by the starting amplitude and frequency of the
                     // first PwleSegment. The time parameter is set to zero to indicate this is
@@ -112,22 +114,41 @@ final class ComposePwleV2VibratorStep extends AbstractComposedVibratorStep {
                 pwlePoints.add(new PwlePoint(pwleSegment.getEndAmplitude(),
                         pwleSegment.getEndFrequencyHz(), (int) pwleSegment.getDuration()));
 
-                if (isBetterBreakPosition(pwlePoints, bestBreakAmplitude, limit)) {
-                    // Mark this position as the best one so far to break a long waveform.
-                    bestBreakAmplitude = pwleSegment.getEndAmplitude();
-                    bestBreakPosition = pwlePoints.size(); // Break after this pwle ends.
+                if (!Flags.compositionApi()) {
+                    if (isBetterBreakPosition(pwlePoints, bestBreakAmplitude, limit)) {
+                        // Mark this position as the best one so far to break a long waveform.
+                        bestBreakAmplitude = pwleSegment.getEndAmplitude();
+                        bestBreakPosition = pwlePoints.size(); // Break after this pwle ends.
+                    }
                 }
             } else {
-                // First non-pwle segment, stop collecting pwles.
+                // First non-pwle segment or another timeline anchored segment after the start, stop
+                // collecting pwles.
                 break;
             }
         }
 
-        return pwlePoints.size() > limit
-                // Remove excessive segments, using the best breaking position recorded.
-                ? pwlePoints.subList(0, bestBreakPosition)
-                // Return all collected pwle segments.
-                : pwlePoints;
+        if (Flags.compositionApi()) {
+            // When composition API is enabled, the PWLE size limit is handled by the
+            // SplitPwleSegmentsAdapter, which identifies the best break positions and anchors the
+            // segments to force a break in the Step playback.
+            // If the list is still larger than the limit (e.g. non-anchored vibration), then
+            // use a hard break at the limit.
+            if (pwlePoints.size() > limit) {
+                Slog.w(VibrationThread.TAG, "PWLE size " + pwlePoints.size()
+                        + " exceeds limit " + limit + ", applying hard break.");
+                return pwlePoints.subList(0, limit);
+            }
+            return pwlePoints;
+        }
+
+        if (pwlePoints.size() > limit) {
+            Slog.w(VibrationThread.TAG, "PWLE size " + pwlePoints.size()
+                    + " exceeds limit " + limit + ", breaking at best position "
+                     + bestBreakPosition);
+            return pwlePoints.subList(0, bestBreakPosition);
+        }
+        return pwlePoints;
     }
 
     /**

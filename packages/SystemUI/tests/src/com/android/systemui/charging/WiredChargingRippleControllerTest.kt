@@ -17,21 +17,28 @@
 package com.android.systemui.charging
 
 import android.graphics.Rect
+import android.os.Handler
+import android.os.fakeHandler
 import android.view.Surface
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowMetrics
+import android.platform.test.flag.junit.FlagsParameterization
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.UiEventLogger
-import com.android.systemui.res.R
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.flags.Flags
+import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.commandline.CommandRegistry
 import com.android.systemui.statusbar.policy.BatteryController
 import com.android.systemui.statusbar.policy.ConfigurationController
-import com.android.systemui.surfaceeffects.ripple.RippleView
+import com.android.systemui.surfaceeffects.view.ripple.RippleView
+import android.testing.TestableLooper.RunWithLooper
 import com.android.systemui.util.mockito.whenever
 import com.android.systemui.util.time.FakeSystemClock
 import org.junit.Before
@@ -40,17 +47,23 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers
 import org.mockito.Mock
-import org.mockito.Mockito.`when`
 import org.mockito.Mockito.any
 import org.mockito.Mockito.eq
 import org.mockito.Mockito.never
 import org.mockito.Mockito.reset
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class WiredChargingRippleControllerTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+@RunWithLooper(setAsMainLooper = true)
+class WiredChargingRippleControllerTest(flags: FlagsParameterization) : SysuiTestCase() {
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
+
+    private val kosmos = Kosmos()
     private lateinit var controller: WiredChargingRippleController
     @Mock private lateinit var commandRegistry: CommandRegistry
     @Mock private lateinit var batteryController: BatteryController
@@ -59,6 +72,7 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
     @Mock private lateinit var rippleView: RippleView
     @Mock private lateinit var windowManager: WindowManager
     @Mock private lateinit var uiEventLogger: UiEventLogger
+    private lateinit var uiHandler: Handler
     @Mock private lateinit var windowMetrics: WindowMetrics
     private val systemClock = FakeSystemClock()
 
@@ -66,11 +80,21 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
     fun setUp() {
         MockitoAnnotations.initMocks(this)
         `when`(featureFlags.isEnabled(Flags.CHARGING_RIPPLE)).thenReturn(true)
-        controller = WiredChargingRippleController(
-                commandRegistry, batteryController, configurationController,
-                featureFlags, context, windowManager, systemClock, uiEventLogger)
+        uiHandler = kosmos.fakeHandler
+        controller =
+            WiredChargingRippleController(
+                commandRegistry,
+                batteryController,
+                configurationController,
+                featureFlags,
+                context,
+                windowManager,
+                systemClock,
+                uiEventLogger,
+                uiHandler,
+                rippleViewProvider = { rippleView },
+            )
         rippleView.setupShader()
-        controller.rippleView = rippleView // Replace the real ripple view with a mock instance
         controller.registerCallbacks()
 
         `when`(windowMetrics.bounds).thenReturn(Rect(0, 0, 100, 100))
@@ -79,23 +103,23 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
 
     @Test
     fun testTriggerRipple_UnlockedState() {
-        val captor = ArgumentCaptor
-                .forClass(BatteryController.BatteryStateChangeCallback::class.java)
+        val captor =
+            ArgumentCaptor.forClass(BatteryController.BatteryStateChangeCallback::class.java)
         verify(batteryController).addCallback(captor.capture())
 
         // Verify ripple added to window manager.
         captor.value.onBatteryLevelChanged(
-                /* unusedBatteryLevel= */ 0,
-                /* plugged in= */ true,
-                /* charging= */ false)
+            /* unusedBatteryLevel= */ 0,
+            /* plugged in= */ true,
+            /* charging= */ false,
+        )
         val attachListenerCaptor =
-                ArgumentCaptor.forClass(View.OnAttachStateChangeListener::class.java)
+            ArgumentCaptor.forClass(View.OnAttachStateChangeListener::class.java)
         verify(rippleView).addOnAttachStateChangeListener(attachListenerCaptor.capture())
         verify(windowManager).addView(eq(rippleView), any<WindowManager.LayoutParams>())
 
         // Verify ripple started
-        val runnableCaptor =
-                ArgumentCaptor.forClass(Runnable::class.java)
+        val runnableCaptor = ArgumentCaptor.forClass(Runnable::class.java)
         attachListenerCaptor.value.onViewAttachedToWindow(rippleView)
         verify(rippleView).startRipple(runnableCaptor.capture())
 
@@ -104,14 +128,14 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
         verify(windowManager).removeView(rippleView)
 
         // Verify event logged
-        verify(uiEventLogger).log(
-                WiredChargingRippleController.WiredChargingRippleEvent.CHARGING_RIPPLE_PLAYED)
+        verify(uiEventLogger)
+            .log(WiredChargingRippleController.WiredChargingRippleEvent.CHARGING_RIPPLE_PLAYED)
     }
 
     @Test
     fun testUpdateRippleColor() {
-        val captor = ArgumentCaptor
-                .forClass(ConfigurationController.ConfigurationListener::class.java)
+        val captor =
+            ArgumentCaptor.forClass(ConfigurationController.ConfigurationListener::class.java)
         verify(configurationController).addCallback(captor.capture())
 
         reset(rippleView)
@@ -159,17 +183,18 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
     @Test
     fun testRipple_whenDocked_doesNotPlayRipple() {
         `when`(batteryController.isChargingSourceDock).thenReturn(true)
-        val captor = ArgumentCaptor
-                .forClass(BatteryController.BatteryStateChangeCallback::class.java)
+        val captor =
+            ArgumentCaptor.forClass(BatteryController.BatteryStateChangeCallback::class.java)
         verify(batteryController).addCallback(captor.capture())
 
         captor.value.onBatteryLevelChanged(
-                /* unusedBatteryLevel= */ 0,
-                /* plugged in= */ true,
-                /* charging= */ false)
+            /* unusedBatteryLevel= */ 0,
+            /* plugged in= */ true,
+            /* charging= */ false,
+        )
 
         val attachListenerCaptor =
-                ArgumentCaptor.forClass(View.OnAttachStateChangeListener::class.java)
+            ArgumentCaptor.forClass(View.OnAttachStateChangeListener::class.java)
         verify(rippleView, never()).addOnAttachStateChangeListener(attachListenerCaptor.capture())
         verify(windowManager, never()).addView(eq(rippleView), any<WindowManager.LayoutParams>())
     }
@@ -182,22 +207,22 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
         whenever(windowMetrics.bounds).thenReturn(Rect(0, 0, width, height))
 
         // Trigger ripple.
-        val captor = ArgumentCaptor
-                .forClass(BatteryController.BatteryStateChangeCallback::class.java)
+        val captor =
+            ArgumentCaptor.forClass(BatteryController.BatteryStateChangeCallback::class.java)
         verify(batteryController).addCallback(captor.capture())
 
         captor.value.onBatteryLevelChanged(
-                /* unusedBatteryLevel= */ 0,
-                /* plugged in= */ true,
-                /* charging= */ false)
+            /* unusedBatteryLevel= */ 0,
+            /* plugged in= */ true,
+            /* charging= */ false,
+        )
 
         val attachListenerCaptor =
-                ArgumentCaptor.forClass(View.OnAttachStateChangeListener::class.java)
+            ArgumentCaptor.forClass(View.OnAttachStateChangeListener::class.java)
         verify(rippleView).addOnAttachStateChangeListener(attachListenerCaptor.capture())
         verify(windowManager).addView(eq(rippleView), any<WindowManager.LayoutParams>())
 
-        val runnableCaptor =
-                ArgumentCaptor.forClass(Runnable::class.java)
+        val runnableCaptor = ArgumentCaptor.forClass(Runnable::class.java)
         attachListenerCaptor.value.onViewAttachedToWindow(rippleView)
         verify(rippleView).startRipple(runnableCaptor.capture())
 
@@ -206,9 +231,9 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
         verify(rippleView).setMaxSize(maxWidth = maxSize, maxHeight = maxSize)
 
         val normalizedPortPosX =
-                context.resources.getFloat(R.dimen.physical_charger_port_location_normalized_x)
+            context.resources.getFloat(R.dimen.physical_charger_port_location_normalized_x)
         val normalizedPortPosY =
-                context.resources.getFloat(R.dimen.physical_charger_port_location_normalized_y)
+            context.resources.getFloat(R.dimen.physical_charger_port_location_normalized_y)
         val expectedCenterX: Float
         val expectedCenterY: Float
         when (checkNotNull(context.display).rotation) {
@@ -216,14 +241,17 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
                 expectedCenterX = width * normalizedPortPosY
                 expectedCenterY = height * (1 - normalizedPortPosX)
             }
+
             Surface.ROTATION_180 -> {
                 expectedCenterX = width * (1 - normalizedPortPosX)
                 expectedCenterY = height * (1 - normalizedPortPosY)
             }
+
             Surface.ROTATION_270 -> {
                 expectedCenterX = width * (1 - normalizedPortPosY)
                 expectedCenterY = height * normalizedPortPosX
             }
+
             else -> { // Surface.ROTATION_0
                 expectedCenterX = width * normalizedPortPosX
                 expectedCenterY = height * normalizedPortPosY
@@ -231,5 +259,15 @@ class WiredChargingRippleControllerTest : SysuiTestCase() {
         }
 
         verify(rippleView).setCenter(expectedCenterX, expectedCenterY)
+    }
+
+    companion object {
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                com.android.systemui.Flags.FLAG_CHARGING_RIPPLE_DEDICATED_WINDOW_THREAD
+            )
+        }
     }
 }

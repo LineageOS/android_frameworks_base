@@ -42,7 +42,6 @@ import java.util.concurrent.Executor;
 
 /**
  * An Interface to execute Camera2 capture requests.
- * @hide
  */
 @SystemApi
 public final class RequestProcessor {

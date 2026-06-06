@@ -45,6 +45,7 @@ import android.util.Log;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.concurrent.Executor;
 
@@ -61,14 +62,14 @@ import java.util.concurrent.Executor;
 @SystemService(Context.CREDENTIAL_SERVICE)
 @RequiresFeature(PackageManager.FEATURE_CREDENTIALS)
 public final class CredentialManager {
-    /** @hide **/
+
     @Hide
     public static final String TAG = "CredentialManager";
     private static final Bundle OPTIONS_SENDER_BAL_OPTIN = ActivityOptions.makeBasic()
             .setPendingIntentBackgroundActivityStartMode(
                     ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle();
 
-    /** @hide */
+    @Hide
     @IntDef(
             flag = true,
             prefix = {"PROVIDER_FILTER_"},
@@ -87,65 +88,60 @@ public final class CredentialManager {
 
     /**
      * Returns both system and user credential providers.
-     *
-     * @hide
      */
     @TestApi public static final int PROVIDER_FILTER_ALL_PROVIDERS = 0;
 
     /**
      * Returns system credential providers only.
-     *
-     * @hide
      */
     @TestApi public static final int PROVIDER_FILTER_SYSTEM_PROVIDERS_ONLY = 1;
 
     /**
      * Returns user credential providers only.
-     *
-     * @hide
      */
     @TestApi public static final int PROVIDER_FILTER_USER_PROVIDERS_ONLY = 2;
 
     /**
      * Returns user credential providers only. This will include providers that
      * have been disabled by the device policy.
-     *
-     * @hide
      */
+    @Hide
     public static final int PROVIDER_FILTER_USER_PROVIDERS_INCLUDING_HIDDEN = 3;
 
-    private final Context mContext;
+    private final WeakReference<Context> mContext;
     private final ICredentialManager mService;
 
     /**
      * Flag to enable and disable Credential Manager.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_ENABLE_CREDENTIAL_MANAGER =
             "enable_credential_manager";
 
     /**
      * Flag to enable and disable Credential Description api.
-     *
-     * @hide
      */
+    @Hide
     private static final String DEVICE_CONFIG_ENABLE_CREDENTIAL_DESC_API =
             "enable_credential_description_api";
 
-    /**
-     * @hide
-     */
     @Hide
     public static final String EXTRA_AUTOFILL_RESULT_RECEIVER =
             "android.credentials.AUTOFILL_RESULT_RECEIVER";
 
     /**
-     * @hide instantiated by ContextImpl.
+     * instantiated by ContextImpl.
      */
+    @Hide
     public CredentialManager(Context context, ICredentialManager service) {
-        mContext = context;
+        mContext = new WeakReference<>(context);
         mService = service;
+    }
+
+    @Nullable
+    private String getOpPackageName() {
+        Context context = mContext.get();
+        return context != null ? context.getOpPackageName() : null;
     }
 
     /**
@@ -156,8 +152,6 @@ public final class CredentialManager {
      * @param cancellationSignal an optional signal that allows for cancelling this call
      * @param executor the callback will take place on this {@link Executor}
      * @param callback the callback invoked when the request succeeds or fails
-     *
-     * @hide
      */
     @Hide
     public void getCandidateCredentials(
@@ -235,7 +229,7 @@ public final class CredentialManager {
                     mService.executeGetCredential(
                             request,
                             new GetCredentialTransport(context, executor, callback),
-                            mContext.getOpPackageName());
+                            getOpPackageName());
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -324,7 +318,7 @@ public final class CredentialManager {
                             new PrepareGetCredentialTransport(
                                     executor, callback, getCredentialTransport),
                             getCredentialTransport,
-                            mContext.getOpPackageName());
+                            getOpPackageName());
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -374,7 +368,7 @@ public final class CredentialManager {
                     mService.executeCreateCredential(
                             request,
                             new CreateCredentialTransport(context, executor, callback),
-                            mContext.getOpPackageName());
+                            getOpPackageName());
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -421,7 +415,7 @@ public final class CredentialManager {
                     mService.clearCredentialState(
                             request,
                             new ClearCredentialStateTransport(executor, callback),
-                            mContext.getOpPackageName());
+                            getOpPackageName());
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -443,8 +437,8 @@ public final class CredentialManager {
      * @param userId the user ID to configure credential manager for
      * @param executor the callback will take place on this {@link Executor}
      * @param callback the callback invoked when the request succeeds or fails
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.WRITE_SECURE_SETTINGS)
     public void setEnabledProviders(
             @NonNull List<String> primaryProviders,
@@ -486,7 +480,7 @@ public final class CredentialManager {
 
         try {
             return mService.isEnabledCredentialProviderService(
-                    componentName, mContext.getOpPackageName());
+                    componentName, getOpPackageName());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -495,8 +489,6 @@ public final class CredentialManager {
     /**
      * Returns the list of CredentialProviderInfo for all discovered credential providers on this
      * device but will include test system providers as well.
-     *
-     * @hide
      */
     @NonNull
     @TestApi
@@ -517,9 +509,8 @@ public final class CredentialManager {
     /**
      * Returns the list of CredentialProviderInfo for all discovered credential providers on this
      * device.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     @RequiresPermission(
       anyOf = {
@@ -537,8 +528,6 @@ public final class CredentialManager {
 
     /**
      * Returns whether the service is enabled.
-     *
-     * @hide
      */
     @TestApi
     public static boolean isServiceEnabled(@NonNull Context context) {
@@ -556,9 +545,8 @@ public final class CredentialManager {
 
     /**
      * Returns whether the service is enabled.
-     *
-     * @hide
      */
+    @Hide
     private boolean isServiceEnabled() {
         try {
             return mService.isServiceEnabled();
@@ -569,9 +557,8 @@ public final class CredentialManager {
 
     /**
      * Returns whether the credential description api is enabled.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isCredentialDescriptionApiEnabled(Context context) {
         if (context == null) {
             return false;
@@ -598,10 +585,8 @@ public final class CredentialManager {
      * the device. The Credential Providers will need to call this API again upon device reboot.
      *
      * @param request the request data
-     * @throws {@link UnsupportedOperationException} if the feature has not been enabled.
-     * @throws {@link com.android.server.credentials.NonCredentialProviderCallerException} if the
-     *     calling package name is not also listed as a Credential Provider.
-     * @throws {@link IllegalArgumentException} if the calling Credential Provider can not handle
+     * @throws UnsupportedOperationException if the feature has not been enabled.
+     * @throws IllegalArgumentException if the calling Credential Provider can not handle
      *     one or more of the Credential Types that are sent for registration.
      */
     public void registerCredentialDescription(
@@ -609,7 +594,7 @@ public final class CredentialManager {
         requireNonNull(request, "request must not be null");
 
         try {
-            mService.registerCredentialDescription(request, mContext.getOpPackageName());
+            mService.registerCredentialDescription(request, getOpPackageName());
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -620,14 +605,14 @@ public final class CredentialManager {
      * that has been registered previously.
      *
      * @param request the request data
-     * @throws {@link UnsupportedOperationException} if the feature has not been enabled.
+     * @throws UnsupportedOperationException if the feature has not been enabled.
      */
     public void unregisterCredentialDescription(
             @NonNull UnregisterCredentialDescriptionRequest request) {
         requireNonNull(request, "request must not be null");
 
         try {
-            mService.unregisterCredentialDescription(request, mContext.getOpPackageName());
+            mService.unregisterCredentialDescription(request, getOpPackageName());
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -637,7 +622,7 @@ public final class CredentialManager {
         // TODO: listen for cancellation to release callback.
 
         private final Executor mExecutor;
-        private final OutcomeReceiver<
+        private OutcomeReceiver<
                 PrepareGetCredentialResponse, GetCredentialException> mCallback;
         private final GetCredentialTransportPendingUseCase mGetCredentialTransport;
 
@@ -654,8 +639,11 @@ public final class CredentialManager {
         public void onResponse(PrepareGetCredentialResponseInternal response) {
             final long identity = Binder.clearCallingIdentity();
             try {
-                mExecutor.execute(() -> mCallback.onResult(
-                        new PrepareGetCredentialResponse(response, mGetCredentialTransport)));
+                mExecutor.execute(() -> {
+                    mCallback.onResult(
+                            new PrepareGetCredentialResponse(response, mGetCredentialTransport));
+                    mCallback = null;
+                });
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -666,14 +654,17 @@ public final class CredentialManager {
             final long identity = Binder.clearCallingIdentity();
             try {
                 mExecutor.execute(
-                        () -> mCallback.onError(new GetCredentialException(errorType, message)));
+                        () -> {
+                            mCallback.onError(new GetCredentialException(errorType, message));
+                            mCallback = null;
+                        });
             }  finally {
                 Binder.restoreCallingIdentity(identity);
             }
         }
     }
 
-    /** @hide */
+    @Hide
     protected static class GetCredentialTransportPendingUseCase
             extends IGetCredentialCallback.Stub {
         @Nullable private PrepareGetCredentialResponse.GetPendingCredentialInternalCallback
@@ -705,6 +696,7 @@ public final class CredentialManager {
                 final long identity = Binder.clearCallingIdentity();
                 try {
                     mCallback.onResponse(response);
+                    mCallback = null;
                 } finally {
                     Binder.restoreCallingIdentity(identity);
                 }
@@ -719,6 +711,7 @@ public final class CredentialManager {
                 final long identity = Binder.clearCallingIdentity();
                 try {
                     mCallback.onError(errorType, message);
+                    mCallback = null;
                 } finally {
                     Binder.restoreCallingIdentity(identity);
                 }
@@ -732,7 +725,7 @@ public final class CredentialManager {
             extends IGetCandidateCredentialsCallback.Stub {
 
         private final Executor mExecutor;
-        private final OutcomeReceiver<GetCandidateCredentialsResponse,
+        private OutcomeReceiver<GetCandidateCredentialsResponse,
                 GetCandidateCredentialsException> mCallback;
 
         private GetCandidateCredentialsTransport(
@@ -747,7 +740,10 @@ public final class CredentialManager {
         public void onResponse(GetCandidateCredentialsResponse response) {
             final long identity = Binder.clearCallingIdentity();
             try {
-                mExecutor.execute(() -> mCallback.onResult(response));
+                mExecutor.execute(() -> {
+                    mCallback.onResult(response);
+                    mCallback = null;
+                });
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -758,8 +754,11 @@ public final class CredentialManager {
             final long identity = Binder.clearCallingIdentity();
             try {
                 mExecutor.execute(
-                        () -> mCallback.onError(new GetCandidateCredentialsException(
-                                errorType, message)));
+                        () -> {
+                            mCallback.onError(new GetCandidateCredentialsException(
+                                    errorType, message));
+                            mCallback = null;
+                        });
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -769,23 +768,28 @@ public final class CredentialManager {
     private static class GetCredentialTransport extends IGetCredentialCallback.Stub {
         // TODO: listen for cancellation to release callback.
 
-        private final Context mContext;
+        private final WeakReference<Context> mContext;
         private final Executor mExecutor;
-        private final OutcomeReceiver<GetCredentialResponse, GetCredentialException> mCallback;
+        private OutcomeReceiver<GetCredentialResponse, GetCredentialException> mCallback;
 
         private GetCredentialTransport(
                 Context context,
                 Executor executor,
                 OutcomeReceiver<GetCredentialResponse, GetCredentialException> callback) {
-            mContext = context;
+            mContext = new WeakReference<>(context);
             mExecutor = executor;
             mCallback = callback;
         }
 
         @Override
         public void onPendingIntent(PendingIntent pendingIntent) {
+            Context context = mContext.get();
+            if (context == null) {
+                Log.w(TAG, "Context is null, cannot start pending intent");
+                return;
+            }
             try {
-                mContext.startIntentSender(pendingIntent.getIntentSender(), null, 0, 0, 0,
+                context.startIntentSender(pendingIntent.getIntentSender(), null, 0, 0, 0,
                         OPTIONS_SENDER_BAL_OPTIN);
             } catch (IntentSender.SendIntentException e) {
                 Log.e(
@@ -806,7 +810,10 @@ public final class CredentialManager {
         public void onResponse(GetCredentialResponse response) {
             final long identity = Binder.clearCallingIdentity();
             try {
-                mExecutor.execute(() -> mCallback.onResult(response));
+                mExecutor.execute(() -> {
+                    mCallback.onResult(response);
+                    mCallback = null;
+                });
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -817,7 +824,11 @@ public final class CredentialManager {
             final long identity = Binder.clearCallingIdentity();
             try {
                 mExecutor.execute(
-                        () -> mCallback.onError(new GetCredentialException(errorType, message)));
+                        () -> {
+                            mCallback.onError(new GetCredentialException(errorType, message));
+                            mCallback = null;
+
+                        });
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -827,24 +838,29 @@ public final class CredentialManager {
     private static class CreateCredentialTransport extends ICreateCredentialCallback.Stub {
         // TODO: listen for cancellation to release callback.
 
-        private final Context mContext;
+        private final WeakReference<Context> mContext;
         private final Executor mExecutor;
-        private final OutcomeReceiver<CreateCredentialResponse, CreateCredentialException>
+        private OutcomeReceiver<CreateCredentialResponse, CreateCredentialException>
                 mCallback;
 
         private CreateCredentialTransport(
                 Context context,
                 Executor executor,
                 OutcomeReceiver<CreateCredentialResponse, CreateCredentialException> callback) {
-            mContext = context;
+            mContext = new WeakReference<>(context);
             mExecutor = executor;
             mCallback = callback;
         }
 
         @Override
         public void onPendingIntent(PendingIntent pendingIntent) {
+            Context context = mContext.get();
+            if (context == null) {
+                Log.w(TAG, "Context is null, cannot start pending intent");
+                return;
+            }
             try {
-                mContext.startIntentSender(pendingIntent.getIntentSender(), null, 0, 0, 0,
+                context.startIntentSender(pendingIntent.getIntentSender(), null, 0, 0, 0,
                         OPTIONS_SENDER_BAL_OPTIN);
             } catch (IntentSender.SendIntentException e) {
                 Log.e(
@@ -865,7 +881,10 @@ public final class CredentialManager {
         public void onResponse(CreateCredentialResponse response) {
             final long identity = Binder.clearCallingIdentity();
             try {
-                mExecutor.execute(() -> mCallback.onResult(response));
+                mExecutor.execute(() -> {
+                    mCallback.onResult(response);
+                    mCallback = null;
+                });
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -876,7 +895,10 @@ public final class CredentialManager {
             final long identity = Binder.clearCallingIdentity();
             try {
                 mExecutor.execute(
-                        () -> mCallback.onError(new CreateCredentialException(errorType, message)));
+                        () -> {
+                            mCallback.onError(new CreateCredentialException(errorType, message));
+                            mCallback = null;
+                        });
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -887,7 +909,7 @@ public final class CredentialManager {
         // TODO: listen for cancellation to release callback.
 
         private final Executor mExecutor;
-        private final OutcomeReceiver<Void, ClearCredentialStateException> mCallback;
+        private OutcomeReceiver<Void, ClearCredentialStateException> mCallback;
 
         private ClearCredentialStateTransport(
                 Executor executor, OutcomeReceiver<Void, ClearCredentialStateException> callback) {
@@ -900,6 +922,7 @@ public final class CredentialManager {
             final long identity = Binder.clearCallingIdentity();
             try {
                 mCallback.onResult(null);
+                mCallback = null;
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -910,8 +933,11 @@ public final class CredentialManager {
             final long identity = Binder.clearCallingIdentity();
             try {
                 mExecutor.execute(
-                        () -> mCallback.onError(
-                                new ClearCredentialStateException(errorType, message)));
+                        () -> {
+                            mCallback.onError(
+                                    new ClearCredentialStateException(errorType, message));
+                            mCallback = null;
+                        });
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -922,7 +948,7 @@ public final class CredentialManager {
         // TODO: listen for cancellation to release callback.
 
         private final Executor mExecutor;
-        private final OutcomeReceiver<Void, SetEnabledProvidersException> mCallback;
+        private OutcomeReceiver<Void, SetEnabledProvidersException> mCallback;
 
         private SetEnabledProvidersTransport(
                 Executor executor, OutcomeReceiver<Void, SetEnabledProvidersException> callback) {
@@ -933,7 +959,10 @@ public final class CredentialManager {
         public void onResponse(Void result) {
             final long identity = Binder.clearCallingIdentity();
             try {
-                mExecutor.execute(() -> mCallback.onResult(result));
+                mExecutor.execute(() -> {
+                    mCallback.onResult(result);
+                    mCallback = null;
+                });
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -943,7 +972,10 @@ public final class CredentialManager {
         public void onResponse() {
             final long identity = Binder.clearCallingIdentity();
             try {
-                mExecutor.execute(() -> mCallback.onResult(null));
+                mExecutor.execute(() -> {
+                    mCallback.onResult(null);
+                    mCallback = null;
+                });
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }
@@ -954,8 +986,11 @@ public final class CredentialManager {
             final long identity = Binder.clearCallingIdentity();
             try {
                 mExecutor.execute(
-                        () -> mCallback.onError(
-                                new SetEnabledProvidersException(errorType, message)));
+                        () -> {
+                            mCallback.onError(
+                                    new SetEnabledProvidersException(errorType, message));
+                            mCallback = null;
+                        });
             } finally {
                 Binder.restoreCallingIdentity(identity);
             }

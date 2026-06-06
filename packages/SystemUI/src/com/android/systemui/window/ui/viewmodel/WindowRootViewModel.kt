@@ -21,9 +21,12 @@ import android.util.Log
 import com.android.systemui.Flags
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
+import com.android.systemui.keyguard.shared.model.KeyguardState.AOD
 import com.android.systemui.keyguard.ui.transitions.GlanceableHubTransition
 import com.android.systemui.keyguard.ui.transitions.PrimaryBouncerTransition
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.wallpapers.domain.interactor.WallpaperInteractor
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -31,12 +34,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transform
 
 /** View model for window root view. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -48,6 +52,8 @@ constructor(
     communalSceneInteractor: CommunalSceneInteractor,
     private val blurInteractor: WindowRootViewBlurInteractor,
     private val keyguardInteractor: KeyguardInteractor,
+    private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
+    private val wallpaperInteractor: WallpaperInteractor,
     private val shadeInteractor: ShadeInteractor,
 ) {
 
@@ -57,9 +63,7 @@ constructor(
         else emptyList()
 
     private val glanceableHubBlurRadiusFlows =
-        if (Flags.glanceableHubBlurredBackground())
-            glanceableHubTransitions.map { it.windowBlurRadius.logIfPossible(it.javaClass.name) }
-        else emptyList()
+        glanceableHubTransitions.map { it.windowBlurRadius.logIfPossible(it.javaClass.name) }
 
     private val glanceableHubBlurScaleFlows =
         glanceableHubTransitions.map { flow ->
@@ -69,22 +73,18 @@ constructor(
         }
 
     private val glanceableHubBlurScale =
-        if (!Flags.gestureBetweenHubAndLockscreenMotion()) {
-            emptyFlow()
-        } else {
-            combine(
-                    communalSceneInteractor.isCommunalVisible,
-                    glanceableHubBlurScaleFlows.merge(),
-                ) { isCommunalVisible, blurScale ->
-                    if (!isCommunalVisible) {
-                        // reset once we've exited the communal scene
-                        1f
-                    } else {
-                        blurScale
-                    }
+        combine(
+                communalSceneInteractor.isCommunalVisible,
+                glanceableHubBlurScaleFlows.merge(),
+            ) { isCommunalVisible, blurScale ->
+                if (!isCommunalVisible) {
+                    // reset once we've exited the communal scene
+                    1f
+                } else {
+                    blurScale
                 }
-                .distinctUntilChanged()
-        }
+            }
+            .distinctUntilChanged()
 
     private val _blurRadius =
         listOf(
@@ -96,10 +96,23 @@ constructor(
 
     private val _blurScale = merge(blurInteractor.blurScaleRequestedByShade, glanceableHubBlurScale)
 
+    private val reEmitBlurRadius: Flow<Unit> =
+        wallpaperInteractor.wallpaperSupportsAmbientMode.flatMapLatest {
+            wallpaperSupportsAmbientMode ->
+            if (wallpaperSupportsAmbientMode) {
+                keyguardTransitionInteractor
+                    .isFinishedIn(AOD)
+                    .transform { if (it) emit(Unit) }
+                    .onStart { emit(Unit) }
+            } else {
+                flowOf(Unit)
+            }
+        }
+
     val blurRadius: Flow<Float> =
         blurInteractor.isBlurCurrentlySupported.flatMapLatest { blurSupported ->
             if (blurSupported) {
-                _blurRadius
+                combine(reEmitBlurRadius, _blurRadius) { _, _blurRadius -> _blurRadius }
             } else {
                 flowOf(0f)
             }
@@ -138,7 +151,7 @@ constructor(
      * composited with the alpha channels from the surfaces below while rendering.
      */
     val isSurfaceOpaque: Flow<Boolean> =
-        if (Flags.notificationShadeBlur() || !blurInteractor.isBlurredWallpaperSupported) {
+        if (Flags.notificationShadeBlur()) {
             flowOf(false)
         } else {
             shadeInteractor.isAnyFullyExpanded

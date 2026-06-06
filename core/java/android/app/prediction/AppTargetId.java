@@ -15,6 +15,7 @@
  */
 package android.app.prediction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -23,8 +24,6 @@ import android.os.Parcelable;
 
 /**
  * The id for a prediction target. See {@link AppTarget}.
- *
- * @hide
  */
 @SystemApi
 public final class AppTargetId implements Parcelable {
@@ -34,8 +33,6 @@ public final class AppTargetId implements Parcelable {
 
     /**
      * Creates a new id for a prediction target.
-     *
-     * @hide
      */
     @SystemApi
     public AppTargetId(@NonNull String id) {
@@ -48,9 +45,8 @@ public final class AppTargetId implements Parcelable {
 
     /**
      * Returns the id.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public String getId() {
         return mId;

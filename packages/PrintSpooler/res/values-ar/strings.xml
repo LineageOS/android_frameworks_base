@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"مقبض التوسيع"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"مقبض التصغير"</string>
     <string name="print_button" msgid="645164566271246268">"طباعة"</string>
+    <string name="setup_button" msgid="323390526074568450">"إعداد"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"‏حفظ بتنسيق PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"تم توسيع خيارات الطباعة"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"تم تصغير خيارات الطباعة"</string>
@@ -114,6 +115,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"تعذّرت عملية الطباعة. يُرجى إعادة المحاولة."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"إعادة المحاولة"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"الطابعة ليست متوفرة في الوقت الحالي."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"لا يمكن استخدام هذه الطابعة إلا بعد اكتمال إعدادها."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"يتعذر عرض المعاينة."</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"جارٍ تحضير المعاينة…"</string>
 </resources>

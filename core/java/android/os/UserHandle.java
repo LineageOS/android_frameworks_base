@@ -16,7 +16,10 @@
 
 package android.os;
 
+import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
+
 import android.annotation.AppIdInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeUsers;
@@ -43,42 +46,59 @@ public final class UserHandle implements Parcelable {
     // NOTE: keep logic in sync with system/core/libcutils/multiuser.c
 
     /**
-     * @hide Range of uids allocated for a user.
+     * Range of uids allocated for a user.
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int PER_USER_RANGE = 100000;
 
-    /** @hide A user id to indicate all users on the device */
+    /**
+     * A user id to indicate all users on the device
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final @UserIdInt int USER_ALL = -1;
 
-    /** @hide A user handle to indicate all users on the device */
+    /**
+     * A user handle to indicate all users on the device
+     */
     @SystemApi
     public static final @NonNull UserHandle ALL = new UserHandle(USER_ALL);
 
-    /** @hide A user id to indicate the currently active user */
+    /**
+     * A user id to indicate the currently active user
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final @UserIdInt int USER_CURRENT = -2;
 
-    /** @hide A user handle to indicate the current user of the device */
+    /**
+     * A user handle to indicate the current user of the device
+     */
     @SystemApi
     public static final @NonNull UserHandle CURRENT = new UserHandle(USER_CURRENT);
 
-    /** @hide A user id to indicate that we would like to send to the current
+    /**
+     * A user id to indicate that we would like to send to the current
      *  user, but if this is calling from a user process then we will send it
-     *  to the caller's user instead of failing with a security exception */
+     *  to the caller's user instead of failing with a security exception
+     */
+    @Hide
     @UnsupportedAppUsage
     public static final @UserIdInt int USER_CURRENT_OR_SELF = -3;
 
-    /** @hide A user handle to indicate that we would like to send to the current
+    /**
+     * A user handle to indicate that we would like to send to the current
      *  user, but if this is calling from a user process then we will send it
-     *  to the caller's user instead of failing with a security exception */
+     *  to the caller's user instead of failing with a security exception
+     */
+    @Hide
     @UnsupportedAppUsage
     public static final @NonNull UserHandle CURRENT_OR_SELF = new UserHandle(USER_CURRENT_OR_SELF);
 
-    /** @hide An undefined user id */
+    /**
+     * An undefined user id
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final @UserIdInt int USER_NULL = -10000;
@@ -86,48 +106,55 @@ public final class UserHandle implements Parcelable {
     private static final @NonNull UserHandle NULL = new UserHandle(USER_NULL);
 
     /**
-     * @hide A user id constant to indicate the "owner" user of the device
      * @deprecated Consider using either {@link UserHandle#USER_SYSTEM} constant or
      * check the target user's flag {@link android.content.pm.UserInfo#isAdmin}.
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public static final @UserIdInt int USER_OWNER = 0;
 
     /**
-     * @hide A user handle to indicate the primary/owner user of the device
      * @deprecated Consider using either {@link UserHandle#SYSTEM} constant or
      * check the target user's flag {@link android.content.pm.UserInfo#isAdmin}.
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public static final @NonNull UserHandle OWNER = new UserHandle(USER_OWNER);
 
-    /** @hide A user id constant to indicate the "system" user of the device */
+    /**
+     * A user id constant to indicate the "system" user of the device
+     */
     @UnsupportedAppUsage
     @TestApi
     public static final @UserIdInt int USER_SYSTEM = 0;
 
-    /** @hide A user serial constant to indicate the "system" user of the device */
+    /**
+     * A user serial constant to indicate the "system" user of the device
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int USER_SERIAL_SYSTEM = 0;
 
-    /** @hide A user handle to indicate the "system" user of the device */
+    /**
+     * A user handle to indicate the "system" user of the device
+     */
     @SystemApi
     public static final @NonNull UserHandle SYSTEM = new UserHandle(USER_SYSTEM);
 
     /**
-     * @hide Enable multi-user related side effects. Set this to false if
+     * Enable multi-user related side effects. Set this to false if
      * there are problems with single user use-cases.
      */
+    @Hide
     @UnsupportedAppUsage
     public static final boolean MU_ENABLED = true;
 
-    /** @hide */
     @TestApi
     public static final int MIN_SECONDARY_USER_ID = 10;
 
-    /** @hide */
+    @Hide
     public static final int MAX_SECONDARY_USER_ID =
             Integer.MAX_VALUE / UserHandle.PER_USER_RANGE - 1;
 
@@ -152,8 +179,8 @@ public final class UserHandle implements Parcelable {
      * Extra cache for users beyond CACHED_USER_HANDLES.
      *
      * @see #NUM_CACHED_USERS
-     * @hide
      */
+    @Hide
     @GuardedBy("sExtraUserHandleCache")
     @VisibleForTesting
     public static final SparseArray<UserHandle> sExtraUserHandleCache = new SparseArray<>(0);
@@ -161,9 +188,8 @@ public final class UserHandle implements Parcelable {
     /**
      * Max size of {@link #sExtraUserHandleCache}. Once it reaches this size, we select
      * an element to remove at random.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static final int MAX_EXTRA_USER_HANDLE_CACHE_SIZE = 32;
 
@@ -175,22 +201,27 @@ public final class UserHandle implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int ERR_GID = -1;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int AID_ROOT = android.os.Process.ROOT_UID;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int AID_APP_START = android.os.Process.FIRST_APPLICATION_UID;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int AID_APP_END = android.os.Process.LAST_APPLICATION_UID;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int AID_SHARED_GID_START = android.os.Process.FIRST_SHARED_APPLICATION_GID;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int AID_CACHE_GID_START = android.os.Process.FIRST_APPLICATION_CACHE_GID;
 
@@ -201,8 +232,8 @@ public final class UserHandle implements Parcelable {
     /**
      * Checks to see if the user id is the same for the two uids, i.e., they belong to the same
      * user.
-     * @hide
      */
+    @Hide
     public static boolean isSameUser(int uid1, int uid2) {
         return getUserId(uid1) == getUserId(uid2);
     }
@@ -213,17 +244,46 @@ public final class UserHandle implements Parcelable {
      * @param uid1 uid to compare
      * @param uid2 other uid to compare
      * @return whether the appId is the same for both uids
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static boolean isSameApp(int uid1, int uid2) {
         return getAppId(uid1) == getAppId(uid2);
     }
 
     /**
-     * Whether a UID is an "isolated" UID.
-     * @hide
+     * Whether a UID refers to the same app, treating a Private Compute Core (PCC)
+     * sandbox UID as equal to its host app's UID.
+     *
+     * @param uid1 The first UID to compare
+     * @param uid2 The second UID to compare
      */
+    @Hide
+    public static boolean isSameAppIdWithPcc(int uid1, int uid2) {
+        int appId1 = getAppId(uid1);
+        int appId2 = getAppId(uid2);
+
+        if (appId1 == appId2) {
+            return true;
+        }
+
+        if (enablePccFrameworkSupport()) {
+            if (Process.isPrivateComputeCoreUid(appId1)) {
+                appId1 = Process.getAppUidForPrivateComputeCoreUid(appId1);
+            }
+            if (Process.isPrivateComputeCoreUid(appId2)) {
+                appId2 = Process.getAppUidForPrivateComputeCoreUid(appId2);
+            }
+            return appId1 == appId2;
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether a UID is an "isolated" UID.
+     */
+    @Hide
     @UnsupportedAppUsage
     public static boolean isIsolated(int uid) {
         if (uid > 0) {
@@ -236,7 +296,6 @@ public final class UserHandle implements Parcelable {
     /**
      * Whether a UID belongs to a regular app. *Note* "Not a regular app" does not mean
      * "it's system", because of isolated UIDs. Use {@link #isCore} for that.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -251,8 +310,8 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Whether a UID belongs to a system core component or not.
-     * @hide
      */
+    @Hide
     public static boolean isCore(int uid) {
         if (uid >= 0) {
             final int appId = getAppId(uid);
@@ -264,8 +323,8 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Whether a UID belongs to a shared app gid.
-     * @hide
      */
+    @Hide
     public static boolean isSharedAppGid(int uid) {
         return getAppIdFromSharedAppGid(uid) != -1;
     }
@@ -281,7 +340,6 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Returns the user id for a given uid.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -293,18 +351,18 @@ public final class UserHandle implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static @UserIdInt int getCallingUserId() {
         return getUserId(Binder.getCallingUid());
     }
 
-    /** @hide */
+    @Hide
     public static @AppIdInt int getCallingAppId() {
         return getAppId(Binder.getCallingUid());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static int[] fromUserHandles(@NonNull List<UserHandle> users) {
         int[] userIds = new int[users.size()];
@@ -314,7 +372,7 @@ public final class UserHandle implements Parcelable {
         return userIds;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static List<UserHandle> toUserHandles(@NonNull int[] userIds) {
         List<UserHandle> users = new ArrayList<>(userIds.length);
@@ -324,7 +382,6 @@ public final class UserHandle implements Parcelable {
         return users;
     }
 
-    /** @hide */
     @SystemApi
     public static @CanBeUsers(SpecialUser.ALLOW_EVERY) UserHandle of(
             @CanBeUsers(SpecialUser.ALLOW_EVERY) @UserIdInt int userId) {
@@ -353,7 +410,7 @@ public final class UserHandle implements Parcelable {
         return getUserHandleFromExtraCache(userId);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static UserHandle getUserHandleFromExtraCache(@UserIdInt int userId) {
         synchronized (sExtraUserHandleCache) {
@@ -373,7 +430,6 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Returns the uid that is composed from the userId and the appId.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -390,7 +446,6 @@ public final class UserHandle implements Parcelable {
      *
      * @param appId the AppId to compose the uid
      * @return the uid representing the given appId for this UserHandle
-     * @hide
      */
     @SystemApi
     public int getUid(@AppIdInt int appId) {
@@ -399,7 +454,6 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Returns the app id (or base uid) for a given uid, stripping out the user id from it.
-     * @hide
      */
     @SystemApi
     public static @AppIdInt int getAppId(int uid) {
@@ -408,8 +462,8 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Returns the gid shared between all apps with this userId.
-     * @hide
      */
+    @Hide
     public static int getUserGid(@UserIdInt int userId) {
         return getUid(userId, Process.SHARED_USER_GID);
     }
@@ -417,14 +471,13 @@ public final class UserHandle implements Parcelable {
     /**
      * Returns the gid shared between all users with the app that this uid represents, or -1 if the
      * uid is invalid.
-     * @hide
      */
     @SystemApi
     public static int getSharedAppGid(int uid) {
         return getSharedAppGid(getUserId(uid), getAppId(uid));
     }
 
-    /** @hide */
+    @Hide
     public static int getSharedAppGid(@UserIdInt int userId, @AppIdInt int appId) {
         if (appId >= AID_APP_START && appId <= AID_APP_END) {
             return (appId - AID_APP_START) + AID_SHARED_GID_START;
@@ -437,8 +490,8 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Returns the app id for a given shared app gid. Returns -1 if the ID is invalid.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static @AppIdInt int getAppIdFromSharedAppGid(int gid) {
         final int appId = getAppId(gid) + Process.FIRST_APPLICATION_UID
@@ -449,15 +502,18 @@ public final class UserHandle implements Parcelable {
         return appId;
     }
 
-    /** @hide */
+    @Hide
     public static int getCacheAppGid(int uid) {
         return getCacheAppGid(getUserId(uid), getAppId(uid));
     }
 
-    /** @hide */
+    @Hide
     public static int getCacheAppGid(@UserIdInt int userId, @AppIdInt int appId) {
         if (appId >= AID_APP_START && appId <= AID_APP_END) {
             return getUid(userId, (appId - AID_APP_START) + AID_CACHE_GID_START);
+        } else if (appId >= Process.FIRST_PCC_UID && appId <= Process.LAST_PCC_UID) {
+            return getUid(userId, (appId - Process.FIRST_PCC_UID)
+                    + Process.FIRST_PCC_CACHE_GID);
         } else {
             return -1;
         }
@@ -466,8 +522,8 @@ public final class UserHandle implements Parcelable {
     /**
      * Generate a text representation of the uid, breaking out its individual
      * components -- user, app, isolated, etc.
-     * @hide
      */
+    @Hide
     public static void formatUid(StringBuilder sb, int uid) {
         if (uid < Process.FIRST_APPLICATION_UID) {
             sb.append(uid);
@@ -483,6 +539,9 @@ public final class UserHandle implements Parcelable {
                     sb.append("ai");
                     sb.append(appId - Process.FIRST_APP_ZYGOTE_ISOLATED_UID);
                 }
+            } else if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)) {
+                sb.append('p');
+                sb.append(appId - Process.FIRST_PCC_UID);
             } else if (appId >= Process.FIRST_APPLICATION_UID) {
                 sb.append('a');
                 sb.append(appId - Process.FIRST_APPLICATION_UID);
@@ -499,7 +558,6 @@ public final class UserHandle implements Parcelable {
      *
      * @param uid The uid to format
      * @return A string representing the UID with its individual components broken out
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -512,8 +570,8 @@ public final class UserHandle implements Parcelable {
     /**
      * Generate a text representation of the uid, breaking out its individual
      * components -- user, app, isolated, etc.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static void formatUid(PrintWriter pw, int uid) {
         if (uid < Process.FIRST_APPLICATION_UID) {
@@ -540,7 +598,7 @@ public final class UserHandle implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static @UserIdInt int parseUserArg(String arg) {
         int userId;
         if ("all".equals(arg)) {
@@ -560,7 +618,6 @@ public final class UserHandle implements Parcelable {
     /**
      * Returns the user id of the current process
      * @return user id of the current process
-     * @hide
      */
     @SystemApi
     public static @UserIdInt int myUserId() {
@@ -570,7 +627,6 @@ public final class UserHandle implements Parcelable {
     /**
      * Returns true if this UserHandle refers to the owner user; false otherwise.
      * @return true if this UserHandle refers to the owner user; false otherwise.
-     * @hide
      * @deprecated please use {@link #isSystem()} or check for
      * {@link android.content.pm.UserInfo#isPrimary()}
      * {@link android.content.pm.UserInfo#isAdmin()} based on your particular use case.
@@ -578,19 +634,19 @@ public final class UserHandle implements Parcelable {
     @Deprecated
     @SystemApi
     public boolean isOwner() {
+        UserManager.logStaticDeprecation();
         return this.equals(OWNER);
     }
 
     /**
      * @return true if this UserHandle refers to the system user; false otherwise.
-     * @hide
      */
     @SystemApi
     public boolean isSystem() {
         return this.equals(SYSTEM);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public UserHandle(@UserIdInt int userId) {
         mHandle = userId;
@@ -598,7 +654,6 @@ public final class UserHandle implements Parcelable {
 
     /**
      * Returns the userId stored in this UserHandle.
-     * @hide
      */
     @SystemApi
     public @UserIdInt int getIdentifier() {

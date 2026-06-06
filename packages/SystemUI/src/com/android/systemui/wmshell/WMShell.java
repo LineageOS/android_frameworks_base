@@ -23,11 +23,13 @@ import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_D
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DISABLE_GESTURE_PIP_ANIMATING;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_DISABLE_GESTURE_SPLIT_INVOCATION;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE;
+import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_HOME_SCREEN_PEEKING;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_NOTIFICATION_PANEL_EXPANDED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_ONE_HANDED_ACTIVE;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_QUICK_SETTINGS_EXPANDED;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING;
 import static com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING_OCCLUDED;
+import static com.android.window.flags.Flags.enableHomeScreenPeeking;
 
 import android.content.Context;
 import android.content.pm.UserInfo;
@@ -37,11 +39,11 @@ import android.inputmethodservice.InputMethodService;
 import android.inputmethodservice.InputMethodService.BackDispositionMode;
 import android.inputmethodservice.InputMethodService.ImeWindowVisibility;
 import android.util.Log;
-import android.view.Display;
 import android.view.KeyEvent;
 
 import androidx.annotation.NonNull;
 
+import com.android.app.displaylib.PerDisplayRepository;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.KeyguardUpdateMonitorCallback;
@@ -62,8 +64,9 @@ import com.android.systemui.statusbar.policy.ConfigurationController;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.wm.shell.dagger.WMComponent;
-import com.android.wm.shell.desktopmode.DesktopMode;
+import com.android.wm.shell.desktopmode.api.DesktopMode;
 import com.android.wm.shell.desktopmode.data.DesktopRepository;
+import com.android.wm.shell.desktopmode.homescreenpeeking.DesktopHomeScreenPeekState;
 import com.android.wm.shell.onehanded.OneHanded;
 import com.android.wm.shell.onehanded.OneHandedEventCallback;
 import com.android.wm.shell.onehanded.OneHandedTransitionCallback;
@@ -105,6 +108,7 @@ public final class WMShell implements
         CoreStartable,
         CommandQueue.Callbacks {
     private static final String TAG = WMShell.class.getSimpleName();
+    private static final boolean DEBUG = false;
     private static final long INVALID_SYSUI_STATE_MASK =
             SYSUI_STATE_DIALOG_SHOWING
                     | SYSUI_STATE_STATUS_BAR_KEYGUARD_SHOWING
@@ -138,6 +142,7 @@ public final class WMShell implements
     private final CommunalTransitionViewModel mCommunalTransitionViewModel;
     private final JavaAdapter mJavaAdapter;
     private final Executor mSysUiMainExecutor;
+    private final PerDisplayRepository<SysUiState> mPerDisplaySysUiStateRepository;
 
     // Listeners and callbacks. Note that we prefer member variable over anonymous class here to
     // avoid the situation that some implementations, like KeyguardUpdateMonitor, use WeakReference
@@ -220,7 +225,9 @@ public final class WMShell implements
             NoteTaskInitializer noteTaskInitializer,
             CommunalTransitionViewModel communalTransitionViewModel,
             JavaAdapter javaAdapter,
-            @Main Executor sysUiMainExecutor) {
+            @Main Executor sysUiMainExecutor,
+            PerDisplayRepository<SysUiState> perDisplayRepository
+    ) {
         mContext = context;
         mShell = shell;
         mCommandQueue = commandQueue;
@@ -242,6 +249,7 @@ public final class WMShell implements
         mCommunalTransitionViewModel = communalTransitionViewModel;
         mJavaAdapter = javaAdapter;
         mSysUiMainExecutor = sysUiMainExecutor;
+        mPerDisplaySysUiStateRepository = perDisplayRepository;
     }
 
     @Override
@@ -301,7 +309,7 @@ public final class WMShell implements
                         // No op.
                     }
                 }, mSysUiMainExecutor);
-        pip.addOnIsInPipStateChangedListener((isInPip) -> {
+        pip.addOnIsInPipStateChangedListener(mSysUiMainExecutor, isInPip -> {
             if (!isInPip) {
                 Log.d(TAG, "Reset disable_gesture_pip_animating on pip exit");
                 mSysUiState.setFlag(SYSUI_STATE_DISABLE_GESTURE_PIP_ANIMATING, false)
@@ -418,7 +426,7 @@ public final class WMShell implements
 
             @Override
             public void setImeWindowStatus(int displayId, @ImeWindowVisibility int vis,
-                    @BackDispositionMode int backDisposition, boolean showImeSwitcher) {
+                    @BackDispositionMode int backDisposition, boolean showImeSwitcherButton) {
                 if (displayId == mDisplayTracker.getDefaultDisplayId()
                         && (vis & InputMethodService.IME_VISIBLE) != 0) {
                     oneHanded.stopOneHanded(
@@ -429,18 +437,67 @@ public final class WMShell implements
     }
 
     void initDesktopMode(DesktopMode desktopMode) {
-        desktopMode.addVisibleTasksListener(
-                new DesktopRepository.VisibleTasksListener() {
-                    @Override
-                    public void onTasksVisibilityChanged(int displayId, int visibleTasksCount) {
-                        if (displayId == Display.DEFAULT_DISPLAY) {
-                            mSysUiState.setFlag(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE,
-                                            visibleTasksCount > 0)
-                                    .commitUpdate(mDisplayTracker.getDefaultDisplayId());
-                        }
-                        // TODO(b/278084491): update sysui state for changes on other displays
+        desktopMode.addDeskChangeListener(new DesktopRepository.DeskChangeListener() {
+            @Override
+            public void onDeskAdded(int displayId, int deskId) {
+
+            }
+
+            @Override
+            public void onDeskRemoved(int displayId, int deskId) {
+
+            }
+
+            @Override
+            public void onActiveDeskChanged(int displayId, int newActiveDeskId,
+                    int oldActiveDeskId) {
+                if (DEBUG) {
+                    Log.d(TAG, "onActiveDeskChanged: displayId=" + displayId
+                            + ", newActiveDeskId=" + newActiveDeskId
+                            + ", oldActiveDeskId=" + oldActiveDeskId);
+                }
+                SysUiState sysUiState = mPerDisplaySysUiStateRepository.get(displayId);
+                if (sysUiState == null) {
+                    if (DEBUG) {
+                        Log.d(TAG, "onActiveDeskChanged: sysUiState is null for displayId="
+                                + displayId);
                     }
-                }, mSysUiMainExecutor);
+                    return;
+                }
+                boolean enterFreeform = newActiveDeskId != DesktopRepository.INVALID_DESK_ID
+                        && oldActiveDeskId == DesktopRepository.INVALID_DESK_ID;
+                boolean exitFreeform = newActiveDeskId == DesktopRepository.INVALID_DESK_ID
+                        && oldActiveDeskId != DesktopRepository.INVALID_DESK_ID;
+                if (enterFreeform) {
+                    if (DEBUG) {
+                        Log.d(TAG, "onActiveDeskChanged displayId=" + displayId
+                                + ": enter freeform:  FREEFORM_ACTIVE_IN_DESKTOP_MODE -> true");
+                    }
+                    sysUiState.setFlag(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE,
+                            true).commitUpdate();
+                } else if (exitFreeform) {
+                    if (DEBUG) {
+                        Log.d(TAG, "onActiveDeskChanged displayId=" + displayId
+                                + ": exit freeform:  FREEFORM_ACTIVE_IN_DESKTOP_MODE -> false");
+                    }
+                    sysUiState.setFlag(SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE,
+                            false).commitUpdate();
+                } else {
+                    if (DEBUG) {
+                        Log.d(TAG, "onActiveDeskChanged displayId=" + displayId
+                                + ": No state change required");
+                    }
+                }
+            }
+
+            @Override
+            public void onCanCreateDesksChanged(boolean canCreateDesks) {
+
+            }
+
+            @Override
+            public void onTaskAppearingInDesk(int displayId, int deskId, int taskId) {}
+        }, mSysUiMainExecutor);
         mCommandQueue.addCallback(new CommandQueue.Callbacks() {
             @Override
             public void moveFocusedTaskToDesktop(int displayId) {
@@ -457,9 +514,35 @@ public final class WMShell implements
                 desktopMode.moveFocusedTaskToStageSplit(displayId, leftOrTop);
             }
         });
+        if (enableHomeScreenPeeking()) {
+            desktopMode.addPeekStateListener(
+                    new DesktopHomeScreenPeekState.OnPeekStateChangeListener() {
+                        @Override
+                        public void onPeekStarted(int deskId) {
+                            updatePeekState(/* isPeeking= */ true);
+                        }
+
+                        @Override
+                        public void onUnpeekFinished(int deskId) {
+                            updatePeekState(/* isPeeking= */ false);
+                        }
+
+                        private void updatePeekState(boolean isPeeking) {
+                            // SysUiState updates only on the default display. Update if
+                            // onSystemUiStateChanged is updated in TISBinder.
+                            int displayId = mDisplayTracker.getDefaultDisplayId();
+                            SysUiState sysUiState = mPerDisplaySysUiStateRepository.get(displayId);
+                            if (sysUiState != null) {
+                                sysUiState.setFlag(SYSUI_STATE_HOME_SCREEN_PEEKING,
+                                        isPeeking).commitUpdate();
+                            }
+                        }
+                    });
+        }
     }
 
     @VisibleForTesting
+    // TODO(b/461749621): Adjust for scene container or deprecate
     void initRecentTasks(RecentTasks recentTasks) {
         recentTasks.addAnimationStateListener(mSysUiMainExecutor,
                 mCommandQueue::onRecentsAnimationStateChanged);

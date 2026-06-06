@@ -17,6 +17,10 @@
 package com.android.systemui.usb;
 
 import static android.Manifest.permission.RECORD_AUDIO;
+import static android.content.pm.PackageItemInfo.DEFAULT_MAX_LABEL_SIZE_PX;
+import static android.hardware.usb.flags.Flags.enablePersistentUsbDevicePermissions;
+import static android.text.TextUtils.SAFE_STRING_FLAG_FIRST_LINE;
+import static android.text.TextUtils.SAFE_STRING_FLAG_TRIM;
 
 import android.app.Activity;
 import android.app.PendingIntent;
@@ -36,6 +40,8 @@ import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.UserHandle;
 import android.util.Log;
+
+import com.android.systemui.res.R;
 
 /**
  * Helper class to separate model and view for USB permission and confirm dialogs.
@@ -90,7 +96,11 @@ public class UsbDialogHelper {
         }
         try {
             ApplicationInfo aInfo = packageManager.getApplicationInfo(mPackageName, 0);
-            mAppName = aInfo.loadLabel(packageManager);
+            mAppName =
+                    aInfo.loadSafeLabel(
+                            packageManager,
+                            DEFAULT_MAX_LABEL_SIZE_PX,
+                            SAFE_STRING_FLAG_TRIM | SAFE_STRING_FLAG_FIRST_LINE);
         } catch (PackageManager.NameNotFoundException e) {
             throw new IllegalStateException("unable to look up package name", e);
         }
@@ -165,13 +175,16 @@ public class UsbDialogHelper {
 
     /**
      * Grants USB permission to the device / accessory to the calling uid.
+     *
+     * @param isPersistent Whether the permission should be persistent. This parameter is applicable
+     *     only for {@link UsbDevice}.
      */
-    public void grantUidAccessPermission() {
+    public void grantUidAccessPermission(boolean isPersistent) {
         try {
             if (mIsUsbDevice) {
-                mUsbService.grantDevicePermission(mDevice, mUid);
+                mUsbService.grantDevicePermission(mDevice, mPackageName, mUid, isPersistent);
             } else {
-                mUsbService.grantAccessoryPermission(mAccessory, mUid);
+                mUsbService.grantAccessoryPermission(mAccessory, mPackageName, mUid);
             }
         } catch (RemoteException e) {
             Log.e(TAG, "IUsbService connection failed", e);
@@ -263,20 +276,33 @@ public class UsbDialogHelper {
      * @return A description of the device / accessory
      */
     public String getDeviceDescription() {
-        String desc;
         if (mIsUsbDevice) {
-            desc = mDevice.getProductName();
-            if (desc == null) {
-                desc = mDevice.getDeviceName();
+            if (mDevice.getProductName() != null) {
+                return mDevice.getProductName();
+            } else {
+                if (enablePersistentUsbDevicePermissions()) {
+                    if (mDevice.getManufacturerName() != null) {
+                        return mContext.getString(
+                                R.string.usb_device_name_unknown_with_manufacturer_name,
+                                mDevice.getManufacturerName());
+                    }
+
+                    return mContext.getString(
+                            R.string.usb_device_name_unknown_with_vendor_id_and_product_id,
+                            mDevice.getVendorId(),
+                            mDevice.getProductId());
+                }
+
+                return mDevice.getDeviceName();
             }
         } else {
             // UsbAccessory
-            desc = mAccessory.getDescription();
-            if (desc == null) {
-                desc = String.format("%s %s", mAccessory.getManufacturer(), mAccessory.getModel());
+            if (mAccessory.getDescription() != null) {
+                return mAccessory.getDescription();
             }
+
+            return String.format("%s %s", mAccessory.getManufacturer(), mAccessory.getModel());
         }
-        return desc;
     }
 
     /**

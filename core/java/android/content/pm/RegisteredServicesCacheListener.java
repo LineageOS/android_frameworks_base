@@ -15,11 +15,13 @@
  */
 
 package android.content.pm;
+import android.annotation.Hide;
+
 
 /**
  * Listener for changes to the set of registered services managed by a RegisteredServicesCache.
- * @hide
  */
+@Hide
 public interface RegisteredServicesCacheListener<V> {
     /**
      * Invoked when a service is registered or changed.

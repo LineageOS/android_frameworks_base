@@ -60,12 +60,16 @@ public final class ShortcutConstants {
      * choose accessibility shortcut as preferred shortcut.
      * {@code TRIPLETAP} for displaying specifying magnification to be toggled via quickly
      * tapping screen 3 times as preferred shortcut.
-     * {@code TWOFINGER_DOUBLETAP} for displaying specifying magnification to be toggled via
-     * quickly tapping screen 2 times with two fingers as preferred shortcut.
      * {@code QUICK_SETTINGS} for displaying specifying the accessibility services or features which
      * choose Quick Settings as preferred shortcut.
      * {@code KEY_GESTURE} for shortcuts which are directly from key gestures and should be
      * activated always.
+     * {@code TOP_ROW_KEY} for shortcuts accessed through the accessibility top row key.
+     * {@code QUICK_ACCESS} for shortcuts activated through the accessibility quick access dialog.
+     *
+     * WARNING: The bit values for each shortcut type are used to save user-preferred shortcut
+     * types in Settings' SharedPreferences. Changing these bit values can cause users to lose
+     * their configured shortcut preferences after an OS update. Avoid changing existing values.
      */
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
@@ -73,10 +77,11 @@ public final class ShortcutConstants {
             UserShortcutType.SOFTWARE,
             UserShortcutType.HARDWARE,
             UserShortcutType.TRIPLETAP,
-            UserShortcutType.TWOFINGER_DOUBLETAP,
             UserShortcutType.QUICK_SETTINGS,
             UserShortcutType.GESTURE,
             UserShortcutType.KEY_GESTURE,
+            UserShortcutType.TOP_ROW_KEY,
+            UserShortcutType.QUICK_ACCESS,
             UserShortcutType.ALL
     })
     public @interface UserShortcutType {
@@ -85,13 +90,14 @@ public final class ShortcutConstants {
         int SOFTWARE = 1 << 0;
         int HARDWARE = 1 << 1;
         int TRIPLETAP = 1 << 2;
-        int TWOFINGER_DOUBLETAP = 1 << 3;
         int QUICK_SETTINGS = 1 << 4;
         int GESTURE = 1 << 5;
         int KEY_GESTURE = 1 << 6;
+        int TOP_ROW_KEY = 1 << 7;
+        int QUICK_ACCESS = 1 << 8;
         // LINT.ThenChange(:shortcut_type_array)
-        int ALL = SOFTWARE | HARDWARE | TRIPLETAP | TWOFINGER_DOUBLETAP | QUICK_SETTINGS | GESTURE
-                | KEY_GESTURE;
+        int ALL = SOFTWARE | HARDWARE | TRIPLETAP | QUICK_SETTINGS | GESTURE
+                | KEY_GESTURE | TOP_ROW_KEY | QUICK_ACCESS;
     }
 
     /**
@@ -103,10 +109,11 @@ public final class ShortcutConstants {
             UserShortcutType.SOFTWARE,
             UserShortcutType.HARDWARE,
             UserShortcutType.TRIPLETAP,
-            UserShortcutType.TWOFINGER_DOUBLETAP,
             UserShortcutType.QUICK_SETTINGS,
             UserShortcutType.GESTURE,
-            UserShortcutType.KEY_GESTURE
+            UserShortcutType.KEY_GESTURE,
+            UserShortcutType.TOP_ROW_KEY,
+            UserShortcutType.QUICK_ACCESS,
             // LINT.ThenChange(:shortcut_type_intdef)
     };
 
@@ -117,7 +124,10 @@ public final class ShortcutConstants {
             Settings.Secure.ACCESSIBILITY_BUTTON_TARGETS,
             Settings.Secure.ACCESSIBILITY_SHORTCUT_TARGET_SERVICE,
             Settings.Secure.ACCESSIBILITY_QS_TARGETS,
-            Settings.Secure.ACCESSIBILITY_GESTURE_TARGETS
+            Settings.Secure.ACCESSIBILITY_GESTURE_TARGETS,
+            Settings.Secure.ACCESSIBILITY_TOP_ROW_KEY_TARGETS,
+            Settings.Secure.ACCESSIBILITY_QUICK_ACCESS_TARGETS,
+            Settings.Secure.ACCESSIBILITY_KEY_GESTURE_TARGETS,
     };
 
     /**
@@ -128,7 +138,9 @@ public final class ShortcutConstants {
             Settings.Secure.ACCESSIBILITY_SHORTCUT_TARGET_SERVICE,
             Settings.Secure.ACCESSIBILITY_GESTURE_TARGETS,
             Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_ENABLED,
-            Settings.Secure.ACCESSIBILITY_MAGNIFICATION_TWO_FINGER_TRIPLE_TAP_ENABLED
+            Settings.Secure.ACCESSIBILITY_TOP_ROW_KEY_TARGETS,
+            Settings.Secure.ACCESSIBILITY_QUICK_ACCESS_TARGETS,
+            Settings.Secure.ACCESSIBILITY_KEY_GESTURE_TARGETS,
     };
 
     /**
@@ -187,7 +199,7 @@ public final class ShortcutConstants {
     }
 
     /**
-     * A map of a11y feature to its qs tile component
+     * A map of a11y feature to its SystemUI QS tile component.
      */
     public static final Map<ComponentName, ComponentName> A11Y_FEATURE_TO_FRAMEWORK_TILE = Map.of(
             COLOR_INVERSION_COMPONENT_NAME, COLOR_INVERSION_TILE_COMPONENT_NAME,
@@ -197,5 +209,24 @@ public final class ShortcutConstants {
             FONT_SIZE_COMPONENT_NAME, FONT_SIZE_TILE_COMPONENT_NAME,
             ACCESSIBILITY_HEARING_AIDS_COMPONENT_NAME,
             ACCESSIBILITY_HEARING_AIDS_TILE_COMPONENT_NAME
+    );
+
+    public static final String TILE_SPEC_COLOR_INVERSION = "inversion";
+    public static final String TILE_SPEC_COLOR_CORRECTION = "color_correction";
+    public static final String TILE_SPEC_ONE_HANDED = "onehanded";
+    public static final String TILE_SPEC_REDUCE_BRIGHTNESS = "reduce_brightness";
+    public static final String TILE_SPEC_FONT_SCALING = "font_scaling";
+    public static final String TILE_SPEC_HEARING_DEVICES = "hearing_devices";
+
+    /**
+     * A map of a11y feature to its SystemUI QS tile spec.
+     */
+    public static final Map<ComponentName, String> A11Y_FEATURE_TO_SYSTEMUI_TILE = Map.of(
+            COLOR_INVERSION_COMPONENT_NAME, TILE_SPEC_COLOR_INVERSION,
+            DALTONIZER_COMPONENT_NAME, TILE_SPEC_COLOR_CORRECTION,
+            ONE_HANDED_COMPONENT_NAME, TILE_SPEC_ONE_HANDED,
+            REDUCE_BRIGHT_COLORS_COMPONENT_NAME, TILE_SPEC_REDUCE_BRIGHTNESS,
+            FONT_SIZE_COMPONENT_NAME, TILE_SPEC_FONT_SCALING,
+            ACCESSIBILITY_HEARING_AIDS_COMPONENT_NAME, TILE_SPEC_HEARING_DEVICES
     );
 }

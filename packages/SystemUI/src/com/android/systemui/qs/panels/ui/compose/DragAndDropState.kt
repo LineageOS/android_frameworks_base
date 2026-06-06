@@ -17,6 +17,7 @@
 package com.android.systemui.qs.panels.ui.compose
 
 import android.content.ClipData
+import android.view.View
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.draganddrop.dragAndDropSource
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
@@ -36,6 +37,7 @@ import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.toRect
+import com.android.systemui.common.ui.compose.gestures.detectDragGesturesByPointerType
 import com.android.systemui.qs.panels.shared.model.SizedTile
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
@@ -187,41 +189,54 @@ fun Modifier.dragAndDropTileSource(
     sizedTile: SizedTile<EditTileViewModel>,
     dragAndDropState: DragAndDropState,
     dragType: DragType,
+    isImmediateMouseDragEnabled: Boolean,
     onDragStart: () -> Unit,
 ): Modifier {
     val dragState by rememberUpdatedState(dragAndDropState)
     @Suppress("DEPRECATION") // b/368361871
     return dragAndDropSource(
         block = {
-            detectDragGesturesAfterLongPress(
-                onDrag = { _, _ -> },
-                onDragStart = {
-                    check(!dragState.dragInProgress)
+            val onDragStartAction = {
+                check(!dragState.dragInProgress)
 
-                    dragState.onStarted(sizedTile, dragType)
-                    onDragStart()
+                dragState.onStarted(sizedTile, dragType)
+                onDragStart()
 
-                    // The tilespec from the ClipData transferred isn't actually needed as we're
-                    // moving a tile within the same application. We're using a custom MIME type to
-                    // limit the drag event to QS.
-                    startTransfer(
-                        DragAndDropTransferData(
-                            ClipData(
-                                QsDragAndDrop.CLIPDATA_LABEL,
-                                arrayOf(QsDragAndDrop.TILESPEC_MIME_TYPE),
-                                ClipData.Item(sizedTile.tile.tileSpec.spec),
-                            )
-                        )
+                // The tilespec from the ClipData transferred isn't actually needed as we're
+                // moving a tile within the same application. We're using a custom MIME type to
+                // limit the drag event to QS.
+                startTransfer(
+                    DragAndDropTransferData(
+                        ClipData(
+                            QsDragAndDrop.CLIPDATA_LABEL,
+                            arrayOf(QsDragAndDrop.TILESPEC_MIME_TYPE),
+                            ClipData.Item(sizedTile.tile.tileSpec.spec),
+                        ),
+                        flags = View.DRAG_FLAG_OPAQUE,
                     )
-                },
-                onDragEnd = {
-                    check(dragState.dragInProgress)
+                )
+            }
 
-                    // onDragEnd is only called if the drag is ended before a drag and drop session
-                    // is started. In this case, we clear the drag state.
-                    dragState.onDrop()
-                },
-            )
+            val onDragEndAction = {
+                check(dragState.dragInProgress)
+
+                // onDragEnd is only called if the drag is ended before a drag and drop session
+                // is started. In this case, we clear the drag state.
+                dragState.onDrop()
+            }
+
+            if (isImmediateMouseDragEnabled) {
+                detectDragGesturesByPointerType(
+                    onDragStart = { _, _ -> onDragStartAction() },
+                    onDragEnd = onDragEndAction,
+                )
+            } else {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { _ -> onDragStartAction() },
+                    onDrag = { _, _ -> },
+                    onDragEnd = onDragEndAction,
+                )
+            }
         }
     )
 }

@@ -19,6 +19,7 @@ package android.content.pm;
 import static android.content.pm.SigningDetails.SignatureSchemeVersion;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -60,7 +61,7 @@ public final class SigningInfo implements Parcelable {
      */
     public static final int VERSION_SIGNING_BLOCK_V4 = SignatureSchemeVersion.SIGNING_BLOCK_V4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"VERSION_"}, value = {
             VERSION_JAR,
@@ -115,8 +116,9 @@ public final class SigningInfo implements Parcelable {
     }
 
     /**
-     * @hide only packagemanager should be populating this
+     * only packagemanager should be populating this
      */
+    @Hide
     public SigningInfo(SigningDetails signingDetails) {
         mSigningDetails = new SigningDetails(signingDetails);
     }
@@ -228,9 +230,7 @@ public final class SigningInfo implements Parcelable {
         mSigningDetails.writeToParcel(dest, parcelableFlags);
     }
 
-    /**
-     *  @hide
-     */
+    @Hide
     @NonNull
     public SigningDetails getSigningDetails() {
         return mSigningDetails;

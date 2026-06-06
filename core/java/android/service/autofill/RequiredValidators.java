@@ -18,6 +18,7 @@ package android.service.autofill;
 
 import static android.view.autofill.Helper.sDebug;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -32,9 +33,8 @@ import java.util.Arrays;
  * of its subvalidators return {@code true} as well.
  *
  * <p>Used to implement an {@code AND} logical operation.
- *
- * @hide
  */
+@Hide
 final class RequiredValidators extends InternalValidator {
 
     private static final String TAG = "RequiredValidators";

@@ -16,26 +16,32 @@
 
 package com.android.systemui.volume.dialog.ui.viewmodel
 
+import android.content.applicationContext
 import com.android.internal.logging.uiEventLogger
+import com.android.systemui.broadcast.broadcastDispatcher
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.volume.dialog.domain.interactor.csdWarningConfigModel
+import com.android.systemui.volume.dialog.domain.interactor.expandedAudioTileDetailsFeatureInteractor
 import com.android.systemui.volume.dialog.domain.interactor.volumeDialogCsdWarningInteractor
 import com.android.systemui.volume.dialog.domain.interactor.volumeDialogSafetyWarningInteractor
 import com.android.systemui.volume.dialog.domain.interactor.volumeDialogVisibilityInteractor
 import com.android.systemui.volume.dialog.shared.volumeDialogLogger
-import com.android.systemui.volume.dialog.volumeDialog
+import com.android.systemui.volume.dialog.volumeDialogFactory
 
 val Kosmos.volumeDialogPluginViewModel: VolumeDialogPluginViewModel by
     Kosmos.Fixture {
         VolumeDialogPluginViewModel(
-            backgroundScope,
-            volumeDialogVisibilityInteractor,
-            volumeDialogSafetyWarningInteractor,
-            volumeDialogCsdWarningInteractor,
-            { volumeDialog },
-            volumeDialogLogger,
-            csdWarningConfigModel,
-            uiEventLogger,
+            context = applicationContext,
+            coroutineScope = backgroundScope,
+            dialogVisibilityInteractor = volumeDialogVisibilityInteractor,
+            dialogSafetyWarningInteractor = volumeDialogSafetyWarningInteractor,
+            dialogCsdWarningInteractor = volumeDialogCsdWarningInteractor,
+            volumeDialogFactory = volumeDialogFactory,
+            logger = volumeDialogLogger,
+            csdWarningConfigModel = csdWarningConfigModel,
+            uiEventLogger = uiEventLogger,
+            broadcastDispatcher = broadcastDispatcher,
+            expandedAudioTileDetailsFeatureInteractor = expandedAudioTileDetailsFeatureInteractor,
         )
     }

@@ -22,11 +22,10 @@ import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_TO_BACK
 import android.view.WindowManager.transitTypeToString
-import android.window.DesktopExperienceFlags
-import android.window.DesktopModeFlags
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.back.BackAnimationController
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.isExitDesktopModeTransition
 import com.android.wm.shell.desktopmode.data.DesktopRepository
@@ -62,10 +61,8 @@ class DesktopBackNavTransitionObserver(
     }
 
     fun onTransitionReady(transition: IBinder, info: TransitionInfo) {
-        if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION.isTrue()) {
-            handleBackNavigation(transition, info)
-            removeTaskIfNeeded(info)
-        }
+        handleBackNavigation(transition, info)
+        removeTaskIfNeeded(info)
     }
 
     private fun removeTaskIfNeeded(info: TransitionInfo) {
@@ -96,11 +93,12 @@ class DesktopBackNavTransitionObserver(
                 displayId = taskToMinimize.displayId,
                 deskId = taskToMinimize.deskId,
                 taskId = taskToMinimize.taskId,
+                isTaskRemoval = taskToMinimize.isClosing && Flags.backnavMinimizeOnClose(),
             )
         desktopMixedTransitionHandler.addPendingMixedTransition(
             DesktopMixedTransitionHandler.PendingMixedTransition.Minimize(
                 transition,
-                taskToMinimize.taskId,
+                listOf(taskToMinimize.taskId),
                 taskToMinimize.isLastTask,
             )
         )
@@ -125,13 +123,22 @@ class DesktopBackNavTransitionObserver(
         val displayId: Int,
         val isLastTask: Boolean,
         val shouldReparentToDesk: Boolean,
+        val isClosing: Boolean, // CLOSE vs. TO_BACK
     ) {
         constructor(
             taskInfo: RunningTaskInfo,
             deskId: Int,
             isLastTask: Boolean,
             shouldReparentToDesk: Boolean,
-        ) : this(taskInfo.taskId, deskId, taskInfo.displayId, isLastTask, shouldReparentToDesk) {
+            isClosing: Boolean,
+        ) : this(
+            taskInfo.taskId,
+            deskId,
+            taskInfo.displayId,
+            isLastTask,
+            shouldReparentToDesk,
+            isClosing,
+        ) {
             this.taskInfo = taskInfo
         }
 
@@ -187,23 +194,6 @@ class DesktopBackNavTransitionObserver(
         val taskInfo = change.taskInfo ?: return null
         if (taskInfo.taskId == -1) return null
         val repository = desktopUserRepositories.getProfile(taskInfo.userId)
-        if (!DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) {
-            val deskId = repository.getActiveDeskId(taskInfo.displayId)
-            if (
-                deskId != null &&
-                    repository.isDesktopTask(taskInfo) &&
-                    backAnimationController.latestTriggerBackTask == taskInfo.taskId &&
-                    !repository.isClosingTask(taskInfo.taskId)
-            ) {
-                return TaskToMinimize(
-                    taskInfo = taskInfo,
-                    deskId = deskId,
-                    isLastTask = hasWallpaperClosing,
-                    shouldReparentToDesk = false,
-                )
-            }
-            return null
-        }
         val deskId = repository.getDeskIdForTask(taskInfo.taskId)
         if (
             deskId != null &&
@@ -215,6 +205,7 @@ class DesktopBackNavTransitionObserver(
                 deskId = deskId,
                 isLastTask = hasWallpaperClosing,
                 shouldReparentToDesk = false,
+                isClosing = true, // CLOSE
             )
         }
         return null
@@ -234,18 +225,6 @@ class DesktopBackNavTransitionObserver(
         if (taskInfo.taskId == -1) return null
         if (change.mode != TRANSIT_TO_BACK) return null
         val repository = desktopUserRepositories.getProfile(taskInfo.userId)
-        if (!DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) {
-            val deskId = repository.getActiveDeskId(taskInfo.displayId)
-            if (deskId != null && repository.isDesktopTask(taskInfo)) {
-                return TaskToMinimize(
-                    taskInfo = taskInfo,
-                    deskId = deskId,
-                    isLastTask = repository.isLastTask(taskInfo, deskId),
-                    shouldReparentToDesk = false,
-                )
-            }
-            return null
-        }
         val deskId = repository.getDeskIdForTask(taskInfo.taskId)
         if (deskId == null) {
             return null
@@ -258,37 +237,29 @@ class DesktopBackNavTransitionObserver(
             // original desk and into the TDA. Given we want this task to end up minimized in that
             // same desk, check here if this happened so that we can reparent as minimized.
             shouldReparentToDesk = !desksOrganizer.isMinimizedInDeskAtEnd(change),
+            isClosing = false, // TO_BACK
         )
     }
 
     private fun DesktopRepository.isDesktopTask(task: RunningTaskInfo): Boolean =
-        if (DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) {
-            isActiveTask(task.taskId)
-        } else {
-            task.isFreeform
-        }
+        isActiveTask(task.taskId)
 
     private fun DesktopRepository.isExitingDesktopTask(change: TransitionInfo.Change): Boolean {
         val task = change.taskInfo ?: return false
-        return if (DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) {
-            isActiveTask(task.taskId) && desksOrganizer.getDeskAtEnd(change) == null
-        } else {
-            isActiveTask(task.taskId) && !task.isFreeform
-        }
+        return isActiveTask(task.taskId) && desksOrganizer.getDeskAtEnd(change) == null
     }
 
     private fun DesktopRepository.isLastTask(taskInfo: RunningTaskInfo, deskId: Int): Boolean =
-        if (!DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) {
-            hasOnlyOneVisibleTask(taskInfo.displayId)
-        } else {
-            isOnlyVisibleTaskInDesk(taskInfo.taskId, deskId)
-        }
+        isOnlyVisibleTaskInDesk(taskInfo.taskId, deskId)
 
     private fun TransitionInfo.taskChanges(): List<TransitionInfo.Change> {
         return changes.filter { change -> change.taskInfo != null && change.taskInfo?.taskId != -1 }
     }
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logD(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.d(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 

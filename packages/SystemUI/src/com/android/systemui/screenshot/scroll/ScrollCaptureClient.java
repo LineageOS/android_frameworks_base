@@ -16,8 +16,6 @@
 
 package com.android.systemui.screenshot.scroll;
 
-import static com.android.systemui.screenshot.LogConfig.DEBUG_SCROLL;
-
 import static java.lang.Math.min;
 import static java.util.Objects.requireNonNull;
 
@@ -31,6 +29,7 @@ import android.hardware.HardwareBuffer;
 import android.media.Image;
 import android.media.ImageReader;
 import android.os.DeadObjectException;
+import android.os.Handler;
 import android.os.IBinder;
 import android.os.ICancellationSignal;
 import android.os.RemoteException;
@@ -45,7 +44,9 @@ import androidx.concurrent.futures.CallbackToFutureAdapter;
 import androidx.concurrent.futures.CallbackToFutureAdapter.Completer;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.systemui.Flags;
 import com.android.systemui.dagger.qualifiers.Background;
+import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.screenshot.LogConfig;
 
 import com.google.common.util.concurrent.ListenableFuture;
@@ -158,13 +159,18 @@ public class ScrollCaptureClient {
     }
 
     private final IWindowManager mWindowManagerService;
+    private final Handler mHandler;
     private IBinder mHostWindowToken;
 
     @Inject
-    public ScrollCaptureClient(IWindowManager windowManagerService,
-            @Background Executor bgExecutor, @UiContext Context context) {
+    public ScrollCaptureClient(
+            IWindowManager windowManagerService,
+            @Main Handler handler,
+            @Background Executor bgExecutor,
+            @UiContext Context context) {
         requireNonNull(context.getDisplay(), "context must be associated with a Display!");
         mBgExecutor = bgExecutor;
+        mHandler = handler;
         mWindowManagerService = windowManagerService;
     }
 
@@ -228,7 +234,7 @@ public class ScrollCaptureClient {
                 return "";
             }
             SessionWrapper session = new SessionWrapper(connection, response.getWindowBounds(),
-                    response.getBoundsInWindow(), maxPages, mBgExecutor);
+                    response.getBoundsInWindow(), maxPages, mHandler, mBgExecutor);
             session.start(completer);
             return "IScrollCaptureCallbacks#onCaptureStarted";
         });
@@ -253,13 +259,30 @@ public class ScrollCaptureClient {
         private ICancellationSignal mCancellationSignal;
         private final Rect mWindowBounds;
         private final Rect mBoundsInWindow;
+        private final TimeoutHandler mTimeoutHandler = new TimeoutHandler();
+        private final Handler mHandler;
 
         private Completer<Session> mStartCompleter;
         private Completer<CaptureResult> mTileRequestCompleter;
         private Completer<Void> mEndCompleter;
 
+
+        private class TimeoutHandler {
+            private static final Long TIMEOUT = 1000L;
+
+            void resetTimeout(Runnable onCancel) {
+                cancelTimeout();
+                mHandler.postDelayed(onCancel, this, TIMEOUT);
+            }
+
+            void cancelTimeout() {
+                mHandler.removeCallbacksAndMessages(this);
+            }
+
+        }
+
         private SessionWrapper(IScrollCaptureConnection connection, Rect windowBounds,
-                Rect boundsInWindow, float maxPages, Executor bgExecutor)
+                Rect boundsInWindow, float maxPages, Handler handler, Executor bgExecutor)
                 throws RemoteException {
             mConnection = requireNonNull(connection);
             mConnection.asBinder().linkToDeath(SessionWrapper.this, 0);
@@ -273,17 +296,17 @@ public class ScrollCaptureClient {
             mTileHeight = pxPerTile / mBoundsInWindow.width();
             mTargetHeight = (int) (mBoundsInWindow.height() * maxPages);
             mBgExecutor = bgExecutor;
-            if (DEBUG_SCROLL) {
-                Log.d(TAG, "boundsInWindow: " + mBoundsInWindow);
-                Log.d(TAG, "tile size: " + mTileWidth + "x" + mTileHeight);
-            }
+            mHandler = handler;
         }
 
         @Override
         public void binderDied() {
-            Log.d(TAG, "binderDied! The target process just crashed :-(");
+            Log.w(TAG, "binderDied! The target process just crashed :-(");
             // Clean up
             mConnection = null;
+            if (Flags.screenshotScrollCaptureTimeout()) {
+                mTimeoutHandler.cancelTimeout();
+            }
 
             // Pass along the bad news.
             if (mStartCompleter != null) {
@@ -312,6 +335,12 @@ public class ScrollCaptureClient {
                         // Ignore
                     }
                 }, Runnable::run);
+                if (Flags.screenshotScrollCaptureTimeout()) {
+                    mTimeoutHandler.resetTimeout(() -> {
+                        completer.setCancelled();
+                        Log.e(TAG, "Timed out while starting capture; cancelling!");
+                    });
+                }
                 mStarted = true;
             } catch (RemoteException e) {
                 mReader.close();
@@ -323,6 +352,9 @@ public class ScrollCaptureClient {
         @Override
         public void onCaptureStarted() {
             Log.d(TAG, "onCaptureStarted");
+            if (Flags.screenshotScrollCaptureTimeout()) {
+                mTimeoutHandler.cancelTimeout();
+            }
             mStartCompleter.set(this);
         }
 
@@ -333,6 +365,12 @@ public class ScrollCaptureClient {
                 if (mConnection == null || !mConnection.asBinder().isBinderAlive()) {
                     completer.setException(new DeadObjectException("Connection is closed!"));
                     return "";
+                }
+                if (Flags.screenshotScrollCaptureTimeout()) {
+                    mTimeoutHandler.resetTimeout(() -> {
+                        completer.setCancelled();
+                        Log.e(TAG, "Timed out while retrieving next tile; cancelling!");
+                    });
                 }
                 try {
                     mTileRequestCompleter = completer;
@@ -354,6 +392,9 @@ public class ScrollCaptureClient {
         @BinderThread
         @Override
         public void onImageRequestCompleted(int flagsUnused, Rect contentArea) {
+            if (Flags.screenshotScrollCaptureTimeout()) {
+                mTimeoutHandler.cancelTimeout();
+            }
             synchronized (mLock) {
                 mCapturedArea = contentArea;
                 if (mCapturedImage != null || (mCapturedArea == null || mCapturedArea.isEmpty())) {
@@ -388,7 +429,6 @@ public class ScrollCaptureClient {
 
         @Override
         public ListenableFuture<Void> end() {
-            Log.d(TAG, "end()");
             return CallbackToFutureAdapter.getFuture(completer -> {
                 if (!mStarted) {
                     try {
@@ -461,6 +501,15 @@ public class ScrollCaptureClient {
         @Override
         public int getMaxTiles() {
             return MAX_TILES;
+        }
+
+        @Override
+        public String toString() {
+            return "SessionWrapper{"
+                    + "mWindowBounds=" + mWindowBounds
+                    + ", mBoundsInWindow=" + mBoundsInWindow
+                    + ", tileSize=" + mTileWidth + "x" + mTileHeight
+                    + '}';
         }
     }
 }

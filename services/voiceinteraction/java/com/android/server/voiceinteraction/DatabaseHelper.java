@@ -16,6 +16,7 @@
 
 package com.android.server.voiceinteraction;
 
+import android.annotation.Hide;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
@@ -36,9 +37,8 @@ import java.util.UUID;
 
 /**
  * Helper to manage the database of the sound models that have been registered on the device.
- *
- * @hide
  */
+@Hide
 public class DatabaseHelper extends SQLiteOpenHelper implements IEnrolledModelDb {
     static final String TAG = "SoundModelDBHelper";
     static final boolean DBG = false;

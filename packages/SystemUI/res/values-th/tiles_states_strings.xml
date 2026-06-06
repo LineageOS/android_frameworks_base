@@ -181,11 +181,6 @@
     <item msgid="146088982397753810">"ปิด"</item>
     <item msgid="460891964396502657">"เปิด"</item>
   </string-array>
-  <string-array name="tile_states_dream">
-    <item msgid="6184819793571079513">"ไม่พร้อมใช้งาน"</item>
-    <item msgid="8014986104355098744">"ปิด"</item>
-    <item msgid="5966994759929723339">"เปิด"</item>
-  </string-array>
   <string-array name="tile_states_font_scaling">
     <item msgid="3173069902082305985">"ไม่พร้อมใช้งาน"</item>
     <item msgid="2478289035899842865">"ปิด"</item>
@@ -205,5 +200,15 @@
     <item msgid="6253480000354287321">"ไม่พร้อมใช้งาน"</item>
     <item msgid="6641673879029894995">"ปิด"</item>
     <item msgid="5806682401126108403">"เปิด"</item>
+  </string-array>
+  <string-array name="tile_states_battery_charging">
+    <item msgid="7997022271404074195">"ไม่พร้อมใช้งาน"</item>
+    <item msgid="9200787142547749446">"ปิด"</item>
+    <item msgid="1965665798398064399">"เปิด"</item>
+  </string-array>
+  <string-array name="tile_states_ime">
+    <item msgid="6561817736237563385">"ไม่พร้อมใช้งาน"</item>
+    <item msgid="1066087104657394367">"ปิด"</item>
+    <item msgid="176718350035680369">"เปิด"</item>
   </string-array>
 </resources>

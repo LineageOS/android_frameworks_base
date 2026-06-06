@@ -20,6 +20,7 @@ import static android.media.tv.TvInputManager.INPUT_STATE_CONNECTED;
 import static android.media.tv.TvInputManager.INPUT_STATE_CONNECTED_STANDBY;
 import static android.media.tv.TvInputManager.INPUT_STATE_DISCONNECTED;
 
+import android.annotation.Hide;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -32,6 +33,8 @@ import android.hardware.hdmi.IHdmiControlService;
 import android.hardware.hdmi.IHdmiDeviceEventListener;
 import android.hardware.hdmi.IHdmiHotplugEventListener;
 import android.hardware.hdmi.IHdmiSystemAudioModeChangeListener;
+import android.media.AudioAttributes;
+import android.media.AudioDeviceAttributes;
 import android.media.AudioDevicePort;
 import android.media.AudioFormat;
 import android.media.AudioGain;
@@ -81,9 +84,8 @@ import java.util.Map;
  *
  * This class does a basic connection management and forwarding calls to TvInputHal which eventually
  * calls to tv_input HAL module.
- *
- * @hide
  */
+@Hide
 class TvInputHardwareManager implements TvInputHal.Callback {
     private static final String TAG = TvInputHardwareManager.class.getSimpleName();
 
@@ -237,6 +239,27 @@ class TvInputHardwareManager implements TvInputHal.Callback {
             }
             int previousConfigsLength = connection.getConfigsLengthLocked();
             int previousCableConnectionStatus = connection.getInputStateLocked();
+
+            if (configs != null) {
+                /*
+                   This method is called when a new connection is created or when there is a change
+                   in the stream configuration. When a new connection is created,
+                   connection.mConfigs is null. If the stream is updated and a new config is
+                   generated, it is added to the configs array by TvInputHal. This new added
+                   configuration has to be marked as the current active config for this connection.
+                */
+                TvStreamConfig nextActiveConfig = configs[0];
+                for (TvStreamConfig config : configs) {
+                    if (config.getGeneration() > nextActiveConfig.getGeneration()) {
+                        nextActiveConfig = config;
+                    }
+                }
+                final TvInputHardwareImpl hardwareImpl = connection.getHardwareImplLocked();
+                if (hardwareImpl != null) {
+                    hardwareImpl.mActiveConfig = nextActiveConfig;
+                }
+            }
+
             connection.updateConfigsLocked(configs);
             String inputId = mHardwareInputIdMap.get(deviceId);
             if (inputId != null) {
@@ -257,7 +280,7 @@ class TvInputHardwareManager implements TvInputHal.Callback {
                     deviceId, cableConnectionStatus, connection);
                 mPendingTvinputInfoEvents.removeIf(message -> message.arg1 == deviceId);
                 mPendingTvinputInfoEvents.add(msg);
-           }
+            }
             ITvInputHardwareCallback callback = connection.getCallbackLocked();
             if (callback != null) {
                 try {
@@ -1033,11 +1056,21 @@ class TvInputHardwareManager implements TvInputHal.Callback {
             if (mAudioManager.listAudioDevicePorts(devicePorts) != AudioManager.SUCCESS) {
                 return;
             }
-            int sinkDevice = mAudioManager.getDevicesForStream(AudioManager.STREAM_MUSIC);
+            final AudioAttributes mediaAttr = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build();
+
+            List<AudioDeviceAttributes> devices = mAudioManager.getDevicesForAttributes(mediaAttr);
+
             for (AudioDevicePort port : devicePorts) {
-                if ((port.type() & sinkDevice) != 0 &&
-                        !AudioSystem.isInputDevice(port.type())) {
-                    sinks.add(port);
+                for (AudioDeviceAttributes device : devices) {
+                    int nativeType = device.getInternalType();
+                    if (!AudioSystem.isInputDevice(port.type()) &&
+                            nativeType == port.type()) {
+                        sinks.add(port);
+                        break;
+                    }
                 }
             }
         }

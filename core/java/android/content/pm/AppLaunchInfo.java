@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.os.Parcel;
@@ -27,9 +28,8 @@ import android.os.Parcelable;
  *
  * <p>This is a parcelable data class and should be used when passing app launch details
  * across process boundaries or between system components.</p>
- *
- * @hide
  */
+@Hide
 public class AppLaunchInfo implements Parcelable {
     private final ComponentName mComponentName;
     private final Intent mLaunchIntent;
@@ -46,8 +46,9 @@ public class AppLaunchInfo implements Parcelable {
     }
 
     protected AppLaunchInfo(Parcel in) {
-        mComponentName = in.readParcelable(ComponentName.class.getClassLoader());
-        mLaunchIntent = in.readParcelable(Intent.class.getClassLoader());
+        mComponentName = in.readParcelable(ComponentName.class.getClassLoader(),
+                ComponentName.class);
+        mLaunchIntent = in.readParcelable(Intent.class.getClassLoader(), Intent.class);
     }
 
     @Override

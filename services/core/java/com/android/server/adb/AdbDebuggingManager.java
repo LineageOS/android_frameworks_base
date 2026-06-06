@@ -19,7 +19,12 @@ package com.android.server.adb;
 import static android.os.InputConstants.DEFAULT_DISPATCHING_TIMEOUT_MILLIS;
 
 import static com.android.internal.util.dump.DumpUtils.writeStringIfNotNull;
-import static com.android.server.adb.AdbService.ADBD;
+import static com.android.server.adb.AdbMetricsLogger.logAdbConnectionChanged;
+import static com.android.server.adb.AdbMetricsLogger.logAdbWifiPairingResult;
+import static com.android.server.adb.AdbPairingThread.AdbWifiPairingMethod;
+import static com.android.server.adb.AdbPairingThread.AdbWifiPairingPort;
+import static com.android.server.adb.AdbPairingThread.AdbWifiPairingResult;
+import static com.android.server.adb.Adbd.ADBD;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -41,92 +46,71 @@ import android.debug.AdbNotifications;
 import android.debug.AdbProtoEnums;
 import android.debug.AdbTransportType;
 import android.debug.PairDevice;
-import android.net.LocalSocket;
-import android.net.LocalSocketAddress;
 import android.net.Uri;
 import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
 import android.os.FileUtils;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
-import android.os.SystemClock;
 import android.os.SystemService;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
 import android.service.adb.AdbDebuggingManagerProto;
+import android.service.adb.AdbWifiProto;
 import android.text.TextUtils;
 import android.util.Base64;
 import android.util.Slog;
 
+import com.android.adbdauth.flags.Flags;
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.messages.nano.SystemMessageProto.SystemMessage;
-import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.dump.DualDumpOutputStream;
 import com.android.server.FgThread;
+import com.android.server.adb.Adbd.AdbDebuggingThread;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.util.AbstractMap;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArraySet;
 import java.util.concurrent.TimeoutException;
 
 /**
- * Provides communication to the Android Debug Bridge daemon to allow, deny, or clear public keys
- * that are authorized to connect to the ADB service itself.
- *
- * <p>The AdbDebuggingManager controls two files:
- *
- * <ol>
- *   <li>adb_keys
- *   <li>adb_temp_keys.xml
- * </ol>
- *
- * <p>The ADB Daemon (adbd) reads <em>only</em> the adb_keys file for authorization. Public keys
- * from registered hosts are stored in adb_keys, one entry per line.
- *
- * <p>AdbDebuggingManager also keeps adb_temp_keys.xml, which is used for two things
- *
- * <ol>
- *   <li>Removing unused keys from the adb_keys file
- *   <li>Managing authorized WiFi access points for ADB over WiFi
- * </ol>
+ * Manages communication with the Android Debug Bridge (ADB) daemon to allow, deny, or clear public
+ * keys that are authorized to connect to the ADB service itself. The storage of authorized public
+ * keys is done through {@link AdbKeyStore}.
  */
 public class AdbDebuggingManager {
     private static final String TAG = AdbDebuggingManager.class.getSimpleName();
 
-    private static final String ADBD_SOCKET = "adbd";
     private static final String ADB_DIRECTORY = "misc/adb";
     // This file contains keys that will always be allowed to connect to the device via adb.
     private static final String ADB_KEYS_FILE = "adb_keys";
     // This file contains keys that will be allowed to connect without user interaction as long
     // as a subsequent connection occurs within the allowed duration.
     private static final String ADB_TEMP_KEYS_FILE = "adb_temp_keys.xml";
-    private static final int BUFFER_SIZE = 65536;
     private static final Ticker SYSTEM_TICKER = () -> System.currentTimeMillis();
 
     private final Context mContext;
     private final ContentResolver mContentResolver;
     @VisibleForTesting final AdbDebuggingHandler mHandler;
     private boolean mAdbUsbEnabled = false;
+    // TODO(b/463227765) Consider removing field after flag cleanup.
+    // The field tracks the toggle of the wireless debugging setting.
     private boolean mAdbWifiEnabled = false;
     private String mFingerprints;
     // A key can be used more than once (e.g. USB, wifi), so need to keep a refcount
@@ -141,14 +125,50 @@ public class AdbDebuggingManager {
     /** The maximum time to wait for the adbd service to change state when toggling. */
     private static final long ADBD_STATE_CHANGE_TIMEOUT = DEFAULT_DISPATCHING_TIMEOUT_MILLIS;
 
+    /**
+     * Parameters for QR code pairing.
+     *
+     * @param serviceName The service name of the mdns client.
+     * @param password The password given by the mdns client.
+     */
+    record QRPairingParams(String serviceName, String password) {}
+
     private AdbPairingThread mAdbPairingThread = null;
-    // A list of keys connected via wifi
-    private final Set<String> mWifiConnectedKeys = new HashSet<>();
+
+    /**
+     * The set of public keys for devices currently connected over Wi-Fi ADB.
+     *
+     * <p>This collection is thread-safe for reads from any thread but MUST only be modified on the
+     * {@link AdbDebuggingHandler} thread to avoid dead locks.
+     *
+     * <p>{@link CopyOnWriteArraySet} is used because reads (for updating the UI) are expected to be
+     * much more frequent than writes (device connections and disconnections), making lock-free
+     * reads highly efficient.
+     */
+    private final Set<String> mWifiConnectedKeys = new CopyOnWriteArraySet<>();
+
     // The current info of the adbwifi connection.
     private final AdbConnectionInfo mAdbConnectionInfo = new AdbConnectionInfo();
 
     // Polls for a tls port property when adb wifi is enabled
     private AdbConnectionPortPoller mConnectionPortPoller;
+
+    /**
+     * Contains the network information for the ADB over Wi-Fi connection.
+     *
+     * @param port The port used for the ADB over Wi-Fi TLS connection.
+     * @param hostname The hostname used for the ADB over Wi-Fi TLS connection.
+     */
+    private record AdbWirelessInfo(int port, @NonNull Optional<String> hostname) {}
+
+    /**
+     * The network information for the ADB over Wi-Fi connection.
+     *
+     * <p>This field is marked as volatile to ensure that writes from the {@link
+     * AdbDebuggingHandler} thread are immediately visible to other threads that may call {@link
+     * #getAdbWirelessPort()} or {@link #getAdbWirelessHostName()}.
+     */
+    private volatile AdbWirelessInfo mAdbWirelessInfo = new AdbWirelessInfo(0, Optional.empty());
 
     private final Ticker mTicker;
 
@@ -183,6 +203,11 @@ public class AdbDebuggingManager {
         mHandler = new AdbDebuggingHandler(FgThread.get().getLooper(), adbDebuggingThread);
     }
 
+    void onDeviceNameChanged() {
+        Message msg = mHandler.obtainMessage(AdbDebuggingHandler.MSG_DEVICE_NAME_CHANGED);
+        mHandler.sendMessage(msg);
+    }
+
     static void sendBroadcastWithDebugPermission(
             @NonNull Context context, @NonNull Intent intent, @NonNull UserHandle userHandle) {
         context.sendBroadcastAsUser(
@@ -190,6 +215,12 @@ public class AdbDebuggingManager {
     }
 
     private void startTLSPortPoller() {
+        if (wifiLifeCycleOverAdbdauthSupported()) {
+            Slog.d(TAG, "Expecting tls port from adbdauth");
+            return;
+        }
+
+        Slog.d(TAG, "Expecting tls port from ADB Wifi connection poller");
         mConnectionPortPoller =
                 new AdbConnectionPortPoller(
                         port -> {
@@ -214,248 +245,37 @@ public class AdbDebuggingManager {
         mConnectionPortPoller = null;
     }
 
-    @VisibleForTesting
-    static class AdbDebuggingThread extends Thread {
-        private LocalSocket mSocket;
-        private OutputStream mOutputStream;
-        private InputStream mInputStream;
-        private Handler mHandler;
 
-        private boolean mConnected = false;
 
-        @VisibleForTesting
-        AdbDebuggingThread() {
-            super(TAG);
+    // We need to know if ADBd will have access to the version of adbdauth which allows
+    // to send ADB Wifi TSL port and ADBWifi lifecycle management over methods.
+    static boolean wifiLifeCycleOverAdbdauthSupported() {
+        return Flags.useTlsLifecycle()
+                && (Build.VERSION.SDK_INT >= 37
+                        || (Build.VERSION.SDK_INT == 36 && isAtLeastPreReleaseCodename("Baklava")));
+    }
+
+    // This should only be used with NDK APIs because the NDK lacks flagging support.
+    private static boolean isAtLeastPreReleaseCodename(@NonNull String codename) {
+        // Special case "REL", which means the build is not a pre-release build.
+        if ("REL".equals(Build.VERSION.CODENAME)) {
+            return false;
         }
 
-        @VisibleForTesting
-        void setHandler(Handler handler) {
-            mHandler = handler;
-        }
-
-        @Override
-        public void run() {
-            Slog.d(TAG, "Entering thread");
-            while (true) {
-                try {
-                    synchronized (this) {
-                        mConnected = false;
-                        openSocketLocked();
-                        mConnected = true;
-                    }
-
-                    listenToSocket();
-                } catch (Exception e) {
-                    /* Don't loop too fast if adbd dies, before init restarts it */
-                    SystemClock.sleep(1000);
-                }
-            }
-        }
-
-        synchronized boolean isConnected() {
-            return mConnected;
-        }
-
-        private void openSocketLocked() throws IOException {
-            try {
-                LocalSocketAddress address =
-                        new LocalSocketAddress(ADBD_SOCKET, LocalSocketAddress.Namespace.RESERVED);
-                mInputStream = null;
-
-                Slog.d(TAG, "Creating socket");
-                mSocket = new LocalSocket(LocalSocket.SOCKET_SEQPACKET);
-                mSocket.connect(address);
-
-                mOutputStream = mSocket.getOutputStream();
-                mInputStream = mSocket.getInputStream();
-                mHandler.sendEmptyMessage(AdbDebuggingHandler.MSG_ADBD_SOCKET_CONNECTED);
-            } catch (IOException ioe) {
-                Slog.e(TAG, "adbd_auth domain socket unavailable: " + ioe);
-                closeSocketLocked();
-                throw ioe;
-            }
-        }
-
-        private void listenToSocket() throws IOException {
-            try {
-                byte[] buffer = new byte[BUFFER_SIZE];
-                while (true) {
-                    int count = mInputStream.read(buffer);
-                    // if less than 2 bytes are read the if statements below will throw an
-                    // IndexOutOfBoundsException.
-                    if (count < 2) {
-                        Slog.w(TAG, "Read failed with count " + count);
-                        break;
-                    }
-
-                    Slog.d(TAG, "Recv packet: " + new String(Arrays.copyOfRange(buffer, 0, 2)));
-
-                    // These messages are send from AdbdAuthContext::SendPacket
-                    // in frameworks/native/libs/adbd_auth/adbd_auth.cpp
-
-                    if (buffer[0] == 'P' && buffer[1] == 'K') {
-                        // PK adbauth.AdbdAuthPacketRequestAuthorization
-                        String key = new String(Arrays.copyOfRange(buffer, 2, count));
-                        Slog.d(TAG, "Received public key: " + key);
-                        Message msg =
-                                mHandler.obtainMessage(AdbDebuggingHandler.MESSAGE_ADB_CONFIRM);
-                        msg.obj = key;
-                        mHandler.sendMessage(msg);
-                    } else if (buffer[0] == 'D' && buffer[1] == 'C') {
-                        // DC adbauth.AdbdAuthPacketDisconnected
-                        String key = new String(Arrays.copyOfRange(buffer, 2, count));
-                        Slog.d(TAG, "Received disconnected message: " + key);
-                        Message msg =
-                                mHandler.obtainMessage(AdbDebuggingHandler.MESSAGE_ADB_DISCONNECT);
-                        msg.obj = key;
-                        mHandler.sendMessage(msg);
-                    } else if (buffer[0] == 'C' && buffer[1] == 'K') {
-                        // CK adbauth.AdbdAuthPacketAuthenticated
-                        String key = new String(Arrays.copyOfRange(buffer, 2, count));
-                        Slog.d(TAG, "Received connected key message: " + key);
-                        Message msg =
-                                mHandler.obtainMessage(
-                                        AdbDebuggingHandler.MESSAGE_ADB_CONNECTED_KEY);
-                        msg.obj = key;
-                        mHandler.sendMessage(msg);
-                    } else if (buffer[0] == 'W' && buffer[1] == 'E') {
-                        // WE adbauth.AdbdPacketTlsDeviceConnected
-                        byte transportType = buffer[2];
-                        String key = new String(Arrays.copyOfRange(buffer, 3, count));
-                        switch (transportType) {
-                            case AdbTransportType.USB -> {
-                                Slog.d(TAG, "Received USB TLS connected key message: " + key);
-                                Message msg =
-                                        mHandler.obtainMessage(
-                                                AdbDebuggingHandler.MESSAGE_ADB_CONNECTED_KEY);
-                                msg.obj = key;
-                                mHandler.sendMessage(msg);
-                            }
-                            case AdbTransportType.WIFI -> {
-                                Slog.d(TAG, "Received WIFI TLS connected key message: " + key);
-                                Message msg =
-                                        mHandler.obtainMessage(
-                                                AdbDebuggingHandler.MSG_WIFI_DEVICE_CONNECTED);
-                                msg.obj = key;
-                                mHandler.sendMessage(msg);
-                            }
-                            case AdbTransportType.VSOCK ->
-                                    Slog.e(TAG, "AdbTransportType.VSOCK is not yet supported here");
-                            default ->
-                                    Slog.e(
-                                            TAG,
-                                            "Got unknown transport type from adbd ("
-                                                    + transportType
-                                                    + ")");
-                        }
-                    } else if (buffer[0] == 'W' && buffer[1] == 'F') {
-                        // WF adbauth.AdbdPacketTlsDeviceDisconnected
-                        byte transportType = buffer[2];
-                        String key = new String(Arrays.copyOfRange(buffer, 3, count));
-                        switch (transportType) {
-                            case AdbTransportType.USB -> {
-                                Slog.d(TAG, "Received USB TLS disconnect message: " + key);
-                                Message msg =
-                                        mHandler.obtainMessage(
-                                                AdbDebuggingHandler.MESSAGE_ADB_DISCONNECT);
-                                msg.obj = key;
-                                mHandler.sendMessage(msg);
-                            }
-                            case AdbTransportType.WIFI -> {
-                                Slog.d(TAG, "Received WIFI TLS disconnect key message: " + key);
-                                Message msg =
-                                        mHandler.obtainMessage(
-                                                AdbDebuggingHandler.MSG_WIFI_DEVICE_DISCONNECTED);
-                                msg.obj = key;
-                                mHandler.sendMessage(msg);
-                            }
-                            case AdbTransportType.VSOCK ->
-                                    Slog.e(TAG, "AdbTransportType.VSOCK is not yet supported here");
-                            default ->
-                                    Slog.e(
-                                            TAG,
-                                            "Got unknown transport type from adbd ("
-                                                    + transportType
-                                                    + ")");
-                        }
-                    } else if (buffer[0] == 'T' && buffer[1] == 'P') {
-                        // TP adbauth.AdbdPacketTlsServerPort
-                        if (count < 4) {
-                            Slog.e(TAG, "Bad TP message length " + count);
-                            break;
-                        }
-                        ByteBuffer bytes = ByteBuffer.wrap(buffer, 2, 2);
-                        bytes.order(ByteOrder.LITTLE_ENDIAN);
-
-                        int port = bytes.getShort() & 0xFFFF;
-                        Slog.d(TAG, "Received tls port=" + port);
-                        Message msg =
-                                mHandler.obtainMessage(
-                                        port > 0
-                                                ? AdbDebuggingHandler.MSG_SERVER_CONNECTED
-                                                : AdbDebuggingHandler.MSG_SERVER_DISCONNECTED);
-                        msg.obj = port;
-                        mHandler.sendMessage(msg);
-                    } else {
-                        Slog.e(
-                                TAG,
-                                "Wrong message: " + (new String(Arrays.copyOfRange(buffer, 0, 2))));
-                        break;
-                    }
-                }
-            } finally {
-                synchronized (this) {
-                    closeSocketLocked();
-                }
-            }
-        }
-
-        private void closeSocketLocked() {
-            Slog.d(TAG, "Closing socket");
-            try {
-                if (mOutputStream != null) {
-                    mOutputStream.close();
-                    mOutputStream = null;
-                }
-            } catch (IOException e) {
-                Slog.e(TAG, "Failed closing output stream: " + e);
-            }
-
-            try {
-                if (mSocket != null) {
-                    mSocket.close();
-                    mSocket = null;
-                }
-            } catch (IOException ex) {
-                Slog.e(TAG, "Failed closing socket: " + ex);
-            }
-            mHandler.sendEmptyMessage(AdbDebuggingHandler.MSG_ADBD_SOCKET_DISCONNECTED);
-        }
-
-        // TODO: Change the name of this method. This is not always a response. It should be called
-        // sendMessage.
-        void sendResponse(String msg) {
-            synchronized (this) {
-                Slog.d(TAG, "Send packet " + msg);
-                if (mOutputStream != null) {
-                    try {
-                        mOutputStream.write(msg.getBytes());
-                    } catch (IOException ex) {
-                        Slog.e(TAG, "Failed to write response:", ex);
-                    }
-                }
-            }
-        }
+        // Otherwise lexically compare them. Return true if the build codename is equal to or
+        // greater than the requested codename.
+        return Build.VERSION.CODENAME.compareTo(codename) >= 0;
     }
 
     class AdbDebuggingHandler extends Handler {
         private NotificationManager mNotificationManager;
         private boolean mAdbNotificationShown;
 
-        private final AdbBroadcastReceiver mBroadcastReceiver =
-                new AdbBroadcastReceiver(mContext, mAdbConnectionInfo);
+        private final AdbNetworkMonitor mAdbNetworkMonitor;
 
         private static final String ADB_NOTIFICATION_CHANNEL_ID_TV = "usbdevicemanager.adb.tv";
+
+        private final AdbdIServicesManager mAdbdServicesManager;
 
         private boolean isTv() {
             return mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK);
@@ -542,15 +362,31 @@ public class AdbDebuggingManager {
         // Notification when adbd socket is disconnected.
         static final int MSG_ADBD_SOCKET_DISCONNECTED = 27;
 
-        // === Messages from other parts of the system
         private static final int MESSAGE_KEY_FILES_UPDATED = 28;
+
+        static final int MSG_REGISTER_SERVICE = 29;
+        static final int MSG_UNREGISTER_SERVICE = 30;
+
+        // Event sent when the framework device name was been changed by the user.
+        static final int MSG_DEVICE_NAME_CHANGED = 31;
+
+        // Event sent when AdbWifiNetworkMonitor attempts to start adb wifi.
+        static final int MSG_START_TLS_SERVICE = 32;
+
+        // Event sent when AdbWifiNetworkMonitor attempts to stop adb wifi.
+        static final int MSG_STOP_TLS_SERVICE = 33;
+
+        // Event sent when the mDNS hostname is known.
+        static final int MSG_ON_LOCALHOSTNAME_KNOWN = 34;
 
         // === Messages we can send to adbd ===========
         static final String MSG_DISCONNECT_DEVICE = "DD";
         static final String MSG_START_ADB_WIFI = "W1";
         static final String MSG_STOP_ADB_WIFI = "W0";
 
-        @Nullable @VisibleForTesting AdbKeyStore mAdbKeyStore;
+        @NonNull @VisibleForTesting
+        final AdbKeyStore mAdbKeyStore =
+                new AdbKeyStore(mContext, mTempKeysFile, mUserKeyFile, mTicker);
 
         private final AdbDebuggingThread mThread;
 
@@ -576,13 +412,19 @@ public class AdbDebuggingManager {
                 thread.setHandler(this);
             }
             mThread = thread;
-        }
+            if (com.android.server.adb.Flags.allowAdbWifiReconnect()) {
+                mAdbNetworkMonitor = new AdbWifiNetworkMonitor(mContext, this);
+            } else {
+                mAdbNetworkMonitor = new AdbBroadcastReceiver(mContext, mAdbConnectionInfo);
+            }
 
-        /** Initialize the AdbKeyStore so tests can grab mAdbKeyStore immediately. */
-        @VisibleForTesting
-        void initKeyStore() {
-            if (mAdbKeyStore == null) {
-                mAdbKeyStore = new AdbKeyStore();
+            // On system without wifi, we can't register anything or take the multicast wakelock
+            // TODO(b/373819573): Consider how to handle Ethernet for wireless debugging,
+            // as AdbdServicesManager currently depends on Wi-Fi features.
+            if (mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_WIFI)) {
+                mAdbdServicesManager = new AdbdServicesManager(mContext, "comm", this);
+            } else {
+                mAdbdServicesManager = new AdbdServicesManagerNoop();
             }
         }
 
@@ -605,11 +447,31 @@ public class AdbDebuggingManager {
         }
 
         private void startAdbdWifi() {
-            AdbService.enableADBdWifi();
+            if (wifiLifeCycleOverAdbdauthSupported()) {
+                mThread.sendResponse(MSG_START_ADB_WIFI);
+            } else {
+                AdbService.enableADBdWifi();
+            }
         }
 
         private void stopAdbdWifi() {
-            AdbService.disableADBdWifi();
+            if (wifiLifeCycleOverAdbdauthSupported()) {
+                mThread.sendResponse(MSG_STOP_ADB_WIFI);
+            } else {
+                AdbService.disableADBdWifi();
+            }
+        }
+
+        // Cancels the pairing in progress, if any, and starts a new pairing session.
+        private void startPairingThread(
+                String pairingCode, String serviceName, AdbWifiPairingMethod adbWifiPairingMethod) {
+            if (mAdbPairingThread != null) {
+                mAdbPairingThread.cancelPairing();
+            }
+            mAdbPairingThread =
+                    new AdbPairingThread(
+                            pairingCode, serviceName, mContext, adbWifiPairingMethod, this);
+            mAdbPairingThread.start();
         }
 
         // AdbService/AdbDebuggingManager are always created but we only start the connection
@@ -625,7 +487,6 @@ public class AdbDebuggingManager {
         }
 
         public void handleMessage(Message msg) {
-            initKeyStore();
 
             switch (msg.what) {
                 case MESSAGE_ADB_ENABLED -> {
@@ -664,31 +525,31 @@ public class AdbDebuggingManager {
                         sendPersistKeyStoreMessage();
                         scheduleJobToUpdateAdbKeyStore();
                     }
-                    logAdbConnectionChanged(key, AdbProtoEnums.USER_ALLOWED, alwaysAllow);
+                    logAdbConnectionChanged(
+                            alwaysAllow
+                                    ? AdbProtoEnums.USER_ALWAYS_ALLOWED
+                                    : AdbProtoEnums.USER_ALLOWED);
                 }
                 case MESSAGE_ADB_DENY -> {
                     Slog.w(TAG, "Denying adb confirmation");
                     mThread.sendResponse("NO");
-                    logAdbConnectionChanged(null, AdbProtoEnums.USER_DENIED, false);
+                    logAdbConnectionChanged(AdbProtoEnums.USER_DENIED);
                 }
                 case MESSAGE_ADB_CONFIRM -> {
                     String key = (String) msg.obj;
                     String fingerprints = getFingerprints(key);
                     if ("".equals(fingerprints)) {
                         mThread.sendResponse("NO");
-                        logAdbConnectionChanged(key, AdbProtoEnums.DENIED_INVALID_KEY, false);
+                        logAdbConnectionChanged(AdbProtoEnums.DENIED_INVALID_KEY);
                         break;
                     }
-                    logAdbConnectionChanged(key, AdbProtoEnums.AWAITING_USER_APPROVAL, false);
+                    logAdbConnectionChanged(AdbProtoEnums.AWAITING_USER_APPROVAL);
                     mFingerprints = fingerprints;
                     startConfirmationForKey(key, mFingerprints);
                 }
                 case MESSAGE_ADB_CLEAR -> {
                     Slog.d(TAG, "Received a request to clear the adb authorizations");
                     mConnectedKeys.clear();
-                    // If the key store has not yet been instantiated then do so now; this avoids
-                    // the unnecessary creation of the key store when adb is not enabled.
-                    initKeyStore();
                     mWifiConnectedKeys.clear();
                     mAdbKeyStore.deleteKeyStore();
                     cancelJobToUpdateAdbKeyStore();
@@ -727,10 +588,8 @@ public class AdbDebuggingManager {
                 }
                 case MESSAGE_ADB_DISCONNECT -> {
                     String key = (String) msg.obj;
-                    boolean alwaysAllow = false;
                     if (key != null && key.length() > 0) {
                         if (mConnectedKeys.containsKey(key)) {
-                            alwaysAllow = true;
                             int refcount = mConnectedKeys.get(key) - 1;
                             if (refcount == 0) {
                                 mAdbKeyStore.setLastConnectionTime(
@@ -745,7 +604,7 @@ public class AdbDebuggingManager {
                     } else {
                         Slog.w(TAG, "Received a disconnected key message with an empty key");
                     }
-                    logAdbConnectionChanged(key, AdbProtoEnums.DISCONNECTED, alwaysAllow);
+                    logAdbConnectionChanged(AdbProtoEnums.DISCONNECTED);
                 }
                 case MESSAGE_ADB_PERSIST_KEYSTORE -> {
                     if (mAdbKeyStore != null) {
@@ -778,7 +637,7 @@ public class AdbDebuggingManager {
                         mAdbKeyStore.setLastConnectionTime(key, mTicker.currentTimeMillis());
                         sendPersistKeyStoreMessage();
                         scheduleJobToUpdateAdbKeyStore();
-                        logAdbConnectionChanged(key, AdbProtoEnums.AUTOMATICALLY_ALLOWED, true);
+                        logAdbConnectionChanged(AdbProtoEnums.AUTOMATICALLY_ALLOWED);
                     }
                 }
                 case MSG_ADBDWIFI_ENABLE -> {
@@ -786,10 +645,22 @@ public class AdbDebuggingManager {
                         break;
                     }
 
+                    boolean allowReconnect = com.android.server.adb.Flags.allowAdbWifiReconnect();
+                    // If reconnect flag is enabled, we enable the setting and register the
+                    // AdbNetworkMonitor immediately.
+                    // This allows the AdbNetworkMonitor to handle network changes even if
+                    // we aren't currently connected to a trusted network.
+                    if (allowReconnect) {
+                        mAdbWifiEnabled = true;
+                        mAdbNetworkMonitor.register();
+                    }
+
                     AdbConnectionInfo currentInfo = getCurrentWifiApInfo();
                     if (currentInfo == null) {
-                        Settings.Global.putInt(
-                                mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 0);
+                        if (!allowReconnect) {
+                            Settings.Global.putInt(
+                                    mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 0);
+                        }
                         break;
                     }
 
@@ -797,19 +668,20 @@ public class AdbDebuggingManager {
                         // This means that the network is not in the list of trusted networks.
                         // We'll give user a prompt on whether to allow wireless debugging on
                         // the current wifi network.
-                        Settings.Global.putInt(
-                                mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 0);
+                        if (!allowReconnect) {
+                            Settings.Global.putInt(
+                                    mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 0);
+                        }
                         break;
                     }
 
                     mAdbConnectionInfo.copy(currentInfo);
-                    mBroadcastReceiver.register();
-
+                    mAdbNetworkMonitor.register();
                     ensureAdbDebuggingThreadAlive();
                     startTLSPortPoller();
                     startAdbdWifi();
                     mAdbWifiEnabled = true;
-
+                    logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_ENABLED);
                     Slog.i(TAG, "adb start wireless adb");
                 }
                 case MSG_ADBDWIFI_DISABLE -> {
@@ -817,39 +689,89 @@ public class AdbDebuggingManager {
                         break;
                     }
                     mAdbWifiEnabled = false;
+                    mAdbWirelessInfo = new AdbWirelessInfo(0, Optional.empty());
                     mAdbConnectionInfo.clear();
-                    mBroadcastReceiver.unregister();
+                    mAdbNetworkMonitor.unregister();
                     stopAdbdWifi();
                     onAdbdWifiServerDisconnected(-1);
+                    logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_DISABLED);
                 }
-                case MSG_ADBWIFI_ALLOW -> {
-                    if (mAdbWifiEnabled) {
+                case MSG_START_TLS_SERVICE -> {
+                    if (!mAdbWifiEnabled) {
                         break;
-                    }
-                    String bssid = (String) msg.obj;
-                    boolean alwaysAllow = msg.arg1 == 1;
-                    if (alwaysAllow) {
-                        mAdbKeyStore.addTrustedNetwork(bssid);
                     }
 
-                    // Let's check again to make sure we didn't switch networks while verifying
-                    // the wifi bssid.
-                    AdbConnectionInfo newInfo = getCurrentWifiApInfo();
-                    if (newInfo == null || !bssid.equals(newInfo.getBSSID())) {
+                    AdbConnectionInfo currentInfo = getCurrentWifiApInfo();
+                    if (currentInfo == null) {
                         break;
                     }
+
+                    if (!verifyWifiNetwork(currentInfo.getBSSID(), currentInfo.getSSID())) {
+                        break;
+                    }
+
+                    mAdbConnectionInfo.copy(currentInfo);
+                    ensureAdbDebuggingThreadAlive();
+                    startTLSPortPoller();
+                    startAdbdWifi();
+                    logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_AUTO_ENABLED);
+                }
+                case MSG_STOP_TLS_SERVICE -> {
+                    if (!mAdbWifiEnabled) {
+                        break;
+                    }
+
+                    mAdbWirelessInfo = new AdbWirelessInfo(0, Optional.empty());
+                    mAdbConnectionInfo.clear();
+                    stopAdbdWifi();
+                    onAdbdWifiServerDisconnected(-1);
+                    logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_AUTO_DISABLED);
+                }
+                case MSG_ADBWIFI_ALLOW -> {
+                    if (!com.android.server.adb.Flags.allowAdbWifiReconnect()) {
+                        if (mAdbWifiEnabled) {
+                            break;
+                        }
+                    }
+                    Bundle bundle = (Bundle) msg.obj;
+                    String bssid = bundle.getString("bssid");
+                    String ssid = bundle.getString("ssid");
+                    boolean alwaysAllow = msg.arg1 == 1;
+                    if (alwaysAllow) {
+                        mAdbKeyStore.addTrustedNetwork(bssid, ssid);
+                    }
+                    logAdbConnectionChanged(
+                            alwaysAllow
+                                    ? AdbProtoEnums.ADB_WIFI_ALWAYS_ALLOW_NETWORK
+                                    : AdbProtoEnums.ADB_WIFI_ALLOW_NETWORK);
+
+                    // Let's check again to make sure we didn't switch networks while verifying
+                    // the wifi network trust status.
+                    AdbConnectionInfo newInfo = getCurrentWifiApInfo();
+                    if (newInfo == null || !ssid.equals(newInfo.getSSID())) {
+                        break;
+                    }
+
                     mAdbConnectionInfo.copy(newInfo);
-                    Settings.Global.putInt(mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 1);
-                    mBroadcastReceiver.register();
+                    if (!com.android.server.adb.Flags.allowAdbWifiReconnect()) {
+                        Settings.Global.putInt(
+                                mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 1);
+                    }
+                    mAdbNetworkMonitor.register();
                     ensureAdbDebuggingThreadAlive();
                     startTLSPortPoller();
                     startAdbdWifi();
                     mAdbWifiEnabled = true;
+                    logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_ENABLED);
                     Slog.i(TAG, "adb start wireless adb");
                 }
                 case MSG_ADBWIFI_DENY -> {
-                    Settings.Global.putInt(mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 0);
+                    if (!com.android.server.adb.Flags.allowAdbWifiReconnect()) {
+                        Settings.Global.putInt(
+                                mContentResolver, Settings.Global.ADB_WIFI_ENABLED, 0);
+                    }
                     sendServerConnectionState(false, -1);
+                    logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_DENY_NETWORK);
                 }
                 case MSG_REQ_UNPAIR -> {
                     String fingerprint = (String) msg.obj;
@@ -863,63 +785,66 @@ public class AdbDebuggingManager {
                     mThread.sendResponse(cmdStr);
                     mAdbKeyStore.removeKey(publicKey);
                     // Send the updated paired devices list to the UI.
-                    sendPairedDevicesToUI(mAdbKeyStore.getPairedDevices());
+                    sendPairedDevicesToUI(getPairedDevicesForKeys(mAdbKeyStore.getKeys()));
+                    logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_UNPAIR_DEVICE);
                 }
                 case MSG_RESPONSE_PAIRING_RESULT -> {
-                    String publicKey = (String) msg.obj;
-                    onPairingResult(publicKey);
-                    // Send the updated paired devices list to the UI.
-                    sendPairedDevicesToUI(mAdbKeyStore.getPairedDevices());
+                    AdbWifiPairingResult adbWifiPairingResult = (AdbWifiPairingResult) msg.obj;
+                    if (AdbPairingThread.isCurrentSession(adbWifiPairingResult)) {
+                        onPairingResult(adbWifiPairingResult);
+                        // Send the updated paired devices list to the UI.
+                        sendPairedDevicesToUI(getPairedDevicesForKeys(mAdbKeyStore.getKeys()));
+                        // AdbPairingThread is finished after receiving MSG_RESPONSE_PAIRING_RESULT.
+                        mAdbPairingThread = null;
+                    }
                 }
                 case MSG_RESPONSE_PAIRING_PORT -> {
-                    int port = (int) msg.obj;
-                    sendPairingPortToUI(port);
+                    AdbWifiPairingPort adbWifiPairingPort = (AdbWifiPairingPort) msg.obj;
+                    if (AdbPairingThread.isCurrentSession(adbWifiPairingPort)) {
+                        sendPairingPortToUI(adbWifiPairingPort);
+                    }
                 }
                 case MSG_PAIR_PAIRING_CODE -> {
                     String pairingCode = createPairingCode(PAIRING_CODE_LENGTH);
                     updateUIPairCode(pairingCode);
-                    mAdbPairingThread = new AdbPairingThread(pairingCode, null, mContext, this);
-                    mAdbPairingThread.start();
+                    startPairingThread(pairingCode, null, AdbWifiPairingMethod.PAIRING_CODE);
+                    logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_PAIRING_CODE_STARTED);
                 }
                 case MSG_PAIR_QR_CODE -> {
-                    Bundle bundle = (Bundle) msg.obj;
-                    String serviceName = bundle.getString("serviceName");
-                    String password = bundle.getString("password");
-                    mAdbPairingThread = new AdbPairingThread(password, serviceName, mContext, this);
-                    mAdbPairingThread.start();
+                    QRPairingParams params = (QRPairingParams) msg.obj;
+                    startPairingThread(
+                            params.password(), params.serviceName(), AdbWifiPairingMethod.QR_CODE);
+                    logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_QR_PAIRING_STARTED);
                 }
                 case MSG_PAIRING_CANCEL -> {
                     if (mAdbPairingThread != null) {
                         mAdbPairingThread.cancelPairing();
-                        try {
-                            mAdbPairingThread.join();
-                        } catch (InterruptedException e) {
-                            Slog.w(TAG, "Error while waiting for pairing thread to quit.");
-                            e.printStackTrace();
-                        }
                         mAdbPairingThread = null;
+                        logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_PAIRING_CANCELLED);
                     }
                 }
                 case MSG_WIFI_DEVICE_CONNECTED -> {
                     String key = (String) msg.obj;
                     if (mWifiConnectedKeys.add(key)) {
-                        sendPairedDevicesToUI(mAdbKeyStore.getPairedDevices());
+                        sendPairedDevicesToUI(getPairedDevicesForKeys(mAdbKeyStore.getKeys()));
                         showAdbConnectedNotification(true);
                     }
+                    logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_DEVICE_CONNECTED);
                 }
                 case MSG_WIFI_DEVICE_DISCONNECTED -> {
                     String key = (String) msg.obj;
                     if (mWifiConnectedKeys.remove(key)) {
-                        sendPairedDevicesToUI(mAdbKeyStore.getPairedDevices());
+                        sendPairedDevicesToUI(getPairedDevicesForKeys(mAdbKeyStore.getKeys()));
                         if (mWifiConnectedKeys.isEmpty()) {
                             showAdbConnectedNotification(false);
                         }
                     }
+                    logAdbConnectionChanged(AdbProtoEnums.ADB_WIFI_DEVICE_DISCONNECTED);
                 }
                 case MSG_SERVER_CONNECTED -> {
                     int port = (int) msg.obj;
                     onAdbdWifiServerConnected(port);
-                    mAdbConnectionInfo.setPort(port);
+                    mAdbWirelessInfo = new AdbWirelessInfo(port, mAdbWirelessInfo.hostname());
                 }
                 case MSG_SERVER_DISCONNECTED -> {
                     if (!mAdbWifiEnabled) {
@@ -932,20 +857,62 @@ public class AdbDebuggingManager {
                 case MSG_ADBD_SOCKET_CONNECTED -> {
                     Slog.d(TAG, "adbd socket connected");
                     if (mAdbWifiEnabled) {
-                        // In scenarios where adbd is restarted, the tls port may change.
-                        startTLSPortPoller();
+                        if (com.android.server.adb.Flags.allowAdbWifiReconnect()) {
+                            Slog.d(TAG, "Starting TLS service after adbd socket connected");
+                            mHandler.sendEmptyMessage(AdbDebuggingHandler.MSG_START_TLS_SERVICE);
+                        } else {
+                            startTLSPortPoller();
+                            if (wifiLifeCycleOverAdbdauthSupported()) {
+                                mThread.sendResponse(MSG_START_ADB_WIFI);
+                            }
+                        }
                     }
                 }
                 case MSG_ADBD_SOCKET_DISCONNECTED -> {
                     Slog.d(TAG, "adbd socket disconnected");
                     stopTLSPortPoller();
-                    if (mAdbWifiEnabled) {
-                        // In scenarios where adbd is restarted, the tls port may change.
+                    if (com.android.server.adb.Flags.allowAdbWifiReconnect()) {
+                        mAdbdServicesManager.unregisterAll();
+                        if (mAdbWifiEnabled) {
+                            Slog.d(TAG, "Stopping TLS service after adbd socket disconnected");
+                            mHandler.sendEmptyMessage(AdbDebuggingHandler.MSG_STOP_TLS_SERVICE);
+                        }
+                    } else if (mAdbWifiEnabled) {
                         onAdbdWifiServerDisconnected(-1);
+                        mAdbdServicesManager.unregisterAll();
                     }
                 }
                 case MESSAGE_KEY_FILES_UPDATED -> {
                     mAdbKeyStore.reloadKeyMap();
+                }
+                case MSG_REGISTER_SERVICE -> {
+                    Bundle bundle = (Bundle) msg.obj;
+                    String instanceName = bundle.getString("instanceName");
+                    String serviceType = bundle.getString("serviceType");
+                    int port = bundle.getInt("port");
+                    mAdbdServicesManager.registerService(instanceName, serviceType, port);
+                }
+                case MSG_UNREGISTER_SERVICE -> {
+                    Bundle bundle = (Bundle) msg.obj;
+                    String instanceName = bundle.getString("instanceName");
+                    String serviceType = bundle.getString("serviceType");
+                    mAdbdServicesManager.unregisterService(instanceName, serviceType);
+                }
+                case MSG_DEVICE_NAME_CHANGED -> {
+                    if (!mAdbWifiEnabled) {
+                        return;
+                    }
+                    mAdbdServicesManager.onAttributeChanged();
+                }
+                case MSG_ON_LOCALHOSTNAME_KNOWN -> {
+                    String hostname = (String) msg.obj;
+                    mAdbWirelessInfo =
+                            new AdbWirelessInfo(mAdbWirelessInfo.port(), Optional.of(hostname));
+                    Intent intent = new Intent(AdbManager.WIRELESS_DEBUG_STATE_CHANGED_ACTION);
+                    intent.putExtra(
+                            AdbManager.WIRELESS_STATUS_EXTRA, AdbManager.WIRELESS_STATUS_CONNECTED);
+                    AdbDebuggingManager.sendBroadcastWithDebugPermission(
+                            mContext, intent, UserHandle.ALL);
                 }
             }
         }
@@ -953,29 +920,6 @@ public class AdbDebuggingManager {
         void registerForAuthTimeChanges() {
             Uri uri = Settings.Global.getUriFor(Settings.Global.ADB_ALLOWED_CONNECTION_TIME);
             mContext.getContentResolver().registerContentObserver(uri, false, mAuthTimeObserver);
-        }
-
-        private void logAdbConnectionChanged(String key, int state, boolean alwaysAllow) {
-            long lastConnectionTime = mAdbKeyStore.getLastConnectionTime(key);
-            long authWindow = mAdbKeyStore.getAllowedConnectionTime();
-            Slog.d(
-                    TAG,
-                    "Logging key "
-                            + key
-                            + ", state = "
-                            + state
-                            + ", alwaysAllow = "
-                            + alwaysAllow
-                            + ", lastConnectionTime = "
-                            + lastConnectionTime
-                            + ", authWindow = "
-                            + authWindow);
-            FrameworkStatsLog.write(
-                    FrameworkStatsLog.ADB_CONNECTION_CHANGED,
-                    lastConnectionTime,
-                    authWindow,
-                    state,
-                    alwaysAllow);
         }
 
         /**
@@ -1046,7 +990,7 @@ public class AdbDebuggingManager {
 
         private void onAdbdWifiServerConnected(int port) {
             // Send the paired devices list to the UI
-            sendPairedDevicesToUI(mAdbKeyStore.getPairedDevices());
+            sendPairedDevicesToUI(getPairedDevicesForKeys(mAdbKeyStore.getKeys()));
             sendServerConnectionState(true, port);
         }
 
@@ -1098,22 +1042,33 @@ public class AdbDebuggingManager {
 
         private boolean verifyWifiNetwork(String bssid, String ssid) {
             // Check against a list of user-trusted networks.
-            if (mAdbKeyStore.isTrustedNetwork(bssid)) {
+            if (mAdbKeyStore.isTrustedNetwork(bssid, ssid)) {
+                Slog.d(
+                        TAG,
+                        TextUtils.formatSimple(
+                                "Network {bssid=%s, ssid=%s} is a trusted network", bssid, ssid));
                 return true;
             }
+            Slog.d(
+                    TAG,
+                    TextUtils.formatSimple(
+                            "Network {bssid=%s, ssid=%s} isn't a trusted network, Displaying auth "
+                                    + "prompt",
+                            bssid, ssid));
 
             // Ask user to confirm using wireless debugging on this network.
             startConfirmationForNetwork(ssid, bssid);
             return false;
         }
 
-        private void onPairingResult(String publicKey) {
-            if (publicKey == null) {
+        private void onPairingResult(AdbWifiPairingResult adbWifiPairingResult) {
+            if (adbWifiPairingResult.publicKey().isEmpty()) {
                 Intent intent = new Intent(AdbManager.WIRELESS_DEBUG_PAIRING_RESULT_ACTION);
                 intent.putExtra(AdbManager.WIRELESS_STATUS_EXTRA, AdbManager.WIRELESS_STATUS_FAIL);
                 AdbDebuggingManager.sendBroadcastWithDebugPermission(
                         mContext, intent, UserHandle.ALL);
             } else {
+                String publicKey = adbWifiPairingResult.publicKey().get();
                 Intent intent = new Intent(AdbManager.WIRELESS_DEBUG_PAIRING_RESULT_ACTION);
                 intent.putExtra(
                         AdbManager.WIRELESS_STATUS_EXTRA, AdbManager.WIRELESS_STATUS_SUCCESS);
@@ -1135,12 +1090,13 @@ public class AdbDebuggingManager {
                 sendPersistKeyStoreMessage();
                 scheduleJobToUpdateAdbKeyStore();
             }
+            logAdbWifiPairingResult(adbWifiPairingResult);
         }
 
-        private void sendPairingPortToUI(int port) {
+        private void sendPairingPortToUI(AdbWifiPairingPort adbWifiPairingPort) {
             Intent intent = new Intent(AdbManager.WIRELESS_DEBUG_PAIRING_RESULT_ACTION);
             intent.putExtra(AdbManager.WIRELESS_STATUS_EXTRA, AdbManager.WIRELESS_STATUS_CONNECTED);
-            intent.putExtra(AdbManager.WIRELESS_DEBUG_PORT_EXTRA, port);
+            intent.putExtra(AdbManager.WIRELESS_DEBUG_PORT_EXTRA, adbWifiPairingPort.port());
             AdbDebuggingManager.sendBroadcastWithDebugPermission(mContext, intent, UserHandle.ALL);
         }
 
@@ -1162,7 +1118,22 @@ public class AdbDebuggingManager {
         }
     }
 
-    private String getFingerprints(String key) {
+    /**
+     * Calculates and returns the MD5 fingerprint of a given key string. The key string is expected
+     * to be a Base64 encoded string, optionally followed by whitespace and other content. Only the
+     * first part (before any whitespace) is used for the fingerprint calculation.
+     *
+     * <p>The MD5 fingerprint is returned as a colon-separated hexadecimal string. For example:
+     * "A1:B2:C3:D4:E5:F6:A7:B8:C9:D0:E1:F2:A3:B4:C5:D6"
+     *
+     * @param key The key string from which to generate the fingerprint. Expected to contain a
+     *     Base64 encoded string as its first part.
+     * @return The MD5 fingerprint of the decoded Base64 key, or an empty string if the input key is
+     *     null, if the MD5 algorithm is not available, or if there's an error during Base64
+     *     decoding.
+     */
+    // TODO(b/420613813) move to AdbKey object.
+    static String getFingerprints(String key) {
         String hex = "0123456789ABCDEF";
         StringBuilder sb = new StringBuilder();
         MessageDigest digester;
@@ -1379,10 +1350,13 @@ public class AdbDebuggingManager {
      * Allows wireless debugging on the network identified by {@code bssid} either once or always if
      * {@code alwaysAllow} is {@code true}.
      */
-    public void allowWirelessDebugging(boolean alwaysAllow, String bssid) {
+    public void allowWirelessDebugging(boolean alwaysAllow, String bssid, String ssid) {
         Message msg = mHandler.obtainMessage(AdbDebuggingHandler.MSG_ADBWIFI_ALLOW);
         msg.arg1 = alwaysAllow ? 1 : 0;
-        msg.obj = bssid;
+        Bundle bundle = new Bundle();
+        bundle.putString("bssid", bssid);
+        bundle.putString("ssid", ssid);
+        msg.obj = bundle;
         mHandler.sendMessage(msg);
     }
 
@@ -1393,13 +1367,36 @@ public class AdbDebuggingManager {
 
     /** Returns the port adbwifi is currently opened on. */
     public int getAdbWirelessPort() {
-        return mAdbConnectionInfo.getPort();
+        return mAdbWirelessInfo.port();
     }
+
+    /** Returns the hostname adbwifi is currently opened on. */
+    public Optional<String> getAdbWirelessHostName() {
+        return mAdbWirelessInfo.hostname();
+    }
+
 
     /** Returns the list of paired devices. */
     public Map<String, PairDevice> getPairedDevices() {
-        AdbKeyStore keystore = new AdbKeyStore();
-        return keystore.getPairedDevices();
+        return getPairedDevicesForKeys(mHandler.mAdbKeyStore.getKeys());
+    }
+
+    private Map<String, PairDevice> getPairedDevicesForKeys(Set<String> keys) {
+        Map<String, PairDevice> pairedDevices = new HashMap();
+        for (String key : keys) {
+            String fingerprints = getFingerprints(key);
+            String hostname = "nouser@nohostname";
+            String[] args = key.split("\\s+");
+            if (args.length > 1) {
+                hostname = args[1];
+            }
+            PairDevice pairDevice = new PairDevice();
+            pairDevice.name = hostname;
+            pairDevice.guid = fingerprints;
+            pairDevice.connected = mWifiConnectedKeys.contains(key);
+            pairedDevices.put(key, pairDevice);
+        }
+        return pairedDevices;
     }
 
     /** Unpair with device */
@@ -1415,10 +1412,8 @@ public class AdbDebuggingManager {
 
     /** Enable pairing by pairing code */
     public void enablePairingByQrCode(String serviceName, String password) {
-        Bundle bundle = new Bundle();
-        bundle.putString("serviceName", serviceName);
-        bundle.putString("password", password);
-        Message message = Message.obtain(mHandler, AdbDebuggingHandler.MSG_PAIR_QR_CODE, bundle);
+        Message message = Message.obtain(mHandler, AdbDebuggingHandler.MSG_PAIR_QR_CODE,
+                new QRPairingParams(serviceName, password));
         mHandler.sendMessage(message);
     }
 
@@ -1458,12 +1453,11 @@ public class AdbDebuggingManager {
                 mFingerprints);
 
         try {
-            File userKeys = new File("/data/misc/adb/adb_keys");
-            if (userKeys.exists()) {
+            if (mUserKeyFile != null && mUserKeyFile.exists()) {
                 dump.write(
                         "user_keys",
                         AdbDebuggingManagerProto.USER_KEYS,
-                        FileUtils.readTextFile(userKeys, 0, null));
+                        FileUtils.readTextFile(mUserKeyFile, 0, null));
             } else {
                 Slog.i(TAG, "No user keys on this device");
             }
@@ -1472,311 +1466,45 @@ public class AdbDebuggingManager {
         }
 
         try {
-            dump.write(
-                    "system_keys",
-                    AdbDebuggingManagerProto.SYSTEM_KEYS,
-                    FileUtils.readTextFile(new File("/adb_keys"), 0, null));
+            File systemKeys = new File("/adb_keys");
+            if (systemKeys.exists()) {
+                dump.write(
+                        "system_keys",
+                        AdbDebuggingManagerProto.SYSTEM_KEYS,
+                        FileUtils.readTextFile(systemKeys, 0, null));
+            } else {
+                Slog.i(TAG, "No system keys on this device");
+            }
         } catch (IOException e) {
             Slog.i(TAG, "Cannot read system keys", e);
         }
 
         try {
-            dump.write(
-                    "keystore",
-                    AdbDebuggingManagerProto.KEYSTORE,
-                    FileUtils.readTextFile(mTempKeysFile, 0, null));
+            if (mTempKeysFile != null && mTempKeysFile.exists()) {
+                dump.write(
+                        "keystore",
+                        AdbDebuggingManagerProto.KEYSTORE,
+                        FileUtils.readTextFile(mTempKeysFile, 0, null));
+            } else {
+                Slog.i(TAG, "No keystore on this device");
+            }
         } catch (IOException e) {
             Slog.i(TAG, "Cannot read keystore: ", e);
         }
 
+        long adbWifiToken = dump.start("adb_wifi", AdbDebuggingManagerProto.ADB_WIFI);
+        dump.write("enabled", AdbWifiProto.ENABLED, mAdbWifiEnabled);
+        dump.write("network_bssid", AdbWifiProto.NETWORK_BSSID, mAdbConnectionInfo.getBSSID());
+        dump.write("network_ssid", AdbWifiProto.NETWORK_SSID, mAdbConnectionInfo.getSSID());
+        dump.write(
+                "is_trusted_network",
+                AdbWifiProto.IS_TRUSTED_NETWORK,
+                mHandler.mAdbKeyStore.isTrustedNetwork(
+                        mAdbConnectionInfo.getBSSID(), mAdbConnectionInfo.getSSID()));
+        dump.write("tls_port", AdbWifiProto.TLS_PORT, mAdbWirelessInfo.port());
+        dump.end(adbWifiToken);
+
         dump.end(token);
-    }
-
-    /**
-     * Handles adb keys for which the user has granted the 'always allow' option. This class ensures
-     * these grants are revoked after a period of inactivity as specified in the
-     * ADB_ALLOWED_CONNECTION_TIME setting.
-     */
-    class AdbKeyStore {
-        private final Set<String> mSystemKeys;
-        private AdbAuthorizationStore.Entries mAuthEntries;
-
-        /**
-         * Manages the list of keys that adbd always allows to connect, regardless of last
-         * connection-time.
-         *
-         * <p>This list of keys along with #{mSystemKeys} represents the source of truth for adbd.
-         */
-        private final AdbdKeyStoreStorage mAdbKeyUser;
-
-        /**
-         * Manages the list of temporary keys, including their last connection time, and the list of
-         * trusted networks.
-         */
-        private final AdbAuthorizationStore mAuthStore;
-
-        private static final String SYSTEM_KEY_FILE = "/adb_keys";
-
-        /**
-         * Value returned by {@code getLastConnectionTime} when there is no previously saved
-         * connection time for the specified key.
-         */
-        public static final long NO_PREVIOUS_CONNECTION = 0;
-
-        /**
-         * Create an AdbKeyStore instance.
-         *
-         * <p>Upon creation, we parse {@link #mTempKeysFile} to determine authorized WiFi APs and
-         * retrieve the map of stored ADB keys and their last connected times. After that, we read
-         * the {@link #mUserKeyFile}, and any keys that exist in that file that do not exist in the
-         * map are added to the map (for backwards compatibility).
-         */
-        AdbKeyStore() {
-            mAdbKeyUser = new AdbdKeyStoreStorage(mUserKeyFile);
-            mAuthStore = new AdbAuthorizationStore(mTempKeysFile);
-            mAuthEntries = mAuthStore.load();
-
-            // The system keystore handles keys pre-loaded into the read-only system partition at
-            // /adb_keys. Unlike the user keystore (/data/misc/adb/adb_keys), these
-            // system keys are considered permanently trusted, are not subject to expiration, and
-            // cannot be modified by the user.
-            AdbdKeyStoreStorage systemKeyStore = new AdbdKeyStoreStorage(
-                    new File(SYSTEM_KEY_FILE));
-            mSystemKeys = systemKeyStore.loadKeys();
-            copyUserKeysToTempAuthorizationStore();
-        }
-
-        public void reloadKeyMap() {
-            mAuthEntries = mAuthStore.load();
-        }
-
-        public void addTrustedNetwork(String bssid) {
-            mAuthEntries.trustedNetworks().add(bssid);
-            sendPersistKeyStoreMessage();
-        }
-
-        public Map<String, PairDevice> getPairedDevices() {
-            Map<String, PairDevice> pairedDevices = new HashMap<String, PairDevice>();
-            for (Map.Entry<String, Long> keyEntry : mAuthEntries.keys().entrySet()) {
-                String fingerprints = getFingerprints(keyEntry.getKey());
-                String hostname = "nouser@nohostname";
-                String[] args = keyEntry.getKey().split("\\s+");
-                if (args.length > 1) {
-                    hostname = args[1];
-                }
-                PairDevice pairDevice = new PairDevice();
-                pairDevice.name = hostname;
-                pairDevice.guid = fingerprints;
-                pairDevice.connected = mWifiConnectedKeys.contains(keyEntry.getKey());
-                pairedDevices.put(keyEntry.getKey(), pairDevice);
-            }
-            return pairedDevices;
-        }
-
-        public String findKeyFromFingerprint(String fingerprint) {
-            for (Map.Entry<String, Long> entry : mAuthEntries.keys().entrySet()) {
-                String f = getFingerprints(entry.getKey());
-                if (fingerprint.equals(f)) {
-                    return entry.getKey();
-                }
-            }
-            return null;
-        }
-
-        public void removeKey(String key) {
-            if (mAuthEntries.keys().containsKey(key)) {
-                mAuthEntries.keys().remove(key);
-                sendPersistKeyStoreMessage();
-            }
-        }
-
-        /**
-         * Returns whether there are any 'always allowed' keys in the keystore.
-         */
-        public boolean isEmpty() {
-            return mAuthEntries.keys().isEmpty();
-        }
-
-        /**
-         * Iterates through the keys in the keystore and removes any that are beyond the window
-         * within which connections are automatically allowed without user interaction.
-         */
-        public void updateKeyStore() {
-            if (filterOutOldKeys()) {
-                sendPersistKeyStoreMessage();
-            }
-        }
-
-        /**
-         * Copies keys from the user key file to the temp authorization store. This ensures that
-         * keys that were previously authorized before the introduction of the keystore are still
-         * authorized.
-         */
-        private void copyUserKeysToTempAuthorizationStore() {
-            Set<String> keys = mAdbKeyUser.loadKeys();
-            boolean mapUpdated = false;
-            for (String key : keys) {
-                if (!mAuthEntries.keys().containsKey(key)) {
-                    // if the keystore does not contain the key from the user key file then add
-                    // it to the Map with the current system time to prevent it from expiring
-                    // immediately if the user is actively using this key.
-                    mAuthEntries.keys().put(key, mTicker.currentTimeMillis());
-                    mapUpdated = true;
-                }
-            }
-            if (mapUpdated) {
-                sendPersistKeyStoreMessage();
-            }
-        }
-
-        /** Writes the key map to the key file. */
-        public void persistKeyStore() {
-            // if there is nothing in the key map then ensure any keys left in the keystore files
-            // are deleted as well.
-            filterOutOldKeys();
-            if (mAuthEntries.isEmpty()) {
-                deleteKeyStore();
-                return;
-            }
-            mAuthStore.save(mAuthEntries);
-            mAdbKeyUser.saveKeys(mAuthEntries.keys().keySet());
-        }
-
-        private boolean filterOutOldKeys() {
-            long allowedTime = getAllowedConnectionTime();
-            if (allowedTime == 0) {
-                return false;
-            }
-            boolean keysDeleted = false;
-            long systemTime = mTicker.currentTimeMillis();
-            Iterator<Map.Entry<String, Long>> keyMapIterator =
-                    mAuthEntries.keys().entrySet().iterator();
-            while (keyMapIterator.hasNext()) {
-                Map.Entry<String, Long> keyEntry = keyMapIterator.next();
-                long connectionTime = keyEntry.getValue();
-                if (systemTime > (connectionTime + allowedTime)) {
-                    keyMapIterator.remove();
-                    keysDeleted = true;
-                }
-            }
-            // if any keys were deleted then the key file should be rewritten with the active keys
-            // to prevent authorizing a key that is now beyond the allowed window.
-            if (keysDeleted) {
-                mAdbKeyUser.saveKeys(mAuthEntries.keys().keySet());
-            }
-            return keysDeleted;
-        }
-
-        /**
-         * Returns the time in ms that the next key will expire or -1 if there are no keys or the
-         * keys will not expire.
-         */
-        public long getNextExpirationTime() {
-            long minExpiration = -1;
-            long allowedTime = getAllowedConnectionTime();
-            // if the allowedTime is 0 then keys never expire; return -1 to indicate this
-            if (allowedTime == 0) {
-                return minExpiration;
-            }
-            long systemTime = mTicker.currentTimeMillis();
-            Iterator<Map.Entry<String, Long>> keyMapIterator =
-                    mAuthEntries.keys().entrySet().iterator();
-            while (keyMapIterator.hasNext()) {
-                Map.Entry<String, Long> keyEntry = keyMapIterator.next();
-                long connectionTime = keyEntry.getValue();
-                // if the key has already expired then ensure that the result is set to 0 so that
-                // any scheduled jobs to clean up the keystore can run right away.
-                long keyExpiration = Math.max(0, (connectionTime + allowedTime) - systemTime);
-                if (minExpiration == -1 || keyExpiration < minExpiration) {
-                    minExpiration = keyExpiration;
-                }
-            }
-            return minExpiration;
-        }
-
-        /** Removes all of the entries in the key map and deletes the key file. */
-        public void deleteKeyStore() {
-            mAuthEntries.clear();
-            mAuthStore.delete();
-            mAdbKeyUser.delete();
-        }
-
-        /**
-         * Returns the time of the last connection from the specified key, or {@code
-         * NO_PREVIOUS_CONNECTION} if the specified key does not have an active adb grant.
-         */
-        public long getLastConnectionTime(String key) {
-            return mAuthEntries.keys().getOrDefault(key, NO_PREVIOUS_CONNECTION);
-        }
-
-        /** Sets the time of the last connection for the specified key to the provided time. */
-        public void setLastConnectionTime(String key, long connectionTime) {
-            setLastConnectionTime(key, connectionTime, false);
-        }
-
-        /**
-         * Sets the time of the last connection for the specified key to the provided time. If force
-         * is set to true the time will be set even if it is older than the previously written
-         * connection time.
-         */
-        @VisibleForTesting
-        void setLastConnectionTime(String key, long connectionTime, boolean force) {
-            // Do not set the connection time to a value that is earlier than what was previously
-            // stored as the last connection time unless force is set.
-            if (mAuthEntries.keys().containsKey(key)
-                    && mAuthEntries.keys().get(key) >= connectionTime
-                    && !force) {
-                return;
-            }
-            // System keys are always allowed so there's no need to keep track of their connection
-            // time.
-            if (mSystemKeys.contains(key)) {
-                return;
-            }
-            mAuthEntries.keys().put(key, connectionTime);
-        }
-
-        /**
-         * Returns the connection time within which a connection from an allowed key is
-         * automatically allowed without user interaction.
-         */
-        public long getAllowedConnectionTime() {
-            return Settings.Global.getLong(
-                    mContext.getContentResolver(),
-                    Settings.Global.ADB_ALLOWED_CONNECTION_TIME,
-                    Settings.Global.DEFAULT_ADB_ALLOWED_CONNECTION_TIME);
-        }
-
-        /**
-         * Returns whether the specified key should be authroized to connect without user
-         * interaction. This requires that the user previously connected this device and selected
-         * the option to 'Always allow', and the time since the last connection is within the
-         * allowed window.
-         */
-        public boolean isKeyAuthorized(String key) {
-            // A system key is always authorized to connect.
-            if (mSystemKeys.contains(key)) {
-                return true;
-            }
-            long lastConnectionTime = getLastConnectionTime(key);
-            if (lastConnectionTime == NO_PREVIOUS_CONNECTION) {
-                return false;
-            }
-            long allowedConnectionTime = getAllowedConnectionTime();
-            // if the allowed connection time is 0 then revert to the previous behavior of always
-            // allowing previously granted adb grants.
-            return allowedConnectionTime == 0
-                    || (mTicker.currentTimeMillis() < (lastConnectionTime + allowedConnectionTime));
-        }
-
-        /**
-         * Returns whether the specified bssid is in the list of trusted networks. This requires
-         * that the user previously allowed wireless debugging on this network and selected the
-         * option to 'Always allow'.
-         */
-        public boolean isTrustedNetwork(String bssid) {
-            return mAuthEntries.trustedNetworks().contains(bssid);
-        }
     }
 
     /**

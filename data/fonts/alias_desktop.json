@@ -1,0 +1,11 @@
+[
+  { "name": "arial", "to": "arimo" },
+  { "name": "arial-black", "to": "archivo-black" },
+  { "name": "arial-narrow", "to": "archivo-narrow" },
+  { "name": "comic-sans", "to": "comic-relief" },
+  { "name": "courier", "to": "cousine" },
+  { "name": "courier-new", "to": "cousine" },
+  { "name": "georgia", "to": "gelasio" },
+  { "name": "times", "to": "tinos" },
+  { "name": "times-new-roman", "to": "tinos" }
+]

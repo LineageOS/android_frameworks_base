@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -52,7 +53,6 @@ public class MbmsGroupCallSession implements AutoCloseable {
     /**
      * Service action which must be handled by the middleware implementing the MBMS group call
      * interface.
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
@@ -61,7 +61,6 @@ public class MbmsGroupCallSession implements AutoCloseable {
 
     /**
      * Metadata key that specifies the component name of the service to bind to for group calls.
-     * @hide
      */
     @TestApi
     public static final String MBMS_GROUP_CALL_SERVICE_OVERRIDE_METADATA =
@@ -86,7 +85,7 @@ public class MbmsGroupCallSession implements AutoCloseable {
     private final Context mContext;
     private int mSubscriptionId;
 
-    /** @hide */
+    @Hide
     private MbmsGroupCallSession(Context context, Executor executor, int subscriptionId,
             MbmsGroupCallSessionCallback callback) {
         mContext = context;
@@ -241,7 +240,7 @@ public class MbmsGroupCallSession implements AutoCloseable {
         return serviceForApp;
     }
 
-    /** @hide */
+    @Hide
     public void onGroupCallStopped(GroupCall service) {
         mKnownActiveGroupCalls.remove(service);
     }

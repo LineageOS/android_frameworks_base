@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.pipeline.mobile.ui.model
 import com.android.systemui.log.table.Diffable
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.TableRowLogger
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.DualSimConstants.COL_IS_NULL
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.DualSimConstants.COL_PRIMARY_SUB_ID
@@ -29,12 +30,12 @@ import com.android.systemui.statusbar.pipeline.mobile.ui.model.DualSimConstants.
 data class DualSim(
     private val primarySubId: Int,
     private val secondarySubId: Int,
-    val primary: SignalIconModel.Cellular,
-    val secondary: SignalIconModel.Cellular,
+    val primary: SignalIconModel.CellularTypeIconModel,
+    val secondary: SignalIconModel.CellularTypeIconModel,
 ) : Diffable<DualSim> {
     constructor(
-        primary: Pair<Int, SignalIconModel.Cellular>,
-        secondary: Pair<Int, SignalIconModel.Cellular>,
+        primary: Pair<Int, SignalIconModel.CellularTypeIconModel>,
+        secondary: Pair<Int, SignalIconModel.CellularTypeIconModel>,
     ) : this(
         primarySubId = primary.first,
         primary = primary.second,
@@ -83,6 +84,10 @@ data class DualSim(
         override fun logChange(columnName: String, value: Int) {
             row.logChange("$prefix.$columnName", value)
         }
+
+        override fun logChange(columnName: String, value: Float) {
+            row.logChange("$prefix.$columnName", value)
+        }
     }
 }
 
@@ -96,11 +101,13 @@ data class DualSim(
  * @return a [DualSim] representing the connections, or null if the connections are not stackable.
  */
 fun tryParseDualSim(idsToIcon: List<Pair<Int, SignalIconModel>>): DualSim? {
-    var first: Pair<Int, SignalIconModel.Cellular>? = null
-    var second: Pair<Int, SignalIconModel.Cellular>? = null
+    var first: Pair<Int, SignalIconModel.CellularTypeIconModel>? = null
+    var second: Pair<Int, SignalIconModel.CellularTypeIconModel>? = null
     for ((id, icon) in idsToIcon) {
         when {
-            icon !is SignalIconModel.Cellular -> continue
+            icon !is SignalIconModel.CellularTypeIconModel -> continue
+            !NewSatelliteIcon.isEnabled &&
+                icon !is SignalIconModel.CellularTypeIconModel.Cellular -> continue
             first == null -> {
                 first = id to icon
             }

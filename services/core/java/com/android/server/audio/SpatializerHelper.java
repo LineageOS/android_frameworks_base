@@ -98,7 +98,6 @@ public class SpatializerHelper {
             append(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, Spatialization.Mode.BINAURAL);
             append(AudioDeviceInfo.TYPE_DOCK, Spatialization.Mode.TRANSAURAL);
             append(AudioDeviceInfo.TYPE_USB_ACCESSORY, Spatialization.Mode.TRANSAURAL);
-            append(AudioDeviceInfo.TYPE_USB_DEVICE, Spatialization.Mode.TRANSAURAL);
             append(AudioDeviceInfo.TYPE_USB_HEADSET, Spatialization.Mode.BINAURAL);
             append(AudioDeviceInfo.TYPE_LINE_ANALOG, Spatialization.Mode.TRANSAURAL);
             append(AudioDeviceInfo.TYPE_LINE_DIGITAL, Spatialization.Mode.TRANSAURAL);
@@ -334,7 +333,7 @@ public class SpatializerHelper {
         mState = STATE_UNINITIALIZED;
         mSpatLevel = Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE;
         mActualHeadTrackingMode = Spatializer.HEAD_TRACKING_MODE_UNSUPPORTED;
-        init(/*effectExpected=*/true);
+        init(/*effectExpected=*/featureEnabled);
         setSpatializerEnabledInt(featureEnabled);
     }
 
@@ -573,6 +572,9 @@ public class SpatializerHelper {
             updatedDevice = new AdiDeviceState(canonicalDeviceType, ada.getInternalType(),
                     ada.getAddress());
             initSAState(updatedDevice);
+            if (forceEnable) {
+                updatedDevice.setSAEnabled(true);
+            }
             mDeviceBroker.addOrUpdateDeviceSAStateInInventory(
                     updatedDevice, true /*syncInventory*/);
         }
@@ -1654,6 +1656,8 @@ public class SpatializerHelper {
         pw.println("\thas FEATURE_AUDIO_SPATIAL_HEADTRACKING_LOW_LATENCY:"
                 + mAudioService.mContext.getPackageManager().hasSystemFeature(
                 PackageManager.FEATURE_AUDIO_SPATIAL_HEADTRACKING_LOW_LATENCY));
+        pw.println("\tmBinauralEnabledDefault:" + mBinauralEnabledDefault);
+        pw.println("\tmTransauralEnabledDefault:" + mTransauralEnabledDefault);
     }
 
     private static String spatStateString(int state) {

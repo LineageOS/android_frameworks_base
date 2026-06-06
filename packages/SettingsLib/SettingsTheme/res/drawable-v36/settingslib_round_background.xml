@@ -16,10 +16,26 @@
   -->
 
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="?android:colorControlHighlight">
+    android:color="?android:colorControlHighlight"
+    android:paddingStart="32dp"
+    android:paddingEnd="32dp">
     <item
         android:start="?android:attr/listPreferredItemPaddingStart"
-        android:end="?android:attr/listPreferredItemPaddingEnd">
+        android:end="?android:attr/listPreferredItemPaddingEnd"
+        android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">
+        <com.google.android.material.focus.FocusRingDrawable>
+            <shape android:shape="rectangle">
+                <solid
+                    android:color="@color/settingslib_materialColorSurfaceBright" />
+                <corners
+                    android:radius="@dimen/settingslib_preference_corner_radius" />
+            </shape>
+        </com.google.android.material.focus.FocusRingDrawable>
+    </item>
+    <item
+        android:start="?android:attr/listPreferredItemPaddingStart"
+        android:end="?android:attr/listPreferredItemPaddingEnd"
+        android:featureFlag="!com.android.settingslib.flags.enable_focus_rings_read_only">
         <shape android:shape="rectangle">
             <solid
                 android:color="@color/settingslib_materialColorSurfaceBright" />

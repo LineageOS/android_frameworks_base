@@ -16,12 +16,17 @@
 package android.service.notification;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
 import android.annotation.SystemApi;
+import android.annotation.TestApi;
+import android.app.Flags;
 import android.app.Notification;
+import android.app.NotificationRule;
+import android.app.modes.ContextualMode;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
@@ -40,8 +45,6 @@ import java.lang.annotation.RetentionPolicy;
  * realizes on the notification rankings.
  *
  * Notifications affected by the Adjustment will be re-ranked if necessary.
- *
- * @hide
  */
 @SystemApi
 public final class Adjustment implements Parcelable {
@@ -51,8 +54,10 @@ public final class Adjustment implements Parcelable {
     private final Bundle mSignals;
     private final int mUser;
     @Nullable private String mIssuer;
+    private int mRuleId;
+    private int mRuleOrder;
 
-    /** @hide */
+    @Hide
     @StringDef (prefix = { "KEY_" }, value = {
             KEY_PEOPLE,
             KEY_SNOOZE_CRITERIA,
@@ -67,7 +72,14 @@ public final class Adjustment implements Parcelable {
             KEY_NOT_CONVERSATION,
             KEY_TYPE,
             KEY_UNCLASSIFY,
-            KEY_SUMMARIZATION
+            KEY_SUMMARIZATION,
+            KEY_NOTIFICATION_RULES,
+            KEY_HIGHLIGHT,
+            KEY_LIGHT,
+            KEY_SOUND,
+            KEY_MODE_BREAKTHROUGH_LIST,
+            KEY_BREAKTHROUGH_ALL_MODES,
+            KEY_DYNAMIC_BUNDLE
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Keys {}
@@ -76,7 +88,6 @@ public final class Adjustment implements Parcelable {
      * Data type: ArrayList of {@code String}, where each is a representation of a
      * {@link android.provider.ContactsContract.Contacts#CONTENT_LOOKUP_URI}.
      * See {@link android.app.Notification.Builder#addPerson(String)}.
-     * @hide
      */
     @SystemApi
     public static final String KEY_PEOPLE = "key_people";
@@ -92,8 +103,8 @@ public final class Adjustment implements Parcelable {
     /**
      * Data type: String. Used to change what {@link Notification#getGroup() group} a notification
      * belongs to.
-     * @hide
      */
+    @Hide
     public static final String KEY_GROUP_KEY = "key_group_key";
 
     /**
@@ -171,7 +182,6 @@ public final class Adjustment implements Parcelable {
 
     /**
      * Data type: boolean, when true it suggests this is NOT a conversation notification.
-     * @hide
      */
     @SystemApi
     public static final String KEY_NOT_CONVERSATION = "key_not_conversation";
@@ -181,10 +191,9 @@ public final class Adjustment implements Parcelable {
      * notifications differently depending on the type, and may change the alerting level of the
      * notification.
      */
-    @FlaggedApi(Flags.FLAG_NOTIFICATION_CLASSIFICATION)
     public static final String KEY_TYPE = "key_type";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_OTHER,
             TYPE_PROMOTION,
@@ -199,37 +208,31 @@ public final class Adjustment implements Parcelable {
      * This notification can be categorized, but not into one of the other categories known to the
      * OS at a given version.
      */
-    @FlaggedApi(Flags.FLAG_NOTIFICATION_CLASSIFICATION)
     public static final int TYPE_OTHER = 0;
     /**
      * The type of this notification is a promotion/deal.
      */
-    @FlaggedApi(Flags.FLAG_NOTIFICATION_CLASSIFICATION)
     public static final int TYPE_PROMOTION = 1;
     /**
      * The type of this notification is social media content that isn't a
      * {@link Notification.Builder#setShortcutId(String) conversation}.
      */
-    @FlaggedApi(Flags.FLAG_NOTIFICATION_CLASSIFICATION)
     public static final int TYPE_SOCIAL_MEDIA = 2;
     /**
      * The type of this notification is news.
      */
-    @FlaggedApi(Flags.FLAG_NOTIFICATION_CLASSIFICATION)
     public static final int TYPE_NEWS = 3;
     /**
      * The type of this notification is content recommendation, for example new videos or books the
      * user may be interested in.
      */
-    @FlaggedApi(Flags.FLAG_NOTIFICATION_CLASSIFICATION)
     public static final int TYPE_CONTENT_RECOMMENDATION = 4;
 
     /**
      * Data type: NotificationChannel; the presence of this key indicates that the notification
      * classification should be removed and the channel reverted to its original channel (provided).
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_NOTIFICATION_CLASSIFICATION)
+    @Hide
     public static final String KEY_UNCLASSIFY = "key_unclassify";
 
     /**
@@ -237,8 +240,61 @@ public final class Adjustment implements Parcelable {
      * a group summary, a summarization of the text of all of the notificatrions in the group.
      * Send this key with a null value to remove an existing summarization.
      */
-    @FlaggedApi(android.app.Flags.FLAG_NM_SUMMARIZATION)
     public static final String KEY_SUMMARIZATION = "key_summarization";
+
+    /**
+     * Data type: A List of Integers, where each string is a {@link NotificationRule#getId()} of a
+     * rule that this notification currently matches.
+     */
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public static final String KEY_NOTIFICATION_RULES = "notification_rules";
+
+    /**
+     * Data type: Uri that points to the sound/vibration that should be played for this notification
+     * if this adjustment arrives before the notification has alerted.
+     */
+    @TestApi
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public static final String KEY_SOUND = "sound";
+
+    /**
+     * Data type: A List of Strings, where each string is a {@link ContextualMode#getId()} of a
+     * mode this notification should be allowed to bypass.
+     */
+    @TestApi
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public static final String KEY_MODE_BREAKTHROUGH_LIST = "mode_breakthrough";
+
+    /**
+     * Data type: Boolean. If true, this notification should break through all modes, regardless
+     * of the presence of absence of {@link #KEY_MODE_BREAKTHROUGH_LIST}.
+     */
+    @TestApi
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public static final String KEY_BREAKTHROUGH_ALL_MODES = "breakthrough_all_modes";
+
+    /**
+     * Data type: Boolean, true if the notification should be highlighted, false otherwise.
+     */
+    @TestApi
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public static final String KEY_HIGHLIGHT = "highlight";
+
+    /**
+     * Data type: a {@link android.annotation.ColorInt integer} that represents the notification
+     * light color that should flash if this adjustment arrives before the notification has alerted.
+     */
+    @TestApi
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public static final String KEY_LIGHT = "light";
+
+    /**
+     * Data type: a {@link NotificationRule.DynamicBundle} that represents the configuration of
+     * the dynamic bundle this notification should be added to.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public static final String KEY_DYNAMIC_BUNDLE = "dynamic_bundle";
 
     /**
      * Create a notification adjustment.
@@ -248,13 +304,12 @@ public final class Adjustment implements Parcelable {
      * @param signals A bundle of signals that should inform notification display, ordering, and
      *                interruptiveness.
      * @param explanation A human-readable justification for the adjustment.
-     * @hide
      */
     @SystemApi
     public Adjustment(String pkg, String key, Bundle signals, CharSequence explanation, int user) {
         mPackage = pkg;
         mKey = key;
-        mSignals = signals;
+        mSignals = signals != null ? signals : new Bundle();
         mExplanation = explanation;
         mUser = user;
     }
@@ -274,24 +329,21 @@ public final class Adjustment implements Parcelable {
             @NonNull UserHandle userHandle) {
         mPackage = pkg;
         mKey = key;
-        mSignals = signals;
+        mSignals = signals != null ? signals : new Bundle();
         mExplanation = explanation;
         mUser = userHandle.getIdentifier();
     }
 
     /**
      * Create a deep copy of a {@link Adjustment}
-     * @hide
      */
+    @Hide
     public Adjustment(Adjustment src) {
         this(src.mPackage, src.mKey, src.mSignals != null ? src.mSignals.deepCopy() : new Bundle(),
                 src.mExplanation, src.mUser);
         this.mIssuer = src.mIssuer;
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     protected Adjustment(Parcel in) {
         if (in.readInt() == 1) {
@@ -312,6 +364,8 @@ public final class Adjustment implements Parcelable {
         mSignals = in.readBundle();
         mUser = in.readInt();
         mIssuer = in.readString();
+        mRuleOrder = in.readInt();
+        mRuleId = in.readInt();
     }
 
     public static final @android.annotation.NonNull Creator<Adjustment> CREATOR = new Creator<Adjustment>() {
@@ -342,7 +396,6 @@ public final class Adjustment implements Parcelable {
         return mSignals;
     }
 
-    /** @hide */
     @SystemApi
     public int getUser() {
         return mUser;
@@ -380,23 +433,61 @@ public final class Adjustment implements Parcelable {
         dest.writeBundle(mSignals);
         dest.writeInt(mUser);
         dest.writeString(mIssuer);
+        dest.writeInt(mRuleOrder);
+        dest.writeInt(mRuleId);
     }
 
     @NonNull
     @Override
     public String toString() {
         return "Adjustment{"
-                + "mSignals=" + mSignals
+                + "mSignals=" + mSignals.keySet()
+                + ", mUser=" + mUser
+                + ", mRuleId=" + mRuleId
+                + ", mRuleOrder=" + mRuleOrder
                 + '}';
     }
 
-    /** @hide */
+    @Hide
     public void setIssuer(@Nullable String issuer) {
         mIssuer = issuer;
     }
 
-    /** @hide */
+    @Hide
     public @Nullable String getIssuer() {
         return mIssuer;
+    }
+
+    @TestApi
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void setOriginatingRuleId(int ruleId) {
+        mRuleId = ruleId;
+    }
+
+    /**
+     * When {@link #KEY_NOTIFICATION_RULES} is split into behavioral Adjustments, carry over the
+     * rule id that Adjustment originated from.
+     */
+    @TestApi
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public int getOriginatingRuleId() {
+        return mRuleId;
+    }
+
+    @TestApi
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void setOriginatingRuleOrder(int ruleOrder) {
+        mRuleOrder = ruleOrder;
+    }
+
+    /**
+     * When {@link #KEY_NOTIFICATION_RULES} is split into behavioral Adjustments, carry over the
+     * index of the rule id that Adjustment originated from, so rules can be applied in priority
+     * order.
+     */
+    @TestApi
+    @FlaggedApi(Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public int getOriginatingRuleOrder() {
+        return mRuleOrder;
     }
 }

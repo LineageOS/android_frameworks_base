@@ -17,7 +17,7 @@
 #include "io/Util.h"
 
 #include "google/protobuf/io/zero_copy_stream_impl_lite.h"
-
+#include "io/ZipArchive.h"
 #include "trace/TraceBuffer.h"
 
 using ::android::StringPiece;
@@ -44,9 +44,36 @@ bool CopyInputStreamToArchive(IAaptContext* context, android::InputStream* in,
   return true;
 }
 
+static bool CopyFileToArchiveRaw(IAaptContext* context, io::IFile* file, std::string_view out_path,
+                                 const ::ZipEntry* info, IArchiveWriter* writer) {
+  TRACE_CALL();
+  std::unique_ptr<io::IData> data = file->OpenAsRawData();
+  if (!data) {
+    context->GetDiagnostics()->Error(android::DiagMessage(file->GetSource())
+                                     << "failed to open raw file");
+    return false;
+  }
+  if (!writer->WriteFileRaw(out_path, info, data.get())) {
+    context->GetDiagnostics()->Error(android::DiagMessage()
+                                     << "failed to write raw " << out_path
+                                     << " to archive: " << writer->GetError());
+    return false;
+  }
+  return true;
+}
+
 bool CopyFileToArchive(IAaptContext* context, io::IFile* file, std::string_view out_path,
                        uint32_t compression_flags, IArchiveWriter* writer) {
   TRACE_CALL();
+  // Fast path: if we detect that the entry already used max compression, likely
+  // by a previous state of the aapt2 pipeline, we respect that decision and
+  // avoid a costly read and recompression.
+  if (compression_flags & ArchiveEntry::kCompress) {
+    if (file->WasCompressed() && file->UsesMaxCompression()) {
+      auto zip_file = static_cast<io::ZipFile*>(file);
+      return CopyFileToArchiveRaw(context, file, out_path, zip_file->GetZipEntry(), writer);
+    }
+  }
   std::unique_ptr<io::IData> data = file->OpenAsData();
   if (!data) {
     context->GetDiagnostics()->Error(android::DiagMessage(file->GetSource())
@@ -62,7 +89,7 @@ bool CopyFileToArchivePreserveCompression(IAaptContext* context, io::IFile* file
   return CopyFileToArchive(context, file, out_path, compression_flags, writer);
 }
 
-bool CopyProtoToArchive(IAaptContext* context, ::google::protobuf::Message* proto_msg,
+bool CopyProtoToArchive(IAaptContext* context, ::google::protobuf::MessageLite* proto_msg,
                         std::string_view out_path, uint32_t compression_flags,
                         IArchiveWriter* writer) {
   TRACE_CALL();

@@ -49,3 +49,10 @@ sealed interface MediaOutputComponentModel {
         override val canOpenAudioSwitcher: Boolean,
     ) : MediaOutputComponentModel
 }
+
+fun MediaOutputComponentModel.logTypeString(): String =
+    when (this) {
+        is MediaOutputComponentModel.Calling -> "call"
+        is MediaOutputComponentModel.MediaSession -> "media"
+        is MediaOutputComponentModel.Idle -> "idle"
+    }

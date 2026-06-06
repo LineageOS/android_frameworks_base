@@ -166,6 +166,7 @@ class ModesDndTileTest(flags: FlagsParameterization) : SysuiTestCase() {
             )
 
         underTest.initialize()
+        underTest.setTileSpec(ModesDndTile.TILE_SPEC)
         underTest.setListening(Object(), true)
 
         testableLooper.processAllMessages()

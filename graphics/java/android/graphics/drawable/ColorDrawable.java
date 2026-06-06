@@ -17,6 +17,7 @@
 package android.graphics.drawable;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -102,9 +103,7 @@ public class ColorDrawable extends Drawable {
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void clearMutated() {
         super.clearMutated();
         mMutated = false;
@@ -246,9 +245,9 @@ public class ColorDrawable extends Drawable {
     }
 
     /**
-     * @hide
      * @param mode new transfer mode
      */
+    @Hide
     @Override
     public void setXfermode(@Nullable Xfermode mode) {
         mPaint.setXfermode(mode);
@@ -256,7 +255,6 @@ public class ColorDrawable extends Drawable {
     }
 
     /**
-     * @hide
      * @return current transfer mode
      */
     @TestApi

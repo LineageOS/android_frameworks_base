@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.graphics.Point;
@@ -57,9 +58,7 @@ public final class RoundedCorner implements Parcelable {
      */
     public static final int POSITION_BOTTOM_LEFT = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "POSITION_" }, value = {
             POSITION_TOP_LEFT,
             POSITION_TOP_RIGHT,
@@ -76,8 +75,8 @@ public final class RoundedCorner implements Parcelable {
 
     /**
      * Creates an empty {@link RoundedCorner} on the given position.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public RoundedCorner(@Position int position) {
         mPosition = position;
@@ -107,9 +106,8 @@ public final class RoundedCorner implements Parcelable {
 
     /**
      * Creates a {@link RoundedCorner} from a passed in {@link RoundedCorner}.
-     *
-     * @hide
      */
+    @Hide
     RoundedCorner(RoundedCorner rc) {
         mPosition = rc.getPosition();
         mRadius = rc.getRadius();
@@ -153,9 +151,8 @@ public final class RoundedCorner implements Parcelable {
      *
      * @return {@code false} if there is a rounded corner and is contained in the application's
      *                       bounds. Otherwise return {@code true}.
-     *
-     * @hide
      */
+    @Hide
     public boolean isEmpty() {
         return mRadius == 0 || mCenter.x <= 0 || mCenter.y <= 0;
     }

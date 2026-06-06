@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -27,8 +28,6 @@ import android.os.Parcelable;
  * For GSM/UMTS, the Location Area and Cell ID are set when the broadcast
  * geographical scope is cell wide or Location Area wide. For CDMA, the
  * broadcast geographical scope is always PLMN wide.
- *
- * @hide
  */
 @SystemApi
 public final class SmsCbLocation implements Parcelable {
@@ -44,8 +43,8 @@ public final class SmsCbLocation implements Parcelable {
     /**
      * Construct an empty location object. This is used for some test cases, and for
      * cell broadcasts saved in older versions of the database without location info.
-     * @hide
      */
+    @Hide
     public SmsCbLocation() {
         mPlmn = "";
         mLac = -1;
@@ -55,8 +54,8 @@ public final class SmsCbLocation implements Parcelable {
     /**
      * Construct a location object for the PLMN. This class is immutable, so
      * the same object can be reused for multiple broadcasts.
-     * @hide
      */
+    @Hide
     public SmsCbLocation(String plmn) {
         mPlmn = plmn;
         mLac = -1;
@@ -79,8 +78,8 @@ public final class SmsCbLocation implements Parcelable {
 
     /**
      * Initialize the object from a Parcel.
-     * @hide
      */
+    @Hide
     public SmsCbLocation(Parcel in) {
         mPlmn = in.readString();
         mLac = in.readInt();

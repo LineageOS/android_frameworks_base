@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 /**
  * Callback class for receiving success or failure callbacks on selecting a backup transport. These
  * methods will all be called on your application's main thread.
- *
- * @hide
  */
 @SystemApi
 public abstract class SelectBackupTransportCallback {

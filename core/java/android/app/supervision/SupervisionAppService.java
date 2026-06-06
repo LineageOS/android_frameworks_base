@@ -17,19 +17,24 @@
 package android.app.supervision;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
 import android.annotation.SystemApi;
+import android.annotation.TestApi;
 import android.app.Service;
 import android.app.supervision.flags.Flags;
 import android.content.Intent;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 
 /**
- * Base class for a service that the holders of the
- * {@link android.app.role.RoleManager#ROLE_SYSTEM_SUPERVISION} or
- * {@link android.app.role.RoleManager#ROLE_SUPERVISION} roles must extend.
+ * Base class for a service that the holders of the {@link
+ * android.app.role.RoleManager#ROLE_SYSTEM_SUPERVISION} or {@link
+ * android.app.role.RoleManager#ROLE_SUPERVISION} roles must extend.
  *
  * <p>When supervision is enabled, the system searches for this service from each supervision role
  * holder using an intent filter for the {@link #ACTION_SUPERVISION_APP_SERVICE} action. The system
@@ -38,56 +43,80 @@ import android.os.IBinder;
  * <p>If a supervision role holder's process crashes, the system will restart it and automatically
  * rebind to the service after a backoff period.
  *
- * <p>The service must be protected with the permission
- * {@link android.Manifest.permission#BIND_SUPERVISION_APP_SERVICE}.
- *
- * @hide
+ * <p>The service must be protected with the permission {@link
+ * android.Manifest.permission#BIND_SUPERVISION_APP_SERVICE}.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_APP_SERVICE)
 public class SupervisionAppService extends Service {
+
     /**
      * Service Action: Action for a service that a supervision role holder must extend.
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.SERVICE_ACTION)
     public static final String ACTION_SUPERVISION_APP_SERVICE =
             "android.app.action.SUPERVISION_APP_SERVICE";
+
+    private final Handler mHandler = new Handler(Looper.getMainLooper()) {};
 
     private final ISupervisionListener mBinder =
             new ISupervisionListener.Stub() {
                 @Override
                 public void onSetSupervisionEnabled(int userId, boolean enabled) {
-                    if (enabled) {
-                        SupervisionAppService.this.onSupervisionEnabled();
-                    } else {
-                        SupervisionAppService.this.onSupervisionDisabled();
-                    }
+                    mHandler.post(
+                            () -> {
+                                if (enabled) {
+                                    SupervisionAppService.this.onSupervisionEnabled();
+                                } else {
+                                    SupervisionAppService.this.onSupervisionDisabled();
+                                }
+                            });
+                }
+
+                @Override
+                public void onPolicyChanged(Policy policy) {
+                    mHandler.post(
+                            () -> {
+                                SupervisionAppService.this.onPolicyChanged(policy);
+                            });
                 }
             };
 
     @Nullable
     @Override
     public final IBinder onBind(@Nullable Intent intent) {
+        onServiceBound(intent);
         return mBinder.asBinder();
     }
 
     /**
-     * Called when supervision is enabled.
+     * Called when the service is bound.
      *
-     * @hide
+     * <p>Used for testing since {@code onBind} is final.
+     */
+    @TestApi
+    @SuppressWarnings("UnflaggedApi")
+    public void onServiceBound(@Nullable Intent intent) {}
+
+    /**
+     * Called when supervision is enabled.
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_APP_SERVICE)
     public void onSupervisionEnabled() {}
 
     /**
      * Called when supervision is disabled.
-     *
-     * @hide
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_APP_SERVICE)
     public void onSupervisionDisabled() {}
+
+    /**
+     * Called when a policy is changed.
+     *
+     * @param policy the {@link Policy} that was changed
+     * @see Policy
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_ENABLE_SUPERVISION_MANAGER_POLICY_APIS)
+    public void onPolicyChanged(@NonNull Policy policy) {}
 }

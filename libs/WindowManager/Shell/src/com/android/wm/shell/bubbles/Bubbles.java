@@ -21,9 +21,9 @@ import static java.lang.annotation.ElementType.LOCAL_VARIABLE;
 import static java.lang.annotation.ElementType.PARAMETER;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.app.ActivityManager;
 import android.app.NotificationChannel;
 import android.content.Intent;
-import android.content.pm.ShortcutInfo;
 import android.content.pm.UserInfo;
 import android.graphics.drawable.Icon;
 import android.hardware.HardwareBuffer;
@@ -63,7 +63,8 @@ public interface Bubbles {
             DISMISS_USER_CHANGED, DISMISS_GROUP_CANCELLED, DISMISS_INVALID_INTENT,
             DISMISS_OVERFLOW_MAX_REACHED, DISMISS_SHORTCUT_REMOVED, DISMISS_PACKAGE_REMOVED,
             DISMISS_NO_BUBBLE_UP, DISMISS_RELOAD_FROM_DISK, DISMISS_USER_ACCOUNT_REMOVED,
-            DISMISS_SWITCH_TO_STACK, DISMISS_USER_GESTURE_FROM_LAUNCHER})
+            DISMISS_SWITCH_TO_STACK, DISMISS_USER_GESTURE_FROM_LAUNCHER,
+            DISMISS_JUMPCUT_BUBBLE_SWITCH, DISMISS_ADDING_CANCELED})
     @Target({FIELD, LOCAL_VARIABLE, PARAMETER})
     @interface DismissReason {
     }
@@ -86,6 +87,8 @@ public interface Bubbles {
     int DISMISS_USER_ACCOUNT_REMOVED = 16;
     int DISMISS_SWITCH_TO_STACK = 17;
     int DISMISS_USER_GESTURE_FROM_LAUNCHER = 18;
+    int DISMISS_JUMPCUT_BUBBLE_SWITCH = 19;
+    int DISMISS_ADDING_CANCELED = 20;
 
     /** Returns a binder that can be passed to an external process to manipulate Bubbles. */
     default IBubbles createExternalInterface() {
@@ -113,14 +116,6 @@ public interface Bubbles {
      * @param entry the notification for the bubble to be selected
      */
     void expandStackAndSelectBubble(BubbleEntry entry);
-
-    /**
-     * Request the stack expand if needed, then select the specified Bubble as current.
-     * If no bubble exists for this entry, one is created.
-     *
-     * @param info the shortcut info to use to create the bubble.
-     */
-    void expandStackAndSelectBubble(ShortcutInfo info);
 
     /**
      * Request the stack expand if needed, then select the specified Bubble as current.
@@ -156,6 +151,12 @@ public interface Bubbles {
 
     /** @return true if the specified {@code taskId} corresponds to app bubble's taskId. */
     boolean isNoteBubbleTaskId(int taskId);
+
+    /** Whether the specified {@code taskInfo} runs in a Bubble task. */
+    boolean isAppBubbleTask(ActivityManager.RunningTaskInfo taskInfo);
+
+    /** Whether an active bubble task exists with {@code activityName} as its top class. */
+    boolean hasAppBubbleTaskWithActivityName(String activityName);
 
     /**
 `    * @return a {@link SynchronousScreenCaptureListener} after performing a screenshot that may
@@ -334,6 +335,8 @@ public interface Bubbles {
             case DISMISS_USER_ACCOUNT_REMOVED: return "USER_ACCOUNT_REMOVED";
             case DISMISS_SWITCH_TO_STACK: return "SWITCH_TO_STACK";
             case DISMISS_USER_GESTURE_FROM_LAUNCHER: return "USER_GESTURE_FROM_LAUNCHER";
+            case DISMISS_JUMPCUT_BUBBLE_SWITCH: return "JUMPCUT_BUBBLE_SWITCH";
+            case DISMISS_ADDING_CANCELED: return "DISMISS_ADDING_CANCELED";
             default: return "UNKNOWN";
         }
     }

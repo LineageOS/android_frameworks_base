@@ -17,6 +17,7 @@
 package android.service.resumeonreboot;
 
 import android.annotation.DurationMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -58,8 +59,6 @@ import java.io.IOException;
  *         &lt;/intent-filter&gt;
  *     &lt;/service&gt;
  * </pre>
- *
- * @hide
  * @see
  * <a href="https://source.android.com/devices/tech/ota/resume-on-reboot">https://source.android.com/devices/tech/ota/resume-on-reboot</a>
  */
@@ -72,11 +71,14 @@ public abstract class ResumeOnRebootService extends Service {
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
     public static final String SERVICE_INTERFACE =
             "android.service.resumeonreboot.ResumeOnRebootService";
-    /** @hide */
+
+    @Hide
     public static final String UNWRAPPED_BLOB_KEY = "unrwapped_blob_key";
-    /** @hide */
+
+    @Hide
     public static final String WRAPPED_BLOB_KEY = "wrapped_blob_key";
-    /** @hide */
+
+    @Hide
     public static final String EXCEPTION_KEY = "exception_key";
 
     private final Handler mHandler = BackgroundThread.getHandler();

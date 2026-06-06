@@ -31,6 +31,9 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION;
 import static android.media.AudioAttributes.USAGE_NOTIFICATION_RINGTONE;
 
+import static com.android.server.notification.NotificationAttentionHelper.ALERT_BEEP;
+import static com.android.server.notification.NotificationAttentionHelper.ALERT_BLINK;
+import static com.android.server.notification.NotificationAttentionHelper.ALERT_BUZZ;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_COOLDOWN;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_FLAG_SILENT;
 import static com.android.server.notification.NotificationAttentionHelper.MUTE_REASON_GROUP_ALERT;
@@ -64,12 +67,14 @@ import static org.mockito.Mockito.when;
 import android.Manifest.permission;
 import android.annotation.SuppressLint;
 import android.app.ActivityManager;
+import android.app.ActivityTaskManager;
 import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.Notification.Builder;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.app.Person;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -82,6 +87,7 @@ import android.graphics.Color;
 import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Process;
@@ -94,9 +100,12 @@ import android.os.Vibrator;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.ContactsContract;
 import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
+import android.testing.TestWithLooperRule;
+import android.testing.TestableLooper;
 import android.util.Pair;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityManager;
@@ -107,12 +116,9 @@ import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.R;
-import com.android.internal.config.sysui.SystemUiSystemPropertiesFlags.NotificationFlags;
-import com.android.internal.config.sysui.TestableFlagResolver;
-import com.android.internal.logging.InstanceIdSequence;
-import com.android.internal.logging.InstanceIdSequenceFake;
 import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
 import com.android.internal.util.IntPair;
+import com.android.internal.util.VibrationStatsWriter;
 import com.android.server.UiServiceTestCase;
 import com.android.server.lights.LightsManager;
 import com.android.server.lights.LogicalLight;
@@ -136,16 +142,18 @@ import java.util.Set;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 @SuppressLint("GuardedBy")
+@TestableLooper.RunWithLooper
 public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule(order = Integer.MAX_VALUE)
+    public TestWithLooperRule mLooperRule = new TestWithLooperRule();
 
     @Mock AudioManager mAudioManager;
     @Mock Vibrator mVibrator;
     @Mock android.media.IRingtonePlayer mRingtonePlayer;
     @Mock LogicalLight mLight;
-    @Mock
-    NotificationManagerService.WorkerHandler mHandler;
+    @Mock LogicalLight mPriorityNotificationLight;
     @Mock
     NotificationUsageStats mUsageStats;
     @Mock
@@ -156,11 +164,12 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     private UserManager mUserManager;
     @Mock
     private PackageManager mPackageManager;
-    NotificationRecordLoggerFake mNotificationRecordLogger = new NotificationRecordLoggerFake();
-    private InstanceIdSequence mNotificationInstanceIdSequence = new InstanceIdSequenceFake(
-        1 << 30);
+    @Mock
+    private VibrationStatsWriter mVibrationStatsWriter;
+    @Mock
+    private ActivityTaskManager mActivityTaskManager;
 
-    private NotificationManagerService mService;
+    private TestableNotificationManagerService mService;
     private String mPkg = "com.android.server.notification";
     private int mId = 1001;
     private int mOtherId = 1002;
@@ -171,7 +180,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     private NotificationChannel mChannel;
 
     private NotificationAttentionHelper mAttentionHelper;
-    private TestableFlagResolver mTestFlagResolver = new TestableFlagResolver();
     private AccessibilityManager mAccessibilityManager;
     private static final NotificationAttentionHelper.Signals DEFAULT_SIGNALS =
         new NotificationAttentionHelper.Signals(false, 0);
@@ -195,13 +203,18 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     private static final int CUSTOM_LIGHT_OFF = 10000;
     private static final int MAX_VIBRATION_DELAY = 1000;
     private static final float DEFAULT_VOLUME = 1.0f;
+    private float POLITE_VOLUME = .3f;
     private BroadcastReceiver mAvalancheBroadcastReceiver;
 
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
-        getContext().addMockSystemService(Vibrator.class, mVibrator);
-        getContext().addMockSystemService(PackageManager.class, mPackageManager);
+        POLITE_VOLUME = mContext.getResources().getInteger(
+                com.android.internal.R.integer.config_notifVolumePolitePercentage) / 100f;
+
+        mContext.addMockSystemService(Vibrator.class, mVibrator);
+        mContext.addMockSystemService(PackageManager.class, mPackageManager);
+        mContext.addMockSystemService(ActivityTaskManager.class, mActivityTaskManager);
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)).thenReturn(false);
         when(mPackageManager.checkPermission(eq(permission.RECEIVE_EMERGENCY_BROADCAST),
                 anyString())).thenReturn(PERMISSION_DENIED);
@@ -222,80 +235,78 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
             AccessibilityEvent.TYPES_ALL_MASK);
         when(mAccessibilityService.addClient(any(), anyInt())).thenReturn(serviceReturnValue);
         mAccessibilityManager =
-            new AccessibilityManager(getContext(), Handler.getMain(), mAccessibilityService, 0,
+            new AccessibilityManager(mContext, Handler.getMain(), mAccessibilityService, 0,
                 true);
         verify(mAccessibilityService).addClient(any(IAccessibilityManagerClient.class), anyInt());
         assertTrue(mAccessibilityManager.isEnabled());
 
         // Enable LED pulse setting by default
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_LIGHT_PULSE, 1);
 
         // Enable notification cooldown independent of device Settings
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ENABLED, 1);
 
-        Resources resources = spy(getContext().getResources());
-        when(resources.getBoolean(R.bool.config_useAttentionLight)).thenReturn(true);
-        when(resources.getBoolean(
-                com.android.internal.R.bool.config_intrusiveNotificationLed)).thenReturn(true);
-        when(resources.getBoolean(R.bool.config_enableNotificationAccessibilityEvents))
-                .thenReturn(true);
-        when(getContext().getResources()).thenReturn(resources);
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_intrusiveNotificationLed, true);
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.bool.config_enableNotificationAccessibilityEvents, true);
 
         // TODO (b/291907312): remove feature flag
         // Disable feature flags by default. Tests should enable as needed.
-        mSetFlagsRule.disableFlags(Flags.FLAG_POLITE_NOTIFICATIONS,
-                Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS,
-                Flags.FLAG_VIBRATE_WHILE_UNLOCKED,
-                Flags.FLAG_POLITE_NOTIFICATIONS_ATTN_UPDATE);
+        mSetFlagsRule.disableFlags(Flags.FLAG_VIBRATE_WHILE_UNLOCKED);
 
-        mService = spy(new NotificationManagerService(getContext(), mNotificationRecordLogger,
-            mNotificationInstanceIdSequence));
+        mService = spy(new TestableNotificationManagerService(mContext,
+                TestableLooper.get(this)));
+        mService.init();
 
-        initAttentionHelper(mTestFlagResolver);
+        initAttentionHelper();
 
         mChannel = new NotificationChannel("test", "test", IMPORTANCE_HIGH);
     }
 
-    private void initAttentionHelper(TestableFlagResolver flagResolver) {
-        mAttentionHelper = new NotificationAttentionHelper(getContext(), new Object(),
-                mock(LightsManager.class),mAccessibilityManager, mPackageManager,
+    private void initAttentionHelper() {
+        LightsManager lightsManager = mock(LightsManager.class);
+        when(lightsManager.getLight(eq(LightsManager.LIGHT_ID_NOTIFICATIONS))).thenReturn(mLight);
+        when(lightsManager.getLight(eq(LightsManager.LIGHT_ID_ATTENTION))).thenReturn(mLight);
+        when(lightsManager.getLight(eq(LightsManager.LIGHT_ID_PRIORITY_NOTIFICATIONS)))
+                .thenReturn(mPriorityNotificationLight);
+
+        mAttentionHelper = new NotificationAttentionHelper(mContext, new Object(),
+                lightsManager, mAccessibilityManager, mPackageManager,
                 mUserManager, mUsageStats, mService.mNotificationManagerPrivate,
-                mock(ZenModeHelper.class), flagResolver);
+                mVibrationStatsWriter);
         mAttentionHelper.onSystemReady();
-        mAttentionHelper.setVibratorHelper(spy(new VibratorHelper(getContext())));
+        mAttentionHelper.setVibratorHelper(spy(new VibratorHelper(mContext)));
         mAttentionHelper.setAudioManager(mAudioManager);
         mAttentionHelper.setSystemReady(true);
-        mAttentionHelper.setLights(mLight);
         mAttentionHelper.setScreenOn(false);
         mAttentionHelper.setAccessibilityManager(mAccessibilityManager);
         mAttentionHelper.setKeyguardManager(mKeyguardManager);
         mAttentionHelper.setScreenOn(false);
         mAttentionHelper.setInCallStateOffHook(false);
 
-        if (Flags.crossAppPoliteNotifications()) {
-            // Capture BroadcastReceiver for avalanche triggers
-            ArgumentCaptor<BroadcastReceiver> broadcastReceiverCaptor =
-                    ArgumentCaptor.forClass(BroadcastReceiver.class);
-            ArgumentCaptor<IntentFilter> intentFilterCaptor =
-                    ArgumentCaptor.forClass(IntentFilter.class);
-            verify(getContext(), atLeastOnce()).registerReceiverAsUser(
-                    broadcastReceiverCaptor.capture(),
-                    any(), intentFilterCaptor.capture(), any(), any());
-            List<BroadcastReceiver> broadcastReceivers = broadcastReceiverCaptor.getAllValues();
-            List<IntentFilter> intentFilters = intentFilterCaptor.getAllValues();
+        // Capture BroadcastReceiver for avalanche triggers
+        ArgumentCaptor<BroadcastReceiver> broadcastReceiverCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        ArgumentCaptor<IntentFilter> intentFilterCaptor =
+                ArgumentCaptor.forClass(IntentFilter.class);
+        verify(mContext, atLeastOnce()).registerReceiverAsUser(
+                broadcastReceiverCaptor.capture(),
+                any(), intentFilterCaptor.capture(), any(), any());
+        List<BroadcastReceiver> broadcastReceivers = broadcastReceiverCaptor.getAllValues();
+        List<IntentFilter> intentFilters = intentFilterCaptor.getAllValues();
 
-            assertThat(broadcastReceivers.size()).isAtLeast(1);
-            assertThat(intentFilters.size()).isAtLeast(1);
-            for (int i = 0; i < intentFilters.size(); i++) {
-                final IntentFilter filter = intentFilters.get(i);
-                if (filter.hasAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)) {
-                    mAvalancheBroadcastReceiver = broadcastReceivers.get(i);
-                }
+        assertThat(broadcastReceivers.size()).isAtLeast(1);
+        assertThat(intentFilters.size()).isAtLeast(1);
+        for (int i = 0; i < intentFilters.size(); i++) {
+            final IntentFilter filter = intentFilters.get(i);
+            if (filter.hasAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)) {
+                mAvalancheBroadcastReceiver = broadcastReceivers.get(i);
             }
-            assertThat(mAvalancheBroadcastReceiver).isNotNull();
         }
+        assertThat(mAvalancheBroadcastReceiver).isNotNull();
     }
 
     //
@@ -393,7 +404,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     }
 
     private NotificationRecord getCallRecord(int id, NotificationChannel channel, boolean looping) {
-        final Builder builder = new Builder(getContext())
+        final Builder builder = new Builder(mContext)
             .setContentTitle("foo")
             .setSmallIcon(android.R.drawable.sym_def_app_icon)
             .setPriority(Notification.PRIORITY_HIGH);
@@ -403,7 +414,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         }
         StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, id, mTag, mUid,
             mPid, n, mUser, null, System.currentTimeMillis());
-        NotificationRecord r = new NotificationRecord(getContext(), sbn, channel);
+        NotificationRecord r = new NotificationRecord(mContext, sbn, channel);
         mService.addNotification(r);
 
         return r;
@@ -466,7 +477,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
             boolean defaultSound, boolean defaultLights, String groupKey, int groupAlertBehavior,
             boolean isLeanback, boolean isConversation, UserHandle userHandle, String packageName) {
 
-        final Builder builder = new Builder(getContext())
+        final Builder builder = new Builder(mContext)
             .setContentTitle("foo")
             .setSmallIcon(android.R.drawable.sym_def_app_icon)
             .setPriority(Notification.PRIORITY_HIGH)
@@ -522,7 +533,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
             n.flags |= Notification.FLAG_INSISTENT;
         }
 
-        Context context = spy(getContext());
+        Context context = spy(mContext);
         PackageManager packageManager = spy(context.getPackageManager());
         when(context.getPackageManager()).thenReturn(packageManager);
         when(packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK))
@@ -543,14 +554,14 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         NotificationRecord r = getNotificationRecord(id, insistent, once, noisy, buzzy, lights,
                 defaultVibration, defaultSound, defaultLights, groupKey, groupAlertBehavior,
                 isLeanback, true, userHandle, packageName);
-        ShortcutInfo.Builder sb = new ShortcutInfo.Builder(getContext());
+        ShortcutInfo.Builder sb = new ShortcutInfo.Builder(mContext);
         r.setShortcutInfo(sb.setId(shortcutId).build());
         return r;
     }
 
     private NotificationRecord getAutogroupSummaryNotificationRecord(int id, String groupKey,
             int groupAlertBehavior, UserHandle userHandle, String packageName) {
-        final Builder builder = new Builder(getContext())
+        final Builder builder = new Builder(mContext)
                 .setContentTitle("foo")
                 .setSmallIcon(android.R.drawable.sym_def_app_icon)
                 .setPriority(Notification.PRIORITY_HIGH)
@@ -566,7 +577,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         builder.setGroupAlertBehavior(groupAlertBehavior);
         Notification n = builder.build();
 
-        Context context = spy(getContext());
+        Context context = spy(mContext);
         PackageManager packageManager = spy(context.getPackageManager());
         when(context.getPackageManager()).thenReturn(packageManager);
         when(packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)).thenReturn(false);
@@ -591,14 +602,21 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
                 eq(DEFAULT_VOLUME));
     }
 
+    private void verifyBeepUnloopedPolite() throws RemoteException  {
+        verify(mRingtonePlayer, times(1)).playAsync(any(), any(), eq(false), any(),
+                eq(POLITE_VOLUME));
+    }
+
     private void verifyBeepLooped() throws RemoteException  {
         verify(mRingtonePlayer, times(1)).playAsync(any(), any(), eq(true), any(),
                 eq(DEFAULT_VOLUME));
     }
 
     private void verifyBeep(int times)  throws RemoteException  {
+        ArgumentCaptor<Float> captor = ArgumentCaptor.forClass(Float.class);
         verify(mRingtonePlayer, times(times)).playAsync(any(), any(), anyBoolean(), any(),
-                eq(DEFAULT_VOLUME));
+                captor.capture());
+        assertThat(captor.getValue() > 0f).isTrue();
     }
 
     private void verifyBeepVolume(float volume)  throws RemoteException  {
@@ -674,14 +692,6 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         verify(mLight, times(1)).setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
     }
 
-    private void verifyAttentionLights() {
-        verify(mLight, times(1)).pulse();
-    }
-
-    private void verifyNeverAttentionLights() {
-        verify(mLight, never()).pulse();
-    }
-
     //
     // Tests
     //
@@ -691,8 +701,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         NotificationRecord r = getLightsNotification();
         r.setSystemImportance(NotificationManager.IMPORTANCE_DEFAULT);
 
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BLINK);
         verifyLights();
         assertTrue(r.isInterruptive());
         assertEquals(-1, r.getLastAudiblyAlertedMs());
@@ -702,13 +713,39 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testBeep() throws Exception {
         NotificationRecord r = getBeepyNotification();
 
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BEEP);
         verifyBeepUnlooped();
         verifyNeverVibrate();
         verify(mAccessibilityService, times(1)).sendAccessibilityEvent(any(), anyInt());
         assertTrue(r.isInterruptive());
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
+    }
+
+    @Test
+    public void testMuteAccessibilityWhenInLockTaskMode() throws Exception {
+        when(mActivityTaskManager.isInLockTaskMode()).thenReturn(true);
+        NotificationRecord r = getBeepyNotification();
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verifyBeepUnlooped();
+        verify(mAccessibilityService, never()).sendAccessibilityEvent(any(), anyInt());
+    }
+
+    @Test
+    public void testMuteWhenUnprovisioned() throws Exception {
+        Settings.Global.putInt(mContext.getContentResolver(),
+                Settings.Global.DEVICE_PROVISIONED, 0);
+        initAttentionHelper();
+
+        NotificationRecord r = getBeepyNotification();
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verifyNeverBeep();
+        verify(mAccessibilityService, never()).sendAccessibilityEvent(any(), anyInt());
     }
 
     @Test
@@ -900,7 +937,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // update should beep
         r.isUpdate = true;
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        verifyBeepUnlooped();
+        verifyBeepUnloopedPolite();
         verify(mAccessibilityService, times(2)).sendAccessibilityEvent(any(), anyInt());
         assertTrue(r.isInterruptive());
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
@@ -1141,8 +1178,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testVibrate() throws Exception {
         NotificationRecord r = getBuzzyNotification();
 
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BUZZ);
         verifyNeverBeep();
         verifyVibrate();
         assertTrue(r.isInterruptive());
@@ -1270,13 +1308,13 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @EnableFlags(android.service.notification.Flags.FLAG_NOTIFICATION_SILENT_FLAG)
     public void testSilentNotification_flagSilent() throws Exception {
-        final Notification n = new Builder(getContext(), "test")
+        final Notification n = new Builder(mContext, "test")
                 .setSmallIcon(android.R.drawable.sym_def_app_icon)
                 .setSilent(true)
                 .build();
         StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, 0, mTag, mUid,
                 mPid, n, mUser, null, System.currentTimeMillis());
-        NotificationRecord r = new NotificationRecord(getContext(), sbn,
+        NotificationRecord r = new NotificationRecord(mContext, sbn,
                 new NotificationChannel("test", "test", IMPORTANCE_HIGH));
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
@@ -1290,13 +1328,13 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     @Test
     @DisableFlags(android.service.notification.Flags.FLAG_NOTIFICATION_SILENT_FLAG)
     public void testSilentNotification_groupKeySilent() throws Exception {
-        final Notification n = new Builder(getContext(), "test")
+        final Notification n = new Builder(mContext, "test")
                 .setSmallIcon(android.R.drawable.sym_def_app_icon)
                 .setSilent(true)
                 .build();
         StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, 0, mTag, mUid,
                 mPid, n, mUser, null, System.currentTimeMillis());
-        NotificationRecord r = new NotificationRecord(getContext(), sbn,
+        NotificationRecord r = new NotificationRecord(mContext, sbn,
                 new NotificationChannel("test", "test", IMPORTANCE_HIGH));
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
@@ -1459,12 +1497,12 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     public void testEmptyUriSoundTreatedAsNoSound() throws Exception {
         NotificationChannel channel = new NotificationChannel("test", "test", IMPORTANCE_HIGH);
         channel.setSound(Uri.EMPTY, null);
-        final Notification n = new Builder(getContext(), "test")
+        final Notification n = new Builder(mContext, "test")
             .setSmallIcon(android.R.drawable.sym_def_app_icon).build();
 
         StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, 0, mTag, mUid,
             mPid, n, mUser, null, System.currentTimeMillis());
-        NotificationRecord r = new NotificationRecord(getContext(), sbn, channel);
+        NotificationRecord r = new NotificationRecord(mContext, sbn, channel);
         mService.addNotification(r);
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
@@ -1513,13 +1551,13 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testCrossUserSoundMuted() throws Exception {
-        final Notification n = new Builder(getContext(), "test")
+        final Notification n = new Builder(mContext, "test")
             .setSmallIcon(android.R.drawable.sym_def_app_icon).build();
 
         int userId = mUser.getIdentifier() + 1;
         StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, 0, mTag, mUid,
             mPid, n, UserHandle.of(userId), null, System.currentTimeMillis());
-        NotificationRecord r = new NotificationRecord(getContext(), sbn,
+        NotificationRecord r = new NotificationRecord(mContext, sbn,
             new NotificationChannel("test", "test", IMPORTANCE_HIGH));
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
@@ -1554,12 +1592,12 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testA11yCrossUserEventNotSent() throws Exception {
-        final Notification n = new Builder(getContext(), "test")
+        final Notification n = new Builder(mContext, "test")
             .setSmallIcon(android.R.drawable.sym_def_app_icon).build();
         int userId = mUser.getIdentifier() + 1;
         StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, 0, mTag, mUid,
             mPid, n, UserHandle.of(userId), null, System.currentTimeMillis());
-        NotificationRecord r = new NotificationRecord(getContext(), sbn,
+        NotificationRecord r = new NotificationRecord(mContext, sbn,
             new NotificationChannel("test", "test", IMPORTANCE_HIGH));
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
@@ -1605,6 +1643,75 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_silentUpdate_doesNotStartNotificationLight() {
+        initAttentionHelper();
+
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
+
+        NotificationRecord r = getLightsNotification();
+        r.isUpdate = true;
+        r.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verifyNeverLights();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_silentUpdate_keepsExistingNotificationLight() {
+        initAttentionHelper();
+
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
+
+        // First, start lights
+        NotificationRecord r1 = getLightsNotification();
+        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
+        verifyLights();
+
+        Mockito.reset(mLight);
+
+        // Then, a silent update with same conditions
+        NotificationRecord r2 = getLightsNotification();
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should neither flash again nor turn off
+        verifyNeverLights();
+        verify(mLight, never()).turnOff();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_silentUpdate_conditionChanged_notificationLightTurnsOff() {
+        initAttentionHelper();
+
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
+
+        // First, start lights
+        NotificationRecord r1 = getLightsNotification();
+        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
+        verifyLights();
+
+        Mockito.reset(mLight);
+
+        // Then, a silent update with condition changed (e.g. suppressed visual effects)
+        NotificationRecord r2 = getLightsNotification();
+        r2.setSuppressedVisualEffects(SUPPRESSED_EFFECT_LIGHTS);
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should turn off
+        verify(mLight, times(1)).turnOff();
+    }
+
+    @Test
     public void testLightsUnimportant() {
         NotificationRecord r = getLightsNotification();
         r.setSystemImportance(IMPORTANCE_LOW);
@@ -1625,7 +1732,8 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testLightsNoLightOnDevice() {
-        mAttentionHelper.mHasLight = false;
+        mAttentionHelper.mHasNotificationLight = false;
+        mAttentionHelper.setLights(null);
         NotificationRecord r = getLightsNotification();
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
         verifyNeverLights();
@@ -1635,9 +1743,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testLightsLightsOffGlobally() {
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_LIGHT_PULSE, 0);
-        initAttentionHelper(mTestFlagResolver);
+        initAttentionHelper();
 
         NotificationRecord r = getLightsNotification();
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
@@ -1648,39 +1756,17 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testLightsLightsResConfigDisabled() {
-        Resources resources = spy(getContext().getResources());
+        Resources resources = spy(mContext.getResources());
         when(resources.getBoolean(
                 com.android.internal.R.bool.config_intrusiveNotificationLed)).thenReturn(false);
-        when(getContext().getResources()).thenReturn(resources);
-        initAttentionHelper(mTestFlagResolver);
+        when(mContext.getResources()).thenReturn(resources);
+        initAttentionHelper();
+        mAttentionHelper.setPriorityNotificationLight(null);
 
         NotificationRecord r = getLightsNotification();
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
         verifyNeverLights();
         assertFalse(r.isInterruptive());
-        assertEquals(-1, r.getLastAudiblyAlertedMs());
-    }
-
-    @Test
-    public void testLightsUseAttentionLight() {
-        NotificationRecord r = getLightsNotification();
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        verifyAttentionLights();
-        assertEquals(-1, r.getLastAudiblyAlertedMs());
-    }
-
-    @Test
-    public void testLightsUseAttentionLightDisabled() {
-        Resources resources = spy(getContext().getResources());
-        when(resources.getBoolean(R.bool.config_useAttentionLight)).thenReturn(false);
-        when(resources.getBoolean(
-                com.android.internal.R.bool.config_intrusiveNotificationLed)).thenReturn(true);
-        when(getContext().getResources()).thenReturn(resources);
-        initAttentionHelper(mTestFlagResolver);
-
-        NotificationRecord r = getLightsNotification();
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        verifyNeverAttentionLights();
         assertEquals(-1, r.getLastAudiblyAlertedMs());
     }
 
@@ -1776,12 +1862,12 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testLightsCheckCurrentUser() {
-        final Notification n = new Builder(getContext(), "test")
+        final Notification n = new Builder(mContext, "test")
             .setSmallIcon(android.R.drawable.sym_def_app_icon).build();
         int userId = mUser.getIdentifier() + 10;
         StatusBarNotification sbn = new StatusBarNotification(mPkg, mPkg, 0, mTag, mUid,
             mPid, n, UserHandle.of(userId), null, System.currentTimeMillis());
-        NotificationRecord r = new NotificationRecord(getContext(), sbn,
+        NotificationRecord r = new NotificationRecord(mContext, sbn,
             new NotificationChannel("test", "test", IMPORTANCE_HIGH));
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
@@ -2251,11 +2337,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     //  The other one need to be removed
     @Test
     public void testBeepVolume_politeNotif() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         NotificationRecord r = getBeepyNotification();
 
@@ -2267,7 +2349,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // update should beep at 50% volume
         r.isUpdate = true;
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        verifyBeepVolume(0.5f);
+        verifyBeepVolume(POLITE_VOLUME);
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
 
         // 2nd update should beep at 0% volume
@@ -2284,94 +2366,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_AvalancheStrategy() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-        initAttentionHelper(flagResolver);
-
-        triggerAvalancheEvent();
-
-        NotificationRecord r = getBeepyNotification();
-
-        // set up internal state
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        assertNotEquals(-1, r.getLastAudiblyAlertedMs());
-        Mockito.reset(mRingtonePlayer);
-
-        // Use different package for next notifications
-        NotificationRecord r2 = getNotificationRecord(mId, false /* insistent */, false /* once */,
-                true /* noisy */, false /* buzzy*/, false /* lights */, true, true,
-                false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg");
-
-        // update should beep at 50% volume
-        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
-        verifyBeepVolume(0.5f);
-        assertNotEquals(-1, r2.getLastAudiblyAlertedMs());
-
-        // Use different package for next notifications
-        NotificationRecord r3 = getNotificationRecord(mId, false /* insistent */, false /* once */,
-                true /* noisy */, false /* buzzy*/, false /* lights */, true, true,
-                false, null, Notification.GROUP_ALERT_ALL, false, mUser, "yetAnotherPkg");
-
-        // 2nd update should beep at 0% volume
-        Mockito.reset(mRingtonePlayer);
-        int buzzBeepBlink = mAttentionHelper.buzzBeepBlinkLocked(r3, DEFAULT_SIGNALS);
-        verifyNeverBeep();
-        assertThat(buzzBeepBlink).isEqualTo(MetricsEvent.ALERT_MUTED | MUTE_REASON_COOLDOWN);
-
-        verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
-        assertEquals(-1, r3.getLastAudiblyAlertedMs());
-    }
-
-    @Test
-    public void testBeepVolume_politeNotif_AvalancheStrategy_ChannelHasUserSound()
-            throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-        initAttentionHelper(flagResolver);
-
-        triggerAvalancheEvent();
-
-        NotificationRecord r = getBeepyNotification();
-
-        // set up internal state
-        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
-        Mockito.reset(mRingtonePlayer);
-
-        // Use package with user-set sounds for next notifications
-        mChannel = new NotificationChannel("test2", "test2", IMPORTANCE_DEFAULT);
-        mChannel.lockFields(NotificationChannel.USER_LOCKED_SOUND);
-        NotificationRecord r2 = getNotificationRecord(mId, false /* insistent */, false /* once */,
-                true /* noisy */, false /* buzzy*/, false /* lights */, true, true,
-                false, null, Notification.GROUP_ALERT_ALL, false, mUser, "anotherPkg");
-
-        // update should beep at 100% volume
-        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
-        verifyBeepVolume(1.0f);
-
-        // 2nd update should beep at 50% volume
-        Mockito.reset(mRingtonePlayer);
-        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
-        verifyBeepVolume(0.5f);
-
-        verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
-        assertNotEquals(-1, r.getLastAudiblyAlertedMs());
-    }
-
-    @Test
-    public void testBeepVolume_politeNotif_AvalancheStrategy_AttnUpdate() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS_ATTN_UPDATE);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         triggerAvalancheEvent();
 
@@ -2409,15 +2404,9 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    public void testBeepVolume_politeNotif_AvalancheStrategy_exempt_AttnUpdate()
+    public void testBeepVolume_politeNotif_AvalancheStrategy_exempt()
             throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS_ATTN_UPDATE);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         triggerAvalancheEvent();
 
@@ -2464,7 +2453,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // 2nd update should beep at 50% volume
         Mockito.reset(mRingtonePlayer);
         mAttentionHelper.buzzBeepBlinkLocked(r4, DEFAULT_SIGNALS);
-        verifyBeepVolume(0.5f);
+        verifyBeepVolume(POLITE_VOLUME);
 
         // Set important conversation
         mChannel.setImportantConversation(true);
@@ -2484,13 +2473,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_AvalancheStrategy_mixedNotif() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS_ATTN_UPDATE);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         triggerAvalancheEvent();
 
@@ -2525,7 +2508,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         Mockito.reset(mRingtonePlayer);
         mAttentionHelper.buzzBeepBlinkLocked(r3, DEFAULT_SIGNALS);
         assertNotEquals(-1, r3.getLastAudiblyAlertedMs());
-        verifyBeepVolume(0.5f);
+        verifyBeepVolume(POLITE_VOLUME);
 
         // 2nd update should beep at 0% volume
         Mockito.reset(mRingtonePlayer);
@@ -2551,13 +2534,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_Avalanche_exemptEmergency() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS_ATTN_UPDATE);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         triggerAvalancheEvent();
 
@@ -2576,13 +2553,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_Avalanche_exemptCategories() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS_ATTN_UPDATE);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         triggerAvalancheEvent();
 
@@ -2617,13 +2588,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_AvalancheStrategy_exempt_msgCategory() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS_ATTN_UPDATE);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         triggerAvalancheEvent();
 
@@ -2634,7 +2599,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         NotificationRecord summary = getBeepyNotificationRecord(groupKey, GROUP_ALERT_SUMMARY);
         summary.getNotification().flags |= Notification.FLAG_GROUP_SUMMARY;
         summary.getNotification().category = Notification.CATEGORY_MESSAGE;
-        ShortcutInfo.Builder sb = new ShortcutInfo.Builder(getContext());
+        ShortcutInfo.Builder sb = new ShortcutInfo.Builder(mContext);
         summary.setShortcutInfo(sb.setId(shortcutId).build());
 
         // Should beep at 100% volume
@@ -2658,7 +2623,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
         // 2nd update for summary should beep at 50% volume
         mAttentionHelper.buzzBeepBlinkLocked(summary, DEFAULT_SIGNALS);
-        verifyBeepVolume(0.5f);
+        verifyBeepVolume(POLITE_VOLUME);
         assertNotEquals(-1, summary.getLastAudiblyAlertedMs());
         Mockito.reset(mRingtonePlayer);
 
@@ -2673,7 +2638,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // Trigger avalanche trigger intent
         final Intent intent = new Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED);
         intent.putExtra("state", false);
-        mAvalancheBroadcastReceiver.onReceive(getContext(), intent);
+        mAvalancheBroadcastReceiver.onReceive(mContext, intent);
         // Wait after avalanche trigger before posting notifications
         // so that notification#getWhen() is not the same value
         Thread.sleep(100);
@@ -2681,16 +2646,10 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_exemptEmergency() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.disableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS_ATTN_UPDATE);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
         // NOTIFICATION_COOLDOWN_ALL setting is enabled
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ALL, 1);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         NotificationRecord r = getBeepyNotification();
 
@@ -2718,17 +2677,40 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    public void testBeepVolume_politeNotif_exemptCategories() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.disableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS_ATTN_UPDATE);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
+    public void testBeepVolume_politeNotif_exemptCallStyle() throws Exception {
         // NOTIFICATION_COOLDOWN_ALL setting is enabled
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ALL, 1);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
+
+        NotificationRecord r = getIncomingCallRecord(mId, false);
+
+        // set up internal state
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+        Mockito.reset(mRingtonePlayer);
+
+        // update should beep at 100% volume
+        NotificationRecord r2 = getIncomingCallRecord(mId, false);
+        r2.isUpdate = true;
+        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+        assertNotEquals(-1, r2.getLastAudiblyAlertedMs());
+        verifyBeepVolume(1.0f);
+
+        // 2nd update should beep at 100% volume
+        Mockito.reset(mRingtonePlayer);
+        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+        assertNotEquals(-1, r2.getLastAudiblyAlertedMs());
+        verifyBeepVolume(1.0f);
+
+        verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
+    }
+
+    @Test
+    public void testBeepVolume_politeNotif_exemptCategories() throws Exception {
+        // NOTIFICATION_COOLDOWN_ALL setting is enabled
+        Settings.System.putInt(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_COOLDOWN_ALL, 1);
+        initAttentionHelper();
 
         // CATEGORY_ALARM is exempted
         NotificationRecord r = getBeepyNotification();
@@ -2786,15 +2768,10 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_justSummaries() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.disableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
         // NOTIFICATION_COOLDOWN_ALL setting is enabled
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ALL, 1);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         NotificationRecord summary = getBeepyNotificationRecord("a", GROUP_ALERT_ALL);
         summary.getNotification().flags |= Notification.FLAG_GROUP_SUMMARY;
@@ -2810,7 +2787,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         summary.getNotification().flags |= Notification.FLAG_GROUP_SUMMARY;
         mAttentionHelper.buzzBeepBlinkLocked(summary, DEFAULT_SIGNALS);
         assertNotEquals(-1, summary.getLastAudiblyAlertedMs());
-        verifyBeepVolume(0.5f);
+        verifyBeepVolume(POLITE_VOLUME);
         Mockito.reset(mRingtonePlayer);
 
         // next update at 0% volume
@@ -2824,15 +2801,10 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_autogroupSummary() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.disableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
         // NOTIFICATION_COOLDOWN_ALL setting is enabled
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ALL, 1);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         // child should beep at 100% volume
         NotificationRecord child = getBeepyNotificationRecord("a", GROUP_ALERT_ALL);
@@ -2853,22 +2825,17 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // next update at 50% volume because autogroup summary was ignored
         mAttentionHelper.buzzBeepBlinkLocked(child, DEFAULT_SIGNALS);
         assertNotEquals(-1, child.getLastAudiblyAlertedMs());
-        verifyBeepVolume(0.5f);
+        verifyBeepVolume(POLITE_VOLUME);
 
         verify(mAccessibilityService, times(3)).sendAccessibilityEvent(any(), anyInt());
     }
 
     @Test
     public void testBeepVolume_politeNotif_applyPerApp() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.disableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
         // NOTIFICATION_COOLDOWN_ALL setting is enabled
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ALL, 1);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         NotificationRecord r = getBeepyNotification();
 
@@ -2883,7 +2850,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         NotificationRecord r2 = getBeepyNotification();
         mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
         assertNotEquals(-1, r2.getLastAudiblyAlertedMs());
-        verifyBeepVolume(0.5f);
+        verifyBeepVolume(POLITE_VOLUME);
 
         // 2nd update should beep at 0% volume
         Mockito.reset(mRingtonePlayer);
@@ -2908,15 +2875,10 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_applyPerApp_ChannelHasUserSound() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.disableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
         // NOTIFICATION_COOLDOWN_ALL setting is enabled
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ALL, 1);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         NotificationRecord r = getBeepyNotification();
 
@@ -2938,7 +2900,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         Mockito.reset(mRingtonePlayer);
         mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
         assertNotEquals(-1, r2.getLastAudiblyAlertedMs());
-        verifyBeepVolume(0.5f);
+        verifyBeepVolume(POLITE_VOLUME);
 
         // Use different package for next notifications
         mChannel = new NotificationChannel("test3", "test3", IMPORTANCE_DEFAULT);
@@ -2957,15 +2919,10 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_groupAlertSummary() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.disableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
         // NOTIFICATION_COOLDOWN_ALL setting is enabled
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ALL, 1);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         // child should beep at 0% volume
         NotificationRecord child = getBeepyNotificationRecord("a", GROUP_ALERT_SUMMARY);
@@ -2994,22 +2951,17 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // next update at 50% volume because only summary was tracked as alerting
         mAttentionHelper.buzzBeepBlinkLocked(summary, DEFAULT_SIGNALS);
         assertNotEquals(-1, summary.getLastAudiblyAlertedMs());
-        verifyBeepVolume(0.5f);
+        verifyBeepVolume(POLITE_VOLUME);
 
         verify(mAccessibilityService, times(4)).sendAccessibilityEvent(any(), anyInt());
     }
 
     @Test
     public void testBeepVolume_politeNotif_groupAlertChildren() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.disableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
         // NOTIFICATION_COOLDOWN_ALL setting is enabled
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ALL, 1);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         // summary 0% volume (GROUP_ALERT_CHILDREN)
         NotificationRecord summary = getBeepyNotificationRecord("a", GROUP_ALERT_CHILDREN);
@@ -3031,7 +2983,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         child = getBeepyNotificationRecord("a", GROUP_ALERT_CHILDREN);
         mAttentionHelper.buzzBeepBlinkLocked(child, DEFAULT_SIGNALS);
         assertNotEquals(-1, child.getLastAudiblyAlertedMs());
-        verifyBeepVolume(0.5f);
+        verifyBeepVolume(POLITE_VOLUME);
         Mockito.reset(mRingtonePlayer);
 
         // child should beep at 0% volume
@@ -3045,11 +2997,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testVibrationIntensity_politeNotif() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         NotificationRecord r = getBuzzyBeepyNotification();
 
@@ -3063,7 +3011,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         r.isUpdate = true;
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
-        verify(vibratorHelper, times(1)).scale(any(), eq(0.5f));
+        verify(vibratorHelper, times(1)).scale(any(), eq(POLITE_VOLUME));
         Mockito.reset(vibratorHelper);
 
         // 2nd update should buzz at 0% intensity
@@ -3074,15 +3022,13 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBuzzOnlyOnScreenUnlock_politeNotif() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
         mSetFlagsRule.enableFlags(Flags.FLAG_VIBRATE_WHILE_UNLOCKED);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
 
         // When NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED setting is enabled
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_VIBRATE_UNLOCKED, 1);
 
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
         // And screen is unlocked
         mAttentionHelper.setUserPresent(true);
 
@@ -3097,16 +3043,12 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_disabled() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
 
         // When NOTIFICATION_COOLDOWN_ENABLED setting is disabled
-        Settings.System.putInt(getContext().getContentResolver(),
+        Settings.System.putInt(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ENABLED, 0);
 
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         NotificationRecord r = getBeepyNotification();
 
@@ -3128,15 +3070,10 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_workProfile() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-
         final int workProfileUserId = mUser.getIdentifier() + 1;
 
         // Enable notifications cooldown for work profile
-        Settings.System.putIntForUser(getContext().getContentResolver(),
+        Settings.System.putIntForUser(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ENABLED, 1, workProfileUserId);
 
         when(mUserManager.getProfiles(mUser.getIdentifier())).thenReturn(
@@ -3144,7 +3081,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
                         UserInfo.FLAG_PROFILE | UserInfo.FLAG_MANAGED_PROFILE,
                         UserInfo.getDefaultUserType(UserInfo.FLAG_MANAGED_PROFILE))));
 
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         final NotificationRecord r = getBuzzyBeepyNotification(UserHandle.of(workProfileUserId));
 
@@ -3156,7 +3093,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         // update should beep at 50% volume
         r.isUpdate = true;
         mAttentionHelper.buzzBeepBlinkLocked(r, WORK_PROFILE_SIGNALS);
-        verifyBeepVolume(0.5f);
+        verifyBeepVolume(POLITE_VOLUME);
         assertNotEquals(-1, r.getLastAudiblyAlertedMs());
 
         // 2nd update should beep at 0% volume
@@ -3171,15 +3108,10 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testBeepVolume_politeNotif_workProfile_disabled() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME1, 50);
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_VOLUME2, 0);
-
         final int workProfileUserId = mUser.getIdentifier() + 1;
 
         // Disable notifications cooldown for work profile
-        Settings.System.putIntForUser(getContext().getContentResolver(),
+        Settings.System.putIntForUser(mContext.getContentResolver(),
                 Settings.System.NOTIFICATION_COOLDOWN_ENABLED, 0, workProfileUserId);
 
         when(mUserManager.getProfiles(mUser.getIdentifier())).thenReturn(
@@ -3187,7 +3119,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
                         UserInfo.FLAG_PROFILE | UserInfo.FLAG_MANAGED_PROFILE,
                         UserInfo.getDefaultUserType(UserInfo.FLAG_MANAGED_PROFILE))));
 
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         final NotificationRecord r = getBuzzyBeepyNotification(UserHandle.of(workProfileUserId));
 
@@ -3209,12 +3141,12 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testAvalancheStrategyTriggers() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
         final int avalancheTimeoutMs = 100;
-        flagResolver.setFlagOverride(NotificationFlags.NOTIF_AVALANCHE_TIMEOUT, avalancheTimeoutMs);
-        initAttentionHelper(flagResolver);
+        mContext.getOrCreateTestableResources().addOverride(
+                com.android.internal.R.integer.config_notifAvalancheTimeoutMillis,
+                avalancheTimeoutMs);
+
+        initAttentionHelper();
 
         // Trigger avalanche trigger intents
         for (String intentAction
@@ -3227,7 +3159,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
             if (extras != null) {
                 intent.putExtra(extras.first, extras.second);
             }
-            mAvalancheBroadcastReceiver.onReceive(getContext(), intent);
+            mAvalancheBroadcastReceiver.onReceive(mContext, intent);
             assertThat(mAttentionHelper.getPolitenessStrategy().isActive()).isTrue();
 
             // Wait for avalanche timeout
@@ -3240,10 +3172,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testAvalancheStrategyTriggers_disabledExtras() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         for (String intentAction
                 : NotificationAttentionHelper.NOTIFICATION_AVALANCHE_TRIGGER_INTENTS) {
@@ -3255,7 +3184,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
             if (extras != null) {
                 // Set the action extras to NOT trigger the avalanche strategy
                 intent.putExtra(extras.first, !extras.second);
-                mAvalancheBroadcastReceiver.onReceive(getContext(), intent);
+                mAvalancheBroadcastReceiver.onReceive(mContext, intent);
                 // Check that avalanche strategy is inactive
                 assertThat(mAttentionHelper.getPolitenessStrategy().isActive()).isFalse();
             }
@@ -3264,10 +3193,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testAvalancheStrategyTriggers_nonAvalancheIntents() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_POLITE_NOTIFICATIONS);
-        mSetFlagsRule.enableFlags(Flags.FLAG_CROSS_APP_POLITE_NOTIFICATIONS);
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         // Broadcast intents that are not avalanche triggers
         final Set<String> notAvalancheTriggerIntents = Set.of(
@@ -3277,7 +3203,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
         );
         for (String intentAction : notAvalancheTriggerIntents) {
             Intent intent = new Intent(intentAction);
-            mAvalancheBroadcastReceiver.onReceive(getContext(), intent);
+            mAvalancheBroadcastReceiver.onReceive(mContext, intent);
             // Check that avalanche strategy is inactive
             assertThat(mAttentionHelper.getPolitenessStrategy().isActive()).isFalse();
         }
@@ -3285,8 +3211,7 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testSoundResetsRankingTime() throws Exception {
-        TestableFlagResolver flagResolver = new TestableFlagResolver();
-        initAttentionHelper(flagResolver);
+        initAttentionHelper();
 
         NotificationRecord r = getBuzzyBeepyNotification();
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
@@ -3295,11 +3220,11 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testAccessibilityEventsEnabledInConfig() throws Exception {
-        Resources resources = spy(getContext().getResources());
+        Resources resources = spy(mContext.getResources());
         when(resources.getBoolean(R.bool.config_enableNotificationAccessibilityEvents))
                 .thenReturn(true);
-        when(getContext().getResources()).thenReturn(resources);
-        initAttentionHelper(mTestFlagResolver);
+        when(mContext.getResources()).thenReturn(resources);
+        initAttentionHelper();
         NotificationRecord r = getBeepyNotification();
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
@@ -3309,16 +3234,507 @@ public class NotificationAttentionHelperTest extends UiServiceTestCase {
 
     @Test
     public void testAccessibilityEventsDisabledInConfig() throws Exception {
-        Resources resources = spy(getContext().getResources());
+        Resources resources = spy(mContext.getResources());
         when(resources.getBoolean(R.bool.config_enableNotificationAccessibilityEvents))
                 .thenReturn(false);
-        when(getContext().getResources()).thenReturn(resources);
-        initAttentionHelper(mTestFlagResolver);
+        when(mContext.getResources()).thenReturn(resources);
+        initAttentionHelper();
         NotificationRecord r = getBeepyNotification();
 
         mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
 
         verify(mAccessibilityService, never()).sendAccessibilityEvent(any(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_NOTIFICATION_VIBRATION_IN_SOUND_URI)
+    public void testVibrationStatsWriter_logWhenVibrate() {
+        mAttentionHelper = spy(mAttentionHelper);
+
+        NotificationChannel ringtoneChannel =
+                new NotificationChannel("ringtone", "", IMPORTANCE_HIGH);
+        ringtoneChannel.setSound(Settings.System.DEFAULT_NOTIFICATION_URI,
+                new AudioAttributes.Builder().setUsage(USAGE_NOTIFICATION_RINGTONE).build());
+        ringtoneChannel.enableVibration(true);
+        NotificationRecord ringtoneNotification = getCallRecord(1, ringtoneChannel, true);
+        mService.addNotification(ringtoneNotification);
+        mAttentionHelper.buzzBeepBlinkLocked(ringtoneNotification, DEFAULT_SIGNALS);
+        verifyDelayedVibrateLooped();
+
+        verify(mVibrationStatsWriter).logCustomVibrationPatternEventIfNeeded(
+                VibrationStatsWriter.VIBRATION_PATTERN_PLAYED,
+                RingtoneManager.TYPE_NOTIFICATION, ringtoneNotification.getSound());
+    }
+
+    private NotificationRecord getScreeningCallRecord(int id, boolean isStarred) {
+        PendingIntent pi =
+                PendingIntent.getActivity(
+                        mContext, 0, new Intent(), PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder builder =
+                new Builder(mContext, mChannel.getId())
+                        .setContentTitle("call")
+                        .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                        .setStyle(
+                                Notification.CallStyle.forScreeningCall(
+                                        new Person.Builder().setName("caller").build(), pi, pi));
+
+        Notification n = builder.build();
+
+        StatusBarNotification sbn =
+                new StatusBarNotification(mPkg, mPkg, id, mTag, mUid,mPid,
+                        n, mUser, null,System.currentTimeMillis());
+
+        NotificationRecord r = new NotificationRecord(mContext, sbn, mChannel);
+        if (isStarred) {
+            r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+        } else {
+            r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_NONE);
+        }
+        r.setIsRealCallIncomingNotification(false);
+        mService.addNotification(r);
+        return r;
+    }
+
+    private NotificationRecord getIncomingCallRecord(int id, boolean isStarred) {
+        PendingIntent pi =
+                PendingIntent.getActivity(
+                        mContext, 0, new Intent(), PendingIntent.FLAG_IMMUTABLE);
+        Notification.Builder builder =
+                new Builder(mContext, mChannel.getId())
+                        .setContentTitle("call")
+                        .setSmallIcon(android.R.drawable.sym_def_app_icon)
+                        .setStyle(
+                                Notification.CallStyle.forIncomingCall(
+                                        new Person.Builder().setName("caller").build(), pi, pi));
+
+        Notification n = builder.build();
+
+        StatusBarNotification sbn =
+                new StatusBarNotification(mPkg, mPkg, id, mTag, mUid,mPid,
+                        n, mUser, null,System.currentTimeMillis());
+
+        NotificationRecord r = new NotificationRecord(mContext, sbn, mChannel);
+        if (isStarred) {
+            r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT);
+        } else {
+            r.setContactAffinity(NotificationRecord.CONTACT_LEVEL_NONE);
+        }
+        r.setIsRealCallIncomingNotification(true);
+        mService.addNotification(r);
+        return r;
+    }
+
+    private NotificationRecord getNonCallStyleRecord(int id, boolean isStarred, String category) {
+        Notification.Builder builder =
+                new Builder(mContext, mChannel.getId())
+                        .setContentTitle("call")
+                        .setSmallIcon(android.R.drawable.sym_def_app_icon);
+        if (category != null) {
+            builder.setCategory(category);
+        }
+        Notification n = builder.build();
+        StatusBarNotification sbn =
+                new StatusBarNotification(mPkg, mPkg, id, mTag, mUid,mPid,
+                        n, mUser, null,System.currentTimeMillis());
+
+        NotificationRecord r = new NotificationRecord(mContext, sbn, mChannel);
+        r.setContactAffinity(
+                isStarred
+                        ? NotificationRecord.CONTACT_LEVEL_STARRED_CONTACT
+                        : NotificationRecord.CONTACT_LEVEL_NONE);
+        r.setIsRealCallIncomingNotification(false);
+        mService.addNotification(r);
+        return r;
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite() {
+        setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // blink & interruptiveness is solely caused by the priority lights.
+        mChannel.setSound(null, null);
+        mChannel.setVibrationPattern(null);
+        mChannel.enableVibration(false);
+        mChannel.enableLights(false);
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & (ALERT_BUZZ | ALERT_BEEP | ALERT_BLINK)).isEqualTo(ALERT_BLINK);
+        verify(mPriorityNotificationLight)
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+        assertThat(r.isInterruptive()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_incomingCallFavorite_lightPulseDisabled_stillFlashes() {
+        Settings.System.putInt(mContext.getContentResolver(),
+                Settings.System.NOTIFICATION_LIGHT_PULSE, 0);
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & ALERT_BLINK).isEqualTo(ALERT_BLINK);
+        verify(mPriorityNotificationLight).setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite_customColor() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setContactColor(ContactsContract.COLOR_RED);
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight)
+                .setFlashing(eq(Color.RED), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite_defaultColor() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        // No call to r.setContactColor();
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight)
+                .setFlashing(eq(Color.WHITE), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite_invalidColorUsesDefault() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setContactColor("a fake color");
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight)
+                .setFlashing(eq(Color.WHITE), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS,
+            android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS})
+    public void testBuzzBeepBlinkLocked_incomingCall_favorite_noColor() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        r.setContactColor(ContactsContract.COLOR_NONE);
+
+        mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_incomingCall_notFavorite() {
+        setupForFancyLights();
+        // Ensure that the notification is otherwise non-buzzy/beepy/blinky so that the
+        // interruptiveness is solely caused by the priority lights.
+        mChannel.setSound(null, null);
+        mChannel.setVibrationPattern(null);
+        mChannel.enableVibration(false);
+        mChannel.enableLights(false);
+        NotificationRecord r = getIncomingCallRecord(mId, false);
+
+        int result = mAttentionHelper.buzzBeepBlinkLocked(r, DEFAULT_SIGNALS);
+
+        assertThat(result & ALERT_BLINK).isEqualTo(0);
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        assertThat(r.isInterruptive()).isFalse();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testEvaluateLateCallLightLocked_incomingCall_favorite_screenOff() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+
+        mAttentionHelper.evaluateLateCallLightLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight)
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testEvaluateLateCallLightLocked_incomingCall_notFavorite() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, false);
+
+        mAttentionHelper.evaluateLateCallLightLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testEvaluateLateCallLightLocked_incomingCall_favorite_disabledSettings() {
+        Settings.Secure.putInt(
+                mContext.getContentResolver(),
+                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                0);
+
+        initAttentionHelper();
+
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
+
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+
+        mAttentionHelper.evaluateLateCallLightLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testEvaluateLateCallLightLocked_incomingCall_favorite_userPresent() {
+        Settings.Secure.putInt(
+                mContext.getContentResolver(),
+                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                1);
+
+        initAttentionHelper();
+
+        mAttentionHelper.setScreenOn(true);
+        mAttentionHelper.setUserPresent(true);
+
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+
+        mAttentionHelper.evaluateLateCallLightLocked(r, DEFAULT_SIGNALS);
+
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testEvaluateLateCallLightLocked_stopLight() {
+        setupForFancyLights();
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+
+        // Start light
+        mAttentionHelper.evaluateLateCallLightLocked(r, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight)
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+
+        // Stop light
+        mAttentionHelper.setUserPresent(true);
+        mAttentionHelper.updateLightsLocked();
+
+        verify(mPriorityNotificationLight, atLeastOnce()).turnOff();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testCallLight_UpdateToScreeningCallCancelsLight() {
+        setupForFancyLights();
+
+        // 1. Initial valid call notification
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        mAttentionHelper.evaluateLateCallLightLocked(r, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight)
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+
+
+        // 2. Update to screening call
+        NotificationRecord screeningCall = getScreeningCallRecord(mId, true);
+        mAttentionHelper.evaluateLateCallLightLocked(screeningCall, DEFAULT_SIGNALS);
+
+        // Light should turn off because it's no longer an incoming call
+        verify(mPriorityNotificationLight, atLeastOnce()).turnOff();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testCallLight_UpdateToIncomingCallDoesNotRestartLight() {
+        setupForFancyLights();
+
+        // 1. Initial valid call notification
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        mAttentionHelper.evaluateLateCallLightLocked(r, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight)
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+
+        Mockito.reset(mPriorityNotificationLight);
+
+        // 2. Update with another incoming call notification
+        NotificationRecord r2 = getIncomingCallRecord(mId, true);
+        mAttentionHelper.evaluateLateCallLightLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should NOT be restarted (flashing again)
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testCallLight_MissedCallCancelsLight() {
+        setupForFancyLights();
+
+        // 1. Initial valid call notification
+        NotificationRecord r = getIncomingCallRecord(mId, true);
+        mAttentionHelper.evaluateLateCallLightLocked(r, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight)
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+
+        Mockito.reset(mPriorityNotificationLight);
+
+        // 2. Update with Missed Call category
+        NotificationRecord missedCall =
+                getNonCallStyleRecord(mId, true, Notification.CATEGORY_MISSED_CALL);
+        mAttentionHelper.evaluateLateCallLightLocked(missedCall, DEFAULT_SIGNALS);
+
+        // Light should turn off because missed call clears cache
+        verify(mPriorityNotificationLight).turnOff();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_silentUpdate_lightStateDoesNotChange() {
+        setupForFancyLights();
+
+        // First, start lights
+        NotificationRecord r1 = getIncomingCallRecord(mId, true);
+        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight, times(1))
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+
+        Mockito.reset(mPriorityNotificationLight);
+
+        // Then, a silent update with same conditions
+        NotificationRecord r2 = getIncomingCallRecord(mId, true);
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should neither flash again nor turn off
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+        verify(mPriorityNotificationLight, never()).turnOff();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testBuzzBeepBlinkLocked_silentUpdate_conditionChanged_lightsTurnOff() {
+        setupForFancyLights();
+
+        // First, start lights
+        NotificationRecord r1 = getIncomingCallRecord(mId, true);
+        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight, times(1))
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+
+        Mockito.reset(mPriorityNotificationLight);
+
+        // Then, a silent update with condition changed (e.g. suppressed visual effects)
+        NotificationRecord r2 = getIncomingCallRecord(mId, true);
+        r2.setSuppressedVisualEffects(SUPPRESSED_EFFECT_LIGHTS);
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        mAttentionHelper.buzzBeepBlinkLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should turn off
+        verify(mPriorityNotificationLight, times(1)).turnOff();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testEvaluateLateCallLightLocked_contactAffinityChanged_silentUpdate_startsLights() {
+        setupForFancyLights();
+
+        // First, normal notification, not favorite, no lights
+        NotificationRecord r1 = getIncomingCallRecord(mId, false);
+        mAttentionHelper.buzzBeepBlinkLocked(r1, DEFAULT_SIGNALS);
+        verify(mPriorityNotificationLight, never())
+                .setFlashing(anyInt(), anyInt(), anyInt(), anyInt());
+
+        Mockito.reset(mPriorityNotificationLight);
+
+        // Then, silent update but contact affinity changed to favorite
+        NotificationRecord r2 = getIncomingCallRecord(mId, true);
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+
+        mAttentionHelper.evaluateLateCallLightLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should start
+        verify(mPriorityNotificationLight, times(1))
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FAVORITES_INCOMING_CALL_LIGHTS)
+    public void testEvaluateLateCallLightLocked_silentUpdate_conditionChanged_lightsTurnOff() {
+        setupForFancyLights();
+
+        // First, start lights
+        NotificationRecord r1 = getIncomingCallRecord(mId, true);
+        mAttentionHelper.evaluateLateCallLightLocked(r1, DEFAULT_SIGNALS);
+         verify(mPriorityNotificationLight, times(1))
+                .setFlashing(
+                        eq(Color.WHITE), eq(LogicalLight.LIGHT_FLASH_TIMED), eq(500), eq(2000));
+
+        Mockito.reset(mPriorityNotificationLight);
+
+        // Then, a silent update with condition changed (e.g. no longer an incoming call,
+        // but a missed call)
+        NotificationRecord r2 = getNonCallStyleRecord(mId, true, Notification.CATEGORY_MISSED_CALL);
+        r2.isUpdate = true;
+        r2.getNotification().flags |= Notification.FLAG_ONLY_ALERT_ONCE;
+        mAttentionHelper.evaluateLateCallLightLocked(r2, DEFAULT_SIGNALS);
+
+        // Light should turn off
+        verify(mPriorityNotificationLight, times(1)).turnOff();
+    }
+
+    private void setupForFancyLights() {
+        if (android.app.Flags.enableIncomingCallLightColors()) {
+            // Use fixed colors so that the test is deterministic even if an overlay tweaks them.
+            mContext.getOrCreateTestableResources().addOverride(
+                    com.android.internal.R.array.config_notificationPriorityLightColorsMap,
+                    new String[]{
+                            ContactsContract.COLOR_RED + "," + "#ff0000",
+                            ContactsContract.COLOR_GREEN + "," + "#00ff00",
+                            ContactsContract.COLOR_BLUE + "," + "#0000ff"
+                    });
+            mContext.getOrCreateTestableResources().addOverride(
+                    com.android.internal.R.color.config_notificationPriorityLightColorDefault,
+                    Color.WHITE);
+        }
+
+        Settings.Secure.putInt(
+                getContext().getContentResolver(),
+                Settings.Secure.LIGHT_ANIMATION_FAVORITE_CALLS_ENABLED,
+                1);
+        initAttentionHelper();
+        mAttentionHelper.setScreenOn(false);
+        mAttentionHelper.setUserPresent(false);
     }
 
     static class VibrateRepeatMatcher implements ArgumentMatcher<VibrationEffect> {

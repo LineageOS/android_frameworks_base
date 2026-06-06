@@ -21,7 +21,7 @@ import android.graphics.Rect
 import android.os.IBinder
 import android.window.WindowContainerTransaction
 import android.window.WindowContainerTransaction.Change.CHANGE_LAUNCH_NEXT_TO_BUBBLE
-import android.window.WindowContainerTransaction.HierarchyOp
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.google.common.truth.Truth.assertThat
 
 object BubbleTestUtils {
@@ -34,42 +34,49 @@ object BubbleTestUtils {
         taskToken: IBinder,
         isAppBubble: Boolean,
         reparentToTda: Boolean = false,
+        rootTaskToken: IBinder? = null,
     ) {
         // Verify hierarchy ops
-
-        val alwaysOnTopOp: HierarchyOp
-
-        if (reparentToTda) {
-            assertThat(wct.hierarchyOps.size).isEqualTo(2)
-            val reparentOp = wct.hierarchyOps[0]
-            assertThat(reparentOp.container).isEqualTo(taskToken)
-            assertThat(reparentOp.isReparent).isTrue()
-            assertThat(reparentOp.newParent).isNull()
-            assertThat(reparentOp.toTop).isTrue()
-
-            alwaysOnTopOp = wct.hierarchyOps[1]
+        val ops = wct.hierarchyOps
+        if (rootTaskToken != null) {
+            assertThat(ops.any { op -> op.container == rootTaskToken && op.isAlwaysOnTop }).isTrue()
         } else {
-            assertThat(wct.hierarchyOps.size).isEqualTo(1)
-            alwaysOnTopOp = wct.hierarchyOps[0]
+            assertThat(ops.any { op -> op.container == taskToken && op.isAlwaysOnTop }).isTrue()
+            if (reparentToTda) {
+                assertThat(
+                        ops.any { op ->
+                            op.container == taskToken &&
+                                op.isReparent &&
+                                op.newParent == null &&
+                                op.toTop
+                        }
+                    )
+                    .isTrue()
+            }
         }
-        assertThat(alwaysOnTopOp.container).isEqualTo(taskToken)
-        assertThat(alwaysOnTopOp.isAlwaysOnTop).isTrue()
 
         // Verify Change
-
-        assertThat(wct.changes.size).isEqualTo(1)
-        assertThat(wct.changes[taskToken]).isNotNull()
-        val change = wct.changes[taskToken]!!
-        assertThat(change.windowingMode).isEqualTo(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
-        if (isAppBubble) {
-            assertThat(change.launchNextToBubble).isTrue()
+        if (isAppBubble && com.android.window.flags.Flags.enableBubbleRootTask()) {
+            assertThat(wct.changes[rootTaskToken]).isNotNull()
+            val change = wct.changes[rootTaskToken]!!
+            assertThat(change.windowSetMask and WindowConfiguration.WINDOW_CONFIG_BOUNDS)
+                .isEqualTo(1)
         } else {
-            assertThat(change.changeMask and CHANGE_LAUNCH_NEXT_TO_BUBBLE).isEqualTo(0)
+            assertThat(wct.changes[taskToken]).isNotNull()
+            val change = wct.changes[taskToken]!!
+            assertThat(rootTaskToken).isNull()
+            assertThat(change.windowingMode)
+                .isEqualTo(WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW)
+            if (isAppBubble) {
+                assertThat(change.launchNextToBubble).isTrue()
+                assertThat(change.interceptBackPressed).isTrue()
+            } else {
+                assertThat(change.changeMask and CHANGE_LAUNCH_NEXT_TO_BUBBLE).isEqualTo(0)
+            }
+            assertThat(change.forceExcludedFromRecents).isTrue()
+            assertThat(change.disablePip).isTrue()
+            assertThat(change.disableLaunchAdjacent).isTrue()
         }
-        assertThat(change.forceExcludedFromRecents).isTrue()
-        assertThat(change.disablePip).isTrue()
-        assertThat(change.disableLaunchAdjacent).isTrue()
-        assertThat(change.interceptBackPressed).isTrue()
     }
 
     /** Verifies the [WindowContainerTransaction] to exit Bubble. */
@@ -78,37 +85,48 @@ object BubbleTestUtils {
         wct: WindowContainerTransaction,
         taskToken: IBinder,
         captionInsetsOwner: IBinder? = null,
+        resetBounds: Boolean = true,
     ) {
         // Verify hierarchy ops
+        if (!BubbleFlagHelper.enableRootTaskForBubble()) {
+            assertThat(
+                    wct.hierarchyOps.any { op -> op.container == taskToken && !op.isAlwaysOnTop }
+                )
+                .isTrue()
+        }
 
         // If there is a caption insets owner set, then that will add an hierarchy op after the
         // alwaysOnTop hierarchy op to remove the insets source.
         if (captionInsetsOwner != null) {
-            assertThat(wct.hierarchyOps.size).isEqualTo(2)
-
-            val removeInsetsHierarchyOp = wct.hierarchyOps[1]
-            assertThat(removeInsetsHierarchyOp.container).isEqualTo(taskToken)
-            assertThat(removeInsetsHierarchyOp.insetsFrameProvider).isNotNull()
-            assertThat(removeInsetsHierarchyOp.caller).isEqualTo(captionInsetsOwner)
-        } else {
-            assertThat(wct.hierarchyOps.size).isEqualTo(1)
+            assertThat(
+                    wct.hierarchyOps.any { op ->
+                        op.container == taskToken &&
+                            op.insetsFrameProvider != null &&
+                            op.caller == captionInsetsOwner
+                    }
+                )
+                .isTrue()
         }
 
-        val alwaysOnTopHierarchyOp = wct.hierarchyOps[0]
-        assertThat(alwaysOnTopHierarchyOp.container).isEqualTo(taskToken)
-        assertThat(alwaysOnTopHierarchyOp.isAlwaysOnTop).isFalse()
-
         // Verify Change
-
-        assertThat(wct.changes.size).isEqualTo(1)
-        assertThat(wct.changes[taskToken]).isNotNull()
-        val change = wct.changes[taskToken]!!
-        assertThat(change.windowingMode).isEqualTo(WindowConfiguration.WINDOWING_MODE_UNDEFINED)
-        assertThat(change.launchNextToBubble).isFalse()
-        assertThat(change.forceExcludedFromRecents).isFalse()
-        assertThat(change.disablePip).isFalse()
-        assertThat(change.disableLaunchAdjacent).isFalse()
-        assertThat(change.configuration.windowConfiguration.bounds).isEqualTo(Rect())
-        assertThat(change.interceptBackPressed).isFalse()
+        if (!com.android.window.flags.Flags.enableBubbleRootTask()) {
+            assertThat(wct.changes[taskToken]).isNotNull()
+            val change = wct.changes[taskToken]!!
+            assertThat(change.windowingMode).isEqualTo(WindowConfiguration.WINDOWING_MODE_UNDEFINED)
+            assertThat(change.interceptBackPressed).isFalse()
+            assertThat(change.forceExcludedFromRecents).isFalse()
+            assertThat(change.disablePip).isFalse()
+            assertThat(change.launchNextToBubble).isFalse()
+            assertThat(change.disableLaunchAdjacent).isFalse()
+            assertThat(change.configuration.windowConfiguration.bounds).isEqualTo(Rect())
+        } else {
+            if (resetBounds) {
+                assertThat(wct.changes[taskToken]).isNotNull()
+                val change = wct.changes[taskToken]!!
+                assertThat(change.configuration.windowConfiguration.bounds).isEqualTo(Rect())
+            } else {
+                assertThat(wct.changes[taskToken]).isNull()
+            }
+        }
     }
 }

@@ -22,6 +22,7 @@ import static android.service.storage.ExternalStorageService.FLAG_SESSION_TYPE_F
 
 import static com.android.server.storage.StorageSessionController.ExternalStorageServiceException;
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,6 +37,7 @@ import android.os.ParcelFileDescriptor;
 import android.os.ParcelableException;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.storage.StorageManager;
 import android.os.storage.StorageVolume;
@@ -68,7 +70,11 @@ import java.util.function.Consumer;
 public final class StorageUserConnection {
     private static final String TAG = "StorageUserConnection";
 
-    private static final int DEFAULT_REMOTE_TIMEOUT_SECONDS = 20;
+    private static final int HW_MULTIPLIER = SystemProperties.getInt("ro.hw_timeout_multiplier", 1);
+    private static final int DEFAULT_REMOTE_TIMEOUT_SECONDS = 20 * HW_MULTIPLIER;
+
+    private static final int BINDING_RETRY_DELAY_MS = 100;
+    private static final int MAX_BINDING_RETRIES = 2;
 
     private final Object mSessionsLock = new Object();
     private final Context mContext;
@@ -243,9 +249,8 @@ public final class StorageUserConnection {
      * request on {@code volumeUuid} for {@code reason}.
      *
      * This blocked state can be queried with {@link #isAppIoBlocked}
-     *
-     * @hide
      */
+    @Hide
     public void notifyAppIoBlocked(String volumeUuid, int uid, int tid,
             @StorageManager.AppIoBlockedReason int reason) {
         synchronized (mSessionsLock) {
@@ -541,6 +546,12 @@ public final class StorageUserConnection {
                 };
 
                 Slog.i(TAG, "Binding to the ExternalStorageService for user " + mUserId);
+                if (com.android.server.storage.flags.Flags.retryExternalStorageServiceBinding()) {
+                    handleBindService(name, mServiceConnection, future, MAX_BINDING_RETRIES);
+                    mRemoteFuture = future;
+                    return future;
+                }
+
                 // Schedule on a worker thread, because the system server main thread can be
                 // very busy early in boot.
                 if (mContext.bindServiceAsUser(new Intent().setComponent(name),
@@ -554,6 +565,44 @@ public final class StorageUserConnection {
                 } else {
                     throw new ExternalStorageServiceException(
                             "Failed to bind to the ExternalStorageService for user " + mUserId);
+                }
+            }
+        }
+
+        private void handleBindService(ComponentName name, ServiceConnection connection,
+                CompletableFuture<IExternalStorageService> future, int retryCount) {
+            // Schedule on a worker thread, because the system server main thread can be
+            // very busy early in boot.
+            if (mContext.bindServiceAsUser(new Intent().setComponent(name),
+                            connection,
+                            Context.BIND_AUTO_CREATE | Context.BIND_IMPORTANT,
+                            mHandlerThread.getThreadHandler(),
+                            UserHandle.of(mUserId))) {
+                Slog.i(TAG, "Bound to the ExternalStorageService for user " + mUserId);
+                return;
+            }
+
+            if (retryCount > 0) {
+                Slog.w(TAG, "Failed to bind to the ExternalStorageService for user " + mUserId
+                        + ", retrying...");
+                mHandlerThread.getThreadHandler().postDelayed(() -> {
+                    synchronized (mLock) {
+                        if (mRemoteFuture != future) {
+                            return;
+                        }
+                    }
+                    handleBindService(name, connection, future, retryCount - 1);
+                }, BINDING_RETRY_DELAY_MS);
+                return;
+            }
+
+            String msg = "Failed to bind to the ExternalStorageService for user " + mUserId;
+            Slog.e(TAG, msg);
+            future.completeExceptionally(new ExternalStorageServiceException(msg));
+            synchronized (mLock) {
+                if (mRemoteFuture == future) {
+                    mRemoteFuture = null;
+                    mServiceConnection = null;
                 }
             }
         }

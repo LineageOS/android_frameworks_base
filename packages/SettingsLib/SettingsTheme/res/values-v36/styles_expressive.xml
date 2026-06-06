@@ -15,7 +15,7 @@
   limitations under the License.
   -->
 
-<resources>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
     <style name="TextAppearance.SettingsLib.DisplayLarge"
         parent="@android:style/TextAppearance.DeviceDefault.Headline">
         <item name="android:fontFamily">variable-display-large</item>
@@ -395,8 +395,15 @@
     <style name="SettingsLibEntityHeaderIcon">
         <item name="android:layout_width">@dimen/settingslib_expressive_space_large3</item>
         <item name="android:layout_height">@dimen/settingslib_expressive_space_large3</item>
+        <item name="android:layout_gravity">center</item>
         <item name="android:scaleType">fitCenter</item>
         <item name="android:antialias">true</item>
+    </style>
+
+    <style name="SettingsLibEntityHeaderIconBackground">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_gravity">center</item>
     </style>
 
     <style name="SettingsLibEntityHeaderTitle">
@@ -420,6 +427,12 @@
         <item name="android:textColor">@color/settingslib_text_color_secondary</item>
     </style>
 
+    <style name="TextAppearance.Footer.Title.SettingsLib"
+        parent="@android:style/TextAppearance.DeviceDefault.WindowTitle">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">?android:attr/colorAccent</item>
+    </style>
+
     <style name="Widget.SettingsLib.DialogWindowTitle" parent="">
         <item name="android:scrollHorizontally">false</item>
         <item name="android:ellipsize">end</item>
@@ -441,7 +454,7 @@
         <item name="android:textAllCaps">false</item>
         <item name="android:textAppearance">@style/TextAppearance.SettingsLib.LabelLarge</item>
         <item name="android:textColor">@color/settingslib_materialColorPrimary</item>
-        <item name="android:background">@android:color/transparent</item>
+        <item name="android:background">@drawable/settingslib_expressive_button_background_text</item>
     </style>
 
     <style name="Widget.SettingsLib.DialogButton.Filled">
@@ -456,5 +469,34 @@
         <item name="android:background">@drawable/settingslib_expressive_button_background_outline</item>
         <item name="backgroundTint">@color/settingslib_materialColorOutlineVariant</item>
         <item name="android:textColor">@color/settingslib_materialColorPrimary</item>
+    </style>
+
+    <style name="SettingslibSliderStyle.Expressive" parent="">
+        <item name="trackColorActive">@color/settingslib_expressive_color_slider_track_active</item>
+        <item name="trackColorInactive">@color/settingslib_expressive_color_slider_track_inactive</item>
+        <item name="thumbColor">@color/settingslib_expressive_color_slider_thumb</item>
+        <item name="tickColorActive">@color/settingslib_expressive_color_slider_track_inactive</item>
+        <item name="tickColorInactive">@color/settingslib_expressive_color_slider_track_active</item>
+        <item name="haloColor">@color/settingslib_expressive_color_slider_halo</item>
+    </style>
+    <!-- ButtonPreference Style Overrides for API 36+ to enable Focus Rings -->
+    <style name="SettingsLibButtonStyle.Expressive.Filled" parent="Base.SettingsLibButtonStyle.Expressive.Filled">
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
+    </style>
+
+    <style name="SettingsLibButtonStyle.Expressive.Icon.Filled" parent="Base.SettingsLibButtonStyle.Expressive.Icon.Filled">
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
+    </style>
+
+    <style name="SettingsLibButtonStyle.Expressive.Tonal" parent="Base.SettingsLibButtonStyle.Expressive.Tonal">
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
+    </style>
+
+    <style name="SettingsLibButtonStyle.Expressive.Icon.Tonal" parent="Base.SettingsLibButtonStyle.Expressive.Icon.Tonal">
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
+    </style>
+
+    <style name="SettingsLibButtonStyle.Expressive.Outline" parent="Base.SettingsLibButtonStyle.Expressive.Outline">
+        <item name="android:theme" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Theme.Material3.DynamicColors.DayNight.FocusRings</item>
     </style>
 </resources>

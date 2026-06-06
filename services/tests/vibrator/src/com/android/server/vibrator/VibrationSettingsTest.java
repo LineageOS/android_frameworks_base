@@ -73,8 +73,6 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.test.TestLooper;
 import android.os.vibrator.VibrationConfig;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.Settings;
 
 import androidx.test.InstrumentationRegistry;
@@ -97,10 +95,6 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class VibrationSettingsTest {
-
-    @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
-
     private static final int USER_ID = 123;
     private static final int NON_SYSTEM_UID = USER_ID * 100_000 + 123;
     private static final int SECONDARY_USER_SYSTEM_UID = USER_ID * 100_000 + Process.SYSTEM_UID;
@@ -936,12 +930,12 @@ public class VibrationSettingsTest {
     }
 
     @Test
-    public void getFallbackEffect_returnsEffectsFromSettings() {
-        assertNotNull(mVibrationSettings.getFallbackEffect(VibrationEffect.EFFECT_TICK));
-        assertNotNull(mVibrationSettings.getFallbackEffect(VibrationEffect.EFFECT_TEXTURE_TICK));
-        assertNotNull(mVibrationSettings.getFallbackEffect(VibrationEffect.EFFECT_CLICK));
-        assertNotNull(mVibrationSettings.getFallbackEffect(VibrationEffect.EFFECT_HEAVY_CLICK));
-        assertNotNull(mVibrationSettings.getFallbackEffect(VibrationEffect.EFFECT_DOUBLE_CLICK));
+    public void getRampDownDuration_returnsValueFromConfig() {
+        int rampDownDuration = 123;
+        mVibrationConfigBuilder.setRampDownDurationMs(rampDownDuration);
+        createSystemReadyVibrationSettings();
+
+        assertEquals(rampDownDuration, mVibrationSettings.getRampDownDuration());
     }
 
     private void assertVibrationIgnoredForUsage(@VibrationAttributes.Usage int usage,

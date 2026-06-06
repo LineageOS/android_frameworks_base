@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.filter;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -32,16 +33,14 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * The Settings for the record in DVR.
- *
- * @hide
  */
 @SystemApi
 public class RecordSettings extends Settings {
+
     /**
      * Indexes can be tagged through TS (Transport Stream) header.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(value = {TS_INDEX_INVALID, TS_INDEX_FIRST_PACKET, TS_INDEX_PAYLOAD_UNIT_START_INDICATOR,
                     TS_INDEX_CHANGE_TO_NOT_SCRAMBLED, TS_INDEX_CHANGE_TO_EVEN_SCRAMBLED,
                     TS_INDEX_CHANGE_TO_ODD_SCRAMBLED, TS_INDEX_DISCONTINUITY_INDICATOR,
@@ -137,7 +136,7 @@ public class RecordSettings extends Settings {
             DemuxTsIndex.MPT_INDEX_TIMESTAMP_TARGET_AUDIO;
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "INDEX_TYPE_", value =
             {INDEX_TYPE_NONE, INDEX_TYPE_SC, INDEX_TYPE_SC_HEVC, INDEX_TYPE_SC_AVC,
@@ -168,8 +167,8 @@ public class RecordSettings extends Settings {
     /**
      * Indexes can be tagged by Start Code in PES (Packetized Elementary Stream)
      * according to ISO/IEC 13818-1.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "SC_INDEX_",
             value = {SC_INDEX_I_FRAME, SC_INDEX_P_FRAME, SC_INDEX_B_FRAME,
                     SC_INDEX_SEQUENCE, SC_INDEX_I_SLICE, SC_INDEX_P_SLICE,
@@ -216,9 +215,8 @@ public class RecordSettings extends Settings {
 
     /**
      * Indexes can be tagged by NAL unit group in HEVC according to ISO/IEC 23008-2.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(value = {SC_HEVC_INDEX_SPS, SC_HEVC_INDEX_AUD, SC_HEVC_INDEX_SLICE_CE_BLA_W_LP,
             SC_HEVC_INDEX_SLICE_BLA_W_RADL, SC_HEVC_INDEX_SLICE_BLA_N_LP,
             SC_HEVC_INDEX_SLICE_IDR_W_RADL, SC_HEVC_INDEX_SLICE_IDR_N_LP,
@@ -261,9 +259,8 @@ public class RecordSettings extends Settings {
 
     /**
      * Indexes can be tagged by NAL unit group in VVC according to ISO/IEC 23090-3.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(value = {SC_VVC_INDEX_SLICE_IDR_W_RADL, SC_VVC_INDEX_SLICE_IDR_N_LP,
             SC_VVC_INDEX_SLICE_CRA, SC_VVC_INDEX_SLICE_GDR, SC_VVC_INDEX_VPS, SC_VVC_INDEX_SPS,
             SC_VVC_INDEX_AUD})
@@ -299,9 +296,7 @@ public class RecordSettings extends Settings {
      */
     public static final int SC_VVC_INDEX_AUD = DemuxScVvcIndex.AUD;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = "SC_",
             value = {
                 SC_INDEX_I_FRAME,

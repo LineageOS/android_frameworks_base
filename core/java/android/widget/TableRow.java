@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -96,8 +97,8 @@ public class TableRow extends LinearLayout {
      *
      * @param columnIndex the index of the column
      * @param collapsed true if the column must be collapsed, false otherwise
-     * {@hide}
      */
+    @Hide
     void setColumnCollapsed(int columnIndex, boolean collapsed) {
         final View child = getVirtualChildAt(columnIndex);
         if (child != null) {
@@ -283,8 +284,8 @@ public class TableRow extends LinearLayout {
      *
      * @return an array of integers corresponding to the width of each cell, or
      *         column, in this row
-     * {@hide}
      */
+    @Hide
     int[] getColumnsWidths(int widthMeasureSpec, int heightMeasureSpec) {
         final int numColumns = getVirtualChildCount();
         if (mColumnWidths == null || numColumns != mColumnWidths.length) {
@@ -336,8 +337,8 @@ public class TableRow extends LinearLayout {
      *                     honor
      * @throws IllegalArgumentException when columnWidths' length is smaller
      *         than the number of children in this row
-     * {@hide}
      */
+    @Hide
     void setColumnsWidthConstraints(int[] columnWidths) {
         if (columnWidths == null || columnWidths.length < getVirtualChildCount()) {
             throw new IllegalArgumentException(
@@ -514,7 +515,7 @@ public class TableRow extends LinearLayout {
             }
         }
 
-        /** @hide */
+        @Hide
         @Override
         protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
             super.encodeProperties(encoder);

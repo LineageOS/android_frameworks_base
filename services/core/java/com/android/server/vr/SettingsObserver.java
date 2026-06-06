@@ -15,6 +15,7 @@
  */
 package com.android.server.vr;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
@@ -32,9 +33,8 @@ import java.util.Set;
 
 /**
  * Detects changes in a given setting.
- *
- * @hide
  */
+@Hide
 public class SettingsObserver {
 
     private final String mSecureSettingName;

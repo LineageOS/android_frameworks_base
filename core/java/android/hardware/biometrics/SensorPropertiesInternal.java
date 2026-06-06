@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -28,8 +29,8 @@ import java.util.List;
  * The base class containing all modality-agnostic information. This is a superset of the
  * {@link android.hardware.biometrics.common.CommonProps}, and provides backwards-compatible
  * behavior with the older generation of HIDL (non-AIDL) interfaces.
- * @hide
  */
+@Hide
 public class SensorPropertiesInternal implements Parcelable {
 
     public final int sensorId;

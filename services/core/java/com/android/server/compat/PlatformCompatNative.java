@@ -16,13 +16,12 @@
 
 package com.android.server.compat;
 
+import android.annotation.Hide;
 import android.annotation.UserIdInt;
 
 import com.android.internal.compat.IPlatformCompatNative;
 
-/**
- * @hide
- */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class PlatformCompatNative extends IPlatformCompatNative.Stub {
     private final PlatformCompat mPlatformCompat;

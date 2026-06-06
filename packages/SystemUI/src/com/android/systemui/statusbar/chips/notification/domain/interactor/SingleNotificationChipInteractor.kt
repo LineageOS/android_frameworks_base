@@ -20,11 +20,11 @@ import com.android.systemui.activity.data.model.AppVisibilityModel
 import com.android.systemui.activity.data.repository.ActivityManagerRepository
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
+import com.android.systemui.statusbar.StatusBarIconView
 import com.android.systemui.statusbar.chips.StatusBarChipLogTags.pad
 import com.android.systemui.statusbar.chips.StatusBarChipsLog
 import com.android.systemui.statusbar.chips.notification.domain.model.NotificationChipModel
-import com.android.systemui.statusbar.core.StatusBarConnectedDisplays
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -54,6 +54,7 @@ constructor(
     private val key = startingModel.key
     private val uid = startingModel.uid
     private val logger = Logger(logBuffer, "Notif".pad())
+
     // [StatusBarChipLogTag] recommends a max tag length of 20, so [extraLogTag] should NOT be the
     // top-level tag. It should instead be provided as the first string in each log message.
     private val extraLogTag = "SingleNotifChipInteractor[key=$key][id=${hashCode()}]"
@@ -129,22 +130,12 @@ constructor(
             return null
         }
         val statusBarChipIconView = this.statusBarChipIconView
-        if (statusBarChipIconView == null) {
-            if (!StatusBarConnectedDisplays.isEnabled) {
-                logger.w({ "$str1: Can't show chip because status bar chip icon view is null" }) {
-                    str1 = extraLogTag
-                }
-                // When the flag is disabled, we keep the old behavior of returning null.
-                // When the flag is enabled, the icon will always be null, and will later be
-                // fetched in the UI layer using the notification key.
-                return null
-            }
-        }
-
         return NotificationChipModel(
             key = key,
             appName = appName,
             packageName = packageName,
+            componentName = contentIntent?.intent?.component,
+            isScreenShareNotification = this.isScreenShareNotification,
             statusBarChipIconView = statusBarChipIconView,
             promotedContent = promotedContent,
             creationTime = creationTime,
@@ -162,3 +153,7 @@ constructor(
         ): SingleNotificationChipInteractor
     }
 }
+
+/** Icon to display in the status bar chip. */
+val ActiveNotificationModel.statusBarChipIconView: StatusBarIconView?
+    get() = statusBarChipIconViewProxy as? StatusBarIconView

@@ -21,7 +21,7 @@ import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import javax.inject.Inject
 
-class WakeLockLogger @Inject constructor(@WakeLockLog private val buffer: LogBuffer) {
+class WakeLockLogger @Inject constructor(@param:WakeLockLog private val buffer: LogBuffer) {
     fun logAcquire(wakeLock: PowerManager.WakeLock, reason: String, count: Int) {
         buffer.log(
             WakeLock.TAG,

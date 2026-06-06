@@ -15,12 +15,11 @@
  */
 package android.hardware.camera2.impl;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/**
- * @hide
- */
+@Hide
 public class CaptureResultExtras implements Parcelable {
     private int requestId;
     private int subsequenceId;
@@ -35,6 +34,7 @@ public class CaptureResultExtras implements Parcelable {
     private long lastCompletedZslFrameNumber;
     private boolean hasReadoutTimestamp;
     private long readoutTimestamp;
+    private MultiResConcurrentReadersStartInfo[] multiResConcurrentReadersStartInfo;
 
     public static final @android.annotation.NonNull Parcelable.Creator<CaptureResultExtras> CREATOR =
             new Parcelable.Creator<CaptureResultExtras>() {
@@ -123,6 +123,8 @@ public class CaptureResultExtras implements Parcelable {
         if (hasReadoutTimestamp) {
             readoutTimestamp = in.readLong();
         }
+        multiResConcurrentReadersStartInfo = in.createTypedArray(
+                MultiResConcurrentReadersStartInfo.CREATOR);
     }
 
     public String getErrorPhysicalCameraId() {
@@ -175,5 +177,9 @@ public class CaptureResultExtras implements Parcelable {
 
     public long getReadoutTimestamp() {
         return readoutTimestamp;
+    }
+
+    public MultiResConcurrentReadersStartInfo[] getMultiResConcurrentReadersStartInfo() {
+        return multiResConcurrentReadersStartInfo;
     }
 }

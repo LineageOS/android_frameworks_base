@@ -1,6 +1,5 @@
 package com.android.systemui.statusbar
 
-import android.app.Flags.lifetimeExtensionRefactor
 import android.app.Notification
 import android.os.RemoteException
 import com.android.internal.statusbar.IStatusBarService
@@ -23,8 +22,8 @@ import javax.inject.Inject
 @SysUISingleton
 public class NotificationClickNotifier @Inject constructor(
     val barService: IStatusBarService,
-    @Main val mainExecutor: Executor,
-    @UiBackground val backgroundExecutor: Executor
+    @param:Main val mainExecutor: Executor,
+    @param:UiBackground val backgroundExecutor: Executor
 ) {
     val listeners = mutableListOf<NotificationInteractionListener>()
 
@@ -58,14 +57,7 @@ public class NotificationClickNotifier @Inject constructor(
             } catch (e: RemoteException) {
                 // nothing
             }
-            if (lifetimeExtensionRefactor()) {
-                notifyListenersAboutInteraction(key)
-            }
-        }
-        if (!lifetimeExtensionRefactor()) {
-            mainExecutor.execute {
-                notifyListenersAboutInteraction(key)
-            }
+            notifyListenersAboutInteraction(key)
         }
     }
 

@@ -16,7 +16,7 @@
 
 package android.window;
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.IBinder;
 import android.os.Looper;
@@ -27,7 +27,6 @@ import android.view.SurfaceControl;
 import android.view.SurfaceControlInputReceiver;
 import android.view.SurfaceControlViewHost;
 
-import com.android.window.flags.Flags;
 
 import libcore.util.NativeAllocationRegistry;
 
@@ -50,7 +49,6 @@ import java.util.Objects;
  *
  * @see android.view.WindowManager#transferTouchGesture(InputTransferToken, InputTransferToken)
  */
-@FlaggedApi(Flags.FLAG_SURFACE_CONTROL_INPUT_RECEIVER)
 public final class InputTransferToken implements Parcelable {
     private static native long nativeCreate();
     private static native long nativeCreate(IBinder token);
@@ -65,9 +63,7 @@ public final class InputTransferToken implements Parcelable {
             NativeAllocationRegistry.createMalloced(InputTransferToken.class.getClassLoader(),
                     nativeGetNativeInputTransferTokenFinalizer());
 
-    /**
-     * @hide
-     */
+    @Hide
     public final long mNativeObject;
 
     private InputTransferToken(long nativeObject) {
@@ -75,23 +71,17 @@ public final class InputTransferToken implements Parcelable {
         sRegistry.registerNativeAllocation(this, nativeObject);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public InputTransferToken(@NonNull IBinder token) {
         this(nativeCreate(token));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public InputTransferToken() {
         this(nativeCreate());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IBinder getToken() {
         return nativeGetBinderToken(mNativeObject);
     }
@@ -100,17 +90,13 @@ public final class InputTransferToken implements Parcelable {
         this(nativeReadFromParcel(in));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         nativeWriteToParcel(mNativeObject, dest);
@@ -126,17 +112,13 @@ public final class InputTransferToken implements Parcelable {
         }
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int hashCode() {
         return Objects.hash(nativeGetBinderTokenRef(mNativeObject));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean equals(Object obj) {
         if (this == obj) return true;

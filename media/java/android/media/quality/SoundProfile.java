@@ -17,7 +17,9 @@
 package android.media.quality;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.StringDef;
 import android.annotation.SystemApi;
 import android.media.tv.TvInputInfo;
 import android.media.tv.flags.Flags;
@@ -51,7 +53,7 @@ public final class SoundProfile implements Parcelable {
     private final SoundProfileHandle mHandle;
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "TYPE_", value = {
             TYPE_SYSTEM,
@@ -73,7 +75,7 @@ public final class SoundProfile implements Parcelable {
      */
     public static final int TYPE_APPLICATION = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "ERROR_", value = {
             ERROR_UNKNOWN,
@@ -115,6 +117,91 @@ public final class SoundProfile implements Parcelable {
      */
     public static final int ERROR_NOT_ALLOWLISTED = 4;
 
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @StringDef(prefix = "NAME_", value = {
+            NAME_DEFAULT,
+            NAME_USER,
+            NAME_STANDARD,
+            NAME_VIVID,
+            NAME_SPORTS,
+            NAME_MOVIE,
+            NAME_MUSIC,
+            NAME_NEWS
+    })
+    public @interface ProfileName {}
+
+    /**
+     * Name for the default sound profile.
+     *
+     * <p>This profile represents the system's baseline configuration and is used when no
+     * specific profile is selected.
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
+    public static final String NAME_DEFAULT = "default";
+
+    /**
+     * Name for the user-defined sound profile.
+     *
+     * <p>This profile represents custom settings configured by the user.
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
+    public static final String NAME_USER = "user";
+
+    /**
+     * Name for the standard sound profile.
+     *
+     * <p>This profile is typically optimized for general listening conditions and standard
+     * content types.
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
+    public static final String NAME_STANDARD = "standard";
+
+    /**
+     * Name for the vivid sound profile.
+     *
+     * <p>This profile typically emphasizes sound dynamics and distinct characteristics to create a
+     * more exciting audio experience.
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
+    public static final String NAME_VIVID = "vivid";
+
+    /**
+     * Name for the sports sound profile.
+     *
+     * <p>This profile is typically optimized for sporting events, emphasizing commentary and
+     * crowd atmosphere.
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
+    public static final String NAME_SPORTS = "sports";
+
+    /**
+     * Name for the movie sound profile.
+     *
+     * <p>This profile is typically optimized for cinematic content, often enhancing surround
+     * sound effects and dialogue clarity.
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
+    public static final String NAME_MOVIE = "movie";
+
+    /**
+     * Name for the music sound profile.
+     *
+     * <p>This profile is typically optimized for music playback, prioritizing audio fidelity
+     * and instrumental balance.
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
+    public static final String NAME_MUSIC = "music";
+
+    /**
+     * Name for the news sound profile.
+     *
+     * <p>This profile is typically optimized for news broadcasts, prioritizing speech
+     * intelligibility and vocal clarity.
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
+    public static final String NAME_NEWS = "news";
+
     private SoundProfile(@NonNull Parcel in) {
         mId = in.readString();
         mType = in.readInt();
@@ -122,7 +209,8 @@ public final class SoundProfile implements Parcelable {
         mInputId = in.readString();
         mPackageName = in.readString();
         mParams = in.readPersistableBundle();
-        mHandle = in.readParcelable(SoundProfileHandle.class.getClassLoader());
+        mHandle = in.readParcelable(SoundProfileHandle.class.getClassLoader(),
+                SoundProfileHandle.class);
     }
 
     @Override
@@ -157,9 +245,8 @@ public final class SoundProfile implements Parcelable {
 
     /**
      * Creates a new SoundProfile.
-     *
-     * @hide
      */
+    @Hide
     public SoundProfile(
             @Nullable String id,
             int type,
@@ -195,8 +282,8 @@ public final class SoundProfile implements Parcelable {
 
     /**
      * Only used by system to assign the ID.
-     * @hide
      */
+    @Hide
     public void setProfileId(String id) {
         mId = id;
     }
@@ -259,8 +346,8 @@ public final class SoundProfile implements Parcelable {
 
     /**
      * Gets profile handle
-     * @hide
      */
+    @Hide
     @NonNull
     public SoundProfileHandle getHandle() {
         return mHandle;
@@ -305,8 +392,8 @@ public final class SoundProfile implements Parcelable {
 
         /**
          * Only used by system to assign the ID.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setProfileId(@Nullable String id) {
             mId = id;
@@ -315,8 +402,6 @@ public final class SoundProfile implements Parcelable {
 
         /**
          * Sets profile type.
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
@@ -330,8 +415,6 @@ public final class SoundProfile implements Parcelable {
          * Sets input ID.
          *
          * @see SoundProfile#getInputId()
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
@@ -345,8 +428,6 @@ public final class SoundProfile implements Parcelable {
          * Sets package name of the profile.
          *
          * @see SoundProfile#getPackageName()
-         *
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.MANAGE_GLOBAL_SOUND_QUALITY_SERVICE)
@@ -369,8 +450,8 @@ public final class SoundProfile implements Parcelable {
 
         /**
          * Sets profile handle.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setHandle(@NonNull SoundProfileHandle handle) {
             mHandle = handle;

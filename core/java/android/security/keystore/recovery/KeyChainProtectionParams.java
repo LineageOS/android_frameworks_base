@@ -16,6 +16,7 @@
 
 package android.security.keystore.recovery;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -44,8 +45,6 @@ import java.util.Objects;
  * <p>For now, the recoverable keychain only supports a single layer of protection, which is the
  * user's lock screen. In the future, the keychain will support multiple layers of protection
  * (e.g. an additional keychain password, along with the lock screen).
- *
- * @hide
  */
 @SystemApi
 public final class KeyChainProtectionParams implements Parcelable {
@@ -65,7 +64,7 @@ public final class KeyChainProtectionParams implements Parcelable {
     //     .KeychainSnapshotSerializerTest to make sure nobody breaks serialization of your field
     //     in the future.
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"TYPE_"}, value = {TYPE_LOCKSCREEN})
     public @interface UserSecretType {
@@ -76,7 +75,7 @@ public final class KeyChainProtectionParams implements Parcelable {
      */
     public static final int TYPE_LOCKSCREEN = 100;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"UI_FORMAT_"}, value = {UI_FORMAT_PIN, UI_FORMAT_PASSWORD, UI_FORMAT_PATTERN})
     public @interface LockScreenUiFormat {
@@ -254,9 +253,7 @@ public final class KeyChainProtectionParams implements Parcelable {
         out.writeByteArray(mSecret);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected KeyChainProtectionParams(Parcel in) {
         mUserSecretType = in.readInt();
         mLockScreenUiFormat = in.readInt();

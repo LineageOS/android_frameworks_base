@@ -18,18 +18,20 @@ package com.android.wm.shell.flicker.bubbles
 
 import android.platform.systemui_tapl.ui.Root
 import android.platform.test.annotations.Presubmit
+import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.tools.NavBar
 import androidx.test.filters.RequiresDevice
 import com.android.wm.shell.Flags
-import com.android.wm.shell.Utils
+import com.android.wm.shell.Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING
+import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PINNING
+import com.android.wm.shell.Utils.testSetupRule
 import com.android.wm.shell.flicker.bubbles.testcase.BubbleAlwaysVisibleTestCases
-import com.android.wm.shell.flicker.bubbles.utils.ApplyPerParameterRule
+import com.android.wm.shell.flicker.bubbles.utils.AssumptionRule
 import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.launchBubbleViaBubbleMenu
 import com.android.wm.shell.flicker.bubbles.utils.RecordTraceWithTransitionRule
+import com.android.wm.shell.flicker.bubbles.utils.RunOncePerParameterRule
 import com.google.common.truth.Truth.assertWithMessage
-import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
@@ -56,66 +58,62 @@ import org.junit.runners.MethodSorters
  * - The bubble's position changes.
  * - The test app window and layer are always visible.
  */
+// TODO(b/479182156) Remove FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING when bubbling is
+//  supported in desktop mode.
+// TODO(b/502625345) Migrate tests to execute with pinning enabled.
+@RequiresFlagsDisabled(FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING, FLAG_ENABLE_BUBBLE_PINNING)
 @RequiresFlagsEnabled(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE, Flags.FLAG_ENABLE_BUBBLE_BAR)
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Presubmit
-class ExpandedBubbleAppMoveTest : BubbleFlickerTestBase(),
-    BubbleAlwaysVisibleTestCases {
+class ExpandedBubbleAppMoveTest : BubbleFlickerTestBase(), BubbleAlwaysVisibleTestCases {
 
     companion object {
         private var bubblePositionChanged = false
 
-        private val recordTraceWithTransitionRule = RecordTraceWithTransitionRule(
-            setUpBeforeTransition = {
-                launchBubbleViaBubbleMenu(testApp, tapl, wmHelper)
-            },
-            transition = {
-                val bubbleBarHandle = Root.get().expandedBubbleStack.bubbleBarHandle
-                val initialPosition = bubbleBarHandle.visibleCenter
-                bubbleBarHandle.dragToTheOtherSide()
-                wmHelper
-                    .StateSyncBuilder()
-                    .withAppTransitionIdle()
-                    .waitForAndVerify()
-                val finalPosition = bubbleBarHandle.visibleCenter
-                bubblePositionChanged = initialPosition != finalPosition
-            },
-            tearDownAfterTransition = {
-                testApp.exit(wmHelper)
-            }
-        )
+        private val recordTraceWithTransitionRule =
+            RecordTraceWithTransitionRule(
+                setUpBeforeTransition = { launchBubbleViaBubbleMenu(testApp, tapl, wmHelper) },
+                transition = {
+                    val bubbleBarHandle = Root.get().expandedBubbleStack.bubbleBarHandle
+                    val initialPosition = bubbleBarHandle.visibleCenter
+                    bubbleBarHandle.dragToTheOtherSide()
+                    wmHelper.StateSyncBuilder().withAppTransitionIdle().waitForAndVerify()
+                    val finalPosition = bubbleBarHandle.visibleCenter
+                    bubblePositionChanged = initialPosition != finalPosition
+                },
+                tearDownAfterTransition = { testApp.exit(wmHelper) },
+            )
 
         private val navBar = NavBar.MODE_GESTURAL
     }
 
-    @get:Rule
-    val setUpRule = ApplyPerParameterRule(
-        Utils.testSetupRule(navBar).around(recordTraceWithTransitionRule),
-    )
+    @get:Rule(order = 1)
+    val assumptionRule =
+        AssumptionRule(
+            condition = { tapl.launcherProcessInfo.isLargeScreen },
+            message = "Bubble bar handle is only enabled on large screen devices",
+        )
+
+    @get:Rule(order = 2)
+    val setUpRule =
+        RunOncePerParameterRule(
+            testClass = this::class,
+            wrappedRule = testSetupRule(navBar).around(recordTraceWithTransitionRule),
+        )
 
     override val traceDataReader
         get() = recordTraceWithTransitionRule.reader
 
-    @Before
-    override fun setUp() {
-        // Bubble bar handle is only enabled on large screen devices.
-        assumeTrue(tapl.isTablet)
-        super.setUp()
-    }
-
-    /**
-     * Verifies whether the bubble app position is changed.
-     */
+    /** Verifies whether the bubble app position is changed. */
     @Test
     fun bubbleAppPositionShouldChange() {
         assertWithMessage("Bubble position should change after dragging")
-            .that(bubblePositionChanged).isTrue()
+            .that(bubblePositionChanged)
+            .isTrue()
     }
 
-    /**
-     * Verifies whether the bubble app window is always visible.
-     */
+    /** Verifies whether the bubble app window is always visible. */
     @Test
     fun testAppWindowIsAlwaysVisible() {
         wmTraceSubject.isAppWindowVisible(testApp).forAllEntries()

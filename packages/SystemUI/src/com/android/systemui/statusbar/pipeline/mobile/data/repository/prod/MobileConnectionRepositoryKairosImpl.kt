@@ -41,14 +41,13 @@ import android.telephony.TelephonyManager.ERI_ON
 import android.telephony.TelephonyManager.EXTRA_SUBSCRIPTION_ID
 import android.telephony.TelephonyManager.NETWORK_TYPE_UNKNOWN
 import android.telephony.TelephonyManager.UNKNOWN_CARRIER_ID
+import android.telephony.satellite.NtnSignalStrength
 import com.android.settingslib.Utils
-import com.android.systemui.KairosBuilder
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.flags.FeatureFlagsClassic
 import com.android.systemui.flags.Flags.ROAMING_INDICATOR_VIA_DISPLAY_INFO
 import com.android.systemui.kairos.Events
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.Transactional
 import com.android.systemui.kairos.awaitClose
@@ -59,7 +58,6 @@ import com.android.systemui.kairos.mapNotNull
 import com.android.systemui.kairos.stateOf
 import com.android.systemui.kairos.transactionally
 import com.android.systemui.kairos.util.nameTag
-import com.android.systemui.kairosBuilder
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.statusbar.pipeline.mobile.data.MobileInputLogger
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
@@ -78,13 +76,16 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConn
 import com.android.systemui.statusbar.pipeline.mobile.util.MobileMappingsProxy
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.pipeline.shared.data.model.toMobileDataActivityModel
+import com.android.systemui.util.collection.kairos.incremental
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
+import com.android.systemui.util.lifecycle.kairos.buildState
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import java.time.Duration
+import kotlin.collections.setOf
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asExecutor
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.scan
@@ -94,7 +95,6 @@ import kotlinx.coroutines.withContext
  * A repository implementation for a typical mobile connection (as opposed to a carrier merged
  * connection -- see [CarrierMergedConnectionRepository]).
  */
-@ExperimentalKairosApi
 class MobileConnectionRepositoryKairosImpl
 @AssistedInject
 constructor(
@@ -108,11 +108,15 @@ constructor(
     @Assisted systemUiCarrierConfig: SystemUiCarrierConfig,
     broadcastDispatcher: BroadcastDispatcher,
     private val mobileMappingsProxy: MobileMappingsProxy,
-    @Background private val bgDispatcher: CoroutineDispatcher,
+    @param:Background private val bgDispatcher: CoroutineDispatcher,
     logger: MobileInputLogger,
     @Assisted override val tableLogBuffer: TableLogBuffer,
     flags: FeatureFlagsClassic,
-) : MobileConnectionRepositoryKairos, KairosBuilder by kairosBuilder() {
+) :
+    MobileConnectionRepositoryKairos,
+    BaseKairosActivatableWithBuilder(
+        name = { "MobileConnectionRepositoryKairosImpl(subId=$subId)" }
+    ) {
 
     init {
         if (telephonyManager.subscriptionId != subId) {
@@ -140,106 +144,125 @@ constructor(
      * it tracked. We use the [scan] operator here to track the most recent callback of _each type_
      * here. See [TelephonyCallbackState] to see how the callbacks are stored.
      */
-    private val callbackEvents: Events<TelephonyCallbackState> = buildEvents {
-        coalescingEvents(
-            initialValue = TelephonyCallbackState(),
-            coalesce = TelephonyCallbackState::applyEvent,
-        ) {
-            val callback =
-                object :
-                    TelephonyCallback(),
-                    TelephonyCallback.CarrierNetworkListener,
-                    TelephonyCallback.CarrierRoamingNtnListener,
-                    TelephonyCallback.DataActivityListener,
-                    TelephonyCallback.DataConnectionStateListener,
-                    TelephonyCallback.DataEnabledListener,
-                    TelephonyCallback.DisplayInfoListener,
-                    TelephonyCallback.ServiceStateListener,
-                    TelephonyCallback.SignalStrengthsListener,
-                    TelephonyCallback.EmergencyCallbackModeListener {
+    private val callbackEvents: Events<TelephonyCallbackState> =
+        builder.buildEvents {
+            coalescingEvents(
+                initialValue = TelephonyCallbackState(),
+                coalesce = { state, event -> state.applyEvent(event) },
+            ) {
+                val callback =
+                    object :
+                        TelephonyCallback(),
+                        TelephonyCallback.CarrierNetworkListener,
+                        TelephonyCallback.CarrierRoamingNtnListener,
+                        TelephonyCallback.DataActivityListener,
+                        TelephonyCallback.DataConnectionStateListener,
+                        TelephonyCallback.DataEnabledListener,
+                        TelephonyCallback.DisplayInfoListener,
+                        TelephonyCallback.ServiceStateListener,
+                        TelephonyCallback.SignalStrengthsListener,
+                        TelephonyCallback.EmergencyCallbackModeListener {
 
-                    override fun onCarrierNetworkChange(active: Boolean) {
-                        logger.logOnCarrierNetworkChange(active, subId)
-                        emit(CallbackEvent.OnCarrierNetworkChange(active))
-                    }
+                        override fun onCarrierNetworkChange(active: Boolean) {
+                            logger.logOnCarrierNetworkChange(active, subId)
+                            emit(CallbackEvent.OnCarrierNetworkChange(active))
+                        }
 
-                    override fun onCarrierRoamingNtnModeChanged(active: Boolean) {
-                        logger.logOnCarrierRoamingNtnModeChanged(active, subId)
-                        emit(CallbackEvent.OnCarrierRoamingNtnModeChanged(active))
-                    }
+                        override fun onCarrierRoamingNtnModeChanged(active: Boolean) {
+                            logger.logOnCarrierRoamingNtnModeChanged(active, subId)
+                            emit(CallbackEvent.OnCarrierRoamingNtnModeChanged(active))
+                        }
 
-                    override fun onDataActivity(direction: Int) {
-                        logger.logOnDataActivity(direction, subId)
-                        emit(CallbackEvent.OnDataActivity(direction))
-                    }
+                        override fun onDataActivity(direction: Int) {
+                            logger.logOnDataActivity(direction, subId)
+                            emit(CallbackEvent.OnDataActivity(direction))
+                        }
 
-                    override fun onDataEnabledChanged(enabled: Boolean, reason: Int) {
-                        logger.logOnDataEnabledChanged(enabled, subId)
-                        emit(CallbackEvent.OnDataEnabledChanged(enabled))
-                    }
+                        override fun onDataEnabledChanged(enabled: Boolean, reason: Int) {
+                            logger.logOnDataEnabledChanged(enabled, subId)
+                            emit(CallbackEvent.OnDataEnabledChanged(enabled))
+                        }
 
-                    override fun onDataConnectionStateChanged(dataState: Int, networkType: Int) {
-                        logger.logOnDataConnectionStateChanged(dataState, networkType, subId)
-                        emit(CallbackEvent.OnDataConnectionStateChanged(dataState))
-                    }
+                        override fun onDataConnectionStateChanged(
+                            dataState: Int,
+                            networkType: Int,
+                        ) {
+                            logger.logOnDataConnectionStateChanged(dataState, networkType, subId)
+                            emit(CallbackEvent.OnDataConnectionStateChanged(dataState))
+                        }
 
-                    override fun onDisplayInfoChanged(telephonyDisplayInfo: TelephonyDisplayInfo) {
-                        logger.logOnDisplayInfoChanged(telephonyDisplayInfo, subId)
-                        emit(CallbackEvent.OnDisplayInfoChanged(telephonyDisplayInfo))
-                    }
+                        override fun onDisplayInfoChanged(
+                            telephonyDisplayInfo: TelephonyDisplayInfo
+                        ) {
+                            logger.logOnDisplayInfoChanged(telephonyDisplayInfo, subId)
+                            emit(CallbackEvent.OnDisplayInfoChanged(telephonyDisplayInfo))
+                        }
 
-                    override fun onServiceStateChanged(serviceState: ServiceState) {
-                        logger.logOnServiceStateChanged(serviceState, subId)
-                        emit(CallbackEvent.OnServiceStateChanged(serviceState))
-                    }
+                        override fun onServiceStateChanged(serviceState: ServiceState) {
+                            logger.logOnServiceStateChanged(serviceState, subId)
+                            emit(CallbackEvent.OnServiceStateChanged(serviceState))
+                        }
 
-                    override fun onSignalStrengthsChanged(signalStrength: SignalStrength) {
-                        logger.logOnSignalStrengthsChanged(signalStrength, subId)
-                        emit(CallbackEvent.OnSignalStrengthChanged(signalStrength))
-                    }
+                        override fun onSignalStrengthsChanged(signalStrength: SignalStrength) {
+                            logger.logOnSignalStrengthsChanged(signalStrength, subId)
+                            emit(CallbackEvent.OnSignalStrengthChanged(signalStrength))
+                        }
 
-                    override fun onCallbackModeStarted(
-                        type: Int,
-                        timerDuration: Duration,
-                        subId: Int,
-                    ) {
-                        // logger.logOnCallBackModeStarted(type, subId)
-                        emit(CallbackEvent.OnCallBackModeStarted(type))
-                    }
+                        override fun onCarrierRoamingNtnSignalStrengthChanged(
+                            signalStrength: NtnSignalStrength
+                        ) {
+                            logger.logNtnSignalStrengthChanged(signalStrength, subId)
+                            emit(
+                                CallbackEvent.OnCarrierRoamingNtnSignalStrengthChanged(
+                                    signalStrength
+                                )
+                            )
+                        }
 
-                    override fun onCallbackModeRestarted(
-                        type: Int,
-                        timerDuration: Duration,
-                        subId: Int,
-                    ) {
-                        // no-op
-                    }
+                        override fun onCallbackModeStarted(
+                            type: Int,
+                            timerDuration: Duration,
+                            subId: Int,
+                        ) {
+                            // logger.logOnCallBackModeStarted(type, subId)
+                            emit(CallbackEvent.OnCallBackModeStarted(type))
+                        }
 
-                    override fun onCallbackModeStopped(type: Int, reason: Int, subId: Int) {
-                        // logger.logOnCallBackModeStopped(type, reason, subId)
-                        emit(CallbackEvent.OnCallBackModeStopped(type))
+                        override fun onCallbackModeRestarted(
+                            type: Int,
+                            timerDuration: Duration,
+                            subId: Int,
+                        ) {
+                            // no-op
+                        }
+
+                        override fun onCallbackModeStopped(type: Int, reason: Int, subId: Int) {
+                            // logger.logOnCallBackModeStopped(type, reason, subId)
+                            emit(CallbackEvent.OnCallBackModeStopped(type))
+                        }
                     }
+                withContext(bgDispatcher) {
+                    telephonyManager.registerTelephonyCallback(bgDispatcher.asExecutor(), callback)
                 }
-            withContext(bgDispatcher) {
-                telephonyManager.registerTelephonyCallback(bgDispatcher.asExecutor(), callback)
+                awaitClose { telephonyManager.unregisterTelephonyCallback(callback) }
             }
-            awaitClose { telephonyManager.unregisterTelephonyCallback(callback) }
         }
-    }
 
-    private val serviceState: State<ServiceState?> = buildState {
-        callbackEvents
-            .mapNotNull { it.onServiceStateChanged?.serviceState }
-            .holdState(null, nameTag("MobileConnectionRepositoryKairosImpl.serviceState"))
-    }
+    private val serviceState: State<ServiceState?> =
+        builder.buildState {
+            callbackEvents
+                .mapNotNull { it.onServiceStateChanged?.serviceState }
+                .holdState(null, nameTag("MobileConnectionRepositoryKairosImpl.serviceState"))
+        }
 
     override val isEmergencyOnly: State<Boolean> = serviceState.map { it?.isEmergencyOnly == true }
 
-    private val displayInfo: State<TelephonyDisplayInfo?> = buildState {
-        callbackEvents
-            .mapNotNull { it.onDisplayInfoChanged?.telephonyDisplayInfo }
-            .holdState(null, nameTag("MobileConnectionRepositoryKairosImpl.displayInfo"))
-    }
+    private val displayInfo: State<TelephonyDisplayInfo?> =
+        builder.buildState {
+            callbackEvents
+                .mapNotNull { it.onDisplayInfoChanged?.telephonyDisplayInfo }
+                .holdState(null, nameTag("MobileConnectionRepositoryKairosImpl.displayInfo"))
+        }
 
     override val isRoaming: State<Boolean> =
         if (flags.isEnabled(ROAMING_INDICATOR_VIA_DISPLAY_INFO)) {
@@ -253,23 +276,25 @@ constructor(
     override val isInService: State<Boolean> =
         serviceState.map { it?.let(Utils::isInService) == true }
 
-    private val carrierRoamingNtnActive: State<Boolean> = buildState {
-        callbackEvents
-            .mapNotNull { it.onCarrierRoamingNtnModeChanged?.active }
-            .holdState(
-                false,
-                nameTag("MobileConnectionRepositoryKairosImpl.carrierRoamingNtnActive"),
-            )
-    }
+    private val carrierRoamingNtnActive: State<Boolean> =
+        builder.buildState {
+            callbackEvents
+                .mapNotNull { it.onCarrierRoamingNtnModeChanged?.active }
+                .holdState(
+                    false,
+                    nameTag("MobileConnectionRepositoryKairosImpl.carrierRoamingNtnActive"),
+                )
+        }
 
     override val isNonTerrestrial: State<Boolean>
         get() = carrierRoamingNtnActive
 
-    private val signalStrength: State<SignalStrength?> = buildState {
-        callbackEvents
-            .mapNotNull { it.onSignalStrengthChanged?.signalStrength }
-            .holdState(null, nameTag("MobileConnectionRepositoryKairosImpl.signalStrength"))
-    }
+    private val signalStrength: State<SignalStrength?> =
+        builder.buildState {
+            callbackEvents
+                .mapNotNull { it.onSignalStrengthChanged?.signalStrength }
+                .holdState(null, nameTag("MobileConnectionRepositoryKairosImpl.signalStrength"))
+        }
 
     override val isGsm: State<Boolean> = signalStrength.map { it?.isGsm == true }
 
@@ -282,44 +307,52 @@ constructor(
     override val primaryLevel: State<Int> =
         signalStrength.map { it?.level ?: SIGNAL_STRENGTH_NONE_OR_UNKNOWN }
 
-    override val satelliteLevel: State<Int> = buildState {
-        callbackEvents
-            .mapNotNull { it.onCarrierRoamingNtnSignalStrengthChanged?.signalStrength?.level }
-            .holdState(0, nameTag("MobileConnectionRepositoryKairosImpl.satelliteLevel"))
-    }
+    override val satelliteLevel: State<Int> =
+        builder.buildState {
+            callbackEvents
+                .mapNotNull { it.onCarrierRoamingNtnSignalStrengthChanged?.signalStrength?.level }
+                .holdState(0, nameTag("MobileConnectionRepositoryKairosImpl.satelliteLevel"))
+        }
 
-    override val dataConnectionState: State<DataConnectionState> = buildState {
-        callbackEvents
-            .mapNotNull { it.onDataConnectionStateChanged?.dataState?.toDataConnectionType() }
-            .holdState(
-                Disconnected,
-                nameTag("MobileConnectionRepositoryKairosImpl.dataConnectionState"),
-            )
-    }
+    override val dataConnectionState: State<DataConnectionState> =
+        builder.buildState {
+            callbackEvents
+                .mapNotNull { it.onDataConnectionStateChanged?.dataState?.toDataConnectionType() }
+                .holdState(
+                    Disconnected,
+                    nameTag("MobileConnectionRepositoryKairosImpl.dataConnectionState"),
+                )
+        }
 
-    override val dataActivityDirection: State<DataActivityModel> = buildState {
-        callbackEvents
-            .mapNotNull { it.onDataActivity?.direction?.toMobileDataActivityModel() }
-            .holdState(
-                DataActivityModel(hasActivityIn = false, hasActivityOut = false),
-                nameTag("MobileConnectionRepositoryKairosImpl.dataActivityDirection"),
-            )
-    }
+    override val dataActivityDirection: State<DataActivityModel> =
+        builder.buildState {
+            callbackEvents
+                .mapNotNull { it.onDataActivity?.direction?.toMobileDataActivityModel() }
+                .holdState(
+                    DataActivityModel(hasActivityIn = false, hasActivityOut = false),
+                    nameTag("MobileConnectionRepositoryKairosImpl.dataActivityDirection"),
+                )
+        }
 
-    override val carrierNetworkChangeActive: State<Boolean> = buildState {
-        callbackEvents
-            .mapNotNull { it.onCarrierNetworkChange?.active }
-            .holdState(
-                false,
-                nameTag("MobileConnectionRepositoryKairosImpl.carrierNetworkChangeActive"),
-            )
-    }
+    override val carrierNetworkChangeActive: State<Boolean> =
+        builder.buildState {
+            callbackEvents
+                .mapNotNull { it.onCarrierNetworkChange?.active }
+                .holdState(
+                    false,
+                    nameTag("MobileConnectionRepositoryKairosImpl.carrierNetworkChangeActive"),
+                )
+        }
 
-    private val telephonyDisplayInfo: State<TelephonyDisplayInfo?> = buildState {
-        callbackEvents
-            .mapNotNull { it.onDisplayInfoChanged?.telephonyDisplayInfo }
-            .holdState(null, nameTag("MobileConnectionRepositoryKairosImpl.telephonyDisplayInfo"))
-    }
+    private val telephonyDisplayInfo: State<TelephonyDisplayInfo?> =
+        builder.buildState {
+            callbackEvents
+                .mapNotNull { it.onDisplayInfoChanged?.telephonyDisplayInfo }
+                .holdState(
+                    null,
+                    nameTag("MobileConnectionRepositoryKairosImpl.telephonyDisplayInfo"),
+                )
+        }
 
     override val resolvedNetworkType: State<ResolvedNetworkType> =
         telephonyDisplayInfo.map { displayInfo ->
@@ -334,17 +367,19 @@ constructor(
                 ?: UnknownNetworkType
         }
 
-    override val inflateSignalStrength: State<Boolean> = buildState {
-        systemUiCarrierConfig.shouldInflateSignalStrength.toState(
-            nameTag("MobileConnectionRepositoryKairosImpl.inflateSignalStrength")
-        )
-    }
+    override val inflateSignalStrength: State<Boolean> =
+        builder.buildState {
+            systemUiCarrierConfig.shouldInflateSignalStrength.toState(
+                nameTag("MobileConnectionRepositoryKairosImpl.inflateSignalStrength")
+            )
+        }
 
-    override val allowNetworkSliceIndicator: State<Boolean> = buildState {
-        systemUiCarrierConfig.allowNetworkSliceIndicator.toState(
-            nameTag("MobileConnectionRepositoryKairosImpl.allowNetworkSliceIndicator")
-        )
-    }
+    override val allowNetworkSliceIndicator: State<Boolean> =
+        builder.buildState {
+            systemUiCarrierConfig.allowNetworkSliceIndicator.toState(
+                nameTag("MobileConnectionRepositoryKairosImpl.allowNetworkSliceIndicator")
+            )
+        }
 
     override val numberOfLevels: State<Int> =
         inflateSignalStrength.map { shouldInflate ->
@@ -371,107 +406,105 @@ constructor(
     private val cdmaEnhancedRoamingIndicatorDisplayNumber: Transactional<Int?> = transactionally {
         try {
             telephonyManager.cdmaEnhancedRoamingIndicatorDisplayNumber
-        } catch (e: UnsupportedOperationException) {
+        } catch (_: UnsupportedOperationException) {
             // Handles the same as a function call failure
             null
         }
     }
 
-    override val cdmaRoaming: State<Boolean> = buildState {
-        telephonyPollingEvent
-            .map {
-                val cdmaEri = cdmaEnhancedRoamingIndicatorDisplayNumber.sample()
-                cdmaEri == ERI_ON || cdmaEri == ERI_FLASH
-            }
-            .holdState(false, nameTag("MobileConnectionRepositoryKairosImpl.cdmaRoaming"))
-    }
+    override val cdmaRoaming: State<Boolean> =
+        builder.buildState {
+            telephonyPollingEvent
+                .map {
+                    val cdmaEri = cdmaEnhancedRoamingIndicatorDisplayNumber.sample()
+                    cdmaEri == ERI_ON || cdmaEri == ERI_FLASH
+                }
+                .holdState(false, nameTag("MobileConnectionRepositoryKairosImpl.cdmaRoaming"))
+        }
 
-    override val carrierId: State<Int> = buildState {
-        broadcastDispatcher
-            .broadcastFlow(
-                filter =
-                    IntentFilter(TelephonyManager.ACTION_SUBSCRIPTION_CARRIER_IDENTITY_CHANGED),
-                map = { intent, _ -> intent },
-            )
-            .filter { intent ->
-                intent.getIntExtra(EXTRA_SUBSCRIPTION_ID, INVALID_SUBSCRIPTION_ID) == subId
-            }
-            .map { it.carrierId() }
-            .toState(
-                telephonyManager.simCarrierId,
-                nameTag("MobileConnectionRepositoryKairosImpl.carrierId"),
-            )
-    }
+    override val carrierId: State<Int> =
+        builder.buildState {
+            broadcastDispatcher
+                .broadcastFlow(
+                    filter =
+                        IntentFilter(TelephonyManager.ACTION_SUBSCRIPTION_CARRIER_IDENTITY_CHANGED),
+                    map = { intent, _ -> intent },
+                )
+                .filter { intent ->
+                    intent.getIntExtra(EXTRA_SUBSCRIPTION_ID, INVALID_SUBSCRIPTION_ID) == subId
+                }
+                .map { it.carrierId() }
+                .toState(
+                    telephonyManager.simCarrierId,
+                    nameTag("MobileConnectionRepositoryKairosImpl.carrierId"),
+                )
+        }
 
-    /**
-     * BroadcastDispatcher does not handle sticky broadcasts, so we can't use it here. Note that we
-     * now use the [SharingStarted.Eagerly] strategy, because there have been cases where the sticky
-     * broadcast does not represent the correct state.
-     *
-     * See b/322432056 for context.
-     */
     @SuppressLint("RegisterReceiverViaContext")
-    override val networkName: State<NetworkNameModel> = buildState {
-        conflatedEvents {
-                val receiver =
-                    object : BroadcastReceiver() {
-                        override fun onReceive(context: Context, intent: Intent) {
-                            if (
-                                intent.getIntExtra(
-                                    EXTRA_SUBSCRIPTION_INDEX,
-                                    INVALID_SUBSCRIPTION_ID,
-                                ) == subId
-                            ) {
-                                logger.logServiceProvidersUpdatedBroadcast(intent)
-                                emit(
-                                    intent.toNetworkNameModel(networkNameSeparator)
-                                        ?: defaultNetworkName
-                                )
+    override val networkName: State<NetworkNameModel> =
+        builder.buildState {
+            conflatedEvents {
+                    val receiver =
+                        object : BroadcastReceiver() {
+                            override fun onReceive(context: Context, intent: Intent) {
+                                if (
+                                    intent.getIntExtra(
+                                        EXTRA_SUBSCRIPTION_INDEX,
+                                        INVALID_SUBSCRIPTION_ID,
+                                    ) == subId
+                                ) {
+                                    logger.logServiceProvidersUpdatedBroadcast(intent)
+                                    emit(
+                                        intent.toNetworkNameModel(networkNameSeparator)
+                                            ?: defaultNetworkName
+                                    )
+                                }
                             }
                         }
-                    }
 
-                context.registerReceiver(
-                    receiver,
-                    IntentFilter(TelephonyManager.ACTION_SERVICE_PROVIDERS_UPDATED),
+                    context.registerReceiver(
+                        receiver,
+                        IntentFilter(TelephonyManager.ACTION_SERVICE_PROVIDERS_UPDATED),
+                    )
+
+                    awaitClose { context.unregisterReceiver(receiver) }
+                }
+                .holdState(
+                    defaultNetworkName,
+                    nameTag("MobileConnectionRepositoryKairosImpl.networkName"),
                 )
+        }
 
-                awaitClose { context.unregisterReceiver(receiver) }
-            }
-            .holdState(
-                defaultNetworkName,
-                nameTag("MobileConnectionRepositoryKairosImpl.networkName"),
-            )
-    }
-
-    override val dataEnabled: State<Boolean> = buildState {
-        callbackEvents
-            .mapNotNull { it.onDataEnabledChanged?.enabled }
-            .holdState(
-                telephonyManager.isDataConnectionAllowed,
-                nameTag("MobileConnectionRepositoryKairosImpl.dataEnabled"),
-            )
-    }
+    override val dataEnabled: State<Boolean> =
+        builder.buildState {
+            callbackEvents
+                .mapNotNull { it.onDataEnabledChanged?.enabled }
+                .holdState(
+                    telephonyManager.isDataConnectionAllowed,
+                    nameTag("MobileConnectionRepositoryKairosImpl.dataEnabled"),
+                )
+        }
 
     override fun setDataEnabled(enabled: Boolean) {
         telephonyManager.setDataEnabledForReason(TelephonyManager.DATA_ENABLED_REASON_USER, enabled)
     }
 
-    override val isInEcmMode: State<Boolean> = buildState {
-        callbackEvents
-            .mapNotNull {
-                (it.addedCallbackModes to it.removedCallbackModes).takeIf { (added, removed) ->
-                    added.isNotEmpty() || removed.isNotEmpty()
+    override val isInEcmMode: State<Boolean> =
+        builder.buildState {
+            callbackEvents
+                .mapNotNull {
+                    (it.addedCallbackModes to it.removedCallbackModes).takeIf { (added, removed) ->
+                        added.isNotEmpty() || removed.isNotEmpty()
+                    }
                 }
-            }
-            .foldState(
-                emptySet<Int>(),
-                nameTag("MobileConnectionRepositoryKairosImpl.isInEcmMode"),
-            ) { (added, removed), acc ->
-                acc - removed + added
-            }
-            .map { it.isNotEmpty() }
-    }
+                .foldState(
+                    emptySet<Int>(),
+                    nameTag("MobileConnectionRepositoryKairosImpl.isInEcmMode"),
+                ) { (added, removed), acc ->
+                    acc - removed + added
+                }
+                .map { it.isNotEmpty() }
+        }
 
     /** Typical mobile connections aren't available during airplane mode. */
     override val isAllowedDuringAirplaneMode: State<Boolean> = stateOf(false)
@@ -490,32 +523,28 @@ constructor(
             .build()
 
     @SuppressLint("MissingPermission")
-    override val hasPrioritizedNetworkCapabilities: State<Boolean> = buildState {
-        conflatedEvents {
-                // Our network callback listens only for this.subId && net_cap_prioritize_latency
-                // therefore our state is a simple mapping of whether or not that network exists
-                val callback =
-                    object : NetworkCallback() {
-                        override fun onAvailable(network: Network) {
-                            logger.logPrioritizedNetworkAvailable(network.netId)
-                            emit(true)
+    override val hasPrioritizedNetworkCapabilities: State<Boolean> =
+        builder.buildState {
+            incremental {
+                    val callback =
+                        object : NetworkCallback() {
+                            override fun onAvailable(network: Network) {
+                                logger.logPrioritizedNetworkAvailable(subId, network.netId)
+                                emitAddition(network.netId)
+                            }
+
+                            override fun onLost(network: Network) {
+                                logger.logPrioritizedNetworkLost(subId, network.netId)
+                                emitRemoval(network.netId)
+                            }
                         }
 
-                        override fun onLost(network: Network) {
-                            logger.logPrioritizedNetworkLost(network.netId)
-                            emit(false)
-                        }
-                    }
+                    connectivityManager.registerNetworkCallback(networkSliceRequest, callback)
 
-                connectivityManager.registerNetworkCallback(networkSliceRequest, callback)
-
-                awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
-            }
-            .holdState(
-                false,
-                nameTag("MobileConnectionRepositoryKairosImpl.hasPrioritizedNetworkCapabilities"),
-            )
-    }
+                    awaitClose { connectivityManager.unregisterNetworkCallback(callback) }
+                }
+                .map { it.isNotEmpty() }
+        }
 
     @AssistedFactory
     fun interface Factory {

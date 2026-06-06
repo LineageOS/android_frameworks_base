@@ -135,7 +135,7 @@ public class CrossFadeHelper {
     }
 
     private static void updateLayerType(View view, float alpha) {
-        if (view.hasOverlappingRendering() && alpha > 0.0f && alpha < 1.0f) {
+        if (view.getHasOverlappingRendering() && alpha > 0.0f && alpha < 1.0f) {
             if (view.getLayerType() != View.LAYER_TYPE_HARDWARE) {
                 view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
                 view.setTag(R.id.cross_fade_layer_type_changed_tag, true);

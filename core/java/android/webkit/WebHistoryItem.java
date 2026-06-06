@@ -27,13 +27,13 @@ import android.graphics.Bitmap;
  * @see WebBackForwardList
  */
 public abstract class WebHistoryItem implements Cloneable {
+
     /**
      * Return an identifier for this history item. If an item is a copy of
      * another item, the identifiers will be the same even if they are not the
      * same object.
      * @return The id for this item.
      * @deprecated This method is now obsolete.
-     * @hide Since API level {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
      */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi

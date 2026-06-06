@@ -1,0 +1,729 @@
+/*
+ * Copyright (C) 2017 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.security.keychain;
+
+import static android.os.PowerWhitelistManager.REASON_KEY_CHAIN;
+
+import android.annotation.Hide;
+import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.app.admin.DevicePolicyManager;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.hardware.security.keymint.ErrorCode;
+import android.os.Process;
+import android.os.RemoteException;
+import android.os.ServiceSpecificException;
+import android.os.UserHandle;
+import android.security.Flags;
+import android.security.IKeyChainService;
+import android.security.KeyChain;
+import android.security.KeyChain.KeyChainConnection;
+import android.security.KeyChainException;
+import android.security.KeyChainManager;
+import android.security.KeyStore2;
+import android.security.keymaster.KeymasterCertificateChain;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.security.keystore.ParcelableKeyGenParameterSpec;
+import android.security.keystore.StrongBoxUnavailableException;
+import android.security.keystore2.AndroidKeyStoreLoadStoreParameter;
+import android.system.keystore2.Domain;
+import android.system.keystore2.KeyDescriptor;
+import android.system.keystore2.KeyPermission;
+import android.text.TextUtils;
+import android.util.Slog;
+
+import com.android.server.DeviceIdleInternal;
+import com.android.server.LocalServices;
+import com.android.server.SystemService;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.security.InvalidAlgorithmParameterException;
+import java.security.KeyPairGenerator;
+import java.security.KeyStore;
+import java.security.KeyStoreException;
+import java.security.NoSuchAlgorithmException;
+import java.security.NoSuchProviderException;
+import java.security.ProviderException;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+/**
+ * System service for managing KeyChain operations and certificate storage.
+ * It distinguishes between device-scoped and user-scoped certificates:
+ *
+ * <ul>
+ *   <li><b>Device-scoped certificates:</b> This service directly manages the storage,
+ *       retrieval, and access control for certificates that are shared across all
+ *       affiliated users on the device.
+ *   <li><b>User-scoped certificates:</b> Operations on traditional user-specific
+ *       certificates are delegated to the {@code com.android.keychain} app running
+ *       within the respective user profile, via the {@link android.security.IKeyChainService}
+ *       interface.
+ * </ul>
+ *
+ * <p>
+ * This service also publishes the {@link KeyChainLocalService} interface, allowing
+ * other components within the system server to interact with it efficiently without
+ * full Binder IPC overhead.
+ * <p>
+ * This dual responsibility marks a shift in KeyChain architecture, moving core
+ * device-level logic into the system server while still leveraging the existing
+ * KeyChain app for per-user credential management.
+ * <p>
+ * With the introduction of background check, PACKAGE_* broadcasts (_ADDED, _REMOVED, _REPLACED)
+ * aren't received when the KeyChain app is in the background, which is bad as it uses those to
+ * drive internal cleanup.
+ * <p>
+ *
+ * TODO (b/35968281) The long-term goal is to potentially centralize more logic here.
+ */
+@Hide
+public class KeyChainSystemService extends SystemService {
+
+    private static final String TAG = "KeyChainSystemService";
+
+    private final Context mContext;
+
+    /**
+     * Maximum time limit for the KeyChain app to deal with packages being removed.
+     */
+    private static final int KEYCHAIN_IDLE_ALLOWLIST_DURATION_MS = 30 * 1000;
+
+    private final KeyChainLocalService mLocalService = new KeyChainLocalService(this);
+
+    public KeyChainSystemService(final Context context) {
+        super(context);
+        mContext = context;
+        LocalServices.addService(KeyChainManagerInternal.class, mLocalService);
+    }
+
+    @Override
+    public void onStart() {
+        IntentFilter packageFilter = new IntentFilter(Intent.ACTION_PACKAGE_REMOVED);
+        packageFilter.addDataScheme("package");
+        try {
+            getContext().registerReceiverAsUser(mPackageReceiver, UserHandle.ALL,
+                    packageFilter, null /*broadcastPermission*/, null /*handler*/);
+        } catch (RuntimeException e) {
+            Slog.w(TAG, "Unable to register for package removed broadcast", e);
+        }
+    }
+
+    private final BroadcastReceiver mPackageReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(final Context context, final Intent broadcastIntent) {
+            if (broadcastIntent.getPackage() != null) {
+                return;
+            }
+
+            try {
+                final Intent intent = new Intent(IKeyChainService.class.getName());
+                ComponentName service =
+                        intent.resolveSystemService(getContext().getPackageManager(), 0 /*flags*/);
+                if (service == null) {
+                    return;
+                }
+                intent.setComponent(service);
+                intent.setAction(broadcastIntent.getAction());
+                startServiceInBackgroundAsUser(intent, UserHandle.of(getSendingUserId()));
+            } catch (RuntimeException e) {
+                Slog.e(TAG, "Unable to forward package removed broadcast to KeyChain", e);
+            }
+        }
+    };
+
+
+    private void startServiceInBackgroundAsUser(final Intent intent, final UserHandle user) {
+        if (intent.getComponent() == null) {
+            return;
+        }
+
+        final String packageName = intent.getComponent().getPackageName();
+        final DeviceIdleInternal idleController =
+                LocalServices.getService(DeviceIdleInternal.class);
+        idleController.addPowerSaveTempWhitelistApp(Process.myUid(), packageName,
+                KEYCHAIN_IDLE_ALLOWLIST_DURATION_MS, user.getIdentifier(), false,
+                REASON_KEY_CHAIN, "keychain");
+
+        getContext().startServiceAsUser(intent, user);
+    }
+
+    /**
+     * Installs a key pair into the keychain for the specified scope.
+     *
+     * @return {@code true} on success.
+     */
+    public boolean installKeyPair(
+            @NonNull byte[] pkcs8PrivateKey,
+            @NonNull byte[] certificate,
+            @Nullable byte[][] certificateChain,
+            @NonNull KeyPairAlias keyPairAlias) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return installDeviceKeyPair(
+                    pkcs8PrivateKey, certificate, certificateChain, keyPairAlias.alias);
+        } else {
+            return installUserKeyPair(
+                    pkcs8PrivateKey,
+                    certificate,
+                    certificateChain,
+                    keyPairAlias.alias,
+                    keyPairAlias.userId);
+        }
+    }
+
+    /** Delegates key pair installation to the per-user KeyChain app. */
+    private boolean installUserKeyPair(
+            @NonNull byte[] pkcs8PrivateKey,
+            @NonNull byte[] certificate,
+            @Nullable byte[][] certificateChain,
+            @NonNull String alias,
+            int userId) {
+        // TODO(b/475733339): Implement user-scoped delegation to IKeyChainService
+        Slog.i(TAG, "User-scoped installKeyPair not yet implemented.");
+        return false;
+    }
+
+    /** Installs a key pair into the device-wide keychain. */
+    private boolean installDeviceKeyPair(
+            @NonNull byte[] pkcs8PrivateKey,
+            @NonNull byte[] certificate,
+            @Nullable byte[][] certificateChain,
+            @NonNull String alias) {
+        if (!Flags.enableDeviceCertificates()) {
+            Slog.w(
+                    TAG,
+                    "Device-scoped certificate installation requires "
+                            + "enable_device_certificates flag.");
+            return false;
+        }
+        // TODO(b/476375280): Implement device-scoped install
+        Slog.i(TAG, "Device-scoped installKeyPair not yet implemented.");
+        return false;
+    }
+
+    /**
+     * Generates a key pair within KeyChain for the specified scope.
+     *
+     * @return The {@link KeymasterCertificateChain} for the generated key pair, or {@code null} if
+     *     generation failed.
+     */
+    public KeymasterCertificateChain generateKeyPair(
+            @NonNull String algorithm,
+            @NonNull KeyGenParameterSpec keySpec,
+            @NonNull KeyPairAlias keyPairAlias)
+            throws ServiceSpecificException {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return generateDeviceKeyPair(algorithm, keySpec);
+        } else {
+            return generateUserKeyPair(algorithm, keySpec, keyPairAlias.userId);
+        }
+    }
+
+    /**
+     * Delegates key pair generation to the per-user KeyChain app.
+     */
+    private KeymasterCertificateChain generateUserKeyPair(
+            @NonNull String algorithm, @NonNull KeyGenParameterSpec keySpec, int userId)
+            throws ServiceSpecificException {
+        try {
+            return withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        String alias = keySpec.getKeystoreAlias();
+
+                        final int generationResult =
+                                keyChainService.generateKeyPair(
+                                        algorithm, new ParcelableKeyGenParameterSpec(keySpec));
+                        if (generationResult != KeyChain.KEY_GEN_SUCCESS) {
+                            switch (generationResult) {
+                                case KeyChain.KEY_GEN_NO_SUCH_ALGORITHM:
+                                    throw new IllegalArgumentException(
+                                            "Invalid algorithm: " + algorithm);
+                                case KeyChain.KEY_GEN_INVALID_ALGORITHM_PARAMETERS:
+                                    throw new IllegalArgumentException(
+                                            "Invalid KeyGenParameterSpec for alias: " + alias);
+                                case KeyChain.KEY_GEN_STRONGBOX_UNAVAILABLE:
+                                    throw new ServiceSpecificException(
+                                            DevicePolicyManager.KEY_GEN_STRONGBOX_UNAVAILABLE,
+                                            "StrongBox is not available for key pair generation "
+                                                    + " for: "
+                                                    + alias);
+                                case KeyChain.KEY_GEN_NO_KEYSTORE_PROVIDER:
+                                    Slog.e(TAG, "Keystore provider not found for alias: " + alias);
+                                    throw new ServiceSpecificException(
+                                            DevicePolicyManager.KEY_GEN_FAILURE,
+                                            "Internal error: Keystore provider not found.");
+                                case KeyChain.KEY_GEN_FAILURE:
+                                default:
+                                    Slog.e(
+                                            TAG,
+                                            "Key generation failed for alias: "
+                                                    + alias
+                                                    + " with code: "
+                                                    + generationResult);
+                                    throw new ServiceSpecificException(
+                                            DevicePolicyManager.KEY_GEN_FAILURE,
+                                            "Internal key generation error in KeyChain service.");
+                            }
+                        }
+                        return getCertificateChain(keyChainService, alias);
+                    });
+        } catch (KeyChainException e) {
+            Slog.e(TAG, "Error generating user key pair: " + e.getMessage(), e);
+            throw new ServiceSpecificException(DevicePolicyManager.KEY_GEN_FAILURE, e.getMessage());
+        }
+    }
+
+    /**
+     * Generates a key pair directly in the device-wide keychain.
+     */
+    private KeymasterCertificateChain generateDeviceKeyPair(
+            @NonNull String algorithm, @NonNull KeyGenParameterSpec keySpec)
+            throws ServiceSpecificException {
+        if (!Flags.enableDeviceCertificates()) {
+            Slog.w(
+                    TAG,
+                    "Device-scoped certificate generation requires "
+                            + "enable_device_certificates flag.");
+            return null;
+        }
+
+        final String alias = keySpec.getKeystoreAlias();
+
+        if (TextUtils.isEmpty(alias)) {
+            throw new IllegalArgumentException("Key alias cannot be empty.");
+        }
+        if (KeyChain.KEY_ALIAS_SELECTION_DENIED.equals(alias)) {
+            throw new IllegalArgumentException(
+                    "The alias specified for the key denotes "
+                            + "a reserved value and cannot be used to name a key: "
+                            + alias);
+        }
+
+        Slog.i(
+                TAG,
+                String.format(
+                        "Generating device key with alias %s, algorithm %s", alias, algorithm));
+
+        try {
+            KeyGenParameterSpec.Builder specBuilder = new KeyGenParameterSpec.Builder(keySpec);
+            specBuilder.setNamespace(KeyProperties.NAMESPACE_KEYCHAIN);
+            KeyPairGenerator kpg = KeyPairGenerator.getInstance(algorithm, "AndroidKeyStore");
+            kpg.initialize(specBuilder.build());
+            kpg.generateKeyPair();
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalArgumentException("Invalid algorithm: " + algorithm, e);
+        } catch (NoSuchProviderException e) {
+            Slog.e(TAG, "AndroidKeyStore provider not found for alias: " + alias, e);
+            throw new ServiceSpecificException(
+                    DevicePolicyManager.KEY_GEN_FAILURE,
+                    "Internal error: Keystore provider not found.");
+        } catch (InvalidAlgorithmParameterException e) {
+            throw new IllegalArgumentException(
+                    "Invalid KeyGenParameterSpec for alias: " + alias, e);
+        } catch (StrongBoxUnavailableException e) {
+            // This exception is a subclass of ProviderException, so it should be caught first.
+            throw new ServiceSpecificException(
+                    DevicePolicyManager.KEY_GEN_STRONGBOX_UNAVAILABLE,
+                    "StrongBox is not available for key pair generation for: " + alias);
+        } catch (ProviderException e) {
+            Throwable t = e.getCause();
+            if (t instanceof KeyStoreException) {
+                if (((android.security.KeyStoreException) t).getErrorCode()
+                        == ErrorCode.CANNOT_ATTEST_IDS) {
+                    throw new ServiceSpecificException(
+                            DevicePolicyManager.KEY_GEN_FAILURE,
+                            "Key attestation failed due to ID issues.");
+                }
+            }
+            Slog.e(TAG, "Key generation failed in Keystore for alias: " + alias, e);
+            throw new ServiceSpecificException(
+                    DevicePolicyManager.KEY_GEN_FAILURE, "Internal key generation error.");
+        }
+
+        // Retrieve the certificate chain so it can be returned to the caller.
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
+            Certificate[] chain = keyStore.getCertificateChain(alias);
+            if (chain == null || chain.length == 0) {
+                throw new ServiceSpecificException(
+                        DevicePolicyManager.KEY_GEN_FAILURE,
+                        "Failed to retrieve certificate chain for alias: " + alias);
+            }
+
+            List<byte[]> encodedCerts = new ArrayList<>(chain.length);
+            for (Certificate cert : chain) {
+                encodedCerts.add(cert.getEncoded());
+            }
+            return new KeymasterCertificateChain(encodedCerts);
+        } catch (KeyStoreException
+                | NoSuchAlgorithmException
+                | CertificateException
+                | IOException e) {
+            Slog.e(
+                    TAG,
+                    "Failed to load Keystore or retrieve certificate chain for alias: " + alias,
+                    e);
+            throw new ServiceSpecificException(
+                    DevicePolicyManager.KEY_GEN_FAILURE, "Failed to retrieve certificate chain.");
+        }
+    }
+
+    /**
+     * Sets the certificate for a key pair in the keychain for the specified scope.
+     *
+     * @return {@code true} on success.
+     */
+    public boolean setKeyPairCertificate(
+            @NonNull byte[] clientCertificate,
+            @Nullable byte[] clientCertificateChain,
+            @NonNull KeyPairAlias keyPairAlias) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return setDeviceKeyPairCertificate(
+                    keyPairAlias.alias, clientCertificate, clientCertificateChain);
+        } else {
+            return setUserKeyPairCertificate(
+                    keyPairAlias.alias,
+                    clientCertificate,
+                    clientCertificateChain,
+                    keyPairAlias.userId);
+        }
+    }
+
+    /** Delegates setting the key pair certificate to the per-user KeyChain app. */
+    private boolean setUserKeyPairCertificate(
+            @NonNull String alias,
+            @NonNull byte[] clientCertificate,
+            @Nullable byte[] clientCertificateChain,
+            int userId) {
+        // TODO(b/475733339): Implement user-scoped delegation to IKeyChainService
+        Slog.i(TAG, "User-scoped setKeyPairCertificate not yet implemented.");
+        return false;
+    }
+
+    /**
+     * Sets the certificate for a key pair in the device-wide keychain.
+     */
+    private boolean setDeviceKeyPairCertificate(
+            @NonNull String alias,
+            @NonNull byte[] clientCertificate,
+            @Nullable byte[] clientCertificateChain) {
+        if (!Flags.enableDeviceCertificates()) {
+            Slog.w(TAG, "Device-scoped certificate setting requires "
+                    + "enable_device_certificates flag.");
+            return false;
+        }
+        // TODO(b/476375280): Implement device-scoped operation
+        Slog.i(TAG, "Device-scoped setKeyPairCertificate not yet implemented.");
+        return false;
+    }
+
+    /**
+     * Set a grant for the specified UID for an existing key pair for the specified scope.
+     *
+     * @return {@code true} on success.
+     */
+    public boolean setGrant(
+            int uid,
+            @NonNull KeyPairAlias keyPairAlias,
+            boolean granted) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return setDeviceGrant(uid, keyPairAlias.alias, granted);
+        } else {
+            return setUserGrant(uid, keyPairAlias.alias, keyPairAlias.userId, granted);
+        }
+    }
+
+    /**
+     * Removes a key pair from KeyChain for the specified scope.
+     *
+     * @return {@code true} on success.
+     */
+    public boolean removeKeyPair(
+            @NonNull KeyPairAlias keyPairAlias) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return removeDeviceKeyPair(keyPairAlias.alias);
+        } else {
+            return removeUserKeyPair(keyPairAlias.alias, keyPairAlias.userId);
+        }
+    }
+
+    /** Delegates key pair removal to the per-user KeyChain app. */
+    private boolean removeUserKeyPair(@NonNull String alias, int userId) {
+        try {
+            return withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        try {
+                            return keyChainService.removeKeyPair(alias);
+                        } catch (RemoteException | AssertionError e) {
+                            Slog.e(TAG, "Error removing user keypair " + alias, e);
+                            return false;
+                        }
+                    });
+        } catch (KeyChainException e) {
+            if (e.getCause() instanceof InterruptedException) {
+                Slog.w(TAG, "Interrupted while removing user keypair " + alias, e);
+                Thread.currentThread().interrupt();
+            } else {
+                Slog.e(TAG, "Error removing user key pair for alias: " + alias, e);
+            }
+            return false;
+        }
+    }
+
+    /** Removes a key pair from the device-wide keychain. */
+    private boolean removeDeviceKeyPair(@NonNull String alias) {
+        if (!Flags.enableDeviceCertificates()) {
+            Slog.w(
+                    TAG,
+                    "Device-scoped certificate removal requires "
+                            + "enable_device_certificates flag.");
+            return false;
+        }
+        if (alias.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Alias cannot be null for removeDeviceKeyPair.");
+        }
+
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
+            if (!keyStore.containsAlias(alias)) {
+                Slog.w(TAG, "Device key alias not found to delete: " + alias);
+                return false;
+            }
+            keyStore.deleteEntry(alias);
+            return true;
+        } catch (KeyStoreException
+                | NoSuchAlgorithmException
+                | CertificateException
+                | IOException e) {
+            Slog.e(TAG, "Error removing device keypair " + alias, e);
+            return false;
+        }
+    }
+
+    /**
+     * Set a grant for the specified UID for an existing user-scoped key pair.
+     */
+    private boolean setUserGrant(int uid, @NonNull String alias, int userId, boolean granted) {
+        try {
+            return withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        return keyChainService.setGrant(uid, alias, granted);
+                    });
+        } catch (KeyChainException e) {
+            Slog.e(TAG, "Error setting user grant for alias: " + alias, e);
+            return false;
+        }
+    }
+
+    /**
+     * Creates a KeyDescriptor for a device-scoped KeyChain key.
+     * These keys are not app-specific and reside in the dedicated KeyChain namespace.
+     * The domain is set to SELINUX, as access is controlled by the system, not app UIDs.
+     *
+     * @param alias The alias of the key.
+     * @return A KeyDescriptor instance for the device-scoped key.
+     */
+    private KeyDescriptor makeDeviceKeyDescriptor(@NonNull String alias) {
+        KeyDescriptor key = new KeyDescriptor();
+        key.domain = Domain.SELINUX;
+        key.nspace = KeyProperties.NAMESPACE_KEYCHAIN;
+        key.alias = alias;
+        key.blob = null;
+        return key;
+    }
+
+    /** Set a grant for the specified UID for an existing device-wide key pair. */
+    private boolean setDeviceGrant(int uid, @NonNull String alias, boolean granted) {
+        if (!Flags.enableDeviceCertificates()) {
+            Slog.w(TAG, "Device-scoped grant setting requires enable_device_certificates flag.");
+            return false;
+        }
+        if (alias.isEmpty()) {
+            throw new IllegalArgumentException("Alias cannot be null for setDeviceGrant.");
+        }
+
+        try {
+            KeyDescriptor keyDescriptor = makeDeviceKeyDescriptor(alias);
+
+            KeyStore2 keyStore2 = KeyStore2.getInstance();
+            if (granted) {
+                int accessVector = KeyPermission.USE | KeyPermission.GET_INFO;
+                KeyDescriptor grantDescriptor = keyStore2.grant(keyDescriptor, uid, accessVector);
+                if (grantDescriptor != null) {
+                    Slog.i(
+                            TAG,
+                            "Successfully granted UID "
+                                    + uid
+                                    + " access to device key '"
+                                    + alias
+                                    + "'. Grant ID: "
+                                    + grantDescriptor.nspace);
+                } else {
+                    Slog.e(
+                            TAG,
+                            "Failed to grant UID "
+                                    + uid
+                                    + " access to device key '"
+                                    + alias
+                                    + "'. grant() returned null.");
+                    return false;
+                }
+            } else {
+                keyStore2.ungrant(keyDescriptor, uid);
+                Slog.i(TAG, "Revoked access for UID " + uid + " to device key '" + alias + "'.");
+            }
+            return true;
+        } catch (android.security.KeyStoreException e) {
+            Slog.e(
+                    TAG,
+                    "KeyStore2 service error for device key alias '"
+                            + alias
+                            + "' UID "
+                            + uid
+                            + ": "
+                            + e.getMessage()
+                            + " (Error code: "
+                            + e.getErrorCode()
+                            + ")",
+                    e);
+            return false;
+        } catch (Exception e) {
+            Slog.e(
+                    TAG,
+                    "Error while managing device grant for alias '"
+                            + alias
+                            + "': "
+                            + e.getMessage(),
+                    e);
+            return false;
+        }
+    }
+
+    @FunctionalInterface
+    private interface KeyChainAction<T> {
+        T run(IKeyChainService service) throws RemoteException, KeyChainException;
+    }
+
+    private <T> T withKeyChainService(int userId, KeyChainAction<T> action)
+            throws KeyChainException {
+        UserHandle userHandle = UserHandle.of(userId);
+        try (KeyChainConnection keyChainConnection = KeyChain.bindAsUser(mContext, userHandle)) {
+            IKeyChainService keyChain = keyChainConnection.getService();
+            if (keyChain == null) {
+                Slog.e(TAG, "IKeyChainService interface is null for user " + userId);
+                throw new KeyChainException(
+                        "KeyChainService interface is unexpectedly null for user " + userId);
+            }
+            return action.run(keyChain);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new KeyChainException("Interrupted during KeyChain service operation.", e);
+        } catch (RemoteException e) {
+            throw new KeyChainException("Remote exception from KeyChain service.", e);
+        }
+    }
+
+    private KeymasterCertificateChain getCertificateChain(IKeyChainService keyChain, String alias)
+            throws KeyChainException {
+        try {
+            final List<byte[]> encodedCerts = new ArrayList<>();
+            final CertificateFactory certFactory = CertificateFactory.getInstance("X.509");
+            final byte[] certChainBytes = keyChain.getCaCertificates(alias);
+            encodedCerts.add(keyChain.getCertificate(alias));
+            if (certChainBytes != null) {
+                final Collection<X509Certificate> certs =
+                        (Collection<X509Certificate>) certFactory.generateCertificates(
+                                new ByteArrayInputStream(certChainBytes));
+                for (X509Certificate cert : certs) {
+                    encodedCerts.add(cert.getEncoded());
+                }
+            }
+
+            return new KeymasterCertificateChain(encodedCerts);
+        } catch (RemoteException | CertificateException e) {
+            Slog.e(TAG, "While retrieving certificate chain.", e);
+            throw new KeyChainException("While retrieving certificate chain.", e);
+        }
+    }
+
+    /**
+     * Checks whether a key pair exists in the keychain for the specified scope.
+     *
+     * @return {@code true} if the key pair exists.
+     */
+    public boolean hasKeyPair(@NonNull KeyPairAlias keyPairAlias) {
+        if (keyPairAlias.scope == KeyChainManager.KEYPAIR_SCOPE_DEVICE) {
+            return hasDeviceKeyPair(keyPairAlias.alias);
+        } else {
+            return hasUserKeyPair(keyPairAlias.alias, keyPairAlias.userId);
+        }
+    }
+
+    private boolean hasUserKeyPair(@NonNull String alias, int userId) {
+        try {
+            return withKeyChainService(
+                    userId,
+                    (keyChainService) -> {
+                        return keyChainService.containsKeyPair(alias);
+                    });
+        } catch (KeyChainException e) {
+            if (e.getCause() instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            } else if (e.getCause() instanceof RemoteException) {
+                Slog.e(TAG, "Remote exception while querying keypair for alias:" + alias, e);
+            } else if (e.getCause() instanceof AssertionError) {
+                Slog.e(TAG, "Assertion error while querying keypair", e);
+            } else {
+                Slog.e(TAG, "Error checking user key pair existence for alias: " + alias, e);
+            }
+            return false;
+        }
+    }
+
+    private boolean hasDeviceKeyPair(@NonNull String alias) {
+        if (!Flags.enableDeviceCertificates()) {
+            Slog.w(TAG, "Device-scoped certificate checks require "
+                    + "enable_device_certificates flag.");
+            return false;
+        }
+        try {
+            KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+            keyStore.load(new AndroidKeyStoreLoadStoreParameter(KeyProperties.NAMESPACE_KEYCHAIN));
+            return keyStore.containsAlias(alias);
+        } catch (Exception e) {
+            Slog.e(TAG, "Error checking device key pair existence for alias: " + alias, e);
+            return false;
+        }
+    }
+}

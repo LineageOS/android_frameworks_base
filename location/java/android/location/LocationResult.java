@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,9 +36,8 @@ import java.util.function.Predicate;
 
 /**
  * A location result representing a list of locations, ordered from earliest to latest.
- *
- * @hide
  */
+@Hide
 public final class LocationResult implements Parcelable {
     private static final String TAG = "LocationResult";
 
@@ -117,9 +117,8 @@ public final class LocationResult implements Parcelable {
     /**
      * Throws an IllegalArgumentException if the ordering of locations does not appear to generally
      * be from earliest to latest, or if any individual location is incomplete.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull LocationResult validate() throws BadLocationException {
         long prevElapsedRealtimeNs = 0;
         final int size = mLocations.size();
@@ -201,9 +200,8 @@ public final class LocationResult implements Parcelable {
 
     /**
      * Returns a deep copy of this LocationResult.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull LocationResult deepCopy() {
         final int size = mLocations.size();
         ArrayList<Location> copy = new ArrayList<>(size);
@@ -215,9 +213,8 @@ public final class LocationResult implements Parcelable {
 
     /**
      * Returns a LocationResult with only the last location from this location result.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull LocationResult asLastLocationResult() {
         if (mLocations.size() == 1) {
             return this;
@@ -231,9 +228,8 @@ public final class LocationResult implements Parcelable {
      * implementation will avoid allocations when no locations are filtered out. The predicate is
      * guaranteed to be invoked once per location, in order from earliest to latest. If all
      * locations are filtered out a null value is returned.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable LocationResult filter(Predicate<Location> predicate) {
         ArrayList<Location> filtered = mLocations;
         final int size = mLocations.size();
@@ -263,9 +259,8 @@ public final class LocationResult implements Parcelable {
      * Returns a LocationResult with locations mapped to other locations. This implementation will
      * avoid allocations when all locations are mapped to the same location. The function is
      * guaranteed to be invoked once per location, in order from earliest to latest.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull LocationResult map(Function<Location, Location> function) {
         ArrayList<Location> mapped = mLocations;
         final int size = mLocations.size();

@@ -1,23 +1,15 @@
 {
   "presubmit": [
-    // Non-ravenwood host side tests.
-    { "name": "tiny-framework-dump-test" },
-    { "name": "hoststubgentest" },
-    { "name": "ravenhelpertest" },
-    { "name": "hoststubgen-test-tiny-test" },
-    { "name": "hoststubgen-invoke-test" },
-
-    // This test fails with mysterious errors on the server side. Commenting out for now.
-    // TODO(b/438195035) Un-comment it
-    // { "name": "ravenwood-scripts-sh-golden-test" },
-
     // Device side tests for the bivalent tests.
     { "name": "RavenwoodMockitoTest_device" },
     { "name": "RavenwoodBivalentTest_device" },
     { "name": "RavenwoodBivalentTest_device_ravenizer" },
-    { "name": "RavenwoodBivalentInstTest_nonself_inst" },
+    { "name": "RavenwoodBivalentInstTest_nonself_inst_device" },
     { "name": "RavenwoodBivalentInstTest_self_inst_device" },
     { "name": "RavenwoodUiTest_device" },
+
+    // It's not actually a test, but let's make sure it's not broken.
+    { "name": "RavenwoodDeviceInfoDumper" },
 
     // The follwoing sysui tests should match these in this file:
     //     vendor/unbundled_google/packages/SystemUIGoogle/TEST_MAPPING
@@ -55,7 +47,20 @@
       ]
     }
   ],
+  // LINT.IfChange
   "ravenwood-presubmit": [
+// TODO(b/440069724) these tests didn't get to run on presubmit somehow
+//    {
+//      "name": "CarSystemUIRavenTests",
+//      "keywords": ["automotive_code_coverage"],
+//      "host": true
+//    },
+//   {
+//     "name": "CarLibHostUnitTest",
+//     "keywords": ["automotive_code_coverage"],
+//     "host": true
+//   },
+
     // AUTO-GENERATED-START
     // DO NOT MODIFY MANUALLY
     // Use scripts/update-test-mapping.sh to update it.
@@ -68,25 +73,15 @@
       "host": true
     },
     {
-      "name": "AdServicesSharedLibrariesUnitTestsRavenwood",
-      "host": true
-    },
-    {
       "name": "android.test.mock.ravenwood.tests",
       "host": true
     },
     {
-      "name": "CarLibHostUnitTest",
-      "keywords": ["automotive_code_coverage"],
+      "name": "AudioServiceTestsRavenwood",
       "host": true
     },
     {
       "name": "CarServiceHostUnitTest",
-      "keywords": ["automotive_code_coverage"],
-      "host": true
-    },
-    {
-      "name": "CarSystemUIRavenTests",
       "keywords": ["automotive_code_coverage"],
       "host": true
     },
@@ -179,11 +174,19 @@
       "host": true
     },
     {
-      "name": "InternalArrayUtilsTest",
+      "name": "FrameworksVibratorCoreTestsRavenwood",
       "host": true
     },
     {
       "name": "InternalTestsRavenwood",
+      "host": true
+    },
+    {
+      "name": "LibnativehelperInternalTestCasesRavenwood",
+      "host": true
+    },
+    {
+      "name": "PerfettoTraceTestRavenwood",
       "host": true
     },
     {
@@ -240,6 +243,10 @@
     }
     // AUTO-GENERATED-END
   ],
+  // When adding high-priority tests here, consider adding it to the following file,
+  // which is included by frameworks/base/TEST_MAPPING.
+  // (But do not add low-priority tests.)
+  // LINT.ThenChange(/ravenwood-framework-test-mapping/TEST_MAPPING)
   "ravenwood-postsubmit": [
     // We haven't maintained SystemUiRavenTests, and as a result, it's been demoted already.
     // Disable it until we fix the issues: b/319647875
@@ -247,5 +254,27 @@
     //   "name": "SystemUiRavenTests",
     //   "host": true
     // }
+  ],
+
+  // "ravenwood-presubmit-nonblocking" runs in presubmit, but is non-blocking.
+  //
+  // We hardcode "RavenwoodUiTest_exp" to always run it with exp-APIs enabled.
+  // We want to run it in presubmit as a quick check on startActivitySync(),
+  // but we still do not want to depend on exp-APIs in blocking presubmit, so
+  // so we use "-nonblocking" instead of "ravenwood-presubmit".
+  //
+  // We also run "RavenwoodUiTest_noexp" in the same suite too (even though
+  // we run it in "ravenwood-presubmit"), which allows us to quickly
+  // ensure when "RavenwoodUiTest_exp" is broken, it's because the exp-APIs
+  // are broken, or something else.
+  "ravenwood-presubmit-nonblocking": [
+    {
+      "name": "RavenwoodUiTest_exp",
+      "host": true
+    },
+    {
+      "name": "RavenwoodUiTest_noexp",
+      "host": true
+    }
   ]
 }

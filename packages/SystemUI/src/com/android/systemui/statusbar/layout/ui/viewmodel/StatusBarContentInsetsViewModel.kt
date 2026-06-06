@@ -16,36 +16,37 @@
 
 package com.android.systemui.statusbar.layout.ui.viewmodel
 
-import android.graphics.Rect
+import android.graphics.Insets
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.statusbar.layout.StatusBarContentInsetsChangedListener
 import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider
-import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.onStart
+import javax.inject.Inject
 
 /** A recommended architecture version of [StatusBarContentInsetsProvider]. */
-class StatusBarContentInsetsViewModel(
-    private val statusBarContentInsetsProvider: StatusBarContentInsetsProvider
-) {
-    /** Emits the status bar content area for the given rotation in absolute bounds. */
-    val contentArea: Flow<Rect> =
-        conflatedCallbackFlow {
-                val listener =
-                    object : StatusBarContentInsetsChangedListener {
-                        override fun onStatusBarContentInsetsChanged() {
-                            trySend(
-                                statusBarContentInsetsProvider
-                                    .getStatusBarContentAreaForCurrentRotation()
-                            )
-                        }
-                    }
-                statusBarContentInsetsProvider.addCallback(listener)
-                awaitClose { statusBarContentInsetsProvider.removeCallback(listener) }
+class StatusBarContentInsetsViewModel
+@Inject
+constructor(
+    @DisplayAware private val statusBarContentInsetsProvider: StatusBarContentInsetsProvider
+) : HydratedActivatable() {
+    /** Holds the status bar content insets for the given rotation in absolute bounds. */
+    var contentInsets by mutableStateOf(Insets.of(0, 0, 0, 0))
+        private set
+
+    private val listener =
+        object : StatusBarContentInsetsChangedListener {
+            override fun onStatusBarContentInsetsChanged() {
+
+                contentInsets =
+                    statusBarContentInsetsProvider.getStatusBarContentInsetsForCurrentRotation()
             }
-            .onStart {
-                emit(statusBarContentInsetsProvider.getStatusBarContentAreaForCurrentRotation())
-            }
-            .distinctUntilChanged()
+        }
+
+    override suspend fun onActivated() {
+        contentInsets = statusBarContentInsetsProvider.getStatusBarContentInsetsForCurrentRotation()
+        statusBarContentInsetsProvider.addCallback(listener)
+    }
 }

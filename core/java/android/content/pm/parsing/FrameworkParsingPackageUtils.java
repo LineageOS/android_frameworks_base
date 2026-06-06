@@ -19,6 +19,7 @@ package android.content.pm.parsing;
 import static android.content.pm.PackageManager.INSTALL_PARSE_FAILED_INCONSISTENT_CERTIFICATES;
 
 import android.annotation.CheckResult;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -44,9 +45,9 @@ import java.security.PublicKey;
 import java.security.spec.EncodedKeySpec;
 import java.security.spec.InvalidKeySpecException;
 import java.security.spec.X509EncodedKeySpec;
-import java.util.Arrays;
 
-/** @hide */
+
+@Hide
 public class FrameworkParsingPackageUtils {
 
     private static final String TAG = "FrameworkParsingPackageUtils";
@@ -178,6 +179,16 @@ public class FrameworkParsingPackageUtils {
             // Not a DSA public key.
         }
 
+        /* Now try it as an ML-DSA key */
+        try {
+            final KeyFactory keyFactory = KeyFactory.getInstance("ML-DSA");
+            return keyFactory.generatePublic(keySpec);
+        } catch (NoSuchAlgorithmException e) {
+            Slog.wtf(TAG,
+                    "Could not parse public key: ML-DSA KeyFactory not included in build");
+        } catch (InvalidKeySpecException e) {
+            // Not an ML-DSA public key.
+        }
         /* Not a supported key type */
         return null;
     }
@@ -316,17 +327,16 @@ public class FrameworkParsingPackageUtils {
             return input.success(Build.VERSION_CODES.CUR_DEVELOPMENT);
         }
 
-        // Otherwise, we're looking at an incompatible pre-release SDK.
-        if (platformSdkCodenames.length > 0) {
-            return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
-                    "Requires development platform " + minCode
-                            + " (current platform is any of "
-                            + Arrays.toString(platformSdkCodenames) + ")");
-        } else {
-            return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
-                    "Requires development platform " + minCode
-                            + " but this is a release platform.");
+        if (platformSdkCodenames.length == 0) {
+            Slog.w(TAG, "Parsed package requires min development platform " + minCode
+                    + " but this is a release platform. Allowing anyway.");
+            return input.success(Build.VERSION.SDK_INT);
         }
+
+        // Otherwise, we're looking at an incompatible pre-release SDK.
+        return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
+                "Requires development platform " + minCode
+                        + ", incompatible with current development platform.");
     }
 
     /**
@@ -368,32 +378,30 @@ public class FrameworkParsingPackageUtils {
             return input.success(targetVers);
         }
 
-        try {
-            if (allowUnknownCodenames && UnboundedSdkLevel.isAtMost(targetCode)) {
-                return input.success(Build.VERSION_CODES.CUR_DEVELOPMENT);
-            }
-        } catch (IllegalArgumentException e) {
-            // isAtMost() throws it when encountering an older SDK codename
-            return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK, e.getMessage());
-        }
-
         // If it's a pre-release SDK and the codename matches this platform, it
         // definitely targets this SDK.
         if (matchTargetCode(platformSdkCodenames, targetCode)) {
             return input.success(Build.VERSION_CODES.CUR_DEVELOPMENT);
         }
 
-        // Otherwise, we're looking at an incompatible pre-release SDK.
-        if (platformSdkCodenames.length > 0) {
-            return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
-                    "Requires development platform " + targetCode
-                            + " (current platform is any of "
-                            + Arrays.toString(platformSdkCodenames) + ")");
-        } else {
-            return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
-                    "Requires development platform " + targetCode
-                            + " but this is a release platform.");
+        if (platformSdkCodenames.length == 0) {
+            Slog.w(TAG, "Parsed package requires development platform " + targetCode
+                    + " but this is a release platform. Allowing anyway.");
+            return input.success(Build.VERSION.SDK_INT);
         }
+
+        try {
+            if (allowUnknownCodenames && UnboundedSdkLevel.isAtMost(targetCode)) {
+                return input.success(Build.VERSION_CODES.CUR_DEVELOPMENT);
+            }
+        } catch (IllegalArgumentException e) {
+            return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK, "Bad package SDK");
+        }
+
+        // Otherwise, we're looking at an incompatible pre-release SDK.
+        return input.error(PackageManager.INSTALL_FAILED_OLDER_SDK,
+                "Requires development platform " + targetCode
+                        + ", incompatible with current development platform.");
     }
 
     /**

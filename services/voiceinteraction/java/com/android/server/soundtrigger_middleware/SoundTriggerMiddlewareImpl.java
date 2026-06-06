@@ -16,6 +16,7 @@
 
 package com.android.server.soundtrigger_middleware;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.media.soundtrigger_middleware.ISoundTriggerCallback;
 import android.media.soundtrigger_middleware.ISoundTriggerModule;
@@ -44,9 +45,8 @@ import java.util.List;
  * Android runtime.
  * <li>The implementation is thread-safe.
  * </ul>
- *
- * @hide
  */
+@Hide
 public class SoundTriggerMiddlewareImpl implements ISoundTriggerMiddlewareInternal {
     static private final String TAG = "SoundTriggerMiddlewareImpl";
     private final SoundTriggerModule[] mModules;

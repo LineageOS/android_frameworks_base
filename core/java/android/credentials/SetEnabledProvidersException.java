@@ -16,6 +16,7 @@
 
 package android.credentials;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.CancellationSignal;
@@ -26,9 +27,8 @@ import com.android.internal.util.Preconditions;
 /**
  * Represents an error encountered during the {@link
  * CredentialManager#setEnabledProviders(CancellationSignal Executor, OutcomeReceiver)} operation.
- *
- * @hide
  */
+@Hide
 public class SetEnabledProvidersException extends Exception {
 
     @NonNull private final String mType;

@@ -15,13 +15,15 @@
  */
 
 package android.os;
+import android.annotation.Hide;
+
 
 /**
  * Helper class for reading pooling strings from a Parcel.  It must be used
  * in conjunction with {@link android.os.PooledStringWriter}.  This really needs
  * to be pushed in to Parcel itself, but doing that is...  complicated.
- * @hide
  */
+@Hide
 public class PooledStringReader {
     private final Parcel mIn;
 

@@ -40,7 +40,6 @@ import android.app.assist.AssistContent;
 import android.app.assist.AssistStructure;
 import android.content.ComponentName;
 import android.content.ContentCaptureOptions;
-import android.content.Intent;
 import android.content.pm.ActivityPresentationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
@@ -62,7 +61,6 @@ import android.service.voice.VoiceInteractionManagerInternal;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.EventLog;
-import android.util.Log;
 import android.util.Slog;
 import android.util.SparseArray;
 import android.util.SparseBooleanArray;
@@ -71,6 +69,7 @@ import android.view.contentcapture.DataRemovalRequest;
 import android.view.contentcapture.DataShareRequest;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.IResultReceiver;
 import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.FrameworkStatsLog;
@@ -81,6 +80,7 @@ import com.android.server.infra.AbstractPerUserSystemService;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Per-user instance of {@link ContentCaptureManagerService}.
@@ -109,7 +109,8 @@ final class ContentCapturePerUserService
     @Nullable
     RemoteContentCaptureService mRemoteService;
 
-    private final ContentCaptureServiceRemoteCallback mRemoteServiceCallback =
+    @VisibleForTesting
+    final ContentCaptureServiceRemoteCallback mRemoteServiceCallback =
             new ContentCaptureServiceRemoteCallback();
 
     /**
@@ -637,7 +638,8 @@ final class ContentCapturePerUserService
         mMaster.mGlobalContentCaptureOptions.resetWhitelist(mUserId);
     }
 
-    private final class ContentCaptureServiceRemoteCallback extends
+    @VisibleForTesting
+    final class ContentCaptureServiceRemoteCallback extends
             IContentCaptureServiceCallback.Stub {
 
         @Override
@@ -712,6 +714,24 @@ final class ContentCapturePerUserService
                     mConditionsByPkg.put(packageName, new ArraySet<>(conditions));
                 }
             }
+        }
+
+        @Override
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        public void setContentCaptureVersions(Map packages, Map activities) {
+            if (!android.view.contentcapture.flags.Flags.ccapiNextEnabled()) {
+                return;
+            }
+            if (mMaster.verbose) {
+                Slog.v(TAG, "setContentCaptureVersions(" + (packages == null
+                        ? "null_packages" : packages.size() + " packages")
+                        + ", " + (activities == null
+                        ? "null_activities" : activities.size() + " activities") + ")"
+                        + " for user " + mUserId);
+            }
+
+            mMaster.mGlobalContentCaptureOptions.setContentCaptureVersions(mUserId, packages,
+                    activities);
         }
 
         @Override

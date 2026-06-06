@@ -70,6 +70,7 @@ import static com.android.internal.util.FrameworkStatsLog.write;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -153,7 +154,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 
-/** @hide */
+@Hide
 public final class SensorPrivacyService extends SystemService {
 
     private static final String TAG = SensorPrivacyService.class.getSimpleName();
@@ -417,6 +418,7 @@ public final class SensorPrivacyService extends SystemService {
             }
 
             int sensor;
+            boolean isPhoneCall = false;
             if (result == MODE_IGNORED) {
                 if (code == OP_RECORD_AUDIO || code == OP_PHONE_CALL_MICROPHONE
                         || code == OP_RECEIVE_EXPLICIT_USER_INTERACTION_AUDIO) {
@@ -426,13 +428,16 @@ public final class SensorPrivacyService extends SystemService {
                 } else {
                     return;
                 }
+                if (code == OP_PHONE_CALL_MICROPHONE || code == OP_PHONE_CALL_CAMERA) {
+                    isPhoneCall = true;
+                }
             } else {
                 return;
             }
 
             final long token = Binder.clearCallingIdentity();
             try {
-                onSensorUseStarted(uid, packageName, sensor);
+                onSensorUseStarted(uid, packageName, sensor, isPhoneCall);
             } finally {
                 Binder.restoreCallingIdentity(token);
             }
@@ -446,7 +451,8 @@ public final class SensorPrivacyService extends SystemService {
          * @param sensor The sensor that is attempting to be used
          */
         @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
-        private void onSensorUseStarted(int uid, String packageName, int sensor) {
+        private void onSensorUseStarted(int uid, String packageName, int sensor,
+                boolean isPhoneCall) {
             UserHandle user = UserHandle.of(mCurrentUser);
 
             if (com.android.internal.camera.flags.Flags.cameraPrivacyAllowlist()
@@ -458,9 +464,10 @@ public final class SensorPrivacyService extends SystemService {
                 return;
             }
 
-            if (uid == Process.SYSTEM_UID) {
+            if (uid == Process.SYSTEM_UID && !isPhoneCall) {
                 // If the system uid is being blamed for sensor access, the ui must be shown
-                // explicitly using SensorPrivacyManager#showSensorUseDialog
+                // explicitly using SensorPrivacyManager#showSensorUseDialog. An exception is made
+                // for phone calls which are handled by the Telecom subsystem.
                 return;
             }
 
@@ -994,8 +1001,8 @@ public final class SensorPrivacyService extends SystemService {
          * Sets camera privacy allowlist.
          * @param allowlist List of automotive driver assistance packages for
          * privacy allowlisting.
-         * @hide
          */
+        @Hide
         @Override
         public void setCameraPrivacyAllowlist(List<String> allowlist) {
             enforceManageSensorPrivacyPermission();

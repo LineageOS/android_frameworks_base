@@ -17,6 +17,7 @@
 package android.security.keystore;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -39,8 +40,6 @@ import java.util.Random;
 
 /**
  * Utilities for attesting the device's hardware identifiers.
- *
- * @hide
  */
 @SystemApi
 public abstract class AttestationUtils {
@@ -79,9 +78,8 @@ public abstract class AttestationUtils {
 
     /**
      * Creates an array of X509Certificates from the provided KeymasterCertificateChain.
-     *
-     * @hide Only called by the DevicePolicyManager.
      */
+    @Hide
     @NonNull public static X509Certificate[] parseCertificateChain(
             final KeymasterCertificateChain kmChain) throws
             KeyAttestationException {
@@ -120,7 +118,9 @@ public abstract class AttestationUtils {
      * <p>
      * For privacy reasons, you cannot distinguish between (1) and (2). If attestation is
      * unsuccessful, the device may not support it in general or the user may have permanently
-     * disabled it.
+     * disabled it. See
+     * https://source.android.com/docs/security/features/keystore/attestation#id-attestation
+     * for details about where and how it's possible to disable device identifier attestation.
      *
      * @param context the context to use for retrieving device identifiers.
      * @param idTypes the types of device identifiers to attest.
@@ -203,8 +203,8 @@ public abstract class AttestationUtils {
 
     /**
      * Returns true if the attestation chain provided is a valid key attestation chain.
-     * @hide
      */
+    @Hide
     public static boolean isChainValid(KeymasterCertificateChain chain) {
         return chain != null && chain.getCertificates().size() >= 2;
     }

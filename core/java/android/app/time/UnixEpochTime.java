@@ -18,6 +18,7 @@ package android.app.time;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -30,28 +31,26 @@ import java.io.PrintWriter;
 import java.util.Objects;
 
 /**
- * A Unix epoch time value with an associated reading from the elapsed realtime clock.
- * When representing a device's system clock time, the Unix epoch time can be obtained using {@link
+ * A Unix epoch time value with an associated reading from the elapsed realtime clock. When
+ * representing a device's system clock time, the Unix epoch time can be obtained using {@link
  * System#currentTimeMillis()}. The Unix epoch time might also come from an external source
  * depending on usage.
  *
  * <p>The elapsed realtime clock can be obtained using methods like {@link
  * SystemClock#elapsedRealtime()} or {@link SystemClock#elapsedRealtimeClock()}.
- *
- * @hide
  */
 @SystemApi
 public final class UnixEpochTime implements Parcelable {
     @ElapsedRealtimeLong private final long mElapsedRealtimeMillis;
     @CurrentTimeMillisLong private final long mUnixEpochTimeMillis;
 
-    public UnixEpochTime(@ElapsedRealtimeLong long elapsedRealtimeMillis,
-            long unixEpochTimeMillis) {
+    public UnixEpochTime(
+            @ElapsedRealtimeLong long elapsedRealtimeMillis, long unixEpochTimeMillis) {
         mElapsedRealtimeMillis = elapsedRealtimeMillis;
         mUnixEpochTimeMillis = unixEpochTimeMillis;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static UnixEpochTime parseCommandLineArgs(ShellCommand cmd) {
         Long elapsedRealtimeMillis = null;
@@ -59,17 +58,11 @@ public final class UnixEpochTime implements Parcelable {
         String opt;
         while ((opt = cmd.getNextArg()) != null) {
             switch (opt) {
-                case "--elapsed_realtime": {
-                    elapsedRealtimeMillis = Long.parseLong(cmd.getNextArgRequired());
-                    break;
-                }
-                case "--unix_epoch_time": {
-                    unixEpochTimeMillis = Long.parseLong(cmd.getNextArgRequired());
-                    break;
-                }
-                default: {
-                    throw new IllegalArgumentException("Unknown option: " + opt);
-                }
+                case "--elapsed_realtime" ->
+                        elapsedRealtimeMillis = Long.parseLong(cmd.getNextArgRequired());
+                case "--unix_epoch_time" ->
+                        unixEpochTimeMillis = Long.parseLong(cmd.getNextArgRequired());
+                default -> throw new IllegalArgumentException("Unknown option: " + opt);
             }
         }
 
@@ -82,7 +75,7 @@ public final class UnixEpochTime implements Parcelable {
         return new UnixEpochTime(elapsedRealtimeMillis, unixEpochTimeMillis);
     }
 
-    /** @hide */
+    @Hide
     public static void printCommandLineOpts(PrintWriter pw) {
         pw.println("UnixEpochTime options:\n");
         pw.println("  --elapsed_realtime <elapsed realtime millis>");
@@ -124,24 +117,27 @@ public final class UnixEpochTime implements Parcelable {
     @Override
     public String toString() {
         return "UnixEpochTime{"
-                + "mElapsedRealtimeMillis=" + mElapsedRealtimeMillis
-                + ", mUnixEpochTimeMillis=" + mUnixEpochTimeMillis
+                + "mElapsedRealtimeMillis="
+                + mElapsedRealtimeMillis
+                + ", mUnixEpochTimeMillis="
+                + mUnixEpochTimeMillis
                 + '}';
     }
 
-    public static final @NonNull Creator<UnixEpochTime> CREATOR = new Creator<>() {
-        @Override
-        public UnixEpochTime createFromParcel(@NonNull Parcel source) {
-            long elapsedRealtimeMillis = source.readLong();
-            long unixEpochTimeMillis = source.readLong();
-            return new UnixEpochTime(elapsedRealtimeMillis, unixEpochTimeMillis);
-        }
+    public static final @NonNull Creator<UnixEpochTime> CREATOR =
+            new Creator<>() {
+                @Override
+                public UnixEpochTime createFromParcel(@NonNull Parcel source) {
+                    long elapsedRealtimeMillis = source.readLong();
+                    long unixEpochTimeMillis = source.readLong();
+                    return new UnixEpochTime(elapsedRealtimeMillis, unixEpochTimeMillis);
+                }
 
-        @Override
-        public UnixEpochTime[] newArray(int size) {
-            return new UnixEpochTime[size];
-        }
-    };
+                @Override
+                public UnixEpochTime[] newArray(int size) {
+                    return new UnixEpochTime[size];
+                }
+            };
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
@@ -168,9 +164,8 @@ public final class UnixEpochTime implements Parcelable {
 
     /**
      * Returns the difference in milliseconds between two instance's elapsed realtimes.
-     *
-     * @hide
      */
+    @Hide
     public static long elapsedRealtimeDifference(
             @NonNull UnixEpochTime one, @NonNull UnixEpochTime two) {
         return one.mElapsedRealtimeMillis - two.mElapsedRealtimeMillis;

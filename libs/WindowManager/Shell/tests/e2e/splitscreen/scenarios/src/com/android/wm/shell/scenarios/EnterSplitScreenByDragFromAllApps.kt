@@ -48,26 +48,26 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
     @Before
     fun setup() {
-        Assume.assumeTrue(tapl.isTablet)
+        Assume.assumeTrue(tapl.launcherProcessInfo.isLargeScreen)
 
-        tapl.goHome()
+        device.pressHome()
 
         primaryApp.launchViaIntent(wmHelper)
         ChangeDisplayOrientationRule.setRotation(rotation)
 
         // TODO: b/349075982 - Remove once launcher rotation and checks are stable.
         tapl.expectedRotationCheckEnabled = false
-        tapl.setEnableRotation(true)
+        tapl.launcherProcessInfo.setEnableRotation(true)
         tapl.setExpectedRotation(rotation.value)
 
-        tapl.enableBlockTimeout(true)
+        tapl.launcherProcessInfo.enableBlockTimeout(true)
     }
 
     @Test
     open fun enterSplitScreenByDragFromAllApps() {
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
         tapl.launchedAppState.taskbar
-            .openAllApps()
+            .openAllAppsOnTaskbar()
             .getAppIcon(secondaryApp.appName)
             .dragToSplitscreen(secondaryApp.packageName, primaryApp.packageName)
         SplitScreenUtils.waitForSplitComplete(wmHelper, primaryApp, secondaryApp)
@@ -77,6 +77,6 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
     fun teardown() {
         primaryApp.exit(wmHelper)
         secondaryApp.exit(wmHelper)
-        tapl.enableBlockTimeout(false)
+        tapl.launcherProcessInfo.enableBlockTimeout(false)
     }
 }

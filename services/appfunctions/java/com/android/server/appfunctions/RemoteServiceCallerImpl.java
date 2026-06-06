@@ -170,6 +170,7 @@ public class RemoteServiceCallerImpl<T> implements RemoteServiceCaller<T> {
         private void safeUnbind() {
             try {
                 mHandler.removeCallbacks(mCancellationTimeoutRunnable);
+                mCancellationSignal.setOnCancelListener(null);
                 mContext.unbindService(this);
                 if (mDirectServiceVulture != null) {
                     mCallerBinder.unlinkToDeath(mDirectServiceVulture, 0);

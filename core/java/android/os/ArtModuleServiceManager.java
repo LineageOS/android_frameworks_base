@@ -16,6 +16,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -26,12 +27,11 @@ import android.content.pm.Flags;
  * mainline module.
  *
  * Only the ART mainline module will be able to access an instance of this class.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class ArtModuleServiceManager {
-    /** @hide */
+
+    @Hide
     public ArtModuleServiceManager() {}
 
     /** A class that exposes the method to obtain each system service. */
@@ -39,7 +39,7 @@ public class ArtModuleServiceManager {
         @NonNull private final String mServiceName;
         private final boolean mRetry;
 
-        /** @hide */
+        @Hide
         public ServiceRegisterer(@NonNull String serviceName, boolean retry) {
             mServiceName = serviceName;
             mRetry = retry;

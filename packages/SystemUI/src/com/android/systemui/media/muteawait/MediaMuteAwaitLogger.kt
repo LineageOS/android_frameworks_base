@@ -9,7 +9,7 @@ import javax.inject.Inject
 /** Log messages for [MediaMuteAwaitConnectionManager]. */
 @SysUISingleton
 class MediaMuteAwaitLogger @Inject constructor(
-    @MediaMuteAwaitLog private val buffer: LogBuffer
+    @param:MediaMuteAwaitLog private val buffer: LogBuffer
 ) {
     /** Logs that a muted device has been newly added. */
     fun logMutedDeviceAdded(deviceAddress: String, deviceName: String, hasMediaUsage: Boolean) =

@@ -18,6 +18,7 @@ package com.android.systemui.statusbar.phone
 
 import android.content.pm.PackageManager
 import android.platform.test.flag.junit.FlagsParameterization
+import android.provider.Settings
 import android.testing.TestableLooper
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -41,7 +42,7 @@ import com.android.systemui.statusbar.policy.DevicePostureController.DEVICE_POST
 import com.android.systemui.statusbar.policy.DevicePostureController.DEVICE_POSTURE_UNKNOWN
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.testKosmos
-import com.android.systemui.tuner.TunerService
+import com.android.systemui.util.settings.SecureSettings
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -52,13 +53,15 @@ import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.Captor
 import org.mockito.Mock
-import org.mockito.Mockito.anyBoolean
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.reset
 import org.mockito.Mockito.verify
-import org.mockito.Mockito.`when` as whenever
 import org.mockito.junit.MockitoJUnit
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.inOrder
+import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
@@ -74,7 +77,7 @@ class KeyguardBypassControllerTest(flags: FlagsParameterization) : SysuiTestCase
 
     private lateinit var keyguardBypassController: KeyguardBypassController
     private lateinit var postureControllerCallback: DevicePostureController.Callback
-    @Mock private lateinit var tunerService: TunerService
+    @Mock private lateinit var secureSettings: SecureSettings
     @Mock private lateinit var statusBarStateController: StatusBarStateController
     @Mock private lateinit var lockscreenUserManager: NotificationLockscreenUserManager
     @Mock private lateinit var keyguardStateController: KeyguardStateController
@@ -160,7 +163,7 @@ class KeyguardBypassControllerTest(flags: FlagsParameterization) : SysuiTestCase
                 context.resources,
                 context.packageManager,
                 testScope.backgroundScope,
-                tunerService,
+                secureSettings,
                 statusBarStateController,
                 lockscreenUserManager,
                 keyguardStateController,
@@ -181,7 +184,7 @@ class KeyguardBypassControllerTest(flags: FlagsParameterization) : SysuiTestCase
         verify(keyguardStateController).addCallback(callback.capture())
 
         callback.value.onFaceEnrolledChanged()
-        verify(bypassListener).onBypassStateChanged(anyBoolean())
+        verify(bypassListener).onBypassStateChanged(any())
     }
 
     @Test
@@ -341,5 +344,66 @@ class KeyguardBypassControllerTest(flags: FlagsParameterization) : SysuiTestCase
         whenever(keyguardTransitionInteractor.getCurrentState())
             .thenReturn(KeyguardState.ALTERNATE_BOUNCER)
         assertThat(keyguardBypassController.canBypass()).isTrue()
+    }
+
+    @Test
+    fun userChange_notifiesListenersAndUpdatesBypassEnabled() {
+        val user0 = 0
+        val user10 = 10
+        val user11 = 11
+        whenever(
+                secureSettings.getBoolForUser(
+                    eq(Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD),
+                    any(),
+                    eq(user0),
+                )
+            )
+            .thenReturn(false)
+        whenever(
+                secureSettings.getBoolForUser(
+                    eq(Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD),
+                    any(),
+                    eq(user10),
+                )
+            )
+            .thenReturn(true)
+        whenever(
+                secureSettings.getBoolForUser(
+                    eq(Settings.Secure.FACE_UNLOCK_DISMISSES_KEYGUARD),
+                    any(),
+                    eq(user11),
+                )
+            )
+            .thenReturn(false)
+
+        initKeyguardBypassController()
+
+        val bypassListener = mock(KeyguardBypassController.OnBypassStateChangedListener::class.java)
+        keyguardBypassController.registerOnBypassStateChangedListener(bypassListener)
+        val inOrder = inOrder(bypassListener)
+
+        val userChangedCaptor =
+            ArgumentCaptor.forClass(
+                NotificationLockscreenUserManager.UserChangedListener::class.java
+            )
+        verify(lockscreenUserManager).addUserChangedListener(userChangedCaptor.capture())
+        val listener = userChangedCaptor.value
+
+        // Initially it should be false (from User 0 settings)
+        assertThat(keyguardBypassController.bypassEnabled).isFalse()
+
+        // Switch to User 10 (who has it enabled)
+        listener.onUserChanged(user10)
+
+        // Verify listener was notified with the new correct value (true)
+        inOrder.verify(bypassListener).onBypassStateChanged(true)
+        assertThat(keyguardBypassController.bypassEnabled).isTrue()
+
+        // Switch to User 11 (who has it disabled)
+        listener.onUserChanged(user11)
+
+        // Verify listener was notified with the new correct value (false)
+        inOrder.verify(bypassListener).onBypassStateChanged(false)
+        assertThat(keyguardBypassController.bypassEnabled).isFalse()
     }
 }

@@ -50,6 +50,9 @@ constructor(val promptSelectorInteractor: PromptSelectorInteractor) {
 
     private val identityCheckActive: Flow<Boolean> = promptSelectorInteractor.isIdentityCheckActive
 
+    private val clearIdentityCheckFallback: Flow<Boolean> =
+        promptSelectorInteractor.clearIdentityCheckFallback
+
     private val credentialAllowed: Flow<Boolean> = promptSelectorInteractor.isCredentialAllowed
 
     private val credentialKind: Flow<PromptKind> = promptSelectorInteractor.credentialKind
@@ -62,7 +65,6 @@ constructor(val promptSelectorInteractor: PromptSelectorInteractor) {
     val icCredentialSubtitle: Flow<Int?> =
         watchRangingState.map { status ->
             when (status) {
-                WatchRangingState.WATCH_RANGING_IDLE,
                 WatchRangingState.WATCH_RANGING_STARTED -> {
                     R.string.biometric_dialog_identity_check_watch_ranging
                 }
@@ -77,7 +79,10 @@ constructor(val promptSelectorInteractor: PromptSelectorInteractor) {
 
     /** Whether to show the identity check footer text */
     val icShowFooter: Flow<Boolean> =
-        watchRangingState.map { status -> status == WatchRangingState.WATCH_RANGING_STOPPED }
+        watchRangingState.map { status ->
+            status == WatchRangingState.WATCH_RANGING_STOPPED ||
+                status == WatchRangingState.WATCH_RANGING_IDLE
+        }
 
     /** Whether the credential fallback button should be shown */
     val showCredential: Flow<Boolean> =
@@ -85,10 +90,19 @@ constructor(val promptSelectorInteractor: PromptSelectorInteractor) {
             credentialAllowed && !identityCheckActive
         }
 
-    /** Whether to show the manage identity check button */
-    val showManageIdentityCheck: Flow<Boolean> =
+    /** Whether to show disabled credential fallback */
+    val showIdentityCheckCredentialFallback: Flow<Boolean> =
         combine(credentialAllowed, identityCheckActive) { credentialAllowed, identityCheckActive ->
             credentialAllowed && identityCheckActive
+        }
+
+    /** Whether to show the manage identity check button */
+    val showManageIdentityCheck: Flow<Boolean> =
+        combine(credentialAllowed, identityCheckActive, clearIdentityCheckFallback) {
+            credentialAllowed,
+            identityCheckActive,
+            clearIdentityCheckFallback ->
+            credentialAllowed && identityCheckActive && !clearIdentityCheckFallback
         }
 
     /** Icon to be used for the credential kind */

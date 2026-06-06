@@ -41,6 +41,7 @@ public class TraceMarkParser {
     private final Predicate<TraceMarkLine> mTraceLineFilter;
 
     private static final long MICROS_PER_SECOND = 1000L * 1000L;
+    private static final char PID_DELIMITER = '(';
 
     public TraceMarkParser(Predicate<TraceMarkLine> traceLineFilter) {
         mTraceLineFilter = traceLineFilter;
@@ -186,7 +187,9 @@ public class TraceMarkParser {
         public final boolean isBegin;
 
         TraceMarkLine(String rawLine, int typePos, int type) throws IllegalArgumentException {
-            taskPid = rawLine.substring(0, rawLine.indexOf('(')).trim();
+            // The taskPid is expected to be followed by a PID in parentheses, e.g. "task ( 123)".
+            // This delimiter is used to identify the end of the task/process name.
+            taskPid = rawLine.substring(0, rawLine.indexOf(PID_DELIMITER)).trim();
             final int timeEnd = rawLine.indexOf(':', taskPid.length());
             if (timeEnd < 0) {
                 throw new IllegalArgumentException("Timestamp end not found");
@@ -218,7 +221,10 @@ public class TraceMarkParser {
 
         static TraceMarkLine parse(String rawLine) {
             final int eventPos = rawLine.indexOf(EVENT_KEYWORD);
-            if (eventPos < 0) {
+            final int pidPos = rawLine.indexOf(PID_DELIMITER);
+
+            // Ensure the '(' exists and comes before the event keyword.
+            if (eventPos < 0 || pidPos < 0 || pidPos > eventPos) {
                 return null;
             }
             final int typePos = eventPos + EVENT_KEYWORD.length();

@@ -18,8 +18,9 @@ package com.android.systemui.statusbar.notification.collection.coordinator
 
 import android.util.Log
 import com.android.app.tracing.traceSection
-import com.android.server.notification.Flags.screenshareNotificationHiding
-import com.android.systemui.Flags.screenshareNotificationHidingBugFix
+
+import com.android.systemui.notifications.data.model.NotifStats
+import com.android.systemui.notifications.stack.shared.BUCKET_SILENT
 import com.android.systemui.statusbar.notification.collection.BundleEntry
 import com.android.systemui.statusbar.notification.collection.GroupEntry
 import com.android.systemui.statusbar.notification.collection.NotifPipeline
@@ -27,10 +28,8 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.PipelineEntry
 import com.android.systemui.statusbar.notification.collection.coordinator.dagger.CoordinatorScope
 import com.android.systemui.statusbar.notification.collection.render.GroupExpansionManagerImpl
-import com.android.systemui.statusbar.notification.data.model.NotifStats
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.RenderNotificationListInteractor
-import com.android.systemui.statusbar.notification.stack.BUCKET_SILENT
 import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionController
 import javax.inject.Inject
 
@@ -74,15 +73,17 @@ constructor(
         var hasClearableSilentNotifs = false
 
         val isSensitiveContentProtectionActive =
-            screenshareNotificationHiding() &&
-                    screenshareNotificationHidingBugFix() &&
-                    sensitiveNotificationProtectionController.isSensitiveStateActive
+            sensitiveNotificationProtectionController.isSensitiveStateActive
 
         val notifEntryList = getFlatNotifEntryList(entries)
         for (entry in notifEntryList) {
             // Once all four booleans are true, we have all the info we need and can stop iterating
-            if (hasNonClearableAlertingNotifs && hasClearableAlertingNotifs &&
-                hasNonClearableSilentNotifs && hasClearableSilentNotifs) {
+            if (
+                hasNonClearableAlertingNotifs &&
+                    hasClearableAlertingNotifs &&
+                    hasNonClearableSilentNotifs &&
+                    hasClearableSilentNotifs
+            ) {
                 break
             }
 
@@ -108,8 +109,8 @@ constructor(
     }
 
     /**
-     * Recursively traverses list of PipelineEntry to unpack all containers and return a
-     * flat list of NotificationEntry
+     * Recursively traverses list of PipelineEntry to unpack all containers and return a flat list
+     * of NotificationEntry
      */
     private fun getFlatNotifEntryList(entries: List<PipelineEntry>): List<NotificationEntry> {
         return buildList {
@@ -148,7 +149,7 @@ constructor(
                         Log.w(
                             TAG,
                             "Unknown PipelineEntry type: ${entry::class.simpleName}" +
-                                    "with key ${entry.key}"
+                                "with key ${entry.key}",
                         )
                     }
                 }

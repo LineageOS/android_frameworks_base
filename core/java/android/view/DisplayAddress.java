@@ -16,41 +16,43 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
+import android.annotation.TestApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/** Display identifier that is stable across reboots.
- *
- * @hide
+/**
+ * Display identifier that is stable across reboots.
  */
+// @TestApi without associated feature.
+@SuppressLint({"UnflaggedApi", "ParcelNotFinal", "ParcelCreator"})
+@TestApi
 public abstract class DisplayAddress implements Parcelable {
-    /**
-     * Creates an address for a physical display given its stable ID.
-     *
-     * A physical display ID is stable if the display can be identified using EDID information.
-     *
-     * @param physicalDisplayId A physical display ID.
-     * @return The {@link Physical} address.
-     * @see com.android.server.display.DisplayControl#getPhysicalDisplayIds
-     */
-    @NonNull
-    public static Physical fromPhysicalDisplayId(long physicalDisplayId) {
-        return new Physical(physicalDisplayId);
-    }
+
+    @Hide
+    public static final int INVALID_PORT = -1;
+
+    @Hide
+    public static final int INVALID_DISPLAY_ID = -1;
+
+
 
     /**
-     * Creates an address for a physical display given its port and model.
-     *
-     * @param port A port in the range [0, 255].
-     * @param model A positive integer, or {@code null} if the model cannot be identified.
-     * @return The {@link Physical} address.
+     * Creates a StablePhysical DisplayAddress, of type StablePhysical
+     * @param physicalDisplayId used to identify the display uniquely.
+     * @param port              the connection point of this display
+     * @return DisplayAddress
      */
+    @Hide
     @NonNull
-    public static Physical fromPortAndModel(int port, Long model) {
-        return new Physical(port, model);
+    public static StablePhysical fromPhysicalDisplayId(long physicalDisplayId, int port) {
+        return new StablePhysical(physicalDisplayId, port);
     }
+
+
 
     /**
      * Creates an address for a network display given its MAC address.
@@ -58,72 +60,96 @@ public abstract class DisplayAddress implements Parcelable {
      * @param macAddress A MAC address in colon notation.
      * @return The {@link Network} address.
      */
+    @Hide
     @NonNull
     public static Network fromMacAddress(String macAddress) {
         return new Network(macAddress);
     }
 
     /**
-     * Address for a physically connected display.
-     *
-     * A {@link Physical} address is represented by a 64-bit identifier combining the port and model
-     * of a display. The port, located in the least significant byte, uniquely identifies a physical
-     * connector on the device for display output like eDP or HDMI. The model, located in the upper
-     * bits, uniquely identifies a display model across manufacturers by encoding EDID information.
-     * While the port is always stable, the model may not be available if EDID identification is not
-     * supported by the platform, in which case the address is not unique.
+     * The port of the display if the display is connected to a physical connector. If the display
+     * is not physically connected to the device - e.g. when the display is a Network display -
+     * then {@link #INVALID_PORT} is returned.
+     * @return The port of the display.
      */
-    public static final class Physical extends DisplayAddress {
-        private static final long UNKNOWN_MODEL = 0;
-        private static final int MODEL_SHIFT = 8;
+    @Hide
+    public int getPort() {
+        return INVALID_PORT;
+    }
 
+    /**
+     * If the display is not physically connected - it will not have a physical display id and
+     * therefore {@link #INVALID_DISPLAY_ID} will be returned.
+     * @return The physical display id of the display.
+     */
+    @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
+    @TestApi
+    public long getPhysicalDisplayId() {
+        return INVALID_DISPLAY_ID;
+    }
+
+    /**
+     * This method compares display addresses from layout config with surface flinger addresses.
+     * Ports can be matched, since they are derived from display address or we ensure that the
+     * addresses are constructed such that port == physicalDisplayId to match the ports.
+     * @param one first display address to compare
+     * @param two second display address to compare
+     * @return whether the displays are equal.
+     */
+    @Hide
+    public static boolean matchDisplays(DisplayAddress one, DisplayAddress two) {
+        if (one instanceof StablePhysical oneStable
+                && two instanceof StablePhysical twoStable) {
+            if (oneStable.getPhysicalDisplayId() == twoStable.getPhysicalDisplayId()) {
+                return true;
+            }
+
+            // Only fallback to port matching if at least one address is a "port-only" address
+            // generated by DeviceStateToLayoutMap (where physical ID == port).
+            boolean isOnePortOnly = oneStable.getPhysicalDisplayId() == (long) oneStable.getPort();
+            boolean isTwoPortOnly = twoStable.getPhysicalDisplayId() == (long) twoStable.getPort();
+
+            if (isOnePortOnly || isTwoPortOnly) {
+                return oneStable.getPort() == twoStable.getPort();
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Stable display address for a physically connected display.
+     *
+     * A {@link StablePhysical} address is represented by a 64-bit identifier from the physical
+     * display id. The port, located in the least significant byte, uniquely identifies a physical
+     * connector on the device for display output like eDP or HDMI.
+     */
+    @Hide
+    public static final class StablePhysical extends DisplayAddress {
         private final long mPhysicalDisplayId;
+        private final int mPort;
 
-        /**
-         * Stable display ID combining port and model.
-         *
-         * @return An ID in the range [0, 2^64) interpreted as signed.
-         * @see com.android.server.display.DisplayControl#getPhysicalDisplayIds
-         */
+        @Override
         public long getPhysicalDisplayId() {
             return mPhysicalDisplayId;
         }
 
-        /**
-         * Physical port to which the display is connected.
-         *
-         * @return A port in the range [0, 255].
-         */
+        @Override
         public int getPort() {
-            return (int) (mPhysicalDisplayId & 0xFF);
-        }
-
-        /**
-         * Model identifier unique across manufacturers.
-         *
-         * @return A positive integer, or {@code null} if the model cannot be identified.
-         */
-        @Nullable
-        public Long getModel() {
-            final long model = mPhysicalDisplayId >>> MODEL_SHIFT;
-            return model == UNKNOWN_MODEL ? null : model;
+            return mPort;
         }
 
         @Override
         public boolean equals(@Nullable Object other) {
-            return other instanceof Physical
-                    && mPhysicalDisplayId == ((Physical) other).mPhysicalDisplayId;
+            return other instanceof StablePhysical
+                    && mPhysicalDisplayId == ((StablePhysical) other).mPhysicalDisplayId;
         }
 
         @Override
         public String toString() {
-            final StringBuilder builder = new StringBuilder("{")
-                    .append("port=").append(getPort());
-
-            final Long model = getModel();
-            if (model != null) {
-                builder.append(", model=0x").append(Long.toHexString(model));
-            }
+            final StringBuilder builder = new StringBuilder("StablePhysical{")
+                    .append("id=").append(mPhysicalDisplayId)
+                    .append(", port=").append(getPort());
 
             return builder.append("}").toString();
         }
@@ -136,61 +162,34 @@ public abstract class DisplayAddress implements Parcelable {
         @Override
         public void writeToParcel(Parcel out, int flags) {
             out.writeLong(mPhysicalDisplayId);
+            out.writeInt(mPort);
         }
 
-        /**
-         * This method is meant to check to see if the ports match
-         * @param a1 Address to compare
-         * @param a2 Address to compare
-         *
-         * @return true if the arguments have the same port, and at least one does not specify
-         *         a model.
-         */
-        public static boolean isPortMatch(DisplayAddress a1, DisplayAddress a2) {
-            // Both displays must be of type Physical
-            if (!(a1 instanceof Physical && a2 instanceof Physical)) {
-                return false;
-            }
-            Physical p1 = (Physical) a1;
-            Physical p2 = (Physical) a2;
-
-            // If both addresses specify a model, fallback to a basic match check (which
-            // also checks the port).
-            if (p1.getModel() != null && p2.getModel() != null) {
-                return p1.equals(p2);
-            }
-            return p1.getPort() == p2.getPort();
-        }
-
-        private Physical(long physicalDisplayId) {
+        private StablePhysical(long physicalDisplayId, int port) {
             mPhysicalDisplayId = physicalDisplayId;
+            mPort = port;
         }
 
-        private Physical(int port, Long model) {
-            if (port < 0 || port > 255) {
-                throw new IllegalArgumentException("The port should be in the interval [0, 255]");
-            }
-            mPhysicalDisplayId = Integer.toUnsignedLong(port)
-                    | (model == null ? UNKNOWN_MODEL : (model << MODEL_SHIFT));
-        }
-
-        public static final @NonNull Parcelable.Creator<Physical> CREATOR =
-                new Parcelable.Creator<Physical>() {
+        public static final @NonNull Parcelable.Creator<StablePhysical> CREATOR =
+                new Parcelable.Creator<>() {
                     @Override
-                    public Physical createFromParcel(Parcel in) {
-                        return new Physical(in.readLong());
+                    public StablePhysical createFromParcel(Parcel in) {
+                        return new StablePhysical(in.readLong(), in.readInt());
                     }
 
                     @Override
-                    public Physical[] newArray(int size) {
-                        return new Physical[size];
+                    public StablePhysical[] newArray(int size) {
+                        return new StablePhysical[size];
                     }
                 };
     }
 
+
+
     /**
      * Address for a network-connected display.
      */
+    @Hide
     public static final class Network extends DisplayAddress {
         private final String mMacAddress;
 
@@ -232,6 +231,8 @@ public abstract class DisplayAddress implements Parcelable {
                 };
     }
 
+    @Hide
+    @SuppressLint("UnflaggedApi")
     @Override
     public int describeContents() {
         return 0;

@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -40,7 +41,7 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements 
     private int mEvdoSnr;   // Valid values are 0-8.  8 is the highest signal to noise ratio
     private int mLevel;
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthCdma() {
         setDefaultValues();
     }
@@ -64,30 +65,30 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements 
      * @param evdoDbm negative of the EvDO signal strength value or CellInfo.UNAVAILABLE if invalid.
      * @param evdoEcio negative of the EvDO pilot/noise ratio or CellInfo.UNAVAILABLE if invalid.
      * @param evdoSnr an SNR value 0..8 or CellInfo.UNVAILABLE if invalid.
-     * @hide
      */
+    @Hide
     public CellSignalStrengthCdma(int cdmaDbm, int cdmaEcio, int evdoDbm, int evdoEcio,
             int evdoSnr) {
         setDefaultValues();
     }
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthCdma(CellSignalStrengthCdma s) {
         copyFrom(s);
     }
 
-    /** @hide */
+    @Hide
     protected void copyFrom(CellSignalStrengthCdma s) {
         setDefaultValues();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellSignalStrengthCdma copy() {
         return new CellSignalStrengthCdma(this);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setDefaultValues() {
         mCdmaDbm = CellInfo.UNAVAILABLE;
@@ -105,7 +106,7 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements 
         return mLevel;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void updateLevel(PersistableBundle cc, ServiceState ss) {
         int cdmaLevel = getCdmaLevel();
@@ -266,9 +267,8 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements 
      * </table>
      *
      * @return EVDO Level in Android ASU {1,2,4,8,16,99}
-     *
-     * @hide
      */
+    @Hide
     public int getEvdoAsuLevel() {
         int evdoDbm = getEvdoDbm();
         int evdoSnr = getEvdoSnr();
@@ -315,7 +315,7 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements 
         return mCdmaDbm;
     }
 
-    /** @hide */
+    @Hide
     public void setCdmaDbm(int cdmaDbm) {
         mCdmaDbm = cdmaDbm;
     }
@@ -327,7 +327,7 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements 
         return mCdmaEcio;
     }
 
-    /** @hide */
+    @Hide
     public void setCdmaEcio(int cdmaEcio) {
         mCdmaEcio = cdmaEcio;
     }
@@ -339,7 +339,7 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements 
         return mEvdoDbm;
     }
 
-    /** @hide */
+    @Hide
     public void setEvdoDbm(int evdoDbm) {
         mEvdoDbm = evdoDbm;
     }
@@ -351,7 +351,7 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements 
         return mEvdoEcio;
     }
 
-    /** @hide */
+    @Hide
     public void setEvdoEcio(int evdoEcio) {
         mEvdoEcio = evdoEcio;
     }
@@ -363,7 +363,7 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements 
         return mEvdoSnr;
     }
 
-    /** @hide */
+    @Hide
     public void setEvdoSnr(int evdoSnr) {
         mEvdoSnr = evdoSnr;
     }
@@ -375,7 +375,7 @@ public final class CellSignalStrengthCdma extends CellSignalStrength implements 
 
     private static final CellSignalStrengthCdma sInvalid = new CellSignalStrengthCdma();
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isValid() {
         return false;

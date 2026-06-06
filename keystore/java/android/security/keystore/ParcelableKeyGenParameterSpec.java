@@ -16,6 +16,7 @@
 
 package android.security.keystore;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -33,8 +34,8 @@ import javax.security.auth.x500.X500Principal;
 
 /**
  * A parcelable version of KeyGenParameterSpec
- * @hide only used for communicating with the DPMS.
  */
+@Hide
 public final class ParcelableKeyGenParameterSpec implements Parcelable {
     private static final int ALGORITHM_PARAMETER_SPEC_NONE = 1;
     private static final int ALGORITHM_PARAMETER_SPEC_RSA = 2;

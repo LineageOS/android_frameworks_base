@@ -21,6 +21,7 @@ import static android.service.quickaccesswallet.QuickAccessWalletService.ACTION_
 import static android.service.quickaccesswallet.QuickAccessWalletService.SERVICE_INTERFACE;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -56,9 +57,8 @@ import java.util.concurrent.Executor;
 /**
  * Implements {@link QuickAccessWalletClient}. The client connects, performs requests, waits for
  * responses, and disconnects automatically one minute after the last call is performed.
- *
- * @hide
  */
+@Hide
 public class QuickAccessWalletClientImpl implements QuickAccessWalletClient, ServiceConnection {
 
     private static final String TAG = "QAWalletSClient";
@@ -68,7 +68,7 @@ public class QuickAccessWalletClientImpl implements QuickAccessWalletClient, Ser
     private final Queue<ApiCaller> mRequestQueue;
     private final Map<WalletServiceEventListener, String> mEventListeners;
     private final Executor mLifecycleExecutor;
-    private boolean mIsConnected;
+    private volatile boolean mIsConnected;
     /** Timeout for active service connections (1 minute) */
     private static final long SERVICE_CONNECTION_TIMEOUT_MS = 60 * 1000;
 
@@ -99,7 +99,12 @@ public class QuickAccessWalletClientImpl implements QuickAccessWalletClient, Ser
 
     @Override
     public boolean isWalletServiceAvailable() {
-        return ensureServiceInfo() != null;
+        boolean result = ensureServiceInfo() != null;
+        Settings.Secure.putInt(
+                mContext.getContentResolver(),
+                Settings.Secure.IS_WALLET_SERVICE_AVAILABLE,
+                result ? 1 : 0);
+        return result;
     }
 
     @Override

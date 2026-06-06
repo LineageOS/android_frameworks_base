@@ -18,6 +18,7 @@ package android.hardware.camera2.params;
 
 import static android.hardware.camera2.params.StreamConfigurationMap.checkArgumentFormat;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.ImageFormat;
@@ -78,8 +79,8 @@ public final class MandatoryStreamCombination {
          * @throws IllegalArgumentException
          *              if sizes is empty or if the format was not user-defined in
          *              ImageFormat/PixelFormat.
-         * @hide
          */
+        @Hide
         public MandatoryStreamInformation(@NonNull List<Size> availableSizes, @Format int format,
                 boolean isMaximumSize) {
             this(availableSizes, format, isMaximumSize, /*isInput*/false,
@@ -97,8 +98,8 @@ public final class MandatoryStreamCombination {
          * @throws IllegalArgumentException
          *              if sizes is empty or if the format was not user-defined in
          *              ImageFormat/PixelFormat.
-         * @hide
          */
+        @Hide
         public MandatoryStreamInformation(@NonNull List<Size> availableSizes, @Format int format,
                 boolean isMaximumSize, boolean isInput) {
             this(availableSizes, format, isMaximumSize, isInput,
@@ -118,8 +119,8 @@ public final class MandatoryStreamCombination {
          * @throws IllegalArgumentException
          *              if sizes is empty or if the format was not user-defined in
          *              ImageFormat/PixelFormat.
-         * @hide
          */
+        @Hide
         public MandatoryStreamInformation(@NonNull List<Size> availableSizes, @Format int format,
                 boolean isMaximumSize, boolean isInput, boolean isUltraHighResolution) {
             this(availableSizes, format, isMaximumSize, isInput, isUltraHighResolution,
@@ -140,8 +141,8 @@ public final class MandatoryStreamCombination {
          * @throws IllegalArgumentException
          *              if sizes is empty or if the format was not user-defined in
          *              ImageFormat/PixelFormat.
-         * @hide
          */
+        @Hide
         public MandatoryStreamInformation(@NonNull List<Size> availableSizes, @Format int format,
                 boolean isMaximumSize, boolean isInput, boolean isUltraHighResolution,
                 boolean is10BitCapable) {
@@ -164,8 +165,8 @@ public final class MandatoryStreamCombination {
          * @throws IllegalArgumentException
          *              if sizes is empty or if the format was not user-defined in
          *              ImageFormat/PixelFormat.
-         * @hide
          */
+        @Hide
         public MandatoryStreamInformation(@NonNull List<Size> availableSizes, @Format int format,
                 boolean isMaximumSize, boolean isInput, boolean isUltraHighResolution,
                 boolean is10BitCapable, @StreamUseCase long streamUseCase) {
@@ -387,8 +388,8 @@ public final class MandatoryStreamCombination {
      *
      * @throws IllegalArgumentException
      *              if stream information is empty
-     * @hide
      */
+    @Hide
     public MandatoryStreamCombination(@NonNull List<MandatoryStreamInformation> streamsInformation,
             @NonNull String description, boolean isReprocessable) {
         if (streamsInformation.isEmpty()) {
@@ -1366,8 +1367,8 @@ public final class MandatoryStreamCombination {
 
     /**
      * Helper builder class to generate a list of available mandatory stream combinations.
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private Size mDisplaySize;
         private List<Integer> mCapabilities;

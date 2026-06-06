@@ -19,6 +19,7 @@ package com.android.server.midi;
 import static android.media.midi.Flags.virtualUmp;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.bluetooth.BluetoothDevice;
@@ -1076,9 +1077,7 @@ public class MidiService extends IMidiManager.Stub {
         return getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM);
     }
 
-    /**
-    * @hide
-    */
+    @Hide
     public MidiDeviceInfo[] getDevicesForTransport(int transport) {
         ArrayList<MidiDeviceInfo> deviceInfos = new ArrayList<MidiDeviceInfo>();
         int uid = Binder.getCallingUid();

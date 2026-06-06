@@ -16,15 +16,15 @@
 
 package com.android.server.security.authenticationpolicy;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.proximity.IProximityResultCallback;
 import android.proximity.RangingParams;
 
 /**
  * Local system service for {@link WatchRangingService}.
- *
- * @hide
  */
+@Hide
 public interface WatchRangingServiceInternal {
     /**
      * This function should bind to {@link android.proximity.IProximityProviderService} and start

@@ -19,6 +19,7 @@ package android.view.displayhash;
 
 import static android.content.Context.DISPLAY_HASH_SERVICE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -47,9 +48,7 @@ public final class DisplayHashManager {
     @GuardedBy("mSupportedAlgorithmLock")
     private static Set<String> sSupportedHashAlgorithms;
 
-    /**
-     * @hide
-     */
+    @Hide
     public DisplayHashManager() {
     }
 
@@ -101,8 +100,6 @@ public final class DisplayHashManager {
     /**
      * Call to enable or disable the throttling when generating a display hash. This should only be
      * used for testing. Throttling is enabled by default.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.READ_FRAME_BUFFER)

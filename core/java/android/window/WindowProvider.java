@@ -18,6 +18,7 @@ package android.window;
 import static android.view.WindowManager.LayoutParams.INVALID_WINDOW_TYPE;
 import static android.view.WindowManager.LayoutParams.isSubWindowType;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -27,11 +28,11 @@ import android.view.WindowManager.LayoutParams.WindowType;
 /**
  * An interface to provide a non-activity window.
  * Examples are {@link WindowContext} and {@link WindowProviderService}.
- *
- * @hide
  */
+@Hide
 public interface WindowProvider {
-    /** @hide */
+
+    @Hide
     String KEY_IS_WINDOW_PROVIDER_SERVICE = "android.window.WindowProvider.isWindowProviderService";
 
     /**
@@ -43,9 +44,8 @@ public interface WindowProvider {
      * the default display instead.
      * <p>
      * Type: Boolean
-     *
-     * @hide
      */
+    @Hide
     String KEY_REPARENT_TO_DEFAULT_DISPLAY_WITH_DISPLAY_REMOVAL =
             "android.window.WindowProvider.reparentToDefaultDisplayWithDisplayRemoval";
 
@@ -66,25 +66,20 @@ public interface WindowProvider {
 
     /**
      * Gets the window type to be overridden when {@link android.view.WindowManager#addView}
+     * and {@link android.view.WindowManager#updateViewLayout} if the added window is not
+     * {@link #isSelfOrSubWindowType(int)}.
      */
     @WindowType
-    default int getWindowTypeOverride() {
+    default int getFallbackWindowType() {
         return INVALID_WINDOW_TYPE;
     }
 
     /**
-     * Returns {@code true} if the given type is a valid window type for this
-     * {@link WindowProvider}.
+     * Returns {@code true} if the given type is {@link #getWindowType()} or a sub-window type.
      *
      * @param type the requested window type
      */
-    default boolean isValidWindowType(@WindowType int type) {
-        if (type == getWindowType()) {
-            // Valid. The requested window type is the type of WindowContext.
-            return true;
-        }
-        // Don't need to check sub-window type because sub window should be allowed to be attached
-        // to the parent window.
-        return isSubWindowType(type);
+    default boolean isSelfOrSubWindowType(@WindowType int type) {
+        return getWindowType() == type || isSubWindowType(type);
     }
 }

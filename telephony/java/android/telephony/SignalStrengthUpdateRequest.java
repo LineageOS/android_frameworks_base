@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -140,7 +141,6 @@ public final class SignalStrengthUpdateRequest implements Parcelable {
          * @param isSystemThresholdReportingRequestedWhileIdle true if request reporting on the
          *                                                     system thresholds when device is idle
          * @return the builder to facilitate the chaining
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.LISTEN_ALWAYS_REPORTED_SIGNAL_STRENGTH)
@@ -193,8 +193,6 @@ public final class SignalStrengthUpdateRequest implements Parcelable {
 
     /**
      * @return true if reporting requested for system thresholds while device is idle
-     *
-     * @hide
      */
     @SystemApi
     public boolean isSystemThresholdReportingRequestedWhileIdle() {
@@ -203,9 +201,8 @@ public final class SignalStrengthUpdateRequest implements Parcelable {
 
     /**
      * @return the live token of the request
-     *
-     * @hide
      */
+    @Hide
     public @NonNull IBinder getLiveToken() {
         return mLiveToken;
     }

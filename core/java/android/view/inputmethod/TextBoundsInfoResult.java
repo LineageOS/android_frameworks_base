@@ -16,6 +16,7 @@
 
 package android.view.inputmethod;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.graphics.RectF;
@@ -63,7 +64,7 @@ public final class TextBoundsInfoResult {
      */
     public static final int CODE_CANCELLED = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "CODE_" }, value = {
             CODE_UNSUPPORTED,
             CODE_SUCCESS,

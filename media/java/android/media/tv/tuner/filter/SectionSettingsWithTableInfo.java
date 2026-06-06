@@ -22,8 +22,6 @@ import android.hardware.tv.tuner.Constant;
 
 /**
  * Table information for Section Filter.
- *
- * @hide
  */
 @SystemApi
 public class SectionSettingsWithTableInfo extends SectionSettings {

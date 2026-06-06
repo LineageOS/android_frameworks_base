@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.net.Uri;
 import android.util.Xml;
 
@@ -68,9 +69,8 @@ import java.util.Stack;
  *  &lt;row>
  *  &lt;/row>
  * &lt;/row></pre>
- *
- * @hide
- */ 
+ */@Hide
+ 
 public class DefaultDataHandler implements ContentInsertHandler {
     private final static String ROW = "row";
     private final static String COL = "col";

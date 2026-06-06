@@ -32,11 +32,13 @@ import android.os.PermissionEnforcer
 import android.os.SystemClock
 import android.os.test.FakePermissionEnforcer
 import android.os.test.TestLooper
+import android.platform.test.annotations.DisabledOnRavenwood
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.Presubmit
 import android.platform.test.flag.junit.SetFlagsRule
 import android.provider.Settings
 import android.testing.TestableContext
+import android.view.Display
 import android.view.InputDevice
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -49,6 +51,7 @@ import com.android.dx.mockito.inline.extended.ExtendedMockito
 import com.android.internal.util.test.FakeSettingsProvider
 import com.android.modules.utils.testing.ExtendedMockitoRule
 import com.android.server.LocalServices
+import com.android.server.uri.UriGrantsManagerInternal
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -75,6 +78,7 @@ import org.mockito.stubbing.OngoingStubbing
  * Build/Install/Run: atest InputTests:InputManagerServiceTests
  */
 @Presubmit
+@DisabledOnRavenwood(reason = "Static mocking in bivalent tests is tricky", bug = 310268946)
 class InputManagerServiceTests {
 
     companion object {
@@ -123,6 +127,8 @@ class InputManagerServiceTests {
     @Mock private lateinit var kcm: KeyCharacterMap
     @Mock private lateinit var inputManager: InputManager
 
+    @Mock private lateinit var mUgmInternal: UriGrantsManagerInternal
+
     private lateinit var service: InputManagerService
     private lateinit var localService: InputManagerInternal
     private lateinit var testLooper: TestLooper
@@ -170,6 +176,9 @@ class InputManagerServiceTests {
         ExtendedMockito.doReturn(packageManagerInternal).`when` {
             LocalServices.getService(eq(PackageManagerInternal::class.java))
         }
+        ExtendedMockito.doReturn(mUgmInternal).`when` {
+            LocalServices.getService(eq(UriGrantsManagerInternal::class.java))
+        }
         ExtendedMockito.doReturn(kcm).`when` { KeyCharacterMap.load(anyInt()) }
 
         assertTrue("Local service must be registered", this::localService.isInitialized)
@@ -200,7 +209,7 @@ class InputManagerServiceTests {
         verify(native).setTouchpadThreeFingerTapShortcutEnabled(anyBoolean())
         verify(native).setTouchpadSystemGesturesEnabled(anyBoolean())
         verify(native).setTouchpadsEnabled(anyBoolean())
-        verify(native).setShowTouches(anyBoolean())
+        verify(native).setShowTouchesEnabled(anyBoolean())
         verify(native).setMotionClassifierEnabled(anyBoolean())
         verify(native).setMaximumObscuringOpacityForTouch(anyFloat())
         verify(native).setStylusPointerIconEnabled(anyBoolean())
@@ -216,31 +225,6 @@ class InputManagerServiceTests {
         val viewports = listOf<DisplayViewport>()
         localService.setDisplayViewports(viewports)
         verify(native).setDisplayViewports(any(Array<DisplayViewport>::class.java))
-        verify(native).setPointerDisplayId(displayId)
-    }
-
-    @Test
-    fun setDeviceTypeAssociation_setsDeviceTypeAssociation() {
-        val inputPort = "inputPort"
-        val type = "type"
-
-        localService.setTypeAssociation(inputPort, type)
-
-        assertThat(service.getDeviceTypeAssociations())
-            .asList()
-            .containsExactly(inputPort, type)
-            .inOrder()
-    }
-
-    @Test
-    fun setAndUnsetDeviceTypeAssociation_deviceTypeAssociationIsMissing() {
-        val inputPort = "inputPort"
-        val type = "type"
-
-        localService.setTypeAssociation(inputPort, type)
-        localService.unsetTypeAssociation(inputPort)
-
-        assertTrue(service.getDeviceTypeAssociations().isEmpty())
     }
 
     @Test
@@ -284,6 +268,14 @@ class InputManagerServiceTests {
 
         /* verify onKeyEventActivity callback not called */
         assertEquals(1, callback)
+    }
+
+    @Test
+    fun testSetForceShowTouchesOnDisplay() {
+        localService.setForceShowTouchesOnDisplay(Display.DEFAULT_DISPLAY, true)
+        verify(native).setForceShowTouchesOnDisplay(Display.DEFAULT_DISPLAY, true)
+        localService.setForceShowTouchesOnDisplay(Display.DEFAULT_DISPLAY, false)
+        verify(native).setForceShowTouchesOnDisplay(Display.DEFAULT_DISPLAY, false)
     }
 
     private class AutoClosingVirtualDisplays(val displays: List<VirtualDisplay>) : AutoCloseable {
@@ -487,6 +479,9 @@ class InputManagerServiceTests {
     }
 
     @Test
+    @android.platform.test.annotations.DisableFlags(
+        com.android.hardware.input.Flags.FLAG_ENABLE_KEYBOARD_A11Y_CONFIRMATION_DIALOGS
+    )
     fun handleKeyGestures_a11yBounceKeysShortcut() {
         val toggleBounceKeysEvent =
             KeyGestureEvent.Builder()
@@ -503,6 +498,9 @@ class InputManagerServiceTests {
     }
 
     @Test
+    @android.platform.test.annotations.DisableFlags(
+        com.android.hardware.input.Flags.FLAG_ENABLE_KEYBOARD_A11Y_CONFIRMATION_DIALOGS
+    )
     fun handleKeyGestures_a11yMouseKeysShortcut() {
         val toggleMouseKeysEvent =
             KeyGestureEvent.Builder()
@@ -514,6 +512,9 @@ class InputManagerServiceTests {
     }
 
     @Test
+    @android.platform.test.annotations.DisableFlags(
+        com.android.hardware.input.Flags.FLAG_ENABLE_KEYBOARD_A11Y_CONFIRMATION_DIALOGS
+    )
     fun handleKeyGestures_a11yStickyKeysShortcut() {
         val toggleStickyKeysEvent =
             KeyGestureEvent.Builder()
@@ -525,6 +526,9 @@ class InputManagerServiceTests {
     }
 
     @Test
+    @android.platform.test.annotations.DisableFlags(
+        com.android.hardware.input.Flags.FLAG_ENABLE_KEYBOARD_A11Y_CONFIRMATION_DIALOGS
+    )
     fun handleKeyGestures_a11ySlowKeysShortcut() {
         val toggleSlowKeysEvent =
             KeyGestureEvent.Builder()

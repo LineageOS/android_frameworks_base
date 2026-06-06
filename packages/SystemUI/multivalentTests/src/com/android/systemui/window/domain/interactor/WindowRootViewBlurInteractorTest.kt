@@ -16,12 +16,14 @@
 
 package com.android.systemui.window.domain.interactor
 
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepository
+import com.android.systemui.bouncer.domain.interactor.bouncerIsShowing
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.testKosmos
@@ -41,9 +43,11 @@ class WindowRootViewBlurInteractorTest : SysuiTestCase() {
 
     @Test
     @EnableFlags(Flags.FLAG_BOUNCER_UI_REVAMP)
+    @DisableFlags(Flags.FLAG_DEPTH_CONTROLLER_CLEANUP)
     fun shadeBlurIsNotAppliedWhenBouncerBlurIsActive() =
         testScope.runTest {
             kosmos.fakeKeyguardBouncerRepository.setPrimaryShow(true)
+            kosmos.bouncerIsShowing()
 
             assertThat(underTest.requestBlurForShade(30, 1.0f)).isFalse()
         }

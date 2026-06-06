@@ -15,14 +15,16 @@
  */
 
 package android.window;
+import android.annotation.Hide;
+
 
 /**
  * Marker interface for {@link OnBackInvokedCallback} used for backward compatibility between the
  * new system back and the old back event dispatching. Callbacks implementing this interface are
  * allowed to be registered even if <code>enableOnbackInvoked</code> is set to false in the
  * application manifest.
- * @hide
  */
+@Hide
 public interface CompatOnBackInvokedCallback extends OnBackInvokedCallback{
 
     @Override

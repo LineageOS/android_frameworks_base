@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -26,8 +27,6 @@ import java.util.Map;
 
 /**
  * Java API for libvintf.
- *
- * @hide
  */
 @TestApi
 public class VintfObject {
@@ -43,8 +42,6 @@ public class VintfObject {
      * and report them.
      * If any error in getting one of the manifests, it is not included in
      * the list.
-     *
-     * @hide
      */
     @TestApi
     public static native String[] report();
@@ -56,9 +53,8 @@ public class VintfObject {
      * @return = 0 if success (compatible)
      *         > 0 if incompatible
      *         < 0 if any error (mount partition fails, illformed XML, etc.)
-     *
-     * @hide
      */
+    @Hide
     public static native int verifyBuildAtBoot();
 
     /**
@@ -71,16 +67,12 @@ public class VintfObject {
      * (e.g. "android.hardware.light@1"). Historically, this API strips the
      * version number for AIDL HALs (e.g. "android.hardware.light"). Users
      * of this API must be able to handle both for backwards compatibility.
-     *
-     * @hide
      */
     @TestApi
     public static native String[] getHalNamesAndVersions();
 
     /**
      * @return the BOARD_SEPOLICY_VERS build flag available in device manifest.
-     *
-     * @hide
      */
     @TestApi
     public static native String getSepolicyVersion();
@@ -88,8 +80,6 @@ public class VintfObject {
     /**
      * @return the PLATFORM_SEPOLICY_VERSION build flag available in framework
      * compatibility matrix.
-     *
-     * @hide
      */
     @TestApi
     public static native @NonNull String getPlatformSepolicyVersion();
@@ -99,8 +89,6 @@ public class VintfObject {
      * specified in framework manifest. For example,
      * [("27", ["libjpeg.so", "libbase.so"]),
      *  ("28", ["libjpeg.so", "libbase.so"])]
-     *
-     * @hide
      */
     @TestApi
     public static native Map<String, String[]> getVndkSnapshots();
@@ -110,17 +98,14 @@ public class VintfObject {
      * specified in the device manifest indicating the FCM version that the
      * device manifest implements. Null if device manifest doesn't specify this
      * number (for legacy devices).
-     *
-     * @hide
      */
     @TestApi
     public static native Long getTargetFrameworkCompatibilityMatrixVersion();
 
     /**
      * Executes a shell command using shell user identity, and return the standard output in string.
-     *
-     * @hide
      */
+    @Hide
     private static @Nullable String runShellCommand(@NonNull String command) throws IOException {
         var activityThread = ActivityThread.currentActivityThread();
         var instrumentation = activityThread.getInstrumentation();

@@ -38,8 +38,6 @@ import java.util.List;
  *
  * This class is a clone of {@link SharedLibraryInfo} but as an interface with more guaranteed
  * immutability.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 @Immutable

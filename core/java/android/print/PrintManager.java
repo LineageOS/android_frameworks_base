@@ -16,6 +16,7 @@
 
 package android.print;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresFeature;
@@ -26,6 +27,7 @@ import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.Application.ActivityLifecycleCallbacks;
 import android.compat.annotation.UnsupportedAppUsage;
+import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.IntentSender;
@@ -119,16 +121,14 @@ public final class PrintManager {
 
     /**
      * Package name of print spooler.
-     *
-     * @hide
      */
+    @Hide
     public static final String PRINT_SPOOLER_PACKAGE_NAME = "com.android.printspooler";
 
     /**
      * Select enabled services.
      * </p>
      * @see #getPrintServices
-     * @hide
      */
     @SystemApi
     public static final int ENABLED_SERVICES = 1 << 0;
@@ -137,23 +137,22 @@ public final class PrintManager {
      * Select disabled services.
      * </p>
      * @see #getPrintServices
-     * @hide
      */
+    @Hide
     public static final int DISABLED_SERVICES = 1 << 1;
 
     /**
      * Select all services.
      * </p>
      * @see #getPrintServices
-     * @hide
      */
+    @Hide
     public static final int ALL_SERVICES = ENABLED_SERVICES | DISABLED_SERVICES;
 
     /**
      * The action for launching the print dialog activity.
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_PRINT_DIALOG = "android.print.PRINT_DIALOG";
 
     /**
@@ -161,9 +160,8 @@ public final class PrintManager {
      * <p>
      * <strong>Type:</strong> {@link android.content.IntentSender}
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PRINT_DIALOG_INTENT =
             "android.print.intent.extra.EXTRA_PRINT_DIALOG_INTENT";
 
@@ -172,9 +170,8 @@ public final class PrintManager {
      * <p>
      * <strong>Type:</strong> {@link android.print.PrintJobInfo}
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PRINT_JOB =
             "android.print.intent.extra.EXTRA_PRINT_JOB";
 
@@ -183,13 +180,12 @@ public final class PrintManager {
      * <p>
      * <strong>Type:</strong> {@link android.print.IPrintDocumentAdapter}
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PRINT_DOCUMENT_ADAPTER =
             "android.print.intent.extra.EXTRA_PRINT_DOCUMENT_ADAPTER";
 
-    /** @hide */
+    @Hide
     public static final int APP_ID_ANY = -2;
 
     private final Context mContext;
@@ -210,7 +206,7 @@ public final class PrintManager {
             PrintServiceRecommendationsChangeListenerWrapper>
             mPrintServiceRecommendationsChangeListeners;
 
-    /** @hide */
+    @Hide
     public interface PrintJobStateChangeListener {
 
         /**
@@ -223,8 +219,6 @@ public final class PrintManager {
 
     /**
      * Listen for changes to {@link #getPrintServices(int)}.
-     *
-     * @hide
      */
     @SystemApi
     public interface PrintServicesChangeListener {
@@ -237,8 +231,6 @@ public final class PrintManager {
 
     /**
      * Listen for changes to {@link #getPrintServiceRecommendations()}.
-     *
-     * @hide
      */
     @SystemApi
     public interface PrintServiceRecommendationsChangeListener {
@@ -256,8 +248,8 @@ public final class PrintManager {
      * @param service The backing system service.
      * @param userId The user id in which to operate.
      * @param appId The application id in which to operate.
-     * @hide
      */
+    @Hide
     public PrintManager(Context context, IPrintManager service, int userId, int appId) {
         mContext = context;
         mService = service;
@@ -289,8 +281,8 @@ public final class PrintManager {
      * @param userId The user id for which to get all print jobs.
      * @return An instance if the caller has the permission to access all print
      *         jobs, null otherwise.
-     * @hide
      */
+    @Hide
     public PrintManager getGlobalPrintManagerForUser(int userId) {
         if (mService == null) {
             Log.w(LOG_TAG, "Feature android.software.print not available");
@@ -311,8 +303,8 @@ public final class PrintManager {
      * Adds a listener for observing the state of print jobs.
      *
      * @param listener The listener to add.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void addPrintJobStateChangeListener(PrintJobStateChangeListener listener) {
         if (mService == null) {
@@ -336,8 +328,8 @@ public final class PrintManager {
      * Removes a listener for observing the state of print jobs.
      *
      * @param listener The listener to remove.
-     * @hide
      */
+    @Hide
     public void removePrintJobStateChangeListener(PrintJobStateChangeListener listener) {
         if (mService == null) {
             Log.w(LOG_TAG, "Feature android.software.print not available");
@@ -368,8 +360,8 @@ public final class PrintManager {
      * @param printJobId The id of the print job.
      * @return The print job list.
      * @see PrintJob
-     * @hide
      */
+    @Hide
     public PrintJob getPrintJob(PrintJobId printJobId) {
         if (mService == null) {
             Log.w(LOG_TAG, "Feature android.software.print not available");
@@ -394,8 +386,8 @@ public final class PrintManager {
      * @return the custom icon to be used for the printer or null if the icon is
      *         not yet available
      * @see android.print.PrinterInfo.Builder#setHasCustomPrinterIcon(boolean)
-     * @hide
      */
+    @Hide
     public Icon getCustomPrinterIcon(PrinterId printerId) {
         if (mService == null) {
             Log.w(LOG_TAG, "Feature android.software.print not available");
@@ -544,6 +536,8 @@ public final class PrintManager {
                     return new PrintJob(printJob, this);
                 } catch (SendIntentException sie) {
                     Log.e(LOG_TAG, "Couldn't start print job config activity.", sie);
+                } catch (ActivityNotFoundException anfe) {
+                    Log.e(LOG_TAG, "Print preview activity not found: ", anfe);
                 }
             }
         } catch (RemoteException re) {
@@ -559,8 +553,6 @@ public final class PrintManager {
      * @param handler the handler the listener is called back on
      *
      * @see android.print.PrintManager#getPrintServices
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICES)
@@ -595,8 +587,6 @@ public final class PrintManager {
      * @param listener the listener to remove
      *
      * @see android.print.PrintManager#getPrintServices
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICES)
@@ -637,8 +627,6 @@ public final class PrintManager {
      *
      * @see #addPrintServicesChangeListener(PrintServicesChangeListener, Handler)
      * @see #removePrintServicesChangeListener(PrintServicesChangeListener)
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICES)
@@ -663,8 +651,6 @@ public final class PrintManager {
      * @param handler the handler the listener is called back on
      *
      * @see android.print.PrintManager#getPrintServiceRecommendations
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICE_RECOMMENDATIONS)
@@ -700,8 +686,6 @@ public final class PrintManager {
      * @param listener the listener to remove
      *
      * @see android.print.PrintManager#getPrintServiceRecommendations
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICE_RECOMMENDATIONS)
@@ -740,8 +724,6 @@ public final class PrintManager {
      *
      * @see #addPrintServiceRecommendationsChangeListener
      * @see #removePrintServiceRecommendationsChangeListener
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRINT_SERVICE_RECOMMENDATIONS)
@@ -758,9 +740,7 @@ public final class PrintManager {
         return Collections.emptyList();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public PrinterDiscoverySession createPrinterDiscoverySession() {
         if (mService == null) {
             Log.w(LOG_TAG, "Feature android.software.print not available");
@@ -774,9 +754,8 @@ public final class PrintManager {
      *
      * @param service The service to enabled or disable
      * @param isEnabled whether the service should be enabled or disabled
-     *
-     * @hide
      */
+    @Hide
     public void setPrintServiceEnabled(@NonNull ComponentName service, boolean isEnabled) {
         if (mService == null) {
             Log.w(LOG_TAG, "Feature android.software.print not available");
@@ -808,9 +787,7 @@ public final class PrintManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final class PrintDocumentAdapterDelegate extends IPrintDocumentAdapter.Stub
             implements ActivityLifecycleCallbacks {
         private final Object mLock = new Object();
@@ -1323,9 +1300,7 @@ public final class PrintManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final class PrintJobStateChangeListenerWrapper extends
             IPrintJobStateChangeListener.Stub {
         private final WeakReference<PrintJobStateChangeListener> mWeakListener;
@@ -1359,9 +1334,7 @@ public final class PrintManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final class PrintServicesChangeListenerWrapper extends
             IPrintServicesChangeListener.Stub {
         private final WeakReference<PrintServicesChangeListener> mWeakListener;
@@ -1387,9 +1360,7 @@ public final class PrintManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final class PrintServiceRecommendationsChangeListenerWrapper extends
             IRecommendationsChangeListener.Stub {
         private final WeakReference<PrintServiceRecommendationsChangeListener> mWeakListener;

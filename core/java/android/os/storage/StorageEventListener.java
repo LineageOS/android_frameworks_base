@@ -16,14 +16,14 @@
 
 package android.os.storage;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
 /**
  * Used for receiving notifications from the StorageManager
- * 
- * @hide
  */
+@Hide
 public class StorageEventListener {
 
     @UnsupportedAppUsage

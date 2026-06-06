@@ -16,6 +16,7 @@
 
 package android.text;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -49,9 +50,8 @@ import java.util.ArrayList;
  *
  * <p>Call set to prepare the instance for use, then either draw, measure,
  * metrics, or caretToLeftRightOf.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class TextLine {

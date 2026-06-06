@@ -30,8 +30,6 @@ import android.os.Parcelable;
  * the client expects first consumer to be returned
  * within {@link #getTimestampMillis()} + {@link SearchContext#getTimeoutMillis()}
  * Base of the timestamp should be SystemClock.elasedRealTime()
- *
- * @hide
  */
 @SystemApi
 public final class Query implements Parcelable {

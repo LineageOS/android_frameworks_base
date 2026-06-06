@@ -19,15 +19,20 @@ package android.app.supervision;
 import android.content.Intent;
 import android.app.supervision.ISupervisionListener;
 import android.app.supervision.SupervisionRecoveryInfo;
+import android.app.supervision.Policy;
+import android.content.pm.ResolveInfo;
+import android.content.pm.UserInfo;
+import android.os.Bundle;
 
 /**
  * Internal IPC interface to the supervision service.
- * {@hide}
+ * @hide
  */
 interface ISupervisionManager {
     Intent createConfirmSupervisionCredentialsIntent(int userId);
     boolean isSupervisionEnabledForUser(int userId);
     void setSupervisionEnabledForUser(int userId, boolean enabled);
+    @JavaPassthrough(annotation="@Deprecated")
     String getActiveSupervisionAppPackage(int userId);
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)")
     boolean shouldAllowBypassingSupervisionRoleQualification();
@@ -36,4 +41,13 @@ interface ISupervisionManager {
     boolean hasSupervisionCredentials();
     oneway void registerSupervisionListener(int userId, in ISupervisionListener listener);
     oneway void unregisterSupervisionListener(in ISupervisionListener listener);
+    List<Policy> getPolicies(int userId);
+    void setPolicy(int userId, in Policy policy);
+    boolean canLaunchPinRecovery(int userId);
+    List<ResolveInfo> querySupervisionApprovalActivities(int userId);
+    boolean hasValidRecoveryMethod(int userId);
+    List<UserInfo> getUsersThatRequirePlatformCredential();
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.BYPASS_ROLE_QUALIFICATION)")
+    void setShouldAllowBypassingSupervisionRoleQualification(boolean allowBypassing);
+    void setUserRestrictionForUser(int userId, String restriction, boolean enabled);
 }

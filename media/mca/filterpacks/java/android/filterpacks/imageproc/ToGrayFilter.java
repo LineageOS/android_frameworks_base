@@ -17,6 +17,7 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.FrameFormat;
 import android.filterfw.core.GenerateFieldPort;
@@ -25,9 +26,7 @@ import android.filterfw.core.Program;
 import android.filterfw.core.ShaderProgram;
 import android.filterfw.format.ImageFormat;
 
-/**
- * @hide
- */
+@Hide
 public class ToGrayFilter extends SimpleImageFilter {
 
     @GenerateFieldPort(name = "invertSource", hasDefault = true)

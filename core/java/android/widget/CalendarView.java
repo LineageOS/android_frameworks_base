@@ -19,6 +19,7 @@ package android.widget;
 import android.annotation.AttrRes;
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StyleRes;
@@ -570,8 +571,6 @@ public class CalendarView extends FrameLayout {
      * view. If the passed date is being currently displayed, this method returns true and
      * the caller can query the fields of the passed {@link Rect} object. Otherwise the
      * method returns false and does not touch the passed {@link Rect} object.
-     *
-     * @hide
      */
     @TestApi
     public boolean getBoundsForDate(long date, Rect outBounds) {
@@ -785,9 +784,8 @@ public class CalendarView extends FrameLayout {
 
     /**
      * Utility method for the date format used by CalendarView's min/max date.
-     *
-     * @hide Use only as directed. For internal use only.
      */
+    @Hide
     public static boolean parseDate(String date, Calendar outDate) {
         if (date == null || date.isEmpty()) {
             return false;

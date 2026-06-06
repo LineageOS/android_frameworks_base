@@ -26,8 +26,7 @@ java_defaults {
         "guava",
         "androidx.test.rules",
         "hamcrest-library",
-        "mockito-target-inline-minus-junit4",
-        "mockito-target-extended",
+        "mockito-target-extended-minus-junit4",
         "platform-compat-test-rules",
         "platform-test-annotations",
         "platformprotosnano",
@@ -47,7 +46,7 @@ java_defaults {
         "SettingsLib",
         "libprotobuf-java-lite",
         "platformprotoslite",
-        "platform-parametric-runner-lib",
+        "platform-parametric-runner-lib-no-robo",
     ],
 
     libs: [
@@ -72,6 +71,7 @@ java_defaults {
     // These are not normally accessible from apps so they must be explicitly included.
     jni_libs: [
         "libdexmakerjvmtiagent",
+        "libstaticjvmtiagent",
         "libmultiplejvmtiagentsinterferenceagent",
         "libbase",
         "libbinder",
@@ -100,8 +100,12 @@ filegroup {
         "src/com/android/frameworks/tests/uiservices/DummyProvider.java",
         "src/com/android/internal/logging/InstanceIdSequenceFake.java",
         "src/com/android/server/UiServiceTestCase.java",
-        "src/com/android/server/notification/ZenChangeOrigin.java",
-        "src/com/android/server/notification/ZenModeEventLoggerFake.java",
+        "src/com/android/server/notification/FakeComputerControlHelper.java",
+        "src/com/android/server/notification/NotificationRecordLoggerFake.java",
+        "src/com/android/server/notification/NotificationChannelLoggerFake.java",
+        "src/com/android/server/notification/TestableNotificationManagerService.java",
+        "src/com/android/server/notification/TestPreferencesHelper.java",
+        "src/com/android/server/notification/TestPreferencesHelperFactory.java",
     ],
     visibility: ["//visibility:private"],
 }
@@ -119,7 +123,7 @@ filegroup {
     name: "notification-zen-srcs",
     srcs: [
         "src/android/app/NotificationManagerZenTest.java",
-        "src/com/android/server/notification/Zen*Test.java",
+        "src/com/android/server/notification/*Zen*Test.java",
     ],
     visibility: ["//visibility:private"],
 }
@@ -130,6 +134,7 @@ android_test {
     // Include test java files but not the notification & zen ones which are separated
     srcs: [
         "src/**/*.java",
+        "src/**/*.kt",
     ],
 
     exclude_srcs: [
@@ -157,6 +162,9 @@ android_test {
         ":notification-zen-srcs",
         ":shared-srcs",
     ],
-    defaults: ["FrameworksUiServicesTests-defaults"],
+    defaults: [
+        "FrameworksUiServicesTests-defaults",
+        "modules-utils-extended-mockito-rule-defaults",
+    ],
     test_config: "notification-zen-tests.xml",
 }

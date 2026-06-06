@@ -15,14 +15,15 @@
  */
 package com.android.server.pm.parsing.library;
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.pm.parsing.pkg.ParsedPackage;
 
 /**
  * Updates a package to remove dependency on android.net.ipsec.ike library.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class AndroidNetIpSecIkeUpdater extends PackageSharedLibraryUpdater {
 

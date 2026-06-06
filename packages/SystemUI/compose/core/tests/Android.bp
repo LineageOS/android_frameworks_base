@@ -22,7 +22,6 @@ package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
 }
 
-// TODO(b/230606318): Make those host tests instead of device tests.
 android_test {
     name: "PlatformComposeCoreTests",
     manifest: "AndroidManifest.xml",
@@ -34,21 +33,52 @@ android_test {
     ],
 
     static_libs: [
+        "//frameworks/libs/systemui/mechanics:mechanics",
         "PlatformComposeCore",
+        "PlatformMotionTesting",
         "PlatformMotionTestingCompose",
-        "platform-test-annotations",
-
-        "androidx.test.runner",
-        "androidx.test.ext.junit",
-
+        "PlatformTestingCompose",
+        "androidx.activity_activity",
+        "androidx.compose.animation_animation",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
+        "androidx.compose.material3_material3",
         "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-test",
         "androidx.compose.ui_ui-test-junit4",
         "androidx.compose.ui_ui-test-manifest",
-
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.core_core",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-runtime",
+        "androidx.lifecycle_lifecycle-runtime-compose",
+        "androidx.lifecycle_lifecycle-viewmodel",
+        "androidx.navigationevent_navigationevent",
+        "androidx.savedstate_savedstate",
+        "androidx.test.ext.junit",
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner",
+        "com_android_systemui_flags_lib",
+        "flag-junit-base",
+        "junit",
+        "kotlinx_coroutines",
+        "kotlinx_coroutines_test",
+        "platform-screenshot-diff-core",
+        "platform-test-annotations",
         "truth",
     ],
     asset_dirs: ["goldens"],
 
+    associates: [
+        "PlatformComposeCore",
+    ],
+
     kotlincflags: ["-Xjvm-default=all"],
     use_resource_processor: true,
+    strict_deps: "error",
 }

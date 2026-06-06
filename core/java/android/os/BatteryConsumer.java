@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,9 +36,8 @@ import java.util.List;
 
 /**
  * Interface for objects containing battery attribution data.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class BatteryConsumer {
 
@@ -46,9 +46,8 @@ public abstract class BatteryConsumer {
     /**
      * Power usage component, describing the particular part of the system
      * responsible for power drain.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"POWER_COMPONENT_"}, value = {
             POWER_COMPONENT_ANY,
             POWER_COMPONENT_SCREEN,
@@ -138,18 +137,16 @@ public abstract class BatteryConsumer {
     /**
      * An integer that is either one of @PowerComponent constants or a custom component ID
      * between FIRST_CUSTOM_POWER_COMPONENT_ID and LAST_CUSTOM_POWER_COMPONENT_ID.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     public @interface PowerComponentId {
     }
 
     /**
      * Identifiers of models used for power estimation.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"POWER_MODEL_"}, value = {
             POWER_MODEL_UNDEFINED,
             POWER_MODEL_POWER_PROFILE,
@@ -186,9 +183,8 @@ public abstract class BatteryConsumer {
 
     /**
      * Identifiers of consumed power aggregations.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"PROCESS_STATE_"}, value = {
             PROCESS_STATE_ANY,
             PROCESS_STATE_UNSPECIFIED,
@@ -242,11 +238,11 @@ public abstract class BatteryConsumer {
     };
 
     static final int COLUMN_INDEX_BATTERY_CONSUMER_TYPE = 0;
+
     /**
      * Identifiers of consumed power aggregations per SCREEN state.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"SCREEN_STATE_"}, value = {
             SCREEN_STATE_ANY,
             SCREEN_STATE_UNSPECIFIED,
@@ -277,9 +273,8 @@ public abstract class BatteryConsumer {
 
     /**
      * Identifiers of consumed power aggregations per POWER state.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"POWER_STATE_"}, value = {
             POWER_STATE_ANY,
             POWER_STATE_UNSPECIFIED,
@@ -667,7 +662,7 @@ public abstract class BatteryConsumer {
 
     /**
      * Returns the equivalent PowerModel enum for the specified power model.
-     * {@see BatteryUsageStatsAtomsProto.BatteryConsumerData.PowerComponentUsage.PowerModel}
+     * @see BatteryUsageStatsAtomsProto.BatteryConsumerData.PowerComponentUsage.PowerModel
      */
     public static int powerModelToProtoEnum(@BatteryConsumer.PowerModel int powerModel) {
         switch (powerModel) {

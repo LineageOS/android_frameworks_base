@@ -16,8 +16,10 @@
 
 package com.android.systemui.statusbar.notification.footer.ui.viewmodel
 
+import android.annotation.SuppressLint
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.systemui.res.R
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shared.notifications.domain.interactor.NotificationSettingsInteractor
 import com.android.systemui.statusbar.notification.NotificationActivityStarter.SettingsIntent
@@ -39,6 +41,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
 /** ViewModel for [FooterView]. */
+@SuppressLint("FlowExposedFromViewModel")
 class FooterViewModel
 @AssistedInject
 constructor(
@@ -53,7 +56,20 @@ constructor(
         FooterMessageViewModel(
             messageId = R.string.unlock_to_see_notif_text,
             iconId = R.drawable.ic_friction_lock_closed,
-            isVisible = seenNotificationsInteractor.hasFilteredOutSeenNotifications,
+            isVisible =
+                if (SceneContainerFlag.isEnabled) {
+                    // Only show the footer message if there are notifications present.
+                    // Otherwise the empty shade will show it instead, so the footer only needs
+                    // to show the buttons.
+                    combine(
+                        seenNotificationsInteractor.hasFilteredOutSeenNotifications,
+                        activeNotificationsInteractor.areAnyNotificationsPresent,
+                    ) { hasFilteredOutSeenNotifications, areAnyNotificationsPresent ->
+                        hasFilteredOutSeenNotifications && areAnyNotificationsPresent
+                    }
+                } else {
+                    seenNotificationsInteractor.hasFilteredOutSeenNotifications
+                },
         )
 
     private val clearAllButtonVisible =
@@ -96,47 +112,7 @@ constructor(
     val settingsButtonVisible: Flow<Boolean> = message.isVisible.map { !it }
     val historyButtonVisible: Flow<Boolean> = message.isVisible.map { !it }
 
-    val manageButtonShouldLaunchHistory =
-        notificationSettingsInteractor.isNotificationHistoryEnabled
-
-    val manageOrHistoryButtonClick: Flow<SettingsIntent> by lazy {
-        notificationSettingsInteractor.isNotificationHistoryEnabled.map {
-            isNotificationHistoryEnabled ->
-            if (isNotificationHistoryEnabled) {
-                SettingsIntent.forNotificationHistory(
-                    cujType = InteractionJankMonitor.CUJ_SHADE_APP_LAUNCH_FROM_HISTORY_BUTTON
-                )
-            } else {
-                SettingsIntent.forNotificationSettings(
-                    cujType = InteractionJankMonitor.CUJ_SHADE_APP_LAUNCH_FROM_HISTORY_BUTTON
-                )
-            }
-        }
-    }
-
     val isBlurSupported = windowRootViewBlurInteractor.isBlurCurrentlySupported
-
-    private val manageOrHistoryButtonText: Flow<Int> =
-        notificationSettingsInteractor.isNotificationHistoryEnabled.map { shouldLaunchHistory ->
-            if (shouldLaunchHistory) R.string.manage_notifications_history_text
-            else R.string.manage_notifications_text
-        }
-
-    /**
-     * The button for managing notification settings or opening notification history. This is
-     * replaced by two separate buttons in the redesign. These are currently static, and therefore
-     * not modeled here, but if that changes we can also add them as FooterButtonViewModels.
-     */
-    val manageOrHistoryButton: FooterButtonViewModel =
-        FooterButtonViewModel(
-            labelId = manageOrHistoryButtonText,
-            accessibilityDescriptionId = manageOrHistoryButtonText,
-            isVisible =
-                // Hide the manage button if the message is visible
-                message.isVisible.map { messageVisible ->
-                    AnimatedValue.NotAnimating(!messageVisible)
-                },
-        )
 
     @AssistedFactory
     interface Factory {

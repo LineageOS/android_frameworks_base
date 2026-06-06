@@ -326,7 +326,7 @@ class VisualIndicatorUpdateSchedulerTest : ShellTestCase() {
         }
 
     @Test
-    fun scheduleUpdateVisualIndicator_potentialCrossDisplayDrag_indicatorTypeChange_cancelsPreviousJob() =
+    fun scheduleUpdateVisualIndicator_potentialCrossDisplayDrag_indicatorType_cancelsPreviousJob() =
         runTest(testDispatcher) {
             val mockIndicator1 = mock<DesktopModeVisualIndicator>()
             val mockIndicator2 = mock<DesktopModeVisualIndicator>()

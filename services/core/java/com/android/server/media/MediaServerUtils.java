@@ -16,6 +16,7 @@
 
 package com.android.server.media;
 
+import android.annotation.CheckResult;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Context;
@@ -27,6 +28,7 @@ import android.os.Binder;
 import android.os.Process;
 import android.os.UserHandle;
 import android.text.TextUtils;
+import android.util.Log;
 
 import com.android.server.LocalServices;
 
@@ -36,6 +38,8 @@ import java.util.List;
 
 /** Util class for media server. */
 /* package */ class MediaServerUtils {
+
+    private static final String TAG = "MediaServerUtils";
 
     /**
      * Returns whether the provided {@link ComponentName} and {@code action} resolve to a valid
@@ -55,37 +59,63 @@ import java.util.List;
     }
 
     /**
-     * Throws if the given {@code packageName} does not correspond to the given {@code uid}.
+     * Resolves the package name for the given {@code uid} and checks its validity.
      *
-     * <p>This method trusts calls from {@link Process#ROOT_UID} and {@link Process#SHELL_UID}.
+     * <p>This method trusts calls from {@link Process#ROOT_UID}, {@link Process#SHELL_UID},
+     * {@link Process#SYSTEM_UID} and {@link Process#PHONE_UID}.
      *
      * @param packageName A package name to verify (usually sent over binder by an app).
      * @param uid The calling uid, obtained via {@link Binder#getCallingUid()}.
+     * @return The resolved package name.
      * @throws IllegalArgumentException If the given {@code packageName} does not correspond to the
-     *     given {@code uid}, and {@code uid} is not the root uid, or the shell uid.
+     *     given {@code uid}, and {@code uid} has multiple package names, and {@code uid} is not
+     *     part of the trusted uids.
      */
-    public static void enforcePackageName(
+    @CheckResult
+    @NonNull
+    public static String enforcePackageName(
             @NonNull Context context, @NonNull String packageName, int uid) {
-        if (uid == Process.ROOT_UID || uid == Process.SHELL_UID) {
-            return;
-        }
         if (TextUtils.isEmpty(packageName)) {
             throw new IllegalArgumentException("packageName may not be empty");
         }
+        if (uid == Process.ROOT_UID
+                || uid == Process.SHELL_UID
+                || uid == Process.SYSTEM_UID
+                || uid == Process.PHONE_UID) {
+            return packageName;
+        }
+
+        if (isSameApp(packageName, uid)) {
+            return packageName;
+        }
+
+        String[] uidPackages = context.getPackageManager().getPackagesForUid(uid);
+        if (uidPackages != null && uidPackages.length == 1) {
+            Log.i(TAG, "packageName does not belong to the calling uid; "
+                    + "pkg=" + packageName
+                    + ", uid=" + uid
+                    + ", replaced by " + uidPackages[0]);
+            return uidPackages[0];
+        }
+
+        throw new IllegalArgumentException(
+                "packageName does not belong to the calling uid; "
+                        + "pkg="
+                        + packageName
+                        + ", uid="
+                        + uid
+                        + " ("
+                        + Arrays.toString(uidPackages)
+                        + ")");
+    }
+
+    public static boolean isSameApp(String packageName, int uid) {
+        if (TextUtils.isEmpty(packageName)) {
+            return false;
+        }
         final PackageManagerInternal packageManagerInternal =
                 LocalServices.getService(PackageManagerInternal.class);
-        if (!packageManagerInternal.isSameApp(packageName, uid, UserHandle.getUserId(uid))) {
-            String[] uidPackages = context.getPackageManager().getPackagesForUid(uid);
-            throw new IllegalArgumentException(
-                    "packageName does not belong to the calling uid; "
-                            + "pkg="
-                            + packageName
-                            + ", uid="
-                            + uid
-                            + " ("
-                            + Arrays.toString(uidPackages)
-                            + ")");
-        }
+        return packageManagerInternal.isSameApp(packageName, uid, UserHandle.getUserId(uid));
     }
 
     /**

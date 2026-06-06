@@ -20,6 +20,8 @@ package com.android.internal.widget;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
+import android.annotation.DrawableRes;
+import android.annotation.Nullable;
 import android.app.ActionBar;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -73,6 +75,8 @@ public class ToolbarWidgetWrapper implements DecorToolbar {
     private Drawable mIcon;
     private Drawable mLogo;
     private Drawable mNavIcon;
+    private int mIconResId;
+    private int mLogoResId;
 
     private boolean mTitleSet;
     private CharSequence mTitle;
@@ -86,6 +90,7 @@ public class ToolbarWidgetWrapper implements DecorToolbar {
     private int mNavigationMode = ActionBar.NAVIGATION_MODE_STANDARD;
     private int mDefaultNavigationContentDescription = 0;
     private Drawable mDefaultNavigationIcon;
+    @DrawableRes private int mDefaultNavigationIconResId;
 
     public ToolbarWidgetWrapper(Toolbar toolbar, boolean style) {
         this(toolbar, style, R.string.action_bar_up_description);
@@ -101,7 +106,7 @@ public class ToolbarWidgetWrapper implements DecorToolbar {
         mNavIcon = mToolbar.getNavigationIcon();
         final TypedArray a = toolbar.getContext().obtainStyledAttributes(null,
                 R.styleable.ActionBar, R.attr.actionBarStyle, 0);
-        mDefaultNavigationIcon = a.getDrawable(R.styleable.ActionBar_homeAsUpIndicator);
+        mDefaultNavigationIconResId = a.getResourceId(R.styleable.ActionBar_homeAsUpIndicator, 0);
         if (style) {
             final CharSequence title = a.getText(R.styleable.ActionBar_title);
             if (!TextUtils.isEmpty(title)) {
@@ -113,17 +118,10 @@ public class ToolbarWidgetWrapper implements DecorToolbar {
                 setSubtitle(subtitle);
             }
 
-            final Drawable logo = a.getDrawable(R.styleable.ActionBar_logo);
-            if (logo != null) {
-                setLogo(logo);
-            }
-
-            final Drawable icon = a.getDrawable(R.styleable.ActionBar_icon);
-            if (icon != null) {
-                setIcon(icon);
-            }
-            if (mNavIcon == null && mDefaultNavigationIcon != null) {
-                setNavigationIcon(mDefaultNavigationIcon);
+            mLogoResId = a.getResourceId(R.styleable.ActionBar_logo, 0);
+            mIconResId = a.getResourceId(R.styleable.ActionBar_icon, 0);
+            if (mLogoResId != 0 || mIconResId != 0) {
+                updateToolbarLogo();
             }
             setDisplayOptions(a.getInt(R.styleable.ActionBar_displayOptions, 0));
 
@@ -309,33 +307,53 @@ public class ToolbarWidgetWrapper implements DecorToolbar {
 
     @Override
     public boolean hasIcon() {
-        return mIcon != null;
+        return mIcon != null || mIconResId != 0;
     }
 
     @Override
     public boolean hasLogo() {
-        return mLogo != null;
+        return mLogo != null || mLogoResId != 0;
+    }
+
+    private Drawable getIcon() {
+        if (mIcon == null && mIconResId != 0) {
+            mIcon = getContext().getDrawable(mIconResId);
+        }
+        return mIcon;
+    }
+
+    private Drawable getLogo() {
+        if (mLogo == null && mLogoResId != 0) {
+            mLogo = getContext().getDrawable(mLogoResId);
+        }
+        return mLogo;
     }
 
     @Override
     public void setIcon(int resId) {
-        setIcon(resId != 0 ? getContext().getDrawable(resId) : null);
+        mIconResId = resId;
+        mIcon = null;
+        updateToolbarLogo();
     }
 
     @Override
     public void setIcon(Drawable d) {
         mIcon = d;
+        mIconResId = 0;
         updateToolbarLogo();
     }
 
     @Override
     public void setLogo(int resId) {
-        setLogo(resId != 0 ? getContext().getDrawable(resId) : null);
+        mLogoResId = resId;
+        mLogo = null;
+        updateToolbarLogo();
     }
 
     @Override
     public void setLogo(Drawable d) {
         mLogo = d;
+        mLogoResId = 0;
         updateToolbarLogo();
     }
 
@@ -343,9 +361,10 @@ public class ToolbarWidgetWrapper implements DecorToolbar {
         Drawable logo = null;
         if ((mDisplayOpts & ActionBar.DISPLAY_SHOW_HOME) != 0) {
             if ((mDisplayOpts & ActionBar.DISPLAY_USE_LOGO) != 0) {
-                logo = mLogo != null ? mLogo : mIcon;
+                final Drawable l = getLogo();
+                logo = l != null ? l : getIcon();
             } else {
-                logo = mIcon;
+                logo = getIcon();
             }
         }
         mToolbar.setLogo(logo);
@@ -628,15 +647,24 @@ public class ToolbarWidgetWrapper implements DecorToolbar {
 
     @Override
     public void setDefaultNavigationIcon(Drawable defaultNavigationIcon) {
-        if (mDefaultNavigationIcon != defaultNavigationIcon) {
+        if (mDefaultNavigationIcon != defaultNavigationIcon || mDefaultNavigationIconResId != 0) {
             mDefaultNavigationIcon = defaultNavigationIcon;
+            mDefaultNavigationIconResId = 0;
             updateNavigationIcon();
         }
     }
 
+    @Nullable
+    private Drawable getDefaultNavigationIcon() {
+        if (mDefaultNavigationIcon == null && mDefaultNavigationIconResId != 0) {
+            mDefaultNavigationIcon = mToolbar.getContext().getDrawable(mDefaultNavigationIconResId);
+        }
+        return mDefaultNavigationIcon;
+    }
+
     private void updateNavigationIcon() {
         if ((mDisplayOpts & ActionBar.DISPLAY_HOME_AS_UP) != 0) {
-            mToolbar.setNavigationIcon(mNavIcon != null ? mNavIcon : mDefaultNavigationIcon);
+            mToolbar.setNavigationIcon(mNavIcon != null ? mNavIcon : getDefaultNavigationIcon());
         } else {
             mToolbar.setNavigationIcon(null);
         }

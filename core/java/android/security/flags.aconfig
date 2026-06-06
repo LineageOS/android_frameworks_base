@@ -50,29 +50,22 @@ flag {
 }
 
 flag {
-    name: "scrypt_parameter_change"
-    namespace: "security"
-    description: "Use n=9 instead of n=11 for scrypt for lock screen knowledge factors"
-    bug: "416772194"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "software_ratelimiter"
-    namespace: "security"
-    description: "Enable support for SoftwareRateLimiter in LockSettingsService"
-    bug: "395976735"
-}
-
-flag {
     name: "frp_enforcement"
     is_exported: true
     namespace: "hardware_backed_security"
     description: "This flag controls whether PDB enforces FRP"
     bug: "290312729"
     is_fixed_read_only: true
+}
+
+flag {
+    name: "do_not_save_wrong_guesses_when_non_enforcing"
+    namespace: "security"
+    description: "Don't save wrong LSKF guesses in memory when SW ratelimiter is non-enforcing"
+    bug: "513253598"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -98,6 +91,13 @@ flag {
     metadata {
       purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "lockscreen_timeout_shortlink"
+    namespace: "security"
+    description: "Show a shortlink when there is a non-zero timeout"
+    bug: "445533486"
 }
 
 flag {
@@ -141,13 +141,6 @@ flag {
 }
 
 flag {
-    name: "disable_adaptive_auth_counter_lock"
-    namespace: "biometrics"
-    description: "Flag to allow an adb secure setting to disable the adaptive auth lock"
-    bug: "371057865"
-}
-
-flag {
     name: "failed_auth_lock_toggle"
     namespace: "biometrics"
     description: "Feature flag to enable the toggle for failed authentication lock"
@@ -155,16 +148,161 @@ flag {
 }
 
 flag {
-    name: "deprecate_uses_cleartext_traffic"
+    name: "deprecate_uses_cleartext_traffic2"
     namespace: "network_security"
     description: "If enabled, the XML application flag usesCleartextTraffic is ignored for targetSdk version C+."
     bug: "415007211"
-    is_fixed_read_only: true
+    is_exported: true
 }
 
 flag {
     name: "enable_talisman_service"
     namespace: "cross_device_authentication"
     description: "Enable the Talisman service."
+    bug: "477486847"
+}
+
+flag {
+    name: "talisman_service_api"
+    namespace: "cross_device_authentication"
+    description: "Enable the Talisman service API."
     bug: "433283951"
+    is_exported: true
+}
+
+flag {
+    name: "lockscreen_timeout_deactivate_pin_pad"
+    namespace: "security"
+    description: "Deactivate pin pad buttons when lockscreen is timed out"
+    bug: "445769118"
+}
+
+flag {
+    name: "lockscreen_larger_timeout_time_units"
+    namespace: "security"
+    description: "Show larger time units than seconds on lockscreen"
+    bug: "443823194"
+}
+
+flag {
+    name: "enable_weaver_get_timeout"
+    namespace: "security"
+    description: "Use IWeaver#getTimeout() to improve accuracy of lockout end time reporting"
+    bug: "449795194"
+}
+
+flag {
+    name: "lockscreen_indicate_duplicate_guesses"
+    namespace: "security"
+    description: "Indicate explicitly that duplicate failed lockscreen guesses are duplicates"
+    bug: "322014085"
+}
+
+flag {
+    name: "enable_unclamped_lockouts"
+    namespace: "security"
+    description: "Do not clamp lockout durations to Integer.MAX_VALUE milliseconds"
+    bug: "444472965"
+}
+
+flag {
+    name: "enable_service_side_credential_type_cache"
+    namespace: "security"
+    description: "Enable credential type cache in LockSettingsService"
+    bug: "492567083"
+}
+
+flag {
+    name: "app_lock_apis"
+    namespace: "security"
+    description: "Flag to enable access to the App Lock APIs in PackageManager"
+    bug: "415167460"
+    is_exported: true
+}
+
+flag {
+    name: "app_lock_core"
+    namespace: "security"
+    description: "Flag to enable access to the core App Lock functionality"
+    bug: "415167460"
+}
+
+flag {
+    name: "apk_pqc_hybrid_signing"
+    namespace: "hardware_backed_security"
+    description: "Enable support for ML-DSA hybrid signing / verification of APKs"
+    bug: "458115629"
+}
+
+flag {
+    name: "auto_sim_pin_management"
+    namespace: "security"
+    description: "Enables automatic management of SIM PIN"
+    bug: "381850338"
+    is_exported: true
+    metadata {
+      purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    name: "dynamic_network_security_policy"
+    is_exported: true
+    namespace: "network_security"
+    description: "Public API to allow apps to set their network security policy dynamically"
+    bug: "453608356"
+}
+
+flag {
+    name: "enable_auto_sim_pin_ui"
+    namespace: "security"
+    description: "Enables the user interface for automatic management of SIM PIN"
+    bug: "481248675"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "lock_ce_storage_when_user_not_running"
+    namespace: "security"
+    description: "Locks user's CE storage when credential changed while user was stopped"
+    bug: "495520051"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "secure_lock_device_flexiglass"
+    namespace: "biometrics"
+    description: "Feature flag for Secure Lock Device feature on Flexiglass"
+    bug: "427071498"
+}
+
+flag {
+    name: "user_lockscreen_knowledge_factor_changed_broadcast"
+    namespace: "users_and_accounts"
+    description: "Send a broadcast when the user's lockscreen knowledge factor is changed."
+    bug: "498922173"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "improve_ror_debugability"
+    namespace: "security"
+    description: "Improve debugability of resume-on-reboot capabilities (like dumpys support and logcat messages)."
+    bug: "511221858"
+}
+
+flag {
+    name: "enable_get_lockout_end_time_for_special_user_ids"
+    namespace: "security"
+    description: "Allow retrieval of lockout end time for FRP and repair mode special user ids"
+    bug: "514495472"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }

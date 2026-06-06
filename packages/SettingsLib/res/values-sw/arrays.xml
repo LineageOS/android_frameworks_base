@@ -87,24 +87,14 @@
     <item msgid="1963366694959681026">"avrcp16"</item>
   </string-array>
   <string-array name="bluetooth_map_versions">
-    <item msgid="8786402640610987099">"MAP 1.2 (Chaguomsingi)"</item>
+    <item msgid="21178836630730799">"MAP 1.4 (Chaguomsingi)"</item>
     <item msgid="6817922176194686449">"RAMANI YA 1.3"</item>
-    <item msgid="3423518690032737851">"RAMANI YA 1.4"</item>
+    <item msgid="8011898423554516831">"MAP 1.2"</item>
   </string-array>
   <string-array name="bluetooth_map_version_values">
-    <item msgid="1164651830068248391">"ramani ya 12"</item>
+    <item msgid="1357192863455358941">"map14"</item>
     <item msgid="7073042887003102964">"ramani ya 13"</item>
-    <item msgid="8147982633566548515">"ramani ya 14"</item>
-  </string-array>
-  <string-array name="bluetooth_a2dp_codec_titles">
-    <item msgid="2494959071796102843">"Tumia Uteuzi wa Mfumo (Chaguomsingi)"</item>
-    <item msgid="4055460186095649420">"SBC"</item>
-    <item msgid="720249083677397051">"AAC"</item>
-    <item msgid="1049450003868150455">"Sauti ya <xliff:g id="QUALCOMM">Qualcomm®</xliff:g> <xliff:g id="APTX">aptX™</xliff:g>"</item>
-    <item msgid="2908219194098827570">"Sauti ya <xliff:g id="QUALCOMM">Qualcomm®</xliff:g> <xliff:g id="APTX_HD">aptX™ HD</xliff:g>"</item>
-    <item msgid="3825367753087348007">"LDAC"</item>
-    <item msgid="328951785723550863">"LC3"</item>
-    <item msgid="506175145534048710">"Opus"</item>
+    <item msgid="7955441600179437965">"map12"</item>
   </string-array>
   <string-array name="bluetooth_a2dp_codec_summaries">
     <item msgid="8868109554557331312">"Tumia Uteuzi wa Mfumo (Chaguomsingi)"</item>
@@ -113,8 +103,7 @@
     <item msgid="8627333814413492563">"Sauti ya <xliff:g id="QUALCOMM">Qualcomm®</xliff:g> <xliff:g id="APTX">aptX™</xliff:g>"</item>
     <item msgid="3517061573669307965">"Sauti ya <xliff:g id="QUALCOMM">Qualcomm®</xliff:g> <xliff:g id="APTX_HD">aptX™ HD</xliff:g>"</item>
     <item msgid="2553206901068987657">"LDAC"</item>
-    <item msgid="3940992993241040716">"LC3"</item>
-    <item msgid="7940970833006181407">"Opus"</item>
+    <item msgid="3026476115049855657">"Opus"</item>
   </string-array>
   <string-array name="bluetooth_a2dp_codec_sample_rate_titles">
     <item msgid="926809261293414607">"Tumia Uteuzi wa Mfumo (Chaguomsingi)"</item>
@@ -122,6 +111,8 @@
     <item msgid="3208896645474529394">"kHz 48.0"</item>
     <item msgid="8420261949134022577">"kHz 88.2"</item>
     <item msgid="8887519571067543785">"kHz 96.0"</item>
+    <item msgid="1720008228752682778">"kHz 176.4"</item>
+    <item msgid="7398082926383868728">"kHz 192.0"</item>
   </string-array>
   <string-array name="bluetooth_a2dp_codec_sample_rate_summaries">
     <item msgid="2284090879080331090">"Tumia Uteuzi wa Mfumo (Chaguomsingi)"</item>
@@ -129,6 +120,8 @@
     <item msgid="8736780630001704004">"kHz 48.0"</item>
     <item msgid="7698585706868856888">"kHz 88.2"</item>
     <item msgid="8946330945963372966">"kHz 96.0"</item>
+    <item msgid="8356008652388603897">"kHz 176.4"</item>
+    <item msgid="8873030621544120532">"kHz 192.0"</item>
   </string-array>
   <string-array name="bluetooth_a2dp_codec_bits_per_sample_titles">
     <item msgid="2574107108483219051">"Tumia Uteuzi wa Mfumo (Chaguomsingi)"</item>
@@ -207,7 +200,7 @@
   <string-array name="window_animation_scale_entries">
     <item msgid="2675263395797191850">"Uhuishaji umezimwa"</item>
     <item msgid="5790132543372767872">"Skeli .5x ya uhuishaji"</item>
-    <item msgid="2529692189302148746">"Skeli 1x ya uhuishaji"</item>
+    <item msgid="2529692189302148746">"Mizani ya uhuishaji ya 1x"</item>
     <item msgid="8072785072237082286">"Skeli 1.5x ya uhuishaji"</item>
     <item msgid="3531560925718232560">"Skeli 2x ya uhuishaji"</item>
     <item msgid="4542853094898215187">"Skeli 5x ya uhuishaji"</item>
@@ -216,7 +209,7 @@
   <string-array name="transition_animation_scale_entries">
     <item msgid="3376676813923486384">"Uhuishaji umezimwa"</item>
     <item msgid="753422683600269114">"Skeli .5x ya uhuishaji"</item>
-    <item msgid="3695427132155563489">"Skeli 1x ya uhuishaji"</item>
+    <item msgid="3695427132155563489">"Mizani ya uhuishaji ya 1x"</item>
     <item msgid="9032615844198098981">"Skeli 1.5x ya uhuishaji"</item>
     <item msgid="8473868962499332073">"Skeli 2x ya uhuishaji"</item>
     <item msgid="4403482320438668316">"Skeli 5x ya uhuishaji"</item>
@@ -225,7 +218,7 @@
   <string-array name="animator_duration_scale_entries">
     <item msgid="6416998593844817378">"Uhuishaji umezimwa"</item>
     <item msgid="875345630014338616">"Mizani .5x ya uhuishaji"</item>
-    <item msgid="2753729231187104962">"Mizani 1x ya uhuishaji"</item>
+    <item msgid="2753729231187104962">"Mizani ya uhuishaji ya 1x"</item>
     <item msgid="1368370459723665338">"Mizani 1.5x ya uhuishaji"</item>
     <item msgid="5768005350534383389">"Mizani 2x ya uhuishaji"</item>
     <item msgid="3728265127284005444">"Mizani 5x ya uhuishaji"</item>
@@ -234,16 +227,16 @@
   <string-array name="overlay_display_devices_entries">
     <item msgid="4497393944195787240">"Hamna"</item>
     <item msgid="8461943978957133391">"480p"</item>
-    <item msgid="6923083594932909205">"480p (salama)"</item>
+    <item msgid="7951013832222751703">"480p (ya nje, salama)"</item>
     <item msgid="1226941831391497335">"720p"</item>
-    <item msgid="7051983425968643928">"720p (salama)"</item>
+    <item msgid="7753610443869941984">"720p (ya nje, salama)"</item>
     <item msgid="7765795608738980305">"1080p"</item>
-    <item msgid="8084293856795803592">"1080p (salama)"</item>
+    <item msgid="780227292936715856">"1080p (ya nje, salama)"</item>
     <item msgid="938784192903353277">"4K"</item>
-    <item msgid="8612549335720461635">"4K (salama)"</item>
+    <item msgid="3210535805151556703">"4K (salama, ya nje)"</item>
     <item msgid="7322156123728520872">"4k (iliyoboreshwa)"</item>
-    <item msgid="7735692090314849188">"4K (iliyoboreshwa, salama)"</item>
-    <item msgid="7346816300608639624">"720p, 1080p (skrini mbili)"</item>
+    <item msgid="7117474422501223109">"4K (iliyoboreshwa, ya nje, salama)"</item>
+    <item msgid="6450685034481873043">"720p, 1080p (dual screen ya nje, salama)"</item>
   </string-array>
   <string-array name="enable_opengl_traces_entries">
     <item msgid="4433736508877934305">"Hamna"</item>

@@ -1,0 +1,25 @@
+package {
+    default_team: "trendy_team_desktop_input",
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+android_test {
+    name: "HidTestApp",
+    srcs: ["src/**/*.kt"],
+    platform_apis: true,
+    certificate: "platform",
+    resource_dirs: ["res"],
+    static_libs: [
+        "androidx.activity_activity-compose",
+        "androidx.annotation_annotation",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-unit",
+        "androidx.compose.material_material-icons-extended",
+    ],
+    flags_packages: [
+        "com.android.hardware.input.input-aconfig",
+    ],
+}

@@ -21,6 +21,7 @@
 package android.nfc.cardemulation;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -50,8 +51,6 @@ import java.io.PrintWriter;
 
 /**
  * Class to hold NfcF service info.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)
@@ -100,9 +99,7 @@ public final class NfcFServiceInfo implements Parcelable {
      */
     private final String mT3tPmm;
 
-    /**
-     * @hide
-     */
+    @Hide
     public NfcFServiceInfo(ResolveInfo info, String description,
             String systemCode, String dynamicSystemCode, String nfcid2, String dynamicNfcid2,
             int uid, String t3tPmm) {
@@ -210,7 +207,7 @@ public final class NfcFServiceInfo implements Parcelable {
             if (parser != null) parser.close();
         }
         // Set uid
-        mUid = si.applicationInfo.uid;
+        mUid = si.getUid();
     }
 
     /**
@@ -445,8 +442,8 @@ public final class NfcFServiceInfo implements Parcelable {
 
     /**
      * Copied over from {@link NfcFCardEmulation#isValidSystemCode(String)}
-     * @hide
      */
+    @Hide
     private static boolean isValidSystemCode(String systemCode) {
         if (systemCode == null) {
             return false;
@@ -471,8 +468,8 @@ public final class NfcFServiceInfo implements Parcelable {
 
     /**
      * Copied over from {@link NfcFCardEmulation#isValidNfcid2(String)}
-     * @hide
      */
+    @Hide
     private static boolean isValidNfcid2(String nfcid2) {
         if (nfcid2 == null) {
             return false;

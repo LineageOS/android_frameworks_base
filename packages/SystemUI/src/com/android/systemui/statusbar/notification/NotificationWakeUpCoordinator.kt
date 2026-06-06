@@ -35,6 +35,7 @@ import com.android.systemui.shade.ShadeExpansionListener
 import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.domain.interactor.NotificationsKeyguardInteractor
+import com.android.systemui.statusbar.notification.headsup.AlertModel
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener
 import com.android.systemui.statusbar.notification.stack.NotificationStackScrollLayoutController
@@ -246,7 +247,7 @@ constructor(
             // If we stopped expanding and we're still visible because we had a pulse that hasn't
             // times out, let's release them all to make sure were not stuck in a state where
             // notifications are visible
-            headsUpManager.releaseAllImmediately()
+            headsUpManager.releaseAllImmediately("WakeUp setNotifVis")
         }
     }
 
@@ -433,7 +434,7 @@ constructor(
 
             if (couldShowPulsingHuns && !canShowPulsingHuns) {
                 updateNotificationVisibility(animate = true, increaseSpeed = true)
-                headsUpManager.releaseAllImmediately()
+                headsUpManager.releaseAllImmediately("WakeUp expansion changed")
             }
         }
     }
@@ -570,7 +571,8 @@ constructor(
         }
     }
 
-    override fun onHeadsUpStateChanged(entry: NotificationEntry, isHeadsUp: Boolean) {
+    override fun onHeadsUpStateChanged(alert: AlertModel, isHeadsUp: Boolean) {
+        val entry = alert.entry ?: return
         var animate = shouldAnimateVisibility()
         if (!isHeadsUp) {
             if (outputLinearDozeAmount != 0.0f && linearVisibilityAmount != 0.0f) {

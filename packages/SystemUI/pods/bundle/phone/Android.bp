@@ -1,0 +1,126 @@
+//
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+phone_dagger_modules = [
+    // go/keep-sorted start
+    "com.android.systemui.agenticon.ui_dagger",
+    "com.android.systemui.agenticon_dagger",
+    "com.android.systemui.brightness_dagger",
+    "com.android.systemui.dump_dagger",
+    "com.android.systemui.graphics_dagger",
+    "com.android.systemui.headline.ui_dagger",
+    "com.android.systemui.notifications.content.icon_dagger",
+    "com.android.systemui.notifications.content.ui_dagger",
+    "com.android.systemui.notifications.data_dagger",
+    "com.android.systemui.notifications.intelligence.rules.ui_dagger",
+    "com.android.systemui.notifications.intelligence.rules_dagger",
+    "com.android.systemui.notifications.stack.emptyshade.ui_dagger",
+    "com.android.systemui.notifications.visualalerts.briefs.domain_dagger",
+    "com.android.systemui.qs.panels.data_dagger",
+    "com.android.systemui.qs.panels.ui_dagger",
+    "com.android.systemui.retail_dagger",
+    "com.android.systemui.statusbar.pipeline.airplane.data-impl",
+    "com.android.systemui.statusbar.pipeline.airplane.shared-impl",
+    "com.android.systemui.user.domain_dagger",
+    "com.android.systemui.util.policy-impl",
+    "com.android.systemui.util.settings_dagger",
+    // go/keep-sorted end
+]
+
+// Must be android_library to support linking in resources from its libs.
+android_library {
+    name: "com.android.systemui.bundle.phone_dagger",
+    defaults: ["sysui_dagger"],
+
+    package_name: "com.android.systemui.phone",
+
+    static_libs: phone_dagger_modules,
+    exported_static_libs: phone_dagger_modules,
+
+    visibility: [
+        "//visibility:public",
+    ],
+}
+
+phone_api_modules = [
+    // go/keep-sorted start
+    "com.android.systemui-api",
+    "com.android.systemui.agenticon.ui_api",
+    "com.android.systemui.agenticon_api",
+    "com.android.systemui.apps.data_api",
+    "com.android.systemui.brightness_api",
+    "com.android.systemui.common.shared.colors_api",
+    "com.android.systemui.common.shared.model_api",
+    "com.android.systemui.common.ui.compose.gestures_api",
+    "com.android.systemui.common.ui.compose.windowinsets_api",
+    "com.android.systemui.common.ui.compose_api",
+    "com.android.systemui.common.ui.icons_api",
+    "com.android.systemui.compose.modifiers_api",
+    "com.android.systemui.demomode_api",
+    "com.android.systemui.dump.util_api",
+    "com.android.systemui.dump_api",
+    "com.android.systemui.flags_api",
+    "com.android.systemui.graphics_api",
+    "com.android.systemui.headline.shared_api",
+    "com.android.systemui.headline.ui_api",
+    "com.android.systemui.lifecycle_api",
+    "com.android.systemui.log-api",
+    "com.android.systemui.log.table-api",
+    "com.android.systemui.media.controls_api",
+    "com.android.systemui.notifications.content.icon_api",
+    "com.android.systemui.notifications.content.shared_api",
+    "com.android.systemui.notifications.content.ui_api",
+    "com.android.systemui.notifications.data_api",
+    "com.android.systemui.notifications.intelligence.rules.ui_api",
+    "com.android.systemui.notifications.intelligence.rules_api",
+    "com.android.systemui.notifications.shared_api",
+    "com.android.systemui.notifications.stack.emptyshade.ui_api",
+    "com.android.systemui.notifications.stack.shared_api",
+    "com.android.systemui.notifications.util.extensions_api",
+    "com.android.systemui.notifications.visualalerts.briefs.domain_api",
+    "com.android.systemui.notifications.visualalerts.briefs.shared_api",
+    "com.android.systemui.notifications.visualalerts.headsup_api",
+    "com.android.systemui.notifications.visualalerts_api",
+    "com.android.systemui.qs.panels.data_api",
+    "com.android.systemui.qs.panels.domain_api",
+    "com.android.systemui.qs.panels.shared_api",
+    "com.android.systemui.qs.panels.ui_api",
+    "com.android.systemui.retail_api",
+    "com.android.systemui.scene.ui_api",
+    "com.android.systemui.scene_api",
+    "com.android.systemui.shade_api",
+    "com.android.systemui.statusbar.chips.ui_api",
+    "com.android.systemui.statusbar.commandline_api",
+    "com.android.systemui.statusbar.pipeline.airplane.data-api",
+    "com.android.systemui.statusbar.pipeline.airplane.shared-api",
+    "com.android.systemui.user.data-api",
+    "com.android.systemui.user.domain_api",
+    "com.android.systemui.user.useraware.ui_api",
+    "com.android.systemui.util.kotlin",
+    "com.android.systemui.util.policy-api",
+    "com.android.systemui.util.settings_api",
+    "com.android.systemui.util.time_api",
+    // go/keep-sorted end
+]
+
+java_library {
+    name: "com.android.systemui.bundle.phone_api",
+
+    // Only place APIs here if they need to be accessed by the monolith
+    static_libs: phone_api_modules,
+    exported_static_libs: phone_api_modules,
+    visibility: ["//frameworks/base/packages/SystemUI:__pkg__"],
+}

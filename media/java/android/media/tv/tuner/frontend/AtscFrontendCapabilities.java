@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * ATSC Capabilities.
- *
- * @hide
  */
 @SystemApi
 public class AtscFrontendCapabilities extends FrontendCapabilities {

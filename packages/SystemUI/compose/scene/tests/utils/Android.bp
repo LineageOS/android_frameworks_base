@@ -32,11 +32,22 @@ android_library {
 
     static_libs: [
         "PlatformComposeSceneTransitionLayout",
+        "PlatformMotionTesting",
         "PlatformMotionTestingCompose",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation-layout",
         "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-test",
         "androidx.compose.ui_ui-test-junit4",
+        "androidx.compose.ui_ui-unit",
+        "androidx.compose.ui_ui-util",
+        "junit",
+        "kotlinx_coroutines",
     ],
 
     kotlincflags: ["-Xjvm-default=all"],
     use_resource_processor: true,
+    strict_deps: "error",
 }

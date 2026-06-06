@@ -15,26 +15,32 @@
  */
 package android.security.authenticationpolicy;
 
+import static android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES;
 import static android.Manifest.permission.MANAGE_SECURE_LOCK_DEVICE;
-import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
-import static android.hardware.biometrics.Flags.FLAG_IDENTITY_CHECK_WATCH;
 import static android.Manifest.permission.TEST_BIOMETRIC;
+import static android.Manifest.permission.USE_BIOMETRIC_INTERNAL;
+import static android.hardware.biometrics.Flags.FLAG_AGENT_AUTH_XDEVICE_TOKEN;
 import static android.security.Flags.FLAG_SECURE_LOCKDOWN;
 import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
+import android.annotation.UserHandleAware;
+import android.companion.DeviceId;
 import android.content.Context;
 import android.os.Binder;
 import android.os.Build;
 import android.os.Handler;
+import android.os.OutcomeReceiver;
 import android.os.RemoteException;
+import android.os.UserHandle;
 import android.proximity.IProximityResultCallback;
 import android.util.Log;
 import android.util.Slog;
@@ -81,8 +87,6 @@ import java.util.concurrent.Executor;
  *
  * To unregister a previously registered listener, use
  * {@link #unregisterSecureLockDeviceStatusListener(SecureLockDeviceStatusListener)}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -106,8 +110,6 @@ public final class AuthenticationPolicyManager {
      * Success result code for {@link #enableSecureLockDevice} and {@link #disableSecureLockDevice}.
      *
      * Secure lock device request successful.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -117,8 +119,6 @@ public final class AuthenticationPolicyManager {
      * Error result code for {@link #enableSecureLockDevice} and {@link #disableSecureLockDevice}.
      *
      * Secure lock device request status unknown.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -128,8 +128,6 @@ public final class AuthenticationPolicyManager {
      * Error result code for {@link #enableSecureLockDevice} and {@link #disableSecureLockDevice}.
      *
      * Secure lock device is unsupported.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -140,8 +138,6 @@ public final class AuthenticationPolicyManager {
      * Error result code for {@link #enableSecureLockDevice} and {@link #disableSecureLockDevice}.
      *
      * Invalid secure lock device request params provided.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -152,8 +148,6 @@ public final class AuthenticationPolicyManager {
      * Error result code for {@link #enableSecureLockDevice} and {@link #disableSecureLockDevice}.
      *
      * Secure lock device is unavailable because there are no biometrics enrolled on the device.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -165,8 +159,6 @@ public final class AuthenticationPolicyManager {
      * Secure lock device is unavailable because the device has no biometric hardware or the
      * biometric sensors do not meet
      * {@link android.hardware.biometrics.BiometricManager.Authenticators#BIOMETRIC_STRONG}
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -176,8 +168,6 @@ public final class AuthenticationPolicyManager {
      * Error result code for {@link #enableSecureLockDevice}.
      *
      * Secure lock is already enabled.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -185,8 +175,6 @@ public final class AuthenticationPolicyManager {
 
     /**
      * Error result code for {@link #disableSecureLockDevice}
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
@@ -194,9 +182,8 @@ public final class AuthenticationPolicyManager {
 
     /**
      * Communicates the current status of a request to enable secure lock on the device.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"ENABLE_SECURE_LOCK_DEVICE_STATUS_"}, value = {
             SUCCESS,
             ERROR_UNKNOWN,
@@ -211,9 +198,8 @@ public final class AuthenticationPolicyManager {
 
     /**
      * Communicates the current status of a request to disable secure lock on the device.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"DISABLE_SECURE_LOCK_DEVICE_STATUS_"}, value = {
             SUCCESS,
             ERROR_UNKNOWN,
@@ -227,9 +213,8 @@ public final class AuthenticationPolicyManager {
     /**
      * Communicates the current status of a request to check if the device meets the requirements
      * for secure lock device.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"GET_SECURE_LOCK_DEVICE_AVAILABILITY_STATUS_"}, value = {
             SUCCESS,
             ERROR_UNSUPPORTED,
@@ -239,7 +224,7 @@ public final class AuthenticationPolicyManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface GetSecureLockDeviceAvailabilityRequestStatus {}
 
-    /** @hide */
+    @Hide
     public AuthenticationPolicyManager(@NonNull Context context,
             @NonNull IAuthenticationPolicyService authenticationPolicyService) {
         mContext = context;
@@ -251,8 +236,6 @@ public final class AuthenticationPolicyManager {
      * and register it using {@link #registerSecureLockDeviceStatusListener(Executor,
      * SecureLockDeviceStatusListener)} to receive callbacks when the status of secure lock
      * device changes.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCK_DEVICE)
@@ -284,12 +267,11 @@ public final class AuthenticationPolicyManager {
      * @param executor The executor on which the listener callbacks will be invoked.
      * @param listener The listener to register for notifications about updates to secure lock
      *                 device status.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCK_DEVICE)
     @RequiresPermission(MANAGE_SECURE_LOCK_DEVICE)
+    @UserHandleAware
     public void registerSecureLockDeviceStatusListener(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull SecureLockDeviceStatusListener listener
@@ -368,8 +350,6 @@ public final class AuthenticationPolicyManager {
      *
      * @param listener The listener to unregister.
      * @throws IllegalArgumentException if the listener was not previously registered.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCK_DEVICE)
@@ -407,13 +387,12 @@ public final class AuthenticationPolicyManager {
      * sufficient strength, {@link #ERROR_NO_BIOMETRICS_ENROLLED} if the user does not have
      * enrollments on the strong biometric sensor, or {@link #ERROR_UNSUPPORTED} if secure lock
      * device is otherwise unsupported.
-     *
-     * @hide
      */
     @GetSecureLockDeviceAvailabilityRequestStatus
     @RequiresPermission(MANAGE_SECURE_LOCK_DEVICE)
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCK_DEVICE)
+    @UserHandleAware
     public int getSecureLockDeviceAvailability() {
         try {
             return mAuthenticationPolicyService.getSecureLockDeviceAvailability(mContext.getUser());
@@ -443,13 +422,12 @@ public final class AuthenticationPolicyManager {
      * @return {@link EnableSecureLockDeviceRequestStatus} int indicating the result of the secure
      * lock device request. This returns {@link #SUCCESS} if secure lock device is successfully
      * enabled, or an error code indicating more information about the failure otherwise.
-     *
-     * @hide
      */
     @EnableSecureLockDeviceRequestStatus
     @RequiresPermission(MANAGE_SECURE_LOCK_DEVICE)
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
+    @UserHandleAware
     public int enableSecureLockDevice(@NonNull EnableSecureLockDeviceParams params) {
         try {
             return mAuthenticationPolicyService.enableSecureLockDevice(mContext.getUser(), params);
@@ -473,13 +451,12 @@ public final class AuthenticationPolicyManager {
      *                                                    the secure lock device request
      * @return {@link DisableSecureLockDeviceRequestStatus} int indicating the result of the secure
      * lock device request
-     *
-     * @hide
      */
     @DisableSecureLockDeviceRequestStatus
     @RequiresPermission(MANAGE_SECURE_LOCK_DEVICE)
     @SystemApi
     @FlaggedApi(FLAG_SECURE_LOCKDOWN)
+    @UserHandleAware
     public int disableSecureLockDevice(@NonNull DisableSecureLockDeviceParams params) {
         try {
             return mAuthenticationPolicyService.disableSecureLockDevice(mContext.getUser(), params);
@@ -489,10 +466,36 @@ public final class AuthenticationPolicyManager {
     }
 
     /**
+     * A per-user version of {@link #disableSecureLockDevice(DisableSecureLockDeviceParams)}
+     * for internal system use.
+     *
+     * If the calling user identity does not match the user that enabled secure lock device, it
+     * will return {@link #ERROR_NOT_AUTHORIZED}
+     *
+     * If secure lock is already disabled when this method is called, it will return
+     * {@link #SUCCESS}.
+     *
+     * @param userId disable request for this user ID
+     * @param params {@link DisableSecureLockDeviceParams} for caller to supply params related to
+     *                                                    the secure lock device request
+     * @return {@link DisableSecureLockDeviceRequestStatus} int indicating the result of the secure
+     * lock device request
+     */
+    @Hide
+    @DisableSecureLockDeviceRequestStatus
+    @RequiresPermission(MANAGE_SECURE_LOCK_DEVICE)
+    public int disableSecureLockDevice(int userId, @NonNull DisableSecureLockDeviceParams params) {
+        try {
+            return mAuthenticationPolicyService.disableSecureLockDevice(
+                    UserHandle.of(userId), params);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Called by a privileged component to query if secure lock device is currently enabled.
      * @return true if secure lock device is enabled, false otherwise.
-     *
-     * @hide
      */
     @RequiresPermission(MANAGE_SECURE_LOCK_DEVICE)
     @SystemApi
@@ -508,7 +511,6 @@ public final class AuthenticationPolicyManager {
     /**
      * Sets test mode for Secure Lock Device. This allows tests to indicate that security features
      * that would interfere with testing (disabling ADB, USB) should be skipped.
-     * @hide
      */
     @TestApi
     @RequiresPermission(TEST_BIOMETRIC)
@@ -528,11 +530,9 @@ public final class AuthenticationPolicyManager {
      *
      * @param resultCallback callback used to return the ranging result
      * @param handler handler to start the ranging request
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
-    @FlaggedApi(FLAG_IDENTITY_CHECK_WATCH)
     public void startWatchRangingForIdentityCheck(long authenticationRequestId,
             @NonNull IProximityResultCallback resultCallback, @NonNull Handler handler) {
         try {
@@ -546,11 +546,9 @@ public final class AuthenticationPolicyManager {
 
     /**
      * Cancels watch ranging for the given authentication request id.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
-    @FlaggedApi(FLAG_IDENTITY_CHECK_WATCH)
     public void cancelWatchRangingForRequestId(long authenticationRequestId) {
         try {
             mAuthenticationPolicyService.cancelWatchRangingForRequestId(authenticationRequestId);
@@ -560,12 +558,256 @@ public final class AuthenticationPolicyManager {
     }
 
     /**
-     * Checks if watch ranging is available. Returns value using IProximityResultCallback.
+     * Creates a new cross device authentication request associated with the given
+     * {@link android.companion.CompanionDeviceManager}'s remote device ID for the current
+     * user on this device.
+     * <p>
+     * This method is intended to be called by system components that act as proxies for
+     * applications initiating cross-device functionality. The {@code requestingPackageName} for
+     * the originating app must be explicitly provided to validate that the app is present on
+     * both the local and remote devices and that the returned request object is not used for
+     * other apps.
+     * <p>
+     * Returns an opaque token to be passed to the remote device and used as a parameter in
+     * {@link #parseCrossDeviceAuthenticationRequest(byte[], String, Executor, OutcomeReceiver)}
+     * to unpack the data and run authorization checks.
      *
-     * @hide
+     * @param deviceId the ID of the remote device where this request will be processed
+     * @param requestingPackageName the package name of the app requesting authentication
+     * @param callbackExecutor the executor on which to invoke the callback
+     * @param callback the receiver for the encrypted request on success, or an exception on failure
      */
+    @RequiresPermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    @SystemApi
+    public void createCrossDeviceAuthenticationRequest(@NonNull DeviceId deviceId,
+            @NonNull String requestingPackageName,
+            @NonNull @CallbackExecutor Executor callbackExecutor,
+            @NonNull OutcomeReceiver<byte[], CrossDeviceAuthenticationException> callback) {
+        Objects.requireNonNull(deviceId, "deviceId cannot be null");
+        Objects.requireNonNull(requestingPackageName, "requestingPackageName cannot be null");
+        Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        try {
+            mAuthenticationPolicyService.createCrossDeviceAuthenticationRequest(
+                    deviceId, requestingPackageName,
+                    new ICreateCrossDeviceAuthenticationCallback.Stub() {
+                        @Override
+                        public void onSuccess(byte[] result) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onResult(result));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+
+                        @Override
+                        public void onError(int errorCode, String errorMessage) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onError(
+                                        new CrossDeviceAuthenticationException(
+                                            errorCode, errorMessage)));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Creates a new cross device authentication using a mock source device instead of the
+     * device under test. This can be used in test along with
+     * {@link #parseCrossDeviceAuthenticationRequest} to simulate a cross device authentication
+     * scenarios originating from different device types.
+     *
+     * @param testSourceDevice the test source device information to use instead of the device
+     *                         under test
+     * @param deviceId the ID of the device where this request will be processed
+     * @param requestingPackageName the package name of the app requesting authentication
+     * @param callbackExecutor the executor on which to invoke the callback
+     * @param callback the receiver for the encrypted request on success, or an exception on failure
+     */
+    @TestApi
+    @RequiresPermission(allOf = {
+            android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES,
+            android.Manifest.permission.TEST_BIOMETRIC
+    })
+    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    public void createTestCrossDeviceAuthenticationRequest(
+            @NonNull CrossDeviceAuthenticationSourceDeviceInfo testSourceDevice,
+            @NonNull DeviceId deviceId,
+            @NonNull String requestingPackageName,
+            @NonNull @CallbackExecutor Executor callbackExecutor,
+            @NonNull OutcomeReceiver<byte[], CrossDeviceAuthenticationException> callback) {
+        Objects.requireNonNull(testSourceDevice, "testSourceDevice cannot be null");
+        Objects.requireNonNull(deviceId, "deviceId cannot be null");
+        Objects.requireNonNull(requestingPackageName, "requestingPackageName cannot be null");
+        Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        try {
+            mAuthenticationPolicyService.createTestCrossDeviceAuthenticationRequest(
+                    testSourceDevice, deviceId, requestingPackageName,
+                    new ICreateCrossDeviceAuthenticationCallback.Stub() {
+                        @Override
+                        public void onSuccess(byte[] result) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onResult(result));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+
+                        @Override
+                        public void onError(int errorCode, String errorMessage) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onError(
+                                        new CrossDeviceAuthenticationException(
+                                            errorCode, errorMessage)));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Deserializes a cross device authentication request for testing.
+     *
+     * @param encryptedRequest the encrypted request
+     * @return the deserialized device info
+     */
+    @TestApi
+    @RequiresPermission(allOf = {
+            android.Manifest.permission.MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES,
+            android.Manifest.permission.TEST_BIOMETRIC
+    })
+    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    public void deserializeTestCrossDeviceAuthenticationRequest(
+            @NonNull byte[] encryptedRequest,
+            @NonNull @CallbackExecutor Executor callbackExecutor,
+            @NonNull OutcomeReceiver<CrossDeviceAuthenticationSourceDeviceInfo, CrossDeviceAuthenticationException> callback) {
+        Objects.requireNonNull(encryptedRequest, "encryptedRequest cannot be null");
+        Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        try {
+            mAuthenticationPolicyService.deserializeTestCrossDeviceAuthenticationRequest(
+                    encryptedRequest,
+                    new IDeserializeCrossDeviceAuthenticationCallback.Stub() {
+                        @Override
+                        public void onSuccess(CrossDeviceAuthenticationSourceDeviceInfo result) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onResult(result));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+
+                        @Override
+                        public void onError(int errorCode, String errorMessage) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onError(
+                                        new CrossDeviceAuthenticationException(
+                                            errorCode, errorMessage)));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Unpacks a cross device authentication request that was created on a remote device.
+     * <p>
+     * This method performs two key actions:
+     * <ol>
+     *     <li><b>Basic policy enforcement:</b> Decrypts the request and performs common
+     *     authentication checks, such as:
+     *     <ul>
+     *         <li>Verifying the remote device is known by
+     *         {@link android.companion.CompanionDeviceManager}.</li>
+     *         <li>Checking the lock states of both the local and remote devices.</li>
+     *         <li>Comparing timestamps to prevent replay attacks.</li>
+     *     </ul>
+     *     </li>
+     *     <li><b>Cross device state aggregation:</b> Exposes aggregate device state information
+     *     to the calling system service that is providing cross device functionality to enable
+     *     it to implement finer-grained policies beyond those common checks.</li>
+     * </ol>
+     *
+     * @param encryptedRequest the encrypted request obtained from another device
+     * @param originatingPackage the package name of the app associated with the request
+     * @param callbackExecutor the executor on which to invoke the callback
+     * @param callback the receiver for the decrypted device state on success, or an exception on
+     *                failure
+     */
+    @RequiresPermission(MANAGE_CROSS_DEVICE_AUTHENTICATED_MESSAGES)
+    @FlaggedApi(FLAG_AGENT_AUTH_XDEVICE_TOKEN)
+    @SystemApi
+    public void parseCrossDeviceAuthenticationRequest(
+            @NonNull byte[] encryptedRequest,
+            @NonNull String originatingPackage,
+            @NonNull Executor callbackExecutor,
+            @NonNull OutcomeReceiver<CrossDeviceAuthenticatedMessage,
+                    CrossDeviceAuthenticationException> callback) {
+        Objects.requireNonNull(encryptedRequest, "encryptedRequest cannot be null");
+        Objects.requireNonNull(originatingPackage, "originatingPackage cannot be null");
+        Objects.requireNonNull(callbackExecutor, "callbackExecutor cannot be null");
+        Objects.requireNonNull(callback, "callback cannot be null");
+
+        try {
+            mAuthenticationPolicyService.parseCrossDeviceAuthenticationRequest(encryptedRequest,
+                    originatingPackage,
+                    new IParseCrossDeviceAuthenticationCallback.Stub() {
+                        @Override
+                        public void onSuccess(CrossDeviceAuthenticatedMessage result) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onResult(result));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+
+                        @Override
+                        public void onError(int errorCode, String errorMessage) {
+                            final long identity = Binder.clearCallingIdentity();
+                            try {
+                                callbackExecutor.execute(() -> callback.onError(
+                                        new CrossDeviceAuthenticationException(
+                                            errorCode, errorMessage)));
+                            } finally {
+                                Binder.restoreCallingIdentity(identity);
+                            }
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Checks if watch ranging is available. Returns value using IProximityResultCallback.
+     */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
-    @FlaggedApi(FLAG_IDENTITY_CHECK_WATCH)
     public void isWatchRangingAvailable(@NonNull IProximityResultCallback resultCallback) {
         try {
             mAuthenticationPolicyService.isWatchRangingAvailable(resultCallback);

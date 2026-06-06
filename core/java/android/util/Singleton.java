@@ -16,15 +16,17 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
+
+import dalvik.annotation.optimization.NeverInline;
 
 /**
  * Singleton helper class for lazily initialization.
  *
  * Modeled after frameworks/base/include/utils/Singleton.h
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class Singleton<T> {
 
@@ -33,17 +35,25 @@ public abstract class Singleton<T> {
     }
 
     @UnsupportedAppUsage
-    private T mInstance;
+    private volatile T mInstance;
 
     protected abstract T create();
 
     @UnsupportedAppUsage
     public final T get() {
-        synchronized (this) {
-            if (mInstance == null) {
-                mInstance = create();
-            }
-            return mInstance;
+        T instance = mInstance;
+        if (instance == null) {
+            instance = maybeCreate();
         }
+        return instance;
+    }
+
+    @NeverInline  // Cold code, not worth inlining and bloating the caller.
+    private synchronized T maybeCreate() {
+        T instance = mInstance;
+        if (instance == null) {
+            instance = mInstance = create();
+        }
+        return instance;
     }
 }

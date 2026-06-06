@@ -18,15 +18,17 @@ package com.android.systemui.statusbar.notification.data.repository
 
 import android.content.applicationContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModel.Style.Base
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
+import com.android.systemui.notifications.data.model.ActiveBundleModel
+import com.android.systemui.notifications.data.model.ActiveNotificationGroupModel
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
 import com.android.systemui.statusbar.notification.data.model.activeBundleModel
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel.Style.Base
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModels
-import com.android.systemui.statusbar.notification.shared.ActiveBundleModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationGroupModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
 
 fun Kosmos.getPopulatedActiveNotificationsStore(): ActiveNotificationsStore {
     val testIcons =
@@ -61,7 +63,7 @@ fun Kosmos.getPopulatedActiveNotificationsStore(): ActiveNotificationsStore {
             ),
         )
 
-    return ActiveNotificationsStore.Builder()
+    return ActiveNotificationsStoreImpl.Builder()
         .apply {
             testIcons.forEach { entry ->
                 when (entry) {

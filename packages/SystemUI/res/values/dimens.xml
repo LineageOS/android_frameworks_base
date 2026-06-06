@@ -21,8 +21,6 @@
 
     <dimen name="remote_input_view_text_stroke">2dp</dimen>
 
-    <!-- thickness (height) of the navigation bar on phones that require it -->
-    <dimen name="navigation_bar_size">@*android:dimen/navigation_bar_height</dimen>
     <!-- thickness (height) of the dead zone at the top of the navigation bar,
          reducing false presses on navbar buttons; approx 2mm -->
     <dimen name="navigation_bar_deadzone_size">12dp</dimen>
@@ -144,8 +142,26 @@
     <dimen name="status_bar_bottom_aligned_margin_rotation_180">-1px</dimen>
     <dimen name="status_bar_bottom_aligned_margin_rotation_270">-1px</dimen>
 
-    <!-- Height of the system icons container view in the status bar -->
-    <dimen name="status_bar_system_icons_height">@dimen/status_bar_icon_size_sp</dimen>
+    <!-- Height for shrink-wrapped battery icon displayed in composables in the status bar -->
+    <dimen name="status_bar_composable_battery_icon_height">13sp</dimen>
+
+    <!-- Height for shrink-wrapped icons displayed in composables in the status bar -->
+    <dimen name="status_bar_composable_icon_height">13sp</dimen>
+
+    <!-- Height for wifi icon displayed in composables in the status bar -->
+    <dimen name="status_bar_composable_wifi_icon_height">12sp</dimen>
+
+    <!-- Height for vpn icon displayed in composables in the status bar -->
+    <dimen name="status_bar_composable_vpn_icon_height">8sp</dimen>
+
+    <!-- Height for icons with embedded padding displayed in composables in the status bar -->
+    <dimen name="status_bar_composable_icon_height_with_embedded_padding">15sp</dimen>
+
+    <!-- Spacing between system icons in composables in the status bar -->
+    <dimen name="status_bar_composable_icon_spacing">6sp</dimen>
+
+    <!-- Height of the icon container views in the status bar -->
+    <dimen name="status_bar_icon_container_height">@dimen/status_bar_icon_size_sp</dimen>
 
     <!-- New sp height of notification icons in the status bar -->
     <dimen name="status_bar_icon_size_sp">@*android:dimen/status_bar_icon_size_sp</dimen>
@@ -255,7 +271,7 @@
     <item name="status_bar_icon_scale_factor" format="float" type="dimen">1.0</item>
 
     <dimen name="group_overflow_number_size">@*android:dimen/notification_text_size</dimen>
-    <dimen name="group_overflow_number_padding">@*android:dimen/notification_content_margin_end
+    <dimen name="group_overflow_number_padding">@*android:dimen/notification_margin
     </dimen>
 
     <!-- End margin for the RSSI status icon of a device connected via bluetooth. -->
@@ -264,20 +280,17 @@
     <!-- The size of a bluetooth indicator icon that displays next to the RSSI status icon. -->
     <dimen name="status_bar_connected_device_bt_indicator_size">17dp</dimen>
 
-    <!-- Height of a small notification in the status bar (2025 redesign version) -->
-    <dimen name="notification_2025_header_height">@*android:dimen/notification_2025_header_height</dimen>
+    <!-- Height of the notification header -->
+    <dimen name="notification_header_height">@*android:dimen/notification_header_height</dimen>
 
-    <!-- Height of a small notification in the status bar (2025 redesign version) -->
-    <dimen name="notification_2025_min_height">@*android:dimen/notification_2025_min_height</dimen>
-
-    <!-- Height of a small notification in the status bar-->
+    <!-- Height of a small notification in the status bar -->
     <dimen name="notification_min_height">@*android:dimen/notification_min_height</dimen>
 
     <!-- Minimum allowed height of notifications -->
     <dimen name="notification_validation_minimum_allowed_height">10dp</dimen>
 
     <!-- Minimum height for displaying notification content. -->
-    <dimen name="notification_content_min_height">48dp</dimen>
+    <dimen name="notification_content_min_height">@*android:dimen/notification_content_min_height</dimen>
 
     <!-- Reference width used when validating notification layouts -->
     <dimen name="notification_validation_reference_width">320dp</dimen>
@@ -309,8 +322,14 @@
     <!-- Height of a heads up notification in the status bar -->
     <dimen name="notification_max_heads_up_height">136dp</dimen>
 
-    <!-- Side padding on the side of notifications -->
-    <dimen name="notification_side_paddings">16dp</dimen>
+    <!-- Padding on the side of notifications for single shade -->
+    <dimen name="notification_side_paddings_single">16dp</dimen>
+
+    <!-- Padding on the side of notifications for split shade -->
+    <dimen name="notification_side_paddings_split">16dp</dimen>
+
+    <!-- Padding on the side of notifications for dual shade -->
+    <dimen name="notification_side_paddings_dual">16dp</dimen>
 
     <!-- Width of inline notification menu item buttons -->
     <dimen name="notification_menu_item_width">112dp</dimen>
@@ -347,9 +366,6 @@
     <!-- Radius for notifications corners without adjacent notifications -->
     <dimen name="notification_corner_radius">28dp</dimen>
 
-    <!-- Stroke width for notifications focus state overlay, see id/notification_focus_outline -->
-    <dimen name="notification_focus_stroke_width">3dp</dimen>
-
     <!-- Distance over which notification corner animations run, near the shelf while scrolling. -->
     <dimen name="notification_corner_animation_distance">48dp</dimen>
 
@@ -367,7 +383,7 @@
     <dimen name="shelf_transform_content_shift">32dp</dimen>
 
     <!-- The y translation for keyguard indication text animation for rotating text in/out -->
-    <dimen name="keyguard_indication_y_translation">24dp</dimen>
+    <dimen name="keyguard_indication_y_translation">40dp</dimen>
 
     <!-- The padding on the bottom of the notifications on the keyguard -->
     <dimen name="keyguard_indication_bottom_padding">16sp</dimen>
@@ -380,9 +396,6 @@
 
     <!-- Shadows under the clock, date and other keyguard text fields -->
     <dimen name="keyguard_shadow_radius">5</dimen>
-
-    <!-- Minimum layouted height of a notification in the statusbar-->
-    <dimen name="min_notification_layout_height">48dp</dimen>
 
     <!-- Size of the space to place a notification menu item -->
     <dimen name="notification_menu_icon_size">120dp</dimen>
@@ -399,25 +412,24 @@
 
     <!-- Extra horizontal space for properly aligning guts buttons with the notification content -->
     <dimen name="notification_guts_button_side_margin">8dp</dimen>
-    <dimen name="notification_guts_conversation_icon_size">56dp</dimen>
-    <dimen name="notification_guts_header_top_padding">12dp</dimen>
     <!-- The vertical space between items in the alert selections in the inline settings -->
     <dimen name="notification_guts_option_vertical_padding">16dp</dimen>
 
-    <!-- Extra space for guts bundle feedback button -->
-    <dimen name="notification_guts_bundle_feedback_size">48dp</dimen>
+    <!-- The height of notification bundle headers -->
+    <dimen name="notification_bundle_header_height">48dp</dimen>
+
+    <dimen name="notification_dismiss_button_padding">2dp</dimen>
+    <dimen name="notification_dismiss_button_size">18dp</dimen>
 
     <!-- Size of icon buttons in notification info. -->
     <!-- 24dp for the icon itself + 16dp * 2 for top and bottom padding -->
-    <dimen name="notification_2025_guts_button_size">56dp</dimen>
+    <dimen name="notification_guts_button_size">56dp</dimen>
 
-    <dimen name="notification_2025_min_tap_target_size">48dp</dimen>
+    <dimen name="notification_min_tap_target_size">48dp</dimen>
 
-    <dimen name="notification_importance_toggle_size">48dp</dimen>
     <dimen name="notification_importance_button_separation">8dp</dimen>
     <dimen name="notification_importance_drawable_padding">8dp</dimen>
     <dimen name="notification_importance_header_text">12sp</dimen>
-    <dimen name="notification_importance_description_text">14sp</dimen>
     <dimen name="notification_importance_channel_text">16sp</dimen>
     <dimen name="notification_importance_channel_group_text">14sp</dimen>
     <dimen name="notification_importance_button_text">14sp</dimen>
@@ -425,9 +437,9 @@
     <dimen name="notification_importance_button_description_top_margin">12dp</dimen>
     <dimen name="rect_button_radius">8dp</dimen>
 
-    <!-- Padding for importance selection buttons in notification info, 2025 redesign version -->
-    <dimen name="notification_2025_importance_button_padding_vertical">12dp</dimen>
-    <dimen name="notification_2025_importance_button_padding_horizontal">16dp</dimen>
+    <!-- Padding for importance selection buttons in notification info -->
+    <dimen name="notification_importance_button_padding_vertical">12dp</dimen>
+    <dimen name="notification_importance_button_padding_horizontal">16dp</dimen>
 
     <dimen name="notification_demote_button_icon_size">16sp</dimen>
 
@@ -464,6 +476,11 @@
 
     <!-- the padding on the top of the statusbar (usually 0) -->
     <dimen name="status_bar_padding_top">0dp</dimen>
+
+    <!-- The padding used in case there are no rounded corners. -->
+    <dimen name="status_bar_padding_without_rounded_corners">
+        @dimen/ongoing_appops_dot_min_padding
+    </dimen>
 
     <!-- the radius of the overflow dot in the status bar -->
     <dimen name="overflow_dot_radius">2sp</dimen>
@@ -521,9 +538,6 @@
     <!-- some constraints use a negative margin. must be aligned with overlay_border_width, above;
          overlay_border_width_neg = overlay_border_width * -1 -->
     <dimen name="overlay_border_width_neg">-4dp</dimen>
-    <dimen name="overlay_shade_panel_shape_radius">
-        @dimen/aux_spacing_overlay_panel_shape_radius
-    </dimen>
 
     <dimen name="clipboard_preview_size">@dimen/overlay_x_scale</dimen>
     <dimen name="clipboard_overlay_min_font">10sp</dimen>
@@ -545,27 +559,9 @@
     <!-- Height of the status bar header bar in the car setting. -->
     <dimen name="car_status_bar_header_height">128dp</dimen>
 
-    <!-- The height of the container that holds the battery and time in the quick settings header.
-    Preferred over using "@*android:dimen/quick_qs_offset_height" as system icons are not always
-    present in quick settings (e.g. in split shade) and it's useful to be able to override this
-    value in such cases.
-         -->
-    <dimen name="qs_header_system_icons_area_height">@*android:dimen/quick_qs_offset_height</dimen>
-
     <!-- The height of the container that holds the system icons in the quick settings header in the
          car setting. -->
     <dimen name="car_qs_header_system_icons_area_height">54dp</dimen>
-
-    <!-- The height of the quick settings footer that holds the pagination dots and edit button -->
-    <dimen name="qs_footer_height">48dp</dimen>
-
-    <!-- 40dp (circles) + 8dp (circle padding) + 8dp (top) + 4dp (bottom) -->
-    <dimen name="footer_actions_height">60dp</dimen>
-
-    <!-- The size of each of the icon buttons in the QS footer -->
-    <dimen name="qs_footer_action_button_size">48dp</dimen>
-
-    <dimen name="qs_footer_action_corner_radius">20dp</dimen>
 
     <!-- (48dp - 40dp) / 2 -->
     <dimen name="qs_footer_action_inset">4dp</dimen>
@@ -573,11 +569,6 @@
     <dimen name="qs_footer_actions_bottom_padding">4dp</dimen>
     <dimen name="qs_footer_action_inset_negative">-4dp</dimen>
 
-    <!-- Margins on each side of QS Footer -->
-    <dimen name="qs_footer_margin">2dp</dimen>
-
-    <!-- Padding on each QS Footer Icon to make the icons 20dpx20dp -->
-    <dimen name="qs_footer_icon_padding">14dp</dimen>
     <!-- 3/4 of icon width 20dpx20dp -->
     <dimen name="qs_footer_tuner_icon_translation">15dp</dimen>
 
@@ -587,6 +578,16 @@
     <dimen name="notifications_top_padding_split_shade">18dp</dimen>
 
     <dimen name="notifications_unseen_footer_icon_size">16dp</dimen>
+
+    <dimen name="notification_footer_button_text_size">16sp</dimen>
+
+    <!-- The size of the icon shown in the shade when there are no notifications -->
+    <dimen name="empty_shade_icon_size">32dp</dimen>
+    <!-- The spacing between the icon and the text shown in the shade when there are no
+         notifications. -->
+    <dimen name="empty_shade_icon_bottom_margin">16dp</dimen>
+    <dimen name="empty_shade_vertical_padding">32dp</dimen>
+    <dimen name="empty_shade_horizontal_padding">16dp</dimen>
 
     <!-- Height of the status bar header bar when on Keyguard -->
     <dimen name="status_bar_header_height_keyguard">@dimen/status_bar_height</dimen>
@@ -631,21 +632,6 @@
     <dimen name="shelf_and_lock_icon_overlap">@dimen/notification_shelf_height</dimen>
 
     <dimen name="notification_panel_margin_horizontal">0dp</dimen>
-
-    <!--
-    The width of the shade overlay panel (both notifications and quick settings). On Compact screens
-    in portrait orientation (< w600dp) this is ignored, and the shade layout takes up the full
-    screen width.
-    -->
-    <dimen name="shade_panel_width">412dp</dimen>
-
-    <!--
-    The horizontal distance between the shade overlay panel (both notifications and quick settings)
-    and the edge of the screen. This is zero only on Compact screens (< sw600dp).
-    -->
-    <dimen name="shade_panel_margin_horizontal">0dp</dimen>
-
-    <dimen name="brightness_mirror_height">48dp</dimen>
 
     <dimen name="volume_dialog_panel_transparent_padding_right">8dp</dimen>
 
@@ -724,12 +710,23 @@
     <dimen name="pull_span_min">25dp</dimen>
 
     <dimen name="qs_corner_radius">28dp</dimen>
-    <dimen name="qs_tile_height">80dp</dimen>
     <dimen name="qs_tile_margin_horizontal">8dp</dimen>
     <dimen name="qs_tile_margin_vertical">@dimen/qs_tile_margin_horizontal</dimen>
-    <dimen name="qs_tile_margin_top_bottom">4dp</dimen>
     <dimen name="qs_brightness_margin_top">8dp</dimen>
-    <dimen name="qs_brightness_margin_bottom">16dp</dimen>
+    <dimen name="brightness_dialog_expanded_width">364dp</dimen>
+    <dimen name="brightness_dialog_margin_end">24dp</dimen>
+    <dimen name="brightness_dialog_margin_top">8dp</dimen>
+    <!-- Brightness dialog paddings -->
+    <dimen name="brightness_dialog_horizontal_padding">6dp</dimen>
+    <dimen name="brightness_dialog_expanded_horizontal_padding">0dp</dimen>
+    <dimen name="brightness_dialog_outer_vertical_padding">8dp</dimen>
+    <dimen name="brightness_dialog_expanded_outer_vertical_padding">0dp</dimen>
+    <dimen name="brightness_dialog_inner_vertical_padding">0dp</dimen>
+    <dimen name="brightness_dialog_expanded_inner_vertical_padding">8dp</dimen>
+    <dimen name="brightness_dialog_inner_horizontal_padding">10dp</dimen>
+    <dimen name="brightness_dialog_expanded_inner_horizontal_padding">12dp</dimen>
+    <dimen name="brightness_dialog_expanded_slider_button_spacing">12dp</dimen>
+
     <dimen name="qqs_layout_margin_top">16dp</dimen>
     <dimen name="qqs_layout_padding_bottom">24dp</dimen>
     <item name="qqs_expand_clock_scale" format="float" type="dimen">2.57</item>
@@ -737,27 +734,14 @@
     <!-- Most of the time it should be the same as notification_side_paddings as it's vertically
          aligned with notifications. The exception is split shade when this value becomes
          independent  -->
-    <dimen name="qs_horizontal_margin">@dimen/notification_side_paddings</dimen>
+    <dimen name="qs_horizontal_margin">@dimen/notification_side_paddings_single</dimen>
 
     <!-- Most of the time it should be the same as notification_shade_content_margin_horizontal as
          it's vertically aligned with notifications. The exception is split shade when this value
          becomes independent  -->
     <dimen name="qs_content_horizontal_padding">@dimen/notification_shade_content_margin_horizontal</dimen>
 
-    <!-- Most of the time it should be the same as notification_side_paddings as it's vertically
-        aligned with notifications. That's not the case on large screen when we have either split
-        shade and QS is not above notifications or in portrait shade when notification scrim is no
-        longer full width and next page of tiles should be at the edge of the screen -->
-    <dimen name="qs_tiles_page_horizontal_margin">@dimen/notification_side_paddings</dimen>
-
-    <dimen name="qs_customize_internal_side_paddings">8dp</dimen>
-    <dimen name="qs_icon_size">20dp</dimen>
-    <dimen name="qs_side_view_size">28dp</dimen>
     <dimen name="qs_label_container_margin">10dp</dimen>
-    <dimen name="qs_quick_tile_size">60dp</dimen>
-    <dimen name="qs_tile_padding">12dp</dimen>
-    <dimen name="qs_tile_start_padding">16dp</dimen>
-    <dimen name="qs_drawable_end_margin">4dp</dimen>
     <dimen name="qs_page_indicator_width">16dp</dimen>
     <dimen name="qs_page_indicator_height">8dp</dimen>
     <!-- The size of a single dot in relation to the whole animation.
@@ -766,9 +750,6 @@
     <dimen name="qs_page_indicator_dot_width">6.4dp</dimen>
     <dimen name="qs_tile_text_size">14sp</dimen>
     <dimen name="qs_panel_padding">16dp</dimen>
-    <dimen name="qs_dual_tile_padding_horizontal">6dp</dimen>
-    <dimen name="qs_panel_elevation">4dp</dimen>
-    <dimen name="qs_panel_padding_bottom">@dimen/footer_actions_height</dimen>
     <dimen name="qs_panel_padding_top">80dp</dimen>
 
     <!-- Size is in sp because the icon is inlined in text -->
@@ -787,7 +768,6 @@
     <dimen name="new_qs_header_non_clickable_element_height">24sp</dimen>
 
     <dimen name="qs_footer_padding">20dp</dimen>
-    <dimen name="qs_footers_margin_bottom">8dp</dimen>
 
     <dimen name="segmented_button_spacing">0dp</dimen>
     <dimen name="borderless_button_radius">2dp</dimen>
@@ -818,6 +798,9 @@
     <!-- The *additional* height of the divider between bundles when expanded. -->
     <dimen name="bundle_expanded_divider_height">6dp</dimen>
 
+    <!-- The distance between two notifications in a section where each notification is isolated from other notifications. -->
+    <dimen name="rounded_clusters_disabled_section_gap_height">8dp</dimen>
+
     <!-- The min distance the notifications should be from the lock icon on the lock screen. -->
     <dimen name="min_lock_icon_padding">48dp</dimen>
 
@@ -843,42 +826,28 @@
     <!-- The horizontal margin of the content in the notification shade -->
     <dimen name="notification_shade_content_margin_horizontal">16dp</dimen>
 
-    <!-- The top margin for the notification children container in its non-expanded form. -->
-    <dimen name="notification_children_container_margin_top">48dp</dimen>
-
     <!-- The spacing between the notification children container in its non-expanded form, and the
          header text above it, scaling with text size. This value is chosen so that, taking into
          account the text spacing for both the text in the top line and the text in the container,
          the distance between them is 4dp with the default screen configuration (and will grow
          accordingly for larger font sizes). -->
-    <dimen name="notification_2025_children_container_margin_top">@*android:dimen/notification_2025_content_margin_top</dimen>
+    <dimen name="notification_children_container_margin_top">@*android:dimen/notification_content_margin_top</dimen>
 
     <!-- The height of the gap between adjacent notification sections. -->
-    <dimen name="notification_section_divider_height">@dimen/notification_side_paddings</dimen>
+    <dimen name="notification_section_divider_height">@dimen/notification_side_paddings_single</dimen>
 
     <!-- The height of the gap between adjacent notification sections on lockscreen. -->
     <dimen name="notification_section_divider_height_lockscreen">4dp</dimen>
 
     <!-- Size of the face pile shown on one-line (children of a group) conversation notifications -->
-    <dimen name="conversation_single_line_face_pile_size">24dp</dimen>
-
-    <!-- Size of the avatars within a face pile shown on one-line (children of a group) conversation notifications -->
-    <dimen name="conversation_single_line_face_pile_avatar_size">17dp</dimen>
-
-    <!-- Size of an avatar shown on one-line (children of a group) conversation notifications -->
-    <dimen name="conversation_single_line_avatar_size">24dp</dimen>
-
-    <!-- Size of the face pile shown on one-line (children of a group) conversation notifications
-         (2025 redesign version) -->
-    <dimen name="notification_2025_single_line_face_pile_size">16dp</dimen>
+    <dimen name="notification_single_line_face_pile_size">16dp</dimen>
 
     <!-- Size of the avatars within a face pile shown on one-line (children of a group) conversation
-         notifications (2025 redesign version) -->
-    <dimen name="notification_2025_single_line_face_pile_avatar_size">11dp</dimen>
+         notifications -->
+    <dimen name="notification_single_line_face_pile_avatar_size">11dp</dimen>
 
-    <!-- Size of an avatar shown on one-line (children of a group) conversation notifications
-         (2025 redesign version) -->
-    <dimen name="notification_2025_single_line_avatar_size">16dp</dimen>
+    <!-- Size of an avatar shown on one-line (children of a group) conversation notifications -->
+    <dimen name="notification_single_line_avatar_size">16dp</dimen>
 
     <!-- Border width for avatars in the face pile shown on one-line (children of a group) conversation notifications -->
     <dimen name="conversation_single_line_face_pile_protection_width">1dp</dimen>
@@ -1157,6 +1126,7 @@
     <dimen name="global_actions_button_size">96dp</dimen>
     <dimen name="global_actions_button_padding">38dp</dimen>
     <dimen name="global_actions_corner_radius">28dp</dimen>
+    <dimen name="global_actions_blur_radius">34dp</dimen>
     <dimen name="global_actions_lite_padding">24dp</dimen>
     <dimen name="global_actions_info_margin">32dp</dimen>
 
@@ -1180,8 +1150,6 @@
     <dimen name="udfps_burn_in_offset_x">7px</dimen>
     <dimen name="udfps_burn_in_offset_y">20px</dimen>
 
-    <!-- The absolute side margins of quick settings -->
-    <dimen name="quick_settings_bottom_margin_media">8dp</dimen>
     <dimen name="nav_content_padding">0dp</dimen>
 
     <!-- Navigation bar shadow params. -->
@@ -1193,23 +1161,16 @@
     <dimen name="smart_reply_button_spacing">8dp</dimen>
     <dimen name="smart_reply_button_padding_vertical">14dp</dimen>
     <dimen name="smart_reply_button_padding_horizontal">16dp</dimen>
-    <dimen name="smart_reply_button_action_padding_left">8dp</dimen>
-    <dimen name="smart_reply_button_min_height">48dp</dimen>
     <dimen name="smart_reply_button_stroke_width">1dp</dimen>
-    <dimen name="smart_reply_button_font_size">14sp</dimen>
-    <dimen name="smart_reply_button_line_spacing_extra">6sp</dimen> <!-- Total line height 20sp. -->
-    <!-- Corner radius = half of min_height to create rounded sides. -->
-    <dimen name="smart_reply_button_corner_radius">8dp</dimen>
     <dimen name="smart_action_button_icon_size">18dp</dimen>
     <dimen name="smart_action_button_icon_padding">8dp</dimen>
-    <dimen name="smart_action_button_outline_stroke_width">2dp</dimen>
-    <dimen name="notification_2025_smart_reply_button_corner_radius">24dp</dimen>
-    <dimen name="notification_2025_smart_reply_button_min_height">48dp</dimen>
+    <dimen name="notification_smart_reply_button_corner_radius">24dp</dimen>
+    <dimen name="notification_smart_reply_button_min_height">48dp</dimen>
     <!-- The "inner" padding between the chip and the text should be 8dp, but since the chip
          drawable has an 8dp inset, we set the padding to be 8dp + 8dp to account for that. -->
-    <dimen name="notification_2025_smart_reply_button_padding_vertical">16dp</dimen>
-    <dimen name="notification_2025_smart_reply_button_padding_horizontal">12dp</dimen>
-    <dimen name="notification_2025_smart_action_button_icon_size">20dp</dimen>
+    <dimen name="notification_smart_reply_button_padding_vertical">16dp</dimen>
+    <dimen name="notification_smart_reply_button_padding_horizontal">12dp</dimen>
+    <dimen name="notification_smart_action_button_icon_size">20dp</dimen>
 
     <!-- Animated Action params. -->
     <!-- Corner radius = half of min_height to create rounded sides. -->
@@ -1259,6 +1220,8 @@
 
     <!-- Dimensions for biometric prompt panel padding -->
     <dimen name="biometric_prompt_panel_max_width">640dp</dimen>
+    <dimen name="biometric_prompt_center_vertical_spacing">24dp</dimen>
+    <dimen name="biometric_prompt_center_vertical_padding">60dp</dimen>
     <dimen name="biometric_prompt_land_small_horizontal_guideline_padding">344dp</dimen>
     <dimen name="biometric_prompt_two_pane_udfps_horizontal_guideline_padding">114dp</dimen>
     <dimen name="biometric_prompt_two_pane_udfps_shorter_content_width">216dp</dimen>
@@ -1293,6 +1256,8 @@
 
     <!-- Biometric Auth Credential values -->
     <dimen name="biometric_auth_icon_size">48dp</dimen>
+    <dimen name="biometric_auth_close_button_size">40dp</dimen>
+    <dimen name="biometric_auth_back_button_size">40dp</dimen>
 
     <!-- Biometric Auth pattern view size, better to align keyguard_security_width -->
     <dimen name="biometric_auth_pattern_view_size">348dp</dimen>
@@ -1336,11 +1301,17 @@
     <!-- Blur radius behind Notification Shade -->
     <dimen name="max_shade_window_blur_radius">34dp</dimen>
 
+    <!-- Blur radius for bottomsheet dialogs !-->
+    <dimen name="bottomsheet_blur_radius">34dp</dimen>
+
     <!-- How much into a DisplayCutout's bounds we can go, on each side -->
     <dimen name="display_cutout_margin_consumption">0px</dimen>
 
+    <!-- Height of chips in the status bar (e.g. QS, Notifications, Privacy) -->
+    <dimen name="status_bar_chip_height">24sp</dimen>
+
     <!-- Height of the Ongoing App Ops chip -->
-    <dimen name="ongoing_appops_chip_height">24sp</dimen>
+    <dimen name="ongoing_appops_chip_height">@dimen/status_bar_chip_height</dimen>
     <!-- Side padding between background of Ongoing App Ops chip and content -->
     <dimen name="ongoing_appops_chip_side_padding">8dp</dimen>
     <!-- Margin between icons of Ongoing App Ops chip -->
@@ -1385,6 +1356,7 @@
     <dimen name="qs_media_action_play_pause_width">72dp</dimen>
     <dimen name="qs_seamless_height">24dp</dimen>
     <dimen name="qs_seamless_icon_size">12dp</dimen>
+    <dimen name="qs_media_button_stroke_width">1dp</dimen>
     <dimen name="qs_media_disabled_seekbar_height">1dp</dimen>
     <dimen name="qs_media_enabled_seekbar_height">2dp</dimen>
     <dimen name="qs_media_app_icon_size">24dp</dimen>
@@ -1398,7 +1370,6 @@
     <dimen name="qs_media_seekbar_progress_amplitude">1.5dp</dimen>
     <dimen name="qs_media_seekbar_progress_phase">8dp</dimen>
     <dimen name="qs_media_seekbar_progress_stroke_width">2dp</dimen>
-    <dimen name="qs_media_session_collapsed_legacy_guideline">144dp</dimen>
     <dimen name="qs_media_session_collapsed_guideline">168dp</dimen>
     <dimen name="qs_media_session_collapsed_guideline_with_arrows">216dp</dimen>
 
@@ -1502,7 +1473,7 @@
     <dimen name="control_menu_item_text_size">16sp</dimen>
     <dimen name="control_menu_item_height">54dp</dimen>
     <dimen name="control_menu_vertical_padding">12dp</dimen>
-    <dimen name="control_menu_horizontal_padding">@dimen/notification_side_paddings</dimen>
+    <dimen name="control_menu_horizontal_padding">@dimen/notification_side_paddings_single</dimen>
     <dimen name="control_apps_popup_item_height">56dp</dimen>
     <dimen name="control_popup_item_corner_radius">@dimen/notification_corner_radius_small</dimen>
     <dimen name="control_popup_items_divider_height">@dimen/controls_app_divider_height</dimen>
@@ -1601,7 +1572,7 @@
 
     <!-- Connected display dialog -->
     <dimen name="connected_display_dialog_logo_size">48dp</dimen>
-    <dimen name="connected_display_dialog_landscape_width">412dp</dimen>
+    <dimen name="connected_display_dialog_fixed_width">412dp</dimen>
 
     <!-- Keyguard user switcher -->
     <dimen name="kg_user_switcher_text_size">16sp</dimen>
@@ -1611,21 +1582,12 @@
 
     <!-- Output switcher panel related dimensions -->
     <dimen name="media_output_dialog_list_max_height">355dp</dimen>
-    <dimen name="media_output_dialog_list_item_height">76dp</dimen>
     <dimen name="media_output_dialog_header_album_icon_size">72dp</dimen>
-    <dimen name="media_output_dialog_header_back_icon_size">32dp</dimen>
     <dimen name="media_output_dialog_header_icon_padding">16dp</dimen>
     <dimen name="media_output_dialog_icon_corner_radius">16dp</dimen>
-    <dimen name="media_output_dialog_title_anim_y_delta">12.5dp</dimen>
-    <dimen name="media_output_dialog_background_radius">16dp</dimen>
-    <dimen name="media_output_dialog_active_background_radius">32dp</dimen>
-    <dimen name="media_output_dialog_item_height">64dp</dimen>
     <dimen name="media_output_dialog_margin_horizontal">16dp</dimen>
-    <dimen name="media_output_dialog_list_padding_top">8dp</dimen>
     <dimen name="media_output_dialog_app_icon_size">16dp</dimen>
     <dimen name="media_output_dialog_app_icon_bottom_margin">11dp</dimen>
-    <dimen name="media_output_dialog_icon_left_radius">@dimen/media_output_dialog_active_background_radius</dimen>
-    <dimen name="media_output_dialog_icon_right_radius">0dp</dimen>
     <dimen name="media_output_dialog_corner_radius">20dp</dimen>
     <dimen name="media_output_dialog_button_gap">8dp</dimen>
     <dimen name="media_output_item_content_vertical_margin">4dp</dimen>
@@ -1635,6 +1597,7 @@
     <dimen name="media_output_item_icon_padding">12dp</dimen>
     <dimen name="media_output_item_expand_icon_width">28dp</dimen>
     <dimen name="media_output_item_expand_icon_height">20dp</dimen>
+    <item name="media_output_item_disabled_alpha" format="float" type="dimen">0.6</item>
 
     <!-- Distance that the full shade transition takes in order to complete by tapping on a button
          like "expand". -->
@@ -1831,18 +1794,10 @@
     <dimen name="accessibility_floating_tooltip_padding">16dp</dimen>
     <dimen name="accessibility_floating_tooltip_font_size">14sp</dimen>
 
-    <dimen name="rounded_slider_height">48dp</dimen>
-    <!-- rounded_slider_height / 2 -->
-    <dimen name="rounded_slider_corner_radius">24dp</dimen>
     <dimen name="rounded_slider_icon_size">20dp</dimen>
-    <!-- (rounded_slider_height - rounded_slider_icon_size) / 2 -->
-    <dimen name="rounded_slider_icon_inset">14dp</dimen>
-    <!-- rounded_slider_corner_radius - rounded_slider_track_corner_radius -->
-    <dimen name="rounded_slider_track_inset">22dp</dimen>
-    <dimen name="rounded_slider_track_width">4dp</dimen>
-    <!-- rounded_slider_track_width / 2 -->
-    <dimen name="rounded_slider_track_corner_radius">2dp</dimen>
+
     <dimen name="rounded_slider_background_padding">8dp</dimen>
+    <dimen name="rounded_slider_horizontal_padding">4dp</dimen>
     <!-- rounded_slider_corner_radius + rounded_slider_background_padding -->
     <dimen name="rounded_slider_background_rounded_corner">32dp</dimen>
     <dimen name="rounded_slider_boundary_offset">16dp</dimen>
@@ -1896,7 +1851,6 @@
     <dimen name="ongoing_activity_chip_side_padding_legacy">12dp</dimen>
     <!-- The activity chip side padding, used with an icon that has embedded padding (e.g. if the icon comes from the notification's smallIcon field). If the icon has padding, the chip itself can have less padding. -->
     <dimen name="ongoing_activity_chip_side_padding_for_embedded_padding_icon">2dp</dimen>
-    <dimen name="ongoing_activity_chip_side_padding_for_embedded_padding_icon_legacy">6dp</dimen>
     <!-- The icon size, used with the default phone icon. -->
     <dimen name="ongoing_activity_chip_icon_size">16dp</dimen>
     <!-- The icon size, used with an icon that has embedded padding. (If the icon has embedded padding, we need to make the whole icon larger so the icon itself doesn't look small.) -->
@@ -1967,9 +1921,6 @@
     <!-- Hearing devices dialog related dimensions -->
     <dimen name="hearing_devices_layout_margin">12dp</dimen>
     <dimen name="hearing_devices_small_title_padding_horizontal">16dp</dimen>
-    <dimen name="hearing_devices_preset_spinner_padding">22dp</dimen>
-    <dimen name="hearing_devices_preset_spinner_icon_size">24dp</dimen>
-    <dimen name="hearing_devices_preset_spinner_background_radius">28dp</dimen>
     <dimen name="hearing_devices_tool_icon_size">28dp</dimen>
 
     <!-- Height percentage of the parent container occupied by the communal view -->
@@ -2121,6 +2072,8 @@
     <dimen name="dream_overlay_entry_y_offset">40dp</dimen>
     <dimen name="dream_overlay_exit_y_offset">40dp</dimen>
 
+    <dimen name="dream_switcher_swipe_edge_width">48dp</dimen>
+
     <!-- Media output broadcast dialog QR code picture size -->
     <dimen name="media_output_qrcode_size">216dp</dimen>
     <dimen name="media_output_broadcast_info">21dp</dimen>
@@ -2241,8 +2194,10 @@
     <dimen name="volume_dialog_background_top_margin">-28dp</dimen>
     <dimen name="volume_dialog_background_margin">6dp</dimen>
     <dimen name="volume_dialog_background_margin_negative">-6dp</dimen>
+    <dimen name="volume_dialog_background_surface_blur_radius">34dp</dimen>
 
     <dimen name="volume_dialog_window_margin">12dp</dimen>
+    <dimen name="volume_dialog_horizontal_window_margin">52dp</dimen>
     <dimen name="volume_dialog_components_spacing">4dp</dimen>
     <dimen name="volume_dialog_floating_sliders_spacing">8dp</dimen>
     <dimen name="volume_dialog_floating_sliders_vertical_padding_negative">
@@ -2253,14 +2208,27 @@
     <dimen name="volume_dialog_button_size">48dp</dimen>
     <dimen name="volume_dialog_slider_width">52dp</dimen>
     <dimen name="volume_dialog_slider_height">254dp</dimen>
+
+    <dimen name="volume_dialog_horizontal_height">56dp</dimen>
+    <dimen name="volume_dialog_horizontal_background_corner_radius">28dp</dimen>
+    <dimen name="volume_dialog_horizontal_background_margin_negative">-4dp</dimen>
+    <dimen name="volume_dialog_horizontal_background_top_margin">-12dp</dimen>
+    <dimen name="volume_dialog_horizontal_slider_container_height">32dp</dimen>
+    <dimen name="volume_dialog_horizontal_slider_width">296dp</dimen>
+    <dimen name="volume_dialog_horizontal_slider_width_with_captions">252dp</dimen>
+    <dimen name="volume_dialog_horizontal_slider_width_no_buttons">340dp</dimen>
     <!--
         A primary goal of this margin is to vertically constraint slider height in the landscape
         orientation when the vertical space is limited
     -->
     <dimen name="volume_dialog_slider_vertical_margin">124dp</dimen>
     <dimen name="volume_dialog_slider_vertical_margin_with_captions_toggle">130dp</dimen>
+    <dimen name="volume_dialog_slider_horizontal_margin">81dp</dimen>
+    <dimen name="volume_dialog_slider_horizontal_margin_with_captions_toggle">124dp</dimen>
+    <dimen name="volume_dialog_slider_horizontal_margin_no_buttons">38dp</dimen>
     <dimen name="volume_dialog_half_opened_offset">-128dp</dimen>
     <dimen name="volume_dialog_slider_max_deviation">56dp</dimen>
+    <dimen name="volume_dialog_floating_slider_background_corner_radius">20dp</dimen>
 
     <dimen name="volume_dialog_background_square_corner_radius">12dp</dimen>
 
@@ -2270,6 +2238,8 @@
 
     <dimen name="volume_panel_slice_vertical_padding">8dp</dimen>
     <dimen name="volume_panel_slice_horizontal_padding">24dp</dimen>
+    <!-- The min height on the row of media input/output. -->
+    <dimen name="volume_panel_audio_tile_height">56dp</dimen>
     <!-- Volume end -->
 
     <!-- Gradient color wallpaper start -->
@@ -2285,26 +2255,91 @@
     <dimen name="rear_display_progress_width">231dp</dimen>
     <!-- Rear display mode end -->
 
-    <!-- Spacing attributes to overwrite -->
-    <dimen name="aux_spacing_overlay_panel_shape_radius">46dp</dimen>
-    <dimen name="overlay_qs_layout_brightness_thumb_height">52dp</dimen>
-    <dimen name="overlay_qs_layout_brightness_thumb_width">4dp</dimen>
-    <dimen name="overlay_qs_layout_brightness_track_height">40dp</dimen>
-    <!-- Spacing attributes to overwrite end -->
-
-    <!-- Tile Details start-->
+    <!-- Tile Details start -->
     <dimen name="tile_details_toggle_row_height">48dp</dimen>
-    <dimen name="bluetooth_details_toggle_row_margin_start">32dp</dimen>
-    <dimen name="bluetooth_details_toggle_row_margin_end">26dp</dimen>
+    <dimen name="bluetooth_details_toggle_row_margin_start">16dp</dimen>
+    <dimen name="bluetooth_details_toggle_row_margin_end">10dp</dimen>
     <dimen name="tile_details_switch_container_width">52dp</dimen>
-    <dimen name="tile_details_switch_track_height">24dp</dimen>
+    <!-- Scaled switch track height based on the MaterialSwitch (32dp), 32 * 0.77 = 24.64 -->
+    <dimen name="tile_details_switch_track_height">24.64dp</dimen>
+    <!-- This is the vertical center of the MaterialSwitch (which has height 32dp) -->
+    <dimen name="tile_details_switch_transform_y">16dp</dimen>
+    <item name="tile_details_switch_scale_factor" format="float" type="dimen">0.77</item>
+    <!-- tile_details_bottom_padding (14dp)
+     + tile_details_button_vertical_margin_correction (-4dp) -->
+    <dimen name="tile_details_button_margin_vertical_corrected">10dp</dimen>
     <dimen name="tile_details_button_row_height">40dp</dimen>
     <dimen name="tile_details_button_size">20dp</dimen>
-    <dimen name="tile_details_entry_gap">2dp</dimen>
+    <dimen name="tile_details_button_tappable_height">48dp</dimen>
     <dimen name="tile_details_bottom_padding">14dp</dimen>
     <dimen name="tile_details_horizontal_padding">14dp</dimen>
     <dimen name="tile_details_vertical_padding">8dp</dimen>
-    <dimen name="tile_details_entry_start_margin">16dp</dimen>
+    <dimen name="tile_details_title_row_button_size">48dp</dimen>
+    <dimen name="tile_details_title_row_start">2dp</dimen>
+    <dimen name="tile_details_title_row_end">8dp</dimen>
+    <dimen name="tile_details_section_title_horizontal_padding">18dp</dimen>
+    <dimen name="tile_details_section_title_vertical_padding">10dp</dimen>
     <!-- Tile Details end -->
+
+    <!-- Tile Details entry start -->
+    <dimen name="tile_details_entry_gap">2dp</dimen>
+    <dimen name="tile_details_entry_horizontal_gap">6dp</dimen>
+    <dimen name="tile_details_entry_height">72dp</dimen>
+    <dimen name="tile_details_entry_horizontal_margin">16dp</dimen>
+    <dimen name="tile_details_entry_icon_size">24dp</dimen>
+    <dimen name="tile_details_entry_start_padding">20dp</dimen>
+    <!-- tile_details_entry_subtitle_bottom_paddings used only when both the title and the subtitle exist -->
+    <dimen name="tile_details_entry_subtitle_bottom_paddings">@dimen/tile_details_entry_title_top_paddings</dimen>
+    <dimen name="tile_details_entry_subtitle_size">12sp</dimen>
+    <dimen name="tile_details_entry_title_size">13sp</dimen>
+    <!-- tile_details_entry_title_top_paddings used only when both the title and the subtitle exist -->
+    <dimen name="tile_details_entry_title_top_paddings">15dp</dimen>
+    <!-- Spacing between end icons -->
+    <dimen name="tile_details_end_icon_margin">12dp</dimen>
+    <!-- Tile Details entry end -->
+
+    <!-- Bouncer containerization on large screens -->
+    <dimen name="bouncer_container_min_long_edge">1280dp</dimen>
+    <dimen name="bouncer_container_max_long_edge">1440dp</dimen>
+    <dimen name="bouncer_container_min_short_edge">720dp</dimen>
+    <dimen name="bouncer_container_max_short_edge">810dp</dimen>
+    <item name="bouncer_container_size_fraction" format="float" type="dimen">0.72</item>
+    <!-- Bouncer containerization on large screens end -->
+
+    <!-- Lockscreen blur values -->
+    <dimen name="keyguard_shortcuts_blur_radius">34dp</dimen>
+    <dimen name="fingerprint_icon_blur_radius">34dp</dimen>
+    <dimen name="notification_background_blur_radius">34dp</dimen>
+    <!-- Lockscreen blur values end -->
+
+    <!-- Usb Device Dialog values -->
+    <dimen name="usb_device_dialog_space_small1">16dp</dimen>
+    <dimen name="usb_device_dialog_space_small4">24dp</dimen>
+    <dimen name="usb_device_dialog_button_margin_vertical">4dp</dimen>
+    <dimen name="usb_device_dialog_button_margin_vertical_large">12dp</dimen>
+    <dimen name="usb_device_dialog_button_padding_vertical">10dp</dimen>
+    <dimen name="usb_device_dialog_always_use_checkbox_corners_radius">20dp</dimen>
+    <dimen name="usb_device_dialog_always_use_checkbox_padding_vertical">12dp</dimen>
+    <dimen name="usb_device_dialog_icon_size">32dp</dimen>
+    <dimen name="usb_device_dialog_button_height">40dp</dimen>
+
+    <dimen name="usb_device_dialog_button_background_radius_full">360dp</dimen>
+    <!-- Usb Device Dialog values end -->
+
+    <!-- HID Permission Dialog values -->
+    <dimen name="hid_permission_dialog_padding_vertical">24dp</dimen>
+    <dimen name="hid_permission_dialog_padding_horizontal">24dp</dimen>
+    <dimen name="hid_permission_dialog_margin_bottom">24dp</dimen>
+    <dimen name="hid_permission_dialog_icon_size">32dp</dimen>
+    <dimen name="hid_permission_dialog_icon_margin_bottom">12dp</dimen>
+    <dimen name="hid_permission_dialog_message_margin_top">12dp</dimen>
+    <dimen name="hid_permission_dialog_card_margin_bottom">24dp</dimen>
+    <dimen name="hid_permission_dialog_card_margin_horizontal">24dp</dimen>
+    <dimen name="hid_permission_dialog_card_padding">16dp</dimen>
+    <dimen name="hid_permission_dialog_card_corners_radius">20dp</dimen>
+    <dimen name="hid_permission_dialog_button_padding_horizontal">12dp</dimen>
+    <dimen name="hid_permission_dialog_button_margin_end">8dp</dimen>
+    <dimen name="hid_permission_dialog_button_background_radius_full">360dp</dimen>
+    <!-- HID Permission Dialog values end -->
 
 </resources>

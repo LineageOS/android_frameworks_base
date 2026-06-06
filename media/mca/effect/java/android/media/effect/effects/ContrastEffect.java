@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.ContrastFilter;
 
-/**
- * @hide
- */
+@Hide
 public class ContrastEffect extends SingleFilterEffect {
     public ContrastEffect(EffectContext context, String name) {
         super(context, name, ContrastFilter.class, "image", "image");

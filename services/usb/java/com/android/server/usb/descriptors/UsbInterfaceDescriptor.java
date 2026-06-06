@@ -15,6 +15,7 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.hardware.usb.UsbEndpoint;
 import android.hardware.usb.UsbInterface;
 import android.util.Log;
@@ -25,10 +26,10 @@ import com.android.server.usb.descriptors.report.UsbStrings;
 import java.util.ArrayList;
 
 /**
- * @hide
  * A common super-class for all USB Interface Descritor subtypes.
  * see usb11.pdf section 9.6.3
  */
+@Hide
 public class UsbInterfaceDescriptor extends UsbDescriptor {
     private static final String TAG = "UsbInterfaceDescriptor";
     protected int mInterfaceNumber;   // 2:1 Number of Interface

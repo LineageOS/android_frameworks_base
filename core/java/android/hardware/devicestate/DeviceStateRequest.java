@@ -16,6 +16,7 @@
 
 package android.hardware.devicestate;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
@@ -44,8 +45,6 @@ import java.util.concurrent.Executor;
  * request whenever the base (non-override) device state changes.
  *
  * @see DeviceStateManager
- *
- * @hide
  */
 @TestApi
 public final class DeviceStateRequest {
@@ -57,7 +56,7 @@ public final class DeviceStateRequest {
      */
     public static final int FLAG_CANCEL_WHEN_BASE_CHANGES = 1 << 0;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"FLAG_"}, flag = true, value = {
             FLAG_CANCEL_WHEN_BASE_CHANGES,
     })

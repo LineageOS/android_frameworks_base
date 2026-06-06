@@ -17,6 +17,7 @@
 package android.telecom;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.os.Parcel;
@@ -30,15 +31,15 @@ import java.lang.annotation.RetentionPolicy;
  */
 public class VideoProfile implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({QUALITY_UNKNOWN, QUALITY_HIGH, QUALITY_MEDIUM, QUALITY_LOW, QUALITY_DEFAULT})
     public @interface VideoQuality {}
 
     /**
      * "Unknown" video quality.
-     * @hide
      */
+    @Hide
     public static final int QUALITY_UNKNOWN = 0;
     /**
      * "High" video quality.
@@ -60,7 +61,7 @@ public class VideoProfile implements Parcelable {
      */
     public static final int QUALITY_DEFAULT = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             flag = true,

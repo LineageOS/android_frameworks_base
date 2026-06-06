@@ -36,7 +36,7 @@ import com.android.server.accessibility.AccessibilityManagerService;
  * dispatch.
  */
 public class TouchState {
-    private static final String LOG_TAG = "TouchState";
+    private static final String LOG_TAG = TouchState.class.getSimpleName();
     // Pointer-related constants
     // This constant captures the current implementation detail that
     // pointer IDs are between 0 and 31 inclusive (subject to change).
@@ -158,9 +158,6 @@ public class TouchState {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_POINTER_UP:
                 mInjectedPointersDown &= ~pointerFlag;
-                if (mInjectedPointersDown == 0) {
-                    mLastInjectedDownEventTime = 0;
-                }
                 break;
             case MotionEvent.ACTION_HOVER_ENTER:
             case MotionEvent.ACTION_HOVER_MOVE:
@@ -200,7 +197,7 @@ public class TouchState {
                 break;
             case AccessibilityEvent.TYPE_VIEW_HOVER_ENTER:
             case AccessibilityEvent.TYPE_VIEW_HOVER_EXIT:
-                mLastTouchedWindowId = event.getWindowId();
+                mLastTouchedWindowId = event.getRealWindowId();
                 break;
             case AccessibilityEvent.TYPE_TOUCH_INTERACTION_END:
                 mAms.moveNonProxyTopFocusedDisplayToTopIfNeeded();
@@ -223,16 +220,11 @@ public class TouchState {
             case AccessibilityEvent.TYPE_TOUCH_INTERACTION_END:
                 // When interaction ends, check if there are still down pointers.
                 // If there are any down pointers, go directly to TouchExploring instead.
-                if (com.android.server.accessibility.Flags
-                        .pointerUpMotionEventInTouchExploration()) {
-                    if (mReceivedPointerTracker.mReceivedPointersDown > 0) {
-                        startTouchExploring();
-                    } else {
-                        setState(STATE_CLEAR);
-                        // We will clear when we actually handle the next ACTION_DOWN.
-                    }
+                if (mReceivedPointerTracker.mReceivedPointersDown > 0) {
+                    startTouchExploring();
                 } else {
                     setState(STATE_CLEAR);
+                    // We will clear when we actually handle the next ACTION_DOWN.
                 }
                 break;
             case AccessibilityEvent.TYPE_TOUCH_EXPLORATION_GESTURE_START:

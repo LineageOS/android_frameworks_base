@@ -25,6 +25,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.statusbar.policy.ConfigurationController
+import com.android.systemui.util.kotlin.mapDirect
 import com.android.systemui.util.wrapper.DisplayUtilsWrapper
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import dagger.Binds
@@ -40,7 +41,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 
 interface ConfigurationRepository {
@@ -68,7 +68,7 @@ class ConfigurationRepositoryImpl
 constructor(
     @Assisted private val configurationController: ConfigurationController,
     @Assisted private val context: Context,
-    @Application private val scope: CoroutineScope,
+    @Assisted private val scope: CoroutineScope,
     private val displayUtils: DisplayUtilsWrapper,
 ) : ConfigurationRepository {
     private val displayInfo = MutableStateFlow(DisplayInfo())
@@ -82,6 +82,10 @@ constructor(
 
                 override fun onThemeChanged() {
                     sendUpdate("ConfigurationRepository#onThemeChanged")
+                }
+
+                override fun onLocaleListChanged() {
+                    sendUpdate("ConfigurationRepository#onLocaleListChanged")
                 }
 
                 override fun onConfigChanged(newConfig: Configuration) {
@@ -137,7 +141,7 @@ constructor(
 
     override val scaleForResolution: StateFlow<Float> =
         onConfigurationChange
-            .mapLatest { getResolutionScale() }
+            .mapDirect { getResolutionScale() }
             .distinctUntilChanged()
             .stateIn(scope, SharingStarted.WhileSubscribed(), getResolutionScale())
 
@@ -167,6 +171,7 @@ constructor(
         fun create(
             context: Context,
             configurationController: ConfigurationController,
+            scope: CoroutineScope,
         ): ConfigurationRepositoryImpl
     }
 }
@@ -193,8 +198,9 @@ abstract class ConfigurationRepositoryModule {
             context: Context,
             @Main configurationController: ConfigurationController,
             factory: ConfigurationRepositoryImpl.Factory,
+            @Application applicationScope: CoroutineScope,
         ): ConfigurationRepository {
-            return factory.create(context, configurationController)
+            return factory.create(context, configurationController, applicationScope)
         }
     }
 }

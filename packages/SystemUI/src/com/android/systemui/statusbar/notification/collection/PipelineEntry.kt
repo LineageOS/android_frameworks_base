@@ -17,7 +17,6 @@ package com.android.systemui.statusbar.notification.collection
 
 import com.android.systemui.statusbar.notification.collection.ListAttachState.Companion.create
 import com.android.systemui.statusbar.notification.collection.listbuilder.NotifSection
-import com.android.systemui.statusbar.notification.stack.PriorityBucket
 import com.android.systemui.util.ListenerSet
 
 /** Class to represent a notification, group, or bundle in the pipeline. */
@@ -31,7 +30,9 @@ sealed class PipelineEntry(
     /** @return Previous state that ShadeListBuilder assigned to this PipelineEntry. */
     val previousAttachState: ListAttachState = create()
 
-    @get:PriorityBucket abstract val bucket: Int
+    abstract val bucket: Int
+
+    abstract val bucketForLogging: Int
 
     var isSeenInShade: Boolean = false
 

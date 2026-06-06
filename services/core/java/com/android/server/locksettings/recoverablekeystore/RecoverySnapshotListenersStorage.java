@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings.recoverablekeystore;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.PendingIntent;
 import android.util.ArraySet;
@@ -28,9 +29,8 @@ import com.android.internal.annotations.GuardedBy;
  * In memory storage for listeners to be notified when new recovery snapshot is available. This
  * class is thread-safe. It is used on two threads - the service thread and the thread that runs the
  * {@link KeySyncTask}.
- *
- * @hide
  */
+@Hide
 public class RecoverySnapshotListenersStorage {
     private static final String TAG = "RecoverySnapshotLstnrs";
 

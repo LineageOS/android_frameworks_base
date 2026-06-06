@@ -16,6 +16,8 @@
 
 package android.app.job;
 
+import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -26,8 +28,8 @@ import android.os.Parcelable;
  *
  * Constraints that the underlying job does not require are always reported as
  * being currently satisfied.
- * @hide
  */
+@Hide
 public class JobSnapshot implements Parcelable {
     private final JobInfo mJob;
     private final int mSatisfiedConstraints;
@@ -105,7 +107,7 @@ public class JobSnapshot implements Parcelable {
         out.writeBoolean(mIsRunnable);
     }
 
-    public static final @android.annotation.NonNull Creator<JobSnapshot> CREATOR = new Creator<JobSnapshot>() {
+    public static final @NonNull Creator<JobSnapshot> CREATOR = new Creator<JobSnapshot>() {
         @Override
         public JobSnapshot createFromParcel(Parcel in) {
             return new JobSnapshot(in);

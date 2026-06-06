@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"Handgreep voor uitvouwen"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Handgreep voor samenvouwen"</string>
     <string name="print_button" msgid="645164566271246268">"Afdrukken"</string>
+    <string name="setup_button" msgid="323390526074568450">"Instellen"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"Opslaan naar pdf"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Afdrukopties uitgevouwen"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Afdrukopties samengevouwen"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"Dat werkte niet. Probeer het opnieuw."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Opnieuw proberen"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Deze printer is momenteel niet beschikbaar."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Deze printer kan pas worden gebruikt als het instellen is afgerond."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Kan voorbeeld niet bekijken"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Voorbeeld voorbereiden…"</string>
 </resources>

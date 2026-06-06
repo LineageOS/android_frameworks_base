@@ -40,6 +40,7 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.view.Display;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Surface;
 import android.view.View;
@@ -401,6 +402,17 @@ public class A11yMenuOverlayLayout {
     private class A11yMenuFrameLayout extends FrameLayout {
         A11yMenuFrameLayout(@UiContext @NonNull Context context) {
             super(context);
+        }
+
+        @Override
+        public boolean dispatchKeyEvent(KeyEvent event) {
+            boolean keyCodeMatches = event.getKeyCode() == KeyEvent.KEYCODE_BACK
+                    || event.getKeyCode() == KeyEvent.KEYCODE_ESCAPE;
+
+            if (keyCodeMatches && event.getAction() == KeyEvent.ACTION_UP) {
+                return hideMenu();
+            }
+            return super.dispatchKeyEvent(event);
         }
 
         @Override

@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -77,9 +78,6 @@ public final class AudioRecordingConfiguration implements Parcelable {
 
     private final AudioEffect.Descriptor[] mDeviceEffects;
 
-    /**
-     * @hide
-     */
     @TestApi
     public AudioRecordingConfiguration(int uid, int session, int source, AudioFormat clientFormat,
             AudioFormat devFormat, int patchHandle, String packageName, int clientPortId,
@@ -99,9 +97,6 @@ public final class AudioRecordingConfiguration implements Parcelable {
         mDeviceEffects = deviceEffects;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public AudioRecordingConfiguration(int uid, int session, int source,
                                        AudioFormat clientFormat, AudioFormat devFormat,
@@ -114,17 +109,15 @@ public final class AudioRecordingConfiguration implements Parcelable {
     }
 
     /**
-     * @hide
      * For AudioService dump
      * @param pw
      */
+    @Hide
     public void dump(PrintWriter pw) {
         pw.println("  " + toLogFriendlyString(this));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String toLogFriendlyString(AudioRecordingConfiguration arc) {
         String clientEffects = new String();
         for (AudioEffect.Descriptor desc : arc.mClientEffects) {
@@ -150,12 +143,13 @@ public final class AudioRecordingConfiguration implements Parcelable {
 
     // Note that this method is called server side, so no "privileged" information is ever sent
     // to a client that is not supposed to have access to it.
+
     /**
-     * @hide
      * Creates a copy of the recording configuration that is stripped of any data enabling
      * identification of which application it is associated with ("anonymized").
      * @param in
      */
+    @Hide
     public static AudioRecordingConfiguration anonymizedCopy(AudioRecordingConfiguration in) {
         return new AudioRecordingConfiguration( /*anonymized uid*/ -1,
                 in.mClientSessionId, in.mClientSource, in.mClientFormat,
@@ -165,7 +159,8 @@ public final class AudioRecordingConfiguration implements Parcelable {
     }
 
     // matches the sources that return false in MediaRecorder.isSystemOnlyAudioSource(source)
-    /** @hide */
+
+    @Hide
     @IntDef({
         MediaRecorder.AudioSource.DEFAULT,
         MediaRecorder.AudioSource.MIC,
@@ -221,20 +216,18 @@ public final class AudioRecordingConfiguration implements Parcelable {
      * {@link android.Manifest.permission.MODIFY_AUDIO_ROUTING} permission.
      * <br>When called without the permission, the result is an empty string.
      * @return the package name
-     * @hide pending for SystemApi
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public String getClientPackageName() { return mClientPackageName; }
 
     /**
      * Returns the user id of the application performing the recording.
      * <p>This information is only available if the caller has the
-     * {@link android.Manifest.permission.MODIFY_AUDIO_ROUTING}
+     * {@link android.Manifest.permission#MODIFY_AUDIO_ROUTING}
      * permission.
      * @return the user id
      * @throws SecurityException Thrown if the caller is missing the MODIFY_AUDIO_ROUTING permission
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
@@ -274,11 +267,11 @@ public final class AudioRecordingConfiguration implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the system unique ID assigned for the AudioRecord object corresponding to this
      * AudioRecordingConfiguration client.
      * @return the port ID.
      */
+    @Hide
     public int getClientPortId() {
         return mClientPortId;
     }

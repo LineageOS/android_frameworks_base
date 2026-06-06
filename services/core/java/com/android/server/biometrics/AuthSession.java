@@ -49,7 +49,6 @@ import android.hardware.biometrics.BiometricConstants;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.hardware.biometrics.BiometricsProtoEnums;
-import android.hardware.biometrics.Flags;
 import android.hardware.biometrics.IBiometricSensorReceiver;
 import android.hardware.biometrics.IBiometricServiceReceiver;
 import android.hardware.biometrics.IBiometricSysuiReceiver;
@@ -310,7 +309,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
     }
 
     void goToInitialState() throws RemoteException {
-        if (Flags.identityCheckWatch() && mPromptInfo.isIdentityCheckActive()
+        if (mPromptInfo.isIdentityCheckActive()
                 && mPromptInfo.isDeviceCredentialAllowed()) {
             mWatchRangingHelper.startWatchRanging();
         }
@@ -389,9 +388,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
                 }
             } else {
                 // The UI was already showing :)
-                if (Flags.bpFallbackOptions()) {
-                    startAllPreparedFingerprintSensors();
-                }
+                startAllPreparedFingerprintSensors();
                 mState = STATE_AUTH_STARTED_UI_SHOWING;
             }
         } else {
@@ -485,8 +482,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
             return false;
         }
 
-        if (Flags.bpFallbackOptions() && mState == STATE_AUTH_PAUSED
-                && error == BiometricConstants.BIOMETRIC_ERROR_CANCELED) {
+        if (mState == STATE_AUTH_PAUSED && error == BiometricConstants.BIOMETRIC_ERROR_CANCELED) {
             return false;
         }
 
@@ -536,7 +532,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
             case STATE_AUTH_STARTED:
             case STATE_AUTH_PENDING_CONFIRM:
             case STATE_AUTH_STARTED_UI_SHOWING: {
-                if (isAllowDeviceCredential() && errorLockout) {
+                if (errorLockout) {
                     // SystemUI handles transition from biometric to device credential.
                     mState = STATE_SHOWING_DEVICE_CREDENTIAL;
                     mStatusBarService.onBiometricError(modality, error, vendorCode);
@@ -980,9 +976,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
                         mContext.getOpPackageName(),
                         mAuthenticatedSensorId, mUserId, byteToken);
             }
-            if (Flags.identityCheckWatch()) {
-                mWatchRangingHelper.cancelWatchRanging();
-            }
+            mWatchRangingHelper.cancelWatchRanging();
 
             // ensure everything is cleaned up when dismissed
             cancelAllSensors();
@@ -1003,10 +997,7 @@ public final class AuthSession implements IBinder.DeathRecipient {
             return true;
         }
 
-        if (Flags.identityCheckWatch()) {
-            mWatchRangingHelper.cancelWatchRanging();
-        }
-
+        mWatchRangingHelper.cancelWatchRanging();
         mCancelled = true;
 
         final boolean authStarted = mState == STATE_AUTH_CALLED

@@ -19,6 +19,7 @@ package android.graphics;
 import android.annotation.ColorInt;
 import android.annotation.ColorLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.graphics.hwui.flags.Flags;
@@ -299,10 +300,10 @@ public class RuntimeColorFilter extends ColorFilter {
         if (xfermode == null) {
             throw new NullPointerException("The xfermode parameter must not be null");
         }
-        nativeUpdateChild(getNativeInstance(), xfermodeName, xfermode.createNativeInstance());
+        nativeUpdateChild(getNativeInstance(), xfermodeName, xfermode.getNativeInstance());
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected long createNativeInstance() {
         return nativeCreateRuntimeColorFilter(mAgsl);

@@ -16,6 +16,7 @@
 package android.service.quicksettings;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
@@ -178,7 +179,7 @@ public class TileService extends Service {
     public static final String META_DATA_TILE_CATEGORY =
             "android.service.quicksettings.TILE_CATEGORY";
 
-    /** @hide */
+    @Hide
     @StringDef(prefix = { "CATEGORY_" }, value = {
             CATEGORY_CONNECTIVITY,
             CATEGORY_UTILITIES,
@@ -227,28 +228,21 @@ public class TileService extends Service {
     public static final String CATEGORY_ACCESSIBILITY =
             "android.service.quicksettings.CATEGORY_ACCESSIBILITY";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String EXTRA_SERVICE = "service";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String EXTRA_TOKEN = "token";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String EXTRA_STATE = "state";
 
     /**
      * The method {@link TileService#startActivityAndCollapse(Intent)} will verify that only
      * apps targeting {@link android.os.Build.VERSION_CODES#UPSIDE_DOWN_CAKE} or higher will
      * not be allowed to use it.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     public static final long START_ACTIVITY_NEEDS_PENDING_INTENT = 241766793L;
@@ -320,7 +314,6 @@ public class TileService extends Service {
      *
      * @param icon The icon to be displayed, null to hide
      * @param contentDescription Content description of the icon to be displayed
-     * @hide
      */
     @SystemApi
     public final void setStatusIcon(Icon icon, String contentDescription) {
@@ -585,7 +578,6 @@ public class TileService extends Service {
 
     /**
      * @return True if the device supports quick settings and its assocated APIs.
-     * @hide
      */
     @TestApi
     public static boolean isQuickSettingsSupported() {

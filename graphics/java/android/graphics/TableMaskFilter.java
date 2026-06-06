@@ -16,11 +16,10 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
-/**
- * @hide
- */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class TableMaskFilter extends MaskFilter {
 

@@ -22,9 +22,11 @@ import android.tools.Rotation
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import com.android.launcher3.tapl.BaseOverview
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
+import com.android.wm.shell.Utils
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
@@ -33,7 +35,7 @@ import org.junit.Test
 @Ignore("Base Test Class")
 abstract class EnterDesktopViaStaticDesktopOverviewTask(
     val navigationMode: NavBar = NavBar.MODE_GESTURAL,
-    val rotation: Rotation = Rotation.ROTATION_0
+    val rotation: Rotation = Rotation.ROTATION_0,
 ) : TestScenarioBase(rotation) {
 
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -42,15 +44,17 @@ abstract class EnterDesktopViaStaticDesktopOverviewTask(
     private val device = UiDevice.getInstance(instrumentation)
     val desktopApp = DesktopModeAppHelper(SimpleAppHelper(instrumentation))
 
+    private lateinit var overview: BaseOverview
+
     @Before
     fun setup() {
         desktopApp.enterDesktopMode(wmHelper, device)
-        tapl.goHome().switchToOverview()
+        overview = Utils.switchToOverview(tapl, wmHelper)
     }
 
     @Test
     open fun enterDesktopViaStaticDesktopOverviewTask() {
-        tapl.overview.getCurrentTask().open()
+        overview.getCurrentTask().open()
     }
 
     @After

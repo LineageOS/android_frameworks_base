@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AppGlobals;
@@ -615,9 +616,8 @@ public class AnalogClock extends View {
     /**
      * Sets a delegate to handle clock event registration. This must be called before the view is
      * attached to the window
-     *
-     * @hide
      */
+    @Hide
     public void setClockEventDelegate(ClockEventDelegate delegate) {
         Preconditions.checkState(!mReceiverAttached, "Clock events already registered");
         mClockEventDelegate = delegate;
@@ -750,15 +750,13 @@ public class AnalogClock extends View {
      * subclasses to override this to show a different time from the system clock.
      *
      * @return the Instant to be shown on the clockface
-     * @hide
      */
+    @Hide
     protected Instant now() {
         return mClock.instant();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void onTimeChanged() {
         Instant now = now();
         onTimeChanged(now.atZone(mClock.getZone()).toLocalTime(), now.toEpochMilli());

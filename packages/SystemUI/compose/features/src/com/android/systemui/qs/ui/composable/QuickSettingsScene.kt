@@ -38,24 +38,27 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.window.core.layout.WindowSizeClass
 import com.android.compose.animation.scene.ContentScope
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.UserAction
@@ -64,19 +67,24 @@ import com.android.compose.animation.scene.animateContentFloatAsState
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.transitions
+import com.android.compose.gesture.gesturesDisabled
 import com.android.compose.lifecycle.DisposableEffectWithLifecycle
 import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.thenIf
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.common.ui.compose.windowinsets.CutoutLocation
 import com.android.systemui.common.ui.compose.windowinsets.LocalDisplayCutout
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.lifecycle.rememberViewModel
-import com.android.systemui.notifications.ui.composable.HeadsUpNotificationSpace
-import com.android.systemui.notifications.ui.composable.NotificationScrollingStack
+import com.android.systemui.notifications.ui.composable.HeadsUpNotificationPlaceholder
+import com.android.systemui.notifications.ui.composable.ScrollingNotificationPanel
+import com.android.systemui.notifications.ui.composable.StackPlaceholder
+import com.android.systemui.notifications.ui.composable.notificationStackHeight
+import com.android.systemui.notifications.ui.modifier.drawPunchHole
 import com.android.systemui.qs.composefragment.ui.GridAnchor
 import com.android.systemui.qs.footer.ui.compose.FooterActionsWithAnimatedVisibility
 import com.android.systemui.qs.panels.ui.compose.EditMode
@@ -91,11 +99,11 @@ import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.ui.composable.Scene
 import com.android.systemui.shade.ui.composable.CollapsedShadeHeader
 import com.android.systemui.shade.ui.composable.ExpandedShadeHeader
-import com.android.systemui.shade.ui.composable.ShadeHeader
 import com.android.systemui.shade.ui.composable.ShadePanelScrim
 import com.android.systemui.shade.ui.viewmodel.ShadeHeaderViewModel
 import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.NotificationsPlaceholderViewModel
+import com.android.systemui.util.kotlin.toDp
 import dagger.Lazy
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -120,10 +128,11 @@ constructor(
     }
 
     override val userActions: Flow<Map<UserAction, UserActionResult>> = actionsViewModel.actions
+    override val userActionsInitialized = actionsViewModel.actionsInitialized
 
     override val alwaysCompose: Boolean = true
 
-    override suspend fun onActivated(): Nothing {
+    override suspend fun onActivated() {
         actionsViewModel.activate()
     }
 
@@ -133,9 +142,8 @@ constructor(
             rememberViewModel("QuickSettingsScene-viewModel") { contentViewModelFactory.create() }
         val notificationsPlaceholderViewModel =
             rememberViewModel("QuickSettingsScene-notifPlaceholderViewModel") {
-                notificationsPlaceholderViewModelFactory.create()
+                notificationsPlaceholderViewModelFactory.create(Scenes.QuickSettings)
             }
-
         val brightnessMirrorShowing =
             viewModel.qsContainerViewModel.brightnessSliderViewModel.showMirror
         val contentAlpha by
@@ -160,7 +168,10 @@ constructor(
             viewModel = viewModel,
             headerViewModel = viewModel.qsContainerViewModel.shadeHeaderViewModel,
             notificationsPlaceholderViewModel = notificationsPlaceholderViewModel,
-            modifier = modifier.graphicsLayer { alpha = contentAlpha },
+            modifier =
+                modifier
+                    .graphicsLayer { alpha = contentAlpha }
+                    .thenIf(brightnessMirrorShowing) { Modifier.gesturesDisabled() },
             shadeSession = shadeSession,
             jankMonitor = jankMonitor,
         )
@@ -194,7 +205,24 @@ private fun ContentScope.QuickSettingsScene(
     shadeSession: SaveableSession,
     jankMonitor: InteractionJankMonitor,
 ) {
-    Box(modifier.fillMaxSize()) {
+    val targetBlur by
+        remember(layoutState) {
+            derivedStateOf { viewModel.calculateBlur(layoutState.transitionState) }
+        }
+    val animatedBlurRadiusPx: Float by
+        animateFloatAsState(targetValue = targetBlur, label = "QS-blurRadius")
+
+    val isTransitioningFromQuickSettingsToShade: Boolean by
+        remember(layoutState) {
+            derivedStateOf {
+                isTransitioningFromQuickSettingsToShade(
+                    layoutState.transitionState,
+                    layoutState.currentTransition,
+                )
+            }
+        }
+
+    Box(modifier.fillMaxSize().blur("QS-scene") { animatedBlurRadiusPx }) {
         // This is the background for the whole scene, as the elements don't necessarily provide
         // a background that extends to the edges.
         ShadePanelScrim(viewModel.isTransparencyEnabled)
@@ -226,19 +254,26 @@ private fun ContentScope.QuickSettingsScene(
                 sceneState.setTargetScene(QS, coroutineScope)
             }
         }
-
-        NestedSceneTransitionLayout(state = sceneState, modifier = Modifier.fillMaxSize()) {
+        val scrimCornerRadiusPx =
+            with(LocalDensity.current) {
+                dimensionResource(R.dimen.notification_scrim_corner_radius).toPx()
+            }
+        NestedSceneTransitionLayout(
+            state = sceneState,
+            debugName = "QuickSettingsScene",
+            modifier =
+                Modifier.fillMaxSize().drawPunchHole {
+                    notificationsPlaceholderViewModel.singleShadeRoundedRect(scrimCornerRadiusPx)
+                },
+        ) {
             scene(QS) {
                 Element(QS.rootElementKey, Modifier) {
                     QuickSettingsContent(
-                        notificationsPlaceholderViewModel,
                         Modifier,
                         viewModel,
                         headerViewModel,
-                        notificationStackScrollView,
-                        shadeSession,
-                        jankMonitor,
                         this@QuickSettingsScene.verticalOverscrollEffect,
+                        { isTransitioningFromQuickSettingsToShade },
                     )
                 }
             }
@@ -249,50 +284,98 @@ private fun ContentScope.QuickSettingsScene(
                     EditMode(
                         viewModel.qsContainerViewModel.editModeViewModel,
                         Modifier.testTag("edit_mode_scene")
-                            .padding(horizontal = QuickSettingsShade.Dimensions.Padding)
-                            .padding(top = ShadeHeader.Dimensions.StatusBarHeight),
+                            .padding(horizontal = QuickSettingsShade.Dimensions.HorizontalPadding)
+                            .padding(
+                                top =
+                                    headerViewModel.statusBarHeightPx.toDp(LocalContext.current).dp
+                            ),
                     )
                 }
             }
+        }
+
+        val shadeHorizontalPadding =
+            dimensionResource(id = R.dimen.notification_panel_margin_horizontal)
+        HeadsUpNotificationPlaceholder(
+            tag = "QSScene",
+            stackScrollView = notificationStackScrollView,
+            viewModel = notificationsPlaceholderViewModel,
+            modifier =
+                Modifier.align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = shadeHorizontalPadding),
+        )
+
+        if (isAlwaysComposedContentVisible()) {
+            val screenHeight =
+                with(LocalDensity.current) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
+
+            /**
+             * The minimum possible value for the top of the notification stack. In other words: how
+             * high is the notification stack allowed to get when the scene is at rest. It may still
+             * be translated farther upwards by a transition animation but, at rest, the top edge of
+             * its bounds must be limited to be at or below this value.
+             *
+             * A 1 pixel is added to compensate for any kind of rounding errors to make sure 100%
+             * that the notification stack is entirely "below" the entire screen.
+             */
+            val minNotificationStackTop = screenHeight.roundToInt() + 1
+            val navigationBarPadding = WindowInsets.navigationBars.asPaddingValues()
+            // TODO(b/436646848): remove ScrollingNotificationPanel from QuickSettings
+            ScrollingNotificationPanel(
+                tag = "QSScene",
+                shadeSession = shadeSession,
+                stackScrollView = notificationStackScrollView,
+                viewModel = notificationsPlaceholderViewModel,
+                jankMonitor = jankMonitor,
+                shouldFillMaxHeight = true,
+                stackTopPadding = dimensionResource(id = R.dimen.notification_side_paddings_single),
+                stackBottomPadding = { navigationBarPadding.calculateBottomPadding() },
+                isActivated = false,
+                modifier =
+                    Modifier.semantics { hideFromAccessibility() }
+                        .fillMaxWidth()
+                        // Match the screen height with the scrim, so it covers the whole screen,
+                        // when the stack "passes by" during the QS -> Gone transition.
+                        .height(LocalWindowInfo.current.containerSize.height.dp)
+                        .offset { IntOffset(x = 0, y = minNotificationStackTop) }
+                        .padding(horizontal = shadeHorizontalPadding),
+                scrollableContent = {
+                    StackPlaceholder(
+                        tag = "QSScene",
+                        viewModel = notificationsPlaceholderViewModel,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .notificationStackHeight(view = notificationStackScrollView),
+                    )
+                },
+                isEmptySpaceClickable = false,
+                onEmptySpaceClick = {},
+            )
         }
     }
 }
 
 @Composable
 private fun ContentScope.QuickSettingsContent(
-    notificationsPlaceholderViewModel: NotificationsPlaceholderViewModel,
     modifier: Modifier,
     viewModel: QuickSettingsSceneContentViewModel,
     headerViewModel: ShadeHeaderViewModel,
-    notificationStackScrollView: NotificationScrollView,
-    shadeSession: SaveableSession,
-    jankMonitor: InteractionJankMonitor,
     verticalOverscrollEffect: OverscrollEffect,
+    isTransitioningFromQuickSettingsToShade: () -> Boolean,
 ) {
     val cutoutLocation = LocalDisplayCutout.current().location
 
     val shadeHorizontalPadding =
         dimensionResource(id = R.dimen.notification_panel_margin_horizontal)
 
-    val shouldPunchHoleBehindScrim =
-        layoutState.isTransitioningBetween(Scenes.Gone, Scenes.QuickSettings) ||
-            layoutState.isTransitioningBetween(Scenes.Lockscreen, Scenes.QuickSettings)
-
     // TODO(b/280887232): implement the real UI.
     Box(
         modifier =
-            modifier
-                .fillMaxSize()
-                .thenIf(shouldPunchHoleBehindScrim) {
-                    // Render the scene to an offscreen buffer so that BlendMode.DstOut only clears
-                    // this scene (and not the one under it) during a scene transition.
-                    Modifier.graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-                }
-                .thenIf(cutoutLocation != CutoutLocation.CENTER) { Modifier.displayCutoutPadding() }
+            modifier.fillMaxSize().thenIf(cutoutLocation != CutoutLocation.CENTER) {
+                Modifier.displayCutoutPadding()
+            }
     ) {
-        val density = LocalDensity.current
-        val screenHeight = with(density) { LocalConfiguration.current.screenHeightDp.dp.toPx() }
-
         val lifecycleOwner = LocalLifecycleOwner.current
         val footerActionsViewModel =
             remember(lifecycleOwner, viewModel) {
@@ -305,11 +388,12 @@ private fun ContentScope.QuickSettingsContent(
         val scrollState = rememberScrollState()
         // When animating into the scene, we don't want it to be able to scroll, as it could mess
         // up with the expansion animation.
-        val isScrollable =
-            when (val state = layoutState.transitionState) {
-                is TransitionState.Idle -> true
-                is TransitionState.Transition -> state.fromContent == Scenes.QuickSettings
+        val isScrollable by remember {
+            derivedStateOf {
+                layoutState.isIdle(Scenes.QuickSettings) ||
+                    layoutState.isTransitioning(from = Scenes.QuickSettings)
             }
+        }
 
         LaunchedEffectWithLifecycle(isScrollable) {
             if (!isScrollable) {
@@ -319,8 +403,7 @@ private fun ContentScope.QuickSettingsContent(
 
         // ############# NAV BAR paddings ###############
 
-        val navBarBottomHeight =
-            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val navBarInsets = WindowInsets.navigationBars.asPaddingValues()
 
         // ############# Media ###############
         val mediaInRow = viewModel.qsContainerViewModel.showMediaInRow
@@ -328,31 +411,41 @@ private fun ContentScope.QuickSettingsContent(
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier =
-                Modifier.fillMaxSize()
-                    .overscroll(verticalOverscrollEffect)
-                    .padding(bottom = navBarBottomHeight.coerceAtLeast(0.dp)),
+                Modifier.fillMaxSize().overscroll(verticalOverscrollEffect).padding(navBarInsets),
         ) {
             Box(modifier = Modifier.fillMaxSize().weight(1f)) {
                 Column(
                     modifier =
-                        Modifier.verticalScroll(scrollState, enabled = isScrollable)
+                        Modifier.disableSwipesWhenScrolling()
+                            .verticalScroll(scrollState, enabled = isScrollable)
                             .clipScrollableContainer(Orientation.Horizontal)
                             .fillMaxWidth()
                             .wrapContentHeight(unbounded = true)
                             .align(Alignment.TopCenter)
                             .sysuiResTag("expanded_qs_scroll_view")
                 ) {
-                    when (LocalWindowSizeClass.current.widthSizeClass) {
-                        WindowWidthSizeClass.Compact ->
-                            ExpandedShadeHeader(
-                                viewModel = headerViewModel,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            )
-                        else ->
-                            CollapsedShadeHeader(viewModel = headerViewModel, isSplitShade = false)
+                    with(LocalWindowSizeClass.current) {
+                        when {
+                            isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) ->
+                                CollapsedShadeHeader(
+                                    viewModel = headerViewModel,
+                                    isSplitShade = false,
+                                )
+                            else ->
+                                ExpandedShadeHeader(
+                                    viewModel = headerViewModel,
+                                    modifier = Modifier.padding(horizontal = 16.dp),
+                                )
+                        }
                     }
                     Spacer(modifier = Modifier.height(16.dp))
-                    QuickSettingsContent(viewModel.qsContainerViewModel, mediaInRow)
+                    QuickSettingsContent(
+                        viewModel = viewModel.qsContainerViewModel,
+                        mediaInRow = mediaInRow,
+                        isTransitioningFromQuickSettingsToShade =
+                            isTransitioningFromQuickSettingsToShade,
+                        modifier = Modifier.padding(horizontal = shadeHorizontalPadding),
+                    )
                 }
             }
 
@@ -360,54 +453,19 @@ private fun ContentScope.QuickSettingsContent(
                 viewModel = footerActionsViewModel,
                 isCustomizing = false,
                 customizingAnimationDuration = 0,
-                lifecycleOwner = lifecycleOwner,
                 modifier =
                     Modifier.align(Alignment.CenterHorizontally)
                         .sysuiResTag("qs_footer_actions")
                         .padding(horizontal = shadeHorizontalPadding),
             )
         }
-        HeadsUpNotificationSpace(
-            stackScrollView = notificationStackScrollView,
-            viewModel = notificationsPlaceholderViewModel,
-            useHunBounds = { shouldUseQuickSettingsHunBounds(layoutState.transitionState) },
-            modifier =
-                Modifier.align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = shadeHorizontalPadding),
-        )
-
-        // The minimum possible value for the top of the notification stack. In other words: how
-        // high is the notification stack allowed to get when the scene is at rest. It may still be
-        // translated farther upwards by a transition animation but, at rest, the top edge of its
-        // bounds must be limited to be at or below this value.
-        //
-        // A 1 pixel is added to compensate for any kind of rounding errors to make sure 100% that
-        // the notification stack is entirely "below" the entire screen.
-        val minNotificationStackTop = screenHeight.roundToInt() + 1
-        val notificationStackPadding = dimensionResource(id = R.dimen.notification_side_paddings)
-        NotificationScrollingStack(
-            shadeSession = shadeSession,
-            stackScrollView = notificationStackScrollView,
-            viewModel = notificationsPlaceholderViewModel,
-            jankMonitor = jankMonitor,
-            maxScrimTop = { minNotificationStackTop.toFloat() },
-            shouldPunchHoleBehindScrim = shouldPunchHoleBehindScrim,
-            stackTopPadding = notificationStackPadding,
-            stackBottomPadding = navBarBottomHeight,
-            shouldIncludeHeadsUpSpace = false,
-            supportNestedScrolling = true,
-            modifier =
-                Modifier.fillMaxWidth()
-                    // Match the screen height with the scrim, so it covers the whole screen,
-                    // when the stack "passes by" during the QS -> Gone transition.
-                    .height(LocalWindowInfo.current.containerSize.height.dp)
-                    .offset { IntOffset(x = 0, y = minNotificationStackTop) }
-                    .padding(horizontal = shadeHorizontalPadding),
-        )
     }
 }
 
-private fun shouldUseQuickSettingsHunBounds(state: TransitionState): Boolean {
-    return state is TransitionState.Idle && state.currentScene == Scenes.QuickSettings
+private fun isTransitioningFromQuickSettingsToShade(
+    transitionState: TransitionState,
+    currentTransition: TransitionState.Transition?,
+): Boolean {
+    return transitionState.isTransitioning(from = Scenes.QuickSettings, to = Scenes.Shade) &&
+        currentTransition?.progress?.let { it in 0f..0.5f } == true
 }

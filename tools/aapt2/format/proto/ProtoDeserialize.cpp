@@ -531,12 +531,14 @@ static bool DeserializePackageFromPb(const pb::Package& pb_package, const ResStr
 
         ResourceConfigValue* config_value = entry->FindOrCreateValue(config, pb_config.product());
         if (config_value->value != nullptr) {
-          *out_error = "duplicate configuration in resource table";
+          *out_error = "duplicate configuration in resource table for '" + entry->name +
+                       "' and config '" + config.to_string() + "'";
           return false;
         }
 
         config_value->value = DeserializeValueFromPb(pb_config_value.value(), src_pool, config,
                                                      &out_table->string_pool, files, out_error);
+        config_value->uses_readwrite_feature_flags = pb_config_value.uses_readwrite_feature_flags();
 
         if (config_value->value == nullptr) {
           return false;
@@ -557,12 +559,14 @@ static bool DeserializePackageFromPb(const pb::Package& pb_package, const ResStr
                                  .negated = pb_config_value.value().item().flag_negated()},
             config, pb_config.product());
         if (config_value->value != nullptr) {
-          *out_error = "duplicate configuration in resource table";
+          *out_error = "duplicate configuration in resource table for flag disabled value '" +
+                       entry->name + "' and config '" + config.to_string() + "'";
           return false;
         }
 
         config_value->value = DeserializeValueFromPb(pb_config_value.value(), src_pool, config,
                                                      &out_table->string_pool, files, out_error);
+        config_value->uses_readwrite_feature_flags = pb_config_value.uses_readwrite_feature_flags();
         if (config_value->value == nullptr) {
           return false;
         }
@@ -583,12 +587,14 @@ static bool DeserializePackageFromPb(const pb::Package& pb_package, const ResStr
             config, pb_config.product());
 
         if (config_value->value != nullptr) {
-          *out_error = "duplicate configuration in resource table";
+          *out_error = "duplicate configuration in resource table for read/write flag value '" +
+                       entry->name + "' and config '" + config.to_string() + "'";
           return false;
         }
 
         config_value->value = DeserializeValueFromPb(pb_config_value.value(), src_pool, config,
                                                      &out_table->string_pool, files, out_error);
+        config_value->uses_readwrite_feature_flags = pb_config_value.uses_readwrite_feature_flags();
         if (config_value->value == nullptr) {
           return false;
         }
@@ -726,12 +732,15 @@ static bool DeserializeReferenceFromPb(const pb::Reference& pb_ref, Reference* o
   if (!pb_ref.name().empty()) {
     ResourceNameRef name_ref;
     if (!ResourceUtils::ParseResourceName(pb_ref.name(), &name_ref, nullptr)) {
-      std::ostringstream error;
-      error << "reference has invalid resource name '" << pb_ref.name() << "'";
-      *out_error = error.str();
-      return false;
+      if (pb_ref.id() == 0) {
+        std::ostringstream error;
+        error << "reference has invalid resource name '" << pb_ref.name() << "'";
+        *out_error = error.str();
+        return false;
+      }
+    } else {
+      out_ref->name = name_ref.ToResourceName();
     }
-    out_ref->name = name_ref.ToResourceName();
   }
   if (pb_ref.type_flags() != 0) {
     out_ref->type_flags = pb_ref.type_flags();

@@ -31,7 +31,6 @@ import android.util.Log;
  *
  * @see TvInputManager#getDvbDeviceList()
  * @see TvInputManager#openDvbDevice(DvbDeviceInfo, int)
- * @hide
  */
 @SystemApi
 public final class DvbDeviceInfo implements Parcelable {

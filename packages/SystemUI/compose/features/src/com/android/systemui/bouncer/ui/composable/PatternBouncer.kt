@@ -21,16 +21,12 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,18 +38,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.integerResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.android.compose.animation.Easings
 import com.android.compose.modifiers.thenIf
 import com.android.internal.R
@@ -64,6 +65,8 @@ import com.android.systemui.bouncer.ui.composable.MotionTestKeys.entryCompleted
 import com.android.systemui.bouncer.ui.viewmodel.PatternBouncerViewModel
 import com.android.systemui.bouncer.ui.viewmodel.PatternDotViewModel
 import com.android.systemui.compose.modifiers.sysuiResTag
+import com.android.systemui.kairos.internal.util.fastForEach
+import com.android.systemui.res.R.dimen.biometric_auth_pattern_view_size
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sqrt
@@ -89,7 +92,6 @@ fun PatternBouncer(
 ) {
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
-    DisposableEffect(Unit) { onDispose { viewModel.onHidden() } }
 
     val colCount = viewModel.columnCount
     val rowCount = viewModel.rowCount
@@ -101,15 +103,12 @@ fun PatternBouncer(
     val lineStrokeWidth = with(density) { LINE_STROKE_WIDTH_DP.dp.toPx() }
 
     // All dots that should be rendered on the grid.
-    val dots: List<PatternDotViewModel> by viewModel.dots.collectAsStateWithLifecycle()
+    val dots: List<PatternDotViewModel> = viewModel.dots
     // The most recently selected dot, if the user is currently dragging.
-    val currentDot: PatternDotViewModel? by viewModel.currentDot.collectAsStateWithLifecycle()
+    val currentDot: PatternDotViewModel? = viewModel.currentDot
     // The dots selected so far, if the user is currently dragging.
-    val selectedDots: List<PatternDotViewModel> by
-        viewModel.selectedDots.collectAsStateWithLifecycle()
-    val isInputEnabled: Boolean by viewModel.isInputEnabled.collectAsStateWithLifecycle()
-    val isAnimationEnabled: Boolean by viewModel.isPatternVisible.collectAsStateWithLifecycle()
-    val animateFailure: Boolean by viewModel.animateFailure.collectAsStateWithLifecycle()
+    val selectedDots: List<PatternDotViewModel> = viewModel.selectedDots
+    val isAnimationEnabled: Boolean = viewModel.isPatternVisible
 
     // Map of animatables for the scale of each dot, keyed by dot.
     val dotScalingAnimatables = remember(dots) { dots.associateWith { Animatable(1f) } }
@@ -140,7 +139,7 @@ fun PatternBouncer(
         // Perform haptic feedback, but only if the current dot is not null, so we don't perform it
         // when the UI first shows up or when the user lifts their pointer/finger.
         if (currentDot != null) {
-            viewModel.performDotFeedback(view)
+            viewModel.performDotFeedback()
         }
 
         if (!isAnimationEnabled) {
@@ -184,13 +183,12 @@ fun PatternBouncer(
                     // objects have changed.
                     scope.launch {
                         if (dot == currentDot) {
-                            // Reset the fade-out animation for the current dot. When the
-                            // current dot is switched, this entire code block runs again for
-                            // the newly selected dot.
+                            // Reset the fade-out animation for the current dot. When the current
+                            // dot is switched, this entire code block runs again for the newly
+                            // selected dot.
                             line.snapTo(1f)
                         } else {
-                            // For all non-current dots, make sure that the lines are fading
-                            // out.
+                            // For all non-current dots, make sure that the lines are fading out.
                             line.animateTo(
                                 targetValue = 0f,
                                 animationSpec =
@@ -207,79 +205,26 @@ fun PatternBouncer(
     }
 
     // Show the failure animation if the user entered the wrong input.
-    LaunchedEffect(animateFailure) {
-        if (animateFailure) {
+    LaunchedEffect(viewModel.animateFailure) {
+        if (viewModel.animateFailure) {
             showFailureAnimation(dots = dots, scalingAnimatables = dotScalingAnimatables)
             viewModel.onFailureAnimationShown()
         }
     }
 
-    // This is the position of the input pointer. Calculated in context of bouncer Box.
-    var inputPosition: Offset? by remember { mutableStateOf(null) }
-    // Calculated in context of Canvas inside the Box.
     var gridCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
-    // Calculated in context of Canvas inside the Box.
     var offset: Offset by remember { mutableStateOf(Offset.Zero) }
     var scale: Float by remember { mutableFloatStateOf(1f) }
+
+    val maxWidth: Dp = dimensionResource(biometric_auth_pattern_view_size)
+    val maxHeight: Dp = dimensionResource(biometric_auth_pattern_view_size)
     // This is the size of the drawing area, in dips.
     val dotDrawingArea =
-        remember(colCount, rowCount) {
-            DpSize(
-                // Because the width also includes spacing to the left and right of the leftmost and
-                // rightmost dots in the grid and because UX mocks specify the width without that
-                // spacing, the actual width needs to be defined slightly bigger than the UX mock
-                // width.
-                width = (262 * colCount / 2).dp,
-                // Because the height also includes spacing above and below the topmost and
-                // bottommost dots in the grid and because UX mocks specify the height without that
-                // spacing, the actual height needs to be defined slightly bigger than the UX mock
-                // height.
-                height = (262 * rowCount / 2).dp,
-            )
-        }
+        remember(colCount, rowCount) { DpSize(width = maxWidth, height = maxHeight) }
 
-    Box(
-        modifier =
-            modifier.fillMaxWidth().thenIf(isInputEnabled) {
-                Modifier.pointerInput(Unit) {
-                        awaitEachGesture {
-                            awaitFirstDown()
-                            viewModel.onDown()
-                        }
-                    }
-                    .pointerInput(Unit) {
-                        detectDragGestures(
-                            onDragStart = { start ->
-                                inputPosition = start
-                                viewModel.onDragStart()
-                            },
-                            onDragEnd = {
-                                inputPosition = null
-                                if (isAnimationEnabled) {
-                                    lineFadeOutAnimatables.values.forEach { animatable ->
-                                        // Launch using the longer-lived scope because we want these
-                                        // animations to proceed to completion even if the
-                                        // surrounding scope is canceled.
-                                        scope.launch { animatable.animateTo(1f) }
-                                    }
-                                }
-                                viewModel.onDragEnd()
-                            },
-                        ) { change, _ ->
-                            inputPosition = change.position
-                            change.position.minus(offset).div(scale).let {
-                                viewModel.onDrag(
-                                    xPx =
-                                        it.x -
-                                            ((size.width - dotDrawingArea.width.roundToPx()) / 2),
-                                    yPx = it.y,
-                                    containerSizePx = dotDrawingArea.width.roundToPx(),
-                                )
-                            }
-                        }
-                    }
-            }
-    ) {
+    // Consume pointer events on the sides of the pattern area to avoid the bouncer from being
+    // dismissed.
+    Box(modifier = modifier.fillMaxWidth().consumeAllPointerEvents()) {
         Canvas(
             Modifier.sysuiResTag("bouncer_pattern_root")
                 .width(dotDrawingArea.width)
@@ -289,6 +234,81 @@ fun PatternBouncer(
                 .clipToBounds()
                 .align(Alignment.Center)
                 .onGloballyPositioned { coordinates -> gridCoordinates = coordinates }
+                .semantics {
+                    liveRegion = LiveRegionMode.Assertive
+                    contentDescription = viewModel.patternAreaContentDescription
+                }
+                .thenIf(viewModel.isInputEnabled()) {
+                    Modifier.pointerInput(
+                        gridCoordinates,
+                        scale,
+                        isAnimationEnabled,
+                        viewModel.isTouchExplorationEnabled,
+                        offset,
+                    ) {
+                        coroutineScope {
+                            awaitPointerEventScope {
+                                val startDrag = { event: PointerEvent ->
+                                    viewModel.onDown()
+                                    event.changes.firstOrNull()?.let {
+                                        it.consume()
+                                        viewModel.onDragStart(it.position)
+                                    }
+                                }
+
+                                val endDrag = { event: PointerEvent ->
+                                    event.changes.firstOrNull()?.consume()
+                                    viewModel.onDragEnd()
+                                    if (isAnimationEnabled) {
+                                        lineFadeOutAnimatables.values.forEach { animatable ->
+                                            // Launch using the longer-lived scope because we
+                                            // want these animations to proceed to completion
+                                            // even if the surrounding scope is canceled.
+                                            scope.launch { animatable.animateTo(1f) }
+                                        }
+                                    }
+                                }
+
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    when (event.type) {
+                                        PointerEventType.Press -> startDrag(event)
+
+                                        PointerEventType.Enter -> {
+                                            if (viewModel.isTouchExplorationEnabled) {
+                                                startDrag(event)
+                                            }
+                                        }
+
+                                        PointerEventType.Move -> {
+                                            event.changes.fastForEach { change ->
+                                                change.consume()
+                                                viewModel.onDrag(
+                                                    xPx = change.position.x,
+                                                    yPx = change.position.y,
+                                                    containerSizePx =
+                                                        (scale *
+                                                                (gridCoordinates?.size?.width ?: 0))
+                                                            .toInt(),
+                                                    horizontalOffsetPx = offset.x,
+                                                    verticalOffsetPx = offset.y,
+                                                )
+                                            }
+                                        }
+
+                                        PointerEventType.Release -> endDrag(event)
+
+                                        PointerEventType.Exit -> {
+                                            if (viewModel.isTouchExplorationEnabled) {
+                                                endDrag(event)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 .motionTestValues {
                     entryAnimationCompleted exportAs entryCompleted
                     dotAppearFadeInAnimatables.map { it.value.value } exportAs dotAppearFadeIn
@@ -350,10 +370,8 @@ fun PatternBouncer(
                     }
 
                     // Draw the line between the most recently-selected dot and the input pointer
-                    // position. Note that `inputPosition` is calculated relative to enclosing
-                    // `Box`.
-                    inputPosition?.let { lineEndInParent ->
-                        val lineEnd = lineEndInParent.minus(nonNullCoordinates.positionInParent())
+                    // position.
+                    viewModel.inputPosition?.let { lineEnd ->
                         currentDot?.let { dot ->
                             val from = pixelOffset(dot, spacing, horizontalOffset, verticalOffset)
                             val lineLength =
@@ -385,10 +403,11 @@ fun PatternBouncer(
                             ),
                         color =
                             if (isAnimationEnabled && dot == currentDot) {
-                                activeDotColor
-                            } else {
-                                idleDotColor
-                            }.copy(alpha = checkNotNull(dotAppearFadeInAnimatables[dot]).value),
+                                    activeDotColor
+                                } else {
+                                    idleDotColor
+                                }
+                                .copy(alpha = checkNotNull(dotAppearFadeInAnimatables[dot]).value),
                         radius = dotRadius * checkNotNull(dotScalingAnimatables[dot]).value,
                     )
                 }
@@ -531,11 +550,26 @@ private fun offset(
     }
 }
 
-private const val DOT_DIAMETER_DP = 14
-private const val SELECTED_DOT_DIAMETER_DP = (DOT_DIAMETER_DP * 1.5).toInt()
+/**
+ * Helper modifier that consumes all pointer events and prevents it from being propagated further up
+ * the hierarchy.
+ */
+private fun Modifier.consumeAllPointerEvents(): Modifier {
+    return this.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val event = awaitPointerEvent()
+                event.changes.fastForEach { it.consume() }
+            }
+        }
+    }
+}
+
+private const val DOT_DIAMETER_DP = 16
+private const val SELECTED_DOT_DIAMETER_DP = 24
 private const val SELECTED_DOT_REACTION_ANIMATION_DURATION_MS = 83
 private const val SELECTED_DOT_RETRACT_ANIMATION_DURATION_MS = 750
-private const val LINE_STROKE_WIDTH_DP = 22
+private const val LINE_STROKE_WIDTH_DP = 32
 private const val FAILURE_ANIMATION_DOT_DIAMETER_DP = (DOT_DIAMETER_DP * 0.81f).toInt()
 private const val FAILURE_ANIMATION_DOT_SHRINK_ANIMATION_DURATION_MS = 50
 private const val FAILURE_ANIMATION_DOT_SHRINK_STAGGER_DELAY_MS = 33

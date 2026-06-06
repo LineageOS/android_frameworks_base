@@ -17,6 +17,7 @@
 package android.service.voice;
 
 import android.annotation.DurationMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -61,8 +62,6 @@ import java.util.function.IntConsumer;
  * detection. This method MUST be implemented to support visual query detection service.
  *
  * Note: Methods in this class may be called concurrently.
- *
- * @hide
  */
 @SystemApi
 public abstract class VisualQueryDetectionService extends Service
@@ -83,7 +82,7 @@ public abstract class VisualQueryDetectionService extends Service
             "android.service.voice.VisualQueryDetectionService";
 
 
-    /** @hide */
+    @Hide
     public static final String KEY_INITIALIZATION_STATUS = "initialization_status";
 
     private IDetectorSessionVisualQueryDetectionCallback mRemoteCallback = null;
@@ -184,7 +183,6 @@ public abstract class VisualQueryDetectionService extends Service
 
     /**
      * {@inheritDoc}
-     * @hide
      */
     @Override
     @SystemApi

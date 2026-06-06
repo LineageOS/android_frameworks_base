@@ -197,7 +197,7 @@ public class AutoHideControllerImpl implements AutoHideController {
 
     @Override
     public void dump(@NonNull PrintWriter pw) {
-        pw.println("AutoHideController:");
+        pw.println("AutoHideController(displayId="+ mDisplayId + "):");
         pw.println("\tmAutoHideSuspended=" + mAutoHideSuspended);
         pw.println("\tisAnyTransientBarShown=" + isAnyTransientBarShown());
         pw.println("\thasPendingAutoHide=" + mHandler.hasCallbacks(mAutoHide));

@@ -35,6 +35,7 @@
     },
     {
       "name": "SystemUIComposeGalleryTests",
+      "keywords": ["internal"],
       "options": [
         {
           "exclude-annotation": "org.junit.Ignore"
@@ -47,7 +48,10 @@
     {
       // Permission indicators
       "name": "CtsVoiceRecognitionTestCases"
-    },
+    }
+  ],
+
+  "presubmit-large": [
     {
       "name": "CtsInputTestCases"
     },
@@ -85,21 +89,7 @@
   // v2/sysui/suite/test-mapping-sysui-screenshot-test
   "sysui-screenshot-test": [
     {
-      "name": "SystemUIGoogleScreenshotTests",
-      "options": [
-        {
-          "exclude-annotation": "org.junit.Ignore"
-        },
-        {
-          "exclude-annotation": "androidx.test.filters.FlakyTest"
-        },
-        {
-          "exclude-annotation": "android.platform.test.annotations.FlakyTest"
-        },
-        {
-          "exclude-annotation": "android.platform.test.annotations.Postsubmit"
-        }
-      ]
+      "name": "SystemUIGoogleScreenshotTests_Presubmit"
     },
     {
       "name": "SystemUIGoogleKeyguardScreenshotTests",
@@ -177,6 +167,23 @@
   "sysui-unit-test": [
     {
       "name": "SystemUITests_presubmit"
+    }
+  ],
+  "ravenwood-presubmit": [
+    {
+      "name": "SystemUiRavenTests",
+      "host": true,
+      "options": [
+        {
+          "include-annotation": "com.android.systemui.ravenwood.SysUiRavenwoodPresubmit"
+        },
+        {
+          "exclude-annotation": "androidx.test.filters.FlakyTest"
+        },
+        {
+          "exclude-annotation": "android.platform.test.annotations.FlakyTest"
+        }
+      ]
     }
   ]
 }

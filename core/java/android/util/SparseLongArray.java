@@ -16,6 +16,8 @@
 
 package android.util;
 
+import android.annotation.Hide;
+
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.GrowingArrayUtils;
 
@@ -118,7 +120,6 @@ public class SparseLongArray implements Cloneable {
     }
 
     /**
-     * @hide
      * Remove a range of mappings as a batch.
      *
      * @param index Index to begin at
@@ -127,6 +128,7 @@ public class SparseLongArray implements Cloneable {
      * <p>For indices outside of the range <code>0...size()-1</code>,
      * the behavior is undefined.</p>
      */
+    @Hide
     public void removeAtRange(int index, int size) {
         size = Math.min(size, mSize - index);
         System.arraycopy(mKeys, index + size, mKeys, index, mSize - (index + size));
@@ -169,9 +171,8 @@ public class SparseLongArray implements Cloneable {
      *
      * <p>This differs from {@link #put} because instead of replacing any previous value, it adds
      * (in the numerical sense) to it.
-     *
-     * @hide
      */
+    @Hide
     public void incrementValue(int key, long summand) {
         int i = ContainerHelpers.binarySearch(mKeys, mSize, key);
 
@@ -252,9 +253,8 @@ public class SparseLongArray implements Cloneable {
      * apps targeting {@link android.os.Build.VERSION_CODES#P} and earlier, and an
      * {@link ArrayIndexOutOfBoundsException} is thrown for apps targeting
      * {@link android.os.Build.VERSION_CODES#Q} and later.</p>
-     *
-     * @hide
      */
+    @Hide
     public void setValueAt(int index, long value) {
         if (index >= mSize && UtilConfig.sThrowExceptionForUpperArrayOutOfBounds) {
             // The array might be slightly bigger than mSize, in which case, indexing won't fail.

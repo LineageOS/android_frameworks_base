@@ -10,6 +10,7 @@ package {
 android_library {
     name: "SettingsLibSettingsTheme",
     use_resource_processor: true,
+    flags_packages: ["aconfig_settingslib_flags"],
     defaults: [
         "SettingsLibApexDefaults",
     ],
@@ -24,5 +25,5 @@ android_library {
         "com.google.android.material_material",
     ],
     sdk_version: "system_current",
-    min_sdk_version: "21",
+    min_sdk_version: "23",
 }

@@ -18,7 +18,6 @@ package com.android.server.wm;
 
 import static android.util.TimeUtils.NANOS_PER_MS;
 import static android.view.Choreographer.CALLBACK_TRAVERSAL;
-import static android.view.Choreographer.getSfInstance;
 
 import android.animation.AnimationHandler;
 import android.animation.AnimationHandler.AnimationFrameCallbackProvider;
@@ -30,6 +29,7 @@ import android.hardware.power.Boost;
 import android.os.Handler;
 import android.os.PowerManagerInternal;
 import android.util.ArrayMap;
+import android.util.TimeUtils;
 import android.view.Choreographer;
 import android.view.SurfaceControl;
 import android.view.SurfaceControl.Transaction;
@@ -62,7 +62,8 @@ class SurfaceAnimationRunner {
 
     private final Handler mAnimationThreadHandler = AnimationThread.getHandler();
     private final Handler mSurfaceAnimationHandler = SurfaceAnimationThread.getHandler();
-    private final Runnable mApplyTransactionRunnable = this::applyTransaction;
+    private final Choreographer.VsyncCallback mApplyTransactionRunnable =
+            this::applyTransactionCallback;
     private final AnimationHandler mAnimationHandler;
     private final Transaction mFrameTransaction;
     private final AnimatorFactory mAnimatorFactory;
@@ -95,16 +96,22 @@ class SurfaceAnimationRunner {
     }
 
     @VisibleForTesting
-    SurfaceAnimationRunner(@Nullable AnimationFrameCallbackProvider callbackProvider,
+    SurfaceAnimationRunner(@Nullable final AnimationFrameCallbackProvider callbackProvider,
             AnimatorFactory animatorFactory, Transaction frameTransaction,
             PowerManagerInternal powerManagerInternal) {
-        mSurfaceAnimationHandler.runWithScissors(() -> mChoreographer = getSfInstance(),
-                0 /* timeout */);
-        mFrameTransaction = frameTransaction;
         mAnimationHandler = new AnimationHandler();
-        mAnimationHandler.setProvider(callbackProvider != null
-                ? callbackProvider
-                : new SfVsyncFrameCallbackProvider(mChoreographer));
+        if (com.android.window.flags.Flags.deprecateSurfaceAnimationFrameCallback()) {
+            mSurfaceAnimationHandler.runWithScissors(() -> {
+                mChoreographer = Choreographer.getInstance();
+                mAnimationHandler.setProvider(callbackProvider);
+            }, 0 /* timeout */);
+        } else {
+            mSurfaceAnimationHandler.runWithScissors(
+                    () -> mChoreographer = Choreographer.getSfInstance(), 0 /* timeout */);
+            mAnimationHandler.setProvider(callbackProvider != null ? callbackProvider
+                    : new SfVsyncFrameCallbackProvider(mChoreographer));
+        }
+        mFrameTransaction = frameTransaction;
         mAnimatorFactory = animatorFactory != null
                 ? animatorFactory
                 : SfValueAnimator::new;
@@ -136,6 +143,8 @@ class SurfaceAnimationRunner {
             }
         }
     }
+
+
 
     void startAnimation(AnimationSpec a, SurfaceControl animationLeash, Transaction t,
             Runnable finishCallback) {
@@ -171,22 +180,22 @@ class SurfaceAnimationRunner {
                 }
                 mSurfaceAnimationHandler.post(() -> {
                     anim.mAnim.cancel();
-                    applyTransaction();
+                    applyTransaction(-1);
                 });
             }
         }
     }
 
     @GuardedBy("mLock")
-    private void startPendingAnimationsLocked() {
+    private void startPendingAnimationsLocked(long frameTimeNanos) {
         for (int i = mPendingAnimations.size() - 1; i >= 0; i--) {
-            startAnimationLocked(mPendingAnimations.valueAt(i));
+            startAnimationLocked(frameTimeNanos, mPendingAnimations.valueAt(i));
         }
         mPendingAnimations.clear();
     }
 
     @GuardedBy("mLock")
-    private void startAnimationLocked(RunningAnimation a) {
+    private void startAnimationLocked(long frameTimeNanos, RunningAnimation a) {
         final ValueAnimator anim = mAnimatorFactory.makeAnimator();
 
         // Animation length is already expected to be scaled.
@@ -245,7 +254,7 @@ class SurfaceAnimationRunner {
 
         // Immediately start the animation by manually applying an animation frame. Otherwise, the
         // start time would only be set in the next frame, leading to a delay.
-        anim.doAnimationFrame(mChoreographer.getFrameTime());
+        anim.doAnimationFrame(frameTimeNanos / TimeUtils.NANOS_PER_MS);
     }
 
     private void applyTransformation(RunningAnimation a, Transaction t, long currentPlayTime) {
@@ -262,22 +271,31 @@ class SurfaceAnimationRunner {
                 // ones have finished (see b/227449117).
                 return;
             }
-            startPendingAnimationsLocked();
+            startPendingAnimationsLocked(frameTimeNanos);
         }
         mPowerManagerInternal.setPowerBoost(Boost.INTERACTION, 0);
     }
 
     private void scheduleApplyTransaction() {
         if (!mApplyScheduled) {
-            mChoreographer.postCallback(CALLBACK_TRAVERSAL, mApplyTransactionRunnable,
-                    null /* token */);
+            mChoreographer.postVsyncCallback(CALLBACK_TRAVERSAL, mApplyTransactionRunnable);
             mApplyScheduled = true;
         }
     }
 
-    private void applyTransaction() {
+    private void applyTransactionCallback(Choreographer.FrameData frameData) {
+        long vsyncId;
+        if (com.android.window.flags.Flags.deprecateSurfaceAnimationFrameCallback()) {
+            vsyncId = frameData.getPreferredFrameTimeline().getVsyncId();
+        } else {
+            vsyncId = mChoreographer.getVsyncId();
+        }
+        applyTransaction(vsyncId);
+    }
+
+    private void applyTransaction(long vsyncId) {
         mFrameTransaction.setAnimationTransaction();
-        mFrameTransaction.setFrameTimelineVsync(mChoreographer.getVsyncId());
+        mFrameTransaction.setFrameTimelineVsync(vsyncId);
         mFrameTransaction.apply();
         mApplyScheduled = false;
     }

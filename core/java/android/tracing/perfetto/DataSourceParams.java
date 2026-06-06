@@ -16,6 +16,7 @@
 
 package android.tracing.perfetto;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -23,13 +24,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * DataSource Parameters
- *
- * @hide
  */
+@Hide
 public class DataSourceParams {
-    /**
-     * @hide
-     */
+
+    @Hide
     @IntDef(value = {
         PERFETTO_DS_BUFFER_EXHAUSTED_POLICY_DROP,
         PERFETTO_DS_BUFFER_EXHAUSTED_POLICY_STALL_AND_ABORT,
@@ -55,23 +54,25 @@ public class DataSourceParams {
     public static DataSourceParams DEFAULTS = new DataSourceParams.Builder().build();
 
     private DataSourceParams(@PerfettoDsBufferExhausted int bufferExhaustedPolicy,
-            boolean willNotifyOnStop, boolean noFlush, boolean postponeStop) {
+            boolean willNotifyOnStop, boolean noFlush, boolean postponeStop,
+            byte[] protoVmProgram) {
         this.bufferExhaustedPolicy = bufferExhaustedPolicy;
         this.willNotifyOnStop = willNotifyOnStop;
         this.noFlush = noFlush;
         this.postponeStop = postponeStop;
+        this.protoVmProgram = protoVmProgram;
     }
 
     public final @PerfettoDsBufferExhausted int bufferExhaustedPolicy;
     public final boolean willNotifyOnStop;
     public final boolean noFlush;
     public final boolean postponeStop;
+    public final byte[] protoVmProgram;
 
     /**
      * DataSource Parameters builder
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         /**
          * Specify behavior when running out of shared memory buffer space.
@@ -116,11 +117,20 @@ public class DataSourceParams {
         }
 
         /**
+         * Sets the ProtoVM program to be passed at data source registration time.
+         */
+        @Hide
+        public Builder setProtoVmProgram(byte[] program) {
+            this.mProtoVmProgram = program;
+            return this;
+        }
+
+        /**
          * Build the DataSource parameters.
          */
         public DataSourceParams build() {
             return new DataSourceParams(this.mBufferExhaustedPolicy, this.mWillNotifyOnStop,
-                    this.mNoFlush, this.mPostponeStop);
+                    this.mNoFlush, this.mPostponeStop, this.mProtoVmProgram);
         }
 
         private @PerfettoDsBufferExhausted int mBufferExhaustedPolicy =
@@ -128,5 +138,6 @@ public class DataSourceParams {
         private boolean mWillNotifyOnStop = true;
         private boolean mNoFlush = false;
         private boolean mPostponeStop = false;
+        private byte[] mProtoVmProgram = null;
     }
 }

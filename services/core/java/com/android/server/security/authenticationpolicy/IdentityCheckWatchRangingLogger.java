@@ -16,6 +16,7 @@
 
 package com.android.server.security.authenticationpolicy;
 
+import android.annotation.Hide;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
@@ -41,9 +42,8 @@ import java.util.function.Function;
  * check and log the availability of watch ranging. This class interacts with
  * {@code ProximityProviderService} to determine if ranging is supported and updates
  * {@link Settings.Global.WATCH_RANGING_AVAILABLE}.
- *
- * @hide
  */
+@Hide
 public class IdentityCheckWatchRangingLogger extends BroadcastReceiver {
     private static final String TAG = "IdentityCheckWatchRangingLogger";
     private static final String PROXIMITY_PROVIDER_SERVICE_BIND_INTENT_ACTION =

@@ -19,4 +19,5 @@ package com.android.frameworks.coretests.aidl;
 interface IBfsccTestAppCmdService {
    void listenTo(IBinder binder);
    boolean[] waitAndConsumeNotifications();
+   int getPid();
 }

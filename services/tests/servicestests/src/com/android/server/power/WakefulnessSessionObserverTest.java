@@ -115,7 +115,7 @@ public class WakefulnessSessionObserverTest {
                 DEFAULT_SCREEN_OFF_TIMEOUT_MS, UserHandle.USER_CURRENT);
 
         final DisplayInfo info = new DisplayInfo();
-        info.address = DisplayAddress.fromPortAndModel(DISPLAY_PORT, DISPLAY_MODEL);
+        info.address = DisplayAddress.fromPhysicalDisplayId(DISPLAY_MODEL, DISPLAY_PORT);
         mHandler = new TestHandler(null);
         mWakefulnessSessionObserver = new WakefulnessSessionObserver(
                 mContext, new WakefulnessSessionObserver.Injector() {

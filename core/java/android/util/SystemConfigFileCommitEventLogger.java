@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.UptimeMillisLong;
@@ -29,10 +30,9 @@ import com.android.internal.annotations.VisibleForTesting;
  * <code>525000 commit_sys_config_file (name|3),(time|2|3)</code>, where <code>name</code> is
  * a short unique name representing the type of configuration file and <code>time</code> is
  * duration in the {@link SystemClock#uptimeMillis()} time base.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SystemConfigFileCommitEventLogger {
     private final String mName;
     private long mStartTime;
@@ -58,8 +58,8 @@ public class SystemConfigFileCommitEventLogger {
 
     /**
      * Invoked just before the configuration file writing begins.
-     * @hide
      */
+    @Hide
     public void onStartWrite() {
         if (mStartTime == 0) {
             mStartTime = SystemClock.uptimeMillis();
@@ -68,17 +68,18 @@ public class SystemConfigFileCommitEventLogger {
 
     /**
      * Invoked just after the configuration file writing ends.
-     * @hide
      */
+    @Hide
     public void onFinishWrite() {
         writeLogRecord(SystemClock.uptimeMillis() - mStartTime);
     }
 
     /**
      * The actual write of the log record.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
+    @android.ravenwood.annotation.RavenwoodIgnore
     public void writeLogRecord(long durationMs) {
         com.android.internal.logging.EventLogTags.writeCommitSysConfigFile(mName, durationMs);
     }

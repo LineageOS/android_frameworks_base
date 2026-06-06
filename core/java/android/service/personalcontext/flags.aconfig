@@ -1,0 +1,134 @@
+package: "android.service.personalcontext"
+container: "system"
+
+flag {
+     namespace: "communal"
+     name: "enable_personal_context_service"
+     is_exported: true
+     description: "Personal Context Service"
+     bug: "445425545"
+}
+
+flag {
+     namespace: "communal"
+     name: "enable_text_classifier"
+     description: "Enable TextClassifier hint and insight for Personal Context Service"
+     bug: "445425545"
+}
+
+flag {
+     namespace: "personal_context"
+     name: "enable_gboard_allowlist"
+     description: "Enable GBoard hint and insight for new features"
+     bug: "504492085"
+}
+
+flag {
+    namespace: "communal"
+    name: "enable_personal_context_security_checks"
+    description: "Enables security checks for Personal Context components and services"
+    bug: "450547433"
+}
+
+flag {
+    namespace: "communal"
+    name: "enable_personal_context_service_feature"
+    description: "Enables the personal context service hint processing after extensive non-backwards-compatible API changes"
+    bug: "484019457"
+}
+
+flag {
+    namespace: "communal"
+    name: "enforce_personal_context_permissions"
+    description: "Checks for correct permissions on component interaction"
+    bug: "484627375"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "communal"
+    name: "enforce_personal_context_allowlist_access_control"
+    description: "Checks allowlist to see if component can participate in personal context"
+    bug: "487759077"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+
+flag {
+    namespace: "communal"
+    name: "enforce_personal_context_pcc_access_control"
+    description: "Checks PCC to see if component can participate in personal context"
+    bug: "493595947"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+
+flag {
+    namespace: "communal"
+    name: "enforce_personal_context_role_access_control"
+    description: "Checks android roles to see if component can participate in personal context"
+    bug: "493595947"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+
+flag {
+    namespace: "communal"
+    name: "enable_personal_context_attribution_support"
+    is_exported: true
+    description: "Enables attribution flow to work in personal context CUJs"
+    bug: "493270152"
+}
+
+flag {
+    namespace: "personal_context"
+    name: "use_shared_package_monitor_in_embedded_renderer"
+    description: "Enables using the shared PackageMonitor in EmbeddedInsightRenderer"
+    bug: "489183723"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "personal_context"
+    name: "service_client_cleanup"
+    description: "Enables new cleanup logic for personal context service connection"
+    bug: "500877107"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "personal_context"
+    name: "debounce_component_service_unbind"
+    description: "Adds a debounce whenever a client unbinds a component service"
+    bug: "489274682"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "personal_context"
+    name: "new_understander_registration"
+    description: "Guards registration mechanisms for the new OEM and agent understanders"
+    bug: "517303005"
+}
+
+flag {
+    namespace: "personal_context"
+    name: "service_executor"
+    description: "Runs all service methods on the executor"
+    bug: "520066113"
+}
+

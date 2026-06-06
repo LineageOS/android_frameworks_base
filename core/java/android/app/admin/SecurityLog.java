@@ -20,6 +20,7 @@ import static android.nfc.Flags.FLAG_NFC_STATE_CHANGE_SECURITY_LOG_EVENT_ENABLED
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -56,7 +57,7 @@ public class SecurityLog {
 
     private static final String PROPERTY_LOGGING_ENABLED = "persist.logd.security";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TAG_" }, value = {
             TAG_ADB_SHELL_INTERACTIVE,
@@ -108,7 +109,7 @@ public class SecurityLog {
     })
     public @interface SecurityLogTag {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "LEVEL_" }, value = {
             LEVEL_INFO,
@@ -365,10 +366,15 @@ public class SecurityLog {
     /**
      * Indicates that a cryptographic key was generated. The log entry contains the following
      * information about the event, encapsulated in an {@link Object} array and accessible via
-     * {@link SecurityEvent#getData()}:
+     * {@link SecurityEvent#getData()}:<ul>
      * <li> [0] result ({@code Integer}, 0 if operation failed, 1 if succeeded)
      * <li> [1] alias of the key ({@code String})
-     * <li> [2] requesting process uid ({@code Integer}).
+     * <li> [2] owner of the key ({@code Integer}):<ul>
+     *   <li>If the top bit is clear, this is the requesting process uid.</li>
+     *   <li>If the top bit is set, this identifies an
+     *       <a href="https://source.android.com/docs/security/features/keystore#selinux-policy">SELinux label</a>.</li>
+     *   </ul>
+     * </ul>
      *
      * If security logging is enabled on organization-owned managed profile devices, only events
      * happening inside the managed profile will be visible.
@@ -379,10 +385,15 @@ public class SecurityLog {
     /**
      * Indicates that a cryptographic key was imported. The log entry contains the following
      * information about the event, encapsulated in an {@link Object} array and accessible via
-     * {@link SecurityEvent#getData()}:
+     * {@link SecurityEvent#getData()}:<ul>
      * <li> [0] result ({@code Integer}, 0 if operation failed, 1 if succeeded)
      * <li> [1] alias of the key ({@code String})
-     * <li> [2] requesting process uid ({@code Integer}).
+     * <li> [2] owner of the key ({@code Integer}):<ul>
+     *   <li>If the top bit is clear, this is the requesting process uid.</li>
+     *   <li>If the top bit is set, this identifies an
+     *       <a href="https://source.android.com/docs/security/features/keystore#selinux-policy">SELinux label</a>.</li>
+     *   </ul>
+     * </ul>
      *
      * If security logging is enabled on organization-owned managed profile devices, only events
      * happening inside the managed profile will be visible.
@@ -392,10 +403,15 @@ public class SecurityLog {
     /**
      * Indicates that a cryptographic key was destroyed. The log entry contains the following
      * information about the event, encapsulated in an {@link Object} array and accessible via
-     * {@link SecurityEvent#getData()}:
+     * {@link SecurityEvent#getData()}:<ul>
      * <li> [0] result ({@code Integer}, 0 if operation failed, 1 if succeeded)
      * <li> [1] alias of the key ({@code String})
-     * <li> [2] requesting process uid ({@code Integer}).
+     * <li> [2] owner of the key ({@code Integer}):<ul>
+     *   <li>If the top bit is clear, this is the requesting process uid.</li>
+     *   <li>If the top bit is set, this identifies an
+     *       <a href="https://source.android.com/docs/security/features/keystore#selinux-policy">SELinux label</a>.</li>
+     *   </ul>
+     * </ul>
      *
      * If security logging is enabled on organization-owned managed profile devices, only events
      * happening inside the managed profile will be visible.
@@ -467,9 +483,14 @@ public class SecurityLog {
     /**
      * Indicates a failed cryptographic key integrity check. The log entry contains the following
      * information about the event, encapsulated in an {@link Object} array and accessible via
-     * {@link SecurityEvent#getData()}:
+     * {@link SecurityEvent#getData()}:<ul>
      * <li> [0] alias of the key ({@code String})
-     * <li> [1] owner application uid ({@code Integer}).
+     * <li> [1] owner of the key ({@code Integer}):<ul>
+     *   <li>If the top bit is clear, this is the requesting process uid.</li>
+     *   <li>If the top bit is set, this identifies an
+     *       <a href="https://source.android.com/docs/security/features/keystore#selinux-policy">SELinux label</a>.</li>
+     *   </ul>
+     * </ul>
      *
      * If security logging is enabled on organization-owned managed profile devices, only events
      * happening inside the managed profile will be visible.
@@ -646,20 +667,16 @@ public class SecurityLog {
      * Returns if security logging is enabled. Log producers should only write new logs if this is
      * true. Under the hood this is the logical AND of whether device owner exists and whether
      * it enables logging by setting the system property {@link #PROPERTY_LOGGING_ENABLED}.
-     * @hide
      */
+    @Hide
     public static native boolean isLoggingEnabled();
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void setLoggingEnabledProperty(boolean enabled) {
         SystemProperties.set(PROPERTY_LOGGING_ENABLED, enabled ? "true" : "false");
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean getLoggingEnabledProperty() {
         return SystemProperties.getBoolean(PROPERTY_LOGGING_ENABLED, false);
     }
@@ -673,8 +690,8 @@ public class SecurityLog {
 
         /**
          * Constructor used by native classes to generate SecurityEvent instances.
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         /* package */ SecurityEvent(byte[] data) {
             this(0, data);
@@ -682,13 +699,12 @@ public class SecurityLog {
 
         /**
          * Constructor used by Parcelable.Creator to generate SecurityEvent instances.
-         * @hide
          */
+        @Hide
         /* package */ SecurityEvent(Parcel source) {
             this(source.readLong(), source.createByteArray());
         }
 
-        /** @hide */
         @TestApi
         public SecurityEvent(long id, byte[] data) {
             mId = id;
@@ -716,19 +732,17 @@ public class SecurityLog {
             return mEvent.getData();
         }
 
-        /** @hide */
+        @Hide
         public int getIntegerData(int index) {
             return (Integer) ((Object[]) mEvent.getData())[index];
         }
 
-        /** @hide */
+        @Hide
         public String getStringData(int index) {
             return (String) ((Object[]) mEvent.getData())[index];
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setId(long id) {
             this.mId = id;
         }
@@ -809,8 +823,8 @@ public class SecurityLog {
          *
          * @param accessingUser which user this security event is to be accessed, must be a
          *     concrete user id.
-         * @hide
          */
+        @Hide
         public SecurityEvent redact(int accessingUser) {
             // Which user the event is associated with, for the purpose of log redaction.
             final int userId;
@@ -863,6 +877,7 @@ public class SecurityLog {
                     }
                     break;
                 case SecurityLog.TAG_PASSWORD_CHANGED:
+                case SecurityLog.TAG_BACKUP_SERVICE_TOGGLED:
                     try {
                         userId = getIntegerData(1);
                     } catch (Exception e) {
@@ -905,9 +920,7 @@ public class SecurityLog {
             }
         };
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public boolean equals(@Nullable Object o) {
             if (this == o) return true;
@@ -916,15 +929,13 @@ public class SecurityLog {
             return mEvent.equals(other.mEvent) && mId == other.mId;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @Override
         public int hashCode() {
             return Objects.hash(mEvent, mId);
         }
 
-        /** @hide */
+        @Hide
         public boolean eventEquals(SecurityEvent other) {
             return other != null && mEvent.equals(other.mEvent);
         }
@@ -935,8 +946,8 @@ public class SecurityLog {
      *
      * @param accessingUser which user will consume the redacted events, or UserHandle.USER_ALL if
      *     redaction should be skipped.
-     * @hide
      */
+    @Hide
     public static void redactEvents(ArrayList<SecurityEvent> logList, int accessingUser) {
         if (accessingUser == UserHandle.USER_ALL) return;
         int end = 0;
@@ -955,22 +966,22 @@ public class SecurityLog {
 
     /**
      * Retrieve all security logs and return immediately.
-     * @hide
      */
+    @Hide
     public static native void readEvents(Collection<SecurityEvent> output) throws IOException;
 
     /**
      * Retrieve all security logs since the given timestamp in nanoseconds and return immediately.
-     * @hide
      */
+    @Hide
     public static native void readEventsSince(long timestamp, Collection<SecurityEvent> output)
             throws IOException;
 
     /**
      * Retrieve all security logs before the last reboot. May return corrupted data due to
      * unreliable pstore.
-     * @hide
      */
+    @Hide
     public static native void readPreviousEvents(Collection<SecurityEvent> output)
             throws IOException;
 
@@ -978,8 +989,8 @@ public class SecurityLog {
      * Retrieve all security logs whose timestamp is equal to or greater than the given timestamp in
      * nanoseconds. This method will block until either the last log earlier than the given
      * timestamp is about to be pruned, or after a 2-hour timeout has passed.
-     * @hide
      */
+    @Hide
     public static native void readEventsOnWrapping(long timestamp, Collection<SecurityEvent> output)
             throws IOException;
 
@@ -994,8 +1005,6 @@ public class SecurityLog {
      * @param payloads a list of payload values. Each tag dictates the expected payload types
      *                 and their meanings
      * @see DevicePolicyManager#setSecurityLoggingEnabled(ComponentName, boolean)
-     *
-     * @hide
      */
     // TODO(b/218658622): enforce WRITE_SECURITY_LOG in logd.
     @SystemApi

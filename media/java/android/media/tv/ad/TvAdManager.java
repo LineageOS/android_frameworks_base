@@ -18,6 +18,7 @@ package android.media.tv.ad;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -149,7 +150,7 @@ public final class TvAdManager {
      */
     public static final String INTENT_KEY_COMMAND_TYPE = "command_type";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "SESSION_DATA_TYPE_", value = {
             SESSION_DATA_TYPE_AD_REQUEST,
@@ -192,7 +193,7 @@ public final class TvAdManager {
             "remove_broadcast_info_request";
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "SESSION_DATA_KEY_", value = {
             SESSION_DATA_KEY_AD_REQUEST,
@@ -238,7 +239,7 @@ public final class TvAdManager {
     public static final String SESSION_DATA_KEY_REQUEST_ID = "request_id";
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "SESSION_STATE_", value = {
             SESSION_STATE_STOPPED,
@@ -260,7 +261,7 @@ public final class TvAdManager {
     public static final int SESSION_STATE_ERROR = 3;
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "ERROR_", value = {
             ERROR_NONE,
@@ -324,7 +325,7 @@ public final class TvAdManager {
     private final Object mLock = new Object();
     private final ITvAdClient mClient;
 
-    /** @hide */
+    @Hide
     public TvAdManager(ITvAdManager service, int userId) {
         mService = service;
         mUserId = userId;
@@ -512,8 +513,8 @@ public final class TvAdManager {
      * @param serviceId The ID of the AD service.
      * @param callback A callback used to receive the created session.
      * @param handler A {@link Handler} that the session creation will be delivered to.
-     * @hide
      */
+    @Hide
     public void createSession(
             @NonNull String serviceId,
             @NonNull String type,
@@ -603,8 +604,8 @@ public final class TvAdManager {
 
     /**
      * The Session provides the per-session functionality of AD service.
-     * @hide
      */
+    @Hide
     public static final class Session {
         static final int DISPATCH_IN_PROGRESS = -1;
         static final int DISPATCH_NOT_HANDLED = 0;
@@ -942,8 +943,8 @@ public final class TvAdManager {
          *         {@link #DISPATCH_NOT_HANDLED} if the event was not handled. Returns
          *         {@link #DISPATCH_IN_PROGRESS} if the event is in progress and the callback will
          *         be invoked later.
-         * @hide
          */
+        @Hide
         public int dispatchInputEvent(@NonNull InputEvent event, Object token,
                 @NonNull FinishedInputEventCallback callback, @NonNull Handler handler) {
             Preconditions.checkNotNull(event);
@@ -983,9 +984,8 @@ public final class TvAdManager {
         /**
          * Callback that is invoked when an input event that was dispatched to this session has been
          * finished.
-         *
-         * @hide
          */
+        @Hide
         public interface FinishedInputEventCallback {
             /**
              * Called when the dispatched input event is finished.
@@ -1143,8 +1143,8 @@ public final class TvAdManager {
 
     /**
      * Interface used to receive the created session.
-     * @hide
      */
+    @Hide
     public abstract static class SessionCallback {
         /**
          * This is called after {@link TvAdManager#createSession} has been processed.

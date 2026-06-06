@@ -43,12 +43,15 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.UserManager;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.ContactsContract;
 import android.service.notification.StatusBarNotification;
 import android.text.SpannableString;
 import android.util.ArraySet;
 import android.util.LruCache;
 
+import androidx.annotation.Nullable;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
@@ -56,6 +59,7 @@ import com.android.server.UiServiceTestCase;
 import com.android.server.notification.ValidateNotificationPeople.LookupResult;
 import com.android.server.notification.ValidateNotificationPeople.PeopleRankingReconsideration;
 
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
@@ -69,6 +73,7 @@ import java.util.concurrent.TimeUnit;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class ValidateNotificationPeopleTest extends UiServiceTestCase {
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Test
     public void testNoExtra() throws Exception {
@@ -277,7 +282,7 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
         //  LOOKUP_KEY: "testlookupkey"
         //  STARRED: 0
         //  HAS_PHONE_NUMBER: 0
-        Cursor cursor = makeMockCursor(1, "testlookupkey", 0, 0);
+        Cursor cursor = makeMockCursor(1, "testlookupkey", 0, 0, null);
         when(mockContentResolver.query(any(), any(), any(), any(), any())).thenReturn(cursor);
 
         // call searchContacts and then mergePhoneNumbers, make sure we never actually
@@ -309,7 +314,7 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
         //  LOOKUP_KEY: "testlookupkey"
         //  STARRED: 0
         //  HAS_PHONE_NUMBER: 1
-        Cursor cursor = makeMockCursor(1, "testlookupkey", 0, 1);
+        Cursor cursor = makeMockCursor(1, "testlookupkey", 0, 1, null);
 
         // make sure to add some specifics so this cursor is only returned for the
         // contacts database lookup.
@@ -332,6 +337,42 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
                 contains(ContactsContract.Contacts.LOOKUP_KEY),
                 eq(new String[] { "testlookupkey" }),  // selection args
                 isNull());  // sort order
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS)
+    public void searchContacts_loadsColor() {
+        final Context mockContext = mock(Context.class);
+        final ContentResolver mockContentResolver = mock(ContentResolver.class);
+        when(mockContext.getContentResolver()).thenReturn(mockContentResolver);
+        int contactId = 1;
+        Uri lookupUri = Uri.withAppendedPath(
+                ContactsContract.Contacts.CONTENT_LOOKUP_URI, String.valueOf(contactId));
+
+        Cursor cursor = makeMockCursor(1, "testlookupkey", 0, 0, "the color");
+        when(mockContentResolver.query(any(), any(), any(), any(), any())).thenReturn(cursor);
+
+        LookupResult result = PeopleRankingReconsideration.searchContacts(mockContext, lookupUri);
+
+        assertThat(result.getColor()).isEqualTo("the color");
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_ENABLE_INCOMING_CALL_LIGHT_COLORS)
+    public void searchContacts_noColor_loadsNullColor() {
+        final Context mockContext = mock(Context.class);
+        final ContentResolver mockContentResolver = mock(ContentResolver.class);
+        when(mockContext.getContentResolver()).thenReturn(mockContentResolver);
+        int contactId = 1;
+        Uri lookupUri = Uri.withAppendedPath(
+                ContactsContract.Contacts.CONTENT_LOOKUP_URI, String.valueOf(contactId));
+
+        Cursor cursor = makeMockCursor(1, "testlookupkey", 0, 0, /* color= */ null);
+        when(mockContentResolver.query(any(), any(), any(), any(), any())).thenReturn(cursor);
+
+        LookupResult result = PeopleRankingReconsideration.searchContacts(mockContext, lookupUri);
+
+        assertThat(result.getColor()).isNull();
     }
 
     @Test
@@ -369,6 +410,7 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
         String lookup = "lookup:contactinfohere";
         String lookupTel = "16175551234";
         float affinity = 0.7f;
+        String color = "a color";
 
         // Create a fake LookupResult for the data we'll pass in
         LruCache<String, LookupResult> cache = new LruCache<>(5);
@@ -376,6 +418,7 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
         when(lr.getAffinity()).thenReturn(affinity);
         when(lr.getPhoneNumbers()).thenReturn(new ArraySet<>(new String[]{lookupTel}));
         when(lr.isExpired()).thenReturn(false);
+        when(lr.getColor()).thenReturn(color);
         cache.put(ValidateNotificationPeople.getCacheKey(1, lookup), lr);
 
         // Create validator with the established cache
@@ -390,8 +433,9 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
         RankingReconsideration rr = vnp.validatePeople(mockContext, record);
         assertNull(rr);
 
-        // Confirm that the affinity & phone number made it into our record
+        // Confirm that the affinity & color & phone number made it into our record
         assertEquals(affinity, record.getContactAffinity(), 1e-8);
+        assertEquals(color, record.getContactColor());
         assertNotNull(record.getPhoneNumbers());
         assertTrue(record.getPhoneNumbers().contains(lookupTel));
     }
@@ -415,7 +459,8 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
 
     // Creates a cursor that points to one item of Contacts data with the specified
     // columns.
-    private Cursor makeMockCursor(int id, String lookupKey, int starred, int hasPhone) {
+    private Cursor makeMockCursor(int id, String lookupKey, int starred, int hasPhone,
+            @Nullable String color) {
         Cursor mockCursor = mock(Cursor.class);
         when(mockCursor.moveToFirst()).thenReturn(true);
         doAnswer(new Answer<Boolean>() {
@@ -446,6 +491,11 @@ public class ValidateNotificationPeopleTest extends UiServiceTestCase {
         // has phone number
         when(mockCursor.getColumnIndex(ContactsContract.Contacts.HAS_PHONE_NUMBER)).thenReturn(3);
         when(mockCursor.getInt(3)).thenReturn(hasPhone);
+
+        if (android.app.Flags.enableIncomingCallLightColors()) {
+            when(mockCursor.getColumnIndex(ContactsContract.Contacts.COLOR)).thenReturn(4);
+            when(mockCursor.getString(4)).thenReturn(color);
+        }
 
         return mockCursor;
     }

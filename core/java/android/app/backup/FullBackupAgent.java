@@ -16,15 +16,15 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.os.ParcelFileDescriptor;
 import java.io.IOException;
 
 /**
  * Simple concrete class that merely provides the default BackupAgent full backup/restore
  * implementations for applications that do not supply their own.
- * 
- * {@hide}
  */
+@Hide
 
 public class FullBackupAgent extends BackupAgent {
     @Override

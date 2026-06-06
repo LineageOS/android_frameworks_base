@@ -59,14 +59,19 @@ class AppCompatConfigurationRobot {
                 .getIsSplitScreenAspectRatioForUnresizableAppsEnabled();
     }
 
-    void enableCameraCompatForceRotateTreatmentAtBuildTime(boolean enabled) {
+    void enableCameraCompatSimReqOrientationTreatment(boolean enabled) {
         doReturn(enabled).when(mAppCompatConfiguration)
-                .isCameraCompatForceRotateTreatmentEnabledAtBuildTime();
+                .isCameraCompatSimReqOrientationTreatmentEnabled();
     }
 
-    void enableCameraCompatSimulateRequestedOrientationTreatment(boolean enabled) {
+    void enableCameraCompatSimReqOrientationHeuristic(boolean enabled) {
         doReturn(enabled).when(mAppCompatConfiguration)
-                .isCameraCompatSimulateRequestedOrientationTreatmentEnabled();
+                .isCameraCompatSimReqOrientationHeuristicEnabled();
+    }
+
+    void enableCameraCompatLandscapeToPortraitTreatment(boolean enabled) {
+        doReturn(enabled).when(mAppCompatConfiguration)
+                .isCameraCompatLandscapeTreatmentEnabled();
     }
 
     void setCameraCompatAspectRatio(float aspectRatio) {
@@ -143,6 +148,10 @@ class AppCompatConfigurationRobot {
     void setLetterboxBackgroundWallpaperDarkScrimAlpha(float darkScrimAlpha) {
         doReturn(darkScrimAlpha).when(mAppCompatConfiguration)
                 .getLetterboxBackgroundWallpaperDarkScrimAlpha();
+    }
+
+    void setCanEnterDesktopMode(boolean canEnter) {
+        doReturn(canEnter).when(mAppCompatConfiguration).canEnterDesktopMode();
     }
 
     void checkToNextLeftStop(boolean invoked) {

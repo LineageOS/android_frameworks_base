@@ -71,16 +71,6 @@ flag {
 }
 
 flag {
-  name: "dpe_based_on_async_apis_enabled"
-  namespace: "supervision"
-  description: "Whether DPE's synchronous APIs use async APIs."
-  bug: "374123015"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "coexistence_migration_for_supervision_enabled"
   is_exported: true
   namespace: "enterprise"
@@ -131,6 +121,14 @@ flag {
 }
 
 flag {
+ name: "set_time_coexistence"
+ is_exported: false
+ namespace: "enterprise"
+ description: "Enables coexistence support for setTime."
+ bug: "490371447"
+}
+
+flag {
  name: "set_backup_service_enabled_coexistence"
  is_exported: true
  namespace: "enterprise"
@@ -169,16 +167,6 @@ flag {
   namespace: "enterprise"
   description: "Improve access to security logging in the context of Zero Trust."
   bug: "295324350"
-}
-
-flag {
-  name: "internal_log_event_listener"
-  namespace: "enterprise"
-  description: "Allow internal listeners to see unfiltered event stream"
-  bug: "385730709"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
 }
 
 flag {
@@ -306,23 +294,6 @@ flag {
 }
 
 flag {
-    name: "unsuspend_not_suspended"
-    namespace: "enterprise"
-    description: "When admin unsuspends packages, pass previously not suspended packages to PM too"
-    bug: "378766314"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "backup_connected_apps_settings"
-    namespace: "enterprise"
-    description: "backup and restore connected work and personal apps user settings across devices"
-    bug: "175067666"
-}
-
-flag {
     name: "headless_single_min_target_sdk"
     namespace: "enterprise"
     description: "Only allow DPCs targeting Android V to provision into single user mode"
@@ -363,16 +334,6 @@ flag {
 }
 
 flag {
-    name: "active_admin_cleanup"
-    namespace: "enterprise"
-    description: "Remove ActiveAdmin from EnforcingAdmin and related cleanups"
-    bug: "335663055"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "remove_managed_profile_enabled"
     namespace: "enterprise"
     description: "API that removes a given managed profile."
@@ -402,7 +363,6 @@ flag {
   namespace: "enterprise"
   description: "Split up existing create and provision managed profile API."
   bug: "375382324"
-  is_exported: true
 }
 
 flag {
@@ -421,33 +381,6 @@ flag {
   metadata {
     purpose: PURPOSE_BUGFIX
   }
-}
-
-flag {
-  name: "use_policy_intersection_for_permitted_input_methods"
-  namespace: "enterprise"
-  description: "When deciding on permitted input methods, use policy intersection instead of last recorded policy."
-  bug: "340914586"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "associate_disallow_grant_admin_with_permission"
-  namespace: "supervision"
-  description: "DISALLOW_GRANT_ADMIN restriction is currently not associated with any permission, causing null pointer exceptions when client try to add it."
-  bug: "407776766"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "enterprise_esim_using_carrier_privileges"
-  namespace: "enterprise"
-  description: "Check for enterprise management indicator in carrier privileges of an eSIM profile"
-  bug: "373466339"
 }
 
 flag {
@@ -475,6 +408,7 @@ flag {
   namespace: "enterprise"
   description: "Add bulk APIs for cross profile widget providers"
   bug: "421053737"
+  is_exported: true
 }
 
 flag {
@@ -486,10 +420,20 @@ flag {
 }
 
 flag {
+  name: "remove_hack_in_policy_engine"
+  namespace: "enterprise"
+  description: "[Coexistence] Remove hack for handling user control disabled policy result code in the policy engine."
+  bug: "285532044"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "enforcing_admin_get_component_name_enabled"
   namespace: "enterprise"
   description: "Enables the getter API for componentName field of EnforcingAdmin"
-  bug: "414733570"
+  bug: "437318244"
   is_exported: true
 }
 
@@ -497,6 +441,545 @@ flag {
   name: "enforcing_admin_extra_enabled"
   namespace: "enterprise"
   description: "Adds a new API for extra that contains EnforcingAdmin"
-  bug: "414733570"
+  bug: "437318239"
   is_exported: true
+}
+
+flag {
+  name: "multi_user_management_device_provisioning"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Enable the multi user management device provisioning APIs."
+  bug: "390162247"
+}
+
+flag {
+  name: "policy_streamlining_screen_capture"
+  namespace: "enterprise"
+  description: "Redirect set/getScreenCaptureDisabled to the generic set/getPolicy APIs"
+  bug: "434919316"
+}
+
+flag {
+  name: "common_criteria_mode_coexistence"
+  namespace: "enterprise"
+  description: "Enables coexistence support for setCommonCriteriaModeEnabled"
+  bug: "436799232"
+  is_exported: true
+}
+
+flag {
+  name: "secure_adb_role_bypassing"
+  namespace: "enterprise"
+  description: "Making sure that the existing `adb shell cmd role set-bypassing-role-qualification` command is protected against abuse on MUM devices."
+  bug: "451571955"
+  is_exported: true
+}
+
+flag {
+  name: "introduce_generic_provisioning_error"
+  namespace: "enterprise"
+  description: "Add a generic provisioning error for forward compatibility."
+  bug: "458352522"
+  is_exported: true
+}
+
+flag {
+  name: "multi_user_management_user_provisioning"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Enable the multi user management user provisioning APIs."
+  bug: "390162247"
+}
+
+flag {
+  name: "policy_transparency_refactor_v2"
+  namespace: "enterprise"
+  description: "Refactor policy transparency to use new API during the rollout of policy_transparency_refactor_enabled."
+  bug: "445889973"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "lockscreen_info_coexistence"
+  namespace: "enterprise"
+  description: "Enables coexistence support for setDeviceOwnerLockScreenInfo"
+  bug: "457343029"
+  is_exported: true
+}
+
+flag {
+  name: "enable_nullable_admin_component"
+  namespace: "enterprise"
+  description: "Enable passing a null admin component to DPM.enableSystemApp and DPM.setPermissionPolicy."
+  bug: "346490174"
+  is_exported: true
+}
+
+flag {
+  name: "managed_device_definition_extended"
+  is_exported: false
+  namespace: "enterprise"
+  description: "Extend the definition of managed device to include COPE and MUM"
+  bug: "451607072"
+  metadata {
+      purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "managed_esim_outgoing_transfer_policy"
+  namespace: "enterprise"
+  description: "Adds a new API for setting the outgoing transfer policy of managed eSIMs"
+  bug: "461421887"
+  is_exported: true
+}
+
+flag {
+  name: "physical_sim_policy"
+  namespace: "enterprise"
+  description: "Adds a new policy identifier for the physical SIM policy"
+  bug: "461421887"
+  is_exported: true
+}
+
+flag {
+  name: "increase_watch_strong_auth_timeout"
+  namespace: "cross_device_access_service"
+  description: "Increase the watch strong auth timeout to 14 days."
+  bug: "461907039"
+}
+
+flag {
+  name: "policy_streamlining_auto_time"
+  namespace: "enterprise"
+  description: "Redirect set/getAutoTimeEnabled to the generic set/getPolicy APIs."
+  bug: "434919316"
+  is_exported: true
+}
+
+flag {
+  name: "keychain_suppress_certificate_selections"
+  namespace: "enterprise"
+  description: "Feature flag to enable keychain to suppress certificate selection"
+  bug: "424869636"
+  is_exported: true
+}
+
+flag {
+  name: "use_hardened_frp_active_check"
+  namespace: "enterprise"
+  description: "Use hardened FRP active check during ChooseLockGeneric creation"
+  bug: "481171742"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "policy_streamlining_maximum_time_to_lock"
+  namespace: "enterprise"
+  description: "Redirect set/getMaximumTimeToLock to the generic set/getPolicy APIs."
+  bug: "444381053"
+}
+
+flag {
+  name: "check_personal_suspension_for_all_profiles"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+  namespace: "enterprise"
+  description: "When ACTION_DATE_CHANGED or ACTION_TIME_CHANGED is received, iterates through all managed profiles on the device to determine if personal apps should be suspended, instead of relying on the main user setting."
+  bug: "470176722"
+}
+
+flag {
+  name: "add_user_info_in_profile_off_deadline_alarm"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+  namespace: "enterprise"
+  description: "Attach user info to the profile off deadline alarm, to avoid relying on the main user setting."
+  bug: "470176722"
+}
+
+flag {
+  name: "policy_streamlining_auto_time_zone"
+  namespace: "enterprise"
+  description: "Redirect set/getAutoTimeZoneEnabled to the generic set/getPolicy APIs."
+  bug: "434919316"
+  is_exported: true
+}
+
+flag {
+  name: "push_dpc_packages_to_system_services"
+  namespace: "enterprise"
+  description: "Update the methods that push the device/profile owner packages to system services to use more generic names."
+  bug: "481619042"
+}
+
+flag {
+  name: "policy_streamlining_app_install"
+  namespace: "enterprise"
+  description: "Redirect app install policy to the generic set/getPolicy APIs"
+  bug: "444381314"
+  is_exported: true
+}
+
+flag {
+  name: "policy_streamlining_app_uninstall"
+  namespace: "enterprise"
+  description: "Redirect app uninstall policy to the generic set/getPolicy APIs"
+  bug: "444381314"
+  is_exported: true
+}
+
+flag {
+  name: "policy_streamlining_easter_eggs"
+  namespace: "enterprise"
+  description: "Redirect addUserRestriction/getUserRestriction for DISALLOW_FUN to the generic set/getPolicy APIs."
+  bug: "444381084"
+  is_exported: true
+}
+
+flag {
+  name: "policy_streamlining_lockscreen_message"
+  namespace: "enterprise"
+  description: "Implement setDeviceOwnerLockScreenInfo as a generic setPolicy API"
+  bug: "491048428"
+  is_exported: true
+}
+
+flag {
+  name: "policy_streamlining_keyguard_status"
+  namespace: "enterprise"
+  description: "Redirect setKeyguardDisabled to the generic setPolicy APIs"
+  bug: "434919316"
+  is_exported: true
+}
+
+flag {
+  name: "policy_streamlining_bluetooth_sharing"
+  namespace: "enterprise"
+  description: "Redirect DISALLOW_BLUETOOTH_SHARING to the generic set/getPolicy APIs"
+  bug: "444379417"
+  is_exported: true
+}
+
+flag {
+  name: "policy_streamlining_disallow_factory_reset"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the DISALLOW_FACTORY_RESET API."
+  bug: "444380537"
+}
+
+flag {
+  name: "policy_streamlining_screen_capture_api"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the SCREEN_CAPTURE API."
+  bug: "434919316"
+}
+
+flag {
+  name: "policy_streamlining_wifi_network_selection"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the WIFI_NETWORK_SELECTION API."
+  bug: "476980972"
+}
+
+flag {
+  name: "policy_streamlining_verify_apps"
+  namespace: "enterprise"
+  description: "Policy streamlining for the ENSURE_VERIFY_APPS."
+  bug: "444380334"
+  is_exported: true
+}
+
+flag {
+  name: "policy_streamlining_untrusted_apps"
+  namespace: "enterprise"
+  description: "Enables streamlined policy for UNTRUSTED_APPS"
+  bug: "491048428"
+  is_exported: true
+}
+
+flag {
+  name: "wipe_device_when_user_cannot_be_removed"
+  namespace: "enterprise"
+  description: "Wipe the device instead of the user when the latter cannot be removed."
+  bug: "480237028"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "force_remove_admin_skip_feature_check_for_retail_demo"
+  namespace: "enterprise"
+  description: "Skip device admin check for retail demo when calling force remove admin API."
+  bug: "498487489"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "policy_engine_v2"
+  namespace: "enterprise"
+  description: "Enable graph-based policy resolution engine (Engine V2)."
+  bug: "507369396"
+}
+
+flag {
+  name: "user_restrictions_in_engine_v2"
+  namespace: "enterprise"
+  description: "User restrictions handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "global_only_user_restrictions_in_engine_v2"
+  namespace: "enterprise"
+  description: "Global only user restrictions handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "permission_grant_in_engine_v2"
+  namespace: "enterprise"
+  description: "Permission grants handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "security_logging_in_engine_v2"
+  namespace: "enterprise"
+  description: "Security logging handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "audit_logging_in_engine_v2"
+  namespace: "enterprise"
+  description: "Audit logging handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "lock_task_in_engine_v2"
+  namespace: "enterprise"
+  description: "Lock task handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "user_control_disabled_packages_in_engine_v2"
+  namespace: "enterprise"
+  description: "User control disabled packages handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "persistent_preferred_activity_in_engine_v2"
+  namespace: "enterprise"
+  description: "Persistent preferred activity handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "package_uninstall_blocked_in_engine_v2"
+  namespace: "enterprise"
+  description: "Package uninstall blocked handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "application_restrictions_in_engine_v2"
+  namespace: "enterprise"
+  description: "Application restrictions handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "reset_password_token_in_engine_v2"
+  namespace: "enterprise"
+  description: "Reset password token handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "keyguard_disabled_features_in_engine_v2"
+  namespace: "enterprise"
+  description: "Keyguard disabled features handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "application_hidden_in_engine_v2"
+  namespace: "enterprise"
+  description: "Application hidden handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "account_management_disabled_in_engine_v2"
+  namespace: "enterprise"
+  description: "Account management disabled handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "permitted_input_methods_in_engine_v2"
+  namespace: "enterprise"
+  description: "Permitted input methods handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "screen_capture_disabled_in_engine_v2"
+  namespace: "enterprise"
+  description: "Screen capture disabled handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "personal_apps_suspended_in_engine_v2"
+  namespace: "enterprise"
+  description: "Personal apps suspended handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "usb_data_signaling_in_engine_v2"
+  namespace: "enterprise"
+  description: "USB data signaling handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "content_protection_in_engine_v2"
+  namespace: "enterprise"
+  description: "Content protection handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "app_functions_in_engine_v2"
+  namespace: "enterprise"
+  description: "App functions handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "password_complexity_in_engine_v2"
+  namespace: "enterprise"
+  description: "Password complexity handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "packages_suspended_in_engine_v2"
+  namespace: "enterprise"
+  description: "Packages suspended handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "memory_tagging_in_engine_v2"
+  namespace: "enterprise"
+  description: "Memory tagging handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "cross_profile_widget_provider_in_engine_v2"
+  namespace: "enterprise"
+  description: "Cross profile widget provider handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "common_criteria_mode_in_engine_v2"
+  namespace: "enterprise"
+  description: "Common criteria mode handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "all_policies_in_engine_v2"
+  namespace: "enterprise"
+  description: "All policies are handled in engine v2"
+  bug: "507369396"
+}
+
+flag {
+  name: "policy_streamlining_assist_content"
+  namespace: "enterprise"
+  description: "Policy streamlining for the ASSIST_CONTENT API."
+  bug: "491048428"
+  is_exported: true
+}
+
+flag {
+  name: "global_private_dns_profile_owner"
+  namespace: "enterprise"
+  description: "Allow profile owner of organization-owned device to set global private DNS."
+  bug: "453935931"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "policy_streamlining_cellular_data_usage"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the CELLULAR_DATA_USAGE API."
+  bug: "503243285"
+}
+
+flag {
+  name: "policy_streamlining_safe_boot"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Policy streamlining for the SAFE_BOOT API."
+  bug: "491048428"
+}
+
+flag {
+  name: "policy_streamlining_user_configured_vpn"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Redirect addUserRestriction/getUserRestriction for DISALLOW_CONFIG_VPN to the generic set/getPolicy APIs."
+  bug: "491048428"
+}
+
+flag {
+  name: "skip_admin_feature_check_for_keyguard_restrictions"
+  namespace: "enterprise"
+  description: "Remove device_admin feature check from keyguard restrictions APIs."
+  bug: "455659969"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "dpm_security_level_wpa_only"
+  is_exported: true
+  namespace: "enterprise"
+  description: "Support a new security level variant for WEP which will be excluded from security level personal in DPM."
+  bug: "507069678"
+}
+
+flag {
+  name: "multi_user_management_reporting"
+  namespace: "enterprise"
+  description: "Enable the reporting for multi user management mode. When enable, this would also shift DO/COPE/BYOD to use the new flow."
+  bug: "489599556"
 }

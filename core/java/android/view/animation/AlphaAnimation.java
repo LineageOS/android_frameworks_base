@@ -16,6 +16,7 @@
 
 package android.view.animation;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.util.AttributeSet;
@@ -79,9 +80,7 @@ public class AlphaAnimation extends Animation {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean hasAlpha() {
         return true;

@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -78,9 +79,8 @@ import java.util.Map;
  * <p>
  * The services are referred to by type V and are made available via the
  * {@link #getServiceInfo} method.
- *
- * @hide
  */
+@Hide
 public abstract class RegisteredServicesCache<V> {
     private static final String TAG = "PackageManager";
     private static final boolean DEBUG = false;
@@ -348,13 +348,13 @@ public abstract class RegisteredServicesCache<V> {
          */
         public final long lastUpdateTime;
 
-        /** @hide */
+        @Hide
         public ServiceInfo(V type, ComponentInfo componentInfo, ComponentName componentName,
                 long lastUpdateTime) {
             this.type = type;
             this.componentInfo = componentInfo;
             this.componentName = componentName;
-            this.uid = (componentInfo != null) ? componentInfo.applicationInfo.uid : -1;
+            this.uid = (componentInfo != null) ? componentInfo.getUid() : -1;
             this.lastUpdateTime = lastUpdateTime;
         }
 
@@ -521,24 +521,24 @@ public abstract class RegisteredServicesCache<V> {
             long lastUpdateTime = -1;
             final android.content.pm.ServiceInfo si = resolveInfo.serviceInfo;
             final ComponentName componentName = si.getComponentName();
-            if (Flags.optimizeParsingInRegisteredServicesCache()) {
-                try {
-                    PackageInfo packageInfo = pm.getPackageInfoAsUser(si.packageName,
-                            PackageManager.MATCH_DIRECT_BOOT_AWARE
-                                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE, userId);
-                    lastUpdateTime = packageInfo.lastUpdateTime;
-                } catch (NameNotFoundException | SecurityException e) {
-                    Slog.d(TAG, "Fail to get the PackageInfo in generateServicesMap: " + e);
-                }
-                if (lastUpdateTime >= 0) {
-                    ServiceInfo<V> serviceInfo = getServiceInfoFromServiceCache(userId,
-                            componentName, lastUpdateTime);
-                    if (serviceInfo != null) {
-                        serviceInfos.add(serviceInfo);
-                        continue;
-                    }
+
+            try {
+                PackageInfo packageInfo = pm.getPackageInfoAsUser(si.packageName,
+                        PackageManager.MATCH_DIRECT_BOOT_AWARE
+                                | PackageManager.MATCH_DIRECT_BOOT_UNAWARE, userId);
+                lastUpdateTime = packageInfo.lastUpdateTime;
+            } catch (NameNotFoundException | SecurityException e) {
+                Slog.d(TAG, "Fail to get the PackageInfo in generateServicesMap: " + e);
+            }
+            if (lastUpdateTime >= 0) {
+                ServiceInfo<V> serviceInfo = getServiceInfoFromServiceCache(userId,
+                        componentName, lastUpdateTime);
+                if (serviceInfo != null) {
+                    serviceInfos.add(serviceInfo);
+                    continue;
                 }
             }
+
             try {
                 ServiceInfo<V> info = parseServiceInfo(resolveInfo, lastUpdateTime);
                 if (info == null) {
@@ -546,26 +546,22 @@ public abstract class RegisteredServicesCache<V> {
                     continue;
                 }
                 serviceInfos.add(info);
-                if (Flags.optimizeParsingInRegisteredServicesCache()) {
-                    synchronized (mUserIdToServiceInfoCaches) {
-                        mUserIdToServiceInfoCaches.add(userId, componentName, info);
-                    }
+                synchronized (mUserIdToServiceInfoCaches) {
+                    mUserIdToServiceInfoCaches.add(userId, componentName, info);
                 }
             } catch (XmlPullParserException | IOException e) {
                 Log.w(TAG, "Unable to load service info " + resolveInfo.toString(), e);
             }
         }
 
-        if (Flags.optimizeParsingInRegisteredServicesCache()) {
-            synchronized (mUserIdToServiceInfoCaches) {
-                if (mUserIdToServiceInfoCaches.numElementsForKey(userId) > 0) {
-                    final ServiceInfoCachesToken<V> token = new ServiceInfoCachesToken<V>(
-                            this /* RegisteredServicesCache<V> */, userId);
-                    mBackgroundHandler.removeCallbacksAndEqualMessages(token);
-                    mBackgroundHandler.postDelayed(
-                            new ClearServiceInfoCachesTimeoutRunnable(userId), token,
-                            SERVICE_INFO_CACHES_TIMEOUT_MILLIS);
-                }
+        synchronized (mUserIdToServiceInfoCaches) {
+            if (mUserIdToServiceInfoCaches.numElementsForKey(userId) > 0) {
+                final ServiceInfoCachesToken<V> token = new ServiceInfoCachesToken<V>(
+                        this /* RegisteredServicesCache<V> */, userId);
+                mBackgroundHandler.removeCallbacksAndEqualMessages(token);
+                mBackgroundHandler.postDelayed(
+                        new ClearServiceInfoCachesTimeoutRunnable(userId), token,
+                        SERVICE_INFO_CACHES_TIMEOUT_MILLIS);
             }
         }
 
@@ -870,10 +866,8 @@ public abstract class RegisteredServicesCache<V> {
         synchronized (mServicesLock) {
             mUserServices.remove(userId);
         }
-        if (Flags.optimizeParsingInRegisteredServicesCache()) {
-            synchronized (mUserIdToServiceInfoCaches) {
-                mUserIdToServiceInfoCaches.delete(userId);
-            }
+        synchronized (mUserIdToServiceInfoCaches) {
+            mUserIdToServiceInfoCaches.delete(userId);
         }
     }
 
@@ -968,9 +962,8 @@ public abstract class RegisteredServicesCache<V> {
     /**
      * Use the token to make sure the service info caches to be cleared in the different instances.
      * @param <V> The type of the value.
-     *
-     * @hide
      */
+    @Hide
     public static final class ServiceInfoCachesToken<V> {
         public final RegisteredServicesCache<V> mRegisteredServicesCache;
         public final int mUserId;

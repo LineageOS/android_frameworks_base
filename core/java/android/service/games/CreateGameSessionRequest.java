@@ -30,8 +30,6 @@ import java.util.Objects;
  * {@link GameSessionService#onNewSession(CreateGameSessionRequest)}. It includes game
  * (see {@link #getGamePackageName()}) that the session is associated with and a task
  * (see {@link #getTaskId()}.
- *
- * @hide
  */
 @SystemApi
 public final class CreateGameSessionRequest implements Parcelable {

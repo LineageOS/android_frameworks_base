@@ -16,6 +16,7 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,14 +39,14 @@ import java.util.Objects;
 
 /**
  * Class for the information of a UICC slot.
- * @hide
  */
 @SystemApi
 public class UiccSlotInfo implements Parcelable {
+
     /**
      * Card state.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "CARD_STATE_INFO_" }, value = {
             CARD_STATE_INFO_ABSENT,
@@ -148,8 +149,8 @@ public class UiccSlotInfo implements Parcelable {
 
     /**
      * Construct a UiccSlotInfo.
-     * @hide
      */
+    @Hide
     public UiccSlotInfo(boolean isEuicc, String cardId,
             @CardStateInfo int cardStateInfo, boolean isExtendedApduSupported,
             boolean isRemovable, @NonNull List<UiccPortInfo> portList) {
@@ -169,8 +170,8 @@ public class UiccSlotInfo implements Parcelable {
 
     /**
      * Construct a UiccSlotInfo.
-     * @hide
      */
+    @Hide
     public UiccSlotInfo(boolean isEuicc, String cardId,
             @CardStateInfo int cardStateInfo, boolean isExtendedApduSupported,
             boolean isRemovable, @NonNull List<UiccPortInfo> portList,
@@ -279,9 +280,8 @@ public class UiccSlotInfo implements Parcelable {
      * Set the flag to check compatibility of the calling app's target SDK is T and beyond.
      *
      * @param logicalSlotAccessRestricted is the flag to check compatibility.
-     *
-     * @hide
      */
+    @Hide
     public void setLogicalSlotAccessRestricted(boolean logicalSlotAccessRestricted) {
         this.mLogicalSlotAccessRestricted = logicalSlotAccessRestricted;
     }

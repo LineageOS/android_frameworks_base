@@ -19,6 +19,7 @@ package com.android.wm.shell.pip2.phone;
 import static com.android.wm.shell.pip2.phone.PipTaskListener.ANIMATING_ASPECT_RATIO_CHANGE;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
@@ -132,6 +133,16 @@ public class PipTaskListenerTest {
     }
 
     @Test
+    public void supportCompatUI_returnsFalse() {
+        mPipTaskListener = new PipTaskListener(mMockContext, mPipSurfaceTransactionHelper,
+                mMockShellTaskOrganizer,
+                mMockPipTransitionState, mMockPipScheduler, mMockPipBoundsState,
+                mMockPipBoundsAlgorithm, mMockShellExecutor);
+
+        assertFalse(mPipTaskListener.supportCompatUI());
+    }
+
+    @Test
     public void setPictureInPictureParams_updatePictureInPictureParams() {
         mPipTaskListener = new PipTaskListener(mMockContext, mPipSurfaceTransactionHelper,
                 mMockShellTaskOrganizer,
@@ -168,7 +179,7 @@ public class PipTaskListenerTest {
                 aspectRatio, action1));
 
         verify(mMockPipParamsChangedCallback).onActionsChanged(
-                mRemoteActionListCaptor.capture(), any());
+                mRemoteActionListCaptor.capture(), any(), any());
         assertEquals(1, mRemoteActionListCaptor.getValue().size());
         assertEquals(action1, mRemoteActionListCaptor.getValue().get(0).getTitle());
     }
@@ -233,7 +244,7 @@ public class PipTaskListenerTest {
         verify(mMockPipTransitionState, times(0))
                 .setOnIdlePipTransitionStateRunnable(any(Runnable.class));
         verify(mMockPipParamsChangedCallback).onActionsChanged(
-                mRemoteActionListCaptor.capture(), any());
+                mRemoteActionListCaptor.capture(), any(), any());
         assertEquals(1, mRemoteActionListCaptor.getValue().size());
         assertEquals(action1, mRemoteActionListCaptor.getValue().get(0).getTitle());
     }

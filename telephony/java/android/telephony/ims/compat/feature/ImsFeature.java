@@ -16,6 +16,7 @@
 
 package android.telephony.ims.compat.feature;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -36,8 +37,8 @@ import java.util.WeakHashMap;
 
 /**
  * Base class for all IMS features that are supported by the framework.
- * @hide
  */
+@Hide
 public abstract class ImsFeature {
 
     private static final String LOG_TAG = "ImsFeature";

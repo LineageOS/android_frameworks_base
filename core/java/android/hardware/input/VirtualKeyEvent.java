@@ -16,12 +16,14 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.SystemClock;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.InputEvent;
 import android.view.KeyEvent;
 
@@ -35,20 +37,19 @@ import java.lang.annotation.RetentionPolicy;
  * releases the key, an {@code ACTION_UP} event should be reported.
  *
  * See {@link android.view.KeyEvent}.
- *
- * @hide
  */
 @SystemApi
+@RavenwoodKeepWholeClass
 public final class VirtualKeyEvent implements Parcelable {
 
-    /** @hide */
+    @Hide
     public static final int ACTION_UNKNOWN = -1;
     /** Action indicating the given key has been pressed. */
     public static final int ACTION_DOWN = KeyEvent.ACTION_DOWN;
     /** Action indicating the previously pressed key has been lifted. */
     public static final int ACTION_UP = KeyEvent.ACTION_UP;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ACTION_" }, value = {
             ACTION_UNKNOWN,
             ACTION_DOWN,
@@ -60,8 +61,8 @@ public final class VirtualKeyEvent implements Parcelable {
 
     /**
      * The set of allowed keycodes.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "KEYCODE_" }, value = {
             KeyEvent.KEYCODE_0,
             KeyEvent.KEYCODE_1,
@@ -187,6 +188,7 @@ public final class VirtualKeyEvent implements Parcelable {
             KeyEvent.KEYCODE_VOLUME_DOWN,
             KeyEvent.KEYCODE_VOLUME_UP,
             KeyEvent.KEYCODE_LANGUAGE_SWITCH,
+            KeyEvent.KEYCODE_ACCESSIBILITY,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SupportedKeycode {

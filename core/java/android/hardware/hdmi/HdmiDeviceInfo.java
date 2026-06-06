@@ -16,6 +16,7 @@
 
 package android.hardware.hdmi;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -29,8 +30,6 @@ import android.os.Parcelable;
  * device type, and additional information like vendor id and osd name. In terms of MHL device, this
  * container includes adopter id and device type. Otherwise, it keeps the information of other type
  * devices for which only port ID, physical address are meaningful.
- *
- * @hide
  */
 @SystemApi
 public class HdmiDeviceInfo implements Parcelable {
@@ -53,10 +52,16 @@ public class HdmiDeviceInfo implements Parcelable {
     /** Audio system device type. */
     public static final int DEVICE_AUDIO_SYSTEM = 5;
 
-    /** @hide Pure CEC switch device type. */
+    /**
+     * Pure CEC switch device type.
+     */
+    @Hide
     public static final int DEVICE_PURE_CEC_SWITCH = 6;
 
-    /** @hide Video processor device type. */
+    /**
+     * Video processor device type.
+     */
+    @Hide
     public static final int DEVICE_VIDEO_PROCESSOR = 7;
 
     // Value indicating the device is not an active source.
@@ -207,9 +212,8 @@ public class HdmiDeviceInfo implements Parcelable {
 
     /**
      * Converts an instance to a builder.
-     *
-     * @hide
      */
+    @Hide
     public Builder toBuilder() {
         return new Builder(this);
     }
@@ -246,9 +250,8 @@ public class HdmiDeviceInfo implements Parcelable {
 
     /**
      * Creates a Builder for an {@link HdmiDeviceInfo} representing a CEC device.
-     *
-     * @hide
      */
+    @Hide
     public static Builder cecDeviceBuilder() {
         return new Builder(HDMI_DEVICE_TYPE_CEC);
     }
@@ -260,8 +263,8 @@ public class HdmiDeviceInfo implements Parcelable {
      * @param portId portId HDMI port ID (1 for HDMI1)
      * @param adopterId adopter id of MHL
      * @param deviceId device id of MHL
-     * @hide
      */
+    @Hide
     public static HdmiDeviceInfo mhlDevice(
             int physicalAddress, int portId, int adopterId, int deviceId) {
         return new Builder(HDMI_DEVICE_TYPE_MHL)
@@ -279,8 +282,8 @@ public class HdmiDeviceInfo implements Parcelable {
      *
      * @param physicalAddress physical address of the port
      * @param portId HDMI port ID (1 for HDMI1)
-     * @hide
      */
+    @Hide
     public static HdmiDeviceInfo hardwarePort(int physicalAddress, int portId) {
         return new Builder(HDMI_DEVICE_TYPE_HARDWARE)
                 .setPhysicalAddress(physicalAddress)
@@ -299,9 +302,8 @@ public class HdmiDeviceInfo implements Parcelable {
 
     /**
      * Returns the CEC features that this device supports.
-     *
-     * @hide
      */
+    @Hide
     public DeviceFeatures getDeviceFeatures() {
         return mDeviceFeatures;
     }
@@ -369,9 +371,8 @@ public class HdmiDeviceInfo implements Parcelable {
 
     /**
      * Returns the CEC version the device supports.
-     *
-     * @hide
      */
+    @Hide
     @HdmiCecVersion
     public int getCecVersion() {
         return mCecVersion;
@@ -579,9 +580,8 @@ public class HdmiDeviceInfo implements Parcelable {
 
     /**
      * Builder for {@link HdmiDeviceInfo} instances.
-     *
-     * @hide
      */
+    @Hide
     public static final class Builder {
         // Required parameters
         private final int mHdmiDeviceType;

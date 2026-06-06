@@ -21,6 +21,7 @@ import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
+import static android.content.pm.ActivityInfo.PERSIST_ACROSS_REBOOTS;
 import static android.content.res.Configuration.ASSETS_SEQ_UNDEFINED;
 import static android.os.Build.VERSION_CODES.Q;
 import static android.os.InputConstants.DEFAULT_DISPATCHING_TIMEOUT_MILLIS;
@@ -28,9 +29,10 @@ import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_FLAG_APP_CRASHED;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_CONFIGURATION;
+import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_PACKAGE_UPDATE;
 import static com.android.internal.util.Preconditions.checkArgument;
-import static com.android.server.am.ProcessList.INVALID_ADJ;
-import static com.android.server.am.ProcessList.PERCEPTIBLE_APP_ADJ;
+import static com.android.server.am.psc.Constants.INVALID_ADJ;
+import static com.android.server.am.psc.Constants.PERCEPTIBLE_APP_ADJ;
 import static com.android.server.wm.ActivityRecord.State.DESTROYED;
 import static com.android.server.wm.ActivityRecord.State.DESTROYING;
 import static com.android.server.wm.ActivityRecord.State.PAUSED;
@@ -39,6 +41,18 @@ import static com.android.server.wm.ActivityRecord.State.RESUMED;
 import static com.android.server.wm.ActivityRecord.State.STARTED;
 import static com.android.server.wm.ActivityRecord.State.STOPPED;
 import static com.android.server.wm.ActivityRecord.State.STOPPING;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_TASK;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_HAS_RESUMED;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_VISIBLE;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_IS_WINDOW_VISIBLE;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN;
+import static com.android.server.wm.ActivityStateFlags.ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.DEBUG_RELEASE;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.POSTFIX_CONFIGURATION;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.POSTFIX_RELEASE;
@@ -57,7 +71,11 @@ import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
+import android.app.ActivityManager.ProcessState;
 import android.app.ActivityThread;
+import android.app.ApplicationExitInfo;
+import android.app.ApplicationExitInfo.Reason;
+import android.app.ApplicationExitInfo.SubReason;
 import android.app.BackgroundStartPrivileges;
 import android.app.IApplicationThread;
 import android.app.ProfilerInfo;
@@ -81,6 +99,8 @@ import android.os.RemoteException;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.util.ArrayMap;
+import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.Log;
 import android.util.Slog;
 import android.util.proto.ProtoOutputStream;
@@ -93,7 +113,9 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.Watchdog;
 import com.android.server.am.Flags;
-import com.android.server.am.ProcessStateController;
+import com.android.server.am.psc.AsyncBatchSession;
+import com.android.server.am.psc.Constants.OomAdjust;
+import com.android.server.am.psc.Constants.SchedGroup;
 import com.android.server.am.psc.ProcessRecordInternal;
 import com.android.server.art.ReasonMapping;
 import com.android.server.grammaticalinflection.GrammaticalInflectionManagerInternal;
@@ -101,7 +123,6 @@ import com.android.server.wm.ActivityTaskManagerService.HotPath;
 import com.android.server.wm.BackgroundLaunchProcessController.BalCheckConfiguration;
 
 import java.io.IOException;
-import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
@@ -136,8 +157,10 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
      */
     private static final int PERCEPTIBLE_FREEFORM_VISIBLE_RATIO = 90;
 
-    private static final int MAX_RAPID_ACTIVITY_LAUNCH_COUNT = 200;
-    private static final long RAPID_ACTIVITY_LAUNCH_MS = 500;
+    @VisibleForTesting
+    static final int MAX_RAPID_ACTIVITY_LAUNCH_COUNT = 200;
+    @VisibleForTesting
+    static final long RAPID_ACTIVITY_LAUNCH_MS = 500;
     private static final long RESET_RAPID_ACTIVITY_LAUNCH_MS = 3 * RAPID_ACTIVITY_LAUNCH_MS;
 
     public static final int STOPPED_STATE_NOT_STOPPED = 0;
@@ -157,7 +180,8 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     final int mUserId;
     // The owner of this window process controller object. Mainly for identification when we
     // communicate back to the activity manager side.
-    public final Object mOwner;
+    @NonNull
+    public final ProcessRecordInternal mOwner;
     // List of packages running in the process
     @GuardedBy("itself")
     private final ArrayList<String> mPkgList = new ArrayList<>(1);
@@ -168,13 +192,17 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     // process of launching the app)
     private IApplicationThread mThread;
     // Currently desired scheduling class
-    private volatile int mCurSchedGroup;
-    // Currently computed process state
-    private volatile int mCurProcState = PROCESS_STATE_NONEXISTENT;
+    private volatile @SchedGroup int mCurSchedGroup;
+    /**
+     * Currently computed process state.
+     * When {@link com.android.server.am.Flags#encapsulateCurProcState()} is enabled, the value is
+     * updated after the computation is done.
+     */
+    private volatile @ProcessState int mCurProcState = PROCESS_STATE_NONEXISTENT;
     // Last reported process state;
-    private volatile int mRepProcState = PROCESS_STATE_NONEXISTENT;
+    private volatile @ProcessState int mRepProcState = PROCESS_STATE_NONEXISTENT;
     // Currently computed oom adj score
-    private volatile int mCurAdj = INVALID_ADJ;
+    private volatile @OomAdjust int mCurAdj = INVALID_ADJ;
     // are we in the process of crashing?
     private volatile boolean mCrashing;
     // does the app have a not responding dialog?
@@ -189,13 +217,14 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     private volatile boolean mHasClientActivities;
     // Is this process currently showing a non-activity UI that the user is interacting with?
     // E.g. The status bar when it is expanded, but not when it is minimized. When true the process
-    // will be set to use the ProcessList#SCHED_GROUP_TOP_APP scheduling group to boost performance.
+    // will be set to use the {@link com.android.server.am.psc.Constants#SCHED_GROUP_TOP_APP}
+    // scheduling group to boost performance.
     private volatile boolean mHasTopUi;
     // Is the process currently showing a non-activity UI that overlays on-top of activity UIs on
     // screen. E.g. display a window of type
     // android.view.WindowManager.LayoutParams#TYPE_APPLICATION_OVERLAY When true the process will
-    // oom adj score will be set to ProcessList#PERCEPTIBLE_APP_ADJ at minimum to reduce the chance
-    // of the process getting killed.
+    // oom adj score will be set to {@link com.android.server.am.psc.Constants#PERCEPTIBLE_APP_ADJ}
+    // at minimum to reduce the chance of the process getting killed.
     private volatile boolean mHasOverlayUi;
     // Want to clean up resources from showing UI?
     private volatile boolean mPendingUiClean;
@@ -213,7 +242,9 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     private volatile int mInstrumentationSourceUid = -1;
     // Active instrumentation with background activity starts privilege running in process?
     private volatile boolean mInstrumentingWithBackgroundActivityStartPrivileges;
-    // This process it perceptible by the user.
+    // This process is perceptible by the user.
+    // TODO: b/489901078 - Remove this field after {@link Flags#encapsulateCurOomAdj()} is
+    //                     enabled.
     private volatile boolean mPerceptible;
     // Set to true when process was launched with a wrapper attached
     private volatile boolean mUsingWrapper;
@@ -241,6 +272,12 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     private volatile boolean mHasActivities;
     /** All activities running in the process (exclude destroying). */
     private final ArrayList<ActivityRecord> mActivities = new ArrayList<>();
+
+    /** All activities that are waiting to be stopped due to package update. */
+    private final ArrayList<ActivityRecord> mActivitiesToBeStopped = new ArrayList<>();
+    /** All tasks that are waiting to be handled as part of package update. */
+    private final ArraySet<Task> mUpdatingTasks = new ArraySet<>();
+
     /** The activities will be removed but still belong to this process. */
     private ArrayList<ActivityRecord> mInactiveActivities;
     /** Whether {@link #mRecentTasks} is not empty. */
@@ -335,19 +372,6 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
      */
     private volatile boolean mWasStoppedLogged;
 
-    // The bits used for mActivityStateFlags.
-    public static final int ACTIVITY_STATE_FLAG_IS_VISIBLE = 1 << 16;
-    public static final int ACTIVITY_STATE_FLAG_IS_PAUSING_OR_PAUSED = 1 << 17;
-    public static final int ACTIVITY_STATE_FLAG_IS_STOPPING = 1 << 18;
-    public static final int ACTIVITY_STATE_FLAG_IS_STOPPING_FINISHING = 1 << 19;
-    public static final int ACTIVITY_STATE_FLAG_IS_WINDOW_VISIBLE = 1 << 20;
-    public static final int ACTIVITY_STATE_FLAG_HAS_RESUMED = 1 << 21;
-    public static final int ACTIVITY_STATE_FLAG_HAS_ACTIVITY_IN_VISIBLE_TASK = 1 << 22;
-    public static final int ACTIVITY_STATE_FLAG_RESUMED_SPLIT_SCREEN = 1 << 23;
-    public static final int ACTIVITY_STATE_FLAG_PERCEPTIBLE_FREEFORM = 1 << 24;
-    public static final int ACTIVITY_STATE_FLAG_VISIBLE_MULTI_WINDOW_MODE = 1 << 25;
-    public static final int ACTIVITY_STATE_FLAG_OCCLUDED_FREEFORM = 1 << 26;
-    public static final int ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER = 0x0000ffff;
 
     /**
      * The state for oom-adjustment calculation. The higher 16 bits are the activity states, and the
@@ -364,9 +388,20 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
 
     private volatile PackageOptimizationInfo mOptimizationInfo = null;
 
+    /**
+     * Last exit info for the process, set once shortly after construction.
+     */
+    @Nullable
+    private volatile ApplicationExitInfo mLastExitInfo;
+
+    /**
+     * Whether we logged AppRestartOccurred event for the process.
+     */
+    private boolean mAppRestartLogged;
+
     public WindowProcessController(@NonNull ActivityTaskManagerService atm,
-            @NonNull ApplicationInfo info, String name, int uid, int userId, Object owner,
-            @NonNull WindowProcessListener listener) {
+            @NonNull ApplicationInfo info, String name, int uid, int userId,
+            @NonNull ProcessRecordInternal owner, @NonNull WindowProcessListener listener) {
         mInfo = info;
         mName = name;
         mUid = uid;
@@ -375,7 +410,8 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         mListener = listener;
         mAtm = atm;
         mBgLaunchController = new BackgroundLaunchProcessController(
-                atm::hasActiveVisibleWindow, atm.getBackgroundActivityStartCallback());
+                atm::hasActiveVisibleWindow, atm::hasActiveVisibleNotPinnedWindow,
+                atm.getBackgroundActivityStartCallback());
 
         boolean isSysUiPackage = info.packageName.equals(
                 mAtm.getSysUiServiceComponentLocked().getPackageName());
@@ -409,6 +445,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
             } else {
                 // The process is inactive.
                 mAtm.mVisibleActivityProcessTracker.removeProcess(this);
+                mAtm.removeProcessFromStoppingMap(getPackageList(), mPid);
             }
         }
     }
@@ -421,18 +458,35 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         return mThread != null;
     }
 
-    int getCurrentSchedulingGroup() {
+    @SchedGroup int getCurrentSchedulingGroup() {
         return mCurSchedGroup;
     }
 
-    void setCurrentProcState(int curProcState) {
-        mCurProcState = curProcState;
+    /**
+     * Sets the current process state.
+     *
+     * @param procState The new process state.
+     */
+    public void setCurrentProcState(@ProcessState int procState) {
+        mCurProcState = procState;
     }
 
+    @ProcessState
     int getCurrentProcState() {
         return mCurProcState;
     }
 
+    /**
+     * Sets the current OOM adjustment for this process.
+     *
+     * @param adj The new OOM adjustment value.
+     */
+    @HotPath(caller = HotPath.OOM_ADJUSTMENT)
+    public void setCurrentAdj(@OomAdjust int adj) {
+        mCurAdj = adj;
+    }
+
+    @OomAdjust
     int getCurrentAdj() {
         return mCurAdj;
     }
@@ -442,8 +496,8 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
      * called in activity manager's lock, so don't use window manager lock here.
      */
     @HotPath(caller = HotPath.OOM_ADJUSTMENT)
-    public void setReportedProcState(int repProcState) {
-        final int prevProcState = mRepProcState;
+    public void setReportedProcState(@ProcessState int repProcState) {
+        final @ProcessState int prevProcState = mRepProcState;
         mRepProcState = repProcState;
 
         // Deliver the cached config if the app changes from cached state to non-cached state.
@@ -463,7 +517,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         }
     }
 
-    int getReportedProcState() {
+    @ProcessState int getReportedProcState() {
         return mRepProcState;
     }
 
@@ -659,7 +713,8 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                 synchronized (mAtm.mGlobalLock) {
                     task.removeImmediately("rapid-activity-launch");
                 }
-                mAtm.mAmInternal.killProcess(mName, mUid, "rapidActivityLaunch");
+                mAtm.mAmInternal.killProcess(mName, mUid, "rapidActivityLaunch",
+                        ApplicationExitInfo.SUBREASON_RAPID_ACTIVITY_LAUNCH);
             });
         }
     }
@@ -756,6 +811,9 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     }
 
     boolean isPerceptible() {
+        if (Flags.encapsulateCurOomAdj()) {
+            return mCurAdj <= PERCEPTIBLE_APP_ADJ;
+        }
         return mPerceptible;
     }
 
@@ -813,7 +871,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         }
         mActivities.add(r);
         if (!mHasActivities) {
-            mAtm.mActivityStateUpdater.setHasActivityAsync(this, true);
+            mAtm.mActivityStateUpdater.setHasActivityAsync(mOwner, true);
         }
         mHasActivities = true;
         if (mInactiveActivities != null) {
@@ -846,7 +904,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         mActivities.remove(r);
         mHasActivities = !mActivities.isEmpty();
         if (!mHasActivities) {
-            mAtm.mActivityStateUpdater.setHasActivityAsync(this, false);
+            mAtm.mActivityStateUpdater.setHasActivityAsync(mOwner, false);
         }
         updateActivityConfigurationListener();
     }
@@ -855,7 +913,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         mInactiveActivities = null;
         mActivities.clear();
         mHasActivities = false;
-        mAtm.mActivityStateUpdater.setHasActivityAsync(this, false);
+        mAtm.mActivityStateUpdater.setHasActivityAsync(mOwner, false);
         updateActivityConfigurationListener();
     }
 
@@ -876,6 +934,21 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     @HotPath(caller = HotPath.LRU_UPDATE)
     public boolean hasActivitiesOrRecentTasks() {
         return mHasActivities || mHasRecentTasks;
+    }
+
+    /**
+     * Check if any Activity is visible (or visibility requested) and not pinned.
+     */
+    boolean hasVisibleNotPinnedActivity() {
+        if (!hasVisibleActivities()) return false;
+        for (int i = mActivities.size() - 1; i >= 0; --i) {
+            final ActivityRecord activityRecord = mActivities.get(i);
+            if ((activityRecord.isVisible() || activityRecord.isVisibleRequested())
+                    && !activityRecord.inPinnedWindowingMode()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @Nullable
@@ -1286,7 +1359,9 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                 // this process, we'd find out the one with the minimal layer, thus it'll
                 // get a higher adj score.
             } else if (!visible && bestInvisibleState != PAUSING) {
-                if (state == PAUSING) {
+                // Also check RESUMED in case the activity is pending to be stopped by
+                // ActivityRecord#makeInvisible.
+                if (state == PAUSING || state == RESUMED) {
                     bestInvisibleState = PAUSING;
                     // Treat PAUSING as visible in case the next activity in the same process has
                     // not yet been set as visible-requested.
@@ -1343,7 +1418,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         }
         mActivityStateFlags = stateFlags;
         mPerceptibleTaskStoppedTimeMillis = perceptibleTaskStoppedTimeMillis;
-        mAtm.mActivityStateUpdater.setActivityStateAsync(this, stateFlags,
+        mAtm.mActivityStateUpdater.setActivityStateAsync(mOwner, stateFlags,
                 perceptibleTaskStoppedTimeMillis);
 
         final boolean anyVisible = (stateFlags & ACTIVITY_STATE_FLAG_IS_VISIBLE) != 0;
@@ -1384,11 +1459,10 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     /** Populate the crash tag related to activities and tasks in a process. */
     public String getCrashTag() {
         int freeformTasks = 0;
-        boolean anyTaskOnExternalDisplay = false;
+        int tasksOnExternalDisplay = 0;
+        int tasksOnSecondaryDisplay = 0;
         int relaunchReason;
-        final boolean logCrashDesktopInfo =
-                com.android.window.flags.Flags.enableCrashLoggingForDesktop()
-                        && canEnterDesktopMode(mAtm.mContext);
+        final boolean logCrashDesktopInfo = canEnterDesktopMode(mAtm.mContext);
 
         synchronized (mAtm.mGlobalLock) {
             relaunchReason = computeRelaunchReasonInner();
@@ -1399,10 +1473,13 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                     if (t.inFreeformWindowingMode()) {
                         freeformTasks += 1;
                     }
-                    if (!anyTaskOnExternalDisplay && t.getDisplayContent() != null
-                            && t.getDisplayContent().getDisplayInfo().type
-                            == Display.TYPE_EXTERNAL) {
-                        anyTaskOnExternalDisplay = true;
+                    final DisplayContent dc = t.getDisplayContent();
+                    if (dc != null && dc.getDisplayInfo().type == Display.TYPE_EXTERNAL) {
+                        tasksOnExternalDisplay += 1;
+                    }
+                    if (dc != null && dc.getDisplayId() != Display.DEFAULT_DISPLAY && dc.isTrusted()
+                            && !dc.isPrivate()) {
+                        tasksOnSecondaryDisplay += 1;
                     }
                 }
             }
@@ -1411,11 +1488,17 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         if (freeformTasks > 0) {
             sb.append("Freeform-Tasks=").append(freeformTasks);
         }
-        if (anyTaskOnExternalDisplay) {
+        if (tasksOnExternalDisplay > 0) {
             if (!sb.isEmpty()) {
                 sb.append(" ");
             }
-            sb.append("On-External-Display=Yes");
+            sb.append("Tasks-On-External-Display=").append(tasksOnExternalDisplay);
+        }
+        if (tasksOnSecondaryDisplay > 0) {
+            if (!sb.isEmpty()) {
+                sb.append(" ");
+            }
+            sb.append("Tasks-On-Secondary-Display=").append(tasksOnSecondaryDisplay);
         }
         if (relaunchReason != RELAUNCH_REASON_NONE) {
             if (!sb.isEmpty()) {
@@ -1453,25 +1536,17 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
 
         // Multiple OomAdjuster affecting state changes can occur, wrap those state changes in a
         // BatchSession.
-        try (ProcessStateController.AsyncBatchSession batchSession =
-                     mAtm.mActivityStateUpdater.startBatchSession()) {
+        try (AsyncBatchSession batchSession = mAtm.mActivityStateUpdater.startBatchSession()) {
             if (updateOomAdj) {
                 prepareOomAdjustment();
             }
 
             // Posting on handler so WM lock isn't held when we call into AM.
-            if (Flags.pushActivityStateToOomadjuster()) {
-                // updateProcessInfo can trigger an OomAdjuster update, let the
-                // ProcessStateController batch session handle it.
-                batchSession.enqueue(
-                        () -> mListener.updateProcessInfo(updateServiceConnectionActivities,
-                                activityChange, updateOomAdj));
-            } else {
-                final Message m = PooledLambda.obtainMessage(
-                        WindowProcessListener::updateProcessInfo,
-                        mListener, updateServiceConnectionActivities, activityChange, updateOomAdj);
-                mAtm.mH.sendMessage(m);
-            }
+            // updateProcessInfo can trigger an OomAdjuster update, let the
+            // ProcessStateController batch session handle it.
+            batchSession.enqueue(
+                    () -> mListener.updateProcessInfo(updateServiceConnectionActivities,
+                            activityChange, updateOomAdj));
         }
     }
 
@@ -1537,6 +1612,13 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         } else {
             packageName = null;
         }
+        if (mAtm.getActivityStartController().isInExecution()) {
+            // This is primarily for scenarios like freeform or translucent activities, where the
+            // launch request is executed directly without a prior pause of the previous activity,
+            // causing an immediate and asynchronous process state change before logging.
+            mAtm.mTaskSupervisor.getActivityMetricsLogger().setLastLaunchingProcessState(mPid,
+                    mCurProcState, mCurAdj);
+        }
         // update ActivityManagerService.PendingStartActivityUids list.
         if (topProcessState == ActivityManager.PROCESS_STATE_TOP) {
             mAtm.mAmInternal.addPendingTopUid(mUid, mPid, mThread);
@@ -1544,30 +1626,128 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
 
         // Multiple OomAdjuster affecting state changes can occur, wrap those state changes in a
         // BatchSession.
-        try (ProcessStateController.AsyncBatchSession batchSession =
-                     mAtm.mActivityStateUpdater.startBatchSession()) {
+        try (AsyncBatchSession batchSession = mAtm.mActivityStateUpdater.startBatchSession()) {
             prepareOomAdjustment();
             // Posting the message at the front of queue so WM lock isn't held when we call into AM,
             // and the process state of starting activity can be updated quicker which will give it
             // a higher scheduling group.
-            if (Flags.pushActivityStateToOomadjuster()) {
-                batchSession.postToHead();
-                batchSession.enqueue(
-                        () -> mListener.onStartActivity(topProcessState, shouldSetProfileProc(),
-                                packageName, info.applicationInfo.longVersionCode));
-            } else {
-                final Message m = PooledLambda.obtainMessage(WindowProcessListener::onStartActivity,
-                        mListener, topProcessState, shouldSetProfileProc(), packageName,
-                        info.applicationInfo.longVersionCode);
-                mAtm.mH.sendMessageAtFrontOfQueue(m);
-            }
+            batchSession.postToHead();
+            batchSession.enqueue(
+                    () -> mListener.onStartActivity(topProcessState, shouldSetProfileProc(),
+                            packageName, info.applicationInfo.longVersionCode));
         }
     }
 
-    void appDied(String reason) {
+    /**
+     * This method has a few steps:
+     *
+     * 1) Go over all the activities in the process and find the ones that needs to be stopped.
+     * 2) During the above loop also find tasks that are handled outside of system.
+     * 3.a) If the tasks are handled outside the system
+     *      1) Send a signal about the tasks to external handler
+     *      2) Stop the activities that need to be stopped or kill the application.
+     *
+     * 3.b) If there are no tasks handled outside the system, stop the activities that need to be
+     * stopped or kill the application.
+     *
+     */
+    void stopAndKillProcessForUpdate(String pkg) {
+        final ArrayList<ActivityRecord> activities = new ArrayList<>(mActivities);
+
+        for (int i = 0; i < activities.size(); i++) {
+            final ActivityRecord r = activities.get(i);
+            final Task task = r.getTask();
+            ProtoLog.w(WM_DEBUG_PACKAGE_UPDATE, "Found activity %s for the process", r);
+            if (pkg.equals(r.packageName) && r.isRootOfTask()) {
+                if (task.getRootTask().mHandlePackageUpdate) {
+                    mUpdatingTasks.add(task);
+                }
+                // Only stop activities that are resumed and the package name of the root
+                // activity is also the same as desired package.
+                if (r.isState(RESUMED) && r.info.persistableMode == PERSIST_ACROSS_REBOOTS) {
+                    mActivitiesToBeStopped.add(r);
+                }
+            }
+        }
+
+        if (!mUpdatingTasks.isEmpty()) {
+            // TODO: b/455568724 - Wait for shells response to go ahead with killing
+            mAtm.mTaskOrganizerController.onPackageUpdateRequest(mUpdatingTasks);
+            mAtm.mPackageUpdateManager.addUpdatingTasksForPackage(pkg, mUpdatingTasks);
+            // Only stop the activities that are not meant to be handled by Shell.
+            for (int i = 0; i < mActivitiesToBeStopped.size(); i++) {
+                final ActivityRecord ar = mActivitiesToBeStopped.get(i);
+                if (!mUpdatingTasks.contains(ar.getTask())) {
+                    final Task task = ar.getTask();
+                    task.moveTaskToBack(task);
+                    ar.stopIfPossible();
+                    ProtoLog.w(WM_DEBUG_PACKAGE_UPDATE,
+                            "Process has tasks that are partially handled, so stopping and "
+                                    + "hiding %d instead",
+                            task.mTaskId);
+                }
+            }
+        } else {
+            // Shell is not handling, should core just hide the tasks here?
+            if (mActivitiesToBeStopped.isEmpty()) {
+                // There are no activities to be stopped, we can now kill the process
+                // appropriate presentation.
+                mAtm.onProcessReadyToBeKilled(pkg, this);
+            } else {
+                // Stop the activities, kill will be handled in onActivityStoppedForUpdate(). Only
+                // the persistent ones.
+                for (int i = 0; i < mActivitiesToBeStopped.size(); i++) {
+                    final ActivityRecord ar = mActivitiesToBeStopped.get(i);
+                    final Task task = ar.getTask();
+                    task.moveTaskToBack(task);
+                    ar.stopIfPossible();
+                }
+            }
+
+        }
+    }
+
+    void onActivityStopped(ActivityRecord r) {
+        // Only check for completion if the removal was successful
+        if (mActivitiesToBeStopped.remove(r)) {
+            checkAndNotifyProcessKill(r.packageName);
+        }
+    }
+
+    /**
+     * Called when a task that was marked with {@link Task#mHandlePackageUpdate} has finished
+     * its external handling process during a package update.
+     * @param task The task that has completed its package update handling.
+     */
+    void onTaskPackageUpdateHandled(Task task) {
+        if (mUpdatingTasks.remove(task)) {
+            checkAndNotifyProcessKill(task.getBasePackageName());
+        }
+    }
+
+    /**
+     * Checks if all pending activities and tasks are finished.
+     * If so, notifies the ATM that the process is ready to be killed.
+     */
+    private void checkAndNotifyProcessKill(String packageName) {
+        if (mActivitiesToBeStopped.isEmpty() && mUpdatingTasks.isEmpty()) {
+            mAtm.onProcessReadyToBeKilled(packageName, this);
+        }
+    }
+
+    /**
+     * Called when the process has died.
+     *
+     * @param reason The reason for the process death.
+     * @param exitInfoReason One of the {@code ApplicationExitInfo.REASON_*} constants.
+     * @param exitInfoSubReason One of the {@code ApplicationExitInfo.SUBREASON_*} constants.
+     */
+    public void appDied(String reason, @Reason int exitInfoReason,
+            @SubReason int exitInfoSubReason) {
         // Posting on handler so WM lock isn't held when we call into AM.
         final Message m = PooledLambda.obtainMessage(
-                WindowProcessListener::appDied, mListener, reason);
+                WindowProcessListener::appDied, mListener, reason,
+                exitInfoReason, exitInfoSubReason);
         mAtm.mH.sendMessage(m);
     }
 
@@ -1775,10 +1955,10 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                 && newParentConfig.assetsSeq > requestedOverrideConfig.assetsSeq) {
             requestedOverrideConfig.assetsSeq = ASSETS_SEQ_UNDEFINED;
         }
+        // Make sure that we don't accidentally override the activity type.
+        requestedOverrideConfig.windowConfiguration.setActivityType(ACTIVITY_TYPE_UNDEFINED);
         super.resolveOverrideConfiguration(newParentConfig);
         final Configuration resolvedConfig = getResolvedOverrideConfiguration();
-        // Make sure that we don't accidentally override the activity type.
-        resolvedConfig.windowConfiguration.setActivityType(ACTIVITY_TYPE_UNDEFINED);
         // Activity has an independent ActivityRecord#mConfigurationSeq. If this process registers
         // activity configuration, its config seq shouldn't go backwards by activity configuration.
         // Otherwise if other places send wpc.getConfiguration() to client, the configuration may
@@ -1942,7 +2122,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     void addRecentTask(Task task) {
         mRecentTasks.add(task);
         mHasRecentTasks = true;
-        mAtm.mActivityStateUpdater.setHasRecentTasksAsync(this, true);
+        mAtm.mActivityStateUpdater.setHasRecentTasksAsync(mOwner, true);
     }
 
     void removeRecentTask(Task task) {
@@ -1950,7 +2130,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         final boolean hasRecentTask = !mRecentTasks.isEmpty();
         mHasRecentTasks = hasRecentTask;
         if (!hasRecentTask) {
-            mAtm.mActivityStateUpdater.setHasRecentTasksAsync(this, false);
+            mAtm.mActivityStateUpdater.setHasRecentTasksAsync(mOwner, false);
         }
     }
 
@@ -1965,7 +2145,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         }
         mRecentTasks.clear();
         mHasRecentTasks = false;
-        mAtm.mActivityStateUpdater.setHasRecentTasksAsync(this, false);
+        mAtm.mActivityStateUpdater.setHasRecentTasksAsync(mOwner, false);
     }
 
     public void appEarlyNotResponding(String annotation, Runnable killAppCallback) {
@@ -2060,27 +2240,29 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     }
 
     @Override
-    public void onCurRawAdjChanged(int curRawAdj) {
+    public void onCurRawAdjChanged(@OomAdjust int curRawAdj) {
+        // TODO: b/489901078 - Remove this method after {@link Flags#encapsulateCurOomAdj()} is
+        //                     enabled.
         mPerceptible = (curRawAdj <= PERCEPTIBLE_APP_ADJ);
     }
 
     @Override
-    public void onCurAdjChanged(int curAdj) {
+    public void onCurAdjChanged(@OomAdjust int curAdj) {
         mCurAdj = curAdj;
     }
 
     @Override
-    public void onCurrentSchedulingGroupChanged(int curSchedGroup) {
+    public void onCurrentSchedulingGroupChanged(@SchedGroup int curSchedGroup) {
         mCurSchedGroup = curSchedGroup;
     }
 
     @Override
-    public void onCurProcStateChanged(int curProcState) {
+    public void onCurProcStateChanged(@ProcessState int curProcState) {
         mCurProcState = curProcState;
     }
 
     @Override
-    public void onReportedProcStateChanged(int repProcState) {
+    public void onReportedProcStateChanged(@ProcessState int repProcState) {
         setReportedProcState(repProcState);
     }
 
@@ -2094,18 +2276,15 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
         mHasOverlayUi = hasOverlayUi;
     }
 
-    @Override
-    public void onInteractionEventTimeChanged(long interactionEventTime) {
+    public void setInteractionEventTime(long interactionEventTime) {
         mInteractionEventTime = interactionEventTime;
     }
 
-    @Override
-    public void onFgInteractionTimeChanged(long fgInteractionTime) {
+    public void setFgInteractionTime(long fgInteractionTime) {
         mFgInteractionTime = fgInteractionTime;
     }
 
-    @Override
-    public void onWhenUnimportantChanged(long whenUnimportant) {
+    public void setWhenUnimportant(long whenUnimportant) {
         mWhenUnimportant = whenUnimportant;
     }
 
@@ -2164,6 +2343,29 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     /** Sets the current stopped state of the app, which is reset as soon as metrics are logged */
     public void setStoppedState(@StoppedState int stoppedState) {
         mStoppedState = stoppedState;
+    }
+
+    /** Returns LastExitInfo value (which is effectively a constructor param). */
+    @Nullable
+    ApplicationExitInfo getLastExitInfo() {
+        return mLastExitInfo;
+    }
+
+    /**
+     * Sets LastExitInfo. The function is called only once, right after construction.
+     * This effectively makes LastExitInfo a constructor param.
+     */
+    public void initLastExitInfo(@Nullable ApplicationExitInfo exitInfo) {
+        mLastExitInfo = exitInfo;
+    }
+
+    boolean isAppRestartLogged() {
+        return mAppRestartLogged;
+    }
+
+    /** Sets AppRestartLogged flag. */
+    void setAppRestartLogged() {
+        mAppRestartLogged = true;
     }
 
     boolean getWasStoppedLogged() {
@@ -2225,21 +2427,32 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
 
     @Override
     public String toString() {
-        return mOwner != null ? mOwner.toString() : null;
+        return mOwner.toString();
     }
 
-    public void dump(PrintWriter pw, String prefix) {
+    /**
+     * Dumps the state of this {@link WindowProcessController} for debugging purposes.
+     *
+     * <p>This includes activities (both local and remote), recent tasks, configuration states,
+     * animation reasons, and internal state flags used for priority calculation.
+     *
+     * @param pw The {@link IndentingPrintWriter} to which the state should be dumped.
+     */
+    public void dump(@NonNull IndentingPrintWriter pw) {
         synchronized (mAtm.mGlobalLock) {
             if (mActivities.size() > 0) {
-                pw.print(prefix); pw.println("Activities:");
+                pw.println("Activities:");
+                pw.increaseIndent();
                 for (int i = 0; i < mActivities.size(); i++) {
-                    pw.print(prefix); pw.print("  - "); pw.println(mActivities.get(i));
+                    pw.print("- "); pw.println(mActivities.get(i));
                 }
+                pw.decreaseIndent();
             }
             if (mRemoteActivities != null && !mRemoteActivities.isEmpty()) {
-                pw.print(prefix); pw.println("Remote Activities:");
+                pw.println("Remote Activities:");
+                pw.increaseIndent();
                 for (int i = mRemoteActivities.size() - 1; i >= 0; i--) {
-                    pw.print(prefix); pw.print("  - ");
+                    pw.print("- ");
                     pw.print(mRemoteActivities.keyAt(i)); pw.print(" flags=");
                     final int flags = mRemoteActivities.valueAt(i)[0];
                     if ((flags & REMOTE_ACTIVITY_FLAG_HOST_ACTIVITY) != 0) {
@@ -2250,28 +2463,32 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
                     }
                     pw.println();
                 }
+                pw.decreaseIndent();
             }
             if (mRecentTasks.size() > 0) {
-                pw.println(prefix + "Recent Tasks:");
+                pw.println("Recent Tasks:");
+                pw.increaseIndent();
                 for (int i = 0; i < mRecentTasks.size(); i++) {
-                    pw.println(prefix + "  - " + mRecentTasks.get(i));
+                    pw.println("- " + mRecentTasks.get(i));
                 }
+                pw.decreaseIndent();
             }
 
             if (mVrThreadTid != 0) {
-                pw.print(prefix); pw.print("mVrThreadTid="); pw.println(mVrThreadTid);
+                pw.print("mVrThreadTid", mVrThreadTid).println();
             }
 
-            mBgLaunchController.dump(pw, prefix);
+            mBgLaunchController.dump(pw);
         }
-        pw.println(prefix + " Configuration=" + getConfiguration());
-        pw.println(prefix + " OverrideConfiguration=" + getRequestedOverrideConfiguration());
-        pw.println(prefix + " mLastReportedConfiguration=" + (mHasCachedConfiguration
-                ? ("(cached) " + mLastReportedConfiguration) : mLastReportedConfiguration));
+        pw.print("Configuration", getConfiguration()).println();
+        pw.print("OverrideConfiguration", getRequestedOverrideConfiguration()).println();
+        pw.print("mLastReportedConfiguration",
+                (mHasCachedConfiguration ? ("(cached) " + mLastReportedConfiguration)
+                        : mLastReportedConfiguration)).println();
 
         final int animatingReasons = mAnimatingReasons;
         if (animatingReasons != 0) {
-            pw.print(prefix + " mAnimatingReasons=");
+            pw.print("mAnimatingReasons=");
             if ((animatingReasons & ANIMATING_REASON_REMOTE_ANIMATION) != 0) {
                 pw.print("remote-animation|");
             }
@@ -2281,12 +2498,12 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
             pw.println();
         }
         if (mUseFifoUiScheduling) {
-            pw.println(prefix + " mUseFifoUiScheduling=true");
+            pw.println("mUseFifoUiScheduling=true");
         }
 
         final int stateFlags = mActivityStateFlags;
         if (stateFlags != ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER) {
-            pw.print(prefix + " mActivityStateFlags=");
+            pw.print("mActivityStateFlags=");
             if ((stateFlags & ACTIVITY_STATE_FLAG_IS_WINDOW_VISIBLE) != 0) {
                 pw.print("W|");
             }
@@ -2314,7 +2531,7 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
             }
             final int taskLayer = stateFlags & ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER;
             if (taskLayer != ACTIVITY_STATE_FLAG_MASK_MIN_TASK_LAYER) {
-                pw.print("taskLayer=" + taskLayer);
+                pw.print("taskLayer", taskLayer);
             }
             pw.println();
         }
@@ -2370,9 +2587,6 @@ public class WindowProcessController extends ConfigurationContainer<Configuratio
     }
 
     void addListener(@NonNull WindowProcessController.Listener listener) {
-        if (!com.android.window.flags.Flags.disposeTaskFragmentSynchronously()) {
-            return;
-        }
         if (mListeners == null) {
             mListeners = new ArrayList<>();
         }

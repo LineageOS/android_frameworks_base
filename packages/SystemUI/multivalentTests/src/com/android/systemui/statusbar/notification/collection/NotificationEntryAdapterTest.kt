@@ -23,13 +23,13 @@ import android.app.NotificationChannel.NEWS_ID
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.os.UserHandle
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import android.service.notification.NotificationListenerService.REASON_CANCEL
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.notifications.stack.shared.BUCKET_ALERTING
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.RankingBuilder
 import com.android.systemui.statusbar.notification.collection.coordinator.mockVisualStabilityCoordinator
@@ -41,8 +41,6 @@ import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notification.row.entryAdapterFactory
 import com.android.systemui.statusbar.notification.row.mockNotificationActionClickManager
 import com.android.systemui.statusbar.notification.row.onUserInteractionCallback
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi
-import com.android.systemui.statusbar.notification.stack.BUCKET_ALERTING
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -59,7 +57,6 @@ import org.mockito.kotlin.whenever
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 @RunWithLooper
-@EnableFlags(NotificationBundleUi.FLAG_NAME)
 class NotificationEntryAdapterTest : SysuiTestCase() {
     private val kosmos = testKosmos().apply { onUserInteractionCallback = mock() }
 
@@ -309,7 +306,7 @@ class NotificationEntryAdapterTest : SysuiTestCase() {
 
         underTest.onImportanceChanged()
         verify(kosmos.mockVisualStabilityCoordinator)
-            .temporarilyAllowSectionChanges(eq(entry), anyLong())
+            .temporarilyAllowFreeMovement(eq(entry), anyLong())
     }
 
     @Test

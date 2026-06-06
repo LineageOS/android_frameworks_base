@@ -15,6 +15,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.util.ArraySet;
 
@@ -47,9 +48,7 @@ public class TestLooperManager {
 
     private boolean mReleased;
 
-    /**
-     * @hide
-     */
+    @Hide
     public TestLooperManager(Looper looper) {
         synchronized (sHeldLoopers) {
             if (sHeldLoopers.contains(looper)) {

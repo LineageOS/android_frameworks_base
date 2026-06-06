@@ -17,6 +17,7 @@
 package android.app.trust;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SystemService;
@@ -38,16 +39,15 @@ import java.util.List;
 
 /**
  * See {@link com.android.server.trust.TrustManagerService}
- * @hide
  */
+@Hide
 @SystemService(Context.TRUST_SERVICE)
 public class TrustManager {
 
     /**
      * Intent action used to identify services that can serve as significant providers.
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstant.SdkConstantType.SERVICE_ACTION)
     public static final String ACTION_BIND_SIGNIFICANT_PLACE_PROVIDER =
             "com.android.trust.provider.SignificantPlaceProvider.BIND";
@@ -89,7 +89,7 @@ public class TrustManager {
     }
 
     /**
-     * Reports that user {@param userId} has tried to unlock the device.
+     * Reports that user {@code userId} has tried to unlock the device.
      *
      * @param successful if true, the unlock attempt was successful.
      *
@@ -133,7 +133,7 @@ public class TrustManager {
     }
 
     /**
-     * Reports that user {@param userId} has entered a temporary device lockout.
+     * Reports that user {@code userId} has entered a temporary device lockout.
      *
      * This generally occurs when  the user has unsuccessfully tried to unlock the device too many
      * times. The user will then be unable to unlock the device until a set amount of time has
@@ -153,7 +153,7 @@ public class TrustManager {
     }
 
     /**
-     * Reports that the list of enabled trust agents changed for user {@param userId}.
+     * Reports that the list of enabled trust agents changed for user {@code userId}.
      *
      * Requires the {@link android.Manifest.permission#ACCESS_KEYGUARD_SECURE_STORAGE} permission.
      */
@@ -290,7 +290,7 @@ public class TrustManager {
     }
 
     /**
-     * @return whether {@param userId} has enabled and configured trust agents. Ignores short-term
+     * @return whether {@code userId} has enabled and configured trust agents. Ignores short-term
      * unavailability of trust due to {@link LockPatternUtils.StrongAuthTracker}.
      */
     @RequiresPermission(android.Manifest.permission.TRUST_LISTENER)
@@ -333,9 +333,8 @@ public class TrustManager {
     /**
      * Returns true if the device is currently in a significant place, and false in all other
      * circumstances.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.ACCESS_FINE_LOCATION)
     public boolean isInSignificantPlace() {
         try {

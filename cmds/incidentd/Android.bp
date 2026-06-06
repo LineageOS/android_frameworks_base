@@ -188,7 +188,6 @@ cc_fuzz {
             "yaochen@google.com",
             "yanmin@google.com",
         ],
-        triage_assignee: "waghpawan@google.com",
     },
 
     srcs: [

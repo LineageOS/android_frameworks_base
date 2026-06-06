@@ -31,7 +31,6 @@ import java.util.ArrayList;
  *      *Pos:       Position in the whole data set (as if it were a single buffer).
  *      *Index:     Position within a buffer.
  *      *BufIndex:  Index of a buffer within the mBuffers list
- * @hide
  */
 @TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass

@@ -16,26 +16,72 @@
 
 package com.android.systemui.bluetooth.qsdialog
 
-import android.view.LayoutInflater
+import android.view.View
+import androidx.asynclayoutinflater.view.AsyncLayoutInflater
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.systemui.bluetooth.ui.viewModel.BluetoothDetailsContentViewModel
+import com.android.systemui.qs.tiles.dialog.rememberAsyncDetailsLookaheadState
 import com.android.systemui.res.R
 
+/**
+ * Displays the content for the Bluetooth details dialog.
+ *
+ * @param detailsContentViewModel The ViewModel managing the state and view binding for this
+ *   content.
+ * @param onContentReady Callback invoked when the content is initially updated and ready to be
+ *   displayed.
+ */
 @Composable
-fun BluetoothDetailsContent(detailsContentViewModel: BluetoothDetailsContentViewModel) {
+fun BluetoothDetailsContent(
+    detailsContentViewModel: BluetoothDetailsContentViewModel,
+    onContentReady: () -> Unit,
+) {
+  val context = LocalContext.current
+  val onContentReadyCallback by rememberUpdatedState(onContentReady)
+
+  val state = rememberAsyncDetailsLookaheadState()
+
+  var inflatedView by remember { mutableStateOf<View?>(null) }
+  LaunchedEffect(context) {
+    AsyncLayoutInflater(context).inflate(R.layout.bluetooth_tile_details, /* parent = */ null) { view, _, _ ->
+      inflatedView = view
+    }
+  }
+
+  if (inflatedView != null) {
     AndroidView(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().then(state.modifier),
         factory = { context ->
-            // Inflate with the existing dialog xml layout
-            val view =
-                LayoutInflater.from(context)
-                    .inflate(R.layout.bluetooth_tile_details, /* root= */ null)
-            detailsContentViewModel.bindDetailsView(view)
-            view
+          val view = inflatedView!!
+          view.addOnLayoutChangeListener(state.layoutListener)
+
+          val listener =
+              object : BluetoothDetailsContentManager.Listener {
+                override fun onContentUpdated() {
+                  // Mark the content as ready upon the first update.
+                  state.isContentReady = true
+                  onContentReadyCallback()
+                  detailsContentViewModel.contentManager.removeListener(this)
+                }
+              }
+          detailsContentViewModel.bindDetailsView(view, listener)
+
+          view
         },
-        onRelease = { detailsContentViewModel.unbindDetailsView() },
+        onRelease = {
+          it.removeOnLayoutChangeListener(state.layoutListener)
+          detailsContentViewModel.unbindDetailsView()
+        },
     )
+  }
 }

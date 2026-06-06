@@ -35,7 +35,7 @@ import kotlinx.coroutines.flow.emptyFlow
  */
 @SysUISingleton
 class NoopDeviceEntryFaceAuthRepository @Inject constructor() : DeviceEntryFaceAuthRepository {
-    override val isAuthenticated: StateFlow<Boolean> = MutableStateFlow(false)
+    override val isCurrentUserAuthenticated: StateFlow<Boolean> = MutableStateFlow(false)
 
     override val canRunFaceAuth: StateFlow<Boolean> = MutableStateFlow(false)
 
@@ -69,4 +69,12 @@ class NoopDeviceEntryFaceAuthRepository @Inject constructor() : DeviceEntryFaceA
 
     /** Stop currently running face authentication or detection. */
     override fun cancel() {}
+
+    override fun registerListener(
+        listener: DeviceEntryFaceAuthRepository.FaceAuthRepositoryListener
+    ) {}
+
+    override fun unregisterListener(
+        listener: DeviceEntryFaceAuthRepository.FaceAuthRepositoryListener
+    ) {}
 }

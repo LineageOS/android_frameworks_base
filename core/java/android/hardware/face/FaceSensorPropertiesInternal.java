@@ -16,6 +16,7 @@
 
 package android.hardware.face;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.biometrics.ComponentInfoInternal;
 import android.hardware.biometrics.SensorProperties;
@@ -26,8 +27,8 @@ import java.util.List;
 
 /**
  * Container for face sensor properties.
- * @hide
  */
+@Hide
 public class FaceSensorPropertiesInternal extends SensorPropertiesInternal {
     /**
      * See {@link FaceSensorProperties.SensorType}.

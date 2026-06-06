@@ -16,6 +16,7 @@
 
 package android.view.textclassifier;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.provider.DeviceConfig;
 
@@ -34,8 +35,8 @@ import java.util.Optional;
  * </pre>
  *
  * @see android.provider.DeviceConfig#NAMESPACE_TEXTCLASSIFIER
- * @hide
  */
+@Hide
 // TODO: Rename to TextClassifierSettings.
 public final class TextClassificationConstants {
     /** Whether the smart linkify feature is enabled. */

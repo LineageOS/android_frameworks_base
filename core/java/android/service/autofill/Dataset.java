@@ -121,46 +121,52 @@ import java.util.regex.Pattern;
  *
  */
 public final class Dataset implements Parcelable {
+
     /**
      * This dataset is picked because of unknown reason.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_UNKNOWN = 0;
+
     /**
      * This dataset is picked because pcc wasn't enabled.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_NO_PCC = 1;
+
     /**
      * This dataset is picked because provider gave this dataset.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_PROVIDER_DETECTION_ONLY = 2;
+
     /**
      * This dataset is picked because provider detection was preferred. However, provider also made
      * this dataset available for PCC detected types, so they could've been picked up by PCC
      * detection. This however doesn't imply that this dataset would've been chosen for sure. For
      * eg, if PCC Detection was preferred, and PCC detected other field types, which wasn't
      * applicable to this dataset, it wouldn't have been shown.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_PROVIDER_DETECTION_PREFERRED_WITH_PCC = 3;
+
     /**
      * This dataset is picked because of PCC detection was chosen.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_PCC_DETECTION_ONLY = 4;
+
     /**
      * This dataset is picked because of PCC Detection was preferred. However, Provider also gave
      * this dataset, so if PCC wasn't enabled, this dataset would've been eligible anyway.
-     * @hide
      */
+    @Hide
     public static final int PICK_REASON_PCC_DETECTION_PREFERRED_WITH_PROVIDER = 5;
 
     /**
      * Reason why the dataset was eligible for autofill.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "PICK_REASON_" }, value = {
             PICK_REASON_UNKNOWN,
             PICK_REASON_NO_PCC,
@@ -197,8 +203,8 @@ public final class Dataset implements Parcelable {
     /**
      * Constructor to copy the dataset, but replaces the AutofillId with the given input.
      * Useful to modify the field type, and provide autofillId.
-     * @hide
      */
+    @Hide
     public Dataset(
             ArrayList<AutofillId> fieldIds,
             ArrayList<AutofillValue> fieldValues,
@@ -236,8 +242,8 @@ public final class Dataset implements Parcelable {
     /**
      * Constructor to copy the dataset, but replaces the AutofillId with the given input.
      * Useful to modify the field type, and provide autofillId.
-     * @hide
      */
+    @Hide
     public Dataset(Dataset dataset, ArrayList<AutofillId> ids) {
         mFieldIds = ids;
         mFieldValues = dataset.mFieldValues;
@@ -276,49 +282,42 @@ public final class Dataset implements Parcelable {
         mAutofillDatatypes = builder.mAutofillDatatypes;
     }
 
-    /** @hide */
     @TestApi
     @SuppressLint({"ConcreteCollection", "NullableCollection"})
     public @Nullable ArrayList<String> getAutofillDatatypes() {
         return mAutofillDatatypes;
     }
 
-    /** @hide */
     @TestApi
     @SuppressLint({"ConcreteCollection", "NullableCollection"})
     public @Nullable ArrayList<AutofillId> getFieldIds() {
         return mFieldIds;
     }
 
-    /** @hide */
     @TestApi
     @SuppressLint({"ConcreteCollection", "NullableCollection"})
     public @Nullable ArrayList<AutofillValue> getFieldValues() {
         return mFieldValues;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable RemoteViews getFieldPresentation(int index) {
         final RemoteViews customPresentation = mFieldPresentations.get(index);
         return customPresentation != null ? customPresentation : mPresentation;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable RemoteViews getFieldDialogPresentation(int index) {
         final RemoteViews customPresentation = mFieldDialogPresentations.get(index);
         return customPresentation != null ? customPresentation : mDialogPresentation;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable InlinePresentation getFieldInlinePresentation(int index) {
         final InlinePresentation inlinePresentation = mFieldInlinePresentations.get(index);
         return inlinePresentation != null ? inlinePresentation : mInlinePresentation;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable InlinePresentation getFieldInlineTooltipPresentation(int index) {
         final InlinePresentation inlineTooltipPresentation =
@@ -327,7 +326,6 @@ public final class Dataset implements Parcelable {
                 ? inlineTooltipPresentation : mInlineTooltipPresentation;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable DatasetFieldFilter getFilter(int index) {
         return mFieldFilters.get(index);
@@ -338,33 +336,27 @@ public final class Dataset implements Parcelable {
      * augmented autofill. The target field for the content is available via {@link #getFieldIds()}
      * (guaranteed to have a single field id set when the return value here is non-null). See
      * {@link Builder#setContent(AutofillId, ClipData)} for more info.
-     *
-     * @hide
      */
     @TestApi
     public @Nullable ClipData getFieldContent() {
         return mFieldContent;
     }
 
-    /** @hide */
     @TestApi
     public @Nullable IntentSender getAuthentication() {
         return mAuthentication;
     }
 
-    /** @hide */
     @Hide
     public @Nullable Intent getCredentialFillInIntent() {
         return mCredentialFillInIntent;
     }
 
-    /** @hide */
     @Hide
     public void setCredentialFillInIntent(Intent intent) {
         mCredentialFillInIntent = intent;
     }
 
-    /** @hide */
     @TestApi
     public boolean isEmpty() {
         return mFieldIds == null || mFieldIds.isEmpty();
@@ -434,8 +426,6 @@ public final class Dataset implements Parcelable {
      * Gets the id of this dataset.
      *
      * @return The id of this dataset or {@code null} if not set
-     *
-     * @hide
      */
     @TestApi
     public @Nullable String getId() {
@@ -444,16 +434,16 @@ public final class Dataset implements Parcelable {
 
     /**
      * Sets the reason as to why this dataset is eligible
-     * @hide
      */
+    @Hide
     public void setEligibleReasonReason(@DatasetEligibleReason int eligibleReason) {
         this.mEligibleReason = eligibleReason;
     }
 
     /**
      * Get the reason as to why this dataset is eligible.
-     * @hide
      */
+    @Hide
     public @DatasetEligibleReason int getEligibleReason() {
         return mEligibleReason;
     }
@@ -511,7 +501,6 @@ public final class Dataset implements Parcelable {
          * @param inlinePresentation The {@link InlinePresentation} used to visualize this dataset
          *              as inline suggestions. If the dataset supports inline suggestions,
          *              this should not be null.
-         * @hide
          * @deprecated Use {@link #Builder(Presentations)} instead.
          */
         @SystemApi
@@ -657,8 +646,6 @@ public final class Dataset implements Parcelable {
          * used by the platform to associate data with a given dataset. These extras will be
          * merged with the {@code clientState} and sent as part of the fill in intent when
          * the {@code authentication} intentSender is invoked.
-         *
-         * @hide
          */
         @Hide
         public @NonNull Builder setCredentialFillInIntent(@Nullable Intent credentialFillInIntent) {
@@ -721,10 +708,7 @@ public final class Dataset implements Parcelable {
          * {@link ClipData.Item#getIntent() contains an intent}
          *
          * @return this builder.
-         *
-         * @hide
          */
-        @TestApi
         @SystemApi
         @SuppressLint("MissingGetterMatchingBuilder")
         public @NonNull Builder setContent(@NonNull AutofillId id, @Nullable ClipData content) {
@@ -732,7 +716,7 @@ public final class Dataset implements Parcelable {
             if (content != null) {
                 for (int i = 0; i < content.getItemCount(); i++) {
                     Preconditions.checkArgument(content.getItemAt(i).getIntent() == null,
-                            "Content items cannot contain an Intent: content=" + content);
+                            "Content items cannot contain an Intent: content=%s", content);
                 }
             }
             setLifeTheUniverseAndEverything(id, null, null, null, null, null, null);
@@ -1235,7 +1219,6 @@ public final class Dataset implements Parcelable {
          *
          * @return this builder.
          * @deprecated Use {@link #setField(AutofillId, Field)} instead.
-         * @hide
          */
         @Deprecated
         @SystemApi
@@ -1506,13 +1489,11 @@ public final class Dataset implements Parcelable {
      * dataset field&dash; we cannot use a {@link Pattern} directly because then we wouldn't be
      * able to differentiate whether the service explicitly passed a {@code null} filter to disable
      * filter, or when it called the methods that does not take a filter {@link Pattern}.
-     *
-     * @hide
      */
     @TestApi
     public static final class DatasetFieldFilter implements Parcelable {
 
-        /** @hide */
+        @Hide
         @Nullable
         public final Pattern pattern;
 

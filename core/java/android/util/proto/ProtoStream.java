@@ -16,6 +16,7 @@
 
 package android.util.proto;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
@@ -29,9 +30,8 @@ import java.lang.annotation.RetentionPolicy;
  *
  * Contains a set of constants and methods used in generated code for
  * {@link ProtoOutputStream}.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ProtoStream {
 
@@ -134,9 +134,9 @@ public class ProtoStream {
 
     /**
      * Mask to select the field id from a tag.
-     * @hide (not used by anything, and not actually useful, because you also want
      * to shift when you mask the field id).
      */
+    @Hide
     public static final int FIELD_ID_MASK = ~WIRE_TYPE_MASK;
 
     /**
@@ -200,8 +200,8 @@ public class ProtoStream {
 
     /**
      * Not a real field type.
-     * @hide
      */
+    @Hide
     public static final long FIELD_TYPE_UNKNOWN = 0;
 
 
@@ -555,27 +555,24 @@ public class ProtoStream {
 
     /**
      * Get the encoded tag size from the token.
-     *
-     * @hide
      */
+    @Hide
     public static int getTagSizeFromToken(long token) {
         return (int) (0x7 & (token >> 61));
     }
 
     /**
      * Get whether the token has the repeated bit set to true or false
-     *
-     * @hide
      */
+    @Hide
     public static boolean getRepeatedFromToken(long token) {
         return (0x1 & (token >> 60)) != 0;
     }
 
     /**
      * Get the nesting depth from the token.
-     *
-     * @hide
      */
+    @Hide
     public static int getDepthFromToken(long token) {
         return (int) (0x01ff & (token >> 51));
     }
@@ -586,18 +583,16 @@ public class ProtoStream {
      * <p>The object ID is a serial number for the
      * startObject calls that have happened on this object.  The values are truncated
      * to 9 bits, but that is sufficient for error checking.
-     *
-     * @hide
      */
+    @Hide
     public static int getObjectIdFromToken(long token) {
         return (int) (0x07ffff & (token >> 32));
     }
 
     /**
      * Get the location of the offset recorded in the token.
-     *
-     * @hide
      */
+    @Hide
     public static int getOffsetFromToken(long token) {
         return (int) token;
     }
@@ -607,9 +602,8 @@ public class ProtoStream {
      *
      * <p>The object IDs start at -1 and count backwards, so that the value is unlikely
      * to alias with an actual size field that had been written.
-     *
-     * @hide
      */
+    @Hide
     public static int convertObjectIdToOrdinal(int objectId) {
         return (-1 & 0x07ffff) - objectId;
     }
@@ -630,8 +624,6 @@ public class ProtoStream {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected ProtoStream() {}
 }

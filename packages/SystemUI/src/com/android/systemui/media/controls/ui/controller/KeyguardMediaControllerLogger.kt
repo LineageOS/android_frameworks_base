@@ -26,7 +26,7 @@ import javax.inject.Inject
 /** Logger class for [KeyguardMediaController]. */
 open class KeyguardMediaControllerLogger
 @Inject
-constructor(@KeyguardMediaControllerLog private val logBuffer: LogBuffer) {
+constructor(@param:KeyguardMediaControllerLog private val logBuffer: LogBuffer) {
 
     fun logRefreshMediaPosition(
         reason: String,

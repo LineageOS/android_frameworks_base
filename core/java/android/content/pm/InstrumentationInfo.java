@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.SparseArray;
@@ -88,8 +89,8 @@ public class InstrumentationInfo extends PackageItemInfo implements Parcelable {
      * Cycles do not exist because they are illegal and screened for during installation.
      *
      * May be null if no splits are installed, or if no dependencies exist between them.
-     * @hide
      */
+    @Hide
     public SparseArray<int[]> splitDependencies;
 
     /**
@@ -97,21 +98,28 @@ public class InstrumentationInfo extends PackageItemInfo implements Parcelable {
      */
     public String dataDir;
 
-    /** {@hide} */
+    @Hide
     public String deviceProtectedDataDir;
-    /** {@hide} */
+
+    @Hide
     public String credentialProtectedDataDir;
 
-    /** {@hide} */
+    @Hide
     public String primaryCpuAbi;
 
-    /** {@hide} */
+    @Hide
     public String secondaryCpuAbi;
 
-    /** {@hide} Full path to the directory containing primary ABI native libraries. */
+    /**
+     * Full path to the directory containing primary ABI native libraries.
+     */
+    @Hide
     public String nativeLibraryDir;
 
-    /** {@hide} Full path to the directory containing secondary ABI native libraries. */
+    /**
+     * Full path to the directory containing secondary ABI native libraries.
+     */
+    @Hide
     public String secondaryNativeLibraryDir;
 
     /**
@@ -209,7 +217,7 @@ public class InstrumentationInfo extends PackageItemInfo implements Parcelable {
         functionalTest = source.readInt() != 0;
     }
 
-    /** {@hide} */
+    @Hide
     public void copyTo(ApplicationInfo ai) {
         ai.packageName = packageName;
         ai.sourceDir = sourceDir;

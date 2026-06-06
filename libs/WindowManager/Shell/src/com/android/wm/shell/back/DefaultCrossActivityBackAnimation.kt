@@ -21,27 +21,47 @@ import android.view.SurfaceControl
 import android.window.BackEvent
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
+import com.android.wm.shell.bubbles.BubbleController
 import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import java.util.Optional
 import javax.inject.Inject
 import kotlin.math.max
+import kotlin.math.min
 
 /** Class that defines cross-activity animation. */
-class DefaultCrossActivityBackAnimation
-@Inject
-constructor(
+class DefaultCrossActivityBackAnimation(
     context: Context,
     background: BackAnimationBackground,
     rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
-    @ShellMainThread handler: Handler,
+    handler: Handler,
+    bubbleController: Optional<BubbleController>,
+    transaction: SurfaceControl.Transaction,
 ) :
     CrossActivityBackAnimation(
         context,
         background,
         rootTaskDisplayAreaOrganizer,
-        SurfaceControl.Transaction(),
-        handler
+        transaction,
+        handler,
+        bubbleController,
     ) {
+
+    @Inject
+    constructor(
+        context: Context,
+        background: BackAnimationBackground,
+        rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
+        @ShellMainThread handler: Handler,
+        bubbleController: Optional<BubbleController>,
+    ) : this(
+        context,
+        background,
+        rootTaskDisplayAreaOrganizer,
+        handler,
+        bubbleController,
+        SurfaceControl.Transaction(),
+    )
 
     private val postCommitInterpolator = Interpolators.EMPHASIZED
     private val enteringStartOffset =
@@ -56,16 +76,21 @@ constructor(
         targetClosingRect.scaleCentered(MAX_SCALE)
         if (swipeEdge != BackEvent.EDGE_RIGHT) {
             targetClosingRect.offset(
-                    startClosingRect.right - targetClosingRect.right - displayBoundsMargin,
-                    0f
+                startClosingRect.right - targetClosingRect.right - displayBoundsMargin,
+                0f,
             )
         }
     }
 
     override fun preparePreCommitEnteringRectMovement() {
-        // the entering target starts 96dp to the left of the screen edge...
         startEnteringRect.set(startClosingRect)
-        startEnteringRect.offset(-enteringStartOffset, 0f)
+        val nonRoundedHeight = startClosingRect.height() - 2 * cornerRadius
+        val startScale =
+            min(INITIAL_ENTERING_SCALE, nonRoundedHeight / startEnteringRect.height())
+        startEnteringRect.scaleCentered(startScale)
+        // the entering target starts 96dp to the left of the screen edge...
+        val startOffset = max(startEnteringRect.width() * (1f - MAX_SCALE), enteringStartOffset)
+        startEnteringRect.offset(-startOffset, 0f)
         // ...and gets scaled in sync with the closing target
         targetEnteringRect.set(startEnteringRect)
         targetEnteringRect.scaleCentered(MAX_SCALE)
@@ -94,18 +119,17 @@ constructor(
             closingTarget?.leash,
             currentClosingRect,
             closingAlpha,
-            flingMode = FlingMode.FLING_BOUNCE
+            flingMode = FlingMode.FLING_BOUNCE,
         )
         currentEnteringRect.setInterpolatedRectF(startEnteringRect, targetEnteringRect, progress)
         applyTransform(
             enteringTarget?.leash,
             currentEnteringRect,
             1f,
-            flingMode = FlingMode.FLING_BOUNCE
+            flingMode = FlingMode.FLING_BOUNCE,
         )
         applyTransaction()
     }
-
 
     companion object {
         private const val POST_COMMIT_DURATION = 450L

@@ -23,7 +23,7 @@ import static android.util.TypedValue.COMPLEX_UNIT_DIP;
 import static android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
 import static android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL;
 import static android.view.WindowManager.LayoutParams.FLAG_SLIPPERY;
-import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_PANEL;
+import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_SUB_PANEL;
 import static android.window.TaskFragmentOperation.OP_TYPE_CREATE_OR_MOVE_TASK_FRAGMENT_DECOR_SURFACE;
 import static android.window.TaskFragmentOperation.OP_TYPE_REMOVE_TASK_FRAGMENT_DECOR_SURFACE;
 import static android.window.TaskFragmentOperation.OP_TYPE_SET_DECOR_SURFACE_BOOSTED;
@@ -52,6 +52,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RotateDrawable;
 import android.hardware.display.DisplayManager;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -62,6 +63,7 @@ import android.view.VelocityTracker;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.WindowlessWindowManager;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.PathInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
@@ -79,8 +81,6 @@ import androidx.window.extensions.embedding.SplitAttributes.SplitType.RatioSplit
 
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.window.flags.Flags;
-
 import java.util.Objects;
 import java.util.concurrent.Executor;
 
@@ -125,6 +125,40 @@ class DividerPresenter implements View.OnTouchListener {
     @NonNull
     private final Executor mCallbackExecutor;
 
+    @NonNull
+    private final View.AccessibilityDelegate mAccessibilityDelegate =
+            new View.AccessibilityDelegate() {
+                @Override
+                public void onInitializeAccessibilityNodeInfo(
+                        View host, AccessibilityNodeInfo info) {
+                    super.onInitializeAccessibilityNodeInfo(host, info);
+                    // Mark as scrollable and add scroll actions to support a11y gestures
+                    // like "right-then-left" and "left-then-right".
+                    info.setScrollable(true);
+                    info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+                    info.addAction(
+                            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+
+                    // A11y will announce "Double tap to activate" if the node is clickable.
+                    // Since the divider is meant to be dragged or scrolled but not clicked,
+                    // we set clickable to false and remove the click action to suppress the hint.
+                    // We set the class name to View to suppress the role announcement (e.g.,
+                    // "Button").
+                    info.setClassName(View.class.getName());
+                    info.setClickable(false);
+                    info.removeAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+                }
+
+                @Override
+                public boolean performAccessibilityAction(View host, int action, Bundle args) {
+                    if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                            || action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
+                        return DividerPresenter.this.performAccessibilityAction(action);
+                    }
+                    return super.performAccessibilityAction(host, action, args);
+                }
+            };
+
     /**
      * The VelocityTracker of the divider, used to track the dragging velocity. This field is
      * {@code null} until dragging starts.
@@ -168,7 +202,8 @@ class DividerPresenter implements View.OnTouchListener {
      * (top-to-bottom or bottom-to-top), it is the y coordinate in the task window.
      */
     @GuardedBy("mLock")
-    private int mDividerPosition;
+    @VisibleForTesting
+    int mDividerPosition;
 
     /** Indicates if there are containers to be finished since the divider has appeared. */
     @GuardedBy("mLock")
@@ -188,10 +223,6 @@ class DividerPresenter implements View.OnTouchListener {
             @NonNull TaskFragmentParentInfo parentInfo,
             @Nullable SplitContainer topSplitContainer,
             boolean isTaskFragmentVanished) {
-        if (!Flags.activityEmbeddingInteractiveDividerFlag()) {
-            return;
-        }
-
         synchronized (mLock) {
             // Clean up the decor surface if top SplitContainer is null.
             if (topSplitContainer == null) {
@@ -279,16 +310,17 @@ class DividerPresenter implements View.OnTouchListener {
         }
         final Properties previousProperties = mProperties;
         mProperties = properties;
+        mDividerPosition = mProperties.mInitialDividerPosition;
 
         if (mRenderer == null) {
             // Create a new renderer when a renderer doesn't exist yet.
-            mRenderer = new Renderer(mProperties, this);
+            mRenderer = new Renderer(mProperties, this, mAccessibilityDelegate);
         } else if (!Properties.areSameSurfaces(
                 previousProperties.mDecorSurface, mProperties.mDecorSurface)
                 || previousProperties.mDisplayId != mProperties.mDisplayId) {
             // Release and recreate the renderer if the decor surface or the display has changed.
             mRenderer.release();
-            mRenderer = new Renderer(mProperties, this);
+            mRenderer = new Renderer(mProperties, this, mAccessibilityDelegate);
         } else {
             // Otherwise, update the renderer for the new properties.
             mRenderer.update(mProperties);
@@ -441,9 +473,6 @@ class DividerPresenter implements View.OnTouchListener {
     static int getBoundsOffsetForDivider(
             @NonNull SplitAttributes splitAttributes,
             @SplitPresenter.ContainerPosition int position) {
-        if (!Flags.activityEmbeddingInteractiveDividerFlag()) {
-            return 0;
-        }
         final DividerAttributes dividerAttributes = splitAttributes.getDividerAttributes();
         if (dividerAttributes == null) {
             return 0;
@@ -538,7 +567,7 @@ class DividerPresenter implements View.OnTouchListener {
                         event, taskBounds, mProperties.mDividerWidthPx,
                         mProperties.mDividerAttributes, mProperties.mIsVerticalSplit,
                         calculateMinPosition(), calculateMaxPosition());
-                mRenderer.setDividerPosition(mDividerPosition);
+                mRenderer.setRenderedDividerPosition(mDividerPosition);
 
                 // Convert to use screen-based coordinates to prevent lost track of motion events
                 // while moving divider bar and calculating dragging velocity.
@@ -566,14 +595,112 @@ class DividerPresenter implements View.OnTouchListener {
         return true;
     }
 
+    /**
+     * Performs an accessibility action. This is used to handle a11y gestures for moving the
+     * divider.
+     *
+     * A11y gestures like "right-then-left" and "left-then-right" are mapped to
+     * {@link AccessibilityNodeInfo#ACTION_SCROLL_FORWARD} and
+     * {@link AccessibilityNodeInfo#ACTION_SCROLL_BACKWARD}.
+     *
+     * @param action the accessibility action to perform.
+     * @return {@code true} if the action is handled, {@code false} otherwise.
+     */
+    private boolean performAccessibilityAction(int action) {
+        synchronized (mLock) {
+            if (mProperties == null || mRenderer == null) {
+                return false;
+            }
+
+            final Rect taskBounds = mProperties.mConfiguration.windowConfiguration.getBounds();
+            final int minPosition = calculateMinPosition();
+            final int maxPosition = calculateMaxPosition();
+            final boolean isDraggingToFullscreenAllowed =
+                    isDraggingToFullscreenAllowed(mProperties.mDividerAttributes);
+            int nextPosition = computeNextPositionForAccessibilityAction(
+                    action, taskBounds, mProperties.mDividerWidthPx, mDividerPosition,
+                    minPosition, maxPosition, mProperties.mIsVerticalSplit,
+                    mProperties.mIsReversedLayout, isDraggingToFullscreenAllowed);
+
+            if (nextPosition != mDividerPosition) {
+                onStartDragging();
+                final int prevDividerPosition = mDividerPosition;
+                mDividerPosition = nextPosition;
+                final ValueAnimator animator = getFlingAnimator(
+                        prevDividerPosition, mDividerPosition);
+                animator.start();
+                return true;
+            }
+            return false;
+        }
+    }
+
+    @VisibleForTesting
+    static int computeNextPositionForAccessibilityAction(
+            int action, Rect taskBounds, int dividerWidthPx, int currentDividerPosition,
+            int minPosition, int maxPosition, boolean isVerticalSplit, boolean isReversedLayout,
+            boolean isDraggingToFullscreenAllowed) {
+        final int usableSize = isVerticalSplit
+                ? taskBounds.width() - dividerWidthPx
+                : taskBounds.height() - dividerWidthPx;
+
+        // Use 10% of the usable size as the step for accessibility scroll actions.
+        final int step = (int) (usableSize * 0.1f);
+        int nextPosition = currentDividerPosition;
+
+        if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
+            nextPosition = isReversedLayout
+                    ? currentDividerPosition - step
+                    : currentDividerPosition + step;
+        } else if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) {
+            nextPosition = isReversedLayout
+                    ? currentDividerPosition + step
+                    : currentDividerPosition - step;
+        }
+
+        final int fullyExpandedPosition = usableSize;
+        if (isDraggingToFullscreenAllowed) {
+            if (currentDividerPosition == 0 && nextPosition > 0) {
+                // If moving away from the absolute left/top edge, snap back to the
+                // minimum valid position.
+                nextPosition = Math.max(nextPosition, minPosition);
+            } else if (currentDividerPosition == fullyExpandedPosition
+                    && nextPosition < fullyExpandedPosition) {
+                // If moving away from the absolute right/bottom edge, snap back to the
+                // maximum valid position.
+                nextPosition = Math.min(nextPosition, maxPosition);
+            } else if (nextPosition < minPosition && currentDividerPosition != 0) {
+                // If moving past the minimum valid position, jump to the absolute
+                // left/top edge.
+                nextPosition = 0;
+            } else if (nextPosition > maxPosition
+                    && currentDividerPosition != fullyExpandedPosition) {
+                // If moving past the maximum valid position, jump to the absolute
+                // right/bottom edge.
+                nextPosition = fullyExpandedPosition;
+            }
+        }
+
+        nextPosition = Math.clamp(nextPosition, 0, fullyExpandedPosition);
+        if (!isDraggingToFullscreenAllowed) {
+            nextPosition = Math.clamp(nextPosition, minPosition, maxPosition);
+        }
+        return nextPosition;
+    }
+
+
     // Only called by onTouch() and mRenderer is already null-checked.
     @GuardedBy("mLock")
     private void onStartDragging(@NonNull MotionEvent event) {
         mVelocityTracker = VelocityTracker.obtain();
         mVelocityTracker.addMovement(event);
 
-        mRenderer.mIsDragging = true;
-        mRenderer.mDragHandle.setPressed(mRenderer.mIsDragging);
+        onStartDragging();
+    }
+
+    @GuardedBy("mLock")
+    private void onStartDragging() {
+        mRenderer.setIsDragging(true);
         mRenderer.updateSurface();
 
         // Veil visibility change should be applied together with the surface boost transaction in
@@ -631,7 +758,7 @@ class DividerPresenter implements View.OnTouchListener {
                 getValueAnimator(prevDividerPosition, snappedDividerPosition);
         animator.addUpdateListener(animation -> {
             synchronized (mLock) {
-                updateDividerPosition((int) animation.getAnimatedValue());
+                updateRenderedDividerPosition((int) animation.getAnimatedValue());
             }
         });
         animator.addListener(new AnimatorListenerAdapter() {
@@ -661,10 +788,14 @@ class DividerPresenter implements View.OnTouchListener {
         return animator;
     }
 
+    /**
+     * Updates the rendered divider position. This is the divider position shown on the screen and
+     * is not the steady state position.
+     */
     @GuardedBy("mLock")
-    private void updateDividerPosition(int position) {
+    private void updateRenderedDividerPosition(int position) {
         if (mRenderer != null) {
-            mRenderer.setDividerPosition(position);
+            mRenderer.setRenderedDividerPosition(position);
             mRenderer.updateSurface();
         }
     }
@@ -693,8 +824,7 @@ class DividerPresenter implements View.OnTouchListener {
                     });
         });
         if (mRenderer != null) {
-            mRenderer.mIsDragging = false;
-            mRenderer.mDragHandle.setPressed(mRenderer.mIsDragging);
+            mRenderer.setIsDragging(false);
         }
     }
 
@@ -1009,7 +1139,8 @@ class DividerPresenter implements View.OnTouchListener {
         private final SurfaceControl mDecorSurface;
 
         /** The initial position of the divider calculated based on container bounds. */
-        private final int mInitialDividerPosition;
+        @VisibleForTesting
+        final int mInitialDividerPosition;
 
         /** Whether the split is vertical, such as left-to-right or right-to-left split. */
         private final boolean mIsVerticalSplit;
@@ -1112,6 +1243,8 @@ class DividerPresenter implements View.OnTouchListener {
         @NonNull
         private final View.OnTouchListener mListener;
         @NonNull
+        private final View.AccessibilityDelegate mAccessibilityDelegate;
+        @NonNull
         private Properties mProperties;
         private int mHandleWidthPx;
         @Nullable
@@ -1119,12 +1252,14 @@ class DividerPresenter implements View.OnTouchListener {
         @Nullable
         private SurfaceControl mSecondaryVeil;
         private boolean mIsDragging;
-        private int mDividerPosition;
+        private int mRenderedDividerPosition;
         private int mDividerSurfaceWidthPx;
 
-        private Renderer(@NonNull Properties properties, @NonNull View.OnTouchListener listener) {
+        private Renderer(@NonNull Properties properties, @NonNull View.OnTouchListener listener,
+                @NonNull View.AccessibilityDelegate accessibilityDelegate) {
             mProperties = properties;
             mListener = listener;
+            mAccessibilityDelegate = accessibilityDelegate;
 
             mDividerSurface = createChildSurface(
                     mProperties.mDecorSurface, "DividerSurface", true /* visible */);
@@ -1154,7 +1289,7 @@ class DividerPresenter implements View.OnTouchListener {
         /** Updates the divider when initializing or when properties are changed */
         @VisibleForTesting
         void update() {
-            mDividerPosition = mProperties.mInitialDividerPosition;
+            mRenderedDividerPosition = mProperties.mInitialDividerPosition;
             mWindowlessWindowManager.setConfiguration(mProperties.mConfiguration);
 
             if (mProperties.mDividerAttributes.getDividerType()
@@ -1185,8 +1320,15 @@ class DividerPresenter implements View.OnTouchListener {
             t.apply();
         }
 
-        private void setDividerPosition(int dividerPosition) {
-            mDividerPosition = dividerPosition;
+        private void setRenderedDividerPosition(int dividerPosition) {
+            mRenderedDividerPosition = dividerPosition;
+        }
+
+        private void setIsDragging(boolean isDragging) {
+            mIsDragging = isDragging;
+            if (mDragHandle != null) {
+                mDragHandle.setPressed(mIsDragging);
+            }
         }
 
         /**
@@ -1221,8 +1363,9 @@ class DividerPresenter implements View.OnTouchListener {
                 // divider line and the divider drag handle.
                 mDividerSurfaceWidthPx = Math.max(mProperties.mDividerWidthPx, mHandleWidthPx);
                 dividerSurfacePosition = mProperties.mIsReversedLayout
-                        ? mDividerPosition
-                        : mDividerPosition + mProperties.mDividerWidthPx - mDividerSurfaceWidthPx;
+                        ? mRenderedDividerPosition
+                        : mRenderedDividerPosition + mProperties.mDividerWidthPx
+                                - mDividerSurfaceWidthPx;
                 dividerSurfacePosition =
                         Math.clamp(dividerSurfacePosition, 0,
                                 mProperties.mIsVerticalSplit
@@ -1230,7 +1373,7 @@ class DividerPresenter implements View.OnTouchListener {
                                         : taskBounds.height() - mDividerSurfaceWidthPx);
             } else {
                 mDividerSurfaceWidthPx = mProperties.mDividerWidthPx;
-                dividerSurfacePosition = mDividerPosition;
+                dividerSurfacePosition = mRenderedDividerPosition;
             }
 
             // Update the divider surface position relative to the decor surface
@@ -1243,7 +1386,7 @@ class DividerPresenter implements View.OnTouchListener {
             }
 
             // Update divider line surface position relative to the divider surface
-            final int offset = mDividerPosition - dividerSurfacePosition;
+            final int offset = mRenderedDividerPosition - dividerSurfacePosition;
             if (mProperties.mIsVerticalSplit) {
                 t.setPosition(mDividerLineSurface, offset, 0);
                 t.setWindowCrop(mDividerLineSurface,
@@ -1278,13 +1421,13 @@ class DividerPresenter implements View.OnTouchListener {
                     ? new WindowManager.LayoutParams(
                             mDividerSurfaceWidthPx,
                             taskBounds.height(),
-                            TYPE_APPLICATION_PANEL,
+                            TYPE_APPLICATION_SUB_PANEL,
                             FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCH_MODAL | FLAG_SLIPPERY,
                             PixelFormat.TRANSLUCENT)
                     : new WindowManager.LayoutParams(
                             taskBounds.width(),
                             mDividerSurfaceWidthPx,
-                            TYPE_APPLICATION_PANEL,
+                            TYPE_APPLICATION_SUB_PANEL,
                             FLAG_NOT_FOCUSABLE | FLAG_NOT_TOUCH_MODAL | FLAG_SLIPPERY,
                             PixelFormat.TRANSLUCENT);
             lp.setTitle(WINDOW_NAME);
@@ -1333,6 +1476,8 @@ class DividerPresenter implements View.OnTouchListener {
             params.gravity = Gravity.CENTER;
             button.setLayoutParams(params);
             button.setBackgroundColor(Color.TRANSPARENT);
+            button.setContentDescription(context.getString(
+                    R.string.activity_embedding_divider_drag_handle_description));
 
             final Drawable handle = context.getResources().getDrawable(
                     R.drawable.activity_embedding_divider_handle, context.getTheme());
@@ -1354,6 +1499,7 @@ class DividerPresenter implements View.OnTouchListener {
             }
 
             button.setOnTouchListener(mListener);
+            button.setAccessibilityDelegate(mAccessibilityDelegate);
             mDragHandle = button;
             mDividerLayout.addView(button);
         }
@@ -1424,15 +1570,17 @@ class DividerPresenter implements View.OnTouchListener {
             Rect primaryBounds;
             Rect secondaryBounds;
             if (mProperties.mIsVerticalSplit) {
-                final Rect boundsLeft = new Rect(0, 0, mDividerPosition, taskBounds.height());
-                final Rect boundsRight = new Rect(mDividerPosition + mProperties.mDividerWidthPx, 0,
-                        taskBounds.width(), taskBounds.height());
+                final Rect boundsLeft =
+                        new Rect(0, 0, mRenderedDividerPosition, taskBounds.height());
+                final Rect boundsRight =
+                        new Rect(mRenderedDividerPosition + mProperties.mDividerWidthPx, 0,
+                                taskBounds.width(), taskBounds.height());
                 primaryBounds = mProperties.mIsReversedLayout ? boundsRight : boundsLeft;
                 secondaryBounds = mProperties.mIsReversedLayout ? boundsLeft : boundsRight;
             } else {
-                final Rect boundsTop = new Rect(0, 0, taskBounds.width(), mDividerPosition);
+                final Rect boundsTop = new Rect(0, 0, taskBounds.width(), mRenderedDividerPosition);
                 final Rect boundsBottom = new Rect(
-                        0, mDividerPosition + mProperties.mDividerWidthPx,
+                        0, mRenderedDividerPosition + mProperties.mDividerWidthPx,
                         taskBounds.width(), taskBounds.height());
                 primaryBounds = mProperties.mIsReversedLayout ? boundsBottom : boundsTop;
                 secondaryBounds = mProperties.mIsReversedLayout ? boundsTop : boundsBottom;

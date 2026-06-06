@@ -19,6 +19,7 @@ package android.app.job;
 import static android.app.job.JobInfo.NETWORK_BYTES_UNKNOWN;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -44,6 +45,9 @@ import android.os.PersistableBundle;
  * {@link Builder#setExtras(PersistableBundle)} for any information that needs to be persisted.
  */
 final public class JobWorkItem implements Parcelable {
+
+    @Hide
+    public static final int SIZE_BYTES_UNKNOWN = -1;
     @NonNull
     private final PersistableBundle mExtras;
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
@@ -57,6 +61,15 @@ final public class JobWorkItem implements Parcelable {
     int mWorkId;
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     Object mGrants;
+
+    /**
+     * A size estimate of this JobWorkItem based on the parcel size on unparcel.
+     * <p>
+     * If this value is negative, it is because this object was created in process and has not
+     * been built from a parcel.
+     */
+    @Hide
+    private int mEstimatedSizeBytes = SIZE_BYTES_UNKNOWN;
 
     /**
      * Create a new piece of work, which can be submitted to
@@ -129,6 +142,7 @@ final public class JobWorkItem implements Parcelable {
         mNetworkDownloadBytes = builder.mNetworkDownloadBytes;
         mNetworkUploadBytes = builder.mNetworkUploadBytes;
         mMinimumChunkBytes = builder.mMinimumNetworkChunkBytes;
+        mEstimatedSizeBytes = builder.mEstimatedSizeBytes;
     }
 
     /**
@@ -190,37 +204,27 @@ final public class JobWorkItem implements Parcelable {
         return mDeliveryCount;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void bumpDeliveryCount() {
         mDeliveryCount++;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setWorkId(int id) {
         mWorkId = id;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getWorkId() {
         return mWorkId;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setGrants(Object grants) {
         mGrants = grants;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     public Object getGrants() {
         return mGrants;
@@ -264,6 +268,7 @@ final public class JobWorkItem implements Parcelable {
         private long mNetworkDownloadBytes = NETWORK_BYTES_UNKNOWN;
         private long mNetworkUploadBytes = NETWORK_BYTES_UNKNOWN;
         private long mMinimumNetworkChunkBytes = NETWORK_BYTES_UNKNOWN;
+        private int mEstimatedSizeBytes = SIZE_BYTES_UNKNOWN;
 
         /**
          * Initialize a new Builder to construct a {@link JobWorkItem} object.
@@ -274,8 +279,8 @@ final public class JobWorkItem implements Parcelable {
         /**
          * @see JobWorkItem#getDeliveryCount()
          * @return This object for method chaining
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setDeliveryCount(int deliveryCount) {
             mDeliveryCount = deliveryCount;
@@ -371,6 +376,17 @@ final public class JobWorkItem implements Parcelable {
             return this;
         }
 
+
+        /**
+         * Set the estimated size of this JobWorkItem.
+         */
+        @Hide
+        @NonNull
+        public Builder setEstimatedSizeBytes(int estimatedSizeBytes) {
+            mEstimatedSizeBytes = estimatedSizeBytes;
+            return this;
+        }
+
         /**
          * @return The JobWorkItem object to hand to the JobScheduler. This object is immutable.
          */
@@ -379,7 +395,7 @@ final public class JobWorkItem implements Parcelable {
             return build(Compatibility.isChangeEnabled(JobInfo.REJECT_NEGATIVE_NETWORK_ESTIMATES));
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         public JobWorkItem build(boolean rejectNegativeNetworkEstimates) {
             JobWorkItem jobWorkItem = new JobWorkItem(this);
@@ -388,9 +404,7 @@ final public class JobWorkItem implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void enforceValidity(boolean rejectNegativeNetworkEstimates) {
         if (rejectNegativeNetworkEstimates) {
             if (mNetworkUploadBytes != NETWORK_BYTES_UNKNOWN && mNetworkUploadBytes < 0) {
@@ -418,6 +432,18 @@ final public class JobWorkItem implements Parcelable {
         if (mMinimumChunkBytes != NETWORK_BYTES_UNKNOWN && mMinimumChunkBytes <= 0) {
             throw new IllegalArgumentException("Minimum chunk size must be positive");
         }
+    }
+
+    /**
+     * Returns a rough size estimate of this JobWorkItem, if available. The value is derived from
+     * the source parcel of this object, so will not be true representation of this object's
+     * impact on memory and will not be available if this object came from within the current
+     * process.
+     * If the estimate is unavailable, then the returned value will be negative.
+     */
+    @Hide
+    public int getEstimatedSizeBytes() {
+        return mEstimatedSizeBytes;
     }
 
     public int describeContents() {
@@ -452,6 +478,7 @@ final public class JobWorkItem implements Parcelable {
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     JobWorkItem(Parcel in) {
+        final int startPos = in.dataPosition();
         if (in.readInt() != 0) {
             mIntent = Intent.CREATOR.createFromParcel(in);
         } else {
@@ -464,5 +491,6 @@ final public class JobWorkItem implements Parcelable {
         mMinimumChunkBytes = in.readLong();
         mDeliveryCount = in.readInt();
         mWorkId = in.readInt();
+        mEstimatedSizeBytes = in.dataPosition() - startPos;
     }
 }

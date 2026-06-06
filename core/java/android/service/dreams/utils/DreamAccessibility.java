@@ -16,6 +16,7 @@
 
 package android.service.dreams.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.Bundle;
@@ -27,8 +28,8 @@ import com.android.internal.R;
 /**
  * {@link DreamAccessibility} allows customization of accessibility
  * actions for the root view of the dream overlay.
- * @hide
  */
+@Hide
 public class DreamAccessibility {
     private final Context mContext;
     private final View mView;

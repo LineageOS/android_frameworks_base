@@ -16,6 +16,8 @@
 
 package android.util;
 
+import android.annotation.Hide;
+
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.io.OutputStreamWriter;
@@ -30,8 +32,8 @@ import java.nio.charset.Charset;
  * This class does not confer any file locking semantics. Do not use this class when the file may be
  * accessed or modified concurrently by multiple threads or processes. The caller is responsible for
  * ensuring appropriate mutual exclusion invariants whenever it accesses the file.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class AtomicFileBufferedPrintWriter extends PrintWriter {
     private final AtomicFileOutputStream mAtomicFileOutStream;

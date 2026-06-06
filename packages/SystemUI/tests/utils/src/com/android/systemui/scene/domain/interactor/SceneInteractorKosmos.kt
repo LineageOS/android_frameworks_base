@@ -16,18 +16,24 @@
 
 package com.android.systemui.scene.domain.interactor
 
+import com.android.compose.animation.scene.SceneKey
+import com.android.systemui.authentication.domain.interactor.authenticationInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceUnlockedInteractor
+import com.android.systemui.deviceentry.domain.interactor.restrictedModeInteractor
 import com.android.systemui.keyguard.domain.interactor.keyguardEnabledInteractor
+import com.android.systemui.keyguard.domain.interactor.scenetransition.lockscreenSceneTransitionInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.scene.data.repository.sceneContainerRepository
 import com.android.systemui.scene.domain.resolver.sceneFamilyResolvers
 import com.android.systemui.scene.shared.logger.sceneLogger
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
+import com.android.systemui.utils.globalWindowManager
+import platform.test.motion.compose.MotionControlScope
 
-val Kosmos.sceneInteractor: SceneInteractor by
+val Kosmos.sceneInteractor: LegacySceneInteractor by
     Kosmos.Fixture {
-        SceneInteractor(
+        LegacySceneInteractorImpl(
             applicationScope = applicationCoroutineScope,
             repository = sceneContainerRepository,
             logger = sceneLogger,
@@ -36,5 +42,21 @@ val Kosmos.sceneInteractor: SceneInteractor by
             keyguardEnabledInteractor = { keyguardEnabledInteractor },
             disabledContentInteractor = disabledContentInteractor,
             shadeModeInteractor = shadeModeInteractor,
+            authenticationInteractor = { authenticationInteractor },
+            lockscreenSceneTransitionInteractor = { lockscreenSceneTransitionInteractor },
+            restrictedModeInteractor = { restrictedModeInteractor },
+            globalWindowManager = globalWindowManager,
         )
     }
+
+/**
+ * Waits until the SceneContainer is idle.
+ *
+ * When [onScene] is non-null, waits until the SceneContainer is idle on that specific scene.
+ */
+suspend fun MotionControlScope.awaitTransitionIdle(kosmos: Kosmos, onScene: SceneKey? = null) {
+    awaitCondition {
+        val transitionState = kosmos.sceneInteractor.transitionState
+        transitionState.isIdle() && (onScene == null || onScene == transitionState.currentScene)
+    }
+}

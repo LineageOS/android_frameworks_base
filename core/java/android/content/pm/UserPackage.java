@@ -16,8 +16,15 @@
 
 package android.content.pm;
 
+import static com.android.internal.util.Preconditions.checkNotNull;
+
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
+import android.annotation.SystemApi;
+import android.app.people.flags.Flags;
 import android.annotation.UserIdInt;
+import android.os.Parcel;
+import android.os.Parcelable;
 import android.util.SparseArrayMap;
 
 import com.android.internal.annotations.GuardedBy;
@@ -31,39 +38,38 @@ import java.util.Random;
 
 /**
  * POJO to represent a package for a specific user ID.
- *
- * @hide
  */
-public final class UserPackage {
+@SystemApi
+@FlaggedApi(Flags.FLAG_ENABLE_PWM_SERVICE)
+public final class UserPackage implements Parcelable {
     private static final boolean ENABLE_CACHING = true;
-    /**
-     * The maximum number of entries to keep in the cache per user ID.
-     * The value should ideally be high enough to cover all packages on an end-user device,
-     * but low enough that stale or invalid packages would eventually (probably) get removed.
-     * This should benefit components that loop through all packages on a device and use this class,
-     * since being able to cache the objects for all packages on the device
-     * means we don't have to keep recreating the objects.
-     */
-    @VisibleForTesting
-    static final int MAX_NUM_CACHED_ENTRIES_PER_USER = 1000;
 
-    @UserIdInt
-    public final int userId;
-    public final String packageName;
+    /**
+     * The maximum number of entries to keep in the cache per user ID. The value should ideally be
+     * high enough to cover all packages on an end-user device, but low enough that stale or invalid
+     * packages would eventually (probably) get removed. This should benefit components that loop
+     * through all packages on a device and use this class, since being able to cache the objects
+     * for all packages on the device means we don't have to keep recreating the objects.
+     */
+    @VisibleForTesting static final int MAX_NUM_CACHED_ENTRIES_PER_USER = 1000;
+
+    @UserIdInt public final int userId;
+    @NonNull public final String packageName;
 
     private static final Object sCacheLock = new Object();
+
     @GuardedBy("sCacheLock")
     private static final SparseArrayMap<String, UserPackage> sCache = new SparseArrayMap<>();
 
     /**
-     * Set of userIDs to cache objects for. We start off with an empty set, so there's no caching
-     * by default. The system will override with a valid set of userIDs in its process so that
-     * caching becomes active in the system process.
+     * Set of userIDs to cache objects for. We start off with an empty set, so there's no caching by
+     * default. The system will override with a valid set of userIDs in its process so that caching
+     * becomes active in the system process.
      */
     @GuardedBy("sCacheLock")
     private static int[] sUserIds = EmptyArray.INT;
 
-    private UserPackage(int userId, String packageName) {
+    private UserPackage(int userId, @NonNull String packageName) {
         this.userId = userId;
         this.packageName = packageName;
     }
@@ -92,6 +98,33 @@ public final class UserPackage {
         result = 31 * result + packageName.hashCode();
         return result;
     }
+
+    @Override
+    public int describeContents() {
+        return 0;
+    }
+
+    @Override
+    public void writeToParcel(@NonNull Parcel dest, int flags) {
+        dest.writeInt(userId);
+        dest.writeString8(packageName);
+    }
+
+    @NonNull
+    public static final Parcelable.Creator<UserPackage> CREATOR =
+            new Parcelable.Creator<UserPackage>() {
+                @Override
+                public UserPackage createFromParcel(@NonNull Parcel in) {
+                    int userId = in.readInt();
+                    String packageName = in.readString8();
+                    return UserPackage.of(userId, checkNotNull(packageName));
+                }
+
+                @Override
+                public UserPackage[] newArray(int size) {
+                    return new UserPackage[size];
+                }
+            };
 
     /** Return an instance of this class representing the given userId + packageName combination. */
     @NonNull

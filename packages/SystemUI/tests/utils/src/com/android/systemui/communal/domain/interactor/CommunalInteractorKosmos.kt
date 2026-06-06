@@ -81,7 +81,7 @@ fun Kosmos.setCommunalEnabled(enabled: Boolean) {
         if (enabled) {
             emptyList()
         } else {
-            listOf(SuppressionReason.ReasonUnknown())
+            listOf(SuppressionReason.ReasonUnknown)
         }
     communalSettingsInteractor.setSuppressionReasons(suppressionReasons)
 }

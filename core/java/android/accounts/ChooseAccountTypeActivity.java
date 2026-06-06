@@ -15,6 +15,7 @@
  */
 package android.accounts;
 
+import android.annotation.Hide;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
@@ -40,9 +41,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * @hide
- */
+@Hide
 public class ChooseAccountTypeActivity extends Activity {
     private static final String TAG = "AccountChooser";
 

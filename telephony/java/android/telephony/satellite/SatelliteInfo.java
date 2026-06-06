@@ -17,6 +17,7 @@
 package android.telephony.satellite;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.ParcelUuid;
@@ -34,8 +35,6 @@ import java.util.UUID;
 /**
  * SatelliteInfo stores a satellite's identification, position, and frequency information
  * facilitating efficient satellite communications.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)
@@ -70,9 +69,7 @@ public final class SatelliteInfo implements Parcelable {
      */
     private final List<EarfcnRange> mEarfcnRangeList;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected SatelliteInfo(Parcel in) {
         ParcelUuid parcelUuid = in.readParcelable(
                 ParcelUuid.class.getClassLoader(), ParcelUuid.class);
@@ -94,8 +91,8 @@ public final class SatelliteInfo implements Parcelable {
      * @param bandList          The list of frequency bandList supported by the satellite.
      * @param earfcnRanges      The list of {@link EarfcnRange} objects representing the EARFCN
      *                          ranges supported by the satellite.
-     * @hide
      */
+    @Hide
     public SatelliteInfo(@NonNull UUID satelliteId, @NonNull SatellitePosition satellitePosition,
             @NonNull List<Integer> bandList, @NonNull List<EarfcnRange> earfcnRanges) {
         mId = satelliteId;

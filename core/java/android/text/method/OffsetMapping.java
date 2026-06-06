@@ -16,6 +16,7 @@
 
 package android.text.method;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -25,8 +26,8 @@ import java.lang.annotation.RetentionPolicy;
  * The interface for the index mapping information of a transformed text returned by
  * {@link TransformationMethod}. This class is mainly used to support the
  * {@link TransformationMethod} that alters the text length.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public interface OffsetMapping {
     /**

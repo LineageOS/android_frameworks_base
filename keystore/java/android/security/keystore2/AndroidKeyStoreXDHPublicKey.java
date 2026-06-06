@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.KeyStoreSecurityLevel;
 import android.system.keystore2.KeyDescriptor;
@@ -35,9 +36,8 @@ import java.util.Arrays;
  *
  * So the functionality is duplicated here until (likely Android U) one of the things mentioned
  * above is fixed.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreXDHPublicKey extends AndroidKeyStorePublicKey implements XECPublicKey {
     private static final byte[] X509_PREAMBLE = new byte[] {
             0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x6e, 0x03, 0x21, 0x00,
@@ -98,18 +98,8 @@ public class AndroidKeyStoreXDHPublicKey extends AndroidKeyStorePublicKey implem
     }
 
     @Override
-    public byte[] getEncoded() {
-        return mEncodedKey.clone();
-    }
-
-    @Override
     public String getAlgorithm() {
         return "XDH";
-    }
-
-    @Override
-    public String getFormat() {
-        return "x.509";
     }
 
     @Override

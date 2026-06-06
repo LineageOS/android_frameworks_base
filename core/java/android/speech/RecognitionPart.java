@@ -16,6 +16,7 @@
 
 package android.speech;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcelable;
@@ -148,7 +149,7 @@ public final class RecognitionPart implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(prefix = "CONFIDENCE_LEVEL_", value = {
         CONFIDENCE_LEVEL_UNKNOWN,
         CONFIDENCE_LEVEL_LOW,
@@ -161,7 +162,7 @@ public final class RecognitionPart implements Parcelable {
     @DataClass.Generated.Member
     public @interface ConfidenceLevel {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String confidenceLevelToString(@ConfidenceLevel int value) {
         switch (value) {
@@ -322,7 +323,7 @@ public final class RecognitionPart implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ RecognitionPart(@NonNull android.os.Parcel in) {

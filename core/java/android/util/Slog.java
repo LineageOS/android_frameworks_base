@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -28,7 +29,6 @@ import android.os.Build;
  * <p>Should be used by system components. Use {@code adb logcat --buffer=system} to fetch the logs.
  *
  * @see Log
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -284,7 +284,7 @@ public final class Slog {
         return Log.wtf(Log.LOG_ID_SYSTEM, tag, msg, tr, false, true);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static int println(@Log.Level int priority, @Nullable String tag, @NonNull String msg) {
         return Log.println_native(Log.LOG_ID_SYSTEM, priority, tag, msg);

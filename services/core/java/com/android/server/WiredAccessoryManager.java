@@ -47,8 +47,10 @@ import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.stream.Stream;
 
 /**
  * <p>WiredAccessoryManager monitors for a wired headset on the main board or dock using
@@ -542,6 +544,7 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
                     ExtconInfo.EXTCON_MICROPHONE,
                     ExtconInfo.EXTCON_HDMI,
                     ExtconInfo.EXTCON_LINE_OUT,
+                    ExtconInfo.EXTCON_DP,
             });
         }
 
@@ -576,19 +579,46 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
             // extcon event state changes from kernel4.9
             // new state will be like STATE=MICROPHONE=1\nHEADPHONE=0
             if (extconInfo.hasCableType(ExtconInfo.EXTCON_HEADPHONE)) {
-                updateBit(maskAndState, BIT_HEADSET_NO_MIC, status, ExtconInfo.EXTCON_HEADPHONE);
+                updateBit(maskAndState, BIT_HEADSET_NO_MIC, status, new String[] {
+                        ExtconInfo.EXTCON_HEADPHONE
+                });
             }
             if (extconInfo.hasCableType(ExtconInfo.EXTCON_MICROPHONE)) {
-                updateBit(maskAndState, BIT_HEADSET, status, ExtconInfo.EXTCON_MICROPHONE);
+                updateBit(maskAndState, BIT_HEADSET, status, new String[] {
+                        ExtconInfo.EXTCON_MICROPHONE
+                });
             }
-            if (extconInfo.hasCableType(ExtconInfo.EXTCON_HDMI)) {
-                updateBit(maskAndState, BIT_HDMI_AUDIO, status, ExtconInfo.EXTCON_HDMI);
+
+            // Handle BIT_HDMI_AUDIO from both EXTCON_HDMI and EXTCON_DP.
+            // We only support a single HDMI/DP device at a time. A single device can emit an event
+            // with HDMI, DP, or both cables in a single event (but both will not be 1 at the same
+            // time), so we are checking both HDMI and DP cables in a single event.
+            //
+            // If there are multiple devices, it's possible to get HDMI=1 event, then DP=0 event
+            // from another device. This is treated as disconnection even though the first device
+            // still has HDMI connected.
+            String[] hdmiNames = Stream.of(ExtconInfo.EXTCON_HDMI, ExtconInfo.EXTCON_DP)
+                    .filter(cable -> extconInfo.hasCableType(cable))
+                    .toArray(String[]::new);
+            if (hdmiNames.length > 0) {
+                if (status.contains("HDMI=1") && status.contains("DP=1")) {
+                    Slog.w(TAG, "HDMI=1 and DP=1 in the same event is not properly supported.");
+                }
+                updateBit(maskAndState, BIT_HDMI_AUDIO, status, hdmiNames);
             }
+
             if (extconInfo.hasCableType(ExtconInfo.EXTCON_LINE_OUT)) {
-                updateBit(maskAndState, BIT_LINEOUT, status, ExtconInfo.EXTCON_LINE_OUT);
+                updateBit(maskAndState, BIT_LINEOUT, status, new String[] {
+                        ExtconInfo.EXTCON_LINE_OUT
+                });
             }
             if (LOG) Slog.v(TAG, "mask " + maskAndState[0] + " state " + maskAndState[1]);
-            return Pair.create(maskAndState[0], maskAndState[1]);
+
+            if (maskAndState[0] == 0) {
+                return null;
+            } else {
+                return Pair.create(maskAndState[0], maskAndState[1]);
+            }
         }
 
         @Override
@@ -608,15 +638,20 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
 
     /**
      * Updates the mask bit at {@code position} to 1 and the state bit at {@code position} to true
-     * if {@code name=1}  or false if {}@code name=0} is contained in {@code state}.
+     * if any of the provided {@code names} equal 1 in the {@code state}.
+     * Otherwise false if any of the provided {@code names} equal to 0 in the {@code state}.
+     * If none of the {@code names} are in the {@code state}, the state bit is not changed.
      */
-    private static void updateBit(int[] maskAndState, int position, String state, String name) {
+    static void updateBit(int[] maskAndState, int position, String state, String[] names) {
+        if (names == null || names.length == 0) {
+            Slog.w(TAG, "updateBit called with no extcon names for position " + position);
+            return;
+        }
+
         maskAndState[0] |= position;
-        if (state.contains(name + "=1")) {
-            maskAndState[0] |= position;
+        if (Arrays.stream(names).anyMatch(name -> state.contains(name + "=1"))) {
             maskAndState[1] |= position;
-        } else if (state.contains(name + "=0")) {
-            maskAndState[0] |= position;
+        } else if (Arrays.stream(names).anyMatch(name -> state.contains(name + "=0"))) {
             maskAndState[1] &= ~position;
         }
     }

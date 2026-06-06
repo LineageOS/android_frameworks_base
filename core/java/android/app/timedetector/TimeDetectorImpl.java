@@ -16,6 +16,7 @@
 
 package android.app.timedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.RemoteException;
@@ -25,9 +26,8 @@ import android.util.Log;
 
 /**
  * The real implementation of {@link TimeDetector}.
- *
- * @hide
  */
+@Hide
 public final class TimeDetectorImpl implements TimeDetector {
     private static final String TAG = "timedetector.TimeDetector";
     private static final boolean DEBUG = false;
@@ -35,8 +35,9 @@ public final class TimeDetectorImpl implements TimeDetector {
     private final ITimeDetectorService mITimeDetectorService;
 
     public TimeDetectorImpl() throws ServiceNotFoundException {
-        mITimeDetectorService = ITimeDetectorService.Stub.asInterface(
-                ServiceManager.getServiceOrThrow(Context.TIME_DETECTOR_SERVICE));
+        mITimeDetectorService =
+                ITimeDetectorService.Stub.asInterface(
+                        ServiceManager.getServiceOrThrow(Context.TIME_DETECTOR_SERVICE));
     }
 
     @Override

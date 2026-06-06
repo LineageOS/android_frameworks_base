@@ -16,6 +16,8 @@
 
 package com.android.server.recoverysystem;
 
+import static android.security.Flags.improveRorDebugability;
+
 import android.os.IRecoverySystem;
 import android.os.RecoverySystem;
 import android.os.RemoteException;
@@ -78,6 +80,9 @@ public class RecoverySystemShellCommand extends ShellCommand {
         PrintWriter pw = getOutPrintWriter();
         pw.printf("Request LSKF for packageName: %s, status: %s\n", packageName,
                 success ? "success" : "failure");
+        if (improveRorDebugability()) {
+            return success ? 0 : 1;
+        }
         return 0;
     }
 
@@ -87,6 +92,9 @@ public class RecoverySystemShellCommand extends ShellCommand {
         PrintWriter pw = getOutPrintWriter();
         pw.printf("Clear LSKF for packageName: %s, status: %s\n", packageName,
                 success ? "success" : "failure");
+        if (improveRorDebugability()) {
+            return success ? 0 : 1;
+        }
         return 0;
     }
 
@@ -95,18 +103,35 @@ public class RecoverySystemShellCommand extends ShellCommand {
         boolean captured = mService.isLskfCaptured(packageName);
         PrintWriter pw = getOutPrintWriter();
         pw.printf("%s LSKF capture status: %s\n", packageName, captured ? "true" : "false");
+        if (improveRorDebugability()) {
+            return captured ? 0 : 1;
+        }
         return 0;
     }
 
     private int rebootAndApply() throws RemoteException {
         String packageName = getNextArgRequired();
         String rebootReason = getNextArgRequired();
-        boolean success = (mService.rebootWithLskf(packageName, rebootReason, false)
-                == RecoverySystem.RESUME_ON_REBOOT_REBOOT_ERROR_NONE);
+        boolean slotSwitch = false;
+        if (improveRorDebugability()) {
+            String nextArg = getNextArg();
+            if (nextArg != null) {
+                slotSwitch = Boolean.parseBoolean(nextArg);
+            }
+        }
+
+        int errorCode = mService.rebootWithLskf(packageName, rebootReason, slotSwitch);
+        boolean success = (errorCode == RecoverySystem.RESUME_ON_REBOOT_REBOOT_ERROR_NONE);
         PrintWriter pw = getOutPrintWriter();
         // Keep the old message for cts test.
         pw.printf("%s Reboot and apply status: %s\n", packageName,
                 success ? "success" : "failure");
+        if (improveRorDebugability()) {
+            if (!success) {
+                pw.printf("Error code: %d\n", errorCode);
+            }
+            return errorCode;
+        }
         return 0;
     }
 
@@ -115,9 +140,13 @@ public class RecoverySystemShellCommand extends ShellCommand {
         PrintWriter pw = getOutPrintWriter();
         pw.println("Recovery system commands:");
         pw.println("  request-lskf <package_name>");
-        pw.println("  clear-lskf");
+        pw.println("  clear-lskf <package_name>");
         pw.println("  is-lskf-captured <package_name>");
-        pw.println("  reboot-and-apply <package_name> <reason>");
+        if (improveRorDebugability()) {
+            pw.println("  reboot-and-apply <package_name> <reason> [slot_switch]");
+        } else {
+            pw.println("  reboot-and-apply <package_name> <reason>");
+        }
         pw.println("  wipe <new filesystem type ext4/f2fs>");
     }
 }

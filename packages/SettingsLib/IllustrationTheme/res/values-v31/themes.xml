@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright (C) 2026 The Android Open Source Project
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+  -->
+<resources>
+    <style name="IllustrationTheme" parent="IllustrationThemeBase">
+        <!-- Illustration Theme Base v31 -->
+        <item name="colorIlloBg1">@color/colorIlloBg1</item>
+        <item name="colorIlloBg2">@color/colorIlloBg2</item>
+        <item name="colorIlloBg3">@color/colorIlloBg3</item>
+        <item name="colorIlloBg4">@color/colorIlloBg4</item>
+        <item name="colorIlloAccentSubtle1">@color/colorIlloAccentSubtle1</item>
+        <item name="colorIlloAccentSubtle2">@color/colorIlloAccentSubtle2</item>
+        <item name="colorIlloAccentSubtle3">@color/colorIlloAccentSubtle3</item>
+        <item name="colorIlloAccentSubtle4">@color/colorIlloAccentSubtle4</item>
+        <item name="colorIlloAccentDynamic1">@color/colorIlloAccentDynamic1</item>
+        <item name="colorIlloAccentDynamic2">@color/colorIlloAccentDynamic2</item>
+        <item name="colorIlloAccentDynamic3">@color/colorIlloAccentDynamic3</item>
+        <item name="colorIlloCoreTheme0">@color/colorIlloCoreTheme0</item>
+        <item name="colorIlloCoreTheme1">@color/colorIlloCoreTheme1</item>
+        <item name="colorIlloCoreTheme2">@color/colorIlloCoreTheme2</item>
+        <item name="colorIlloCoreTheme3">@color/colorIlloCoreTheme3</item>
+        <item name="colorIlloCoreSecondary0">@color/colorIlloCoreSecondary0</item>
+        <item name="colorIlloCoreSecondary1">@color/colorIlloCoreSecondary1</item>
+        <item name="colorIlloCoreSecondary2">@color/colorIlloCoreSecondary2</item>
+        <item name="colorIlloCoreSecondary3">@color/colorIlloCoreSecondary3</item>
+        <item name="colorIlloCoreTertiary0">@color/colorIlloCoreTertiary0</item>
+        <item name="colorIlloCoreTertiary1">@color/colorIlloCoreTertiary1</item>
+        <item name="colorIlloCoreTertiary2">@color/colorIlloCoreTertiary2</item>
+        <item name="colorIlloCoreTertiary3">@color/colorIlloCoreTertiary3</item>
+        <item name="colorIlloInverse1">@color/colorIlloInverse1</item>
+        <item name="colorIlloFixed1">@color/colorIlloFixed1</item>
+        <item name="colorIlloFixed2">@color/colorIlloFixed2</item>
+        <item name="colorIlloFixed3">@color/colorIlloFixed3</item>
+    </style>
+</resources>

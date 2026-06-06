@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Intent;
@@ -41,9 +42,7 @@ public final class ComponentCaller {
     private final IBinder mActivityToken;
     private final IBinder mCallerToken;
 
-    /**
-     * @hide
-     */
+    @Hide
     public ComponentCaller(@Nullable IBinder activityToken, @Nullable IBinder callerToken) {
         mActivityToken = activityToken;
         mCallerToken = callerToken;

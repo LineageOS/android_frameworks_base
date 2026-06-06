@@ -48,6 +48,8 @@ public class CameraCompatibilityInfoTest {
         assertFalse(info.shouldOverrideSensorOrientation());
         assertFalse(info.shouldLetterboxForCameraCompat());
         assertEquals(ROTATION_UNDEFINED, info.getDisplayRotationSandbox());
+        assertTrue(info.shouldAllowTransformInverseDisplay());
+        assertFalse(info.shouldOverrideLensFacingFrontToBack());
     }
 
     @Test
@@ -57,12 +59,16 @@ public class CameraCompatibilityInfoTest {
                 .setShouldOverrideSensorOrientation(true)
                 .setShouldLetterboxForCameraCompat(true)
                 .setDisplayRotationSandbox(ROTATION_270)
+                .setShouldAllowTransformInverseDisplay(false)
+                .setShouldOverrideLensFacingFrontToBack(true)
                 .build();
 
         assertEquals(ROTATION_90, info.getRotateAndCropRotation());
         assertTrue(info.shouldOverrideSensorOrientation());
         assertTrue(info.shouldLetterboxForCameraCompat());
         assertEquals(ROTATION_270, info.getDisplayRotationSandbox());
+        assertFalse(info.shouldAllowTransformInverseDisplay());
+        assertTrue(info.shouldOverrideLensFacingFrontToBack());
     }
 
     @Test
@@ -76,11 +82,16 @@ public class CameraCompatibilityInfoTest {
         final CameraCompatibilityInfo info3 = new CameraCompatibilityInfo.Builder()
                 .setShouldOverrideSensorOrientation(true)
                 .build();
+        final CameraCompatibilityInfo info4 = new CameraCompatibilityInfo.Builder()
+                .setShouldOverrideLensFacingFrontToBack(true)
+                .build();
 
         assertEquals(info1, info2);
         assertEquals(info1.hashCode(), info2.hashCode());
         assertNotEquals(info1, info3);
         assertNotEquals(info1.hashCode(), info3.hashCode());
+        assertNotEquals(info1, info4);
+        assertNotEquals(info1.hashCode(), info4.hashCode());
         assertNotEquals(null, info1);
         assertNotEquals(new Object(), info1);
     }
@@ -92,6 +103,8 @@ public class CameraCompatibilityInfoTest {
                 .setShouldOverrideSensorOrientation(true)
                 .setShouldLetterboxForCameraCompat(true)
                 .setDisplayRotationSandbox(ROTATION_90)
+                .setShouldAllowTransformInverseDisplay(false)
+                .setShouldOverrideLensFacingFrontToBack(true)
                 .build();
 
         final Parcel parcel = Parcel.obtain();
@@ -131,5 +144,10 @@ public class CameraCompatibilityInfoTest {
                 .setDisplayRotationSandbox(ROTATION_90)
                 .build();
         assertTrue(CameraCompatibilityInfo.isCameraCompatModeActive(info4));
+
+        final CameraCompatibilityInfo info5 = new CameraCompatibilityInfo.Builder()
+                .setShouldOverrideLensFacingFrontToBack(true)
+                .build();
+        assertTrue(CameraCompatibilityInfo.isCameraCompatModeActive(info5));
     }
 }

@@ -16,14 +16,9 @@
 
 package com.android.wm.shell.bubbles.bar;
 
-import static android.content.pm.ActivityInfo.isFixedOrientationLandscape;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
-import static com.android.wm.shell.bubbles.util.BubbleUtils.isValidToBubble;
-import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES_NOISY;
-
-import static java.lang.Math.max;
-
+import android.annotation.CallbackExecutor;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.content.Context;
@@ -34,32 +29,44 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.util.AttributeSet;
 import android.util.FloatProperty;
+import android.util.IntProperty;
 import android.view.LayoutInflater;
+import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
+import android.view.ViewRootImpl;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
-import com.android.internal.protolog.ProtoLog;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.bubbles.Bubble;
 import com.android.wm.shell.bubbles.BubbleExpandedViewManager;
-import com.android.wm.shell.bubbles.BubbleLogger;
 import com.android.wm.shell.bubbles.BubbleOverflowContainerView;
 import com.android.wm.shell.bubbles.BubblePositioner;
 import com.android.wm.shell.bubbles.BubbleTaskView;
 import com.android.wm.shell.bubbles.BubbleTaskViewListener;
 import com.android.wm.shell.bubbles.Bubbles;
+import com.android.wm.shell.bubbles.logging.BubbleLogger;
+import com.android.wm.shell.bubbles.util.BubblePolicyHelper;
+import com.android.wm.shell.bubbles.util.DefaultBubblePolicyHelper;
+import com.android.wm.shell.dagger.BaseWMComponent;
 import com.android.wm.shell.dagger.HasWMComponent;
+import com.android.wm.shell.dagger.WMComponent;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
+import com.android.wm.shell.shared.bubbles.ContextUtils;
+import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
 import com.android.wm.shell.taskview.TaskView;
 
 import java.io.PrintWriter;
+import java.util.EnumSet;
+import java.util.concurrent.Executor;
 import java.util.function.Supplier;
 
 import javax.inject.Inject;
@@ -77,6 +84,8 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         void onUnBubbleConversation(String bubbleKey);
         /** Called when expanded view task view back button pressed */
         void onBackPressed();
+        /** Called when the handle menu is opened */
+        void onHandleMenuOpened();
     }
 
     /**
@@ -93,6 +102,20 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         @Override
         public Float get(BubbleBarExpandedView bbev) {
             return bbev.getCornerRadius();
+        }
+    };
+
+    /** A property wrapper around swipe down clip for the expanded view. */
+    public static final IntProperty<BubbleBarExpandedView> SWIPE_DOWN_CLIP = new IntProperty<>(
+            "swipeDownClip") {
+        @Override
+        public void setValue(BubbleBarExpandedView bbev, int clip) {
+            bbev.setSwipeDownClip(clip);
+        }
+
+        @Override
+        public Integer get(BubbleBarExpandedView bbev) {
+            return bbev.getSwipeDownClip();
         }
     };
 
@@ -114,6 +137,14 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
 
     private static final String TAG = BubbleBarExpandedView.class.getSimpleName();
     private static final int INVALID_TASK_ID = -1;
+
+    enum ObscuredFlag {
+        // Obscured due to user education showing
+        USER_EDUCATION_VISIBLE,
+        // Obscured due to handle menu showing
+        HANDLE_MENU_VISIBLE,
+    }
+    private final EnumSet<ObscuredFlag> mObscuredFlags = EnumSet.noneOf(ObscuredFlag.class);
 
     private Bubble mBubble;
     private BubbleExpandedViewManager mManager;
@@ -168,12 +199,21 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     private boolean mIsClipping = false;
     private int mBottomClip = 0;
     private int mImeTop = 0;
+    private int mSwipeDownClip = 0;
 
     // Ideally this would be package private, but we have to set this in a fake for test and we
     // don't yet have dagger set up for tests, so have to set manually
     @VisibleForTesting
     @Inject
     public BubbleLogger bubbleLogger;
+
+    // Ditto here - should be package private.
+    @VisibleForTesting
+    @Inject
+    public BubbleFeatureConfig mFeatureConfig;
+
+    @VisibleForTesting
+    BubblePolicyHelper mBubblePolicyHelper = DefaultBubblePolicyHelper.INSTANCE;
 
     public BubbleBarExpandedView(Context context) {
         this(context, null);
@@ -197,7 +237,10 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         super.onFinishInflate();
         Context context = getContext();
         if (context instanceof HasWMComponent) {
-            ((HasWMComponent) context).getWMComponent().inject(this);
+            BaseWMComponent component = ((HasWMComponent) context).getBaseWMComponent();
+            if (component instanceof WMComponent wmComponent) {
+                wmComponent.inject(this);
+            }
         }
         setElevation(getResources().getDimensionPixelSize(R.dimen.bubble_elevation));
         mCaptionHeight = context.getResources().getDimensionPixelSize(
@@ -225,6 +268,11 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         mBubble = bubble;
         mManager = expandedViewManager;
         mPositioner = positioner;
+
+        if (mFeatureConfig != null && !mFeatureConfig.isScrimEnabled(mContext.getDisplayId())) {
+            setElevation(
+                    getResources().getDimensionPixelSize(R.dimen.bubble_elevation_without_scrim));
+        }
         mIsOverflow = isOverflow;
 
         if (mIsOverflow) {
@@ -252,12 +300,15 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
             getHandleView().setAccessibilityDelegate(new HandleViewAccessibilityDelegate());
         }
         mMenuViewController =
-                new BubbleBarMenuViewController(mContext, getHandleView(), this);
+                new BubbleBarMenuViewController(mContext, getHandleView(), this, mFeatureConfig);
         mMenuViewController.setListener(new BubbleBarMenuViewController.Listener() {
             @Override
             public void onMenuVisibilityChanged(boolean visible) {
-                setObscured(visible);
+                setObscured(visible, ObscuredFlag.HANDLE_MENU_VISIBLE);
                 if (visible) {
+                    if (mListener != null) {
+                        mListener.onHandleMenuOpened();
+                    }
                     getHandleView().setFocusable(false);
                     getHandleView().setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
                 } else {
@@ -289,9 +340,15 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
 
             @Override
             public void onMoveToFullscreen(Bubble bubble) {
+                bubbleLogger.log(bubble, BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_MENU);
                 if (mTaskView != null) {
                     mTaskView.moveToFullscreen();
                 }
+            }
+
+            @Override
+            public void onCollapseBubble() {
+                mManager.collapseStack();
             }
         });
         getHandleView().setOnClickListener(view -> {
@@ -309,6 +366,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT);
         addView(mTaskView, lp);
         mTaskView.setEnableSurfaceClipping(true);
+        mTaskView.setClipBounds(null);
         mTaskView.setCornerRadius(mCurrentCornerRadius);
         mTaskView.setVisibility(VISIBLE);
         mTaskView.setCaptionInsets(Insets.of(0, mCaptionHeight, 0, 0));
@@ -316,6 +374,10 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
 
     public BubbleBarHandleView getHandleView() {
         return mCaptionView.getHandleView();
+    }
+
+    public BubbleBarCaptionView getCaptionView() {
+        return mCaptionView;
     }
 
     /** Updates the view based on the current theme. */
@@ -385,37 +447,33 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     }
 
     @Override
-    public void onTaskRemovalStarted() {
-        // No-op
-    }
-
-    @Override
     public void onTaskInfoChanged(ActivityManager.RunningTaskInfo taskInfo) {
-        if (!isValidToBubble(taskInfo)) {
-            Toast.makeText(mContext, R.string.bubble_not_supported_text, Toast.LENGTH_SHORT).show();
+        if (mManager != null && taskInfo != null
+                && !mBubblePolicyHelper.isValidToBubble(taskInfo)) {
+            // Since the task is no longer valid to be bubbled after a state change (e.g. on fold),
+            // collapse the stack. When the user taps the bubble again, it will move out of bubble.
+            mManager.collapseStack();
         } else if (mCaptionView != null && taskInfo != null && taskInfo.taskDescription != null) {
             final int statusBarColor = taskInfo.taskDescription.getStatusBarColor();
             final int bgColor = taskInfo.taskDescription.getBackgroundColor();
-            if (Color.alpha(statusBarColor) != 0) {
-                // Set the caption's color to the color of the status bar if not transparent.
+            if (Color.alpha(statusBarColor) == 0xff) {
+                // Set the caption's color to the color of the status bar if opaque.
                 mCaptionView.setBackgroundColor(statusBarColor);
-            } else if (Color.alpha(bgColor) != 0) {
-                // Otherwise, use the background color of the task if it's not transparent.
+            } else if (Color.alpha(bgColor) == 0xff) {
+                // Otherwise, use the background color of the task if opaque.
                 mCaptionView.setBackgroundColor(bgColor);
             }
         }
-        if (mBubble != null && taskInfo != null && taskInfo.topActivityInfo != null) {
-            // TODO(b/419379112): Whether a Foldable device is large screen or a small screen
-            // (unfolded or folded) is only updated in onTaskInfoChanged AFTER
-            // onFoldStateChanged is called, so the top Activity being fixed orientation
-            // landscape is used as a proxy when unfolded in onFoldStateChanged to decide how
-            // the Bubble should be displayed. It'd be better just have move that logic here and
-            // use isValidToBubble instead.
-            final boolean isLandscape =
-                    isFixedOrientationLandscape(taskInfo.topActivityInfo.screenOrientation);
-            mBubble.setIsTopActivityFixedOrientationLandscape(isLandscape);
+        if (mBubble != null && taskInfo != null) {
+            final boolean isTaskResizable = taskInfo.isResizeable;
+            final boolean isNonResizableTaskAndValidOnSmallScreen = !isTaskResizable
+                    && ContextUtils.getSupportsNonResizableMultiWindowOnSmallScreen(mContext);
+            mBubble.setIsTaskValidToBubbleOnSmallScreen(
+                    isTaskResizable || isNonResizableTaskAndValidOnSmallScreen);
         }
     }
+
+
 
     @Override
     public void onBackPressed() {
@@ -433,9 +491,14 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     boolean animateExpansionWhenTaskViewVisible(
             @NonNull Runnable animateExpansion, @Nullable Runnable endRunnable) {
         if ((mBubbleTaskView != null && mBubbleTaskView.isVisible()) || mIsOverflow) {
+            BubbleLog.d(
+                    "BubbleBarExpandedView.animateExpansionWhenTaskViewVisible() key=%s animate",
+                    getBubbleKey());
             animateExpansion.run();
             return false;
         } else {
+            BubbleLog.d("BubbleBarExpandedView.animateExpansionWhenTaskViewVisible() key=%s wait",
+                    getBubbleKey());
             mAnimateExpansion = animateExpansion;
             mAnimateExpansionEndRunnable = endRunnable;
             return true;
@@ -448,6 +511,7 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
      */
     void cancelPendingAnimation() {
         if (mAnimateExpansion != null) {
+            BubbleLog.d("BubbleBarExpandedView.cancelPendingAnimation() key=%s", getBubbleKey());
             mAnimateExpansion = null;
             // The end runnable must be executed here, because it is not invoked for non-running
             // animators.
@@ -458,8 +522,9 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     }
 
     private void onTaskViewVisible() {
-        ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BBEV.onTaskViewVisible()");
         if (mAnimateExpansion != null) {
+            BubbleLog.d("BubbleBarExpandedView.onTaskViewVisible() key=%s animate expansion",
+                    getBubbleKey());
             mAnimateExpansion.run();
             mAnimateExpansion = null;
             // No need to execute the end runnable if the animation is played. It will be run in the
@@ -518,6 +583,27 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         mMenuViewController.updateMenu(bubble);
     }
 
+    /** Handle locale changes.*/
+    public void updateLocale() {
+        if (mOverflowView != null) {
+            mOverflowView.updateLocale();
+        }
+    }
+
+    /** Handle font size changes.*/
+    public void updateFontSize() {
+        if (mOverflowView != null) {
+            mOverflowView.updateFontSize();
+        }
+    }
+
+    /** Handle theme changes.*/
+    public void updateTheme() {
+        if (mOverflowView != null) {
+            mOverflowView.updateTheme();
+        }
+    }
+
     /** The task id of the activity shown in the task view, if it exists. */
     public int getTaskId() {
         return mBubbleTaskViewListener != null
@@ -530,24 +616,22 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         mLayerBoundsSupplier = supplier;
     }
 
-    /** Sets expanded view listener */
+    /** Sets listener used to notify {@link BubbleBarLayerView} of events  */
     void setListener(@Nullable Listener listener) {
         mListener = listener;
     }
 
-    /** Sets whether the view is obscured by some modal view */
-    void setObscured(boolean obscured) {
+    /** Sets whether the view is obscured by a modal view, and what that view is. */
+    void setObscured(boolean obscured, ObscuredFlag flag) {
         if (mTaskView == null || mLayerBoundsSupplier == null) return;
-        // Updates the obscured touchable region for the task surface.
-        mTaskView.setObscuredTouchRect(obscured ? mLayerBoundsSupplier.get() : null);
-    }
-
-    /**
-     * Call when the location or size of the view has changed to update TaskView.
-     */
-    public void updateLocation() {
-        if (mTaskView != null) {
-            mTaskView.onLocationChanged();
+        if (obscured && mObscuredFlags.add(flag)) {
+            // Updates the obscured touchable region for the task surface.
+            mTaskView.setObscuredTouchRect(mLayerBoundsSupplier.get());
+        } else if (!obscured) {
+            mObscuredFlags.remove(flag);
+            if (mObscuredFlags.isEmpty()) {
+                mTaskView.setObscuredTouchRect(null);
+            }
         }
     }
 
@@ -602,6 +686,32 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
     @Nullable
     BubbleTaskView getBubbleTaskView() {
         return mBubbleTaskView;
+    }
+
+    private String getBubbleKey() {
+        return mBubble != null ? mBubble.getKey() : "null";
+    }
+
+    /**
+     * Adds a {@link SurfaceControl.TransactionCommittedListener} to be invoked when the TaskView's
+     * next draw.
+     * This is needed in case there is any following surface change that needs to wait until the
+     * TaskView property applied.
+     *
+     * NOTE: Do NOT use this if you already have a transaction.
+     */
+    void executeOnTaskViewDraw(@NonNull @CallbackExecutor Executor executor,
+            @NonNull SurfaceControl.TransactionCommittedListener listener) {
+        if (mBubbleTaskView == null) {
+            throw new IllegalStateException("BubbleTaskView is null");
+        }
+        final ViewRootImpl viewRoot = mBubbleTaskView.getTaskView().getViewRootImpl();
+        if (viewRoot == null) {
+            throw new IllegalStateException("ViewRootImpl of Bubble TaskView is null");
+        }
+        final SurfaceControl.Transaction transaction = new SurfaceControl.Transaction();
+        transaction.addTransactionCommittedListener(executor, listener);
+        viewRoot.applyTransactionOnDraw(transaction);
     }
 
     /**
@@ -660,22 +770,42 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         return mTempBounds.bottom;
     }
 
-    /** Notifies the expanded view that the IME top changed. */
-    public void onImeTopChanged(int imeTop) {
+    /** Sets the clip amount from the swipe down gesture. */
+    public void setSwipeDownClip(int clip) {
+        if (!Flags.enableBubbleSwipeDownToCollapse()) return;
+        mSwipeDownClip = Math.max(clip, 0);
+        mBottomClip = pickMaxBottomClip();
+        onClipUpdate();
+    }
+
+    /** Returns the clip amount from the swipe down gesture. */
+    public int getSwipeDownClip() {
+        return mSwipeDownClip;
+    }
+
+    /** Provide the expanded view that the IME top to recalculate bottom clip. */
+    public void updateImeBottomClip(int imeTop) {
         mImeTop = imeTop;
-        mBottomClip = max(getContentBottomOnScreen() - mImeTop, 0);
+        mBottomClip = pickMaxBottomClip();
         onClipUpdate();
     }
 
     void updateBottomClip() {
         if (mIsClipping) {
-            onImeTopChanged(mImeTop);
+            updateImeBottomClip(mImeTop);
         }
     }
 
     void resetBottomClip() {
         mBottomClip = 0;
         onClipUpdate();
+    }
+
+    private int pickMaxBottomClip() {
+        int imeClip = mImeTop > 0 ? Math.max(getContentBottomOnScreen() - mImeTop, 0) : 0;
+        return Flags.enableBubbleSwipeDownToCollapse()
+                ? Math.max(imeClip, mSwipeDownClip)
+                : imeClip;
     }
 
     private void onClipUpdate() {
@@ -705,6 +835,23 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
         }
     }
 
+    /**
+     * Return content height: taskView or overflow.
+     *
+     * <p>Takes into account clippings represented by {@code mBottomClip}
+     *
+     * @return if bubble is for overflow, return overflow height, otherwise return taskView height
+     */
+    public int getContentHeight() {
+        if (mIsOverflow) {
+            return mOverflowView.getHeight() - mBottomClip;
+        }
+        if (mTaskView != null) {
+            return mTaskView.getHeight() - mBottomClip;
+        }
+        return 0;
+    }
+
     private class HandleViewAccessibilityDelegate extends AccessibilityDelegate {
         @Override
         public void onInitializeAccessibilityNodeInfo(@NonNull View host,
@@ -723,6 +870,11 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
                 info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
                         R.id.action_move_bubble_bar_left, getResources().getString(
                         R.string.bubble_accessibility_action_move_bar_left)));
+            }
+            if (BubbleFlagHelper.enableBubbleToFullscreen()) {
+                info.addAction(new AccessibilityNodeInfo.AccessibilityAction(
+                        R.id.action_move_to_fullscreen,
+                        getResources().getString(R.string.bubble_fullscreen_text)));
             }
         }
 
@@ -748,6 +900,16 @@ public class BubbleBarExpandedView extends FrameLayout implements BubbleTaskView
             if (action == R.id.action_move_bubble_bar_right) {
                 mManager.updateBubbleBarLocation(BubbleBarLocation.RIGHT,
                         BubbleBarLocation.UpdateSource.A11Y_ACTION_EXP_VIEW);
+                return true;
+            }
+            if (action == R.id.action_move_to_fullscreen) {
+                if (mBubble != null) {
+                    bubbleLogger.log(
+                            mBubble, BubbleLogger.Event.BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_MENU);
+                }
+                if (mTaskView != null) {
+                    mTaskView.moveToFullscreen();
+                }
                 return true;
             }
             return false;

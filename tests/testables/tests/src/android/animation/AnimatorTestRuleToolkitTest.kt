@@ -37,6 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.motion.MotionTestRule
 import platform.test.motion.RecordedMotion
+import platform.test.motion.golden.feature
 import platform.test.motion.testing.createGoldenPathManager
 import platform.test.motion.view.ViewFeatureCaptures
 import platform.test.screenshot.DeviceEmulationRule
@@ -54,7 +55,9 @@ class AnimatorTestRuleToolkitTest {
             createGoldenPathManager("frameworks/base/tests/testables/tests/goldens")
 
         private val EMULATION_SPEC =
-            DeviceEmulationSpec(DisplaySpec("phone", width = 320, height = 690, densityDpi = 160))
+            DeviceEmulationSpec(
+                DisplaySpec("phone", naturalWidth = 320, naturalHeight = 690, densityDpi = 160)
+            )
     }
 
     @get:Rule(order = 0) val deviceEmulationRule = DeviceEmulationRule(EMULATION_SPEC)
@@ -73,9 +76,10 @@ class AnimatorTestRuleToolkitTest {
     fun setUp() {
         // Do not run on Automotive.
         assumeFalse(
-            InstrumentationRegistry.getInstrumentation().context.packageManager.hasSystemFeature(
-                PackageManager.FEATURE_AUTOMOTIVE
-            )
+            InstrumentationRegistry.getInstrumentation()
+                .context
+                .packageManager
+                .hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
         )
     }
 
@@ -203,7 +207,7 @@ class AnimatorTestRuleToolkitTest {
             }
         return motionRule.recordMotion(
             AnimatorRuleRecordingSpec(container, motionControl, sampleIntervalMs, visualCapture) {
-                feature(ViewFeatureCaptures.alpha, "alpha")
+                feature("alpha", ViewFeatureCaptures.alpha)
             }
         )
     }

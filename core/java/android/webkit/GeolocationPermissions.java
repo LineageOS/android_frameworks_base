@@ -136,7 +136,6 @@ public class GeolocationPermissions {
      * Note this constructor was erroneously public and published in SDK levels prior to 16, but
      * applications using it would receive a non-functional instance of this class (there was no
      * way to call createHandler() and createUIHandler(), so it would not work).
-     * @hide Only for use by WebViewProvider implementations
      */
     @SystemApi
     public GeolocationPermissions() {}

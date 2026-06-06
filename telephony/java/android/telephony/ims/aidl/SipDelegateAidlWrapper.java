@@ -16,6 +16,7 @@
 
 package android.telephony.ims.aidl;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Binder;
@@ -39,8 +40,8 @@ import java.util.concurrent.Executor;
  * Implementation of callbacks by wrapping the internal AIDL from telephony. Also implements
  * ISipDelegate internally when {@link DelegateStateCallback#onCreated(SipDelegate, Set)} is called
  * in order to trampoline events back to telephony.
- * @hide
  */
+@Hide
 public class SipDelegateAidlWrapper implements DelegateStateCallback, DelegateMessageCallback {
     private static final String LOG_TAG = "SipDelegateAW";
 

@@ -46,8 +46,6 @@ import android.os.SharedMemory;
  * the device is created and destroyed when the device is destroyed.
  *
  * @see VirtualSensorDirectChannelWriter
- *
- * @hide
  */
 @SystemApi
 public interface VirtualSensorDirectChannelCallback {

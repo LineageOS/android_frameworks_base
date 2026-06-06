@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.usage.StorageStatsManager;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -39,7 +40,7 @@ public class PackageStats implements Parcelable {
     /** Name of the package to which this stats applies. */
     public String packageName;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public int userHandle;
 
@@ -56,27 +57,33 @@ public class PackageStats implements Parcelable {
     public long cacheSize;
 
     /** Size of .apk files of the application. */
-    /** @hide */
+
+    @Hide
     public long apkSize;
 
     /** Size of the libraries of the application. */
-    /** @hide */
+
+    @Hide
     public long libSize;
 
     /** Size of the .dm files of the application. */
-    /** @hide */
+
+    @Hide
     public long dmSize;
 
     /** Size of dexopt artifacts of the application. */
-    /** @hide */
+
+    @Hide
     public long dexoptSize;
 
     /** Size of the current profile of the application. */
-    /** @hide */
+
+    @Hide
     public long curProfSize;
 
     /** Size of the reference profile of the application. */
-    /** @hide */
+
+    @Hide
     public long refProfSize;
 
     /**
@@ -185,7 +192,7 @@ public class PackageStats implements Parcelable {
         userHandle = UserHandle.myUserId();
     }
 
-    /** @hide */
+    @Hide
     public PackageStats(String pkgName, int userHandle) {
         this.packageName = pkgName;
         this.userHandle = userHandle;

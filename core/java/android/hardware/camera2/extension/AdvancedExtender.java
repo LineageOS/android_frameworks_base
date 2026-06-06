@@ -53,8 +53,6 @@ import java.util.concurrent.Executor;
  * various image formats. (3)
  * Able to triggers single or repeating request with the capabilities to
  * specify target surfaces, template id and parameters.
- *
- * @hide
  */
 @SystemApi
 public abstract class AdvancedExtender {

@@ -16,6 +16,7 @@
 
 package com.android.server.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -42,9 +43,8 @@ import android.util.Slog;
  * handler will be used to fetch supplementary fill response. Depending on which remote fill
  * service the session was initially created with, the secondary provider handler will contain
  * the remaining autofill service. </p>
- *
- * @hide
  */
+@Hide
 final class SecondaryProviderHandler implements RemoteFillService.FillServiceCallbacks {
     private static final String TAG = "SecondaryProviderHandler";
 

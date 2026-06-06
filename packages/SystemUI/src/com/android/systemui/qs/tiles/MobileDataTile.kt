@@ -31,19 +31,21 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.qs.QSTile
+import com.android.systemui.plugins.qs.TileDetailsViewModel
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.qs.QSHost
 import com.android.systemui.qs.QsEventLogger
 import com.android.systemui.qs.asQSTileIcon
-import com.android.systemui.qs.flags.QsInCompose
 import com.android.systemui.qs.logging.QSLogger
 import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfigProvider
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
+import com.android.systemui.qs.tiles.dialog.InternetDetailsViewModel
 import com.android.systemui.qs.tiles.impl.cell.domain.interactor.MobileDataTileDataInteractor
 import com.android.systemui.qs.tiles.impl.cell.domain.interactor.MobileDataTileUserActionInteractor
 import com.android.systemui.qs.tiles.impl.cell.domain.model.MobileDataTileModel
 import com.android.systemui.qs.tiles.impl.cell.ui.mapper.MobileDataTileMapper
+import com.android.systemui.user.data.repository.UserRepository
 import javax.inject.Inject
 import kotlinx.coroutines.launch
 
@@ -55,6 +57,7 @@ constructor(
     private val uiEventLogger: QsEventLogger,
     @Background private val backgroundLooper: Looper,
     @Main private val mainHandler: Handler,
+    private val userRepository: UserRepository,
     private val falsingManager: FalsingManager,
     private val metricsLogger: MetricsLogger,
     private val statusBarStateController: StatusBarStateController,
@@ -64,6 +67,7 @@ constructor(
     private val dataInteractor: MobileDataTileDataInteractor,
     private val tileMapper: MobileDataTileMapper,
     private val userActionInteractor: MobileDataTileUserActionInteractor,
+    private val internetDetailsViewModelFactory: InternetDetailsViewModel.Factory,
 ) :
     QSTileImpl<QSTile.State?>(
         host,
@@ -82,11 +86,7 @@ constructor(
 
     init {
         lifecycle.coroutineScope.launch {
-            lifecycle.repeatOnLifecycle(
-                // TODO: b/403434908 - Workaround for "not listening to tile updates". Can be reset
-                //   to RESUMED if either b/403434908 is fixed or QsInCompose is inlined.
-                if (QsInCompose.isEnabled) Lifecycle.State.RESUMED else Lifecycle.State.CREATED
-            ) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 dataInteractor.tileData().collect { refreshState(it) }
             }
         }
@@ -100,6 +100,10 @@ constructor(
 
     override fun handleClick(expandable: Expandable?) {
         lifecycle.coroutineScope.launch { userActionInteractor.handleClick(expandable) }
+    }
+
+    override fun handleSecondaryClick(expandable: Expandable?) {
+        lifecycle.coroutineScope.launch { userActionInteractor.handleSecondaryClick(expandable) }
     }
 
     override fun getLongClickIntent(): Intent = userActionInteractor.longClickIntent
@@ -120,13 +124,22 @@ constructor(
                         DrawableIcon(signalDrawableInstance)
                     }
             label = tileState.label
+            secondaryLabel = tileState.secondaryLabel
             contentDescription = tileState.contentDescription
             expandedAccessibilityClassName = tileState.expandedAccessibilityClassName
+            handlesSecondaryClick =
+                tileState.supportedActions.contains(QSTileState.UserAction.TOGGLE_CLICK)
+            handlesLongClick =
+                tileState.supportedActions.contains(QSTileState.UserAction.LONG_CLICK)
         }
     }
 
+    override fun getDetailsViewModel(): TileDetailsViewModel {
+        return internetDetailsViewModelFactory.create()
+    }
+
     override fun isAvailable(): Boolean {
-        return dataInteractor.isAvailable()
+        return dataInteractor.isTileSupported() && currentTileUser == userRepository.mainUserId
     }
 
     companion object {

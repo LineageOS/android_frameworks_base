@@ -30,7 +30,8 @@ android_test {
         "flag-junit",
         "junit-params",
         "kotlin-test",
-        "mockito-target-minus-junit4",
+        "mockito-target-extended-minus-junit4",
+        "mockito-kotlin2",
         "platform-test-annotations",
         "platform-compat-test-rules",
         "truth",
@@ -38,7 +39,6 @@ android_test {
         "testng",
         "device-time-shell-utils",
         "testables",
-        "flag-junit",
     ],
 
     libs: [
@@ -50,7 +50,16 @@ android_test {
         "framework-res",
     ],
 
-    sdk_version: "core_platform",
+    jni_libs: [
+        "libdexmakerjvmtiagent",
+        "libstaticjvmtiagent",
+    ],
+
+    optimize: {
+        enabled: false,
+    },
+
+    platform_apis: true,
     test_suites: [
         "device-tests",
         "automotive-tests",

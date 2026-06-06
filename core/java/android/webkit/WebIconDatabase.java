@@ -73,8 +73,6 @@ public abstract class WebIconDatabase {
      */
     public abstract void requestIconForPageUrl(String url, IconListener listener);
 
-    /** @hide
-     */
     @SuppressWarnings("HiddenAbstractMethod")
     @SystemApi
     public abstract void bulkRequestIconForPageUrl(ContentResolver cr, String where,

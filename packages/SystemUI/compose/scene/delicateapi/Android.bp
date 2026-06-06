@@ -1,0 +1,42 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package {
+    // See: http://go/android-license-faq
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+java_library {
+    name: "SceneTransitionLayoutDelicateApiLib",
+
+    srcs: [
+        "src/**/*.kt",
+    ],
+
+    kotlincflags: [
+        "-Xjvm-default=all",
+        "-P plugin:androidx.compose.compiler.plugins.kotlin:sourceInformation=true",
+    ],
+
+    // As an annotation library referenced via `libs`, we don't need or want to
+    // expose the kotlin stdlib to downstream targets.
+    static_kotlin_stdlib: false,
+
+    visibility: [
+        "//frameworks/base/packages/SystemUI/compose/scene:__pkg__",
+        "//frameworks/base/packages/SystemUI/compose/scene/tests:__pkg__",
+        "//frameworks/libs/systemui/mechanics/compose:__pkg__",
+    ],
+    strict_deps: "error",
+}

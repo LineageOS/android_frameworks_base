@@ -16,10 +16,12 @@
 
 package android.media.metrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.media.metrics.reported.ReportedPlaybackMetrics;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -93,7 +95,7 @@ public final class PlaybackMetrics implements Parcelable {
     public static final int CONTENT_TYPE_OTHER = 3;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STREAM_SOURCE_", value = {
         STREAM_SOURCE_UNKNOWN,
         STREAM_SOURCE_NETWORK,
@@ -103,7 +105,7 @@ public final class PlaybackMetrics implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface StreamSource {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STREAM_TYPE_", value = {
         STREAM_TYPE_UNKNOWN,
         STREAM_TYPE_OTHER,
@@ -115,7 +117,7 @@ public final class PlaybackMetrics implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface StreamType {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "PLAYBACK_TYPE_", value = {
         PLAYBACK_TYPE_UNKNOWN,
         PLAYBACK_TYPE_VOD,
@@ -125,7 +127,7 @@ public final class PlaybackMetrics implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PlaybackType {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "DRM_TYPE_", value = {
         DRM_TYPE_NONE,
         DRM_TYPE_OTHER,
@@ -138,7 +140,7 @@ public final class PlaybackMetrics implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface DrmType {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "CONTENT_TYPE_", value = {
         CONTENT_TYPE_UNKNOWN,
         CONTENT_TYPE_MAIN,
@@ -170,9 +172,8 @@ public final class PlaybackMetrics implements Parcelable {
 
     /**
      * Creates a new PlaybackMetrics.
-     *
-     * @hide
      */
+    @Hide
     public PlaybackMetrics(
             long mediaDurationMillis,
             int streamSource,
@@ -439,7 +440,7 @@ public final class PlaybackMetrics implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     /* package-private */ PlaybackMetrics(@NonNull Parcel in) {
         long flg = in.readLong();
         long mediaDurationMillis = in.readLong();
@@ -707,5 +708,30 @@ public final class PlaybackMetrics implements Parcelable {
             }
             return ids;
         }
+    }
+
+    @Hide
+    public ReportedPlaybackMetrics toReportable() {
+        ReportedPlaybackMetrics reportable =
+                        new ReportedPlaybackMetrics();
+
+        reportable.mediaDurationMillis = getMediaDurationMillis();
+        reportable.streamSource = getStreamSource();
+        reportable.streamType = getStreamType();
+        reportable.playbackType = getPlaybackType();
+        reportable.drmType = getDrmType();
+        reportable.contentType = getContentType();
+        reportable.playerName = getPlayerName();
+        reportable.playerVersion = getPlayerVersion();
+        reportable.experimentIds = getExperimentIds();
+        reportable.videoFramesPlayed = getVideoFramesPlayed();
+        reportable.videoFramesDropped = getVideoFramesDropped();
+        reportable.audioUnderrunCount = getAudioUnderrunCount();
+        reportable.networkBytesRead = getNetworkBytesRead();
+        reportable.localBytesRead = getLocalBytesRead();
+        reportable.networkTransferDurationMillis = getNetworkTransferDurationMillis();
+        reportable.drmSessionId = getDrmSessionId();
+
+        return reportable;
     }
 }

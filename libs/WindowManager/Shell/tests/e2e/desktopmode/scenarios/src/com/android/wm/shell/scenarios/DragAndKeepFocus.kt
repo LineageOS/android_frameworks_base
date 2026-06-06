@@ -18,7 +18,7 @@ package com.android.wm.shell.scenarios
 
 import android.graphics.Point
 import android.hardware.display.DisplayManager
-import android.platform.test.annotations.EnableFlags
+import android.tools.traces.ConditionsFactory
 import android.tools.traces.parsers.WindowManagerStateHelper
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.DisplayInfo
@@ -30,30 +30,23 @@ import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.KeyEventHelper
 import com.android.server.wm.flicker.helpers.MailAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
-import com.android.window.flags.Flags
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import platform.test.desktop.DesktopMouseTestRule
+import platform.test.desktop.LogicalDisplayPointPx
 import platform.test.desktop.SimulatedConnectedDisplayTestRule
 
-
-/**
- * Base scenario test to test if the window dragged to other display still keeps the focus.
- */
+/** Base scenario test to test if the window dragged to other display still keeps the focus. */
 @Ignore("Test Base Class")
-@EnableFlags(
-    Flags.FLAG_ENABLE_DISPLAY_FOCUS_IN_SHELL_TRANSITIONS,
-)
 abstract class DragAndKeepFocus() : TestScenarioBase() {
     private val wmHelper = WindowManagerStateHelper(getInstrumentation())
     private val device = UiDevice.getInstance(getInstrumentation())
 
     private val testAppInMainDisplay = DesktopModeAppHelper(SimpleAppHelper(getInstrumentation()))
-    private val testAppInExternalDisplay =
-            DesktopModeAppHelper(MailAppHelper(getInstrumentation()))
+    private val testAppInExternalDisplay = DesktopModeAppHelper(MailAppHelper(getInstrumentation()))
     private val displayManager =
         getInstrumentation().targetContext.getSystemService(DisplayManager::class.java)
     private val keyEventHelper = KeyEventHelper(getInstrumentation())
@@ -63,13 +56,24 @@ abstract class DragAndKeepFocus() : TestScenarioBase() {
 
     @Before
     fun setup() {
-        connectedDisplayRule.setupTestDisplay()
-        testAppInMainDisplay.launchViaIntent(wmHelper)
-        testAppInExternalDisplay.launchViaIntent(wmHelper)
+        val displayId = connectedDisplayRule.setupTestDisplay()
+        wmHelper.StateSyncBuilder().withDesktopModeOnDisplay(displayId).waitForAndVerify()
+        testAppInMainDisplay.enterDesktopMode(wmHelper, device)
+        // Launch testAppInExternalDisplay on DEFAULT_DISPLAY initially; it will be moved to the
+        // external display during the test.
+        testAppInExternalDisplay.launchViaIntentOnDisplay(wmHelper, DEFAULT_DISPLAY)
+
+        wmHelper
+            .StateSyncBuilder()
+            .withAppTransitionIdle()
+            .add(ConditionsFactory.isWindowVisible(testAppInMainDisplay, DEFAULT_DISPLAY))
+            .add(ConditionsFactory.isWindowVisible(testAppInExternalDisplay, DEFAULT_DISPLAY))
+            .waitForAndVerify()
     }
 
     @Test
     open fun dragAndKeepFocus() {
+        val externalDisplayId = connectedDisplayRule.addedDisplays.first()
         val captionBounds =
             checkNotNull(
                 testAppInExternalDisplay.getCaptionForTheApp(wmHelper, device)?.visibleBounds
@@ -77,27 +81,48 @@ abstract class DragAndKeepFocus() : TestScenarioBase() {
         val dragCoords = Point(captionBounds.centerX(), captionBounds.centerY())
 
         // Move cursor to designated drag point
-        desktopMouseRule.move(DEFAULT_DISPLAY, dragCoords.x, dragCoords.y)
+        desktopMouseRule.move(LogicalDisplayPointPx(DEFAULT_DISPLAY, dragCoords.x, dragCoords.y))
 
         // Start drag and move
         desktopMouseRule.startDrag()
-        val displayInfo = DisplayInfo().also {
-            displayManager.getDisplay(
-                connectedDisplayRule.addedDisplays.first()
-            ).getDisplayInfo(it)
-        }
+        val displayInfo =
+            DisplayInfo().also {
+                displayManager
+                    .getDisplay(connectedDisplayRule.addedDisplays.first())
+                    .getDisplayInfo(it)
+            }
         desktopMouseRule.move(
-            connectedDisplayRule.addedDisplays.first(),
-            displayInfo.appWidth / 2,
-            displayInfo.appHeight / 2,
+            LogicalDisplayPointPx(
+                connectedDisplayRule.addedDisplays.first(),
+                displayInfo.appWidth / 2,
+                displayInfo.appHeight / 2,
+            )
         )
         desktopMouseRule.stopDrag()
-        wmHelper.StateSyncBuilder()
+        wmHelper
+            .StateSyncBuilder()
             .withAppTransitionIdle(connectedDisplayRule.addedDisplays.first())
+            .waitForAndVerify()
+
+        wmHelper
+            .StateSyncBuilder()
+            .withAppTransitionIdle()
+            .add(ConditionsFactory.isWindowVisible(testAppInMainDisplay, DEFAULT_DISPLAY))
+            .add(ConditionsFactory.isWindowVisible(testAppInExternalDisplay, externalDisplayId))
             .waitForAndVerify()
 
         // Send minimize via keyboard and observe window to check display focus.
         keyEventHelper.press(KEYCODE_MINUS, META_META_ON)
+
+        wmHelper
+            .StateSyncBuilder()
+            .withAppTransitionIdle()
+            .add(ConditionsFactory.isWindowVisible(testAppInMainDisplay, DEFAULT_DISPLAY))
+            .add(
+                ConditionsFactory.isWindowVisible(testAppInExternalDisplay, externalDisplayId)
+                    .negate()
+            )
+            .waitForAndVerify()
     }
 
     @After

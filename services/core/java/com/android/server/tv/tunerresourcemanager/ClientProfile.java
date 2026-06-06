@@ -15,6 +15,7 @@
  */
 package com.android.server.tv.tunerresourcemanager;
 
+import android.annotation.Hide;
 import android.media.tv.tunerresourcemanager.TunerResourceManager;
 
 import java.util.HashSet;
@@ -23,9 +24,8 @@ import java.util.Set;
 /**
   * A client profile object used by the Tuner Resource Manager to record the registered clients'
   * information.
-  *
-  * @hide
   */
+@Hide
 public final class ClientProfile {
 
     public static final int INVALID_GROUP_ID = -1;

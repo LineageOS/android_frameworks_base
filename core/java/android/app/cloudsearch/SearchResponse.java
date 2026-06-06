@@ -15,6 +15,7 @@
  */
 package android.app.cloudsearch;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -28,12 +29,11 @@ import java.util.List;
 
 /**
  * A {@link SearchResponse} includes search results and associated meta information.
- *
- * @hide
  */
 @SystemApi
 public final class SearchResponse implements Parcelable {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = {"SEARCH_STATUS_"},
             value = {SEARCH_STATUS_UNKNOWN,
                     SEARCH_STATUS_OK,
@@ -70,9 +70,8 @@ public final class SearchResponse implements Parcelable {
 
     /**
      * Sets the search provider, and this will be set by the system server.
-     *
-     * @hide
      */
+    @Hide
     public void setSource(@NonNull String source) {
     }
 
@@ -113,14 +112,12 @@ public final class SearchResponse implements Parcelable {
 
     /**
      * Builder constructing SearchResponse.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
+
         /**
          * @param statusCode the search status code.
-         * @hide
          */
         @SystemApi
         public Builder(@SearchStatusCode int statusCode) {
@@ -134,9 +131,8 @@ public final class SearchResponse implements Parcelable {
 
         /**
          * Sets the search provider, and this will be set by the system server.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setSource(@NonNull String source) {
             return this;

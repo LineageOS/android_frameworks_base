@@ -29,12 +29,13 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.RemoteException;
 import android.os.ServiceManager;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.ravenwood.annotation.RavenwoodThrow;
 import android.util.Log;
 
 import java.util.Objects;
 
 /**
- * @hide
  * A class to represent volume information.
  * Can be used to represent volume associated with a stream type or {@link AudioVolumeGroup}.
  * Volume index is optional when used to represent a category of volume.
@@ -43,6 +44,7 @@ import java.util.Objects;
  * internal range).
  */
 @SystemApi
+@RavenwoodKeepWholeClass
 public final class VolumeInfo implements Parcelable {
     private static final String TAG = "VolumeInfo";
 
@@ -53,7 +55,7 @@ public final class VolumeInfo implements Parcelable {
     private final int mMinVolIndex;
     private final int mMaxVolIndex;
     private final @Nullable AudioVolumeGroup mVolGroup;
-    private final @AudioManager.PublicStreamTypes int mStreamType;
+    private final @AudioManager.PublicStreamTypesWithDefault int mStreamType;
 
     private static IAudioService sService;
     private static VolumeInfo sDefaultVolumeInfo;
@@ -83,11 +85,18 @@ public final class VolumeInfo implements Parcelable {
 
     /**
      * Returns the associated stream type, or will throw if {@link #hasStreamType()} returned false.
-     * @return a stream type value, see AudioManager.STREAM_*
+     *
+     * <p>Certain volume APIs may ignore this stream type in favor of USE_DEFAULT_STREAM_TYPE. This
+     * can be the case if a change on that particular stream is not allowed. Other APIs may require
+     * a non-default value to be set.
+     *
+     * @return a stream type value, see AudioManager.STREAM_* or
+     *     AudioManager.USE_DEFAULT_STREAM_TYPE in case the default audio stream type should be
+     *     used.
      * @throws IllegalStateException when called on a VolumeInfo not configured for
      *      stream types.
      */
-    public @AudioManager.VolumeControlStreamTypes int getStreamType() {
+    public @AudioManager.PublicStreamTypesWithDefault int getStreamType() {
         if (!mUsesStreamType) {
             throw new IllegalStateException("VolumeInfo doesn't use stream types");
         }
@@ -183,6 +192,7 @@ public final class VolumeInfo implements Parcelable {
      * to STREAM_MUSIC with min/max initialized to the associated range
      * @return the default VolumeInfo for the device
      */
+    @RavenwoodThrow(reason = "no default on host")
     public static @NonNull VolumeInfo getDefaultVolumeInfo() {
         if (sService == null) {
             IBinder b = ServiceManager.getService(Context.AUDIO_SERVICE);
@@ -206,7 +216,8 @@ public final class VolumeInfo implements Parcelable {
      */
     public static final class Builder {
         private boolean mUsesStreamType = true; // false implies AudioVolumeGroup is used
-        private @AudioManager.VolumeControlStreamTypes int mStreamType = AudioManager.STREAM_MUSIC;
+        private @AudioManager.PublicStreamTypesWithDefault int mStreamType =
+                AudioManager.STREAM_MUSIC;
         private boolean mHasMuteState = false;
         private boolean mIsMuted = false;
         private int mVolIndex = INDEX_NOT_SET;
@@ -217,8 +228,9 @@ public final class VolumeInfo implements Parcelable {
         /**
          * Builder constructor for stream type-based VolumeInfo
          */
-        public Builder(@AudioManager.VolumeControlStreamTypes int streamType) {
-            if (!AudioManager.isVolumeControlStreamType(streamType)) {
+        public Builder(@AudioManager.PublicStreamTypesWithDefault int streamType) {
+            if (streamType != AudioManager.USE_DEFAULT_STREAM_TYPE
+                    && !AudioManager.isVolumeControlStreamType(streamType)) {
                 throw new IllegalArgumentException("Not a valid public stream type " + streamType);
             }
             mUsesStreamType = true;
@@ -231,7 +243,7 @@ public final class VolumeInfo implements Parcelable {
         public Builder(@NonNull AudioVolumeGroup volGroup) {
             Objects.requireNonNull(volGroup);
             mUsesStreamType = false;
-            mStreamType = -Integer.MIN_VALUE;
+            mStreamType = AudioManager.USE_DEFAULT_STREAM_TYPE;
             mVolGroup = volGroup;
         }
 
@@ -306,6 +318,12 @@ public final class VolumeInfo implements Parcelable {
          * @return the new VolumeInfo instance
          */
         public @NonNull VolumeInfo build() {
+            if (mUsesStreamType && mStreamType == AudioManager.USE_DEFAULT_STREAM_TYPE) {
+                if (mMinVolIndex == INDEX_NOT_SET || mMaxVolIndex == INDEX_NOT_SET) {
+                    throw new IllegalArgumentException("Min/Max vol index must be set "
+                            + "when using USE_DEFAULT_STREAM_TYPE");
+                }
+            }
             if (mVolIndex != INDEX_NOT_SET) {
                 if (mMinVolIndex != INDEX_NOT_SET && mVolIndex < mMinVolIndex) {
                     throw new IllegalArgumentException("Volume index:" + mVolIndex

@@ -21,9 +21,12 @@ import android.annotation.SuppressLint
 import androidx.core.view.isInvisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.android.systemui.Flags
 import com.android.systemui.deviceentry.ui.view.UdfpsAccessibilityOverlay
 import com.android.systemui.deviceentry.ui.viewmodel.UdfpsAccessibilityOverlayViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.launch
 
 object UdfpsAccessibilityOverlayBinder {
@@ -31,8 +34,20 @@ object UdfpsAccessibilityOverlayBinder {
     /** Forwards hover events to the view model to make guided announcements for accessibility. */
     @SuppressLint("ClickableViewAccessibility")
     @JvmStatic
-    fun bind(view: UdfpsAccessibilityOverlay, viewModel: UdfpsAccessibilityOverlayViewModel) {
-        view.repeatWhenAttached {
+    fun bind(
+        view: UdfpsAccessibilityOverlay,
+        viewModel: UdfpsAccessibilityOverlayViewModel,
+        coroutineContext: CoroutineContext = EmptyCoroutineContext,
+    ) {
+        if (!Flags.alternateBouncerHandlerThread()) {
+            check(coroutineContext == EmptyCoroutineContext) {
+                "coroutineContext must be empty but was $coroutineContext"
+            }
+        }
+        view.repeatWhenAttached(
+            coroutineContext = coroutineContext,
+            assertOnUiThread = coroutineContext == EmptyCoroutineContext,
+        ) {
             // Repeat on CREATED because we update the visibility of the view
             repeatOnLifecycle(Lifecycle.State.CREATED) {
                 view.udfpsAccessibilityOverlayViewModel = viewModel

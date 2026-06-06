@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.content.Loader;
 import android.os.Bundle;
 import android.util.DebugUtils;
@@ -204,7 +205,10 @@ public abstract class LoaderManager {
         LoaderManagerImpl.DEBUG = enabled;
     }
 
-    /** @hide for internal testing only */
+    /**
+     * for internal testing only
+     */
+    @Hide
     public FragmentHostCallback getFragmentHostCallback() { return null; }
 }
 

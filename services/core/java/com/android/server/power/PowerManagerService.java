@@ -24,20 +24,25 @@ import static android.os.PowerManager.WAKE_REASON_DISPLAY_GROUP_ADDED;
 import static android.os.PowerManager.WAKE_REASON_DISPLAY_GROUP_TURNED_ON;
 import static android.os.PowerManagerInternal.MODE_DEVICE_IDLE;
 import static android.os.PowerManagerInternal.MODE_DISPLAY_INACTIVE;
+import static android.os.PowerManagerInternal.UserActivityListener;
 import static android.os.PowerManagerInternal.WAKEFULNESS_ASLEEP;
 import static android.os.PowerManagerInternal.WAKEFULNESS_AWAKE;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DOZING;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DREAMING;
+import static android.os.PowerManagerInternal.WakeUpDelegate;
 import static android.os.PowerManagerInternal.wakefulnessToString;
-import static android.service.dreams.Flags.allowDreamWhenPostured;
-import static android.service.dreams.Flags.dreamsV2;
+import static android.service.dreams.Flags.dreamPolicyEnabled;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_POWER_MANAGER_REQUESTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_POWER_MANAGER_REQUESTED;
 
+import static com.android.internal.display.BrightnessUtils.INVALID_BRIGHTNESS_IN_CONFIG;
 import static com.android.internal.util.LatencyTracker.ACTION_TURN_ON_SCREEN;
 import static com.android.server.deviceidle.Flags.disableWakelocksInLightIdle;
-import static com.android.internal.display.BrightnessUtils.INVALID_BRIGHTNESS_IN_CONFIG;
 import static com.android.server.display.brightness.BrightnessUtils.isValidBrightnessValue;
 import static com.android.server.power.ScreenTimeoutOverridePolicy.RELEASE_REASON_NOT_ACQUIRED;
 import static com.android.server.power.ScreenTimeoutOverridePolicy.RELEASE_REASON_WAKE_LOCK_DEATH;
+import static com.android.server.power.feature.flags.Flags.interactiveDozeExperience;
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
@@ -45,6 +50,7 @@ import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.app.ActivityManager.ProcessState;
 import android.app.SynchronousUserSwitchObserver;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
@@ -88,6 +94,8 @@ import android.os.PowerManager;
 import android.os.PowerManager.FlagAmbientSuppression;
 import android.os.PowerManager.GoToSleepReason;
 import android.os.PowerManager.ServiceType;
+import android.os.PowerManager.UserActivityEvent;
+import android.os.PowerManager.UserActivityFlag;
 import android.os.PowerManager.WakeReason;
 import android.os.PowerManagerInternal;
 import android.os.PowerSaveState;
@@ -106,14 +114,18 @@ import android.provider.DeviceConfigInterface;
 import android.provider.Settings;
 import android.provider.Settings.SettingNotFoundException;
 import android.service.dreams.DreamManagerInternal;
+import android.service.dreams.DreamPolicy;
 import android.sysprop.PowerProperties;
 import android.util.ArrayMap;
 import android.util.IntArray;
 import android.util.KeyValueListParser;
 import android.util.LongArray;
+import android.util.Pair;
 import android.util.PrintWriterPrinter;
 import android.util.Slog;
 import android.util.SparseArray;
+import android.util.SparseBooleanArray;
+import android.util.SparseIntArray;
 import android.util.TimeUtils;
 import android.util.proto.ProtoOutputStream;
 import android.view.Display;
@@ -121,6 +133,7 @@ import android.view.DisplayInfo;
 import android.view.KeyEvent;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.IBatteryStats;
 import com.android.internal.display.BrightnessSynchronizer;
@@ -165,6 +178,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import java.util.function.Consumer;
 
 /**
  * The power manager service is responsible for coordinating power management
@@ -334,6 +348,8 @@ public final class PowerManagerService extends SystemService
     private final SystemPropertiesWrapper mSystemProperties;
     private final Clock mClock;
     private final Injector mInjector;
+
+    private final WakelockMapper mWakelockMapper;
     private final PermissionCheckerWrapper mPermissionCheckerWrapper;
     private final PowerPropertiesWrapper mPowerPropertiesWrapper;
     private final DeviceConfigParameterProvider mDeviceConfigProvider;
@@ -360,7 +376,9 @@ public final class PowerManagerService extends SystemService
 
     private final InattentiveSleepWarningController mInattentiveSleepWarningOverlayController;
     private final AmbientDisplaySuppressionController mAmbientDisplaySuppressionController;
+    private final PowerManagerDreamPolicy mLegacyDreamPolicy;
 
+    @SystemServerLock(LockGuard.INDEX_POWER)
     private final Object mLock = LockGuard.installNewLock(LockGuard.INDEX_POWER);
 
     // A bitfield that indicates what parts of the power state have
@@ -382,6 +400,14 @@ public final class PowerManagerService extends SystemService
 
     // Table of all wake locks acquired by applications.
     private final ArrayList<WakeLock> mWakeLocks = new ArrayList<>();
+
+    // All active user activity listeners.
+    @GuardedBy("mLock")
+    final ArrayList<UserActivityListener> mUserActivityListeners = new ArrayList<>();
+
+    @Nullable
+    @GuardedBy("mLock")
+    WakeUpDelegate mWakeUpDelegate;
 
     // A bitfield that summarizes the state of all active wakelocks.
     private int mWakeLockSummary;
@@ -448,6 +474,10 @@ public final class PowerManagerService extends SystemService
     // The screen will be off if we are in quiescent mode.
     private boolean mBootCompleted;
 
+    // True if ACTION_BOOT_COMPLETED was delivered. We keep the screen on until this happens.
+    // The screen will be off if we are in quiescent mode.
+    private boolean mUserBootCompleted;
+
     // True if auto-suspend mode is enabled.
     // Refer to autosuspend.h.
     private boolean mHalAutoSuspendModeEnabled;
@@ -468,8 +498,9 @@ public final class PowerManagerService extends SystemService
     // The current battery level percentage.
     private int mBatteryLevel;
 
-    // The amount of battery drained while the device has been in a dream state.
-    private int mDreamsBatteryLevelDrain;
+    // The last stop reason received when the device exited a dream state.
+    @GuardedBy("mLock")
+    private int mLastDreamStopReason;
 
     // True if updatePowerStateLocked() is already in progress.
     // TODO(b/215518989): Remove this once transactions are in place
@@ -505,14 +536,6 @@ public final class PowerManagerService extends SystemService
     @GuardedBy("mEnhancedDischargeTimeLock")
     private boolean mEnhancedDischargePredictionIsPersonalized;
 
-    // The current dock state.
-    private int mDockState = Intent.EXTRA_DOCK_STATE_UNDOCKED;
-
-    /**
-     * Whether the device is upright and stationary.
-     */
-    private boolean mDevicePostured;
-
     // True to decouple auto-suspend mode from the display state.
     private boolean mDecoupleHalAutoSuspendModeFromDisplayConfig;
 
@@ -527,58 +550,6 @@ public final class PowerManagerService extends SystemService
 
     // True if the device should suspend when the screen is off due to proximity.
     private boolean mSuspendWhenScreenOffDueToProximityConfig;
-
-    // True if dreams are supported on this device.
-    private boolean mDreamsSupportedConfig;
-
-    // Default value for dreams enabled
-    private boolean mDreamsEnabledByDefaultConfig;
-
-    // Default value for dreams activate-on-sleep
-    private boolean mDreamsActivatedOnSleepByDefaultConfig;
-
-    // Default value for dreams activate-on-dock
-    private boolean mDreamsActivatedOnDockByDefaultConfig;
-
-    /** Default value for whether dreams are activated when postured (stationary + upright) */
-    private boolean mDreamsActivatedWhilePosturedByDefaultConfig;
-
-    /** Default value for whether dreams should only be activated while wireless charging. */
-    private boolean mDreamsActivatedOnlyWhileWirelessChargingConfig;
-
-    // True if dreams can run while not plugged in.
-    private boolean mDreamsEnabledOnBatteryConfig;
-
-    // Minimum battery level to allow dreaming when powered.
-    // Use -1 to disable this safety feature.
-    private int mDreamsBatteryLevelMinimumWhenPoweredConfig;
-
-    // Minimum battery level to allow dreaming when not powered.
-    // Use -1 to disable this safety feature.
-    private int mDreamsBatteryLevelMinimumWhenNotPoweredConfig;
-
-    // If the battery level drops by this percentage and the user activity timeout
-    // has expired, then assume the device is receiving insufficient current to charge
-    // effectively and terminate the dream.  Use -1 to disable this safety feature.
-    private int mDreamsBatteryLevelDrainCutoffConfig;
-
-    // Whether dreams should be disabled when ambient mode is suppressed.
-    private boolean mDreamsDisabledByAmbientModeSuppressionConfig;
-
-    // True if dreams are enabled by the user.
-    private boolean mDreamsEnabledSetting;
-
-    // True if dreams should be activated on sleep.
-    private boolean mDreamsActivateOnSleepSetting;
-
-    // True if dreams should be activated on dock.
-    private boolean mDreamsActivateOnDockSetting;
-
-    /** Whether dreams should be activated when device is postured (stationary and upright) */
-    private boolean mDreamsActivateWhilePosturedSetting;
-
-    /** True if dreams should only be activated while wireless charging. */
-    private boolean mDreamsOnlyWhileWirelessChargingSetting;
 
     // True if doze should not be started until after the screen off transition.
     private boolean mDozeAfterScreenOff;
@@ -678,8 +649,14 @@ public final class PowerManagerService extends SystemService
 
     private final SparseArray<UidState> mUidState = new SparseArray<>();
 
-    // A mapping from DisplayGroup Id to PowerGroup. There is a 1-1 mapping between DisplayGroups
-    // and PowerGroups. For simplicity the same ids are being used.
+    /** A mapping from Display Id to DisplayGroup Id. This is cached from DisplayManager. */
+    @GuardedBy("mLock")
+    private SparseIntArray mDisplayGroupIds = new SparseIntArray();
+
+    /**
+      * A mapping from DisplayGroup Id to PowerGroup. There is a 1-1 mapping between DisplayGroups
+      * and PowerGroups. For simplicity the same ids are being used.
+      */
     @GuardedBy("mLock")
     private final SparseArray<PowerGroup> mPowerGroups = new SparseArray<>();
 
@@ -705,22 +682,64 @@ public final class PowerManagerService extends SystemService
     // but the DreamService has not yet been told to start (it's an async process).
     private boolean mDozeStartInProgress;
 
-    // Whether to keep dreaming when the device is unplugging.
-    private boolean mKeepDreamingWhenUnplugging;
-
-    // Whether to force disable wakelocks.
+    // Whether to globally force disable wakelocks.
     @GuardedBy("mLock")
-    private boolean mForceDisableWakelocks;
+    private boolean mGlobalForceDisableWakelocks;
+
+    // Mapping of power group ids to whether their wakelocks should be force disabled.
+    @GuardedBy("mLock")
+    private SparseBooleanArray mGroupsToForceDisableWakelocks = new SparseBooleanArray();
 
     @GuardedBy("mLock")
     private ScreenTimeoutOverridePolicy mScreenTimeoutOverridePolicy;
 
-    private final class DreamManagerStateListener implements
-            DreamManagerInternal.DreamManagerStateListener {
+    @GuardedBy("mLock")
+    private DreamPolicy mDreamPolicy;
+
+    // Timeout policy listeners to register when boot is fully completed
+    @GuardedBy("mLock")
+    private final List<Pair<Integer, IScreenTimeoutPolicyListener>>
+            mPendingScreenTimeoutPolicyListeners = new ArrayList<>();
+
+    private final class DreamManagerListener implements
+            DreamManagerInternal.DreamManagerStateListener,
+            DreamManagerInternal.DreamManagerPolicyListener {
+
+        @Override
+        public void onDreamingStarted() {
+            handleDreamStateChanged(DreamManagerInternal.DREAM_STOP_REASON_UNKNOWN);
+        }
+
+        @Override
+        public void onDreamingStopped(@DreamManagerInternal.DreamStopReason int stopReason) {
+            handleDreamStateChanged(stopReason);
+        }
+
         @Override
         public void onKeepDreamingWhenUnpluggingChanged(boolean keepDreaming) {
             synchronized (mLock) {
-                mKeepDreamingWhenUnplugging = keepDreaming;
+                mLegacyDreamPolicy.updateKeepDreamingWhenUnpluggingLocked(keepDreaming);
+            }
+        }
+
+        @Override
+        public void onDreamPolicyChanged(DreamPolicy newPolicy) {
+            if (dreamPolicyEnabled()) {
+                synchronized (mLock) {
+                    if (DEBUG) {
+                        Slog.d(TAG, "onDreamPolicyChanged: " + newPolicy);
+                    }
+                    mDreamPolicy = newPolicy;
+                }
+            }
+        }
+
+        private void handleDreamStateChanged(@DreamManagerInternal.DreamStopReason int stopReason) {
+            if (com.android.server.power.feature.flags.Flags.dreamManagerStateListenerEnabled()) {
+                synchronized (mLock) {
+                    mLastDreamStopReason = stopReason;
+                    scheduleSandmanLocked();
+                }
             }
         }
     }
@@ -750,7 +769,12 @@ public final class PowerManagerService extends SystemService
             }
 
             mDirty |= DIRTY_DISPLAY_GROUP_WAKEFULNESS;
-            mNotifier.onGroupWakefulnessChangeStarted(groupId, wakefulness, reason, eventTime);
+            mNotifier.onGroupWakefulnessChangeStarted(
+                    groupId,
+                    wakefulness,
+                    reason,
+                    isDefaultOrAdjacentGroupInteractiveLocked(),
+                    eventTime);
             updateGlobalWakefulnessLocked(eventTime, reason, uid, opUid, opPackageName, details);
             updatePowerStateLocked();
         }
@@ -767,33 +791,12 @@ public final class PowerManagerService extends SystemService
         public void onDisplayRemoved(int displayId) {
             mNotifier.clearScreenTimeoutPolicyListeners(displayId);
 
-            if (com.android.server.display.feature.flags.Flags.separateTimeouts()
-                    && !mFeatureFlags.isLockOnUnplugEnabled()) {
+            if ((com.android.server.display.feature.flags.Flags.separateTimeouts()
+                    && !mFeatureFlags.isLockOnUnplugEnabled())
+                    || com.android.server.power.feature.flags.Flags.lockOnPowerGroupDisconnect()) {
                 return;
             }
-
-            // if all the remaining devices are asleep, lock the default display.
-            synchronized (mLock) {
-                for (int i = 0; i < mPowerGroups.size(); i++) {
-                    PowerGroup pg = mPowerGroups.valueAt(i);
-                    // If a power group remains, that is an adjacent group
-                    // and it is awake, then do not lock the device.
-                    if (pg.isDefaultOrAdjacentGroup()
-                            && pg.getWakefulnessLocked() == WAKEFULNESS_AWAKE) {
-                        return;
-                    }
-                }
-            }
             tryToLockNow();
-        }
-
-        private void tryToLockNow() {
-            if (mWindowManagerInternal == null) {
-                mWindowManagerInternal =  getLocalService(WindowManagerInternal.class);
-            }
-            if (mWindowManagerInternal != null) {
-                mWindowManagerInternal.lockNow();
-            }
         }
 
         @Override
@@ -813,7 +816,10 @@ public final class PowerManagerService extends SystemService
         @Override
         public void onDisplayGroupAdded(int groupId) {
             final boolean isDefaultGroupAdjacent = isDefaultGroupAdjacent(groupId);
+            final var groupIdsByDisplayIds = mDisplayManagerInternal.getGroupIdsByDisplayIds();
+
             synchronized (mLock) {
+                mDisplayGroupIds = groupIdsByDisplayIds;
                 if (mPowerGroups.contains(groupId)) {
                     Slog.e(TAG, "Tried to add already existing group:" + groupId);
                     return;
@@ -838,7 +844,10 @@ public final class PowerManagerService extends SystemService
 
         @Override
         public void onDisplayGroupRemoved(int groupId) {
+            final var groupIdsByDisplayIds = mDisplayManagerInternal.getGroupIdsByDisplayIds();
+
             synchronized (mLock) {
+                mDisplayGroupIds = groupIdsByDisplayIds;
                 if (groupId == Display.DEFAULT_DISPLAY_GROUP) {
                     Slog.wtf(TAG, "Tried to remove default display group: " + groupId);
                     return;
@@ -848,12 +857,20 @@ public final class PowerManagerService extends SystemService
                     return;
                 }
                 onPowerGroupEventLocked(DISPLAY_GROUP_REMOVED, mPowerGroups.get(groupId));
+
+                if (!com.android.server.power.feature.flags.Flags.lockOnPowerGroupDisconnect()) {
+                    return;
+                }
+                tryToLockNow();
             }
         }
 
         @Override
         public void onDisplayGroupChanged(int groupId) {
+            final var groupIdsByDisplayIds = mDisplayManagerInternal.getGroupIdsByDisplayIds();
+
             synchronized (mLock) {
+                mDisplayGroupIds = groupIdsByDisplayIds;
                 if (!mPowerGroups.contains(groupId)) {
                     Slog.e(TAG, "Tried to change non-existent group: " + groupId);
                     return;
@@ -868,6 +885,7 @@ public final class PowerManagerService extends SystemService
     // 1. The device will lock only when all the groups with this flag and the default group are
     // made non interactive
     // 2. The power button will sleep only these groups and the default group
+    @SuppressWarnings("AndroidFrameworkSystemServerLock")
     private boolean isDefaultGroupAdjacent(int groupId) {
         long flags = mDisplayManagerInternal.getDisplayGroupFlags(groupId);
         return (flags & DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT) != 0;
@@ -1046,10 +1064,12 @@ public final class PowerManagerService extends SystemService
         Notifier createNotifier(Looper looper, Context context, IBatteryStats batteryStats,
                 SuspendBlocker suspendBlocker, WindowManagerPolicy policy,
                 FaceDownDetector faceDownDetector, ScreenUndimDetector screenUndimDetector,
-                Executor backgroundExecutor, PowerManagerFlags powerManagerFlags) {
+                Executor backgroundExecutor, PowerManagerFlags powerManagerFlags,
+                WakelockMapper wakelockMapper) {
             return new Notifier(
                     looper, context, batteryStats, suspendBlocker, policy, faceDownDetector,
-                    screenUndimDetector, backgroundExecutor, powerManagerFlags, /*injector=*/ null);
+                    screenUndimDetector, backgroundExecutor, powerManagerFlags, /*injector=*/ null,
+                    wakelockMapper);
         }
 
         SuspendBlocker createSuspendBlocker(PowerManagerService service, String name) {
@@ -1160,6 +1180,14 @@ public final class PowerManagerService extends SystemService
         PowerManagerFlags getFlags() {
             return new PowerManagerFlags();
         }
+
+        WakelockMapper getWakelockMapper() {
+            return new WakelockMapper();
+        }
+
+        FaceDownDetector createFaceDownDetector(Consumer<Boolean> onFlip) {
+            return new FaceDownDetector(onFlip);
+        }
     }
 
     /** Interface for checking an app op permission */
@@ -1228,6 +1256,7 @@ public final class PowerManagerService extends SystemService
         mClock = injector.createClock();
         mFeatureFlags = injector.getFlags();
         mInjector = injector;
+        mWakelockMapper = injector.getWakelockMapper();
 
         mHandlerThread = new ServiceThread(TAG,
                 Process.THREAD_PRIORITY_DISPLAY, /* allowIo= */ false);
@@ -1240,7 +1269,7 @@ public final class PowerManagerService extends SystemService
                 mInjector.createAmbientDisplaySuppressionController(
                         mAmbientSuppressionChangedCallback);
         mAttentionDetector = new AttentionDetector(this::onUserAttention, mLock);
-        mFaceDownDetector = new FaceDownDetector(this::onFlip);
+        mFaceDownDetector = injector.createFaceDownDetector(this::onFlip);
         mScreenUndimDetector = new ScreenUndimDetector();
 
         mBatterySaverSupported = mContext.getResources().getBoolean(
@@ -1259,6 +1288,12 @@ public final class PowerManagerService extends SystemService
 
         mScreenTimeoutConstants = new ScreenTimeoutConstants();
         mPowerGroupWakefulnessChangeListener = new PowerGroupWakefulnessChangeListener();
+        mLegacyDreamPolicy = new PowerManagerDreamPolicy(new PowerManagerDreamPolicy.Injector() {
+            @Override
+            public boolean isAmbientDisplaySuppressed() {
+                return mAmbientDisplaySuppressionController.isSuppressed();
+            }
+        });
 
         mUseAutoSuspend = mContext.getResources().getBoolean(com.android.internal.R.bool
                 .config_useAutoSuspend);
@@ -1321,6 +1356,8 @@ public final class PowerManagerService extends SystemService
             mWakefulnessRaw = WAKEFULNESS_AWAKE;
             sQuiescent = mSystemProperties.get(SYSTEM_PROPERTY_QUIESCENT, "0").equals("1");
 
+            mDreamPolicy = new DreamPolicy();
+
             mNativeWrapper.nativeInit(this);
             mNativeWrapper.nativeSetAutoSuspend(false);
             mNativeWrapper.nativeSetPowerMode(Mode.INTERACTIVE, true);
@@ -1331,6 +1368,7 @@ public final class PowerManagerService extends SystemService
 
     private void onFlip(boolean isFaceDown) {
         long millisUntilNormalTimeout = 0;
+        final long currentTime = mClock.uptimeMillis();
         synchronized (mLock) {
             if (!mBootCompleted) {
                 return;
@@ -1339,19 +1377,18 @@ public final class PowerManagerService extends SystemService
             Slog.i(TAG, "onFlip(): Face " + (isFaceDown ? "down." : "up."));
             mIsFaceDown = isFaceDown;
             if (isFaceDown) {
-                final long currentTime = mClock.uptimeMillis();
                 mLastFlipTime = currentTime;
                 final long sleepTimeout = mScreenTimeoutConstants.getSleepTimeoutLocked(-1);
                 final long screenOffTimeout = getScreenOffTimeoutLocked(sleepTimeout, -1L);
                 final PowerGroup powerGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
                 millisUntilNormalTimeout =
                         powerGroup.getLastUserActivityTimeLocked() + screenOffTimeout - currentTime;
-                userActivityInternal(Display.DEFAULT_DISPLAY, currentTime,
-                        PowerManager.USER_ACTIVITY_EVENT_FACE_DOWN,
-                        PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS, Process.SYSTEM_UID);
             }
         }
         if (isFaceDown) {
+            userActivityInternal(Display.DEFAULT_DISPLAY, currentTime,
+                    PowerManager.USER_ACTIVITY_EVENT_FACE_DOWN,
+                    PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS, Process.SYSTEM_UID);
             mFaceDownDetector.setMillisSaved(millisUntilNormalTimeout);
         }
     }
@@ -1400,6 +1437,7 @@ public final class PowerManagerService extends SystemService
         }
     }
 
+    @SuppressWarnings("AndroidFrameworkSystemServerLock")
     private void systemReady() {
         synchronized (mLock) {
             mSystemReady = true;
@@ -1419,7 +1457,17 @@ public final class PowerManagerService extends SystemService
             mNotifier = mInjector.createNotifier(Looper.getMainLooper(), mContext, mBatteryStats,
                     mInjector.createSuspendBlocker(this, "PowerManagerService.Broadcasts"),
                     mPolicy, mFaceDownDetector, mScreenUndimDetector,
-                    BackgroundThread.getExecutor(), mFeatureFlags);
+                    BackgroundThread.getExecutor(), mFeatureFlags, mWakelockMapper);
+
+            mNotifier.registerWakeLockChangedListener(wakeLock -> {
+                mHandler.postAtTime(() -> {
+                    synchronized (mLock) {
+                        if (setWakeLockDisabledStateLocked(wakeLock)) {
+                            updatePowerStateLocked();
+                        }
+                    }
+                }, mClock.uptimeMillis());
+            });
 
             mPowerGroups.append(Display.DEFAULT_DISPLAY_GROUP,
                     new PowerGroup(WAKEFULNESS_AWAKE, mPowerGroupWakefulnessChangeListener,
@@ -1428,13 +1476,13 @@ public final class PowerManagerService extends SystemService
             DisplayGroupPowerChangeListener displayGroupPowerChangeListener =
                     new DisplayGroupPowerChangeListener();
             mDisplayManagerInternal.registerDisplayGroupListener(displayGroupPowerChangeListener);
-            if (mFeatureFlags.isScreenTimeoutPolicyListenerApiEnabled()) {
-                mDisplayManager.registerDisplayListener(new DisplayListener(), mHandler);
-            }
+            mDisplayManager.registerDisplayListener(new DisplayListener(), mHandler);
 
             if (mDreamManager != null) {
                 // This DreamManager method does not acquire a lock, so it should be safe to call.
-                mDreamManager.registerDreamManagerStateListener(new DreamManagerStateListener());
+                DreamManagerListener listener = new DreamManagerListener();
+                mDreamManager.registerDreamManagerStateListener(listener);
+                mDreamManager.registerDreamManagerPolicyListener(listener);
             }
 
             mWirelessChargerDetector = mInjector.createWirelessChargerDetector(sensorManager,
@@ -1460,6 +1508,7 @@ public final class PowerManagerService extends SystemService
 
             // Create power groups for display groups other than DEFAULT_DISPLAY_GROUP.
             addPowerGroupsForNonDefaultDisplayGroupLocked();
+            mDisplayGroupIds = mDisplayManagerInternal.getGroupIdsByDisplayIds();
 
             try {
                 final ForegroundProfileObserver observer = new ForegroundProfileObserver();
@@ -1468,7 +1517,9 @@ public final class PowerManagerService extends SystemService
                 // Shouldn't happen since in-process.
             }
 
-            mLowPowerStandbyController.systemReady();
+            if (!com.android.server.power.feature.flags.Flags.deferLowPowerStandbySystemReady()) {
+                mLowPowerStandbyController.systemReady();
+            }
 
             // Go.
             readConfigurationLocked();
@@ -1484,6 +1535,13 @@ public final class PowerManagerService extends SystemService
             }
             mDirty |= DIRTY_BATTERY_STATE;
             updatePowerStateLocked();
+            if (!mPendingScreenTimeoutPolicyListeners.isEmpty()) {
+                for (int i = 0; i < mPendingScreenTimeoutPolicyListeners.size(); i++) {
+                    Pair<Integer, IScreenTimeoutPolicyListener> listener =
+                            mPendingScreenTimeoutPolicyListeners.get(i);
+                    addScreenTimeoutPolicyListenerInternal(listener.first, listener.second);
+                }
+            }
         }
 
         final ContentResolver resolver = mContext.getContentResolver();
@@ -1494,6 +1552,9 @@ public final class PowerManagerService extends SystemService
         }
         mFaceDownDetector.systemReady(mContext);
         mScreenUndimDetector.systemReady(mContext);
+        if (com.android.server.power.feature.flags.Flags.deferLowPowerStandbySystemReady()) {
+            mLowPowerStandbyController.systemReady();
+        }
 
         // Register for settings changes.
         resolver.registerContentObserver(Settings.Secure.getUriFor(
@@ -1548,10 +1609,12 @@ public final class PowerManagerService extends SystemService
         filter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY);
         mContext.registerReceiver(new BatteryReceiver(), filter, null, mHandler);
 
-        filter = new IntentFilter();
-        filter.addAction(Intent.ACTION_DREAMING_STARTED);
-        filter.addAction(Intent.ACTION_DREAMING_STOPPED);
-        mContext.registerReceiver(new DreamReceiver(), filter, null, mHandler);
+        if (!com.android.server.power.feature.flags.Flags.dreamManagerStateListenerEnabled()) {
+            filter = new IntentFilter();
+            filter.addAction(Intent.ACTION_DREAMING_STARTED);
+            filter.addAction(Intent.ACTION_DREAMING_STOPPED);
+            mContext.registerReceiver(new DreamReceiver(), filter, null, mHandler);
+        }
 
         filter = new IntentFilter();
         filter.addAction(Intent.ACTION_USER_SWITCHED);
@@ -1560,6 +1623,15 @@ public final class PowerManagerService extends SystemService
         filter = new IntentFilter();
         filter.addAction(Intent.ACTION_DOCK_EVENT);
         mContext.registerReceiver(new DockReceiver(), filter, null, mHandler);
+
+        if (mFeatureFlags.isWaitForUserBootCompleteEnabled()) {
+            filter = new IntentFilter();
+            filter.addAction(Intent.ACTION_BOOT_COMPLETED);
+            // To ensure that keeping suspendBlocker after finished the broadcast of BootCompleted
+            filter.setPriority(IntentFilter.SYSTEM_LOW_PRIORITY);
+            mContext.registerReceiver(new UserBootCompletedReceiver(), filter, null,
+                    mHandler, Context.RECEIVER_NOT_EXPORTED);
+        }
     }
 
     @VisibleForTesting
@@ -1567,6 +1639,7 @@ public final class PowerManagerService extends SystemService
     void readConfigurationLocked() {
         final Resources resources = mContext.getResources();
 
+        mLegacyDreamPolicy.readConfigurationLocked(resources);
         mDecoupleHalAutoSuspendModeFromDisplayConfig = resources.getBoolean(
                 com.android.internal.R.bool.config_powerDecoupleAutoSuspendModeFromDisplay);
         mDecoupleHalInteractiveModeFromDisplayConfig = resources.getBoolean(
@@ -1580,28 +1653,6 @@ public final class PowerManagerService extends SystemService
         mScreenTimeoutConstants.readConfigLocked(mContext);
         mAttentiveWarningDurationConfig = resources.getInteger(
                 com.android.internal.R.integer.config_attentiveWarningDuration);
-        mDreamsSupportedConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsSupported);
-        mDreamsEnabledByDefaultConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsEnabledByDefault);
-        mDreamsActivatedOnSleepByDefaultConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnSleepByDefault);
-        mDreamsActivatedOnDockByDefaultConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnDockByDefault);
-        mDreamsActivatedWhilePosturedByDefaultConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnPosturedByDefault);
-        mDreamsActivatedOnlyWhileWirelessChargingConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_onlyDreamWhenWirelessChargingDefault);
-        mDreamsEnabledOnBatteryConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsEnabledOnBattery);
-        mDreamsBatteryLevelMinimumWhenPoweredConfig = resources.getInteger(
-                com.android.internal.R.integer.config_dreamsBatteryLevelMinimumWhenPowered);
-        mDreamsBatteryLevelMinimumWhenNotPoweredConfig = resources.getInteger(
-                com.android.internal.R.integer.config_dreamsBatteryLevelMinimumWhenNotPowered);
-        mDreamsBatteryLevelDrainCutoffConfig = resources.getInteger(
-                com.android.internal.R.integer.config_dreamsBatteryLevelDrainCutoff);
-        mDreamsDisabledByAmbientModeSuppressionConfig = resources.getBoolean(
-                com.android.internal.R.bool.config_dreamsDisabledByAmbientModeSuppressionConfig);
         mDozeAfterScreenOff = resources.getBoolean(
                 com.android.internal.R.bool.config_dozeAfterScreenOffByDefault);
         mBrightWhenDozingConfig = resources.getBoolean(
@@ -1614,26 +1665,7 @@ public final class PowerManagerService extends SystemService
     private void updateSettingsLocked() {
         final ContentResolver resolver = mContext.getContentResolver();
 
-        mDreamsEnabledSetting = (Settings.Secure.getIntForUser(resolver,
-                Settings.Secure.SCREENSAVER_ENABLED,
-                mDreamsEnabledByDefaultConfig ? 1 : 0,
-                UserHandle.USER_CURRENT) != 0);
-        mDreamsActivateOnSleepSetting = (Settings.Secure.getIntForUser(resolver,
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP,
-                mDreamsActivatedOnSleepByDefaultConfig ? 1 : 0,
-                UserHandle.USER_CURRENT) != 0);
-        mDreamsActivateOnDockSetting = (Settings.Secure.getIntForUser(resolver,
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK,
-                mDreamsActivatedOnDockByDefaultConfig ? 1 : 0,
-                UserHandle.USER_CURRENT) != 0);
-        mDreamsActivateWhilePosturedSetting = (Settings.Secure.getIntForUser(resolver,
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED,
-                mDreamsActivatedWhilePosturedByDefaultConfig ? 1 : 0,
-                UserHandle.USER_CURRENT) != 0);
-        mDreamsOnlyWhileWirelessChargingSetting = (Settings.Secure.getIntForUser(resolver,
-                Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING,
-                mDreamsActivatedOnlyWhileWirelessChargingConfig ? 1 : 0,
-                UserHandle.USER_CURRENT) != 0);
+        mLegacyDreamPolicy.updateSettingsLocked(resolver);
         mScreenTimeoutConstants.updateSettingsLocked(mContext);
         mStayOnWhilePluggedInSetting = Settings.Global.getInt(resolver,
                 Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
@@ -1677,18 +1709,24 @@ public final class PowerManagerService extends SystemService
     private void acquireWakeLockInternal(IBinder lock, int displayId, int flags, String tag,
             String packageName, WorkSource ws, String historyTag, int uid, int pid,
             @Nullable IWakeLockCallback callback) {
-        synchronized (mLock) {
-            if (displayId != Display.INVALID_DISPLAY) {
-                final DisplayInfo displayInfo =
-                        mSystemReady ? mDisplayManagerInternal.getDisplayInfo(displayId) : null;
-                if (displayInfo == null) {
-                    Slog.wtf(TAG, "Tried to acquire wake lock for invalid display: " + displayId);
-                    return;
-                } else if (!displayInfo.hasAccess(uid)) {
-                    throw new SecurityException("Caller does not have access to display");
-                }
+        if (displayId != Display.INVALID_DISPLAY) {
+            if (!mSystemReady) {
+                Slog.wtf(TAG, "Tried to acquire wake lock for display " + displayId
+                        + " before system ready: lock=" + Objects.hashCode(lock)
+                        + ", flags=0x" + Integer.toHexString(flags)
+                        + ", tag=\"" + tag + "\", ws=" + ws + ", uid=" + uid
+                        + ", pid=" + pid + ", packageName=" + packageName);
+                return;
             }
-
+            final DisplayInfo displayInfo = mDisplayManagerInternal.getDisplayInfo(displayId);
+            if (displayInfo == null) {
+                Slog.wtf(TAG, "Tried to acquire wake lock for invalid display: " + displayId);
+                return;
+            } else if (!displayInfo.hasAccess(uid)) {
+                throw new SecurityException("Caller does not have access to display");
+            }
+        }
+        synchronized (mLock) {
             if (DEBUG_SPEW) {
                 Slog.d(TAG, "acquireWakeLockInternal: lock=" + Objects.hashCode(lock)
                         + ", flags=0x" + Integer.toHexString(flags)
@@ -1727,6 +1765,7 @@ public final class PowerManagerService extends SystemService
             addFrozenStateChangeCallbacksLocked(wakeLock);
             mDirty |= DIRTY_WAKE_LOCKS;
             updatePowerStateLocked();
+            mWakelockMapper.addWakeLock(wakeLock);
             if (notifyAcquire) {
                 // This needs to be done last so we are sure we have acquired the
                 // kernel wake lock.  Otherwise we have a race where the system may
@@ -1877,6 +1916,7 @@ public final class PowerManagerService extends SystemService
             wakeLock.unlinkToDeath();
             wakeLock.setDisabled(true);
             removeWakeLockLocked(wakeLock, index);
+            mWakelockMapper.removeWakeLock(wakeLock);
         }
     }
 
@@ -1896,13 +1936,18 @@ public final class PowerManagerService extends SystemService
     }
 
     private void addFrozenStateChangeCallbacksLocked(WakeLock wakelock) {
-        if (mFeatureFlags.isDisableFrozenProcessWakelocksEnabled()) {
+        if (mFeatureFlags.isDisableFrozenProcessWakelocksEnabled()
+                && !wakelock.mFrozenStateCallbackRegistered) {
+            // The callback is never supported for local binders.
+            if (wakelock.mLock instanceof Binder) {
+                return;
+            }
             try {
                 wakelock.mLock.addFrozenStateChangeCallback(wakelock);
+                wakelock.mFrozenStateCallbackRegistered = true;
             } catch (UnsupportedOperationException e) {
                 // Ignore the exception.  The callback is not supported on this platform or on
-                // this binder.  The callback is never supported for local binders.  There is
-                // no error. A log message is provided for debug.
+                // this binder.  There is no error. A log message is provided for debug.
                 if (DEBUG_SPEW) {
                     Slog.v(TAG, "FrozenStateChangeCallback not supported for this wakelock "
                             + wakelock.mTag + " " + e.getLocalizedMessage());
@@ -1914,9 +1959,15 @@ public final class PowerManagerService extends SystemService
     }
 
     private void removeFrozenStateChangeCallbacksLocked(WakeLock wakelock) {
-        if (mFeatureFlags.isDisableFrozenProcessWakelocksEnabled()) {
+        if (mFeatureFlags.isDisableFrozenProcessWakelocksEnabled()
+                && wakelock.mFrozenStateCallbackRegistered) {
+            // The callback is never supported for local binders.
+            if (wakelock.mLock instanceof Binder) {
+                return;
+            }
             try {
                 wakelock.mLock.removeFrozenStateChangeCallback(wakelock);
+                wakelock.mFrozenStateCallbackRegistered = false;
             } catch (UnsupportedOperationException e) {
                 if (DEBUG_SPEW) {
                     Slog.v(TAG, "FrozenStateChangeCallback not supported for this wakelock "
@@ -2103,10 +2154,15 @@ public final class PowerManagerService extends SystemService
             String packageName, int uid, int pid, WorkSource ws, String historyTag,
             IWakeLockCallback callback) {
         if (mSystemReady && wakeLock.mNotifiedAcquired) {
+            if (!Objects.equals(wakeLock.mWorkSource, ws)) {
+                mWakelockMapper.removeWakeLock(wakeLock);
+                mWakelockMapper.addWakeLock(wakeLock, ws);
+            }
             mNotifier.onWakeLockChanging(wakeLock.mFlags, wakeLock.mTag, wakeLock.mPackageName,
                     wakeLock.mOwnerUid, wakeLock.mOwnerPid, wakeLock.mWorkSource,
                     wakeLock.mHistoryTag, wakeLock.mCallback, flags, tag, packageName, uid, pid, ws,
-                    historyTag, callback);
+                    historyTag, callback, /* isBeingCached */ false, /* isCached */ false,
+                    /* uid */ -1);
             notifyWakeLockLongFinishedLocked(wakeLock);
             // Changing the wake lock will count as releasing the old wake lock(s) and
             // acquiring the new ones...  we do this because otherwise once a wakelock
@@ -2133,7 +2189,7 @@ public final class PowerManagerService extends SystemService
         }
     }
 
-    @SuppressWarnings("deprecation")
+    @SuppressWarnings({"AndroidFrameworkSystemServerLock", "deprecation"})
     private boolean isWakeLockLevelSupportedInternal(int level, int displayId) {
         synchronized (mLock) {
             switch (level) {
@@ -2166,6 +2222,11 @@ public final class PowerManagerService extends SystemService
         userActivityInternal(displayId, eventTime, event, flags, Process.SYSTEM_UID);
     }
 
+    /**
+     * Notifies user activity without checking permissions.
+     *
+     * This should <b>not</b> be called with {@link #mLock} held.
+     */
     private void userActivityInternal(int displayId, long eventTime,
             @PowerManager.UserActivityEvent int event, int flags, int uid) {
         synchronized (mLock) {
@@ -2176,18 +2237,18 @@ public final class PowerManagerService extends SystemService
                 return;
             }
 
-            final DisplayInfo displayInfo = mDisplayManagerInternal.getDisplayInfo(displayId);
-            if (displayInfo == null) {
-                return;
+            final int groupId = getDisplayGroupIdLocked(displayId);
+            if (groupId != Display.INVALID_DISPLAY_GROUP) {
+                userActivityGroup(groupId, eventTime, event, flags, uid);
             }
-            final int groupId = displayInfo.displayGroupId;
-            if (groupId == Display.INVALID_DISPLAY_GROUP) {
-                return;
-            }
-            if (userActivityNoUpdateLocked(mPowerGroups.get(groupId), eventTime, event, flags,
-                    uid)) {
-                updatePowerStateLocked();
-            }
+        }
+    }
+
+    @VisibleForTesting
+    void userActivityGroup(int groupId, long eventTime,
+            @PowerManager.UserActivityEvent int event, int flags, int uid) {
+        if (userActivityNoUpdateLocked(mPowerGroups.get(groupId), eventTime, event, flags, uid)) {
+            updatePowerStateLocked();
         }
     }
 
@@ -2253,6 +2314,10 @@ public final class PowerManagerService extends SystemService
                 mScreenTimeoutOverridePolicy.onUserActivity(mWakeLockSummary, event, flags);
             }
 
+            if (interactiveDozeExperience()) {
+                notifyUserActivityToListeners(eventTime, event, flags);
+            }
+
             if (mUserInactiveOverrideFromWindowManager) {
                 mUserInactiveOverrideFromWindowManager = false;
                 mOverriddenTimeout = -1;
@@ -2301,8 +2366,9 @@ public final class PowerManagerService extends SystemService
         }
     }
 
-    // whether a wake lock summary means device is being kept asleep.
-    // will prevent power groups from leaving state of being asleep
+    // Returns true if the wake lock summary contains a lock that keeps the device asleep.
+    // This will prevent power groups from leaving the ASLEEP state, suppressing all
+    // standard wake triggers (power button, notifications, etc.).
     private boolean hasWakeLockKeepingGroupAsleep(int wakeLockSummary) {
         if ((wakeLockSummary & (WAKE_LOCK_PARTIAL_SLEEP)) != 0) {
             Slog.i(TAG, "Preventing waking device, due to wakelocks: 0x"
@@ -2322,6 +2388,17 @@ public final class PowerManagerService extends SystemService
         }
         if (mForceSuspendActive || !mSystemReady || (powerGroup == null)
                 || hasWakeLockKeepingGroupAsleep(powerGroup.getWakeLockSummaryLocked())) {
+            return;
+        }
+        if (powerGroup.getGroupId() == Display.DEFAULT_DISPLAY_GROUP
+                && mWakeUpDelegate != null
+                && mWakeUpDelegate.wakeUp(eventTime, reason, details, uid)) {
+            // Note that, in this case where the WakeUpDelegate handles the wake up, the wakefulness
+            // state will not necessarily change to an interactive wakefulness state. This is
+            // because the delegate may implement its own definition of "waking" based on the
+            // device's behaviors and needs, which means that the wakefulness may remain in dozing
+            // or sleeping state.
+            Slog.i(TAG, "Wake up handled by delegate");
             return;
         }
         powerGroup.wakeUpLocked(eventTime, reason, details, uid, opPackageName, opUid,
@@ -2369,15 +2446,14 @@ public final class PowerManagerService extends SystemService
 
         if (com.android.server.display.feature.flags.Flags.separateTimeouts()) {
             // The group should sleep if
-            // 1. It is not a default display group (and is display adjacent)
-            // 2. It is a default display group, and at least one display adjacent groups is
-            // interactive
+            // 1. It is a default display group, and either:
+            // 2. at least one display adjacent group is interactive [no longer applicable with
+            // tap to wake connected displays flag].
             // 3. The group is asleep, and no adjacent group exist
-            boolean shouldSleep = (powerGroup.getGroupId() != Display.DEFAULT_DISPLAY_GROUP)
-                    || (isDefaultAdjacentGroupInteractiveLocked())
-                    || (powerGroup.getWakefulnessLocked() == WAKEFULNESS_ASLEEP
+            boolean shouldSleep = (isDefaultAdjacentGroupInteractiveLocked()
+                    && !com.android.server.power.feature.flags.Flags.tapToWakeCd()) || (
+                    powerGroup.getWakefulnessLocked() == WAKEFULNESS_ASLEEP
                             && !doAnyAdjacentGroupsExistLocked());
-
             if (shouldSleep && powerGroup.isDefaultOrAdjacentGroup()) {
                 return sleepPowerGroupLocked(powerGroup, eventTime, reason, uid);
             }
@@ -2597,8 +2673,11 @@ public final class PowerManagerService extends SystemService
             // Kick user activity to prevent newly added group from timing out instantly.
             userActivityNoUpdateLocked(powerGroup, mClock.uptimeMillis(),
                     PowerManager.USER_ACTIVITY_EVENT_OTHER, /* flags= */ 0, Process.SYSTEM_UID);
-            mNotifier.onGroupWakefulnessChangeStarted(groupId,
-                    powerGroup.getWakefulnessLocked(), WAKE_REASON_DISPLAY_GROUP_ADDED,
+            mNotifier.onGroupWakefulnessChangeStarted(
+                    groupId,
+                    powerGroup.getWakefulnessLocked(),
+                    WAKE_REASON_DISPLAY_GROUP_ADDED,
+                    isDefaultOrAdjacentGroupInteractiveLocked(),
                     mClock.uptimeMillis());
         } else if (event == DisplayGroupPowerChangeListener.DISPLAY_GROUP_REMOVED) {
             mNotifier.onGroupRemoved(groupId);
@@ -2727,6 +2806,8 @@ public final class PowerManagerService extends SystemService
             // Phase 3: Update power state of all PowerGroups.
             final boolean powerGroupsBecameReady = updatePowerGroupsLocked(dirtyPhase2);
 
+            updateFaceDownDetectorActiveStateLocked();
+
             // Phase 4: Update dream state (depends on power group ready signal).
             updateDreamLocked(dirtyPhase2, powerGroupsBecameReady);
 
@@ -2764,6 +2845,23 @@ public final class PowerManagerService extends SystemService
     }
 
     @GuardedBy("mLock")
+    private void updateFaceDownDetectorActiveStateLocked() {
+        if (mFaceDownDetector == null) {
+            return;
+        }
+
+        if (com.android.server.power.feature.flags.Flags.faceDownDetectorWakelockBugfix()) {
+            final PowerGroup defaultGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
+            final boolean isStayAwakeWakelockActive = defaultGroup != null
+                    && (defaultGroup.getWakeLockSummaryLocked()
+                            & WAKE_LOCK_STAY_AWAKE) != 0;
+            mFaceDownDetector.setWakeLockActive(isStayAwakeWakelockActive || mStayOn);
+        } else {
+            mFaceDownDetector.setWakeLockActive(false);
+        }
+    }
+
+    @GuardedBy("mLock")
     private boolean isProfileBeingKeptAwakeLocked(ProfilePowerState profile, long now) {
         return (profile.mLastUserActivityTime + profile.mScreenOffTimeout > now)
                 || (profile.mWakeLockSummary & WAKE_LOCK_STAY_AWAKE) != 0
@@ -2785,8 +2883,10 @@ public final class PowerManagerService extends SystemService
             final int oldBatteryLevel = mBatteryLevel;
             mBatteryLevel = mBatteryManagerInternal.getBatteryLevel();
             mBatteryLevelLow = mBatteryManagerInternal.getBatteryLevelLow();
-            final boolean isOverheat = mBatteryManagerInternal.getBatteryHealth()
-                    == BatteryManager.BATTERY_HEALTH_OVERHEAT;
+            final int batteryHealth = mBatteryManagerInternal.getBatteryHealth();
+            final boolean isDreaming = getGlobalWakefulnessLocked() == WAKEFULNESS_DREAMING;
+            mLegacyDreamPolicy.updateBatteryStateLocked(mIsPowered, mPlugType, mBatteryLevel,
+                    batteryHealth, isDreaming);
 
             if (DEBUG_SPEW) {
                 Slog.d(TAG, "updateIsPoweredLocked: wasPowered=" + wasPowered
@@ -2795,12 +2895,9 @@ public final class PowerManagerService extends SystemService
                         + ", mPlugType=" + mPlugType
                         + ", oldBatteryLevel=" + oldBatteryLevel
                         + ", mBatteryLevel=" + mBatteryLevel
-                        + ", isOverheat=" + isOverheat);
-            }
-
-            if (!isOverheat && oldBatteryLevel > 0
-                    && getGlobalWakefulnessLocked() == WAKEFULNESS_DREAMING) {
-                mDreamsBatteryLevelDrain += (oldBatteryLevel - mBatteryLevel);
+                        + ", isOverheat="
+                        + (batteryHealth == BatteryManager.BATTERY_HEALTH_OVERHEAT)
+                        + ", isDreaming=" + isDreaming);
             }
 
             if (wasPowered != mIsPowered || oldPlugType != mPlugType) {
@@ -2855,7 +2952,7 @@ public final class PowerManagerService extends SystemService
         }
 
         // Don't wake when unplugging while dreaming if configured not to.
-        if (mKeepDreamingWhenUnplugging
+        if (mLegacyDreamPolicy.canKeepDreamingWhenUnpluggingLocked()
                 && getGlobalWakefulnessLocked() == WAKEFULNESS_DREAMING
                 && wasPowered && !mIsPowered) {
             return false;
@@ -3011,8 +3108,8 @@ public final class PowerManagerService extends SystemService
                 wakeLockSummary &= ~WAKE_LOCK_PROXIMITY_SCREEN_OFF;
             }
         }
-        if (wakefulness != WAKEFULNESS_ASLEEP) {
-            // remove this wakelock if we're not already asleep
+        if (wakefulness != WAKEFULNESS_ASLEEP && wakefulness != WAKEFULNESS_DOZING) {
+            // remove this wakelock if we're awake or dreaming
             wakeLockSummary &= ~WAKE_LOCK_PARTIAL_SLEEP;
         }
 
@@ -3062,7 +3159,7 @@ public final class PowerManagerService extends SystemService
             case PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK:
                 return WAKE_LOCK_SCREEN_TIMEOUT_OVERRIDE;
             case PowerManager.PARTIAL_SLEEP_WAKE_LOCK:
-                return WAKE_LOCK_PARTIAL_SLEEP;
+                return WAKE_LOCK_PARTIAL_SLEEP | WAKE_LOCK_CPU;
         }
         return 0;
     }
@@ -3466,6 +3563,19 @@ public final class PowerManagerService extends SystemService
     }
 
     @GuardedBy("mLock")
+    private boolean isDefaultOrAdjacentGroupInteractiveLocked() {
+        for (int idx = 0; idx < mPowerGroups.size(); idx++) {
+            PowerGroup powerGroup = mPowerGroups.valueAt(idx);
+            if (powerGroup.isDefaultOrAdjacentGroup()) {
+                if (PowerManagerInternal.isInteractive(powerGroup.getWakefulnessLocked())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    @GuardedBy("mLock")
     private boolean doAnyAdjacentGroupsExistLocked() {
         for (int idx = 0; idx < mPowerGroups.size(); idx++) {
             PowerGroup powerGroup = mPowerGroups.valueAt(idx);
@@ -3547,22 +3657,10 @@ public final class PowerManagerService extends SystemService
      */
     @GuardedBy("mLock")
     private boolean shouldNapAtBedTimeLocked(PowerGroup powerGroup) {
-        if (!powerGroup.supportsSandmanLocked()) {
-            return false;
+        if (!dreamPolicyEnabled()) {
+            return powerGroup.supportsSandmanLocked() && mLegacyDreamPolicy.canNapAtBedTimeLocked();
         }
-        if (mDreamsActivateOnDockSetting
-                && mDockState != Intent.EXTRA_DOCK_STATE_UNDOCKED) {
-            return true;
-        }
-        if (dreamsV2() && mDreamsOnlyWhileWirelessChargingSetting
-                && mPlugType != BatteryManager.BATTERY_PLUGGED_WIRELESS) {
-            // Only limit dream to wireless charging for dream on sleep or dream on postured, as
-            // docking (as defined by the dream setting) is mutually exclusive with wireless
-            // charging.
-            return false;
-        }
-        return mDreamsActivateOnSleepSetting
-                || (mDreamsActivateWhilePosturedSetting && mDevicePostured);
+        return powerGroup.supportsSandmanLocked() && mDreamPolicy.shouldRequestOnScreenTimeout();
     }
 
     /**
@@ -3661,6 +3759,7 @@ public final class PowerManagerService extends SystemService
         // Handle preconditions.
         final boolean canDream;
         boolean startDreaming;
+        final boolean lastDreamStartFailed;
         final int wakefulness;
         PowerGroup powerGroup;
         synchronized (mLock) {
@@ -3672,6 +3771,7 @@ public final class PowerManagerService extends SystemService
             powerGroup = mPowerGroups.get(groupId);
             wakefulness = powerGroup.getWakefulnessLocked();
             canDream = canDreamLocked(powerGroup);
+            lastDreamStartFailed  = DreamManagerInternal.isDreamStartFailure(mLastDreamStopReason);
             if (powerGroup.isSandmanSummonedLocked() && powerGroup.isReadyLocked()) {
                 startDreaming = canDream || canDozeLocked(powerGroup);
                 powerGroup.setSandmanSummonedLocked(/* isSandmanSummoned= */ false);
@@ -3691,14 +3791,15 @@ public final class PowerManagerService extends SystemService
                     powerGroup.setDreamManagerAttemptedDozingLocked(true);
                 }
                 mDreamManager.stopDream(/* immediate= */ false,
-                        "power manager request before starting dream" /*reason*/);
+                        DREAM_STOP_REASON_POWER_MANAGER_CLEANED_UP);
                 mDreamManager.startDream(wakefulness == WAKEFULNESS_DOZING,
-                        "power manager request" /*reason*/);
+                        DREAM_START_REASON_POWER_MANAGER_REQUESTED);
             }
             isDreaming = mDreamManager.isDreaming();
         } else {
             isDreaming = false;
         }
+        final boolean startDreamingFailed = startDreaming ? !isDreaming : lastDreamStartFailed;
 
         // At this point, we either attempted to start the dream or no attempt will be made,
         // so stop holding the display suspend blocker for Doze.
@@ -3713,7 +3814,7 @@ public final class PowerManagerService extends SystemService
 
             // Remember the initial battery level when the dream started.
             if (startDreaming && isDreaming) {
-                mDreamsBatteryLevelDrain = 0;
+                mLegacyDreamPolicy.resetDreamsBatteryLevelDrainLocked();
                 if (wakefulness == WAKEFULNESS_DOZING) {
                     Slog.i(TAG, "Dozing...");
                 } else {
@@ -3732,8 +3833,7 @@ public final class PowerManagerService extends SystemService
             long now = mClock.uptimeMillis();
             if (wakefulness == WAKEFULNESS_DREAMING) {
                 if (isDreaming && canDream) {
-                    if (mDreamsBatteryLevelDrainCutoffConfig >= 0
-                            && mDreamsBatteryLevelDrain > mDreamsBatteryLevelDrainCutoffConfig
+                    if (!mLegacyDreamPolicy.canKeepDreamingOnCurrentBatteryLevelLocked()
                             && !isBeingKeptAwakeLocked(powerGroup)) {
                         // If the user activity timeout expired and the battery appears
                         // to be draining faster than it is charging then stop dreaming
@@ -3741,7 +3841,7 @@ public final class PowerManagerService extends SystemService
                         Slog.i(TAG, "Stopping dream because the battery appears to "
                                 + "be draining faster than it is charging.  "
                                 + "Battery level drained while dreaming: "
-                                + mDreamsBatteryLevelDrain + "%.  "
+                                + mLegacyDreamPolicy.getDreamsBatteryLevelDrainLocked() + "%.  "
                                 + "Battery level now: " + mBatteryLevel + "%.");
                     } else {
                         return; // continue dreaming
@@ -3757,6 +3857,12 @@ public final class PowerManagerService extends SystemService
                         dozePowerGroupLocked(powerGroup, now,
                                 PowerManager.GO_TO_SLEEP_REASON_TIMEOUT, Process.SYSTEM_UID, false);
                     }
+                } else if (
+                    com.android.server.power.feature.flags.Flags.dreamFailureFallbackEnabled()
+                        && startDreamingFailed) {
+                    dozePowerGroupLocked(powerGroup, now,
+                            PowerManager.GO_TO_SLEEP_REASON_DREAM_FAILED, Process.SYSTEM_UID,
+                            false);
                 } else {
                     wakePowerGroupLocked(powerGroup, now,
                             PowerManager.WAKE_REASON_DREAM_FINISHED,
@@ -3776,21 +3882,22 @@ public final class PowerManagerService extends SystemService
 
         // Stop dream.
         if (isDreaming && mDreamManager != null) {
-            mDreamManager.stopDream(/* immediate= */ false, "power manager request" /*reason*/);
+            mDreamManager.stopDream(/* immediate= */ false,
+                    DREAM_STOP_REASON_POWER_MANAGER_REQUESTED);
         }
     }
 
     @GuardedBy("mLock")
     private void onDreamSuppressionChangedLocked(
             @FlagAmbientSuppression final int suppressionFlags) {
-        if (!mDreamsDisabledByAmbientModeSuppressionConfig) {
+        if (!mLegacyDreamPolicy.areDreamsDisabledByAmbientModeSuppression()) {
             return;
         }
 
         final boolean isSuppressed = suppressionFlags != PowerManager.FLAG_AMBIENT_SUPPRESSION_NONE;
 
         final PowerGroup defaultPowerGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
-        if (!isSuppressed && mIsPowered && mDreamsSupportedConfig && mDreamsEnabledSetting
+        if (!isSuppressed && mIsPowered && mLegacyDreamPolicy.areDreamsSupportedAndEnabledLocked()
                 && shouldNapAtBedTimeLocked(defaultPowerGroup)
                 && isItBedTimeYetLocked(defaultPowerGroup)) {
             napInternal(SystemClock.uptimeMillis(), Process.SYSTEM_UID, /* allowWake= */ true);
@@ -3803,11 +3910,11 @@ public final class PowerManagerService extends SystemService
     @Deprecated
     @GuardedBy("mLock")
     private void onDreamSuppressionChangedLocked(final boolean isSuppressed) {
-        if (!mDreamsDisabledByAmbientModeSuppressionConfig) {
+        if (!mLegacyDreamPolicy.areDreamsDisabledByAmbientModeSuppression()) {
             return;
         }
         final PowerGroup defaultPowerGroup = mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP);
-        if (!isSuppressed && mIsPowered && mDreamsSupportedConfig && mDreamsEnabledSetting
+        if (!isSuppressed && mIsPowered && mLegacyDreamPolicy.areDreamsSupportedAndEnabledLocked()
                 && shouldNapAtBedTimeLocked(defaultPowerGroup)
                 && isItBedTimeYetLocked(defaultPowerGroup)) {
             napInternal(SystemClock.uptimeMillis(), Process.SYSTEM_UID, /* allowWake= */ true);
@@ -3822,45 +3929,15 @@ public final class PowerManagerService extends SystemService
      */
     @GuardedBy("mLock")
     private boolean canDreamLocked(final PowerGroup powerGroup) {
-        final boolean dreamsSuppressed = mDreamsDisabledByAmbientModeSuppressionConfig
-                && mAmbientDisplaySuppressionController.isSuppressed();
         if (!mBootCompleted
-                || dreamsSuppressed
                 || getGlobalWakefulnessLocked() != WAKEFULNESS_DREAMING
-                || !mDreamsSupportedConfig
-                || !mDreamsEnabledSetting
                 || !(powerGroup.isBrightOrDimLocked())
                 || (powerGroup.getUserActivitySummaryLocked() & (USER_ACTIVITY_SCREEN_BRIGHT
                 | USER_ACTIVITY_SCREEN_DIM | USER_ACTIVITY_SCREEN_DREAM)) == 0) {
             return false;
         }
 
-        if (!mIsPowered && !mDreamsEnabledOnBatteryConfig) {
-            if (DEBUG) {
-                Slog.d(TAG, "Cannot dream because device is not powered");
-            }
-            return false;
-        }
-
-        if (!mIsPowered
-                && mDreamsBatteryLevelMinimumWhenNotPoweredConfig >= 0
-                && mBatteryLevel < mDreamsBatteryLevelMinimumWhenNotPoweredConfig) {
-            if (DEBUG) {
-                Slog.d(TAG, "Cannot dream because device battery level is lower than required");
-            }
-            return false;
-        }
-
-        if (isBeingKeptAwakeLocked(powerGroup)) {
-            if (DEBUG) {
-                Slog.d(TAG, "Dream allowed because power group is being kept awake");
-            }
-            return true;
-        }
-
-        return !mIsPowered
-                || mDreamsBatteryLevelMinimumWhenPoweredConfig < 0
-                || mBatteryLevel >= mDreamsBatteryLevelMinimumWhenPoweredConfig;
+        return mLegacyDreamPolicy.canDreamLocked(isBeingKeptAwakeLocked(powerGroup));
     }
 
     /**
@@ -3868,9 +3945,11 @@ public final class PowerManagerService extends SystemService
      */
     @GuardedBy("mLock")
     private boolean canDozeLocked(PowerGroup powerGroup) {
+        // allow dozing if we have tap to wake flag connected displays compatibility enabled.
         boolean allDefaultAdjacentGroupsNonInteractive =
-                (com.android.server.display.feature.flags.Flags.separateTimeouts())
-                ? !isDefaultAdjacentGroupInteractiveLocked() : true;
+                (!com.android.server.display.feature.flags.Flags.separateTimeouts()
+                        || !isDefaultAdjacentGroupInteractiveLocked())
+                        || com.android.server.power.feature.flags.Flags.tapToWakeCd();
         return powerGroup.supportsSandmanLocked()
                 && powerGroup.getWakefulnessLocked() == WAKEFULNESS_DOZING
                 && allDefaultAdjacentGroupsNonInteractive;
@@ -3886,6 +3965,7 @@ public final class PowerManagerService extends SystemService
      *
      * @return {@code true} if all {@link PowerGroup}s became ready; {@code false} otherwise
      */
+    @SuppressWarnings("AndroidFrameworkSystemServerLock")
     @GuardedBy("mLock")
     private boolean updatePowerGroupsLocked(int dirty) {
         final boolean oldPowerGroupsReady = areAllPowerGroupsReadyLocked();
@@ -3901,6 +3981,8 @@ public final class PowerManagerService extends SystemService
                 }
             }
 
+            final boolean allAdjacentGroupsAreNonInteractive = doAnyAdjacentGroupsExistLocked()
+                    && !isDefaultAdjacentGroupInteractiveLocked();
             for (int idx = 0; idx < mPowerGroups.size(); idx++) {
                 final PowerGroup powerGroup = mPowerGroups.valueAt(idx);
                 final int groupId = powerGroup.getGroupId();
@@ -3930,7 +4012,7 @@ public final class PowerManagerService extends SystemService
                                 : new PowerSaveState.Builder().build(),
                         sQuiescent, mDozeAfterScreenOff, mBootCompleted,
                         mScreenBrightnessBoostInProgress, mRequestWaitForNegativeProximity,
-                        mBrightWhenDozingConfig);
+                        mBrightWhenDozingConfig, allAdjacentGroupsAreNonInteractive);
                 int wakefulness = powerGroup.getWakefulnessLocked();
                 if (DEBUG_SPEW) {
                     Slog.d(TAG, "updatePowerGroupsLocked: displayReady=" + ready
@@ -3998,11 +4080,6 @@ public final class PowerManagerService extends SystemService
 
     private static boolean isValidBrightness(float value) {
         return value >= PowerManager.BRIGHTNESS_MIN && value <= PowerManager.BRIGHTNESS_MAX;
-    }
-
-    @VisibleForTesting
-    int getDreamsBatteryLevelDrain() {
-        return mDreamsBatteryLevelDrain;
     }
 
     private final DisplayManagerInternal.DisplayPowerCallbacks mDisplayPowerCallbacks =
@@ -4083,10 +4160,6 @@ public final class PowerManagerService extends SystemService
 
     @GuardedBy("mLock")
     private void notifyScreenTimeoutPolicyChangesLocked() {
-        if (!mFeatureFlags.isScreenTimeoutPolicyListenerApiEnabled()) {
-            return;
-        }
-
         for (int idx = 0; idx < mPowerGroups.size(); idx++) {
             final int powerGroupId = mPowerGroups.keyAt(idx);
             final PowerGroup powerGroup = mPowerGroups.valueAt(idx);
@@ -4118,10 +4191,18 @@ public final class PowerManagerService extends SystemService
         }
 
         // First acquire suspend blockers if needed.
-        if (!mBootCompleted && !mHoldingBootingSuspendBlocker) {
-            mBootingSuspendBlocker.acquire();
-            mHoldingBootingSuspendBlocker = true;
+        if (mFeatureFlags.isWaitForUserBootCompleteEnabled()) {
+            if (!mUserBootCompleted && !mHoldingBootingSuspendBlocker) {
+                mBootingSuspendBlocker.acquire();
+                mHoldingBootingSuspendBlocker = true;
+            }
+        } else {
+            if (!mBootCompleted && !mHoldingBootingSuspendBlocker) {
+                mBootingSuspendBlocker.acquire();
+                mHoldingBootingSuspendBlocker = true;
+            }
         }
+
         if (needWakeLockSuspendBlocker && !mHoldingWakeLockSuspendBlocker) {
             mWakeLockSuspendBlocker.acquire();
             mHoldingWakeLockSuspendBlocker = true;
@@ -4148,10 +4229,18 @@ public final class PowerManagerService extends SystemService
         }
 
         // Then release suspend blockers if needed.
-        if (mBootCompleted && mHoldingBootingSuspendBlocker) {
-            mBootingSuspendBlocker.release();
-            mHoldingBootingSuspendBlocker = false;
+        if (mFeatureFlags.isWaitForUserBootCompleteEnabled()) {
+            if (mUserBootCompleted && mHoldingBootingSuspendBlocker) {
+                mBootingSuspendBlocker.release();
+                mHoldingBootingSuspendBlocker = false;
+            }
+        } else {
+            if (mBootCompleted && mHoldingBootingSuspendBlocker) {
+                mBootingSuspendBlocker.release();
+                mHoldingBootingSuspendBlocker = false;
+            }
         }
+
         if (!needWakeLockSuspendBlocker && mHoldingWakeLockSuspendBlocker) {
             mWakeLockSuspendBlocker.release();
             mHoldingWakeLockSuspendBlocker = false;
@@ -4247,16 +4336,23 @@ public final class PowerManagerService extends SystemService
             if (!mSystemReady) {
                 return isGloballyInteractiveInternal();
             }
-            DisplayInfo displayInfo = mDisplayManagerInternal.getDisplayInfo(displayId);
-            if (displayInfo == null) {
-                Slog.w(TAG, "Did not find DisplayInfo for displayId " + displayId);
+        }
+        final DisplayInfo displayInfo = mDisplayManagerInternal.getDisplayInfo(displayId);
+        if (displayInfo == null) {
+            Slog.w(TAG, "Did not find DisplayInfo for displayId " + displayId);
+            return false;
+        }
+        if (!displayInfo.hasAccess(uid)) {
+            throw new SecurityException(
+                    "uid " + uid + " does not have access to display " + displayId);
+        }
+        synchronized (mLock) {
+            final int groupId = getDisplayGroupIdLocked(displayId);
+            if (groupId == Display.INVALID_DISPLAY_GROUP) {
+                Slog.w(TAG, "Did not find DisplayGroup for displayId " + displayId);
                 return false;
             }
-            if (!displayInfo.hasAccess(uid)) {
-                throw new SecurityException(
-                        "uid " + uid + " does not have access to display " + displayId);
-            }
-            PowerGroup powerGroup = mPowerGroups.get(displayInfo.displayGroupId);
+            PowerGroup powerGroup = mPowerGroups.get(groupId);
             if (powerGroup == null) {
                 Slog.w(TAG, "Did not find PowerGroup for displayId " + displayId);
                 return false;
@@ -4415,6 +4511,39 @@ public final class PowerManagerService extends SystemService
         return true;
     }
 
+    void registerUserActivityListenerInternal(UserActivityListener listener) {
+        synchronized (mLock) {
+            mUserActivityListeners.add(listener);
+        }
+    }
+
+    void setWakeUpDelegateInternal(WakeUpDelegate delegate) {
+        synchronized (mLock) {
+            mWakeUpDelegate = delegate;
+        }
+    }
+
+    void unregisterUserActivityListenerInternal(UserActivityListener listener) {
+        synchronized (mLock) {
+            mUserActivityListeners.remove(listener);
+        }
+    }
+
+    private void notifyUserActivityToListeners(
+            long when, @UserActivityEvent int event, @UserActivityFlag int flags) {
+        UserActivityListener[] listeners;
+        synchronized (mLock) {
+            if (mUserActivityListeners.isEmpty()) {
+                return;
+            }
+            listeners = new UserActivityListener[mUserActivityListeners.size()];
+            listeners = mUserActivityListeners.toArray(listeners);
+        }
+        for (int i = 0; i < listeners.length; i++) {
+            listeners[i].onUserActivity(when, event, flags);
+        }
+    }
+
     boolean setLightDeviceIdleModeInternal(boolean enabled) {
         synchronized (mLock) {
             if (mLightDeviceIdleMode != enabled) {
@@ -4490,7 +4619,7 @@ public final class PowerManagerService extends SystemService
         }
     }
 
-    void updateUidProcStateInternal(int uid, int procState) {
+    void updateUidProcStateInternal(int uid, @ProcessState int procState) {
         synchronized (mLock) {
             UidState state = mUidState.get(uid);
             if (state == null) {
@@ -4556,12 +4685,36 @@ public final class PowerManagerService extends SystemService
         }
     }
 
-    void setForceDisableWakelocksInternal(boolean force) {
+    /**
+     * Tool to enabled / disable wakelocks. If no power group ids are specified, all wakelocks
+     * will be affected.
+     * @param forceDisable - whether to enable or disable
+     * @param groupsToActUpon - power groups to act upon. Leave empty to act upon all wakelocks
+     */
+    void setForceDisableWakelocksInternal(boolean forceDisable, IntArray groupsToActUpon) {
         synchronized (mLock) {
-            if (mFeatureFlags.isForceDisableWakelocksEnabled()) {
-                mForceDisableWakelocks = force;
-                updateWakeLockDisabledStatesLocked();
+            List<WakeLock> wakeLocksToActUpon = mWakeLocks;
+
+            if (groupsToActUpon.size() > 0) {
+                Slog.i(TAG,
+                        "force-disable-wakelocks for power groups: "
+                                + groupsToActUpon + ", forceDisable: " + forceDisable);
+                for (int i = 0; i < mWakeLocks.size(); i++) {
+                    WakeLock wakelock = mWakeLocks.get(i);
+                    Integer powerGroupId = wakelock.getPowerGroupId();
+                    if (powerGroupId == null || !groupsToActUpon.contains(powerGroupId)) {
+                        // wakelocks we should not act upon
+                        wakeLocksToActUpon.remove(wakelock);
+                    } else {
+                        // wakelocks we should act upon:
+                        mGroupsToForceDisableWakelocks.put(powerGroupId, forceDisable);
+                    }
+                }
+            } else {
+                Slog.i(TAG, "force disable all wakelocks. forceDisable: " + forceDisable);
+                mGlobalForceDisableWakelocks = forceDisable;
             }
+            updateWakeLockDisabledStatesLocked(wakeLocksToActUpon);
         }
     }
 
@@ -4604,6 +4757,10 @@ public final class PowerManagerService extends SystemService
     @GuardedBy("mLock")
     private boolean setWakeLockDisabledStateLocked(WakeLock wakeLock) {
         boolean disabled = false;
+        if (wakeLock.isAttributedUidCached()) {
+            disabled = true;
+            return wakeLock.setDisabled(disabled);
+        }
         if (wakeLock.isFrozenLocked()) {
             if (DEBUG_SPEW) {
                 Slog.d(TAG, "Process frozen. Disabling the wakelock " + wakeLock.mTag);
@@ -4643,8 +4800,11 @@ public final class PowerManagerService extends SystemService
                     }
                 }
             }
-            // Disable all PARTAIL_WAKE_LOCKS if mForceDisableWakelocks is true.
-            if (mForceDisableWakelocks) {
+            // Disable PARTIAL_WAKE_LOCKS
+            // Either globally if mGlobalForceDisableWakelocks is true
+            // or per power group if requested
+            if (mGlobalForceDisableWakelocks || (wakeLock.getPowerGroupId() != null
+                    && mGroupsToForceDisableWakelocks.get(wakeLock.getPowerGroupId()))) {
                 disabled = true;
             }
             return wakeLock.setDisabled(disabled);
@@ -4738,11 +4898,8 @@ public final class PowerManagerService extends SystemService
     }
 
     private void setDevicePosturedInternal(boolean isPostured) {
-        if (!allowDreamWhenPostured()) {
-            return;
-        }
         synchronized (mLock) {
-            mDevicePostured = isPostured;
+            mLegacyDreamPolicy.updatePosturedStateLocked(isPostured);
             mDirty |= DIRTY_POSTURED_STATE;
             updatePowerStateLocked();
         }
@@ -4810,6 +4967,14 @@ public final class PowerManagerService extends SystemService
     }
 
     @VisibleForTesting
+    boolean wasPowerGroupIdleForInternal(int groupId, long ms) {
+        synchronized (mLock) {
+            return mPowerGroups.get(groupId).getLastUserActivityTimeLocked()
+                    + ms < mClock.uptimeMillis();
+        }
+    }
+
+    @VisibleForTesting
     void onUserActivity() {
         synchronized (mLock) {
             mPowerGroups.get(Display.DEFAULT_DISPLAY_GROUP).setLastUserActivityTimeLocked(
@@ -4844,6 +5009,7 @@ public final class PowerManagerService extends SystemService
         }
     }
 
+    @SuppressWarnings("AndroidFrameworkSystemServerLock")
     @GuardedBy("mLock")
     private void addPowerGroupsForNonDefaultDisplayGroupLocked() {
         IntArray displayGroupIds = mDisplayManagerInternal.getDisplayGroupIds();
@@ -4962,8 +5128,6 @@ public final class PowerManagerService extends SystemService
             pw.println("  mIsPowered=" + mIsPowered);
             pw.println("  mPlugType=" + mPlugType);
             pw.println("  mBatteryLevel=" + mBatteryLevel);
-            pw.println("  mDreamsBatteryLevelDrain=" + mDreamsBatteryLevelDrain);
-            pw.println("  mDockState=" + mDockState);
             pw.println("  mStayOn=" + mStayOn);
             pw.println("  mProximityPositive=" + mProximityPositive);
             pw.println("  mBootCompleted=" + mBootCompleted);
@@ -5041,34 +5205,10 @@ public final class PowerManagerService extends SystemService
                     + mWakeUpWhenPluggedOrUnpluggedInTheaterModeConfig);
             pw.println("  mTheaterModeEnabled="
                     + mTheaterModeEnabled);
-            pw.println("  mKeepDreamingWhenUnplugging=" + mKeepDreamingWhenUnplugging);
+            pw.println("  mGlobalForceDisableWakelocks=" + mGlobalForceDisableWakelocks);
+            pw.println("  mGroupsToForceDisableWakelocks=" + mGroupsToForceDisableWakelocks);
             pw.println("  mSuspendWhenScreenOffDueToProximityConfig="
                     + mSuspendWhenScreenOffDueToProximityConfig);
-            pw.println("  mDreamsSupportedConfig=" + mDreamsSupportedConfig);
-            pw.println("  mDreamsEnabledByDefaultConfig=" + mDreamsEnabledByDefaultConfig);
-            pw.println("  mDreamsActivatedOnSleepByDefaultConfig="
-                    + mDreamsActivatedOnSleepByDefaultConfig);
-            pw.println("  mDreamsActivatedOnDockByDefaultConfig="
-                    + mDreamsActivatedOnDockByDefaultConfig);
-            pw.println("  mDreamsActivatedWhilePosturedByDefaultConfig="
-                    + mDreamsActivatedWhilePosturedByDefaultConfig);
-            pw.println("  mDreamsActivatedOnlyWhileWirelessChargingConfig="
-                    + mDreamsActivatedOnlyWhileWirelessChargingConfig);
-            pw.println("  mDreamsEnabledOnBatteryConfig="
-                    + mDreamsEnabledOnBatteryConfig);
-            pw.println("  mDreamsBatteryLevelMinimumWhenPoweredConfig="
-                    + mDreamsBatteryLevelMinimumWhenPoweredConfig);
-            pw.println("  mDreamsBatteryLevelMinimumWhenNotPoweredConfig="
-                    + mDreamsBatteryLevelMinimumWhenNotPoweredConfig);
-            pw.println("  mDreamsBatteryLevelDrainCutoffConfig="
-                    + mDreamsBatteryLevelDrainCutoffConfig);
-            pw.println("  mDreamsEnabledSetting=" + mDreamsEnabledSetting);
-            pw.println("  mDreamsActivateOnSleepSetting=" + mDreamsActivateOnSleepSetting);
-            pw.println("  mDreamsActivateOnDockSetting=" + mDreamsActivateOnDockSetting);
-            pw.println("  mDreamsActivateWhilePosturedSetting="
-                    + mDreamsActivateWhilePosturedSetting);
-            pw.println("  mDreamsOnlyOnWirelessChargingSetting="
-                    + mDreamsOnlyWhileWirelessChargingSetting);
             pw.println("  mDozeAfterScreenOff=" + mDozeAfterScreenOff);
             pw.println("  mBrightWhenDozingConfig=" + mBrightWhenDozingConfig);
             pw.println("  mAttentiveWarningDurationConfig=" + mAttentiveWarningDurationConfig);
@@ -5089,6 +5229,7 @@ public final class PowerManagerService extends SystemService
             pw.println("  mDoubleTapWakeEnabled=" + mDoubleTapWakeEnabled);
             pw.println("  mForegroundProfile=" + mForegroundProfile);
             pw.println("  mUserId=" + mUserId);
+            pw.println("  mWakeUpDelegate=" + mWakeUpDelegate);
 
             final long attentiveTimeout = mScreenTimeoutConstants.getAttentiveTimeoutLocked();
             final long sleepTimeout = mScreenTimeoutConstants
@@ -5171,6 +5312,12 @@ public final class PowerManagerService extends SystemService
                 pw.println(mPowerGroups.valueAt(idx).toString());
             }
 
+            if (dreamPolicyEnabled()) {
+                pw.println();
+                pw.println("Dream Policy:");
+                pw.println(" mDreamPolicy=" + mDreamPolicy);
+            }
+
             wcd = mWirelessChargerDetector;
         }
 
@@ -5194,6 +5341,10 @@ public final class PowerManagerService extends SystemService
             }
         }
 
+        pw.println();
+        mLegacyDreamPolicy.dump(pw);
+
+        pw.println();
         mFeatureFlags.dump(pw);
     }
 
@@ -5212,8 +5363,9 @@ public final class PowerManagerService extends SystemService
             proto.write(PowerManagerServiceDumpProto.BATTERY_LEVEL, mBatteryLevel);
             proto.write(
                     PowerManagerServiceDumpProto.BATTERY_LEVEL_DRAINED_WHILE_DREAMING,
-                    mDreamsBatteryLevelDrain);
-            proto.write(PowerManagerServiceDumpProto.DOCK_STATE, mDockState);
+                    mLegacyDreamPolicy.getDreamsBatteryLevelDrainLocked());
+            proto.write(PowerManagerServiceDumpProto.DOCK_STATE,
+                    mLegacyDreamPolicy.getDockStateLocked());
             proto.write(PowerManagerServiceDumpProto.IS_STAY_ON, mStayOn);
             proto.write(PowerManagerServiceDumpProto.IS_PROXIMITY_POSITIVE, mProximityPositive);
             proto.write(PowerManagerServiceDumpProto.IS_BOOT_COMPLETED, mBootCompleted);
@@ -5330,6 +5482,7 @@ public final class PowerManagerService extends SystemService
 
             final long settingsAndConfigurationToken =
                     proto.start(PowerManagerServiceDumpProto.SETTINGS_AND_CONFIGURATION);
+            mLegacyDreamPolicy.dumpSettingsAndConfigurationProto(proto);
             proto.write(
                     PowerServiceSettingsAndConfigurationDumpProto
                             .IS_DECOUPLE_HAL_AUTO_SUSPEND_MODE_FROM_DISPLAY_CONFIG,
@@ -5353,56 +5506,6 @@ public final class PowerManagerService extends SystemService
                     PowerServiceSettingsAndConfigurationDumpProto
                             .IS_SUSPEND_WHEN_SCREEN_OFF_DUE_TO_PROXIMITY_CONFIG,
                     mSuspendWhenScreenOffDueToProximityConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto.ARE_DREAMS_SUPPORTED_CONFIG,
-                    mDreamsSupportedConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ENABLED_BY_DEFAULT_CONFIG,
-                    mDreamsEnabledByDefaultConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATED_ON_SLEEP_BY_DEFAULT_CONFIG,
-                    mDreamsActivatedOnSleepByDefaultConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATED_ON_DOCK_BY_DEFAULT_CONFIG,
-                    mDreamsActivatedOnDockByDefaultConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ENABLED_ON_BATTERY_CONFIG,
-                    mDreamsEnabledOnBatteryConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .DREAMS_BATTERY_LEVEL_MINIMUM_WHEN_POWERED_CONFIG,
-                    mDreamsBatteryLevelMinimumWhenPoweredConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .DREAMS_BATTERY_LEVEL_MINIMUM_WHEN_NOT_POWERED_CONFIG,
-                    mDreamsBatteryLevelMinimumWhenNotPoweredConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .DREAMS_BATTERY_LEVEL_DRAIN_CUTOFF_CONFIG,
-                    mDreamsBatteryLevelDrainCutoffConfig);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto.ARE_DREAMS_ENABLED_SETTING,
-                    mDreamsEnabledSetting);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATE_ON_SLEEP_SETTING,
-                    mDreamsActivateOnSleepSetting);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATE_ON_DOCK_SETTING,
-                    mDreamsActivateOnDockSetting);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATE_WHILE_POSTURED_SETTING,
-                    mDreamsActivateWhilePosturedSetting);
-            proto.write(
-                    PowerServiceSettingsAndConfigurationDumpProto
-                            .ARE_DREAMS_ACTIVATE_ONLY_WHILE_WIRELESS_CHARGING,
-                    mDreamsOnlyWhileWirelessChargingSetting);
             proto.write(
                     PowerServiceSettingsAndConfigurationDumpProto.IS_DOZE_AFTER_SCREEN_OFF_CONFIG,
                     mDozeAfterScreenOff);
@@ -5594,6 +5697,7 @@ public final class PowerManagerService extends SystemService
         }
     }
 
+    // TODO(b/458631623): remove this once flag dream_manager_state_listener_enabled is removed.
     private final class DreamReceiver extends BroadcastReceiver {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -5619,12 +5723,21 @@ public final class PowerManagerService extends SystemService
             synchronized (mLock) {
                 int dockState = intent.getIntExtra(Intent.EXTRA_DOCK_STATE,
                         Intent.EXTRA_DOCK_STATE_UNDOCKED);
-                if (mDockState != dockState) {
+                if (mLegacyDreamPolicy.updateDockStateLocked(dockState)) {
                     FrameworkStatsLog.write(FrameworkStatsLog.DOCK_STATE_CHANGED, dockState);
-                    mDockState = dockState;
                     mDirty |= DIRTY_DOCK_STATE;
                     updatePowerStateLocked();
                 }
+            }
+        }
+    }
+
+    private final class UserBootCompletedReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            synchronized (mLock) {
+                mUserBootCompleted = true;
+                updateSuspendBlockerLocked();
             }
         }
     }
@@ -5688,11 +5801,11 @@ public final class PowerManagerService extends SystemService
                     handleProcessFrozenStateChange(msg.obj, msg.arg1);
                     break;
                 case MSG_FORCE_DISABLE_WAKELOCKS:
-                    if (msg.arg1 == 1) {
-                        setForceDisableWakelocksInternal(true);
-                    } else {
-                        setForceDisableWakelocksInternal(false);
+                    IntArray groupIdsToActUpon = new IntArray();
+                    if (msg.obj instanceof IntArray) {
+                        groupIdsToActUpon = (IntArray) msg.obj;
                     }
+                    setForceDisableWakelocksInternal(msg.arg1 == 1, groupIdsToActUpon);
                     break;
             }
 
@@ -5710,7 +5823,7 @@ public final class PowerManagerService extends SystemService
         public int mFlags;
         public String mTag;
         public final String mPackageName;
-        public WorkSource mWorkSource;
+        @Nullable public WorkSource mWorkSource;
         public String mHistoryTag;
         public final int mOwnerUid;
         public final int mOwnerPid;
@@ -5719,8 +5832,11 @@ public final class PowerManagerService extends SystemService
         public boolean mNotifiedAcquired;
         public boolean mNotifiedLong;
         public boolean mDisabled;
+        public boolean mFrozenStateCallbackRegistered;
         private boolean mIsFrozen;
         public IWakeLockCallback mCallback;
+
+        private boolean mIsAttributedUidCached;
 
         public WakeLock(IBinder lock, int displayId, int flags, String tag, String packageName,
                 WorkSource workSource, String historyTag, int ownerUid, int ownerPid,
@@ -5760,6 +5876,14 @@ public final class PowerManagerService extends SystemService
 
         public void setFrozenLocked(int state) {
             mIsFrozen = (state == IBinder.FrozenStateChangeCallback.STATE_FROZEN);
+        }
+
+        public void setAttributedUidCached(boolean isCached) {
+            mIsAttributedUidCached = isCached;
+        }
+
+        public boolean isAttributedUidCached() {
+            return mIsAttributedUidCached;
         }
 
         private void linkToDeath() {
@@ -5826,18 +5950,17 @@ public final class PowerManagerService extends SystemService
             mWorkSource = copyWorkSource(workSource);
         }
 
-        /** Returns the PowerGroup Id of this wakeLock or {@code null} if info not available.. */
+        /**
+         * Returns the PowerGroup Id of this wakeLock or {@code null} if the display group is
+         * invalid.
+         */
+        @GuardedBy("mLock")
         public Integer getPowerGroupId() {
             if (!mSystemReady || mDisplayId == Display.INVALID_DISPLAY) {
                 return Display.INVALID_DISPLAY_GROUP;
             }
-
-            final DisplayInfo displayInfo = mDisplayManagerInternal.getDisplayInfo(mDisplayId);
-            if (displayInfo != null) {
-                return displayInfo.displayGroupId;
-            }
-
-            return null;
+            final int groupId = getDisplayGroupIdLocked(mDisplayId);
+            return (groupId == Display.INVALID_DISPLAY_GROUP) ? null : groupId;
         }
 
         @Override
@@ -5865,6 +5988,9 @@ public final class PowerManagerService extends SystemService
             sb.append(" isFrozen=");
             sb.append(mIsFrozen);
 
+            sb.append(" isAttributedUidCached=");
+            sb.append(mIsAttributedUidCached);
+
             if (mOwnerPid != 0) {
                 sb.append(" pid=");
                 sb.append(mOwnerPid);
@@ -5872,6 +5998,11 @@ public final class PowerManagerService extends SystemService
             if (mWorkSource != null) {
                 sb.append(" ws=");
                 sb.append(mWorkSource);
+            }
+            final Integer powerGroupId = getPowerGroupId();
+            if (powerGroupId != null) {
+                sb.append(" powerGroupId=");
+                sb.append(powerGroupId);
             }
             sb.append(")");
             return sb.toString();
@@ -6063,7 +6194,7 @@ public final class PowerManagerService extends SystemService
     static final class UidState {
         final int mUid;
         int mNumWakeLocks;
-        int mProcState;
+        @ProcessState int mProcState;
         boolean mActive;
 
         UidState(int uid) {
@@ -6245,19 +6376,11 @@ public final class PowerManagerService extends SystemService
 
             if (uids != null) {
                 ws = new WorkSource();
-                if (mFeatureFlags.isWakelockAttributionViaWorkchainEnabled()) {
-                    int callingUid = Binder.getCallingUid();
-                    for (int uid : uids) {
-                        WorkChain workChain = ws.createWorkChain();
-                        workChain.addNode(uid, null);
-                        workChain.addNode(callingUid, null);
-                    }
-                } else {
-                    // XXX should WorkSource have a way to set uids as an int[] instead of
-                    // adding them one at a time?
-                    for (int uid : uids) {
-                        ws.add(uid);
-                    }
+                int callingUid = Binder.getCallingUid();
+                for (int uid : uids) {
+                    WorkChain workChain = ws.createWorkChain();
+                    workChain.addNode(uid, null);
+                    workChain.addNode(callingUid, null);
                 }
             }
             updateWakeLockWorkSource(lock, ws, null);
@@ -6331,49 +6454,32 @@ public final class PowerManagerService extends SystemService
         @Override // Binder call
         public void addScreenTimeoutPolicyListener(int displayId,
                 IScreenTimeoutPolicyListener listener) {
-            if (!mFeatureFlags.isScreenTimeoutPolicyListenerApiEnabled()) {
-                throw new IllegalStateException("Screen timeout policy listener API flag "
-                        + "is not enabled");
-            }
-
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.DEVICE_POWER,
                     null);
 
-            if (displayId == Display.INVALID_DISPLAY) {
-                throw new IllegalArgumentException("Valid display id is expected");
-            }
-
-            final long ident = Binder.clearCallingIdentity();
-            try {
-                int initialTimeoutPolicy;
-                final int displayGroupId = mDisplayManagerInternal.getGroupIdForDisplay(displayId);
+            if (!mSystemReady && com.android.server.power.feature.flags.Flags
+                    .registerTimeoutPolicyListenersWhenSystemReady()) {
                 synchronized (mLock) {
-                    final PowerGroup powerGroup = mPowerGroups.get(displayGroupId);
-                    if (powerGroup != null) {
-                        initialTimeoutPolicy = powerGroup.getScreenTimeoutPolicy();
-                    } else {
-                        throw new IllegalArgumentException("No display found for the specified "
-                                + "display id " + displayId);
-                    }
+                    mPendingScreenTimeoutPolicyListeners.add(new Pair<>(displayId, listener));
                 }
-
-                mNotifier.addScreenTimeoutPolicyListener(displayId, initialTimeoutPolicy,
-                        listener);
-            } finally {
-                Binder.restoreCallingIdentity(ident);
+                return;
             }
+
+            addScreenTimeoutPolicyListenerInternal(displayId, listener);
         }
 
         @Override // Binder call
         public void removeScreenTimeoutPolicyListener(int displayId,
                 IScreenTimeoutPolicyListener listener) {
-            if (!mFeatureFlags.isScreenTimeoutPolicyListenerApiEnabled()) {
-                throw new IllegalStateException("Screen timeout policy listener API flag "
-                        + "is not enabled");
-            }
-
             mContext.enforceCallingOrSelfPermission(android.Manifest.permission.DEVICE_POWER,
                     null);
+
+            synchronized (mLock) {
+                if (!mSystemReady) {
+                    removePendingScreenTimeoutPolicyListener(displayId, listener);
+                    return;
+                }
+            }
 
             if (displayId == Display.INVALID_DISPLAY) {
                 throw new IllegalArgumentException("Valid display id is expected");
@@ -6435,45 +6541,48 @@ public final class PowerManagerService extends SystemService
         @Override // Binder call
         public void wakeUp(long eventTime, @WakeReason int reason, String details,
                 String opPackageName) {
-            wakeUpWithDisplayId(eventTime, reason, details, opPackageName, Display.DEFAULT_DISPLAY);
-        }
-
-        @Override // Binder call
-        public void wakeUpWithDisplayId(long eventTime, @WakeReason int reason, String details,
-                String opPackageName, int displayId) {
-            final long now = mClock.uptimeMillis();
-            if (eventTime > now) {
-                Slog.e(TAG, "Event time " + eventTime + " cannot be newer than " + now);
-                throw new IllegalArgumentException("event time must not be in the future");
-            }
-            int displayGroupId = getDisplayGroupId(displayId);
-            wakeupDisplayGroups(IntArray.wrap(new int[]{displayGroupId}), eventTime, reason,
-                    details, opPackageName);
-        }
-
-        private void wakeupDisplayGroups(IntArray groupIds, long eventTime,
-                @WakeReason int reason, String details, String opPackageName) {
-            mContext.enforceCallingOrSelfPermission(
-                    android.Manifest.permission.DEVICE_POWER, null);
+            validateWakeupIsEligible(eventTime);
 
             final int uid = Binder.getCallingUid();
             final long ident = Binder.clearCallingIdentity();
             try {
                 synchronized (mLock) {
-                    if (!mBootCompleted && sQuiescent) {
-                        mDirty |= DIRTY_QUIESCENT;
-                        updatePowerStateLocked();
+                    IntArray groupIds = new IntArray();
+                    if (com.android.server.display.feature.flags.Flags.separateTimeouts()) {
+                        for (int idx = 0; idx < mPowerGroups.size(); idx++) {
+                            PowerGroup powerGroup = mPowerGroups.valueAt(idx);
+                            if (powerGroup.isDefaultOrAdjacentGroup()) {
+                                groupIds.add(powerGroup.getGroupId());
+                            }
+                        }
+                    } else {
+                        groupIds.add(Display.DEFAULT_DISPLAY_GROUP);
+                    }
+                    wakeupDisplayGroupsLocked(groupIds, eventTime, reason, details, opPackageName,
+                            uid);
+                }
+            } finally {
+                Binder.restoreCallingIdentity(ident);
+            }
+
+        }
+
+        @Override // Binder call
+        public void wakeUpWithDisplayId(long eventTime, @WakeReason int reason, String details,
+                String opPackageName, int displayId) {
+            validateWakeupIsEligible(eventTime);
+
+            final int uid = Binder.getCallingUid();
+            final long ident = Binder.clearCallingIdentity();
+            try {
+                synchronized (mLock) {
+                    int displayGroupId = getDisplayGroupIdLocked(displayId);
+                    if (displayGroupId == Display.INVALID_DISPLAY_GROUP) {
+                        Slog.w(TAG, "Did not find DisplayGroup for displayId " + displayId);
                         return;
                     }
-                    int size = groupIds.size();
-                    for (int i = 0; i < size; i++) {
-                        int groupId = groupIds.get(i);
-                        PowerGroup powerGroup = mPowerGroups.get(groupId);
-                        if (powerGroup != null) {
-                            wakePowerGroupLocked(mPowerGroups.get(groupId), eventTime,
-                                    reason, details, uid, opPackageName, uid);
-                        }
-                    }
+                    wakeupDisplayGroupsLocked(IntArray.wrap(new int[]{displayGroupId}), eventTime,
+                            reason, details, opPackageName, uid);
                 }
             } finally {
                 Binder.restoreCallingIdentity(ident);
@@ -6503,14 +6612,13 @@ public final class PowerManagerService extends SystemService
             if (displayId == Display.INVALID_DISPLAY) {
                 groupIds = mDisplayManagerInternal.getDisplayGroupIds();
             } else {
-                DisplayInfo displayInfo = mDisplayManagerInternal.getDisplayInfo(displayId);
-                if (displayInfo == null) {
-                    Slog.w(TAG, "Can not sleep non-existent display ID " + displayId);
-                    return;
+                final int groupId;
+                synchronized (mLock) {
+                    groupId = getDisplayGroupIdLocked(displayId);
                 }
-                int groupId = displayInfo.displayGroupId;
                 if (groupId == Display.INVALID_DISPLAY_GROUP) {
-                    throw new IllegalArgumentException("invalid display group ID");
+                    Slog.w(TAG, "Invalid display group for display ID " + displayId);
+                    return;
                 }
                 groupIds = IntArray.wrap(new int[]{groupId});
             }
@@ -6555,8 +6663,7 @@ public final class PowerManagerService extends SystemService
                     return info != null && isValidBrightnessValue(info.brightnessDefault)
                             ? info.brightnessDefault : mScreenBrightnessDefault;
                 case PowerManager.BRIGHTNESS_CONSTRAINT_TYPE_DIM:
-                    return android.companion.virtualdevice.flags.Flags.deviceAwareDisplayPower()
-                            && info != null && isValidBrightnessValue(info.brightnessDim)
+                    return info != null && isValidBrightnessValue(info.brightnessDim)
                             ? info.brightnessDim : mScreenBrightnessDim;
                 default:
                     return PowerManager.BRIGHTNESS_INVALID_FLOAT;
@@ -7454,6 +7561,52 @@ public final class PowerManagerService extends SystemService
 
     }
 
+    @GuardedBy("mLock")
+    private void removePendingScreenTimeoutPolicyListener(int displayId,
+            IScreenTimeoutPolicyListener listener) {
+        int indexToRemove = -1;
+        for (int i = 0; i < mPendingScreenTimeoutPolicyListeners.size(); i++) {
+            Pair<Integer, IScreenTimeoutPolicyListener> listenerPair =
+                    mPendingScreenTimeoutPolicyListeners.get(i);
+            if (listenerPair.first == displayId && listener.equals(listenerPair.second)) {
+                indexToRemove = i;
+                break;
+            }
+        }
+        if (indexToRemove != -1) {
+            mPendingScreenTimeoutPolicyListeners.remove(indexToRemove);
+        }
+    }
+
+    private void addScreenTimeoutPolicyListenerInternal(int displayId,
+            IScreenTimeoutPolicyListener listener) {
+        if (displayId == Display.INVALID_DISPLAY) {
+            throw new IllegalArgumentException("Valid display id is expected");
+        }
+
+        final long ident = Binder.clearCallingIdentity();
+        try {
+            int initialTimeoutPolicy;
+
+
+            final int displayGroupId = mDisplayManagerInternal.getGroupIdForDisplay(displayId);
+            synchronized (mLock) {
+                final PowerGroup powerGroup = mPowerGroups.get(displayGroupId);
+                if (powerGroup != null) {
+                    initialTimeoutPolicy = powerGroup.getScreenTimeoutPolicy();
+                } else {
+                    throw new IllegalArgumentException("No display found for the specified "
+                            + "display id " + displayId);
+                }
+            }
+
+            mNotifier.addScreenTimeoutPolicyListener(displayId, initialTimeoutPolicy,
+                    listener);
+        } finally {
+            Binder.restoreCallingIdentity(ident);
+        }
+    }
+
     @VisibleForTesting
     BinderService getBinderServiceInstance() {
         return mBinderService;
@@ -7537,6 +7690,38 @@ public final class PowerManagerService extends SystemService
         return false;
     }
 
+    private void validateWakeupIsEligible(long eventTime) {
+        final long now = mClock.uptimeMillis();
+        if (eventTime > now) {
+            Slog.e(TAG, "Event time " + eventTime + " cannot be newer than " + now);
+            throw new IllegalArgumentException("event time must not be in the future");
+        }
+        mContext.enforceCallingOrSelfPermission(
+                android.Manifest.permission.DEVICE_POWER, null);
+    }
+
+    /**
+     * This will not wakeup the power groups if the device is in the quiescent mode or is still
+     * booting up
+     */
+    private void wakeupDisplayGroupsLocked(IntArray groupIds, long eventTime,
+            @WakeReason int reason, String details, String opPackageName, int uid) {
+        if (!mBootCompleted && sQuiescent) {
+            mDirty |= DIRTY_QUIESCENT;
+            updatePowerStateLocked();
+            return;
+        }
+        int size = groupIds.size();
+        for (int i = 0; i < size; i++) {
+            int groupId = groupIds.get(i);
+            PowerGroup powerGroup = mPowerGroups.get(groupId);
+            if (powerGroup != null) {
+                wakePowerGroupLocked(mPowerGroups.get(groupId), eventTime,
+                        reason, details, uid, opPackageName, uid);
+            }
+        }
+    }
+
     @RequiresPermission(android.Manifest.permission.DEVICE_POWER)
     private void goToSleepInternal(IntArray groupIds, long eventTime, int reason, int flags) {
         final long now = mClock.uptimeMillis();
@@ -7561,8 +7746,8 @@ public final class PowerManagerService extends SystemService
                     int groupId = groupIds.get(i);
                     PowerGroup powerGroup = mPowerGroups.get(groupId);
                     if (powerGroup == null) {
-                        throw new IllegalArgumentException("power group(" + groupId
-                                + ") doesn't exist");
+                        Slog.w(TAG, "power group(" + groupId + ") doesn't exist");
+                        continue;
                     }
                     if ((flags & PowerManager.GO_TO_SLEEP_FLAG_SOFT_SLEEP) != 0) {
                         if (!powerGroup.hasWakeLockKeepingScreenOnLocked()) {
@@ -7573,6 +7758,12 @@ public final class PowerManagerService extends SystemService
                                     + "sleep request will be ignored");
                         }
                         continue; // never actually goes to sleep for SOFT_SLEEP
+                    }
+                    if (groupId == Display.DEFAULT_DISPLAY_GROUP
+                            && mWakeUpDelegate != null
+                            && mWakeUpDelegate.sleep(eventTime, reason, uid)) {
+                        Slog.i(TAG, "Sleep up handled by delegate");
+                        continue;
                     }
                     if (isNoDoze) {
                         sleepPowerGroupLocked(powerGroup, eventTime, reason, uid);
@@ -7674,6 +7865,25 @@ public final class PowerManagerService extends SystemService
         }
 
         @Override
+        public void registerUserActivityListener(UserActivityListener listener) {
+            registerUserActivityListenerInternal(listener);
+        }
+
+        @Override
+        public void unregisterUserActivityListener(UserActivityListener listener) {
+            unregisterUserActivityListenerInternal(listener);
+        }
+
+        @Override
+        public void setWakeUpDelegate(WakeUpDelegate delegate) {
+            if (interactiveDozeExperience()) {
+                setWakeUpDelegateInternal(delegate);
+            } else {
+                Slog.w(TAG, "Wake up delegation is not enabled");
+            }
+        }
+
+        @Override
         public boolean setDeviceIdleMode(boolean enabled) {
             return setDeviceIdleModeInternal(enabled);
         }
@@ -7714,7 +7924,7 @@ public final class PowerManagerService extends SystemService
         }
 
         @Override
-        public void updateUidProcState(int uid, int procState) {
+        public void updateUidProcState(int uid, @ProcessState int procState) {
             updateUidProcStateInternal(uid, procState);
         }
 
@@ -7816,10 +8026,51 @@ public final class PowerManagerService extends SystemService
 
         @Override
         public void setForceDisableWakelocks(boolean force) {
-            Slog.i(TAG, (force ? "Starting" : "Stopping") + " to force disable partial wakelocks");
+            Slog.i(TAG, (force ? "Starting" : "Stopping") + " to force disable wakelocks");
             Message msg = mHandler.obtainMessage(MSG_FORCE_DISABLE_WAKELOCKS,
                     force ? 1 : 0,  0 /*unused*/);
             mHandler.sendMessageAtTime(msg, mClock.uptimeMillis());
+        }
+
+        @Override
+        public void setForceDisableWakelocksByDisplay(boolean forceDisable, IntArray displayIds) {
+            Slog.i(TAG, (forceDisable ? "Starting" : "Stopping")
+                    + " to force disable wakelocks for displayids: " + displayIds);
+            IntArray groupIds = new IntArray();
+            synchronized (mLock) {
+                for (int i = 0; i < displayIds.size(); i++) {
+                    final int groupId = getDisplayGroupIdLocked(displayIds.get(i));
+                    if (groupId != Display.INVALID_DISPLAY_GROUP) {
+                        groupIds.add(groupId);
+                    }
+                }
+            }
+            setForceDisableWakelocksByPowerGroup(forceDisable, groupIds);
+        }
+
+        @Override
+        public void setForceDisableWakelocksByPowerGroup(boolean forceDisable, IntArray groupIds) {
+            Slog.i(TAG, (forceDisable ? "Starting" : "Stopping")
+                    + " to force disable wakelocks for groups: " + groupIds);
+            Message msg = mHandler.obtainMessage(MSG_FORCE_DISABLE_WAKELOCKS,
+                    forceDisable ? 1 : 0, /* unused= */ 0, groupIds);
+            mHandler.sendMessageAtTime(msg, mClock.uptimeMillis());
+        }
+
+        @Override
+        public void goToSleepPerGroup(IntArray groupIds, long eventTime, int reason, int flags) {
+            goToSleepInternal(groupIds, eventTime, reason, flags);
+        }
+
+        @Override
+        public void wakeupPerGroup(IntArray groupIds, long eventTime, int reason, String details,
+                String opPackageName, int uid) {
+            wakeupDisplayGroupsLocked(groupIds, eventTime, reason, details, opPackageName, uid);
+        }
+
+        @Override
+        public PowerManagerBatchProxy getBatchProxy() {
+            return new PowerManagerBatchProxy(this, mHandler);
         }
     }
 
@@ -7835,11 +8086,26 @@ public final class PowerManagerService extends SystemService
             int stateIdentifier = deviceState.getIdentifier();
             if (mDeviceState != stateIdentifier) {
                 mDeviceState = stateIdentifier;
-                // Device-state interactions are applied to the default display so that they
-                // are reflected only with the default power group.
-                userActivityInternal(Display.DEFAULT_DISPLAY, mClock.uptimeMillis(),
-                        PowerManager.USER_ACTIVITY_EVENT_DEVICE_STATE, /* flags= */0,
-                        Process.SYSTEM_UID);
+
+                final long uptime = mClock.uptimeMillis();
+                // Nudge user activity on all displays that are default or adjacent, and awake.
+                userActivityInternal(Display.DEFAULT_DISPLAY, uptime,
+                        PowerManager.USER_ACTIVITY_EVENT_DEVICE_STATE,
+                        /* flags= */ 0, Process.SYSTEM_UID);
+
+                synchronized (mLock) {
+                    for (int i = 0; i < mPowerGroups.size(); i++) {
+                        PowerGroup pg = mPowerGroups.valueAt(i);
+                        final int groupId = pg.getGroupId();
+                        if (groupId != Display.DEFAULT_DISPLAY_GROUP
+                                && pg.isDefaultGroupAdjacent()
+                                && pg.getWakefulnessLocked() == WAKEFULNESS_AWAKE) {
+                            userActivityGroup(groupId, uptime,
+                                    PowerManager.USER_ACTIVITY_EVENT_DEVICE_STATE,
+                                    /* flags= */ 0, Process.SYSTEM_UID);
+                        }
+                    }
+                }
             }
         }
     };
@@ -7864,6 +8130,7 @@ public final class PowerManagerService extends SystemService
                 final WakeLock wakeLock = mWakeLocks.get(i);
                 if ((wakeLock.mFlags & PowerManager.WAKE_LOCK_LEVEL_MASK)
                         == PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK) {
+                    removeFrozenStateChangeCallbacksLocked(wakeLock);
                     removeWakeLockNoUpdateLocked(wakeLock, i, releaseReason);
                     change = true;
                 }
@@ -7875,11 +8142,31 @@ public final class PowerManagerService extends SystemService
         }
     }
 
-    private int getDisplayGroupId(int displayId) {
-        DisplayInfo displayInfo = mDisplayManagerInternal.getDisplayInfo(displayId);
-        if (displayInfo == null) {
-            return Display.INVALID_DISPLAY_GROUP;
+    @GuardedBy("mLock")
+    private int getDisplayGroupIdLocked(int displayId) {
+        return mDisplayGroupIds.get(displayId, Display.INVALID_DISPLAY_GROUP);
+    }
+
+    private void tryToLockNow() {
+        // if all the remaining devices are asleep, lock the default display.
+        synchronized (mLock) {
+            for (int i = 0; i < mPowerGroups.size(); i++) {
+                PowerGroup pg = mPowerGroups.valueAt(i);
+                // If a power group remains, that is an adjacent group
+                // and it is awake, then do not lock the device.
+                if (pg.isDefaultOrAdjacentGroup()
+                        && pg.getWakefulnessLocked() == WAKEFULNESS_AWAKE) {
+                    return;
+                }
+            }
         }
-        return displayInfo.displayGroupId;
+
+        if (mWindowManagerInternal == null) {
+            mWindowManagerInternal =  getLocalService(WindowManagerInternal.class);
+        }
+        if (mWindowManagerInternal != null) {
+            Slog.i(TAG, "Locking, due to no remaining awake power groups.");
+            mWindowManagerInternal.lockNow();
+        }
     }
 }

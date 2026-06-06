@@ -22,6 +22,7 @@ import static org.mockito.Mockito.spy;
 
 import android.app.AlarmManager;
 import android.content.Context;
+import android.os.SystemClock;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -44,6 +45,7 @@ public class PowerUtilTest {
     private static final String TIME_OF_DAY_REGEX = " (\\d)+:?(\\d)* ((AM)*)|((PM)*)";
     // matches a percentage with parenthesis (ex: '(10%)')
     private static final String PERCENTAGE_REGEX = " \\(\\d?\\d%\\)";
+    private static final String DAY_OF_WEEK_REGEX = ".*(Sun|Mon|Tue|Wed|Thu|Fri|Sat).*";
 
     private Context mContext;
 
@@ -64,6 +66,7 @@ public class PowerUtilTest {
 
     @Test
     public void getBatteryTipStringFormatted_lessThanOneDay_usesCorrectString() {
+        SystemClock.setCurrentTimeMillis(Instant.parse("2024-06-06T15:00:00Z").toEpochMilli());
         var drainTimeMs = Duration.ofMinutes(17).toMillis();
 
         String batteryTipString = PowerUtil.getBatteryTipStringFormatted(mContext, drainTimeMs);
@@ -71,6 +74,21 @@ public class PowerUtilTest {
         // ex: Battery may run out by 1:15 PM
         assertThat(batteryTipString)
                 .containsMatch(Pattern.compile(BATTERY_RUN_OUT_PREFIX + TIME_OF_DAY_REGEX));
+    }
+
+
+
+    @Test
+    public void getBatteryRemainingShortStringFormatted_beyondDay_includesDayOfWeek() {
+        SystemClock.setCurrentTimeMillis(Instant.parse("2024-06-06T15:00:00Z").toEpochMilli());
+        mContext.getSystemService(AlarmManager.class).setTimeZone("UTC");
+        mContext.getResources().getConfiguration().setLocale(Locale.US);
+        var drainTimeMs = Duration.ofHours(24).toMillis();
+
+        String remainingString =
+                PowerUtil.getBatteryRemainingShortStringFormatted(mContext, drainTimeMs);
+
+        assertThat(remainingString).matches(DAY_OF_WEEK_REGEX);
     }
 
     @Test
@@ -115,6 +133,5 @@ public class PowerUtilTest {
 
         // due to timezone issue in test case, focus on rounded minutes, remove hours part.
         assertThat(actualTimeString).endsWith("30 PM");
-
     }
 }

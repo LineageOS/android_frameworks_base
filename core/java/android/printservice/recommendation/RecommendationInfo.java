@@ -32,8 +32,6 @@ import java.util.List;
 
 /**
  * A recommendation to install a {@link PrintService print service}.
- *
- * @hide
  */
 @SystemApi
 public final class RecommendationInfo implements Parcelable {

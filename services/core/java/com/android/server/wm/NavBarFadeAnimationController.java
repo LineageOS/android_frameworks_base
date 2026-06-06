@@ -16,27 +16,41 @@
 
 package com.android.server.wm;
 
+import static com.android.launcher3.Flags.gesturePapercutsPart1;
 import static com.android.server.wm.SurfaceAnimator.ANIMATION_TYPE_TOKEN_TRANSFORM;
+import static com.android.window.flags.Flags.navbarRecentsHandleFade;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.util.proto.ProtoOutputStream;
 import android.view.SurfaceControl;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
+import android.view.animation.Transformation;
+
+import com.android.server.statusbar.StatusBarManagerInternal;
+
+import java.io.PrintWriter;
 
 /**
  * Controller to fade in and out  navigation bar during app transition when
  * config_attachNavBarToAppDuringTransition is true.
  */
 class NavBarFadeAnimationController extends FadeAnimationController {
-    private static final int FADE_IN_DURATION = 266;
-    private static final int FADE_OUT_DURATION = 133;
+    private static final int FADE_IN_DURATION =
+            gesturePapercutsPart1() && navbarRecentsHandleFade() ? 200 : 266;
+    private static final int FADE_OUT_DURATION =
+            gesturePapercutsPart1() && navbarRecentsHandleFade() ? 100 : 133;
     private static final Interpolator FADE_IN_INTERPOLATOR =
-            new PathInterpolator(0f, 0f, 0f, 1f);
+            gesturePapercutsPart1() && navbarRecentsHandleFade()
+                    ? new PathInterpolator(0f, 0f, 1f, 1f)
+                    : new PathInterpolator(0f, 0f, 0f, 1f);
     private static final Interpolator FADE_OUT_INTERPOLATOR =
-            new PathInterpolator(0.2f, 0f, 1f, 1f);
+            gesturePapercutsPart1() && navbarRecentsHandleFade()
+                    ? new PathInterpolator(0f, 0f, 1f, 1f)
+                    : new PathInterpolator(0.2f, 0f, 1f, 1f);
 
     private final WindowState mNavigationBar;
     @NonNull
@@ -50,11 +64,15 @@ class NavBarFadeAnimationController extends FadeAnimationController {
     NavBarFadeAnimationController(@NonNull DisplayContent displayContent) {
         super(displayContent);
         mNavigationBar = displayContent.getDisplayPolicy().getNavigationBar();
-        mFadeInAnimation = new AlphaAnimation(0f, 1f);
+        mFadeInAnimation = gesturePapercutsPart1() && navbarRecentsHandleFade()
+                ? new AlphaAnimation(0.08f, 1f)
+                : new AlphaAnimation(0f, 1f);
         mFadeInAnimation.setDuration(FADE_IN_DURATION);
         mFadeInAnimation.setInterpolator(FADE_IN_INTERPOLATOR);
 
-        mFadeOutAnimation = new AlphaAnimation(1f, 0f);
+        mFadeOutAnimation = gesturePapercutsPart1() && navbarRecentsHandleFade()
+                ? new AlphaAnimation(1f, 0.08f)
+                : new AlphaAnimation(1f, 0f);
         mFadeOutAnimation.setDuration(FADE_OUT_DURATION);
         mFadeOutAnimation.setInterpolator(FADE_OUT_INTERPOLATOR);
     }
@@ -86,10 +104,67 @@ class NavBarFadeAnimationController extends FadeAnimationController {
      * @param show true for fade-in, otherwise for fade-out.
      */
     public void fadeWindowToken(boolean show) {
+        fadeWindowToken(show, null, null);
+    }
+
+    /**
+     * Run the fade-in/out animation for the navigation bar.
+     *
+     * @param show           true for fade-in, otherwise for fade-out.
+     * @param outTransaction an optional transaction to use for starting the animation.
+     */
+    public void fadeWindowToken(boolean show,
+            @Nullable SurfaceControl.Transaction outTransaction) {
+        fadeWindowToken(show, outTransaction, null);
+    }
+
+    /**
+     * Run the fade-in/out animation for the navigation bar.
+     *
+     * @param show             true for fade-in, otherwise for fade-out.
+     * @param outTransaction   an optional transaction to use for starting the animation.
+     * @param finishedCallback the callback after the animation finished.
+     */
+    void fadeWindowToken(boolean show,
+            @Nullable SurfaceControl.Transaction outTransaction,
+            @Nullable SurfaceAnimator.OnAnimationFinishedCallback finishedCallback) {
         final AsyncRotationController controller =
                 mDisplayContent.getAsyncRotationController();
-        final Runnable fadeAnim = () -> fadeWindowToken(show, mNavigationBar.mToken,
-                ANIMATION_TYPE_TOKEN_TRANSFORM);
+        final Runnable fadeAnim;
+        if (!(gesturePapercutsPart1() && navbarRecentsHandleFade())) {
+            fadeAnim = () -> fadeWindowToken(show, mNavigationBar.mToken,
+                    ANIMATION_TYPE_TOKEN_TRANSFORM);
+        } else {
+            fadeAnim = () -> {
+                final WindowToken token = mNavigationBar.mToken;
+                if (token == null || token.getParent() == null) {
+                    return;
+                }
+
+                if (show && mPlaySequentially) {
+                    // Reset translation when fading back in at the bottom.
+                    mNavigationBar.setSurfaceTranslationY(0);
+                }
+
+                final Animation animation = show ? getFadeInAnimation() : getFadeOutAnimation();
+                final LocalAnimationAdapter.AnimationSpec animationSpec =
+                        createAnimationSpec(animation);
+                final FadeAnimationAdapter animationAdapter =
+                        createAdapter(animationSpec, show, token);
+
+                final SurfaceControl.Transaction t;
+                t = outTransaction != null ? outTransaction
+                        : mDisplayContent.mWmService.mTransactionFactory.get();
+
+                token.startAnimation(t, animationAdapter, show /* hidden */,
+                        ANIMATION_TYPE_TOKEN_TRANSFORM, finishedCallback);
+
+                if (outTransaction == null) {
+                    t.apply();
+                }
+            };
+        }
+
         if (controller == null) {
             fadeAnim.run();
         } else if (!controller.hasFadeOperation(mNavigationBar.mToken)) {
@@ -104,10 +179,54 @@ class NavBarFadeAnimationController extends FadeAnimationController {
         }
     }
 
+    private LocalAnimationAdapter.AnimationSpec createAnimationSpec(@NonNull Animation animation) {
+        return new LocalAnimationAdapter.AnimationSpec() {
+
+            final Transformation mTransformation = new Transformation();
+
+            @Override
+            public boolean getShowWallpaper() {
+                return true;
+            }
+
+            @Override
+            public long getDuration() {
+                return animation.getDuration();
+            }
+
+            @Override
+            public void apply(@NonNull SurfaceControl.Transaction t, @NonNull SurfaceControl leash,
+                    long currentPlayTime) {
+                mTransformation.clear();
+                animation.getTransformation(currentPlayTime, mTransformation);
+                float alpha = mTransformation.getAlpha();
+                t.setAlpha(leash, alpha);
+            }
+
+            @Override
+            public void dump(@NonNull PrintWriter pw, @NonNull String prefix) {
+                pw.print(prefix);
+                pw.println(animation);
+            }
+
+            @Override
+            public void dumpDebugInner(@NonNull ProtoOutputStream proto) {
+            }
+        };
+    }
+
     void fadeOutAndInSequentially(long totalDuration, SurfaceControl fadeOutParent,
             SurfaceControl fadeInParent) {
+        fadeOutAndInSequentially(null, totalDuration, fadeOutParent, fadeInParent);
+    }
+
+    void fadeOutAndInSequentially(@Nullable SurfaceControl.Transaction t, long totalDuration,
+            SurfaceControl fadeOutParent, SurfaceControl fadeInParent) {
         mPlaySequentially = true;
-        if (totalDuration > 0) {
+        if (gesturePapercutsPart1() && navbarRecentsHandleFade()) {
+            mFadeOutAnimation.setDuration(FADE_OUT_DURATION);
+            mFadeInAnimation.setDuration(FADE_IN_DURATION);
+        } else if (totalDuration > 0) {
             // The animation duration of each animation varies so we set the fade-out duration to
             // 1/3 of the total app transition duration and set the fade-in duration to 2/3 of it.
             final long fadeInDuration = totalDuration * 2L / 3L;
@@ -116,7 +235,36 @@ class NavBarFadeAnimationController extends FadeAnimationController {
         }
         mFadeOutParent = fadeOutParent;
         mFadeInParent = fadeInParent;
-        fadeWindowToken(false);
+
+        if (!(gesturePapercutsPart1() && navbarRecentsHandleFade())) {
+            fadeWindowToken(false, t);
+        } else {
+            // Phase 1: Start fade-out in the app window
+            fadeWindowToken(false, t, (type, anim) -> {
+                // Handoff Phase: Executed when fade-out reaches end (alpha 0)
+                synchronized (mDisplayContent.mWmService.mGlobalLock) {
+                    final WindowToken token = mNavigationBar.mToken;
+                    if (token == null || token.getParent() == null) return;
+
+                    final SurfaceControl.Transaction handoffTransaction =
+                            token.getSyncTransaction();
+
+                    // 1. Reparent back to navbar container
+                    handoffTransaction.reparent(token.getSurfaceControl(), fadeInParent);
+                    // 2. Reset translation
+                    mNavigationBar.setSurfaceTranslationY(0);
+                    // 3. Re-enable luma sampling after reparenting to the bottom
+                    final StatusBarManagerInternal statusBar =
+                            mDisplayContent.mWmService.mAtmService.getStatusBarManagerInternal();
+                    if (statusBar != null) {
+                        statusBar.setNavigationBarLumaSamplingEnabled(
+                                mDisplayContent.getDisplayId(), true);
+                    }
+                    // 4. Start Fade-in
+                    fadeWindowToken(true, handoffTransaction);
+                }
+            });
+        }
     }
 
     /**
@@ -150,7 +298,7 @@ class NavBarFadeAnimationController extends FadeAnimationController {
         @Override
         public boolean shouldDeferAnimationFinish(@NonNull Runnable endDeferFinishCallback) {
             if (mPlaySequentially) {
-                if (!mShow) {
+                if (!mShow && !(gesturePapercutsPart1() && navbarRecentsHandleFade())) {
                     fadeWindowToken(true);
                 }
                 return false;

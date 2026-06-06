@@ -16,9 +16,17 @@
 
 package android.view.accessibility;
 
+import android.annotation.Hide;
 import android.view.View;
 
-/** @hide */
+/**
+ * Note that this class is intended to be used only by {@link android.view.View} or {@link
+ * AccessibilityInteractionController}. Exceptions should be carefully vetted.
+ *
+ * <p>Exceptions: {@link AccessibilityNodeInfo.SelectionPosition#getView}: any substantial changes
+ * to AccessibilityNodeIdManager should require revisiting this usage.
+ */
+@Hide
 public final class AccessibilityNodeIdManager {
     private WeakSparseArray<View> mIdsToViews = new WeakSparseArray<View>();
     private static AccessibilityNodeIdManager sIdManager;

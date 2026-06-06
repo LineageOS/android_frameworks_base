@@ -36,13 +36,11 @@ import androidx.annotation.VisibleForTesting
 import com.android.app.animation.Interpolators
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.app.tracing.traceSection
-import com.android.keyguard.KeyguardViewController
 import com.android.systemui.Dumpable
 import com.android.systemui.communal.ui.viewmodel.CommunalTransitionViewModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.dreams.DreamOverlayStateController
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.WakefulnessLifecycle
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
@@ -50,23 +48,25 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInterac
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.media.controls.domain.pipeline.MediaDataManager
 import com.android.systemui.media.controls.ui.view.MediaHost
-import com.android.systemui.media.dream.MediaDreamComplication
+import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.plugins.statusbar.StatusBarStateController
-import com.android.systemui.qs.flags.QSComposeFragment
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
+import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.CrossFadeHelper
 import com.android.systemui.statusbar.StatusBarState
 import com.android.systemui.statusbar.SysuiStatusBarStateController
-import com.android.systemui.statusbar.featurepods.popups.StatusBarPopupChips
 import com.android.systemui.statusbar.notification.stack.StackStateAnimator
 import com.android.systemui.statusbar.phone.KeyguardBypassController
 import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.statusbar.policy.SplitShadeStateController
+import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
 import com.android.systemui.util.animation.UniqueObjectHostView
+import com.android.systemui.util.kotlin.mapDirect
 import com.android.systemui.util.settings.SecureSettings
 import java.io.PrintWriter
 import javax.inject.Inject
@@ -74,7 +74,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.mapLatest
 
 private val TAG: String = MediaHierarchyManager::class.java.simpleName
 
@@ -111,19 +110,19 @@ constructor(
     private val keyguardStateController: KeyguardStateController,
     private val bypassController: KeyguardBypassController,
     private val mediaCarouselController: MediaCarouselController,
+    private val mediaReorderController: MediaReorderController,
     private val mediaManager: MediaDataManager,
-    private val keyguardViewController: KeyguardViewController,
-    private val dreamOverlayStateController: DreamOverlayStateController,
     private val keyguardInteractor: KeyguardInteractor,
     private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
-    communalTransitionViewModel: CommunalTransitionViewModel,
-    @ShadeDisplayAware configurationController: ConfigurationController,
-    wakefulnessLifecycle: WakefulnessLifecycle,
-    shadeInteractor: ShadeInteractor,
+    private val communalTransitionViewModel: CommunalTransitionViewModel,
+    @ShadeDisplayAware private val configurationController: ConfigurationController,
+    private val wakefulnessLifecycle: WakefulnessLifecycle,
+    private val shadeInteractor: ShadeInteractor,
     private val secureSettings: SecureSettings,
     @Background private val handler: Handler,
     @Application private val coroutineScope: CoroutineScope,
     private val splitShadeStateController: SplitShadeStateController,
+    private val shadeModeInteractor: ShadeModeInteractor,
     private val logger: MediaViewLogger,
     private val dumpManager: DumpManager,
 ) : Dumpable {
@@ -429,24 +428,6 @@ constructor(
             }
         }
 
-    /** Is the dream overlay currently active */
-    private var dreamOverlayActive: Boolean = false
-        private set(value) {
-            if (field != value) {
-                field = value
-                updateDesiredLocation(forceNoAnimation = true)
-            }
-        }
-
-    /** Is the dream media complication currently active */
-    private var dreamMediaComplicationActive: Boolean = false
-        private set(value) {
-            if (field != value) {
-                field = value
-                updateDesiredLocation(forceNoAnimation = true)
-            }
-        }
-
     /** Is the communal UI showing */
     private var isCommunalShowing: Boolean = false
 
@@ -503,6 +484,12 @@ constructor(
 
     init {
         dumpManager.registerNormalDumpable(TAG, this)
+        setUpListenersAndCallbacks()
+    }
+
+    private fun setUpListenersAndCallbacks() {
+        if (MediaControlsInComposeFlag.isEnabled) return
+
         updateConfiguration()
         configurationController.addCallback(
             object : ConfigurationController.ConfigurationListener {
@@ -515,15 +502,18 @@ constructor(
         statusBarStateController.addCallback(
             object : StatusBarStateController.StateListener {
                 override fun onStatePreChange(oldState: Int, newState: Int) {
-                    // We're updating the location before the state change happens, since we want
-                    // the location of the previous state to still be up to date when the animation
+                    // We're updating the location before the state change happens, since we
+                    // want
+                    // the location of the previous state to still be up to date when the
+                    // animation
                     // starts
                     if (
                         newState == StatusBarState.SHADE_LOCKED &&
                             oldState == StatusBarState.KEYGUARD &&
                             fullShadeTransitionProgress < 1.0f
                     ) {
-                        // Since the new state is SHADE_LOCKED, we need to set the transition amount
+                        // Since the new state is SHADE_LOCKED, we need to set the transition
+                        // amount
                         // to maximum if the progress is not 1f.
                         setTransitionToFullShadeAmount(distanceForFullShadeTransition.toFloat())
                     }
@@ -557,21 +547,6 @@ constructor(
             }
         )
 
-        dreamOverlayStateController.addCallback(
-            object : DreamOverlayStateController.Callback {
-                override fun onComplicationsChanged() {
-                    dreamMediaComplicationActive =
-                        dreamOverlayStateController.complications.any {
-                            it is MediaDreamComplication
-                        }
-                }
-
-                override fun onStateChanged() {
-                    dreamOverlayStateController.isOverlayActive.also { dreamOverlayActive = it }
-                }
-            }
-        )
-
         wakefulnessLifecycle.addObserver(
             object : WakefulnessLifecycle.Observer {
                 override fun onFinishedGoingToSleep() {
@@ -594,6 +569,7 @@ constructor(
             }
         )
 
+        mediaReorderController.isCarouselCurrentlyVisible = this::isCarouselCurrentlyVisible
         mediaCarouselController.updateUserVisibility = this::updateUserVisibility
         mediaCarouselController.updateHostVisibility = {
             mediaHosts.forEach { it?.updateViewVisibility() }
@@ -631,11 +607,19 @@ constructor(
         }
 
         coroutineScope.launch {
-            shadeInteractor.shadeExpansion.collect { expansion ->
+            shadeInteractor.shadeExpansionFlow.collect { expansion ->
                 if (expansion >= 1f || expansion <= 0f) {
                     // Shade has fully expanded or collapsed: force transition amount update
                     setTransitionToFullShadeAmount(expansion)
                 }
+            }
+        }
+
+        coroutineScope.launch {
+            shadeModeInteractor.shadeModeFlow.collect { shadeMode ->
+                inSplitShade = shadeMode is ShadeMode.Split
+                updateConfiguration()
+                updateDesiredLocation(forceNoAnimation = true, forceStateUpdate = true)
             }
         }
 
@@ -658,18 +642,21 @@ constructor(
             UserHandle.USER_ALL,
         )
 
-        // Listen to the communal UI state. Make sure that communal UI is showing and hub itself is
+        // Listen to the communal UI state. Make sure that communal UI is showing and hub itself
+        // is
         // available, ie. not disabled and able to be shown.
-        // When dreaming, qs expansion is immediately set to 1f, so we listen to shade expansion to
+        // When dreaming, qs expansion is immediately set to 1f, so we listen to shade expansion
+        // to
         // calculate the new location.
         coroutineScope.launch {
             combine(
                     communalTransitionViewModel.isUmoOnCommunal,
                     keyguardInteractor.isDreaming,
-                    // keep on communal before the shade is expanded enough to show the elements in
+                    // keep on communal before the shade is expanded enough to show the elements
+                    // in
                     // QS
-                    shadeInteractor.shadeExpansion
-                        .mapLatest { it < EXPANSION_THRESHOLD }
+                    shadeInteractor.shadeExpansionFlow
+                        .mapDirect { it < EXPANSION_THRESHOLD }
                         .distinctUntilChanged(),
                     ::Triple,
                 )
@@ -689,7 +676,10 @@ constructor(
             context.resources.getDimensionPixelSize(
                 R.dimen.lockscreen_shade_media_transition_distance
             )
-        inSplitShade = splitShadeStateController.shouldUseSplitNotificationShade(context.resources)
+        if (!SceneContainerFlag.isEnabled) {
+            inSplitShade =
+                splitShadeStateController.shouldUseSplitNotificationShade(context.resources)
+        }
     }
 
     /**
@@ -720,6 +710,8 @@ constructor(
 
     /** Close the guts in all players in [MediaCarouselController]. */
     fun closeGuts() {
+        if (MediaControlsInComposeFlag.isEnabled) return
+
         mediaCarouselController.closeGuts()
     }
 
@@ -757,6 +749,8 @@ constructor(
         forceStateUpdate: Boolean = false,
     ) =
         traceSection("MediaHierarchyManager#updateDesiredLocation") {
+            if (MediaControlsInComposeFlag.isEnabled) return
+
             val desiredLocation = calculateLocation()
             if (
                 desiredLocation != this.desiredLocation || forceStateUpdate && !blockLocationChanges
@@ -896,8 +890,7 @@ constructor(
         }
         if (
             skipQqsOnExpansion ||
-                (QSComposeFragment.isEnabled &&
-                    desiredLocation == LOCATION_QQS &&
+                (desiredLocation == LOCATION_QQS &&
                     previousLocation == LOCATION_QS &&
                     shadeExpandedFraction == 0.0f)
         ) {
@@ -1129,6 +1122,8 @@ constructor(
         clipBounds: Rect = EMPTY_RECT,
     ) =
         traceSection("MediaHierarchyManager#applyState") {
+            if (MediaControlsInComposeFlag.isEnabled) return
+
             currentBounds.set(bounds)
             currentClipping = clipBounds
             carouselAlpha = if (isCurrentlyFading()) alpha else 1.0f
@@ -1159,17 +1154,7 @@ constructor(
 
     private fun updateHostAttachment() =
         traceSection("MediaHierarchyManager#updateHostAttachment") {
-            if (SceneContainerFlag.isEnabled) {
-                // No need to manage transition states - just update the desired location directly
-                val host = getHost(desiredLocation)
-                logger.logMediaHostAttachment(desiredLocation, host?.visible)
-                mediaCarouselController.onDesiredLocationChanged(
-                    desiredLocation = desiredLocation,
-                    desiredHostState = host,
-                    animate = false,
-                )
-                return
-            }
+            if (MediaControlsInComposeFlag.isEnabled) return
 
             var newLocation = resolveLocationForFading()
             // Don't use the overlay when fading or when we don't have active media
@@ -1264,7 +1249,6 @@ constructor(
             when {
                 isMediaControlPopupShowing && StatusBarPopupChips.isEnabled ->
                     LOCATION_STATUS_BAR_POPUP
-                dreamOverlayActive && dreamMediaComplicationActive -> LOCATION_DREAM_OVERLAY
                 onCommunal -> LOCATION_COMMUNAL_HUB
                 (qsExpansion > 0.0f || inSplitShade) && !onLockscreen -> LOCATION_QS
                 qsExpansion > EXPANSION_THRESHOLD && onLockscreen -> LOCATION_QS
@@ -1340,20 +1324,35 @@ constructor(
         return isCrossFadeAnimatorRunning
     }
 
-    /** Update whether or not the media carousel could be visible to the user */
-    private fun updateUserVisibility() {
+    internal fun isCarouselCurrentlyVisible(): Boolean {
+        return isCarouselCurrentlyVisible(false)
+    }
+
+    private fun isCarouselCurrentlyVisible(logUpdate: Boolean = false): Boolean {
         val shadeVisible =
             isLockScreenVisibleToUser() ||
                 isHomeScreenShadeVisibleToUser() ||
                 isGlanceableHubVisibleToUser()
         val mediaVisible = qsExpanded || hasActiveMedia
-        logger.logUserVisibilityChange(shadeVisible, mediaVisible)
         val carouselVisible = shadeVisible && mediaVisible
+        if (logUpdate) logger.logUserVisibilityChange(shadeVisible, mediaVisible)
+        return carouselVisible
+    }
+
+    /** Update whether or not the media carousel could be visible to the user */
+    private fun updateUserVisibility() {
+        if (MediaControlsInComposeFlag.isEnabled) return
+
+        val carouselVisible = isCarouselCurrentlyVisible(logUpdate = true)
         mediaCarouselController.mediaCarouselScrollHandler.visibleToUser = carouselVisible
-        if (carouselVisible && !previousCarouselVisible) {
+        val prevVisible = previousCarouselVisible
+        previousCarouselVisible = carouselVisible
+        if (carouselVisible && !prevVisible) {
             mediaCarouselController.onCarouselVisibleToUser()
         }
-        previousCarouselVisible = carouselVisible
+        if (!carouselVisible && prevVisible) {
+            mediaReorderController.onReorderingAllowed()
+        }
     }
 
     private fun isLockScreenVisibleToUser(): Boolean {
@@ -1373,9 +1372,7 @@ constructor(
     override fun dump(pw: PrintWriter, args: Array<out String>) {
         pw.apply {
             println(
-                "current attachment: $currentAttachmentLocation, " +
-                    "desired location: $desiredLocation, " +
-                    "visible ${getHost(desiredLocation)?.visible}"
+                "current attachment: $currentAttachmentLocation, desired location: $desiredLocation, visible ${getHost(desiredLocation)?.visible}"
             )
             println("previous location: $previousLocation")
             println("bounds: $currentBounds, target $targetBounds")
@@ -1384,8 +1381,7 @@ constructor(
             println("Host bounds:")
             mediaHosts.forEachIndexed { location, host ->
                 println(
-                    "\t$location: bounds ${host?.currentBounds}" +
-                        ", clipping ${host?.currentClipping}"
+                    "\t$location: bounds ${host?.currentBounds}, clipping ${host?.currentClipping}"
                 )
             }
         }
@@ -1400,9 +1396,6 @@ constructor(
 
         /** Attached on the lock screen */
         const val LOCATION_LOCKSCREEN = 2
-
-        /** Attached on the dream overlay */
-        const val LOCATION_DREAM_OVERLAY = 3
 
         /** Attached to a view in the communal UI grid */
         const val LOCATION_COMMUNAL_HUB = 4
@@ -1453,7 +1446,6 @@ private annotation class TransformationType
             MediaHierarchyManager.LOCATION_QS,
             MediaHierarchyManager.LOCATION_QQS,
             MediaHierarchyManager.LOCATION_LOCKSCREEN,
-            MediaHierarchyManager.LOCATION_DREAM_OVERLAY,
             MediaHierarchyManager.LOCATION_COMMUNAL_HUB,
             MediaHierarchyManager.LOCATION_STATUS_BAR_POPUP,
             MediaHierarchyManager.LOCATION_UNKNOWN,

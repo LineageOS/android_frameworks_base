@@ -17,6 +17,7 @@
 
 package android.filterpacks.numeric;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -26,9 +27,7 @@ import android.filterfw.format.ObjectFormat;
 
 import java.lang.Math;
 
-/**
- * @hide
- */
+@Hide
 public class SinWaveFilter extends Filter {
 
     @GenerateFieldPort(name = "stepSize", hasDefault = true)

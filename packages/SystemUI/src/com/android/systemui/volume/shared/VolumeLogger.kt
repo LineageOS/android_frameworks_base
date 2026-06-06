@@ -16,44 +16,63 @@
 
 package com.android.systemui.volume.shared
 
+import android.media.session.MediaController
 import com.android.settingslib.volume.shared.AudioLogger
 import com.android.settingslib.volume.shared.AudioSharingLogger
-import com.android.settingslib.volume.shared.model.AudioStream
-import com.android.settingslib.volume.shared.model.AudioStreamModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.VolumeLog
+import com.android.systemui.volume.panel.component.mediaoutput.domain.model.PreloadedMediaController
+import com.android.systemui.volume.panel.component.mediaoutput.shared.model.MediaDeviceSession
 import javax.inject.Inject
 
 private const val TAG = "SysUI_Volume"
 
 /** Logs general System UI volume events. */
 @SysUISingleton
-class VolumeLogger @Inject constructor(@VolumeLog private val logBuffer: LogBuffer) :
-    AudioLogger, AudioSharingLogger {
+class VolumeLogger(
+    private val logBuffer: LogBuffer,
+    currentAudioDeviceLogger: CurrentAudioDeviceLogger,
+    audioLogger: AudioLogger,
+) :
+    AudioLogger by audioLogger,
+    AudioSharingLogger,
+    CurrentAudioDeviceLogger by currentAudioDeviceLogger {
+    @Inject
+    constructor(
+        @VolumeLog logBuffer: LogBuffer
+    ) : this(
+        logBuffer = logBuffer,
+        currentAudioDeviceLogger = CurrentAudioDeviceLoggerImpl(logBuffer = logBuffer, tag = TAG),
+        audioLogger = AudioLoggerImpl(logBuffer, TAG),
+    )
 
-    override fun onSetVolumeRequested(audioStream: AudioStream, volume: Int) {
+    fun shouldShowVolumeDialog(
+        source: String,
+        flags: Int,
+        wakefulness: Int,
+        deviceInteractive: Boolean,
+        showVolumeDialog: Boolean,
+    ) {
         logBuffer.log(
             TAG,
             LogLevel.DEBUG,
             {
-                str1 = audioStream.toString()
-                int1 = volume
+                str1 = source
+                int1 = flags
+                int2 = wakefulness
+                bool1 = deviceInteractive
+                bool2 = showVolumeDialog
             },
-            { "Set volume: stream=$str1 volume=$int1" },
-        )
-    }
-
-    override fun onVolumeUpdateReceived(audioStream: AudioStream, model: AudioStreamModel) {
-        logBuffer.log(
-            TAG,
-            LogLevel.DEBUG,
             {
-                str1 = audioStream.toString()
-                int1 = model.volume
+                "should show volume dialog: " +
+                    "source=$str1 " +
+                    "flags=$int1 " +
+                    "wakefulness=$int2 " +
+                    "deviceInteractive=$bool1 " +
+                    "showVolumeDialog=$bool2"
             },
-            { "Volume update received: stream=$str1 volume=$int1" },
         )
     }
 
@@ -99,4 +118,50 @@ class VolumeLogger @Inject constructor(@VolumeLog private val logBuffer: LogBuff
             { "$str1, fail to check audio sharing availability: e=$str2" },
         )
     }
+
+    fun onMediaSessionsChanged(sessions: Iterable<PreloadedMediaController>) {
+        logBuffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                str1 =
+                    sessions.joinToString("\n") { session ->
+                        " * ${session.packageName}: " +
+                            "${session.playbackInfo.playbackType.toTypeString()} " +
+                            "${session.playbackState?.isActive?.toActiveString()} "
+                    }
+            },
+            { "Sessions:\n$str1" },
+        )
+    }
+
+    fun onDefaultActiveMediaSessionChanged(session: MediaDeviceSession?) {
+        logBuffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                bool1 = session == null
+                bool2 = session?.canAdjustVolume ?: false
+                str1 = session?.packageName
+            },
+            {
+                "Default active session: ${
+                    if (bool1) {
+                        "none"
+                    } else {
+                        "$str1: canAdjustVolume=$bool2"
+                    }
+                }"
+            },
+        )
+    }
 }
+
+fun Boolean.toActiveString(): String = if (this) "active" else "inactive"
+
+fun Int.toTypeString(): String =
+    when (this) {
+        MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE -> "remote"
+        MediaController.PlaybackInfo.PLAYBACK_TYPE_LOCAL -> "local"
+        else -> "unknown:$this"
+    }

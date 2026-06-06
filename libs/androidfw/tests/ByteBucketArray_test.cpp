@@ -105,4 +105,52 @@ TEST(ByteBucketArrayTest, TestTrimBuckets) {
   }
 }
 
+TEST(ByteBucketArrayTest, TestMoveConstructor) {
+  ByteBucketArray<uint32_t> source;
+  source.set(0, 100);
+  source.set(255, 200);
+
+  ByteBucketArray<uint32_t> destination(std::move(source));
+
+  // Verify destination has the data
+  EXPECT_EQ(100u, destination.get(0));
+  EXPECT_EQ(200u, destination.get(255));
+
+  // Verify source is empty (internal buckets should be null)
+  EXPECT_EQ(0u, source.get(0));
+  EXPECT_EQ(0u, source.get(255));
+}
+
+TEST(ByteBucketArrayTest, TestMoveAssignment) {
+  ByteBucketArray<uint32_t> destination;
+  destination.set(10, 500);
+
+  ByteBucketArray<uint32_t> source;
+  source.set(20, 999);
+
+  destination = std::move(source);
+
+  // Verify destination took source's data and cleaned its own
+  EXPECT_EQ(999u, destination.get(20));
+  EXPECT_EQ(0u, destination.get(10));
+
+  // Verify source is empty
+  EXPECT_EQ(0u, source.get(20));
+}
+
+TEST(ByteBucketArrayTest, TestVectorMoving) {
+  std::vector<ByteBucketArray<uint32_t>> vec;
+
+  // 1. Add an item and populate it
+  vec.emplace_back();
+  vec[0].set(0, 42);
+
+  // 2. Force a move by exceeding capacity
+  vec.reserve(100);
+  vec.emplace_back();
+
+  // 3. Verify the data in the first item survived the move
+  EXPECT_EQ(42u, vec[0].get(0));
+}
+
 }  // namespace android

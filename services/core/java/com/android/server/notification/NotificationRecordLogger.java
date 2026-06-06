@@ -16,8 +16,6 @@
 
 package com.android.server.notification;
 
-import static android.app.Flags.nmSummarization;
-import static android.app.Flags.nmSummarizationUi;
 import static android.service.notification.NotificationListenerService.REASON_ASSISTANT_CANCEL;
 import static android.service.notification.NotificationListenerService.REASON_BUNDLE_DISMISSED;
 import static android.service.notification.NotificationListenerService.REASON_CANCEL;
@@ -25,9 +23,9 @@ import static android.service.notification.NotificationListenerService.REASON_CL
 import static android.service.notification.NotificationListenerService.REASON_CLICK;
 import static android.service.notification.NotificationListenerService.REASON_LOCKDOWN;
 
-import static com.android.server.notification.Flags.logVisuallyChangedUpdates;
 
 import android.annotation.DurationMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Notification;
@@ -53,8 +51,8 @@ import java.util.Objects;
 /**
  * Interface for writing NotificationReported atoms to statsd log. Use NotificationRecordLoggerImpl
  * in production.  Use NotificationRecordLoggerFake for testing.
- * @hide
  */
+@Hide
 interface NotificationRecordLogger {
 
     static final String TAG = "NotificationRecordLogger";
@@ -464,10 +462,9 @@ interface NotificationRecordLogger {
                 return true;
             }
 
-            if (logVisuallyChangedUpdates() && r.isTextChanged()) {
+            if (r.isTextChanged()) {
                 return true;
             }
-
             return !(Objects.equals(r.getSbn().getChannelIdLogTag(),
                         old.getSbn().getChannelIdLogTag())
                     && Objects.equals(r.getSbn().getGroupLogTag(), old.getSbn().getGroupLogTag())
@@ -621,8 +618,7 @@ interface NotificationRecordLogger {
                     p.r.getSbn().getPostTime(), notification.getWhen());
             this.is_promoted_ongoing = notification.isPromotedOngoing();
             this.has_promotable_characteristics = notification.hasPromotableCharacteristics();
-            this.has_summary = (nmSummarization() || nmSummarizationUi())
-                    ? !TextUtils.isEmpty(p.r.getSummarization()) : false;
+            this.has_summary = !TextUtils.isEmpty(p.r.getSummarization());
         }
     }
 

@@ -36,15 +36,17 @@ constructor(
     override fun map(config: QSTileConfig, data: DataSaverTileModel): QSTileState =
         QSTileState.build(resources, theme, config.uiConfig) {
             with(data) {
-                val iconRes: Int
+                val iconResId: Int
                 if (isEnabled) {
                     activationState = QSTileState.ActivationState.ACTIVE
-                    iconRes = R.drawable.qs_data_saver_icon_on
+                    iconResId = R.drawable.qs_data_saver_icon_on
                 } else {
                     activationState = QSTileState.ActivationState.INACTIVE
-                    iconRes = R.drawable.qs_data_saver_icon_off
+                    iconResId = R.drawable.qs_data_saver_icon_off
                 }
-                icon = Icon.Loaded(resources.getDrawable(iconRes, theme), null, iconRes)
+                if (iconResId != config.uiConfig.iconRes) {
+                    icon = Icon.Loaded(resources.getDrawable(iconResId, theme), null, iconResId)
+                }
                 contentDescription = label
                 supportedActions =
                     setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK)

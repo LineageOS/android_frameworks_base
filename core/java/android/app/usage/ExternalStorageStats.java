@@ -17,6 +17,7 @@
 package android.app.usage;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.UserHandle;
@@ -28,12 +29,18 @@ import android.os.UserHandle;
  * @see StorageStatsManager
  */
 public final class ExternalStorageStats implements Parcelable {
-    /** {@hide} */ public long totalBytes;
-    /** {@hide} */ public long audioBytes;
-    /** {@hide} */ public long videoBytes;
-    /** {@hide} */ public long imageBytes;
-    /** {@hide} */ public long appBytes;
-    /** {@hide} */ public long obbBytes;
+
+    @Hide public long totalBytes;
+
+    @Hide public long audioBytes;
+
+    @Hide public long videoBytes;
+
+    @Hide public long imageBytes;
+
+    @Hide public long appBytes;
+
+    @Hide public long obbBytes;
 
     /**
      * Return the total bytes used by all files in the shared/external storage
@@ -97,16 +104,16 @@ public final class ExternalStorageStats implements Parcelable {
         return appBytes;
     }
 
-    /** {@hide} */
+    @Hide
     public @BytesLong long getObbBytes() {
         return obbBytes;
     }
 
-    /** {@hide} */
+    @Hide
     public ExternalStorageStats() {
     }
 
-    /** {@hide} */
+    @Hide
     public ExternalStorageStats(Parcel in) {
         this.totalBytes = in.readLong();
         this.audioBytes = in.readLong();

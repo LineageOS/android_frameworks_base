@@ -16,11 +16,13 @@
 
 package com.android.compose.animation.scene
 
+import android.util.Log
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.DurationBasedAnimationSpec
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.Dp
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.transformation.AnchoredSize
@@ -36,9 +38,12 @@ import com.android.compose.animation.scene.transformation.TransformationRange
 import com.android.compose.animation.scene.transformation.Translate
 import com.android.internal.jank.Cuj.CujType
 
+private const val TAG = "TransitionDslImpl"
+
 internal fun transitionsImpl(builder: SceneTransitionsBuilder.() -> Unit): SceneTransitions {
     val impl = SceneTransitionsBuilderImpl().apply(builder)
     return SceneTransitions(
+        defaultTransitionSpec = impl.defaultTransitionSpec,
         transitionSpecs = impl.transitionSpecs,
         interruptionHandler = impl.interruptionHandler,
     )
@@ -47,12 +52,14 @@ internal fun transitionsImpl(builder: SceneTransitionsBuilder.() -> Unit): Scene
 private class SceneTransitionsBuilderImpl : SceneTransitionsBuilder {
     override var interruptionHandler: InterruptionHandler = DefaultInterruptionHandler
 
+    var defaultTransitionSpec: DefaultTransitionSpec? = null
     val transitionSpecs = mutableListOf<TransitionSpecImpl>()
 
     override fun to(
         to: ContentKey,
         key: TransitionKey?,
         @CujType cuj: Int?,
+        cujTag: String?,
         preview: (TransitionBuilder.() -> Unit)?,
         reversePreview: (TransitionBuilder.() -> Unit)?,
         builder: TransitionBuilder.() -> Unit,
@@ -62,6 +69,7 @@ private class SceneTransitionsBuilderImpl : SceneTransitionsBuilder {
             to = to,
             key = key,
             cuj = cuj,
+            cujTag = cujTag,
             preview = preview,
             reversePreview = reversePreview,
             builder = builder,
@@ -73,6 +81,7 @@ private class SceneTransitionsBuilderImpl : SceneTransitionsBuilder {
         to: ContentKey?,
         key: TransitionKey?,
         @CujType cuj: Int?,
+        cujTag: String?,
         preview: (TransitionBuilder.() -> Unit)?,
         reversePreview: (TransitionBuilder.() -> Unit)?,
         builder: TransitionBuilder.() -> Unit,
@@ -82,10 +91,26 @@ private class SceneTransitionsBuilderImpl : SceneTransitionsBuilder {
             to = to,
             key = key,
             cuj = cuj,
+            cujTag = cujTag,
             preview = preview,
             reversePreview = reversePreview,
             builder = builder,
         )
+    }
+
+    override fun default(
+        preview: (TransitionBuilder.() -> Unit)?,
+        builder: TransitionBuilder.() -> Unit,
+    ) {
+        check(defaultTransitionSpec == null) {
+            "SceneTransitionsBuilder.default {} can only be defined once"
+        }
+
+        defaultTransitionSpec =
+            DefaultTransitionSpec(
+                previewTransformationSpec = preview?.let { { t -> transformationSpec(t, it) } },
+                transformationSpec = { t -> transformationSpec(t, builder) },
+            )
     }
 
     private fun transition(
@@ -93,28 +118,18 @@ private class SceneTransitionsBuilderImpl : SceneTransitionsBuilder {
         to: ContentKey?,
         key: TransitionKey?,
         @CujType cuj: Int?,
+        cujTag: String?,
         preview: (TransitionBuilder.() -> Unit)?,
         reversePreview: (TransitionBuilder.() -> Unit)?,
         builder: TransitionBuilder.() -> Unit,
     ): TransitionSpec {
-        fun transformationSpec(
-            transition: TransitionState.Transition,
-            builder: TransitionBuilder.() -> Unit,
-        ): TransformationSpecImpl {
-            val impl = TransitionBuilderImpl(transition).apply(builder)
-            return TransformationSpecImpl(
-                progressSpec = impl.spec,
-                distance = impl.distance,
-                transformationMatchers = impl.transformationMatchers,
-            )
-        }
-
         val spec =
             TransitionSpecImpl(
                 key = key,
                 from = from,
                 to = to,
                 cuj = cuj,
+                cujTag = cujTag,
                 previewTransformationSpec = preview?.let { { t -> transformationSpec(t, it) } },
                 reversePreviewTransformationSpec =
                     reversePreview?.let { { t -> transformationSpec(t, it) } },
@@ -123,13 +138,27 @@ private class SceneTransitionsBuilderImpl : SceneTransitionsBuilder {
         transitionSpecs.add(spec)
         return spec
     }
+
+    private fun transformationSpec(
+        transition: TransitionState.Transition,
+        builder: TransitionBuilder.() -> Unit,
+    ): TransformationSpecImpl {
+        val impl = TransitionBuilderImpl(transition).apply(builder)
+        return TransformationSpecImpl(
+            progressSpec = impl.spec,
+            distance = impl.distance,
+            intrinsicDirection = impl.intrinsicDirection,
+            transformationMatchers = impl.transformationMatchers,
+        )
+    }
 }
 
 internal abstract class BaseTransitionBuilderImpl : BaseTransitionBuilder {
     val transformationMatchers = mutableListOf<TransformationMatcher>()
-    private var range: TransformationRange? = null
+    protected var range: TransformationRange? = null
     protected var reversed = false
     override var distance: UserActionDistance? = null
+    var intrinsicDirection: SwipeDirection? = null
 
     override fun fractionRange(
         start: Float?,
@@ -161,8 +190,8 @@ internal abstract class BaseTransitionBuilderImpl : BaseTransitionBuilder {
         )
     }
 
-    override fun fade(matcher: ElementMatcher) {
-        addTransformation(matcher, Fade.Factory)
+    override fun fade(matcher: ElementMatcher, compositingStrategy: CompositingStrategy) {
+        addTransformation(matcher, Fade.Factory(compositingStrategy))
     }
 
     override fun translate(matcher: ElementMatcher, x: Dp, y: Dp) {
@@ -209,6 +238,7 @@ internal class TransitionBuilderImpl(override val transition: TransitionState.Tr
     override var spec: AnimationSpec<Float>? = null
     override var distance: UserActionDistance? = null
     override var cuj: Int? = null
+    override var cujTag: String? = null
     private val durationMillis: Int by lazy {
         val spec = spec
         if (spec !is DurationBasedAnimationSpec) {
@@ -237,6 +267,15 @@ internal class TransitionBuilderImpl(override val transition: TransitionState.Tr
             "elevateInContent (${elevateInContent?.debugName}) should be either fromContent " +
                 "(${transition.fromContent.debugName}) or toContent " +
                 "(${transition.toContent.debugName})"
+        }
+
+        check(range == null) { "sharedElement() transformation can not be applied inside a range" }
+        if (elevateInContent != null) {
+            Log.w(
+                TAG,
+                "sharedElement() was used with elevateInContent=${elevateInContent.debugName}, " +
+                    "but it currently is a no-op (see b/502135657 for details)",
+            )
         }
 
         addTransformation(

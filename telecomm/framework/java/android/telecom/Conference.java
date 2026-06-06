@@ -20,6 +20,7 @@ import static android.Manifest.permission.MODIFY_PHONE_STATE;
 
 import android.annotation.ElapsedRealtimeLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -53,7 +54,7 @@ public abstract class Conference extends Conferenceable {
      */
     public static final long CONNECT_TIME_NOT_SPECIFIED = 0;
 
-    /** @hide */
+    @Hide
     abstract static class Listener {
         public void onStateChanged(Conference conference, int oldState, int newState) {}
         public void onDisconnected(Conference conference, DisconnectCause disconnectCause) {}
@@ -80,6 +81,7 @@ public abstract class Conference extends Conferenceable {
                 Conference c, String callerDisplayName, int presentation) {}
         public void onCallDirectionChanged(Conference c, int callDirection) {}
         public void onRingbackRequested(Conference c, boolean ringback) {}
+        public void onConferenceMergeFailed(Conference c) {}
     }
 
     private final Set<Listener> mListeners = new CopyOnWriteArraySet<>();
@@ -128,7 +130,7 @@ public abstract class Conference extends Conferenceable {
     private final Connection.Listener mConnectionDeathListener = new Connection.Listener() {
         @Override
         public void onDestroyed(Connection c) {
-            if (Flags.multiPartyAnchorConf()) {
+            if (android.telecom.flags.Flags.multiPartyAnchorConf()) {
                 if (mConferenceables.remove(c)) {
                     fireOnConferenceableConnectionsChanged();
                 }
@@ -157,7 +159,6 @@ public abstract class Conference extends Conferenceable {
      * The ID returned should not be used for any other purpose.
      *
      * @return The telecom call ID.
-     * @hide
      */
     @SystemApi
     public final @NonNull String getTelecomCallId() {
@@ -168,8 +169,8 @@ public abstract class Conference extends Conferenceable {
      * Sets the telecom internal call ID associated with this conference.
      *
      * @param telecomCallId The telecom call ID.
-     * @hide
      */
+    @Hide
     public final void setTelecomCallId(String telecomCallId) {
         mTelecomCallId = telecomCallId;
     }
@@ -235,7 +236,6 @@ public abstract class Conference extends Conferenceable {
      *         being routed by the system. This is {@code null} if this Conference
      *         does not directly know about its audio state.
      * @deprecated Use {@link #getCallAudioState()} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -308,7 +308,7 @@ public abstract class Conference extends Conferenceable {
      *
      * @param conference The {@code Conference} to merge.
      */
-    @FlaggedApi(Flags.FLAG_MULTI_PARTY_ANCHOR_CONF)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_MULTI_PARTY_ANCHOR_CONF)
 
     public void onMerge(@NonNull Conference conference) {}
 
@@ -351,7 +351,6 @@ public abstract class Conference extends Conferenceable {
      *
      * @param state The new call audio state.
      * @deprecated Use {@link #onCallAudioStateChanged(CallAudioState)} instead.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -418,8 +417,8 @@ public abstract class Conference extends Conferenceable {
      * a request to accept.
      * For managed {@link ConnectionService}s, this will be called when the user answers a call via
      * the default dialer's {@link InCallService}.
-     * @hide
      */
+    @Hide
     public final void onAnswer() {
          onAnswer(VideoProfile.STATE_AUDIO_ONLY);
     }
@@ -557,14 +556,14 @@ public abstract class Conference extends Conferenceable {
      *
      * @deprecated Use {@link #setConferenceables} instead.
      */
-    @FlaggedApi(Flags.FLAG_MULTI_PARTY_ANCHOR_CONF)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_MULTI_PARTY_ANCHOR_CONF)
     @Deprecated
     public final void setConferenceableConnections(List<Connection> conferenceableConnections) {
         clearConferenceableList();
         for (Connection c : conferenceableConnections) {
             // If statement checks for duplicates in input. It makes it N^2 but we're dealing with a
             // small amount of items here.
-            if (Flags.multiPartyAnchorConf()) {
+            if (android.telecom.flags.Flags.multiPartyAnchorConf()) {
                 if (!mConferenceables.contains(c)) {
                     c.addConnectionListener(mConnectionDeathListener);
                     mConferenceables.add(c);
@@ -585,7 +584,7 @@ public abstract class Conference extends Conferenceable {
      *
      * @param conferenceables The set of conferenceables this conference can conference with.
      */
-    @FlaggedApi(Flags.FLAG_MULTI_PARTY_ANCHOR_CONF)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_MULTI_PARTY_ANCHOR_CONF)
     public final void setConferenceables(@NonNull List<Conferenceable> conferenceables) {
         clearConferenceableList();
         for (Conferenceable c : conferenceables) {
@@ -652,7 +651,7 @@ public abstract class Conference extends Conferenceable {
 
     private final void fireOnConferenceableConnectionsChanged() {
         for (Listener l : mListeners) {
-            if (Flags.multiPartyAnchorConf()) {
+            if (android.telecom.flags.Flags.multiPartyAnchorConf()) {
                 l.onConferenceablesChanged(this, getConferenceables());
             } else {
                 l.onConferenceableConnectionsChangedLegacy(this,
@@ -665,7 +664,7 @@ public abstract class Conference extends Conferenceable {
      * Returns the {@link Connection}s or {@link Conference}s with which this {@link Conference}
      * can be merged / conferenced.
      */
-    @FlaggedApi(Flags.FLAG_MULTI_PARTY_ANCHOR_CONF)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_MULTI_PARTY_ANCHOR_CONF)
     public final @NonNull List<Conferenceable> getConferenceables() {
         return mUnmodifiableConferenceables;
     }
@@ -674,7 +673,7 @@ public abstract class Conference extends Conferenceable {
      * Returns the connections with which this connection can be conferenced.
      */
     public final List<Connection> getConferenceableConnections() {
-        if (Flags.multiPartyAnchorConf()) {
+        if (android.telecom.flags.Flags.multiPartyAnchorConf()) {
             // return the list of Connection instances from mUnmodifiableConferenceables
             List<Connection> connections = new ArrayList<>();
             for (Conferenceable c : mUnmodifiableConferenceables) {
@@ -714,8 +713,8 @@ public abstract class Conference extends Conferenceable {
      *
      * @param listener The new listener.
      * @return This conference.
-     * @hide
      */
+    @Hide
     final Conference addListener(Listener listener) {
         mListeners.add(listener);
         return this;
@@ -726,8 +725,8 @@ public abstract class Conference extends Conferenceable {
      *
      * @param listener The listener to remove.
      * @return This conference.
-     * @hide
      */
+    @Hide
     final Conference removeListener(Listener listener) {
         mListeners.remove(listener);
         return this;
@@ -738,7 +737,6 @@ public abstract class Conference extends Conferenceable {
      * the connection from which the conference will retrieve its current state.
      *
      * @return The primary connection.
-     * @hide
      */
     @SystemApi
     public Connection getPrimaryConnection() {
@@ -749,7 +747,6 @@ public abstract class Conference extends Conferenceable {
     }
 
     /**
-     * @hide
      * @deprecated Use {@link #setConnectionTime}.
      */
     @Deprecated
@@ -812,7 +809,6 @@ public abstract class Conference extends Conferenceable {
     }
 
     /**
-     * @hide
      * @deprecated Use {@link #getConnectionTime}.
      */
     @Deprecated
@@ -854,8 +850,8 @@ public abstract class Conference extends Conferenceable {
      * Inform this Conference that the state of its audio output has been changed externally.
      *
      * @param state The new audio state.
-     * @hide
      */
+    @Hide
     final void setCallAudioState(CallAudioState state) {
         Log.d(this, "setCallAudioState %s", state);
         mCallAudioState = state;
@@ -867,8 +863,8 @@ public abstract class Conference extends Conferenceable {
      * Inform this Conference that the audio endpoint has been changed.
      *
      * @param endpoint The new call endpoint.
-     * @hide
      */
+    @Hide
     final void setCallEndpoint(CallEndpoint endpoint) {
         Log.d(this, "setCallEndpoint %s", endpoint);
         mCallEndpoint = endpoint;
@@ -879,8 +875,8 @@ public abstract class Conference extends Conferenceable {
      * Inform this Conference that the available call endpoints have been changed.
      *
      * @param availableEndpoints The available call endpoints.
-     * @hide
      */
+    @Hide
     final void setAvailableCallEndpoints(List<CallEndpoint> availableEndpoints) {
         Log.d(this, "setAvailableCallEndpoints");
         onAvailableCallEndpointsChanged(availableEndpoints);
@@ -890,8 +886,8 @@ public abstract class Conference extends Conferenceable {
      * Inform this Conference that its audio mute state has been changed.
      *
      * @param isMuted The new mute state.
-     * @hide
      */
+    @Hide
     final void setMuteState(boolean isMuted) {
         Log.d(this, "setMuteState %s", isMuted);
         onMuteStateChanged(isMuted);
@@ -930,7 +926,7 @@ public abstract class Conference extends Conferenceable {
      * The returned {@code Conference} can be assumed to {@link #destroy()} itself when appropriate,
      * so users of this method need not maintain a reference to its return value to destroy it.
      *
-     * @param disconnectCause The disconnect cause, ({@see android.telecomm.DisconnectCause}).
+     * @param disconnectCause The disconnect cause, (see {@link android.telecomm.DisconnectCause}).
      * @return A {@code Conference} which indicates failure.
      */
     public @NonNull static Conference createFailedConference(
@@ -939,7 +935,7 @@ public abstract class Conference extends Conferenceable {
     }
 
     private final void clearConferenceableList() {
-        if (Flags.multiPartyAnchorConf()) {
+        if (android.telecom.flags.Flags.multiPartyAnchorConf()) {
             for (Conferenceable c : mConferenceables) {
                 if (c instanceof Connection) {
                     Connection connection = (Connection) c;
@@ -1072,8 +1068,8 @@ public abstract class Conference extends Conferenceable {
      *
      * @param key The extra key.
      * @param value The value.
-     * @hide
      */
+    @Hide
     public final void putExtra(String key, boolean value) {
         Bundle newExtras = new Bundle();
         newExtras.putBoolean(key, value);
@@ -1085,8 +1081,8 @@ public abstract class Conference extends Conferenceable {
      *
      * @param key The extra key.
      * @param value The value.
-     * @hide
      */
+    @Hide
     public final void putExtra(String key, int value) {
         Bundle newExtras = new Bundle();
         newExtras.putInt(key, value);
@@ -1098,8 +1094,8 @@ public abstract class Conference extends Conferenceable {
      *
      * @param key The extra key.
      * @param value The value.
-     * @hide
      */
+    @Hide
     public final void putExtra(String key, String value) {
         Bundle newExtras = new Bundle();
         newExtras.putString(key, value);
@@ -1184,16 +1180,15 @@ public abstract class Conference extends Conferenceable {
      * <p>
      * This API is intended for use by the platform Telephony stack only.
      *
-     * @param isConference {@code true} if this {@link Conference} should be treated like a
+     * @param isMultiparty {@code true} if this {@link Conference} should be treated like a
      *      conference call, {@code false} if it should be treated like a single-party call.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(MODIFY_PHONE_STATE)
-    public void setConferenceState(boolean isConference) {
-        mIsMultiparty = isConference;
+    public void setConferenceState(boolean isMultiparty) {
+        mIsMultiparty = isMultiparty;
         for (Listener l : mListeners) {
-            l.onConferenceStateChanged(this, isConference);
+            l.onConferenceStateChanged(this, isMultiparty);
         }
     }
 
@@ -1204,9 +1199,10 @@ public abstract class Conference extends Conferenceable {
      * {@link #setConferenceState(boolean)} has been set to {@code false}, otherwise the direction
      * will be ignored.
      * @param callDirection The direction of the conference.
-     * @hide
      */
+    @SystemApi
     @RequiresPermission(MODIFY_PHONE_STATE)
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
     public final void setCallDirection(@Call.Details.CallDirection int callDirection) {
         Log.d(this, "setDirection %d", callDirection);
         mCallDirection = callDirection;
@@ -1224,8 +1220,9 @@ public abstract class Conference extends Conferenceable {
      * no longer be multiparty.
      * @return {@code true} if conference is treated as a conference (i.e. it is multiparty),
      * {@code false} if it should emulate a standalone call (i.e. not multiparty).
-     * @hide
      */
+    @SystemApi
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_TELECOM_MAINLINE_API)
     public boolean isMultiparty() {
         return mIsMultiparty;
     }
@@ -1240,12 +1237,11 @@ public abstract class Conference extends Conferenceable {
      * @param address The new address.
      * @param presentation The presentation requirements for the address.
      *        See {@link TelecomManager} for valid values.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(MODIFY_PHONE_STATE)
     public final void setAddress(@NonNull Uri address,
-            @TelecomManager.Presentation int presentation) {
+            @Annotation.Presentation int presentation) {
         Log.d(this, "setAddress %s", address);
         mAddress = address;
         mAddressPresentation = presentation;
@@ -1265,8 +1261,8 @@ public abstract class Conference extends Conferenceable {
      *     logging to the call log.</li>
      * </ol>
      * @return The address of the conference, or {@code null} if not applicable.
-     * @hide
      */
+    @Hide
     public final Uri getAddress() {
         return mAddress;
     }
@@ -1284,16 +1280,16 @@ public abstract class Conference extends Conferenceable {
      *     well as for logging to the call log.</li>
      * </ol>
      * @return The address presentation of the conference.
-     * @hide
      */
-    public final @TelecomManager.Presentation int getAddressPresentation() {
+    @Hide
+    public final @Annotation.Presentation int getAddressPresentation() {
         return mAddressPresentation;
     }
 
     /**
      * @return The caller display name (CNAP).
-     * @hide
      */
+    @Hide
     public final String getCallerDisplayName() {
         return mCallerDisplayName;
     }
@@ -1301,8 +1297,8 @@ public abstract class Conference extends Conferenceable {
     /**
      * @return The presentation requirements for the handle.
      *         See {@link TelecomManager} for valid values.
-     * @hide
      */
+    @Hide
     public final int getCallerDisplayNamePresentation() {
         return mCallerDisplayNamePresentation;
     }
@@ -1310,8 +1306,8 @@ public abstract class Conference extends Conferenceable {
     /**
      * @return The call direction of this conference. Only applicable when
      * {@link #setConferenceState(boolean)} is set to false.
-     * @hide
      */
+    @Hide
     public final @Call.Details.CallDirection int getCallDirection() {
         return mCallDirection;
     }
@@ -1327,11 +1323,10 @@ public abstract class Conference extends Conferenceable {
      * @param callerDisplayName The new display name.
      * @param presentation The presentation requirements for the handle.
      *        See {@link TelecomManager} for valid values.
-     * @hide
      */
     @SystemApi
     public final void setCallerDisplayName(@NonNull String callerDisplayName,
-            @TelecomManager.Presentation int presentation) {
+            @Annotation.Presentation int presentation) {
         Log.d(this, "setCallerDisplayName %s", callerDisplayName);
         mCallerDisplayName = callerDisplayName;
         mCallerDisplayNamePresentation = presentation;
@@ -1344,8 +1339,8 @@ public abstract class Conference extends Conferenceable {
      * Handles a change to extras received from Telecom.
      *
      * @param extras The new extras.
-     * @hide
      */
+    @Hide
     final void handleExtrasChanged(Bundle extras) {
         Bundle b = null;
         synchronized (mExtrasLock) {
@@ -1409,6 +1404,17 @@ public abstract class Conference extends Conferenceable {
     public void sendConferenceEvent(@NonNull String event, @Nullable Bundle extras) {
         for (Listener l : mListeners) {
             l.onConnectionEvent(this, event, extras);
+        }
+    }
+
+    /**
+     * Called by a {@link ConnectionService} to notify Telecom that a {@link Conference#onMerge()}
+     * request failed.
+     */
+    @FlaggedApi(Flags.FLAG_CONFERENCE_MODIFY_MERGE_FAIL)
+    public void notifyConferenceMergeFailed() {
+        for (Listener l : mListeners) {
+            l.onConferenceMergeFailed(this);
         }
     }
 }

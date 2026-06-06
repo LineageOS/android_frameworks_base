@@ -16,6 +16,7 @@
 
 package android.accounts;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -70,16 +71,12 @@ public class Account implements Parcelable {
         this(name, type, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Account(@NonNull Account other, @NonNull String accessId) {
         this(other.name, other.type, accessId);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Account(@NonNull String name, @NonNull String type, String accessId) {
         if (TextUtils.isEmpty(name)) {
             throw new IllegalArgumentException("the name must not be empty: " + name);
@@ -126,7 +123,7 @@ public class Account implements Parcelable {
         // No AccountManager to communicate with; ignored
     }
 
-    /** @hide */
+    @Hide
     public String getAccessId() {
         return accessId;
     }
@@ -158,8 +155,8 @@ public class Account implements Parcelable {
     /**
      * Return a string representation of the account that is safe to print
      * to logs and other places where PII should be avoided.
-     * @hide
      */
+    @Hide
     public String toSafeString() {
         if (mSafeName == null) {
             mSafeName = toSafeName(name, 'x');
@@ -172,8 +169,8 @@ public class Account implements Parcelable {
      * @param name The input name string.
      * @param replacement the replacement character.
      * @return the string after replacement.
-     * @hide
      */
+    @Hide
     public static String toSafeName(String name, char replacement) {
         final StringBuilder builder = new StringBuilder(64);
         final int len = name.length();

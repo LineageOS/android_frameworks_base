@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * In-process app ops API for mainline modules.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public interface AppOpsManagerLocal {

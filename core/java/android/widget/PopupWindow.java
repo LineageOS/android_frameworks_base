@@ -20,6 +20,7 @@ import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_LAYOUT_CHILD_WINDOW_IN_PARENT_FRAME;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -55,6 +56,7 @@ import android.view.WindowManager;
 import android.view.WindowManager.LayoutParams;
 import android.view.WindowManager.LayoutParams.SoftInputModeFlags;
 import android.view.WindowManagerGlobal;
+import android.view.accessibility.Flags;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import android.window.WindowOnBackInvokedDispatcher;
@@ -950,7 +952,7 @@ public class PopupWindow {
         mAllowScrollingAnchorParent = enabled;
     }
 
-    /** @hide */
+    @Hide
     protected final boolean getAllowScrollingAnchorParent() {
         return mAllowScrollingAnchorParent;
     }
@@ -1079,14 +1081,14 @@ public class PopupWindow {
      *
      * @param enabled true if the popup's views should inset content to account for system windows,
      *                the way that decor views behave for full-screen windows.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setLayoutInsetDecor(boolean enabled) {
         mLayoutInsetDecor = enabled;
     }
 
-    /** @hide */
+    @Hide
     protected final boolean isLayoutInsetDecor() {
         return mLayoutInsetDecor;
     }
@@ -1273,22 +1275,22 @@ public class PopupWindow {
         return mIsShowing;
     }
 
-    /** @hide */
+    @Hide
     protected final void setShowing(boolean isShowing) {
         mIsShowing = isShowing;
     }
 
-    /** @hide */
+    @Hide
     protected final void setDropDown(boolean isDropDown) {
         mIsDropdown = isDropDown;
     }
 
-    /** @hide */
+    @Hide
     protected final void setTransitioningToDismiss(boolean transitioningToDismiss) {
         mIsTransitioningToDismiss = transitioningToDismiss;
     }
 
-    /** @hide */
+    @Hide
     protected final boolean isTransitioningToDismiss() {
         return mIsTransitioningToDismiss;
     }
@@ -1319,10 +1321,9 @@ public class PopupWindow {
      * @param gravity the gravity which controls the placement of the popup window
      * @param x the popup's x location offset
      * @param y the popup's y location offset
-     *
-     * @hide Internal use only. Applications should use
      *       {@link #showAtLocation(View, int, int, int)} instead.
      */
+    @Hide
     @UnsupportedAppUsage
     public void showAtLocation(IBinder token, int gravity, int x, int y) {
         if (isShowing() || mContentView == null) {
@@ -1427,7 +1428,7 @@ public class PopupWindow {
         invokePopup(p);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     protected final void updateAboveAnchor(boolean aboveAnchor) {
         if (aboveAnchor != mAboveAnchor) {
@@ -1607,9 +1608,8 @@ public class PopupWindow {
      * @param token the window token used to bind the popup's window
      *
      * @return the layout parameters to pass to the window manager
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected final WindowManager.LayoutParams createPopupLayoutParams(IBinder token) {
         final WindowManager.LayoutParams p = new WindowManager.LayoutParams();
@@ -1727,9 +1727,8 @@ public class PopupWindow {
      * @param allowScroll whether the anchor view's parent may be scrolled
      *                    when the popup window doesn't fit on screen
      * @return true if the popup is translated upwards to fit on screen
-     *
-     * @hide
      */
+    @Hide
     protected boolean findDropDownPosition(View anchor, WindowManager.LayoutParams outParams,
             int xOffset, int yOffset, int width, int height, int gravity, boolean allowScroll) {
         final int anchorHeight = anchor.getHeight();
@@ -1790,17 +1789,27 @@ public class PopupWindow {
             final int scrollY = anchor.getScrollY();
             final Rect r = new Rect(scrollX, scrollY, scrollX + width + xOffset,
                     scrollY + height + anchorHeight + yOffset);
-            if (allowScroll && anchor.requestRectangleOnScreen(r, true)) {
-                // Reset for the new anchor position.
-                anchor.getLocationOnScreen(screenLocation);
-                drawingLocation[0] = screenLocation[0] - appScreenLocation[0];
-                drawingLocation[1] = screenLocation[1] - appScreenLocation[1];
-                outParams.x = drawingLocation[0] + xOffset;
-                outParams.y = drawingLocation[1] + anchorHeight + yOffset;
+            if (allowScroll) {
+                boolean parentScrolled;
+                if (Flags.requestRectangleMigrateLegacyApis()) {
+                    parentScrolled = anchor.requestRectangleOnScreen(r, true,
+                            View.RECTANGLE_ON_SCREEN_REQUEST_SOURCE_SCROLL_ONLY);
+                } else {
+                    parentScrolled = anchor.requestRectangleOnScreen(r, true);
+                }
 
-                // Preserve the gravity adjustment.
-                if (hgrav == Gravity.RIGHT) {
-                    outParams.x -= width - anchorWidth;
+                if (parentScrolled) {
+                    // Reset for the new anchor position.
+                    anchor.getLocationOnScreen(screenLocation);
+                    drawingLocation[0] = screenLocation[0] - appScreenLocation[0];
+                    drawingLocation[1] = screenLocation[1] - appScreenLocation[1];
+                    outParams.x = drawingLocation[0] + xOffset;
+                    outParams.y = drawingLocation[1] + anchorHeight + yOffset;
+
+                    // Preserve the gravity adjustment.
+                    if (hgrav == Gravity.RIGHT) {
+                        outParams.x -= width - anchorWidth;
+                    }
                 }
             }
 
@@ -2105,9 +2114,8 @@ public class PopupWindow {
      *
      * @return the window-relative epicenter bounds to be used by enter and
      *         exit transitions
-     *
-     * @hide
      */
+    @Hide
     protected final Rect getTransitionEpicenter() {
         final View anchor = mAnchor != null ? mAnchor.get() : null;
         final View decor = mDecorView;
@@ -2165,7 +2173,7 @@ public class PopupWindow {
         mOnDismissListener = onDismissListener;
     }
 
-    /** @hide */
+    @Hide
     protected final OnDismissListener getOnDismissListener() {
         return mOnDismissListener;
     }
@@ -2218,7 +2226,7 @@ public class PopupWindow {
         }
     }
 
-    /** @hide */
+    @Hide
     protected void update(View anchor, WindowManager.LayoutParams params) {
         setLayoutDirectionFromAnchor();
         mWindowManager.updateViewLayout(mDecorView, params);
@@ -2346,17 +2354,17 @@ public class PopupWindow {
         }
     }
 
-    /** @hide */
+    @Hide
     protected boolean hasContentView() {
         return mContentView != null;
     }
 
-    /** @hide */
+    @Hide
     protected boolean hasDecorView() {
         return mDecorView != null;
     }
 
-    /** @hide */
+    @Hide
     protected WindowManager.LayoutParams getDecorViewLayoutParams() {
         return (WindowManager.LayoutParams) mDecorView.getLayoutParams();
     }
@@ -2456,7 +2464,7 @@ public class PopupWindow {
         public void onDismiss();
     }
 
-    /** @hide */
+    @Hide
     protected void detachFromAnchor() {
         final View anchor = getAnchor();
         if (anchor != null) {
@@ -2476,7 +2484,7 @@ public class PopupWindow {
         mIsAnchorRootAttached = false;
     }
 
-    /** @hide */
+    @Hide
     protected void attachToAnchor(View anchor, int xoff, int yoff, int gravity) {
         detachFromAnchor();
 
@@ -2500,7 +2508,7 @@ public class PopupWindow {
         mAnchoredGravity = gravity;
     }
 
-    /** @hide */
+    @Hide
     protected @Nullable View getAnchor() {
         return mAnchor != null ? mAnchor.get() : null;
     }

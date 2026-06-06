@@ -16,6 +16,8 @@
 
 package android.util.proto;
 
+import android.annotation.Hide;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -47,9 +49,8 @@ import java.util.function.Predicate;
  * fields (including nested messages), the entire contents are either copied or skipped
  * as a single unit. The class is not capable of nested filtering.
  * </p>
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ProtoFieldFilter {
 
@@ -71,6 +72,9 @@ public class ProtoFieldFilter {
     *                   length-delimited fields.
     */
     public ProtoFieldFilter(Predicate<Integer> fieldPredicate, int bufferSize) {
+        if (bufferSize <= 0) {
+            throw new IllegalArgumentException("Buffer size must be positive");
+        }
         this.mFieldPredicate = fieldPredicate;
         this.mBuffer = new byte[bufferSize];
     }
@@ -307,7 +311,7 @@ public class ProtoFieldFilter {
             while (bytesRemaining > 0) {
                 int bytesToRead = (int) Math.min(bytesRemaining, mBuffer.length);
                 int bytesRead = in.read(mBuffer, 0, bytesToRead);
-                if (bytesRemaining < 0) {
+                if (bytesRead < 0) {
                     throw new IOException("EOF while skipping bytes");
                 }
                 bytesRemaining -= bytesRead;

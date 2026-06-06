@@ -16,6 +16,7 @@
 package android.telephony.euicc;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -60,7 +61,6 @@ import java.util.concurrent.Executor;
 
 /**
  * EuiccCardManager is the application interface to an eSIM card.
- * @hide
  */
 @SystemApi
 @RequiresFeature(PackageManager.FEATURE_TELEPHONY_EUICC)
@@ -164,7 +164,7 @@ public class EuiccCardManager {
 
     private final Context mContext;
 
-    /** @hide */
+    @Hide
     public EuiccCardManager(Context context) {
         mContext = context;
     }

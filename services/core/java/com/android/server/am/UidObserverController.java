@@ -24,6 +24,8 @@ import static com.android.server.am.ActivityManagerService.TAG_UID_OBSERVERS;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
+import android.app.ActivityManager.ProcessCapability;
+import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManagerProto;
 import android.app.IUidObserver;
 import android.content.pm.PackageManager;
@@ -36,7 +38,9 @@ import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
+import android.util.SparseArray;
 import android.util.SparseIntArray;
 import android.util.proto.ProtoOutputStream;
 import android.util.proto.ProtoUtils;
@@ -44,8 +48,8 @@ import android.util.proto.ProtoUtils;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.am.ActivityManagerServiceDumpProcessesProto.UidObserverRegistrationProto;
+import com.android.server.am.psc.Constants.OomAdjust;
 
-import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.UUID;
@@ -79,11 +83,10 @@ public class UidObserverController {
      */
     private static final boolean VALIDATE_UID_STATES = true;
     @GuardedBy("mLock")
-    private final ActiveUids mValidateUids;
+    private final SparseArray<ValidateUidRecord> mValidateUids = new SparseArray<>();
 
     UidObserverController(@NonNull Handler handler) {
         mHandler = handler;
-        mValidateUids = new ActiveUids(null);
     }
 
     IBinder register(@NonNull IUidObserver observer, int which, int cutpoint,
@@ -167,8 +170,9 @@ public class UidObserverController {
         mUidObservers.finishBroadcast();
     }
 
-    int enqueueUidChange(@Nullable ChangeRecord currentRecord, int uid, int change, int procState,
-            int procAdj, long procStateSeq, int capability, boolean ephemeral) {
+    int enqueueUidChange(@Nullable ChangeRecord currentRecord, int uid, int change,
+            @ProcessState int procState, @OomAdjust int procAdj, long procStateSeq,
+            @ProcessCapability int capability, boolean ephemeral) {
         synchronized (mLock) {
             if (mPendingUidChanges.size() == 0) {
                 if (DEBUG_UID_OBSERVERS) {
@@ -202,7 +206,7 @@ public class UidObserverController {
         return mPendingUidChanges;
     }
 
-    ActiveUids getValidateUidsForTest() {
+    SparseArray<ValidateUidRecord> getValidateUidsForTest() {
         return mValidateUids;
     }
 
@@ -293,9 +297,9 @@ public class UidObserverController {
                     if ((item.change & UidRecord.CHANGE_GONE) != 0) {
                         mValidateUids.remove(item.uid);
                     } else {
-                        UidRecord validateUid = mValidateUids.get(item.uid);
+                        ValidateUidRecord validateUid = mValidateUids.get(item.uid);
                         if (validateUid == null) {
-                            validateUid = new UidRecord(item.uid, null);
+                            validateUid = new ValidateUidRecord(item.uid);
                             mValidateUids.put(item.uid, validateUid);
                         }
                         if ((item.change & UidRecord.CHANGE_IDLE) != 0) {
@@ -303,10 +307,8 @@ public class UidObserverController {
                         } else if ((item.change & UidRecord.CHANGE_ACTIVE) != 0) {
                             validateUid.setIdle(false);
                         }
-                        validateUid.setSetProcState(item.procState);
-                        validateUid.setCurProcState(item.procState);
-                        validateUid.setSetCapability(item.capability);
-                        validateUid.setCurCapability(item.capability);
+                        validateUid.setProcState(item.procState);
+                        validateUid.setCapability(item.capability);
                     }
                 }
             }
@@ -435,13 +437,13 @@ public class UidObserverController {
         }
     }
 
-    UidRecord getValidateUidRecord(int uid) {
+    ValidateUidRecord getValidateUidRecord(int uid) {
         synchronized (mLock) {
             return mValidateUids.get(uid);
         }
     }
 
-    void dump(@NonNull PrintWriter pw, @Nullable String dumpPackage) {
+    void dump(@NonNull IndentingPrintWriter pw, @Nullable String dumpPackage) {
         synchronized (mLock) {
             final int count = mUidObservers.getRegisteredCallbackCount();
             boolean printed = false;
@@ -450,23 +452,25 @@ public class UidObserverController {
                         mUidObservers.getRegisteredCallbackCookie(i);
                 if (dumpPackage == null || dumpPackage.equals(reg.mPkg)) {
                     if (!printed) {
-                        pw.println("  mUidObservers:");
+                        pw.println("mUidObservers:");
                         printed = true;
                     }
+                    pw.increaseIndent();
                     reg.dump(pw, mUidObservers.getRegisteredCallbackItem(i));
+                    pw.decreaseIndent();
                 }
             }
 
             if (dumpPackage == null) {
                 pw.println();
-                pw.print("  mUidChangeDispatchCount=");
+                pw.print("mUidChangeDispatchCount=");
                 pw.print(mUidChangeDispatchCount);
                 pw.println();
-                pw.println("  Slow UID dispatches:");
+                pw.println("Slow UID dispatches:");
+                pw.increaseIndent();
                 for (int i = 0; i < count; i++) {
                     final UidObserverRegistration reg = (UidObserverRegistration)
                             mUidObservers.getRegisteredCallbackCookie(i);
-                    pw.print("    ");
                     pw.print(mUidObservers.getRegisteredCallbackItem(i).getClass().getTypeName());
                     pw.print(": ");
                     pw.print(reg.mSlowDispatchCount);
@@ -474,6 +478,7 @@ public class UidObserverController {
                     pw.print(reg.mMaxDispatchTime);
                     pw.println("ms");
                 }
+                pw.decreaseIndent();
             }
         }
     }
@@ -491,17 +496,52 @@ public class UidObserverController {
         }
     }
 
-    boolean dumpValidateUids(@NonNull PrintWriter pw, @Nullable String dumpPackage, int dumpAppId,
-            @NonNull String header, boolean needSep) {
+    boolean dumpValidateUids(@NonNull IndentingPrintWriter ipw, @Nullable String dumpPackage,
+            int dumpAppId, @NonNull String header, boolean needSep) {
         synchronized (mLock) {
-            return mValidateUids.dump(pw, dumpPackage, dumpAppId, header, needSep);
+            boolean printed = false;
+            int size = mValidateUids.size();
+            for (int i = 0; i < size; i++) {
+                final ValidateUidRecord validateUid = mValidateUids.valueAt(i);
+                if (dumpPackage != null && UserHandle.getAppId(validateUid.getUid()) != dumpAppId) {
+                    continue;
+                }
+                if (!printed) {
+                    printed = true;
+                    if (needSep) {
+                        ipw.println();
+                    }
+                    ipw.println(header);
+                }
+
+                ipw.increaseIndent();
+                ipw.print("UID "); UserHandle.formatUid(ipw, validateUid.getUid());
+                ipw.print(": "); ipw.println(validateUid);
+
+                ipw.increaseIndent();
+                ipw.print("procState", validateUid.getProcState());
+                ipw.print("capability=");
+                ActivityManager.printCapabilitiesFull(ipw, validateUid.getCapability());
+                ipw.println();
+                ipw.decreaseIndent();
+
+                ipw.decreaseIndent();
+            }
+            return printed;
         }
     }
 
     void dumpValidateUidsProto(@NonNull ProtoOutputStream proto, @Nullable String dumpPackage,
             int dumpAppId, long fieldId) {
         synchronized (mLock) {
-            mValidateUids.dumpProto(proto, dumpPackage, dumpAppId, fieldId);
+            int size = mValidateUids.size();
+            for (int i = 0; i < size; i++) {
+                final ValidateUidRecord validateUid = mValidateUids.valueAt(i);
+                if (dumpPackage != null && UserHandle.getAppId(validateUid.getUid()) != dumpAppId) {
+                    continue;
+                }
+                validateUid.dumpDebug(proto, fieldId);
+            }
         }
     }
 
@@ -509,9 +549,9 @@ public class UidObserverController {
         public boolean isPending;
         public int uid;
         public int change;
-        public int procState;
-        public int procAdj;
-        public int capability;
+        public @ProcessState int procState;
+        public @OomAdjust int procAdj;
+        public @ProcessCapability int capability;
         public boolean ephemeral;
         public long procStateSeq;
 
@@ -524,6 +564,81 @@ public class UidObserverController {
             changeRecord.capability = capability;
             changeRecord.ephemeral = ephemeral;
             changeRecord.procStateSeq = procStateSeq;
+        }
+    }
+
+    /**
+     * A record used to validate the state of a UID as it is reported to observers.
+     * This is primarily used for debugging and ensuring consistency in UID state reporting.
+     */
+    static final class ValidateUidRecord {
+        /** The unique identifier for the user/process. */
+        private final int mUid;
+        /** The current process state of the UID. */
+        private @ProcessState int mProcState = ActivityManager.PROCESS_STATE_CACHED_EMPTY;
+        /** The current process capability of the UID. */
+        private @ProcessCapability int mCapability = ActivityManager.PROCESS_CAPABILITY_NONE;
+        /** Whether the UID is currently in an idle state. */
+        private boolean mIdle = true;
+
+        private ValidateUidRecord(int uid) {
+            mUid = uid;
+        }
+
+        int getUid() {
+            return mUid;
+        }
+
+        @ProcessState
+        int getProcState() {
+            return mProcState;
+        }
+
+        private void setProcState(@ProcessState int procState) {
+            mProcState = procState;
+        }
+
+        private @ProcessCapability int getCapability() {
+            return mCapability;
+        }
+
+        private void setCapability(@ProcessCapability int capability) {
+            mCapability = capability;
+        }
+
+        @VisibleForTesting
+        boolean isIdle() {
+            return mIdle;
+        }
+
+        private void setIdle(boolean idle) {
+            mIdle = idle;
+        }
+
+        @Override
+        public String toString() {
+            StringBuilder sb = new StringBuilder(128);
+            sb.append("ValidateUidRecord{");
+            sb.append(Integer.toHexString(System.identityHashCode(this)));
+            sb.append(' ');
+            UserHandle.formatUid(sb, mUid);
+            sb.append(' ');
+            sb.append(ActivityManager.procStateToString(mProcState));
+            if (mIdle) {
+                sb.append(" idle");
+            }
+            sb.append("}");
+            sb.append(" caps=");
+            ActivityManager.printCapabilitiesSummary(sb, mCapability);
+            return sb.toString();
+        }
+
+        void dumpDebug(ProtoOutputStream proto, long fieldId) {
+            final long token = proto.start(fieldId);
+            proto.write(UidRecordProto.UID, mUid);
+            proto.write(UidRecordProto.CURRENT, ActivityManager.processStateAmToProto(mProcState));
+            proto.write(UidRecordProto.IDLE, mIdle);
+            proto.end(token);
         }
     }
 
@@ -654,8 +769,7 @@ public class UidObserverController {
             return mToken;
         }
 
-        void dump(@NonNull PrintWriter pw, @NonNull IUidObserver observer) {
-            pw.print("    ");
+        void dump(@NonNull IndentingPrintWriter pw, @NonNull IUidObserver observer) {
             UserHandle.formatUid(pw, mUid);
             pw.print(" ");
             pw.print(mPkg);
@@ -683,12 +797,14 @@ public class UidObserverController {
             pw.println();
             if (mLastProcStates != null) {
                 final int size = mLastProcStates.size();
+                pw.increaseIndent();
                 for (int j = 0; j < size; j++) {
-                    pw.print("      Last ");
+                    pw.print("Last ");
                     UserHandle.formatUid(pw, mLastProcStates.keyAt(j));
                     pw.print(": ");
                     pw.println(mLastProcStates.valueAt(j));
                 }
+                pw.decreaseIndent();
             }
         }
 

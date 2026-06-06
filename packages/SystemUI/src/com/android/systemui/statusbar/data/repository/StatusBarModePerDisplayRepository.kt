@@ -27,31 +27,35 @@ import android.view.WindowInsetsController.APPEARANCE_SEMI_TRANSPARENT_STATUS_BA
 import android.view.WindowInsetsController.Appearance
 import com.android.internal.statusbar.LetterboxDetails
 import com.android.internal.view.AppearanceRegion
-import com.android.systemui.CoreStartable
-import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.Dumpable
+import com.android.systemui.Flags
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDisplaySingleton
+import com.android.systemui.dump.DumpManager
 import com.android.systemui.statusbar.CommandQueue
-import com.android.systemui.statusbar.StatusBarAlwaysUseRegionSampling
 import com.android.systemui.statusbar.core.StatusBarInitializer.StatusBarViewLifecycleListener
-import com.android.systemui.statusbar.core.StatusBarRootModernization
 import com.android.systemui.statusbar.data.model.StatusBarAppearance
 import com.android.systemui.statusbar.data.model.StatusBarMode
 import com.android.systemui.statusbar.layout.BoundsPair
 import com.android.systemui.statusbar.layout.LetterboxAppearanceCalculator
 import com.android.systemui.statusbar.layout.StatusBarBoundsProvider
 import com.android.systemui.statusbar.phone.fragment.dagger.HomeStatusBarComponent
-import com.android.systemui.statusbar.phone.ongoingcall.StatusBarChipsModernization
-import com.android.systemui.statusbar.phone.ongoingcall.data.repository.OngoingCallRepository
-import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import com.android.wm.shell.desktopmode.api.DesktopMode
 import java.io.PrintWriter
+import java.util.Optional
+import java.util.concurrent.Executor
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
@@ -62,7 +66,7 @@ import kotlinx.coroutines.flow.stateIn
  * Note: These status bar modes are status bar *window* states that are sent to us from
  * WindowManager, not determined internally.
  */
-interface StatusBarModePerDisplayRepository : StatusBarViewLifecycleListener, CoreStartable {
+interface StatusBarModePerDisplayRepository : StatusBarViewLifecycleListener {
     /**
      * True if the status bar window is showing transiently and will disappear soon, and false
      * otherwise. ("Otherwise" in this case means the status bar is persistently hidden OR
@@ -104,12 +108,6 @@ interface StatusBarModePerDisplayRepository : StatusBarViewLifecycleListener, Co
     fun showTransient()
 
     /**
-     * Called when the [StatusBarModePerDisplayRepository] should stop doing any work and clean up
-     * if needed.
-     */
-    fun stop()
-
-    /**
      * Called when an ongoing process needs to prevent the status bar from being hidden in any
      * state.
      */
@@ -122,15 +120,43 @@ interface StatusBarModePerDisplayRepository : StatusBarViewLifecycleListener, Co
     fun setSampledAppearanceRegions(appearanceRegions: List<AppearanceRegion>)
 }
 
+@PerDisplaySingleton
 class StatusBarModePerDisplayRepositoryImpl
-@AssistedInject
+@Inject
 constructor(
-    @Application scope: CoroutineScope,
-    @Assisted("displayId") thisDisplayId: Int,
+    @DisplayAware scope: CoroutineScope,
+    @DisplayAware thisDisplayId: Int,
     private val commandQueue: CommandQueue,
     private val letterboxAppearanceCalculator: LetterboxAppearanceCalculator,
-    ongoingCallRepository: OngoingCallRepository,
-) : StatusBarModePerDisplayRepository {
+    private val dumpManager: DumpManager,
+    private val desktopMode: Optional<DesktopMode>,
+    @Background private val bgExecutor: Executor,
+) : StatusBarModePerDisplayRepository, SystemUIDisplaySubcomponent.LifecycleListener, Dumpable {
+
+    // When true, enforces an opaque dark status bar regardless of the theme.
+    private val useOpaqueDarkBackground =
+        if (Flags.opaqueStatusBar()) {
+            callbackFlow {
+                    val desktopScrimListener = { displayId: Int, applyLightOutEffect: Boolean ->
+                        if (displayId == thisDisplayId) {
+                            trySend(applyLightOutEffect)
+                        }
+                    }
+
+                    desktopMode.ifPresent {
+                        it.addDesktopScrimListener(desktopScrimListener, bgExecutor)
+                    }
+
+                    awaitClose {
+                        desktopMode.ifPresent {
+                            it.removeDesktopScrimListener(desktopScrimListener)
+                        }
+                    }
+                }
+                .stateIn(scope, SharingStarted.WhileSubscribed(), initialValue = false)
+        } else {
+            flowOf(false)
+        }
 
     private val commandQueueCallback =
         object : CommandQueue.Callbacks {
@@ -182,20 +208,27 @@ constructor(
     private var statusBarBoundsProvider: StatusBarBoundsProvider? = null
     private var isStarted = false
 
+    private val boundsChangeListener =
+        object : StatusBarBoundsProvider.BoundsChangeListener {
+            override fun onStatusBarBoundsChanged(bounds: BoundsPair) {
+                _statusBarBounds.value = bounds
+            }
+        }
+
+    private val dumpableName = "StatusBarModePerDisplayRepository(displayId=$thisDisplayId)"
+
     override fun start() {
         isStarted = true
-        if (StatusBarRootModernization.isEnabled) {
-            statusBarBoundsProvider?.start()
-        }
+        statusBarBoundsProvider?.start()
         commandQueue.addCallback(commandQueueCallback)
+        dumpManager.registerCriticalDumpable(dumpableName, this)
     }
 
     override fun stop() {
         isStarted = false
-        if (StatusBarRootModernization.isEnabled) {
-            statusBarBoundsProvider?.stop()
-        }
+        statusBarBoundsProvider?.stop()
         commandQueue.removeCallback(commandQueueCallback)
+        dumpManager.unregisterDumpable(dumpableName)
     }
 
     private val _isTransientShown = MutableStateFlow(false)
@@ -206,17 +239,18 @@ constructor(
     private val _statusBarBounds = MutableStateFlow(BoundsPair(Rect(), Rect()))
 
     override fun onStatusBarViewInitialized(component: HomeStatusBarComponent) {
+        statusBarBoundsProvider?.removeChangeListener(boundsChangeListener)
+
         statusBarBoundsProvider = component.boundsProvider
-        val listener =
-            object : StatusBarBoundsProvider.BoundsChangeListener {
-                override fun onStatusBarBoundsChanged(bounds: BoundsPair) {
-                    _statusBarBounds.value = bounds
-                }
-            }
-        statusBarBoundsProvider?.addChangeListener(listener)
-        if (StatusBarRootModernization.isEnabled && isStarted) {
+        statusBarBoundsProvider?.addChangeListener(boundsChangeListener)
+        if (isStarted) {
             statusBarBoundsProvider?.start()
         }
+    }
+
+    override fun onStatusBarViewDestroyed(component: HomeStatusBarComponent) {
+        statusBarBoundsProvider?.removeChangeListener(boundsChangeListener)
+        statusBarBoundsProvider = null
     }
 
     private val _ongoingProcessRequiresStatusBarVisible = MutableStateFlow(false)
@@ -252,10 +286,7 @@ constructor(
                     null
                 } else {
                     val originalAppearanceRegions =
-                        if (
-                            StatusBarAlwaysUseRegionSampling.isAnyRegionSamplingEnabled &&
-                                sampledAppearanceRegions.isNotEmpty()
-                        ) {
+                        if (sampledAppearanceRegions.isNotEmpty()) {
                             sampledAppearanceRegions
                         } else {
                             originalAttributes.appearanceRegions
@@ -282,30 +313,24 @@ constructor(
                 modifiedStatusBarAttributes,
                 isTransientShown,
                 isInFullscreenMode,
-                ongoingCallRepository.ongoingCallState,
                 _ongoingProcessRequiresStatusBarVisible,
+                useOpaqueDarkBackground,
             ) {
                 modifiedAttributes,
                 isTransientShown,
                 isInFullscreenMode,
-                ongoingCallStateLegacy,
-                ongoingProcessRequiresStatusBarVisible ->
+                hasOngoingCall,
+                useOpaqueDarkBackground ->
                 if (modifiedAttributes == null) {
                     null
                 } else {
-                    val hasOngoingCall =
-                        if (StatusBarChipsModernization.isEnabled) {
-                            ongoingProcessRequiresStatusBarVisible
-                        } else {
-                            ongoingCallStateLegacy is OngoingCallModel.InCall &&
-                                !ongoingCallStateLegacy.isAppVisible
-                        }
                     val statusBarMode =
                         toBarMode(
                             modifiedAttributes.appearance,
                             isTransientShown,
                             isInFullscreenMode,
                             hasOngoingCall,
+                            useOpaqueDarkBackground,
                         )
                     StatusBarAppearance(
                         statusBarMode,
@@ -327,8 +352,10 @@ constructor(
         isTransientShown: Boolean,
         isInFullscreenMode: Boolean,
         hasOngoingCall: Boolean,
+        useOpaqueDarkBackground: Boolean,
     ): StatusBarMode {
         return when {
+            Flags.opaqueStatusBar() && useOpaqueDarkBackground -> StatusBarMode.OPAQUE_DARK
             hasOngoingCall && isInFullscreenMode -> StatusBarMode.SEMI_TRANSPARENT
             isTransientShown -> StatusBarMode.SEMI_TRANSPARENT
             else -> appearance.toBarMode()
@@ -341,7 +368,7 @@ constructor(
         return when {
             this and lightsOutOpaque == lightsOutOpaque -> StatusBarMode.LIGHTS_OUT
             this and APPEARANCE_LOW_PROFILE_BARS != 0 -> StatusBarMode.LIGHTS_OUT_TRANSPARENT
-            this and APPEARANCE_OPAQUE_STATUS_BARS != 0 -> StatusBarMode.OPAQUE
+            this and APPEARANCE_OPAQUE_STATUS_BARS != 0 -> StatusBarMode.OPAQUE_DARK
             this and APPEARANCE_SEMI_TRANSPARENT_STATUS_BARS != 0 -> StatusBarMode.SEMI_TRANSPARENT
             else -> StatusBarMode.TRANSPARENT
         }
@@ -437,8 +464,3 @@ private fun @receiver:Appearance Int.toAppearanceString() =
     } else {
         ViewDebug.flagsToString(InsetsFlags::class.java, "appearance", this)
     }
-
-@AssistedFactory
-interface StatusBarModePerDisplayRepositoryFactory {
-    fun create(@Assisted("displayId") displayId: Int): StatusBarModePerDisplayRepositoryImpl
-}

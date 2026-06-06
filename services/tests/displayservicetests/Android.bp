@@ -5,6 +5,7 @@ package {
     // to get the below license kinds:
     //   SPDX-license-identifier-Apache-2.0
     default_applicable_licenses: ["frameworks_base_license"],
+    default_team: "trendy_team_display_framework",
 }
 
 android_test {
@@ -23,6 +24,7 @@ android_test {
         "androidx.test.ext.junit",
         "androidx.test.rules",
         "compatibility-device-util-axt",
+        "display_flags_lib",
         "flag-junit",
         "frameworks-base-testutils",
         "junit",
@@ -32,11 +34,19 @@ android_test {
         "mockingservicestests-utils-mockito",
         "platform-compat-test-rules",
         "platform-test-annotations",
+        "platformprotoslite",
         "service-permission.stubs.system_server",
         "services.core",
         "servicestests-utils",
+        "statsdprotolite",
+        "StatsdTestUtils",
+        "surfaceflinger_flags_java_lib",
         "testables",
         "TestParameterInjector",
+        "desktop-test-lib",
+        "platform-parametric-runner-lib-no-robo",
+        "platform-test-annotations",
+        "platform-test-rules",
     ],
 
     defaults: [

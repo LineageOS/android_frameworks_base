@@ -36,6 +36,11 @@ import com.android.internal.widget.remotecompose.core.serialize.Serializable;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * A path append operation.
+ * Works with PathCreate.
+ * TODO implement winding rule
+ */
 public class PathAppend extends PaintOperation implements VariableSupport, Serializable {
     private static final int OP_CODE = Operations.PATH_ADD;
     private static final String CLASS_NAME = "PathAppend";
@@ -44,7 +49,8 @@ public class PathAppend extends PaintOperation implements VariableSupport, Seria
     float[] mFloatPath;
     float[] mOutputPath;
 
-    PathAppend(int instanceId, float[] floatPath) {
+    @SuppressWarnings("UnknownNullness") // Annotations on a primitive array are compile error.
+    public PathAppend(int instanceId, float[] floatPath) {
         mInstanceId = instanceId;
         mFloatPath = floatPath;
         mOutputPath = Arrays.copyOf(mFloatPath, mFloatPath.length);
@@ -175,11 +181,12 @@ public class PathAppend extends PaintOperation implements VariableSupport, Seria
      * @param doc to append the description to.
      */
     public static void documentation(@NonNull DocumentationBuilder doc) {
-        doc.operation("Data Operations", OP_CODE, CLASS_NAME)
-                .description("Append to a Path")
-                .field(DocumentedOperation.INT, "id", "id string")
-                .field(INT, "length", "id string")
-                .field(FLOAT_ARRAY, "pathData", "length", "path encoded as floats");
+        doc.operation("Canvas Operations", OP_CODE, CLASS_NAME)
+                .additionalDocumentation("path_append")
+                .description("Append segments to an existing dynamic path")
+                .field(DocumentedOperation.INT, "id", "The ID of the path to append to")
+                .field(INT, "length", "The number of elements in the path data")
+                .field(FLOAT_ARRAY, "pathData", "The sequence of commands and coordinates");
     }
 
     @Override
@@ -192,7 +199,7 @@ public class PathAppend extends PaintOperation implements VariableSupport, Seria
         float[] data = context.getPathData(mInstanceId);
         float[] out = mOutputPath;
         if (Float.floatToRawIntBits(out[0]) == Float.floatToRawIntBits(RESET_NAN)) {
-            context.loadPathData(mInstanceId, new float[0]);
+            context.loadPathData(mInstanceId, 0, new float[0]);
             return;
         }
         if (data != null) {
@@ -205,9 +212,9 @@ public class PathAppend extends PaintOperation implements VariableSupport, Seria
                 out[i + data.length] = mOutputPath[i];
             }
         } else {
-            System.out.println(">>>>>>>>>>> DATA IS NULL");
+            System.out.println("[" + mInstanceId + "] DATA IS NULL");
         }
-        context.loadPathData(mInstanceId, out);
+        context.loadPathData(mInstanceId, 0, out);
     }
 
     /**

@@ -16,6 +16,7 @@
 
 package android.media.audiopolicy;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -37,7 +38,6 @@ import java.util.Objects;
 /**
  * A class to create the association between different playback attributes
  * (e.g. media, mapping direction) to a single volume control.
- * @hide
  */
 @SystemApi
 public final class AudioVolumeGroup implements Parcelable {
@@ -65,9 +65,9 @@ public final class AudioVolumeGroup implements Parcelable {
     private static List<AudioVolumeGroup> sAudioVolumeGroups;
 
     /**
-     * @hide
      * @return the List of AudioVolumeGroup discovered from platform configuration file.
      */
+    @Hide
     @NonNull
     public static List<AudioVolumeGroup> getAudioVolumeGroups() {
         if (sAudioVolumeGroups == null) {

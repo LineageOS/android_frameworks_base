@@ -32,6 +32,18 @@
         <item name="android:windowIsTranslucent">true</item>
     </style>
 
+    <style name="PackageUpdateActivityTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+
+        <item name="android:statusBarColor">?android:attr/colorBackground</item>
+        <item name="android:navigationBarColor">?android:attr/colorBackground</item>
+
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
     <style name="Animation.ForcedResizable" parent="@android:style/Animation">
         <item name="android:activityOpenEnterAnimation">@anim/forced_resizable_enter</item>
 
@@ -43,8 +55,8 @@
     <style name="DesktopModeHandleMenuActionButton">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">52dp</item>
-        <item name="android:textColor">@androidprv:color/materialColorOnSurface</item>
-        <item name="android:drawableTint">@androidprv:color/materialColorOnSurface</item>
+        <item name="android:textColor">@color/materialColorOnSurface</item>
+        <item name="android:drawableTint">@color/materialColorOnSurface</item>
         <item name="android:importantForAccessibility">yes</item>
         <item name="android:gravity">start|center_vertical</item>
         <item name="android:paddingHorizontal">16dp</item>
@@ -54,27 +66,28 @@
     </style>
 
     <style name="DesktopModeHandleMenuActionButtonImage">
-       <item name="android:layout_width">20dp</item>
-       <item name="android:layout_height">20dp</item>
-       <item name="android:layout_marginEnd">16dp</item>
-   </style>
+        <item name="android:layout_width">20dp</item>
+        <item name="android:layout_height">20dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+    </style>
 
     <style name="DesktopModeHandleMenuActionButtonTextView">
-       <item name="android:layout_width">0dp</item>
-       <item name="android:layout_height">wrap_content</item>
-       <item name="android:layout_weight">1</item>
-       <item name="android:textSize">14sp</item>
-       <item name="android:lineHeight">20sp</item>
-       <item name="android:textFontWeight">500</item>
-       <item name="android:textColor">@androidprv:color/materialColorOnSurface</item>
-       <item name="android:ellipsize">marquee</item>
-       <item name="android:scrollHorizontally">true</item>
-       <item name="android:singleLine">true</item>
-   </style>
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:lineHeight">20sp</item>
+        <item name="android:textColor">@color/materialColorOnSurface</item>
+        <item name="android:ellipsize">marquee</item>
+        <item name="android:scrollHorizontally">true</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:fontFamily">@*android:string/config_headlineFontFamilyMedium</item>
+    </style>
 
     <style name="DesktopModeHandleMenuWindowingButton">
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>
+        <item name="android:paddingHorizontal">14dp</item>
         <item name="android:scaleType">fitCenter</item>
         <item name="android:background">?android:selectableItemBackgroundBorderless</item>
     </style>
@@ -84,6 +97,13 @@
         <item name="android:layout_height">32dp</item>
         <item name="android:layout_margin">5dp</item>
         <item name="android:padding">4dp</item>
+    </style>
+
+    <style name="AppHeaderButtonStyle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_gravity">center_vertical|end</item>
+        <item name="android:layout_marginEnd">@dimen/desktop_mode_header_window_control_button_margin_end</item>
     </style>
 
     <style name="DockedDividerBackground">
@@ -101,7 +121,7 @@
 
     <style name="RestartDialogTitleText">
         <item name="android:textSize">24sp</item>
-        <item name="android:textColor">@androidprv:color/materialColorOnSurface</item>
+        <item name="android:textColor">@color/materialColorOnSurface</item>
         <item name="android:lineSpacingExtra">8sp</item>
         <item name="android:fontFamily">@*android:string/config_headlineFontFamily</item>
     </style>
@@ -113,23 +133,23 @@
 
     <style name="RestartDialogBodyText" parent="RestartDialogBodyStyle">
         <item name="android:letterSpacing">0.02</item>
-        <item name="android:textColor">@androidprv:color/materialColorOnSurfaceVariant</item>
+        <item name="android:textColor">@color/materialColorOnSurfaceVariant</item>
         <item name="android:lineSpacingExtra">6sp</item>
     </style>
 
     <style name="RestartDialogCheckboxText" parent="RestartDialogBodyStyle">
-        <item name="android:textColor">@androidprv:color/materialColorOnSurface</item>
+        <item name="android:textColor">@color/materialColorOnSurface</item>
         <item name="android:lineSpacingExtra">6sp</item>
     </style>
 
     <style name="RestartDialogDismissButton" parent="RestartDialogBodyStyle">
         <item name="android:lineSpacingExtra">2sp</item>
-        <item name="android:textColor">@androidprv:color/materialColorPrimary</item>
+        <item name="android:textColor">@color/materialColorPrimary</item>
     </style>
 
     <style name="RestartDialogConfirmButton" parent="RestartDialogBodyStyle">
         <item name="android:lineSpacingExtra">2sp</item>
-        <item name="android:textColor">@androidprv:color/materialColorOnPrimary</item>
+        <item name="android:textColor">@color/materialColorOnPrimary</item>
     </style>
 
     <style name="ReachabilityEduHandLayout" parent="Theme.AppCompat.Light">

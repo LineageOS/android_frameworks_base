@@ -18,8 +18,6 @@ package com.android.systemui.accessibility;
 
 import static android.view.WindowManager.LayoutParams;
 
-import static com.android.window.flags.Flags.scvhSurfaceControlLifetimeFix;
-
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
@@ -46,7 +44,9 @@ import android.view.LayoutInflater;
 import android.view.SurfaceControl;
 import android.view.SurfaceControlViewHost;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.WindowMetrics;
 import android.view.accessibility.AccessibilityManager;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
@@ -57,6 +57,7 @@ import androidx.annotation.UiThread;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.policy.ScreenDecorationsUtils;
+import com.android.systemui.Flags;
 import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.res.R;
 import com.android.systemui.util.leak.RotationUtils;
@@ -82,6 +83,7 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
      */
     private SurfaceControl mBorderSurfaceControl = null;
     private Rect mWindowBounds;
+    private WindowInsets mWindowInsets;
     private SurfaceControl.Transaction mTransaction;
     private View mFullscreenBorder = null;
     private int mBorderOffset;
@@ -155,7 +157,9 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
         mAccessibilityManager = accessibilityManager;
         mWindowManager = windowManager;
         mIWindowManager = iWindowManager;
-        mWindowBounds = mWindowManager.getCurrentWindowMetrics().getBounds();
+        WindowMetrics metrics = mWindowManager.getCurrentWindowMetrics();
+        mWindowBounds = metrics.getBounds();
+        mWindowInsets = metrics.getWindowInsets();
         mTransaction = transaction;
         mScvhSupplier = scvhSupplier;
         updateDimensions();
@@ -341,6 +345,9 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
             // instead of creating a new one.
             mFullscreenBorder = LayoutInflater.from(mContext)
                     .inflate(R.layout.fullscreen_magnification_border, null);
+            if (Flags.magnificationFullscreenBorderFixCorners()) {
+                updateDimensions();
+            }
             // Set the initial border view alpha manually so we won't show the border
             // accidentally after we apply show() to the SurfaceControl and before the
             // animation starts to run.
@@ -378,9 +385,7 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
             // Only attach if deemed necessary
             mAccessibilityManager.attachAccessibilityOverlayToDisplay(mDisplayId,
                     mBorderSurfaceControl);
-            if (scvhSurfaceControlLifetimeFix()) {
-                mShouldAttachOverlay = false;
-            }
+            mShouldAttachOverlay = false;
         }
         mDisplayManager.registerDisplayListener(mDisplayListener, mHandler);
 
@@ -428,7 +433,9 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
                 || (configDiff & ActivityInfo.CONFIG_SCREEN_SIZE) != 0
                 || (configDiff & ActivityInfo.CONFIG_ORIENTATION) != 0) {
             updateDimensions();
-            mWindowBounds.set(mWindowManager.getCurrentWindowMetrics().getBounds());
+            WindowMetrics metrics = mWindowManager.getCurrentWindowMetrics();
+            mWindowBounds.set(metrics.getBounds());
+            mWindowInsets = metrics.getWindowInsets();
             reCreateWindow = true;
         }
 
@@ -439,6 +446,9 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
         if (reCreateWindow) {
             final int newWidth = mWindowBounds.width() + 2 * mBorderOffset;
             final int newHeight = mWindowBounds.height() + 2 * mBorderOffset;
+            if (Flags.magnificationFullscreenBorderFixCorners()) {
+                applyCornerRadiusToBorder();
+            }
             mSurfaceControlViewHost.relayout(newWidth, newHeight);
             // Recenter the border
             mTransaction.setPosition(
@@ -458,8 +468,18 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
         }
     }
 
-    private boolean isActivated() {
+    /**
+     * Returns {@code true} if fullscreen magnification is activated, {@code false} otherwise.
+     */
+    public boolean isActivated() {
+        if (Flags.floatingMenuMagnificationStatusFix()) {
+            return mFullscreenBorder != null && !isDisabling();
+        }
         return mFullscreenBorder != null;
+    }
+
+    private boolean isDisabling() {
+        return mActivationState == DISABLING;
     }
 
     private void handleScreenRotation() {
@@ -493,10 +513,16 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
     }
 
     private void updateDimensions() {
-        mBorderOffset = mContext.getResources().getDimensionPixelSize(
-                R.dimen.magnifier_border_width_fullscreen_with_offset)
-                - mContext.getResources().getDimensionPixelSize(
-                        R.dimen.magnifier_border_width_fullscreen);
+        if (Flags.magnificationFullscreenBorderFixCorners()
+                && mFullscreenBorder instanceof FullscreenMagnificationBorderView) {
+            // FullscreenMagnificationBorderView does not need a SurfaceControl with offset spacing.
+            mBorderOffset = 0;
+        } else {
+            mBorderOffset = mContext.getResources().getDimensionPixelSize(
+                    R.dimen.magnifier_border_width_fullscreen_with_offset)
+                    - mContext.getResources().getDimensionPixelSize(
+                    R.dimen.magnifier_border_width_fullscreen);
+        }
         mBorderStoke = mContext.getResources().getDimensionPixelSize(
                 R.dimen.magnifier_border_width_fullscreen_with_offset);
     }
@@ -507,6 +533,17 @@ public class FullscreenMagnificationController implements ComponentCallbacks {
         if (!isActivated()) {
             return;
         }
+
+        if (Flags.magnificationFullscreenBorderFixCorners()
+                && mFullscreenBorder instanceof FullscreenMagnificationBorderView borderView) {
+            // TODO: b/503119660 - Delete the background from the XML after rolling out the flag.
+            borderView.setBackground(null);
+            borderView.setBorderSpec(mWindowBounds, mWindowInsets,
+                    mBorderStoke, mContext.getResources().getColor(
+                            R.color.magnification_border_color, mContext.getTheme()));
+            return;
+        }
+
         if (!(mFullscreenBorder.getBackground() instanceof GradientDrawable)) {
             // Wear doesn't use the same magnification border background. So early return here.
             return;

@@ -18,6 +18,7 @@ package android.service.displayhash;
 
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -41,25 +42,21 @@ import java.util.Map;
  *
  * The service will generate a DisplayHash based on arguments passed in. Then later that
  * same DisplayHash can be verified to determine that it was created by the system.
- *
- * @hide
  */
 @SystemApi
 public abstract class DisplayHashingService extends Service {
 
-    /** @hide **/
+    @Hide
     public static final String EXTRA_VERIFIED_DISPLAY_HASH =
             "android.service.displayhash.extra.VERIFIED_DISPLAY_HASH";
 
-    /** @hide **/
+    @Hide
     public static final String EXTRA_INTERVAL_BETWEEN_REQUESTS =
             "android.service.displayhash.extra.INTERVAL_BETWEEN_REQUESTS";
 
     /**
      * The {@link Intent} action that must be declared as handled by a service in its manifest
      * for the system to recognize it as a DisplayHash providing service.
-     *
-     * @hide
      */
     @SystemApi
     public static final String SERVICE_INTERFACE =

@@ -23,6 +23,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PACK
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -44,8 +45,8 @@ import java.util.Objects;
  * @see ClientTransaction
  * @see ClientTransactionItem
  * @see com.android.server.wm.ClientLifecycleManager
- * @hide
  */
+@Hide
 public abstract class ActivityTransactionItem extends ClientTransactionItem {
 
     /** Target client activity. */

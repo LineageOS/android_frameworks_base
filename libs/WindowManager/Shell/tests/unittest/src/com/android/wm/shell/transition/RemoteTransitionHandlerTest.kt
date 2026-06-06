@@ -18,6 +18,7 @@ package com.android.wm.shell.transition
 
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper.RunWithLooper
+import android.view.Surface
 import android.view.WindowManager
 import android.window.RemoteTransition
 import android.window.TransitionFilter
@@ -45,12 +46,15 @@ class RemoteTransitionHandlerTest : ShellTestCase() {
 
     private val testExecutor: TestSyncExecutor = TestSyncExecutor()
 
-    private val testRemoteTransition = RemoteTransition(TestRemoteTransition())
+    private val testRemoteTransition =
+        RemoteTransition(TestRemoteTransition()).setFilter(TransitionFilter())
+    private val testRemoteTransitionInfo =
+        TransitionRequestInfo.RemoteTransitionInfo(testRemoteTransition)
     private lateinit var handler: RemoteTransitionHandler
 
     @Before
     fun setUp() {
-        handler = RemoteTransitionHandler(testExecutor)
+        handler = RemoteTransitionHandler(testExecutor, mock<TransitionLeashManager>())
     }
 
     @Test
@@ -62,7 +66,8 @@ class RemoteTransitionHandlerTest : ShellTestCase() {
 
     @Test
     fun handleRequest_testRemoteTransition_returnsWindowContainerTransaction() {
-        val request = TransitionRequestInfo(WindowManager.TRANSIT_OPEN, null, testRemoteTransition)
+        val request =
+            TransitionRequestInfo(WindowManager.TRANSIT_OPEN, null, testRemoteTransitionInfo)
 
         assertTrue(handler.handleRequest(mock(), request) is WindowContainerTransaction)
     }
@@ -72,33 +77,92 @@ class RemoteTransitionHandlerTest : ShellTestCase() {
         val request = TransitionRequestInfo(WindowManager.TRANSIT_OPEN, null, null)
         handler.handleRequest(mock(), request)
 
-        val isHandled = handler.startAnimation(
-            /* transition= */ mock(),
-            /* info= */ createTransitionInfo(),
-            /* startTransaction= */ mock(),
-            /* finishTransaction= */ mock(),
-            /* finishCallback= */ {},
-        )
+        val isHandled =
+            handler.startAnimation(
+                /* transition= */ mock(),
+                /* info= */ createTransitionInfo(),
+                /* startTransaction= */ mock(),
+                /* finishTransaction= */ mock(),
+                /* finishCallback= */ {},
+            )
 
         assertFalse(isHandled)
     }
 
     @Test
     fun startAnimation_remoteTransition_returnsTrue() {
-        val request = TransitionRequestInfo(WindowManager.TRANSIT_OPEN, null, testRemoteTransition)
-        handler.addFiltered(TransitionFilter(), testRemoteTransition)
+        val request =
+            TransitionRequestInfo(WindowManager.TRANSIT_OPEN, null, testRemoteTransitionInfo)
+        handler.addFiltered(testRemoteTransition)
         handler.handleRequest(mock(), request)
 
-        val isHandled = handler.startAnimation(
-            /* transition= */ testRemoteTransition.remoteTransition.asBinder(),
-            /* info= */ createTransitionInfo(),
-            /* startTransaction= */ mock(),
-            /* finishTransaction= */ mock(),
-            /* finishCallback= */ {},
-        )
+        val isHandled =
+            handler.startAnimation(
+                /* transition= */ testRemoteTransition.remoteTransition.asBinder(),
+                /* info= */ createTransitionInfo(),
+                /* startTransaction= */ mock(),
+                /* finishTransaction= */ mock(),
+                /* finishCallback= */ {},
+            )
 
         assertTrue(isHandled)
     }
+
+    @Test
+    fun startAnimation_remoteTransition_displayRotationChange_returnsFalse() {
+        val request =
+            TransitionRequestInfo(WindowManager.TRANSIT_CHANGE, null, testRemoteTransitionInfo)
+        handler.addFiltered(testRemoteTransition)
+        handler.handleRequest(mock(), request)
+        val transitionInfo =
+            TransitionInfo(WindowManager.TRANSIT_CHANGE, /* flags= */ 0).apply {
+                addChange(
+                    createDisplayChange().apply {
+                        setRotation(Surface.ROTATION_0, Surface.ROTATION_90)
+                    }
+                )
+            }
+
+        val isHandled =
+            handler.startAnimation(
+                /* transition= */ testRemoteTransition.remoteTransition.asBinder(),
+                /* info= */ transitionInfo,
+                /* startTransaction= */ mock(),
+                /* finishTransaction= */ mock(),
+                /* finishCallback= */ {},
+            )
+
+        assertFalse(isHandled)
+    }
+
+    @Test
+    fun startAnimation_remoteTransition_orderOnlyDisplayChange_returnsTrue() {
+        val request =
+            TransitionRequestInfo(WindowManager.TRANSIT_OPEN, null, testRemoteTransitionInfo)
+        handler.addFiltered(testRemoteTransition)
+        handler.handleRequest(mock(), request)
+        val transitionInfo =
+            TransitionInfo(WindowManager.TRANSIT_CHANGE, /* flags= */ 0).apply {
+                addChange(createDisplayChange())
+            }
+
+        val isHandled =
+            handler.startAnimation(
+                /* transition= */ testRemoteTransition.remoteTransition.asBinder(),
+                /* info= */ transitionInfo,
+                /* startTransaction= */ mock(),
+                /* finishTransaction= */ mock(),
+                /* finishCallback= */ {},
+            )
+
+        assertTrue(isHandled)
+    }
+
+    private fun createDisplayChange(): TransitionInfo.Change =
+        TransitionInfo.Change(/* container= */ mock(), /* leash= */ mock()).apply {
+            mode = WindowManager.TRANSIT_CHANGE
+            flags = TransitionInfo.FLAG_IS_DISPLAY or TransitionInfo.FLAG_MOVED_TO_TOP
+        }
 
     private fun createTransitionInfo(
         type: Int = WindowManager.TRANSIT_OPEN,

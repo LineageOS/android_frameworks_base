@@ -16,6 +16,7 @@
 
 package android.telephony.ims.compat.stub;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -43,9 +44,8 @@ import java.util.List;
  *
  * DO NOT remove or change the existing APIs, only add new ones to this Base implementation or you
  * will break other implementations of ImsCallSession maintained by other ImsServices.
- *
- * @hide
  */
+@Hide
 
 public class ImsCallSessionImplBase extends IImsCallSession.Stub {
 
@@ -424,8 +424,8 @@ public class ImsCallSessionImplBase extends IImsCallSession.Stub {
      * @param bitsPerSecond This value is the bitrate received from the NW through the Recommended
      *        bitrate MAC Control Element message and ImsStack converts this value from MAC bitrate
      *        to audio/video codec bitrate (defined in TS26.114).
-     * @hide
      */
+    @Hide
     @Override
     public void callSessionNotifyAnbr(int mediaType, int direction, int bitsPerSecond) {
         // no-op; not supported in compat layer.

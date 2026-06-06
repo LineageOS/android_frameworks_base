@@ -18,12 +18,13 @@ package com.android.server.companion.virtual;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 import android.companion.virtual.IVirtualDevice;
 import android.companion.virtual.VirtualDevice;
-import android.companion.virtual.VirtualDeviceManager;
-import android.companion.virtual.VirtualDeviceParams;
+import android.companion.virtual.VirtualDeviceManager.VirtualDeviceListener;
 import android.companion.virtual.sensor.VirtualSensor;
 import android.content.Context;
+import android.content.Intent;
 import android.hardware.display.IVirtualDisplayCallback;
 import android.os.LocaleList;
 import android.util.ArraySet;
@@ -38,17 +39,18 @@ import java.util.function.Consumer;
  */
 public abstract class VirtualDeviceManagerInternal {
 
-    /** Interface to listen to the changes on the list of app UIDs running on any virtual device. */
+    /** Interface to listen to the changes on the list of app UIDs running on virtual devices. */
     public interface AppsOnVirtualDeviceListener {
-        /** Notifies that running apps on any virtual device has changed */
-        void onAppsOnAnyVirtualDeviceChanged(Set<Integer> allRunningUids);
+        /** Notifies that running apps on the virtual device with the given id has changed */
+        void onAppsRunningOnVirtualDeviceChanged(
+                int deviceId, @NonNull ArraySet<Integer> runningUids);
     }
 
-    /** Register a listener for changes of running app UIDs on any virtual device. */
+    /** Register a listener for changes of running app UIDs on virtual devices. */
     public abstract void registerAppsOnVirtualDeviceListener(
             @NonNull AppsOnVirtualDeviceListener listener);
 
-    /** Unregister a listener for changes of running app UIDs on any virtual device. */
+    /** Unregister a listener for changes of running app UIDs on virtual devices. */
     public abstract void unregisterAppsOnVirtualDeviceListener(
             @NonNull AppsOnVirtualDeviceListener listener);
 
@@ -61,21 +63,17 @@ public abstract class VirtualDeviceManagerInternal {
             @NonNull Consumer<String> persistentDeviceIdRemovedListener);
 
     /**
-     * Notifies that the set of apps running on virtual devices has changed.
-     * This method only notifies the listeners when the union of running UIDs on all virtual devices
-     * has changed.
-     */
-    public abstract void onAppsOnVirtualDeviceChanged();
-
-    /**
      * Notifies that an authentication prompt is about to be shown for an app with the given uid.
      */
     public abstract void onAuthenticationPrompt(int uid);
 
     /**
-     * Notifies the given persistent device IDs have been removed.
+     * Notifies that biometric prompt is about to be shown for an app.
+     *
+     * @param displayId The display ID on which biometric authentication is requested.
+     * @param packageName Package name of the calling application.
      */
-    public abstract void onPersistentDeviceIdsRemoved(Set<String> removedPersistentDeviceIds);
+    public abstract void onAuthenticationPrompt(int displayId, String packageName);
 
     /**
      * Gets the owner uid for a deviceId.
@@ -104,6 +102,21 @@ public abstract class VirtualDeviceManagerInternal {
      * the app is running on the default device or not.
      */
     public abstract @NonNull ArraySet<Integer> getDeviceIdsForUid(int uid);
+
+    /**
+     * Returns whether the given UID is associated with the virtual device with the given ID.
+     *
+     * <p>A device association is valid when either of the following is true:
+     *
+     * <ul>
+     *   <li>The UID is "seen" on the virtual device, i.e. there's an activity running on one of
+     *       the device's displays. {@link #getDeviceIdForDisplayId(int)} will contain the device ID
+     *       for that UID.
+     *   <li>There exists a service binding or provider use between the UID and the owner of the
+     *       virtual device, with the virtual device owner being the client process.
+     * </ul>
+     */
+    public abstract boolean isDeviceIdAssociationValid(int uid, int deviceId);
 
     /**
      * Notifies that a virtual display was created.
@@ -138,8 +151,7 @@ public abstract class VirtualDeviceManagerInternal {
      * If an app is on multiple virtual devices, the locale of the virtual device created the
      * earliest will be returned.
      *
-     * See {@link android.hardware.input.VirtualKeyboardConfig#setLanguageTag() for how the locale
-     * is specified for virtual keyboard.
+     * @see android.hardware.input.VirtualKeyboardConfig.Builder#setLanguageTag(String)
      */
     @Nullable
     public abstract LocaleList getPreferredLocaleListForUid(int uid);
@@ -203,16 +215,6 @@ public abstract class VirtualDeviceManagerInternal {
     public abstract @NonNull Set<String> getAllPersistentDeviceIds();
 
     /**
-     * Creates a virtual device where applications can launch and receive input events injected by
-     * the creator.
-     *
-     * <p>A Companion Device Manager association is not required. Only the system may create such
-     * virtual devices.</p>
-     */
-    public abstract @NonNull VirtualDeviceManager.VirtualDevice createVirtualDevice(
-            @NonNull VirtualDeviceParams params);
-
-    /**
      * Returns the details of the virtual device with the given ID, if any.
      *
      * <p>The returned object is a read-only representation of the virtual device that expose its
@@ -227,4 +229,63 @@ public abstract class VirtualDeviceManagerInternal {
      */
     @Nullable
     public abstract VirtualDevice getVirtualDevice(int deviceId);
+
+    /**
+     * Returns if the provided displayId is used for computer control session.
+     */
+    public abstract boolean isComputerControlDisplay(int displayId);
+
+    /**
+     * Check if the specified virtual display is currently being actively automated by an agent.
+     *
+     * <p>This is used to enforce security and privacy policies (such as Autofill
+     * restrictions or camera blocking) that apply when an automated agent is in
+     * control, but should be relaxed when a user is interacting with the session via
+     * an interactive mirror.
+     *
+     * <p>Note that this should only be used in cases where the policy will be applied
+     * *immediately*, and should NOT be precomputed or cached, as the "active" status of the
+     * computer controlled display may change at any time.
+     *
+     * @param displayId The ID of the virtual display to check.
+     * @return {@code true} if the display is associated with an active computer control
+     *         automation session; {@code false} otherwise.
+     */
+    public abstract boolean isActiveComputerControlDisplay(int displayId);
+
+    /**
+     * Returns the intent to replace the original intent launching an application that is being
+     * automated.
+     *
+     * <p>If the given package is not being automated for this user, or if no intent interception
+     * is needed, returns {@code null}.</p>
+     *
+     * @param packageName the app being launched
+     * @param userId the user associated with that app
+     * @param callingPackageName the package of the app that initiated the launch
+     * @param displayId the display id where the app is being launched
+     */
+    @Nullable
+    public abstract Intent createAutomatedAppLaunchWarningIntent(
+            @NonNull String packageName, @UserIdInt int userId, @Nullable String callingPackageName,
+            int displayId);
+
+    /**
+     * Returns if the provided notification id and tag are used for a computer control session by
+     * the given package.
+     */
+    // TODO(b/483645569): Remove when agents start passing a notification as part of the
+    // ComputerControlSessionParams.
+    public abstract boolean isComputerControlNotification(int notificationId,
+            @Nullable String notificationTag, @NonNull String packageName);
+
+    /**
+     * Returns whether the given notification channel is associated with any active computer
+     * control session.
+     */
+    public abstract boolean isNotificationChannelAssociatedWithAnyComputerControlSession(
+            @NonNull String packageName, @UserIdInt int userId, @NonNull String channelId);
+
+    /** Notifies that the top focused display ID has changed. */
+    public abstract void onTopFocusedDisplayChanged(int displayId);
 }

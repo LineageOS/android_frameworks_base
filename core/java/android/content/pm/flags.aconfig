@@ -95,6 +95,7 @@ flag {
     namespace: "package_manager_service"
     description: "Feature flag to enable the refactored Package Installer app with updated UI."
     bug: "420539987"
+    is_exported: true
 }
 
 flag {
@@ -124,13 +125,6 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
-}
-
-flag {
-    name: "cache_sdk_system_features"
-    namespace: "system_performance"
-    description: "Feature flag to enable optimized cache for SDK-defined system feature lookups."
-    bug: "326623529"
 }
 
 flag {
@@ -195,14 +189,6 @@ flag {
 }
 
 flag {
-    name: "min_target_sdk_24"
-    namespace: "responsible_apis"
-    description: "Feature flag to bump min target sdk to 24"
-    bug: "297603927"
-    is_fixed_read_only: true
-}
-
-flag {
     name: "get_package_info_with_fd"
     is_exported: true
     namespace: "package_manager_service"
@@ -226,15 +212,6 @@ flag {
     description: "Feature flag to enable installation of missing sdk dependency of app"
     bug: "370822870"
 }
-
-flag {
-    name: "include_feature_flags_in_package_cacher"
-    namespace: "package_manager_service"
-    description: "Include feature flag status when determining hits or misses in PackageCacher."
-    bug: "364771256"
-    is_fixed_read_only: true
-}
-
 flag {
     name: "change_launcher_badging"
     namespace: "package_manager_service"
@@ -263,14 +240,6 @@ flag {
 }
 
 flag {
-    name: "app_compat_warnings_16kb"
-    namespace: "devoptions_settings"
-    description: "Feature flag to enable page size app compat warnings based on the alignment checks."
-    bug: "418267369"
-    is_fixed_read_only: true
-}
-
-flag {
     name: "remove_hidden_module_usage"
     namespace: "modularization"
     description: "Feature flag to remove the consumption of the hidden module status (ModuleInfo#IsHidden) in the Android source tree."
@@ -286,14 +255,6 @@ flag {
 }
 
 flag {
-    name: "optimize_parsing_in_registered_services_cache"
-    namespace: "package_manager_service"
-    description: "Feature flag to optimize RegisteredServicesCache ServiceInfo parsing by using caches."
-    bug: "319137634"
-    is_fixed_read_only: true
-}
-
-flag {
     name: "always_load_past_certs_v4"
     is_exported: true
     namespace: "package_manager_service"
@@ -303,33 +264,20 @@ flag {
 }
 
 flag {
-    name: "parallel_package_parsing_across_system_dirs"
-    namespace: "system_performance"
-    description: "Continue parsing packages in system dirs instead of blocking on install completion for each directory."
-    bug: "401622806"
-}
-
-flag {
-    name: "protect_supervision_packages"
-    namespace: "supervision"
-    description: "Feature flag to enable protecting Supervision packages."
-    bug: "404779514"
-}
-
-flag {
-    name: "merge_package_changed_broadcast"
-    namespace: "package_manager_service"
-    description: "Feature flag to add delivery group policy for PACKAGE_CHANGED broadcast to allow merging broadcasts."
-    bug: "381949725"
-    is_fixed_read_only: true
-}
-
-flag {
     name: "verification_service"
     namespace: "package_manager_service"
     description: "Feature flag to enable the new verification service."
     bug: "360129103"
     is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "verification_service_adb"
+    namespace: "package_manager_service"
+    description: "Feature flag to add new ADB related APIs in the verification service"
+    bug: "460818215"
+    is_exported: true
 }
 
 flag {
@@ -341,19 +289,117 @@ flag {
 }
 
 flag {
-    name: "consolidate_package_changed_broadcasts"
+    name: "alternative_for_dexopt_cleanup"
+    namespace: "art_cloud"
+    description: "Flag guarding the alternative code path replacing the legacy dexopt code, to allow legacy dexopt cleanup."
+    bug: "258223472"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "verified_dexopt"
+    namespace: "hardware_backed_security"
+    description: "Flag guarding the PackageState verifiedDexOpt API."
+    is_exported: true
+    bug: "439646165"
+}
+
+flag {
+    name: "scan_apks_in_updated_apex_as_new_installs"
     namespace: "package_manager_service"
-    description: "Flag guarding the changes to consolidate package_changed broadcasts into a single one, instead of sending them individually"
-    bug: "433394697"
+    description: "Allow successful install of APEX containing APK, even with the same APK package in system image."
+    bug: "465115937"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "alternative_for_dexopt_cleanup"
-    namespace: "art_cloud"
-    description: "Flag guarding the alternative code path replacing the legacy dexopt code, to allow legacy dexopt cleanup."
-    bug: "258223472"
+    name: "sdk_dependency_installer_deprecation"
+    namespace: "package_manager_service"
+    description: "Flag guard dependency installer service feature deprecation"
+    is_exported: true
+    bug: "452585730"
+}
+
+flag {
+    name: "app_lock_shortcut_removal"
+    namespace: "security"
+    description: "Flag for the removal of shortcuts when app lock is enabled."
+    bug: "447547850"
+}
+
+flag {
+    name: "is_device_upgrading_uses_shared_memory"
+    namespace: "watch_software_performance"
+    description: "ApplicationPackageManager.isDeviceUpgrading() reads the value from shared memory"
+    bug: "452842853"
+}
+
+flag {
+    name: "protect_system_required_packages"
+    namespace: "package_manager_service"
+    description: "Protect system required packages from being disabled, hidden, or uninstalled"
+    bug: "476068582"
+}
+
+flag {
+    name: "protect_emergency_packages"
+    namespace: "package_manager_service"
+    description: "Feature flag to enable protecting Emergency packages."
+    bug: "461505124"
+}
+
+flag {
+    name: "trust_system_apk_signatures"
+    namespace: "package_manager_service"
+    description: "When enabled, signature verification will be skipped when recollecting signatures from a disabled system package during boot."
+    bug: "477359598"
+}
+
+flag {
+    name: "extend_verification_timeout_multiple_times"
+    namespace: "package_manager_service"
+    description: "PackageManagerService.extendVerificationTimeout() API allowed to be called by same id multiple times"
+    bug: "402455304"
+}
+
+flag {
+    name: "ignore_mac_permissions_package"
+    namespace: "security"
+    description: "Ignore obsolete <package> tag in mac_permissions.xml files"
+    bug: "481080144"
+}
+
+flag {
+    name: "preferred_activity_xml_scheme"
+    namespace: "documentsui"
+    description: "When reading preferred-activity/*.xml, follow ResolverActivity logic and don't include scheme in intent filters when scheme is file/content or data type is specified."
+    bug: "495525588"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "memory_budget_manifest"
+    namespace: "system_performance"
+    description: "Allow memory budget specifications in the Android manifest."
+    bug: "511272004"
+}
+
+flag {
+    name: "shortcut_prefix_matching"
+    is_exported: true
+    namespace: "launcher"
+    description: "Enable prefix-based matching for shortcuts in LauncherApps.ShortcutQuery."
+    bug: "510641283"
+}
+
+flag {
+    name: "return_only_system_apps_installed_in_user"
+    namespace: "package_manager_service"
+    description: "PackageManager#getInstalledPackages and PackageManager#getInstalledApplications don't return system apps not installed for user"
+    bug: "383067236"
     is_fixed_read_only: true
 }

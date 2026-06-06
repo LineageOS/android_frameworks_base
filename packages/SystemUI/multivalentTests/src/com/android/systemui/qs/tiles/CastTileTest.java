@@ -14,10 +14,6 @@
 
 package com.android.systemui.qs.tiles;
 
-import static com.android.systemui.flags.Flags.SIGNAL_CALLBACK_DEPRECATION;
-
-import static com.google.common.truth.Truth.assertThat;
-
 import static junit.framework.Assert.assertTrue;
 import static junit.framework.TestCase.assertEquals;
 
@@ -30,13 +26,20 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.Dialog;
+import android.content.Context;
 import android.media.MediaRouter;
 import android.media.MediaRouter.RouteInfo;
 import android.media.projection.MediaProjectionInfo;
 import android.media.projection.StopReason;
 import android.os.Handler;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.service.quicksettings.Tile;
 import android.testing.TestableLooper;
+import android.view.View;
+import android.view.Window;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.lifecycle.LifecycleOwner;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -44,9 +47,9 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.logging.MetricsLogger;
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.SysuiTestableContext;
 import com.android.systemui.animation.DialogTransitionAnimator;
 import com.android.systemui.classifier.FalsingManagerFake;
-import com.android.systemui.flags.FakeFeatureFlags;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.qs.QSHost;
@@ -55,10 +58,6 @@ import com.android.systemui.qs.logging.QSLogger;
 import com.android.systemui.qs.tiles.dialog.CastDetailsViewModel;
 import com.android.systemui.shade.domain.interactor.FakeShadeDialogContextInteractor;
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor;
-import com.android.systemui.statusbar.connectivity.IconState;
-import com.android.systemui.statusbar.connectivity.NetworkController;
-import com.android.systemui.statusbar.connectivity.SignalCallback;
-import com.android.systemui.statusbar.connectivity.WifiIndicators;
 import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository;
 import com.android.systemui.statusbar.policy.CastController;
 import com.android.systemui.statusbar.policy.CastDevice;
@@ -81,6 +80,8 @@ import java.util.List;
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @SmallTest
 public class CastTileTest extends SysuiTestCase {
+    private static final int PRIMARY_USER_ID = 0;
+    private static final int SECONDARY_USER_ID = 10;
 
     @Mock
     private CastController mController;
@@ -89,11 +90,7 @@ public class CastTileTest extends SysuiTestCase {
     @Mock
     private KeyguardStateController mKeyguard;
     @Mock
-    private NetworkController mNetworkController;
-    @Mock
     private QSHost mHost;
-    @Mock
-    SignalCallback mSignalCallback;
     @Mock
     private MetricsLogger mMetricsLogger;
     @Mock
@@ -114,9 +111,9 @@ public class CastTileTest extends SysuiTestCase {
     private final TileJavaAdapter mJavaAdapter = new TileJavaAdapter();
     private final FakeConnectivityRepository mConnectivityRepository =
             new FakeConnectivityRepository();
-    private final FakeFeatureFlags mFeatureFlags = new FakeFeatureFlags();
     private final ShadeDialogContextInteractor mShadeDialogContextInteractor =
             new FakeShadeDialogContextInteractor(mContext);
+    private final FakeDialogCreator mDialogCreator = new FakeDialogCreator();
 
     private TestableLooper mTestableLooper;
     private CastTile mCastTile;
@@ -137,79 +134,29 @@ public class CastTileTest extends SysuiTestCase {
 
     // -------------------------------------------------
     // All these tests for enabled/disabled wifi have hotspot not enabled
+
     @Test
-    public void testStateUnavailable_wifiDisabled() {
-        createAndStartTileOldImpl();
-        IconState qsIcon = new IconState(false, 0, "");
-        WifiIndicators indicators = new WifiIndicators(
-                false, mock(IconState.class),
-                qsIcon, false, false, "",
-                false, "");
-        mSignalCallback.setWifiIndicators(indicators);
+    @DisableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
+    public void stateUnavailable_noDefaultNetworks_newPipeline() {
+        createAndStartTile();
         mTestableLooper.processAllMessages();
 
         assertEquals(Tile.STATE_UNAVAILABLE, mCastTile.getState().state);
     }
 
     @Test
-    public void testStateUnavailable_wifiNotConnected() {
-        createAndStartTileOldImpl();
-        IconState qsIcon = new IconState(false, 0, "");
-        WifiIndicators indicators = new WifiIndicators(
-                true, mock(IconState.class),
-                qsIcon, false, false, "",
-                false, "");
-        mSignalCallback.setWifiIndicators(indicators);
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
+    public void stateInactive_noDefaultNetworks_skipWifiCheckEnabled() {
+        createAndStartTile();
         mTestableLooper.processAllMessages();
 
-        assertEquals(Tile.STATE_UNAVAILABLE, mCastTile.getState().state);
-    }
-
-    private void enableWifiAndProcessMessages() {
-        IconState qsIcon = new IconState(true, 0, "");
-        WifiIndicators indicators = new WifiIndicators(
-                true, mock(IconState.class),
-                qsIcon, false, false, "",
-                false, "");
-        mSignalCallback.setWifiIndicators(indicators);
-        mTestableLooper.processAllMessages();
-    }
-
-    @Test
-    public void testStateActive_wifiEnabledAndCasting() {
-        createAndStartTileOldImpl();
-        CastDevice device = createConnectedCastDevice();
-        List<CastDevice> devices = new ArrayList<>();
-        devices.add(device);
-        when(mController.getCastDevices()).thenReturn(devices);
-
-        enableWifiAndProcessMessages();
-        assertEquals(Tile.STATE_ACTIVE, mCastTile.getState().state);
-    }
-
-    @Test
-    public void testStateInactive_wifiEnabledNotCasting() {
-        createAndStartTileOldImpl();
-        enableWifiAndProcessMessages();
         assertEquals(Tile.STATE_INACTIVE, mCastTile.getState().state);
     }
-    // -------------------------------------------------
-
-    // -------------------------------------------------
-    // All these tests for enabled/disabled wifi have hotspot not enabled, and have the
-    // SIGNAL_CALLBACK_DEPRECATION flag set to true
 
     @Test
-    public void stateUnavailable_noDefaultNetworks_newPipeline() {
-        createAndStartTileNewImpl();
-        mTestableLooper.processAllMessages();
-
-        assertEquals(Tile.STATE_UNAVAILABLE, mCastTile.getState().state);
-    }
-
-    @Test
+    @DisableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
     public void stateUnavailable_mobileConnected_newPipeline() {
-        createAndStartTileNewImpl();
+        createAndStartTile();
         mConnectivityRepository.setMobileConnected(true);
         mTestableLooper.processAllMessages();
 
@@ -217,8 +164,18 @@ public class CastTileTest extends SysuiTestCase {
     }
 
     @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
+    public void stateInactive_mobileConnected_skipWifiCheckEnabled() {
+        createAndStartTile();
+        mConnectivityRepository.setMobileConnected(true);
+        mTestableLooper.processAllMessages();
+
+        assertEquals(Tile.STATE_INACTIVE, mCastTile.getState().state);
+    }
+
+    @Test
     public void stateInactive_wifiConnected_newPipeline() {
-        createAndStartTileNewImpl();
+        createAndStartTile();
         mConnectivityRepository.setWifiConnected(true);
         mTestableLooper.processAllMessages();
 
@@ -227,7 +184,7 @@ public class CastTileTest extends SysuiTestCase {
 
     @Test
     public void stateInactive_ethernetConnected_newPipeline() {
-        createAndStartTileNewImpl();
+        createAndStartTile();
         mConnectivityRepository.setEthernetConnected(true);
         mTestableLooper.processAllMessages();
 
@@ -236,7 +193,7 @@ public class CastTileTest extends SysuiTestCase {
 
     @Test
     public void stateActive_wifiConnectedAndCasting_newPipeline() {
-        createAndStartTileNewImpl();
+        createAndStartTile();
         CastDevice device = createConnectedCastDevice();
         List<CastDevice> devices = new ArrayList<>();
         devices.add(device);
@@ -251,7 +208,7 @@ public class CastTileTest extends SysuiTestCase {
 
     @Test
     public void stateActive_ethernetConnectedAndCasting_newPipeline() {
-        createAndStartTileNewImpl();
+        createAndStartTile();
         CastDevice device = createConnectedCastDevice();
         List<CastDevice> devices = new ArrayList<>();
         devices.add(device);
@@ -269,8 +226,9 @@ public class CastTileTest extends SysuiTestCase {
     // -------------------------------------------------
     // All these tests for enabled/disabled hotspot have wifi not enabled
     @Test
+    @DisableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
     public void testStateUnavailable_hotspotDisabled() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         mHotspotCallback.onHotspotChanged(false, 0);
         mTestableLooper.processAllMessages();
 
@@ -278,8 +236,19 @@ public class CastTileTest extends SysuiTestCase {
     }
 
     @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
+    public void testStateInactive_hotspotDisabled_skipWifiCheckEnabled() {
+        createAndStartTile();
+        mHotspotCallback.onHotspotChanged(false, 0);
+        mTestableLooper.processAllMessages();
+
+        assertEquals(Tile.STATE_INACTIVE, mCastTile.getState().state);
+    }
+
+    @Test
+    @DisableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
     public void testStateUnavailable_hotspotEnabledNotConnected() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         mHotspotCallback.onHotspotChanged(true, 0);
         mTestableLooper.processAllMessages();
 
@@ -287,8 +256,18 @@ public class CastTileTest extends SysuiTestCase {
     }
 
     @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
+    public void testStateInactive_hotspotEnabledNotConnected_skipWifiCheckEnabled() {
+        createAndStartTile();
+        mHotspotCallback.onHotspotChanged(true, 0);
+        mTestableLooper.processAllMessages();
+
+        assertEquals(Tile.STATE_INACTIVE, mCastTile.getState().state);
+    }
+
+    @Test
     public void testStateActive_hotspotEnabledAndConnectedAndCasting() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         CastDevice device = createConnectedCastDevice();
         List<CastDevice> devices = new ArrayList<>();
         devices.add(device);
@@ -301,7 +280,7 @@ public class CastTileTest extends SysuiTestCase {
 
     @Test
     public void testStateInactive_hotspotEnabledAndConnectedAndNotCasting() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         mHotspotCallback.onHotspotChanged(true, 1);
         mTestableLooper.processAllMessages();
         assertEquals(Tile.STATE_INACTIVE, mCastTile.getState().state);
@@ -310,7 +289,7 @@ public class CastTileTest extends SysuiTestCase {
 
     @Test
     public void testHandleClick_castDevicePresent() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         CastDevice device = new CastDevice(
                 "id",
                 /* name= */ null,
@@ -323,7 +302,9 @@ public class CastTileTest extends SysuiTestCase {
         when(mController.getCastDevices()).thenReturn(devices);
         when(mKeyguard.isShowing()).thenReturn(true);
 
-        enableWifiAndProcessMessages();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
+
         mCastTile.handleClick(null /* view */);
         mTestableLooper.processAllMessages();
 
@@ -332,7 +313,7 @@ public class CastTileTest extends SysuiTestCase {
 
     @Test
     public void testHandleClick_projectionOnly() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         CastDevice device = new CastDevice(
                 "id",
                 /* name= */ null,
@@ -344,7 +325,9 @@ public class CastTileTest extends SysuiTestCase {
         devices.add(device);
         when(mController.getCastDevices()).thenReturn(devices);
 
-        enableWifiAndProcessMessages();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
+
         mCastTile.handleClick(null /* view */);
         mTestableLooper.processAllMessages();
 
@@ -354,7 +337,7 @@ public class CastTileTest extends SysuiTestCase {
 
     @Test
     public void testUpdateState_projectionOnly() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         CastDevice device = new CastDevice(
                 "id",
                 /* name= */ "Test Projection Device",
@@ -366,7 +349,9 @@ public class CastTileTest extends SysuiTestCase {
         devices.add(device);
         when(mController.getCastDevices()).thenReturn(devices);
 
-        enableWifiAndProcessMessages();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
+
         assertEquals(Tile.STATE_ACTIVE, mCastTile.getState().state);
         assertTrue(mCastTile.getState().secondaryLabel.toString()
                 .startsWith("Test Projection Device"));
@@ -374,7 +359,7 @@ public class CastTileTest extends SysuiTestCase {
 
     @Test
     public void testUpdateState_castingAndProjection() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         CastDevice casting = new CastDevice(
                 "id1",
                 /* name= */ "Test Casting Device",
@@ -395,7 +380,8 @@ public class CastTileTest extends SysuiTestCase {
         devices.add(projection);
         when(mController.getCastDevices()).thenReturn(devices);
 
-        enableWifiAndProcessMessages();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
 
         // Note here that the tile should be active, and should choose casting over projection.
         assertEquals(Tile.STATE_ACTIVE, mCastTile.getState().state);
@@ -405,7 +391,7 @@ public class CastTileTest extends SysuiTestCase {
 
     @Test
     public void testUpdateState_connectedAndConnecting() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         CastDevice connecting = new CastDevice(
                 "id",
                 /* name= */ "Test Connecting Device",
@@ -425,7 +411,8 @@ public class CastTileTest extends SysuiTestCase {
         devices.add(connected);
         when(mController.getCastDevices()).thenReturn(devices);
 
-        enableWifiAndProcessMessages();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
 
         // Tile should be connected and always prefer the connected device.
         assertEquals(Tile.STATE_ACTIVE, mCastTile.getState().state);
@@ -434,8 +421,9 @@ public class CastTileTest extends SysuiTestCase {
     }
 
     @Test
+    @DisableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
     public void testExpandView_wifiNotConnected() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         mCastTile.refreshState();
         mTestableLooper.processAllMessages();
 
@@ -443,29 +431,42 @@ public class CastTileTest extends SysuiTestCase {
     }
 
     @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
+    public void testExpandView_wifiNotConnected_skipWifiCheckEnabled() {
+        createAndStartTile();
+        mCastTile.refreshState();
+        mTestableLooper.processAllMessages();
+
+        assertTrue(mCastTile.getState().forceExpandIcon);
+    }
+
+
+    @Test
     public void testExpandView_wifiEnabledNotCasting() {
-        createAndStartTileOldImpl();
-        enableWifiAndProcessMessages();
+        createAndStartTile();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
 
         assertTrue(mCastTile.getState().forceExpandIcon);
     }
 
     @Test
     public void testExpandView_casting_projection() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         CastDevice device = createConnectedCastDevice();
         List<CastDevice> devices = new ArrayList<>();
         devices.add(device);
         when(mController.getCastDevices()).thenReturn(devices);
 
-        enableWifiAndProcessMessages();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
 
         assertFalse(mCastTile.getState().forceExpandIcon);
     }
 
     @Test
     public void testExpandView_connecting_projection() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         CastDevice connecting = new CastDevice(
                 "id",
                 /* name= */
@@ -479,14 +480,15 @@ public class CastTileTest extends SysuiTestCase {
         devices.add(connecting);
         when(mController.getCastDevices()).thenReturn(devices);
 
-        enableWifiAndProcessMessages();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
 
         assertFalse(mCastTile.getState().forceExpandIcon);
     }
 
     @Test
     public void testExpandView_casting_mediaRoute() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         CastDevice device = new CastDevice(
                 "id",
                 /* name= */ "Test Router Device",
@@ -499,14 +501,15 @@ public class CastTileTest extends SysuiTestCase {
         devices.add(device);
         when(mController.getCastDevices()).thenReturn(devices);
 
-        enableWifiAndProcessMessages();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
 
         assertTrue(mCastTile.getState().forceExpandIcon);
     }
 
     @Test
     public void testExpandView_connecting_mediaRoute() {
-        createAndStartTileOldImpl();
+        createAndStartTile();
         CastDevice connecting = new CastDevice(
                 "id",
                 /* name= */ "Test Router Device",
@@ -518,14 +521,16 @@ public class CastTileTest extends SysuiTestCase {
         devices.add(connecting);
         when(mController.getCastDevices()).thenReturn(devices);
 
-        enableWifiAndProcessMessages();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
 
         assertTrue(mCastTile.getState().forceExpandIcon);
     }
 
     @Test
+    @DisableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_SKIP_WIFI_CHECK)
     public void testDetailsViewUnavailableState_returnsNull() {
-        createAndStartTileNewImpl();
+        createAndStartTile();
         mTestableLooper.processAllMessages();
 
         assertEquals(Tile.STATE_UNAVAILABLE, mCastTile.getState().state);
@@ -534,7 +539,7 @@ public class CastTileTest extends SysuiTestCase {
 
     @Test
     public void testDetailsViewAvailableState_returnsNotNull() {
-        createAndStartTileNewImpl();
+        createAndStartTile();
         CastDevice device = createConnectedCastDevice();
         List<CastDevice> devices = new ArrayList<>();
         devices.add(device);
@@ -547,62 +552,66 @@ public class CastTileTest extends SysuiTestCase {
     }
 
     @Test
-    public void testStateInactive_emptyStateDescription() {
-        createAndStartTileOldImpl();
-        enableWifiAndProcessMessages();
-        assertThat(mCastTile.getState().stateDescription.isEmpty()).isTrue();
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_HSUM_FIX)
+    public void initialize_castControllerUserIdIsSet() {
+        when(mHost.getUserId()).thenReturn(PRIMARY_USER_ID);
+
+        createAndStartTile();
+
+        verify(mController).setCurrentUserId(eq(PRIMARY_USER_ID));
     }
 
-    /**
-     * For simplicity, let this method still set the field even though that's kind of gross
-     */
-    private void createAndStartTileOldImpl() {
-        mFeatureFlags.set(SIGNAL_CALLBACK_DEPRECATION, false);
-        mCastTile = new CastTile(
-                mHost,
-                mUiEventLogger,
-                mTestableLooper.getLooper(),
-                new Handler(mTestableLooper.getLooper()),
-                new FalsingManagerFake(),
-                mMetricsLogger,
-                mStatusBarStateController,
-                mActivityStarter,
-                mQSLogger,
-                mController,
-                mKeyguard,
-                mNetworkController,
-                mHotspotController,
-                mDialogTransitionAnimator,
-                mConnectivityRepository,
-                mJavaAdapter,
-                mFeatureFlags,
-                mShadeDialogContextInteractor,
-                mCastDetailsViewModelFactory
-        );
-        mCastTile.initialize();
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_HSUM_FIX)
+    public void switchUser_castControllerUserIdIsSet() {
+        when(mHost.getUserId()).thenReturn(PRIMARY_USER_ID);
+        createAndStartTile();
+        when(mHost.getUserId()).thenReturn(SECONDARY_USER_ID);
 
-        // We are not setting the mocks to listening, so we trigger a first refresh state to
-        // set the initial state
-        mCastTile.refreshState();
-
+        mCastTile.userSwitch(SECONDARY_USER_ID);
         mTestableLooper.processAllMessages();
 
-        mCastTile.handleSetListening(true);
-        ArgumentCaptor<SignalCallback> signalCallbackArgumentCaptor =
-                ArgumentCaptor.forClass(SignalCallback.class);
-        verify(mNetworkController).observe(any(LifecycleOwner.class),
-                signalCallbackArgumentCaptor.capture());
-        mSignalCallback = signalCallbackArgumentCaptor.getValue();
-
-        ArgumentCaptor<HotspotController.Callback> hotspotCallbackArgumentCaptor =
-                ArgumentCaptor.forClass(HotspotController.Callback.class);
-        verify(mHotspotController).observe(any(LifecycleOwner.class),
-                hotspotCallbackArgumentCaptor.capture());
-        mHotspotCallback = hotspotCallbackArgumentCaptor.getValue();
+        verify(mController).setCurrentUserId(eq(SECONDARY_USER_ID));
     }
 
-    private void createAndStartTileNewImpl() {
-        mFeatureFlags.set(SIGNAL_CALLBACK_DEPRECATION, true);
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_HSUM_FIX)
+    public void createDialog_primaryUser_usesCorrectContext() {
+        mContext.ensureTestableResources();
+        when(mHost.getUserContext()).thenReturn(mContext);
+
+        List<CastDevice> emptyDeviceList = List.of();
+        when(mController.getCastDevices()).thenReturn(emptyDeviceList);
+        createAndStartTile();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
+
+        mCastTile.handleClick(null /* view */);
+        mTestableLooper.processAllMessages();
+
+        assertEquals(mDialogCreator.mLastContextPassedToCreateDialog, mContext);
+    }
+
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_HSUM_FIX)
+    public void createDialog_secondaryUser_usesCorrectContext() {
+        SysuiTestableContext secondaryUserContext = new SysuiTestableContext(mContext);
+        secondaryUserContext.ensureTestableResources();
+        when(mHost.getUserContext()).thenReturn(secondaryUserContext);
+
+        List<CastDevice> emptyDeviceList = List.of();
+        when(mController.getCastDevices()).thenReturn(emptyDeviceList);
+        createAndStartTile();
+        mConnectivityRepository.setWifiConnected(true);
+        mTestableLooper.processAllMessages();
+
+        mCastTile.handleClick(null /* view */);
+        mTestableLooper.processAllMessages();
+
+        assertEquals(mDialogCreator.mLastContextPassedToCreateDialog, secondaryUserContext);
+    }
+
+    private void createAndStartTile() {
         mCastTile = new CastTile(
                 mHost,
                 mUiEventLogger,
@@ -615,19 +624,18 @@ public class CastTileTest extends SysuiTestCase {
                 mQSLogger,
                 mController,
                 mKeyguard,
-                mNetworkController,
                 mHotspotController,
                 mDialogTransitionAnimator,
                 mConnectivityRepository,
                 mJavaAdapter,
-                mFeatureFlags,
                 mShadeDialogContextInteractor,
-                mCastDetailsViewModelFactory
+                mCastDetailsViewModelFactory,
+                mDialogCreator
         );
         mCastTile.initialize();
+        mCastTile.setTileSpec(CastTile.TILE_SPEC);
 
-        // Since we do not capture the callbacks like in the old impl, set the state to RESUMED
-        // So that TileJavaAdapter is collecting on flows
+        // Set the state to RESUMED so that TileJavaAdapter is collecting on flows
         mCastTile.setListening(new Object(), true);
 
         mTestableLooper.processAllMessages();
@@ -648,4 +656,29 @@ public class CastTileTest extends SysuiTestCase {
                 /* origin= */ CastDevice.CastOrigin.MediaProjection,
                 /* tag= */ null);
     }
+
+    private static class FakeDialogCreator extends CastTile.DialogCreator {
+        Context mLastContextPassedToCreateDialog;
+
+        @Override
+        public Dialog createDialog(Context context, int routeTypes, View.OnClickListener listener,
+                int theme, boolean showProgressBarWhenEmpty) {
+            mLastContextPassedToCreateDialog = context;
+
+            Window window = mock(Window.class);
+            View decorView = mock(View.class);
+            when(decorView.getResources()).thenReturn(context.getResources());
+            when(window.getDecorView()).thenReturn(decorView);
+            when(window.getAttributes()).thenReturn(new android.view.WindowManager.LayoutParams());
+
+            Dialog dialog = mock(Dialog.class);
+            when(dialog.getContext()).thenReturn(context);
+            when(dialog.getWindow()).thenReturn(window);
+            OnBackInvokedDispatcher backInvokedDispatcher = mock(OnBackInvokedDispatcher.class);
+            when(dialog.getOnBackInvokedDispatcher()).thenReturn(backInvokedDispatcher);
+
+            return dialog;
+        }
+    }
+
 }

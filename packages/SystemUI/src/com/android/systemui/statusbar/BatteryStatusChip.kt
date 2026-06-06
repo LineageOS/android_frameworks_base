@@ -26,6 +26,7 @@ import com.android.systemui.battery.BatteryMeterView
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.events.BackgroundAnimatableView
+import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 
 class BatteryStatusChip @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     FrameLayout(context, attrs), BackgroundAnimatableView {
@@ -56,7 +57,7 @@ class BatteryStatusChip @JvmOverloads constructor(context: Context, attrs: Attri
         roundedContainer.setLeftTopRightBottom(l - left, t - top, r - left, b - top)
     }
 
-    fun setBatteryLevel(@IntRange(from = 0, to = 100) batteryLevel: Int) {
+    fun setBatteryLevel(@IntRange(from = 0, to = BATTERY_FULL.toLong()) batteryLevel: Int) {
         batteryMeterView.setForceShowPercent(true)
         batteryMeterView.onBatteryLevelChanged(batteryLevel, true)
     }

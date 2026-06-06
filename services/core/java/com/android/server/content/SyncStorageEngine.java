@@ -21,6 +21,7 @@ import static com.android.server.content.SyncLogger.logSafe;
 import android.accounts.Account;
 import android.accounts.AccountAndUser;
 import android.accounts.AccountManager;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.backup.BackupManager;
 import android.content.ComponentName;
@@ -82,9 +83,8 @@ import java.util.TimeZone;
 /**
  * Singleton that tracks the sync data and overall sync
  * history on the device.
- *
- * @hide
  */
+@Hide
 public class SyncStorageEngine {
 
     private static final String TAG = "SyncManager";

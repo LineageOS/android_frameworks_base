@@ -16,6 +16,7 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.content.ContentResolver;
 import android.net.Uri;
@@ -26,14 +27,13 @@ import android.telephony.mbms.vendor.VendorUtils;
 /**
  * Wrapper for a pair of {@link Uri}s that describe a temp file used by the middleware to
  * download files via cell-broadcast.
- * @hide
  */
 @SystemApi
 public final class UriPathPair implements Parcelable {
     private final Uri mFilePathUri;
     private final Uri mContentUri;
 
-    /** @hide */
+    @Hide
     public UriPathPair(Uri fileUri, Uri contentUri) {
         if (fileUri == null || !ContentResolver.SCHEME_FILE.equals(fileUri.getScheme())) {
             throw new IllegalArgumentException("File URI must have file scheme");
@@ -46,7 +46,7 @@ public final class UriPathPair implements Parcelable {
         mContentUri = contentUri;
     }
 
-    /** @hide */
+    @Hide
     private UriPathPair(Parcel in) {
         mFilePathUri = in.readParcelable(Uri.class.getClassLoader(), android.net.Uri.class);
         mContentUri = in.readParcelable(Uri.class.getClassLoader(), android.net.Uri.class);

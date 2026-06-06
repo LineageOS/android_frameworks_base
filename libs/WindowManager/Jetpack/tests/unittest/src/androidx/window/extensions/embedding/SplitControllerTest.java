@@ -17,10 +17,14 @@
 package androidx.window.extensions.embedding;
 
 import static android.app.ActivityManager.START_CANCELED;
+import static android.app.ActivityManager.START_DELIVERED_TO_TOP;
+import static android.app.ActivityManager.START_SUCCESS;
+import static android.app.ActivityOptions.KEY_LAUNCH_TASK_FRAGMENT_TOKEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.window.TaskFragmentOperation.OP_TYPE_CREATE_TASK_FRAGMENT;
+import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT;
 import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REPARENTED_TO_TASK;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_APPEARED;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_ERROR;
@@ -60,6 +64,7 @@ import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.clearInvocations;
@@ -108,6 +113,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.ArgumentMatcher;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
@@ -132,8 +138,12 @@ import java.util.function.Consumer;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class SplitControllerTest {
-    private static final Intent PLACEHOLDER_INTENT = new Intent().setComponent(
-            new ComponentName("test", "placeholder"));
+    private static final Intent PLACEHOLDER_INTENT = new Intent()
+            .setComponent(new ComponentName("test", "placeholder"))
+            .setAction(Intent.ACTION_MAIN);
+    private static final ArgumentMatcher<Intent> PLACEHOLDER_MATCHER =
+            i -> PLACEHOLDER_INTENT.getComponent() == i.getComponent()
+            && PLACEHOLDER_INTENT.getAction() == i.getAction();
 
     @Rule
     public MockitoRule rule = MockitoJUnit.rule();
@@ -384,11 +394,79 @@ public class SplitControllerTest {
         final Bundle bundle = new Bundle();
         bundle.putBinder(ActivityOptions.KEY_LAUNCH_TASK_FRAGMENT_TOKEN,
                 container.getTaskFragmentToken());
-        monitor.mCurrentIntent = intent;
+        monitor.mCurrentPendingAppearedIntent = intent;
         doReturn(container).when(mSplitController).getContainer(any(IBinder.class));
 
         monitor.onStartActivityResult(START_CANCELED, bundle);
         assertNull(container.getPendingAppearedIntent());
+    }
+
+    @Test
+    public void testOnStartActivityResultError_notClearPendingForExistingContainer() {
+        final SplitController.ActivityStartMonitor monitor =
+                mSplitController.getActivityStartMonitor();
+        final Intent intent = new Intent();
+        final Bundle options0 = new Bundle();
+        setupSplitRule(mActivity, intent, false /* clearTop */);
+
+        // On creating a new split pair, keep track of the pending Intent.
+        monitor.onStartActivity(mActivity, intent, options0);
+        final IBinder tfToken = options0.getBinder(KEY_LAUNCH_TASK_FRAGMENT_TOKEN);
+        final TaskFragmentContainer container = mSplitController.getContainer(tfToken);
+
+        assertEquals(intent, monitor.mCurrentPendingAppearedIntent);
+        assertNotNull(container);
+        assertEquals(intent, container.getPendingAppearedIntent());
+
+        // On success, do not clear the pending Intent.
+        monitor.onStartActivityResult(START_SUCCESS, options0);
+
+        assertNull(monitor.mCurrentPendingAppearedIntent);
+        assertEquals(intent, container.getPendingAppearedIntent());
+
+        // On reusing an existing split pair, do not track of the pending Intent.
+        final Bundle options1 = new Bundle();
+        monitor.onStartActivity(mActivity, intent, options1);
+
+        assertEquals(tfToken, options1.getBinder(KEY_LAUNCH_TASK_FRAGMENT_TOKEN));
+        assertNull(monitor.mCurrentPendingAppearedIntent);
+
+        // On failure of a non-tracking Intent, do not clear the pending Intent.
+        monitor.onStartActivityResult(START_DELIVERED_TO_TOP, options1);
+
+        assertEquals(intent, container.getPendingAppearedIntent());
+    }
+
+    @Test
+    public void testOnStartActivity_emptyExistingTaskFragment_setPendingAppearedIntent() {
+        final SplitController.ActivityStartMonitor monitor =
+                mSplitController.getActivityStartMonitor();
+        final Intent intent = new Intent();
+        final Bundle options0 = new Bundle();
+        setupSplitRule(mActivity, intent, false /* clearTop */);
+
+        // On creating a new split pair, keep track of the pending Intent.
+        monitor.onStartActivity(mActivity, intent, options0);
+        final IBinder tfToken = options0.getBinder(KEY_LAUNCH_TASK_FRAGMENT_TOKEN);
+        final TaskFragmentContainer container = mSplitController.getContainer(tfToken);
+
+        assertEquals(intent, monitor.mCurrentPendingAppearedIntent);
+        assertNotNull(container);
+        assertEquals(intent, container.getPendingAppearedIntent());
+
+        // On failure of a tracking Intent, clear the pending Intent.
+        monitor.onStartActivityResult(START_DELIVERED_TO_TOP, options0);
+
+        assertNull(container.getPendingAppearedIntent());
+
+        // On launching another activity into the existing empty container, keep track of the
+        // pending Intent.
+        final Bundle option1 = new Bundle();
+        monitor.onStartActivity(mActivity, intent, option1);
+
+        assertEquals(tfToken, option1.getBinder(KEY_LAUNCH_TASK_FRAGMENT_TOKEN));
+        assertEquals(intent, monitor.mCurrentPendingAppearedIntent);
+        assertEquals(intent, container.getPendingAppearedIntent());
     }
 
     @Test
@@ -404,7 +482,7 @@ public class SplitControllerTest {
     public void testOnActivityReparentedToTask_sameProcess() {
         mSplitController.onActivityReparentedToTask(mTransaction, TASK_ID, new Intent(),
                 mActivity.getActivityToken(), null /* fillTaskActivityToken */,
-                null /* lastOverlayToken */);
+                null /* lastOverlayToken */, true /* isActivityInOrganizerProcess */);
 
         // Treated as on activity created, but allow to split as primary.
         verify(mSplitController).resolveActivityToContainer(mTransaction,
@@ -422,12 +500,42 @@ public class SplitControllerTest {
         final Intent intent = new Intent();
 
         mSplitController.onActivityReparentedToTask(mTransaction, TASK_ID, intent, activityToken,
-                null /* fillTaskActivityToken */, null /* lastOverlayToken */);
+                null /* fillTaskActivityToken */, null /* lastOverlayToken */,
+                false /* isActivityInOrganizerProcess */);
 
         // Treated as starting new intent
         verify(mSplitController, never()).resolveActivityToContainer(any(), any(), anyBoolean());
         verify(mSplitController).resolveStartActivityIntent(any(), eq(TASK_ID), eq(intent),
                 isNull());
+    }
+
+    @Test
+    public void testOnActivityReparentedToTask_notTrackedButSameProcess() {
+        // Simulate an activity that is not yet sent to app process.
+        final IBinder activityToken = new Binder();
+        final Intent intent = new Intent();
+
+        // Set up split rule for mActivity and intent
+        setupSplitRule(mActivity, intent);
+        // Create a matching container with mActivity
+        final TaskFragmentContainer primaryContainer = createMockTaskFragmentContainer(mActivity);
+
+        mSplitController.onActivityReparentedToTask(mTransaction, TASK_ID, intent, activityToken,
+                null /* fillTaskActivityToken */, null /* lastOverlayToken */,
+                true /* isActivityInOrganizerProcess */);
+
+        // Verify addPendingAppearedActivity was called with the activityToken
+        final SplitContainer splitContainer = mSplitController.getActiveSplitForContainer(
+                primaryContainer);
+        assertNotNull(splitContainer);
+        assertEquals(primaryContainer, splitContainer.getPrimaryContainer());
+        assertTrue(splitContainer.getSecondaryContainer().hasPendingAppearedActivity(
+                activityToken));
+
+        // Verify reparent was called
+        verify(mTransaction).reparentActivityToTaskFragment(
+                splitContainer.getSecondaryContainer().getTaskFragmentToken(),
+                activityToken);
     }
 
     @Test
@@ -688,7 +796,7 @@ public class SplitControllerTest {
 
         assertTrue(result);
         verify(mSplitPresenter).startActivityToSide(eq(mTransaction), eq(mActivity),
-                eq(PLACEHOLDER_INTENT), mBundleArgumentCaptor.capture(),
+                argThat(PLACEHOLDER_MATCHER), mBundleArgumentCaptor.capture(),
                 eq(placeholderRule), eq(SPLIT_ATTRIBUTES), eq(true) /* isPlaceholder */);
 
         final ActivityOptions activityOptions =
@@ -727,7 +835,7 @@ public class SplitControllerTest {
 
         assertTrue(result);
         verify(mSplitPresenter).startActivityToSide(eq(mTransaction), eq(mActivity),
-                eq(PLACEHOLDER_INTENT), mBundleArgumentCaptor.capture(),
+                argThat(PLACEHOLDER_MATCHER), mBundleArgumentCaptor.capture(),
                 eq(placeholderRule), eq(SPLIT_ATTRIBUTES), eq(true) /* isPlaceholder */);
 
         final ActivityOptions activityOptions =
@@ -766,7 +874,7 @@ public class SplitControllerTest {
 
         assertTrue(result);
         verify(mSplitPresenter).startActivityToSide(eq(mTransaction), eq(mActivity),
-                eq(PLACEHOLDER_INTENT), mBundleArgumentCaptor.capture(),
+                argThat(PLACEHOLDER_MATCHER), mBundleArgumentCaptor.capture(),
                 eq(placeholderRule), eq(SPLIT_ATTRIBUTES), eq(true) /* isPlaceholder */);
 
         final ActivityOptions activityOptions =
@@ -1216,7 +1324,26 @@ public class SplitControllerTest {
         mSplitController.onTransactionReady(transaction);
 
         verify(mSplitController).onActivityReparentedToTask(any(), eq(TASK_ID), eq(intent),
-                eq(activityToken), any(), any());
+                eq(activityToken), any(), any(), anyBoolean());
+        verify(mSplitPresenter).onTransactionHandled(eq(transaction.getTransactionToken()), any(),
+                anyInt(), anyBoolean());
+    }
+
+    @Test
+    public void testOnTransactionReady_activityRemovedFromTaskFragment() {
+        final TaskFragmentTransaction transaction = new TaskFragmentTransaction();
+        final IBinder activityToken = new Binder();
+        final TaskFragmentContainer container = createMockTaskFragmentContainer(mActivity);
+        spyOn(container);
+
+        transaction.addChange(new TaskFragmentTransaction.Change(
+                TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT)
+                .setTaskId(TASK_ID)
+                .setTaskFragmentToken(container.getTaskFragmentToken())
+                .setActivityToken(activityToken));
+        mSplitController.onTransactionReady(transaction);
+
+        verify(container).removePendingAppearedActivity(eq(activityToken));
         verify(mSplitPresenter).onTransactionHandled(eq(transaction.getTransactionToken()), any(),
                 anyInt(), anyBoolean());
     }
@@ -1346,7 +1473,7 @@ public class SplitControllerTest {
         mSplitController.launchPlaceholderIfNecessary(mTransaction, mActivity,
                 true /* isOnCreated */);
 
-        verify(mTransaction).startActivityInTaskFragment(any(), any(), eq(PLACEHOLDER_INTENT),
+        verify(mTransaction).startActivityInTaskFragment(any(), any(), argThat(PLACEHOLDER_MATCHER),
                 any());
     }
 
@@ -1360,7 +1487,7 @@ public class SplitControllerTest {
                 true /* isOnCreated */);
 
         assertTrue(container.hasActivity(mActivity.getActivityToken()));
-        verify(mTransaction).startActivityInTaskFragment(any(), any(), eq(PLACEHOLDER_INTENT),
+        verify(mTransaction).startActivityInTaskFragment(any(), any(), argThat(PLACEHOLDER_MATCHER),
                 any());
     }
 

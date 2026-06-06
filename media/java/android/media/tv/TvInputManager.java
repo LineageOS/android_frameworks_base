@@ -18,6 +18,7 @@ package android.media.tv;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -102,27 +103,29 @@ public final class TvInputManager {
 
     /**
      * A demux device of DVB API for controlling the filters of DVB hardware/software.
-     * @hide
      */
+    @Hide
     public static final int DVB_DEVICE_DEMUX = DVB_DEVICE_START;
+
      /**
      * A DVR device of DVB API for reading transport streams.
-     * @hide
      */
+     @Hide
     public static final int DVB_DEVICE_DVR = 1;
+
     /**
      * A frontend device of DVB API for controlling the tuner and DVB demodulator hardware.
-     * @hide
      */
+    @Hide
     public static final int DVB_DEVICE_FRONTEND = DVB_DEVICE_END;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({DVB_DEVICE_DEMUX, DVB_DEVICE_DVR, DVB_DEVICE_FRONTEND})
     public @interface DvbDeviceType {}
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({VIDEO_UNAVAILABLE_REASON_UNKNOWN, VIDEO_UNAVAILABLE_REASON_TUNING,
             VIDEO_UNAVAILABLE_REASON_WEAK_SIGNAL, VIDEO_UNAVAILABLE_REASON_BUFFERING,
@@ -135,7 +138,7 @@ public final class TvInputManager {
             VIDEO_UNAVAILABLE_REASON_CAS_NO_CARD, VIDEO_UNAVAILABLE_REASON_CAS_CARD_MUTE,
             VIDEO_UNAVAILABLE_REASON_CAS_CARD_INVALID, VIDEO_UNAVAILABLE_REASON_CAS_BLACKOUT,
             VIDEO_UNAVAILABLE_REASON_CAS_REBOOTING, VIDEO_UNAVAILABLE_REASON_CAS_UNKNOWN,
-            VIDEO_UNAVAILABLE_REASON_STOPPED})
+            VIDEO_UNAVAILABLE_REASON_STOPPED, VIDEO_UNAVAILABLE_REASON_NO_VIDEO_NO_AUDIO})
     public @interface VideoUnavailableReason {}
 
     /** Indicates that this TV message contains watermarking data */
@@ -147,7 +150,7 @@ public final class TvInputManager {
     /** Indicates that this TV message contains other data */
     public static final int TV_MESSAGE_TYPE_OTHER = 1000;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TV_MESSAGE_TYPE_WATERMARK, TV_MESSAGE_TYPE_CLOSED_CAPTION, TV_MESSAGE_TYPE_OTHER})
     public @interface TvMessageType {}
@@ -283,12 +286,13 @@ public final class TvInputManager {
      * the PVR record is not allowed by the license policy.
      */
     public static final int VIDEO_UNAVAILABLE_REASON_CAS_PVR_RECORDING_NOT_ALLOWED = 8;
+
     /**
      * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
      * {@link TvView.TvInputCallback#onVideoUnavailable(String, int)}: Video is unavailable because
      * no license keys have been provided.
-     * @hide
      */
+    @Hide
     public static final int VIDEO_UNAVAILABLE_REASON_CAS_NO_LICENSE = 9;
     /**
      * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
@@ -353,7 +357,15 @@ public final class TvInputManager {
     @FlaggedApi(Flags.FLAG_TIAF_V_APIS)
     public static final int VIDEO_UNAVAILABLE_REASON_STOPPED = 19;
 
-    /** @hide */
+    /**
+     * Reason for {@link TvInputService.Session#notifyVideoUnavailable(int)} and
+     * {@link TvView.TvInputCallback#onVideoUnavailable(String, int)}: Video is unavailable because
+     * both video and audio are unavailable while video has signal.
+     */
+    @Hide
+    public static final int VIDEO_UNAVAILABLE_REASON_NO_VIDEO_NO_AUDIO = 20;
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TIME_SHIFT_STATUS_UNKNOWN, TIME_SHIFT_STATUS_UNSUPPORTED,
             TIME_SHIFT_STATUS_UNAVAILABLE, TIME_SHIFT_STATUS_AVAILABLE})
@@ -395,7 +407,7 @@ public final class TvInputManager {
      */
     public static final long TIME_SHIFT_INVALID_TIME = Long.MIN_VALUE;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "TIME_SHIFT_MODE_", value = {
             TIME_SHIFT_MODE_OFF,
@@ -424,7 +436,7 @@ public final class TvInputManager {
      */
     public static final int TIME_SHIFT_MODE_AUTO = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({RECORDING_ERROR_UNKNOWN, RECORDING_ERROR_INSUFFICIENT_SPACE,
             RECORDING_ERROR_RESOURCE_BUSY})
@@ -456,7 +468,7 @@ public final class TvInputManager {
      */
     public static final int RECORDING_ERROR_RESOURCE_BUSY = RECORDING_ERROR_END;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({INPUT_STATE_CONNECTED, INPUT_STATE_CONNECTED_STANDBY, INPUT_STATE_DISCONNECTED})
     public @interface InputState {}
@@ -492,7 +504,7 @@ public final class TvInputManager {
      */
     public static final int INPUT_STATE_DISCONNECTED = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = "BROADCAST_INFO_TYPE_",
@@ -518,10 +530,10 @@ public final class TvInputManager {
     public static final int BROADCAST_INFO_TYPE_COMMAND = 7;
     public static final int BROADCAST_INFO_TYPE_TIMELINE = 8;
 
-    /** @hide */
+    @Hide
     public static final int BROADCAST_INFO_TYPE_SIGNALING_DATA = 9;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "SIGNAL_STRENGTH_",
             value = {SIGNAL_STRENGTH_LOST, SIGNAL_STRENGTH_WEAK, SIGNAL_STRENGTH_STRONG})
@@ -540,7 +552,7 @@ public final class TvInputManager {
      */
     public static final int SIGNAL_STRENGTH_STRONG = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "SESSION_DATA_TYPE_", value = {
             SESSION_DATA_TYPE_TUNED,
@@ -639,7 +651,7 @@ public final class TvInputManager {
     public static final String SESSION_DATA_TYPE_TV_MESSAGE = "tv_message";
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "SESSION_DATA_KEY_", value = {
             SESSION_DATA_KEY_CHANNEL_URI,
@@ -757,17 +769,15 @@ public final class TvInputManager {
     /**
      * An unknown state of the client pid gets from the TvInputManager. Client gets this value when
      * query through {@link getClientPid(String sessionId)} fails.
-     *
-     * @hide
      */
+    @Hide
     public static final int UNKNOWN_CLIENT_PID = -1;
 
     /**
      * An unknown state of the client userId gets from the TvInputManager. Client gets this value
      * when query through {@link #getClientUserId(String sessionId)} fails.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_KIDS_MODE_TVDB_SHARING)
     public static final int UNKNOWN_CLIENT_USER_ID = -1;
 
@@ -870,8 +880,8 @@ public final class TvInputManager {
 
     /**
      * Interface used to receive the created session.
-     * @hide
      */
+    @Hide
     public abstract static class SessionCallback {
         /**
          * This is called after {@link TvInputManager#createSession} has been processed.
@@ -899,6 +909,18 @@ public final class TvInputManager {
          * @param channelUri The URI of a channel.
          */
         public void onChannelRetuned(Session session, Uri channelUri) {
+        }
+
+        /**
+         * This is called when the channel of this session is changed by the underlying TV input
+         * without any {@link TvInputManager.Session#tune(Uri)} request and with special information
+         * required to notify the app.
+         *
+         * @param session A {@link TvInputManager.Session} associated with this callback.
+         * @param channelUri The URI of a channel.
+         */
+        @Hide
+        public void onChannelRetunedWithExtraInfo(Session session, Uri channelUri, Bundle args) {
         }
 
         /**
@@ -1197,6 +1219,15 @@ public final class TvInputManager {
                 public void run() {
                     mSessionCallback.onChannelRetuned(mSession, channelUri);
                 }
+            });
+        }
+
+        void postChannelRetunedWithExtraInfo(final Uri channelUri, final Bundle args) {
+            mHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    mSessionCallback.onChannelRetunedWithExtraInfo(mSession, channelUri, args);
+                    }
             });
         }
 
@@ -1579,7 +1610,6 @@ public final class TvInputManager {
          * This is called when the information about current tuned information has been updated.
          *
          * @param tunedInfos a list of {@link TunedInfo} objects of new tuned information.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.ACCESS_TUNED_INFO)
@@ -1657,8 +1687,6 @@ public final class TvInputManager {
 
     /**
      * Interface used to receive events from Hardware objects.
-     *
-     * @hide
      */
     @SystemApi
     public abstract static class HardwareCallback {
@@ -1675,9 +1703,7 @@ public final class TvInputManager {
         public abstract void onStreamConfigChanged(TvStreamConfig[] configs);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public TvInputManager(ITvInputManager service, int userId) {
         mService = service;
         mUserId = userId;
@@ -1727,6 +1753,19 @@ public final class TvInputManager {
                     record.postChannelRetuned(channelUri);
                 }
             }
+
+            @Override
+            public void onChannelRetunedWithExtraInfo(Uri channelUri, Bundle arg, int seq) {
+                synchronized (mSessionCallbackRecordMap) {
+                    SessionCallbackRecord record = mSessionCallbackRecordMap.get(seq);
+                    if (record == null) {
+                        Log.e(TAG, "Callback not found for seq " + seq);
+                        return;
+                    }
+                    record.postChannelRetunedWithExtraInfo(channelUri, arg);
+                }
+            }
+
             @Override
             public void onAudioPresentationsChanged(List<AudioPresentation> audioPresentations,
                     int seq) {
@@ -2239,7 +2278,6 @@ public final class TvInputManager {
      *         interfaces, or the caller doesn't hold the required permission for the extension
      *         interfaces supported by the given TV input.
      * @see #getExtensionInterface
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TIS_EXTENSION_INTERFACE)
@@ -2265,7 +2303,6 @@ public final class TvInputManager {
      *         given TV input doesn't support the given extension interface, or if the caller
      *         doesn't hold the required permission for the given extension interface.
      * @see #getAvailableExtensionInterfaceNames
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TIS_EXTENSION_INTERFACE)
@@ -2332,7 +2369,6 @@ public final class TvInputManager {
      * @param enabled The user's parental controls enabled state. {@code true} if the user enabled
      *            the parental controls, {@code false} otherwise.
      * @see #isParentalControlsEnabled
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PARENTAL_CONTROLS)
@@ -2382,7 +2418,6 @@ public final class TvInputManager {
      * @param rating The content rating to block.
      * @see #isRatingBlocked
      * @see #removeBlockedRating
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PARENTAL_CONTROLS)
@@ -2401,7 +2436,6 @@ public final class TvInputManager {
      * @param rating The content rating to unblock.
      * @see #isRatingBlocked
      * @see #addBlockedRating
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PARENTAL_CONTROLS)
@@ -2416,7 +2450,6 @@ public final class TvInputManager {
 
     /**
      * Returns the list of all TV content rating systems defined.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_CONTENT_RATING_SYSTEMS)
@@ -2431,7 +2464,6 @@ public final class TvInputManager {
     /**
      * Notifies the TV input of the given preview program that the program's browsable state is
      * disabled.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NOTIFY_TV_INPUTS)
@@ -2450,7 +2482,6 @@ public final class TvInputManager {
     /**
      * Notifies the TV input of the given watch next program that the program's browsable state is
      * disabled.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NOTIFY_TV_INPUTS)
@@ -2468,7 +2499,6 @@ public final class TvInputManager {
 
     /**
      * Notifies the TV input of the given preview program that the program is added to watch next.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.NOTIFY_TV_INPUTS)
@@ -2496,8 +2526,8 @@ public final class TvInputManager {
      * @param tvAppAttributionSource The Attribution Source of the TV App.
      * @param callback A callback used to receive the created session.
      * @param handler A {@link Handler} that the session creation will be delivered to.
-     * @hide
      */
+    @Hide
     public void createSession(@NonNull String inputId,
             @NonNull AttributionSource tvAppAttributionSource,
             @NonNull final SessionCallback callback, @NonNull Handler handler) {
@@ -2510,8 +2540,6 @@ public final class TvInputManager {
      * @param sessionId a String of session id that is used to query the client pid.
      * @return the client pid when created the session. Returns {@link #UNKNOWN_CLIENT_PID}
      *         if the call fails.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TUNER_RESOURCE_ACCESS)
@@ -2525,8 +2553,6 @@ public final class TvInputManager {
      * @param sessionId a String of session id that is used to query the client user id.
      * @return the client pid when created the session. Returns {@link #UNKNOWN_CLIENT_USER_ID}
      *         if the call fails.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_KIDS_MODE_TVDB_SHARING)
@@ -2540,14 +2566,12 @@ public final class TvInputManager {
      * status.
      *
      * @param useCase the use case type of the client.
-     *        {@see TvInputService#PriorityHintUseCaseType}.
+     *        See {@link TvInputService#PriorityHintUseCaseType}.
      * @param sessionId the unique id of the session owned by the client.
-     *        {@see TvInputService#onCreateSession(String, String, AttributionSource)}.
+     *        See {@link TvInputService#onCreateSession(String, String, AttributionSource)}.
      *
      * @return the use case priority value for the given use case type and the client's foreground
      *         or background status.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TUNER_RESOURCE_ACCESS)
@@ -2565,12 +2589,10 @@ public final class TvInputManager {
      * status.
      *
      * @param useCase the use case type of the caller.
-     *        {@see TvInputService#PriorityHintUseCaseType}.
+     *        See {@link TvInputService#PriorityHintUseCaseType}.
      *
      * @return the use case priority value for the given use case type and the caller's foreground
      *         or background status.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TUNER_RESOURCE_ACCESS)
@@ -2580,6 +2602,7 @@ public final class TvInputManager {
         }
         return getClientPriorityInternal(useCase, null);
     };
+
     /**
      * Creates a recording {@link Session} for a given TV input.
      *
@@ -2589,8 +2612,8 @@ public final class TvInputManager {
      * @param inputId The ID of the TV input.
      * @param callback A callback used to receive the created session.
      * @param handler A {@link Handler} that the session creation will be delivered to.
-     * @hide
      */
+    @Hide
     public void createRecordingSession(@NonNull String inputId,
             @NonNull final SessionCallback callback, @NonNull Handler handler) {
         createSessionInternal(inputId, null, true, callback, handler);
@@ -2665,7 +2688,6 @@ public final class TvInputManager {
      * @param inputId The ID of the TV input.
      * @return List of {@link TvStreamConfig} which is available for capturing
      *   of the given TV input.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CAPTURE_TV_INPUT)
@@ -2684,7 +2706,6 @@ public final class TvInputManager {
      * @param surface the {@link Surface} to which the snapshot is captured.
      * @param config the {@link TvStreamConfig} which is used for capturing.
      * @return true when the {@link Surface} is ready to be captured.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CAPTURE_TV_INPUT)
@@ -2698,8 +2719,6 @@ public final class TvInputManager {
 
     /**
      * Returns true if there is only a single TV input session.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CAPTURE_TV_INPUT)
@@ -2713,8 +2732,6 @@ public final class TvInputManager {
 
     /**
      * Returns a list of TvInputHardwareInfo objects representing available hardware.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TV_INPUT_HARDWARE)
@@ -2736,8 +2753,6 @@ public final class TvInputManager {
      * @param callback A callback to receive updates on Hardware.
      * @param info The TV input which will use the acquired Hardware.
      * @return Hardware on success, {@code null} otherwise.
-     *
-     * @hide
      * @removed
      */
     @SystemApi
@@ -2763,8 +2778,6 @@ public final class TvInputManager {
      * @param info The TV input which will use the acquired Hardware.
      * @param callback A callback to receive updates on Hardware.
      * @return Hardware on success, {@code null} otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TV_INPUT_HARDWARE)
@@ -2790,16 +2803,15 @@ public final class TvInputManager {
      * @param deviceId The device ID to acquire Hardware for.
      * @param info The TV input which will use the acquired Hardware.
      * @param tvInputSessionId a String returned to TIS when the session was created.
-     *        {@see TvInputService#onCreateSession(String, String, AttributionSource)}. If null, the
-     *        client will be treated as a background app.
-     * @param priorityHint The use case of the client. {@see TvInputService#PriorityHintUseCaseType}
+     *        See {@link TvInputService#onCreateSession(String, String, AttributionSource)}. If
+     *        null, the client will be treated as a background app.
+     * @param priorityHint The use case of the client. See
+     *        {@link TvInputService#PriorityHintUseCaseType}
      * @param executor the executor on which the listener would be invoked.
      * @param callback A callback to receive updates on Hardware.
      * @return Hardware on success, {@code null} otherwise. When the TRM decides to not grant
      *         resource, null is returned and the {@link IllegalStateException} is thrown with
      *         "No enough resources".
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -2820,8 +2832,6 @@ public final class TvInputManager {
      * purpose.
      *
      * @param deviceId Id of the adding hardware device.
-     *
-     * @hide
      */
     @TestApi
     public void addHardwareDevice(int deviceId) {
@@ -2837,8 +2847,6 @@ public final class TvInputManager {
      * purpose.
      *
      * @param deviceId Id of the removing hardware device.
-     *
-     * @hide
      */
     @TestApi
     public void removeHardwareDevice(int deviceId) {
@@ -2889,8 +2897,6 @@ public final class TvInputManager {
      *
      * @param deviceId The device ID this Hardware was acquired for
      * @param hardware Hardware to release.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.TV_INPUT_HARDWARE)
@@ -2906,7 +2912,6 @@ public final class TvInputManager {
      * Returns the list of currently available DVB frontend devices on the system.
      *
      * @return the list of {@link DvbDeviceInfo} objects representing available DVB devices.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DVB_DEVICE)
@@ -2931,7 +2936,6 @@ public final class TvInputManager {
      * @throws IllegalArgumentException if {@code deviceType} is invalid or the device is not found.
 
      * @see <a href="https://www.linuxtv.org/docs/dvbapi/dvbapi.html">Linux DVB API v3</a>
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DVB_DEVICE)
@@ -2955,8 +2959,8 @@ public final class TvInputManager {
      * its policy. The first request from a package is guaranteed to be approved.
      *
      * @param channelUri The URI for the channel to be browsable.
-     * @hide
      */
+    @Hide
     public void requestChannelBrowsable(Uri channelUri) {
         try {
             mService.requestChannelBrowsable(channelUri, mUserId);
@@ -2971,7 +2975,6 @@ public final class TvInputManager {
      * <p> Permission com.android.providers.tv.permission.ACCESS_WATCHED_PROGRAMS is required to get
      * the channel URIs. If the permission is not granted,
      * {@link TunedInfo#getChannelUri()} returns {@code null}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ACCESS_TUNED_INFO)
@@ -2986,8 +2989,8 @@ public final class TvInputManager {
 
     /**
      * The Session provides the per-session functionality of TV inputs.
-     * @hide
      */
+    @Hide
     public static final class Session {
         static final int DISPATCH_IN_PROGRESS = -1;
         static final int DISPATCH_NOT_HANDLED = 0;
@@ -3614,8 +3617,8 @@ public final class TvInputManager {
          * {@link TvInputManager#TIME_SHIFT_MODE_OFF}, {@link TvInputManager#TIME_SHIFT_MODE_LOCAL},
          * {@link TvInputManager#TIME_SHIFT_MODE_NETWORK},
          * {@link TvInputManager#TIME_SHIFT_MODE_AUTO}.
-         * @hide
          */
+        @Hide
         void timeShiftSetMode(@TimeShiftMode int mode) {
             if (mToken == null) {
                 Log.w(TAG, "The session has been already released");
@@ -3897,8 +3900,8 @@ public final class TvInputManager {
          *         {@link #DISPATCH_NOT_HANDLED} if the event was not handled. Returns
          *         {@link #DISPATCH_IN_PROGRESS} if the event is in progress and the callback will
          *         be invoked later.
-         * @hide
          */
+        @Hide
         public int dispatchInputEvent(@NonNull InputEvent event, Object token,
                 @NonNull FinishedInputEventCallback callback, @NonNull Handler handler) {
             Preconditions.checkNotNull(event);
@@ -3925,9 +3928,8 @@ public final class TvInputManager {
         /**
          * Callback that is invoked when an input event that was dispatched to this session has been
          * finished.
-         *
-         * @hide
          */
+        @Hide
         public interface FinishedInputEventCallback {
             /**
              * Called when the dispatched input event is finished.
@@ -4209,8 +4211,6 @@ public final class TvInputManager {
      * <p>TV hardware is physical hardware attached to the Android device; for example, HDMI ports,
      * Component/Composite ports, etc. Specifically, logical devices such as HDMI CEC logical
      * devices don't fall into this category.
-     *
-     * @hide
      */
     @SystemApi
     public final static class Hardware {

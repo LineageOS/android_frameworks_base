@@ -20,8 +20,7 @@ import static android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT;
 import static android.window.OnBackInvokedDispatcher.PRIORITY_OVERLAY;
 import static android.window.OnBackInvokedDispatcher.PRIORITY_SYSTEM_NAVIGATION_OBSERVER;
 
-import static com.android.window.flags.Flags.FLAG_MULTIPLE_SYSTEM_NAVIGATION_OBSERVER_CALLBACKS;
-import static com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_CALLBACK_CANCELLATION_FIX;
+import static com.android.window.flags.Flags.FLAG_OFFLOAD_SET_TOP_ON_BACK_INVOKED;
 import static com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_PRIORITY_SYSTEM_NAVIGATION_OBSERVER;
 import static com.android.window.flags.Flags.FLAG_PREDICTIVE_BACK_TIMESTAMP_API;
 
@@ -58,6 +57,8 @@ import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.android.internal.os.BackgroundThread;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -102,10 +103,13 @@ public class WindowOnBackInvokedDispatcherTest {
     private OnBackAnimationCallback mCallback1;
     @Mock
     private OnBackAnimationCallback mCallback2;
+    // This callback type can only be created by the system as it is a hidden interface.
     @Mock
-    private ImeOnBackInvokedDispatcher.ImeOnBackInvokedCallback mImeCallback;
+    private ObserverOnBackAnimationCallback mSystemObserverCallback;
     @Mock
-    private ImeOnBackInvokedDispatcher.DefaultImeOnBackAnimationCallback mDefaultImeCallback;
+    private ImeBackCallbackProxy.ImeOnBackInvokedCallback mImeCallback;
+    @Mock
+    private ImeBackCallbackProxy.DefaultImeOnBackAnimationCallback mDefaultImeCallback;
     @Mock
     private ImeBackAnimationController mImeBackAnimationController;
     @Mock
@@ -126,12 +130,26 @@ public class WindowOnBackInvokedDispatcherTest {
 
         mDispatcher = new WindowOnBackInvokedDispatcher(mContext, Looper.getMainLooper());
         mDispatcher.attachToWindow(mWindowSession, mWindow, null, mImeBackAnimationController);
+        waitForIdle();
+        clearInvocations(mWindowSession);
         clearInvocations(mCallback1);
         clearInvocations(mCallback2);
+        mCallbackInfoCalls = 0;
     }
 
     private void waitForIdle() {
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        waitForBackground();
+    }
+
+    private void waitForBackground() {
+        CountDownLatch latch = new CountDownLatch(1);
+        BackgroundThread.getHandler().post(latch::countDown);
+        try {
+            assertTrue("Background thread timeout", latch.await(1, TimeUnit.SECONDS));
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     private List<OnBackInvokedCallbackInfo> captureCallbackInfo() throws RemoteException {
@@ -145,6 +163,7 @@ public class WindowOnBackInvokedDispatcherTest {
     }
 
     private OnBackInvokedCallbackInfo assertSetCallbackInfo() throws RemoteException {
+        waitForBackground();
         List<OnBackInvokedCallbackInfo> callbackInfos = captureCallbackInfo();
         int actual = callbackInfos.size();
         assertEquals("setOnBackInvokedCallbackInfo", ++mCallbackInfoCalls, actual);
@@ -152,6 +171,7 @@ public class WindowOnBackInvokedDispatcherTest {
     }
 
     private void assertNoSetCallbackInfo() throws RemoteException {
+        waitForBackground();
         List<OnBackInvokedCallbackInfo> callbackInfos = captureCallbackInfo();
         int actual = callbackInfos.size();
         assertEquals("No setOnBackInvokedCallbackInfo", mCallbackInfoCalls, actual);
@@ -169,8 +189,7 @@ public class WindowOnBackInvokedDispatcherTest {
         int actualSizeOverlay = callbacksOverlay != null ? callbacksOverlay.size() : 0;
         assertEquals("mOnBackInvokedCallbacks OVERLAY size", expectedOverlay, actualSizeOverlay);
 
-        int actualSizeObserver = mDispatcher.mSystemNavigationObserverCallback == null
-                ? mDispatcher.mSystemNavigationObserverCallbacks.size() : 1;
+        int actualSizeObserver = mDispatcher.mSystemNavigationObserverCallbacks.size();
         assertEquals("mOnBackInvokedCallbacks SYSTEM_NAVIGATION_OBSERVER size", expectedObserver,
                 actualSizeObserver);
     }
@@ -289,14 +308,16 @@ public class WindowOnBackInvokedDispatcherTest {
         mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback2);
         OnBackInvokedCallbackInfo callbackInfo2 = assertSetCallbackInfo();
 
-        callbackInfo1.getCallback().onBackStarted(mBackEvent);
+        callbackInfo1.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
 
         waitForIdle();
         verify(mCallback1, times(1)).onBackStarted(any(BackEvent.class));
         verify(mCallback2, never()).onBackStarted(any(BackEvent.class));
         clearInvocations(mCallback1);
 
-        callbackInfo2.getCallback().onBackStarted(mBackEvent);
+        callbackInfo2.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
 
         waitForIdle();
         verify(mCallback1, never()).onBackStarted(any(BackEvent.class));
@@ -313,7 +334,8 @@ public class WindowOnBackInvokedDispatcherTest {
         verifyNoMoreInteractions(mWindowSession);
         assertEquals(callbackInfo.getPriority(), PRIORITY_OVERLAY);
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
 
         waitForIdle();
         verify(mCallback1).onBackStarted(any(BackEvent.class));
@@ -353,7 +375,8 @@ public class WindowOnBackInvokedDispatcherTest {
 
         OnBackInvokedCallbackInfo lastCallbackInfo = assertSetCallbackInfo();
 
-        lastCallbackInfo.getCallback().onBackStarted(mBackEvent);
+        lastCallbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
 
         waitForIdle();
         verify(mCallback2).onBackStarted(any(BackEvent.class));
@@ -365,7 +388,8 @@ public class WindowOnBackInvokedDispatcherTest {
 
         OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
 
         waitForIdle();
         verify(mCallback1).onBackStarted(any(BackEvent.class));
@@ -386,7 +410,8 @@ public class WindowOnBackInvokedDispatcherTest {
         mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback1);
         OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
 
         waitForIdle();
         verify(mCallback1).onBackStarted(any(BackEvent.class));
@@ -403,7 +428,8 @@ public class WindowOnBackInvokedDispatcherTest {
         mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback1);
         OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
 
         waitForIdle();
         verify(mCallback1).onBackStarted(any(BackEvent.class));
@@ -413,7 +439,8 @@ public class WindowOnBackInvokedDispatcherTest {
         waitForIdle();
 
         // simulate start of new gesture while cancel animation is still running
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
         waitForIdle();
 
         // verify that onBackCancelled is called before onBackStarted
@@ -428,7 +455,8 @@ public class WindowOnBackInvokedDispatcherTest {
 
         OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
 
         waitForIdle();
         verify(mCallback1).onBackStarted(any(BackEvent.class));
@@ -444,13 +472,13 @@ public class WindowOnBackInvokedDispatcherTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_PREDICTIVE_BACK_CALLBACK_CANCELLATION_FIX)
     public void onDetachFromWindow_cancelsInProgressNonTopCallback() throws RemoteException {
         mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback1);
 
         OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
 
         waitForIdle();
         verify(mCallback1).onBackStarted(any(BackEvent.class));
@@ -472,14 +500,14 @@ public class WindowOnBackInvokedDispatcherTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(FLAG_PREDICTIVE_BACK_CALLBACK_CANCELLATION_FIX)
     public void callbackEvents_continueAfterNewRegistration_andUnregistration()
             throws RemoteException {
         mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback1);
 
         OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
 
         waitForIdle();
         verify(mCallback1).onBackStarted(any(BackEvent.class));
@@ -506,7 +534,8 @@ public class WindowOnBackInvokedDispatcherTest {
         mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback1);
         OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
         waitForIdle();
         assertTrue(mDispatcher.isBackGestureInProgress());
 
@@ -525,7 +554,8 @@ public class WindowOnBackInvokedDispatcherTest {
         main.runWithScissors(() -> mDispatcher.onMotionEvent(mMotionEvent), 100);
         assertFalse(mDispatcher.mTouchTracker.isActive());
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
         waitForIdle();
         assertTrue(mDispatcher.isBackGestureInProgress());
         assertTrue(mDispatcher.mTouchTracker.isActive());
@@ -577,7 +607,8 @@ public class WindowOnBackInvokedDispatcherTest {
         mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, onBackAnimationCallback);
         OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
         waitForIdle();
         assertTrue(mDispatcher.mProgressAnimator.isBackAnimationInProgress());
 
@@ -632,7 +663,8 @@ public class WindowOnBackInvokedDispatcherTest {
         mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, onBackAnimationCallback);
         OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
         callbackInfo.getCallback().onBackProgressed(backMotionEventFrom(/* progress */ 0.5f));
         waitForIdle();
         assertTrue(mDispatcher.mProgressAnimator.isBackAnimationInProgress());
@@ -669,7 +701,8 @@ public class WindowOnBackInvokedDispatcherTest {
         OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
         assertTopCallback(mCallback1);
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
         waitForIdle();
         verify(mCallback1).onBackStarted(any());
         verify(mCallback2, never()).onBackStarted(any());
@@ -685,7 +718,8 @@ public class WindowOnBackInvokedDispatcherTest {
         verify(mCallback2, never()).onBackCancelled();
 
         // start new gesture to test onBackInvoked case
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
         callbackInfo.getCallback().onBackInvoked();
         waitForIdle();
         verify(mCallback1, timeout(1000)).onBackInvoked();
@@ -702,7 +736,8 @@ public class WindowOnBackInvokedDispatcherTest {
         OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
         assertTopCallback(mCallback1);
 
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
         waitForIdle();
         verify(mCallback1).onBackStarted(any());
         verify(mCallback2, never()).onBackStarted(any());
@@ -718,7 +753,8 @@ public class WindowOnBackInvokedDispatcherTest {
         verify(mCallback2, never()).onBackCancelled();
 
         // start new gesture to test onBackInvoked case
-        callbackInfo.getCallback().onBackStarted(mBackEvent);
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
         callbackInfo.getCallback().onBackInvoked();
         waitForIdle();
         verify(mCallback1, timeout(1000)).onBackInvoked();
@@ -727,32 +763,45 @@ public class WindowOnBackInvokedDispatcherTest {
 
     @Test
     @RequiresFlagsEnabled(FLAG_PREDICTIVE_BACK_PRIORITY_SYSTEM_NAVIGATION_OBSERVER)
-    @RequiresFlagsDisabled(FLAG_MULTIPLE_SYSTEM_NAVIGATION_OBSERVER_CALLBACKS)
-    public void testObserverCallback_reregistrations() {
-        mDispatcher.registerOnBackInvokedCallback(PRIORITY_SYSTEM_NAVIGATION_OBSERVER, mCallback1);
-        assertCallbacksSize(/* default */ 0, /* overlay */ 0, /* observer */ 1);
-        assertEquals(mCallback1, mDispatcher.mSystemNavigationObserverCallback);
+    public void testObserverOnBackAnimationCallback_invokedWithNonSystemCallback()
+            throws RemoteException {
+        mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback1);
+        mDispatcher.registerOnBackInvokedCallback(
+                PRIORITY_SYSTEM_NAVIGATION_OBSERVER, mSystemObserverCallback);
 
-        // test reregistration of observer-callback as observer-callback
-        mDispatcher.registerOnBackInvokedCallback(PRIORITY_SYSTEM_NAVIGATION_OBSERVER, mCallback2);
-        assertCallbacksSize(/* default */ 0, /* overlay */ 0, /* observer */ 1);
-        assertEquals(mCallback2, mDispatcher.mSystemNavigationObserverCallback);
+        OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
 
-        // test reregistration of observer-callback as regular callback
-        mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback2);
-        assertCallbacksSize(/* default */ 1, /* overlay */ 0, /* observer */ 0);
+        // Test onBackStarted
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
+        waitForIdle();
+        verify(mCallback1).onBackStarted(any());
+        verify(mSystemObserverCallback).onBackStarted(any());
 
-        // test reregistration of regular callback as observer-callback
-        mDispatcher.registerOnBackInvokedCallback(PRIORITY_SYSTEM_NAVIGATION_OBSERVER, mCallback2);
-        assertCallbacksSize(/* default */ 0, /* overlay */ 0, /* observer */ 1);
+        // Test onBackProgressed
+        callbackInfo.getCallback().onBackProgressed(mBackEvent);
+        waitForIdle();
+        verify(mCallback1, atLeast(1)).onBackProgressed(any());
+        verify(mSystemObserverCallback, never()).onBackProgressed(any());
 
-        mDispatcher.unregisterOnBackInvokedCallback(mCallback2);
-        assertCallbacksSize(/* default */ 0, /* overlay */ 0, /* observer */ 0);
+        // Test onBackCancelled
+        callbackInfo.getCallback().onBackCancelled();
+        waitForIdle();
+        verify(mCallback1, timeout(1000)).onBackCancelled();
+        verify(mSystemObserverCallback, timeout(1000)).onBackCancelled();
+
+        // Test onBackInvoked
+        // start new gesture to test onBackInvoked case
+        callbackInfo.getCallback().onBackStarted(mBackEvent,
+                false /* appGenerateProgressAllowed */);
+        callbackInfo.getCallback().onBackInvoked();
+        waitForIdle();
+        verify(mCallback1, timeout(1000)).onBackInvoked();
+        verify(mSystemObserverCallback).onBackInvoked();
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_PREDICTIVE_BACK_PRIORITY_SYSTEM_NAVIGATION_OBSERVER,
-            FLAG_MULTIPLE_SYSTEM_NAVIGATION_OBSERVER_CALLBACKS})
+    @RequiresFlagsEnabled(FLAG_PREDICTIVE_BACK_PRIORITY_SYSTEM_NAVIGATION_OBSERVER)
     public void testObserverCallback_multiple_registrations() {
         mDispatcher.registerOnBackInvokedCallback(PRIORITY_SYSTEM_NAVIGATION_OBSERVER, mCallback1);
         assertCallbacksSize(/* default */ 0, /* overlay */ 0, /* observer */ 1);
@@ -805,5 +854,21 @@ public class WindowOnBackInvokedDispatcherTest {
         assertCallbacksSize(/* default */ 2, /* overlay */ 0, /* observer */ 0);
         assertSetCallbackInfo();
         assertTopCallback(mImeCallback);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(FLAG_OFFLOAD_SET_TOP_ON_BACK_INVOKED)
+    public void testStaleCallbackIgnored() throws RemoteException {
+        mDispatcher.registerOnBackInvokedCallback(PRIORITY_DEFAULT, mCallback1);
+        OnBackInvokedCallbackInfo callbackInfo = assertSetCallbackInfo();
+
+        mDispatcher.unregisterOnBackInvokedCallback(mCallback1);
+        waitForIdle();
+
+        // Simulate a back event for the unregistered callback
+        callbackInfo.getCallback().onBackInvoked();
+        waitForIdle();
+
+        verify(mCallback1, never()).onBackInvoked();
     }
 }

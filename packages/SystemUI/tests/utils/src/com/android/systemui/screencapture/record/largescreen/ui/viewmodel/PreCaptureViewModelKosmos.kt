@@ -17,28 +17,39 @@
 package com.android.systemui.screencapture.record.largescreen.ui.viewmodel
 
 import android.content.applicationContext
+import android.hardware.display.displayManager
+import com.android.internal.logging.uiEventLogger
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.backgroundScope
-import com.android.systemui.screencapture.common.ui.viewmodel.drawableLoaderViewModelImpl
+import com.android.systemui.screencapture.common.shared.model.screenCaptureUiParameters
+import com.android.systemui.screencapture.common.ui.viewmodel.drawableLoaderViewModel
 import com.android.systemui.screencapture.domain.interactor.screenCaptureUiInteractor
-import com.android.systemui.screencapture.record.largescreen.domain.interactor.screenCaptureRecordLargeScreenFeaturesInteractor
+import com.android.systemui.screencapture.record.largescreen.domain.interactor.appWindowInteractor
+import com.android.systemui.screencapture.record.largescreen.domain.interactor.largeScreenCaptureParametersInteractor
 import com.android.systemui.screencapture.record.largescreen.domain.interactor.screenshotInteractor
+import com.android.systemui.screenrecord.domain.interactor.screenRecordingServiceInteractor
 
 val Kosmos.preCaptureViewModelFactory by Fixture {
     object : PreCaptureViewModel.Factory {
         override fun create(displayId: Int): PreCaptureViewModel {
             return PreCaptureViewModel(
                 displayId = displayId,
-                applicationContext = applicationContext,
                 backgroundScope = backgroundScope,
-                iconProvider = screenCaptureIconProviderKosmos,
+                displayManager = displayManager,
                 screenshotInteractor = screenshotInteractor,
-                featuresInteractor = screenCaptureRecordLargeScreenFeaturesInteractor,
-                drawableLoaderViewModelImpl = drawableLoaderViewModelImpl,
+                drawableLoaderViewModel = drawableLoaderViewModel,
                 screenCaptureUiInteractor = screenCaptureUiInteractor,
+                screenRecordingServiceInteractor = screenRecordingServiceInteractor,
+                screenCaptureUiParams = screenCaptureUiParameters,
+                largeScreenCaptureParametersInteractor = largeScreenCaptureParametersInteractor,
+                uiEventLogger = uiEventLogger,
+                toolbarViewModelFactory = preCaptureToolbarViewModelFactory,
+                appWindowInteractor = appWindowInteractor,
+                context = applicationContext,
             )
         }
     }
 }
+
 val Kosmos.preCaptureViewModel by Fixture { preCaptureViewModelFactory.create(123) }

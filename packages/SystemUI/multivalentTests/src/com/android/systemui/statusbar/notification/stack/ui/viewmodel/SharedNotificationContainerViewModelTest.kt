@@ -17,15 +17,20 @@
 
 package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
+import androidx.compose.ui.geometry.Offset
 import androidx.test.filters.SmallTest
+import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.compose.animation.scene.Scale
+import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
-import com.android.systemui.Flags.FLAG_LOCKSCREEN_SHADE_TO_DREAM_TRANSITION_FIX
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.data.repository.keyguardBouncerRepository
 import com.android.systemui.common.shared.model.NotificationContainerBounds
 import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
+import com.android.systemui.communal.data.repository.communalSceneRepository
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
 import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.flags.BrokenWithSceneContainer
@@ -47,14 +52,17 @@ import com.android.systemui.keyguard.shared.model.KeyguardState.GONE
 import com.android.systemui.keyguard.shared.model.KeyguardState.LOCKSCREEN
 import com.android.systemui.keyguard.shared.model.KeyguardState.OCCLUDED
 import com.android.systemui.keyguard.shared.model.KeyguardState.PRIMARY_BOUNCER
+import com.android.systemui.keyguard.shared.model.KeyguardState.UNDEFINED
 import com.android.systemui.keyguard.shared.model.StatusBarState
 import com.android.systemui.keyguard.shared.model.TransitionState
 import com.android.systemui.keyguard.shared.model.TransitionStep
+import com.android.systemui.keyguard.ui.transitions.blurConfig
 import com.android.systemui.keyguard.ui.viewmodel.AodBurnInViewModel
 import com.android.systemui.keyguard.ui.viewmodel.ViewStateAccessor
 import com.android.systemui.keyguard.ui.viewmodel.aodBurnInViewModel
 import com.android.systemui.keyguard.ui.viewmodel.keyguardRootViewModel
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.advanceTimeBy
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runTest
@@ -64,29 +72,31 @@ import com.android.systemui.media.controls.domain.pipeline.legacyMediaDataManage
 import com.android.systemui.res.R
 import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.Transition
+import com.android.systemui.scene.data.repository.sceneContainerRepository
 import com.android.systemui.scene.data.repository.setTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.scene.transitionState
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
-import com.android.systemui.shade.mockLargeScreenHeaderHelper
+import com.android.systemui.shade.largeScreenHeaderHelper
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.setActiveNotifs
 import com.android.systemui.statusbar.notification.stack.domain.interactor.sharedNotificationContainerInteractor
+import com.android.systemui.statusbar.notification.stack.ui.viewmodel.SharedNotificationContainerViewModel.Companion.PUSHBACK_SCALE
 import com.android.systemui.statusbar.notification.stack.ui.viewmodel.SharedNotificationContainerViewModel.HorizontalPosition
 import com.android.systemui.testKosmos
+import com.android.systemui.window.data.repository.fakeWindowRootViewBlurRepository
 import com.android.systemui.window.ui.viewmodel.fakeBouncerTransitions
 import com.google.common.collect.Range
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.assertIs
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.advanceTimeBy
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,7 +105,6 @@ import org.mockito.kotlin.whenever
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(ParameterizedAndroidJunit4::class)
 class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
@@ -112,8 +121,8 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
         mSetFlagsRule.setFlagsParameterization(flags)
     }
 
-    val aodBurnInViewModel = mock(AodBurnInViewModel::class.java)
-    lateinit var movementFlow: MutableStateFlow<BurnInModel>
+    private val aodBurnInViewModel = mock(AodBurnInViewModel::class.java)
+    private lateinit var movementFlow: MutableStateFlow<BurnInModel>
 
     private val kosmos =
         testKosmos().useUnconfinedTestDispatcher().apply {
@@ -125,19 +134,19 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     }
 
     private val keyguardTransitionRepository by lazy { kosmos.fakeKeyguardTransitionRepository }
-    private val largeScreenHeaderHelper by lazy { kosmos.mockLargeScreenHeaderHelper }
 
-    lateinit var underTest: SharedNotificationContainerViewModel
+    private val Kosmos.underTest: SharedNotificationContainerViewModel by
+        Kosmos.Fixture { sharedNotificationContainerViewModel }
 
     @Before
     fun setUp() {
         kosmos.enableSingleShade()
         movementFlow = MutableStateFlow(BurnInModel())
         whenever(aodBurnInViewModel.movement).thenReturn(movementFlow)
-        underTest = kosmos.sharedNotificationContainerViewModel
     }
 
     @Test
+    @DisableFlags(FLAG_DUAL_SHADE)
     fun validateMarginStart_splitShade() =
         kosmos.runTest {
             enableSplitShade()
@@ -164,11 +173,27 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
         }
 
     @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun validateMarginStart_dualShade_notificationShadeEndAligned() =
+        kosmos.runTest {
+            overrideResource(R.bool.config_notificationShadeOnTopEnd, true)
+            overrideResource(R.dimen.overlay_panel_margin_from_middle, 7)
+            enableDualShade(wideLayout = true)
+
+            val dimens by collectLastValue(underTest.configurationBasedDimensions)
+
+            fakeConfigurationRepository.onConfigurationChange()
+
+            assertThat(checkNotNull(dimens).marginStart).isEqualTo(7)
+        }
+
+    @Test
     @DisableSceneContainer
     fun validateHorizontalPosition_singleShade() =
         kosmos.runTest {
             enableSingleShade()
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
@@ -180,12 +205,11 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     fun validateHorizontalPosition_splitShade() =
         kosmos.runTest {
             enableSplitShade()
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
             assertIs<HorizontalPosition.MiddleToEdge>(horizontalPosition)
-            assertThat(horizontalPosition.ratio).isEqualTo(0.5f)
         }
 
     @Test
@@ -193,7 +217,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     fun validateHorizontalPosition_sceneContainer_singleShade() =
         kosmos.runTest {
             enableSingleShade()
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
@@ -202,23 +226,24 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
 
     @Test
     @EnableSceneContainer
+    @DisableFlags(FLAG_DUAL_SHADE)
     fun validateHorizontalPosition_sceneContainer_splitShade() =
         kosmos.runTest {
             enableSplitShade()
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
             assertIs<HorizontalPosition.MiddleToEdge>(horizontalPosition)
-            assertThat(horizontalPosition.ratio).isEqualTo(0.5f)
         }
 
     @Test
     @EnableSceneContainer
+    @EnableFlags(FLAG_DUAL_SHADE)
     fun validateHorizontalPosition_dualShade_narrowLayout() =
         kosmos.runTest {
             enableDualShade(wideLayout = false)
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
@@ -227,10 +252,11 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
 
     @Test
     @EnableSceneContainer
+    @EnableFlags(FLAG_DUAL_SHADE)
     fun validateHorizontalPosition_dualShade_wideLayout() =
         kosmos.runTest {
             enableDualShade(wideLayout = true)
-            overrideDimensionPixelSize(R.dimen.shade_panel_width, 200)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
             val dimens by collectLastValue(underTest.configurationBasedDimensions)
 
             val horizontalPosition = checkNotNull(dimens).horizontalPosition
@@ -239,6 +265,23 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
         }
 
     @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun validateHorizontalPosition_dualShade_notificationShadeEndAligned() =
+        kosmos.runTest {
+            overrideResource(R.bool.config_notificationShadeOnTopEnd, true)
+            overrideDimensionPixelSize(R.dimen.overlay_panel_width, 200)
+            enableDualShade(wideLayout = true)
+
+            val dimens by collectLastValue(underTest.configurationBasedDimensions)
+
+            val horizontalPosition = checkNotNull(dimens).horizontalPosition
+            assertIs<HorizontalPosition.MiddleToEdge>(horizontalPosition)
+            assertThat(horizontalPosition.maxWidth).isEqualTo(200)
+        }
+
+    @Test
+    @DisableFlags(FLAG_DUAL_SHADE)
     fun validatePaddingTop_splitShade_usesLargeHeaderHelper() =
         kosmos.runTest {
             enableSplitShade()
@@ -295,6 +338,22 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
             fakeConfigurationRepository.onAnyConfigurationChange()
 
             assertThat(dimens!!.marginEnd).isEqualTo(50)
+        }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun validateMarginEnd_dualShade_isNotificationShadeEndAligned() =
+        kosmos.runTest {
+            overrideResource(R.bool.config_notificationShadeOnTopEnd, true)
+            overrideResource(R.dimen.overlay_panel_margin_horizontal, 50)
+            enableDualShade(wideLayout = true)
+
+            val dimens by collectLastValue(underTest.configurationBasedDimensions)
+
+            fakeConfigurationRepository.onConfigurationChange()
+
+            assertThat(checkNotNull(dimens).marginEnd).isEqualTo(50)
         }
 
     @Test
@@ -562,6 +621,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
             setTransition(
                 sceneTransition = Idle(Scenes.Gone),
                 stateTransition = TransitionStep(from = LOCKSCREEN, to = GONE),
+                unlockDevice = true,
             )
             assertThat(isOnLockscreen).isFalse()
 
@@ -580,6 +640,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
                         value = 0.8f,
                         transitionState = TransitionState.RUNNING,
                     ),
+                unlockDevice = true,
             )
             assertThat(isOnLockscreen).isTrue()
 
@@ -845,25 +906,24 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
             var notificationCount = 10
             val calculateSpace = { space: Float, useExtraShelfSpace: Boolean -> notificationCount }
             val maxNotifications by collectLastValue(underTest.getMaxNotifications(calculateSpace))
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
             showLockscreen()
 
-            shadeTestUtil.setSplitShade(false)
-            fakeConfigurationRepository.onAnyConfigurationChange()
+            enableSingleShade()
 
             assertThat(maxNotifications).isEqualTo(10)
 
             // Also updates when directly requested (as it would from NotificationStackScrollLayout)
             notificationCount = 25
             sharedNotificationContainerInteractor.notificationStackChanged()
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
             assertThat(maxNotifications).isEqualTo(25)
 
             // Also ensure another collection starts with the same value. As an example, folding
             // then unfolding will restart the coroutine and it must get the last value immediately.
             val newMaxNotifications by
                 collectLastValue(underTest.getMaxNotifications(calculateSpace))
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
             assertThat(newMaxNotifications).isEqualTo(25)
         }
 
@@ -874,7 +934,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
             var notificationCount = 10
             val calculateSpace = { space: Float, useExtraShelfSpace: Boolean -> notificationCount }
             val maxNotifications by collectLastValue(underTest.getMaxNotifications(calculateSpace))
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
             showLockscreen()
 
             fakeConfigurationRepository.onAnyConfigurationChange()
@@ -905,13 +965,12 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
         kosmos.runTest {
             val calculateSpace = { space: Float, useExtraShelfSpace: Boolean -> 10 }
             val maxNotifications by collectLastValue(underTest.getMaxNotifications(calculateSpace))
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
 
             // Show lockscreen with shade expanded
             showLockscreenWithShadeExpanded()
 
-            shadeTestUtil.setSplitShade(false)
-            fakeConfigurationRepository.onAnyConfigurationChange()
+            enableSingleShade()
 
             // -1 means No Limit
             assertThat(maxNotifications).isEqualTo(-1)
@@ -992,7 +1051,28 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
         }
 
     @Test
-    fun alphaOnFullQsExpansion() =
+    fun alpha_keyguardShadeToFullQs_remainsOpaque() =
+        kosmos.runTest {
+            val viewState = ViewStateAccessor()
+            val alpha by
+                collectLastValue(underTest.keyguardAlpha(viewState, testScope.backgroundScope))
+
+            showLockscreenWithShadeExpanded()
+
+            // Alpha should remain 1f as QS expands
+            shadeTestUtil.setQsExpansion(0.5f)
+            assertThat(alpha).isEqualTo(1f)
+
+            shadeTestUtil.setQsExpansion(0.9f)
+            assertThat(alpha).isEqualTo(1f)
+
+            // Ensure that alpha is 1f when QS is fully expanded
+            shadeTestUtil.setQsExpansion(1f)
+            assertThat(alpha).isEqualTo(1f)
+        }
+
+    @Test
+    fun alpha_keyguardFullQsToShade_remainsOpaque() =
         kosmos.runTest {
             val viewState = ViewStateAccessor()
             val alpha by
@@ -1000,20 +1080,276 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
 
             showLockscreenWithQSExpanded()
 
-            // Alpha fades out as QS expands
-            shadeTestUtil.setQsExpansion(0.5f)
-            assertThat(alpha).isWithin(0.01f).of(0.5f)
+            // Alpha should remain 1f as QS collapses back to the shade
             shadeTestUtil.setQsExpansion(0.9f)
-            assertThat(alpha).isWithin(0.01f).of(0.1f)
+            assertThat(alpha).isEqualTo(1f)
 
-            // Ensure that alpha is set back to 1f when QS is fully expanded
+            shadeTestUtil.setQsExpansion(0.5f)
+            assertThat(alpha).isEqualTo(1f)
+
+            shadeTestUtil.setQsExpansion(0f)
+            assertThat(alpha).isEqualTo(1f)
+        }
+
+    @Test
+    fun alpha_shadeToFullQs_notOnKeyguard_remainsOpaque() =
+        kosmos.runTest {
+            val viewState = ViewStateAccessor()
+            val alpha by
+                collectLastValue(underTest.keyguardAlpha(viewState, testScope.backgroundScope))
+
+            showShadeExpanded_notOnKeyguard()
+
+            // Alpha should remain 1f as QS expands
+            shadeTestUtil.setQsExpansion(0.5f)
+            assertThat(alpha).isEqualTo(1f)
             shadeTestUtil.setQsExpansion(1f)
             assertThat(alpha).isEqualTo(1f)
         }
 
     @Test
+    fun alpha_fullQsToShade_notOnKeyguard_remainsOpaque() =
+        kosmos.runTest {
+            val viewState = ViewStateAccessor()
+            val alpha by
+                collectLastValue(underTest.keyguardAlpha(viewState, testScope.backgroundScope))
+
+            showFullQs_notOnKeyguard()
+
+            // Alpha should remain 1f as QS collapses back to the shade
+            shadeTestUtil.setQsExpansion(0.5f)
+            assertThat(alpha).isEqualTo(1f)
+            shadeTestUtil.setQsExpansion(0f)
+            assertThat(alpha).isEqualTo(1f)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun alphaFadesOut_lockscreenToBouncerOverlay() =
+        kosmos.runTest {
+            val viewState = ViewStateAccessor()
+            val alpha by
+                collectLastValue(underTest.keyguardAlpha(viewState, testScope.backgroundScope))
+            val progress = MutableStateFlow(0f)
+
+            // Begin at idle on lockscreen scene.
+            sceneContainerRepository.setTransitionState(transitionState)
+            transitionState.value = ObservableTransitionState.Idle(currentScene = Scenes.Lockscreen)
+            keyguardTransitionRepository.transitionTo(from = UNDEFINED, to = LOCKSCREEN)
+
+            // Bouncer fully closed, showing Lockscreen.
+            assertThat(alpha).isEqualTo(1f)
+
+            // Begin transition to bouncer.
+            // Keyguard state is mid-transition from lockscreen.
+            transitionState.value =
+                ObservableTransitionState.Transition.showOverlay(
+                    overlay = Overlays.Bouncer,
+                    fromScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(emptySet()),
+                    progress = progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                )
+            keyguardTransitionRepository.sendTransitionStepsThroughRunning(
+                from = LOCKSCREEN,
+                to = UNDEFINED,
+                testScope = testScope,
+                throughValue = 0.5f,
+            )
+
+            // Bouncer opening.
+            progress.value = 0.2f
+            assertThat(alpha).isLessThan(1f)
+
+            // Bouncer fully shown, keyguard transition complete.
+            progress.value = 1f
+            keyguardTransitionRepository.sendTransitionSteps(
+                step =
+                    TransitionStep(
+                        transitionState = TransitionState.FINISHED,
+                        from = LOCKSCREEN,
+                        to = UNDEFINED,
+                    ),
+                testScope = testScope,
+                fillInSteps = true,
+            )
+            transitionState.value =
+                ObservableTransitionState.Idle(
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = setOf(Overlays.Bouncer),
+                )
+            assertThat(alpha).isEqualTo(0f)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun alphaFadesIn_BouncerOverlayToLockscreen() =
+        kosmos.runTest {
+            val viewState = ViewStateAccessor()
+            val alpha by
+                collectLastValue(underTest.keyguardAlpha(viewState, testScope.backgroundScope))
+            val progress = MutableStateFlow(0f)
+
+            // Start at idle on bouncer overlay
+            sceneContainerRepository.setTransitionState(transitionState)
+            transitionState.value =
+                ObservableTransitionState.Idle(
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = setOf(Overlays.Bouncer),
+                )
+            keyguardTransitionRepository.transitionTo(from = LOCKSCREEN, to = UNDEFINED)
+
+            // Bouncer fully shown.
+            assertThat(alpha).isEqualTo(0f)
+
+            // Begin transition away from bouncer: scene transition bouncer -> lockscreen and
+            // keyguard transition undefined -> lockscreen.
+            transitionState.value =
+                ObservableTransitionState.Transition.hideOverlay(
+                    overlay = Overlays.Bouncer,
+                    toScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(emptySet()),
+                    progress = progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                )
+            keyguardTransitionRepository.sendTransitionStepsThroughRunning(
+                from = UNDEFINED,
+                to = LOCKSCREEN,
+                testScope = testScope,
+                throughValue = 0.5f,
+            )
+
+            // Bouncer closing.
+            progress.value = 0.8f
+            assertThat(alpha).isGreaterThan(0f)
+
+            // Bouncer gone, back to Lockscreen.
+            keyguardTransitionRepository.sendTransitionSteps(
+                step =
+                    TransitionStep(
+                        transitionState = TransitionState.FINISHED,
+                        from = UNDEFINED,
+                        to = LOCKSCREEN,
+                    ),
+                testScope = testScope,
+                fillInSteps = true,
+            )
+            progress.value = 1f
+            transitionState.value = ObservableTransitionState.Idle(currentScene = Scenes.Lockscreen)
+            assertThat(alpha).isEqualTo(1f)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun alphaDoesNotChange_BouncerOverlayToAOD() =
+        kosmos.runTest {
+            val viewState = ViewStateAccessor()
+            val alpha by
+                collectLastValue(underTest.keyguardAlpha(viewState, testScope.backgroundScope))
+            val progress = MutableStateFlow(0f)
+
+            // Start at idle on bouncer overlay
+            sceneContainerRepository.setTransitionState(transitionState)
+            transitionState.value =
+                ObservableTransitionState.Idle(
+                    currentScene = Scenes.Lockscreen,
+                    currentOverlays = setOf(Overlays.Bouncer),
+                )
+            keyguardTransitionRepository.transitionTo(from = LOCKSCREEN, to = UNDEFINED)
+
+            // Bouncer fully shown.
+            assertThat(alpha).isEqualTo(0f)
+
+            // Begin transition away from bouncer: scene transition bouncer -> lockscreen and
+            // keyguard transition undefined -> AOD.
+            transitionState.value =
+                ObservableTransitionState.Transition.hideOverlay(
+                    overlay = Overlays.Bouncer,
+                    toScene = Scenes.Lockscreen,
+                    currentOverlays = flowOf(emptySet()),
+                    progress = progress,
+                    isInitiatedByUserInput = false,
+                    isUserInputOngoing = flowOf(false),
+                )
+            keyguardTransitionRepository.sendTransitionStepsThroughRunning(
+                from = UNDEFINED,
+                to = AOD,
+                testScope = testScope,
+                throughValue = 0.5f,
+            )
+
+            // Bouncer closing.
+            progress.value = 0.8f
+            assertThat(alpha).isEqualTo(0f)
+
+            // Bouncer gone, settled on AOD. Alpha should only change at this point.
+            keyguardTransitionRepository.sendTransitionSteps(
+                step =
+                    TransitionStep(
+                        transitionState = TransitionState.FINISHED,
+                        from = UNDEFINED,
+                        to = AOD,
+                    ),
+                testScope = testScope,
+                fillInSteps = true,
+            )
+            progress.value = 1f
+            transitionState.value = ObservableTransitionState.Idle(currentScene = Scenes.Lockscreen)
+            assertThat(alpha).isEqualTo(1f)
+        }
+
+    @Test
+    @EnableSceneContainer
+    @EnableFlags(FLAG_DUAL_SHADE)
+    fun alpha_dualShade_notificationsVisibleAfterDozingToGone() =
+        kosmos.runTest {
+            enableDualShade(wideLayout = true)
+
+            val viewState = ViewStateAccessor()
+            val alpha by
+                collectLastValue(underTest.keyguardAlpha(viewState, testScope.backgroundScope))
+            val progress = MutableStateFlow(0f)
+
+            // Start at idle on Gone
+            sceneContainerRepository.setTransitionState(transitionState)
+            transitionState.value = ObservableTransitionState.Idle(currentScene = Scenes.Gone)
+
+            // WHEN the device switches to Dozing.
+            keyguardTransitionRepository.transitionTo(from = GONE, to = DOZING)
+            // THEN Notification Container Alpha is 1 for HUNs to be able to be displayed.
+            assertThat(alpha).isEqualTo(1f)
+
+            // WHEN the device leaves Dozing.
+            keyguardTransitionRepository.transitionTo(from = DOZING, to = GONE)
+            // THEN Notification Container Alpha is 0 to prevent possible flicker.
+            assertThat(alpha).isEqualTo(0f)
+
+            // WHEN the notification shade is started to be opened afterwards
+            shadeTestUtil.setShadeExpansion(0.1f)
+            // THEN Notification Container Alpha is 1 so the user can see the notifications.
+            assertThat(alpha).isEqualTo(1f)
+
+            // WHEN the notification shade is fully opened
+            shadeTestUtil.setShadeExpansion(1f)
+            // THEN Notification Container Alpha is still opaque at 1
+            assertThat(alpha).isEqualTo(1f)
+
+            // WHEN the Qs shade is partially opened
+            shadeTestUtil.setQsExpansion(0.3f)
+            // THEN Notification Container Alpha is reduced to fade out.
+            assertThat(alpha).isEqualTo(0.7f)
+
+            // WHEN the Qs shade is fully opened
+            shadeTestUtil.setQsExpansion(1.0f)
+            // THEN Notification Container is hidden
+            assertThat(alpha).isEqualTo(0.0f)
+        }
+
+    @Test
     @BrokenWithSceneContainer(330311871)
-    fun alphaWhenGoneIsSetToOne() =
+    fun alpha_lockscreenToGone_fadesOutThenResetsTo1f() =
         kosmos.runTest {
             val viewState = ViewStateAccessor()
             val alpha by
@@ -1340,7 +1676,6 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
         }
 
     @Test
-    @EnableFlags(FLAG_LOCKSCREEN_SHADE_TO_DREAM_TRANSITION_FIX)
     @BrokenWithSceneContainer(430694649)
     fun alpha_isZero_duringLockscreenToDreamTransition() =
         kosmos.runTest {
@@ -1392,19 +1727,19 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
                         calculateHeight,
                     )
                 )
-            kosmos.activeNotificationListRepository.setActiveNotifs(notificationCount)
+            activeNotificationListRepository.setActiveNotifs(notificationCount)
             showLockscreen()
             keyguardInteractor.setNotificationContainerBounds(
                 NotificationContainerBounds(top = 100F, bottom = 300F)
             )
 
             sharedNotificationContainerInteractor.notificationStackChanged()
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
             assertThat(stackAbsoluteBottom).isEqualTo(150F)
 
             notificationCount = 3
             sharedNotificationContainerInteractor.notificationStackChanged()
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
             assertThat(stackAbsoluteBottom).isEqualTo(170F)
         }
 
@@ -1430,7 +1765,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
                 NotificationContainerBounds(top = 100F, bottom = 300F)
             )
             activeNotificationListRepository.setActiveNotifs(notificationCount)
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
 
             assertThat(stackAbsoluteBottom).isEqualTo(0F)
         }
@@ -1451,21 +1786,21 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
                         calculateHeight,
                     )
                 )
-            kosmos.activeNotificationListRepository.setActiveNotifs(notificationCount)
+            activeNotificationListRepository.setActiveNotifs(notificationCount)
             showLockscreen()
 
-            shadeTestUtil.setSplitShade(false)
+            enableSingleShade()
             keyguardInteractor.setNotificationContainerBounds(
                 NotificationContainerBounds(top = 100F, bottom = 300F)
             )
 
             sharedNotificationContainerInteractor.notificationStackChanged()
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
             assertThat(stackAbsoluteBottom).isEqualTo(150F)
 
             shelfHeight = 0f
             sharedNotificationContainerInteractor.notificationStackChanged()
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
             assertThat(stackAbsoluteBottom).isEqualTo(140F)
         }
 
@@ -1484,9 +1819,9 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
                         calculateHeight,
                     )
                 )
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
 
-            shadeTestUtil.setSplitShade(false)
+            enableSingleShade()
             keyguardInteractor.setNotificationContainerBounds(
                 NotificationContainerBounds(top = 100F, bottom = 300F)
             )
@@ -1514,19 +1849,19 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
                     )
                 )
             showLockscreen()
-            shadeTestUtil.setSplitShade(false)
+            enableSingleShade()
             activeNotificationListRepository.setActiveNotifs(notificationCount)
             keyguardInteractor.setNotificationContainerBounds(
                 NotificationContainerBounds(top = 100F, bottom = 300F)
             )
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
             assertThat(stackAbsoluteBottom).isEqualTo(150F)
 
             showLockscreenWithQSExpanded()
             keyguardInteractor.setNotificationContainerBounds(
                 NotificationContainerBounds(top = 200F, bottom = 300F)
             )
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
             assertThat(stackAbsoluteBottom).isEqualTo(150F)
         }
 
@@ -1547,26 +1882,259 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
                     )
                 )
             showLockscreen()
-            shadeTestUtil.setSplitShade(false)
+            enableSingleShade()
             activeNotificationListRepository.setActiveNotifs(notificationCount)
             keyguardInteractor.setNotificationContainerBounds(
                 NotificationContainerBounds(top = 100F, bottom = 100F)
             )
-            testScope.advanceTimeBy(50L)
+            advanceTimeBy(50L)
             assertThat(stackAbsoluteBottom).isEqualTo(200F)
         }
 
     @Test
+    @DisableSceneContainer
     fun blurRadius_emitsValues_fromPrimaryBouncerTransitions() =
         kosmos.runTest {
             val blurRadius by collectLastValue(underTest.blurRadius)
             assertThat(blurRadius).isEqualTo(0.0f)
 
-            kosmos.fakeBouncerTransitions.first().notificationBlurRadius.value = 30.0f
+            fakeBouncerTransitions.first().notificationBlurRadius.value = 30.0f
             assertThat(blurRadius).isEqualTo(30.0f)
 
-            kosmos.fakeBouncerTransitions.last().notificationBlurRadius.value = 40.0f
+            fakeBouncerTransitions.last().notificationBlurRadius.value = 40.0f
             assertThat(blurRadius).isEqualTo(40.0f)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun blurRadius_transitionToBouncer_blurSupported_emitsInterpolatedRadius() =
+        kosmos.runTest {
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+
+            enableSingleShade()
+            // GIVEN an expansion flow based on overlay transitions while on shade
+            val key = Scenes.Shade
+            val blurRadius by collectLastValue(underTest.blurRadius)
+
+            // WHEN transition state is starting show overlay
+            val progress = MutableStateFlow(0f)
+            sceneInteractor.setTransitionState(
+                flowOf(
+                    ObservableTransitionState.Transition.showOverlay(
+                        fromScene = key,
+                        overlay = Overlays.Bouncer,
+                        progress = progress,
+                        isInitiatedByUserInput = false,
+                        isUserInputOngoing = flowOf(false),
+                        currentOverlays = flowOf(emptySet()),
+                    )
+                )
+            )
+
+            // THEN blur radius is 0 initially
+            assertThat(blurRadius).isEqualTo(0f)
+
+            // WHEN transition state is partially to the scene
+            progress.value = .4f
+
+            // THEN blur radius lerps between 0..maxBlurRadius
+            assertThat(blurRadius).isEqualTo(kosmos.blurConfig.maxBlurRadiusPx * .4f)
+
+            // WHEN transition completes
+            progress.value = 1f
+
+            // THEN blur radius is maxBlurRadius
+            assertThat(blurRadius).isEqualTo(kosmos.blurConfig.maxBlurRadiusPx)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun blurRadius_transitionToBouncer_whenShadeNotExpanded_doesNotBlur() =
+        kosmos.runTest {
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = true
+
+            enableSingleShade()
+            // GIVEN an expansion flow based on overlay transitions while on lockscreen
+            val key = Scenes.Lockscreen
+            val blurRadius by collectLastValue(underTest.blurRadius)
+
+            // WHEN transition state is starting show overlay
+            val progress = MutableStateFlow(0f)
+            sceneInteractor.setTransitionState(
+                flowOf(
+                    ObservableTransitionState.Transition.showOverlay(
+                        fromScene = key,
+                        overlay = Overlays.Bouncer,
+                        progress = progress,
+                        isInitiatedByUserInput = false,
+                        isUserInputOngoing = flowOf(false),
+                        currentOverlays = flowOf(emptySet()),
+                    )
+                )
+            )
+
+            // THEN blur radius is 0 initially
+            assertThat(blurRadius).isEqualTo(0f)
+
+            // WHEN transition state is partially to the scene
+            progress.value = .4f
+
+            // THEN blur radius still remains at 0
+            assertThat(blurRadius).isEqualTo(0f)
+
+            // WHEN transition completes
+            progress.value = 1f
+
+            // THEN blur radius is still 0
+            assertThat(blurRadius).isEqualTo(0f)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun blurRadius_transitionToBouncer_blurNotSupported_remainsZero() =
+        kosmos.runTest {
+            fakeWindowRootViewBlurRepository.isBlurSupported.value = false
+
+            enableSingleShade()
+            // GIVEN an expansion flow based on overlay transitions while on shade
+            val key = Scenes.Shade
+            val blurRadius by collectLastValue(underTest.blurRadius)
+
+            // WHEN transition state is starting show overlay
+            val progress = MutableStateFlow(0f)
+            sceneInteractor.setTransitionState(
+                flowOf(
+                    ObservableTransitionState.Transition.showOverlay(
+                        fromScene = key,
+                        overlay = Overlays.Bouncer,
+                        progress = progress,
+                        isInitiatedByUserInput = false,
+                        isUserInputOngoing = flowOf(false),
+                        currentOverlays = flowOf(emptySet()),
+                    )
+                )
+            )
+
+            // THEN blur radius is 0 initially
+            assertThat(blurRadius).isEqualTo(0f)
+
+            // WHEN transition state is partially to the scene
+            progress.value = .4f
+
+            // THEN blur radius remains at 0
+            assertThat(blurRadius).isEqualTo(0f)
+
+            // WHEN transition completes
+            progress.value = 1f
+
+            // THEN blur radius remains at 0
+            assertThat(blurRadius).isEqualTo(0f)
+        }
+
+    @Test
+    @DisableSceneContainer
+    fun glanceableHubViewScale_transitionFromLockscreenToHubAndBack() =
+        kosmos.runTest {
+            val scale by collectLastValue(underTest.viewScale)
+            showLockscreen()
+            assertThat(scale).isEqualTo(1.0f)
+
+            val transitionState: MutableStateFlow<ObservableTransitionState> =
+                MutableStateFlow(
+                    ObservableTransitionState.Transition(
+                        fromScene = CommunalScenes.Blank,
+                        toScene = CommunalScenes.Communal,
+                        currentScene = flowOf(CommunalScenes.Blank),
+                        progress = flowOf(0f),
+                        isInitiatedByUserInput = true,
+                        isUserInputOngoing = flowOf(false),
+                    )
+                )
+
+            // Start transition to communal.
+            communalSceneRepository.setTransitionState(transitionState)
+
+            // Transition to the glanceable hub and back.
+            keyguardTransitionRepository.sendTransitionSteps(
+                from = LOCKSCREEN,
+                to = GLANCEABLE_HUB,
+                testScope,
+            )
+            transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Communal)
+
+            assertThat(scale).isEqualTo(1 - PUSHBACK_SCALE)
+
+            // Start transitioning back.
+            keyguardTransitionRepository.sendTransitionSteps(
+                from = GLANCEABLE_HUB,
+                to = LOCKSCREEN,
+                testScope,
+            )
+            transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Blank)
+
+            assertThat(scale).isEqualTo(1f)
+        }
+
+    @Test
+    @DisableSceneContainer
+    fun glanceableHubViewScale_reset_transitionedAwayFromHub() =
+        kosmos.runTest {
+            val scale by collectLastValue(underTest.viewScale)
+
+            val transitionState: MutableStateFlow<ObservableTransitionState> =
+                MutableStateFlow(ObservableTransitionState.Idle(CommunalScenes.Blank))
+
+            // Transition to the glanceable hub and then to bouncer.
+            keyguardTransitionRepository.sendTransitionSteps(
+                from = LOCKSCREEN,
+                to = GLANCEABLE_HUB,
+                testScope,
+            )
+            transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Communal)
+
+            keyguardTransitionRepository.sendTransitionSteps(
+                from = GLANCEABLE_HUB,
+                to = PRIMARY_BOUNCER,
+                testScope,
+            )
+            transitionState.value = ObservableTransitionState.Idle(CommunalScenes.Blank)
+
+            assertThat(scale).isEqualTo(1f)
+        }
+
+    @Test
+    @EnableSceneContainer
+    fun onLockscreenElementScaleChanges() =
+        kosmos.runTest {
+            val vmFactory = kosmos.notificationsPlaceholderViewModelFactory
+            val lockscreenViewModel = vmFactory.create(Scenes.Lockscreen)
+
+            var elementScale: Scale = Scale.Unspecified
+            val disposable = underTest.containerScale.observe { value -> elementScale = value }
+
+            // Given: Initial Scale is 1f with no Offset.
+            assertThat(elementScale).isEqualTo(Scale(1f, 1f))
+
+            // When: Lockscreen comes in
+            lockscreenViewModel.setStackScale(Scale(1f, 1f))
+            // Then: Scale is still 1f.
+            assertThat(elementScale).isEqualTo(Scale(1f, 1f))
+
+            // When: Lockscreen does the pushback effect
+            val pivot = Offset(.5f, .5f)
+            lockscreenViewModel.setStackScale(Scale(.8f, .8f, pivot))
+            // Then: Scale is updated
+            assertThat(elementScale).isEqualTo(Scale(.8f, .8f, pivot))
+
+            lockscreenViewModel.setStackScale(Scale(.4f, .4f, pivot))
+            assertThat(elementScale).isEqualTo(Scale(.4f, .4f, pivot))
+
+            // When: Lockscreen is gone
+            lockscreenViewModel.resetStackScale()
+            // Then: Scale is default again.
+            assertThat(elementScale).isEqualTo(Scale(1f, 1f))
+
+            disposable.dispose()
         }
 
     private suspend fun Kosmos.showLockscreen() {
@@ -1579,12 +2147,17 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
     private suspend fun Kosmos.showDream() {
         shadeTestUtil.setQsExpansion(0f)
         shadeTestUtil.setLockscreenShadeExpansion(0f)
-        fakeKeyguardRepository.setDreaming(true)
-        keyguardTransitionRepository.sendTransitionSteps(
-            from = LOCKSCREEN,
-            to = DREAMING,
-            testScope,
+        setTransition(
+            sceneTransition = Idle(Scenes.Dream),
+            stateTransition =
+                TransitionStep(
+                    transitionState = TransitionState.FINISHED,
+                    from = LOCKSCREEN,
+                    to = DREAMING,
+                    value = 1f,
+                ),
         )
+        kosmos.sceneInteractor.changeScene(Scenes.Dream, "test show dream")
     }
 
     private suspend fun Kosmos.showLockscreenWithShadeExpanded() {
@@ -1605,7 +2178,7 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
         shadeTestUtil.setQsExpansion(0f)
         shadeTestUtil.setLockscreenShadeExpansion(0f)
         fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
-        kosmos.keyguardBouncerRepository.setPrimaryShow(true)
+        keyguardBouncerRepository.setPrimaryShow(true)
         keyguardTransitionRepository.sendTransitionSteps(
             from = GLANCEABLE_HUB,
             to = PRIMARY_BOUNCER,
@@ -1617,12 +2190,26 @@ class SharedNotificationContainerViewModelTest(flags: FlagsParameterization) : S
         shadeTestUtil.setQsExpansion(0f)
         shadeTestUtil.setLockscreenShadeExpansion(0f)
         fakeKeyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
-        kosmos.keyguardBouncerRepository.setPrimaryShow(false)
+        keyguardBouncerRepository.setPrimaryShow(false)
         keyguardTransitionRepository.sendTransitionSteps(
             from = GLANCEABLE_HUB,
             to = ALTERNATE_BOUNCER,
             testScope,
         )
+    }
+
+    private suspend fun Kosmos.showShadeExpanded_notOnKeyguard() {
+        keyguardTransitionRepository.sendTransitionSteps(from = LOCKSCREEN, to = GONE, testScope)
+        fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)
+        shadeTestUtil.setShadeExpansion(1f)
+        shadeTestUtil.setQsExpansion(0f)
+    }
+
+    private suspend fun Kosmos.showFullQs_notOnKeyguard() {
+        keyguardTransitionRepository.sendTransitionSteps(from = LOCKSCREEN, to = GONE, testScope)
+        fakeKeyguardRepository.setStatusBarState(StatusBarState.SHADE)
+        shadeTestUtil.setShadeExpansion(1f)
+        shadeTestUtil.setQsExpansion(1f)
     }
 
     private fun Kosmos.showCommunalScene() {

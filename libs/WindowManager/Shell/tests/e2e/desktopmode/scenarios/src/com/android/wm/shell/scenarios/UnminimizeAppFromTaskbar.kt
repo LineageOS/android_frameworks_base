@@ -31,9 +31,8 @@ import org.junit.Ignore
 import org.junit.Test
 
 @Ignore("Test Base Class")
-abstract class UnminimizeAppFromTaskbar(
-    val rotation: Rotation = Rotation.ROTATION_0
-) : TestScenarioBase(rotation) {
+abstract class UnminimizeAppFromTaskbar(val rotation: Rotation = Rotation.ROTATION_0) :
+    TestScenarioBase(rotation) {
 
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     private val tapl = LauncherInstrumentation()
@@ -46,7 +45,7 @@ abstract class UnminimizeAppFromTaskbar(
     @Before
     fun setup() {
         testApp.enterDesktopMode(wmHelper, device)
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
         calculatorApp.launchViaIntent(wmHelper)
         calculatorApp.minimizeDesktopApp(wmHelper, device)
     }

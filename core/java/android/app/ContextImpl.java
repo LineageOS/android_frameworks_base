@@ -19,10 +19,21 @@ package android.app;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.os.StrictMode.vmIncorrectContextUseEnabled;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CACHE;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_CRATES;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_FILES;
+import static android.os.UserManager.CONTEXT_ISSUE_STORAGE_ACCESS_PREFS;
+import static android.os.UserManager.CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM;
+import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_LOCKED;
+import static android.os.UserManager.USER_LOCK_LOGGING_STATUS_UNKNOWN;
+import static android.os.UserManager.userLockLoggingStatusToString;
 import static android.permission.flags.Flags.shouldRegisterAttributionSource;
 import static android.view.WindowManager.LayoutParams.WindowType;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -31,6 +42,7 @@ import android.annotation.SpecialUsers.CanBeCURRENT;
 import android.annotation.SuppressLint;
 import android.annotation.UiContext;
 import android.companion.virtual.VirtualDeviceManager;
+import android.companion.virtualdevice.flags.Flags;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.AttributionSource;
 import android.content.AutofillOptions;
@@ -75,19 +87,24 @@ import android.os.Environment;
 import android.os.FileUtils;
 import android.os.Handler;
 import android.os.IBinder;
+import android.os.IUserManager;
 import android.os.Looper;
 import android.os.Process;
 import android.os.RemoteException;
+import android.os.ServiceManager;
 import android.os.StrictMode;
+import android.os.SystemProperties;
 import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.os.UserManager.ContextIssueType;
 import android.os.storage.StorageManager;
 import android.permission.PermissionControllerManager;
 import android.permission.PermissionManager;
 import android.ravenwood.annotation.RavenwoodIgnore;
 import android.ravenwood.annotation.RavenwoodKeep;
 import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.ravenwood.annotation.RavenwoodRedirect;
 import android.ravenwood.annotation.RavenwoodRedirectionClass;
 import android.ravenwood.annotation.RavenwoodReplace;
@@ -110,9 +127,13 @@ import android.window.WindowTokenClient;
 import android.window.WindowTokenClientController;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.Preconditions;
 
 import dalvik.system.BlockGuard;
+
+import com.google.errorprone.annotations.FormatMethod;
+import com.google.errorprone.annotations.FormatString;
 
 import libcore.io.Memory;
 
@@ -209,8 +230,18 @@ class ReceiverRestrictedContext extends ContextWrapper {
 @RavenwoodRedirectionClass("ContextImpl_ravenwood")
 @RavenwoodProvidingImplementation(target = Context.class)
 class ContextImpl extends Context {
-    private final static String TAG = "ContextImpl";
-    private final static boolean DEBUG = false;
+    private static final String TAG = "ContextImpl";
+    private static final boolean DEBUG = false; // Should never be merged as true
+
+    // When this system property is set, logException() will log just the message, not the
+    // the exception. This is useful on development to avoid log spam.
+    @VisibleForTesting
+    static final String SYSPROP_LOG_MESSAGE_ONLY_ISSUE =
+            "debug.fw.ctx_log_message_only";
+
+    @VisibleForTesting
+    static final String CALLED_FROM_SYSTEM_PROCESS_MESSAGE_PREFIX =
+            "Calling a method in the system process without a qualified user: ";
 
     private static final String XATTR_INODE_CACHE = "user.inode_cache";
     private static final String XATTR_INODE_CODE_CACHE = "user.inode_code_cache";
@@ -245,6 +276,19 @@ class ContextImpl extends Context {
     private final @Nullable IBinder mToken;
 
     private final @NonNull UserHandle mUser;
+
+    /**
+     * User reference passed to the constructor.
+     *
+     * <p>Used on {@link #warnIfCallingFromSystemProcess()} to avoid warning when the context was
+     * explicitly created for a user - it might differ from {@link #mUser} as the latter is non-null
+     * and resolved to the {@link Process#myUserHandle() process' user} when the constructor
+     * argument is {@code null}.
+     */
+    private final @Nullable UserHandle mExplicitUser;
+
+    // Store this as a data member to avoid calling UserManager repeatedly.
+    private Boolean mIsVisibleBackgroundUsersEnabled;
 
     @UnsupportedAppUsage
     private final ApplicationContentResolver mContentResolver;
@@ -385,12 +429,12 @@ class ContextImpl extends Context {
     @UnsupportedAppUsage
     final Object[] mServiceCache = SystemServiceRegistry.createServiceCache();
 
-    static final int STATE_UNINITIALIZED = 0;
-    static final int STATE_INITIALIZING = 1;
-    static final int STATE_READY = 2;
-    static final int STATE_NOT_FOUND = 3;
+    static final byte STATE_UNINITIALIZED = 0;
+    static final byte STATE_INITIALIZING = 1;
+    static final byte STATE_READY = 2;
+    static final byte STATE_NOT_FOUND = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATE_" }, value = {
             STATE_UNINITIALIZED,
             STATE_INITIALIZING,
@@ -405,7 +449,7 @@ class ContextImpl extends Context {
      * {@link #STATE_INITIALIZING} or {@link #STATE_READY},
      */
     @ServiceInitializationState
-    final int[] mServiceInitializationStateArray = new int[mServiceCache.length];
+    final byte[] mServiceInitializationStateArray = new byte[mServiceCache.length];
 
     private final Object mDeviceIdListenerLock = new Object();
     /**
@@ -455,20 +499,15 @@ class ContextImpl extends Context {
         }
         // Doesn't matter if we make more than one instance, so no synchronization
         // is needed on mPackageManager.
-        mPackageManager = getPackageManagerInner();
+        final IPackageManager pm = ActivityThread.getPackageManager();
+        if (pm != null) {
+            mPackageManager = new ApplicationPackageManager(this, pm);
+        }
         return mPackageManager;
     }
 
-    @RavenwoodRedirect
-    private PackageManager getPackageManagerInner() {
-        final IPackageManager pm = ActivityThread.getPackageManager();
-        if (pm != null) {
-            return new ApplicationPackageManager(this, pm);
-        }
-        return null;
-    }
-
     @Override
+    @RavenwoodKeep
     public ContentResolver getContentResolver() {
         return mContentResolver;
     }
@@ -551,21 +590,21 @@ class ContextImpl extends Context {
         return "android";
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public String getBasePackageName() {
         return mBasePackageName != null ? mBasePackageName : getPackageName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public String getOpPackageName() {
         return mAttributionSource.getPackageName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public @Nullable String getAttributionTag() {
@@ -611,6 +650,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public SharedPreferences getSharedPreferences(String name, int mode) {
         // At least one application in the world actually passes in a null
         // name.  This happened to work because when we generated the file name
@@ -637,6 +677,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public SharedPreferences getSharedPreferences(File file, int mode) {
         SharedPreferencesImpl sp;
         synchronized (ContextImpl.class) {
@@ -644,21 +685,7 @@ class ContextImpl extends Context {
             sp = cache.get(file);
             if (sp == null) {
                 checkMode(mode);
-                if (getApplicationInfo().targetSdkVersion >= android.os.Build.VERSION_CODES.O) {
-                    if (isCredentialProtectedStorage()) {
-                        final UserManager um = getSystemService(UserManager.class);
-                        if (um == null) {
-                            throw new IllegalStateException("SharedPreferences cannot be accessed "
-                                    + "if UserManager is not available. "
-                                    + "(e.g. from inside an isolated process)");
-                        }
-                        if (!um.isUserUnlockingOrUnlocked(UserHandle.myUserId())) {
-                            throw new IllegalStateException("SharedPreferences in "
-                                    + "credential encrypted storage are not available until after "
-                                    + "user (id " + UserHandle.myUserId() + ") is unlocked");
-                        }
-                    }
-                }
+                credentialProtectedSharedPrefsCheck();
                 sp = new SharedPreferencesImpl(file, mode);
                 cache.put(file, sp);
                 return sp;
@@ -674,7 +701,34 @@ class ContextImpl extends Context {
         return sp;
     }
 
+    @RavenwoodIgnore(blockedBy = UserManager.class)
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+    private void credentialProtectedSharedPrefsCheck() {
+        if (getApplicationInfo().targetSdkVersion >= android.os.Build.VERSION_CODES.O) {
+            if (isCredentialProtectedStorage()) {
+                final UserManager um = getSystemService(UserManager.class);
+                if (um == null) {
+                    throw new IllegalStateException("SharedPreferences cannot be accessed "
+                            + "if UserManager is not available. "
+                            + "(e.g. from inside an isolated process)");
+                }
+                int userId = android.app.Flags.fixUserIdUsageOnContextImpl()
+                        ? getUserId()
+                        : UserHandle.myUserId();
+                if (!um.isUserUnlockingOrUnlocked(userId)) {
+                    um.logContextIssue(CONTEXT_ISSUE_STORAGE_ACCESS_PREFS,
+                            USER_LOCK_LOGGING_STATUS_LOCKED,
+                            getUserId(), getPackageName(), getNonContextCaller());
+                    throw new IllegalStateException("SharedPreferences in "
+                            + "credential encrypted storage are not available until after "
+                            + "user (id " + userId + ") is unlocked");
+                }
+            }
+        }
+    }
+
     @GuardedBy("ContextImpl.class")
+    @RavenwoodKeep
     private ArrayMap<File, SharedPreferencesImpl> getSharedPreferencesCacheLocked() {
         if (sSharedPrefsCache == null) {
             sSharedPrefsCache = new ArrayMap<>();
@@ -738,7 +792,11 @@ class ContextImpl extends Context {
                     res++;
                 }
             } catch (IOException e) {
-                Log.w(TAG, "Failed to migrate " + sourceFile, e);
+                if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+                    logException(e, "Failed to migrate %s", sourceFile);
+                } else {
+                    Log.w(TAG, "Failed to migrate " + sourceFile, e);
+                }
                 res = -1;
             }
         }
@@ -784,12 +842,13 @@ class ContextImpl extends Context {
     }
 
     @UnsupportedAppUsage
+    @RavenwoodKeep
     private File getPreferencesDir() {
         synchronized (mPreferencesDirLock) {
             if (mPreferencesDir == null) {
                 mPreferencesDir = new File(getDataDir(), "shared_prefs");
             }
-            return ensurePrivateDirExists(mPreferencesDir);
+            return ensurePrivateDirExists(mPreferencesDir, CONTEXT_ISSUE_STORAGE_ACCESS_PREFS);
         }
     }
 
@@ -836,18 +895,21 @@ class ContextImpl extends Context {
      * Common-path handling of app data dir creation
      */
     @RavenwoodKeep
-    private static File ensurePrivateDirExists(File file) {
-        return ensurePrivateDirExists(file, 0771, -1, null);
+    private File ensurePrivateDirExists(File file, @ContextIssueType int issueType) {
+        return ensurePrivateDirExists(file, /* mode= */ 0771, /* gid= */ -1, /* xattr= */ null,
+                issueType);
     }
 
     @RavenwoodKeep(comment = "xattr is ignored")
-    private static File ensurePrivateCacheDirExists(File file, String xattr) {
+    private File ensurePrivateCacheDirExists(File file, String xattr) {
         final int gid = UserHandle.getCacheAppGid(Process.myUid());
-        return ensurePrivateDirExists(file, 02771, gid, xattr);
+        return ensurePrivateDirExists(file, /* mode= */ 02771, gid, xattr,
+                CONTEXT_ISSUE_STORAGE_ACCESS_CACHE);
     }
 
     @RavenwoodRedirect(comment = "gid, xattr are ignored")
-    private static File ensurePrivateDirExists(File file, int mode, int gid, String xattr) {
+    private File ensurePrivateDirExists(File file, int mode, int gid, String xattr,
+            @ContextIssueType int issueType) {
         if (!file.exists()) {
             final String path = file.getAbsolutePath();
             try {
@@ -860,7 +922,13 @@ class ContextImpl extends Context {
                 if (e.errno == OsConstants.EEXIST) {
                     // We must have raced with someone; that's okay
                 } else {
-                    Log.w(TAG, "Failed to ensure " + file, e);
+                    if (DEBUG || android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+                        logStorageError(file, issueType, e);
+                    } else {
+                        // NOTE: if you change call below, you'll need to update ContextImplTest as
+                        // well (and run atest FrameworksMockingCoreTests:ContextImplTest to verify)
+                        Log.w(TAG, "Failed to ensure " + file, e);
+                    }
                 }
             }
 
@@ -871,11 +939,61 @@ class ContextImpl extends Context {
                     Memory.pokeLong(value, 0, stat.st_ino, ByteOrder.nativeOrder());
                     Os.setxattr(file.getParentFile().getAbsolutePath(), xattr, value, 0);
                 } catch (ErrnoException e) {
-                    Log.w(TAG, "Failed to update " + xattr, e);
+                    if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+                        logException(e, "Failed to update %s", xattr);
+                    } else {
+                        Log.w(TAG, "Failed to update " + xattr, e);
+                    }
                 }
             }
         }
         return file;
+    }
+
+    // NOTE: isUserUnlockingOrUnlocked() requires permissions because it takes a userId, but
+    // it's only checked when the userId is not different than the calling. Since we're making
+    // this call for logging purposes it, we can ignore it.
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+    @RavenwoodIgnore(comment = "No storage encryption on Ravenwood")
+    private void logStorageError(File file, @ContextIssueType int issueType, Exception e) {
+        if (!(DEBUG || android.app.Flags.improveMessageOnInvalidContextStorageAccess())) {
+            // NOTE: caller should have already checked, but it doesn't hurt to check again...
+            Log.wtf(TAG, "logStorageError() called when flag is not set");
+            return;
+        }
+        // NOTE: if you change any Log call below, you'll need to update ContextImplTest as
+        // well (and run atest FrameworksMockingCoreTests:ContextImplTest to verify)
+
+        UserManager um = getSystemService(UserManager.class);
+        int procUid = Process.myUid();
+        int procUserId = Process.myUserHandle().getIdentifier();
+        int ctxUserId = getUserId();
+        if (um == null) {
+            logException(e, "Failed to ensure %s (package:%s, procUid:%d, procUserId:%d, "
+                    + "ctxUserId: %d - can't check if user is unlocked because UserManager is not"
+                    + "set yet)", file, getPackageName(), procUid, procUserId, ctxUserId);
+            return;
+        }
+        int userLockStatus = um.getUserLockLoggingStatus();
+        logException(e, "Failed to ensure %s (package:%s, procUid:%d, procUserId:%d, ctxUser:%d, "
+                + "lockState: %s)", file, getPackageName(), procUid, procUserId,
+                ctxUserId, userLockLoggingStatusToString(userLockStatus));
+        um.logContextIssue(issueType, userLockStatus, ctxUserId, getPackageName(),
+                getNonContextCaller());
+    }
+
+    // NOTE: this method costs an extra object allocation (the Object[] with
+    // the args) and in theory should be guarded. But since these warnings
+    // don't (or shouldn't :-) happen that frequently, that's fine.
+    @FormatMethod
+    private static void logException(Exception e, @FormatString String msgFmt,
+            @Nullable Object... msgArgs) {
+        String msg = String.format(msgFmt, msgArgs);
+        if (SystemProperties.getBoolean(SYSPROP_LOG_MESSAGE_ONLY_ISSUE, false)) {
+            Log.w(TAG, msg + ": " + e);
+            return;
+        }
+        Log.w(TAG, msg, e);
     }
 
     @Override
@@ -885,7 +1003,7 @@ class ContextImpl extends Context {
             if (mFilesDir == null) {
                 mFilesDir = new File(getDataDir(), "files");
             }
-            return ensurePrivateDirExists(mFilesDir);
+            return ensurePrivateDirExists(mFilesDir, CONTEXT_ISSUE_STORAGE_ACCESS_FILES);
         }
     }
 
@@ -900,11 +1018,11 @@ class ContextImpl extends Context {
             if (mCratesDir == null) {
                 mCratesDir = cratesRootPath.toFile();
             }
-            ensurePrivateDirExists(mCratesDir);
+            ensurePrivateDirExists(mCratesDir, CONTEXT_ISSUE_STORAGE_ACCESS_CRATES);
         }
 
         File cratedDir = absoluteNormalizedCratePath.toFile();
-        return ensurePrivateDirExists(cratedDir);
+        return ensurePrivateDirExists(cratedDir, CONTEXT_ISSUE_STORAGE_ACCESS_CRATES);
     }
 
     @Override
@@ -914,7 +1032,7 @@ class ContextImpl extends Context {
             if (mNoBackupFilesDir == null) {
                 mNoBackupFilesDir = new File(getDataDir(), "no_backup");
             }
-            return ensurePrivateDirExists(mNoBackupFilesDir);
+            return ensurePrivateDirExists(mNoBackupFilesDir, CONTEXT_ISSUE_STORAGE_ACCESS_BACKUP);
         }
     }
 
@@ -956,7 +1074,7 @@ class ContextImpl extends Context {
     public File getCacheDir() {
         synchronized (mCacheDirLock) {
             if (mCacheDir == null) {
-                mCacheDir = new File(getDataDir(), "cache");
+                mCacheDir = new File(getDataDir(), CACHE_DIR);
             }
             return ensurePrivateCacheDirExists(mCacheDir, XATTR_INODE_CACHE);
         }
@@ -975,11 +1093,10 @@ class ContextImpl extends Context {
 
     /**
      * Helper for getting code-cache dir potentially before application bind.
-     *
-     * @hide
      */
+    @Hide
     static File getCodeCacheDirBeforeBind(File dataDir) {
-        return new File(dataDir, "code_cache");
+        return new File(dataDir, CODE_CACHE_DIR);
     }
 
     @Override
@@ -1008,9 +1125,7 @@ class ContextImpl extends Context {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     @Override
     public File getPreloadsFileCache() {
@@ -1035,11 +1150,13 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public SQLiteDatabase openOrCreateDatabase(String name, int mode, CursorFactory factory) {
         return openOrCreateDatabase(name, mode, factory, null);
     }
 
     @Override
+    @RavenwoodKeep
     public SQLiteDatabase openOrCreateDatabase(String name, int mode, CursorFactory factory,
             DatabaseErrorHandler errorHandler) {
         checkMode(mode);
@@ -1067,6 +1184,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public boolean deleteDatabase(String name) {
         try {
             File f = getDatabasePath(name);
@@ -1077,6 +1195,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public File getDatabasePath(String name) {
         File dir;
         File f;
@@ -1105,6 +1224,7 @@ class ContextImpl extends Context {
         return FileUtils.listOrEmpty(getDatabasesDir());
     }
 
+    @RavenwoodKeep
     private File getDatabasesDir() {
         synchronized (mDatabasesDirLock) {
             if (mDatabasesDir == null) {
@@ -1114,7 +1234,7 @@ class ContextImpl extends Context {
                     mDatabasesDir = new File(getDataDir(), "databases");
                 }
             }
-            return ensurePrivateDirExists(mDatabasesDir);
+            return ensurePrivateDirExists(mDatabasesDir, CONTEXT_ISSUE_STORAGE_ACCESS_DATABASE);
         }
     }
 
@@ -1165,18 +1285,22 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodRedirect
     public void startActivity(Intent intent) {
-        warnIfCallingFromSystemProcess();
+        if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+            warnIfCallingFromSystemProcess();
+        }
         startActivity(intent, null);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void startActivityAsUser(Intent intent, UserHandle user) {
         startActivityAsUser(intent, null, user);
     }
 
     @Override
+    @RavenwoodRedirect
     public void startActivity(Intent intent, Bundle options) {
         warnIfCallingFromSystemProcess();
 
@@ -1201,7 +1325,7 @@ class ContextImpl extends Context {
                 (Activity) null, intent, -1, applyLaunchDisplayIfNeeded(options));
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void startActivityAsUser(Intent intent, Bundle options, UserHandle user) {
         try {
@@ -1222,7 +1346,7 @@ class ContextImpl extends Context {
         startActivities(intents, null);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int startActivitiesAsUser(Intent[] intents, Bundle options, UserHandle userHandle) {
         if ((intents[0].getFlags()&Intent.FLAG_ACTIVITY_NEW_TASK) == 0) {
@@ -1252,8 +1376,11 @@ class ContextImpl extends Context {
     }
 
     private Bundle applyLaunchDisplayIfNeeded(@Nullable Bundle options) {
-        if (!isAssociatedWithDisplay()) {
-            // return if this Context has no associated display.
+        if (mDisplay == null) {
+            // Early return if this Context has no display set.
+            // Note that do not use #isAssociatedWithDisplay here because it returns true for
+            // System Context and Display.DEFAULT_DISPLAY still returns when calling
+            // #getAssociatedDisplayId, even the Context has no display set.
             return options;
         }
 
@@ -2211,7 +2338,7 @@ class ContextImpl extends Context {
                 mMainThread.getHandler(), null, user);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean bindServiceAsUser(Intent service, ServiceConnection conn, int flags,
             Handler handler, UserHandle user) {
@@ -2232,27 +2359,27 @@ class ContextImpl extends Context {
                 null, user);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public IServiceConnection getServiceDispatcher(ServiceConnection conn, Handler handler,
             long flags) {
         return mPackageInfo.getServiceDispatcher(conn, getOuterContext(), handler, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public IApplicationThread getIApplicationThread() {
         return mMainThread.getApplicationThread();
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public IBinder getProcessToken() {
         return getIApplicationThread().asBinder();
     }
 
-    /** @hide */
+    @Hide
     @Override
     @RavenwoodKeep
     public Handler getMainThreadHandler() {
@@ -2324,10 +2451,9 @@ class ContextImpl extends Context {
     }
 
     @Override
-    public void updateServiceBindings(@NonNull List<UpdateBindingParams> params) {
+    public void updateServiceBindings(@NonNull Collection<UpdateBindingParams> params) {
         final ArrayList<BindUpdateInfo> updates = new ArrayList<>(params.size());
-        for (int i = 0, size = params.size(); i < size; i++) {
-            final UpdateBindingParams param = params.get(i);
+        for (UpdateBindingParams param : params) {
             final ServiceConnection conn = param.getConnection();
             if (conn == null) {
                 throw new IllegalArgumentException("connection is null");
@@ -2373,6 +2499,32 @@ class ContextImpl extends Context {
     }
 
     @Override
+    public void rebindService(ServiceConnection conn, @NonNull BindServiceFlags flags) {
+        if (conn == null) {
+            throw new IllegalArgumentException("ServiceConnection is null");
+        }
+        if (mPackageInfo == null) {
+            throw new RuntimeException("Not supported in system context");
+        }
+        final IServiceConnection sd = mPackageInfo.lookupServiceDispatcher(
+                        conn, getOuterContext());
+        if (sd == null) {
+            throw new IllegalArgumentException("ServiceConnection not currently bound: " + conn);
+        }
+        final BindUpdateInfo update = new BindUpdateInfo();
+        update.connection = sd.asBinder();
+        update.unbind = false;
+        update.flags = flags.getValue();
+        final ArrayList<BindUpdateInfo> updates = new ArrayList<>(1);
+        updates.add(update);
+        try {
+            ActivityManager.getService().updateServiceBindings(updates);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    @Override
     public boolean startInstrumentation(ComponentName className,
             String profileFile, Bundle arguments) {
         try {
@@ -2414,8 +2566,9 @@ class ContextImpl extends Context {
         return SystemServiceRegistry.getSystemServiceName(serviceClass);
     }
 
-    /** @hide */
+    @Hide
     @Override
+    @RavenwoodKeep
     public boolean isUiContext() {
         switch (mContextType) {
             case CONTEXT_TYPE_ACTIVITY:
@@ -2431,7 +2584,7 @@ class ContextImpl extends Context {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isConfigurationContext() {
         return isUiContext() || mIsConfigurationBasedContext;
@@ -2442,7 +2595,7 @@ class ContextImpl extends Context {
      * TODO(b/147647877): Fix usages and remove.
      */
     @SuppressWarnings("AndroidFrameworkClientSidePermissionCheck")
-    @RavenwoodIgnore // Always false on Ravenwood.
+    @RavenwoodRedirect
     private static boolean isSystemOrSystemUI(Context context) {
         return ActivityThread.isSystem() || context.checkPermission(
                 "android.permission.STATUS_BAR_SERVICE",
@@ -2451,6 +2604,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodRedirect(comment = "Returns PERMISSION_DENIED by default on Ravenwood")
     public int checkPermission(String permission, int pid, int uid) {
         if (permission == null) {
             throw new IllegalArgumentException("permission is null");
@@ -2465,8 +2619,9 @@ class ContextImpl extends Context {
         return PermissionManager.checkPermission(permission, pid, uid, deviceId);
     }
 
-    /** @hide */
+    @Hide
     @Override
+    @RavenwoodKeep
     public int checkPermission(String permission, int pid, int uid, IBinder callerToken) {
         if (permission == null) {
             throw new IllegalArgumentException("permission is null");
@@ -2486,6 +2641,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public int checkCallingPermission(String permission) {
         if (permission == null) {
             throw new IllegalArgumentException("permission is null");
@@ -2499,6 +2655,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public int checkCallingOrSelfPermission(String permission) {
         if (permission == null) {
             throw new IllegalArgumentException("permission is null");
@@ -2509,6 +2666,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public int checkSelfPermission(String permission) {
         if (permission == null) {
             throw new IllegalArgumentException("permission is null");
@@ -2521,6 +2679,7 @@ class ContextImpl extends Context {
         return checkPermission(permission, Process.myPid(), Process.myUid());
     }
 
+    @RavenwoodKeep
     private void enforce(
             String permission, int resultOfCheck,
             boolean selfToo, int uid, String message) {
@@ -2536,6 +2695,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public void enforcePermission(
             String permission, int pid, int uid, String message) {
         enforce(permission,
@@ -2546,6 +2706,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public void enforceCallingPermission(String permission, String message) {
         enforce(permission,
                 checkCallingPermission(permission),
@@ -2555,6 +2716,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public void enforceCallingOrSelfPermission(
             String permission, String message) {
         enforce(permission,
@@ -2564,13 +2726,18 @@ class ContextImpl extends Context {
                 message);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getPermissionRequestState(String permission) {
         Objects.requireNonNull(permission, "Permission name can't be null");
         PermissionManager permissionManager = getSystemService(PermissionManager.class);
         return permissionManager.getPermissionRequestState(getOpPackageName(), permission,
                 getDeviceId());
+    }
+
+    @Override
+    public boolean shouldShowRequestPermissionRationale(@NonNull String permission) {
+        return getPackageManager().shouldShowRequestPermissionRationale(permission);
     }
 
     @Override
@@ -2640,7 +2807,7 @@ class ContextImpl extends Context {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int checkUriPermission(Uri uri, int pid, int uid, int modeFlags, IBinder callerToken) {
         try {
@@ -2797,16 +2964,79 @@ class ContextImpl extends Context {
 
     /**
      * Logs a warning if the system process directly called a method such as
-     * {@link #startService(Intent)} instead of {@link #startServiceAsUser(Intent, UserHandle)}.
-     * The "AsUser" variants allow us to properly enforce the user's restrictions.
+     * {@link #startService(Intent)} instead of {@link #startServiceAsUser(Intent, UserHandle)}
+     * (unless the context itself was created for a user).
+     *
+     * <p>The "AsUser" variants allow us to properly enforce the user's restrictions.
      */
     private void warnIfCallingFromSystemProcess() {
-        if (Process.myUid() == Process.SYSTEM_UID) {
+        if (Process.myUid() != Process.SYSTEM_UID
+                || (android.app.Flags.improveMessageOnInvalidContextStorageAccess()
+                        && mExplicitUser != null)) {
+            return;
+        }
+
+        if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
             Slog.w(TAG, "Calling a method in the system process without a qualified user: "
                     + Debug.getCallers(5));
+            return;
+        }
+
+        String caller = getNonContextCaller();
+        Slog.w(TAG, CALLED_FROM_SYSTEM_PROCESS_MESSAGE_PREFIX + caller);
+
+        UserManager um = getSystemService(UserManager.class);
+        if (um != null) {
+            um.logContextIssue(CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM,
+                    USER_LOCK_LOGGING_STATUS_UNKNOWN, getUserId(), getPackageName(), caller);
         }
     }
 
+    /**
+     * Gets the "caller" of the current method.
+     *
+     * @return caller in the format of "FQCN:line" (or last few stack trace lines in case of error)
+     */
+    private static String getNonContextCaller() {
+        boolean foundContextImpl = false;
+        String caller = null;
+        StackTraceElement[] callStack = Thread.currentThread().getStackTrace();
+        for (int i = 0; i < callStack.length; i++) {
+            String clazz = callStack[i].getClassName();
+
+            // Must skip initial elements (like dalvik.system.VMStack and java.lang.Thread)
+            // until it's the ContextImpl method that calls warnIfCallingFromSystemProcess()
+            if (!foundContextImpl) {
+                if (clazz.equals("android.app.ContextImpl")) {
+                    foundContextImpl = true;
+                }
+                continue;
+            }
+
+            // Then skip Context-related methods per se...
+            if (clazz.equals("android.app.ContextImpl")
+                    || clazz.equals("android.content.Context")
+                    || clazz.equals("android.content.ContextWrapper")) {
+                // NOTE: ideally it should check if class is instance of Context, but using
+                // reflection would be more expensive (and realistically, pretty much every class -
+                // even Activity - derives from one of these two)
+                continue;
+            }
+
+            // ...so what's left is the caller
+            caller = clazz
+                    + "." + callStack[i].getMethodName()
+                    + ":" + callStack[i].getLineNumber();
+            break;
+        }
+        if (caller == null) {
+            // Shouldn't happen, but if it does, falls back to old behavior
+            caller = Debug.getCallers(5);
+        }
+        return caller;
+    }
+
+    @RavenwoodKeep
     private static Resources createResources(IBinder activityToken, LoadedApk pi, String splitName,
             @Nullable Integer overrideDisplayId, Configuration overrideConfig,
             CompatibilityInfo compatInfo, List<ResourcesLoader> resourcesLoader) {
@@ -2962,6 +3192,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public Context createConfigurationContext(Configuration overrideConfiguration) {
         if (overrideConfiguration == null) {
             throw new IllegalArgumentException("overrideConfiguration must not be null");
@@ -3031,7 +3262,7 @@ class ContextImpl extends Context {
     private void setDisplay(Display display) {
         mDisplay = display;
         if (display != null) {
-            updateDeviceIdIfChanged(display.getDisplayId());
+            updateDeviceIdIfChanged(display);
         }
         updateResourceOverlayConstraints();
     }
@@ -3280,25 +3511,78 @@ class ContextImpl extends Context {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int getAssociatedDisplayId()  {
         return isAssociatedWithDisplay() ? getDisplayId() : Display.INVALID_DISPLAY;
     }
 
     @Override
+    @RavenwoodRedirect(comment = "Returns null on Ravenwood, but enabled as experimental")
     public Display getDisplayNoVerify() {
-        if (mDisplay == null) {
+        return getDisplayNoVerifyInner();
+    }
+
+    Display getDisplayNoVerifyInner() {
+        if (mDisplay != null) {
+            return mDisplay;
+        }
+
+        if (!android.app.Flags.enableDynamicDisplayRetrieval()
+                || !getIsVisibleBackgroundUsersEnabled()) {
             return mResourcesManager.getAdjustedDisplay(Display.DEFAULT_DISPLAY,
                     mResources);
         }
 
-        return mDisplay;
+        // Using ServiceManager#getService() because Context#getSystemService() may throw
+        // a ServiceNotFoundException when SystemServiceRegistry is not ready.
+        IUserManager userManager =
+                IUserManager.Stub.asInterface(ServiceManager.getService(Context.USER_SERVICE));
+        if (userManager == null) {
+            return mResourcesManager.getAdjustedDisplay(Display.DEFAULT_DISPLAY, mResources);
+        }
+
+        int targetDisplayId = Display.DEFAULT_DISPLAY;
+        try {
+            int mainDisplayId = userManager.getMainDisplayIdAssignedToUser(getUserId());
+            if (mainDisplayId != Display.INVALID_DISPLAY) {
+                targetDisplayId = mainDisplayId;
+            }
+        } catch (Exception e) {
+            if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+                logException(e, "Exception occurred when getting display id, fallback to default");
+            } else {
+                Log.w(TAG, "Exception occurred when getting display id, fallback to default", e);
+            }
+        }
+
+        return mResourcesManager.getAdjustedDisplay(targetDisplayId, mResources);
+    }
+
+    private boolean getIsVisibleBackgroundUsersEnabled() {
+        // Lazy initialization of mIsVisibleBackgroundUserEnabled because initializing it in
+        // the constructor requires a conditional initialization based on isRunningOnRavenwood
+        // which was causing an infinite loop (b/507582600)
+        if (mIsVisibleBackgroundUsersEnabled == null) {
+            // Checking for "fw.visible_bg_users" system property may result in SELinux denial
+            // on a non-Automotive device, so we guard it with FEATURE_AUTOMOTIVE (b/491192898).
+            // This assumes that multi-user multi-display using visible background users is enabled
+            // only on Automotive devices, which may need to be revised in the future if other form
+            // factors decide to support MUMD.
+            PackageManager pm = getPackageManager();
+            if (pm == null) {
+                return false;
+            }
+            mIsVisibleBackgroundUsersEnabled =
+                    pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+                            ? UserManager.isVisibleBackgroundUsersEnabled() : false;
+        }
+
+        return mIsVisibleBackgroundUsersEnabled;
     }
 
     @Override
+    @RavenwoodKeep
     public int getDisplayId() {
         final Display display = getDisplayNoVerify();
         return display != null ? display.getDisplayId() : Display.DEFAULT_DISPLAY;
@@ -3312,10 +3596,12 @@ class ContextImpl extends Context {
         }
     }
 
-    private void updateDeviceIdIfChanged(int displayId) {
+    private void updateDeviceIdIfChanged(Display display) {
         if (mIsExplicitDeviceId) {
             return;
         }
+
+        int displayId = display.getDisplayId();
 
         if ((displayId == Display.DEFAULT_DISPLAY || displayId == Display.INVALID_DISPLAY)
                 && mDeviceId == DEVICE_ID_DEFAULT) {
@@ -3324,15 +3610,19 @@ class ContextImpl extends Context {
             return;
         }
 
-        VirtualDeviceManager vdm = getSystemService(VirtualDeviceManager.class);
-        if (vdm != null) {
-            int deviceId = vdm.getDeviceIdForDisplayId(displayId);
-            if (deviceId != mDeviceId) {
-                mDeviceId = deviceId;
-                mAttributionSource =
-                        createAttributionSourceWithDeviceId(mAttributionSource, mDeviceId);
-                notifyOnDeviceChangedListeners(mDeviceId);
+        int deviceId = DEVICE_ID_DEFAULT;
+        if (display.getType() == Display.TYPE_VIRTUAL) {
+            VirtualDeviceManager vdm = getSystemService(VirtualDeviceManager.class);
+            if (vdm != null) {
+                deviceId = vdm.getDeviceIdForDisplayId(displayId);
             }
+        }
+
+        if (deviceId != mDeviceId) {
+            mDeviceId = deviceId;
+            mAttributionSource =
+                    createAttributionSourceWithDeviceId(mAttributionSource, mDeviceId);
+            notifyOnDeviceChangedListeners(mDeviceId);
         }
     }
 
@@ -3429,6 +3719,7 @@ class ContextImpl extends Context {
     }
 
     @Override
+    @RavenwoodKeep
     public DisplayAdjustments getDisplayAdjustments(int displayId) {
         return mResources.getDisplayAdjustments();
     }
@@ -3476,51 +3767,51 @@ class ContextImpl extends Context {
         return file;
     }
 
-    /** {@hide} */
+    @Hide
     @Override
     @RavenwoodKeep
     public UserHandle getUser() {
         return mUser;
     }
 
-    /** {@hide} */
+    @Hide
     @Override
     @RavenwoodKeep
     public int getUserId() {
         return mUser.getIdentifier();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public AutofillClient getAutofillClient() {
         return mAutofillClient;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setAutofillClient(AutofillClient client) {
         mAutofillClient = client;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public AutofillOptions getAutofillOptions() {
         return mAutofillOptions;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setAutofillOptions(AutofillOptions options) {
         mAutofillOptions = options;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public ContentCaptureOptions getContentCaptureOptions() {
         return mContentCaptureOptions;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setContentCaptureOptions(ContentCaptureOptions options) {
         mContentCaptureOptions = options;
@@ -3652,6 +3943,7 @@ class ContextImpl extends Context {
     }
 
     @RavenwoodKeep
+    @SuppressLint("AndroidFrameworkRequiresPermission")
     private ContextImpl(@Nullable ContextImpl container, @NonNull ActivityThread mainThread,
             @NonNull LoadedApk packageInfo, @NonNull ContextParams params,
             @Nullable String attributionTag, @Nullable AttributionSource nextAttributionSource,
@@ -3675,6 +3967,7 @@ class ContextImpl extends Context {
         mToken = token;
         mFlags = flags;
 
+        mExplicitUser = user;
         if (user == null) {
             user = Process.myUserHandle();
         }
@@ -3720,9 +4013,17 @@ class ContextImpl extends Context {
 
         mOpPackageName = overrideOpPackageName != null ? overrideOpPackageName : opPackageName;
         mParams = Objects.requireNonNull(params);
+
+        if (Flags.vdmPropagateDeviceIdToAttributionContext()
+                && !mIsExplicitDeviceId
+                && nextAttributionSource != null
+                && nextAttributionSource.getDeviceId() != mDeviceId) {
+            mDeviceId = nextAttributionSource.getDeviceId();
+            updateResourceOverlayConstraints();
+        }
         mAttributionSource = createAttributionSource(attributionTag, nextAttributionSource,
                 params.getRenouncedPermissions(), params.shouldRegisterAttributionSource(), mDeviceId);
-        mContentResolver = newApplicationContentResolver(this, mainThread);
+        mContentResolver = new ApplicationContentResolver(this, mainThread);
     }
 
     @RavenwoodKeep
@@ -3772,8 +4073,7 @@ class ContextImpl extends Context {
 
         if (r != null) {
             // only do this if the user already has more than one preferred locale
-            if (android.content.res.Flags.defaultLocale()
-                    && r.getConfiguration().getLocales().size() > 1) {
+            if (r.getConfiguration().getLocales().size() > 1) {
                 LocaleConfig lc = LocaleConfig.fromContextIgnoringOverride(this);
                 mResources.setLocaleConfig(lc);
             }
@@ -3906,7 +4206,11 @@ class ContextImpl extends Context {
                         }
                     }
                 } catch (Exception e) {
-                    Log.w(TAG, "Failed to ensure " + dir, e);
+                    if (android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+                        logException(e, "Failed to ensure %s", dir);
+                    } else {
+                        Log.w(TAG, "Failed to ensure " + dir, e);
+                    }
                     dir = null;
                 }
             }
@@ -3945,13 +4249,10 @@ class ContextImpl extends Context {
     // ----------------------------------------------------------------------
     // ----------------------------------------------------------------------
 
-    @RavenwoodIgnore
-    private static ApplicationContentResolver newApplicationContentResolver(
-            Context context, ActivityThread mainThread) {
-        return new ApplicationContentResolver(context, mainThread);
-    }
-
-    private static final class ApplicationContentResolver extends ContentResolver {
+    @RavenwoodKeepWholeClass
+    @RavenwoodRedirectionClass("ContextImpl_ravenwood$ContentResolver")
+    @RavenwoodProvidingImplementation(target = ContentResolver.class)
+    static final class ApplicationContentResolver extends ContentResolver {
         @UnsupportedAppUsage
         private final ActivityThread mMainThread;
 
@@ -3962,6 +4263,7 @@ class ContextImpl extends Context {
 
         @Override
         @UnsupportedAppUsage
+        @RavenwoodRedirect
         protected IContentProvider acquireProvider(Context context, String auth) {
             return mMainThread.acquireProvider(context,
                     ContentProvider.getAuthorityWithoutUserId(auth),
@@ -3969,6 +4271,7 @@ class ContextImpl extends Context {
         }
 
         @Override
+        @RavenwoodRedirect
         protected IContentProvider acquireExistingProvider(Context context, String auth) {
             return mMainThread.acquireExistingProvider(context,
                     ContentProvider.getAuthorityWithoutUserId(auth),
@@ -3976,11 +4279,13 @@ class ContextImpl extends Context {
         }
 
         @Override
+        @RavenwoodIgnore
         public boolean releaseProvider(IContentProvider provider) {
             return mMainThread.releaseProvider(provider, true);
         }
 
         @Override
+        @RavenwoodRedirect
         protected IContentProvider acquireUnstableProvider(Context c, String auth) {
             return mMainThread.acquireProvider(c,
                     ContentProvider.getAuthorityWithoutUserId(auth),
@@ -3988,21 +4293,24 @@ class ContextImpl extends Context {
         }
 
         @Override
+        @RavenwoodIgnore
         public boolean releaseUnstableProvider(IContentProvider icp) {
             return mMainThread.releaseProvider(icp, false);
         }
 
         @Override
+        @RavenwoodIgnore
         public void unstableProviderDied(IContentProvider icp) {
             mMainThread.handleUnstableProviderDied(icp.asBinder(), true);
         }
 
         @Override
+        @RavenwoodIgnore
         public void appNotRespondingViaProvider(IContentProvider icp) {
             mMainThread.appNotRespondingViaProvider(icp.asBinder());
         }
 
-        /** @hide */
+        @Hide
         protected int resolveUserIdFromAuthority(String auth) {
             return ContentProvider.getUserIdFromAuthority(auth, getUserId());
         }

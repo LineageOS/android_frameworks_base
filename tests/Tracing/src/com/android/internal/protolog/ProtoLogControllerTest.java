@@ -31,6 +31,7 @@ import com.android.internal.protolog.common.IProtoLog;
 import com.android.internal.protolog.common.IProtoLogGroup;
 import com.android.internal.protolog.common.LogLevel;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -62,6 +63,16 @@ public class ProtoLogControllerTest {
     public void setUp() {
         mMockProtoLogInstance = new MockProtoLog();
         mController = new TestableProtoLogController(mMockProtoLogInstance);
+    }
+
+    @After
+    public void tearDown() {
+        if (mController != null) {
+            IProtoLog instance = mController.getProtoLogInstance();
+            if (instance instanceof PerfettoProtoLogImpl) {
+                ((PerfettoProtoLogImpl) instance).disable();
+            }
+        }
     }
 
     @Test
@@ -194,7 +205,8 @@ public class ProtoLogControllerTest {
         @Override
         @NonNull
         protected PerfettoProtoLogImpl createAndEnableNewPerfettoProtoLogImpl(
-                @NonNull ProtoLogDataSource datasource, @NonNull IProtoLogGroup[] currentGroups) {
+                @NonNull ProtoLogDataSource datasource, @NonNull IProtoLogGroup[] currentGroups,
+                boolean async) {
             mMockInjectedProtoLogInstance.setInitialGroups(
                     new HashSet<>(Arrays.asList(currentGroups)));
             return new DummyPerfettoProtoLogImpl(datasource, currentGroups,
@@ -213,7 +225,7 @@ public class ProtoLogControllerTest {
 
         @Override
         public void log(@NonNull LogLevel logLevel, @NonNull IProtoLogGroup group, long messageHash,
-                int paramsMask, @Nullable Object[] args) {
+                long paramsMask, @Nullable Object[] args) {
             // No-op for testing
         }
 

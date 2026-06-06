@@ -23,6 +23,7 @@ import static android.internal.perfetto.protos.Insetssourcecontrol.InsetsSourceC
 import static android.internal.perfetto.protos.Insetssourcecontrol.InsetsSourceControlProto.POSITION;
 import static android.internal.perfetto.protos.Insetssourcecontrol.InsetsSourceControlProto.TYPE_NUMBER;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Insets;
@@ -40,9 +41,8 @@ import java.util.function.Consumer;
 
 /**
  * Represents a parcelable object to allow controlling a single {@link InsetsSource}.
- *
- * @hide
  */
+@Hide
 public class InsetsSourceControl implements Parcelable {
 
     private final int mId;
@@ -243,6 +243,7 @@ public class InsetsSourceControl implements Parcelable {
                 + (mInitiallyVisible ? " initiallyVisible" : "")
                 + " mSurfacePosition=" + mSurfacePosition
                 + " mInsetsHint=" + mInsetsHint
+                + " mLeash=" + mLeash
                 + (mSkipAnimationOnce ? " skipAnimationOnce" : "")
                 + "}";
     }
@@ -420,6 +421,11 @@ public class InsetsSourceControl implements Parcelable {
         @Override
         public int hashCode() {
             return Arrays.hashCode(mControls);
+        }
+
+        @Override
+        public String toString() {
+            return Arrays.toString(mControls);
         }
     }
 }

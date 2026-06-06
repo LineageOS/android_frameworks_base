@@ -16,6 +16,7 @@
 
 package android.graphics.fonts;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -110,8 +111,8 @@ public final class Font {
          * Construct a builder with a byte buffer and file path.
          *
          * This method is intended to be called only from SystemFonts.
-         * @hide
          */
+        @Hide
         public Builder(@NonNull ByteBuffer buffer, @NonNull File path,
                 @NonNull String localeList) {
             this(buffer);
@@ -125,8 +126,8 @@ public final class Font {
          * This method is intended to be called only from SystemFonts.
          * @param path font file path
          * @param localeList comma concatenated BCP47 compliant language tag.
-         * @hide
          */
+        @Hide
         public Builder(@NonNull File path, @NonNull String localeList) {
             this(path);
             mLocaleList = localeList;
@@ -160,13 +161,16 @@ public final class Font {
         /**
          * Constructs a builder with a file descriptor.
          *
+         * <p>This constructor immediately maps the font file into memory and closes the
+         * provided file descriptor.
+         *
          * @param fd a file descriptor
          * @param offset an offset to of the font data in the file
          * @param size a size of the font data. If -1 is passed, use until end of the file.
          */
         public Builder(@NonNull ParcelFileDescriptor fd, @IntRange(from = 0) long offset,
                 @IntRange(from = -1) long size) {
-            try (FileInputStream fis = new FileInputStream(fd.getFileDescriptor())) {
+            try (FileInputStream fis = new ParcelFileDescriptor.AutoCloseInputStream(fd)) {
                 final FileChannel fc = fis.getChannel();
                 size = (size == -1) ? fc.size() - offset : size;
                 mBuffer = fc.map(FileChannel.MapMode.READ_ONLY, offset, size);
@@ -196,8 +200,8 @@ public final class Font {
          * @param path the file name of the font data in the asset directory
          * @param isAsset true if the undelying data is in asset
          * @param cookie set asset cookie
-         * @hide
          */
+        @Hide
         public Builder(@NonNull AssetManager am, @NonNull String path, boolean isAsset,
                 int cookie) {
             try {
@@ -260,9 +264,8 @@ public final class Font {
          * @param isAsset true if the undelying data is in asset
          * @param cookie set asset cookie
          * @return buffer containing the contents of the file
-         *
-         * @hide
          */
+        @Hide
         public static ByteBuffer createBuffer(@NonNull AssetManager am, @NonNull String path,
                                               boolean isAsset, int cookie) throws IOException {
             Preconditions.checkNotNull(am, "assetManager can not be null");
@@ -535,9 +538,8 @@ public final class Font {
      *
      * Caller must increment underlying minikin::Font ref count.
      * This class takes the ownership of the passing native objects.
-     *
-     * @hide
      */
+    @Hide
     public Font(long nativePtr) {
         mNativePtr = nativePtr;
 
@@ -704,7 +706,7 @@ public final class Font {
         nGetFontMetrics(mNativePtr, paint.getNativeInstance(), outMetrics);
     }
 
-    /** @hide */
+    @Hide
     public long getNativePtr() {
         return mNativePtr;
     }
@@ -813,7 +815,7 @@ public final class Font {
         return myBuffer.equals(otherBuffer);
     }
 
-    /** @hide */
+    @Hide
     public boolean paramEquals(@NonNull Font f) {
         return f.getStyle().equals(getStyle())
                 && f.getTtcIndex() == getTtcIndex()
@@ -871,7 +873,7 @@ public final class Font {
             + "}";
     }
 
-    /** @hide */
+    @Hide
     public static Set<Font> getAvailableFonts() {
         // The font uniqueness is already calculated in the native code. So use IdentityHashMap
         // for avoiding hash/equals calculation.

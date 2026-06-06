@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.media.VolumeShaper;
@@ -27,7 +28,6 @@ import java.util.Objects;
 
 /**
  * Class to remotely control a player.
- * @hide
  */
 @SystemApi
 public class PlayerProxy {
@@ -38,10 +38,10 @@ public class PlayerProxy {
     private final AudioPlaybackConfiguration mConf; // never null
 
     /**
-     * @hide
      * Constructor. Proxy for this player associated with this AudioPlaybackConfiguration
      * @param conf the configuration being proxied.
      */
+    @Hide
     PlayerProxy(@NonNull AudioPlaybackConfiguration apc) {
         if (apc == null) {
             throw new IllegalArgumentException("Illegal null AudioPlaybackConfiguration");
@@ -51,9 +51,7 @@ public class PlayerProxy {
 
     //=====================================================================
     // Methods matching the IPlayer interface
-    /**
-     * @hide
-     */
+
     @SystemApi
     public void start() {
         try {
@@ -64,9 +62,6 @@ public class PlayerProxy {
         }
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public void pause() {
         try {
@@ -77,9 +72,6 @@ public class PlayerProxy {
         }
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public void stop() {
         try {
@@ -91,7 +83,6 @@ public class PlayerProxy {
     }
 
     /**
-     * @hide
      * @param vol
      */
     @SystemApi
@@ -105,7 +96,6 @@ public class PlayerProxy {
     }
 
     /**
-     * @hide
      * @param pan
      */
     @SystemApi
@@ -119,7 +109,6 @@ public class PlayerProxy {
     }
 
     /**
-     * @hide
      * @param delayMs
      */
     @SystemApi
@@ -134,11 +123,11 @@ public class PlayerProxy {
     }
 
     /**
-     * @hide
      * @param configuration
      * @param operation
      * @return volume shaper id or error
      */
+    @Hide
     public void applyVolumeShaper(
             @NonNull VolumeShaper.Configuration configuration,
             @NonNull VolumeShaper.Operation operation) {

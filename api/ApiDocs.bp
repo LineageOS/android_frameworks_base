@@ -74,6 +74,7 @@ stubs_defaults {
         ":framework-sdkextensions-sources",
         ":framework-sdksandbox-sources",
         ":framework-statsd-sources",
+        ":framework-telecom-internal-sources",
         ":framework-tethering-srcs",
         ":framework-uwb-updatable-sources",
         ":framework-wifi-updatable-sources",
@@ -88,6 +89,7 @@ droidstubs {
         "android-non-updatable-doc-stubs-defaults",
         "module-classpath-stubs-defaults",
     ],
+    api_surface: "public",
 
     // Use the compatibility check properties to supply the previously released API to which
     // flagged APIs can be reverted but disable the compatibility check as it is not required.
@@ -106,7 +108,7 @@ droidstubs {
         "android-non-updatable-doc-stubs-defaults",
         "module-classpath-stubs-defaults",
     ],
-    flags: ["--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.PRIVILEGED_APPS\\)"],
+    api_surface: "system",
 
     // Use the compatibility check properties to supply the previously released API to which
     // flagged APIs can be reverted but disable the compatibility check as it is not required.
@@ -125,10 +127,7 @@ droidstubs {
         "android-non-updatable-doc-stubs-defaults",
         "module-classpath-stubs-defaults",
     ],
-    flags: [
-        "--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.MODULE_LIBRARIES\\)",
-        "--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.PRIVILEGED_APPS\\)",
-    ],
+    api_surface: "module-lib",
 
     // Use the compatibility check properties to supply the previously released API to which
     // flagged APIs can be reverted but disable the compatibility check as it is not required.
@@ -170,11 +169,7 @@ droidstubs {
         "android-non-updatable-doc-stubs-defaults",
         "module-classpath-stubs-defaults",
     ],
-    flags: [
-        "--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.MODULE_LIBRARIES\\)",
-        "--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.PRIVILEGED_APPS\\)",
-        "--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.SYSTEM_SERVER\\)",
-    ],
+    api_surface: "system-server",
 
     // Use the compatibility check properties to supply the previously released API to which
     // flagged APIs can be reverted but disable the compatibility check as it is not required.
@@ -192,6 +187,7 @@ droidstubs {
 droidstubs {
     name: "framework-doc-stubs",
     defaults: ["android-non-updatable-doc-stubs-defaults"],
+    api_surface: "public",
     srcs: [":all-modules-public-stubs-source-exportable"],
     api_levels_module: "api_versions_public",
     aidl: {
@@ -210,14 +206,15 @@ droidstubs {
             removed_api_file: ":android-removed.api.combined.public.latest",
         },
     },
+    visibility: [
+        "//development/build",
+    ],
 }
 
 droidstubs {
     name: "framework-doc-system-stubs",
     defaults: ["framework-doc-stubs-sources-default"],
-    flags: [
-        "--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.PRIVILEGED_APPS\\)",
-    ],
+    api_surface: "system",
     api_levels_module: "api_versions_system",
 
     // Use the compatibility check properties to supply the previously released API to which
@@ -243,6 +240,14 @@ doc_defaults {
     libs: [
         "stub-annotations",
         "unsupportedappusage",
+        "junit",
+    ],
+    compile_data: [
+        ":development-samples-browseable",
+        ":api-demos-samples",
+        ":notepad-samples",
+        ":appwidget-host-test-samples",
+        ":framework-clipdata-sample",
     ],
     html_dirs: [
         "docs/html",
@@ -295,7 +300,7 @@ doc_defaults {
     // TODO(b/169090544): remove below aidl includes.
     aidl: {
         include_dirs: [
-            "frameworks/av/aidl",
+            "frameworks/av/media/aidl",
             "frameworks/base/media/aidl",
             "frameworks/native/libs/permission/aidl",
         ],
@@ -318,6 +323,9 @@ droiddoc {
         "-title \"Android SDK\"",
     ],
     static_doc_index_redirect: "docs/docs-preview-index.html",
+    visibility: [
+        "//development/build",
+    ],
 }
 
 droiddoc {
@@ -405,6 +413,9 @@ droiddoc {
     name: "ds-docs-kt",
     srcs: [
         ":framework-doc-stubs{.exportable}",
+    ],
+    compile_data: [
+        ":dokka-package-list",
     ],
     flags: [
         "-links https://kotlinlang.org/api/latest/jvm/stdlib/^external/dokka/package-list",

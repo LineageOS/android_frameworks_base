@@ -36,8 +36,13 @@
 #include <gui/TraceUtils.h>
 #include <hwui/Bitmap.h>
 #include <hwui/ImageDecoder.h>
+#include <hwui/ImageDecoderCommon.h>
 #include <sys/stat.h>
 #include <utils/StatsUtils.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 #include "Bitmap.h"
 #include "BitmapFactory.h"
@@ -53,37 +58,17 @@ using namespace android;
 jclass gImageDecoder_class;
 jmethodID gImageDecoder_isP010SupportedForHEVCMethodID;
 static jclass    gSize_class;
+static jclass    gRect_class;
 static jclass    gDecodeException_class;
 static jclass    gCanvas_class;
 static jmethodID gImageDecoder_constructorMethodID;
 static jmethodID gImageDecoder_postProcessMethodID;
 static jmethodID gSize_constructorMethodID;
+static jmethodID gRect_constructorMethodID;
 static jmethodID gDecodeException_constructorMethodID;
 static jmethodID gCallback_onPartialImageMethodID;
 static jmethodID gCanvas_constructorMethodID;
 static jmethodID gCanvas_releaseMethodID;
-
-// These need to stay in sync with ImageDecoder.java's Allocator constants.
-enum Allocator {
-    kDefault_Allocator      = 0,
-    kSoftware_Allocator     = 1,
-    kSharedMemory_Allocator = 2,
-    kHardware_Allocator     = 3,
-};
-
-// These need to stay in sync with ImageDecoder.java's Error constants.
-enum Error {
-    kSourceException     = 1,
-    kSourceIncomplete    = 2,
-    kSourceMalformedData = 3,
-};
-
-// These need to stay in sync with PixelFormat.java's Format constants.
-enum PixelFormat {
-    kUnknown     =  0,
-    kTranslucent = -3,
-    kOpaque      = -1,
-};
 
 // Clear and return any pending exception for handling other than throwing directly.
 static jthrowable get_and_clear_exception(JNIEnv* env) {
@@ -95,7 +80,7 @@ static jthrowable get_and_clear_exception(JNIEnv* env) {
 }
 
 // Throw a new ImageDecoder.DecodeException. Returns null for convenience.
-static jobject throw_exception(JNIEnv* env, Error error, const char* msg,
+static jobject throw_exception(JNIEnv* env, DecodeException error, const char* msg,
                                jthrowable cause, jobject source) {
     jstring jstr = nullptr;
     if (msg) {
@@ -105,8 +90,9 @@ static jobject throw_exception(JNIEnv* env, Error error, const char* msg,
             return nullptr;
         }
     }
-    jthrowable exception = (jthrowable) env->NewObject(gDecodeException_class,
-            gDecodeException_constructorMethodID, error, jstr, cause, source);
+    jthrowable exception =
+            (jthrowable)env->NewObject(gDecodeException_class, gDecodeException_constructorMethodID,
+                                       static_cast<int>(error), jstr, cause, source);
     // Only throw if not out of memory.
     if (exception) {
         env->Throw(exception);
@@ -117,8 +103,8 @@ static jobject throw_exception(JNIEnv* env, Error error, const char* msg,
 static jobject native_create(JNIEnv* env, std::unique_ptr<SkStream> stream,
         jobject source, jboolean preferAnimation) {
     if (!stream.get()) {
-        return throw_exception(env, kSourceMalformedData, "Failed to create a stream",
-                               nullptr, source);
+        return throw_exception(env, DecodeException::kSourceMalformedData,
+                               "Failed to create a stream", nullptr, source);
     }
     sk_sp<NinePatchPeeker> peeker(new NinePatchPeeker);
     SkCodec::Result result;
@@ -127,58 +113,97 @@ static jobject native_create(JNIEnv* env, std::unique_ptr<SkStream> stream,
             preferAnimation ? SkCodec::SelectionPolicy::kPreferAnimation
                             : SkCodec::SelectionPolicy::kPreferStillImage);
     if (jthrowable jexception = get_and_clear_exception(env)) {
-        return throw_exception(env, kSourceException, "", jexception, source);
+        return throw_exception(env, DecodeException::kSourceException, "", jexception, source);
     }
     if (!codec) {
         switch (result) {
             case SkCodec::kIncompleteInput:
-                return throw_exception(env, kSourceIncomplete, "", nullptr, source);
+                return throw_exception(env, DecodeException::kSourceIncomplete, "", nullptr,
+                                       source);
             default:
                 SkString msg;
                 msg.printf("Failed to create image decoder with message '%s'",
                            SkCodec::ResultToString(result));
-                return throw_exception(env, kSourceMalformedData,  msg.c_str(),
+                return throw_exception(env, DecodeException::kSourceMalformedData, msg.c_str(),
                                        nullptr, source);
-
         }
     }
 
     const bool animated = codec->getFrameCount() > 1;
     if (jthrowable jexception = get_and_clear_exception(env)) {
-        return throw_exception(env, kSourceException, "", jexception, source);
+        return throw_exception(env, DecodeException::kSourceException, "", jexception, source);
     }
 
     auto androidCodec = SkAndroidCodec::MakeFromCodec(std::move(codec));
     if (!androidCodec.get()) {
-        return throw_exception(env, kSourceMalformedData, "", nullptr, source);
+        return throw_exception(env, DecodeException::kSourceMalformedData, "", nullptr, source);
     }
 
     const bool isNinePatch = peeker->mPatch != nullptr;
+    jobject jPadding = nullptr;
+    if (isNinePatch) {
+        jPadding = env->NewObject(gRect_class, gRect_constructorMethodID,
+                                  peeker->mPatch->paddingLeft, peeker->mPatch->paddingTop,
+                                  peeker->mPatch->paddingRight, peeker->mPatch->paddingBottom);
+    }
+
     ImageDecoder* decoder = new ImageDecoder(std::move(androidCodec), std::move(peeker),
                                              SkCodec::kYes_ZeroInitialized);
+
+    jstring mimeType = getMimeTypeAsJavaString(env, decoder->mCodec->getEncodedFormat());
+    if (env->ExceptionCheck()) {
+        doThrowOOME(env, "Failed to convert mime type to java string!");
+        return nullptr;
+    }
+
+    SkColorType colorType = decoder->mCodec->computeOutputColorType(kN32_SkColorType);
+    sk_sp<SkColorSpace> colorSpace = decoder->mCodec->computeOutputColorSpace(colorType);
+    jobject jColorSpace = GraphicsJNI::getColorSpace(env, colorSpace.get(), colorType);
+
     return env->NewObject(gImageDecoder_class, gImageDecoder_constructorMethodID,
                           reinterpret_cast<jlong>(decoder), decoder->width(), decoder->height(),
-                          animated, isNinePatch);
+                          animated, isNinePatch, mimeType, jColorSpace, jPadding);
 }
+
+// Gets the 'handle' field from a FileDescriptor object. This field is only
+// populated in Windows.
+#ifdef _WIN32
+static jlong jniGetHandleFromFileDescriptor(JNIEnv* env, jobject fileDescriptor) {
+    jclass fileDescriptorClass = android::FindClassOrDie(env, "java/io/FileDescriptor");
+    jfieldID handleField = android::GetFieldIDOrDie(env, fileDescriptorClass, "handle", "J");
+    return env->GetLongField(fileDescriptor, handleField);
+}
+#endif
 
 static jobject ImageDecoder_nCreateFd(JNIEnv* env, jobject /*clazz*/,
         jobject fileDescriptor, jlong length, jboolean preferAnimation, jobject source) {
-#ifdef _WIN32  // LayoutLib for Windows does not support F_DUPFD_CLOEXEC
-    return throw_exception(env, kSourceException, "Not supported on Windows", nullptr, source);
+#ifdef _WIN32
+    HANDLE fileHandle = (HANDLE)jniGetHandleFromFileDescriptor(env, fileDescriptor);
+
+    // Duplicate the file handle
+    HANDLE duplicateHandle;
+    if (!DuplicateHandle(GetCurrentProcess(), fileHandle, GetCurrentProcess(), &duplicateHandle, 0,
+                         FALSE, DUPLICATE_SAME_ACCESS)) {
+        return nullObjectReturn("DuplicateHandle failed");
+    }
+
+    int dupDescriptor = _open_osfhandle((intptr_t)duplicateHandle, _O_RDONLY);
+    FILE* file = _fdopen(dupDescriptor, "r");
 #else
     int descriptor = jniGetFDFromFileDescriptor(env, fileDescriptor);
 
     struct stat fdStat;
     if (fstat(descriptor, &fdStat) == -1) {
-        return throw_exception(env, kSourceMalformedData,
+        return throw_exception(env, DecodeException::kSourceMalformedData,
                                "broken file descriptor; fstat returned -1", nullptr, source);
     }
 
     int dupDescriptor = fcntl(descriptor, F_DUPFD_CLOEXEC, 0);
     FILE* file = fdopen(dupDescriptor, "r");
+#endif
     if (file == NULL) {
         close(dupDescriptor);
-        return throw_exception(env, kSourceMalformedData, "Could not open file",
+        return throw_exception(env, DecodeException::kSourceMalformedData, "Could not open file",
                                nullptr, source);
     }
 
@@ -191,7 +216,6 @@ static jobject ImageDecoder_nCreateFd(JNIEnv* env, jobject /*clazz*/,
         fileStream.reset(new SkFILEStream(file, length));
     }
     return native_create(env, std::move(fileStream), source, preferAnimation);
-#endif
 }
 
 static jobject ImageDecoder_nCreateInputStream(JNIEnv* env, jobject /*clazz*/,
@@ -199,8 +223,8 @@ static jobject ImageDecoder_nCreateInputStream(JNIEnv* env, jobject /*clazz*/,
     std::unique_ptr<SkStream> stream(CreateJavaInputStreamAdaptor(env, is, storage, false));
 
     if (!stream.get()) {
-        return throw_exception(env, kSourceMalformedData, "Failed to create a stream",
-                               nullptr, source);
+        return throw_exception(env, DecodeException::kSourceMalformedData,
+                               "Failed to create a stream", nullptr, source);
     }
 
     std::unique_ptr<SkStream> bufferedStream(
@@ -221,8 +245,8 @@ static jobject ImageDecoder_nCreateByteBuffer(JNIEnv* env, jobject /*clazz*/,
     std::unique_ptr<SkStream> stream = CreateByteBufferStreamAdaptor(env, jbyteBuffer,
                                                                      initialPosition, limit);
     if (!stream) {
-        return throw_exception(env, kSourceMalformedData, "Failed to read ByteBuffer",
-                               nullptr, source);
+        return throw_exception(env, DecodeException::kSourceMalformedData,
+                               "Failed to read ByteBuffer", nullptr, source);
     }
     return native_create(env, std::move(stream), source, preferAnimation);
 }
@@ -239,7 +263,7 @@ jint postProcessAndRelease(JNIEnv* env, jobject jimageDecoder, std::unique_ptr<C
                                      reinterpret_cast<jlong>(canvas.get()));
     if (!jcanvas) {
         doThrowOOME(env, "Failed to create Java Canvas for PostProcess!");
-        return kUnknown;
+        return static_cast<jint>(ImageDecoderPixelFormat::kUnknown);
     }
 
     // jcanvas now owns canvas.
@@ -249,14 +273,20 @@ jint postProcessAndRelease(JNIEnv* env, jobject jimageDecoder, std::unique_ptr<C
 }
 
 static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong nativePtr,
-                                          jobject jdecoder, jboolean jpostProcess,
-                                          jint targetWidth, jint targetHeight, jobject jsubset,
-                                          jboolean requireMutable, jint allocator,
-                                          jboolean requireUnpremul, jboolean preferRamOverQuality,
-                                          jboolean asAlphaMask, jlong colorSpaceHandle,
-                                          jboolean extended) {
+                                          jobject jdecoder, jint targetWidth, jint targetHeight,
+                                          jobject jsubset, jint allocator, jint flags,
+                                          jlong colorSpaceHandle, jlong allocationLimit) {
     ATRACE_CALL();
     auto* decoder = reinterpret_cast<ImageDecoder*>(nativePtr);
+
+    ftl::Flags<DecodeOptions> opts(static_cast<DecodeOptions>(flags));
+
+    const bool requireMutable = opts.test(DecodeOptions::MutableRequired);
+    const bool hasPostProcess = opts.test(DecodeOptions::HasPostProcess);
+    const bool preferRamOverQuality = opts.test(DecodeOptions::PreferRamOverQuality);
+    const bool asAlphaMask = opts.test(DecodeOptions::AlphaMask);
+    const bool requireUnpremul = opts.test(DecodeOptions::UnpremultipliedRequired);
+
     if (!decoder->setTargetSize(targetWidth, targetHeight)) {
         doThrowISE(env, "Could not scale to target size!");
         return nullptr;
@@ -266,48 +296,14 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
         return nullptr;
     }
 
-    SkColorType colorType = kN32_SkColorType;
-    if (asAlphaMask && decoder->gray()) {
-        // We have to trick Skia to decode this to a single channel.
-        colorType = kGray_8_SkColorType;
-    } else if (preferRamOverQuality) {
-        // FIXME: The post-process might add alpha, which would make a 565
-        // result incorrect. If we call the postProcess before now and record
-        // to a picture, we can know whether alpha was added, and if not, we
-        // can still use 565.
-        if (decoder->opaque() && !jpostProcess) {
-            // If the final result will be hardware, decoding to 565 and then
-            // uploading to the gpu as 8888 will not save memory. This still
-            // may save us from using F16, but do not go down to 565.
-            if (allocator != kHardware_Allocator &&
-               (allocator != kDefault_Allocator || requireMutable)) {
-                colorType = kRGB_565_SkColorType;
-            }
-        }
-        // Otherwise, stick with N32
-    } else if (extended) {
-        colorType = kRGBA_F16_SkColorType;
-    } else {
-        colorType = decoder->mCodec->computeOutputColorType(colorType);
-    }
+    SkColorType colorType =
+            computeOutputColorType(static_cast<ImageDecoderAllocator>(allocator),
+                                   decoder->mCodec->computeOutputColorType(kN32_SkColorType),
+                                   decoder->mCodec->getEncodedFormat(),
+                                   decoder->opaque(), decoder->gray(), opts);
 
-    const bool isHardware = !requireMutable
-        && (allocator == kDefault_Allocator ||
-            allocator == kHardware_Allocator)
-        && colorType != kGray_8_SkColorType;
-
-    if (colorType == kRGBA_F16_SkColorType && isHardware &&
-            !uirenderer::HardwareBitmapUploader::hasFP16Support()) {
-        colorType = kN32_SkColorType;
-    }
-
-    // b/276879147, fallback to RGBA_8888 when decoding HEIF and P010 is not supported.
-    if (colorType == kRGBA_1010102_SkColorType &&
-        decoder->mCodec->getEncodedFormat() == SkEncodedImageFormat::kHEIF &&
-        env->CallStaticBooleanMethod(gImageDecoder_class,
-                                     gImageDecoder_isP010SupportedForHEVCMethodID) == JNI_FALSE) {
-        colorType = kN32_SkColorType;
-    }
+    const bool isHardware = isHardwareConfigAllowed(
+            colorType, static_cast<ImageDecoderAllocator>(allocator), requireMutable);
 
     if (!decoder->setOutColorType(colorType)) {
         doThrowISE(env, "Failed to set out color type!");
@@ -340,8 +336,31 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
         return nullptr;
     }
 
+    if (allocationLimit) {
+        size_t size;
+        if (!Bitmap::computeAllocationSize(bm.rowBytes(), bm.height(), &size)) {
+            SkString msg;
+            msg.printf("Error calculating bitmap allocation size with dimensions %i x %i",
+                       bitmapInfo.width(), bitmapInfo.height());
+            doThrowIOE(env, msg.c_str());
+            return nullptr;
+        }
+
+        if (size > allocationLimit) {
+            SkString msg;
+            msg.printf("Size (%zu) exceeds allocation limit (%lli)",
+                            size, static_cast<long long>(allocationLimit));
+            doThrowIOE(env, msg.c_str());
+            return nullptr;
+        }
+
+        // 0 indicates no limit so use lower bound of 1 for remaining allocation limit
+        allocationLimit = std::max<size_t>(1, static_cast<size_t>(allocationLimit) - size);
+        decoder->setAllocationLimit(allocationLimit);
+    }
+
     sk_sp<Bitmap> nativeBitmap;
-    if (allocator == kSharedMemory_Allocator) {
+    if (allocator == static_cast<jint>(ImageDecoderAllocator::kSharedMemory)) {
         nativeBitmap = Bitmap::allocateAshmemBitmap(&bm);
     } else {
         nativeBitmap = Bitmap::allocateHeapBitmap(&bm);
@@ -357,18 +376,7 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
     ATRACE_FORMAT("Decoding %dx%d bitmap", bitmapInfo.width(), bitmapInfo.height());
     SkCodec::Result result = decoder->decode(bm.getPixels(), bm.rowBytes());
     jthrowable jexception = get_and_clear_exception(env);
-    int onPartialImageError = jexception ? kSourceException : 0;  // No error.
-
-    // Only attempt to extract the gainmap if we're not post-processing, as we can't automatically
-    // mimic that to the gainmap and expect it to be meaningful. And also don't extract the gainmap
-    // if we're prioritizing RAM over quality, since the gainmap improves quality at the
-    // cost of RAM
-    if (result == SkCodec::kSuccess && !jpostProcess && !preferRamOverQuality) {
-        // The gainmap costs RAM to improve quality, so skip this if we're prioritizing RAM instead
-        result = decoder->extractGainmap(nativeBitmap.get(),
-                                         allocator == kSharedMemory_Allocator ? true : false);
-        jexception = get_and_clear_exception(env);
-    }
+    int onPartialImageError = jexception ? static_cast<int>(DecodeException::kSourceException) : 0;
 
     switch (result) {
         case SkCodec::kSuccess:
@@ -378,12 +386,12 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
             break;
         case SkCodec::kIncompleteInput:
             if (!jexception) {
-                onPartialImageError = kSourceIncomplete;
+                onPartialImageError = static_cast<int>(DecodeException::kSourceIncomplete);
             }
             break;
         case SkCodec::kErrorInInput:
             if (!jexception) {
-                onPartialImageError = kSourceMalformedData;
+                onPartialImageError = static_cast<int>(DecodeException::kSourceMalformedData);
             }
             break;
         default:
@@ -391,6 +399,25 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
             msg.printf("getPixels failed with error %s", SkCodec::ResultToString(result));
             doThrowIOE(env, msg.c_str());
             return nullptr;
+    }
+
+    // Only attempt to extract the gainmap if we're not post-processing, as we can't automatically
+    // mimic that to the gainmap and expect it to be meaningful. And also don't extract the gainmap
+    // if we're prioritizing RAM over quality, since the gainmap improves quality at the
+    // cost of RAM
+    if (result == SkCodec::kSuccess && !hasPostProcess && !preferRamOverQuality) {
+        // The gainmap costs RAM to improve quality, so skip this if we're prioritizing RAM instead
+        result = decoder->extractGainmap(
+                nativeBitmap.get(),
+                allocator == static_cast<jint>(ImageDecoderAllocator::kSharedMemory) ? true
+                                                                                     : false);
+        jexception = get_and_clear_exception(env);
+
+        if (result != SkCodec::kSuccess) {
+            if (!jexception) {
+                onPartialImageError = static_cast<int>(DecodeException::kGainmapExtractionFailed);
+            }
+        }
     }
 
     if (onPartialImageError) {
@@ -405,7 +432,7 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
     jobject ninePatchInsets = nullptr;
 
     // Ignore ninepatch when post-processing.
-    if (!jpostProcess) {
+    if (!hasPostProcess) {
         // FIXME: Share more code with BitmapFactory.cpp.
         auto* peeker = reinterpret_cast<NinePatchPeeker*>(decoder->mPeeker.get());
         if (peeker->mPatch != nullptr) {
@@ -421,7 +448,7 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
         }
 
         if (peeker->mHasInsets) {
-            ninePatchInsets = peeker->createNinePatchInsets(env, 1.0f);
+            ninePatchInsets = NinePatchPeeker_createNinePatchInsets(env, *peeker, 1.0f);
             if (ninePatchInsets == nullptr) {
                 doThrowOOME(env, "Failed to allocate nine patch insets.");
                 return nullptr;
@@ -429,7 +456,7 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
         }
     }
 
-    if (jpostProcess) {
+    if (hasPostProcess) {
         std::unique_ptr<Canvas> canvas(Canvas::create_canvas(bm));
 
         jint pixelFormat = postProcessAndRelease(env, jdecoder, std::move(canvas));
@@ -438,13 +465,13 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
         }
 
         SkAlphaType newAlphaType = bm.alphaType();
-        switch (pixelFormat) {
-            case kUnknown:
+        switch (static_cast<ImageDecoderPixelFormat>(pixelFormat)) {
+            case ImageDecoderPixelFormat::kUnknown:
                 break;
-            case kTranslucent:
+            case ImageDecoderPixelFormat::kTranslucent:
                 newAlphaType = kPremul_SkAlphaType;
                 break;
-            case kOpaque:
+            case ImageDecoderPixelFormat::kOpaque:
                 newAlphaType = kOpaque_SkAlphaType;
                 break;
             default:
@@ -490,7 +517,7 @@ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong 
                 return bitmap::createBitmap(env, hwBitmap.release(), bitmapCreateFlags,
                                             ninePatchChunk, ninePatchInsets);
             }
-            if (allocator == kHardware_Allocator) {
+            if (allocator == static_cast<jint>(ImageDecoderAllocator::kHardware)) {
                 doThrowOOME(env, "failed to allocate hardware Bitmap!");
                 return nullptr;
             }
@@ -513,52 +540,40 @@ static jobject ImageDecoder_nGetSampledSize(JNIEnv* env, jobject /*clazz*/, jlon
     return env->NewObject(gSize_class, gSize_constructorMethodID, size.width(), size.height());
 }
 
-static void ImageDecoder_nGetPadding(JNIEnv* env, jobject /*clazz*/, jlong nativePtr,
-                                     jobject outPadding) {
-    auto* decoder = reinterpret_cast<ImageDecoder*>(nativePtr);
-    reinterpret_cast<NinePatchPeeker*>(decoder->mPeeker.get())->getPadding(env, outPadding);
-}
-
 static void ImageDecoder_nClose(JNIEnv* /*env*/, jobject /*clazz*/, jlong nativePtr) {
     delete reinterpret_cast<ImageDecoder*>(nativePtr);
 }
 
-static jstring ImageDecoder_nGetMimeType(JNIEnv* env, jobject /*clazz*/, jlong nativePtr) {
-    auto* decoder = reinterpret_cast<ImageDecoder*>(nativePtr);
-    return getMimeTypeAsJavaString(env, decoder->mCodec->getEncodedFormat());
+static jboolean ImageDecoder_nIsF16Supported(JNIEnv* /*env*/, jobject /*clazz*/) {
+     return uirenderer::HardwareBitmapUploader::hasFP16Support();
 }
 
-static jobject ImageDecoder_nGetColorSpace(JNIEnv* env, jobject /*clazz*/, jlong nativePtr) {
-    auto* codec = reinterpret_cast<ImageDecoder*>(nativePtr)->mCodec.get();
-    auto colorType = codec->computeOutputColorType(kN32_SkColorType);
-    sk_sp<SkColorSpace> colorSpace = codec->computeOutputColorSpace(colorType);
-    return GraphicsJNI::getColorSpace(env, colorSpace.get(), colorType);
-}
-
+// clang-format off
 static const JNINativeMethod gImageDecoderMethods[] = {
     { "nCreate",        "(JZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;",    (void*) ImageDecoder_nCreateAsset },
     { "nCreate",        "(Ljava/nio/ByteBuffer;IIZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;", (void*) ImageDecoder_nCreateByteBuffer },
     { "nCreate",        "([BIIZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;", (void*) ImageDecoder_nCreateByteArray },
     { "nCreate",        "(Ljava/io/InputStream;[BZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;", (void*) ImageDecoder_nCreateInputStream },
     { "nCreate",        "(Ljava/io/FileDescriptor;JZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;", (void*) ImageDecoder_nCreateFd },
-    { "nDecodeBitmap",  "(JLandroid/graphics/ImageDecoder;ZIILandroid/graphics/Rect;ZIZZZJZ)Landroid/graphics/Bitmap;",
+    { "nDecodeBitmap",  "(JLandroid/graphics/ImageDecoder;IILandroid/graphics/Rect;IIJJ)Landroid/graphics/Bitmap;",
                                                                  (void*) ImageDecoder_nDecodeBitmap },
     { "nGetSampledSize","(JI)Landroid/util/Size;",               (void*) ImageDecoder_nGetSampledSize },
-    { "nGetPadding",    "(JLandroid/graphics/Rect;)V",           (void*) ImageDecoder_nGetPadding },
     { "nClose",         "(J)V",                                  (void*) ImageDecoder_nClose},
-    { "nGetMimeType",   "(J)Ljava/lang/String;",                 (void*) ImageDecoder_nGetMimeType },
-    { "nGetColorSpace", "(J)Landroid/graphics/ColorSpace;",      (void*) ImageDecoder_nGetColorSpace },
+    { "nIsF16Supported", "()Z",                                  (void*) ImageDecoder_nIsF16Supported },
 };
 
 int register_android_graphics_ImageDecoder(JNIEnv* env) {
     gImageDecoder_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/graphics/ImageDecoder"));
-    gImageDecoder_constructorMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "<init>", "(JIIZZ)V");
+    gImageDecoder_constructorMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "<init>", "(JIIZZLjava/lang/String;Landroid/graphics/ColorSpace;Landroid/graphics/Rect;)V");
     gImageDecoder_postProcessMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "postProcessAndRelease", "(Landroid/graphics/Canvas;)I");
     gImageDecoder_isP010SupportedForHEVCMethodID =
             GetStaticMethodIDOrDie(env, gImageDecoder_class, "isP010SupportedForHEVC", "()Z");
 
     gSize_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/util/Size"));
     gSize_constructorMethodID = GetMethodIDOrDie(env, gSize_class, "<init>", "(II)V");
+
+    gRect_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/graphics/Rect"));
+    gRect_constructorMethodID = GetMethodIDOrDie(env, gRect_class, "<init>", "(IIII)V");
 
     gDecodeException_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/graphics/ImageDecoder$DecodeException"));
     gDecodeException_constructorMethodID = GetMethodIDOrDie(env, gDecodeException_class, "<init>", "(ILjava/lang/String;Ljava/lang/Throwable;Landroid/graphics/ImageDecoder$Source;)V");
@@ -572,3 +587,4 @@ int register_android_graphics_ImageDecoder(JNIEnv* env) {
     return android::RegisterMethodsOrDie(env, "android/graphics/ImageDecoder", gImageDecoderMethods,
                                          NELEM(gImageDecoderMethods));
 }
+// clang-format on

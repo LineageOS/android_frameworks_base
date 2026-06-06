@@ -16,30 +16,41 @@
 
 package com.android.wm.shell.bubbles
 
-import android.app.ActivityManager
-import android.window.WindowContainerToken
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation
 
 /** Manager interface for bubble expanded views. */
 interface BubbleExpandedViewManager {
 
     val overflowBubbles: List<Bubble>
+
     fun setOverflowListener(listener: BubbleData.Listener)
+
     fun collapseStack()
+
     fun updateWindowFlagsForBackpress(intercept: Boolean)
+
     fun promoteBubbleFromOverflow(bubble: Bubble)
+
     fun removeBubble(key: String, reason: Int)
+
+    fun removeBubble(key: String, taskId: Int, reason: Int)
+
     fun dismissBubble(bubble: Bubble, reason: Int)
+
     fun setNoteBubbleTaskId(key: String, taskId: Int)
+
     fun isStackExpanded(): Boolean
+
     fun isShowingAsBubbleBar(): Boolean
+
     fun hideCurrentInputMethod()
+
     fun updateBubbleBarLocation(
         location: BubbleBarLocation,
         @BubbleBarLocation.UpdateSource source: Int,
     )
-    fun getAppBubbleRootTaskToken(): WindowContainerToken?
-    fun shouldBeAppBubble(taskInfo: ActivityManager.RunningTaskInfo): Boolean
+
+    fun getBubbleHelper(): BubbleHelper
 
     companion object {
         /**
@@ -73,6 +84,10 @@ interface BubbleExpandedViewManager {
                     controller.removeBubble(key, reason)
                 }
 
+                override fun removeBubble(key: String, taskId: Int, reason: Int) {
+                    controller.removeBubble(key, taskId, reason)
+                }
+
                 override fun dismissBubble(bubble: Bubble, reason: Int) {
                     controller.dismissBubble(bubble, reason)
                 }
@@ -86,7 +101,7 @@ interface BubbleExpandedViewManager {
                 override fun isShowingAsBubbleBar(): Boolean = controller.isShowingAsBubbleBar
 
                 override fun hideCurrentInputMethod() {
-                    controller.hideCurrentInputMethod(null)
+                    controller.hideCurrentInputMethod()
                 }
 
                 override fun updateBubbleBarLocation(
@@ -96,11 +111,7 @@ interface BubbleExpandedViewManager {
                     controller.setBubbleBarLocation(location, source)
                 }
 
-                override fun getAppBubbleRootTaskToken(): WindowContainerToken? =
-                    controller.appBubbleRootTaskInfo?.token
-
-                override fun shouldBeAppBubble(taskInfo: ActivityManager.RunningTaskInfo): Boolean =
-                    controller.shouldBeAppBubble(taskInfo)
+                override fun getBubbleHelper(): BubbleHelper = controller.bubbleHelper
             }
         }
     }

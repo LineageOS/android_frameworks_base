@@ -18,13 +18,28 @@ import android.content.res.Resources
 import android.os.Vibrator
 import com.android.systemui.log.core.MessageBuffer
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
+import java.util.concurrent.Executor
 
-data class ClockContext(
-    val context: Context,
-    val resources: Resources,
-    val settings: ClockSettings,
-    val typefaceCache: TypefaceCache,
-    val messageBuffer: MessageBuffer,
-    val vibrator: Vibrator?,
-    val timeKeeper: TimeKeeper,
-)
+interface ClockContext {
+    val context: Context
+    val resources: Resources
+    val settings: ClockSettings
+    val messageBuffer: MessageBuffer
+    val vibrator: Vibrator?
+    val timeKeeper: TimeKeeper
+    val isAnimationEnabled: Boolean
+    val mainExecutor: Executor
+    val bgExecutor: Executor
+}
+
+data class ClockContextImpl(
+    override val context: Context,
+    override val resources: Resources,
+    override val settings: ClockSettings,
+    override val messageBuffer: MessageBuffer,
+    override val vibrator: Vibrator?,
+    override val timeKeeper: TimeKeeper,
+    override val mainExecutor: Executor,
+    override val bgExecutor: Executor,
+    override val isAnimationEnabled: Boolean,
+) : ClockContext

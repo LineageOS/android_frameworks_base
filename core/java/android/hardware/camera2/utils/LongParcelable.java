@@ -15,12 +15,11 @@
  */
 package android.hardware.camera2.utils;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/**
- * @hide
- */
+@Hide
 public class LongParcelable implements Parcelable {
     private long number;
 

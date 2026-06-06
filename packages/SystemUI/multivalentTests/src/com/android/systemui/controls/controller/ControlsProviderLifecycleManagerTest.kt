@@ -21,13 +21,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.service.controls.IControlsActionCallback
 import android.service.controls.IControlsProvider
 import android.service.controls.IControlsSubscriber
 import android.service.controls.actions.ControlAction
 import android.service.controls.actions.ControlActionWrapper
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.mockito.any
@@ -35,6 +38,8 @@ import com.android.systemui.util.mockito.argumentCaptor
 import com.android.systemui.util.mockito.eq
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.time.FakeSystemClock
+import com.google.common.truth.Truth.assertThat
+import kotlin.time.Duration.Companion.hours
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -55,21 +60,22 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class ControlsProviderLifecycleManagerTest(flags: FlagsParameterization) : SysuiTestCase() {
 
-    @Mock
-    private lateinit var actionCallbackService: IControlsActionCallback.Stub
-    @Mock
-    private lateinit var subscriberService: IControlsSubscriber.Stub
-    @Mock
-    private lateinit var service: IControlsProvider.Stub
-    @Mock
-    private lateinit var packageUpdateMonitor: PackageUpdateMonitor
-    @Captor
-    private lateinit var wrapperCaptor: ArgumentCaptor<ControlActionWrapper>
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
+
+    @Mock private lateinit var actionCallbackService: IControlsActionCallback.Stub
+    @Mock private lateinit var subscriberService: IControlsSubscriber.Stub
+    @Mock private lateinit var service: IControlsProvider.Stub
+    @Mock private lateinit var packageUpdateMonitor: PackageUpdateMonitor
+    @Captor private lateinit var wrapperCaptor: ArgumentCaptor<ControlActionWrapper>
 
     private lateinit var packageUpdateMonitorFactory: FakePackageUpdateMonitorFactory
 
@@ -80,7 +86,17 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
 
     companion object {
         fun <T> capture(argumentCaptor: ArgumentCaptor<T>): T = argumentCaptor.capture()
+
         private val USER = UserHandle.of(0)
+        private val INACTIVITY_UNBIND_PERIOD = 36.hours
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY
+            )
+        }
     }
 
     @Before
@@ -95,14 +111,15 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
 
         packageUpdateMonitorFactory = FakePackageUpdateMonitorFactory(packageUpdateMonitor)
 
-        manager = ControlsProviderLifecycleManager(
+        manager =
+            ControlsProviderLifecycleManager(
                 context,
                 executor,
                 actionCallbackService,
                 USER,
                 componentName,
                 packageUpdateMonitorFactory,
-        )
+            )
     }
 
     @After
@@ -118,6 +135,7 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY)
     fun testBindForPanel() {
         manager.bindServiceForPanel()
         executor.runAllReady()
@@ -148,14 +166,15 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
             }
         }
 
-        val nullManager = ControlsProviderLifecycleManager(
+        val nullManager =
+            ControlsProviderLifecycleManager(
                 mockContext,
                 executor,
                 actionCallbackService,
                 USER,
                 componentName,
                 packageUpdateMonitorFactory,
-        )
+            )
 
         nullManager.bindService()
         executor.runAllReady()
@@ -236,8 +255,7 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
         executor.runAllReady()
 
         assertTrue(context.isBound(componentName))
-        verify(service).action(eq(controlId), capture(wrapperCaptor),
-                eq(actionCallbackService))
+        verify(service).action(eq(controlId), capture(wrapperCaptor), eq(actionCallbackService))
         assertEquals(action, wrapperCaptor.getValue().getWrappedAction())
     }
 
@@ -245,20 +263,19 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
     fun testFalseBindCallsUnbind() {
         val falseContext = mock<Context>()
         `when`(falseContext.bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(false)
-        val manager = ControlsProviderLifecycleManager(
-            falseContext,
-            executor,
-            actionCallbackService,
-            USER,
-            componentName,
-            packageUpdateMonitorFactory,
-        )
+        val manager =
+            ControlsProviderLifecycleManager(
+                falseContext,
+                executor,
+                actionCallbackService,
+                USER,
+                componentName,
+                packageUpdateMonitorFactory,
+            )
         manager.bindService()
         executor.runAllReady()
 
-        val captor = ArgumentCaptor.forClass(
-            ServiceConnection::class.java
-        )
+        val captor = ArgumentCaptor.forClass(ServiceConnection::class.java)
         verify(falseContext).bindServiceAsUser(any(), captor.capture(), anyInt(), any())
         verify(falseContext).unbindService(captor.value)
     }
@@ -280,18 +297,20 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
 
     @Test
     fun testOnPackageUpdateWhileBound_unbound_thenBindAgain() {
-        val mockContext = mock<Context> {
-            `when`(bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true)
-        }
+        val mockContext =
+            mock<Context> {
+                `when`(bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true)
+            }
 
-        val manager = ControlsProviderLifecycleManager(
-            mockContext,
-            executor,
-            actionCallbackService,
-            USER,
-            componentName,
-            packageUpdateMonitorFactory,
-        )
+        val manager =
+            ControlsProviderLifecycleManager(
+                mockContext,
+                executor,
+                actionCallbackService,
+                USER,
+                componentName,
+                packageUpdateMonitorFactory,
+            )
 
         manager.bindService()
         executor.runAllReady()
@@ -307,9 +326,10 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
 
     @Test
     fun testOnPackageUpdateWhenNotBound_nothingHappens() {
-        val mockContext = mock<Context> {
-            `when`(bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true)
-        }
+        val mockContext =
+            mock<Context> {
+                `when`(bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true)
+            }
 
         ControlsProviderLifecycleManager(
             mockContext,
@@ -334,19 +354,22 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY)
     fun testRebindForPanelWithSameFlags() {
-        val mockContext = mock<Context> {
-            `when`(bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true)
-        }
+        val mockContext =
+            mock<Context> {
+                `when`(bindServiceAsUser(any(), any(), anyInt(), any())).thenReturn(true)
+            }
 
-        val manager = ControlsProviderLifecycleManager(
-            mockContext,
-            executor,
-            actionCallbackService,
-            USER,
-            componentName,
-            packageUpdateMonitorFactory,
-        )
+        val manager =
+            ControlsProviderLifecycleManager(
+                mockContext,
+                executor,
+                actionCallbackService,
+                USER,
+                componentName,
+                packageUpdateMonitorFactory,
+            )
 
         manager.bindServiceForPanel()
         executor.runAllReady()
@@ -362,20 +385,23 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY)
     fun testBindAfterSecurityExceptionWorks() {
-        val mockContext = mock<Context> {
-            `when`(bindServiceAsUser(any(), any(), anyInt(), any()))
-                .thenThrow(SecurityException("exception"))
-        }
+        val mockContext =
+            mock<Context> {
+                `when`(bindServiceAsUser(any(), any(), anyInt(), any()))
+                    .thenThrow(SecurityException("exception"))
+            }
 
-        val manager = ControlsProviderLifecycleManager(
-            mockContext,
-            executor,
-            actionCallbackService,
-            USER,
-            componentName,
-            packageUpdateMonitorFactory,
-        )
+        val manager =
+            ControlsProviderLifecycleManager(
+                mockContext,
+                executor,
+                actionCallbackService,
+                USER,
+                componentName,
+                packageUpdateMonitorFactory,
+            )
 
         manager.bindServiceForPanel()
         executor.runAllReady()
@@ -388,9 +414,43 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
         verify(mockContext, times(2)).bindServiceAsUser(any(), any(), anyInt(), any())
     }
 
-    private class FakePackageUpdateMonitorFactory(
-        private val monitor: PackageUpdateMonitor
-    ) : PackageUpdateMonitor.Factory {
+    @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY)
+    fun testUnboundAfterPeriod_regularBind() {
+        manager.bindService()
+        executor.runAllReady()
+
+        fakeSystemClock.advanceTime(INACTIVITY_UNBIND_PERIOD.inWholeMilliseconds - 1)
+        executor.runAllReady()
+        assertThat(context.isBound(componentName)).isTrue()
+        fakeSystemClock.advanceTime(2)
+        executor.runAllReady()
+        assertThat(context.isBound(componentName)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY)
+    fun testBoundThenBoundAgainLater_unboundTimerResetAndStillBound() {
+        manager.bindService()
+        executor.runAllReady()
+
+        fakeSystemClock.advanceTime(INACTIVITY_UNBIND_PERIOD.inWholeMilliseconds / 2)
+        manager.bindService()
+        executor.runAllReady()
+
+        // Advance to the end of the 36 hours from first bind, plus 1 ms to be more reliable
+        fakeSystemClock.advanceTime(INACTIVITY_UNBIND_PERIOD.inWholeMilliseconds / 2 + 1)
+        executor.runAllReady()
+        assertThat(context.isBound(componentName)).isTrue()
+
+        // Advance to the end of the 36 hours from second bind
+        fakeSystemClock.advanceTime(INACTIVITY_UNBIND_PERIOD.inWholeMilliseconds / 2)
+        executor.runAllReady()
+        assertThat(context.isBound(componentName)).isFalse()
+    }
+
+    private class FakePackageUpdateMonitorFactory(private val monitor: PackageUpdateMonitor) :
+        PackageUpdateMonitor.Factory {
 
         var lastUser: UserHandle? = null
         var lastPackage: String? = null
@@ -399,7 +459,7 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
         override fun create(
             user: UserHandle,
             packageName: String,
-            callback: Runnable
+            callback: Runnable,
         ): PackageUpdateMonitor {
             lastUser = user
             lastPackage = packageName
@@ -408,4 +468,3 @@ class ControlsProviderLifecycleManagerTest : SysuiTestCase() {
         }
     }
 }
-

@@ -16,6 +16,7 @@
 
 package android.hardware.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -29,8 +30,6 @@ import libcore.util.EmptyArray;
  * TODO(b/69270990) Remove this class once the old API is deprecated.
  *
  * @deprecated Use {@link android.hardware.location.NanoAppState} instead.
- *
- * @hide
  */
 @SystemApi
 @Deprecated
@@ -53,9 +52,7 @@ public class NanoAppInstanceInfo implements Parcelable {
     public NanoAppInstanceInfo() {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public NanoAppInstanceInfo(int handle, long appId, int appVersion, int contextHubId) {
         mHandle = handle;
         mAppId = appId;

@@ -15,6 +15,7 @@
  */
 package android.telephony.gba;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 
@@ -26,8 +27,6 @@ import java.util.Arrays;
  * Defines the TLS parameters for GBA as per IANA and TS 33.210, which are used
  * by some UA security protocol identifiers defined in 3GPP TS 33.220 Annex H,
  * and 3GPP TS 33.222.
- *
- * @hide
  */
 @SystemApi
 public class TlsParams {
@@ -43,9 +42,8 @@ public class TlsParams {
     /**
      * TLS cipher suites are used to create {@link UaSecurityProtocolIdentifier}
      * by {@link UaSecurityProtocolIdentifier#create3GppUaSpId}
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
         prefix = {"TLS_"},

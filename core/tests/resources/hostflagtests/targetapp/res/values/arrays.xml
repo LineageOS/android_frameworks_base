@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+    <string-array name="array1">
+        <item>item1</item>
+        <item android:featureFlag="android.content.res.test_flag_1">item2</item>
+        <item android:featureFlag="!android.content.res.test_flag_1">item3</item>
+        <item>item4</item>
+    </string-array>
+</resources>

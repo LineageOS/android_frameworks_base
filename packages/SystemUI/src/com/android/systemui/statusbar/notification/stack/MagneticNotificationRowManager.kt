@@ -113,6 +113,12 @@ interface MagneticNotificationRowManager {
     /* Reset any roundness that magnetic targets may have */
     fun resetRoundness()
 
+    /** Get the reason why a swiped view was rejected from being dismissed. */
+    fun getMagneticRowSwipeRejectionReason(
+        row: ExpandableNotificationRow,
+        endVelocity: Float,
+    ): String?
+
     /**
      * Reset any magnetic and roundable targets set, as well as any internal state.
      *
@@ -171,6 +177,11 @@ interface MagneticNotificationRowManager {
                     override fun getDetachDirection(row: ExpandableNotificationRow): Int = 0
 
                     override fun resetRoundness() {}
+
+                    override fun getMagneticRowSwipeRejectionReason(
+                        row: ExpandableNotificationRow,
+                        endVelocity: Float,
+                    ): String? = null
 
                     override fun reset() {}
                 }

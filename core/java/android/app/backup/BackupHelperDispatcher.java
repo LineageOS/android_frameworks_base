@@ -16,6 +16,8 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
+import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
@@ -25,7 +27,7 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** @hide */
+@Hide
 public class BackupHelperDispatcher {
     private static final String TAG = "BackupHelperDispatcher";
 
@@ -37,7 +39,7 @@ public class BackupHelperDispatcher {
     }
 
     TreeMap<String,BackupHelper> mHelpers = new TreeMap<String,BackupHelper>();
-    
+
     public BackupHelperDispatcher() {
     }
 
@@ -80,7 +82,7 @@ public class BackupHelperDispatcher {
     }
 
     private void doOneBackup(ParcelFileDescriptor oldState, BackupDataOutput data,
-            ParcelFileDescriptor newState, Header header, BackupHelper helper) 
+            ParcelFileDescriptor newState, Header header, BackupHelper helper)
             throws IOException {
         int err;
         FileDescriptor newStateFD = newState.getFileDescriptor();
@@ -104,8 +106,19 @@ public class BackupHelperDispatcher {
         }
     }
 
-    public void performRestore(BackupDataInput input, int appVersionCode,
-            ParcelFileDescriptor newState)
+    public void performRestore(
+            BackupDataInput input, int appVersionCode, ParcelFileDescriptor newState)
+            throws IOException {
+        performRestore(input, appVersionCode, newState, /* request= */ null);
+    }
+
+    public void performDelayedRestore(BackupDataInput input, int appVersionCode,
+            ParcelFileDescriptor newState, DelayedRestoreRequest request) throws IOException {
+        performRestore(input, appVersionCode, newState, request);
+    }
+
+    private void performRestore(BackupDataInput input, int appVersionCode,
+            ParcelFileDescriptor newState, @Nullable DelayedRestoreRequest request)
             throws IOException {
         boolean alreadyComplained = false;
 
@@ -120,7 +133,11 @@ public class BackupHelperDispatcher {
                 if (helper != null) {
                     stream.dataSize = input.getDataSize();
                     stream.key = rawKey.substring(pos+1);
-                    helper.restoreEntity(stream);
+                    if (request != null) {
+                        helper.delayedRestoreEntity(request, stream);
+                    } else {
+                        helper.restoreEntity(stream);
+                    }
                 } else {
                     if (!alreadyComplained) {
                         Log.w(TAG, "Couldn't find helper for: '" + rawKey + "'");

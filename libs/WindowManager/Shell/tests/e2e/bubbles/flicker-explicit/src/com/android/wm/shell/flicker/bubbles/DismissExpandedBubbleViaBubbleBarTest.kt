@@ -17,36 +17,38 @@
 package com.android.wm.shell.flicker.bubbles
 
 import android.platform.test.annotations.Presubmit
+import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.tools.NavBar
 import android.tools.device.apphelpers.MessagingAppHelper
 import android.tools.traces.component.ComponentNameMatcher.Companion.LAUNCHER
 import android.tools.traces.component.IComponentNameMatcher
-import androidx.test.filters.FlakyTest
 import androidx.test.filters.RequiresDevice
 import com.android.wm.shell.Flags
-import com.android.wm.shell.Utils
+import com.android.wm.shell.Utils.testSetupRule
 import com.android.wm.shell.flicker.bubbles.testcase.BubbleAlwaysVisibleTestCases
 import com.android.wm.shell.flicker.bubbles.testcase.BubbleAppBecomesNotExpandedTestCases
-import com.android.wm.shell.flicker.bubbles.utils.ApplyPerParameterRule
+import com.android.wm.shell.flicker.bubbles.utils.AssumptionRule
 import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.collapseBubbleAppViaTouchOutside
 import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.dismissBubbleAppViaBubbleBarItem
 import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.launchBubbleViaBubbleMenu
 import com.android.wm.shell.flicker.bubbles.utils.RecordTraceWithTransitionRule
-import org.junit.Assume.assumeTrue
-import org.junit.Before
+import com.android.wm.shell.flicker.bubbles.utils.RunOncePerParameterRule
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import org.junit.runners.Parameterized
+import org.junit.runners.Parameterized.Parameters
 
 /**
  * Test dismissing one of bubble apps by dragging a bubble item from bubble bar to dismiss view.
  *
  * To run this test:
- *     `atest WMShellExplicitFlickerTestsBubbles:DismissExpandedBubbleViaBubbleBarTest`
+ * ```
+ *     atest  WMShellExplicitFlickerTestsBubbles:DismissExpandedBubbleViaBubbleBarTest
+ * ```
  *
  * Pre-steps:
  * ```
@@ -65,54 +67,60 @@ import org.junit.runners.Parameterized
  * - [BubbleAlwaysVisibleTestCases]
  * - [BubbleAppBecomesNotExpandedTestCases]
  */
-@FlakyTest(bugId = 430273288)
+// TODO(b/479182156) Remove Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING when bubbling is
+//  supported in desktop mode.
+// TODO(b/502625345) Migrate tests to execute with pinning enabled.
+@RequiresFlagsDisabled(
+    Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING,
+    Flags.FLAG_ENABLE_BUBBLE_PINNING,
+)
 @RequiresFlagsEnabled(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE, Flags.FLAG_ENABLE_BUBBLE_BAR)
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Presubmit
 @RunWith(Parameterized::class)
 class DismissExpandedBubbleViaBubbleBarTest(navBar: NavBar) :
-    BubbleFlickerTestBase(),
-    BubbleAlwaysVisibleTestCases,
-    BubbleAppBecomesNotExpandedTestCases {
+    BubbleFlickerTestBase(), BubbleAlwaysVisibleTestCases, BubbleAppBecomesNotExpandedTestCases {
 
     companion object {
         private val previousApp = MessagingAppHelper(instrumentation)
 
-        private val recordTraceWithTransitionRule = RecordTraceWithTransitionRule(
-            setUpBeforeTransition = {
-                launchBubbleViaBubbleMenu(previousApp, tapl, wmHelper)
-                collapseBubbleAppViaTouchOutside(previousApp, wmHelper)
-                launchBubbleViaBubbleMenu(testApp, tapl, wmHelper)
-            },
-            transition = { dismissBubbleAppViaBubbleBarItem(testApp, wmHelper, previousApp) },
-            tearDownAfterTransition = {
-                testApp.exit(wmHelper)
-                previousApp.exit(wmHelper)
-            }
-        )
+        private val recordTraceWithTransitionRule =
+            RecordTraceWithTransitionRule(
+                setUpBeforeTransition = {
+                    launchBubbleViaBubbleMenu(previousApp, tapl, wmHelper)
+                    collapseBubbleAppViaTouchOutside(previousApp, wmHelper)
+                    launchBubbleViaBubbleMenu(testApp, tapl, wmHelper)
+                },
+                transition = { dismissBubbleAppViaBubbleBarItem(testApp, wmHelper, previousApp) },
+                tearDownAfterTransition = {
+                    testApp.exit(wmHelper)
+                    previousApp.exit(wmHelper)
+                },
+            )
 
-        @Parameterized.Parameters(name = "{0}")
-        @JvmStatic
-        fun data(): List<NavBar> = listOf(NavBar.MODE_GESTURAL, NavBar.MODE_3BUTTON)
+        @Parameters(name = "{0}") @JvmStatic fun data(): List<NavBar> = NavBar.entries
     }
 
-    @get:Rule
-    val setUpRule = ApplyPerParameterRule(
-        Utils.testSetupRule(navBar).around(recordTraceWithTransitionRule),
-        params = arrayOf(navBar),
-    )
+    @get:Rule(order = 1)
+    val assumptionRule =
+        AssumptionRule(
+            condition = { tapl.launcherProcessInfo.isLargeScreen },
+            message = "The bubble bar is only available on large screen devices",
+        )
+
+    @get:Rule(order = 2)
+    val setUpRule =
+        RunOncePerParameterRule(
+            testClass = this::class,
+            wrappedRule = testSetupRule(navBar).around(recordTraceWithTransitionRule),
+            params = arrayOf(navBar),
+        )
 
     override val traceDataReader
         get() = recordTraceWithTransitionRule.reader
 
     override val previousApp: IComponentNameMatcher = Companion.previousApp
-
-    @Before
-    override fun setUp() {
-        assumeTrue(tapl.isTablet)
-        super.setUp()
-    }
 
     @Test
     override fun previousAppWindowReplacesTestAppAsTopWindow() {
@@ -128,11 +136,11 @@ class DismissExpandedBubbleViaBubbleBarTest(navBar: NavBar) :
 
     @Test
     override fun focusChanges() {
-        eventLogSubject.focusChanges(
+        focusEventSubject.focusChanges(
             testApp.toWindowName(),
             // Launcher get focus when tapping bubble bar
             LAUNCHER.toWindowName(),
-            previousApp.toWindowName()
+            previousApp.toWindowName(),
         )
     }
 }

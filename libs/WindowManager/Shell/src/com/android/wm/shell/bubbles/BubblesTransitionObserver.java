@@ -18,9 +18,8 @@ package com.android.wm.shell.bubbles;
 
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 
-import static com.android.wm.shell.Flags.enableEnterSplitRemoveBubble;
 import static com.android.wm.shell.bubbles.util.BubbleUtils.getExitBubbleTransaction;
-import static com.android.wm.shell.bubbles.util.BubbleUtils.isBubbleToSplit;
+import static com.android.wm.shell.bubbles.util.BubbleUtils.isBubbleMovedToAnotherRootTask;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES_NOISY;
 
 import android.app.ActivityManager;
@@ -34,17 +33,14 @@ import android.window.WindowContainerTransaction;
 import androidx.annotation.NonNull;
 
 import com.android.internal.protolog.ProtoLog;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.shared.TransitionUtil;
-import com.android.wm.shell.shared.bubbles.BubbleAnythingFlagHelper;
-import com.android.wm.shell.splitscreen.SplitScreenController;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper;
 import com.android.wm.shell.taskview.TaskViewTaskController;
 import com.android.wm.shell.taskview.TaskViewTransitions;
 import com.android.wm.shell.transition.Transitions;
-
-import dagger.Lazy;
-
-import java.util.Optional;
 
 /**
  * Observer used to identify tasks that are opening or moving to front. If a bubble activity is
@@ -58,16 +54,17 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
     private final BubbleData mBubbleData;
     @NonNull
     private final TaskViewTransitions mTaskViewTransitions;
-    private final Lazy<Optional<SplitScreenController>> mSplitScreenController;
+    @NonNull
+    private final BubbleFeatureConfig mFeatureConfig;
 
     public BubblesTransitionObserver(@NonNull BubbleController controller,
             @NonNull BubbleData bubbleData,
             @NonNull TaskViewTransitions taskViewTransitions,
-            Lazy<Optional<SplitScreenController>> splitScreenController) {
+            @NonNull BubbleFeatureConfig featureConfig) {
         mBubbleController = controller;
         mBubbleData = bubbleData;
         mTaskViewTransitions = taskViewTransitions;
-        mSplitScreenController = splitScreenController;
+        mFeatureConfig = featureConfig;
     }
 
     @Override
@@ -75,9 +72,9 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
             @NonNull SurfaceControl.Transaction startTransaction,
             @NonNull SurfaceControl.Transaction finishTransaction) {
         collapseBubbleIfNeeded(info);
-        if (enableEnterSplitRemoveBubble() && BubbleAnythingFlagHelper.enableCreateAnyBubble()) {
+        if (BubbleFlagHelper.enableCreateAnyBubble()) {
             if (TransitionUtil.isOpeningType(info.getType()) && mBubbleData.hasBubbles()) {
-                removeBubbleIfLaunchingToSplit(info);
+                removeBubbleIfLaunchingToAnotherRootTask(info);
             }
         }
     }
@@ -100,8 +97,14 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
 
         final int bubbleViewDisplayId = mBubbleController.getCurrentViewDisplayId();
         for (TransitionInfo.Change change : info.getChanges()) {
+            final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
             // We only care about opens / move to fronts.
             if (!TransitionUtil.isOpeningType(change.getMode())) {
+                ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
+                                + "skip collapsing, change mode is not opening type - instead "
+                                + "change mode=%d "
+                                + "for taskId=%d", change.getMode(),
+                        (taskInfo == null ? INVALID_TASK_ID : taskInfo.taskId));
                 continue;
             }
             // If the opening transition is on a different display, skip collapsing because
@@ -110,24 +113,25 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
                 continue;
             }
 
-            final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
+
             final ActivityTransitionInfo activityInfo = change.getActivityTransitionInfo();
             if (taskInfo != null) {  // Task transition.
-                if (shouldBypassCollapseForTask(taskInfo.taskId, expandedTaskId)) {
+                if (shouldBypassCollapseForChange(change, taskInfo.taskId, expandedTaskId)) {
                     continue;
                 }
 
                 // If the opening task was launched by another bubble, skip collapsing the
                 // existing one since BubbleTransitions will start a new bubble for it.
-                if (BubbleAnythingFlagHelper.enableCreateAnyBubble()
-                        && mBubbleController.shouldBeAppBubble(taskInfo)) {
+                if (BubbleFlagHelper.enableCreateAnyBubble()
+                        && mBubbleController.getBubbleHelper().isAppBubbleTask(taskInfo)) {
                     ProtoLog.d(WM_SHELL_BUBBLES_NOISY,
                             "BubblesTransitionObserver.onTransitionReady(): "
                                     + "skipping app bubble for taskId=%d", taskInfo.taskId);
                     continue;
                 }
             } else if (activityInfo != null) {  // Activity transition.
-                if (shouldBypassCollapseForTask(activityInfo.getTaskId(), expandedTaskId)) {
+                if (shouldBypassCollapseForChange(change, activityInfo.getTaskId(),
+                        expandedTaskId)) {
                     continue;
                 }
             } else {  // Invalid transition.
@@ -141,8 +145,9 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
         }
     }
 
-    /** Checks if a task should be skipped for bubble collapse based on task ID. */
-    private boolean shouldBypassCollapseForTask(int taskId, int expandedTaskId) {
+    /** Checks if a transition change should be skipped for bubble collapse. */
+    private boolean shouldBypassCollapseForChange(TransitionInfo.Change change, int taskId,
+            int expandedTaskId) {
         if (taskId == INVALID_TASK_ID) {
             ProtoLog.w(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
                     + "task id is invalid so skip collapsing");
@@ -155,24 +160,68 @@ public class BubblesTransitionObserver implements Transitions.TransitionObserver
                     + "task %d is our bubble so skip collapsing", taskId);
             return true;
         }
-        return false;
+
+        // If the opening tasks contains the bubble root task, skip collapsing.
+        if (mBubbleController.getBubbleHelper().isAppBubbleRootTask(taskId)) {
+            ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
+                    + "task %d is the root task so skip collapsing", taskId);
+            return true;
+        }
+
+        final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
+        if (taskInfo == null) {
+            // Return now if there is no task transition to inspect, allow collapse to go ahead.
+            ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
+                            + "taskId=%d is has change mode=%d; fall back to collapsing",
+                    taskId, change.getMode());
+            return false;
+        }
+
+        // Only continue examining the transition to decide if the task should stay expanded;
+        // otherwise allow bubble to collapse.
+        if (!(Flags.enableBubblePinOverTaskReorganization() && mFeatureConfig.isPinningEnabled(
+                mBubbleController.getContext().getDisplayId()))) {
+            return false;
+        }
+
+        final int activityType = taskInfo.getActivityType();
+        if (activityType == android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+                || activityType == android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS) {
+            ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
+                    + "taskId=%d is home/recents so collapse", taskId);
+            return false;
+        }
+
+        ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
+                        + "taskId=%d change mode=%d windowingMode=%d only skip collapse if "
+                        + "opening mode",
+                taskId, change.getMode(), taskInfo.getWindowingMode());
+        // When bubble pinning is enabled, keep the bubble expanded for new task launches, or the
+        // task being moved to the front.
+        return TransitionUtil.isOpeningMode(change.getMode());
     }
 
-    private void removeBubbleIfLaunchingToSplit(@NonNull TransitionInfo info) {
-        if (mSplitScreenController.get().isEmpty()) return;
+    private void removeBubbleIfLaunchingToAnotherRootTask(@NonNull TransitionInfo info) {
         for (final TransitionInfo.Change change : info.getChanges()) {
             final ActivityManager.RunningTaskInfo taskInfo = change.getTaskInfo();
             if (taskInfo == null) continue;
             final Bubble bubble = mBubbleData.getBubbleInStackWithTaskId(taskInfo.taskId);
             if (bubble == null) continue;
-            if (!isBubbleToSplit(taskInfo, mSplitScreenController)) continue;
-            // There is a bubble task that is moving to split screen
+            if (!isBubbleMovedToAnotherRootTask(taskInfo, mBubbleController.getBubbleHelper())) {
+                continue;
+            }
+            // There is a bubble task that is moving to split screen or desktop
             ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "BubblesTransitionObserver.onTransitionReady(): "
-                    + "removing bubble for task launching into split taskId=%d", taskInfo.taskId);
+                            + "removing bubble for task launching into split/desktop taskId=%d",
+                    taskInfo.taskId);
             final TaskViewTaskController controller = bubble.getTaskView().getController();
             final ShellTaskOrganizer taskOrganizer = controller.getTaskOrganizer();
-            final WindowContainerTransaction wct = getExitBubbleTransaction(taskInfo.token,
-                    bubble.getTaskView().getCaptionInsetsOwner());
+            // Don't change the bounds here, the split-screen or desktop controller will handle
+            // setting the bounds for the task.
+            final WindowContainerTransaction wct = getExitBubbleTransaction(
+                    mBubbleController.getBubbleHelper(), taskInfo.token,
+                    bubble.getTaskView().getCaptionInsetsOwner(), false /* resetBounds */,
+                    false /* reparentToTda */);
 
             // Notify the task removal, but block all TaskViewTransitions during removal so we can
             // clear them without triggering

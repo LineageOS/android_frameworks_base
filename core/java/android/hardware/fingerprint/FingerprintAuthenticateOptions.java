@@ -18,6 +18,7 @@ package android.hardware.fingerprint;
 
 import static android.hardware.fingerprint.FingerprintManager.SENSOR_ID_ANY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.biometrics.AuthenticateOptions;
@@ -28,9 +29,8 @@ import com.android.internal.util.DataClass;
 
 /**
  * Additional options when requesting Fingerprint authentication or detection.
- *
- * @hide
  */
+@Hide
 @DataClass(
         genParcelable = true,
         genAidl = true,
@@ -333,7 +333,7 @@ public final class FingerprintAuthenticateOptions implements AuthenticateOptions
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ FingerprintAuthenticateOptions(@NonNull android.os.Parcel in) {

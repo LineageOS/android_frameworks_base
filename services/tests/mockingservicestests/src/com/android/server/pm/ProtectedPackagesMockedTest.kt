@@ -62,6 +62,8 @@ open class ProtectedPackagesMockedTest {
             .thenReturn(listOf(SYSTEM_SUPERVISION_PKG))
         whenever(roleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_SUPERVISION), any()))
             .thenReturn(listOf(SUPERVISION_PKG))
+        whenever(roleManager.getRoleHoldersAsUser(eq(RoleManager.ROLE_EMERGENCY), any()))
+            .thenReturn(listOf(EMERGENCY_PKG))
         whenever(rule.mocks().context.getSystemService(RoleManager::class.java))
             .thenReturn(roleManager)
         whenever(supervisionManager.isSupervisionEnabledForUser(any())).thenReturn(true)
@@ -72,8 +74,7 @@ open class ProtectedPackagesMockedTest {
 
     @Test
     @Throws(Exception::class)
-    @EnableFlags(Flags.FLAG_PROTECT_SUPERVISION_PACKAGES)
-    fun testIsPackageProtected_systemSupevisionPackage_flagEnabled_returnsTrue() {
+    fun testIsPackageProtected_systemSupervisionPackage_returnsTrue() {
         val stateProtected =
             protectedPackages.isPackageStateProtected(TEST_USER_ID, SYSTEM_SUPERVISION_PKG)
         val dataProtected =
@@ -85,8 +86,7 @@ open class ProtectedPackagesMockedTest {
 
     @Test
     @Throws(Exception::class)
-    @EnableFlags(Flags.FLAG_PROTECT_SUPERVISION_PACKAGES)
-    fun testIsPackageProtected_supevisionPackage_flagEnabled_returnsTrue() {
+    fun testIsPackageProtected_supervisionPackage_returnsTrue() {
         val stateProtected =
             protectedPackages.isPackageStateProtected(TEST_USER_ID, SUPERVISION_PKG)
         val dataProtected = protectedPackages.isPackageDataProtected(TEST_USER_ID, SUPERVISION_PKG)
@@ -97,8 +97,7 @@ open class ProtectedPackagesMockedTest {
 
     @Test
     @Throws(Exception::class)
-    @EnableFlags(Flags.FLAG_PROTECT_SUPERVISION_PACKAGES)
-    fun testIsPackageProtected_regularPackage_flagEnabled_returnsFalse() {
+    fun testIsPackageProtected_regularPackage_returnsFalse() {
         val stateProtected = protectedPackages.isPackageStateProtected(TEST_USER_ID, TEST_PKG)
         val dataProtected = protectedPackages.isPackageDataProtected(TEST_USER_ID, TEST_PKG)
 
@@ -108,8 +107,7 @@ open class ProtectedPackagesMockedTest {
 
     @Test
     @Throws(Exception::class)
-    @EnableFlags(Flags.FLAG_PROTECT_SUPERVISION_PACKAGES)
-    fun testIsPackageProtected_supervisionDisabled_flagEnabled_returnsFalse() {
+    fun testIsPackageProtected_supervisionDisabled_returnsFalse() {
         whenever(supervisionManager.isSupervisionEnabledForUser(any())).thenReturn(false)
 
         val stateProtected =
@@ -122,9 +120,8 @@ open class ProtectedPackagesMockedTest {
 
     @Test
     @Throws(Exception::class)
-    @EnableFlags(Flags.FLAG_PROTECT_SUPERVISION_PACKAGES)
     /* This case should not happen. Is is covered here for completeness. */
-    fun testIsPackageProtected_missingRoleManager_flagEnabled_returnsFalse() {
+    fun testIsPackageProtected_missingRoleManager_returnsFalse() {
         whenever(rule.mocks().context.getSystemService(RoleManager::class.java)).thenReturn(null)
 
         val stateProtected =
@@ -137,9 +134,8 @@ open class ProtectedPackagesMockedTest {
 
     @Test
     @Throws(Exception::class)
-    @EnableFlags(Flags.FLAG_PROTECT_SUPERVISION_PACKAGES)
     /* This case should not happen. Is is covered here for completeness. */
-    fun testIsPackageProtected_missingSupervisionManager_flagEnabled_returnsFalse() {
+    fun testIsPackageProtected_missingSupervisionManager_returnsFalse() {
         whenever(rule.mocks().context.getSystemService(SupervisionManager::class.java))
             .thenReturn(null)
 
@@ -153,12 +149,22 @@ open class ProtectedPackagesMockedTest {
 
     @Test
     @Throws(Exception::class)
-    @DisableFlags(Flags.FLAG_PROTECT_SUPERVISION_PACKAGES)
-    fun testIsPackageProtected_supevisionPackage_flagDisabled_returnsFalse() {
+    @EnableFlags(Flags.FLAG_PROTECT_EMERGENCY_PACKAGES)
+    fun testIsPackageProtected_emergencyPackage_flagEnabled_returnsTrue() {
         val stateProtected =
-            protectedPackages.isPackageStateProtected(TEST_USER_ID, SUPERVISION_PKG)
-        val dataProtected = protectedPackages.isPackageDataProtected(TEST_USER_ID, SUPERVISION_PKG)
+            protectedPackages.isPackageStateProtected(TEST_USER_ID, EMERGENCY_PKG)
+        val dataProtected = protectedPackages.isPackageDataProtected(TEST_USER_ID, EMERGENCY_PKG)
+        assertThat(stateProtected).isTrue()
+        assertThat(dataProtected).isTrue()
+    }
 
+    @Test
+    @Throws(Exception::class)
+    @DisableFlags(Flags.FLAG_PROTECT_EMERGENCY_PACKAGES)
+    fun testIsPackageProtected_emergencyPackage_flagDisabled_returnsFalse() {
+        val stateProtected =
+            protectedPackages.isPackageStateProtected(TEST_USER_ID, EMERGENCY_PKG)
+        val dataProtected = protectedPackages.isPackageDataProtected(TEST_USER_ID, EMERGENCY_PKG)
         assertThat(stateProtected).isFalse()
         assertThat(dataProtected).isFalse()
     }
@@ -166,6 +172,7 @@ open class ProtectedPackagesMockedTest {
     private companion object {
         const val SYSTEM_SUPERVISION_PKG = "com.android.system.supervision"
         const val SUPERVISION_PKG = "com.android.supervision"
+        const val EMERGENCY_PKG = "com.android.emergency"
         const val TEST_PKG = "com.android.stub"
         const val TEST_USER_ID = 0
     }

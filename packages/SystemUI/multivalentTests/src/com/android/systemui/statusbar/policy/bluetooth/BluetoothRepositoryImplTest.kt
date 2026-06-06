@@ -21,6 +21,7 @@ import com.android.settingslib.bluetooth.BluetoothCallback
 import com.android.settingslib.bluetooth.BluetoothEventManager
 import com.android.settingslib.bluetooth.CachedBluetoothDevice
 import com.android.settingslib.bluetooth.LocalBluetoothAdapter
+import com.android.settingslib.bluetooth.LocalBluetoothProfileManager
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bluetooth.cachedBluetoothDeviceManager
 import com.android.systemui.bluetooth.localBluetoothManager
@@ -57,9 +58,13 @@ class BluetoothRepositoryImplTest : SysuiTestCase() {
 
     private val bluetoothManager = kosmos.localBluetoothManager!!
     @Mock private lateinit var eventManager: BluetoothEventManager
+    @Mock private lateinit var profileManager: LocalBluetoothProfileManager
     @Mock private lateinit var cachedDevice: CachedBluetoothDevice
     @Mock private lateinit var cachedDevice2: CachedBluetoothDevice
     @Captor private lateinit var callbackCaptor: ArgumentCaptor<BluetoothCallback>
+    @Captor
+    private lateinit var serviceListenerCaptor:
+        ArgumentCaptor<LocalBluetoothProfileManager.ServiceListener>
 
     private lateinit var scheduler: TestCoroutineScheduler
     private lateinit var dispatcher: TestDispatcher
@@ -75,6 +80,7 @@ class BluetoothRepositoryImplTest : SysuiTestCase() {
         testScope = TestScope(dispatcher)
 
         whenever(bluetoothManager.eventManager).thenReturn(eventManager)
+        whenever(bluetoothManager.profileManager).thenReturn(profileManager)
         whenever(bluetoothManager.bluetoothAdapter).thenReturn(bluetoothAdapter)
     }
 
@@ -88,6 +94,41 @@ class BluetoothRepositoryImplTest : SysuiTestCase() {
             }
 
             assertThat(connectedDevices).isEmpty()
+        }
+
+    @Test
+    fun connectedDevices_whenServiceConnects_emitsCorrectDevices() =
+        kosmos.runTest {
+            val connectedDevices by collectLastValue(underTest.connectedDevices)
+
+            verify(profileManager).addServiceListener(serviceListenerCaptor.capture())
+            val serviceListener = serviceListenerCaptor.value
+
+            assertThat(connectedDevices).isEmpty()
+
+            // Simulate device connecting in background (cache being populated)
+            whenever(cachedDevice.isConnected).thenReturn(true)
+            whenever(cachedDevice.maxConnectionState).thenReturn(BluetoothProfile.STATE_CONNECTED)
+            whenever(cachedBluetoothDeviceManager.cachedDevicesCopy)
+                .thenReturn(listOf(cachedDevice))
+
+            // Trigger service connected
+            serviceListener.onServiceConnected()
+
+            assertThat(connectedDevices).isEqualTo(listOf(cachedDevice))
+        }
+
+    @Test
+    fun connectedDevices_initialStateWithDevice_containsDevice() =
+        kosmos.runTest {
+            whenever(cachedDevice.isConnected).thenReturn(true)
+            whenever(cachedDevice.maxConnectionState).thenReturn(BluetoothProfile.STATE_CONNECTED)
+            whenever(cachedBluetoothDeviceManager.cachedDevicesCopy)
+                .thenReturn(listOf(cachedDevice))
+
+            val connectedDevices by collectLastValue(underTest.connectedDevices)
+
+            assertThat(connectedDevices).isEqualTo(listOf(cachedDevice))
         }
 
     @Test

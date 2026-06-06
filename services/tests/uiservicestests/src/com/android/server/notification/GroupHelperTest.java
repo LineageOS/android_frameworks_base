@@ -24,6 +24,7 @@ import static android.app.Notification.FLAG_FOREGROUND_SERVICE;
 import static android.app.Notification.FLAG_GROUP_SUMMARY;
 import static android.app.Notification.FLAG_NO_CLEAR;
 import static android.app.Notification.FLAG_ONGOING_EVENT;
+import static android.app.Notification.FLAG_SILENT;
 import static android.app.Notification.GROUP_ALERT_ALL;
 import static android.app.Notification.GROUP_ALERT_CHILDREN;
 import static android.app.Notification.GROUP_ALERT_SUMMARY;
@@ -32,16 +33,14 @@ import static android.app.Notification.VISIBILITY_PUBLIC;
 import static android.app.Notification.VISIBILITY_SECRET;
 import static android.app.NotificationManager.IMPORTANCE_DEFAULT;
 import static android.app.NotificationManager.IMPORTANCE_LOW;
-import static android.service.notification.Flags.FLAG_NOTIFICATION_CLASSIFICATION;
-import static android.service.notification.Flags.FLAG_NOTIFICATION_FORCE_GROUPING;
+import static android.app.NotificationManager.IMPORTANCE_MAX;
+import static android.app.NotificationRule.Action.PRIMARY_ACTION_HIGHLIGHT;
 import static android.service.notification.Flags.FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION;
 import static android.service.notification.NotificationListenerService.REASON_APP_CANCEL;
 import static android.platform.test.flag.junit.SetFlagsRule.DefaultInitValueType.DEVICE_DEFAULT;
 
 import static com.android.server.notification.Flags.FLAG_NOTIFICATION_FORCE_GROUP_CONVERSATIONS;
-import static com.android.server.notification.Flags.FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS;
 import static com.android.server.notification.GroupHelper.AGGREGATE_GROUP_KEY;
-import static com.android.server.notification.GroupHelper.AUTOGROUP_KEY;
 import static com.android.server.notification.GroupHelper.BASE_FLAGS;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -65,10 +64,13 @@ import static org.mockito.Mockito.when;
 
 import android.annotation.SuppressLint;
 import android.app.Notification;
+import android.app.Notification.BridgedNotificationMetadata;
 import android.app.NotificationChannel;
+import android.app.NotificationRule;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.drawable.AdaptiveIconDrawable;
 import android.graphics.drawable.Drawable;
@@ -151,12 +153,19 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     private StatusBarNotification getSbn(String pkg, int id, String tag,
-            UserHandle user, String groupKey, Icon smallIcon, int iconColor) {
+            UserHandle user, String groupKey, Icon smallIcon, int iconColor, boolean isBridged) {
         Notification.Builder nb = new Notification.Builder(getContext(), TEST_CHANNEL_ID)
                 .setContentTitle("A")
                 .setWhen(1205)
                 .setSmallIcon(smallIcon)
                 .setColor(iconColor);
+        if (isBridged) {
+            Icon icon =
+                    Icon.createWithBitmap(Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888));
+            BridgedNotificationMetadata metadata = new BridgedNotificationMetadata(
+                    "test_display_name", "test_bridged_package", TEST_CHANNEL_ID, icon);
+            nb.setBridgedNotificationMetadata(metadata);
+        }
         if (groupKey != null) {
             nb.setGroup(groupKey);
         }
@@ -166,7 +175,7 @@ public class GroupHelperTest extends UiServiceTestCase {
 
     private StatusBarNotification getSbn(String pkg, int id, String tag,
             UserHandle user, String groupKey) {
-        return getSbn(pkg, id, tag, user, groupKey, mSmallIcon, Notification.COLOR_DEFAULT);
+        return getSbn(pkg, id, tag, user, groupKey, mSmallIcon, Notification.COLOR_DEFAULT, false);
     }
 
     private StatusBarNotification getSbn(String pkg, int id, String tag,
@@ -199,6 +208,18 @@ public class GroupHelperTest extends UiServiceTestCase {
         return new NotificationRecord(getContext(), sbn, channel);
     }
 
+    private NotificationRecord getNotificationRecord(String pkg, int id, String tag,
+                                                     UserHandle user, String groupKey,
+                                                     boolean isSummary, NotificationChannel channel,
+                                                     boolean isBridged) {
+        StatusBarNotification sbn = getSbn(pkg, id, tag, user, groupKey, mSmallIcon,
+                Notification.COLOR_DEFAULT, isBridged);
+        if (isSummary) {
+            sbn.getNotification().flags |= FLAG_GROUP_SUMMARY;
+        }
+        return new NotificationRecord(getContext(), sbn, channel);
+    }
+
     private NotificationRecord getNotificationRecord(StatusBarNotification sbn) {
         return new NotificationRecord(getContext(), sbn,
             new NotificationChannel(TEST_CHANNEL_ID, TEST_CHANNEL_ID, IMPORTANCE_DEFAULT));
@@ -210,11 +231,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     private String getExpectedAutogroupKey(final NotificationRecord record) {
-        if (android.service.notification.Flags.notificationForceGrouping()) {
-            return GroupHelper.getFullAggregateGroupKey(record);
-        } else {
-            return AUTOGROUP_KEY;
-        }
+        return mGroupHelper.getFullAggregateGroupKey(record);
     }
 
     @Test
@@ -306,6 +323,43 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
+    public void testGetAutogroupSummaryFlags_someSilent() {
+        ArrayMap<String, NotificationAttributes> children = new ArrayMap<>();
+        children.put("a", getNotificationAttributes(0));
+        children.put("b", getNotificationAttributes(FLAG_SILENT));
+        children.put("c", getNotificationAttributes(FLAG_BUBBLE));
+
+        assertEquals(BASE_FLAGS,
+                GroupHelper.getAutogroupSummaryFlags(children));
+    }
+
+    @Test
+    public void testGetAutogroupSummaryFlags_allSilent() {
+        ArrayMap<String, NotificationAttributes> children = new ArrayMap<>();
+        children.put("a", getNotificationAttributes(FLAG_SILENT));
+        children.put("b", getNotificationAttributes(FLAG_SILENT | FLAG_CAN_COLORIZE));
+        children.put("c", getNotificationAttributes(FLAG_SILENT));
+        children.put("d", getNotificationAttributes(FLAG_SILENT | FLAG_FOREGROUND_SERVICE));
+
+        assertEquals(FLAG_SILENT | BASE_FLAGS,
+                GroupHelper.getAutogroupSummaryFlags(children));
+    }
+
+    @Test
+    public void testGetAutogroupSummaryFlags_allChildrenFlags() {
+        ArrayMap<String, NotificationAttributes> children = new ArrayMap<>();
+        children.put("a", getNotificationAttributes(FLAG_SILENT | FLAG_AUTO_CANCEL));
+        children.put("b",
+                getNotificationAttributes(FLAG_SILENT | FLAG_AUTO_CANCEL | FLAG_CAN_COLORIZE));
+        children.put("c", getNotificationAttributes(FLAG_SILENT | FLAG_AUTO_CANCEL));
+        children.put("d",
+                getNotificationAttributes(FLAG_SILENT | FLAG_AUTO_CANCEL | FLAG_FOREGROUND_SERVICE));
+
+        assertEquals(FLAG_SILENT | FLAG_AUTO_CANCEL| BASE_FLAGS,
+                GroupHelper.getAutogroupSummaryFlags(children));
+    }
+
+    @Test
     public void testNoGroup_postingUnderLimit() {
         final String pkg = "package";
         for (int i = 0; i < AUTOGROUP_AT_COUNT - 1; i++) {
@@ -357,6 +411,18 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags(android.app.Flags.FLAG_BRIDGED_NOTIFICATIONS)
+    public void testNoGroup_bridged() {
+        final String pkg = "package";
+        for (int i = 0; i < AUTOGROUP_AT_COUNT; i++) {
+            mGroupHelper.onNotificationPosted(
+                    getNotificationRecord(getSbn(pkg, i, String.valueOf(i), UserHandle.SYSTEM, null,
+                            mSmallIcon, Notification.COLOR_DEFAULT, true)), false);
+        }
+        verifyNoMoreInteractions(mCallback);
+    }
+
+    @Test
     public void testAddSummary() {
         final String pkg = "package";
         final String autogroupKey = getExpectedAutogroupKey(
@@ -367,8 +433,8 @@ public class GroupHelperTest extends UiServiceTestCase {
                     false)).isFalse();
         }
         assertThat(mGroupHelper.onNotificationPosted(
-            getNotificationRecord(pkg, AUTOGROUP_AT_COUNT - 1, String.valueOf(AUTOGROUP_AT_COUNT - 1),
-                        UserHandle.SYSTEM), false)).isTrue();
+            getNotificationRecord(pkg, AUTOGROUP_AT_COUNT - 1,
+                    String.valueOf(AUTOGROUP_AT_COUNT - 1), UserHandle.SYSTEM), false)).isTrue();
         verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
                 eq(autogroupKey), anyInt(), eq(getNotificationAttributes(BASE_FLAGS)));
         verify(mCallback, times(AUTOGROUP_AT_COUNT - 1)).addAutoGroup(anyString(), anyString(),
@@ -500,7 +566,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAutoGrouped_singleOngoing_removeOngoingChild() {
         final String pkg = "package";
 
@@ -609,35 +674,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
-    public void testAutoGrouped_singleOngoing_removeNonOngoingChild() {
-        final String pkg = "package";
-
-        // Post AUTOGROUP_AT_COUNT ongoing notifications
-        ArrayList<NotificationRecord> notifications = new ArrayList<>();
-        for (int i = 0; i < AUTOGROUP_AT_COUNT; i++) {
-            NotificationRecord r = getNotificationRecord(pkg, i, String.valueOf(i),
-                    UserHandle.SYSTEM);
-            if (i == 0) {
-                r.getNotification().flags |= FLAG_ONGOING_EVENT;
-            }
-            notifications.add(r);
-        }
-
-        for (NotificationRecord r: notifications) {
-            mGroupHelper.onNotificationPosted(r, false);
-        }
-
-        // remove ongoing
-        mGroupHelper.onNotificationRemoved(notifications.get(1));
-
-        // Summary is still ongoing
-        verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
-                any());
-    }
-
-    @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAutoGrouped_singleOngoing_removeNonOngoingChild_forceGrouping() {
         final String pkg = "package";
 
@@ -719,35 +755,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
-    public void testAutoGrouped_allAutoCancel_updateChildAppGrouped() {
-        final String pkg = "package";
-
-        // Post AUTOGROUP_AT_COUNT ongoing notifications
-        ArrayList<NotificationRecord> notifications = new ArrayList<>();
-        for (int i = 0; i < AUTOGROUP_AT_COUNT; i++) {
-            NotificationRecord r = getNotificationRecord(pkg, i, String.valueOf(i),
-                    UserHandle.SYSTEM);
-            r.getNotification().flags |= FLAG_AUTO_CANCEL;
-            notifications.add(r);
-        }
-
-        for (NotificationRecord r: notifications) {
-            mGroupHelper.onNotificationPosted(r, false);
-        }
-
-        // One notification is now grouped by app
-        NotificationRecord r = getNotificationRecord(pkg, 0, "0", UserHandle.SYSTEM,
-                "app group now", false);
-        mGroupHelper.onNotificationPosted(r, true);
-
-        // Summary should be still be autocancelable
-        verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
-                any());
-    }
-
-    @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAutoGrouped_allAutoCancel_updateChildAppGrouped_forceGrouping() {
         final String pkg = "package";
 
@@ -775,32 +782,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @DisableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
-    public void testAutoGrouped_allAutoCancel_removeChild() {
-        final String pkg = "package";
-
-        // Post AUTOGROUP_AT_COUNT ongoing notifications
-        ArrayList<NotificationRecord> notifications = new ArrayList<>();
-        for (int i = 0; i < AUTOGROUP_AT_COUNT; i++) {
-            NotificationRecord r = getNotificationRecord(pkg, i, String.valueOf(i),
-                    UserHandle.SYSTEM);
-            r.getNotification().flags |= FLAG_AUTO_CANCEL;
-            notifications.add(r);
-        }
-
-        for (NotificationRecord r: notifications) {
-            mGroupHelper.onNotificationPosted(r, false);
-        }
-
-        mGroupHelper.onNotificationRemoved(notifications.get(0));
-
-        // Summary should still be autocancelable
-        verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
-                any());
-    }
-
-    @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAutoGrouped_allAutoCancel_removeChild_forceGrouping() {
         final String pkg = "package";
 
@@ -825,7 +806,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAutoGrouped_updateOngoingChild_updatesSummary() {
         final String pkg = "package";
         final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -856,7 +836,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAutoGrouped_noFlagsUpdate_doesNotUpdateSummary() {
         final String pkg = "package";
         final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -888,7 +867,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAddAggregateSummary_summaryNoChildren_updateFlags_updatesSummary() {
         final String pkg = "package";
         final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -935,7 +913,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAddAggregateSummary_childrenNoSummary_updateFlags_updatesSummary() {
         final String pkg = "package";
         final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -981,7 +958,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING})
     public void testDropToZeroRemoveGroup() {
         final String pkg = "package";
         ArrayList<NotificationRecord> posted = new ArrayList<>();
@@ -1044,7 +1020,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_CLASSIFICATION})
     public void testAppStartsGroupingBundledNotification_doesNotUnAutogroup() {
         final String pkg = "package";
         final NotificationChannel socialChannel = new NotificationChannel(
@@ -1057,7 +1032,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (int i = 0; i < AUTOGROUP_BUNDLES_AT_COUNT; i++) {
             NotificationRecord r = getNotificationRecord(pkg, i, String.valueOf(i),
                     UserHandle.SYSTEM);
-            r.updateNotificationChannel(socialChannel);
+            r.updateSystemNotificationChannel(socialChannel);
             posted.add(r);
             mGroupHelper.onNotificationPosted(r, false);
         }
@@ -1074,7 +1049,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             final NotificationRecord r = getNotificationRecord(pkg, i, String.valueOf(i),
                     UserHandle.SYSTEM, "app group", false);
             r.getSbn().setOverrideGroupKey(expectedGroupKey_social);
-            r.updateNotificationChannel(socialChannel);
+            r.updateSystemNotificationChannel(socialChannel);
             mGroupHelper.onNotificationPosted(r, true);
         }
         verify(mCallback, never()).removeAutoGroup(anyString());
@@ -1084,7 +1059,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING})
     public void testNewNotificationsAddedToAutogroup_ifOriginalNotificationsCanceled() {
         final String pkg = "package";
         ArrayList<NotificationRecord> posted = new ArrayList<>();
@@ -1127,7 +1101,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testPostedAutogroupSummaryCanceled_ifAutogroupEmpty() {
         final String pkg = "package";
         final String groupName = AGGREGATE_GROUP_KEY + "AlertingSection";
@@ -1147,7 +1120,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE})
     public void testAddSummary_sameIcon_sameColor() {
         final String pkg = "package";
         final Icon icon = mock(Icon.class);
@@ -1159,7 +1131,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Add notifications with same icon and color
         for (int i = 0; i < AUTOGROUP_AT_COUNT; i++) {
             NotificationRecord r = getNotificationRecord(
-                    getSbn(pkg, i, String.valueOf(i), UserHandle.SYSTEM, null, icon, iconColor));
+                    getSbn(pkg, i, String.valueOf(i), UserHandle.SYSTEM, null, icon, iconColor,
+                            false));
             mGroupHelper.onNotificationPosted(r, false);
         }
         // Check that the summary would have the same icon and color
@@ -1172,7 +1145,8 @@ public class GroupHelperTest extends UiServiceTestCase {
 
         // After auto-grouping, add new notification with the same color
         NotificationRecord r = getNotificationRecord(getSbn(pkg, AUTOGROUP_AT_COUNT,
-            String.valueOf(AUTOGROUP_AT_COUNT), UserHandle.SYSTEM, null, icon, iconColor));
+                String.valueOf(AUTOGROUP_AT_COUNT), UserHandle.SYSTEM, null, icon, iconColor,
+                false));
         mGroupHelper.onNotificationPosted(r, true);
 
         // Check that the summary was updated
@@ -1182,7 +1156,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE})
     public void testAddSummary_diffIcon_diffColor() {
         final String pkg = "package";
         final Icon initialIcon = mock(Icon.class);
@@ -1203,7 +1176,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (int i = 0; i < AUTOGROUP_AT_COUNT; i++) {
             NotificationRecord r = getNotificationRecord(
                 getSbn(pkg, i, String.valueOf(i), UserHandle.SYSTEM, null,
-                    initialIcon, initialIconColor));
+                    initialIcon, initialIconColor, false));
             groupHelper.onNotificationPosted(r, false);
         }
         // Check that the summary would have the same icon and color
@@ -1218,8 +1191,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         final Icon newIcon = mock(Icon.class);
         final int newIconColor = Color.YELLOW;
         NotificationRecord r = getNotificationRecord(getSbn(pkg, AUTOGROUP_AT_COUNT,
-            String.valueOf(AUTOGROUP_AT_COUNT), UserHandle.SYSTEM, null, newIcon,
-            newIconColor));
+                String.valueOf(AUTOGROUP_AT_COUNT), UserHandle.SYSTEM, null, newIcon,
+                newIconColor, false));
         groupHelper.onNotificationPosted(r, true);
 
         // Summary should be updated to the default color and the icon to the monochrome icon
@@ -1230,7 +1203,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE})
     public void testAddSummary_diffVisibility() {
         final String pkg = "package";
         final Icon icon = mock(Icon.class);
@@ -1243,12 +1215,13 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (int i = 0; i < AUTOGROUP_AT_COUNT - 1; i++) {
             NotificationRecord r = getNotificationRecord(
                 getSbn(pkg, i, String.valueOf(i), UserHandle.SYSTEM, null,
-                    icon, iconColor));
+                    icon, iconColor, false));
             assertThat(mGroupHelper.onNotificationPosted(r, false)).isFalse();
         }
         // The last notification added will reach the autogroup threshold.
         NotificationRecord r = getNotificationRecord(getSbn(pkg, AUTOGROUP_AT_COUNT - 1,
-            String.valueOf(AUTOGROUP_AT_COUNT - 1), UserHandle.SYSTEM, null, icon, iconColor));
+                String.valueOf(AUTOGROUP_AT_COUNT - 1), UserHandle.SYSTEM, null, icon, iconColor,
+                false));
         assertThat(mGroupHelper.onNotificationPosted(r, false)).isTrue();
 
         // Check that the summary has private visibility
@@ -1262,7 +1235,7 @@ public class GroupHelperTest extends UiServiceTestCase {
 
         // After auto-grouping, add new notification with public visibility
         r = getNotificationRecord(getSbn(pkg, AUTOGROUP_AT_COUNT,
-            String.valueOf(AUTOGROUP_AT_COUNT), UserHandle.SYSTEM, null, icon, iconColor));
+            String.valueOf(AUTOGROUP_AT_COUNT), UserHandle.SYSTEM, null, icon, iconColor, false));
         r.getNotification().visibility = VISIBILITY_PUBLIC;
         assertThat(mGroupHelper.onNotificationPosted(r, true)).isTrue();
 
@@ -1274,8 +1247,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE,
-            FLAG_NOTIFICATION_FORCE_GROUPING})
     public void testAutoGrouped_diffIcon_diffColor_removeChild_updateTo_sameIcon_sameColor_forceGrouping() {
         final String pkg = "package";
         final Icon initialIcon = mock(Icon.class);
@@ -1290,14 +1261,14 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (int i = 0; i < AUTOGROUP_AT_COUNT - 1; i++) {
             NotificationRecord r = getNotificationRecord(
                 getSbn(pkg, i, String.valueOf(i), UserHandle.SYSTEM, null,
-                    initialIcon, initialIconColor));
+                    initialIcon, initialIconColor, false));
             notifications.add(r);
         }
         // And an additional notification with different icon and color
         final int lastIdx = AUTOGROUP_AT_COUNT - 1;
         NotificationRecord newRec = getNotificationRecord(getSbn(pkg, lastIdx,
-            String.valueOf(lastIdx), UserHandle.SYSTEM, null, mock(Icon.class),
-            Color.YELLOW));
+                String.valueOf(lastIdx), UserHandle.SYSTEM, null, mock(Icon.class),
+                Color.YELLOW, false));
         notifications.add(newRec);
         for (NotificationRecord r: notifications) {
             mGroupHelper.onNotificationPosted(r, false);
@@ -1312,7 +1283,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE)
     public void testAutobundledSummaryIcon_sameIcon() {
         final String pkg = "package";
         final Icon icon = mock(Icon.class);
@@ -1331,7 +1301,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE)
     public void testAutobundledSummaryIcon_diffIcon() {
         final String pkg = "package";
         // Spy GroupHelper for getMonochromeAppIcon
@@ -1352,7 +1321,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE)
     public void testAutobundledSummaryIconColor_sameColor() {
         final String pkg = "package";
         final int iconColor = Color.BLUE;
@@ -1370,7 +1338,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE)
     public void testAutobundledSummaryIconColor_diffColor() {
         final String pkg = "package";
         // Create notifications with different icon colors
@@ -1387,7 +1354,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE)
     public void testAutobundledSummaryVisibility_hasPublicChildren() {
         final String pkg = "package";
         final int iconColor = Color.BLUE;
@@ -1407,7 +1373,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE)
     public void testAutobundledSummaryVisibility_noPublicChildren() {
         final String pkg = "package";
         final int iconColor = Color.BLUE;
@@ -1484,7 +1449,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE)
     public void testAutobundledSummaryChannelId() {
         final String pkg = "package";
         final int iconColor = Color.BLUE;
@@ -1503,7 +1467,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE)
     public void testAutobundledSummaryChannelId_noChildren() {
         final String pkg = "package";
         // No child notifications
@@ -1515,7 +1478,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE)
     public void testMonochromeAppIcon_adaptiveIconExists() throws Exception {
         final String pkg = "testPackage";
         final int monochromeIconResId = 1234;
@@ -1529,7 +1491,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_AUTOGROUP_SUMMARY_ICON_UPDATE)
     public void testMonochromeAppIcon_adaptiveIconMissing_fallback() throws Exception {
         final String pkg = "testPackage";
         final int fallbackIconResId = R.drawable.ic_notification_summary_auto;
@@ -1539,7 +1500,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testGetAggregateGroupKey() {
         final String fullAggregateGroupKey = GroupHelper.getFullAggregateGroupKey("pkg",
                 "groupKey", 1234);
@@ -1547,7 +1507,21 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
+    @EnableFlags(android.app.Flags.FLAG_BRIDGED_NOTIFICATIONS)
+    public void testNoGroup_BridgedNotificationPostedWithDelay() {
+        final List<NotificationRecord> notificationList = new ArrayList<>();
+        final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
+        final String pkg = "package";
+        for (int i = 0; i < AUTOGROUP_AT_COUNT + 1; i++) {
+            NotificationRecord r = getNotificationRecord(getSbn(pkg, i, String.valueOf(i),
+                    UserHandle.SYSTEM, null, mSmallIcon, Notification.COLOR_DEFAULT, true));
+            notificationList.add(r);
+            mGroupHelper.onNotificationPostedWithDelay(r, notificationList, summaryByGroup);
+        }
+        verifyNoMoreInteractions(mCallback);
+    }
+
+    @Test
     public void testNoGroup_postingUnderLimit_forcedGrouping() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -1562,7 +1536,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testNoGroup_AutobundledAlready_forcedGrouping() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -1577,7 +1550,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testNoGroup_isCanceled_forcedGrouping() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -1593,7 +1565,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testNoGroup_isAggregated_forcedGrouping() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -1609,7 +1580,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testNoGroup_multiPackage_forcedGrouping() {
         final String pkg = "package";
         final String pkg2 = "package2";
@@ -1629,7 +1599,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testNoGroup_multiUser_forcedGrouping() {
         final String pkg = "package";
         final List<NotificationRecord> notificationList = new ArrayList<>();
@@ -1648,7 +1617,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testNoGroup_summaryWithChildren_forcedGrouping() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -1671,7 +1639,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testNoGroup_groupWithSummary_forcedGrouping() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -1695,7 +1662,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAddAggregateSummary_summaryNoChildren() {
         final String pkg = "package";
         final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -1720,7 +1686,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAddAggregateSummary_childrenNoSummary() {
         final String pkg = "package";
         final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -1745,7 +1710,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAddAggregateSummary_multipleSections() {
         final String pkg = "package";
         final String expectedGroupKey_alerting = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -1783,7 +1747,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING})
     public void testUpdateAggregateSummary_postUngroupedAfterForcedGrouping() {
         final String pkg = "package";
         final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -1824,7 +1787,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testUpdateAggregateSummary_postAfterForcedGrouping() {
         final String pkg = "package";
         final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -1851,7 +1813,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         final int iconColor = Color.BLUE;
         r = getNotificationRecord(
                 getSbn(pkg, AUTOGROUP_AT_COUNT, String.valueOf(AUTOGROUP_AT_COUNT),
-                    UserHandle.SYSTEM, "testGrp " + AUTOGROUP_AT_COUNT, icon, iconColor));
+                    UserHandle.SYSTEM, "testGrp " + AUTOGROUP_AT_COUNT, icon, iconColor, false));
 
         notificationList.add(r);
         mGroupHelper.onNotificationPostedWithDelay(r, notificationList, summaryByGroup);
@@ -1867,7 +1829,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testRemoveAggregateSummary_removeAllNotifications() {
         final String pkg = "package";
         final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -1904,7 +1865,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testRemoveChildNotification_summaryForceGrouped() {
         // Check that removing all child notifications from a group will trigger empty summary
         // force grouping re-evaluation
@@ -1960,7 +1920,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testRemoveChildNotification_groupBecomesSingleton() {
         // Check that removing child notifications from a group will trigger singleton force
         // grouping re-evaluation
@@ -2026,7 +1985,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testRemoveAllGroupNotifications_noForceGrouping() {
         // Check that removing all notifications from a group will not trigger any force grouping
         // re-evaluation
@@ -2073,7 +2031,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testRemoveAllGroupChildNotifications_emptySummaryCanceled() {
         // Check that removing all notifications from a group will not trigger any force grouping
         // re-evaluation
@@ -2116,7 +2073,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testRemoveAllGroupChildNotifications_emptySummaryCanceledAndCached() {
         // Check that removing all notifications from a group will not trigger any force grouping
         // re-evaluation
@@ -2142,15 +2098,15 @@ public class GroupHelperTest extends UiServiceTestCase {
             childrenToRemove.add(child);
         }
 
+        mGroupHelper.onNotificationPostedWithDelay(summary, notificationList, summaryByGroup);
+        verifyNoMoreInteractions(mCallback);
+
         NotificationRecord childBundled = getNotificationRecord(pkg, numChildren + 42,
                 String.valueOf(numChildren + 42), UserHandle.SYSTEM, groupToRemove, false);
         final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
                 AGGREGATE_GROUP_KEY + "AlertingSection", UserHandle.SYSTEM.getIdentifier());
         childBundled.setOverrideGroupKey(expectedGroupKey);
         notificationList.add(childBundled);
-
-        mGroupHelper.onNotificationPostedWithDelay(summary, notificationList, summaryByGroup);
-        verifyNoMoreInteractions(mCallback);
 
         // Remove all child notifications from the valid group => summary without children
         Mockito.reset(mCallback);
@@ -2177,7 +2133,44 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
+    public void testUpdateChild_missingFromAggregateMap_resetOverrideKey() {
+        // Check that posting child notifications with aggregate group key overrides, but with
+        // invalid GH state: will be reset to original group key
+        final List<NotificationRecord> notificationList = new ArrayList<>();
+        final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
+        final String pkg = "package";
+        // Post a valid (full) group
+        final int summaryId = 4242;
+        final int numChildren = AUTOGROUP_AT_COUNT - 1;
+        final String groupName = "testGrp";
+        NotificationRecord summary = getNotificationRecord(pkg, summaryId,
+                String.valueOf(summaryId), UserHandle.SYSTEM, groupName, true);
+        notificationList.add(summary);
+        summaryByGroup.put(summary.getGroupKey(), summary);
+        mGroupHelper.onNotificationPosted(summary, false);
+
+        final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "AlertingSection", UserHandle.SYSTEM.getIdentifier());
+        for (int i = 0; i < numChildren; i++) {
+            // post child notifications with overridden group keys
+            NotificationRecord child = getNotificationRecord(pkg, i + 42,
+                    String.valueOf(i + 42), UserHandle.SYSTEM, groupName, false);
+            child.setOverrideGroupKey(expectedGroupKey);
+            notificationList.add(child);
+            mGroupHelper.onNotificationPosted(child, false);
+            // Check that the group keys were reset
+            assertThat(child.getGroupKey()).isEqualTo(summary.getGroupKey());
+        }
+
+        // Check that no grouping operations are triggered
+        for (int i = 0; i < numChildren + 1; i++) {
+            mGroupHelper.onNotificationPostedWithDelay(notificationList.get(i), notificationList,
+                    summaryByGroup);
+            verifyNoMoreInteractions(mCallback);
+        }
+    }
+
+    @Test
     public void testUpdateToUngroupableSection_cleanupUngrouped() {
         final String pkg = "package";
         // Post notification w/o group in a valid section
@@ -2189,12 +2182,12 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(notification.getSbn()).thenReturn(sbn);
         when(sbn.getNotification()).thenReturn(n);
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-        assertThat(GroupHelper.getSection(notification)).isNotNull();
+        assertThat(mGroupHelper.getSection(notification)).isNotNull();
         mGroupHelper.onNotificationPosted(notification, false);
 
         // Update notification to invalid section
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification)).isNull();
+        assertThat(mGroupHelper.getSection(notification)).isNull();
         boolean needsAutogrouping = mGroupHelper.onNotificationPosted(notification, false);
         assertThat(needsAutogrouping).isFalse();
 
@@ -2213,7 +2206,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testUpdateToUngroupableSection_afterAutogroup_isUngrouped() {
         final String pkg = "package";
         final List<NotificationRecord> notificationList = new ArrayList<>();
@@ -2227,7 +2219,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             when(notification.getSbn()).thenReturn(sbn);
             when(sbn.getNotification()).thenReturn(n);
             when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-            assertThat(GroupHelper.getSection(notification)).isNotNull();
+            assertThat(mGroupHelper.getSection(notification)).isNotNull();
             mGroupHelper.onNotificationPosted(notification, false);
             notificationList.add(notification);
         }
@@ -2244,7 +2236,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         final NotificationRecord notifToInvalidate = notificationList.get(0);
         when(notifToInvalidate.getNotification().isStyle(Notification.CallStyle.class)).thenReturn(
                 true);
-        assertThat(GroupHelper.getSection(notifToInvalidate)).isNull();
+        assertThat(mGroupHelper.getSection(notifToInvalidate)).isNull();
         boolean needsAutogrouping = mGroupHelper.onNotificationPosted(notifToInvalidate, true);
         assertThat(needsAutogrouping).isFalse();
 
@@ -2256,7 +2248,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testUpdateToUngroupableSection_onRemoved_isUngrouped() {
         final String pkg = "package";
         final List<NotificationRecord> notificationList = new ArrayList<>();
@@ -2270,7 +2261,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             when(notification.getSbn()).thenReturn(sbn);
             when(sbn.getNotification()).thenReturn(n);
             when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-            assertThat(GroupHelper.getSection(notification)).isNotNull();
+            assertThat(mGroupHelper.getSection(notification)).isNotNull();
             mGroupHelper.onNotificationPosted(notification, false);
             notificationList.add(notification);
         }
@@ -2287,7 +2278,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         final NotificationRecord notifToInvalidate = notificationList.get(0);
         when(notifToInvalidate.getNotification().isStyle(Notification.CallStyle.class)).thenReturn(
                 true);
-        assertThat(GroupHelper.getSection(notifToInvalidate)).isNull();
+        assertThat(mGroupHelper.getSection(notifToInvalidate)).isNull();
         notificationList.remove(notifToInvalidate);
         mGroupHelper.onNotificationRemoved(notifToInvalidate, notificationList, false);
 
@@ -2299,7 +2290,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testUpdateToUngroupableSection_afterForceGrouping_isUngrouped() {
         final String pkg = "package";
         final String groupName = "testGroup";
@@ -2316,7 +2306,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             when(n.getGroup()).thenReturn(groupName);
             when(sbn.getNotification()).thenReturn(n);
             when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-            assertThat(GroupHelper.getSection(notification)).isNotNull();
+            assertThat(mGroupHelper.getSection(notification)).isNotNull();
             notificationList.add(notification);
             mGroupHelper.onNotificationPostedWithDelay(notification, notificationList,
                     summaryByGroup);
@@ -2334,7 +2324,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         final NotificationRecord notifToInvalidate = notificationList.get(0);
         when(notifToInvalidate.getNotification().isStyle(Notification.CallStyle.class)).thenReturn(
                 true);
-        assertThat(GroupHelper.getSection(notifToInvalidate)).isNull();
+        assertThat(mGroupHelper.getSection(notifToInvalidate)).isNull();
         boolean needsAutogrouping = mGroupHelper.onNotificationPosted(notifToInvalidate, true);
         assertThat(needsAutogrouping).isFalse();
 
@@ -2346,7 +2336,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testRepostWithNewChannel_afterAutogrouping_isRegrouped() {
         final String pkg = "package";
         final List<NotificationRecord> notificationList = new ArrayList<>();
@@ -2384,11 +2373,11 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Update a notification to a different channel that moves it to a different section
         Mockito.reset(mCallback);
         final NotificationRecord notifToInvalidate = notificationList.get(0);
-        final NotificationSectioner initialSection = GroupHelper.getSection(notifToInvalidate);
+        final NotificationSectioner initialSection = mGroupHelper.getSection(notifToInvalidate);
         final NotificationChannel updatedChannel = new NotificationChannel("TEST_CHANNEL_ID2",
                 "TEST_CHANNEL_ID2", IMPORTANCE_LOW);
-        notifToInvalidate.updateNotificationChannel(updatedChannel);
-        assertThat(GroupHelper.getSection(notifToInvalidate)).isNotEqualTo(initialSection);
+        notifToInvalidate.updateSystemNotificationChannel(updatedChannel);
+        assertThat(mGroupHelper.getSection(notifToInvalidate)).isNotEqualTo(initialSection);
         boolean needsAutogrouping = mGroupHelper.onNotificationPosted(notifToInvalidate, false);
         assertThat(needsAutogrouping).isTrue();
 
@@ -2406,7 +2395,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testRepostWithNewChannel_afterForceGrouping_isRegrouped() {
         final String pkg = "package";
         final String groupName = "testGroup";
@@ -2431,11 +2419,11 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Update a notification to a different channel that moves it to a different section
         Mockito.reset(mCallback);
         final NotificationRecord notifToInvalidate = notificationList.get(0);
-        final NotificationSectioner initialSection = GroupHelper.getSection(notifToInvalidate);
+        final NotificationSectioner initialSection = mGroupHelper.getSection(notifToInvalidate);
         final NotificationChannel updatedChannel = new NotificationChannel("TEST_CHANNEL_ID2",
                 "TEST_CHANNEL_ID2", IMPORTANCE_LOW);
-        notifToInvalidate.updateNotificationChannel(updatedChannel);
-        assertThat(GroupHelper.getSection(notifToInvalidate)).isNotEqualTo(initialSection);
+        notifToInvalidate.updateSystemNotificationChannel(updatedChannel);
+        assertThat(mGroupHelper.getSection(notifToInvalidate)).isNotEqualTo(initialSection);
         boolean needsAutogrouping = mGroupHelper.onNotificationPosted(notifToInvalidate, false);
 
         mGroupHelper.onNotificationPostedWithDelay(notifToInvalidate, notificationList,
@@ -2472,7 +2460,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testMoveAggregateGroups_updateChannel() {
         final String pkg = "package";
         final String expectedGroupKey_alerting = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -2503,7 +2490,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             AGGREGATE_GROUP_KEY + "SilentSection", UserHandle.SYSTEM.getIdentifier());
         channel.setImportance(IMPORTANCE_LOW);
         for (NotificationRecord r: notificationList) {
-            r.updateNotificationChannel(channel);
+            r.updateSystemNotificationChannel(channel);
         }
         mGroupHelper.onChannelUpdated(UserHandle.SYSTEM.getIdentifier(), pkg, channel,
                 notificationList, summaryByGroup);
@@ -2522,7 +2509,71 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
+    @EnableFlags(android.app.Flags.FLAG_BRIDGED_NOTIFICATIONS)
+    public void estNoAutoGroupingBridgedNotifications_updateChannel() {
+        final String pkg = "package";
+        final String expectedGroupKey_alerting = GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "AlertingSection", UserHandle.SYSTEM.getIdentifier());
+        final NotificationChannel channel = new NotificationChannel(TEST_CHANNEL_ID,
+                TEST_CHANNEL_ID, IMPORTANCE_DEFAULT);
+        final List<NotificationRecord> notificationList = new ArrayList<>();
+        final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
+        // Post group notifications without summaries => force autogroup
+        for (int i = 0; i < AUTOGROUP_AT_COUNT; i++) {
+            NotificationRecord r = getNotificationRecord(pkg, i, String.valueOf(i),
+                    UserHandle.SYSTEM, "testGrp " + i, false, channel, true);
+            notificationList.add(r);
+            mGroupHelper.onNotificationPostedWithDelay(r, notificationList, summaryByGroup);
+        }
+        verifyNoMoreInteractions(mCallback);
+        Mockito.reset(mCallback);
+
+        // Update the channel importance for all posted notifications
+        final String expectedGroupKey_silent = GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "SilentSection", UserHandle.SYSTEM.getIdentifier());
+        channel.setImportance(IMPORTANCE_LOW);
+        for (NotificationRecord r: notificationList) {
+            r.updateSystemNotificationChannel(channel);
+        }
+        mGroupHelper.onChannelUpdated(UserHandle.SYSTEM.getIdentifier(), pkg, channel,
+                notificationList, summaryByGroup);
+
+        verifyNoMoreInteractions(mCallback);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_BRIDGED_NOTIFICATIONS)
+    public void testNoAutoGroupingBridgedNotifications_updateChannelSingleNotification() {
+        final String pkg = "package";
+        final String expectedGroupKey_alerting = GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "AlertingSection", UserHandle.SYSTEM.getIdentifier());
+        final NotificationChannel channel = new NotificationChannel(TEST_CHANNEL_ID,
+                TEST_CHANNEL_ID, IMPORTANCE_DEFAULT);
+        final List<NotificationRecord> notificationList = new ArrayList<>();
+        final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
+        // Post group notifications without summaries => force autogroup
+        for (int i = 0; i < AUTOGROUP_AT_COUNT; i++) {
+            NotificationRecord r = getNotificationRecord(pkg, i, String.valueOf(i),
+                    UserHandle.SYSTEM, "testGrp " + i, false, channel, true);
+            notificationList.add(r);
+            mGroupHelper.onNotificationPostedWithDelay(r, notificationList, summaryByGroup);
+        }
+        verifyNoMoreInteractions(mCallback);
+        Mockito.reset(mCallback);
+
+        // Update the channel importance for all posted notifications
+        final String expectedGroupKey_silent = GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "SilentSection", UserHandle.SYSTEM.getIdentifier());
+        channel.setImportance(IMPORTANCE_LOW);
+        for (NotificationRecord r: notificationList) {
+            r.updateSystemNotificationChannel(channel);
+        }
+        mGroupHelper.onChannelUpdated(notificationList.get(0));
+
+        verifyNoMoreInteractions(mCallback);
+    }
+
+    @Test
     @DisableFlags(FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION)
     public void testMoveAggregateGroups_updateChannel_multipleChannels() {
         final String pkg = "package";
@@ -2566,7 +2617,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         channel1.setImportance(IMPORTANCE_LOW);
         for (NotificationRecord record: notificationList) {
             if (record.getChannel().getId().equals(channel1.getId())) {
-                record.updateNotificationChannel(channel1);
+                record.updateSystemNotificationChannel(channel1);
             }
         }
         mGroupHelper.onChannelUpdated(UserHandle.SYSTEM.getIdentifier(), pkg, channel1,
@@ -2595,9 +2646,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_CLASSIFICATION,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testMoveAggregateGroups_updateChannel_multipleChannels_regroupOnClassifEnabled() {
         final String pkg = "package";
         final String expectedGroupKey_alerting = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -2643,7 +2692,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         channel1.setImportance(IMPORTANCE_LOW);
         for (NotificationRecord record: notificationList) {
             if (record.getChannel().getId().equals(channel1.getId())) {
-                record.updateNotificationChannel(channel1);
+                record.updateSystemNotificationChannel(channel1);
             }
         }
         mGroupHelper.onChannelUpdated(UserHandle.SYSTEM.getIdentifier(), pkg, channel1,
@@ -2673,9 +2722,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_CLASSIFICATION,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testMoveSections_notificationBundled() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final String pkg = "package";
@@ -2717,13 +2764,13 @@ public class GroupHelperTest extends UiServiceTestCase {
             if (record.getChannel().getId().equals(channel1.getId())
                     && record.getNotification().isGroupChild()
                     && record.getSbn().getId() % 2 == 0) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
                 mGroupHelper.onChannelUpdated(record);
             }
             if (record.getChannel().getId().equals(channel1.getId())
                     && record.getNotification().isGroupChild()
                     && record.getSbn().getId() % 2 != 0) {
-                record.updateNotificationChannel(newsChannel);
+                record.updateSystemNotificationChannel(newsChannel);
                 mGroupHelper.onChannelUpdated(record);
             }
         }
@@ -2747,9 +2794,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_CLASSIFICATION,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     @DisableFlags(FLAG_NOTIFICATION_FORCE_GROUP_CONVERSATIONS)
     public void testBundleUngroupedConversations_notificationsBundled() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
@@ -2786,12 +2831,12 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getChannel().getId().equals(channel1.getId())
                     && record.getSbn().getId() % 2 == 0) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
                 mGroupHelper.onChannelUpdated(record);
             }
             if (record.getChannel().getId().equals(channel1.getId())
                     && record.getSbn().getId() % 2 != 0) {
-                record.updateNotificationChannel(newsChannel);
+                record.updateSystemNotificationChannel(newsChannel);
                 mGroupHelper.onChannelUpdated(record);
             }
         }
@@ -2815,9 +2860,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_CLASSIFICATION,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testCacheAndCancelAppSummary_notificationBundled() {
         // check that the original app summary is canceled & cached on classification regrouping
         final List<NotificationRecord> notificationList = new ArrayList<>();
@@ -2851,7 +2894,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getChannel().getId().equals(channel1.getId())
                     && record.getNotification().isGroupChild()) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
                 mGroupHelper.onChannelUpdated(record);
             }
         }
@@ -2876,10 +2919,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_CLASSIFICATION,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION,
-            FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testSingletonGroupsRegrouped_notificationBundledBeforeDelayTimeout() {
         // Check that singleton group notifications are regrouped if classification is done
         // before onNotificationPostedWithDelay
@@ -2911,7 +2951,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getOriginalGroupKey().contains("testGrp")
                     && record.getNotification().isGroupChild()) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
                 mGroupHelper.onChannelUpdated(record);
             }
         }
@@ -2953,10 +2993,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_CLASSIFICATION,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION,
-            FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testSingletonGroupsRegrouped_notificationBundledAfterDelayTimeout() {
         // Check that singleton group notifications are regrouped if classification is done
         // after onNotificationPostedWithDelay
@@ -3008,7 +3045,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getOriginalGroupKey().contains("testGrp")
                     && record.getNotification().isGroupChild()) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
                 mGroupHelper.onChannelUpdated(record);
             }
         }
@@ -3027,9 +3064,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION,
-            FLAG_NOTIFICATION_CLASSIFICATION})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testValidGroupsRegrouped_notificationBundledWhileEnqueued() {
         // Check that valid group notifications are regrouped if classification is done
         // before onNotificationPostedWithDelay (within DELAY_FOR_ASSISTANT_TIME)
@@ -3063,7 +3098,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getOriginalGroupKey().contains("testGrp")
                     && record.getNotification().isGroupChild()) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
             }
         }
 
@@ -3085,9 +3120,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION,
-            FLAG_NOTIFICATION_CLASSIFICATION})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testUnbundleNotification_originalSummaryMissing_autogroupInNewSection() {
         // Check that unbundled notifications are moved to the original section and aggregated
         // with existing autogrouped notifications
@@ -3123,7 +3156,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getOriginalGroupKey().contains("testGrp")
                     && record.getNotification().isGroupChild()) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
                 mGroupHelper.onChannelUpdated(record);
             }
         }
@@ -3161,9 +3194,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getNotification().isGroupChild()
                     && record.getOriginalGroupKey().contains("testGrp")
-                    && NotificationChannel.SYSTEM_RESERVED_IDS.contains(
-                        record.getChannel().getId())) {
-                record.updateNotificationChannel(originalChannel);
+                    && record.getChannel().isBundleChannel()) {
+                record.updateSystemNotificationChannel(originalChannel);
                 mGroupHelper.onNotificationUnbundled(record, false);
             }
         }
@@ -3183,9 +3215,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION,
-            FLAG_NOTIFICATION_CLASSIFICATION})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testUnbundleNotification_originalSummaryMissing_autogroupInNewSectionOnly() {
         // Check that unbundled notifications are moved to the original section and aggregated
         // with existing autogrouped notifications
@@ -3220,7 +3250,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getOriginalGroupKey().contains("testGrp")
                     && record.getNotification().isGroupChild()) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
                 mGroupHelper.onChannelUpdated(record);
             }
         }
@@ -3257,9 +3287,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getNotification().isGroupChild()
                     && record.getOriginalGroupKey().contains("testGrp")
-                    && NotificationChannel.SYSTEM_RESERVED_IDS.contains(
-                    record.getChannel().getId())) {
-                record.updateNotificationChannel(originalChannel);
+                    && record.getChannel().isBundleChannel()) {
+                record.updateSystemNotificationChannel(originalChannel);
                 mGroupHelper.onNotificationUnbundled(record, false);
             }
         }
@@ -3279,9 +3308,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION,
-            FLAG_NOTIFICATION_CLASSIFICATION})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testUnbundleNotification_originalSummaryExists() {
         // Check that unbundled notifications are moved to the original section and original group
         // when the original summary is still present
@@ -3318,7 +3345,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getOriginalGroupKey().contains("testGrp")
                     && record.getNotification().isGroupChild()) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
                 mGroupHelper.onChannelUpdated(record);
                 numChildrenBundled++;
                 if (numChildrenBundled == AUTOGROUP_BUNDLES_AT_COUNT) {
@@ -3344,8 +3371,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             if (record.getNotification().isGroupSummary()) {
                 record.isCanceled = true;
             } else if (record.getOriginalGroupKey().contains("testGrp")
-                        && NotificationChannel.SYSTEM_RESERVED_IDS.contains(
-                        record.getChannel().getId())) {
+                        && record.getChannel().isBundleChannel()) {
                 record.setOverrideGroupKey(expectedGroupKey_social);
             }
         }
@@ -3366,9 +3392,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getNotification().isGroupChild()
                     && record.getOriginalGroupKey().contains("testGrp")
-                    && NotificationChannel.SYSTEM_RESERVED_IDS.contains(
-                        record.getChannel().getId())) {
-                record.updateNotificationChannel(originalChannel);
+                    && record.getChannel().isBundleChannel()) {
+                record.updateSystemNotificationChannel(originalChannel);
                 mGroupHelper.onNotificationUnbundled(record, true);
             }
         }
@@ -3393,9 +3418,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION,
-            FLAG_NOTIFICATION_CLASSIFICATION})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testUnbundleByImportanceNotification_originalSummaryExists() {
         // Check that unbundled notifications are moved to the original section and original group
         // when the original summary is still present
@@ -3432,7 +3455,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getOriginalGroupKey().contains("testGrp")
                     && record.getNotification().isGroupChild()) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
                 mGroupHelper.onChannelUpdated(record);
                 numChildrenBundled++;
                 if (numChildrenBundled == AUTOGROUP_BUNDLES_AT_COUNT) {
@@ -3456,8 +3479,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Adjust group key for grouped notifications
         for (NotificationRecord record: notificationList) {
             if (record.getOriginalGroupKey().contains("testGrp")
-                    && NotificationChannel.SYSTEM_RESERVED_IDS.contains(
-                        record.getChannel().getId())) {
+                    && record.getChannel().isBundleChannel()) {
                 record.setOverrideGroupKey(expectedGroupKey_social);
             }
         }
@@ -3480,9 +3502,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getNotification().isGroupChild()
                     && record.getOriginalGroupKey().contains("testGrp")
-                    && NotificationChannel.SYSTEM_RESERVED_IDS.contains(
-                        record.getChannel().getId())) {
-                record.updateNotificationChannel(socialChannel);
+                    && record.getChannel().isBundleChannel()) {
+                record.updateSystemNotificationChannel(socialChannel);
             }
         }
         mGroupHelper.onChannelUpdated(UserHandle.SYSTEM.getIdentifier(), pkg, socialChannel,
@@ -3501,15 +3522,13 @@ public class GroupHelperTest extends UiServiceTestCase {
             if (record.getNotification().isGroupChild()
                     && record.getOriginalGroupKey().contains("testGrp")) {
                 assertThat(record.getSbn().getOverrideGroupKey()).isNull();
-                assertThat(GroupHelper.getSection(record).mName).isEqualTo("AlertingSection");
+                assertThat(mGroupHelper.getSection(record).mName).isEqualTo("AlertingSection");
             }
         }
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION,
-            FLAG_NOTIFICATION_CLASSIFICATION})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testUnbundleByImportanceNotification_originalSummaryRemoved() {
         // Check that unbundled notifications are moved to the original section and autogrouped
         // when the original summary is not present
@@ -3546,7 +3565,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getOriginalGroupKey().contains("testGrp")
                     && record.getNotification().isGroupChild()) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
                 mGroupHelper.onChannelUpdated(record);
                 numChildrenBundled++;
                 if (numChildrenBundled == (numChildren - 1)) {
@@ -3570,8 +3589,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         // Adjust group key
         for (NotificationRecord record: notificationList) {
             if (record.getOriginalGroupKey().contains("testGrp")
-                    && NotificationChannel.SYSTEM_RESERVED_IDS.contains(
-                        record.getChannel().getId())) {
+                    && record.getChannel().isBundleChannel()) {
                 record.setOverrideGroupKey(expectedGroupKey_social);
             }
         }
@@ -3598,9 +3616,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getNotification().isGroupChild()
                     && record.getOriginalGroupKey().contains("testGrp")
-                    && NotificationChannel.SYSTEM_RESERVED_IDS.contains(
-                        record.getChannel().getId())) {
-                record.updateNotificationChannel(socialChannel);
+                    && record.getChannel().isBundleChannel()) {
+                record.updateSystemNotificationChannel(socialChannel);
             }
         }
         mGroupHelper.onChannelUpdated(UserHandle.SYSTEM.getIdentifier(), pkg, socialChannel,
@@ -3622,9 +3639,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_CLASSIFICATION,
-            FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
+    @EnableFlags({FLAG_NOTIFICATION_REGROUP_ON_CLASSIFICATION})
     public void testClassifyWithAlertingImportance_doesNotBundle() {
         // Check that classified notifications are autogrouped when channel importance
         // is updated DEFAULT to LOW
@@ -3656,7 +3671,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getOriginalGroupKey().contains("testGrp")
                     && record.getNotification().isGroupChild()) {
-                record.updateNotificationChannel(socialChannel);
+                record.updateSystemNotificationChannel(socialChannel);
                 mGroupHelper.onChannelUpdated(record);
                 numChildrenBundled++;
                 if (numChildrenBundled == AUTOGROUP_AT_COUNT) {
@@ -3687,9 +3702,8 @@ public class GroupHelperTest extends UiServiceTestCase {
         for (NotificationRecord record: notificationList) {
             if (record.getNotification().isGroupChild()
                     && record.getOriginalGroupKey().contains("testGrp")
-                    && NotificationChannel.SYSTEM_RESERVED_IDS.contains(
-                    record.getChannel().getId())) {
-                record.updateNotificationChannel(socialChannel);
+                    && record.getChannel().isBundleChannel()) {
+                record.updateSystemNotificationChannel(socialChannel);
             }
         }
         mGroupHelper.onChannelUpdated(UserHandle.SYSTEM.getIdentifier(), pkg, socialChannel,
@@ -3709,7 +3723,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testMoveAggregateGroups_updateChannel_groupsUngrouped() {
         final String pkg = "package";
         final String expectedGroupKey_silent = GroupHelper.getFullAggregateGroupKey(pkg,
@@ -3760,7 +3773,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         final int numSilentGroupNotifications = AUTOGROUP_AT_COUNT + numUngrouped;
         channel.setImportance(IMPORTANCE_LOW);
         for (NotificationRecord r: notificationList) {
-            r.updateNotificationChannel(channel);
+            r.updateSystemNotificationChannel(channel);
         }
         mGroupHelper.onChannelUpdated(UserHandle.SYSTEM.getIdentifier(), pkg, channel,
                 notificationList, summaryByGroup);
@@ -3779,7 +3792,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testAutogroup_updateChannel_reachedMinAutogroupCount() {
         final String pkg = "package";
         final NotificationChannel channel1 = new NotificationChannel("TEST_CHANNEL_ID1",
@@ -3816,7 +3828,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         channel1.setImportance(IMPORTANCE_LOW);
         for (NotificationRecord record: notificationList) {
             if (record.getChannel().getId().equals(channel1.getId())) {
-                record.updateNotificationChannel(channel1);
+                record.updateSystemNotificationChannel(channel1);
             }
         }
         mGroupHelper.onChannelUpdated(UserHandle.SYSTEM.getIdentifier(), pkg, channel1,
@@ -3833,8 +3845,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            Flags.FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testNoGroup_singletonGroup_underLimit() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -3854,33 +3864,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         verifyNoMoreInteractions(mCallback);
     }
 
-
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
-    @DisableFlags(Flags.FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS)
-    public void testAddAggregateSummary_singletonGroup_disableFlag() {
-        final List<NotificationRecord> notificationList = new ArrayList<>();
-        final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
-        final String pkg = "package";
-        // Post singleton groups, above forced group limit
-        for (int i = 0; i < AUTOGROUP_SINGLETONS_AT_COUNT; i++) {
-            NotificationRecord summary = getNotificationRecord(pkg, i,
-                    String.valueOf(i), UserHandle.SYSTEM, "testGrp "+i, true);
-            notificationList.add(summary);
-            NotificationRecord child = getNotificationRecord(pkg, i + 42,
-                    String.valueOf(i + 42), UserHandle.SYSTEM, "testGrp "+i, false);
-            notificationList.add(child);
-            summaryByGroup.put(summary.getGroupKey(), summary);
-            mGroupHelper.onNotificationPostedWithDelay(child, notificationList, summaryByGroup);
-            mGroupHelper.onNotificationPostedWithDelay(summary, notificationList, summaryByGroup);
-        }
-        // FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS is disabled => don't force group
-        verifyNoMoreInteractions(mCallback);
-    }
-
-    @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            Flags.FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testAddAggregateSummary_singletonGroups() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -3919,8 +3903,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            Flags.FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testAddAggregateSummary_summaryTriggers_singletonGroups() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -3969,8 +3951,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            Flags.FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testCancelCachedSummary_singletonGroups() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -4004,8 +3984,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            Flags.FLAG_NOTIFICATION_FORCE_GROUP_SINGLETONS})
     public void testRemoveCachedSummary_singletonGroups_removeChildren() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -4053,7 +4031,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     @DisableFlags(FLAG_NOTIFICATION_FORCE_GROUP_CONVERSATIONS)
     public void testNonGroupableChildren_singletonGroups_disableConversations() {
         // Check that singleton groups with children that are not groupable, is not grouped
@@ -4068,7 +4045,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         NotificationRecord triggerNotification = getNotificationRecord(pkg, triggerId,
                 String.valueOf(triggerId), UserHandle.SYSTEM);
         notificationList.add(triggerNotification);
-        final NotificationSectioner triggerSection = GroupHelper.getSection(triggerNotification);
+        final NotificationSectioner triggerSection = mGroupHelper.getSection(triggerNotification);
         final FullyQualifiedGroupKey triggerFullAggregateGroupKey = new FullyQualifiedGroupKey(
                 triggerNotification.getUserId(), triggerNotification.getSbn().getPackageName(),
                 triggerSection);
@@ -4108,7 +4085,7 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_CONVERSATIONS})
+    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUP_CONVERSATIONS})
     public void testNonGroupableChildren_singletonGroups_enableConversations() {
         // Check that singleton groups with children that are not groupable, is not grouped
         // Conversations are groupable (FLAG_NOTIFICATION_FORCE_GROUP_CONVERSATIONS is enabled)
@@ -4125,7 +4102,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         triggerNotification = spy(triggerNotification);
         when(triggerNotification.isConversation()).thenReturn(true);
         notificationList.add(triggerNotification);
-        final NotificationSectioner triggerSection = GroupHelper.getSection(triggerNotification);
+        final NotificationSectioner triggerSection = mGroupHelper.getSection(triggerNotification);
         final FullyQualifiedGroupKey triggerFullAggregateGroupKey = new FullyQualifiedGroupKey(
                 triggerNotification.getUserId(), triggerNotification.getSbn().getPackageName(),
                 triggerSection);
@@ -4167,14 +4144,13 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     @DisableFlags(FLAG_NOTIFICATION_FORCE_GROUP_CONVERSATIONS)
     public void testNonGroupableNotifications() {
         // Check that there is no valid section for: conversations, calls, foreground services
         NotificationRecord notification_conversation = spy(
                 getNotificationRecord(mPkg, 0, "", mUser, "", false, IMPORTANCE_LOW));
         when(notification_conversation.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_conversation)).isNull();
+        assertThat(mGroupHelper.getSection(notification_conversation)).isNull();
 
         NotificationRecord notification_call = spy(getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW));
@@ -4185,7 +4161,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(notification_call.getSbn()).thenReturn(sbn);
         when(sbn.getNotification()).thenReturn(n);
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_call)).isNull();
+        assertThat(mGroupHelper.getSection(notification_call)).isNull();
 
         NotificationRecord notification_colorFg = spy(getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW));
@@ -4198,7 +4174,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(n.isForegroundService()).thenReturn(true);
         when(n.isColorized()).thenReturn(true);
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-        assertThat(GroupHelper.getSection(notification_colorFg)).isNull();
+        assertThat(mGroupHelper.getSection(notification_colorFg)).isNull();
 
         NotificationRecord notification_media = spy(getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW));
@@ -4209,65 +4185,19 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(notification_media.getSbn()).thenReturn(sbn);
         when(sbn.getNotification()).thenReturn(n);
         when(n.isMediaNotification()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_media)).isNull();
+        assertThat(mGroupHelper.getSection(notification_media)).isNull();
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
-    @DisableFlags(FLAG_NOTIFICATION_CLASSIFICATION)
-    public void testGroupSectioners() {
-        final NotificationRecord notification_alerting = getNotificationRecord(mPkg, 0, "", mUser,
-                "", false, IMPORTANCE_DEFAULT);
-        assertThat(GroupHelper.getSection(notification_alerting).mName).isEqualTo(
-                "AlertingSection");
-
-        final NotificationRecord notification_silent = getNotificationRecord(mPkg, 0, "", mUser,
-                "", false, IMPORTANCE_LOW);
-        assertThat(GroupHelper.getSection(notification_silent).mName).isEqualTo("SilentSection");
-
-        // Check that special categories are grouped by their importance
-        final NotificationChannel promoChannel = new NotificationChannel(
-                NotificationChannel.PROMOTIONS_ID, NotificationChannel.PROMOTIONS_ID,
-                IMPORTANCE_DEFAULT);
-        final NotificationRecord notification_promotion = getNotificationRecord(mPkg, 0, "", mUser,
-                "", false, promoChannel);
-        assertThat(GroupHelper.getSection(notification_promotion).mName).isEqualTo(
-                "AlertingSection");
-
-        final NotificationChannel newsChannel = new NotificationChannel(NotificationChannel.NEWS_ID,
-                NotificationChannel.NEWS_ID, IMPORTANCE_DEFAULT);
-        final NotificationRecord notification_news = getNotificationRecord(mPkg, 0, "", mUser,
-                "", false, newsChannel);
-        assertThat(GroupHelper.getSection(notification_news).mName).isEqualTo(
-                "AlertingSection");
-
-        final NotificationChannel socialChannel = new NotificationChannel(
-                NotificationChannel.SOCIAL_MEDIA_ID, NotificationChannel.SOCIAL_MEDIA_ID,
-                IMPORTANCE_DEFAULT);
-        final NotificationRecord notification_social = getNotificationRecord(mPkg, 0, "", mUser,
-                "", false, socialChannel);
-        assertThat(GroupHelper.getSection(notification_social).mName).isEqualTo(
-                "AlertingSection");
-
-        final NotificationChannel recsChannel = new NotificationChannel(NotificationChannel.RECS_ID,
-                NotificationChannel.RECS_ID, IMPORTANCE_DEFAULT);
-        final NotificationRecord notification_recs = getNotificationRecord(mPkg, 0, "", mUser,
-                "", false, recsChannel);
-        assertThat(GroupHelper.getSection(notification_recs).mName).isEqualTo(
-                "AlertingSection");
-    }
-
-    @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_CLASSIFICATION})
     public void testGroupSectioners_withClassificationSections() {
         final NotificationRecord notification_alerting = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_DEFAULT);
-        assertThat(GroupHelper.getSection(notification_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_alerting).mName).isEqualTo(
                 "AlertingSection");
 
         final NotificationRecord notification_silent = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW);
-        assertThat(GroupHelper.getSection(notification_silent).mName).isEqualTo("SilentSection");
+        assertThat(mGroupHelper.getSection(notification_silent).mName).isEqualTo("SilentSection");
 
         // Check that special categories are grouped in their own sections
         final NotificationChannel promoChannel = new NotificationChannel(
@@ -4275,14 +4205,14 @@ public class GroupHelperTest extends UiServiceTestCase {
                 IMPORTANCE_LOW);
         final NotificationRecord notification_promotion = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, promoChannel);
-        assertThat(GroupHelper.getSection(notification_promotion).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_promotion).mName).isEqualTo(
                 "PromotionsSection");
 
         final NotificationChannel newsChannel = new NotificationChannel(NotificationChannel.NEWS_ID,
                 NotificationChannel.NEWS_ID, IMPORTANCE_LOW);
         final NotificationRecord notification_news = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, newsChannel);
-        assertThat(GroupHelper.getSection(notification_news).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_news).mName).isEqualTo(
                 "NewsSection");
 
         final NotificationChannel socialChannel = new NotificationChannel(
@@ -4290,14 +4220,14 @@ public class GroupHelperTest extends UiServiceTestCase {
                 IMPORTANCE_LOW);
         final NotificationRecord notification_social = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, socialChannel);
-        assertThat(GroupHelper.getSection(notification_social).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_social).mName).isEqualTo(
                 "SocialSection");
 
         final NotificationChannel recsChannel = new NotificationChannel(NotificationChannel.RECS_ID,
                 NotificationChannel.RECS_ID, IMPORTANCE_LOW);
         final NotificationRecord notification_recs = getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, recsChannel);
-        assertThat(GroupHelper.getSection(notification_recs).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_recs).mName).isEqualTo(
                 "RecsSection");
 
         // Check that bundle categories with importance > IMPORTANCE_LOW are grouped into Alerting
@@ -4306,14 +4236,14 @@ public class GroupHelperTest extends UiServiceTestCase {
                 IMPORTANCE_DEFAULT);
         final NotificationRecord notification_promotion_alerting = getNotificationRecord(mPkg, 0,
                 "", mUser, "", false, promoChannelAlerting);
-        assertThat(GroupHelper.getSection(notification_promotion_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_promotion_alerting).mName).isEqualTo(
                 "AlertingSection");
 
         final NotificationChannel newsChannelAlerting = new NotificationChannel(
                 NotificationChannel.NEWS_ID, NotificationChannel.NEWS_ID, IMPORTANCE_DEFAULT);
         final NotificationRecord notification_news_alerting = getNotificationRecord(mPkg, 0, "",
                 mUser, "", false, newsChannelAlerting);
-        assertThat(GroupHelper.getSection(notification_news_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_news_alerting).mName).isEqualTo(
                 "AlertingSection");
 
         final NotificationChannel socialChannelAlerting = new NotificationChannel(
@@ -4321,44 +4251,44 @@ public class GroupHelperTest extends UiServiceTestCase {
                 IMPORTANCE_DEFAULT);
         final NotificationRecord notification_social_alerting = getNotificationRecord(mPkg, 0, "",
                 mUser, "", false, socialChannelAlerting);
-        assertThat(GroupHelper.getSection(notification_social_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_social_alerting).mName).isEqualTo(
                 "AlertingSection");
 
         final NotificationChannel recsChannelAlerting = new NotificationChannel(
                 NotificationChannel.RECS_ID, NotificationChannel.RECS_ID, IMPORTANCE_DEFAULT);
         final NotificationRecord notification_recs_alerting = getNotificationRecord(mPkg, 0, "",
                 mUser, "", false, recsChannelAlerting);
-        assertThat(GroupHelper.getSection(notification_recs_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_recs_alerting).mName).isEqualTo(
                 "AlertingSection");
 
         // Allow bundled conversations to be grouped
         final NotificationRecord notification_promo_conversation = spy(
                 getNotificationRecord(mPkg, 0, "", mUser, "", false, promoChannel));
         when(notification_promo_conversation.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_promo_conversation).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_promo_conversation).mName).isEqualTo(
                 "PromotionsSection");
 
         final NotificationRecord notification_news_conversation = spy(
                 getNotificationRecord(mPkg, 0, "", mUser, "", false, newsChannel));
         when(notification_news_conversation.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_news_conversation).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_news_conversation).mName).isEqualTo(
                 "NewsSection");
 
         final NotificationRecord notification_social_conversation = spy(
                 getNotificationRecord(mPkg, 0, "", mUser, "", false, socialChannel));
         when(notification_social_conversation.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_social_conversation).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_social_conversation).mName).isEqualTo(
                 "SocialSection");
 
         final NotificationRecord notification_recs_conversation = spy(
                 getNotificationRecord(mPkg, 0, "", mUser, "", false, recsChannel));
         when(notification_recs_conversation.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_recs_conversation).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_recs_conversation).mName).isEqualTo(
                 "RecsSection");
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_FORCE_GROUP_CONVERSATIONS})
+    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUP_CONVERSATIONS})
     public void testNonGroupableNotifications_forceGroupConversations() {
         // Check that there is no valid section for: calls, foreground services, media notifications
         NotificationRecord notification_call = spy(getNotificationRecord(mPkg, 0, "", mUser,
@@ -4370,7 +4300,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(notification_call.getSbn()).thenReturn(sbn);
         when(sbn.getNotification()).thenReturn(n);
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_call)).isNull();
+        assertThat(mGroupHelper.getSection(notification_call)).isNull();
 
         NotificationRecord notification_colorFg = spy(getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW));
@@ -4383,7 +4313,7 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(n.isForegroundService()).thenReturn(true);
         when(n.isColorized()).thenReturn(true);
         when(n.isStyle(Notification.CallStyle.class)).thenReturn(false);
-        assertThat(GroupHelper.getSection(notification_colorFg)).isNull();
+        assertThat(mGroupHelper.getSection(notification_colorFg)).isNull();
 
         NotificationRecord notification_media = spy(getNotificationRecord(mPkg, 0, "", mUser,
                 "", false, IMPORTANCE_LOW));
@@ -4394,40 +4324,38 @@ public class GroupHelperTest extends UiServiceTestCase {
         when(notification_media.getSbn()).thenReturn(sbn);
         when(sbn.getNotification()).thenReturn(n);
         when(n.isMediaNotification()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_media)).isNull();
+        assertThat(mGroupHelper.getSection(notification_media)).isNull();
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING,
-            FLAG_NOTIFICATION_FORCE_GROUP_CONVERSATIONS})
+    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUP_CONVERSATIONS})
     public void testConversationGroupSections() {
         // Check that there is a single section for silent/alerting conversations
         NotificationRecord notification_conversation_silent = getNotificationRecord(mPkg, 0, "",
                 mUser, "", false, IMPORTANCE_LOW);
         notification_conversation_silent = spy(notification_conversation_silent);
         when(notification_conversation_silent.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_conversation_silent).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_conversation_silent).mName).isEqualTo(
                 "PeopleSection");
 
-        NotificationRecord notification_conversation_alerting = getNotificationRecord(mPkg, 0, "",
+        NotificationRecord notification_conversation_alerting = getNotificationRecord(mPkg, 1, "",
                 mUser, "", false, IMPORTANCE_DEFAULT);
         notification_conversation_alerting = spy(notification_conversation_alerting);
         when(notification_conversation_alerting.isConversation()).thenReturn(true);
-        assertThat(GroupHelper.getSection(notification_conversation_alerting).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_conversation_alerting).mName).isEqualTo(
                 "PeopleSection");
 
         // Check that there is a section for priority conversations
-        NotificationRecord notification_conversation_prio = getNotificationRecord(mPkg, 0, "",
+        NotificationRecord notification_conversation_prio = getNotificationRecord(mPkg, 2, "",
                 mUser, "", false, IMPORTANCE_DEFAULT);
         notification_conversation_prio = spy(notification_conversation_prio);
         when(notification_conversation_prio.isConversation()).thenReturn(true);
         notification_conversation_prio.getChannel().setImportantConversation(true);
-        assertThat(GroupHelper.getSection(notification_conversation_prio).mName).isEqualTo(
+        assertThat(mGroupHelper.getSection(notification_conversation_prio).mName).isEqualTo(
                 "PeopleSection(priority)");
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void onNotificationRemoved_lastChildOfCachedSummary_firesCachedSummaryDeleteIntent() {
         final List<NotificationRecord> notificationList = new ArrayList<>();
         final ArrayMap<String, NotificationRecord> summaryByGroup = new ArrayMap<>();
@@ -4465,7 +4393,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testGroupSummaryAdded_hadUngroupedNotif_doesNotAutogroup() {
         // Scenario:
         //  * child notification posted before summary; added to ungrouped notifications
@@ -4519,7 +4446,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testGroupSummaryAdded_onlyUnrelatedGroupedNotifs() {
         // If all of the existing ungrouped notifications have nothing to do with the summary
         // they should still get grouped as needed.
@@ -4556,7 +4482,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testGroupSummaryAdded_unAggregatesAutogroupedNotifications() {
         // Scenario:
         //  * child notifications posted before summary and force-grouped
@@ -4615,7 +4540,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_NOTIFICATION_FORCE_GROUPING)
     public void testGroupSummaryAddedDifferentChannel_unAggregatesAutogroupedNotifications() {
         // Scenario:
         //  * child notifications posted before summary and force-grouped
@@ -4675,7 +4599,6 @@ public class GroupHelperTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags({FLAG_NOTIFICATION_FORCE_GROUPING, FLAG_NOTIFICATION_CLASSIFICATION})
     public void testGroupSummaryAdded_doesnNotUnAggregateBundledNotifications() {
         // Scenario:
         //  * child notifications posted before summary and classified (bundled) and force-grouped
@@ -4693,7 +4616,7 @@ public class GroupHelperTest extends UiServiceTestCase {
             NotificationRecord child = getNotificationRecord(mPkg, i, "", mUser, groupName, false,
                     IMPORTANCE_DEFAULT);
             notifList.add(child);
-            child.updateNotificationChannel(socialChannel);
+            child.updateSystemNotificationChannel(socialChannel);
             mGroupHelper.onNotificationPostedWithDelay(child, notifList, summaryByGroupKey);
         }
 
@@ -4736,5 +4659,233 @@ public class GroupHelperTest extends UiServiceTestCase {
                 assertThat(record.getGroupKey()).isEqualTo(expectedGroupKey_social);
             }
         }
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void highlightedNotification_isInAlwaysGroupSection() {
+        NotificationRecord record = getNotificationRecord(mPkg, 1, "", mUser, null, false,
+                IMPORTANCE_DEFAULT);
+        // normally would use the updaterule method, but using a shortcut to avoid running
+        // the extractors
+        record.setSystemImportance(IMPORTANCE_MAX);
+
+        assertThat(mGroupHelper.isInAlwaysGroupSection(record)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void addDynamicBundleRule() {
+        NotificationRule rule = new NotificationRule.Builder(101,
+                new NotificationRule.Action.Builder(NotificationRule.Action.PRIMARY_ACTION_BUNDLE)
+                        .setDynamicBundleEmojiIcon("\uD83D\uDE41")
+                        .setDynamicBundleName("sad stuff")
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId, rule);
+
+        NotificationRecord record = getNotificationRecord(mPkg, 1, "", mUser, null, false,
+                IMPORTANCE_DEFAULT);
+        NotificationChannel bundleChannel = new NotificationChannel(
+                NotificationChannel.getChannelIdForBundleType(rule.getId()),
+                "sad stuff",
+                IMPORTANCE_LOW);
+        bundleChannel.setIsBundleChannel(true);
+        // normally would use the updaterule channel method, but using a shortcut to avoid running
+        // the extractors
+        record.updateSystemNotificationChannel(bundleChannel);
+
+        assertThat(mGroupHelper.isInAlwaysGroupSection(record)).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH)
+    public void addRemoveDynamicBundleRule_multiUser() {
+        // two rules with the same id but in multiple users
+        NotificationRule rule = new NotificationRule.Builder(101,
+                new NotificationRule.Action.Builder(NotificationRule.Action.PRIMARY_ACTION_BUNDLE)
+                        .setDynamicBundleEmojiIcon("\uD83D\uDE41")
+                        .setDynamicBundleName("sad stuff")
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId, rule);
+        NotificationRule rule2 = new NotificationRule.Builder(101,
+                new NotificationRule.Action.Builder(NotificationRule.Action.PRIMARY_ACTION_BUNDLE)
+                        .setDynamicBundleEmojiIcon("\uD83D\uDE41")
+                        .setDynamicBundleName("sad stuff")
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId + 1, rule2);
+
+        // now remove the rule for user mUser + 1
+        mGroupHelper.onNotificationRuleRemoved(mUserId + 1, rule2.getId());
+
+        // records associated with mUser are still grouped
+        NotificationRecord record = getNotificationRecord(mPkg, 1, "", mUser, null, false,
+                IMPORTANCE_DEFAULT);
+        NotificationChannel bundleChannel = new NotificationChannel(
+                NotificationChannel.getChannelIdForBundleType(rule.getId()),
+                "sad stuff",
+                IMPORTANCE_LOW);
+        bundleChannel.setIsBundleChannel(true);
+        // normally would use the updaterule channel method, but using a shortcut to avoid running
+        // the extractors
+        record.updateSystemNotificationChannel(bundleChannel);
+
+        assertThat(mGroupHelper.isInAlwaysGroupSection(record)).isTrue();
+    }
+
+    @Test
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    public void testMoveSections_notificationDynamicallyBundled() {
+        NotificationRule rule = new NotificationRule.Builder(101,
+                new NotificationRule.Action.Builder(NotificationRule.Action.PRIMARY_ACTION_BUNDLE)
+                        .setDynamicBundleEmojiIcon("\uD83D\uDE41")
+                        .setDynamicBundleName("sad stuff")
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId, rule);
+
+        NotificationRule rule2 = new NotificationRule.Builder(102,
+                new NotificationRule.Action.Builder(NotificationRule.Action.PRIMARY_ACTION_BUNDLE)
+                        .setDynamicBundleEmojiIcon("\uD83D\uDE0A")
+                        .setDynamicBundleName("happy stuff")
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId, rule2);
+
+        final List<NotificationRecord> notificationList = new ArrayList<>();
+        final String pkg = "package";
+        final int summaryId = 0;
+        final int numChildNotif = 2 * AUTOGROUP_BUNDLES_AT_COUNT;
+
+        // Create an app-provided group: summary + child notifications
+        final NotificationChannel channel1 = new NotificationChannel("TEST_CHANNEL_ID1",
+                "TEST_CHANNEL_ID1", IMPORTANCE_DEFAULT);
+        NotificationRecord summary = getNotificationRecord(pkg, summaryId,
+                String.valueOf(summaryId), UserHandle.SYSTEM, "testGrp " + summaryId,
+                true, channel1);
+        notificationList.add(summary);
+        final String originalAppGroupKey = summary.getGroupKey();
+        for (int i = 0; i < numChildNotif; i++) {
+            NotificationRecord child = getNotificationRecord(pkg, i + 42, String.valueOf(i + 42),
+                    UserHandle.SYSTEM, "testGrp " + summaryId, false, channel1);
+            notificationList.add(child);
+        }
+
+        // Bundle child notifications
+        final NotificationChannel sadChannel = new NotificationChannel(
+                NotificationChannel.getChannelIdForBundleType(rule.getId()),
+                "sad stuff",
+                IMPORTANCE_LOW);
+        sadChannel.setIsBundleChannel(true);
+        final String expectedGroupKeySad= GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "Rule:" + rule.getId() + "User:" + mUserId,
+                UserHandle.SYSTEM.getIdentifier());
+        final NotificationAttributes expectedSummaryAttrSad = new NotificationAttributes(
+                BASE_FLAGS, mSmallIcon, COLOR_DEFAULT, DEFAULT_VISIBILITY, DEFAULT_GROUP_ALERT,
+                sadChannel.getId());
+        final NotificationChannel happyChannel = new NotificationChannel(
+                NotificationChannel.getChannelIdForBundleType(rule2.getId()),
+                "happy stuff", IMPORTANCE_LOW);
+        happyChannel.setIsBundleChannel(true);
+        final String expectedGroupKeyHappy = GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "Rule:" + rule2.getId() + "User:" + mUserId,
+                UserHandle.SYSTEM.getIdentifier());
+        final NotificationAttributes expectedSummaryAttrHappy = new NotificationAttributes(
+                BASE_FLAGS, mSmallIcon, COLOR_DEFAULT, DEFAULT_VISIBILITY, DEFAULT_GROUP_ALERT,
+                happyChannel.getId());
+
+
+        for (NotificationRecord record: notificationList) {
+            if (record.getNotification().isGroupChild()
+                    && record.getSbn().getId() % 2 == 0) {
+                // shortcut so we don't have to run extractors
+                record.updateSystemNotificationChannel(sadChannel);
+                mGroupHelper.onChannelUpdated(record);
+            }
+            if (record.getNotification().isGroupChild()
+                    && record.getSbn().getId() % 2 != 0) {
+                // shortcut so we don't have to run extractors
+                record.updateSystemNotificationChannel(happyChannel);
+                mGroupHelper.onChannelUpdated(record);
+            }
+        }
+
+        // Check that 2 autogroup summaries were created for the news & social sections
+        verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
+                eq(expectedGroupKeySad), anyInt(), eq(expectedSummaryAttrSad));
+        verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
+                eq(expectedGroupKeyHappy), anyInt(), eq(expectedSummaryAttrHappy));
+        // Check that half of the child notifications were grouped in each new section
+        verify(mCallback, times(numChildNotif / 2)).addAutoGroup(anyString(),
+                eq(expectedGroupKeySad), eq(true));
+        verify(mCallback, times(numChildNotif / 2)).addAutoGroup(anyString(),
+                eq(expectedGroupKeyHappy), eq(true));
+        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
+        verify(mCallback, never()).updateAutogroupSummary(anyInt(), anyString(), anyString(),
+                any());
+        verify(mCallback, times(numChildNotif)).removeAppProvidedSummaryOnClassification(
+                anyString(), eq(originalAppGroupKey));
+    }
+
+    @Test
+    @EnableFlags({android.app.Flags.FLAG_NM_CONTEXTUAL_DISPLAY_LAUNCH})
+    public void testMoveSections_notificationHighlighted() {
+        NotificationRule rule = new NotificationRule.Builder(101,
+                new NotificationRule.Action.Builder(PRIMARY_ACTION_HIGHLIGHT)
+                        .build())
+                .build();
+        mGroupHelper.onNotificationRuleAdded(mUserId, rule);
+
+
+        final List<NotificationRecord> notificationList = new ArrayList<>();
+        final String pkg = "package";
+        final int summaryId = 0;
+        final int numChildNotif = 2 * AUTOGROUP_BUNDLES_AT_COUNT;
+
+        // Create an app-provided group: summary + child notifications
+        final NotificationChannel channel1 = new NotificationChannel("TEST_CHANNEL_ID1",
+                "TEST_CHANNEL_ID1", IMPORTANCE_DEFAULT);
+        NotificationRecord summary = getNotificationRecord(pkg, summaryId,
+                String.valueOf(summaryId), UserHandle.SYSTEM, "testGrp " + summaryId,
+                true, channel1);
+        notificationList.add(summary);
+        final String originalAppGroupKey = summary.getGroupKey();
+        for (int i = 0; i < numChildNotif; i++) {
+            NotificationRecord child = getNotificationRecord(pkg, i + 42, String.valueOf(i + 42),
+                    UserHandle.SYSTEM, "testGrp " + summaryId, false, channel1);
+            notificationList.add(child);
+        }
+
+        for (NotificationRecord record: notificationList) {
+            if (record.getNotification().isGroupChild()) {
+                record.setRuleImportance(IMPORTANCE_MAX, rule.getId());
+                record.calculateImportance();
+                mGroupHelper.onChannelUpdated(record);
+            }
+        }
+
+        final String expectedGroupKey = GroupHelper.getFullAggregateGroupKey(pkg,
+                AGGREGATE_GROUP_KEY + "HighlightsSection", UserHandle.SYSTEM.getIdentifier());
+        final NotificationAttributes expectedSummaryAttr = new NotificationAttributes(
+                BASE_FLAGS, mSmallIcon, COLOR_DEFAULT, DEFAULT_VISIBILITY, DEFAULT_GROUP_ALERT,
+                channel1.getId());
+
+        // Check that 1 autogroup summary was created for the highlight section
+        verify(mCallback, times(1)).addAutoGroupSummary(anyInt(), eq(pkg), anyString(),
+                eq(expectedGroupKey), anyInt(), eq(expectedSummaryAttr));
+        // Check that the child notifications were grouped in the highlights section
+        verify(mCallback, times(numChildNotif)).addAutoGroup(anyString(),
+                eq(expectedGroupKey), eq(true));
+
+        verify(mCallback, never()).removeAutoGroup(anyString());
+        verify(mCallback, never()).removeAutoGroupSummary(anyInt(), anyString(), anyString());
+        // the first notification that moves creates the summary, the second triggers an update
+        verify(mCallback, times(1)).updateAutogroupSummary(anyInt(), anyString(), anyString(),
+                any());
+        verify(mCallback, times(numChildNotif)).removeAppProvidedSummaryOnClassification(
+                anyString(), eq(originalAppGroupKey));
     }
 }

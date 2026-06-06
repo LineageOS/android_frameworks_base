@@ -24,8 +24,6 @@ import android.os.Parcelable;
 
 /**
  * Configurations to create virtual navigation touchpad.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualNavigationTouchpadConfig extends VirtualInputDeviceConfig

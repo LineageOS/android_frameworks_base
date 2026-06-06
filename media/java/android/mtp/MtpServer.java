@@ -16,6 +16,7 @@
 
 package android.mtp;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.SharedPreferences;
 
@@ -28,8 +29,8 @@ import java.util.Random;
 
 /**
  * Java wrapper for MTP/PTP support as USB responder.
- * {@hide}
  */
+@Hide
 public class MtpServer implements Runnable {
 
     private long mNativeContext; // accessed by native methods

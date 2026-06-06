@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -40,8 +41,6 @@ import java.util.Map;
  *
  * For now, avoiding adding methods that rely on package data until we solve the snapshot
  * consistency problem.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
 public interface PackageManagerLocal {
@@ -58,9 +57,8 @@ public interface PackageManagerLocal {
     /**
      * Constants for use with {@link #reconcileSdkData} to specify which storage areas should be
      * included for operation.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "FLAG_STORAGE_",  value = {
             FLAG_STORAGE_DE,
             FLAG_STORAGE_CE,
@@ -130,9 +128,8 @@ public interface PackageManagerLocal {
      * Same as {@link #withFilteredSnapshot()}, but from an existing snapshot computer. The created
      * object does not own the computer and is not responsible for releasing the resources that the
      * computer holds (if any).
-     *
-     * @hide
      */
+    @Hide
     @NonNull FilteredSnapshot withUnownedFilteredSnapshot(@NonNull PackageDataSnapshot computer);
 
     /**
@@ -144,8 +141,6 @@ public interface PackageManagerLocal {
      * @param oldSigningDetails the original signing detail of the package
      * @param newSigningDetails the new signing detail that will replace the original one
      * @throws SecurityException if the build is not debuggable
-     *
-     * @hide
      */
     @TestApi
     void addOverrideSigningDetails(@NonNull SigningDetails oldSigningDetails,
@@ -159,8 +154,6 @@ public interface PackageManagerLocal {
      *
      * @param oldSigningDetails the original signing detail of the package
      * @throws SecurityException if the build is not debuggable
-     *
-     * @hide
      */
     @TestApi
     void removeOverrideSigningDetails(@NonNull SigningDetails oldSigningDetails);
@@ -171,15 +164,10 @@ public interface PackageManagerLocal {
      * This is only available on {@link android.os.Build#isDebuggable debuggable} builds.
      *
      * @throws SecurityException if the build is not debuggable
-     *
-     * @hide
      */
     @TestApi
     void clearOverrideSigningDetails();
 
-    /**
-     * @hide
-     */
     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
     interface UnfilteredSnapshot extends AutoCloseable {
 
@@ -208,9 +196,8 @@ public interface PackageManagerLocal {
          * Returns a map of all {@link SharedUserApi SharedUsers} on the device.
          *
          * @return Mapping of shared user name to {@link SharedUserApi}.
-         *
-         * @hide Pending API
          */
+        @Hide
         @NonNull
         Map<String, SharedUserApi> getSharedUsers();
 
@@ -218,9 +205,8 @@ public interface PackageManagerLocal {
          * Returns a map of all disabled system {@link PackageState PackageStates} on the device.
          *
          * @return Mapping of package name to disabled system {@link PackageState}.
-         *
-         * @hide Pending API
          */
+        @Hide
         @NonNull
         Map<String, PackageState> getDisabledSystemPackageStates();
 
@@ -228,9 +214,6 @@ public interface PackageManagerLocal {
         void close();
     }
 
-    /**
-     * @hide
-     */
     @SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
     interface FilteredSnapshot extends AutoCloseable {
 

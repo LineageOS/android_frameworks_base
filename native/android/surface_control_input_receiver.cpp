@@ -22,6 +22,8 @@
 #include <input/Input.h>
 #include <input/InputConsumerNoResampling.h>
 
+#include <expected>
+
 #include "android_view_WindowManagerGlobal.h"
 
 using namespace android;
@@ -37,11 +39,11 @@ struct AInputReceiverCallbacks {
 
 class InputReceiver : public InputConsumerCallbacks {
 public:
-    InputReceiver(const sp<Looper>& looper, const std::shared_ptr<InputChannel>& inputChannel,
+    InputReceiver(const sp<Looper>& looper, std::unique_ptr<InputChannel> inputChannel,
                   const sp<IBinder>& clientToken, const sp<InputTransferToken>& inputTransferToken,
                   AInputReceiverCallbacks* callbacks)
           : mCallbacks(callbacks),
-            mInputConsumer(inputChannel, looper, *this, nullptr),
+            mInputConsumer(std::move(inputChannel), looper, this, nullptr),
             mClientToken(clientToken),
             mInputTransferToken(inputTransferToken) {}
 
@@ -51,38 +53,49 @@ public:
         remove();
     }
 
-    void onKeyEvent(std::unique_ptr<KeyEvent> event, uint32_t seq) override {
+    std::expected<void, status_t> onKeyEvent(std::unique_ptr<KeyEvent> event,
+                                             uint32_t seq) override {
         if (mCallbacks->onKeyEvent != nullptr) {
             const bool handled = mCallbacks->onKeyEvent(mCallbacks->context,
                                                         static_cast<AInputEvent*>(event.release()));
             mInputConsumer.finishInputEvent(seq, handled);
         }
+        return {/* OK */};
     }
 
-    void onMotionEvent(std::unique_ptr<MotionEvent> event, uint32_t seq) override {
+    std::expected<void, status_t> onMotionEvent(std::unique_ptr<MotionEvent> event,
+                                                uint32_t seq) override {
         if (mCallbacks->onMotionEvent != nullptr) {
             const bool handled =
                     mCallbacks->onMotionEvent(mCallbacks->context,
                                               static_cast<AInputEvent*>(event.release()));
             mInputConsumer.finishInputEvent(seq, handled);
         }
+        return {/* OK */};
     }
 
-    void onFocusEvent(std::unique_ptr<FocusEvent>, uint32_t seq) override {
+    std::expected<void, status_t> onFocusEvent(std::unique_ptr<FocusEvent>, uint32_t seq) override {
         mInputConsumer.finishInputEvent(seq, false);
+        return {/* OK */};
     }
-    void onCaptureEvent(std::unique_ptr<CaptureEvent>, uint32_t seq) override {
+    std::expected<void, status_t> onCaptureEvent(std::unique_ptr<CaptureEvent>,
+                                                 uint32_t seq) override {
         mInputConsumer.finishInputEvent(seq, false);
+        return {/* OK */};
     }
-    void onDragEvent(std::unique_ptr<DragEvent>, uint32_t seq) override {
+    std::expected<void, status_t> onDragEvent(std::unique_ptr<DragEvent>, uint32_t seq) override {
         mInputConsumer.finishInputEvent(seq, false);
+        return {/* OK */};
     }
-    void onTouchModeEvent(std::unique_ptr<TouchModeEvent>, uint32_t seq) override {
+    std::expected<void, status_t> onTouchModeEvent(std::unique_ptr<TouchModeEvent>,
+                                                   uint32_t seq) override {
         mInputConsumer.finishInputEvent(seq, false);
+        return {/* OK */};
     }
 
-    virtual void onBatchedInputEventPending(int32_t) override {
+    virtual std::expected<void, status_t> onBatchedInputEventPending(int32_t) override {
         mInputConsumer.consumeBatchedInputEvents(std::nullopt);
+        return {/* OK */};
     }
 
     const AInputTransferToken* getInputTransferToken() {
@@ -106,18 +119,22 @@ private:
 
 class BatchedInputReceiver : public InputReceiver {
 public:
-    BatchedInputReceiver(Choreographer& choreographer,
-                         const std::shared_ptr<InputChannel>& inputChannel,
+    BatchedInputReceiver(Choreographer& choreographer, std::unique_ptr<InputChannel> inputChannel,
                          const sp<IBinder>& clientToken,
                          const sp<InputTransferToken>& inputTransferToken,
                          AInputReceiverCallbacks* callbacks)
-          : InputReceiver(choreographer.getLooper(), inputChannel, clientToken, inputTransferToken,
-                          callbacks),
+          : InputReceiver(choreographer.getLooper(), std::move(inputChannel), clientToken,
+                          inputTransferToken, callbacks),
             mChoreographer(choreographer) {}
 
     static void vsyncCallback(const AChoreographerFrameCallbackData* callbackData, void* data) {
-        BatchedInputReceiver* receiver = static_cast<BatchedInputReceiver*>(data);
-        receiver->onVsyncCallback(callbackData);
+        auto* weakReceiver = static_cast<wp<BatchedInputReceiver>*>(data);
+        sp<BatchedInputReceiver> receiver = weakReceiver->promote();
+        delete weakReceiver;
+
+        if (receiver != nullptr) {
+            receiver->onVsyncCallback(callbackData);
+        }
     }
 
     void onVsyncCallback(const AChoreographerFrameCallbackData* callbackData) {
@@ -126,8 +143,9 @@ public:
         mBatchedInputScheduled = false;
     }
 
-    void onBatchedInputEventPending(int32_t) override {
+    std::expected<void, status_t> onBatchedInputEventPending(int32_t) override {
         scheduleBatchedInput();
+        return {/* OK */};
     }
 
 private:
@@ -137,8 +155,10 @@ private:
     void scheduleBatchedInput() {
         if (!mBatchedInputScheduled) {
             mBatchedInputScheduled = true;
-            mChoreographer.postFrameCallbackDelayed(nullptr, nullptr, vsyncCallback, this, 0,
-                                                    CallbackType::CALLBACK_INPUT);
+            auto* weakReceiver =
+                    new wp<BatchedInputReceiver>(wp<BatchedInputReceiver>::fromExisting(this));
+            mChoreographer.postFrameCallbackDelayed(nullptr, nullptr, vsyncCallback, weakReceiver,
+                                                    0, CallbackType::CALLBACK_INPUT);
         }
     }
 };
@@ -159,14 +179,16 @@ AInputReceiver* AInputReceiver_createBatchedInputReceiver(AChoreographer* aChore
     sp<IBinder> clientToken = sp<BBinder>::make();
     sp<InputTransferToken> clientInputTransferToken = sp<InputTransferToken>::make();
 
-    std::shared_ptr<InputChannel> inputChannel =
+    std::unique_ptr<InputChannel> inputChannel =
             createInputChannel(clientToken, reinterpret_cast<const InputTransferToken&>(*hostToken),
                                reinterpret_cast<const SurfaceControl&>(*aSurfaceControl),
                                *clientInputTransferToken);
-    return InputReceiver_to_AInputReceiver(
+    InputReceiver* receiver =
             new BatchedInputReceiver(reinterpret_cast<Choreographer&>(*aChoreographer),
-                                     inputChannel, clientToken, clientInputTransferToken,
-                                     callbacks));
+                                     std::move(inputChannel), clientToken, clientInputTransferToken,
+                                     callbacks);
+    receiver->incStrong(nullptr);
+    return InputReceiver_to_AInputReceiver(receiver);
 }
 
 AInputReceiver* AInputReceiver_createUnbatchedInputReceiver(ALooper* aLooper,
@@ -177,13 +199,15 @@ AInputReceiver* AInputReceiver_createUnbatchedInputReceiver(ALooper* aLooper,
     sp<IBinder> clientToken = sp<BBinder>::make();
     sp<InputTransferToken> clientInputTransferToken = sp<InputTransferToken>::make();
 
-    std::shared_ptr<InputChannel> inputChannel =
+    std::unique_ptr<InputChannel> inputChannel =
             createInputChannel(clientToken, reinterpret_cast<const InputTransferToken&>(*hostToken),
                                reinterpret_cast<const SurfaceControl&>(*aSurfaceControl),
                                *clientInputTransferToken);
-    return InputReceiver_to_AInputReceiver(new InputReceiver(reinterpret_cast<Looper*>(aLooper),
-                                                             inputChannel, clientToken,
-                                                             clientInputTransferToken, callbacks));
+    InputReceiver* receiver =
+            new InputReceiver(reinterpret_cast<Looper*>(aLooper), std::move(inputChannel),
+                              clientToken, clientInputTransferToken, callbacks);
+    receiver->incStrong(nullptr);
+    return InputReceiver_to_AInputReceiver(receiver);
 }
 
 const AInputTransferToken* AInputReceiver_getInputTransferToken(AInputReceiver* aInputReceiver) {
@@ -193,9 +217,8 @@ const AInputTransferToken* AInputReceiver_getInputTransferToken(AInputReceiver* 
 void AInputReceiver_release(AInputReceiver* aInputReceiver) {
     InputReceiver* inputReceiver = AInputReceiver_to_InputReceiver(aInputReceiver);
     if (inputReceiver != nullptr) {
-        inputReceiver->remove();
+        inputReceiver->decStrong(nullptr);
     }
-    delete inputReceiver;
 }
 
 void AInputReceiverCallbacks_setMotionEventCallback(AInputReceiverCallbacks* callbacks,

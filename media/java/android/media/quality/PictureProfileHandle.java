@@ -17,6 +17,7 @@
 package android.media.quality;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -29,8 +30,6 @@ import android.os.Parcelable;
   * to enhance the quality of graphic buffers.
   *
   * @see PictureProfile.getHandle
-  *
-  * @hide
   */
 @SystemApi
 @FlaggedApi(android.media.tv.flags.Flags.FLAG_APPLY_PICTURE_PROFILES)
@@ -40,7 +39,7 @@ public final class PictureProfileHandle implements Parcelable {
 
     private final long mId;
 
-    /** @hide */
+    @Hide
     public PictureProfileHandle(long id) {
         mId = id;
     }
@@ -52,8 +51,6 @@ public final class PictureProfileHandle implements Parcelable {
      * IGraphicBufferProducer to couple a picture profile to a graphic buffer.
      *
      * Note: These IDs are generated randomly and are not stable across reboots.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.media.tv.flags.Flags.FLAG_APPLY_PICTURE_PROFILES)
@@ -61,7 +58,6 @@ public final class PictureProfileHandle implements Parcelable {
         return mId;
     }
 
-    /** @hide */
     @SystemApi
     @Override
     @FlaggedApi(android.media.tv.flags.Flags.FLAG_APPLY_PICTURE_PROFILES)
@@ -69,7 +65,6 @@ public final class PictureProfileHandle implements Parcelable {
         dest.writeLong(mId);
     }
 
-    /** @hide */
     @SystemApi
     @Override
     @FlaggedApi(android.media.tv.flags.Flags.FLAG_APPLY_PICTURE_PROFILES)
@@ -77,7 +72,6 @@ public final class PictureProfileHandle implements Parcelable {
         return 0;
     }
 
-    /** @hide */
     @SystemApi
     @FlaggedApi(android.media.tv.flags.Flags.FLAG_APPLY_PICTURE_PROFILES)
     public static final @NonNull Creator<PictureProfileHandle> CREATOR =

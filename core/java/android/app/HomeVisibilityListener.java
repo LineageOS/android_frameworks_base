@@ -19,6 +19,7 @@ package android.app;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import android.annotation.Hide;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -32,7 +33,6 @@ import java.util.concurrent.Executor;
 /**
  * A listener that will be invoked when the visibility of the home screen changes.
  * Register this callback via {@link ActivityManager#addHomeVisibilityListener}
- * @hide
  */
 // This is a single-method listener that needs a bunch of supporting code, so it can't be an
 // interface
@@ -45,12 +45,14 @@ public abstract class HomeVisibilityListener {
     private ActivityTaskManager mActivityTaskManager;
     private Executor mExecutor;
     private int mMaxScanTasksForHomeVisibility;
-    /** @hide */
+
+    @Hide
     android.app.IProcessObserver.Stub mObserver;
-    /** @hide */
+
+    @Hide
     boolean mIsHomeActivityVisible;
 
-    /** @hide */
+    @Hide
     void init(Context context, Executor executor) {
         mActivityTaskManager = ActivityTaskManager.getInstance();
         mExecutor = executor;

@@ -28,7 +28,7 @@ import com.android.systemui.statusbar.notification.logKey
 import javax.inject.Inject
 
 class StatusBarNotificationActivityStarterLogger @Inject constructor(
-    @NotifInteractionLog private val buffer: LogBuffer
+    @param:NotifInteractionLog private val buffer: LogBuffer
 ) {
     fun logStartingActivityFromClick(entry: NotificationEntry, isHeadsUpState: Boolean,
                                      isKeyguardVisible: Boolean, isPanelExpanded: Boolean) {

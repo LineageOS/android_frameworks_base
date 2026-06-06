@@ -21,7 +21,6 @@ import android.hardware.hdmi.HdmiRecordSources.RecordSource;
 
 /**
  * Listener for hdmi record feature including one touch record and timer recording.
- * @hide
  */
 @SystemApi
 public abstract class HdmiRecordListener {
@@ -64,7 +63,6 @@ public abstract class HdmiRecordListener {
 
     /**
      * [Timer overlap warning] [Media Info] [Timer Programmed Info]
-     * @hide
      */
     @SystemApi
     public static class TimerStatusData {

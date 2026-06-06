@@ -16,6 +16,8 @@
 
 package android.text.method;
 
+import android.annotation.Hide;
+import android.app.compat.CompatChanges;
 import android.graphics.Paint;
 import android.icu.lang.UCharacter;
 import android.icu.lang.UProperty;
@@ -25,6 +27,8 @@ import android.text.InputType;
 import android.text.Layout;
 import android.text.NoCopySpan;
 import android.text.Selection;
+import android.text.ShowSecretsSetting;
+import android.text.Spannable;
 import android.text.Spanned;
 import android.text.method.TextKeyListener.Capitalize;
 import android.text.style.ReplacementSpan;
@@ -33,6 +37,8 @@ import android.view.View;
 import android.widget.TextView;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
+import com.android.text.flags.Flags;
 
 import java.text.BreakIterator;
 
@@ -51,6 +57,13 @@ import java.text.BreakIterator;
 public abstract class BaseKeyListener extends MetaKeyKeyListener
         implements KeyListener {
     /* package */ static final Object OLD_SEL_START = new NoCopySpan.Concrete();
+
+    /**
+     * Span used to mark the content that was entered on a physical keyboard.
+     */
+    @Hide
+    @VisibleForTesting
+    public static class PhysicalInputSpan {}
 
     private static final int LINE_FEED = 0x0A;
     private static final int CARRIAGE_RETURN = 0x0D;
@@ -515,6 +528,50 @@ public abstract class BaseKeyListener extends MetaKeyKeyListener
     }
 
     /**
+     * Replaces the specified range of the content with the given text, and attaches a {@link
+     * PhysicalInputSpan} if the event originated from a physical keyboard.
+     */
+    @Hide
+    protected static void replaceText(
+            Editable content, int start, int end, CharSequence text, KeyEvent event) {
+        replaceText(content, start, end, text, 0, text.length(), event);
+    }
+
+    /**
+     * Replaces the specified range of the content with the given text range, and attaches a {@link
+     * PhysicalInputSpan} if the event originated from a physical keyboard.
+     */
+    @Hide
+    @VisibleForTesting
+    public static void replaceText(
+            Editable content,
+            int start,
+            int end,
+            CharSequence text,
+            int tbStart,
+            int tbEnd,
+            KeyEvent event) {
+        // To span the newly inserted text, a zero-length INCLUSIVE span is used to expand
+        // upon replacement (and thus insertion of the new characters) which is used by consumers
+        // in the onTextChanged callback.
+        // Then removed to prevent slowing down the editor with newly attached spans.
+        PhysicalInputSpan physicalInputSpan = null;
+        if (event.getDeviceId() >= 0
+                && Flags.splitShowPasswordsToTouchAndPhysical()
+                && CompatChanges.isChangeEnabled(
+                        ShowSecretsSetting.SPLIT_SHOW_PASSWORDS_TO_TOUCH_AND_PHYSICAL)) {
+            physicalInputSpan = new PhysicalInputSpan();
+            content.setSpan(physicalInputSpan, start, end, Spannable.SPAN_INCLUSIVE_INCLUSIVE);
+        }
+
+        content.replace(start, end, text, tbStart, tbEnd);
+
+        if (physicalInputSpan != null) {
+            content.removeSpan(physicalInputSpan);
+        }
+    }
+
+    /**
      * Base implementation handles ACTION_MULTIPLE KEYCODE_UNKNOWN by inserting
      * the event's text into the content.
      */
@@ -538,7 +595,8 @@ public abstract class BaseKeyListener extends MetaKeyKeyListener
             return false;
         }
 
-        content.replace(selectionStart, selectionEnd, text);
+        replaceText(content, selectionStart, selectionEnd, text, event);
+
         return true;
     }
 }

@@ -28,8 +28,6 @@ import com.android.internal.util.Preconditions;
 
 /**
  * A class contains ionospheric correction.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

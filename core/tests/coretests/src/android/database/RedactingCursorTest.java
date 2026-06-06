@@ -20,8 +20,10 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.content.ContentResolver;
 import android.content.Context;
 import android.net.Uri;
+import android.platform.test.annotations.DisabledOnRavenwood;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -30,6 +32,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
+@DisabledOnRavenwood(bug = 515167675, blockedBy = ContentResolver.class,
+        reason = "Arbitrary content provider not supported")
 public class RedactingCursorTest {
     private Context getContext() {
         return InstrumentationRegistry.getContext();

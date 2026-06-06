@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -33,7 +34,8 @@ import java.lang.annotation.RetentionPolicy;
  * state with {@link CallControl}s or {@link CallControlCallback}s.
  */
 public final class CallException extends RuntimeException implements Parcelable {
-    /** @hide **/
+
+    @Hide
     public static final String TRANSACTION_EXCEPTION_KEY = "TelecomTransactionalExceptionKey";
 
     /**
@@ -82,7 +84,7 @@ public final class CallException extends RuntimeException implements Parcelable 
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeString8(mMessage);
+        dest.writeString(mMessage);
         dest.writeInt(mCode);
     }
 
@@ -93,7 +95,7 @@ public final class CallException extends RuntimeException implements Parcelable 
             Parcelable.Creator<CallException> CREATOR = new Parcelable.Creator<>() {
                     @Override
                     public CallException createFromParcel(Parcel source) {
-                        return new CallException(source.readString8(), source.readInt());
+                        return new CallException(source.readString(), source.readInt());
                     }
 
                     @Override
@@ -102,7 +104,7 @@ public final class CallException extends RuntimeException implements Parcelable 
                     }
             };
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CODE_ERROR_", value = {
             CODE_ERROR_UNKNOWN,

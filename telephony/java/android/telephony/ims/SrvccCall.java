@@ -28,8 +28,6 @@ import java.util.Objects;
  * A Parcelable object to represent the current state of an IMS call that is being tracked
  * in the ImsService when an SRVCC begins. This information will be delivered to modem.
  * @see SrvccStartedCallback
- *
- * @hide
  */
 @SystemApi
 public final class SrvccCall implements Parcelable {
@@ -79,7 +77,7 @@ public final class SrvccCall implements Parcelable {
     /**
      * @return the call ID associated with this IMS call.
      *
-     * @see android.telephony.ims.stub.ImsCallSessionImplBase#getCallId().
+     * @see android.telephony.ims.stub.ImsCallSessionImplBase#getCallId()
      */
     @NonNull
     public String getCallId() {

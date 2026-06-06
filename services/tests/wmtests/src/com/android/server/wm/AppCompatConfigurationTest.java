@@ -392,4 +392,27 @@ public class AppCompatConfigurationTest {
         assertEquals(300, thinWidthPx3);
         assertEquals(400, thinHeightPx3);
     }
+
+    @Test
+    public void testIsCameraCompatSimReqOrientationHeuristicEnabled() {
+        mAppCompatConfiguration.setCameraCompatSimReqOrientationHeuristicEnabled(true);
+        assertEquals(true,
+                mAppCompatConfiguration.isCameraCompatSimReqOrientationHeuristicEnabled());
+
+        mAppCompatConfiguration.setCameraCompatSimReqOrientationHeuristicEnabled(false);
+        assertEquals(false,
+                mAppCompatConfiguration.isCameraCompatSimReqOrientationHeuristicEnabled());
+    }
+
+    @Test
+    public void testResetCameraCompatSimReqOrientationHeuristicEnabled() {
+        mAppCompatConfiguration.setCameraCompatSimReqOrientationHeuristicEnabled(false);
+        assertEquals(false,
+                mAppCompatConfiguration.isCameraCompatSimReqOrientationHeuristicEnabled());
+
+        mAppCompatConfiguration.resetCameraCompatSimReqOrientationHeuristicEnabled();
+        // Default is true
+        assertEquals(true,
+                mAppCompatConfiguration.isCameraCompatSimReqOrientationHeuristicEnabled());
+    }
 }

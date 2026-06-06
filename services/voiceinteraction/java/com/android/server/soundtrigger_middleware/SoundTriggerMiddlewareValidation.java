@@ -16,6 +16,7 @@
 
 package com.android.server.soundtrigger_middleware;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.media.permission.Identity;
@@ -100,9 +101,8 @@ import java.util.Set;
  * considered recoverable and will include a specific error code to indicate the problem. Any other
  * exceptions will use the INTERNAL_ERROR code. They may also cause the module to become invalid
  * asynchronously, and the client would be notified via the moduleDied() callback.
- *
- * {@hide}
  */
+@Hide
 public class SoundTriggerMiddlewareValidation implements ISoundTriggerMiddlewareInternal, Dumpable {
     private static final String TAG = "SoundTriggerMiddlewareValidation";
 

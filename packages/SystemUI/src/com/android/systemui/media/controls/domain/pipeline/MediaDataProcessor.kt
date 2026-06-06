@@ -37,14 +37,12 @@ import com.android.app.tracing.traceSection
 import com.android.internal.logging.InstanceId
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.systemui.CoreStartable
-import com.android.systemui.Flags
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
-import com.android.systemui.media.NotificationMediaManager.isPlayingState
 import com.android.systemui.media.controls.data.repository.MediaDataRepository
 import com.android.systemui.media.controls.domain.pipeline.MediaDataManager.Companion.isMediaNotification
 import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
@@ -59,6 +57,7 @@ import com.android.systemui.media.controls.ui.view.MediaViewHolder
 import com.android.systemui.media.controls.util.MediaControllerFactory
 import com.android.systemui.media.controls.util.MediaFlags
 import com.android.systemui.media.controls.util.MediaUiEventLogger
+import com.android.systemui.media.remedia.data.model.MediaDataUtils.isPlayingState
 import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
@@ -84,7 +83,6 @@ class MediaDataProcessor(
     @Application private val applicationScope: CoroutineScope,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @Background private val backgroundExecutor: Executor,
-    @Main private val uiExecutor: Executor,
     @Main private val foregroundExecutor: DelayableExecutor,
     @Main private val mainDispatcher: CoroutineDispatcher,
     private val mediaControllerFactory: MediaControllerFactory,
@@ -133,7 +131,6 @@ class MediaDataProcessor(
         @Application applicationScope: CoroutineScope,
         @Background backgroundDispatcher: CoroutineDispatcher,
         threadFactory: ThreadFactory,
-        @Main uiExecutor: Executor,
         @Main foregroundExecutor: DelayableExecutor,
         @Main mainDispatcher: CoroutineDispatcher,
         mediaControllerFactory: MediaControllerFactory,
@@ -153,7 +150,6 @@ class MediaDataProcessor(
         // Loading bitmap for UMO background can take longer time, so it cannot run on the default
         // background thread. Use a custom thread for media.
         threadFactory.buildExecutorOnNewThread(TAG),
-        uiExecutor,
         foregroundExecutor,
         mainDispatcher,
         mediaControllerFactory,
@@ -376,7 +372,7 @@ class MediaDataProcessor(
 
     /** Called when the player's [PlaybackState] has been updated with new actions and/or state */
     internal fun updateState(key: String, state: PlaybackState) {
-        mediaDataRepository.mediaEntries.value.get(key)?.let {
+        mediaDataRepository.mediaEntries.value[key]?.let {
             applicationScope.launch {
                 withContext(backgroundDispatcher) {
                     val token = it.token
@@ -387,29 +383,33 @@ class MediaDataProcessor(
                     val actions =
                         createActionsFromState(
                             it.packageName,
-                            mediaControllerFactory.create(it.token),
+                            mediaControllerFactory.create(token),
                             UserHandle(it.userId),
                         )
 
-                    // Control buttons
-                    // If flag is enabled and controller has a PlaybackState,
-                    // create actions from session info
-                    // otherwise, no need to update semantic actions.
-                    val data =
-                        if (actions != null) {
-                            it.copy(
-                                semanticActions = actions,
-                                isPlaying = isPlayingState(state.state),
-                                lastActive = getActiveTimestamp(systemClock),
-                            )
-                        } else {
-                            it.copy(
-                                isPlaying = isPlayingState(state.state),
-                                lastActive = getActiveTimestamp(systemClock),
-                            )
-                        }
                     if (DEBUG) Log.d(TAG, "State updated outside of notification")
-                    withContext(mainDispatcher) { onMediaDataLoaded(key, key, data) }
+                    withContext(mainDispatcher) {
+                        // Control buttons
+                        // If flag is enabled and controller has a PlaybackState,
+                        // create actions from session info
+                        // otherwise, no need to update semantic actions.
+                        mediaDataRepository.mediaEntries.value[key]?.let { recentData ->
+                            val data =
+                                if (actions != null) {
+                                    recentData.copy(
+                                        semanticActions = actions,
+                                        isPlaying = isPlayingState(state.state),
+                                        lastActive = getActiveTimestamp(systemClock),
+                                    )
+                                } else {
+                                    recentData.copy(
+                                        isPlaying = isPlayingState(state.state),
+                                        lastActive = getActiveTimestamp(systemClock),
+                                    )
+                                }
+                            onMediaDataLoaded(key, key, data)
+                        }
+                    }
                 }
             }
         }
@@ -635,25 +635,16 @@ class MediaDataProcessor(
         if (!mediaFlags.areMediaSessionActionsEnabled(packageName, user)) {
             return null
         }
-        return createActionsFromState(context, packageName, controller)
+        return createActionsFromState(context, packageName, controller, user.identifier)
     }
 
     private fun getResumeMediaAction(action: Runnable): MediaAction {
-        val iconId =
-            if (Flags.mediaControlsUiUpdate()) {
-                R.drawable.ic_media_play_button
-            } else {
-                R.drawable.ic_media_play
-            }
+        val iconId = R.drawable.ic_media_play_button
         return MediaAction(
             Icon.createWithResource(context, iconId).setTint(themeText).loadDrawable(context),
             action,
             context.getString(R.string.controls_media_button_play),
-            if (Flags.mediaControlsUiUpdate()) {
-                context.getDrawable(R.drawable.ic_media_play_button_container)
-            } else {
-                context.getDrawable(R.drawable.ic_media_play_container)
-            },
+            context.getDrawable(R.drawable.ic_media_play_button_container),
         )
     }
 
@@ -673,6 +664,8 @@ class MediaDataProcessor(
         val removed = mediaDataRepository.removeMediaEntry(key) ?: return
         if (keyguardUpdateMonitor.isUserInLockdown(removed.userId)) {
             logger.logMediaRemoved(removed.appUid, removed.packageName, removed.instanceId)
+            // Mark as not userInitiated so that NotificationManagerService does not remove
+            notifyMediaDataRemoved(key, userInitiated = false)
         } else if (isAbleToResume(removed)) {
             convertToResumePlayer(key, removed)
         } else {
@@ -757,6 +750,8 @@ class MediaDataProcessor(
             }
         val updated =
             data.copy(
+                appIcon = null,
+                device = null,
                 token = null,
                 actions = listOf(),
                 semanticActions = MediaButton(playOrPause = resumeAction),

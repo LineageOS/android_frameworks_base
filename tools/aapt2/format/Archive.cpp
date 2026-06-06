@@ -25,6 +25,7 @@
 #include "android-base/macros.h"
 #include "android-base/utf8.h"
 #include "androidfw/StringPiece.h"
+#include "io/Util.h"
 #include "util/Files.h"
 #include "util/Util.h"
 #include "ziparchive/zip_writer.h"
@@ -177,6 +178,34 @@ class ZipFileWriter : public IArchiveWriter {
     int32_t result = writer_->FinishEntry();
     if (result != 0) {
       error_ = ZipWriter::ErrorCodeString(result);
+      return false;
+    }
+    return true;
+  }
+
+  bool WriteFileRaw(StringPiece path, const ::ZipEntry* info, android::InputStream* in) override {
+    int32_t result = writer_->StartRawEntryWithTime(path.data(), time_t(), info->method, info->gpbf,
+                                                    info->uncompressed_length,
+                                                    info->compressed_length, info->crc32, 0u);
+    if (result != 0) {
+      error_ = ZipWriter::ErrorCodeString(result);
+      return false;
+    }
+
+    const void* data = nullptr;
+    size_t len = 0;
+    while (in->Next(&data, &len)) {
+      if (!Write(data, static_cast<int>(len))) {
+        return false;
+      }
+    }
+
+    if (in->HadError()) {
+      error_ = in->GetError();
+      return false;
+    }
+
+    if (!FinishEntry()) {
       return false;
     }
     return true;

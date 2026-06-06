@@ -18,8 +18,9 @@ package com.android.systemui.statusbar.notification.stack.data.repository
 
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
-import com.android.systemui.statusbar.notification.data.repository.HeadsUpRepository
-import com.android.systemui.statusbar.notification.data.repository.HeadsUpRowRepository
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRowRepository
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -48,12 +49,18 @@ class FakeHeadsUpNotificationRepository : HeadsUpRepository {
         // do nothing
     }
 
-    override fun unpinAll(userUnPinned: Boolean) {
-        // do nothing
+    override fun unpinAll(userUnPinned: Boolean, reason: String) {
+        orderedHeadsUpRows.value.forEach { row ->
+            (row.pinnedStatus as? MutableStateFlow<PinnedStatus>)?.value = PinnedStatus.NotPinned
+        }
     }
 
     override fun releaseAfterExpansion() {
         // do nothing
+    }
+
+    override fun setTrackingHeadsUp(isTrackingHeadsUp: Boolean) {
+        this.isTrackingHeadsUp.value = isTrackingHeadsUp
     }
 
     fun setNotifications(notifications: List<HeadsUpRowRepository>) {

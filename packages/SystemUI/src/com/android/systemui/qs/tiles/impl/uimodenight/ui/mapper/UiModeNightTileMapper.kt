@@ -103,12 +103,13 @@ constructor(@ShadeDisplayAware private val resources: Resources, private val the
                         else QSTileState.ActivationState.INACTIVE
                 }
 
-                val iconRes =
+                val iconResId =
                     if (activationState == QSTileState.ActivationState.ACTIVE)
                         R.drawable.qs_light_dark_theme_icon_on
                     else R.drawable.qs_light_dark_theme_icon_off
-                icon = Icon.Loaded(resources.getDrawable(iconRes, theme), null, iconRes)
-
+                if (iconResId != config.uiConfig.iconRes) {
+                    icon = Icon.Loaded(resources.getDrawable(iconResId, theme), null, iconResId)
+                }
                 supportedActions =
                     if (activationState == QSTileState.ActivationState.UNAVAILABLE)
                         setOf(QSTileState.UserAction.LONG_CLICK)

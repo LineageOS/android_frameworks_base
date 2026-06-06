@@ -40,6 +40,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.argThat;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.inOrder;
@@ -62,13 +63,12 @@ import android.graphics.Rect;
 import android.graphics.Region;
 import android.os.LocaleList;
 import android.os.Looper;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.UsesFlags;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.util.DisplayMetrics;
 import android.view.AttachedSurfaceControl;
 import android.view.Display;
+import android.view.InsetsBoundingRect;
 import android.view.InsetsSource;
 import android.view.InsetsState;
 import android.view.SurfaceControl;
@@ -76,26 +76,27 @@ import android.view.SurfaceControlViewHost;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager.LayoutParams;
-import android.window.DesktopExperienceFlags;
 import android.window.SurfaceSyncGroup;
 import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 
 import androidx.test.filters.SmallTest;
 
+import com.android.testing.wm.util.MockToken;
 import com.android.window.flags.Flags;
-import com.android.wm.shell.MockToken;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestHandler;
 import com.android.wm.shell.TestRunningTaskInfoBuilder;
 import com.android.wm.shell.common.DisplayController;
+import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger;
 import com.android.wm.shell.tests.R;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalViewContainer;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier;
+import com.android.wm.shell.windowdecor.dragresize.TaskDragResizer;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -132,8 +133,7 @@ public class WindowDecorationTests extends ShellTestCase {
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
         return FlagsParameterization.allCombinationsOf(
-                Flags.FLAG_ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX,
-                Flags.FLAG_ENABLE_FREEFORM_BOX_SHADOWS);
+                Flags.FLAG_ENABLE_FREEFORM_BOX_SHADOWS_V2);
     }
 
     private final WindowDecoration.RelayoutResult<TestView> mRelayoutResult =
@@ -162,9 +162,14 @@ public class WindowDecorationTests extends ShellTestCase {
     @Mock
     private SurfaceControl mMockTaskSurface;
     @Mock
+    private SurfaceControl mMockCaptionSurface;
+    @Mock
     private DesktopModeEventLogger mDesktopModeEventLogger;
     @Mock
     private Transitions mTransitions;
+
+    @Mock
+    private ShellExecutor mMockBGExecutor;
 
     private final List<SurfaceControl.Transaction> mMockSurfaceControlTransactions =
             new ArrayList<>();
@@ -192,15 +197,12 @@ public class WindowDecorationTests extends ShellTestCase {
                 (ctx, display) -> WindowDecoration.loadDimensionPixelSize(ctx.getResources(),
                         R.dimen.test_freeform_decor_caption_height);
         mCaptionMenuWidthId = R.dimen.test_freeform_decor_caption_menu_width;
-        if (Flags.enableFreeformBoxShadows()) {
+        if (Flags.enableFreeformBoxShadowsV2()) {
             mRelayoutParams.mBoxShadowSettingsIds = new int[]{R.style.BoxShadowParamsKeyFocused};
             mRelayoutParams.mBorderSettingsId = R.style.BorderSettingsFocusedDark;
-        } else if (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue()) {
+        } else {
             mRelayoutParams.mShadowRadiusId = R.dimen.test_freeform_shadow_radius;
             mRelayoutParams.mCornerRadiusId = R.dimen.test_freeform_corner_radius;
-        } else {
-            mRelayoutParams.mShadowRadius = SHADOW_RADIUS;
-            mRelayoutParams.mCornerRadius = CORNER_RADIUS;
         }
 
         when(mMockDisplayController.getDisplay(Display.DEFAULT_DISPLAY))
@@ -217,7 +219,11 @@ public class WindowDecorationTests extends ShellTestCase {
 
         when(mMockWindowDecorViewHostSupplier.acquire(any(), any()))
                 .thenReturn(mMockWindowDecorViewHost);
-        when(mMockWindowDecorViewHost.getSurfaceControl()).thenReturn(mock(SurfaceControl.class));
+        when(mMockWindowDecorViewHost.getSurfaceControl()).thenReturn(mMockCaptionSurface);
+        doAnswer(invocation -> {
+            ((Runnable) invocation.getArgument(0)).run();
+            return null;
+        }).when(mMockBGExecutor).execute(any());
     }
 
     @Test
@@ -310,18 +316,20 @@ public class WindowDecorationTests extends ShellTestCase {
         verify(mMockSurfaceControlStartT).show(captionContainerSurface);
 
         verify(mMockWindowDecorViewHost).updateView(
+                any(),
                 same(mMockView),
                 argThat(lp -> lp.height == 64
                         && lp.width == 300
                         && (lp.flags & LayoutParams.FLAG_NOT_FOCUSABLE) != 0),
                 eq(taskInfo.configuration),
                 any(),
-                eq(null) /* onDrawTransaction */);
+                eq(null) /* onDrawTransaction */,
+                eq(null) /* onDrawCallback */);
         verify(mMockView).setTaskFocusState(true);
         verifyAddedInsets(1, taskInfo.token, 0 /* index */, WindowInsets.Type.captionBar(),
                 new Rect(100, 300, 400, 364));
 
-        if (Flags.enableFreeformBoxShadows()) {
+        if (Flags.enableFreeformBoxShadowsV2()) {
             if (inSyncWithTransition) {
                 verify(mMockSurfaceControlStartT).setBoxShadowSettings(eq(mMockTaskSurface), any());
                 verify(mMockSurfaceControlFinishT).setBoxShadowSettings(eq(mMockTaskSurface),
@@ -338,7 +346,7 @@ public class WindowDecorationTests extends ShellTestCase {
                 verify(mMockSurfaceControlFinishT, never()).setBorderSettings(eq(mMockTaskSurface),
                         any());
             }
-        } else if (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue()) {
+        } else {
             if (inSyncWithTransition) {
                 final int cornerRadius = WindowDecoration.loadDimensionPixelSize(
                         windowDecor.mDecorWindowContext.getResources(),
@@ -357,14 +365,47 @@ public class WindowDecorationTests extends ShellTestCase {
                 verify(mMockSurfaceControlStartT, never()).setShadowRadius(eq(mMockTaskSurface),
                         anyFloat());
             }
-        } else {
-            verify(mMockSurfaceControlStartT).setCornerRadius(mMockTaskSurface, CORNER_RADIUS);
-            verify(mMockSurfaceControlFinishT).setCornerRadius(mMockTaskSurface, CORNER_RADIUS);
-            verify(mMockSurfaceControlStartT).setShadowRadius(mMockTaskSurface, SHADOW_RADIUS);
         }
 
         assertEquals(300, mRelayoutResult.mWidth);
         assertEquals(100, mRelayoutResult.mHeight);
+    }
+
+    @Test
+    public void testRelayout_clearsShadowsWhenNullOrInvalid() {
+        final Display defaultDisplay = mock(Display.class);
+        doReturn(defaultDisplay).when(mMockDisplayController)
+                .getDisplay(Display.DEFAULT_DISPLAY);
+
+        final SurfaceControl decorContainerSurface = mock(SurfaceControl.class);
+        final SurfaceControl.Builder decorContainerSurfaceBuilder =
+                createMockSurfaceControlBuilder(decorContainerSurface);
+        mMockSurfaceControlBuilders.add(decorContainerSurfaceBuilder);
+
+        final ActivityManager.TaskDescription.Builder taskDescriptionBuilder =
+                new ActivityManager.TaskDescription.Builder()
+                        .setBackgroundColor(Color.YELLOW);
+        final ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setDisplayId(Display.DEFAULT_DISPLAY)
+                .setTaskDescriptionBuilder(taskDescriptionBuilder)
+                .setBounds(TASK_BOUNDS)
+                .setPositionInParent(TASK_POSITION_IN_PARENT.x, TASK_POSITION_IN_PARENT.y)
+                .setVisible(true)
+                .build();
+        final TestWindowDecoration windowDecor = createWindowDecoration(taskInfo);
+        mRelayoutParams.mBoxShadowSettingsIds = null;
+        mRelayoutParams.mBorderSettingsId = Resources.ID_NULL;
+        mRelayoutParams.mShadowRadiusId = Resources.ID_NULL;
+        mRelayoutParams.mInSyncWithTransition = true;
+
+        windowDecor.relayout(taskInfo, true /* hasGlobalFocus */);
+
+        verify(mMockSurfaceControlStartT).setBoxShadowSettings(
+                eq(mMockTaskSurface),
+                argThat(settings -> settings.boxShadows.length == 0));
+        verify(mMockSurfaceControlStartT).setBorderSettings(
+                eq(mMockTaskSurface),
+                argThat(settings -> settings.strokeWidth == 0.0f));
     }
 
     @Test
@@ -459,7 +500,8 @@ public class WindowDecorationTests extends ShellTestCase {
 
         assertThat(mRelayoutResult.mRootView).isSameInstanceAs(mMockView);
         verify(mMockWindowDecorViewHostSupplier).acquire(any(), eq(mockDisplay));
-        verify(mMockWindowDecorViewHost).updateView(same(mMockView), any(), any(), any(), any());
+        verify(mMockWindowDecorViewHost).updateView(any(), same(mMockView), any(), any(), any(),
+                any(), any());
     }
 
 
@@ -661,8 +703,8 @@ public class WindowDecorationTests extends ShellTestCase {
         mRelayoutParams.mApplyStartTransactionOnDraw = true;
         windowDecor.relayout(taskInfo, true /* hasGlobalFocus */, Region.obtain());
 
-        verify(mMockWindowDecorViewHost).updateView(any(), any(), any(), any(),
-                eq(mMockSurfaceControlStartT));
+        verify(mMockWindowDecorViewHost).updateView(any(), any(), any(), any(), any(),
+                eq(mMockSurfaceControlStartT), any());
     }
 
     @Test
@@ -902,34 +944,6 @@ public class WindowDecorationTests extends ShellTestCase {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_RELATIVE_INSETS)
-    public void testRelayout_taskFrameChanged_insetsReapplied() {
-        final Display defaultDisplay = mock(Display.class);
-        doReturn(defaultDisplay).when(mMockDisplayController)
-                .getDisplay(Display.DEFAULT_DISPLAY);
-        mInsetsState.getOrCreateSource(STATUS_BAR_INSET_SOURCE_ID, captionBar()).setVisible(true);
-        final WindowContainerToken token = new MockToken().token();
-        final TestRunningTaskInfoBuilder builder = new TestRunningTaskInfoBuilder()
-                .setDisplayId(Display.DEFAULT_DISPLAY)
-                .setVisible(true);
-        mRelayoutParams.mIsCaptionVisible = true;
-
-        // Relayout twice with different bounds.
-        final ActivityManager.RunningTaskInfo firstTaskInfo =
-                builder.setToken(token).setBounds(new Rect(0, 0, 1000, 1000)).build();
-        final TestWindowDecoration windowDecor = createWindowDecoration(firstTaskInfo);
-        windowDecor.relayout(firstTaskInfo, true /* hasGlobalFocus */);
-        final ActivityManager.RunningTaskInfo secondTaskInfo =
-                builder.setToken(token).setBounds(new Rect(50, 50, 1000, 1000)).build();
-        windowDecor.relayout(secondTaskInfo, true /* hasGlobalFocus */);
-
-        // Insets should be applied twice.
-        verifyAddedInsets(2 /* times */, token, 0 /* index */, captionBar());
-        verifyAddedInsets(2 /* times */, token, 0 /* index */, mandatorySystemGestures());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_RELATIVE_INSETS)
     public void testRelayout_captionFrameChanged_insetsReapplied() {
         final Display defaultDisplay = mock(Display.class);
         doReturn(defaultDisplay).when(mMockDisplayController)
@@ -1008,7 +1022,7 @@ public class WindowDecorationTests extends ShellTestCase {
     }
 
     @Test
-    public void testRelayout_setAppBoundsIfNeeded() {
+    public void testRelayout_doesNotSetAppBounds() {
         final Display defaultDisplay = mock(Display.class);
         doReturn(defaultDisplay).when(mMockDisplayController).getDisplay(Display.DEFAULT_DISPLAY);
         final WindowContainerToken token = new MockToken().token();
@@ -1023,36 +1037,7 @@ public class WindowDecorationTests extends ShellTestCase {
         mRelayoutParams.mShouldSetAppBounds = true;
 
         windowDecor.relayout(taskInfo, true /* hasGlobalFocus */);
-        final Rect appBounds = new Rect(TASK_BOUNDS);
-        appBounds.top += mRelayoutParams.mCaptionHeightCalculator.apply(
-                windowDecor.mDecorWindowContext, defaultDisplay);
-        verify(mMockWindowContainerTransaction).setAppBounds(eq(token), eq(appBounds));
-    }
-
-    @Test
-    public void testRelayout_setAppBoundsIfNeeded_reset() {
-        final Display defaultDisplay = mock(Display.class);
-        doReturn(defaultDisplay).when(mMockDisplayController).getDisplay(Display.DEFAULT_DISPLAY);
-        final WindowContainerToken token = new MockToken().token();
-        final TestRunningTaskInfoBuilder builder = new TestRunningTaskInfoBuilder()
-                .setDisplayId(Display.DEFAULT_DISPLAY)
-                .setVisible(true);
-
-        final ActivityManager.RunningTaskInfo taskInfo =
-                builder.setToken(token).setBounds(TASK_BOUNDS).build();
-        final TestWindowDecoration windowDecor = createWindowDecoration(taskInfo);
-
-        mRelayoutParams.mIsCaptionVisible = true;
-        mRelayoutParams.mIsInsetSource = true;
-        mRelayoutParams.mShouldSetAppBounds = true;
-        windowDecor.relayout(taskInfo, true /* hasGlobalFocus */);
-
-        mRelayoutParams.mIsCaptionVisible = true;
-        mRelayoutParams.mIsInsetSource = false;
-        mRelayoutParams.mShouldSetAppBounds = false;
-        windowDecor.relayout(taskInfo, true /* hasGlobalFocus */);
-
-        verify(mMockWindowContainerTransaction).setAppBounds(eq(token), eq(new Rect()));
+        verify(mMockWindowContainerTransaction, never()).setAppBounds(eq(token), any());
     }
 
     @Test
@@ -1129,11 +1114,13 @@ public class WindowDecorationTests extends ShellTestCase {
 
         verify(mMockWindowDecorViewHost)
                 .updateView(
+                        any(),
                         eq(mRelayoutResult.mRootView),
                         any(),
                         eq(windowDecor.mTaskInfo.configuration),
                         any(),
-                        eq(mMockSurfaceControlStartT));
+                        eq(mMockSurfaceControlStartT),
+                        any());
         windowDecor.close();
     }
 
@@ -1173,9 +1160,41 @@ public class WindowDecorationTests extends ShellTestCase {
                 Region.obtain());
 
         verify(mMockWindowDecorViewHost)
-                .updateViewAsync(eq(mRelayoutResult.mRootView), any(),
+                .updateViewAsync(any(), eq(mRelayoutResult.mRootView), any(),
                         eq(windowDecor.mTaskInfo.configuration), any());
         windowDecor.close();
+    }
+
+    @Test
+    public void relayout_validCaptionSurface_excludesFromTaskSnapshot() {
+        final ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setDisplayId(Display.DEFAULT_DISPLAY)
+                .setVisible(true)
+                .build();
+        final TestWindowDecoration windowDecor = createWindowDecoration(taskInfo);
+        mRelayoutParams.mIsCaptionVisible = true;
+        when(mMockCaptionSurface.isValid()).thenReturn(true);
+
+        windowDecor.relayout(taskInfo, true /* hasGlobalFocus */);
+
+        SurfaceControl[] expectedLayers = {mMockCaptionSurface};
+        verify(mMockShellTaskOrganizer).setExcludeLayersFromTaskSnapshot(
+                eq(taskInfo.token), argThat(layers -> layers[0] == expectedLayers[0]));
+    }
+
+    @Test
+    public void relayout_invalidCaptionSurface_doesNotExcludeFromTaskSnapshot() {
+        final ActivityManager.RunningTaskInfo taskInfo = new TestRunningTaskInfoBuilder()
+                .setDisplayId(Display.DEFAULT_DISPLAY)
+                .setVisible(true)
+                .build();
+        final TestWindowDecoration windowDecor = createWindowDecoration(taskInfo);
+        mRelayoutParams.mIsCaptionVisible = true;
+        when(mMockCaptionSurface.isValid()).thenReturn(false);
+
+        windowDecor.relayout(taskInfo, true /* hasGlobalFocus */);
+
+        verify(mMockShellTaskOrganizer, never()).setExcludeLayersFromTaskSnapshot(any(), any());
     }
 
     @Test
@@ -1260,7 +1279,7 @@ public class WindowDecorationTests extends ShellTestCase {
                         () -> mock(SurfaceControl.Transaction.class)),
                 () -> mMockWindowContainerTransaction, () -> mMockTaskSurface,
                 mMockSurfaceControlViewHostFactory, mMockWindowDecorViewHostSupplier,
-                mDesktopModeEventLogger);
+                mDesktopModeEventLogger, mMockBGExecutor);
     }
 
     private class MockObjectSupplier<T> implements Supplier<T> {
@@ -1283,35 +1302,37 @@ public class WindowDecorationTests extends ShellTestCase {
     }
 
     private void verifyAddedInsets(int times, WindowContainerToken token, int index, int type) {
-        if (com.android.window.flags.Flags.relativeInsets()) {
+        if (com.android.window.flags.Flags.improveFluidResizingPerformance()) {
             verify(mMockWindowContainerTransaction, times(times)).addInsetsSource(eq(token), any(),
-                    eq(index), eq(type), any(Insets.class), any(), anyInt());
+                    eq(index), eq(type), any(Insets.class), (InsetsBoundingRect[]) any(), anyInt());
         } else {
             verify(mMockWindowContainerTransaction, times(times)).addInsetsSource(eq(token), any(),
-                    eq(index), eq(type), any(Rect.class), any(), anyInt());
+                    eq(index), eq(type), any(Insets.class), (Rect[]) any(), anyInt());
         }
     }
 
     private void verifyAddedInsets(int times, WindowContainerToken token, int index, int type,
             int flags) {
-        if (com.android.window.flags.Flags.relativeInsets()) {
+        if (com.android.window.flags.Flags.improveFluidResizingPerformance()) {
             verify(mMockWindowContainerTransaction, times(times)).addInsetsSource(eq(token), any(),
-                    eq(index), eq(type), any(Insets.class), any(), eq(flags));
+                    eq(index), eq(type), any(Insets.class), (InsetsBoundingRect[]) any(),
+                    eq(flags));
         } else {
             verify(mMockWindowContainerTransaction, times(times)).addInsetsSource(eq(token), any(),
-                    eq(index), eq(type), any(Rect.class), any(), eq(flags));
+                    eq(index), eq(type), any(Insets.class), (Rect[]) any(), eq(flags));
         }
     }
 
     private void verifyAddedInsets(int times, WindowContainerToken token, int index, int type,
             Rect attachedRect) {
-        if (com.android.window.flags.Flags.relativeInsets()) {
+        if (com.android.window.flags.Flags.improveFluidResizingPerformance()) {
             verify(mMockWindowContainerTransaction, times(times)).addInsetsSource(eq(token), any(),
-                    eq(index), eq(type), eq(Insets.of(0, attachedRect.height(), 0, 0)), any(),
-                    anyInt());
+                    eq(index), eq(type), eq(Insets.of(0, attachedRect.height(), 0, 0)),
+                    (InsetsBoundingRect[]) any(), anyInt());
         } else {
             verify(mMockWindowContainerTransaction, times(times)).addInsetsSource(eq(token), any(),
-                    eq(index), eq(type), eq(attachedRect), any(), anyInt());
+                    eq(index), eq(type), eq(Insets.of(0, attachedRect.height(), 0, 0)),
+                    (Rect[]) any(), anyInt());
         }
     }
 
@@ -1338,12 +1359,13 @@ public class WindowDecorationTests extends ShellTestCase {
                 SurfaceControlViewHostFactory surfaceControlViewHostFactory,
                 @NonNull WindowDecorViewHostSupplier<WindowDecorViewHost>
                         windowDecorViewHostSupplier,
-                DesktopModeEventLogger desktopModeEventLogger) {
+                DesktopModeEventLogger desktopModeEventLogger,
+                ShellExecutor bgExecutor) {
             super(context, mTestHandler, mTransitions, userContext, displayController,
                     taskOrganizer, taskInfo, taskSurface, surfaceControlBuilderSupplier,
                     surfaceControlTransactionSupplier, windowContainerTransactionSupplier,
                     surfaceControlSupplier, surfaceControlViewHostFactory,
-                    windowDecorViewHostSupplier, desktopModeEventLogger);
+                    windowDecorViewHostSupplier, desktopModeEventLogger, bgExecutor);
         }
 
         void relayout(ActivityManager.RunningTaskInfo taskInfo, boolean hasGlobalFocus) {
@@ -1360,11 +1382,6 @@ public class WindowDecorationTests extends ShellTestCase {
             mRelayoutParams.mLayoutResId = R.layout.caption_layout;
             relayout(mRelayoutParams, mMockSurfaceControlStartT, mMockSurfaceControlFinishT,
                     mMockWindowContainerTransaction, mMockView, mMockTaskSurface, mRelayoutResult);
-        }
-
-        @Override
-        Rect calculateValidDragArea() {
-            return null;
         }
 
         @Override

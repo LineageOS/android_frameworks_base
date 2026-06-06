@@ -39,17 +39,24 @@ typealias BlurAppliedListener = Consumer<Int>
 
 /** Repository that maintains state for the window blur effect. */
 interface WindowRootViewBlurRepository {
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     val blurRequestedByShade: MutableStateFlow<Float>
 
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     val scaleRequestedByShade: MutableStateFlow<Float>
 
     /** Is blur supported based on settings toggle and battery power saver mode. */
     val isBlurSupported: StateFlow<Boolean>
 
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     var blurAppliedListener: BlurAppliedListener?
 
     /** true when tracking shade motion that might lead to a shade expansion. */
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     val trackingShadeMotion: MutableStateFlow<Boolean>
+
+    /** Whether there is any active background blur currently. */
+    val hasBlursActive: MutableStateFlow<Boolean>
 
     companion object {
         /**
@@ -72,27 +79,33 @@ constructor(
     @Application private val scope: CoroutineScope,
 ) : WindowRootViewBlurRepository {
 
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     override val trackingShadeMotion = MutableStateFlow(false)
 
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     override val blurRequestedByShade = MutableStateFlow(0.0f)
 
+    @Deprecated("Will be removed once DepthControllerCleanup flag is launched.")
     override val scaleRequestedByShade = MutableStateFlow(1.0f)
+
+    override val hasBlursActive = MutableStateFlow(false)
 
     override val isBlurSupported: StateFlow<Boolean> =
         conflatedCallbackFlow {
-                val sendUpdate = { value: Boolean ->
-                    trySendWithFailureLogging(
-                        isBlurAllowed() && value,
-                        TAG,
-                        "unable to send blur enabled/disable state change",
-                    )
-                }
+                val sendUpdate =
+                    Consumer<Boolean> { value: Boolean ->
+                        trySendWithFailureLogging(
+                            isBlurAllowed() && value,
+                            TAG,
+                            "unable to send blur enabled/disable state change",
+                        )
+                    }
                 crossWindowBlurListeners.addListener(executor, sendUpdate)
-                sendUpdate(crossWindowBlurListeners.isCrossWindowBlurEnabled)
+                sendUpdate.accept(crossWindowBlurListeners.isCrossWindowBlurEnabled)
 
                 awaitClose { crossWindowBlurListeners.removeListener(sendUpdate) }
             } // stateIn because this is backed by a binder call.
-            .stateIn(scope, SharingStarted.WhileSubscribed(), false)
+            .stateIn(scope, SharingStarted.Eagerly, false)
 
     override var blurAppliedListener: BlurAppliedListener? = null
 

@@ -27,9 +27,10 @@ import com.android.internal.os.PowerStats;
  */
 public class PowerStatsLayout {
     private static final String TAG = "PowerStatsLayout";
+
+    public static final String EXTRA_DEVICE_ENERGY_CONSUMERS_POSITION = "de";
     private static final String EXTRA_DEVICE_POWER_POSITION = "dp";
     private static final String EXTRA_DEVICE_DURATION_POSITION = "dd";
-    private static final String EXTRA_DEVICE_ENERGY_CONSUMERS_POSITION = "de";
     private static final String EXTRA_DEVICE_ENERGY_CONSUMERS_COUNT = "dec";
     private static final String EXTRA_UID_DURATION_POSITION = "ud";
     private static final String EXTRA_UID_ENERGY_CONSUMERS_POSITION = "ue";
@@ -63,6 +64,9 @@ public class PowerStatsLayout {
     }
 
     public PowerStatsLayout(PowerStats.Descriptor descriptor) {
+        mDeviceStatsArrayLength = descriptor.statsArrayLength;
+        mStateStatsArrayLength = descriptor.stateStatsArrayLength;
+        mUidStatsArrayLength = descriptor.uidStatsArrayLength;
         PersistableBundle extras = descriptor.extras;
         mDeviceDurationPosition = extras.getInt(EXTRA_DEVICE_DURATION_POSITION);
         mDeviceEnergyConsumerPosition = extras.getInt(EXTRA_DEVICE_ENERGY_CONSUMERS_POSITION);

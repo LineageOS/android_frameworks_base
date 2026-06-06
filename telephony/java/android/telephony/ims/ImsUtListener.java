@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -28,7 +29,6 @@ import com.android.ims.internal.IImsUtListener;
 /**
  * Listener interface used to receive network responses back from UT supplementary service queries
  * made by the framework.
- * @hide
  */
 // DO NOT remove or change the existing APIs, only add new ones to this Base implementation or you
 // will break other implementations of ImsUt maintained by other ImsServices.
@@ -172,16 +172,12 @@ public class ImsUtListener {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ImsUtListener(IImsUtListener serviceInterface) {
         mServiceInterface = serviceInterface;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IImsUtListener getListenerInterface() {
         return mServiceInterface;
     }

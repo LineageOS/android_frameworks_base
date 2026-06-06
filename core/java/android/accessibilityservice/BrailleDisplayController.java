@@ -18,6 +18,7 @@ package android.accessibilityservice;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -51,9 +52,8 @@ public interface BrailleDisplayController {
 
     /**
      * Throw {@link IllegalStateException} if this feature's aconfig flag is disabled.
-     *
-     * @hide
      */
+    @Hide
     static void checkApiFlagIsEnabled() {
         if (!Flags.brailleDisplayHid()) {
             throw new IllegalStateException("Flag BRAILLE_DISPLAY_HID not enabled");
@@ -77,7 +77,7 @@ public interface BrailleDisplayController {
         @FlaggedApi(Flags.FLAG_BRAILLE_DISPLAY_HID)
         int FLAG_ERROR_BRAILLE_DISPLAY_NOT_FOUND = 1 << 1;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(flag = true, prefix = "FLAG_ERROR_", value = {
                 FLAG_ERROR_CANNOT_ACCESS,
@@ -268,8 +268,6 @@ public interface BrailleDisplayController {
      * Provides test Braille display data to be used for automated CTS tests.
      *
      * <p>See {@code TEST_BRAILLE_DISPLAY_*} bundle keys.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_BRAILLE_DISPLAY_HID)
     @RequiresPermission(android.Manifest.permission.MANAGE_ACCESSIBILITY)
@@ -289,22 +287,22 @@ public interface BrailleDisplayController {
         }
     }
 
-    /** @hide */
     @FlaggedApi(Flags.FLAG_BRAILLE_DISPLAY_HID)
     @TestApi
     String TEST_BRAILLE_DISPLAY_HIDRAW_PATH = "HIDRAW_PATH";
-    /** @hide */
+
     @FlaggedApi(Flags.FLAG_BRAILLE_DISPLAY_HID)
     @TestApi
     String TEST_BRAILLE_DISPLAY_DESCRIPTOR = "DESCRIPTOR";
-    /** @hide */
+
     @FlaggedApi(Flags.FLAG_BRAILLE_DISPLAY_HID)
     @TestApi
     String TEST_BRAILLE_DISPLAY_BUS_BLUETOOTH = "BUS_BLUETOOTH";
-    /** @hide */
+
     @FlaggedApi(Flags.FLAG_BRAILLE_DISPLAY_HID)
     @TestApi
     String TEST_BRAILLE_DISPLAY_UNIQUE_ID = "UNIQUE_ID";
-    /** @hide */
+
+    @Hide
     String TEST_BRAILLE_DISPLAY_NAME = "NAME";
 }

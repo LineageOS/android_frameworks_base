@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UiThread;
@@ -66,8 +67,8 @@ import java.util.regex.Pattern;
 /**
  * Helper class for starting selection action mode
  * (synchronously without the TextClassifier, asynchronously with the TextClassifier).
- * @hide
  */
+@Hide
 @UiThread
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class SelectionActionModeHelper {
@@ -394,6 +395,7 @@ public class SelectionActionModeHelper {
     }
 
     // TODO: Move public pure functions out of this class and make it package-private.
+
     /**
      * Merges a {@link RectF} into an existing list of any objects which contain a rectangle.
      * While merging, this method makes sure that:
@@ -410,8 +412,8 @@ public class SelectionActionModeHelper {
      *                  list
      * @param packer    a function that can wrap the resulting {@link RectF} into an element that
      *                  the list contains
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static <T> void mergeRectangleIntoList(final List<T> list,
             final RectF candidate, final Function<T, RectF> extractor,
@@ -455,7 +457,7 @@ public class SelectionActionModeHelper {
     }
 
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static <T> PointF movePointInsideNearestRectangle(final PointF point,
             final List<T> list, final Function<T, RectF> extractor) {

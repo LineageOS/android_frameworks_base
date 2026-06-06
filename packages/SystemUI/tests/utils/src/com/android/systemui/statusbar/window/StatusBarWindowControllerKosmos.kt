@@ -19,13 +19,12 @@ package com.android.systemui.statusbar.window
 import android.content.testableContext
 import android.view.fakeWindowManager
 import android.view.windowManagerService
-import com.android.systemui.concurrency.fakeExecutor
-import com.android.systemui.fragments.fragmentService
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.log.logcatLogBuffer
 import com.android.systemui.statusbar.layout.statusBarContentInsetsProvider
+import com.android.systemui.statusbar.multiDisplayStatusBarLogger
 import com.android.systemui.statusbar.policy.mockStatusBarConfigurationController
-import java.util.Optional
+import com.android.systemui.unfold.optionalUnfoldTransitionProgressProvider
 
 val Kosmos.fakeStatusBarWindowController by Kosmos.Fixture { FakeStatusBarWindowController() }
 
@@ -40,11 +39,10 @@ val Kosmos.statusBarWindowControllerImpl by
             mockStatusBarConfigurationController,
             windowManagerService,
             statusBarContentInsetsProvider,
-            fragmentService,
-            Optional.empty(),
-            fakeExecutor,
+            optionalUnfoldTransitionProgressProvider,
             logcatLogBuffer(name = "StatusBarWindowControllerImpl"),
             statusBarWindowControllerImplDisplayId,
+            multiDisplayStatusBarLogger,
         )
     }
 

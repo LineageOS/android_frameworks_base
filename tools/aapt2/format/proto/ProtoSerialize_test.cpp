@@ -739,6 +739,23 @@ TEST(ProtoSerializeTest, SerializeAndDeserializeNonDynamicReference) {
   EXPECT_FALSE(actual_ref->is_dynamic);
 }
 
+TEST(ProtoSerializeTest, SerializeAndDeserializeReferenceWithInvalidName) {
+  pb::Item pb_item;
+  pb::Reference* pb_ref = pb_item.mutable_ref();
+  pb_ref->set_id(0x7f010002);
+  pb_ref->set_name("com.app.a:style/");
+
+  std::string error;
+  std::unique_ptr<Item> item = DeserializeItemFromPb(
+      pb_item, android::ResStringPool(), android::ConfigDescription(), nullptr, nullptr, &error);
+  ASSERT_THAT(error, IsEmpty());
+  ASSERT_THAT(item, NotNull());
+  Reference* actual_ref = ValueCast<Reference>(item.get());
+  ASSERT_THAT(actual_ref, NotNull());
+  EXPECT_EQ(actual_ref->id.value().id, 0x7f010002);
+  EXPECT_FALSE(actual_ref->name.has_value());
+}
+
 TEST(ProtoSerializeTest, CollapsingResourceNamesNoNameCollapseExemptionsSucceeds) {
   const uint32_t id_one_id = 0x7f020000;
   const uint32_t id_two_id = 0x7f020001;

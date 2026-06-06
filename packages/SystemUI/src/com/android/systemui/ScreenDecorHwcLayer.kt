@@ -34,13 +34,13 @@ import android.hardware.graphics.common.DisplayDecorationSupport
 import android.view.DisplayCutout.BOUNDS_POSITION_BOTTOM
 import android.view.DisplayCutout.BOUNDS_POSITION_LEFT
 import android.view.DisplayCutout.BOUNDS_POSITION_LENGTH
-import android.view.DisplayCutout.BOUNDS_POSITION_TOP
 import android.view.DisplayCutout.BOUNDS_POSITION_RIGHT
+import android.view.DisplayCutout.BOUNDS_POSITION_TOP
 import android.view.RoundedCorner
 import android.view.RoundedCorners
 import android.view.Surface
 import androidx.annotation.VisibleForTesting
-import com.android.systemui.util.asIndenting
+import com.android.systemui.dump.util.asIndenting
 import java.io.PrintWriter
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -79,22 +79,25 @@ class ScreenDecorHwcLayer(
 
     init {
         if (displayDecorationSupport.format != PixelFormat.R_8) {
-            throw IllegalArgumentException("Attempting to use unsupported mode " +
-                    "${PixelFormat.formatToString(displayDecorationSupport.format)}")
+            throw IllegalArgumentException(
+                "Attempting to use unsupported mode " +
+                    "${PixelFormat.formatToString(displayDecorationSupport.format)}"
+            )
         }
         if (debug) {
             color = Color.GREEN
             bgColor = Color.TRANSPARENT
             colorMode = ActivityInfo.COLOR_MODE_DEFAULT
             useInvertedAlphaColor = false
-            debugTransparentRegionPaint = Paint().apply {
-                color = 0x2f00ff00 // semi-transparent green
-                style = Paint.Style.FILL
-            }
+            debugTransparentRegionPaint =
+                Paint().apply {
+                    color = 0x2f00ff00 // semi-transparent green
+                    style = Paint.Style.FILL
+                }
         } else {
             colorMode = ActivityInfo.COLOR_MODE_A8
-            useInvertedAlphaColor = displayDecorationSupport.alphaInterpretation ==
-                    AlphaInterpretation.COVERAGE
+            useInvertedAlphaColor =
+                displayDecorationSupport.alphaInterpretation == AlphaInterpretation.COVERAGE
             if (useInvertedAlphaColor) {
                 color = Color.TRANSPARENT
                 bgColor = Color.BLACK
@@ -164,9 +167,7 @@ class ScreenDecorHwcLayer(
         // Cutouts are drawn in DisplayCutoutBaseView.onDraw()
         super.onDraw(canvas)
 
-        debugTransparentRegionPaint?.let {
-            canvas.drawRect(transparentRect, it)
-        }
+        debugTransparentRegionPaint?.let { canvas.drawRect(transparentRect, it) }
     }
 
     override fun gatherTransparentRegion(region: Region?): Boolean {
@@ -206,8 +207,7 @@ class ScreenDecorHwcLayer(
     }
 
     private fun removeCutoutFromTransparentRegion() {
-        displayInfo.displayCutout?.let {
-                cutout ->
+        displayInfo.displayCutout?.let { cutout ->
             if (!cutout.boundingRectLeft.isEmpty) {
                 transparentRect.left =
                     cutout.boundingRectLeft.right.coerceAtLeast(transparentRect.left)
@@ -240,7 +240,7 @@ class ScreenDecorHwcLayer(
             floor(centerX - scaledDistanceX).toInt(),
             floor(centerY - scaledDistanceY).toInt(),
             ceil(centerX + scaledDistanceX).toInt(),
-            ceil(centerY + scaledDistanceY).toInt()
+            ceil(centerY + scaledDistanceY).toInt(),
         )
 
         // Find out which edge the protectionRect belongs and remove that edge from the transparent
@@ -269,12 +269,11 @@ class ScreenDecorHwcLayer(
     private fun removeRoundedCornersFromTransparentRegion() {
         var hasTopOrBottomCutouts = false
         var hasLeftOrRightCutouts = false
-        displayInfo.displayCutout?.let {
-                cutout ->
-            hasTopOrBottomCutouts = !cutout.boundingRectTop.isEmpty ||
-                    !cutout.boundingRectBottom.isEmpty
-            hasLeftOrRightCutouts = !cutout.boundingRectLeft.isEmpty ||
-                    !cutout.boundingRectRight.isEmpty
+        displayInfo.displayCutout?.let { cutout ->
+            hasTopOrBottomCutouts =
+                !cutout.boundingRectTop.isEmpty || !cutout.boundingRectBottom.isEmpty
+            hasLeftOrRightCutouts =
+                !cutout.boundingRectLeft.isEmpty || !cutout.boundingRectRight.isEmpty
         }
         // The goal is to remove the rounded corner areas as small as possible so that we can have a
         // larger transparent region. Therefore, we should always remove from the short edge sides
@@ -285,38 +284,46 @@ class ScreenDecorHwcLayer(
             if (!hasTopOrBottomCutouts && hasLeftOrRightCutouts) {
                 // If there are cutouts only on left or right edges, remove left and right sides
                 // for rounded corners.
-                transparentRect.left = getRoundedCornerSizeByPosition(BOUNDS_POSITION_LEFT)
-                    .coerceAtLeast(transparentRect.left)
+                transparentRect.left =
+                    getRoundedCornerSizeByPosition(BOUNDS_POSITION_LEFT)
+                        .coerceAtLeast(transparentRect.left)
                 transparentRect.right =
-                    (width - getRoundedCornerSizeByPosition(BOUNDS_POSITION_RIGHT))
-                        .coerceAtMost(transparentRect.right)
+                    (width - getRoundedCornerSizeByPosition(BOUNDS_POSITION_RIGHT)).coerceAtMost(
+                        transparentRect.right
+                    )
             } else {
                 // If there are cutouts on top or bottom edges or no cutout at all, remove top
                 // and bottom sides for rounded corners.
-                transparentRect.top = getRoundedCornerSizeByPosition(BOUNDS_POSITION_TOP)
-                    .coerceAtLeast(transparentRect.top)
+                transparentRect.top =
+                    getRoundedCornerSizeByPosition(BOUNDS_POSITION_TOP)
+                        .coerceAtLeast(transparentRect.top)
                 transparentRect.bottom =
-                    (height - getRoundedCornerSizeByPosition(BOUNDS_POSITION_BOTTOM))
-                        .coerceAtMost(transparentRect.bottom)
+                    (height - getRoundedCornerSizeByPosition(BOUNDS_POSITION_BOTTOM)).coerceAtMost(
+                        transparentRect.bottom
+                    )
             }
         } else {
             // Short edges on left & right.
             if (hasTopOrBottomCutouts && !hasLeftOrRightCutouts) {
                 // If there are cutouts only on top or bottom edges, remove top and bottom sides
                 // for rounded corners.
-                transparentRect.top = getRoundedCornerSizeByPosition(BOUNDS_POSITION_TOP)
-                    .coerceAtLeast(transparentRect.top)
+                transparentRect.top =
+                    getRoundedCornerSizeByPosition(BOUNDS_POSITION_TOP)
+                        .coerceAtLeast(transparentRect.top)
                 transparentRect.bottom =
-                    (height - getRoundedCornerSizeByPosition(BOUNDS_POSITION_BOTTOM))
-                        .coerceAtMost(transparentRect.bottom)
+                    (height - getRoundedCornerSizeByPosition(BOUNDS_POSITION_BOTTOM)).coerceAtMost(
+                        transparentRect.bottom
+                    )
             } else {
                 // If there are cutouts on left or right edges or no cutout at all, remove left
                 // and right sides for rounded corners.
-                transparentRect.left = getRoundedCornerSizeByPosition(BOUNDS_POSITION_LEFT)
-                    .coerceAtLeast(transparentRect.left)
+                transparentRect.left =
+                    getRoundedCornerSizeByPosition(BOUNDS_POSITION_LEFT)
+                        .coerceAtLeast(transparentRect.left)
                 transparentRect.right =
-                    (width - getRoundedCornerSizeByPosition(BOUNDS_POSITION_RIGHT))
-                        .coerceAtMost(transparentRect.right)
+                    (width - getRoundedCornerSizeByPosition(BOUNDS_POSITION_RIGHT)).coerceAtMost(
+                        transparentRect.right
+                    )
             }
         }
     }
@@ -337,19 +344,25 @@ class ScreenDecorHwcLayer(
             return
         }
         var degree: Int
-        for (i in RoundedCorner.POSITION_TOP_LEFT
-                until RoundedCorners.ROUNDED_CORNER_POSITION_LENGTH) {
+        for (i in
+            RoundedCorner.POSITION_TOP_LEFT until RoundedCorners.ROUNDED_CORNER_POSITION_LENGTH) {
             canvas.save()
             degree = getRoundedCornerRotationDegree(90 * i)
             canvas.rotate(degree.toFloat())
             canvas.translate(
-                    getRoundedCornerTranslationX(degree).toFloat(),
-                    getRoundedCornerTranslationY(degree).toFloat())
-            if (hasTopRoundedCorner && (i == RoundedCorner.POSITION_TOP_LEFT ||
-                            i == RoundedCorner.POSITION_TOP_RIGHT)) {
+                getRoundedCornerTranslationX(degree).toFloat(),
+                getRoundedCornerTranslationY(degree).toFloat(),
+            )
+            if (
+                hasTopRoundedCorner &&
+                    (i == RoundedCorner.POSITION_TOP_LEFT || i == RoundedCorner.POSITION_TOP_RIGHT)
+            ) {
                 drawRoundedCorner(canvas, roundedCornerDrawableTop, roundedCornerTopSize)
-            } else if (hasBottomRoundedCorner && (i == RoundedCorner.POSITION_BOTTOM_LEFT ||
-                            i == RoundedCorner.POSITION_BOTTOM_RIGHT)) {
+            } else if (
+                hasBottomRoundedCorner &&
+                    (i == RoundedCorner.POSITION_BOTTOM_LEFT ||
+                        i == RoundedCorner.POSITION_BOTTOM_RIGHT)
+            ) {
                 drawRoundedCorner(canvas, roundedCornerDrawableBottom, roundedCornerBottomSize)
             }
             canvas.restore()
@@ -374,7 +387,8 @@ class ScreenDecorHwcLayer(
 
     private fun getRoundedCornerTranslationX(degree: Int): Int {
         return when (degree) {
-            0, 90 -> 0
+            0,
+            90 -> 0
             180 -> -width
             270 -> -height
             else -> throw IllegalArgumentException("Incorrect degree: $degree")
@@ -383,16 +397,15 @@ class ScreenDecorHwcLayer(
 
     private fun getRoundedCornerTranslationY(degree: Int): Int {
         return when (degree) {
-            0, 270 -> 0
+            0,
+            270 -> 0
             90 -> -width
             180 -> -height
             else -> throw IllegalArgumentException("Incorrect degree: $degree")
         }
     }
 
-    /**
-     * Update the rounded corner drawables.
-     */
+    /** Update the rounded corner drawables. */
     fun updateRoundedCornerDrawable(top: Drawable?, bottom: Drawable?) {
         roundedCornerDrawableTop = top
         roundedCornerDrawableBottom = bottom
@@ -400,19 +413,19 @@ class ScreenDecorHwcLayer(
         invalidate()
     }
 
-    /**
-     * Update the rounded corner existence and size.
-     */
+    /** Update the rounded corner existence and size. */
     fun updateRoundedCornerExistenceAndSize(
         hasTop: Boolean,
         hasBottom: Boolean,
         topSize: Int,
-        bottomSize: Int
+        bottomSize: Int,
     ) {
-        if (hasTopRoundedCorner == hasTop &&
+        if (
+            hasTopRoundedCorner == hasTop &&
                 hasBottomRoundedCorner == hasBottom &&
                 roundedCornerTopSize == topSize &&
-                roundedCornerBottomSize == bottomSize) {
+                roundedCornerBottomSize == bottomSize
+        ) {
             return
         }
         hasTopRoundedCorner = hasTop
@@ -427,12 +440,15 @@ class ScreenDecorHwcLayer(
 
     private fun updateRoundedCornerDrawableBounds() {
         if (roundedCornerDrawableTop != null) {
-            roundedCornerDrawableTop?.setBounds(0, 0, roundedCornerTopSize,
-                    roundedCornerTopSize)
+            roundedCornerDrawableTop?.setBounds(0, 0, roundedCornerTopSize, roundedCornerTopSize)
         }
         if (roundedCornerDrawableBottom != null) {
-            roundedCornerDrawableBottom?.setBounds(0, 0, roundedCornerBottomSize,
-                    roundedCornerBottomSize)
+            roundedCornerDrawableBottom?.setBounds(
+                0,
+                0,
+                roundedCornerBottomSize,
+                roundedCornerBottomSize,
+            )
         }
         invalidate()
     }

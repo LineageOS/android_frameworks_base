@@ -3,10 +3,26 @@ container: "system"
 
 flag {
   name: "multidisplay"
-  namespace: "bootanimation"
+  namespace: "systemui"
   description: "Enable boot animation on multiple displays (e.g. foldables)"
   bug: "335406617"
   is_fixed_read_only: true
 }
 
+flag {
+    name: "boot_animation_2026"
+    namespace: "systemui"
+    description: "Enables dynamic color splash screen during boot."
+    bug: "478293742"
+}
+
+flag {
+    name: "multithreaded_image_load"
+    namespace: "systemui"
+    description: "Enable multi-threaded image decoding for smoother playback."
+    bug: "505499734"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
 

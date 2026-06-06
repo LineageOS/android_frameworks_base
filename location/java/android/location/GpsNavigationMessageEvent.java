@@ -28,8 +28,6 @@ import java.security.InvalidParameterException;
  * Events are delivered to registered instances of {@link Listener}.
  *
  * @deprecated use {@link GnssNavigationMessage} instead.
- *
- * @hide
  */
 @Deprecated
 @SystemApi
@@ -58,8 +56,6 @@ public class GpsNavigationMessageEvent implements Parcelable {
      * Used for receiving GPS satellite Navigation Messages from the GPS engine.
      * You can implement this interface and call
      * {@link LocationManager#addGpsNavigationMessageListener}.
-     *
-     * @hide
      */
     @SystemApi
     public interface Listener {

@@ -15,14 +15,15 @@
  */
 
 package android.content.integrity;
+import android.annotation.Hide;
+
 
 import static com.android.internal.util.Preconditions.checkArgument;
 
 /**
  * Utils class for simple operations used in integrity module.
- *
- * @hide
  */
+@Hide
 public class IntegrityUtils {
 
     private static final char[] HEX_CHARS = "0123456789ABCDEF".toCharArray();

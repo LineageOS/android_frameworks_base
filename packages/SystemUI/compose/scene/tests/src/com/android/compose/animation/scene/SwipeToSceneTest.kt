@@ -16,6 +16,11 @@
 
 package com.android.compose.animation.scene
 
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
+import android.util.Log
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
@@ -24,26 +29,39 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.overscroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.node.DelegatableNode
+import androidx.compose.ui.node.DelegatingNode
+import androidx.compose.ui.node.SemanticsModifierNode
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.test.ScrollWheel
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsMatcher.Companion.keyIsDefined
+import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -54,22 +72,45 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.swipeWithVelocity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.compose.animation.scene.RecordingOverscrollEffect.Companion.SemanticsKey
+import com.android.compose.animation.scene.RecordingOverscrollEffect.PerformFlingInvocation
+import com.android.compose.animation.scene.RecordingOverscrollEffectSubject.Companion.assertThat
 import com.android.compose.animation.scene.TestOverlays.OverlayA
 import com.android.compose.animation.scene.TestOverlays.OverlayB
 import com.android.compose.animation.scene.TestScenes.SceneA
 import com.android.compose.animation.scene.TestScenes.SceneB
 import com.android.compose.animation.scene.TestScenes.SceneC
 import com.android.compose.animation.scene.TestScenes.SceneD
+import com.android.compose.animation.scene.content.state.TransitionState.Transition.ChangeScene
+import com.android.compose.animation.scene.inContent as inSemanticContent
 import com.android.compose.animation.scene.subjects.assertThat
+import com.android.compose.gesture.effect.ContentOverscrollEffect
+import com.android.compose.gesture.effect.ContentOverscrollEffectOptions
+import com.android.compose.gesture.effect.ContentOverscrollFactory
+import com.android.compose.gesture.effect.OffsetOverscrollEffect
+import com.android.compose.modifiers.thenIf
+import com.android.systemui.Flags.FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT
+import com.google.common.truth.FailureMetadata
+import com.google.common.truth.FloatSubject
+import com.google.common.truth.Subject
+import com.google.common.truth.Truth.assertAbout
 import com.google.common.truth.Truth.assertThat
+import com.google.errorprone.annotations.CheckReturnValue
+import kotlinx.coroutines.CoroutineScope
+import org.junit.Assume.assumeFalse
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.compose.createComposeRule
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
-@RunWith(AndroidJUnit4::class)
-class SwipeToSceneTest {
+@RunWith(ParameterizedAndroidJunit4::class)
+class SwipeToSceneTest(val useOverscroll: Boolean) {
+
     companion object {
         private val LayoutWidth = 200.dp
         private val LayoutHeight = 400.dp
@@ -85,9 +126,15 @@ class SwipeToSceneTest {
         /** The middle-left of the layout, in pixels. */
         private val Density.middleLeft: Offset
             get() = Offset(0f, (LayoutHeight / 2).toPx())
+
+        @JvmStatic
+        @Parameters(name = "overscroll={0}")
+        fun getParams(): List<Boolean> = listOf(true, false)
     }
 
     @get:Rule val rule = createComposeRule()
+
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     private fun layoutState(
         initialScene: SceneKey = SceneA,
@@ -98,30 +145,38 @@ class SwipeToSceneTest {
         }
     }
 
+    val mutableUserActionsSceneA =
+        mutableStateMapOf(Swipe.Left to SceneB, Swipe.Down to SceneC, Swipe.Up to SceneB)
+
     /** The content under test. */
     @Composable
     private fun TestContent(
         layoutState: SceneTransitionLayoutState,
         swipesEnabled: () -> Boolean = { true },
     ) {
-        SceneTransitionLayout(
+        SceneTransitionLayoutForTesting(
             state = layoutState,
             modifier = Modifier.size(LayoutWidth, LayoutHeight).testTag(TestElements.Foo.debugName),
         ) {
             scene(
                 key = SceneA,
-                userActions =
-                    if (swipesEnabled())
-                        mapOf(Swipe.Left to SceneB, Swipe.Down to SceneC, Swipe.Up to SceneB)
-                    else emptyMap(),
+                userActions = if (swipesEnabled()) mutableUserActionsSceneA else emptyMap(),
             ) {
-                Box(Modifier.fillMaxSize())
+                Box(
+                    Modifier.fillMaxSize().thenIf(useOverscroll) {
+                        Modifier.overscroll(verticalOverscrollEffect)
+                    }
+                )
             }
             scene(
                 key = SceneB,
                 userActions = if (swipesEnabled()) mapOf(Swipe.Right to SceneA) else emptyMap(),
             ) {
-                Box(Modifier.fillMaxSize())
+                Box(
+                    Modifier.fillMaxSize().thenIf(useOverscroll) {
+                        Modifier.overscroll(verticalOverscrollEffect)
+                    }
+                )
             }
             scene(
                 key = SceneC,
@@ -136,25 +191,33 @@ class SwipeToSceneTest {
                         )
                     else emptyMap(),
             ) {
-                Box(Modifier.fillMaxSize())
+                Box(
+                    Modifier.fillMaxSize().thenIf(useOverscroll) {
+                        Modifier.overscroll(verticalOverscrollEffect)
+                    }
+                )
             }
             scene(
                 key = SceneD,
                 userActions = if (swipesEnabled()) mapOf(Swipe.Up to SceneC) else emptyMap(),
             ) {
-                Box(Modifier.fillMaxSize())
+                Box(
+                    Modifier.fillMaxSize().thenIf(useOverscroll) {
+                        Modifier.overscroll(verticalOverscrollEffect)
+                    }
+                )
             }
         }
     }
 
     @Test
-    fun testDragWithPositionalThreshold() {
+    fun testDragWithPositionalThreshold() = runSwipeTest {
         // The draggable touch slop, i.e. the min px distance a touch pointer must move before it is
         // detected as a drag event.
         var touchSlop = 0f
 
         val layoutState = layoutState()
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             TestContent(layoutState)
         }
@@ -164,7 +227,7 @@ class SwipeToSceneTest {
 
         // Drag left (i.e. from right to left) by 55dp. We pick 55dp here because 56dp is the
         // positional threshold from which we commit the gesture.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(middle)
 
             // We use a high delay so that the velocity of the gesture is slow (otherwise it would
@@ -183,7 +246,7 @@ class SwipeToSceneTest {
 
         // Release the finger. We should now be animating back to A (currentScene = SceneA) given
         // that 55dp < positional threshold.
-        rule.onRoot().performTouchInput { up() }
+        onRoot().performTouchInput { up() }
         transition = assertThat(layoutState.transitionState).isSceneTransition()
         assertThat(transition).hasFromScene(SceneA)
         assertThat(transition).hasToScene(SceneB)
@@ -192,13 +255,13 @@ class SwipeToSceneTest {
         assertThat(transition).isInitiatedByUserInput()
 
         // Wait for the animation to finish. We should now be in scene A.
-        rule.waitForIdle()
+        waitForIdle()
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneA)
 
         // Now we do the same but vertically and with a drag distance of 56dp, which is >=
         // positional threshold.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(middle)
             moveBy(Offset(0f, 56.dp.toPx() + touchSlop), delayMillis = 1_000)
         }
@@ -213,7 +276,7 @@ class SwipeToSceneTest {
 
         // Release the finger. We should now be animating to C (currentScene = SceneC) given
         // that 56dp >= positional threshold.
-        rule.onRoot().performTouchInput { up() }
+        onRoot().performTouchInput { up() }
         transition = assertThat(layoutState.transitionState).isSceneTransition()
         assertThat(transition).hasFromScene(SceneA)
         assertThat(transition).hasToScene(SceneC)
@@ -222,18 +285,18 @@ class SwipeToSceneTest {
         assertThat(transition).isInitiatedByUserInput()
 
         // Wait for the animation to finish. We should now be in scene C.
-        rule.waitForIdle()
+        waitForIdle()
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneC)
     }
 
     @Test
-    fun testSwipeWithVelocityThreshold() {
+    fun testSwipeWithVelocityThreshold() = runSwipeTest {
         // The draggable touch slop, i.e. the min px distance a touch pointer must move before it is
         // detected as a drag event.
         var touchSlop = 0f
         val layoutState = layoutState()
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             TestContent(layoutState)
         }
@@ -245,7 +308,7 @@ class SwipeToSceneTest {
         // because 125 dp/s is the velocity threshold from which we commit the gesture. We also use
         // a swipe distance < 56dp, the positional threshold, to make sure that we don't commit
         // the gesture because of a large enough swipe distance.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             swipeWithVelocity(
                 start = middle,
                 end = middle - Offset(55.dp.toPx() + touchSlop, 0f),
@@ -262,7 +325,7 @@ class SwipeToSceneTest {
         assertThat(transition).hasProgress(55.dp / LayoutWidth)
 
         // Wait for the animation to finish. We should now be in scene A.
-        rule.waitForIdle()
+        waitForIdle()
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneA)
 
@@ -270,7 +333,7 @@ class SwipeToSceneTest {
         // velocity threshold. Note that in theory we could have used 125 dp (= velocity threshold)
         // but it doesn't work reliably with how swipeWithVelocity() computes move events to get to
         // the target velocity, probably because of float rounding errors.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             swipeWithVelocity(
                 start = middle,
                 end = middle + Offset(0f, 55.dp.toPx() + touchSlop),
@@ -286,20 +349,20 @@ class SwipeToSceneTest {
         assertThat(transition).hasProgress(55.dp / LayoutHeight)
 
         // Wait for the animation to finish. We should now be in scene C.
-        rule.waitForIdle()
+        waitForIdle()
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneC)
     }
 
     @Test
-    fun multiPointerSwipe() {
+    fun multiPointerSwipe() = runSwipeTest {
         // Start at scene C.
         val layoutState = layoutState(SceneC)
 
         // The draggable touch slop, i.e. the min px distance a touch pointer must move before it is
         // detected as a drag event.
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             TestContent(layoutState)
         }
@@ -308,7 +371,7 @@ class SwipeToSceneTest {
         assertThat(layoutState.transitionState).hasCurrentScene(SceneC)
 
         // Swipe down with two fingers.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             repeat(2) { i -> down(pointerId = i, middle) }
             repeat(2) { i ->
                 moveBy(pointerId = i, Offset(0f, touchSlop + 10.dp.toPx()), delayMillis = 1_000)
@@ -322,21 +385,21 @@ class SwipeToSceneTest {
 
         // Release the fingers and wait for the animation to end. We are back to C because we only
         // swiped 10dp.
-        rule.onRoot().performTouchInput { repeat(2) { i -> up(pointerId = i) } }
-        rule.waitForIdle()
+        onRoot().performTouchInput { repeat(2) { i -> up(pointerId = i) } }
+        waitForIdle()
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneC)
     }
 
     @Test
-    fun defaultEdgeSwipe() {
+    fun defaultEdgeSwipe() = runSwipeTest {
         // Start at scene C.
         val layoutState = layoutState(SceneC)
 
         // The draggable touch slop, i.e. the min px distance a touch pointer must move before it is
         // detected as a drag event.
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             TestContent(layoutState)
         }
@@ -345,7 +408,7 @@ class SwipeToSceneTest {
         assertThat(layoutState.transitionState).hasCurrentScene(SceneC)
 
         // Swipe down from the top edge.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(middleTop)
             moveBy(Offset(0f, touchSlop + 10.dp.toPx()), delayMillis = 1_000)
         }
@@ -357,13 +420,13 @@ class SwipeToSceneTest {
 
         // Release the fingers and wait for the animation to end. We are back to C because we only
         // swiped 10dp.
-        rule.onRoot().performTouchInput { up() }
-        rule.waitForIdle()
+        onRoot().performTouchInput { up() }
+        waitForIdle()
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneC)
 
         // Swipe right from the left edge.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(middleLeft)
             moveBy(Offset(touchSlop + 10.dp.toPx(), 0f), delayMillis = 1_000)
         }
@@ -375,14 +438,14 @@ class SwipeToSceneTest {
 
         // Release the fingers and wait for the animation to end. We are back to C because we only
         // swiped 10dp.
-        rule.onRoot().performTouchInput { up() }
-        rule.waitForIdle()
+        onRoot().performTouchInput { up() }
+        waitForIdle()
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneC)
     }
 
     @Test
-    fun swipeDistance() {
+    fun swipeDistance() = runSwipeTestAndFinishGesture {
         // The draggable touch slop, i.e. the min px distance a touch pointer must move before it is
         // detected as a drag event.
         var touchSlop = 0f
@@ -399,7 +462,7 @@ class SwipeToSceneTest {
             )
         assertThat(verticalSwipeDistance).isNotEqualTo(LayoutHeight)
 
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
 
             SceneTransitionLayout(
@@ -416,7 +479,7 @@ class SwipeToSceneTest {
         assertThat(layoutState.currentTransition).isNull()
 
         // Swipe by half of verticalSwipeDistance.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(middleTop)
             moveBy(Offset(0f, touchSlop + (verticalSwipeDistance / 2).toPx()), delayMillis = 1_000)
         }
@@ -428,16 +491,16 @@ class SwipeToSceneTest {
     }
 
     @Test
-    fun swipeByTouchSlop() {
+    fun swipeByTouchSlop() = runSwipeTestAndFinishGesture {
         val layoutState = layoutState()
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             TestContent(layoutState)
         }
 
         // Swipe down by exactly touchSlop, so that the drag overSlop is 0f.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(middle)
             moveBy(Offset(0f, touchSlop), delayMillis = 1_000)
         }
@@ -447,13 +510,13 @@ class SwipeToSceneTest {
         assertThat(transition).hasToScene(SceneC)
 
         // Release the finger, animating back to scene A.
-        rule.onRoot().performTouchInput { up() }
-        rule.waitForIdle()
+        onRoot().performTouchInput { up() }
+        waitForIdle()
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneA)
 
         // Swipe up by exactly touchSlop, so that the drag overSlop is 0f.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(middle)
             moveBy(Offset(0f, -touchSlop), delayMillis = 1_000)
         }
@@ -463,13 +526,13 @@ class SwipeToSceneTest {
         assertThat(transition).hasToScene(SceneB)
 
         // Release the finger, animating back to scene A.
-        rule.onRoot().performTouchInput { up() }
-        rule.waitForIdle()
+        onRoot().performTouchInput { up() }
+        waitForIdle()
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneA)
 
         // Swipe left by exactly touchSlop, so that the drag overSlop is 0f.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(middle)
             moveBy(Offset(-touchSlop, 0f), delayMillis = 1_000)
         }
@@ -480,31 +543,31 @@ class SwipeToSceneTest {
     }
 
     @Test
-    fun swipeEnabledLater() {
+    fun swipeEnabledLater() = runSwipeTestAndFinishGesture {
         val layoutState = layoutState()
         var swipesEnabled by mutableStateOf(false)
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             TestContent(layoutState, swipesEnabled = { swipesEnabled })
         }
 
         // Drag down from the middle. This should not do anything, because swipes are disabled.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(middle)
             moveBy(Offset(0f, touchSlop), delayMillis = 1_000)
         }
         assertThat(layoutState.currentTransition).isNull()
 
         // Release finger.
-        rule.onRoot().performTouchInput { up() }
+        onRoot().performTouchInput { up() }
 
         // Enable swipes.
         swipesEnabled = true
-        rule.waitForIdle()
+        waitForIdle()
 
         // Drag down from the middle. Now it should start a transition.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(middle)
             moveBy(Offset(0f, touchSlop), delayMillis = 1_000)
         }
@@ -512,14 +575,14 @@ class SwipeToSceneTest {
     }
 
     @Test
-    fun mousePointerSwipe() {
+    fun mousePointerSwipe() = runSwipeTest {
         // Start at scene C.
         val layoutState = layoutState(SceneC)
 
         // The draggable touch slop, i.e. the min px distance a touch pointer must move before it is
         // detected as a drag event.
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             TestContent(layoutState)
         }
@@ -527,7 +590,7 @@ class SwipeToSceneTest {
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneC)
 
-        rule.onRoot().performMouseInput {
+        onRoot().performMouseInput {
             enter(middle)
             press()
             moveBy(Offset(0f, touchSlop + 10.dp.toPx()), 1_000)
@@ -539,27 +602,27 @@ class SwipeToSceneTest {
         assertThat(transition).hasFromScene(SceneC)
         assertThat(transition).hasToScene(SceneD)
 
-        rule.onRoot().performMouseInput {
+        onRoot().performMouseInput {
             release()
             exit(middle)
         }
         // Release the mouse primary button and wait for the animation to end. We are back to C
         // because we only swiped 10dp.
-        rule.waitForIdle()
+        waitForIdle()
         assertThat(layoutState.transitionState).isIdle()
         assertThat(layoutState.transitionState).hasCurrentScene(SceneC)
     }
 
     @Test
-    fun mouseWheel_pointerInputApi_ignoredByStl() {
+    fun mouseWheel_pointerInputApi_ignoredByStl() = runSwipeTest {
         val layoutState = layoutState()
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             TestContent(layoutState)
         }
 
-        rule.onRoot().performMouseInput {
+        onRoot().performMouseInput {
             enter(middle)
             scroll(touchSlop, ScrollWheel.Vertical)
         }
@@ -569,10 +632,10 @@ class SwipeToSceneTest {
     }
 
     @Test
-    fun mouseWheel_scrollableCannotScroll_ignoredByStl() {
+    fun mouseWheel_scrollableCannotScroll_ignoredByStl() = runSwipeTest {
         val layoutState = layoutState()
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             SceneTransitionLayout(layoutState, Modifier.size(LayoutWidth, LayoutHeight)) {
                 scene(SceneA, userActions = mapOf(Swipe.Up to SceneB, Swipe.Down to SceneB)) {
@@ -586,7 +649,7 @@ class SwipeToSceneTest {
             }
         }
 
-        rule.onRoot().performMouseInput {
+        onRoot().performMouseInput {
             enter(middle)
             scroll(touchSlop, ScrollWheel.Vertical)
         }
@@ -596,11 +659,11 @@ class SwipeToSceneTest {
     }
 
     @Test
-    fun mouseWheel_scrollableConsume_ignoredByStl() {
+    fun mouseWheel_scrollableConsume_ignoredByStl() = runSwipeTest {
         val layoutState = layoutState()
         var touchSlop = 0f
         var lastScroll = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             SceneTransitionLayout(layoutState, Modifier.size(LayoutWidth, LayoutHeight)) {
                 scene(SceneA, userActions = mapOf(Swipe.Down to SceneB)) {
@@ -620,7 +683,7 @@ class SwipeToSceneTest {
             }
         }
 
-        rule.onRoot().performMouseInput {
+        onRoot().performMouseInput {
             enter(middle)
             scroll(touchSlop * 10, ScrollWheel.Vertical)
         }
@@ -634,7 +697,7 @@ class SwipeToSceneTest {
     }
 
     @Test
-    fun transitionKey() {
+    fun transitionKey() = runSwipeTestAndFinishGesture {
         val transitionkey = TransitionKey(debugName = "foo")
         val state =
             layoutState(
@@ -649,7 +712,7 @@ class SwipeToSceneTest {
             )
 
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             SceneTransitionLayout(state, Modifier.size(LayoutWidth, LayoutHeight)) {
                 scene(
@@ -667,7 +730,7 @@ class SwipeToSceneTest {
         }
 
         // Move the pointer up to swipe to scene B using the new transition.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(center)
             moveBy(Offset(0f, -touchSlop - 1.dp.toPx()), delayMillis = 1_000)
         }
@@ -676,7 +739,7 @@ class SwipeToSceneTest {
     }
 
     @Test
-    fun dynamicSwipeDistance() {
+    fun dynamicSwipeDistance() = runSwipeTestAndFinishGesture {
         val swipeDistance =
             object : UserActionDistance {
                 override fun UserActionDistanceScope.absoluteDistance(
@@ -706,7 +769,7 @@ class SwipeToSceneTest {
         val fooSize = 25.dp
 
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
 
             SceneTransitionLayout(state, Modifier.size(layoutSize)) {
@@ -723,13 +786,13 @@ class SwipeToSceneTest {
 
         // Swipe up by half the expected distance to get to 50% progress.
         val expectedDistance = layoutSize - fooYOffset - fooSize
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             val middle = (layoutSize / 2).toPx()
             down(Offset(middle, middle))
             moveBy(Offset(0f, -touchSlop - (expectedDistance / 2f).toPx()), delayMillis = 1_000)
         }
 
-        rule.waitForIdle()
+        waitForIdle()
         val transition = assertThat(state.transitionState).isSceneTransition()
         assertThat(transition).hasFromScene(SceneA)
         assertThat(transition).hasToScene(SceneB)
@@ -737,31 +800,30 @@ class SwipeToSceneTest {
     }
 
     @Test
-    fun startEnd_ltrLayout() {
-        val state =
-            rule.runOnUiThread {
-                MutableSceneTransitionLayoutStateForTests(
-                    initialScene = SceneA,
-                    transitions =
-                        transitions {
-                            from(SceneA, to = SceneB) {
-                                // We go to B by swiping to the start (left in LTR), so we make
-                                // scene B appear from the end (right) edge.
-                                translate(SceneB.rootElementKey, Edge.End)
-                            }
+    fun startEnd_ltrLayout() = runSwipeTestAndFinishGesture {
+        val state = runOnUiThread {
+            MutableSceneTransitionLayoutStateForTests(
+                initialScene = SceneA,
+                transitions =
+                    transitions {
+                        from(SceneA, to = SceneB) {
+                            // We go to B by swiping to the start (left in LTR), so we make
+                            // scene B appear from the end (right) edge.
+                            translate(SceneB.rootElementKey, Edge.End)
+                        }
 
-                            from(SceneA, to = SceneC) {
-                                // We go to C by swiping to the end (right in LTR), so we make
-                                // scene C appear from the start (left) edge.
-                                translate(SceneC.rootElementKey, Edge.Start)
-                            }
-                        },
-                )
-            }
+                        from(SceneA, to = SceneC) {
+                            // We go to C by swiping to the end (right in LTR), so we make
+                            // scene C appear from the start (left) edge.
+                            translate(SceneC.rootElementKey, Edge.Start)
+                        }
+                    },
+            )
+        }
 
         val layoutSize = 200.dp
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             SceneTransitionLayoutForTesting(state, Modifier.size(layoutSize)) {
                 scene(SceneA, userActions = mapOf(Swipe.Start to SceneB, Swipe.End to SceneC)) {
@@ -773,7 +835,7 @@ class SwipeToSceneTest {
         }
 
         // Swipe to the left (start).
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             val middle = (layoutSize / 2).toPx()
             down(Offset(middle, middle))
             moveBy(Offset(-touchSlop, 0f), delayMillis = 1_000)
@@ -788,13 +850,13 @@ class SwipeToSceneTest {
             .assertPositionInRootIsEqualTo(layoutSize, 0.dp)
 
         // Release to go back to A.
-        rule.onRoot().performTouchInput { up() }
-        rule.waitForIdle()
+        onRoot().performTouchInput { up() }
+        waitForIdle()
         assertThat(state.transitionState).isIdle()
         assertThat(state.transitionState).hasCurrentScene(SceneA)
 
         // Swipe to the right (end).
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             val middle = (layoutSize / 2).toPx()
             down(Offset(middle, middle))
             moveBy(Offset(touchSlop, 0f), delayMillis = 1_000)
@@ -810,31 +872,30 @@ class SwipeToSceneTest {
     }
 
     @Test
-    fun startEnd_rtlLayout() {
-        val state =
-            rule.runOnUiThread {
-                MutableSceneTransitionLayoutStateForTests(
-                    initialScene = SceneA,
-                    transitions =
-                        transitions {
-                            from(SceneA, to = SceneB) {
-                                // We go to B by swiping to the start (right in RTL), so we make
-                                // scene B appear from the end (left) edge.
-                                translate(SceneB.rootElementKey, Edge.End)
-                            }
+    fun startEnd_rtlLayout() = runSwipeTestAndFinishGesture {
+        val state = runOnUiThread {
+            MutableSceneTransitionLayoutStateForTests(
+                initialScene = SceneA,
+                transitions =
+                    transitions {
+                        from(SceneA, to = SceneB) {
+                            // We go to B by swiping to the start (right in RTL), so we make
+                            // scene B appear from the end (left) edge.
+                            translate(SceneB.rootElementKey, Edge.End)
+                        }
 
-                            from(SceneA, to = SceneC) {
-                                // We go to C by swiping to the end (left in RTL), so we make
-                                // scene C appear from the start (right) edge.
-                                translate(SceneC.rootElementKey, Edge.Start)
-                            }
-                        },
-                )
-            }
+                        from(SceneA, to = SceneC) {
+                            // We go to C by swiping to the end (left in RTL), so we make
+                            // scene C appear from the start (right) edge.
+                            translate(SceneC.rootElementKey, Edge.Start)
+                        }
+                    },
+            )
+        }
 
         val layoutSize = 200.dp
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 SceneTransitionLayoutForTesting(state, Modifier.size(layoutSize)) {
@@ -848,7 +909,7 @@ class SwipeToSceneTest {
         }
 
         // Swipe to the left (end).
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             val middle = (layoutSize / 2).toPx()
             down(Offset(middle, middle))
             moveBy(Offset(-touchSlop, 0f), delayMillis = 1_000)
@@ -863,13 +924,13 @@ class SwipeToSceneTest {
             .assertPositionInRootIsEqualTo(layoutSize, 0.dp)
 
         // Release to go back to A.
-        rule.onRoot().performTouchInput { up() }
-        rule.waitForIdle()
+        onRoot().performTouchInput { up() }
+        waitForIdle()
         assertThat(state.transitionState).isIdle()
         assertThat(state.transitionState).hasCurrentScene(SceneA)
 
         // Swipe to the right (start).
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             val middle = (layoutSize / 2).toPx()
             down(Offset(middle, middle))
             moveBy(Offset(touchSlop, 0f), delayMillis = 1_000)
@@ -885,10 +946,10 @@ class SwipeToSceneTest {
     }
 
     @Test
-    fun sceneWithoutSwipesDoesNotConsumeGestures() {
+    fun sceneWithoutSwipesDoesNotConsumeGestures() = runSwipeTest {
         val buttonTag = "button"
 
-        rule.setContent {
+        setContent {
             Box {
                 var count by remember { mutableStateOf(0) }
                 Button(onClick = { count++ }, Modifier.testTag(buttonTag).align(Alignment.Center)) {
@@ -903,19 +964,19 @@ class SwipeToSceneTest {
             }
         }
 
-        rule.onNodeWithTag(buttonTag).assertTextEquals("Count: 0")
+        onNodeWithTag(buttonTag).assertTextEquals("Count: 0")
 
         // Click on the root at its center, where the button is located. Clicks should go through
         // the STL and reach the button given that there is no swipes for the current scene.
-        repeat(3) { rule.onRoot().performClick() }
-        rule.onNodeWithTag(buttonTag).assertTextEquals("Count: 3")
+        repeat(3) { onRoot().performClick() }
+        onNodeWithTag(buttonTag).assertTextEquals("Count: 3")
     }
 
     @Test
-    fun swipeToSceneSupportsUpdates() {
-        val state = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
+    fun swipeToSceneSupportsUpdates() = runSwipeTest {
+        val state = runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
 
-        rule.setContent {
+        setContent {
             SceneTransitionLayout(state) {
                 // SceneA only has vertical actions, so only one vertical Modifier.swipeToScene()
                 // is composed.
@@ -932,24 +993,24 @@ class SwipeToSceneTest {
         assertThat(state.transitionState).hasCurrentScene(SceneA)
 
         // Swipe up to scene B.
-        rule.onRoot().performTouchInput { swipeUp() }
-        rule.waitForIdle()
+        onRoot().performTouchInput { swipeUp() }
+        waitForIdle()
         assertThat(state.transitionState).isIdle()
         assertThat(state.transitionState).hasCurrentScene(SceneB)
 
         // Swipe right to scene C.
-        rule.onRoot().performTouchInput { swipeRight() }
-        rule.waitForIdle()
+        onRoot().performTouchInput { swipeRight() }
+        waitForIdle()
         assertThat(state.transitionState).isIdle()
         assertThat(state.transitionState).hasCurrentScene(SceneC)
     }
 
     @Test
-    fun swipeToSceneNodeIsKeptWhenDisabled() {
+    fun swipeToSceneNodeIsKeptWhenDisabled() = runSwipeTestAndFinishGesture {
         var hasHorizontalActions by mutableStateOf(false)
-        val state = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
+        val state = runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             SceneTransitionLayout(state) {
                 scene(
@@ -971,7 +1032,7 @@ class SwipeToSceneTest {
         }
 
         // Swipe down to start a transition to B.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(middle)
             moveBy(Offset(0f, touchSlop))
         }
@@ -981,15 +1042,15 @@ class SwipeToSceneTest {
         // Add new horizontal user actions. This should not stop the current transition, even if a
         // new horizontal Modifier.swipeToScene() handler is introduced where the vertical one was.
         hasHorizontalActions = true
-        rule.waitForIdle()
+        waitForIdle()
         assertThat(state.transitionState).isSceneTransition()
     }
 
     @Test
-    fun nestedScroll_useFromSourceInfo() {
-        val state = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
+    fun nestedScroll_useFromSourceInfo() = runSwipeTestAndFinishGesture {
+        val state = runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             SceneTransitionLayout(state) {
                 scene(
@@ -1009,9 +1070,11 @@ class SwipeToSceneTest {
         }
 
         // Swiping down from the middle of the screen leads to B.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(center)
-            moveBy(Offset(0f, touchSlop + 1f))
+            // crossing the touch slop must be a couple frames to keep the velocity below the
+            // fling threshold
+            moveBy(Offset(0f, touchSlop + 1f), delayMillis = 64)
         }
 
         var transition = assertThat(state.transitionState).isSceneTransition()
@@ -1019,13 +1082,13 @@ class SwipeToSceneTest {
         assertThat(transition).hasToScene(SceneB)
 
         // Release finger and wait to settle back to A.
-        rule.onRoot().performTouchInput { up() }
-        rule.waitForIdle()
+        onRoot().performTouchInput { up() }
+        waitForIdle()
         assertThat(state.transitionState).isIdle()
         assertThat(state.transitionState).hasCurrentScene(SceneA)
 
         // Swiping down from the top of the screen leads to B.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(center.copy(y = 0f))
             moveBy(Offset(0f, touchSlop + 1f))
         }
@@ -1036,10 +1099,10 @@ class SwipeToSceneTest {
     }
 
     @Test
-    fun nestedScroll_ignoreMouseWheel() {
-        val state = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
+    fun nestedScroll_ignoreMouseWheel() = runSwipeTest {
+        val state = runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             SceneTransitionLayout(state) {
                 scene(SceneA, userActions = mapOf(Swipe.Down to SceneB)) {
@@ -1053,58 +1116,56 @@ class SwipeToSceneTest {
             }
         }
 
-        rule.onRoot().performMouseInput {
-            scroll(-touchSlop - 1f, scrollWheel = ScrollWheel.Vertical)
-        }
+        onRoot().performMouseInput { scroll(-touchSlop - 1f, scrollWheel = ScrollWheel.Vertical) }
         assertThat(state.transitionState).isIdle()
     }
 
     @Test
-    fun nestedScroll_keepPriorityEvenIfWeCanNoLongerScrollOnThatDirection() {
-        val state = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
-        var touchSlop = 0f
-        rule.setContent {
-            touchSlop = LocalViewConfiguration.current.touchSlop
-            SceneTransitionLayout(state) {
-                scene(SceneA, userActions = mapOf(Swipe.Down to SceneB)) {
-                    // Use a fullscreen nested scrollable to use the nested scroll connection.
-                    Box(
-                        Modifier.fillMaxSize()
-                            .scrollable(rememberScrollableState { 0f }, Orientation.Vertical)
-                    )
+    fun nestedScroll_keepPriorityEvenIfWeCanNoLongerScrollOnThatDirection() =
+        runSwipeTestAndFinishGesture {
+            val state = runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
+            var touchSlop = 0f
+            setContent {
+                touchSlop = LocalViewConfiguration.current.touchSlop
+                SceneTransitionLayout(state) {
+                    scene(SceneA, userActions = mapOf(Swipe.Down to SceneB)) {
+                        // Use a fullscreen nested scrollable to use the nested scroll connection.
+                        Box(
+                            Modifier.fillMaxSize()
+                                .scrollable(rememberScrollableState { 0f }, Orientation.Vertical)
+                        )
+                    }
+                    scene(SceneB) { Box(Modifier.fillMaxSize()) }
                 }
-                scene(SceneB) { Box(Modifier.fillMaxSize()) }
             }
+
+            fun TouchInjectionScope.height() = bottom
+            fun TouchInjectionScope.halfHeight() = height() / 2f
+
+            onRoot().performTouchInput {
+                down(center.copy(y = 0f))
+                moveBy(Offset(0f, touchSlop + halfHeight()))
+            }
+            val transition = assertThat(state.transitionState).isSceneTransition()
+            assertThat(transition).hasProgress(0.5f, tolerance = 0.01f)
+
+            // The progress should never go above 100%.
+            onRoot().performTouchInput { moveBy(Offset(0f, height())) }
+            assertThat(transition).hasProgress(1f, tolerance = 0.01f)
+
+            // Because the overscroll effect of scene B is not attached, swiping in the opposite
+            // direction will directly decrease the progress.
+            onRoot().performTouchInput { moveBy(Offset(0f, -halfHeight())) }
+            assertThat(transition).hasProgress(0.5f, tolerance = 0.01f)
         }
-
-        fun TouchInjectionScope.height() = bottom
-        fun TouchInjectionScope.halfHeight() = height() / 2f
-
-        rule.onRoot().performTouchInput {
-            down(center.copy(y = 0f))
-            moveBy(Offset(0f, touchSlop + halfHeight()))
-        }
-        val transition = assertThat(state.transitionState).isSceneTransition()
-        assertThat(transition).hasProgress(0.5f, tolerance = 0.01f)
-
-        // The progress should never go above 100%.
-        rule.onRoot().performTouchInput { moveBy(Offset(0f, height())) }
-        assertThat(transition).hasProgress(1f, tolerance = 0.01f)
-
-        // Because the overscroll effect of scene B is not attached, swiping in the opposite
-        // direction will directly decrease the progress.
-        rule.onRoot().performTouchInput { moveBy(Offset(0f, -halfHeight())) }
-        assertThat(transition).hasProgress(0.5f, tolerance = 0.01f)
-    }
 
     @Test
-    fun nestedScroll_replaceOverlay() {
-        val state =
-            rule.runOnUiThread {
-                MutableSceneTransitionLayoutStateForTests(SceneA, initialOverlays = setOf(OverlayA))
-            }
+    fun nestedScroll_replaceOverlay() = runSwipeTest {
+        val state = runOnUiThread {
+            MutableSceneTransitionLayoutStateForTests(SceneA, initialOverlays = setOf(OverlayA))
+        }
         var touchSlop = 0f
-        rule.setContent {
+        setContent {
             touchSlop = LocalViewConfiguration.current.touchSlop
             SceneTransitionLayout(state) {
                 scene(SceneA) { Box(Modifier.fillMaxSize()) }
@@ -1122,7 +1183,7 @@ class SwipeToSceneTest {
         }
 
         // Swipe down 100% to replace A by B.
-        rule.onRoot().performTouchInput {
+        onRoot().performTouchInput {
             down(center.copy(y = 0f))
             moveBy(Offset(0f, touchSlop + bottom))
         }
@@ -1135,22 +1196,23 @@ class SwipeToSceneTest {
         assertThat(transition).hasProgress(1f, tolerance = 0.01f)
 
         // Commit the gesture. The overlays are instantly swapped in the set of current overlays.
-        rule.onRoot().performTouchInput { up() }
+        onRoot().performTouchInput { up() }
         assertThat(transition).hasCurrentScene(SceneA)
         assertThat(transition).hasCurrentOverlays(OverlayB)
 
-        rule.waitForIdle()
+        waitForIdle()
         assertThat(state.transitionState).isIdle()
         assertThat(state.transitionState).hasCurrentScene(SceneA)
         assertThat(state.transitionState).hasCurrentOverlays(OverlayB)
     }
 
     @Test
-    fun invalidSwipeAction() {
-        val state =
-            rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(initialScene = SceneA) }
+    fun invalidSwipeAction() = runSwipeTest {
+        val state = runOnUiThread {
+            MutableSceneTransitionLayoutStateForTests(initialScene = SceneA)
+        }
 
-        rule.setContent {
+        setContent {
             SceneTransitionLayout(state) {
                 scene(
                     SceneA,
@@ -1165,10 +1227,623 @@ class SwipeToSceneTest {
         // OverlayA is not shown.
         // Swipe up on SceneA. This should not trigger the HideOverlay action given that OverlayA is
         // already hidden.
-        rule.onRoot().performTouchInput { swipeUp() }
+        onRoot().performTouchInput { swipeUp() }
 
         // The state should remain unchanged.
         assertThat(state.transitionState).isIdle()
         assertThat(state.transitionState).hasCurrentScene(SceneA)
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_swipeUp_delegatesToSceneB() = runSwipeTestAndFinishGesture {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput {
+            down(middle)
+            moveBy(Offset(0f, -touchSlop))
+        }
+
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneB)
+        }
+
+        val overscrollB = recordingOverscrollEffectOfContent(SceneB)
+        assertThat(overscrollB).rawDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -LayoutHeight.toPx())) }
+        assertThat(overscrollB).rawDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -50f)) }
+        assertThat(overscrollB).rawDistance().isEqualTo(-50f)
+
+        // No overscroll must have been reported on scene A
+        val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+        assertThat(overscrollA).hasNoScrollInvocations()
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_swipeDown_delegatesToSceneC() = runSwipeTestAndFinishGesture {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput {
+            down(middle)
+            moveBy(Offset(0f, touchSlop))
+        }
+
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+        assertThat(overscrollC).rawDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, LayoutHeight.toPx())) }
+        assertThat(overscrollC).rawDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, 50f)) }
+        assertThat(overscrollC).rawDistance().isEqualTo(50f)
+
+        // No overscroll must have been reported on scene A
+        val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+        assertThat(overscrollA).hasNoScrollInvocations()
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_swipe_delegatesToSceneInDragDirection() = runSwipeTestAndFinishGesture {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput {
+            down(middle)
+            moveBy(Offset(0f, touchSlop))
+        }
+
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+        val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+
+        onRoot().performTouchInput { moveBy(Offset(0f, 10f)) }
+        assertThat(overscrollC).verticalScrollsContainExactly(10f)
+        assertThat(overscrollC).rawDistance().isZero()
+        assertThat(overscrollA).hasNoScrollInvocations()
+        assertThat(overscrollA).rawDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -5f)) }
+        assertThat(overscrollC).verticalScrollsContainExactly(10f)
+        assertThat(overscrollC).rawDistance().isZero()
+        assertThat(overscrollA).verticalScrollsContainExactly(-5f)
+        assertThat(overscrollA).rawDistance().isZero()
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_swipe_whileInProgress_dispatchesToLast() = runSwipeTestAndFinishGesture {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput {
+            down(middle)
+            moveBy(Offset(0f, touchSlop))
+        }
+
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+        val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+
+        onRoot().performTouchInput { moveBy(Offset(0f, LayoutHeight.toPx())) }
+
+        overscrollC.scrollInvocations.clear()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, 10f)) }
+        assertThat(overscrollC).verticalScrollsContainExactly(10f)
+        assertThat(overscrollC).rawDistance().isEqualTo(10f)
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -5f)) }
+        assertThat(overscrollC).verticalScrollsContainExactly(10f, -5f)
+        assertThat(overscrollC).rawDistance().isEqualTo(5f)
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -6f)) }
+        assertThat(overscrollC).verticalScrollsContainExactly(10f, -5f, -6f)
+        assertThat(overscrollC).rawDistance().isZero()
+
+        // Up to now, all invocations were dispatched to C
+        overscrollC.scrollInvocations.clear()
+        assertThat(overscrollA).hasNoScrollInvocations()
+        assertThat(overscrollA).rawDistance().isZero()
+
+        onRoot().performTouchInput { moveBy(Offset(0f, -6f)) }
+        assertThat(overscrollA).verticalScrollsContainExactly(-6f)
+        assertThat(overscrollA).rawDistance().isZero()
+
+        assertThat(overscrollC).hasNoScrollInvocations()
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_applyToFlingCalledOnAllDelegates() = runSwipeTest {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput { down(middle) }
+        onRoot().performTouchInput { moveBy(Offset(0f, touchSlop)) }
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        onRoot().performTouchInput { moveBy(Offset(0f, 5f)) }
+        onRoot().performTouchInput { moveBy(Offset(0f, -5f)) }
+
+        val overscrollA =
+            recordingOverscrollEffectOfContent(SceneA).also {
+                assertThat(it).verticalScrollsContainExactly(-5f)
+                assertThat(it).rawDistance().isZero()
+            }
+
+        val overscrollC =
+            recordingOverscrollEffectOfContent(SceneC).also {
+                assertThat(it).verticalScrollsContainExactly(5f)
+                assertThat(it).rawDistance().isZero()
+            }
+
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+
+        // Both overscroll must receive an applyToFling invocation at the end of the gesture
+        assertThat(overscrollA.applyToFlingInvocations).isNotEmpty()
+        assertThat(overscrollC.applyToFlingInvocations).isNotEmpty()
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_flingToOtherScene_targetSceneReceivesVelocity() = runSwipeTest {
+        assumeTrue(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput { down(middle) }
+        onRoot().performTouchInput { moveBy(Offset(0f, touchSlop)) }
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+        val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+
+        val verticalGestureEndVelocity =
+            endOngoingGestureWithVerticalSwipe(
+                flingDistance = with(rule.density) { LayoutHeight.toPx() }
+            )
+
+        // Both overscrolls receive the full vertical gesture end velocity
+        assertThat(overscrollA).hasSingleVerticalFlingInvocation(verticalGestureEndVelocity)
+        assertThat(overscrollC).hasSingleVerticalFlingInvocation(verticalGestureEndVelocity)
+
+        // A is not the target and must not receive any remaining velocity
+        assertThat(overscrollA).hasSinglePerformFlingInvocationThat().consumedAllAvailableVelocity()
+
+        // C is must receive all the velocity that is left from STL fling
+        assertThat(overscrollC)
+            .hasSinglePerformFlingInvocationThat()
+            .hasSignificantRemainingVelocity(verticalGestureEndVelocity / 10)
+    }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_beforePositionalUnderVelocityThreshold_sourceSceneReceivesVelocity() =
+        runSwipeTest {
+            assumeTrue(useOverscroll)
+
+            var touchSlop = 0f
+            val layoutState = layoutState()
+
+            mutableUserActionsSceneA[Swipe.Down] =
+                UserActionResult(SceneC, requiresFullDistanceSwipe = true)
+
+            setContentWithRecordingOverscrollFactory {
+                touchSlop = LocalViewConfiguration.current.touchSlop
+                TestContent(layoutState)
+            }
+
+            onRoot().performTouchInput { down(middle) }
+            onRoot().performTouchInput { moveBy(Offset(0f, touchSlop)) }
+            assertThat(layoutState.transitionState).isSceneTransition().also {
+                assertThat(it).hasToScene(SceneC)
+            }
+
+            val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+            val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+
+            // swipe half the screen but slowly, for the velocity threshold not to kick in
+            val verticalGestureEndVelocity =
+                endOngoingGestureWithVerticalSwipe(
+                    flingDistance = with(rule.density) { LayoutHeight.toPx() } / 2,
+                    flingFrames = 60,
+                )
+
+            // direction is downwards
+            assertThat(verticalGestureEndVelocity).isGreaterThan(0)
+
+            // Both overscrolls receive the full vertical gesture end velocity
+            assertThat(overscrollA).hasSingleVerticalFlingInvocation(verticalGestureEndVelocity)
+            assertThat(overscrollC).hasSingleVerticalFlingInvocation(verticalGestureEndVelocity)
+
+            // due to requiresFullDistanceSwipe, the transition is aborted and the spring overshoot
+            // velocity is passed to A
+            assertThat(overscrollA)
+                .hasSinglePerformFlingInvocationThat()
+                .hasSignificantRemainingVelocity(-20f)
+
+            // C does not receive any overshoot velocity
+            assertThat(overscrollC)
+                .hasSinglePerformFlingInvocationThat()
+                .consumedAllAvailableVelocity()
+        }
+
+    @Test
+    @EnableFlags(FLAG_STL_FLING_DELEGATE_USE_TARGET_CONTENT)
+    fun flingDelegation_flingBackwardsDuringOverscroll_flingVelocityDoesNotAffectTargetContent() =
+        runSwipeTest {
+            assumeTrue(useOverscroll)
+            var touchSlop = 0f
+            val layoutState = layoutState()
+            setContentWithRecordingOverscrollFactory {
+                touchSlop = LocalViewConfiguration.current.touchSlop
+                TestContent(layoutState)
+            }
+
+            onRoot().performTouchInput { down(middle) }
+            onRoot().performTouchInput { moveBy(Offset(0f, touchSlop)) }
+            assertThat(layoutState.transitionState).isSceneTransition().also {
+                assertThat(it).hasToScene(SceneC)
+            }
+
+            // Massively overdrag
+            onRoot().performTouchInput { moveBy(Offset(0f, 2 * LayoutHeight.toPx())) }
+
+            val overscrollA = recordingOverscrollEffectOfContent(SceneA)
+            val overscrollC = recordingOverscrollEffectOfContent(SceneC)
+
+            // swipe half the screen but slowly, for the velocity threshold not to kick in
+            val verticalGestureEndVelocity =
+                endOngoingGestureWithVerticalSwipe(
+                    flingDistance = with(rule.density) { -LayoutHeight.toPx() } / 2,
+                    flingFrames = 4,
+                )
+
+            assertThat(layoutState.transitionState).isIdle().also {
+                // Must have ended on scene C, despite the high fling velocity
+                assertThat(it).hasCurrentScene(SceneC)
+            }
+
+            // direction is upwards
+            assertThat(verticalGestureEndVelocity).isLessThan(0)
+
+            // C performFling did not receive (and consume) any velocity
+            assertThat(overscrollC).hasSinglePerformFlingInvocationThat().also {
+                it.availableVelocity().isZero()
+                it.consumedVelocity().isZero()
+            }
+
+            assertThat(overscrollA)
+                .hasSinglePerformFlingInvocationThat()
+                .consumedAllAvailableVelocity()
+        }
+
+    @Test
+    fun fling_noOverscrollEffect_flingEndsImmediately() = runSwipeTest {
+        assumeFalse(useOverscroll)
+
+        var touchSlop = 0f
+        val layoutState = layoutState()
+        setContentWithRecordingOverscrollFactory {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            TestContent(layoutState)
+        }
+
+        onRoot().performTouchInput {
+            down(middle)
+            moveBy(Offset(0f, touchSlop))
+        }
+
+        assertThat(layoutState.transitionState).isSceneTransition().also {
+            assertThat(it).hasToScene(SceneC)
+        }
+
+        mainClock.autoAdvance = false
+        endOngoingGestureWithVerticalSwipe(
+            flingDistance = with(rule.density) { LayoutHeight.toPx() } / 2,
+            flingFrames = 4,
+        )
+
+        // Animate to the end of the transition
+        while (layoutState.transitionState is ChangeScene) {
+            // When the transition reached 1, it's expected to be Idle instead. A ChangeScene with
+            // progress of 1 indicates that an overscroll effect is running, which must not happen.
+            assertThat((layoutState.transitionState as ChangeScene).progress).isLessThan(1f)
+            mainClock.advanceTimeByFrame()
+        }
+
+        assertThat(layoutState.transitionState).isIdle().also {
+            assertThat(it).hasCurrentScene(SceneC)
+        }
+    }
+
+    /** Utility to end an ongoing gesture and return the vertical end velocity of it */
+    private fun ComposeContentTestRule.endOngoingGestureWithVerticalSwipe(
+        flingDistance: Float,
+        flingFrames: Int = 4,
+    ): Float {
+        var terminalVelocity = 0f
+
+        onRoot().performTouchInput {
+            // touch input must be dispatched over a few frames to ensure proper fling velocity is
+            // computed
+            val flingDuration = (flingFrames * 16) / 1000f
+            val flingVelocity = flingDistance / flingDuration
+            repeat(flingFrames) { moveBy(Offset(0f, flingDistance / flingFrames)) }
+            terminalVelocity = flingVelocity
+        }
+
+        // up() must be called in a separate performTouchInput block, otherwise the Compose test
+        // framework does not properly compute velocity.
+        onRoot().performTouchInput { up() }
+        waitForIdle()
+        return terminalVelocity
+    }
+
+    /**
+     * Runs the [testBody], and logs failures.
+     *
+     * This is a workaround to ensure an actionable error is logged in case an assertion fails while
+     * a transition is ongoing, since tearing down STL with ongoing transitions will throw.
+     */
+    private fun runSwipeTest(testBody: ComposeContentTestRule.() -> Unit) {
+        try {
+            rule.testBody()
+        } catch (e: Throwable) {
+            Log.e("SwipeToSceneTest", "Test method did throw", e)
+            throw e
+        }
+    }
+
+    /**
+     * Runs the [testBody] and sends a final ACTION_UP event to complete an ongoing gesture.
+     *
+     * This is a workaround to ensure an actionable error is logged in case an assertion fails while
+     * a transition is ongoing, since tearing down STL with ongoing transitions will throw.
+     */
+    private fun runSwipeTestAndFinishGesture(testBody: ComposeContentTestRule.() -> Unit) =
+        runSwipeTest {
+            testBody()
+            onRoot().performTouchInput { up() }
+            waitForIdle()
+        }
+}
+
+private fun ComposeContentTestRule.setContentWithRecordingOverscrollFactory(
+    content: @Composable () -> Unit
+) {
+    setContent {
+        val scope = rememberCoroutineScope()
+        val overscrollFactory =
+            remember(scope) {
+                RecordingOverscrollFactory(scope, MotionScheme.standard().defaultSpatialSpec())
+            }
+
+        CompositionLocalProvider(LocalOverscrollFactory provides overscrollFactory) { content() }
+    }
+}
+
+private fun SemanticsNodeInteractionsProvider.recordingOverscrollEffectOfContent(
+    contentKey: ContentKey
+): RecordingOverscrollEffect {
+    return onNode(
+            keyIsDefined(SemanticsKey) and SemanticsMatcher.Companion.inSemanticContent(contentKey)
+        )
+        .fetchSemanticsNode()
+        .config[SemanticsKey]
+}
+
+private data class RecordingOverscrollFactory(
+    val animationScope: CoroutineScope,
+    val animationSpec: AnimationSpec<Float>,
+) : ContentOverscrollFactory {
+    override fun createContentOverscrollEffect(
+        options: ContentOverscrollEffectOptions
+    ): ContentOverscrollEffect {
+        return RecordingOverscrollEffect(
+            OffsetOverscrollEffect(animationScope, animationSpec, options)
+        )
+    }
+}
+
+private class RecordingOverscrollEffect(val delegate: OffsetOverscrollEffect) :
+    ContentOverscrollEffect by delegate {
+    val scrollInvocations = mutableListOf<Offset>()
+    val applyToFlingInvocations = mutableListOf<Velocity>()
+    val performFlingInvocations = mutableListOf<PerformFlingInvocation>()
+
+    data class PerformFlingInvocation(
+        val availableVelocity: Velocity,
+        val consumedVelocity: Velocity,
+    ) {
+        val remainingVelocity
+            get() = availableVelocity - consumedVelocity
+    }
+
+    override fun applyToScroll(
+        delta: Offset,
+        source: NestedScrollSource,
+        performScroll: (Offset) -> Offset,
+    ): Offset {
+        scrollInvocations.add(delta)
+        return delegate.applyToScroll(delta, source, performScroll)
+    }
+
+    override suspend fun applyToFling(
+        velocity: Velocity,
+        performFling: suspend (Velocity) -> Velocity,
+    ) {
+        applyToFlingInvocations.add(velocity)
+        delegate.applyToFling(velocity) { velocityIn ->
+            performFling(velocityIn).also { velocityOut ->
+                performFlingInvocations.add(PerformFlingInvocation(velocityIn, velocityOut))
+            }
+        }
+    }
+
+    override val node: DelegatableNode =
+        object : DelegatingNode(), SemanticsModifierNode {
+            init {
+                delegate(delegate.node)
+            }
+
+            override fun SemanticsPropertyReceiver.applySemantics() {
+                set(SemanticsKey, this@RecordingOverscrollEffect)
+            }
+        }
+
+    companion object {
+        val SemanticsKey =
+            SemanticsPropertyKey<RecordingOverscrollEffect>("RecordingOverscrollEffect")
+    }
+}
+
+private class RecordingOverscrollEffectSubject(
+    metadata: FailureMetadata,
+    private val actual: RecordingOverscrollEffect?,
+) : Subject(metadata, actual) {
+    fun rawDistance(): FloatSubject {
+        return check("rawDistance").that(actual?.rawDistance?.value)
+    }
+
+    fun verticalScrollsContainExactly(vararg expected: Float) {
+        check("scrollInvocations")
+            .that(actual?.scrollInvocations?.map { it.y })
+            .containsExactlyElementsIn(expected.toList())
+            .inOrder()
+    }
+
+    fun hasNoScrollInvocations() {
+        check("scrollInvocations").that(actual?.scrollInvocations).isEmpty()
+    }
+
+    fun verticalFlingsContainExactly(vararg expected: Float, tolerance: Float = 0f) {
+        val actualFlings = actual?.applyToFlingInvocations?.map { it.y } ?: emptyList()
+        check("flingInvocations.size").that(actualFlings.size).isEqualTo(expected.size)
+        expected.forEachIndexed { index, expectedValue ->
+            assertThat(actualFlings[index]).isWithin(tolerance).of(expectedValue)
+        }
+    }
+
+    fun hasSingleVerticalFlingInvocation(expectedVelocity: Float) {
+        verticalFlingsContainExactly(expectedVelocity, tolerance = 1f)
+    }
+
+    fun hasNoFlingInvocations() {
+        check("flingInvocations").that(actual?.applyToFlingInvocations).isEmpty()
+    }
+
+    @CheckReturnValue
+    fun hasSinglePerformFlingInvocationThat(): PerformFlingInvocationSubject {
+        val invocations = actual?.performFlingInvocations ?: emptyList()
+        check("performFlingInvocations.size").that(invocations.size).isEqualTo(1)
+        return assertAbout(PerformFlingInvocationSubject.SubjectFactory)
+            .that(invocations.firstOrNull())
+    }
+
+    companion object {
+        private val SubjectFactory =
+            Factory<RecordingOverscrollEffectSubject, RecordingOverscrollEffect> { metadata, actual
+                ->
+                RecordingOverscrollEffectSubject(metadata, actual)
+            }
+
+        fun assertThat(actual: RecordingOverscrollEffect): RecordingOverscrollEffectSubject {
+            return assertAbout(SubjectFactory).that(actual)
+        }
+    }
+}
+
+private class PerformFlingInvocationSubject(
+    metadata: FailureMetadata,
+    private val actual: PerformFlingInvocation?,
+) : Subject(metadata, actual) {
+
+    @CheckReturnValue
+    fun availableVelocity(): FloatSubject {
+        return check("inVelocity").that(actual?.availableVelocity?.y)
+    }
+
+    @CheckReturnValue
+    fun consumedVelocity(): FloatSubject {
+        return check("consumedVelocity").that(actual?.consumedVelocity?.y)
+    }
+
+    fun consumedAllAvailableVelocity() {
+        check("outVelocity").that(actual?.remainingVelocity?.y).isWithin(0.01f).of(0f)
+    }
+
+    fun hasSignificantRemainingVelocity(minVelocityInDirection: Float) {
+        val remainingY = actual?.remainingVelocity?.y ?: 0f
+
+        if (minVelocityInDirection > 0f) {
+            assertThat(remainingY).isGreaterThan(minVelocityInDirection)
+        } else {
+            assertThat(remainingY).isLessThan(minVelocityInDirection)
+        }
+    }
+
+    companion object {
+        val SubjectFactory =
+            Factory<PerformFlingInvocationSubject, PerformFlingInvocation> { metadata, actual ->
+                PerformFlingInvocationSubject(metadata, actual)
+            }
     }
 }

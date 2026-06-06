@@ -31,8 +31,6 @@ import com.android.internal.util.AnnotationValidations;
 
 /**
  * Result data matching {@link BaseDialogResult#RESULT_CODE_DIALOG_COMPLETE_WITH_SELECTION}.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

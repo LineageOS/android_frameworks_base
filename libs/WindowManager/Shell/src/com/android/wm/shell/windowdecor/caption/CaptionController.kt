@@ -28,24 +28,30 @@ import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
-import android.window.DesktopModeFlags
+import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
 import com.android.app.tracing.traceSection
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
+import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_WINDOW_DECORATION
+import com.android.wm.shell.shared.annotations.ShellBackgroundThread
+import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
 import com.android.wm.shell.windowdecor.HandleMenuController
+import com.android.wm.shell.windowdecor.LayoutMenuController
 import com.android.wm.shell.windowdecor.ManageWindowsMenuController
-import com.android.wm.shell.windowdecor.MaximizeMenuController
 import com.android.wm.shell.windowdecor.TaskFocusStateConsumer
 import com.android.wm.shell.windowdecor.WindowDecoration2.RelayoutParams
-import com.android.wm.shell.windowdecor.WindowDecoration2.SurfaceControlViewHostFactory
 import com.android.wm.shell.windowdecor.WindowDecorationInsets
+import com.android.wm.shell.windowdecor.common.CaptionRegionHelper
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
 import com.android.wm.shell.windowdecor.extension.identityHashCode
-import com.android.wm.shell.windowdecor.extension.isRtl
-import com.android.wm.shell.windowdecor.extension.isTransparentCaptionBarAppearance
-import com.android.wm.shell.windowdecor.viewholder.WindowDecorationViewHolder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /**
  * Creates, updates, and removes the caption and its related menus based on [RunningTaskInfo]
@@ -56,12 +62,19 @@ import com.android.wm.shell.windowdecor.viewholder.WindowDecorationViewHolder
 abstract class CaptionController<T>(
     protected var taskInfo: RunningTaskInfo,
     private val windowDecorViewHostSupplier: WindowDecorViewHostSupplier<WindowDecorViewHost>,
-    private val surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
-        SurfaceControl.Builder()
-    },
-    private val surfaceControlViewHostFactory: SurfaceControlViewHostFactory =
-        object : SurfaceControlViewHostFactory {},
+    protected val taskOrganizer: ShellTaskOrganizer,
+    @field:ShellBackgroundThread protected val bgScope: CoroutineScope,
+    mainScope: CoroutineScope,
+    @field:ShellMainThreadImmediate protected val mainScopeImmediate: CoroutineScope,
 ) where T : View, T : TaskFocusStateConsumer {
+
+    protected val mainControllerScope =
+        CoroutineScope(mainScope.coroutineContext + SupervisorJob(mainScope.coroutineContext[Job]))
+
+    protected val mainControllerScopeImmediate =
+        CoroutineScope(
+            mainScopeImmediate.coroutineContext + mainControllerScope.coroutineContext[Job]!!
+        )
 
     private var captionInsets: WindowDecorationInsets? = null
     private val insetsOwner = Binder()
@@ -70,14 +83,21 @@ abstract class CaptionController<T>(
     protected lateinit var captionLayoutResult: CaptionRelayoutResult
     private lateinit var decorWindowContext: Context
     private var windowDecorationInsets: WindowDecorationInsets? = null
+    protected lateinit var display: Display
 
+    @Deprecated("Use shouldShowCaption or CaptionLayoutResult.isCaptionVisible instead")
     protected var isCaptionVisible = false
-    var isRecentsTransitionRunning = false
     var hasGlobalFocus = false
-    var isDragging = false
+    var setExcludeLayerJob: Job? = null
 
-    /** Controller for maximize menu or null if caption does not implement a maximize menu. */
-    open val maximizeMenuController: MaximizeMenuController? = null
+    /**
+     * Whether this class is receiving a gesture started inside the root view through
+     * [injectMotionEvent]
+     */
+    private var injectingGestureOfInterest = false
+
+    /** Controller for layout menu or null if caption does not implement a layout menu. */
+    open val layoutMenuController: LayoutMenuController? = null
     /** Controller for handle menu or null if caption does not implement a handle menu. */
     open val handleMenuController: HandleMenuController? = null
     /**
@@ -92,9 +112,6 @@ abstract class CaptionController<T>(
     /** Type of caption. */
     abstract val captionType: CaptionType
 
-    /** Called when [WindowDecoration2] is closing. */
-    abstract fun close()
-
     /**
      * Returns the caption height including any additional padding that will be added to the
      * caption.
@@ -104,6 +121,17 @@ abstract class CaptionController<T>(
     /** Returns the width of the caption. */
     protected abstract fun getCaptionWidth(): Int
 
+    /**
+     * Updates the UI elements within the view holder. This is called right after the view holder is
+     * created and at other times when the controller believes there is enough new data to update
+     * the view holder again (e.g. when TaskInfo is ready, or updated).
+     */
+    protected abstract fun updateViewHolder(
+        captionLayoutResult: CaptionRelayoutResult? = null,
+        hasGlobalFocus: Boolean = false,
+        animatingTaskResizeOrReposition: Boolean = false,
+    )
+
     /** The occluding elements inside the caption. */
     abstract val occludingElements: List<OccludingElement>
 
@@ -112,6 +140,22 @@ abstract class CaptionController<T>(
 
     /** Called when a task is animating after being repositioned or resized. */
     open fun onAnimatingTaskRepositioningOrResize(animatingTaskResizeOrReposition: Boolean) {}
+
+    /** Defines caption visibility, deferring to [forceCaptionShow] regardless of task state. */
+    private fun shouldShowCaptionProtected(forceCaptionShow: Boolean): Boolean =
+        if (Flags.enableDelegateShouldShowCaptionToController()) {
+            forceCaptionShow || shouldShowCaption()
+        } else {
+            isCaptionVisible
+        }
+
+    /** Defines caption visibility. */
+    protected open fun shouldShowCaption(): Boolean {
+        // If window decoration for all tasks flag is enabled, task visibility check happens
+        // in CaptionVisibilityHelper.
+        return DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue ||
+            taskInfo.isVisible
+    }
 
     /**
      * Called by [WindowDecoration2] to trigger a new relayout to update the caption and its views.
@@ -129,10 +173,12 @@ abstract class CaptionController<T>(
             traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
             name = "CaptionController#relayout",
         ) {
+            this.display = display
             taskInfo = params.runningTaskInfo
             hasGlobalFocus = params.hasGlobalFocus
             this.decorWindowContext = decorWindowContext
 
+            val creatingNewViewHolder = windowDecorationViewHolder == null
             val viewHolder = getOrCreateViewHolder()
             isCaptionVisible = taskInfo.isVisible && params.isCaptionVisible
             val viewHost = getOrCreateViewHost(decorWindowContext, display)
@@ -143,6 +189,37 @@ abstract class CaptionController<T>(
             val captionX = (taskBounds.width() - captionWidth) / 2
             val captionY = 0
             val elements = occludingElements
+            val localCaptionBounds =
+                Rect(captionX, captionY, captionX + captionWidth, captionY + captionHeight)
+            val customizableCaptionRegion =
+                CaptionRegionHelper.calculateCustomizableRegion(
+                    context = decorWindowContext,
+                    taskInfo = taskInfo,
+                    elements = elements,
+                    localCaptionBounds = localCaptionBounds,
+                )
+            val touchableRegion =
+                CaptionRegionHelper.calculateLimitedTouchableRegion(
+                    context = decorWindowContext,
+                    taskInfo = taskInfo,
+                    displayExclusionRegion = params.displayExclusionRegion,
+                    elements = elements,
+                    localCaptionBounds = localCaptionBounds,
+                )
+
+            logD(
+                "relayout with taskBounds=%s captionSize=%dx%d captionTopPadding=%d " +
+                    "captionX=%d captionY=$captionY elements=%s customizableCaptionRegion=%s " +
+                    "touchableRegion=%s",
+                taskBounds,
+                captionHeight,
+                captionWidth,
+                captionTopPadding,
+                captionX,
+                elements,
+                customizableCaptionRegion.toReadableString(),
+                touchableRegion,
+            )
 
             updateCaptionContainerSurface(
                 parentContainer,
@@ -151,26 +228,14 @@ abstract class CaptionController<T>(
                 captionHeight,
                 captionX,
             )
-            val customizableCaptionRegion =
-                updateCaptionInsets(
-                    params = params,
-                    elements = elements,
-                    decorWindowContext = decorWindowContext,
-                    wct = wct,
-                    captionHeight = captionHeight,
-                    taskBounds = taskBounds,
-                )
-            logD(
-                "relayout with taskBounds=%s captionSize=%dx%d captionTopPadding=%d " +
-                    "captionX=%d captionY=%d elements=%s customCaptionRegion=%s",
-                taskBounds,
-                captionHeight,
-                captionWidth,
-                captionTopPadding,
-                captionX,
-                captionY,
-                elements,
-                customizableCaptionRegion.toReadableString(),
+            updateCaptionInsets(
+                params = params,
+                elements = elements,
+                decorWindowContext = decorWindowContext,
+                wct = wct,
+                captionHeight = captionHeight,
+                taskBounds = taskBounds,
+                localCaptionBounds = localCaptionBounds,
             )
 
             traceSection(
@@ -179,15 +244,6 @@ abstract class CaptionController<T>(
             ) {
                 viewHolder.setTopPadding(captionTopPadding)
                 viewHolder.setTaskFocusState(params.hasGlobalFocus)
-                val localCaptionBounds =
-                    Rect(captionX, captionY, captionX + captionWidth, captionY + captionHeight)
-                val touchableRegion =
-                    calculateLimitedTouchableRegion(
-                        params,
-                        elements,
-                        decorWindowContext,
-                        localCaptionBounds,
-                    )
                 updateViewHierarchy(
                     params,
                     viewHost,
@@ -207,7 +263,11 @@ abstract class CaptionController<T>(
                     captionY = captionY,
                     captionTopPadding = captionTopPadding,
                     customizableCaptionRegion = customizableCaptionRegion,
+                    isCaptionVisible = shouldShowCaptionProtected(params.shouldForceShowCaption),
                 )
+            if (creatingNewViewHolder) {
+                updateViewHolder()
+            }
             return captionLayoutResult
         }
 
@@ -240,12 +300,21 @@ abstract class CaptionController<T>(
                 view.parent.identityHashCode.toHexString(),
                 viewHost,
             )
+            // TODO (b/458497344): See if we can get around not using this to unblock
+            // touch inputs getting consumed by the ViewHost's RootView
+            val flags =
+                if (shouldShowCaptionProtected(params.shouldForceShowCaption)) {
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                } else {
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                }
             val lp =
                 WindowManager.LayoutParams(
                         captionWidth,
                         captionHeight,
-                        WindowManager.LayoutParams.TYPE_APPLICATION,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+                        WindowManager.LayoutParams.TYPE_APPLICATION_CAPTION_BAR,
+                        flags,
                         PixelFormat.TRANSPARENT,
                     )
                     .apply {
@@ -257,90 +326,55 @@ abstract class CaptionController<T>(
                 require(!params.applyStartTransactionOnDraw) {
                     "Cannot use sync draw tx with async relayout"
                 }
-                viewHost.updateViewAsync(view, lp, taskInfo.configuration, touchableRegion)
+                viewHost.updateViewAsync(
+                    taskInfo.token,
+                    view,
+                    lp,
+                    taskInfo.configuration,
+                    touchableRegion,
+                )
+            } else if (
+                com.android.window.flags.Flags.perfectEdge() && params.applyStartTransactionOnDraw
+            ) {
+                val seqId = taskInfo.seqId
+                viewHost.updateView(
+                    taskInfo.token,
+                    view,
+                    lp,
+                    taskInfo.configuration,
+                    touchableRegion,
+                    startT,
+                ) { t ->
+                    startT.merge(t)
+                    if (taskInfo.seqId > 0) {
+                        bgScope.launch {
+                            synchronized(taskOrganizer) {
+                                taskOrganizer.applyTransaction(
+                                    WindowContainerTransaction()
+                                        .setWindowDecorationTransaction(
+                                            taskInfo.token,
+                                            seqId,
+                                            startT,
+                                        )
+                                )
+                            }
+                        }
+                    } else {
+                        startT.apply()
+                    }
+                }
             } else {
                 viewHost.updateView(
+                    taskInfo.token,
                     view,
                     lp,
                     taskInfo.configuration,
                     touchableRegion,
                     if (params.applyStartTransactionOnDraw) startT else null,
+                    null,
                 )
             }
         }
-
-    /**
-     * Calculates the touchable region of the caption to only the areas where input should be
-     * handled by the system (i.e. non custom-excluded areas). The region will be calculated based
-     * on occluding caption elements and exclusion areas reported by the app.
-     *
-     * If app is not requesting to customize caption bar, returns [null] signifying that the
-     * touchable region is not limited.
-     */
-    private fun calculateLimitedTouchableRegion(
-        params: RelayoutParams,
-        elements: List<OccludingElement>,
-        decorWindowContext: Context,
-        localCaptionBounds: Rect,
-    ): Region? {
-        // If app is not requesting custom caption, touchable region is not limited so return null
-        if (
-            !taskInfo.isTransparentCaptionBarAppearance ||
-                !DesktopModeFlags.ENABLE_ACCESSIBLE_CUSTOM_HEADERS.isTrue
-        ) {
-            return null
-        }
-
-        val taskPositionInParent = taskInfo.positionInParent
-        val captionBoundsInDisplay =
-            Rect(localCaptionBounds).apply {
-                offsetTo(taskPositionInParent.x, taskPositionInParent.y)
-            }
-
-        val boundingRects =
-            calculateBoundingRectsRegion(elements, decorWindowContext, captionBoundsInDisplay)
-
-        val customizedRegion =
-            Region.obtain().apply {
-                set(captionBoundsInDisplay)
-                op(boundingRects, Region.Op.DIFFERENCE)
-                op(params.displayExclusionRegion, Region.Op.INTERSECT)
-            }
-
-        val touchableRegion =
-            Region.obtain().apply {
-                set(captionBoundsInDisplay)
-                op(customizedRegion, Region.Op.DIFFERENCE)
-                // Return resulting region back to window coordinates.
-                translate(-taskPositionInParent.x, -taskPositionInParent.y)
-            }
-
-        boundingRects.recycle()
-        customizedRegion.recycle()
-        return touchableRegion
-    }
-
-    private fun calculateBoundingRectsRegion(
-        elements: List<OccludingElement>,
-        decorWindowContext: Context,
-        captionBoundsInDisplay: Rect,
-    ): Region {
-        val region = Region.obtain()
-        if (elements.isEmpty()) {
-            // The entire caption is a bounding rect.
-            region.set(captionBoundsInDisplay)
-            return region
-        }
-        elements.forEach { element ->
-            val boundingRect =
-                calculateBoundingRectLocal(element, captionBoundsInDisplay, decorWindowContext)
-            // Bounding rect is initially calculated relative to the caption, so offset it to make
-            // it relative to the display.
-            boundingRect.offset(captionBoundsInDisplay.left, captionBoundsInDisplay.top)
-            region.union(boundingRect)
-        }
-        return region
-    }
 
     private fun updateCaptionContainerSurface(
         parentContainer: SurfaceControl,
@@ -356,12 +390,36 @@ abstract class CaptionController<T>(
             .setPosition(captionSurface, captionX.toFloat(), /* y= */ 0f)
             .setLayer(captionSurface, CAPTION_LAYER_Z_ORDER)
             .show(captionSurface)
+        val layers = arrayOf<SurfaceControl?>(captionSurface)
+        clearExcludeLayerJob()
+        setExcludeLayerJob =
+            bgScope.launch {
+                synchronized(taskOrganizer) {
+                    if (layers[0]?.isValid == true) {
+                        taskOrganizer.setExcludeLayersFromTaskSnapshot(taskInfo.token, layers)
+                    }
+                }
+            }
     }
+
+    /**
+     * A temporary function to get cached caption visibility from either
+     * [captionLayoutResult.isCaptionVisible] if [Flags.enableDelegateShouldShowCaptionToController]
+     * is enabled and [isCaptionVisible] otherwise.
+     *
+     * TODO: b/503763965 - remove function once flag is removed
+     */
+    protected fun isVisibleInRecentLayout() =
+        if (Flags.enableDelegateShouldShowCaptionToController()) {
+            captionLayoutResult.isCaptionVisible
+        } else {
+            isCaptionVisible
+        }
 
     /** Adds caption inset source to a WCT */
     fun addCaptionInset(wct: WindowContainerTransaction) {
         val captionHeight = getCaptionHeight()
-        if (captionHeight == 0 || !isCaptionVisible) {
+        if (captionHeight == 0 || !isVisibleInRecentLayout()) {
             return
         }
 
@@ -373,6 +431,7 @@ abstract class CaptionController<T>(
                 frame = captionInsets,
                 taskFrame = null,
                 boundingRects = emptyList(),
+                insetsBoundingRects = emptyList(),
                 flags = 0,
                 shouldAddCaptionInset = true,
                 excludedFromAppBounds = false,
@@ -389,11 +448,11 @@ abstract class CaptionController<T>(
         wct: WindowContainerTransaction,
         captionHeight: Int,
         taskBounds: Rect,
-    ): Region {
-        if (!isCaptionVisible || !params.isInsetSource) {
+        localCaptionBounds: Rect,
+    ) {
+        if (!shouldShowCaptionProtected(params.shouldForceShowCaption) || !params.isInsetSource) {
             captionInsets?.remove(wct)
             captionInsets = null
-            return Region.obtain()
         }
         // Caption inset is the full width of the task with the |captionHeight| and
         // positioned at the top of the task bounds, also in absolute coordinates.
@@ -403,25 +462,27 @@ abstract class CaptionController<T>(
 
         // Caption bounding rectangles: these are optional, and are used to present finer
         // insets than traditional |Insets| to apps about where their content is occluded.
-        // These are also in absolute coordinates.
-        val customizableCaptionRegion = Region.obtain()
-        val boundingRects = mutableListOf<Rect>()
-        if (elements.isNotEmpty()) {
-            // The customizable region can at most be equal to the caption bar.
-            if (params.hasInputFeatureSpy()) {
-                customizableCaptionRegion.set(captionInsetsRect)
+        // These are in coordinates relative to the caption frame.
+        val boundingRects =
+            if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+                CaptionRegionHelper.calculateBoundingRectsInsets(
+                    context = decorWindowContext,
+                    captionFrame = localCaptionBounds,
+                    elements = elements,
+                )
+            } else {
+                emptyList()
             }
-            for (element in elements) {
-                val boundingRect =
-                    calculateBoundingRectLocal(element, captionInsetsRect, decorWindowContext)
-                boundingRects.add(boundingRect)
-                // Subtract the regions used by the caption elements, the rest is
-                // customizable.
-                if (params.hasInputFeatureSpy()) {
-                    customizableCaptionRegion.op(boundingRect, Region.Op.DIFFERENCE)
-                }
+        val insetsBoundingRects =
+            if (com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+                CaptionRegionHelper.calculateInsetsBoundingRectsInsets(
+                    context = decorWindowContext,
+                    captionFrame = localCaptionBounds,
+                    elements = elements,
+                )
+            } else {
+                emptyList()
             }
-        }
 
         val newInsets =
             WindowDecorationInsets(
@@ -430,6 +491,7 @@ abstract class CaptionController<T>(
                 captionInsetsRect,
                 taskBounds,
                 boundingRects,
+                insetsBoundingRects,
                 params.insetSourceFlags,
                 params.isInsetSource,
                 params.shouldSetAppBounds,
@@ -438,42 +500,6 @@ abstract class CaptionController<T>(
             // Add or update this caption as an insets source.
             captionInsets = newInsets
             newInsets.update(wct)
-        }
-
-        return customizableCaptionRegion
-    }
-
-    private fun calculateBoundingRectLocal(
-        element: OccludingElement,
-        captionRect: Rect,
-        decorWindowContext: Context,
-    ): Rect {
-        val isRtl = decorWindowContext.isRtl
-        return when (element.alignment) {
-            OccludingElement.Alignment.START -> {
-                if (isRtl) {
-                    Rect(
-                        captionRect.width() - element.width,
-                        0,
-                        captionRect.width(),
-                        captionRect.height(),
-                    )
-                } else {
-                    Rect(0, 0, element.width, captionRect.height())
-                }
-            }
-            OccludingElement.Alignment.END -> {
-                if (isRtl) {
-                    Rect(0, 0, element.width, captionRect.height())
-                } else {
-                    Rect(
-                        captionRect.width() - element.width,
-                        0,
-                        captionRect.width(),
-                        captionRect.height(),
-                    )
-                }
-            }
         }
     }
 
@@ -497,19 +523,33 @@ abstract class CaptionController<T>(
     }
 
     /** Releases all caption views. Returns true if caption view host is released. */
-    open fun releaseViews(wct: WindowContainerTransaction, t: SurfaceControl.Transaction): Boolean =
+    open fun close(wct: WindowContainerTransaction, t: SurfaceControl.Transaction): Boolean =
         traceSection(
             traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
             name = "CaptionController#releaseViews",
         ) {
+            mainControllerScope.cancel()
             captionInsets?.remove(wct)
             captionInsets = null
+            windowDecorationViewHolder = null
 
             val viewHost = captionViewHost ?: return false
-            windowDecorViewHostSupplier.release(viewHost, t)
+            clearExcludeLayerJob()
+            synchronized(taskOrganizer) { windowDecorViewHostSupplier.release(viewHost, t) }
             captionViewHost = null
+            bgScope.launch { taskOrganizer.clearExcludeLayersFromTaskSnapshot(taskInfo.token) }
             return true
         }
+
+    /** Returns whether any part of the caption managed by this controller is currently hovered. */
+    fun isHovered(): Boolean {
+        return windowDecorationViewHolder?.isHovered() ?: false
+    }
+
+    private fun clearExcludeLayerJob() {
+        setExcludeLayerJob?.cancel()
+        setExcludeLayerJob = null
+    }
 
     private fun getOrCreateViewHost(context: Context, display: Display): WindowDecorViewHost =
         traceSection(
@@ -526,7 +566,35 @@ abstract class CaptionController<T>(
             return viewHost
         }
 
+    /**
+     * Inject the given [MotionEvent] into the root view if it exists and the gesture started in it.
+     */
+    fun injectMotionEvent(e: MotionEvent) {
+        val rootView = windowDecorationViewHolder?.rootView ?: return
+
+        val isDown = e.action == MotionEvent.ACTION_DOWN
+        val isUpOrCancel =
+            e.action == MotionEvent.ACTION_UP || e.action == MotionEvent.ACTION_CANCEL
+        val left = rootView.left.toFloat()
+        val top = rootView.top.toFloat()
+        e.offsetLocation(left, top)
+        if (isDown) {
+            injectingGestureOfInterest =
+                e.x >= 0 && e.y >= 0 && e.x < rootView.width && e.y < rootView.height
+        }
+        if (injectingGestureOfInterest) {
+            rootView.dispatchTouchEvent(e)
+        }
+        if (isUpOrCancel) {
+            injectingGestureOfInterest = false
+        }
+        e.offsetLocation(-left, -top)
+    }
+
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logD(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.d(WM_SHELL_WINDOW_DECORATION, "%s: $msg", TAG, *arguments)
     }
 
@@ -552,16 +620,24 @@ abstract class CaptionController<T>(
         // The caption height with caption padding included
         val captionHeight: Int,
         val captionWidth: Int,
+        // The caption x position relative to its parent task
         val captionX: Int,
+        // The caption y position relative to its parent task
         val captionY: Int,
         val captionTopPadding: Int,
+        // The region within the caption that is allowed to be customized by the app, in display
+        // coordinates.
         val customizableCaptionRegion: Region,
+        // Whether the caption is visible
+        val isCaptionVisible: Boolean,
     )
 
     /** The type of caption added by this controller. */
     enum class CaptionType {
         APP_HANDLE,
         APP_HEADER,
+        APP_PINNED,
+        FULLSCREEN_HEADER,
         NO_CAPTION,
     }
 

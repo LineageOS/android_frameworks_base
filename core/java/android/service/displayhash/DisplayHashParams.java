@@ -16,6 +16,7 @@
 
 package android.service.displayhash;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -30,8 +31,6 @@ import com.android.internal.util.DataClass;
 /**
  * Information passed from the {@link DisplayHashingService} to system server about how to get the
  * display data that will be used to generate the {@link android.view.displayhash.DisplayHash}
- *
- * @hide
  */
 @SystemApi
 @DataClass(genAidl = true, genToString = true, genParcelable = true, genHiddenConstructor = true)
@@ -114,8 +113,8 @@ public final class DisplayHashParams implements Parcelable {
      *   value set here. If {@code null}, the buffer size will not be changed.
      * @param grayscaleBuffer
      *   Whether the content will be captured in grayscale or color.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public DisplayHashParams(
             @Nullable Size bufferSize,
@@ -174,7 +173,7 @@ public final class DisplayHashParams implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ DisplayHashParams(@NonNull android.os.Parcel in) {

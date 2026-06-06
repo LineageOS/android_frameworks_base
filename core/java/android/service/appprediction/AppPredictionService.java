@@ -19,6 +19,7 @@ import static com.android.internal.util.function.pooled.PooledLambda.obtainMessa
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -51,8 +52,6 @@ import java.util.function.Consumer;
 
 /**
  * A service used to predict app and shortcut usage.
- *
- * @hide
  */
 @SystemApi
 public abstract class AppPredictionService extends Service {
@@ -64,9 +63,8 @@ public abstract class AppPredictionService extends Service {
      *
      * <p>The service must also require the {@link android.permission#MANAGE_APP_PREDICTIONS}
      * permission.
-     *
-     * @hide
      */
+    @Hide
     public static final String SERVICE_INTERFACE =
             "android.service.appprediction.AppPredictionService";
 
@@ -309,6 +307,13 @@ public abstract class AppPredictionService extends Service {
      */
     public final void updatePredictions(@NonNull AppPredictionSessionId sessionId,
             @NonNull List<AppTarget> targets) {
+        mHandler.sendMessage(
+                obtainMessage(AppPredictionService::doUpdatePredictions,
+                        AppPredictionService.this, sessionId, targets));
+    }
+
+    private void doUpdatePredictions(
+            @NonNull AppPredictionSessionId sessionId, @NonNull List<AppTarget> targets) {
         List<CallbackWrapper> callbacks = mSessionCallbacks.get(sessionId);
         if (callbacks != null) {
             for (CallbackWrapper callback : callbacks) {

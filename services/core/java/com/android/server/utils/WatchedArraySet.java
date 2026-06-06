@@ -16,6 +16,7 @@
 
 package com.android.server.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.util.ArraySet;
@@ -140,7 +141,7 @@ public class WatchedArraySet<E> extends WatchableImpl
         this(capacity, false);
     }
 
-    /** {@hide} */
+    @Hide
     public WatchedArraySet(int capacity, boolean identityHashCode) {
         mStorage = new ArraySet<E>(capacity, identityHashCode);
     }
@@ -272,8 +273,8 @@ public class WatchedArraySet<E> extends WatchableImpl
     /**
      * Special fast path for appending items to the end of the array without validation.
      * The array must already be large enough to contain the item.
-     * @hide
      */
+    @Hide
     public void append(E value) {
         mStorage.append(value);
         registerChild(value);

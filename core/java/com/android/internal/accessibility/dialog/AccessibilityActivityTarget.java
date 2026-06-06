@@ -26,6 +26,7 @@ import android.content.Context;
 import com.android.internal.accessibility.common.ShortcutConstants.AccessibilityFragmentType;
 import com.android.internal.accessibility.common.ShortcutConstants.ShortcutMenuMode;
 import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType;
+import com.android.internal.accessibility.util.AccessibilityUtils;
 
 /**
  * Base class for creating accessibility activity target.
@@ -40,8 +41,9 @@ class AccessibilityActivityTarget extends AccessibilityTarget {
                 isShortcutContained(context, shortcutType,
                         shortcutInfo.getComponentName().flattenToString()),
                 shortcutInfo.getComponentName().flattenToString(),
-                shortcutInfo.getActivityInfo().applicationInfo.uid,
-                shortcutInfo.getActivityInfo().loadLabel(context.getPackageManager()),
+                shortcutInfo.getActivityInfo().getUid(),
+                AccessibilityUtils.loadLabel(context.getPackageManager(),
+                        shortcutInfo.getActivityInfo()),
                 shortcutInfo.getActivityInfo().loadIcon(context.getPackageManager()),
                 convertToKey(shortcutType));
     }
@@ -51,8 +53,7 @@ class AccessibilityActivityTarget extends AccessibilityTarget {
             @ShortcutMenuMode int shortcutMenuMode) {
         super.updateActionItem(holder, shortcutMenuMode);
 
-        final boolean isAllowed = AccessibilityTargetHelper.isAccessibilityTargetAllowed(
-                getContext(), getComponentName().getPackageName(), getUid());
+        final boolean isAllowed = true;
         final boolean isEditMenuMode =
                 shortcutMenuMode == ShortcutMenuMode.EDIT;
         final boolean enabled = isAllowed || (isEditMenuMode && isShortcutEnabled());

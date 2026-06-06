@@ -54,8 +54,9 @@ public class PinShapeNonHintingView extends LinearLayout implements PinShapeInpu
     private int mColor = getContext().getColor(PIN_SHAPES);
     private int mPosition = 0;
     private boolean mIsAnimatingReset = false;
+    private int mDelayedAppend = 0;
     private final PinShapeAdapter mPinShapeAdapter;
-    private ValueAnimator mValueAnimator = ValueAnimator.ofFloat(1f, 0f);
+    private ValueAnimator mValueAnimator;
     private Rect mFirstChildVisibleRect = new Rect();
     public PinShapeNonHintingView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -83,6 +84,9 @@ public class PinShapeNonHintingView extends LinearLayout implements PinShapeInpu
     @Override
     public void append() {
         if (mIsAnimatingReset) {
+            // If the user is quickly typing in their PIN while the reset animation is playing,
+            // make sure to visibly show the added symbols after reset is complete
+            mDelayedAppend++;
             return;
         }
         int size = getResources().getDimensionPixelSize(R.dimen.password_shape_size);
@@ -101,17 +105,26 @@ public class PinShapeNonHintingView extends LinearLayout implements PinShapeInpu
         mPosition++;
     }
 
+    private void appendAnyNewDigits() {
+        mIsAnimatingReset = false;
+        for (int i = 0; i < mDelayedAppend; i++) {
+            append();
+        }
+        mDelayedAppend = 0;
+    }
+
     @Override
     public void delete() {
         if (mPosition == 0) {
             Log.e(getClass().getName(), "Trying to delete a non-existent char");
             return;
         }
-        if (mValueAnimator.isRunning()) {
+        if (mValueAnimator != null && mValueAnimator.isRunning()) {
             mValueAnimator.end();
         }
         mPosition--;
         ImageView pinDot = (ImageView) getChildAt(mPosition);
+        mValueAnimator = ValueAnimator.ofFloat(1f, 0f);
         mValueAnimator.addUpdateListener(valueAnimator -> {
             float value = (float) valueAnimator.getAnimatedValue();
             pinDot.setScaleX(value);
@@ -150,7 +163,7 @@ public class PinShapeNonHintingView extends LinearLayout implements PinShapeInpu
             // When we reach the last index, we want to send a signal that the animation is
             // complete.
             if (i == position - 1) {
-                postDelayed(() -> mIsAnimatingReset = false, delayMillis);
+                postDelayed(() -> appendAnyNewDigits(), delayMillis);
             }
         }
     }

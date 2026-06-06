@@ -20,7 +20,10 @@ import android.app.IActivityTaskManager;
 import android.app.trust.TrustManager;
 import android.content.Context;
 import android.content.res.Resources;
+import android.os.Handler;
+import android.os.HandlerThread;
 import android.os.PowerManager;
+import android.uilatencystats.UiLatencyStatsManager;
 
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.logging.UiEventLogger;
@@ -30,9 +33,9 @@ import com.android.keyguard.KeyguardDisplayManager;
 import com.android.keyguard.KeyguardUpdateMonitor;
 import com.android.keyguard.KeyguardViewController;
 import com.android.keyguard.ViewMediatorCallback;
-import com.android.keyguard.dagger.KeyguardDisplayModule;
 import com.android.keyguard.dagger.KeyguardQsUserSwitchComponent;
 import com.android.keyguard.dagger.KeyguardStatusBarViewComponent;
+import com.android.keyguard.logging.KeyguardLoggerStartable;
 import com.android.keyguard.mediator.ScreenOnCoordinator;
 import com.android.systemui.CoreStartable;
 import com.android.systemui.Flags;
@@ -42,8 +45,6 @@ import com.android.systemui.broadcast.BroadcastDispatcher;
 import com.android.systemui.camera.CameraSensorPrivacyModule;
 import com.android.systemui.classifier.FalsingCollector;
 import com.android.systemui.classifier.FalsingModule;
-import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor;
-import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor;
 import com.android.systemui.communal.ui.viewmodel.CommunalTransitionViewModel;
 import com.android.systemui.dagger.SysUISingleton;
 import com.android.systemui.dagger.qualifiers.Application;
@@ -62,9 +63,11 @@ import com.android.systemui.keyguard.WindowManagerOcclusionManager;
 import com.android.systemui.keyguard.data.quickaffordance.KeyguardDataQuickAffordanceModule;
 import com.android.systemui.keyguard.data.repository.DeviceEntryFaceAuthModule;
 import com.android.systemui.keyguard.data.repository.KeyguardRepositoryModule;
+import com.android.systemui.keyguard.domain.interactor.KeyguardEnabledInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionBootInteractor;
 import com.android.systemui.keyguard.domain.interactor.StartKeyguardTransitionModule;
+import com.android.systemui.keyguard.ui.binder.KeyguardChipbarViewBinder;
 import com.android.systemui.keyguard.ui.binder.SideFpsProgressBarViewBinder;
 import com.android.systemui.keyguard.ui.transitions.BlurConfig;
 import com.android.systemui.keyguard.ui.transitions.DeviceEntryIconTransitionModule;
@@ -74,6 +77,7 @@ import com.android.systemui.log.SessionTracker;
 import com.android.systemui.navigationbar.NavigationModeController;
 import com.android.systemui.process.ProcessWrapper;
 import com.android.systemui.res.R;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shade.ShadeDisplayAware;
@@ -104,6 +108,7 @@ import dagger.multibindings.IntoMap;
 
 import kotlinx.coroutines.CoroutineScope;
 
+import java.util.Optional;
 import java.util.concurrent.Executor;
 
 /**
@@ -113,27 +118,27 @@ import java.util.concurrent.Executor;
         KeyguardQsUserSwitchComponent.class,
         KeyguardStatusBarViewComponent.class},
         includes = {
-            DeviceEntryIconTransitionModule.class,
-            FalsingModule.class,
-            GlanceableHubTransitionModule.class,
-            GlanceableHubTransitionImplModule.class,
-            PrimaryBouncerTransitionModule.class,
-            PrimaryBouncerTransitionImplModule.class,
-            KeyguardDataQuickAffordanceModule.class,
-            KeyguardQuickAffordancesCombinedViewModelModule.class,
-            KeyguardRepositoryModule.class,
-            DeviceEntryFaceAuthModule.class,
-            KeyguardDisplayModule.class,
-            StartKeyguardTransitionModule.class,
-            ResourceTrimmerModule.class,
+            // go/keep-sorted start
             BouncerLoggerModule.class,
             CameraSensorPrivacyModule.class,
+            DeviceEntryFaceAuthModule.class,
+            DeviceEntryIconTransitionModule.class,
+            FalsingModule.class,
+            GlanceableHubTransitionImplModule.class,
+            GlanceableHubTransitionModule.class,
             KeyguardConnectedDisplaysModule.class,
+            KeyguardDataQuickAffordanceModule.class,
+            KeyguardEnabledInteractor.Module.class,
+            KeyguardQuickAffordancesCombinedViewModelModule.class,
+            KeyguardRepositoryModule.class,
+            PrimaryBouncerTransitionImplModule.class,
+            PrimaryBouncerTransitionModule.class,
+            ResourceTrimmerModule.class,
+            StartKeyguardTransitionModule.class,
+            // go/keep-sorted end
         })
 public interface KeyguardModule {
-    /**
-     * Provides our instance of KeyguardViewMediator which is considered optional.
-     */
+    /** Provides our instance of KeyguardViewMediator which is considered optional. */
     @Provides
     @SysUISingleton
     static KeyguardViewMediator newKeyguardViewMediator(
@@ -186,9 +191,9 @@ public interface KeyguardModule {
             SelectedUserInteractor selectedUserInteractor,
             KeyguardInteractor keyguardInteractor,
             KeyguardTransitionBootInteractor transitionBootInteractor,
-            Lazy<CommunalSceneInteractor> communalSceneInteractor,
-            Lazy<CommunalSettingsInteractor> communalSettingsInteractor,
-            WindowManagerOcclusionManager windowManagerOcclusionManager) {
+            WindowManagerOcclusionManager windowManagerOcclusionManager,
+            Optional<UiLatencyStatsManager> uiLatencyStatsManager,
+            Lazy<LegacySceneInteractor> sceneInteractor) {
         return new KeyguardViewMediator(
                 context,
                 uiEventLogger,
@@ -239,9 +244,9 @@ public interface KeyguardModule {
                 selectedUserInteractor,
                 keyguardInteractor,
                 transitionBootInteractor,
-                communalSceneInteractor,
-                communalSettingsInteractor,
-                windowManagerOcclusionManager);
+                windowManagerOcclusionManager,
+                uiLatencyStatsManager,
+                sceneInteractor);
     }
 
     /** */
@@ -254,11 +259,7 @@ public interface KeyguardModule {
     @Provides
     @SysUISingleton
     static BlurConfig provideBlurConfig(@Main Resources resources) {
-        int maxBlurRadius =
-                Flags.notificationShadeBlur() || Flags.bouncerUiRevamp()
-                        || Flags.glanceableHubBlurredBackground()
-                        ? resources.getDimensionPixelSize(R.dimen.max_shade_window_blur_radius)
-                        : resources.getDimensionPixelSize(R.dimen.max_window_blur_radius);
+        int maxBlurRadius = resources.getDimensionPixelSize(R.dimen.max_shade_window_blur_radius);
 
         return new BlurConfig(0.0f, maxBlurRadius);
     }
@@ -287,4 +288,34 @@ public interface KeyguardModule {
     @IntoMap
     @ClassKey(SideFpsProgressBarViewBinder.class)
     CoreStartable bindSideFpsProgressBarViewBinder(SideFpsProgressBarViewBinder impl);
+
+    /***/
+    @Binds
+    @IntoMap
+    @ClassKey(KeyguardLoggerStartable.class)
+    CoreStartable keyguardLoggerStartable(KeyguardLoggerStartable impl);
+
+    /***/
+    @Binds
+    @IntoMap
+    @ClassKey(KeyguardChipbarViewBinder.class)
+    CoreStartable keyguardChipbarViewBinder(KeyguardChipbarViewBinder impl);
+
+    /**
+     * Dedicated [Handler] for AlternateBouncer overlay window management. Runs view inflation,
+     * addView and removeView on a separate thread to avoid blocking the main thread during keyguard
+     * transitions.
+     */
+    @SysUISingleton
+    @AlternateBouncerUiHandler
+    @Provides
+    static Handler providesAlternateBouncerUiHandler(@Main Handler mainHandler) {
+        if (Flags.alternateBouncerHandlerThread()) {
+            HandlerThread thread = new HandlerThread("alternatebouncer.uithread");
+            thread.start();
+            return new Handler(thread.getLooper());
+        } else {
+            return mainHandler;
+        }
+    }
 }

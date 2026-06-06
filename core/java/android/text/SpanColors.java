@@ -17,6 +17,7 @@
 package android.text;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.graphics.Color;
 import android.text.style.CharacterStyle;
@@ -24,9 +25,8 @@ import android.text.style.CharacterStyle;
 /**
  * Finds the foreground text color for the given Spanned text so you can iterate through each color
  * change.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SpanColors {
     public static final @ColorInt int NO_COLOR_FOUND = Color.TRANSPARENT;

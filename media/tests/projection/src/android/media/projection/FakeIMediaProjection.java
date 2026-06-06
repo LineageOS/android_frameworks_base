@@ -17,9 +17,11 @@
 package android.media.projection;
 
 import static android.Manifest.permission.MANAGE_MEDIA_PROJECTION;
+import static android.Manifest.permission.REMOTE_DISPLAY_PROVIDER;
 
 import android.annotation.EnforcePermission;
 import android.app.ActivityOptions.LaunchCookie;
+import android.os.IBinder;
 import android.os.PermissionEnforcer;
 import android.os.RemoteException;
 import android.view.Display;
@@ -35,6 +37,7 @@ public final class FakeIMediaProjection extends IMediaProjection.Stub {
     IMediaProjectionCallback mIMediaProjectionCallback = null;
     int mDisplayId = Display.DEFAULT_DISPLAY;
     boolean mRecordingOverlay = false;
+    IBinder mRecordingOverlayStopAtLayer = null;
 
     FakeIMediaProjection(PermissionEnforcer enforcer) {
         super(enforcer);
@@ -126,6 +129,21 @@ public final class FakeIMediaProjection extends IMediaProjection.Stub {
     public boolean isRecordingOverlay() throws RemoteException {
         isRecordingOverlay_enforcePermission();
         return mRecordingOverlay;
+    }
+
+    @Override
+    @EnforcePermission(REMOTE_DISPLAY_PROVIDER)
+    public void setRecordingOverlayStopAtLayer(IBinder windowToken) throws RemoteException {
+        setRecordingOverlayStopAtLayer_enforcePermission();
+        mRecordingOverlay = windowToken != null;
+        mRecordingOverlayStopAtLayer = windowToken;
+    }
+
+    @Override
+    @EnforcePermission(MANAGE_MEDIA_PROJECTION)
+    public IBinder getRecordingOverlayStopAtLayer() throws RemoteException {
+        getRecordingOverlayStopAtLayer_enforcePermission();
+        return mRecordingOverlayStopAtLayer;
     }
 
     @Override

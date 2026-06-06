@@ -31,6 +31,7 @@ import android.widget.TextView;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.StringRes;
+import androidx.core.view.ViewCompat;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 
@@ -285,6 +286,17 @@ public class ActionButtonsPreference extends Preference implements GroupSectionD
     }
 
     /**
+     * Sets the state description in button1.
+     */
+    public ActionButtonsPreference setButton1StateDescription(CharSequence text) {
+        if (!TextUtils.equals(text, mButton1Info.mStateDescription)) {
+            mButton1Info.mStateDescription = text;
+            notifyChanged();
+        }
+        return this;
+    }
+
+    /**
      * Sets the drawable to be displayed above of text in button1.
      */
     public ActionButtonsPreference setButton1Icon(@DrawableRes int iconResId) {
@@ -356,6 +368,17 @@ public class ActionButtonsPreference extends Preference implements GroupSectionD
         final String newDescription = getContext().getString(textResId);
         if (!TextUtils.equals(newDescription, mButton2Info.mContentDescription)) {
             mButton2Info.mContentDescription = newDescription;
+            notifyChanged();
+        }
+        return this;
+    }
+
+    /**
+     * Sets the state description in button2.
+     */
+    public ActionButtonsPreference setButton2StateDescription(CharSequence text) {
+        if (!TextUtils.equals(text, mButton2Info.mStateDescription)) {
+            mButton2Info.mStateDescription = text;
             notifyChanged();
         }
         return this;
@@ -439,6 +462,17 @@ public class ActionButtonsPreference extends Preference implements GroupSectionD
     }
 
     /**
+     * Sets the state description in button3.
+     */
+    public ActionButtonsPreference setButton3StateDescription(CharSequence text) {
+        if (!TextUtils.equals(text, mButton3Info.mStateDescription)) {
+            mButton3Info.mStateDescription = text;
+            notifyChanged();
+        }
+        return this;
+    }
+
+    /**
      * Sets the drawable to be displayed above of text in button3.
      */
     public ActionButtonsPreference setButton3Icon(@DrawableRes int iconResId) {
@@ -516,6 +550,17 @@ public class ActionButtonsPreference extends Preference implements GroupSectionD
     }
 
     /**
+     * Sets the state description in button4.
+     */
+    public ActionButtonsPreference setButton4StateDescription(CharSequence text) {
+        if (!TextUtils.equals(text, mButton4Info.mStateDescription)) {
+            mButton4Info.mStateDescription = text;
+            notifyChanged();
+        }
+        return this;
+    }
+
+    /**
      * Sets the drawable to be displayed above of text in button4.
      */
     public ActionButtonsPreference setButton4Icon(@DrawableRes int iconResId) {
@@ -585,6 +630,7 @@ public class ActionButtonsPreference extends Preference implements GroupSectionD
         private LinearLayout mActionLayout;
         private CharSequence mText;
         private CharSequence mContentDescription;
+        private CharSequence mStateDescription;
         private Drawable mIcon;
         private View.OnClickListener mListener;
         private boolean mIsEnabled = true;
@@ -599,20 +645,24 @@ public class ActionButtonsPreference extends Preference implements GroupSectionD
                 }
                 mButton.setEnabled(mIsEnabled);
                 mButton.setOnClickListener(mListener);
-                mTextView.setOnClickListener(mListener);
+                mButton.setFocusable(true);
+                mButton.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+                mTextView.setFocusable(false);
+                mTextView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 mActionLayout.setEnabled(mIsEnabled);
+                mActionLayout.setFocusable(false);
+                mActionLayout.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
                 mActionLayout.setOnClickListener(mListener);
-                mActionLayout.setContentDescription(
-                        TextUtils.isEmpty(mContentDescription) ? mText : mContentDescription);
             } else {
                 mButton.setText(mText);
                 mButton.setCompoundDrawablesWithIntrinsicBounds(
                         null /* left */, mIcon /* top */, null /* right */, null /* bottom */);
                 mButton.setOnClickListener(mListener);
                 mButton.setEnabled(mIsEnabled);
-                mButton.setContentDescription(
-                        TextUtils.isEmpty(mContentDescription) ? mText : mContentDescription);
             }
+            mButton.setContentDescription(
+                    TextUtils.isEmpty(mContentDescription) ? mText : mContentDescription);
+            ViewCompat.setStateDescription(mButton, mStateDescription);
 
             if (shouldBeVisible()) {
                 mButton.setVisibility(View.VISIBLE);

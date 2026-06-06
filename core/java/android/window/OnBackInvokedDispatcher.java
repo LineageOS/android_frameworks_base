@@ -16,13 +16,11 @@
 
 package android.window;
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
-
-import com.android.window.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -36,13 +34,14 @@ import java.lang.annotation.RetentionPolicy;
  * target (a.k.a. the callback to be invoked next), or its behavior.
  */
 public interface OnBackInvokedDispatcher {
-    /** @hide */
+
+    @Hide
     String TAG = "OnBackInvokedDispatcher";
 
-    /** @hide */
+    @Hide
     boolean DEBUG = false;
 
-    /** @hide */
+    @Hide
     @IntDef({
             PRIORITY_DEFAULT,
             PRIORITY_OVERLAY,
@@ -66,8 +65,8 @@ public interface OnBackInvokedDispatcher {
      * Priority level of {@link OnBackInvokedCallback}s registered by the system.
      *
      * System back animation will play when the callback to receive dispatch has this priority.
-     * @hide
      */
+    @Hide
     int PRIORITY_SYSTEM = -1;
 
     /**
@@ -91,7 +90,6 @@ public interface OnBackInvokedDispatcher {
      * {@link #PRIORITY_SYSTEM_NAVIGATION_OBSERVER} can be registered at a time. On API level 37 and
      * higher, the number of registered observer callbacks is unrestricted.
      */
-    @FlaggedApi(Flags.FLAG_PREDICTIVE_BACK_PRIORITY_SYSTEM_NAVIGATION_OBSERVER)
     int PRIORITY_SYSTEM_NAVIGATION_OBSERVER = -2;
 
     /**
@@ -120,22 +118,17 @@ public interface OnBackInvokedDispatcher {
 
     /**
      * Registers a {@link OnBackInvokedCallback} with system priority.
-     * @hide
      */
+    @Hide
     default void registerSystemOnBackInvokedCallback(@NonNull OnBackInvokedCallback callback) { }
 
 
     /**
-     * Sets an {@link ImeOnBackInvokedDispatcher} to forward {@link OnBackInvokedCallback}s
+     * Sets an {@link ImeBackCallbackSender} to forward {@link OnBackInvokedCallback}s
      * from IME to the app process to be registered on the app window.
      *
-     * Only call this on the IME window. Create the {@link ImeOnBackInvokedDispatcher} from
-     * the application process and override
-     * {@link ImeOnBackInvokedDispatcher#getReceivingDispatcher()} to point to the app
-     * window's {@link WindowOnBackInvokedDispatcher}.
-     *
-     * @hide
+     * This should only be called on the IME window.
      */
-    default void setImeOnBackInvokedDispatcher(
-            @NonNull ImeOnBackInvokedDispatcher imeDispatcher) { }
+    @Hide
+    default void setImeBackCallbackSender(@NonNull ImeBackCallbackSender imeBackCallbackSender) { }
 }

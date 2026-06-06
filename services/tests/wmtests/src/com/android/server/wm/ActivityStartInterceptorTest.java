@@ -18,41 +18,53 @@ package com.android.server.wm;
 
 import static android.content.pm.ActivityInfo.LOCK_TASK_LAUNCH_MODE_DEFAULT;
 import static android.content.pm.ApplicationInfo.FLAG_SUSPENDED;
+import static android.provider.Settings.ACTION_SHOW_SUSPENDED_PACKAGE_ADMIN_SUPPORT_DETAILS;
+import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.any;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.times;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 import static com.android.server.pm.PackageManagerService.PLATFORM_PACKAGE_NAME;
+
+import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.mock;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityManager.RunningTaskInfo;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
 import android.app.KeyguardManager;
+import android.app.TaskInfo;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentSender;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.IPackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.content.pm.ResolveInfo;
 import android.content.pm.SuspendDialogInfo;
 import android.content.pm.UserInfo;
 import android.content.pm.UserPackage;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.DexmakerShareClassLoaderRule;
@@ -63,6 +75,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.app.BlockedAppActivity;
 import com.android.internal.app.HarmfulAppWarningActivity;
+import com.android.internal.app.LockedAppActivity;
 import com.android.internal.app.SuspendedAppActivity;
 import com.android.internal.app.UnlaunchableAppActivity;
 import com.android.server.LocalServices;
@@ -96,6 +109,8 @@ public class ActivityStartInterceptorTest {
     private static final UserInfo PARENT_USER_INFO = new UserInfo(0 /* userId */, "parent",
             0 /* flags */);
     private static final String TEST_PACKAGE_NAME = "com.test.package";
+    private static final int TEST_SOURCE_DISPLAY_ID = 99;
+    private static final int TEST_REQUEST_CODE = 100;
 
     @Rule
     public final DexmakerShareClassLoaderRule mDexmakerShareClassLoaderRule =
@@ -107,6 +122,8 @@ public class ActivityStartInterceptorTest {
     private ActivityManagerService mAm;
     @Mock
     private ActivityTaskManagerService mService;
+    @Mock
+    private WindowManagerService mWmService;
     @Mock
     private RootWindowContainer mRootWindowContainer;
     @Mock
@@ -128,22 +145,27 @@ public class ActivityStartInterceptorTest {
     @Mock
     private TaskDisplayArea mTaskDisplayArea;
 
+    private TaskInfo mTaskInfo = new RunningTaskInfo();
+
     private ActivityStartInterceptor mInterceptor;
     private ActivityInfo mAInfo = new ActivityInfo();
 
     private SparseArray<ActivityInterceptorCallback> mActivityInterceptorCallbacks =
             new SparseArray<>();
 
-    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() throws RemoteException {
         MockitoAnnotations.initMocks(this);
         mService.mAmInternal = mAmInternal;
         mService.mRootWindowContainer = mRootWindowContainer;
+        mService.mWindowManager = mWmService;
         mInterceptor = new ActivityStartInterceptor(mService, mSupervisor, mContext);
         mInterceptor.setStates(TEST_USER_ID, TEST_REAL_CALLING_PID, TEST_REAL_CALLING_UID,
-                TEST_START_FLAGS, TEST_CALLING_PACKAGE, null);
+                TEST_START_FLAGS, TEST_CALLING_PACKAGE, /* callingFeatureId= */ null,
+                TEST_SOURCE_DISPLAY_ID, TEST_REQUEST_CODE);
 
         // Mock ActivityManagerInternal
         LocalServices.removeServiceForTest(ActivityManagerInternal.class);
@@ -194,7 +216,8 @@ public class ActivityStartInterceptorTest {
     }
 
     @Test
-    public void testSuspendedByAdminPackage() {
+    @EnableFlags(android.app.admin.flags.Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    public void testSuspendedByAdminPackage_suspendPackageDialogEnabled() {
         // GIVEN the package we're about to launch is currently suspended
         mAInfo.applicationInfo.flags = FLAG_SUSPENDED;
 
@@ -202,7 +225,26 @@ public class ActivityStartInterceptorTest {
                 .thenReturn(UserPackage.of(TEST_USER_ID, PLATFORM_PACKAGE_NAME));
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
+
+        // THEN the returned intent is the admin support intent
+        assertEquals(ACTION_SHOW_SUSPENDED_PACKAGE_ADMIN_SUPPORT_DETAILS,
+                mInterceptor.mIntent.getAction());
+    }
+
+    @Test
+    @DisableFlags(android.app.admin.flags.Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    public void testSuspendedByAdminPackage_suspendPackageDialogDisabled() {
+        // GIVEN the package we're about to launch is currently suspended
+        mAInfo.applicationInfo.flags = FLAG_SUSPENDED;
+
+        when(mPackageManagerInternal.getSuspendingPackage(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(UserPackage.of(TEST_USER_ID, PLATFORM_PACKAGE_NAME));
+
+        // THEN calling intercept returns true
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         // THEN the returned intent is the admin support intent
         assertEquals(ADMIN_SUPPORT_INTENT, mInterceptor.mIntent);
@@ -213,7 +255,8 @@ public class ActivityStartInterceptorTest {
         final String suspendingPackage = "com.test.suspending.package";
         final SuspendDialogInfo dialogInfo = suspendPackage(suspendingPackage);
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         // Check intent parameters
         assertEquals(dialogInfo,
@@ -239,6 +282,160 @@ public class ActivityStartInterceptorTest {
         return dialogInfo;
     }
 
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void testLockedByAppLock_interceptedByAppLock() {
+        // GIVEN the package is locked by App Lock.
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
+                0, null, null, false);
+
+        // THEN the launch is intercepted and the intent is replaced with the locked app intent.
+        assertTrue(intercepted);
+        verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void testLockedByAppLock_showWhenLocked_userUnlocked_notIntercepted() {
+        // GIVEN the package is locked, but the activity can be shown over the lockscreen and the
+        // user is unlocked.
+        Intent originalIntent = new Intent();
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        mAInfo.flags |= ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
+        when(mUserManager.isUserUnlocked(eq(TEST_USER_ID))).thenReturn(true);
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
+                null, null, 0, 0, null, null, false);
+
+        // THEN the launch is not intercepted.
+        assertFalse(intercepted);
+        assertEquals(originalIntent, mInterceptor.mIntent);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void testLockedByAppLock_showWhenLocked_directBootAware_notIntercepted() {
+        // GIVEN the package is locked, but the activity can be shown over the lockscreen and is
+        // direct boot aware.
+        Intent originalIntent = new Intent();
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        mAInfo.flags |= ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
+        mAInfo.directBootAware = true;
+        when(mUserManager.isUserUnlocked(eq(TEST_USER_ID))).thenReturn(false);
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
+                null, null, 0, 0, null, null, false);
+
+        // THEN the launch is not intercepted.
+        assertFalse(intercepted);
+        assertEquals(originalIntent, mInterceptor.mIntent);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void testLockedByAppLock_showWhenLocked_userLocked_intercepted() {
+        // GIVEN the package is locked and the activity can be shown over the lockscreen, but the
+        // user is locked and the activity is not direct boot aware.
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        mAInfo.flags |= ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
+        mAInfo.directBootAware = false;
+        when(mUserManager.isUserUnlocked(eq(TEST_USER_ID))).thenReturn(false);
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
+                0, null, null, false);
+
+        // THEN the launch is intercepted.
+        assertTrue(intercepted);
+        verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void testNotLockedByAppLock_notInterceptedByAppLock() {
+        // GIVEN the package is not locked by App Lock.
+        Intent originalIntent = new Intent();
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(false);
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
+                null, null, 0, 0, null, null, false);
+
+        // THEN the launch is not intercepted.
+        assertFalse(intercepted);
+        assertEquals(originalIntent, mInterceptor.mIntent);
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void testLockedByAppLockAndQuietModeEnabled_interceptedByQuietMode() {
+        // GIVEN the package is locked, but the user profile is in quiet mode.
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        when(mUserManager.isQuietModeEnabled(eq(UserHandle.of(TEST_USER_ID)))).thenReturn(true);
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
+                0, null, null, false);
+
+        // THEN the launch is intercepted by the quiet mode logic, which has higher priority.
+        assertTrue(intercepted);
+        assertTrue(UnlaunchableAppActivity.createInQuietModeDialogIntent(TEST_USER_ID)
+                .filterEquals(mInterceptor.mIntent));
+    }
+
+    @EnableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void testLockedByAppLockAndSuspended_interceptedByAppLock() {
+        // GIVEN the package is both locked and suspended.
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        suspendPackage("com.test.suspending.package");
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(null, null, mAInfo, null, null, null, 0,
+                0, null, null, false);
+
+        // THEN the launch is intercepted by the App Lock logic, which has higher priority.
+        assertTrue(intercepted);
+        verifyLockedAppIntercepted(TEST_PACKAGE_NAME, TEST_USER_ID);
+    }
+
+    @DisableFlags({android.security.Flags.FLAG_APP_LOCK_APIS,
+            android.security.Flags.FLAG_APP_LOCK_CORE})
+    @Test
+    public void testLockedByAppLock_flagsDisabled_doesNotIntercept() {
+        // GIVEN the package is locked, but the feature flags are disabled.
+        when(mWmService.isPackageLockedByAppLockLocked(TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(true);
+        Intent originalIntent = new Intent();
+
+        // WHEN the interceptor is run.
+        final boolean intercepted = mInterceptor.intercept(originalIntent, null, mAInfo, null,
+                null, null, 0, 0, null, null, false);
+
+        // THEN the launch is not intercepted.
+        assertFalse(intercepted);
+        assertEquals(originalIntent, mInterceptor.mIntent);
+    }
+
     @Test
     public void testInterceptIncorrectHomeIntent() {
         // Create a non-standard home intent
@@ -258,7 +455,8 @@ public class ActivityStartInterceptorTest {
                 TEST_USER_ID, TEST_PACKAGE_NAME, LOCK_TASK_LAUNCH_MODE_DEFAULT))
                 .thenReturn(false);
 
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         assertTrue(BlockedAppActivity.createIntent(TEST_USER_ID, TEST_PACKAGE_NAME)
                 .filterEquals(mInterceptor.mIntent));
@@ -270,7 +468,8 @@ public class ActivityStartInterceptorTest {
         when(mUserManager.isQuietModeEnabled(eq(UserHandle.of(TEST_USER_ID)))).thenReturn(true);
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         // THEN the returned intent is the quiet mode intent
         assertTrue(UnlaunchableAppActivity.createInQuietModeDialogIntent(TEST_USER_ID)
@@ -284,7 +483,8 @@ public class ActivityStartInterceptorTest {
         when(mUserManager.isQuietModeEnabled(eq(UserHandle.of(TEST_USER_ID)))).thenReturn(true);
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         // THEN the returned intent is the quiet mode intent
         assertTrue(UnlaunchableAppActivity.createInQuietModeDialogIntent(TEST_USER_ID)
@@ -297,7 +497,7 @@ public class ActivityStartInterceptorTest {
         when(mAmInternal.shouldConfirmCredentials(TEST_USER_ID)).thenReturn(true);
 
         // THEN calling intercept returns true
-        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null);
+        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null, false);
 
         // THEN the returned intent is the confirm credentials intent
         assertTrue(CONFIRM_CREDENTIALS_INTENT.filterEquals(mInterceptor.mIntent));
@@ -313,7 +513,8 @@ public class ActivityStartInterceptorTest {
         mAInfo.flags |= ActivityInfo.FLAG_SHOW_WHEN_LOCKED;
 
         // THEN calling intercept returns true
-        mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0, null, null);
+        mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0, null, null,
+                false);
 
         // THEN the returned intent is original intent
         assertSame(originalIntent, mInterceptor.mIntent);
@@ -329,7 +530,7 @@ public class ActivityStartInterceptorTest {
         mAInfo.directBootAware = false;
 
         // THEN calling intercept returns true
-        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null);
+        mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null, false);
 
         // THEN the returned intent is the confirm credentials intent
         assertTrue(CONFIRM_CREDENTIALS_INTENT.filterEquals(mInterceptor.mIntent));
@@ -346,7 +547,8 @@ public class ActivityStartInterceptorTest {
         mAInfo.directBootAware = true;
 
         // THEN calling intercept returns true
-        mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0, null, null);
+        mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0, null, null,
+                false);
 
         // THEN the returned intent is original intent
         assertSame(originalIntent, mInterceptor.mIntent);
@@ -359,7 +561,8 @@ public class ActivityStartInterceptorTest {
                 .thenReturn("This app is bad");
 
         // THEN calling intercept returns true
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
 
         // THEN the returned intent is the harmful app warning intent
         assertEquals(HarmfulAppWarningActivity.class.getName(),
@@ -389,10 +592,88 @@ public class ActivityStartInterceptorTest {
 
         // THEN calling intercept returns true
         assertTrue(mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0,
-                null, mTaskDisplayArea));
+                null, mTaskDisplayArea, false));
 
         // THEN the returned intent is the secondary home intent
         assertSame(expectedIntent, mInterceptor.mIntent);
+    }
+
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_ACCESS)
+    @Test
+    public void testAutomatedAppIntentInterception() {
+        // GIVEN the package we're about to launch is automated
+        Intent originalIntent = new Intent();
+
+        Intent expectedIntent = new Intent(Intent.ACTION_MAIN);
+        expectedIntent.addCategory(Intent.CATEGORY_SECONDARY_HOME);
+        expectedIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+        final int secondaryDisplayId = 7;
+        when(mTaskDisplayArea.getDisplayId()).thenReturn(secondaryDisplayId);
+        when(mSupervisor.createAutomatedAppLaunchWarningIntent(
+                TEST_PACKAGE_NAME, TEST_USER_ID, TEST_CALLING_PACKAGE, secondaryDisplayId))
+                .thenReturn(expectedIntent);
+
+        // THEN calling intercept returns true
+        assertTrue(mInterceptor.intercept(originalIntent, null, mAInfo, null, null, null, 0, 0,
+                null, mTaskDisplayArea, false));
+
+        // THEN the returned intent is the replacement intent
+        assertSame(expectedIntent, mInterceptor.mIntent);
+    }
+
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_ACCESS)
+    @Test
+    public void testShouldInterceptStartActivityFromRecents_withAutomatedAppIntentInterception() {
+        // GIVEN the package we're about to launch is automated
+        final int secondaryDisplayId = 7;
+        when(mSupervisor.createAutomatedAppLaunchWarningIntent(
+                TEST_PACKAGE_NAME, TEST_USER_ID, TEST_CALLING_PACKAGE, secondaryDisplayId))
+                .thenReturn(new Intent(Intent.ACTION_MAIN));
+        mTaskInfo.baseIntent = new Intent().setClassName(TEST_PACKAGE_NAME, "activity");
+        mTaskInfo.userId = TEST_USER_ID;
+
+        // THEN startActivityFromRecents should intercept it
+        boolean shouldIntercept = ActivityStartInterceptor.shouldInterceptStartActivityFromRecents(
+                    mSupervisor,
+                    mTaskInfo,
+                    TEST_CALLING_PACKAGE,
+                    ActivityOptions.makeBasic().setLaunchDisplayId(secondaryDisplayId));
+        assertTrue(shouldIntercept);
+    }
+
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_ACCESS)
+    @Test
+    public void testShouldInterceptStartActivityFromRecents_nullOptions() {
+        // GIVEN the package we're about to launch is automated
+        when(mSupervisor.createAutomatedAppLaunchWarningIntent(
+                TEST_PACKAGE_NAME, TEST_USER_ID, TEST_CALLING_PACKAGE, DEFAULT_DISPLAY))
+                .thenReturn(new Intent(Intent.ACTION_MAIN));
+        mTaskInfo.baseIntent = new Intent().setClassName(TEST_PACKAGE_NAME, "activity");
+        mTaskInfo.userId = TEST_USER_ID;
+
+        // WHEN shouldInterceptStartActivityFromRecents is called with null options
+        // THEN it should be intercepted, and not crash.
+        assertTrue("Interception should occur for automated app launch with null options",
+                ActivityStartInterceptor.shouldInterceptStartActivityFromRecents(
+                        mSupervisor,
+                        mTaskInfo,
+                        TEST_CALLING_PACKAGE,
+                        null /* options */));
+
+        // GIVEN the package we're about to launch is not automated
+        when(mSupervisor.createAutomatedAppLaunchWarningIntent(
+                TEST_PACKAGE_NAME, TEST_USER_ID, TEST_CALLING_PACKAGE, DEFAULT_DISPLAY))
+                .thenReturn(null);
+
+        // WHEN shouldInterceptStartActivityFromRecents is called with null options
+        // THEN it should not be intercepted
+        assertFalse("Interception should not occur for non-automated app launch with null options",
+                ActivityStartInterceptor.shouldInterceptStartActivityFromRecents(
+                        mSupervisor,
+                        mTaskInfo,
+                        TEST_CALLING_PACKAGE,
+                        null /* options */));
     }
 
     @Test
@@ -400,7 +681,213 @@ public class ActivityStartInterceptorTest {
         // GIVEN that none of the interception conditions are met
 
         // THEN calling intercept returns false
-        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testDistractingPackage_intercepted() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(new ResolveInfo());
+        when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
+                .thenReturn(new ActivityInfo());
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+
+        // THEN the launch is intercepted
+        assertThat(intercepted).isTrue();
+        assertThat(mInterceptor.mIntent.getAction())
+                .isEqualTo(Intent.ACTION_WELLBEING_CONFIRM_WITH_SPEEDBUMP);
+        assertThat(mInterceptor.mIntent.getPackage()).isEqualTo("com.android.wellbeing");
+        assertThat(mInterceptor.mIntent.getStringExtra(Intent.EXTRA_PACKAGE_NAME))
+                .isEqualTo(TEST_PACKAGE_NAME);
+        assertThat(mInterceptor.mIntent.hasExtra(Intent.EXTRA_INTENT)).isTrue();
+        assertThat(mInterceptor.mIntent.getFlags()).isEqualTo(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testDistractingPackage_intercepted_noResult() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(new ResolveInfo());
+        when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
+                .thenReturn(new ActivityInfo());
+
+        // Set request code to -1
+        mInterceptor.setStates(TEST_USER_ID, TEST_REAL_CALLING_PID, TEST_REAL_CALLING_UID,
+                TEST_START_FLAGS, TEST_CALLING_PACKAGE, /* callingFeatureId= */ null,
+                TEST_SOURCE_DISPLAY_ID, -1);
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+
+        // THEN the launch is intercepted and has NEW_TASK flag
+        assertThat(intercepted).isTrue();
+        assertThat(mInterceptor.mIntent.getFlags()).isEqualTo(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testDistractingPackage_intercepted_clearsLaunchAdjacentFlag() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(new ResolveInfo());
+        when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
+                .thenReturn(new ActivityInfo());
+
+        // GIVEN the original intent has FLAG_ACTIVITY_LAUNCH_ADJACENT
+        Intent originalIntent = new Intent();
+        originalIntent.addFlags(Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                originalIntent, null, mAInfo, null, null, null, 0, 0, null, null, false);
+
+        // THEN the launch is intercepted
+        assertThat(intercepted).isTrue();
+        // THEN the FLAG_ACTIVITY_LAUNCH_ADJACENT flag is cleared in the original intent
+        assertThat((originalIntent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT)).isEqualTo(0);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testDistractingPackage_hasForegroundActivity_notIntercepted() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(new ResolveInfo());
+        when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
+                .thenReturn(new ActivityInfo());
+
+        when(mPackageManagerInternal.getPackageUid(TEST_PACKAGE_NAME, 0, TEST_USER_ID))
+                .thenReturn(TEST_REAL_CALLING_UID);
+
+        spyOn(mInterceptor);
+        doReturn(true).when(mInterceptor).hasForegroundActivitiesPackage(
+                TEST_PACKAGE_NAME, mPackageManagerInternal);
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+
+        // THEN the launch is not intercepted
+        assertFalse(intercepted);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testDistractingPackage_wellbeingPackageCannotResolve_notIntercepted() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn("com.android.wellbeing");
+
+        when(mSupervisor.resolveIntent(any(), any(), anyInt(), anyInt(), anyInt(), anyInt()))
+                .thenReturn(new ResolveInfo());
+        when(mSupervisor.resolveActivity(any(), any(), anyInt(), any()))
+                .thenReturn(null);
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+
+        // THEN the launch is not intercepted
+        assertFalse(intercepted);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testDistractingPackage_noWellbeingPackage_notIntercepted() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        // BUT wellbeing package name is null
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn(null);
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+
+        // THEN the launch is not intercepted
+        assertFalse(intercepted);
+    }
+
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ACTIVITY_START_INTERCEPTOR_SPEEDBUMPS)
+    @Test
+    public void testDistractingPackage_fromWellbeing_notIntercepted() {
+        // GIVEN the package is currently marked as distracting with speedbumps restriction
+        when(mPackageManagerInternal.getDistractingPackageRestrictions(
+                TEST_PACKAGE_NAME, TEST_USER_ID))
+                .thenReturn(android.content.pm.PackageManager
+                        .RESTRICTION_CONFIRM_WITH_SPEEDBUMP);
+
+        android.content.pm.PackageManager mockPm = mock(android.content.pm.PackageManager.class);
+        when(mContext.getPackageManager()).thenReturn(mockPm);
+        when(mockPm.getWellbeingPackageName()).thenReturn(TEST_CALLING_PACKAGE);
+        when(mPackageManagerInternal.getPackageUid(TEST_CALLING_PACKAGE, 0, TEST_USER_ID))
+                .thenReturn(TEST_REAL_CALLING_UID);
+
+        mInterceptor.setStates(TEST_USER_ID, TEST_REAL_CALLING_PID, TEST_REAL_CALLING_UID,
+                0 /* startFlags */, TEST_CALLING_PACKAGE, null /* callingFeatureId */,
+                DEFAULT_DISPLAY /* sourceDisplayId */, TEST_REQUEST_CODE);
+
+        // WHEN the interceptor is run
+        final boolean intercepted = mInterceptor.intercept(
+                new Intent(), null, mAInfo, null, null, null, 0, 0, null, null, false);
+
+        // THEN the launch is not intercepted
+        assertFalse(intercepted);
     }
 
     public void addMockInterceptorCallback(
@@ -433,7 +920,8 @@ public class ActivityStartInterceptorTest {
                 new Intent("android.test.foo"),
                 ActivityOptions.makeBasic().setLaunchDisplayId(3));
 
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
         assertEquals("android.test.foo", mInterceptor.mIntent.getAction());
         assertEquals(3, mInterceptor.mActivityOptions.getLaunchDisplayId());
     }
@@ -442,7 +930,8 @@ public class ActivityStartInterceptorTest {
     public void testInterceptionCallback_singleCallbackReturnsNull() {
         addMockInterceptorCallback(null, null);
 
-        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertFalse(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
     }
 
     @Test
@@ -450,7 +939,8 @@ public class ActivityStartInterceptorTest {
         addMockInterceptorCallback(null, null);
         addMockInterceptorCallback(new Intent("android.test.second"), null);
 
-        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, mAInfo, null, null, null, 0, 0, null, null,
+                false));
         assertEquals("android.test.second", mInterceptor.mIntent.getAction());
     }
 
@@ -460,7 +950,8 @@ public class ActivityStartInterceptorTest {
                 new Intent("android.test.foo"),
                 ActivityOptions.makeBasic().setLaunchDisplayId(3), true);
         ActivityInfo aInfo = mAInfo;
-        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null, null,
+                false));
         assertEquals("android.test.foo", mInterceptor.mIntent.getAction());
         assertEquals(3, mInterceptor.mActivityOptions.getLaunchDisplayId());
         assertEquals(aInfo, mInterceptor.mAInfo); // mAInfo should not be resolved
@@ -472,7 +963,8 @@ public class ActivityStartInterceptorTest {
                 new Intent("android.test.foo"),
                 ActivityOptions.makeBasic().setLaunchDisplayId(3));
         ActivityInfo aInfo = mAInfo;
-        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null, null));
+        assertTrue(mInterceptor.intercept(null, null, aInfo, null, null, null, 0, 0, null, null,
+                false));
         assertEquals("android.test.foo", mInterceptor.mIntent.getAction());
         assertEquals(3, mInterceptor.mActivityOptions.getLaunchDisplayId());
         assertNotEquals(aInfo, mInterceptor.mAInfo); // mAInfo should be resolved after intercept
@@ -489,4 +981,19 @@ public class ActivityStartInterceptorTest {
 
         verify(callback, times(1)).onActivityLaunched(any(), any(), any());
     }
+
+    private void verifyLockedAppIntercepted(String expectedPackageName, int expectedUserId) {
+        final Intent expectedIntent = LockedAppActivity.createLockedAppActivityIntent(
+                expectedPackageName, expectedUserId, null);
+        final Intent resultIntent = mInterceptor.mIntent;
+
+        assertThat(resultIntent.getComponent()).isEqualTo(expectedIntent.getComponent());
+        assertThat(resultIntent.getStringExtra(Intent.EXTRA_PACKAGE_NAME)).isEqualTo(
+                expectedPackageName);
+        assertThat(resultIntent.getIntExtra(Intent.EXTRA_USER_ID, -1)).isEqualTo(expectedUserId);
+        assertThat(resultIntent.hasExtra(Intent.EXTRA_INTENT)).isTrue();
+        assertThat(resultIntent.getParcelableExtra(Intent.EXTRA_INTENT, IntentSender.class))
+                .isNotNull();
+    }
+
 }

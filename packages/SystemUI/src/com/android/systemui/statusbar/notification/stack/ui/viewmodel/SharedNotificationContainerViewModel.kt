@@ -19,18 +19,26 @@ package com.android.systemui.statusbar.notification.stack.ui.viewmodel
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.Resources
+import android.view.View
 import android.view.WindowInsets.Type.defaultVisible
+import android.view.WindowInsets.Type.systemGestures
 import androidx.annotation.VisibleForTesting
+import androidx.compose.ui.Alignment
 import com.android.app.tracing.coroutines.flow.flowName
-import com.android.systemui.Flags
+import com.android.compose.animation.scene.ObservableTransitionState
+import com.android.compose.animation.scene.Scale
 import com.android.systemui.Flags.glanceableHubV2
 import com.android.systemui.biometrics.Utils.getInsetsOf
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor
 import com.android.systemui.common.shared.model.NotificationContainerBounds
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
+import com.android.systemui.communal.domain.interactor.CommunalInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
@@ -46,6 +54,7 @@ import com.android.systemui.keyguard.shared.model.KeyguardState.OCCLUDED
 import com.android.systemui.keyguard.shared.model.KeyguardState.PRIMARY_BOUNCER
 import com.android.systemui.keyguard.shared.model.StatusBarState.SHADE
 import com.android.systemui.keyguard.shared.model.StatusBarState.SHADE_LOCKED
+import com.android.systemui.keyguard.ui.transitions.BlurConfig
 import com.android.systemui.keyguard.ui.transitions.PrimaryBouncerTransition
 import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerToGoneTransitionViewModel
 import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerToPrimaryBouncerTransitionViewModel
@@ -56,6 +65,7 @@ import com.android.systemui.keyguard.ui.viewmodel.AodToLockscreenTransitionViewM
 import com.android.systemui.keyguard.ui.viewmodel.AodToOccludedTransitionViewModel
 import com.android.systemui.keyguard.ui.viewmodel.AodToPrimaryBouncerTransitionViewModel
 import com.android.systemui.keyguard.ui.viewmodel.DozingToGlanceableHubTransitionViewModel
+import com.android.systemui.keyguard.ui.viewmodel.DozingToGoneTransitionViewModel
 import com.android.systemui.keyguard.ui.viewmodel.DozingToLockscreenTransitionViewModel
 import com.android.systemui.keyguard.ui.viewmodel.DozingToOccludedTransitionViewModel
 import com.android.systemui.keyguard.ui.viewmodel.DozingToPrimaryBouncerTransitionViewModel
@@ -77,10 +87,19 @@ import com.android.systemui.keyguard.ui.viewmodel.OccludedToLockscreenTransition
 import com.android.systemui.keyguard.ui.viewmodel.OffToLockscreenTransitionViewModel
 import com.android.systemui.keyguard.ui.viewmodel.PrimaryBouncerToGoneTransitionViewModel
 import com.android.systemui.keyguard.ui.viewmodel.PrimaryBouncerToLockscreenTransitionViewModel
+import com.android.systemui.keyguard.ui.viewmodel.ToAodEndStateTransitionViewModel
+import com.android.systemui.keyguard.ui.viewmodel.ToDozingEndStateTransitionViewModel
+import com.android.systemui.keyguard.ui.viewmodel.ToLockscreenEndStateTransitionViewModel
 import com.android.systemui.keyguard.ui.viewmodel.ViewStateAccessor
+import com.android.systemui.log.table.Diffable
+import com.android.systemui.log.table.TableLogBuffer
+import com.android.systemui.log.table.TableRowLogger
+import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.media.controls.domain.pipeline.MediaDataManager
 import com.android.systemui.media.controls.shared.model.MediaData
+import com.android.systemui.notifications.ui.NotificationPlaceholderStateStorage
 import com.android.systemui.res.R
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -88,23 +107,33 @@ import com.android.systemui.shade.LargeScreenHeaderHelper
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
+import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.shade.shared.model.ShadeMode.Dual
 import com.android.systemui.shade.shared.model.ShadeMode.Single
 import com.android.systemui.shade.shared.model.ShadeMode.Split
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
+import com.android.systemui.statusbar.notification.logging.dagger.NotificationAlphaTableLog
 import com.android.systemui.statusbar.notification.stack.domain.interactor.NotificationStackAppearanceInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.SharedNotificationContainerInteractor
 import com.android.systemui.unfold.domain.interactor.UnfoldTransitionInteractor
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.kotlin.BooleanFlowOperators.allOf
 import com.android.systemui.util.kotlin.BooleanFlowOperators.anyOf
 import com.android.systemui.util.kotlin.BooleanFlowOperators.not
 import com.android.systemui.util.kotlin.FlowDumperImpl
 import com.android.systemui.util.kotlin.Utils.Companion.sample as sampleCombine
 import com.android.systemui.util.kotlin.sample
+import com.android.systemui.util.state.ObservableState
+import com.android.systemui.util.state.SynchronouslyObservableState
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
+import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
+import com.android.systemui.utils.coroutines.flow.transformLatestConflated
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import dagger.Lazy
 import javax.inject.Inject
+import kotlin.math.round
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
@@ -115,6 +144,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.combineTransform
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -125,11 +155,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
 
 /** View-model for the shared notification container, used by both the shade and keyguard spaces. */
-@SuppressLint("FlowExposedFromViewModel") // because all flows from this class are bound to Views
+@SuppressLint("FlowExposedFromViewModel") // because all flows from this class are bound to a Views
 @OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
 class SharedNotificationContainerViewModel
@@ -138,12 +170,15 @@ constructor(
     private val interactor: SharedNotificationContainerInteractor,
     dumpManager: DumpManager,
     @Application applicationScope: CoroutineScope,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
     @ShadeDisplayAware private val context: Context,
     @ShadeDisplayAware configurationInteractor: ConfigurationInteractor,
+    communalInteractor: CommunalInteractor,
     private val keyguardInteractor: KeyguardInteractor,
     private val keyguardTransitionInteractor: KeyguardTransitionInteractor,
     private val shadeInteractor: ShadeInteractor,
-    private val bouncerInteractor: BouncerInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
+    bouncerInteractor: BouncerInteractor,
     shadeModeInteractor: ShadeModeInteractor,
     notificationStackAppearanceInteractor: NotificationStackAppearanceInteractor,
     private val alternateBouncerToGoneTransitionViewModel:
@@ -156,6 +191,7 @@ constructor(
     private val aodToGlanceableHubTransitionViewModel: AodToGlanceableHubTransitionViewModel,
     private val aodToPrimaryBouncerTransitionViewModel: AodToPrimaryBouncerTransitionViewModel,
     dozingToGlanceableHubTransitionViewModel: DozingToGlanceableHubTransitionViewModel,
+    private val dozingToGoneTransitionViewModel: DozingToGoneTransitionViewModel,
     private val dozingToLockscreenTransitionViewModel: DozingToLockscreenTransitionViewModel,
     private val dozingToOccludedTransitionViewModel: DozingToOccludedTransitionViewModel,
     private val dozingToPrimaryBouncerTransitionViewModel:
@@ -182,6 +218,9 @@ constructor(
     private val primaryBouncerToGoneTransitionViewModel: PrimaryBouncerToGoneTransitionViewModel,
     private val primaryBouncerToLockscreenTransitionViewModel:
         PrimaryBouncerToLockscreenTransitionViewModel,
+    private val toLockscreenEndStateTransitionViewModel: ToLockscreenEndStateTransitionViewModel,
+    private val toAodEndStateTransitionViewModel: ToAodEndStateTransitionViewModel,
+    private val toDozingEndStateTransitionViewModel: ToDozingEndStateTransitionViewModel,
     private val primaryBouncerTransitions: Set<@JvmSuppressWildcards PrimaryBouncerTransition>,
     aodBurnInViewModel: AodBurnInViewModel,
     private val communalSceneInteractor: CommunalSceneInteractor,
@@ -191,6 +230,11 @@ constructor(
     unfoldTransitionInteractor: UnfoldTransitionInteractor,
     val activeNotificationsInteractor: ActiveNotificationsInteractor,
     private val mediaDataManager: MediaDataManager,
+    notificationPlaceholderStateStorage: NotificationPlaceholderStateStorage,
+    @NotificationAlphaTableLog private val alphaTableLogger: TableLogBuffer,
+    windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
+    private val blurConfig: BlurConfig,
+    @Main snapshotFlowBuilder: SnapshotFlowBuilder,
 ) : FlowDumperImpl(dumpManager) {
 
     /**
@@ -199,8 +243,8 @@ constructor(
      */
     private val isAnyExpanded =
         combine(
-                shadeInteractor.shadeExpansion.map { it > 0f },
-                shadeInteractor.qsExpansion.map { it > 0f },
+                shadeInteractor.shadeExpansionFlow.map { it > 0f }.distinctUntilChanged(),
+                shadeInteractor.qsExpansionFlow.map { it > 0f }.distinctUntilChanged(),
             ) { shadeExpansion, qsExpansion ->
                 shadeExpansion || qsExpansion
             }
@@ -258,50 +302,28 @@ constructor(
     val configurationBasedDimensions: Flow<ConfigurationBasedDimensions> =
         if (SceneContainerFlag.isEnabled) {
                 combine(
-                    shadeModeInteractor.isFullWidthShade,
-                    shadeModeInteractor.shadeMode,
+                    snapshotFlowBuilder.snapshotFlow {
+                        shadeModeInteractor.notificationStackHorizontalAlignment
+                    },
+                    shadeModeInteractor.shadeModeFlow,
                     configurationInteractor.onAnyConfigurationChange,
-                ) { isFullWidthShade, shadeMode, _ ->
+                ) { horizontalAlignment, shadeMode, _ ->
                     with(context.resources) {
-                        val marginHorizontal =
-                            getDimensionPixelSize(
-                                if (shadeMode is Dual) {
-                                    R.dimen.shade_panel_margin_horizontal
-                                } else {
-                                    R.dimen.notification_panel_margin_horizontal
-                                }
-                            )
-
                         val (marginStart, marginEnd) =
-                            @Suppress("DEPRECATION") // to handle split shade
-                            when (shadeMode) {
-                                Single -> marginHorizontal to marginHorizontal
-                                Split -> 0 to marginHorizontal
-                                Dual ->
-                                    if (isFullWidthShade) {
-                                        0 to 0
-                                    } else {
-                                        // all insets types combined, except the IME
-                                        val insets = getInsetsOf(context, defaultVisible()).toRect()
-                                        marginHorizontal.coerceAtLeast(insets.left) to 0
-                                    }
+                            calculateNotificationContainerMargins(shadeMode, horizontalAlignment)
+
+                        val maxWidth =
+                            if (shadeMode is Dual) {
+                                getDimensionPixelSize(R.dimen.overlay_panel_width)
+                            } else {
+                                Int.MAX_VALUE
                             }
 
                         val horizontalPosition =
-                            @Suppress("DEPRECATION") // to handle split shade
-                            when (shadeMode) {
-                                Single -> HorizontalPosition.EdgeToEdge
-                                Split -> HorizontalPosition.MiddleToEdge(ratio = 0.5f)
-                                Dual ->
-                                    if (isFullWidthShade) {
-                                        HorizontalPosition.EdgeToEdge
-                                    } else {
-                                        HorizontalPosition.EdgeToMiddle(
-                                            ratio = 0.5f,
-                                            maxWidth =
-                                                getDimensionPixelSize(R.dimen.shade_panel_width),
-                                        )
-                                    }
+                            when (horizontalAlignment) {
+                                Alignment.Start -> HorizontalPosition.EdgeToMiddle(maxWidth)
+                                Alignment.End -> HorizontalPosition.MiddleToEdge(maxWidth)
+                                else -> HorizontalPosition.EdgeToEdge
                             }
 
                         ConfigurationBasedDimensions(
@@ -320,8 +342,11 @@ constructor(
                 interactor.configurationBasedDimensions.map {
                     ConfigurationBasedDimensions(
                         horizontalPosition =
-                            if (it.useSplitShade) HorizontalPosition.MiddleToEdge()
-                            else HorizontalPosition.EdgeToEdge,
+                            if (it.useSplitShade) {
+                                HorizontalPosition.MiddleToEdge()
+                            } else {
+                                HorizontalPosition.EdgeToEdge
+                            },
                         marginStart = if (it.useSplitShade) 0 else it.marginHorizontal,
                         marginEnd = it.marginHorizontal,
                         marginBottom = it.marginBottom,
@@ -426,7 +451,7 @@ constructor(
 
     /** Are we on the dream without the shade/qs? */
     private val isDreamingWithoutShade: Flow<Boolean> =
-        combine(keyguardTransitionInteractor.isFinishedIn(DREAMING), isAnyExpanded) {
+        combine(keyguardTransitionInteractor.isFinishedIn(Scenes.Dream, DREAMING), isAnyExpanded) {
                 isDreaming,
                 isAnyExpanded ->
                 isDreaming && !isAnyExpanded
@@ -522,7 +547,7 @@ constructor(
                 interactor.topPosition
                     .sampleCombine(
                         keyguardTransitionInteractor.isInTransition,
-                        shadeInteractor.qsExpansion,
+                        shadeInteractor.qsExpansionFlow,
                     )
                     .onStart { emit(Triple(0f, false, 0f)) },
             ) { onLockscreen, bounds, paddingTop, (top, isInTransitionToAnyState, qsExpansion) ->
@@ -545,72 +570,58 @@ constructor(
     }
 
     /**
-     * Ensure view is visible when the shade/qs are expanded. Also, as QS is expanding, fade out
-     * notifications unless it's a large screen.
+     * Alpha of the container, driven by shade and QS expansion.
+     *
+     * This is 1f when the shade or QS is expanded, with a few exceptions:
+     * - In Dual Shade, notifications fade out as QS expands, unless a HUN is visible.
+     * - When transitioning to dream with the shade open, alpha is 0f to prevent visual glitches.
      */
     private val alphaForShadeAndQsExpansion: Flow<Float> =
         if (SceneContainerFlag.isEnabled) {
-                shadeModeInteractor.shadeMode.flatMapLatest { shadeMode ->
+                shadeModeInteractor.shadeModeFlow.flatMapLatest { shadeMode ->
                     @Suppress("DEPRECATION") // to handle split shade
                     when (shadeMode) {
-                        Single ->
-                            combineTransform(
-                                shadeInteractor.shadeExpansion,
-                                shadeInteractor.qsExpansion,
-                                bouncerInteractor.bouncerExpansion,
-                            ) { shadeExpansion, qsExpansion, bouncerExpansion ->
-                                if (bouncerExpansion > 0f) {
-                                    emit(alphaForBouncerExpansion(bouncerExpansion))
-                                } else if (qsExpansion == 1f) {
-                                    // Ensure HUNs will be visible in QS shade (at least while
-                                    // unlocked)
-                                    emit(1f)
-                                } else if (shadeExpansion > 0f || qsExpansion > 0f) {
-                                    // Fade as QS shade expands
-                                    emit(1f - qsExpansion)
-                                }
-                            }
+                        Single,
                         Split ->
-                            combineTransform(isAnyExpanded, bouncerInteractor.bouncerExpansion) {
-                                isAnyExpanded,
-                                bouncerExpansion ->
-                                if (bouncerExpansion > 0f) {
-                                    emit(alphaForBouncerExpansion(bouncerExpansion))
-                                } else if (isAnyExpanded) {
+                            isAnyExpanded.transform { isAnyExpanded ->
+                                if (isAnyExpanded) {
                                     emit(1f)
                                 }
                             }
                         Dual ->
-                            combineTransform(
-                                headsUpNotificationInteractor.get().isHeadsUpOrAnimatingAway,
-                                shadeInteractor.shadeExpansion,
-                                shadeInteractor.qsExpansion,
-                                bouncerInteractor.bouncerExpansion,
-                            ) {
-                                isHeadsUpOrAnimatingAway,
-                                shadeExpansion,
-                                qsExpansion,
-                                bouncerExpansion ->
-                                if (bouncerExpansion > 0f) {
-                                    emit(alphaForBouncerExpansion(bouncerExpansion))
-                                } else if (isHeadsUpOrAnimatingAway) {
-                                    // Ensure HUNs will be visible in QS shade (at least while
-                                    // unlocked)
-                                    emit(1f)
-                                } else if (shadeExpansion > 0f || qsExpansion > 0f) {
-                                    // On a narrow screen, the QS shade overlaps with lockscreen
-                                    // notifications. Fade them out as the QS shade expands.
-                                    emit(1f - qsExpansion)
+                            combine(
+                                    headsUpNotificationInteractor.get().isHeadsUpOrAnimatingAway,
+                                    shadeInteractor.isNotificationsExpanded,
+                                    ::Pair,
+                                )
+                                .transformLatestConflated {
+                                    (isHeadsUpOrAnimatingAway, isNotificationsExpanded) ->
+                                    if (isHeadsUpOrAnimatingAway) {
+                                        // Ensure HUNs will be visible in QS shade (at least
+                                        // while unlocked)
+                                        emit(1f)
+                                    } else {
+                                        // On a narrow screen, the QS shade overlaps with
+                                        // lockscreen notifications. Fade them out as the QS
+                                        // shade expands.
+                                        //
+                                        // [isNotificationsExpanded] is not used explicitly here,
+                                        // but depending on it above makes this flow re-emit a value
+                                        // when [isNotificationsExpanded] changes to true. That
+                                        // ensures that when opening notifications in dual shade,
+                                        // the container's alpha is not stuck at 0 from some
+                                        // previous transition.
+                                        emitAll(shadeInteractor.qsExpansionFlow.map { 1f - it })
+                                    }
                                 }
-                            }
                     }
                 }
             } else {
                 interactor.configurationBasedDimensions.flatMapLatest { configurationBasedDimensions
                     ->
                     combineTransform(
-                        shadeInteractor.shadeExpansion,
-                        shadeInteractor.qsExpansion,
+                        shadeInteractor.shadeExpansionFlow,
+                        shadeInteractor.qsExpansionFlow,
                         keyguardTransitionInteractor.isInTransition(
                             // This branch is never triggered when scene container is enabled, the
                             // edge param is unused.
@@ -620,10 +631,7 @@ constructor(
                         ),
                     ) { shadeExpansion, qsExpansion, inLockscreenToDreamTransition ->
                         if (shadeExpansion > 0f || qsExpansion > 0f) {
-                            if (
-                                Flags.lockscreenShadeToDreamTransitionFix() &&
-                                    inLockscreenToDreamTransition
-                            ) {
+                            if (inLockscreenToDreamTransition) {
                                 // Don't show lock screen when transitioning to dream with the shade
                                 // open. The shade is collapsed by ACTION_CLOSE_SYSTEM_DIALOGS that
                                 // the system server sends when starting the dream. Since the shade
@@ -632,21 +640,15 @@ constructor(
                                 // starts, it can cause keyguard to show up again briefly during the
                                 // transition.
                                 emit(0f)
-                            } else if (configurationBasedDimensions.useSplitShade) {
-                                emit(1f)
-                            } else if (qsExpansion == 1f) {
-                                // Ensure HUNs will be visible in QS shade (at least while
-                                // unlocked)
-                                emit(1f)
                             } else {
-                                // Fade as QS shade expands
-                                emit(1f - qsExpansion)
+                                emit(1f)
                             }
                         }
                     }
                 }
             }
             .onStart { emit(1f) }
+            .logAlphaForTable(columnName = "alphaForShadeAndQsExpansion")
             .dumpWhileCollecting("alphaForShadeAndQsExpansion")
 
     private fun alphaForBouncerExpansion(bouncerExpansion: Float): Float {
@@ -669,50 +671,111 @@ constructor(
             }
             .dumpWhileCollecting("bouncerToGoneNotificationAlpha")
 
+    private val bouncerOverlayNotificationAlpha: Flow<Float> =
+        if (SceneContainerFlag.isEnabled) {
+            combineTransform(
+                    bouncerInteractor.bouncerExpansion,
+                    shadeInteractor.isNotificationsExpanded,
+                    keyguardTransitionInteractor
+                        .transitionValue(LOCKSCREEN)
+                        .map { it > 0f }
+                        .distinctUntilChanged(),
+                    sceneInteractor.transitionStateFlow
+                        .map { it is ObservableTransitionState.Idle }
+                        .distinctUntilChanged(),
+                ) { bouncerExpansion, isNotificationsExpanded, inLockscreenTransition, isIdle ->
+                    if (isNotificationsExpanded) {
+                        // While the notifications Shade is expanded, always keep the shade opaque.
+                        // This is expected during the transition to bouncer and as long the bouncer
+                        // is open; the notifications are blurred underneath the bouncer.
+                        // If the notifications need to be hidden for other reasons, let other
+                        // relevant transition values declare the alpha.
+                        emit(1f)
+                    } else if (bouncerExpansion > 0f) {
+                        // If bouncerExpansion is nonzero, we are currently transitioning to or from
+                        // bouncer. In this case, only emit when going to/from lockscreen
+                        // (specifically the keyguard state, to distinguish from AOD or other
+                        // keyguard states on the lockscreen scene). Otherwise, let any other
+                        // relevant transition values declare the alpha if necessary.
+                        if (inLockscreenTransition) {
+                            emit(alphaForBouncerExpansion(bouncerExpansion))
+                        }
+                    } else if (isIdle) {
+                        // Once bouncer is fully gone *and* the system is at rest, emit 1 to make
+                        // sure we leave the alpha in a correct state when idle. This needs to
+                        // wait until the system is at rest in the case of transitions of the form
+                        // bouncer -> A -> B, where bouncer is fully gone by the time we reach scene
+                        // A but the system is still transitioning, so emitting an alpha of 1 at
+                        // that time would be premature.
+                        emit(1f)
+                    }
+                }
+                .distinctUntilChanged()
+                .dumpWhileCollecting("bouncerOverlayNotificationAlpha")
+        } else {
+            flowOf(1f)
+        }
+
     private fun alphaForTransitions(viewState: ViewStateAccessor): Flow<Float> {
-        return merge(
-            keyguardInteractor.dismissAlpha.dumpWhileCollecting("keyguardInteractor.dismissAlpha"),
+        return mergeAndLogAlphas(
+            "alphaForTransitions",
+            keyguardInteractor.dismissAlpha.dumpWhileCollecting(
+                "keyguardInteractor.dismissAlpha"
+            ) to "keyguardDismiss",
             // All transition view models are mutually exclusive, and safe to merge
-            bouncerToGoneNotificationAlpha(viewState),
-            aodToGoneTransitionViewModel.notificationAlpha(viewState),
-            aodToLockscreenTransitionViewModel.notificationAlpha,
-            aodToOccludedTransitionViewModel.lockscreenAlpha(viewState),
-            aodToGlanceableHubTransitionViewModel.lockscreenAlpha(viewState),
-            aodToPrimaryBouncerTransitionViewModel.notificationAlpha,
-            dozingToLockscreenTransitionViewModel.lockscreenAlpha,
-            dozingToOccludedTransitionViewModel.lockscreenAlpha(viewState),
-            dozingToPrimaryBouncerTransitionViewModel.notificationAlpha,
-            dreamingToLockscreenTransitionViewModel.lockscreenAlpha,
-            goneToAodTransitionViewModel.notificationAlpha,
-            goneToDreamingTransitionViewModel.lockscreenAlpha(),
-            goneToDozingTransitionViewModel.notificationAlpha,
-            goneToLockscreenTransitionViewModel.lockscreenAlpha,
-            lockscreenToDreamingTransitionViewModel.lockscreenAlpha,
-            lockscreenToGoneTransitionViewModel.notificationAlpha(viewState),
-            lockscreenToOccludedTransitionViewModel.lockscreenAlpha,
-            lockscreenToPrimaryBouncerTransitionViewModel.notificationAlpha,
-            alternateBouncerToPrimaryBouncerTransitionViewModel.notificationAlpha,
-            occludedToAodTransitionViewModel.lockscreenAlpha,
-            occludedToGoneTransitionViewModel.notificationAlpha(viewState),
-            occludedToLockscreenTransitionViewModel.lockscreenAlpha,
-            offToLockscreenTransitionViewModel.lockscreenAlpha,
-            primaryBouncerToLockscreenTransitionViewModel.lockscreenAlpha(viewState),
-            glanceableHubToLockscreenTransitionViewModel.keyguardAlpha,
-            glanceableHubToAodTransitionViewModel.lockscreenAlpha,
-            lockscreenToGlanceableHubTransitionViewModel.keyguardAlpha,
+            bouncerToGoneNotificationAlpha(viewState) to "bouncerToGone",
+            bouncerOverlayNotificationAlpha to "bouncerOverlay",
+            aodToGoneTransitionViewModel.notificationAlpha(viewState) to "aodToGone",
+            aodToLockscreenTransitionViewModel.notificationAlpha to "aodToLockscreen",
+            aodToOccludedTransitionViewModel.lockscreenAlpha(viewState) to "aodToOccluded",
+            aodToGlanceableHubTransitionViewModel.lockscreenAlpha(viewState) to
+                "aodToGlanceableHub",
+            aodToPrimaryBouncerTransitionViewModel.notificationAlpha to "aodToPrimaryBouncer",
+            dozingToLockscreenTransitionViewModel.lockscreenAlpha to "dozingToLockscreen",
+            dozingToOccludedTransitionViewModel.lockscreenAlpha(viewState) to "dozingToOccluded",
+            dozingToPrimaryBouncerTransitionViewModel.notificationAlpha to "dozingToPrimaryBouncer",
+            dreamingToLockscreenTransitionViewModel.lockscreenAlpha to "bouncerToGone",
+            goneToAodTransitionViewModel.notificationAlpha to "goneToAod",
+            goneToDreamingTransitionViewModel.lockscreenAlpha() to "goneToDreaming",
+            goneToDozingTransitionViewModel.notificationAlpha to "goneToDozing",
+            goneToLockscreenTransitionViewModel.lockscreenAlpha to "goneToLockscreen",
+            lockscreenToDreamingTransitionViewModel.lockscreenAlpha to "lockscreenToDreaming",
+            lockscreenToGoneTransitionViewModel.notificationAlpha(viewState) to "lockscreenToGone",
+            lockscreenToOccludedTransitionViewModel.lockscreenAlpha(viewState) to
+                "lockscreenToOccluded",
+            lockscreenToPrimaryBouncerTransitionViewModel.notificationAlpha to
+                "lockscreenToPrimaryBouncer",
+            alternateBouncerToPrimaryBouncerTransitionViewModel.notificationAlpha to
+                "alternateBouncerToPrimaryBouncer",
+            occludedToAodTransitionViewModel.lockscreenAlpha to "occludedToAod",
+            occludedToGoneTransitionViewModel.notificationAlpha(viewState) to "occludedToGone",
+            occludedToLockscreenTransitionViewModel.lockscreenAlpha to "occludedToLockscreen",
+            offToLockscreenTransitionViewModel.lockscreenAlpha to "offToLockscreen",
+            primaryBouncerToLockscreenTransitionViewModel.lockscreenAlpha(viewState) to
+                "primaryBouncerToLockscreen",
+            glanceableHubToLockscreenTransitionViewModel.keyguardAlpha to
+                "glanceableHubToLockscreen",
+            glanceableHubToAodTransitionViewModel.lockscreenAlpha to "glanceableHubToAod",
+            lockscreenToGlanceableHubTransitionViewModel.keyguardAlpha to
+                "lockscreenToGlanceableHub",
+            toLockscreenEndStateTransitionViewModel.lockscreenAlpha to "toLockscreenEndState",
+            toAodEndStateTransitionViewModel.lockscreenAlpha to "toAodEndState",
+            toDozingEndStateTransitionViewModel.notificationAlpha to "toDozingEndState",
+            if (SceneContainerFlag.isEnabled) {
+                dozingToGoneTransitionViewModel.lockscreenAlpha(viewState)
+            } else {
+                emptyFlow()
+            } to "dozingToGone",
         )
     }
 
     fun keyguardAlpha(viewState: ViewStateAccessor, scope: CoroutineScope): Flow<Float> {
-        val isKeyguardOccluded =
-            keyguardTransitionInteractor.transitionValue(OCCLUDED).map { it == 1f }
-
         val isKeyguardNotVisibleInState =
             if (SceneContainerFlag.isEnabled) {
-                isKeyguardOccluded
+                sceneInteractor.currentScene.map { it == Scenes.Occluded }
             } else {
                 anyOf(
-                    isKeyguardOccluded,
+                    keyguardTransitionInteractor.transitionValue(OCCLUDED).map { it == 1f },
                     keyguardTransitionInteractor
                         .transitionValue(content = Scenes.Gone, stateWithoutSceneContainer = GONE)
                         .map { it == 1f },
@@ -724,15 +787,24 @@ constructor(
         // state has been set, let shade alpha take over
         val isKeyguardNotVisible =
             combine(isKeyguardNotVisibleInState, keyguardInteractor.statusBarState) {
-                isKeyguardNotVisibleInState,
-                statusBarState ->
-                isKeyguardNotVisibleInState && statusBarState == SHADE
-            }
+                    isKeyguardNotVisibleInState,
+                    statusBarState ->
+                    isKeyguardNotVisibleInState && statusBarState == SHADE
+                }
+                .logDiffsForTable(
+                    alphaTableLogger,
+                    columnName = "isKeyguardNotVisible",
+                    initialValue = false,
+                )
 
         // This needs to continue collecting the current value so that when it is selected in the
         // flatMapLatest below, the last value gets emitted, to avoid the randomness of `merge`.
         val alphaForTransitionsAndShade =
-            merge(alphaForTransitions(viewState), alphaForShadeAndQsExpansion)
+            mergeAndLogAlphas(
+                    "alphaForTransitionsAndShade",
+                    alphaForTransitions(viewState) to "transitions",
+                    alphaForShadeAndQsExpansion to "shadeAndQs",
+                )
                 .flowName("alphaForTransitionsAndShade")
                 .stateIn(
                     // Use view-level scope instead of ApplicationScope, to prevent collection that
@@ -752,14 +824,73 @@ constructor(
                 }
             }
             .distinctUntilChanged()
+            .logAlphaForTable(columnName = "keyguardAlpha")
             .dumpWhileCollecting("keyguardAlpha")
     }
 
     val blurRadius =
-        primaryBouncerTransitions
-            .map { transition -> transition.notificationBlurRadius }
-            .merge()
-            .dumpWhileCollecting("blurRadius")
+        if (SceneContainerFlag.isEnabled) {
+            combine(
+                    windowRootViewBlurInteractor.isBlurCurrentlySupported,
+                    shadeInteractor.isAnyFullyExpanded,
+                    ::Pair,
+                )
+                .flatMapLatest { (isBlurSupported, anyShadeFullyExpanded) ->
+                    if (isBlurSupported && anyShadeFullyExpanded) {
+                        bouncerInteractor.bouncerExpansion.map { it * blurConfig.maxBlurRadiusPx }
+                    } else {
+                        flowOf(0f)
+                    }
+                }
+                .distinctUntilChanged()
+                .dumpWhileCollecting("blurRadius")
+        } else {
+            primaryBouncerTransitions
+                .map { transition -> transition.notificationBlurRadius }
+                .merge()
+                .dumpWhileCollecting("blurRadius")
+        }
+
+    /**
+     * Flow of view scale values for the zoom animation between the lockscreen and glanceable hub.
+     * 1.0f means no visual change to the view.
+     */
+    val viewScale: Flow<Float> =
+        if (SceneContainerFlag.isEnabled) {
+            /** @see containerScale for the SceneContainer implementation. */
+            flowOf(1f)
+        } else {
+            // Use flatMapLatestConflated so the animation flows aren't collected at all when
+            // communal
+            // is not visible.
+            communalInteractor.isCommunalVisible
+                .flatMapLatestConflated { isCommunalVisible ->
+                    if (!isCommunalVisible) {
+                        flowOf(1f)
+                    } else {
+                        merge(
+                                lockscreenToGlanceableHubTransitionViewModel.zoomOut,
+                                glanceableHubToLockscreenTransitionViewModel.zoomOut,
+                                toLockscreenEndStateTransitionViewModel.zoomOut,
+                            )
+                            .map {
+                                // Rate limit the zoom out by 5% step to avoid jank.
+                                val limited = (round(it * 20) / 20f).coerceIn(0f, 1f)
+                                1 - limited * PUSHBACK_SCALE
+                            }
+                    }
+                }
+                .distinctUntilChanged()
+                .dumpWhileCollecting("viewScale")
+        }
+
+    /** Draw scale requested by the Notification Stack placeholder STL element. */
+    val containerScale: ObservableState<Scale> =
+        if (SceneContainerFlag.isEnabled) {
+            notificationPlaceholderStateStorage.stackScale
+        } else {
+            SynchronouslyObservableState(Scale.Unspecified)
+        }
 
     /**
      * Returns a flow of the expected alpha while running a LOCKSCREEN<->GLANCEABLE_HUB or
@@ -798,6 +929,7 @@ constructor(
                 }
             }
             .distinctUntilChanged()
+            .logAlphaForTable(columnName = "glanceableHubAlpha")
             .dumpWhileCollecting("glanceableHubAlpha")
 
     /**
@@ -805,24 +937,28 @@ constructor(
      * translated as the keyguard fades out.
      */
     val translationY: Flow<Float> =
-        combine(
-                aodBurnInViewModel.movement.map { it.translationY.toFloat() }.onStart { emit(0f) },
-                isOnLockscreenWithoutShade,
-                merge(
-                    keyguardInteractor.keyguardTranslationY,
-                    occludedToLockscreenTransitionViewModel.lockscreenTranslationY,
-                ),
-            ) { burnInY, isOnLockscreenWithoutShade, translationY ->
-                // with SceneContainer, x translation is handled by views, y is handled by compose
-                SceneContainerFlag.assertInLegacyMode()
-
-                if (isOnLockscreenWithoutShade) {
-                    burnInY + translationY
-                } else {
-                    0f
+        if (SceneContainerFlag.isEnabled) {
+            // with SceneContainer, x translation is handled by views, y is handled by compose
+            flowOf(0f)
+        } else {
+            combine(
+                    aodBurnInViewModel.movement
+                        .map { it.translationY.toFloat() }
+                        .onStart { emit(0f) },
+                    isOnLockscreenWithoutShade,
+                    merge(
+                        keyguardInteractor.keyguardTranslationY,
+                        occludedToLockscreenTransitionViewModel.lockscreenTranslationY,
+                    ),
+                ) { burnInY, isOnLockscreenWithoutShade, translationY ->
+                    if (isOnLockscreenWithoutShade) {
+                        burnInY + translationY
+                    } else {
+                        0f
+                    }
                 }
-            }
-            .dumpWhileCollecting("translationY")
+                .dumpWhileCollecting("translationY")
+        }
 
     /** Horizontal translation to apply to the container. */
     val translationX: Flow<Float> =
@@ -906,7 +1042,7 @@ constructor(
                 .dumpWhileCollecting("showUnlimitedNotifications")
 
         @Suppress("UNCHECKED_CAST")
-        return combineTransform(
+        return combineTransform<Any, Int>(
                 showLimitedNotifications,
                 showUnlimitedNotifications,
                 shadeInteractor.isUserInteracting.dumpWhileCollecting("isUserInteracting"),
@@ -983,6 +1119,110 @@ constructor(
         interactor.notificationsInStackChangedInstant()
     }
 
+    private class DiffableAlpha(val alpha: Float, val columnName: String, val source: String) :
+        Diffable<DiffableAlpha> {
+        private val description
+            get() = if (source != "") "$alpha [$source]" else "$alpha"
+
+        override fun logDiffs(prevVal: DiffableAlpha, row: TableRowLogger) {
+            if (shouldLogAlpha(prevVal.alpha) || source != prevVal.source) {
+                row.logChange(columnName, description)
+            }
+        }
+
+        // Only log alpha diffs that go to or from 0 and 1: this captures when any transition
+        // begins or ends but avoids spamming logs with all of the intermediate alpha values that
+        // each flow emits.
+        private fun shouldLogAlpha(prevAlpha: Float): Boolean {
+            return if (alpha != prevAlpha) {
+                alpha == 0f || alpha == 1f || prevAlpha == 0f || prevAlpha == 1f
+            } else {
+                false
+            }
+        }
+    }
+
+    /**
+     * Logs to the alpha table only when there is a sufficient diff. We use this rather than the
+     * default logDiffsForTable for Float to restrict the frequency of emits given rapidly changing
+     * alpha values.
+     *
+     * Note that this method intentionally does not include a source parameter for DiffableAlpha, as
+     * any values coming through this flow are inherently from the same source, making it invalid to
+     * use as a parameter for comparison.
+     */
+    private fun Flow<Float>.logAlphaForTable(columnName: String): Flow<Float> {
+        return this.map { DiffableAlpha(it, columnName, "") }
+            .logDiffsForTable(
+                alphaTableLogger,
+                initialValue = DiffableAlpha(1.0f, columnName, "initial"),
+            )
+            .map { it.alpha }
+    }
+
+    /**
+     * Merge the given alpha flows, logging each one to the alpha table with the associated label.
+     *
+     * @param columnName the column name used to output to the alpha table log.
+     * @param flows a collection pairs of each input flow along with its associated label.
+     * @return the merged result of all input flows, equivalent to merge(flows).
+     */
+    private fun mergeAndLogAlphas(
+        columnName: String,
+        vararg flows: Pair<Flow<Float>, String>,
+    ): Flow<Float> {
+        return flows
+            .map { (flow, label) -> flow.map { DiffableAlpha(it, columnName, label) } }
+            .asIterable()
+            .merge()
+            .logDiffsForTable(
+                alphaTableLogger,
+                initialValue = DiffableAlpha(1.0f, columnName, "initial"),
+            )
+            .map { it.alpha }
+    }
+
+    private suspend fun Resources.calculateNotificationContainerMargins(
+        shadeMode: ShadeMode,
+        horizontalAlignment: Alignment.Horizontal,
+    ): Pair<Int, Int> {
+        check(SceneContainerFlag.isEnabled)
+
+        val marginHorizontal =
+            getDimensionPixelSize(
+                if (shadeMode is Dual) {
+                    R.dimen.overlay_panel_margin_horizontal
+                } else {
+                    R.dimen.notification_panel_margin_horizontal
+                }
+            )
+
+        if (shadeMode is Single) {
+            return marginHorizontal to marginHorizontal
+        }
+
+        val isRtl = configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL
+        val insets =
+            withContext(backgroundDispatcher) {
+                // All inset types combined, except IME & SystemGestures
+                getInsetsOf(context, typeMask = defaultVisible() and systemGestures().inv())
+            }
+        val (insetStart, insetEnd) = with(insets) { if (isRtl) right to left else left to right }
+
+        val marginFromMiddle =
+            if (shadeMode is Dual) {
+                getDimensionPixelSize(R.dimen.overlay_panel_margin_from_middle)
+            } else {
+                0
+            }
+
+        return when (horizontalAlignment) {
+            Alignment.Start -> marginHorizontal.coerceAtLeast(insetStart) to marginFromMiddle
+            Alignment.End -> marginFromMiddle to marginHorizontal.coerceAtLeast(insetEnd)
+            else -> 0 to 0
+        }
+    }
+
     data class ConfigurationBasedDimensions(
         val horizontalPosition: HorizontalPosition,
         val marginStart: Int,
@@ -997,12 +1237,19 @@ constructor(
         data object EdgeToEdge : HorizontalPosition
 
         /**
-         * The container is laid out from the start edge to the given [ratio] of the screen width,
-         * or to [maxWidth], whichever dimension is smaller.
+         * The container is laid out from the start edge to the middle of the screen width, or to
+         * [maxWidth], whichever dimension is smaller.
          */
-        data class EdgeToMiddle(val ratio: Float = 0.5f, val maxWidth: Int) : HorizontalPosition
+        data class EdgeToMiddle(val maxWidth: Int) : HorizontalPosition
 
-        /** The container is laid out from the given [ratio] of the screen width to the end edge. */
-        data class MiddleToEdge(val ratio: Float = 0.5f) : HorizontalPosition
+        /**
+         * The container is laid out from the middle of the screen width to the end edge, or to
+         * [maxWidth], whichever dimension is smaller.
+         */
+        data class MiddleToEdge(val maxWidth: Int = Int.MAX_VALUE) : HorizontalPosition
+    }
+
+    companion object {
+        @VisibleForTesting const val PUSHBACK_SCALE = 0.05f
     }
 }

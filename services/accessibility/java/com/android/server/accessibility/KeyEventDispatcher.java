@@ -16,6 +16,7 @@
 
 package com.android.server.accessibility;
 
+
 import android.os.Binder;
 import android.os.Handler;
 import android.os.Message;
@@ -26,12 +27,10 @@ import android.util.Pools.Pool;
 import android.util.Slog;
 import android.view.InputEventConsistencyVerifier;
 import android.view.KeyEvent;
-
-import com.android.server.policy.WindowManagerPolicy;
+import android.view.WindowManagerPolicyConstants;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 /**
  * Dispatcher to send KeyEvents to all accessibility services that are able to process them.
@@ -45,8 +44,8 @@ import java.util.Map;
  */
 public class KeyEventDispatcher implements Handler.Callback {
     // Debugging
-    private static final String LOG_TAG = "KeyEventDispatcher";
-    private static final boolean DEBUG = false;
+    private static final String LOG_TAG = KeyEventDispatcher.class.getSimpleName();
+    private static final boolean DEBUG = AccessibilityLogUtil.isDebugEnabled(LOG_TAG);
     /* KeyEvents must be processed in this time interval */
     private static final long ON_KEY_EVENT_TIMEOUT_MILLIS = 500;
     public static final int MSG_ON_KEY_EVENT_TIMEOUT = 1;
@@ -62,7 +61,7 @@ public class KeyEventDispatcher implements Handler.Callback {
      * the service calls setOnKeyEventResult, or when we time out waiting for the service to
      * respond.
      */
-    private final Map<KeyEventFilter, ArrayList<PendingKeyEvent>> mPendingEventsMap =
+    private final ArrayMap<KeyEventFilter, ArrayList<PendingKeyEvent>> mPendingEventsMap =
             new ArrayMap<>();
 
     private final InputEventConsistencyVerifier mSentEventsVerifier;
@@ -163,9 +162,15 @@ public class KeyEventDispatcher implements Handler.Callback {
      */
     public void setOnKeyEventResult(KeyEventFilter keyEventFilter, boolean handled, int sequence) {
         synchronized (mLock) {
-            PendingKeyEvent pendingEvent =
-                    removeEventFromListLocked(mPendingEventsMap.get(keyEventFilter), sequence);
+            ArrayList<PendingKeyEvent> pendingEventList = mPendingEventsMap.get(keyEventFilter);
+            if (pendingEventList == null) {
+                return;
+            }
+            PendingKeyEvent pendingEvent = removeEventFromListLocked(pendingEventList, sequence);
             if (pendingEvent != null) {
+                if (pendingEventList.isEmpty()) {
+                    mPendingEventsMap.remove(keyEventFilter);
+                }
                 if (handled && !pendingEvent.handled) {
                     pendingEvent.handled = handled;
                     final long identity = Binder.clearCallingIdentity();
@@ -207,9 +212,14 @@ public class KeyEventDispatcher implements Handler.Callback {
         }
         PendingKeyEvent pendingKeyEvent = (PendingKeyEvent) message.obj;
         synchronized (mLock) {
-            for (ArrayList<PendingKeyEvent> listForService : mPendingEventsMap.values()) {
+            // Iterate in reverse order because elements might be removed from mPendingEventsMap.
+            for (int i = mPendingEventsMap.size() - 1; i >= 0; i--) {
+                ArrayList<PendingKeyEvent> listForService = mPendingEventsMap.valueAt(i);
                 if (listForService.remove(pendingKeyEvent)) {
-                    if(removeReferenceToPendingEventLocked(pendingKeyEvent)) {
+                    if (listForService.isEmpty()) {
+                        mPendingEventsMap.removeAt(i);
+                    }
+                    if (removeReferenceToPendingEventLocked(pendingKeyEvent)) {
                         break;
                     }
                 }
@@ -267,7 +277,8 @@ public class KeyEventDispatcher implements Handler.Callback {
             if (mSentEventsVerifier != null) {
                 mSentEventsVerifier.onKeyEvent(pendingEvent.event, 0);
             }
-            int policyFlags = pendingEvent.policyFlags | WindowManagerPolicy.FLAG_PASS_TO_USER;
+            int policyFlags =
+                    pendingEvent.policyFlags | WindowManagerPolicyConstants.FLAG_PASS_TO_USER;
             mHandlerToSendKeyEventsToInputFilter
                     .obtainMessage(mMessageTypeForSendKeyEvent, policyFlags, 0, pendingEvent.event)
                     .sendToTarget();

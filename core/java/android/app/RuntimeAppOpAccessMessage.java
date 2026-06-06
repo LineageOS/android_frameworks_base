@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -28,7 +29,6 @@ import com.android.internal.util.DataClass;
 
 /**
  * Message for noted runtime permission access.
- * @hide
  */
 @Immutable
 @SystemApi
@@ -176,7 +176,7 @@ public final class RuntimeAppOpAccessMessage implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ RuntimeAppOpAccessMessage(@NonNull Parcel in) {

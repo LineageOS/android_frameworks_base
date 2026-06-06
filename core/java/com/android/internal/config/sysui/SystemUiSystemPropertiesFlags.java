@@ -49,43 +49,6 @@ public class SystemUiSystemPropertiesFlags {
     /** The teamfood flag allows multiple features to be opted into at once. */
     public static final Flag TEAMFOOD = devFlag("persist.sysui.teamfood");
 
-    /**
-     * Flags related to notification features
-     */
-    public static final class NotificationFlags {
-
-        /** Gating the logging of DND state change events. */
-        public static final Flag LOG_DND_STATE_EVENTS =
-                releasedFlag("persist.sysui.notification.log_dnd_state_events");
-
-        /** Gating storing NotificationRankingUpdate ranking map in shared memory. */
-        public static final Flag RANKING_UPDATE_ASHMEM = devFlag(
-                "persist.sysui.notification.ranking_update_ashmem");
-
-        public static final Flag PROPAGATE_CHANNEL_UPDATES_TO_CONVERSATIONS = releasedFlag(
-                "persist.sysui.notification.propagate_channel_updates_to_conversations");
-
-        // TODO b/291899544: for released flags, use resource config values
-        /** Value used by polite notif. feature */
-        public static final Flag NOTIF_COOLDOWN_T1 = devFlag(
-                "persist.debug.sysui.notification.notif_cooldown_t1", 60000);
-        /** Value used by polite notif. feature */
-        public static final Flag NOTIF_COOLDOWN_T2 = devFlag(
-                "persist.debug.sysui.notification.notif_cooldown_t2", 10000);
-        /** Value used by polite notif. feature */
-        public static final Flag NOTIF_VOLUME1 = devFlag(
-                "persist.debug.sysui.notification.notif_volume1", 30);
-        public static final Flag NOTIF_VOLUME2 = devFlag(
-                "persist.debug.sysui.notification.notif_volume2", 0);
-        /** Value used by polite notif. feature. -1 to ignore the counter */
-        public static final Flag NOTIF_COOLDOWN_COUNTER_RESET = devFlag(
-                "persist.debug.sysui.notification.notif_cooldown_counter_reset", 10);
-
-        /** Value used by polite notif. feature */
-        public static final Flag NOTIF_AVALANCHE_TIMEOUT = devFlag(
-                "persist.debug.sysui.notification.notif_avalanche_timeout", 120_000);
-    }
-
     //// == End of flags.  Everything below this line is the implementation. == ////
 
     /** The interface used for resolving SystemUI SystemProperties Flags to booleans. */

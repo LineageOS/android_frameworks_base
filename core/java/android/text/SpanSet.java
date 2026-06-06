@@ -16,6 +16,7 @@
 
 package android.text;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -29,8 +30,8 @@ import java.util.Arrays;
  * Fields are left public for a convenient direct access.
  *
  * Note that empty spans are ignored by this class.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SpanSet<E> {
     private final Class<? extends E> classType;

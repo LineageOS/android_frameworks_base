@@ -18,6 +18,7 @@ package android.graphics;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -89,7 +90,7 @@ import java.lang.annotation.RetentionPolicy;
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class Gainmap implements Parcelable {
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"GAINMAP_DIRECTION_"},
             value = {GAINMAP_DIRECTION_SDR_TO_HDR,
@@ -159,9 +160,7 @@ public final class Gainmap implements Parcelable {
         this(gainmapContents, nCreateCopy(gainmap.mNativePtr));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Gainmap asShared() {
         final Bitmap sharedContents = mGainmapContents.asShared();
         if (sharedContents == mGainmapContents) {

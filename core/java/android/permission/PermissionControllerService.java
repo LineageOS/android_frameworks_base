@@ -46,6 +46,7 @@ import android.os.Binder;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
+import android.os.Process;
 import android.os.UserHandle;
 import android.permission.PermissionControllerManager.CountPermissionAppsFlag;
 import android.permission.flags.Flags;
@@ -75,8 +76,6 @@ import java.util.function.IntConsumer;
  * This service is meant to be implemented by the app controlling permissions.
  *
  * @see PermissionControllerManager
- *
- * @hide
  */
 @SystemApi
 public abstract class PermissionControllerService extends Service {
@@ -97,6 +96,13 @@ public abstract class PermissionControllerService extends Service {
     @ChangeId
     @Disabled
     private static final long CAMERA_MIC_INDICATORS_NOT_PRESENT = 162547999L;
+
+    /**
+     * A ChangeId indicating that this device does not support location indicators. Will be "false"
+     * if present, because the CompatChanges#isChangeEnabled method returns true if the change id is
+     * not present.
+     */
+    @ChangeId @Disabled private static final long LOCATION_INDICATORS_NOT_PRESENT = 430681066L;
 
     /**
      * Revoke a set of runtime permissions for various apps.
@@ -401,6 +407,7 @@ public abstract class PermissionControllerService extends Service {
 
     // TODO(b/272129940): Remove this API and device profile role description when we drop T
     //  support.
+
     /**
      * Get a user-readable sentence, describing the set of privileges that are to be granted to a
      * companion app managing a device of the given profile.
@@ -409,8 +416,6 @@ public abstract class PermissionControllerService extends Service {
      *      {@link android.companion.AssociationRequest.DeviceProfile device profile} name
      *
      * @deprecated Device profile privilege descriptions have been bundled in CDM APK since T.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -424,8 +429,6 @@ public abstract class PermissionControllerService extends Service {
      * Get the count of unused, hibernating apps on the device.
      *
      * @param callback callback after count is retrieved
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_APP_HIBERNATION)
@@ -440,8 +443,6 @@ public abstract class PermissionControllerService extends Service {
      *
      * @param packageName package to check eligibility
      * @param callback callback after eligibility is returned
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_APP_HIBERNATION)
@@ -769,7 +770,7 @@ public abstract class PermissionControllerService extends Service {
                     final int callingUid = Binder.getCallingUid();
                     int targetPackageUid = getPackageManager().getPackageUid(packageName,
                             PackageManager.PackageInfoFlags.of(0));
-                    if (targetPackageUid != callingUid) {
+                    if (targetPackageUid != getPccAwareUid(callingUid)) {
                         enforceSomePermissionsGrantedToCaller(
                                 Manifest.permission.REVOKE_RUNTIME_PERMISSIONS);
                     }
@@ -778,6 +779,14 @@ public abstract class PermissionControllerService extends Service {
                 } catch (Throwable t) {
                     callback.completeExceptionally(t);
                 }
+            }
+
+            private int getPccAwareUid(int uid) {
+                if (android.app.privatecompute.flags.Flags.enablePccFrameworkSupport()
+                        && Process.isPrivateComputeCoreUid(uid)) {
+                    return getPackageManager().getAppUidForPrivateComputeCoreUid(uid);
+                }
+                return uid;
             }
         };
     }

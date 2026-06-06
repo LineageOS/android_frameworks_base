@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -38,8 +39,8 @@ import java.util.ArrayList;
  *
  * <p>MIME type filters must be correctly formatted, or an exception will be thrown.
  * Copied from support library.
- * {@hide}
  */
+@Hide
 public final class MimeTypeFilter {
 
     private MimeTypeFilter() {

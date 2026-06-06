@@ -32,6 +32,7 @@ import com.android.systemui.keyguard.WakefulnessLifecycle;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
 import com.android.systemui.keyguard.shared.model.Edge;
 import com.android.systemui.keyguard.shared.model.KeyguardState;
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.HeadsUpRepository;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.scene.shared.model.Scenes;
@@ -46,10 +47,7 @@ import com.android.systemui.statusbar.notification.collection.PipelineEntry;
 import com.android.systemui.statusbar.notification.collection.listbuilder.OnBeforeRenderListListener;
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifStabilityManager;
 import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider;
-import com.android.systemui.statusbar.notification.data.repository.HeadsUpRepository;
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor;
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi;
-import com.android.systemui.statusbar.notification.shared.NotificationMinimalism;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.util.concurrency.DelayableExecutor;
 import com.android.systemui.util.kotlin.BooleanFlowOperators;
@@ -96,7 +94,7 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
     private boolean mNotifPanelLaunchingActivity;
     private boolean mCommunalShowing = false;
     private boolean mLockscreenShowing = false;
-    private boolean mTrackingHeadsUp = false;
+    private String mLockscreenShowingReason = "unset";
     private boolean mLockscreenInGoneTransition = false;
     private Set<String> mHeadsUpGroupKeys = new HashSet<>();
 
@@ -113,8 +111,10 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
     private Map<String, Runnable> mEntriesThatCanChangeSection = new HashMap<>();
     private Map<String, Runnable> mEntriesThatCanMoveFreely = new HashMap<>();
 
+    private static final long REGROUPING_TIMEOUT = 3000;
+
     @VisibleForTesting
-    protected static final long ALLOW_SECTION_CHANGE_TIMEOUT = 500;
+    protected static final long ALLOW_SECTION_CHANGE_TIMEOUT = 500 + REGROUPING_TIMEOUT;
 
     @Inject
     public VisualStabilityCoordinator(
@@ -158,6 +158,7 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         mWakefulnessLifecycle.addObserver(mWakefulnessObserver);
         mSleepy = mWakefulnessLifecycle.getWakefulness() == WAKEFULNESS_ASLEEP;
         mFullyDozed = mStatusBarStateController.getDozeAmount() == 1f;
+        mPanelExpanded = mStatusBarStateController.isExpanded();
 
         mStatusBarStateController.addCallback(mStatusBarStateControllerListener);
         mPulsing = mStatusBarStateController.isPulsing();
@@ -173,26 +174,30 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                 this::onCommunalShowingChanged);
 
 
-        if (StabilizeHeadsUpGroup.isEnabled()) {
-            pipeline.addOnBeforeRenderListListener(mOnBeforeRenderListListener);
-        }
+        pipeline.addOnBeforeRenderListListener(mOnBeforeRenderListListener);
 
         if (SceneContainerFlag.isEnabled()) {
             mJavaAdapter.alwaysCollectFlow(mKeyguardTransitionInteractor.transitionValue(
                             KeyguardState.LOCKSCREEN),
                     this::onLockscreenKeyguardStateTransitionValueChanged);
-            mJavaAdapter.alwaysCollectFlow(mHeadsUpRepository.isTrackingHeadsUp(),
-                    this::onTrackingHeadsUpModeChanged);
-        }
 
-        if (SceneContainerFlag.isEnabled()) {
+            mJavaAdapter.alwaysCollectFlow(mKeyguardTransitionInteractor.isFinishedIn(
+                            Scenes.Gone, KeyguardState.GONE),
+                    this::onFinishedInGone);
+
             mJavaAdapter.alwaysCollectFlow(mKeyguardTransitionInteractor.isInTransition(
                             Edge.create(KeyguardState.LOCKSCREEN, Scenes.Gone), null),
                     this::onLockscreenInGoneTransitionChanged);
         } else {
+            setLockscreenShowing(mKeyguardStateController.isShowing(), "attach with flexi off");
             mKeyguardStateController.addCallback(mKeyguardFadeAwayAnimationCallback);
         }
         pipeline.setVisualStabilityManager(mNotifStabilityManager);
+    }
+
+    private void setLockscreenShowing(boolean isShowing, String reason) {
+        mLockscreenShowing = isShowing;
+        mLockscreenShowingReason = reason;
     }
 
     /**
@@ -200,9 +205,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
      */
     @VisibleForTesting
     public void setHeadsUpGroupKeys(Set<String> currentHeadsUpGroupKeys) {
-        if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-            return;
-        }
 
         if (currentHeadsUpGroupKeys == null) {
             currentHeadsUpGroupKeys = new HashSet<>();
@@ -240,9 +242,8 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                     if (entry == null) {
                         return false;
                     }
-                    boolean isTopUnseen = NotificationMinimalism.isEnabled()
-                            && (mSeenNotificationsInteractor.isTopUnseenNotification(entry)
-                                || mSeenNotificationsInteractor.isTopOngoingNotification(entry));
+                    boolean isTopUnseen = mSeenNotificationsInteractor.isTopUnseenNotification(entry)
+                                || mSeenNotificationsInteractor.isTopOngoingNotification(entry);
                     if (isTopUnseen || mHeadsUpRepository.isHeadsUpEntry(entry.getKey())) {
                         return !mVisibilityLocationProvider.isInVisibleLocation(entry);
                     }
@@ -250,9 +251,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                 }
 
                 private boolean isParentHeadsUpGroup(NotificationEntry entry) {
-                    if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-                        return false;
-                    }
                     if (entry == null) {
                         return false;
                     }
@@ -270,10 +268,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                         return false;
                     }
 
-                    if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-                        return false;
-                    }
-
                     final NotificationEntry summary = groupEntry.getSummary();
                     if (summary == null) {
                         return false;
@@ -286,10 +280,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                  * @return true if the given group entry can be pruned.
                  */
                 private boolean canReorderGroupEntry(GroupEntry entry) {
-                    if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-                        return false;
-                    }
-
                     return entry != null && mReorderingAllowed && !isHeadsUpGroup(entry);
                 }
 
@@ -299,10 +289,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                  * @return true if the given notification entry can changed.
                  */
                 private boolean canReorderNotificationEntry(NotificationEntry entry) {
-                    if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-                        return false;
-                    }
-
                     return entry != null && mReorderingAllowed && !isParentHeadsUpGroup(entry);
                 }
 
@@ -322,18 +308,11 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
 
                 @Override
                 public boolean isParentChangeAllowed(@NonNull NotificationEntry entry) {
-                    final boolean isGroupChangeAllowedForEntry;
-                    if (StabilizeHeadsUpGroup.isEnabled()) {
-                        isGroupChangeAllowedForEntry =
-                                isEveryChangeAllowed()
-                                        || canReorderNotificationEntry(entry)
-                                        || canMoveForHeadsUp(entry)
-                                        || canFreelyMoveEntry(entry);
-                    } else {
-                        isGroupChangeAllowedForEntry = mReorderingAllowed
-                                || canMoveForHeadsUp(entry)
-                                || canFreelyMoveEntry(entry);
-                    }
+                    final boolean isGroupChangeAllowedForEntry =
+                            isEveryChangeAllowed()
+                                    || canReorderNotificationEntry(entry)
+                                    || canMoveForHeadsUp(entry)
+                                    || canFreelyMoveEntry(entry);
                     mIsSuppressingParentChange |= !isGroupChangeAllowedForEntry;
                     return isGroupChangeAllowedForEntry;
                 }
@@ -348,13 +327,8 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
 
                 @Override
                 public boolean isGroupPruneAllowed(@NonNull GroupEntry entry) {
-                    boolean isGroupPruneAllowedForEntry;
-                    if (StabilizeHeadsUpGroup.isEnabled()) {
-                        isGroupPruneAllowedForEntry = isEveryChangeAllowed()
-                                || canReorderGroupEntry(entry);
-                    } else {
-                        isGroupPruneAllowedForEntry = mReorderingAllowed;
-                    }
+                    final boolean isGroupPruneAllowedForEntry = isEveryChangeAllowed()
+                            || canReorderGroupEntry(entry);
 
                     mIsSuppressingParentChange |= !isGroupPruneAllowedForEntry;
                     return isGroupPruneAllowedForEntry;
@@ -362,21 +336,12 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
 
                 @Override
                 public boolean isSectionChangeAllowed(@NonNull NotificationEntry entry) {
-                    final boolean isSectionChangeAllowedForEntry;
-                    if (StabilizeHeadsUpGroup.isEnabled()) {
-                        isSectionChangeAllowedForEntry =
-                                isEveryChangeAllowed()
-                                        || canReorderNotificationEntry(entry)
-                                        || canMoveForHeadsUp(entry)
-                                        || mEntriesThatCanChangeSection.containsKey(entry.getKey())
-                                        || canFreelyMoveEntry(entry);
-                    } else {
-                        isSectionChangeAllowedForEntry =
-                                mReorderingAllowed
-                                        || canMoveForHeadsUp(entry)
-                                        || mEntriesThatCanChangeSection.containsKey(entry.getKey())
-                                        || canFreelyMoveEntry(entry);
-                    }
+                    final boolean isSectionChangeAllowedForEntry =
+                            isEveryChangeAllowed()
+                                    || canReorderNotificationEntry(entry)
+                                    || canMoveForHeadsUp(entry)
+                                    || mEntriesThatCanChangeSection.containsKey(entry.getKey())
+                                    || canFreelyMoveEntry(entry);
 
                     if (!isSectionChangeAllowedForEntry) {
                         mEntriesWithSuppressedSectionChange.add(entry.getKey());
@@ -389,27 +354,19 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
                     final ListEntry listEntry = entry.asListEntry();
                     final NotificationEntry notificationEntry =
                             listEntry == null ? null : listEntry.getRepresentativeEntry();
-                    if (StabilizeHeadsUpGroup.isEnabled()) {
-                        if (isEveryChangeAllowed()) {
-                            return true;
-                        }
-
-                        return canReorderNotificationEntry(notificationEntry)
-                                || canMoveForHeadsUp(notificationEntry)
-                                || (notificationEntry != null
-                                        && canFreelyMoveEntry(notificationEntry));
-                    } else {
-                        return mReorderingAllowed || canMoveForHeadsUp(notificationEntry);
+                    if (isEveryChangeAllowed()) {
+                        return true;
                     }
+
+                    return canReorderNotificationEntry(notificationEntry)
+                            || canMoveForHeadsUp(notificationEntry)
+                            || (notificationEntry != null
+                                    && canFreelyMoveEntry(notificationEntry));
                 }
 
                 @Override
                 public boolean isEveryChangeAllowed() {
-                    if (StabilizeHeadsUpGroup.isEnabled()) {
-                        return mReorderingAllowed && mHeadsUpGroupKeys.isEmpty();
-                    } else {
-                        return mReorderingAllowed;
-                    }
+                    return mReorderingAllowed && mHeadsUpGroupKeys.isEmpty();
                 }
 
                 @Override
@@ -422,9 +379,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
             new OnBeforeRenderListListener() {
                 @Override
                 public void onBeforeRenderList(List<PipelineEntry> entries) {
-                    if (StabilizeHeadsUpGroup.isUnexpectedlyInLegacyMode()) {
-                        return;
-                    }
 
                     final Set<String> currentHeadsUpKeys = new HashSet<>();
 
@@ -501,7 +455,7 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
     /** @return true when the notification stack is visible to the user */
     private boolean isStackShowing() {
         if (SceneContainerFlag.isEnabled()) {
-            return mPanelExpanded || mLockscreenShowing || mTrackingHeadsUp;
+            return mPanelExpanded || mLockscreenShowing;
         } else {
             return mPanelExpanded;
         }
@@ -518,9 +472,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
      * @param now current time SystemClock.elapsedRealtime
      */
     public void temporarilyAllowFreeMovement(@NonNull NotificationEntry entry, long now) {
-        if (NotificationBundleUi.isUnexpectedlyInLegacyMode()) {
-            return;
-        }
         final String entryKey = entry.getKey();
         final Runnable existing = mEntriesThatCanMoveFreely.get(entryKey);
         final boolean wasAllowedToMoveFreely = existing != null;
@@ -575,9 +526,6 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
     }
 
     private boolean canFreelyMoveEntry(@NonNull GroupEntry entry) {
-        if (!NotificationBundleUi.isEnabled()) {
-            return false;
-        }
         @Nullable NotificationEntry representativeEntry = entry.getRepresentativeEntry();
         if (representativeEntry == null) {
             return false;
@@ -586,11 +534,7 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
     }
 
     private boolean canFreelyMoveEntry(@NonNull NotificationEntry entry) {
-        if (NotificationBundleUi.isEnabled()) {
-            return mEntriesThatCanMoveFreely.containsKey(entry.getKey());
-        } else {
-            return false;
-        }
+        return mEntriesThatCanMoveFreely.containsKey(entry.getKey());
     }
 
     final StatusBarStateController.StateListener mStatusBarStateControllerListener =
@@ -641,14 +585,14 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         pw.println("  sleepy: " + mSleepy);
         pw.println("  fullyDozed: " + mFullyDozed);
         pw.println("  panelExpanded: " + mPanelExpanded);
+        pw.println("  lockscreenShowing: " + mLockscreenShowing);
+        pw.println("  lockscreenShowingReason: " + mLockscreenShowingReason);
         pw.println("  pulsing: " + mPulsing);
         pw.println("  communalShowing: " + mCommunalShowing);
         pw.println("isSuppressingPipelineRun: " + mIsSuppressingPipelineRun);
         pw.println("isSuppressingGroupChange: " + mIsSuppressingParentChange);
         pw.println("isSuppressingEntryReorder: " + mIsSuppressingEntryReorder);
-        if (StabilizeHeadsUpGroup.isEnabled()) {
-            pw.println("headsUpGroupKeys: " + mHeadsUpGroupKeys.size());
-        }
+        pw.println("headsUpGroupKeys: " + mHeadsUpGroupKeys.size());
         pw.println("entriesWithSuppressedSectionChange: "
                 + mEntriesWithSuppressedSectionChange.size());
         for (String key : mEntriesWithSuppressedSectionChange) {
@@ -684,15 +628,23 @@ public class VisualStabilityCoordinator implements Coordinator, Dumpable {
         if (isShowing == mLockscreenShowing) {
             return;
         }
-
-        mLockscreenShowing = isShowing;
-        updateAllowedStates("lockscreenShowing", isShowing);
+        String reason = "transitionValueShowing:" + isShowing;
+        setLockscreenShowing(isShowing, reason);
+        updateAllowedStates(reason, isShowing);
     }
 
-    private void onTrackingHeadsUpModeChanged(boolean isTrackingHeadsUp) {
-        mTrackingHeadsUp = isTrackingHeadsUp;
-        updateAllowedStates("trackingHeadsUp", isTrackingHeadsUp);
+    private void onFinishedInGone(boolean isFinishedInGone) {
+        if (SceneContainerFlag.isUnexpectedlyInLegacyMode()) {
+            return;
+        }
+        if (isFinishedInGone) {
+            if (mLockscreenShowing) {
+                setLockscreenShowing(false, "inGone");
+            }
+            updateAllowedStates("onFinishedInGone", false);
+        }
     }
+
 
     private void onLockscreenInGoneTransitionChanged(boolean inGoneTransition) {
         if (inGoneTransition == mLockscreenInGoneTransition) {

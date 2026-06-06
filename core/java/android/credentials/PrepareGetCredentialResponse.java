@@ -19,6 +19,7 @@ package android.credentials;
 import static android.Manifest.permission.CREDENTIAL_MANAGER_QUERY_CANDIDATE_CREDENTIALS;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -64,7 +65,7 @@ public final class PrepareGetCredentialResponse {
         @Nullable
         private final PendingIntent mPendingIntent;
 
-        /** @hide */
+        @Hide
         PendingGetCredentialHandle(
                 @NonNull CredentialManager.GetCredentialTransportPendingUseCase transport,
                 @Nullable PendingIntent pendingIntent) {
@@ -72,7 +73,7 @@ public final class PrepareGetCredentialResponse {
             mPendingIntent = pendingIntent;
         }
 
-        /** @hide */
+        @Hide
         void show(@NonNull Context context, @Nullable CancellationSignal cancellationSignal,
                 @CallbackExecutor @NonNull Executor executor,
                 @NonNull OutcomeReceiver<GetCredentialResponse, GetCredentialException> callback) {
@@ -166,8 +167,8 @@ public final class PrepareGetCredentialResponse {
      * @param responseInternal       whether caller has the permission to query the credential
      *                               result metadata
      * @param getCredentialTransport the transport for the operation to finalaze a credential
-     * @hide
      */
+    @Hide
     protected PrepareGetCredentialResponse(
             @NonNull PrepareGetCredentialResponseInternal responseInternal,
             @NonNull CredentialManager.GetCredentialTransportPendingUseCase
@@ -177,7 +178,7 @@ public final class PrepareGetCredentialResponse {
                 getCredentialTransport, responseInternal.getPendingIntent());
     }
 
-    /** @hide */
+    @Hide
     protected interface GetPendingCredentialInternalCallback {
         void onPendingIntent(@NonNull PendingIntent pendingIntent);
 

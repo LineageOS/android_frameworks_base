@@ -20,6 +20,7 @@ import static android.telephony.euicc.EuiccCardManager.ResetOption;
 import android.Manifest;
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -91,8 +92,6 @@ import java.util.concurrent.atomic.AtomicInteger;
  * {@link android.telephony.SubscriptionManager#INVALID_SIM_SLOT_INDEX}, which allows the LPA to
  * decide which eUICC to target when there are multiple eUICCs. This behavior is not supported in
  * Android Q or later.
- *
- * @hide
  */
 @SystemApi
 public abstract class EuiccService extends Service {
@@ -157,33 +156,33 @@ public abstract class EuiccService extends Service {
             "android.service.euicc.action.CONVERT_TO_EMBEDDED_SUBSCRIPTION";
 
     /**
-     * @see android.telephony.euicc.EuiccManager#ACTION_TOGGLE_SUBSCRIPTION_PRIVILEGED. This is
-     * a protected intent that can only be sent by the system, and requires the
+     * This is a protected intent that can only be sent by the system, and requires the
      * {@link android.Manifest.permission#BIND_EUICC_SERVICE} permission.
+     * @see android.telephony.euicc.EuiccManager#ACTION_TOGGLE_SUBSCRIPTION_PRIVILEGED
      */
     public static final String ACTION_TOGGLE_SUBSCRIPTION_PRIVILEGED =
             "android.service.euicc.action.TOGGLE_SUBSCRIPTION_PRIVILEGED";
 
     /**
-     * @see android.telephony.euicc.EuiccManager#ACTION_DELETE_SUBSCRIPTION_PRIVILEGED. This is
-     * a protected intent that can only be sent by the system, and requires the
+     * This is a protected intent that can only be sent by the system, and requires the
      * {@link android.Manifest.permission#BIND_EUICC_SERVICE} permission.
+     * @see android.telephony.euicc.EuiccManager#ACTION_DELETE_SUBSCRIPTION_PRIVILEGED
      */
     public static final String ACTION_DELETE_SUBSCRIPTION_PRIVILEGED =
             "android.service.euicc.action.DELETE_SUBSCRIPTION_PRIVILEGED";
 
     /**
-     * @see android.telephony.euicc.EuiccManager#ACTION_RENAME_SUBSCRIPTION_PRIVILEGED. This is
-     * a protected intent that can only be sent by the system, and requires the
+     * This is a protected intent that can only be sent by the system, and requires the
      * {@link android.Manifest.permission#BIND_EUICC_SERVICE} permission.
+     * @see android.telephony.euicc.EuiccManager#ACTION_RENAME_SUBSCRIPTION_PRIVILEGED
      */
     public static final String ACTION_RENAME_SUBSCRIPTION_PRIVILEGED =
             "android.service.euicc.action.RENAME_SUBSCRIPTION_PRIVILEGED";
 
     /**
-     * @see android.telephony.euicc.EuiccManager#ACTION_START_EUICC_ACTIVATION. This is
-     * a protected intent that can only be sent by the system, and requires the
+     * This is a protected intent that can only be sent by the system, and requires the
      * {@link android.Manifest.permission#BIND_EUICC_SERVICE} permission.
+     * @see android.telephony.euicc.EuiccManager#ACTION_START_EUICC_ACTIVATION
      */
     @SdkConstant(SdkConstant.SdkConstantType.ACTIVITY_INTENT_ACTION)
     public static final String ACTION_START_EUICC_ACTIVATION =
@@ -221,7 +220,7 @@ public abstract class EuiccService extends Service {
     public static final String ACTION_RESOLVE_RESOLVABLE_ERRORS =
             "android.service.euicc.action.RESOLVE_RESOLVABLE_ERRORS";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "RESOLVABLE_ERROR_" }, value = {
             RESOLVABLE_ERROR_CONFIRMATION_CODE,
@@ -272,9 +271,8 @@ public abstract class EuiccService extends Service {
      * {@link String} for the package name of the app calling the
      * {@link EuiccManager#downloadSubscription(int, DownloadableSubscription, PendingIntent)} API.
      * This is to be used by LPA to determine the app that is requesting the download.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_PACKAGE_NAME = "android.service.euicc.extra.PACKAGE_NAME";
 
     /**
@@ -304,7 +302,7 @@ public abstract class EuiccService extends Service {
     public static final String EXTRA_RESOLUTION_USE_PORT_INDEX =
             "android.service.euicc.extra.RESOLUTION_USE_PORT_INDEX";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "RESULT_" }, value = {
             RESULT_OK,
@@ -509,7 +507,7 @@ public abstract class EuiccService extends Service {
      * @param slotId ID of the SIM slot to use for the operation.
      * @param subscription A subscription whose metadata needs to be populated.
      * @param forceDeactivateSim If true, and if an active SIM must be deactivated to access the
-     *     eUICC, perform this action automatically. Otherwise, {@link #RESULT_MUST_DEACTIVATE_SIM)}
+     *     eUICC, perform this action automatically. Otherwise, {@link #RESULT_MUST_DEACTIVATE_SIM}
      *     should be returned to allow the user to consent to this operation first.
      * @return The result of the operation.
      * @see android.telephony.euicc.EuiccManager#getDownloadableSubscriptionMetadata
@@ -544,7 +542,7 @@ public abstract class EuiccService extends Service {
      *
      * @param slotId ID of the SIM slot to use for the operation.
      * @param forceDeactivateSim If true, and if an active SIM must be deactivated to access the
-     *     eUICC, perform this action automatically. Otherwise, {@link #RESULT_MUST_DEACTIVATE_SIM)}
+     *     eUICC, perform this action automatically. Otherwise, {@link #RESULT_MUST_DEACTIVATE_SIM}
      *     should be returned to allow the user to consent to this operation first.
      * @return The result of the list operation.
      * @see android.telephony.euicc.EuiccManager#getDefaultDownloadableSubscriptionList
@@ -798,9 +796,8 @@ public abstract class EuiccService extends Service {
      *
      * @param result The result code.
      * @return The result code in string format.
-     *
-     * @hide
      */
+    @Hide
     public static String resultToString(@Result int result) {
         switch (result) {
             case RESULT_OK: return "OK";

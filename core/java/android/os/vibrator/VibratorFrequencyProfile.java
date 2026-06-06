@@ -17,6 +17,7 @@
 package android.os.vibrator;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.VibratorInfo;
@@ -40,12 +41,13 @@ import java.util.Objects;
  * <p>Vibrators without independent frequency control do not have a frequency profile.
  */
 @FlaggedApi(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class VibratorFrequencyProfile {
 
     private final VibratorInfo.FrequencyProfile mFrequencyProfile;
     private final SparseArray<Float> mFrequenciesOutputAcceleration;
 
-    /** @hide */
+    @Hide
     public VibratorFrequencyProfile(@NonNull VibratorInfo.FrequencyProfile frequencyProfile) {
         Objects.requireNonNull(frequencyProfile);
         Preconditions.checkArgument(!frequencyProfile.isEmpty(),

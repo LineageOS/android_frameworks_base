@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -24,8 +25,6 @@ import android.util.SparseArray;
 
 import com.android.internal.util.Preconditions;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.StringJoiner;
@@ -40,10 +39,10 @@ import java.util.function.Function;
  * @see VibrationEffect
  */
 @SuppressWarnings({"ParcelNotFinal", "ParcelCreator"}) // Parcel only extended here.
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class CombinedVibration implements Parcelable {
     private static final int PARCEL_TOKEN_MONO = 1;
     private static final int PARCEL_TOKEN_STEREO = 2;
-    private static final int PARCEL_TOKEN_SEQUENTIAL = 3;
 
     /** Prevent subclassing from outside of the framework. */
     CombinedVibration() {
@@ -78,22 +77,6 @@ public abstract class CombinedVibration implements Parcelable {
         return new ParallelCombination();
     }
 
-    /**
-     * Start creating a vibration that plays effects in sequence on one or more vibrators.
-     *
-     * A sequential vibration takes one or more {@link CombinedVibration CombinedVibrations} to be
-     * performed by one or more vibrators in order. Each {@link CombinedVibration} starts only after
-     * the previous one is finished.
-     *
-     * @hide
-     * @see CombinedVibration.SequentialCombination
-     */
-    @TestApi
-    @NonNull
-    public static SequentialCombination startSequential() {
-        return new SequentialCombination();
-    }
-
     @Override
     public int describeContents() {
         return 0;
@@ -103,14 +86,12 @@ public abstract class CombinedVibration implements Parcelable {
      * Gets the estimated duration of the combined vibration in milliseconds.
      *
      * <p>For parallel combinations this means the maximum duration of any individual {@link
-     * VibrationEffect}. For sequential combinations, this is a sum of each step and delays.
+     * VibrationEffect}.
      *
      * <p>For combinations of effects without a defined end (e.g. a Waveform with a non-negative
      * repeat index), this returns Long.MAX_VALUE. For effects with an unknown duration (e.g.
      * Prebaked effects where the length is device and potentially run-time dependent), this returns
      * -1.
-     *
-     * @hide
      */
     @TestApi
     public abstract long getDuration();
@@ -121,9 +102,8 @@ public abstract class CombinedVibration implements Parcelable {
      * <p>For effects with hardware-dependent constants (e.g. primitive compositions), this returns
      * the estimated duration based on the {@link VibratorInfo}. For all other effects this will
      * return the same as {@link #getDuration()}.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getDuration(@Nullable SparseArray<VibratorInfo> vibratorInfos);
 
     /**
@@ -133,14 +113,24 @@ public abstract class CombinedVibration implements Parcelable {
      * for each vibration, with the correct usage. When a vibration is played with usage UNKNOWN,
      * then this method will be used to classify the most common use case and make sure they are
      * covered by the user settings for "Touch feedback".
-     *
-     * @hide
      */
+    @Hide
     public boolean isHapticFeedbackCandidate() {
         return false;
     }
 
-    /** @hide */
+
+    /**
+     * Returns whether this combined vibration is timeline anchored.
+     *
+     * <p>A combined vibration is timeline anchored if all its effects are timeline anchored.
+     * Parallel combinations require that all effects be either all timeline anchored or all not
+     * timeline anchored.
+     */
+    @Hide
+    public abstract boolean isTimelineAnchored();
+
+    @Hide
     public abstract void validate();
 
     /**
@@ -149,8 +139,8 @@ public abstract class CombinedVibration implements Parcelable {
      * @param transformation The vibration effect transformation to be applied to all effects
      * @param param          The fixed parameter to be applied in all effect transformations
      * @return the result of running the given transformation on all effects of this vibration
-     * @hide
      */
+    @Hide
     public abstract <ParamT> CombinedVibration transform(
             VibrationEffect.Transformation<ParamT> transformation, ParamT param);
 
@@ -159,21 +149,20 @@ public abstract class CombinedVibration implements Parcelable {
      *
      * @param adapter The vibrator adapter to be used on this vibration
      * @return the result of running the given adapter on all effects of this vibration
-     * @hide
      */
+    @Hide
     public abstract CombinedVibration adapt(VibratorAdapter adapter);
 
-    /** @hide */
+    @Hide
     public abstract boolean hasVibrator(int vibratorId);
 
-    /** @hide */
+    @Hide
     public abstract boolean hasVendorEffects();
 
     /**
      * Returns a compact version of the {@link #toString()} result for debugging purposes.
-     *
-     * @hide
      */
+    @Hide
     public abstract String toDebugString();
 
     /**
@@ -181,9 +170,8 @@ public abstract class CombinedVibration implements Parcelable {
      *
      * <p>This can be used for adapting effects to the capabilities of the specific device vibrator
      * it's been mapped to by the combined vibration.
-     *
-     * @hide
      */
+    @Hide
     public interface VibratorAdapter {
 
         /**
@@ -227,18 +215,41 @@ public abstract class CombinedVibration implements Parcelable {
         /**
          * Combine all of the added effects into a {@link CombinedVibration}.
          *
-         * The {@link ParallelCombination} object is still valid after this
+         * <p>If {@link Flags#compositionApi()} is enabled, all effects added to this combination
+         * must be consistent regarding timeline anchoring: they must either all be timeline
+         * anchored (see {@link VibrationEffect#isTimelineAnchored()}) or none of them should be.
+         *
+         * <p>The {@link ParallelCombination} object is still valid after this
          * call, so you can continue adding more effects to it and generating more
          * {@link CombinedVibration}s by calling this method again.
          *
          * @return The {@link CombinedVibration} resulting from combining the added effects to
          * be played in parallel.
+         * @throws IllegalStateException if the combination is empty or if it contains a mix of
+         *                               timeline anchored and non-timeline anchored effects.
+         *
          */
         @NonNull
         public CombinedVibration combine() {
             if (mEffects.size() == 0) {
                 throw new IllegalStateException(
                         "Combination must have at least one element to combine.");
+            }
+            if (Flags.compositionApi()) {
+                boolean isAllEffectsTimelineAnchored = true;
+                int timelineAnchoredCount = 0;
+                for (int i = 0; i < mEffects.size(); i++) {
+                    if (mEffects.valueAt(i).isTimelineAnchored()) {
+                        timelineAnchoredCount++;
+                    } else {
+                        isAllEffectsTimelineAnchored = false;
+                    }
+                }
+                if (!isAllEffectsTimelineAnchored && timelineAnchoredCount > 0) {
+                    throw new IllegalStateException(
+                            "Composed effects with timeline anchoring cannot be combined in"
+                                + " parallel with non-timeline anchored effects.");
+                }
             }
             CombinedVibration combined = new Stereo(mEffects);
             combined.validate();
@@ -247,129 +258,8 @@ public abstract class CombinedVibration implements Parcelable {
     }
 
     /**
-     * A combination of haptic effects that should be played in multiple vibrators in sequence.
-     *
-     * @hide
-     * @see CombinedVibration#startSequential()
-     */
-    @TestApi
-    public static final class SequentialCombination {
-
-        private final ArrayList<CombinedVibration> mEffects = new ArrayList<>();
-        private final ArrayList<Integer> mDelays = new ArrayList<>();
-
-        SequentialCombination() {
-        }
-
-        /**
-         * Add a single vibration effect to be performed next.
-         *
-         * Similar to {@link #addNext(int, VibrationEffect, int)}, but with no delay. The effect
-         * will start playing immediately after the previous vibration is finished.
-         *
-         * @param vibratorId The id of the vibrator that should perform this effect.
-         * @param effect     The effect this vibrator should play.
-         * @return The {@link CombinedVibration.SequentialCombination} object to enable adding
-         * multiple effects in one chain.
-         */
-        @NonNull
-        public SequentialCombination addNext(int vibratorId, @NonNull VibrationEffect effect) {
-            return addNext(vibratorId, effect, /* delay= */ 0);
-        }
-
-        /**
-         * Add a single vibration effect to be performed next.
-         *
-         * The delay is applied immediately after the previous vibration is finished. The effect
-         * will start playing after the delay.
-         *
-         * @param vibratorId The id of the vibrator that should perform this effect.
-         * @param effect     The effect this vibrator should play.
-         * @param delay      The amount of time, in milliseconds, to wait between playing the prior
-         *                   vibration and this one, starting at the time the previous vibration in
-         *                   this sequence is finished.
-         * @return The {@link CombinedVibration.SequentialCombination} object to enable adding
-         * multiple effects in one chain.
-         */
-        @NonNull
-        public SequentialCombination addNext(int vibratorId, @NonNull VibrationEffect effect,
-                int delay) {
-            return addNext(
-                    CombinedVibration.startParallel().addVibrator(vibratorId, effect).combine(),
-                    delay);
-        }
-
-        /**
-         * Add a combined vibration effect to be performed next.
-         *
-         * Similar to {@link #addNext(CombinedVibration, int)}, but with no delay. The effect will
-         * start playing immediately after the previous vibration is finished.
-         *
-         * @param effect The combined effect to be performed next.
-         * @return The {@link CombinedVibration.SequentialCombination} object to enable adding
-         * multiple effects in one chain.
-         * @see VibrationEffect#createOneShot(long, int)
-         */
-        @NonNull
-        public SequentialCombination addNext(@NonNull CombinedVibration effect) {
-            return addNext(effect, /* delay= */ 0);
-        }
-
-        /**
-         * Add a combined vibration effect to be performed next.
-         *
-         * The delay is applied immediately after the previous vibration is finished. The vibration
-         * will start playing after the delay.
-         *
-         * @param effect The combined effect to be performed next.
-         * @param delay  The amount of time, in milliseconds, to wait between playing the prior
-         *               vibration and this one, starting at the time the previous vibration in this
-         *               sequence is finished.
-         * @return The {@link CombinedVibration.SequentialCombination} object to enable adding
-         * multiple effects in one chain.
-         */
-        @NonNull
-        public SequentialCombination addNext(@NonNull CombinedVibration effect, int delay) {
-            if (effect instanceof Sequential) {
-                Sequential sequentialEffect = (Sequential) effect;
-                int firstEffectIndex = mDelays.size();
-                mEffects.addAll(sequentialEffect.getEffects());
-                mDelays.addAll(sequentialEffect.getDelays());
-                mDelays.set(firstEffectIndex, delay + mDelays.get(firstEffectIndex));
-            } else {
-                mEffects.add(effect);
-                mDelays.add(delay);
-            }
-            return this;
-        }
-
-        /**
-         * Combine all of the added effects in sequence.
-         *
-         * The {@link CombinedVibration.SequentialCombination} object is still valid after
-         * this call, so you can continue adding more effects to it and generating more {@link
-         * CombinedVibration}s by calling this method again.
-         *
-         * @return The {@link CombinedVibration} resulting from combining the added effects to
-         * be played in sequence.
-         */
-        @NonNull
-        public CombinedVibration combine() {
-            if (mEffects.size() == 0) {
-                throw new IllegalStateException(
-                        "Combination must have at least one element to combine.");
-            }
-            CombinedVibration combined = new Sequential(mEffects, mDelays);
-            combined.validate();
-            return combined;
-        }
-    }
-
-    /**
      * Represents a single {@link VibrationEffect} that should be played in all vibrators at the
      * same time.
-     *
-     * @hide
      */
     @TestApi
     public static final class Mono extends CombinedVibration {
@@ -393,7 +283,7 @@ public abstract class CombinedVibration implements Parcelable {
             return mEffect.getDuration();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public long getDuration(@Nullable SparseArray<VibratorInfo> vibratorInfos) {
             if (vibratorInfos == null) {
@@ -410,19 +300,25 @@ public abstract class CombinedVibration implements Parcelable {
             return maxDuration;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean isHapticFeedbackCandidate() {
             return mEffect.isHapticFeedbackCandidate();
         }
 
-        /** @hide */
+        @Hide
+        @Override
+        public boolean isTimelineAnchored() {
+            return mEffect.isTimelineAnchored();
+        }
+
+        @Hide
         @Override
         public void validate() {
             mEffect.validate();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public <ParamT> CombinedVibration transform(
                 VibrationEffect.Transformation<ParamT> transformation, ParamT param) {
@@ -434,7 +330,7 @@ public abstract class CombinedVibration implements Parcelable {
             return CombinedVibration.createParallel(newEffect);
         }
 
-        /** @hide */
+        @Hide
         @Override
         public CombinedVibration adapt(VibratorAdapter adapter) {
             ParallelCombination combination = CombinedVibration.startParallel();
@@ -455,18 +351,15 @@ public abstract class CombinedVibration implements Parcelable {
             return combination.combine();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean hasVibrator(int vibratorId) {
             return true;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean hasVendorEffects() {
-            if (!Flags.vendorVibrationEffects()) {
-                return false;
-            }
             return mEffect instanceof VibrationEffect.VendorEffect;
         }
 
@@ -492,7 +385,7 @@ public abstract class CombinedVibration implements Parcelable {
             return "Mono{mEffect=" + mEffect + '}';
         }
 
-        /** @hide */
+        @Hide
         @Override
         public String toDebugString() {
             // Simplify vibration string, use the single effect to represent it.
@@ -531,8 +424,6 @@ public abstract class CombinedVibration implements Parcelable {
     /**
      * Represents a set of {@link VibrationEffect VibrationEffects} associated to individual
      * vibrators that should be played at the same time.
-     *
-     * @hide
      */
     @TestApi
     public static final class Stereo extends CombinedVibration {
@@ -567,7 +458,7 @@ public abstract class CombinedVibration implements Parcelable {
             return getDuration(idx -> mEffects.valueAt(idx).getDuration());
         }
 
-        /** @hide */
+        @Hide
         @Override
         public long getDuration(@Nullable SparseArray<VibratorInfo> vibratorInfos) {
             if (vibratorInfos == null) {
@@ -602,7 +493,7 @@ public abstract class CombinedVibration implements Parcelable {
             return maxDuration;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean isHapticFeedbackCandidate() {
             for (int i = 0; i < mEffects.size(); i++) {
@@ -613,7 +504,13 @@ public abstract class CombinedVibration implements Parcelable {
             return true;
         }
 
-        /** @hide */
+        @Hide
+        @Override
+        public boolean isTimelineAnchored() {
+            return mEffects.size() > 0 && mEffects.valueAt(0).isTimelineAnchored();
+        }
+
+        @Hide
         @Override
         public void validate() {
             Preconditions.checkArgument(mEffects.size() > 0,
@@ -623,7 +520,7 @@ public abstract class CombinedVibration implements Parcelable {
             }
         }
 
-        /** @hide */
+        @Hide
         @Override
         public <ParamT> CombinedVibration transform(
                 VibrationEffect.Transformation<ParamT> transformation, ParamT param) {
@@ -643,7 +540,7 @@ public abstract class CombinedVibration implements Parcelable {
             return combination.combine();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public CombinedVibration adapt(VibratorAdapter adapter) {
             ParallelCombination combination = CombinedVibration.startParallel();
@@ -666,18 +563,15 @@ public abstract class CombinedVibration implements Parcelable {
             return combination.combine();
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean hasVibrator(int vibratorId) {
             return mEffects.indexOfKey(vibratorId) >= 0;
         }
 
-        /** @hide */
+        @Hide
         @Override
         public boolean hasVendorEffects() {
-            if (!Flags.vendorVibrationEffects()) {
-                return false;
-            }
             for (int i = 0; i < mEffects.size(); i++) {
                 if (mEffects.get(i) instanceof VibrationEffect.VendorEffect) {
                     return true;
@@ -716,7 +610,7 @@ public abstract class CombinedVibration implements Parcelable {
             return "Stereo{mEffects=" + mEffects + '}';
         }
 
-        /** @hide */
+        @Hide
         @Override
         public String toDebugString() {
             StringJoiner sj = new StringJoiner(",", "Stereo{", "}");
@@ -760,255 +654,6 @@ public abstract class CombinedVibration implements Parcelable {
                 };
     }
 
-    /**
-     * Represents a list of {@link CombinedVibration CombinedVibrations} that should be played in
-     * sequence.
-     *
-     * @hide
-     */
-    @TestApi
-    public static final class Sequential extends CombinedVibration {
-        // If a vibration is playing more than 3 effects, it's probably not haptic feedback
-        private static final long MAX_HAPTIC_FEEDBACK_SEQUENCE_SIZE = 3;
-
-        private final List<CombinedVibration> mEffects;
-        private final List<Integer> mDelays;
-
-        Sequential(Parcel in) {
-            int size = in.readInt();
-            mEffects = new ArrayList<>(size);
-            mDelays = new ArrayList<>(size);
-            for (int i = 0; i < size; i++) {
-                mDelays.add(in.readInt());
-                mEffects.add(CombinedVibration.CREATOR.createFromParcel(in));
-            }
-        }
-
-        Sequential(@NonNull List<CombinedVibration> effects,
-                @NonNull List<Integer> delays) {
-            mEffects = new ArrayList<>(effects);
-            mDelays = new ArrayList<>(delays);
-        }
-
-        /** Effects to be performed in sequence. */
-        @NonNull
-        public List<CombinedVibration> getEffects() {
-            return mEffects;
-        }
-
-        /** Delay to be applied before each effect in {@link #getEffects()}. */
-        @NonNull
-        public List<Integer> getDelays() {
-            return mDelays;
-        }
-
-        @Override
-        public long getDuration() {
-            return getDuration(CombinedVibration::getDuration);
-        }
-
-        /** @hide */
-        @Override
-        public long getDuration(@Nullable SparseArray<VibratorInfo> vibratorInfos) {
-            return getDuration(effect -> effect.getDuration(vibratorInfos));
-        }
-
-        private long getDuration(Function<CombinedVibration, Long> durationFn) {
-            boolean hasUnknownStep = false;
-            long durations = 0;
-            final int effectCount = mEffects.size();
-            for (int i = 0; i < effectCount; i++) {
-                long duration = durationFn.apply(mEffects.get(i));
-                if (duration == Long.MAX_VALUE) {
-                    // If any duration is repeating, this combination duration is also repeating.
-                    return duration;
-                }
-                durations += duration;
-                // If any step is unknown, this combination duration will also be unknown, unless
-                // any step is repeating. Repeating vibrations take precedence over non-repeating
-                // ones in the service, so continue looping to check for repeating steps.
-                hasUnknownStep |= duration < 0;
-            }
-            if (hasUnknownStep) {
-                // If any step is unknown, this combination duration is also unknown.
-                return -1;
-            }
-            long delays = 0;
-            for (int i = 0; i < effectCount; i++) {
-                delays += mDelays.get(i);
-            }
-            return durations + delays;
-        }
-
-        /** @hide */
-        @Override
-        public boolean isHapticFeedbackCandidate() {
-            final int effectCount = mEffects.size();
-            if (effectCount > MAX_HAPTIC_FEEDBACK_SEQUENCE_SIZE) {
-                return false;
-            }
-            for (int i = 0; i < effectCount; i++) {
-                if (!mEffects.get(i).isHapticFeedbackCandidate()) {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        /** @hide */
-        @Override
-        public void validate() {
-            Preconditions.checkArgument(mEffects.size() > 0,
-                    "There should be at least one effect set for a combined effect");
-            Preconditions.checkArgument(mEffects.size() == mDelays.size(),
-                    "Effect and delays should have equal length");
-            final int effectCount = mEffects.size();
-            for (int i = 0; i < effectCount; i++) {
-                if (mDelays.get(i) < 0) {
-                    throw new IllegalArgumentException("Delays must all be >= 0"
-                            + " (delays=" + mDelays + ")");
-                }
-            }
-            for (int i = 0; i < effectCount; i++) {
-                CombinedVibration effect = mEffects.get(i);
-                if (effect instanceof Sequential) {
-                    throw new IllegalArgumentException(
-                            "There should be no nested sequential effects in a combined effect");
-                }
-                effect.validate();
-            }
-        }
-
-        /** @hide */
-        @Override
-        public <ParamT> CombinedVibration transform(
-                VibrationEffect.Transformation<ParamT> transformation, ParamT param) {
-            SequentialCombination combination = CombinedVibration.startSequential();
-            boolean hasSameEffects = true;
-            for (int i = 0; i < mEffects.size(); i++) {
-                CombinedVibration vibration = mEffects.get(i);
-                CombinedVibration newVibration = vibration.transform(transformation, param);
-                combination.addNext(newVibration, mDelays.get(i));
-                hasSameEffects &= vibration.equals(newVibration);
-            }
-            if (hasSameEffects) {
-                return this;
-            }
-            // Make sure the validate methods are triggered
-            return combination.combine();
-        }
-
-        /** @hide */
-        @Override
-        public CombinedVibration adapt(VibratorAdapter adapter) {
-            SequentialCombination combination = CombinedVibration.startSequential();
-            boolean hasSameEffects = true;
-            for (int i = 0; i < mEffects.size(); i++) {
-                CombinedVibration vibration = mEffects.get(i);
-                CombinedVibration newVibration = vibration.adapt(adapter);
-                if (newVibration == null) {
-                    // The vibration effect contains unsupported segments and cannot be played.
-                    return null;
-                }
-                combination.addNext(newVibration, mDelays.get(i));
-                hasSameEffects &= vibration.equals(newVibration);
-            }
-            if (hasSameEffects) {
-                return this;
-            }
-            // Make sure the validate methods are triggered
-            return combination.combine();
-        }
-
-        /** @hide */
-        @Override
-        public boolean hasVibrator(int vibratorId) {
-            final int effectCount = mEffects.size();
-            for (int i = 0; i < effectCount; i++) {
-                if (mEffects.get(i).hasVibrator(vibratorId)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        /** @hide */
-        @Override
-        public boolean hasVendorEffects() {
-            for (int i = 0; i < mEffects.size(); i++) {
-                if (mEffects.get(i).hasVendorEffects()) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        @Override
-        public boolean equals(Object o) {
-            if (this == o) {
-                return true;
-            }
-            if (!(o instanceof Sequential)) {
-                return false;
-            }
-            Sequential other = (Sequential) o;
-            return mDelays.equals(other.mDelays) && mEffects.equals(other.mEffects);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(mEffects, mDelays);
-        }
-
-        @Override
-        public String toString() {
-            return "Sequential{mEffects=" + mEffects + ", mDelays=" + mDelays + '}';
-        }
-
-        /** @hide */
-        @Override
-        public String toDebugString() {
-            StringJoiner sj = new StringJoiner(",", "Sequential{", "}");
-            for (int i = 0; i < mEffects.size(); i++) {
-                sj.add(String.format(Locale.ROOT, "delayMs=%d, effect=%s",
-                        mDelays.get(i), mEffects.get(i).toDebugString()));
-            }
-            return sj.toString();
-        }
-
-        @Override
-        public int describeContents() {
-            return 0;
-        }
-
-        @Override
-        public void writeToParcel(@NonNull Parcel out, int flags) {
-            out.writeInt(PARCEL_TOKEN_SEQUENTIAL);
-            out.writeInt(mEffects.size());
-            for (int i = 0; i < mEffects.size(); i++) {
-                out.writeInt(mDelays.get(i));
-                mEffects.get(i).writeToParcel(out, flags);
-            }
-        }
-
-        @NonNull
-        public static final Parcelable.Creator<Sequential> CREATOR =
-                new Parcelable.Creator<Sequential>() {
-                    @Override
-                    public Sequential createFromParcel(@NonNull Parcel in) {
-                        // Skip the type token
-                        in.readInt();
-                        return new Sequential(in);
-                    }
-
-                    @Override
-                    @NonNull
-                    public Sequential[] newArray(int size) {
-                        return new Sequential[size];
-                    }
-                };
-    }
-
     @NonNull
     public static final Parcelable.Creator<CombinedVibration> CREATOR =
             new Parcelable.Creator<CombinedVibration>() {
@@ -1019,8 +664,6 @@ public abstract class CombinedVibration implements Parcelable {
                         return new Mono(in);
                     } else if (token == PARCEL_TOKEN_STEREO) {
                         return new Stereo(in);
-                    } else if (token == PARCEL_TOKEN_SEQUENTIAL) {
-                        return new Sequential(in);
                     } else {
                         throw new IllegalStateException(
                                 "Unexpected combined vibration event type token in parcel.");

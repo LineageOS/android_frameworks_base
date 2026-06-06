@@ -22,6 +22,8 @@ import android.app.NotificationManager
 import android.app.admin.DevicePolicyManager
 import android.app.admin.DevicePolicyResourcesManager
 import android.content.SharedPreferences
+import android.content.packageManager
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.UserManager
 import android.provider.Settings
@@ -67,6 +69,7 @@ import com.android.systemui.util.time.DateFormatUtil
 import com.android.systemui.util.time.FakeSystemClock
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -155,6 +158,8 @@ class PhoneStatusBarPolicyTest : SysuiTestCase() {
         )
         whenever(devicePolicyManager.resources).thenReturn(devicePolicyManagerResources)
         whenever(devicePolicyManagerResources.getString(anyString(), any())).thenReturn("")
+        whenever(kosmos.packageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY_CALLING))
+            .thenReturn(true)
         statusBarPolicy = createStatusBarPolicy()
     }
 
@@ -365,6 +370,7 @@ class PhoneStatusBarPolicyTest : SysuiTestCase() {
 
     private fun createStatusBarPolicy(): PhoneStatusBarPolicy {
         return PhoneStatusBarPolicy(
+            kosmos.packageManager,
             iconController,
             commandQueue,
             broadcastDispatcher,
@@ -407,10 +413,13 @@ class PhoneStatusBarPolicyTest : SysuiTestCase() {
             flow.value = value
         }
 
-        override val connectedDisplayState: Flow<State>
+        override val connectedDisplayState: StateFlow<State>
             get() = flow
 
         override val connectedDisplayAddition: Flow<Unit>
+            get() = TODO("Not yet implemented")
+
+        override val connectedDisplayRemoval: Flow<Int>
             get() = TODO("Not yet implemented")
 
         override val pendingDisplay: Flow<PendingDisplay?>

@@ -695,28 +695,24 @@ class TimePickerClockDelegate extends TimePicker.AbstractTimePickerDelegate {
         event.getText().add(selectedTime + " " + selectionMode);
     }
 
-    /** @hide */
     @Override
     @TestApi
     public View getHourView() {
         return mHourView;
     }
 
-    /** @hide */
     @Override
     @TestApi
     public View getMinuteView() {
         return mMinuteView;
     }
 
-    /** @hide */
     @Override
     @TestApi
     public View getAmView() {
         return mAmLabel;
     }
 
-    /** @hide */
     @Override
     @TestApi
     public View getPmView() {

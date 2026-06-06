@@ -15,6 +15,7 @@
  */
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -36,8 +37,6 @@ import java.io.PrintWriter;
  *
  * <p>This object is created by the Autofill System Service and passed back to the app when the
  * application is created.
- *
- * @hide
  */
 @TestApi
 public final class AutofillOptions implements Parcelable {
@@ -100,9 +99,8 @@ public final class AutofillOptions implements Parcelable {
 
     /**
      * Returns if autofill is disabled by service to the given activity.
-     *
-     * @hide
      */
+    @Hide
     public boolean isAutofillDisabledLocked(@NonNull ComponentName componentName) {
         final long elapsedTime = SystemClock.elapsedRealtime();
         final String component = componentName.flattenToString();
@@ -121,9 +119,6 @@ public final class AutofillOptions implements Parcelable {
         return false;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static AutofillOptions forWhitelistingItself() {
         final ActivityThread at = ActivityThread.currentActivityThread();
@@ -154,7 +149,7 @@ public final class AutofillOptions implements Parcelable {
                 + ", appDisabledExpiration=" + appDisabledExpiration + "]";
     }
 
-    /** @hide */
+    @Hide
     public void dumpShort(@NonNull PrintWriter pw) {
         pw.print("logLvl="); pw.print(loggingLevel);
         pw.print(", compatMode="); pw.print(compatModeEnabled);

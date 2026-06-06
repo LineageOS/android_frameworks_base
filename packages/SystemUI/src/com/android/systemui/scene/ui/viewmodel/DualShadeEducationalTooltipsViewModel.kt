@@ -27,8 +27,6 @@ import com.android.systemui.scene.shared.model.DualShadeEducationElement
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.coroutineScope
 
 class DualShadeEducationalTooltipsViewModel
 @AssistedInject
@@ -43,7 +41,12 @@ constructor(
      * allowed, as the tooltip may interfere with test automation.
      */
     private val disableEducationTooltips =
-        !ignoreTestHarness && ActivityManager.isRunningInUserTestHarness()
+        (!ignoreTestHarness && ActivityManager.isRunningInUserTestHarness()) ||
+            context.resources.getBoolean(R.bool.config_disableDualShadeEducationalTooltips)
+
+    /** Whether the educational tooltips are important for accessibility. */
+    val isImportantForAccessibility: Boolean
+        get() = visibleTooltip != null && interactor.isImportantForAccessibility
 
     /**
      * The tooltip to show, or `null` if none should be shown.
@@ -63,8 +66,6 @@ constructor(
                     else -> null
                 }
             }
-
-    override suspend fun onActivated(): Nothing = coroutineScope { awaitCancellation() }
 
     private fun notificationsTooltip(): DualShadeEducationalTooltipViewModel? {
         val bounds =

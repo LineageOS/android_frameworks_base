@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.shared.animation
 
+import android.animation.ValueAnimator
 import android.graphics.PointF
 import android.graphics.Rect
 import android.util.DisplayMetrics
@@ -25,13 +26,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.internal.runner.junit4.statement.UiThreadStatement.runOnUiThread
 import com.android.app.animation.Interpolators
+import com.android.wm.shell.shared.animation.WindowAnimator.BoundsAnimationParams.AnimationTiming
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Answers
 import org.mockito.ArgumentMatchers.any
-import org.mockito.ArgumentMatchers.anyFloat
-import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
@@ -40,7 +41,7 @@ import org.mockito.kotlin.whenever
 @RunWith(AndroidJUnit4::class)
 class WindowAnimatorTest {
 
-    private val transaction = mock<SurfaceControl.Transaction>()
+    private val transaction = mock<SurfaceControl.Transaction>(defaultAnswer = Answers.RETURNS_SELF)
     private val change = mock<TransitionInfo.Change>()
     private val leash = mock<SurfaceControl>()
 
@@ -55,24 +56,21 @@ class WindowAnimatorTest {
     fun setup() {
         whenever(change.leash).thenReturn(leash)
         whenever(change.endAbsBounds).thenReturn(END_BOUNDS)
-        whenever(transaction.setPosition(any(), anyFloat(), anyFloat())).thenReturn(transaction)
-        whenever(transaction.setScale(any(), anyFloat(), anyFloat())).thenReturn(transaction)
-        whenever(transaction.setFrameTimeline(anyLong())).thenReturn(transaction)
         whenever(
-            transaction.setPosition(
-                any(),
-                positionXArgumentCaptor.capture(),
-                positionYArgumentCaptor.capture(),
+                transaction.setPosition(
+                    any(),
+                    positionXArgumentCaptor.capture(),
+                    positionYArgumentCaptor.capture(),
+                )
             )
-        )
             .thenReturn(transaction)
         whenever(
-            transaction.setScale(
-                any(),
-                scaleXArgumentCaptor.capture(),
-                scaleYArgumentCaptor.capture(),
+                transaction.setScale(
+                    any(),
+                    scaleXArgumentCaptor.capture(),
+                    scaleYArgumentCaptor.capture(),
+                )
             )
-        )
             .thenReturn(transaction)
     }
 
@@ -82,6 +80,7 @@ class WindowAnimatorTest {
             WindowAnimator.BoundsAnimationParams(
                 durationMs = 100L,
                 interpolator = Interpolators.STANDARD_ACCELERATE,
+                windowPositionTiming = AnimationTiming.END,
             )
 
         val valueAnimator =
@@ -89,7 +88,7 @@ class WindowAnimatorTest {
                 displayMetrics,
                 boundsAnimParams,
                 change,
-                transaction
+                transaction,
             )
         valueAnimator.start()
 
@@ -100,59 +99,86 @@ class WindowAnimatorTest {
     }
 
     @Test
-    fun createBoundsAnimator_startScaleAndOffset_correctPosAndScale() = runOnUiThread {
-        val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
-        whenever(change.endAbsBounds).thenReturn(bounds)
-        val boundsAnimParams =
-            WindowAnimator.BoundsAnimationParams(
-                durationMs = 100L,
-                startOffsetYDp = 10f,
-                startScale = 0.5f,
-                interpolator = Interpolators.STANDARD_ACCELERATE,
-            )
+    fun createBoundsAnimator_windowPositionAtStart_animAtStart_doesNotApplyTargetScaleAndOffset() =
+        runOnUiThread {
+            val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
+            whenever(change.startAbsBounds).thenReturn(bounds)
+            val valueAnimator =
+                createBoundsAnimator(
+                    targetOffsetYDp = 10f,
+                    targetScale = 0.5f,
+                    windowPositionTiming = AnimationTiming.START,
+                )
 
-        val valueAnimator =
-            WindowAnimator.createBoundsAnimator(
-                displayMetrics,
-                boundsAnimParams,
-                change,
-                transaction
-            )
-        valueAnimator.start()
+            valueAnimator.start()
 
-        assertTransactionParams(
-            expectedPosition = PointF(150f, 260f),
-            expectedScale = PointF(0.5f, 0.5f),
-        )
-    }
+            assertTransactionParams(
+                expectedPosition = PointF(100f, 200f),
+                expectedScale = PointF(1f, 1f),
+            )
+        }
 
     @Test
-    fun createBoundsAnimator_endScaleAndOffset_correctPosAndScale() = runOnUiThread {
-        val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
-        whenever(change.endAbsBounds).thenReturn(bounds)
-        val boundsAnimParams =
-            WindowAnimator.BoundsAnimationParams(
-                durationMs = 100L,
-                endOffsetYDp = 10f,
-                endScale = 0.5f,
-                interpolator = Interpolators.STANDARD_ACCELERATE,
-            )
+    fun createBoundsAnimator_windowPositionAtEnd_animStart_doesApplyTargetScaleAndOffset() =
+        runOnUiThread {
+            val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
+            whenever(change.endAbsBounds).thenReturn(bounds)
+            val valueAnimator =
+                createBoundsAnimator(
+                    targetOffsetYDp = 10f,
+                    targetScale = 0.5f,
+                    windowPositionTiming = AnimationTiming.END,
+                )
 
-        val valueAnimator =
-            WindowAnimator.createBoundsAnimator(
-                displayMetrics,
-                boundsAnimParams,
-                change,
-                transaction
-            )
-        valueAnimator.start()
-        valueAnimator.end()
+            valueAnimator.start()
 
-        assertTransactionParams(
-            expectedPosition = PointF(150f, 260f),
-            expectedScale = PointF(0.5f, 0.5f),
-        )
-    }
+            assertTransactionParams(
+                expectedPosition = PointF(150f, 260f),
+                expectedScale = PointF(0.5f, 0.5f),
+            )
+        }
+
+    @Test
+    fun createBoundsAnimator_windowPositionAtStart_animEnd_doesApplyTargetScaleAndOffset() =
+        runOnUiThread {
+            val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
+            whenever(change.startAbsBounds).thenReturn(bounds)
+            val valueAnimator =
+                createBoundsAnimator(
+                    targetOffsetYDp = 10f,
+                    targetScale = 0.5f,
+                    windowPositionTiming = AnimationTiming.START,
+                )
+
+            valueAnimator.start()
+            valueAnimator.end()
+
+            assertTransactionParams(
+                expectedPosition = PointF(150f, 260f),
+                expectedScale = PointF(0.5f, 0.5f),
+            )
+        }
+
+    @Test
+    fun createBoundsAnimator_windowPositionAtEnd_animEnd_doesNotApplyTargetScaleAndOffset() =
+        runOnUiThread {
+            val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
+            whenever(change.endAbsBounds).thenReturn(bounds)
+            val valueAnimator =
+                createBoundsAnimator(
+                    targetOffsetYDp = 10f,
+                    targetScale = 0.5f,
+                    windowPositionTiming = AnimationTiming.END,
+                )
+
+            valueAnimator.start()
+            valueAnimator.end()
+
+            assertTransactionParams(
+                expectedPosition = PointF(100f, 200f),
+                expectedScale = PointF(1f, 1f),
+            )
+        }
 
     @Test
     fun createBoundsAnimator_middleOfAnimation_correctPosAndScale() = runOnUiThread {
@@ -161,10 +187,10 @@ class WindowAnimatorTest {
         val boundsAnimParams =
             WindowAnimator.BoundsAnimationParams(
                 durationMs = 100L,
-                endOffsetYDp = 10f,
-                startScale = 0.5f,
-                endScale = 0.9f,
+                targetOffsetYDp = 10f,
+                targetScale = 0.9f,
                 interpolator = Interpolators.LINEAR,
+                windowPositionTiming = AnimationTiming.END,
             )
 
         val valueAnimator =
@@ -172,15 +198,86 @@ class WindowAnimatorTest {
                 displayMetrics,
                 boundsAnimParams,
                 change,
-                transaction
+                transaction,
             )
         valueAnimator.currentPlayTime = 50
 
         assertTransactionParams(
-            // We should have a window of size 140x140, which we centre by placing at pos 130, 230.
+            // We should have a window of size 190x190, which we centre by placing at pos 105, 205:
+            // x = 200 - 190/2, y = 300 - 190/2.
             // Then add 10*0.5 as y-offset
-            expectedPosition = PointF(130f, 235f),
-            expectedScale = PointF(0.7f, 0.7f),
+            expectedPosition = PointF(105f, 210f),
+            expectedScale = PointF(0.95f, 0.95f),
+        )
+    }
+
+    @Test
+    fun createBoundsAnimator_windowPositionAtEnd_animStart_doesUseTargetPosition() = runOnUiThread {
+        val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
+        whenever(change.endAbsBounds).thenReturn(bounds)
+        val valueAnimator =
+            createBoundsAnimator(
+                targetOffsetYDp = 10f,
+                targetScale = 0.5f,
+                windowPositionTiming = AnimationTiming.END,
+                targetBottomPosition = PointF(500f, 500f),
+            )
+
+        valueAnimator.start()
+
+        // Original window size = 200x200
+        // Scaled window size = 100x100
+        // Final position: x = 500-50, y = 500 - 100 + 10 -> 400x410
+        assertTransactionParams(
+            expectedPosition = PointF(450f, 410f),
+            expectedScale = PointF(0.5f, 0.5f),
+        )
+    }
+
+    @Test
+    fun createBoundsAnimator_windowPositionAtStart_animEnd_doesUseTargetPosition() = runOnUiThread {
+        val bounds = Rect(/* left= */ 100, /* top= */ 200, /* right= */ 300, /* bottom= */ 400)
+        whenever(change.startAbsBounds).thenReturn(bounds)
+        val valueAnimator =
+            createBoundsAnimator(
+                targetOffsetYDp = 10f,
+                targetScale = 0.5f,
+                windowPositionTiming = AnimationTiming.START,
+                targetBottomPosition = PointF(500f, 500f),
+            )
+
+        valueAnimator.start()
+        valueAnimator.end()
+
+        // Original window size = 200x200
+        // Scaled window size = 100x100
+        // Final position: x = 500-50, y = 500 - 100 + 10 -> 400x410
+        assertTransactionParams(
+            expectedPosition = PointF(450f, 410f),
+            expectedScale = PointF(0.5f, 0.5f),
+        )
+    }
+
+    private fun createBoundsAnimator(
+        targetOffsetYDp: Float,
+        targetScale: Float,
+        windowPositionTiming: AnimationTiming,
+        targetBottomPosition: PointF? = null,
+    ): ValueAnimator {
+        val boundsAnimParams =
+            WindowAnimator.BoundsAnimationParams(
+                durationMs = 100L,
+                targetOffsetYDp = targetOffsetYDp,
+                targetScale = targetScale,
+                interpolator = Interpolators.STANDARD_ACCELERATE,
+                windowPositionTiming = windowPositionTiming,
+            )
+        return WindowAnimator.createBoundsAnimator(
+            displayMetrics,
+            boundsAnimParams,
+            change,
+            transaction,
+            targetBottomPosition = targetBottomPosition,
         )
     }
 

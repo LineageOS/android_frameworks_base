@@ -205,9 +205,7 @@ class DisplayTopologyXmlStore implements DisplayTopologyStore {
 
     @Override
     public void reloadTopologies(int userId) {
-        if (DEBUG) {
-            Slog.d(TAG, "reloadTopologies mUserId=" + mUserId + "->userId=" + userId);
-        }
+        Slog.d(TAG, "reloadTopologies mUserId=" + mUserId + "->userId=" + userId);
         if (mUserId != userId) {
             mUserId = userId;
             resetTopologies();

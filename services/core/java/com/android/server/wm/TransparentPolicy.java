@@ -32,6 +32,8 @@ import android.annotation.Nullable;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 
+import com.android.window.flags.Flags;
+
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
@@ -281,12 +283,16 @@ class TransparentPolicy {
                         final Rect bounds = transparentOverrideConfig
                                 .windowConfiguration.getBounds();
                         final Rect letterboxBounds = opaqueConfig.windowConfiguration.getBounds();
-                        // We cannot use letterboxBounds directly here because the position relies
-                        // on letterboxing. Using letterboxBounds directly, would produce a
-                        // double offset.
-                        bounds.set(parentBounds.left, parentBounds.top,
-                                parentBounds.left + letterboxBounds.width(),
-                                parentBounds.top + letterboxBounds.height());
+                        if (Flags.transparentPolicyReachabilityPosition()) {
+                            bounds.set(letterboxBounds);
+                        } else {
+                            // We cannot use letterboxBounds directly here because the position
+                            // relies on letterboxing. Using letterboxBounds directly, would
+                            // produce a double offset.
+                            bounds.set(parentBounds.left, parentBounds.top,
+                                    parentBounds.left + letterboxBounds.width(),
+                                    parentBounds.top + letterboxBounds.height());
+                        }
                         // We need to initialize appBounds to avoid NPE. The actual value will
                         // be set ahead when resolving the Configuration for the activity.
                         transparentOverrideConfig.windowConfiguration.setAppBounds(new Rect());

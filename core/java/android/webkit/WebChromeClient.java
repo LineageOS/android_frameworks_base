@@ -17,6 +17,7 @@
 package android.webkit;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -568,6 +569,7 @@ public class WebChromeClient {
      * Parameters used in the {@link #onShowFileChooser} method.
      */
     public static abstract class FileChooserParams {
+
         /**
          * Enable File System Access for webview.
          *
@@ -576,8 +578,6 @@ public class WebChromeClient {
          * returned by #getMode(), #getIntent() will return ACTION_OPEN_DOCUMENT,
          * ACTION_OPEN_DOCUMENT_TREE, and ACTION_CREATE_DOCUMENT rather than the current
          * ACTION_GET_CONTENT, and new function #getPermissionMode() will be available.
-         *
-         * @hide
          */
         @ChangeId
         @EnabledAfter(targetSdkVersion = android.os.Build.VERSION_CODES.BAKLAVA)
@@ -585,7 +585,7 @@ public class WebChromeClient {
         @SystemApi
         public static final long ENABLE_FILE_SYSTEM_ACCESS = 364980165L;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "MODE_" }, value = {
             MODE_OPEN,
             MODE_OPEN_MULTIPLE,
@@ -605,7 +605,7 @@ public class WebChromeClient {
         /**  Allows picking a nonexistent file and saving it. */
         public static final int MODE_SAVE = 3;
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "PERMISSION_MODE_" }, value = {
             PERMISSION_MODE_READ,
             PERMISSION_MODE_READ_WRITE,
@@ -732,7 +732,6 @@ public class WebChromeClient {
      *         associated with this file picker.
      *
      * @deprecated Use {@link #onShowFileChooser} instead.
-     * @hide This method was not published in any SDK version.
      */
     @SystemApi
     @Deprecated

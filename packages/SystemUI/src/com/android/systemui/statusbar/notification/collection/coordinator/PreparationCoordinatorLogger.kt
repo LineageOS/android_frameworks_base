@@ -25,7 +25,7 @@ import com.android.systemui.statusbar.notification.logKey
 import javax.inject.Inject
 
 class PreparationCoordinatorLogger @Inject constructor(
-    @NotificationLog private val buffer: LogBuffer
+    @param:NotificationLog private val buffer: LogBuffer
 ) {
     fun logNotifInflated(entry: NotificationEntry) {
         buffer.log(TAG, LogLevel.DEBUG, {

@@ -16,6 +16,9 @@
 
 package com.android.compose.animation.scene
 
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalOverscrollFactory
@@ -39,6 +42,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -51,13 +55,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsEqualTo
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertPositionInRootIsEqualTo
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
@@ -73,7 +75,14 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.compose.animation.scene.TestScenes.SceneA
 import com.android.compose.animation.scene.TestScenes.SceneB
 import com.android.compose.animation.scene.TestScenes.SceneC
+import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.subjects.assertThat
+import com.android.compose.animation.scene.testing.lastAlphaForTesting
+import com.android.compose.animation.scene.transformation.CustomSharedPropertyTransformation
+import com.android.compose.animation.scene.transformation.InterpolatedSharedPropertyTransformation
+import com.android.compose.animation.scene.transformation.PropertyTransformation
+import com.android.compose.animation.scene.transformation.PropertyTransformationScope
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 import com.android.compose.gesture.effect.OffsetOverscrollEffect
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffectFactory
 import com.android.compose.test.assertSizeIsEqualTo
@@ -88,10 +97,12 @@ import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.compose.createComposeRule
 
 @RunWith(AndroidJUnit4::class)
 class ElementTest {
-    @get:Rule val rule = createComposeRule()
+    @get:Rule val rule = createComposeRule(useV2ComposeTestRule = false)
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     @Composable
     private fun ContentScope.Element(
@@ -591,7 +602,7 @@ class ElementTest {
     }
 
     @Test
-    @Ignore("b/341072461")
+    @EnableFlags(com.android.systemui.Flags.FLAG_STL_NO_TRANSITION_READ_DURING_ELEMENT_COMPOSITION)
     fun existingElementsDontRecomposeWhenTransitionStateChanges() {
         var fooCompositions = 0
 
@@ -618,7 +629,7 @@ class ElementTest {
     }
 
     @Test
-    // TODO(b/341072461): Remove this test.
+    @DisableFlags(com.android.systemui.Flags.FLAG_STL_NO_TRANSITION_READ_DURING_ELEMENT_COMPOSITION)
     fun layoutGetsCurrentTransitionStateFromComposition() {
         val state =
             rule.runOnUiThread {
@@ -1490,7 +1501,6 @@ class ElementTest {
 
         assertThat(bState.targetSize).isNotEqualTo(Element.SizeUnspecified)
         assertThat(bState.targetOffset).isNotEqualTo(Offset.Unspecified)
-        assertThat(bState.targetCoordinates).isNotEqualTo(null)
     }
 
     @Test
@@ -2087,7 +2097,7 @@ class ElementTest {
     @Test
     fun elementComposableShouldPropagateMinConstraints() {
         val contentTestTag = "content"
-        val movable = MovableElementKey("movable", contents = setOf(SceneA))
+        val movable = MovableElementKey("movable", contents = immutableArraySetOf(SceneA))
         rule.setContent {
             TestContentScope(currentScene = SceneA) {
                 Column {
@@ -2316,97 +2326,198 @@ class ElementTest {
     }
 
     @Test
-    fun measureElementApproachSizeBeforeChildren() {
-        val state =
-            rule.runOnUiThread {
-                MutableSceneTransitionLayoutStateForTests(SceneA, SceneTransitions.Empty)
-            }
-
-        lateinit var lastFooHeight: () -> Dp?
-        var firstFooHeightBeforeMeasuringChild: Dp? = null
-
+    fun previewAlphaTransformation() {
+        val state = rule.runOnUiThread { HoistedSceneTransitionLayoutState(SceneA) }
         val scope =
             rule.setContentAndCreateMainScope {
-                val density = LocalDensity.current
-                SceneTransitionLayoutForTesting(state) {
-                    scene(SceneA) {
-                        SideEffect {
-                            lastFooHeight = {
-                                with(density) { TestElements.Foo.lastSize(SceneA)?.height?.toDp() }
+                SceneTransitionLayoutForTesting(
+                    state,
+                    transitions =
+                        remember {
+                            transitions {
+                                from(SceneA, to = SceneB, preview = { fade(TestElements.Foo) }) {
+                                    spec = tween(4 * 16, easing = LinearEasing)
+                                }
                             }
-                        }
-                        Box(Modifier.element(TestElements.Foo).size(200.dp)) {
-                            Box(
-                                Modifier.approachLayout(
-                                    isMeasurementApproachInProgress = { false },
-                                    approachMeasure = { measurable, constraints ->
-                                        if (firstFooHeightBeforeMeasuringChild == null) {
-                                            firstFooHeightBeforeMeasuringChild = lastFooHeight()
-                                        }
-
-                                        measurable.measure(constraints).run {
-                                            layout(width, height) {}
-                                        }
-                                    },
-                                )
-                            )
-                        }
-                    }
-                    scene(SceneB) { Box(Modifier.element(TestElements.Foo).size(100.dp)) }
+                        },
+                ) {
+                    scene(SceneA) { Box(Modifier.fillMaxSize()) }
+                    scene(SceneB) { Box(Modifier.element(TestElements.Foo).fillMaxSize()) }
                 }
             }
 
-        var progress by mutableFloatStateOf(0f)
-        val transition = transition(from = SceneA, to = SceneB, progress = { progress })
+        rule.onNode(isElement(TestElements.Foo)).assertDoesNotExist()
 
-        fun assertDp(actual: Dp?, expected: Dp, subject: String) {
-            assertThat(actual).isNotNull()
-            actual!!.assertIsEqualTo(expected, subject, tolerance = 0.5.dp)
+        var progress by mutableFloatStateOf(0f)
+        scope.launch {
+            state.uiBoundState!!.startTransition(
+                transition(SceneA, SceneB, progress = { progress }, isUserInputOngoing = { true })
+            )
+        }
+        assertThat(
+                rule.onNode(isElement(TestElements.Foo)).fetchSemanticsNode().lastAlphaForTesting
+            )
+            .isWithin(0.001f)
+            .of(0f)
+
+        progress = 0.4f
+        assertThat(
+                rule.onNode(isElement(TestElements.Foo)).fetchSemanticsNode().lastAlphaForTesting
+            )
+            .isWithin(0.001f)
+            .of(0.4f)
+    }
+
+    @Test
+    fun sharedAlphaTransformation() {
+        val state = rule.runOnUiThread { HoistedSceneTransitionLayoutState(SceneA) }
+        val scope =
+            rule.setContentAndCreateMainScope {
+                SceneTransitionLayoutForTesting(
+                    state,
+                    transitions =
+                        remember {
+                            transitions {
+                                from(SceneA, to = SceneB) {
+                                    spec = tween(4 * 16, easing = LinearEasing)
+
+                                    // Fade out then Foo until progress = 0.5f then fade it in
+                                    // again.
+                                    transformation(TestElements.Foo) {
+                                        object : CustomSharedPropertyTransformation<Float> {
+                                            override val property =
+                                                PropertyTransformation.Property.Alpha
+
+                                            override fun PropertyTransformationScope.transform(
+                                                element: ElementKey,
+                                                transition: TransitionState.Transition,
+                                                transitionScope: CoroutineScope,
+                                                fromValue: Float,
+                                                toValue: Float,
+                                            ): Float {
+                                                val progress = transition.progress
+                                                return if (transition.progress < 0.5f) {
+                                                        1f - progress / 0.5f
+                                                    } else {
+                                                        (progress - 0.5f) / 0.5f
+                                                    }
+                                                    .coerceIn(0f, 1f)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                ) {
+                    scene(SceneA) { Box(Modifier.element(TestElements.Foo).fillMaxSize()) }
+                    scene(SceneB) { Box(Modifier.element(TestElements.Foo).fillMaxSize()) }
+                }
+            }
+
+        fun lastAlpha(): Float {
+            return rule
+                .onNode(isElement(TestElements.Foo, SceneB))
+                .fetchSemanticsNode()
+                .lastAlphaForTesting ?: error("Foo does not exist on SceneB")
         }
 
-        // Idle state: Scene A.
-        assertThat(state.isTransitioning()).isFalse()
-        assertDp(actual = lastFooHeight(), expected = 200.dp, subject = "lastFooHeight")
+        var progress by mutableFloatStateOf(0f)
+        scope.launch {
+            state.uiBoundState!!.startTransition(
+                transition(SceneA, SceneB, progress = { progress })
+            )
+        }
+        assertThat(lastAlpha()).isWithin(0.001f).of(1f)
 
-        // Start transition: Scene A -> Scene B (progress 0%).
-        firstFooHeightBeforeMeasuringChild = null
-        scope.launch { state.startTransition(transition) }
-        rule.waitForIdle()
-        assertThat(state.isTransitioning()).isTrue()
-        assertDp(
-            actual = firstFooHeightBeforeMeasuringChild,
-            expected = 200.dp,
-            subject = "firstFooHeightBeforeMeasuringChild",
-        )
-        assertDp(actual = lastFooHeight(), expected = 200.dp, subject = "lastFooHeight")
+        progress = 0.25f
+        assertThat(lastAlpha()).isWithin(0.001f).of(0.5f)
 
-        // progress 50%: height is going from 200dp to 100dp, so 150dp is expected now.
-        firstFooHeightBeforeMeasuringChild = null
         progress = 0.5f
-        rule.waitForIdle()
-        assertDp(
-            actual = firstFooHeightBeforeMeasuringChild,
-            expected = 150.dp,
-            subject = "firstFooHeightBeforeMeasuringChild",
-        )
-        assertDp(actual = lastFooHeight(), expected = 150.dp, subject = "lastFooHeight")
+        assertThat(lastAlpha()).isWithin(0.001f).of(0f)
 
-        firstFooHeightBeforeMeasuringChild = null
+        progress = 0.75f
+        assertThat(lastAlpha()).isWithin(0.001f).of(0.5f)
+
         progress = 1f
-        rule.waitForIdle()
-        assertDp(
-            actual = firstFooHeightBeforeMeasuringChild,
-            expected = 100.dp,
-            subject = "firstFooHeightBeforeMeasuringChild",
-        )
-        assertDp(actual = lastFooHeight(), expected = 100.dp, subject = "lastFooHeight")
+        assertThat(lastAlpha()).isWithin(0.001f).of(1f)
+    }
 
-        firstFooHeightBeforeMeasuringChild = null
-        transition.finish()
-        rule.waitForIdle()
-        assertThat(state.isTransitioning()).isFalse()
-        assertThat(firstFooHeightBeforeMeasuringChild).isNull()
-        // null because SceneA does not exist anymore.
-        assertThat(lastFooHeight()).isNull()
+    @Test
+    fun previewAndNormalCustomTransformation() {
+        val state = rule.runOnUiThread { HoistedSceneTransitionLayoutState(SceneA) }
+
+        // Fade Foo from alpha = 1f to alpha = 0.4f during the preview.
+        val preview: TransitionBuilder.() -> Unit = {
+            transformation(TestElements.Foo) {
+                object : InterpolatedSharedPropertyTransformation<Float> {
+                    override val property = PropertyTransformation.Property.Alpha
+
+                    override fun PropertyTransformationScope.targetPreviewValue(
+                        element: ElementKey,
+                        transition: TransitionState.Transition,
+                        fromValue: Float,
+                        toValue: Float,
+                    ): Float {
+                        return 0.4f
+                    }
+                }
+            }
+        }
+
+        val scope =
+            rule.setContentAndCreateMainScope {
+                SceneTransitionLayoutForTesting(
+                    state,
+                    transitions =
+                        remember {
+                            transitions {
+                                from(SceneA, to = SceneB, preview = preview) {
+                                    spec = tween(4 * 16, easing = LinearEasing)
+                                }
+                            }
+                        },
+                ) {
+                    scene(SceneA) { Box(Modifier.element(TestElements.Foo).fillMaxSize()) }
+                    scene(SceneB) { Box(Modifier.element(TestElements.Foo).fillMaxSize()) }
+                }
+            }
+
+        fun lastAlpha(): Float {
+            return rule
+                .onNode(isElement(TestElements.Foo, SceneB))
+                .fetchSemanticsNode()
+                .lastAlphaForTesting ?: error("Foo does not exist on SceneB")
+        }
+
+        var previewProgress by mutableFloatStateOf(0f)
+        var isInPreview by mutableStateOf(true)
+        var progress by mutableFloatStateOf(0f)
+        scope.launch {
+            state.uiBoundState!!.startTransition(
+                transition(
+                    SceneA,
+                    SceneB,
+                    progress = { progress },
+                    previewProgress = { previewProgress },
+                    isInPreviewStage = { isInPreview },
+                )
+            )
+        }
+
+        // Preview seeks from 1f (previewProgress = 0f) to 0.4f (previewProgress = 1f).
+        assertThat(lastAlpha()).isWithin(0.001f).of(1f)
+
+        previewProgress = 0.5f
+        assertThat(lastAlpha()).isWithin(0.001f).of(0.7f)
+
+        // Stop preview: interpolates between preview state (0.7f) and final state (1f).
+        isInPreview = false
+        assertThat(lastAlpha()).isWithin(0.001f).of(0.7f)
+
+        progress = 0.5f
+        assertThat(lastAlpha()).isWithin(0.001f).of(0.85f)
+
+        progress = 1f
+        assertThat(lastAlpha()).isWithin(0.001f).of(1f)
     }
 }

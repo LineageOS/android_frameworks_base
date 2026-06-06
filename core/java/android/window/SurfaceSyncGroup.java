@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UiThread;
@@ -65,9 +66,7 @@ public final class SurfaceSyncGroup {
 
     private static final AtomicInteger sCounter = new AtomicInteger(0);
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static final int TRANSACTION_READY_TIMEOUT = 1000 * Build.HW_TIMEOUT_MULTIPLIER;
 
@@ -106,9 +105,7 @@ public final class SurfaceSyncGroup {
     @GuardedBy("mLock")
     private ISurfaceSyncGroupCompletedListener mSurfaceSyncGroupCompletedListener;
 
-    /**
-     * @hide
-     */
+    @Hide
     public final ISurfaceSyncGroup mISurfaceSyncGroup = new ISurfaceSyncGroupImpl();
 
     @GuardedBy("mLock")
@@ -149,9 +146,7 @@ public final class SurfaceSyncGroup {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void setTransactionFactory(Supplier<Transaction> transactionFactory) {
         sTransactionFactory = transactionFactory;
     }
@@ -181,8 +176,8 @@ public final class SurfaceSyncGroup {
      *                                 passed back can be null.
      *                                 <p>
      *                                 NOTE: Only should be used by ViewRootImpl
-     * @hide
      */
+    @Hide
     public SurfaceSyncGroup(String name, Consumer<Transaction> transactionReadyConsumer) {
         // sCounter is a way to give the SurfaceSyncGroup a unique name even if the name passed in
         // is not.
@@ -236,8 +231,8 @@ public final class SurfaceSyncGroup {
      *
      * @param executor The Executor to invoke the Runnable on
      * @param runnable The Runnable to get called
-     * @hide
      */
+    @Hide
     public void addSyncCompleteCallback(Executor executor, Runnable runnable) {
         synchronized (mLock) {
             if (mFinished) {
@@ -282,8 +277,8 @@ public final class SurfaceSyncGroup {
      * @param frameCallbackConsumer The callback that's invoked to allow the caller to notify
      *                              SurfaceSyncGroup when the SurfaceView has started drawing.
      * @return true if the SurfaceView was successfully added to the SyncGroup, false otherwise.
-     * @hide
      */
+    @Hide
     @UiThread
     public boolean add(SurfaceView surfaceView,
             Consumer<SurfaceViewFrameCallback> frameCallbackConsumer) {
@@ -374,8 +369,8 @@ public final class SurfaceSyncGroup {
      *                         ensuring that the changes are included in the sync.
      * @return true if the requested SurfaceSyncGroup was successfully added to the
      * SurfaceSyncGroup, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean add(@NonNull SurfaceSyncGroup surfaceSyncGroup,
             @Nullable Runnable runnable) {
         return add(surfaceSyncGroup.mISurfaceSyncGroup, false /* parentSyncGroupMerge */,
@@ -394,8 +389,8 @@ public final class SurfaceSyncGroup {
      * @param runnable             The Runnable that's invoked before adding the SurfaceSyncGroup
      * @return true if the SyncGroup was successfully added to the current SyncGroup, false
      * otherwise.
-     * @hide
      */
+    @Hide
     public boolean add(ISurfaceSyncGroup surfaceSyncGroup, boolean parentSyncGroupMerge,
             @Nullable Runnable runnable) {
         if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
@@ -493,9 +488,8 @@ public final class SurfaceSyncGroup {
     /**
      * Add a Runnable to be invoked when the SurfaceSyncGroup has been added to another
      * SurfaceSyncGroup. This is useful to know when it's safe to proceed rendering.
-     *
-     * @hide
      */
+    @Hide
     public void setAddedToSyncListener(Runnable addedToSyncListener) {
         synchronized (mLock) {
             mAddedToSyncListener = addedToSyncListener;
@@ -651,9 +645,7 @@ public final class SurfaceSyncGroup {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public String getName() {
         return mName;
     }
@@ -703,8 +695,8 @@ public final class SurfaceSyncGroup {
      *                             call newParent.addToSync(oldParent). When this occurs, we need to
      *                             reverse the merge order because the oldParent should always be
      *                             considered older than any other SurfaceSyncGroups.
-     * @hide
      */
+    @Hide
     public ITransactionReadyCallback createTransactionReadyCallback(boolean parentSyncGroupMerge) {
         if (DEBUG) {
             Log.d(TAG, "createTransactionReadyCallback as part of " + mName);
@@ -785,9 +777,7 @@ public final class SurfaceSyncGroup {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void toggleTimeout(boolean enable) {
         synchronized (mLock) {
             mTimeoutDisabled = !enable;
@@ -840,8 +830,8 @@ public final class SurfaceSyncGroup {
 
     /**
      * Returns true if the SurfaceSyncGroup has completed its sync.
-     * @hide
      */
+    @Hide
     public boolean isComplete() {
         synchronized (mLock) {
             return mFinished;
@@ -852,9 +842,8 @@ public final class SurfaceSyncGroup {
      * A frame callback that is used to synchronize SurfaceViews. The owner of the SurfaceView must
      * implement onFrameStarted when trying to sync the SurfaceView. This is to ensure the sync
      * knows when the frame is ready to add to the sync.
-     *
-     * @hide
      */
+    @Hide
     public interface SurfaceViewFrameCallback {
         /**
          * Called when the SurfaceView is going to render a frame

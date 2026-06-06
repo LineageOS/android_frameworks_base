@@ -16,7 +16,9 @@
 
 package com.android.systemui.privacy
 
+import android.content.Context
 import android.location.flags.Flags.locationIndicatorsEnabled
+import android.location.flags.Flags.locationIndicatorsOutline
 import android.provider.DeviceConfig
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.annotations.WeaklyReferencedCallback
@@ -25,11 +27,11 @@ import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.withIncreasedIndent
 import com.android.systemui.res.R
 import com.android.systemui.util.DeviceConfigProxy
-import com.android.systemui.util.asIndenting
 import com.android.systemui.util.concurrency.DelayableExecutor
-import com.android.systemui.util.withIncreasedIndent
 import java.io.PrintWriter
 import java.lang.ref.WeakReference
 import javax.inject.Inject
@@ -38,6 +40,7 @@ import javax.inject.Inject
 class PrivacyConfig
 @Inject
 constructor(
+    private val context: Context,
     @Main private val uiExecutor: DelayableExecutor,
     private val deviceConfigProxy: DeviceConfigProxy,
     dumpManager: DumpManager,
@@ -52,11 +55,34 @@ constructor(
         private const val DEFAULT_MIC_CAMERA = true
         private const val DEFAULT_MEDIA_PROJECTION = true
 
-        fun getPrivacyColor(locationOnly: Boolean): Int {
-            if (locationOnly) {
+        fun isLocationIndicatorEnabled(context: Context): Boolean {
+            return locationIndicatorsEnabled() &&
+                context.resources.getBoolean(R.bool.config_isLocationIndicatorEnabled)
+        }
+
+        fun getPrivacyColor(context: Context, locationOnly: Boolean): Int {
+            if (isLocationIndicatorEnabled(context) && locationOnly) {
                 return R.color.privacy_chip_location_only_background
             }
             return R.color.privacy_chip_background
+        }
+
+        fun getPrivacyOutlineColor(context: Context, locationOnly: Boolean): Int {
+            if (
+                isLocationIndicatorEnabled(context) && locationIndicatorsOutline() && locationOnly
+            ) {
+                return R.color.privacy_chip_location_only_outline
+            }
+            return R.color.transparent
+        }
+
+        fun getPrivacyOutlineStroke(context: Context, locationOnly: Boolean): Int {
+            if (
+                isLocationIndicatorEnabled(context) && locationIndicatorsOutline() && locationOnly
+            ) {
+                return 1
+            }
+            return 0
         }
 
         fun privacyItemsAreLocationOnly(privacyItems: List<PrivacyItem>): Boolean {
@@ -70,8 +96,7 @@ constructor(
     var micCameraAvailable = isMicCameraEnabled()
         private set
 
-    var locationAvailable = locationIndicatorsEnabled()
-        private set
+    val locationAvailable = isLocationIndicatorEnabled(context)
 
     var mediaProjectionAvailable = isMediaProjectionEnabled()
         private set

@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -30,14 +31,11 @@ import java.util.Set;
  * Class to represent a lock task policy, this is a combination of lock task packages (see
  * {@link DevicePolicyManager#setLockTaskPackages}) and lock task features (see
  * {@link DevicePolicyManager#setLockTaskFeatures}.
- *
- * @hide
  */
 @SystemApi
 public final class LockTaskPolicy extends PolicyValue<LockTaskPolicy> {
-    /**
-     * @hide
-     */
+
+    @Hide
     // We default on the power button menu, in order to be consistent with pre-P behaviour
     public static final int DEFAULT_LOCK_TASK_FLAG =
             DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS;
@@ -61,18 +59,15 @@ public final class LockTaskPolicy extends PolicyValue<LockTaskPolicy> {
     }
 
     // Overriding to hide
-    /**
-     * @hide
-     */
+
+    @Hide
     @Override
     @NonNull
     public LockTaskPolicy getValue() {
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public LockTaskPolicy(@Nullable Set<String> packages) {
         if (packages != null) {
             setPackagesInternal(packages);
@@ -80,17 +75,13 @@ public final class LockTaskPolicy extends PolicyValue<LockTaskPolicy> {
         setValue(this);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public LockTaskPolicy(int flags) {
         mFlags = flags;
         setValue(this);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public LockTaskPolicy(@Nullable Set<String> packages, int flags) {
         if (packages != null) {
             setPackagesInternal(packages);
@@ -109,26 +100,20 @@ public final class LockTaskPolicy extends PolicyValue<LockTaskPolicy> {
         setValue(this);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public LockTaskPolicy(LockTaskPolicy policy) {
         mPackages = new HashSet<>(policy.mPackages);
         mFlags = policy.mFlags;
         setValue(this);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setPackages(@NonNull Set<String> packages) {
         Objects.requireNonNull(packages);
         setPackagesInternal(packages);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setFlags(int flags) {
         mFlags = flags;
     }

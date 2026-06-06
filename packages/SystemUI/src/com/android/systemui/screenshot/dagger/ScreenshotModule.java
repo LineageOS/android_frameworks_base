@@ -18,10 +18,11 @@ package com.android.systemui.screenshot.dagger;
 
 import android.app.Service;
 import android.content.Context;
-import android.view.accessibility.AccessibilityManager;
 
 import com.android.internal.util.ScreenshotHelper;
 import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.screencapture.record.largescreen.data.repository.ParentUriRepository;
+import com.android.systemui.screencapture.record.largescreen.data.repository.ParentUriRepositoryImpl;
 import com.android.systemui.screenshot.ImageCapture;
 import com.android.systemui.screenshot.ImageCaptureImpl;
 import com.android.systemui.screenshot.InteractiveScreenshotHandler;
@@ -38,7 +39,6 @@ import com.android.systemui.screenshot.appclips.AppClipsService;
 import com.android.systemui.screenshot.message.MessageModule;
 import com.android.systemui.screenshot.policy.ScreenshotPolicyModule;
 import com.android.systemui.screenshot.proxy.ScreenshotProxyModule;
-import com.android.systemui.screenshot.ui.viewmodel.ScreenshotViewModel;
 
 import dagger.Binds;
 import dagger.Module;
@@ -51,6 +51,9 @@ import dagger.multibindings.IntoMap;
  */
 @Module(includes = {ScreenshotPolicyModule.class, ScreenshotProxyModule.class, MessageModule.class})
 public abstract class ScreenshotModule {
+
+    @Binds
+    abstract ParentUriRepository bindParentUriRepository(ParentUriRepositoryImpl impl);
 
     @Binds
     @IntoMap
@@ -82,13 +85,6 @@ public abstract class ScreenshotModule {
     @Binds
     abstract ScreenshotSoundController bindScreenshotSoundController(
             ScreenshotSoundControllerImpl screenshotSoundProviderImpl);
-
-    @Provides
-    @SysUISingleton
-    static ScreenshotViewModel providesScreenshotViewModel(
-            AccessibilityManager accessibilityManager) {
-        return new ScreenshotViewModel(accessibilityManager);
-    }
 
     @Provides
     static InteractiveScreenshotHandler.Factory providesScreenshotController(

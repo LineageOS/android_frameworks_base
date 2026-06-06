@@ -18,6 +18,7 @@ package android.hardware.camera2;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -159,7 +160,7 @@ public abstract class CameraDevice implements AutoCloseable {
      */
     public static final int TEMPLATE_MANUAL = 6;
 
-     /** @hide */
+     @Hide
      @Retention(RetentionPolicy.SOURCE)
      @IntDef(prefix = {"TEMPLATE_"}, value =
          {TEMPLATE_PREVIEW,
@@ -176,24 +177,30 @@ public abstract class CameraDevice implements AutoCloseable {
       *
       * @see #setCameraAudioRestriction
       */
-     public static final int AUDIO_RESTRICTION_NONE = 0;
+     public static final int AUDIO_RESTRICTION_NONE =
+         ICameraDeviceUser.AudioRestriction.NONE;
 
      /**
       * Mute vibration from ringtones, alarms or notifications while this camera device is in use.
       *
       * @see #setCameraAudioRestriction
       */
-     public static final int AUDIO_RESTRICTION_VIBRATION = 1;
+     public static final int AUDIO_RESTRICTION_VIBRATION =
+         ICameraDeviceUser.AudioRestriction.VIBRATION;
 
      /**
       * Mute vibration and sound from ringtones, alarms or notifications while this camera device is
       * in use.
       *
+      * <p>As of API level 37, this option will also turn off any lights on the device if they are
+      * bright enough to interfere with camera photos or recordings.</p>
+      *
       * @see #setCameraAudioRestriction
       */
-     public static final int AUDIO_RESTRICTION_VIBRATION_SOUND = 3;
+     public static final int AUDIO_RESTRICTION_VIBRATION_SOUND =
+         ICameraDeviceUser.AudioRestriction.VIBRATION_SOUND;
 
-     /** @hide */
+     @Hide
      @Retention(RetentionPolicy.SOURCE)
      @IntDef(prefix = {"AUDIO_RESTRICTION_"}, value =
          {AUDIO_RESTRICTION_NONE,
@@ -431,7 +438,6 @@ public abstract class CameraDevice implements AutoCloseable {
      * Standard camera operation mode.
      *
      * @see #createCustomCaptureSession
-     * @hide
      */
     @SystemApi
     public static final int SESSION_OPERATION_MODE_NORMAL =
@@ -441,7 +447,6 @@ public abstract class CameraDevice implements AutoCloseable {
      * Constrained high-speed operation mode.
      *
      * @see #createCustomCaptureSession
-     * @hide
      */
     @SystemApi
     public static final int SESSION_OPERATION_MODE_CONSTRAINED_HIGH_SPEED =
@@ -451,10 +456,8 @@ public abstract class CameraDevice implements AutoCloseable {
      * Shared camera operation mode.
      *
      * @see #CameraSharedCaptureSession
-     * @hide
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_CAMERA_MULTI_CLIENT)
     public static final int SESSION_OPERATION_MODE_SHARED =
             2; // ICameraDeviceUser.SHARED_MODE;
 
@@ -462,13 +465,12 @@ public abstract class CameraDevice implements AutoCloseable {
      * First vendor-specific operating mode
      *
      * @see #createCustomCaptureSession
-     * @hide
      */
     @SystemApi
     public static final int SESSION_OPERATION_MODE_VENDOR_START =
             0x8000; // ICameraDeviceUser.VENDOR_MODE_START;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SESSION_OPERATION_MODE"}, value =
             {SESSION_OPERATION_MODE_NORMAL,
@@ -505,7 +507,6 @@ public abstract class CameraDevice implements AutoCloseable {
      * @deprecated Please use {@link
      *      #createCaptureSession(android.hardware.camera2.params.SessionConfiguration)} for the
      *      full set of configuration options available.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -1555,7 +1556,7 @@ public abstract class CameraDevice implements AutoCloseable {
          */
         public static final int ERROR_CAMERA_SERVICE = 5;
 
-        /** @hide */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"ERROR_"}, value =
             {ERROR_CAMERA_IN_USE,
@@ -1587,10 +1588,8 @@ public abstract class CameraDevice implements AutoCloseable {
          * @param camera the camera device that has become opened
          * @param isPrimaryClient true if the client opening the camera is currently the primary
          *                             client.
-         * @hide
          */
         @SystemApi
-        @FlaggedApi(Flags.FLAG_CAMERA_MULTI_CLIENT)
         public void onOpenedInSharedMode(@NonNull CameraDevice camera, boolean isPrimaryClient) {
           // Default empty implementation
         }
@@ -1609,10 +1608,8 @@ public abstract class CameraDevice implements AutoCloseable {
          *                        false if another higher priority client also opened the
          *                        camera and is now the new primary client and this client is
          *                        now a secondary client.
-         * @hide
          */
         @SystemApi
-        @FlaggedApi(Flags.FLAG_CAMERA_MULTI_CLIENT)
         public void onClientSharedAccessPriorityChanged(@NonNull CameraDevice camera,
                 boolean isPrimaryClient) {
           // Default empty implementation
@@ -1905,8 +1902,8 @@ public abstract class CameraDevice implements AutoCloseable {
 
         /**
          * To be implemented by camera2 classes only.
-         * @hide
          */
+        @Hide
         public CameraDeviceSetup() {}
     }
 
@@ -1963,7 +1960,7 @@ public abstract class CameraDevice implements AutoCloseable {
 
     /**
      * To be inherited by android.hardware.camera2.* code only.
-     * @hide
      */
+    @Hide
     public CameraDevice() {}
 }

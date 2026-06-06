@@ -32,8 +32,6 @@ import java.util.Objects;
  * UISurface. The client can specify some initialization conditions for the UISurface like its name,
  * expected number of smartspace cards etc. The clients can also specify if they want periodic
  * updates or their desired maximum refresh frequency.
- *
- * @hide
  */
 @SystemApi
 public final class SmartspaceConfig implements Parcelable {
@@ -154,8 +152,6 @@ public final class SmartspaceConfig implements Parcelable {
 
     /**
      * A builder for {@link SmartspaceConfig}.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
@@ -171,7 +167,6 @@ public final class SmartspaceConfig implements Parcelable {
         /**
          * @param context   The {@link Context} which is used to fetch the package name.
          * @param uiSurface the UI Surface name associated with this context.
-         * @hide
          */
         @SystemApi
         public Builder(@NonNull Context context, @NonNull String uiSurface) {

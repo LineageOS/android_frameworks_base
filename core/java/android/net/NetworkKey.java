@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,7 +37,6 @@ import java.util.Objects;
  * Information which identifies a specific network.
  *
  * @deprecated as part of the {@link NetworkScoreManager} deprecation.
- * @hide
  */
 @Deprecated
 @SystemApi
@@ -53,7 +53,7 @@ public class NetworkKey implements Parcelable {
     /** A wifi network, for which {@link #wifiKey} will be populated. */
     public static final int TYPE_WIFI = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"TYPE_"}, value = {
             TYPE_WIFI
@@ -106,8 +106,8 @@ public class NetworkKey implements Parcelable {
      * @param wifiInfo the {@link WifiInfo} to create a {@link NetworkKey} for.
      * @return A new {@link NetworkKey} instance or <code>null</code> if the given {@link WifiInfo}
      *         instance doesn't represent a connected WiFi network.
-     * @hide
      */
+    @Hide
     @Nullable
     public static NetworkKey createFromWifiInfo(@Nullable WifiInfo wifiInfo) {
         if (wifiInfo != null) {

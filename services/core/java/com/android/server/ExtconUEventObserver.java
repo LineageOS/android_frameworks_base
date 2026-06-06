@@ -15,6 +15,7 @@
  */
 package com.android.server;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
 import android.os.FileUtils;
@@ -44,9 +45,8 @@ import java.util.Map;
  * subclass instances. The UEvent thread starts when the startObserving() is called for the first
  * time in that process. Once started the UEvent thread will not stop (although it can stop
  * notifying UEventObserver's via stopObserving()).
- *
- * @hide
  */
+@Hide
 public abstract class ExtconUEventObserver extends UEventObserver {
     private static final String TAG = "ExtconUEventObserver";
     private static final boolean LOG = false;
@@ -108,6 +108,7 @@ public abstract class ExtconUEventObserver extends UEventObserver {
         public static final String EXTCON_HEADPHONE = "HEADPHONE";
 
         public static final String EXTCON_HDMI = "HDMI";
+        public static final String EXTCON_DP = "DP";
         public static final String EXTCON_MHL = "MHL";
         public static final String EXTCON_DVI = "DVI";
         public static final String EXTCON_VGA = "VGA";
@@ -133,6 +134,7 @@ public abstract class ExtconUEventObserver extends UEventObserver {
                 EXTCON_MICROPHONE,
                 EXTCON_HEADPHONE,
                 EXTCON_HDMI,
+                EXTCON_DP,
                 EXTCON_MHL,
                 EXTCON_DVI,
                 EXTCON_VGA,

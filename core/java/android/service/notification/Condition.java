@@ -18,6 +18,7 @@ package android.service.notification;
 
 import static com.android.internal.util.Preconditions.checkArgument;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -40,7 +41,7 @@ public final class Condition implements Parcelable {
 
     public static final String SCHEME = "condition";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATE_" }, value = {
             STATE_FALSE,
             STATE_TRUE,
@@ -92,7 +93,7 @@ public final class Condition implements Parcelable {
     public final int flags;
     public final int icon;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SOURCE_" }, value = {
             SOURCE_UNKNOWN,
             SOURCE_USER_ACTION,
@@ -116,8 +117,8 @@ public final class Condition implements Parcelable {
 
     /**
      * The maximum string length for any string contained in this condition.
-     * @hide
      */
+    @Hide
     public static final int MAX_STRING_LENGTH = 1000;
 
     /**
@@ -190,7 +191,7 @@ public final class Condition implements Parcelable {
                 source.readInt());
     }
 
-    /** @hide */
+    @Hide
     public void validate() {
         checkValidSource(source);
     }
@@ -233,7 +234,7 @@ public final class Condition implements Parcelable {
 
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
 
@@ -260,8 +261,8 @@ public final class Condition implements Parcelable {
 
     /**
      * Provides a human-readable string version of the Source enum.
-     * @hide
      */
+    @Hide
     public static @NonNull String sourceToString(@Source int source) {
         if (source == SOURCE_UNKNOWN) return "SOURCE_UNKNOWN";
         if (source == SOURCE_USER_ACTION) return "SOURCE_USER_ACTION";

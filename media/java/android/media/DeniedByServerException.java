@@ -15,6 +15,8 @@
  */
 
 package android.media;
+import android.annotation.Hide;
+
 
 /**
  * Exception thrown when the provisioning server or key server denies a
@@ -25,9 +27,7 @@ public final class DeniedByServerException extends MediaDrmException {
         super(detailMessage);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public DeniedByServerException(String message, int vendorError, int oemError, int context) {
         super(message, vendorError, oemError, context);
     }

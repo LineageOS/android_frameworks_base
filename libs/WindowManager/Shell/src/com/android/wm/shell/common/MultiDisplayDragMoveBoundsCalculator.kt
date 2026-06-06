@@ -19,8 +19,10 @@ package com.android.wm.shell.common
 import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.RectF
-import android.util.MathUtils.min
+import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import kotlin.math.ceil
+import kotlin.math.min
 
 /**
  * Utility class for calculating bounds during multi-display drag operations.
@@ -72,19 +74,23 @@ object MultiDisplayDragMoveBoundsCalculator {
     }
 
     /**
-     * Adjusts window bounds to fit within the visible area of a display, including a small
-     * "overhang" margin.
+     * Adjusts the window bounds to ensure they fit within the target display's stable bounds
+     * (maximized size).
      *
-     * For resizable windows, the bounds are simply intersected with the overhang region. For
-     * non-resizable windows, it scales the window down, preserving its aspect ratio, to fit within
-     * the allowed area.
+     * If the window is too large to fit on the display, it is shrunk to fit while maintaining the
+     * pointer's relative horizontal position.
      *
-     * @param originalBounds The window's current bounds in screen pixel coordinates.
+     * For non-resizable windows, the window is scaled down while preserving the aspect ratio of its
+     * content. The caption is treated as an "outset" and its height is not scaled.
+     *
+     * @param originalBounds The window's current bounds in the display's local pixel coordinates.
      * @param displayLayout The layout of the display where the bounds need to be constrained.
      * @param isResizeable True if the window can be resized, false otherwise.
      * @param pointerX The pointer's horizontal position in the display's local pixel coordinates,
      *   used as a scaling anchor.
-     * @return The adjusted bounds in screen pixel coordinates.
+     * @param captionInsets The height of the window's caption bar. For desktop windows, this is
+     *   treated as an outset rather than an inset.
+     * @return The adjusted bounds in the display's local pixel coordinates.
      */
     @JvmStatic
     fun constrainBoundsForDisplay(
@@ -96,6 +102,52 @@ object MultiDisplayDragMoveBoundsCalculator {
     ): Rect {
         if (displayLayout == null) {
             return originalBounds
+        }
+
+        if (com.android.window.flags.Flags.enableShrinkWindowToDisplaySizeOnDrag()) {
+            val stableBounds = Rect()
+            // Use stable bounds to match the window's maximized size (excluding system bars).
+            displayLayout.getStableBounds(stableBounds)
+            val maxWidth = stableBounds.width()
+            val maxHeight = stableBounds.height()
+
+            if (originalBounds.width() <= maxWidth && originalBounds.height() <= maxHeight) {
+                return originalBounds
+            }
+
+            val newWidth: Int
+            val newHeight: Int
+            if (isResizeable) {
+                newWidth = min(originalBounds.width(), maxWidth)
+                newHeight = min(originalBounds.height(), maxHeight)
+            } else {
+                // For non-resizable windows, we want to scale the window so it fits within the
+                // display, while preserving the aspect ratio of its content (excluding the
+                // caption). The caption height itself is not scaled, as it's treated as an "outset"
+                // rather than part of the scaleable content.
+                val contentHeight = originalBounds.height() - captionInsets
+                val maxContentHeight = maxHeight - captionInsets
+                val scaleFactor =
+                    min(
+                        maxWidth.toFloat() / originalBounds.width(),
+                        maxContentHeight.toFloat() / contentHeight,
+                    )
+                newWidth = ceil(originalBounds.width() * scaleFactor).toInt()
+                newHeight = ceil(contentHeight * scaleFactor).toInt() + captionInsets
+            }
+
+            val relativePointerX =
+                (pointerX - originalBounds.left) / originalBounds.width().toFloat()
+            val newLeft = ceil(pointerX - (newWidth * relativePointerX)).toInt()
+            val newTop = originalBounds.top
+            val result = Rect(newLeft, newTop, newLeft + newWidth, newTop + newHeight)
+            ProtoLog.i(
+                WM_SHELL_DESKTOP_MODE,
+                "Shrinking window to fit display size on drag: original=%s, new=%s",
+                originalBounds.toString(),
+                result.toString(),
+            )
+            return result
         }
 
         // Define the allowed screen area, including a small overhang margin.

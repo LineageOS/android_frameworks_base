@@ -22,6 +22,7 @@ import static android.media.AudioManager.AUDIO_SESSION_ID_GENERATE;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -34,13 +35,18 @@ import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.annotation.UserIdInt;
 import android.app.PendingIntent;
+import android.app.role.RoleManager;
 import android.companion.AssociationInfo;
 import android.companion.virtual.audio.VirtualAudioDevice;
 import android.companion.virtual.audio.VirtualAudioDevice.AudioConfigurationChangeCallback;
 import android.companion.virtual.camera.VirtualCamera;
 import android.companion.virtual.camera.VirtualCameraConfig;
+import android.companion.virtual.computercontrol.AutomatedPackageListener;
+import android.companion.virtual.computercontrol.ComputerControlConsentManager;
 import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
+import android.companion.virtual.computercontrol.IAutomatedPackageListener;
+import android.companion.virtual.computercontrol.IComputerControlConsentManager;
 import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
 import android.companion.virtual.sensor.VirtualSensor;
 import android.companion.virtualdevice.flags.Flags;
@@ -75,7 +81,9 @@ import android.hardware.input.VirtualTouchscreenConfig;
 import android.media.AudioManager;
 import android.os.Binder;
 import android.os.Build;
+import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.util.ArraySet;
@@ -94,6 +102,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
@@ -105,6 +114,41 @@ import java.util.function.IntConsumer;
  * <p>VirtualDeviceManager enables interactive sharing of capabilities between the host Android
  * device and a remote device.
  *
+ * <p>A device only supports VirtualDeviceManager if it enables it via {@code
+ * config_enableVirtualDeviceManager}. Otherwise {@code Context#getSystemService
+ * (VirtualDeviceManager.class)} will return {@code null}.
+ *
+ * <p>VirtualDeviceManager provides support for the ComputerControl feature in Android. For a
+ * device to support the ComputerControl feature, the device needs to:
+ * <ul>
+ *     <li>Enable support for feature {@code android.software.activities_on_secondary_displays}</li>
+ *     <li>Enable support for VirtualDeviceManager {@code config_enableVirtualDeviceManager}</li>
+ *     <li>Preload the ComputerControl extensions library {@code com.android.extensions
+ *     .computercontrol}</li>
+ *     <li>Preload the platform application {@code VirtualDeviceManager}</li>
+ * </ul>
+ *
+ * <p>Devices that support the ComputerControl feature:
+ *
+ * <ul>
+ *   <li>MUST only allow applications to use the Computer Controls API if it is listed in the latest
+ *       version of the agent allowlist.
+ *   <li>MUST NOT allow a Computer Controls Agent to automate any target applications that:
+ *       <ul>
+ *         <li>Are not included in the latest version of the allowlist OR
+ *         <li>Are included in the latest version of the Computer Controls denylist OR
+ *         <li>Do not have explicit opt-in user consent for automation by the requesting Computer
+ *             Controls Agent
+ *       </ul>
+ *   <li>MAY remove applications from the Computer Controls allowlist, or MAY add applications to
+ *       the Computer Controls denylist, provided it results in a more restrictive set of
+ *       automatable applications
+ * </ul>
+ *
+ * <p>ComputerControl may only be used by agent applications holding the {@link
+ * android.Manifest.permission#ACCESS_COMPUTER_CONTROL} permission and meeting the relevant policy
+ * requirements. Only the current ASSISTANT role holder can use ComputerControl.
+ *
  * <p class="note">Not to be confused with the Android Studio's Virtual Device Manager, which allows
  * for device emulation.
  */
@@ -115,7 +159,10 @@ public final class VirtualDeviceManager {
 
     private static final String TAG = "VirtualDeviceManager";
 
-    /** @hide */
+    @Hide
+    public static final int COMPUTER_CONTROL_VERSION = Flags.computerControlSupportV5() ? 5 : 4;
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             prefix = "LAUNCH_",
@@ -126,11 +173,24 @@ public final class VirtualDeviceManager {
     @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
     public @interface PendingIntentLaunchStatus {}
 
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(flag = true, prefix = "UI_MODE_", value = {
+            Configuration.UI_MODE_TYPE_NORMAL,
+            Configuration.UI_MODE_TYPE_DESK,
+            Configuration.UI_MODE_TYPE_CAR,
+            Configuration.UI_MODE_TYPE_TELEVISION,
+            Configuration.UI_MODE_TYPE_APPLIANCE,
+            Configuration.UI_MODE_TYPE_WATCH,
+            Configuration.UI_MODE_TYPE_VR_HEADSET,
+            Configuration.UI_MODE_NIGHT_NO,
+            Configuration.UI_MODE_NIGHT_YES})
+    @Target({ElementType.TYPE_PARAMETER, ElementType.TYPE_USE})
+    public @interface DisplayUiMode {}
+
     /**
      * Status for {@link VirtualDevice#launchPendingIntent}, indicating that the launch was
      * successful.
-     *
-     * @hide
      */
     @SystemApi
     public static final int LAUNCH_SUCCESS = 0;
@@ -138,8 +198,6 @@ public final class VirtualDeviceManager {
     /**
      * Status for {@link VirtualDevice#launchPendingIntent}, indicating that the launch failed
      * because the pending intent was canceled.
-     *
-     * @hide
      */
     @SystemApi
     public static final int LAUNCH_FAILURE_PENDING_INTENT_CANCELED = 1;
@@ -147,8 +205,6 @@ public final class VirtualDeviceManager {
     /**
      * Status for {@link VirtualDevice#launchPendingIntent}, indicating that the launch failed
      * because no activity starts were detected as a result of calling the pending intent.
-     *
-     * @hide
      */
     @SystemApi
     public static final int LAUNCH_FAILURE_NO_ACTIVITY = 2;
@@ -158,8 +214,6 @@ public final class VirtualDeviceManager {
      *
      * @see Context#DEVICE_ID_DEFAULT
      * @see VirtualDevice#getPersistentDeviceId()
-     *
-     * @hide
      */
     @SystemApi
     public static final String PERSISTENT_DEVICE_ID_DEFAULT =
@@ -171,7 +225,11 @@ public final class VirtualDeviceManager {
     @GuardedBy("mVirtualDeviceListeners")
     private final List<VirtualDeviceListenerDelegate> mVirtualDeviceListeners = new ArrayList<>();
 
-    /** @hide */
+    @GuardedBy("mAutomatedPackageListeners")
+    private final List<AutomatedPackageListenerDelegate> mAutomatedPackageListeners =
+            new ArrayList<>();
+
+    @Hide
     public VirtualDeviceManager(
             @Nullable IVirtualDeviceManager service, @NonNull Context context) {
         mService = service;
@@ -191,8 +249,6 @@ public final class VirtualDeviceManager {
      * @param params The parameters for creating virtual devices. See {@link VirtualDeviceParams}
      *   for the available options.
      * @return The created virtual device.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CREATE_VIRTUAL_DEVICE)
@@ -215,9 +271,11 @@ public final class VirtualDeviceManager {
      * @param executor An executor to run the callback on.
      * @param callback A callback to get notified about the result of this operation.
      *
-     * @hide
+     * @throws IllegalArgumentException when the given params contain invalid information.
      */
-    @RequiresPermission(android.Manifest.permission.ACCESS_COMPUTER_CONTROL)
+    @Hide
+    @RequiresPermission(allOf = {Manifest.permission.ACCESS_COMPUTER_CONTROL,
+            Manifest.permission.POST_NOTIFICATIONS}, conditional = true)
     public void requestComputerControlSession(
             @NonNull ComputerControlSessionParams params,
             @NonNull @CallbackExecutor Executor executor,
@@ -231,9 +289,32 @@ public final class VirtualDeviceManager {
         Objects.requireNonNull(callback, "callback must not be null");
         try {
             IComputerControlSessionCallback callbackProxy =
-                    new ComputerControlSession.CallbackProxy(executor, callback);
+                    new ComputerControlSession.CallbackProxy(mContext, executor, callback);
             mService.requestComputerControlSession(
-                    mContext.getAttributionSource(), params, callbackProxy);
+                    mContext.getIApplicationThread(), mContext.getAttributionSource(), params,
+                    callbackProxy);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Provides {@link ComputerControlConsentManager} for managing per-app consent.
+     *
+     * @return consent manager for managing per-app consent.
+     * @see android.Manifest.permission#MANAGE_COMPUTER_CONTROL_CONSENT
+     */
+    @Hide
+    public ComputerControlConsentManager getComputerControlConsentManager() {
+        if (mService == null) {
+            Log.w(TAG,
+                    "Failed to provide computer control consent manager; no virtual device "
+                            + "manager service.");
+            return null;
+        }
+        try {
+            return new LocalComputerControlConsentManager(
+                    mService.getComputerControlConsentManager());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -349,14 +430,90 @@ public final class VirtualDeviceManager {
     }
 
     /**
+     * Registers a listener to receive notifications when the set of automated apps changes.
+     *
+     * @param executor The executor where the listener is executed on.
+     * @param listener The listener to add.
+     * @throws SecurityException if the caller does not hold the {@link RoleManager#ROLE_HOME} role.
+     * @see #unregisterAutomatedPackageListener
+     */
+    @Hide
+    public void registerAutomatedPackageListener(
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull AutomatedPackageListener listener) {
+        if (mService == null) {
+            Log.w(TAG, "Failed to register listener; no virtual device manager service.");
+            return;
+        }
+        final AutomatedPackageListenerDelegate delegate =
+                new AutomatedPackageListenerDelegate(Objects.requireNonNull(executor),
+                        Objects.requireNonNull(listener));
+        synchronized (mAutomatedPackageListeners) {
+            try {
+                mService.registerAutomatedPackageListener(delegate);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+            mAutomatedPackageListeners.add(delegate);
+        }
+    }
+
+    /**
+     * Unregisters a listener previously registered with {@link #registerAutomatedPackageListener}.
+     *
+     * @param listener The listener to unregister.
+     * @throws SecurityException if the caller does not hold the {@link RoleManager#ROLE_HOME} role.
+     * @see #registerAutomatedPackageListener
+     */
+    @Hide
+    public void unregisterAutomatedPackageListener(@NonNull AutomatedPackageListener listener) {
+        if (mService == null) {
+            Log.w(TAG, "Failed to unregister listener; no virtual device manager service.");
+            return;
+        }
+        Objects.requireNonNull(listener);
+        synchronized (mAutomatedPackageListeners) {
+            final Iterator<AutomatedPackageListenerDelegate> it =
+                    mAutomatedPackageListeners.iterator();
+            while (it.hasNext()) {
+                final AutomatedPackageListenerDelegate delegate = it.next();
+                if (delegate.mListener == listener) {
+                    try {
+                        mService.unregisterAutomatedPackageListener(delegate);
+                    } catch (RemoteException e) {
+                        throw e.rethrowFromSystemServer();
+                    }
+                    it.remove();
+                }
+            }
+        }
+    }
+
+    /**
+     * Returns whether the computer control functionality is available for the caller.
+     */
+    @Hide
+    public boolean isComputerControlAvailable() {
+        if (mService == null) {
+            return false;
+        }
+        if (!Flags.computerControlAccess()) {
+            return false;
+        }
+        try {
+            return mService.isComputerControlAvailable(mContext.getAttributionSource());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Returns the device policy for the given virtual device and policy type.
      *
      * <p>In case the virtual device identifier is not valid,
      * {@link VirtualDeviceParams#DEVICE_POLICY_INVALID} is returned. If there's no explicitly
      * specified policy for that device and policy type, then
      * {@link VirtualDeviceParams#DEVICE_POLICY_DEFAULT} is returned.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -378,9 +535,31 @@ public final class VirtualDeviceManager {
     }
 
     /**
-     * Returns the ID of the device which owns the display with the given ID.
+     * Returns the device policy for the display with the given ID and the given policy type.
      *
-     * @hide
+     * <p>In case the display does not exist or is not owned by a virtual device,
+     * {@link VirtualDeviceParams#DEVICE_POLICY_DEFAULT} is returned.
+     */
+    @Hide
+    public @VirtualDeviceParams.DevicePolicy int getDevicePolicyForDisplayId(
+            int displayId, @VirtualDeviceParams.PolicyType int policyType) {
+        if (displayId == Context.DEVICE_ID_DEFAULT) {
+            // Avoid unnecessary binder call, for default display, policy will be always default.
+            return VirtualDeviceParams.DEVICE_POLICY_DEFAULT;
+        }
+        if (mService == null) {
+            Log.w(TAG, "Failed to retrieve device policy; no virtual device manager service.");
+            return VirtualDeviceParams.DEVICE_POLICY_DEFAULT;
+        }
+        try {
+            return mService.getDevicePolicyForDisplayId(displayId, policyType);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns the ID of the device which owns the display with the given ID.
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -410,7 +589,6 @@ public final class VirtualDeviceManager {
      *     the persistent ID is invalid or does not correspond to a virtual device.
      *
      * @see VirtualDevice#getPersistentDeviceId()
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -432,7 +610,6 @@ public final class VirtualDeviceManager {
      * exists, as long as one may have existed or can be created.
      *
      * @see VirtualDevice#getPersistentDeviceId()
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -453,9 +630,8 @@ public final class VirtualDeviceManager {
      * {@link Context#DEVICE_ID_DEFAULT} is not valid as it is the ID of the default
      * device which is not a virtual device. {@code deviceId} must correspond to a virtual device
      * created by {@link VirtualDeviceManager#createVirtualDevice(int, VirtualDeviceParams)}.
-     *
-     * @hide
      */
+    @Hide
     public boolean isValidVirtualDeviceId(int deviceId) {
         if (mService == null) {
             Log.w(TAG, "Failed to retrieve virtual devices; no virtual device manager service.");
@@ -478,8 +654,6 @@ public final class VirtualDeviceManager {
      *   {@link VirtualDeviceParams#DEVICE_POLICY_CUSTOM} and Virtual Audio Device
      *   is configured in context-aware mode. Otherwise
      *   {@link AudioManager#AUDIO_SESSION_ID_GENERATE} constant is returned.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -504,8 +678,6 @@ public final class VirtualDeviceManager {
      *   {@link VirtualDeviceParams#DEVICE_POLICY_CUSTOM} and Virtual Audio Device
      *   is configured in context-aware mode. Otherwise
      *   {@link AudioManager#AUDIO_SESSION_ID_GENERATE} constant is returned.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -521,14 +693,20 @@ public final class VirtualDeviceManager {
     }
 
     /**
+     * Returns true if virtual cameras can be added to virtual devices on this device.
+     */
+    @FlaggedApi(Flags.FLAG_VIRTUAL_CAMERA_SUPPORT_API)
+    public static boolean isVirtualCameraSupported() {
+        return VirtualCamera.isSupported();
+    }
+
+    /**
      * Requests sound effect to be played on virtual device.
      *
      * @see AudioManager#playSoundEffect(int)
      *
      * @param deviceId - id of the virtual audio device
      * @param effectType the type of sound effect
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -545,9 +723,26 @@ public final class VirtualDeviceManager {
     }
 
     /**
-     * Returns whether the given display is an auto-mirror display owned by a virtual device.
+     * Returns the audio focus environment IBinder token for a virtual device or null if there is
+     * no separate audio focus environment for the device.
      *
-     * @hide
+     * @param deviceId - id of the virtual audio device
+     */
+    @Hide
+    @Nullable
+    public IBinder getAudioFocusEnvironment(int deviceId) {
+        if (mService == null) {
+            return null;
+        }
+        try {
+            return mService.getAudioFocusEnvironment(deviceId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns whether the given display is an auto-mirror display owned by a virtual device.
      */
     @TestApi
     public boolean isVirtualDeviceOwnedMirrorDisplay(int displayId) {
@@ -557,6 +752,44 @@ public final class VirtualDeviceManager {
         }
         try {
             return mService.isVirtualDeviceOwnedMirrorDisplay(displayId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns whether the given package is allowed to be a computer control agent.
+     */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+    public boolean isPackageApprovedToRunComputerControlAutomation(@NonNull String packageName,
+            int userId) {
+        if (mService == null) {
+            return false;
+        }
+        try {
+            return mService.isPackageApprovedToRunComputerControlAutomation(packageName, userId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns whether the given package is allowed to be automated by a computer control agent.
+     */
+    @Hide
+    @RequiresPermission(anyOf = {
+            android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
+            android.Manifest.permission.ACCESS_COMPUTER_CONTROL
+    })
+    public boolean isPackageTargetableForComputerControlAutomation(@NonNull String packageName,
+            int userId) {
+        if (mService == null) {
+            return false;
+        }
+        try {
+            return mService.isPackageTargetableForComputerControlAutomation(
+                    packageName, userId, mContext.getAttributionSource());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -575,8 +808,6 @@ public final class VirtualDeviceManager {
      *
      * <p class="note">Not to be confused with {@link android.companion.virtual.VirtualDevice},
      * which is a read-only representation exposing the properties of an existing virtual device.
-     *
-     * @hide
      */
     @SystemApi
     public static class VirtualDevice implements AutoCloseable {
@@ -593,7 +824,7 @@ public final class VirtualDeviceManager {
                     new VirtualDeviceInternal(service, context, associationId, params);
         }
 
-        /** @hide */
+        @Hide
         public VirtualDevice(Context context, IVirtualDevice virtualDevice) {
             mVirtualDeviceInternal = new VirtualDeviceInternal(context, virtualDevice);
         }
@@ -648,7 +879,6 @@ public final class VirtualDeviceManager {
          * @see DisplayManager#VIRTUAL_DISPLAY_FLAG_TRUSTED
          * @see DisplayManager#VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
          */
-        @FlaggedApi(Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
         public void goToSleep() {
             mVirtualDeviceInternal.goToSleep();
         }
@@ -666,7 +896,6 @@ public final class VirtualDeviceManager {
          * @see DisplayManager#VIRTUAL_DISPLAY_FLAG_TRUSTED
          * @see DisplayManager#VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY
          */
-        @FlaggedApi(Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
         public void wakeUp() {
             mVirtualDeviceInternal.wakeUp();
         }
@@ -862,7 +1091,6 @@ public final class VirtualDeviceManager {
          * @see #removeActivityPolicyExemption(ActivityPolicyExemption)
          * @see #setDevicePolicy
          */
-        @FlaggedApi(Flags.FLAG_ACTIVITY_CONTROL_API)
         public void addActivityPolicyExemption(@NonNull ActivityPolicyExemption exemption) {
             mVirtualDeviceInternal.addActivityPolicyExemption(Objects.requireNonNull(exemption));
         }
@@ -877,7 +1105,6 @@ public final class VirtualDeviceManager {
          * @see #addActivityPolicyExemption(ActivityPolicyExemption)
          * @see #setDevicePolicy
          */
-        @FlaggedApi(Flags.FLAG_ACTIVITY_CONTROL_API)
         public void removeActivityPolicyExemption(@NonNull ActivityPolicyExemption exemption) {
             mVirtualDeviceInternal.removeActivityPolicyExemption(Objects.requireNonNull(exemption));
         }
@@ -899,7 +1126,6 @@ public final class VirtualDeviceManager {
          * @see VirtualDeviceParams#POLICY_TYPE_RECENTS
          * @see VirtualDeviceParams#POLICY_TYPE_ACTIVITY
          */
-        @FlaggedApi(Flags.FLAG_ACTIVITY_CONTROL_API)
         public void setDevicePolicy(
                 @VirtualDeviceParams.DynamicDisplayPolicyType int policyType,
                 @VirtualDeviceParams.DevicePolicy int devicePolicy,
@@ -1061,12 +1287,8 @@ public final class VirtualDeviceManager {
          * @see android.view.InputDevice#SOURCE_ROTARY_ENCODER
          */
         @NonNull
-        @FlaggedApi(Flags.FLAG_VIRTUAL_ROTARY)
         public VirtualRotaryEncoder createVirtualRotaryEncoder(
                 @NonNull VirtualRotaryEncoderConfig config) {
-            if (!Flags.virtualRotary()) {
-                throw new UnsupportedOperationException("Virtual rotary support not enabled");
-            }
             return mVirtualDeviceInternal.createVirtualRotaryEncoder(config);
         }
 
@@ -1117,11 +1339,19 @@ public final class VirtualDeviceManager {
          *
          * @param config camera configuration.
          * @return newly created camera.
-         * @throws UnsupportedOperationException if virtual camera isn't supported on this device.
+         * @throws UnsupportedOperationException if virtual camera isn't supported on this device
+         * (e.g., if the device does not support
+         * {@link android.content.pm.PackageManager#FEATURE_CAMERA_ANY}).
          * @see VirtualDeviceParams#POLICY_TYPE_CAMERA
          */
         @NonNull
         public VirtualCamera createVirtualCamera(@NonNull VirtualCameraConfig config) {
+            if (Flags.virtualCameraSupportApi()) {
+                if (!isVirtualCameraSupported()) {
+                    throw new UnsupportedOperationException(
+                            "Virtual camera not supported on this device");
+                }
+            }
             return mVirtualDeviceInternal.createVirtualCamera(Objects.requireNonNull(config));
         }
 
@@ -1153,6 +1383,27 @@ public final class VirtualDeviceManager {
         }
 
         /**
+         * Sets whether the given display should be in <a
+         * href="https://developer.android.com/develop/ui/views/touch-and-input/input-events#TouchMode">
+         * touch mode</a>.
+         *
+         * @param displayId the ID of the display to change the touch mode for. It must be owned by
+         *   this virtual device.
+         * @param inTouchMode whether the display should be in touch mode.
+         * @throws SecurityException if the display is not owned by this device, is not
+         *   {@link DisplayManager#VIRTUAL_DISPLAY_FLAG_TRUSTED trusted}, or is a
+         *   {@link DisplayManager#VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR mirror} display.
+         * @see android.view.View#isInTouchMode
+         */
+        @FlaggedApi(Flags.FLAG_DEVICE_AWARE_TOUCH_MODE)
+        public void setDisplayInTouchMode(int displayId, boolean inTouchMode) {
+            if (!Flags.deviceAwareTouchMode()) {
+                throw new UnsupportedOperationException("Required flag is not enabled");
+            }
+            mVirtualDeviceInternal.setDisplayInTouchMode(displayId, inTouchMode);
+        }
+
+        /**
          * Specifies the UI mode on the given display.
          *
          * <p>By default, all displays created by virtual devices have
@@ -1172,11 +1423,33 @@ public final class VirtualDeviceManager {
          * @see Configuration#uiMode
          */
         @FlaggedApi(Flags.FLAG_DEVICE_AWARE_UI_MODE)
-        public void setDisplayUiMode(int displayId, int uiMode) {
+        public void setDisplayUiMode(int displayId, @DisplayUiMode int uiMode) {
             if (!Flags.deviceAwareUiMode()) {
                 throw new UnsupportedOperationException("Required flag is not enabled");
             }
             mVirtualDeviceInternal.setDisplayUiMode(displayId, uiMode);
+        }
+
+        /**
+         * Specifies the current thermal status of the device.
+         *
+         * <p>This status will be available to apps via
+         * {@link PowerManager#getCurrentThermalStatus(int)} if this virtual device's ID has been
+         * passed as {@code deviceId} argument, and to any registered
+         * {@link PowerManager.OnThermalStatusChangedListener}.</p>
+         *
+         * @param status the current thermal status
+         * @throws IllegalArgumentException if status is not one of the expected values
+         * @throws UnsupportedOperationException if the virtual device does not have
+         *         {@link VirtualDeviceParams#POLICY_TYPE_THERMAL} set to {@link
+         *         VirtualDeviceParams#DEVICE_POLICY_CUSTOM}.
+         */
+        @FlaggedApi(Flags.FLAG_DEVICE_AWARE_THERMAL_STATUS)
+        public void setCurrentThermalStatus(@PowerManager.ThermalStatus int status) {
+            if (!Flags.deviceAwareThermalStatus()) {
+                throw new UnsupportedOperationException("Required flag is not enabled");
+            }
+            mVirtualDeviceInternal.setCurrentThermalStatus(status);
         }
 
         /**
@@ -1255,8 +1528,6 @@ public final class VirtualDeviceManager {
 
     /**
      * Listener for activity changes and other activity events on a virtual device.
-     *
-     * @hide
      */
     @SystemApi
     public interface ActivityListener {
@@ -1311,7 +1582,6 @@ public final class VirtualDeviceManager {
          * @see VirtualDeviceParams#POLICY_TYPE_ACTIVITY
          * @see VirtualDevice#addActivityPolicyExemption(ActivityPolicyExemption)
          */
-        @FlaggedApi(Flags.FLAG_ACTIVITY_CONTROL_API)
         default void onActivityLaunchBlocked(int displayId, @NonNull ComponentName componentName,
                 @NonNull UserHandle user, @Nullable IntentSender intentSender) {}
 
@@ -1327,24 +1597,42 @@ public final class VirtualDeviceManager {
          * @see Display#FLAG_SECURE
          * @see WindowManager.LayoutParams#FLAG_SECURE
          */
-        @FlaggedApi(Flags.FLAG_ACTIVITY_CONTROL_API)
         default void onSecureWindowShown(int displayId, @NonNull ComponentName componentName,
                 @NonNull UserHandle user) {}
 
         /**
-         * Called when there is no longer any window with a secure surface shown on the device.
+         * Called when a secure window is no longer shown on the virtual display.
          *
-         * <p>This is only called once there are no more secure windows shown on the device. If
-         * there are multiple secure windows shown on the device, this callback will be called only
-         * once all of them are hidden.</p>
+         * <p>This could mean that either an activity (previously with secure content) doesn't show
+         * secure content anymore, or a different activity with insecure content is launched on the
+         * display.</p>
          *
          * @param displayId The display ID on which the window was shown before.
          *
          * @see Display#FLAG_SECURE
          * @see WindowManager.LayoutParams#FLAG_SECURE
          */
-        @FlaggedApi(Flags.FLAG_ACTIVITY_CONTROL_API)
         default void onSecureWindowHidden(int displayId) {}
+
+        /**
+         * Called when an activity launch is requested on the given display for the given user.
+         *
+         * @param displayId The display ID on which the activity launch is requested.
+         * @param componentName The component name of the activity whose launch is requested.
+         * @param user The user associated with the activity whose launch is requested.
+         */
+        @FlaggedApi(Flags.FLAG_ACTIVITY_LAUNCH_REQUESTED_API)
+        default void onActivityLaunchRequested(int displayId, @NonNull ComponentName componentName,
+                @NonNull UserHandle user) {}
+
+        /**
+         * Called when biometric authentication is requested.
+         *
+         * @param displayId The display ID on which biometric authentication is requested.
+         * @param packageName Package name of the calling application.
+         */
+        @Hide
+        default void onAuthenticationPrompt(int displayId, String packageName) {}
     }
 
     /**
@@ -1352,8 +1640,6 @@ public final class VirtualDeviceManager {
      * VirtualDevice#registerIntentInterceptor}. When the interceptor is called after matching the
      * IntentFilter, the intended activity launch will be aborted and alternatively replaced by
      * the interceptor's receiver.
-     *
-     * @hide
      */
     @SystemApi
     public interface IntentInterceptorCallback {
@@ -1370,8 +1656,6 @@ public final class VirtualDeviceManager {
 
     /**
      * Listener for system sound effect playback on virtual device.
-     *
-     * @hide
      */
     @SystemApi
     public interface SoundEffectListener {
@@ -1437,6 +1721,95 @@ public final class VirtualDeviceManager {
                 mExecutor.execute(() -> mListener.onVirtualDeviceClosed(deviceId));
             } finally {
                 Binder.restoreCallingIdentity(token);
+            }
+        }
+    }
+
+    /**
+     * A wrapper for {@link AutomatedPackageListener} that executes callbacks on the given executor.
+     */
+    private static class AutomatedPackageListenerDelegate extends IAutomatedPackageListener.Stub {
+        private final AutomatedPackageListener mListener;
+        private final Executor mExecutor;
+
+        private AutomatedPackageListenerDelegate(
+                Executor executor, AutomatedPackageListener listener) {
+            mExecutor = executor;
+            mListener = listener;
+        }
+
+        @Override
+        public void onAutomatedPackagesChanged(
+                @NonNull String automatingPackage,
+                @NonNull List<String> automatedPackages,
+                @NonNull UserHandle user) {
+            Binder.withCleanCallingIdentity(() ->
+                    mExecutor.execute(() -> mListener.onAutomatedPackagesChanged(
+                            automatingPackage, automatedPackages, user)));
+        }
+    }
+
+    /**
+     * A wrapper for {@link ComputerControlConsentManager}
+     */
+    private static class LocalComputerControlConsentManager implements
+            ComputerControlConsentManager {
+        private final IComputerControlConsentManager mConsentManager;
+
+        private LocalComputerControlConsentManager(IComputerControlConsentManager consentManager) {
+            mConsentManager = consentManager;
+        }
+
+        @Override
+        @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        public void setUserConsent(int agentUid, @NonNull String agentPackageName,
+                @NonNull String targetPackageName,
+                @ComputerControlConsentManager.ConsentState int consentState) {
+            try {
+                mConsentManager.setUserConsent(agentUid, agentPackageName, targetPackageName,
+                        consentState);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+
+        @Override
+        @ComputerControlConsentManager.ConsentState
+        @RequiresPermission(anyOf = {
+                android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT,
+                android.Manifest.permission.ACCESS_COMPUTER_CONTROL
+        })
+        public int getUserConsent(int agentUid, @NonNull String agentPackageName,
+                @NonNull String targetPackageName) {
+            try {
+                return mConsentManager.getUserConsent(agentUid, agentPackageName,
+                        targetPackageName);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+
+        @Override
+        @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        public void clearAllUserConsents(int agentUid,
+                @NonNull String agentPackageName) {
+            try {
+                mConsentManager.clearAllUserConsents(agentUid, agentPackageName);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+
+        @Override
+        @NonNull
+        @RequiresPermission(android.Manifest.permission.MANAGE_COMPUTER_CONTROL_CONSENT)
+        public Map<String, Integer> getUserConsents(int agentUid,
+                @NonNull String agentPackageName) {
+            try {
+                return (Map<String, Integer>) mConsentManager.getUserConsents(agentUid,
+                        agentPackageName);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
             }
         }
     }

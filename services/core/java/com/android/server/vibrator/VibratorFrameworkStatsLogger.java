@@ -273,14 +273,6 @@ public class VibratorFrameworkStatsLogger {
             }
             return hasVendorEffects;
         }
-        if (vibration instanceof CombinedVibration.Sequential sequential) {
-            boolean hasVendorEffects = false;
-            for (int i = 0; i < sequential.getEffects().size(); i++) {
-                hasVendorEffects |= logVibrationSizeOfVendorEffects(uid,
-                        sequential.getEffects().get(i));
-            }
-            return hasVendorEffects;
-        }
         // Unknown combined vibration, skip metrics.
         return false;
     }

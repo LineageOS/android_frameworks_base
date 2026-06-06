@@ -41,13 +41,13 @@
     <string name="title_uninstall_updates_system_app" msgid="4827243291196043359">"Eltávolítja az alkalmazásfrissítéseket?"</string>
     <string name="title_uninstall_updates_system_app_all_users" msgid="5720572619103268328">"Eltávolítja az alkalmazásfrissítéseket minden felhasználónál?"</string>
     <string name="title_uninstall_all_users" msgid="2008934480150627653">"Eltávolítja az alkalmazást minden felhasználónál?"</string>
-    <string name="title_uninstall_other_user" msgid="7739452181899248303">"Eltávolítja az alkalmazást „<xliff:g id="USER_NAME">%1$s</xliff:g>” felhasználónál?"</string>
+    <string name="title_uninstall_other_user" msgid="2271467467800640363">"Eltávolítja az alkalmazást „<xliff:g id="USER_NAME">%1$s</xliff:g>” felhasználónál?"</string>
     <string name="title_uninstall_app_not_found" msgid="501803094061097579">"Az alkalmazás nem található"</string>
     <string name="title_uninstall_user_not_allowed" msgid="1555448944495159635">"Ez az alkalmazás nem távolítható el"</string>
     <string name="title_uninstall_failed" msgid="4522950368147075143">"Az alkalmazás nincs eltávolítva"</string>
     <string name="title_archive" msgid="2876455228073419830">"Archiválja ezt az alkalmazást?"</string>
     <string name="title_archive_all_users" msgid="5904736601499520543">"Valamennyi felhasználó számára archiválja az alkalmazást?"</string>
-    <string name="title_archive_other_user" msgid="5996047192919423497">"Archiválja ezt az alkalmazást „<xliff:g id="USER_NAME">%1$s</xliff:g>” felhasználó számára?"</string>
+    <string name="title_archive_other_user" msgid="6686508642274629645">"Archiválja ezt az alkalmazást „<xliff:g id="USER_NAME">%1$s</xliff:g>” felhasználó számára?"</string>
     <string name="title_restore" msgid="8934911753892124574">"Visszaállítja ezt az alkalmazást?"</string>
     <string name="title_restore_error_user_action_needed" msgid="5696944142011800104">"Fontos teendő"</string>
     <string name="title_restore_error_less_storage" msgid="1702198163928260711">"Nincs elegendő tárhely"</string>
@@ -93,25 +93,17 @@
     <string name="message_restore_error_less_storage" msgid="4945507738776981462">"Az alkalmazás visszaállításához szabadítson fel &lt;b&gt;<xliff:g id="BYTES">%1$s</xliff:g>&lt;/b&gt; tárhelyet, majd próbálkozzon újra"</string>
     <string name="message_restore_error_offline" msgid="4212551781323276126">"Az alkalmazás visszaállításához ellenőrizze az internetkapcsolatot, majd próbálkozzon újra."</string>
     <string name="message_restore_error_installer_disabled" msgid="1089791898782445342">"Az alkalmazás visszaállításához engedélyezze a következőt a Beállításokban: <xliff:g id="INSTALLERNAME">%1$s</xliff:g>."</string>
-    <string name="message_restore_error_installer_absent" msgid="8492838251989389724">"Az alkalmazás app visszaállításához telepítse a következőt: <xliff:g id="INSTALLER_NAME">%1$s</xliff:g>."</string>
+    <string name="message_restore_error_installer_absent" msgid="8492838251989389724">"Az alkalmazás visszaállításához telepítse a következőt: <xliff:g id="INSTALLER_NAME">%1$s</xliff:g>."</string>
     <string name="message_restore_error_generic" msgid="5903850636679929406">"Hiba történt az alkalmazás visszaállítása során."</string>
     <string name="message_uninstall_activity" msgid="3263352475743590167">"A(z) <xliff:g id="ACTIVITY_NAME">%1$s</xliff:g> a következő alkalmazás része: <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for cannot_install_app_blocked_summary (2712509801474290273) -->
-    <skip />
-    <!-- no translation found for cannot_update_app_blocked_summary (3440450480752915265) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_no_internet_summary (7724830883028720846) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_no_internet_summary (1204784740944424893) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_unavailable_summary (2484702041510825332) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_unavailable_summary (314354415455227761) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_unavailable_fail_closed_summary (757425632344179567) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_unavailable_fail_closed_summary (7020007697606511471) -->
-    <skip />
+    <string name="cannot_install_app_blocked_summary" msgid="2082063650842897085">"&lt;p&gt;Ez az alkalmazás le van tiltva. Az eszköze és az adatai biztonságának megőrzése érdekében csak ellenőrzött fejlesztőktől származó alkalmazások telepíthetők.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;További információ a fejlesztők ellenőrzéséről.&lt;/a&gt;"</string>
+    <string name="cannot_update_app_blocked_summary" msgid="7607734844900187499">"&lt;p&gt;Az alkalmazás nem frissült. Az eszköze és az adatai biztonságának megőrzése érdekében csak ellenőrzött fejlesztőktől származó frissítések telepíthetők.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;További információ a fejlesztők ellenőrzéséről&lt;/a&gt;."</string>
+    <string name="cannot_install_verification_no_internet_summary" msgid="7298957699553589600">"&lt;p&gt;Az alkalmazás nem lett telepítve. Előfordulhat, hogy a nem ellenőrzött fejlesztőktől származó alkalmazások nem biztonságosak.&lt;/p&gt; &lt;p&gt;Az alkalmazásfejlesztő ellenőrzéséhez internetkapcsolat szükséges. Ellenőrizze a kapcsolatot, majd próbálkozzon újra a telepítéssel. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;További információ a fejlesztők ellenőrzéséről&lt;/a&gt;."</string>
+    <string name="cannot_update_verification_no_internet_summary" msgid="8094414928318316598">"&lt;p&gt;Az alkalmazás nem frissült. Előfordulhat, hogy a nem ellenőrzött fejlesztőtől származó frissítések nem biztonságosak.&lt;/p&gt; &lt;p&gt;Az alkalmazásfejlesztő ellenőrzéséhez internetkapcsolat szükséges. Ellenőrizze a kapcsolatot, majd próbálkozzon újra a frissítéssel. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;További információ a fejlesztők ellenőrzéséről&lt;/a&gt;."</string>
+    <string name="cannot_install_verification_unavailable_summary" msgid="3830073638843524892">"&lt;p&gt;Hiba történt az alkalmazás fejlesztőjének ellenőrzésekor. Előfordulhat, hogy a nem ellenőrzött fejlesztőktől származó alkalmazások nem biztonságosak, ezért az alkalmazás nem lett telepítve.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;További információ a fejlesztők ellenőrzéséről&lt;/a&gt;."</string>
+    <string name="cannot_update_verification_unavailable_summary" msgid="342184955548504019">"&lt;p&gt;Hiba történt az alkalmazás fejlesztőjének ellenőrzésekor. Előfordulhat, hogy a nem ellenőrzött fejlesztőktől származó frissítések nem biztonságosak, ezért az alkalmazás nem frissült.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;További információ a fejlesztők ellenőrzéséről&lt;/a&gt;."</string>
+    <string name="cannot_install_verification_unavailable_fail_closed_summary" msgid="3552780111383069051">"&lt;p&gt;Ezt az alkalmazást letiltottuk, mert probléma merült fel a fejlesztő ellenőrzése során. Az eszköze és az adatai biztonságának megőrzése érdekében csak ellenőrzött fejlesztőktől származó alkalmazások telepíthetők.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;További információ a fejlesztők ellenőrzéséről.&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_fail_closed_summary" msgid="353457015429601377">"&lt;p&gt;Az alkalmazás nem frissült, mert probléma merült fel a fejlesztő ellenőrzése során. Az eszköze és az adatai biztonságának megőrzése érdekében csak ellenőrzött fejlesztőktől származó frissítések telepíthetők.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;További információ a fejlesztők ellenőrzéséről&lt;/a&gt;."</string>
     <string name="more_details_expanded_install_summary" msgid="3545896392881608712">"Felhívjuk figyelmét, hogy az ellenőrzés nélküli telepítés esetén a nem ellenőrzött fejlesztőktől származó alkalmazások veszélyeztethetik az Ön eszközét és adatait."</string>
     <string name="more_details_expanded_update_summary" msgid="2239162864839036480">"Ellenőrzés nélküli frissítés esetén tartsa szem előtt, hogy a nem ellenőrzött fejlesztőktől származó frissítések veszélyeztethetik az Ön eszközét és adatait."</string>
     <string name="cannot_install_app_blocked_title" msgid="6372444121824751694">"Az alkalmazásfejlesztő nem ellenőrzött"</string>
@@ -121,7 +113,7 @@
     <string name="update_without_verifying" msgid="2841466981431484179">"Frissítés ellenőrzés nélkül"</string>
     <string name="button_install" msgid="7434013176505680162">"Telepítés"</string>
     <string name="button_update" msgid="3046719350226327526">"Frissítés"</string>
-    <string name="button_update_anyway" msgid="6674207037708730779">"Frissítés mindenképp"</string>
+    <string name="button_update_anyway" msgid="6674207037708730779">"Frissítés mindenképpen"</string>
     <string name="button_done" msgid="3408025390982260629">"Kész"</string>
     <string name="button_open" msgid="6892684987374117955">"Megnyitás"</string>
     <string name="button_cancel" msgid="6690491435205617214">"Mégse"</string>
@@ -135,7 +127,6 @@
     <string name="button_restore" msgid="4388317532933866637">"Visszaállítás"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Frissítések eltávolítása"</string>
     <string name="button_settings" msgid="3837571366246132287">"Beállítások"</string>
-    <!-- no translation found for button_retry (6736082260813816198) -->
-    <skip />
+    <string name="button_retry" msgid="6736082260813816198">"Újra"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Klónozott <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

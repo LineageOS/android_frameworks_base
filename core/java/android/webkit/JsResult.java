@@ -25,10 +25,10 @@ import android.compat.annotation.UnsupportedAppUsage;
  * and provides a means for the client to indicate whether this action should proceed.
  */
 public class JsResult {
+
     /**
      * Callback interface, implemented by the WebViewProvider implementation to receive
      * notifications when the JavaScript result represented by a JsResult instance has
-     * @hide Only for use by WebViewProvider implementations
      */
     @SystemApi
     public interface ResultReceiver {
@@ -57,7 +57,7 @@ public class JsResult {
     }
 
     /**
-     * @hide Only for use by WebViewProvider implementations
+     * Only for use by WebViewProvider implementations
      */
     @SystemApi
     public JsResult(ResultReceiver receiver) {
@@ -65,7 +65,7 @@ public class JsResult {
     }
 
     /**
-     * @hide Only for use by WebViewProvider implementations
+     * Only for use by WebViewProvider implementations
      */
     @SystemApi
     public final boolean getResult() {

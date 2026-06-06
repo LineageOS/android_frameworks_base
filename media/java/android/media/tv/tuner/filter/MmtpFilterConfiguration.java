@@ -23,8 +23,6 @@ import android.media.tv.tuner.Tuner;
 
 /**
  * Filter configuration for a MMTP filter.
- *
- * @hide
  */
 @SystemApi
 public final class MmtpFilterConfiguration extends FilterConfiguration {

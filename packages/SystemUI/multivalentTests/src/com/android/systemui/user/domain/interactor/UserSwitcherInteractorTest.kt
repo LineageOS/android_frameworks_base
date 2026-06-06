@@ -27,16 +27,12 @@ import android.graphics.drawable.Drawable
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.logging.UiEventLogger
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
-import com.android.systemui.Flags as AConfigFlags
-import com.android.systemui.Flags.FLAG_USER_SWITCHER_ADD_SIGN_OUT_OPTION
 import com.android.systemui.GuestResetOrExitSessionReceiver
 import com.android.systemui.GuestResumeSessionReceiver
 import com.android.systemui.SysuiTestCase
@@ -53,12 +49,14 @@ import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.process.processWrapper
 import com.android.systemui.qs.user.UserSwitchDialogController
 import com.android.systemui.res.R
+import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.statusbar.policy.DeviceProvisionedController
 import com.android.systemui.telephony.data.repository.fakeTelephonyRepository
 import com.android.systemui.telephony.domain.interactor.telephonyInteractor
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.model.UserSwitcherSettingsModel
-import com.android.systemui.user.data.repository.FakeUserRepository
+import com.android.systemui.user.data.repository.fakeUserRepository
+import com.android.systemui.user.data.repository.userIconProvider
 import com.android.systemui.user.data.source.UserRecord
 import com.android.systemui.user.domain.model.ShowDialogRequestModel
 import com.android.systemui.user.shared.model.UserActionModel
@@ -71,7 +69,6 @@ import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
 import junit.framework.Assert.assertNotNull
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
@@ -105,14 +102,12 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
     @Mock private lateinit var resumeSessionReceiver: GuestResumeSessionReceiver
     @Mock private lateinit var resetOrExitSessionReceiver: GuestResetOrExitSessionReceiver
     @Mock private lateinit var keyguardUpdateMonitor: KeyguardUpdateMonitor
-    @Mock private lateinit var userLogoutInteractor: UserLogoutInteractor
 
     private val kosmos = testKosmos()
-    private val logoutEnabledStateFlow = MutableStateFlow<Boolean>(false)
     private val testScope = kosmos.testScope
     private lateinit var spyContext: Context
 
-    private lateinit var userRepository: FakeUserRepository
+    private val userRepository = kosmos.fakeUserRepository
     private lateinit var keyguardReply: KeyguardInteractorFactory.WithDependencies
     private lateinit var keyguardRepository: FakeKeyguardRepository
     private lateinit var refreshUsersScheduler: RefreshUsersScheduler
@@ -125,8 +120,6 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
         whenever(manager.getUserIcon(anyInt())).thenReturn(ICON)
         whenever(manager.canAddMoreUsers(any())).thenReturn(true)
 
-        whenever(userLogoutInteractor.isLogoutEnabled).thenReturn(logoutEnabledStateFlow)
-
         overrideResource(com.android.settingslib.R.drawable.ic_account_circle, GUEST_ICON)
         overrideResource(R.dimen.max_avatar_size, 10)
         overrideResource(
@@ -135,12 +128,13 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
         )
 
         kosmos.fakeFeatureFlagsClassic.set(Flags.FULL_SCREEN_USER_SWITCHER, false)
-        mSetFlagsRule.enableFlags(AConfigFlags.FLAG_SWITCH_USER_ON_BG)
         spyContext = spy(context)
         keyguardReply =
-            KeyguardInteractorFactory.create(featureFlags = kosmos.fakeFeatureFlagsClassic)
+            KeyguardInteractorFactory.create(
+                featureFlags = kosmos.fakeFeatureFlagsClassic,
+                shadeModeInteractor = kosmos.shadeModeInteractor,
+            )
         keyguardRepository = keyguardReply.repository
-        userRepository = FakeUserRepository()
         refreshUsersScheduler =
             RefreshUsersScheduler(
                 applicationScope = testScope.backgroundScope,
@@ -501,42 +495,6 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(FLAG_USER_SWITCHER_ADD_SIGN_OUT_OPTION)
-    fun actions_logoutEnabled_flagDisabled_signOutIsNotShown() {
-        createUserInteractor()
-        testScope.runTest {
-            val userInfos = createUserInfos(count = 1, includeGuest = false)
-            userRepository.setUserInfos(userInfos)
-            userRepository.setSelectedUserInfo(userInfos[0])
-            userRepository.setSettings(UserSwitcherSettingsModel(isUserSwitcherEnabled = false))
-            keyguardRepository.setKeyguardShowing(true)
-            logoutEnabledStateFlow.value = true
-
-            val value = collectLastValue(underTest.actions)
-
-            assertThat(value()).isEqualTo(emptyList<UserActionModel>())
-        }
-    }
-
-    @Test
-    @EnableFlags(FLAG_USER_SWITCHER_ADD_SIGN_OUT_OPTION)
-    fun actions_logoutEnabled_flagEnabled_signOutIsShown() {
-        createUserInteractor()
-        testScope.runTest {
-            val userInfos = createUserInfos(count = 1, includeGuest = false)
-            userRepository.setUserInfos(userInfos)
-            userRepository.setSelectedUserInfo(userInfos[0])
-            userRepository.setSettings(UserSwitcherSettingsModel(isUserSwitcherEnabled = false))
-            keyguardRepository.setKeyguardShowing(true)
-            logoutEnabledStateFlow.value = true
-
-            val value = collectLastValue(underTest.actions)
-
-            assertThat(value()).isEqualTo(listOf(UserActionModel.SIGN_OUT))
-        }
-    }
-
-    @Test
     fun executeAction_addUser_dismissesDialogAndStartsActivity() {
         createUserInteractor()
         testScope.runTest {
@@ -615,17 +573,6 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
             assertThat(dialogRequests)
                 .contains(ShowDialogRequestModel.ShowUserCreationDialog(isGuest = true))
             verify(activityManager).switchUser(guestUserInfo.id)
-        }
-    }
-
-    @Test
-    fun executeAction_signOut() {
-        createUserInteractor()
-        testScope.runTest {
-            underTest.executeAction(UserActionModel.SIGN_OUT)
-            runCurrent()
-
-            verify(userLogoutInteractor).logOut()
         }
     }
 
@@ -737,6 +684,30 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
             assertThat(userRepository.secondaryUserId).isEqualTo(userInfos[1].id)
             assertThat(userRepository.refreshUsersCallCount).isEqualTo(refreshUsersCallCount + 1)
             verify(spyContext).startServiceAsUser(any(), eq(UserHandle.of(userInfos[1].id)))
+        }
+    }
+
+    @Test
+    fun userSwitchedBroadcast_removesStaleCallbacks() {
+        testScope.runTest {
+            val userInfos = createUserInfos(count = 2, includeGuest = false)
+            for (userInfo in userInfos) {
+                whenever(manager.isUserRunning(eq(userInfo.id))).thenReturn(true)
+            }
+            createUserInteractor()
+            userRepository.setUserInfos(userInfos)
+            userRepository.setSelectedUserInfo(userInfos[0])
+            userRepository.setSettings(UserSwitcherSettingsModel(isUserSwitcherEnabled = true))
+            val callback1: UserSwitcherInteractor.UserCallback = mock()
+            val callback2: UserSwitcherInteractor.UserCallback = mock()
+            whenever(callback2.isEvictable()).thenReturn(true)
+            underTest.addCallback(callback1)
+            underTest.addCallback(callback2)
+            runCurrent()
+            userRepository.setSelectedUserInfo(userInfos[1])
+            runCurrent()
+            verify(callback1, atLeastOnce()).onUserStateChanged()
+            verify(callback2, never()).onUserStateChanged()
         }
     }
 
@@ -1370,7 +1341,6 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
         assertThat(record.isAddUser).isEqualTo(type == UserActionModel.ADD_USER)
         assertThat(record.isAddSupervisedUser)
             .isEqualTo(type == UserActionModel.ADD_SUPERVISED_USER)
-        assertThat(record.isSignOut).isEqualTo(type === UserActionModel.SIGN_OUT)
     }
 
     private fun createUserInteractor(startAsProcessUser: Boolean = true) {
@@ -1417,7 +1387,7 @@ class UserSwitcherInteractorTest : SysuiTestCase() {
                 featureFlags = kosmos.fakeFeatureFlagsClassic,
                 userRestrictionChecker = mock(),
                 processWrapper = kosmos.processWrapper,
-                userLogoutInteractor = userLogoutInteractor,
+                userIconProvider = kosmos.userIconProvider,
             )
     }
 

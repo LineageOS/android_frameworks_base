@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -62,11 +63,11 @@ public final class ModuleInfo implements Parcelable {
     //
     // private Bundle mMetadata;
 
-    /** @hide */
+    @Hide
     public ModuleInfo() {
     }
 
-    /** @hide */
+    @Hide
     public ModuleInfo(ModuleInfo orig) {
         mName = orig.mName;
         mPackageName = orig.mPackageName;
@@ -77,7 +78,10 @@ public final class ModuleInfo implements Parcelable {
         }
     }
 
-    /** @hide Sets the public name of this module. */
+    /**
+     * Sets the public name of this module.
+     */
+    @Hide
     public ModuleInfo setName(CharSequence name) {
         mName = name;
         return this;
@@ -88,7 +92,10 @@ public final class ModuleInfo implements Parcelable {
         return mName;
     }
 
-    /** @hide Sets the package name of this module. */
+    /**
+     * Sets the package name of this module.
+     */
+    @Hide
     public ModuleInfo setPackageName(String packageName) {
         mPackageName = packageName;
         return this;
@@ -99,7 +106,10 @@ public final class ModuleInfo implements Parcelable {
         return mPackageName;
     }
 
-    /** @hide Sets whether or not this package is hidden. */
+    /**
+     * Sets whether or not this package is hidden.
+     */
+    @Hide
     public ModuleInfo setHidden(boolean hidden) {
         mHidden = hidden;
         return this;
@@ -110,25 +120,37 @@ public final class ModuleInfo implements Parcelable {
         return mHidden;
     }
 
-    /** @hide Sets the apex module name. */
+    /**
+     * Sets the apex module name.
+     */
+    @Hide
     public ModuleInfo setApexModuleName(@Nullable String apexModuleName) {
         mApexModuleName = apexModuleName;
         return this;
     }
 
-    /** @hide Gets the apex module name. */
+    /**
+     * Gets the apex module name.
+     */
+    @Hide
     public @Nullable String getApexModuleName() {
         return mApexModuleName;
     }
 
-    /** @hide Set the list of the package names of all APK-in-APEX apps in this module. */
+    /**
+     * Set the list of the package names of all APK-in-APEX apps in this module.
+     */
+    @Hide
     public ModuleInfo setApkInApexPackageNames(@NonNull Collection<String> apkInApexPackageNames) {
         Objects.requireNonNull(apkInApexPackageNames);
         mApkInApexPackageNames = List.copyOf(apkInApexPackageNames);
         return this;
     }
 
-    /** @hide Get the list of the package names of all APK-in-APEX apps in the module. */
+    /**
+     * Get the list of the package names of all APK-in-APEX apps in the module.
+     */
+    @Hide
     @NonNull
     public Collection<String> getApkInApexPackageNames() {
         if (mApkInApexPackageNames == null) {

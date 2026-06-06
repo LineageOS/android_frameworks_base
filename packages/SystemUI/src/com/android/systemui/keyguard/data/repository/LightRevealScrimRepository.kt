@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.stateIn
 
 val DEFAULT_REVEAL_EFFECT = LiftReveal
 const val DEFAULT_REVEAL_DURATION = 500L
+const val MINMODE_REVEAL_DURATION = 100L
 
 /**
  * Encapsulates state relevant to the light reveal scrim, the view used to reveal/hide screen
@@ -199,9 +200,9 @@ constructor(
             .flatMapLatest { biometricUnlockState ->
                 // Use the biometric reveal for any flavor of wake and unlocking.
                 when (biometricUnlockState.mode) {
-                    BiometricUnlockMode.WAKE_AND_UNLOCK,
-                    BiometricUnlockMode.WAKE_AND_UNLOCK_PULSING,
-                    BiometricUnlockMode.WAKE_AND_UNLOCK_FROM_DREAM -> {
+                    BiometricUnlockMode.WAKE_AND_DISMISS,
+                    BiometricUnlockMode.WAKE_AND_DISMISS_PULSING,
+                    BiometricUnlockMode.WAKE_AND_DISMISS_FROM_DREAM -> {
                         if (biometricUnlockState.source == BiometricUnlockSource.FACE_SENSOR) {
                             faceRevealEffect
                         } else {

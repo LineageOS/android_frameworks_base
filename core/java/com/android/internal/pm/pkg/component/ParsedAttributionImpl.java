@@ -16,6 +16,7 @@
 
 package com.android.internal.pm.pkg.component;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringRes;
 import android.os.Parcel;
@@ -30,9 +31,8 @@ import java.util.List;
 /**
  * A {@link android.R.styleable#AndroidManifestAttribution &lt;attribution&gt;} tag parsed from the
  * manifest.
- *
- * @hide
  */
+@Hide
 @DataClass(genAidl = false, genSetters = true, genBuilder = false, genParcelable = true)
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class ParsedAttributionImpl implements ParsedAttribution, Parcelable {
@@ -166,7 +166,7 @@ public class ParsedAttributionImpl implements ParsedAttribution, Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected ParsedAttributionImpl(@NonNull Parcel in) {

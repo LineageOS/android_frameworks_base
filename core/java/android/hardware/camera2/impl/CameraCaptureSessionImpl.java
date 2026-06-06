@@ -15,6 +15,9 @@
  */
 package android.hardware.camera2.impl;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraDevice;
@@ -38,6 +41,8 @@ import java.util.concurrent.Executor;
 
 import static android.hardware.camera2.impl.CameraDeviceImpl.checkHandler;
 import static com.android.internal.util.Preconditions.*;
+
+import com.android.internal.camera.flags.Flags;
 
 public class CameraCaptureSessionImpl extends CameraCaptureSession
         implements CameraCaptureSessionCore {
@@ -130,6 +135,17 @@ public class CameraCaptureSessionImpl extends CameraCaptureSession
             mClosed = true; // do not fire any other callbacks, do not allow any other work
             Log.e(TAG, mIdString + "Failed to create capture session; configuration failed");
             mConfigureSuccess = false;
+        }
+    }
+
+
+    @FlaggedApi(Flags.FLAG_SEAMLESS_TRANSITIONS)
+    @Override
+    public void updateOutputConfigurations(@NonNull List<OutputConfiguration> configurations)
+            throws CameraAccessException {
+        synchronized (mDeviceImpl.mInterfaceLock) {
+            checkNotClosed();
+            mDeviceImpl.updateOutputConfigurations(configurations);
         }
     }
 
@@ -343,9 +359,8 @@ public class CameraCaptureSessionImpl extends CameraCaptureSession
     /**
      * Shared Camera capture session API which can be used by the clients
      * to start streaming.
-     *
-     * @hide
      */
+    @Hide
     public int startStreaming(List<Surface> surfaces, Executor executor,
             CaptureCallback callback) throws CameraAccessException {
 

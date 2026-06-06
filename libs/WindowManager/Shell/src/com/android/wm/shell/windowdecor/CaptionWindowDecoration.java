@@ -16,12 +16,14 @@
 
 package com.android.wm.shell.windowdecor;
 
-import static android.window.DesktopModeFlags.ENABLE_WINDOWING_SCALED_RESIZING;
+import static android.view.MotionEvent.ACTION_CANCEL;
+import static android.view.MotionEvent.ACTION_DOWN;
+import static android.view.MotionEvent.ACTION_UP;
 
-import static com.android.wm.shell.windowdecor.DragResizeWindowGeometry.getFineResizeCornerSize;
-import static com.android.wm.shell.windowdecor.DragResizeWindowGeometry.getLargeResizeCornerSize;
-import static com.android.wm.shell.windowdecor.DragResizeWindowGeometry.getResizeEdgeHandleSize;
-import static com.android.wm.shell.windowdecor.DragResizeWindowGeometry.getResizeHandleEdgeInset;
+import static com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.getFineResizeCornerSize;
+import static com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.getLargeResizeCornerSize;
+import static com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.getResizeEdgeHandleSize;
+import static com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.getResizeHandleEdgeInset;
 
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
@@ -50,8 +52,6 @@ import android.view.ViewConfiguration;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.view.WindowManagerGlobal;
-import android.window.DesktopExperienceFlags;
-import android.window.DesktopModeFlags;
 import android.window.WindowContainerTransaction;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -68,6 +68,9 @@ import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.caption.OccludingElement;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier;
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback;
+import com.android.wm.shell.windowdecor.dragresize.DragResizeInputListener;
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry;
 import com.android.wm.shell.windowdecor.extension.TaskInfoKt;
 
 import java.util.List;
@@ -81,7 +84,6 @@ import java.util.function.BiFunction;
 public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearLayout> {
     private final Handler mHandler;
     private final @ShellMainThread ShellExecutor mMainExecutor;
-    private final @ShellBackgroundThread ShellExecutor mBgExecutor;
     private final Choreographer mChoreographer;
     private final SyncTransactionQueue mSyncQueue;
     private final DesktopConfig mDesktopConfig;
@@ -90,6 +92,12 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
     private View.OnTouchListener mOnCaptionTouchListener;
     private DragPositioningCallback mDragPositioningCallback;
     private DragResizeInputListener mDragResizeListener;
+
+    /**
+     * Whether we're receiving a gesture received from {@link DragResizeInputListener} started in
+     * the root view.
+     */
+    private boolean mInjectingGestureOfInterest = false;
 
     private RelayoutParams mRelayoutParams = new RelayoutParams();
     private final RelayoutResult<WindowDecorLinearLayout> mResult =
@@ -111,10 +119,9 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
             @NonNull WindowDecorViewHostSupplier<WindowDecorViewHost> windowDecorViewHostSupplier,
             DesktopConfig desktopConfig) {
         super(context, handler, transitions, userContext, displayController, taskOrganizer,
-                taskInfo, taskSurface, windowDecorViewHostSupplier);
+                taskInfo, taskSurface, windowDecorViewHostSupplier, bgExecutor);
         mHandler = handler;
         mMainExecutor = mainExecutor;
-        mBgExecutor = bgExecutor;
         mChoreographer = choreographer;
         mSyncQueue = syncQueue;
         mDesktopConfig = desktopConfig;
@@ -131,7 +138,6 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
         mDragPositioningCallback = dragPositioningCallback;
     }
 
-    @Override
     @NonNull
     Rect calculateValidDragArea() {
         final Context displayContext = mDisplayController.getDisplayContext(mTaskInfo.displayId);
@@ -211,26 +217,10 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
         // at the same, whereas applying them independently causes flickering. See b/270202228.
         relayout(taskInfo, t, t, true /* applyStartTransactionOnDraw */,
                 shouldSetTaskVisibilityPositionAndCrop, hasGlobalFocus, displayExclusionRegion,
-                /* inSyncWithTransition= */ false, /* forceReinflation= */ false);
-    }
-
-    /** TODO(b/437224867): Remove this workaround for "Wallpaper & Style" bug in Settings */
-    void onThemeChanged() {
-        final SurfaceControl.Transaction t = mSurfaceControlTransactionSupplier.get();
-        final boolean shouldSetTaskVisibilityPositionAndCrop =
-                !mDesktopConfig.isVeiledResizeEnabled()
-                        && mTaskDragResizer.isResizingOrAnimating();
-        final boolean applyTransactionOnDraw = mTaskInfo.isFreeform();
-        relayout(mTaskInfo, t, t, applyTransactionOnDraw, shouldSetTaskVisibilityPositionAndCrop,
-                mHasGlobalFocus, mExclusionRegion, /* inSyncWithTransition= */ false,
-                /* forceReinflation= */ true);
-        if (!applyTransactionOnDraw) {
-            t.apply();
-        }
+                /* inSyncWithTransition= */ false);
     }
 
     @VisibleForTesting
-    /** TODO(b/437224867): Remove forceReinflation param */
     static void updateRelayoutParams(
             RelayoutParams relayoutParams,
             @NonNull Context context,
@@ -243,30 +233,20 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
             boolean hasGlobalFocus,
             @NonNull Region globalExclusionRegion,
             boolean shouldSetBackground,
-            boolean inSyncWithTransition,
-            boolean forceReinflation) {
+            boolean inSyncWithTransition) {
         relayoutParams.reset();
         relayoutParams.mRunningTaskInfo = taskInfo;
         relayoutParams.mLayoutResId = R.layout.caption_window_decor;
         relayoutParams.mCaptionHeightCalculator = getCaptionHeightCalculator();
-        if (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue()) {
-            relayoutParams.mShadowRadiusId = hasGlobalFocus
-                    ? R.dimen.freeform_decor_shadow_focused_thickness
-                    : R.dimen.freeform_decor_shadow_unfocused_thickness;
-        } else {
-            relayoutParams.mShadowRadius = hasGlobalFocus
-                    ? context.getResources().getDimensionPixelSize(
-                    R.dimen.freeform_decor_shadow_focused_thickness)
-                    : context.getResources().getDimensionPixelSize(
-                            R.dimen.freeform_decor_shadow_unfocused_thickness);
-        }
+        relayoutParams.mShadowRadiusId = hasGlobalFocus
+                ? R.dimen.freeform_decor_shadow_focused_thickness
+                : R.dimen.freeform_decor_shadow_unfocused_thickness;
         relayoutParams.mApplyStartTransactionOnDraw = applyStartTransactionOnDraw;
         relayoutParams.mSetTaskVisibilityPositionAndCrop = shouldSetTaskVisibilityPositionAndCrop;
         relayoutParams.mIsCaptionVisible = taskInfo.isFreeform()
                 || (isStatusBarVisible && !isKeyguardVisibleAndOccluded);
         relayoutParams.mDisplayExclusionRegion.set(globalExclusionRegion);
         relayoutParams.mInSyncWithTransition = inSyncWithTransition;
-        relayoutParams.mForceReinflation = forceReinflation;
 
         if (TaskInfoKt.isTransparentCaptionBarAppearance(taskInfo)) {
             // If the app is requesting to customize the caption bar, allow input to fall
@@ -294,17 +274,11 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
     }
 
     @SuppressLint("MissingPermission")
-    /** TODO(b/437224867): Remove forceReinflation param */
     void relayout(RunningTaskInfo taskInfo,
             SurfaceControl.Transaction startT, SurfaceControl.Transaction finishT,
             boolean applyStartTransactionOnDraw, boolean shouldSetTaskVisibilityPositionAndCrop,
             boolean hasGlobalFocus,
-            @NonNull Region globalExclusionRegion, boolean inSyncWithTransition,
-            boolean forceReinflation) {
-        final boolean isFreeform =
-                taskInfo.getWindowingMode() == WindowConfiguration.WINDOWING_MODE_FREEFORM;
-        final boolean isDragResizeable = ENABLE_WINDOWING_SCALED_RESIZING.isTrue()
-                ? isFreeform : isFreeform && taskInfo.isResizeable;
+            @NonNull Region globalExclusionRegion, boolean inSyncWithTransition) {
 
         final WindowDecorLinearLayout oldRootView = mResult.mRootView;
         final SurfaceControl oldDecorationSurface = mDecorationContainerSurface;
@@ -315,7 +289,7 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
                 mIsKeyguardVisibleAndOccluded,
                 mDisplayController.getInsetsState(taskInfo.displayId), hasGlobalFocus,
                 globalExclusionRegion, mDesktopConfig.shouldSetBackground(taskInfo),
-                inSyncWithTransition, forceReinflation);
+                inSyncWithTransition);
 
         relayout(mRelayoutParams, startT, finishT, wct, oldRootView, getLeash(), mResult);
         // After this line, mTaskInfo is up-to-date and should be used instead of taskInfo
@@ -333,30 +307,49 @@ public class CaptionWindowDecoration extends WindowDecoration<WindowDecorLinearL
 
         bindData(mResult.mRootView, taskInfo);
 
-        if (!isDragResizeable) {
+        if (!taskInfo.isFreeform()) {
+            // Non-freeform tasks are not drag resizeable and thus the drag resize listener can be
+            // closed.
             closeDragResizeListener();
             return;
         }
 
         if (oldDecorationSurface != mDecorationContainerSurface || mDragResizeListener == null) {
             closeDragResizeListener();
-            final ShellExecutor bgExecutor =
-                    DesktopModeFlags.ENABLE_DRAG_RESIZE_SET_UP_IN_BG_THREAD.isTrue()
-                            ? mBgExecutor : mMainExecutor;
             mDragResizeListener = new DragResizeInputListener(
                     mContext,
                     WindowManagerGlobal.getWindowSession(),
                     mMainExecutor,
-                    bgExecutor,
-                    mTaskInfo,
+                    mBgExecutor,
                     mHandler,
                     mChoreographer,
                     mDisplay.getDisplayId(),
                     mDecorationContainerSurface,
                     mDragPositioningCallback,
                     mSurfaceControlBuilderSupplier,
-                    mSurfaceControlTransactionSupplier,
-                    mDisplayController);
+                    event -> {
+                        final boolean isDown = event.getAction() == ACTION_DOWN;
+                        final boolean isUpOrCancel =
+                                event.getAction() == ACTION_UP
+                                        || event.getAction() == ACTION_CANCEL;
+                        final float x = event.getX();
+                        final float y = event.getY();
+                        final View rootView = mResult.mRootView;
+                        final float left = rootView.getLeft();
+                        final float top = rootView.getTop();
+                        event.offsetLocation(left, top);
+                        if (isDown) {
+                            mInjectingGestureOfInterest = x >= 0 && y >= 0
+                                    && x < rootView.getWidth() && y < rootView.getHeight();
+                        }
+                        if (mInjectingGestureOfInterest) {
+                            rootView.dispatchTouchEvent(event);
+                        }
+                        if (isUpOrCancel) {
+                            mInjectingGestureOfInterest = false;
+                        }
+                        event.offsetLocation(-left, -top);
+                    });
         }
         final DragResizeInputListener newListener = mDragResizeListener;
         final int touchSlop = ViewConfiguration.get(mResult.mRootView.getContext())

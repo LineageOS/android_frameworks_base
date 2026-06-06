@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.security.KeyStoreSecurityLevel;
 import android.system.keystore2.Authorization;
@@ -25,9 +26,8 @@ import java.security.PrivateKey;
 
 /**
  * {@link PrivateKey} backed by Android Keystore.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStorePrivateKey extends AndroidKeyStoreKey implements PrivateKey {
 
     public AndroidKeyStorePrivateKey(@NonNull KeyDescriptor descriptor,

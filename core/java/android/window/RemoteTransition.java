@@ -16,6 +16,7 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.IApplicationThread;
@@ -25,8 +26,8 @@ import android.os.Parcelable;
 /**
  * Represents a remote transition animation and information required to run it (eg. the app thread
  * that needs to be boosted).
- * @hide
  */
+@Hide
 public final class RemoteTransition implements Parcelable {
 
     /** The actual remote-transition interface used to run the transition animation. */
@@ -38,18 +39,21 @@ public final class RemoteTransition implements Parcelable {
     /** A name for this that can be used for debugging. */
     private @Nullable String mDebugName;
 
+    /** The filter for this remote transition. If null, this transition is not filtered. */
+    private @Nullable TransitionFilter mFilter;
+
     /**
      * Constructs with no app thread (animation runs in shell).
-     * @hide
      */
+    @Hide
     public RemoteTransition(@NonNull IRemoteTransition remoteTransition) {
         this(remoteTransition, null /* appThread */, null /* debugName */);
     }
 
     /**
      * Constructs with no app thread (animation runs in shell).
-     * @hide
      */
+    @Hide
     public RemoteTransition(@NonNull IRemoteTransition remoteTransition,
             @Nullable String debugName) {
         this(remoteTransition, null /* appThread */, debugName);
@@ -69,33 +73,53 @@ public final class RemoteTransition implements Parcelable {
      *   The application thread that will be running the remote transition.
      * @param debugName
      *   A name for this that can be used for debugging.
-     * @hide
      */
+    @Hide
     public RemoteTransition(
             @NonNull IRemoteTransition remoteTransition,
             @Nullable IApplicationThread appThread,
             @Nullable String debugName) {
+        this(remoteTransition, appThread, debugName, null /* filter */);
+    }
+
+    /**
+     * Creates a new RemoteTransition.
+     *
+     * @param remoteTransition
+     *   The actual remote-transition interface used to run the transition animation.
+     * @param appThread
+     *   The application thread that will be running the remote transition.
+     * @param debugName
+     *   A name for this that can be used for debugging.
+     * @param filter
+     *   The filter for this remote transition.
+     */
+    @Hide
+    public RemoteTransition(
+            @NonNull IRemoteTransition remoteTransition,
+            @Nullable IApplicationThread appThread,
+            @Nullable String debugName,
+            @Nullable TransitionFilter filter) {
         this.mRemoteTransition = remoteTransition;
         com.android.internal.util.AnnotationValidations.validate(
                 NonNull.class, null, mRemoteTransition);
         this.mAppThread = appThread;
         this.mDebugName = debugName;
-
-        // onConstructed(); // You can define this method to get a callback
+        this.mFilter = filter;
     }
 
     /**
      * The actual remote-transition interface used to run the transition animation.
-     * @hide
      */
+    @Hide
     public @NonNull IRemoteTransition getRemoteTransition() {
         return mRemoteTransition;
     }
 
     /**
      * The application thread that will be running the remote transition.
-     * @hide
      */
+    @Hide
     public @Nullable IApplicationThread getAppThread() {
         return mAppThread;
     }
@@ -108,9 +132,17 @@ public final class RemoteTransition implements Parcelable {
     }
 
     /**
-     * The actual remote-transition interface used to run the transition animation.
-     * @hide
+     * The filter for this remote transition.
      */
+    @Hide
+    public @Nullable TransitionFilter getFilter() {
+        return mFilter;
+    }
+
+    /**
+     * The actual remote-transition interface used to run the transition animation.
+     */
+    @Hide
     public @NonNull RemoteTransition setRemoteTransition(@NonNull IRemoteTransition value) {
         mRemoteTransition = value;
         com.android.internal.util.AnnotationValidations.validate(
@@ -120,8 +152,8 @@ public final class RemoteTransition implements Parcelable {
 
     /**
      * The application thread that will be running the remote transition.
-     * @hide
      */
+    @Hide
     public @NonNull RemoteTransition setAppThread(@NonNull IApplicationThread value) {
         mAppThread = value;
         return this;
@@ -135,6 +167,15 @@ public final class RemoteTransition implements Parcelable {
         return this;
     }
 
+    /**
+     * The filter for this remote transition.
+     */
+    @Hide
+    public @NonNull RemoteTransition setFilter(@Nullable TransitionFilter value) {
+        mFilter = value;
+        return this;
+    }
+
     @Override
     public String toString() {
         // You can override field toString logic by defining methods like:
@@ -143,7 +184,8 @@ public final class RemoteTransition implements Parcelable {
         return "RemoteTransition { " +
                 "remoteTransition = " + mRemoteTransition + ", " +
                 "appThread = " + mAppThread + ", " +
-                "debugName = " + mDebugName +
+                "debugName = " + mDebugName + ", " +
+                "filter = " + mFilter +
         " }";
     }
 
@@ -155,16 +197,18 @@ public final class RemoteTransition implements Parcelable {
         byte flg = 0;
         if (mAppThread != null) flg |= 0x2;
         if (mDebugName != null) flg |= 0x4;
+        if (mFilter != null) flg |= 0x8;
         dest.writeByte(flg);
         dest.writeStrongInterface(mRemoteTransition);
         if (mAppThread != null) dest.writeStrongInterface(mAppThread);
         if (mDebugName != null) dest.writeString(mDebugName);
+        if (mFilter != null) mFilter.writeToParcel(dest, 0);
     }
 
     @Override
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     protected RemoteTransition(@NonNull android.os.Parcel in) {
         // You can override field unparcelling by defining methods like:
@@ -174,12 +218,14 @@ public final class RemoteTransition implements Parcelable {
         IRemoteTransition remoteTransition = IRemoteTransition.Stub.asInterface(in.readStrongBinder());
         IApplicationThread appThread = (flg & 0x2) == 0 ? null : IApplicationThread.Stub.asInterface(in.readStrongBinder());
         String debugName = (flg & 0x4) == 0 ? null : in.readString();
+        TransitionFilter filter = (flg & 0x8) == 0 ? null : TransitionFilter.CREATOR.createFromParcel(in);
 
         this.mRemoteTransition = remoteTransition;
         com.android.internal.util.AnnotationValidations.validate(
                 NonNull.class, null, mRemoteTransition);
         this.mAppThread = appThread;
         this.mDebugName = debugName;
+        this.mFilter = filter;
     }
 
     public static final @NonNull Parcelable.Creator<RemoteTransition> CREATOR

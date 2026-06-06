@@ -17,6 +17,7 @@
 package android.service.textclassifier;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -83,7 +84,6 @@ import java.util.concurrent.Executors;
  * something else along the line.
  *
  * @see TextClassifier
- * @hide
  */
 @SystemApi
 public abstract class TextClassifierService extends Service {
@@ -99,11 +99,13 @@ public abstract class TextClassifierService extends Service {
     public static final String SERVICE_INTERFACE =
             "android.service.textclassifier.TextClassifierService";
 
-    /** @hide **/
+    @Hide
     public static final int CONNECTED = 0;
-    /** @hide **/
+
+    @Hide
     public static final int DISCONNECTED = 1;
-    /** @hide */
+
+    @Hide
     @IntDef(value = {
             CONNECTED,
             DISCONNECTED
@@ -111,7 +113,7 @@ public abstract class TextClassifierService extends Service {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ConnectionState{}
 
-    /** @hide **/
+    @Hide
     private static final String KEY_RESULT = "key_result";
 
     private final Handler mMainThreadHandler = new Handler(Looper.getMainLooper(), null, true);
@@ -416,12 +418,12 @@ public abstract class TextClassifierService extends Service {
         return tcm.getTextClassifier(TextClassifier.DEFAULT_SYSTEM);
     }
 
-    /** @hide **/
+    @Hide
     public static <T extends Parcelable> T getResponse(Bundle bundle) {
         return bundle.getParcelable(KEY_RESULT);
     }
 
-    /** @hide **/
+    @Hide
     public static <T extends Parcelable> void putResponse(Bundle bundle, T response) {
         bundle.putParcelable(KEY_RESULT, response);
     }
@@ -450,8 +452,8 @@ public abstract class TextClassifierService extends Service {
      * @param context
      * @param packageName  the package to look for.
      * @param resolveFlags the flags that are used by PackageManager to resolve the component name.
-     * @hide
      */
+    @Hide
     @Nullable
     public static ComponentName getServiceComponentName(
             Context context, String packageName, int resolveFlags) {

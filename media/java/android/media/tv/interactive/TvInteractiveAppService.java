@@ -18,6 +18,7 @@ package android.media.tv.interactive;
 
 import android.annotation.CallSuper;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -107,7 +108,7 @@ public abstract class TvInteractiveAppService extends Service {
      */
     public static final String SERVICE_META_DATA = "android.media.tv.interactive.app";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "PLAYBACK_COMMAND_TYPE_", value = {
             PLAYBACK_COMMAND_TYPE_TUNE,
@@ -146,13 +147,14 @@ public abstract class TvInteractiveAppService extends Service {
      * Playback command type: select the given track.
      */
     public static final String PLAYBACK_COMMAND_TYPE_SELECT_TRACK = "select_track";
+
     /**
      * Playback command type: freeze the video playback on the current frame.
-     * @hide
      */
+    @Hide
     public static final String PLAYBACK_COMMAND_TYPE_FREEZE = "freeze";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "COMMAND_PARAMETER_VALUE_STOP_MODE_", value = {
             COMMAND_PARAMETER_VALUE_STOP_MODE_BLANK,
@@ -224,7 +226,7 @@ public abstract class TvInteractiveAppService extends Service {
     public static final String COMMAND_PARAMETER_KEY_CHANGE_CHANNEL_QUIETLY =
             "command_change_channel_quietly";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "TIME_SHIFT_COMMAND_TYPE_", value = {
             TIME_SHIFT_COMMAND_TYPE_PLAY,
@@ -327,7 +329,7 @@ public abstract class TvInteractiveAppService extends Service {
 
             @Override
             public void createSession(InputChannel channel, ITvInteractiveAppSessionCallback cb,
-                    String iAppServiceId, int type) {
+                    String iAppServiceId, int type, int subtype) {
                 if (cb == null) {
                     return;
                 }
@@ -336,6 +338,7 @@ public abstract class TvInteractiveAppService extends Service {
                 args.arg2 = cb;
                 args.arg3 = iAppServiceId;
                 args.arg4 = type;
+                args.arg5 = subtype;
                 mServiceHandler.obtainMessage(ServiceHandler.DO_CREATE_SESSION, args)
                         .sendToTarget();
             }
@@ -353,6 +356,39 @@ public abstract class TvInteractiveAppService extends Service {
             @Override
             public void sendAppLinkCommand(Bundle command) {
                 onAppLinkCommand(command);
+            }
+
+            @Override
+            public void searchOperatorApp(OperatorAppServiceInfo opAppInfo, int method,
+                    Bundle extra) {
+                onSearchOperatorApp(opAppInfo, method, extra);
+            }
+
+            @Override
+            public void cancelOngoingOperatorAppPackageOperation(OperatorAppServiceInfo opAppInfo) {
+                onCancelOngoingOperatorAppPackageOperation(opAppInfo);
+            }
+
+            @Override
+            public void updateOperatorApp(OperatorAppServiceInfo opAppInfo, int method,
+                    Bundle extra) {
+                onUpdateOperatorApp(opAppInfo, method, extra);
+            }
+
+            @Override
+            public void installOperatorApp(OperatorAppServiceInfo opAppInfo) {
+                onInstallOperatorApp(opAppInfo);
+            }
+
+            @Override
+            public void uninstallOperatorApp(OperatorAppServiceInfo opAppInfo, int method,
+                    String launchLocation) {
+                onUninstallOperatorApp(opAppInfo, method, launchLocation);
+            }
+
+            @Override
+            public void requestOperatorAppPackageStatus(OperatorAppServiceInfo opAppInfo) {
+                onRequestOperatorAppPackageStatus(opAppInfo);
             }
         };
         return tvIAppServiceBinder;
@@ -378,6 +414,93 @@ public abstract class TvInteractiveAppService extends Service {
     public void onAppLinkCommand(@NonNull Bundle command) {
     }
 
+    /**
+     * Notifies the system that the Operator App package status has changed.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @param status    The package status.
+     * @param extra     The extra information.
+     */
+    @Hide
+    public final void notifyOperatorAppPackageStatus(@NonNull OperatorAppServiceInfo opAppInfo,
+            @OperatorAppServiceInfo.OperatorAppPackageStatus int status, @Nullable Bundle extra) {
+        SomeArgs args = SomeArgs.obtain();
+        args.arg1 = opAppInfo;
+        args.arg2 = status;
+        args.arg3 = extra;
+        mServiceHandler
+                .obtainMessage(ServiceHandler.DO_NOTIFY_OPERATOR_APP_PACKAGE_STATUS, args)
+                .sendToTarget();
+    }
+
+    /**
+     * Called when Operator App search is requested.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @param method    The search method.
+     * @param extra     The extra information.
+     */
+    @Hide
+    public void onSearchOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
+            @OperatorAppServiceInfo.OperatorAppSearchMethod int method,
+            @Nullable Bundle extra) {
+    }
+
+    /**
+     * Called when an ongoing Operator App package operation cancellation is
+     * requested.
+     * supported operations: search/install/update
+     *
+     * @param opAppInfo The information of the Operator App service.
+     */
+    @Hide
+    public void onCancelOngoingOperatorAppPackageOperation(
+            @NonNull OperatorAppServiceInfo opAppInfo) {
+    }
+
+    /**
+     * Called when Operator App update is requested.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     * @param method    The search method.
+     * @param extra     The extra information.
+     */
+    @Hide
+    public void onUpdateOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
+            @OperatorAppServiceInfo.OperatorAppSearchMethod int method,
+            @Nullable Bundle extra) {
+    }
+
+    /**
+     * Called when Operator App installation is requested.
+     *
+     * @param opAppInfo The Operator App information to install.
+     */
+    @Hide
+    public void onInstallOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo) {
+    }
+
+    /**
+     * Called when Operator App uninstallation is requested.
+     *
+     * @param opAppInfo      The information of the Operator App service.
+     * @param method         The uninstall method.
+     * @param launchLocation The launch location.
+     */
+    @Hide
+    public void onUninstallOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
+            @OperatorAppServiceInfo.OperatorAppUninstallMethod int method,
+            @NonNull String launchLocation) {
+    }
+
+    /**
+     * Called when Operator App package status is requested.
+     *
+     * @param opAppInfo The information of the Operator App service.
+     */
+    @Hide
+    public void onRequestOperatorAppPackageStatus(@NonNull OperatorAppServiceInfo opAppInfo) {
+    }
 
     /**
      * Returns a concrete implementation of {@link Session}.
@@ -392,6 +515,25 @@ public abstract class TvInteractiveAppService extends Service {
     public abstract Session onCreateSession(
             @NonNull String iAppServiceId,
             @TvInteractiveAppServiceInfo.InteractiveAppType int type);
+
+    /**
+     * Returns a concrete implementation of {@link Session} with a designated subtype.
+     *
+     * <p>May return {@code null} if this TV Interactive App service fails to create a session for
+     * some reason.
+     *
+     * @param iAppServiceId The ID of the TV Interactive App associated with the session.
+     * @param type The type of the TV Interactive App associated with the session.
+     * @param subtype The subtype of the TV Interactive App associated with the session.
+     */
+    @Hide
+    @Nullable
+    public Session onCreateSession(
+            @NonNull String iAppServiceId,
+            @TvInteractiveAppServiceInfo.InteractiveAppType int type,
+            @TvInteractiveAppServiceInfo.InteractiveAppSubtype int subtype) {
+        return onCreateSession(iAppServiceId, type);
+    }
 
     /**
      * Notifies the system when the state of the interactive app RTE has been changed.
@@ -496,6 +638,20 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
+         * Returns the hash code of the window token for the media view.
+         * This can be used to check if 2 sessions' {@code TvInteractiveAppView}s are attached
+         * to the same window.
+         * @see android.view.WindowManager.LayoutParams.token
+         *
+         * @return The hash code of the window token. {@code null} if the window token is null.
+         */
+        @Hide
+        @Nullable
+        public Integer getMediaViewWindowTokenHashCode() {
+            return mWindowToken == null ? null : mWindowToken.hashCode();
+        }
+
+        /**
          * Starts TvInteractiveAppService session.
          */
         public void onStartInteractiveApp() {
@@ -511,6 +667,22 @@ public abstract class TvInteractiveAppService extends Service {
          * Resets TvInteractiveAppService session.
          */
         public void onResetInteractiveApp() {
+        }
+
+        /**
+         * Callback when starts an interactive app using its handle id.
+         * @param handle the handle id of the interactive app.
+         */
+        @Hide
+        public void onStartInteractiveApp(int handle) {
+        }
+
+        /**
+         * Callback when stops an interactive app using its handle id.
+         * @param handle the handle id of the interactive app.
+         */
+        @Hide
+        public void onStopInteractiveApp(int handle) {
         }
 
         /**
@@ -543,6 +715,16 @@ public abstract class TvInteractiveAppService extends Service {
          * @param enable {@code true} to enable teletext app; {@code false} otherwise.
          */
         public void onSetTeletextAppEnabled(boolean enable) {
+        }
+
+        /**
+         * Called when an interactive app streaming track is selected.
+         *
+         * @param type The type of the selected streaming track.
+         * @param trackId The ID of the selected streaming track.
+         */
+        @Hide
+        public void onSelectInteractiveAppStreamingTrack(int type, @Nullable String trackId) {
         }
 
         /**
@@ -859,6 +1041,15 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
+         * Called when the window token of this session is cleared, which will happen when the
+         * {@link TvInteractiveAppView} related to the session become not visible or detached from
+         * window, or the session is released.
+         */
+        @Hide
+        public void onWindowTokenCleared() {
+        }
+
+        /**
          * Releases TvInteractiveAppService session.
          */
         public abstract void onRelease();
@@ -963,6 +1154,15 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
+         * Called when interactive app focus is changed.
+         *
+         * @param focusLost Whether or not the focus is lost.
+         */
+        @Hide
+        public void onInteractiveAppFocusChanged(boolean focusLost) {
+        }
+
+        /**
          * Called when the TV App sends the selected track info as a response to
          * {@link #requestSelectedTrackInfo()}.
          *
@@ -974,6 +1174,46 @@ public abstract class TvInteractiveAppService extends Service {
          */
         @FlaggedApi(Flags.FLAG_TIAF_V_APIS)
         public void onSelectedTrackInfo(@NonNull List<TvTrackInfo> tracks) {
+        }
+
+        /**
+         * Called when the TV App sends the parental control approval result.
+         *
+         * @param requestId The ID to identify the request.
+         * @param granted {@code true} if the parental control approval is granted.
+         */
+        @Hide
+        public void onParentalControlApprovalResult(int requestId, boolean granted) {
+        }
+
+        /**
+         * Called when the TV App sends the parental control PIN verification result.
+         *
+         * @param requestId The ID to identify the request.
+         * @param result the PIN verification result.
+         */
+        @Hide
+        public void onVerifyParentalControlPinResult(int requestId,
+                @TvInteractiveAppManager.PinVerificationResult int result) {
+        }
+
+        /**
+         * Called when the TV App sends the parental control PIN length.
+         *
+         * @param length the PIN length.
+         */
+        @Hide
+        public void onParentalControlPinLength(int length) {
+        }
+
+        /**
+         * Called when the TV App sends the parental control PIN set result.
+         *
+         * @param result the PIN verification result.
+         */
+        @Hide
+        public void onSetParentalControlPinResult(
+                @TvInteractiveAppManager.PinVerificationResult int result) {
         }
 
         @Override
@@ -1033,6 +1273,74 @@ public abstract class TvInteractiveAppService extends Service {
         }
 
         /**
+         * Callback for updating a Web Service client state using its handle id.
+         * @param handle the handle id of the Web Service client.
+         * @param state the new state of the Web Service client.
+         */
+        @Hide
+        public void onUpdateWebServiceClientState(int handle,
+                @WebServiceClientInfo.WebServiceClientState int state) {
+        }
+
+        /**
+         * Callback for removing a Web Service client.
+         *
+         * @param handle the handle id of the Web Service client to be removed.
+         */
+        @Hide
+        public void onRemoveWebServiceClient(int handle) {
+        }
+
+        /**
+         * Callback for requesting a list of Web Service clients.
+         * This API should call sendWebServiceClientList after obtaining the list.
+         */
+        @Hide
+        public void onRequestWebServiceClients() {
+        }
+
+        /**
+         * Called when Operator App start is requested.
+         *
+         * @param opAppInfo       The information of the Operator App service.
+         * @param startupLocation The startup location.
+         * @param launchLocation  The launch location.
+         * @param extra           The extra information.
+         */
+        @Hide
+        public void onStartOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo,
+                @NonNull String startupLocation, @NonNull String launchLocation,
+                @Nullable Bundle extra) {
+        }
+
+        /**
+         * Called when Operator App stop is requested.
+         *
+         * @param opAppInfo The information of the Operator App service.
+         */
+        @Hide
+        public void onStopOperatorApp(@NonNull OperatorAppServiceInfo opAppInfo) {
+        }
+
+        /**
+         * Called when Operator App state switch is requested.
+         *
+         * @param opAppInfo The information of the Operator App service.
+         * @param state     The app state.
+         */
+        @Hide
+        public void onSwitchOperatorAppState(@NonNull OperatorAppServiceInfo opAppInfo,
+                @OperatorAppServiceInfo.OperatorAppState int state) {
+        }
+
+        /**
+         * Called when Operator App supported status is requested.
+         */
+        @Hide
+        public void onRequestOperatorAppSupportedStatus() {
+        }
+
+        /**
          * Assigns a size and position to the surface passed in {@link #onSetSurface}. The position
          * is relative to the overlay view that sits on top of this surface.
          *
@@ -1086,6 +1394,141 @@ public abstract class TvInteractiveAppService extends Service {
                         }
                     } catch (RemoteException e) {
                         Log.w(TAG, "error in requestBroadcastInfo", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Requests parental control approval.
+         *
+         * @param requestId The ID to identify the request.
+         * @param challengeUser {@code true} if the user should be challenged for
+         *                      parental control approval.
+         * @param keyValues The key-value pairs of the parental control approval.
+         */
+        @Hide
+        @CallSuper
+        public void requestParentalControlApproval(
+                int requestId, boolean challengeUser, @NonNull Bundle keyValues) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "requestParentalControlApproval (requestId="
+                                    + requestId + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onRequestParentalControlApproval(
+                                    requestId, challengeUser, keyValues);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in requestParentalControlApproval", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Cancels parental control approval.
+         */
+        @Hide
+        @CallSuper
+        public void cancelParentalControlApproval() {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "cancelParentalControlApproval");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onCancelParentalControlApproval();
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in cancelParentalControlApproval", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Requests to verify parental control PIN.
+         *
+         * @param requestId The ID to identify the request.
+         * @param pcPin The parental control PIN.
+         */
+        @Hide
+        @CallSuper
+        public void requestVerifyParentalControlPin(int requestId, @NonNull String pcPin) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "requestVerifyParentalControlPin (requestId="
+                                    + requestId + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onRequestVerifyParentalControlPin(requestId, pcPin);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in requestVerifyParentalControlPin", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Requests parental control PIN length.
+         */
+        @Hide
+        @CallSuper
+        public void requestParentalControlPinLength() {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "requestParentalControlPinLength");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onRequestParentalControlPinLength();
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in requestParentalControlPinLength", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Sets parental control PIN.
+         *
+         * @param oldPcPin The old parental control PIN.
+         * @param newPcPin The new parental control PIN.
+         */
+        @Hide
+        @CallSuper
+        public void setParentalControlPin(@NonNull String oldPcPin, @NonNull String newPcPin) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "setParentalControlPin");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onSetParentalControlPin(oldPcPin, newPcPin);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in setParentalControlPin", e);
                     }
                 }
             });
@@ -1763,6 +2206,14 @@ public abstract class TvInteractiveAppService extends Service {
             onResetInteractiveApp();
         }
 
+        void startInteractiveApp(int handle) {
+            onStartInteractiveApp(handle);
+        }
+
+        void stopInteractiveApp(int handle) {
+            onStopInteractiveApp(handle);
+        }
+
         void createBiInteractiveApp(@NonNull Uri biIAppUri, @Nullable Bundle params) {
             onCreateBiInteractiveAppRequest(biIAppUri, params);
         }
@@ -1817,6 +2268,70 @@ public abstract class TvInteractiveAppService extends Service {
 
         void sendSigningResult(String signingId, byte[] result) {
             onSigningResult(signingId, result);
+        }
+
+        /**
+         * Update a Web Service client state using its handle id.
+         * @param handle the handle id of the Web Service client.
+         * @param state the new state of the Web Service client.
+         */
+        @Hide
+        public void updateWebServiceClientState(int handle,
+                @WebServiceClientInfo.WebServiceClientState int state) {
+            onUpdateWebServiceClientState(handle, state);
+        }
+
+        /**
+         * Removes a Web Service Client.
+         * @param handle the handle id of the Web Service client to be removed.
+         */
+        @Hide
+        public void removeWebServiceClient(int handle) {
+            onRemoveWebServiceClient(handle);
+        }
+
+        /**
+         * Requests the list of Web Service Clients.
+         */
+        @Hide
+        public void requestWebServiceClients() {
+            onRequestWebServiceClients();
+        }
+
+        void requestOperatorAppSupportedStatus() {
+            onRequestOperatorAppSupportedStatus();
+        }
+
+        void selectInteractiveAppStreamingTrack(int type, String trackId) {
+            onSelectInteractiveAppStreamingTrack(type, trackId);
+        }
+
+        void startOperatorApp(OperatorAppServiceInfo opAppInfo, String startupLocation,
+                String launchLocation, Bundle extra) {
+            onStartOperatorApp(opAppInfo, startupLocation, launchLocation, extra);
+        }
+
+        void stopOperatorApp(OperatorAppServiceInfo opAppInfo) {
+            onStopOperatorApp(opAppInfo);
+        }
+
+        void switchOperatorAppState(OperatorAppServiceInfo opAppInfo, int state) {
+            onSwitchOperatorAppState(opAppInfo, state);
+        }
+
+        /**
+         * Sends the list of Web Service Clients to the application.
+         * @param clients the list of Web Service Clients.
+         */
+        @Hide
+        public final void sendWebServiceClientList(@NonNull List<WebServiceClientInfo> clients) {
+            if (mSessionCallback != null) {
+                try {
+                    mSessionCallback.onSendWebServiceClientList(clients);
+                } catch (RemoteException e) {
+                    Log.e(TAG, "error in sendWebServiceClientList", e);
+                }
+            }
         }
 
         void sendCertificate(String host, int port, Bundle certBundle) {
@@ -1938,11 +2453,48 @@ public abstract class TvInteractiveAppService extends Service {
             onTvMessage(type, data);
         }
 
+        void notifyInteractiveAppFocusChanged(boolean focusLost) {
+            if (DEBUG) {
+                Log.d(TAG, "notifyInteractiveAppFocusChanged (focusLost= " + focusLost + ")");
+            }
+            onInteractiveAppFocusChanged(focusLost);
+        }
+
         void sendSelectedTrackInfo(List<TvTrackInfo> tracks) {
             if (DEBUG) {
                 Log.d(TAG, "notifySelectedTrackInfo (tracks= " + tracks + ")");
             }
             onSelectedTrackInfo(tracks);
+        }
+
+        void sendParentalControlApprovalResult(int requestId, boolean granted) {
+            if (DEBUG) {
+                Log.d(TAG, "sendParentalControlApprovalResult (requestId= " + requestId
+                        + ", granted= " + granted + ")");
+            }
+            onParentalControlApprovalResult(requestId, granted);
+        }
+
+        void sendVerifyParentalControlPinResult(int requestId, int result) {
+            if (DEBUG) {
+                Log.d(TAG, "sendVerifyParentalControlPinResult (requestId= " + requestId
+                        + ", result= " + result + ")");
+            }
+            onVerifyParentalControlPinResult(requestId, result);
+        }
+
+        void sendParentalControlPinLength(int length) {
+            if (DEBUG) {
+                Log.d(TAG, "sendParentalControlPinLength (length= " + length + ")");
+            }
+            onParentalControlPinLength(length);
+        }
+
+        void sendSetParentalControlPinResult(int result) {
+            if (DEBUG) {
+                Log.d(TAG, "sendSetParentalControlPinResult (result= " + result + ")");
+            }
+            onSetParentalControlPinResult(result);
         }
 
         /**
@@ -2059,6 +2611,282 @@ public abstract class TvInteractiveAppService extends Service {
                         }
                     } catch (RemoteException e) {
                         Log.w(TAG, "error in notifySessionStateChanged", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when interactive app streaming tracks are changed.
+         *
+         * @param tracks the current streaming tracks.
+         */
+        @Hide
+        @CallSuper
+        public void notifyInteractiveAppStreamingTracksChanged(@NonNull List<TvTrackInfo> tracks) {
+            final List<TvTrackInfo> tracksCopy = new ArrayList<>(tracks);
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyInteractiveAppStreamingTracksChanged (tracks="
+                                    + tracksCopy + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onInteractiveAppStreamingTracksChanged(tracksCopy);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyInteractiveAppStreamingTracksChanged", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when the interactive app streaming tracks are selected.
+         *
+         * @param type The type of the selected streaming track.
+         * @param trackId The ID of the selected streaming track.
+         */
+        @Hide
+        @CallSuper
+        public void notifyInteractiveAppStreamingTrackSelected(int type, @Nullable String trackId) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyInteractiveAppStreamingTrackSelected (type=" + type
+                                    + ", trackId=" + trackId + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onInteractiveAppStreamingTrackSelected(type, trackId);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyInteractiveAppStreamingTrackSelected", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Sends the streaming playback status.
+         *
+         * @param status the current streaming playback status.
+         */
+        @Hide
+        @CallSuper
+        public void sendInteractiveAppStreamingPlaybackStatus(
+                @TvInteractiveAppManager.StreamingPlaybackStatus int status) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "sendInteractiveAppStreamingPlaybackStatus (status="
+                                    + status + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onStreamingPlaybackStatusChanged(status);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in sendInteractiveAppStreamingPlaybackStatus", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when key set is changed.
+         *
+         * @param value     The key set value.
+         * @param otherKeys The other keys.
+         */
+        @Hide
+        public void notifyKeySetChanged(int value, @NonNull int[] otherKeys) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyKeySetChanged (value=" + value + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onKeySetChanged(value, otherKeys);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyKeySetChanged", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when UI elements are replaced.
+         *
+         * @param elements The UI elements to be replaced.
+         */
+        @Hide
+        public void notifyReplaceUiElements(@NonNull int[] elements) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyReplaceUiElements");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onReplaceUiElements(elements);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyReplaceUiElements", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when Operator App supported status is changed.
+         *
+         * @param supported {@code true} if Operator App is supported.
+         */
+        @Hide
+        public void notifyOperatorAppSupportedStatus(boolean supported) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyOperatorAppSupportedStatus (supported="
+                                    + supported + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onOperatorAppSupportedStatus(supported);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyOperatorAppSupportedStatus", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when Operator App update request is received.
+         *
+         * @param opAppInfo The information of the Operator App service.
+         * @param immediate {@code true} if the update is immediate.
+         */
+        @Hide
+        public void notifyOperatorAppUpdateRequest(@NonNull OperatorAppServiceInfo opAppInfo,
+                boolean immediate) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyOperatorAppUpdateRequest (opAppInfo=" + opAppInfo
+                                    + ", immediate=" + immediate + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onOperatorAppUpdateRequest(opAppInfo, immediate);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyOperatorAppUpdateRequest", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when Operator App status is changed.
+         *
+         * @param opAppInfo The information of the Operator App service.
+         * @param status    The app status.
+         * @param extra     The extra information.
+         */
+        @Hide
+        public void notifyOperatorAppStatusChanged(@NonNull OperatorAppServiceInfo opAppInfo,
+                @OperatorAppServiceInfo.OperatorAppStatus int status,
+                @Nullable Bundle extra) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyOperatorAppStatusChanged (status=" + status + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onOperatorAppStatusChanged(opAppInfo, status, extra);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyOperatorAppStatusChanged", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notifies when Operator App state is changed.
+         *
+         * @param opAppInfo The information of the Operator App service.
+         * @param state     The app state.
+         */
+        @Hide
+        public void notifyOperatorAppStateChanged(@NonNull OperatorAppServiceInfo opAppInfo,
+                @OperatorAppServiceInfo.OperatorAppState int state) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyOperatorAppStateChanged (state=" + state + ")");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onOperatorAppStateChanged(opAppInfo, state);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyOperatorAppStateChanged", e);
+                    }
+                }
+            });
+        }
+
+        /**
+         * Notify when there is a change with app metadata of an interactive app.
+         *
+         * <p> This is used for AppCatUI feature defined in ABNT NBR 15606-2:2023 Section 9.3.2.
+         * For example, in the context of the Ginga-NCL, this is to list the applications in the
+         * structure that can be launched by the user, as well as allow them to add and remove the
+         * apps.
+         * </p>
+         *
+         * @param appInfo The interactive application info.
+         */
+        @Hide
+        public void notifyInteractiveAppInfoChanged(TvInteractiveAppInfo appInfo) {
+            executeOrPostRunnableOnMainThread(new Runnable() {
+                @MainThread
+                @Override
+                public void run() {
+                    try {
+                        if (DEBUG) {
+                            Log.d(TAG, "notifyInteractiveAppInfo changed");
+                        }
+                        if (mSessionCallback != null) {
+                            mSessionCallback.onInteractiveAppInfoChanged(appInfo);
+                        }
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyBroadcastInteractiveAppState", e);
                     }
                 }
             });
@@ -2325,6 +3153,7 @@ public abstract class TvInteractiveAppService extends Service {
             if (clearWindowToken) {
                 mWindowToken = null;
                 mMediaFrame = null;
+                onWindowTokenCleared();
             }
             if (mMediaViewContainer != null) {
                 // Removes the media view from the view hierarchy in advance so that it can be
@@ -2378,6 +3207,7 @@ public abstract class TvInteractiveAppService extends Service {
         private static final int DO_CREATE_SESSION = 1;
         private static final int DO_NOTIFY_SESSION_CREATED = 2;
         private static final int DO_NOTIFY_RTE_STATE_CHANGED = 3;
+        private static final int DO_NOTIFY_OPERATOR_APP_PACKAGE_STATUS = 4;
 
         private void broadcastRteStateChanged(int type, int state, int error) {
             int n = mCallbacks.beginBroadcast();
@@ -2391,6 +3221,23 @@ public abstract class TvInteractiveAppService extends Service {
             mCallbacks.finishBroadcast();
         }
 
+        private void broadcastOperatorAppPackageStatus(OperatorAppServiceInfo opAppInfo,
+                int status, Bundle extra) {
+            int n = mCallbacks.beginBroadcast();
+            try {
+                for (int i = 0; i < n; i++) {
+                    try {
+                        mCallbacks.getBroadcastItem(i).onOperatorAppPackageStatus(opAppInfo, status,
+                                extra);
+                    } catch (RemoteException e) {
+                        Log.w(TAG, "error in notifyOperatorAppPackageStatus", e);
+                    }
+                }
+            } finally {
+                mCallbacks.finishBroadcast();
+            }
+        }
+
         @Override
         public void handleMessage(Message msg) {
             switch (msg.what) {
@@ -2401,8 +3248,14 @@ public abstract class TvInteractiveAppService extends Service {
                             (ITvInteractiveAppSessionCallback) args.arg2;
                     String iAppServiceId = (String) args.arg3;
                     int type = (int) args.arg4;
+                    int subtype = (int) args.arg5;
                     args.recycle();
-                    Session sessionImpl = onCreateSession(iAppServiceId, type);
+                    Session sessionImpl = null;
+                    if (subtype == TvInteractiveAppServiceInfo.INTERACTIVE_APP_SUBTYPE_NONE) {
+                        sessionImpl = onCreateSession(iAppServiceId, type);
+                    } else {
+                        sessionImpl = onCreateSession(iAppServiceId, type, subtype);
+                    }
                     if (sessionImpl == null) {
                         try {
                             // Failed to create a session.
@@ -2446,6 +3299,14 @@ public abstract class TvInteractiveAppService extends Service {
                     int state = (int) args.arg2;
                     int error = (int) args.arg3;
                     broadcastRteStateChanged(type, state, error);
+                    return;
+                }
+                case DO_NOTIFY_OPERATOR_APP_PACKAGE_STATUS: {
+                    SomeArgs args = (SomeArgs) msg.obj;
+                    OperatorAppServiceInfo opAppInfo = (OperatorAppServiceInfo) args.arg1;
+                    int status = (int) args.arg2;
+                    Bundle extra = (Bundle) args.arg3;
+                    broadcastOperatorAppPackageStatus(opAppInfo, status, extra);
                     return;
                 }
                 default: {

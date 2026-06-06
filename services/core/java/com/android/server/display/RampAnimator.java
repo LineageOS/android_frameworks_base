@@ -16,11 +16,18 @@
 
 package com.android.server.display;
 
+import static com.android.server.display.BrightnessMappingStrategy.INVALID_LUX;
+
 import android.animation.ValueAnimator;
 import android.util.FloatProperty;
+import android.util.Spline;
 import android.view.Choreographer;
+import android.view.Choreographer.VsyncCallback;
+
+import androidx.annotation.Nullable;
 
 import com.android.internal.display.BrightnessUtils;
+import com.android.server.display.feature.flags.Flags;
 
 /**
  * A custom animator that progressively updates a property value at
@@ -34,6 +41,7 @@ class RampAnimator<T> {
 
     private final Clock mClock;
 
+    // current brightness in HLG space
     private float mCurrentValue;
 
     // target in HLG space
@@ -44,6 +52,20 @@ class RampAnimator<T> {
     private float mRate;
     private float mAnimationIncreaseMaxTimeSecs;
     private float mAnimationDecreaseMaxTimeSecs;
+
+    // Given a lux change, defines the max brightness animation duration
+    @Nullable
+    private Spline mLuxDeltaToRampIncreaseMaxMillis;
+    @Nullable
+    private Spline mLuxDeltaToRampDecreaseMaxMillis;
+
+    // Values used to tune the degree of curvature of the brightness transition
+    private float mBrighteningRampGamma = Float.NaN;
+    private float mDarkeningRampGamma = Float.NaN;
+    private float mCurrentRampGamma = Float.NaN;
+
+    private boolean mUseCustomAnimationIncreaseMaxTime = false;
+    private static final float CUSTOM_ANIMATION_INCREASE_MAX_TIME_SECS = .6f;
 
     private boolean mAnimating;
     private float mAnimatedValue; // higher precision copy of mCurrentValue
@@ -65,11 +87,22 @@ class RampAnimator<T> {
      * Sets the maximum time that a brightness animation can take.
      */
     void setAnimationTimeLimits(long animationRampIncreaseMaxTimeMillis,
-            long animationRampDecreaseMaxTimeMillis) {
+            long animationRampDecreaseMaxTimeMillis, Spline luxDeltaToRampIncreaseMaxMillis,
+            Spline luxDeltaToRampDecreaseMaxMillis) {
         mAnimationIncreaseMaxTimeSecs = (animationRampIncreaseMaxTimeMillis > 0)
                 ? (animationRampIncreaseMaxTimeMillis / 1000.0f) : 0.0f;
         mAnimationDecreaseMaxTimeSecs = (animationRampDecreaseMaxTimeMillis > 0)
                 ? (animationRampDecreaseMaxTimeMillis / 1000.0f) : 0.0f;
+        mLuxDeltaToRampIncreaseMaxMillis = luxDeltaToRampIncreaseMaxMillis;
+        mLuxDeltaToRampDecreaseMaxMillis = luxDeltaToRampDecreaseMaxMillis;
+    }
+
+    /**
+     * Sets the gammas for the brightening and darkening ramp animations.
+     */
+    void setRampGammaValues(float brighteningRampGamma, float darkeningRampGamma) {
+        mBrighteningRampGamma = brighteningRampGamma;
+        mDarkeningRampGamma = darkeningRampGamma;
     }
 
     /**
@@ -83,17 +116,38 @@ class RampAnimator<T> {
      * @param ignoreAnimationLimits if mAnimationIncreaseMaxTimeSecs and
      *                              mAnimationDecreaseMaxTimeSecs should be respected when adjusting
      *                              animation speed
+     * @param luxDelta The change in ambient light that triggered this animation.
      * @return True if the target differs from the previous target.
      */
-    boolean setAnimationTarget(float targetLinear, float rate, boolean ignoreAnimationLimits) {
-        float maxIncreaseTimeSecs = ignoreAnimationLimits ? 0 : mAnimationIncreaseMaxTimeSecs;
-        float maxDecreaseTimeSecs = ignoreAnimationLimits ? 0 : mAnimationDecreaseMaxTimeSecs;
+    boolean setAnimationTarget(float targetLinear, float rate, boolean ignoreAnimationLimits,
+            float luxDelta) {
+        float maxIncreaseTimeSecs = 0;
+        float maxDecreaseTimeSecs = 0;
+        if (!ignoreAnimationLimits) {
+            if (mLuxDeltaToRampIncreaseMaxMillis != null && mLuxDeltaToRampDecreaseMaxMillis != null
+                    && luxDelta != INVALID_LUX) {
+                maxIncreaseTimeSecs = mLuxDeltaToRampIncreaseMaxMillis.interpolate(luxDelta)
+                        / 1000.0f;
+                maxDecreaseTimeSecs = mLuxDeltaToRampDecreaseMaxMillis.interpolate(luxDelta)
+                        / 1000.0f;
+            } else {
+                if (mUseCustomAnimationIncreaseMaxTime) {
+                    maxIncreaseTimeSecs = CUSTOM_ANIMATION_INCREASE_MAX_TIME_SECS;
+                } else {
+                    maxIncreaseTimeSecs = mAnimationIncreaseMaxTimeSecs;
+                }
+                maxDecreaseTimeSecs = mAnimationDecreaseMaxTimeSecs;
+            }
+        }
+        mUseCustomAnimationIncreaseMaxTime = false;
         return setAnimationTarget(targetLinear, rate, maxIncreaseTimeSecs, maxDecreaseTimeSecs);
     }
+
     private boolean setAnimationTarget(float targetLinear, float rate,
             float maxIncreaseTimeSecs, float maxDecreaseTimeSecs) {
+        updateCurrentRampGamma(targetLinear);
         // Convert the target from the linear into the HLG space.
-        final float target = BrightnessUtils.convertLinearToGamma(targetLinear);
+        final float target = convertLinearToGammaSpace(targetLinear, mCurrentRampGamma);
 
         // Immediately jump to the target the first time.
         if (mFirstTime || rate <= 0) {
@@ -147,6 +201,27 @@ class RampAnimator<T> {
         return changed;
     }
 
+    private void updateCurrentRampGamma(float targetLinear) {
+        if (Float.isNaN(mBrighteningRampGamma) || Float.isNaN(mDarkeningRampGamma)) {
+            return;
+        }
+        if (Float.isNaN(mCurrentRampGamma)) {
+            // This is the initial brightness transition, mCurrentValue=0.
+            mCurrentRampGamma = mBrighteningRampGamma;
+            return;
+        }
+        float currentValueLinear = convertGammaToLinearSpace(mCurrentValue, mCurrentRampGamma);
+        float newRampGamma =
+                targetLinear > currentValueLinear ? mBrighteningRampGamma : mDarkeningRampGamma;
+        if (newRampGamma != mCurrentRampGamma) {
+            // The HLG space is associated with a ramp gamma value, so when that value changes,
+            // the values in the HLG space need to be updated.
+            mCurrentValue = convertLinearToGammaSpace(currentValueLinear, newRampGamma);
+            mAnimatedValue = mCurrentValue;
+            mCurrentRampGamma = newRampGamma;
+        }
+    }
+
     /**
      * Returns true if the animation is running.
      */
@@ -161,9 +236,8 @@ class RampAnimator<T> {
     private void setPropertyValue(float val) {
         // To avoid linearVal inconsistency when converting to HLG and back to linear space
         // used original target linear value for final animation step
-        float linearVal =
-                val == mTargetHlgValue ? mTargetLinearValue : BrightnessUtils.convertGammaToLinear(
-                        val);
+        float linearVal = val == mTargetHlgValue ? mTargetLinearValue : convertGammaToLinearSpace(
+                val, mCurrentRampGamma);
         mProperty.setValue(mObject, linearVal);
     }
 
@@ -197,6 +271,33 @@ class RampAnimator<T> {
         }
     }
 
+    /**
+     * Convert from linear to HLG space.
+     * @param value The linear value to be converted
+     * @param rampGamma The ramp gamma value to apply, not used if NaN
+     * @return The value in HLG space
+     */
+    private static float convertLinearToGammaSpace(float value, float rampGamma) {
+        if (!Float.isNaN(rampGamma)) {
+            value = (float) Math.pow(value, 1.0f / rampGamma);
+        }
+        return BrightnessUtils.convertLinearToGamma(value);
+    }
+
+    /**
+     * Convert from HLG to linear space.
+     * @param value The HLG value to be converted
+     * @param rampGamma The ramp gamma value to apply, not used if NaN
+     * @return The value in linear space
+     */
+    private static float convertGammaToLinearSpace(float value, float rampGamma) {
+        value = BrightnessUtils.convertGammaToLinear(value);
+        if (!Float.isNaN(rampGamma)) {
+            value = (float) Math.pow(value, rampGamma);
+        }
+        return value;
+    }
+
     public interface Listener {
         void onAnimationEnd();
     }
@@ -227,11 +328,22 @@ class RampAnimator<T> {
          * Sets the maximum time that a brightness animation can take.
          */
         public void setAnimationTimeLimits(long animationRampIncreaseMaxTimeMillis,
-                long animationRampDecreaseMaxTimeMillis) {
+                long animationRampDecreaseMaxTimeMillis, Spline luxDeltaToRampIncreaseMaxMillis,
+                Spline luxDeltaToRampDecreaseMaxMillis) {
             mFirst.setAnimationTimeLimits(animationRampIncreaseMaxTimeMillis,
-                    animationRampDecreaseMaxTimeMillis);
+                    animationRampDecreaseMaxTimeMillis, luxDeltaToRampIncreaseMaxMillis,
+                    luxDeltaToRampDecreaseMaxMillis);
             mSecond.setAnimationTimeLimits(animationRampIncreaseMaxTimeMillis,
-                    animationRampDecreaseMaxTimeMillis);
+                    animationRampDecreaseMaxTimeMillis, luxDeltaToRampIncreaseMaxMillis,
+                    luxDeltaToRampDecreaseMaxMillis);
+        }
+
+        /**
+         * Sets the gammas for the brightening and darkening ramp animations.
+         */
+        public void setRampGammaValues(float brighteningRampGamma, float darkeningRampGamma) {
+            mFirst.setRampGammaValues(brighteningRampGamma, darkeningRampGamma);
+            mSecond.setRampGammaValues(brighteningRampGamma, darkeningRampGamma);
         }
 
         /**
@@ -246,14 +358,15 @@ class RampAnimator<T> {
          * @param ignoreAnimationLimits if mAnimationIncreaseMaxTimeSecs and
          *                              mAnimationDecreaseMaxTimeSecs should be respected
          *                              when adjusting animation speed
+         * @param luxDelta The change in ambient light that triggered this animation.
          * @return True if either target differs from the previous target.
          */
         public boolean animateTo(float linearFirstTarget, float linearSecondTarget, float rate,
-                boolean ignoreAnimationLimits) {
+                boolean ignoreAnimationLimits, float luxDelta) {
             boolean animationTargetChanged = mFirst.setAnimationTarget(linearFirstTarget, rate,
-                    ignoreAnimationLimits);
+                    ignoreAnimationLimits, luxDelta);
             animationTargetChanged |= mSecond.setAnimationTarget(linearSecondTarget, rate,
-                    ignoreAnimationLimits);
+                    ignoreAnimationLimits, luxDelta);
             boolean shouldBeAnimating = isAnimating();
 
             if (shouldBeAnimating != mAwaitingCallback) {
@@ -261,8 +374,7 @@ class RampAnimator<T> {
                     mAwaitingCallback = true;
                     postAnimationCallback();
                 } else if (mAwaitingCallback) {
-                    mChoreographer.removeCallbacks(Choreographer.CALLBACK_ANIMATION,
-                            mAnimationCallback, null);
+                    mChoreographer.removeVsyncCallback(mAnimationCallback);
                     mAwaitingCallback = false;
                 }
             }
@@ -284,13 +396,13 @@ class RampAnimator<T> {
         }
 
         private void postAnimationCallback() {
-            mChoreographer.postCallback(Choreographer.CALLBACK_ANIMATION, mAnimationCallback, null);
+            mChoreographer.postVsyncCallback(mAnimationCallback);
         }
 
-        private final Runnable mAnimationCallback = new Runnable() {
+        private final VsyncCallback mAnimationCallback = new VsyncCallback() {
             @Override // Choreographer callback
-            public void run() {
-                long frameTimeNanos = mChoreographer.getFrameTimeNanos();
+            public void onVsync(Choreographer.FrameData frameData) {
+                long frameTimeNanos = frameData.getFrameTimeNanos();
                 mFirst.performNextAnimationStep(frameTimeNanos);
                 mSecond.performNextAnimationStep(frameTimeNanos);
                 if (isAnimating()) {
@@ -303,5 +415,13 @@ class RampAnimator<T> {
                 }
             }
         };
+
+        public void setUseCustomAnimationIncreaseMaxTime(boolean useCustomAnimationMaxTime) {
+            if (!Flags.updateIncreaseBrightnessRampSpeed()) {
+                return; // no-op
+            }
+            mFirst.mUseCustomAnimationIncreaseMaxTime = useCustomAnimationMaxTime;
+            mSecond.mUseCustomAnimationIncreaseMaxTime = useCustomAnimationMaxTime;
+        }
     }
 }

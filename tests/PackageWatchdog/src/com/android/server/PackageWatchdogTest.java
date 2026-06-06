@@ -41,13 +41,11 @@ import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.VersionedPackage;
-import android.crashrecovery.flags.Flags;
 import android.net.ConnectivityModuleConnector;
 import android.net.ConnectivityModuleConnector.ConnectivityModuleHealthListener;
 import android.os.Handler;
 import android.os.SystemProperties;
 import android.os.test.TestLooper;
-import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -789,6 +787,38 @@ public class PackageWatchdogTest {
     }
 
     /**
+     * Assert that random package failures do not cause explicit health check failure.
+     */
+    @Test
+    public void testExplicitHealthCheck_doesNotMitigateUnrelatedPackageFailure() {
+        // setup test observer with watchdog
+        TestObserver observer = new TestObserver(OBSERVER_NAME_1);
+        observer.setMayObservePackages(true);
+        observer.setPersistent(true);
+        PackageWatchdog watchdog = createWatchdog();
+        watchdog.registerHealthObserver(mTestExecutor, observer);
+
+        // Start an explicit health check for a different package (APP_B)
+        // This is required to ensure that mUptimeAtLastStateSync is > 0
+        watchdog.startExplicitHealthCheck(List.of(APP_B),
+                PackageWatchdog.DEFAULT_OBSERVING_DURATION_MS * 2,
+                        observer);
+        mTestLooper.dispatchAll();
+
+        // Trigger unrelated package failure without breaching DEFAULT_TRIGGER_FAILURE_COUNT
+        // and move time forward, which causes health check duration to expire
+        watchdog.notifyPackageFailure(List.of(new VersionedPackage(APP_A, VERSION_CODE)),
+                PackageWatchdog.FAILURE_REASON_UNKNOWN);
+        moveTimeForwardAndDispatch(PackageWatchdog.DEFAULT_OBSERVING_DURATION_MS + 1);
+
+        // Simulates SHUTDOWN broadcast for Package Watchdog
+        watchdog.writeNow();
+        mTestLooper.dispatchAll();
+
+        assertThat(observer.mMitigatedPackages).doesNotContain(APP_A);
+    }
+
+    /**
      * Tests failure when health check duration is different from package observation duration
      * Failure is also notified only once.
      */
@@ -904,26 +934,6 @@ public class PackageWatchdogTest {
         // Verify that state resets to INACTIVE
         m4.resetHealthState(LONG_DURATION);
         assertThat(m4.getHealthCheckStateLocked()).isEqualTo(HealthCheckState.INACTIVE);
-    }
-
-    @Test
-    @RequiresFlagsDisabled(Flags.FLAG_REFACTOR_CRASHRECOVERY)
-    public void testNetworkStackFailureRecoverabilityDetection() {
-        final PackageWatchdog wd = createWatchdog();
-
-        // Start observing with failure handling
-        TestObserver observer = new TestObserver(OBSERVER_NAME_1,
-                PackageHealthObserverImpact.USER_IMPACT_LEVEL_100);
-        wd.startExplicitHealthCheck(Collections.singletonList(APP_A), SHORT_DURATION, observer);
-
-        // Notify of NetworkStack failure
-        mConnectivityModuleCallbackCaptor.getValue().onNetworkStackFailure(APP_A);
-
-        // Run handler so package failures are dispatched to observers
-        mTestLooper.dispatchAll();
-
-        // Verify the NetworkStack observer is notified
-        assertThat(observer.mMitigatedPackages).isEmpty();
     }
 
     /** Test default values are used when device property is invalid. */
@@ -1634,11 +1644,6 @@ public class PackageWatchdogTest {
             watchdog.onPackagesReady();
             // Verify controller by default is started when packages are ready
             assertThat(controller.mIsEnabled).isTrue();
-
-            if (!Flags.refactorCrashrecovery()) {
-                verify(mConnectivityModuleConnector).registerHealthListener(
-                        mConnectivityModuleCallbackCaptor.capture());
-            }
         }
         mAllocatedWatchdogs.add(watchdog);
         return watchdog;

@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -39,9 +40,8 @@ import java.util.Objects;
 /**
  * Description of an event that should recur over time at a specific interval
  * between two anchor points in time.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class RecurrenceRule implements Parcelable {
     private static final String TAG = "RecurrenceRule";
@@ -49,7 +49,7 @@ public class RecurrenceRule implements Parcelable {
 
     private static final int VERSION_INIT = 0;
 
-    /** {@hide} */
+    @Hide
     @VisibleForTesting
     public static Clock sClock = Clock.systemDefaultZone();
 

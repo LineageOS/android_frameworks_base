@@ -19,3 +19,11 @@ per-file TimeoutRecord.java = file:/PERFORMANCE_OWNERS
 
 # ApplicationSharedMemory
 per-file *ApplicationSharedMemory* = file:/PERFORMANCE_OWNERS
+
+# Memcg memory accounting
+per-file MemcgProcMemoryUtil.java = file:/PERFORMANCE_OWNERS
+per-file MemcgProcMemoryUtil.java = file:/MEMORY_OWNERS
+
+# Memory statistics
+per-file KernelAllocationStats.java = set noparent
+per-file KernelAllocationStats.java = file:/MEMORY_OWNERS

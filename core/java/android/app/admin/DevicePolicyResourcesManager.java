@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -47,9 +48,7 @@ public class DevicePolicyResourcesManager {
     private final Context mContext;
     private final IDevicePolicyManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected DevicePolicyResourcesManager(Context context, IDevicePolicyManager service) {
         mContext = context;
         mService = service;
@@ -86,8 +85,6 @@ public class DevicePolicyResourcesManager {
      * </ul>
      *
      * @param drawables The list of {@link DevicePolicyDrawableResource} to update.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.UPDATE_DEVICE_MANAGEMENT_RESOURCES)
@@ -112,8 +109,6 @@ public class DevicePolicyResourcesManager {
      * when a resource has been reset successfully.
      *
      * @param drawableIds The list of IDs to remove.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.UPDATE_DEVICE_MANAGEMENT_RESOURCES)
@@ -410,8 +405,6 @@ public class DevicePolicyResourcesManager {
      * </ul>
      *
      * @param strings The list of {@link DevicePolicyStringResource} to update.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.UPDATE_DEVICE_MANAGEMENT_RESOURCES)
@@ -435,8 +428,6 @@ public class DevicePolicyResourcesManager {
      * when a resource has been reset successfully.
      *
      * @param stringIds The list of IDs to remove the updated resources for.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.UPDATE_DEVICE_MANAGEMENT_RESOURCES)

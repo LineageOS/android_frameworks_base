@@ -16,6 +16,7 @@
 
 package android.content.pm.parsing.result;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 /**
@@ -24,9 +25,8 @@ import android.annotation.Nullable;
  *
  * When using this class, keep in mind that all {@link ParseInput}s and {@link ParseResult}s
  * are the exact same object, scoped per thread, thrown around and casted for type safety.
- *
- * @hide
  */
+@Hide
 public interface ParseResult<ResultType> {
 
     /**

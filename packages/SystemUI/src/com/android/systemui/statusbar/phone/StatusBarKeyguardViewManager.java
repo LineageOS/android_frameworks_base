@@ -16,12 +16,13 @@
 
 package com.android.systemui.statusbar.phone;
 
+import static android.security.Flags.secureLockDevice;
 import static android.view.WindowInsets.Type.navigationBars;
 
 import static com.android.systemui.bouncer.shared.constants.KeyguardBouncerConstants.EXPANSION_HIDDEN;
 import static com.android.systemui.plugins.ActivityStarter.OnDismissAction;
-import static com.android.systemui.statusbar.phone.BiometricUnlockController.MODE_WAKE_AND_UNLOCK;
-import static com.android.systemui.statusbar.phone.BiometricUnlockController.MODE_WAKE_AND_UNLOCK_PULSING;
+import static com.android.systemui.statusbar.phone.BiometricUnlockController.MODE_WAKE_AND_DISMISS;
+import static com.android.systemui.statusbar.phone.BiometricUnlockController.MODE_WAKE_AND_DISMISS_PULSING;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
@@ -68,7 +69,6 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
 import com.android.systemui.dock.DockManager;
 import com.android.systemui.dreams.DreamOverlayStateController;
 import com.android.systemui.keyguard.DismissCallbackRegistry;
-import com.android.systemui.keyguard.KeyguardWmStateRefactor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardDismissActionInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardDismissTransitionInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
@@ -80,9 +80,11 @@ import com.android.systemui.navigationbar.TaskbarDelegate;
 import com.android.systemui.navigationbar.views.NavigationBarView;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
+import com.android.systemui.res.R;
 import com.android.systemui.scene.domain.interactor.SceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.scene.shared.model.Overlays;
+import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceInteractor;
 import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shade.ShadeExpansionChangeEvent;
 import com.android.systemui.shade.ShadeExpansionListener;
@@ -165,6 +167,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
     private final Lazy<ShadeController> mShadeController;
     private final Lazy<SceneInteractor> mSceneInteractorLazy;
     private final Lazy<DeviceEntryInteractor> mDeviceEntryInteractorLazy;
+    private final Lazy<SecureLockDeviceInteractor> mSecureLockDeviceInteractor;
     private final DismissCallbackRegistry mDismissCallbackRegistry;
     private final CommunalSceneInteractor mCommunalSceneInteractor;
 
@@ -322,6 +325,10 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
     private OnDismissAction mAfterKeyguardGoneAction;
     private Runnable mKeyguardGoneCancelAction;
     private boolean mDismissActionWillAnimateOnKeyguard;
+    private boolean mSecureLockDeviceBiometricAuthVisible = false;
+    private boolean mSecureLockDeviceEnabled = false;
+    private boolean mSecureLockDeviceUnlockComplete = false;
+
     private final ArrayList<Runnable> mAfterKeyguardGoneRunnables = new ArrayList<>();
 
     // Dismiss action to be launched when we stop dozing or the keyguard is gone.
@@ -395,7 +402,8 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
             Lazy<DeviceEntryInteractor> deviceEntryInteractorLazy,
             DismissCallbackRegistry dismissCallbackRegistry,
             Lazy<BouncerInteractor> bouncerInteractor,
-            CommunalSceneInteractor communalSceneInteractor
+            CommunalSceneInteractor communalSceneInteractor,
+            Lazy<SecureLockDeviceInteractor> secureLockDeviceInteractor
     ) {
         mContext = context;
         mExecutor = executor;
@@ -431,6 +439,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
         mDeviceEntryInteractorLazy = deviceEntryInteractorLazy;
         mDismissCallbackRegistry = dismissCallbackRegistry;
         mCommunalSceneInteractor = communalSceneInteractor;
+        mSecureLockDeviceInteractor = secureLockDeviceInteractor;
     }
 
     KeyguardTransitionInteractor mKeyguardTransitionInteractor;
@@ -511,7 +520,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
                 this::consumeCanShowAlternateBouncer
         );
 
-        if (KeyguardWmStateRefactor.isEnabled()) {
+        if (SceneContainerFlag.isEnabled()) {
             // Show the keyguard views whenever we've told WM that the lockscreen is visible.
             mJavaAdapter.alwaysCollectFlow(
                     mStatusBarKeyguardViewManagerInteractor.getKeyguardViewVisibility(),
@@ -519,8 +528,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
 
             mJavaAdapter.alwaysCollectFlow(
                     mStatusBarKeyguardViewManagerInteractor.getKeyguardViewOcclusionState(),
-                    (occlusionState) -> setOccluded(
-                            occlusionState.getOccluded(), occlusionState.getAnimate()));
+                    this::setOccluded);
 
             mJavaAdapter.alwaysCollectFlow(
                     mStatusBarKeyguardViewManagerInteractor
@@ -530,12 +538,51 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
                         mKeyguardStateController.notifyKeyguardState(true, mLastOccluded);
                     });
         }
+
+        if (secureLockDevice()) {
+            mJavaAdapter.alwaysCollectFlow(
+                    mSecureLockDeviceInteractor.get().isSecureLockDeviceEnabled(),
+                    this::notifySecureLockDeviceEnabledChange);
+            mJavaAdapter.alwaysCollectFlow(
+                    mSecureLockDeviceInteractor.get().isFullyUnlockedAndReadyToDismiss(),
+                    this::onFullyUnlockedAndReadyToDismissInSecureLockDevice);
+            if (!SceneContainerFlag.isEnabled()) {
+                mJavaAdapter.alwaysCollectFlow(
+                        mSecureLockDeviceInteractor.get().isBiometricAuthVisible(),
+                        this::notifySecureLockDeviceBiometricAuthVisibilityChange);
+            }
+        }
+    }
+
+    @VisibleForTesting
+    void notifySecureLockDeviceBiometricAuthVisibilityChange(boolean visible) {
+        SceneContainerFlag.assertInLegacyMode();
+        if (!mSecureLockDeviceUnlockComplete && mSecureLockDeviceBiometricAuthVisible && !visible) {
+            reset(/*hideBouncerWhenShowing =*/ true);
+        }
+        mSecureLockDeviceBiometricAuthVisible = visible;
+
+    }
+
+    @VisibleForTesting
+    void notifySecureLockDeviceEnabledChange(boolean enabled) {
+        mSecureLockDeviceEnabled = enabled;
+    }
+
+    @VisibleForTesting
+    void onFullyUnlockedAndReadyToDismissInSecureLockDevice(boolean readyToDismiss) {
+        mSecureLockDeviceUnlockComplete = readyToDismiss;
+        if (readyToDismiss) {
+            mPrimaryBouncerInteractor.notifyKeyguardAuthenticatedBiometrics(true);
+            mKeyguardDismissTransitionInteractor.startDismissKeyguardTransition(
+                    "SBKVM#onSecureLockDeviceBiometricAuthComplete");
+        }
     }
 
     @VisibleForTesting
     void consumeFromAlternateBouncerTransitionSteps(TransitionStep step) {
         SceneContainerFlag.assertInLegacyMode();
-        hideAlternateBouncer(false);
+        hideAlternateBouncer(/* updateScrim */ false, /* clearDismissAction */ false);
     }
 
     /**
@@ -546,7 +593,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
     void consumeKeyguardAuthenticatedBiometricsHandled(Unit handled) {
         SceneContainerFlag.assertInLegacyMode();
         if (mAlternateBouncerInteractor.isVisibleState()) {
-            hideAlternateBouncer(false);
+            hideAlternateBouncer(/* updateScrim */ false, /* clearDismissAction */ false);
         }
     }
 
@@ -811,12 +858,14 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
         hideAlternateBouncer(
                 /* updateScrim= */ false,
                 // When the scene framework is on, don't ever clear the pending dismiss action from
-                /* clearDismissAction= */ !SceneContainerFlag.isEnabled());
+                /* clearDismissAction= */ false);
         if (mKeyguardStateController.isShowing() && !isBouncerShowing()) {
             if (SceneContainerFlag.isEnabled()) {
-                mSceneInteractorLazy.get().showOverlay(
-                        Overlays.Bouncer,
-                        "primary bouncer requested"
+                mDeviceEntryInteractorLazy.get().attemptDeviceEntry(
+                        /* loggingReason */ "SBKVM.showPrimaryBouncer, reason: " + reason,
+                        /* callback */ null,
+                        /* skipShowingAlternateBouncer */ true
+
                 );
             } else {
                 mPrimaryBouncerInteractor.show(scrimmed, reason);
@@ -953,11 +1002,11 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
 
     private boolean isWakeAndUnlocking() {
         int mode = mBiometricUnlockController.getMode();
-        return mode == MODE_WAKE_AND_UNLOCK || mode == MODE_WAKE_AND_UNLOCK_PULSING;
+        return mode == MODE_WAKE_AND_DISMISS || mode == MODE_WAKE_AND_DISMISS_PULSING;
     }
 
     /**
-     * Adds a {@param runnable} to be executed after Keyguard is gone.
+     * Adds a {@code runnable} to be executed after Keyguard is gone.
      */
     public void addAfterKeyguardGoneRunnable(Runnable runnable) {
         if (SceneContainerFlag.isEnabled()) {
@@ -975,6 +1024,10 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
     }
 
     public void reset(boolean hideBouncerWhenShowing, boolean isFalsingReset) {
+        if (secureLockDevice() && hideBouncerWhenShowing && mSecureLockDeviceEnabled) {
+            mSecureLockDeviceInteractor.get().onBiometricAuthUiHidden();
+        }
+
         if (mKeyguardStateController.isShowing() && !bouncerIsAnimatingAway()) {
             final boolean isOccluded = mKeyguardStateController.isOccluded();
             // Hide quick settings.
@@ -985,7 +1038,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
                 if (hideBouncerWhenShowing || needsFullscreenBouncer()) {
                     // We're removing "reset" in the refactor - bouncer will be hidden by the root
                     // cause of the "reset" calls.
-                    if (!KeyguardWmStateRefactor.isEnabled()) {
+                    if (!SceneContainerFlag.isEnabled()) {
                         hideBouncer(false /* destroyView */);
                     }
                 }
@@ -993,7 +1046,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
                 showBouncerOrKeyguard(hideBouncerWhenShowing, isFalsingReset, "reset");
             }
             if (!SceneContainerFlag.isEnabled() && hideBouncerWhenShowing && isBouncerShowing()) {
-                hideAlternateBouncer(true);
+                hideAlternateBouncer(/* updateScrim */ true, /* clearDismissAction */ true);
                 mDismissCallbackRegistry.notifyDismissCancelled();
                 mPrimaryBouncerInteractor.setDismissAction(null, null);
             }
@@ -1003,13 +1056,8 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
     }
 
     @Override
-    public void hideAlternateBouncer(boolean updateScrim) {
-        hideAlternateBouncer(updateScrim, /* clearDismissAction= */ true);
-    }
-
-    @Override
     public void hideAlternateBouncer(boolean updateScrim, boolean clearDismissAction) {
-        if (clearDismissAction) {
+        if (clearDismissAction && SceneContainerFlag.isEnabled()) {
             mKeyguardDismissActionInteractor.get().clearDismissAction();
         }
 
@@ -1054,6 +1102,11 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
                             .alpha(1f)
                             .setDuration(NAV_BAR_CONTENT_FADE_DURATION)
                             .start());
+        }
+
+        if (needsFullscreenBouncer()) {
+            showBouncerOrKeyguard(/* hideBouncerWhenShowing=*/false, /* isFalsingReset=*/false,
+                    "onStartedWakingUp");
         }
     }
 
@@ -1123,7 +1176,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
     }
 
     @Override
-    public void setOccluded(boolean occluded, boolean animate) {
+    public void setOccluded(boolean occluded) {
         final boolean wasOccluded = mKeyguardStateController.isOccluded();
         final boolean isOccluding = !wasOccluded && occluded;
         final boolean isUnOccluding = wasOccluded  && !occluded;
@@ -1354,6 +1407,11 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
         if (!canHandleBackPressed()) {
             return;
         }
+        if (secureLockDevice() && mSecureLockDeviceEnabled
+                && mSecureLockDeviceBiometricAuthVisible) {
+            mSecureLockDeviceInteractor.get().onBiometricAuthUiHidden();
+        }
+
         mStatusBarStateController.setLeaveOpenOnKeyguardHide(false);
 
         boolean hideBouncerOverDreamOrHub = isBouncerShowing()
@@ -1425,6 +1483,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
     private Runnable mMakeNavigationBarVisibleRunnable = new Runnable() {
         @Override
         public void run() {
+            SceneContainerFlag.assertInLegacyMode();
             NavigationBarView view = mCentralSurfaces.getNavigationBarView();
             if (view != null) {
                 view.setVisibility(View.VISIBLE);
@@ -1498,6 +1557,12 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
      * Updates the visibility of the nav bar window (which will cause insets changes).
      */
     protected void updateNavigationBarVisibility(boolean navBarVisible) {
+        if (SceneContainerFlag.isEnabled()) {
+            // When the scene container is enabled, navigation bar visibility is controlled from the
+            // SceneContainer composable.
+            return;
+        }
+
         if (mCentralSurfaces.getNavigationBarView() != null
                 || (mTaskbarDelegate != null && mTaskbarDelegate.isInitialized())) {
             if (navBarVisible) {
@@ -1521,14 +1586,11 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
      */
     public boolean isNavBarVisible() {
         boolean isWakeAndUnlockPulsing = mBiometricUnlockController != null
-                && mBiometricUnlockController.getMode() == MODE_WAKE_AND_UNLOCK_PULSING;
+                && mBiometricUnlockController.getMode() == MODE_WAKE_AND_DISMISS_PULSING;
         boolean keyguardVisible = mKeyguardStateController.isVisible();
         boolean hideWhileDozing = mDozing && !isWakeAndUnlockPulsing;
-        boolean showNavBarForPulsing = !com.android.systemui.Flags.newDozingKeyguardStates()
-                && mPulsing && !mIsDocked;
-        boolean keyguardWithGestureNav = (keyguardVisible && !mDozing && !mScreenOffAnimationPlaying
-                || showNavBarForPulsing)
-                && mGesturalNav;
+        boolean keyguardWithGestureNav = (keyguardVisible && !mDozing
+                && !mScreenOffAnimationPlaying) && mGesturalNav;
         return (!keyguardVisible && !hideWhileDozing && !mScreenOffAnimationPlaying
                 || primaryBouncerIsShowing()
                 || mRemoteInputActive
@@ -1541,7 +1603,8 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
      */
     protected boolean getLastNavBarVisible() {
         boolean keyguardShowing = mLastShowing && !mLastOccluded;
-        boolean hideWhileDozing = mLastDozing && mLastBiometricMode != MODE_WAKE_AND_UNLOCK_PULSING;
+        boolean hideWhileDozing = mLastDozing
+                && mLastBiometricMode != MODE_WAKE_AND_DISMISS_PULSING;
         boolean keyguardWithGestureNav = (keyguardShowing && !mLastDozing
                 && !mLastScreenOffAnimationPlaying || mLastPulsing && !mLastIsDocked)
                 && mLastGesturalNav;
@@ -1615,13 +1678,20 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
      * fingerprint and the keyguard should immediately dismiss.
      */
     public void notifyKeyguardAuthenticated(boolean strongAuth) {
+        // Keyguard dismissal handled by KeyguardBouncerViewBinder, because passive authentication
+        // methods like face auth will require manual confirmation of the auth success from the user
+        // on the UI.
+        if (secureLockDevice() && mSecureLockDeviceEnabled) {
+            return;
+        }
+
         mPrimaryBouncerInteractor.notifyKeyguardAuthenticatedBiometrics(strongAuth);
 
         if (mAlternateBouncerInteractor.isVisibleState()) {
             executeAfterKeyguardGoneAction();
         }
 
-        if (KeyguardWmStateRefactor.isEnabled()) {
+        if (SceneContainerFlag.isEnabled()) {
             mKeyguardDismissTransitionInteractor.startDismissKeyguardTransition(
                     "SBKVM#keyguardAuthenticated");
         }
@@ -1825,6 +1895,11 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
      * Returns if bouncer needs fullscreen bouncer. i.e. sim pin security method
      */
     public boolean needsFullscreenBouncer() {
+        // Non scene_container code path to always show the bouncer without lockscreen
+        if (mContext.getResources().getBoolean(R.bool.config_alwaysShowBouncerWhenLocked)) {
+            return true;
+        }
+
         KeyguardSecurityModel.SecurityMode mode = mKeyguardSecurityModel.getSecurityMode(
                 mSelectedUserInteractor.getSelectedUserId());
         return mode == KeyguardSecurityModel.SecurityMode.SimPin

@@ -10,7 +10,6 @@ package {
 filegroup {
     name: "services.accessibility-sources",
     srcs: ["java/**/*.java"],
-    exclude_srcs: ["java/**/a11ychecker/*.java"],
     path: "java",
     visibility: ["//frameworks/base/services"],
 }

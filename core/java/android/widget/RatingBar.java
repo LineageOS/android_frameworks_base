@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
@@ -59,14 +60,12 @@ public class RatingBar extends AbsSeekBar {
 
     /**
      * Key used for generating Text-to-Speech output regarding the current star rating.
-     * @hide
      */
     @TestApi
     public static final String PLURALS_RATING = "rating";
 
     /**
      * Key used for generating Text-to-Speech output regarding the maximum star count.
-     * @hide
      */
     @TestApi
     public static final String PLURALS_MAX = "max";
@@ -365,7 +364,7 @@ public class RatingBar extends AbsSeekBar {
         return RatingBar.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);

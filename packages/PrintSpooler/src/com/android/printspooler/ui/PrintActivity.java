@@ -18,22 +18,18 @@ package com.android.printspooler.ui;
 
 import android.annotation.NonNull;
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.app.Dialog;
-import android.app.DialogFragment;
+import android.app.ActivityOptions;
 import android.app.Fragment;
 import android.app.FragmentTransaction;
 import android.app.LoaderManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.IntentSender.SendIntentException;
 import android.content.Loader;
 import android.content.ServiceConnection;
 import android.content.SharedPreferences;
-import android.content.SharedPreferences.OnSharedPreferenceChangeListener;
-import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.ResolveInfo;
 import android.content.res.Configuration;
@@ -98,7 +94,6 @@ import com.android.printspooler.model.RemotePrintDocument.RemotePrintDocumentInf
 import com.android.printspooler.renderer.IPdfEditor;
 import com.android.printspooler.renderer.PdfManipulationService;
 import com.android.printspooler.stats.StatsAsyncLogger;
-import com.android.printspooler.util.ApprovedPrintServices;
 import com.android.printspooler.util.MediaSizeUtils;
 import com.android.printspooler.util.MediaSizeUtils.MediaSizeComparator;
 import com.android.printspooler.util.PageRangeUtils;
@@ -156,6 +151,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
     private static final int ACTIVITY_REQUEST_CREATE_FILE = 1;
     private static final int ACTIVITY_REQUEST_SELECT_PRINTER = 2;
     private static final int ACTIVITY_REQUEST_POPULATE_ADVANCED_PRINT_OPTIONS = 3;
+    private static final int SETUP_INTENT_REQUEST_CODE = 4;
 
     private static final int DEST_ADAPTER_MAX_ITEM_COUNT = 9;
 
@@ -240,7 +236,11 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
      */
     private boolean mIsMoreOptionsActivityInProgress;
 
-    private ImageView mPrintButton;
+    // Print/save button.  Only one of these is used, depending on Flags.updatedButtonLayout.
+    private ImageView mPrintImageButton;
+    private Button mPrintButton;
+
+    private Button mCancelButton;
 
     private ProgressMessageController mProgressMessageController;
     private MutexFileProvider mFileProvider;
@@ -252,6 +252,8 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
     private PageRange[] mSelectedPages;
 
     private String mCallingPackageName;
+
+    private int mCallingPackageUid;
 
     private int mCurrentPageCount;
 
@@ -274,6 +276,9 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
     /** Is doFinish() already in progress */
     private boolean mIsFinishing;
 
+    /** Printer that is being currently set up or null */
+    private PrinterInfo mSetupInProgress;
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -286,6 +291,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             mIsMoreOptionsActivityInProgress =
                     savedInstanceState.getBoolean(MORE_OPTIONS_ACTIVITY_IN_PROGRESS_KEY);
         }
+        mSetupInProgress = null;
 
         mPrintJob = extras.getParcelable(PrintManager.EXTRA_PRINT_JOB);
         if (mPrintJob == null) {
@@ -306,6 +312,9 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
 
         if (savedInstanceState == null) {
             MetricsLogger.action(this, MetricsEvent.PRINT_PREVIEW, mCallingPackageName);
+            Log.i(LOG_TAG, "Starting print preview for " + mCallingPackageName);
+        } else {
+            Log.i(LOG_TAG, "Resuming print preview for " + mCallingPackageName);
         }
 
         // This will take just a few milliseconds, so just wait to
@@ -519,6 +528,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
 
     @Override
     public void onMalformedPdfFile() {
+        Log.e(LOG_TAG, "Cannot print a malformed PDF file");
         onPrintDocumentError("Cannot print a malformed PDF file");
         mPrintedDocument.invalid();
         setState(STATE_FILE_INVALID);
@@ -526,20 +536,19 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
 
     @Override
     public void onSecurePdfFile() {
+        Log.e(LOG_TAG, "Cannot print a password protected PDF file");
         onPrintDocumentError("Cannot print a password protected PDF file");
         mPrintedDocument.invalid();
         setState(STATE_FILE_INVALID);
     }
 
     private void onPrintDocumentError(String message) {
+        Log.e(LOG_TAG, "Document error: " + message);
         setState(mProgressMessageController.cancel());
         ensureErrorUiShown(
                 getString(R.string.print_cannot_load_page), PrintErrorFragment.ACTION_NONE);
 
         setState(STATE_UPDATE_FAILED);
-        if (DEBUG) {
-            Log.i(LOG_TAG, "PrintJob state[" +  PrintJobInfo.STATE_FAILED + "] reason: " + message);
-        }
         PrintSpoolerService spooler = mSpoolerProvider.getSpooler();
         // Use a cancel state for the spooler.  This will prevent the notification from getting
         // displayed and will remove the job.  The notification (which displays the cancel and
@@ -675,11 +684,14 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         }
 
         // Update the preview controller.
-        mPrintPreviewController.onContentUpdated(contentUpdated,
+        mPrintPreviewController.onContentUpdated(
+                contentUpdated,
                 getAdjustedPageCount(documentInfo.info),
                 mPrintedDocument.getDocumentInfo().pagesWrittenToFile,
-                mSelectedPages, mPrintJob.getAttributes().getMediaSize(),
-                mPrintJob.getAttributes().getMinMargins());
+                mSelectedPages,
+                mPrintJob.getAttributes().getMediaSize(),
+                mPrintJob.getAttributes().getMinMargins(),
+                mPrintJob.getAttributes().getColorMode());
     }
 
 
@@ -731,6 +743,10 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             case ACTIVITY_REQUEST_POPULATE_ADVANCED_PRINT_OPTIONS: {
                 onAdvancedPrintOptionsActivityResult(resultCode, data);
             } break;
+
+            case SETUP_INTENT_REQUEST_CODE: {
+                onSetupActivityResult(resultCode, data);
+            } break;
         }
     }
 
@@ -748,6 +764,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         intent.putExtra(Intent.EXTRA_PACKAGE_NAME, mCallingPackageName);
 
         try {
+            Log.d(LOG_TAG, "Starting create document activity");
             startActivityForResult(intent, ACTIVITY_REQUEST_CREATE_FILE);
         } catch (Exception e) {
             Log.e(LOG_TAG, "Could not create file", e);
@@ -758,6 +775,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
     }
 
     private void onStartCreateDocumentActivityResult(int resultCode, Intent data) {
+        Log.d(LOG_TAG, "Create document activity finished with result=" + resultCode);
         if (resultCode == RESULT_OK && data != null) {
             updateOptionsUi();
             final Uri uri = data.getData();
@@ -773,10 +791,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                 }
             });
         } else if (resultCode == RESULT_CANCELED) {
-            if (DEBUG) {
-                Log.i(LOG_TAG, "[state]" + STATE_CONFIGURING);
-            }
-
+            Log.d(LOG_TAG, "[state] " + stateName(mState) + " -> " + stateName(STATE_CONFIGURING));
             mState = STATE_CONFIGURING;
 
             // The previous update might have been canceled
@@ -797,15 +812,18 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
     }
 
     private void startSelectPrinterActivity() {
+        Log.d(LOG_TAG, "Starting select printer activity");
         Intent intent = new Intent(this, SelectPrinterActivity.class);
         startActivityForResult(intent, ACTIVITY_REQUEST_SELECT_PRINTER);
     }
 
     private void onSelectPrinterActivityResult(int resultCode, Intent data) {
+        Log.d(LOG_TAG, "Printer setup activity finished with result=" + resultCode);
         if (resultCode == RESULT_OK && data != null) {
             PrinterInfo printerInfo = data.getParcelableExtra(
                     SelectPrinterActivity.INTENT_EXTRA_PRINTER);
             if (printerInfo != null) {
+                Log.i(LOG_TAG, "SelectPrinterActivity new printer: " + printerInfo.getId());
                 mCurrentPrinter = printerInfo;
                 mPrintJob.setPrinterId(printerInfo.getId());
                 mPrintJob.setPrinterName(printerInfo.getName());
@@ -828,6 +846,14 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         }
 
         if (mCurrentPrinter != null) {
+            // A printer has been selected, so the destination dropdown should no longer be in the
+            // initial selection-needed state.
+            if (mShowDestinationPrompt) {
+                mShowDestinationPrompt = false;
+                mDestinationSpinner.setPerformClickListener(null);
+                updateOptionsUi();
+            }
+
             // Trigger PrintersObserver.onChanged() to adjust selection back to current printer
             mDestinationSpinnerAdapter.notifyDataSetChanged();
         }
@@ -849,14 +875,14 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             return;
         }
 
-        if (Flags.printingTelemetry()) {
-            final String serviceName = printer.getId().getServiceName().getPackageName();
-            try {
-                final int serviceUId = getPackageManager().getApplicationInfo(serviceName, 0).uid;
-                StatsAsyncLogger.INSTANCE.AdvancedOptionsUiLaunched(serviceUId);
-            } catch (NameNotFoundException e) {
-                Log.e(LOG_TAG, "Failed to get uid for service");
-            }
+        Log.d(LOG_TAG, "Starting advanced options activity: " + mAdvancedPrintOptionsActivity);
+
+        final String serviceName = printer.getId().getServiceName().getPackageName();
+        try {
+            final int serviceUId = getPackageManager().getApplicationInfo(serviceName, 0).uid;
+            StatsAsyncLogger.INSTANCE.AdvancedOptionsUiLaunched(serviceUId);
+        } catch (NameNotFoundException e) {
+            Log.e(LOG_TAG, "Failed to get uid for service");
         }
 
         // The activity is a component name, therefore it is one or none.
@@ -880,10 +906,15 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             }
 
             mMoreOptionsButton.setEnabled(!mIsMoreOptionsActivityInProgress);
+        } else {
+            Log.e(
+                    LOG_TAG,
+                    "Advanced options activity is not exported: " + resolvedActivities.get(0));
         }
     }
 
     private void onAdvancedPrintOptionsActivityResult(int resultCode, Intent data) {
+        Log.d(LOG_TAG, "Advanced options activity finished with result=" + resultCode);
         mIsMoreOptionsActivityInProgress = false;
         mMoreOptionsButton.setEnabled(true);
 
@@ -1030,18 +1061,45 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         }
         if (isFinalState(mState)) {
             if (isFinalState(state)) {
-                if (DEBUG) {
-                    Log.i(LOG_TAG, "[state]" + state);
+                if (mState != state) {
+                    Log.d(LOG_TAG, "[state] " + stateName(mState) + " -> " + stateName(state));
                 }
                 mState = state;
                 updateOptionsUi();
             }
         } else {
-            if (DEBUG) {
-                Log.i(LOG_TAG, "[state]" + state);
+            if (mState != state) {
+                Log.d(LOG_TAG, "[state] " + stateName(mState) + " -> " + stateName(state));
             }
             mState = state;
             updateOptionsUi();
+        }
+    }
+
+    private String stateName(int state) {
+        switch (state) {
+            case STATE_INITIALIZING:
+                return "initializing";
+            case STATE_CONFIGURING:
+                return "configuring";
+            case STATE_PRINT_CONFIRMED:
+                return "print confirmed";
+            case STATE_PRINT_CANCELED:
+                return "print canceled";
+            case STATE_UPDATE_FAILED:
+                return "update failed";
+            case STATE_CREATE_FILE_FAILED:
+                return "create file failed";
+            case STATE_PRINTER_UNAVAILABLE:
+                return "printer unavailable";
+            case STATE_UPDATE_SLOW:
+                return "update slow";
+            case STATE_PRINT_COMPLETED:
+                return "print completed";
+            case STATE_FILE_INVALID:
+                return "file invalid";
+            default:
+                return "unknown state " + state;
         }
     }
 
@@ -1357,13 +1415,49 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         }
     }
 
+    private void setupAndPrint() {
+        if (!needsSetup(mCurrentPrinter)) {
+            confirmPrint();
+            return;
+        }
+
+        try {
+            Log.i(LOG_TAG, "Printer requires setup: " + mCurrentPrinter);
+            mSetupInProgress = mCurrentPrinter;
+            Intent fillInIntent = new Intent();
+            Bundle options =
+                    ActivityOptions.makeBasic()
+                            .setPendingIntentBackgroundActivityStartMode(
+                                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+                            .toBundle();
+            startIntentSenderForResult(
+                    mCurrentPrinter.getSetupIntent().getIntentSender(),
+                    SETUP_INTENT_REQUEST_CODE,
+                    fillInIntent,
+                    0,
+                    0,
+                    0,
+                    options);
+        } catch (SendIntentException e) {
+            Log.e(LOG_TAG, "Failed to send pending setup intent", e);
+            mSetupInProgress = null;
+        } catch (ActivityNotFoundException e) {
+            Log.e(
+                    LOG_TAG,
+                    "Activity not found for pending setup intent: "
+                            + mCurrentPrinter.getSetupIntent(),
+                    e);
+            mSetupInProgress = null;
+        }
+    }
+
     private void confirmPrint() {
         setState(STATE_PRINT_CONFIRMED);
 
         addCurrentPrinterToHistory();
         setUserPrinted();
 
-        // updateSelectedPagesFromTextField migth update the preview, hence apply the preview first
+        // updateSelectedPagesFromTextField might update the preview, hence apply the preview first
         updateSelectedPagesFromPreview();
         updateSelectedPagesFromTextField();
 
@@ -1376,6 +1470,62 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         if (!mPrintedDocument.isUpdating()) {
             requestCreatePdfFileOrFinish();
         }
+    }
+
+    private void onSetupActivityResult(int resultCode, Intent data) {
+        Log.d(LOG_TAG, "Setup activity finished with result=" + resultCode);
+        PrinterInfo lastSetup = mSetupInProgress;
+        mSetupInProgress = null;
+
+        // If setup did not succeed, return to preview.  The destination spinner may be empty if
+        // the printer was already withdrawn, but that was handled in onPrintersChanged.
+        if (resultCode != RESULT_OK) {
+            return;
+        }
+
+        PrinterInfo printerInfo = null;
+        if (data != null) {
+            printerInfo =
+                    data.getParcelableExtra(
+                            SelectPrinterActivity.INTENT_EXTRA_PRINTER, PrinterInfo.class);
+        }
+
+        if (printerInfo == null) {
+            // Setup succeeded, but no specific printer was returned.  If the in-progress printer
+            // is still selected and valid, return to it.  Otherwise, go directly to the select
+            // printer activity to pick a new printer.
+            if (Flags.setupUiFixes()) {
+                if (lastSetup == null || (mCurrentPrinter != null && !canPrint(mCurrentPrinter))) {
+                    startSelectPrinterActivity();
+                    return;
+                }
+
+                PrinterHolder printerHolder =
+                        mDestinationSpinnerAdapter.getPrinterHolder(lastSetup.getId());
+                if (printerHolder == null || printerHolder.removed) {
+                    startSelectPrinterActivity();
+                }
+            }
+            return;
+        }
+
+        // Allow the setup activity to return an alternate printer in case it withdraws
+        // the one originally being set up.
+        mCurrentPrinter = printerInfo;
+        mPrintJob.setPrinterId(printerInfo.getId());
+        mPrintJob.setPrinterName(printerInfo.getName());
+
+        if (canPrint(printerInfo)) {
+            updatePrintAttributesFromCapabilities(printerInfo.getCapabilities());
+            onPrinterAvailable(printerInfo);
+        } else {
+            onPrinterUnavailable(printerInfo);
+        }
+        if (mPrinterRegistry != null) {
+            mPrinterRegistry.setTrackedPrinter(printerInfo.getId());
+        }
+
+        mDestinationSpinnerAdapter.ensurePrinterInVisibleAdapterPosition(printerInfo);
     }
 
     private void bindUi() {
@@ -1460,9 +1610,17 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         mMoreOptionsButton = findViewById(R.id.more_options_button);
         mMoreOptionsButton.setOnClickListener(clickListener);
 
-        // Print button
-        mPrintButton = findViewById(R.id.print_button);
-        mPrintButton.setOnClickListener(clickListener);
+        // Action buttons
+        if (Flags.updatedButtonLayout()) {
+            mPrintButton = findViewById(R.id.print_button);
+            mPrintButton.setOnClickListener(clickListener);
+
+            mCancelButton = findViewById(R.id.cancel_button);
+            mCancelButton.setOnClickListener(clickListener);
+        } else {
+            mPrintImageButton = findViewById(R.id.print_button);
+            mPrintImageButton.setOnClickListener(clickListener);
+        }
 
         // The UI is now initialized
         mIsOptionsUiBound = true;
@@ -1539,125 +1697,13 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         }
     }
 
-    /**
-     * A dialog that asks the user to approve a {@link PrintService}. This dialog is automatically
-     * dismissed if the same {@link PrintService} gets approved by another
-     * {@link PrintServiceApprovalDialog}.
-     */
-    public static final class PrintServiceApprovalDialog extends DialogFragment
-            implements OnSharedPreferenceChangeListener {
-        private static final String PRINTSERVICE_KEY = "PRINTSERVICE";
-        private ApprovedPrintServices mApprovedServices;
-
-        /**
-         * Create a new {@link PrintServiceApprovalDialog} that ask the user to approve a
-         * {@link PrintService}.
-         *
-         * @param printService The {@link ComponentName} of the service to approve
-         * @return A new {@link PrintServiceApprovalDialog} that might approve the service
-         */
-        static PrintServiceApprovalDialog newInstance(ComponentName printService) {
-            PrintServiceApprovalDialog dialog = new PrintServiceApprovalDialog();
-
-            Bundle args = new Bundle();
-            args.putParcelable(PRINTSERVICE_KEY, printService);
-            dialog.setArguments(args);
-
-            return dialog;
-        }
-
-        @Override
-        public void onStop() {
-            super.onStop();
-
-            mApprovedServices.unregisterChangeListener(this);
-        }
-
-        @Override
-        public void onStart() {
-            super.onStart();
-
-            ComponentName printService = getArguments().getParcelable(PRINTSERVICE_KEY);
-            synchronized (ApprovedPrintServices.sLock) {
-                if (mApprovedServices.isApprovedService(printService)) {
-                    dismiss();
-                } else {
-                    mApprovedServices.registerChangeListenerLocked(this);
-                }
-            }
-        }
-
-        @Override
-        public Dialog onCreateDialog(Bundle savedInstanceState) {
-            super.onCreateDialog(savedInstanceState);
-
-            mApprovedServices = new ApprovedPrintServices(getActivity());
-
-            PackageManager packageManager = getActivity().getPackageManager();
-            CharSequence serviceLabel;
-            try {
-                ComponentName printService = getArguments().getParcelable(PRINTSERVICE_KEY);
-
-                serviceLabel = packageManager.getApplicationInfo(printService.getPackageName(), 0)
-                        .loadLabel(packageManager);
-            } catch (NameNotFoundException e) {
-                serviceLabel = null;
-            }
-
-            AlertDialog.Builder builder = new AlertDialog.Builder(getActivity());
-            builder.setTitle(getString(R.string.print_service_security_warning_title,
-                    serviceLabel))
-                    .setMessage(getString(R.string.print_service_security_warning_summary,
-                            serviceLabel))
-                    .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int id) {
-                            ComponentName printService =
-                                    getArguments().getParcelable(PRINTSERVICE_KEY);
-                            // Prevent onSharedPreferenceChanged from getting triggered
-                            mApprovedServices
-                                    .unregisterChangeListener(PrintServiceApprovalDialog.this);
-
-                            mApprovedServices.addApprovedService(printService);
-                            ((PrintActivity) getActivity()).confirmPrint();
-                        }
-                    })
-                    .setNegativeButton(android.R.string.cancel, null);
-
-            return builder.create();
-        }
-
-        @Override
-        public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
-            ComponentName printService = getArguments().getParcelable(PRINTSERVICE_KEY);
-
-            synchronized (ApprovedPrintServices.sLock) {
-                if (mApprovedServices.isApprovedService(printService)) {
-                    dismiss();
-                }
-            }
-        }
-    }
-
     private final class MyClickListener implements OnClickListener {
         @Override
         public void onClick(View view) {
-            if (view == mPrintButton) {
+            if ((Flags.updatedButtonLayout() && view == mPrintButton)
+                    || (!Flags.updatedButtonLayout() && view == mPrintImageButton)) {
                 if (mCurrentPrinter != null) {
-                    if (mDestinationSpinnerAdapter.getPdfPrinter() == mCurrentPrinter) {
-                        confirmPrint();
-                    } else {
-                        ApprovedPrintServices approvedServices =
-                                new ApprovedPrintServices(PrintActivity.this);
-
-                        ComponentName printService = mCurrentPrinter.getId().getServiceName();
-                        if (approvedServices.isApprovedService(printService)) {
-                            confirmPrint();
-                        } else {
-                            PrintServiceApprovalDialog.newInstance(printService)
-                                    .show(getFragmentManager(), "approve");
-                        }
-                    }
+                    setupAndPrint();
                 } else {
                     cancelPrint();
                 }
@@ -1671,6 +1717,8 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                 if (mCurrentPrinter != null) {
                     startAdvancedPrintOptionsActivity(mCurrentPrinter);
                 }
+            } else if (Flags.updatedButtonLayout() && view == mCancelButton) {
+                cancelPrint();
             }
         }
     }
@@ -1680,8 +1728,15 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                 && printer.getStatus() != PrinterInfo.STATUS_UNAVAILABLE;
     }
 
+    private static boolean needsSetup(PrinterInfo printer) {
+        return android.print.flags.Flags.enableSetupActivity()
+                && printer != null
+                && printer.getSetupIntent() != null;
+    }
+
     /**
-     * Disable all options UI elements, beside the {@link #mDestinationSpinner}
+     * Disable all options UI elements, beside the {@link #mDestinationSpinner} and {@link
+     * #mCancelButton}
      *
      * @param disableRange If the range selection options should be disabled
      */
@@ -1692,7 +1747,21 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         mColorModeSpinner.setEnabled(false);
         mDuplexModeSpinner.setEnabled(false);
         mOrientationSpinner.setEnabled(false);
-        mPrintButton.setVisibility(View.GONE);
+        if (Flags.updatedButtonLayout()) {
+            if (needsSetup(mCurrentPrinter)) {
+                boolean isActive = mCurrentPrinter.getStatus() != PrinterInfo.STATUS_UNAVAILABLE;
+                PrinterHolder printerHolder =
+                        mDestinationSpinnerAdapter.getPrinterHolder(mCurrentPrinter.getId());
+                boolean isRemoved = printerHolder == null || printerHolder.removed;
+                // If the printer is available, the setup button is always enabled even if options
+                // aren't available.
+                mPrintButton.setEnabled(!Flags.setupUiFixes() || (isActive && !isRemoved));
+            } else {
+                mPrintButton.setEnabled(false);
+            }
+        } else {
+            mPrintImageButton.setVisibility(View.GONE);
+        }
         mMoreOptionsButton.setEnabled(false);
 
         if (disableRange) {
@@ -1711,6 +1780,41 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
 
         mDestinationSpinner.setEnabled(!isFinalState(mState));
 
+        // Update print button content so it shows the correct icon/text while the other
+        // settings are loading.
+        if (mDestinationSpinnerAdapter.getPdfPrinter() != mCurrentPrinter) {
+            if (Flags.updatedButtonLayout()) {
+                if (needsSetup(mCurrentPrinter)) {
+                    mPrintButton.setText(getString(R.string.setup_button));
+                    mPrintButton.setContentDescription(getString(R.string.setup_button));
+                } else if (Flags.setupUiFixes() && mShowDestinationPrompt) {
+                    mPrintButton.setText(getString(R.string.destination_default_text));
+                    mPrintButton.setContentDescription(
+                            getString(R.string.destination_default_text));
+                } else {
+                    mPrintButton.setText(getString(R.string.print_button));
+                    mPrintButton.setContentDescription(getString(R.string.print_button));
+                }
+            } else {
+                mPrintImageButton.setImageResource(com.android.internal.R.drawable.ic_print);
+                mPrintImageButton.setContentDescription(getString(R.string.print_button));
+            }
+        } else {
+            if (Flags.updatedButtonLayout()) {
+                if (mShowDestinationPrompt) {
+                    mPrintButton.setText(getString(R.string.destination_default_text));
+                    mPrintButton.setContentDescription(
+                            getString(R.string.destination_default_text));
+                } else {
+                    mPrintButton.setText(getString(R.string.savetopdf_button));
+                    mPrintButton.setContentDescription(getString(R.string.savetopdf_button));
+                }
+            } else {
+                mPrintImageButton.setImageResource(R.drawable.ic_menu_savetopdf);
+                mPrintImageButton.setContentDescription(getString(R.string.savetopdf_button));
+            }
+        }
+
         if (mState == STATE_PRINT_CONFIRMED
                 || mState == STATE_PRINT_COMPLETED
                 || mState == STATE_PRINT_CANCELED
@@ -1724,8 +1828,8 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         }
 
         // If no current printer, or it has no capabilities, or it is not
-        // available, we disable all print options except the destination.
-        if (mCurrentPrinter == null || !canPrint(mCurrentPrinter)) {
+        // available, or it needs setup, we disable all print options except the destination.
+        if (mCurrentPrinter == null || !canPrint(mCurrentPrinter) || needsSetup(mCurrentPrinter)) {
             disableOptionsUi(false);
             return;
         }
@@ -1865,6 +1969,10 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             }
         }
 
+        if (Flags.grayscalePreview()) {
+            mColorModeSpinner.setEnabled(mColorModeSpinnerAdapter.getCount() > 1);
+        }
+
         // Duplex mode.
         mDuplexModeSpinner.setEnabled(true);
         final int duplexModes = capabilities.getDuplexModes();
@@ -2000,22 +2108,22 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             mMoreOptionsButton.setEnabled(false);
         }
 
-        // Print
-        if (mDestinationSpinnerAdapter.getPdfPrinter() != mCurrentPrinter) {
-            mPrintButton.setImageResource(com.android.internal.R.drawable.ic_print);
-            mPrintButton.setContentDescription(getString(R.string.print_button));
-        } else {
-            mPrintButton.setImageResource(R.drawable.ic_menu_savetopdf);
-            mPrintButton.setContentDescription(getString(R.string.savetopdf_button));
-        }
         if (!mPrintedDocument.getDocumentInfo().updated
                 ||(mRangeOptionsSpinner.getSelectedItemPosition() == 1
                 && (TextUtils.isEmpty(mPageRangeEditText.getText()) || hasErrors()))
                 || (mRangeOptionsSpinner.getSelectedItemPosition() == 0
                 && (mPrintedDocument.getDocumentInfo() == null || hasErrors()))) {
-            mPrintButton.setVisibility(View.GONE);
+            if (Flags.updatedButtonLayout()) {
+                mPrintButton.setEnabled(false);
+            } else {
+                mPrintImageButton.setVisibility(View.GONE);
+            }
         } else {
-            mPrintButton.setVisibility(View.VISIBLE);
+            if (Flags.updatedButtonLayout()) {
+                mPrintButton.setEnabled(true);
+            } else {
+                mPrintImageButton.setVisibility(View.VISIBLE);
+            }
         }
 
         // Copies
@@ -2119,21 +2227,29 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
     private boolean hasErrors() {
         return (mCopiesEditText.getError() != null)
                 || (mPageRangeEditText.getVisibility() == View.VISIBLE
-                && mPageRangeEditText.getError() != null);
+                        && mPageRangeEditText.getError() != null);
     }
 
     public void onPrinterAvailable(PrinterInfo printer) {
         if (mCurrentPrinter != null && mCurrentPrinter.equals(printer)) {
+            Log.d(LOG_TAG, "onPrinterAvailable: " + printer.getId());
             setState(STATE_CONFIGURING);
             if (canUpdateDocument()) {
                 updateDocument(false);
             }
-            ensurePreviewUiShown();
+            if (Flags.setupUiFixes() && needsSetup(printer)) {
+                ensureErrorUiShown(
+                        getString(R.string.print_error_printer_needs_setup),
+                        PrintErrorFragment.ACTION_NONE);
+            } else {
+                ensurePreviewUiShown();
+            }
         }
     }
 
     public void onPrinterUnavailable(PrinterInfo printer) {
         if (mCurrentPrinter == null || mCurrentPrinter.getId().equals(printer.getId())) {
+            Log.d(LOG_TAG, "onPrinterUnavailable: " + printer.getId());
             setState(STATE_PRINTER_UNAVAILABLE);
             mPrintedDocument.cancel(false);
             ensureErrorUiShown(getString(R.string.print_error_printer_unavailable),
@@ -2180,6 +2296,9 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
         if (mCurrentPrinter.getStatus() == PrinterInfo.STATUS_UNAVAILABLE) {
             return false;
         }
+        if (Flags.setupUiFixes() && needsSetup(mCurrentPrinter)) {
+            return false;
+        }
 
         return true;
     }
@@ -2207,31 +2326,41 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             return;
         }
 
-        if (Flags.printingTelemetry()) {
-            // If this runs any earlier we double log when a printjob
-            // is completed. If it gets called any later than it does
-            // not get called when a user launches the printing UI
-            // without printing anything or opening "All printers".
+        // If this runs any earlier we double log when a printjob
+        // is completed. If it gets called any later than it does
+        // not get called when a user launches the printing UI
+        // without printing anything or opening "All printers".
 
-            // We record the MainPrintUilaunched event and recorded
-            // printers/services at the end of the activity lifecycle
-            // so there has been time for printers to be discovered.
-            final List<PrinterInfo> printers = (mPrinterRegistry == null)
-                    ? new ArrayList<>() :
-                      mPrinterRegistry.getPrinters();
-            final Set<Integer> printServiceUIds = new HashSet<>();
-            for (final PrinterInfo printer : printers) {
-                final String serviceName = printer.getId().getServiceName().getPackageName();
-                try {
-                    final int serviceUId =
-                            getPackageManager().getApplicationInfo(serviceName, 0).uid;
-                    printServiceUIds.add(serviceUId);
-                } catch (NameNotFoundException e) {
-                    Log.e(LOG_TAG, "Failed to get uid for service");
-                }
+        // We record the MainPrintUilaunched event and recorded
+        // printers/services at the end of the activity lifecycle
+        // so there has been time for printers to be discovered.
+        final List<PrinterInfo> printers = (mPrinterRegistry == null)
+                ? new ArrayList<>() :
+                  mPrinterRegistry.getPrinters();
+        final Set<Integer> printServiceUIds = new HashSet<>();
+        for (final PrinterInfo printer : printers) {
+            final String serviceName = printer.getId().getServiceName().getPackageName();
+            try {
+                final int serviceUId =
+                        getPackageManager().getApplicationInfo(serviceName, 0).uid;
+                printServiceUIds.add(serviceUId);
+            } catch (NameNotFoundException e) {
+                Log.e(LOG_TAG, "Failed to get uid for service");
             }
-            StatsAsyncLogger.INSTANCE.MainPrintUiLaunched(printServiceUIds, printers.size());
         }
+
+        if (Flags.enableAdditionalPrintingTelemetry()) {
+            try {
+                mCallingPackageUid = getPackageManager().getPackageUid(mCallingPackageName, 0);
+            } catch (NameNotFoundException e) {
+                mCallingPackageUid = android.os.Process.INVALID_UID;
+                Log.w(LOG_TAG, "Could not find UID for calling package: " + mCallingPackageName);
+            }
+        } else {
+            mCallingPackageUid = android.os.Process.INVALID_UID;
+        }
+        StatsAsyncLogger.INSTANCE.MainPrintUiLaunched(
+                printServiceUIds, printers.size(), mCallingPackageUid);
 
         if (mIsFinishing) {
             return;
@@ -2640,7 +2769,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             List<PrinterHolder> newPrinterHolders = new ArrayList<>();
 
             // Update printers we already have which are either updated or removed.
-            // We do not remove the currently selected printer.
+            // We do not remove the currently selected printer unless setup was in progress.
             final int oldPrinterCount = mPrinterHolders.size();
             for (int i = 0; i < oldPrinterCount; i++) {
                 PrinterHolder printerHolder = mPrinterHolders.get(i);
@@ -2656,36 +2785,64 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                         onPrinterUnavailable(printerHolder.printer);
                     }
                     newPrinterHolders.add(printerHolder);
-                } else if (mCurrentPrinter != null && mCurrentPrinter.getId().equals(oldPrinterId)){
+                } else if (mCurrentPrinter != null
+                        && mCurrentPrinter.getId().equals(oldPrinterId)) {
                     printerHolder.removed = true;
                     onPrinterUnavailable(printerHolder.printer);
-                    newPrinterHolders.add(printerHolder);
+                    if (!Flags.setupUiFixes()
+                            || !Objects.equals(mSetupInProgress, mCurrentPrinter)) {
+                        newPrinterHolders.add(printerHolder);
+                    } else {
+                        // The current printer was removed while it was being set up.  Instead
+                        // of marking the printer as removed, truly remove it and revert to the
+                        // initial "select printer" state.
+                        if (needsSetup(mCurrentPrinter) || !canPrint(mCurrentPrinter)) {
+                            mCurrentPrinter = null;
+                            mShowDestinationPrompt = true;
+                            mPrinterRegistry.setTrackedPrinter(null);
+
+                            mSummaryCopies.setEnabled(false);
+                            mSummaryPaperSize.setEnabled(false);
+                            ensurePreviewUiShown();
+
+                            mDestinationSpinner.setPerformClickListener(
+                                    (v) -> {
+                                        mShowDestinationPrompt = false;
+                                        mSummaryCopies.setEnabled(true);
+                                        mSummaryPaperSize.setEnabled(true);
+                                        updateOptionsUi();
+
+                                        mDestinationSpinner.setPerformClickListener(null);
+                                        mDestinationSpinnerAdapter.notifyDataSetChanged();
+                                    });
+
+                            updateOptionsUi();
+                        }
+                    }
                 }
             }
 
-            if (Flags.printingTelemetry()) {
-                for (final PrinterInfo printer : newPrintersMap.values()) {
-                    final PrinterCapabilitiesInfo caps = printer.getCapabilities();
-                    int colorModesMask = 0;
-                    int duplexModesMask = 0;
-                    Set<MediaSize> mediaSizes = new HashSet<>();
-                    if (caps != null) {
-                        colorModesMask = caps.getColorModes();
-                        duplexModesMask = caps.getDuplexModes();
-                        mediaSizes = new HashSet<>(caps.getMediaSizes());
-                    }
-                    final String serviceName = printer.getId().getServiceName().getPackageName();
-                    try {
-                        final int serviceUId =
-                                getPackageManager().getApplicationInfo(serviceName, 0).uid;
-                        StatsAsyncLogger.INSTANCE
-                                .PrinterDiscovery(serviceUId,
-                                                  colorModesMask,
-                                                  duplexModesMask,
-                                                  mediaSizes);
-                    } catch (NameNotFoundException e) {
-                        Log.e(LOG_TAG, "Failed to get uid for service");
-                    }
+            for (final PrinterInfo printer : newPrintersMap.values()) {
+                final PrinterCapabilitiesInfo caps = printer.getCapabilities();
+                int colorModesMask = 0;
+                int duplexModesMask = 0;
+                Set<MediaSize> mediaSizes = new HashSet<>();
+                if (caps != null) {
+                    colorModesMask = caps.getColorModes();
+                    duplexModesMask = caps.getDuplexModes();
+                    mediaSizes = new HashSet<>(caps.getMediaSizes());
+                }
+                final String serviceName = printer.getId().getServiceName().getPackageName();
+                try {
+                    final int serviceUId =
+                            getPackageManager().getApplicationInfo(serviceName, 0).uid;
+                    StatsAsyncLogger.INSTANCE
+                            .PrinterDiscovery(serviceUId,
+                                              colorModesMask,
+                                              duplexModesMask,
+                                              mediaSizes);
+                } catch (NameNotFoundException e) {
+                    Log.e(LOG_TAG, "Failed to get uid for service");
                 }
             }
             // Add the rest of the new printers, i.e. what is left.
@@ -2762,8 +2919,14 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
 
             builder.addResolution(new Resolution("PDF resolution", "PDF resolution", 300, 300),
                     true);
-            builder.setColorModes(PrintAttributes.COLOR_MODE_COLOR
-                    | PrintAttributes.COLOR_MODE_MONOCHROME, PrintAttributes.COLOR_MODE_COLOR);
+            if (Flags.grayscalePreview()) {
+                builder.setColorModes(
+                        PrintAttributes.COLOR_MODE_COLOR, PrintAttributes.COLOR_MODE_COLOR);
+            } else {
+                builder.setColorModes(
+                        PrintAttributes.COLOR_MODE_COLOR | PrintAttributes.COLOR_MODE_MONOCHROME,
+                        PrintAttributes.COLOR_MODE_COLOR);
+            }
 
             return new PrinterInfo.Builder(printerId, getString(R.string.save_as_pdf),
                     PrinterInfo.STATUS_IDLE).setCapabilities(builder.build()).build();
@@ -2810,12 +2973,13 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
             final boolean isActive = newStatus != PrinterInfo.STATUS_UNAVAILABLE;
             final boolean becameActive = (oldStatus == PrinterInfo.STATUS_UNAVAILABLE
                     && oldStatus != newStatus);
-            final boolean becameInactive = (newStatus == PrinterInfo.STATUS_UNAVAILABLE
-                    && oldStatus != newStatus);
+            final boolean becameInactive =
+                    (newStatus == PrinterInfo.STATUS_UNAVAILABLE && oldStatus != newStatus);
 
             mPrinterAvailabilityDetector.updatePrinter(newPrinterState);
 
             mCurrentPrinter = newPrinterState;
+            Log.i(LOG_TAG, "onChanged new printer: " + mCurrentPrinter.getId());
 
             final boolean updateNeeded = ((capabChanged && hasCapab && isActive)
                     || (becameActive && hasCapab) || (isActive && gotCapab));
@@ -2874,6 +3038,18 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                     return;
                 }
 
+                // If the selected printer has been removed while its setup activity is visible,
+                // remain in the unselected state.
+                if (Flags.setupUiFixes() && mShowDestinationPrompt && mDefaultPrinter != null) {
+                    return;
+                }
+
+                // If other printers have been manipulated in the backgruond while a setup activity
+                // is visible, do not change the selection.
+                if (Flags.setupUiFixes() && mSetupInProgress != null) {
+                    return;
+                }
+
                 PrinterHolder currentItem = (PrinterHolder) mDestinationSpinner.getSelectedItem();
                 PrinterInfo currentPrinter = (currentItem != null) ? currentItem.printer : null;
 
@@ -2891,6 +3067,7 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                     oldId = mCurrentPrinter.getId();
                 }
                 mCurrentPrinter = currentPrinter;
+                Log.i(LOG_TAG, "Selected printer: " + mCurrentPrinter.getId());
 
                 if (oldId != null) {
                     boolean printerRemoved = mDestinationSpinnerAdapter.pruneRemovedPrinter(oldId);
@@ -2914,11 +3091,17 @@ public class PrintActivity extends Activity implements RemotePrintDocument.Updat
                     }
                 }
 
-                PrinterHolder printerHolder = mDestinationSpinnerAdapter.getPrinterHolder(
-                        currentPrinter.getId());
+                PrinterHolder printerHolder =
+                        mDestinationSpinnerAdapter.getPrinterHolder(currentPrinter.getId());
                 if (!printerHolder.removed) {
                     setState(STATE_CONFIGURING);
-                    ensurePreviewUiShown();
+                    if (Flags.setupUiFixes() && needsSetup(currentPrinter)) {
+                        ensureErrorUiShown(
+                                getString(R.string.print_error_printer_needs_setup),
+                                PrintErrorFragment.ACTION_NONE);
+                    } else {
+                        ensurePreviewUiShown();
+                    }
                 }
 
                 mPrintJob.setPrinterId(currentPrinter.getId());

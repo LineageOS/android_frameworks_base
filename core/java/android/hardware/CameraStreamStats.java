@@ -15,9 +15,11 @@
  */
 package android.hardware;
 
+import android.annotation.Hide;
 import android.hardware.camera2.CameraMetadata;
 import android.hardware.camera2.params.ColorSpaceProfiles;
 import android.hardware.camera2.params.DynamicRangeProfiles;
+import android.hardware.camera2.params.OutputConfiguration;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Log;
@@ -28,9 +30,8 @@ import android.util.Log;
  *
  * Include camera stream configuration, request/error counts, startup latency,
  * and latency/jitter histograms.
- *
- * @hide
  */
+@Hide
 public class CameraStreamStats implements Parcelable {
     public static final int HISTOGRAM_TYPE_UNKNOWN = 0;
     public static final int HISTOGRAM_TYPE_CAPTURE_LATENCY = 1;
@@ -52,6 +53,8 @@ public class CameraStreamStats implements Parcelable {
     private long mDynamicRangeProfile;
     private long mStreamUseCase;
     private int mColorSpace;
+    private int mCurrentSurfaceId;
+    private int mMultiResMode;
 
     private static final String TAG = "CameraStreamStats";
 
@@ -71,12 +74,14 @@ public class CameraStreamStats implements Parcelable {
         mDynamicRangeProfile = DynamicRangeProfiles.STANDARD;
         mStreamUseCase = CameraMetadata.SCALER_AVAILABLE_STREAM_USE_CASES_DEFAULT;
         mColorSpace = ColorSpaceProfiles.UNSPECIFIED;
+        mCurrentSurfaceId = 0;
+        mMultiResMode = OutputConfiguration.MULTI_RES_OFF;
     }
 
     public CameraStreamStats(int width, int height, int format, float maxPreviewFps,
             int dataSpace, long usage, long requestCount, long errorCount,
             int startLatencyMs, int maxHalBuffers, int maxAppBuffers, long dynamicRangeProfile,
-            long streamUseCase, int colorSpace) {
+            long streamUseCase, int colorSpace, int currentSurfaceId, int multiResMode) {
         mWidth = width;
         mHeight = height;
         mFormat = format;
@@ -92,6 +97,8 @@ public class CameraStreamStats implements Parcelable {
         mDynamicRangeProfile = dynamicRangeProfile;
         mStreamUseCase = streamUseCase;
         mColorSpace = colorSpace;
+        mCurrentSurfaceId = currentSurfaceId;
+        mMultiResMode = multiResMode;
     }
 
     public static final @android.annotation.NonNull Parcelable.Creator<CameraStreamStats> CREATOR =
@@ -141,6 +148,8 @@ public class CameraStreamStats implements Parcelable {
         dest.writeLong(mDynamicRangeProfile);
         dest.writeLong(mStreamUseCase);
         dest.writeInt(mColorSpace);
+        dest.writeInt(mCurrentSurfaceId);
+        dest.writeInt(mMultiResMode);
     }
 
     public void readFromParcel(Parcel in) {
@@ -161,6 +170,8 @@ public class CameraStreamStats implements Parcelable {
         mDynamicRangeProfile = in.readLong();
         mStreamUseCase = in.readLong();
         mColorSpace = in.readInt();
+        mCurrentSurfaceId = in.readInt();
+        mMultiResMode = in.readInt();
     }
 
     public int getWidth() {
@@ -229,5 +240,11 @@ public class CameraStreamStats implements Parcelable {
 
     public long getStreamUseCase() {
         return mStreamUseCase;
+    }
+
+    public int getCurrentSurfaceId() { return mCurrentSurfaceId; }
+
+    public int getMultiResMode() {
+        return mMultiResMode;
     }
 }

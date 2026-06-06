@@ -16,14 +16,13 @@
 
 package com.android.internal.telephony;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.sysprop.TelephonyProperties;
 
 import java.util.Optional;
 
-/**
- * {@hide}
- */
+@Hide
 public interface RILConstants {
     // From the top of ril.cpp
     int RIL_ERRNO_INVALID_RESPONSE = -1;
@@ -549,6 +548,11 @@ public interface RILConstants {
     int RIL_REQUEST_NOTIFY_IMS_DATA_NETWORK = 257;
     int RIL_REQUEST_SET_SIM_TYPE = 258;
     int RIL_REQUEST_GET_SIM_TYPE_INFO = 259;
+    int RIL_REQUEST_GET_SUPPORTED_NETWORK_ALERT_CATEGORIES = 260;
+    int RIL_REQUEST_SET_SATELLITE_NETWORK_INFO = 261;
+    int RIL_REQUEST_START_PRIORITIZED_NETWORK_SCAN = 262;
+    int RIL_REQUEST_STOP_PRIORITIZED_NETWORK_SCAN = 263;
+    int RIL_REQUEST_REBOOT_MODEM = 264;
 
     /* Responses begin */
     int RIL_RESPONSE_ACKNOWLEDGEMENT = 800;
@@ -613,6 +617,9 @@ public interface RILConstants {
     int RIL_UNSOL_CELLULAR_IDENTIFIER_DISCLOSED = 1056;
     int RIL_UNSOL_SECURITY_ALGORITHMS_UPDATED = 1057;
     int RIL_UNSOL_DISPLAY_NETWORK_TYPE_CHANGED = 1058;
+    int RIL_UNSOL_NETWORK_SECURITY_EVENTS = 1059;
+    int RIL_UNSOL_PRIORITIZED_SCAN_MODE_CHANGED = 1060;
+    int RIL_UNSOL_RESPONSE_NEW_SECURE_SMS = 1061;
 
     /* The following unsols are not defined in RIL.h */
     int RIL_UNSOL_HAL_NON_RIL_BASE = 1100;
@@ -628,4 +635,5 @@ public interface RILConstants {
     int RIL_UNSOL_NOTIFY_ANBR = 1109;
     int RIL_UNSOL_IMEI_MAPPING_CHANGED = 1110;
     int RIL_UNSOL_SIMULTANEOUS_CALLING_SUPPORT_CHANGED = 1111;
+    int RIL_UNSOL_DATA_CALL_LIST_UPDATED = 1112;
 }

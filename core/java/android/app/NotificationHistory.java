@@ -15,6 +15,7 @@
  */
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -31,9 +32,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
-/**
- * @hide
- */
+@Hide
 public final class NotificationHistory implements Parcelable {
 
     /**
@@ -318,7 +317,9 @@ public final class NotificationHistory implements Parcelable {
             if (!TextUtils.isEmpty(notification.getChannelName())) {
                 mStringsToWrite.add(notification.getChannelName());
             }
-            mStringsToWrite.add(notification.getChannelId());
+            if (!TextUtils.isEmpty(notification.getChannelId())) {
+                mStringsToWrite.add(notification.getChannelId());
+            }
             if (!TextUtils.isEmpty(notification.getConversationId())) {
                 mStringsToWrite.add(notification.getConversationId());
             }

@@ -15,21 +15,21 @@
  */
 package android.app.timezonedetector;
 
+import android.annotation.DurationMillisLong;
+import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.util.Objects;
 import java.util.TimeZone;
-
-import android.annotation.ElapsedRealtimeLong;
-import android.annotation.DurationMillisLong;
 
 /**
  * A data class that captures information about a Network Identity and Timezone (NITZ) signal. This
  * information can be used by the device's time zone detector.
- *
- * @hide
  */
+@Hide
 public final class NitzSignal implements Parcelable {
 
     /**

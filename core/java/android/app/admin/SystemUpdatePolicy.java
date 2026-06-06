@@ -20,6 +20,7 @@ import static org.xmlpull.v1.XmlPullParser.END_DOCUMENT;
 import static org.xmlpull.v1.XmlPullParser.END_TAG;
 import static org.xmlpull.v1.XmlPullParser.TEXT;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -90,7 +91,7 @@ import java.util.stream.Collectors;
 public final class SystemUpdatePolicy implements Parcelable {
     private static final String TAG = "SystemUpdatePolicy";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_INSTALL_AUTOMATIC,
             TYPE_INSTALL_WINDOWED,
@@ -147,7 +148,6 @@ public final class SystemUpdatePolicy implements Parcelable {
      * maintenance window.
      *
      * @see InstallationOption
-     * @hide
      */
     @SystemApi
     public static final int TYPE_PAUSE = 4;
@@ -184,7 +184,7 @@ public final class SystemUpdatePolicy implements Parcelable {
     public static final class ValidationFailedException extends IllegalArgumentException
             implements Parcelable {
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "ERROR_" }, value = {
                 ERROR_NONE,
                 ERROR_DUPLICATE_OR_OVERLAP,
@@ -197,7 +197,7 @@ public final class SystemUpdatePolicy implements Parcelable {
         @Retention(RetentionPolicy.SOURCE)
         @interface ValidationFailureType {}
 
-        /** @hide */
+        @Hide
         public static final int ERROR_NONE = 0;
 
         /**
@@ -249,28 +249,28 @@ public final class SystemUpdatePolicy implements Parcelable {
             return mErrorCode;
         }
 
-        /** @hide */
+        @Hide
         public static ValidationFailedException duplicateOrOverlapPeriods() {
             return new ValidationFailedException(ERROR_DUPLICATE_OR_OVERLAP,
                     "Found duplicate or overlapping periods");
         }
 
-        /** @hide */
+        @Hide
         public static ValidationFailedException freezePeriodTooLong(String message) {
             return new ValidationFailedException(ERROR_NEW_FREEZE_PERIOD_TOO_LONG, message);
         }
 
-        /** @hide */
+        @Hide
         public static ValidationFailedException freezePeriodTooClose(String message) {
             return new ValidationFailedException(ERROR_NEW_FREEZE_PERIOD_TOO_CLOSE, message);
         }
 
-        /** @hide */
+        @Hide
         public static ValidationFailedException combinedPeriodTooLong(String message) {
             return new ValidationFailedException(ERROR_COMBINED_FREEZE_PERIOD_TOO_LONG, message);
         }
 
-        /** @hide */
+        @Hide
         public static ValidationFailedException combinedPeriodTooClose(String message) {
             return new ValidationFailedException(ERROR_COMBINED_FREEZE_PERIOD_TOO_CLOSE, message);
         }
@@ -416,8 +416,8 @@ public final class SystemUpdatePolicy implements Parcelable {
      * 1. Correct type
      * 2. Valid maintenance window if applicable
      * 3. Valid freeze periods
-     * @hide
      */
+    @Hide
     public boolean isValid() {
         try {
             validateType();
@@ -431,8 +431,8 @@ public final class SystemUpdatePolicy implements Parcelable {
     /**
      * Validate the type and maintenance window (if applicable) of this policy object,
      * throws {@link IllegalArgumentException} if it's invalid.
-     * @hide
      */
+    @Hide
     public void validateType() {
         if (mPolicyType == TYPE_INSTALL_AUTOMATIC || mPolicyType == TYPE_POSTPONE) {
             return;
@@ -492,8 +492,8 @@ public final class SystemUpdatePolicy implements Parcelable {
     /**
      * Returns the real calendar dates of the current freeze period, or null if the device
      * is not in a freeze period at the moment.
-     * @hide
      */
+    @Hide
     public Pair<LocalDate, LocalDate> getCurrentFreezePeriod(LocalDate now) {
         for (FreezePeriod interval : mFreezePeriods) {
             if (interval.contains(now)) {
@@ -527,12 +527,12 @@ public final class SystemUpdatePolicy implements Parcelable {
         return dateToMillis(nextFreezeStart) - now;
     }
 
-    /** @hide */
+    @Hide
     public void validateFreezePeriods() {
         FreezePeriod.validatePeriods(mFreezePeriods);
     }
 
-    /** @hide */
+    @Hide
     public void validateAgainstPreviousFreezePeriod(LocalDate prevPeriodStart,
             LocalDate prevPeriodEnd, LocalDate now) {
         FreezePeriod.validateAgainstPreviousFreezePeriod(mFreezePeriods, prevPeriodStart,
@@ -554,11 +554,11 @@ public final class SystemUpdatePolicy implements Parcelable {
      * time, in milliseconds.
      *
      * This is an internal API for system update clients.
-     * @hide
      */
     @SystemApi
     public static class InstallationOption {
-        /** @hide */
+
+        @Hide
         @IntDef(prefix = { "TYPE_" }, value = {
                 TYPE_INSTALL_AUTOMATIC,
                 TYPE_PAUSE,
@@ -594,7 +594,7 @@ public final class SystemUpdatePolicy implements Parcelable {
             return mEffectiveTime;
         }
 
-        /** @hide */
+        @Hide
         protected void limitEffectiveTime(long otherTime) {
             mEffectiveTime = Long.min(mEffectiveTime, otherTime);
         }
@@ -615,7 +615,6 @@ public final class SystemUpdatePolicy implements Parcelable {
      * @param when At what time the intallation option is being queried, specified in number of
            milliseonds since the epoch.
      * @see InstallationOption
-     * @hide
      */
     @SystemApi
     public InstallationOption getInstallationOptionAt(long when) {
@@ -745,8 +744,8 @@ public final class SystemUpdatePolicy implements Parcelable {
      * Restore a previously saved SystemUpdatePolicy from XML. No need to validate
      * the reconstructed policy since the XML is supposed to be created by the
      * system server from a validated policy object previously.
-     * @hide
      */
+    @Hide
     public static SystemUpdatePolicy restoreFromXml(TypedXmlPullParser parser) {
         try {
             SystemUpdatePolicy policy = new SystemUpdatePolicy();
@@ -779,9 +778,7 @@ public final class SystemUpdatePolicy implements Parcelable {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void saveToXml(TypedXmlSerializer out) throws IOException {
         out.attributeInt(null, KEY_POLICY_TYPE, mPolicyType);
         out.attributeInt(null, KEY_INSTALL_WINDOW_START, mMaintenanceWindowStart);

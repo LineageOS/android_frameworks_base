@@ -16,14 +16,13 @@
 
 package android.media.browse;
 
+import android.annotation.Hide;
 import android.os.Bundle;
 
 import java.util.Collections;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 public class MediaBrowserUtils {
     /**
      * Compares whether two bundles are the same.

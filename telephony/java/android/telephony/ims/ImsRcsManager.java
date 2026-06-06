@@ -18,6 +18,7 @@ package android.telephony.ims;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresFeature;
@@ -93,8 +94,8 @@ public class ImsRcsManager {
      * This carrier supports User Capability Exchange as, defined by the framework using a
      * presence server. If set, the RcsFeature should support capability exchange. If not set, this
      * RcsFeature should not publish capabilities or service capability requests.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CAPABILITY_TYPE_", flag = true, value = {
             CAPABILITY_TYPE_NONE,
@@ -125,15 +126,14 @@ public class ImsRcsManager {
 
     /**
      * This is used to check the upper range of RCS capability
-     * @hide
      */
+    @Hide
     public static final int CAPABILITY_TYPE_MAX = CAPABILITY_TYPE_PRESENCE_UCE + 1;
 
     /**
      * An application can use {@link #addOnAvailabilityChangedListener} to register a
      * {@link OnAvailabilityChangedListener}, which will notify the user when the RCS feature
      * availability status updates from the ImsService.
-     * @hide
      */
     @SystemApi
     public interface OnAvailabilityChangedListener {
@@ -198,7 +198,7 @@ public class ImsRcsManager {
             mBinder = new CapabilityBinder(listener, executor);
         }
 
-        /**@hide*/
+        @Hide
         public final IImsCapabilityCallback getBinder() {
             return mBinder;
         }
@@ -213,8 +213,8 @@ public class ImsRcsManager {
 
     /**
      * Use {@link ImsManager#getImsRcsManager(int)} to create an instance of this class.
-     * @hide
      */
+    @Hide
     public ImsRcsManager(Context context, int subId,
             BinderCacheManager<IImsRcsController> binderCache,
             BinderCacheManager<ITelephony> telephonyBinderCache) {
@@ -379,11 +379,7 @@ public class ImsRcsManager {
      * (see {@link android.telephony.TelephonyManager#hasCarrierPrivileges}).
      *
      * @param executor The {@link Executor} that will be used to call the transportTypeCallback.
-     * @param transportTypeCallback The transport type associated with the current IMS registration,
-     * which will be one of following:
-     * {@see AccessNetworkConstants#TRANSPORT_TYPE_WWAN},
-     * {@see AccessNetworkConstants#TRANSPORT_TYPE_WLAN}, or
-     * {@see AccessNetworkConstants#TRANSPORT_TYPE_INVALID}.
+     * @param transportTypeCallback The transport type associated with the current IMS registration.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
      */
@@ -445,7 +441,6 @@ public class ImsRcsManager {
      * becomes inactive. See {@link ImsException#getCode()} for more information on the error codes.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -491,7 +486,6 @@ public class ImsRcsManager {
      * See {@link ImsException#getCode()} for more information on the error codes.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -539,7 +533,6 @@ public class ImsRcsManager {
      * See {@link ImsException#getCode()} for more information on the error codes.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -579,7 +572,6 @@ public class ImsRcsManager {
      * See {@link ImsException#getCode()} for more information on the error codes.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)

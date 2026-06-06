@@ -18,6 +18,7 @@ package com.android.systemui.qs.tiles.dialog
 
 import android.content.Intent
 import android.provider.Settings
+import com.android.internal.jank.Cuj
 import com.android.systemui.plugins.qs.TileDetailsViewModel
 import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHandler
 import com.android.systemui.statusbar.connectivity.AccessPointController
@@ -35,6 +36,7 @@ constructor(
         contentManagerFactory.create(
             canConfigMobileData = accessPointController.canConfigMobileData(),
             canConfigWifi = accessPointController.canConfigWifi(),
+            isInDialog = false,
         )
     }
 
@@ -43,6 +45,10 @@ constructor(
 
     override val subTitle: String
         get() = internetDetailsContentManager.subTitle
+
+    override val requiresAsyncLoading: Boolean = true
+
+    override val openCuj: Int = Cuj.CUJ_SHADE_INTERNET_DETAILS_OPEN
 
     override fun clickOnSettingsButton() {
         qsTileIntentUserActionHandler.handle(

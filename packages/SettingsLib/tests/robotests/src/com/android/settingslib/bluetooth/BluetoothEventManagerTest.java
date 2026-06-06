@@ -25,6 +25,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -35,6 +36,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.Looper;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -185,6 +187,7 @@ public class BluetoothEventManagerTest {
         mIntent = new Intent(BluetoothHeadset.ACTION_AUDIO_STATE_CHANGED);
 
         mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
 
         verify(mBluetoothCallback).onAudioModeChanged();
     }
@@ -198,6 +201,7 @@ public class BluetoothEventManagerTest {
         mIntent = new Intent(TelephonyManager.ACTION_PHONE_STATE_CHANGED);
 
         mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
 
         verify(mBluetoothCallback).onAudioModeChanged();
     }
@@ -323,6 +327,7 @@ public class BluetoothEventManagerTest {
         mIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mBluetoothDevice);
 
         mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
 
         verify(mBluetoothCallback).onAclConnectionStateChanged(mCachedBluetoothDevice,
                 BluetoothAdapter.STATE_DISCONNECTED);
@@ -335,34 +340,28 @@ public class BluetoothEventManagerTest {
         mIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mBluetoothDevice);
 
         mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
 
         verify(mBluetoothCallback).onAclConnectionStateChanged(mCachedBluetoothDevice,
                 BluetoothAdapter.STATE_CONNECTED);
     }
 
     @Test
-    public void dispatchAclConnectionStateChanged_aclDisconnected_shouldNotCallbackSubDevice() {
+    public void dispatchAclConnectionStateChanged_forSubDevice_shouldDispatchCallback() {
+        // This test verifies that ACL state changes for sub-devices are handled.
+        // A previous implementation skipped this, but the check was removed.
         when(mCachedDeviceManager.isSubDevice(mBluetoothDevice)).thenReturn(true);
         mBluetoothEventManager.registerCallback(mBluetoothCallback);
-        mIntent = new Intent(BluetoothDevice.ACTION_ACL_DISCONNECTED);
-        mIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mBluetoothDevice);
+        Intent intent = new Intent(BluetoothDevice.ACTION_ACL_CONNECTED);
+        intent.putExtra(BluetoothDevice.EXTRA_DEVICE, mBluetoothDevice);
 
-        mContext.sendBroadcast(mIntent);
+        mContext.sendBroadcast(intent);
+        shadowOf(Looper.getMainLooper()).idle();
 
-        verify(mBluetoothCallback, never()).onAclConnectionStateChanged(mCachedBluetoothDevice,
-                BluetoothAdapter.STATE_DISCONNECTED);
-    }
-
-    @Test
-    public void dispatchAclConnectionStateChanged_aclConnected_shouldNotCallbackSubDevice() {
-        when(mCachedDeviceManager.isSubDevice(mBluetoothDevice)).thenReturn(true);
-        mBluetoothEventManager.registerCallback(mBluetoothCallback);
-        mIntent = new Intent(BluetoothDevice.ACTION_ACL_CONNECTED);
-        mIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mBluetoothDevice);
-
-        mContext.sendBroadcast(mIntent);
-
-        verify(mBluetoothCallback, never()).onAclConnectionStateChanged(mCachedBluetoothDevice,
+        // Verify that the callback is dispatched and the device state is updated.
+        verify(mCachedBluetoothDevice).onAclStateChanged(eq(BluetoothAdapter.STATE_CONNECTED),
+                anyInt());
+        verify(mBluetoothCallback).onAclConnectionStateChanged(mCachedBluetoothDevice,
                 BluetoothAdapter.STATE_CONNECTED);
     }
 
@@ -375,6 +374,7 @@ public class BluetoothEventManagerTest {
         mIntent.putExtra(BluetoothDevice.EXTRA_DEVICE, mBluetoothDevice);
 
         mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
 
         verify(mBluetoothCallback)
                 .onAclConnectionStateChanged(
@@ -597,6 +597,7 @@ public class BluetoothEventManagerTest {
         when(mCachedDevice1.getName()).thenReturn(DEVICE_NAME);
 
         mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
 
         verify(mErrorListener).onShowError(any(Context.class), eq(DEVICE_NAME),
                 eq(R.string.bluetooth_pairing_error_message));
@@ -613,6 +614,7 @@ public class BluetoothEventManagerTest {
         when(mCachedDevice1.getName()).thenReturn(DEVICE_NAME);
 
         mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
 
         verify(mErrorListener).onShowError(any(Context.class), eq(DEVICE_NAME),
                 eq(R.string.bluetooth_pairing_device_down_error_message));
@@ -629,6 +631,7 @@ public class BluetoothEventManagerTest {
         when(mCachedDevice1.getName()).thenReturn(DEVICE_NAME);
 
         mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
 
         verify(mErrorListener).onShowError(any(Context.class), eq(DEVICE_NAME),
                 eq(R.string.bluetooth_pairing_rejected_error_message));
@@ -645,6 +648,7 @@ public class BluetoothEventManagerTest {
         when(mCachedDevice1.getName()).thenReturn(DEVICE_NAME);
 
         mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
 
         verify(mErrorListener).onShowError(any(Context.class), eq(DEVICE_NAME),
                 eq(R.string.bluetooth_pairing_pin_error_message));
@@ -659,6 +663,7 @@ public class BluetoothEventManagerTest {
         mIntent = new Intent(BluetoothAdapter.ACTION_AUTO_ON_STATE_CHANGED);
 
         mContext.sendBroadcast(mIntent);
+        shadowOf(Looper.getMainLooper()).idle();
 
         verify(mBluetoothCallback).onAutoOnStateChanged(anyInt());
     }

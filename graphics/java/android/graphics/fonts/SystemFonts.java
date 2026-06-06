@@ -20,6 +20,7 @@ import static android.text.FontConfig.Customization.LocaleFallback.OPERATION_APP
 import static android.text.FontConfig.Customization.LocaleFallback.OPERATION_PREPEND;
 import static android.text.FontConfig.Customization.LocaleFallback.OPERATION_REPLACE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.FontListParser;
@@ -57,13 +58,15 @@ public final class SystemFonts {
     private static final String TAG = "SystemFonts";
 
     private static final String FONTS_XML = getFontsXmlDir() + "font_fallback.xml";
-    /** @hide */
+
+    @Hide
     public static final String LEGACY_FONTS_XML = getFontsXmlDir() + "fonts.xml";
 
-    /** @hide */
+    @Hide
     public static final String SYSTEM_FONT_DIR = getSystemFontDir();
     private static final String OEM_XML = "/product/etc/fonts_customization.xml";
-    /** @hide */
+
+    @Hide
     public static final String OEM_FONT_DIR = "/product/fonts/";
 
     private static final String DEVICE_FONTS_XML_DIR = "/system/etc/";
@@ -106,9 +109,7 @@ public final class SystemFonts {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void resetAvailableFonts() {
         synchronized (LOCK) {
             sAvailableFonts = null;
@@ -125,7 +126,7 @@ public final class SystemFonts {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static @FontFamily.Builder.VariableFontFamilyType int resolveVarFamilyType(
             @NonNull FontConfig.FontFamily xmlFamily,
@@ -345,8 +346,8 @@ public final class SystemFonts {
      * Get the updated FontConfig.
      *
      * @param updatableFontMap a font mapping of updated font files.
-     * @hide
      */
+    @Hide
     public static @NonNull FontConfig getSystemFontConfig(
             @Nullable Map<String, File> updatableFontMap,
             long lastModifiedDate,
@@ -360,8 +361,8 @@ public final class SystemFonts {
      * Get the updated FontConfig.
      *
      * @param updatableFontMap a font mapping of updated font files.
-     * @hide
      */
+    @Hide
     public static @NonNull FontConfig getSystemFontConfigForTesting(
             @NonNull String fontsXml,
             @Nullable Map<String, File> updatableFontMap,
@@ -374,16 +375,14 @@ public final class SystemFonts {
 
     /**
      * Get the system preinstalled FontConfig.
-     * @hide
      */
+    @Hide
     public static @NonNull FontConfig getSystemPreinstalledFontConfig() {
         return getSystemFontConfigInternal(FONTS_XML, SYSTEM_FONT_DIR, OEM_XML, OEM_FONT_DIR, null,
                 0, 0);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static @NonNull FontConfig getSystemPreinstalledFontConfigFromLegacyXml() {
         return getSystemFontConfigInternal(LEGACY_FONTS_XML, SYSTEM_FONT_DIR, OEM_XML, OEM_FONT_DIR,
                 null, 0, 0);
@@ -415,8 +414,8 @@ public final class SystemFonts {
 
     /**
      * Build the system fallback from FontConfig.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static Map<String, FontFamily[]> buildSystemFallback(FontConfig fontConfig) {
         return buildSystemFallback(fontConfig, new ArrayMap<>());
@@ -428,7 +427,7 @@ public final class SystemFonts {
         public @Nullable String customFallback = null;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static Map<String, FontFamily[]> buildSystemFallback(FontConfig fontConfig,
             ArrayMap<String, ByteBuffer> outBufferCache) {
@@ -529,8 +528,8 @@ public final class SystemFonts {
 
     /**
      * Build the system Typeface mappings from FontConfig and FallbackMap.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static Map<String, Typeface> buildSystemTypefaces(
             FontConfig fontConfig,

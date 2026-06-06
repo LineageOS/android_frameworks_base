@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.app.backup.BackupAnnotations.OperationType;
 import android.content.pm.PackageInfo;
@@ -29,8 +30,6 @@ import android.os.Bundle;
  * getting into details why. This callback runs on the thread it was called on because it can get
  * a bit spammy.
  * These callbacks will run on the binder thread.
- *
- * @hide
  */
 @SystemApi
 public class BackupManagerMonitor {
@@ -140,36 +139,39 @@ public class BackupManagerMonitor {
 
   /**
    * The operation type this log is associated with. See {@link OperationType}.
-   *
-   * @hide
    */
+  @Hide
   public static final String EXTRA_LOG_OPERATION_TYPE = "android.app.backup.extra.OPERATION_TYPE";
+
+  /**
+   * boolean: This extra is present if the restore operation is a delayed restore.
+   */
+  @Hide
+  public static final String EXTRA_LOG_IS_DELAYED_RESTORE =
+          "android.app.backup.extra.LOG_IS_DELAYED_RESTORE";
 
   /**
    * List of system components that do not support restore in a  V-> U OS downgrade, even if
    * restoreAnyVersion is set to true.
    * Read from Settings.Secure.V_TO_U_RESTORE_DENYLIST
-   *
-   * @hide
    */
+  @Hide
   public static final String EXTRA_LOG_V_TO_U_DENYLIST = "android.app.backup.extra.V_TO_U_DENYLIST";
 
   /**
    * List of system components that support restore in a  V-> U OS downgrade, even if
    * restoreAnyVersion is set to false.
    * Read from Settings.Secure.V_TO_U_RESTORE_ALLOWLIST
-   *
-   * @hide
    */
+  @Hide
   public static final String EXTRA_LOG_V_TO_U_ALLOWLIST =
           "android.app.backup.extra.V_TO_U_ALLOWLIST";
 
   /**
    * An int indicating why a backup was cancelled. One of {@link
    * com.android.server.backup.BackupRestoreTask.CancellationReason}.
-   *
-   * @hide
    */
+  @Hide
   public static final String EXTRA_LOG_CANCELLATION_REASON =
           "android.app.backup.extra.CANCELLATION_REASON";
 
@@ -219,95 +221,205 @@ public class BackupManagerMonitor {
   public static final int LOG_EVENT_ID_TRANSPORT_NON_INCREMENTAL_BACKUP_REQUIRED = 51;
 
   public static final int LOG_EVENT_ID_AGENT_LOGGING_RESULTS = 52;
-  /** @hide */
+
+  @Hide
   public static final int LOG_EVENT_ID_START_SYSTEM_RESTORE = 53;
-  /** @hide */
+
+  @Hide
   public static final int LOG_EVENT_ID_START_RESTORE_AT_INSTALL = 54;
-  /** A transport error happened during {@link PerformUnifiedRestoreTask#startRestore()}
-  @hide */
+
+  /**
+   * A transport error happened during {@link PerformUnifiedRestoreTask#startRestore()}
+  */
+  @Hide
   public static final int LOG_EVENT_ID_TRANSPORT_ERROR_DURING_START_RESTORE = 55;
-  /** Unable to get the name of the next package in the queue during a restore operation
-  @hide */
+
+  /**
+   * Unable to get the name of the next package in the queue during a restore operation
+  */
+  @Hide
   public static final int LOG_EVENT_ID_CANNOT_GET_NEXT_PKG_NAME = 56;
-  /** Attempting a restore operation that is neither KV nor full
-  @hide */
+
+  /**
+   * Attempting a restore operation that is neither KV nor full
+  */
+  @Hide
   public static final int LOG_EVENT_ID_UNKNOWN_RESTORE_TYPE = 57;
-  /** The package is part of KeyValue restore
-  @hide */
+
+  /**
+   * The package is part of KeyValue restore
+  */
+  @Hide
   public static final int LOG_EVENT_ID_KV_RESTORE = 58;
-  /** The package is part of Full restore
-  @hide */
+
+  /**
+   * The package is part of Full restore
+  */
+  @Hide
   public static final int LOG_EVENT_ID_FULL_RESTORE = 59;
-  /** Unable to fetch the nest restore target in the queue
-  @hide */
+
+  /**
+   * Unable to fetch the nest restore target in the queue
+  */
+  @Hide
   public static final int LOG_EVENT_ID_NO_NEXT_RESTORE_TARGET = 60;
-  /** An error occurred while attempting KeyValueRestore
-  @hide */
+
+  /**
+   * An error occurred while attempting KeyValueRestore
+  */
+  @Hide
   public static final int LOG_EVENT_ID_KV_AGENT_ERROR = 61;
-  /** Restore operation finished for the given package
-  @hide */
+
+  /**
+   * Restore operation finished for the given package
+  */
+  @Hide
   public static final int LOG_EVENT_ID_PACKAGE_RESTORE_FINISHED= 62;
-  /** A transport error happened during
+
+  /**
+   * A transport error happened during
    * {@link PerformUnifiedRestoreTask#initiateOneRestore(PackageInfo, long)}
-  @hide */
+  */
+  @Hide
   public static final int LOG_EVENT_ID_TRANSPORT_ERROR_KV_RESTORE = 63;
-  /** Unable to instantiate the feeder thread in full restore
-  @hide */
+
+  /**
+   * Unable to instantiate the feeder thread in full restore
+  */
+  @Hide
   public static final int LOG_EVENT_ID_NO_FEEDER_THREAD = 64;
-  /** An error occurred while attempting Full restore
-  @hide */
+
+  /**
+   * An error occurred while attempting Full restore
+  */
+  @Hide
   public static final int LOG_EVENT_ID_FULL_AGENT_ERROR = 65;
-  /** A transport error happened during a full restore
-  @hide */
+
+  /**
+   * A transport error happened during a full restore
+  */
+  @Hide
   public static final int LOG_EVENT_ID_TRANSPORT_ERROR_FULL_RESTORE = 66;
-  /** Start restore operation for a given package
-  @hide */
+
+  /**
+   * Start restore operation for a given package
+  */
+  @Hide
   public static final int LOG_EVENT_ID_START_PACKAGE_RESTORE = 67;
-  /** Whole restore operation is complete
-  @hide */
+
+  /**
+   * Whole restore operation is complete
+  */
+  @Hide
   public static final int LOG_EVENT_ID_RESTORE_COMPLETE = 68;
-  /** Agent error during {@link PerformUnifiedRestoreTask#restoreFinished()}
-   @hide */
+
+  /**
+   * Agent error during {@link PerformUnifiedRestoreTask#restoreFinished()}
+   */
+  @Hide
   public static final int LOG_EVENT_ID_AGENT_FAILURE = 69;
-  /** V to U restore attempt, pkg is eligible
-   @hide */
+
+  /**
+   * V to U restore attempt, pkg is eligible
+   */
+  @Hide
   public static final int LOG_EVENT_ID_V_TO_U_RESTORE_PKG_ELIGIBLE = 70;
-  /** V to U restore attempt, pkg is not eligible
-   @hide */
+
+  /**
+   * V to U restore attempt, pkg is not eligible
+   */
+  @Hide
   public static final int LOG_EVENT_ID_V_TO_U_RESTORE_PKG_NOT_ELIGIBLE = 71;
-  /** V to U restore attempt, allowlist and denlist are set
-   @hide */
+
+  /**
+   * V to U restore attempt, allowlist and denlist are set
+   */
+  @Hide
   public static final int LOG_EVENT_ID_V_TO_U_RESTORE_SET_LIST = 72;
-  /** As part of package install, {@link PackageManager} invoked restore.
-   @hide */
+
+  /**
+   * As part of package install, {@link PackageManager} invoked restore.
+   */
+  @Hide
   public static final int LOG_EVENT_ID_RESTORE_AT_INSTALL_INVOKED = 73;
-  /** Skipping restore at package install
-   @hide */
+
+  /**
+   * Skipping restore at package install
+   */
+  @Hide
   public static final int LOG_EVENT_ID_SKIP_RESTORE_AT_INSTALL = 74;
-  /** Package is eligible and is accepted for restore
-   @hide */
+
+  /**
+   * Package is eligible and is accepted for restore
+   */
+  @Hide
   public static final int LOG_EVENT_ID_PACKAGE_ACCEPTED_FOR_RESTORE = 75;
-  /** Restore data doesn't belong to the package for which restore is started
-   @hide */
+
+  /**
+   * Restore data doesn't belong to the package for which restore is started
+   */
+  @Hide
   public static final int LOG_EVENT_ID_RESTORE_DATA_DOES_NOT_BELONG_TO_PACKAGE = 76;
-  /** Unable to create BackupAgent for package for restore
-   @hide */
+
+  /**
+   * Unable to create BackupAgent for package for restore
+   */
+  @Hide
   public static final int LOG_EVENT_ID_UNABLE_TO_CREATE_AGENT_FOR_RESTORE = 77;
-  /** BackupAgent crashed after creation but before accepting any data
-   @hide */
+
+  /**
+   * BackupAgent crashed after creation but before accepting any data
+   */
+  @Hide
   public static final int LOG_EVENT_ID_AGENT_CRASHED_BEFORE_RESTORE_DATA_IS_SENT = 78;
-  /** Failure in streaming restore data to BackupAgent
-   @hide */
+
+  /**
+   * Failure in streaming restore data to BackupAgent
+   */
+  @Hide
   public static final int LOG_EVENT_ID_FAILED_TO_SEND_DATA_TO_AGENT_DURING_RESTORE = 79;
-  /** BackupAgent related failure during restore
-   @hide */
+
+  /**
+   * BackupAgent related failure during restore
+   */
+  @Hide
   public static final int LOG_EVENT_ID_AGENT_FAILURE_DURING_RESTORE = 80;
-  /** Failure in reading data from TransportPackage during restore
-   @hide */
+
+  /**
+   * Failure in reading data from TransportPackage during restore
+   */
+  @Hide
   public static final int LOG_EVENT_ID_FAILED_TO_READ_DATA_FROM_TRANSPORT = 81;
 
-  /** The pipe between the BackupAgent and the framework was broken during full backup. @hide */
+  /**
+   * The pipe between the BackupAgent and the framework was broken during full backup.
+   */
+  @Hide
   public static final int LOG_EVENT_ID_FULL_BACKUP_AGENT_PIPE_BROKEN = 82;
+
+  /**
+   * Restore cancelled for the given package.
+   */
+  @Hide
+  public static final int LOG_EVENT_ID_RESTORE_CANCELLED = 83;
+
+  /**
+   * The delayed restore cleanup for a package has started.
+   */
+  @Hide
+  public static final int LOG_EVENT_ID_START_DELAYED_RESTORE_CLEANUP = 84;
+
+  /**
+   * The delayed restore cleanup for a package has finished.
+   */
+  @Hide
+  public static final int LOG_EVENT_ID_DELAYED_RESTORE_CLEANUP_FINISHED = 85;
+
+  /**
+   * A delayed restore operation was successfully scheduled.
+   */
+  @Hide
+  public static final int LOG_EVENT_ID_DELAYED_RESTORE_SCHEDULED = 86;
 
   /**
    * This method will be called each time something important happens on BackupManager.

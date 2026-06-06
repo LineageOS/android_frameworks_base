@@ -16,6 +16,9 @@
 
 package android.app.backup;
 
+import android.Manifest;
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -38,6 +41,7 @@ import android.util.Log;
 import android.util.Pair;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.backup.Flags;
 
 import java.util.List;
 
@@ -76,10 +80,9 @@ public class BackupManager {
     private static final String TAG = "BackupManager";
 
     // BackupObserver status codes
+
     /**
      * Indicates that backup succeeded.
-     *
-     * @hide
      */
     @SystemApi
     public static final int SUCCESS = 0;
@@ -88,24 +91,18 @@ public class BackupManager {
      * Indicates that backup is either not enabled at all or
      * backup for the package was rejected by backup service
      * or backup transport,
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_BACKUP_NOT_ALLOWED = -2001;
 
     /**
      * The requested app is not installed on the device.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_PACKAGE_NOT_FOUND = -2002;
 
     /**
      * The backup operation was cancelled.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_BACKUP_CANCELLED = -2003;
@@ -114,8 +111,6 @@ public class BackupManager {
      * The transport for some reason was not in a good state and
      * aborted the entire backup request. This is a transient
      * failure and should not be retried immediately.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_TRANSPORT_ABORTED = BackupTransport.TRANSPORT_ERROR;
@@ -126,8 +121,6 @@ public class BackupManager {
      * transport hit a transient network failure. The remaining
      * packages provided to {@link #requestBackup(String[], BackupObserver)}
      * will still be attempted.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_TRANSPORT_PACKAGE_REJECTED =
@@ -136,8 +129,6 @@ public class BackupManager {
     /**
      * Returned when the transport reject the attempt to backup because
      * backup data size exceeded current quota limit for this package.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_TRANSPORT_QUOTA_EXCEEDED =
@@ -146,8 +137,6 @@ public class BackupManager {
     /**
      * The {@link BackupAgent} for the requested package failed for some reason
      * and didn't provide appropriate backup data.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_AGENT_FAILURE = BackupTransport.AGENT_ERROR;
@@ -155,16 +144,13 @@ public class BackupManager {
     /**
      * Intent extra when any subsidiary backup-related UI is launched from Settings:  does
      * device policy or configuration permit backup operations to run at all?
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BACKUP_SERVICES_AVAILABLE = "backup_services_available";
 
     /**
      * If this flag is passed to {@link #requestBackup(String[], BackupObserver, int)},
      * BackupManager will pass a blank old state to BackupAgents of requested packages.
-     *
-     * @hide
      */
     @SystemApi
     public static final int FLAG_NON_INCREMENTAL_BACKUP = 1;
@@ -175,8 +161,6 @@ public class BackupManager {
      * handled internally by the BackupManager. If you are requesting backups with
      * FLAG_NON_INCREMENTAL, this package won't automatically be backed up and you have to
      * explicitly request for its backup.
-     *
-     * @hide
      */
     @SystemApi
     public static final String PACKAGE_MANAGER_SENTINEL = "@pm@";
@@ -185,8 +169,6 @@ public class BackupManager {
     /**
      * This error code is passed to {@link SelectBackupTransportCallback#onFailure(int)}
      * if the requested transport is unavailable.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_TRANSPORT_UNAVAILABLE = -1;
@@ -194,8 +176,6 @@ public class BackupManager {
     /**
      * This error code is passed to {@link SelectBackupTransportCallback#onFailure(int)} if the
      * requested transport is not a valid BackupTransport.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_TRANSPORT_INVALID = -2;
@@ -203,10 +183,11 @@ public class BackupManager {
     private Context mContext;
 
     /**
-     * @hide Making this package private is not sufficient for the test to access it, that's because
+     * Making this package private is not sufficient for the test to access it, that's because
      * the test is in the same package but is loaded with a different class loader. Package
      * private members are not accessible across class loaders. So we make it public and @hide it.
      */
+    @Hide
     @UnsupportedAppUsage
     @VisibleForTesting
     public static IBackupManager sService;
@@ -287,9 +268,8 @@ public class BackupManager {
      * same as the user the caller is running under.
      * @param userId The user to back up
      * @param packageName The package name identifying the application to back up.
-     *
-     * @hide
      */
+    @Hide
     public static void dataChangedForUser(int userId, String packageName) {
         checkServiceBinder();
         if (sService != null) {
@@ -357,8 +337,6 @@ public class BackupManager {
      * operation.
      *
      * @return Zero on success; nonzero on error.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -371,7 +349,6 @@ public class BackupManager {
     /**
      * Begin the process of restoring data from backup.  See the
      * {@link android.app.backup.RestoreSession} class for documentation on that process.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -399,8 +376,6 @@ public class BackupManager {
      * still be observed and collected, however, so that changes made while the
      * mechanism was disabled will still be backed up properly if it is enabled
      * at some point in the future.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -425,8 +400,6 @@ public class BackupManager {
      * <p>Callers must hold the android.permission.BACKUP permission to use this method. If the
      * context user is different from the calling user, then the caller must additionally hold the
      * android.permission.INTERACT_ACROSS_USERS_FULL permission.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {android.Manifest.permission.BACKUP,
@@ -447,8 +420,6 @@ public class BackupManager {
 
     /**
      * Report whether the backup mechanism is currently enabled.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -469,8 +440,8 @@ public class BackupManager {
      * If this change is enabled, the {@code BACKUP} permission needed for
      * {@code isBackupServiceActive()} will be enforced on the service end
      * rather than client-side in {@link BackupManager}.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.R)
     public static final long IS_BACKUP_SERVICE_ACTIVE_ENFORCE_PERMISSION_IN_SERVICE = 158482162;
@@ -479,8 +450,6 @@ public class BackupManager {
      * Report whether the backup mechanism is currently active.
      * When it is inactive, the device will not perform any backup operations, nor will it
      * deliver data for restore, although clients can still safely call BackupManager methods.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -506,8 +475,6 @@ public class BackupManager {
      * installation will include an attempt to fetch the app's historical data from
      * the archival restore dataset (if any).  When disabled, no such attempt will
      * be made.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -526,8 +493,6 @@ public class BackupManager {
      * Identify the currently selected transport.
      * @return The name of the currently active backup transport.  In case of
      *   failure or if no transport is currently active, this method returns {@code null}.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -546,8 +511,6 @@ public class BackupManager {
     /**
      * Returns the {@link ComponentName} of the host service of the selected transport or {@code
      * null} if no transport selected or if the transport selected is not registered.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -566,8 +529,6 @@ public class BackupManager {
 
     /**
      * Request a list of all available backup transports' names.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -608,7 +569,6 @@ public class BackupManager {
      * @deprecated Since Android Q, please use the variant {@link
      *     #updateTransportAttributes(ComponentName, String, Intent, String, Intent, CharSequence)}
      *     instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -651,7 +611,6 @@ public class BackupManager {
      *     null} and MUST NOT be {@code null} when dataManagementIntent is not {@code null}.
      * @throws SecurityException If the UID of the calling process differs from the package UID of
      *     {@code transportComponent} or if the caller does NOT have BACKUP permission.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -688,8 +647,6 @@ public class BackupManager {
      * @return The name of the previously selected transport.  If the given transport
      *   name is not one of the currently available transports, no change is made to
      *   the current transport setting and the method returns null.
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -714,8 +671,6 @@ public class BackupManager {
      * @param transport ComponentName of the service hosting the transport. This is different from
      *                  the transport's name that is returned by {@link BackupTransport#name()}.
      * @param listener A listener object to get a callback on the transport being selected.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -741,8 +696,6 @@ public class BackupManager {
      * be sent, no action will be taken.  Even if some updates are pending, the
      * transport will still be asked to confirm via the usual requestBackupTime()
      * method.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -765,8 +718,6 @@ public class BackupManager {
      *     wish to look up
      * @return The dataset token from which a restore should be attempted, or zero if
      *     no suitable data is available.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -787,8 +738,6 @@ public class BackupManager {
      *
      * @param packageName The name of the package.
      * @return Whether this app is eligible for backup.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -817,8 +766,6 @@ public class BackupManager {
      * operation. Could be {@code null}.
      * @return {@link BackupManager#SUCCESS} on success; nonzero on error.
      * @exception  IllegalArgumentException on null or empty {@code packages} param.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -842,7 +789,6 @@ public class BackupManager {
      * @param flags    {@link #FLAG_NON_INCREMENTAL_BACKUP}.
      * @return {@link BackupManager#SUCCESS} on success; nonzero on error.
      * @throws IllegalArgumentException on null or empty {@code packages} param.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -868,8 +814,6 @@ public class BackupManager {
     /**
      * Cancel all running backups. After this call returns, no currently running backups will
      * interact with the selected transport.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -912,7 +856,6 @@ public class BackupManager {
      *
      * <p> The ancestral work profile corresponds to the profile that was used to restore to the
      * callers profile.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -932,7 +875,6 @@ public class BackupManager {
      * This value is set by {@link #updateTransportAttributes(ComponentName, String, Intent, String,
      * Intent, CharSequence)}.
      * @param transportName The name of the registered transport.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -953,7 +895,6 @@ public class BackupManager {
      * This value is set by {@link #updateTransportAttributes(ComponentName, String, Intent, String,
      * Intent, CharSequence)}.
      * @param transportName The name of the registered transport.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -974,7 +915,6 @@ public class BackupManager {
      * This value is set by {@link #updateTransportAttributes(ComponentName, String, Intent, String,
      * Intent, CharSequence)}.
      * @param transportName The name of the registered transport.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -998,7 +938,6 @@ public class BackupManager {
      * @param transportName The name of the registered transport.
      * @deprecated Since Android Q, please use the variant {@link
      *     #getDataManagementIntentLabel(String)} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -1015,7 +954,6 @@ public class BackupManager {
      * String, Intent, String, Intent, CharSequence)}.
      *
      * @param transportName The name of the registered transport.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -1039,8 +977,6 @@ public class BackupManager {
      *
      * @param packageName The name of the package for which to exclude keys.
      * @param keys The list of keys to exclude.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BACKUP)
@@ -1064,8 +1000,6 @@ public class BackupManager {
      * @return an instance of {@code BackupRestoreEventLogger} or {@code null} if the agent has not
      *         finished initialisation, i.e. {@link BackupAgent#onCreate()} has not been called yet.
      * @throws IllegalStateException if called before the agent has finished initialisation.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -1083,8 +1017,6 @@ public class BackupManager {
      * delayed restore operation.
      *
      * @return an instance of {@link BackupRestoreEventLogger}.
-     *
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -1097,8 +1029,6 @@ public class BackupManager {
      *
      * @param logger an instance of {@link BackupRestoreEventLogger} to which the corresponding
      *               events have been logged.
-     *
-     * @hide
      */
     @SystemApi
     public void reportDelayedRestoreResult(@NonNull BackupRestoreEventLogger logger) {
@@ -1110,6 +1040,52 @@ public class BackupManager {
             } catch (RemoteException e) {
                 Log.w(TAG, "reportDelayedRestoreResult() couldn't connect");
             }
+        }
+    }
+
+    /**
+     * Used by applications to inform the Android backup system that a part of the restore process
+     * has an external dependency and needs the dependency condition to be met. For example, this
+     * can be used when a restore depends on another application being installed. This method should
+     * only be called while the package requested it is in restore, otherwise an exception will be
+     * thrown.
+     *
+     * <p>When the external dependency specified in the {@link DelayedRestoreRequest} is met, the
+     * Android Backup system will call {@link
+     * android.app.backup.BackupAgent#onDelayedRestore(DelayedRestoreRequest, BackupDataInput, long,
+     * ParcelFileDescriptor)} or {@link
+     * android.app.backup.BackupAgent#onDelayedFullRestore(DelayedRestoreRequest)} on the
+     * application's {@link BackupAgent} based on the type of restore. Please refer to the javadoc
+     * of the appropriate method for details about the behavior and parameters provided.
+     *
+     * <p>If the request condition is already met, the BackupManager will dispatch the delayed
+     * restore immediately.
+     *
+     * <p>Returns {@code false} when the action cannot be scheduled due to the backup service being
+     * unavailable or the service rejecting the request.
+     *
+     * <p class="note">Note: {@link
+     * android.app.backup.DelayedRestoreRequest#TYPE_MANAGED_PROFILE_PROVISIONED} dependencies are
+     * not supported for delayed restores yet.
+     *
+     * @param request The {@link DelayedRestoreRequest} to schedule
+     * @return boolean indicating the success of the scheduling request
+     */
+    @FlaggedApi(Flags.FLAG_ENABLE_DELAYED_RESTORE_API)
+    @RequiresPermission(Manifest.permission.SCHEDULE_DELAYED_RESTORE)
+    @SystemApi
+    public boolean scheduleDelayedRestore(@NonNull DelayedRestoreRequest request) {
+        checkServiceBinder();
+        if (sService == null) {
+            Log.e(TAG, "scheduleDelayedRestore() couldn't connect, service is null");
+            return false;
+        }
+
+        try {
+            return sService.scheduleDelayedRestore(request);
+        } catch (RemoteException e) {
+            Log.e(TAG, "scheduleDelayedRestore() failed");
+            return false;
         }
     }
 

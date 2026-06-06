@@ -16,6 +16,7 @@
 
 package android.graphics.fonts;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -23,7 +24,6 @@ import android.os.Build;
 import android.text.TextUtils;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -58,8 +58,8 @@ public final class FontVariationAxis {
 
     /**
      * Returns the OpenType style tag value.
-     * @hide
      */
+    @Hide
     public int getOpenTypeTagValue() {
         return mTag;
     }
@@ -110,7 +110,7 @@ public final class FontVariationAxis {
         return valueString != null && STYLE_VALUE_PATTERN.matcher(valueString).matches();
     }
 
-    /** @hide */
+    @Hide
     public static int makeTag(String tagString) {
         final char c1 = tagString.charAt(0);
         final char c2 = tagString.charAt(1);
@@ -148,13 +148,13 @@ public final class FontVariationAxis {
         return result.toArray(new FontVariationAxis[0]);
     }
 
-    /** @hide */
+    @Hide
     public static @NonNull List<FontVariationAxis> fromFontVariationSettingsForList(
             @Nullable String settings) {
-        if (settings == null || settings.isEmpty()) {
-            return Collections.emptyList();
-        }
         final ArrayList<FontVariationAxis> axisList = new ArrayList<>();
+        if (settings == null || settings.isEmpty()) {
+            return axisList;
+        }
         final int length = settings.length();
         for (int i = 0; i < length; i++) {
             final char c = settings.charAt(i);
@@ -183,9 +183,6 @@ public final class FontVariationAxis {
             axisList.add(new FontVariationAxis(tagString, value));
             i = endOfValueString;
         }
-        if (axisList.isEmpty()) {
-            return Collections.emptyList();
-        }
         return axisList;
     }
 
@@ -204,8 +201,8 @@ public final class FontVariationAxis {
 
     /**
      * Stringify the array of FontVariationAxis.
-     * @hide
      */
+    @Hide
     public static @NonNull String toFontVariationSettings(@Nullable List<FontVariationAxis> axes) {
         if (axes == null) {
             return "";

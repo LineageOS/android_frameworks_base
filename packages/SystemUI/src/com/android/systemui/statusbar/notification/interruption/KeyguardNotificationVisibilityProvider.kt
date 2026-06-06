@@ -15,6 +15,9 @@ import com.android.systemui.CoreStartable
 import com.android.systemui.ambient.statusbar.shared.flag.OngoingActivityChipsOnDream
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.println
+import com.android.systemui.dump.util.withIncreasedIndent
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceInteractor
 import com.android.systemui.settings.UserTracker
@@ -24,14 +27,10 @@ import com.android.systemui.statusbar.SysuiStatusBarStateController
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.PipelineEntry
 import com.android.systemui.statusbar.notification.collection.provider.HighPriorityProvider
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import com.android.systemui.util.ListenerSet
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.println
 import com.android.systemui.util.settings.GlobalSettings
 import com.android.systemui.util.settings.SecureSettings
-import com.android.systemui.util.withIncreasedIndent
 import dagger.Binds
 import dagger.Lazy
 import dagger.Module
@@ -114,7 +113,7 @@ constructor(
             }
 
             override fun onDreamingStateChanged(dreaming: Boolean) {
-                if (OngoingActivityChipsOnDream.isEnabled && NotificationBundleUi.isEnabled) {
+                if (OngoingActivityChipsOnDream.isEnabled) {
                     // Only notify if we're no longer dreaming, otherwise this will cause a
                     // flicker as the device transitions to dreaming
                     if (!dreaming) {

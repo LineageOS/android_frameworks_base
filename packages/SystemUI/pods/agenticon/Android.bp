@@ -1,0 +1,82 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
+}
+
+java_library {
+    name: "com.android.systemui.agenticon_api",
+    defaults: ["sysui_api"],
+    libs: [
+        "com.android.systemui.flags_api",
+        "com_android_systemui_flags_lib",
+    ],
+}
+
+android_library {
+    name: "com.android.systemui.agenticon_main",
+    defaults: ["sysui_main"],
+    manifest: "AndroidManifest.xml",
+    static_libs: [
+        "SystemUI-res",
+        "SystemUILogLib",
+        "SystemUISharedLib",
+        "androidx.annotation_annotation",
+        "androidx.compose.runtime_runtime",
+        "com.android.systemui-api",
+        "com.android.systemui.agenticon_api",
+        "com.android.systemui.demomode_api",
+        "com.android.systemui.statusbar.commandline_api",
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.agenticon_dagger",
+    defaults: ["sysui_dagger"],
+    static_libs: [
+        "SystemUILogLib",
+        "com.android.systemui-api",
+        "com.android.systemui.agenticon_api",
+        "com.android.systemui.agenticon_main",
+    ],
+}
+
+filegroup {
+    name: "com.android.systemui.agenticon_fixtureFiles",
+    defaults: ["sysui_fixtureFiles"],
+}
+
+android_library {
+    name: "com.android.systemui.agenticon_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        "SystemUILogLib",
+        "com.android.systemui-api",
+        "androidx.compose.runtime_runtime",
+        "androidx.test.ext.junit-nodeps",
+        "androidx.test.runner-nodeps",
+        "com.android.systemui.agenticon_api",
+        "com.android.systemui.agenticon_main",
+        "com.android.systemui.demomode_api",
+        "com.android.systemui.util.settings_api",
+        "com.android.systemui.statusbar.commandline_api",
+        "com_android_systemui_flags_lib",
+        "junit",
+        "mockito-kotlin-nodeps",
+        "platform-test-annotations",
+        "SystemUI-res",
+    ],
+}

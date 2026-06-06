@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,7 +30,6 @@ import java.util.Objects;
 
 /**
  * Class stores information related to NR network VoPS support
- * @hide
  */
 @SystemApi
 public final class NrVopsSupportInfo extends VopsSupportInfo {
@@ -49,7 +49,7 @@ public final class NrVopsSupportInfo extends VopsSupportInfo {
      */
     public static final int NR_STATUS_VOPS_NON_3GPP_SUPPORTED = 2;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
         prefix = {"NR_STATUS_VOPS_"},
@@ -81,7 +81,7 @@ public final class NrVopsSupportInfo extends VopsSupportInfo {
      */
     public static final int NR_STATUS_EMC_NR_EUTRA_5GCN = 3;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
         prefix = {"NR_STATUS_EMC_"},
@@ -114,7 +114,7 @@ public final class NrVopsSupportInfo extends VopsSupportInfo {
      */
     public static final int NR_STATUS_EMF_NR_EUTRA_5GCN = 3;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
         prefix = {"NR_STATUS_EMF_"},
@@ -247,7 +247,7 @@ public final class NrVopsSupportInfo extends VopsSupportInfo {
         }
     };
 
-    /** @hide */
+    @Hide
     protected static NrVopsSupportInfo createFromParcelBody(Parcel in) {
         return new NrVopsSupportInfo(in);
     }

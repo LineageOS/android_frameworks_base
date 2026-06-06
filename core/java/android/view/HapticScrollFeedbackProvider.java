@@ -16,8 +16,7 @@
 
 package android.view;
 
-import static android.view.flags.Flags.dynamicViewRotaryHapticsConfiguration;
-
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -32,9 +31,8 @@ import com.android.internal.annotations.VisibleForTesting;
  * methods in this class. To check if your input device ID, source, and motion axis are valid for
  * haptic feedback, you can use the
  * {@link ViewConfiguration#isHapticScrollFeedbackEnabled(int, int, int)} API.
- *
- * @hide
  */
+@Hide
 public class HapticScrollFeedbackProvider implements ScrollFeedbackProvider {
     private static final String TAG = "HapticScrollFeedbackProvider";
 
@@ -65,14 +63,14 @@ public class HapticScrollFeedbackProvider implements ScrollFeedbackProvider {
         this(view, ViewConfiguration.get(view.getContext()), /* isFromView= */ false);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public HapticScrollFeedbackProvider(
             View view, ViewConfiguration viewConfig, boolean isFromView) {
         mView = view;
         mViewConfig = viewConfig;
         mIsFromView = isFromView;
-        if (dynamicViewRotaryHapticsConfiguration() && !isFromView) {
+        if (!isFromView) {
             // Disable the View class's rotary scroll feedback logic if this provider is not being
             // directly used by the View class. This is to avoid double rotary scroll feedback:
             // one from the View class, and one from this provider instance (i.e. mute the View
@@ -103,12 +101,8 @@ public class HapticScrollFeedbackProvider implements ScrollFeedbackProvider {
 
         if (Math.abs(mTotalScrollPixels) >= mTickIntervalPixels) {
             mTotalScrollPixels %= mTickIntervalPixels;
-            if (android.os.vibrator.Flags.hapticFeedbackInputSourceCustomizationEnabled()) {
-                mView.performHapticFeedbackForInputDevice(
-                        HapticFeedbackConstants.SCROLL_TICK, inputDeviceId, source, /* flags= */ 0);
-            } else {
-                mView.performHapticFeedback(HapticFeedbackConstants.SCROLL_TICK);
-            }
+            mView.performHapticFeedbackForInputDevice(
+                    HapticFeedbackConstants.SCROLL_TICK, inputDeviceId, source, /* flags= */ 0);
         }
     }
 
@@ -122,13 +116,8 @@ public class HapticScrollFeedbackProvider implements ScrollFeedbackProvider {
         if (!mCanPlayLimitFeedback) {
             return;
         }
-        if (android.os.vibrator.Flags.hapticFeedbackInputSourceCustomizationEnabled()) {
-            mView.performHapticFeedbackForInputDevice(
-                    HapticFeedbackConstants.SCROLL_LIMIT, inputDeviceId, source, /* flags= */ 0);
-        } else {
-            mView.performHapticFeedback(HapticFeedbackConstants.SCROLL_LIMIT);
-        }
-
+        mView.performHapticFeedbackForInputDevice(
+                HapticFeedbackConstants.SCROLL_LIMIT, inputDeviceId, source, /* flags= */ 0);
         mCanPlayLimitFeedback = false;
     }
 
@@ -138,13 +127,9 @@ public class HapticScrollFeedbackProvider implements ScrollFeedbackProvider {
         if (!mHapticScrollFeedbackEnabled) {
             return;
         }
-        if (android.os.vibrator.Flags.hapticFeedbackInputSourceCustomizationEnabled()) {
-            mView.performHapticFeedbackForInputDevice(
-                    HapticFeedbackConstants.SCROLL_ITEM_FOCUS, inputDeviceId, source,
-                    /* flags= */ 0);
-        } else {
-            mView.performHapticFeedback(HapticFeedbackConstants.SCROLL_ITEM_FOCUS);
-        }
+        mView.performHapticFeedbackForInputDevice(
+                HapticFeedbackConstants.SCROLL_ITEM_FOCUS, inputDeviceId, source,
+                /* flags= */ 0);
         mCanPlayLimitFeedback = true;
     }
 
@@ -153,14 +138,6 @@ public class HapticScrollFeedbackProvider implements ScrollFeedbackProvider {
             mSource = source;
             mAxis = axis;
             mDeviceId = deviceId;
-
-            if (!dynamicViewRotaryHapticsConfiguration()
-                    && !mIsFromView
-                    && (source == InputDevice.SOURCE_ROTARY_ENCODER)
-                    && mViewConfig.isViewBasedRotaryEncoderHapticScrollFeedbackEnabled()) {
-                mHapticScrollFeedbackEnabled = false;
-                return;
-            }
 
             mHapticScrollFeedbackEnabled =
                     mViewConfig.isHapticScrollFeedbackEnabled(deviceId, axis, source);

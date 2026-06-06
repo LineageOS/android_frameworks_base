@@ -25,11 +25,9 @@ import com.android.systemui.log.dagger.NotificationRenderLog
 import com.android.systemui.statusbar.notification.stack.MagneticNotificationRowManagerImpl
 import javax.inject.Inject
 
-class NotificationRowLogger
-@Inject
-constructor(
-    @NotificationLog private val buffer: LogBuffer,
-    @NotificationRenderLog private val notificationRenderBuffer: LogBuffer,
+class NotificationRowLogger @Inject constructor(
+    @param:NotificationLog private val buffer: LogBuffer,
+    @param:NotificationRenderLog private val notificationRenderBuffer: LogBuffer,
 ) {
     fun logKeepInParentChildDetached(child: String, oldParent: String?) {
         buffer.log(

@@ -16,6 +16,7 @@
 package android.app.cloudsearch;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -26,8 +27,6 @@ import java.util.concurrent.Executor;
 
 /**
  * A {@link CloudSearchManager} is the  class having all the information passed to search providers.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.CLOUDSEARCH_SERVICE)
@@ -55,7 +54,7 @@ public class CloudSearchManager {
         void onSearchFailed(@NonNull SearchRequest request, @NonNull SearchResponse response);
     }
 
-    /** @hide **/
+    @Hide
     public CloudSearchManager() {
 
     }
@@ -68,7 +67,6 @@ public class CloudSearchManager {
      * @param request          request to be searched.
      * @param callbackExecutor where the callback is invoked.
      * @param callback         invoked when the result is available.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_CLOUDSEARCH)

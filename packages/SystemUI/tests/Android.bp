@@ -19,8 +19,8 @@ package {
     default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
 }
 
-android_test {
-    name: "SystemUITests",
+java_defaults {
+    name: "SystemUITests_defaults",
     use_resource_processor: true,
     defaults: ["systemui-non-platform-apis-defaults"],
     dxflags: ["--multi-dex"],
@@ -47,8 +47,12 @@ android_test {
     // UI it doesn't own. This is necessary to allow screenshots to be taken
     certificate: "platform",
 
-    additional_manifests: ["AndroidManifest.xml"],
-    manifest: "AndroidManifest-base.xml",
+    manifest: "AndroidManifest.xml",
+}
+
+android_test {
+    name: "SystemUITests",
+    defaults: ["SystemUITests_defaults"],
 }
 
 test_module_config {
@@ -69,5 +73,50 @@ test_module_config {
     exclude_annotations: [
         "android.platform.test.annotations.Ignore",
         "android.platform.test.annotations.FlakyTest",
+        "androidx.test.filters.FlakyTest",
+        "org.junit.Ignore",
     ],
+}
+
+android_library {
+    name: "SystemUI_test_fixtures",
+    package_name: "com.android.systemui.tests.fixtures",
+    resource_dirs: [],
+
+    use_resource_processor: true,
+
+    srcs: [
+        "utils/src/**/*.java",
+        "utils/src/**/*.kt",
+        ":SystemUI_pod_fixtureFiles",
+    ],
+
+    static_libs: [
+        "androidx.compose.ui_ui-test-junit4",
+        "androidx.compose.runtime_runtime",
+    ],
+
+    libs: [
+        // go/keep-sorted start
+        "PlatformMotionTestingCompose",
+        "SystemUI-application",
+        "SystemUICustomizationTestUtils",
+        "android.test.mock.stubs.system",
+        "androidx.compose.ui_ui-test",
+        "androidx.compose.ui_ui-test-junit4",
+        "androidx.core_core-animation-testing",
+        "flag-junit",
+        "flag-junit-base",
+        "kosmos",
+        "mockito-kotlin-nodeps",
+        "mockito-target-extended-minus-junit4",
+        "ravenwood-junit",
+        "testables",
+        "truth",
+        // go/keep-sorted end
+    ],
+    lint: {
+        // TODO(b/501045608): Remove this
+        disabled_checks: ["MisusingEnforcePermissionAnnotation"],
+    },
 }

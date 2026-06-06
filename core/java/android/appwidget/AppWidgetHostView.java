@@ -20,9 +20,11 @@ import static android.appwidget.AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY;
 import static android.appwidget.AppWidgetProviderInfo.WIDGET_CATEGORY_KEYGUARD;
 import static android.appwidget.flags.Flags.FLAG_ENGAGEMENT_METRICS;
 import static android.appwidget.flags.Flags.engagementMetrics;
+import static android.appwidget.flags.Flags.widgetDisplayChanges;
 import static android.content.res.Flags.selfTargetingAndroidResourceFrro;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -62,7 +64,6 @@ import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
 import android.widget.RemoteViews;
 import android.widget.RemoteViews.InteractionHandler;
-import android.widget.RemoteViewsAdapter.RemoteAdapterConnectionCallback;
 import android.widget.TextView;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -118,9 +119,7 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
         this(context, android.R.anim.fade_in, android.R.anim.fade_out);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public AppWidgetHostView(Context context, InteractionHandler handler) {
         this(context, android.R.anim.fade_in, android.R.anim.fade_out);
         setInteractionHandler(handler);
@@ -145,9 +144,8 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
      * Pass the given handler to RemoteViews when updating this widget. Unless this
      * is done immediately after construction, a call to {@link #updateAppWidget(RemoteViews)}
      * should be made.
-     *
-     * @hide
      */
+    @Hide
     public void setInteractionHandler(InteractionHandler handler) {
         if (handler instanceof InteractionLogger logger) {
             // Nested AppWidgetHostViews should reuse the parent logger instead of wrapping it.
@@ -159,18 +157,15 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
 
     /**
      * Return the InteractionLogger used by this class.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @NonNull
     public InteractionLogger getInteractionLogger() {
         return mInteractionLogger;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class AdapterChildHostView extends AppWidgetHostView {
 
         public AdapterChildHostView(Context context) {
@@ -436,8 +431,8 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
             maxHeight = Math.max(maxHeight, paddedSize.getHeight());
         }
         if (paddedSizes.equals(
-                widgetManager.getAppWidgetOptions(mAppWidgetId).<SizeF>getParcelableArrayList(
-                        AppWidgetManager.OPTION_APPWIDGET_SIZES))) {
+                widgetManager.getAppWidgetOptions(mAppWidgetId).getParcelableArrayList(
+                        AppWidgetManager.OPTION_APPWIDGET_SIZES, SizeF.class))) {
             return;
         }
         Bundle options = newOptions.deepCopy();
@@ -446,12 +441,14 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
         options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, (int) maxWidth);
         options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, (int) maxHeight);
         options.putParcelableArrayList(AppWidgetManager.OPTION_APPWIDGET_SIZES, paddedSizes);
+        if (widgetDisplayChanges() && getDisplay() != null) {
+            options.putInt(AppWidgetManager.OPTION_APPWIDGET_DISPLAY_ID,
+                    getDisplay().getDisplayId());
+        }
         updateAppWidgetOptions(options);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void updateAppWidgetSize(Bundle newOptions, int minWidth, int minHeight, int maxWidth,
             int maxHeight, boolean ignorePadding) {
@@ -504,7 +501,7 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
         AppWidgetManager.getInstance(mContext).updateAppWidgetOptions(mAppWidgetId, options);
     }
 
-    /** @hide **/
+    @Hide
     @Override
     public LayoutParams generateLayoutParams(Context inflationContext, AttributeSet attrs) {
         // Widget's layout parameter should be inflated in widget's context
@@ -540,9 +537,8 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
     /**
      * Update the AppWidgetProviderInfo for this view, and reset it to the
      * initial layout.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void onUpdateProviderInfo(@Nullable AppWidgetProviderInfo info) {
         setAppWidget(mAppWidgetId, info);
@@ -570,9 +566,7 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
         restoreHierarchyState(savedState);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void applyRemoteViews(@Nullable RemoteViews remoteViews, boolean useAsyncIfPossible) {
         boolean recycled = false;
         View content = null;
@@ -741,23 +735,16 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
     /**
      * Process data-changed notifications for the specified view in the specified
      * set of {@link RemoteViews} views.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void onViewDataChanged(int viewId) {
         View v = findViewById(viewId);
         if ((v != null) && (v instanceof AdapterView<?>)) {
             AdapterView<?> adapterView = (AdapterView<?>) v;
             Adapter adapter = adapterView.getAdapter();
-            if (adapter instanceof BaseAdapter) {
-                BaseAdapter baseAdapter = (BaseAdapter) adapter;
+            if (adapter instanceof BaseAdapter baseAdapter) {
                 baseAdapter.notifyDataSetChanged();
-            } else if (adapter == null && adapterView instanceof RemoteAdapterConnectionCallback) {
-                // If the adapter is null, it may mean that the RemoteViewsAapter has not yet
-                // connected to its associated service, and hence the adapter hasn't been set.
-                // In this case, we need to defer the notify call until it has been set.
-                ((RemoteAdapterConnectionCallback) adapterView).deferNotifyDataSetChanged();
             }
         }
     }
@@ -832,9 +819,8 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
      * Handles interactions on the default view of the widget. By default does not use the
      * {@link InteractionHandler} used by other interactions. However, this can be overridden
      * in order to customize the click behavior.
-     *
-     * @hide
      */
+    @Hide
     protected void onDefaultViewClicked(@NonNull View view) {
         final AppWidgetManager manager = AppWidgetManager.getInstance(mContext);
         if (manager != null) {
@@ -863,14 +849,14 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
         return tv;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
         info.setClassName(AppWidgetHostView.class.getName());
     }
 
-    /** @hide */
+    @Hide
     public ActivityOptions createSharedElementActivityOptions(
             int[] sharedViewIds, String[] sharedViewNames, Intent fillInIntent) {
         Context parentContext = getContext();
@@ -937,7 +923,7 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
         mViewMode = VIEW_MODE_NOINIT;
     }
 
-    /** @hide **/
+    @Hide
     public void setColorResources(RemoteViews.ColorResources colorResources) {
         if (colorResources == mColorResources) {
             return;
@@ -946,9 +932,7 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
         reapplyLastRemoteViews();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setColorResourcesNoReapply(RemoteViews.ColorResources colorResources) {
         if (colorResources == mColorResources) {
             return;
@@ -1031,9 +1015,8 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
     /**
      * Override this to return false for AppWidgetHostViews that should never allow visibility
      * tracking.
-     *
-     * @hide
      */
+    @Hide
     protected boolean isVisibilityTrackingPermitted() {
         return true;
     }
@@ -1041,9 +1024,8 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
     /**
      * This function returns the current set of widget event data being tracked by this widget. The
      * tracked data is cleared is returned here.
-     *
-     * @hide
      */
+    @Hide
     @FlaggedApi(FLAG_ENGAGEMENT_METRICS)
     @Override
     public AppWidgetEvent collectWidgetEvent() {
@@ -1052,8 +1034,8 @@ public class AppWidgetHostView extends FrameLayout implements AppWidgetHost.AppW
 
     /**
      * This class is used to track user interactions with this widget.
-     * @hide
      */
+    @Hide
     public class InteractionLogger implements RemoteViews.InteractionHandler {
         @NonNull
         private final AppWidgetEvent.Builder mEvent = new AppWidgetEvent.Builder();

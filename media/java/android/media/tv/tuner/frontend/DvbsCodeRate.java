@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * Code rate for DVBS.
- *
- * @hide
  */
 @SystemApi
 public class DvbsCodeRate {

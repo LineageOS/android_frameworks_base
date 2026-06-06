@@ -16,13 +16,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.DocumentaryFilter;
 
-/**
- * @hide
- */
+@Hide
 public class DocumentaryEffect extends SingleFilterEffect {
     public DocumentaryEffect(EffectContext context, String name) {
         super(context, name, DocumentaryFilter.class, "image", "image");

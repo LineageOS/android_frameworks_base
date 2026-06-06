@@ -17,6 +17,7 @@ package android.app.admin;
 
 import static android.app.admin.DevicePolicyManager.isValidOperationSafetyReason;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.app.admin.DevicePolicyManager.DevicePolicyOperation;
@@ -43,7 +44,6 @@ public final class UnsafeStateException extends IllegalStateException implements
     private final @DevicePolicyOperation int mOperation;
     private final @OperationSafetyReason int mReason;
 
-    /** @hide */
     @TestApi
     public UnsafeStateException(@DevicePolicyOperation int operation,
             @OperationSafetyReason int reason) {
@@ -54,7 +54,6 @@ public final class UnsafeStateException extends IllegalStateException implements
         mReason = reason;
     }
 
-    /** @hide */
     @TestApi
     public @DevicePolicyOperation int getOperation() {
         return mOperation;
@@ -71,7 +70,7 @@ public final class UnsafeStateException extends IllegalStateException implements
         return Arrays.asList(mReason);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String getMessage() {
         return DevicePolicyManager.operationSafetyReasonToString(mReason);

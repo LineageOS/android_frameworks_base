@@ -1,0 +1,26 @@
+/*
+   Block Comment
+*/
+
+// Top End Comment
+v = /* before a */ "a" /* after a */ + /* before b */ "b" // after b
+
+rule {
+    // Inside Module
+    p: "v" /* Inline in Property */,
+
+/* Comment before key */    u /* Comment after key */: false,
+
+   l: [
+       "a", // Comment inside list
+            // Second comment inside list
+       "b", // Comment at end of list
+   ],
+
+   m: {
+       x: /* Comment before value */ "y" /* Comment after value */, /* Comment after comma */
+       /* Comment on its own line */
+   },
+}
+
+// Final comment

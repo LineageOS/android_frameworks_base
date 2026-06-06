@@ -21,6 +21,7 @@ import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.window.WindowContainerToken
 import androidx.test.filters.SmallTest
 import com.android.wm.shell.ShellTestCase
 import com.google.common.truth.Truth.assertThat
@@ -32,7 +33,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.times
+import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.clearInvocations
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
@@ -53,14 +57,24 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
         val lp = WindowManager.LayoutParams()
         val rootView = FrameLayout(context)
         val reusableVH = createReusableViewHost(rootView)
-        reusableVH.updateView(view, lp, context.resources.configuration)
+        reusableVH.updateView(
+            WindowContainerToken.createProxy("test"),
+            view,
+            lp,
+            context.resources.configuration
+        )
 
         assertThat(rootView.childCount).isEqualTo(1)
         assertThat(rootView.getChildAt(0)).isEqualTo(view)
 
         val newView = View(context)
         val newLp = WindowManager.LayoutParams()
-        reusableVH.updateView(newView, newLp, context.resources.configuration)
+        reusableVH.updateView(
+            WindowContainerToken.createProxy("test"),
+            newView,
+            newLp,
+            context.resources.configuration
+        )
 
         assertThat(rootView.childCount).isEqualTo(1)
         assertThat(rootView.getChildAt(0)).isEqualTo(newView)
@@ -72,13 +86,23 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
         val lp = WindowManager.LayoutParams()
         val spyRootView = spy(FrameLayout(context))
         val reusableVH = createReusableViewHost(spyRootView)
-        reusableVH.updateView(view, lp, context.resources.configuration)
+        reusableVH.updateView(
+            WindowContainerToken.createProxy("test"),
+            view,
+            lp,
+            context.resources.configuration
+        )
 
         verify(spyRootView, times(1)).removeAllViews()
         assertThat(spyRootView.childCount).isEqualTo(1)
         assertThat(spyRootView.getChildAt(0)).isEqualTo(view)
 
-        reusableVH.updateView(view, lp, context.resources.configuration)
+        reusableVH.updateView(
+            WindowContainerToken.createProxy("test"),
+            view,
+            lp,
+            context.resources.configuration
+        )
 
         clearInvocations(spyRootView)
         verify(spyRootView, never()).removeAllViews()
@@ -97,6 +121,7 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
         val syncAttrs = WindowManager.LayoutParams(200, 200)
 
         reusableVH.updateViewAsync(
+            taskToken = WindowContainerToken.createProxy("test"),
             view = asyncView,
             attrs = asyncAttrs,
             configuration = context.resources.configuration,
@@ -106,6 +131,7 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
         assertThat(reusableVH.viewHostAdapter.isInitialized()).isFalse()
 
         reusableVH.updateView(
+            taskToken = WindowContainerToken.createProxy("test"),
             view = syncView,
             attrs = syncAttrs,
             configuration = context.resources.configuration,
@@ -128,6 +154,7 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
         val attrs = WindowManager.LayoutParams(100, 100)
 
         reusableVH.updateViewAsync(
+            taskToken = WindowContainerToken.createProxy("test"),
             view = view,
             attrs = attrs,
             configuration = context.resources.configuration,
@@ -148,12 +175,14 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
 
         val view = View(context)
         reusableVH.updateViewAsync(
+            taskToken = WindowContainerToken.createProxy("test"),
             view = view,
             attrs = WindowManager.LayoutParams(100, 100),
             configuration = context.resources.configuration,
         )
         val otherView = View(context)
         reusableVH.updateViewAsync(
+            taskToken = WindowContainerToken.createProxy("test"),
             view = otherView,
             attrs = WindowManager.LayoutParams(100, 100),
             configuration = context.resources.configuration,
@@ -171,6 +200,7 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
 
         val view = View(context)
         reusableVH.updateView(
+            taskToken = WindowContainerToken.createProxy("test"),
             view = view,
             attrs = WindowManager.LayoutParams(100, 100),
             configuration = context.resources.configuration,
@@ -197,7 +227,12 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
         val lp = WindowManager.LayoutParams()
         val rootView = FrameLayout(context)
         val reusableVH = createReusableViewHost(rootView)
-        reusableVH.updateView(view, lp, context.resources.configuration)
+        reusableVH.updateView(
+            WindowContainerToken.createProxy("test"),
+            view,
+            lp,
+            context.resources.configuration
+        )
 
         reusableVH.reset()
 
@@ -214,11 +249,21 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
             }
         val rootView = FrameLayout(context)
         val reusableVH = createReusableViewHost(rootView)
-        reusableVH.updateView(view, lp, context.resources.configuration)
+        reusableVH.updateView(
+            WindowContainerToken.createProxy("test"),
+            view,
+            lp,
+            context.resources.configuration
+        )
 
         reusableVH.reset()
 
-        verify(reusableVH.viewHostAdapter).updateView(rootView, reusableVH.defaultLayoutParams)
+        verify(reusableVH.viewHostAdapter).updateView(
+            eq(rootView),
+            eq(reusableVH.defaultLayoutParams),
+            any(),
+            anyOrNull()
+        )
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -230,6 +275,7 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
         val view = View(context)
         val params = WindowManager.LayoutParams(100, 100)
         reusableVH.updateViewAsync(
+            taskToken = WindowContainerToken.createProxy("test"),
             view = view,
             attrs = params,
             configuration = context.resources.configuration,
@@ -240,7 +286,12 @@ class ReusableWindowDecorViewHostTest : ShellTestCase() {
 
         assertThat(reusableVH.viewHostAdapter.isInitialized()).isTrue()
         assertThat(rootView.childCount).isEqualTo(0)
-        verify(reusableVH.viewHostAdapter, never()).updateView(rootView, params)
+        verify(reusableVH.viewHostAdapter, never()).updateView(
+            eq(rootView),
+            eq(params),
+            any(),
+            anyOrNull()
+        )
     }
 
     private fun CoroutineScope.createReusableViewHost(

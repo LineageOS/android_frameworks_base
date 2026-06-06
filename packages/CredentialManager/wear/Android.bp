@@ -18,6 +18,7 @@ android_app {
     dex_preopt: {
         profile_guided: true,
         profile: "profile.txt.prof",
+        enable_profile_rewriting: true,
     },
 
     static_libs: [
@@ -53,6 +54,8 @@ android_app {
     kotlincflags: ["-Xjvm-default=all"],
 
     optimize: {
-        proguard_compatibility: false,
+        enabled: true,
+        optimize: true,
+        shrink_resources: true,
     },
 }

@@ -16,9 +16,13 @@
 
 package android.companion;
 
-/**
- * @hide
- */
+import static android.companion.AssociationRequest.PERMISSION_GROUP_NEARBY;
+
+import android.annotation.Hide;
+
+import java.util.Set;
+
+@Hide
 public final class CompanionResources {
 
     // Permission sets for association dialogs
@@ -38,6 +42,9 @@ public final class CompanionResources {
     public static final int PERMISSION_CREATE_VIRTUAL_DEVICE = 12;
     public static final int PERMISSION_ADD_MIRROR_DISPLAY = 13;
     public static final int PERMISSION_ADD_TRUSTED_DISPLAY = 14;
+    public static final int PERMISSION_SCHEDULE_EXACT_ALARM = 15;
+    public static final int PERMISSION_BYPASS_DND = 16;
+    public static final int PERMISSION_APP_STREAMING = 17;
 
     // Constants used by AssociationRequestProcessor and CompanionAssociationActivity
     public static final String EXTRA_APPLICATION_CALLBACK = "application_callback";
@@ -48,4 +55,8 @@ public final class CompanionResources {
     public static final String EXTRA_ASSOCIATION = "association";
     public static final int RESULT_CODE_ASSOCIATION_APPROVED = 0;
     public static final String EXTRA_MAC_ADDRESS = "mac_address";
+
+    public static final Set<String> ALLOWED_EXTRA_PERMISSIONS = Set.of(
+            PERMISSION_GROUP_NEARBY
+    );
 }

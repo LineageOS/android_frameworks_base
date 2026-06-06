@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.impl;
 
+import android.annotation.Hide;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraDevice;
 import android.hardware.camera2.CaptureFailure;
@@ -75,9 +76,8 @@ public abstract class CaptureCallback {
     /**
      * This method is called when some results from an image capture are
      * available.
-     *
-     * @hide
      */
+    @Hide
     public abstract void onCapturePartial(CameraDevice camera,
             CaptureRequest request, CaptureResult result);
 

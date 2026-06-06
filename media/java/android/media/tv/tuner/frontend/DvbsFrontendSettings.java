@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -36,12 +37,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for DVBS.
- *
- * @hide
  */
 @SystemApi
 public class DvbsFrontendSettings extends FrontendSettings {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "SCAN_TYPE_",
             value = {SCAN_TYPE_UNDEFINED, SCAN_TYPE_DIRECT, SCAN_TYPE_DISEQC,
                     SCAN_TYPE_UNICABLE, SCAN_TYPE_JESS})
@@ -73,7 +73,7 @@ public class DvbsFrontendSettings extends FrontendSettings {
      */
     public static final int SCAN_TYPE_JESS = FrontendDvbsScanType.JESS;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "MODULATION_",
             value = {MODULATION_UNDEFINED, MODULATION_AUTO, MODULATION_MOD_QPSK,
                     MODULATION_MOD_8PSK, MODULATION_MOD_16QAM, MODULATION_MOD_16PSK,
@@ -144,7 +144,7 @@ public class DvbsFrontendSettings extends FrontendSettings {
      */
     public static final int MODULATION_MOD_RESERVED = FrontendDvbsModulation.MOD_RESERVED;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ROLLOFF_",
             value = {ROLLOFF_UNDEFINED, ROLLOFF_0_35, ROLLOFF_0_25, ROLLOFF_0_20, ROLLOFF_0_15,
@@ -180,7 +180,7 @@ public class DvbsFrontendSettings extends FrontendSettings {
      */
     public static final int ROLLOFF_0_5 = FrontendDvbsRolloff.ROLLOFF_0_5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "PILOT_",
             value = {PILOT_UNDEFINED, PILOT_ON, PILOT_OFF, PILOT_AUTO})
@@ -204,7 +204,7 @@ public class DvbsFrontendSettings extends FrontendSettings {
     public static final int PILOT_AUTO = FrontendDvbsPilot.AUTO;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STANDARD_",
             value = {STANDARD_AUTO, STANDARD_S, STANDARD_S2, STANDARD_S2X})
     @Retention(RetentionPolicy.SOURCE)
@@ -227,7 +227,7 @@ public class DvbsFrontendSettings extends FrontendSettings {
      */
     public static final int STANDARD_S2X = FrontendDvbsStandard.S2X;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "VCM_MODE_",
             value = {VCM_MODE_UNDEFINED, VCM_MODE_AUTO, VCM_MODE_MANUAL})
     @Retention(RetentionPolicy.SOURCE)

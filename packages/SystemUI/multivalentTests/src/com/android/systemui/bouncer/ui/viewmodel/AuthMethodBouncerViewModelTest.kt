@@ -25,7 +25,6 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.FakeAuthenticationRepository
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
-import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.haptics.msdl.bouncerHapticPlayer
 import com.android.systemui.haptics.msdl.fakeMSDLPlayer
 import com.android.systemui.kosmos.testScope
@@ -33,7 +32,6 @@ import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.testKosmos
 import com.google.android.msdl.data.model.MSDLToken
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -51,7 +49,7 @@ class AuthMethodBouncerViewModelTest : SysuiTestCase() {
     private val authInteractionProperties = AuthInteractionProperties()
     private val underTest =
         kosmos.pinBouncerViewModelFactory.create(
-            isInputEnabled = MutableStateFlow(true),
+            isInputEnabled = { true },
             onIntentionalUserInput = {},
             authenticationMethod = AuthenticationMethodModel.Pin,
             bouncerHapticPlayer = bouncerHapticPlayer,
@@ -65,28 +63,29 @@ class AuthMethodBouncerViewModelTest : SysuiTestCase() {
     @Test
     fun animateFailure() =
         testScope.runTest {
-            val animateFailure by collectLastValue(underTest.animateFailure)
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(
                 AuthenticationMethodModel.Pin
             )
-            assertThat(animateFailure).isFalse()
+            assertThat(underTest.animateFailure).isFalse()
 
             // Wrong PIN:
             FakeAuthenticationRepository.DEFAULT_PIN.drop(2).forEach { digit ->
                 underTest.onPinButtonClicked(digit)
             }
             underTest.onAuthenticateButtonClicked()
-            assertThat(animateFailure).isTrue()
+            runCurrent()
+            assertThat(underTest.animateFailure).isTrue()
 
             underTest.onFailureAnimationShown()
-            assertThat(animateFailure).isFalse()
+            assertThat(underTest.animateFailure).isFalse()
 
             // Correct PIN:
             FakeAuthenticationRepository.DEFAULT_PIN.forEach { digit ->
                 underTest.onPinButtonClicked(digit)
             }
             underTest.onAuthenticateButtonClicked()
-            assertThat(animateFailure).isFalse()
+            runCurrent()
+            assertThat(underTest.animateFailure).isFalse()
         }
 
     @Test

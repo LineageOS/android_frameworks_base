@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -74,8 +75,8 @@ public class ResolveInfo implements Parcelable {
      * An auxiliary response that may modify the resolved information. This is
      * only set under certain circumstances; such as when resolving instant apps
      * or components defined in un-installed splits.
-     * @hide
      */
+    @Hide
     public AuxiliaryResolveInfo auxiliaryInfo;
 
     /**
@@ -113,8 +114,8 @@ public class ResolveInfo implements Parcelable {
     /**
      * UserHandle of originating user for ResolveInfo. This will help caller distinguish cross
      * profile results from intent resolution.
-     * @hide
      */
+    @Hide
     @Nullable
     public UserHandle userHandle;
 
@@ -161,8 +162,8 @@ public class ResolveInfo implements Parcelable {
 
     /**
      * If not equal to UserHandle.USER_CURRENT, then the intent will be forwarded to this user.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int targetUserId;
 
@@ -170,28 +171,27 @@ public class ResolveInfo implements Parcelable {
      * Set to true if the icon cannot be obtained by resource ids alone.
      * It is set to true for ResolveInfos from the managed profile: They need to
      * have their icon badged, so it cannot be obtained by resource ids alone.
-     * @hide
      */
+    @Hide
     public boolean noResourceId;
 
     /**
      * Same as {@link #icon} but it will always correspond to "icon" attribute
      * regardless of {@link #noResourceId} value.
-     * @hide
      */
+    @Hide
     public int iconResourceId;
 
     /**
-     * @hide Target comes from system process?
+     * Target comes from system process?
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean system;
 
     /**
      * Will be set to {@code true} if the {@link IntentFilter} responsible for intent
      * resolution is classified as a "browser".
-     *
-     * @hide
      */
     @SystemApi
     public boolean handleAllWebDataURI;
@@ -207,7 +207,7 @@ public class ResolveInfo implements Parcelable {
      */
     private final boolean mAutoResolutionAllowed;
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ComponentInfo getComponentInfo() {
         if (activityInfo != null) return activityInfo;
@@ -264,9 +264,8 @@ public class ResolveInfo implements Parcelable {
     /**
      * @return The resource that would be used when loading
      * the label for this resolve info.
-     *
-     * @hide
      */
+    @Hide
     public int resolveLabelResId() {
         if (labelRes != 0) {
             return labelRes;
@@ -281,9 +280,8 @@ public class ResolveInfo implements Parcelable {
     /**
      * @return The resource that would be used when loading
      * the icon for this resolve info.
-     *
-     * @hide
      */
+    @Hide
     public int resolveIconResId() {
         if (icon != 0) {
             return icon;
@@ -356,7 +354,7 @@ public class ResolveInfo implements Parcelable {
         dump(pw, prefix, PackageItemInfo.DUMP_FLAG_ALL);
     }
 
-    /** @hide */
+    @Hide
     public void dump(Printer pw, String prefix, int dumpFlags) {
         if (filter != null) {
             pw.println(prefix + "Filter:");
@@ -399,8 +397,8 @@ public class ResolveInfo implements Parcelable {
 
     /**
      * @see #mAutoResolutionAllowed
-     * @hide
      */
+    @Hide
     public boolean isAutoResolutionAllowed() {
         return mAutoResolutionAllowed;
     }
@@ -413,7 +411,7 @@ public class ResolveInfo implements Parcelable {
         mAutoResolutionAllowed = false;
     }
 
-    /** @hide */
+    @Hide
     public ResolveInfo(boolean autoResolutionAllowed) {
         targetUserId = UserHandle.USER_CURRENT;
         mAutoResolutionAllowed = autoResolutionAllowed;

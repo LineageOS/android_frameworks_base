@@ -33,9 +33,12 @@ import android.app.admin.PackagePolicy;
 import android.app.admin.PasswordMetrics;
 import android.app.admin.FactoryResetProtectionPolicy;
 import android.app.admin.IAuditLogEventsCallback;
+import android.app.admin.IDeviceProvisioningCallback;
 import android.app.admin.ManagedProfileProvisioningParams;
 import android.app.admin.FullyManagedDeviceProvisioningParams;
 import android.app.admin.ManagedSubscriptionsPolicy;
+import android.app.admin.MultiuserManagedDeviceProvisioningParamsTransport;
+import android.app.admin.MultiuserManagedUserProvisioningParamsTransport;
 import android.app.admin.WifiSsidPolicy;
 import android.content.ComponentName;
 import android.content.Intent;
@@ -57,12 +60,13 @@ import android.telephony.data.ApnSetting;
 import com.android.internal.infra.AndroidFuture;
 import android.app.admin.DevicePolicyState;
 import android.app.admin.EnforcingAdmin;
+import android.app.admin.PolicyValueTransport;
 
 import java.util.List;
 
 /**
  * Internal IPC interface to the device policy service.
- * {@hide}
+ * @hide
  */
 interface IDevicePolicyManager {
     void setPasswordQuality(in ComponentName who, int quality, boolean parent);
@@ -155,8 +159,8 @@ interface IDevicePolicyManager {
     void setNearbyNotificationStreamingPolicy(int policy);
     int getNearbyNotificationStreamingPolicy(int userId);
 
-    void setNearbyAppStreamingPolicy(int policy);
-    int getNearbyAppStreamingPolicy(int userId);
+    void setNearbyAppStreamingPolicy(int policy, boolean parent);
+    int getNearbyAppStreamingPolicy(int userId, boolean parent);
 
     void setKeyguardDisabledFeatures(in ComponentName who, String callerPackageName, int which, boolean parent);
     int getKeyguardDisabledFeatures(in ComponentName who, int userHandle, boolean parent);
@@ -170,6 +174,8 @@ interface IDevicePolicyManager {
     void getRemoveWarning(in ComponentName policyReceiver, in RemoteCallback result, int userHandle);
     void removeActiveAdmin(in ComponentName policyReceiver, int userHandle);
     void forceRemoveActiveAdmin(in ComponentName policyReceiver, int userHandle);
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS)")
+    void clearMultiuserDeviceManagement(in String deviceControllerPackageName);
     boolean hasGrantedPolicy(in ComponentName policyReceiver, int usesPolicy, int userHandle);
 
     void reportPasswordChanged(in PasswordMetrics metrics, int userId);
@@ -187,6 +193,11 @@ interface IDevicePolicyManager {
     String getDeviceOwnerName();
     void clearDeviceOwner(String packageName);
     int getDeviceOwnerUserId();
+    boolean isDeviceManaged(String packageName);
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE)")
+    int getMultiuserManagedDeviceProvisioningState();
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_MULTIUSER_DEVICE_PROVISIONING_STATE)")
+    void startMultiuserManagedDeviceProvisioning();
 
     boolean setProfileOwner(in ComponentName who, int userHandle);
     ComponentName getProfileOwnerAsUser(int userHandle);
@@ -201,7 +212,7 @@ interface IDevicePolicyManager {
 
     boolean checkDeviceIdentifierAccess(in String packageName, int pid, int uid);
 
-    void setDeviceOwnerLockScreenInfo(in ComponentName who, CharSequence deviceOwnerInfo);
+    void setDeviceOwnerLockScreenInfo(in ComponentName who, String callerPackageName, CharSequence deviceOwnerInfo);
     CharSequence getDeviceOwnerLockScreenInfo();
 
     String[] setPackagesSuspended(in ComponentName admin, in String callerPackage, in String[] packageNames, boolean suspended);
@@ -331,6 +342,7 @@ interface IDevicePolicyManager {
 
     void setLocationEnabled(in ComponentName who, boolean locationEnabled);
 
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.SET_TIME)")
     boolean setTime(in ComponentName who, String callerPackageName, long millis);
     boolean setTimeZone(in ComponentName who, String callerPackageName, String timeZone);
 
@@ -579,6 +591,8 @@ interface IDevicePolicyManager {
     UserHandle createManagedProfile(in ManagedProfileProvisioningParams provisioningParams, in String callerPackage);
     void finalizeCreateManagedProfile(in ManagedProfileProvisioningParams provisioningParams, in UserHandle managedProfileUser);
     void provisionFullyManagedDevice(in FullyManagedDeviceProvisioningParams provisioningParams, in String callerPackage);
+    void provisionMultiuserManagedDevice(in MultiuserManagedDeviceProvisioningParamsTransport provisioningParamsTransport, in String callerPackage, in IDeviceProvisioningCallback callback);
+    void provisionMultiuserManagedUser(in MultiuserManagedUserProvisioningParamsTransport provisioningParamsTransport, in String callerPackage);
 
     void finalizeWorkProfileProvisioning(in UserHandle managedProfileUser, in Account migratedAccount);
 
@@ -616,6 +630,8 @@ interface IDevicePolicyManager {
 
     void resetShouldAllowBypassingDevicePolicyManagementRoleQualificationState();
     boolean shouldAllowBypassingDevicePolicyManagementRoleQualification();
+    @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.MANAGE_ROLE_HOLDERS)")
+    boolean isPackageAllowedToBypassDevicePolicyManagementRoleQualification(String packageName, int user);
 
     List<UserHandle> getPolicyManagedProfiles(in UserHandle userHandle);
 
@@ -651,7 +667,18 @@ interface IDevicePolicyManager {
     int getPolicySizeForAdmin(String callerPackageName, in EnforcingAdmin admin);
 
     int getHeadlessDeviceOwnerMode(String callerPackageName);
+    boolean isOutgoingTransferAllowedForSubscription(String callerPackageName, int subscriptionId);
 
     void setAppFunctionsPolicy(String callerPackageName, int policy);
     int getAppFunctionsPolicy(String callerPackageName, int userId);
+
+    void setPolicy(in String callerPackageName, in String policy, in int scope, in PolicyValueTransport value);
+    PolicyValueTransport getPolicy(in String callerPackageName, in String policy, in int scope);
+    PolicyValueTransport getResolvedDeviceWidePolicy(in String callerPackageName, in String policy);
+    PolicyValueTransport getResolvedPerUserPolicy(in String callerPackageName, in int userId, in String policy);
+
+    KeymasterCertificateChain generateKeyPairWithScope(in String callerPackage, in String algorithm, in ParcelableKeyGenParameterSpec keySpec,
+            in int idAttestationFlags, int scope);
+    boolean removeKeyPairWithScope(in String callerPackage, String alias, int scope);
+    boolean hasKeyPairWithScope(in String callerPackage, in String alias, int scope);
 }

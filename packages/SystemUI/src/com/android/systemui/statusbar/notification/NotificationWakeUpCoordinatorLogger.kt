@@ -21,7 +21,7 @@ import javax.inject.Inject
 
 class NotificationWakeUpCoordinatorLogger
 @Inject
-constructor(@NotificationLockscreenLog private val buffer: LogBuffer) {
+constructor(@param:NotificationLockscreenLog private val buffer: LogBuffer) {
     private var allowThrottle = true
     private var lastSetDozeAmountLogInputWasFractional = false
     private var lastSetDozeAmountLogState = -1

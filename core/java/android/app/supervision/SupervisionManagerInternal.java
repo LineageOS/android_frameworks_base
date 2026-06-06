@@ -16,15 +16,15 @@
 
 package android.app.supervision;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.os.PersistableBundle;
 
 /**
  * Local system service interface for {@link SupervisionService}.
- *
- * @hide Only for use within Android OS.
  */
+@Hide
 public abstract class SupervisionManagerInternal {
     /**
      * Returns whether the app with given process uid is the active supervision app.
@@ -65,4 +65,12 @@ public abstract class SupervisionManagerInternal {
      */
     public abstract void setSupervisionLockscreenEnabledForUser(
             @UserIdInt int userId, boolean enabled, @Nullable PersistableBundle options);
+
+    /**
+     * Returns whether the escrow token is required for the specified user.
+     *
+     * @param userId The user to check the escrow token requirement for.
+     * @return Whether the escrow token is required.
+     */
+    public abstract boolean isEscrowTokenRequired(@UserIdInt int userId);
 }

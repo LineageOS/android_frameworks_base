@@ -13,12 +13,13 @@ android_library {
         "SettingsLibIpc",
         "SettingsLibMetadata",
         "SettingsLibPreference",
+        "SettingsLibUtils",
         "androidx.annotation_annotation",
         "androidx.fragment_fragment",
         "androidx.preference_preference",
     ],
     sdk_version: "system_current",
-    min_sdk_version: "21",
+    min_sdk_version: "23",
     kotlincflags: ["-Xjvm-default=all"],
 }
 

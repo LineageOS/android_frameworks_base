@@ -16,6 +16,7 @@
 
 package android.accounts;
 
+import android.annotation.Hide;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -23,17 +24,17 @@ import android.os.RemoteException;
 
 /**
  * Used to return a response to the AccountManager.
- * @hide
  */
+@Hide
 public class AccountManagerResponse implements Parcelable {
     private IAccountManagerResponse mResponse;
 
-    /** @hide */
+    @Hide
     public AccountManagerResponse(IAccountManagerResponse response) {
         mResponse = response;
     }
 
-    /** @hide */
+    @Hide
     public AccountManagerResponse(Parcel parcel) {
         mResponse =
                 IAccountManagerResponse.Stub.asInterface(parcel.readStrongBinder());
@@ -55,17 +56,17 @@ public class AccountManagerResponse implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public int describeContents() {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeStrongBinder(mResponse.asBinder());
     }
 
-    /** @hide */
+    @Hide
     public static final @android.annotation.NonNull Creator<AccountManagerResponse> CREATOR =
             new Creator<AccountManagerResponse>() {
         public AccountManagerResponse createFromParcel(Parcel source) {

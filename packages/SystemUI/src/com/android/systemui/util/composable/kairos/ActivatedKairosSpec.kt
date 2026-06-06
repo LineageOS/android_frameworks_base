@@ -23,10 +23,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.android.systemui.kairos.BuildSpec
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.KairosNetwork
-import com.android.systemui.kairos.awaitClose
-import com.android.systemui.kairos.launchEffect
+import com.android.systemui.kairos.effect
 import com.android.systemui.kairos.util.NameTag
 import com.android.systemui.kairos.util.map
 
@@ -36,7 +34,6 @@ import com.android.systemui.kairos.util.map
  * [block] will be invoked with the result of activating the [buildSpec]. [buildSpec] will be
  * deactivated automatically when [ActivatedKairosSpec] leaves the composition.
  */
-@ExperimentalKairosApi
 @Composable
 fun <T> ActivatedKairosSpec(
     buildSpec: BuildSpec<T>,
@@ -45,13 +42,10 @@ fun <T> ActivatedKairosSpec(
     block: @Composable (T) -> Unit,
 ) {
     var state by remember { mutableStateOf<Any?>(Uninitialized) }
-    LaunchedEffect(key1 = Unit) {
+    LaunchedEffect(kairosNetwork, buildSpec, name) {
         kairosNetwork.activateSpec(name) {
             val v = buildSpec.applySpec()
-            launchEffect(name = name?.map { "$it-effect" }) {
-                state = v
-                awaitClose { state = Uninitialized }
-            }
+            effect(name = name?.map { "$it-effect" }) { state = v }
         }
     }
     state.let {

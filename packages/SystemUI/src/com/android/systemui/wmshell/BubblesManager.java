@@ -27,7 +27,7 @@ import static android.service.notification.NotificationListenerService.REASON_PA
 import static android.service.notification.NotificationStats.DISMISSAL_BUBBLE;
 import static android.service.notification.NotificationStats.DISMISS_SENTIMENT_NEUTRAL;
 
-import static com.android.server.notification.Flags.screenshareNotificationHiding;
+
 import static com.android.wm.shell.bubbles.BubbleDebugConfig.TAG_BUBBLES;
 import static com.android.wm.shell.bubbles.BubbleDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES;
@@ -62,7 +62,6 @@ import com.android.systemui.shade.ShadeController;
 import com.android.systemui.shared.system.QuickStepContract;
 import com.android.systemui.statusbar.NotificationLockscreenUserManager;
 import com.android.systemui.statusbar.NotificationShadeWindowController;
-import com.android.systemui.statusbar.notification.NotifPipelineFlags;
 import com.android.systemui.statusbar.notification.NotificationChannelHelper;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.collection.NotifCollection;
@@ -116,7 +115,6 @@ public class BubblesManager {
     private final SensitiveNotificationProtectionController mSensitiveNotifProtectionController;
     private final CommonNotifCollection mCommonNotifCollection;
     private final NotifPipeline mNotifPipeline;
-    private final NotifPipelineFlags mNotifPipelineFlags;
     private final Executor mSysuiMainExecutor;
     private final Executor mSysuiUiBgExecutor;
 
@@ -151,7 +149,6 @@ public class BubblesManager {
             NotifPipeline notifPipeline,
             SysUiState sysUiState,
             FeatureFlags featureFlags,
-            NotifPipelineFlags notifPipelineFlags,
             Executor sysuiMainExecutor,
             Executor sysuiUiBgExecutor) {
         if (bubblesOptional.isPresent()) {
@@ -173,7 +170,6 @@ public class BubblesManager {
                     notifPipeline,
                     sysUiState,
                     featureFlags,
-                    notifPipelineFlags,
                     sysuiMainExecutor,
                     sysuiUiBgExecutor);
         } else {
@@ -200,7 +196,6 @@ public class BubblesManager {
             NotifPipeline notifPipeline,
             SysUiState sysUiState,
             FeatureFlags featureFlags,
-            NotifPipelineFlags notifPipelineFlags,
             Executor sysuiMainExecutor,
             Executor sysuiUiBgExecutor) {
         mContext = context;
@@ -217,7 +212,6 @@ public class BubblesManager {
         mSensitiveNotifProtectionController = sensitiveNotificationProtectionController;
         mCommonNotifCollection = notifCollection;
         mNotifPipeline = notifPipeline;
-        mNotifPipelineFlags = notifPipelineFlags;
         mSysuiMainExecutor = sysuiMainExecutor;
         mSysuiUiBgExecutor = sysuiUiBgExecutor;
 
@@ -289,18 +283,13 @@ public class BubblesManager {
         mSensitiveStateChangedListener = new Runnable() {
             @Override
             public void run() {
-                if (!screenshareNotificationHiding()) {
-                    return;
-                }
                 bubbles.onSensitiveNotificationProtectionStateChanged(
                         mSensitiveNotifProtectionController.isSensitiveStateActive());
             }
         };
 
-        if (screenshareNotificationHiding()) {
-            mSensitiveNotifProtectionController
-                    .registerSensitiveStateListener(mSensitiveStateChangedListener);
-        }
+        mSensitiveNotifProtectionController
+                .registerSensitiveStateListener(mSensitiveStateChangedListener);
 
         mSysuiProxy = new Bubbles.SysuiProxy() {
             @Override

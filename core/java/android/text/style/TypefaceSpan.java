@@ -16,6 +16,7 @@
 
 package android.text.style;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.LeakyTypefaceStorage;
@@ -98,7 +99,7 @@ public class TypefaceSpan extends MetricAffectingSpan implements ParcelableSpan 
         return getSpanTypeIdInternal();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getSpanTypeIdInternal() {
         return TextUtils.TYPEFACE_SPAN;
@@ -114,7 +115,7 @@ public class TypefaceSpan extends MetricAffectingSpan implements ParcelableSpan 
         writeToParcelInternal(dest, flags);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcelInternal(@NonNull Parcel dest, int flags) {
         dest.writeString(mFamily);

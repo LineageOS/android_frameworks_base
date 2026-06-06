@@ -49,7 +49,6 @@ import java.lang.reflect.Field;
  */
 @SmallTest
 @Presubmit
-@EnableFlags(Flags.FLAG_SHOW_DESKTOP_WINDOWING_DEV_OPTION)
 public class DesktopModeHelperTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();

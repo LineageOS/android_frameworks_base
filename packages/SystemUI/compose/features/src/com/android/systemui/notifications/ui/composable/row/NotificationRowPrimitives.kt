@@ -16,7 +16,6 @@
 
 package com.android.systemui.notifications.ui.composable.row
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -25,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -50,6 +50,8 @@ import com.android.compose.animation.scene.ElementKey
 import com.android.compose.animation.scene.LowestZIndexContentPicker
 import com.android.compose.animation.scene.ValueKey
 import com.android.compose.animation.scene.animateElementFloatAsState
+import com.android.compose.theme.LocalAndroidColorScheme
+import com.android.systemui.statusbar.notification.collection.BundleIcon
 
 object NotificationRowPrimitives {
     object Elements {
@@ -66,25 +68,32 @@ object NotificationRowPrimitives {
 
 /** The Icon displayed at the start of any notification row. */
 @Composable
-fun BundleIcon(@DrawableRes drawable: Int?, large: Boolean, modifier: Modifier = Modifier) {
-    val iconBackground = notificationProtectionColor()
+fun BundleIcon(icon: BundleIcon, large: Boolean, modifier: Modifier = Modifier) {
+    val iconBackground = LocalAndroidColorScheme.current.surfaceEffect2
     Box(
         modifier =
             if (large) {
                 modifier.size(40.dp).background(color = iconBackground, shape = CircleShape)
             } else {
-                modifier.size(20.dp)
+                modifier
+                    .size(24.dp)
+                    .background(
+                        color = iconBackground,
+                        shape = RoundedCornerShape(24.dp, 24.dp, 24.dp, 24.dp),
+                    )
             }
     ) {
-        if (drawable == null) return@Box
+        // TODO: b/478225883 - Render the emoji icon.
+        if (icon is BundleIcon.Emoji) return@Box
+        val drawableIcon = icon as BundleIcon.DrawableResource
         Image(
-            painter = painterResource(drawable),
+            painter = painterResource(drawableIcon.iconResId),
             contentDescription = null,
             modifier =
                 if (large) {
                     Modifier.fillMaxSize(.5f).align(Alignment.Center)
                 } else {
-                    Modifier.padding(2.dp)
+                    Modifier.padding(2.dp).align(Alignment.Center)
                 },
             contentScale = ContentScale.Fit,
             colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
@@ -133,7 +142,7 @@ fun ContentScope.ExpansionControl(
 
 @Composable
 private fun ContentScope.PillBackground(modifier: Modifier = Modifier) {
-    val surfaceColor = notificationProtectionColor()
+    val surfaceColor = LocalAndroidColorScheme.current.surfaceEffect3
     // Needs to be a shared element so it does not overlap while animating
     ElementWithValues(NotificationRowPrimitives.Elements.PillBackground, modifier) {
         Box(

@@ -17,6 +17,7 @@
 package android.window;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -27,8 +28,8 @@ import android.view.RemoteAnimationTarget;
  * any {@link RemoteAnimationTarget} the gesture manipulates.
  *
  * @see BackEvent
- * @hide
  */
+@Hide
 public final class BackMotionEvent implements Parcelable {
     private final float mTouchX;
     private final float mTouchY;

@@ -16,6 +16,7 @@
 
 package android.text;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.icu.text.Bidi;
 import android.os.Build;
@@ -25,8 +26,8 @@ import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Access the ICU bidi implementation.
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class AndroidBidi {

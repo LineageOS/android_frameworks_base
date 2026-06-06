@@ -1,12 +1,6 @@
 package: "com.android.server.am"
 container: "system"
 
-flag {
-    name: "fgs_abuse_detection"
-    namespace: "backstage_power"
-    description: "Detect abusive FGS behavior for certain types (camera, mic, media, location)."
-    bug: "295545575"
-}
 
 flag {
     name: "bfgs_managed_network_access"
@@ -46,27 +40,19 @@ flag {
     is_fixed_read_only: true
 }
 
+
 flag {
-    name: "enable_dropbox_watchdog_headers"
-    namespace: "stability"
-    description: "Add watchdog-specific dropbox headers"
-    bug: "330682397"
-    is_fixed_read_only: true
+    name: "memory_limiter_enable"
+    namespace: "system_performance"
+    description: "Enable the memory limiter"
+    bug: "461546255"
 }
 
 flag {
-    name: "logcat_longer_timeout"
-    namespace: "stability"
-    description: "Wait longer during the logcat gathering operation"
-    bug: "292533246"
-    is_fixed_read_only: true
-}
-
-flag {
-    name: "push_global_state_to_oomadjuster"
-    namespace: "backstage_power"
-    description: "Migrate OomAdjuster pulled device state to a push model"
-    bug: "302575389"
+    name: "memory_limiter_default_app_limits"
+    namespace: "system_performance"
+    description: "Turn on default app limits"
+    bug: "467691174"
 }
 
 flag {
@@ -110,20 +96,40 @@ flag {
 }
 
 flag {
-    name: "cpu_time_capability_based_freeze_policy"
+    name: "prototype_aggressive_freezing"
     namespace: "backstage_power"
-    description: "Use PROCESS_CAPABILITY_CPU_TIME and PROCESS_CAPABILITY_IMPLICIT_CPU_TIME to control process freeze state."
-    bug: "370817323"
+    description: "Grant PROCESS_CAPABILITY_CPU_TIME to as many valid states and aggressively freeze other states"
+    bug: "370798593"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "prototype_aggressive_freezing"
+    name: "enable_capability_controller_computation"
     namespace: "backstage_power"
-    description: "Grant PROCESS_CAPABILITY_CPU_TIME to as many valid states and aggressively freeze other states"
-    bug: "370798593"
+    description: "Enable capability controller computation with no side-effect"
+    bug: "466961280"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "always_revoke_audio_capability_above_bfgs"
+    namespace: "backstage_power"
+    description: "Always revoke AUDIO_CONTROL capability when proc-state > BFGS"
+    bug: "503129374"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_procstate_controller_computation"
+    namespace: "backstage_power"
+    description: "Enable ProcStateController computation with no side-effect"
+    bug: "479360024"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -147,71 +153,10 @@ flag {
 }
 
 flag {
-    name: "lower_sms_oom_importance"
-    namespace: "backstage_power"
-    description: "Lower messaging app process oom importance to PERCEPTIBLE_APP_ADJ + 1."
-    bug: "372511805"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "limit_logcat_collection"
     namespace: "stability"
     description: "Limit the number of logcat logs included to fit in dropbox entries"
     bug: "354138103"
-}
-
-flag {
-    name: "consolidate_collect_reachable"
-    namespace: "backstage_power"
-    description: "Consolidate collectReachable usage to one implementation."
-    bug: "364936739"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "syncmanager_off_main_thread"
-    namespace: "backstage_power"
-    description: "Move broadcast receivers off the main thread to reduce ANR chances"
-    bug: "409177829"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "push_broadcast_state_to_oomadjuster"
-    namespace: "backstage_power"
-    description: "Migrate OomAdjuster pulled broadcast state to a push model"
-    bug: "401350498"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "cache_content_capture_service"
-    namespace: "system_performance"
-    description: "Seed ContentCaptureManager into the bound application's initial service cache"
-    bug: "414380203"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "push_activity_state_to_oomadjuster"
-    namespace: "backstage_power"
-    description: "Migrate OomAdjuster pulled activity state to a push model"
-    bug: "401350380"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {
@@ -230,35 +175,238 @@ flag {
 }
 
 flag {
-    name: "not_skip_connection_recompute_for_bind_schedule_like_top_app"
-    namespace: "wear_frameworks"
-    description: "If a connection has flag BIND_SCHEDULE_LIKE_TOP_APP but the host process has not set the corresponding flag, do not skip the connection recompute."
-    bug: "417720000"
+    name: "set_initial_oom_score_adj"
+    namespace: "backstage_power"
+    description: "Set inital oom_score_adj for a process being started"
+    bug: "458135219"
 }
 
 flag {
-    name: "use_memcg_for_compaction"
+    name: "set_initial_oom_score_adj_for_type_broadcast"
+    namespace: "backstage_power"
+    description: "Set inital oom_score_adj for a process being started for type broadcast"
+    bug: "458135219"
+}
+
+flag {
+    name: "set_initial_oom_score_adj_for_type_added_application"
+    namespace: "backstage_power"
+    description: "Set inital oom_score_adj for a process being started for type added application"
+    bug: "458135219"
+}
+
+flag {
+    name: "set_initial_oom_score_adj_for_type_link_failed"
+    namespace: "backstage_power"
+    description: "Set inital oom_score_adj for a process being started for type link failed"
+    bug: "458135219"
+}
+
+flag {
+    name: "set_initial_oom_score_adj_for_type_on_hold"
+    namespace: "backstage_power"
+    description: "Set inital oom_score_adj for a process being started for type on hold"
+    bug: "458135219"
+}
+
+flag {
+    name: "rollout_pixel_faceauth"
+    namespace: "core_experiments_team_internal"
+    description: "Rolls out the pixel_faceauth namespace."
+    bug: "436480687"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "psc_batch_service_updates"
+    namespace: "backstage_power"
+    description: "Batch Service related ProcessStateController updates and auto trigger the update on state changes."
+    bug: "452726859"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "unsampled_compact_atom_logging"
     namespace: "system_performance"
-    description: "Update CachedAppOptimizer to use memcg reclaim for compaction"
-    bug: "377479218"
-}
-
-flag {
-    name: "auto_trigger_oomadj_updates"
-    namespace: "backstage_power"
-    description: "Automatically trigger OomAdjuster updates from ProcessStateController on state change."
-    bug: "399666866"
+    description: "Whether to log 100% of APP_COMPACTED_V2 atoms."
+    bug: "450077375"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "psc_batch_update"
+    name: "service_check_calling_pkg"
     namespace: "backstage_power"
-    description: "Batch ProcessStateController updates triggered while a BatchSession is active."
-    bug: "399680824"
+    description: "Throw security exception on service APIs if calling package doesn't match calling uid."
+    bug: "308138385"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "enable_zram_writeback"
+    namespace: "system_performance"
+    description: "Enable zram writeback after app compaction."
+    bug: "450670546"
+}
+
+flag {
+    name: "log_zram_writeback_events"
+    namespace: "system_performance"
+    description: "Whether to log zram writeback events, regardless of whether the writeback is enabled."
+    bug: "450670546"
+}
+
+flag {
+    name: "fgs_visibility_fix"
+    namespace: "backstage_power"
+    description: "Fix for foreground service visibility in Task Manager"
+    bug: "417784630"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fgs_delegate_system_api"
+    namespace: "backstage_power"
+    description: "Whether to use new System APIs to start and stop FGS delegation."
+    is_exported: true
+    bug: "303241170"
+}
+
+flag {
+    name: "get_package_names_for_pid_api"
+    namespace: "backstage_power"
+    description: "Enable getting package names for a PID."
+    is_exported: true
+    bug: "456466241"
+}
+
+flag {
+    name: "use_safesetid_uid_policy2"
+    namespace: "backstage_power"
+    description: "Use SafeSetID to enforce UID policies instead of SELinux filters"
+    bug: "414893665"
+}
+
+flag {
+    name: "batch_power_manager_calls"
+    namespace: "backstage_power"
+    description: "Batch PowerManagerInternal calls to reduce the lock contention."
+    bug: "470251713"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "psc_auto_update_broadcast_state"
+    namespace: "backstage_power"
+    description: "Automatically trigger OomAdjuster updates from ProcessStateController on Broadcast state changes."
+    bug: "450079190"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "wear_use_default_max_cache_process"
+    namespace: "watch_software_performance"
+    description: "Use the default limit for max. number of cached apps (1024) instead of 32."
+    bug: "478278155"
+}
+
+flag {
+    name: "defer_service_restart_when_frozen"
+    namespace: "backstage_power"
+    description: "Defer service restart if all its binding clients are frozen."
+    bug: "478967958"
+}
+
+flag {
+    name: "incremental_has_above_client"
+    namespace: "backstage_power"
+    description: "Enable incremental reference counting (O(1)) for hasAboveClient state management for shadow-verification against existing connection scanning (O(N))."
+    bug: "434001398"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "encapsulate_cur_proc_state"
+    namespace: "backstage_power"
+    description: "Use setProcState instead of curProcState outside of psc package."
+    bug: "485394632"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "encapsulate_cur_oom_adj"
+    namespace: "backstage_power"
+    description: "Use setAdj instead of curAdj and curRawAdj outside of psc package."
+    bug: "489901078"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "explicit_cpu_capability_for_top_processes"
+    namespace: "backstage_power"
+    description: "Enables explicit handling of CPU capabilities for top processes, rather than granting by default."
+    bug: "483177131"
+    metadata {
+       purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "remove_set_process_important"
+    namespace: "backstage_power"
+    description: "Disable the ActivityManagerService setProcessImportant as it is not supported anymore."
+    bug: "509759732"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_hidden_api_sampling_rate"
+    namespace: "system_performance"
+    description: "Guard hidden API sampling rate updates to only occur when the specific properties change."
+    bug: "489877864"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_gc_command_in_activity_manager"
+    namespace: "adb"
+    description: "Enable Activity Manager command that triggers garbage collection."
+    bug: "333926583"
+}
+
+flag {
+    name: "randomize_am_restart_delay"
+    namespace: "backstage_power"
+    description: "Randomize the restart delay for AM services"
+    bug: "395119063"
+}
+
+flag {
+    name: "prepend_client_package_to_external_service_process_name"
+    namespace: "backstage_power"
+    description: "Add the client package name to the process name for external services."
+    bug: "467661746"
 }

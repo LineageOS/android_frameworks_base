@@ -16,6 +16,7 @@
 
 package android.os.strictmode;
 
+import android.annotation.Hide;
 import android.content.pm.PackageManager;
 
 /**
@@ -25,7 +26,8 @@ import android.content.pm.PackageManager;
  * @see PackageManager#MATCH_DIRECT_BOOT_AUTO
  */
 public final class ImplicitDirectBootViolation extends Violation {
-    /** @hide */
+
+    @Hide
     public ImplicitDirectBootViolation() {
         super("Implicitly relying on automatic Direct Boot filtering; request explicit"
                 + " filtering with PackageManager.MATCH_DIRECT_BOOT flags");

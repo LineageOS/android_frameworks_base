@@ -33,8 +33,6 @@ import java.util.List;
 /**
  * A class representing a GNSS measurement corrections for all used GNSS satellites at the location
  * and time specified
- *
- * @hide
  */
 @SystemApi
 public final class GnssMeasurementCorrections implements Parcelable {

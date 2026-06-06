@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -107,12 +108,12 @@ public class HandlerThread extends Thread {
         onCreated();
     }
 
-    /** @hide */
+    @Hide
     @android.ravenwood.annotation.RavenwoodReplace
     protected void onCreated() {
     }
 
-    /** @hide */
+    @Hide
     protected void onCreated$ravenwood() {
         // Mark ourselves as daemon to enable tests to terminate quickly when finished, despite
         // any HandlerThread instances that may be lingering around
@@ -177,10 +178,10 @@ public class HandlerThread extends Thread {
 
     /**
      * @return a shared {@link Handler} associated with this thread
-     * @hide
      */
+    @Hide
     @NonNull
-    public Handler getThreadHandler() {
+    public final Handler getThreadHandler() {
         if (mHandler == null) {
             mHandler = new Handler(getLooper());
         }
@@ -189,10 +190,10 @@ public class HandlerThread extends Thread {
 
     /**
      * @return a shared {@link Executor} associated with this thread
-     * @hide
      */
+    @Hide
     @NonNull
-    public Executor getThreadExecutor() {
+    public final Executor getThreadExecutor() {
         if (mExecutor == null) {
             mExecutor = new HandlerExecutor(getThreadHandler());
         }

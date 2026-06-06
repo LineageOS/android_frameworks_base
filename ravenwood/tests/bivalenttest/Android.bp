@@ -28,8 +28,10 @@ cc_library_shared {
         "libnativehelper",
         "libutils",
         "libcutils",
+        "libbinder_ndk",
     ],
     static_libs: [
+        "ravenwood_bivalent_aidl-ndk",
         "libaconfig_storage_read_api_cc",
         "com.android.internal.os_flags_c_lib",
     ],
@@ -37,11 +39,14 @@ cc_library_shared {
 
 java_defaults {
     name: "ravenwood-bivalent-defaults",
+    target_sdk_version: "34", // For compat-framework tests
     static_libs: [
         "androidx.annotation_annotation",
         "androidx.test.ext.junit",
         "androidx.test.rules",
 
+        "ravenwood_bivalent_aidl-java",
+        "flag-junit",
         "junit-params",
         "platform-compat-test-rules",
         "platform-parametric-runner-lib-no-robo",
@@ -52,38 +57,50 @@ java_defaults {
         "com.android.internal.os.flags-aconfig-java",
     ],
     srcs: [
-        "test/**/*.java",
-        "test/**/*.kt",
+        "src/**/*.java",
+        "src/**/*.kt",
     ],
     jni_libs: [
         "libravenwoodbivalenttest_jni",
     ],
 }
 
-android_ravenwood_test {
-    name: "RavenwoodBivalentTest",
-    defaults: ["ravenwood-bivalent-defaults"],
-    target_sdk_version: "34",
-    package_name: "com.android.ravenwoodtest.bivalenttest",
-    auto_gen_config: true,
-}
-
 java_defaults {
     name: "ravenwood-bivalent-device-defaults",
-    defaults: ["ravenwood-bivalent-defaults"],
-
     target_sdk_version: "34", // For compat-framework tests
+
+    srcs: [
+        "src/**/*.java",
+        "src/**/*.kt",
+    ],
 
     // TODO(b/371215487): migrate bivalenttest.ravenizer tests to another architecture
     exclude_srcs: [
-        "test/**/ravenizer/*.java",
-        "test/**/ravenizer/*.kt",
+        "src/**/ravenizer/*.java",
+        "src/**/ravenizer/*.kt",
     ],
     static_libs: [
-        "junit",
-        "truth",
+        "androidx.annotation_annotation",
+        "androidx.test.ext.junit",
+        "androidx.test.rules",
+
+        "ravenwood_bivalent_aidl-java",
         "flag-junit",
+        "junit-params",
+        "platform-compat-test-rules",
+        "platform-parametric-runner-lib-no-robo",
+
+        // To make sure it won't cause VerifyError (b/324063814)
+        "platformprotosnano",
+
+        "com.android.internal.os.flags-aconfig-java",
+
         "ravenwood-junit",
+        "mockito-target-inline-minus-junit4",
+    ],
+    jni_libs: [
+        "libdexmakerjvmtiagent",
+        "libravenwoodbivalenttest_jni",
     ],
     test_suites: [
         "device-tests",
@@ -106,4 +123,28 @@ android_test {
         enabled: true,
         flags: ["--no-jdk-patch"],
     },
+}
+
+android_ravenwood_test {
+    name: "RavenwoodBivalentTest",
+    target_sdk_version: "34", // For compat-framework tests
+    import: {
+        name: "RavenwoodBivalentTest_device",
+    },
+    srcs: [
+        "src/**/ravenizer/*.java",
+        "src/**/ravenizer/*.kt",
+    ],
+    jni_libs: [
+        "libravenwoodbivalenttest_jni",
+    ],
+    package_name: "com.android.ravenwoodtest.bivalenttest",
+}
+
+aidl_interface {
+    name: "ravenwood_bivalent_aidl",
+    srcs: ["src/**/*.aidl"],
+    local_include_dir: "src",
+    unstable: true,
+    host_supported: true,
 }

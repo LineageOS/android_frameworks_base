@@ -16,6 +16,7 @@
 
 package android.print;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.Loader;
@@ -29,9 +30,8 @@ import java.util.List;
 
 /**
  * Loader for the list of print service recommendations.
- *
- * @hide
  */
+@Hide
 public class PrintServiceRecommendationsLoader extends Loader<List<RecommendationInfo>> {
     /** The print manager to be used by this object */
     private final @NonNull PrintManager mPrintManager;

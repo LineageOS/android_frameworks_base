@@ -68,7 +68,7 @@ fun cancellationReasonDebugString(@CancellationReason reason: Int) =
             else -> "unknown"
         }
 
-class NotifCollectionLogger @Inject constructor(@NotificationLog private val buffer: LogBuffer) {
+class NotifCollectionLogger @Inject constructor(@param:NotificationLog private val buffer: LogBuffer) {
     fun logNotifPosted(entry: NotificationEntry) {
         buffer.log(TAG, INFO, { str1 = entry.logKey }, { "POSTED $str1" })
     }
@@ -599,12 +599,15 @@ class NotifCollectionLogger @Inject constructor(@NotificationLog private val buf
         )
     }
 
-    fun logCancelLocalDismissalNotDismissedNotif(entry: NotificationEntry) {
+    fun logCancelLocalDismissal(entry: NotificationEntry) {
         buffer.log(
             TAG,
             INFO,
-            { str1 = entry.logKey },
-            { "CANCEL LOCAL DISMISS Not Dismissed $str1" },
+            {
+                str1 = entry.logKey
+                str2 = entry.dismissState.name
+            },
+            { "CANCEL LOCAL DISMISS (was $str2) $str1" },
         )
     }
 

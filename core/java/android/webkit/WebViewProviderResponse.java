@@ -29,7 +29,6 @@ import android.os.Parcelable;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 
-/** @hide */
 @FlaggedApi(Flags.FLAG_UPDATE_SERVICE_IPC_WRAPPER)
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public final class WebViewProviderResponse implements Parcelable {

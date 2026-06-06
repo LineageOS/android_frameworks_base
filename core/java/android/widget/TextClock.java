@@ -20,6 +20,7 @@ import static android.os.Process.myUserHandle;
 import static android.view.ViewDebug.ExportedProperty;
 import static android.widget.RemoteViews.RemoteView;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.app.ActivityManager;
@@ -365,8 +366,8 @@ public class TextClock extends TextView {
 
     /**
      * Like setFormat12Hour, but for the content description.
-     * @hide
      */
+    @Hide
     public void setContentDescriptionFormat12Hour(CharSequence format) {
         mDescFormat12 = format;
 
@@ -424,8 +425,8 @@ public class TextClock extends TextView {
 
     /**
      * Like setFormat24Hour, but for the content description.
-     * @hide
      */
+    @Hide
     public void setContentDescriptionFormat24Hour(CharSequence format) {
         mDescFormat24 = format;
 
@@ -437,9 +438,8 @@ public class TextClock extends TextView {
      * Sets whether this clock should always track the current user and not the user of the
      * current process. This is used for single instance processes like the systemUI who need
      * to display time for different users.
-     *
-     * @hide
      */
+    @Hide
     public void setShowCurrentUserTime(boolean showCurrentUserTime) {
         mShowCurrentUserTime = showCurrentUserTime;
 
@@ -452,9 +452,8 @@ public class TextClock extends TextView {
     /**
      * Sets a delegate to handle clock event registration. This must be called before the view is
      * attached to the window
-     *
-     * @hide
      */
+    @Hide
     public void setClockEventDelegate(ClockEventDelegate delegate) {
         Preconditions.checkState(!mRegistered, "Clock events already registered");
         mClockEventDelegate = delegate;
@@ -536,9 +535,8 @@ public class TextClock extends TextView {
     /**
      * Returns the current format string. Always valid after constructor has
      * finished, and will never be {@code null}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public CharSequence getFormat() {
         return mFormat;
@@ -621,7 +619,6 @@ public class TextClock extends TextView {
 
     /**
      * Used by tests to stop the clock tick from updating the text.
-     * @hide
      */
     @TestApi
     public void disableClockTick() {
@@ -662,7 +659,7 @@ public class TextClock extends TextView {
         setContentDescription(DateFormat.format(mDescFormat, mTime));
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder stream) {
         super.encodeProperties(stream);
@@ -678,9 +675,8 @@ public class TextClock extends TextView {
 
     /**
      * Utility class to delegate some system event handling to allow overring the default behavior
-     *
-     * @hide
      */
+    @Hide
     public static class ClockEventDelegate {
 
         private final Context mContext;

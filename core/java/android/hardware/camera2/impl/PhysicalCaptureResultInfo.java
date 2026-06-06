@@ -15,15 +15,14 @@
  */
 package android.hardware.camera2.impl;
 
+import android.annotation.Hide;
 import android.hardware.camera2.CameraMetadataInfo;
 import android.hardware.camera2.impl.CameraMetadataNative;
 
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/**
- * @hide
- */
+@Hide
 public class PhysicalCaptureResultInfo implements Parcelable {
     private String cameraId;
     private CameraMetadataInfo cameraMetadataInfo;

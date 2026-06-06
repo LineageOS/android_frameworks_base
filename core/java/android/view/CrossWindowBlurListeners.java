@@ -17,6 +17,7 @@
 package android.view;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Binder;
 import android.os.Handler;
@@ -34,8 +35,8 @@ import java.util.function.Consumer;
 /**
  * Class that holds all registered {@link CrossWindowBlurEnabledListener}s. It listens
  * for updates from the WindowManagerService and updates all registered listeners.
- * @hide
  */
+@Hide
 public final class CrossWindowBlurListeners {
     private static final String TAG = "CrossWindowBlurListeners";
 
@@ -49,7 +50,6 @@ public final class CrossWindowBlurListeners {
 
     private final BlurEnabledListenerInternal mListenerInternal = new BlurEnabledListenerInternal();
     private final ArrayMap<Consumer<Boolean>, Executor> mListeners = new ArrayMap();
-    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
     private boolean mInternalListenerAttached = false;
     private boolean mCrossWindowBlurEnabled;
 

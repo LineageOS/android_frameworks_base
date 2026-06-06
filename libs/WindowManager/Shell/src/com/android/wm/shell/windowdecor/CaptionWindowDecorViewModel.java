@@ -23,7 +23,8 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.content.pm.PackageManager.FEATURE_PC;
 import static android.provider.Settings.Global.DEVELOPMENT_FORCE_DESKTOP_MODE_ON_EXTERNAL_DISPLAYS;
 import static android.view.WindowManager.TRANSIT_CHANGE;
-import static android.window.DesktopExperienceFlags.ENABLE_DISPLAY_FOCUS_IN_SHELL_TRANSITIONS;
+
+import static com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility.getInputMethodFromMotionEvent;
 
 import android.annotation.NonNull;
 import android.app.ActivityManager.RunningTaskInfo;
@@ -47,12 +48,14 @@ import android.view.MotionEvent;
 import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewGroup;
 import android.window.DisplayAreaInfo;
 import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 
 import androidx.annotation.Nullable;
 
+import com.android.internal.jank.InteractionJankMonitor;
 import com.android.wm.shell.R;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
@@ -71,6 +74,9 @@ import com.android.wm.shell.transition.FocusTransitionObserver;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost;
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier;
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback;
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility;
+import com.android.wm.shell.windowdecor.dragresize.FluidResizeTaskPositioner;
 import com.android.wm.shell.windowdecor.extension.TaskInfoKt;
 
 /**
@@ -125,6 +131,7 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
 
     private final WindowDecorationWrapper.Factory mWindowDecorationWrapperFactory =
             new WindowDecorationWrapper.Factory();
+    private final InteractionJankMonitor mInteractionJankMonitor;
 
     public CaptionWindowDecorViewModel(
             Context context,
@@ -142,7 +149,8 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
             FocusTransitionObserver focusTransitionObserver,
             WindowDecorViewHostSupplier<WindowDecorViewHost> windowDecorViewHostSupplier,
             DesktopState desktopState,
-            DesktopConfig desktopConfig) {
+            DesktopConfig desktopConfig,
+            InteractionJankMonitor interactionJankMonitor) {
         mContext = context;
         mMainExecutor = shellExecutor;
         mMainHandler = mainHandler;
@@ -159,6 +167,7 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
         mInputManager = mContext.getSystemService(InputManager.class);
         mDesktopState = desktopState;
         mDesktopConfig = desktopConfig;
+        mInteractionJankMonitor = interactionJankMonitor;
 
         shellInit.addInitCallback(this::onInit, this);
     }
@@ -212,13 +221,9 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
             return;
         }
 
-        if (ENABLE_DISPLAY_FOCUS_IN_SHELL_TRANSITIONS.isTrue()) {
-            // Pass the current global focus status to avoid updates outside of a ShellTransition.
-            decoration.relayout(
-                    taskInfo, decoration.getHasGlobalFocus(), decoration.getExclusionRegion());
-        } else {
-            decoration.relayout(taskInfo, taskInfo.isFocused, decoration.getExclusionRegion());
-        }
+        // Pass the current global focus status to avoid updates outside of a ShellTransition.
+        decoration.relayout(
+                taskInfo, decoration.getHasGlobalFocus(), decoration.getExclusionRegion());
     }
 
     @Override
@@ -362,7 +367,7 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
 
         final FluidResizeTaskPositioner taskPositioner =
                 new FluidResizeTaskPositioner(mTaskOrganizer, mTransitions, windowDecoration,
-                        mDisplayController, mDesktopState);
+                        mDisplayController, mDesktopState, mInteractionJankMonitor, mMainHandler);
         final CaptionTouchEventListener touchEventListener =
                 new CaptionTouchEventListener(taskInfo, taskPositioner);
         windowDecoration.setCaptionListeners(touchEventListener, touchEventListener,
@@ -376,7 +381,9 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
     }
 
     private class CaptionTouchEventListener implements
-            View.OnClickListener, View.OnTouchListener, DragDetector.MotionEventHandler {
+            View.OnClickListener,
+            WindowDecorLinearLayout.GestureInterceptor,
+            DragDetector.MotionEventHandler {
 
         private final int mTaskId;
         private final WindowContainerToken mTaskToken;
@@ -385,7 +392,11 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
         private final int mDisplayId;
 
         private int mDragPointerId = -1;
+        // Tracks if user physically dragged past touch slop.
         private boolean mIsDragging;
+        // Tracks if WM drag session started. Can be true even if user hasn't moved
+        // (mIsDragging is false).
+        private boolean mDragPositioningStarted;
 
         private CaptionTouchEventListener(
                 RunningTaskInfo taskInfo,
@@ -416,6 +427,11 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
                 mTaskOperations.maximizeTask(taskInfo,
                         rootDisplayAreaInfo.configuration.windowConfiguration.getWindowingMode());
             }
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(ViewGroup v, MotionEvent e) {
+            return false;
         }
 
         @Override
@@ -491,7 +507,9 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
                 case MotionEvent.ACTION_DOWN: {
                     mDragPointerId = e.getPointerId(0);
                     mDragPositioningCallback.onDragPositioningStart(
-                            0 /* ctrlType */, e.getDisplayId(), e.getRawX(0), e.getRawY(0));
+                            0 /* ctrlType */, e.getDisplayId(), e.getRawX(0), e.getRawY(0),
+                            getInputMethodFromMotionEvent(e));
+                    mDragPositioningStarted = true;
                     mIsDragging = false;
                     return false;
                 }
@@ -515,11 +533,15 @@ public class CaptionWindowDecorViewModel implements WindowDecorViewModel, FocusT
                         mDragPointerId = e.getPointerId(0);
                     }
                     final int dragPointerIdx = e.findPointerIndex(mDragPointerId);
+                    if (!mDragPositioningStarted) {
+                        return false;
+                    }
+                    mDragPositioningStarted = false;
                     final Rect newTaskBounds = mDragPositioningCallback.onDragPositioningEnd(
                             e.getDisplayId(),
                             e.getRawX(dragPointerIdx), e.getRawY(dragPointerIdx));
                     DragPositioningCallbackUtility.snapTaskBoundsIfNecessary(newTaskBounds,
-                            mWindowDecorByTaskId.get(mTaskId).calculateValidDragArea());
+                            mWindowDecorByTaskId.get(mTaskId).getValidDragArea());
                     if (newTaskBounds != taskInfo.configuration.windowConfiguration.getBounds()) {
                         final WindowContainerTransaction wct = new WindowContainerTransaction();
                         wct.setBounds(taskInfo.token, newTaskBounds);

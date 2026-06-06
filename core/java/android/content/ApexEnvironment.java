@@ -26,8 +26,6 @@ import java.util.Objects;
 
 /**
  * Provides information about the environment for a particular APEX.
- *
- * @hide
  */
 @SystemApi
 public class ApexEnvironment {

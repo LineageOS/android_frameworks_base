@@ -28,13 +28,13 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.DrawableRes
+import com.android.systemui.shared.Flags
 import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
 import java.net.URISyntaxException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -93,6 +93,9 @@ interface CustomizationProviderClient {
      */
     fun observeAffordances(): Flow<List<Affordance>>
 
+    /** Triggers a refresh of the affordances by notifying the content resolver. */
+    fun refreshAffordances()
+
     /** Returns the current slot-affordance selections. */
     suspend fun querySelections(): List<Selection>
 
@@ -148,9 +151,16 @@ interface CustomizationProviderClient {
          */
         val isEnabled: Boolean = true,
         /**
+         * Optional title for a dialog that can be shown to the user when they click on the disabled
+         * affordance.
+         *
+         * If `null`, a default title is shown.
+         */
+        val enablementTitle: String? = null,
+        /**
          * If the affordance is disabled, this is the explanation to be shown to the user when the
          * disabled affordance is selected. The instructions should help the user figure out what to
-         * do in order to re-neable this affordance.
+         * do in order to re-enable this affordance.
          */
         val enablementExplanation: String? = null,
         /**
@@ -171,6 +181,8 @@ interface CustomizationProviderClient {
          * If `null`, the button should not be shown.
          */
         val enablementActionIntent: Intent? = null,
+        /** Optional [Intent] to use to start an activity when the enablement dialog is canceled. */
+        val enablementCancelIntent: Intent? = null,
         /** Optional [Intent] to use to start an activity to configure this affordance. */
         val configureIntent: Intent? = null,
     )
@@ -297,21 +309,11 @@ class CustomizationProviderClientImpl(
     }
 
     override fun observeSlots(): Flow<List<CustomizationProviderClient.Slot>> {
-        return try {
-            observeUri(Contract.LockScreenQuickAffordances.SlotTable.URI).map { querySlots() }
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Failed to observe the slots", e)
-            emptyFlow()
-        }
+        return observeUri(Contract.LockScreenQuickAffordances.SlotTable.URI).map { querySlots() }
     }
 
     override fun observeFlags(): Flow<List<CustomizationProviderClient.Flag>> {
-        return try {
-            observeUri(Contract.FlagsTable.URI).map { queryFlags() }
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Failed to observe the flags", e)
-            emptyFlow()
-        }
+        return observeUri(Contract.FlagsTable.URI).map { queryFlags() }
     }
 
     override suspend fun queryAffordances(): List<CustomizationProviderClient.Affordance> {
@@ -358,10 +360,20 @@ class CustomizationProviderClientImpl(
                                 Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                                     .ENABLEMENT_ACTION_INTENT
                             )
+                        val enablementCancelIntentColumnIndex =
+                            cursor.getColumnIndex(
+                                Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                                    .ENABLEMENT_ACTION_CANCEL_INTENT
+                            )
                         val configureIntentColumnIndex =
                             cursor.getColumnIndex(
                                 Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                                     .CONFIGURE_INTENT
+                            )
+                        val enablementTitleColumnIndex =
+                            cursor.getColumnIndex(
+                                Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                                    .ENABLEMENT_TITLE
                             )
                         if (
                             idColumnIndex == -1 ||
@@ -371,7 +383,9 @@ class CustomizationProviderClientImpl(
                                 enablementExplanationColumnIndex == -1 ||
                                 enablementActionTextColumnIndex == -1 ||
                                 enablementActionIntentColumnIndex == -1 ||
-                                configureIntentColumnIndex == -1
+                                enablementCancelIntentColumnIndex == -1 ||
+                                configureIntentColumnIndex == -1 ||
+                                enablementTitleColumnIndex == -1
                         ) {
                             return@buildList
                         }
@@ -384,6 +398,15 @@ class CustomizationProviderClientImpl(
                                     name = cursor.getString(nameColumnIndex),
                                     iconResourceId = cursor.getInt(iconColumnIndex),
                                     isEnabled = cursor.getInt(isEnabledColumnIndex) == 1,
+                                    enablementTitle =
+                                        if (
+                                            Flags
+                                                .enableLockscreenShortcutEnablementDialogCustomization()
+                                        ) {
+                                            cursor.getString(enablementTitleColumnIndex)
+                                        } else {
+                                            null
+                                        },
                                     enablementExplanation =
                                         cursor.getString(enablementExplanationColumnIndex),
                                     enablementActionText =
@@ -392,6 +415,17 @@ class CustomizationProviderClientImpl(
                                         cursor
                                             .getString(enablementActionIntentColumnIndex)
                                             ?.toIntent(affordanceId = affordanceId),
+                                    enablementCancelIntent =
+                                        if (
+                                            Flags
+                                                .enableLockscreenShortcutEnablementDialogCustomization()
+                                        ) {
+                                            cursor
+                                                .getString(enablementCancelIntentColumnIndex)
+                                                ?.toIntent(affordanceId = affordanceId)
+                                        } else {
+                                            null
+                                        },
                                     configureIntent =
                                         cursor
                                             .getString(configureIntentColumnIndex)
@@ -405,14 +439,16 @@ class CustomizationProviderClientImpl(
     }
 
     override fun observeAffordances(): Flow<List<CustomizationProviderClient.Affordance>> {
-        return try {
-            observeUri(Contract.LockScreenQuickAffordances.AffordanceTable.URI).map {
-                queryAffordances()
-            }
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Failed to observe the affordances", e)
-            emptyFlow()
+        return observeUri(Contract.LockScreenQuickAffordances.AffordanceTable.URI).map {
+            queryAffordances()
         }
+    }
+
+    override fun refreshAffordances() {
+        context.contentResolver.notifyChange(
+            Contract.LockScreenQuickAffordances.AffordanceTable.URI,
+            /* observer= */ null,
+        )
     }
 
     override suspend fun querySelections(): List<CustomizationProviderClient.Selection> {
@@ -464,13 +500,8 @@ class CustomizationProviderClientImpl(
     }
 
     override fun observeSelections(): Flow<List<CustomizationProviderClient.Selection>> {
-        return try {
-            observeUri(Contract.LockScreenQuickAffordances.SelectionTable.URI).map {
-                querySelections()
-            }
-        } catch (e: SecurityException) {
-            Log.e(TAG, "Failed to observe the selections", e)
-            emptyFlow()
+        return observeUri(Contract.LockScreenQuickAffordances.SelectionTable.URI).map {
+            querySelections()
         }
     }
 

@@ -50,11 +50,11 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
     @Before
     fun setup() {
-        Assume.assumeTrue(tapl.isTablet)
+        Assume.assumeTrue(tapl.launcherProcessInfo.isLargeScreen)
 
         MultiWindowUtils.executeShellCommand(
-                instrumentation,
-                "settings put system notification_cooldown_enabled 0"
+            instrumentation,
+            "settings put system notification_cooldown_enabled 0",
         )
         // Send a notification
         sendNotificationApp.launchViaIntent(wmHelper)
@@ -63,7 +63,7 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
 
         // TODO: b/349075982 - Remove once launcher rotation and checks are stable.
         tapl.expectedRotationCheckEnabled = false
-        tapl.setEnableRotation(true)
+        tapl.launcherProcessInfo.setEnableRotation(true)
         tapl.setExpectedRotation(rotation.value)
 
         primaryApp.launchViaIntent(wmHelper)
@@ -83,8 +83,8 @@ constructor(val rotation: Rotation = Rotation.ROTATION_0) {
         sendNotificationApp.exit(wmHelper)
 
         MultiWindowUtils.executeShellCommand(
-                instrumentation,
-                "settings reset system notification_cooldown_enabled"
+            instrumentation,
+            "settings reset system notification_cooldown_enabled",
         )
     }
 }

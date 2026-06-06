@@ -25,16 +25,19 @@ import android.app.ActivityManager;
 import android.app.WindowConfiguration;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.view.Display;
 import android.window.WindowContainerToken;
 
+import com.android.testing.wm.util.MockToken;
+
 public final class TestRunningTaskInfoBuilder {
     static int sNextTaskId = 500;
     private Rect mBounds = new Rect(0, 0, 100, 100);
 
-    private WindowContainerToken mToken = new MockToken().token();
+    private WindowContainerToken mToken;
     private int mParentTaskId = INVALID_TASK_ID;
     private int mUid = INVALID_TASK_ID;
     private int mTaskId = INVALID_TASK_ID;
@@ -53,6 +56,15 @@ public final class TestRunningTaskInfoBuilder {
     private boolean mIsActivityStackTransparent = false;
     private int mNumActivities = 1;
     private long mLastActiveTime;
+    private ActivityInfo mTopActivityInfo = null;
+
+    public TestRunningTaskInfoBuilder() {
+        this(null);
+    }
+
+    public TestRunningTaskInfoBuilder(String name) {
+        setToken(new MockToken(name).token());
+    }
 
     public TestRunningTaskInfoBuilder setToken(WindowContainerToken token) {
         mToken = token;
@@ -169,6 +181,11 @@ public final class TestRunningTaskInfoBuilder {
         return this;
     }
 
+    public TestRunningTaskInfoBuilder setTopActivityInfo(ActivityInfo topActivityInfo) {
+        mTopActivityInfo = topActivityInfo;
+        return this;
+    }
+
     public ActivityManager.RunningTaskInfo build() {
         final ActivityManager.RunningTaskInfo info = new ActivityManager.RunningTaskInfo();
         info.taskId = (mTaskId == INVALID_TASK_ID) ? sNextTaskId++ : mTaskId;
@@ -180,6 +197,7 @@ public final class TestRunningTaskInfoBuilder {
         info.configuration.windowConfiguration.setActivityType(mActivityType);
         info.configuration.windowConfiguration.setWindowingMode(mWindowingMode);
         info.topActivityType = mTopActivityType;
+        info.topActivityInfo = mTopActivityInfo;
         info.token = mToken;
         info.isResizeable = true;
         info.supportsMultiWindow = true;

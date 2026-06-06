@@ -519,7 +519,6 @@ public abstract class RecognitionService extends Service {
         return mBinder;
     }
 
-    /** @hide */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
     public void onBindInternal() { }

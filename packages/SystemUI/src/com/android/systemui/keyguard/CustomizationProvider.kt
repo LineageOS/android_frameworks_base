@@ -39,18 +39,19 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardQuickAffordanceIn
 import com.android.systemui.keyguard.ui.preview.KeyguardRemotePreviewManager
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
+import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 
 class CustomizationProvider : ContentProvider(), ContentProviderContextInitializer {
 
-    @Inject lateinit var interactor: KeyguardQuickAffordanceInteractor
-    @Inject lateinit var shadeModeInteractor: ShadeModeInteractor
-    @Inject lateinit var fingerprintPropertyInteractor: FingerprintPropertyInteractor
-    @Inject lateinit var previewManager: KeyguardRemotePreviewManager
+    @Inject lateinit var interactor: Lazy<KeyguardQuickAffordanceInteractor>
+    @Inject lateinit var shadeModeInteractor: Lazy<ShadeModeInteractor>
+    @Inject lateinit var fingerprintPropertyInteractor: Lazy<FingerprintPropertyInteractor>
+    @Inject lateinit var previewManager: Lazy<KeyguardRemotePreviewManager>
     @Inject @Main lateinit var mainDispatcher: CoroutineDispatcher
 
-    private lateinit var contextAvailableCallback: ContentProviderContextAvailableCallback
+    private var contextAvailableCallback: ContentProviderContextAvailableCallback? = null
 
     private val uriMatcher =
         UriMatcher(UriMatcher.NO_MATCH).apply {
@@ -88,7 +89,7 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
     }
 
     override fun attachInfo(context: Context?, info: ProviderInfo?) {
-        contextAvailableCallback.onContextAvailable(checkNotNull(context))
+        contextAvailableCallback?.onContextAvailable(checkNotNull(context))
         super.attachInfo(context, info)
     }
 
@@ -190,7 +191,7 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                     Binder.getCallingUid(),
                 ) == PackageManager.PERMISSION_GRANTED
         ) {
-            previewManager.preview(extras)
+            previewManager.get().preview(extras)
         } else {
             null
         }
@@ -219,7 +220,7 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
             throw IllegalArgumentException(
                 "Cannot insert selection, " +
                     "\"${Contract.LockScreenQuickAffordances
-                        .SelectionTable.Columns.AFFORDANCE_ID}\" not specified!"
+                            .SelectionTable.Columns.AFFORDANCE_ID}\" not specified!"
             )
         }
 
@@ -238,7 +239,7 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
             throw IllegalArgumentException("Cannot insert selection, affordance ID was empty!")
         }
 
-        val success = interactor.select(slotId = slotId, affordanceId = affordanceId)
+        val success = interactor.get().select(slotId = slotId, affordanceId = affordanceId)
 
         return if (success) {
             Log.d(TAG, "Successfully selected $affordanceId for slot $slotId")
@@ -261,7 +262,7 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                 )
             )
             .apply {
-                val affordanceRepresentationsBySlotId = interactor.getSelections()
+                val affordanceRepresentationsBySlotId = interactor.get().getSelections()
                 affordanceRepresentationsBySlotId.entries.forEach {
                     (slotId, affordanceRepresentations) ->
                     affordanceRepresentations.forEach { affordanceRepresentation ->
@@ -284,26 +285,31 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.NAME,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.IS_ENABLED,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ENABLEMENT_TITLE,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                         .ENABLEMENT_EXPLANATION,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                         .ENABLEMENT_ACTION_TEXT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns
                         .ENABLEMENT_ACTION_INTENT,
+                    Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                        .ENABLEMENT_ACTION_CANCEL_INTENT,
                     Contract.LockScreenQuickAffordances.AffordanceTable.Columns.CONFIGURE_INTENT,
                 )
             )
             .apply {
-                interactor.getAffordancePickerRepresentations().forEach { representation ->
+                interactor.get().getAffordancePickerRepresentations().forEach { representation ->
                     addRow(
-                        arrayOf(
+                        arrayOf<Any?>(
                             representation.id,
                             representation.name,
                             representation.iconResourceId,
                             if (representation.isEnabled) 1 else 0,
-                            representation.explanation,
-                            representation.actionText,
-                            representation.actionIntent?.toUri(Intent.URI_INTENT_SCHEME),
+                            representation.enablementTitle,
+                            representation.enablementExplanation,
+                            representation.enablementActionText,
+                            representation.enablementActionIntent?.toUri(Intent.URI_INTENT_SCHEME),
+                            representation.enablementCancelIntent?.toUri(Intent.URI_INTENT_SCHEME),
                             representation.configureIntent?.toUri(Intent.URI_INTENT_SCHEME),
                         )
                     )
@@ -319,8 +325,8 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                 )
             )
             .apply {
-                interactor.getSlotPickerRepresentations().forEach { representation ->
-                    addRow(arrayOf(representation.id, representation.maxSelectedAffordances))
+                interactor.get().getSlotPickerRepresentations().forEach { representation ->
+                    addRow(arrayOf<Any?>(representation.id, representation.maxSelectedAffordances))
                 }
             }
     }
@@ -330,9 +336,9 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                 arrayOf(Contract.FlagsTable.Columns.NAME, Contract.FlagsTable.Columns.VALUE)
             )
             .apply {
-                interactor.getPickerFlags().forEach { flag ->
+                interactor.get().getPickerFlags().forEach { flag ->
                     addRow(
-                        arrayOf(
+                        arrayOf<Any?>(
                             flag.name,
                             if (flag.value) {
                                 1
@@ -348,8 +354,8 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
     private fun queryRuntimeValues(): Cursor {
         // If not UDFPS, the udfpsLocation will be null
         val udfpsLocation =
-            if (fingerprintPropertyInteractor.isUdfps.value) {
-                fingerprintPropertyInteractor.sensorLocation.value
+            if (fingerprintPropertyInteractor.get().isUdfps.value) {
+                fingerprintPropertyInteractor.get().sensorLocation.value
             } else {
                 null
             }
@@ -362,9 +368,9 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
             )
             .apply {
                 addRow(
-                    arrayOf(
+                    arrayOf<Any?>(
                         Contract.RuntimeValuesTable.KEY_IS_SHADE_LAYOUT_WIDE,
-                        if (shadeModeInteractor.isFullWidthShade.value) 0 else 1,
+                        if (shadeModeInteractor.get().isFullWidthShade) 0 else 1,
                     )
                 )
                 addRow(
@@ -391,7 +397,7 @@ class CustomizationProvider : ContentProvider(), ContentProviderContextInitializ
                     )
             }
 
-        val deleted = interactor.unselect(slotId = slotId, affordanceId = affordanceId)
+        val deleted = interactor.get().unselect(slotId = slotId, affordanceId = affordanceId)
 
         return if (deleted) {
             Log.d(TAG, "Successfully unselected $affordanceId for slot $slotId")

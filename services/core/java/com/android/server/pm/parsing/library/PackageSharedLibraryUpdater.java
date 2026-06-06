@@ -15,6 +15,7 @@
  */
 package com.android.server.pm.parsing.library;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -27,9 +28,8 @@ import java.util.List;
 
 /**
  * Base for classes that update a {@link ParsedPackage}'s shared libraries.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public abstract class PackageSharedLibraryUpdater {
 

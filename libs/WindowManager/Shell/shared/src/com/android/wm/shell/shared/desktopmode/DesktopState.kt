@@ -31,23 +31,18 @@ import android.view.Display
 @Suppress("INAPPLICABLE_JVM_NAME")
 interface DesktopState {
     /** Returns if desktop mode is enabled and can be entered on the current device. */
-    @get:JvmName("canEnterDesktopMode")
-    val canEnterDesktopMode: Boolean
+    @get:JvmName("canEnterDesktopMode") val canEnterDesktopMode: Boolean
 
-    /**
-     * Whether desktop mode is enabled or app handles should be shown for other reasons.
-     */
+    /** Whether desktop mode is enabled or app handles should be shown for other reasons. */
     @get:JvmName("canEnterDesktopModeOrShowAppHandle")
     val canEnterDesktopModeOrShowAppHandle: Boolean
         get() = canEnterDesktopMode || overridesShowAppHandle
 
     /** Whether desktop experience dev option should be shown on current device. */
-    @get:JvmName("canShowDesktopExperienceDevOption")
-    val canShowDesktopExperienceDevOption: Boolean
+    @get:JvmName("canShowDesktopExperienceDevOption") val canShowDesktopExperienceDevOption: Boolean
 
     /** Whether desktop mode dev option should be shown on current device. */
-    @get:JvmName("canShowDesktopModeDevOption")
-    val canShowDesktopModeDevOption: Boolean
+    @get:JvmName("canShowDesktopModeDevOption") val canShowDesktopModeDevOption: Boolean
 
     /**
      * Whether a display should enter desktop mode by default when the windowing mode of the
@@ -61,21 +56,12 @@ interface DesktopState {
     val isDeviceEligibleForDesktopMode: Boolean
 
     /**
-     * Whether the multiple desktops feature is enabled for this device (both backend and
-     * frontend implementations).
+     * Whether the multiple desktops feature is enabled for this device (both backend and frontend
+     * implementations).
      */
+    @Deprecated("Pending flag clean-up")
     @get:JvmName("enableMultipleDesktops")
     val enableMultipleDesktops: Boolean
-
-    /**
-     * Returns true if the multi-desks frontend should be enabled on the display.
-     */
-    fun isMultipleDesktopFrontendEnabledOnDisplay(display: Display): Boolean
-
-    /**
-     *  Returns true if the multi-desks frontend should be enabled on the display with [displayId].
-     */
-    fun isMultipleDesktopFrontendEnabledOnDisplay(displayId: Int): Boolean
 
     /**
      * Checks if the display with id [displayId] should have desktop mode enabled or not. Internal
@@ -96,25 +82,35 @@ interface DesktopState {
      */
     fun isProjectedMode(): Boolean
 
-    /**
-     * Whether the app handle should be shown on this device.
-     */
-    @get:JvmName("overridesShowAppHandle")
-    val overridesShowAppHandle: Boolean
+    /** Whether the app handle should be shown on this device. */
+    @get:JvmName("overridesShowAppHandle") val overridesShowAppHandle: Boolean
 
-    /**
-     * Whether freeform windowing is enabled on the system.
-     */
+    /** Whether freeform windowing is enabled on the system. */
     val isFreeformEnabled: Boolean
 
     /**
-     * Whether the home screen should be shown behind freeform tasks in the desktop.
+     * Whether the home screen should be shown behind freeform tasks in the desktop on a display.
+     *
+     * TODO(b/519129002): When extending home screen support to external displays, ensure that the
+     *   taskbar does not flicker when cancelling the Recents transition.
      */
-    val shouldShowHomeBehindDesktop: Boolean
+    fun shouldShowHomeBehindDesktop(displayId: Int): Boolean
+
+    /** Whether fresh start on reboot is enabled by clearing all windows and desks. */
+    val isFreshStartOnRebootEnabled: Boolean
+
+    /** Clean's up any registered listeners */
+    fun destroy() {}
 
     companion object {
         /** Creates a new [DesktopState] from a context. */
+        @JvmStatic fun fromContext(context: Context): DesktopState = DesktopStateImpl(context)
+
+        /**
+         * Get a [DesktopState] singleton. This method should not be used if Dagger is used to
+         * inject the singleton.
+         */
         @JvmStatic
-        fun fromContext(context: Context): DesktopState = DesktopStateImpl(context)
+        fun getInstance(context: Context): DesktopState = DesktopStateImpl.getInstance(context)
     }
 }

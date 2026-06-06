@@ -18,7 +18,6 @@ package com.android.compose.animation.scene
 
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.transformation.SharedElementTransformation
-import com.android.compose.animation.scene.transformation.TransformationWithRange
 
 internal fun shouldPlaceSharedElement(
     layoutImpl: SceneTransitionLayoutImpl,
@@ -26,6 +25,11 @@ internal fun shouldPlaceSharedElement(
     elementKey: ElementKey,
     transition: TransitionState.Transition,
 ): Boolean {
+    if (!isLocalOrAncestorTransition(layoutImpl, transition)) {
+        // If it is not a local nor ancestor transition, it has to be a nested child transition,
+        // then this content isn't responsible for it.
+        return false
+    }
     val contentPicker = elementKey.contentPicker
     val pickedContent =
         contentPicker.contentDuringTransition(
@@ -35,20 +39,33 @@ internal fun shouldPlaceSharedElement(
             toContentZIndex = layoutImpl.content(transition.toContent).globalZIndex,
         )
 
+    log(elementKey, content) {
+        "shouldPlaceSharedElement() pickedContent=$pickedContent, " +
+            "isAncestor=${layoutImpl.isAncestorContent(pickedContent)} "
+    }
     return pickedContent == content || layoutImpl.isAncestorContent(pickedContent)
+}
+
+private fun isLocalOrAncestorTransition(
+    layoutImpl: SceneTransitionLayoutImpl,
+    transition: TransitionState.Transition,
+): Boolean {
+    return layoutImpl.isLocalContent(transition.fromContent) ||
+        layoutImpl.isAncestorContent(transition.fromContent) ||
+        layoutImpl.isAncestorContent(transition.toContent)
 }
 
 internal fun isSharedElementEnabled(
     element: ElementKey,
     transition: TransitionState.Transition,
 ): Boolean {
-    return sharedElementTransformation(element, transition)?.transformation?.enabled ?: true
+    return sharedElementTransformation(element, transition)?.enabled ?: true
 }
 
 internal fun sharedElementTransformation(
     element: ElementKey,
     transition: TransitionState.Transition,
-): TransformationWithRange<SharedElementTransformation>? {
+): SharedElementTransformation? {
     val transformationSpec = transition.transformationSpec
     val sharedInFromContent =
         transformationSpec.transformations(element, transition.fromContent)?.shared

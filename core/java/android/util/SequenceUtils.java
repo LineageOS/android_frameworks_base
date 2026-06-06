@@ -16,6 +16,9 @@
 
 package android.util;
 
+import android.annotation.Hide;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+
 /**
  * Utilities to manage an info change seq id to ensure the update is in sync between client and
  * system server. This should be used for info that can be updated though multiple IPC channel.
@@ -27,9 +30,9 @@ package android.util;
  * update its seq with {@link #getNextSeq}, then send the new info with the new seq to the client.
  * 3. On the client side, when receiving a new info, it should only consume it if it is not stale by
  * checking {@link #isIncomingSeqStale}.
- *
- * @hide
  */
+@Hide
+@RavenwoodKeepWholeClass
 public final class SequenceUtils {
 
     private SequenceUtils() {

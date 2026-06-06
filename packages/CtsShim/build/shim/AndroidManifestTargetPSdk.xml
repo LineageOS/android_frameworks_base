@@ -16,5 +16,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           package="com.android.cts.ctsshim">
 
-    <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="P.123" />
+    <!-- Set an impossibly high integer minSdkVersion to ensure this test app
+    fails to install on release-build devices. -->
+    <uses-sdk android:minSdkVersion="10000" android:targetSdkVersion="P.123" />
 </manifest>

@@ -41,13 +41,13 @@
     <string name="title_uninstall_updates_system_app" msgid="4827243291196043359">"अ‍ॅप अपडेट अनइंस्टॉल करायची आहेत का?"</string>
     <string name="title_uninstall_updates_system_app_all_users" msgid="5720572619103268328">"अ‍ॅप अपडेट सर्व वापरकर्त्यांसाठी अनइंस्टॉल करायची आहेत का?"</string>
     <string name="title_uninstall_all_users" msgid="2008934480150627653">"हे ॲप सर्व वापरकर्त्यांसाठी अनइंस्टॉल करायचे आहे का?"</string>
-    <string name="title_uninstall_other_user" msgid="7739452181899248303">"हे ॲप ‘<xliff:g id="USER_NAME">%1$s</xliff:g>\' या वापरकर्त्यासाठी अनइंस्टॉल करायचे आहे का?"</string>
+    <string name="title_uninstall_other_user" msgid="2271467467800640363">"हे अ‍ॅप \"<xliff:g id="USER_NAME">%1$s</xliff:g>\" या वापरकर्त्यासाठी अनइंस्टॉल करायचे आहे का?"</string>
     <string name="title_uninstall_app_not_found" msgid="501803094061097579">"अ‍ॅप आढळले नाही"</string>
     <string name="title_uninstall_user_not_allowed" msgid="1555448944495159635">"हे अ‍ॅप अनइंस्टॉल करू शकत नाही"</string>
     <string name="title_uninstall_failed" msgid="4522950368147075143">"अ‍ॅप इंस्टॉल केलेले नाही"</string>
     <string name="title_archive" msgid="2876455228073419830">"हे अ‍ॅप संग्रहित करायचे आहे का?"</string>
     <string name="title_archive_all_users" msgid="5904736601499520543">"हे ॲप सर्व वापरकर्त्यांसाठी संग्रहित करायचे आहे का?"</string>
-    <string name="title_archive_other_user" msgid="5996047192919423497">"हे ॲप ‘<xliff:g id="USER_NAME">%1$s</xliff:g>\' या वापरकर्त्यासाठी संग्रहित करायचे आहे का?"</string>
+    <string name="title_archive_other_user" msgid="6686508642274629645">"हे अ‍ॅप \"<xliff:g id="USER_NAME">%1$s</xliff:g>\" या वापरकर्त्यासाठी संग्रहित करायचे आहे का?"</string>
     <string name="title_restore" msgid="8934911753892124574">"हे अ‍ॅप रिस्टोअर करायचे आहे का?"</string>
     <string name="title_restore_error_user_action_needed" msgid="5696944142011800104">"कृती आवश्यक"</string>
     <string name="title_restore_error_less_storage" msgid="1702198163928260711">"पुरेसे स्टोरेज नाही"</string>
@@ -64,7 +64,7 @@
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"तुमच्या सुरक्षेसाठी, तुमच्या फोनला सध्या या स्रोतावरील अज्ञात अ‍ॅप्स इंस्टॉल करण्याची अनुमती नाही. तुम्ही हे सेटिंग्ज मध्ये बदलू शकता."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"तुमचा फोन आणि वैयक्तिक डेटा अज्ञात अ‍ॅप्सकडून होणाऱ्या हल्ल्यामुळे अधिक असुरक्षित आहे. हे अ‍ॅप इंस्टॉल करून, तुम्ही सहमती देता, की ते वापरल्याने तुमच्या फोनला होणाऱ्या कोणत्याही नुकसानासाठी किंवा डेटाच्या हानीसाठी तुम्ही जबाबदार आहात."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"तुमचा टॅबलेट आणि वैयक्तिक डेटा अज्ञात अ‍ॅप्सकडून होणाऱ्या हल्ल्यामुळे अधिक असुरक्षित आहे. हे अ‍ॅप इंस्टॉल करून, तुम्ही सहमती देता, की ते वापरल्याने तुमच्या टॅबलेटला होणाऱ्या कोणत्याही नुकसानासाठी किंवा डेटाच्या हानीसाठी तुम्ही जबाबदार आहात."</string>
-    <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"तुमचा टीव्ही आणि वैयक्तिक डेटा अज्ञात अ‍ॅप्सकडून होणाऱ्या हल्ल्यामुळे अधिक असुरक्षित आहे. हे अ‍ॅप इंस्टॉल करून, तुम्ही सहमती देता, की ते वापरल्याने तुमच्या टीव्हीला होणाऱ्या कोणत्याही नुकसानासाठी किंवा डेटाच्या हानीसाठी तुम्ही जबाबदार आहात."</string>
+    <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"तुमचा टीव्ही आणि वैयक्तिक डेटा अज्ञात अ‍ॅप्सकडून होणाऱ्या हल्ल्यामुळे अधिक असुरक्षित आहे. हे अ‍ॅप इंस्टॉल करून तुम्ही सहमती देता, की ते वापरल्याने तुमच्या टीव्हीला होणाऱ्या कोणत्याही नुकसानासाठी किंवा डेटाच्या हानीसाठी तुम्ही जबाबदार आहात."</string>
     <string name="message_install_failed_blocked" msgid="8289588872577100349">"हे अ‍ॅप इंस्टॉल होण्यापासून ब्लॉक केले होते"</string>
     <string name="message_install_failed_conflict" msgid="1707670432024473123">"हे अ‍ॅप तुमच्या डिव्हाइसवर आधीपासून असलेल्या एका अ‍ॅपशी विरोधाभास दर्शवते"</string>
     <string name="message_install_failed_incompatible" msgid="184079710727317076">"हे अ‍ॅप तुमच्या डिव्हाइसशी कंपॅटिबल नाही"</string>
@@ -96,18 +96,16 @@
     <string name="message_restore_error_installer_absent" msgid="8492838251989389724">"हे अ‍ॅप रिस्टोअर करण्यासाठी, तुम्हाला <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> इंस्टॉल करावे लागेल"</string>
     <string name="message_restore_error_generic" msgid="5903850636679929406">"हे अ‍ॅप रिस्टोअर करण्याचा प्रयत्न करताना समस्या आली होती"</string>
     <string name="message_uninstall_activity" msgid="3263352475743590167">"<xliff:g id="ACTIVITY_NAME">%1$s</xliff:g> पुढील अ‍ॅपचा भाग आहे: <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
-    <string name="cannot_install_app_blocked_summary" msgid="2712509801474290273">"&lt;p&gt;हे अ‍ॅप ब्लॉक केले आहे. तुमचे डिव्हाइस आणि डेटा सुरक्षित ठेवण्यात मदत करण्यासाठी, फक्त पडताळणी केलेल्या डेव्हलपरकडून अ‍ॅप्स इंस्टॉल केली जाऊ शकतात.&lt;/p&gt; &lt;a href=&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
-    <string name="cannot_update_app_blocked_summary" msgid="3440450480752915265">"&lt;p&gt;हे अ‍ॅप अपडेट केलेले नाही. तुमचे डिव्हाइस आणि डेटा सुरक्षित ठेवण्यात मदत करण्यासाठी, फक्त पडताळणी केलेल्या डेव्हलपरकडून अपडेट इंस्टॉल केली जाऊ शकतात.&lt;/p&gt; &lt;a href=&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
-    <!-- no translation found for cannot_install_verification_no_internet_summary (7724830883028720846) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_no_internet_summary (1204784740944424893) -->
-    <skip />
-    <string name="cannot_install_verification_unavailable_summary" msgid="2484702041510825332">"&lt;p&gt;या अ‍ॅपच्या डेव्हलपरची पडताळणी करताना समस्या आली. पडताळणी न केलेल्या डेव्हलपरची अ‍ॅप्स असुरक्षित असू शकतात, त्यामुळे अ‍ॅप इंस्टॉल केलेले नाही.&lt;/p&gt; &lt;a href=&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
-    <string name="cannot_update_verification_unavailable_summary" msgid="314354415455227761">"&lt;p&gt;या अ‍ॅपच्या डेव्हलपरची पडताळणी करताना समस्या आली. पडताळणी न केलेल्या डेव्हलपरकडील अपडेट असुरक्षित असू शकतात, त्यामुळे अ‍ॅप इंस्टॉल केलेले नाही.&lt;/p&gt; &lt;a href=&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
-    <string name="cannot_install_verification_unavailable_fail_closed_summary" msgid="757425632344179567">"&lt;p&gt;डेव्हलपरची पडताळणी करताना समस्या आल्यामुळे हे अ‍ॅप ब्लॉक करण्यात आले आहे. तुमचे डिव्हाइस आणि डेटा सुरक्षित ठेवण्यात मदत करण्यासाठी, फक्त पडताळणी केलेल्या डेव्हलपरकडून अ‍ॅप्स इंस्टॉल केली जाऊ शकतात.&lt;/p&gt; &lt;a href=&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
-    <string name="cannot_update_verification_unavailable_fail_closed_summary" msgid="7020007697606511471">"&lt;p&gt;डेव्हलपरची पडताळणी करताना समस्या आल्यामुळे हे अ‍ॅप अपडेट केलेले नाही. तुमचे डिव्हाइस आणि डेटा सुरक्षित ठेवण्यात मदत करण्यासाठी, फक्त पडताळणी केलेल्या डेव्हलपरकडून अपडेट इंस्टॉल केली जाऊ शकतात.&lt;/p&gt; &lt;a href=&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
+    <string name="cannot_install_app_blocked_summary" msgid="2082063650842897085">"&lt;p&gt;हे अ‍ॅप ब्लॉक केले आहे. तुमचे डिव्हाइस आणि डेटा सुरक्षित ठेवण्यात मदत करण्यासाठी फक्त पडताळणी केलेल्या डेव्हलपरची अ‍ॅप्स इंस्टॉल केली जाऊ शकतात.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
+    <string name="cannot_update_app_blocked_summary" msgid="7607734844900187499">"&lt;p&gt;हे अ‍ॅप अपडेट केलेले नाही. तुमचे डिव्हाइस आणि डेटा सुरक्षित ठेवण्यात मदत करण्यासाठी फक्त पडताळणी केलेल्या डेव्हलपरची अपडेट इंस्टॉल केली जाऊ शकतात.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_no_internet_summary" msgid="7298957699553589600">"&lt;p&gt;हे अ‍ॅप इंस्टॉल केलेले नाही. पडताळणी न केलेल्या डेव्हलपरची अ‍ॅप्स असुरक्षित असू शकतात.&lt;/p&gt; &lt;p&gt;अ‍ॅप डेव्हलपरची पडताळणी करण्यासाठी इंटरनेट कनेक्शन आवश्यक आहे. तुमचे कनेक्शन तपासा, त्यानंतर पुन्हा इंस्टॉल करण्याचा प्रयत्न करा. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_no_internet_summary" msgid="8094414928318316598">"&lt;p&gt;हे अ‍ॅप अपडेट केलेले नाही. पडताळणी न केलेल्या डेव्हलपरकडील अपडेट असुरक्षित असू शकतात.&lt;/p&gt; &lt;p&gt;अ‍ॅप डेव्हलपरची पडताळणी करण्यासाठी इंटरनेट कनेक्शन आवश्यक आहे. तुमचे कनेक्शन तपासा, त्यानंतर पुन्हा अपडेट करण्याचा प्रयत्न करा. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_summary" msgid="3830073638843524892">"&lt;p&gt;या अ‍ॅपच्या डेव्हलपरची पडताळणी करताना समस्या आली. पडताळणी न केलेल्या डेव्हलपरची अ‍ॅप्स असुरक्षित असू शकतात, त्यामुळे अ‍ॅप इंस्टॉल केलेले नाही.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_summary" msgid="342184955548504019">"&lt;p&gt;या अ‍ॅपच्या डेव्हलपरची पडताळणी करताना समस्या आली. पडताळणी न केलेल्या डेव्हलपरकडील अपडेट असुरक्षित असू शकतात, त्यामुळे अ‍ॅप अपडेट केलेले नाही.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_fail_closed_summary" msgid="3552780111383069051">"&lt;p&gt;डेव्हलपरची पडताळणी करताना समस्या आल्यामुळे हे अ‍ॅप ब्लॉक करण्यात आले आहे. तुमचे डिव्हाइस आणि डेटा सुरक्षित ठेवण्यात मदत करण्यासाठी फक्त पडताळणी केलेल्या डेव्हलपरची अ‍ॅप्स इंस्टॉल केली जाऊ शकतात.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_fail_closed_summary" msgid="353457015429601377">"&lt;p&gt;डेव्हलपरची पडताळणी करताना समस्या आल्यामुळे हे अ‍ॅप अपडेट केलेले नाही. तुमचे डिव्हाइस आणि डेटा सुरक्षित ठेवण्यात मदत करण्यासाठी फक्त पडताळणी केलेल्या डेव्हलपरची अपडेट इंस्टॉल केली जाऊ शकतात.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;डेव्हलपर पडताळणीबद्दल अधिक जाणून घ्या&lt;/a&gt;"</string>
     <string name="more_details_expanded_install_summary" msgid="3545896392881608712">"तुम्ही पडताळणी न करता इंस्टॉल केल्यास लक्षात ठेवा, की पडताळणी न केलेल्या डेव्हलपरची अ‍ॅप्स तुमचे डिव्हाइस आणि डेटा धोक्यात आणू शकतात."</string>
-    <string name="more_details_expanded_update_summary" msgid="2239162864839036480">"तुम्ही पडताळणी न करता इंस्टॉल केल्यास लक्षात ठेवा, की पडताळणी न केलेल्या डेव्हलपरकडील अपडेट तुमचे डिव्हाइस आणि डेटा धोक्यात आणू शकतात."</string>
+    <string name="more_details_expanded_update_summary" msgid="2239162864839036480">"तुम्ही पडताळणी न करता अपडेट केल्यास लक्षात ठेवा, की पडताळणी न केलेल्या डेव्हलपरकडील अपडेट तुमचे डिव्हाइस आणि डेटा धोक्यात आणू शकतात."</string>
     <string name="cannot_install_app_blocked_title" msgid="6372444121824751694">"अ‍ॅप डेव्हलपरची पडताळणी केलेली नाही"</string>
     <string name="cannot_install_verification_no_internet_title" msgid="2862046642298119581">"इंटरनेट नाही, अ‍ॅप डेव्हलपरची पडताळणी करू शकत नाही"</string>
     <string name="cannot_install_verification_unavailable_title" msgid="2038093442302309120">"अ‍ॅप डेव्हलपरची पडताळणी करू शकत नाही"</string>
@@ -129,7 +127,6 @@
     <string name="button_restore" msgid="4388317532933866637">"रिस्टोअर करा"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"अपडेट अनइंस्टॉल करा"</string>
     <string name="button_settings" msgid="3837571366246132287">"सेटिंग्ज"</string>
-    <!-- no translation found for button_retry (6736082260813816198) -->
-    <skip />
+    <string name="button_retry" msgid="6736082260813816198">"पुन्हा प्रयत्न करा"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> चे क्लोन"</string>
 </resources>

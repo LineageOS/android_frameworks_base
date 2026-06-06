@@ -58,8 +58,6 @@ import android.util.Slog;
  *         <uses-library android:name="android.test.runner"/>
  *     </application>
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class WallpaperEffectsGenerationService extends Service {

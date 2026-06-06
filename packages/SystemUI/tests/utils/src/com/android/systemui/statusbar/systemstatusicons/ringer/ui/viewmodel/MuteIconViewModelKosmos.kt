@@ -16,14 +16,15 @@
 
 package com.android.systemui.statusbar.systemstatusicons.ringer.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.volume.domain.interactor.audioVolumeInteractor
 
-val Kosmos.muteIconViewModelFactory: MuteIconViewModel.Factory by
+val Kosmos.muteIconViewModel: MuteIconViewModel by
     Kosmos.Fixture {
-        object : MuteIconViewModel.Factory {
-            override fun create(context: Context) =
-                MuteIconViewModel(context, audioVolumeInteractor)
+        MuteIconViewModel(context = testableContext, interactor = audioVolumeInteractor).apply {
+            activateIn(testScope)
         }
     }

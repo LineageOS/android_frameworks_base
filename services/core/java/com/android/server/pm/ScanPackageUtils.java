@@ -25,6 +25,8 @@ import static com.android.server.pm.PackageManagerService.DEBUG_ABI_SELECTION;
 import static com.android.server.pm.PackageManagerService.DEBUG_PACKAGE_SCANNING;
 import static com.android.server.pm.PackageManagerService.PLATFORM_PACKAGE_NAME;
 import static com.android.server.pm.PackageManagerService.SCAN_AS_APEX;
+import static com.android.server.pm.PackageManagerService.SCAN_AS_APK_IN_APEX;
+import static com.android.server.pm.PackageManagerService.SCAN_AS_FACTORY;
 import static com.android.server.pm.PackageManagerService.SCAN_AS_FULL_APP;
 import static com.android.server.pm.PackageManagerService.SCAN_AS_INSTANT_APP;
 import static com.android.server.pm.PackageManagerService.SCAN_AS_ODM;
@@ -36,7 +38,6 @@ import static com.android.server.pm.PackageManagerService.SCAN_AS_SYSTEM;
 import static com.android.server.pm.PackageManagerService.SCAN_AS_SYSTEM_EXT;
 import static com.android.server.pm.PackageManagerService.SCAN_AS_VENDOR;
 import static com.android.server.pm.PackageManagerService.SCAN_AS_VIRTUAL_PRELOAD;
-import static com.android.server.pm.PackageManagerService.SCAN_BOOTING;
 import static com.android.server.pm.PackageManagerService.SCAN_DONT_KILL_APP;
 import static com.android.server.pm.PackageManagerService.SCAN_FIRST_BOOT_OR_UPGRADE;
 import static com.android.server.pm.PackageManagerService.SCAN_MOVE;
@@ -75,6 +76,7 @@ import android.util.Log;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.apk.ApkSignatureVerifier;
+import android.util.apk.InitAppScanMetrics;
 import android.util.jar.StrictJarFile;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -425,52 +427,40 @@ final class ScanPackageUtils {
 
         boolean is16KbDevice = Os.sysconf(OsConstants._SC_PAGESIZE) == PAGE_SIZE_16KB;
 
-        // Run 16 KB alignment checks on 4 KB device if evaluated as true for new installations.
-        boolean enable4kbChecks =  false;
-        if ((Build.SUPPORTED_64_BIT_ABIS.length > 0)
-                && !isSystemApp
-                && !isApex
-                && !isPlatformPackage
-                && (scanFlags & SCAN_NEW_INSTALL) != 0
-        ) {
-            enable4kbChecks = enableAlignmentChecks(parsedPackage, injector.getContext(),
-                pkgSetting.getInstallSource().mInitiatingPackageName);
-        }
-
         // If package is upgrading, mPageSizeCompatFlags in PackageSetting should be populated
         // according to the upgraded package.
         if (!createNewPackage) {
             pkgSetting.clearPageSizeAppCompatFlags();
         }
 
-        if (Flags.appCompatOption16kb() && (is16KbDevice || enable4kbChecks)) {
+        if (Flags.appCompatOption16kb() && (is16KbDevice || request.mEnableAlignmentChecks)) {
             // Alignment checks are used decide whether this app should run in compat mode when
             // nothing was specified in manifest. Manifest should always take precedence over
             // something decided by platform.
             if (parsedPackage.getPageSizeAppCompatFlags()
                     > ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED) {
                 pkgSetting.setPageSizeAppCompatFlags(parsedPackage.getPageSizeAppCompatFlags());
-            } else {
-                // 16 KB is only support for 64 bit ABIs and for apps which are being installed
-                // Check alignment. System, Apex and Platform packages should be page-agnostic now
-                if ((Build.SUPPORTED_64_BIT_ABIS.length > 0)
-                        && !isSystemApp
-                        && !isApex
-                        && !isPlatformPackage) {
-                    NativeLibraryHelper.AlignmentResult res =
-                            packageAbiHelper.checkPackageAlignment(
-                                    parsedPackage,
-                                    pkgSetting.getLegacyNativeLibraryPath(),
-                                    parsedPackage.isNativeLibraryRootRequiresIsa(),
-                                    pkgSetting.getCpuAbiOverride());
-                    if (res != null && res.unalignedLibraries != null
-                            && res.flags >= ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED) {
-                        pkgSetting.setPageSizeAppCompatFlags(res.flags);
-                        pkgSetting.setLibraryAlignmentInfo(res.unalignedLibraries);
-                    } else {
-                        Slog.e(TAG, "Error occurred while checking alignment of package : "
-                                + parsedPackage.getPackageName());
-                    }
+            }
+
+            // 16 KB is only support for 64 bit ABIs and for apps which are being installed
+            // Check alignment. System, Apex and Platform packages should be page-agnostic now
+            if ((Build.SUPPORTED_64_BIT_ABIS.length > 0)
+                    && !isSystemApp
+                    && !isApex
+                    && !isPlatformPackage) {
+                NativeLibraryHelper.AlignmentResult res =
+                        packageAbiHelper.checkPackageAlignment(
+                                parsedPackage,
+                                pkgSetting.getLegacyNativeLibraryPath(),
+                                parsedPackage.isNativeLibraryRootRequiresIsa(),
+                                pkgSetting.getCpuAbiOverride());
+                if (res != null && res.unalignedLibraries != null
+                        && res.flags >= ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_UNDEFINED) {
+                    pkgSetting.setPageSizeAppCompatFlags(res.flags);
+                    pkgSetting.setLibraryAlignmentInfo(res.unalignedLibraries);
+                } else {
+                    Slog.e(TAG, "Error occurred while checking alignment of package : "
+                            + parsedPackage.getPackageName());
                 }
             }
         }
@@ -1038,7 +1028,17 @@ final class ScanPackageUtils {
 
     public static void collectCertificatesLI(PackageSetting ps, ParsedPackage parsedPackage,
             Settings.VersionInfo settingsVersionForPackage, boolean forceCollect,
-            boolean skipVerify, boolean isPreNMR1Upgrade)
+            boolean skipVerify, java.util.function.Supplier<File> fsvMetaSupplier,
+            boolean isPreNMR1Upgrade)
+            throws PackageManagerException {
+        collectCertificatesLI(ps, parsedPackage, settingsVersionForPackage, forceCollect,
+                skipVerify, fsvMetaSupplier, isPreNMR1Upgrade, null /* metrics */);
+    }
+
+    public static void collectCertificatesLI(PackageSetting ps, ParsedPackage parsedPackage,
+            Settings.VersionInfo settingsVersionForPackage, boolean forceCollect,
+            boolean skipVerify, java.util.function.Supplier<File> fsvMetaSupplier,
+            boolean isPreNMR1Upgrade, InitAppScanMetrics metrics)
             throws PackageManagerException {
         // When upgrading from pre-N MR1, verify the package time stamp using the package
         // directory and not the APK file.
@@ -1073,7 +1073,7 @@ final class ScanPackageUtils {
             Trace.traceBegin(TRACE_TAG_PACKAGE_MANAGER, "collectCertificates");
             final ParseTypeImpl input = ParseTypeImpl.forDefaultParsing();
             final ParseResult<SigningDetails> result = ParsingPackageUtils.getSigningDetails(
-                    input, parsedPackage, skipVerify);
+                    input, parsedPackage, skipVerify, fsvMetaSupplier, metrics);
             if (result.isError()) {
                 throw new PackageManagerException(
                         result.getErrorCode(), result.getErrorMessage(), result.getException());
@@ -1107,10 +1107,16 @@ final class ScanPackageUtils {
         }
     }
 
-    private static boolean enableAlignmentChecks(@NonNull ParsedPackage parsedPackage,
-            Context context, String initiatingPackage) {
-        // Run alignment checks when feature flag is enabled
-        if (!Flags.appCompatWarnings16kb()) {
+    static boolean enableAlignmentChecks(@NonNull ParsedPackage parsedPackage,
+            Context context, String initiatingPackage, boolean isSystemApp,
+            boolean isPlatformPackage, int scanFlags) {
+        final boolean isApex = (scanFlags & SCAN_AS_APEX) != 0;
+        final boolean isNewInstall = (scanFlags & SCAN_NEW_INSTALL) != 0;
+        if ((Build.SUPPORTED_64_BIT_ABIS.length == 0)
+                || isSystemApp
+                || isApex
+                || isPlatformPackage
+                || !isNewInstall) {
             return false;
         }
 
@@ -1125,16 +1131,28 @@ final class ScanPackageUtils {
             return false;
         }
 
-        boolean isDebuggable = parsedPackage.isDebuggable();
-        boolean isDeveloperMode = android.provider.Settings.Global.getInt(resolver,
-                android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0;
+        final boolean isDebuggable = parsedPackage.isDebuggable();
+        if (!isDebuggable) {
+            return false;
+        }
         boolean isInstalledByAdb = PackageManagerServiceUtils.isInstalledByAdb(initiatingPackage);
-
-        return isDebuggable && isDeveloperMode && isInstalledByAdb;
+        if (!isInstalledByAdb) {
+            return false;
+        }
+        final boolean isDeveloperMode = android.provider.Settings.Global.getInt(resolver,
+                android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0;
+        return isDeveloperMode;
     }
 
     /** Directory where installed application's 32-bit native libraries are copied. */
     public static File getAppLib32InstallDir() {
         return new File(Environment.getDataDirectory(), "app-lib");
+    }
+
+    /** Returns true if the package is being scanned as an APK-in-APEX in an updated APEX. */
+    public static boolean isApkInUpdatedApex(@PackageManagerService.ScanFlags int scanFlags) {
+        // LINT.IfChange(isApkInUpdatedApex)
+        return (scanFlags & (SCAN_AS_APK_IN_APEX | SCAN_AS_FACTORY)) == SCAN_AS_APK_IN_APEX;
+        // LINT.ThenChange()
     }
 }

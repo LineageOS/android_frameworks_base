@@ -26,8 +26,6 @@ import android.annotation.SystemApi;
  * the ones in
  * system/update_engine/binder_bindings/android/os/IUpdateEngine.aidl and
  * system/update_engine/binder_bindings/android/os/IUpdateEngineCallback.aidl.
- *
- * {@hide}
  */
 @SystemApi
 public abstract class UpdateEngineCallback {

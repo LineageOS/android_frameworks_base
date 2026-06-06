@@ -16,6 +16,7 @@
 
 package com.android.location.provider;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.location.provider.ProviderProperties;
 
@@ -55,7 +56,7 @@ public final class ProviderPropertiesUnbundled {
         mProperties = Objects.requireNonNull(properties);
     }
 
-    /** @hide */
+    @Hide
     public @NonNull ProviderProperties getProviderProperties() {
         return mProperties;
     }

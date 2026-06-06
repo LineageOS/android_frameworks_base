@@ -30,8 +30,6 @@ import java.util.List;
 
 /**
  * Utilities for parsing the intent data used to launch the UI activity.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

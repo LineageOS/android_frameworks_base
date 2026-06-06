@@ -17,6 +17,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
      package="com.android.frameworks.servicestests">
 
+    <uses-permission android:name="android.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE" />
     <uses-permission android:name="android.permission.READ_LOGS"/>
     <uses-permission android:name="android.permission.ACCESS_VR_MANAGER"/>
     <uses-permission android:name="android.permission.ACCOUNT_MANAGER"/>
@@ -37,6 +38,7 @@
     <uses-permission android:name="android.permission.OBSERVE_NETWORK_POLICY"/>
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
     <uses-permission android:name="android.permission.MANAGE_USERS"/>
+    <uses-permission android:name="android.permission.QUERY_USERS"/>
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL"/>
     <uses-permission android:name="android.permission.MANAGE_DEVICE_ADMINS"/>
     <uses-permission android:name="android.permission.UPDATE_THEME_SETTINGS"/>
@@ -118,6 +120,7 @@
     <uses-permission android:name="android.permission.MANAGE_KEY_GESTURES" />
     <uses-permission android:name="android.permission.ACCESS_KEYGUARD_SECURE_STORAGE"/>
     <uses-permission android:name="android.permission.ACCESS_VOICE_INTERACTION_SERVICE" />
+    <uses-permission android:name="android.permission.REMOTE_DISPLAY_PROVIDER" />
 
     <queries>
         <package android:name="com.android.servicestests.apps.suspendtestapp" />
@@ -134,7 +137,7 @@
         <uses-library android:name="android.test.runner"/>
 
         <service
-            android:name="com.android.server.accessibility.integration.FullScreenMagnificationMouseFollowingTest$TestMagnificationAccessibilityService"
+            android:name="com.android.server.accessibility.integration.FullScreenMagnificationControllerTest$ControllerTestAccessibilityService"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
             android:exported="true">
             <intent-filter>
@@ -146,6 +149,22 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/test_magnification_a11y_service" />
         </service>
+
+        <service
+            android:name="com.android.server.accessibility.integration.FullScreenMagnificationMouseFollowingTest$MouseFollowingTestAccessibilityService"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+                <category android:name="android.accessibilityservice.category.FEEDBACK_GENERIC" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/test_magnification_a11y_service" />
+        </service>
+
+        <activity android:name="com.android.server.accessibility.integration.FullScreenMagnificationControllerTest$TestActivity" />
         <activity android:name="com.android.server.accessibility.integration.FullScreenMagnificationMouseFollowingTest$TestActivity" />
         <activity android:name="com.android.server.accessibility.integration.AutoclickClickTypeTests$TestClickActivity" />
 
@@ -243,6 +262,11 @@
 
         <activity android:name="com.android.server.accounts.AccountAuthenticatorDummyActivity"/>
         <activity android:name="com.android.server.adb.AdbDebuggingManagerTestActivity"/>
+
+        <activity android:name="com.android.server.om.OverlayConstraintsTests$TestActivity" />
+        <activity android:name="com.android.server.om.OverlayConstraintsTests$TestActivity2" />
+        <activity android:name="com.android.server.om.OverlayConstraintsTests$LaunchCounterActivity" />
+        <activity android:name="com.android.server.om.OverlayConstraintsTests$LaunchCounterActivity2" />
 
         <activity-alias android:name="a.ShortcutEnabled"
              android:targetActivity="com.android.server.pm.ShortcutTestActivity"

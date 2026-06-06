@@ -18,6 +18,7 @@ package android.accessibilityservice;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.bluetooth.BluetoothDevice;
@@ -38,9 +39,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Default implementation of {@link BrailleDisplayController}.
- *
- * @hide
  */
+@Hide
 // BrailleDisplayControllerImpl is not an API, but it implements BrailleDisplayController APIs.
 // This @FlaggedApi annotation tells the linter that this method delegates API checks to its
 // callers.

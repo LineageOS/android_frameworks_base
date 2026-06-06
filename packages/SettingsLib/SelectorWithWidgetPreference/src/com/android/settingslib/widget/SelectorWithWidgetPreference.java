@@ -22,16 +22,22 @@ import android.content.res.TypedArray;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.view.View;
+import android.widget.CheckBox;
 import android.widget.ImageView;
+import android.widget.RadioButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 import androidx.preference.CheckBoxPreference;
 import androidx.preference.PreferenceViewHolder;
 
 import com.android.settingslib.widget.preference.selector.R;
+
+import java.util.Locale;
+import java.util.function.Consumer;
 
 /**
  * Selector preference (checkbox or radio button) with an optional additional widget.
@@ -72,7 +78,9 @@ public class SelectorWithWidgetPreference extends CheckBoxPreference {
     private boolean mIsCheckBox = false;  // whether to display this button as a checkbox
 
     private View.OnClickListener mExtraWidgetOnClickListener;
+    private Consumer<ImageView> mExtraWidgetOnBindConsumer;
     private int mTitleMaxLines;
+    private Locale mLocale;
 
 
     /**
@@ -178,10 +186,34 @@ public class SelectorWithWidgetPreference extends CheckBoxPreference {
             mExtraWidget.setContentDescription(mExtraWidgetContentDescription != null
                     ? mExtraWidgetContentDescription
                     : getContext().getString(R.string.settings_label));
+            if (mExtraWidgetOnBindConsumer != null) {
+                mExtraWidgetOnBindConsumer.accept(mExtraWidget);
+            }
         }
 
         TextView title = (TextView) holder.findViewById(android.R.id.title);
         title.setMaxLines(mTitleMaxLines);
+        if (mLocale != null) {
+            if (title != null && !TextUtils.isEmpty(getTitle())) {
+                title.setTextLocale(mLocale);
+            }
+            TextView summary = (TextView) holder.findViewById(android.R.id.summary);
+            if (summary != null && !TextUtils.isEmpty(getSummary())) {
+                summary.setTextLocale(mLocale);
+            }
+        }
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfoCompat info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        if (mIsCheckBox) {
+            info.setClassName(CheckBox.class.getName());
+        } else {
+            info.setClassName(RadioButton.class.getName());
+        }
+        info.setCheckable(true);
+        info.setChecked(isChecked());
     }
 
     /**
@@ -226,6 +258,18 @@ public class SelectorWithWidgetPreference extends CheckBoxPreference {
     }
 
     /**
+     * Sets a consumer which will receive a callback when the extra widget is bound.
+     * The callback will include a reference to the widget.
+     * This allows extra setup to be performed after binding.
+     */
+    public void setExtraWidgetOnBindConsumer(
+            Consumer<ImageView> consumer) {
+        if (!consumer.equals(mExtraWidgetOnBindConsumer)) {
+            mExtraWidgetOnBindConsumer = consumer;
+        }
+    }
+
+    /**
      * Returns whether this preference is a checkbox.
      */
     public boolean isCheckBox() {
@@ -264,8 +308,36 @@ public class SelectorWithWidgetPreference extends CheckBoxPreference {
         return context;
     }
 
-    @VisibleForTesting(otherwise = VisibleForTesting.NONE)
+    /**
+     * Returns the extra widget for the preference.
+     * @return The extra widget.
+     */
     public View getExtraWidget() {
         return mExtraWidget;
+    }
+
+
+    /**
+     * Sets the maximum number of lines for the title.
+     *
+     * @param titleMaxLines The maximum number of lines for the title.
+     */
+    public void setTitleMaxLines(int titleMaxLines) {
+        if (titleMaxLines != mTitleMaxLines) {
+            mTitleMaxLines = titleMaxLines;
+            notifyChanged();
+        }
+    }
+
+    /**
+     * Set the default {@link Locale} of the text in this TextView.
+     *
+     * @param locale the {@link Locale} for drawing text, must not be null.
+     */
+    public void setTextLocale(Locale locale) {
+        if (locale != null && !locale.equals(mLocale)) {
+            mLocale = locale;
+            notifyChanged();
+        }
     }
 }

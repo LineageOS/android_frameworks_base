@@ -31,6 +31,7 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 import static com.android.server.testutils.TestUtils.strictMock;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -69,11 +70,13 @@ import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.testing.TestableContext;
 import android.util.DebugUtils;
@@ -163,6 +166,9 @@ public class FullScreenMagnificationGestureHandlerTest {
 
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     public static final int STATE_IDLE = 1;
     public static final int STATE_ACTIVATED = 2;
@@ -287,10 +293,8 @@ public class FullScreenMagnificationGestureHandlerTest {
         mClock = new OffsettableClock.Stopped();
 
         boolean detectSingleFingerTripleTap = true;
-        boolean detectTwoFingerTripleTap = true;
         boolean detectShortcutTrigger = true;
-        mMgh = newInstance(detectSingleFingerTripleTap, detectTwoFingerTripleTap,
-                detectShortcutTrigger);
+        mMgh = newInstance(detectSingleFingerTripleTap, detectShortcutTrigger);
     }
 
     @After
@@ -307,7 +311,7 @@ public class FullScreenMagnificationGestureHandlerTest {
 
     @NonNull
     private FullScreenMagnificationGestureHandler newInstance(boolean detectSingleFingerTripleTap,
-            boolean detectTwoFingerTripleTap, boolean detectShortcutTrigger) {
+            boolean detectShortcutTrigger) {
         enableOneFingerPanning(
                     isWatch() || Flags.enableMagnificationOneFingerPanningGesture());
         FullScreenMagnificationGestureHandler h =
@@ -317,7 +321,6 @@ public class FullScreenMagnificationGestureHandlerTest {
                         mMockTraceManager,
                         mMockCallback,
                         detectSingleFingerTripleTap,
-                        detectTwoFingerTripleTap,
                         detectShortcutTrigger,
                         mWindowMagnificationPromptController,
                         DISPLAY_0,
@@ -450,6 +453,7 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_ALWAYS_DISABLE_MAGNIFICATION_ON_DRAG_END)
     public void testRelease_zoomedWithPersistedScaleTmpAndAlwaysOnEnabled_shouldInActivated() {
         mFullScreenMagnificationController.setAlwaysOnMagnificationEnabled(true);
         goFromStateIdleTo(STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP);
@@ -459,6 +463,16 @@ public class FullScreenMagnificationGestureHandlerTest {
         assertTrue(!isZoomed());
 
         returnToNormalFrom(STATE_ACTIVATED);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALWAYS_DISABLE_MAGNIFICATION_ON_DRAG_END)
+    public void testRelease_zoomedWithPersistedScaleTmp_alwaysOnEnabled_shouldBeInIdle() {
+        mFullScreenMagnificationController.setAlwaysOnMagnificationEnabled(true);
+        goFromStateIdleTo(STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP);
+        send(upEvent());
+
+        assertIn(STATE_IDLE);
     }
 
     @Test
@@ -492,10 +506,90 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
+    public void testSendDelayedMotionEvents_downTimeAndEventTimeAdjusted() {
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        // Use two taps to verify that rebased logic applies individually, preserving the interval.
+        tap(DEFAULT_X, DEFAULT_Y);
+        fastForward(50);
+        tap(DEFAULT_X, DEFAULT_Y);
+        // Wait for timeout to trigger delegation.
+        fastForward1sec();
+
+        MotionEvent firstDownEvent = eventCaptor.mEvents.get(0);
+        MotionEvent secondDownEvent = eventCaptor.mEvents.get(2);
+        assertThat(firstDownEvent.getDownTime()).isNotEqualTo(secondDownEvent.getDownTime());
+        assertThat(firstDownEvent.getEventTime()).isEqualTo(firstDownEvent.getDownTime());
+        assertThat(secondDownEvent.getEventTime()).isEqualTo(secondDownEvent.getDownTime());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FULL_SCREEN_MAGNIFICATION_EVENT_TIME_CORRUPTION)
+    public void testSendDelayedMotionEvents_quickSwipeGesture_ensuresIncreasingEventTime() {
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        send(downEvent());
+        fastForward(50);
+        for (int i = 1; i <= 5; i++) {
+            send(moveEvent(DEFAULT_X + i * 10, DEFAULT_Y + i * 10));
+            fastForward(50);
+        }
+        send(upEvent());
+
+        for (int i = 0; i < eventCaptor.mEvents.size() - 1; i++) {
+            MotionEvent current = eventCaptor.mEvents.get(i);
+            MotionEvent next = eventCaptor.mEvents.get(i + 1);
+
+            // Verify EventTime is strictly increasing.
+            assertThat(current.getEventTime()).isLessThan(next.getEventTime());
+            // Verify EventTime is always greater than or equal to its DownTime.
+            assertThat(next.getDownTime()).isLessThan(next.getEventTime());
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_FULL_SCREEN_MAGNIFICATION_EVENT_TIME_CORRUPTION)
+    public void testSendDelayedMotionEvents_quickSwipeGesture_nonIncreasingEventTime() {
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        send(downEvent());
+        fastForward(50);
+        for (int i = 1; i <= 5; i++) {
+            send(moveEvent(DEFAULT_X + i * 10, DEFAULT_Y + i * 10));
+            fastForward(50);
+        }
+        send(upEvent());
+
+        boolean foundNonIncreasingEventTime = false;
+        boolean foundDownTimeGreaterEventTime = false;
+        for (int i = 0; i < eventCaptor.mEvents.size() - 1; i++) {
+            MotionEvent current = eventCaptor.mEvents.get(i);
+            MotionEvent next = eventCaptor.mEvents.get(i + 1);
+
+            if (current.getEventTime() > next.getEventTime()) {
+                foundNonIncreasingEventTime = true;
+            }
+
+            if (next.getDownTime() > next.getEventTime()) {
+                foundDownTimeGreaterEventTime = true;
+            }
+        }
+
+        // Verify that when the flag is off, the EventTime of ACTION_MOVE events
+        // is not adjusted correctly, violating input event consistency.
+        assertWithMessage("Should find non-increasing event time when flag is disabled")
+                .that(foundNonIncreasingEventTime).isTrue();
+        assertWithMessage("Should find DownTime > EventTime when flag is disabled")
+                .that(foundDownTimeGreaterEventTime).isTrue();
+    }
+
+    @Test
     public void testDisablingTripleTap_removesInputLag() {
         mMgh = newInstance(/* detectSingleFingerTripleTap= */ false,
-                /* detectTwoFingerTripleTap= */ true, /* detectShortcutTrigger= */ true);
+                /* detectShortcutTrigger= */ true);
         goFromStateIdleTo(STATE_IDLE);
         allowEventDelegation();
         tap();
@@ -504,15 +598,32 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
-    public void testDisablingSingleFingerTripleTapAndTwoFingerTripleTap_removesInputLag() {
+    public void testDisablingTripleTap_whenActivated_removesInputLag() {
         mMgh = newInstance(/* detectSingleFingerTripleTap= */ false,
-                /* detectTwoFingerTripleTap= */ false, /* detectShortcutTrigger= */ true);
-        goFromStateIdleTo(STATE_IDLE);
+                /* detectShortcutTrigger= */ true);
+        goFromStateIdleTo(STATE_ACTIVATED);
         allowEventDelegation();
         tap();
-        // no fast forward
         verify(mMgh.getNext(), times(2)).onMotionEvent(any(), any(), anyInt());
+    }
+
+    @Test
+    public void testDisablingTripleTap_whenActivated_simpleDown_delegatedAfterTimeout() {
+        mMgh = newInstance(/* detectSingleFingerTripleTap= */ false,
+                /* detectShortcutTrigger= */ true);
+        goFromStateIdleTo(STATE_ACTIVATED);
+        allowEventDelegation();
+
+        send(downEvent());
+
+        // verify that the event is NOT delegated immediately
+        verify(mMgh.getNext(), never()).onMotionEvent(any(), any(), anyInt());
+
+        // wait for the tap timeout
+        fastForward(MagnificationGestureMatcher.getMagnificationMultiTapTimeout(mContext));
+
+        // verify that the event IS delegated after the timeout
+        verify(mMgh.getNext()).onMotionEvent(any(), any(), anyInt());
     }
 
     @Test
@@ -584,13 +695,60 @@ public class FullScreenMagnificationGestureHandlerTest {
         assertZoomsImmediatelyOnSwipeFrom(STATE_2TAPS, STATE_NON_ACTIVATED_ZOOMED_TMP);
         assertZoomsImmediatelyOnSwipeFrom(STATE_ACTIVATED_2TAPS, STATE_ZOOMED_FURTHER_TMP);
         assertZoomsImmediatelyOnSwipeFrom(STATE_SHORTCUT_TRIGGERED,
-                STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP);
+                STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP, () -> {
+                    final boolean alwaysOnEnabled =
+                            mFullScreenMagnificationController.isAlwaysOnMagnificationEnabled();
+                    if (!Flags.alwaysDisableMagnificationOnDragEnd() && alwaysOnEnabled) {
+                        assertThat(mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd)
+                                .isAtLeast(1.0f);
+                    } else {
+                        assertThat(mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd)
+                                .isNaN();
+                    }
+                });
         assertZoomsImmediatelyOnSwipeFrom(STATE_ZOOMED_OUT_FROM_SERVICE_2TAPS,
-                STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP);
+                STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP, () -> assertThat(
+                        mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd)
+                        .isAtLeast(1.0f));
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_MAGNIFY_NAV_BAR_AND_IME)
+    public void testTripleTapAndHold_onTemporaryModeStart() {
+        goFromStateIdleTo(STATE_IDLE);
+        reset(mMockCallback);
+
+        tap();
+        tap();
+        swipeAndHold();
+
+        verify(mMockCallback).onTemporaryModeStart(mMgh.mDisplayId, mMgh.getMode());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ALWAYS_DISABLE_MAGNIFICATION_ON_DRAG_END)
+    public void testTripleTapAndHold_isActivated_release_isStillActivated() {
+        goFromStateIdleTo(STATE_ACTIVATED);
+
+        tap();
+        tap();
+        swipeAndHold();
+
+        send(upEvent());
+
+        assertIn(STATE_ACTIVATED);
+    }
+
+    @Test
+    public void testExitedTemporaryMode_onTemporaryModeEnd() {
+        goFromStateIdleTo(STATE_ZOOMED_FURTHER_TMP);
+        reset(mMockCallback);
+
+        send(upEvent());
+
+        verify(mMockCallback).onTemporaryModeEnd(mMgh.mDisplayId, mMgh.getMode());
+    }
+
+    @Test
     public void testTripleTap_tapPerformedNotOverIme_activatesMagnification() {
         showIme(new Region(IME_BOUNDS));
         goFromStateIdleTo(STATE_IDLE);
@@ -604,7 +762,6 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_MAGNIFY_NAV_BAR_AND_IME)
     public void testTripleTap_tapPerformedOverIme_doesNotActivateMagnification() {
         showIme(new Region(IME_BOUNDS));
         goFromStateIdleTo(STATE_IDLE);
@@ -628,7 +785,6 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_MAGNIFY_NAV_BAR_AND_IME)
     public void testTripleTap_tapPerformedOverIme_alreadyMagnified_doesNotDeactivate() {
         showIme(new Region(IME_BOUNDS));
         goFromStateIdleTo(STATE_ACTIVATED);
@@ -656,7 +812,6 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MAGNIFICATION_MAGNIFY_NAV_BAR_AND_IME)
     public void testSingleTapAfterTriggeringShortcut_tapPerformedOverIme_activatesMagnification() {
         showIme(new Region(IME_BOUNDS));
         goFromStateIdleTo(STATE_SHORTCUT_TRIGGERED);
@@ -667,93 +822,6 @@ public class FullScreenMagnificationGestureHandlerTest {
 
         // Events are immediately delegated
         assertIn(STATE_ACTIVATED);
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
-    public void testTwoFingerDoubleTap_StateIsIdle_shouldInActivated() {
-        goFromStateIdleTo(STATE_IDLE);
-
-        twoFingerTap();
-        twoFingerTap();
-
-        assertIn(STATE_ACTIVATED);
-        verify(mMockMagnificationLogger, never()).logMagnificationTripleTap(anyBoolean());
-        verify(mMockMagnificationLogger).logMagnificationTwoFingerTripleTap(true);
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
-    public void testTwoFingerDoubleTap_StateIsActivated_shouldInIdle() {
-        goFromStateIdleTo(STATE_ACTIVATED);
-        reset(mMockMagnificationLogger);
-
-        twoFingerTap();
-        twoFingerTap();
-
-        assertIn(STATE_IDLE);
-        verify(mMockMagnificationLogger, never()).logMagnificationTripleTap(anyBoolean());
-        verify(mMockMagnificationLogger).logMagnificationTwoFingerTripleTap(false);
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
-    public void testTwoFingerDoubleTapAndHold_StateIsIdle_shouldZoomsImmediately() {
-        goFromStateIdleTo(STATE_IDLE);
-
-        twoFingerTap();
-        twoFingerTapAndHold();
-
-        assertIn(STATE_NON_ACTIVATED_ZOOMED_TMP);
-        verify(mMockMagnificationLogger, never()).logMagnificationTripleTap(anyBoolean());
-        verify(mMockMagnificationLogger).logMagnificationTwoFingerTripleTap(true);
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
-    public void testTwoFingerDoubleSwipeAndHold_StateIsIdle_shouldZoomsImmediately() {
-        goFromStateIdleTo(STATE_IDLE);
-
-        twoFingerTap();
-        twoFingerSwipeAndHold();
-
-        assertIn(STATE_NON_ACTIVATED_ZOOMED_TMP);
-        verify(mMockMagnificationLogger, never()).logMagnificationTripleTap(anyBoolean());
-        verify(mMockMagnificationLogger).logMagnificationTwoFingerTripleTap(true);
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
-    public void testTwoFingerTap_StateIsActivated_shouldInDetecting() {
-        assumeTrue(isWatch());
-        enableOneFingerPanning(false);
-        goFromStateIdleTo(STATE_ACTIVATED);
-        allowEventDelegation();
-
-        send(downEvent());
-        send(pointerEvent(ACTION_POINTER_DOWN, DEFAULT_X * 2, DEFAULT_Y));
-        send(upEvent());
-        fastForward(mMgh.mDetectingState.mMultiTapMaxDelay);
-
-        verify(mMgh.getNext(), times(3)).onMotionEvent(any(), any(), anyInt());
-        assertTrue(mMgh.mCurrentState == mMgh.mDetectingState);
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
-    public void testTwoFingerTap_StateIsIdle_shouldInDetecting() {
-        assumeTrue(isWatch());
-        enableOneFingerPanning(false);
-        goFromStateIdleTo(STATE_IDLE);
-        allowEventDelegation();
-
-        send(downEvent());
-        send(pointerEvent(ACTION_POINTER_DOWN, DEFAULT_X * 2, DEFAULT_Y));
-        send(upEvent());
-        fastForward(mMgh.mDetectingState.mMultiTapMaxDelay);
-
-        verify(mMgh.getNext(), times(3)).onMotionEvent(any(), any(), anyInt());
-        assertTrue(mMgh.mCurrentState == mMgh.mDetectingState);
     }
 
     @Test
@@ -863,45 +931,6 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
-    public void testSecondFingerSwipe_twoPointerDownAndActivatedState_shouldInPanningState() {
-        goFromStateIdleTo(STATE_ACTIVATED);
-        PointF pointer1 = DEFAULT_POINT;
-        PointF pointer2 = new PointF(DEFAULT_X * 1.5f, DEFAULT_Y);
-
-        send(downEvent());
-        send(pointerEvent(ACTION_POINTER_DOWN, new PointF[] {pointer1, pointer2}, 1));
-        //The minimum movement to transit to panningState.
-        final float sWipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop();
-        pointer2.offset(sWipeMinDistance + 1, 0);
-        send(pointerEvent(ACTION_MOVE, new PointF[] {pointer1, pointer2}, 0));
-        fastForward(ViewConfiguration.getTapTimeout());
-        assertIn(STATE_PANNING);
-
-        returnToNormalFrom(STATE_PANNING);
-    }
-
-    @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
-    public void testTowFingerSwipe_twoPointerDownAndShortcutTriggeredState_shouldInPanningState() {
-        goFromStateIdleTo(STATE_SHORTCUT_TRIGGERED);
-        PointF pointer1 = DEFAULT_POINT;
-        PointF pointer2 = new PointF(DEFAULT_X * 1.5f, DEFAULT_Y);
-
-        send(downEvent());
-        send(pointerEvent(ACTION_POINTER_DOWN, new PointF[] {pointer1, pointer2}, 1));
-        //The minimum movement to transit to panningState.
-        final float sWipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop();
-        pointer2.offset(sWipeMinDistance + 1, 0);
-        send(pointerEvent(ACTION_MOVE, new PointF[] {pointer1, pointer2}, 0));
-        fastForward(ViewConfiguration.getTapTimeout());
-        assertIn(STATE_PANNING);
-
-        returnToNormalFrom(STATE_PANNING);
-    }
-
-    @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
     public void testSecondFingerSwipe_twoPointerDownAndActivatedState_panningState() {
         goFromStateIdleTo(STATE_ACTIVATED);
         PointF pointer1 = DEFAULT_POINT;
@@ -919,7 +948,6 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_MAGNIFICATION_MULTIPLE_FINGER_MULTIPLE_TAP_GESTURE)
     public void testSecondFingerSwipe_twoPointerDownAndShortcutTriggeredState_panningState() {
         goFromStateIdleTo(STATE_SHORTCUT_TRIGGERED);
         PointF pointer1 = DEFAULT_POINT;
@@ -976,29 +1004,39 @@ public class FullScreenMagnificationGestureHandlerTest {
         allowEventDelegation();
         swipeAndHold();
 
-        assertTrue(mMgh.mCurrentState == mMgh.mDelegatingState);
+        assertThat(mMgh.mCurrentState).isEqualTo(mMgh.mDelegatingState);
     }
 
     @Test
     public void testSingleFingerOverscrollAtLeftEdge_isNotWatch_transitionToDelegatingState() {
         assumeTrue(isOneFingerPanningEnabled());
         assumeFalse(isWatch());
+
+        // Zoom in and move the viewport to the left boundary
         goFromStateIdleTo(STATE_ACTIVATED);
         float centerY =
                 (INITIAL_MAGNIFICATION_BOUNDS.top + INITIAL_MAGNIFICATION_BOUNDS.bottom) / 2.0f;
         mFullScreenMagnificationController.setCenter(
                 DISPLAY_0, INITIAL_MAGNIFICATION_BOUNDS.left, centerY, false, 1);
+
         final float swipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop() + 1;
         PointF initCoords =
-                new PointF(INITIAL_MAGNIFICATION_BOUNDS.centerX(),
+                new PointF(
+                        INITIAL_MAGNIFICATION_BOUNDS.centerX(),
                         INITIAL_MAGNIFICATION_BOUNDS.centerY());
-        PointF edgeCoords = new PointF(initCoords.x, initCoords.y);
-        edgeCoords.offset(swipeMinDistance, 0);
 
+        // Enter SinglePanningState
+        PointF transitionCoords = new PointF(initCoords.x, initCoords.y);
+        transitionCoords.offset(-swipeMinDistance, 0);
+        swipeAndHold(initCoords, transitionCoords);
+        assertIn(STATE_SINGLE_PANNING);
+
+        // Trigger overscroll delegation
+        PointF edgeCoords = new PointF(transitionCoords.x, transitionCoords.y);
+        edgeCoords.offset(2 * swipeMinDistance, 0);
         allowEventDelegation();
-        swipeAndHold(initCoords, edgeCoords);
-
-        assertTrue(mMgh.mCurrentState == mMgh.mDelegatingState);
+        send(moveEvent(edgeCoords.x, edgeCoords.y));
+        assertThat(mMgh.mCurrentState).isEqualTo(mMgh.mDelegatingState);
         assertTrue(isZoomed());
     }
 
@@ -1006,22 +1044,32 @@ public class FullScreenMagnificationGestureHandlerTest {
     public void testSingleFingerOverscrollAtBottomEdge_isNotWatch_transitionToDelegatingState() {
         assumeTrue(isOneFingerPanningEnabled());
         assumeFalse(isWatch());
+
+        // Zoom in and move the viewport to the bottom boundary
         goFromStateIdleTo(STATE_ACTIVATED);
         float centerX =
                 (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
         mFullScreenMagnificationController.setCenter(
                 DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.bottom, false, 1);
+
         final float swipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop() + 1;
         PointF initCoords =
-                new PointF(INITIAL_MAGNIFICATION_BOUNDS.centerX(),
+                new PointF(
+                        INITIAL_MAGNIFICATION_BOUNDS.centerX(),
                         INITIAL_MAGNIFICATION_BOUNDS.centerY());
-        PointF edgeCoords = new PointF(initCoords.x, initCoords.y);
-        edgeCoords.offset(0, -swipeMinDistance);
 
+        // Enter SinglePanningState
+        PointF transitionCoords = new PointF(initCoords.x, initCoords.y);
+        transitionCoords.offset(0, swipeMinDistance);
+        swipeAndHold(initCoords, transitionCoords);
+        assertIn(STATE_SINGLE_PANNING);
+
+        // Trigger overscroll delegation
+        PointF edgeCoords = new PointF(transitionCoords.x, transitionCoords.y);
+        edgeCoords.offset(0, -2 * swipeMinDistance);
         allowEventDelegation();
-        swipeAndHold(initCoords, edgeCoords);
-
-        assertTrue(mMgh.mCurrentState == mMgh.mDelegatingState);
+        send(moveEvent(edgeCoords.x, edgeCoords.y));
+        assertThat(mMgh.mCurrentState).isEqualTo(mMgh.mDelegatingState);
         assertTrue(isZoomed());
     }
 
@@ -1029,23 +1077,32 @@ public class FullScreenMagnificationGestureHandlerTest {
     @FlakyTest
     public void testSingleFingerOverscrollAtLeftEdge_isWatch_expectedOverscrollState() {
         assumeTrue(isWatch());
-        goFromStateIdleTo(STATE_SINGLE_PANNING);
+
+        // Zoom in and move the viewport to the left boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
         float centerY =
                 (INITIAL_MAGNIFICATION_BOUNDS.top + INITIAL_MAGNIFICATION_BOUNDS.bottom) / 2.0f;
         mFullScreenMagnificationController.setCenter(
                 DISPLAY_0, INITIAL_MAGNIFICATION_BOUNDS.left, centerY, false, 1);
+
         final float swipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop() + 1;
         PointF initCoords =
                 new PointF(
                         mFullScreenMagnificationController.getCenterX(DISPLAY_0),
                         mFullScreenMagnificationController.getCenterY(DISPLAY_0));
-        PointF edgeCoords = new PointF(initCoords.x, initCoords.y);
-        edgeCoords.offset(swipeMinDistance, 0);
 
-        swipeAndHold(initCoords, edgeCoords);
+        // Enter SinglePanningState
+        PointF transitionCoords = new PointF(initCoords.x, initCoords.y);
+        transitionCoords.offset(-swipeMinDistance, 0);
+        swipeAndHold(initCoords, transitionCoords);
+        assertIn(STATE_SINGLE_PANNING);
 
-        assertTrue(mMgh.mCurrentState == mMgh.mSinglePanningState);
-        assertTrue(mMgh.mOverscrollHandler.mOverscrollState == mMgh.OVERSCROLL_LEFT_EDGE);
+        // Trigger overscroll state
+        PointF edgeCoords = new PointF(transitionCoords.x, transitionCoords.y);
+        edgeCoords.offset(2 * swipeMinDistance, 0);
+        send(moveEvent(edgeCoords.x, edgeCoords.y));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_LEFT_EDGE);
         assertTrue(isZoomed());
     }
 
@@ -1053,23 +1110,32 @@ public class FullScreenMagnificationGestureHandlerTest {
     @FlakyTest
     public void testSingleFingerOverscrollAtRightEdge_isWatch_expectedOverscrollState() {
         assumeTrue(isWatch());
-        goFromStateIdleTo(STATE_SINGLE_PANNING);
+
+        // Zoom in and move the viewport to the right boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
         float centerY =
                 (INITIAL_MAGNIFICATION_BOUNDS.top + INITIAL_MAGNIFICATION_BOUNDS.bottom) / 2.0f;
         mFullScreenMagnificationController.setCenter(
                 DISPLAY_0, INITIAL_MAGNIFICATION_BOUNDS.right, centerY, false, 1);
+
         final float swipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop() + 1;
         PointF initCoords =
                 new PointF(
                         mFullScreenMagnificationController.getCenterX(DISPLAY_0),
                         mFullScreenMagnificationController.getCenterY(DISPLAY_0));
-        PointF edgeCoords = new PointF(initCoords.x, initCoords.y);
-        edgeCoords.offset(-swipeMinDistance, 0);
 
-        swipeAndHold(initCoords, edgeCoords);
+        // Enter SinglePanningState
+        PointF transitionCoords = new PointF(initCoords.x, initCoords.y);
+        transitionCoords.offset(swipeMinDistance, 0);
+        swipeAndHold(initCoords, transitionCoords);
+        assertIn(STATE_SINGLE_PANNING);
 
-        assertTrue(mMgh.mCurrentState == mMgh.mSinglePanningState);
-        assertTrue(mMgh.mOverscrollHandler.mOverscrollState == mMgh.OVERSCROLL_RIGHT_EDGE);
+        // Trigger overscroll state
+        PointF edgeCoords = new PointF(transitionCoords.x, transitionCoords.y);
+        edgeCoords.offset(-2 * swipeMinDistance, 0);
+        send(moveEvent(edgeCoords.x, edgeCoords.y));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_RIGHT_EDGE);
         assertTrue(isZoomed());
     }
 
@@ -1077,45 +1143,64 @@ public class FullScreenMagnificationGestureHandlerTest {
     @FlakyTest
     public void testSingleFingerOverscrollAtTopEdge_isWatch_expectedOverscrollState() {
         assumeTrue(isWatch());
-        goFromStateIdleTo(STATE_SINGLE_PANNING);
+
+        // Zoom in and move the viewport to the top boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
         float centerX =
                 (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
         mFullScreenMagnificationController.setCenter(
                 DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.top, false, 1);
+
         final float swipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop() + 1;
         PointF initCoords =
                 new PointF(
                         mFullScreenMagnificationController.getCenterX(DISPLAY_0),
                         mFullScreenMagnificationController.getCenterY(DISPLAY_0));
-        PointF edgeCoords = new PointF(initCoords.x, initCoords.y);
-        edgeCoords.offset(0, swipeMinDistance);
 
-        swipeAndHold(initCoords, edgeCoords);
+        // Enter SinglePanningState
+        PointF transitionCoords = new PointF(initCoords.x, initCoords.y);
+        transitionCoords.offset(0, -swipeMinDistance);
+        swipeAndHold(initCoords, transitionCoords);
+        assertIn(STATE_SINGLE_PANNING);
 
-        assertTrue(mMgh.mOverscrollHandler.mOverscrollState == mMgh.OVERSCROLL_VERTICAL_EDGE);
+        // Trigger overscroll state
+        PointF edgeCoords = new PointF(transitionCoords.x, transitionCoords.y);
+        edgeCoords.offset(0, 2 * swipeMinDistance);
+        send(moveEvent(edgeCoords.x, edgeCoords.y));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_VERTICAL_EDGE);
         assertTrue(isZoomed());
     }
 
     @Test
     public void testSingleFingerOverscrollAtTopEdge_isWatch_scrollDiagonally_noOverscroll() {
         assumeTrue(isWatch());
-        goFromStateIdleTo(STATE_SINGLE_PANNING);
+
+        // Zoom in and move the viewport to the top boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
         float centerX =
                 (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
         mFullScreenMagnificationController.setCenter(
                 DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.top, false, 1);
+
         final float swipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop() + 1;
         PointF initCoords =
                 new PointF(
                         mFullScreenMagnificationController.getCenterX(DISPLAY_0),
                         mFullScreenMagnificationController.getCenterY(DISPLAY_0));
-        PointF edgeCoords = new PointF(initCoords.x, initCoords.y);
+
+        // Enter SinglePanningState
+        PointF transitionCoords = new PointF(initCoords.x, initCoords.y);
+        transitionCoords.offset(0, -swipeMinDistance);
+        swipeAndHold(initCoords, transitionCoords);
+        assertIn(STATE_SINGLE_PANNING);
+
         // Scroll diagonally towards top-right with a bigger right delta
-        edgeCoords.offset(swipeMinDistance * 2, swipeMinDistance);
-
-        swipeAndHold(initCoords, edgeCoords);
-
-        assertTrue(mMgh.mOverscrollHandler.mOverscrollState == mMgh.OVERSCROLL_NONE);
+        PointF edgeCoords = new PointF(transitionCoords.x, transitionCoords.y);
+        edgeCoords.offset(swipeMinDistance * 2, swipeMinDistance * 2);
+        send(moveEvent(edgeCoords.x, edgeCoords.y));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_NONE);
         assertTrue(isZoomed());
     }
 
@@ -1123,94 +1208,322 @@ public class FullScreenMagnificationGestureHandlerTest {
     public void
             testSingleFingerOverscrollAtTopEdge_isWatch_scrollDiagonally_expectedOverscrollState() {
         assumeTrue(isWatch());
-        goFromStateIdleTo(STATE_SINGLE_PANNING);
+
+        // Zoom in and move the viewport to the top boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
         float centerX =
                 (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
         mFullScreenMagnificationController.setCenter(
                 DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.top, false, 1);
+
         final float swipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop() + 1;
         PointF initCoords =
                 new PointF(
                         mFullScreenMagnificationController.getCenterX(DISPLAY_0),
                         mFullScreenMagnificationController.getCenterY(DISPLAY_0));
-        PointF edgeCoords = new PointF(initCoords.x, initCoords.y);
+
+        // Enter SinglePanningState
+        PointF transitionCoords = new PointF(initCoords.x, initCoords.y);
+        transitionCoords.offset(0, -swipeMinDistance);
+        swipeAndHold(initCoords, transitionCoords);
+        assertIn(STATE_SINGLE_PANNING);
+
         // Scroll diagonally towards top-right with a bigger top delta
-        edgeCoords.offset(swipeMinDistance, swipeMinDistance * 2);
-
-        swipeAndHold(initCoords, edgeCoords);
-
-        assertTrue(mMgh.mOverscrollHandler.mOverscrollState == mMgh.OVERSCROLL_VERTICAL_EDGE);
+        PointF edgeCoords = new PointF(transitionCoords.x, transitionCoords.y);
+        edgeCoords.offset(swipeMinDistance, swipeMinDistance * 3);
+        send(moveEvent(edgeCoords.x, edgeCoords.y));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_VERTICAL_EDGE);
         assertTrue(isZoomed());
     }
 
     @Test
     public void testSingleFingerScrollAtEdge_isWatch_noOverscroll() {
         assumeTrue(isWatch());
-        goFromStateIdleTo(STATE_SINGLE_PANNING);
+
+        // Zoom in and move the viewport to the left boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
         float centerY =
                 (INITIAL_MAGNIFICATION_BOUNDS.top + INITIAL_MAGNIFICATION_BOUNDS.bottom) / 2.0f;
         mFullScreenMagnificationController.setCenter(
                 DISPLAY_0, INITIAL_MAGNIFICATION_BOUNDS.left, centerY, false, 1);
+
         final float swipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop() + 1;
         PointF initCoords =
                 new PointF(
                         mFullScreenMagnificationController.getCenterX(DISPLAY_0),
                         mFullScreenMagnificationController.getCenterY(DISPLAY_0));
-        PointF edgeCoords = new PointF(initCoords.x, initCoords.y);
-        edgeCoords.offset(-swipeMinDistance, 0);
 
-        swipeAndHold(initCoords, edgeCoords);
+        // Enter SinglePanningState
+        PointF transitionCoords = new PointF(initCoords.x, initCoords.y);
+        transitionCoords.offset(-swipeMinDistance, 0); // Move left, away from the left edge
+        swipeAndHold(initCoords, transitionCoords);
+        assertIn(STATE_SINGLE_PANNING);
 
-        assertTrue(mMgh.mOverscrollHandler.mOverscrollState == mMgh.OVERSCROLL_NONE);
+        // Trigger scroll state
+        PointF edgeCoords = new PointF(transitionCoords.x, transitionCoords.y);
+        edgeCoords.offset(-swipeMinDistance, 0); // Continue moving left
+        send(moveEvent(edgeCoords.x, edgeCoords.y));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_NONE);
         assertTrue(isZoomed());
     }
 
     @Test
     public void testSingleFingerHorizontalScrollAtEdge_isWatch_vibrate() {
         assumeTrue(isWatch());
-        goFromStateIdleTo(STATE_SINGLE_PANNING);
+
+        // Zoom in and move the viewport to the left boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
         mFullScreenMagnificationController.setCenter(
                 DISPLAY_0,
                 INITIAL_MAGNIFICATION_BOUNDS.left,
                 INITIAL_MAGNIFICATION_BOUNDS.top / 2,
                 false,
                 1);
+
         final float swipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop() + 1;
         PointF initCoords =
                 new PointF(
                         mFullScreenMagnificationController.getCenterX(DISPLAY_0),
                         mFullScreenMagnificationController.getCenterY(DISPLAY_0));
-        PointF endCoords = new PointF(initCoords.x, initCoords.y);
-        endCoords.offset(swipeMinDistance, 0);
+
+        // Enter SinglePanningState
+        PointF transitionCoords = new PointF(initCoords.x, initCoords.y);
+        transitionCoords.offset(-swipeMinDistance, 0);
+        swipeAndHold(initCoords, transitionCoords);
+        assertIn(STATE_SINGLE_PANNING);
+
+        // Trigger horizontal overscroll, should have vibration
+        PointF endCoords = new PointF(transitionCoords.x, transitionCoords.y);
+        endCoords.offset(2 * swipeMinDistance, 0);
         allowEventDelegation();
-
-        swipeAndHold(initCoords, endCoords);
-
+        send(moveEvent(endCoords.x, endCoords.y));
         verify(mMockFullScreenMagnificationVibrationHelper).vibrateIfSettingEnabled();
     }
 
     @Test
     public void testSingleFingerVerticalScrollAtEdge_isWatch_doNotVibrate() {
         assumeTrue(isWatch());
-        goFromStateIdleTo(STATE_SINGLE_PANNING);
+
+        // Zoom in and move the viewport to the left boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
         mFullScreenMagnificationController.setCenter(
                 DISPLAY_0,
                 INITIAL_MAGNIFICATION_BOUNDS.left,
                 INITIAL_MAGNIFICATION_BOUNDS.top,
                 false,
                 1);
+
         final float swipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop() + 1;
         PointF initCoords =
                 new PointF(
                         mFullScreenMagnificationController.getCenterX(DISPLAY_0),
                         mFullScreenMagnificationController.getCenterY(DISPLAY_0));
-        PointF endCoords = new PointF(initCoords.x, initCoords.y);
-        endCoords.offset(0, swipeMinDistance);
+
+        // Enter SinglePanningState
+        PointF transitionCoords = new PointF(initCoords.x, initCoords.y);
+        transitionCoords.offset(0, -swipeMinDistance);
+        swipeAndHold(initCoords, transitionCoords);
+        assertIn(STATE_SINGLE_PANNING);
+
+        // Trigger vertical overscroll, should not have vibration
+        PointF endCoords = new PointF(transitionCoords.x, transitionCoords.y);
+        endCoords.offset(0, 2 * swipeMinDistance);
         allowEventDelegation();
-
-        swipeAndHold(initCoords, endCoords);
-
+        send(moveEvent(endCoords.x, endCoords.y));
         verify(mMockFullScreenMagnificationVibrationHelper, never()).vibrateIfSettingEnabled();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FULLSCREEN_MAGNIFICATION_OVERSCROLL_DELEGATION)
+    public void testSingleFingerOverscrollAtTopEdge_isWatch_flagOn_delegatesDownEvent() {
+        assumeTrue(isWatch());
+
+        // Zoom in and move the viewport exactly to the top boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
+        float centerX =
+                (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
+        mFullScreenMagnificationController.setCenter(
+                DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.top, false, 1);
+
+        final float slop = ViewConfiguration.get(mContext).getScaledTouchSlop();
+        final float swipeMinDistance = slop + 1;
+        PointF finger = new PointF(centerX, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+
+        // Enter SinglePanningState
+        send(downEvent(finger.x, finger.y));
+        finger.offset(0, -swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+        assertIn(STATE_SINGLE_PANNING);
+
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        // Trigger overscroll state
+        finger.offset(0, 2 * swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_VERTICAL_EDGE);
+
+        // Trigger the overscroll delegation (should synthesize DOWN)
+        finger.offset(0, swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+
+        // Send another move event to verify it is delegated
+        finger.offset(0, 10);
+        send(moveEvent(finger.x, finger.y));
+
+        assertThat(eventCaptor.mEvents.size()).isEqualTo(2);
+        assertThat(eventCaptor.mEvents.get(0).getActionMasked()).isEqualTo(ACTION_DOWN);
+        assertThat(eventCaptor.mEvents.get(1).getActionMasked()).isEqualTo(ACTION_MOVE);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_FULLSCREEN_MAGNIFICATION_OVERSCROLL_DELEGATION)
+    public void testSingleFingerOverscrollAtTopEdge_isWatch_flagOff_doesNotDelegateDownEvent() {
+        assumeTrue(isWatch());
+
+        // Zoom in and move the viewport exactly to the top boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
+        float centerX =
+                (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
+        mFullScreenMagnificationController.setCenter(
+                DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.top, false, 1);
+
+        final float slop = ViewConfiguration.get(mContext).getScaledTouchSlop();
+        final float swipeMinDistance = slop + 1;
+        PointF finger = new PointF(centerX, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+
+        // Enter SinglePanningState
+        send(downEvent(finger.x, finger.y));
+        finger.offset(0, -swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+        assertIn(STATE_SINGLE_PANNING);
+
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        // Trigger overscroll state
+        finger.offset(0, 2 * swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_VERTICAL_EDGE);
+
+        // Trigger the overscroll delegation
+        finger.offset(0, swipeMinDistance);
+        send(moveEvent(finger.x, finger.y));
+
+        // Send another move event to verify it is delegated
+        finger.offset(0, 10);
+        send(moveEvent(finger.x, finger.y));
+
+        // size is 1 because the last MOVE is delegated without the synthesized DOWN
+        assertThat(eventCaptor.mEvents.size()).isEqualTo(1);
+        assertThat(eventCaptor.mEvents.getFirst().getActionMasked()).isEqualTo(ACTION_MOVE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_FULLSCREEN_MAGNIFICATION_OVERSCROLL_DELEGATION)
+    public void testTwoFingerOverscrollAtTopEdge_isWatch_flagOn_delegatesDownEvents() {
+        assumeTrue(isWatch());
+
+        // Zoom in and move the viewport exactly to the top boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
+        float centerX =
+                (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
+        mFullScreenMagnificationController.setCenter(
+                DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.top, false, 1);
+
+        final float slop = ViewConfiguration.get(mContext).getScaledTouchSlop();
+        final float swipeMinDistance = slop + 1;
+        PointF p0 = new PointF(centerX, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+        PointF p1 = new PointF(centerX + 100, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+
+        // Enter PanningScalingState
+        send(downEvent(p0.x, p0.y));
+        send(pointerEvent(ACTION_POINTER_DOWN, new PointF[]{p0, p1}, 1));
+        fastForward(ViewConfiguration.getTapTimeout() + 10);
+        p0.offset(0, -swipeMinDistance);
+        p1.offset(0, -swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+        assertThat(mMgh.mCurrentState).isEqualTo(mMgh.mPanningScalingState);
+
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        // Trigger overscroll state
+        p0.offset(0, 2 * swipeMinDistance);
+        p1.offset(0, 2 * swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_VERTICAL_EDGE);
+
+        // Trigger the overscroll delegation (should synthesize DOWN + POINTER_DOWN)
+        p0.offset(0, swipeMinDistance);
+        p1.offset(0, swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+
+        // Send another move event to verify it is delegated
+        p0.offset(0, 10);
+        p1.offset(0, 10);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+
+        assertThat(eventCaptor.mEvents.size()).isEqualTo(3);
+        assertThat(eventCaptor.mEvents.get(0).getActionMasked()).isEqualTo(ACTION_DOWN);
+        assertThat(eventCaptor.mEvents.get(1).getActionMasked()).isEqualTo(ACTION_POINTER_DOWN);
+        assertThat(eventCaptor.mEvents.get(2).getActionMasked()).isEqualTo(ACTION_MOVE);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FIX_FULLSCREEN_MAGNIFICATION_OVERSCROLL_DELEGATION)
+    public void testTwoFingerOverscrollAtTopEdge_isWatch_flagOff_doesNotDelegateDownEvents() {
+        assumeTrue(isWatch());
+
+        // Zoom in and move the viewport exactly to the top boundary
+        goFromStateIdleTo(STATE_ACTIVATED);
+        float centerX =
+                (INITIAL_MAGNIFICATION_BOUNDS.right + INITIAL_MAGNIFICATION_BOUNDS.left) / 2.0f;
+        mFullScreenMagnificationController.setCenter(
+                DISPLAY_0, centerX, INITIAL_MAGNIFICATION_BOUNDS.top, false, 1);
+
+        final float slop = ViewConfiguration.get(mContext).getScaledTouchSlop();
+        final float swipeMinDistance = slop + 1;
+        PointF p0 = new PointF(centerX, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+        PointF p1 = new PointF(centerX + 100, INITIAL_MAGNIFICATION_BOUNDS.centerY());
+
+        // Enter PanningScalingState
+        send(downEvent(p0.x, p0.y));
+        send(pointerEvent(ACTION_POINTER_DOWN, new PointF[]{p0, p1}, 1));
+        fastForward(ViewConfiguration.getTapTimeout() + 10);
+        p0.offset(0, -swipeMinDistance);
+        p1.offset(0, -swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+        assertThat(mMgh.mCurrentState).isEqualTo(mMgh.mPanningScalingState);
+
+        final EventCaptor eventCaptor = new EventCaptor();
+        mMgh.setNext(eventCaptor);
+
+        // Trigger overscroll state
+        p0.offset(0, 2 * swipeMinDistance);
+        p1.offset(0, 2 * swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+        assertThat(mMgh.mOverscrollHandler.mOverscrollState)
+                .isEqualTo(FullScreenMagnificationGestureHandler.OVERSCROLL_VERTICAL_EDGE);
+
+        // Trigger the overscroll delegation
+        p0.offset(0, swipeMinDistance);
+        p1.offset(0, swipeMinDistance);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+
+        // Send another move event to verify it is delegated
+        p0.offset(0, 10);
+        p1.offset(0, 10);
+        send(pointerEvent(ACTION_MOVE, new PointF[]{p0, p1}, 0));
+
+        // size is 1 because the last MOVE is delegated without the synthesized DOWN + POINTER_DOWN
+        assertThat(eventCaptor.mEvents.size()).isEqualTo(1);
+        assertThat(eventCaptor.mEvents.getFirst().getActionMasked()).isEqualTo(ACTION_MOVE);
     }
 
     @Test
@@ -1512,7 +1825,6 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_FOLLOWS_MOUSE_WITH_POINTER_MOTION_FILTER)
     public void testMouseMoveEventsDoNotMoveMagnifierViewport() {
         runMoveEventsDoNotMoveMagnifierViewport(InputDevice.SOURCE_MOUSE);
     }
@@ -1566,7 +1878,6 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_FOLLOWS_MOUSE_WITH_POINTER_MOTION_FILTER)
     public void testMouseHoverMoveEventsDoNotMoveMagnifierViewport() {
         // Note that this means mouse hover shouldn't be handled here.
         // FullScreenMagnificationPointerMotionEventFilter handles mouse input events.
@@ -1574,22 +1885,9 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_FOLLOWS_MOUSE_WITH_POINTER_MOTION_FILTER)
     public void testStylusHoverMoveEventsDoNotMoveMagnifierViewport() {
         // TODO(b/398984690): We will revisit the behavior.
         runHoverMoveEventsDoNotMoveMagnifierViewport(InputDevice.SOURCE_STYLUS);
-    }
-
-    @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_MAGNIFICATION_FOLLOWS_MOUSE_WITH_POINTER_MOTION_FILTER)
-    public void testMouseHoverMoveEventsMoveMagnifierViewport() {
-        runHoverMovesViewportTest(InputDevice.SOURCE_MOUSE);
-    }
-
-    @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_MAGNIFICATION_FOLLOWS_MOUSE_WITH_POINTER_MOTION_FILTER)
-    public void testStylusHoverMoveEventsMoveMagnifierViewport() {
-        runHoverMovesViewportTest(InputDevice.SOURCE_STYLUS);
     }
 
     @Test
@@ -1610,49 +1908,6 @@ public class FullScreenMagnificationGestureHandlerTest {
     @Test
     public void testStylusUpEventsDoNotMoveMagnifierViewport() {
         runUpDoesNotMoveViewportTest(InputDevice.SOURCE_STYLUS);
-    }
-
-    @Test
-    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_MAGNIFICATION_FOLLOWS_MOUSE_WITH_POINTER_MOTION_FILTER)
-    public void testMouseMoveEventsMoveMagnifierViewport() {
-        final EventCaptor eventCaptor = new EventCaptor();
-        mMgh.setNext(eventCaptor);
-
-        float centerX =
-                (INITIAL_MAGNIFICATION_BOUNDS.left + INITIAL_MAGNIFICATION_BOUNDS.width()) / 2.0f;
-        float centerY =
-                (INITIAL_MAGNIFICATION_BOUNDS.top + INITIAL_MAGNIFICATION_BOUNDS.height()) / 2.0f;
-        float scale = 6.2f; // value is unimportant but unique among tests to increase coverage.
-        mFullScreenMagnificationController.setScaleAndCenter(
-                DISPLAY_0, scale, centerX, centerY, true, /* animate= */ false, 1);
-        MotionEvent event = mouseEvent(centerX, centerY, ACTION_HOVER_MOVE);
-        send(event, InputDevice.SOURCE_MOUSE);
-        fastForward(20);
-        event = mouseEvent(centerX, centerY, ACTION_DOWN);
-        send(event, InputDevice.SOURCE_MOUSE);
-        fastForward(20);
-
-        // Mouse drag event does impact magnifier viewport.
-        event = mouseEvent(centerX + 30, centerY + 60, ACTION_MOVE);
-        send(event, InputDevice.SOURCE_MOUSE);
-        fastForward(20);
-
-        assertThat(mFullScreenMagnificationController.getCenterX(DISPLAY_0))
-                .isEqualTo(centerX + 30);
-        assertThat(mFullScreenMagnificationController.getCenterY(DISPLAY_0))
-                .isEqualTo(centerY + 60);
-
-        // The mouse events were not consumed by magnifier.
-        assertThat(eventCaptor.mEvents.size()).isEqualTo(3);
-        assertThat(eventCaptor.mEvents.get(0).getSource()).isEqualTo(InputDevice.SOURCE_MOUSE);
-        assertThat(eventCaptor.mEvents.get(1).getSource()).isEqualTo(InputDevice.SOURCE_MOUSE);
-        assertThat(eventCaptor.mEvents.get(2).getSource()).isEqualTo(InputDevice.SOURCE_MOUSE);
-
-        final List<Integer> expectedActions = new ArrayList();
-        expectedActions.add(Integer.valueOf(ACTION_HOVER_MOVE));
-        expectedActions.add(Integer.valueOf(ACTION_DOWN));
-        expectedActions.add(Integer.valueOf(ACTION_MOVE));
-        assertActionsInOrder(eventCaptor.mEvents, expectedActions);
     }
 
     private void runHoverMovesViewportTest(int source) {
@@ -1873,9 +2128,17 @@ public class FullScreenMagnificationGestureHandlerTest {
     }
 
     private void assertZoomsImmediatelyOnSwipeFrom(int fromState, int toState) {
+        assertZoomsImmediatelyOnSwipeFrom(fromState, toState, null);
+    }
+
+    private void assertZoomsImmediatelyOnSwipeFrom(int fromState, int toState,
+            Runnable extraAssertionBeforeReturnToIdle) {
         goFromStateIdleTo(fromState);
         swipeAndHold();
         assertIn(toState);
+        if (extraAssertionBeforeReturnToIdle != null) {
+            extraAssertionBeforeReturnToIdle.run();
+        }
         returnToNormalFrom(toState);
     }
 
@@ -1986,12 +2249,19 @@ public class FullScreenMagnificationGestureHandlerTest {
                 check(isZoomed(), state);
                 check(mMgh.mCurrentState == mMgh.mViewportDraggingState,
                         state);
-                if (mFullScreenMagnificationController.isAlwaysOnMagnificationEnabled()) {
-                    check(mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd >= 1.0f,
-                            state);
-                } else {
-                    check(Float.isNaN(mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd),
-                            state);
+                // mScaleToRecoverAfterDraggingEnd depends on whether Temporary Zoom was started
+                // while magnification is already activated. Callers of
+                // assertIn(STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP) should check its value directly.
+                // TODO: b/503466295 - Rename this state to just STATE_ZOOMED_TMP
+                if (!Flags.alwaysDisableMagnificationOnDragEnd()) {
+                    if (mFullScreenMagnificationController.isAlwaysOnMagnificationEnabled()) {
+                        check(mMgh.mViewportDraggingState.mScaleToRecoverAfterDraggingEnd >= 1.0f,
+                                state);
+                    } else {
+                        check(Float.isNaN(mMgh.mViewportDraggingState
+                                        .mScaleToRecoverAfterDraggingEnd),
+                                state);
+                    }
                 }
                 break;
             case STATE_PANNING:
@@ -2135,7 +2405,7 @@ public class FullScreenMagnificationGestureHandlerTest {
                 break;
             case STATE_ZOOMED_WITH_PERSISTED_SCALE_TMP:
                 send(upEvent());
-                if (mFullScreenMagnificationController.isAlwaysOnMagnificationEnabled()) {
+                if (isActivated()) {
                     returnToNormalFrom(STATE_ACTIVATED);
                 }
                 break;
@@ -2194,14 +2464,6 @@ public class FullScreenMagnificationGestureHandlerTest {
         send(upEvent());
     }
 
-    private void swipe(PointF start, PointF end, int durationMs) {
-        var mid = new PointF(start.x + (end.x - start.x) / 2f, start.y + (end.y - start.y) / 2f);
-        swipeAndHold(start, mid);
-        fastForward(durationMs);
-        send(moveEvent(end.x - start.x / 10f, end.y - start.y / 10f));
-        send(upEvent(end.x, end.y));
-    }
-
     private void swipeAndHold() {
         send(downEvent());
         send(moveEvent(DEFAULT_X * 2, DEFAULT_Y * 2));
@@ -2216,30 +2478,6 @@ public class FullScreenMagnificationGestureHandlerTest {
         send(downEvent());
         fastForward(2000);
         send(upEvent());
-    }
-
-    private void twoFingerTap() {
-        send(downEvent());
-        send(pointerEvent(ACTION_POINTER_DOWN, DEFAULT_X * 2, DEFAULT_Y));
-        send(pointerEvent(ACTION_POINTER_UP, DEFAULT_X * 2, DEFAULT_Y));
-        send(upEvent());
-    }
-
-    private void twoFingerTapAndHold() {
-        send(downEvent());
-        send(pointerEvent(ACTION_POINTER_DOWN, DEFAULT_X * 2, DEFAULT_Y));
-        fastForward(2000);
-    }
-
-    private void twoFingerSwipeAndHold() {
-        PointF pointer1 = DEFAULT_POINT;
-        PointF pointer2 = new PointF(DEFAULT_X * 1.5f, DEFAULT_Y);
-
-        send(downEvent());
-        send(pointerEvent(ACTION_POINTER_DOWN, new PointF[] {pointer1, pointer2}, 1));
-        final float sWipeMinDistance = ViewConfiguration.get(mContext).getScaledTouchSlop();
-        pointer1.offset(sWipeMinDistance + 1, 0);
-        send(pointerEvent(ACTION_MOVE, new PointF[] {pointer1, pointer2}, 0));
     }
 
     private void triggerShortcut() {

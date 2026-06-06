@@ -26,7 +26,7 @@ object PowerInteractorFactory {
     @JvmOverloads
     @JvmStatic
     fun create(
-        repository: FakePowerRepository = FakePowerRepository(),
+        repository: FakePowerRepository = FakePowerRepository(mock()),
         falsingCollector: FalsingCollector = FalsingCollectorFake(),
         screenOffAnimationController: ScreenOffAnimationController = mock(),
         statusBarStateController: StatusBarStateController = mock(),
@@ -43,7 +43,7 @@ object PowerInteractorFactory {
                     screenOffAnimationController,
                     statusBarStateController,
                     mock(),
-                )
+                ),
         )
     }
 

@@ -21,6 +21,7 @@ import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_AUDIO;
 import static android.content.Context.DEVICE_ID_DEFAULT;
 import static android.media.AudioManager.AUDIO_SESSION_ID_GENERATE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
@@ -47,8 +48,8 @@ import java.util.Objects;
  * Class to encapsulate a number of common player operations:
  *   - AppOps for OP_PLAY_AUDIO
  *   - more to come (routing, transport control)
- * @hide
  */
+@Hide
 public abstract class PlayerBase {
 
     private static final String TAG = "PlayerBase";
@@ -110,7 +111,7 @@ public abstract class PlayerBase {
         mState = AudioPlaybackConfiguration.PLAYER_STATE_IDLE;
     };
 
-    /** @hide */
+    @Hide
     public int getPlayerIId() {
         synchronized (mLock) {
             return mPlayerIId;
@@ -312,9 +313,9 @@ public abstract class PlayerBase {
     }
 
     /**
-     * @hide
      * @param delayMs
      */
+    @Hide
     public void setStartDelayMs(int delayMs) {
         baseSetStartDelayMs(delayMs);
     }
@@ -521,12 +522,12 @@ public abstract class PlayerBase {
     // Utilities
 
     /**
-     * @hide
      * Use to generate warning or exception in legacy code paths that allowed passing stream types
      * to qualify audio playback.
      * @param streamType the stream type to check
      * @throws IllegalArgumentException
      */
+    @Hide
     public static void deprecateStreamTypeForPlayback(int streamType, @NonNull String className,
             @NonNull String opName) throws IllegalArgumentException {
         // STREAM_ACCESSIBILITY was introduced at the same time the use of stream types

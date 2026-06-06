@@ -29,8 +29,6 @@ import java.util.Objects;
  *
  * <p>Starting with Android T, this class supports {@link #equals} and {@link #hashCode}, which
  * are not supported before that.
- *
- * @hide
  */
 @SystemApi
 public final class GnssReflectingPlane implements Parcelable {

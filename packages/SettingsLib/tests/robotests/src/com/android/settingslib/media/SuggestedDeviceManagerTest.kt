@@ -30,12 +30,15 @@ import com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_DI
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.TimeUnit
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.clearInvocations
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.stub
@@ -51,8 +54,8 @@ private const val ROUTE_2_NAME = "ROUTE_2_NAME"
 
 @RunWith(RobolectricTestRunner::class)
 class SuggestedDeviceManagerTest {
-
   private var localMediaManager: LocalMediaManager = mock<LocalMediaManager>()
+  private val suggestedDeviceConnectionManager = mock<SuggestedDeviceConnectionManager>()
   private var listener = mock<SuggestedDeviceManager.Listener>()
   private var listener2 = mock<SuggestedDeviceManager.Listener>()
   private lateinit var mSuggestedDeviceManager: SuggestedDeviceManager
@@ -85,7 +88,8 @@ class SuggestedDeviceManagerTest {
   @Before
   fun setUp() {
     val handler = Handler(Looper.getMainLooper())
-    mSuggestedDeviceManager = SuggestedDeviceManager(localMediaManager, handler)
+    mSuggestedDeviceManager =
+      SuggestedDeviceManager(localMediaManager, handler, suggestedDeviceConnectionManager)
   }
 
   @Test
@@ -129,6 +133,22 @@ class SuggestedDeviceManagerTest {
     mSuggestedDeviceManager.requestDeviceSuggestion()
 
     verify(localMediaManager).requestDeviceSuggestion()
+  }
+
+  @Test
+  fun requestDeviceSuggestion_duringActiveConnection_doesNothing() {
+    mediaDevice1.stub { on { state } doReturn STATE_CONNECTING }
+    val deviceCallback = addListenerAndCaptureCallback(listener)
+    deviceCallback.onDeviceListUpdate(listOf(mediaDevice1))
+    deviceCallback.onDeviceSuggestionsUpdated(listOf(suggestedDeviceInfo1))
+
+    assertThat(mSuggestedDeviceManager.getSuggestedDevice()?.connectionState).isEqualTo(
+      STATE_CONNECTING
+    )
+
+    mSuggestedDeviceManager.requestDeviceSuggestion()
+
+    verify(localMediaManager, never()).requestDeviceSuggestion()
   }
 
   @Test
@@ -233,6 +253,51 @@ class SuggestedDeviceManagerTest {
   }
 
   @Test
+  fun onDeviceSuggestionsUpdated_hasStateOverrideAndNewSuggestionDifferent_keepsOverriddenState() {
+    val initialSuggestedDeviceInfo = suggestedDeviceInfo1
+    val updatedSuggestedDeviceInfo = suggestedDeviceInfo2
+
+    val deviceCallback = addListenerAndCaptureCallback(listener)
+    deviceCallback.onDeviceListUpdate(listOf(mediaDevice1, mediaDevice2))
+
+    // Initial suggested device is set.
+    deviceCallback.onDeviceSuggestionsUpdated(listOf(initialSuggestedDeviceInfo))
+    val initialSuggestedDeviceState =
+      SuggestedDeviceState(initialSuggestedDeviceInfo, mediaDevice1.state)
+    verify(listener).onSuggestedDeviceStateUpdated(initialSuggestedDeviceState)
+
+    // Emulate starting connection and subsequently setting the override.
+    mSuggestedDeviceManager.connectSuggestedDevice(initialSuggestedDeviceState, routingChangeInfo)
+    val connectingSuggestedState =
+      initialSuggestedDeviceState.copy(connectionState = STATE_CONNECTING)
+    verify(listener).onSuggestedDeviceStateUpdated(connectingSuggestedState)
+    clearInvocations(listener)
+
+    // A different suggested device is set.
+    deviceCallback.onDeviceSuggestionsUpdated(listOf(updatedSuggestedDeviceInfo))
+
+    // The overridden state hasn't changed
+    verify(listener, never()).onSuggestedDeviceStateUpdated(anyOrNull())
+    assertThat(mSuggestedDeviceManager.getSuggestedDevice()).isEqualTo(connectingSuggestedState)
+
+    // Emulate connection failure and subsequently setting the override.
+    val connectionFinishedCallback = captureConnectionFinishedCallback()
+    connectionFinishedCallback.invoke(initialSuggestedDeviceState, false)
+
+    val failedSuggestedState =
+      initialSuggestedDeviceState.copy(connectionState = STATE_CONNECTING_FAILED)
+    verify(listener).onSuggestedDeviceStateUpdated(failedSuggestedState)
+    clearInvocations(listener)
+
+    // A different suggested device is set.
+    deviceCallback.onDeviceSuggestionsUpdated(listOf(updatedSuggestedDeviceInfo))
+
+    // The overridden state hasn't changed
+    verify(listener, never()).onSuggestedDeviceStateUpdated(anyOrNull())
+    assertThat(mSuggestedDeviceManager.getSuggestedDevice()).isEqualTo(failedSuggestedState)
+  }
+
+  @Test
   fun onDeviceSuggestionsUpdated_suggestionCleared_dispatchesNull() {
     val deviceCallback = addListenerAndCaptureCallback(listener)
     deviceCallback.onDeviceListUpdate(listOf(mediaDevice1, mediaDevice2))
@@ -266,7 +331,7 @@ class SuggestedDeviceManagerTest {
   }
 
   @Test
-  fun onDeviceListUpdate_fromConnectingOverrideToDisconnected_noDispatch() {
+  fun onDeviceListUpdate_fromConnectingOverrideToSameStateOrDisconnected_noDispatch() {
     val deviceCallback = addListenerAndCaptureCallback(listener)
 
     deviceCallback.onDeviceListUpdate(listOf(mediaDevice1))
@@ -281,10 +346,15 @@ class SuggestedDeviceManagerTest {
     verify(listener)
       .onSuggestedDeviceStateUpdated(SuggestedDeviceState(suggestedDeviceInfo1, STATE_CONNECTING))
 
+    // If the matched device state is the same, override is not cleared.
+    mediaDevice1.stub { on { state } doReturn STATE_CONNECTING }
+    deviceCallback.onDeviceListUpdate(listOf(mediaDevice1))
+
+    // If the matched device state is STATE_DISCONNECTED, override is not cleared.
     mediaDevice1.stub { on { state } doReturn STATE_DISCONNECTED }
     deviceCallback.onDeviceListUpdate(listOf(mediaDevice1))
 
-    // STATE_DISCONNECTED is ignored.
+    // Override was not cleared, therefore no callbacks are dispatched.
     verifyNoMoreInteractions(listener)
   }
 
@@ -304,6 +374,11 @@ class SuggestedDeviceManagerTest {
 
     verify(listener)
       .onSuggestedDeviceStateUpdated(SuggestedDeviceState(suggestedDeviceInfo1, STATE_CONNECTING))
+    clearInvocations(listener)
+
+    // Changing suggestion doesn't affect override.
+    deviceCallback.onDeviceSuggestionsUpdated(listOf(null))
+    verify(listener, never()).onSuggestedDeviceStateUpdated(anyOrNull())
 
     mediaDevice1.stub { on { state } doReturn STATE_CONNECTED }
     deviceCallback.onDeviceListUpdate(listOf(mediaDevice1))
@@ -314,7 +389,6 @@ class SuggestedDeviceManagerTest {
 
   @Test
   fun onTimeout_fromConnectingOverride_dispatchesDisconnectedState() {
-    val expectedConnectingTimeoutMs = 20_000L
     val deviceCallback = addListenerAndCaptureCallback(listener)
 
     deviceCallback.onDeviceListUpdate(listOf(mediaDevice1))
@@ -332,7 +406,7 @@ class SuggestedDeviceManagerTest {
 
     clearInvocations(listener)
     // Check the state one second before the timeout is reached.
-    ShadowLooper.idleMainLooper(expectedConnectingTimeoutMs - 1_000, TimeUnit.MILLISECONDS)
+    ShadowLooper.idleMainLooper(CONNECTING_TIMEOUT_MS - 1_000, TimeUnit.MILLISECONDS)
     verify(listener, never()).onSuggestedDeviceStateUpdated(any())
 
     clearInvocations(listener)
@@ -353,7 +427,13 @@ class SuggestedDeviceManagerTest {
       .onSuggestedDeviceStateUpdated(SuggestedDeviceState(suggestedDeviceInfo1, STATE_DISCONNECTED))
 
     val initialSuggestedDeviceState = SuggestedDeviceState(suggestedDeviceInfo1, STATE_DISCONNECTED)
-    deviceCallback.onConnectSuggestedDeviceFinished(initialSuggestedDeviceState, false)
+
+    mSuggestedDeviceManager.connectSuggestedDevice(initialSuggestedDeviceState, routingChangeInfo)
+    val connectionFinishedCallback = captureConnectionFinishedCallback()
+    connectionFinishedCallback.invoke(initialSuggestedDeviceState, false)
+    verify(listener).onSuggestedDeviceStateUpdated(
+      SuggestedDeviceState(suggestedDeviceInfo1, STATE_CONNECTING)
+    )
 
     verify(listener)
       .onSuggestedDeviceStateUpdated(
@@ -369,7 +449,6 @@ class SuggestedDeviceManagerTest {
 
   @Test
   fun onTimeout_fromConnectingFailedOverride_dispatchesNullState() {
-    val expectedConnectingFailedTimeoutMs = 10_000L
     val deviceCallback = addListenerAndCaptureCallback(listener)
 
     deviceCallback.onDeviceListUpdate(listOf(mediaDevice1))
@@ -379,7 +458,10 @@ class SuggestedDeviceManagerTest {
       .onSuggestedDeviceStateUpdated(SuggestedDeviceState(suggestedDeviceInfo1, STATE_DISCONNECTED))
 
     val initialSuggestedDeviceState = SuggestedDeviceState(suggestedDeviceInfo1, STATE_DISCONNECTED)
-    deviceCallback.onConnectSuggestedDeviceFinished(initialSuggestedDeviceState, false)
+
+    mSuggestedDeviceManager.connectSuggestedDevice(initialSuggestedDeviceState, routingChangeInfo)
+    val connectionFinishedCallback = captureConnectionFinishedCallback()
+    connectionFinishedCallback.invoke(initialSuggestedDeviceState, false)
 
     // dispatches STATE_CONNECTING_FAILED on failed attempt.
     verify(listener)
@@ -389,7 +471,7 @@ class SuggestedDeviceManagerTest {
 
     clearInvocations(listener)
     // One second before the timeout is reached - no events are dispatched.
-    ShadowLooper.idleMainLooper(expectedConnectingFailedTimeoutMs - 1_000, TimeUnit.MILLISECONDS)
+    ShadowLooper.idleMainLooper(CONNECTING_FAILED_TIMEOUT_MS - 1_000, TimeUnit.MILLISECONDS)
     verify(listener, never()).onSuggestedDeviceStateUpdated(any())
 
     clearInvocations(listener)
@@ -402,15 +484,20 @@ class SuggestedDeviceManagerTest {
     deviceCallback.onDeviceListUpdate(listOf(mediaDevice1))
     verify(listener, never()).onSuggestedDeviceStateUpdated(any())
 
-    // A new suggestion list makes the suggestedDeviceState restore.
+    // A new suggestion list doesn't cause the suggestedDeviceState to be restored.
     clearInvocations(listener)
     deviceCallback.onDeviceSuggestionsUpdated(listOf(suggestedDeviceInfo1))
+    verify(listener, never()).onSuggestedDeviceStateUpdated(any())
+
+    // Requesting a new suggestion causes the suggestedDeviceState to be restored.
+    clearInvocations(listener)
+    mSuggestedDeviceManager.requestDeviceSuggestion()
     verify(listener)
       .onSuggestedDeviceStateUpdated(SuggestedDeviceState(suggestedDeviceInfo1, STATE_DISCONNECTED))
   }
 
   @Test
-  fun onConnectSuggestedDeviceFinished_failure_dispatchesConnectingFailedState() {
+  fun connectSuggestedDevice_onFailure_dispatchesConnectingFailedState() {
     val deviceCallback = addListenerAndCaptureCallback(listener)
 
     deviceCallback.onDeviceSuggestionsUpdated(listOf(suggestedDeviceInfo1))
@@ -418,10 +505,12 @@ class SuggestedDeviceManagerTest {
     verify(listener).onSuggestedDeviceStateUpdated(initialSuggestedDeviceState)
 
     mSuggestedDeviceManager.connectSuggestedDevice(initialSuggestedDeviceState, routingChangeInfo)
+    val connectionFinishedCallback = captureConnectionFinishedCallback()
     val connectingState = initialSuggestedDeviceState.copy(connectionState = STATE_CONNECTING)
     verify(listener).onSuggestedDeviceStateUpdated(connectingState)
 
-    deviceCallback.onConnectSuggestedDeviceFinished(initialSuggestedDeviceState, false)
+    connectionFinishedCallback.invoke(initialSuggestedDeviceState, false)
+
     val failedState = initialSuggestedDeviceState.copy(connectionState = STATE_CONNECTING_FAILED)
     verify(listener).onSuggestedDeviceStateUpdated(failedState)
   }
@@ -433,10 +522,12 @@ class SuggestedDeviceManagerTest {
     // Simulate a failed connection first
     deviceCallback.onDeviceSuggestionsUpdated(listOf(suggestedDeviceInfo1))
     val initialSuggestedDeviceState = SuggestedDeviceState(suggestedDeviceInfo1, STATE_DISCONNECTED)
-    deviceCallback.onConnectSuggestedDeviceFinished(
-      initialSuggestedDeviceState,
-      false,
-    ) // Simulate failure
+
+    mSuggestedDeviceManager.connectSuggestedDevice(initialSuggestedDeviceState, routingChangeInfo)
+    clearInvocations(listener) // Clear a call with STATE_CONNECTING
+    val connectionFinishedCallback = captureConnectionFinishedCallback()
+    connectionFinishedCallback.invoke(initialSuggestedDeviceState, false)
+
     val failedState = initialSuggestedDeviceState.copy(connectionState = STATE_CONNECTING_FAILED)
     verify(listener).onSuggestedDeviceStateUpdated(failedState)
 
@@ -448,22 +539,22 @@ class SuggestedDeviceManagerTest {
   }
 
   @Test
-  fun connectSuggestedDevice_stateMatches_callsLocalMediaManagerConnect() {
+  fun connectSuggestedDevice_stateMatches_callsConnectionManagerConnect() {
     val deviceCallback = addListenerAndCaptureCallback(listener)
     deviceCallback.onDeviceSuggestionsUpdated(listOf(suggestedDeviceInfo1))
 
     val currentSuggestedState = SuggestedDeviceState(suggestedDeviceInfo1, STATE_DISCONNECTED)
     mSuggestedDeviceManager.connectSuggestedDevice(currentSuggestedState, routingChangeInfo)
 
-    verify(localMediaManager).connectSuggestedDevice(currentSuggestedState, routingChangeInfo)
+    verify(suggestedDeviceConnectionManager).connect(
+      eq(currentSuggestedState), eq(routingChangeInfo), any()
+    )
     verify(listener)
-      .onSuggestedDeviceStateUpdated(
-        currentSuggestedState.copy(connectionState = STATE_CONNECTING)
-      )
+      .onSuggestedDeviceStateUpdated(currentSuggestedState.copy(connectionState = STATE_CONNECTING))
   }
 
   @Test
-  fun connectSuggestedDevice_stateDoesNotMatch_doesNotCallLocalMediaManagerConnect() {
+  fun connectSuggestedDevice_stateDoesNotMatch_doesNotCallConnectionManagerConnect() {
     val deviceCallback = addListenerAndCaptureCallback(listener)
     deviceCallback.onDeviceSuggestionsUpdated(listOf(suggestedDeviceInfo1))
     verify(listener)
@@ -478,7 +569,7 @@ class SuggestedDeviceManagerTest {
     val differentSuggestedState = SuggestedDeviceState(suggestedDeviceInfo2, STATE_DISCONNECTED)
     mSuggestedDeviceManager.connectSuggestedDevice(differentSuggestedState, routingChangeInfo)
 
-    verify(localMediaManager, never()).connectSuggestedDevice(any(), any())
+    verify(suggestedDeviceConnectionManager, never()).connect(any(), any(), any())
     verifyNoMoreInteractions(listener)
   }
 
@@ -492,6 +583,12 @@ class SuggestedDeviceManagerTest {
     val callbackCaptor = argumentCaptor<LocalMediaManager.DeviceCallback>()
     mSuggestedDeviceManager.addListener(listener)
     verify(localMediaManager).registerCallback(callbackCaptor.capture())
+    return callbackCaptor.firstValue
+  }
+
+  private fun captureConnectionFinishedCallback(): ConnectionFinishedCallback {
+    val callbackCaptor = argumentCaptor<ConnectionFinishedCallback>()
+    verify(suggestedDeviceConnectionManager).connect(any(), any(), callbackCaptor.capture())
     return callbackCaptor.firstValue
   }
 }

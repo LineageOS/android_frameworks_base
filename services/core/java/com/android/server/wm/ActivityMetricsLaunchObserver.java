@@ -134,7 +134,7 @@ public class ActivityMetricsLaunchObserver {
      * will later terminate by either finishing or cancelling.
      *
      * The initial activity is the first activity to be started as part of a launch sequence:
-     * it is represented by {@param activity} However, it isn't
+     * it is represented by {@code activity} However, it isn't
      * necessarily the activity which will be considered as displayed when the activity
      * finishes launching (e.g. {@code activity} in {@link #onActivityLaunchFinished}).
      *
@@ -143,10 +143,11 @@ public class ActivityMetricsLaunchObserver {
      *           but cannot coalesce to the existing one, e.g. to a different display.
      * @param name The launching activity name.
      * @param temperature The temperature at which a launch sequence had started.
-     * @param userId The id of the user the activity is being launched for.
+     * @param processName The name of the process that the launching activity belongs to.
+     * @param uid The uid of the process that the launching activity belongs to.
      */
     public void onActivityLaunched(long id, ComponentName name, @Temperature int temperature,
-            int userId) {
+            String processName, int uid) {
     }
 
     /**

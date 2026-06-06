@@ -16,6 +16,7 @@
 
 package android.telephony.data;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -63,17 +64,17 @@ public final class NetworkSliceInfo implements Parcelable {
 
     /**
      * The min acceptable value for a Slice Differentiator
-     * @hide
      */
+    @Hide
     public static final int MIN_SLICE_DIFFERENTIATOR = -1;
 
     /**
      * The max acceptable value for a Slice Differentiator
-     * @hide
      */
+    @Hide
     public static final int MAX_SLICE_DIFFERENTIATOR = 0xFFFFFE;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SLICE_SERVICE_TYPE_" }, value = {
             SLICE_SERVICE_TYPE_NONE,
             SLICE_SERVICE_TYPE_EMBB,
@@ -117,17 +118,17 @@ public final class NetworkSliceInfo implements Parcelable {
 
     /**
      * The min acceptable value for a slice status.
-     * @hide
      */
+    @Hide
     public static final int MIN_SLICE_STATUS = SLICE_STATUS_UNKNOWN;
 
     /**
      * The max acceptable value for a slice status.
-     * @hide
      */
+    @Hide
     public static final int MAX_SLICE_STATUS = SLICE_STATUS_DEFAULT_CONFIGURED;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SLICE_STATUS_" }, value = {
             SLICE_STATUS_UNKNOWN,
             SLICE_STATUS_CONFIGURED,

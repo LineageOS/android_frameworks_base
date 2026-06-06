@@ -17,6 +17,7 @@
 package android.telephony.ims.stub;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -38,14 +39,12 @@ import java.util.concurrent.Executor;
  *
  * Any service wishing to provide SMS over IMS should extend this class and implement all methods
  * that the service supports.
- *
- * @hide
  */
 @SystemApi
 public class ImsSmsImplBase {
     private static final String LOG_TAG = "SmsImplBase";
 
-    /** @hide */
+    @Hide
     @IntDef({
             SEND_STATUS_OK,
             SEND_STATUS_ERROR,
@@ -77,7 +76,7 @@ public class ImsSmsImplBase {
      */
     public static final int SEND_STATUS_ERROR_FALLBACK = 4;
 
-    /** @hide */
+    @Hide
     @IntDef({
             DELIVER_STATUS_OK,
             DELIVER_STATUS_ERROR_GENERIC,
@@ -106,7 +105,7 @@ public class ImsSmsImplBase {
      */
     public static final int DELIVER_STATUS_ERROR_REQUEST_NOT_SUPPORTED = 4;
 
-    /** @hide */
+    @Hide
     @IntDef({
             STATUS_REPORT_STATUS_OK,
             STATUS_REPORT_STATUS_ERROR
@@ -154,9 +153,8 @@ public class ImsSmsImplBase {
      * Registers a listener responsible for handling tasks like delivering messages.
      *
      * @param listener listener to register.
-     *
-     * @hide
      */
+    @Hide
     public final void registerSmsListener(IImsSmsListener listener) {
         synchronized (mLock) {
             mListener = listener;
@@ -540,8 +538,8 @@ public class ImsSmsImplBase {
      *
      * @param executor The default executor for the framework to use when executing the methods
      * overridden by the implementation of ImsSms.
-     * @hide
      */
+    @Hide
     public final void setDefaultExecutor(@NonNull Executor executor) {
         if (mExecutor == null) {
             mExecutor = executor;
@@ -554,8 +552,8 @@ public class ImsSmsImplBase {
      * Runnable::run as default
      *
      * @return an Executor used to execute methods in ImsSms called remotely by the framework.
-     * @hide
      */
+    @Hide
     public @NonNull Executor getExecutor() {
         return mExecutor != null ? mExecutor : Runnable::run;
     }

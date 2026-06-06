@@ -16,6 +16,8 @@
 
 package android.media;
 
+import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -24,8 +26,8 @@ import android.os.Build;
  * It is used to specify a sink or source when creating a connection with
  * AudioManager.connectAudioPatch().
  * An AudioMixPortConfig is obtained from AudioMixPort.buildConfig().
- * @hide
  */
+@Hide
 
 public class AudioMixPortConfig extends AudioPortConfig {
 
@@ -33,6 +35,11 @@ public class AudioMixPortConfig extends AudioPortConfig {
     AudioMixPortConfig(AudioMixPort mixPort, int samplingRate, int channelMask, int format,
                 AudioGainConfig gain) {
         super((AudioPort)mixPort, samplingRate, channelMask, format, gain);
+    }
+
+    AudioMixPortConfig(AudioMixPort mixPort, int samplingRate,
+            @NonNull AudioFormat.ChannelMasks channelMasks, int format, AudioGainConfig gain) {
+        super((AudioPort) mixPort, samplingRate, channelMasks, format, gain);
     }
 
     /**

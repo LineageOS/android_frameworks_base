@@ -18,11 +18,11 @@ package com.android.systemui.statusbar.notification.collection.listbuilder.plugg
 
 import android.annotation.Nullable;
 
+import com.android.systemui.notifications.stack.shared.PriorityBucket;
 import com.android.systemui.statusbar.notification.collection.PipelineEntry;
 import com.android.systemui.statusbar.notification.collection.ShadeListBuilder;
 import com.android.systemui.statusbar.notification.collection.render.NodeController;
 import com.android.systemui.statusbar.notification.collection.render.NodeSpec;
-import com.android.systemui.statusbar.notification.stack.PriorityBucket;
 
 import java.util.List;
 

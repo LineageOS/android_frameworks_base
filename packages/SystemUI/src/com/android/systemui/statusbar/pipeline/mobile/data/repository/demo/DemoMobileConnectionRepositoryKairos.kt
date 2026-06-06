@@ -19,9 +19,7 @@ package com.android.systemui.statusbar.pipeline.mobile.data.repository.demo
 import android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID
 import android.telephony.TelephonyManager
 import com.android.settingslib.SignalIcon
-import com.android.systemui.KairosBuilder
 import com.android.systemui.kairos.Events
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.TransactionScope
 import com.android.systemui.kairos.map
@@ -33,10 +31,8 @@ import com.android.systemui.kairos.util.Either.First
 import com.android.systemui.kairos.util.Either.Second
 import com.android.systemui.kairos.util.firstOrNull
 import com.android.systemui.kairos.util.nameTag
-import com.android.systemui.kairosBuilder
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
-import com.android.systemui.statusbar.pipeline.StatusBarInflateCarrierMerged
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.ResolvedNetworkType
@@ -58,6 +54,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.repository.prod.FullM
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.pipeline.shared.data.model.toMobileDataActivityModel
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.demo.model.FakeWifiEventModel.CarrierMerged as FakeCarrierMergedEvent
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -66,7 +63,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
  * [MutableStateFlow] while still logging all of the inputs in the same manor as the production
  * repos.
  */
-@ExperimentalKairosApi
 class DemoMobileConnectionRepositoryKairos(
     override val subId: Int,
     override val tableLogBuffer: TableLogBuffer,
@@ -74,7 +70,7 @@ class DemoMobileConnectionRepositoryKairos(
     carrierMergedResetEvents: Events<Any?>,
     wifiEvents: Events<FakeCarrierMergedEvent>,
     private val mobileMappingsReverseLookup: State<Map<SignalIcon.MobileIconGroup, String>>,
-) : MobileConnectionRepositoryKairos, KairosBuilder by kairosBuilder() {
+) : MobileConnectionRepositoryKairos, BaseKairosActivatableWithBuilder() {
 
     private val initialState =
         FakeMobileEvent(
@@ -88,30 +84,32 @@ class DemoMobileConnectionRepositoryKairos(
             name = DEMO_CARRIER_NAME,
         )
 
-    private val lastMobileEvent: State<FakeMobileEvent> = buildState {
-        mobileEvents.holdState(
-            initialState,
-            nameTag { "DemoMobileConnectionRepositoryKairos(subId=$subId).lastMobileEvent" },
-        )
-    }
+    private val lastMobileEvent: State<FakeMobileEvent> =
+        builder.buildState {
+            mobileEvents.holdState(
+                initialState,
+                nameTag { "DemoMobileConnectionRepositoryKairos(subId=$subId).lastMobileEvent" },
+            )
+        }
 
-    private val lastEvent: State<Either<FakeMobileEvent, FakeCarrierMergedEvent>> = buildState {
-        mergeLeft(
-                mobileEvents.mapCheap { First(it) },
-                wifiEvents.mapCheap { Second(it) },
-                carrierMergedResetEvents.mapCheap { First(lastMobileEvent.sample()) },
-            )
-            .holdState(
-                First(initialState),
-                nameTag { "DemoMobileConnectionRepositoryKairos(subId=$subId).lastEvent" },
-            )
-    }
+    private val lastEvent: State<Either<FakeMobileEvent, FakeCarrierMergedEvent>> =
+        builder.buildState {
+            mergeLeft(
+                    mobileEvents.mapCheap { First(it) },
+                    wifiEvents.mapCheap { Second(it) },
+                    carrierMergedResetEvents.mapCheap { First(lastMobileEvent.sample()) },
+                )
+                .holdState(
+                    First(initialState),
+                    nameTag { "DemoMobileConnectionRepositoryKairos(subId=$subId).lastEvent" },
+                )
+        }
 
     override val carrierId: State<Int> =
         lastEvent
             .map { it.firstOrNull()?.carrierId ?: INVALID_SUBSCRIPTION_ID }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -124,33 +122,28 @@ class DemoMobileConnectionRepositoryKairos(
                 }
             }
 
-    override val inflateSignalStrength: State<Boolean> = buildState {
-        lastEvent
-            .map {
-                when (it) {
-                    is First -> it.value.inflateStrength
-                    is Second -> {
-                        if (StatusBarInflateCarrierMerged.isEnabled) {
-                            it.value.inflateSignalStrength
-                        } else {
-                            false
-                        }
+    override val inflateSignalStrength: State<Boolean> =
+        builder.buildState {
+            lastEvent
+                .map {
+                    when (it) {
+                        is First -> it.value.inflateStrength
+                        is Second -> it.value.inflateSignalStrength
                     }
                 }
-            }
-            .also {
-                logDiffsForTable(
-                    name =
-                        nameTag {
-                            "DemoMobileConnectionRepositoryKairos(subId=$subId).inflateSignalStrength::logDiffs"
-                        },
-                    it,
-                    tableLogBuffer,
-                    "",
-                    columnName = "inflate",
-                )
-            }
-    }
+                .also {
+                    logDiffsForTable(
+                        name =
+                            nameTag {
+                                "DemoMobileConnectionRepositoryKairos(subId=$subId).inflateSignalStrength::logDiffs"
+                            },
+                        it,
+                        tableLogBuffer,
+                        "",
+                        columnName = "inflate",
+                    )
+                }
+        }
 
     // I don't see a reason why we would turn the config off for demo mode.
     override val allowNetworkSliceIndicator: State<Boolean> = stateOf(true)
@@ -162,7 +155,7 @@ class DemoMobileConnectionRepositoryKairos(
         lastEvent
             .map { it.firstOrNull()?.roaming ?: false }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -179,7 +172,7 @@ class DemoMobileConnectionRepositoryKairos(
         lastEvent
             .map { it.firstOrNull()?.name }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -201,7 +194,7 @@ class DemoMobileConnectionRepositoryKairos(
                 }
             }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -214,25 +207,28 @@ class DemoMobileConnectionRepositoryKairos(
                 }
             }
 
-    override val isNonTerrestrial: State<Boolean> = buildState {
-        mobileEvents
-            .map { it.ntn }
-            .holdState(
-                false,
-                nameTag { "DemoMobileConnectionRepositoryKairos(subId=$subId).isNonTerrestrial" },
-            )
-            .also {
-                logDiffsForTable(
-                    name =
-                        nameTag {
-                            "DemoMobileConnectionRepositoryKairos(subId=$subId).isNonTerrestrial::logDiffs"
-                        },
-                    it,
-                    tableLogBuffer,
-                    columnName = COL_IS_NTN,
+    override val isNonTerrestrial: State<Boolean> =
+        builder.buildState {
+            mobileEvents
+                .map { it.ntn }
+                .holdState(
+                    false,
+                    nameTag {
+                        "DemoMobileConnectionRepositoryKairos(subId=$subId).isNonTerrestrial"
+                    },
                 )
-            }
-    }
+                .also {
+                    logDiffsForTable(
+                        name =
+                            nameTag {
+                                "DemoMobileConnectionRepositoryKairos(subId=$subId).isNonTerrestrial::logDiffs"
+                            },
+                        it,
+                        tableLogBuffer,
+                        columnName = COL_IS_NTN,
+                    )
+                }
+        }
 
     // TODO(b/261029387): not yet supported
     override val isGsm: State<Boolean> = stateOf(false)
@@ -246,7 +242,7 @@ class DemoMobileConnectionRepositoryKairos(
                 }
             }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -268,7 +264,7 @@ class DemoMobileConnectionRepositoryKairos(
                 }
             }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -283,7 +279,7 @@ class DemoMobileConnectionRepositoryKairos(
 
     override val satelliteLevel: State<Int> =
         stateOf(0).also {
-            onActivated {
+            builder.onActivated {
                 logDiffsForTable(
                     name =
                         nameTag {
@@ -298,7 +294,8 @@ class DemoMobileConnectionRepositoryKairos(
 
     // TODO(b/261029387): not yet supported
     override val dataConnectionState: State<DataConnectionState> =
-        buildState {
+        builder
+            .buildState {
                 mergeLeft(mobileEvents, wifiEvents)
                     .map { DataConnectionState.Connected }
                     .holdState(
@@ -309,7 +306,7 @@ class DemoMobileConnectionRepositoryKairos(
                     )
             }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -332,7 +329,7 @@ class DemoMobileConnectionRepositoryKairos(
                 activity.toMobileDataActivityModel()
             }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -349,7 +346,7 @@ class DemoMobileConnectionRepositoryKairos(
         lastEvent
             .map { it.firstOrNull()?.carrierNetworkChange ?: false }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -362,59 +359,51 @@ class DemoMobileConnectionRepositoryKairos(
                 }
             }
 
-    override val resolvedNetworkType: State<ResolvedNetworkType> = buildState {
-        lastEvent
-            .mapTransactionally {
-                it.firstOrNull()?.dataType?.let { resolvedNetworkTypeForIconGroup(it) }
-                    ?: ResolvedNetworkType.CarrierMergedNetworkType
-            }
-            .also {
-                logDiffsForTable(
-                    name =
-                        nameTag {
-                            "DemoMobileConnectionRepositoryKairos(subId=$subId).resolvedNetworkType"
-                        },
-                    it,
-                    tableLogBuffer,
-                    columnPrefix = "",
-                )
-            }
-    }
+    override val resolvedNetworkType: State<ResolvedNetworkType> =
+        builder.buildState {
+            lastEvent
+                .mapTransactionally {
+                    it.firstOrNull()?.dataType?.let { dataType ->
+                        resolvedNetworkTypeForIconGroup(dataType)
+                    } ?: ResolvedNetworkType.CarrierMergedNetworkType
+                }
+                .also {
+                    logDiffsForTable(
+                        name =
+                            nameTag {
+                                "DemoMobileConnectionRepositoryKairos(subId=$subId).resolvedNetworkType"
+                            },
+                        it,
+                        tableLogBuffer,
+                        columnPrefix = "",
+                    )
+                }
+        }
 
     private val defaultNumberOfLevels: State<Int> =
-        if (StatusBarInflateCarrierMerged.isEnabled) {
-            buildState {
-                lastEvent
-                    .map {
-                        when (it) {
-                            is First -> DEFAULT_NUM_LEVELS
-                            is Second -> it.value.numberOfLevels
-                        }
+        builder.buildState {
+            lastEvent
+                .map {
+                    when (it) {
+                        is First -> DEFAULT_NUM_LEVELS
+                        is Second -> it.value.numberOfLevels
                     }
-                    .also {
-                        logDiffsForTable(
-                            name =
-                                nameTag {
-                                    "DemoMobileConnectionRepositoryKairos(subId=$subId).defaultNumberOfLevels"
-                                },
-                            it,
-                            tableLogBuffer,
-                            columnName = "defaultNumberOfLevels",
-                        )
-                    }
-            }
-        } else {
-            stateOf(DEFAULT_NUM_LEVELS)
+                }
+                .also {
+                    logDiffsForTable(
+                        name =
+                            nameTag {
+                                "DemoMobileConnectionRepositoryKairos(subId=$subId).defaultNumberOfLevels"
+                            },
+                        it,
+                        tableLogBuffer,
+                        columnName = "defaultNumberOfLevels",
+                    )
+                }
         }
 
     override val numberOfLevels: State<Int> =
-        if (StatusBarInflateCarrierMerged.isEnabled) {
-            createNumberOfLevelsState(inflateSignalStrength, defaultNumberOfLevels)
-        } else {
-            inflateSignalStrength.map { shouldInflate ->
-                if (shouldInflate) DEFAULT_NUM_LEVELS + 1 else DEFAULT_NUM_LEVELS
-            }
-        }
+        createNumberOfLevelsState(inflateSignalStrength, defaultNumberOfLevels)
 
     override val dataEnabled: State<Boolean> = stateOf(true)
 

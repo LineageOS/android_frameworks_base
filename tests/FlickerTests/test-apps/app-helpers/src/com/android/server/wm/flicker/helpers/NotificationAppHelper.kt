@@ -16,7 +16,14 @@
 
 package com.android.server.wm.flicker.helpers
 
+import android.Manifest
 import android.app.Instrumentation
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
 import android.tools.device.apphelpers.StandardAppHelper
 import android.tools.helpers.FIND_TIMEOUT
 import android.tools.traces.component.ComponentNameMatcher
@@ -31,7 +38,7 @@ class NotificationAppHelper
 constructor(
     instr: Instrumentation,
     launcherName: String = ActivityOptions.Notification.LABEL,
-    component: ComponentNameMatcher = ActivityOptions.Notification.COMPONENT.toFlickerComponent()
+    component: ComponentNameMatcher = ActivityOptions.Notification.COMPONENT.toFlickerComponent(),
 ) : StandardAppHelper(instr, launcherName, component) {
     fun postNotification(wmHelper: WindowManagerStateHelper) {
         val button =
@@ -43,8 +50,70 @@ constructor(
         }
         button.click()
 
-        uiDevice.wait(Until.findObject(By.text("Flicker Test Notification")), FIND_TIMEOUT)
+        uiDevice.wait(Until.findObject(By.text(NOTIFICATION_TEXT)), FIND_TIMEOUT)
             ?: error("Flicker Notification not found")
         wmHelper.StateSyncBuilder().withAppTransitionIdle().waitForAndVerify()
+    }
+
+    /** Posts a notification directly using [NotificationManager]. */
+    fun postNotificationViaNotificationManager() {
+        val context = instrumentation.targetContext
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+
+        // 1. Grant POST_NOTIFICATIONS permission to the test package
+        instrumentation.uiAutomation.grantRuntimePermission(
+            context.packageName,
+            Manifest.permission.POST_NOTIFICATIONS,
+        )
+
+        // 2. Create the Notification Channel
+        val channel =
+            NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH)
+                .apply { description = CHANNEL_DESCRIPTION }
+        notificationManager.createNotificationChannel(channel)
+
+        // 3. Create PendingIntent targeting the helper app's NotificationActivity
+        val intent =
+            Intent().apply {
+                component = ActivityOptions.Notification.COMPONENT
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+        val pendingIntent =
+            PendingIntent.getActivity(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+
+        // 4. Build and post the Notification
+        val notification =
+            Notification.Builder(context, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.stat_notify_chat)
+                .setWhen(System.currentTimeMillis())
+                .setContentTitle(NOTIFICATION_TEXT)
+                .setContentText(NOTIFICATION_TEXT)
+                .setContentIntent(pendingIntent)
+                .setAutoCancel(true)
+                .build()
+
+        notificationManager.notify(NOTIFICATION_ID, notification)
+    }
+
+    /** Cancels the notification directly using [NotificationManager]. */
+    fun cancelNotification() {
+        val context = instrumentation.targetContext
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.cancel(NOTIFICATION_ID)
+    }
+
+    companion object {
+        const val NOTIFICATION_TEXT = "Flicker Test Notification"
+        private const val CHANNEL_ID = "notification_channel"
+        private const val CHANNEL_NAME = "channel_name"
+        private const val CHANNEL_DESCRIPTION = "channel_description"
+        private const val NOTIFICATION_ID = 1
     }
 }

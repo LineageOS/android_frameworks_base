@@ -16,6 +16,7 @@
 
 package android.privacy.internal.rappor;
 
+import android.annotation.Hide;
 import android.privacy.DifferentialPrivacyEncoder;
 
 import com.google.android.rappor.Encoder;
@@ -31,9 +32,8 @@ import java.util.Random;
  * Differential privacy encoder by using
  * <a href="https://research.google.com/pubs/pub42852.html">RAPPOR</a>
  * algorithm.
- *
- * @hide
  */
+@Hide
 public class RapporEncoder implements DifferentialPrivacyEncoder {
 
     // Hard-coded seed and secret for insecure encoder

@@ -18,6 +18,7 @@ package android.graphics;
 
 import android.annotation.ColorInt;
 import android.annotation.ColorLong;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -45,28 +46,26 @@ import java.util.Objects;
  *
  * The purpose of this class is to minimize the cost of deciding between regular JNI
  * and @FastNative JNI to just the virtual call that Canvas already has.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class BaseCanvas {
+
     /**
      * Should only be assigned in constructors (or setBitmap if software canvas),
      * freed by NativeAllocation.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected long mNativeCanvasWrapper;
 
     /**
      * Used to determine when compatibility scaling is in effect.
-     * @hide
      */
+    @Hide
     protected int mScreenDensity = Bitmap.DENSITY_NONE;
 
-    /**
-     * @hide
-     */
+    @Hide
     protected int mDensity = Bitmap.DENSITY_NONE;
     private boolean mAllowHwFeaturesInSwMode = false;
 
@@ -696,32 +695,26 @@ public abstract class BaseCanvas {
                 blendMode.getXfermode().porterDuffMode, paint.getNativeInstance());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void punchHole(float left, float top, float right, float bottom, float rx, float ry,
             float alpha) {
         nPunchHole(mNativeCanvasWrapper, left, top, right, bottom, rx, ry, alpha);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setHwFeaturesInSwModeEnabled(boolean enabled) {
         mAllowHwFeaturesInSwMode = enabled;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isHwFeaturesInSwModeEnabled() {
         return mAllowHwFeaturesInSwMode;
     }
 
     /**
      * If true throw an exception
-     * @hide
      */
+    @Hide
     protected boolean onHwFeatureInSwMode() {
         return !mAllowHwFeaturesInSwMode;
     }

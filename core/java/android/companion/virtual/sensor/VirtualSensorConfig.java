@@ -23,6 +23,7 @@ import static android.hardware.Sensor.REPORTING_MODE_ON_CHANGE;
 import static android.hardware.Sensor.REPORTING_MODE_SPECIAL_TRIGGER;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -45,8 +46,6 @@ import java.util.Objects;
  * Configuration for creation of a virtual sensor.
  *
  * @see VirtualSensor
- *
- * @hide
  */
 @SystemApi
 public final class VirtualSensorConfig implements Parcelable {
@@ -83,7 +82,7 @@ public final class VirtualSensorConfig implements Parcelable {
 
     private final int mFlags;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "REPORTING_MODE_", value = {
             REPORTING_MODE_CONTINUOUS,
             REPORTING_MODE_ON_CHANGE,
@@ -251,7 +250,6 @@ public final class VirtualSensorConfig implements Parcelable {
      * @see Builder#setWakeUpSensor(boolean)
      * @see Sensor#isWakeUpSensor()
      */
-    @FlaggedApi(Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
     public boolean isWakeUpSensor() {
         return (mFlags & FLAG_WAKE_UP_SENSOR) > 0;
     }
@@ -274,15 +272,12 @@ public final class VirtualSensorConfig implements Parcelable {
      * @see Builder#setReportingMode(int)
      * @see Sensor#getReportingMode()
      */
-    @FlaggedApi(Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
     public @ReportingMode int getReportingMode() {
         return ((mFlags & REPORTING_MODE_MASK) >> REPORTING_MODE_SHIFT);
     }
 
     /**
      * Returns the sensor flags.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -454,7 +449,6 @@ public final class VirtualSensorConfig implements Parcelable {
          *
          * @see Sensor#isWakeUpSensor()
          */
-        @FlaggedApi(Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
         @NonNull
         public VirtualSensorConfig.Builder setWakeUpSensor(boolean wakeUpSensor) {
             if (wakeUpSensor) {
@@ -494,7 +488,6 @@ public final class VirtualSensorConfig implements Parcelable {
          *
          * @see Sensor#getReportingMode()
          */
-        @FlaggedApi(Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
         @NonNull
         public VirtualSensorConfig.Builder setReportingMode(@ReportingMode int reportingMode) {
             if (reportingMode != REPORTING_MODE_CONTINUOUS

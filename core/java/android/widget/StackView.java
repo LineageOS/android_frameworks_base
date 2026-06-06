@@ -17,6 +17,7 @@ package android.widget;
 
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Bitmap;
@@ -46,11 +47,11 @@ import com.android.internal.R;
 
 import java.lang.ref.WeakReference;
 
-@RemoteView
 /**
  * A view that displays its children in a stack and allows users to discretely swipe
  * through the children.
  */
+@RemoteView
 public class StackView extends AdapterViewAnimator {
     private final String TAG = "StackView";
 
@@ -1236,7 +1237,7 @@ public class StackView extends AdapterViewAnimator {
         return StackView.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
@@ -1277,7 +1278,7 @@ public class StackView extends AdapterViewAnimator {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean performAccessibilityActionInternal(int action, Bundle arguments) {
         if (super.performAccessibilityActionInternal(action, arguments)) {

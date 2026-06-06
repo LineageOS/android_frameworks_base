@@ -40,15 +40,12 @@ import androidx.compose.ui.res.integerResource
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.android.compose.animation.scene.ContentScope
-import com.android.compose.animation.scene.ElementKey
-import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.modifiers.padding
 import com.android.systemui.common.ui.compose.PagerDots
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.development.ui.compose.BuildNumber
 import com.android.systemui.development.ui.viewmodel.BuildNumberViewModel
 import com.android.systemui.lifecycle.rememberViewModel
-import com.android.systemui.qs.composefragment.SceneKeys
 import com.android.systemui.qs.panels.dagger.PaginatedBaseLayoutType
 import com.android.systemui.qs.panels.ui.compose.Dimensions.FooterHeight
 import com.android.systemui.qs.panels.ui.compose.Dimensions.InterPageSpacing
@@ -56,6 +53,7 @@ import com.android.systemui.qs.panels.ui.compose.toolbar.EditModeButton
 import com.android.systemui.qs.panels.ui.viewmodel.PaginatedGridViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.TileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.EditModeButtonViewModel
+import com.android.systemui.qs.ui.composable.TileRevealFlag
 import com.android.systemui.res.R
 import javax.inject.Inject
 
@@ -70,7 +68,7 @@ constructor(
         tiles: List<TileViewModel>,
         modifier: Modifier,
         listening: () -> Boolean,
-        revealEffectContainer: ElementKey?,
+        enableRevealEffect: Boolean,
     ) {
         val viewModel =
             rememberViewModel(traceName = "PaginatedGridLayout-TileGrid") {
@@ -139,15 +137,20 @@ constructor(
                 pageSpacing = if (pages.size > 1) InterPageSpacing else 0.dp,
                 beyondViewportPageCount = 1,
                 verticalAlignment = Alignment.Top,
-            ) {
-                val page = pages[it]
+            ) { pageIndex ->
+                val page = pages[pageIndex]
 
                 with(delegateGridLayout) {
                     TileGrid(
                         tiles = page,
                         modifier = Modifier,
                         listening = listening,
-                        revealEffectContainer = null,
+                        enableRevealEffect =
+                            if (TileRevealFlag.isEnabledInSingleShade && pageIndex == 0) {
+                                enableRevealEffect
+                            } else {
+                                false
+                            },
                     )
                 }
             }
@@ -156,11 +159,7 @@ constructor(
                 pagerState = pagerState,
                 showArrowsInPager = viewModel.showArrowsInPagerDots,
                 editButtonViewModelFactory = viewModel.editModeButtonViewModelFactory,
-                isVisible = {
-                    with(layoutState.transitionState) {
-                        currentScene == SceneKeys.QuickSettings && this is TransitionState.Idle
-                    }
-                },
+                isVisible = { listening() && layoutState.isIdle() },
             )
         }
     }
@@ -172,7 +171,7 @@ private object Dimensions {
 }
 
 @Composable
-private fun FooterBar(
+private fun ContentScope.FooterBar(
     buildNumberViewModelFactory: BuildNumberViewModel.Factory,
     pagerState: PagerState,
     showArrowsInPager: Boolean,
@@ -207,6 +206,7 @@ private fun FooterBar(
             nonActiveColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .5f),
             modifier = Modifier.wrapContentWidth(),
             showArrows = showArrowsInPager,
+            clickToCyclePages = !showArrowsInPager,
         )
         Row(Modifier.weight(1f)) {
             Spacer(modifier = Modifier.weight(1f))

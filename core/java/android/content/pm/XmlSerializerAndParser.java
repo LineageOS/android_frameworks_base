@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import com.android.internal.util.XmlUtils;
@@ -28,7 +29,7 @@ import org.xmlpull.v1.XmlSerializer;
 
 import java.io.IOException;
 
-/** @hide */
+@Hide
 public interface XmlSerializerAndParser<T> {
     void writeAsXml(T item, TypedXmlSerializer out) throws IOException;
     T createFromXml(TypedXmlPullParser parser) throws IOException, XmlPullParserException;

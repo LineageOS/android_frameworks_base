@@ -18,7 +18,9 @@ package android.telecom;
 
 import static android.Manifest.permission.MODIFY_PHONE_STATE;
 
+import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -33,8 +35,10 @@ import android.telephony.TelephonyManager;
 import android.text.TextUtils;
 import android.util.ArraySet;
 
+import com.android.internal.telecom.ParcelUtils;
 import com.android.internal.telephony.flags.Flags;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -68,7 +72,6 @@ public final class PhoneAccount implements Parcelable {
      *
      * An example of a sort order key is slot index (see {@link TelephonyManager#getSlotIndex()}),
      * which is the one used by the cell Telephony stack.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_SORT_ORDER =
@@ -126,9 +129,8 @@ public final class PhoneAccount implements Parcelable {
      * not available. This extra is for device level support, {@link
      * android.telephony.CarrierConfigManager#KEY_ALLOW_VIDEO_CALLING_FALLBACK_BOOL} should also
      * be checked to ensure it is not disabled by individual carrier.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SUPPORTS_VIDEO_CALLING_FALLBACK =
             "android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK";
 
@@ -183,7 +185,6 @@ public final class PhoneAccount implements Parcelable {
      * while in a phone call.  Audio policies no longer make this possible.  Further, this API was
      * never actually used.  Call recording solutions integrated in an OEM dialer app must use
      * appropriate recording signals to inform the caller/callee of the recording.
-     * @hide
      */
     @FlaggedApi(com.android.server.telecom.flags.Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
     @Deprecated
@@ -198,7 +199,6 @@ public final class PhoneAccount implements Parcelable {
      * If not specified, this will default to false; all calls will undergo call filtering unless
      * specifically exempted (e.g. {@link Connection#PROPERTY_EMERGENCY_CALLBACK_MODE}.) However,
      * this may be used to skip call filtering when it has already been performed on another device.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(com.android.server.telecom.flags.Flags.FLAG_TELECOM_RESOLVE_HIDDEN_DEPENDENCIES)
@@ -213,6 +213,70 @@ public final class PhoneAccount implements Parcelable {
      */
     public static final String EXTRA_ADD_SELF_MANAGED_CALLS_TO_INCALLSERVICE =
             "android.telecom.extra.ADD_SELF_MANAGED_CALLS_TO_INCALLSERVICE";
+
+    /**
+     * Default value indicating that the low battery alert feature is disabled.
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_LOW_BATTERY_ALERT)
+    public static final int LOW_BATTERY_ALERT_DISABLED = -1;
+
+    /**
+     * {@link PhoneAccount} extras key (see {@link #getExtras()}) which determines the battery level
+     * threshold at which a low battery alert should be played.
+     * If this extra is not set, low battery alerting will not be enabled for calls on this
+     * {@link PhoneAccount}
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SUPPORT_LOW_BATTERY_ALERT)
+    public static final String EXTRA_LOW_BATTERY_ALERT_LEVEL_THRESHOLD =
+            "android.telecom.extra.LOW_BATTERY_ALERT_LEVEL_THRESHOLD";
+
+    /**
+     * {@link PhoneAccount} extras key (see {@link #getExtras()}) which determines the interval in
+     * seconds at which a low battery alert should be played during a voice call.
+     * If this extra is not set, low battery alerting will not be enabled for calls on this
+     * {@link PhoneAccount}
+     */
+    @SystemApi
+    @FlaggedApi(Flags.FLAG_SUPPORT_LOW_BATTERY_ALERT)
+    public static final String EXTRA_LOW_BATTERY_ALERT_INTERVAL_SECONDS =
+            "android.telecom.extra.LOW_BATTERY_ALERT_INTERVAL_SECONDS";
+
+    /**
+     * Integer {@link PhoneAccount} extra key (see {@link PhoneAccount#getExtras()}) which
+     * indicates the minimum allowed
+     * {@link TelecomManager#setLocalVoicemailTimeout(PhoneAccountHandle, Duration)} for a
+     * {@link PhoneAccount}.
+     * <p>
+     * Note {@link #EXTRA_LOCAL_VOICEMAIL_MINIMUM_TIMEOUT_MILLIS} must be less than or equal to
+     * {@link #EXTRA_LOCAL_VOICEMAIL_MAXIMUM_TIMEOUT_MILLIS}.
+     * <p>
+     * The allowed range of local voicemail timeout is dictated by constraints placed by a mobile
+     * operator.
+     */
+    @SystemApi
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_LOCAL_VOICEMAIL)
+    @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
+    public static final String EXTRA_LOCAL_VOICEMAIL_MINIMUM_TIMEOUT_MILLIS =
+            "android.telecom.extra.LOCAL_VOICEMAIL_MINIMUM_TIMEOUT_MILLIS";
+
+    /**
+     * Integer {@link PhoneAccount} extra key (see {@link PhoneAccount#getExtras()}) which
+     * indicates the maximum allowed
+     * {@link TelecomManager#setLocalVoicemailTimeout(PhoneAccountHandle, Duration)} for a
+     * {@link PhoneAccount}.
+     * <p>
+     * Note {@link #EXTRA_LOCAL_VOICEMAIL_MINIMUM_TIMEOUT_MILLIS} must be less than or equal to
+     * {@link #EXTRA_LOCAL_VOICEMAIL_MAXIMUM_TIMEOUT_MILLIS}.
+     * <p>
+     * The allowed range of local voicemail timeout is dictated by constraints placed by a mobile
+     * operator.
+     */
+    @SystemApi
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_LOCAL_VOICEMAIL)
+    @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
+    public static final String EXTRA_LOCAL_VOICEMAIL_MAXIMUM_TIMEOUT_MILLIS =
+            "android.telecom.extra.LOCAL_VOICEMAIL_MAXIMUM_TIMEOUT_MILLIS";
 
     /**
      * Flag indicating that this {@code PhoneAccount} can act as a connection manager for
@@ -273,7 +337,6 @@ public final class PhoneAccount implements Parcelable {
      * should only be used by system apps (and will be ignored for all other apps trying to use it).
      * <p>
      * See {@link #getCapabilities}
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_MULTI_USER = 0x20;
@@ -291,7 +354,6 @@ public final class PhoneAccount implements Parcelable {
      * Flag indicating that this {@code PhoneAccount} should only be used for emergency calls.
      * <p>
      * See {@link #getCapabilities}
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_EMERGENCY_CALLS_ONLY = 0x80;
@@ -318,7 +380,6 @@ public final class PhoneAccount implements Parcelable {
      * <p>
      * When set, Telecom will allow emergency video calls to be placed.  When not set, Telecom will
      * convert all outgoing video calls to emergency numbers to audio-only.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_EMERGENCY_VIDEO_CALLING = 0x200;
@@ -352,7 +413,14 @@ public final class PhoneAccount implements Parcelable {
      * its {@link Connection}s.
      * <p>
      * Self-managed {@link Connection}s will, however, be displayed on connected Bluetooth devices.
+     *
+     * @deprecated VoIP applications that want to integrate with the Telecom framework should
+     * transition to the new Telecom VoIP APIs which are wrapped by the
+     * <a href="https://developer.android.com/reference/androidx/core/telecom/CallsManager>Core
+     * Telecom</a> Jetpack Library.
      */
+    @Deprecated
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_DEPRECATE_SELF_MANAGED_CS)
     public static final int CAPABILITY_SELF_MANAGED = 0x800;
 
     /**
@@ -375,8 +443,6 @@ public final class PhoneAccount implements Parcelable {
      * even if the emergency call was placed with a specific {@link PhoneAccount} set using the
      * extra{@link TelecomManager#EXTRA_PHONE_ACCOUNT_HANDLE} in
      * {@link Intent#ACTION_CALL_EMERGENCY} or {@link TelecomManager#placeCall(Uri, Bundle)}.
-     *
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_EMERGENCY_PREFERRED = 0x2000;
@@ -468,7 +534,36 @@ public final class PhoneAccount implements Parcelable {
      */
     public static final int CAPABILITY_SUPPORTS_CALL_STREAMING = 0x80000;
 
-    /* NEXT CAPABILITY: [0x100000, 0x200000, 0x400000] */
+    /**
+     * Flag indicating that this {@link PhoneAccount} is capable of changing an RTT (Real-time text)
+     * call to a voice call.
+     * <p>
+     * When set, the in-call app will display the "change to voice" option.
+     * <p>
+     * Only applicable for a phone account with {@link #CAPABILITY_RTT}.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_CHANGE_RTT_TO_AUDIO)
+    public static final int CAPABILITY_CHANGE_RTT_CALL_TO_AUDIO_CALL = 0x100000;
+
+    /**
+     * Flag indicating that this {@link PhoneAccount} should be opted out of automatic requests for
+     * premium network capabilities.
+     *
+     * <p>By default, the system may automatically request a premium network slice (such as a
+     * slice for unified communications) on behalf of an application with
+     * {@link Call#PROPERTY_IS_TRANSACTIONAL}, when a call is being established. Setting this
+     * capability would allow an application to opt-out of this behaviour and manage its own network
+     * requests, giving it more granular control over its networking.
+     *
+     * <p>This is intended for applications with sophisticated, custom network management logic that
+     * prefer to handle their own network requests rather than relying on the system's automatic
+     * behavior.
+     *
+     * @see #getCapabilities()
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_OPT_OUT_PREMIUM_NETWORK)
+    public static final int CAPABILITY_OPT_OUT_OF_PREMIUM_NETWORK = 0x200000;
+
 
     /**
      * URI scheme for telephone number URIs.
@@ -487,8 +582,8 @@ public final class PhoneAccount implements Parcelable {
 
     /**
      * Indicating no icon tint is set.
-     * @hide
      */
+    @Hide
     public static final int NO_ICON_TINT = 0;
 
     /**
@@ -613,8 +708,8 @@ public final class PhoneAccount implements Parcelable {
          *
          * @param label The label of the phone account.
          * @return The builder.
-         * @hide
          */
+        @Hide
         public Builder setLabel(CharSequence label) {
             this.mLabel = label;
             return this;
@@ -765,8 +860,8 @@ public final class PhoneAccount implements Parcelable {
          *
          * @param isEnabled The enabled state.
          * @return The builder.
-         * @hide
          */
+        @Hide
         public Builder setIsEnabled(boolean isEnabled) {
             mIsEnabled = isEnabled;
             return this;
@@ -791,7 +886,6 @@ public final class PhoneAccount implements Parcelable {
          * @param groupId The group Id of the {@link PhoneAccount} that will replace any other
          * registered {@link PhoneAccount} in Telecom with the same Group Id.
          * @return The builder
-         * @hide
          */
         @SystemApi
         @RequiresPermission(MODIFY_PHONE_STATE)
@@ -809,8 +903,8 @@ public final class PhoneAccount implements Parcelable {
          *
          * @param routes bit mask of available routes.
          * @return The builder.
-         * @hide
          */
+        @Hide
         public Builder setSupportedAudioRoutes(int routes) {
             mSupportedAudioRoutes = routes;
             return this;
@@ -845,7 +939,6 @@ public final class PhoneAccount implements Parcelable {
          * {@link PhoneAccount}s registered by this package.
          * @return The Builder used to set up the new PhoneAccount.
          */
-        @FlaggedApi(Flags.FLAG_SIMULTANEOUS_CALLING_INDICATIONS)
         public @NonNull Builder setSimultaneousCallingRestriction(
                 @NonNull Set<PhoneAccountHandle> handles) {
             if (handles == null) {
@@ -864,7 +957,6 @@ public final class PhoneAccount implements Parcelable {
          * @return The Builder used to set up the new PhoneAccount.
          * @see #setSimultaneousCallingRestriction(Set)
          */
-        @FlaggedApi(Flags.FLAG_SIMULTANEOUS_CALLING_INDICATIONS)
         public @NonNull Builder clearSimultaneousCallingRestriction() {
             mSimultaneousCallingRestriction = null;
             return this;
@@ -1003,8 +1095,8 @@ public final class PhoneAccount implements Parcelable {
      *
      * @param route The routes to check.
      * @return {@code true} if the phone account has the routes.
-     * @hide
      */
+    @Hide
     public boolean hasAudioRoutes(int routes) {
         return (mSupportedAudioRoutes & routes) == routes;
     }
@@ -1050,9 +1142,8 @@ public final class PhoneAccount implements Parcelable {
 
     /**
      * The audio routes supported by this {@code PhoneAccount}.
-     *
-     * @hide
      */
+    @Hide
     public int getSupportedAudioRoutes() {
         return mSupportedAudioRoutes;
     }
@@ -1085,8 +1176,8 @@ public final class PhoneAccount implements Parcelable {
      * Only {@link PhoneAccount}s that share the same {@link ConnectionService} can be replaced.
      *
      * @return A non-empty String Id if this {@link PhoneAccount} belongs to a group.
-     * @hide
      */
+    @Hide
     public String getGroupId() {
         return mGroupId;
     }
@@ -1123,16 +1214,16 @@ public final class PhoneAccount implements Parcelable {
 
     /**
      * Sets the enabled state of the phone account.
-     * @hide
      */
+    @Hide
     public void setIsEnabled(boolean isEnabled) {
         mIsEnabled = isEnabled;
     }
 
     /**
      * @return {@code true} if the {@link PhoneAccount} is self-managed, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     public boolean isSelfManaged() {
         return (mCapabilities & CAPABILITY_SELF_MANAGED) == CAPABILITY_SELF_MANAGED;
     }
@@ -1157,7 +1248,6 @@ public final class PhoneAccount implements Parcelable {
      * and this method is called. Whether or not there is a restriction can be checked using
      * {@link #hasSimultaneousCallingRestriction()}.
      */
-    @FlaggedApi(Flags.FLAG_SIMULTANEOUS_CALLING_INDICATIONS)
     public @NonNull Set<PhoneAccountHandle> getSimultaneousCallingRestriction() {
         if (mSimultaneousCallingRestriction == null) {
             throw new IllegalStateException("This method can not be called if there is no "
@@ -1175,7 +1265,6 @@ public final class PhoneAccount implements Parcelable {
      * @see #getSimultaneousCallingRestriction() for more information on how the sinultaneous
      * calling restriction works.
      */
-    @FlaggedApi(Flags.FLAG_SIMULTANEOUS_CALLING_INDICATIONS)
     public boolean hasSimultaneousCallingRestriction() {
         return mSimultaneousCallingRestriction != null;
     }
@@ -1211,8 +1300,8 @@ public final class PhoneAccount implements Parcelable {
         }
         out.writeInt(mCapabilities);
         out.writeInt(mHighlightColor);
-        out.writeCharSequence(mLabel);
-        out.writeCharSequence(mShortDescription);
+        ParcelUtils.writeCharSequence(out, mLabel);
+        ParcelUtils.writeCharSequence(out, mShortDescription);
         out.writeStringList(mSupportedUriSchemes);
 
         if (mIcon == null) {
@@ -1264,8 +1353,8 @@ public final class PhoneAccount implements Parcelable {
         }
         mCapabilities = in.readInt();
         mHighlightColor = in.readInt();
-        mLabel = in.readCharSequence();
-        mShortDescription = in.readCharSequence();
+        mLabel = ParcelUtils.readCharSequence(in);
+        mShortDescription = ParcelUtils.readCharSequence(in);
         mSupportedUriSchemes = Collections.unmodifiableList(in.createStringArrayList());
         if (in.readInt() > 0) {
             mIcon = Icon.CREATOR.createFromParcel(in);
@@ -1323,8 +1412,8 @@ public final class PhoneAccount implements Parcelable {
      * Generates a string representation of a capabilities bitmask.
      *
      * @return String representation of the capabilities bitmask.
-     * @hide
      */
+    @Hide
     public String capabilitiesToString() {
         StringBuilder sb = new StringBuilder();
         if (hasCapabilities(CAPABILITY_SELF_MANAGED)) {
@@ -1386,6 +1475,12 @@ public final class PhoneAccount implements Parcelable {
         }
         if (hasCapabilities(CAPABILITY_SUPPORTS_CALL_STREAMING)) {
             sb.append("Stream ");
+        }
+        if (hasCapabilities(CAPABILITY_CHANGE_RTT_CALL_TO_AUDIO_CALL)) {
+            sb.append("RttToAudio ");
+        }
+        if (hasCapabilities(CAPABILITY_OPT_OUT_OF_PREMIUM_NETWORK)) {
+            sb.append("OptOutPremium ");
         }
         return sb.toString();
     }

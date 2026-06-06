@@ -19,6 +19,9 @@ android_test {
         "src/**/*.java",
         "src/**/*.kt",
     ],
+    kotlincflags: [
+        "-Werror",
+    ],
     asset_dirs: ["assets"],
     platform_apis: true,
     certificate: "platform",
@@ -34,7 +37,6 @@ android_test {
         "compatibility-device-util-axt",
         "cts-input-lib",
         "cts-wm-util",
-        "desktop-test-lib",
         "flag-junit",
         "frameworks-base-testutils",
         "hamcrest-library",
@@ -46,6 +48,7 @@ android_test {
         "platform-compat-test-rules",
         "platform-test-annotations",
         "platform-screenshot-diff-core",
+        "ravenwood-junit",
         "services.core.unboosted",
         "servicestests-utils",
         "testables",
@@ -61,4 +64,14 @@ android_test {
         "android.test.base.stubs.system",
     ],
     test_suites: ["device-tests"],
+}
+
+android_ravenwood_test {
+    name: "InputTestsRavenwood",
+    import: {
+        name: "InputTests",
+    },
+    jni_libs: [
+        "libinputtests_jni",
+    ],
 }

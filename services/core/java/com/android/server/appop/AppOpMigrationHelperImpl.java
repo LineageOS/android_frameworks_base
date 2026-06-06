@@ -16,6 +16,7 @@
 
 package com.android.server.appop;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.AppOpsManager;
 import android.os.UserHandle;
@@ -33,9 +34,8 @@ import java.util.Map;
 
 /**
  * Provider of legacy app-ops data for new permission subsystem.
- *
- * @hide
  */
+@Hide
 public class AppOpMigrationHelperImpl implements AppOpMigrationHelper {
     private SparseArray<Map<Integer, Map<String, Integer>>> mAppIdAppOpModes = null;
     private SparseArray<Map<String, Map<String, Integer>>> mPackageAppOpModes = null;

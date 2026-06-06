@@ -29,8 +29,6 @@ import com.android.systemui.communal.shared.model.CommunalTransitionKeys
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
-import com.android.systemui.keyguard.KeyguardWmStateRefactor
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.BiometricUnlockMode
 import com.android.systemui.keyguard.shared.model.DozeStateModel
@@ -64,7 +62,6 @@ constructor(
     powerInteractor: PowerInteractor,
     keyguardOcclusionInteractor: KeyguardOcclusionInteractor,
     private val dreamManager: DreamManager,
-    private val deviceEntryInteractor: DeviceEntryInteractor,
 ) :
     TransitionInteractor(
         fromState = KeyguardState.DREAMING,
@@ -79,10 +76,8 @@ constructor(
     @SuppressLint("MissingPermission")
     override fun start() {
         listenForDreamingToAlternateBouncer()
-        listenForDreamingToOccluded()
-        listenForDreamingToGoneWhenDismissable()
+        listenForDreamingToOccludedOrGoneOrLockscreen()
         listenForDreamingToGoneFromBiometricUnlock()
-        listenForDreamingToLockscreenOrGone()
         listenForDreamingToAodOrDozing()
         listenForTransitionToCamera(scope, keyguardInteractor)
         listenForDreamingToGlanceableHubFromPowerButton()
@@ -143,7 +138,7 @@ constructor(
         }
     }
 
-    fun startToLockscreenOrGlanceableHubTransition(openHub: Boolean) {
+    fun startTransitionFromDream(openHub: Boolean) {
         scope.launch {
             if (
                 transitionInteractor.startedKeyguardTransitionStep.value.to ==
@@ -160,61 +155,54 @@ constructor(
                                 else null,
                         )
                     } else {
-                        startTransitionTo(
-                            KeyguardState.LOCKSCREEN,
-                            ownerReason = "Dream has ended and device is awake",
-                        )
+                        if (isDismissible()) {
+                            startTransitionTo(
+                                KeyguardState.GONE,
+                                ownerReason = "Dream has ended and device is dismissible",
+                            )
+                        } else {
+                            startTransitionTo(
+                                KeyguardState.LOCKSCREEN,
+                                ownerReason = "Dream has ended and device is awake",
+                            )
+                        }
                     }
                 }
             }
         }
     }
 
-    @OptIn(FlowPreview::class)
-    private fun listenForDreamingToOccluded() {
-        if (!KeyguardWmStateRefactor.isEnabled) {
-            scope.launch {
-                combine(
-                        keyguardInteractor.isKeyguardOccluded,
-                        keyguardInteractor.isAbleToDream,
-                        ::Pair,
-                    )
-                    // Debounce signals since there is a race condition between the occluded and
-                    // dreaming signals when starting or stopping dreaming. We therefore add a small
-                    // delay to give enough time for occluded to flip to false when the dream
-                    // ends, to avoid transitioning to OCCLUDED erroneously when exiting the dream.
-                    .debounce(100.milliseconds)
-                    .filterRelevantKeyguardStateAnd { (isOccluded, isDreaming) ->
-                        isOccluded && !isDreaming
-                    }
-                    .collect {
-                        startTransitionTo(
-                            toState = KeyguardState.OCCLUDED,
-                            ownerReason = "Occluded but no longer dreaming",
-                        )
-                    }
-            }
+    fun dismissFromDreaming() {
+        scope.launch {
+            startTransitionTo(KeyguardState.GONE, ownerReason = "Dismiss from dreaming")
         }
     }
 
-    private fun listenForDreamingToLockscreenOrGone() {
+    @OptIn(FlowPreview::class)
+    private fun listenForDreamingToOccludedOrGoneOrLockscreen() {
+        if (SceneContainerFlag.isEnabled) return
         scope.launch {
-            keyguardInteractor.isAbleToDream
-                .filterRelevantKeyguardStateAnd { !it }
-                .sample(
-                    if (SceneContainerFlag.isEnabled) {
-                        deviceEntryInteractor.isUnlocked
-                    } else {
-                        keyguardInteractor.isKeyguardDismissible
-                    },
+            combine(
+                    keyguardInteractor.isKeyguardOccluded,
+                    keyguardInteractor.isDreamingNotDozing,
                     ::Pair,
                 )
-                .collect { (_, dismissable) ->
-                    // TODO(b/349837588): Add check for -> OCCLUDED.
-                    if (dismissable) {
+                // Debounce signals since there is a race condition between the occluded and
+                // dreaming signals when starting or stopping dreaming. We therefore add a small
+                // delay to give enough time for occluded to flip to false when the dream
+                // ends, to avoid transitioning to OCCLUDED erroneously when exiting the dream.
+                .debounce(100.milliseconds)
+                .filterRelevantKeyguardStateAnd { (isOccluded, isDreaming) -> !isDreaming }
+                .collect { (isOccluded, isDreaming) ->
+                    if (isDismissible()) {
                         startTransitionTo(
                             KeyguardState.GONE,
                             ownerReason = "No longer dreaming; dismissable",
+                        )
+                    } else if (isOccluded) {
+                        startTransitionTo(
+                            toState = KeyguardState.OCCLUDED,
+                            ownerReason = "Occluded but no longer dreaming",
                         )
                     } else {
                         startTransitionTo(
@@ -226,36 +214,13 @@ constructor(
         }
     }
 
-    private fun listenForDreamingToGoneWhenDismissable() {
-        if (SceneContainerFlag.isEnabled) {
-            return
-        }
-
-        if (KeyguardWmStateRefactor.isEnabled) {
-            return
-        }
-
-        scope.launch {
-            keyguardInteractor.isAbleToDream
-                .filterRelevantKeyguardStateAnd { isDreaming -> !isDreaming }
-                .collect {
-                    if (
-                        keyguardInteractor.isKeyguardDismissible.value &&
-                            !keyguardInteractor.isKeyguardShowing.value
-                    ) {
-                        startTransitionTo(KeyguardState.GONE)
-                    }
-                }
-        }
-    }
-
     private fun listenForDreamingToGoneFromBiometricUnlock() {
         // TODO(b/353542570): Adaptation for scene framework is needed
         if (SceneContainerFlag.isEnabled) return
         scope.launch {
             keyguardInteractor.biometricUnlockState
                 .filterRelevantKeyguardStateAnd { biometricUnlockState ->
-                    biometricUnlockState.mode == BiometricUnlockMode.WAKE_AND_UNLOCK_FROM_DREAM
+                    biometricUnlockState.mode == BiometricUnlockMode.WAKE_AND_DISMISS_FROM_DREAM
                 }
                 .collect { startTransitionTo(KeyguardState.GONE) }
         }
@@ -284,6 +249,11 @@ constructor(
                     else -> DEFAULT_DURATION
                 }.inWholeMilliseconds
         }
+    }
+
+    private fun isDismissible(): Boolean {
+        return keyguardInteractor.isKeyguardDismissible.value &&
+            !keyguardInteractor.isKeyguardShowing.value
     }
 
     companion object {

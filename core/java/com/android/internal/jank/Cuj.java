@@ -56,8 +56,10 @@ public class Cuj {
     public static final int CUJ_LOCKSCREEN_PASSWORD_DISAPPEAR = 20;
     public static final int CUJ_LOCKSCREEN_PATTERN_DISAPPEAR = 21;
     public static final int CUJ_LOCKSCREEN_PIN_DISAPPEAR = 22;
-    public static final int CUJ_LOCKSCREEN_TRANSITION_FROM_AOD = 23;
-    public static final int CUJ_LOCKSCREEN_TRANSITION_TO_AOD = 24;
+    // Previously CUJ_LOCKSCREEN_TRANSITION_FROM_AOD
+    public static final int CUJ_KEYGUARD_TRANSITION_AOD_TO_LOCKSCREEN = 23;
+    // Previously CUJ_LOCKSCREEN_TRANSITION_TO_AOD
+    public static final int CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_AOD = 24;
     public static final int CUJ_LAUNCHER_OPEN_ALL_APPS = 25;
     public static final int CUJ_LAUNCHER_ALL_APPS_SCROLL = 26;
     public static final int CUJ_LAUNCHER_APP_LAUNCH_FROM_WIDGET = 27;
@@ -73,8 +75,10 @@ public class Cuj {
     public static final int CUJ_USER_SWITCH = 37;
     public static final int CUJ_SPLASHSCREEN_AVD = 38;
     public static final int CUJ_SPLASHSCREEN_EXIT_ANIM = 39;
-    public static final int CUJ_SCREEN_OFF = 40;
-    public static final int CUJ_SCREEN_OFF_SHOW_AOD = 41;
+    // Previously CUJ_SCREEN_OFF
+    public static final int CUJ_KEYGUARD_AOD_ENTER_ANIMATION = 40;
+    // Previously CUJ_SCREEN_OFF_SHOW_AOD
+    public static final int CUJ_KEYGUARD_TRANSITION_GONE_TO_AOD = 41;
     public static final int CUJ_ONE_HANDED_ENTER_TRANSITION = 42;
     public static final int CUJ_ONE_HANDED_EXIT_TRANSITION = 43;
     public static final int CUJ_UNFOLD_ANIM = 44;
@@ -476,8 +480,225 @@ public class Cuj {
      */
     public static final int CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN = 144;
 
+    /**
+     * Tracks show animation for Cue bar. Cue bar is a floating bar that appears on the screen to
+     * provide personalized contextual actions based on the current app. Please follow
+     * go/cuebar-e2e-playbook to trigger Cue bar.
+     *
+     * <p>Tracking begins when the cue bar UI starts to show and ends when cue bar UI show
+     * completely.
+     */
+    public static final int CUJ_AMBIENT_CUE_SHOW = 145;
+
+    /**
+     * Tracks hide animation for Cue bar. Cue bar is a floating bar that appears on the screen to
+     * provide personalized contextual actions based on the current app. Please follow
+     * go/cuebar-e2e-playbook to trigger Cue bar.
+     *
+     * <p>Tracking begins when the cue bar UI starts to hide (a user click the close button, switch
+     * to another task, etc) and ends when cue bar UI disappears completely.
+     */
+    public static final int CUJ_AMBIENT_CUE_HIDE = 146;
+
+    /**
+     * Tracks expand animation for Cue bar. Cue bar is a floating bar that appears on the screen to
+     * provide personalized contextual actions based on the current app. Please follow
+     * go/cuebar-e2e-playbook to trigger Cue bar.
+     *
+     * <p>Tracking begins when a user click the cue bar to expand the action list and ends then all
+     * actions show.
+     */
+    public static final int CUJ_AMBIENT_CUE_EXPAND = 147;
+
+    /**
+     * Tracks collapse animation for Cue bar. Cue bar is a floating bar that appears on the screen
+     * to provide personalized contextual actions based on the current app. Please follow
+     * go/cuebar-e2e-playbook to trigger Cue bar.
+     *
+     * <p>Tracking begins when the cue bar UI tap other region to collapse the action list and ends
+     * when action list disappear completely.
+     */
+    public static final int CUJ_AMBIENT_CUE_COLLAPSE = 148;
+
+    /**
+     * Tracking transition from primary auth (PIN/pattern/password bouncer) to the biometric auth
+     * bouncer during secure lock device two-factor authentication.
+     */
+    public static final int CUJ_BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_APPEAR = 149;
+
+    /**
+     * Tracking bouncer dismissal following two-factor authentication completion in secure
+     * lock device.
+     */
+    public static final int CUJ_BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_DISAPPEAR = 150;
+
+    /**
+     * Track the animation of an app back into its status bar ongoing notification chip when
+     * returning Home.
+     *
+     * <p>Tracking starts when the RemoteTransition registered to handle the transition from the app
+     * to Home is sent the startAnimation()/takeOverAnimation() signal and starts the animation.
+     * Tracking ends when the animation is fully settled and the transition is complete.</p>
+     */
+    public static final int CUJ_STATUS_BAR_APP_RETURN_TO_ONGOING_CHIP = 151;
+
+    /**
+     * Tracking transition from HUN to dual shade notifications overlay. Tracking starts on swipe
+     * down from the HUN and ends when the dual shade notifications overlay is fully expanded.
+     */
+    public static final int CUJ_HUN_TO_DUAL_SHADE_NOTIF_OVERLAY = 152;
+
+    /**
+     * Tracks the Desktop Mode Desk Switch animation which covers the move from one desk to another.
+     *
+     * <p>This CUJ can be triggered using a keyboard shortcut (“ACTION + CTRL + ]“ or
+     * “ACTION + CTRL + [“), or by tapping the taskbar app icon of an app that lives in a desk that
+     * is currently not visible.
+     */
+    public static final int CUJ_DESKTOP_MODE_DESK_SWITCH = 153;
+
+    /**
+     * Tracks the Wear Bouncer exit animation.
+     *
+     * <p>Tracking starts when the bouncer starts to exit and ends when the bouncer is fully
+     * dismissed.
+     */
+    public static final int CUJ_WEAR_BOUNCER_EXIT_ANIMATION = 154;
+
+    /**
+     * Tracks the Wear Bouncer pin pad entry animation.
+     * This accounts for only the view with pin entry buttons + back and enter buttons.
+     *
+     * <p>Tracking starts per digit entry when the user taps the digit, and ands after the animation
+     * completes.
+     */
+    public static final int CUJ_WEAR_BOUNCER_PIN_PAD_ENTRY = 155;
+
+    /**
+     * Tracks the Wear Bouncer pin dot added animation. This accounts for only the pin dots at the top of bouncer.
+     *
+     * <p>Tracking starts per digit entry when the user taps the digit, and ands after the animation
+     * completes.
+     */
+    public static final int CUJ_WEAR_BOUNCER_PIN_DOT_ADDED = 156;
+
+    /**
+     * Tracks the Wear Bouncer pattern entry animation.
+     *
+     * <p>Tracking starts when the pattern entry begins and ends when the whole pattern is fully
+     * entered.
+     */
+    public static final int CUJ_WEAR_BOUNCER_PATTERN_ENTRY = 157;
+
+    /**
+     * Tracks the Wear Alert Notification Dialog open animation.
+     *
+     * <p>Tracking starts when the alert notification dialog starts to open and ends when the dialog
+     * is fully expanded. This CUJ is triggered when receiving a notification on the watch and
+     * glancing at it to display it full screen.
+     */
+    public static final int CUJ_WEAR_ALERT_NOTIFICATION_DIALOG = 158;
+
+    /**
+     * Tracks the transition step from keyguard to sleep/doze when AOD is off
+     */
+    public static final int CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_DOZING = 159;
+
+    /**
+     * Tracks the transition step from gone (unlocked) to sleep/doze when AOD is off
+     */
+    public static final int CUJ_KEYGUARD_TRANSITION_GONE_TO_DOZING = 160;
+
+    /**
+     * Tracks the drag-resizing at the client side.
+     */
+    public static final int CUJ_CLIENT_DRAG_RESIZING = 161;
+
+    /**
+     * Tracks the Desktop Mode Taskbar indicator update.
+     */
+    public static final int CUJ_DESKTOP_MODE_TASKBAR_INDICATOR_UPDATE = 162;
+
+    /**
+     * Tracks the Desktop Mode Taskbar multi-instance menu open.
+     */
+    public static final int CUJ_DESKTOP_MODE_TASKBAR_MULTI_INSTANCE_MENU_OPEN = 163;
+
+    /**
+     * Tracks the Taskbar recent apps appearing.
+     */
+    public static final int CUJ_TASKBAR_ICON_APPEAR = 164;
+
+    /**
+     * Tracks the app update animation.
+     */
+    public static final int CUJ_APP_UPDATE = 165;
+
+    /**
+     * Tracks the Launcher transition from Overview to home.
+     */
+    public static final int CUJ_LAUNCHER_RECENTS_TO_HOME = 166;
+
+    /**
+     * Tracks the Desktop Mode home screen peek animation.
+     */
+    public static final int CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK = 167;
+
+    /**
+     * Tracks the Desktop Mode home screen unpeek animation.
+     */
+    public static final int CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK = 168;
+
+    /**
+     * Tracks the Wear Origin Transition Open animation.
+     *
+     * <p>This includes transitions such as opening a complication (on a Koru Watchface) or tapping
+     * on a tile component from wear 6.1+
+     */
+    public static final int CUJ_WEAR_ORIGIN_TRANSITION_OPEN = 169;
+
+    /**
+     * Tracks the Jank in transitions handled by WearAppLaunchMixinTransition.
+     *
+     * <p>This includes opening the launcher or recents in sysui.
+     */
+    public static final int CUJ_WEAR_APP_LAUNCH_TRANSITION = 170;
+
+    /** Track drag window release animation in desktop mode. */
+    public static final int CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE = 171;
+
+    /** Track tha jank in desk-to-fullscreen slide-in transitions. */
+    public static final int CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE = 172;
+
+    /** Tracks the Dream Switcher edge swipe animation. */
+    public static final int CUJ_DREAM_SWITCHER_EDGE_SWIPE = 173;
+
+    /** Track cross-display window drag interaction in desktop mode. */
+    public static final int CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW = 174;
+
+    /** Track cross-display drag window release animation in desktop mode. */
+    public static final int CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE = 175;
+
+    /** Tracks the jank when opening the Internet details tile. */
+    public static final int CUJ_SHADE_INTERNET_DETAILS_OPEN = 176;
+
+    /** Tracks the jank when opening the Bluetooth details tile. */
+    public static final int CUJ_SHADE_BLUETOOTH_DETAILS_OPEN = 177;
+
+    /** Tracks the jank when opening a general details tile in QS. */
+    public static final int CUJ_SHADE_TILE_DETAILS_OPEN = 178;
+
+    /**
+     * Tracks the device entry authentication ripple animation.
+     *
+     * <p> Tracking starts when the auth ripple is triggered for device entry
+     * from face auth, fingerprint auth, or the device entry icon and
+     * finishes when the animation ends.
+     */
+    public static final int CUJ_UNLOCK_AUTH_RIPPLE = 179;
+
     // When adding a CUJ, update this and make sure to also update CUJ_TO_STATSD_INTERACTION_TYPE.
-    @VisibleForTesting static final int LAST_CUJ = CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN;
+    @VisibleForTesting static final int LAST_CUJ = CUJ_UNLOCK_AUTH_RIPPLE;
 
     /** @hide */
     @IntDef({
@@ -503,8 +724,8 @@ public class Cuj {
             CUJ_LOCKSCREEN_PASSWORD_DISAPPEAR,
             CUJ_LOCKSCREEN_PATTERN_DISAPPEAR,
             CUJ_LOCKSCREEN_PIN_DISAPPEAR,
-            CUJ_LOCKSCREEN_TRANSITION_FROM_AOD,
-            CUJ_LOCKSCREEN_TRANSITION_TO_AOD,
+            CUJ_KEYGUARD_TRANSITION_AOD_TO_LOCKSCREEN,
+            CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_AOD,
             CUJ_LAUNCHER_OPEN_ALL_APPS,
             CUJ_LAUNCHER_ALL_APPS_SCROLL,
             CUJ_LAUNCHER_APP_LAUNCH_FROM_WIDGET,
@@ -520,8 +741,8 @@ public class Cuj {
             CUJ_USER_SWITCH,
             CUJ_SPLASHSCREEN_AVD,
             CUJ_SPLASHSCREEN_EXIT_ANIM,
-            CUJ_SCREEN_OFF,
-            CUJ_SCREEN_OFF_SHOW_AOD,
+            CUJ_KEYGUARD_AOD_ENTER_ANIMATION,
+            CUJ_KEYGUARD_TRANSITION_GONE_TO_AOD,
             CUJ_ONE_HANDED_ENTER_TRANSITION,
             CUJ_ONE_HANDED_EXIT_TRANSITION,
             CUJ_UNFOLD_ANIM,
@@ -614,6 +835,41 @@ public class Cuj {
             CUJ_LAUNCHER_WIDGET_PICKER_APP_EXPAND,
             CUJ_DESKTOP_MODE_MOVE_TO_SPLIT_SCREEN,
             CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN,
+            CUJ_AMBIENT_CUE_SHOW,
+            CUJ_AMBIENT_CUE_HIDE,
+            CUJ_AMBIENT_CUE_EXPAND,
+            CUJ_AMBIENT_CUE_COLLAPSE,
+            CUJ_BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_APPEAR,
+            CUJ_BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_DISAPPEAR,
+            CUJ_STATUS_BAR_APP_RETURN_TO_ONGOING_CHIP,
+            CUJ_HUN_TO_DUAL_SHADE_NOTIF_OVERLAY,
+            CUJ_DESKTOP_MODE_DESK_SWITCH,
+            CUJ_WEAR_BOUNCER_EXIT_ANIMATION,
+            CUJ_WEAR_BOUNCER_PIN_PAD_ENTRY,
+            CUJ_WEAR_BOUNCER_PIN_DOT_ADDED,
+            CUJ_WEAR_BOUNCER_PATTERN_ENTRY,
+            CUJ_WEAR_ALERT_NOTIFICATION_DIALOG,
+            CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_DOZING,
+            CUJ_KEYGUARD_TRANSITION_GONE_TO_DOZING,
+            CUJ_CLIENT_DRAG_RESIZING,
+            CUJ_DESKTOP_MODE_TASKBAR_INDICATOR_UPDATE,
+            CUJ_DESKTOP_MODE_TASKBAR_MULTI_INSTANCE_MENU_OPEN,
+            CUJ_TASKBAR_ICON_APPEAR,
+            CUJ_APP_UPDATE,
+            CUJ_LAUNCHER_RECENTS_TO_HOME,
+            CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK,
+            CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK,
+            CUJ_WEAR_ORIGIN_TRANSITION_OPEN,
+            CUJ_WEAR_APP_LAUNCH_TRANSITION,
+            CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE,
+            CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE,
+            CUJ_DREAM_SWITCHER_EDGE_SWIPE,
+            CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW,
+            CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE,
+            CUJ_SHADE_INTERNET_DETAILS_OPEN,
+            CUJ_SHADE_BLUETOOTH_DETAILS_OPEN,
+            CUJ_SHADE_TILE_DETAILS_OPEN,
+            CUJ_UNLOCK_AUTH_RIPPLE
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface CujType {}
@@ -648,8 +904,8 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LOCKSCREEN_PASSWORD_DISAPPEAR] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LOCKSCREEN_PASSWORD_DISAPPEAR;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LOCKSCREEN_PATTERN_DISAPPEAR] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LOCKSCREEN_PATTERN_DISAPPEAR;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LOCKSCREEN_PIN_DISAPPEAR] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LOCKSCREEN_PIN_DISAPPEAR;
-        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LOCKSCREEN_TRANSITION_FROM_AOD] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LOCKSCREEN_TRANSITION_FROM_AOD;
-        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LOCKSCREEN_TRANSITION_TO_AOD] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LOCKSCREEN_TRANSITION_TO_AOD;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_KEYGUARD_TRANSITION_AOD_TO_LOCKSCREEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LOCKSCREEN_TRANSITION_FROM_AOD;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_AOD] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LOCKSCREEN_TRANSITION_TO_AOD;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_OPEN_ALL_APPS] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_OPEN_ALL_APPS;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_ALL_APPS_SCROLL] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_ALL_APPS_SCROLL;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_APP_LAUNCH_FROM_WIDGET] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_APP_LAUNCH_FROM_WIDGET;
@@ -665,8 +921,8 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_USER_SWITCH] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__USER_SWITCH;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SPLASHSCREEN_AVD] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SPLASHSCREEN_AVD;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SPLASHSCREEN_EXIT_ANIM] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SPLASHSCREEN_EXIT_ANIM;
-        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SCREEN_OFF] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SCREEN_OFF;
-        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SCREEN_OFF_SHOW_AOD] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SCREEN_OFF_SHOW_AOD;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_KEYGUARD_AOD_ENTER_ANIMATION] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SCREEN_OFF;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_KEYGUARD_TRANSITION_GONE_TO_AOD] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SCREEN_OFF_SHOW_AOD;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_ONE_HANDED_ENTER_TRANSITION] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__ONE_HANDED_ENTER_TRANSITION;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_ONE_HANDED_EXIT_TRANSITION] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__ONE_HANDED_EXIT_TRANSITION;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_UNFOLD_ANIM] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__UNFOLD_ANIM;
@@ -760,6 +1016,41 @@ public class Cuj {
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_WIDGET_PICKER_APP_EXPAND] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_WIDGET_PICKER_APP_EXPAND;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_MOVE_TO_SPLIT_SCREEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_MOVE_TO_SPLIT_SCREEN;
         CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_AMBIENT_CUE_SHOW] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__AMBIENT_CUE_SHOW;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_AMBIENT_CUE_HIDE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__AMBIENT_CUE_HIDE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_AMBIENT_CUE_EXPAND] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__AMBIENT_CUE_EXPAND;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_AMBIENT_CUE_COLLAPSE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__AMBIENT_CUE_COLLAPSE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_APPEAR] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_APPEAR;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_DISAPPEAR] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_DISAPPEAR;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_STATUS_BAR_APP_RETURN_TO_ONGOING_CHIP] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__STATUS_BAR_APP_RETURN_TO_ONGOING_CHIP;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_HUN_TO_DUAL_SHADE_NOTIF_OVERLAY] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__HUN_TO_DUAL_SHADE_NOTIF_OVERLAY;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_DESK_SWITCH] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_DESK_SWITCH;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_BOUNCER_EXIT_ANIMATION] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_BOUNCER_EXIT_ANIMATION;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_BOUNCER_PIN_PAD_ENTRY] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_BOUNCER_PIN_PAD_ENTRY;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_BOUNCER_PIN_DOT_ADDED] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_BOUNCER_PIN_DOT_ADDED;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_BOUNCER_PATTERN_ENTRY] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_BOUNCER_PATTERN_ENTRY;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_ALERT_NOTIFICATION_DIALOG] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_ALERT_NOTIFICATION_DIALOG;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_DOZING] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__KEYGUARD_TRANSITION_LOCKSCREEN_TO_DOZING;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_KEYGUARD_TRANSITION_GONE_TO_DOZING] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__KEYGUARD_TRANSITION_GONE_TO_DOZING;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_CLIENT_DRAG_RESIZING] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__CLIENT_DRAG_RESIZING;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_TASKBAR_INDICATOR_UPDATE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_TASKBAR_INDICATOR_UPDATE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_TASKBAR_MULTI_INSTANCE_MENU_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_TASKBAR_MULTI_INSTANCE_MENU_OPEN;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_TASKBAR_ICON_APPEAR] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__TASKBAR_ICON_APPEAR;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_APP_UPDATE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__APP_UPDATE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_LAUNCHER_RECENTS_TO_HOME] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__LAUNCHER_RECENTS_TO_HOME;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_HOME_SCREEN_PEEK;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_HOME_SCREEN_UNPEEK;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_ORIGIN_TRANSITION_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_ORIGIN_TRANSITION_OPEN;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_WEAR_APP_LAUNCH_TRANSITION] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__WEAR_APP_LAUNCH_TRANSITION;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_DRAG_WINDOW_RELEASE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DREAM_SWITCHER_EDGE_SWIPE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DREAM_SWITCHER_EDGE_SWIPE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SHADE_INTERNET_DETAILS_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SHADE_INTERNET_DETAILS_OPEN;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SHADE_BLUETOOTH_DETAILS_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SHADE_BLUETOOTH_DETAILS_OPEN;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_SHADE_TILE_DETAILS_OPEN] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__SHADE_TILE_DETAILS_OPEN;
+        CUJ_TO_STATSD_INTERACTION_TYPE[CUJ_UNLOCK_AUTH_RIPPLE] = FrameworkStatsLog.UIINTERACTION_FRAME_INFO_REPORTED__INTERACTION_TYPE__UNLOCK_AUTH_RIPPLE;
     }
 
     private Cuj() {
@@ -820,10 +1111,10 @@ public class Cuj {
                 return "LOCKSCREEN_PATTERN_DISAPPEAR";
             case CUJ_LOCKSCREEN_PIN_DISAPPEAR:
                 return "LOCKSCREEN_PIN_DISAPPEAR";
-            case CUJ_LOCKSCREEN_TRANSITION_FROM_AOD:
-                return "LOCKSCREEN_TRANSITION_FROM_AOD";
-            case CUJ_LOCKSCREEN_TRANSITION_TO_AOD:
-                return "LOCKSCREEN_TRANSITION_TO_AOD";
+            case CUJ_KEYGUARD_TRANSITION_AOD_TO_LOCKSCREEN:
+                return "KEYGUARD_TRANSITION_AOD_TO_LOCKSCREEN";
+            case CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_AOD:
+                return "KEYGUARD_TRANSITION_LOCKSCREEN_TO_AOD";
             case CUJ_LAUNCHER_OPEN_ALL_APPS :
                 return "LAUNCHER_OPEN_ALL_APPS";
             case CUJ_LAUNCHER_ALL_APPS_SCROLL:
@@ -854,10 +1145,10 @@ public class Cuj {
                 return "SPLASHSCREEN_AVD";
             case CUJ_SPLASHSCREEN_EXIT_ANIM:
                 return "SPLASHSCREEN_EXIT_ANIM";
-            case CUJ_SCREEN_OFF:
-                return "SCREEN_OFF";
-            case CUJ_SCREEN_OFF_SHOW_AOD:
-                return "SCREEN_OFF_SHOW_AOD";
+            case CUJ_KEYGUARD_AOD_ENTER_ANIMATION:
+                return "KEYGUARD_AOD_ENTER_ANIMATION";
+            case CUJ_KEYGUARD_TRANSITION_GONE_TO_AOD:
+                return "KEYGUARD_TRANSITION_GONE_TO_AOD";
             case CUJ_ONE_HANDED_ENTER_TRANSITION:
                 return "ONE_HANDED_ENTER_TRANSITION";
             case CUJ_ONE_HANDED_EXIT_TRANSITION:
@@ -1044,6 +1335,76 @@ public class Cuj {
                 return "DESKTOP_MODE_MOVE_TO_SPLIT_SCREEN";
             case CUJ_DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN:
                 return "DESKTOP_MODE_MOVE_FROM_SPLIT_SCREEN";
+            case CUJ_AMBIENT_CUE_SHOW:
+                return "AMBIENT_CUE_SHOW";
+            case CUJ_AMBIENT_CUE_HIDE:
+                return "AMBIENT_CUE_HIDE";
+            case CUJ_AMBIENT_CUE_EXPAND:
+                return "AMBIENT_CUE_EXPAND";
+            case CUJ_AMBIENT_CUE_COLLAPSE:
+                return "AMBIENT_CUE_COLLAPSE";
+            case CUJ_BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_APPEAR:
+                return "BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_APPEAR";
+            case CUJ_BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_DISAPPEAR:
+                return "BOUNCER_SECURE_LOCK_DEVICE_BIOMETRIC_AUTH_DISAPPEAR";
+            case CUJ_STATUS_BAR_APP_RETURN_TO_ONGOING_CHIP:
+                return "STATUS_BAR_APP_RETURN_TO_ONGOING_CHIP";
+            case CUJ_HUN_TO_DUAL_SHADE_NOTIF_OVERLAY:
+                return "HUN_TO_DUAL_SHADE_NOTIF_OVERLAY";
+            case CUJ_DESKTOP_MODE_DESK_SWITCH:
+                return "DESKTOP_MODE_DESK_SWITCH";
+            case CUJ_WEAR_BOUNCER_EXIT_ANIMATION:
+                return "WEAR_BOUNCER_EXIT_ANIMATION";
+            case CUJ_WEAR_BOUNCER_PIN_PAD_ENTRY:
+                return "WEAR_BOUNCER_PIN_PAD_ENTRY";
+            case CUJ_WEAR_BOUNCER_PIN_DOT_ADDED:
+                return "WEAR_BOUNCER_PIN_DOT_ADDED";
+            case CUJ_WEAR_BOUNCER_PATTERN_ENTRY:
+                return "WEAR_BOUNCER_PATTERN_ENTRY";
+           case CUJ_WEAR_ALERT_NOTIFICATION_DIALOG:
+                return "WEAR_ALERT_NOTIFICATION_DIALOG";
+            case CUJ_KEYGUARD_TRANSITION_LOCKSCREEN_TO_DOZING:
+                return "KEYGUARD_TRANSITION_LOCKSCREEN_TO_DOZING";
+            case CUJ_KEYGUARD_TRANSITION_GONE_TO_DOZING:
+                return "KEYGUARD_TRANSITION_GONE_TO_DOZING";
+            case CUJ_CLIENT_DRAG_RESIZING:
+                return "CLIENT_DRAG_RESIZING";
+            case CUJ_DESKTOP_MODE_TASKBAR_INDICATOR_UPDATE:
+                return "DESKTOP_MODE_TASKBAR_INDICATOR_UPDATE";
+            case CUJ_DESKTOP_MODE_TASKBAR_MULTI_INSTANCE_MENU_OPEN:
+                return "DESKTOP_MODE_TASKBAR_MULTI_INSTANCE_MENU_OPEN";
+            case CUJ_TASKBAR_ICON_APPEAR:
+                return "TASKBAR_ICON_APPEAR";
+            case CUJ_APP_UPDATE:
+                return "APP_UPDATE";
+            case CUJ_LAUNCHER_RECENTS_TO_HOME:
+                return "LAUNCHER_RECENTS_TO_HOME";
+            case CUJ_DESKTOP_MODE_HOME_SCREEN_PEEK:
+                return "DESKTOP_MODE_HOME_SCREEN_PEEK";
+            case CUJ_DESKTOP_MODE_HOME_SCREEN_UNPEEK:
+                return "DESKTOP_MODE_HOME_SCREEN_UNPEEK";
+            case CUJ_WEAR_ORIGIN_TRANSITION_OPEN:
+                return "WEAR_ORIGIN_TRANSITION_OPEN";
+            case CUJ_WEAR_APP_LAUNCH_TRANSITION:
+                return "WEAR_APP_LAUNCH_TRANSITION";
+            case CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE:
+                return "DESKTOP_MODE_DRAG_WINDOW_RELEASE";
+            case CUJ_DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE:
+                return "DESKTOP_MODE_DESK_TO_FULLSCREEN_SLIDE";
+            case CUJ_DREAM_SWITCHER_EDGE_SWIPE:
+                return "DREAM_SWITCHER_EDGE_SWIPE";
+            case CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW:
+                return "DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW";
+            case CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE:
+                return "DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE";
+            case CUJ_SHADE_INTERNET_DETAILS_OPEN:
+                return "SHADE_INTERNET_DETAILS_OPEN";
+            case CUJ_SHADE_BLUETOOTH_DETAILS_OPEN:
+                return "SHADE_BLUETOOTH_DETAILS_OPEN";
+            case CUJ_SHADE_TILE_DETAILS_OPEN:
+                return "SHADE_TILE_DETAILS_OPEN";
+            case CUJ_UNLOCK_AUTH_RIPPLE:
+                return "UNLOCK_AUTH_RIPPLE";
         }
         return "UNKNOWN";
     }

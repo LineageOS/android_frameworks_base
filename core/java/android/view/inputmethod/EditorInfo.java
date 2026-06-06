@@ -27,6 +27,7 @@ import static android.view.inputmethod.Flags.FLAG_EDITORINFO_HANDWRITING_ENABLED
 import static android.view.inputmethod.Flags.FLAG_PUBLIC_AUTOFILL_ID_IN_EDITORINFO;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -104,6 +105,7 @@ public class EditorInfo implements InputType, Parcelable {
      *               1                   TYPE_TEXT_FLAG_IME_MULTI_LINE
      *              1                    TYPE_TEXT_FLAG_NO_SUGGESTIONS
      *             1                     TYPE_TEXT_FLAG_ENABLE_TEXT_CONVERSION_SUGGESTIONS
+     *            1                      TYPE_TEXT_FLAG_ENABLE_TEXT_SUGGESTION_SELECTED
      * |-------|-------|-------|-------|
      *                                1  TYPE_CLASS_NUMBER
      *                             1     TYPE_NUMBER_VARIATION_PASSWORD
@@ -310,8 +312,8 @@ public class EditorInfo implements InputType, Parcelable {
     /**
      * Flag of {@link #internalImeOptions}: flag is set when app window containing this
      * {@link EditorInfo} is using {@link Configuration#ORIENTATION_PORTRAIT} mode.
-     * @hide
      */
+    @Hide
     public static final int IME_INTERNAL_FLAG_APP_WINDOW_PORTRAIT = 0x00000001;
 
     /**
@@ -374,8 +376,8 @@ public class EditorInfo implements InputType, Parcelable {
 
     /**
      * Same as {@link android.R.attr#imeOptions} but for framework's internal-use only.
-     * @hide
      */
+    @Hide
     public int internalImeOptions = IME_NULL;
 
     /**
@@ -726,9 +728,8 @@ public class EditorInfo implements InputType, Parcelable {
      * SDK was not yet available. In order for EditorInfoCompat#isStylusHandwritingEnabled to return
      * the correct value for EditorInfo created by Android V TextView, the extras bundle value
      * should be set. This is the extras bundle key.
-     *
-     * @hide
      */
+    @Hide
     public static final String STYLUS_HANDWRITING_ENABLED_ANDROIDX_EXTRAS_KEY =
             "androidx.core.view.inputmethod.EditorInfoCompat.STYLUS_HANDWRITING_ENABLED";
 
@@ -786,12 +787,26 @@ public class EditorInfo implements InputType, Parcelable {
      * matter what user ID the calling process has.
      *
      * <p>Note also that pseudo handles such as {@link UserHandle#ALL} are not supported.</p>
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(INTERACT_ACROSS_USERS_FULL)
     @Nullable
     public UserHandle targetInputMethodUser = null;
+
+    /**
+     * If not {@code null}, this editor requires that an IME is used that is allowed by the given
+     * user's {@link android.app.admin.DevicePolicyManager#setPermittedInputMethods permitted IMEs}.
+     *
+     * <p>Note: This field will be silently ignored when
+     * {@link com.android.server.inputmethod.InputMethodSystemProperty#MULTI_CLIENT_IME_ENABLED} is
+     * {@code true}.</p>
+     *
+     * <p>Note also that pseudo handles such as {@link UserHandle#ALL} are not supported.</p>
+     */
+    @Hide
+    @RequiresPermission(INTERACT_ACROSS_USERS_FULL)
+    @Nullable
+    public UserHandle targetDevicePolicyUser = null;
 
     @IntDef({TrimPolicy.HEAD, TrimPolicy.TAIL})
     @Retention(RetentionPolicy.SOURCE)
@@ -850,8 +865,8 @@ public class EditorInfo implements InputType, Parcelable {
      * An internal variant of {@link #setInitialSurroundingText(CharSequence)}.
      *
      * @param surroundingText {@link SurroundingText} to be set.
-     * @hide
      */
+    @Hide
     public final void setInitialSurroundingTextInternal(@NonNull SurroundingText surroundingText) {
         mInitialSurroundingText = surroundingText;
     }
@@ -1248,8 +1263,8 @@ public class EditorInfo implements InputType, Parcelable {
      *
      * @param proto Stream to write the state to
      * @param fieldId FieldId of ViewRootImpl as defined in the parent message
-     * @hide
      */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
         proto.write(INPUT_TYPE, inputType);
@@ -1270,7 +1285,7 @@ public class EditorInfo implements InputType, Parcelable {
         dump(pw, prefix, true /* dumpExtras */);
     }
 
-    /** @hide */
+    @Hide
     public void dump(Printer pw, String prefix, boolean dumpExtras) {
         pw.println(prefix + "inputType=0x" + Integer.toHexString(inputType)
                 + " imeOptions=0x" + Integer.toHexString(imeOptions)
@@ -1308,8 +1323,8 @@ public class EditorInfo implements InputType, Parcelable {
 
     /**
      * @return A deep copy of {@link EditorInfo}.
-     * @hide
      */
+    @Hide
     @NonNull
     public final EditorInfo createCopyInternal() {
         final EditorInfo newEditorInfo = new EditorInfo();
@@ -1349,7 +1364,7 @@ public class EditorInfo implements InputType, Parcelable {
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeInt(inputType);
         dest.writeInt(imeOptions);
-        dest.writeString(privateImeOptions);
+        dest.writeString8(privateImeOptions);
         dest.writeInt(internalImeOptions);
         TextUtils.writeToParcel(actionLabel, dest, flags);
         dest.writeInt(actionId);
@@ -1359,10 +1374,10 @@ public class EditorInfo implements InputType, Parcelable {
         dest.writeInt(mInitialToolType);
         TextUtils.writeToParcel(hintText, dest, flags);
         TextUtils.writeToParcel(label, dest, flags);
-        dest.writeString(packageName);
+        dest.writeString8(packageName);
         dest.writeParcelable(autofillId, flags);
         dest.writeInt(fieldId);
-        dest.writeString(fieldName);
+        dest.writeString8(fieldName);
         dest.writeBundle(extras);
         dest.writeInt(mSupportedHandwritingGestureTypes);
         dest.writeInt(mSupportedHandwritingGesturePreviewTypes);
@@ -1378,9 +1393,10 @@ public class EditorInfo implements InputType, Parcelable {
         } else {
             LocaleList.getEmptyLocaleList().writeToParcel(dest, flags);
         }
-        dest.writeStringArray(contentMimeTypes);
+        dest.writeString8Array(contentMimeTypes);
         UserHandle.writeToParcel(targetInputMethodUser, dest);
         dest.writeBoolean(mWritingToolsEnabled);
+        UserHandle.writeToParcel(targetDevicePolicyUser, dest);
     }
 
     /**
@@ -1392,7 +1408,7 @@ public class EditorInfo implements InputType, Parcelable {
                     EditorInfo res = new EditorInfo();
                     res.inputType = source.readInt();
                     res.imeOptions = source.readInt();
-                    res.privateImeOptions = source.readString();
+                    res.privateImeOptions = source.readString8();
                     res.internalImeOptions = source.readInt();
                     res.actionLabel = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(source);
                     res.actionId = source.readInt();
@@ -1402,10 +1418,10 @@ public class EditorInfo implements InputType, Parcelable {
                     res.mInitialToolType = source.readInt();
                     res.hintText = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(source);
                     res.label = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(source);
-                    res.packageName = source.readString();
+                    res.packageName = source.readString8();
                     res.autofillId = source.readParcelable(AutofillId.class.getClassLoader(), android.view.autofill.AutofillId.class);
                     res.fieldId = source.readInt();
-                    res.fieldName = source.readString();
+                    res.fieldName = source.readString8();
                     res.extras = source.readBundle();
                     res.mSupportedHandwritingGestureTypes = source.readInt();
                     res.mSupportedHandwritingGesturePreviewTypes = source.readInt();
@@ -1419,9 +1435,10 @@ public class EditorInfo implements InputType, Parcelable {
                     }
                     LocaleList hintLocales = LocaleList.CREATOR.createFromParcel(source);
                     res.hintLocales = hintLocales.isEmpty() ? null : hintLocales;
-                    res.contentMimeTypes = source.readStringArray();
+                    res.contentMimeTypes = source.createString8Array();
                     res.targetInputMethodUser = UserHandle.readFromParcel(source);
                     res.mWritingToolsEnabled = source.readBoolean();
+                    res.targetDevicePolicyUser = UserHandle.readFromParcel(source);
                     return res;
                 }
 
@@ -1442,8 +1459,8 @@ public class EditorInfo implements InputType, Parcelable {
      *     <li>{@link #actionLabel}, {@link #hintText}, and {@link #label} are compared with
      *     {@link TextUtils#equals}, which does not account for Spans. </li>
      * </ul>
-     * @hide
      */
+    @Hide
     public boolean kindofEquals(@Nullable EditorInfo that) {
         if (that == null) return false;
         if (this == that) return true;

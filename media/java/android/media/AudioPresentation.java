@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.icu.util.ULocale;
@@ -60,8 +61,8 @@ public final class AudioPresentation implements Parcelable {
     /**
      * The ContentClassifier int definitions represent the AudioPresentation content
      * classifier (as per TS 103 190-1 v1.2.1 4.3.3.8.1)
-     * @hide
      */
+    @Hide
     @IntDef(
         value = {
         CONTENT_UNKNOWN,
@@ -114,7 +115,7 @@ public final class AudioPresentation implements Parcelable {
      */
     public static final int CONTENT_VOICEOVER               = 7;
 
-    /** @hide */
+    @Hide
     @IntDef(
         value = {
             MASTERING_NOT_INDICATED,

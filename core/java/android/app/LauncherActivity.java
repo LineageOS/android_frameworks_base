@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ComponentInfo;
@@ -448,9 +449,7 @@ public abstract class LauncherActivity extends ListActivity {
         return mPackageManager.queryIntentActivities(queryIntent, /* no flags */ 0);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void onSortResultList(List<ResolveInfo> results) {
         Collections.sort(results, new ResolveInfo.DisplayNameComparator(mPackageManager));
     }
@@ -475,9 +474,9 @@ public abstract class LauncherActivity extends ListActivity {
 
     /**
      * Whether or not to show icons in the list
-     * @hide keeping this private for now, since only Settings needs it
      * @return true to show icons beside the activity names, false otherwise
      */
+    @Hide
     protected boolean onEvaluateShowIcons() {
         return true;
     }

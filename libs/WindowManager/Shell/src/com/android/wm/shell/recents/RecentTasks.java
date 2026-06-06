@@ -16,6 +16,7 @@
 
 package com.android.wm.shell.recents;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Color;
 
@@ -38,11 +39,9 @@ public interface RecentTasks {
             Consumer<List<GroupedTaskInfo>> callback) {
     }
 
-    /**
-     * Adds the listener to be notified of whether the recent task animation is running.
-     */
-    default void addAnimationStateListener(Executor listenerExecutor, Consumer<Boolean> listener) {
-    }
+    /** Adds the listener to be notified of whether the recent task animation is running. */
+    default void addAnimationStateListener(
+            @NonNull Executor listenerExecutor, @NonNull AnimationStateListener listener) {}
 
     /**
      * Sets a background color on the transition root layered behind the outgoing task. {@code null}
@@ -50,5 +49,10 @@ public interface RecentTasks {
      * color is always shown at full opacity.
      */
     default void setTransitionBackgroundColor(@Nullable Color color) {
+    }
+
+    /** Gets notified of whether the recent task animation is running. */
+    interface AnimationStateListener {
+        void onAnimationStateChanged(int displayId, boolean isAnimating);
     }
 }

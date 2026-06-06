@@ -25,6 +25,7 @@ import android.view.WindowManager
 import androidx.annotation.VisibleForTesting
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.constraintlayout.widget.ConstraintSet
+import com.android.keyguard.logging.DeviceEntryIconLogger
 import com.android.systemui.biometrics.AuthController
 import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.dagger.qualifiers.Application
@@ -47,6 +48,7 @@ import com.android.systemui.res.R
 import com.android.systemui.shade.NotificationPanelView
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.statusbar.VibratorHelper
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import com.google.android.msdl.domain.MSDLPlayer
 import dagger.Lazy
 import javax.inject.Inject
@@ -62,6 +64,7 @@ constructor(
     @Main private val mainDispatcher: CoroutineDispatcher,
     private val authController: AuthController,
     private val windowManager: WindowManager,
+    private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
     @ShadeDisplayAware private val context: Context,
     private val notificationPanelView: NotificationPanelView,
     private val featureFlags: FeatureFlags,
@@ -73,6 +76,7 @@ constructor(
     private val msdlPlayer: Lazy<MSDLPlayer>,
     @LongPressTouchLog private val logBuffer: LogBuffer,
     @KeyguardBlueprintLog blueprintLogBuffer: LogBuffer,
+    private val deviceEntryIconLogger: DeviceEntryIconLogger,
 ) : KeyguardSection() {
     private val blueprintLogger = Logger(blueprintLogBuffer, TAG)
     private val deviceEntryIconViewId = R.id.device_entry_icon_view
@@ -97,6 +101,7 @@ constructor(
                 DeviceEntryIconViewBinder.bind(
                     applicationScope,
                     mainDispatcher,
+                    windowRootViewBlurInteractor,
                     it,
                     deviceEntryIconViewModel.get(),
                     deviceEntryForegroundViewModel.get(),
@@ -104,6 +109,7 @@ constructor(
                     falsingManager.get(),
                     vibratorHelper.get(),
                     msdlPlayer.get(),
+                    deviceEntryIconLogger,
                 )
         }
     }

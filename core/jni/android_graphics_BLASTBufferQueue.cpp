@@ -16,6 +16,9 @@
 
 #define LOG_TAG "BLASTBufferQueue"
 
+#include <android/gui/ITransactionHangCallback.h>
+#include <android/gui/ITransactionReadyCallback.h>
+#include <android_os_Parcel.h>
 #include <android_runtime/AndroidRuntime.h>
 #include <android_runtime/android_view_Surface.h>
 #include <android_util_Binder.h>
@@ -53,41 +56,6 @@ static JNIEnv* getenv(JavaVM* vm) {
     }
     return env;
 }
-
-struct {
-    jmethodID onTransactionHang;
-} gTransactionHangCallback;
-
-class TransactionHangCallbackWrapper : public LightRefBase<TransactionHangCallbackWrapper> {
-public:
-    explicit TransactionHangCallbackWrapper(JNIEnv* env, jobject jobject) {
-        env->GetJavaVM(&mVm);
-        mTransactionHangObject = env->NewGlobalRef(jobject);
-        LOG_ALWAYS_FATAL_IF(!mTransactionHangObject, "Failed to make global ref");
-    }
-
-    ~TransactionHangCallbackWrapper() {
-        if (mTransactionHangObject != nullptr) {
-            getenv(mVm)->DeleteGlobalRef(mTransactionHangObject);
-            mTransactionHangObject = nullptr;
-        }
-    }
-
-    void onTransactionHang(const std::string& reason) {
-        if (!mTransactionHangObject) {
-            return;
-        }
-        JNIEnv* env = getenv(mVm);
-        ScopedLocalRef<jstring> jReason(env, env->NewStringUTF(reason.c_str()));
-        getenv(mVm)->CallVoidMethod(mTransactionHangObject,
-                                    gTransactionHangCallback.onTransactionHang, jReason.get());
-        DieIfException(env, "Uncaught exception in TransactionHangCallback.");
-    }
-
-private:
-    JavaVM* mVm;
-    jobject mTransactionHangObject;
-};
 
 struct {
     jmethodID onWaitForBufferRelease;
@@ -168,10 +136,42 @@ private:
     jobject mCornerRadiiCallbackObject;
 };
 
+static BLASTBufferQueue::PerformOnJVMAttachedThread createPerformThunk(JNIEnv* env) {
+    JavaVM* vm = nullptr;
+    env->GetJavaVM(&vm);
+    return [vm](std::function<void()> func, std::binary_semaphore& semaphore) {
+        JNIEnv* env = nullptr;
+        bool shouldDetach = false;
+
+        if (vm->GetEnv((void**)&env, JNI_VERSION_1_4) != JNI_OK) {
+            if (vm->AttachCurrentThread(&env, nullptr) == JNI_OK) {
+                shouldDetach = true;
+            } else {
+                ALOGE("Failed to attach current thread to JVM in BBQ JNI perform thunk");
+                env = nullptr;
+            }
+        }
+
+        if (env != nullptr) {
+            func();
+
+            if (shouldDetach) {
+                vm->DetachCurrentThread();
+            }
+        } else {
+            ALOGE("Unable to attach current thread to JVM in BBQ JNI perform thunk");
+        }
+
+        semaphore.release();
+    };
+}
+
+
 static jlong nativeCreate(JNIEnv* env, jclass clazz, jstring jName,
                           jboolean updateDestinationFrame) {
     ScopedUtfChars name(env, jName);
     sp<BLASTBufferQueue> queue = sp<BLASTBufferQueue>::make(name.c_str(), updateDestinationFrame);
+    queue->setPerformOnJVMAttachedThread(createPerformThunk(env));
     queue->incStrong((void*)nativeCreate);
     return reinterpret_cast<jlong>(queue.get());
 }
@@ -188,47 +188,18 @@ static jobject nativeGetSurface(JNIEnv* env, jclass clazz, jlong ptr,
                                                   queue->getSurface(includeSurfaceControlHandle));
 }
 
-class JGlobalRefHolder {
-public:
-    JGlobalRefHolder(JavaVM* vm, jobject object) : mVm(vm), mObject(object) {}
-
-    virtual ~JGlobalRefHolder() {
-        getenv(mVm)->DeleteGlobalRef(mObject);
-        mObject = nullptr;
-    }
-
-    jobject object() { return mObject; }
-    JavaVM* vm() { return mVm; }
-
-private:
-    JGlobalRefHolder(const JGlobalRefHolder&) = delete;
-    void operator=(const JGlobalRefHolder&) = delete;
-
-    JavaVM* mVm;
-    jobject mObject;
-};
-
 static bool nativeSyncNextTransaction(JNIEnv* env, jclass clazz, jlong ptr, jobject callback,
                                       jboolean acquireSingleBuffer) {
-    LOG_ALWAYS_FATAL_IF(!callback, "callback passed in to syncNextTransaction must not be NULL");
+    LOG_ALWAYS_FATAL_IF(callback == nullptr,
+                        "callback passed in to syncNextTransaction must not be NULL");
 
     auto queue = reinterpret_cast<BLASTBufferQueue*>(ptr);
-    JavaVM* vm = nullptr;
-    LOG_ALWAYS_FATAL_IF(env->GetJavaVM(&vm) != JNI_OK, "Unable to get Java VM");
-
-    auto globalCallbackRef = std::make_shared<JGlobalRefHolder>(vm, env->NewGlobalRef(callback));
-    return queue->syncNextTransaction(
-            [globalCallbackRef](SurfaceComposerClient::Transaction* t) {
-                JNIEnv* env = getenv(globalCallbackRef->vm());
-                ScopedLocalRef<jobject>
-                        transactionObject(env,
-                                          env->NewObject(gTransactionClassInfo.clazz,
-                                                         gTransactionClassInfo.ctor,
-                                                         reinterpret_cast<jlong>(t)));
-                env->CallVoidMethod(globalCallbackRef->object(), gTransactionConsumer.accept,
-                                    transactionObject.get());
-            },
-            acquireSingleBuffer);
+    sp<IBinder> binder = ibinderForJavaObject(env, callback);
+    if (binder == nullptr) {
+        return false;
+    }
+    auto aidlCallback = interface_cast<gui::ITransactionReadyCallback>(binder);
+    return queue->syncNextTransaction(aidlCallback, acquireSingleBuffer);
 }
 
 static void nativeStopContinuousSyncTransaction(JNIEnv* env, jclass clazz, jlong ptr) {
@@ -278,9 +249,11 @@ static void nativeSetTransactionHangCallback(JNIEnv* env, jclass clazz, jlong pt
     if (transactionHangCallback == nullptr) {
         queue->setTransactionHangCallback(nullptr);
     } else {
-        auto wrapper = sp<TransactionHangCallbackWrapper>::make(env, transactionHangCallback);
-        queue->setTransactionHangCallback(
-                [wrapper](const std::string& reason) { wrapper->onTransactionHang(reason); });
+        sp<IBinder> binder = ibinderForJavaObject(env, transactionHangCallback);
+        if (binder != nullptr) {
+            auto callback = interface_cast<gui::ITransactionHangCallback>(binder);
+            queue->setTransactionHangCallback(callback);
+        }
     }
 }
 
@@ -325,13 +298,71 @@ static void nativeSetWaitForBufferReleaseCallback(JNIEnv* env, jclass clazz, jlo
     }
 }
 
+// Wrapper to ensure that the nativeAidl* functions below only access the BBQ through the
+// AIDL-compatible IBLASTBufferQueue interface
+template <typename F>
+auto withIBLASTBufferQueue(jlong ptr, F&& func) {
+    auto queue = sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(ptr));
+    LOG_ALWAYS_FATAL_IF(queue == nullptr, "BLASTBufferQueue is null");
+    gui::IBLASTBufferQueue* ibbq = queue.get();
+    return func(ibbq);
+}
+
+static bool nativeAidlSyncNextTransaction(JNIEnv* env, jclass clazz, jlong ptr, jobject callback,
+                                          jboolean acquireSingleBuffer) {
+    return withIBLASTBufferQueue(ptr, [&](gui::IBLASTBufferQueue* ibbq) {
+        LOG_ALWAYS_FATAL_IF(callback == nullptr,
+                            "callback passed in to syncNextTransaction must not be NULL");
+        sp<IBinder> binder = ibinderForJavaObject(env, callback);
+        if (binder == nullptr) {
+            return false;
+        }
+        auto aidlCallback = interface_cast<gui::ITransactionReadyCallback>(binder);
+        bool success = false;
+        ibbq->syncNextTransaction(acquireSingleBuffer, aidlCallback, &success);
+        return success;
+    });
+}
+
+static void nativeAidlStopContinuousSyncTransaction(JNIEnv* env, jclass clazz, jlong ptr) {
+    withIBLASTBufferQueue(ptr, [&](gui::IBLASTBufferQueue* ibbq) {
+        ibbq->stopContinuousSyncTransaction();
+    });
+}
+
+static void nativeAidlUpdate(JNIEnv* env, jclass clazz, jlong ptr, jlong surfaceControlPtr,
+                             jlong width, jlong height, jint format) {
+    withIBLASTBufferQueue(ptr, [&](gui::IBLASTBufferQueue* ibbq) {
+        auto surfaceControl = SpFromRawPtr<SurfaceControl>(surfaceControlPtr);
+        ibbq->update(surfaceControl, width, height, format);
+    });
+}
+
+static void nativeAidlMergeWithNextTransaction(JNIEnv*, jclass clazz, jlong ptr,
+                                               jlong transactionPtr) {
+    withIBLASTBufferQueue(ptr, [&](gui::IBLASTBufferQueue* ibbq) {
+        auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionPtr);
+        ibbq->mergeWithNextTransaction(transaction);
+    });
+}
+
+static jobject nativeGetIBinder(JNIEnv* env, jclass clazz, jlong ptr) {
+    auto queue = sp<BLASTBufferQueue>::fromExisting(reinterpret_cast<BLASTBufferQueue*>(ptr));
+    if (queue == nullptr) {
+        return nullptr;
+    }
+    sp<IBinder> binder = IInterface::asBinder(queue);
+    return android::javaObjectForIBinder(env, binder);
+}
+
 static const JNINativeMethod gMethods[] = {
         /* name, signature, funcPtr */
         // clang-format off
         {"nativeCreate", "(Ljava/lang/String;Z)J", (void*)nativeCreate},
         {"nativeGetSurface", "(JZ)Landroid/view/Surface;", (void*)nativeGetSurface},
         {"nativeDestroy", "(J)V", (void*)nativeDestroy},
-        {"nativeSyncNextTransaction", "(JLjava/util/function/Consumer;Z)Z", (void*)nativeSyncNextTransaction},
+        {"nativeSyncNextTransaction", "(JLandroid/gui/ITransactionReadyCallback;Z)Z",
+         (void*)nativeSyncNextTransaction},
         {"nativeStopContinuousSyncTransaction", "(J)V", (void*)nativeStopContinuousSyncTransaction},
         {"nativeClearSyncTransaction", "(J)V", (void*)nativeClearSyncTransaction},
         {"nativeUpdate", "(JJJJI)V", (void*)nativeUpdate},
@@ -341,7 +372,7 @@ static const JNINativeMethod gMethods[] = {
         {"nativeIsSameSurfaceControl", "(JJ)Z", (void*)nativeIsSameSurfaceControl},
         {"nativeGatherPendingTransactions", "(JJ)Landroid/view/SurfaceControl$Transaction;", (void*)nativeGatherPendingTransactions},
         {"nativeSetTransactionHangCallback",
-         "(JLandroid/graphics/BLASTBufferQueue$TransactionHangCallback;)V",
+         "(JLandroid/gui/ITransactionHangCallback;)V",
          (void*)nativeSetTransactionHangCallback},
         {"nativeSetApplyToken", "(JLandroid/os/IBinder;)V", (void*)nativeSetApplyToken},
         {"nativeSetWaitForBufferReleaseCallback",
@@ -350,6 +381,13 @@ static const JNINativeMethod gMethods[] = {
         {"nativeSetCornerRadiiCallback",
          "(JLandroid/graphics/BLASTBufferQueue$CornerRadiiCallback;)V",
          (void*)nativeSetCornerRadiiCallback},
+        {"nativeGetIBinder", "(J)Landroid/os/IBinder;", (void*)nativeGetIBinder},
+        {"nativeAidlSyncNextTransaction", "(JLandroid/gui/ITransactionReadyCallback;Z)Z",
+         (void*)nativeAidlSyncNextTransaction},
+        {"nativeAidlStopContinuousSyncTransaction", "(J)V",
+         (void*)nativeAidlStopContinuousSyncTransaction},
+        {"nativeAidlUpdate", "(JJJJI)V", (void*)nativeAidlUpdate},
+        {"nativeAidlMergeWithNextTransaction", "(JJ)V", (void*)nativeAidlMergeWithNextTransaction},
         // clang-format on
 };
 
@@ -366,11 +404,6 @@ int register_android_graphics_BLASTBufferQueue(JNIEnv* env) {
     jclass consumer = FindClassOrDie(env, "java/util/function/Consumer");
     gTransactionConsumer.accept =
             GetMethodIDOrDie(env, consumer, "accept", "(Ljava/lang/Object;)V");
-    jclass transactionHangClass =
-            FindClassOrDie(env, "android/graphics/BLASTBufferQueue$TransactionHangCallback");
-    gTransactionHangCallback.onTransactionHang =
-            GetMethodIDOrDie(env, transactionHangClass, "onTransactionHang",
-                             "(Ljava/lang/String;)V");
     jclass waitForBufferReleaseClass =
             FindClassOrDie(env, "android/graphics/BLASTBufferQueue$WaitForBufferReleaseCallback");
     gWaitForBufferReleaseCallback.onWaitForBufferRelease =

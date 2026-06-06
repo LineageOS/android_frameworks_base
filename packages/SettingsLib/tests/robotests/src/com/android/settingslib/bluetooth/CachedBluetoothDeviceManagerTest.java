@@ -157,8 +157,11 @@ public class CachedBluetoothDeviceManagerTest {
         mCachedDevice2 = spy(new CachedBluetoothDevice(mContext, mLocalProfileManager, mDevice2));
         mCachedDevice3 = spy(new CachedBluetoothDevice(mContext, mLocalProfileManager, mDevice3));
 
+        HearingAidAudioRoutingHelper routingHelper =
+                spy(new HearingAidAudioRoutingHelper(mContext));
+        doReturn(List.of()).when(routingHelper).getAudioProductStrategies();
         mHearingAidDeviceManager = spy(new HearingAidDeviceManager(mContext, mLocalBluetoothManager,
-                mCachedDeviceManager.mCachedDevices));
+                mCachedDeviceManager.mCachedDevices, routingHelper));
         mCachedDeviceManager.mHearingAidDeviceManager = mHearingAidDeviceManager;
         doNothing().when(mHearingAidDeviceManager).clearLocalDataIfNeeded(any());
     }

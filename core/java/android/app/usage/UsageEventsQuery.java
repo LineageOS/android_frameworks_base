@@ -17,7 +17,7 @@
 package android.app.usage;
 
 import android.annotation.CurrentTimeMillisLong;
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.app.usage.UsageEvents.Event;
@@ -38,7 +38,6 @@ import java.util.Set;
  * An Object-Oriented representation for a {@link UsageEvents} query.
  * Used by {@link UsageStatsManager#queryEvents(UsageEventsQuery)} call.
  */
-@FlaggedApi(Flags.FLAG_FILTER_BASED_EVENT_QUERY_API)
 public final class UsageEventsQuery implements Parcelable {
     private final @CurrentTimeMillisLong long mBeginTimeMillis;
     private final @CurrentTimeMillisLong long mEndTimeMillis;
@@ -96,7 +95,7 @@ public final class UsageEventsQuery implements Parcelable {
         return Arrays.copyOf(mEventTypes, mEventTypes.length);
     }
 
-    /** @hide */
+    @Hide
     public @UserIdInt int getUserId() {
         return mUserId;
     }
@@ -222,8 +221,8 @@ public final class UsageEventsQuery implements Parcelable {
         /**
          * Specifices the user id for the query.
          * @param userId for whom the query should be performed.
-         * @hide
          */
+        @Hide
         public @NonNull Builder setUserId(@UserIdInt int userId) {
             mUserId = userId;
             return this;

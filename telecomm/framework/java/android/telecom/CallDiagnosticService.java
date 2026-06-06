@@ -24,15 +24,14 @@ import android.annotation.SystemApi;
 import android.app.Service;
 import android.content.Intent;
 import android.os.Handler;
-import android.os.HandlerExecutor;
 import android.os.IBinder;
 import android.os.RemoteException;
-
 import android.telephony.CallQuality;
 import android.util.ArrayMap;
 
 import com.android.internal.telecom.ICallDiagnosticService;
 import com.android.internal.telecom.ICallDiagnosticServiceAdapter;
+import com.android.modules.utils.HandlerExecutor;
 
 import java.util.Map;
 import java.util.concurrent.Executor;
@@ -62,7 +61,6 @@ import java.util.concurrent.Executor;
  * By default, all incoming IPC from Telecom in this service and in the {@link CallDiagnostics}
  * instances will take place on the main thread.  You can override {@link #getExecutor()} in your
  * implementation to provide your own {@link Executor}.
- * @hide
  */
 @SystemApi
 public abstract class CallDiagnosticService extends Service {

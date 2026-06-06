@@ -2,9 +2,10 @@
 # Bug component: 1593255
 
 apotapov@google.com
-caen@google.com
 gwasserman@google.com
-wesokuhara@google.com
 xdai@google.com
-xiaohuic@google.com
-zxdan@google.com
+
+# For large-screen screen capture (recording & screenshots) and screen sharing:
+minch@google.com
+
+# BACKUP ONLY for large-screen screenshots:

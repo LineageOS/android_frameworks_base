@@ -17,15 +17,19 @@
 package com.android.server.display;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.Mockito.doReturn;
 
 import android.content.Context;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.TestableContext;
 import android.view.Display;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.server.display.feature.flags.Flags;
 import com.android.server.wm.DesktopModeHelper;
 
 import org.junit.Before;
@@ -39,6 +43,10 @@ public class DisplayGroupAllocatorTest {
     @Rule
     public final TestableContext mTestableContext = new TestableContext(
             InstrumentationRegistry.getInstrumentation().getContext());
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private DisplayGroupAllocator mDga;
 
     @Mock
@@ -76,7 +84,7 @@ public class DisplayGroupAllocatorTest {
         mDga.initLater(mTestableContext);
 
         doReturn(false).when(mLogicalDisplayMock).canHostTasksLocked();
-        assertEquals("secondary_mode",
+        assertEquals(DisplayGroupAllocator.GROUP_TYPE_SECONDARY,
                 mDga.decideRequiredGroupTypeLocked(mLogicalDisplayMock, Display.TYPE_EXTERNAL));
 
     }
@@ -90,7 +98,7 @@ public class DisplayGroupAllocatorTest {
 
         doReturn(true).when(mLogicalDisplayMock).canHostTasksLocked();
 
-        assertEquals("",
+        assertEquals(DisplayGroupAllocator.GROUP_TYPE_PRIMARY,
                 mDga.decideRequiredGroupTypeLocked(mLogicalDisplayMock, Display.TYPE_INTERNAL));
 
     }
@@ -104,7 +112,7 @@ public class DisplayGroupAllocatorTest {
         mDga.initLater(mTestableContext);
 
         doReturn(true).when(mLogicalDisplayMock).canHostTasksLocked();
-        assertEquals("",
+        assertEquals(DisplayGroupAllocator.GROUP_TYPE_PRIMARY,
                 mDga.decideRequiredGroupTypeLocked(mLogicalDisplayMock, Display.TYPE_INTERNAL));
 
     }
@@ -118,9 +126,63 @@ public class DisplayGroupAllocatorTest {
         mDga.initLater(mTestableContext);
 
         doReturn("name_from_ddc").when(mLogicalDisplayMock).getLayoutGroupNameLocked();
-        assertEquals("",
+        assertEquals(DisplayGroupAllocator.GROUP_TYPE_PRIMARY,
                 mDga.decideRequiredGroupTypeLocked(mLogicalDisplayMock, Display.TYPE_INTERNAL));
 
     }
 
+    @Test
+    public void testCalculateGroupId_OverlayDisplay() {
+        assumeTrue(DesktopModeHelper.canEnterDesktopMode(mTestableContext));
+
+        mInjector = createInjector(/* simulateExtendedMode= */ true, /* activated= */ true);
+        mDga = new DisplayGroupAllocator(mTestableContext, mInjector);
+        mDga.initLater(mTestableContext);
+
+        doReturn(true).when(mLogicalDisplayMock).canHostTasksLocked();
+        assertEquals(DisplayGroupAllocator.GROUP_TYPE_PRIMARY,
+                mDga.decideRequiredGroupTypeLocked(mLogicalDisplayMock, Display.TYPE_OVERLAY));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE)
+    public void testIsDesktopModeSupportedOnDisplayLocked_VirtualDisplay() {
+        assumeTrue(DesktopModeHelper.canEnterDesktopMode(mTestableContext));
+
+        mInjector = createInjector(/* simulateExtendedMode= */ true, /* activated= */ true);
+        mDga = new DisplayGroupAllocator(mTestableContext, mInjector);
+        mDga.initLater(mTestableContext);
+
+        doReturn(true).when(mLogicalDisplayMock).canHostTasksLocked();
+        assertTrue(mDga.isDesktopModeSupportedOnDisplayLocked(
+                mLogicalDisplayMock, Display.TYPE_VIRTUAL));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE)
+    public void testCalculateGroupId_VirtualDisplay_ProjectedMode() {
+        assumeTrue(DesktopModeHelper.canEnterDesktopMode(mTestableContext));
+
+        mInjector = createInjector(/* simulateExtendedMode= */ false, /* activated= */ true);
+        mDga = new DisplayGroupAllocator(mTestableContext, mInjector);
+        mDga.initLater(mTestableContext);
+
+        doReturn(true).when(mLogicalDisplayMock).canHostTasksLocked();
+        assertEquals(DisplayGroupAllocator.GROUP_TYPE_SECONDARY,
+                mDga.decideRequiredGroupTypeLocked(mLogicalDisplayMock, Display.TYPE_VIRTUAL));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE)
+    public void testCalculateGroupId_VirtualDisplay_ExtendedMode() {
+        assumeTrue(DesktopModeHelper.canEnterDesktopMode(mTestableContext));
+
+        mInjector = createInjector(/* simulateExtendedMode= */ true, /* activated= */ true);
+        mDga = new DisplayGroupAllocator(mTestableContext, mInjector);
+        mDga.initLater(mTestableContext);
+
+        doReturn(true).when(mLogicalDisplayMock).canHostTasksLocked();
+        assertEquals(DisplayGroupAllocator.GROUP_TYPE_PRIMARY,
+                mDga.decideRequiredGroupTypeLocked(mLogicalDisplayMock, Display.TYPE_VIRTUAL));
+    }
 }

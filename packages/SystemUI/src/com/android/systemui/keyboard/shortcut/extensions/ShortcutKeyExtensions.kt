@@ -24,15 +24,20 @@ import com.android.systemui.keyboard.shortcut.shared.model.ShortcutKey
 import com.android.systemui.res.R
 
 fun ShortcutKey.toContentDescription(context: Context): String? {
-    val forwardSlash = context.getString(R.string.shortcut_helper_key_combinations_forward_slash)
     when (this) {
         is ShortcutKey.Text -> {
-            // Special handling for "/" as TalkBack will not read punctuation by
-            // default.
-            return if (this.value == "/") {
-                forwardSlash
-            } else {
-                this.value
+            // Special handling for punctuation as TalkBack will not read it by default.
+            return when (this.value) {
+                "/" -> context.getString(R.string.shortcut_helper_key_combinations_forward_slash)
+                "[" ->
+                    context.getString(R.string.shortcut_helper_key_combinations_left_square_bracket)
+                "]" ->
+                    context.getString(
+                        R.string.shortcut_helper_key_combinations_right_square_bracket
+                    )
+                "." -> context.getString(R.string.shortcut_helper_key_combinations_period)
+                "-" -> context.getString(R.string.shortcut_helper_key_combinations_minus)
+                else -> this.value
             }
         }
 

@@ -40,6 +40,7 @@ import com.android.internal.compat.CompatibilityOverrideConfig;
 import com.android.internal.compat.CompatibilityOverridesByPackageConfig;
 import com.android.internal.compat.CompatibilityOverridesToRemoveByPackageConfig;
 import com.android.internal.compat.CompatibilityOverridesToRemoveConfig;
+import com.android.internal.compat.CompatibilityRules;
 import com.android.internal.compat.IOverrideValidator;
 import com.android.internal.compat.OverrideAllowedState;
 import com.android.internal.ravenwood.RavenwoodHelperBridge;
@@ -84,12 +85,26 @@ final class CompatConfig {
     private static final String APP_COMPAT_DATA_DIR_RAVENWOOD = "/ravenwood-data/";
     private static final String OVERRIDES_FILE_RAVENWOOD = "compat-config.xml";
 
+    /**
+     * Compatibility changes and their overrides.
+     *
+     * <p>Note: We do not use a global 'synchronized' on this class or its public methods to avoid
+     * deadlocks with the PackageManager lock (see b/496519007).
+     *
+     * <p>Concurrency is handled at a more granular level:
+     * <ul>
+     *     <li>{@link #mChanges} is a {@link ConcurrentHashMap}, allowing safe concurrent access
+     *     .</li>
+     *     <li>Each {@link CompatChange} manages its own internal synchronization.</li>
+     *     <li>File persistence is protected by the dedicated {@link #mOverridesFileLock}.</li>
+     * </ul>
+     */
     private final ConcurrentHashMap<Long, CompatChange> mChanges = new ConcurrentHashMap<>();
 
     private final OverrideValidatorImpl mOverrideValidator;
     private final AndroidBuildClassifier mAndroidBuildClassifier;
-    private Context mContext;
     private final Object mOverridesFileLock = new Object();
+    private final Context mContext;
     @GuardedBy("mOverridesFileLock")
     private File mOverridesFile;
     @GuardedBy("mOverridesFileLock")
@@ -112,10 +127,24 @@ final class CompatConfig {
 
     @android.ravenwood.annotation.RavenwoodReplace
     private void loadConfigFiles() {
-        initConfigFromLib(Environment.buildPath(
-                Environment.getRootDirectory(), "etc", "compatconfig"));
-        initConfigFromLib(Environment.buildPath(
-                Environment.getRootDirectory(), "system_ext", "etc", "compatconfig"));
+        if (CompatibilityRules.getRules().size() == 0) {
+            // This is for the case where the preloading is disabled, so it shouldn't be normally
+            // needed. We can remove this code later.
+            initConfigFromLib(Environment.buildPath(
+                    Environment.getRootDirectory(), "etc", "compatconfig"));
+            initConfigFromLib(Environment.buildPath(
+                    Environment.getRootDirectory(), "system_ext", "etc", "compatconfig"));
+        } else {
+            for (int i = 0; i < CompatibilityRules.getRules().size(); i++) {
+                CompatibilityChangeInfo info = CompatibilityRules.getRules().valueAt(i);
+                // Preloaded rules from Zygote already have enableSinceTargetSdk computed.
+                // We set enableAfterTargetSdk to -1 as it's no longer needed for these changes.
+                mChanges.put(info.getId(), new CompatChange(info.getId(), info.getName(),
+                        -1, info.getEnableSinceTargetSdk(), info.getDisabled(),
+                        info.getLoggingOnly(), info.getNoLogging(), info.getDescription(),
+                        info.getOverridable()));
+            }
+        }
 
         List<ApexManager.ActiveApexInfo> apexes = ApexManager.getInstance().getActiveApexInfos();
         for (ApexManager.ActiveApexInfo apex : apexes) {
@@ -152,6 +181,10 @@ final class CompatConfig {
      * <p>We use a primitive array to minimize memory footprint: every app process will store this
      * array statically so we aim to reduce overhead as much as possible.
      *
+     * <p>Note: These diffs are not cached here because they are only computed during app startup
+     * (Zygote fork) and caching them per-app would significantly increase memory pressure on the
+     * system server.
+     *
      * @param app the app in question
      * @return a sorted long array of change IDs
      */
@@ -159,10 +192,41 @@ final class CompatConfig {
         LongArray disabled = new LongArray();
         for (CompatChange c : mChanges.values()) {
             if (!c.isEnabled(app, mAndroidBuildClassifier)) {
+                // Change is disabled.
+                // Diffing logic: if the change is already disabled by preloaded rules in Zygote,
+                // we don't need to send it again in the app's arguments to save IPC bandwidth.
+                if (CompatibilityRules.getRules().indexOfKey(c.getId()) >= 0
+                        && !CompatibilityRules.isChangeEnabled(c.getId(), app.targetSdkVersion)) {
+                    continue;
+                }
                 disabled.add(c.getId());
             }
         }
         final long[] sortedChanges = disabled.toArray();
+        Arrays.sort(sortedChanges);
+        return sortedChanges;
+    }
+
+    /**
+     * Retrieves the set of enabled changes for a given app (overrides).
+     *
+     * @param app the app in question
+     * @return a sorted long array of change IDs
+     */
+    long[] getEnabledChanges(ApplicationInfo app) {
+        LongArray enabled = new LongArray();
+        for (CompatChange c : mChanges.values()) {
+            if (c.isEnabled(app, mAndroidBuildClassifier)) {
+                // Change is enabled.
+                // Diffing logic: if the change was supposed to be disabled by preloaded rules,
+                // but is now enabled (e.g. via an override), we must send it as a diff.
+                if (CompatibilityRules.getRules().indexOfKey(c.getId()) >= 0
+                        && !CompatibilityRules.isChangeEnabled(c.getId(), app.targetSdkVersion)) {
+                    enabled.add(c.getId());
+                }
+            }
+        }
+        final long[] sortedChanges = enabled.toArray();
         Arrays.sort(sortedChanges);
         return sortedChanges;
     }
@@ -189,7 +253,23 @@ final class CompatConfig {
     }
 
     /**
+     * Returns all the known compat-IDs. The result is sorted.
+     */
+    long[] getAllChangeIds() {
+        // mChanges is a ConcurrentHashMap, so it can change any time. So we go through
+        // LongArray to absorb possible concurrent changes.
+        LongArray list = new LongArray(mChanges.size());
+        for (CompatChange c : mChanges.values()) {
+            list.add(c.getId());
+        }
+        final long[] sortedChanges = list.toArray();
+        Arrays.sort(sortedChanges);
+        return sortedChanges;
+    }
+
+    /**
      * Whether the change indicated by the given changeId is targeting the latest SDK version.
+     *
      * @param c             the change for which to check the target SDK version
      * @param appSdkVersion the target sdk version of the app
      * @return true if the changeId targets the current sdk version or the current development
@@ -294,7 +374,7 @@ final class CompatConfig {
      * @return {@code true} if the change existed before adding the override
      * @throws IllegalStateException if overriding is not allowed
      */
-    synchronized boolean addOverride(long changeId, String packageName, boolean enabled) {
+    boolean addOverride(long changeId, String packageName, boolean enabled) {
         boolean alreadyKnown = addOverrideUnsafe(changeId, packageName,
                 new PackageOverride.Builder().setEnabled(enabled).build());
         saveOverrides();
@@ -310,11 +390,11 @@ final class CompatConfig {
      * in {@code overridesByPackage}, but the state of the compat config will be updated only
      * once instead of for each package.
      *
-     * @param overridesByPackage map from package name to compat config overrides to add for that
-     *                           package.
+     * @param overridesByPackage   map from package name to compat config overrides to add for that
+     *                             package.
      * @param skipUnknownChangeIds whether to skip unknown change IDs in {@code overridesByPackage}.
      */
-    synchronized void addAllPackageOverrides(
+    void addAllPackageOverrides(
             CompatibilityOverridesByPackageConfig overridesByPackage,
             boolean skipUnknownChangeIds) {
         for (String packageName : overridesByPackage.packageNameToOverrides.keySet()) {
@@ -331,11 +411,11 @@ final class CompatConfig {
      *
      * <p>Note, package overrides are not persistent and will be lost on system or runtime restart.
      *
-     * @param overrides   list of compat config overrides to add for the given package.
-     * @param packageName app for which the overrides will be applied.
+     * @param overrides            list of compat config overrides to add for the given package.
+     * @param packageName          app for which the overrides will be applied.
      * @param skipUnknownChangeIds whether to skip unknown change IDs in {@code overrides}.
      */
-    synchronized void addPackageOverrides(CompatibilityOverrideConfig overrides,
+    void addPackageOverrides(CompatibilityOverrideConfig overrides,
             String packageName, boolean skipUnknownChangeIds) {
         addPackageOverridesWithoutSaving(overrides, packageName, skipUnknownChangeIds);
         saveOverrides();
@@ -437,7 +517,7 @@ final class CompatConfig {
      * @param packageName the app package name that was overridden
      * @return {@code true} if an override existed;
      */
-    synchronized boolean removeOverride(long changeId, String packageName) {
+    boolean removeOverride(long changeId, String packageName) {
         boolean overrideExists = removeOverrideUnsafe(changeId, packageName);
         if (overrideExists) {
             saveOverrides();
@@ -493,7 +573,7 @@ final class CompatConfig {
      *                                   which to restore the default behaviour for that
      *                                   package.
      */
-    synchronized void removeAllPackageOverrides(
+    void removeAllPackageOverrides(
             CompatibilityOverridesToRemoveByPackageConfig overridesToRemoveByPackage) {
         boolean shouldInvalidateCache = false;
         for (String packageName :
@@ -517,7 +597,7 @@ final class CompatConfig {
      *
      * @param packageName the package for which the overrides should be purged
      */
-    synchronized void removePackageOverrides(String packageName) {
+    void removePackageOverrides(String packageName) {
         Long versionCode = getVersionCodeOrNull(packageName);
         boolean shouldInvalidateCache = false;
         for (CompatChange change : mChanges.values()) {
@@ -540,7 +620,7 @@ final class CompatConfig {
      * @param overridesToRemove list of change IDs for which to restore the default behaviour.
      * @param packageName       the package for which the overrides should be purged
      */
-    synchronized void removePackageOverrides(CompatibilityOverridesToRemoveConfig overridesToRemove,
+    void removePackageOverrides(CompatibilityOverridesToRemoveConfig overridesToRemove,
             String packageName) {
         boolean shouldInvalidateCache = removePackageOverridesWithoutSaving(overridesToRemove,
                 packageName);
@@ -582,8 +662,8 @@ final class CompatConfig {
     }
 
     /**
-     * Enables all changes with enabledSinceTargetSdk == {@param targetSdkVersion} for
-     * {@param packageName}.
+     * Enables all changes with enabledSinceTargetSdk == {@code targetSdkVersion} for
+     * {@code packageName}.
      *
      * @return the number of changes that were toggled
      */
@@ -602,8 +682,8 @@ final class CompatConfig {
     }
 
     /**
-     * Disables all changes with enabledSinceTargetSdk == {@param targetSdkVersion} for
-     * {@param packageName}.
+     * Disables all changes with enabledSinceTargetSdk == {@code targetSdkVersion} for
+     * {@code packageName}.
      *
      * @return the number of changes that were toggled
      */
@@ -794,8 +874,7 @@ final class CompatConfig {
                 compatChange.loadOverrides(changeOverrides);
             }
         } catch (IOException | DatatypeConfigurationException | XmlPullParserException e) {
-            Slog.w(TAG, "Error processing " + overridesFile + " " + e.toString());
-            return;
+            Slog.w(TAG, "Error processing " + overridesFile + " " + e);
         }
     }
 
@@ -834,7 +913,7 @@ final class CompatConfig {
             try {
                 mOverridesFile.createNewFile();
             } catch (IOException e) {
-                Slog.e(TAG, "Could not create override config file: " + e.toString());
+                Slog.e(TAG, "Could not create override config file: " + e);
                 return;
             }
             try (PrintWriter out = new PrintWriter(mOverridesFile)) {
@@ -897,8 +976,15 @@ final class CompatConfig {
 
     @Nullable
     private Long getVersionCodeOrNullImpl(String packageName) {
+        if (packageName == null) {
+            return null;
+        }
+        final PackageManager pm = mContext.getPackageManager();
+        if (pm == null) {
+            return null;
+        }
         try {
-            ApplicationInfo applicationInfo = mContext.getPackageManager().getApplicationInfo(
+            ApplicationInfo applicationInfo = pm.getApplicationInfo(
                     packageName, MATCH_ANY_USER);
             return applicationInfo.longVersionCode;
         } catch (PackageManager.NameNotFoundException e) {

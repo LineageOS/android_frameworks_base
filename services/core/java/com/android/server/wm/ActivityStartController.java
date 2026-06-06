@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import static android.app.ActivityManager.START_CANCELED;
 import static android.app.ActivityManager.START_SUCCESS;
+import static android.app.ActivityManager.isStartResultSuccessful;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_RECENTS;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
@@ -28,7 +29,6 @@ import static android.os.FactoryTest.FACTORY_TEST_LOW_LEVEL;
 import static com.android.server.wm.ActivityStarter.Request.DEFAULT_INTENT_CREATOR_UID;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_ATM;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLASS_NAME;
-import static com.android.server.wm.ActivityTaskSupervisor.ON_TOP;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -165,7 +165,7 @@ public class ActivityStartController {
     }
 
     void startHomeActivity(Intent intent, ActivityInfo aInfo, String reason,
-            TaskDisplayArea taskDisplayArea) {
+            TaskDisplayArea taskDisplayArea, boolean onTop) {
         if (mHomeLaunchingTaskDisplayAreas.contains(taskDisplayArea)) {
             Slog.e(TAG, "Abort starting home on " + taskDisplayArea + " recursively.");
             return;
@@ -184,15 +184,8 @@ public class ActivityStartController {
         options.setLaunchTaskDisplayArea(taskDisplayArea.mRemoteToken
                 .toWindowContainerToken());
 
-        // The home activity will be started later, defer resuming to avoid unnecessary operations
-        // (e.g. start home recursively) when creating root home task.
-        mSupervisor.beginDeferResume();
-        final Task rootHomeTask;
-        try {
-            // Make sure root home task exists on display area.
-            rootHomeTask = taskDisplayArea.getOrCreateRootHomeTask(ON_TOP);
-        } finally {
-            mSupervisor.endDeferResume();
+        if (!onTop) {
+            options.setAvoidMoveToFront();
         }
 
         try {
@@ -208,7 +201,9 @@ public class ActivityStartController {
             mHomeLaunchingTaskDisplayAreas.remove(taskDisplayArea);
         }
         mLastHomeActivityStartRecord = tmpOutRecord[0];
-        if (rootHomeTask.mInResumeTopActivity) {
+        final Task rootHomeTask = taskDisplayArea.getRootHomeTask();
+        if (isStartResultSuccessful(mLastHomeActivityStartResult)
+                && rootHomeTask != null && rootHomeTask.mInResumeTopActivity) {
             // If we are in resume section already, home activity will be initialized, but not
             // resumed (to avoid recursive resume) and will stay that way until something pokes it
             // again. We need to schedule another resume.
@@ -437,6 +432,7 @@ public class ActivityStartController {
             for (int i = 0; i < intents.length; i++) {
                 Intent intent = intents[i];
                 NeededUriGrants intentGrants = null;
+                ActivityCallerState.CallerInfo resolvedCallerInfo = null;
 
                 // Refuse possible leaked file descriptors.
                 if (intent.hasFileDescriptors()) {
@@ -451,13 +447,21 @@ public class ActivityStartController {
                 // Remove existing mismatch flag so it can be properly updated later
                 intent.removeExtendedFlags(Intent.EXTENDED_FLAG_FILTER_MISMATCH);
 
-                // Collect information about the target of the Intent.
-                ActivityInfo aInfo = mSupervisor.resolveActivity(intent, resolvedTypes[i],
-                        0 /* startFlags */, null /* profilerInfo */, userId, filterCallingUid,
-                        callingPid);
-                aInfo = mService.mAmInternal.getActivityInfoForUser(aInfo, userId);
                 int creatorUid = DEFAULT_INTENT_CREATOR_UID;
                 String creatorPackage = null;
+
+                // Check if the Intent was redirected
+                if ((intent.getExtendedFlags()
+                        & Intent.EXTENDED_FLAG_MISSING_CREATOR_OR_INVALID_TOKEN) != 0) {
+                    if (ActivityStarter.logAndAbortForIntentRedirect(mService.mContext,
+                            ActivityStarter.INTENT_REDIRECT_EXCEPTION_MISSING_OR_INVALID_TOKEN,
+                            intent, creatorUid, creatorPackage, filterCallingUid,
+                            callingPackage)) {
+                        Slog.d(TAG, "Not allowed to start activity since no intent creator token.");
+                        return START_CANCELED;
+                    }
+                }
+
                 if (ActivityManagerService.IntentCreatorToken.isValid(intent)) {
                     ActivityManagerService.IntentCreatorToken creatorToken =
                             (ActivityManagerService.IntentCreatorToken) intent.getCreatorToken();
@@ -468,13 +472,44 @@ public class ActivityStartController {
                     // leave creatorUid as -1 if the intent creator is the same as the launcher
                 }
 
+                // Collect information about the target of the Intent.
+                ActivityInfo aInfo = mSupervisor.resolveActivity(intent, resolvedTypes[i],
+                        0 /* startFlags */, null /* profilerInfo */, userId, filterCallingUid,
+                        callingPid);
+                aInfo = mService.mAmInternal.getActivityInfoForUser(aInfo, userId);
+
                 if (aInfo != null) {
                     try {
                         // Carefully collect grants without holding lock
-                        intentGrants = mSupervisor.mService.mUgmInternal
-                                .checkGrantUriPermissionFromIntent(intent, filterCallingUid,
-                                        aInfo.applicationInfo.packageName,
-                                        UserHandle.getUserId(aInfo.applicationInfo.uid));
+                        if (android.security.Flags.fixWmDeadlockInContentUriPermissionApis()) {
+                            intentGrants = mSupervisor.mService.mUgmInternal
+                                    .checkGrantUriPermissionFromIntent(intent, filterCallingUid,
+                                            aInfo.applicationInfo.packageName,
+                                            UserHandle.getUserId(aInfo.getUid()),
+                                            aInfo.requireContentUriPermissionFromCaller,
+                                            aInfo.hashCode());
+                            resolvedCallerInfo = ActivityCallerState.computeCallerInfo(mService,
+                                    intent, filterCallingUid, mService.mContext.getPackageManager()
+                                            .getNameForUid(filterCallingUid),
+                                    /* isShareIdentityEnabled= */ false);
+                            if (resolvedCallerInfo == null) {
+                                Slog.w(TAG, "Failed to precompute resolvedCallerInfo: intent="
+                                        + intent + ", filterCallingUid=" + filterCallingUid
+                                        + ", targetPackage=" + aInfo.applicationInfo.packageName
+                                        + ", targetActivity=" + aInfo.name);
+                            }
+                            // ActivityOptions#setShareIdentityEnabled(boolean) is unavailable here,
+                            // so passing false by default. The callerInfo will be finalized with
+                            // the true value of isShareIdentityEnabled in
+                            // ActivityRecord#validateAndAddPrecomputedInitialCallerInfo or
+                            // ActivityRecord#validateAndAddPrecomputedCallerInfo depending on the
+                            // caller type.
+                        } else {
+                            intentGrants = mSupervisor.mService.mUgmInternal
+                                    .checkGrantUriPermissionFromIntent(intent, filterCallingUid,
+                                            aInfo.applicationInfo.packageName,
+                                            UserHandle.getUserId(aInfo.getUid()));
+                        }
                     } catch (SecurityException e) {
                         Slog.d(TAG, "Not allowed to start activity since no uri permission.");
                         return START_CANCELED;
@@ -485,11 +520,12 @@ public class ActivityStartController {
                             NeededUriGrants creatorIntentGrants = mSupervisor.mService.mUgmInternal
                                     .checkGrantUriPermissionFromIntent(intent, creatorUid,
                                             aInfo.applicationInfo.packageName,
-                                            UserHandle.getUserId(aInfo.applicationInfo.uid));
-                            if (intentGrants == null) {
-                                intentGrants = creatorIntentGrants;
-                            } else {
-                                intentGrants.merge(creatorIntentGrants);
+                                            UserHandle.getUserId(aInfo.getUid()));
+                            // Only both calling UID and creator UID has permission to grant uri,
+                            // then we grant uri permission to intentGrants. Otherwise, we clear
+                            // intentGrants.
+                            if (intentGrants == null || creatorIntentGrants == null) {
+                                intentGrants = null;
                             }
                         } catch (SecurityException securityException) {
                             ActivityStarter.logAndThrowExceptionForIntentRedirect(mService.mContext,
@@ -498,13 +534,13 @@ public class ActivityStartController {
                                     callingPackage, securityException);
                         }
                     }
+
                     if ((aInfo.applicationInfo.privateFlags
                             & ApplicationInfo.PRIVATE_FLAG_CANT_SAVE_STATE) != 0) {
                         throw new IllegalArgumentException(
                                 "FLAG_CANT_SAVE_STATE not supported here");
                     }
-                    startingUidPkgs.put(aInfo.applicationInfo.uid,
-                            aInfo.applicationInfo.packageName);
+                    startingUidPkgs.put(aInfo.getUid(), aInfo.applicationInfo.packageName);
                 }
 
                 final boolean top = i == intents.length - 1;
@@ -513,6 +549,7 @@ public class ActivityStartController {
                         : bottomOptions;
                 starters[i] = obtainStarter(intent, reason)
                         .setIntentGrants(intentGrants)
+                        .setResolvedCallerInfo(resolvedCallerInfo)
                         .setCaller(caller)
                         .setResolvedType(resolvedTypes[i])
                         .setActivityInfo(aInfo)

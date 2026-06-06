@@ -18,9 +18,74 @@ package com.android.systemui.animation
 
 import android.content.ComponentName
 import android.view.View
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 
-/** A piece of UI that can be expanded into a Dialog or an Activity. */
+/**
+ * A long-lived coordinator for a logical transition.
+ *
+ * This interface manages a set of [TransitionSource] UI components that correspond to the same
+ * logical target. Its primary role is to resolve the "best" active [TransitionSource] from its set
+ * when an animation is requested.
+ *
+ * This object is designed to be long-lived (e.g., held in a ViewModel or Interactor) to survive
+ * configuration changes, while the [TransitionSource]s it manages are short-lived and tied to the
+ * View/Composable lifecycle.
+ */
 interface Expandable {
+    /**
+     * The collection of currently valid transition sources. Members of this set are guaranteed to
+     * be composed composables or attached views.
+     */
+    val transitionSources: Set<TransitionSource>
+
+    /**
+     * Controls whether the source of this expandable should be present, based on the [default]
+     * value requested by the user and the internal animation override. The latter is backed by a
+     * [MutableState], so this function can be used by Compose if needed.
+     */
+    fun shouldBePresent(default: Boolean): Boolean
+
+    /**
+     * Controls whether the source of this expandable should be visible, based on the [default]
+     * value requested by the user and the internal animation override. The latter is backed by a
+     * [MutableState], so this function can be used by Compose if needed.
+     */
+    fun shouldBeVisible(default: Boolean): Boolean
+
+    /**
+     * Registers a [TransitionSource] with this coordinator. This should be called when the source
+     * UI component becomes active (e.g., attached to window, composed, placed).
+     *
+     * @param source The [TransitionSource] to add.
+     */
+    fun addSource(source: TransitionSource)
+
+    /**
+     * Unregisters a [TransitionSource] from this coordinator. This should be called when the source
+     * UI component becomes inactive (e.g., detached from window, disposed, unplaced) to prevent
+     * memory leaks.
+     *
+     * @param source The [TransitionSource] to remove.
+     */
+    fun removeSource(source: TransitionSource)
+
+    /**
+     * Like the overload below but with default values for return-related arguments. Provided so
+     * Java callers can avoid being unnecessarily verbose when they don't need return functionality.
+     */
+    fun activityTransitionController(launchCujType: Int? = null) =
+        activityTransitionController(
+            launchCujType,
+            cookie = null,
+            component = null,
+            returnCujType = null,
+            isEphemeral = true,
+        )
+
     /**
      * Create an [ActivityTransitionAnimator.Controller] that can be used to expand this
      * [Expandable] into an Activity, or return `null` if this [Expandable] should not be animated
@@ -44,22 +109,13 @@ interface Expandable {
     ): ActivityTransitionAnimator.Controller?
 
     /**
-     * See [activityTransitionController] above.
-     *
-     * Interfaces don't support [JvmOverloads], so this is a useful overload for Java usages that
-     * don't use the return-related parameters.
+     * Create a [SharedContainerTransitionAnimator.Controller] that can be used to expand this
+     * [Expandable] into another or another into this one, or return `null` if this [Expandable]
+     * should not be animated (e.g. if it is currently not attached or visible).
      */
-    fun activityTransitionController(
-        launchCujType: Int? = null
-    ): ActivityTransitionAnimator.Controller? {
-        return activityTransitionController(
-            launchCujType,
-            cookie = null,
-            component = null,
-            returnCujType = null,
-            isEphemeral = true,
-        )
-    }
+    suspend fun containerTransitionController(
+        isTarget: Boolean
+    ): SharedContainerTransitionAnimator.Controller?
 
     /**
      * Create a [DialogTransitionAnimator.Controller] that can be used to expand this [Expandable]
@@ -69,38 +125,133 @@ interface Expandable {
     fun dialogTransitionController(cuj: DialogCuj? = null): DialogTransitionAnimator.Controller?
 
     companion object {
-        /**
-         * Create an [Expandable] that will animate [view] when expanded.
-         *
-         * Note: The background of [view] should be a (rounded) rectangle so that it can be properly
-         * animated.
-         */
+        /** Creates an Expandable with no active [TransitionSource]s. */
+        @JvmStatic fun empty(): Expandable = fromSources(setOf())
+
+        /** Creates an Expandable with the given [sources]. */
+        @JvmStatic
+        fun fromSources(sources: Set<TransitionSource>): Expandable {
+            return ExpandableImpl(sources)
+        }
+
+        /** Creates an Expandable with the given [view] as a source. */
         @JvmStatic
         fun fromView(view: View): Expandable {
-            return object : Expandable {
-                override fun activityTransitionController(
-                    launchCujType: Int?,
-                    cookie: ActivityTransitionAnimator.TransitionCookie?,
-                    component: ComponentName?,
-                    returnCujType: Int?,
-                    isEphemeral: Boolean,
-                ): ActivityTransitionAnimator.Controller? {
-                    return ActivityTransitionAnimator.Controller.fromView(
-                        view,
-                        launchCujType,
-                        cookie,
-                        component,
-                        returnCujType,
-                        isEphemeral,
-                    )
-                }
+            val transitionSource = TransitionSource.fromView(view)
+            // TODO(b/412899675): make the addition lifecycle aware
+            return ExpandableImpl(transitionSource)
+        }
+    }
+}
 
-                override fun dialogTransitionController(
-                    cuj: DialogCuj?
-                ): DialogTransitionAnimator.Controller? {
-                    return DialogTransitionAnimator.Controller.fromView(view, cuj)
+private class ExpandableImpl(
+    // TODO(b/412899675) remove this once flag rolls out.
+    transitionSources: Set<TransitionSource> = setOf()
+) : Expandable {
+    override var transitionSources by mutableStateOf(transitionSources)
+        private set
+
+    // Hide the source if the associated launch is visible.
+    private var isSourceVisible by mutableStateOf(true)
+    private var shouldBeInvisibleForAnimation by mutableStateOf(false)
+    private var shouldBePresentForAnimation by mutableStateOf(false)
+
+    constructor(transitionSource: TransitionSource) : this(setOf(transitionSource))
+
+    override fun shouldBeVisible(default: Boolean): Boolean {
+        return if (SharedContainerTransitionAnimator.isEnabled()) {
+            !shouldBeInvisibleForAnimation && default
+        } else {
+            default
+        }
+    }
+
+    override fun shouldBePresent(default: Boolean): Boolean {
+        return if (SharedContainerTransitionAnimator.isEnabled()) {
+            shouldBePresentForAnimation || default
+        } else {
+            default
+        }
+    }
+
+    override fun addSource(source: TransitionSource) {
+        source.isSourceVisible = isSourceVisible
+        source.onSourceVisibilityChanged = this::updateSourceVisibility
+        transitionSources = transitionSources + source
+    }
+
+    override fun removeSource(source: TransitionSource) {
+        transitionSources = transitionSources - source
+    }
+
+    override fun dialogTransitionController(cuj: DialogCuj?): DialogTransitionAnimator.Controller? {
+        val controller = requiredTransitionSource()?.dialogTransitionController(cuj) ?: return null
+        return object : DialogTransitionAnimator.Controller by controller {
+            override val dialogIdentity: Any
+                get() = this@ExpandableImpl
+        }
+    }
+
+    override fun activityTransitionController(
+        launchCujType: Int?,
+        cookie: ActivityTransitionAnimator.TransitionCookie?,
+        component: ComponentName?,
+        returnCujType: Int?,
+        isEphemeral: Boolean,
+    ): ActivityTransitionAnimator.Controller? {
+        return requiredTransitionSource()
+            ?.activityTransitionController(
+                launchCujType,
+                cookie,
+                component,
+                returnCujType,
+                isEphemeral,
+            )
+    }
+
+    override suspend fun containerTransitionController(
+        isTarget: Boolean
+    ): SharedContainerTransitionAnimator.Controller? {
+        SharedContainerTransitionAnimator.assertEnabled()
+
+        if (isTarget) shouldBeInvisibleForAnimation = true
+        shouldBePresentForAnimation = true
+
+        val source = snapshotFlow { transitionSources }.first { it.isNotEmpty() }.first()
+        return source.containerTransitionController()?.let { containerController ->
+            object : SharedContainerTransitionAnimator.Controller by containerController {
+                override fun createTransitionController(): TransitionAnimator.Controller {
+                    val delegate = containerController.createTransitionController()
+                    return object : TransitionAnimator.Controller by delegate {
+                        override fun onTransitionAnimationStart(isExpandingFullyAbove: Boolean) {
+                            delegate.onTransitionAnimationStart(isExpandingFullyAbove)
+                            if (isTarget) shouldBeInvisibleForAnimation = false
+                        }
+
+                        override fun onTransitionAnimationEnd(isExpandingFullyAbove: Boolean) {
+                            delegate.onTransitionAnimationEnd(isExpandingFullyAbove)
+                            shouldBePresentForAnimation = false
+                        }
+                    }
                 }
             }
         }
+    }
+
+    private fun updateSourceVisibility(sourceVisible: Boolean) {
+        isSourceVisible = sourceVisible
+        transitionSources.forEach { source -> source.isSourceVisible = sourceVisible }
+    }
+
+    private fun requiredTransitionSource(): TransitionSource? {
+        val source = transitionSources.firstOrNull()
+
+        // Assuming one 'transitionSource' is always available when dynamic resolution is off
+        if (!TransitionAnimator.dynamicTargetResolutionEnabled() && source == null) {
+            throw IllegalStateException(
+                "No TransitionSource found with dynamicTargetResolution flag disabled"
+            )
+        }
+        return source
     }
 }

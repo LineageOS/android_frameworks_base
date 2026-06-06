@@ -16,11 +16,13 @@
 
 package com.android.wm.shell.bubbles.bar;
 
+import static com.android.wm.shell.bubbles.Bubbles.DISMISS_USER_GESTURE;
+import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_BUBBLES_NOISY;
 import static com.android.wm.shell.shared.animation.Interpolators.ALPHA_IN;
 import static com.android.wm.shell.shared.animation.Interpolators.ALPHA_OUT;
-import static com.android.wm.shell.bubbles.Bubbles.DISMISS_USER_GESTURE;
-import static com.android.wm.shell.shared.bubbles.BubbleConstants.BUBBLE_EXPANDED_SCRIM_ALPHA;
+import static com.android.wm.shell.shared.bubbles.BubbleConstants.BUBBLE_BAR_EXPANDED_SCRIM_ALPHA;
+import static com.android.wm.shell.shared.bubbles.ContextUtils.isRtl;
 
 import android.annotation.Nullable;
 import android.content.Context;
@@ -37,32 +39,41 @@ import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.window.WindowAnimationState;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.protolog.ProtoLog;
+import com.android.wm.shell.Flags;
 import com.android.wm.shell.R;
 import com.android.wm.shell.bubbles.Bubble;
 import com.android.wm.shell.bubbles.BubbleController;
 import com.android.wm.shell.bubbles.BubbleData;
 import com.android.wm.shell.bubbles.BubbleExpandedViewTransitionAnimator;
-import com.android.wm.shell.bubbles.BubbleLogger;
 import com.android.wm.shell.bubbles.BubbleOverflow;
 import com.android.wm.shell.bubbles.BubblePositioner;
 import com.android.wm.shell.bubbles.BubbleViewProvider;
 import com.android.wm.shell.bubbles.DismissViewUtils;
 import com.android.wm.shell.bubbles.bar.BubbleBarExpandedViewDragController.DragListener;
+import com.android.wm.shell.bubbles.gesture.BubbleBarGestureNavSwipeController;
+import com.android.wm.shell.bubbles.logging.BubbleLogger;
+import com.android.wm.shell.bubbles.util.ReferenceCounter;
+import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.shared.bubbles.BubbleBarLocation;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
+import com.android.wm.shell.shared.bubbles.ContextUtils;
 import com.android.wm.shell.shared.bubbles.DeviceConfig;
 import com.android.wm.shell.shared.bubbles.DismissView;
 import com.android.wm.shell.shared.bubbles.DragZone;
 import com.android.wm.shell.shared.bubbles.DragZoneFactory;
 import com.android.wm.shell.shared.bubbles.DraggedObject;
 import com.android.wm.shell.shared.bubbles.DropTargetManager;
+import com.android.wm.shell.shared.bubbles.logging.BubbleLog;
 
 import kotlin.Unit;
 
+import java.io.PrintWriter;
 import java.util.Objects;
 import java.util.function.Consumer;
 
@@ -82,9 +93,14 @@ public class BubbleBarLayerView extends FrameLayout
     private final BubbleData mBubbleData;
     private final BubblePositioner mPositioner;
     private final BubbleLogger mBubbleLogger;
+    private final BubbleFeatureConfig mFeatureConfig;
     private final BubbleBarAnimationHelper mAnimationHelper;
     private final BubbleEducationViewController mEducationViewController;
-    private final View mScrimView;
+    // Scrim over the rest of the display when the bubble is expanded, or null if no scrim should
+    // be shown on this device. The scrim alpha is non-zero when the scrim is shown; clicking the
+    // scrim when it is visible results in the bubble collapsing.
+    @Nullable
+    private View mScrimView = null;
     private DropTargetManager mDropTargetManager;
     private DragZoneFactory mDragZoneFactory;
 
@@ -108,39 +124,65 @@ public class BubbleBarLayerView extends FrameLayout
     private final Rect mHandleTouchBounds = new Rect();
     private Insets mInsets;
 
+    /**
+     * Tracks bubbles used in animations. We keep animating bubbles attached until the end of all
+     * animations.
+     */
+    private final ReferenceCounter<BubbleViewProvider> mAnimatingBubbleTracker =
+            new ReferenceCounter();
+
+    private final BubbleBarGestureNavSwipeController mBubbleBarGestureNavSwipeController;
+
     public BubbleBarLayerView(Context context, BubbleController controller, BubbleData bubbleData,
-            BubbleLogger bubbleLogger) {
+            BubbleFeatureConfig featureConfig, BubbleLogger bubbleLogger,
+            ShellExecutor mainExecutor) {
         super(context);
         mBubbleController = controller;
         mBubbleData = bubbleData;
         mPositioner = mBubbleController.getPositioner();
+        mFeatureConfig = featureConfig;
         mBubbleLogger = bubbleLogger;
 
-        mAnimationHelper = new BubbleBarAnimationHelper(context, mPositioner);
+        mAnimationHelper = new BubbleBarAnimationHelper(context, mPositioner, mainExecutor);
         mEducationViewController = new BubbleEducationViewController(context, (boolean visible) -> {
             if (mExpandedView == null) return;
-            mExpandedView.setObscured(visible);
+            mExpandedView.setObscured(visible,
+                    BubbleBarExpandedView.ObscuredFlag.USER_EDUCATION_VISIBLE);
         });
 
-        mScrimView = new View(getContext());
-        mScrimView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        mScrimView.setBackgroundDrawable(new ColorDrawable(
-                getResources().getColor(android.R.color.system_neutral1_1000)));
-        addView(mScrimView);
-        mScrimView.setAlpha(0f);
-        mScrimView.setBackgroundDrawable(new ColorDrawable(
-                getResources().getColor(android.R.color.system_neutral1_1000)));
-
+        setUpScrimView();
         setUpDismissView();
         setupDropTargetManager();
         setupDragZoneFactory();
-        setOnClickListener(view -> hideModalOrCollapse());
+
+        mBubbleBarGestureNavSwipeController = new BubbleBarGestureNavSwipeController(mContext,
+                mBubbleData, mPositioner);
+
+        setOnClickListener(view -> {
+            BubbleLog.d("BubbleBarLayerView.onClick() CLICK outside of bubbles");
+            if (!mIsExpanded) {
+                if (mScrimView != null) {
+                    BubbleLog.e("BubbleBarLayerView.onClick() while collapsed. "
+                            + "scrim view alpha %f", mScrimView.getAlpha());
+                } else {
+                    BubbleLog.e("BubbleBarLayerView.onClick() while collapsed. "
+                            + "scrim view is null");
+                }
+            }
+            if (hideModalIfVisible()) {
+                return;
+            }
+            // Do not collapse the stack if pinning is enabled.
+            if (!mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+                mBubbleController.collapseStack();
+            }
+        });
     }
 
     private void setupDropTargetManager() {
         mDropTargetManager = new DropTargetManager(getContext(), this,
                 new DropTargetManager.DragZoneChangedListener() {
-                    private DragZone mLastBubbleLocationDragZone = null;
+                    private BubbleBarLocation mBubbleBarLocation = BubbleBarLocation.DEFAULT;
                     private BubbleBarLocation mInitialLocation = null;
 
                     @Override
@@ -150,22 +192,16 @@ public class BubbleBarLayerView extends FrameLayout
                             return;
                         }
 
-                        final boolean isBubbleLeft = zone instanceof DragZone.Bubble.Left;
-                        final boolean isBubbleRight = zone instanceof DragZone.Bubble.Right;
-                        if (!isBubbleLeft && !isBubbleRight) {
-                            // If we didn't finish the "change" animation make sure to animate
-                            // it back to the right spot
-                            mBubbleController.animateBubbleBarLocation(mInitialLocation);
-                        }
                         if (zone instanceof DragZone.FullScreen) {
+                            logBubbleEvent(BubbleLogger
+                                    .Event
+                                    .BUBBLE_BAR_TRANSIT_TO_FULLSCREEN_EXPANDED_VIEW_DRAG);
                             ((Bubble) mExpandedBubble).getTaskView().moveToFullscreen();
-                            // Make sure location change listener is updated with the initial
-                            // location -- even if we "switched sides" during the drag, since
-                            // we've ended up in fullscreen, the location shouldn't change.
-                            onRelease(mInitialLocation);
-                        } else if (isBubbleLeft) {
+                        } else if (zone instanceof DragZone.Dismiss) {
+                            mExpandedView.setContentVisibility(false);
+                        } else if (zone instanceof DragZone.Bubble.Left) {
                             onRelease(BubbleBarLocation.LEFT);
-                        } else if (isBubbleRight) {
+                        } else if (zone instanceof DragZone.Bubble.Right) {
                             onRelease(BubbleBarLocation.RIGHT);
                         }
                     }
@@ -175,6 +211,7 @@ public class BubbleBarLayerView extends FrameLayout
                         mInitialLocation = dragZone instanceof DragZone.Bubble.Left
                                 ? BubbleBarLocation.LEFT
                                 : BubbleBarLocation.RIGHT;
+                        mBubbleBarLocation = mInitialLocation;
                     }
 
                     @Override
@@ -182,13 +219,23 @@ public class BubbleBarLayerView extends FrameLayout
                             @Nullable DragZone from, @Nullable DragZone to) {
                         final boolean isBubbleLeft = to instanceof DragZone.Bubble.Left;
                         final boolean isBubbleRight = to instanceof DragZone.Bubble.Right;
-                        if ((isBubbleLeft || isBubbleRight)
-                                && to != mLastBubbleLocationDragZone) {
-                            mLastBubbleLocationDragZone = to;
-                            mBubbleController.animateBubbleBarLocation(isBubbleLeft
-                                    ? BubbleBarLocation.LEFT
-                                    : BubbleBarLocation.RIGHT);
+                        final boolean inDismissZone = to instanceof DragZone.Dismiss;
 
+                        if (isBubbleLeft && mBubbleBarLocation != BubbleBarLocation.LEFT) {
+                            mBubbleBarLocation = BubbleBarLocation.LEFT;
+                            mBubbleController.animateBubbleBarLocation(BubbleBarLocation.LEFT);
+                        } else if (isBubbleRight && mBubbleBarLocation != BubbleBarLocation.RIGHT) {
+                            mBubbleBarLocation = BubbleBarLocation.RIGHT;
+                            mBubbleController.animateBubbleBarLocation(BubbleBarLocation.RIGHT);
+                        } else if (inDismissZone) {
+                            final boolean lastBubbleLocationDifferentFromInitial =
+                                    BubbleBarLocation.isDifferentSides(
+                                            mBubbleBarLocation, mInitialLocation,
+                                            isRtl(BubbleBarLayerView.this.getContext()));
+                            if (lastBubbleLocationDifferentFromInitial) {
+                                mBubbleBarLocation = mInitialLocation;
+                                mBubbleController.animateBubbleBarLocation(mInitialLocation);
+                            }
                         }
                     }
 
@@ -225,20 +272,9 @@ public class BubbleBarLayerView extends FrameLayout
 
         DragZoneFactory.BubbleBarPropertiesProvider bubbleBarPropertiesProvider =
                 new DragZoneFactory.BubbleBarPropertiesProvider() {
-                    // this is only used in launcher
                     @Override
-                    public int getBottomPadding() {
-                        return 0;
-                    }
-
-                    @Override
-                    public int getWidth() {
-                        return 0;
-                    }
-
-                    @Override
-                    public int getHeight() {
-                        return 0;
+                    public int getBubbleBarTopFromScreenBottom() {
+                        return mPositioner.getBubbleBarTopFromScreenBottom();
                     }
                 };
 
@@ -258,6 +294,8 @@ public class BubbleBarLayerView extends FrameLayout
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         getViewTreeObserver().removeOnComputeInternalInsetsListener(this);
+
+        stopMonitoringSwipeUpGesture();
 
         if (mExpandedView != null) {
             mEducationViewController.hideEducation(/* animated = */ false);
@@ -299,7 +337,7 @@ public class BubbleBarLayerView extends FrameLayout
     }
 
     /**
-     * @return whether it's possible to expand {@param b} right now. This is {@code false} if
+     * @return whether it's possible to expand {@code b} right now. This is {@code false} if
      * the bubble has no view or if the bubble is already showing.
      */
     @Override
@@ -323,27 +361,45 @@ public class BubbleBarLayerView extends FrameLayout
      *
      * @return previous open bubble if there was one.
      */
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private BubbleViewProvider prepareExpandedView(BubbleViewProvider b) {
         if (!canExpandView(b)) {
             throw new IllegalStateException("Can't prepare expand. Check canExpandView(b) first.");
         }
+        StringBuilder logMsg = new StringBuilder("BubbleBarLayerView.prepareExpandedView()");
         BubbleBarExpandedView expandedView = b.getBubbleBarExpandedView();
         BubbleViewProvider previousBubble = null;
         if (mExpandedBubble != null && !b.getKey().equals(mExpandedBubble.getKey())) {
+            logMsg.append(" previousBubble=").append(mExpandedBubble.getKey());
             if (mIsExpanded && mExpandedBubble.getBubbleBarExpandedView() != null) {
                 // Previous expanded view open, keep it visible to animate the switch
+                logMsg.append("visible;");
                 previousBubble = mExpandedBubble;
             } else {
+                logMsg.append("hidden;");
                 removeView(mExpandedView);
             }
             mExpandedView = null;
         }
         if (mExpandedView == null) {
+            logMsg.append(" new view;");
+            boolean expandedViewAlreadyAdded = false;
             if (expandedView.getParent() != null) {
-                // Expanded view might be animating collapse and is still attached
-                // Cancel current animations and remove from parent
+                logMsg.append(" cancel animations;");
+                // Expanded view might be animating collapse and is still attached. Cancel current
+                // animations.
+                // Add temporary references to the previous and the current bubbles to prevent
+                // them from being removed when canceling ongoing animations. References will be
+                // added again when starting the switch animation.
+                mAnimatingBubbleTracker.increment(previousBubble, b);
                 mAnimationHelper.cancelAnimations();
-                removeView(expandedView);
+                mAnimatingBubbleTracker.decrement(previousBubble, b);
+
+                // Need to check again because cancelAnimations might remove it from the parent.
+                // TODO(b/403612574) use reference tracking for other animations.
+                if (expandedView.getParent() != null) {
+                    expandedViewAlreadyAdded = true;
+                }
             }
             mExpandedBubble = b;
             mExpandedView = expandedView;
@@ -380,14 +436,46 @@ public class BubbleBarLayerView extends FrameLayout
                 public void onBackPressed() {
                     hideModalOrCollapse();
                 }
+
+                @Override
+                public void onHandleMenuOpened() {
+                    if (mEducationViewController != null
+                            && mEducationViewController.isEducationVisible()) {
+                        // If we were showing user education for the handle menu and it gets
+                        // opened, dismiss the user education
+                        mEducationViewController.hideEducation(true /* animated */);
+                    }
+                }
             });
 
-            DragListener dragListener = inDismiss -> {
-                if (inDismiss && mExpandedBubble != null) {
-                    mBubbleController.dismissBubble(mExpandedBubble.getKey(), DISMISS_USER_GESTURE);
-                    logBubbleEvent(BubbleLogger.Event.BUBBLE_BAR_BUBBLE_DISMISSED_DRAG_EXP_VIEW);
-                }
-            };
+            DragListener dragListener =
+                    new DragListener() {
+                        @Override
+                        public void onReleased(boolean inDismiss) {
+                            BubbleLog.d("BubbleBarLayerView drag released inDismiss=%b", inDismiss);
+                            if (mExpandedBubble == null) {
+                                BubbleLog.e(
+                                    "BubbleBarLayerView drag released but mExpandedBubble is null");
+                            }
+                            if (inDismiss && mExpandedBubble != null) {
+                                if (Flags.bugDontRemoveTaskBubble()) {
+                                    if (mExpandedBubble instanceof Bubble) {
+                                        ((Bubble) mExpandedBubble).setTaskShouldBeRemoved(true);
+                                    }
+                                }
+                                mBubbleController.dismissBubble(
+                                        mExpandedBubble.getKey(), DISMISS_USER_GESTURE);
+                                logBubbleEvent(
+                                        BubbleLogger.Event
+                                                .BUBBLE_BAR_BUBBLE_DISMISSED_DRAG_EXP_VIEW);
+                            }
+                        }
+
+                        @Override
+                        public void onSwipeDown() {
+                            mBubbleData.setExpanded(false);
+                        }
+                    };
             mDragController = new BubbleBarExpandedViewDragController(
                     mContext,
                     mExpandedView,
@@ -398,16 +486,29 @@ public class BubbleBarLayerView extends FrameLayout
                     mDragZoneFactory,
                     dragListener);
 
-            addView(mExpandedView, new LayoutParams(width, height, Gravity.LEFT));
+            final LayoutParams layoutParams = new LayoutParams(width, height, Gravity.LEFT);
+            if (expandedViewAlreadyAdded) {
+                logMsg.append(" view already added;");
+                mExpandedView.setLayoutParams(layoutParams);
+            } else {
+                logMsg.append(" adding view;");
+                addView(mExpandedView, layoutParams);
+            }
         }
 
         if (mEducationViewController.isEducationVisible()) {
+            logMsg.append(" hide edu;");
             mEducationViewController.hideEducation(/* animated = */ true);
         }
 
         mIsExpanded = true;
         mBubbleController.getSysuiProxy().onStackExpandChanged(true);
-        showScrim(true);
+
+        logMsg.append(" maybe show scrim, scrimEnabled=").append(
+                mFeatureConfig.isScrimEnabled(mContext.getDisplayId()));
+        maybeShowScrim(true);
+
+        BubbleLog.d(logMsg.toString());
         return previousBubble;
     }
 
@@ -433,9 +534,13 @@ public class BubbleBarLayerView extends FrameLayout
     public void animateExpand(BubbleViewProvider previousBubble,
             @Nullable Runnable animFinish) {
         if (!mIsExpanded || mExpandedBubble == null) {
-            throw new IllegalStateException("Can't animateExpand without expnaded state");
+            throw new IllegalStateException("Can't animateExpand without expanded state");
         }
-        final Runnable afterAnimation = () -> {
+        final BubbleViewProvider expandedBubble = mExpandedBubble;
+        mAnimatingBubbleTracker.increment(previousBubble, expandedBubble);
+        final Runnable endRunnable = () -> {
+            mAnimatingBubbleTracker.decrement(previousBubble, expandedBubble);
+            ensureAnimationEndingState();
             if (mExpandedView == null) return;
             // Touch delegate for the menu
             BubbleBarHandleView view = mExpandedView.getHandleView();
@@ -452,15 +557,14 @@ public class BubbleBarLayerView extends FrameLayout
         };
 
         if (previousBubble != null) {
-            final BubbleBarExpandedView previousExpandedView =
-                    previousBubble.getBubbleBarExpandedView();
-            mAnimationHelper.animateSwitch(previousBubble, mExpandedBubble, () -> {
-                removeView(previousExpandedView);
-                afterAnimation.run();
-            });
+            final boolean shouldApplyAsJumpcut = (expandedBubble instanceof Bubble bubble)
+                    && bubble.isJumpcutBubbleSwitching();
+            mAnimationHelper.animateSwitch(previousBubble, expandedBubble, shouldApplyAsJumpcut,
+                    endRunnable);
         } else {
-            mAnimationHelper.animateExpansion(mExpandedBubble, afterAnimation);
+            mAnimationHelper.animateExpansion(expandedBubble, endRunnable);
         }
+        startMonitoringSwipeUpGesture();
     }
 
     /**
@@ -497,14 +601,20 @@ public class BubbleBarLayerView extends FrameLayout
         if (!mIsExpanded || mExpandedBubble == null) {
             throw new IllegalStateException("Can't animateExpand without expanded state");
         }
+        final BubbleViewProvider expandedBubble = mExpandedBubble;
+        mAnimatingBubbleTracker.increment(expandedBubble);
+        final Runnable endRunnable = () -> {
+            mAnimatingBubbleTracker.decrement(expandedBubble);
+            ensureAnimationEndingState();
+            animFinish.run();
+        };
         mAnimationHelper.animateConvert(mExpandedBubble, startT, startBounds, startScale, snapshot,
-                taskLeash, animFinish);
+                taskLeash, endRunnable);
     }
 
     public void removeBubble(@NonNull Bubble bubble, @NonNull Runnable endAction) {
-        final boolean inTransition = bubble.getPreparingTransition() != null;
-        ProtoLog.d(WM_SHELL_BUBBLES_NOISY,
-                "BBLayerView.removeBubble(): bubble=%s hasBubbles=%b inTransition=%b",
+        final boolean inTransition = bubble.getCurrentTransition() != null;
+        BubbleLog.d("BubbleBarLayerView.removeBubble(): bubble=%s hasBubbles=%b inTransition=%b",
                 bubble, !mBubbleData.getBubbles().isEmpty(), inTransition);
         Runnable cleanUp = () -> {
             // The transition is already managing the task/wm state.
@@ -536,17 +646,21 @@ public class BubbleBarLayerView extends FrameLayout
      * @param endAction an action to run and the end of the collapse animation.
      */
     public void collapse(@Nullable Runnable endAction) {
+        stopMonitoringSwipeUpGesture();
         if (!mIsExpanded) {
+            BubbleLog.d("BubbleBarLayerView.collapse already collapsed. running end action only");
             if (endAction != null) {
                 endAction.run();
             }
             return;
         }
         mIsExpanded = false;
-        final BubbleBarExpandedView viewToRemove = mExpandedView;
+        final BubbleViewProvider bubbleToCollapse = mExpandedBubble;
         mEducationViewController.hideEducation(/* animated = */ true);
-        Runnable runnable = () -> {
-            removeView(viewToRemove);
+        mAnimatingBubbleTracker.increment(bubbleToCollapse);
+        final Runnable endRunnable = () -> {
+            mAnimatingBubbleTracker.decrement(bubbleToCollapse);
+            ensureAnimationEndingState();
             if (endAction != null) {
                 endAction.run();
             }
@@ -555,15 +669,17 @@ public class BubbleBarLayerView extends FrameLayout
             }
         };
         if (mDragController != null && mDragController.isStuckToDismiss()) {
-            mAnimationHelper.animateDismiss(runnable);
+            BubbleLog.d("BubbleBarLayerView.collapse stuck to dismiss, so animate dismiss instead");
+            mAnimationHelper.animateDismiss(endRunnable);
         } else {
-            mAnimationHelper.animateCollapse(runnable);
+            mAnimationHelper.animateCollapse(endRunnable);
         }
         mBubbleController.getSysuiProxy().onStackExpandChanged(false);
         mExpandedView = null;
+        mExpandedBubble = null;
         mDragController = null;
         setTouchDelegate(null);
-        showScrim(false);
+        maybeShowScrim(false);
     }
 
     /**
@@ -588,6 +704,29 @@ public class BubbleBarLayerView extends FrameLayout
         mUnBubbleConversationCallback = unBubbleConversationCallback;
     }
 
+    /**
+     * Creates the scrim view if the scrim is supported. The scrim view presents a shade over the
+     * rest of the screen, when bubbles are expanded.
+     */
+    private void setUpScrimView() {
+        if (mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+            ProtoLog.d(WM_SHELL_BUBBLES,
+                    "Do not show bubble scrim on a display eligible for desktop mode with pinning"
+                            + " enabled.");
+            return;
+        }
+
+        // Create a scrim that is initially totally transparent.
+        mScrimView = new View(getContext());
+        mScrimView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        mScrimView.setBackgroundDrawable(new ColorDrawable(
+                getResources().getColor(android.R.color.system_neutral1_1000)));
+        addView(mScrimView);
+        mScrimView.setAlpha(0f);
+        mScrimView.setBackgroundDrawable(new ColorDrawable(
+                getResources().getColor(android.R.color.system_neutral1_1000)));
+    }
+
     private void setUpDismissView() {
         if (mDismissView != null) {
             removeView(mDismissView);
@@ -598,23 +737,30 @@ public class BubbleBarLayerView extends FrameLayout
         addView(mDismissView);
     }
 
+    /**
+     * Hides the current modal education/menu view or IME.
+     * @return {@code true} if a modal was visible and is now hidden.
+     */
+    private boolean hideModalIfVisible() {
+        if (mEducationViewController.isEducationVisible()) {
+            mEducationViewController.hideEducation(/* animated = */ true);
+            return true;
+        }
+        if (isExpanded() && mExpandedView != null) {
+            if (mExpandedView.hideMenuIfVisible()) {
+                return true;
+            }
+            return mExpandedView.hideImeIfVisible();
+        }
+        return false;
+    }
+
     /** Hides the current modal education/menu view, IME or collapses the expanded view */
     private void hideModalOrCollapse() {
         ProtoLog.d(WM_SHELL_BUBBLES_NOISY, "hideModalOrCollapse(): expanded=%s",
                 mExpandedBubble != null ? mExpandedBubble.getKey() : "null");
-        if (mEducationViewController.isEducationVisible()) {
-            mEducationViewController.hideEducation(/* animated = */ true);
+        if (hideModalIfVisible()) {
             return;
-        }
-        if (isExpanded() && mExpandedView != null) {
-            boolean menuHidden = mExpandedView.hideMenuIfVisible();
-            if (menuHidden) {
-                return;
-            }
-            boolean imeHidden = mExpandedView.hideImeIfVisible();
-            if (imeHidden) {
-                return;
-            }
         }
         mBubbleController.collapseStack();
     }
@@ -631,15 +777,19 @@ public class BubbleBarLayerView extends FrameLayout
         mExpandedView.setLayoutParams(lp);
         mExpandedView.setX(mTempRect.left);
         mExpandedView.setY(mTempRect.top);
-        mExpandedView.updateLocation();
         mExpandedView.updateBottomClip();
     }
 
-    private void showScrim(boolean show) {
+    private void maybeShowScrim(boolean show) {
+        if (mScrimView == null || !mFeatureConfig.isScrimEnabled(mContext.getDisplayId())) {
+            BubbleLog.d("BubbleBarLayerView.maybeShowScrim returning because scrim is null or "
+                    + "scrim is disabled");
+            return;
+        }
         if (show) {
             mScrimView.animate()
                     .setInterpolator(ALPHA_IN)
-                    .alpha(BUBBLE_EXPANDED_SCRIM_ALPHA)
+                    .alpha(BUBBLE_BAR_EXPANDED_SCRIM_ALPHA)
                     .start();
         } else {
             mScrimView.animate()
@@ -656,8 +806,24 @@ public class BubbleBarLayerView extends FrameLayout
     private void getTouchableRegion(Region outRegion) {
         mTempRect.setEmpty();
         if (mIsExpanded || mEducationViewController.isEducationVisible()) {
-            getBoundsOnScreen(mTempRect);
-            outRegion.op(mTempRect, Region.Op.UNION);
+            // When pinning is enabled, only capture touches within the bubble and let the rest pass
+            // through. Otherwise, capture touches over the whole screen to enable collapsing the
+            // bubble when the user touches the scrim.
+            if (mExpandedBubble != null && mExpandedBubble.getBubbleBarExpandedView() != null
+                    && mFeatureConfig.isPinningEnabled(mContext.getDisplayId())) {
+                mExpandedBubble.getBubbleBarExpandedView().getBoundsOnScreen(mTempRect);
+                outRegion.op(mTempRect, Region.Op.UNION);
+                // Include the dismiss view in the touchable region so the Accessibility framework
+                // doesn't prune the view out for lying outside of the expanded view; this allows
+                // UI Automator test harness to be able to find the view.
+                if (mDismissView != null && mDismissView.isShowing()) {
+                    mDismissView.getBoundsOnScreen(mTempRect);
+                    outRegion.op(mTempRect, Region.Op.UNION);
+                }
+            } else {
+                getBoundsOnScreen(mTempRect);
+                outRegion.op(mTempRect, Region.Op.UNION);
+            }
         }
     }
 
@@ -693,5 +859,59 @@ public class BubbleBarLayerView extends FrameLayout
             updateExpandedView();
         }
         setupDragZoneFactory();
+        if (mDragController != null) {
+            mDragController.setDragZoneFactory(mDragZoneFactory);
+        }
+    }
+
+    /** Ensures that only the expanded bubble is added at the end of all animations. */
+    private void ensureAnimationEndingState() {
+        if (!mAnimatingBubbleTracker.hasReferences()) {
+            // All animations are done, so we remove bubbles except for the expanded one.
+            mAnimatingBubbleTracker.forEach(bubble -> {
+                if (bubble != mExpandedBubble) {
+                    removeView(bubble.getBubbleBarExpandedView());
+                }
+            });
+            mAnimatingBubbleTracker.clear();
+        }
+    }
+
+    @VisibleForTesting
+    boolean isAnimatingBubbleTracked(@NonNull BubbleViewProvider bubble) {
+        return mAnimatingBubbleTracker.isTracked(bubble);
+    }
+
+
+    /**
+     * Starts the monitoring of gestures on the nav bar.
+     */
+    public void startMonitoringSwipeUpGesture() {
+        if (ContextUtils.isGestureNavigationMode(mContext)) {
+            mBubbleBarGestureNavSwipeController.startMonitoring();
+        }
+    }
+
+    /**
+     * Stops the monitoring of gestures on the nav bar.
+     */
+    public void stopMonitoringSwipeUpGesture() {
+        if (ContextUtils.isGestureNavigationMode(mContext)) {
+            mBubbleBarGestureNavSwipeController.stopMonitoring();
+        }
+    }
+
+    @Override
+    @Nullable
+    public WindowAnimationState cancelAnimation() {
+        return mAnimationHelper.cancelAnimationsAndReturnState();
+    }
+
+    /**
+     * Description of current bubble bar layer view state.
+     */
+    public void dump(PrintWriter pw) {
+        pw.println("BubbleBarLayerView state:");
+        pw.println("  isScrimViewPresent= " + (mScrimView != null));
     }
 }

@@ -15,7 +15,6 @@
  */
 package com.android.systemui.statusbar.notification.headsup
 
-import android.app.Notification
 import android.os.Handler
 import androidx.annotation.VisibleForTesting
 import com.android.internal.logging.UiEvent
@@ -24,11 +23,10 @@ import com.android.systemui.Dumpable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.notifications.visualalerts.shared.PinnedStatus
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManagerImpl.HeadsUpEntry
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi
-import com.android.systemui.statusbar.notification.shared.AvalancheReplaceHunWhenCritical
-import com.android.systemui.statusbar.notification.shared.NotificationThrottleHun
 import java.io.PrintWriter
+import java.util.function.BiConsumer
 import javax.inject.Inject
 
 /*
@@ -52,6 +50,7 @@ constructor(
     private val tag = "AvalancheController"
     private val debug = false // Compile.IS_DEBUG && Log.isLoggable(tag, Log.DEBUG)
     var baseEntryMapStr: () -> String = { "baseEntryMapStr not initialized" }
+    var onCleanup: BiConsumer<HeadsUpEntry, String> = BiConsumer { _, _ -> }
 
     var enableAtRuntime = true
         set(value) {
@@ -89,6 +88,9 @@ constructor(
     // Map of Runnable to label for debugging only
     private val debugRunnableLabelMap: MutableMap<Runnable, String> = HashMap()
 
+    // The last state string that was logged. Used to reduce log spam from duplicate state.
+    private var lastStateStr = ""
+
     enum class ThrottleEvent(private val id: Int) : UiEventLogger.UiEventEnum {
         @UiEvent(doc = "HUN was shown.") AVALANCHE_THROTTLING_HUN_SHOWN(1821),
         @UiEvent(doc = "HUN was dropped to show higher priority HUNs.")
@@ -110,7 +112,7 @@ constructor(
     }
 
     fun isEnabled(): Boolean {
-        return NotificationThrottleHun.isEnabled && enableAtRuntime
+        return enableAtRuntime
     }
 
     /** Run or delay Runnable for given HeadsUpEntry */
@@ -156,11 +158,7 @@ constructor(
         } else if (entry in nextMap) {
             outcome = "update next"
             nextMap[entry]?.add(runnable)
-            if (AvalancheReplaceHunWhenCritical.isEnabled) {
-                checkReplaceCurrentHun(entry)?.let { outcome = "$outcome & $it" }
-            } else {
-                checkNextPinnedByUser(entry)?.let { outcome = "$outcome & $it" }
-            }
+            checkReplaceCurrentHun(entry)?.let { outcome = "$outcome & $it" }
         } else if (headsUpEntryShowing == null) {
             outcome = "show now"
             showNow(entry, arrayListOf(runnable))
@@ -172,12 +170,7 @@ constructor(
             outcome = "add next"
             addToNext(entry, runnable)
 
-            val nextReplacementResult =
-                if (AvalancheReplaceHunWhenCritical.isEnabled) {
-                    checkReplaceCurrentHun(entry)
-                } else {
-                    checkNextPinnedByUser(entry)
-                }
+            val nextReplacementResult = checkReplaceCurrentHun(entry)
             if (nextReplacementResult != null) {
                 outcome = "$outcome & $nextReplacementResult"
             } else {
@@ -208,36 +201,11 @@ constructor(
     }
 
     /**
-     * Checks if the given entry is requesting [PinnedStatus.PinnedByUser] status and makes the
-     * correct updates if needed.
-     *
-     * @return a string representing the outcome, or null if nothing changed.
-     */
-    private fun checkNextPinnedByUser(entry: HeadsUpEntry): String? {
-        AvalancheReplaceHunWhenCritical.assertInLegacyMode()
-        if (
-            PromotedNotificationUi.isEnabled &&
-                entry.requestedPinnedStatus == PinnedStatus.PinnedByUser
-        ) {
-            val string = "next is PinnedByUser"
-            headsUpEntryShowing?.updateEntry(
-                /* updatePostTime= */ false,
-                /* updateEarliestRemovalTime= */ false,
-                /* ignoreSticky= */ false,
-                /* reason= */ string,
-            )
-            return string
-        }
-        return null
-    }
-
-    /**
      * Checks if the given entry should replace the showing HUN immediately.
      *
      * @return a string representing the reason for replacement, or null if should not replace.
      */
     private fun checkReplaceCurrentHun(entry: HeadsUpEntry): String? {
-        if (AvalancheReplaceHunWhenCritical.isUnexpectedlyInLegacyMode()) return null
         var result: String? = null
         var ignoreSticky = false
         if (entry.hasFullScreenIntent()) {
@@ -248,10 +216,7 @@ constructor(
             result = "$result next is critical call"
             ignoreSticky = true
         }
-        if (
-            PromotedNotificationUi.isEnabled &&
-                entry.requestedPinnedStatus == PinnedStatus.PinnedByUser
-        ) {
+        if (entry.requestedPinnedStatus == PinnedStatus.PinnedByUser) {
             result = "$result next is PinnedByUser"
             ignoreSticky = true
         }
@@ -268,25 +233,14 @@ constructor(
         return result
     }
 
-    private fun HeadsUpEntry.hasFullScreenIntent(): Boolean {
-        return this.mEntry?.sbn?.notification?.fullScreenIntent != null
-    }
+    private fun HeadsUpEntry.hasFullScreenIntent(): Boolean = mEntry.hasFullScreenIntent
 
     /**
      * Determines if the notification is for a critical call that must display on top of an active
      * input notification. The call isOngoing check is for a special case of incoming calls where
      * the call is not yet answered (see b/164291424).
      */
-    private fun HeadsUpEntry.isCriticalCall(): Boolean {
-        val notificationEntry = this.mEntry ?: return false
-        val notification = notificationEntry.sbn.notification
-        val isIncomingCall =
-            notification.isStyle(Notification.CallStyle::class.java) &&
-                notification.extras.getInt(Notification.EXTRA_CALL_TYPE) ==
-                    Notification.CallStyle.CALL_TYPE_INCOMING
-        return isIncomingCall ||
-            (notificationEntry.sbn.isOngoing && Notification.CATEGORY_CALL == notification.category)
-    }
+    private fun HeadsUpEntry.isCriticalCall(): Boolean = mEntry.isCriticalCallNotif
 
     /**
      * Run or ignore Runnable for given HeadsUpEntry. If entry was never shown, ignore and delete
@@ -327,6 +281,7 @@ constructor(
         }
         val outcome: String
         if (entry in nextMap) {
+            onCleanup.accept(entry, caller)
             if (entry in nextMap) nextMap.remove(entry)
             if (entry in nextList) nextList.remove(entry)
             uiEventLogger.log(ThrottleEvent.AVALANCHE_THROTTLING_HUN_REMOVED)
@@ -337,7 +292,7 @@ constructor(
             // onHeadsUpPinnedModeChanged, which causes
             // NotificationPanelViewController.updateTouchableRegion to hide the window while the
             // HUN is animating out, resulting in a flicker.
-            showNext()
+            showNext(caller)
             runnable.run()
             outcome = "remove showing. ${getStateStr()}"
         } else {
@@ -411,10 +366,7 @@ constructor(
         val nextEntry = entryList[nextEntryIndex]
         val nextKey = getKey(nextEntry)
 
-        if (
-            PromotedNotificationUi.isEnabled &&
-                nextEntry.requestedPinnedStatus == PinnedStatus.PinnedByUser
-        ) {
+        if (nextEntry.requestedPinnedStatus == PinnedStatus.PinnedByUser) {
             return RemainingDuration.HideImmediately.also {
                 headsUpManagerLogger.logAvalancheDuration(
                     thisKey,
@@ -424,59 +376,22 @@ constructor(
                 )
             }
         }
-        if (AvalancheReplaceHunWhenCritical.isEnabled) {
-            return when (val nextPriority = entry.getNextHunPriority(nextEntry)) {
-
-                // When next is critical, replace immediately
-                is NextHunPriority.ReplaceImmediately -> {
-                    RemainingDuration.HideImmediately.also {
-                        headsUpManagerLogger.logAvalancheDuration(
-                            thisKey,
-                            duration = it,
-                            nextPriority.message,
-                            nextKey,
-                        )
-                    }
-                }
-
-                // When next has higher priority, wait 500ms before replacement
-                is NextHunPriority.HigherPriority -> {
-                    RemainingDuration.UpdatedDuration(500).also {
-                        headsUpManagerLogger.logAvalancheDuration(
-                            thisKey,
-                            duration = it,
-                            "LOWER priority than next: ",
-                            nextKey,
-                        )
-                    }
-                }
-
-                // When next has same priority, wait 1000ms before replacement
-                is NextHunPriority.SamePriority -> {
-                    RemainingDuration.UpdatedDuration(1000).also {
-                        headsUpManagerLogger.logAvalancheDuration(
-                            thisKey,
-                            duration = it,
-                            "SAME priority as next: ",
-                            nextKey,
-                        )
-                    }
-                }
-
-                // When next has lower priority, wait until auto dismiss
-                is NextHunPriority.LowerPriority -> {
+        return when (val nextPriority = entry.getNextHunPriority(nextEntry)) {
+            // When next is critical, replace immediately
+            is NextHunPriority.ReplaceImmediately -> {
+                RemainingDuration.HideImmediately.also {
                     headsUpManagerLogger.logAvalancheDuration(
                         thisKey,
-                        autoDismissMs,
-                        "HIGHER priority than next: ",
+                        duration = it,
+                        nextPriority.message,
                         nextKey,
                     )
-                    return autoDismissMs
                 }
             }
-        } else {
-            if (nextEntry.compareNonTimeFields(entry) == -1) {
-                return RemainingDuration.UpdatedDuration(500).also {
+
+            // When next has higher priority, wait 500ms before replacement
+            is NextHunPriority.HigherPriority -> {
+                RemainingDuration.UpdatedDuration(500).also {
                     headsUpManagerLogger.logAvalancheDuration(
                         thisKey,
                         duration = it,
@@ -484,8 +399,11 @@ constructor(
                         nextKey,
                     )
                 }
-            } else if (nextEntry.compareNonTimeFields(entry) == 0) {
-                return RemainingDuration.UpdatedDuration(1000).also {
+            }
+
+            // When next has same priority, wait 1000ms before replacement
+            is NextHunPriority.SamePriority -> {
+                RemainingDuration.UpdatedDuration(1000).also {
                     headsUpManagerLogger.logAvalancheDuration(
                         thisKey,
                         duration = it,
@@ -493,14 +411,17 @@ constructor(
                         nextKey,
                     )
                 }
-            } else {
+            }
+
+            // When next has lower priority, wait until auto dismiss
+            is NextHunPriority.LowerPriority -> {
                 headsUpManagerLogger.logAvalancheDuration(
                     thisKey,
                     autoDismissMs,
                     "HIGHER priority than next: ",
                     nextKey,
                 )
-                return autoDismissMs
+                autoDismissMs
             }
         }
     }
@@ -570,7 +491,7 @@ constructor(
         }
     }
 
-    private fun showNext() {
+    private fun showNext(reason: String = "") {
         headsUpManagerLogger.logAvalancheStage("show next", key = "")
         headsUpEntryShowing = null
 
@@ -585,8 +506,11 @@ constructor(
         headsUpEntryShowing = nextList[0]
         headsUpEntryShowingRunnableList = nextMap[headsUpEntryShowing]!!
 
-        // Remove runnable labels for dropped huns
         val listToDrop = nextList.subList(1, nextList.size)
+        for (entry in listToDrop) {
+            // Remove NotificationEntry to prevent memory leak
+            onCleanup.accept(entry, reason)
+        }
         logDroppedHunsInBackground(listToDrop.size)
 
         if (debug) {
@@ -623,8 +547,7 @@ constructor(
     }
 
     // Methods below are for logging only ==========================================================
-
-    private fun getStateStr(): String {
+    private fun calculateStateStr(): String {
         return "\n[AC state]" +
             "\nshow: ${getKey(headsUpEntryShowing)}" +
             "\nprevious: $previousHunKey" +
@@ -632,6 +555,16 @@ constructor(
             "\n[HeadsUpManagerImpl.mHeadsUpEntryMap] " +
             baseEntryMapStr() +
             "\n"
+    }
+
+    /** Returns the state string for logging, only if it has changed since the last call. */
+    private fun getStateStr(): String {
+        val currentStr = calculateStateStr()
+        if (currentStr == lastStateStr) {
+            return "" // Suppress log if state hasn't changed
+        }
+        lastStateStr = currentStr
+        return currentStr
     }
 
     private val nextStr: String
@@ -657,6 +590,6 @@ constructor(
     }
 
     override fun dump(pw: PrintWriter, args: Array<out String>) {
-        pw.println("AvalancheController: ${getStateStr()}")
+        pw.println("AvalancheController: ${calculateStateStr()}")
     }
 }

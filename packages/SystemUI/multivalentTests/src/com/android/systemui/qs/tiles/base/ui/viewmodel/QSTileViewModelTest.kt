@@ -17,6 +17,7 @@
 package com.android.systemui.qs.tiles.base.ui.viewmodel
 
 import android.os.UserHandle
+import android.os.UserManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.MediumTest
 import com.android.systemui.SysuiTestCase
@@ -24,7 +25,9 @@ import com.android.systemui.classifier.FalsingManagerFake
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.coroutines.collectValues
+import com.android.systemui.plugins.activityStarter
 import com.android.systemui.qs.FakeTileDetailsViewModel
+import com.android.systemui.qs.tileimpl.domain.interactor.tileLockedInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.FakeDisabledByPolicyInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.FakeQSTileDataInteractor
 import com.android.systemui.qs.tiles.base.domain.interactor.FakeQSTileUserActionInteractor
@@ -36,7 +39,9 @@ import com.android.systemui.qs.tiles.base.shared.model.QSTilePolicy
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
 import com.android.systemui.qs.tiles.base.ui.analytics.QSTileAnalytics
 import com.android.systemui.qs.tiles.base.ui.model.QSTileDataToStateMapper
+import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.FakeUserRepository
+import com.android.systemui.user.data.repository.UserIconProvider
 import com.android.systemui.util.mockito.eq
 import com.android.systemui.util.time.FakeSystemClock
 import com.google.common.truth.Truth.assertThat
@@ -58,13 +63,15 @@ class QSTileViewModelTest : SysuiTestCase() {
 
     @Mock private lateinit var qsTileLogger: QSTileLogger
     @Mock private lateinit var qsTileAnalytics: QSTileAnalytics
+    @Mock private lateinit var userManager: UserManager
+
+    private val kosmos = testKosmos()
 
     private val tileConfig =
         QSTileConfigTestBuilder.build {
             policy = QSTilePolicy.Restricted(listOf("test_restriction"))
         }
 
-    private val userRepository = FakeUserRepository()
     private val tileDataInteractor = FakeQSTileDataInteractor<String>()
     private val tileUserActionInteractor = FakeQSTileUserActionInteractor<String>()
     private val disabledByPolicyInteractor = FakeDisabledByPolicyInteractor()
@@ -73,11 +80,17 @@ class QSTileViewModelTest : SysuiTestCase() {
     private val testCoroutineDispatcher = StandardTestDispatcher()
     private val testScope = TestScope(testCoroutineDispatcher)
 
+    private lateinit var userRepository: FakeUserRepository
     private lateinit var underTest: QSTileViewModel
 
     @Before
     fun setup() {
         MockitoAnnotations.initMocks(this)
+        userRepository =
+            FakeUserRepository(
+                context,
+                UserIconProvider(context, userManager, testCoroutineDispatcher),
+            )
         underTest = createViewModel(testScope)
     }
 
@@ -188,6 +201,8 @@ class QSTileViewModelTest : SysuiTestCase() {
                 }
             },
             disabledByPolicyInteractor,
+            kosmos.tileLockedInteractor,
+            kosmos.activityStarter,
             userRepository,
             falsingManager,
             qsTileAnalytics,

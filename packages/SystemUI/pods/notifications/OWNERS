@@ -1,0 +1,8 @@
+set noparent
+
+# Bug component: 78010
+
+include /packages/SystemUI/src/com/android/systemui/statusbar/notification/OWNERS
+
+per-file {**/,}Android.bp = set noparent
+per-file {**/,}Android.bp = file:/packages/SystemUI/BUILD_OWNERS

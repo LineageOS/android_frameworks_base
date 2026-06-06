@@ -19,32 +19,42 @@ package com.android.server.power;
 import static android.Manifest.permission.ACQUIRE_SLEEP_LOCK;
 import static android.app.ActivityManager.PROCESS_STATE_BOUND_TOP;
 import static android.app.ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
+import static android.app.ActivityManager.PROCESS_STATE_HOME;
 import static android.app.ActivityManager.PROCESS_STATE_RECEIVER;
-import static android.app.ActivityManager.PROCESS_STATE_TOP_SLEEPING;
 import static android.os.Flags.FLAG_LOW_LIGHT_DREAM_BEHAVIOR;
 import static android.os.PowerManager.FLAG_AMBIENT_SUPPRESSION_ALL;
 import static android.os.PowerManager.FLAG_AMBIENT_SUPPRESSION_AOD;
 import static android.os.PowerManager.FLAG_AMBIENT_SUPPRESSION_DREAM;
 import static android.os.PowerManager.FLAG_AMBIENT_SUPPRESSION_NONE;
-import static android.os.PowerManager.SCREEN_TIMEOUT_KEEP_DISPLAY_ON;
 import static android.os.PowerManager.SCREEN_TIMEOUT_ACTIVE;
+import static android.os.PowerManager.SCREEN_TIMEOUT_KEEP_DISPLAY_ON;
 import static android.os.PowerManager.USER_ACTIVITY_EVENT_BUTTON;
+import static android.os.PowerManager.WAKE_REASON_APPLICATION;
+import static android.os.PowerManagerInternal.UserActivityListener;
 import static android.os.PowerManagerInternal.WAKEFULNESS_ASLEEP;
 import static android.os.PowerManagerInternal.WAKEFULNESS_AWAKE;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DOZING;
 import static android.os.PowerManagerInternal.WAKEFULNESS_DREAMING;
-import static android.service.dreams.Flags.FLAG_ALLOW_DREAM_WHEN_POSTURED;
+import static android.os.PowerManagerInternal.WakeUpDelegate;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_DREAM_FINISHED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_UNKNOWN;
+import static android.service.dreams.Flags.FLAG_DREAM_POLICY_ENABLED;
 import static android.service.dreams.Flags.FLAG_DREAMS_V2;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
 import static com.android.server.deviceidle.Flags.FLAG_DISABLE_WAKELOCKS_IN_LIGHT_IDLE;
 import static com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS;
+import static com.android.server.power.PowerManagerService.DisplayGroupPowerChangeListener.DISPLAY_GROUP_ADDED;
 import static com.android.server.power.PowerManagerService.DisplayGroupPowerChangeListener.DISPLAY_GROUP_REMOVED;
+import static com.android.server.power.feature.flags.Flags.FLAG_DREAM_FAILURE_FALLBACK_ENABLED;
+import static com.android.server.power.feature.flags.Flags.FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.ArgumentMatchers.any;
@@ -65,15 +75,18 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityManagerInternal;
 import android.attention.AttentionManagerInternal;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.AttributionSource;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -109,6 +122,7 @@ import android.os.test.FakePermissionEnforcer;
 import android.os.test.TestLooper;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -116,9 +130,13 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.DeviceConfig;
 import android.provider.Settings;
 import android.service.dreams.DreamManagerInternal;
+import android.service.dreams.DreamManagerInternal.DreamManagerPolicyListener;
+import android.service.dreams.DreamManagerInternal.DreamManagerStateListener;
+import android.service.dreams.DreamPolicy;
 import android.sysprop.PowerProperties;
 import android.test.mock.MockContentResolver;
 import android.util.IntArray;
+import android.util.SparseIntArray;
 import android.view.Display;
 import android.view.DisplayInfo;
 
@@ -162,16 +180,17 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatcher;
 import org.mockito.Captor;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.MockitoAnnotations;
 import org.mockito.stubbing.Answer;
 
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
 
 /**
  * Tests for {@link com.android.server.power.PowerManagerService}.
@@ -215,7 +234,10 @@ public class PowerManagerServiceTest {
     @Mock private PowerManagerService.PowerPropertiesWrapper mPowerPropertiesWrapper;
     @Mock private DeviceStateManager mDeviceStateManagerMock;
     @Mock private DeviceConfigParameterProvider mDeviceParameterProvider;
+    @Mock private WakelockMapper mWakelockMapper;
     @Mock private WindowManagerInternal mWindowManagerInternalMock;
+    @Mock private DisplayInfo mDefaultDisplayInfo;
+    @Mock private FaceDownDetector mFaceDownDetector;
 
     @Captor private ArgumentCaptor<DisplayManager.DisplayListener> mDisplayListenerArgumentCaptor;
 
@@ -230,6 +252,8 @@ public class PowerManagerServiceTest {
     private ContextWrapper mContextSpy;
     private BatteryReceiver mBatteryReceiver;
     private UserSwitchedReceiver mUserSwitchedReceiver;
+    private DreamManagerStateListener mDreamStateListener;
+    private DreamManagerPolicyListener mDreamPolicyListener;
     private Resources mResourcesSpy;
     private OffsettableClock mClock;
     private long mLastElapsedRealtime;
@@ -290,6 +314,10 @@ public class PowerManagerServiceTest {
         addLocalServiceMock(WindowManagerInternal.class, mWindowManagerInternalMock);
 
         mContextSpy = spy(new ContextWrapper(ApplicationProvider.getApplicationContext()));
+        doReturn(null).when(mContextSpy).registerReceiver(any(), any());
+        doReturn(null).when(mContextSpy).registerReceiver(any(), any(), any(), any());
+        doReturn(null).when(mContextSpy).registerReceiver(any(), any(), any(), any(), anyInt());
+
         mResourcesSpy = spy(mContextSpy.getResources());
         when(mContextSpy.getResources()).thenReturn(mResourcesSpy);
         when(mContextSpy.getSystemService(DisplayManager.class)).thenReturn(mDisplayManagerMock);
@@ -308,6 +336,9 @@ public class PowerManagerServiceTest {
                 .thenReturn(true);
         when(mResourcesSpy.getBoolean(com.android.internal.R.bool.config_dreamsEnabledByDefault))
                 .thenReturn(true);
+        when(mResourcesSpy.getBoolean(
+                com.android.internal.R.bool.config_supportDreamWirelessChargingRestriction))
+                .thenReturn(true);
         Settings.Global.putInt(mContextSpy.getContentResolver(),
                 Settings.Global.STAY_ON_WHILE_PLUGGED_IN, 0);
         Settings.Secure.putInt(mContextSpy.getContentResolver(),
@@ -319,10 +350,12 @@ public class PowerManagerServiceTest {
 
         mClock = new OffsettableClock.Stopped();
         mTestLooper = new TestLooper(mClock::now);
-        DisplayInfo displayInfo = mock(DisplayInfo.class);
-        displayInfo.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY))
-                .thenReturn(displayInfo);
+
+        mDefaultDisplayInfo.displayId = Display.DEFAULT_DISPLAY;
+        mDefaultDisplayInfo.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
+        when(mDefaultDisplayInfo.hasAccess(anyInt())).thenReturn(true);
+        setMockDisplays(mDefaultDisplayInfo);
+        setMockDreamManager();
     }
 
     private PowerManagerService createService() {
@@ -331,7 +364,8 @@ public class PowerManagerServiceTest {
             Notifier createNotifier(Looper looper, Context context, IBatteryStats batteryStats,
                     SuspendBlocker suspendBlocker, WindowManagerPolicy policy,
                     FaceDownDetector faceDownDetector, ScreenUndimDetector screenUndimDetector,
-                    Executor executor, PowerManagerFlags powerManagerFlags) {
+                    Executor executor, PowerManagerFlags powerManagerFlags,
+                    WakelockMapper wakelockMapper) {
                 return mNotifierMock;
             }
 
@@ -421,6 +455,16 @@ public class PowerManagerServiceTest {
             DeviceConfigParameterProvider createDeviceConfigParameterProvider() {
                 return mDeviceParameterProvider;
             }
+
+            @Override
+            WakelockMapper getWakelockMapper() {
+                return mWakelockMapper;
+            }
+
+            @Override
+            FaceDownDetector createFaceDownDetector(Consumer<Boolean> onFlip) {
+                return mFaceDownDetector;
+            }
         });
         return mService;
     }
@@ -432,6 +476,50 @@ public class PowerManagerServiceTest {
         LocalServices.removeServiceForTest(BatteryManagerInternal.class);
         LocalServices.removeServiceForTest(ActivityManagerInternal.class);
         FakeSettingsProvider.clearSettingsProvider();
+    }
+
+    private void setMockDisplays(DisplayInfo... infos) {
+        // DisplayManagerInternal.getDisplayInfo
+        for (DisplayInfo info : infos) {
+            when(mDisplayManagerInternalMock.getDisplayInfo(info.displayId))
+                    .thenReturn(info);
+        }
+        // DisplayManagerInternal.getGroupIdsByDisplayIds
+        when(mDisplayManagerInternalMock.getGroupIdsByDisplayIds())
+                .thenAnswer(inv -> {
+                    var res = new SparseIntArray(1);
+                    for (DisplayInfo info : infos) {
+                        res.put(info.displayId, info.displayGroupId);
+                    }
+                    return res;
+                });
+        // DisplayManagerInternal.getDisplayIdsForGroup
+        when(mDisplayManagerInternalMock.getDisplayIdsForGroup(anyInt()))
+                .thenAnswer(inv -> {
+                    final int groupId = inv.getArgument(0);
+                    return Arrays.stream(infos)
+                        .filter(d -> d.displayGroupId == groupId)
+                        .mapToInt(d -> d.displayId)
+                        .toArray();
+                });
+    }
+
+    private void setMockDreamManager() {
+        doAnswer(inv -> {
+            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
+            return null;
+        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyInt());
+        doAnswer(inv -> {
+            when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+            return null;
+        }).when(mDreamManagerInternalMock).stopDream(anyBoolean(), anyInt());
+    }
+
+    private static DisplayInfo createDisplayInfo(int displayId, int displayGroupId) {
+        final DisplayInfo info = new DisplayInfo();
+        info.displayId = displayId;
+        info.displayGroupId = displayGroupId;
+        return info;
     }
 
     /**
@@ -446,7 +534,7 @@ public class PowerManagerServiceTest {
         mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
 
         // Grab the BatteryReceiver
-        ArgumentCaptor<BatteryReceiver> batCaptor = ArgumentCaptor.forClass(BatteryReceiver.class);
+        var batCaptor = ArgumentCaptor.forClass(BatteryReceiver.class);
         IntentFilter batFilter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         batFilter.setPriority(IntentFilter.SYSTEM_HIGH_PRIORITY);
         verify(mContextSpy).registerReceiver(batCaptor.capture(),
@@ -454,12 +542,19 @@ public class PowerManagerServiceTest {
         mBatteryReceiver = batCaptor.getValue();
 
         // Grab the UserSwitchedReceiver
-        ArgumentCaptor<UserSwitchedReceiver> userSwitchedCaptor =
-                ArgumentCaptor.forClass(UserSwitchedReceiver.class);
+        var userSwitchedCaptor = ArgumentCaptor.forClass(UserSwitchedReceiver.class);
         IntentFilter usFilter = new IntentFilter(Intent.ACTION_USER_SWITCHED);
         verify(mContextSpy).registerReceiver(userSwitchedCaptor.capture(),
                 argThat(new IntentFilterMatcher(usFilter)), isNull(), isA(Handler.class));
         mUserSwitchedReceiver = userSwitchedCaptor.getValue();
+
+        // Grab the DreamManagerStateListener and DreamManagerPolicyListener
+        var dmslCaptor = ArgumentCaptor.forClass(DreamManagerStateListener.class);
+        var dmplCaptor = ArgumentCaptor.forClass(DreamManagerPolicyListener.class);
+        verify(mDreamManagerInternalMock).registerDreamManagerStateListener(dmslCaptor.capture());
+        verify(mDreamManagerInternalMock).registerDreamManagerPolicyListener(dmplCaptor.capture());
+        mDreamStateListener = dmslCaptor.getValue();
+        mDreamPolicyListener = dmplCaptor.getValue();
 
         mService.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
     }
@@ -503,6 +598,18 @@ public class PowerManagerServiceTest {
         mBatteryReceiver.onReceive(mContextSpy, new Intent(Intent.ACTION_BATTERY_CHANGED));
     }
 
+    private void setDocked(boolean isDocked) {
+        ArgumentCaptor<BroadcastReceiver> dockReceiverCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        IntentFilter filter = new IntentFilter(Intent.ACTION_DOCK_EVENT);
+        verify(mContextSpy).registerReceiver(dockReceiverCaptor.capture(),
+                argThat(new IntentFilterMatcher(filter)), isNull(), isA(Handler.class));
+        Intent dockIntent = new Intent(Intent.ACTION_DOCK_EVENT);
+        dockIntent.putExtra(Intent.EXTRA_DOCK_STATE,
+                isDocked ? Intent.EXTRA_DOCK_STATE_DESK : Intent.EXTRA_DOCK_STATE_UNDOCKED);
+        dockReceiverCaptor.getValue().onReceive(mContextSpy, dockIntent);
+    }
+
     private void setAttentiveTimeout(int attentiveTimeoutMillis) {
         Settings.Secure.putInt(
                 mContextSpy.getContentResolver(), Settings.Secure.ATTENTIVE_TIMEOUT,
@@ -521,6 +628,11 @@ public class PowerManagerServiceTest {
                 .thenReturn(minimumScreenOffTimeoutConfigMillis);
     }
 
+    private void setDreamsActivateOnSleep(boolean enabled) {
+        Settings.Secure.putInt(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, enabled ? 1 : 0);
+    }
+
     private void setDreamsDisabledByAmbientModeSuppressionConfig(boolean disable) {
         when(mResourcesSpy.getBoolean(
                 com.android.internal.R.bool.config_dreamsDisabledByAmbientModeSuppressionConfig))
@@ -531,6 +643,18 @@ public class PowerManagerServiceTest {
         when(mResourcesSpy.getInteger(
                 com.android.internal.R.integer.config_dreamsBatteryLevelDrainCutoff)).thenReturn(
                 threshold);
+    }
+
+    private void setDreamsBatteryLevelMinimumWhenPoweredConfig(int threshold) {
+        when(mResourcesSpy.getInteger(
+                com.android.internal.R.integer.config_dreamsBatteryLevelMinimumWhenPowered))
+                .thenReturn(threshold);
+    }
+
+    private void setDreamsBatteryLevelMinimumWhenNotPoweredConfig(int threshold) {
+        when(mResourcesSpy.getInteger(
+                com.android.internal.R.integer.config_dreamsBatteryLevelMinimumWhenNotPowered))
+                .thenReturn(threshold);
     }
 
     private void advanceTime(long timeMs) {
@@ -548,6 +672,16 @@ public class PowerManagerServiceTest {
         when(mResourcesSpy.getInteger(
                 com.android.internal.R.integer.config_screenTimeoutOverride))
                 .thenReturn(screenTimeoutOverrideConfig);
+    }
+
+    private void setDreamPolicyAllowedAlways() {
+        mDreamPolicyListener.onDreamPolicyChanged(
+                new DreamPolicy(/* shouldRequestOnScreenTimeout= */ true));
+    }
+
+    private void setDreamPolicyAllowedNever() {
+        mDreamPolicyListener.onDreamPolicyChanged(
+                new DreamPolicy(/* shouldRequestOnScreenTimeout= */ false));
     }
 
     @Test
@@ -584,6 +718,128 @@ public class PowerManagerServiceTest {
                 PowerManager.GO_TO_SLEEP_REASON_APPLICATION, PowerManager.GO_TO_SLEEP_FLAG_NO_DOZE);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE)
+    public void testSleepDelegate_delegateHandlesSleep_skipsPowerGroupSleep() {
+        createService();
+        startSystem();
+        forceDozing();
+        WakeUpDelegate wakeUpDelegate = mock(WakeUpDelegate.class);
+        when(wakeUpDelegate.sleep(anyLong(), anyInt(), anyInt())).thenReturn(true);
+        mService.getLocalServiceInstance().setWakeUpDelegate(wakeUpDelegate);
+
+        mService.getBinderServiceInstance().goToSleep(mClock.now(),
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION, PowerManager.GO_TO_SLEEP_FLAG_NO_DOZE);
+
+        verify(wakeUpDelegate).sleep(
+                mClock.now(), PowerManager.GO_TO_SLEEP_REASON_APPLICATION, Binder.getCallingUid());
+        // Had the regular sleep happened, the wakefulness would have been WAKEFULNESS_ASLEEP,
+        // because the GO_TO_SLEEP_FLAG_NO_DOZE flag is set.
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE)
+    public void testSleepDelegate_delegateDoesNotHandleSleep_performsRegularlSleep() {
+        createService();
+        startSystem();
+        forceDozing();
+        WakeUpDelegate wakeUpDelegate = mock(WakeUpDelegate.class);
+        when(wakeUpDelegate.sleep(anyLong(), anyInt(), anyInt())).thenReturn(false);
+        mService.getLocalServiceInstance().setWakeUpDelegate(wakeUpDelegate);
+
+        mService.getBinderServiceInstance().goToSleep(mClock.now(),
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION, PowerManager.GO_TO_SLEEP_FLAG_NO_DOZE);
+
+        verify(wakeUpDelegate).sleep(
+                mClock.now(), PowerManager.GO_TO_SLEEP_REASON_APPLICATION, Binder.getCallingUid());
+        // The WAKEFULNESS_ASLEEP state shows that the regular sleep happened (wakefulness
+        // transitioned from WAKEFULNESS_DOZING to WAKEFULNESS_ASLEEP due to
+        // the GO_TO_SLEEP_FLAG_NO_DOZE flag.
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE)
+    public void testSleepDelegate_nullDelegateSet_performsRegularlSleep() {
+        createService();
+        startSystem();
+        forceDozing();
+        WakeUpDelegate wakeUpDelegate = mock(WakeUpDelegate.class);
+        when(wakeUpDelegate.sleep(anyLong(), anyInt(), anyInt())).thenReturn(true);
+        mService.getLocalServiceInstance().setWakeUpDelegate(wakeUpDelegate);
+        mService.getLocalServiceInstance().setWakeUpDelegate(null);
+
+        mService.getBinderServiceInstance().goToSleep(mClock.now(),
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION, PowerManager.GO_TO_SLEEP_FLAG_NO_DOZE);
+
+        verifyNoInteractions(wakeUpDelegate);
+        // The WAKEFULNESS_ASLEEP state shows that the regular sleep happened (wakefulness
+        // transitioned from WAKEFULNESS_DOZING to WAKEFULNESS_ASLEEP due to
+        // the GO_TO_SLEEP_FLAG_NO_DOZE flag.
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE)
+    public void testSleepDelegate_interactiveDozeDisabled_performsRegularSleep() {
+        createService();
+        startSystem();
+        forceDozing();
+        WakeUpDelegate wakeUpDelegate = mock(WakeUpDelegate.class);
+        when(wakeUpDelegate.sleep(anyLong(), anyInt(), anyInt())).thenReturn(true);
+        mService.getLocalServiceInstance().setWakeUpDelegate(wakeUpDelegate);
+
+        mService.getBinderServiceInstance().goToSleep(mClock.now(),
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION, PowerManager.GO_TO_SLEEP_FLAG_NO_DOZE);
+
+        verifyNoInteractions(wakeUpDelegate);
+        // The WAKEFULNESS_ASLEEP state shows that the regular sleep happened (wakefulness
+        // transitioned from WAKEFULNESS_DOZING to WAKEFULNESS_ASLEEP due to
+        // the GO_TO_SLEEP_FLAG_NO_DOZE flag.
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE)
+    public void testSleepDelegate_delegateImpactsOnlyPrimaryPowerGroup() {
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+        createService();
+        startSystem();
+        // Start with WAKEFULNESS_DOZING state.
+        forceDozing();
+        // Setup the non default power group
+        final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        int displayInNonDefaultGroup = 1;
+        when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultPowerGroupId))
+                .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+        DisplayInfo displayInfo = mock(DisplayInfo.class);
+        displayInfo.displayId = displayInNonDefaultGroup;
+        displayInfo.displayGroupId = nonDefaultPowerGroupId;
+        setMockDisplays(displayInfo);
+        listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId);
+        WakeUpDelegate wakeUpDelegate = mock(WakeUpDelegate.class);
+        when(wakeUpDelegate.sleep(anyLong(), anyInt(), anyInt())).thenReturn(true);
+        mService.getLocalServiceInstance().setWakeUpDelegate(wakeUpDelegate);
+
+        mService.getBinderServiceInstance().goToSleep(mClock.now(),
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION, PowerManager.GO_TO_SLEEP_FLAG_NO_DOZE);
+
+        // The default group's wakefulness remains WAKEFULNESS_DOZING, since the delegate handled
+        // the sleep event.
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_DOZING);
+        // The non default group's wakefulness changed to WAKEFULNESS_ASLEEP, since the group is not
+        // impacted by the delegate's handling.
+        assertThat(mService.getWakefulnessLocked(nonDefaultPowerGroupId))
+                .isEqualTo(WAKEFULNESS_ASLEEP);
     }
 
     @Test
@@ -856,9 +1112,6 @@ public class PowerManagerServiceTest {
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
                 new AtomicReference<>();
         long eventTime1 = 10;
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY)).thenReturn(info);
         doAnswer((Answer<Void>) invocation -> {
             listener.set(invocation.getArgument(0));
             return null;
@@ -923,6 +1176,71 @@ public class PowerManagerServiceTest {
         mService.getBinderServiceInstance().releaseWakeLock(token, /* flags= */ 0);
     }
 
+    @RequiresFlagsEnabled(com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS)
+    @Test
+    public void testWakeup_multiplePowerGroups_wakesupAdjacentGroups() {
+        // setup
+        final int nonDefaultAdjacentPowerGroup = Display.DEFAULT_DISPLAY_GROUP + 1;
+        final int nonDefaultNonAdjacentPowerGroup = Display.DEFAULT_DISPLAY_GROUP + 2;
+
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        long eventTime1 = 10;
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+        when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultAdjacentPowerGroup))
+                .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+        createService();
+        startSystem();
+        listener.get().onDisplayGroupAdded(nonDefaultAdjacentPowerGroup);
+        listener.get().onDisplayGroupAdded(nonDefaultNonAdjacentPowerGroup);
+
+
+        // Verify all displays are awake.
+        assertThat(mService.getGlobalWakefulnessLocked())
+                .isEqualTo(WAKEFULNESS_AWAKE);
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+        assertThat(mService.getWakefulnessLocked(nonDefaultAdjacentPowerGroup))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+        assertThat(mService.getWakefulnessLocked(nonDefaultNonAdjacentPowerGroup))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+
+        // Transition all the groups to sleep, and verify the global wakefulness
+        mService.setWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP, WAKEFULNESS_ASLEEP, eventTime1,
+                0, PowerManager.GO_TO_SLEEP_REASON_INATTENTIVE, 0, null, null);
+        mService.setWakefulnessLocked(nonDefaultAdjacentPowerGroup, WAKEFULNESS_ASLEEP, eventTime1,
+                0, PowerManager.GO_TO_SLEEP_REASON_INATTENTIVE, 0, null, null);
+        mService.setWakefulnessLocked(nonDefaultNonAdjacentPowerGroup, WAKEFULNESS_ASLEEP,
+                eventTime1, 0, PowerManager.GO_TO_SLEEP_REASON_INATTENTIVE, 0, null, null);
+
+        advanceTime(1000);
+
+        // assert that default group is asleep
+        assertWithMessage("Global wakefulness is not awake")
+                .that(mService.getGlobalWakefulnessLocked())
+                .isEqualTo(WAKEFULNESS_DOZING);
+
+        // Wake default and default adjacent
+        mService.getBinderServiceInstance().wakeUp(mClock.now(),
+                PowerManager.WAKE_REASON_WAKE_KEY, "", "");
+
+        advanceTime(1000);
+
+        // verify default group is still asleep + secondary display is awake
+        assertWithMessage("Default group is not asleep")
+                .that(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+        assertWithMessage("Secondary group is not awake")
+                .that(mService.getWakefulnessLocked(nonDefaultAdjacentPowerGroup))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+        assertWithMessage("Secondary group is not awake")
+                .that(mService.getWakefulnessLocked(nonDefaultNonAdjacentPowerGroup))
+                .isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
     @RequiresFlagsEnabled(Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS)
     @Test
     public void testPartialSleepWakelock_multiplePowerGroups_sleepNonDefault() {
@@ -933,14 +1251,9 @@ public class PowerManagerServiceTest {
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
                 new AtomicReference<>();
         long eventTime1 = 10;
-        final DisplayInfo infoDefault = new DisplayInfo();
-        infoDefault.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        final DisplayInfo infoSecondary = new DisplayInfo();
-        infoSecondary.displayGroupId = nonDefaultPowerGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY))
-                .thenReturn(infoDefault);
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultPowerGroupId))
-                .thenReturn(infoSecondary);
+        final DisplayInfo infoSecondary =
+                createDisplayInfo(nonDefaultPowerGroupId, nonDefaultPowerGroupId);
+        setMockDisplays(mDefaultDisplayInfo, infoSecondary);
         doAnswer((Answer<Void>) invocation -> {
             listener.set(invocation.getArgument(0));
             return null;
@@ -1165,38 +1478,116 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void test_whenDreamFails_SleepsInsteadOfDoze_doesntTryToDozeAgain() {
+    @EnableFlags(Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE)
+    public void testWakeUpDelegate_delegateHandlesWakeUp_skipsPowerGroupWakeUp() {
         createService();
         startSystem();
+        forceSleep();
 
-        // Attempts to doze, but because the Dreammanager fails, falls back to sleep
-        when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+        WakeUpDelegate wakeUpDelegate = mock(WakeUpDelegate.class);
+        when(wakeUpDelegate.wakeUp(anyLong(), anyInt(), anyString(), anyInt())).thenReturn(true);
+        mService.getLocalServiceInstance().setWakeUpDelegate(wakeUpDelegate);
+        mService.getBinderServiceInstance().wakeUp(
+                mClock.now(), WAKE_REASON_APPLICATION, "details", "pkg");
+
+        verify(wakeUpDelegate).wakeUp(
+                mClock.now(), WAKE_REASON_APPLICATION, "details", Binder.getCallingUid());
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE)
+    public void testWakeUpDelegate_delegateDoesNotHandleWakeUp_performsRegularWakeUp() {
+        createService();
+        startSystem();
+        forceSleep();
+
+        WakeUpDelegate wakeUpDelegate = mock(WakeUpDelegate.class);
+        when(wakeUpDelegate.wakeUp(anyLong(), anyInt(), anyString(), anyInt())).thenReturn(false);
+        mService.getLocalServiceInstance().setWakeUpDelegate(wakeUpDelegate);
+        mService.getBinderServiceInstance().wakeUp(
+                mClock.now(), WAKE_REASON_APPLICATION, "details", "pkg");
+
+        verify(wakeUpDelegate).wakeUp(
+                mClock.now(), WAKE_REASON_APPLICATION, "details", Binder.getCallingUid());
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE)
+    public void testWakeUpDelegate_nullDelegateSet_performsRegularWakeUp() {
+        createService();
+        startSystem();
+        forceSleep();
+
+        WakeUpDelegate wakeUpDelegate = mock(WakeUpDelegate.class);
+        when(wakeUpDelegate.wakeUp(anyLong(), anyInt(), anyString(), anyInt())).thenReturn(false);
+        mService.getLocalServiceInstance().setWakeUpDelegate(wakeUpDelegate);
+        mService.getLocalServiceInstance().setWakeUpDelegate(null);
+        mService.getBinderServiceInstance().wakeUp(
+                mClock.now(), WAKE_REASON_APPLICATION, "details", "pkg");
+
+        verifyNoInteractions(wakeUpDelegate);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE)
+    public void testWakeUpDelegate_interactiveDozeDisabled_performsRegularWakeUp() {
+        createService();
+        startSystem();
+        forceSleep();
+
+        WakeUpDelegate wakeUpDelegate = mock(WakeUpDelegate.class);
+        when(wakeUpDelegate.wakeUp(anyLong(), anyInt(), anyString(), anyInt())).thenReturn(false);
+        mService.getLocalServiceInstance().setWakeUpDelegate(wakeUpDelegate);
+        mService.getBinderServiceInstance().wakeUp(
+                mClock.now(), WAKE_REASON_APPLICATION, "details", "pkg");
+
+        verifyNoInteractions(wakeUpDelegate);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE, FLAG_SEPARATE_TIMEOUTS})
+    public void testWakeUpDelegate_delegateImpactsOnlyPrimaryPowerGroup() {
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+        createService();
+        startSystem();
+        // Setup the non default power group
+        final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        int displayInNonDefaultGroup = 1;
+        when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultPowerGroupId))
+                .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+        DisplayInfo displayInfo = mock(DisplayInfo.class);
+        displayInfo.displayId = displayInNonDefaultGroup;
+        displayInfo.displayGroupId = nonDefaultPowerGroupId;
+        setMockDisplays(displayInfo);
+        listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId);
+        WakeUpDelegate wakeUpDelegate = mock(WakeUpDelegate.class);
+        when(wakeUpDelegate.wakeUp(anyLong(), anyInt(), anyString(), anyInt())).thenReturn(true);
+        mService.getLocalServiceInstance().setWakeUpDelegate(wakeUpDelegate);
+
         mService.getBinderServiceInstance().goToSleep(mClock.now(),
                 PowerManager.GO_TO_SLEEP_REASON_APPLICATION, 0);
-        advanceTime(1000);
+        mService.getBinderServiceInstance().wakeUp(
+                mClock.now(), WAKE_REASON_APPLICATION, "details", "pkg");
+
         assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
                 .isEqualTo(WAKEFULNESS_ASLEEP);
-
-        clearInvocations(mDreamManagerInternalMock);
-
-        mService.dozePowerGroupLocked(Display.DEFAULT_DISPLAY_GROUP, mClock.now(),
-                PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON, 1000, true);
-
-        // It wouldn't transition to Doze and attempt to call DreamManager since the dream already
-        // failed the last time
-        advanceTime(1000);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
-        verify(mDreamManagerInternalMock, times(0)).isDreaming();
+        assertThat(mService.getWakefulnessLocked(nonDefaultPowerGroupId))
+                .isEqualTo(WAKEFULNESS_AWAKE);
     }
 
     @Test
     @RequiresFlagsEnabled({com.android.server.display.feature.flags.Flags.FLAG_SEPARATE_TIMEOUTS})
+    @RequiresFlagsDisabled({Flags.FLAG_TAP_TO_WAKE_CD})
     public void testDisplaySleepsIfOtherActiveGroupPresent() {
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
         // Setup the default and the non default power groups
         final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
         int displayInNonDefaultGroup = 1;
@@ -1212,9 +1603,9 @@ public class PowerManagerServiceTest {
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
 
         DisplayInfo displayInfo = mock(DisplayInfo.class);
+        displayInfo.displayId = displayInNonDefaultGroup;
         displayInfo.displayGroupId = nonDefaultPowerGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(displayInNonDefaultGroup))
-                .thenReturn(displayInfo);
+        setMockDisplays(mDefaultDisplayInfo, displayInfo);
         createService();
         startSystem();
         listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId);
@@ -1282,11 +1673,12 @@ public class PowerManagerServiceTest {
         assertThat(mService.getWakefulnessLocked(nonDefaultPowerGroupId))
                 .isEqualTo(WAKEFULNESS_DOZING);
 
+        // Add the display in the non default power group
+        setMockDisplays(mDefaultDisplayInfo,
+                createDisplayInfo(displayInNonDefaultGroup, nonDefaultPowerGroupId));
+        listener.get().onDisplayGroupChanged(nonDefaultPowerGroupId);
+
         // Wakeup the display from the non default power group
-        DisplayInfo displayInfo = Mockito.mock(DisplayInfo.class);
-        displayInfo.displayGroupId = nonDefaultPowerGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(displayInNonDefaultGroup))
-                .thenReturn(displayInfo);
         mClock.fastForward(eventTime3);
         mService.getBinderServiceInstance().wakeUpWithDisplayId(eventTime3,
                 PowerManager.WAKE_REASON_APPLICATION, "testing IPowerManager.wakeUp()",
@@ -1390,12 +1782,7 @@ public class PowerManagerServiceTest {
 
         createService();
         startSystem();
-
-        ArgumentCaptor<DreamManagerInternal.DreamManagerStateListener> dreamManagerStateListener =
-                ArgumentCaptor.forClass(DreamManagerInternal.DreamManagerStateListener.class);
-        verify(mDreamManagerInternalMock).registerDreamManagerStateListener(
-                dreamManagerStateListener.capture());
-        dreamManagerStateListener.getValue().onKeepDreamingWhenUnpluggingChanged(false);
+        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(false);
 
         when(mBatteryManagerInternalMock.getPlugType())
                 .thenReturn(BatteryManager.BATTERY_PLUGGED_DOCK);
@@ -1420,12 +1807,7 @@ public class PowerManagerServiceTest {
 
         createService();
         startSystem();
-
-        ArgumentCaptor<DreamManagerInternal.DreamManagerStateListener> dreamManagerStateListener =
-                ArgumentCaptor.forClass(DreamManagerInternal.DreamManagerStateListener.class);
-        verify(mDreamManagerInternalMock).registerDreamManagerStateListener(
-                dreamManagerStateListener.capture());
-        dreamManagerStateListener.getValue().onKeepDreamingWhenUnpluggingChanged(true);
+        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(true);
 
         when(mBatteryManagerInternalMock.getPlugType())
                 .thenReturn(BatteryManager.BATTERY_PLUGGED_DOCK);
@@ -1450,12 +1832,7 @@ public class PowerManagerServiceTest {
 
         createService();
         startSystem();
-
-        ArgumentCaptor<DreamManagerInternal.DreamManagerStateListener> dreamManagerStateListener =
-                ArgumentCaptor.forClass(DreamManagerInternal.DreamManagerStateListener.class);
-        verify(mDreamManagerInternalMock).registerDreamManagerStateListener(
-                dreamManagerStateListener.capture());
-        dreamManagerStateListener.getValue().onKeepDreamingWhenUnpluggingChanged(true);
+        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(true);
 
         when(mBatteryManagerInternalMock.getPlugType())
                 .thenReturn(BatteryManager.BATTERY_PLUGGED_DOCK);
@@ -1463,7 +1840,7 @@ public class PowerManagerServiceTest {
 
         forceAwake();  // Needs to be awake first before it can dream.
         forceDream();
-        dreamManagerStateListener.getValue().onKeepDreamingWhenUnpluggingChanged(false);
+        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(false);
         when(mBatteryManagerInternalMock.getPlugType()).thenReturn(0);
         setPluggedIn(false);
 
@@ -1479,18 +1856,13 @@ public class PowerManagerServiceTest {
         createService();
         startSystem();
 
-        ArgumentCaptor<DreamManagerInternal.DreamManagerStateListener> dreamManagerStateListener =
-                ArgumentCaptor.forClass(DreamManagerInternal.DreamManagerStateListener.class);
-        verify(mDreamManagerInternalMock).registerDreamManagerStateListener(
-                dreamManagerStateListener.capture());
-
         when(mBatteryManagerInternalMock.getPlugType())
                 .thenReturn(BatteryManager.BATTERY_PLUGGED_AC);
         setPluggedIn(true);
 
         forceAwake();  // Needs to be awake first before it can dream.
         forceDream();
-        dreamManagerStateListener.getValue().onKeepDreamingWhenUnpluggingChanged(false);
+        mDreamPolicyListener.onKeepDreamingWhenUnpluggingChanged(false);
         when(mBatteryManagerInternalMock.getPlugType()).thenReturn(0);
         setPluggedIn(false);
 
@@ -1517,9 +1889,9 @@ public class PowerManagerServiceTest {
         when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultPowerGroupId))
                 .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
         DisplayInfo displayInfo = mock(DisplayInfo.class);
+        displayInfo.displayId = displayInNonDefaultGroup;
         displayInfo.displayGroupId = nonDefaultPowerGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(displayInNonDefaultGroup))
-                .thenReturn(displayInfo);
+        setMockDisplays(mDefaultDisplayInfo, displayInfo);
         listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId);
 
         // Setup the other non default power groups
@@ -1528,9 +1900,9 @@ public class PowerManagerServiceTest {
         when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultPowerGroupId2))
                 .thenReturn(0L);
         DisplayInfo displayInfo2 = mock(DisplayInfo.class);
+        displayInfo2.displayId = displayInNonDefaultGroup2;
         displayInfo2.displayGroupId = nonDefaultPowerGroupId2;
-        when(mDisplayManagerInternalMock.getDisplayInfo(displayInNonDefaultGroup2))
-                .thenReturn(displayInfo2);
+        setMockDisplays(mDefaultDisplayInfo, displayInfo, displayInfo2);
         listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId2);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
@@ -1554,7 +1926,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void testWakefulnessDoze_goToSleep() {
+    public void testWakefulnessDoze_goToDozing() {
         createService();
         // Start with AWAKE state
         startSystem();
@@ -1564,6 +1936,34 @@ public class PowerManagerServiceTest {
         mService.getBinderServiceInstance().goToSleep(mClock.now(),
                 PowerManager.GO_TO_SLEEP_REASON_APPLICATION, 0);
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @Test
+    public void testWakefulnessDoze_whenDreamFails_sleepsInsteadOfDoze_doesntTryToDozeAgain() {
+        createService();
+        startSystem();
+
+        // Attempts to doze, but because the Dreammanager fails, falls back to sleep
+        doAnswer(inv -> {
+            when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+            return null;
+        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyInt());
+        mService.getBinderServiceInstance().goToSleep(mClock.now(),
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION, 0);
+        advanceTime(1000);
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_ASLEEP);
+
+        clearInvocations(mDreamManagerInternalMock);
+
+        mService.dozePowerGroupLocked(Display.DEFAULT_DISPLAY_GROUP, mClock.now(),
+                PowerManager.GO_TO_SLEEP_REASON_SLEEP_BUTTON, 1000, true);
+
+        // It wouldn't transition to Doze and attempt to call DreamManager since the dream already
+        // failed the last time
+        advanceTime(1000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+        verify(mDreamManagerInternalMock, never()).isDreaming();
     }
 
     @Test
@@ -1657,6 +2057,51 @@ public class PowerManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_REMOVE_CACHED_UIDS_FROM_WAKELOCK)
+    public void testSetWakeLockDisabledStateLocked_viaListener() {
+        final String tag = "testWakelock";
+        final String packageName = "pkg.name";
+        final IBinder token = new Binder();
+        final int flags = PowerManager.PARTIAL_WAKE_LOCK;
+
+        createService();
+        startSystem();
+
+        // Capture the listener registered with Notifier
+        ArgumentCaptor<Notifier.WakeLockChangedListener> listenerCaptor =
+                ArgumentCaptor.forClass(Notifier.WakeLockChangedListener.class);
+        verify(mNotifierMock).registerWakeLockChangedListener(listenerCaptor.capture());
+        Notifier.WakeLockChangedListener listener = listenerCaptor.getValue();
+        assertNotNull(listener);
+
+        // Acquire a wakelock
+        mService.getBinderServiceInstance().acquireWakeLock(token, flags, tag, packageName,
+                null /* workSource */, null /* historyTag */, Display.INVALID_DISPLAY,
+                null /* callback */);
+
+        // Find the wakelock in PowerManagerService
+        WakeLock wakeLock = mService.findWakeLockLocked(token);
+        assertNotNull(wakeLock);
+        assertFalse(wakeLock.mDisabled);
+
+        // Simulate Notifier invoking the listener to disable the wakelock
+        wakeLock.setAttributedUidCached(true);
+        listener.onWakeLockStateChanged(wakeLock);
+        mTestLooper.moveTimeForward(100);
+        mTestLooper.dispatchAll();
+
+        assertTrue(wakeLock.mDisabled);
+
+        // Simulate Notifier invoking the listener to enable the wakelock
+        wakeLock.setAttributedUidCached(false);
+        listener.onWakeLockStateChanged(wakeLock);
+        mTestLooper.moveTimeForward(100);
+        mTestLooper.dispatchAll();
+
+        assertFalse(wakeLock.mDisabled);
+    }
+
+    @Test
     public void testForceSuspend_forceSuspendFailurePropagated() {
         createService();
         startSystem();
@@ -1664,19 +2109,45 @@ public class PowerManagerServiceTest {
         assertThat(mService.getBinderServiceInstance().forceSuspend()).isFalse();
     }
 
-    @SuppressWarnings("GuardedBy")
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
-    public void testScreensaverActivateOnSleepDisabled_powered_afterTimeout_goesToDozing() {
-        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
-        setMinimumScreenOffTimeoutConfig(5);
+    public void testDreamAfterScreenTimeout_dreamPolicyAllows_goesToDreaming() {
+        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
         createService();
         startSystem();
+        setPluggedIn(true); // Remove once policy fully integrated
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        setDreamPolicyAllowedAlways();
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamAfterScreenTimeout_dreamPolicyForbids_goesToDozing() {
+        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
+        createService();
+        startSystem();
+        setPluggedIn(true); // Remove once policy fully integrated
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        setDreamPolicyAllowedNever();
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamDisabled_powered_afterTimeout_goesToDozing() {
+        Settings.Secure.putIntForUser(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ENABLED, 0, UserHandle.USER_CURRENT);
+        setDreamsActivateOnSleep(true);
+        createService();
+        startSystem();
+        setPluggedIn(true);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
 
@@ -1684,67 +2155,13 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
     }
 
-    @SuppressWarnings("GuardedBy")
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
-    public void testScreensaverActivateOnSleepEnabled_powered_afterTimeout_goesToDreaming() {
-        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
-        setMinimumScreenOffTimeoutConfig(5);
+    public void testDreamActivateOnSleepDisabled_powered_afterTimeout_goesToDozing() {
+        setDreamsActivateOnSleep(false);
         createService();
         startSystem();
-
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
-
-        advanceTime(15000);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
-    }
-
-    @EnableFlags(FLAG_ALLOW_DREAM_WHEN_POSTURED)
-    @Test
-    public void testDreamActivateWhilePosturedEnabled_postured_afterTimeout_goesToDreaming() {
-        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 1);
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
-        setMinimumScreenOffTimeoutConfig(5);
-        createService();
-        startSystem();
-        mService.getLocalServiceInstance().setDevicePostured(true);
-
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
-
-        advanceTime(15000);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
-    }
-
-    @EnableFlags(FLAG_ALLOW_DREAM_WHEN_POSTURED)
-    @Test
-    public void testDreamActivateWhilePosturedEnabled_notPostured_afterTimeout_goesToDozing() {
-        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 1);
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
-        setMinimumScreenOffTimeoutConfig(5);
-        createService();
-        startSystem();
-        mService.getLocalServiceInstance().setDevicePostured(false);
+        setPluggedIn(true);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
 
@@ -1752,26 +2169,13 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
     }
 
-    @EnableFlags(FLAG_DREAMS_V2)
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
-    public void testDreamActivateWhileWirelessCharging_wirelessCharging_afterTimeout_dreams() {
-        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
-        when(mBatteryManagerInternalMock.getPlugType()).thenReturn(
-                BatteryManager.BATTERY_PLUGGED_WIRELESS);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1);
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
-        setMinimumScreenOffTimeoutConfig(5);
+    public void testDreamActivateOnSleepEnabled_powered_afterTimeout_goesToDreaming() {
+        setDreamsActivateOnSleep(true);
         createService();
         startSystem();
-        mService.getLocalServiceInstance().setDevicePostured(true);
+        setPluggedIn(true);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
 
@@ -1779,55 +2183,19 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
     }
 
-    @EnableFlags(FLAG_DREAMS_V2)
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     @Test
-    public void testDreamActivateWhileWirelessCharging_notWirelessCharging_afterTimeout_dozes() {
-        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
-        when(mBatteryManagerInternalMock.getPlugType()).thenReturn(
-                BatteryManager.BATTERY_PLUGGED_AC);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1);
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
-        setMinimumScreenOffTimeoutConfig(5);
-        createService();
-        startSystem();
-        mService.getLocalServiceInstance().setDevicePostured(false);
-
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
-
-        advanceTime(15000);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
-    }
-
-    @Test
-    public void testDreamPreventedWhenNotPowered_proximityPositive_afterTimeout_staysAwake() {
+    public void testDreamActivateOnSleepEnabled_proximityPositive_afterTimeout_staysAwake() {
         AtomicReference<DisplayManagerInternal.DisplayPowerCallbacks> callback =
                 new AtomicReference<>();
         doAnswer((Answer<Void>) invocation -> {
             callback.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).initPowerManagement(any(), any(), any());
-        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(false);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1);
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
-        setMinimumScreenOffTimeoutConfig(5);
+        setDreamsActivateOnSleep(true);
         createService();
         startSystem();
+        setPluggedIn(true);
         callback.get().onProximityPositive();
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
@@ -1836,8 +2204,385 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
     }
 
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
-    @SuppressWarnings("GuardedBy")
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamActivateOnBatteryEnabled_afterTimeout_goesToDreaming() {
+        when(mResourcesSpy.getBoolean(com.android.internal.R.bool.config_dreamsEnabledOnBattery))
+                .thenReturn(true);
+        setDreamsActivateOnSleep(true);
+        createService();
+        startSystem();
+        setPluggedIn(false);
+        setBatteryLevel(80);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamActivateOnBatteryDisabled_notPowered_afterTimeout_goesToDozing() {
+        when(mResourcesSpy.getBoolean(com.android.internal.R.bool.config_dreamsEnabledOnBattery))
+                .thenReturn(false);
+        setDreamsActivateOnSleep(true);
+        createService();
+        startSystem();
+        setPluggedIn(false);
+        setBatteryLevel(80);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @EnableFlags(FLAG_DREAMS_V2)
+    @Test
+    public void testDreamRestrictedToWirelessCharging_notWirelessCharging_goesToDozing() {
+        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
+        when(mBatteryManagerInternalMock.getPlugType()).thenReturn(
+                BatteryManager.BATTERY_PLUGGED_AC);
+        Settings.Secure.putInt(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1);
+        when(mResourcesSpy.getBoolean(
+                com.android.internal.R.bool.config_supportDreamWirelessChargingRestriction))
+                .thenReturn(true);
+        setDreamsActivateOnSleep(true);
+        createService();
+        startSystem();
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @EnableFlags(FLAG_DREAMS_V2)
+    @Test
+    public void testDreamRestrictedToWirelessCharging_wirelessCharging_goesToDreaming() {
+        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
+        when(mBatteryManagerInternalMock.getPlugType()).thenReturn(
+                BatteryManager.BATTERY_PLUGGED_WIRELESS);
+        Settings.Secure.putInt(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1);
+        when(mResourcesSpy.getBoolean(
+                com.android.internal.R.bool.config_supportDreamWirelessChargingRestriction))
+                .thenReturn(true);
+        setDreamsActivateOnSleep(true);
+        createService();
+        startSystem();
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @EnableFlags(FLAG_DREAMS_V2)
+    @Test
+    public void testDreamWirelessChargingRestrictionUnsupported_dreamsOnAc() {
+        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
+        when(mBatteryManagerInternalMock.getPlugType()).thenReturn(
+                BatteryManager.BATTERY_PLUGGED_AC);
+        Settings.Secure.putInt(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1);
+        when(mResourcesSpy.getBoolean(
+                com.android.internal.R.bool.config_supportDreamWirelessChargingRestriction))
+                .thenReturn(false);
+        setDreamsActivateOnSleep(true);
+        createService();
+        startSystem();
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamActivateWhilePosturedEnabled_postured_afterTimeout_goesToDreaming() {
+        Settings.Secure.putInt(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 1);
+        createService();
+        startSystem();
+        setPluggedIn(true);
+        mService.getLocalServiceInstance().setDevicePostured(true);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamActivateWhilePosturedEnabled_notPostured_afterTimeout_goesToDozing() {
+        Settings.Secure.putInt(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED, 1);
+        createService();
+        startSystem();
+        setPluggedIn(true);
+        mService.getLocalServiceInstance().setDevicePostured(false);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamActivateOnDockEnabled_docked_afterTimeout_goesToDreaming() {
+        Settings.Secure.putInt(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 1);
+        createService();
+        startSystem();
+        setPluggedIn(true);
+        setDocked(true);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamActivateOnDockEnabled_notDocked_afterTimeout_goesToDozing() {
+        Settings.Secure.putInt(mContextSpy.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK, 1);
+        createService();
+        startSystem();
+        setPluggedIn(true);
+        setDocked(false);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamMinBatteryLevel_powered_goodBatteryLevel_goesToDreaming() {
+        setDreamsActivateOnSleep(true);
+        setDreamsBatteryLevelMinimumWhenPoweredConfig(70);
+        createService();
+        startSystem();
+        setPluggedIn(true);
+        setBatteryLevel(80);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamMinBatteryLevel_powered_lowBatteryLevel_goesToDozing() {
+        setDreamsActivateOnSleep(true);
+        setDreamsBatteryLevelMinimumWhenPoweredConfig(70);
+        createService();
+        startSystem();
+        setPluggedIn(true);
+        setBatteryLevel(50);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamMinBatteryLevel_notPowered_goodBatteryLevel_goesToDreaming() {
+        when(mResourcesSpy.getBoolean(com.android.internal.R.bool.config_dreamsEnabledOnBattery))
+                .thenReturn(true);
+        setDreamsActivateOnSleep(true);
+        setDreamsBatteryLevelMinimumWhenPoweredConfig(70);
+        createService();
+        startSystem();
+        setPluggedIn(false);
+        setBatteryLevel(80);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    @Test
+    public void testDreamMinBatteryLevel_notPowered_lowBatteryLevel_goesToDozing() {
+        when(mResourcesSpy.getBoolean(com.android.internal.R.bool.config_dreamsEnabledOnBattery))
+                .thenReturn(true);
+        setDreamsActivateOnSleep(true);
+        setDreamsBatteryLevelMinimumWhenNotPoweredConfig(70);
+        createService();
+        startSystem();
+        setPluggedIn(false);
+        setBatteryLevel(50);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @DisableFlags({FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED, FLAG_DREAM_POLICY_ENABLED})
+    @Test
+    public void testDreamStateChange_withIntentReceiver_handlesDreamStartAndStopEvents() {
+        setDreamsActivateOnSleep(true);
+        setAttentiveTimeout(20000);
+        createService();
+        startSystem();
+        setPluggedIn(true);
+
+        ArgumentCaptor<BroadcastReceiver> dreamReceiver =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_DREAMING_STARTED);
+        filter.addAction(Intent.ACTION_DREAMING_STOPPED);
+        verify(mContextSpy).registerReceiver(dreamReceiver.capture(),
+                argThat(new IntentFilterMatcher(filter)), isNull(), isA(Handler.class));
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Notify dream started.
+        dreamReceiver.getValue().onReceive(mContextSpy, new Intent(Intent.ACTION_DREAMING_STARTED));
+        advanceTime(10);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Notify dream stopped after the attentive timeout.
+        when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+        dreamReceiver.getValue().onReceive(mContextSpy, new Intent(Intent.ACTION_DREAMING_STOPPED));
+        advanceTime(10000);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
+    @EnableFlags({FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED, FLAG_DREAM_POLICY_ENABLED})
+    @Test
+    public void testDreamStateChange_handlesDreamStartedAndStopped() {
+        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
+        setAttentiveTimeout(20000);
+        createService();
+        startSystem();
+        setPluggedIn(true); // Remove once policy fully integrated
+        setDreamPolicyAllowedAlways();
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Notify dream started.
+        mDreamStateListener.onDreamingStarted();
+        advanceTime(10);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Notify dream stopped after the attentive timeout.
+        when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+        mDreamStateListener.onDreamingStopped(DREAM_STOP_REASON_DREAM_FINISHED);
+        advanceTime(10000);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
+    @EnableFlags({FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED, FLAG_DREAM_FAILURE_FALLBACK_ENABLED})
+    @Test
+    public void testDreamFailure_immediateFailure_goesToDozing() {
+        createService();
+        startSystem();
+        setPluggedIn(true);
+
+        doAnswer(invocation -> {
+            // Success for dozing, fails for dreaming.
+            when(mDreamManagerInternalMock.isDreaming()).thenReturn(invocation.getArgument(0));
+            return null;
+        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyInt());
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        forceDream();
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @EnableFlags({FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED, FLAG_DREAM_FAILURE_FALLBACK_ENABLED})
+    @Test
+    public void testDreamFailure_asyncFailure_goesToDozing() {
+        createService();
+        startSystem();
+        setPluggedIn(true);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        forceDream();
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Notify dream failed before the attentive timeout.
+        when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+        mDreamStateListener.onDreamingStopped(DREAM_STOP_REASON_ATTACH_TO_SERVICE_FAILED);
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @EnableFlags({FLAG_DREAM_MANAGER_STATE_LISTENER_ENABLED, FLAG_DREAM_FAILURE_FALLBACK_ENABLED})
+    @Test
+    public void testDreamFailure_notStartDreamFailure_wakesUpDevice() {
+        createService();
+        startSystem();
+        setPluggedIn(true);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        forceDream();
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Notify dream failed before the attentive timeout.
+        when(mDreamManagerInternalMock.isDreaming()).thenReturn(false);
+        mDreamStateListener.onDreamingStopped(DREAM_STOP_REASON_UNKNOWN);
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
+    @DisableFlags(Flags.FLAG_DREAM_FAILURE_FALLBACK_ENABLED)
+    @Test
+    public void testDreamFailure_flagDisabled_wakesUpDevice() {
+        createService();
+        startSystem();
+        setPluggedIn(true);
+
+        doAnswer(invocation -> {
+            // Success for dozing, fails for dreaming.
+            when(mDreamManagerInternalMock.isDreaming()).thenReturn(invocation.getArgument(0));
+            return null;
+        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyInt());
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        forceDream();
+        advanceTime(100); // Allow handleSandman() to be called asynchronously
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
     @Test
     public void testNonDefaultDisplayGroupWithCustomTimeout_afterTimeout_goesToDozing() {
         final int nonDefaultDisplayGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
@@ -1849,11 +2594,8 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplayId)).thenReturn(info);
-        when(mDisplayManagerInternalMock.getDisplayIdsForGroup(nonDefaultDisplayGroupId))
-                .thenReturn(new int[] {nonDefaultDisplayId});
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplayId, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
         when(mVirtualDeviceManagerInternalMock.getDeviceIdForDisplayId(nonDefaultDisplayId))
                 .thenReturn(virtualDeviceId);
         when(mVirtualDeviceManagerInternalMock.isValidVirtualDeviceId(virtualDeviceId))
@@ -1877,28 +2619,27 @@ public class PowerManagerServiceTest {
         advanceTime(15000);
 
         assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
-                .isEqualTo(WAKEFULNESS_ASLEEP);
+                .isEqualTo(WAKEFULNESS_DOZING);
         assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId))
                 .isEqualTo(WAKEFULNESS_AWAKE);
 
         advanceTime(10000);
 
         assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
-                .isEqualTo(WAKEFULNESS_ASLEEP);
+                .isEqualTo(WAKEFULNESS_DOZING);
         assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId))
                 .isEqualTo(WAKEFULNESS_ASLEEP);
     }
 
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
     @Test
     public void getBrightnessConstraint_valuesMatchDisplayInfo() {
         final int displayId = 7;
-        final DisplayInfo info = new DisplayInfo();
+        final DisplayInfo info = createDisplayInfo(displayId, 123);
         info.brightnessMinimum = 0.12f;
         info.brightnessDim = 0.34f;
         info.brightnessDefault = 0.56f;
         info.brightnessMaximum = 0.78f;
-        when(mDisplayManagerInternalMock.getDisplayInfo(displayId)).thenReturn(info);
+        setMockDisplays(mDefaultDisplayInfo, info);
 
         createService();
         startSystem();
@@ -1917,51 +2658,15 @@ public class PowerManagerServiceTest {
                 .isEqualTo(info.brightnessDim);
     }
 
-    @SuppressWarnings("GuardedBy")
-    @Test
-    @DisableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
-    public void testAmbientSuppression_disablesDreamingAndWakesDevice() {
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-
-        setDreamsDisabledByAmbientModeSuppressionConfig(true);
-        setMinimumScreenOffTimeoutConfig(10000);
-        createService();
-        startSystem();
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
-        setPluggedIn(true);
-        // Allow asynchronous sandman calls to execute.
-        advanceTime(10000);
-
-        forceDream();
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
-        mService.getBinderServiceInstance().suppressAmbientDisplay("test", true);
-        advanceTime(50);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
-    }
-
-    @SuppressWarnings("GuardedBy")
     @Test
     @EnableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
-    public void testAmbientSuppressionBehavior_disablesDreamingAndWakesDevice() {
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testAmbientSuppressionWithSuppressionAllBehavior_afterDreamStarted_wakesDevice() {
+        setDreamsActivateOnSleep(true);
         setDreamsDisabledByAmbientModeSuppressionConfig(true);
         setMinimumScreenOffTimeoutConfig(10000);
         createService();
         startSystem();
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
         setPluggedIn(true);
         // Allow asynchronous sandman calls to execute.
         advanceTime(10000);
@@ -1974,44 +2679,102 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
     }
 
-    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags({FLAG_LOW_LIGHT_DREAM_BEHAVIOR, FLAG_DREAM_POLICY_ENABLED})
+    public void testAmbientSuppression_afterDreamStarted_wakesDevice() {
+        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
+        setDreamsDisabledByAmbientModeSuppressionConfig(true);
+        setMinimumScreenOffTimeoutConfig(10000);
+        createService();
+        startSystem();
+        setPluggedIn(true); // Remove once policy fully integrated
+        setDreamPolicyAllowedAlways();
+        // Allow asynchronous sandman calls to execute.
+        advanceTime(10000);
+
+        forceDream();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+        mService.getBinderServiceInstance().suppressAmbientDisplayBehavior("test",
+                FLAG_AMBIENT_SUPPRESSION_ALL);
+        advanceTime(50);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
     @Test
     @EnableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     public void testAmbientSuppressionWithSuppressionAllBehavior_dozesOnSleep() {
+        verifySuppressionBehaviorOnDreamingPolicyDisabled(FLAG_AMBIENT_SUPPRESSION_ALL,
+                WAKEFULNESS_DOZING);
+    }
+
+    @Test
+    @EnableFlags({FLAG_LOW_LIGHT_DREAM_BEHAVIOR, FLAG_DREAM_POLICY_ENABLED})
+    public void testAmbientSuppression_suppressionAll_dozesOnSleep() {
         verifySuppressionBehaviorOnDreaming(FLAG_AMBIENT_SUPPRESSION_ALL, WAKEFULNESS_DOZING);
     }
 
-    @SuppressWarnings("GuardedBy")
     @Test
     @EnableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     public void testAmbientSuppressionWithSuppressionDreamBehavior_dozesOnSleep() {
+        verifySuppressionBehaviorOnDreamingPolicyDisabled(FLAG_AMBIENT_SUPPRESSION_DREAM,
+                WAKEFULNESS_DOZING);
+    }
+
+    @Test
+    @EnableFlags({FLAG_LOW_LIGHT_DREAM_BEHAVIOR, FLAG_DREAM_POLICY_ENABLED})
+    public void testAmbientSuppression_suppressionDream_dozesOnSleep() {
         verifySuppressionBehaviorOnDreaming(FLAG_AMBIENT_SUPPRESSION_DREAM, WAKEFULNESS_DOZING);
     }
 
-    @SuppressWarnings("GuardedBy")
     @Test
     @EnableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     public void testAmbientSuppressionWithSuppressionNoneBehavior_dreamsOnSleep() {
+        verifySuppressionBehaviorOnDreamingPolicyDisabled(FLAG_AMBIENT_SUPPRESSION_NONE,
+                WAKEFULNESS_DREAMING);
+    }
+
+    @Test
+    @EnableFlags({FLAG_LOW_LIGHT_DREAM_BEHAVIOR, FLAG_DREAM_POLICY_ENABLED})
+    public void testAmbientSuppression_suppressionNone_dreamsOnSleep() {
         verifySuppressionBehaviorOnDreaming(FLAG_AMBIENT_SUPPRESSION_NONE, WAKEFULNESS_DREAMING);
     }
 
-    @SuppressWarnings("GuardedBy")
     @Test
     @EnableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     public void testAmbientSuppressionWithSuppressionAODBehavior_dreamsOnSleep() {
+        verifySuppressionBehaviorOnDreamingPolicyDisabled(FLAG_AMBIENT_SUPPRESSION_AOD,
+                WAKEFULNESS_DREAMING);
+    }
+
+    @Test
+    @EnableFlags({FLAG_LOW_LIGHT_DREAM_BEHAVIOR, FLAG_DREAM_POLICY_ENABLED})
+    public void testAmbientSuppression_suppressionAOD_dreamsOnSleep() {
         verifySuppressionBehaviorOnDreaming(FLAG_AMBIENT_SUPPRESSION_AOD, WAKEFULNESS_DREAMING);
     }
 
-    @SuppressWarnings("GuardedBy")
     @Test
     @EnableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
     public void testAmbientSuppressionWithSuppressionAODAndDreamBehavior_dreamsOnSleep() {
+        verifySuppressionBehaviorOnDreamingPolicyDisabled(
+                FLAG_AMBIENT_SUPPRESSION_DREAM | FLAG_AMBIENT_SUPPRESSION_AOD,
+                WAKEFULNESS_DOZING);
+    }
+
+    @Test
+    @EnableFlags({FLAG_LOW_LIGHT_DREAM_BEHAVIOR, FLAG_DREAM_POLICY_ENABLED})
+    public void testAmbientSuppression_suppressionAODAndDream_dozesOnSleep() {
         verifySuppressionBehaviorOnDreaming(
                 FLAG_AMBIENT_SUPPRESSION_DREAM | FLAG_AMBIENT_SUPPRESSION_AOD,
                 WAKEFULNESS_DOZING);
     }
 
-    private void verifySuppressionBehaviorOnDreaming(
+    // TODO(b/458631623): remove this once flag FLAG_DREAM_POLICY_ENABLED removed
+    private void verifySuppressionBehaviorOnDreamingPolicyDisabled(
             @PowerManager.FlagAmbientSuppression int suppressionFlags,
             int expectedWakefulnessDuringSuppression) {
         setDreamsDisabledByAmbientModeSuppressionConfig(true);
@@ -2019,16 +2782,8 @@ public class PowerManagerServiceTest {
         when(mBatteryManagerInternalMock.getPlugType()).thenReturn(
                 BatteryManager.BATTERY_PLUGGED_WIRELESS);
         Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
                 Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1);
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
-        setMinimumScreenOffTimeoutConfig(5);
+        setDreamsActivateOnSleep(true);
         createService();
         startSystem();
 
@@ -2054,65 +2809,91 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
     }
 
-    @SuppressWarnings("GuardedBy")
-    @Test
-    @EnableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
-    public void testAmbientSuppressionWithSuppressAod_dreamsOnSleep() {
+    private void verifySuppressionBehaviorOnDreaming(
+            @PowerManager.FlagAmbientSuppression int suppressionFlags,
+            int expectedWakefulnessDuringSuppression) {
+        // Remove once policy fully integrated
+        setDreamsDisabledByAmbientModeSuppressionConfig(true);
         when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
         when(mBatteryManagerInternalMock.getPlugType()).thenReturn(
                 BatteryManager.BATTERY_PLUGGED_WIRELESS);
         Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
                 Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING, 1);
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
-        setMinimumScreenOffTimeoutConfig(5);
+        setDreamsActivateOnSleep(true);
         createService();
         startSystem();
+        setDreamPolicyAllowedAlways();
 
         final String suppressionTag = "test";
 
         // Suppress everything
         mService.getBinderServiceInstance().suppressAmbientDisplayBehavior(suppressionTag,
-                FLAG_AMBIENT_SUPPRESSION_AOD);
+                suppressionFlags);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
 
         // Assert enter dozing instead of dream
         advanceTime(15000);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+        assertThat(mService.getGlobalWakefulnessLocked())
+                .isEqualTo(expectedWakefulnessDuringSuppression);
 
         // Unsuppress
         mService.getBinderServiceInstance().suppressAmbientDisplayBehavior(suppressionTag,
                 FLAG_AMBIENT_SUPPRESSION_NONE);
 
-        // make sure dreaming is not interrupted.
+        // Assert enter dream from dozing
         advanceTime(10);
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
     }
 
-    @SuppressWarnings("GuardedBy")
     @Test
-    @DisableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
-    public void testAmbientSuppressionDisabled_shouldNotWakeDevice() {
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-
-        setDreamsDisabledByAmbientModeSuppressionConfig(false);
+    @DisableFlags({FLAG_LOW_LIGHT_DREAM_BEHAVIOR, FLAG_DREAM_POLICY_ENABLED})
+    public void testSuppressAmbientDisplay_dreamPolicyDisabled_wakesDevice() {
+        setDreamsDisabledByAmbientModeSuppressionConfig(true);
+        setDreamsActivateOnSleep(true);
         setMinimumScreenOffTimeoutConfig(10000);
         createService();
         startSystem();
+        setPluggedIn(true);
+        // Allow asynchronous sandman calls to execute.
+        advanceTime(10000);
 
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
+        forceDream();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+        mService.getBinderServiceInstance().suppressAmbientDisplay("test", true);
+        advanceTime(50);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+    }
 
+    @Test
+    @DisableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testAmbientSuppression_afterDreamStartedLowLightBehaviourDisabled_wakesDevice() {
+        setDreamsDisabledByAmbientModeSuppressionConfig(true); // Remove once policy integrated
+        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
+        setMinimumScreenOffTimeoutConfig(10000);
+        createService();
+        startSystem();
+        setDreamPolicyAllowedAlways();
+        setPluggedIn(true); // Remove once policy fully integrated
+        // Allow asynchronous sandman calls to execute.
+        advanceTime(10000);
+
+        forceDream();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+        mService.getBinderServiceInstance().suppressAmbientDisplay("test", true);
+        advanceTime(50);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
+    @Test
+    @DisableFlags({FLAG_LOW_LIGHT_DREAM_BEHAVIOR, FLAG_DREAM_POLICY_ENABLED})
+    public void testAmbientSuppressionDisabled_dreamPolicyDisabled_shouldNotWakeDevice() {
+        setDreamsDisabledByAmbientModeSuppressionConfig(false);
+        setDreamsActivateOnSleep(true);
+        setMinimumScreenOffTimeoutConfig(10000);
+        createService();
+        startSystem();
         setPluggedIn(true);
         // Allow asynchronous sandman calls to execute.
         advanceTime(10000);
@@ -2125,20 +2906,33 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(FLAG_LOW_LIGHT_DREAM_BEHAVIOR)
-    public void testAmbientSuppression_doesNotAffectDreamForcing() {
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-
-        setDreamsDisabledByAmbientModeSuppressionConfig(true);
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testAmbientSuppression_suppressionDisabled_shouldNotWakeDevice() {
+        setDreamsDisabledByAmbientModeSuppressionConfig(false); // Remove once policy integrated
+        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
         setMinimumScreenOffTimeoutConfig(10000);
         createService();
         startSystem();
+        setDreamPolicyAllowedAlways();
+        setPluggedIn(true); // Remove once policy fully integrated
+        // Allow asynchronous sandman calls to execute.
+        advanceTime(10000);
 
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
+        forceDream();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+        mService.getBinderServiceInstance().suppressAmbientDisplay("test", true);
+        advanceTime(50);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+    @Test
+    @DisableFlags({FLAG_LOW_LIGHT_DREAM_BEHAVIOR, FLAG_DREAM_POLICY_ENABLED})
+    public void testAmbientSuppression_dreamPolicyDisabled_doesNotAffectDreamForcing() {
+        setDreamsDisabledByAmbientModeSuppressionConfig(true);
+        setDreamsActivateOnSleep(true);
+        setMinimumScreenOffTimeoutConfig(10000);
+        createService();
+        startSystem();
 
         mService.getBinderServiceInstance().suppressAmbientDisplay("test", true);
         setPluggedIn(true);
@@ -2151,36 +2945,92 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void testBatteryDrainDuringDream() {
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-
-        setMinimumScreenOffTimeoutConfig(100);
-        setDreamsBatteryLevelDrainConfig(5);
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testAmbientSuppression_doesNotAffectDreamForcing() {
+        setDreamsDisabledByAmbientModeSuppressionConfig(true); // Remove once policy integrated
+        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
+        setMinimumScreenOffTimeoutConfig(10000);
         createService();
         startSystem();
+        setDreamPolicyAllowedAlways();
+        mService.getBinderServiceInstance().suppressAmbientDisplay("test", true);
+        setPluggedIn(true); // Remove once policy fully integrated
+        // Allow asynchronous sandman calls to execute.
+        advanceTime(10000);
 
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
+        // Verify that forcing dream still works even though ambient display is suppressed
+        forceDream();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
 
+    @Test
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testBatteryDrainDuringDream_onlyStopsDreamAfterThreshold() {
+        setDreamsActivateOnSleep(true);
+        setMinimumScreenOffTimeoutConfig(5);
+        setDreamsBatteryLevelDrainConfig(10);
+        createService();
+        startSystem();
         setBatteryLevel(100);
         setPluggedIn(true);
 
-        forceAwake();  // Needs to be awake first before it can dream.
-        forceDream();
-        advanceTime(10); // Allow async calls to happen
+        advanceTime(15000);
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
         setBatteryLevel(90);
         advanceTime(10); // Allow async calls to happen
-        assertThat(mService.getDreamsBatteryLevelDrain()).isEqualTo(10);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        setBatteryLevel(89);
+        advanceTime(10); // Allow async calls to happen
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+    }
+
+    @Test
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testBatteryDrainDuringDream_withOverheatProtection_ignoresBatteryDrain() {
+        setDreamsActivateOnSleep(true);
+        setDreamsBatteryLevelDrainConfig(10);
+        createService();
+        startSystem();
+        setBatteryLevel(100);
+        setPluggedIn(true);
+
+        advanceTime(15000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
 
         // If battery overheat protection is enabled, we shouldn't count battery drain
         setBatteryHealth(BatteryManager.BATTERY_HEALTH_OVERHEAT);
         setBatteryLevel(70);
         advanceTime(10); // Allow async calls to happen
-        assertThat(mService.getDreamsBatteryLevelDrain()).isEqualTo(10);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+    @Test
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testBatteryDrainDuringDream_withPowerGroupKeptAwake_ignoresBatteryDrain() {
+        Settings.Global.putInt(mContextSpy.getContentResolver(),
+                Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
+        setDreamsActivateOnSleep(true);
+        setDreamsBatteryLevelDrainConfig(10);
+        createService();
+        startSystem();
+
+        when(mBatteryManagerInternalMock.isPowered(eq(BatteryManager.BATTERY_PLUGGED_ANY)))
+                .thenReturn(true);
+        when(mBatteryManagerInternalMock.isPowered(eq(BatteryManager.BATTERY_PLUGGED_AC)))
+                .thenReturn(false);
+        setBatteryLevel(100);
+
+        advanceTime(15000); // Allow async calls to happen
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        // Switch to AC power, power group will be kept awake and dream can continue
+        when(mBatteryManagerInternalMock.isPowered(eq(BatteryManager.BATTERY_PLUGGED_AC)))
+                .thenReturn(true);
+        setBatteryLevel(70);
+        advanceTime(10); // Allow async calls to happen
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
     }
 
     @Test
@@ -2235,6 +3085,7 @@ public class PowerManagerServiceTest {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE)
     public void testSuspendBlockerHeldDuringBoot() {
         final String suspendBlockerName = "PowerManagerService.Booting";
 
@@ -2302,9 +3153,6 @@ public class PowerManagerServiceTest {
 
     @Test
     public void testInattentiveSleep_userActivityDismissesWarning() {
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY)).thenReturn(info);
         setMinimumScreenOffTimeoutConfig(5);
         setAttentiveWarningDuration(1900);
         setAttentiveTimeout(2000);
@@ -2345,13 +3193,36 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    public void testInattentiveSleep_warningStaysWhenDreaming() {
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testInattentiveSleep_dreamPolicyDisabled_warningStaysWhenDreaming() {
         setMinimumScreenOffTimeoutConfig(5);
         setAttentiveWarningDuration(70);
         setAttentiveTimeout(100);
         createService();
         startSystem();
         setPluggedIn(true);
+        advanceTime(50);
+        verify(mInattentiveSleepWarningControllerMock, atLeastOnce()).show();
+        when(mInattentiveSleepWarningControllerMock.isShown()).thenReturn(true);
+
+        forceDream();
+        when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
+
+        advanceTime(10);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+        verify(mInattentiveSleepWarningControllerMock, never()).dismiss(anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testInattentiveSleep_warningStaysWhenDreaming() {
+        setMinimumScreenOffTimeoutConfig(5);
+        setAttentiveWarningDuration(70);
+        setAttentiveTimeout(100);
+        createService();
+        startSystem();
+        setDreamPolicyAllowedAlways();
+        setPluggedIn(true); // Remove once policy fully integrated
         advanceTime(50);
         verify(mInattentiveSleepWarningControllerMock, atLeastOnce()).show();
         when(mInattentiveSleepWarningControllerMock.isShown()).thenReturn(true);
@@ -2444,10 +3315,6 @@ public class PowerManagerServiceTest {
 
     @Test
     public void testInattentiveSleep_wakeLockOnAfterRelease_inattentiveSleepTimeoutNotAffected() {
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY)).thenReturn(info);
-
         final String pkg = mContextSpy.getOpPackageName();
         final Binder token = new Binder();
         final String tag = "testInattentiveSleep_wakeLockOnAfterRelease";
@@ -2472,10 +3339,6 @@ public class PowerManagerServiceTest {
 
     @Test
     public void testInattentiveSleep_userActivityNoChangeLights_inattentiveSleepTimeoutNotAffected() {
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY)).thenReturn(info);
-
         setMinimumScreenOffTimeoutConfig(5);
         setAttentiveTimeout(2000);
         createService();
@@ -2494,10 +3357,6 @@ public class PowerManagerServiceTest {
 
     @Test
     public void testInattentiveSleep_userActivity_inattentiveSleepTimeoutExtended() {
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY)).thenReturn(info);
-
         setMinimumScreenOffTimeoutConfig(5);
         setAttentiveTimeout(2000);
         createService();
@@ -2511,10 +3370,9 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isNotEqualTo(WAKEFULNESS_ASLEEP);
     }
 
-
-    @SuppressWarnings("GuardedBy")
     @Test
-    public void testInattentiveSleep_goesToSleepFromDream() {
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testInattentiveSleep_dreamPolicyDisabled_goesToSleepFromDream() {
         setAttentiveTimeout(20000);
         createService();
         startSystem();
@@ -2522,6 +3380,22 @@ public class PowerManagerServiceTest {
         forceAwake();
         forceDream();
         when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+
+        advanceTime(20500);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
+
+    @Test
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testInattentiveSleep_goesToSleepFromDream() {
+        setAttentiveTimeout(20000);
+        createService();
+        startSystem();
+        setPluggedIn(true); // Remove once policy fully integrated
+        setDreamPolicyAllowedAlways();
+        forceAwake();
+        forceDream();
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
 
         advanceTime(20500);
@@ -2595,9 +3469,6 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY)).thenReturn(info);
 
         final String pkg = mContextSpy.getOpPackageName();
         final Binder token = new Binder();
@@ -2637,9 +3508,8 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplayId)).thenReturn(info);
+        setMockDisplays(mDefaultDisplayInfo,
+                createDisplayInfo(nonDefaultDisplayId, nonDefaultDisplayGroupId));
 
         final String pkg = mContextSpy.getOpPackageName();
         final Binder token = new Binder();
@@ -2663,7 +3533,7 @@ public class PowerManagerServiceTest {
         advanceTime(15000);
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
         assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP)).isEqualTo(
-                WAKEFULNESS_ASLEEP);
+                WAKEFULNESS_DOZING);
         assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId)).isEqualTo(
                 WAKEFULNESS_AWAKE);
     }
@@ -2677,9 +3547,6 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY)).thenReturn(info);
 
         final String pkg = mContextSpy.getOpPackageName();
         final Binder token = new Binder();
@@ -2718,14 +3585,8 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplay)).thenReturn(info);
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
 
         final String pkg = mContextSpy.getOpPackageName();
         final Binder token = new Binder();
@@ -3177,7 +4038,7 @@ public class PowerManagerServiceTest {
         forceDozing();
         // Allow handleSandman() to be called asynchronously
         advanceTime(500);
-        verify(mDreamManagerInternalMock).startDream(eq(true), anyString());
+        verify(mDreamManagerInternalMock).startDream(eq(true), anyInt());
     }
 
     @Test
@@ -3190,9 +4051,8 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplay)).thenReturn(info);
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
 
         createService();
         startSystem();
@@ -3215,10 +4075,49 @@ public class PowerManagerServiceTest {
 
         // Allow handleSandman() to be called asynchronously
         advanceTime(500);
-        verify(mDreamManagerInternalMock).startDream(eq(true), anyString());
+        verify(mDreamManagerInternalMock).startDream(eq(true), anyInt());
     }
 
     @Test
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testMultiDisplay_twoDisplaysDreamPolicyDisabled_onlyDefaultDisplayCanDream() {
+        final int nonDefaultDisplayGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        final int nonDefaultDisplay = Display.DEFAULT_DISPLAY + 1;
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
+        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
+        setDreamsActivateOnSleep(true);
+        setMinimumScreenOffTimeoutConfig(5);
+        createService();
+        startSystem();
+
+        listener.get().onDisplayGroupAdded(nonDefaultDisplayGroupId);
+
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP)).isEqualTo(
+                WAKEFULNESS_AWAKE);
+        assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId)).isEqualTo(
+                WAKEFULNESS_AWAKE);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        advanceTime(15000);
+
+        // Only the default display group is dreaming.
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP)).isEqualTo(
+                WAKEFULNESS_DREAMING);
+        assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId)).isEqualTo(
+                WAKEFULNESS_ASLEEP);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+    }
+
+
+    @Test
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
     public void testMultiDisplay_twoDisplays_onlyDefaultDisplayCanDream() {
         final int nonDefaultDisplayGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
         final int nonDefaultDisplay = Display.DEFAULT_DISPLAY + 1;
@@ -3228,20 +4127,14 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplay)).thenReturn(info);
-        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
-        Settings.Secure.putInt(mContextSpy.getContentResolver(),
-                Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP, 1);
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
-
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
+        setDreamsActivateOnSleep(true); // Remove once policy fully integrated
         setMinimumScreenOffTimeoutConfig(5);
         createService();
         startSystem();
+        setPluggedIn(true); // Remove once policy fully integrated
+        setDreamPolicyAllowedAlways();
 
         listener.get().onDisplayGroupAdded(nonDefaultDisplayGroupId);
 
@@ -3271,14 +4164,8 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplay)).thenReturn(info);
-
-        doAnswer(inv -> {
-            when(mDreamManagerInternalMock.isDreaming()).thenReturn(true);
-            return null;
-        }).when(mDreamManagerInternalMock).startDream(anyBoolean(), anyString());
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
 
         createService();
         startSystem();
@@ -3292,8 +4179,8 @@ public class PowerManagerServiceTest {
         assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP)).isEqualTo(
                 WAKEFULNESS_DOZING);
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
-        verify(mDreamManagerInternalMock).stopDream(anyBoolean(), anyString());
-        verify(mDreamManagerInternalMock).startDream(eq(true), anyString());
+        verify(mDreamManagerInternalMock).stopDream(anyBoolean(), anyInt());
+        verify(mDreamManagerInternalMock).startDream(eq(true), anyInt());
 
         listener.get().onDisplayGroupAdded(nonDefaultDisplayGroupId);
         advanceTime(500);
@@ -3305,12 +4192,13 @@ public class PowerManagerServiceTest {
                 WAKEFULNESS_DOZING);
 
         // Make sure there were no additional calls to stopDream or startDream
-        verify(mDreamManagerInternalMock, atMost(1)).stopDream(anyBoolean(), anyString());
-        verify(mDreamManagerInternalMock, atMost(1)).startDream(eq(true), anyString());
+        verify(mDreamManagerInternalMock, atMost(1)).stopDream(anyBoolean(), anyInt());
+        verify(mDreamManagerInternalMock, atMost(1)).startDream(eq(true), anyInt());
     }
 
     @Test
-    public void testLastSleepTime_notUpdatedWhenDreaming() {
+    @DisableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testLastSleepTime_dreamPolicyDisabled_notUpdatedWhenDreaming() {
         createService();
         startSystem();
 
@@ -3323,6 +4211,75 @@ public class PowerManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(FLAG_DREAM_POLICY_ENABLED)
+    public void testLastSleepTime_notUpdatedWhenDreaming() {
+        createService();
+        startSystem();
+        setDreamPolicyAllowedAlways();
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        PowerManager.WakeData initialWakeData = mService.getLocalServiceInstance().getLastWakeup();
+
+        forceDream();
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DREAMING);
+        assertThat(mService.getLocalServiceInstance().getLastWakeup()).isEqualTo(initialWakeData);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE)
+    public void testUserActivity_notifiesListeners() {
+        createService();
+        startSystem();
+        advanceTime(1500);
+
+        UserActivityListener listener1 = mock(UserActivityListener.class);
+        UserActivityListener listener2 = mock(UserActivityListener.class);
+        mService.getLocalServiceInstance().registerUserActivityListener(listener1);
+        mService.getLocalServiceInstance().registerUserActivityListener(listener2);
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_OTHER, PowerManager.USER_ACTIVITY_FLAG_INDIRECT);
+        // Check that all listeners have been notified.
+        verify(listener1).onUserActivity(mClock.now(), PowerManager.USER_ACTIVITY_EVENT_OTHER,
+                PowerManager.USER_ACTIVITY_FLAG_INDIRECT);
+        verify(listener2).onUserActivity(mClock.now(), PowerManager.USER_ACTIVITY_EVENT_OTHER,
+                PowerManager.USER_ACTIVITY_FLAG_INDIRECT);
+
+        reset(listener1, listener2);
+        advanceTime(1000);
+        mService.getLocalServiceInstance().unregisterUserActivityListener(listener2);
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_BUTTON, /* flags= */ 0);
+        // Check that only listener1 is notified, because listener2 is unregistered.
+        verify(listener1).onUserActivity(
+                mClock.now(), PowerManager.USER_ACTIVITY_EVENT_BUTTON, /* flags= */ 0);
+        verifyNoInteractions(listener2);
+
+        reset(listener1, listener2);
+        advanceTime(1000);
+        mService.getLocalServiceInstance().unregisterUserActivityListener(listener1);
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_BUTTON, /* flags= */ 0);
+        // Check that no listener has been notified since they all have been removed.
+        verifyNoInteractions(listener1);
+        verifyNoInteractions(listener2);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_INTERACTIVE_DOZE_EXPERIENCE)
+    public void testUserActivity_interactiveDozeFlagOff_doesNotNotifyListeners() {
+        createService();
+        startSystem();
+        advanceTime(1500);
+
+        UserActivityListener listener = mock(UserActivityListener.class);
+        mService.getLocalServiceInstance().registerUserActivityListener(listener);
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_OTHER, PowerManager.USER_ACTIVITY_FLAG_INDIRECT);
+
+        verifyNoInteractions(listener);
+    }
+
+    @Test
     public void testMultiDisplay_onlyOneDisplaySleeps_onWakefulnessChangedEventsFire() {
         createService();
         startSystem();
@@ -3331,14 +4288,20 @@ public class PowerManagerServiceTest {
         assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP)).isEqualTo(
                 WAKEFULNESS_ASLEEP);
 
-        verify(mNotifierMock).onGroupWakefulnessChangeStarted(eq(Display.DEFAULT_DISPLAY_GROUP),
-                eq(WAKEFULNESS_ASLEEP), eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION), anyLong());
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(Display.DEFAULT_DISPLAY_GROUP),
+                        eq(WAKEFULNESS_ASLEEP),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(false),
+                        anyLong());
         verify(mNotifierMock).onGlobalWakefulnessChangeStarted(eq(WAKEFULNESS_ASLEEP),
                 eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION), anyLong());
     }
 
     @Test
-    public void testMultiDisplay_bothDisplaysSleep_onWakefulnessChangedEventsFireCorrectly() {
+    public void
+            testMultiDisplay_sleepDefaultSecond_onWakefulnessChangedEventsFireCorrectly() {
         final int nonDefaultDisplayGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
         final int nonDefaultDisplay = Display.DEFAULT_DISPLAY + 1;
         final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
@@ -3347,9 +4310,9 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplay)).thenReturn(info);
+
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
 
         createService();
         startSystem();
@@ -3357,10 +4320,44 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
         listener.get().onDisplayGroupAdded(nonDefaultDisplayGroupId);
 
-        mService.setWakefulnessLocked(nonDefaultDisplayGroupId, WAKEFULNESS_ASLEEP, 0, 0,
-                PowerManager.GO_TO_SLEEP_REASON_APPLICATION, 0, null, null);
-        mService.setWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP, WAKEFULNESS_ASLEEP, 0, 0,
-                PowerManager.GO_TO_SLEEP_REASON_APPLICATION, 0, null, null);
+        // Event 1: A display group which is not default and also not default adjacent goes to
+        // sleep.
+        mService.setWakefulnessLocked(
+                nonDefaultDisplayGroupId,
+                WAKEFULNESS_ASLEEP,
+                0,
+                0,
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION,
+                0,
+                null,
+                null);
+
+        // -> Only the non-default display group is asleep.
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+        assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId))
+                .isEqualTo(WAKEFULNESS_ASLEEP);
+
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(nonDefaultDisplayGroupId),
+                        eq(WAKEFULNESS_ASLEEP),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(true),
+                        anyLong());
+        reset(mNotifierMock);
+
+        // Event 2: The default group goes to sleep.
+        mService.setWakefulnessLocked(
+                Display.DEFAULT_DISPLAY_GROUP,
+                WAKEFULNESS_ASLEEP,
+                0,
+                0,
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION,
+                0,
+                null,
+                null);
 
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
         assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP)).isEqualTo(
@@ -3368,12 +4365,175 @@ public class PowerManagerServiceTest {
         assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId)).isEqualTo(
                 WAKEFULNESS_ASLEEP);
 
-        verify(mNotifierMock).onGroupWakefulnessChangeStarted(eq(nonDefaultDisplayGroupId),
-                eq(WAKEFULNESS_ASLEEP), eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION), anyLong());
-        verify(mNotifierMock).onGroupWakefulnessChangeStarted(eq(Display.DEFAULT_DISPLAY_GROUP),
-                eq(WAKEFULNESS_ASLEEP), eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION), anyLong());
         verify(mNotifierMock).onGlobalWakefulnessChangeStarted(eq(WAKEFULNESS_ASLEEP),
                 eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION), anyLong());
+    }
+
+    @Test
+    public void
+            testMultiDisplay_sleepDefaultFirst_onWakefulnessChangedEventsFireCorrectly() {
+        final int nonDefaultDisplayGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        final int nonDefaultDisplay = Display.DEFAULT_DISPLAY + 1;
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
+
+        createService();
+        startSystem();
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        listener.get().onDisplayGroupAdded(nonDefaultDisplayGroupId);
+
+        // Event 1: The default group goes to sleep.
+        mService.setWakefulnessLocked(
+                Display.DEFAULT_DISPLAY_GROUP,
+                WAKEFULNESS_ASLEEP,
+                0,
+                0,
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION,
+                0,
+                null,
+                null);
+
+        // Only the default group is asleep.
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+
+        // Note that the notification now has anyDefaultOrAdjacentGroupInteractive=false, because
+        // the only display group which is awake is not default or default adjacent.
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(Display.DEFAULT_DISPLAY_GROUP),
+                        eq(WAKEFULNESS_ASLEEP),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(false),
+                        anyLong());
+        reset(mNotifierMock);
+
+        // Event 2: A display group which is not default and also not default adjacent goes to
+        // sleep.
+        mService.setWakefulnessLocked(
+                nonDefaultDisplayGroupId,
+                WAKEFULNESS_ASLEEP,
+                0,
+                0,
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION,
+                0,
+                null,
+                null);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId))
+                .isEqualTo(WAKEFULNESS_ASLEEP);
+
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(nonDefaultDisplayGroupId),
+                        eq(WAKEFULNESS_ASLEEP),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(false),
+                        anyLong());
+    }
+
+    @Test
+    public void
+            testMultiDisplayAdjacent_sleepDefaultFirst_onWakefulnessChangedEventsFireCorrectly() {
+        final int nonDefaultDisplayGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        final int nonDefaultDisplay = Display.DEFAULT_DISPLAY + 1;
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+        // Mock getDisplayGroupFlags for the non-default group to be adjacent
+        when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultDisplayGroupId))
+                .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
+
+        createService();
+        startSystem();
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        listener.get().onDisplayGroupAdded(nonDefaultDisplayGroupId);
+
+        // Event 1: The default group goes to sleep.
+        mService.setWakefulnessLocked(
+                Display.DEFAULT_DISPLAY_GROUP,
+                WAKEFULNESS_ASLEEP,
+                0,
+                0,
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION,
+                0,
+                null,
+                null);
+
+        // Only the default group is asleep.
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+
+        // Note that the notification now has anyDefaultOrAdjacentGroupInteractive=true, because
+        // the only display group which is still awake has been setup with
+        // FLAG_DEFAULT_GROUP_ADJACENT.
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(Display.DEFAULT_DISPLAY_GROUP),
+                        eq(WAKEFULNESS_ASLEEP),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(true),
+                        anyLong());
+        reset(mNotifierMock);
+
+        // Event 2: A display group which is not default and also not default adjacent goes to
+        // sleep.
+        mService.setWakefulnessLocked(
+                nonDefaultDisplayGroupId,
+                WAKEFULNESS_ASLEEP,
+                0,
+                0,
+                PowerManager.GO_TO_SLEEP_REASON_APPLICATION,
+                0,
+                null,
+                null);
+
+        // The non-default (adjacent) display group went asleep, and the default one switched to
+        // dozing.
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_DOZING);
+        assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId))
+                .isEqualTo(WAKEFULNESS_ASLEEP);
+
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(nonDefaultDisplayGroupId),
+                        eq(WAKEFULNESS_ASLEEP),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(false),
+                        anyLong());
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(Display.DEFAULT_DISPLAY_GROUP),
+                        eq(WAKEFULNESS_DOZING),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_TIMEOUT),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(false),
+                        anyLong());
     }
 
     @Test
@@ -3386,9 +4546,9 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplay)).thenReturn(info);
+
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
 
         createService();
         startSystem();
@@ -3413,10 +4573,20 @@ public class PowerManagerServiceTest {
                 WAKEFULNESS_ASLEEP);
         assertThat(mService.getWakefulnessLocked(nonDefaultDisplayGroupId)).isEqualTo(
                 WAKEFULNESS_AWAKE);
-        verify(mNotifierMock).onGroupWakefulnessChangeStarted(eq(nonDefaultDisplayGroupId),
-                eq(WAKEFULNESS_AWAKE), eq(PowerManager.WAKE_REASON_DISPLAY_GROUP_ADDED), anyLong());
-        verify(mNotifierMock).onGroupWakefulnessChangeStarted(eq(Display.DEFAULT_DISPLAY_GROUP),
-                eq(WAKEFULNESS_ASLEEP), eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION), anyLong());
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(nonDefaultDisplayGroupId),
+                        eq(WAKEFULNESS_AWAKE),
+                        eq(PowerManager.WAKE_REASON_DISPLAY_GROUP_ADDED),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(true),
+                        anyLong());
+        verify(mNotifierMock)
+                .onGroupWakefulnessChangeStarted(
+                        eq(Display.DEFAULT_DISPLAY_GROUP),
+                        eq(WAKEFULNESS_ASLEEP),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(false),
+                        anyLong());
         verify(mNotifierMock, never()).onGlobalWakefulnessChangeStarted(eq(WAKEFULNESS_ASLEEP),
                 anyInt(), anyLong());
     }
@@ -3431,9 +4601,9 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplay)).thenReturn(info);
+
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
 
         createService();
         startSystem();
@@ -3457,9 +4627,13 @@ public class PowerManagerServiceTest {
         assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
         verify(mNotifierMock, never()).onGlobalWakefulnessChangeStarted(anyInt(), anyInt(),
                 anyLong());
-        verify(mNotifierMock, atMost(1)).onGroupWakefulnessChangeStarted(
-                eq(nonDefaultDisplayGroupId), eq(WAKEFULNESS_ASLEEP),
-                eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION), eq(eventTime));
+        verify(mNotifierMock, atMost(1))
+                .onGroupWakefulnessChangeStarted(
+                        eq(nonDefaultDisplayGroupId),
+                        eq(WAKEFULNESS_ASLEEP),
+                        eq(PowerManager.GO_TO_SLEEP_REASON_APPLICATION),
+                        /* anyDefaultOrAdjacentGroupInteractive= */ eq(false),
+                        eq(eventTime));
     }
 
     @Test
@@ -3485,15 +4659,8 @@ public class PowerManagerServiceTest {
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
 
-        final DisplayInfo defaultDisplayInfo = new DisplayInfo();
-        defaultDisplayInfo.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY)).thenReturn(
-                defaultDisplayInfo);
-
-        final DisplayInfo secondDisplayInfo = new DisplayInfo();
-        secondDisplayInfo.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplay)).thenReturn(
-                secondDisplayInfo);
+        setMockDisplays(mDefaultDisplayInfo,
+                createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId));
 
         createService();
         startSystem();
@@ -3555,9 +4722,9 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplay)).thenReturn(info);
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
+
         createService();
         startSystem();
         verify(mInvalidateInteractiveCachesMock).call();
@@ -3581,9 +4748,9 @@ public class PowerManagerServiceTest {
             listener.set(invocation.getArgument(0));
             return null;
         }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = nonDefaultDisplayGroupId;
-        when(mDisplayManagerInternalMock.getDisplayInfo(nonDefaultDisplay)).thenReturn(info);
+        final DisplayInfo info = createDisplayInfo(nonDefaultDisplay, nonDefaultDisplayGroupId);
+        setMockDisplays(mDefaultDisplayInfo, info);
+
         createService();
         startSystem();
         verify(mInvalidateInteractiveCachesMock).call();
@@ -3652,7 +4819,6 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_FORCE_DISABLE_WAKELOCKS})
     public void testDisableWakelocks_whenForced() {
         createService();
         startSystem();
@@ -3662,13 +4828,55 @@ public class PowerManagerServiceTest {
         assertThat(wakeLock.mDisabled).isFalse();
         advanceTime(1000);
 
-        mService.setForceDisableWakelocksInternal(true);
+        // empty array to signify all groups.
+        IntArray emptyGroups = new IntArray();
+        mService.setForceDisableWakelocksInternal(true, emptyGroups);
         advanceTime(1000);
         assertThat(wakeLock.mDisabled).isTrue();
 
-        mService.setForceDisableWakelocksInternal(false);
+        mService.setForceDisableWakelocksInternal(false, emptyGroups);
         advanceTime(1000);
         assertThat(wakeLock.mDisabled).isFalse();
+    }
+
+
+    @Test
+    public void testDisableWakelocks_certainGroups_whenForced() {
+       final int powerGroupId1 = 4;
+        final int displayId1 = 13;
+        final int powerGroupId2 = 8;
+        final int displayId2 = 26;
+
+        IBinder mockBinder = mock(IBinder.class);
+        IBinder mockBinder2 = mock(IBinder.class);
+        final var info1 = createDisplayInfo(displayId1, powerGroupId1);
+        final var info2 = createDisplayInfo(displayId2, powerGroupId2);
+        setMockDisplays(mDefaultDisplayInfo, info1, info2);
+        createService();
+        startSystem();
+
+        WakeLock wakeLock1 = acquireWakeLock("forceDisableTestWakeLock1",
+                PowerManager.PARTIAL_WAKE_LOCK, mockBinder, displayId1);
+        WakeLock wakeLock2 = acquireWakeLock("forceDisableTestWakeLock2",
+                PowerManager.PARTIAL_WAKE_LOCK, mockBinder2, displayId2);
+
+        assertThat(wakeLock1.mDisabled).isFalse();
+        assertThat(wakeLock2.mDisabled).isFalse();
+        advanceTime(1000);
+
+        IntArray singlePowerGroup = new IntArray();
+        singlePowerGroup.add(powerGroupId1);
+
+        // ensure that wakelock 2 is not affected by this action.
+        mService.setForceDisableWakelocksInternal(true, singlePowerGroup);
+        advanceTime(1000);
+        assertThat(wakeLock1.mDisabled).isTrue();
+        assertThat(wakeLock2.mDisabled).isFalse();
+
+        mService.setForceDisableWakelocksInternal(false, singlePowerGroup);
+        advanceTime(1000);
+        assertThat(wakeLock1.mDisabled).isFalse();
+        assertThat(wakeLock2.mDisabled).isFalse();
     }
 
     @Test
@@ -3706,6 +4914,48 @@ public class PowerManagerServiceTest {
 
     @Test
     @RequiresFlagsEnabled({Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS})
+    public void testAddFrozenStateChangeCallback_notCalledIfAlreadyRegistered()
+            throws RemoteException {
+        createService();
+        startSystem();
+
+        IBinder mockBinder = mock(IBinder.class);
+        doNothing().when(mockBinder).addFrozenStateChangeCallback(any());
+
+        // First acquire
+        WakeLock wakeLock = acquireWakeLock("frozenTestWakeLock",
+                PowerManager.PARTIAL_WAKE_LOCK, mockBinder, Display.INVALID_DISPLAY);
+        verify(mockBinder, times(1)).addFrozenStateChangeCallback(any());
+        assertThat(wakeLock.mFrozenStateCallbackRegistered).isTrue();
+
+        // Second acquire with same binder
+        acquireWakeLock("frozenTestWakeLock",
+                PowerManager.PARTIAL_WAKE_LOCK, mockBinder, Display.INVALID_DISPLAY);
+        // Should not be called again
+        verify(mockBinder, times(1)).addFrozenStateChangeCallback(any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled({Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS})
+    public void testRemoveFrozenStateChangeCallback_notCalledIfAlreadyUnregistered()
+            throws RemoteException {
+        createService();
+        startSystem();
+
+        IBinder mockBinder = mock(IBinder.class);
+        when(mockBinder.removeFrozenStateChangeCallback(any())).thenReturn(true);
+
+        WakeLock wakeLock = acquireWakeLock("frozenTestWakeLock",
+                PowerManager.PARTIAL_WAKE_LOCK, mockBinder, Display.INVALID_DISPLAY);
+        assertThat(wakeLock.mFrozenStateCallbackRegistered).isTrue();
+
+        mService.getBinderServiceInstance().releaseWakeLock(mockBinder, 0);
+        verify(mockBinder, times(1)).removeFrozenStateChangeCallback(any());
+        assertThat(wakeLock.mFrozenStateCallbackRegistered).isFalse();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS})
     public void testDisableWakelocks_whenBinderDies() {
         createService();
         startSystem();
@@ -3718,6 +4968,38 @@ public class PowerManagerServiceTest {
 
         wakeLock.binderDied();
         verify(mockBinder).removeFrozenStateChangeCallback(wakeLock);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+            Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS,
+            Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR
+    })
+    public void testReleaseAllOverrideWakeLocks_unregistersFrozenCallbacks()
+            throws RemoteException {
+        setAttentiveTimeout(30000);
+        setScreenTimeoutOverrideConfig(10000);
+        createService();
+        startSystem();
+
+        IBinder mockBinder = mock(IBinder.class);
+        doNothing().when(mockBinder).addFrozenStateChangeCallback(any());
+        when(mockBinder.removeFrozenStateChangeCallback(any())).thenReturn(true);
+
+        WakeLock wakeLock = acquireWakeLock("overrideWakeLock",
+                PowerManager.SCREEN_TIMEOUT_OVERRIDE_WAKE_LOCK, mockBinder,
+                Display.INVALID_DISPLAY);
+
+        verify(mockBinder).addFrozenStateChangeCallback(wakeLock);
+        assertThat(wakeLock.mFrozenStateCallbackRegistered).isTrue();
+
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+
+        advanceTime(11000);
+
+        verify(mockBinder).removeFrozenStateChangeCallback(wakeLock);
+        assertThat(wakeLock.mFrozenStateCallbackRegistered).isFalse();
     }
 
     @Test
@@ -3886,10 +5168,45 @@ public class PowerManagerServiceTest {
     }
 
     /**
+     * Test IPowerManager.acquireWakeLock() with a IWakeLockCallback.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_REMOVE_CACHED_UIDS_FROM_WAKELOCK)
+    public void testWakelockMapperUpdatedOnAcquireChangeAndRelease() {
+        createService();
+        startSystem();
+        final String tag = "wakelock1";
+        final String packageName = "pkg.name";
+        final IBinder token = new Binder();
+        final int flags = PowerManager.PARTIAL_WAKE_LOCK;
+        final IWakeLockCallback callback = mock(IWakeLockCallback.class);
+        final IBinder callbackBinder = mock(Binder.class);
+        when(callback.asBinder()).thenReturn(callbackBinder);
+        mService.getBinderServiceInstance().acquireWakeLock(token, flags, tag, packageName,
+                /* worksource */ null, null /* historyTag */, Display.INVALID_DISPLAY, callback);
+        verify(mNotifierMock).onWakeLockAcquired(anyInt(), eq(tag), eq(packageName), anyInt(),
+                anyInt(), any(), any(), same(callback));
+        verify(mWakelockMapper).addWakeLock(any());
+
+        reset(mWakelockMapper);
+        WorkSource worksource = new WorkSource(2001);
+        mService.getBinderServiceInstance().acquireWakeLock(token, flags, tag, packageName,
+                worksource, null /* historyTag */, Display.INVALID_DISPLAY, callback);
+        verify(mWakelockMapper).removeWakeLock(any());
+        verify(mWakelockMapper).addWakeLock(any(), eq(new WorkSource(2001)));
+        verify(mWakelockMapper).addWakeLock(any());
+
+        reset(mWakelockMapper);
+        mService.getBinderServiceInstance().releaseWakeLock(token, 0);
+        verify(mNotifierMock).onWakeLockReleased(anyInt(), eq(tag), eq(packageName), anyInt(),
+                anyInt(), any(), any(), same(callback), anyInt());
+        verify(mWakelockMapper).removeWakeLock(any());
+    }
+
+    /**
      * Test IPowerManager.updateWakeLockUids() updates the workchain with the new uids
      */
     @Test
-    @RequiresFlagsEnabled({Flags.FLAG_WAKELOCK_ATTRIBUTION_VIA_WORKCHAIN})
     public void test_updateWakelockUids_updatesWorkchain() {
         createService();
         startSystem();
@@ -3916,7 +5233,7 @@ public class PowerManagerServiceTest {
         verify(mNotifierMock).onWakeLockChanging(anyInt(), eq(tag), eq(packageName),
                 anyInt(), anyInt(), eq(oldWorksource), any(), any(),
                 anyInt(), eq(tag), eq(packageName), anyInt(), anyInt(), eq(newWorksource), any(),
-                any());
+                any(), anyBoolean(), anyBoolean(), anyInt());
     }
 
     /**
@@ -3945,7 +5262,7 @@ public class PowerManagerServiceTest {
         verify(mNotifierMock).onWakeLockChanging(anyInt(), eq(tag), eq(packageName),
                 anyInt(), anyInt(), any(), any(), same(callback1),
                 anyInt(), eq(tag), eq(packageName), anyInt(), anyInt(), any(), any(),
-                same(callback2));
+                same(callback2), anyBoolean(), anyBoolean(), anyInt());
 
         mService.getBinderServiceInstance().releaseWakeLock(token, 0);
         verify(mNotifierMock).onWakeLockReleased(anyInt(), eq(tag), eq(packageName), anyInt(),
@@ -3973,10 +5290,6 @@ public class PowerManagerServiceTest {
         createService();
         mService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
         mService.onBootPhase(SystemService.PHASE_BOOT_COMPLETED);
-
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY)).thenReturn(info);
 
         final ArgumentCaptor<DeviceStateCallback> deviceStateCallbackCaptor =
                 ArgumentCaptor.forClass(DeviceStateCallback.class);
@@ -4008,6 +5321,73 @@ public class PowerManagerServiceTest {
         assertThat(mService.wasDeviceIdleForInternal(newTime - 1)).isTrue();
         assertThat(mService.wasDeviceIdleForInternal(newTime)).isFalse();
     }
+
+    @Test
+    public void testUserActivityOnDeviceStateChange_twoPowerGroups_enabled() {
+        final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+
+        // Mock getDisplayGroupIds to return both default and nonDefaultPowerGroupId
+        when(mDisplayManagerInternalMock.getDisplayGroupIds()).thenReturn(
+                IntArray.wrap(new int[]{Display.DEFAULT_DISPLAY_GROUP, nonDefaultPowerGroupId}));
+        // Mock getDisplayGroupFlags for the non-default group to be adjacent
+        when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultPowerGroupId))
+                .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+
+        // Mock DisplayInfo for both groups
+        final DisplayInfo displayInfo2 = createDisplayInfo(
+                Display.DEFAULT_DISPLAY_GROUP + 1, Display.DEFAULT_DISPLAY_GROUP + 1);
+        setMockDisplays(mDefaultDisplayInfo, displayInfo2);
+
+        when(mContextSpy.getSystemService(DeviceStateManager.class))
+                .thenReturn(mDeviceStateManagerMock);
+
+        createService();
+        startSystem();
+
+        final ArgumentCaptor<DeviceStateCallback> deviceStateCallbackCaptor =
+                ArgumentCaptor.forClass(DeviceStateCallback.class);
+        verify(mDeviceStateManagerMock).registerCallback(any(),
+                deviceStateCallbackCaptor.capture());
+
+        // Advance the time 10001 and verify that the device thinks it has been idle
+        // for just less than that.
+        mService.onUserActivity();
+        advanceTime(10001);
+        assertThat(mService.wasDeviceIdleForInternal(10000)).isTrue();
+
+        // Send a display state change event and advance the clock 10.
+        final DeviceStateCallback deviceStateCallback = deviceStateCallbackCaptor.getValue();
+        deviceStateCallback.onDeviceStateChanged(DEVICE_STATE_1);
+        final long timeToAdvance = 10;
+        advanceTime(timeToAdvance);
+
+        // Ensure that the device has been idle for only 10 (doesn't include the idle time
+        // before the display state event).
+        assertThat(mService.wasPowerGroupIdleForInternal(mDefaultDisplayInfo.displayGroupId,
+                timeToAdvance - 1)).isTrue();
+        assertThat(mService.wasPowerGroupIdleForInternal(mDefaultDisplayInfo.displayGroupId,
+                timeToAdvance)).isFalse();
+
+        assertThat(mService.wasPowerGroupIdleForInternal(displayInfo2.displayGroupId,
+                timeToAdvance - 1)).isTrue();
+        assertThat(mService.wasPowerGroupIdleForInternal(displayInfo2.displayGroupId,
+                timeToAdvance)).isFalse();
+
+        // Send the same state and ensure that does not trigger an update.
+        deviceStateCallback.onDeviceStateChanged(DEVICE_STATE_1);
+        advanceTime(timeToAdvance);
+        final long newTime = timeToAdvance * 2;
+
+        assertThat(mService.wasPowerGroupIdleForInternal(mDefaultDisplayInfo.displayGroupId,
+                newTime - 1)).isTrue();
+        assertThat(mService.wasPowerGroupIdleForInternal(mDefaultDisplayInfo.displayGroupId,
+                newTime)).isFalse();
+        assertThat(mService.wasPowerGroupIdleForInternal(displayInfo2.displayGroupId,
+                newTime - 1)).isTrue();
+        assertThat(mService.wasPowerGroupIdleForInternal(displayInfo2.displayGroupId,
+                newTime)).isFalse();
+    }
+
 
     @Test
     public void testFeatureEnabledProcStateUncachedToCached_screenWakeLockDisabled(
@@ -4110,11 +5490,11 @@ public class PowerManagerServiceTest {
 
         // Early screen off while acquired the wake lock.
         advanceTime(10000);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
 
         // Should not affect anything after release the wake lock.
         mService.getBinderServiceInstance().releaseWakeLock(token, 0 /* flags */);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
     }
 
     @Test
@@ -4171,11 +5551,11 @@ public class PowerManagerServiceTest {
 
         // Early screen off while acquired the wake lock.
         advanceTime(0);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
 
         // Should not affect anything after release the wake lock.
         mService.getBinderServiceInstance().releaseWakeLock(token, 0 /* flags */);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
     }
 
     @Test
@@ -4220,10 +5600,6 @@ public class PowerManagerServiceTest {
     public void testScreenTimeoutOverrideWakeLockUserActivity() {
         mSetFlagsRule.enableFlags(com.android.server.power.feature.flags
                 .Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR);
-
-        final DisplayInfo info = new DisplayInfo();
-        info.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY)).thenReturn(info);
 
         setAttentiveTimeout(30000);
         setScreenTimeoutOverrideConfig(10000);
@@ -4335,11 +5711,11 @@ public class PowerManagerServiceTest {
         // Release the first lock to ensure the second lock is still valid.
         mService.getBinderServiceInstance().releaseWakeLock(token1, 0 /* flags */);
         advanceTime(10000);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
 
         // Should not affect anything after release the wake locks.
         mService.getBinderServiceInstance().releaseWakeLock(token2, 0 /* flags */);
-        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_DOZING);
     }
 
     @Test
@@ -4382,33 +5758,9 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ENABLE_SCREEN_TIMEOUT_POLICY_LISTENER_API)
-    public void testAcquireWakelock_screenTimeoutListenersDisabled_noCrashes() {
-        IntArray displayGroupIds = IntArray.wrap(new int[]{Display.DEFAULT_DISPLAY_GROUP});
-        when(mDisplayManagerInternalMock.getDisplayGroupIds()).thenReturn(displayGroupIds);
-
-        final DisplayInfo displayInfo = new DisplayInfo();
-        displayInfo.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY))
-                .thenReturn(displayInfo);
-
-        createService();
-        startSystem();
-
-        acquireWakeLock("screenBright", PowerManager.SCREEN_BRIGHT_WAKE_LOCK,
-                    Display.DEFAULT_DISPLAY);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SCREEN_TIMEOUT_POLICY_LISTENER_API)
     public void testAddWakeLockKeepingScreenOn_addsToNotifierAndReportsTimeoutPolicyChange() {
         IntArray displayGroupIds = IntArray.wrap(new int[]{Display.DEFAULT_DISPLAY_GROUP});
         when(mDisplayManagerInternalMock.getDisplayGroupIds()).thenReturn(displayGroupIds);
-
-        final DisplayInfo displayInfo = new DisplayInfo();
-        displayInfo.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY))
-                .thenReturn(displayInfo);
 
         createService();
         startSystem();
@@ -4428,16 +5780,10 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SCREEN_TIMEOUT_POLICY_LISTENER_API)
     public void test_addAndRemoveScreenTimeoutListener_propagatesToNotifier()
             throws Exception {
         IntArray displayGroupIds = IntArray.wrap(new int[]{Display.DEFAULT_DISPLAY_GROUP});
         when(mDisplayManagerInternalMock.getDisplayGroupIds()).thenReturn(displayGroupIds);
-
-        final DisplayInfo displayInfo = new DisplayInfo();
-        displayInfo.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY))
-                .thenReturn(displayInfo);
 
         createService();
         startSystem();
@@ -4455,16 +5801,10 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SCREEN_TIMEOUT_POLICY_LISTENER_API)
     public void test_displayIsRemoved_clearsScreenTimeoutListeners()
             throws Exception {
         IntArray displayGroupIds = IntArray.wrap(new int[]{Display.DEFAULT_DISPLAY_GROUP});
         when(mDisplayManagerInternalMock.getDisplayGroupIds()).thenReturn(displayGroupIds);
-
-        final DisplayInfo displayInfo = new DisplayInfo();
-        displayInfo.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY))
-                .thenReturn(displayInfo);
 
         createService();
         startSystem();
@@ -4478,16 +5818,10 @@ public class PowerManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_SCREEN_TIMEOUT_POLICY_LISTENER_API)
     public void testScreenTimeoutListener_screenHasWakelocks_addsWithHeldTimeoutPolicyToNotifier()
             throws Exception {
         IntArray displayGroupIds = IntArray.wrap(new int[]{Display.DEFAULT_DISPLAY_GROUP});
         when(mDisplayManagerInternalMock.getDisplayGroupIds()).thenReturn(displayGroupIds);
-
-        final DisplayInfo displayInfo = new DisplayInfo();
-        displayInfo.displayGroupId = Display.DEFAULT_DISPLAY_GROUP;
-        when(mDisplayManagerInternalMock.getDisplayInfo(Display.DEFAULT_DISPLAY))
-                .thenReturn(displayInfo);
 
         createService();
         startSystem();
@@ -4501,6 +5835,52 @@ public class PowerManagerServiceTest {
                 Display.DEFAULT_DISPLAY_GROUP, listener);
         verify(mNotifierMock).notifyScreenTimeoutPolicyChanges(Display.DEFAULT_DISPLAY_GROUP,
                 SCREEN_TIMEOUT_KEEP_DISPLAY_ON);
+    }
+
+    @EnableFlags(Flags.FLAG_REGISTER_TIMEOUT_POLICY_LISTENERS_WHEN_SYSTEM_READY)
+    @Test
+    public void test_addAndRemoveScreenTimeoutListener_registersAfterSystemReady() {
+        IntArray displayGroupIds = IntArray.wrap(new int[]{Display.DEFAULT_DISPLAY_GROUP});
+        when(mDisplayManagerInternalMock.getDisplayGroupIds()).thenReturn(displayGroupIds);
+
+        createService();
+
+        final IScreenTimeoutPolicyListener listener = mock(
+                IScreenTimeoutPolicyListener.class);
+        mService.getBinderServiceInstance().addScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
+        verify(mNotifierMock, never()).addScreenTimeoutPolicyListener(Display.DEFAULT_DISPLAY_GROUP,
+                SCREEN_TIMEOUT_ACTIVE, listener);
+
+        startSystem();
+
+        verify(mNotifierMock).addScreenTimeoutPolicyListener(Display.DEFAULT_DISPLAY_GROUP,
+                SCREEN_TIMEOUT_ACTIVE, listener);
+
+        mService.getBinderServiceInstance().removeScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
+        verify(mNotifierMock).removeScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
+    }
+
+    @EnableFlags(Flags.FLAG_REGISTER_TIMEOUT_POLICY_LISTENERS_WHEN_SYSTEM_READY)
+    @Test
+    public void test_addAndRemoveScreenTimeoutListener_beforeSystemReady() {
+        IntArray displayGroupIds = IntArray.wrap(new int[]{Display.DEFAULT_DISPLAY_GROUP});
+        when(mDisplayManagerInternalMock.getDisplayGroupIds()).thenReturn(displayGroupIds);
+
+        createService();
+
+        final IScreenTimeoutPolicyListener listener = mock(
+                IScreenTimeoutPolicyListener.class);
+        mService.getBinderServiceInstance().addScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
+        verify(mNotifierMock, never()).addScreenTimeoutPolicyListener(Display.DEFAULT_DISPLAY_GROUP,
+                SCREEN_TIMEOUT_ACTIVE, listener);
+        mService.getBinderServiceInstance().removeScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
+        verify(mNotifierMock, never()).removeScreenTimeoutPolicyListener(
+                Display.DEFAULT_DISPLAY_GROUP, listener);
     }
 
     @Test
@@ -4547,6 +5927,7 @@ public class PowerManagerServiceTest {
 
     @RequiresFlagsEnabled({FLAG_SEPARATE_TIMEOUTS,
             com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_UNPLUG})
+    @RequiresFlagsDisabled({Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT})
     @Test
     public void testLocksWhenAdjacentSleepingAndUnplug_shouldLock() {
         final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
@@ -4570,6 +5951,8 @@ public class PowerManagerServiceTest {
         createService();
         startSystem();
         listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId);
+        mService.onPowerGroupEventLocked(DISPLAY_GROUP_ADDED, pg2);
+
         verify(mDisplayManagerMock).registerDisplayListener(
                 mDisplayListenerArgumentCaptor.capture(), any());
 
@@ -4590,8 +5973,53 @@ public class PowerManagerServiceTest {
         verify(mWindowManagerInternalMock).lockNow();
     }
 
+    @RequiresFlagsEnabled({Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT})
+    @Test
+    public void testLocksWhenAdjacentSleepingAndUnplug_shouldLock_group() {
+        final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultPowerGroupId))
+                .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+        PowerGroup pg2 = new PowerGroup(/* groupId= */ nonDefaultPowerGroupId,
+                /* wakefulnessListener= */ null, mNotifierMock,
+                mDisplayManagerInternalMock, WAKEFULNESS_ASLEEP, /* ready= */ true,
+                /* supportsSandman= */ true,
+                /* eventTime= */ mClock.now(), /* featureFlags= */ null,
+                /* isDefaultGroupAdjacent= */ true);
+        int displayInNonDefaultGroup = 1;
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        long eventTime1 = 10;
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+
+        createService();
+        startSystem();
+        listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId);
+        mService.onPowerGroupEventLocked(DISPLAY_GROUP_ADDED, pg2);
+
+        verify(mDisplayManagerMock).registerDisplayListener(
+                mDisplayListenerArgumentCaptor.capture(), any());
+
+        // Verify the global wakefulness is AWAKE
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        // Transition default display to doze, and verify the global wakefulness
+        mService.setWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP, WAKEFULNESS_DOZING,
+                eventTime1, 0, PowerManager.GO_TO_SLEEP_REASON_INATTENTIVE, 0, null, null);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        listener.get().onDisplayGroupRemoved(nonDefaultPowerGroupId);
+
+        advanceTime(500);
+        verify(mWindowManagerInternalMock).lockNow();
+    }
+
     @RequiresFlagsEnabled({FLAG_SEPARATE_TIMEOUTS,
             com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_UNPLUG})
+    @RequiresFlagsDisabled({
+            com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT})
     @Test
     public void testLocksWhenAwakeAndUnplug_shouldntLock() {
         final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
@@ -4633,10 +6061,141 @@ public class PowerManagerServiceTest {
         verify(mWindowManagerInternalMock, never()).lockNow();
     }
 
+    @RequiresFlagsEnabled({
+            com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT})
+    @Test
+    public void testLocksWhenAwakeAndUnplug_shouldntLock_group() {
+        final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        PowerGroup pg2 = new PowerGroup(/* groupId= */ nonDefaultPowerGroupId,
+                /* wakefulnessListener= */ null, mNotifierMock,
+                mDisplayManagerInternalMock, WAKEFULNESS_AWAKE, /* ready= */ true,
+                /* supportsSandman= */ true,
+                /* eventTime= */ mClock.now(), /* featureFlags= */ null,
+                /* isDefaultGroupAdjacent= */ false);
+        int displayInNonDefaultGroup = 1;
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        long eventTime1 = 10;
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+
+        createService();
+        startSystem();
+        listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId);
+        verify(mDisplayManagerMock).registerDisplayListener(
+                mDisplayListenerArgumentCaptor.capture(), any());
+
+        // Verify the global wakefulness is AWAKE
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        // Transition default display to awake, and verify the global wakefulness
+        mService.setWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP, WAKEFULNESS_AWAKE, eventTime1,
+                0, PowerManager.GO_TO_SLEEP_REASON_INATTENTIVE, 0, null, null);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        listener.get().onDisplayGroupRemoved(nonDefaultPowerGroupId);
+
+        advanceTime(500);
+        verify(mWindowManagerInternalMock, never()).lockNow();
+    }
+
+    @EnableFlags(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE)
+    @Test
+    public void testBootSuspendBlocker_HeldUntilUserBootCompletedBroadcast() {
+        ArgumentCaptor<BroadcastReceiver> bootCompletedCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        IntentFilter filter = new IntentFilter(Intent.ACTION_BOOT_COMPLETED);
+        filter.setPriority(IntentFilter.SYSTEM_LOW_PRIORITY);
+
+        createService();
+        // BootingSuspendBlocker is acquired in the constructor
+        verify(mNativeWrapperMock).nativeAcquireSuspendBlocker("PowerManagerService.Booting");
+        clearInvocations(mNativeWrapperMock);
+
+        // This calls onBootPhase(READY) and onBootPhase(BOOT_COMPLETED)
+        startSystem();
+
+        // Verify the new receiver was registered during systemReady() with the new flag
+        verify(mContextSpy)
+                .registerReceiver(
+                        bootCompletedCaptor.capture(),
+                        argThat(new IntentFilterMatcher(filter)),
+                        isNull(),
+                        isA(Handler.class),
+                        eq(Context.RECEIVER_NOT_EXPORTED));
+
+        // In the OLD code, the blocker would be released by startSystem() (which calls
+        // onBootPhase(BOOT_COMPLETED)).
+        // Verify NEW behavior: the blocker is NOT released, because mUserBootCompleted is still
+        // false.
+        verify(mNativeWrapperMock, never())
+                .nativeReleaseSuspendBlocker("PowerManagerService.Booting");
+
+        // Now, simulate the ACTION_BOOT_COMPLETED broadcast being received by our new receiver
+        BroadcastReceiver bootCompletedReceiver = bootCompletedCaptor.getValue();
+        bootCompletedReceiver.onReceive(mContextSpy, new Intent(Intent.ACTION_BOOT_COMPLETED));
+        advanceTime(1); // Allow handler msg (updateSuspendBlockerLocked) to be processed
+
+        // Verify the blocker is NOW released.
+        verify(mNativeWrapperMock, times(1))
+                .nativeReleaseSuspendBlocker("PowerManagerService.Booting");
+    }
+
+    @EnableFlags(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE)
+    @Test
+    public void testQuiescentBoot_HoldsSuspendBlockerUntilUserBootCompletedBroadcast() {
+        when(mSystemPropertiesMock.get(eq(SYSTEM_PROPERTY_QUIESCENT), anyString()))
+                .thenReturn("1");
+
+        ArgumentCaptor<BroadcastReceiver> bootCompletedCaptor =
+                ArgumentCaptor.forClass(BroadcastReceiver.class);
+        IntentFilter filter = new IntentFilter(Intent.ACTION_BOOT_COMPLETED);
+        filter.setPriority(IntentFilter.SYSTEM_LOW_PRIORITY);
+
+        createService();
+        // BootingSuspendBlocker is acquired in constructor
+        verify(mNativeWrapperMock).nativeAcquireSuspendBlocker("PowerManagerService.Booting");
+        clearInvocations(mNativeWrapperMock);
+
+        startSystem();
+
+        // Verify we are in quiescent (asleep) mode
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+
+        // Verify the new receiver was registered with the new flag
+        verify(mContextSpy)
+                .registerReceiver(
+                        bootCompletedCaptor.capture(),
+                        argThat(new IntentFilterMatcher(filter)),
+                        isNull(),
+                        isA(Handler.class),
+                        eq(Context.RECEIVER_NOT_EXPORTED));
+
+        // Verify blocker is still held, even though boot completed and device wakefulness is ASLEEP
+        // This is the key fix: it prevents the CPU from suspending before the broadcast.
+        verify(mNativeWrapperMock, never())
+                .nativeReleaseSuspendBlocker("PowerManagerService.Booting");
+
+        // Simulate the ACTION_BOOT_COMPLETED broadcast
+        BroadcastReceiver bootCompletedReceiver = bootCompletedCaptor.getValue();
+        bootCompletedReceiver.onReceive(mContextSpy, new Intent(Intent.ACTION_BOOT_COMPLETED));
+        advanceTime(1); // Allow handler msg to be processed
+
+        // Verify blocker is NOW released
+        verify(mNativeWrapperMock, times(1))
+                .nativeReleaseSuspendBlocker("PowerManagerService.Booting");
+
+        // Device should remain asleep since it was a quiescent boot
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+    }
 
     // Default adjacent groups that are awake, should prevent the device from locking.
     @RequiresFlagsEnabled({FLAG_SEPARATE_TIMEOUTS,
             com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_UNPLUG})
+    @RequiresFlagsDisabled(
+            com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT)
     @Test
     public void testLocksWhenSleepingAndUnplug_butTheresAnAwakeAdjacentGroup_shouldntLock() {
         final int defaultGroupAdjacentPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
@@ -4694,8 +6253,142 @@ public class PowerManagerServiceTest {
         verify(mWindowManagerInternalMock, never()).lockNow();
     }
 
+    // Default adjacent groups that are awake, should prevent the device from locking.
+    @RequiresFlagsEnabled({
+            com.android.server.power.feature.flags.Flags.FLAG_LOCK_ON_POWER_GROUP_DISCONNECT})
+    @Test
+    public void testLocksWhenSleepingAndUnplug_butTheresAnAwakeAdjacentGroup_shouldntLock_group() {
+        final int defaultGroupAdjacentPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        final int nonDefaultPowerGroupId = defaultGroupAdjacentPowerGroupId + 1;
+        when(mDisplayManagerInternalMock.getDisplayGroupFlags(defaultGroupAdjacentPowerGroupId))
+                .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+        PowerGroup pg2 = new PowerGroup(/* groupId= */ defaultGroupAdjacentPowerGroupId,
+                /* wakefulnessListener= */ null, mNotifierMock,
+                mDisplayManagerInternalMock, WAKEFULNESS_AWAKE, /* ready= */ true,
+                /* supportsSandman= */ true,
+                /* eventTime= */ mClock.now(), /* featureFlags= */ null,
+                /* isDefaultGroupAdjacent= */ true);
+        PowerGroup pg3 = new PowerGroup(/* groupId= */ nonDefaultPowerGroupId,
+                /* wakefulnessListener= */ null, mNotifierMock,
+                mDisplayManagerInternalMock, WAKEFULNESS_AWAKE, /* ready= */ true,
+                /* supportsSandman= */ true,
+                /* eventTime= */ mClock.now(), /* featureFlags= */ null,
+                /* isDefaultGroupAdjacent= */ false);
+        int displayInAdjacentDefaultGroup = 1;
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        long eventTime1 = 10;
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+
+        createService();
+        startSystem();
+        listener.get().onDisplayGroupAdded(defaultGroupAdjacentPowerGroupId);
+        listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId);
+        verify(mDisplayManagerMock).registerDisplayListener(
+                mDisplayListenerArgumentCaptor.capture(), any());
+
+        // Verify the global wakefulness is AWAKE
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        // Transition default display to doze
+        // Transition adjacent display to awake, and verify the global wakefulness
+        mService.setWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP, WAKEFULNESS_DOZING,
+                eventTime1, 0, PowerManager.GO_TO_SLEEP_REASON_INATTENTIVE, 0, null, null);
+        mService.setWakefulnessLocked(defaultGroupAdjacentPowerGroupId, WAKEFULNESS_AWAKE,
+                eventTime1, 0, PowerManager.GO_TO_SLEEP_REASON_INATTENTIVE, 0, null, null);
+
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+
+        listener.get().onDisplayGroupRemoved(nonDefaultPowerGroupId);
+        mDisplayListenerArgumentCaptor.getValue()
+                .onDisplayRemoved(displayInAdjacentDefaultGroup);
+        mDisplayListenerArgumentCaptor.getValue()
+                .onDisplayDisconnected(displayInAdjacentDefaultGroup);
+
+        advanceTime(500);
+        verify(mWindowManagerInternalMock, never()).lockNow();
+    }
+
+    @Test
+    @EnableFlags(FLAG_SEPARATE_TIMEOUTS)
+    @DisableFlags(Flags.FLAG_TAP_TO_WAKE_CD)
+    public void testDefaultPowerGroupSleepsWhenGroup2IsOn_tapToWakeCdFlagIsOff() {
+        // Setup the default and the non default power groups
+        final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        int displayInNonDefaultGroup = 1;
+        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
+        when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultPowerGroupId))
+                .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+
+        setMockDisplays(mDefaultDisplayInfo,
+                createDisplayInfo(displayInNonDefaultGroup, nonDefaultPowerGroupId));
+        createService();
+        startSystem();
+        listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId);
+
+        // When user interacts with non-default group, the default group transitions to
+        // sleep (not doze) after its timeout
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        advanceTime(8000);
+        mService.getBinderServiceInstance().userActivity(displayInNonDefaultGroup, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+        advanceTime(8000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_ASLEEP);
+        assertThat(mService.getWakefulnessLocked(nonDefaultPowerGroupId))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_TAP_TO_WAKE_CD, FLAG_SEPARATE_TIMEOUTS})
+    public void testDefaultPowerGroupDozesWhenGroup2IsOn_tapToWakeCdFlagIsOn() {
+        // Setup the default and the non default power groups
+        final int nonDefaultPowerGroupId = Display.DEFAULT_DISPLAY_GROUP + 1;
+        int displayInNonDefaultGroup = 1;
+        when(mBatteryManagerInternalMock.isPowered(anyInt())).thenReturn(true);
+        when(mDisplayManagerInternalMock.getDisplayGroupFlags(nonDefaultPowerGroupId))
+                .thenReturn(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
+
+        final AtomicReference<DisplayManagerInternal.DisplayGroupListener> listener =
+                new AtomicReference<>();
+        doAnswer((Answer<Void>) invocation -> {
+            listener.set(invocation.getArgument(0));
+            return null;
+        }).when(mDisplayManagerInternalMock).registerDisplayGroupListener(any());
+
+        setMockDisplays(mDefaultDisplayInfo,
+                createDisplayInfo(displayInNonDefaultGroup, nonDefaultPowerGroupId));
+        createService();
+        startSystem();
+        listener.get().onDisplayGroupAdded(nonDefaultPowerGroupId);
+
+        // When user interacts with non-default group, the default group transitions to
+        // doze after its timeout
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        advanceTime(8000);
+        mService.getBinderServiceInstance().userActivity(displayInNonDefaultGroup, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+        advanceTime(8000);
+        assertThat(mService.getGlobalWakefulnessLocked()).isEqualTo(WAKEFULNESS_AWAKE);
+        assertThat(mService.getWakefulnessLocked(Display.DEFAULT_DISPLAY_GROUP))
+                .isEqualTo(WAKEFULNESS_DOZING);
+        assertThat(mService.getWakefulnessLocked(nonDefaultPowerGroupId))
+                .isEqualTo(WAKEFULNESS_AWAKE);
+    }
+
     private void setCachedUidProcState(int uid) {
-        mService.updateUidProcStateInternal(uid, PROCESS_STATE_TOP_SLEEPING);
+        mService.updateUidProcStateInternal(uid, PROCESS_STATE_HOME);
     }
 
     private void setUncachedUidProcState(int uid) {
@@ -4726,5 +6419,83 @@ public class PowerManagerServiceTest {
             this.mDescr = descr;
             this.mFlags = flags;
         }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_BUGFIX)
+    public void testFaceDownDetectorWakeLockOptimization_FlagDisabled() throws Exception {
+        createService();
+        startSystem();
+
+        final IBinder token = new Binder();
+        mService.getBinderServiceInstance().acquireWakeLock(token,
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "testLock", "pkg",
+                null, null, Display.DEFAULT_DISPLAY, null);
+
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+        mTestLooper.dispatchAll();
+
+        verify(mFaceDownDetector, atLeastOnce()).setWakeLockActive(false);
+        verify(mFaceDownDetector, never()).setWakeLockActive(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_BUGFIX)
+    public void testFaceDownDetectorWakeLockOptimization() throws Exception {
+        createService();
+        startSystem();
+
+        final IBinder token = new Binder();
+        mService.getBinderServiceInstance().acquireWakeLock(token,
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "testLock", "pkg",
+                null, null, Display.DEFAULT_DISPLAY, null);
+
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+        mTestLooper.dispatchAll();
+
+        verify(mFaceDownDetector, atLeastOnce()).setWakeLockActive(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_BUGFIX)
+    public void testFaceDownDetectorWakeLockOptimization_wakeLockReleased() throws Exception {
+        createService();
+        startSystem();
+
+        final IBinder token = new Binder();
+        mService.getBinderServiceInstance().acquireWakeLock(token,
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "testLock", "pkg",
+                null, null, Display.DEFAULT_DISPLAY, null);
+
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+        mTestLooper.dispatchAll();
+
+        verify(mFaceDownDetector, atLeastOnce()).setWakeLockActive(true);
+        clearInvocations(mFaceDownDetector);
+
+        mService.getBinderServiceInstance().releaseWakeLock(token, 0);
+        mTestLooper.dispatchAll();
+
+        verify(mFaceDownDetector, atLeastOnce()).setWakeLockActive(false);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FACE_DOWN_DETECTOR_WAKELOCK_BUGFIX)
+    public void testFaceDownDetectorWakeLockOptimization_stayOn() throws Exception {
+        Settings.Global.putInt(mContextSpy.getContentResolver(),
+                Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
+
+        createService();
+        startSystem();
+
+        setPluggedIn(true);
+        mService.getBinderServiceInstance().userActivity(Display.DEFAULT_DISPLAY, mClock.now(),
+                PowerManager.USER_ACTIVITY_EVENT_TOUCH, 0);
+        mTestLooper.dispatchAll();
+
+        verify(mFaceDownDetector, atLeastOnce()).setWakeLockActive(true);
     }
 }

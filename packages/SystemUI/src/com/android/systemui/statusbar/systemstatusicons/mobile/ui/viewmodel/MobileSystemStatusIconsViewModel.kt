@@ -17,51 +17,44 @@
 package com.android.systemui.statusbar.systemstatusicons.mobile.ui.viewmodel
 
 import android.content.Context
-import androidx.compose.runtime.getValue
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
-import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsViewModel
-import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.StackedMobileIconViewModelImpl
+import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.MobileIconsState
+import com.android.systemui.statusbar.pipeline.mobile.ui.viewmodel.StackedMobileIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.map
+import javax.inject.Inject
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /** View model to consolidate all mobile icons (signal bars with additional network information) */
+@SysUISingleton
 class MobileSystemStatusIconsViewModel
-@AssistedInject
+@Inject
 constructor(
-    @Assisted context: Context,
-    // TODO(427984473): Refactor MobileIconsViewModel to be able to use a factory.
-    override val mobileIconsViewModel: MobileIconsViewModel,
-    stackedMobileIconViewModelFactory: StackedMobileIconViewModelImpl.Factory,
+    @Application context: Context,
+    mobileIconsStateFactory: MobileIconsState.Factory,
+    stackedMobileIconViewModelFactory: StackedMobileIconViewModel.Factory,
 ) : SystemStatusIconViewModel.MobileIcons, ExclusiveActivatable() {
 
     init {
         SystemStatusIconsInCompose.expectInNewMode()
     }
 
-    private val hydrator = Hydrator("MobileSystemStatusIconViewModel.hydrator")
-
     override val slotName = context.getString(com.android.internal.R.string.status_bar_mobile)
 
     override val stackedMobileIconViewModel by lazy { stackedMobileIconViewModelFactory.create() }
 
-    override val visible: Boolean by
-        hydrator.hydratedStateOf(
-            traceName = null,
-            initialValue = false,
-            source = mobileIconsViewModel.mobileSubViewModels.map { it.isNotEmpty() },
-        )
+    override val mobileIcons by lazy { mobileIconsStateFactory.create() }
 
-    override suspend fun onActivated(): Nothing {
-        hydrator.activate()
-    }
+    override val visible: Boolean
+        get() = mobileIcons.mobileSubViewModels.isNotEmpty()
 
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): MobileSystemStatusIconsViewModel
+    override suspend fun onActivated() {
+        coroutineScope {
+            launch { mobileIcons.activate() }
+            launch { stackedMobileIconViewModel.activate() }
+        }
     }
 }

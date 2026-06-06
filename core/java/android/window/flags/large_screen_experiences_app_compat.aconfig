@@ -2,24 +2,6 @@ package: "com.android.window.flags"
 container: "system"
 
 flag {
-  name: "ignore_aspect_ratio_restrictions_for_resizeable_freeform_activities"
-  namespace: "large_screen_experiences_app_compat"
-  description: "If a resizeable activity enters freeform mode, ignore all aspect ratio constraints."
-  bug: "381866902"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "movable_cutout_configuration"
-  namespace: "large_screen_experiences_app_compat"
-  description: "Make it possible to move cutout across edges through device config"
-  bug: "302387383"
-  is_fixed_read_only: true
-}
-
-flag {
   name: "density_390_api"
   is_exported: true
   namespace: "large_screen_experiences_app_compat"
@@ -50,10 +32,20 @@ flag {
 }
 
 flag {
-  name: "camera_compat_fullscreen_pick_same_task_activity"
+  name: "app_compat_properties_caching"
   namespace: "large_screen_experiences_app_compat"
-  description: "Limit undo of camera compat treatment to the same task that started the treatment."
-  bug: "350495350"
+  description: "Cache app compat properties to improve WindowManager tracing performance."
+  bug: "426448544"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+    name: "camera_compat_landscape_camera_support"
+    namespace: "large_screen_experiences_app_compat"
+    description: "Whether to support landscape cameras in camera compat."
+    bug: "432651608"
 }
 
 flag {
@@ -64,6 +56,26 @@ flag {
 }
 
 flag {
+    name: "camera_compat_ignore_requested_orientation_allowed"
+    namespace: "large_screen_experiences_app_compat"
+    description: "Whether to ignore requested orientation when camera compat which simulates requested orientation is active."
+    bug: "479086789"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+  name: "camera_compat_update_treatment_on_rotation"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Update the camera compatibility treatment when the display rotates, as it needs different rotate and crop amount."
+  bug: "335826583"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "scrolling_from_letterbox"
   namespace: "large_screen_experiences_app_compat"
   description: "Whether to enable app scrolling from gestures from letterbox area"
@@ -71,73 +83,40 @@ flag {
 }
 
 flag {
-  name: "app_compat_async_relayout"
+  name: "app_compat_enable_blur_wallpaper_in_shell"
   namespace: "large_screen_experiences_app_compat"
-  description: "Whether we use the SurfaceViewHost overload to apply a change in /n"
-               "position and size in a Transaction provided by a callback invoked /n"
-               "after the View relayout."
-  bug: "322463856"
+  description: "Enables blur wallpaper in the letterbox implementation in Shell."
+  bug: "480962329"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
 }
 
 flag {
-  name: "app_compat_refactoring"
+  name: "app_compat_refactoring_use_activity_leash_for_letterboxing"
   namespace: "large_screen_experiences_app_compat"
-  description: "Whether the changes about app compat refactoring are enabled./n"
-                 "The goal is to simplify code readability unblocking the implementation of /n"
-                 "app compat feature like reachability, animations and others related to/n"
-                 "freeform windowing mode."
-  bug: "309593314"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "app_compat_refactoring_rounded_corners"
-  namespace: "large_screen_experiences_app_compat"
-  description: "Whether the rounded corners refactoring for letterboxing in shell is enabled./n"
-  bug: "375124280"
+  description: "Whether the Activity leash should be used as reference for letterbox surfaces."
+  bug: "443245627"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
 }
 
 flag {
-  name: "app_compat_refactoring_fix_multiwindow_task_hierarchy"
+  name: "app_compat_refactoring_rounded_corners_animation"
   namespace: "large_screen_experiences_app_compat"
-  description: "Whether Task id detection for split screen should be enabled."
-  bug: "432244895"
+  description: "Whether the rounded corners for letterboxing in shell are animated"
+  bug: "431139480"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
 }
 
 flag {
-  name: "app_compat_refactoring_set_appbounds_to_null_when_empty"
+  name: "app_compat_restart_button_flicker"
   namespace: "large_screen_experiences_app_compat"
-  description: "When enabled empty appBounds are set as null."
-  bug: "438406944"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "app_compat_refactoring_force_change_for_letterbox_transitions"
-  namespace: "large_screen_experiences_app_compat"
-  description: "Whether a Change should always sent for Letterbox transition."
-  bug: "432347028"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "enable_transition_on_activity_set_requested_orientation"
-  namespace: "large_screen_experiences_app_compat"
-  description: "Whether a Transition should be created after setRequestedOrientation"
-  bug: "409043134"
+  description: "Whether the workaround for restart button flicker is enabled"
+  bug: "467644920"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
@@ -151,13 +130,10 @@ flag {
 }
 
 flag {
-    name: "enable_compatui_sysui_launcher_fix"
-    namespace: "large_screen_experiences_app_compat"
-    description: "Enables sysui animation for user aspect ratio button"
-    bug: "300357441"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+  name: "ai_desks_platform"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Whether the Ai support for AiDesks in platform is enabled"
+  bug: "454216513"
 }
 
 flag {
@@ -177,20 +153,43 @@ flag {
 }
 
 flag {
-  name: "backup_and_restore_for_user_aspect_ratio_settings"
+  name: "change_min_aspect_ratio_permission"
   namespace: "large_screen_experiences_app_compat"
-  description: "Whether B&R for user aspect ratio settings is enabled"
-  bug: "396650383"
+  description: "Whether callers need CHANGE_MIN_ASPECT_RATIO permission to set min aspect ratio."
+  bug: "414381398"
   is_fixed_read_only: true
 }
 
 flag {
-  name: "restore_user_aspect_ratio_settings_using_service"
+  name: "camera_compat_single_front_camera_treatment"
   namespace: "large_screen_experiences_app_compat"
-  description: "Whether a system service should handle setting restored user aspect ratio settings for apps that install after SUW is complete."
-  bug: "413014252"
-  is_fixed_read_only: true
+  description: "Whether compat treatments need to be done for devices with single front cameras."
+  bug: "490021436"
+}
+
+flag {
+  name: "transparent_policy_reachability_position"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Fix reachability position for translucent activities."
+  bug: "483264881"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
+}
+
+flag {
+  name: "fix_split_screen_aspect_ratio_divider"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Fix multi-window pane geometry calculation to eliminate remainder rounding errors."
+  bug: "372430476"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "camera_compat_enable_simulate_requested_orientation_override"
+  namespace: "large_screen_experiences_app_compat"
+  description: "Guard the camera compatibility target override OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION."
+  bug: "387235770"
 }

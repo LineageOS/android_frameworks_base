@@ -25,8 +25,6 @@ import com.android.internal.telephony.flags.Flags;
 /**
  * A callback class for monitoring satellite position update and datagram transfer state change
  * events.
- *
- * @hide
  */
 @SystemApi
 public interface SatelliteTransmissionUpdateCallback {

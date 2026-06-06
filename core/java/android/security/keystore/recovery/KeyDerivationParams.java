@@ -16,6 +16,7 @@
 
 package android.security.keystore.recovery;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -29,8 +30,6 @@ import java.util.Objects;
 /**
  * Collection of parameters which define a key derivation function.
  * Currently only supports salted SHA-256.
- *
- * @hide
  */
 @SystemApi
 public final class KeyDerivationParams implements Parcelable {
@@ -54,7 +53,7 @@ public final class KeyDerivationParams implements Parcelable {
     private final byte[] mSalt;
     private final int mMemoryDifficulty;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"ALGORITHM_"}, value = {ALGORITHM_SHA256, ALGORITHM_SCRYPT})
     public @interface KeyDerivationAlgorithm {
@@ -95,16 +94,12 @@ public final class KeyDerivationParams implements Parcelable {
         return new KeyDerivationParams(ALGORITHM_SCRYPT, salt, memoryDifficulty);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private KeyDerivationParams(@KeyDerivationAlgorithm int algorithm, @NonNull byte[] salt) {
         this(algorithm, salt, /*memoryDifficulty=*/ -1);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private KeyDerivationParams(@KeyDerivationAlgorithm int algorithm, @NonNull byte[] salt,
             int memoryDifficulty) {
         mAlgorithm = algorithm;
@@ -157,9 +152,7 @@ public final class KeyDerivationParams implements Parcelable {
         out.writeInt(mMemoryDifficulty);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected KeyDerivationParams(Parcel in) {
         mAlgorithm = in.readInt();
         mSalt = in.createByteArray();

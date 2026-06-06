@@ -43,6 +43,7 @@ import com.android.internal.widget.ImageMessageConsumer
 import com.android.server.notification.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.NotifInflation
+import com.android.systemui.notifications.visualalerts.briefs.domain.NotificationBriefContentExtractor
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.InflationTask
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_OTP
@@ -50,12 +51,10 @@ import com.android.systemui.statusbar.NotificationRemoteInputManager
 import com.android.systemui.statusbar.notification.ConversationNotificationProcessor
 import com.android.systemui.statusbar.notification.CustomViewMemorySizeExceededException
 import com.android.systemui.statusbar.notification.InflationException
-import com.android.systemui.statusbar.notification.NmSummarizationUiFlag
+import com.android.systemui.statusbar.notification.NmSummarizationAllFlag
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.logKey
 import com.android.systemui.statusbar.notification.promoted.PromotedNotificationContentExtractor
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModel
-import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentModels
 import com.android.systemui.statusbar.notification.row.NotificationContentView.VISIBLE_TYPE_CONTRACTED
 import com.android.systemui.statusbar.notification.row.NotificationContentView.VISIBLE_TYPE_EXPANDED
 import com.android.systemui.statusbar.notification.row.NotificationContentView.VISIBLE_TYPE_HEADSUP
@@ -71,15 +70,11 @@ import com.android.systemui.statusbar.notification.row.NotificationRowContentBin
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinder.FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinder.InflationCallback
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinder.InflationFlag
-import com.android.systemui.statusbar.notification.row.shared.AsyncGroupHeaderViewInflation
-import com.android.systemui.statusbar.notification.row.shared.AsyncHybridViewInflation
 import com.android.systemui.statusbar.notification.row.shared.HeadsUpStatusBarModel
-import com.android.systemui.statusbar.notification.row.shared.LockscreenOtpRedaction
 import com.android.systemui.statusbar.notification.row.shared.NewRemoteViews
 import com.android.systemui.statusbar.notification.row.shared.NotificationContentModel
 import com.android.systemui.statusbar.notification.row.ui.viewbinder.SingleLineViewBinder
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationViewWrapper
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi
 import com.android.systemui.statusbar.notification.stack.NotificationChildrenContainer
 import com.android.systemui.statusbar.policy.InflatedSmartReplyState
 import com.android.systemui.statusbar.policy.InflatedSmartReplyViewHolder
@@ -105,9 +100,11 @@ constructor(
     private val notifLayoutInflaterFactoryProvider: NotifLayoutInflaterFactory.Provider,
     private val headsUpStyleProvider: HeadsUpStyleProvider,
     private val promotedNotificationContentExtractor: PromotedNotificationContentExtractor,
+    private val notificationBriefContentExtractor: NotificationBriefContentExtractor,
     private val logger: NotificationRowContentBinderLogger,
 ) : NotificationRowContentBinder {
     private var inflateSynchronously = false
+    private var userProfileBadgeProvider: Notification.UserProfileBadgeProvider? = null
 
     override fun bindContent(
         entry: NotificationEntry,
@@ -139,6 +136,7 @@ constructor(
             AsyncInflationTask(
                 inflationExecutor,
                 inflateSynchronously,
+                userProfileBadgeProvider,
                 /* reInflateFlags = */ contentToBind,
                 remoteViewCache,
                 entry,
@@ -151,6 +149,7 @@ constructor(
                 notifLayoutInflaterFactoryProvider,
                 headsUpStyleProvider,
                 promotedNotificationContentExtractor,
+                notificationBriefContentExtractor,
                 logger,
             )
         if (inflateSynchronously) {
@@ -171,6 +170,7 @@ constructor(
         packageContext: Context,
         smartRepliesInflater: SmartReplyStateInflater,
         promotedNotificationContentExtractor: PromotedNotificationContentExtractor,
+        notificationBriefContentExtractor: NotificationBriefContentExtractor,
     ): InflationProgress {
         val systemUIContext = row.context
         val result =
@@ -186,6 +186,7 @@ constructor(
                 headsUpStyleProvider = headsUpStyleProvider,
                 conversationProcessor = conversationProcessor,
                 promotedNotificationContentExtractor = promotedNotificationContentExtractor,
+                notificationBriefContentExtractor = notificationBriefContentExtractor,
                 logger = logger,
             )
         inflateSmartReplyViews(
@@ -198,30 +199,26 @@ constructor(
             smartRepliesInflater,
             logger,
         )
-        if (AsyncHybridViewInflation.isEnabled) {
-            result.inflatedSingleLineView =
-                result.contentModel.singleLineViewModel?.let { viewModel ->
-                    SingleLineViewInflater.inflatePrivateSingleLineView(
-                        viewModel.isConversation(),
-                        reInflateFlags,
-                        entry,
-                        systemUIContext,
-                        logger,
-                    )
-                }
-        }
-        if (LockscreenOtpRedaction.isEnabled) {
-            result.inflatedPublicSingleLineView =
-                result.contentModel.publicSingleLineViewModel?.let { viewModel ->
-                    SingleLineViewInflater.inflatePublicSingleLineView(
-                        viewModel.isConversation(),
-                        reInflateFlags,
-                        entry,
-                        systemUIContext,
-                        logger,
-                    )
-                }
-        }
+        result.inflatedSingleLineView =
+            result.contentModel.singleLineViewModel?.let { viewModel ->
+                SingleLineViewInflater.inflatePrivateSingleLineView(
+                    payload = viewModel.payload,
+                    reinflateFlags = reInflateFlags,
+                    entry = entry,
+                    context = systemUIContext,
+                    logger = logger,
+                )
+            }
+        result.inflatedPublicSingleLineView =
+            result.contentModel.publicSingleLineViewModel?.let { viewModel ->
+                SingleLineViewInflater.inflatePublicSingleLineView(
+                    payload = viewModel.payload,
+                    reinflateFlags = reInflateFlags,
+                    entry = entry,
+                    context = systemUIContext,
+                    logger = logger,
+                )
+            }
         apply(
             inflationExecutor,
             inflateSynchronously,
@@ -297,17 +294,13 @@ constructor(
                     remoteViewCache.removeCachedView(entry, FLAG_CONTENT_VIEW_PUBLIC)
                 }
             FLAG_CONTENT_VIEW_SINGLE_LINE -> {
-                if (AsyncHybridViewInflation.isEnabled) {
-                    row.privateLayout.performWhenContentInactive(VISIBLE_TYPE_SINGLELINE) {
-                        row.privateLayout.setSingleLineView(null)
-                    }
+                row.privateLayout.performWhenContentInactive(VISIBLE_TYPE_SINGLELINE) {
+                    row.privateLayout.setSingleLineView(null)
                 }
             }
             FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE -> {
-                if (LockscreenOtpRedaction.isEnabled) {
-                    row.publicLayout.performWhenContentInactive(VISIBLE_TYPE_SINGLELINE) {
-                        row.publicLayout.setSingleLineView(null)
-                    }
+                row.publicLayout.performWhenContentInactive(VISIBLE_TYPE_SINGLELINE) {
+                    row.publicLayout.setSingleLineView(null)
                 }
             }
             else -> {}
@@ -337,16 +330,10 @@ constructor(
         if (contentViews and FLAG_CONTENT_VIEW_PUBLIC != 0) {
             row.publicLayout.removeContentInactiveRunnable(VISIBLE_TYPE_CONTRACTED)
         }
-        if (
-            AsyncHybridViewInflation.isEnabled &&
-                contentViews and FLAG_CONTENT_VIEW_SINGLE_LINE != 0
-        ) {
+        if (contentViews and FLAG_CONTENT_VIEW_SINGLE_LINE != 0) {
             row.privateLayout.removeContentInactiveRunnable(VISIBLE_TYPE_SINGLELINE)
         }
-        if (
-            LockscreenOtpRedaction.isEnabled &&
-                contentViews and FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE != 0
-        ) {
+        if (contentViews and FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE != 0) {
             row.publicLayout.removeContentInactiveRunnable(VISIBLE_TYPE_SINGLELINE)
         }
     }
@@ -360,9 +347,21 @@ constructor(
         this.inflateSynchronously = inflateSynchronously
     }
 
+    /**
+     * Sets the user profile badge provider. This method should only be used in tests, not in
+     * production.
+     */
+    @VisibleForTesting
+    override fun setUserProfileBadgeProvider(
+        userProfileBadgeProvider: Notification.UserProfileBadgeProvider?
+    ) {
+        this.userProfileBadgeProvider = userProfileBadgeProvider
+    }
+
     class AsyncInflationTask(
         private val inflationExecutor: Executor,
         private val inflateSynchronously: Boolean,
+        private val userProfileBadgeProvider: Notification.UserProfileBadgeProvider?,
         @get:InflationFlag @get:VisibleForTesting @InflationFlag val reInflateFlags: Int,
         private val remoteViewCache: NotifRemoteViewCache,
         private val entry: NotificationEntry,
@@ -375,6 +374,7 @@ constructor(
         private val notifLayoutInflaterFactoryProvider: NotifLayoutInflaterFactory.Provider,
         private val headsUpStyleProvider: HeadsUpStyleProvider,
         private val promotedNotificationContentExtractor: PromotedNotificationContentExtractor,
+        private val notificationBriefContentExtractor: NotificationBriefContentExtractor,
         private val logger: NotificationRowContentBinderLogger,
     ) : AsyncTask<Void, Void, Result<InflationProgress>>(), InflationCallback, InflationTask {
         private val context: Context
@@ -426,6 +426,10 @@ constructor(
             // Ensure the ApplicationInfo is updated before a builder is recovered.
             updateApplicationInfo(sbn)
             val recoveredBuilder = Notification.Builder.recoverBuilder(context, sbn.notification)
+            // In some tests, we want to replace the static badge logic with a fake.
+            if (userProfileBadgeProvider != null) {
+                recoveredBuilder.setUserProfileBadgeProvider(userProfileBadgeProvider)
+            }
             var packageContext: Context = sbn.getPackageContext(context)
             if (recoveredBuilder.usesTemplate()) {
                 // For all of our templates, we want it to be RTL
@@ -444,6 +448,7 @@ constructor(
                     headsUpStyleProvider = headsUpStyleProvider,
                     conversationProcessor = conversationProcessor,
                     promotedNotificationContentExtractor = promotedNotificationContentExtractor,
+                    notificationBriefContentExtractor = notificationBriefContentExtractor,
                     logger = logger,
                 )
             logger.logAsyncTaskProgress(
@@ -462,41 +467,37 @@ constructor(
                 smartRepliesInflater,
                 logger,
             )
-            if (AsyncHybridViewInflation.isEnabled) {
-                logger.logAsyncTaskProgress(entry.logKey, "inflating single line view")
-                inflationProgress.inflatedSingleLineView =
-                    inflationProgress.contentModel.singleLineViewModel?.let {
-                        SingleLineViewInflater.inflatePrivateSingleLineView(
-                            it.isConversation(),
-                            reInflateFlags,
-                            entry,
-                            context,
-                            logger,
-                        )
-                    }
-            }
+            logger.logAsyncTaskProgress(entry.logKey, "inflating single line view")
+            inflationProgress.inflatedSingleLineView =
+                inflationProgress.contentModel.singleLineViewModel?.let {
+                    SingleLineViewInflater.inflatePrivateSingleLineView(
+                        payload = it.payload,
+                        reinflateFlags = reInflateFlags,
+                        entry = entry,
+                        context = context,
+                        logger = logger,
+                    )
+                }
 
-            if (LockscreenOtpRedaction.isEnabled) {
-                logger.logAsyncTaskProgress(entry.logKey, "inflating public single line view")
-                inflationProgress.inflatedPublicSingleLineView =
-                    inflationProgress.contentModel.publicSingleLineViewModel?.let { viewModel ->
-                        SingleLineViewInflater.inflatePublicSingleLineView(
-                            viewModel.isConversation(),
-                            reInflateFlags,
-                            entry,
-                            context,
-                            logger,
-                        )
-                    }
-            }
+            logger.logAsyncTaskProgress(entry.logKey, "inflating public single line view")
+            inflationProgress.inflatedPublicSingleLineView =
+                inflationProgress.contentModel.publicSingleLineViewModel?.let { viewModel ->
+                    SingleLineViewInflater.inflatePublicSingleLineView(
+                        payload = viewModel.payload,
+                        reinflateFlags = reInflateFlags,
+                        entry = entry,
+                        context = context,
+                        logger = logger,
+                    )
+                }
 
             logger.logAsyncTaskProgress(entry.logKey, "loading RON images")
             inflationProgress.rowImageInflater.loadImagesSynchronously(packageContext)
-
             logger.logAsyncTaskProgress(
                 entry.logKey,
-                "getting row image resolver (on wrong thread!)",
+                "loaded RON images: ${inflationProgress.rowImageInflater.toDebugString()}",
             )
+
             val imageResolver = row.imageResolver
             // wait for image resolver to finish preloading
             logger.logAsyncTaskProgress(entry.logKey, "waiting for preloaded images")
@@ -537,7 +538,7 @@ constructor(
             val ident: String = (sbn.packageName + "/0x" + Integer.toHexString(sbn.id))
             Log.e(TAG, "couldn't inflate view for notification $ident", e)
             callback?.handleInflationException(
-                if (NotificationBundleUi.isEnabled) entry else row.entryLegacy,
+                entry,
                 when (e) {
                     is InflationException -> e
                     else -> InflationException("Couldn't inflate contentViews: $e")
@@ -594,7 +595,6 @@ constructor(
         val rowImageInflater: RowImageInflater,
         val remoteViews: NewRemoteViews,
         val contentModel: NotificationContentModel,
-        val promotedContent: PromotedNotificationContentModels?,
     ) {
 
         var inflatedContentView: View? = null
@@ -609,6 +609,7 @@ constructor(
 
         // Inflated SingleLineView that lacks the UI State
         var inflatedSingleLineView: HybridNotificationView? = null
+
         // Inflated public SingleLineView that lacks the UI State
         var inflatedPublicSingleLineView: HybridNotificationView? = null
     }
@@ -682,6 +683,7 @@ constructor(
             headsUpStyleProvider: HeadsUpStyleProvider,
             conversationProcessor: ConversationNotificationProcessor,
             promotedNotificationContentExtractor: PromotedNotificationContentExtractor,
+            notificationBriefContentExtractor: NotificationBriefContentExtractor,
             logger: NotificationRowContentBinderLogger,
         ): InflationProgress {
             val rowImageInflater =
@@ -691,37 +693,41 @@ constructor(
                     reinflating = reInflateFlags and FLAG_CONTENT_VIEW_CONTRACTED != 0,
                 )
 
+            logger.logAsyncTaskProgress(entry.logKey, "extracting promoted notification content")
+            val imageModelProvider = rowImageInflater.useForContentModel()
             val promotedContent =
-                if (PromotedNotificationContentModel.featureFlagEnabled()) {
+                promotedNotificationContentExtractor
+                    .extractContent(
+                        entry,
+                        builder,
+                        bindParams.redactionType,
+                        imageModelProvider,
+                        packageContext,
+                        systemUiContext,
+                    )
+                    .also {
+                        logger.logAsyncTaskProgress(
+                            entry.logKey,
+                            "extracted promoted notification content: ${it?.toRedactedString()}",
+                        )
+                    }
+
+            val briefContent =
+                notificationBriefContentExtractor.extractContent(entry, imageModelProvider).also {
                     logger.logAsyncTaskProgress(
                         entry.logKey,
-                        "extracting promoted notification content",
+                        "extracted notification brief content: ${it.toRedactedString()}",
                     )
-                    val imageModelProvider = rowImageInflater.useForContentModel()
-                    promotedNotificationContentExtractor
-                        .extractContent(
-                            entry,
-                            builder,
-                            bindParams.redactionType,
-                            imageModelProvider,
-                            packageContext,
-                            systemUiContext,
-                        )
-                        .also {
-                            logger.logAsyncTaskProgress(
-                                entry.logKey,
-                                "extracted promoted notification content: ${it?.toRedactedString()}",
-                            )
-                        }
-                } else {
-                    null
                 }
 
             // process conversations and extract the messaging style
             val messagingStyle =
-                if (NmSummarizationUiFlag.isEnabled || entry.ranking.isConversation) {
+                if (!NmSummarizationAllFlag.isEnabled || entry.ranking.isConversation) {
                     conversationProcessor.processNotification(entry, builder, logger)
-                } else null
+                } else {
+                    null
+                }
+            val metricStyle = builder.style as? Notification.MetricStyle
 
             val remoteViews =
                 createRemoteViews(
@@ -738,27 +744,24 @@ constructor(
                 )
 
             val singleLineViewModel =
-                if (
-                    AsyncHybridViewInflation.isEnabled &&
-                        reInflateFlags and FLAG_CONTENT_VIEW_SINGLE_LINE != 0
-                ) {
+                if (reInflateFlags and FLAG_CONTENT_VIEW_SINGLE_LINE != 0) {
                     logger.logAsyncTaskProgress(entry.logKey, "inflating single line view model")
                     SingleLineViewInflater.inflateSingleLineViewModel(
                         notification = entry.sbn.notification,
                         messagingStyle = messagingStyle,
+                        metricStyle = metricStyle,
                         builder = builder,
                         systemUiContext = systemUiContext,
                         redactText = false,
                         summarization =
                             entry.sbn.notification.extras.getCharSequence(EXTRA_SUMMARIZED_CONTENT),
                     )
-                } else null
+                } else {
+                    null
+                }
 
             val publicSingleLineViewModel =
-                if (
-                    LockscreenOtpRedaction.isEnabled &&
-                        reInflateFlags and FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE != 0
-                ) {
+                if (reInflateFlags and FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE != 0) {
                     logger.logAsyncTaskProgress(
                         entry.logKey,
                         "inflating public single line view model",
@@ -767,6 +770,7 @@ constructor(
                         SingleLineViewInflater.inflateSingleLineViewModel(
                             notification = entry.sbn.notification,
                             messagingStyle = messagingStyle,
+                            metricStyle = metricStyle,
                             builder = builder,
                             systemUiContext = systemUiContext,
                             redactText = true,
@@ -778,7 +782,9 @@ constructor(
                             entry.ranking.isConversation,
                         )
                     }
-                } else null
+                } else {
+                    null
+                }
 
             val headsUpStatusBarModel =
                 HeadsUpStatusBarModel(
@@ -791,6 +797,8 @@ constructor(
                     headsUpStatusBarModel = headsUpStatusBarModel,
                     singleLineViewModel = singleLineViewModel,
                     publicSingleLineViewModel = publicSingleLineViewModel,
+                    promotedContent = promotedContent,
+                    briefContent = briefContent,
                 )
 
             return InflationProgress(
@@ -798,7 +806,6 @@ constructor(
                 rowImageInflater = rowImageInflater,
                 remoteViews = remoteViews,
                 contentModel = contentModel,
-                promotedContent = promotedContent,
             )
         }
 
@@ -860,29 +867,33 @@ constructor(
                             "creating contracted remote view",
                         )
                         createContentView(builder, bindParams.isMinimized)
-                    } else null
+                    } else {
+                        null
+                    }
                 val expanded =
                     if (reInflateFlags and FLAG_CONTENT_VIEW_EXPANDED != 0) {
                         logger.logAsyncTaskProgress(row.loggingKey, "creating expanded remote view")
                         createExpandedView(builder, bindParams.isMinimized)
-                    } else null
+                    } else {
+                        null
+                    }
                 val headsUp =
                     if (reInflateFlags and FLAG_CONTENT_VIEW_HEADS_UP != 0) {
                         logger.logAsyncTaskProgress(row.loggingKey, "creating heads up remote view")
-                        val isHeadsUpCompact = headsUpStyleProvider.shouldApplyCompactStyle()
+                        val isHeadsUpCompact =
+                            headsUpStyleProvider.shouldApplyCompactStyle(systemUiContext.displayId)
                         if (isHeadsUpCompact) {
                             builder.createCompactHeadsUpContentView()
                         } else {
                             @Suppress("DEPRECATION") builder.createHeadsUpContentView()
                         }
-                    } else null
+                    } else {
+                        null
+                    }
                 val public =
                     if (reInflateFlags and FLAG_CONTENT_VIEW_PUBLIC != 0) {
                         logger.logAsyncTaskProgress(row.loggingKey, "creating public remote view")
-                        if (
-                            LockscreenOtpRedaction.isEnabled &&
-                                bindParams.redactionType == REDACTION_TYPE_OTP
-                        ) {
+                        if (bindParams.redactionType == REDACTION_TYPE_OTP) {
                             createSensitiveContentMessageNotification(
                                     entry.sbn.notification,
                                     builder.style,
@@ -893,29 +904,29 @@ constructor(
                         } else {
                             builder.makePublicContentView(bindParams.isMinimized)
                         }
-                    } else null
+                    } else {
+                        null
+                    }
                 val normalGroupHeader =
-                    if (
-                        AsyncGroupHeaderViewInflation.isEnabled &&
-                            reInflateFlags and FLAG_GROUP_SUMMARY_HEADER != 0
-                    ) {
+                    if (reInflateFlags and FLAG_GROUP_SUMMARY_HEADER != 0) {
                         logger.logAsyncTaskProgress(
                             row.loggingKey,
                             "creating group summary remote view",
                         )
                         builder.makeNotificationGroupHeader()
-                    } else null
+                    } else {
+                        null
+                    }
                 val minimizedGroupHeader =
-                    if (
-                        AsyncGroupHeaderViewInflation.isEnabled &&
-                            reInflateFlags and FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER != 0
-                    ) {
+                    if (reInflateFlags and FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER != 0) {
                         logger.logAsyncTaskProgress(
                             row.loggingKey,
                             "creating low-priority group summary remote view",
                         )
                         builder.makeLowPriorityContentView(true /* useRegularSubtext */)
-                    } else null
+                    } else {
+                        null
+                    }
                 NewRemoteViews(
                         contracted = contracted,
                         headsUp = headsUp,
@@ -932,7 +943,6 @@ constructor(
             row: ExpandableNotificationRow,
             provider: NotifLayoutInflaterFactory.Provider,
         ): NewRemoteViews {
-
             fun RemoteViews?.setLayoutInflaterFactoryRecursively(@InflationFlag layoutType: Int) {
                 val layoutInflaterFactory = provider.provide(row, layoutType)
                 this?.visitRemoteViews { it.layoutInflaterFactory = layoutInflaterFactory }
@@ -942,13 +952,10 @@ constructor(
             expanded.setLayoutInflaterFactoryRecursively(FLAG_CONTENT_VIEW_EXPANDED)
             headsUp.setLayoutInflaterFactoryRecursively(FLAG_CONTENT_VIEW_HEADS_UP)
             public.setLayoutInflaterFactoryRecursively(FLAG_CONTENT_VIEW_PUBLIC)
-
-            if (android.app.Flags.notificationsRedesignAppIcons()) {
-                normalGroupHeader.setLayoutInflaterFactoryRecursively(FLAG_GROUP_SUMMARY_HEADER)
-                minimizedGroupHeader.setLayoutInflaterFactoryRecursively(
-                    FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER
-                )
-            }
+            normalGroupHeader.setLayoutInflaterFactoryRecursively(FLAG_GROUP_SUMMARY_HEADER)
+            minimizedGroupHeader.setLayoutInflaterFactoryRecursively(
+                FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER
+            )
             return this
         }
 
@@ -1018,14 +1025,20 @@ constructor(
                 val applyCallback: ApplyCallback =
                     object : ApplyCallback() {
                         override fun setResultView(v: View) {
-                            logger.logAsyncTaskProgress(entry.logKey, "expanded view applied")
+                            logger.logAsyncTaskProgress(
+                                entry.logKey,
+                                "expanded view applied${if (entry.isPromotedOngoing) " (Live Update)" else ""}",
+                            )
                             result.inflatedExpandedView = v
                         }
 
                         override val remoteView: RemoteViews
                             get() = result.remoteViews.expanded
                     }
-                logger.logAsyncTaskProgress(entry.logKey, "applying expanded view")
+                logger.logAsyncTaskProgress(
+                    entry.logKey,
+                    "applying expanded view${if (entry.isPromotedOngoing) " (Live Update)" else ""}",
+                )
                 applyRemoteView(
                     inflationExecutor = inflationExecutor,
                     inflateSynchronously = inflateSynchronously,
@@ -1125,100 +1138,89 @@ constructor(
                     logger = logger,
                 )
             }
-            if (AsyncGroupHeaderViewInflation.isEnabled) {
-                val childrenContainer: NotificationChildrenContainer =
-                    row.getChildrenContainerNonNull()
-                if (reInflateFlags and FLAG_GROUP_SUMMARY_HEADER != 0) {
-                    val isNewView =
-                        !canReapplyRemoteView(
-                            newView = result.remoteViews.normalGroupHeader,
-                            oldView =
-                                remoteViewCache.getCachedView(entry, FLAG_GROUP_SUMMARY_HEADER),
-                        )
-                    val applyCallback: ApplyCallback =
-                        object : ApplyCallback() {
-                            override fun setResultView(v: View) {
-                                logger.logAsyncTaskProgress(
-                                    entry.logKey,
-                                    "group header view applied",
-                                )
-                                result.inflatedGroupHeaderView = v as NotificationHeaderView?
-                            }
-
-                            override val remoteView: RemoteViews
-                                get() = result.remoteViews.normalGroupHeader!!
+            val childrenContainer: NotificationChildrenContainer = row.getChildrenContainerNonNull()
+            if (reInflateFlags and FLAG_GROUP_SUMMARY_HEADER != 0) {
+                val isNewView =
+                    !canReapplyRemoteView(
+                        newView = result.remoteViews.normalGroupHeader,
+                        oldView = remoteViewCache.getCachedView(entry, FLAG_GROUP_SUMMARY_HEADER),
+                    )
+                val applyCallback: ApplyCallback =
+                    object : ApplyCallback() {
+                        override fun setResultView(v: View) {
+                            logger.logAsyncTaskProgress(entry.logKey, "group header view applied")
+                            result.inflatedGroupHeaderView = v as NotificationHeaderView?
                         }
-                    logger.logAsyncTaskProgress(entry.logKey, "applying group header view")
-                    applyRemoteView(
-                        inflationExecutor = inflationExecutor,
-                        inflateSynchronously = inflateSynchronously,
-                        isMinimized = isMinimized,
-                        result = result,
-                        reInflateFlags = reInflateFlags,
-                        inflationId = FLAG_GROUP_SUMMARY_HEADER,
-                        remoteViewCache = remoteViewCache,
-                        entry = entry,
-                        row = row,
-                        isNewView = isNewView,
-                        remoteViewClickHandler = remoteViewClickHandler,
-                        callback = callback,
-                        parentLayout = childrenContainer,
-                        existingView = childrenContainer.groupHeader,
-                        existingWrapper = childrenContainer.notificationHeaderWrapper,
-                        runningInflations = runningInflations,
-                        applyCallback = applyCallback,
-                        logger = logger,
-                    )
-                }
-                if (reInflateFlags and FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER != 0) {
-                    val isNewView =
-                        !canReapplyRemoteView(
-                            newView = result.remoteViews.minimizedGroupHeader,
-                            oldView =
-                                remoteViewCache.getCachedView(
-                                    entry,
-                                    FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER,
-                                ),
-                        )
-                    val applyCallback: ApplyCallback =
-                        object : ApplyCallback() {
-                            override fun setResultView(v: View) {
-                                logger.logAsyncTaskProgress(
-                                    entry.logKey,
-                                    "low-priority group header view applied",
-                                )
-                                result.inflatedMinimizedGroupHeaderView =
-                                    v as NotificationHeaderView?
-                            }
 
-                            override val remoteView: RemoteViews
-                                get() = result.remoteViews.minimizedGroupHeader!!
+                        override val remoteView: RemoteViews
+                            get() = result.remoteViews.normalGroupHeader!!
+                    }
+                logger.logAsyncTaskProgress(entry.logKey, "applying group header view")
+                applyRemoteView(
+                    inflationExecutor = inflationExecutor,
+                    inflateSynchronously = inflateSynchronously,
+                    isMinimized = isMinimized,
+                    result = result,
+                    reInflateFlags = reInflateFlags,
+                    inflationId = FLAG_GROUP_SUMMARY_HEADER,
+                    remoteViewCache = remoteViewCache,
+                    entry = entry,
+                    row = row,
+                    isNewView = isNewView,
+                    remoteViewClickHandler = remoteViewClickHandler,
+                    callback = callback,
+                    parentLayout = childrenContainer,
+                    existingView = childrenContainer.groupHeader,
+                    existingWrapper = childrenContainer.notificationHeaderWrapper,
+                    runningInflations = runningInflations,
+                    applyCallback = applyCallback,
+                    logger = logger,
+                )
+            }
+            if (reInflateFlags and FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER != 0) {
+                val isNewView =
+                    !canReapplyRemoteView(
+                        newView = result.remoteViews.minimizedGroupHeader,
+                        oldView =
+                            remoteViewCache.getCachedView(
+                                entry,
+                                FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER,
+                            ),
+                    )
+                val applyCallback: ApplyCallback =
+                    object : ApplyCallback() {
+                        override fun setResultView(v: View) {
+                            logger.logAsyncTaskProgress(
+                                entry.logKey,
+                                "low-priority group header view applied",
+                            )
+                            result.inflatedMinimizedGroupHeaderView = v as NotificationHeaderView?
                         }
-                    logger.logAsyncTaskProgress(
-                        entry.logKey,
-                        "applying low priority group header view",
-                    )
-                    applyRemoteView(
-                        inflationExecutor = inflationExecutor,
-                        inflateSynchronously = inflateSynchronously,
-                        isMinimized = isMinimized,
-                        result = result,
-                        reInflateFlags = reInflateFlags,
-                        inflationId = FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER,
-                        remoteViewCache = remoteViewCache,
-                        entry = entry,
-                        row = row,
-                        isNewView = isNewView,
-                        remoteViewClickHandler = remoteViewClickHandler,
-                        callback = callback,
-                        parentLayout = childrenContainer,
-                        existingView = childrenContainer.minimizedNotificationHeader,
-                        existingWrapper = childrenContainer.minimizedGroupHeaderWrapper,
-                        runningInflations = runningInflations,
-                        applyCallback = applyCallback,
-                        logger = logger,
-                    )
-                }
+
+                        override val remoteView: RemoteViews
+                            get() = result.remoteViews.minimizedGroupHeader!!
+                    }
+                logger.logAsyncTaskProgress(entry.logKey, "applying low priority group header view")
+                applyRemoteView(
+                    inflationExecutor = inflationExecutor,
+                    inflateSynchronously = inflateSynchronously,
+                    isMinimized = isMinimized,
+                    result = result,
+                    reInflateFlags = reInflateFlags,
+                    inflationId = FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER,
+                    remoteViewCache = remoteViewCache,
+                    entry = entry,
+                    row = row,
+                    isNewView = isNewView,
+                    remoteViewClickHandler = remoteViewClickHandler,
+                    callback = callback,
+                    parentLayout = childrenContainer,
+                    existingView = childrenContainer.minimizedNotificationHeader,
+                    existingWrapper = childrenContainer.minimizedGroupHeaderWrapper,
+                    runningInflations = runningInflations,
+                    applyCallback = applyCallback,
+                    logger = logger,
+                )
             }
 
             // Let's try to finish, maybe nobody is even inflating anything
@@ -1470,7 +1472,7 @@ constructor(
         ): Boolean {
             return if (!requiresHeightCheck(entry)) {
                 true
-            } else
+            } else {
                 TraceUtils.trace("NotificationContentInflater#satisfiesMinHeightRequirement") {
                     val heightSpec =
                         View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
@@ -1487,6 +1489,7 @@ constructor(
                         )
                     view.measuredHeight >= minHeight
                 }
+            }
         }
 
         /**
@@ -1561,9 +1564,6 @@ constructor(
             row.mImageModelIndex = result.rowImageInflater.getNewImageIndex()
 
             entry.setContentModel(result.contentModel)
-            if (PromotedNotificationContentModel.featureFlagEnabled()) {
-                entry.promotedNotificationContentModels = result.promotedContent
-            }
 
             result.inflatedSmartReplyState?.let { row.privateLayout.setInflatedSmartReplyState(it) }
 
@@ -1576,10 +1576,7 @@ constructor(
                 isMinimized,
             )
 
-            if (
-                AsyncHybridViewInflation.isEnabled &&
-                    reInflateFlags and FLAG_CONTENT_VIEW_SINGLE_LINE != 0
-            ) {
+            if (reInflateFlags and FLAG_CONTENT_VIEW_SINGLE_LINE != 0) {
                 val singleLineView = result.inflatedSingleLineView
                 val viewModel = result.contentModel.singleLineViewModel
                 if (singleLineView != null && viewModel != null) {
@@ -1588,10 +1585,7 @@ constructor(
                 }
             }
 
-            if (
-                LockscreenOtpRedaction.isEnabled &&
-                    reInflateFlags and FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE != 0
-            ) {
+            if (reInflateFlags and FLAG_CONTENT_VIEW_PUBLIC_SINGLE_LINE != 0) {
                 val singleLineView = result.inflatedPublicSingleLineView
                 val viewModel = result.contentModel.publicSingleLineViewModel
                 if (singleLineView != null && viewModel != null) {
@@ -1655,23 +1649,21 @@ constructor(
                 result.inflatedPublicView,
                 publicLayout::setContractedChild,
             )
-            if (AsyncGroupHeaderViewInflation.isEnabled) {
-                remoteViewsUpdater.setContentView(
-                    FLAG_GROUP_SUMMARY_HEADER,
-                    result.remoteViews.normalGroupHeader,
-                    result.inflatedGroupHeaderView,
-                ) { views ->
-                    row.setIsMinimized(isMinimized)
-                    row.setGroupHeader(views)
-                }
-                remoteViewsUpdater.setContentView(
-                    FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER,
-                    result.remoteViews.minimizedGroupHeader,
-                    result.inflatedMinimizedGroupHeaderView,
-                ) { views ->
-                    row.setIsMinimized(isMinimized)
-                    row.setMinimizedGroupHeader(views)
-                }
+            remoteViewsUpdater.setContentView(
+                FLAG_GROUP_SUMMARY_HEADER,
+                result.remoteViews.normalGroupHeader,
+                result.inflatedGroupHeaderView,
+            ) { views ->
+                row.setIsMinimized(isMinimized)
+                row.setGroupHeader(views)
+            }
+            remoteViewsUpdater.setContentView(
+                FLAG_LOW_PRIORITY_GROUP_SUMMARY_HEADER,
+                result.remoteViews.minimizedGroupHeader,
+                result.inflatedMinimizedGroupHeaderView,
+            ) { views ->
+                row.setIsMinimized(isMinimized)
+                row.setMinimizedGroupHeader(views)
             }
         }
 
@@ -1766,6 +1758,7 @@ constructor(
 
         private const val ASYNC_TASK_TRACE_METHOD =
             "NotificationRowContentBinderImpl.AsyncInflationTask"
+
         private const val APPLY_TRACE_METHOD = "NotificationRowContentBinderImpl#apply"
     }
 

@@ -19,19 +19,42 @@ package com.android.settingslib.metadata
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.provider.Settings
 import androidx.annotation.AnyThread
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import com.android.settingslib.datastore.ApiContext
+import com.android.settingslib.metadata.preferencesapi.ApiPreference
+import com.android.settingslib.metadata.preferencesapi.preconditions.Precondition
+import com.android.settingslib.metadata.preferencesapi.PreferencesApiScreen
+import com.android.settingslib.metadata.preferencesapi.preconditions.Allowed
+import com.android.settingslib.metadata.preferencesapi.preconditions.Disallowed
+import com.android.settingslib.metadata.preferencesapi.preconditions.PreconditionStability
+import com.android.settingslib.utils.applications.AppUtils
+
+/** Indicates how sensitive of the data. */
+@Retention(AnnotationRetention.SOURCE)
+@Target(AnnotationTarget.TYPE)
+annotation class SensitivityLevel {
+    companion object {
+        const val DO_NOT_EXPOSE = 0
+        const val NO_SENSITIVITY = 1
+        const val MUST_PROVIDE_UNDO = 2
+        const val REQUIRES_CONFIRMATION = 3
+        const val DEEP_LINK_ONLY = 4
+    }
+}
 
 /**
  * Interface provides preference metadata (title, summary, icon, etc.).
  *
  * Besides the existing APIs, subclass could integrate with following interface to provide more
  * information:
- * - [AsyncPreferenceTitleProvider]/[PreferenceTitleProvider]: provide dynamic title content
- * - [AsyncPreferenceSummaryProvider]/[PreferenceSummaryProvider]: provide dynamic summary content (e.g. based on preference value)
- * - [AsyncPreferenceIconProvider]/[PreferenceIconProvider]: provide dynamic icon content (e.g. based on flag)
- * - [AsyncPreferenceAvailabilityProvider]/[PreferenceAvailabilityProvider]: provide preference availability (e.g. based on flag)
+ * - [PreferenceTitleProvider]: provide dynamic title content
+ * - [PreferenceSummaryProvider]: provide dynamic summary content (e.g. based on preference value)
+ * - [PreferenceIconProvider]: provide dynamic icon content (e.g. based on flag)
+ * - [PreferenceIndexableProvider]: provide if it is indexable dynamically
+ * - [PreferenceAvailabilityProvider]: provide preference availability (e.g. based on flag)
  * - [PreferenceLifecycleProvider]: provide the lifecycle callbacks and notify state change
  *
  * Notes:
@@ -61,6 +84,24 @@ interface PreferenceMetadata {
     /** Preference key. */
     val key: String
 
+    /** Key of the preference this preference delegates to, if any. */
+    val delegateKey: String?
+        get() = null
+
+    /**
+     * The purpose of the preference. This string should be understandable in English without
+     * additional context beyond the rest of the preference definition. It should not just repeat
+     * the name of the preference. For example, if the preference name is "enable airplane mode" the
+     * purpose may be "Controls airplane mode. When enabled this will turn off all wireless
+     * communications on the device.".
+     *
+     * When this preference is parameterised, the purpose must be understandable regardless of
+     * parameters. For example, if this is a preference for enabling picture-in-picture, the purpose
+     * may be "Controls whether a specific app is allowed to enter picture-in-picture mode". We can
+     * assume clients will look at the parameters to understand how to specify the app.
+     */
+    @get:StringRes val purpose: Int
+
     /** Preference key when attached to preference hierarchy. */
     val bindingKey: String
         get() = key
@@ -72,6 +113,10 @@ interface PreferenceMetadata {
      */
     val title: Int
         @StringRes get() = 0
+
+    /** The sensitivity level of the preference. */
+    val sensitivityLevel: @SensitivityLevel Int
+        get() = SensitivityLevel.DO_NOT_EXPOSE
 
     /**
      * Preference summary resource id.
@@ -85,6 +130,18 @@ interface PreferenceMetadata {
     /** Icon of the preference. */
     val icon: Int
         @DrawableRes get() = 0
+
+    /**
+     * Returns if preference is indexable for settings search.
+     *
+     * The override should return constant value `true` / `false` only, and implement
+     * [PreferenceIndexableProvider] if the result is determined dynamically.
+     *
+     * Note: If [indexable] of a [PreferenceScreenMetadata] returns `false`, all the preferences on
+     * the screen are not indexable.
+     */
+    val indexable: Boolean
+        get() = true
 
     /** Additional keywords for indexing. */
     val keywords: Int
@@ -112,21 +169,6 @@ interface PreferenceMetadata {
     fun tags(context: Context): Array<String> = arrayOf()
 
     /**
-     * Returns if preference is indexable for settings search.
-     *
-     * Return `false` only when the preference is unavailable for indexing on current device. If it
-     * is available on condition, override [PreferenceAvailabilityProvider].
-     *
-     * Note: If a [PreferenceScreenMetadata.isIndexable] returns `false`, all the preferences on the
-     * screen are not indexable.
-     */
-    fun isIndexable(context: Context): Boolean =
-        when (this) {
-            is PreferenceGroup -> getPreferenceTitle(context)?.isNotEmpty() == true
-            else -> true
-        }
-
-    /**
      * Returns if the preference is available on condition, which indicates its availability could
      * be changed at runtime and should not be cached (e.g. for indexing).
      *
@@ -142,8 +184,30 @@ interface PreferenceMetadata {
      *
      * UI framework normally does not allow user to interact with the preference widget when it is
      * disabled.
+     *
+     * If [PreferenceScreenMetadata.isEnabled] is override and `false` value is returned
+     * potentially, [PreferenceIndexableProvider] should be implemented to indicate that the screen
+     * might not be accessible and thus no indexable.
      */
     fun isEnabled(context: Context): Boolean = true
+
+    /**
+     * Returns a human readable description of the enabled state of the preference.
+     *
+     * This should describe any preconditions that must be met for the preference to be enabled.
+     *
+     * It does not need to be set if [isEnabled] always returns `true`.
+     */
+    fun getEnabledDescription(): String? = null
+
+    /**
+     * Returns the stability of the enabled state of the preference.
+     *
+     * This should describe whether the enabled state can be cached.
+     *
+     * It does not need to be set if [isEnabled] always returns `true`.
+     */
+    fun getEnabledStability(): PreconditionStability? = PreconditionStability.STABLE_UNTIL_APK_UPDATE
 
     /**
      * Returns the keys of depended preferences.
@@ -168,9 +232,299 @@ interface PreferenceMetadata {
     fun intent(context: Context): Intent? = null
 }
 
+/**
+ * If this metadata can be exposed to the user
+ */
+fun PreferenceMetadata.isExposable(context: Context): Boolean {
+    val showUiOnlyPreferences =
+        AppUtils.isDebuggable() && (Settings.Global.getInt(
+            context.contentResolver,
+            "com.android.settings.EXCLUDE_UI_ONLY_PREFERENCES",
+            1,
+        ) == 0)
+    val showDoNotExposePreferences =
+        AppUtils.isDebuggable() && (Settings.Global.getInt(
+            context.contentResolver,
+            "com.android.settings.UNKNOWN_SENSITIVITY_IS_AVAILABLE",
+            0,
+        ) == 1)
+    return (this.isExposureAllowed() || showDoNotExposePreferences)
+            && (!this.isUiOnlyPreference(context) || showUiOnlyPreferences)
+}
+
+/**
+ * If this metadata object has a sensitivity which allows exposure
+ */
+fun PreferenceMetadata.isExposureAllowed(): Boolean = listOf(
+    SensitivityLevel.NO_SENSITIVITY,
+    SensitivityLevel.MUST_PROVIDE_UNDO,
+    SensitivityLevel.REQUIRES_CONFIRMATION,
+    SensitivityLevel.DEEP_LINK_ONLY
+).contains(sensitivityLevel)
+
+/**
+ * If this metadata is allowed to have a get value
+ */
+fun PreferenceMetadata.isGetAllowed(): Boolean = listOf(
+    SensitivityLevel.NO_SENSITIVITY,
+    SensitivityLevel.MUST_PROVIDE_UNDO,
+    SensitivityLevel.REQUIRES_CONFIRMATION,
+    SensitivityLevel.DEEP_LINK_ONLY
+).contains(sensitivityLevel)
+
+/**
+ * If this metadata is allowed to have a set value
+ */
+fun PreferenceMetadata.isSetAllowed(): Boolean = listOf(
+    SensitivityLevel.NO_SENSITIVITY,
+    SensitivityLevel.MUST_PROVIDE_UNDO
+).contains(sensitivityLevel)
+
 /** Metadata of preference group. */
-@AnyThread interface PreferenceGroup : PreferenceMetadata
+@AnyThread
+interface PreferenceGroup : PreferenceMetadata {
+
+    override val indexable
+        get() = title != 0
+}
 
 /** Metadata of preference category. */
 @AnyThread
-open class PreferenceCategory(override val key: String, override val title: Int) : PreferenceGroup
+open class PreferenceCategory(
+    override val key: String,
+    override val purpose: Int,
+    override val title: Int,
+) : PreferenceGroup {
+    override fun tags(context: Context) = arrayOf(UI_ONLY_PREFERENCE)
+}
+
+/** Tag representing a preference that is ui only */
+const val UI_ONLY_PREFERENCE = "ui_only_preference"
+
+/**
+ * Tag representing a pure metadata object in a UI screen.
+ *
+ * Marking a preference with this tag will prevent it from being bound to a UI object, thus allowing
+ * for adding pure metadata objects in a fully migrated to the UI screen.
+ */
+const val METADATA_IN_UI = "metadata_in_ui"
+
+/** Tag representing a preference that is considered `hero` and must be gettable*/
+const val HERO = "hero"
+
+/** Tag representing a preference that is considered `hero` and must be gettable and settable*/
+const val HERO_SET = "hero_set"
+
+/** Tag representing a preference that is considered `must pass` and must be gettable*/
+const val MUSTPASS = "mustpass"
+
+/** Tag representing a preference that is considered `must pass` and must be gettable and settable*/
+const val MUSTPASS_SET = "mustpass_set"
+
+/** Returns a string describing the preconditions for accessing the preference. */
+fun PreferenceMetadata.accessPreconditionsAsString(context: Context): String? {
+    val preconditions =
+        if (this is ApiPreference<*, *>) {
+            val list = mutableListOf<String>()
+            list.addAll(screenPreconditions.map { it.getDescription(context) })
+            list.addAll(preconditions.map { it.getDescription(context) })
+            list.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: ""
+        } else if (this is PreferencesApiScreen) {
+            screenPreconditions.map { it.getDescription(context) }.joinToString(", ")
+        } else if (this is PreferenceScreenMetadata && getEnabledDescription() != null) {
+            getEnabledDescription() ?: ""
+        } else if (this is PreferenceAvailabilityProvider) {
+            availabilityDescription
+        } else {
+            ""
+        }
+
+    return if (preconditions.isEmpty()) null else "Preconditions to accessing: $preconditions."
+}
+
+/** Returns a string describing the preconditions for accessing the preference as well as the status of them. */
+suspend fun PreferenceMetadata.resolvedAccessAndGetPreconditionsAsString(context: Context, apiContext: ApiContext): String? {
+    return if (this is ApiPreference<*, *>) {
+            val operationContext = getApiOperationContext(context, apiContext)
+
+            val preconditionFailures = mutableListOf<String>()
+            val preconditionPasses = mutableListOf<String>()
+
+            suspend fun processPreconditions(configs: List<Precondition>) {
+                for (config in configs) {
+                    val result = config.evaluate(operationContext)
+                    if (result is Disallowed) {
+                        preconditionFailures.add(result.getReason(context))
+                    } else if (result is Allowed) {
+                        preconditionPasses.add(config.getDescription(context))
+                    }
+                }
+            }
+
+            processPreconditions(screenPreconditions)
+            processPreconditions(preconditions)
+            processPreconditions(get.preconditions)
+
+            val preconditionFailuresString = if (preconditionFailures.isEmpty()) {
+                null
+            } else {
+                "Failing get preconditions: ${preconditionFailures.joinToString(", ")}"
+            }
+
+            val preconditionPassesString = if (preconditionPasses.isEmpty()) {
+                null
+            } else {
+                "Passing get preconditions: ${preconditionPasses.joinToString(", ")}"
+            }
+
+            listOfNotNull(preconditionFailuresString, preconditionPassesString).joinToString(", ").takeIf { it.isNotEmpty() }
+        } else if (this is PreferencesApiScreen && screenPreconditions.isNotEmpty()) {
+            val screenPreconditionsResult = evaluatePreconditions(context, apiContext)
+
+            if (screenPreconditionsResult is Disallowed) "Failing screen access preconditions: ${screenPreconditionsResult.getReason(context)}"
+            else "Passing screen access preconditions: ${screenPreconditions.map { it.getDescription(context) }.joinToString(", ")}"
+        } else if (this is PreferenceScreenMetadata && getEnabledDescription() != null) {
+            // For screens, enabled means accessible
+            if (isEnabled(context)) {
+                "Passing get preconditions: ${getEnabledDescription()}"
+            } else {
+                "Failing get preconditions: ${getEnabledDescription()}"
+            }
+        } else if (this is PreferenceAvailabilityProvider) {
+            if (isAvailable(context)) {
+                "Passing get preconditions: $availabilityDescription"
+            } else {
+                "Failing get preconditions: $availabilityDescription"
+            }
+        } else {
+            null
+        }
+}
+
+/** Returns a string describing the preconditions for setting the preference as well as the status of them. */
+suspend fun PreferenceMetadata.resolvedSetPreconditionsAsString(context: Context, apiContext: ApiContext): String? {
+    return if (this is ApiPreference<*, *>) {
+            val operationContext = getApiOperationContext(context, apiContext)
+            val setPreconditions = set?.preconditions ?: emptyList()
+            val results = setPreconditions.map { it.evaluate(operationContext) }
+            val failure = results.filterIsInstance<Disallowed>().firstOrNull()
+
+            if (failure != null) "Failing set preconditions: ${failure.getReason(context)}"
+            else if (results.all { it is Allowed } && setPreconditions.isNotEmpty()) {
+                "Passing set preconditions: ${setPreconditions.map { it.getDescription(context) }.joinToString(", ")}"
+            } else null
+        } else if (getEnabledDescription() != null && this !is PreferenceScreenMetadata) {
+            // Screens are not settable so no need to communicate set preconditions.
+            if (isEnabled(context)) {
+                "Passing set preconditions: ${getEnabledDescription()}"
+            } else {
+                "Failing set preconditions: ${getEnabledDescription()}"
+            }
+        } else {
+            null
+        }
+}
+
+suspend fun PreferenceMetadata.stableAccessPreconditionFailuresAsString(context: Context, apiContext: ApiContext): String? {
+    val preconditions =
+        if (this is ApiPreference<*, *>) {
+            val failure = this.evaluatePreconditions(context, apiContext, this.get.preconditions)
+            if (failure is Disallowed && failure.stability == PreconditionStability.STABLE_UNTIL_APK_UPDATE) {
+                failure.getReason(context)
+            } else ""
+        } else if (this is PreferencesApiScreen) {
+            val failure = this.evaluatePreconditions(context, apiContext)
+            if (failure is Disallowed && failure.stability == PreconditionStability.STABLE_UNTIL_APK_UPDATE) {
+                failure.getReason(context)
+            } else ""
+        } else if (this is PreferenceScreenMetadata && getEnabledDescription() != null && !isEnabled(context) && getEnabledStability() == PreconditionStability.STABLE_UNTIL_APK_UPDATE) {
+            "Failed precondition: ${getEnabledDescription()}"
+        } else if (this is PreferenceAvailabilityProvider && getAvailabilityStability() == PreconditionStability.STABLE_UNTIL_APK_UPDATE && !isAvailable(context)) {
+                "Failed precondition: $availabilityDescription"
+        } else {
+            ""
+        }
+    return if (preconditions.isEmpty()) null else "This is permanently unavailable on this device due to: $preconditions."
+}
+
+/** Returns a string describing the preconditions for reading the preference. */
+fun PreferenceMetadata.getPreconditionsAsString(context: Context): String? {
+    val list = (this as? ApiPreference<*, *>)?.get?.preconditions ?: emptyList()
+    return if (list.isEmpty()) null else "Preconditions to getting: ${list.map { it.getDescription(context) }.joinToString(", ")}."
+}
+
+/** Returns a string describing the preconditions for writing the preference. */
+fun PreferenceMetadata.setPreconditionsAsString(context: Context): String? {
+    if (this is ApiPreference<*, *>) {
+        val list = mutableListOf<String>()
+        set?.preconditions?.map { it.getDescription(context) }?.let { list.addAll(it) }
+        set?.valuePreconditions?.map { it.getDescription(context) }?.let { list.addAll(it) }
+        val preconditions = list.joinToString(", ")
+        return if (preconditions.isEmpty()) null else "Preconditions to setting: $preconditions."
+    } else {
+        if (this !is PreferenceScreenMetadata && getEnabledDescription() != null) {
+            // Screens are not settable so no need to communicate set preconditions.
+            return "Preconditions to setting: ${getEnabledDescription()}."
+        }
+    }
+    return null
+}
+
+suspend fun PreferenceMetadata.stableSetPreconditionFailuresAsString(context: Context, apiContext: ApiContext): String? {
+    val preconditions =
+        if (this is ApiPreference<*, *>) {
+            val failure = this.evaluatePreconditions(context, apiContext, this.set?.preconditions ?: emptyList())
+            if (failure is Disallowed && failure.stability == PreconditionStability.STABLE_UNTIL_APK_UPDATE) {
+                failure.getReason(context)
+            } else ""
+        } else if (this !is PreferenceScreenMetadata && getEnabledDescription() != null) {
+            // Screens are not settable so no need to communicate set preconditions.
+            if (getEnabledStability() == PreconditionStability.STABLE_UNTIL_APK_UPDATE && !isEnabled(context)) {
+                "Failed precondition: ${getEnabledDescription()}"
+            } else ""
+        } else {
+            ""
+        }
+    return if (preconditions.isEmpty()) null else "Setting this preference is permanently unavailable on this device due to: $preconditions."
+}
+
+/** Returns a string describing the warning for writing the preference. */
+fun PreferenceMetadata.setWarningAsString(context: Context): String? {
+    val warningInfo = when (this) {
+        is ApiPreference<*, *> -> {
+            this.set?.warning?.let { warningConfig ->
+                val warningMessage = warningConfig.getWarning(context)
+
+                val preconditionsDescription = when {
+                    warningConfig.preconditions.isNotEmpty() ->
+                        warningConfig.preconditions.map { it.getDescription(context) }.joinToString(", ")
+
+                    warningConfig.valuePreconditions.isNotEmpty() ->
+                        warningConfig.valuePreconditions.map { it.getDescription(context) }.joinToString(", ")
+
+                    else -> null
+                }
+
+                WarningInfo(preconditionsDescription, warningMessage)
+            }
+        }
+
+        is PreferenceSetWarningProvider -> {
+            this.setWarning
+        }
+
+        else -> {
+            null
+        }
+    }
+
+    return warningInfo?.let { warning ->
+        // Compute the set warning as a string message
+        val conditionalText =
+            warning.preconditionsDescription?.takeIf { it.isNotBlank() }?.let { description ->
+                " (if preconditions are met: $description)"
+            } ?: ""
+
+        "[Must show to user]: ${warning.warningMessage}$conditionalText."
+    }
+}

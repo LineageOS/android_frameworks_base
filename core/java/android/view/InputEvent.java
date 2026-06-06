@@ -16,29 +16,34 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Common base class for input events.
  */
+@RavenwoodKeepWholeClass
 public abstract class InputEvent implements Parcelable {
-    /** @hide */
+
+    @Hide
     protected static final int PARCEL_TOKEN_MOTION_EVENT = 1;
-    /** @hide */
+
+    @Hide
     protected static final int PARCEL_TOKEN_KEY_EVENT = 2;
 
     // Next sequence number.
     private static final AtomicInteger mNextSeq = new AtomicInteger();
 
-    /** @hide */
+    @Hide
     protected int mSeq;
 
-    /** @hide */
+    @Hide
     protected boolean mRecycled;
 
     private static final boolean TRACK_RECYCLED_LOCATION = false;
@@ -80,8 +85,8 @@ public abstract class InputEvent implements Parcelable {
      * Modifies the source of the event.
      *
      * @param source The new source.
-     * @hide
      */
+    @Hide
     public abstract void setSource(int source);
 
     /**
@@ -99,7 +104,6 @@ public abstract class InputEvent implements Parcelable {
     /**
      * Gets the display id of the event.
      * @return The display id associated with the event.
-     * @hide
      */
     @TestApi
     public abstract int getDisplayId();
@@ -107,16 +111,16 @@ public abstract class InputEvent implements Parcelable {
     /**
      * Modifies the display id associated with the event
      * @param displayId
-     * @hide
      */
     @TestApi
     public abstract void setDisplayId(int displayId);
+
     /**
      * Copies the event.
      *
      * @return A deep copy of the event.
-     * @hide
      */
+    @Hide
     public abstract InputEvent copy();
 
     /**
@@ -124,8 +128,8 @@ public abstract class InputEvent implements Parcelable {
      * This method should only be used by the system since applications do not
      * expect {@link KeyEvent} objects to be recycled, although {@link MotionEvent}
      * objects are fine.  See {@link KeyEvent#recycle()} for details.
-     * @hide
      */
+    @Hide
     public void recycle() {
         if (TRACK_RECYCLED_LOCATION) {
             if (mRecycledLocation != null) {
@@ -149,16 +153,16 @@ public abstract class InputEvent implements Parcelable {
      * If the event is a {@link KeyEvent} then it is NOT recycled, because applications
      * expect key events to be immutable so once the event has been dispatched to
      * the application we can no longer recycle it.
-     * @hide
      */
+    @Hide
     public void recycleIfNeededAfterDispatch() {
         recycle();
     }
 
     /**
      * Reinitializes the event on reuse (after recycling).
-     * @hide
      */
+    @Hide
     protected void prepareForReuse() {
         mRecycled = false;
         mRecycledLocation = null;
@@ -172,8 +176,8 @@ public abstract class InputEvent implements Parcelable {
      * move event is sent but the pointer is not down.
      *
      * @return True if this event is tainted.
-     * @hide
      */
+    @Hide
     public abstract boolean isTainted();
 
     /**
@@ -183,8 +187,8 @@ public abstract class InputEvent implements Parcelable {
      * move event is sent but the pointer is not down.
      *
      * @param tainted True if this event is tainted.
-     * @hide
      */
+    @Hide
     public abstract void setTainted(boolean tainted);
 
     /**
@@ -207,16 +211,14 @@ public abstract class InputEvent implements Parcelable {
      * @return Returns the time this event occurred,
      * in the {@link android.os.SystemClock#uptimeMillis} time base but with
      * nanosecond (instead of millisecond) precision.
-     *
-     * @hide
      */
+    @Hide
     public abstract long getEventTimeNanos();
 
     /**
      * Marks the input event as being canceled.
-     *
-     * @hide
      */
+    @Hide
     public abstract void cancel();
 
     /**
@@ -229,8 +231,8 @@ public abstract class InputEvent implements Parcelable {
      * Sequence numbers are not preserved when events are parceled.
      *
      * @return The unique sequence number of this event.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getSequenceNumber() {
         return mSeq;
@@ -247,8 +249,8 @@ public abstract class InputEvent implements Parcelable {
      * but a good source for tracking an event (e.g. logging and profiling).
      *
      * @return The ID of this event.
-     * @hide
      */
+    @Hide
     public abstract int getId();
 
     public int describeContents() {

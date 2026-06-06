@@ -36,9 +36,11 @@ import android.bluetooth.BluetoothLeBroadcastMetadata;
 import android.bluetooth.BluetoothLeBroadcastReceiveState;
 import android.bluetooth.BluetoothProfile;
 import android.bluetooth.BluetoothStatusCodes;
+import android.bluetooth.BluetoothUuid;
 import android.content.Context;
 import android.os.Looper;
 import android.os.Parcel;
+import android.os.ParcelUuid;
 import android.os.UserManager;
 import android.platform.test.flag.junit.SetFlagsRule;
 
@@ -102,6 +104,8 @@ public class CsipDeviceManagerTest {
     @Mock
     private LeAudioProfile mLeAudioProfile;
     @Mock
+    private CsipSetCoordinatorProfile mCsipProfile;
+    @Mock
     private LocalBluetoothLeBroadcast mBroadcast;
     @Mock
     private LocalBluetoothLeBroadcastAssistant mAssistant;
@@ -159,6 +163,7 @@ public class CsipDeviceManagerTest {
         when(mLocalBluetoothManager.getEventManager()).thenReturn(mBluetoothEventManager);
         when(mLocalBluetoothManager.getProfileManager()).thenReturn(mLocalProfileManager);
         when(mLocalProfileManager.getLeAudioProfile()).thenReturn(mLeAudioProfile);
+        when(mLocalProfileManager.getCsipSetCoordinatorProfile()).thenReturn(mCsipProfile);
         when(mLocalProfileManager.getA2dpProfile()).thenReturn(mA2dpProfile);
         when(mLocalProfileManager.getHeadsetProfile()).thenReturn(mHfpProfile);
         when(mLocalProfileManager.getLeAudioBroadcastAssistantProfile()).thenReturn(mAssistant);
@@ -522,5 +527,56 @@ public class CsipDeviceManagerTest {
 
         verify(mCachedDevice3).switchMemberDeviceContent(mCachedDevice1);
         verify(mCachedDevice3, atLeastOnce()).refresh();
+    }
+
+    @Test
+    public void updateCsipDevices_existingGroupId_updatesRelationship() {
+        // Setup: 2 devices with same group ID, not linked yet, both in mCachedDevices
+        mCachedDevice1.getMemberDevice().clear();
+        mCachedDevices.clear();
+        mCachedDevices.add(mCachedDevice1);
+        mCachedDevices.add(mCachedDevice2);
+
+        mCachedDevice1.setGroupId(GROUP1);
+        mCachedDevice2.setGroupId(GROUP1);
+
+        mCsipDeviceManager.updateCsipDevices();
+
+        // Verify that they are combined.
+        assertThat(mCachedDevices.contains(mCachedDevice1)).isTrue();
+        assertThat(mCachedDevices.contains(mCachedDevice2)).isFalse();
+        assertThat(mCachedDevice1.getMemberDevice()).contains(mCachedDevice2);
+    }
+
+    @Test
+    public void updateCsipDevices_deviceGroupedAsAsha_rescuesAndGroupsByCsip() {
+        // Setup: mCachedDevice2 is grouped as ASHA subDevice of mCachedDevice1
+        mCachedDevice1.getMemberDevice().clear();
+        mCachedDevices.clear();
+        mCachedDevices.add(mCachedDevice1); // SubDevice is NOT in top-level list
+
+        mCachedDevice1.setSubDevice(mCachedDevice2);
+        // Both have invalid groupId initially
+        mCachedDevice1.setGroupId(BluetoothCsipSetCoordinator.GROUP_ID_INVALID);
+        mCachedDevice2.setGroupId(BluetoothCsipSetCoordinator.GROUP_ID_INVALID);
+
+        // Mock mCachedDevice2 to have COORDINATED_SET UUID
+        when(mCachedDevice2.hasUuid(BluetoothUuid.COORDINATED_SET)).thenReturn(true);
+
+        // Mock CsipProfile to return GROUP1 for both devices
+        java.util.Map<Integer, ParcelUuid> groupIdMap = new java.util.HashMap<>();
+        groupIdMap.put(GROUP1, BluetoothUuid.CAP);
+        when(mCsipProfile.getGroupUuidMapByDevice(mDevice1)).thenReturn(groupIdMap);
+        when(mCsipProfile.getGroupUuidMapByDevice(mDevice2)).thenReturn(groupIdMap);
+
+        mCsipDeviceManager.updateCsipDevices();
+
+        // Verify:
+        // 1. mCachedDevice2 is rescued (no longer subDevice of mCachedDevice1)
+        assertThat(mCachedDevice1.getSubDevice()).isNull();
+        // 2. They are grouped by CSIP (mCachedDevice2 is member of mCachedDevice1)
+        assertThat(mCachedDevices.contains(mCachedDevice1)).isTrue();
+        assertThat(mCachedDevices.contains(mCachedDevice2)).isFalse();
+        assertThat(mCachedDevice1.getMemberDevice()).contains(mCachedDevice2);
     }
 }

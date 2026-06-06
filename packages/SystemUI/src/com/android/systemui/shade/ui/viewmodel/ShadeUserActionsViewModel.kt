@@ -17,6 +17,7 @@
 package com.android.systemui.shade.ui.viewmodel
 
 import com.android.compose.animation.scene.Back
+import com.android.compose.animation.scene.Edge
 import com.android.compose.animation.scene.Swipe
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
@@ -49,18 +50,23 @@ constructor(
 
     override suspend fun hydrateActions(setActions: (Map<UserAction, UserActionResult>) -> Unit) {
         combine(
-                shadeModeInteractor.shadeMode,
-                editModeViewModel.isEditing,
+                shadeModeInteractor.shadeModeFlow,
+                editModeViewModel.isEditingFlow,
                 sceneBackInteractor.backScene
                     .filter { it != Scenes.Shade }
                     .map { it ?: SceneFamilies.Home },
             ) { shadeMode, isCustomizerShowing, backScene ->
-                buildMap<UserAction, UserActionResult> {
+                buildMap {
                     if (!isCustomizerShowing) {
                         val backSceneTransitionKey =
                             ToSplitShade.takeIf { shadeMode is ShadeMode.Split }
                         set(Swipe.Up, UserActionResult(backScene, backSceneTransitionKey))
                         set(Back, UserActionResult(backScene, backSceneTransitionKey))
+                    } else {
+                        set(
+                            Swipe.Up(fromSource = Edge.Bottom),
+                            UserActionResult(SceneFamilies.Home),
+                        )
                     }
 
                     // TODO(b/330200163) Add an else to be able to collapse the shade while

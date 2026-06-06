@@ -16,6 +16,7 @@
 
 package android.content.integrity;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
@@ -33,8 +34,6 @@ import java.util.List;
  * <p>Note: applications using methods of this class must be a system app and have their package
  * name allowlisted as an integrity rule provider. Otherwise a {@link SecurityException} will be
  * thrown.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.APP_INTEGRITY_SERVICE)
@@ -59,7 +58,7 @@ public class AppIntegrityManager {
 
     IAppIntegrityManager mManager;
 
-    /** @hide */
+    @Hide
     public AppIntegrityManager(IAppIntegrityManager manager) {
         mManager = manager;
     }
@@ -108,8 +107,6 @@ public class AppIntegrityManager {
      * Get current RuleSet on device.
      *
      * <p>Warning: this method is only used for tests.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -127,8 +124,6 @@ public class AppIntegrityManager {
      * Get the package names of all allowlisted rule providers.
      *
      * <p>Warning: this method is only used for tests.
-     *
-     * @hide
      */
     @TestApi
     @NonNull

@@ -17,14 +17,18 @@
 package android.view.accessibility;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.compat.annotation.UnsupportedAppUsage;
+import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.res.Resources;
 import android.database.ContentObserver;
 import android.graphics.Color;
@@ -37,6 +41,7 @@ import android.text.TextUtils;
 import com.android.internal.R;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 /**
@@ -48,6 +53,12 @@ public class CaptioningManager {
     /** Default captioning enabled value. */
     private static final int DEFAULT_ENABLED = 0;
     private static final boolean SYSTEM_AUDIO_CAPTIONING_DEFAULT_ENABLED = false;
+
+    private static final int DEFAULT_EASY_READER_ENABLED = 0;
+    private static final String EASY_READER_LOCALE_VARIANT = "simple";
+    private static final String LOCALE_DELIMITER = "_";
+    private static final String VARIANT_DELIMITER = "-";
+    private static final String SCRIPT_PREFIX = "#";
 
     /** Default style preset as an index into {@link CaptionStyle#PRESETS}. */
     private static final int DEFAULT_PRESET = 0;
@@ -61,12 +72,25 @@ public class CaptioningManager {
     private final Resources mResources;
     private final Context mContext;
     private final AccessibilityManager mAccessibilityManager;
+    private final boolean mIsEasyReaderSupported;
+
+    private final BroadcastReceiver mSystemLocaleBroadcastReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            // When no locale is saved, but the user wants to use simplified language we
+            // need to set a language first to be able to apply the simple variant. In this
+            // case we'll use the system locale, but we'll need to update the caption locale
+            // whenever the user updates the system locale.
+            if (TextUtils.isEmpty(getRawLocale()) && isEasyReaderEnabled()) {
+                notifyLocaleChanged();
+            }
+        }
+    };
 
     /**
      * Creates a new captioning manager for the specified context.
-     *
-     * @hide
      */
+    @Hide
     public CaptioningManager(Context context) {
         mContext = context;
         mContentResolver = context.getContentResolver();
@@ -75,24 +99,37 @@ public class CaptioningManager {
         final Handler handler = new Handler(context.getMainLooper());
         mContentObserver = new MyContentObserver(handler);
         mResources = context.getResources();
+
+        mIsEasyReaderSupported = mResources.getBoolean(R.bool.config_easyReaderCaptionsSupported);
     }
 
     /**
      * @return the user's preferred captioning enabled state
      */
     public final boolean isEnabled() {
-        return Secure.getInt(
-                mContentResolver, Secure.ACCESSIBILITY_CAPTIONING_ENABLED, DEFAULT_ENABLED) == 1;
+        return Secure.getIntForUser(
+                mContentResolver, Secure.ACCESSIBILITY_CAPTIONING_ENABLED, DEFAULT_ENABLED,
+                mContext.getUserId()) == 1;
     }
 
     /**
      * @return the raw locale string for the user's preferred captioning
      *         language
-     * @hide
      */
+    @Hide
     @Nullable
     public final String getRawLocale() {
-        return Secure.getString(mContentResolver, Secure.ACCESSIBILITY_CAPTIONING_LOCALE);
+        return Secure.getStringForUser(mContentResolver, Secure.ACCESSIBILITY_CAPTIONING_LOCALE,
+                mContext.getUserId());
+    }
+
+    private boolean isEasyReaderEnabled() {
+        if (!Flags.enableCaptionsEasyReader() || !mIsEasyReaderSupported) {
+            return false;
+        }
+        return Secure.getIntForUser(mContentResolver,
+                Secure.ACCESSIBILITY_CAPTIONING_EASY_READER_ENABLED,
+                DEFAULT_EASY_READER_ENABLED, mContext.getUserId()) == 1;
     }
 
     /**
@@ -102,19 +139,47 @@ public class CaptioningManager {
     @Nullable
     public final Locale getLocale() {
         final String rawLocale = getRawLocale();
-        if (!TextUtils.isEmpty(rawLocale)) {
-            final String[] splitLocale = rawLocale.split("_");
-            switch (splitLocale.length) {
-                case 3:
-                    return new Locale(splitLocale[0], splitLocale[1], splitLocale[2]);
-                case 2:
-                    return new Locale(splitLocale[0], splitLocale[1]);
-                case 1:
-                    return new Locale(splitLocale[0]);
+        final boolean easyReaderEnabled = isEasyReaderEnabled();
+        Locale.Builder builder = new Locale.Builder();
+
+        if (TextUtils.isEmpty(rawLocale)) {
+            if (easyReaderEnabled) {
+                Locale systemLocale = Resources.getSystem().getConfiguration().getLocales().get(0);
+                builder.setLocale(systemLocale);
+                builder.setVariant(EASY_READER_LOCALE_VARIANT);
+                return builder.build();
+            } else {
+                return null;
             }
         }
+        final String[] splitLocale = rawLocale.split(LOCALE_DELIMITER, 3);
+        if (splitLocale.length >= 1) {
+            builder.setLanguage(splitLocale[0]);
+        }
+        if (splitLocale.length >= 2) {
+            builder.setRegion(splitLocale[1]);
+        }
+        if (splitLocale.length >= 3) {
+            String[] elements = splitLocale[2].split(LOCALE_DELIMITER);
+            List<String> variants = new ArrayList<>();
+            String script = null;
+            for (String element : elements) {
+                if (element.startsWith(SCRIPT_PREFIX)) {
+                    script = element.substring(SCRIPT_PREFIX.length());
+                } else {
+                    variants.add(element);
+                }
+            }
+            if (easyReaderEnabled) {
+                variants.add(EASY_READER_LOCALE_VARIANT);
+            }
+            builder.setVariant(String.join(VARIANT_DELIMITER, variants));
+            builder.setScript(script);
+        } else if (easyReaderEnabled) {
+            builder.setVariant(EASY_READER_LOCALE_VARIANT);
+        }
 
-        return null;
+        return builder.build();
     }
 
     /**
@@ -122,17 +187,19 @@ public class CaptioningManager {
      *         specified
      */
     public final float getFontScale() {
-        return Secure.getFloat(
-                mContentResolver, Secure.ACCESSIBILITY_CAPTIONING_FONT_SCALE, DEFAULT_FONT_SCALE);
+        return Secure.getFloatForUser(
+                mContentResolver, Secure.ACCESSIBILITY_CAPTIONING_FONT_SCALE, DEFAULT_FONT_SCALE,
+                mContext.getUserId());
     }
 
     /**
      * @return the raw preset number, or the first preset if not specified
-     * @hide
      */
+    @Hide
     public int getRawUserStyle() {
-        return Secure.getInt(
-                mContentResolver, Secure.ACCESSIBILITY_CAPTIONING_PRESET, DEFAULT_PRESET);
+        return Secure.getIntForUser(
+                mContentResolver, Secure.ACCESSIBILITY_CAPTIONING_PRESET, DEFAULT_PRESET,
+                mContext.getUserId());
     }
 
     /**
@@ -164,8 +231,6 @@ public class CaptioningManager {
      *
      * @throws SecurityException if the caller does not have permission
      * {@link Manifest.permission#SET_SYSTEM_AUDIO_CAPTION}
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.SET_SYSTEM_AUDIO_CAPTION)
@@ -191,8 +256,6 @@ public class CaptioningManager {
      *
      * @throws SecurityException if the caller does not have permission
      * {@link Manifest.permission#SET_SYSTEM_AUDIO_CAPTION}
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.SET_SYSTEM_AUDIO_CAPTION)
@@ -224,6 +287,12 @@ public class CaptioningManager {
                 registerObserver(Secure.ACCESSIBILITY_CAPTIONING_PRESET);
                 registerObserver(Secure.ODI_CAPTIONS_ENABLED);
                 registerObserver(Secure.ODI_CAPTIONS_VOLUME_UI_ENABLED);
+
+                if (Flags.enableCaptionsEasyReader() && mIsEasyReaderSupported) {
+                    registerObserver(Secure.ACCESSIBILITY_CAPTIONING_EASY_READER_ENABLED);
+                    mContext.registerReceiver(mSystemLocaleBroadcastReceiver,
+                            new IntentFilter(Intent.ACTION_LOCALE_CHANGED));
+                }
             }
 
             mListeners.add(listener);
@@ -242,10 +311,13 @@ public class CaptioningManager {
      */
     public void removeCaptioningChangeListener(@NonNull CaptioningChangeListener listener) {
         synchronized (mListeners) {
-            mListeners.remove(listener);
+            boolean removed = mListeners.remove(listener);
 
-            if (mListeners.isEmpty()) {
+            if (removed && mListeners.isEmpty()) {
                 mContentResolver.unregisterContentObserver(mContentObserver);
+                if (Flags.enableCaptionsEasyReader() && mIsEasyReaderSupported) {
+                    mContext.unregisterReceiver(mSystemLocaleBroadcastReceiver);
+                }
             }
         }
     }
@@ -332,7 +404,8 @@ public class CaptioningManager {
             final String name = uriPath.substring(uriPath.lastIndexOf('/') + 1);
             if (Secure.ACCESSIBILITY_CAPTIONING_ENABLED.equals(name)) {
                 notifyEnabledChanged();
-            } else if (Secure.ACCESSIBILITY_CAPTIONING_LOCALE.equals(name)) {
+            } else if (Secure.ACCESSIBILITY_CAPTIONING_LOCALE.equals(name)
+                    || Secure.ACCESSIBILITY_CAPTIONING_EASY_READER_ENABLED.equals(name)) {
                 notifyLocaleChanged();
             } else if (Secure.ACCESSIBILITY_CAPTIONING_FONT_SCALE.equals(name)) {
                 notifyFontScaleChanged();
@@ -366,18 +439,17 @@ public class CaptioningManager {
      * background colors, edge properties, and typeface.
      */
     public static final class CaptionStyle {
+
         /**
          * Packed value for a color of 'none' and a cached opacity of 100%.
-         *
-         * @hide
          */
+        @Hide
         private static final int COLOR_NONE_OPAQUE = 0x000000FF;
 
         /**
          * Packed value for a color of 'default' and opacity of 100%.
-         *
-         * @hide
          */
+        @Hide
         public static final int COLOR_UNSPECIFIED = 0x00FFFFFF;
 
         private static final CaptionStyle WHITE_ON_BLACK;
@@ -387,14 +459,17 @@ public class CaptioningManager {
         private static final CaptionStyle DEFAULT_CUSTOM;
         private static final CaptionStyle UNSPECIFIED;
 
-        /** The default caption style used to fill in unspecified values. @hide */
+        /**
+         * The default caption style used to fill in unspecified values.
+         */
+        @Hide
         public static final CaptionStyle DEFAULT;
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public static final CaptionStyle[] PRESETS;
 
-        /** @hide */
+        @Hide
         public static final int PRESET_CUSTOM = -1;
 
         /** Unspecified edge type value. */
@@ -443,9 +518,7 @@ public class CaptioningManager {
         /** The preferred window color for video captions. */
         public final int windowColor;
 
-        /**
-         * @hide
-         */
+        @Hide
         public final String mRawTypeface;
 
         private final boolean mHasForegroundColor;
@@ -481,8 +554,8 @@ public class CaptioningManager {
          *
          * @param packedColor the packed color value
          * @return {@code true} if a non-default value is specified
-         * @hide
          */
+        @Hide
         public static boolean hasColor(int packedColor) {
             // Matches the color packing code from Settings. "Default" packed
             // colors are indicated by zero alpha and non-zero red/blue. The
@@ -496,8 +569,8 @@ public class CaptioningManager {
          *
          * @param overlay The style to apply
          * @return A caption style with the overlay style applied
-         * @hide
          */
+        @Hide
         @NonNull
         public CaptionStyle applyStyle(@NonNull CaptionStyle overlay) {
             final int newForegroundColor = overlay.hasForegroundColor() ?
@@ -573,9 +646,7 @@ public class CaptioningManager {
             return mParsedTypeface;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public static CaptionStyle getCustomStyle(ContentResolver cr) {
             final CaptionStyle defStyle = CaptionStyle.DEFAULT_CUSTOM;
@@ -676,9 +747,8 @@ public class CaptioningManager {
 
     /**
      * Interface for accessing the system audio captioning related secure setting keys.
-     *
-     * @hide
      */
+    @Hide
     public interface SystemAudioCaptioningAccessing {
         /**
          * Sets the system audio caption enabled state.

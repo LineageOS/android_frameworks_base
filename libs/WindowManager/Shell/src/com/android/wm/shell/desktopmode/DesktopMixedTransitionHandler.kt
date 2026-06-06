@@ -16,8 +16,12 @@
 
 package com.android.wm.shell.desktopmode
 
+import android.app.ActivityManager
 import android.app.ActivityTaskManager.INVALID_TASK_ID
+import android.app.WindowConfiguration.ACTIVITY_TYPE_HOME
+import android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD
 import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.content.Context
 import android.os.Handler
 import android.os.IBinder
@@ -25,18 +29,23 @@ import android.view.DragEvent
 import android.view.SurfaceControl
 import android.view.WindowManager
 import android.view.WindowManager.TRANSIT_OPEN
-import android.window.DesktopExperienceFlags
-import android.window.DesktopModeFlags
 import android.window.TransitionInfo
-import android.window.TransitionInfo.Change
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import androidx.annotation.VisibleForTesting
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
+import com.android.wm.shell.common.suppliers.TransactionSupplier
 import com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE
+import com.android.wm.shell.desktopmode.api.ITaskbarIconPositionLocator
+import com.android.wm.shell.desktopmode.clientfullscreenrequest.DesktopFullscreenRequestHandler
 import com.android.wm.shell.desktopmode.compatui.SystemModalsTransitionHandler
+import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
+import com.android.wm.shell.desktopmode.multidesks.DeskSwitchTransitionHandler
+import com.android.wm.shell.desktopmode.multidesks.DesksOrganizer
+import com.android.wm.shell.desktopmode.multidesks.DesksTransitionObserver
 import com.android.wm.shell.freeform.FreeformTaskTransitionHandler
 import com.android.wm.shell.freeform.FreeformTaskTransitionStarter
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
@@ -46,6 +55,7 @@ import com.android.wm.shell.sysui.ShellInit
 import com.android.wm.shell.transition.MixedTransitionHandler
 import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.transition.Transitions.TransitionFinishCallback
+import com.android.wm.shell.windowdecor.extension.isFullscreen
 import java.util.Optional
 
 /** The [Transitions.TransitionHandler] coordinates transition handlers in desktop windowing. */
@@ -55,7 +65,8 @@ class DesktopMixedTransitionHandler(
     private val desktopUserRepositories: DesktopUserRepositories,
     private val freeformTaskTransitionHandler: FreeformTaskTransitionHandler,
     private val closeDesktopTaskTransitionHandler: CloseDesktopTaskTransitionHandler,
-    private val desktopImmersiveController: DesktopImmersiveController,
+    private val desktopImmersiveController: Optional<DesktopImmersiveController>,
+    private val desktopFullscreenRequestHandler: DesktopFullscreenRequestHandler,
     private val desktopMinimizationTransitionHandler: DesktopMinimizationTransitionHandler,
     private val desktopModeDragAndDropTransitionHandler: DesktopModeDragAndDropTransitionHandler,
     private val systemModalsTransitionHandler: Optional<SystemModalsTransitionHandler>,
@@ -63,6 +74,14 @@ class DesktopMixedTransitionHandler(
     @ShellMainThread private val handler: Handler,
     shellInit: ShellInit,
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
+    private val desksTransitionObserver: DesksTransitionObserver,
+    private val deskSwitchTransitionHandler: DeskSwitchTransitionHandler,
+    private val slideToDeskFromFullscreenTransitionHandler:
+        SlideToDeskFromFullscreenTransitionHandler,
+    private val slideInFromDeskToFullscreenHandler: SlideInFromDeskToFullscreenHandler,
+    private val desksOrganizer: DesksOrganizer,
+    private val desktopToHomeAnimation: DesktopToHomeAnimation,
+    private val transactionSupplier: TransactionSupplier,
 ) : MixedTransitionHandler, FreeformTaskTransitionStarter {
 
     init {
@@ -86,30 +105,26 @@ class DesktopMixedTransitionHandler(
         taskId: Int,
         isLastTask: Boolean,
     ): IBinder {
-        if (!DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_EXIT_BY_MINIMIZE_TRANSITION_BUGFIX.isTrue) {
-            return freeformTaskTransitionHandler.startMinimizedModeTransition(
-                wct,
-                taskId,
-                isLastTask,
-            )
-        }
         requireNotNull(wct)
         return transitions
             .startTransition(Transitions.TRANSIT_MINIMIZE, wct, /* handler= */ this)
             .also { transition ->
                 pendingMixedTransitions.add(
-                    PendingMixedTransition.Minimize(transition, taskId, isLastTask)
+                    PendingMixedTransition.Minimize(transition, listOf(taskId), isLastTask)
                 )
             }
     }
 
-    /** Starts a task limit minimize transition for [taskId]. */
-    fun startTaskLimitMinimizeTransition(wct: WindowContainerTransaction, taskId: Int): IBinder {
+    /** Starts a task limit minimize transition for [taskIds]. */
+    fun startTaskLimitMinimizeTransition(
+        wct: WindowContainerTransaction,
+        taskIds: List<Int>,
+    ): IBinder {
         return transitions
             .startTransition(TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE, wct, /* handler= */ this)
             .also { transition ->
                 pendingMixedTransitions.add(
-                    PendingMixedTransition.Minimize(transition, taskId, isLastTask = false)
+                    PendingMixedTransition.Minimize(transition, taskIds, isLastTask = false)
                 )
             }
     }
@@ -120,9 +135,6 @@ class DesktopMixedTransitionHandler(
 
     /** Starts close transition and handles or delegates desktop task close animation. */
     override fun startRemoveTransition(wct: WindowContainerTransaction?): IBinder {
-        if (!DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_EXIT_TRANSITIONS_BUGFIX.isTrue) {
-            return freeformTaskTransitionHandler.startRemoveTransition(wct)
-        }
         requireNotNull(wct)
         return transitions
             .startTransition(WindowManager.TRANSIT_CLOSE, wct, /* handler= */ this)
@@ -139,18 +151,10 @@ class DesktopMixedTransitionHandler(
         @WindowManager.TransitionType transitionType: Int,
         wct: WindowContainerTransaction,
         taskId: Int?,
-        minimizingTaskId: Int? = null,
         closingTopTransparentTaskId: Int? = null,
         exitingImmersiveTask: Int? = null,
         dragEvent: DragEvent? = null,
     ): IBinder {
-        if (
-            !DesktopModeFlags.ENABLE_FULLY_IMMERSIVE_IN_DESKTOP.isTrue &&
-                !DesktopModeFlags.ENABLE_DESKTOP_APP_LAUNCH_TRANSITIONS_BUGFIX.isTrue &&
-                !DesktopExperienceFlags.ENABLE_DESKTOP_TAB_TEARING_LAUNCH_ANIMATION.isTrue
-        ) {
-            return transitions.startTransition(transitionType, wct, /* handler= */ null)
-        }
         if (exitingImmersiveTask == null) {
             logV("Starting mixed launch transition for task#%d", taskId)
         } else {
@@ -166,7 +170,6 @@ class DesktopMixedTransitionHandler(
                 PendingMixedTransition.Launch(
                     transition = transition,
                     launchingTask = taskId,
-                    minimizingTask = minimizingTaskId,
                     closingTopTransparentTask = closingTopTransparentTaskId,
                     exitingImmersiveTask = exitingImmersiveTask,
                     dragEvent = dragEvent,
@@ -174,6 +177,20 @@ class DesktopMixedTransitionHandler(
             )
         }
     }
+
+    /** Starts a desk switch transition to be animated by this handler. */
+    fun startSwitchDeskTransition(
+        @WindowManager.TransitionType transitionType: Int,
+        wct: WindowContainerTransaction,
+    ): IBinder {
+        return transitions.startTransition(transitionType, wct, /* handler= */ this).also {
+            transition ->
+            pendingMixedTransitions.add(PendingMixedTransition.SwitchDesk(transition = transition))
+        }
+    }
+
+    fun setTaskbarIconPositionLocator(iconPositionLocator: ITaskbarIconPositionLocator?) =
+        desktopMinimizationTransitionHandler.setTaskbarIconPositionLocator(iconPositionLocator)
 
     /** Notifies this handler that there is a pending transition for it to handle. */
     fun addPendingMixedTransition(pendingMixedTransition: PendingMixedTransition) {
@@ -199,7 +216,13 @@ class DesktopMixedTransitionHandler(
     ): Boolean {
         val pending =
             pendingMixedTransitions.find { pending -> pending.transition == transition }
-                ?: return false.also { logV("No pending desktop transition") }
+                ?: return handleNonPendingTransition(
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    finishCallback,
+                )
         pendingMixedTransitions.remove(pending)
         logV("Animating pending mixed transition: %s", pending)
         return when (pending) {
@@ -229,7 +252,91 @@ class DesktopMixedTransitionHandler(
                     finishTransaction,
                     finishCallback,
                 )
+            is PendingMixedTransition.SwitchDesk ->
+                animateSwitchDeskTransitionIfNeeded(
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    finishCallback,
+                )
+            is PendingMixedTransition.SlideToDeskFromFullscreen ->
+                animateSlideToDeskFromFullscreen(
+                    pending,
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    finishCallback,
+                )
+            is PendingMixedTransition.ClientEnterFullscreenFromDesktop ->
+                animateClientEnterFullscreenFromDesktopTransition(
+                    pending,
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    finishCallback,
+                )
+            is PendingMixedTransition.ClientExitFullscreenToDesktop ->
+                animateClientExitFullscreenToDesktopTransition(
+                    pending,
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    finishCallback,
+                )
+            is PendingMixedTransition.SlideFromDeskToFullscreen ->
+                slideInFromDeskToFullscreenHandler.startAnimation(
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    finishCallback,
+                )
         }
+    }
+
+    private fun handleNonPendingTransition(
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: TransitionFinishCallback,
+    ): Boolean {
+        if (
+            desktopToHomeAnimation.handleTransition(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+            ) { finishCb ->
+                dispatchToLeftoverHandler(
+                    transition,
+                    info,
+                    startTransaction,
+                    finishTransaction,
+                    finishCb,
+                )
+            }
+        ) {
+            return true
+        }
+        // This might be a core based transition that might cause a desk switch.
+        return animateSwitchDeskTransitionIfNeeded(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+            )
+            .also { animated ->
+                if (!animated) {
+                    logV("No pending desktop transition")
+                }
+            }
     }
 
     private fun animateCloseTransition(
@@ -244,7 +351,7 @@ class DesktopMixedTransitionHandler(
             logW("Should have closing desktop task")
             return false
         }
-        logV("Animating mixed close transition task#%s", closeChange.taskInfo?.taskId)
+        logV("Animating mixed close transition task#%s", closeChange.taskInfo?.taskId.toString())
         if (isWallpaperActivityClosing(info)) {
             // If the wallpaper activity is closing then the desktop is closing, animate the closing
             // desktop by dispatching to other transition handlers.
@@ -256,13 +363,57 @@ class DesktopMixedTransitionHandler(
                 finishCallback,
             )
         }
-        // Animate close desktop task transition with [CloseDesktopTaskTransitionHandler].
-        return closeDesktopTaskTransitionHandler.startAnimation(
+
+        if (!com.android.wm.shell.Flags.enableBubblePinning()) {
+            // Animate close desktop task transition with [CloseDesktopTaskTransitionHandler].
+            return closeDesktopTaskTransitionHandler.startAnimation(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+            )
+        }
+
+        // Keep track of how many animations have been played.
+        var subAnimationCount = 0
+        // Group together hierarchy changes and apply together once the entire transition finishes.
+        var combinedWct: WindowContainerTransaction? = null
+        val finishCb = TransitionFinishCallback { wct ->
+            --subAnimationCount
+            combinedWct.merge(wct)
+            if (subAnimationCount == 0) {
+                finishCallback.onTransitionFinished(combinedWct)
+            }
+        }
+
+        subAnimationCount++
+        if (
+            !closeDesktopTaskTransitionHandler.startAnimation(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCb,
+            )
+        ) {
+            logW("Close handler wasn't able to start the animation")
+            return false
+        }
+
+        // There may be other changes to process; let other handlers process them.
+        info.changes.removeAll(closeDesktopTaskTransitionHandler.getCloseChanges(info.changes))
+        if (info.changes.isEmpty()) {
+            logV("No changes remaining after closing the desktop task")
+            return true
+        }
+        logV("Dispatch leftover changes after handling close change")
+        return dispatchToLeftoverHandler(
             transition,
             info,
             startTransaction,
             finishTransaction,
-            finishCallback,
+            finishCb,
         )
     }
 
@@ -277,13 +428,14 @@ class DesktopMixedTransitionHandler(
         // Check if there's also an immersive change during this launch.
         val immersiveExitChange =
             pending.exitingImmersiveTask?.let { exitingTask -> findTaskChange(info, exitingTask) }
-        val minimizeChange =
-            pending.minimizingTask?.let { minimizingTask -> findTaskChange(info, minimizingTask) }
         val closeTopTransparentFullscreenTaskChange =
             pending.closingTopTransparentTask?.let { closingTopTransparentTask ->
                 findTaskChange(info, closingTopTransparentTask)
             }
-        val launchChange = findDesktopTaskLaunchChange(info, pending.launchingTask)
+
+        val launchChange =
+            findDesktopTaskLaunchChange(info, pending.launchingTask)
+                ?: findFullscreenTaskLaunchChange(info, pending.launchingTask)
         if (launchChange == null) {
             check(immersiveExitChange == null)
             logV("No launch Change, returning")
@@ -301,24 +453,13 @@ class DesktopMixedTransitionHandler(
         }
 
         logV(
-            "Animating mixed launch transition task#%d, minimizingTask#%s " +
+            "Animating mixed launch transition task#%d, " +
                 "closingTopTransparentTask#%s immersiveExitTask#%s",
             launchChange.taskInfo!!.taskId,
-            minimizeChange?.taskInfo?.taskId,
-            closeTopTransparentFullscreenTaskChange?.taskInfo?.taskId,
-            immersiveExitChange?.taskInfo?.taskId,
+            closeTopTransparentFullscreenTaskChange?.taskInfo?.taskId.toString(),
+            immersiveExitChange?.taskInfo?.taskId.toString(),
         )
-        if (DesktopModeFlags.ENABLE_DESKTOP_APP_LAUNCH_TRANSITIONS_BUGFIX.isTrue) {
-            // Only apply minimize change reparenting here if we implement the new app launch
-            // transitions, otherwise this reparenting is handled in the default handler.
-            minimizeChange?.let {
-                applyMinimizeChangeReparenting(info, minimizeChange, startTransaction)
-            }
-        }
-        if (
-            DesktopExperienceFlags.ENABLE_DESKTOP_TAB_TEARING_LAUNCH_ANIMATION.isTrue &&
-                pending.dragEvent != null
-        ) {
+        if (pending.dragEvent != null) {
             return desktopModeDragAndDropTransitionHandler.startAnimation(
                 info,
                 pending.dragEvent,
@@ -326,6 +467,187 @@ class DesktopMixedTransitionHandler(
                 finishCallback,
             )
         }
+        if (closeTopTransparentFullscreenTaskChange != null) {
+            systemModalsTransitionHandler.ifPresent { handler ->
+                logV(
+                    "Animating system modal close: taskId=%s",
+                    closeTopTransparentFullscreenTaskChange.taskInfo?.taskId.toString(),
+                )
+                topTransparentAnimationCount = 1
+                // Animate the modal closure separately.
+                info.changes.remove(closeTopTransparentFullscreenTaskChange)
+                handler.animateSystemModal(
+                    closeTopTransparentFullscreenTaskChange.leash,
+                    startTransaction,
+                    finishTransaction,
+                    finishCb,
+                    /* toShow= */ false,
+                )
+            }
+        }
+        if (
+            immersiveExitChange != null &&
+                !Flags.disableDesktopWindowingFullImmersive() &&
+                desktopImmersiveController.isPresent
+        ) {
+            subAnimationCount = 2 + topTransparentAnimationCount
+            // Animate the immersive exit change separately.
+            info.changes.remove(immersiveExitChange)
+            desktopImmersiveController
+                .get()
+                .animateResizeChange(
+                    immersiveExitChange,
+                    startTransaction,
+                    finishTransaction,
+                    finishCb,
+                )
+            // Let the leftover/default handler animate the remaining changes.
+            return dispatchToLeftoverHandler(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCb,
+            )
+        }
+
+        // Try slide in animation if needed
+        subAnimationCount = 1 + topTransparentAnimationCount
+        if (
+            animateLaunchWithSlideInToDeskIfNeeded(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCb,
+            )
+        ) {
+            return true
+        }
+
+        // A desktop task may have been converted into another windowing mode, e.g. fullscreen,
+        // so let's try to delegate animation if possible.
+        subAnimationCount = 1 + topTransparentAnimationCount
+        if (
+            Flags.enableTaskbarDeskToFullscreenSwitch() &&
+                launchChange.taskInfo?.isDesktopTask() == false
+        ) {
+            return animateLaunchWithSlideInToFullscreenIfNeeded(
+                transition,
+                info,
+                startTransaction,
+                finishTransaction,
+                finishCallback,
+                launchChange.taskInfo,
+            )
+        }
+
+        // There's nothing to animate separately, so let the leftover handler animate
+        // the entire transition.
+        logV("Dispatching launch transition to leftover handler")
+        subAnimationCount = 1 + topTransparentAnimationCount
+        return dispatchToLeftoverHandler(
+            transition,
+            info,
+            startTransaction,
+            finishTransaction,
+            finishCb,
+        )
+    }
+
+    private fun animateSlideToDeskFromFullscreen(
+        pending: PendingMixedTransition.SlideToDeskFromFullscreen,
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: TransitionFinishCallback,
+    ): Boolean {
+        logV("animateSlideToDeskFromFullscreen")
+        slideToDeskFromFullscreenTransitionHandler.startAnimation(
+            transition = transition,
+            info = info,
+            startTransaction = startTransaction,
+            finishTransaction = finishTransaction,
+            finishCallback = finishCallback,
+        )
+        return true
+    }
+
+    private fun animateClientEnterFullscreenFromDesktopTransition(
+        pending: PendingMixedTransition.ClientEnterFullscreenFromDesktop,
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: TransitionFinishCallback,
+    ): Boolean {
+        val fromDesktopChange = findTaskChange(info, pending.fromDesktopTask)
+        if (fromDesktopChange == null) {
+            logV("No from-desktop change, returning")
+            return false
+        }
+
+        var subAnimationCount = -1
+        var combinedWct: WindowContainerTransaction? = null
+        val finishCb = TransitionFinishCallback { wct ->
+            --subAnimationCount
+            combinedWct = combinedWct.merge(wct)
+            if (subAnimationCount > 0) return@TransitionFinishCallback
+            finishCallback.onTransitionFinished(combinedWct)
+        }
+
+        logV(
+            "Animating mixed client enter fullscreen transition task#%d",
+            fromDesktopChange.taskInfo!!.taskId,
+        )
+
+        subAnimationCount = 1
+        desktopFullscreenRequestHandler.startEnterFullscreenFromDesktopAnimation(
+            taskId = pending.fromDesktopTask,
+            transition = transition,
+            info = info,
+            startTransaction = startTransaction,
+            finishTransaction = finishTransaction,
+            finishCallback = finishCb,
+        )
+        return true
+    }
+
+    private fun animateClientExitFullscreenToDesktopTransition(
+        pending: PendingMixedTransition.ClientExitFullscreenToDesktop,
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: TransitionFinishCallback,
+    ): Boolean {
+        val closeTopTransparentFullscreenTaskChange =
+            pending.closingTopTransparentTask?.let { closingTopTransparentTask ->
+                findTaskChange(info, closingTopTransparentTask)
+            }
+        val toDesktopChange = findTaskChange(info, pending.toDesktopTask)
+        if (toDesktopChange == null) {
+            logV("No to-desktop change, returning")
+            return false
+        }
+
+        var topTransparentAnimationCount = 0
+        var subAnimationCount = -1
+        var combinedWct: WindowContainerTransaction? = null
+        val finishCb = TransitionFinishCallback { wct ->
+            --subAnimationCount
+            combinedWct = combinedWct.merge(wct)
+            if (subAnimationCount > 0) return@TransitionFinishCallback
+            finishCallback.onTransitionFinished(combinedWct)
+        }
+
+        logV(
+            "Animating mixed client exit fullscreen transition task#%d, " +
+                "closingTopTransparentTask#%d",
+            toDesktopChange.taskInfo!!.taskId,
+            closeTopTransparentFullscreenTaskChange?.taskInfo?.taskId,
+        )
         if (closeTopTransparentFullscreenTaskChange != null) {
             systemModalsTransitionHandler.ifPresent { handler ->
                 logV(
@@ -344,35 +666,17 @@ class DesktopMixedTransitionHandler(
                 )
             }
         }
-        if (immersiveExitChange != null) {
-            subAnimationCount = 2 + topTransparentAnimationCount
-            // Animate the immersive exit change separately.
-            info.changes.remove(immersiveExitChange)
-            desktopImmersiveController.animateResizeChange(
-                immersiveExitChange,
-                startTransaction,
-                finishTransaction,
-                finishCb,
-            )
-            // Let the leftover/default handler animate the remaining changes.
-            return dispatchToLeftoverHandler(
-                transition,
-                info,
-                startTransaction,
-                finishTransaction,
-                finishCb,
-            )
-        }
-        // There's nothing to animate separately, so let the left over handler animate
-        // the entire transition.
+
         subAnimationCount = 1 + topTransparentAnimationCount
-        return dispatchToLeftoverHandler(
-            transition,
-            info,
-            startTransaction,
-            finishTransaction,
-            finishCb,
+        desktopFullscreenRequestHandler.startExitFullscreenToDesktopAnimation(
+            taskId = pending.toDesktopTask,
+            transition = transition,
+            info = info,
+            startTransaction = startTransaction,
+            finishTransaction = finishTransaction,
+            finishCallback = finishCb,
         )
+        return true
     }
 
     private fun animateMinimizeTransition(
@@ -383,27 +687,24 @@ class DesktopMixedTransitionHandler(
         finishTransaction: SurfaceControl.Transaction,
         finishCallback: TransitionFinishCallback,
     ): Boolean {
-        val shouldAnimate =
-            if (info.type == Transitions.TRANSIT_MINIMIZE) {
-                DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_EXIT_BY_MINIMIZE_TRANSITION_BUGFIX.isTrue
-            } else if (info.type == TRANSIT_DESKTOP_MODE_TASK_LIMIT_MINIMIZE) {
-                DesktopExperienceFlags.ENABLE_DESKTOP_TASK_LIMIT_SEPARATE_TRANSITION.isTrue
-            } else {
-                DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION.isTrue
-            }
-        if (!shouldAnimate) {
-            logV("Not animating pending minimize transition")
-            return false
-        }
 
-        val minimizeChange = findTaskChange(info, pending.minimizingTask)
-        if (minimizeChange == null) {
-            logW("Should have minimizing desktop task")
+        val animatingTasks =
+            pending.minimizingTasks.filter { taskId -> findTaskChange(info, taskId) != null }
+
+        if (animatingTasks.isEmpty()) {
+            logW("No minimizing desktop tasks found to animate")
             return false
         }
-        logV("Animating mixed minimize transition task#%s", minimizeChange.taskInfo?.taskId)
-        if (pending.isLastTask) {
-            // Dispatch close desktop task animation to the default transition handlers.
+        logV("Animating mixed minimize transition tasks: %s", animatingTasks)
+
+        val shouldDispatchAnimation =
+            if (Flags.desktopMinimizeLastTaskBugfix()) {
+                // We never exit Desktop mode by minimizing a task
+                false
+            } else {
+                pending.isLastTask
+            }
+        if (shouldDispatchAnimation) {
             return dispatchToLeftoverHandler(
                 transition,
                 info,
@@ -421,6 +722,128 @@ class DesktopMixedTransitionHandler(
             finishTransaction,
             finishCallback,
         )
+    }
+
+    private fun animateSwitchDeskTransitionIfNeeded(
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCallback: TransitionFinishCallback,
+    ): Boolean {
+        desksTransitionObserver.findDeskToDeskTransition(transition)?.let { deskToDesk ->
+            with(deskToDesk) {
+                logV(
+                    "Animating mixed desk switch transition from desk=%d to desk%d",
+                    fromDeskId,
+                    toDeskId,
+                )
+                deskSwitchTransitionHandler.addPendingTransition(
+                    transition,
+                    userId,
+                    displayId,
+                    fromDeskId,
+                    toDeskId,
+                )
+            }
+        } ?: return false
+        return deskSwitchTransitionHandler.startAnimation(
+            transition,
+            info,
+            startTransaction,
+            finishTransaction,
+            finishCallback,
+        )
+    }
+
+    private fun animateLaunchWithSlideInToDeskIfNeeded(
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCb: TransitionFinishCallback,
+    ): Boolean {
+        if (!Flags.enableFullscreenToDeskSlideOnLaunch()) {
+            return false
+        }
+        val hasClosingFullscreen =
+            info.changes.any {
+                it.taskInfo?.windowingMode == WINDOWING_MODE_FULLSCREEN &&
+                    it.taskInfo?.activityType == ACTIVITY_TYPE_STANDARD &&
+                    TransitionUtil.isClosingType(it.mode)
+            }
+        if (!hasClosingFullscreen) {
+            return false
+        }
+        logV("Launch transition has closing fullscreen task, trying slide animation")
+        return slideToDeskFromFullscreenTransitionHandler.startAnimation(
+            transition = transition,
+            info = info,
+            startTransaction = startTransaction,
+            finishTransaction = finishTransaction,
+            finishCallback = finishCb,
+        )
+    }
+
+    private fun animateLaunchWithSlideInToFullscreenIfNeeded(
+        transition: IBinder,
+        info: TransitionInfo,
+        startTransaction: SurfaceControl.Transaction,
+        finishTransaction: SurfaceControl.Transaction,
+        finishCb: TransitionFinishCallback,
+        launchingTask: ActivityManager.RunningTaskInfo? = null,
+    ): Boolean {
+        if (!Flags.enableTaskbarDeskToFullscreenSwitch()) {
+            return false
+        }
+
+        if (launchingTask == null || !launchingTask.isFullscreen) {
+            logV("No fullscreen launch change found, not using a slide-in animation.")
+            return false
+        }
+
+        // Verify we are switching from a desk (either active or desktop-first empty desk)
+        val isHomeClosing =
+            info.changes.any {
+                it.taskInfo?.activityType == ACTIVITY_TYPE_HOME &&
+                    TransitionUtil.isClosingType(it.mode)
+            }
+        val hasClosingActiveDesk =
+            info.changes.any { change ->
+                desksOrganizer.isDeskChange(change) && TransitionUtil.isClosingType(change.mode)
+            }
+        val hasClosingEmptyDesk =
+            isHomeClosing &&
+                rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(launchingTask.displayId)
+        val isDesktopShown = hasClosingActiveDesk || hasClosingEmptyDesk
+        if (!isDesktopShown) {
+            logV(
+                "Desktop not shown hasClosingDesk=%b, isHomeClosing=%b, " +
+                    "isDisplayDesktopFirst=%b, not using a slide-in",
+                hasClosingActiveDesk,
+                isHomeClosing,
+                rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(launchingTask.displayId),
+            )
+            return false
+        }
+
+        return slideInFromDeskToFullscreenHandler
+            .startAnimation(
+                transition = transition,
+                info = info,
+                startTransaction = startTransaction,
+                finishTransaction = finishTransaction,
+                finishCallback = finishCb,
+            )
+            .also {
+                if (it) {
+                    logV(
+                        "Animating mixed launch transition#%s as a desk-to-fullscreen slide-in " +
+                            "animation.",
+                        transition,
+                    )
+                }
+            }
     }
 
     override fun onTransitionConsumed(
@@ -450,31 +873,6 @@ class DesktopMixedTransitionHandler(
             startTransaction = startTransaction,
             finishTransaction = finishTransaction,
             finishCallback = finishCallback,
-        )
-    }
-
-    /**
-     * Reparent the minimizing task back to its root display area.
-     *
-     * During the launch/minimize animation the all animated tasks will be reparented to a
-     * transition leash shown in front of other desktop tasks. Reparenting the minimizing task back
-     * to its root display area ensures that task stays behind other desktop tasks during the
-     * animation.
-     */
-    private fun applyMinimizeChangeReparenting(
-        info: TransitionInfo,
-        minimizeChange: Change,
-        startTransaction: SurfaceControl.Transaction,
-    ) {
-        require(TransitionUtil.isOpeningMode(info.type))
-        require(minimizeChange.taskInfo != null)
-        val taskInfo = minimizeChange.taskInfo!!
-        require(taskInfo.isFreeform)
-        logV("Reparenting minimizing task#%d", taskInfo.taskId)
-        rootTaskDisplayAreaOrganizer.reparentToDisplayArea(
-            taskInfo.displayId,
-            minimizeChange.leash,
-            startTransaction,
         )
     }
 
@@ -531,20 +929,26 @@ class DesktopMixedTransitionHandler(
         return if (launchTaskId != null) {
             // Launching a known task (probably from background or moving to front), so
             // specifically look for it.
-            val launchChange = findTaskChange(info, launchTaskId)
-            if (
-                DesktopModeFlags.ENABLE_DESKTOP_OPENING_DEEPLINK_MINIMIZE_ANIMATION_BUGFIX.isTrue &&
-                    launchChange == null
-            ) {
-                findLaunchChange(info)
-            } else {
-                launchChange
-            }
+            findTaskChange(info, launchTaskId) ?: findLaunchChange(info)
         } else {
             // Launching a new task, so the first opening freeform task.
             findLaunchChange(info)
         }
     }
+
+    private fun findFullscreenTaskLaunchChange(
+        info: TransitionInfo,
+        launchTaskId: Int?,
+    ): TransitionInfo.Change? =
+        launchTaskId
+            ?.let { findTaskChange(info, launchTaskId) }
+            ?.takeIf { it.taskInfo?.isFullscreen == true }
+            ?: info.changes.firstOrNull {
+                TransitionUtil.isOpeningMode(it.mode) && it.taskInfo?.isFullscreen == true
+            }
+
+    private fun ActivityManager.RunningTaskInfo.isDesktopTask(): Boolean =
+        desktopUserRepositories.getProfile(userId).isActiveTask(taskId)
 
     private fun WindowContainerTransaction?.merge(
         wct: WindowContainerTransaction?
@@ -565,28 +969,58 @@ class DesktopMixedTransitionHandler(
         data class Launch(
             override val transition: IBinder,
             val launchingTask: Int?,
-            val minimizingTask: Int?,
             val closingTopTransparentTask: Int?,
             val exitingImmersiveTask: Int?,
             val dragEvent: DragEvent? = null,
         ) : PendingMixedTransition()
 
         /**
-         * A task is minimizing. This should be used for task going to back and some closing cases
-         * with back navigation.
+         * A list of tasks is minimizing. This should be used for task going to back and some
+         * closing cases with back navigation.
          */
         data class Minimize(
             override val transition: IBinder,
-            val minimizingTask: Int,
+            val minimizingTasks: List<Int>,
             val isLastTask: Boolean,
         ) : PendingMixedTransition()
+
+        data class SwitchDesk(override val transition: IBinder) : PendingMixedTransition()
+
+        /** Moving from a fullscreen task to a desk. */
+        data class SlideToDeskFromFullscreen(
+            override val transition: IBinder,
+            val toDesktopTask: Int?,
+        ) : PendingMixedTransition()
+
+        /** A client requested enter fullscreen from desktop. */
+        data class ClientEnterFullscreenFromDesktop(
+            override val transition: IBinder,
+            val fromDesktopTask: Int,
+        ) : PendingMixedTransition()
+
+        /** A client requested exit fullscreen to desktop. */
+        data class ClientExitFullscreenToDesktop(
+            override val transition: IBinder,
+            val toDesktopTask: Int,
+            val closingTopTransparentTask: Int?,
+        ) : PendingMixedTransition()
+
+        /** A transition to slide in a fullscreen task onto the desk place. */
+        data class SlideFromDeskToFullscreen(override val transition: IBinder) :
+            PendingMixedTransition()
     }
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logV(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logW(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 

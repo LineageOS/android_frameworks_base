@@ -16,9 +16,11 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.aconfig.annotations.VisibleForTesting;
 
@@ -36,12 +38,12 @@ import java.util.List;
  * - the device type (e.g AudioManager.DEVICE_OUT_SPEAKER)
  * - the device address (e.g MAC address for AD2P sink).
  * @see AudioPort
- * @hide
  */
-
+@Hide
+@RavenwoodKeepWholeClass
 public class AudioDevicePort extends AudioPort {
 
-    /** @hide */
+    @Hide
     // TODO: b/316864909 - Remove this method once there's a way to fake audio device ports further
     // down the stack.
     @VisibleForTesting
@@ -61,7 +63,7 @@ public class AudioDevicePort extends AudioPort {
                 /* encapsulationMetadataTypes= */ null);
     }
 
-    /** @hide */
+    @Hide
     // TODO: b/316864909 - Remove this method once there's a way to fake audio device ports further
     // down the stack.
     @VisibleForTesting
@@ -90,10 +92,19 @@ public class AudioDevicePort extends AudioPort {
             int[] samplingRates, int[] channelMasks, int[] channelIndexMasks,
             int[] formats, AudioGain[] gains, int type, String address, int[] encapsulationModes,
             @AudioTrack.EncapsulationMetadataType int[] encapsulationMetadataTypes) {
+        this(handle, deviceName, samplingRates,
+                new AudioFormat.ChannelMasksArray(channelMasks, channelIndexMasks),
+                formats, gains, type, address, encapsulationModes, encapsulationMetadataTypes);
+    }
+
+    AudioDevicePort(AudioHandle handle, String deviceName,
+            int[] samplingRates, AudioFormat.ChannelMasksArray channelMasks,
+            int[] formats, AudioGain[] gains, int type, String address, int[] encapsulationModes,
+            @AudioTrack.EncapsulationMetadataType int[] encapsulationMetadataTypes) {
         super(handle,
              (AudioManager.isInputDevice(type) == true)  ?
                         AudioPort.ROLE_SOURCE : AudioPort.ROLE_SINK,
-             deviceName, samplingRates, channelMasks, channelIndexMasks, formats, gains);
+                deviceName, samplingRates, channelMasks, formats, gains);
         mType = type;
         mAddress = address;
         mSpeakerLayoutChannelMask = AudioFormat.CHANNEL_INVALID;
@@ -192,6 +203,16 @@ public class AudioDevicePort extends AudioPort {
         return new AudioDevicePortConfig(this, samplingRate, channelMask, format, gain);
     }
 
+    /**
+     * Build a specific configuration of this audio device port for use by methods
+     * like AudioManager.connectAudioPatch().
+     */
+    public AudioDevicePortConfig buildConfig(int samplingRate,
+                                        @NonNull AudioFormat.ChannelMasks channelMasks, int format,
+                                        AudioGainConfig gain) {
+        return new AudioDevicePortConfig(this, samplingRate, channelMasks, format, gain);
+    }
+
     @Override
     public boolean equals(Object o) {
         if (o == null || !(o instanceof AudioDevicePort)) {
@@ -216,8 +237,8 @@ public class AudioDevicePort extends AudioPort {
      * which allows matching devices across native audio server restarts.
      * @param other the other audio device port to compare to.
      * @return true if both device port correspond to the same audio device, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean isSameAs(AudioDevicePort other) {
         if (mType != other.type()) {
             return false;

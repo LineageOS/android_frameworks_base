@@ -16,6 +16,7 @@
 
 package com.android.server.appwindowlayout;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import com.android.internal.annotations.VisibleForTesting;
@@ -23,9 +24,8 @@ import com.android.internal.content.PackageMonitor;
 
 /**
  * {@link PackageMonitor} for {@link AppWindowLayoutSettingsService}.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public class AppWindowLayoutSettingsPackageMonitor extends PackageMonitor {
     private PackageAddedCallback mPackageAddedCallback;
@@ -37,6 +37,18 @@ public class AppWindowLayoutSettingsPackageMonitor extends PackageMonitor {
     @Override
     public void onPackageAdded(String packageName, int uid) {
         super.onPackageAdded(packageName, uid);
+        final int userId = getChangingUserId();
+        mPackageAddedCallback.onPackageAdded(packageName, userId);
+    }
+
+    // With Archived Apps feature, `onPackageAdded` might be called even before an app is fully
+    // installed (the app will be in a pre-archived state, or archived for restore). This will
+    // happen before user aspect ratio is restored, and package data is not yet available.
+    // This callback is thus needed to try and restore user min aspect ratio when an app is fully
+    // installed.
+    @Override
+    public void onPackageAppeared(String packageName, int uid) {
+        super.onPackageAppeared(packageName, uid);
         final int userId = getChangingUserId();
         mPackageAddedCallback.onPackageAdded(packageName, userId);
     }

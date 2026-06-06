@@ -7,3 +7,17 @@ flag {
     description: "Enable FileSystemProvider to obey search limit specifications from DocumentsUI."
     bug: "414495650"
 }
+
+flag {
+    name: "esp_performance_optimizations"
+    namespace: "documentsui"
+    description: "Enable ExternalStorageProvider performance optimizations."
+    bug: "495129247"
+}
+
+flag {
+    name: "esp_async_loading_sequence"
+    namespace: "documentsui"
+    description: "Enable sequence based async loading in FileSystemProvider."
+    bug: "495129247"
+}

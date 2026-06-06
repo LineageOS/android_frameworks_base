@@ -31,7 +31,7 @@ import android.widget.RemoteViews;
 import android.app.IApplicationThread;
 import android.app.IServiceConnection;
 
-/** {@hide} */
+/** @hide */
 interface IAppWidgetService {
 
     //
@@ -61,7 +61,6 @@ interface IAppWidgetService {
             in RemoteViews views);
     void updateAppWidgetProvider(in ComponentName provider, in RemoteViews views);
     void updateAppWidgetProviderInfo(in ComponentName provider, in String metadataKey);
-    void notifyAppWidgetViewDataChanged(String packageName, in int[] appWidgetIds, int viewId);
     ParceledListSlice getInstalledProvidersForProfile(int categoryFilter, int profileId,
             String packageName);
     AppWidgetProviderInfo getAppWidgetInfo(String callingPackage, int appWidgetId);
@@ -70,9 +69,6 @@ interface IAppWidgetService {
     @UnsupportedAppUsage(maxTargetSdk = 30, trackingBug = 170729553)
     boolean bindAppWidgetId(in String callingPackage, int appWidgetId,
             int providerProfileId, in ComponentName providerComponent, in Bundle options);
-    @UnsupportedAppUsage(maxTargetSdk = 30, trackingBug = 170729553)
-    boolean bindRemoteViewsService(String callingPackage, int appWidgetId, in Intent intent,
-            IApplicationThread caller, IBinder token, IServiceConnection connection, long flags);
     void notifyProviderInheritance(in ComponentName[] componentNames);
     int getMaxBitmapMemory();
 
@@ -81,7 +77,7 @@ interface IAppWidgetService {
     boolean isBoundWidgetPackage(String packageName, int userId);
     boolean requestPinAppWidget(String packageName, in ComponentName providerComponent,
             in Bundle extras, in IntentSender resultIntent);
-    boolean isRequestPinAppWidgetSupported();
+    boolean isRequestPinAppWidgetSupported(String packageName);
     oneway void noteAppWidgetTapped(in String callingPackage, in int appWidgetId);
     boolean setWidgetPreview(in ComponentName providerComponent, in int widgetCategories,
             in RemoteViews preview);

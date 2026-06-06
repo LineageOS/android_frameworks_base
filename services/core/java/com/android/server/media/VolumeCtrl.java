@@ -46,9 +46,9 @@ public class VolumeCtrl {
             + "\t\t--get           outputs the current volume\n"
             + "\t\t--show          shows the UI during the volume change\n"
             + "\texamples:\n"
-            + "\t\tadb shell media volume --show --stream 3 --set 11\n"
-            + "\t\tadb shell media volume --stream 0 --adj lower\n"
-            + "\t\tadb shell media volume --stream 3 --get\n"
+            + "\t\tadb shell cmd media_session volume --show --stream 3 --set 11\n"
+            + "\t\tadb shell cmd media_session volume --stream 0 --adj lower\n"
+            + "\t\tadb shell cmd media_session volume --stream 3 --get\n"
     );
 
     private static final int VOLUME_CONTROL_MODE_SET = 1;
@@ -60,8 +60,10 @@ public class VolumeCtrl {
 
     /**
      * Runs a given MediaShellCommand
+     *
+     * @return an exit code, where non-zero indicates an error.
      */
-    public static void run(MediaShellCommand cmd) throws Exception {
+    public static int run(MediaShellCommand cmd) throws Exception {
         //----------------------------------------
         // Default parameters
         int stream = AudioManager.STREAM_MUSIC;
@@ -109,7 +111,7 @@ public class VolumeCtrl {
         if (mode == VOLUME_CONTROL_MODE_ADJUST) {
             if (adjustment == null) {
                 cmd.showError("Error: no valid volume adjustment (null)");
-                return;
+                return -1;
             }
             switch (adjustment) {
                 case ADJUST_RAISE: adjDir = AudioManager.ADJUST_RAISE; break;
@@ -119,7 +121,7 @@ public class VolumeCtrl {
                     cmd.showError("Error: no valid volume adjustment, was " + adjustment
                             + ", expected " + ADJUST_LOWER + "|" + ADJUST_SAME + "|"
                             + ADJUST_RAISE);
-                    return;
+                    return -1;
             }
         }
 
@@ -141,7 +143,7 @@ public class VolumeCtrl {
                                 + "(should be in [%d..%d])", volIndex, stream,
                         audioService.getStreamMinVolume(stream),
                         audioService.getStreamMaxVolume(stream)));
-                return;
+                return -1;
             }
         }
 
@@ -159,6 +161,7 @@ public class VolumeCtrl {
                     + " in range [" + audioService.getStreamMinVolume(stream)
                     + ".." + audioService.getStreamMaxVolume(stream) + "]");
         }
+        return 0;
     }
 
     static String streamName(int stream) {

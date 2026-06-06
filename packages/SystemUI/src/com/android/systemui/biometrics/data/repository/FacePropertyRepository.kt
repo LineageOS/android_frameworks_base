@@ -26,12 +26,12 @@ import android.hardware.face.IFaceAuthenticatorsRegisteredCallback
 import android.util.Log
 import android.util.RotationUtils
 import android.util.Size
+import com.android.systemui.Flags
 import com.android.systemui.biometrics.shared.model.FaceSensorInfo
 import com.android.systemui.biometrics.shared.model.LockoutMode
 import com.android.systemui.biometrics.shared.model.toFaceSensorInfo
 import com.android.systemui.biometrics.shared.model.toLockoutMode
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
-import com.android.systemui.common.coroutine.ConflatedCallbackFlow
 import com.android.systemui.common.ui.data.repository.ConfigurationRepository
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
@@ -42,6 +42,8 @@ import com.android.systemui.display.shared.model.DisplayRotation
 import com.android.systemui.display.shared.model.toRotation
 import com.android.systemui.keyguard.shared.model.DevicePosture
 import com.android.systemui.res.R
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
+import dagger.Lazy
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -96,12 +98,12 @@ constructor(
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     private val faceManager: FaceManager?,
     private val cameraManager: CameraManager,
-    displayStateRepository: DisplayStateRepository,
+    private val displayStateRepositoryLazy: Lazy<DisplayStateRepository>,
     configurationRepository: ConfigurationRepository,
 ) : FacePropertyRepository {
 
     override val sensorInfo: StateFlow<FaceSensorInfo?> =
-        ConflatedCallbackFlow.conflatedCallbackFlow {
+        conflatedCallbackFlow {
                 val callback =
                     object : IFaceAuthenticatorsRegisteredCallback.Stub() {
                         override fun onAllAuthenticatorsRegistered(
@@ -127,7 +129,7 @@ constructor(
     private var currentPhysicalCameraId: String? = null
 
     override val cameraInfo: StateFlow<CameraInfo?> =
-        ConflatedCallbackFlow.conflatedCallbackFlow {
+        conflatedCallbackFlow {
                 val callback =
                     object : CameraManager.AvailabilityCallback() {
 
@@ -212,8 +214,8 @@ constructor(
                 } else {
                     combine(
                         defaultSensorLocation,
-                        displayStateRepository.currentRotation,
-                        displayStateRepository.currentDisplaySize,
+                        displayStateRepositoryLazy.get().currentRotation,
+                        displayStateRepositoryLazy.get().currentDisplaySize,
                         configurationRepository.scaleForResolution,
                     ) { defaultLocation, displayRotation, displaySize, scaleForResolution ->
                         computeCurrentFaceLocation(
@@ -237,18 +239,20 @@ constructor(
         displaySize: Size,
         scaleForResolution: Float,
     ): Point? {
-        if (defaultLocation == null) {
-            return null
-        }
+        val naturalDisplayLocation =
+            if (defaultLocation != null) {
+                Point(
+                    (defaultLocation.x * scaleForResolution).toInt(),
+                    (defaultLocation.y * scaleForResolution).toInt(),
+                )
+            } else if (Flags.faceUnlockDefaultRippleLocationFix()) {
+                // top-center of the screen in its natural orientation
+                Point(displaySize.width / 2, 0)
+            } else {
+                return null
+            }
 
-        return rotateToCurrentOrientation(
-            Point(
-                (defaultLocation.x * scaleForResolution).toInt(),
-                (defaultLocation.y * scaleForResolution).toInt(),
-            ),
-            rotation,
-            displaySize,
-        )
+        return rotateToCurrentOrientation(naturalDisplayLocation, rotation, displaySize)
     }
 
     private fun rotateToCurrentOrientation(

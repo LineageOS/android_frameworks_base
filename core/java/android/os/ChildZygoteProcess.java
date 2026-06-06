@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.net.LocalSocketAddress;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -25,10 +26,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /**
  * Represents a connection to a child-zygote process. A child-zygote is spawend from another
  * zygote process using {@link startChildZygote()}.
- *
- * {@hide}
  */
-public class ChildZygoteProcess extends ZygoteProcess {
+@Hide
+public class ChildZygoteProcess {
+    /**
+     * The underlying ZygoteProcess.
+     */
+    private final IZygoteProcess mZygoteProcess;
+
     /**
      * The PID of the child zygote process.
      */
@@ -45,12 +50,34 @@ public class ChildZygoteProcess extends ZygoteProcess {
      */
     private AtomicBoolean mDead;
 
-
-    ChildZygoteProcess(LocalSocketAddress socketAddress, int pid, int uid) {
-        super(socketAddress, null);
+    private ChildZygoteProcess(IZygoteProcess zygoteProcess, int pid, int uid) {
         mPid = pid;
         mUid = uid;
         mDead = new AtomicBoolean(false);
+        mZygoteProcess = zygoteProcess;
+    }
+
+    /**
+     * Create the managed variant of ChildZygoteProcess
+     */
+    public static ChildZygoteProcess createManagedChildZygoteProcess(
+            LocalSocketAddress socketAddress, int pid, int uid) {
+        return new ChildZygoteProcess(new ZygoteProcess(socketAddress, null), pid, uid);
+    }
+
+    /**
+     * Create the native variant of ChildZygoteProcess
+     */
+    public static ChildZygoteProcess createNativeChildZygoteProcess(
+            LocalSocketAddress socketAddress, int pid, int uid) {
+        return new ChildZygoteProcess(new NativeZygoteProcess(socketAddress), pid, uid);
+    }
+
+    /**
+     * Return the underlying IZygoteProcess.
+     */
+    public IZygoteProcess getZygoteProcess() {
+        return mZygoteProcess;
     }
 
     /**

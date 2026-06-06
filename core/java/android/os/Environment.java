@@ -17,7 +17,7 @@
 package android.os;
 
 import android.Manifest;
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -75,7 +75,7 @@ public class Environment {
     private static final String ENV_SYSTEM_EXT_ROOT = "SYSTEM_EXT_ROOT";
     private static final String ENV_APEX_ROOT = "APEX_ROOT";
 
-    /** {@hide} */
+    @Hide
     public static final String DIR_ANDROID = "Android";
     private static final String DIR_DATA = "data";
     private static final String DIR_MEDIA = "media";
@@ -87,19 +87,25 @@ public class Environment {
      * The folder name prefix for the user credential protected data directory. This is exposed for
      * use in string path caching for {@link ApplicationInfo} objects, and should not be accessed
      * directly otherwise. Prefer {@link #getDataUserCeDirectory(String, int)}.
-     * {@hide}
      */
+    @Hide
     public static final String DIR_USER_CE = "user";
 
     /**
      * The folder name prefix for the user device protected data directory. This is exposed for use
      * in string path caching for {@link ApplicationInfo} objects, and should not be accessed
      * directly otherwise. Prefer {@link #getDataUserDeDirectory(String, int)}.
-     * {@hide}
      */
+    @Hide
     public static final String DIR_USER_DE = "user_de";
 
-    /** {@hide} */
+    /**
+     * The suffix to attach to the PCC specific storage of an application
+     */
+    @Hide
+    public static final String PCC_DATA_DIRECTORY_SUFFIX = "-pcc";
+
+    @Hide
     @Deprecated
     public static final String DIRECTORY_ANDROID = DIR_ANDROID;
 
@@ -217,14 +223,14 @@ public class Environment {
         initForCurrentUser();
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public static void initForCurrentUser() {
         final int userId = UserHandle.myUserId();
         sCurrentUser = new UserEnvironment(userId);
     }
 
-    /** {@hide} */
+    @Hide
     public static class UserEnvironment {
         private final int mUserId;
 
@@ -307,8 +313,6 @@ public class Environment {
     /**
      * Return root directory of the "oem" partition holding OEM customizations,
      * if any. If present, the partition is mounted read-only.
-     *
-     * @hide
      */
     @SystemApi
     public static @NonNull File getOemDirectory() {
@@ -318,8 +322,6 @@ public class Environment {
     /**
      * Return root directory of the "odm" partition holding ODM customizations,
      * if any. If present, the partition is mounted read-only.
-     *
-     * @hide
      */
     @SystemApi
     public static @NonNull File getOdmDirectory() {
@@ -329,7 +331,6 @@ public class Environment {
     /**
      * Return root directory of the "vendor" partition that holds vendor-provided
      * software that should persist across simple reflashing of the "system" partition.
-     * @hide
      */
     @SystemApi
     public static @NonNull File getVendorDirectory() {
@@ -339,8 +340,6 @@ public class Environment {
     /**
      * Return root directory of the "product" partition holding product-specific
      * customizations if any. If present, the partition is mounted read-only.
-     *
-     * @hide
      */
     @SystemApi
     public static @NonNull File getProductDirectory() {
@@ -354,7 +353,6 @@ public class Environment {
      * @deprecated This directory is not guaranteed to exist.
      *             Its name is changed to "system_ext" because the partition's purpose is changed.
      *             {@link #getSystemExtDirectory()}
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -365,8 +363,6 @@ public class Environment {
     /**
      * Return root directory of the "system_ext" partition holding system partition's extension
      * If present, the partition is mounted read-only.
-     *
-     * @hide
      */
     @SystemApi
     public static @NonNull File getSystemExtDirectory() {
@@ -376,9 +372,8 @@ public class Environment {
     /**
      * Return root directory of the apex mount point, where all the apex modules are made available
      * to the rest of the system.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull File getApexDirectory() {
         return DIR_APEX_ROOT;
     }
@@ -393,8 +388,8 @@ public class Environment {
      *             {@link #getDataSystemCeDirectory(int)} or
      *             {@link #getDataSystemDeDirectory(int)}, both of which support
      *             fast user wipe.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static File getUserSystemDirectory(int userId) {
         return newFilePrep(new File(getDataSystemDirectory(), "users"), Integer.toString(userId));
@@ -410,8 +405,8 @@ public class Environment {
      *             {@link #getDataMiscCeDirectory(int)} which is protected with
      *             user credentials or {@link #getDataMiscDeDirectory(int)}
      *             which supports fast user wipe.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static File getUserConfigDirectory(int userId) {
         return newFilePrep(new File(new File(
@@ -427,13 +422,13 @@ public class Environment {
 
     /**
      * @see #getDataDirectory()
-     * @hide
      */
+    @Hide
     public static String getDataDirectoryPath() {
         return DIR_ANDROID_DATA_PATH;
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataDirectory(String volumeUuid) {
         if (TextUtils.isEmpty(volumeUuid)) {
             return DIR_ANDROID_DATA;
@@ -442,7 +437,7 @@ public class Environment {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String getDataDirectoryPath(String volumeUuid) {
         if (TextUtils.isEmpty(volumeUuid)) {
             return DIR_ANDROID_DATA_PATH;
@@ -451,12 +446,12 @@ public class Environment {
         }
     }
 
-    /** {@hide} */
+    @Hide
     public static File getExpandDirectory() {
         return DIR_ANDROID_EXPAND;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public static File getDataSystemDirectory() {
         return newFilePrep(getDataDirectory(), "system");
@@ -464,17 +459,16 @@ public class Environment {
 
     /**
      * Returns the base directory for per-user system directory, device encrypted.
-     * {@hide}
      */
     @SystemApi
-    @FlaggedApi(android.crashrecovery.flags.Flags.FLAG_ENABLE_CRASHRECOVERY)
     public static @NonNull File getDataSystemDeviceProtectedDirectory() {
         return buildPathPrep(getDataDirectory(), "system_de");
     }
 
-    /** Use {@link #getDataSystemDeviceProtectedDirectory()} instead.
-     * {@hide}
+    /**
+     * Use {@link #getDataSystemDeviceProtectedDirectory()} instead.
      */
+    @Hide
     @Deprecated
     public static @NonNull File getDataSystemDeDirectory() {
         return buildPathPrep(getDataDirectory(), "system_de");
@@ -482,8 +476,8 @@ public class Environment {
 
     /**
      * Returns the base directory for per-user system directory, credential encrypted.
-     * {@hide}
      */
+    @Hide
     public static File getDataSystemCeDirectory() {
         return buildPathPrep(getDataDirectory(), "system_ce");
     }
@@ -501,9 +495,8 @@ public class Environment {
      * <p>
      * New code should <em>strongly</em> prefer storing sensitive data in these
      * credential encrypted areas.
-     *
-     * @hide
      */
+    @Hide
     public static File getDataSystemCeDirectory(int userId) {
         return buildPathPrep(getDataDirectory(), "system_ce", String.valueOf(userId));
     }
@@ -521,51 +514,50 @@ public class Environment {
      * <p>
      * New code should <em>strongly</em> avoid storing sensitive data in these
      * device encrypted areas.
-     *
-     * @hide
      */
+    @Hide
     public static File getDataSystemDeDirectory(int userId) {
         return buildPathPrep(getDataDirectory(), "system_de", String.valueOf(userId));
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataMiscDirectory() {
         return newFilePrep(getDataDirectory(), "misc");
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataMiscCeDirectory() {
         return buildPathPrep(getDataDirectory(), "misc_ce");
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataMiscCeDirectory(int userId) {
         return buildPathPrep(getDataDirectory(), "misc_ce", String.valueOf(userId));
     }
 
-    /** {@hide} */
+    @Hide
     private static File getDataMiscCeDirectory(String volumeUuid, int userId) {
         return buildPathPrep(getDataDirectory(volumeUuid), "misc_ce", String.valueOf(userId));
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataMiscCeSharedSdkSandboxDirectory(String volumeUuid, int userId,
             String packageName) {
         return buildPathPrep(getDataMiscCeDirectory(volumeUuid, userId), "sdksandbox",
                 packageName, "shared");
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataMiscDeDirectory(int userId) {
         return buildPathPrep(getDataDirectory(), "misc_de", String.valueOf(userId));
     }
 
-    /** {@hide} */
+    @Hide
     private static File getDataMiscDeDirectory(String volumeUuid, int userId) {
         return buildPathPrep(getDataDirectory(volumeUuid), "misc_de", String.valueOf(userId));
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataMiscDeSharedSdkSandboxDirectory(String volumeUuid, int userId,
             String packageName) {
         return buildPathPrep(getDataMiscDeDirectory(volumeUuid, userId), "sdksandbox",
@@ -576,47 +568,47 @@ public class Environment {
         return buildPathPrep(getDataDirectory(), "misc", "profiles", "cur", String.valueOf(userId));
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataVendorCeDirectory(int userId) {
         return buildPathPrep(getDataDirectory(), "vendor_ce", String.valueOf(userId));
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataVendorDeDirectory(int userId) {
         return buildPathPrep(getDataDirectory(), "vendor_de", String.valueOf(userId));
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataRefProfilesDePackageDirectory(String packageName) {
         return buildPathPrep(getDataDirectory(), "misc", "profiles", "ref", packageName);
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataProfilesDePackageDirectory(int userId, String packageName) {
         return buildPathPrep(getDataProfilesDeDirectory(userId), packageName);
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataAppDirectory(String volumeUuid) {
         return newFilePrep(getDataDirectory(volumeUuid), "app");
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataStagingDirectory(String volumeUuid) {
         return newFilePrep(getDataDirectory(volumeUuid), "app-staging");
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataUserCeDirectory(String volumeUuid) {
         return newFilePrep(getDataDirectory(volumeUuid), DIR_USER_CE);
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataUserCeDirectory(String volumeUuid, int userId) {
         return newFilePrep(getDataUserCeDirectory(volumeUuid), String.valueOf(userId));
     }
 
-    /** {@hide} */
+    @Hide
     @NonNull
     public static File getDataUserCePackageDirectory(@Nullable String volumeUuid, int userId,
             @NonNull String packageName) {
@@ -637,8 +629,6 @@ public class Environment {
      *
      * @see ApplicationInfo#credentialProtectedDataDir
      * @return A file to the directory.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -648,22 +638,47 @@ public class Environment {
         return getDataUserCePackageDirectory(volumeUuid, user.getIdentifier(), packageName);
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataUserDeDirectory(String volumeUuid) {
         return newFilePrep(getDataDirectory(volumeUuid), DIR_USER_DE);
     }
 
-    /** {@hide} */
+    @Hide
     public static File getDataUserDeDirectory(String volumeUuid, int userId) {
         return newFilePrep(getDataUserDeDirectory(volumeUuid), String.valueOf(userId));
     }
 
-    /** {@hide} */
+    @Hide
     @NonNull
     public static File getDataUserDePackageDirectory(@Nullable String volumeUuid, int userId,
             @NonNull String packageName) {
         // TODO: keep consistent with installd
         return newFilePrep(getDataUserDeDirectory(volumeUuid, userId), packageName);
+    }
+
+    /**
+     * Retrieve the device encrypted data directory for a specific PCC package of a specific user.
+     */
+    @Hide
+    @NonNull
+    public static File getPccDataUserDePackageDirectory(@Nullable String volumeUuid, int userId,
+            @NonNull String packageName) {
+        // TODO: keep consistent with installd
+        String pccPackageName = packageName + PCC_DATA_DIRECTORY_SUFFIX;
+        return newFilePrep(getDataUserDeDirectory(volumeUuid, userId), pccPackageName);
+    }
+
+    /**
+     * Retrieve the credential encrypted data directory for a specific PCC package of a specific
+     * user.
+     */
+    @Hide
+    @NonNull
+    public static File getPccDataUserCePackageDirectory(@Nullable String volumeUuid, int userId,
+            @NonNull String packageName) {
+        // TODO: keep consistent with installd
+        String pccPackageName = packageName + PCC_DATA_DIRECTORY_SUFFIX;
+        return newFilePrep(getDataUserCeDirectory(volumeUuid, userId), pccPackageName);
     }
 
     /**
@@ -679,8 +694,6 @@ public class Environment {
      *
      * @see ApplicationInfo#deviceProtectedDataDir
      * @return A file to the directory.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -695,32 +708,32 @@ public class Environment {
      * <p>This directory may contain pre-loaded content such as
      * {@link #getDataPreloadsDemoDirectory() demo videos} and
      * {@link #getDataPreloadsAppsDirectory() APK files} .
-     * {@hide}
      */
+    @Hide
     public static File getDataPreloadsDirectory() {
         return newFilePrep(getDataDirectory(), "preloads");
     }
 
     /**
      * @see #getDataPreloadsDirectory()
-     * {@hide}
      */
+    @Hide
     public static File getDataPreloadsDemoDirectory() {
         return newFilePrep(getDataPreloadsDirectory(), "demo");
     }
 
     /**
      * @see #getDataPreloadsDirectory()
-     * {@hide}
      */
+    @Hide
     public static File getDataPreloadsAppsDirectory() {
         return newFilePrep(getDataPreloadsDirectory(), "apps");
     }
 
     /**
      * @see #getDataPreloadsDirectory()
-     * {@hide}
      */
+    @Hide
     public static File getDataPreloadsMediaDirectory() {
         return newFilePrep(getDataPreloadsDirectory(), "media");
     }
@@ -728,8 +741,8 @@ public class Environment {
     /**
      * Returns location of preloaded cache directory for package name
      * @see #getDataPreloadsDirectory()
-     * {@hide}
      */
+    @Hide
     public static File getDataPreloadsFileCacheDirectory(String packageName) {
         return newFilePrep(getDataPreloadsFileCacheDirectory(), packageName);
     }
@@ -737,16 +750,16 @@ public class Environment {
     /**
      * Returns location of preloaded cache directory.
      * @see #getDataPreloadsDirectory()
-     * {@hide}
      */
+    @Hide
     public static File getDataPreloadsFileCacheDirectory() {
         return newFilePrep(getDataPreloadsDirectory(), "file_cache");
     }
 
     /**
      * Returns location of packages cache directory.
-     * {@hide}
      */
+    @Hide
     public static File getPackageCacheDirectory() {
         return newFilePrep(getDataSystemDirectory(), "package_cache");
     }
@@ -755,8 +768,6 @@ public class Environment {
      * Return locations where media files (such as ringtones, notification
      * sounds, or alarm sounds) may be located on internal storage. These are
      * typically indexed under {@link MediaStore#VOLUME_INTERNAL}.
-     *
-     * @hide
      */
     @SystemApi
     public static @NonNull Collection<File> getInternalMediaDirectories() {
@@ -846,14 +857,14 @@ public class Environment {
         return sCurrentUser.getExternalDirs()[0];
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     @RavenwoodThrow(reason = "not supporting env var based API for now")
     public static File getLegacyExternalStorageDirectory() {
         return newFilePrep(getEnvPath(ENV_EXTERNAL_STORAGE));
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @RavenwoodThrow(reason = "not supporting env var based API for now")
     public static File getLegacyExternalStorageObbDirectory() {
@@ -1016,8 +1027,8 @@ public class Environment {
      *   <li>{@link #DIRECTORY_AUDIOBOOKS}
      *   <li>{@link #DIRECTORY_RECORDINGS}
      * </ul>
-     * @hide
      */
+    @Hide
     public static final String[] STANDARD_DIRECTORIES = {
             DIRECTORY_MUSIC,
             DIRECTORY_PODCASTS,
@@ -1033,9 +1044,7 @@ public class Environment {
             DIRECTORY_RECORDINGS,
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean isStandardDirectory(String dir) {
         for (String valid : STANDARD_DIRECTORIES) {
             if (valid.equals(dir)) {
@@ -1045,30 +1054,41 @@ public class Environment {
         return false;
     }
 
-    /** {@hide} */ public static final int HAS_MUSIC = 1 << 0;
-    /** {@hide} */ public static final int HAS_PODCASTS = 1 << 1;
-    /** {@hide} */ public static final int HAS_RINGTONES = 1 << 2;
-    /** {@hide} */ public static final int HAS_ALARMS = 1 << 3;
-    /** {@hide} */ public static final int HAS_NOTIFICATIONS = 1 << 4;
-    /** {@hide} */ public static final int HAS_PICTURES = 1 << 5;
-    /** {@hide} */ public static final int HAS_MOVIES = 1 << 6;
-    /** {@hide} */ public static final int HAS_DOWNLOADS = 1 << 7;
-    /** {@hide} */ public static final int HAS_DCIM = 1 << 8;
-    /** {@hide} */ public static final int HAS_DOCUMENTS = 1 << 9;
-    /** {@hide} */ public static final int HAS_AUDIOBOOKS = 1 << 10;
-    /** {@hide} */ public static final int HAS_RECORDINGS = 1 << 11;
+    @Hide public static final int HAS_MUSIC = 1 << 0;
 
-    /** {@hide} */ public static final int HAS_ANDROID = 1 << 16;
-    /** {@hide} */ public static final int HAS_OTHER = 1 << 17;
+    @Hide public static final int HAS_PODCASTS = 1 << 1;
+
+    @Hide public static final int HAS_RINGTONES = 1 << 2;
+
+    @Hide public static final int HAS_ALARMS = 1 << 3;
+
+    @Hide public static final int HAS_NOTIFICATIONS = 1 << 4;
+
+    @Hide public static final int HAS_PICTURES = 1 << 5;
+
+    @Hide public static final int HAS_MOVIES = 1 << 6;
+
+    @Hide public static final int HAS_DOWNLOADS = 1 << 7;
+
+    @Hide public static final int HAS_DCIM = 1 << 8;
+
+    @Hide public static final int HAS_DOCUMENTS = 1 << 9;
+
+    @Hide public static final int HAS_AUDIOBOOKS = 1 << 10;
+
+    @Hide public static final int HAS_RECORDINGS = 1 << 11;
+
+    @Hide public static final int HAS_ANDROID = 1 << 16;
+
+    @Hide public static final int HAS_OTHER = 1 << 17;
 
     /**
      * Classify the content types present on the given external storage device.
      * <p>
      * This is typically useful for deciding if an inserted SD card is empty, or
      * if it contains content like photos that should be preserved.
-     *
-     * @hide
      */
+    @Hide
     public static int classifyExternalStorageDirectory(File dir) {
         int res = 0;
         for (File f : FileUtils.listFilesOrEmpty(dir)) {
@@ -1160,8 +1180,8 @@ public class Environment {
 
     /**
      * Returns the path for android-specific data on the SD card.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static File[] buildExternalStorageAndroidDataDirs() {
         throwIfUserRequired();
@@ -1170,8 +1190,8 @@ public class Environment {
 
     /**
      * Returns the path for android-specific OBB data on the SD card.
-     * @hide
      */
+    @Hide
     public static File[] buildExternalStorageAndroidObbDirs() {
         throwIfUserRequired();
         return sCurrentUser.buildExternalStorageAndroidObbDirs();
@@ -1179,8 +1199,8 @@ public class Environment {
 
     /**
      * Generates the raw path to an application's data
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static File[] buildExternalStorageAppDataDirs(String packageName) {
         throwIfUserRequired();
@@ -1189,8 +1209,8 @@ public class Environment {
 
     /**
      * Generates the raw path to an application's media
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static File[] buildExternalStorageAppMediaDirs(String packageName) {
         throwIfUserRequired();
@@ -1199,8 +1219,8 @@ public class Environment {
 
     /**
      * Generates the raw path to an application's OBB files
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static File[] buildExternalStorageAppObbDirs(String packageName) {
         throwIfUserRequired();
@@ -1209,8 +1229,8 @@ public class Environment {
 
     /**
      * Generates the path to an application's files.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static File[] buildExternalStorageAppFilesDirs(String packageName) {
         throwIfUserRequired();
@@ -1219,15 +1239,15 @@ public class Environment {
 
     /**
      * Generates the path to an application's cache.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static File[] buildExternalStorageAppCacheDirs(String packageName) {
         throwIfUserRequired();
         return sCurrentUser.buildExternalStorageAppCacheDirs(packageName);
     }
 
-    /** @hide */
+    @Hide
     public static File[] buildExternalStoragePublicDirs(@NonNull String dirType) {
         throwIfUserRequired();
         return sCurrentUser.buildExternalStoragePublicDirs(dirType);
@@ -1242,9 +1262,8 @@ public class Environment {
 
     /**
      * Return the metadata directory.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull File getMetadataDirectory() {
         return DIR_METADATA;
     }
@@ -1620,7 +1639,7 @@ public class Environment {
         return prep(path == null ? defaultPath : path);
     }
 
-    /** {@hide} */
+    @Hide
     public static void setUserRequired(boolean userRequired) {
         sUserRequired = userRequired;
     }
@@ -1634,9 +1653,8 @@ public class Environment {
 
     /**
      * Append path segments to each given base path, returning result.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static File[] buildPaths(File[] base, String... segments) {
         File[] result = new File[base.length];
@@ -1648,8 +1666,6 @@ public class Environment {
 
     /**
      * Append path segments to given base path, returning result.
-     *
-     * @hide
      */
     @TestApi
     public static File buildPath(File base, String... segments) {
@@ -1680,8 +1696,8 @@ public class Environment {
      * permission.
      *
      * @deprecated disabled now that FUSE has been replaced by sdcardfs
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public static File maybeTranslateEmulatedPathToInternal(File path) {

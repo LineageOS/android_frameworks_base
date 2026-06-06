@@ -18,17 +18,18 @@ package android.view;
 
 import static android.Manifest.permission.CONFIGURE_DISPLAY_COLOR_MODE;
 import static android.Manifest.permission.CONTROL_DISPLAY_BRIGHTNESS;
+import static android.hardware.flags.Flags.FLAG_DISPLAY_HDR_26Q2;
 import static android.hardware.flags.Flags.FLAG_OVERLAYPROPERTIES_CLASS_API;
 import static android.util.TypedValue.COMPLEX_UNIT_DIP;
 
-import static com.android.server.display.feature.flags.Flags.FLAG_DISPLAY_TOPOLOGY_API;
-import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUPPORTED_REFRESH_RATES;
-import static com.android.server.display.feature.flags.Flags.FLAG_HIGHEST_HDR_SDR_RATIO_API;
-import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_HAS_ARR_SUPPORT;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUGGESTED_FRAME_RATE;
+import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_GET_SUPPORTED_REFRESH_RATES;
+import static com.android.server.display.feature.flags.Flags.FLAG_FRAME_RATE_MAPPING_API;
+import static com.android.server.display.feature.flags.Flags.FLAG_HIGHEST_HDR_SDR_RATIO_API;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -66,6 +67,7 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.Executor;
@@ -104,7 +106,6 @@ public final class Display {
     private final DisplayManagerGlobal mGlobal;
     private final int mDisplayId;
     private final int mFlags;
-    private final int mType;
     private final int mOwnerUid;
     private final String mOwnerPackageName;
     private final Resources mResources;
@@ -114,6 +115,9 @@ public final class Display {
     @UnsupportedAppUsage
     private DisplayInfo mDisplayInfo; // never null
     private boolean mIsValid;
+
+    private List<FrameRateVelocityPoint> mCachedFrameRateVelocityMapping;
+    private DisplayInfo mLastCachedDisplayInfo;
 
     // Temporary display metrics structure used for compatibility mode.
     private final DisplayMetrics mTempMetrics = new DisplayMetrics();
@@ -141,33 +145,33 @@ public final class Display {
 
     /**
      * Invalid resolution width.
-     * @hide
      */
+    @Hide
     public static final int INVALID_DISPLAY_WIDTH = -1;
 
     /**
      * Invalid resolution height.
-     * @hide
      */
+    @Hide
     public static final int INVALID_DISPLAY_HEIGHT = -1;
 
     /**
      * Invalid refresh rate.
-     * @hide
      */
+    @Hide
     public static final float INVALID_DISPLAY_REFRESH_RATE = 0.0f;
 
     /**
      * The default display group id, which is the display group id of the primary display assuming
      * there is one.
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_DISPLAY_GROUP = 0;
 
     /**
      * Invalid display group id.
-     * @hide
      */
+    @Hide
     public static final int INVALID_DISPLAY_GROUP = -1;
 
     /**
@@ -279,8 +283,8 @@ public final class Display {
      * @see KeyguardManager#isDeviceSecure()
      * @see KeyguardManager#isDeviceLocked()
      * @see #getFlags
-     * @hide
      */
+    @Hide
     // TODO (b/114338689): Remove the flag and use IWindowManager#shouldShowWithInsecureKeyguard
     public static final int FLAG_CAN_SHOW_WITH_INSECURE_KEYGUARD = 1 << 5;
 
@@ -293,8 +297,8 @@ public final class Display {
      * <p>Note that this flag doesn't work without {@link #FLAG_TRUSTED}</p>
      *
      * @see #getFlags()
-     * @hide
      */
+    @Hide
     public static final int FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS = 1 << 6;
 
     /**
@@ -303,7 +307,6 @@ public final class Display {
      * @see #FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS
      *
      * @see #getFlags()
-     * @hide
      */
     @TestApi
     public static final int FLAG_TRUSTED = 1 << 7;
@@ -311,17 +314,14 @@ public final class Display {
     /**
      * Flag: Indicates that the display should not be a part of the default DisplayGroup and
      * instead be part of a new DisplayGroup.
-     *
-     * @hide
      * @see #getFlags()
      */
+    @Hide
     public static final int FLAG_OWN_DISPLAY_GROUP = 1 << 8;
 
     /**
      * Flag: Indicates that the display should always be unlocked. Only valid on virtual displays
      * that aren't in the default display group.
-     *
-     * @hide
      * @see #getFlags()
      */
     @SuppressLint("UnflaggedApi") // Promotion to TestApi
@@ -331,8 +331,6 @@ public final class Display {
     /**
      * Flag: Indicates that the display should not play sound effects or perform haptic feedback
      * when the user touches the screen.
-     *
-     * @hide
      * @see #getFlags()
      */
     @SuppressLint("UnflaggedApi") // Promotion to TestApi
@@ -342,13 +340,12 @@ public final class Display {
     /**
      * Flag: Indicates that the display maintains its own focus and touch mode.
      *
-     * This flag is similar to {@link com.android.internal.R.bool.config_perDisplayFocusEnabled} in
+     * This flag is similar to {@link com.android.internal.R.bool#config_perDisplayFocusEnabled} in
      * behavior, but only applies to the specific display instead of system-wide to all displays.
      *
      * Note: The display must be trusted in order to have its own focus.
      *
      * @see #FLAG_TRUSTED
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // Promotion to TestApi
     @TestApi
@@ -376,10 +373,9 @@ public final class Display {
      * Enabling this flag on a display implicitly disables showing any IME. This is not intended
      * behavior but cannot be fixed until b/262520411 is implemented. If you need IME on display do
      * not set this flag.
-     *
-     * @hide
      * @see #getFlags()
      */
+    @Hide
     public static final int FLAG_STEAL_TOP_FOCUS_DISABLED = 1 << 12;
 
     /**
@@ -387,18 +383,16 @@ public final class Display {
      * <p>
      * This flag identifies complementary displays that are facing away from the user.
      * </p>
-     *
-     * @hide
      * @see #getFlags()
      */
+    @Hide
     public static final int FLAG_REAR = 1 << 13;
 
     /**
      * Display flag: Indicates that the orientation of this display is not fixed and is coupled to
      * the orientation of its content.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_ROTATES_WITH_CONTENT = 1 << 14;
 
     /**
@@ -408,23 +402,22 @@ public final class Display {
      *
      * Note that this flag shouldn't be enabled with {@link #FLAG_PRIVATE} or
      * {@link #FLAG_SHOULD_SHOW_SYSTEM_DECORATIONS} at the same time; otherwise it will be ignored.
-     *
-     * @hide
      */
+    @TestApi
+    @FlaggedApi(com.android.server.display.feature.flags.Flags
+            .FLAG_VIRTUAL_DISPLAYS_SUPPORT_DESKTOP_MODE)
     public static final int FLAG_ALLOWS_CONTENT_MODE_SWITCH = 1 << 15;
 
     /**
      * Display flag: Indicates that the contents of the display should not be scaled
      * to fit the physical screen dimensions.  Used for development only to emulate
      * devices with smaller physicals screens while preserving density.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_SCALING_DISABLED = 1 << 30;
 
     /**
      * Display type: Unknown display type.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -432,14 +425,12 @@ public final class Display {
 
     /**
      * Display type: Physical display connected through an internal port.
-     * @hide
      */
     @TestApi
     public static final int TYPE_INTERNAL = 1;
 
     /**
      * Display type: Physical display connected through an external port.
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
@@ -447,7 +438,6 @@ public final class Display {
 
     /**
      * Display type: WiFi display.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -455,14 +445,12 @@ public final class Display {
 
     /**
      * Display type: Overlay display.
-     * @hide
      */
     @TestApi
     public static final int TYPE_OVERLAY = 4;
 
     /**
      * Display type: Virtual display.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -471,8 +459,8 @@ public final class Display {
     /**
      * The maximum display type value.
      * Helpful to get all possible display values.
-     * @hide
      */
+    @Hide
     public static final int TYPE_MAX = TYPE_VIRTUAL;
 
     /**
@@ -538,66 +526,78 @@ public final class Display {
      */
     public static final int STATE_ON_SUSPEND = ViewProtoEnums.DISPLAY_STATE_ON_SUSPEND; // 6
 
+    @Hide
+    @IntDef(prefix = {"STATE_"}, value = {
+            STATE_UNKNOWN,
+            STATE_OFF,
+            STATE_ON,
+            STATE_DOZE,
+            STATE_DOZE_SUSPEND,
+            STATE_VR,
+            STATE_ON_SUSPEND
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface DisplayState {}
+
     /**
      * The cause of the display state change is unknown.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_REASON_UNKNOWN = ViewProtoEnums.DISPLAY_STATE_REASON_UNKNOWN;
 
     /**
      * The default power and display policy caused the display state.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_REASON_DEFAULT_POLICY =
             ViewProtoEnums.DISPLAY_STATE_REASON_DEFAULT_POLICY;
 
     /**
      * The display state was changed due to acquiring a draw wake lock.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_REASON_DRAW_WAKE_LOCK =
             ViewProtoEnums.DISPLAY_STATE_REASON_DRAW_WAKE_LOCK;
 
     /**
      * The display state was changed due to display offloading.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_REASON_OFFLOAD = ViewProtoEnums.DISPLAY_STATE_REASON_OFFLOAD;
 
     /**
      * The display state was changed due to a tilt event.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_REASON_TILT = ViewProtoEnums.DISPLAY_STATE_REASON_TILT;
 
     /**
      * The display state was changed due to the dream manager.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_REASON_DREAM_MANAGER =
             ViewProtoEnums.DISPLAY_STATE_REASON_DREAM_MANAGER;
 
     /**
      * The display state was changed due to a {@link KeyEvent}.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_REASON_KEY = ViewProtoEnums.DISPLAY_STATE_REASON_KEY;
 
     /**
      * The display state was changed due to a {@link MotionEvent}.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_REASON_MOTION = ViewProtoEnums.DISPLAY_STATE_REASON_MOTION;
 
-    /** @hide */
+    /**
+     * The display state was changed due to an accessibility event.
+     */
+    @Hide
+    public static final int STATE_REASON_ACCESSIBILITY =
+            ViewProtoEnums.DISPLAY_STATE_REASON_ACCESSIBILITY;
+
+    @Hide
     @IntDef(prefix = {"STATE_REASON_"}, value = {
         STATE_REASON_UNKNOWN,
         STATE_REASON_DEFAULT_POLICY,
@@ -607,6 +607,7 @@ public final class Display {
         STATE_REASON_DREAM_MANAGER,
         STATE_REASON_KEY,
         STATE_REASON_MOTION,
+        STATE_REASON_ACCESSIBILITY,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface StateReason {}
@@ -616,36 +617,44 @@ public final class Display {
 
     /**
      * Display color mode: The current color mode is unknown or invalid.
-     * @hide
      */
+    @Hide
     public static final int COLOR_MODE_INVALID = -1;
 
     /**
      * Display color mode: The default or native gamut of the display.
-     * @hide
      */
+    @Hide
     public static final int COLOR_MODE_DEFAULT = 0;
 
-    /** @hide */
+    @Hide
     public static final int COLOR_MODE_BT601_625 = 1;
-    /** @hide */
+
+    @Hide
     public static final int COLOR_MODE_BT601_625_UNADJUSTED = 2;
-    /** @hide */
+
+    @Hide
     public static final int COLOR_MODE_BT601_525 = 3;
-    /** @hide */
+
+    @Hide
     public static final int COLOR_MODE_BT601_525_UNADJUSTED = 4;
-    /** @hide */
+
+    @Hide
     public static final int COLOR_MODE_BT709 = 5;
-    /** @hide */
+
+    @Hide
     public static final int COLOR_MODE_DCI_P3 = 6;
-    /** @hide */
+
+    @Hide
     public static final int COLOR_MODE_SRGB = 7;
-    /** @hide */
+
+    @Hide
     public static final int COLOR_MODE_ADOBE_RGB = 8;
-    /** @hide */
+
+    @Hide
     public static final int COLOR_MODE_DISPLAY_P3 = 9;
 
-    /** @hide **/
+    @Hide
     @IntDef(prefix = {"COLOR_MODE_"}, value = {
             COLOR_MODE_INVALID,
             COLOR_MODE_DEFAULT,
@@ -665,23 +674,21 @@ public final class Display {
     /**
      * Indicates that when display is removed, all its activities will be moved to the primary
      * display and the topmost activity should become focused.
-     *
-     * @hide
      */
+    @Hide
     // TODO (b/114338689): Remove the flag and use WindowManager#REMOVE_CONTENT_MODE_MOVE_TO_PRIMARY
     public static final int REMOVE_MODE_MOVE_CONTENT_TO_PRIMARY = 0;
+
     /**
      * Indicates that when display is removed, all its stacks and tasks will be removed, all
      * activities will be destroyed according to the usual lifecycle.
-     *
-     * @hide
      */
     // TODO (b/114338689): Remove the flag and use WindowManager#REMOVE_CONTENT_MODE_DESTROY
     @SuppressLint("UnflaggedApi") // Promotion to TestApi
     @TestApi
     public static final int REMOVE_MODE_DESTROY_CONTENT = 1;
 
-    /** @hide */
+    @Hide
     public static final int DISPLAY_MODE_ID_FOR_FRAME_RATE_OVERRIDE = 0xFF;
 
     /**
@@ -695,8 +702,8 @@ public final class Display {
      *
      * @see android.content.Context#getDisplay()
      * @see android.content.Context#createDisplayContext(Display)
-     * @hide
      */
+    @Hide
     public Display(DisplayManagerGlobal global, int displayId, /*@NotNull*/ DisplayInfo displayInfo,
             DisplayAdjustments daj) {
         this(global, displayId, displayInfo, daj, null /*res*/);
@@ -706,14 +713,15 @@ public final class Display {
      * Internal method to create a display.
      * The display created with this method will be adjusted based on the adjustments in the
      * supplied {@link Resources}.
-     *
-     * @hide
      */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public Display(DisplayManagerGlobal global, int displayId, /*@NotNull*/ DisplayInfo displayInfo,
             Resources res) {
         this(global, displayId, displayInfo, null /*daj*/, res);
     }
 
+    @android.ravenwood.annotation.RavenwoodKeep
     private Display(DisplayManagerGlobal global, int displayId,
             /*@NotNull*/ DisplayInfo displayInfo, DisplayAdjustments daj, Resources res) {
         mGlobal = global;
@@ -727,7 +735,6 @@ public final class Display {
 
         // Cache properties that cannot change as long as the display is valid.
         mFlags = displayInfo.flags;
-        mType = displayInfo.type;
         mOwnerUid = displayInfo.ownerUid;
         mOwnerPackageName = displayInfo.ownerPackageName;
     }
@@ -739,6 +746,7 @@ public final class Display {
      * The default display has id {@link #DEFAULT_DISPLAY}.
      * </p>
      */
+    @android.ravenwood.annotation.RavenwoodKeep
     public int getDisplayId() {
         return mDisplayId;
     }
@@ -749,8 +757,7 @@ public final class Display {
      * Unique id is different from display id because physical displays have stable unique id across
      * reboots.
      *
-     * @see com.android.service.display.DisplayDevice#hasStableUniqueId().
-     * @hide
+     * @see com.android.service.display.DisplayDevice#hasStableUniqueId()
      */
     @TestApi
     public @Nullable String getUniqueId() {
@@ -782,8 +789,8 @@ public final class Display {
      *
      * @param outDisplayInfo The object to receive the copy of the display information.
      * @return True if the display is still valid.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public boolean getDisplayInfo(DisplayInfo outDisplayInfo) {
         synchronized (mLock) {
@@ -800,8 +807,8 @@ public final class Display {
      * are placed to be managed by surface flinger.
      *
      * @return The display's layer stack number.
-     * @hide
      */
+    @Hide
     public int getLayerStack() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
@@ -834,21 +841,22 @@ public final class Display {
      * @see #TYPE_WIFI
      * @see #TYPE_OVERLAY
      * @see #TYPE_VIRTUAL
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
     public int getType() {
-        return mType;
+        synchronized (mLock) {
+            updateDisplayInfoLocked();
+            return mDisplayInfo.type;
+        }
     }
 
     /**
-     * Check if this is a built-in display, i.e. one that is physically part of the device rather
-     * than one connected via an external cable, or a Wi-Fi/Overlay/Virtual one.
+     * Check if this is a built-in display. A built-in display is physically part of the device;
+     * it's not connected via an external cable, or a Wi-Fi/Overlay/Virtual display.
      */
-    @FlaggedApi(FLAG_DISPLAY_TOPOLOGY_API)
     public boolean isInternal() {
-        return mType == TYPE_INTERNAL;
+        return getType() == TYPE_INTERNAL;
     }
 
 
@@ -857,8 +865,10 @@ public final class Display {
      * Interpretation varies by display type.
      *
      * @return The display address.
-     * @hide
      */
+    @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
+    @TestApi
+    @Nullable
     public DisplayAddress getAddress() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
@@ -872,9 +882,8 @@ public final class Display {
      * <p>
      * If the display is private, then only the owner can use it.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public int getOwnerUid() {
         return mOwnerUid;
     }
@@ -885,9 +894,8 @@ public final class Display {
      * <p>
      * If the display is private, then only the owner can use it.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public String getOwnerPackageName() {
         return mOwnerPackageName;
@@ -897,8 +905,8 @@ public final class Display {
      * Gets the compatibility info used by this display instance.
      *
      * @return The display adjustments holder, or null if none is required.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public DisplayAdjustments getDisplayAdjustments() {
         if (mResources != null) {
@@ -930,8 +938,8 @@ public final class Display {
      * Gets the default brightness configured for the display.
      *
      * @return Default brightness between 0.0-1.0
-     * @hide
      */
+    @Hide
     public float getBrightnessDefault() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
@@ -941,8 +949,8 @@ public final class Display {
 
     /**
      * @return Brightness information about the display.
-     * @hide
      */
+    @Hide
     @RequiresPermission(CONTROL_DISPLAY_BRIGHTNESS)
     public @Nullable BrightnessInfo getBrightnessInfo() {
         return mGlobal.getBrightnessInfo(mDisplayId);
@@ -1063,8 +1071,8 @@ public final class Display {
     /**
      * Return the maximum screen size dimension that will happen.  This is
      * mostly for wallpapers.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int getMaximumSizeDimension() {
         synchronized (mLock) {
@@ -1075,8 +1083,8 @@ public final class Display {
 
     /**
      * Returns the smallest size of the display in dp
-     * @hide
      */
+    @Hide
     public float getMinSizeDimensionDp() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
@@ -1087,7 +1095,7 @@ public final class Display {
     }
 
     /**
-     * @deprecated Use {@link WindowMetrics#getBounds#width()} instead.
+     * @deprecated Use width from {@link WindowMetrics#getBounds()} instead.
      */
     @Deprecated
     public int getWidth() {
@@ -1098,7 +1106,7 @@ public final class Display {
     }
 
     /**
-     * @deprecated Use {@link WindowMetrics#getBounds()#height()} instead.
+     * @deprecated Use height from {@link WindowMetrics#getBounds()} instead.
      */
     @Deprecated
     public int getHeight() {
@@ -1138,8 +1146,8 @@ public final class Display {
 
     /**
      * Returns the install orientation of the display.
-     * @hide
      */
+    @Hide
     @Surface.Rotation
     public int getInstallOrientation() {
         synchronized (mLock) {
@@ -1271,9 +1279,6 @@ public final class Display {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @SuppressLint({"UnflaggedApi"}) // Usage in the CTS to test backward compatibility.
     public @NonNull float[] getSupportedRefreshRatesLegacy() {
@@ -1297,7 +1302,6 @@ public final class Display {
 
     /**
      * Returns the default mode of the display.
-     * @hide
      */
     @TestApi
     public @NonNull Mode getDefaultMode() {
@@ -1313,15 +1317,15 @@ public final class Display {
     public Mode[] getSupportedModes() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
-            final Display.Mode[] modes = mDisplayInfo.appsSupportedModes;
+            final Display.Mode[] modes = mDisplayInfo.supportedModes;
             return Arrays.copyOf(modes, modes.length);
         }
     }
 
     /**
      * Gets system supported modes of this display,
-     * @hide
      */
+    @Hide
     @SuppressLint("ArrayReturn")
     public @NonNull Mode[] getSystemSupportedModes() {
         synchronized (mLock) {
@@ -1335,7 +1339,6 @@ public final class Display {
      * Returns whether display supports adaptive refresh rate or not.
      */
     // TODO(b/372526856) Add a link to the documentation for ARR.
-    @FlaggedApi(FLAG_ENABLE_HAS_ARR_SUPPORT)
     public boolean hasArrSupport() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
@@ -1365,9 +1368,7 @@ public final class Display {
     @FlaggedApi(FLAG_ENABLE_GET_SUGGESTED_FRAME_RATE)
     public static final int FRAME_RATE_CATEGORY_HIGH = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"FRAME_RATE_CATEGORY_"},
             value = {
                 FRAME_RATE_CATEGORY_NORMAL,
@@ -1410,6 +1411,59 @@ public final class Display {
     }
 
     /**
+     * Retrieves the View frame rate / velocity mapping specifications
+     * defined in the framework configuration.
+     * For example, 120 frame per second / 300 dp (density-independent pixels) per second
+     *
+     * <p>
+     * This is primarily for flinging use cases in components like RecyclerView,
+     * ScrollView, AbsListView, and NestedScrollView. When the content's velocity is high,
+     * a higher frame rate is required to ensure smoothness,
+     * and conversely, a lower frame rate can be used when the velocity is low.
+     * </p>
+     *
+     * <p>
+     * These values are specific to this {@link Display} instance. If your application
+     * moves to a different display (for example, transitioning between the inner and
+     * outer screens of a foldable device), you must query these values from the
+     * {@link Display} object associated with the window where the content is currently
+     * being rendered.
+     * </p>
+     *
+     * <p>
+     * Mapping values needs to be re-queried whenever DisplayListener#onDisplayChanged
+     * is invoked to ensure data consistency.
+     * This corresponds to the DisplayManager#EVENT_FLAG_DISPLAY_CHANGED event.
+     * </p>
+     *
+     * @return A read-only and nonempty List of
+     *          FrameRateVelocityPoint objects representing the mapping.
+     * @see FrameRateVelocityPoint
+     */
+    @NonNull
+    @FlaggedApi(FLAG_FRAME_RATE_MAPPING_API)
+    public List<FrameRateVelocityPoint> getFrameRateVelocityMapping() {
+        synchronized (mLock) {
+            updateDisplayInfoLocked();
+            if (mCachedFrameRateVelocityMapping != null
+                    && mLastCachedDisplayInfo == mDisplayInfo) {
+                return mCachedFrameRateVelocityMapping;
+            }
+
+            // 1. check the value from the display info
+            if (!mDisplayInfo.frameRateVelocityMapping.isEmpty()) {
+                mCachedFrameRateVelocityMapping = Collections.unmodifiableList(
+                        mDisplayInfo.frameRateVelocityMapping);
+            } else {
+                // Should not happen as FrameRateVelocityData ensures a default is always present
+                mCachedFrameRateVelocityMapping = Collections.emptyList();
+            }
+            mLastCachedDisplayInfo = mDisplayInfo;
+            return mCachedFrameRateVelocityMapping;
+        }
+    }
+
+    /**
      * <p> Returns true if the connected display can be switched into a mode with minimal
      * post processing. </p>
      *
@@ -1436,8 +1490,8 @@ public final class Display {
 
     /**
      * Request the display applies a color mode.
-     * @hide
      */
+    @Hide
     @RequiresPermission(CONFIGURE_DISPLAY_COLOR_MODE)
     public void requestColorMode(int colorMode) {
         mGlobal.requestColorMode(mDisplayId, colorMode);
@@ -1445,8 +1499,8 @@ public final class Display {
 
     /**
      * Returns the active color mode of this display
-     * @hide
      */
+    @Hide
     public int getColorMode() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
@@ -1455,7 +1509,6 @@ public final class Display {
     }
 
     /**
-     * @hide
      * Get current remove mode of the display - what actions should be performed with the display's
      * content when it is removed. Default behavior for public displays in this case is to move all
      * activities to the primary display and make it focused. For private display - destroy all
@@ -1475,8 +1528,6 @@ public final class Display {
      * Returns the system's preferred display mode. This mode will be used when the user has not
      * specified a display-mode preference. This returns null if the boot display mode feature is
      * not supported by system.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1533,7 +1584,6 @@ public final class Display {
     }
 
     /**
-     * @hide
      * Returns the current mode's supported HDR types.
      *
      * @see #isHdr()
@@ -1672,7 +1722,6 @@ public final class Display {
      * @param mode The {@link Display.Mode} to set, which can include resolution and/or
      * refresh-rate. It is created using {@link Display.Mode.Builder}.
      *`
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE)
@@ -1689,8 +1738,8 @@ public final class Display {
      * refresh-rate. It is created using {@link Display.Mode.Builder}.
      * @param storeMode controls if the mode should be persisted or not.
      *`
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE)
     public void setUserPreferredDisplayMode(@NonNull Display.Mode mode, boolean storeMode) {
         // Create a new object containing default values for the unused fields like mode ID and
@@ -1703,8 +1752,8 @@ public final class Display {
     /**
      * Resets the default {@link Display.Mode} to use for the display from persistence.
      *`
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE)
     public void resetUserPreferredDisplayMode() {
         mGlobal.resetUserPreferredDisplayMode(mDisplayId);
@@ -1712,8 +1761,6 @@ public final class Display {
 
     /**
      * Removes the display's user preferred display mode.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE)
@@ -1723,8 +1770,6 @@ public final class Display {
 
     /**
      * Returns the display's user preferred display mode.
-     *
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1782,8 +1827,8 @@ public final class Display {
 
     /**
      * Gets the supported color modes of this device.
-     * @hide
      */
+    @Hide
     public int[] getSupportedColorModes() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
@@ -1796,7 +1841,6 @@ public final class Display {
      * Gets the supported wide color gamuts of this device.
      *
      * @return Supported WCG color spaces.
-     * @hide
      */
     @SuppressLint("VisiblySynchronized")
     @NonNull
@@ -2089,6 +2133,7 @@ public final class Display {
      * {@link #STATE_DOZE}, {@link #STATE_DOZE_SUSPEND}, {@link #STATE_ON_SUSPEND}, or
      * {@link #STATE_UNKNOWN}.
      */
+    @DisplayState
     public int getState() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
@@ -2101,9 +2146,8 @@ public final class Display {
      *
      * @return The latest committed display state, such as {@link #STATE_ON}. The display state
      * {@link Display#getState()} is set as committed only after power state changes finish.
-     *
-     * @hide
      */
+    @Hide
     public int getCommittedState() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
@@ -2117,9 +2161,9 @@ public final class Display {
      * For example, if the display is used for mirroring, this will return {@code false}.
      *
      * TODO (b/383666349): Rename this later once there is a better option.
-     *
-     * @hide
      */
+    @SuppressWarnings("UnflaggedApi") // For testing only
+    @TestApi
     public boolean canHostTasks() {
         synchronized (mLock) {
             updateDisplayInfoLocked();
@@ -2129,14 +2173,13 @@ public final class Display {
 
     /**
      * Returns true if the specified UID has access to this display.
-     * @hide
      */
     @TestApi
     public boolean hasAccess(int uid) {
         return hasAccess(uid, mFlags, mOwnerUid, mDisplayId);
     }
 
-    /** @hide */
+    @Hide
     public static boolean hasAccess(int uid, int flags, int ownerUid, int displayId) {
         return (flags & Display.FLAG_PRIVATE) == 0
                 || uid == ownerUid
@@ -2148,8 +2191,8 @@ public final class Display {
 
     /**
      * Returns true if the display is a public presentation display.
-     * @hide
      */
+    @Hide
     public boolean isPublicPresentation() {
         return (mFlags & (Display.FLAG_PRIVATE | Display.FLAG_PRESENTATION)) ==
                 Display.FLAG_PRESENTATION;
@@ -2159,8 +2202,8 @@ public final class Display {
      * @return {@code true} if the display is a trusted display.
      *
      * @see #FLAG_TRUSTED
-     * @hide
      */
+    @Hide
     public boolean isTrusted() {
         return (mFlags & FLAG_TRUSTED) == FLAG_TRUSTED;
     }
@@ -2169,8 +2212,8 @@ public final class Display {
      * @return {@code true} if the display can steal the top focus from another display.
      *
      * @see #FLAG_STEAL_TOP_FOCUS_DISABLED
-     * @hide
      */
+    @Hide
     public boolean canStealTopFocus() {
         return (mFlags & FLAG_STEAL_TOP_FOCUS_DISABLED) == 0;
     }
@@ -2218,8 +2261,8 @@ public final class Display {
 
     /**
      * Adjusts the given size by a rotation offset if necessary.
-     * @hide
      */
+    @Hide
     private void adjustSize(@NonNull Point size, @Surface.Rotation int realRotation,
             @Surface.Rotation int localRotation) {
         if (noFlip(realRotation, localRotation)) return;
@@ -2230,8 +2273,8 @@ public final class Display {
 
     /**
      * Adjusts the given metrics by a rotation offset if necessary.
-     * @hide
      */
+    @Hide
     private void adjustMetrics(@NonNull DisplayMetrics metrics,
             @Surface.Rotation int realRotation, @Surface.Rotation int localRotation) {
         if (noFlip(realRotation, localRotation)) return;
@@ -2264,9 +2307,7 @@ public final class Display {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String typeToString(int type) {
         switch (type) {
             case TYPE_UNKNOWN:
@@ -2286,9 +2327,7 @@ public final class Display {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static String stateToString(int state) {
         switch (state) {
@@ -2311,7 +2350,7 @@ public final class Display {
         }
     }
 
-    /** @hide */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static String stateReasonToString(@StateReason int reason) {
         switch (reason) {
@@ -2331,6 +2370,8 @@ public final class Display {
                 return "KEY";
             case STATE_REASON_MOTION:
                 return "MOTION";
+            case STATE_REASON_ACCESSIBILITY:
+                return "ACCESSIBILITY";
             default:
                 return Integer.toString(reason);
         }
@@ -2339,8 +2380,8 @@ public final class Display {
     /**
      * Returns true if display updates may be suspended while in the specified
      * display power state. In SUSPEND states, updates are absolutely forbidden.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isSuspendedState(int state) {
         return state == STATE_OFF || state == STATE_DOZE_SUSPEND || state == STATE_ON_SUSPEND;
@@ -2349,8 +2390,8 @@ public final class Display {
     /**
      * Returns true if the display may be in a reduced operating mode while in the
      * specified display power state.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isDozeState(int state) {
         return state == STATE_DOZE || state == STATE_DOZE_SUSPEND;
@@ -2359,8 +2400,8 @@ public final class Display {
     /**
      * Returns true if the display is in active state such as {@link #STATE_ON}
      * or {@link #STATE_VR}.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isActiveState(int state) {
         return state == STATE_ON || state == STATE_VR;
@@ -2368,8 +2409,8 @@ public final class Display {
 
     /**
      * Returns true if the display is in an off state such as {@link #STATE_OFF}.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isOffState(int state) {
         return state == STATE_OFF;
@@ -2378,8 +2419,8 @@ public final class Display {
     /**
      * Returns true if the display is in an on state such as {@link #STATE_ON}
      * or {@link #STATE_VR} or {@link #STATE_ON_SUSPEND}.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isOnState(int state) {
         return state == STATE_ON || state == STATE_VR || state == STATE_ON_SUSPEND;
@@ -2387,24 +2428,24 @@ public final class Display {
 
     /**
      * Returns true if the specified width is valid.
-     * @hide
      */
+    @Hide
     public static boolean isWidthValid(int width) {
         return width > 0;
     }
 
     /**
      * Returns true if the specified height is valid.
-     * @hide
      */
+    @Hide
     public static boolean isHeightValid(int height) {
         return height > 0;
     }
 
     /**
      * Returns true if the specified refresh-rate is valid.
-     * @hide
      */
+    @Hide
     public static boolean isRefreshRateValid(float refreshRate) {
         return refreshRate > 0.0f;
     }
@@ -2415,9 +2456,8 @@ public final class Display {
      * Composition.DISPLAY_DECORATION is a special layer type which is used to
      * render the screen decorations (i.e. antialiased rounded corners and
      * cutouts) while taking advantage of specific hardware.
-     *
-     * @hide
      */
+    @Hide
     public DisplayDecorationSupport getDisplayDecorationSupport() {
         return mGlobal.getDisplayDecorationSupport(mDisplayId);
     }
@@ -2429,17 +2469,49 @@ public final class Display {
      */
     @android.ravenwood.annotation.RavenwoodKeepWholeClass
     public static final class Mode implements Parcelable {
-        /**
-         * @hide
-         */
-        public static final Mode[] EMPTY_ARRAY = new Mode[0];
+
+        @Hide
+        public static final int FLAG_ARR_RENDER_RATE = 1 << 0;
 
         /**
-         * @hide
+         *
+         * A synthetic display mode flag that indicates the mode is used to override the display's
+         * logical width and height without changing the mode reported to SurfaceFlinger.
          */
+        @Hide
+        public static final int FLAG_SIZE_OVERRIDE = 1 << 1;
+
+        /**
+         *
+         * A synthetic display mode flag that indicates the mode has corrected anisotropy.
+         */
+        @Hide
+        public static final int FLAG_ANISOTROPY_CORRECTION = 1 << 2;
+
+        @Hide
+        @IntDef(flag = true, prefix = {"FLAG_"}, value = {
+                FLAG_ARR_RENDER_RATE,
+                FLAG_SIZE_OVERRIDE,
+                FLAG_ANISOTROPY_CORRECTION
+        })
+        @Retention(RetentionPolicy.SOURCE)
+        public @interface ModeFlags {}
+
+        @Hide
+        public static final Mode[] EMPTY_ARRAY = new Mode[0];
+
+        @Hide
         public static final int INVALID_MODE_ID = -1;
 
         private final int mModeId;
+        private final int mParentModeId;
+
+        /**
+         * Mode ID that could be used to communicate with SurfaceFlinger
+         */
+        private final int mSfModeId;
+        @ModeFlags
+        private final int mFlags;
         private final int mWidth;
         private final int mHeight;
         private final float mPeakRefreshRate;
@@ -2449,28 +2521,20 @@ public final class Display {
         @NonNull
         @HdrCapabilities.HdrType
         private final int[] mSupportedHdrTypes;
-        private final boolean mIsSynthetic;
 
-        /**
-         * @hide
-         */
         @TestApi
         public Mode(int width, int height, float refreshRate) {
             this(INVALID_MODE_ID, width, height, refreshRate, refreshRate, new float[0],
                     new int[0]);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public Mode(int modeId, int width, int height, float refreshRate) {
             this(modeId, width, height, refreshRate, refreshRate, new float[0], new int[0]);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Mode(int modeId, int width, int height, float refreshRate,
                     float[] alternativeRefreshRates,
                     @HdrCapabilities.HdrType int[] supportedHdrTypes) {
@@ -2478,27 +2542,25 @@ public final class Display {
                     supportedHdrTypes);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Mode(int modeId, int width, int height, float refreshRate, float vsyncRate,
                 float[] alternativeRefreshRates, @HdrCapabilities.HdrType int[] supportedHdrTypes) {
-            this(modeId, width, height, refreshRate, vsyncRate, false, alternativeRefreshRates,
-                    supportedHdrTypes);
+            this(modeId, INVALID_MODE_ID, INVALID_MODE_ID, 0, width, height, refreshRate,
+                    vsyncRate, alternativeRefreshRates, supportedHdrTypes);
         }
 
-        /**
-         * @hide
-         */
-        public Mode(int modeId, int width, int height, float refreshRate, float vsyncRate,
-                boolean isSynthetic, float[] alternativeRefreshRates,
-                @HdrCapabilities.HdrType int[] supportedHdrTypes) {
+        @Hide
+        public Mode(int modeId, int parentModeId, int sfModeId, @ModeFlags int flags,
+                int width, int height, float refreshRate, float vsyncRate,
+                float[] alternativeRefreshRates, @HdrCapabilities.HdrType int[] supportedHdrTypes) {
             mModeId = modeId;
+            mParentModeId = parentModeId;
+            mSfModeId = sfModeId;
+            mFlags = flags;
             mWidth = width;
             mHeight = height;
             mPeakRefreshRate = refreshRate;
             mVsyncRate = vsyncRate;
-            mIsSynthetic = isSynthetic;
             mAlternativeRefreshRates =
                     Arrays.copyOf(alternativeRefreshRates, alternativeRefreshRates.length);
             Arrays.sort(mAlternativeRefreshRates);
@@ -2511,6 +2573,35 @@ public final class Display {
          */
         public int getModeId() {
             return mModeId;
+        }
+
+        /**
+         * Returns matching SurfaceFlinger mode ID or {@link Display.Mode.INVALID_MODE_ID}
+         * if it is not present (for example for synthetic modes)
+         */
+        @Hide
+        public int getSfModeId() {
+            return mSfModeId;
+        }
+
+        /**
+         * Returns parent mode's id if the mode is derived from other Display.Mode.
+         * Returns INVALID_MODE_ID in other cases.
+         */
+        @Hide
+        public int getParentModeId() {
+            return mParentModeId;
+        }
+
+        /**
+         * Returns flags associated with this mode.
+         */
+
+        @SuppressWarnings("UnflaggedApi") // For testing only
+        @TestApi
+        @ModeFlags
+        public int getFlags() {
+            return mFlags;
         }
 
         /**
@@ -2556,7 +2647,6 @@ public final class Display {
          * Returns the vsync rate in frames per second.
          * The physical vsync rate may be higher than the refresh rate, as the refresh rate may be
          * constrained by the system.
-         * @hide
          */
         @SuppressWarnings("UnflaggedApi") // For testing only
         @TestApi
@@ -2565,14 +2655,13 @@ public final class Display {
         }
 
         /**
-         * Returns true if mode is synthetic and does not have corresponding
-         * SurfaceControl.DisplayMode
-         * @hide
+         * Returns true if switching to this mode does not actually switch display mode on
+         * SurfaceFlinger level
          */
         @SuppressWarnings("UnflaggedApi") // For testing only
         @TestApi
         public boolean isSynthetic() {
-            return mIsSynthetic;
+            return mParentModeId != INVALID_MODE_ID || (mFlags & FLAG_ARR_RENDER_RATE) != 0;
         }
 
         /**
@@ -2611,8 +2700,6 @@ public final class Display {
 
         /**
          * Returns {@code true} if this mode matches the given parameters.
-         *
-         * @hide
          */
         @TestApi
         public boolean matches(int width, int height, float refreshRate) {
@@ -2622,15 +2709,22 @@ public final class Display {
         }
 
         /**
+         * Returns {@code true} if this mode matches the given parameters.
+         */
+        @Hide
+        public boolean matches(int width, int height) {
+            return mWidth == width && mHeight == height;
+        }
+
+        /**
          * Returns {@code true} if this mode matches the given parameters, if those parameters are
          * valid.<p>
          * If resolution (width and height) is valid and refresh-rate is not, the method matches
          * only resolution.
          * If refresh-rate is valid and resolution (width and height) is not, the method matches
          * only refresh-rate.</p>
-         *
-         * @hide
          */
+        @Hide
         public boolean matchesIfValid(int width, int height, float peakRefreshRate) {
             if (!isWidthValid(width) && !isHeightValid(height)
                     && !isRefreshRateValid(peakRefreshRate)) {
@@ -2649,9 +2743,8 @@ public final class Display {
         /**
          * Returns {@code true} if this mode equals to the other mode in all parameters except
          * the refresh rate.
-         *
-         * @hide
          */
+        @Hide
         public boolean equalsExceptRefreshRate(@Nullable Display.Mode other) {
             return mWidth == other.mWidth && mHeight == other.mHeight
                     && mSupportedHdrTypes == other.mSupportedHdrTypes;
@@ -2659,18 +2752,16 @@ public final class Display {
 
         /**
          * Returns {@code true} if refresh-rate is set for a display mode
-         *
-         * @hide
          */
+        @Hide
         public boolean isRefreshRateSet() {
             return mPeakRefreshRate != INVALID_DISPLAY_REFRESH_RATE;
         }
 
         /**
          * Returns {@code true} if refresh-rate is set for a display mode
-         *
-         * @hide
          */
+        @Hide
         public boolean isResolutionSet() {
             return mWidth != INVALID_DISPLAY_WIDTH && mHeight != INVALID_DISPLAY_HEIGHT;
         }
@@ -2685,6 +2776,7 @@ public final class Display {
             }
             Mode that = (Mode) other;
             return mModeId == that.mModeId
+                    && mSfModeId == that.mSfModeId
                     && matches(that.mWidth, that.mHeight, that.mPeakRefreshRate)
                     && Arrays.equals(mAlternativeRefreshRates, that.mAlternativeRefreshRates)
                     && Arrays.equals(mSupportedHdrTypes, that.mSupportedHdrTypes);
@@ -2694,6 +2786,9 @@ public final class Display {
         public int hashCode() {
             int hash = 1;
             hash = hash * 17 + mModeId;
+            hash = hash * 17 + mParentModeId;
+            hash = hash * 17 + mSfModeId;
+            hash = hash * 17 + mFlags;
             hash = hash * 17 + mWidth;
             hash = hash * 17 + mHeight;
             hash = hash * 17 + Float.floatToIntBits(mPeakRefreshRate);
@@ -2707,11 +2802,13 @@ public final class Display {
         public String toString() {
             return new StringBuilder("{")
                     .append("id=").append(mModeId)
+                    .append(", parentModeId=").append(mParentModeId)
+                    .append(", sfModeId=").append(mSfModeId)
+                    .append(", flags=").append(flagsToString(mFlags))
                     .append(", width=").append(mWidth)
                     .append(", height=").append(mHeight)
                     .append(", fps=").append(mPeakRefreshRate)
                     .append(", vsync=").append(mVsyncRate)
-                    .append(", synthetic=").append(mIsSynthetic)
                     .append(", alternativeRefreshRates=")
                     .append(Arrays.toString(mAlternativeRefreshRates))
                     .append(", supportedHdrTypes=")
@@ -2720,46 +2817,61 @@ public final class Display {
                     .toString();
         }
 
+        private static String flagsToString(@ModeFlags int flags) {
+            StringBuilder msg = new StringBuilder();
+            if ((flags & FLAG_ARR_RENDER_RATE) != 0) {
+                msg.append(", FLAG_ARR_RENDER_RATE");
+            }
+            if ((flags & FLAG_SIZE_OVERRIDE) != 0) {
+                msg.append(", FLAG_SIZE_OVERRIDE");
+            }
+            if ((flags & FLAG_ANISOTROPY_CORRECTION) != 0) {
+                msg.append(", FLAG_ANISOTROPY_CORRECTION");
+            }
+            return msg.toString();
+        }
+
         @Override
         public int describeContents() {
             return 0;
         }
 
         private Mode(Parcel in) {
-            this(in.readInt(), in.readInt(), in.readInt(), in.readFloat(), in.readFloat(),
-                    in.readBoolean(), in.createFloatArray(), in.createIntArray());
+            this(in.readInt(), in.readInt(), in.readInt(), in.readInt(), in.readInt(),
+                    in.readInt(), in.readFloat(), in.readFloat(), in.createFloatArray(),
+                    in.createIntArray());
         }
 
         @Override
         public void writeToParcel(Parcel out, int parcelableFlags) {
             out.writeInt(mModeId);
+            out.writeInt(mParentModeId);
+            out.writeInt(mSfModeId);
+            out.writeInt(mFlags);
             out.writeInt(mWidth);
             out.writeInt(mHeight);
             out.writeFloat(mPeakRefreshRate);
             out.writeFloat(mVsyncRate);
-            out.writeBoolean(mIsSynthetic);
             out.writeFloatArray(mAlternativeRefreshRates);
             out.writeIntArray(mSupportedHdrTypes);
         }
 
         @SuppressWarnings("hiding")
-        public static final @android.annotation.NonNull Parcelable.Creator<Mode> CREATOR
-                = new Parcelable.Creator<Mode>() {
-            @Override
-            public Mode createFromParcel(Parcel in) {
-                return new Mode(in);
-            }
+        public static final @android.annotation.NonNull Parcelable.Creator<Mode> CREATOR =
+                new Parcelable.Creator<>() {
+                    @Override
+                    public Mode createFromParcel(Parcel in) {
+                        return new Mode(in);
+                    }
 
-            @Override
-            public Mode[] newArray(int size) {
-                return new Mode[size];
-            }
-        };
+                    @Override
+                    public Mode[] newArray(int size) {
+                        return new Mode[size];
+                    }
+                };
 
         /**
          * Builder is used to create {@link Display.Mode} objects
-         *
-         * @hide
          */
         @TestApi
         public static final class Builder {
@@ -2865,21 +2977,29 @@ public final class Display {
          */
         public static final int HDR_TYPE_HDR10_PLUS = 4;
 
-        /** @hide */
+        /**
+         * HLG+ display.
+         */
+        @FlaggedApi(FLAG_DISPLAY_HDR_26Q2)
+        public static final int HDR_TYPE_HLG_PLUS = 6;
+
+        @Hide
         public static final int[] HDR_TYPES = {
                 HDR_TYPE_DOLBY_VISION,
                 HDR_TYPE_HDR10,
                 HDR_TYPE_HLG,
-                HDR_TYPE_HDR10_PLUS
+                HDR_TYPE_HDR10_PLUS,
+                HDR_TYPE_HLG_PLUS
         };
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "HDR_TYPE_" }, value = {
                 HDR_TYPE_INVALID,
                 HDR_TYPE_DOLBY_VISION,
                 HDR_TYPE_HDR10,
                 HDR_TYPE_HLG,
                 HDR_TYPE_HDR10_PLUS,
+                HDR_TYPE_HLG_PLUS,
         })
         @Retention(RetentionPolicy.SOURCE)
         public @interface HdrType {}
@@ -2889,15 +3009,11 @@ public final class Display {
         private float mMaxAverageLuminance = INVALID_LUMINANCE;
         private float mMinLuminance = INVALID_LUMINANCE;
 
-        /**
-         * @hide
-         */
+        @Hide
         public HdrCapabilities() {
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public HdrCapabilities(int[] supportedHdrTypes, float maxLuminance,
                 float maxAverageLuminance, float minLuminance) {
@@ -2982,9 +3098,7 @@ public final class Display {
             readFromParcel(source);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void readFromParcel(Parcel source) {
             int types = source.readInt();
             mSupportedHdrTypes = new int[types];
@@ -3021,9 +3135,7 @@ public final class Display {
                     + ", mMinLuminance=" + mMinLuminance + '}';
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @NonNull
         public static String hdrTypeToString(int hdrType) {
             switch (hdrType) {
@@ -3035,6 +3147,8 @@ public final class Display {
                     return "HDR_TYPE_HLG";
                 case HDR_TYPE_HDR10_PLUS:
                     return "HDR_TYPE_HDR10_PLUS";
+                case HDR_TYPE_HLG_PLUS:
+                    return "HDR_TYPE_HLG_PLUS";
                 default:
                     return "HDR_TYPE_INVALID";
             }

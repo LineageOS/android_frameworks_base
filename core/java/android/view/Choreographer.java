@@ -16,12 +16,12 @@
 
 package android.view;
 
-import static android.view.flags.Flags.bufferStuffingRecovery;
+import static android.view.flags.Flags.bufferStuffingMultiRecovery;
+import static android.view.flags.Flags.noMoreResync;
 import static android.view.flags.Flags.FLAG_EXPECTED_PRESENTATION_TIME_API;
-import static android.view.DisplayEventReceiver.VSYNC_SOURCE_APP;
-import static android.view.DisplayEventReceiver.VSYNC_SOURCE_SURFACE_FLINGER;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -42,6 +42,8 @@ import android.ravenwood.annotation.RavenwoodReplace;
 import android.util.Log;
 import android.util.TimeUtils;
 import android.view.animation.AnimationUtils;
+
+import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.PrintWriter;
 import java.util.Locale;
@@ -125,21 +127,19 @@ public final class Choreographer {
     // Thread local storage for the choreographer.
     private static final ThreadLocal<Choreographer> sThreadInstance =
             new ThreadLocal<Choreographer>() {
-        @Override
-        protected Choreographer initialValue() {
-            Looper looper = Looper.myLooper();
-            if (looper == null) {
-                throw new IllegalStateException("The current thread must have a looper!");
-            }
-            Choreographer choreographer = new Choreographer(looper, VSYNC_SOURCE_APP);
-            if (looper == Looper.getMainLooper()) {
-                mMainInstance = choreographer;
-            }
-            return choreographer;
-        }
-    };
-
-    private static volatile Choreographer mMainInstance;
+                @Override
+                protected Choreographer initialValue() {
+                    Looper looper = Looper.myLooper();
+                    if (looper == null) {
+                        throw new IllegalStateException("The current thread must have a looper!");
+                    }
+                    Choreographer choreographer = new Choreographer(looper);
+                    if (looper == Looper.getMainLooper()) {
+                        sMainInstance = choreographer;
+                    }
+                    return choreographer;
+                }
+            };
 
     // Thread local storage for the SF choreographer.
     private static final ThreadLocal<Choreographer> sSfThreadInstance =
@@ -150,9 +150,11 @@ public final class Choreographer {
                     if (looper == null) {
                         throw new IllegalStateException("The current thread must have a looper!");
                     }
-                    return new Choreographer(looper, VSYNC_SOURCE_SURFACE_FLINGER);
+                    return new Choreographer(looper);
                 }
             };
+
+    private static volatile Choreographer sMainInstance;
 
     // Enable/disable vsync for animations and drawing.
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 123769497)
@@ -176,6 +178,10 @@ public final class Choreographer {
     // Skipped frames imply jank.
     private static final int SKIPPED_FRAME_WARNING_LIMIT = SystemProperties.getInt(
             "debug.choreographer.skipwarning", 30);
+
+    // Enable/disable buffer stuffing recovery.
+    private static final boolean USE_BUFFER_STUFFING_RECOVERY = SystemProperties.getBoolean(
+            "debug.choreographer.use_buffer_stuffing_recovery", true);
 
     private static final int MSG_DO_FRAME = 0;
     private static final int MSG_DO_SCHEDULE_VSYNC = 1;
@@ -225,12 +231,12 @@ public final class Choreographer {
     private long mFrameIntervalNanos;
     private long mLastFrameIntervalNanos;
 
-    private boolean mDebugPrintNextFrameTimeDelta;
     private int mFPSDivisor = 1;
     private final DisplayEventReceiver.VsyncEventData mLastVsyncEventData =
             new DisplayEventReceiver.VsyncEventData();
     private final FrameData mFrameData = new FrameData();
     private volatile boolean mInDoFrameCallback = false;
+    private final AnimationUtils.AnimationTime mAnimationTime = AnimationUtils.getAnimationTime();
 
     private static class BufferStuffingState {
         enum RecoveryAction {
@@ -256,6 +262,12 @@ public final class Choreographer {
         // being skipped due to FPSDivisor.
         public int numberWaitsForNextVsync = 0;
 
+        // Tracks the accumulated time that the frame was delayed for the current animation.
+        public long accumulatedDelayNanos = 0;
+
+        // Duration threshold of delays that can occur for the animation.
+        private static final long MAX_BUFFER_STUFFING_DELAY_NS = 100000000L;
+
         /**
          * After buffer stuffing recovery has ended with a detected idle state, the
          * recovery data trackers can be reset in preparation for any future
@@ -265,6 +277,11 @@ public final class Choreographer {
             isStuffed.set(false);
             isRecovering = false;
             numberWaitsForNextVsync = 0;
+            accumulatedDelayNanos = 0;
+        }
+
+        public boolean maxDelayReached() {
+            return accumulatedDelayNanos >= MAX_BUFFER_STUFFING_DELAY_NS;
         }
     }
 
@@ -274,9 +291,12 @@ public final class Choreographer {
      * Set flag to indicate that client is blocked waiting for buffer release and
      * buffer stuffing recovery should soon begin. This is provided with the
      * duration of time in nanoseconds that the client was blocked for.
-     * @hide
      */
+    @Hide
     public void onWaitForBufferRelease(long durationNanos) {
+        if (!USE_BUFFER_STUFFING_RECOVERY) {
+            return;
+        }
         if (durationNanos > mLastFrameIntervalNanos / 2) {
             mBufferStuffingState.isStuffed.set(true);
         }
@@ -290,28 +310,26 @@ public final class Choreographer {
      * TODO: Is there a better home for this? Currently Choreographer
      * is the only one with CALLBACK_ANIMATION start time, hence why this
      * resides here.
-     *
-     * @hide
      */
+    @Hide
     FrameInfo mFrameInfo = new FrameInfo();
 
     /**
      * Must be kept in sync with CALLBACK_* ints below, used to index into this array.
-     * @hide
      */
+    @Hide
     private static final String[] CALLBACK_TRACE_TITLES = {
             "input", "animation", "insets_animation", "traversal", "commit"
     };
 
     /**
      * Callback type: Input callback.  Runs first.
-     * @hide
      */
+    @Hide
     public static final int CALLBACK_INPUT = 0;
 
     /**
      * Callback type: Animation callback.  Runs before {@link #CALLBACK_INSETS_ANIMATION}.
-     * @hide
      */
     @TestApi
     public static final int CALLBACK_ANIMATION = 1;
@@ -328,15 +346,15 @@ public final class Choreographer {
      * before traversals.
      * <p>
      * Runs before traversals.
-     * @hide
      */
+    @Hide
     public static final int CALLBACK_INSETS_ANIMATION = 2;
 
     /**
      * Callback type: Traversal callback.  Handles layout and draw.  Runs
      * after all other asynchronous messages have been handled.
-     * @hide
      */
+    @Hide
     public static final int CALLBACK_TRAVERSAL = 3;
 
     /**
@@ -347,21 +365,21 @@ public final class Choreographer {
      * to be skipped.  The frame time reported during this callback provides a better
      * estimate of the start time of the frame in which animations (and other updates
      * to the view hierarchy state) actually took effect.
-     * @hide
      */
+    @Hide
     public static final int CALLBACK_COMMIT = 4;
 
     private static final int CALLBACK_LAST = CALLBACK_COMMIT;
 
-    private Choreographer(Looper looper, int vsyncSource) {
-        this(looper, vsyncSource, /* layerHandle */ 0L);
+    private Choreographer(Looper looper) {
+        this(looper, /* layerHandle */ 0L);
     }
 
-    private Choreographer(Looper looper, int vsyncSource, long layerHandle) {
+    private Choreographer(Looper looper, long layerHandle) {
         mLooper = looper;
         mHandler = new FrameHandler(looper);
         mDisplayEventReceiver = USE_VSYNC
-                ? new FrameDisplayEventReceiver(looper, vsyncSource, layerHandle)
+                ? new FrameDisplayEventReceiver(looper, layerHandle)
                 : null;
         mLastFrameTimeNanos = Long.MIN_VALUE;
 
@@ -400,9 +418,9 @@ public final class Choreographer {
     }
 
     /**
-     * @hide
      * @deprecated Use vsync IDs with the regular Choreographer instead.
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public static Choreographer getSfInstance() {
@@ -418,28 +436,29 @@ public final class Choreographer {
      * @return The choreographer for the looper which is attached
      * to the sourced SurfaceControl::mNativeHandle.
      * @throws IllegalStateException if the looper sourced is null.
-     * @hide
      */
+    @Hide
     @NonNull
     static Choreographer getInstanceForSurfaceControl(long layerHandle,
             @NonNull Looper looper) {
         if (looper == null) {
             throw new IllegalStateException("The current thread must have a looper!");
         }
-        return new Choreographer(looper, VSYNC_SOURCE_APP, layerHandle);
+        return new Choreographer(looper, layerHandle);
     }
 
     /**
      * @return The Choreographer of the main thread, if it exists, or {@code null} otherwise.
-     * @hide
      */
+    @Hide
     public static Choreographer getMainThreadInstance() {
-        return mMainInstance;
+        return sMainInstance;
     }
 
-    /** Destroys the calling thread's choreographer
-     * @hide
+    /**
+     * Destroys the calling thread's choreographer
      */
+    @Hide
     public static void releaseInstance() {
         Choreographer old = sThreadInstance.get();
         sThreadInstance.remove();
@@ -452,8 +471,8 @@ public final class Choreographer {
 
     /**
      * Dispose the DisplayEventReceiver on the Choreographer.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     void invalidate() {
         dispose();
@@ -461,15 +480,13 @@ public final class Choreographer {
 
     /**
      * Check if the sourced looper and the current looper are same.
-     * @hide
      */
+    @Hide
     boolean isTheLooperSame(Looper looper) {
         return mLooper == looper;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Looper getLooper() {
         return mLooper;
     }
@@ -487,7 +504,6 @@ public final class Choreographer {
      * </p>
      *
      * @return the requested time between frames, in milliseconds
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -508,7 +524,6 @@ public final class Choreographer {
      * </p>
      *
      * @param frameDelay the requested time between frames, in milliseconds
-     * @hide
      */
     @TestApi
     public static void setFrameDelay(long frameDelay) {
@@ -535,8 +550,8 @@ public final class Choreographer {
      *
      * @param delayMillis The original delay time including an assumed frame delay.
      * @return The adjusted delay time with the assumed frame delay subtracted out.
-     * @hide
      */
+    @Hide
     public static long subtractFrameDelay(long delayMillis) {
         final long frameDelay = sFrameDelay;
         return delayMillis <= frameDelay ? 0 : delayMillis - frameDelay;
@@ -544,8 +559,8 @@ public final class Choreographer {
 
     /**
      * @return The refresh rate as the nanoseconds between frames
-     * @hide
      */
+    @Hide
     public long getFrameIntervalNanos() {
         synchronized (mLock) {
             return mLastFrameIntervalNanos;
@@ -557,8 +572,10 @@ public final class Choreographer {
         writer.print(prefix); writer.println("Choreographer:");
         writer.print(innerPrefix); writer.print("mFrameScheduled=");
                 writer.println(mFrameScheduled);
-        writer.print(innerPrefix); writer.print("mLastFrameTime=");
-                writer.println(TimeUtils.formatUptime(mLastFrameTimeNanos / 1000000));
+        if (!noMoreResync()) {
+            writer.print(innerPrefix); writer.print("mLastFrameTime=");
+            writer.println(TimeUtils.formatUptime(mLastFrameTimeNanos / 1000000));
+        }
     }
 
     /**
@@ -572,7 +589,6 @@ public final class Choreographer {
      * @param token The callback token, or null if none.
      *
      * @see #removeCallbacks
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -592,7 +608,6 @@ public final class Choreographer {
      * @param delayMillis The delay time in milliseconds.
      *
      * @see #removeCallback
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -651,6 +666,26 @@ public final class Choreographer {
     }
 
     /**
+     * Posts a vsync callback to run on the next frame.
+     * <p>
+     * The callback runs once then is automatically removed.
+     * </p>
+     *
+     * @param callbackType The callback type.
+     * @param callback The vsync callback to run during the next frame.
+     *
+     * @see #removeVsyncCallback
+     */
+    @Hide
+    public void postVsyncCallback(int callbackType, @NonNull VsyncCallback callback) {
+        if (callback == null) {
+            throw new IllegalArgumentException("callback must not be null");
+        }
+
+        postCallbackDelayedInternal(callbackType, callback, VSYNC_CALLBACK_TOKEN, 0);
+    }
+
+    /**
      * Removes callbacks that have the specified action and token.
      *
      * @param callbackType The callback type.
@@ -661,7 +696,6 @@ public final class Choreographer {
      *
      * @see #postCallback
      * @see #postCallbackDelayed
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -755,6 +789,23 @@ public final class Choreographer {
     }
 
     /**
+     * Removes a previously posted vsync callback.
+     *
+     * @param callbackType The callback type.
+     * @param callback The vsync callback to remove.
+     *
+     * @see #postVsyncCallback
+     */
+    @Hide
+    public void removeVsyncCallback(int callbackType, @Nullable VsyncCallback callback) {
+        if (callback == null) {
+            throw new IllegalArgumentException("callback must not be null");
+        }
+
+        removeCallbacksInternal(callbackType, callback, VSYNC_CALLBACK_TOKEN);
+    }
+
+    /**
      * Gets the time when the current frame started.
      * <p>
      * This method provides the time in milliseconds when the frame started being rendered.
@@ -777,8 +828,8 @@ public final class Choreographer {
      * @return The frame start time, in the {@link SystemClock#uptimeMillis()} time base.
      *
      * @throws IllegalStateException if no frame is in progress.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public long getFrameTime() {
         return getFrameTimeNanos() / TimeUtils.NANOS_PER_MS;
@@ -790,7 +841,6 @@ public final class Choreographer {
      * @return The frame start time, in the {@link System#nanoTime()} time base.
      *
      * @throws IllegalStateException if no frame is in progress.
-     * @hide
      */
     @TestApi
     @UnsupportedAppUsage
@@ -801,7 +851,13 @@ public final class Choreographer {
                 throw new IllegalStateException("This method must only be called as "
                         + "part of a callback while a frame is in progress.");
             }
-            return USE_FRAME_TIME ? mLastFrameTimeNanos : System.nanoTime();
+            if (!USE_FRAME_TIME) {
+                return System.nanoTime();
+            } else if (noMoreResync()) {
+                return mAnimationTime.getCurrentNanos();
+            } else {
+                return mLastFrameTimeNanos;
+            }
         }
     }
 
@@ -809,11 +865,17 @@ public final class Choreographer {
      * Like {@link #getLastFrameTimeNanos}, but always returns the last frame time, not matter
      * whether callbacks are currently running.
      * @return The frame start time of the last frame, in the {@link System#nanoTime()} time base.
-     * @hide
      */
+    @Hide
     public long getLastFrameTimeNanos() {
         synchronized (mLock) {
-            return USE_FRAME_TIME ? mLastFrameTimeNanos : System.nanoTime();
+            if (!USE_FRAME_TIME) {
+                return System.nanoTime();
+            } else if (noMoreResync()) {
+                return mAnimationTime.getCurrentNanos();
+            } else {
+                return mLastFrameTimeNanos;
+            }
         }
     }
 
@@ -830,8 +892,8 @@ public final class Choreographer {
      * @return The frame start time, in the {@link System#nanoTime()} time base.
      *
      * @throws IllegalStateException if no frame is in progress.
-     * @hide
      */
+    @Hide
     public long getExpectedPresentationTimeNanos() {
         return mFrameData.getPreferredFrameTimeline().getExpectedPresentationTimeNanos();
     }
@@ -843,8 +905,8 @@ public final class Choreographer {
      * @return The frame start time, in the {@link SystemClock#uptimeMillis()} time base.
      *
      * @throws IllegalStateException if no frame is in progress.
-     * @hide
      */
+    @Hide
     public long getExpectedPresentationTimeMillis() {
         return getExpectedPresentationTimeNanos() / TimeUtils.NANOS_PER_MS;
     }
@@ -856,9 +918,8 @@ public final class Choreographer {
      * calling this method can potentially influence the performance.
      *
      * @return The frame start time, in the {@link System#nanoTime()} time base.
-     *
-     * @hide
      */
+    @Hide
     public long getLatestExpectedPresentTimeNanos() {
         if (mDisplayEventReceiver == null) {
             return System.nanoTime();
@@ -887,8 +948,10 @@ public final class Choreographer {
                     mHandler.sendMessageAtFrontOfQueue(msg);
                 }
             } else {
+                long lastFrame =
+                        (noMoreResync() ? mAnimationTime.getLastVsyncNanos() : mLastFrameTimeNanos);
                 final long nextFrameTime = Math.max(
-                        mLastFrameTimeNanos / TimeUtils.NANOS_PER_MS + sFrameDelay, now);
+                        lastFrame / TimeUtils.NANOS_PER_MS + sFrameDelay, now);
                 if (DEBUG_FRAMES) {
                     Log.d(TAG, "Scheduling next frame in " + (nextFrameTime - now) + " ms.");
                 }
@@ -904,13 +967,12 @@ public final class Choreographer {
      * this function from their frame callback function to get the vsyncId and pass
      * it together with a buffer or transaction to the Surface Composer. Calling
      * this function from anywhere else will return an undefined value.
-     *
-     * @hide
      */
+    @Hide
     public long getVsyncId() {
         if (!mInDoFrameCallback && Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
-            String message = String.format(Locale.getDefault(), "unsync-vsync-id=%d isSfChoreo=%s",
-                    mLastVsyncEventData.preferredFrameTimeline().vsyncId, this == getSfInstance());
+            String message = String.format(Locale.getDefault(), "unsync-vsync-id=%d",
+                    mLastVsyncEventData.preferredFrameTimeline().vsyncId);
             Trace.instant(Trace.TRACE_TAG_VIEW, message);
         }
         return mLastVsyncEventData.preferredFrameTimeline().vsyncId;
@@ -920,9 +982,8 @@ public final class Choreographer {
      * Returns the frame deadline in {@link System#nanoTime()} timebase that it is allotted for the
      * frame to be completed. Client are expected to call this function from their frame callback
      * function. Calling this function from anywhere else will return an undefined value.
-     *
-     * @hide
      */
+    @Hide
     public long getFrameDeadline() {
         return mLastVsyncEventData.preferredFrameTimeline().deadline;
     }
@@ -938,31 +999,75 @@ public final class Choreographer {
         Trace.traceEnd(Trace.TRACE_TAG_VIEW);
     }
 
+    private boolean hasPendingInput() {
+        synchronized (mLock) {
+            return mCallbackQueues[CALLBACK_INPUT].hasDueCallbacksLocked(
+                SystemClock.uptimeMillis());
+        }
+    }
+
     // Conducts logic for beginning or ending buffer stuffing recovery.
     // Returns an enum for the recovery action that should be taken in doFrame().
     BufferStuffingState.RecoveryAction updateBufferStuffingState(long frameTimeNanos,
             DisplayEventReceiver.VsyncEventData vsyncEventData) {
-        if (!mBufferStuffingState.isRecovering) {
-            if (!mBufferStuffingState.isStuffed.getAndSet(false)) {
+        if (!USE_BUFFER_STUFFING_RECOVERY) {
+            return BufferStuffingState.RecoveryAction.NONE;
+        }
+        // Multi-recovery allows the app to recover from stuffing multiple times within
+        // the same animation. Without multi-recovery, only 1 attempt at recovering from
+        // stuffing is attempted when it is first detected in an animation.
+        if (bufferStuffingMultiRecovery()) {
+            // Canned animations can recover from buffer stuffing whenever the
+            // client is blocked on dequeueBuffer.
+            if (mBufferStuffingState.isStuffed.getAndSet(false)) {
+                // The start of recovery
+                if (!mBufferStuffingState.isRecovering) {
+                    if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+                        Trace.asyncTraceForTrackBegin(
+                                Trace.TRACE_TAG_VIEW, "Buffer stuffing recovery", "Thread "
+                                + android.os.Process.myTid() + ", recover frame", 0);
+                    }
+                    mBufferStuffingState.isRecovering = true;
+                }
+
+                if (mBufferStuffingState.maxDelayReached()) {
+                    Trace.instant(Trace.TRACE_TAG_VIEW,
+                            "buffer stuffed - max recovery delay reached");
+                } else if (hasPendingInput()) {
+                    Trace.instant(Trace.TRACE_TAG_VIEW,
+                            "buffer stuffed - skip recovery delay, pending input");
+                } else {
+                    Trace.instant(Trace.TRACE_TAG_VIEW, "buffer stuffed - delay a frame");
+                    return BufferStuffingState.RecoveryAction.DELAY_FRAME;
+                }
+
+            // No recovery action needed when there is no buffer stuffing and
+            // no recovery currently occurring.
+            } else if (!mBufferStuffingState.isRecovering) {
                 return BufferStuffingState.RecoveryAction.NONE;
             }
-            // Canned animations can recover from buffer stuffing whenever the
-            // client is blocked on dequeueBuffer. Frame delay only occurs at
-            // the start of recovery to free a buffer.
-            mBufferStuffingState.isRecovering = true;
-            if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
-                Trace.asyncTraceForTrackBegin(
-                        Trace.TRACE_TAG_VIEW, "Buffer stuffing recovery", "Thread "
-                        + android.os.Process.myTid() + ", recover frame", 0);
+        } else {
+            if (!mBufferStuffingState.isRecovering) {
+                if (!mBufferStuffingState.isStuffed.getAndSet(false)) {
+                    return BufferStuffingState.RecoveryAction.NONE;
+                }
+                // Frame delay only occurs at the start of recovery to free a buffer.
+                mBufferStuffingState.isRecovering = true;
+                if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+                    Trace.asyncTraceForTrackBegin(
+                            Trace.TRACE_TAG_VIEW, "Buffer stuffing recovery", "Thread "
+                            + android.os.Process.myTid() + ", recover frame", 0);
+                }
+                return BufferStuffingState.RecoveryAction.DELAY_FRAME;
             }
-            return BufferStuffingState.RecoveryAction.DELAY_FRAME;
         }
 
-        // Total number of frame delays used to detect idle state. Includes an additional
-        // expected frame delay from the natural scheduling of the next vsync event and
-        // the intentional frame delay that was scheduled when stuffing was first detected.
-        int totalFrameDelays = mBufferStuffingState.numberWaitsForNextVsync + 2;
-        long vsyncsSinceLastCallback = mLastFrameIntervalNanos > 0
+        // Recovery is actively happening. Continue the recovery or check between every
+        // frame if the animations have become idle long enough for recovery to end. The
+        // total number of frame delays used to detect idle state includes an additional
+        // expected frame delay from the natural scheduling of the next vsync event.
+        final int totalFrameDelays = mBufferStuffingState.numberWaitsForNextVsync + 1;
+        final long vsyncsSinceLastCallback = mLastFrameIntervalNanos > 0
                 ? (frameTimeNanos - mLastNoOffsetFrameTimeNanos) / mLastFrameIntervalNanos : 0;
 
         // Detected idle state due to a longer inactive period since the last vsync callback
@@ -986,14 +1091,19 @@ public final class Choreographer {
         }
         if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
             Trace.instantForTrack(
-                    Trace.TRACE_TAG_VIEW, "Buffer stuffing recovery",
-                    "Negative offset added to animation");
+                    Trace.TRACE_TAG_VIEW, "Buffer stuffing recovery", "Negative offset of "
+                    + vsyncEventData.frameInterval + " ns added to animation");
         }
         return BufferStuffingState.RecoveryAction.OFFSET;
     }
 
     void doFrame(long frameTimeNanos, int frame,
             DisplayEventReceiver.VsyncEventData vsyncEventData) {
+        if (noMoreResync()) {
+            doFrameNoAnimationResync(frameTimeNanos, vsyncEventData);
+            return;
+        }
+
         final long startNanos;
         final long frameIntervalNanos = vsyncEventData.frameInterval;
         // Original intended vsync time that is not adjusted by jitter
@@ -1004,24 +1114,24 @@ public final class Choreographer {
 
         // Evaluate if buffer stuffing recovery needs to start or end, and
         // what actions need to be taken for recovery.
-        if (bufferStuffingRecovery()) {
-            switch (updateBufferStuffingState(frameTimeNanos, vsyncEventData)) {
-                case NONE:
-                    // Without buffer stuffing recovery, offsetFrameTimeNanos is
-                    // synonymous with frameTimeNanos.
-                    break;
-                case OFFSET:
-                    // Add animation offset. Used to update frame timeline with
-                    // offset before jitter is calculated.
-                    offsetFrameTimeNanos = frameTimeNanos - frameIntervalNanos;
-                    break;
-                case DELAY_FRAME:
-                    // Intentional frame delay to help reduce queued buffer count.
-                    scheduleVsyncLocked();
-                    return;
-                default:
-                    break;
-            }
+        switch (updateBufferStuffingState(frameTimeNanos, vsyncEventData)) {
+            case NONE:
+                // Without buffer stuffing recovery, offsetFrameTimeNanos is
+                // synonymous with frameTimeNanos.
+                break;
+            case OFFSET:
+                // Add animation offset. Used to update frame timeline with
+                // offset before jitter is calculated.
+                offsetFrameTimeNanos = frameTimeNanos - frameIntervalNanos;
+                break;
+            case DELAY_FRAME:
+                // Intentional frame delay to help reduce queued buffer count.
+                mBufferStuffingState.numberWaitsForNextVsync++;
+                mBufferStuffingState.accumulatedDelayNanos += frameIntervalNanos;
+                scheduleVsyncLocked();
+                return;
+            default:
+                break;
         }
 
         try {
@@ -1037,12 +1147,6 @@ public final class Choreographer {
                     return; // no work to do
                 }
                 mLastNoOffsetFrameTimeNanos = frameTimeNanos;
-
-                if (DEBUG_JANK && mDebugPrintNextFrameTimeDelta) {
-                    mDebugPrintNextFrameTimeDelta = false;
-                    Log.d(TAG, "Frame time delta: "
-                            + ((offsetFrameTimeNanos - mLastFrameTimeNanos) * 0.000001f) + " ms");
-                }
 
                 startNanos = System.nanoTime();
                 // Calculating jitter involves using the original frame time without
@@ -1110,7 +1214,7 @@ public final class Choreographer {
                 mFrameInfo.setVsync(intendedFrameTimeNanos, frameTimeNanos,
                         vsyncEventData.preferredFrameTimeline().vsyncId,
                         vsyncEventData.preferredFrameTimeline().deadline, startNanos,
-                        vsyncEventData.frameInterval);
+                        vsyncEventData.frameInterval, frameTimeNanos);
                 mFrameScheduled = false;
                 mLastFrameTimeNanos = frameTimeNanos;
                 mLastFrameIntervalNanos = frameIntervalNanos;
@@ -1123,20 +1227,19 @@ public final class Choreographer {
                 Trace.traceBegin(Trace.TRACE_TAG_VIEW, message);
             }
 
-            AnimationUtils.lockAnimationClock(frameTimeNanos / TimeUtils.NANOS_PER_MS,
-                    timeline.mExpectedPresentationTimeNanos);
+            AnimationUtils.lockAnimationClock(frameTimeNanos, frameIntervalNanos);
 
             mFrameInfo.markInputHandlingStart();
-            doCallbacks(Choreographer.CALLBACK_INPUT, frameIntervalNanos);
+            doCallbacks(Choreographer.CALLBACK_INPUT);
 
             mFrameInfo.markAnimationsStart();
-            doCallbacks(Choreographer.CALLBACK_ANIMATION, frameIntervalNanos);
-            doCallbacks(Choreographer.CALLBACK_INSETS_ANIMATION, frameIntervalNanos);
+            doCallbacks(Choreographer.CALLBACK_ANIMATION);
+            doCallbacks(Choreographer.CALLBACK_INSETS_ANIMATION);
 
             mFrameInfo.markPerformTraversalsStart();
-            doCallbacks(Choreographer.CALLBACK_TRAVERSAL, frameIntervalNanos);
+            doCallbacks(Choreographer.CALLBACK_TRAVERSAL);
 
-            doCallbacks(Choreographer.CALLBACK_COMMIT, frameIntervalNanos);
+            doCallbacks(Choreographer.CALLBACK_COMMIT);
         } finally {
             AnimationUtils.unlockAnimationClock();
             mInDoFrameCallback = false;
@@ -1154,7 +1257,106 @@ public final class Choreographer {
         }
     }
 
-    void doCallbacks(int callbackType, long frameIntervalNanos) {
+    void doFrameNoAnimationResync(
+                long frameTimeNanos, DisplayEventReceiver.VsyncEventData vsyncEventData) {
+        // TODO(b/470321586): once noMoreResync lands, FrameData.update should be changed to no
+        // longer update the current time, but simply copy over the timeline data.
+        FrameTimeline timeline = mFrameData.update(frameTimeNanos, vsyncEventData);
+        boolean resynced = false;
+        final long startNanos = System.nanoTime();
+        final long frameIntervalNanos = vsyncEventData.frameInterval;
+        try {
+            if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+                Trace.traceBegin(
+                        Trace.TRACE_TAG_VIEW, "Choreographer#doFrame " + timeline.mVsyncId);
+            }
+            mInDoFrameCallback = true;
+
+            if (updateBufferStuffingState(frameTimeNanos, vsyncEventData)
+                    == BufferStuffingState.RecoveryAction.DELAY_FRAME) {
+                // Intentional frame delay to help reduce queued buffer count.
+                mBufferStuffingState.numberWaitsForNextVsync++;
+                mBufferStuffingState.accumulatedDelayNanos += frameIntervalNanos;
+                scheduleVsyncLocked();
+                return;
+            }
+
+            synchronized (mLock) {
+                if (!mFrameScheduled) {
+                    Trace.instant(Trace.TRACE_TAG_VIEW, "Frame not scheduled");
+                    return; // no work to do
+                }
+
+                // TODO(b/470321586): once noMoreResync lands, this can be removed, and
+                // updateBufferStuffingState can be simplified.
+                mLastNoOffsetFrameTimeNanos = frameTimeNanos;
+
+                if (frameTimeNanos < mAnimationTime.getLastVsyncNanos()) {
+                    Trace.instant(Trace.TRACE_TAG_VIEW, "Frame time goes backward");
+                    if (mBufferStuffingState.isRecovering) {
+                        mBufferStuffingState.numberWaitsForNextVsync++;
+                    }
+                    scheduleVsyncLocked();
+                    return;
+                }
+
+                final long jitterNanos = startNanos - frameTimeNanos;
+                if (jitterNanos >= frameIntervalNanos) {
+                    long renderTime = timeline.mDeadlineNanos - frameTimeNanos;
+                    if (frameIntervalNanos == 0) {
+                        frameTimeNanos = startNanos;
+                        Trace.instant(Trace.TRACE_TAG_VIEW, "Vsync data empty due to timeout");
+                    } else {
+                        frameTimeNanos = startNanos - jitterNanos % frameIntervalNanos;
+                    }
+
+                    long minDeadline = frameTimeNanos + renderTime * 4 / 5;
+                    timeline = mFrameData.resync(mDisplayEventReceiver, minDeadline);
+                    resynced = true;
+                }
+
+                final long resyncDelta = mAnimationTime.tick(frameTimeNanos, frameIntervalNanos);
+
+                mFrameInfo.setVsync(frameTimeNanos - resyncDelta, frameTimeNanos,
+                        timeline.mVsyncId, timeline.mDeadlineNanos, startNanos,
+                        vsyncEventData.frameInterval, mAnimationTime.elapsedSinceAnimationStart());
+                mFrameScheduled = false;
+                mLastFrameIntervalNanos = frameIntervalNanos;
+                mLastVsyncEventData.copyFrom(vsyncEventData);
+
+                mFrameData.mFrameTimeNanos = mAnimationTime.getCurrentNanos();
+                mFrameData.mFrameTimeNanosForInput = frameTimeNanos;
+            }
+
+            if (resynced && Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+                String message = String.format("Choreographer#doFrame - resynced to %d in %.1fms",
+                        timeline.mVsyncId, (timeline.mDeadlineNanos - startNanos) * 0.000001f);
+                Trace.traceBegin(Trace.TRACE_TAG_VIEW, message);
+            }
+
+            mFrameInfo.markInputHandlingStart();
+            doCallbacks(Choreographer.CALLBACK_INPUT);
+
+            mFrameInfo.markAnimationsStart();
+            doCallbacks(Choreographer.CALLBACK_ANIMATION);
+            doCallbacks(Choreographer.CALLBACK_INSETS_ANIMATION);
+
+            mFrameInfo.markPerformTraversalsStart();
+            doCallbacks(Choreographer.CALLBACK_TRAVERSAL);
+
+            doCallbacks(Choreographer.CALLBACK_COMMIT);
+        } finally {
+            mInDoFrameCallback = false;
+            mAnimationTime.onCallbacksCompleted();
+
+            if (resynced) {
+                Trace.traceEnd(Trace.TRACE_TAG_VIEW);
+            }
+            Trace.traceEnd(Trace.TRACE_TAG_VIEW);
+        }
+    }
+
+    void doCallbacks(int callbackType) {
         CallbackRecord callbacks;
         long frameTimeNanos = mFrameData.mFrameTimeNanos;
         synchronized (mLock) {
@@ -1168,34 +1370,6 @@ public final class Choreographer {
                 return;
             }
             mCallbacksRunning = true;
-
-            // Update the frame time if necessary when committing the frame.
-            // We only update the frame time if we are more than 2 frames late reaching
-            // the commit phase.  This ensures that the frame time which is observed by the
-            // callbacks will always increase from one frame to the next and never repeat.
-            // We never want the next frame's starting frame time to end up being less than
-            // or equal to the previous frame's commit frame time.  Keep in mind that the
-            // next frame has most likely already been scheduled by now so we play it
-            // safe by ensuring the commit time is always at least one frame behind.
-            if (callbackType == Choreographer.CALLBACK_COMMIT) {
-                final long jitterNanos = now - frameTimeNanos;
-                Trace.traceCounter(Trace.TRACE_TAG_VIEW, "jitterNanos", (int) jitterNanos);
-                if (frameIntervalNanos > 0 && jitterNanos >= 2 * frameIntervalNanos) {
-                    final long lastFrameOffset = jitterNanos % frameIntervalNanos
-                            + frameIntervalNanos;
-                    if (DEBUG_JANK) {
-                        Log.d(TAG, "Commit callback delayed by " + (jitterNanos * 0.000001f)
-                                + " ms which is more than twice the frame interval of "
-                                + (frameIntervalNanos * 0.000001f) + " ms!  "
-                                + "Setting frame time to " + (lastFrameOffset * 0.000001f)
-                                + " ms in the past.");
-                        mDebugPrintNextFrameTimeDelta = true;
-                    }
-                    frameTimeNanos = now - lastFrameOffset;
-                    mLastFrameTimeNanos = frameTimeNanos;
-                    mFrameData.update(frameTimeNanos, mDisplayEventReceiver, jitterNanos);
-                }
-            }
         }
         try {
             Trace.traceBegin(Trace.TRACE_TAG_VIEW, CALLBACK_TRACE_TITLES[callbackType]);
@@ -1243,7 +1417,15 @@ public final class Choreographer {
     private void scheduleVsyncLocked() {
         try {
             Trace.traceBegin(Trace.TRACE_TAG_VIEW, "Choreographer#scheduleVsyncLocked");
-            mDisplayEventReceiver.scheduleVsync();
+            if (USE_VSYNC) {
+                mDisplayEventReceiver.scheduleVsync();
+            } else {
+                synchronized (mLock) {
+                    mFrameScheduled = false;
+                    scheduleFrameLocked(SystemClock.uptimeMillis());
+                }
+            }
+            mAnimationTime.onVsyncScheduled();
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_VIEW);
         }
@@ -1272,6 +1454,11 @@ public final class Choreographer {
         callback.token = null;
         callback.next = mCallbackPool;
         mCallbackPool = callback;
+    }
+
+    // Used in robolectric tests.
+    private static boolean isNoMoreResyncFlagEnabled() {
+        return noMoreResync();
     }
 
     /**
@@ -1367,6 +1554,7 @@ public final class Choreographer {
      */
     public static class FrameData {
         private long mFrameTimeNanos;
+        private long mFrameTimeNanosForInput;
         private FrameTimeline[] mFrameTimelines;
         private int mPreferredFrameTimelineIndex;
         private boolean mInCallback = false;
@@ -1375,10 +1563,25 @@ public final class Choreographer {
             allocateFrameTimelines(DisplayEventReceiver.VsyncEventData.FRAME_TIMELINES_CAPACITY);
         }
 
+        @Hide
+        @VisibleForTesting
+        public FrameData(long frameTimeNanos) {
+            this();
+            mFrameTimeNanos = frameTimeNanos;
+            mFrameTimeNanosForInput = frameTimeNanos;
+            setInCallback(true);
+        }
+
         /** The time in nanoseconds when the frame started being rendered. */
         public long getFrameTimeNanos() {
             checkInCallback();
             return mFrameTimeNanos;
+        }
+
+        @Hide
+        public long getFrameTimeNanosForInput() {
+            checkInCallback();
+            return mFrameTimeNanosForInput;
         }
 
         /** The possible frame timelines, sorted chronologically. */
@@ -1478,6 +1681,33 @@ public final class Choreographer {
             mFrameTimeNanos = frameTimeNanos;
             mPreferredFrameTimelineIndex = newPreferredFrameTimelineIndex;
         }
+
+        /**
+         * Update the frame timeline data skipping frames, when we are late.
+         */
+        FrameTimeline resync(DisplayEventReceiver displayEventReceiver, long minDeadline) {
+            int newPreferredIndex = 0;
+            // Look for a non-past deadline timestamp in the existing frame data. Otherwise, binder
+            // query for new frame data. Note that binder is relatively slow, O(ms), so it is
+            // only called when the existing frame data does not hold a valid frame.
+            while (newPreferredIndex < mFrameTimelines.length - 1
+                    && mFrameTimelines[newPreferredIndex].mDeadlineNanos < minDeadline) {
+                newPreferredIndex++;
+            }
+
+            if (USE_VSYNC && mFrameTimelines[newPreferredIndex].mDeadlineNanos < minDeadline) {
+                DisplayEventReceiver.VsyncEventData latestVsyncEventData =
+                        displayEventReceiver.getLatestVsyncEventData();
+                if (latestVsyncEventData == null) {
+                    Log.w(TAG, "Could not get latest VsyncEventData. Did SurfaceFlinger crash?");
+                } else {
+                    update(0, latestVsyncEventData);
+                }
+            } else {
+                mPreferredFrameTimelineIndex = newPreferredIndex;
+            }
+            return mFrameTimelines[mPreferredFrameTimelineIndex];
+        }
     }
 
     /**
@@ -1529,8 +1759,8 @@ public final class Choreographer {
         private int mFrame;
         private final VsyncEventData mLastVsyncEventData = new VsyncEventData();
 
-        FrameDisplayEventReceiver(Looper looper, int vsyncSource, long layerHandle) {
-            super(looper, vsyncSource, /* eventRegistration */ 0, layerHandle);
+        FrameDisplayEventReceiver(Looper looper, long layerHandle) {
+            super(looper, /* eventRegistration */ 0, layerHandle);
         }
 
         // TODO(b/116025192): physicalDisplayId is ignored because SF only emits VSYNC events for

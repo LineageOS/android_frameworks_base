@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.app.DreamManager
 import com.android.app.animation.Interpolators
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.Flags
 import com.android.systemui.communal.domain.interactor.CommunalInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor
@@ -28,15 +29,12 @@ import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
-import com.android.systemui.keyguard.KeyguardWmStateRefactor
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository
-import com.android.systemui.keyguard.shared.model.BiometricUnlockMode.Companion.isWakeAndUnlock
+import com.android.systemui.keyguard.shared.model.BiometricUnlockMode.Companion.isWakeAndDismiss
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.util.kotlin.Utils.Companion.sample as sampleCombine
-import com.android.systemui.util.kotlin.sample
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineDispatcher
@@ -60,7 +58,7 @@ constructor(
     private val communalSettingsInteractor: CommunalSettingsInteractor,
     private val communalSceneInteractor: CommunalSceneInteractor,
     keyguardOcclusionInteractor: KeyguardOcclusionInteractor,
-    val deviceEntryInteractor: DeviceEntryInteractor,
+    val keyguardEnabledInteractor: KeyguardEnabledInteractor,
     private val wakeToGoneInteractor: KeyguardWakeDirectlyToGoneInteractor,
     private val dreamManager: DreamManager,
 ) :
@@ -88,18 +86,18 @@ constructor(
     }
 
     private fun listenForDozingToGoneViaBiometrics() {
-        if (KeyguardWmStateRefactor.isEnabled) {
+        if (SceneContainerFlag.isEnabled) {
             return
         }
 
         // This is separate from `listenForDozingToAny` because any delay on wake and unlock will
         // cause a noticeable issue with animations
         scope.launch {
-            powerInteractor.isAwake
-                .filterRelevantKeyguardStateAnd { isAwake -> isAwake }
+            powerInteractor.isAwakeForAnimations
+                .filterRelevantKeyguardStateAnd { it }
                 .collect {
                     val biometricUnlockState = keyguardInteractor.biometricUnlockState.value
-                    if (isWakeAndUnlock(biometricUnlockState.mode)) {
+                    if (isWakeAndDismiss(biometricUnlockState.mode)) {
                         if (SceneContainerFlag.isEnabled) {
                             // TODO(b/360368320): Adapt for scene framework
                         } else {
@@ -122,11 +120,12 @@ constructor(
     @OptIn(FlowPreview::class)
     @SuppressLint("MissingPermission")
     private fun listenForDozingToDreaming() {
+        if (SceneContainerFlag.isEnabled) return
         scope.launch {
-            keyguardInteractor.isAbleToDream
-                .filterRelevantKeyguardStateAnd { isAbleToDream -> isAbleToDream }
+            keyguardInteractor.isDreamingNotDozing
+                .filterRelevantKeyguardStateAnd { isDreamingNotDozing -> isDreamingNotDozing }
                 .collect {
-                    startTransitionTo(KeyguardState.DREAMING, ownerReason = "isAbleToDream")
+                    startTransitionTo(KeyguardState.DREAMING, ownerReason = "isDreamingNotDozing")
                 }
         }
     }
@@ -134,20 +133,46 @@ constructor(
     @OptIn(FlowPreview::class)
     @SuppressLint("MissingPermission")
     private fun listenForDozingToAny() {
-        if (KeyguardWmStateRefactor.isEnabled) {
+        if (SceneContainerFlag.isEnabled) {
             return
         }
 
         scope.launch {
             powerInteractor.detailedWakefulness
-                .debounce(50L)
-                .filterRelevantKeyguardStateAnd { wakefulness -> wakefulness.isAwake() }
-                .sample(communalInteractor.isCommunalAvailable, ::Pair)
-                .collect { (_, isCommunalAvailable) ->
-                    val isKeyguardOccludedLegacy = keyguardInteractor.isKeyguardOccluded.value
-                    val primaryBouncerShowing = keyguardInteractor.primaryBouncerShowing.value
+                .let { flow ->
+                    if (!Flags.wakefulnessForAnimations()) {
+                        // This works around some timing issues pre-refactor that are no longer an
+                        // issue (and this causes problems with the flag enabled).
+                        flow.debounce(50L)
+                    } else {
+                        flow
+                    }
+                }
+                .filterRelevantKeyguardStateAnd { wakefulness ->
+                    wakefulness.isAwakeForAnimations()
+                }
+                .sampleCombine(
+                    communalInteractor.isCommunalAvailable,
+                    keyguardInteractor.primaryBouncerShowing,
+                    keyguardInteractor.isKeyguardOccluded,
+                )
+                .collect { (_, isCommunalAvailable, primaryBouncerShowing, isKeyguardOccluded) ->
+                    val biometricUnlockState = keyguardInteractor.biometricUnlockState.value
 
-                    if (!deviceEntryInteractor.isLockscreenEnabled()) {
+                    // Do not transition to LOCKSCREEN if we are waking and dismissing.
+                    // That transition is handled by listenForWakeFromDozing.
+                    if (
+                        Flags.wakefulnessForAnimations() &&
+                            isWakeAndDismiss(biometricUnlockState.mode)
+                    ) {
+                        return@collect
+                    }
+
+                    val isKeyguardOccludedLegacy = isKeyguardOccluded
+
+                    if (
+                        !keyguardEnabledInteractor.isKeyguardEnabled.value && canDismissLockscreen()
+                    ) {
                         if (!SceneContainerFlag.isEnabled) {
                             startTransitionTo(
                                 KeyguardState.GONE,
@@ -166,7 +191,9 @@ constructor(
                             startTransitionTo(KeyguardState.PRIMARY_BOUNCER)
                         }
                     } else if (isKeyguardOccludedLegacy) {
-                        startTransitionTo(KeyguardState.OCCLUDED)
+                        if (!SceneContainerFlag.isEnabled) {
+                            startTransitionTo(KeyguardState.OCCLUDED)
+                        }
                     } else if (shouldTransitionToCommunal(isCommunalAvailable)) {
                         if (!SceneContainerFlag.isEnabled) {
                             transitionToGlanceableHub()
@@ -184,13 +211,13 @@ constructor(
     /** Figure out what state to transition to when we awake from DOZING. */
     @SuppressLint("MissingPermission")
     private fun listenForWakeFromDozing() {
-        if (!KeyguardWmStateRefactor.isEnabled) {
+        if (!SceneContainerFlag.isEnabled) {
             return
         }
 
         scope.launch {
             powerInteractor.detailedWakefulness
-                .filterRelevantKeyguardStateAnd { it.isAwake() }
+                .filterRelevantKeyguardStateAnd { it.isAwakeForAnimations() }
                 .sampleCombine(
                     communalInteractor.isCommunalAvailable,
                     keyguardInteractor.biometricUnlockState,
@@ -209,7 +236,7 @@ constructor(
                             startTransitionTo(state, ownerReason = reason)
                         } &&
                             // Handled by dismissFromDozing().
-                            !isWakeAndUnlock(biometricUnlockState.mode)
+                            !isWakeAndDismiss(biometricUnlockState.mode)
                     ) {
                         if (canWakeDirectlyToGone) {
                             if (!SceneContainerFlag.isEnabled) {

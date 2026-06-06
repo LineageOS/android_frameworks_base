@@ -24,15 +24,16 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalViewConfiguration
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.Lifecycle
@@ -43,6 +44,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.compose.animation.scene.TestScenes.SceneA
 import com.android.compose.animation.scene.TestScenes.SceneB
 import com.android.compose.animation.scene.TestScenes.SceneC
+import com.android.compose.animation.scene.TestScenes.SceneD
 import com.android.compose.test.setContentAndCreateMainScope
 import com.android.compose.test.transition
 import com.google.common.truth.Truth.assertThat
@@ -50,6 +52,7 @@ import kotlinx.coroutines.launch
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.compose.createComposeRule
 
 @RunWith(AndroidJUnit4::class)
 class ContentTest {
@@ -120,6 +123,50 @@ class ContentTest {
         consumeScrolls = false
         rule.onRoot().performTouchInput { moveBy(Offset(0f, 10f)) }
         assertThat(state.currentTransition).isNull()
+    }
+
+    @Test
+    fun disableSwipesWhenScrolling_outerDragDisabled_nestedStl() {
+        val state = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneA) }
+        val nestedState = rule.runOnUiThread { MutableSceneTransitionLayoutStateForTests(SceneC) }
+        var consumeScrolls = true
+        var touchSlop = 0f
+
+        rule.setContent {
+            touchSlop = LocalViewConfiguration.current.touchSlop
+            SceneTransitionLayout(state) {
+                scene(SceneA, mapOf(Swipe.Down to SceneB)) {
+                    NestedSceneTransitionLayout(nestedState, debugName = "NestedStl") {
+                        scene(SceneC, mapOf(Swipe.Down to SceneD)) {
+                            Box(
+                                Modifier.fillMaxSize()
+                                    .disableSwipesWhenScrolling()
+                                    .scrollable(
+                                        rememberScrollableState { if (consumeScrolls) it else 0f },
+                                        Orientation.Vertical,
+                                    )
+                            )
+                        }
+                        scene(SceneD) { Box(Modifier.fillMaxSize()) }
+                    }
+                }
+                scene(SceneB) { Box(Modifier.fillMaxSize()) }
+            }
+        }
+
+        // Draw down. The whole drag is consumed by the scrollable and the STL should still be idle.
+        rule.onRoot().performTouchInput {
+            down(center)
+            moveBy(Offset(0f, touchSlop + 10f))
+        }
+        assertThat(state.currentTransition).isNull()
+
+        // Continue dragging down but don't consume the scrolls. The STL should still be idle given
+        // that we use disableSwipesWhenScrolling().
+        consumeScrolls = false
+        rule.onRoot().performTouchInput { moveBy(Offset(0f, 10f)) }
+        assertThat(state.currentTransition).isNull()
+        assertThat(nestedState.currentTransition).isNull()
     }
 
     @Test
@@ -240,7 +287,7 @@ class ContentTest {
                     scene(outerSceneA, alwaysCompose = true) {
                         Visibility { outerSceneAVisible = it }
 
-                        NestedSceneTransitionLayout(innerState, Modifier) {
+                        NestedSceneTransitionLayout(innerState, "NestedStl") {
                             scene(innerSceneA, alwaysCompose = true) {
                                 Visibility { innerSceneAVisible = it }
                             }
@@ -347,10 +394,10 @@ class ContentTest {
             SceneTransitionLayout(outerState) {
                 scene(SceneA) {
                     OnLayoutState { outerStateFromScope = it }
-                    NestedSceneTransitionLayout(middleState, Modifier) {
+                    NestedSceneTransitionLayout(middleState, "NestedStl") {
                         scene(SceneB) {
                             OnLayoutState { middleStateFromScope = it }
-                            NestedSceneTransitionLayout(innerState, Modifier) {
+                            NestedSceneTransitionLayout(innerState, "NestedStl") {
                                 scene(SceneC) {
                                     OnLayoutState { innerStateFromScope = it }
                                     Box(Modifier.fillMaxSize())
@@ -379,5 +426,116 @@ class ContentTest {
         // NestedSceneTransitionLayoutState ones.
         assertThat(nestedMiddle.ancestors).containsExactly(outerState)
         assertThat(nestedInner.ancestors).containsExactly(outerState, middleState).inOrder()
+    }
+
+    @Test
+    fun currentElementAlpha() {
+        var lastAlpha: Float? = null
+
+        val state =
+            rule.runOnUiThread {
+                MutableSceneTransitionLayoutStateForTests(
+                    SceneA,
+                    transitions =
+                        transitions { from(SceneA, to = SceneB) { fade(TestElements.Foo) } },
+                )
+            }
+        val scope =
+            rule.setContentAndCreateMainScope {
+                SceneTransitionLayout(state) {
+                    scene(SceneA) {}
+                    scene(SceneB) {
+                        LaunchedEffect(Unit) {
+                            snapshotFlow { TestElements.Foo.currentAlpha() }
+                                .collect { lastAlpha = it }
+                        }
+
+                        Box(Modifier.element(TestElements.Foo).fillMaxSize())
+                    }
+                }
+            }
+
+        assertThat(lastAlpha).isNull()
+
+        var progress by mutableStateOf(0f)
+        scope.launch { state.startTransition(transition(SceneA, SceneB, progress = { progress })) }
+        rule.waitForIdle()
+        assertThat(lastAlpha).isWithin(0.01f).of(0f)
+
+        progress = 0.25f
+        rule.waitForIdle()
+        assertThat(lastAlpha).isWithin(0.01f).of(0.25f)
+
+        progress = 0.5f
+        rule.waitForIdle()
+        assertThat(lastAlpha).isWithin(0.01f).of(0.5f)
+
+        progress = 0.75f
+        rule.waitForIdle()
+        assertThat(lastAlpha).isWithin(0.01f).of(0.75f)
+
+        progress = 1f
+        rule.waitForIdle()
+        assertThat(lastAlpha).isWithin(0.01f).of(1f)
+    }
+
+    @Test
+    fun currentElementScale() {
+        var lastScale: Scale? = null
+
+        val state =
+            rule.runOnUiThread {
+                MutableSceneTransitionLayoutStateForTests(
+                    SceneA,
+                    transitions =
+                        transitions {
+                            from(SceneA, to = SceneB) {
+                                scaleDraw(TestElements.Foo, scaleX = 0f, scaleY = 0.6f)
+                            }
+                        },
+                )
+            }
+        val scope =
+            rule.setContentAndCreateMainScope {
+                SceneTransitionLayout(state) {
+                    scene(SceneA) {}
+                    scene(SceneB) {
+                        LaunchedEffect(Unit) {
+                            snapshotFlow { TestElements.Foo.currentScale() }
+                                .collect { lastScale = it }
+                        }
+
+                        Box(Modifier.element(TestElements.Foo).fillMaxSize())
+                    }
+                }
+            }
+
+        assertThat(lastScale).isNull()
+
+        var progress by mutableStateOf(0f)
+        scope.launch { state.startTransition(transition(SceneA, SceneB, progress = { progress })) }
+        rule.waitForIdle()
+        assertThat(lastScale?.scaleX).isWithin(0.01f).of(0f)
+        assertThat(lastScale?.scaleY).isWithin(0.01f).of(0.6f)
+
+        progress = 0.25f
+        rule.waitForIdle()
+        assertThat(lastScale?.scaleX).isWithin(0.01f).of(0.25f)
+        assertThat(lastScale?.scaleY).isWithin(0.01f).of(0.7f)
+
+        progress = 0.5f
+        rule.waitForIdle()
+        assertThat(lastScale?.scaleX).isWithin(0.01f).of(0.5f)
+        assertThat(lastScale?.scaleY).isWithin(0.01f).of(0.8f)
+
+        progress = 0.75f
+        rule.waitForIdle()
+        assertThat(lastScale?.scaleX).isWithin(0.01f).of(0.75f)
+        assertThat(lastScale?.scaleY).isWithin(0.01f).of(0.9f)
+
+        progress = 1f
+        rule.waitForIdle()
+        assertThat(lastScale?.scaleX).isWithin(0.01f).of(1f)
+        assertThat(lastScale?.scaleY).isWithin(0.01f).of(1f)
     }
 }

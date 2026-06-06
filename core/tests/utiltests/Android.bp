@@ -30,12 +30,15 @@ android_test {
 
     static_libs: [
         "androidx.test.rules",
+        "flag-junit",
         "frameworks-base-testutils",
+        "guava-android-testlib", // for EqualsTester
         "mockito-target-minus-junit4",
-        "androidx.test.ext.junit",
         "truth",
         "servicestests-utils",
+        "notification_flags_lib",
         "ravenwood-junit",
+        "testables",
     ],
 
     libs: [
@@ -58,10 +61,14 @@ android_ravenwood_test {
         "android.test.mock.stubs.system",
     ],
     static_libs: [
-        "androidx.annotation_annotation",
         "androidx.test.rules",
+        "flag-junit",
         "frameworks-base-testutils",
+        "guava-android-testlib", // for EqualsTester
+        "truth",
         "servicestests-utils-ravenwood",
+        "notification_flags_lib",
+        "testables",
     ],
     srcs: [
         "src/android/util/IRemoteMemoryIntArray.aidl",
@@ -69,5 +76,4 @@ android_ravenwood_test {
         "src/com/android/internal/util/**/*.java",
     ],
     auto_gen_config: true,
-    team: "trendy_team_ravenwood",
 }

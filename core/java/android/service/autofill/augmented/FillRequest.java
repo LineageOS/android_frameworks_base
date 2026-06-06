@@ -15,6 +15,7 @@
  */
 package android.service.autofill.augmented;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -30,11 +31,9 @@ import com.android.internal.util.DataClass;
 
 /**
  * Represents a request to augment-fill an activity.
- * @hide
  */
 @SystemApi
 // TODO(b/123100811): pass a requestId and/or sessionId?
-@TestApi
 @DataClass(
         genToString = true,
         genBuilder = false,
@@ -125,8 +124,8 @@ public final class FillRequest {
      *
      * @param inlineSuggestionsRequest
      *   An optional request for inline suggestions.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public FillRequest(
             @NonNull AutofillProxy proxy,

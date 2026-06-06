@@ -23,14 +23,20 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Resources
+import android.content.theming.ThemeStyle
 import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.gui.EarlyWakeupInfo
 import android.hardware.display.DisplayManager
+import android.os.Binder
 import android.os.Handler
 import android.provider.Settings
 import android.util.Log
 import android.view.Display.DEFAULT_DISPLAY
 import android.view.DisplayInfo
 import android.view.LayoutInflater
+import android.view.SurfaceControl
 import android.view.SurfaceControlViewHost
 import android.view.View
 import android.view.ViewGroup
@@ -42,8 +48,10 @@ import androidx.constraintlayout.widget.ConstraintSet
 import androidx.constraintlayout.widget.ConstraintSet.PARENT_ID
 import androidx.constraintlayout.widget.ConstraintSet.START
 import androidx.constraintlayout.widget.ConstraintSet.TOP
-import androidx.core.view.isInvisible
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.runBlockingTraced as runBlocking
+import com.android.internal.graphics.drawable.BackgroundBlurDrawable
 import com.android.keyguard.ClockEventController
 import com.android.systemui.Flags
 import com.android.systemui.animation.view.LaunchableImageView
@@ -53,6 +61,7 @@ import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.dagger.qualifiers.MainImmediate
 import com.android.systemui.keyguard.shared.model.ClockSizeSetting
 import com.android.systemui.keyguard.ui.binder.KeyguardPreviewClockViewBinder
 import com.android.systemui.keyguard.ui.binder.KeyguardPreviewSmartspaceViewBinder
@@ -63,8 +72,8 @@ import com.android.systemui.keyguard.ui.viewmodel.KeyguardPreviewClockViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardPreviewSmartspaceViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardPreviewViewModel
 import com.android.systemui.keyguard.ui.viewmodel.KeyguardQuickAffordancesCombinedViewModel
+import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.monet.ColorScheme
-import com.android.systemui.monet.Style
 import com.android.systemui.plugins.keyguard.data.model.WeatherData
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
 import com.android.systemui.plugins.keyguard.ui.clocks.ThemeConfig
@@ -72,17 +81,21 @@ import com.android.systemui.res.R
 import com.android.systemui.shared.clocks.ClockRegistry
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
 import com.android.systemui.shared.quickaffordance.shared.model.KeyguardPreviewConstants.KEY_INITIALLY_SELECTED_SLOT_ID
+import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
 import com.android.systemui.statusbar.KeyguardIndicationController
 import com.android.systemui.statusbar.lockscreen.LockscreenSmartspaceController
 import com.android.systemui.util.kotlin.DisposableHandles
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.wallpapers.domain.interactor.WallpaperFocalAreaInteractor
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
+import kotlin.math.min
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
@@ -101,7 +114,7 @@ class KeyguardPreviewRenderer
 @AssistedInject
 constructor(
     @Application private val context: Context,
-    @Main private val mainDispatcher: CoroutineDispatcher,
+    @MainImmediate private val mainDispatcher: CoroutineDispatcher,
     @Main private val mainHandler: Handler,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @Assisted private val previewViewModel: KeyguardPreviewViewModel,
@@ -120,6 +133,7 @@ constructor(
     private val defaultShortcutsSection: DefaultShortcutsSection,
     private val keyguardQuickAffordanceViewBinder: KeyguardQuickAffordanceViewBinder,
     private val wallpaperFocalAreaInteractor: WallpaperFocalAreaInteractor,
+    private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
 ) {
     private lateinit var host: SurfaceControlViewHost
 
@@ -136,10 +150,42 @@ constructor(
 
     private val shortcutsBindings = mutableSetOf<KeyguardQuickAffordanceViewBinder.Binding>()
 
-    @Style.Type private var themeStyle: Int? = null
+    @ThemeStyle.Type private var themeStyle: Int? = null
+
+    /**
+     * Transaction to send early wakeup requests to SurfaceFlinger so that GPU can be ready for
+     * heavy rendering.
+     **/
+    private val transaction = SurfaceControl.Transaction()
+    private var isInEarlyWakeUp = false
+    /** Token for early wakeup requests to SurfaceFlinger. */
+    private val earlyWakeupInfo =
+        EarlyWakeupInfo().apply {
+            token = Binder()
+            trace = TAG
+        }
+
+    private val onAttachStateChangeListener =
+        object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) {
+                if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
+                    startEarlyWakeup()
+                }
+            }
+
+            override fun onViewDetachedFromWindow(view: View) {
+                if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
+                    endEarlyWakeup()
+                }
+            }
+        }
 
     init {
+        clockController.isPreview = true
+        clockController.registerListeners()
+        disposables += DisposableHandle { clockController.unregisterListeners() }
         clockController.setFallbackWeatherData(WeatherData.getPlaceholderWeatherData())
+
         quickAffordancesCombinedViewModel.enablePreviewMode(
             initiallySelectedSlotId =
                 previewViewModel.request.getString(KEY_INITIALLY_SELECTED_SLOT_ID)
@@ -151,6 +197,22 @@ constructor(
             mainHandler.post { provideSurfaceControlViewHost(displayManager) }
         } else {
             runBlocking(context = mainDispatcher) { provideSurfaceControlViewHost(displayManager) }
+        }
+    }
+
+    private fun startEarlyWakeup() {
+        if (!isInEarlyWakeUp) {
+            transaction.setEarlyWakeupStart(earlyWakeupInfo)
+            transaction.apply()
+            isInEarlyWakeUp = true
+        }
+    }
+
+    private fun endEarlyWakeup() {
+        if (isInEarlyWakeUp) {
+            transaction.setEarlyWakeupEnd(earlyWakeupInfo)
+            transaction.apply()
+            isInEarlyWakeUp = false
         }
     }
 
@@ -244,31 +306,29 @@ constructor(
     }
 
     fun onClockSizeSelected(clockSize: ClockSizeSetting) {
-        if (com.android.systemui.shared.Flags.clockReactiveSmartspaceLayout()) {
-            when (clockSize) {
-                ClockSizeSetting.DYNAMIC -> {
-                    if (clockViewModel.shouldSmallDateWeatherBeBelowLargeClock()) {
-                        largeDateView?.post {
-                            smallDateView?.visibility = View.GONE
-                            largeDateView?.visibility = View.VISIBLE
-                        }
-                    } else {
-                        largeDateView?.post {
-                            smallDateView?.visibility = View.VISIBLE
-                            largeDateView?.visibility = View.GONE
-                        }
+        when (clockSize) {
+            ClockSizeSetting.DYNAMIC -> {
+                if (clockViewModel.shouldSmallDateWeatherBeBelowLargeClock()) {
+                    largeDateView?.post {
+                        smallDateView?.visibility = View.GONE
+                        largeDateView?.visibility = View.VISIBLE
                     }
-                }
-
-                ClockSizeSetting.SMALL -> {
+                } else {
                     largeDateView?.post {
                         smallDateView?.visibility = View.VISIBLE
                         largeDateView?.visibility = View.GONE
                     }
                 }
             }
-            smartSpaceView?.post { smartSpaceView?.visibility = View.GONE }
+
+            ClockSizeSetting.SMALL -> {
+                largeDateView?.post {
+                    smallDateView?.visibility = View.VISIBLE
+                    largeDateView?.visibility = View.GONE
+                }
+            }
         }
+        smartSpaceView?.post { smartSpaceView?.visibility = View.GONE }
     }
 
     fun destroy() {
@@ -286,9 +346,7 @@ constructor(
     fun hideSmartspace(hide: Boolean) {
         mainHandler.post {
             smartSpaceView?.visibility = if (hide) View.INVISIBLE else View.VISIBLE
-            if (com.android.systemui.shared.Flags.clockReactiveSmartspaceLayout()) {
-                clockViewModel.setShowClock(!hide)
-            }
+            clockViewModel.setShowClock(!hide)
         }
     }
 
@@ -303,10 +361,7 @@ constructor(
      * The end padding is as follows: Below clock padding end
      */
     private fun setUpSmartspace(previewContext: Context, parentView: ConstraintLayout) {
-        if (
-            !lockscreenSmartspaceController.isEnabled ||
-                !lockscreenSmartspaceController.isDateWeatherDecoupled
-        ) {
+        if (!lockscreenSmartspaceController.isEnabled) {
             return
         }
 
@@ -314,48 +369,18 @@ constructor(
             parentView.removeView(smartSpaceView)
         }
 
-        if (com.android.systemui.shared.Flags.clockReactiveSmartspaceLayout()) {
-            val cs = ConstraintSet()
-            cs.clone(parentView)
-            cs.apply {
-                largeDateView =
-                    lockscreenSmartspaceController.buildAndConnectDateView(previewContext, true)
+        val cs = ConstraintSet()
+        cs.clone(parentView)
+        cs.apply {
+            largeDateView =
+                lockscreenSmartspaceController.buildAndConnectDateView(previewContext, true)
 
-                smallDateView =
-                    lockscreenSmartspaceController.buildAndConnectDateView(previewContext, false)
-                parentView.addView(largeDateView)
-                parentView.addView(smallDateView)
-            }
-            cs.applyTo(parentView)
-        } else {
-            smartSpaceView =
-                lockscreenSmartspaceController.buildAndConnectDateView(
-                    previewContext,
-                    isLargeClock = false,
-                )
-
-            val topPadding: Int =
-                smartspaceViewModel.getLargeClockSmartspaceTopPadding(
-                    previewContext,
-                    previewViewModel.buildPreviewConfig(),
-                )
-            val startPadding: Int = smartspaceViewModel.getDateWeatherStartPadding(previewContext)
-            val endPadding: Int = smartspaceViewModel.getDateWeatherEndPadding(previewContext)
-
-            smartSpaceView?.let {
-                it.setPaddingRelative(startPadding, topPadding, endPadding, 0)
-                it.isClickable = false
-                it.isInvisible = true
-                parentView.addView(
-                    it,
-                    FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.WRAP_CONTENT,
-                    ),
-                )
-                it.alpha = smartspaceViewModel.previewAlpha
-            }
+            smallDateView =
+                lockscreenSmartspaceController.buildAndConnectDateView(previewContext, false)
+            parentView.addView(largeDateView)
+            parentView.addView(smallDateView)
         }
+        cs.applyTo(parentView)
     }
 
     private fun setupKeyguardRootView(previewContext: Context, rootView: ConstraintLayout) {
@@ -374,14 +399,12 @@ constructor(
 
         if (!clockViewModel.shouldHideClock) {
             setUpClock(previewContext, rootView)
-            if (com.android.systemui.shared.Flags.clockReactiveSmartspaceLayout()) {
-                setUpSmartspace(previewContext, keyguardRootView)
-                KeyguardPreviewSmartspaceViewBinder.bind(
-                    keyguardRootView,
-                    smartspaceViewModel,
-                    previewViewModel,
-                )
-            }
+            setUpSmartspace(previewContext, keyguardRootView)
+            KeyguardPreviewSmartspaceViewBinder.bind(
+                keyguardRootView,
+                smartspaceViewModel,
+                previewViewModel,
+            )
             KeyguardPreviewClockViewBinder.bind(
                 keyguardRootView,
                 clockViewModel,
@@ -389,17 +412,6 @@ constructor(
                 ::updateClockAppearance,
                 previewViewModel.buildPreviewConfig(),
             )
-        }
-
-        if (!com.android.systemui.shared.Flags.clockReactiveSmartspaceLayout()) {
-            setUpSmartspace(previewContext, keyguardRootView)
-            smartSpaceView?.let {
-                KeyguardPreviewSmartspaceViewBinder.bind(
-                    it,
-                    smartspaceViewModel,
-                    previewViewModel.buildPreviewConfig(),
-                )
-            }
         }
     }
 
@@ -460,6 +472,62 @@ constructor(
             connect(lockViewId, START, PARENT_ID, START, sensorBounds.left)
             applyTo(parentView)
         }
+
+        if (isLockscreenBlurEnabled()) {
+            finger.repeatWhenAttached {
+                if (finger.background is GradientDrawable) {
+                    val blurDrawable =
+                        finger.viewRootImpl.createBackgroundBlurDrawable().apply {
+                            setCornerRadius(min(sensorBounds.width(), sensorBounds.height()) / 2.0f)
+                            setBlurRadius(
+                                context.resources.getDimensionPixelSize(
+                                    R.dimen.fingerprint_icon_blur_radius
+                                )
+                            )
+                            setVisible(/* visible */ false, /* restart */ false)
+                        }
+                    val surfaceDrawable = finger.background as GradientDrawable
+                    finger.background = LayerDrawable(arrayOf(blurDrawable, surfaceDrawable))
+                }
+
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    launch {
+                        windowRootViewBlurInteractor.isBlurCurrentlySupported.collect { isSupported
+                            ->
+                            if (finger.isAttachedToWindow) {
+                                if (isSupported) {
+                                    startEarlyWakeup()
+                                } else {
+                                    endEarlyWakeup()
+                                }
+                            }
+
+                            if (finger.background is LayerDrawable) {
+                                val blurDrawable =
+                                    (finger.background as LayerDrawable).getDrawable(0)
+                                        as BackgroundBlurDrawable
+                                blurDrawable.setVisible(isSupported, /* restart */ false)
+
+                                val surfaceDrawable =
+                                    (finger.background as LayerDrawable).getDrawable(1)
+                                        as GradientDrawable
+                                surfaceDrawable.setColor(
+                                    context.getColor(
+                                        if (isSupported)
+                                            com.android.internal.R.color.customColorSurfaceEffect1
+                                        else
+                                            com.android.internal.R.color
+                                                .materialColorSurfaceContainer
+                                    )
+                                )
+                            }
+                        }
+                    }
+
+                    finger.addOnAttachStateChangeListener(onAttachStateChangeListener)
+                }
+            }
+        }
     }
 
     private fun setUpClock(previewContext: Context, parentView: ViewGroup) {
@@ -488,7 +556,7 @@ constructor(
             // Seed color null means users do not override any color on the clock. The default
             // color will need to use wallpaper's extracted color and consider if the
             // wallpaper's color is dark or light.
-            @Style.Type
+            @ThemeStyle.Type
             val style = themeStyle ?: fetchThemeStyleFromSetting().also { themeStyle = it }
             val wallpaperColorScheme = ColorScheme(colors, false, style)
             val lightClockColor = wallpaperColorScheme.accent1.s100
@@ -516,7 +584,7 @@ constructor(
         )
     }
 
-    @Style.Type
+    @ThemeStyle.Type
     private suspend fun fetchThemeStyleFromSetting(): Int {
         val overlayPackageJson =
             withContext(backgroundDispatcher) {
@@ -525,16 +593,16 @@ constructor(
         return if (!overlayPackageJson.isNullOrEmpty()) {
             try {
                 val jsonObject = JSONObject(overlayPackageJson)
-                Style.valueOf(jsonObject.getString(OVERLAY_CATEGORY_THEME_STYLE))
+                ThemeStyle.valueOf(jsonObject.getString(OVERLAY_CATEGORY_THEME_STYLE))
             } catch (e: (JSONException)) {
                 Log.i(TAG, "Failed to parse THEME_CUSTOMIZATION_OVERLAY_PACKAGES.", e)
-                Style.TONAL_SPOT
+                ThemeStyle.TONAL_SPOT
             } catch (e: IllegalArgumentException) {
                 Log.i(TAG, "Failed to parse THEME_CUSTOMIZATION_OVERLAY_PACKAGES.", e)
-                Style.TONAL_SPOT
+                ThemeStyle.TONAL_SPOT
             }
         } else {
-            Style.TONAL_SPOT
+            ThemeStyle.TONAL_SPOT
         }
     }
 

@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.text.Editable;
 import android.text.Selection;
@@ -43,9 +44,8 @@ import java.util.Locale;
 
 /**
  * Helper class for TextView. Bridge between the TextView and the Dictionary service.
- *
- * @hide
  */
+@Hide
 public class SpellChecker implements SpellCheckerSessionListener {
     private static final String TAG = SpellChecker.class.getSimpleName();
     private static final boolean DBG = false;

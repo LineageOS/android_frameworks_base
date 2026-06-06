@@ -36,15 +36,21 @@ import androidx.tracing.trace
 import com.android.systemui.Dumpable
 import com.android.systemui.LauncherProxyService
 import com.android.systemui.LauncherProxyService.LauncherProxyListener
+import com.android.systemui.ambientcue.shared.flag.AmbientCueFlag
 import com.android.systemui.ambientcue.shared.logger.AmbientCueLogger
-import com.android.systemui.ambientcue.shared.model.ActionModel
-import com.android.systemui.ambientcue.shared.model.IconModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.navigationbar.NavigationModeController
 import com.android.systemui.plugins.ActivityStarter
+import com.android.systemui.plugins.PluginLifecycleManager
+import com.android.systemui.plugins.PluginListener
+import com.android.systemui.plugins.PluginManager
+import com.android.systemui.plugins.cuebar.ActionModel
+import com.android.systemui.plugins.cuebar.CuebarPlugin
+import com.android.systemui.plugins.cuebar.CuebarPlugin.OnNewActionsListener
+import com.android.systemui.plugins.cuebar.IconModel
 import com.android.systemui.res.R
 import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
 import com.android.systemui.shared.system.QuickStepContract
@@ -52,6 +58,7 @@ import com.android.systemui.shared.system.TaskStackChangeListener
 import com.android.systemui.shared.system.TaskStackChangeListeners
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import java.io.PrintWriter
+import java.time.Instant
 import java.util.concurrent.Executor
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -101,6 +108,12 @@ interface AmbientCueRepository {
 
     /* The timeout for Ambient Cue to disappear. */
     val ambientCueTimeoutMs: StateFlow<Int>
+
+    /* Groups dismissed by the user, storing the expiration [Instant]. */
+    val dismissedGroups: StateFlow<Map<String, Instant>>
+
+    /* Adds dismissed groups, storing the expiration [Instant].*/
+    fun addDismissedGroups(dismissalGroupIds: Set<String>, expiry: Instant)
 }
 
 @SysUISingleton
@@ -120,6 +133,7 @@ constructor(
     @Background backgroundDispatcher: CoroutineDispatcher,
     secureSettingsRepository: SecureSettingsRepository,
     private val ambientCueLogger: AmbientCueLogger,
+    private val pluginManager: PluginManager,
 ) : AmbientCueRepository, Dumpable {
 
     init {
@@ -137,7 +151,28 @@ constructor(
         dumpManager.registerNormalDumpable(this)
     }
 
-    override val actions: StateFlow<List<ActionModel>> =
+    override val isImeVisible: MutableStateFlow<Boolean> = MutableStateFlow(false)
+
+    private val _dismissedGroups: MutableStateFlow<Map<String, Instant>> =
+        MutableStateFlow(emptyMap())
+    override val dismissedGroups: StateFlow<Map<String, Instant>> = _dismissedGroups.asStateFlow()
+
+    override fun addDismissedGroups(dismissalGroupIds: Set<String>, expiry: Instant) =
+        _dismissedGroups.update { current ->
+            val newMap = current.toMutableMap()
+
+            dismissalGroupIds.forEach { id -> newMap[id] = expiry }
+
+            if (newMap.size > MAX_DISMISSED_GROUPS_SIZE) {
+                val sortedEntries = newMap.entries.sortedBy { it.value }
+                val removeCount = newMap.size - MAX_DISMISSED_GROUPS_SIZE
+                sortedEntries.take(removeCount).forEach { newMap.remove(it.key) }
+            }
+            newMap
+        }
+
+    /** Private flow containing all actions received. */
+    private val unfilteredActions: StateFlow<List<ActionModel>> =
         conflatedCallbackFlow {
                 if (smartSpaceManager == null) {
                     Log.i(TAG, "Cannot connect to SmartSpaceManager, it's null.")
@@ -149,6 +184,35 @@ constructor(
                         SmartspaceConfig.Builder(applicationContext, AMBIENT_CUE_SURFACE).build()
                     )
                 Log.i(TAG, "SmartSpace session created")
+
+                val cuebarPluginListener = OnNewActionsListener { actions -> trySend(actions) }
+                var cuebarPlugin: CuebarPlugin? = null
+
+                if (AmbientCueFlag.isAmbientCuePluginEnabled) {
+                    pluginManager.addPluginListener(
+                        object : PluginListener<CuebarPlugin> {
+                            override fun onPluginLoaded(
+                                plugin: CuebarPlugin,
+                                pluginContext: Context,
+                                manager: PluginLifecycleManager<CuebarPlugin>,
+                            ) {
+                                cuebarPlugin = plugin
+                                plugin.addOnNewActionsListener(cuebarPluginListener)
+                                Log.i(TAG, "CuebarPlugin loaded")
+                            }
+
+                            override fun onPluginUnloaded(
+                                plugin: CuebarPlugin,
+                                manager: PluginLifecycleManager<CuebarPlugin>,
+                            ) {
+                                cuebarPlugin = null
+                                Log.i(TAG, "CuebarPlugin unloaded")
+                            }
+                        },
+                        CuebarPlugin::class.java,
+                        false, /* allowMultiple */
+                    )
+                }
 
                 val smartSpaceListener = OnTargetsAvailableListener { targets ->
                     Log.i(TAG, "Receiving SmartSpace targets # ${targets.size}")
@@ -170,19 +234,21 @@ constructor(
                                         EXTRA_ONE_TAP_DELAY_MS,
                                         DEFAULT_ONE_TAP_DELAY_MS,
                                     )
+                                val isEnabledWithImeVisible =
+                                    chip.extras?.getBoolean(EXTRA_ENABLED_WITH_IME_VISIBLE)
+                                val dismissalGroupId =
+                                    chip.extras?.getString(EXTRA_DISMISSAL_GROUP_ID)
                                 ActionModel(
                                     icon =
                                         IconModel(
                                             small =
-                                                (chip.icon
-                                                        ?.loadDrawable(applicationContext)
+                                                (chip.icon?.loadDrawable(applicationContext)
                                                         ?: applicationContext.getDrawable(
                                                             R.drawable.ic_paste_spark
                                                         )!!)
                                                     .mutate(),
                                             large =
-                                                (chip.icon
-                                                        ?.loadDrawable(applicationContext)
+                                                (chip.icon?.loadDrawable(applicationContext)
                                                         ?: applicationContext.getDrawable(
                                                             R.drawable.ic_paste_spark
                                                         )!!)
@@ -247,8 +313,11 @@ constructor(
                                     actionType = actionType,
                                     oneTapEnabled = oneTapEnabled == true,
                                     oneTapDelayMs = oneTapDelayMs ?: DEFAULT_ONE_TAP_DELAY_MS,
+                                    isEnabledWithImeVisible = isEnabledWithImeVisible == true,
+                                    dismissalGroupId = dismissalGroupId,
                                 )
                             }
+                            .let { actions -> cuebarPlugin?.filterActions(actions) ?: actions }
                     if (DEBUG) {
                         Log.d(TAG, "SmartSpace OnTargetsAvailableListener $targets")
                     }
@@ -264,15 +333,24 @@ constructor(
                     Log.i(TAG, "SmartSpace session closed")
                 }
             }
-            .onEach { actions ->
+            .stateIn(
+                scope = backgroundScope,
+                started = SharingStarted.WhileSubscribed(),
+                initialValue = emptyList(),
+            )
+
+    /** Public flow providing actions filtered by IME visibility. */
+    override val actions: StateFlow<List<ActionModel>> =
+        combine(unfilteredActions, isImeVisible) { actions, imeVisible ->
                 if (actions.isNotEmpty()) {
                     isDeactivated.update { false }
                     targetTaskId.update { actions[0].taskId }
                 }
+                actions.filter { action -> !imeVisible || action.isEnabledWithImeVisible }
             }
             .stateIn(
                 scope = backgroundScope,
-                started = SharingStarted.WhileSubscribed(),
+                started = kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(),
                 initialValue = emptyList(),
             )
 
@@ -305,8 +383,6 @@ constructor(
 
     private val _recentsButtonPosition = MutableStateFlow<Rect?>(null)
     override val recentsButtonPosition: StateFlow<Rect?> = _recentsButtonPosition.asStateFlow()
-
-    override val isImeVisible: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
     override val isDeactivated: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
@@ -356,15 +432,22 @@ constructor(
             )
 
     override val isRootViewAttached: StateFlow<Boolean> =
-        combine(isDeactivated, globallyFocusedTaskId, actions, isAmbientCueEnabled) {
+        combine(
                 isDeactivated,
                 globallyFocusedTaskId,
-                actions,
+                targetTaskId,
+                unfilteredActions,
+                isAmbientCueEnabled,
+            ) {
+                isDeactivated,
+                globallyFocusedTaskId,
+                targetTaskId,
+                unfilteredActions,
                 isAmbientCueEnabled ->
-                actions.isNotEmpty() &&
+                unfilteredActions.isNotEmpty() &&
                     isAmbientCueEnabled &&
                     !isDeactivated &&
-                    globallyFocusedTaskId == targetTaskId.value
+                    globallyFocusedTaskId == targetTaskId
             }
             .onEach { isAttached ->
                 if (isAttached && !isSessionStarted) {
@@ -372,7 +455,7 @@ constructor(
                     var maCount = 0
                     var mrCount = 0
                     val packageName = frontRunningTask?.baseIntent?.component?.packageName ?: ""
-                    actions.value.forEach { action ->
+                    unfilteredActions.value.forEach { action ->
                         when (action.actionType) {
                             MA_ACTION_TYPE_NAME -> maCount++
                             MR_ACTION_TYPE_NAME -> mrCount++
@@ -436,6 +519,8 @@ constructor(
         @VisibleForTesting const val EXTRA_ACTION_TYPE = "actionType"
         private const val EXTRA_ONE_TAP_ENABLED = "oneTapEnabled"
         private const val EXTRA_ONE_TAP_DELAY_MS = "oneTapDelayMs"
+        private const val EXTRA_ENABLED_WITH_IME_VISIBLE = "enabledWithImeVisible"
+        private const val EXTRA_DISMISSAL_GROUP_ID = "dismissalGroupId"
         private const val DEFAULT_ONE_TAP_DELAY_MS = 200L
 
         // Timeout to hide cuebar if it wasn't interacted with
@@ -450,5 +535,6 @@ constructor(
         private const val AMBIENT_CUE_DEFAULT_TIMEOUT_MS = 30_000
         @VisibleForTesting const val MA_ACTION_TYPE_NAME = "ma"
         @VisibleForTesting const val MR_ACTION_TYPE_NAME = "mr"
+        @VisibleForTesting const val MAX_DISMISSED_GROUPS_SIZE = 20
     }
 }

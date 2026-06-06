@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ActivityThread;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -40,8 +41,8 @@ public class ToneGenerator
 
     /**
      * Default value for an unknown or unspecified tone.
-     * @hide
      */
+    @Hide
     public static final int TONE_UNKNOWN = -1;
 
     /**

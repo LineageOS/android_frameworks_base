@@ -17,6 +17,7 @@
 
 package android.filterfw;
 
+import android.annotation.Hide;
 import android.filterfw.core.CachedFrameManager;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.FrameManager;
@@ -26,9 +27,8 @@ import android.filterfw.core.GLEnvironment;
  * Base class for mobile filter framework (MFF) frontend environments. These convenience classes
  * allow using the filter framework without the requirement of performing manual setup of its
  * required components.
- *
- * @hide
  */
+@Hide
 public class MffEnvironment {
 
     private FilterContext mContext;

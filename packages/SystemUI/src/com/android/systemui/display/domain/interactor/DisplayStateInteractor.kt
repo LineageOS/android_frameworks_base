@@ -39,7 +39,7 @@ import kotlinx.coroutines.flow.stateIn
 /** Aggregates display state information. */
 interface DisplayStateInteractor {
     /** Whether the default display is currently off. */
-    val isDefaultDisplayOff: Flow<Boolean>
+    val isDefaultDisplayOff: StateFlow<Boolean>
 
     /** Whether the device is currently in rear display mode. */
     val isInRearDisplayMode: StateFlow<Boolean>
@@ -70,6 +70,12 @@ interface DisplayStateInteractor {
      * agnostic of display rotation.
      */
     val isLargeScreen: StateFlow<Boolean>
+
+    /**
+     * Provides whether the current display is an extra large screen (i.e. all edges are >= 1200dp).
+     * This is agnostic of display rotation.
+     */
+    val isExtraLargeScreen: StateFlow<Boolean>
 
     /**
      * Provides whether the display's current horizontal width is large (>= 600dp).
@@ -123,6 +129,8 @@ constructor(
     override val isDefaultDisplayOff = displayRepository.defaultDisplayOff
 
     override val isLargeScreen: StateFlow<Boolean> = displayStateRepository.isLargeScreen
+
+    override val isExtraLargeScreen: StateFlow<Boolean> = displayStateRepository.isExtraLargeScreen
 
     override val isWideScreen: StateFlow<Boolean> = displayStateRepository.isWideScreen
 

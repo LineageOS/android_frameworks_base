@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"Luaskan gagang"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Ciutkan gagang"</string>
     <string name="print_button" msgid="645164566271246268">"Cetak"</string>
+    <string name="setup_button" msgid="323390526074568450">"Siapkan"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"Simpan ke PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Opsi cetak diluaskan"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Opsi cetak diciutkan"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"Maaf, tidak berhasil. Coba lagi."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Coba lagi"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Saat ini printer ini tidak tersedia."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Printer ini tidak dapat digunakan hingga penyiapannya selesai."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Tidak dapat menampilkan pratinjau"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Menyiapkan pratinjau..."</string>
 </resources>

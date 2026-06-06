@@ -15,6 +15,7 @@
  */
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -246,7 +247,8 @@ public final class VolumeShaper implements AutoCloseable {
         }
 
         // These values must match the native VolumeShaper::Configuration::Type
-        /** @hide */
+
+        @Hide
         @IntDef({
             TYPE_ID,
             TYPE_SCALE,
@@ -272,7 +274,8 @@ public final class VolumeShaper implements AutoCloseable {
         /* package */ static final int TYPE_SCALE = 1;
 
         // These values must match the native InterpolatorType enumeration.
-        /** @hide */
+
+        @Hide
         @IntDef({
             INTERPOLATOR_TYPE_STEP,
             INTERPOLATOR_TYPE_LINEAR,
@@ -309,7 +312,8 @@ public final class VolumeShaper implements AutoCloseable {
         public static final int INTERPOLATOR_TYPE_CUBIC_MONOTONIC = 3;
 
         // These values must match the native VolumeShaper::Configuration::InterpolatorType
-        /** @hide */
+
+        @Hide
         @IntDef({
             OPTION_FLAG_VOLUME_IN_DBFS,
             OPTION_FLAG_CLOCK_TIME,
@@ -318,17 +322,16 @@ public final class VolumeShaper implements AutoCloseable {
         public @interface OptionFlag {}
 
         /**
-         * @hide
          * Use a dB full scale volume range for the volume curve.
          *<p>
          * The volume scale is typically from 0.f to 1.f on a linear scale;
          * this option changes to -inf to 0.f on a db full scale,
          * where 0.f is equivalent to a scale of 1.f.
          */
+        @Hide
         public static final int OPTION_FLAG_VOLUME_IN_DBFS = (1 << 0);
 
         /**
-         * @hide
          * Use clock time instead of media time.
          *<p>
          * The default implementation of {@code VolumeShaper} is to apply
@@ -339,6 +342,7 @@ public final class VolumeShaper implements AutoCloseable {
          * The {@code OPTION_FLAG_CLOCK_TIME} option allows the {@code VolumeShaper}
          * progress to be determined by clock time instead of media time.
          */
+        @Hide
         public static final int OPTION_FLAG_CLOCK_TIME = (1 << 1);
 
         private static final int OPTION_FLAG_PUBLIC_ALL =
@@ -487,7 +491,7 @@ public final class VolumeShaper implements AutoCloseable {
             parcelable.writeToParcel(dest, flags);
         }
 
-        /** @hide */
+        @Hide
         public VolumeShaperConfiguration toParcelable() {
             VolumeShaperConfiguration parcelable = new VolumeShaperConfiguration();
             parcelable.type = typeToAidl(mType);
@@ -513,7 +517,7 @@ public final class VolumeShaper implements AutoCloseable {
             return parcelable;
         }
 
-        /** @hide */
+        @Hide
         public static Configuration fromParcelable(VolumeShaperConfiguration parcelable) {
             // this needs to match the native VolumeShaper.Configuration parceling
             final int type = typeFromAidl(parcelable.type);
@@ -641,7 +645,6 @@ public final class VolumeShaper implements AutoCloseable {
         }
 
         /**
-         * @hide
          * Constructs a {@code VolumeShaper} from an id.
          *
          * This is an opaque handle for controlling a {@code VolumeShaper} that has
@@ -654,6 +657,7 @@ public final class VolumeShaper implements AutoCloseable {
          * @param id
          * @throws IllegalArgumentException if id is negative.
          */
+        @Hide
         public Configuration(int id) {
             if (id < 0) {
                 throw new IllegalArgumentException("negative id " + id);
@@ -690,17 +694,17 @@ public final class VolumeShaper implements AutoCloseable {
         }
 
         /**
-         * @hide
          * Returns the {@code VolumeShaper} type.
          */
+        @Hide
         public @Type int getType() {
             return mType;
         }
 
         /**
-         * @hide
          * Returns the {@code VolumeShaper} id.
          */
+        @Hide
         public int getId() {
             return mId;
         }
@@ -713,9 +717,9 @@ public final class VolumeShaper implements AutoCloseable {
         }
 
         /**
-         * @hide
          * Returns the option flags
          */
+        @Hide
         public @OptionFlag int getOptionFlags() {
             return mOptionFlags & OPTION_FLAG_PUBLIC_ALL;
         }
@@ -896,13 +900,13 @@ public final class VolumeShaper implements AutoCloseable {
             }
 
             /**
-             * @hide
              * Set the {@code id} for system defined shapers.
              * @param id the {@code id} to set. If non-negative, then it is used.
              *        If -1, then the system is expected to assign one.
              * @return the same {@code Builder} instance.
              * @throws IllegalArgumentException if {@code id} < -1.
              */
+            @Hide
             public @NonNull Builder setId(int id) {
                 if (id < -1) {
                     throw new IllegalArgumentException("invalid id: " + id);
@@ -940,7 +944,6 @@ public final class VolumeShaper implements AutoCloseable {
             }
 
             /**
-             * @hide
              * Sets the optional flags
              *
              * If omitted, flags are 0. If {@link #OPTION_FLAG_VOLUME_IN_DBFS} has
@@ -1177,7 +1180,8 @@ public final class VolumeShaper implements AutoCloseable {
         // No user serviceable parts below.
 
         // These flags must match the native VolumeShaper::Operation::Flag
-        /** @hide */
+
+        @Hide
         @IntDef({
             FLAG_NONE,
             FLAG_REVERSE,
@@ -1273,7 +1277,7 @@ public final class VolumeShaper implements AutoCloseable {
             toParcelable().writeToParcel(dest, flags);
         }
 
-        /** @hide */
+        @Hide
         public VolumeShaperOperation toParcelable() {
             VolumeShaperOperation result = new VolumeShaperOperation();
             result.flags = flagsToAidl(mFlags);
@@ -1282,7 +1286,7 @@ public final class VolumeShaper implements AutoCloseable {
             return result;
         }
 
-        /** @hide */
+        @Hide
         public static Operation fromParcelable(VolumeShaperOperation parcelable) {
             return new VolumeShaper.Operation(
                     flagsFromAidl(parcelable.flags),
@@ -1351,11 +1355,11 @@ public final class VolumeShaper implements AutoCloseable {
         }
 
         /**
-         * @hide
          * {@code Builder} class for {@link VolumeShaper.Operation} object.
          *
          * Not for public use.
          */
+        @Hide
         public static final class Builder {
             int mFlags;
             int mReplaceId;
@@ -1496,12 +1500,12 @@ public final class VolumeShaper implements AutoCloseable {
     } // Operation
 
     /**
-     * @hide
      * {@code VolumeShaper.State} represents the current progress
      * of the {@code VolumeShaper}.
      *
      *  Not for public use.
      */
+    @Hide
     public static final class State implements Parcelable {
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         private float mVolume;
@@ -1540,7 +1544,7 @@ public final class VolumeShaper implements AutoCloseable {
             toParcelable().writeToParcel(dest, flags);
         }
 
-        /** @hide */
+        @Hide
         public VolumeShaperState toParcelable() {
             VolumeShaperState result = new VolumeShaperState();
             result.volume = mVolume;
@@ -1548,7 +1552,7 @@ public final class VolumeShaper implements AutoCloseable {
             return result;
         }
 
-        /** @hide */
+        @Hide
         public static State fromParcelable(VolumeShaperState p) {
             return new VolumeShaper.State(p.volume, p.xOffset);
         }

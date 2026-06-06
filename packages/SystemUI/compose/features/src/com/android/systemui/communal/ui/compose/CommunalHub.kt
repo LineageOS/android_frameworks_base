@@ -103,10 +103,9 @@ import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -126,6 +125,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -136,13 +136,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -175,9 +175,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.times
 import androidx.compose.ui.util.fastAll
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.viewinterop.NoOpUpdate
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import androidx.window.layout.WindowMetricsCalculator
 import com.android.compose.animation.Easings.Emphasized
 import com.android.compose.animation.scene.ContentScope
@@ -185,11 +185,9 @@ import com.android.compose.modifiers.thenIf
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
 import com.android.compose.windowsizeclass.LocalWindowSizeClass
 import com.android.internal.R.dimen.system_app_widget_background_radius
-import com.android.systemui.Flags
+import com.android.systemui.Flags.communalFloatingEditMenu
 import com.android.systemui.Flags.communalResponsiveGrid
-import com.android.systemui.Flags.communalTimerFlickerFix
-import com.android.systemui.Flags.communalWidgetResizing
-import com.android.systemui.Flags.hubEditModeTransition
+import com.android.systemui.Flags.communalWidgetPopulationOptimization
 import com.android.systemui.communal.domain.model.CommunalContentModel
 import com.android.systemui.communal.shared.model.CommunalContentSize
 import com.android.systemui.communal.shared.model.CommunalScenes
@@ -213,8 +211,9 @@ import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.media.remedia.ui.compose.MediaPresentationStyle
 import com.android.systemui.res.R
-import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.statusbar.phone.SystemUIDialogFactory
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.delay
@@ -236,6 +235,7 @@ fun CommunalHub(
     val communalContent by
         viewModel.communalContent.collectAsStateWithLifecycle(initialValue = emptyList())
     var removeButtonCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
+    var cancelButtonCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
     var toolbarSize: IntSize? by remember { mutableStateOf(null) }
     var gridCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
     var contentOffset: Offset by remember { mutableStateOf(Offset.Zero) }
@@ -245,25 +245,25 @@ fun CommunalHub(
 
     LaunchedEffect(Unit) { viewModel.clearPersistedScrollPosition("ui rendered") }
 
+    if (communalWidgetPopulationOptimization()) {
+        LaunchedEffect(Unit) { viewModel.allocateWidgets() }
+    }
+
     val contentListState = rememberContentListState(widgetConfigurator, communalContent, viewModel)
     val reorderingWidgets by viewModel.reorderingWidgets.collectAsStateWithLifecycle()
+    val addingWidgetDragAction by viewModel.addingWidgetDragAction.collectAsStateWithLifecycle()
     val selectedKey = viewModel.selectedKey.collectAsStateWithLifecycle()
     val removeButtonEnabled by remember {
         derivedStateOf { selectedKey.value != null || reorderingWidgets }
     }
     val isEmptyState by viewModel.isEmptyState.collectAsStateWithLifecycle(initialValue = false)
     val isCommunalContentVisible by
-        viewModel.isCommunalContentVisible.collectAsStateWithLifecycle(
-            initialValue = hubEditModeTransition() || !viewModel.isEditMode
-        )
+        viewModel.isCommunalContentVisible.collectAsStateWithLifecycle(initialValue = true)
     val shouldShowEditModeLayout by
         viewModel.shouldShowEditModeLayout.collectAsStateWithLifecycle(
             initialValue = viewModel.isEditMode
         )
-    val minContentPadding =
-        if (hubEditModeTransition())
-            gridContentPadding(shouldShowEditModeLayout, Dimensions.ToolbarHeight)
-        else gridContentPadding(viewModel.isEditMode, toolbarSize)
+    val minContentPadding = gridContentPadding(shouldShowEditModeLayout, Dimensions.ToolbarHeight)
 
     ObserveScrollEffect(gridState, viewModel)
 
@@ -307,7 +307,15 @@ fun CommunalHub(
                         contentOffset,
                         contentListState,
                     ) {
-                        observeTaps { offset ->
+                        observeTaps(
+                            pass =
+                                // Use the `PointerEventPass.Final` to observe taps without
+                                // interfering with the tap handling of child composables. This
+                                // allows listening for taps on the grid's background to deselect
+                                // items, while also allowing taps on child composables to pass
+                                // through to them.
+                                PointerEventPass.Final
+                        ) { offset ->
                             // if RTL, flip offset direction from Left side to Right
                             val adjustedOffset =
                                 Offset(
@@ -320,16 +328,12 @@ fun CommunalHub(
                             val tappedKey =
                                 index?.let { keyAtIndexIfEditable(contentListState.list, index) }
 
-                            viewModel.setSelectedKey(
-                                if (
-                                    Flags.hubEditModeTouchAdjustments() &&
-                                        selectedKey.value == tappedKey
-                                ) {
-                                    null
-                                } else {
-                                    tappedKey
-                                }
-                            )
+                            // If we tap on the background, we should deselect whatever was
+                            // selected. Otherwise, the selection/deselection process is
+                            // managed by the WidgetContent itself.
+                            if (tappedKey == null) {
+                                viewModel.setSelectedKey(null)
+                            }
                         }
                     }
                 }
@@ -456,6 +460,25 @@ fun CommunalHub(
                             interactionHandler = interactionHandler,
                             widgetSection = widgetSection,
                             contentScope = contentScope,
+                            updateDragPositionForCancel = { widgetShadowOffset ->
+                                val cancelButtonInWindow = cancelButtonCoordinates?.boundsInWindow()
+                                if (addingWidgetDragAction && cancelButtonInWindow != null) {
+                                    // The newly added widget is only a widget shadow
+                                    // we know the center point of this widget shadow
+                                    // (widgetShadowoffset)
+                                    // we are creating a bigger zone for the cancel area
+                                    val fullWidthCancelBounds =
+                                        Rect(
+                                            left = 0f,
+                                            top = 0f,
+                                            right = screenWidth.toFloat(),
+                                            bottom = cancelButtonInWindow.bottom,
+                                        )
+                                    fullWidthCancelBounds.contains(widgetShadowOffset)
+                                } else {
+                                    false
+                                }
+                            },
                         )
                     }
                 }
@@ -493,7 +516,26 @@ fun CommunalHub(
                         }
                     },
                     removeEnabled = removeButtonEnabled,
+                    cancelAddEnabled = addingWidgetDragAction,
+                    setCancelButtonCoordinates = { cancelButtonCoordinates = it },
                 )
+            }
+
+            if (communalFloatingEditMenu()) {
+                if (widgetConfigurator == null) {
+                    viewModel.logFloatingEditMenuError(
+                        "Invalid state: widgetConfigurator was null when creating CommunalFloatingBottomToolbar"
+                    )
+                } else {
+                    CommunalFloatingBottomToolbar(
+                        shouldShowEditModeLayout = shouldShowEditModeLayout,
+                        isCommunalContentVisible = isCommunalContentVisible,
+                        viewModel = viewModel,
+                        contentListState = contentListState,
+                        widgetConfigurator = widgetConfigurator,
+                        gridState = gridState,
+                    )
+                }
             }
         }
 
@@ -686,8 +728,6 @@ private fun ObserveNewWidgetAddedEffect(
             return@LaunchedEffect
         }
 
-        viewModel.onNewWidgetAdded(widgets[indexOfFirstNewWidget].providerInfo)
-
         // Scroll if the new widget is not visible
         val lastVisibleItemIndex = gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
         if (lastVisibleItemIndex != null && indexOfFirstNewWidget > lastVisibleItemIndex) {
@@ -710,11 +750,11 @@ private fun ResizableItemFrameWrapper(
     maxHeightPx: Int,
     modifier: Modifier = Modifier,
     alpha: () -> Float = { 1f },
-    viewModel: ResizeableItemFrameViewModel,
+    viewModel: ResizeableItemFrameViewModel?,
     onResize: (info: ResizeInfo) -> Unit = {},
     content: @Composable (modifier: Modifier) -> Unit,
 ) {
-    if (!communalWidgetResizing()) {
+    if (viewModel == null) {
         content(modifier)
     } else {
         ResizableItemFrame(
@@ -850,12 +890,12 @@ private fun HorizontalGridWrapper(
             rememberSnapFlingBehavior(lazyGridState = gridState, snapPosition = SnapPosition.Start)
         ResponsiveLazyHorizontalGrid(
             // Use flexible aspect ratio on compact screens to maximize the real estate
-            cellAspectRatio = if (hubEditModeTransition() && isCompactWindow()) 0f else 1.5f,
+            cellAspectRatio = if (isCompactWindow()) 0f else 1.5f,
             modifier = modifier,
             state = gridState,
             flingBehavior = flingBehavior,
             minContentPadding = minContentPadding,
-            animateContentPadding = hubEditModeTransition(),
+            animateContentPadding = true,
             minHorizontalArrangement = minHorizontalArrangement,
             minVerticalArrangement = minVerticalArrangement,
             setContentOffset = setContentOffset,
@@ -909,6 +949,7 @@ private fun BoxScope.CommunalHubLazyGrid(
     interactionHandler: RemoteViews.InteractionHandler?,
     widgetSection: CommunalAppWidgetSection,
     contentScope: ContentScope?,
+    updateDragPositionForCancel: (widgetShadowOffset: Offset) -> Boolean,
 ) {
     var gridModifier =
         Modifier.align(Alignment.TopStart).onGloballyPositioned { setGridCoordinates(it) }
@@ -920,6 +961,7 @@ private fun BoxScope.CommunalHubLazyGrid(
         else if (communalResponsiveGrid() && isMediumWindow()) hubDimensions.ItemSpacingMedium
         else Dimensions.ItemSpacing
     val windowSize = WindowSizeUtils.getWindowSizeCategory(LocalContext.current)
+    var draggingPlaceHolderAlpha: Float by remember { mutableStateOf(1f) }
     if (viewModel.isEditMode && viewModel is CommunalEditModeViewModel) {
         list = contentListState.list
         // for drag & drop operations within the communal hub grid
@@ -946,6 +988,9 @@ private fun BoxScope.CommunalHubLazyGrid(
                 gridItemSize = gridItemSize,
                 contentListState = contentListState,
                 contentOffset = contentOffset,
+                viewModel = viewModel,
+                updateDragPositionForCancel = updateDragPositionForCancel,
+                setDraggingPlaceHolderAlpha = { draggingPlaceHolderAlpha = it },
             )
 
         // A full size box in background that listens to widget drops from the picker.
@@ -954,8 +999,10 @@ private fun BoxScope.CommunalHubLazyGrid(
         Box(Modifier.fillMaxSize().dragAndDropTarget(dragAndDropTargetState)) {}
     } else if (communalResponsiveGrid()) {
         gridModifier = gridModifier.fillMaxSize()
+        draggingPlaceHolderAlpha = 1f
     } else {
         gridModifier = gridModifier.height(hubDimensions.GridHeight)
+        draggingPlaceHolderAlpha = 1f
     }
 
     HorizontalGridWrapper(
@@ -1002,12 +1049,40 @@ private fun BoxScope.CommunalHubLazyGrid(
                     false
                 }
 
+            val widgetSizeInfo =
+                calculateWidgetSize(
+                    cellHeight = sizeInfo?.cellSize?.height,
+                    availableHeight = sizeInfo?.availableHeight,
+                    item = item,
+                    isResizable = isResizable,
+                )
+
+            val cellHeightPx =
+                with(LocalDensity.current) { sizeInfo?.cellSize?.height?.toPx() ?: 0f }
+            val spacingPx =
+                with(LocalDensity.current) {
+                    (sizeInfo?.verticalArrangement ?: Dimensions.ItemSpacing).toPx()
+                }
+            val minWidgetConfigSpan = widgetSizeInfo.minConfigSpan(cellHeightPx, spacingPx)
+            val maxWidgetConfigSpan = widgetSizeInfo.maxConfigSpan(cellHeightPx, spacingPx)
+
+            // Resizing is only supported for widgets in edit mode.
             val resizeableItemFrameViewModel =
-                rememberViewModel(
-                    key = currentItemSpan,
-                    traceName = "ResizeableItemFrame.viewModel.$index",
-                ) {
-                    ResizeableItemFrameViewModel()
+                if (viewModel is CommunalEditModeViewModel) {
+                    rememberViewModel(
+                        key = item.key,
+                        traceName = "ResizeableItemFrame.viewModel.$index",
+                    ) {
+                        val componentName =
+                            (item as? CommunalContentModel.WidgetContent.Widget)?.componentName
+                        viewModel.resizeableItemFrameViewModelFactory.create(
+                            componentName,
+                            minWidgetConfigSpan,
+                            maxWidgetConfigSpan,
+                        )
+                    }
+                } else {
+                    null
                 }
             val itemAlpha =
                 if (communalResponsiveGrid()) {
@@ -1029,14 +1104,6 @@ private fun BoxScope.CommunalHubLazyGrid(
                         targetValue = if (selected) 1f else 0f,
                         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
                         label = "Widget resizing outline alpha",
-                    )
-
-                val widgetSizeInfo =
-                    calculateWidgetSize(
-                        cellHeight = sizeInfo?.cellSize?.height,
-                        availableHeight = sizeInfo?.availableHeight,
-                        item = item,
-                        isResizable = isResizable,
                     )
                 ResizableItemFrameWrapper(
                     key = item.key,
@@ -1090,7 +1157,9 @@ private fun BoxScope.CommunalHubLazyGrid(
                             widgetSection = widgetSection,
                             resizeableItemFrameViewModel = resizeableItemFrameViewModel,
                             isVisible = isVisible,
-                        )
+                        ) {
+                            draggingPlaceHolderAlpha
+                        }
                     }
                 }
             } else {
@@ -1115,7 +1184,9 @@ private fun BoxScope.CommunalHubLazyGrid(
                     resizeableItemFrameViewModel = resizeableItemFrameViewModel,
                     contentScope = contentScope,
                     isVisible = isVisible,
-                )
+                ) {
+                    draggingPlaceHolderAlpha
+                }
             }
         }
     }
@@ -1127,57 +1198,77 @@ private fun BoxScope.CommunalHubLazyGrid(
 @Composable
 private fun EmptyStateCta(contentPadding: PaddingValues, viewModel: BaseCommunalViewModel) {
     val colors = MaterialTheme.colorScheme
-    Card(
-        modifier = Modifier.height(hubDimensions.GridHeight).padding(contentPadding),
-        colors =
-            CardDefaults.cardColors(
-                containerColor = colors.primary,
-                contentColor = colors.onPrimary,
-            ),
-        shape = RoundedCornerShape(size = 80.adjustedDp),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 110.adjustedDp),
-            verticalArrangement =
-                Arrangement.spacedBy(Dimensions.Spacing, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Card(
+            modifier = Modifier.height(hubDimensions.GridHeight).padding(contentPadding),
+            colors =
+                CardDefaults.cardColors(
+                    containerColor = colors.primary,
+                    contentColor = colors.onPrimary,
+                ),
+            shape = RoundedCornerShape(size = 80.adjustedDp),
         ) {
-            val titleForEmptyStateCTA = stringResource(R.string.title_for_empty_state_cta)
-            BasicText(
-                text = titleForEmptyStateCTA,
-                style =
-                    MaterialTheme.typography.displaySmall.merge(
-                        color = colors.onPrimary,
-                        textAlign = TextAlign.Center,
-                    ),
-                autoSize = TextAutoSize.StepBased(maxFontSize = 36.sp, stepSize = 0.1.sp),
+            Column(
                 modifier =
-                    Modifier.focusable().semantics(mergeDescendants = true) {
-                        contentDescription = titleForEmptyStateCTA
-                        heading()
-                    },
-            )
+                    Modifier.fillMaxSize().padding(horizontal = hubDimensions.emptyStatePadding),
+                verticalArrangement = Arrangement.aligned(Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val titleForEmptyStateCTA = stringResource(R.string.title_for_empty_state_cta)
+                val windowSizeCategory = WindowSizeUtils.getWindowSizeCategory(LocalContext.current)
+                // On larger screens, allow the text and button to cluster together near the center.
+                // On smaller screens, push the button to the bottom of the card for a nicer
+                // appearance.
+                val modifier =
+                    if (windowSizeCategory == WindowSizeUtils.WindowSizeCategory.MOBILE_PORTRAIT) {
+                        Modifier.weight(1f).fillMaxSize()
+                    } else {
+                        Modifier
+                    }
+                Box(modifier = modifier, contentAlignment = Alignment.Center) {
+                    BasicText(
+                        text = titleForEmptyStateCTA,
+                        style =
+                            MaterialTheme.typography.displaySmall.merge(
+                                color = colors.onPrimary,
+                                textAlign = TextAlign.Center,
+                            ),
+                        autoSize = TextAutoSize.StepBased(maxFontSize = 36.sp, stepSize = 0.1.sp),
+                        modifier =
+                            Modifier.focusable().semantics(mergeDescendants = true) {
+                                contentDescription = titleForEmptyStateCTA
+                                heading()
+                            },
+                    )
+                }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                Button(
-                    modifier = Modifier.height(56.dp),
-                    colors =
-                        ButtonDefaults.buttonColors(
-                            containerColor = colors.primaryContainer,
-                            contentColor = colors.onPrimaryContainer,
-                        ),
-                    onClick = { viewModel.onOpenWidgetEditor(shouldOpenWidgetPickerOnStart = true) },
+                Row(
+                    modifier =
+                        Modifier.fillMaxWidth().wrapContentHeight().padding(vertical = 24.dp),
+                    horizontalArrangement = Arrangement.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-                    Text(
-                        text = stringResource(R.string.label_for_button_in_empty_state_cta),
-                        style = MaterialTheme.typography.titleSmall,
-                    )
+                    Button(
+                        modifier = Modifier.height(56.dp),
+                        colors =
+                            ButtonDefaults.buttonColors(
+                                containerColor = colors.primaryContainer,
+                                contentColor = colors.onPrimaryContainer,
+                            ),
+                        onClick = {
+                            viewModel.onOpenWidgetEditor(shouldOpenWidgetPickerOnStart = true)
+                        },
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Spacer(Modifier.width(ButtonDefaults.IconSpacing))
+                        Text(
+                            text = stringResource(R.string.label_for_button_in_empty_state_cta),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    }
                 }
             }
         }
@@ -1198,10 +1289,16 @@ private fun Toolbar(
     setRemoveButtonCoordinates: (coordinates: LayoutCoordinates?) -> Unit,
     onOpenWidgetPicker: () -> Unit,
     onEditDone: () -> Unit,
+    cancelAddEnabled: Boolean,
+    setCancelButtonCoordinates: (coordinates: LayoutCoordinates?) -> Unit,
 ) {
     if (!removeEnabled) {
         // Clear any existing coordinates when remove is not enabled.
         setRemoveButtonCoordinates(null)
+    }
+    if (!cancelAddEnabled) {
+        // Clear any existing coordinates when cancel is not enabled.
+        setCancelButtonCoordinates(null)
     }
     val removeButtonAlpha: Float by
         animateFloatAsState(
@@ -1209,15 +1306,10 @@ private fun Toolbar(
             label = "RemoveButtonAlphaAnimation",
         )
     val toolbarPadding = toolbarPadding()
-    Box(
-        modifier =
-            Modifier.fillMaxWidth().padding(toolbarPadding).thenIf(!hubEditModeTransition()) {
-                Modifier.onSizeChanged { setToolbarSize(it) }
-            }
-    ) {
+    Box(modifier = Modifier.fillMaxWidth().padding(toolbarPadding)) {
         val addWidgetText = stringResource(R.string.hub_mode_add_widget_button_text)
 
-        if (!(Flags.hubEditModeTouchAdjustments() && removeEnabled)) {
+        if (!(removeEnabled || cancelAddEnabled)) {
             ToolbarButton(
                 isPrimary = !removeEnabled,
                 modifier = Modifier.align(Alignment.CenterStart),
@@ -1229,14 +1321,7 @@ private fun Toolbar(
         }
 
         AnimatedVisibility(
-            modifier =
-                Modifier.align(
-                    if (Flags.hubEditModeTouchAdjustments()) {
-                        Alignment.CenterStart
-                    } else {
-                        Alignment.Center
-                    }
-                ),
+            modifier = Modifier.align(Alignment.CenterStart),
             visible = removeEnabled,
             enter = fadeIn(),
             exit = fadeOut(),
@@ -1258,14 +1343,7 @@ private fun Toolbar(
             ) {
                 Row(
                     horizontalArrangement =
-                        Arrangement.spacedBy(
-                            ButtonDefaults.IconSpacing,
-                            if (Flags.hubEditModeTouchAdjustments()) {
-                                Alignment.Start
-                            } else {
-                                Alignment.CenterHorizontally
-                            },
-                        ),
+                        Arrangement.spacedBy(ButtonDefaults.IconSpacing, Alignment.Start),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Default.Close, contentDescription = null)
@@ -1274,13 +1352,49 @@ private fun Toolbar(
             }
         }
 
-        ToolbarButton(
-            isPrimary = !removeEnabled,
-            modifier = Modifier.align(Alignment.CenterEnd),
-            onClick = onEditDone,
+        AnimatedVisibility(
+            modifier = Modifier.align(Alignment.Center),
+            visible = cancelAddEnabled,
+            enter = fadeIn(),
+            exit = fadeOut(),
         ) {
-            Icon(Icons.Default.Check, contentDescription = null)
-            ToolbarButtonText(stringResource(R.string.hub_mode_editing_exit_button_text))
+            Surface(
+                modifier =
+                    Modifier.toolbarHeight().onGloballyPositioned {
+                        // It's possible for this callback to fire after cancel has been
+                        // disabled. Check enabled state before setting.
+                        if (cancelAddEnabled) {
+                            setCancelButtonCoordinates(it)
+                        }
+                    },
+                shape = ButtonDefaults.shape,
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) {
+                Row(
+                    modifier = Modifier.padding(Dimensions.ButtonPadding),
+                    horizontalArrangement =
+                        Arrangement.spacedBy(
+                            ButtonDefaults.IconSpacing,
+                            Alignment.CenterHorizontally,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = null)
+                    ToolbarButtonText(stringResource(R.string.cancel))
+                }
+            }
+        }
+
+        if (!cancelAddEnabled) {
+            ToolbarButton(
+                isPrimary = !removeEnabled,
+                modifier = Modifier.align(Alignment.CenterEnd),
+                onClick = onEditDone,
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null)
+                ToolbarButtonText(stringResource(R.string.hub_mode_editing_exit_button_text))
+            }
         }
     }
 }
@@ -1372,9 +1486,10 @@ private fun CommunalContent(
     contentListState: ContentListState,
     interactionHandler: RemoteViews.InteractionHandler?,
     widgetSection: CommunalAppWidgetSection,
-    resizeableItemFrameViewModel: ResizeableItemFrameViewModel,
+    resizeableItemFrameViewModel: ResizeableItemFrameViewModel?,
     contentScope: ContentScope? = null,
     isVisible: Boolean,
+    draggingPlaceHolderAlpha: () -> Float,
 ) {
     when (model) {
         is CommunalContentModel.WidgetContent.Widget ->
@@ -1391,7 +1506,9 @@ private fun CommunalContent(
                 resizeableItemFrameViewModel,
                 isVisible,
             )
-        is CommunalContentModel.WidgetPlaceholder -> HighlightedItem(modifier)
+        is CommunalContentModel.WidgetPlaceholder -> {
+            AnimatedWidgetPlaceholder(modifier, alphaState = draggingPlaceHolderAlpha)
+        }
         is CommunalContentModel.WidgetContent.DisabledWidget ->
             DisabledWidgetPlaceholder(model, viewModel, modifier)
         is CommunalContentModel.WidgetContent.PendingWidget ->
@@ -1408,9 +1525,7 @@ private fun CommunalContent(
 @Composable
 fun HighlightedItem(modifier: Modifier = Modifier, alpha: Float = 1.0f) {
     val brush = SolidColor(MaterialTheme.colorScheme.primary)
-    val cornerRadius =
-        if (hubEditModeTransition()) dimensionResource(system_app_widget_background_radius)
-        else 37.adjustedDp
+    val cornerRadius = dimensionResource(system_app_widget_background_radius)
     Box(
         modifier =
             // drawBehind lets us draw outside the bounds of the widgets so that we don't need to
@@ -1429,6 +1544,12 @@ fun HighlightedItem(modifier: Modifier = Modifier, alpha: Float = 1.0f) {
                 )
             }
     )
+}
+
+@Composable
+private fun AnimatedWidgetPlaceholder(modifier: Modifier, alphaState: () -> Float) {
+    val alpha by animateFloatAsState(targetValue = alphaState(), label = "PlaceholderAlpha")
+    HighlightedItem(modifier, alpha = alpha)
 }
 
 /** Presents a CTA tile at the end of the grid, to customize the hub. */
@@ -1524,7 +1645,7 @@ private fun WidgetContent(
     index: Int,
     contentListState: ContentListState,
     widgetSection: CommunalAppWidgetSection,
-    resizeableItemFrameViewModel: ResizeableItemFrameViewModel,
+    resizeableItemFrameViewModel: ResizeableItemFrameViewModel?,
     isVisible: Boolean,
 ) {
     val coroutineScope = rememberCoroutineScope()
@@ -1575,6 +1696,17 @@ private fun WidgetContent(
                 .focusRequester(focusRequester)
                 .focusable(interactionSource = interactionSource)
                 .then(selectableModifier)
+                .thenIf(viewModel.isEditMode) {
+                    Modifier.pointerInput(isSelected, model.key) {
+                        observeTaps {
+                            if (isSelected) {
+                                viewModel.setSelectedKey(null)
+                            } else {
+                                viewModel.setSelectedKey(model.key)
+                            }
+                        }
+                    }
+                }
                 .thenIf(!viewModel.isEditMode && !model.inQuietMode) {
                     Modifier.pointerInput(Unit) {
                         observeTaps { viewModel.onTapWidget(model.componentName, model.rank) }
@@ -1601,7 +1733,7 @@ private fun WidgetContent(
                             }
                         val actions = mutableListOf(deleteAction)
 
-                        if (communalWidgetResizing() && resizeableItemFrameViewModel.canShrink()) {
+                        if (resizeableItemFrameViewModel?.canShrink() == true) {
                             actions.add(
                                 CustomAccessibilityAction(shrinkWidgetLabel) {
                                     coroutineScope.launch {
@@ -1612,7 +1744,7 @@ private fun WidgetContent(
                             )
                         }
 
-                        if (communalWidgetResizing() && resizeableItemFrameViewModel.canExpand()) {
+                        if (resizeableItemFrameViewModel?.canExpand() == true) {
                             actions.add(
                                 CustomAccessibilityAction(expandWidgetLabel) {
                                     coroutineScope.launch {
@@ -1800,15 +1932,9 @@ private fun SmartspaceContent(
         factory = { context ->
             SmartspaceAppWidgetHostView(context).apply {
                 interactionHandler?.let { setInteractionHandler(it) }
-                if (!communalTimerFlickerFix()) {
-                    updateAppWidget(model.remoteViews)
-                }
             }
         },
-        update =
-            if (communalTimerFlickerFix()) {
-                { view: SmartspaceAppWidgetHostView -> view.updateAppWidget(model.remoteViews) }
-            } else NoOpUpdate,
+        update = { view: SmartspaceAppWidgetHostView -> view.updateAppWidget(model.remoteViews) },
         // For reusing composition in lazy lists.
         onReset = {},
     )
@@ -1847,17 +1973,17 @@ private fun Umo(
                 }
             }
     ) {
-        if (SceneContainerFlag.isEnabled || MediaControlsInComposeFlag.isEnabled) {
+        if (MediaControlsInComposeFlag.isEnabled) {
+            val cornerShape =
+                RoundedCornerShape(dimensionResource(R.dimen.notification_corner_radius))
             Media(
                 viewModelFactory = viewModel.mediaViewModelFactory,
                 presentationStyle = MediaPresentationStyle.Large,
                 behavior = viewModel.mediaUiBehavior,
-                modifier =
-                    modifier.background(
-                        MaterialTheme.colorScheme.primary,
-                        RoundedCornerShape(dimensionResource(R.dimen.notification_corner_radius)),
-                    ),
+                modifier = modifier.background(MaterialTheme.colorScheme.primary, cornerShape),
                 onDismissed = { viewModel.mediaCarouselInteractorLazy.get().onSwipeToDismiss() },
+                location = Media.Location.COMMUNAL_HUB,
+                cornerShape = cornerShape,
             )
         } else {
             UmoLegacy(viewModel, modifier)
@@ -1949,6 +2075,135 @@ fun AccessibilityContainer(viewModel: BaseCommunalViewModel, content: @Composabl
     }
 }
 
+@Composable
+private fun BoxScope.CommunalFloatingBottomToolbar(
+    shouldShowEditModeLayout: Boolean,
+    isCommunalContentVisible: Boolean,
+    viewModel: BaseCommunalViewModel,
+    contentListState: ContentListState,
+    widgetConfigurator: WidgetConfigurator,
+    gridState: LazyGridState,
+) {
+    val selectedKey by viewModel.selectedKey.collectAsStateWithLifecycle()
+    val selectedIndex =
+        selectedKey?.let { key -> contentListState.list.indexOfFirst { it.key == key } }
+
+    val selectedModel =
+        selectedKey?.let { key ->
+            contentListState.list.firstOrNull { it.key == key }
+                as? CommunalContentModel.WidgetContent.Widget
+        }
+
+    val scope = rememberCoroutineScope()
+
+    val reorderingWidgets by viewModel.reorderingWidgets.collectAsStateWithLifecycle()
+
+    AnimatedVisibility(
+        visible =
+            shouldShowEditModeLayout &&
+                isCommunalContentVisible &&
+                selectedKey != null &&
+                !reorderingWidgets,
+        enter =
+            fadeIn(animationSpec = tween(durationMillis = 250, easing = LinearEasing)) +
+                slideInVertically(
+                    animationSpec = tween(durationMillis = 1000, easing = Emphasized),
+                    initialOffsetY = { it },
+                ),
+        exit =
+            fadeOut(animationSpec = tween(durationMillis = 167, easing = LinearEasing)) +
+                slideOutVertically(
+                    animationSpec = tween(durationMillis = 1000, easing = Emphasized),
+                    targetOffsetY = { it },
+                ),
+        modifier =
+            Modifier.align(Alignment.BottomCenter).padding(bottom = floatingMenuBottomPadding()),
+    ) {
+        CommunalFloatingMenu(
+            onPrevClick = {
+                scope.launch { movePrev(selectedIndex, viewModel, contentListState, gridState) }
+            },
+            onNextClick = {
+                scope.launch { moveNext(selectedIndex, viewModel, contentListState, gridState) }
+            },
+            onSettingsClick = {
+                if (selectedModel?.reconfigurable == true) {
+                    scope.launch { widgetConfigurator.configureWidget(selectedModel.appWidgetId) }
+                }
+            },
+            onRemoveClick = {
+                if (selectedIndex != null) {
+                    contentListState.onRemove(selectedIndex)
+                    contentListState.onSaveList()
+                    viewModel.setSelectedKey(null)
+                } else {
+                    viewModel.logFloatingEditMenuError(
+                        "Invalid state: onRemoveClicked but selectedIndex was null"
+                    )
+                }
+            },
+            showPrev = selectedIndex != null && selectedIndex > 0,
+            showNext = selectedIndex != null && selectedIndex < contentListState.list.size - 1,
+            showSettings = selectedModel?.reconfigurable == true,
+        )
+    }
+}
+
+private suspend fun movePrev(
+    selectedIndex: Int?,
+    viewModel: BaseCommunalViewModel,
+    contentListState: ContentListState,
+    gridState: LazyGridState,
+) {
+    if (selectedIndex == null) {
+        viewModel.logFloatingEditMenuError("Invalid state: movePrev called with null selectedIndex")
+        return
+    }
+    if (selectedIndex <= 0) {
+        viewModel.logFloatingEditMenuError("Invalid state: movePrev called with selectedIndex <= 0")
+        return
+    }
+
+    val newIndex = selectedIndex - 1
+    moveItem(selectedIndex, newIndex, viewModel, contentListState, gridState)
+}
+
+private suspend fun moveNext(
+    selectedIndex: Int?,
+    viewModel: BaseCommunalViewModel,
+    contentListState: ContentListState,
+    gridState: LazyGridState,
+) {
+    if (selectedIndex == null) {
+        viewModel.logFloatingEditMenuError("Invalid state: moveNext called with null selectedIndex")
+        return
+    }
+    if (selectedIndex >= contentListState.list.size - 1) {
+        viewModel.logFloatingEditMenuError(
+            "Invalid state: moveNext called with selectedIndex >= list.size - 1"
+        )
+        return
+    }
+
+    val newIndex = selectedIndex + 1
+    moveItem(selectedIndex, newIndex, viewModel, contentListState, gridState)
+}
+
+private suspend fun moveItem(
+    selectedIndex: Int,
+    newIndex: Int,
+    viewModel: BaseCommunalViewModel,
+    contentListState: ContentListState,
+    gridState: LazyGridState,
+) {
+    contentListState.swapItems(selectedIndex, newIndex)
+    contentListState.onSaveList()
+
+    if (gridState.layoutInfo.visibleItemsInfo.none { it.index == newIndex }) {
+        gridState.animateScrollToItem(newIndex)
+    }
+}
+
 /**
  * Text size converted from dp value to the equivalent sp value using the current screen density,
  * ensuring it does not scale with the font size setting.
@@ -1963,7 +2218,7 @@ private fun nonScalableTextSize(sizeInDp: Dp) = with(LocalDensity.current) { siz
  */
 @Composable
 private fun gridContentPadding(isEditMode: Boolean, toolbarHeight: Dp): PaddingValues {
-    if (communalResponsiveGrid() && hubEditModeTransition()) {
+    if (communalResponsiveGrid()) {
         val itemSpacing =
             if (isCompactWindow()) Dimensions.ItemSpacingCompact
             else if (isMediumWindow()) hubDimensions.ItemSpacingMedium else Dimensions.ItemSpacing
@@ -1972,7 +2227,12 @@ private fun gridContentPadding(isEditMode: Boolean, toolbarHeight: Dp): PaddingV
         // For compact windows, allow the bottom spacing to be minimum so that all items shift
         // down. For medium and large windows, use top padding for both vertical directions to
         // ensure items are centered vertically.
-        val editModeBottomPadding = if (isCompactWindow()) itemSpacing else editModeTopPadding
+        val editModeBottomPadding =
+            if (communalFloatingEditMenu()) {
+                floatingMenuBottomPadding() + CommunalFloatingMenuDimens.Height + itemSpacing
+            } else {
+                if (isCompactWindow()) itemSpacing else editModeTopPadding
+            }
 
         val finalTopPadding: Dp
         val finalBottomPadding: Dp
@@ -2063,8 +2323,10 @@ private fun gridContentPadding(isEditMode: Boolean, toolbarSize: IntSize?): Padd
 fun isCompactWindow(): Boolean {
     val windowSizeClass = LocalWindowSizeClass.current
     return remember(windowSizeClass) {
-        windowSizeClass.widthSizeClass == WindowWidthSizeClass.Compact ||
-            windowSizeClass.heightSizeClass == WindowHeightSizeClass.Compact
+        !windowSizeClass.isAtLeastBreakpoint(
+            WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND,
+            WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND,
+        )
     }
 }
 
@@ -2073,13 +2335,17 @@ fun isCompactWindow(): Boolean {
 private fun isMediumWindow(): Boolean {
     val windowSizeClass = LocalWindowSizeClass.current
     return remember(windowSizeClass) {
-        windowSizeClass.widthSizeClass == WindowWidthSizeClass.Medium ||
-            windowSizeClass.heightSizeClass == WindowHeightSizeClass.Medium
+        with(windowSizeClass) {
+            (isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) &&
+                !isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)) ||
+                (isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND) &&
+                    !isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_EXPANDED_LOWER_BOUND))
+        }
     }
 }
 
 private fun Modifier.toolbarHeight(): Modifier {
-    return this.thenIf(hubEditModeTransition()) { Modifier.height(Dimensions.ToolbarHeight) }
+    return this.height(Dimensions.ToolbarHeight)
 }
 
 private fun CommunalContentSize.FixedSize.dp(): Dp {
@@ -2116,6 +2382,17 @@ private fun toolbarPadding(): PaddingValues {
     }
 }
 
+@Composable
+private fun floatingMenuBottomPadding(): Dp {
+    if (!communalResponsiveGrid()) {
+        return Dimensions.FloatingMenuPaddingBottom
+    }
+    val displayCutoutPaddings = WindowInsets.displayCutout.asPaddingValues()
+    return displayCutoutPaddings
+        .calculateBottomPadding()
+        .coerceAtLeast(Dimensions.FloatingMenuPaddingBottom)
+}
+
 private fun firstIndexAtOffset(gridState: LazyGridState, offset: Offset): Int? =
     gridState.layoutInfo.visibleItemsInfo.firstItemAtOffset(offset)?.index
 
@@ -2146,17 +2423,7 @@ class Dimensions(val context: Context, val config: Configuration) {
         get() = CardHeightFull + GridTopSpacing
 
     /** Responsive grid toolbar bottom padding. */
-    val toolbarBottomPadding: Dp
-        get() {
-            if (hubEditModeTransition()) return 0.dp
-
-            val windowSizeCategory = WindowSizeUtils.getWindowSizeCategory(context)
-            return if (windowSizeCategory == WindowSizeUtils.WindowSizeCategory.MOBILE_LANDSCAPE) {
-                6.adjustedDp
-            } else {
-                0.adjustedDp
-            }
-        }
+    val toolbarBottomPadding = 0.dp
 
     /** Responsive grid toolbar horizontal padding. */
     val toolbarHorizontalPadding: Dp
@@ -2182,12 +2449,26 @@ class Dimensions(val context: Context, val config: Configuration) {
             }
         }
 
+    val emptyStatePadding: Dp
+        get() {
+            return if (
+                WindowSizeUtils.getWindowSizeCategory(context) ==
+                    WindowSizeUtils.WindowSizeCategory.MOBILE_PORTRAIT
+            ) {
+                24.adjustedDp
+            } else {
+                // Use more padding on large displays to cluster the text near the middle of the
+                // screen for readability.
+                110.adjustedDp
+            }
+        }
+
     companion object {
         val CardHeightFull
             get() = 530.adjustedDp
 
         val ItemSpacingCompact
-            get() = if (hubEditModeTransition()) 16.adjustedDp else 12.adjustedDp
+            get() = 16.adjustedDp
 
         val ItemSpacing
             get() = if (communalResponsiveGrid()) 32.adjustedDp else 50.adjustedDp
@@ -2202,7 +2483,7 @@ class Dimensions(val context: Context, val config: Configuration) {
             get() = 360.adjustedDp
 
         val WidgetOutlinePadding
-            get() = if (hubEditModeTransition()) 0.dp else 8.adjustedDp
+            get() = 0.dp
 
         val Spacing
             get() = ItemSpacing / 2
@@ -2224,16 +2505,42 @@ class Dimensions(val context: Context, val config: Configuration) {
             get() = 16.adjustedDp
 
         val ButtonPadding =
-            PaddingValues(
-                vertical = if (hubEditModeTransition()) 0.dp else ToolbarButtonPaddingVertical,
-                horizontal = ToolbarButtonPaddingHorizontal,
-            )
+            PaddingValues(vertical = 0.dp, horizontal = ToolbarButtonPaddingHorizontal)
         val IconSize = 40.adjustedDp
         val SlideOffsetY = 30.adjustedDp
+
+        // The sizing/padding of the floating menu in glanceable hub edit mode
+        val FloatingMenuPaddingBottom
+            get() = if (communalResponsiveGrid()) 12.adjustedDp else 27.adjustedDp
     }
 }
 
-data class WidgetSizeInfo(val minHeightPx: Int, val maxHeightPx: Int)
+data class WidgetSizeInfo(val minHeightPx: Int, val maxHeightPx: Int) {
+    companion object {
+        private const val DEFAULT_MIN_SPAN = 1
+    }
+
+    fun minConfigSpan(cellHeightPx: Float, spacingPx: Float): Int {
+        return if (cellHeightPx > 0f && minHeightPx > 0) {
+            kotlin.math
+                .ceil((minHeightPx + spacingPx) / (cellHeightPx + spacingPx))
+                .toInt()
+                .coerceAtLeast(DEFAULT_MIN_SPAN)
+        } else {
+            DEFAULT_MIN_SPAN
+        }
+    }
+
+    fun maxConfigSpan(cellHeightPx: Float, spacingPx: Float): Int {
+        val calculatedMaxSpan =
+            if (cellHeightPx > 0f && maxHeightPx < Int.MAX_VALUE) {
+                kotlin.math.floor((maxHeightPx + spacingPx) / (cellHeightPx + spacingPx)).toInt()
+            } else {
+                Int.MAX_VALUE
+            }
+        return kotlin.math.max(minConfigSpan(cellHeightPx, spacingPx), calculatedMaxSpan)
+    }
+}
 
 private fun CommunalContentModel.getSpanOrMax(maxSpan: Int?) =
     if (maxSpan != null) {

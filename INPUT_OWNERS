@@ -1,12 +1,14 @@
 # Bug component: 136048
-# Please assign bugs to android-framework-input-triage@, and send CLs to android-framework-input@.
+# Please assign bugs to android-framework-input-triage@,
+# and send CLs to android-framework-input+reviews@.
 arpitks@google.com
-asmitapoddar@google.com
+avtanshpandey@google.com
 hcutts@google.com
+ivankc@google.com
 joseprio@google.com
-michaelwr@google.com
-prabirmsp@google.com
+khalilahmad@google.com
+rdidukh@google.com
 svv@google.com
-vdevmurari@google.com
+
 
 per-file Virtual*=file:/services/companion/java/com/android/server/companion/virtual/OWNERS

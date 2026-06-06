@@ -24,6 +24,7 @@ import android.content.pm.ActivityInfo
 import android.content.pm.ApplicationInfo
 import android.content.pm.FallbackCategoryProvider
 import android.content.pm.FeatureInfo
+import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.content.pm.ServiceInfo
 import android.content.pm.Signature
@@ -38,11 +39,13 @@ import android.os.SystemProperties
 import android.os.UserHandle
 import android.os.UserManager
 import android.os.incremental.IncrementalManager
+import android.os.storage.StorageManager
 import android.provider.DeviceConfig
 import android.util.ArrayMap
 import android.util.ArraySet
 import android.util.DisplayMetrics
 import android.util.EventLog
+import android.util.apk.InitAppScanMetrics
 import android.view.Display
 import com.android.dx.mockito.inline.extended.ExtendedMockito
 import com.android.dx.mockito.inline.extended.ExtendedMockito.any
@@ -57,6 +60,7 @@ import com.android.dx.mockito.inline.extended.ExtendedMockito.spy
 import com.android.dx.mockito.inline.extended.StaticMockitoSession
 import com.android.dx.mockito.inline.extended.StaticMockitoSessionBuilder
 import com.android.internal.R
+import com.android.internal.content.InstallLocationUtils
 import com.android.internal.pm.parsing.PackageParser2
 import com.android.internal.pm.parsing.pkg.PackageImpl
 import com.android.internal.pm.parsing.pkg.ParsedPackage
@@ -145,7 +149,7 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
                 .mockStatic(SaferIntentUtils::class.java)
                 .mockStatic(SystemProperties::class.java)
                 .mockStatic(SystemConfig::class.java)
-                .mockStatic(SELinuxMMAC::class.java, Mockito.CALLS_REAL_METHODS)
+                .mockStatic(SELinuxMMAC::class.java)
                 .mockStatic(FallbackCategoryProvider::class.java)
                 .mockStatic(PackageManagerServiceUtils::class.java)
                 .mockStatic(Environment::class.java)
@@ -159,6 +163,7 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
                 .mockStatic(HexEncoding::class.java)
                 .mockStatic(DeveloperVerifierController::class.java)
                 .mockStatic(IoThread::class.java)
+                .mockStatic(InstallLocationUtils::class.java)
                 .apply(withSession)
         session = apply.startMocking()
         whenever(mocks.settings.insertPackageSettingLPw(
@@ -171,7 +176,7 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
             null
         }
         whenever(mocks.settings.addPackageLPw(nullable(), nullable(), nullable(), nullable(),
-                nullable(), nullable(), nullable(), nullable())) {
+                nullable(), nullable(), nullable(), nullable(), nullable())) {
             val name: String = getArgument(0)
             val pendingAdd = mPendingPackageAdds.firstOrNull { it.first == name }
                     ?: return@whenever null
@@ -219,6 +224,8 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
         val installer: Installer = mock()
         val displayMetrics: DisplayMetrics = mock()
         val domainVerificationManagerInternal: DomainVerificationManagerInternal = mock()
+        val storageManager: StorageManager = mock()
+        val packageManager: PackageManager = mock()
         val handler = TestHandler(null)
         val defaultAppProvider: DefaultAppProvider = mock()
         val backgroundHandler = TestHandler(null)
@@ -318,6 +325,9 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
             mocks.packageInstallerService }
         whenever(mocks.injector.updateOwnershipHelper) { mocks.updateOwnershipHelper }
         whenever(mocks.injector.getSystemService(AppOpsManager::class.java)) { mocks.appOpsManager }
+        whenever(mocks.injector.getSystemService(StorageManager::class.java)) {
+            mocks.storageManager }
+        whenever(mocks.context.packageManager).thenReturn(mocks.packageManager)
         wheneverStatic { SystemConfig.getInstance() }.thenReturn(mocks.systemConfig)
         whenever(mocks.systemConfig.availableFeatures).thenReturn(DEFAULT_AVAILABLE_FEATURES_MAP)
         whenever(mocks.systemConfig.sharedLibraries).thenReturn(DEFAULT_SHARED_LIBRARIES_LIST)
@@ -325,6 +335,7 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
         whenever(mocks.systemConfig.hiddenApiWhitelistedApps).thenReturn(ArraySet())
         whenever(mocks.systemConfig.appMetadataFilePaths).thenReturn(ArrayMap())
         whenever(mocks.systemConfig.oemDefinedUids).thenReturn(ArrayMap())
+        whenever(mocks.systemConfig.preventUserDisablePackages).thenReturn(ArraySet())
         wheneverStatic { SystemProperties.set(anyString(), anyString()) }.thenDoNothing()
         wheneverStatic { SystemProperties.getBoolean("fw.free_cache_v2", true) }.thenReturn(true)
         wheneverStatic { Environment.getApexDirectory() }.thenReturn(apexDirectory)
@@ -333,6 +344,7 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
         wheneverStatic { Environment.getRootDirectory() }.thenReturn(rootDirectory)
         wheneverStatic { SystemServerInitThreadPool.submit(any(Runnable::class.java), anyString()) }
                 .thenAnswer { FutureTask<Any?>(it.getArgument(0), null) }
+        wheneverStatic { SELinuxMMAC.readInstallPolicy() }.thenReturn(true)
 
         wheneverStatic { Environment.getDataDirectory() }.thenReturn(dataAppDirectory.parentFile)
         wheneverStatic { Environment.getDataSystemDirectory() }
@@ -461,7 +473,7 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
         pkg.signingDetails = signingDetails
         val result = ParseTypeImpl.forDefaultParsing().success(signingDetails)
         wheneverStatic { ParsingPackageUtils.getSigningDetails(
-                any(ParseTypeImpl::class.java), eq(pkg), anyBoolean()) }
+                any(ParseTypeImpl::class.java), eq(pkg), anyBoolean(), nullable(), nullable()) }
                 .thenReturn(result)
         pkg.versionCode = versionCode.toInt()
         pkg.versionCodeMajor = (versionCode shr 32).toInt()
@@ -571,7 +583,7 @@ class MockSystem(withSession: (StaticMockitoSessionBuilder) -> Unit = {}) {
                 apk.parentFile.path) as PackageImpl
         val result = ParseTypeImpl.forDefaultParsing().success(frameworkSignature)
         wheneverStatic { ParsingPackageUtils.getSigningDetails(
-                any(ParseTypeImpl::class.java), eq(frameworkPkg), eq(true)) }
+                any(ParseTypeImpl::class.java), eq(frameworkPkg), eq(true), nullable(), nullable()) }
                 .thenReturn(result)
         stageParse(apk, frameworkPkg)
         stageSettingInsert("android",

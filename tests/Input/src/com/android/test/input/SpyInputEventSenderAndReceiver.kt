@@ -85,6 +85,10 @@ open class SpyInputEventReceiver(channel: InputChannel, looper: Looper) :
     fun assertReceivedKey(matcher: Matcher<KeyEvent>) {
         verifier.assertReceivedKey(matcher)
     }
+
+    fun assertReceivedMotion(matcher: Matcher<MotionEvent>) {
+        verifier.assertReceivedMotion(matcher)
+    }
 }
 
 class SpyInputEventSender(channel: InputChannel, looper: Looper) :
@@ -109,6 +113,10 @@ class SpyInputEventSender(channel: InputChannel, looper: Looper) :
         assertNotNull("Did not receive 'finished' event", finished)
         assertEquals("Unexpected sequence number", seq, finished!!.seq)
         assertEquals("Unexpected 'handled' value", handled, finished!!.handled)
+    }
+
+    fun popFinishedSignal(): FinishedSignal? {
+        return getEvent(mFinishedSignals)
     }
 
     fun getTimeline(): Timeline? {

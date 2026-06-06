@@ -18,6 +18,7 @@ package android.security.keystore.recovery;
 
 import static android.security.keystore.recovery.X509CertificateParsingUtils.decodeBase64Cert;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.ArrayMap;
 
@@ -30,45 +31,46 @@ import java.util.Map;
  * {@link android.security.keystore.recovery.RecoveryController}. These certificates are used to
  * verify the public keys of remote secure hardware modules. This is to prevent AOSP backing up keys
  * to untrusted devices.
- *
- * @hide
  */
+@Hide
 public final class TrustedRootCertificates {
 
     public static final String GOOGLE_CLOUD_KEY_VAULT_SERVICE_V1_ALIAS =
             "GoogleCloudKeyVaultServiceV1";
+
     /**
      * Certificate used for client-side end-to-end encryption tests.
      * When recovery controller is initialized with the certificate, recovery snapshots will only
      * contain application keys started with {@link #INSECURE_KEY_ALIAS_PREFIX}.
      * Recovery snapshot will only be created if device is unlocked with password started with
      * {@link #INSECURE_PASSWORD_PREFIX}.
-     *
-     * @hide
      */
+    @Hide
     public static final String TEST_ONLY_INSECURE_CERTIFICATE_ALIAS =
             "TEST_ONLY_INSECURE_CERTIFICATE_ALIAS";
 
     /**
      * TODO: Add insecure certificate to TestApi.
-     * @hide
      */
+    @Hide
     public static @NonNull X509Certificate getTestOnlyInsecureCertificate() {
         return parseBase64Certificate(TEST_ONLY_INSECURE_CERTIFICATE_BASE64);
     }
+
     /**
      * Keys, which alias starts with the prefix are not protected if
      * recovery agent uses {@link #TEST_ONLY_INSECURE_CERTIFICATE_ALIAS} root certificate.
-     * @hide
      */
+    @Hide
     public static final String INSECURE_KEY_ALIAS_PREFIX =
             "INSECURE_KEY_ALIAS_KEY_MATERIAL_IS_NOT_PROTECTED_";
+
     /**
      * Prefix for insecure passwords with length 14.
      * Passwords started with the prefix are not protected if recovery agent uses
      * {@link #TEST_ONLY_INSECURE_CERTIFICATE_ALIAS} root certificate.
-     * @hide
      */
+    @Hide
     public static final String INSECURE_PASSWORD_PREFIX =
             "INSECURE_PSWD_";
 

@@ -15,6 +15,7 @@
  */
 package android.hardware.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.Log;
 
@@ -23,9 +24,8 @@ import java.util.Objects;
 
 /**
  * Helper class to generate {@link IContextHubTransactionCallback}.
- *
- * @hide
  */
+@Hide
 public class ContextHubTransactionHelper {
     private static final String TAG = "ContextHubTransactionHelper";
 
@@ -34,8 +34,8 @@ public class ContextHubTransactionHelper {
      *
      * @param transaction the transaction to unblock when complete
      * @return the callback
-     * @hide
      */
+    @Hide
     public static IContextHubTransactionCallback createNanoAppQueryCallback(
             @NonNull() ContextHubTransaction<List<NanoAppState>> transaction) {
         Objects.requireNonNull(transaction, "transaction cannot be null");
@@ -60,8 +60,8 @@ public class ContextHubTransactionHelper {
      *
      * @param transaction the transaction to unblock when complete
      * @return the callback
-     * @hide
      */
+    @Hide
     public static IContextHubTransactionCallback createTransactionCallback(
             @NonNull() ContextHubTransaction<Void> transaction) {
         Objects.requireNonNull(transaction, "transaction cannot be null");

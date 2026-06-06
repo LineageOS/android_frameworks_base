@@ -29,21 +29,22 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.keyguardUpdateMonitor
-import com.android.server.notification.Flags.FLAG_SCREENSHARE_NOTIFICATION_HIDING
+
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
-import com.android.systemui.deviceentry.data.repository.fakeDeviceEntryRepository
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.flags.andSceneContainer
-import com.android.systemui.keyguard.data.repository.fakeDeviceEntryFaceAuthRepository
+import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
+import com.android.systemui.keyguard.domain.interactor.biometricUnlockInteractor
+import com.android.systemui.keyguard.shared.model.BiometricUnlockSource
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.plugins.statusbar.fakeStatusBarStateController
 import com.android.systemui.plugins.statusbar.statusBarStateController
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
@@ -67,6 +68,7 @@ import com.android.systemui.statusbar.notification.dynamicPrivacyController
 import com.android.systemui.statusbar.notification.mockDynamicPrivacyController
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 import com.android.systemui.statusbar.notificationLockscreenUserManager
+import com.android.systemui.statusbar.phone.BiometricUnlockController
 import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionController
 import com.android.systemui.statusbar.policy.mockSensitiveNotificationProtectionController
 import com.android.systemui.statusbar.policy.sensitiveNotificationProtectionController
@@ -117,8 +119,7 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
     val deviceEntryInteractor: DeviceEntryInteractor
         get() = kosmos.deviceEntryInteractor
 
-    val faceAuthRepository = kosmos.fakeDeviceEntryFaceAuthRepository
-    val sceneInteractor: SceneInteractor
+    val sceneInteractor: LegacySceneInteractor
         get() = kosmos.sceneInteractor
 
     val coordinator: SensitiveContentCoordinator by lazy { kosmos.sensitiveContentCoordinator }
@@ -151,7 +152,10 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
             clearInvocations(invalidationListener)
 
             // When the device gets unlocked
-            faceAuthRepository.isAuthenticated.value = true
+            kosmos.biometricUnlockInteractor.setBiometricUnlockState(
+                unlockStateInt = BiometricUnlockController.MODE_NONE_UNLOCKED,
+                biometricUnlockSource = BiometricUnlockSource.FACE_SENSOR,
+            )
             runCurrent()
 
             // Then the invalidationListener is called
@@ -179,7 +183,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onSensitiveStateChanged_invokeInvalidationListener() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -200,16 +203,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @DisableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
-    fun screenshareSecretFilter_flagDisabled_filterNoAdded() =
-        testScope.runTest {
-            coordinator.attach(pipeline)
-
-            verify(pipeline, never()).addFinalizeFilter(any())
-        }
-
-    @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun screenshareSecretFilter_sensitiveInctive_noFiltersSecret() =
         testScope.runTest {
             whenever(sensitiveNotificationProtectionController.isSensitiveStateActive)
@@ -229,7 +222,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun screenshareSecretFilter_sensitiveActive_filtersSecret() =
         testScope.runTest {
             whenever(sensitiveNotificationProtectionController.isSensitiveStateActive)
@@ -270,7 +262,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceUnlocked_notifDoesNotNeedRedaction_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -295,7 +286,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceUnlocked_notifDoesNotNeedRedaction_shouldProtectNotification() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -345,7 +335,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceUnlocked_notifWouldNeedRedaction_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -370,7 +359,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceUnlocked_notifWouldNeedRedaction_shouldProtectNotification() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -420,7 +408,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceLocked_userAllowsPublicNotifs_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -445,7 +432,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceLocked_userAllowsPublicNotifs_shouldProtectNotification() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -495,7 +481,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     @Suppress("ktlint:standard:max-line-length")
     fun onBeforeRenderList_deviceLocked_userDisallowsPublicNotifs_notifDoesNotNeedRedaction_sensitiveActive() =
         testScope.runTest {
@@ -521,7 +506,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     @Suppress("ktlint:standard:max-line-length")
     fun onBeforeRenderList_deviceLocked_userDisallowsPublicNotifs_notifDoesNotNeedRedaction_shouldProtectNotification() =
         testScope.runTest {
@@ -572,7 +556,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceLocked_notifNeedsRedaction_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -597,7 +580,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceLocked_notifNeedsRedaction_shouldProtectNotification() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -647,7 +629,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceDynamicallyUnlocked_notifNeedsRedaction_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -672,7 +653,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     @Suppress("ktlint:standard:max-line-length")
     fun onBeforeRenderList_deviceDynamicallyUnlocked_notifNeedsRedaction_shouldProtectNotification() =
         testScope.runTest {
@@ -724,7 +704,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     fun onBeforeRenderList_deviceDynamicallyUnlocked_notifUserNeedsWorkChallenge_sensitiveActive() =
         testScope.runTest {
             coordinator.attach(pipeline)
@@ -750,7 +729,6 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
         }
 
     @Test
-    @EnableFlags(FLAG_SCREENSHARE_NOTIFICATION_HIDING)
     @Suppress("ktlint:standard:max-line-length")
     fun onBeforeRenderList_deviceDynamicallyUnlocked_notifUserNeedsWorkChallenge_shouldProtectNotification() =
         testScope.runTest {
@@ -815,7 +793,7 @@ class SensitiveContentCoordinatorTest(flags: FlagsParameterization) : SysuiTestC
                 if (canSwipeUp) AuthenticationMethodModel.None
                 else AuthenticationMethodModel.Password
             kosmos.fakeAuthenticationRepository.setAuthenticationMethod(authMethod)
-            kosmos.fakeDeviceEntryRepository.setLockscreenEnabled(true)
+            kosmos.fakeKeyguardRepository.setKeyguardEnabledPerKeyguardService(true)
             switchToScene(Scenes.Lockscreen)
         } else {
             whenever(dynamicPrivacyController.isDynamicallyUnlocked).thenReturn(canSwipeUp)

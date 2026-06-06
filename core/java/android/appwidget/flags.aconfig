@@ -10,23 +10,6 @@ flag {
 }
 
 flag {
-  name: "remote_adapter_conversion"
-  namespace: "app_widgets"
-  description: "Enable adapter conversion to RemoteCollectionItemsAdapter"
-  bug: "245950570"
-}
-
-flag {
-  name: "remove_app_widget_service_io_from_critical_path"
-  namespace: "app_widgets"
-  description: "Move state file IO to non-critical path"
-  bug: "312949280"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "draw_data_parcel"
   is_exported: true
   namespace: "app_widgets"
@@ -66,16 +49,6 @@ flag {
 }
 
 flag {
-    name: "security_policy_interact_across_users"
-    namespace: "app_widgets"
-    description: "Allow packages with interact_across_users permission to manage app widgets on behalf of other users."
-    bug: "357621815"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
   name: "use_smaller_app_widget_system_radius"
   namespace: "app_widgets"
   description: "Updates system corner radius for app widgets to 24.dp instead of 28.dp"
@@ -112,11 +85,23 @@ flag {
 }
 
 flag {
-  name: "play_store_pin_widgets"
+  name: "app_lock_widget_removal"
   namespace: "app_widgets"
-  description: "Allow apps with INSTALL_PACKAGES to pin widgets for other packages"
-  bug: "414841181"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
+  description: "Remove app widgets from app-locked packages"
+  bug: "447547850"
+}
+
+flag {
+  name: "widget_display_changes"
+  namespace: "app_widgets"
+  description: "Adds better support for widgets on connected displays"
+  bug: "454438561"
+  is_exported: true
+}
+
+flag {
+  name: "replaceable_remote_compose_player"
+  namespace: "app_widgets"
+  description: "Guards the changes which make RemoteComposePlayer replaceable in RemoteViews"
+  bug: "501484215"
 }

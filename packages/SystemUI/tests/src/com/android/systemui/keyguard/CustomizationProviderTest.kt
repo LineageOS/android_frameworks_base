@@ -39,6 +39,7 @@ import com.android.systemui.dock.DockManagerFake
 import com.android.systemui.flags.FakeFeatureFlags
 import com.android.systemui.flags.Flags
 import com.android.systemui.haptics.msdl.msdlPlayer
+import com.android.systemui.inputdevice.domain.interactor.pointerDeviceInteractor
 import com.android.systemui.keyguard.data.quickaffordance.FakeKeyguardQuickAffordanceConfig
 import com.android.systemui.keyguard.data.quickaffordance.FakeKeyguardQuickAffordanceProviderClientFactory
 import com.android.systemui.keyguard.data.quickaffordance.KeyguardQuickAffordanceLegacySettingSyncer
@@ -178,11 +179,9 @@ class CustomizationProviderTest : SysuiTestCase() {
                 userHandle = UserHandle.SYSTEM,
             )
         val featureFlags =
-            FakeFeatureFlags().apply {
-                set(Flags.LOCKSCREEN_CUSTOM_CLOCKS, true)
-                set(Flags.WALLPAPER_FULLSCREEN_PREVIEW, true)
-            }
-        underTest.interactor =
+            FakeFeatureFlags().apply { set(Flags.WALLPAPER_FULLSCREEN_PREVIEW, true) }
+
+        val interactor =
             KeyguardQuickAffordanceInteractor(
                 keyguardInteractor =
                     KeyguardInteractorFactory.create(
@@ -206,20 +205,26 @@ class CustomizationProviderTest : SysuiTestCase() {
                 secureLockDeviceInteractor = { kosmos.secureLockDeviceInteractor },
                 devicePolicyManager = devicePolicyManager,
                 dockManager = dockManager,
+                pointerDeviceInteractor = kosmos.pointerDeviceInteractor,
                 biometricSettingsRepository = biometricSettingsRepository,
                 backgroundDispatcher = testDispatcher,
                 appContext = mContext,
                 accessibilityInteractor = kosmos.accessibilityInteractor,
                 sceneInteractor = { kosmos.sceneInteractor },
-                msdlPlayer = kosmos.msdlPlayer,
+                msdlPlayer = { kosmos.msdlPlayer },
             )
-        underTest.previewManager =
+        val previewManager =
             KeyguardRemotePreviewManager(
-                applicationScope = testScope.backgroundScope,
+                mainImmediateScope = testScope.backgroundScope,
                 previewFactory = previewFactory,
                 mainDispatcher = testDispatcher,
                 backgroundHandler = backgroundHandler,
             )
+
+        underTest.interactor = dagger.Lazy { interactor }
+        underTest.shadeModeInteractor = dagger.Lazy { mock() }
+        underTest.fingerprintPropertyInteractor = dagger.Lazy { mock() }
+        underTest.previewManager = dagger.Lazy { previewManager }
         underTest.mainDispatcher = testDispatcher
 
         underTest.attachInfoForTesting(
@@ -512,7 +517,17 @@ class CustomizationProviderTest : SysuiTestCase() {
                         cursor.getColumnIndex(
                             Contract.LockScreenQuickAffordances.AffordanceTable.Columns.ICON
                         )
-                    if (idColumnIndex == -1 || nameColumnIndex == -1 || iconColumnIndex == -1) {
+                    val titleColumnIndex =
+                        cursor.getColumnIndex(
+                            Contract.LockScreenQuickAffordances.AffordanceTable.Columns
+                                .ENABLEMENT_TITLE
+                        )
+                    if (
+                        idColumnIndex == -1 ||
+                            nameColumnIndex == -1 ||
+                            iconColumnIndex == -1 ||
+                            titleColumnIndex == -1
+                    ) {
                         return@buildList
                     }
 
@@ -522,6 +537,7 @@ class CustomizationProviderTest : SysuiTestCase() {
                                 id = cursor.getString(idColumnIndex),
                                 name = cursor.getString(nameColumnIndex),
                                 iconResourceId = cursor.getInt(iconColumnIndex),
+                                enablementTitle = cursor.getString(titleColumnIndex),
                             )
                         )
                     }
@@ -531,7 +547,12 @@ class CustomizationProviderTest : SysuiTestCase() {
 
     data class Slot(val id: String, val capacity: Int)
 
-    data class Affordance(val id: String, val name: String, val iconResourceId: Int)
+    data class Affordance(
+        val id: String,
+        val name: String,
+        val iconResourceId: Int,
+        val enablementTitle: String? = null,
+    )
 
     data class Selection(val slotId: String, val affordanceId: String, val affordanceName: String)
 

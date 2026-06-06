@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * DVBT Capabilities.
- *
- * @hide
  */
 @SystemApi
 public class DvbtFrontendCapabilities extends FrontendCapabilities {

@@ -119,6 +119,8 @@ final class DeadZone {
 
         mSizeMin = dpToPx(NAVIGATION_BAR_DEADZONE_SIZE, res);
         mSizeMax = dpToPx(NAVIGATION_BAR_DEADZONE_SIZE_MAX, res);
+        mSizeMax = mSizeMax / 2;
+        mSizeMin = mSizeMin / 2;
         mVertical = (res.getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE);
 
         if (DEBUG) {

@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -88,7 +89,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @RemoteView
 public class LinearLayout extends ViewGroup {
-    /** @hide */
+
+    @Hide
     @IntDef({HORIZONTAL, VERTICAL})
     @Retention(RetentionPolicy.SOURCE)
     public @interface OrientationMode {}
@@ -96,7 +98,7 @@ public class LinearLayout extends ViewGroup {
     public static final int HORIZONTAL = 0;
     public static final int VERTICAL = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "SHOW_DIVIDER_" }, value = {
             SHOW_DIVIDER_NONE,
             SHOW_DIVIDER_BEGINNING,
@@ -412,9 +414,8 @@ public class LinearLayout extends ViewGroup {
 
     /**
      * Get the width of the current divider drawable.
-     *
-     * @hide Used internally by framework.
      */
+    @Hide
     public int getDividerWidth() {
         return mDividerWidth;
     }
@@ -729,8 +730,8 @@ public class LinearLayout extends ViewGroup {
      *
      * @param childIndex Index of child to check for preceding divider
      * @return true if there should be a divider before the child at childIndex
-     * @hide Pending API consideration. Currently only used internally by the system.
      */
+    @Hide
     protected boolean hasDividerBeforeChildAt(int childIndex) {
         if (mShowDividers == SHOW_DIVIDER_NONE) {
             // Short-circuit to save iteration over child views.
@@ -896,7 +897,7 @@ public class LinearLayout extends ViewGroup {
                 }
             }
 
-            /**
+            /*
              * If applicable, compute the additional offset to the child's baseline
              * we'll need later when asked {@link #getBaseline}.
              */
@@ -2021,7 +2022,7 @@ public class LinearLayout extends ViewGroup {
         return LinearLayout.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
         super.encodeProperties(encoder);
@@ -2148,7 +2149,7 @@ public class LinearLayout extends ViewGroup {
                     ", height=" + sizeToString(height) + " weight=" + weight +  "}";
         }
 
-        /** @hide */
+        @Hide
         @Override
         @UnsupportedAppUsage
         protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {

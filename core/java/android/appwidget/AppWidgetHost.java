@@ -20,6 +20,7 @@ import static android.appwidget.flags.Flags.FLAG_ENGAGEMENT_METRICS;
 import static android.appwidget.flags.Flags.engagementMetrics;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
@@ -38,6 +39,7 @@ import android.os.Message;
 import android.os.Process;
 import android.os.RemoteException;
 import android.os.ServiceManager;
+import android.os.TransactionTooLargeException;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.SparseArray;
@@ -50,8 +52,8 @@ import com.android.internal.appwidget.IAppWidgetService;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * AppWidgetHost provides the interaction with the AppWidget service for apps,
@@ -64,15 +66,11 @@ public class AppWidgetHost {
     static final int HANDLE_UPDATE = 1;
     static final int HANDLE_PROVIDER_CHANGED = 2;
     static final int HANDLE_PROVIDERS_CHANGED = 3;
-    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    static final int HANDLE_VIEW_DATA_CHANGED = 4;
-    static final int HANDLE_APP_WIDGET_REMOVED = 5;
-    static final int HANDLE_VIEW_UPDATE_DEFERRED = 6;
+    static final int HANDLE_APP_WIDGET_REMOVED = 4;
+    static final int HANDLE_VIEW_UPDATE_DEFERRED = 5;
 
-    final static Object sServiceLock = new Object();
     @UnsupportedAppUsage
     static IAppWidgetService sService;
-    static boolean sServiceInitialized = false;
     private DisplayMetrics mDisplayMetrics;
 
     private String mContextOpPackageName;
@@ -82,6 +80,35 @@ public class AppWidgetHost {
     private final Callbacks mCallbacks;
     private final SparseArray<AppWidgetHostListener> mListeners = new SparseArray<>();
     private InteractionHandler mInteractionHandler;
+    private final IAppWidgetService mService;
+
+    /**
+     * Default IAppWidgetService factory that does one-time initialization and returns a static
+     * reference.
+     */
+    private static final Function<Context, IAppWidgetService> sServiceFactory = new Function<>() {
+        private final Object mServiceLock = new Object();
+        private boolean mServiceInitialized = false;
+
+        @Override
+        public IAppWidgetService apply(Context context) {
+            synchronized (mServiceLock) {
+                if (mServiceInitialized) {
+                    return sService;
+                }
+                mServiceInitialized = true;
+                PackageManager packageManager = context.getPackageManager();
+                if (!packageManager.hasSystemFeature(PackageManager.FEATURE_APP_WIDGETS)
+                        && !context.getResources().getBoolean(
+                        R.bool.config_enableAppWidgetService)) {
+                    return null;
+                }
+                IBinder b = ServiceManager.getService(Context.APPWIDGET_SERVICE);
+                sService = IAppWidgetService.Stub.asInterface(b);
+                return sService;
+            }
+        }
+    };
 
     static class Callbacks extends IAppWidgetHost.Stub {
         private final WeakReference<Handler> mWeakHandler;
@@ -131,16 +158,6 @@ public class AppWidgetHost {
             handler.obtainMessage(HANDLE_PROVIDERS_CHANGED).sendToTarget();
         }
 
-        public void viewDataChanged(int appWidgetId, int viewId) {
-            Handler handler = mWeakHandler.get();
-            if (handler == null) {
-                return;
-            }
-            Message msg = handler.obtainMessage(HANDLE_VIEW_DATA_CHANGED,
-                    appWidgetId, viewId);
-            msg.sendToTarget();
-        }
-
         public void updateAppWidgetDeferred(int appWidgetId) {
             Handler handler = mWeakHandler.get();
             if (handler == null) {
@@ -178,10 +195,6 @@ public class AppWidgetHost {
                     onProvidersChanged();
                     break;
                 }
-                case HANDLE_VIEW_DATA_CHANGED: {
-                    viewDataChanged(msg.arg1, msg.arg2);
-                    break;
-                }
                 case HANDLE_VIEW_UPDATE_DEFERRED: {
                     updateAppWidgetDeferred(msg.arg1);
                     break;
@@ -203,34 +216,22 @@ public class AppWidgetHost {
         return tempListener;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public AppWidgetHost(Context context, int hostId, InteractionHandler handler, Looper looper) {
+        this(context, hostId, handler, looper, sServiceFactory);
+    }
+
+    @Hide
+    public AppWidgetHost(Context context, int hostId, InteractionHandler handler, Looper looper,
+            Function<Context, IAppWidgetService> serviceFactory) {
         mContextOpPackageName = context.getOpPackageName();
         mHostId = hostId;
         mInteractionHandler = handler;
         mHandler = new UpdateHandler(looper);
         mCallbacks = new Callbacks(mHandler);
         mDisplayMetrics = context.getResources().getDisplayMetrics();
-        bindService(context);
-    }
-
-    private static void bindService(Context context) {
-        synchronized (sServiceLock) {
-            if (sServiceInitialized) {
-                return;
-            }
-            sServiceInitialized = true;
-            PackageManager packageManager = context.getPackageManager();
-            if (!packageManager.hasSystemFeature(PackageManager.FEATURE_APP_WIDGETS)
-                    && !context.getResources().getBoolean(R.bool.config_enableAppWidgetService)) {
-                return;
-            }
-            IBinder b = ServiceManager.getService(Context.APPWIDGET_SERVICE);
-            sService = IAppWidgetService.Stub.asInterface(b);
-        }
+        mService = serviceFactory.apply(context);
     }
 
     /**
@@ -238,7 +239,7 @@ public class AppWidgetHost {
      * becomes visible, i.e. from onStart() in your Activity.
      */
     public void startListening() {
-        if (sService == null) {
+        if (mService == null) {
             return;
         }
         final int[] idsToUpdate;
@@ -251,7 +252,7 @@ public class AppWidgetHost {
         }
         List<PendingHostUpdate> updates;
         try {
-            updates = sService.startListening(
+            updates = mService.startListening(
                     mCallbacks, mContextOpPackageName, mHostId, idsToUpdate).getList();
         }
         catch (RemoteException e) {
@@ -268,9 +269,6 @@ public class AppWidgetHost {
                 case PendingHostUpdate.TYPE_PROVIDER_CHANGED:
                     onProviderChanged(update.appWidgetId, update.widgetInfo);
                     break;
-                case PendingHostUpdate.TYPE_VIEW_DATA_CHANGED:
-                    viewDataChanged(update.appWidgetId, update.viewId);
-                    break;
                 case PendingHostUpdate.TYPE_APP_WIDGET_REMOVED:
                     dispatchOnAppWidgetRemoved(update.appWidgetId);
                     break;
@@ -283,11 +281,11 @@ public class AppWidgetHost {
      * no longer visible, i.e. from onStop() in your Activity.
      */
     public void stopListening() {
-        if (sService == null) {
+        if (mService == null) {
             return;
         }
         try {
-            sService.stopListening(mContextOpPackageName, mHostId);
+            mService.stopListening(mContextOpPackageName, mHostId);
         }
         catch (RemoteException e) {
             throw new RuntimeException("system server dead?", e);
@@ -301,11 +299,11 @@ public class AppWidgetHost {
      * @return a appWidgetId
      */
     public int allocateAppWidgetId() {
-        if (sService == null) {
+        if (mService == null) {
             return -1;
         }
         try {
-            return sService.allocateAppWidgetId(mContextOpPackageName, mHostId);
+            return mService.allocateAppWidgetId(mContextOpPackageName, mHostId);
         }
         catch (RemoteException e) {
             throw new RuntimeException("system server dead?", e);
@@ -320,19 +318,18 @@ public class AppWidgetHost {
      * @throws android.content.ActivityNotFoundException If configuration activity is not found.
      *
      * @see #startAppWidgetConfigureActivityForResult
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public final IntentSender getIntentSenderForConfigureActivity(int appWidgetId,
             int intentFlags)  {
-        if (sService == null) {
+        if (mService == null) {
             return null;
         }
 
         IntentSender intentSender;
         try {
-            intentSender = sService.createAppWidgetConfigIntentSender(mContextOpPackageName,
+            intentSender = mService.createAppWidgetConfigIntentSender(mContextOpPackageName,
                     appWidgetId, intentFlags);
         } catch (RemoteException e) {
             throw new RuntimeException("system server dead?", e);
@@ -365,7 +362,7 @@ public class AppWidgetHost {
      */
     public final void startAppWidgetConfigureActivityForResult(@NonNull Activity activity,
             int appWidgetId, int intentFlags, int requestCode, @Nullable Bundle options) {
-        if (sService == null) {
+        if (mService == null) {
             return;
         }
         try {
@@ -379,15 +376,14 @@ public class AppWidgetHost {
 
     /**
      * Set the visibiity of all widgets associated with this host to hidden
-     *
-     * @hide
      */
+    @Hide
     public void setAppWidgetHidden() {
-        if (sService == null) {
+        if (mService == null) {
             return;
         }
         try {
-            sService.setAppWidgetHidden(mContextOpPackageName, mHostId);
+            mService.setAppWidgetHidden(mContextOpPackageName, mHostId);
         } catch (RemoteException e) {
             throw new RuntimeException("System server dead?", e);
         }
@@ -396,9 +392,8 @@ public class AppWidgetHost {
 
     /**
      * Set the host's interaction handler.
-     *
-     * @hide
      */
+    @Hide
     public void setInteractionHandler(InteractionHandler interactionHandler) {
         mInteractionHandler = interactionHandler;
     }
@@ -407,11 +402,11 @@ public class AppWidgetHost {
      * Gets a list of all the appWidgetIds that are bound to the current host
      */
     public int[] getAppWidgetIds() {
-        if (sService == null) {
+        if (mService == null) {
             return new int[0];
         }
         try {
-            return sService.getAppWidgetIdsForHost(mContextOpPackageName, mHostId);
+            return mService.getAppWidgetIdsForHost(mContextOpPackageName, mHostId);
         } catch (RemoteException e) {
             throw new RuntimeException("system server dead?", e);
         }
@@ -421,12 +416,12 @@ public class AppWidgetHost {
      * Stop listening to changes for this AppWidget.
      */
     public void deleteAppWidgetId(int appWidgetId) {
-        if (sService == null) {
+        if (mService == null) {
             return;
         }
         removeListener(appWidgetId);
         try {
-            sService.deleteAppWidgetId(mContextOpPackageName, appWidgetId);
+            mService.deleteAppWidgetId(mContextOpPackageName, appWidgetId);
         } catch (RemoteException e) {
             throw new RuntimeException("system server dead?", e);
         }
@@ -441,11 +436,11 @@ public class AppWidgetHost {
      * </ul>
      */
     public void deleteHost() {
-        if (sService == null) {
+        if (mService == null) {
             return;
         }
         try {
-            sService.deleteHost(mContextOpPackageName, mHostId);
+            mService.deleteHost(mContextOpPackageName, mHostId);
         }
         catch (RemoteException e) {
             throw new RuntimeException("system server dead?", e);
@@ -478,7 +473,7 @@ public class AppWidgetHost {
      */
     public final AppWidgetHostView createView(Context context, int appWidgetId,
             AppWidgetProviderInfo appWidget) {
-        if (sService == null) {
+        if (mService == null) {
             return null;
         }
         AppWidgetHostView view = onCreateView(context, appWidgetId, appWidget);
@@ -516,25 +511,22 @@ public class AppWidgetHost {
     /**
      * This interface specifies the actions to be performed on the app widget based on the calls
      * from the service
-     *
-     * @hide
      */
+    @Hide
     public interface AppWidgetHostListener {
 
         /**
          * This function is called when the service want to reset the app widget provider info
          * @param appWidget The new app widget provider info
-         *
-         * @hide
          */
+        @Hide
         void onUpdateProviderInfo(@Nullable AppWidgetProviderInfo appWidget);
 
         /**
          * This function is called when the {@code RemoteViews} of the app widget is updated
          * @param views The new {@code RemoteViews} to be set for the app widget
-         *
-         * @hide
          */
+        @Hide
         void updateAppWidget(@Nullable RemoteViews views);
 
         /**
@@ -542,13 +534,13 @@ public class AppWidgetHost {
          * implementation is to update the widget directly.
          * @param packageName The package name used for uid verification on the service side
          * @param appWidgetId The widget id of the listener
-         *
-         * @hide
          */
+        @Hide
         default void updateAppWidgetDeferred(String packageName, int appWidgetId) {
             RemoteViews latestViews = null;
             try {
-                latestViews = sService.getAppWidgetViews(packageName, appWidgetId);
+                latestViews = sService.getAppWidgetViews(packageName,
+                        appWidgetId);
             } catch (Exception e) {
                 Log.e(TAG, "updateAppWidgetDeferred: ", e);
             }
@@ -558,16 +550,14 @@ public class AppWidgetHost {
         /**
          * This function is called when the view ID is changed for the app widget
          * @param viewId The new view ID to be be set for the widget
-         *
-         * @hide
          */
+        @Hide
         void onViewDataChanged(int viewId);
 
         /**
          * This function returns the current set of widget event data being tracked by this widget.
-         *
-         * @hide
          */
+        @Hide
         @FlaggedApi(FLAG_ENGAGEMENT_METRICS)
         @Nullable
         default AppWidgetEvent collectWidgetEvent() {
@@ -601,17 +591,19 @@ public class AppWidgetHost {
      * The AppWidgetHost retains a pointer to the newly-created listener.
      * @param appWidgetId The ID of the app widget for which to add the listener
      * @param listener The listener interface that deals with actions towards the widget view
-     * @hide
      */
+    @Hide
     public void setListener(int appWidgetId, @NonNull AppWidgetHostListener listener) {
         synchronized (mListeners) {
             mListeners.put(appWidgetId, listener);
         }
         RemoteViews views = null;
         try {
-            views = sService.getAppWidgetViews(mContextOpPackageName, appWidgetId);
+            views = mService.getAppWidgetViews(mContextOpPackageName, appWidgetId);
+        } catch (TransactionTooLargeException e) {
+            Log.e(TAG, "setListener: Transaction too large for appWidgetId=" + appWidgetId, e);
         } catch (RemoteException e) {
-            throw new RuntimeException("system server dead?", e);
+            e.rethrowFromSystemServer();
         }
         listener.updateAppWidget(views);
     }
@@ -619,9 +611,8 @@ public class AppWidgetHost {
     /**
      * Delete the listener for the given widget
      * @param appWidgetId The ID of the app widget for which the listener is to be deleted
-
-     * @hide
      */
+    @Hide
     public void removeListener(int appWidgetId) {
         reportEventForWidget(appWidgetId);
         synchronized (mListeners) {
@@ -633,13 +624,6 @@ public class AppWidgetHost {
         AppWidgetHostListener v = getListener(appWidgetId);
         if (v != null) {
             v.updateAppWidget(views);
-        }
-    }
-
-    void viewDataChanged(int appWidgetId, int viewId) {
-        AppWidgetHostListener v = getListener(appWidgetId);
-        if (v != null) {
-            v.onViewDataChanged(viewId);
         }
     }
 
@@ -664,21 +648,22 @@ public class AppWidgetHost {
 
     /**
      * Report any pending widget event data to the AppWidgetService.
-     *
-     * @hide
      */
+    @Hide
     public void reportAllWidgetEvents() {
-        if (sService == null || !engagementMetrics()) {
+        if (mService == null || !engagementMetrics()) {
             return;
         }
 
-        List<AppWidgetEvent> eventList = new ArrayList<>();
+        SparseArray<AppWidgetHostListener> listeners;
         synchronized (mListeners) {
-            for (int i = 0; i < mListeners.size(); i++) {
-                AppWidgetEvent event = mListeners.valueAt(i).collectWidgetEvent();
-                if (event != null) {
-                    eventList.add(event);
-                }
+            listeners = mListeners.clone();
+        }
+        List<AppWidgetEvent> eventList = new ArrayList<>();
+        for (int i = 0; i < listeners.size(); i++) {
+            AppWidgetEvent event = listeners.valueAt(i).collectWidgetEvent();
+            if (event != null) {
+                eventList.add(event);
             }
         }
         if (eventList.isEmpty()) {
@@ -690,7 +675,7 @@ public class AppWidgetHost {
         }
 
         try {
-            sService.reportWidgetEvents(mContextOpPackageName, events);
+            mService.reportWidgetEvents(mContextOpPackageName, events);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -698,11 +683,10 @@ public class AppWidgetHost {
 
     /**
      * Report a pending widget event to the AppWidgetService.
-     *
-     * @hide
      */
+    @Hide
     public void reportEventForWidget(int appWidgetId) {
-        if (sService == null || !engagementMetrics()) {
+        if (mService == null || !engagementMetrics()) {
             return;
         }
         AppWidgetHostListener listener = getListener(appWidgetId);
@@ -716,7 +700,7 @@ public class AppWidgetHost {
         AppWidgetEvent[] events = {event};
 
         try {
-            sService.reportWidgetEvents(mContextOpPackageName, events);
+            mService.reportWidgetEvents(mContextOpPackageName, events);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

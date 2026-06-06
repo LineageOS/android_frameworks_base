@@ -28,7 +28,6 @@ import org.junit.Test;
 @Presubmit
 @SmallTest
 public class WindowParamsTest {
-
     @Test
     public void testParamsForRotation() {
         final WindowManager.LayoutParams paramsA = new WindowManager.LayoutParams();

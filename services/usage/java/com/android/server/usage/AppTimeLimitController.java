@@ -16,6 +16,7 @@
 
 package com.android.server.usage;
 
+import android.annotation.NonNull;
 import android.annotation.UserIdInt;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -1010,6 +1011,24 @@ public class AppTimeLimitController {
     @GuardedBy("mLock")
     private void cancelCheckTimeoutLocked(UsageGroup group) {
         mHandler.removeMessages(MyHandler.MSG_CHECK_TIMEOUT, group);
+    }
+
+    /** Add an app usage limit for the specified package. */
+    public void addAppUsageLimit(
+            @UserIdInt int userId,
+            @NonNull String packageName,
+            long timeLimitMillis,
+            @NonNull String systemEntity,
+            @NonNull long[] remainingUsageThresholdMillis) {
+        // TODO: b/487304923 - Implement app usage limit registration.
+        Slog.i(TAG, "addAppUsageLimit: Feature not implemented yet.");
+    }
+
+    /** Remove the app usage limit for the specified package. */
+    public void removeAppUsageLimit(
+            @UserIdInt int userId, @NonNull String packageName, @NonNull String systemEntity) {
+        // TODO: b/487304923 - Implement app usage limit removal.
+        Slog.i(TAG, "removeAppUsageLimit: Feature not implemented yet.");
     }
 
     void dump(String[] args, PrintWriter pw) {

@@ -7,13 +7,6 @@ container: "system"
 
 flag {
     namespace: "windowing_sdk"
-    name: "activity_embedding_interactive_divider_flag"
-    description: "Whether the interactive divider feature is enabled"
-    bug: "293654166"
-}
-
-flag {
-    namespace: "windowing_sdk"
     name: "untrusted_embedding_any_app_permission"
     is_exported: true
     description: "Feature flag to enable the permission to embed any app in untrusted mode."
@@ -41,17 +34,6 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "rear_display_disable_force_desktop_system_decorations"
-    description: "Block system decorations from being added to a rear display when desktop mode is forced"
-    bug: "346103150"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    namespace: "windowing_sdk"
     name: "touch_pass_through_opt_in"
     description: "Requires apps to opt-in to overlay pass through touches and provide APIs to opt-in"
     bug: "358129114"
@@ -59,20 +41,20 @@ flag {
 }
 
 flag {
-    namespace: "windowing_sdk"
-    name: "activity_embedding_delay_task_fragment_finish_for_activity_launch"
-    description: "Fixes a race condition that we finish the TaskFragment too early when there is a pending activity launch."
-    bug: "390452023"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     namespace: "aaos_core_contrib"
     name: "safe_region_letterboxing_v1"
     description: "Enables letterboxing for a safe region"
     bug: "425949809"
+}
+
+flag {
+    namespace: "aaos_core_contrib"
+    name: "current_user_access_unassigned_displays"
+    description: "Allows the current user to access unassigned displays in MUMD"
+    bug: "474129122"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -91,26 +73,54 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "root_task_for_bubble"
+    name: "enable_bubble_root_task"
     description: "Using a root task to manage Bubble tasks"
     bug: "407669465"
-    is_fixed_read_only: true
 }
 
 flag {
     namespace: "windowing_sdk"
-    name: "fallback_to_focused_display"
-    description: "Use the focused display as the fallback"
-    bug: "406967985"
-    is_fixed_read_only: true
+    name: "virtual_gamepad_override"
+    description: "Enables the virtual gamepad override on allowlisted games on foldables."
+    bug: "447093535"
 }
 
 flag {
     namespace: "windowing_sdk"
-    name: "fix_task_compatible_modes"
-    description: "Make most of the windowing modes compatible"
-    bug: "427336494"
-    is_fixed_read_only: true
+    name: "virtual_gamepad_developer_opt_out"
+    is_exported: true
+    description: "Whether the WindowManager.PROPERTY_COMPAT_ALLOW_VIRTUAL_GAMEPAD_OVERRIDE property is public."
+    bug: "458739902"
+}
+
+flag {
+    namespace: "windowing_sdk"
+    name: "device_engagement_mode"
+    description: "Track and report device engagement modes, indicating the device's current interaction capabilities (e.g. audio-only)."
+    bug: "423990404"
+    is_exported: true
+}
+
+flag {
+    name: "assist_display_id_public"
+    namespace: "windowing_sdk"
+    description: "Make the preferred display id extra for launching assistant public."
+    bug: "428619705"
+    is_exported: true
+}
+
+flag {
+    name: "always_move_task_to_back_on_back_pressed_feature_flag"
+    namespace: "watch_software_performance"
+    description: "Enable the alwaysMoveTaskToBackOnBackPressed feature"
+    bug: "444439703"
+}
+
+flag {
+    namespace: "windowing_sdk"
+    name: "fix_multi_window_task_focus_change"
+    description: "Avoid changing focus to a lower z-ordering multi-window task"
+    bug: "479335798"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -118,10 +128,9 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "task_fragment_companion_activity"
-    description: "Track the activity to be finished with tf in core"
-    bug: "433459536"
-    is_fixed_read_only: true
+    name: "add_bg_color_for_transparent_bubbles"
+    description: "Adds a background color to bubbles to prevent transparent layer issues"
+    bug: "457312170"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -129,17 +138,17 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "support_gemini_on_multi_display"
-    description: "Launch Gemini on a multi-display environment"
-    bug: "400351723"
-    is_fixed_read_only: true
+    name: "engagement_control_api"
+    description: "Engagement Control APIs for requesting visual state changes."
+    bug: "477386067"
+    is_exported: true
 }
 
 flag {
     namespace: "windowing_sdk"
-    name: "fix_bubble_trampoline_animation"
-    description: "Fix the animation for Bubble Task Trampoline"
-    bug: "417848405"
+    name: "log_task_trampolines"
+    description: "Adding log when task trampolines happen"
+    bug: "487857417"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -147,10 +156,9 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "return_all_visible_activities_for_vis"
-    description: "Return all visible activities in multi-tasking feature to VIS"
-    bug: "434114340"
-    is_fixed_read_only: true
+    name: "update_focused_app_in_ae"
+    description: "Updating the last resumed activity and ensure the focused app is updated in AE."
+    bug: "500935806"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -158,9 +166,25 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "activity_embedding_abort_cross_uid_launch_in_finishing_task_fragment"
-    description: "Aborts cross-uid activity launch from a finishing TaskFragment to avoid race conditions"
-    bug: "427881773"
+    name: "activity_start_interceptor_speedbumps"
+    is_exported: true
+    description: "Feature flag for Activity Start Interceptor Speedbumps"
+    bug: "490962910"
+}
+
+flag {
+    namespace: "accessibility"
+    name: "can_control_touch_mode_api"
+    is_exported: true
+    description: "Feature flag for allowing IME windows to control the TouchMode state"
+    bug: "488083289"
+}
+
+flag {
+    namespace: "windowing_sdk"
+    name: "fix_focus_moved_while_dimming_task"
+    description: "Guard the changes to prevent focus from escaping a TaskFragment that is dimming the parent task."
+    bug: "502021964"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -168,10 +192,9 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "dispose_task_fragment_synchronously"
-    description: "Handle TaskFragment disposal synchronously when handling app died."
-    bug: "429336735"
-    is_fixed_read_only: true
+    name: "restore_task_state_per_display"
+    description: "Restore the visible root task state per display when switching users"
+    bug: "502084379"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -179,9 +202,27 @@ flag {
 
 flag {
     namespace: "windowing_sdk"
-    name: "fix_bal_reparent_existing_task"
-    description: "Avoid reparent existing task when the background launch is not allowed."
-    bug: "434047695"
+    name: "manage_displays_role_permission"
+    is_exported: true
+    description: "Modify MANAGE_DISPLAYS permission to signature|role"
+    bug: "506210829"
+}
+
+flag {
+    namespace: "windowing_sdk"
+    name: "respect_display_phase_in_modifiers"
+    description: "Respect PHASE_DISPLAY in DesktopModeLaunchParamsModifier and CarLaunchParamsModifierUpdatableImpl to avoid unnecessary calculations."
+    bug: "509758732"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "windowing_sdk"
+    name: "lock_task_block_finish_embedded"
+    description: "Prevent finishing embedded activity if it would empty the Task in LockTask mode."
+    bug: "517787215"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

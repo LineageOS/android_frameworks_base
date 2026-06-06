@@ -96,7 +96,7 @@ public abstract class StackScrollerDecorView extends ExpandableView {
                 if (visible) {
                     setVisibility(VISIBLE);
                     setWillBeGone(false);
-                    notifyHeightChanged(false /* needsAnimation */);
+                    notifyHeightChanged(true /* needsAnimation */, "SSDV.setVisible");
                 } else {
                     setWillBeGone(true);
                 }
@@ -105,7 +105,7 @@ public abstract class StackScrollerDecorView extends ExpandableView {
                 setVisibility(visible ? VISIBLE : GONE);
                 setContentVisible(visible, false /* animate */, onAnimationEnded);
                 setWillBeGone(false);
-                notifyHeightChanged(false /* needsAnimation */);
+                notifyHeightChanged(false /* needsAnimation */,  "SSDV.setVisible");
             }
         }
     }
@@ -154,7 +154,7 @@ public abstract class StackScrollerDecorView extends ExpandableView {
         if (getVisibility() != View.GONE && !mIsVisible) {
             setVisibility(GONE);
             setWillBeGone(false);
-            notifyHeightChanged(false /* needsAnimation */);
+            notifyHeightChanged(false /* needsAnimation */, "SSDV.onContentVisibilityAnimationEnd");
         }
     }
 
@@ -237,19 +237,7 @@ public abstract class StackScrollerDecorView extends ExpandableView {
                 .alpha(endValue)
                 .setInterpolator(interpolator)
                 .setDuration(mAnimationDuration)
-                .setListener(new AnimatorListenerAdapter() {
-                    boolean mCancelled;
-
-                    @Override
-                    public void onAnimationCancel(Animator animation) {
-                        mCancelled = true;
-                    }
-
-                    @Override
-                    public void onAnimationEnd(Animator animation) {
-                        onAnimationEnded.accept(mCancelled);
-                    }
-                });
+                .setListener(new VisibilityAnimationListener(onAnimationEnded));
     }
 
     @VisibleForTesting
@@ -300,4 +288,25 @@ public abstract class StackScrollerDecorView extends ExpandableView {
      * Returns a view that might not always appear while the main content view is still visible.
      */
     protected abstract View findSecondaryView();
+
+    private static class VisibilityAnimationListener extends AnimatorListenerAdapter {
+        private final Consumer<Boolean> mOnAnimationEnded;
+        private boolean mCancelled;
+
+        VisibilityAnimationListener(Consumer<Boolean> onAnimationEnded) {
+            mOnAnimationEnded = onAnimationEnded;
+        }
+
+        @Override
+        public void onAnimationCancel(Animator animation) {
+            mCancelled = true;
+        }
+
+        @Override
+        public void onAnimationEnd(Animator animation) {
+            if (mOnAnimationEnded != null) {
+                mOnAnimationEnded.accept(mCancelled);
+            }
+        }
+    }
 }

@@ -20,6 +20,7 @@ import static android.hardware.hdmi.HdmiControlManager.TIMER_RECORDING_TYPE_ANAL
 import static android.hardware.hdmi.HdmiControlManager.TIMER_RECORDING_TYPE_DIGITAL;
 import static android.hardware.hdmi.HdmiControlManager.TIMER_RECORDING_TYPE_EXTERNAL;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.hardware.hdmi.HdmiRecordSources.AnalogueServiceSource;
 import android.hardware.hdmi.HdmiRecordSources.DigitalServiceSource;
@@ -57,8 +58,6 @@ import android.util.Log;
  * DigitalServiceSource recordSource = HdmiRecordSource.ofDvb(...);
  * TimerRecordSource source = ofDigitalSource(timerInfo, recordSource);
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public class HdmiTimerRecordSources {
@@ -185,8 +184,8 @@ public class HdmiTimerRecordSources {
 
     /**
      * Base class for time-related information.
-     * @hide
      */
+    @Hide
     /* package */ static class TimeUnit {
         /* package */ final int mHour;
         /* package */ final int mMinute;
@@ -211,7 +210,6 @@ public class HdmiTimerRecordSources {
 
     /**
      * Place holder for time value.
-     * @hide
      */
     @SystemApi
     public static final class Time extends TimeUnit {
@@ -222,7 +220,6 @@ public class HdmiTimerRecordSources {
 
     /**
      * Place holder for duration value.
-     * @hide
      */
     @SystemApi
     public static final class Duration extends TimeUnit {
@@ -299,7 +296,6 @@ public class HdmiTimerRecordSources {
      * <li>[Duration]
      * <li>[Recording Sequence]
      * </ul>
-     * @hide
      */
     @SystemApi
     public static final class TimerInfo {
@@ -374,7 +370,6 @@ public class HdmiTimerRecordSources {
      * <li>{@link #ofExternalPlug} for external plug type
      * <li>{@link #ofExternalPhysicalAddress} for external physical address type.
      * </ul>
-     * @hide
      */
     @SystemApi
     public static final class TimerRecordSource {
@@ -433,7 +428,6 @@ public class HdmiTimerRecordSources {
      * Checks the byte array of timer record source.
      * @param sourcetype
      * @param recordSource
-     * @hide
      */
     @SystemApi
     public static boolean checkTimerRecordSource(int sourcetype, byte[] recordSource) {

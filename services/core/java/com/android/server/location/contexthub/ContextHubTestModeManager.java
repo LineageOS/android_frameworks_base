@@ -16,6 +16,7 @@
 
 package com.android.server.location.contexthub;
 
+import android.annotation.Hide;
 import android.chre.flags.Flags;
 import android.hardware.location.ContextHubTransaction;
 import android.hardware.location.NanoAppMessage;
@@ -26,8 +27,8 @@ import java.util.concurrent.Callable;
 
 /**
  * A class to manage behaviors during test mode. This is used for testing.
- * @hide
  */
+@Hide
 public class ContextHubTestModeManager {
     private static final String TAG = "ContextHubTestModeManager";
 

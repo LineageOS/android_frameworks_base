@@ -16,6 +16,7 @@
 
 package android.view.animation;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.TypedArray;
 import android.graphics.Rect;
@@ -25,9 +26,8 @@ import android.util.AttributeSet;
  * An animation that controls the clip of an object. See the
  * {@link android.view.animation full package} description for details and
  * sample code.
- *
- * @hide
  */
+@Hide
 public class ClipRectAnimation extends Animation {
     protected final Rect mFromRect = new Rect();
     protected final Rect mToRect = new Rect();

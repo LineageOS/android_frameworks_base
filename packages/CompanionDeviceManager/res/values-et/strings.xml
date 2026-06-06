@@ -18,35 +18,42 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"Kaasseadme haldur"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"Kas anda rakendusele &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; juurdepääs seadmele &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"Veenduge, et seadmes <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> oleks <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> sisse lülitatud, ja hoidke oma <xliff:g id="PROFILE_NAME">%3$s</xliff:g> läheduses."</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"Veenduge, et seadmes <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> oleks <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> sisse lülitatud, ja hoidke <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> läheduses."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Seadmeid ei leitud. Proovige hiljem uuesti."</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"Bluetooth"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"WiFi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"Bluetooth ja WiFi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"käekell"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"kell"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"oma kell"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"Valige seade, mida rakendus &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; hakkab haldama"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"Valige seadistatav <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"Otsimine: <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"Valige <xliff:g id="PROFILE_NAME">%1$s</xliff:g>, mille soovite seadistada"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"Otsin: <xliff:g id="PROFILE_NAME">%1$s</xliff:g>"</string>
     <string name="summary_watch" msgid="8134580124808507407">"Sellel rakendusel lubatakse sünkroonida teavet (nt helistaja nime) ja antakse juurdepääs nendele teie seadme <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> lubadele."</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"treeningu aktiivsusmonitor"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"oma treeningu aktiivsusmonitor"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"Lubage rakendusel &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; hallata seadet &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"seade"</string>
-    <string name="summary_glasses" msgid="5469208629679579157">"Sellel rakendusel lubatakse juurde pääseda nendele lubadele, mille asukoht on teie <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
-    <string name="title_app_streaming" msgid="237666000400427614">"Kas lubada rakendusel &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; teie seadmete <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> ja &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; vahel rakendusi ja süsteemifunktsioone voogedastada?"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"prillid"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"oma prillid"</string>
+    <string name="summary_glasses" msgid="5469208629679579157">"Sellel rakendusel lubatakse juurde pääseda järgmistele lubadele, mille asukoht on teie <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>."</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"meditsiiniseade"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"oma meditsiiniseade"</string>
+    <string name="title_app_streaming" msgid="237666000400427614">"Kas lubada rakendusel &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; voogedastada teie seadme <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> ja &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; vahel rakendusi ja süsteemifunktsioone?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"Rakendusele <xliff:g id="APP_NAME">%1$s</xliff:g> antakse järgmised load."</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> saab juurdepääsu kõigele, mida teie seadmes <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> saab kuvada või esitada, sh helile, fotodele, makseteabele, paroolidele ja sõnumitele.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME_1">%1$s</xliff:g> saab rakendusi seadmesse <xliff:g id="DEVICE_NAME">%3$s</xliff:g> voogesitada seni, kuni juurdepääsu sellele loale eemaldate."</string>
-    <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> taotleb seadme <xliff:g id="DEVICE_NAME">%2$s</xliff:g> nimel luba teie seadmete vahel rakenduste ja süsteemifunktsioonide edastamiseks"</string>
+    <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> taotleb <xliff:g id="DEVICE_NAME">%2$s</xliff:g> nimel luba teie seadmete vahel rakenduste ja süsteemifunktsioonide edastamiseks."</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
     <string name="title_computer" msgid="5040395223341777259">"Lubage rakendusel &lt;strong&gt;<xliff:g id="DISPLAY_NAME">%3$s</xliff:g>&lt;/strong&gt; pääseda juurde sellele teabele, mille asukoht on teie <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>"</string>
     <string name="helper_summary_computer" msgid="2298803016482139668">"Rakendus <xliff:g id="APP_NAME">%1$s</xliff:g> taotleb teie seadme <xliff:g id="DEVICE_NAME">%2$s</xliff:g> nimel luba pääseda juurde fotodele, meediale ja märguannetele, mille asukoht on teie <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>"</string>
-    <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Kas lubada rakendusel &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; teie seadmete <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> ja &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; vahel rakendusi ja süsteemifunktsioone voogedastada?"</string>
+    <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Kas lubada rakendusel &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; voogedastada teie seadme <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> ja &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; vahel rakendusi ja süsteemifunktsioone?"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"Rakendusele <xliff:g id="APP_NAME">%1$s</xliff:g> antakse järgmised load."</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> saab juurdepääsu kõigele, mida teie seadmes <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g> saab kuvada või esitada, sh helile, fotodele, makseteabele, paroolidele ja sõnumitele.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME_2">%1$s</xliff:g> saab rakendusi seadmesse <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> voogesitada seni, kuni juurdepääsu sellele loale eemaldate."</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"Rakendus <xliff:g id="APP_NAME">%1$s</xliff:g> taotleb teie seadme <xliff:g id="DEVICE_NAME">%2$s</xliff:g> nimel luba rakenduste voogesitamiseks teie seadmest <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"Kas lubada rakendusel &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; teie seadmete <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> ja &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; vahel heli ja süsteemifunktsioone voogedastada?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"Rakendusele <xliff:g id="APP_NAME">%2$s</xliff:g> antakse järgmised load."</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"seade"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"seade"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"oma seade"</string>
     <string name="summary_generic" msgid="1761976003668044801">"See rakendus saab sünkroonida teavet (näiteks helistaja nime) teie telefoni ja valitud seadme vahel."</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"Seadmel &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; lubatakse sünkroonida teavet, näiteks helistaja teavet, ja käitada nutikaid toiminguid teie seadmest <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>."</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"Andke seadmele &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; luba sünkroonida teavet, näiteks helistaja teavet, ja käitada nutikaid toiminguid teie seadmest <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>."</string>
     <string name="consent_yes" msgid="8344487259618762872">"Luba"</string>
     <string name="consent_no" msgid="2640796915611404382">"Ära luba"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Tühista"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"Meediaväljundi muutmine"</string>
     <string name="permission_storage" msgid="6831099350839392343">"Fotod ja meedia"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"Märguanded"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"Ekraani peegeldus, rakenduste voogesitus"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"Andmete voogesitamine seadmesse <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"Ekraanikuva peegeldamine"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"Voogesitusrakendused"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"Äratuste ja meeldetuletuste määramine"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"„Mitte segada“ seadete eiramine"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"Helistamine ja telefonikõnede haldamine"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"Telefoni kõnelogi lugemine ja kirjutamine"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"SMS-sõnumite saatmine ja vaatamine"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"Heli salvestamine"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"Läheduses olevate seadmete leidmine, nendega ühenduse loomine ja nende suhtelise asendi määramine"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"Kõikide märguannete, sh sellise teabe nagu kontaktid, sõnumid ja fotod lugemine"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• Kõikide märguannete, sh sellise teabe nagu kontaktid, sõnumid ja fotod lugemine&lt;br/&gt;• Märguannete saatmine&lt;br/&gt;&lt;br/&gt;Saate selle rakenduse võimalusi märguannete lugemiseks ja saatmiseks igal ajal hallata jaotises Seaded &gt; Märguanded."</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• Kõikide märguannete, sh sellise teabe nagu kontaktid, sõnumid ja fotod lugemine&lt;br/&gt;• Märguannete saatmine&lt;br/&gt;&lt;br/&gt;Saate selle rakenduse võimalusi märguannete lugemiseks ja saatmiseks igal ajal hallata jaotises Seaded › Märguanded."</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"Jagage oma telefoni fotosid ja meediafaile teiste seadmetega."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"Märguannete saatmine"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"Jagage oma seadmetega telefoni ekraani, sh rakendusi. Teie seadmed saavad juurdepääsu kõigile teie telefonis nähtavatele andmetele (sh heli, fotod, makseteave, paroolid ja sõnumid), isegi kui telefon on lukus.&lt;br/&gt;&lt;br/&gt;Edastage oma seadmetest mikrofoni, kaamera ja muude andurite andmed (sh interaktsioonid, nagu puuteliigutused ja hiireklikid) tagasi oma telefoni."</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"Mikrofoni, kaamera ja muude anduri andmete voogesitamine seadmest &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; seadmesse <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>."</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"Seadme <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> ekraanikuva salvestamine, ülekandmine või jagamine seadmega &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt; Rakendus saab <xliff:g id="APP_NAME">%1$s</xliff:g> juurdepääsu kõigele, mis on seadmes <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g> nähtav või mida seal esitatakse, sh heli, fotod, makseteave, paroolid ja sõnumid."</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"Seadme <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> rakenduste voogesitamine seadmesse &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt;.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> saab juurdepääsu kõigele, mida teie seadmes <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g> saab kuvada või esitada, sh helile, fotodele, makseteabele, paroolidele ja sõnumitele, isegi kui seade <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> on lukus."</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"Juurdepääs saadaolevate seadmete loendile ja juhtida, milline neist voogesitab või edastab heli või videot teistest rakendustest"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"Teile hoiatuste saatmine."</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"Teile hoiatuste saatmine isegi siis, kui režiim Mitte segada on sisse lülitatud."</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"telefon"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"tahvelarvuti"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"teler"</string>

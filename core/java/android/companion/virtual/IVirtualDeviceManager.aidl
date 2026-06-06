@@ -16,6 +16,7 @@
 
 package android.companion.virtual;
 
+import android.app.IApplicationThread;
 import android.companion.virtual.IVirtualDevice;
 import android.companion.virtual.IVirtualDeviceActivityListener;
 import android.companion.virtual.IVirtualDeviceListener;
@@ -23,8 +24,11 @@ import android.companion.virtual.IVirtualDeviceSoundEffectListener;
 import android.companion.virtual.VirtualDevice;
 import android.companion.virtual.VirtualDeviceParams;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
+import android.companion.virtual.computercontrol.IAutomatedPackageListener;
+import android.companion.virtual.computercontrol.IComputerControlConsentManager;
 import android.companion.virtual.computercontrol.IComputerControlSessionCallback;
 import android.content.AttributionSource;
+import android.content.Intent;
 
 /**
  * Interface for communication between VirtualDeviceManager and VirtualDeviceManagerService.
@@ -55,10 +59,15 @@ interface IVirtualDeviceManager {
     /**
      * Requests a new computer control session.
      */
-    @EnforcePermission("ACCESS_COMPUTER_CONTROL")
+    @PermissionManuallyEnforced
     void requestComputerControlSession(
-            in AttributionSource attributionSource, in ComputerControlSessionParams params,
-            in IComputerControlSessionCallback callback);
+            in IApplicationThread appThread, in AttributionSource attributionSource,
+            in ComputerControlSessionParams params, in IComputerControlSessionCallback callback);
+
+    /**
+     * Returns the consent manager for computer control.
+     */
+    IComputerControlConsentManager getComputerControlConsentManager();
 
     /**
      * Returns the details of all available virtual devices.
@@ -68,7 +77,7 @@ interface IVirtualDeviceManager {
     /**
      * Returns the details of the virtual device with the given ID, if any.
      */
-    VirtualDevice getVirtualDevice(int deviceId);
+    @nullable VirtualDevice getVirtualDevice(int deviceId);
 
     /**
      * Registers a virtual device listener to receive notifications for virtual device events.
@@ -79,6 +88,26 @@ interface IVirtualDeviceManager {
      * Unregisters a previously registered virtual device listener.
      */
     void unregisterVirtualDeviceListener(in IVirtualDeviceListener listener);
+
+    /**
+     * Registers a listener to receive notifications for automated packages.
+     */
+    void registerAutomatedPackageListener(in IAutomatedPackageListener listener);
+
+    /**
+     * Unregisters a previously registered listener.
+     */
+    void unregisterAutomatedPackageListener(in IAutomatedPackageListener listener);
+
+    /**
+     * Validates the intent to warn the user about launching an application that is being automated.
+     */
+    boolean validateAutomatedAppLaunchWarningIntent(in Intent intent);
+
+    /**
+     * Returns whether the computer control functionality is available for the caller.
+     */
+    boolean isComputerControlAvailable(in AttributionSource attributionSource);
 
     /**
      * Returns the ID of the device which owns the display with the given ID.
@@ -95,13 +124,18 @@ interface IVirtualDeviceManager {
      * {@link VirtualDeviceManager#DEVICE_ID_DEFAULT} is not valid as it is the ID of the default
      * device which is not a virtual device. {@code deviceId} must correspond to a virtual device
      * created by {@link VirtualDeviceManager#createVirtualDevice(int, VirtualDeviceParams)}.
-    */
-   boolean isValidVirtualDeviceId(int deviceId);
+     */
+    boolean isValidVirtualDeviceId(int deviceId);
 
     /**
      * Returns the device policy for the given virtual device and policy type.
      */
     int getDevicePolicy(int deviceId, int policyType);
+
+    /**
+     * Returns the device policy for the given display ID and policy type.
+     */
+    int getDevicePolicyForDisplayId(int displayId, int policyType);
 
     /**
      * Returns device-specific session id for playback, or AUDIO_SESSION_ID_GENERATE
@@ -135,4 +169,22 @@ interface IVirtualDeviceManager {
      * exists, as long as one may have existed or can be created.
      */
     List<String> getAllPersistentDeviceIds();
+
+    /**
+     * Returns the audio focus environment IBinder token for a virtual device or null if there is
+     * no separate audio focus environment for the device.
+     */
+    @nullable IBinder getAudioFocusEnvironment(int deviceId);
+
+    /**
+     * Returns whether the given package is allowed to be a computer control agent.
+     */
+    @EnforcePermission("MANAGE_COMPUTER_CONTROL_CONSENT")
+    boolean isPackageApprovedToRunComputerControlAutomation(in String packageName, int userId);
+
+    /**
+     * Returns whether the given package is allowed to be automated by a computer control agent.
+     */
+    @PermissionManuallyEnforced
+    boolean isPackageTargetableForComputerControlAutomation(in String packageName, int userId, in AttributionSource attributionSource);
 }

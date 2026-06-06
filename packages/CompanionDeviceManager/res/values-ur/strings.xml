@@ -18,22 +18,27 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"ساتھی آلہ مینیجر"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"‏ایپ ‎&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>‎&lt;/strong&gt;‎ کو ‎‎&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;‎ تک رسائی کی اجازت دیں؟"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"یقینی بنائیں کہ اس <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> کا <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> آن ہے اور اپنی <xliff:g id="PROFILE_NAME">%3$s</xliff:g> کو قریب رکھیں۔"</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"یقینی بنائیں کہ اس <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> کا <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> آن ہے اور <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> کو قریب رکھیں۔"</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"کوئی آلہ نہیں ملا۔ براہ کرم بعد میں دوبارہ کوشش کریں۔"</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"بلوٹوتھ"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"‏بلوٹوتھ اور Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"گھڑی"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"ایک گھڑی"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"آپ کی گھڑی"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"‏کوئی آلہ منتخب کریں جس کا نظم و نسق &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; کرے"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"سیٹ اپ کرنے کے لیے ایک <xliff:g id="PROFILE_NAME">%1$s</xliff:g> کا انتخاب کریں"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"‫<xliff:g id="PROFILE_NAME">%1$s</xliff:g> کو تلاش کیا جا رہا ہے"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"سیٹ اپ کرنے کے لیے <xliff:g id="PROFILE_NAME">%1$s</xliff:g> کا انتخاب کریں"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"‫<xliff:g id="PROFILE_NAME">%1$s</xliff:g> کی تلاش ہے"</string>
     <string name="summary_watch" msgid="8134580124808507407">"اس ایپ کو آپ کے <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> پر کسی کال کرنے والے کے نام جیسی معلومات کی مطابقت پذیری کرنے اور ان اجازتوں تک رسائی کی اجازت ہوگی"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"ایک فٹنس ٹریکر"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"آپ کا فٹنس ٹریکر"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"‏&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; کو &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; کا نظم کرنے کی اجازت دیں؟"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"آلہ"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"گلاسز"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"آپ کا چشمہ"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"اس ایپ کو آپ کے <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> پر ان اجازتوں تک رسائی کی اجازت ہوگی"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"ایک طبی آلہ"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"آپ کا طبی آلہ"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"‏آپ کے <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> اور &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; کے درمیان ایپس اور سسٹم کی خصوصیات کی سلسلہ بندی کرنے کی &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; کو اجازت دیں؟"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> کو مندرجہ ذیل چیزوں کی اجازتیں ہوں گی:"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"‏<xliff:g id="APP_NAME_0">%1$s</xliff:g> کو آپ کے <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> پر دکھائی دینے والی یا چلائی جانے والی کسی بھی چیز تک رسائی حاصل ہوگی، بشمول آڈیو، تصاویر، ادائیگی کی معلومات، پاس ورڈز اور پیغامات۔;lt;br/&gt;&lt;br/&amp;gt&amp;<xliff:g id="APP_NAME_1">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%3$s</xliff:g> پر اس وقت تک ایپس کی سلسلہ بندی کر سکے گی جب تک آپ اس اجازت تک رسائی کو ہٹا نہیں دیتے۔"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> ایپ <xliff:g id="DEVICE_NAME">%2$s</xliff:g> کی جانب سے آپ کے آلات کے درمیان ایپس اور سسٹم کی خصوصیات کی سلسلہ بندی کرنے کی اجازت کی درخواست کر رہی ہے"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
@@ -41,12 +46,14 @@
     <string name="helper_summary_computer" msgid="2298803016482139668">"<xliff:g id="APP_NAME">%1$s</xliff:g> ایپ آپ کے <xliff:g id="DEVICE_NAME">%2$s</xliff:g> کی جانب سے آپ کے <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> کی تصاویر، میڈیا اور اطلاعات تک رسائی کی اجازت کی درخواست کر رہی ہے"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"‏آپ کے <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> اور &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; کے درمیان ایپس اور سسٹم کی خصوصیات کی سلسلہ بندی کرنے کی &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; کو اجازت دیں؟"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> کو مندرجہ ذیل چیزوں کی اجازتیں ہوں گی:"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"‏<xliff:g id="APP_NAME_0">%1$s</xliff:g> کو <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g> پر دکھائی دینے والی یا چلائی جانے والی کسی بھی چیز تک رسائی حاصل ہوگی، بشمول آڈیو، تصاویر، ادائیگی کی معلومات، پاس ورڈز اور پیغامات۔&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME_2">%1$s</xliff:g> <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> پر اس وقت تک ایپس کی سلسلہ بندی کر سکے گی جب تک آپ اس اجازت تک رسائی کو ہٹا نہیں دیتے۔"</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> ایپ <xliff:g id="DEVICE_NAME">%2$s</xliff:g> کی جانب سے آپ کے <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> سے ایپس کی سلسلہ بندی کرنے کی اجازت کی درخواست کر رہی ہے"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"‏آپ کے <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> اور &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; کے درمیان آڈیو اور سسٹم کی خصوصیات کی سلسلہ بندی کرنے کی &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; کو اجازت دیں؟"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> کو مندرجہ ذیل چیزوں کی اجازتیں ہوں گی:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"آلہ"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"ایک آلہ"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"آپ کا آلہ"</string>
     <string name="summary_generic" msgid="1761976003668044801">"یہ ایپ آپ کے فون اور منتخب کردہ آلے کے درمیان معلومات، جیسے کسی کال کرنے والے کے نام، کی مطابقت پذیری کر سکے گی"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"‏‫ &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; کو آپ کے <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> سے کالر کی معلومات جیسی معلومات کی مطابقت پذیری کرنے اور اسمارٹ کارروائیاں چلانے کی اجازت دیں"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"‏‫‎&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;‎ کو آپ کے <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> سے کالر کی معلومات جیسی معلومات کی مطابقت پذیری کرنے اور اسمارٹ کارروائیاں چلانے کی اجازت دیں"</string>
     <string name="consent_yes" msgid="8344487259618762872">"اجازت دیں"</string>
     <string name="consent_no" msgid="2640796915611404382">"اجازت نہ دیں"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"منسوخ کریں"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"میڈیا آؤٹ پٹ کو تبدیل کریں"</string>
     <string name="permission_storage" msgid="6831099350839392343">"تصاویر اور میڈیا"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"اطلاعات"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"اسکرین کو مرر اور ایپس کو اسٹریم کریں"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"اپنے ڈیٹا کی سلسلہ بندی <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> پر کریں"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"اپنی اسکرین کو مرر کریں"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"ایپس کی سلسلہ بندی کریں"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"الارم اور یاد دہانیاں سیٹ کریں"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"ڈسٹرب نہ کریں کی ترتیبات کو نظرانداز کریں"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"فون کالز کریں اور ان کا نظم کریں"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"فون کال لاگز پڑھیں اور لکھیں"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"‏SMS پیغامات بھیجیں اور دیکھیں"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"آڈیو ریکارڈ کریں"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"قریبی آلات کی متعلقہ پوزیشن تلاش کریں، ان سے منسلک کریں اور اس کا تعین کریں"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"رابطوں، پیغامات اور تصاویر جیسی معلومات سمیت تمام اطلاعات پڑھیں"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"‏• تمام اطلاعات کو پڑھیں، بشمول رابطے، پیغامات اور تصاویر‎&lt;br/&gt;‎• اپنی اطلاعات بھیجیں‎&lt;br/&gt;&lt;br/&gt;‎آپ ترتیبات ‎&gt;‎ اطلاعات میں کسی بھی وقت اس ایپ کی اطلاعات کو پڑھنے اور بھیجنے کی اہلیت کا نظم کر سکتے ہیں۔"</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"‏‫• تمام اطلاعات کو پڑھیں، بشمول رابطے، پیغامات اور تصاویر‎&lt;br/&gt;‎• اپنی اطلاعات بھیجیں‎&lt;br/&gt;&lt;br/&gt;‎آپ ترتیبات › اطلاعات میں کسی بھی وقت اس ایپ کی اطلاعات کو پڑھنے اور بھیجنے کی اہلیت کا نظم کر سکتی ہیں۔"</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"اپنے فون کی تصاویر اور میڈیا کا اپنے دیگر آلات کے ساتھ اشتراک کریں۔"</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"اپنی اطلاعات بھیجیں"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"‏اپنے آلات پر ایپس سمیت اپنے فون کی اسکرین کا اشتراک کریں۔ آپ کے آلات کو آپ کے فون کے مقفل ہونے پر بھی آڈیو، تصاویر، ادائیگی کی معلومات، پاس ورڈز اور پیغامات سمیت آپ کے فون پر نظر آنے والی کسی بھی چیز تک رسائی حاصل ہوگی۔‎&lt;br/&gt;&lt;br/&gt;‎اپنے آلات سے ٹچ اشارے اور ماؤس کلکس جیسے تعاملات سمیت مائیکروفون، کیمرا اور دیگر سینسر ڈیٹا کو اپنے فون پر واپس فراہم کریں۔"</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"‏مائیکروفون، کیمرا اور دیگر سینسر ڈیٹا کی سلسلہ بندی ‎&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;‎ سے اپنے <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> پر کریں۔"</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"‏اپنے <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> کی اسکرین کو ‎<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;strong&gt;‎‏‎&lt;/strong&gt;‎ پر ریکارڈ کریں، کاسٹ کریں یا اشتراک کریں۔‎&lt;br/&gt;&lt;br/&gt;‎‏<xliff:g id="APP_NAME">%1$s</xliff:g> کو آڈیو، تصاویر، ادائیگی کی معلومات، پاس ورڈز اور پیغامات سمیت آپ کے <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g> پر نظر آنے والی یا چلائی جانے والی ہر چیز تک رسائی حاصل ہوگی۔"</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"‏اپنے <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> کی ایپس کی ‎<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;strong&gt;‎‏‎&lt;/strong&gt;‎ پر سلسلہ بندی کریں۔‎&lt;br/&gt;&lt;br/&gt;‎‏<xliff:g id="APP_NAME">%1$s</xliff:g> کو آڈیو، تصاویر، ادائیگی کی معلومات، پاس ورڈز اور پیغامات سمیت <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g> پر نظر آنے والی یا چلائی جانے والی ہر چیز تک رسائی حاصل ہوگی چاہے آپ کا <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> مقفل ہو۔"</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"دستیاب آلات کی فہرست تک رسائی حاصل کریں اور کنٹرول کریں کہ کون سی دوسری ایپس سے آڈیو یا ویڈیو کی سلسلہ بندی کرتی ہے یا کاسٹ کرتی ہے"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"آپ کو الرٹس بھیجیں"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"ڈسٹرب نہ کریں موڈ آن ہونے پر بھی آپ کو الرٹس بھیجیں"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"فون"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ٹیبلیٹ"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"TV"</string>

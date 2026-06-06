@@ -89,8 +89,8 @@ constructor(shadeInteractor: ShadeInteractor, animationFlow: KeyguardTransitionA
             duration = 500.milliseconds,
             onStart = {
                 isShadeExpanded =
-                    shadeInteractor.shadeExpansion.value > 0f ||
-                        shadeInteractor.qsExpansion.value > 0f
+                    shadeInteractor.shadeExpansionFlow.value > 0f ||
+                        shadeInteractor.qsExpansionFlow.value > 0f
             },
             onStep = {
                 if (isShadeExpanded) {

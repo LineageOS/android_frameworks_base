@@ -16,11 +16,15 @@
 
 package android.hardware.input;
 
+import static com.android.hardware.input.Flags.enablePoemInputCustomization;
+
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.role.RoleManager;
 import android.content.Intent;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.Display;
 import android.view.KeyCharacterMap;
 
@@ -32,9 +36,9 @@ import java.util.Objects;
 
 /**
  * Provides information about the keyboard gesture event being triggered by an external keyboard.
- *
- * @hide
  */
+@Hide
+@RavenwoodKeepWholeClass
 public final class KeyGestureEvent {
 
     @NonNull
@@ -133,6 +137,31 @@ public final class KeyGestureEvent {
     public static final int KEY_GESTURE_TYPE_SWITCH_TO_NEXT_DESK = 78;
     public static final int KEY_GESTURE_TYPE_TOGGLE_QUICK_SETTINGS_PANEL = 79;
     public static final int KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK = 80;
+    public static final int KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK = 81;
+    public static final int KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN = 82;
+    public static final int KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT = 83;
+    public static final int KEY_GESTURE_TYPE_REJECT_HOME_ON_EXTERNAL_DISPLAY = 84;
+    public static final int KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH = 85;
+    public static final int KEY_GESTURE_TYPE_TAKE_APP_WINDOW_SCREENSHOT = 86;
+    public static final int KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION = 87;
+    public static final int KEY_GESTURE_TYPE_TOGGLE_TOP_ROW_ACCESSIBILITY_KEY = 88;
+    public static final int KEY_GESTURE_TYPE_CONTEXTUAL_INPUT = 89;
+    public static final int KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR= 90;
+    public static final int KEY_GESTURE_TYPE_TOGGLE_PEEK = 91;
+    public static final int KEY_GESTURE_TYPE_PASTE = 92;
+    public static final int KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK = 93;
+    public static final int KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK = 94;
+    public static final int KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS = 95;
+    /**
+     * Key gesture type indicating a launch action triggered on behalf of a POEM package.
+     * Note: "POEM" (Peripheral OEM) refers to the developer of the physical peripheral
+     * customization application, not the Android device manufacturer.
+     */
+    public static final int KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM = 96;
+    /**
+     * Key gesture type indicating a launch URI action triggered on behalf of a POEM package.
+     */
+    public static final int KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM = 97;
 
     public static final int FLAG_CANCELLED = 1 << 0;
     public static final int FLAG_LONG_PRESS = 1 << 1;
@@ -228,7 +257,24 @@ public final class KeyGestureEvent {
             KEY_GESTURE_TYPE_SWITCH_TO_NEXT_DESK,
             KEY_GESTURE_TYPE_TOGGLE_QUICK_SETTINGS_PANEL,
             KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK,
+            KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK,
+            KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN,
+            KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT,
+            KEY_GESTURE_TYPE_REJECT_HOME_ON_EXTERNAL_DISPLAY,
+            KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH,
+            KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION,
+            KEY_GESTURE_TYPE_TOGGLE_TOP_ROW_ACCESSIBILITY_KEY,
+            KEY_GESTURE_TYPE_CONTEXTUAL_INPUT,
+            KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR,
+            KEY_GESTURE_TYPE_TOGGLE_PEEK,
+            KEY_GESTURE_TYPE_PASTE,
+            KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK,
+            KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK,
+            KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS,
+            KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM,
+            KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM
     })
+
     @Retention(RetentionPolicy.SOURCE)
     public @interface KeyGestureType {
     }
@@ -236,9 +282,8 @@ public final class KeyGestureEvent {
     /**
      * Returns whether the key gesture type passed as argument is allowed for visible background
      * users.
-     *
-     * @hide
      */
+    @Hide
     public static boolean isVisibleBackgrounduserAllowedGesture(int keyGestureType) {
         switch (keyGestureType) {
             case KEY_GESTURE_TYPE_SLEEP:
@@ -267,9 +312,8 @@ public final class KeyGestureEvent {
 
     /**
      * Key gesture event builder used to create a KeyGestureEvent for tests in Java.
-     *
-     * @hide
      */
+    @Hide
     public static class Builder {
         private int mDeviceId = KeyCharacterMap.VIRTUAL_KEYBOARD;
         private int[] mKeycodes = new int[0];
@@ -281,6 +325,8 @@ public final class KeyGestureEvent {
         private int mFlags = 0;
         @Nullable
         private AppLaunchData mAppLaunchData = null;
+        @Nullable
+        private CustomizationAction mCustomizationAction = null;
 
         /**
          * @see KeyGestureEvent#getDeviceId()
@@ -347,6 +393,29 @@ public final class KeyGestureEvent {
         }
 
         /**
+         * Sets the CustomizationAction associated with the event.
+         *
+         * @param action The customization action.
+         * @throws IllegalStateException if customization is not enabled.
+         * @throws NullPointerException if the action is null.
+         * @throws IllegalArgumentException if the action type is not supported.
+         */
+        @NonNull
+        public Builder setCustomizationAction(@NonNull CustomizationAction action) {
+            if (!enablePoemInputCustomization()) {
+                throw new IllegalStateException("Setting CustomizationActions is not supported.");
+            }
+            Objects.requireNonNull(action, "CustomizationAction cannot be null");
+            if (!(action instanceof AppCustomizationAction)
+                    && !(action instanceof UriCustomizationAction)) {
+                throw new IllegalArgumentException("Unsupported CustomizationAction type: "
+                        + action.getClass().getName());
+            }
+            mCustomizationAction = action;
+            return this;
+        }
+
+        /**
          * Build {@link KeyGestureEvent}
          */
         public KeyGestureEvent build() {
@@ -373,7 +442,32 @@ public final class KeyGestureEvent {
                     throw new IllegalArgumentException("AppLaunchData type is invalid!");
                 }
             }
+            if (enablePoemInputCustomization() && mCustomizationAction != null) {
+                event.customizationAction = switch (mCustomizationAction) {
+                    case AppCustomizationAction appAction -> {
+                        if (mKeyGestureType != KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM) {
+                            throw new IllegalStateException("AppCustomizationAction payload can "
+                                    + "only be set on "
+                                    + "KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM");
+                        }
+                        yield AidlCustomizationAction.appAction(appAction.getAidl());
+                    }
+                    case UriCustomizationAction uriAction -> {
+                        if (mKeyGestureType != KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM) {
+                            throw new IllegalStateException("UriCustomizationAction payload can "
+                                    + "only be set on "
+                                    + "KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM");
+                        }
+                        yield AidlCustomizationAction.uriAction(
+                            uriAction.getAidl());
+                    }
+                    default -> throw new IllegalArgumentException(
+                        "Unsupported CustomizationAction type: "
+                            + mCustomizationAction.getClass().getName());
+                };
+            }
             return new KeyGestureEvent(event);
+
         }
     }
 
@@ -434,6 +528,25 @@ public final class KeyGestureEvent {
                 mKeyGestureEvent.appLaunchClassName);
     }
 
+    /**
+     * @return CustomizationAction associated with the event, only if key gesture type is
+     * {@code KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM} or
+     * {@code KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM}
+     */
+    @Nullable
+    public CustomizationAction getCustomizationAction() {
+        if (!enablePoemInputCustomization() || mKeyGestureEvent.customizationAction == null) {
+            return null;
+        }
+        return switch (mKeyGestureEvent.customizationAction.getTag()) {
+            case AidlCustomizationAction.appAction ->
+                new AppCustomizationAction(mKeyGestureEvent.customizationAction.getAppAction());
+            case AidlCustomizationAction.uriAction ->
+                new UriCustomizationAction(mKeyGestureEvent.customizationAction.getUriAction());
+            default -> null;
+        };
+    }
+
     @Override
     public String toString() {
         return "KeyGestureEvent { "
@@ -444,7 +557,8 @@ public final class KeyGestureEvent {
                 + "action = " + actionToString(mKeyGestureEvent.action) + ", "
                 + "displayId = " + mKeyGestureEvent.displayId + ", "
                 + "flags = " + flagsToString(mKeyGestureEvent.flags) + ", "
-                + "appLaunchData = " + getAppLaunchData()
+                + "appLaunchData = " + getAppLaunchData() + ", "
+                + "customizationAction = " + getCustomizationAction()
                 + " }";
     }
 
@@ -462,8 +576,12 @@ public final class KeyGestureEvent {
                 && mKeyGestureEvent.flags == that.mKeyGestureEvent.flags
                 && Objects.equals(mKeyGestureEvent.appLaunchCategory, that.mKeyGestureEvent.appLaunchCategory)
                 && Objects.equals(mKeyGestureEvent.appLaunchRole, that.mKeyGestureEvent.appLaunchRole)
-                && Objects.equals(mKeyGestureEvent.appLaunchPackageName, that.mKeyGestureEvent.appLaunchPackageName)
-                && Objects.equals(mKeyGestureEvent.appLaunchClassName, that.mKeyGestureEvent.appLaunchClassName);
+                && Objects.equals(mKeyGestureEvent.appLaunchPackageName,
+                        that.mKeyGestureEvent.appLaunchPackageName)
+                && Objects.equals(mKeyGestureEvent.appLaunchClassName,
+                        that.mKeyGestureEvent.appLaunchClassName)
+                && Objects.equals(mKeyGestureEvent.customizationAction,
+                        that.mKeyGestureEvent.customizationAction);
     }
 
     @Override
@@ -484,6 +602,8 @@ public final class KeyGestureEvent {
                 ? mKeyGestureEvent.appLaunchPackageName.hashCode() : 0);
         _hash = 31 * _hash + (mKeyGestureEvent.appLaunchClassName != null
                 ? mKeyGestureEvent.appLaunchClassName.hashCode() : 0);
+        _hash = 31 * _hash + (mKeyGestureEvent.customizationAction != null
+                ? mKeyGestureEvent.customizationAction.hashCode() : 0);
         return _hash;
     }
 
@@ -596,6 +716,10 @@ public final class KeyGestureEvent {
                 return FrameworkStatsLog.KEYBOARD_SYSTEMS_EVENT_REPORTED__KEYBOARD_SYSTEM_EVENT__DESKTOP_MODE;
             case KEY_GESTURE_TYPE_MULTI_WINDOW_NAVIGATION:
                 return FrameworkStatsLog.KEYBOARD_SYSTEMS_EVENT_REPORTED__KEYBOARD_SYSTEM_EVENT__MULTI_WINDOW_NAVIGATION;
+            case KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK:
+                return FrameworkStatsLog.KEYBOARD_SYSTEMS_EVENT_REPORTED__KEYBOARD_SYSTEM_EVENT__QUIT_FOCUSED_DESKTOP_TASK;
+            case KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN:
+                return FrameworkStatsLog.KEYBOARD_SYSTEMS_EVENT_REPORTED__KEYBOARD_SYSTEM_EVENT__TOGGLE_FULLSCREEN;
             default:
                 return LOG_EVENT_UNSPECIFIED;
         }
@@ -828,6 +952,39 @@ public final class KeyGestureEvent {
                 return "KEY_GESTURE_TYPE_TOGGLE_QUICK_SETTINGS_PANEL";
             case KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK:
                 return "KEY_GESTURE_TYPE_QUIT_FOCUSED_TASK";
+            case KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK:
+                return "KEY_GESTURE_TYPE_QUIT_FOCUSED_DESKTOP_TASK";
+            case KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN:
+                return "KEY_GESTURE_TYPE_TOGGLE_FULLSCREEN";
+            case KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT:
+                return "KEY_GESTURE_TYPE_TAKE_PARTIAL_SCREENSHOT";
+            case KEY_GESTURE_TYPE_REJECT_HOME_ON_EXTERNAL_DISPLAY:
+                return "KEY_GESTURE_TYPE_REJECT_HOME_ON_EXTERNAL_DISPLAY";
+            case KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH:
+                return "KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_SEARCH";
+            case KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION:
+                return "KEY_GESTURE_TYPE_TOGGLE_DISPLAY_COLOR_INVERSION";
+            case KEY_GESTURE_TYPE_TOGGLE_TOP_ROW_ACCESSIBILITY_KEY:
+                return "KEY_GESTURE_TYPE_TOGGLE_TOP_ROW_ACCESSIBILITY_KEY";
+            case KEY_GESTURE_TYPE_CONTEXTUAL_INPUT:
+                return "KEY_GESTURE_TYPE_CONTEXTUAL_INPUT";
+            case KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR:
+                return "KEY_GESTURE_TYPE_LAUNCH_CONTEXTUAL_CURSOR";
+            case KEY_GESTURE_TYPE_TOGGLE_PEEK:
+                return "KEY_GESTURE_TYPE_TOGGLE_PEEK";
+            case KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK:
+                return "KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_PREVIOUS_DESK";
+            case KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK:
+                return "KEY_GESTURE_TYPE_MOVE_FOCUSED_TASK_TO_NEXT_DESK";
+            case KEY_GESTURE_TYPE_PASTE:
+                return "KEY_GESTURE_TYPE_PASTE";
+            case KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS:
+                return "KEY_GESTURE_TYPE_CYCLE_GLOBAL_FOCUS";
+            case KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM:
+                return "KEY_GESTURE_TYPE_LAUNCH_APP_ON_BEHALF_OF_POEM";
+            case KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM:
+                return "KEY_GESTURE_TYPE_LAUNCH_URI_ON_BEHALF_OF_POEM";
+
             default:
                 return Integer.toHexString(value);
         }

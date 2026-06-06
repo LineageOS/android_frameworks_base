@@ -16,6 +16,7 @@
 
 package android.hardware.display;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -30,9 +31,8 @@ import java.util.Objects;
 
 /**
  * AmbientBrightnessDayStats stores and manipulates brightness stats over a single day.
- * {@see DisplayManager.getAmbientBrightnessStats()}
  *
- * @hide
+ * @see DisplayManager#getAmbientBrightnessStats()
  */
 @SystemApi
 public final class AmbientBrightnessDayStats implements Parcelable {
@@ -52,8 +52,8 @@ public final class AmbientBrightnessDayStats implements Parcelable {
      *
      * @param localDate        The date for which stats are being tracked
      * @param bucketBoundaries Bucket boundaries used from creating the buckets from
-     * @hide
      */
+    @Hide
     public AmbientBrightnessDayStats(@NonNull LocalDate localDate,
             @NonNull float[] bucketBoundaries) {
         this(localDate, bucketBoundaries, null);
@@ -65,8 +65,8 @@ public final class AmbientBrightnessDayStats implements Parcelable {
      * @param localDate        The date for which stats are being tracked
      * @param bucketBoundaries Bucket boundaries used from creating the buckets from
      * @param stats            Time spent in each of the buckets (in seconds)
-     * @hide
      */
+    @Hide
     public AmbientBrightnessDayStats(@NonNull LocalDate localDate,
             @NonNull float[] bucketBoundaries, float[] stats) {
         Objects.requireNonNull(localDate);
@@ -198,8 +198,8 @@ public final class AmbientBrightnessDayStats implements Parcelable {
      *
      * @param ambientBrightness Ambient brightness reading (in lux)
      * @param durationSec       Time spent with the given reading (in seconds)
-     * @hide
      */
+    @Hide
     public void log(float ambientBrightness, float durationSec) {
         int bucketIndex = getBucketIndex(ambientBrightness);
         if (bucketIndex >= 0) {

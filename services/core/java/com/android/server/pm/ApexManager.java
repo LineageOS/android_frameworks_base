@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -87,8 +88,8 @@ public abstract class ApexManager {
 
     /**
      * Returns an instance of {@link ApexManagerImpl}
-     * @hide
      */
+    @Hide
     public static ApexManager getInstance() {
         return sApexManagerSingleton.get();
     }
@@ -106,8 +107,8 @@ public abstract class ApexManager {
 
     /**
      * Minimal information about APEX mount points and the original APEX package they refer to.
-     * @hide
      */
+    @Hide
     public static class ActiveApexInfo {
         @Nullable public final String apexModuleName;
         public final File apexDirectory;
@@ -148,9 +149,8 @@ public abstract class ApexManager {
 
     /**
      * Returns {@link ActiveApexInfo} records relative to all active APEX packages.
-     *
-     * @hide
      */
+    @Hide
     public abstract List<ActiveApexInfo> getActiveApexInfos();
 
     /**
@@ -265,7 +265,7 @@ public abstract class ApexManager {
 
     /**
      * Returns null if there were no errors when installing apk-in-apex inside
-     * {@param apexPackageName}, otherwise returns the error as string
+     * {@code apexPackageName}, otherwise returns the error as string
      *
      * @param apexPackageName Package name of the apk container of apex
      */

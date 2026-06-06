@@ -19,9 +19,12 @@ package com.android.systemui.scene.ui.composable.transitions
 import androidx.compose.animation.core.tween
 import com.android.compose.animation.scene.Edge
 import com.android.compose.animation.scene.TransitionBuilder
+import com.android.systemui.brightness.ui.compose.BrightnessSlider
+import com.android.systemui.brightness.ui.compose.BrightnessSliderDimensions
 import com.android.systemui.notifications.ui.composable.Notifications
 import com.android.systemui.qs.shared.ui.QuickSettings.Elements
 import com.android.systemui.qs.ui.composable.QuickSettingsScene
+import com.android.systemui.shade.ui.composable.Shade
 import com.android.systemui.shade.ui.composable.ShadeHeader
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -40,14 +43,25 @@ fun TransitionBuilder.toQuickSettingsSceneTransition(durationScale: Double = 1.0
         fade(ShadeHeader.Elements.ExpandedContent)
         fade(ShadeHeader.Elements.Clock)
         fade(ShadeHeader.Elements.ShadeCarrierGroup)
+        fade(Elements.BrightnessSlider)
     }
 
     fade(Notifications.Elements.HeadsUpNotificationPlaceholder)
+    fade(Shade.Elements.BackgroundScrim)
 
-    // New all compose element
-    translate(Elements.QuickSettingsContent, y = -ShadeHeader.Dimensions.ExpandedHeight * .66f)
+    // Ideally, we would want to have the BrightnessSlider start right off-screen and translate
+    // down, and have the other elements of the content slide anchored to that. But
+    // anchoredTranslate does not support that yet.
+    translate(
+        Elements.QuickSettingsContent,
+        y = -ShadeHeader.Dimensions.ExpandedHeight - BrightnessSliderDimensions.Default.thumbHeight,
+    )
     translate(Notifications.Elements.NotificationScrim, Edge.Top, false)
     translate(QuickSettingsScene.Companion.InternalScenes.Edit.rootElementKey, Edge.Top, true)
+
+    // We need to make sure that tiles are transitioned-in in some way so that they are not visible
+    // at 0% progress otherwise interruption scenarios may miss-behave
+    fractionRange(end = 0.01f) { fade(Elements.QuickSettingsTiles) }
 }
 
 private val DefaultDuration = 500.milliseconds

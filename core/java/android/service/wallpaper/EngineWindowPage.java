@@ -16,6 +16,7 @@
 
 package android.service.wallpaper;
 
+import android.annotation.Hide;
 import android.app.WallpaperColors;
 import android.graphics.Bitmap;
 import android.graphics.RectF;
@@ -27,8 +28,8 @@ import java.util.Set;
 
 /**
  * This class represents a page of a launcher page used by the wallpaper
- * @hide
  */
+@Hide
 public class EngineWindowPage {
     private Bitmap mScreenShot;
     private volatile long  mLastUpdateTime = 0;

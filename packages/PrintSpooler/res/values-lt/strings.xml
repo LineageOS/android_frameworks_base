@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"Išskleidimo rankenėlė"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Sutraukimo rankenėlė"</string>
     <string name="print_button" msgid="645164566271246268">"Spausdinti"</string>
+    <string name="setup_button" msgid="323390526074568450">"Nustatyti"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"Išsaugoti kaip PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Spausdinimo parinktys išskleistos"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Spausdinimo parinktys sutrauktos"</string>
@@ -110,6 +111,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"Deja, tai neveikia. Bandykite dar kartą."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Bandykite dar kartą"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Šis spausdintuvas šiuo metu nepasiekiamas."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Šio spausdintuvo negalima naudoti, kol bus baigta jo sąranka."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Nepavyksta pateikti peržiūros"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Ruošiama peržiūra…"</string>
 </resources>

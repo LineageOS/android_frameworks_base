@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Rect;
@@ -26,7 +27,7 @@ import com.android.internal.util.DataClass;
 
 import java.util.ArrayList;
 
-/** @hide */
+@Hide
 @DataClass(genToString = true, genGetters = true)
 public class ScrollCaptureResponse implements Parcelable {
 
@@ -217,7 +218,7 @@ public class ScrollCaptureResponse implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected ScrollCaptureResponse(@NonNull android.os.Parcel in) {

@@ -16,6 +16,7 @@
 
 package android.content.res.loader;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.res.ApkAssets;
 import android.content.res.Resources;
@@ -66,7 +67,7 @@ public class ResourcesLoader {
     @GuardedBy("mLock")
     private ArrayMap<WeakReference<Object>, UpdateCallbacks> mChangeCallbacks = new ArrayMap<>();
 
-    /** @hide */
+    @Hide
     public interface UpdateCallbacks {
 
         /**
@@ -153,9 +154,8 @@ public class ResourcesLoader {
 
     /**
      * Retrieves the list of {@link ApkAssets} used by the providers.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public List<ApkAssets> getApkAssets() {
         synchronized (mLock) {
@@ -171,9 +171,8 @@ public class ResourcesLoader {
      * change.
      * @param instance the instance tied to the callback
      * @param callbacks the callback to invoke
-     *
-     * @hide
      */
+    @Hide
     public void registerOnProvidersChangedCallback(@NonNull Object instance,
             @NonNull UpdateCallbacks callbacks) {
         synchronized (mLock) {
@@ -184,9 +183,8 @@ public class ResourcesLoader {
     /**
      * Removes a previously registered callback.
      * @param instance the instance tied to the callback
-     *
-     * @hide
      */
+    @Hide
     public void unregisterOnProvidersChangedCallback(@NonNull Object instance) {
         synchronized (mLock) {
             for (int i = 0, n = mChangeCallbacks.size(); i < n; i++) {

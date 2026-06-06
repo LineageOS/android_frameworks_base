@@ -21,14 +21,18 @@ import static android.app.ActivityManager.START_ASSISTANT_NOT_ACTIVE_SESSION;
 import static android.app.ActivityManager.START_VOICE_HIDDEN_SESSION;
 import static android.app.ActivityManager.START_VOICE_NOT_ACTIVE_SESSION;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_ASSISTANT;
+import static android.app.privatecompute.flags.Flags.adoptPccFrameworkForHotwordDetection;
 import static android.service.voice.VoiceInteractionSession.KEY_SHOW_SESSION_ID;
 import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.server.policy.PhoneWindowManager.SYSTEM_DIALOG_REASON_ASSIST;
 
 import android.Manifest;
+import android.annotation.Hide;
+import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresPermission;
 import android.app.ActivityManager;
 import android.app.ActivityTaskManager;
 import android.app.AppGlobals;
@@ -62,6 +66,7 @@ import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.SharedMemory;
+import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.provider.Settings;
@@ -85,6 +90,7 @@ import com.android.internal.app.IVoiceActionCheckCallback;
 import com.android.internal.app.IVoiceInteractionAccessibilitySettingsListener;
 import com.android.internal.app.IVoiceInteractionSessionShowCallback;
 import com.android.internal.app.IVoiceInteractor;
+import com.android.internal.compat.IPlatformCompat;
 import com.android.internal.util.function.pooled.PooledLambda;
 import com.android.server.LocalServices;
 import com.android.server.wm.ActivityAssistInfo;
@@ -93,20 +99,41 @@ import com.android.server.wm.ActivityTaskManagerInternal.ActivityTokens;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
 class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConnection.Callback {
-    final static String TAG = "VoiceInteractionServiceManager";
+    static final String TAG = "VoiceInteractionServiceManager";
     static final boolean DEBUG = false;
 
-    final static String CLOSE_REASON_VOICE_INTERACTION = "voiceinteraction";
+    static final String CLOSE_REASON_VOICE_INTERACTION = "voiceinteraction";
 
     /** The delay time for retrying to request DirectActions. */
     private static final long REQUEST_DIRECT_ACTIONS_RETRY_TIME_MS = 200;
+
     private static final boolean SYSPROP_VISUAL_QUERY_SERVICE_ENABLED =
             SystemProperties.getBoolean("ro.hotword.visual_query_service_enabled", false);
+
+    /**
+     * Type of process the hotword detection service is running in.
+     */
+    @Hide
+    @IntDef(
+            prefix = {"SERVICE_TYPE_"},
+            value = {
+                SERVICE_TYPE_UNRESTRICTED,
+                SERVICE_TYPE_PCC,
+                SERVICE_TYPE_ISOLATED,
+            })
+    @Retention(RetentionPolicy.SOURCE)
+    @interface ServiceType {}
+
+    static final int SERVICE_TYPE_UNRESTRICTED = 0;
+    static final int SERVICE_TYPE_PCC = 1;
+    static final int SERVICE_TYPE_ISOLATED = 2;
 
     final boolean mValid;
 
@@ -124,94 +151,102 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
     final IWindowManager mIWindowManager;
     final ComponentName mHotwordDetectionComponentName;
     final ComponentName mVisualQueryDetectionComponentName;
+    final IPlatformCompat mPlatformCompat;
+    boolean mEnableAssistStructure = true;
     boolean mBound = false;
+    long mLastHotwordDetectionTimestamp = 0L;
     IVoiceInteractionService mService;
     volatile HotwordDetectionConnection mHotwordDetectionConnection;
 
     VoiceInteractionSessionConnection mActiveSession;
     int mDisabledShowContext;
 
-    final BroadcastReceiver mBroadcastReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(intent.getAction())) {
-                String reason = intent.getStringExtra("reason");
-                if (!CLOSE_REASON_VOICE_INTERACTION.equals(reason)
-                        && !TextUtils.equals("dream", reason)
-                        && !SYSTEM_DIALOG_REASON_ASSIST.equals(reason)) {
-                    synchronized (mServiceStub) {
-                        if (mActiveSession != null && mActiveSession.mSession != null) {
-                            try {
-                                mActiveSession.mSession.closeSystemDialogs();
-                            } catch (RemoteException e) {
+    final BroadcastReceiver mBroadcastReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(intent.getAction())) {
+                        String reason = intent.getStringExtra("reason");
+                        if (!CLOSE_REASON_VOICE_INTERACTION.equals(reason)
+                                && !TextUtils.equals("dream", reason)
+                                && !SYSTEM_DIALOG_REASON_ASSIST.equals(reason)) {
+                            synchronized (mServiceStub) {
+                                if (mActiveSession != null && mActiveSession.mSession != null) {
+                                    try {
+                                        mActiveSession.mSession.closeSystemDialogs();
+                                    } catch (RemoteException e) {
+                                    }
+                                }
                             }
                         }
                     }
                 }
-            }
-        }
-    };
+            };
 
-    final ServiceConnection mConnection = new ServiceConnection() {
-        @Override
-        public void onServiceConnected(ComponentName name, IBinder service) {
-            if (DEBUG) {
-                Slog.d(TAG, "onServiceConnected to " + name + " for user(" + mUser + ")");
-            }
-            synchronized (mServiceStub) {
-                mService = IVoiceInteractionService.Stub.asInterface(service);
-                try {
-                    mService.ready();
-                } catch (RemoteException e) {
+    final ServiceConnection mConnection =
+            new ServiceConnection() {
+                @Override
+                public void onServiceConnected(ComponentName name, IBinder service) {
+                    if (DEBUG) {
+                        Slog.d(TAG, "onServiceConnected to " + name + " for user(" + mUser + ")");
+                    }
+                    synchronized (mServiceStub) {
+                        mService = IVoiceInteractionService.Stub.asInterface(service);
+                        try {
+                            mService.ready();
+                        } catch (RemoteException e) {
+                        }
+                    }
                 }
-            }
-        }
 
-        @Override
-        public void onServiceDisconnected(ComponentName name) {
-            if (DEBUG) {
-                Slog.d(TAG, "onServiceDisconnected to " + name);
-            }
-            synchronized (mServiceStub) {
-                mService = null;
-                resetHotwordDetectionConnectionLocked();
-            }
-        }
+                @Override
+                public void onServiceDisconnected(ComponentName name) {
+                    if (DEBUG) {
+                        Slog.d(TAG, "onServiceDisconnected to " + name);
+                    }
+                    synchronized (mServiceStub) {
+                        mService = null;
+                        resetHotwordDetectionConnectionLocked();
+                    }
+                }
 
-        @Override
-        public void onBindingDied(ComponentName name) {
-            Slog.d(TAG, "onBindingDied to " + name);
-            String packageName = name.getPackageName();
-            ParceledListSlice<ApplicationExitInfo> plistSlice = null;
-            try {
-                plistSlice = mAm.getHistoricalProcessExitReasons(packageName, 0, 1, mUser);
-            } catch (RemoteException e) {
-                // do nothing. The local binder so it can not throw it.
-            }
-            if (plistSlice == null) {
-                return;
-            }
-            List<ApplicationExitInfo> list = plistSlice.getList();
-            if (list.isEmpty()) {
-                return;
-            }
-            // TODO(b/229956310): Refactor the logic of PackageMonitor and onBindingDied
-            ApplicationExitInfo info = list.get(0);
-            if (info.getReason() == ApplicationExitInfo.REASON_USER_REQUESTED
-                    && info.getSubReason() == ApplicationExitInfo.SUBREASON_STOP_APP) {
-                // only handle user stopped the application from the task manager
-                mServiceStub.handleUserStop(packageName, mUser);
-            }
-        }
-    };
+                @Override
+                public void onBindingDied(ComponentName name) {
+                    Slog.d(TAG, "onBindingDied to " + name);
+                    String packageName = name.getPackageName();
+                    ParceledListSlice<ApplicationExitInfo> plistSlice = null;
+                    try {
+                        plistSlice = mAm.getHistoricalProcessExitReasons(packageName, 0, 1, mUser);
+                    } catch (RemoteException e) {
+                        // do nothing. The local binder so it can not throw it.
+                    }
+                    if (plistSlice == null) {
+                        return;
+                    }
+                    List<ApplicationExitInfo> list = plistSlice.getList();
+                    if (list.isEmpty()) {
+                        return;
+                    }
+                    // TODO(b/229956310): Refactor the logic of PackageMonitor and onBindingDied
+                    ApplicationExitInfo info = list.get(0);
+                    if (info.getReason() == ApplicationExitInfo.REASON_USER_REQUESTED
+                            && info.getSubReason() == ApplicationExitInfo.SUBREASON_STOP_APP) {
+                        // only handle user stopped the application from the task manager
+                        mServiceStub.handleUserStop(packageName, mUser);
+                    }
+                }
+            };
 
-    final ArrayList<
-            IVoiceInteractionAccessibilitySettingsListener> mAccessibilitySettingsListeners =
-            new ArrayList<IVoiceInteractionAccessibilitySettingsListener>();
+    final ArrayList<IVoiceInteractionAccessibilitySettingsListener>
+            mAccessibilitySettingsListeners =
+                    new ArrayList<IVoiceInteractionAccessibilitySettingsListener>();
 
-    VoiceInteractionManagerServiceImpl(Context context, Handler handler,
+    VoiceInteractionManagerServiceImpl(
+            Context context,
+            Handler handler,
             VoiceInteractionManagerService.VoiceInteractionManagerServiceStub stub,
-            int userHandle, ComponentName service) {
+            int userHandle,
+            ComponentName service) {
         mContext = context;
         mHandler = handler;
         mDirectActionsHandler = new Handler(true);
@@ -220,8 +255,11 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         mComponent = service;
         mAm = ActivityManager.getService();
         mAtm = ActivityTaskManager.getService();
-        mPackageManagerInternal = Objects.requireNonNull(
-                LocalServices.getService(PackageManagerInternal.class));
+        mPackageManagerInternal =
+                Objects.requireNonNull(LocalServices.getService(PackageManagerInternal.class));
+        mPlatformCompat =
+                IPlatformCompat.Stub.asInterface(
+                        ServiceManager.getService(Context.PLATFORM_COMPAT_SERVICE));
         VoiceInteractionServiceInfo info;
         try {
             info = new VoiceInteractionServiceInfo(context.getPackageManager(), service, mUser);
@@ -246,33 +284,48 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             return;
         }
         mValid = true;
-        mSessionComponentName = new ComponentName(service.getPackageName(),
-                mInfo.getSessionService());
+        mSessionComponentName =
+                new ComponentName(service.getPackageName(), mInfo.getSessionService());
         final String hotwordDetectionServiceName = mInfo.getHotwordDetectionService();
-        mHotwordDetectionComponentName = hotwordDetectionServiceName != null
-                ? new ComponentName(service.getPackageName(), hotwordDetectionServiceName) : null;
+        mHotwordDetectionComponentName =
+                hotwordDetectionServiceName != null
+                        ? new ComponentName(service.getPackageName(), hotwordDetectionServiceName)
+                        : null;
         final String visualQueryDetectionServiceName = mInfo.getVisualQueryDetectionService();
-        mVisualQueryDetectionComponentName = visualQueryDetectionServiceName != null ? new
-                ComponentName(service.getPackageName(), visualQueryDetectionServiceName) : null;
-        mIWindowManager = IWindowManager.Stub.asInterface(
-                ServiceManager.getService(Context.WINDOW_SERVICE));
+        mVisualQueryDetectionComponentName =
+                visualQueryDetectionServiceName != null
+                        ? new ComponentName(
+                                service.getPackageName(), visualQueryDetectionServiceName)
+                        : null;
+        mIWindowManager =
+                IWindowManager.Stub.asInterface(ServiceManager.getService(Context.WINDOW_SERVICE));
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
-        mContext.registerReceiver(mBroadcastReceiver, filter, null, handler,
-                Context.RECEIVER_EXPORTED);
+        mContext.registerReceiver(
+                mBroadcastReceiver, filter, null, handler, Context.RECEIVER_EXPORTED);
         new AccessibilitySettingsContentObserver().register(mContext.getContentResolver());
     }
 
     public void grantImplicitAccessLocked(int grantRecipientUid, @Nullable Intent intent) {
         final int grantRecipientAppId = UserHandle.getAppId(grantRecipientUid);
         final int grantRecipientUserId = UserHandle.getUserId(grantRecipientUid);
-        final int voiceInteractionUid = mInfo.getServiceInfo().applicationInfo.uid;
+        final int voiceInteractionUid = mInfo.getServiceInfo().getUid();
         mPackageManagerInternal.grantImplicitAccess(
-                grantRecipientUserId, intent, grantRecipientAppId, voiceInteractionUid,
+                grantRecipientUserId,
+                intent,
+                grantRecipientAppId,
+                voiceInteractionUid,
                 /* direct= */ true);
     }
 
-    public boolean showSessionLocked(@Nullable Bundle args, int flags,
+    @RequiresPermission(
+            allOf = {
+                Manifest.permission.LOG_COMPAT_CHANGE,
+                Manifest.permission.READ_COMPAT_CHANGE_CONFIG
+            })
+    public boolean showSessionLocked(
+            @Nullable Bundle args,
+            int flags,
             @Nullable String attributionTag,
             @Nullable IVoiceInteractionSessionShowCallback showCallback,
             @Nullable IBinder activityToken) {
@@ -290,9 +343,30 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         }
 
         if (mActiveSession == null) {
-            mActiveSession = new VoiceInteractionSessionConnection(mServiceStub,
-                    mSessionComponentName, mUser, mContext, this,
-                    mInfo.getServiceInfo().applicationInfo.uid, mHandler);
+
+            boolean shouldRestrictAssistStructureScreenContent = false;
+
+            try {
+                shouldRestrictAssistStructureScreenContent =
+                        mPlatformCompat.isChangeEnabled(
+                                VoiceInteractionManagerService.ENABLE_RESTRICT_ASSIST_STRUCTURE,
+                                getApplicationInfo());
+            } catch (RemoteException e) {
+                Slog.w(TAG, "RemoteException while calling isChangeEnabled", e);
+            }
+
+            mActiveSession =
+                    new VoiceInteractionSessionConnection(
+                            mServiceStub,
+                            mSessionComponentName,
+                            mUser,
+                            mContext,
+                            this,
+                            mInfo.getServiceInfo().applicationInfo.uid,
+                            mHandler,
+                            mEnableAssistStructure,
+                            shouldRestrictAssistStructureScreenContent
+            );
         }
         if (!mActiveSession.mBound) {
             try {
@@ -306,15 +380,8 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             }
         }
 
-        List<ActivityAssistInfo> allVisibleActivities;
-        if (com.android.window.flags.Flags.supportGeminiOnMultiDisplay()) {
-            allVisibleActivities = LocalServices.getService(ActivityTaskManagerInternal.class)
-                    .getTopVisibleActivities(displayId);
-        } else {
-            allVisibleActivities = LocalServices.getService(ActivityTaskManagerInternal.class)
-                    .getTopVisibleActivities();
-        }
-
+        List<ActivityAssistInfo> allVisibleActivities = LocalServices.getService(
+                ActivityTaskManagerInternal.class).getTopVisibleActivities(displayId);
         List<ActivityAssistInfo> visibleActivities = null;
         if (activityToken != null) {
             visibleActivities = new ArrayList();
@@ -329,12 +396,17 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         } else {
             visibleActivities = allVisibleActivities;
         }
-        return mActiveSession.showLocked(newArgs, flags, attributionTag, mDisabledShowContext,
-                showCallback, visibleActivities);
+        return mActiveSession.showLocked(
+                newArgs,
+                flags,
+                attributionTag,
+                mDisabledShowContext,
+                showCallback,
+                visibleActivities);
     }
 
-    public void getActiveServiceSupportedActions(List<String> commands,
-            IVoiceActionCheckCallback callback) {
+    public void getActiveServiceSupportedActions(
+            List<String> commands, IVoiceActionCheckCallback callback) {
         if (mService == null) {
             Slog.w(TAG, "Not bound to voice interaction service " + mComponent);
             try {
@@ -357,8 +429,8 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         return false;
     }
 
-    public boolean deliverNewSessionLocked(IBinder token,
-            IVoiceInteractionSession session, IVoiceInteractor interactor) {
+    public boolean deliverNewSessionLocked(
+            IBinder token, IVoiceInteractionSession session, IVoiceInteractor interactor) {
         if (mActiveSession == null || token != mActiveSession.mToken) {
             Slog.w(TAG, "deliverNewSession does not match active session");
             return false;
@@ -367,8 +439,13 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         return true;
     }
 
-    public int startVoiceActivityLocked(@Nullable String callingFeatureId, int callingPid,
-            int callingUid, IBinder token, Intent intent, String resolvedType) {
+    public int startVoiceActivityLocked(
+            @Nullable String callingFeatureId,
+            int callingPid,
+            int callingUid,
+            IBinder token,
+            Intent intent,
+            String resolvedType) {
         try {
             if (mActiveSession == null || token != mActiveSession.mToken) {
                 Slog.w(TAG, "startVoiceActivity does not match active session");
@@ -381,16 +458,31 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             intent = new Intent(intent);
             intent.addCategory(Intent.CATEGORY_VOICE);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
-            return mAtm.startVoiceActivity(mComponent.getPackageName(), callingFeatureId,
-                    callingPid, callingUid, intent, resolvedType, mActiveSession.mSession,
-                    mActiveSession.mInteractor, 0, null, null, mUser);
+            return mAtm.startVoiceActivity(
+                    mComponent.getPackageName(),
+                    callingFeatureId,
+                    callingPid,
+                    callingUid,
+                    intent,
+                    resolvedType,
+                    mActiveSession.mSession,
+                    mActiveSession.mInteractor,
+                    0,
+                    null,
+                    null,
+                    mUser);
         } catch (RemoteException e) {
             throw new IllegalStateException("Unexpected remote error", e);
         }
     }
 
-    public int startAssistantActivityLocked(@Nullable String callingFeatureId, int callingPid,
-            int callingUid, IBinder token, Intent intent, String resolvedType,
+    public int startAssistantActivityLocked(
+            @Nullable String callingFeatureId,
+            int callingPid,
+            int callingUid,
+            IBinder token,
+            Intent intent,
+            String resolvedType,
             @NonNull Bundle bundle) {
         try {
             if (mActiveSession == null || token != mActiveSession.mToken) {
@@ -405,34 +497,55 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             // TODO: make the key public hidden
             bundle.putInt("android.activity.activityType", ACTIVITY_TYPE_ASSISTANT);
-            return mAtm.startAssistantActivity(mComponent.getPackageName(), callingFeatureId,
-                    callingPid, callingUid, intent, resolvedType, bundle, mUser);
+            return mAtm.startAssistantActivity(
+                    mComponent.getPackageName(),
+                    callingFeatureId,
+                    callingPid,
+                    callingUid,
+                    intent,
+                    resolvedType,
+                    bundle,
+                    mUser);
         } catch (RemoteException e) {
             throw new IllegalStateException("Unexpected remote error", e);
         }
     }
 
-    public void requestDirectActionsLocked(@NonNull IBinder token, int taskId,
-            @NonNull IBinder assistToken,  @Nullable RemoteCallback cancellationCallback,
+    public void requestDirectActionsLocked(
+            @NonNull IBinder token,
+            int taskId,
+            @NonNull IBinder assistToken,
+            @Nullable RemoteCallback cancellationCallback,
             @NonNull RemoteCallback callback) {
         if (mActiveSession == null || token != mActiveSession.mToken) {
             Slog.w(TAG, "requestDirectActionsLocked does not match active session");
             callback.sendResult(null);
             return;
         }
-        final ActivityTokens tokens = LocalServices.getService(ActivityTaskManagerInternal.class)
-                .getAttachedNonFinishingActivityForTask(taskId, null);
+        final ActivityTokens tokens =
+                LocalServices.getService(ActivityTaskManagerInternal.class)
+                        .getAttachedNonFinishingActivityForTask(taskId, null);
         if (tokens == null || tokens.getAssistToken() != assistToken) {
             Slog.w(TAG, "Unknown activity to query for direct actions");
-            mDirectActionsHandler.sendMessageDelayed(PooledLambda.obtainMessage(
-                    VoiceInteractionManagerServiceImpl::retryRequestDirectActions,
-                    VoiceInteractionManagerServiceImpl.this, token, taskId, assistToken,
-                    cancellationCallback, callback), REQUEST_DIRECT_ACTIONS_RETRY_TIME_MS);
+            mDirectActionsHandler.sendMessageDelayed(
+                    PooledLambda.obtainMessage(
+                            VoiceInteractionManagerServiceImpl::retryRequestDirectActions,
+                            VoiceInteractionManagerServiceImpl.this,
+                            token,
+                            taskId,
+                            assistToken,
+                            cancellationCallback,
+                            callback),
+                    REQUEST_DIRECT_ACTIONS_RETRY_TIME_MS);
         } else {
             grantImplicitAccessLocked(tokens.getUid(), /* intent= */ null);
             try {
-                tokens.getApplicationThread().requestDirectActions(tokens.getActivityToken(),
-                        mActiveSession.mInteractor, cancellationCallback, callback);
+                tokens.getApplicationThread()
+                        .requestDirectActions(
+                                tokens.getActivityToken(),
+                                mActiveSession.mInteractor,
+                                cancellationCallback,
+                                callback);
             } catch (RemoteException e) {
                 Slog.w("Unexpected remote error", e);
                 callback.sendResult(null);
@@ -440,8 +553,11 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         }
     }
 
-    private void retryRequestDirectActions(@NonNull IBinder token, int taskId,
-            @NonNull IBinder assistToken,  @Nullable RemoteCallback cancellationCallback,
+    private void retryRequestDirectActions(
+            @NonNull IBinder token,
+            int taskId,
+            @NonNull IBinder assistToken,
+            @Nullable RemoteCallback cancellationCallback,
             @NonNull RemoteCallback callback) {
         synchronized (mServiceStub) {
             if (mActiveSession == null || token != mActiveSession.mToken) {
@@ -449,16 +565,20 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
                 callback.sendResult(null);
                 return;
             }
-            final ActivityTokens tokens = LocalServices.getService(
-                            ActivityTaskManagerInternal.class)
-                    .getAttachedNonFinishingActivityForTask(taskId, null);
+            final ActivityTokens tokens =
+                    LocalServices.getService(ActivityTaskManagerInternal.class)
+                            .getAttachedNonFinishingActivityForTask(taskId, null);
             if (tokens == null || tokens.getAssistToken() != assistToken) {
                 Slog.w(TAG, "Unknown activity to query for direct actions during retrying");
                 callback.sendResult(null);
             } else {
                 try {
-                    tokens.getApplicationThread().requestDirectActions(tokens.getActivityToken(),
-                            mActiveSession.mInteractor, cancellationCallback, callback);
+                    tokens.getApplicationThread()
+                            .requestDirectActions(
+                                    tokens.getActivityToken(),
+                                    mActiveSession.mInteractor,
+                                    cancellationCallback,
+                                    callback);
                 } catch (RemoteException e) {
                     Slog.w("Unexpected remote error", e);
                     callback.sendResult(null);
@@ -467,8 +587,12 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         }
     }
 
-    void performDirectActionLocked(@NonNull IBinder token, @NonNull String actionId,
-            @Nullable Bundle arguments, int taskId, IBinder assistToken,
+    void performDirectActionLocked(
+            @NonNull IBinder token,
+            @NonNull String actionId,
+            @Nullable Bundle arguments,
+            int taskId,
+            IBinder assistToken,
             @Nullable RemoteCallback cancellationCallback,
             @NonNull RemoteCallback resultCallback) {
         if (mActiveSession == null || token != mActiveSession.mToken) {
@@ -476,16 +600,21 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             resultCallback.sendResult(null);
             return;
         }
-        final ActivityTokens tokens = LocalServices.getService(ActivityTaskManagerInternal.class)
-                .getAttachedNonFinishingActivityForTask(taskId, null);
+        final ActivityTokens tokens =
+                LocalServices.getService(ActivityTaskManagerInternal.class)
+                        .getAttachedNonFinishingActivityForTask(taskId, null);
         if (tokens == null || tokens.getAssistToken() != assistToken) {
             Slog.w(TAG, "Unknown activity to perform a direct action");
             resultCallback.sendResult(null);
         } else {
             try {
-                tokens.getApplicationThread().performDirectAction(tokens.getActivityToken(),
-                        actionId, arguments, cancellationCallback,
-                        resultCallback);
+                tokens.getApplicationThread()
+                        .performDirectAction(
+                                tokens.getActivityToken(),
+                                actionId,
+                                arguments,
+                                cancellationCallback,
+                                resultCallback);
             } catch (RemoteException e) {
                 Slog.w("Unexpected remote error", e);
                 resultCallback.sendResult(null);
@@ -529,8 +658,8 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
     public void setDisabledShowContextLocked(int callingUid, int flags) {
         int activeUid = mInfo.getServiceInfo().applicationInfo.uid;
         if (callingUid != activeUid) {
-            throw new SecurityException("Calling uid " + callingUid
-                    + " does not match active uid " + activeUid);
+            throw new SecurityException(
+                    "Calling uid " + callingUid + " does not match active uid " + activeUid);
         }
         mDisabledShowContext = flags;
     }
@@ -538,8 +667,8 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
     public int getDisabledShowContextLocked(int callingUid) {
         int activeUid = mInfo.getServiceInfo().applicationInfo.uid;
         if (callingUid != activeUid) {
-            throw new SecurityException("Calling uid " + callingUid
-                    + " does not match active uid " + activeUid);
+            throw new SecurityException(
+                    "Calling uid " + callingUid + " does not match active uid " + activeUid);
         }
         return mDisabledShowContext;
     }
@@ -547,8 +676,8 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
     public int getUserDisabledShowContextLocked(int callingUid) {
         int activeUid = mInfo.getServiceInfo().applicationInfo.uid;
         if (callingUid != activeUid) {
-            throw new SecurityException("Calling uid " + callingUid
-                    + " does not match active uid " + activeUid);
+            throw new SecurityException(
+                    "Calling uid " + callingUid + " does not match active uid " + activeUid);
         }
         return mActiveSession != null ? mActiveSession.getUserDisabledShowContextLocked() : 0;
     }
@@ -561,13 +690,19 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         return mInfo.getServiceInfo().applicationInfo;
     }
 
+    public long getLastHotwordDetectedMillis() {
+        return mLastHotwordDetectionTimestamp;
+    }
+
     public void startListeningVisibleActivityChangedLocked(@NonNull IBinder token) {
         if (DEBUG) {
             Slog.d(TAG, "startListeningVisibleActivityChangedLocked: token=" + token);
         }
         if (mActiveSession == null || token != mActiveSession.mToken) {
-            Slog.w(TAG, "startListeningVisibleActivityChangedLocked does not match"
-                    + " active session");
+            Slog.w(
+                    TAG,
+                    "startListeningVisibleActivityChangedLocked does not match"
+                            + " active session");
             return;
         }
         mActiveSession.startListeningVisibleActivityChangedLocked();
@@ -578,8 +713,9 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             Slog.d(TAG, "stopListeningVisibleActivityChangedLocked: token=" + token);
         }
         if (mActiveSession == null || token != mActiveSession.mToken) {
-            Slog.w(TAG, "stopListeningVisibleActivityChangedLocked does not match"
-                    + " active session");
+            Slog.w(
+                    TAG,
+                    "stopListeningVisibleActivityChangedLocked does not match" + " active session");
             return;
         }
         mActiveSession.stopListeningVisibleActivityChangedLocked();
@@ -591,8 +727,10 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         }
         if (mActiveSession == null || !mActiveSession.mShown) {
             if (DEBUG) {
-                Slog.d(TAG, "notifyActivityDestroyedLocked not allowed on no session or"
-                        + " hidden session");
+                Slog.d(
+                        TAG,
+                        "notifyActivityDestroyedLocked not allowed on no session or"
+                                + " hidden session");
             }
             return;
         }
@@ -605,8 +743,10 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         }
         if (mActiveSession == null || !mActiveSession.mShown) {
             if (DEBUG) {
-                Slog.d(TAG, "notifyActivityEventChangedLocked not allowed on no session or"
-                        + " hidden session");
+                Slog.d(
+                        TAG,
+                        "notifyActivityEventChangedLocked not allowed on no session or"
+                                + " hidden session");
             }
             return;
         }
@@ -633,94 +773,114 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         }
     }
 
-    private void verifyDetectorForHotwordDetectionLocked(
-            @Nullable SharedMemory sharedMemory,
-            IHotwordRecognitionStatusCallback callback,
-            int detectorType) {
-        Slog.v(TAG, "verifyDetectorForHotwordDetectionLocked");
+    private ServiceInfo getHotwordDetectionServiceInfoLocked(
+            IHotwordRecognitionStatusCallback callback, int detectorType) {
+        Slog.v(TAG, "getHotwordDetectionServiceInfoLocked");
         int voiceInteractionServiceUid = mInfo.getServiceInfo().applicationInfo.uid;
         if (mHotwordDetectionComponentName == null) {
             Slog.w(TAG, "Hotword detection service name not found");
-            logDetectorCreateEventIfNeeded(callback, detectorType, false,
-                    voiceInteractionServiceUid);
+            logDetectorCreateEventIfNeeded(
+                    callback, detectorType, false, voiceInteractionServiceUid);
             throw new IllegalStateException("Hotword detection service name not found");
         }
-        ServiceInfo hotwordDetectionServiceInfo = getServiceInfoLocked(
-                mHotwordDetectionComponentName, mUser);
+        ServiceInfo hotwordDetectionServiceInfo =
+                getServiceInfoLocked(mHotwordDetectionComponentName, mUser);
         if (hotwordDetectionServiceInfo == null) {
             Slog.w(TAG, "Hotword detection service info not found");
-            logDetectorCreateEventIfNeeded(callback, detectorType, false,
-                    voiceInteractionServiceUid);
+            logDetectorCreateEventIfNeeded(
+                    callback, detectorType, false, voiceInteractionServiceUid);
             throw new IllegalStateException("Hotword detection service info not found");
         }
-        if (!isIsolatedProcessLocked(hotwordDetectionServiceInfo)) {
-            Slog.w(TAG, "Hotword detection service not in isolated process");
-            logDetectorCreateEventIfNeeded(callback, detectorType, false,
-                    voiceInteractionServiceUid);
-            throw new IllegalStateException("Hotword detection service not in isolated process");
-        }
-        if (!Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE.equals(
-                hotwordDetectionServiceInfo.permission)) {
-            Slog.w(TAG, "Hotword detection service does not require permission "
-                    + Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE);
-            logDetectorCreateEventIfNeeded(callback, detectorType, false,
-                    voiceInteractionServiceUid);
-            throw new SecurityException("Hotword detection service does not require permission "
-                    + Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE);
-        }
-        if (mContext.getPackageManager().checkPermission(
-                Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE,
-                mInfo.getServiceInfo().packageName) == PackageManager.PERMISSION_GRANTED) {
-            Slog.w(TAG, "Voice interaction service should not hold permission "
-                    + Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE);
-            logDetectorCreateEventIfNeeded(callback, detectorType, false,
-                    voiceInteractionServiceUid);
-            throw new SecurityException("Voice interaction service should not hold permission "
-                    + Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE);
-        }
-
-        if (sharedMemory != null && !sharedMemory.setProtect(OsConstants.PROT_READ)) {
-            Slog.w(TAG, "Can't set sharedMemory to be read-only");
-            logDetectorCreateEventIfNeeded(callback, detectorType, false,
-                    voiceInteractionServiceUid);
-            throw new IllegalStateException("Can't set sharedMemory to be read-only");
-        }
-
-        logDetectorCreateEventIfNeeded(callback, detectorType, true,
-                voiceInteractionServiceUid);
+        return hotwordDetectionServiceInfo;
     }
 
-    private void verifyDetectorForVisualQueryDetectionLocked(@Nullable SharedMemory sharedMemory) {
-        Slog.v(TAG, "verifyDetectorForVisualQueryDetectionLocked");
-
+    private ServiceInfo getVisualQueryDetectionServiceInfoLocked() {
+        Slog.v(TAG, "getVisualQueryDetectionServiceInfoLocked");
         if (mVisualQueryDetectionComponentName == null) {
             Slog.w(TAG, "Visual query detection service name not found");
             throw new IllegalStateException("Visual query detection service name not found");
         }
-        ServiceInfo visualQueryDetectionServiceInfo = getServiceInfoLocked(
-                mVisualQueryDetectionComponentName, mUser);
+        ServiceInfo visualQueryDetectionServiceInfo =
+                getServiceInfoLocked(mVisualQueryDetectionComponentName, mUser);
         if (visualQueryDetectionServiceInfo == null) {
             Slog.w(TAG, "Visual query detection service info not found");
-            throw new IllegalStateException("Visual query detection service name not found");
+            throw new IllegalStateException("Visual query detection service info not found");
         }
-        if (!isIsolatedProcessLocked(visualQueryDetectionServiceInfo)) {
-            Slog.w(TAG, "Visual query detection service not in isolated process");
-            throw new IllegalStateException("Visual query detection not in isolated process");
+        return visualQueryDetectionServiceInfo;
+    }
+
+    private void verifyDetectorForHotwordDetectionLocked(
+            @Nullable SharedMemory sharedMemory,
+            IHotwordRecognitionStatusCallback callback,
+            int detectorType,
+            @NonNull ServiceInfo hotwordDetectionServiceInfo) {
+        Slog.v(TAG, "verifyDetectorForHotwordDetectionLocked");
+        int voiceInteractionServiceUid = mInfo.getServiceInfo().getUid();
+        if (!Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE.equals(
+                hotwordDetectionServiceInfo.permission)) {
+            Slog.w(
+                    TAG,
+                    "Hotword detection service does not require permission "
+                            + Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE);
+            logDetectorCreateEventIfNeeded(
+                    callback, detectorType, false, voiceInteractionServiceUid);
+            throw new SecurityException(
+                    "Hotword detection service does not require permission "
+                            + Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE);
         }
+        if (mContext.getPackageManager()
+                        .checkPermission(
+                                Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE,
+                                mInfo.getServiceInfo().packageName)
+                == PackageManager.PERMISSION_GRANTED) {
+            Slog.w(
+                    TAG,
+                    "Voice interaction service should not hold permission "
+                            + Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE);
+            logDetectorCreateEventIfNeeded(
+                    callback, detectorType, false, voiceInteractionServiceUid);
+            throw new SecurityException(
+                    "Voice interaction service should not hold permission "
+                            + Manifest.permission.BIND_HOTWORD_DETECTION_SERVICE);
+        }
+
+        if (sharedMemory != null && !sharedMemory.setProtect(OsConstants.PROT_READ)) {
+            Slog.w(TAG, "Can't set sharedMemory to be read-only");
+            logDetectorCreateEventIfNeeded(
+                    callback, detectorType, false, voiceInteractionServiceUid);
+            throw new IllegalStateException("Can't set sharedMemory to be read-only");
+        }
+
+        logDetectorCreateEventIfNeeded(callback, detectorType, true, voiceInteractionServiceUid);
+    }
+
+    private void verifyDetectorForVisualQueryDetectionLocked(
+            @Nullable SharedMemory sharedMemory,
+            @NonNull ServiceInfo visualQueryDetectionServiceInfo) {
+        Slog.v(TAG, "verifyDetectorForVisualQueryDetectionLocked");
+
         if (!Manifest.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE.equals(
                 visualQueryDetectionServiceInfo.permission)) {
-            Slog.w(TAG, "Visual query detection does not require permission "
-                    + Manifest.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE);
-            throw new SecurityException("Visual query detection does not require permission "
-                    + Manifest.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE);
+            Slog.w(
+                    TAG,
+                    "Visual query detection does not require permission "
+                            + Manifest.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE);
+            throw new SecurityException(
+                    "Visual query detection does not require permission "
+                            + Manifest.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE);
         }
-        if (mContext.getPackageManager().checkPermission(
-                Manifest.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE,
-                mInfo.getServiceInfo().packageName) == PackageManager.PERMISSION_GRANTED) {
-            Slog.w(TAG, "Voice interaction service should not hold permission "
-                    + Manifest.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE);
-            throw new SecurityException("Voice interaction service should not hold permission "
-                    + Manifest.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE);
+        if (mContext.getPackageManager()
+                        .checkPermission(
+                                Manifest.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE,
+                                mInfo.getServiceInfo().packageName)
+                == PackageManager.PERMISSION_GRANTED) {
+            Slog.w(
+                    TAG,
+                    "Voice interaction service should not hold permission "
+                            + Manifest.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE);
+            throw new SecurityException(
+                    "Voice interaction service should not hold permission "
+                            + Manifest.permission.BIND_VISUAL_QUERY_DETECTION_SERVICE);
         }
         if (sharedMemory != null && !sharedMemory.setProtect(OsConstants.PROT_READ)) {
             Slog.w(TAG, "Can't set sharedMemory to be read-only");
@@ -735,33 +895,61 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             @NonNull IBinder token,
             IHotwordRecognitionStatusCallback callback,
             int detectorType) {
+        Slog.v(TAG, "initAndVerifyDetectorLocked");
 
+        @ServiceType int hotwordDetectionServiceType;
         if (detectorType != HotwordDetector.DETECTOR_TYPE_VISUAL_QUERY_DETECTOR) {
-            verifyDetectorForHotwordDetectionLocked(sharedMemory, callback, detectorType);
+            ServiceInfo hotwordDetectionServiceInfo =
+                    getHotwordDetectionServiceInfoLocked(callback, detectorType);
+            hotwordDetectionServiceType = getServiceTypeLocked(hotwordDetectionServiceInfo);
+            Slog.d(TAG, "hotwordDetectionServiceType: " + hotwordDetectionServiceType);
+            if (hotwordDetectionServiceType == SERVICE_TYPE_UNRESTRICTED) {
+                logUnrestrictedServiceTypeAndThrowExceptionLocked(callback, detectorType);
+            }
+            verifyDetectorForHotwordDetectionLocked(
+                    sharedMemory, callback, detectorType, hotwordDetectionServiceInfo);
         } else {
-            verifyDetectorForVisualQueryDetectionLocked(sharedMemory);
+            ServiceInfo visualQueryDetectionServiceInfo =
+                    getVisualQueryDetectionServiceInfoLocked();
+            hotwordDetectionServiceType = getServiceTypeLocked(visualQueryDetectionServiceInfo);
+            if (hotwordDetectionServiceType == SERVICE_TYPE_UNRESTRICTED) {
+                logUnrestrictedServiceTypeAndThrowExceptionLocked(callback, detectorType);
+            }
+            verifyDetectorForVisualQueryDetectionLocked(
+                    sharedMemory, visualQueryDetectionServiceInfo);
         }
         if (SYSPROP_VISUAL_QUERY_SERVICE_ENABLED && !verifyProcessSharingLocked()) {
             Slog.w(TAG, "Sandboxed detection service not in shared isolated process");
-            throw new IllegalStateException("VisualQueryDetectionService or HotworDetectionService "
-                    + "not in a shared isolated process. Please make sure to set "
-                    + "android:allowSharedIsolatedProcess and android:isolatedProcess to be true "
-                    + "and android:externalService to be false in the manifest file");
+            throw new IllegalStateException(
+                    "VisualQueryDetectionService or HotworDetectionService not in a shared isolated"
+                        + " process. Please make sure to set android:allowSharedIsolatedProcess and"
+                        + " android:isolatedProcess to be true and android:externalService to be"
+                        + " false in the manifest file");
         }
 
         if (mHotwordDetectionConnection == null) {
-            mHotwordDetectionConnection = new HotwordDetectionConnection(mServiceStub, mContext,
-                    mInfo.getServiceInfo().applicationInfo.uid, voiceInteractorIdentity,
-                    mHotwordDetectionComponentName, mVisualQueryDetectionComponentName, mUser,
-                    /* bindInstantServiceAllowed= */ false, detectorType,
-                    (token1, detectorType1) -> {
-                        try {
-                            mService.detectorRemoteExceptionOccurred(token1, detectorType1);
-                        } catch (RemoteException e) {
-                            Slog.w(TAG, "Fail to notify client detector remote "
-                                    + "exception occurred.");
-                        }
-                    });
+            mHotwordDetectionConnection =
+                    new HotwordDetectionConnection(
+                            mServiceStub,
+                            mContext,
+                            mInfo.getServiceInfo().applicationInfo.uid,
+                            voiceInteractorIdentity,
+                            mHotwordDetectionComponentName,
+                            mVisualQueryDetectionComponentName,
+                            mUser,
+                            /* bindInstantServiceAllowed= */ false,
+                            detectorType,
+                            (token1, detectorType1) -> {
+                                try {
+                                    mService.detectorRemoteExceptionOccurred(token1, detectorType1);
+                                } catch (RemoteException e) {
+                                    Slog.w(
+                                            TAG,
+                                            "Fail to notify client detector remote "
+                                                    + "exception occurred.");
+                                }
+                            },
+                            hotwordDetectionServiceType);
             registerAccessibilityDetectionSettingsListenerLocked(
                     mHotwordDetectionConnection.mAccessibilitySettingsListener);
         } else if (detectorType != HotwordDetector.DETECTOR_TYPE_VISUAL_QUERY_DETECTOR) {
@@ -770,8 +958,8 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             //  connection is instantiated by the VisualQueryDetector.
             mHotwordDetectionConnection.setDetectorType(detectorType);
         }
-        mHotwordDetectionConnection.createDetectorLocked(options, sharedMemory, token, callback,
-                detectorType);
+        mHotwordDetectionConnection.createDetectorLocked(
+                options, sharedMemory, token, callback, detectorType);
     }
 
     public void destroyDetectorLocked(IBinder token) {
@@ -784,11 +972,14 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         mHotwordDetectionConnection.destroyDetectorLocked(token);
     }
 
-    private void logDetectorCreateEventIfNeeded(IHotwordRecognitionStatusCallback callback,
-            int detectorType, boolean isCreated, int voiceInteractionServiceUid) {
+    private void logDetectorCreateEventIfNeeded(
+            IHotwordRecognitionStatusCallback callback,
+            int detectorType,
+            boolean isCreated,
+            int voiceInteractionServiceUid) {
         if (callback != null) {
-            HotwordMetricsLogger.writeDetectorCreateEvent(detectorType, isCreated,
-                    voiceInteractionServiceUid);
+            HotwordMetricsLogger.writeDetectorCreateEvent(
+                    detectorType, isCreated, voiceInteractionServiceUid);
         }
     }
 
@@ -841,8 +1032,7 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
     }
 
     public void startListeningFromMicLocked(
-            AudioFormat audioFormat,
-            IMicrophoneHotwordDetectionVoiceInteractionCallback callback) {
+            AudioFormat audioFormat, IMicrophoneHotwordDetectionVoiceInteractionCallback callback) {
         if (DEBUG) {
             Slog.d(TAG, "startListeningFromMicLocked");
         }
@@ -875,8 +1065,8 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             throw new IllegalStateException("External source is null for hotword detector");
         }
 
-        mHotwordDetectionConnection.startListeningFromExternalSourceLocked(audioStream, audioFormat,
-                options, token, callback);
+        mHotwordDetectionConnection.startListeningFromExternalSourceLocked(
+                audioStream, audioFormat, options, token, callback);
     }
 
     public void startListeningFromWearableLocked(
@@ -917,30 +1107,45 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             Slog.d(TAG, "triggerHardwareRecognitionEventForTestLocked");
         }
         if (mHotwordDetectionConnection == null) {
-            Slog.w(TAG, "triggerHardwareRecognitionEventForTestLocked() called but connection"
-                    + " isn't established");
+            Slog.w(
+                    TAG,
+                    "triggerHardwareRecognitionEventForTestLocked() called but connection"
+                            + " isn't established");
             return;
         }
+        // Manually set the hotword detection time to now since this won't run through the regular
+        // SoundTriggerCallback path.
+        mLastHotwordDetectionTimestamp = SystemClock.uptimeMillis();
         mHotwordDetectionConnection.triggerHardwareRecognitionEventForTestLocked(event, callback);
     }
 
     public IRecognitionStatusCallback createSoundTriggerCallbackLocked(
-            Context context, IHotwordRecognitionStatusCallback callback,
+            Context context,
+            IHotwordRecognitionStatusCallback callback,
             Identity voiceInteractorIdentity) {
         if (DEBUG) {
             Slog.d(TAG, "createSoundTriggerCallbackLocked");
         }
-        return new HotwordDetectionConnection.SoundTriggerCallback(context, callback,
-                mHotwordDetectionConnection, voiceInteractorIdentity);
+        return new HotwordDetectionConnection.SoundTriggerCallback(
+                context,
+                callback,
+                mHotwordDetectionConnection,
+                voiceInteractorIdentity,
+                () -> {
+                    mLastHotwordDetectionTimestamp = SystemClock.uptimeMillis();
+                });
     }
 
-    private static ServiceInfo getServiceInfoLocked(@NonNull ComponentName componentName,
-            int userHandle) {
+    private static ServiceInfo getServiceInfoLocked(
+            @NonNull ComponentName componentName, int userHandle) {
         try {
-            return AppGlobals.getPackageManager().getServiceInfo(componentName,
-                    PackageManager.GET_META_DATA
-                            | PackageManager.MATCH_DIRECT_BOOT_AWARE
-                            | PackageManager.MATCH_DIRECT_BOOT_UNAWARE, userHandle);
+            return AppGlobals.getPackageManager()
+                    .getServiceInfo(
+                            componentName,
+                            PackageManager.GET_META_DATA
+                                    | PackageManager.MATCH_DIRECT_BOOT_AWARE
+                                    | PackageManager.MATCH_DIRECT_BOOT_UNAWARE,
+                            userHandle);
         } catch (RemoteException e) {
             if (DEBUG) {
                 Slog.w(TAG, "getServiceInfoLocked RemoteException : " + e);
@@ -952,6 +1157,37 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
     boolean isIsolatedProcessLocked(@NonNull ServiceInfo serviceInfo) {
         return (serviceInfo.flags & ServiceInfo.FLAG_ISOLATED_PROCESS) != 0
                 && (serviceInfo.flags & ServiceInfo.FLAG_EXTERNAL_SERVICE) == 0;
+    }
+
+    boolean isPccServiceLocked(@NonNull ServiceInfo serviceInfo) {
+        Slog.v(TAG, "isPccServiceLocked");
+
+        return (serviceInfo.flags & ServiceInfo.FLAG_RUN_IN_PCC_SANDBOX) != 0
+                && (serviceInfo.flags & ServiceInfo.FLAG_EXTERNAL_SERVICE) == 0;
+    }
+
+    @ServiceType
+    private int getServiceTypeLocked(@NonNull ServiceInfo serviceInfo) {
+        Slog.v(TAG, "getServiceTypeLocked");
+
+        if (adoptPccFrameworkForHotwordDetection() && isPccServiceLocked(serviceInfo)) {
+            return SERVICE_TYPE_PCC;
+        }
+        if (isIsolatedProcessLocked(serviceInfo)) {
+            return SERVICE_TYPE_ISOLATED;
+        }
+
+        return SERVICE_TYPE_UNRESTRICTED;
+    }
+
+    public void logUnrestrictedServiceTypeAndThrowExceptionLocked(
+            IHotwordRecognitionStatusCallback callback, int detectorType) {
+        int voiceInteractionServiceUid = mInfo.getServiceInfo().getUid();
+
+        Slog.w(TAG, "Hotword detection service not in a PCC or isolated process");
+        logDetectorCreateEventIfNeeded(callback, detectorType, false, voiceInteractionServiceUid);
+        throw new IllegalStateException(
+                "Hotword detection service not in a PCC or isolated process");
     }
 
     boolean verifyProcessSharingLocked() {
@@ -967,7 +1203,6 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
                 && (visualQueryInfo.flags & ServiceInfo.FLAG_ALLOW_SHARED_ISOLATED_PROCESS) != 0;
     }
 
-
     void forceRestartHotwordDetector() {
         if (mHotwordDetectionConnection == null) {
             Slog.w(TAG, "Failed to force-restart hotword detection: no hotword detection active");
@@ -982,6 +1217,13 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             return;
         }
         mHotwordDetectionConnection.setDebugHotwordLoggingLocked(logging);
+    }
+
+    void setEnableAssistStructure(boolean enableAssistStructure) {
+        mEnableAssistStructure = enableAssistStructure;
+        if (mActiveSession != null) {
+            mActiveSession.setEnableAssistStructure(enableAssistStructure);
+        }
     }
 
     void resetHotwordDetectionConnectionLocked() {
@@ -1010,22 +1252,32 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
             }
             return;
         }
-        pw.print("  mUser="); pw.println(mUser);
-        pw.print("  mComponent="); pw.println(mComponent.flattenToShortString());
-        pw.print("  Session service="); pw.println(mInfo.getSessionService());
+        pw.print("  mUser=");
+        pw.println(mUser);
+        pw.print("  mComponent=");
+        pw.println(mComponent.flattenToShortString());
+        pw.print("  Session service=");
+        pw.println(mInfo.getSessionService());
         pw.println("  Service info:");
         mInfo.getServiceInfo().dump(new PrintWriterPrinter(pw), "    ");
-        pw.print("  Recognition service="); pw.println(mInfo.getRecognitionService());
-        pw.print("  Hotword detection service="); pw.println(mInfo.getHotwordDetectionService());
-        pw.print("  Settings activity="); pw.println(mInfo.getSettingsActivity());
-        pw.print("  Supports assist="); pw.println(mInfo.getSupportsAssist());
+        pw.print("  Recognition service=");
+        pw.println(mInfo.getRecognitionService());
+        pw.print("  Hotword detection service=");
+        pw.println(mInfo.getHotwordDetectionService());
+        pw.print("  Settings activity=");
+        pw.println(mInfo.getSettingsActivity());
+        pw.print("  Supports assist=");
+        pw.println(mInfo.getSupportsAssist());
         pw.print("  Supports launch from keyguard=");
         pw.println(mInfo.getSupportsLaunchFromKeyguard());
         if (mDisabledShowContext != 0) {
             pw.print("  mDisabledShowContext=");
             pw.println(Integer.toHexString(mDisabledShowContext));
         }
-        pw.print("  mBound="); pw.print(mBound);  pw.print(" mService="); pw.println(mService);
+        pw.print("  mBound=");
+        pw.print(mBound);
+        pw.print(" mService=");
+        pw.println(mService);
         if (mHotwordDetectionConnection != null) {
             pw.println("  Hotword detection connection:");
             mHotwordDetectionConnection.dump("    ", pw);
@@ -1040,9 +1292,11 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
 
     boolean getAccessibilityDetectionEnabled() {
         return Settings.Secure.getIntForUser(
-                mContext.getContentResolver(),
-                Settings.Secure.VISUAL_QUERY_ACCESSIBILITY_DETECTION_ENABLED, 0,
-                mUser) == 1;
+                        mContext.getContentResolver(),
+                        Settings.Secure.VISUAL_QUERY_ACCESSIBILITY_DETECTION_ENABLED,
+                        0,
+                        mUser)
+                == 1;
     }
 
     void registerAccessibilityDetectionSettingsListenerLocked(
@@ -1064,10 +1318,15 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
     void startLocked() {
         Intent intent = new Intent(VoiceInteractionService.SERVICE_INTERFACE);
         intent.setComponent(mComponent);
-        mBound = mContext.bindServiceAsUser(intent, mConnection,
-                Context.BIND_AUTO_CREATE | Context.BIND_FOREGROUND_SERVICE
-                | Context.BIND_INCLUDE_CAPABILITIES
-                | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS, new UserHandle(mUser));
+        mBound =
+                mContext.bindServiceAsUser(
+                        intent,
+                        mConnection,
+                        Context.BIND_AUTO_CREATE
+                                | Context.BIND_FOREGROUND_SERVICE
+                                | Context.BIND_INCLUDE_CAPABILITIES
+                                | Context.BIND_ALLOW_BACKGROUND_ACTIVITY_STARTS,
+                        new UserHandle(mUser));
         if (!mBound) {
             Slog.w(TAG, "Failed binding to voice interaction service " + mComponent);
         }
@@ -1151,8 +1410,9 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
     }
 
     private final class AccessibilitySettingsContentObserver extends ContentObserver {
-        private Uri mAccessibilitySettingsEnabledUri = Settings.Secure.getUriFor(
-                Settings.Secure.VISUAL_QUERY_ACCESSIBILITY_DETECTION_ENABLED);
+        private Uri mAccessibilitySettingsEnabledUri =
+                Settings.Secure.getUriFor(
+                        Settings.Secure.VISUAL_QUERY_ACCESSIBILITY_DETECTION_ENABLED);
 
         AccessibilitySettingsContentObserver() {
             super(null);
@@ -1167,22 +1427,23 @@ class VoiceInteractionManagerServiceImpl implements VoiceInteractionSessionConne
         public void onChange(boolean selfChange, Uri uri) {
             Slog.i(TAG, "OnChange called with uri:" + uri);
             if (mAccessibilitySettingsEnabledUri.equals(uri)) {
-                    boolean enable = Settings.Secure.getIntForUser(
-                            mContext.getContentResolver(),
-                            Settings.Secure.VISUAL_QUERY_ACCESSIBILITY_DETECTION_ENABLED, 0,
-                            mUser) == 1;
-                    Slog.i(TAG, "Notifying listeners with Accessibility setting set to "
-                            + enable);
-                    mAccessibilitySettingsListeners.forEach(
-                            listener -> {
-                                try {
-                                    listener.onAccessibilityDetectionChanged(enable);
-                                } catch (RemoteException e) {
-                                    e.rethrowFromSystemServer();
-                                }
+                boolean enable =
+                        Settings.Secure.getIntForUser(
+                                        mContext.getContentResolver(),
+                                        Settings.Secure
+                                                .VISUAL_QUERY_ACCESSIBILITY_DETECTION_ENABLED,
+                                        0,
+                                        mUser)
+                                == 1;
+                Slog.i(TAG, "Notifying listeners with Accessibility setting set to " + enable);
+                mAccessibilitySettingsListeners.forEach(
+                        listener -> {
+                            try {
+                                listener.onAccessibilityDetectionChanged(enable);
+                            } catch (RemoteException e) {
+                                e.rethrowFromSystemServer();
                             }
-                    );
-
+                        });
             }
         }
     }

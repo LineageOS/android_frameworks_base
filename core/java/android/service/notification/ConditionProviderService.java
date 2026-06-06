@@ -16,11 +16,15 @@
 
 package android.service.notification;
 
+import static android.app.Flags.refactorModesCode;
+
+import android.annotation.Nullable;
 import android.annotation.SdkConstant;
 import android.annotation.TestApi;
 import android.app.ActivityManager;
 import android.app.INotificationManager;
 import android.app.Service;
+import android.app.modes.IContextualModeManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -77,6 +81,9 @@ public abstract class ConditionProviderService extends Service {
 
     private Provider mProvider;
     private INotificationManager mNoMan;
+    private final Object mModesServiceLock = new Object();
+    @Nullable
+    private volatile IContextualModeManager mModesService;
     boolean mIsConnected;
 
     /**
@@ -150,16 +157,34 @@ public abstract class ConditionProviderService extends Service {
         return mNoMan;
     }
 
+    private IContextualModeManager getModesService() {
+        if (mModesService != null) {
+            return mModesService;
+        }
+        synchronized (mModesServiceLock) {
+            if (mModesService == null) {
+                IBinder service = ServiceManager.getService(Context.CONTEXTUAL_MODE_SERVICE);
+                mModesService = IContextualModeManager.Stub.asInterface(service);
+            }
+            return mModesService;
+        }
+    }
+
     /**
      * Request that the provider be rebound, after a previous call to (@link #requestUnbind).
      *
      * <p>This method will fail for providers that have not been granted the permission by the user.
      */
     public static final void requestRebind(ComponentName componentName) {
-        INotificationManager noMan = INotificationManager.Stub.asInterface(
-                ServiceManager.getService(Context.NOTIFICATION_SERVICE));
         try {
-            noMan.requestBindProvider(componentName);
+            if (refactorModesCode()) {
+                IBinder service = ServiceManager.getService(Context.CONTEXTUAL_MODE_SERVICE);
+                IContextualModeManager.Stub.asInterface(service).requestBindProvider(componentName);
+            } else {
+                INotificationManager noMan = INotificationManager.Stub.asInterface(
+                        ServiceManager.getService(Context.NOTIFICATION_SERVICE));
+                noMan.requestBindProvider(componentName);
+            }
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }
@@ -176,9 +201,12 @@ public abstract class ConditionProviderService extends Service {
      * operation.
      */
     public final void requestUnbind() {
-        INotificationManager noMan = getNotificationInterface();
         try {
-            noMan.requestUnbindProvider(mProvider);
+            if (refactorModesCode()) {
+                getModesService().requestUnbindProvider(mProvider);
+            } else {
+                getNotificationInterface().requestUnbindProvider(mProvider);
+            }
             // Disable future messages.
             mIsConnected = false;
         } catch (RemoteException ex) {
@@ -215,7 +243,12 @@ public abstract class ConditionProviderService extends Service {
     public final void notifyConditions(Condition... conditions) {
         if (!isBound() || conditions == null) return;
         try {
-            getNotificationInterface().notifyConditions(getPackageName(), mProvider, conditions);
+            if (refactorModesCode()) {
+                getModesService().notifyConditions(getPackageName(), mProvider, conditions);
+            } else {
+                getNotificationInterface().notifyConditions(
+                        getPackageName(), mProvider, conditions);
+            }
         } catch (android.os.RemoteException ex) {
             Log.v(TAG, "Unable to contact notification manager", ex);
         }
@@ -229,9 +262,6 @@ public abstract class ConditionProviderService extends Service {
         return mProvider;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public boolean isBound() {
         if (!mIsConnected) {

@@ -16,16 +16,15 @@
 
 package com.android.systemui.statusbar.notification.collection.coordinator
 
-import android.app.NotificationChannel.NEWS_ID
-import android.app.NotificationChannel.PROMOTIONS_ID
-import android.app.NotificationChannel.RECS_ID
-import android.app.NotificationChannel.SOCIAL_MEDIA_ID
 import android.os.Build
 import android.os.SystemProperties
 import android.os.UserHandle
 import androidx.annotation.VisibleForTesting
 import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.notifications.ui.composable.row.BundleHeader
+import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.notifications.intelligence.rules.domain.interactor.NotificationRulesInteractor
+import com.android.systemui.notifications.intelligence.rules.shared.NotificationRulesUi
+import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
 import com.android.systemui.statusbar.notification.Bundles
 import com.android.systemui.statusbar.notification.OnboardingAffordanceManager
 import com.android.systemui.statusbar.notification.collection.BundleEntry
@@ -41,19 +40,9 @@ import com.android.systemui.statusbar.notification.collection.listbuilder.OnBefo
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.Invalidator
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifBundler
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifFilter
-import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifSectioner
 import com.android.systemui.statusbar.notification.collection.render.BundleBarn
-import com.android.systemui.statusbar.notification.collection.render.NodeController
-import com.android.systemui.statusbar.notification.dagger.NewsHeader
-import com.android.systemui.statusbar.notification.dagger.PromoHeader
-import com.android.systemui.statusbar.notification.dagger.RecsHeader
-import com.android.systemui.statusbar.notification.dagger.SocialHeader
 import com.android.systemui.statusbar.notification.row.data.model.AppData
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi
-import com.android.systemui.statusbar.notification.stack.BUCKET_NEWS
-import com.android.systemui.statusbar.notification.stack.BUCKET_PROMO
-import com.android.systemui.statusbar.notification.stack.BUCKET_RECS
-import com.android.systemui.statusbar.notification.stack.BUCKET_SOCIAL
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.time.SystemClock
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -64,71 +53,47 @@ import kotlinx.coroutines.launch
 class BundleCoordinator
 @Inject
 constructor(
-    @NewsHeader private val newsHeaderController: NodeController,
-    @SocialHeader private val socialHeaderController: NodeController,
-    @RecsHeader private val recsHeaderController: NodeController,
-    @PromoHeader private val promoHeaderController: NodeController,
     private val bundleBarn: BundleBarn,
     private val systemClock: SystemClock,
     @Application private val coroutineScope: CoroutineScope,
     @Bundles private val onboardingAffordanceManager: OnboardingAffordanceManager,
+    private val notificationRulesInteractor: NotificationRulesInteractor,
+    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
 ) : Coordinator {
-
-    val newsSectioner =
-        object : NotifSectioner("News", BUCKET_NEWS) {
-            override fun isInSection(entry: PipelineEntry): Boolean {
-                return entry.asListEntry()?.representativeEntry?.channel?.id == NEWS_ID
-            }
-
-            override fun getHeaderNodeController(): NodeController {
-                return newsHeaderController
-            }
-        }
-
-    val socialSectioner =
-        object : NotifSectioner("Social", BUCKET_SOCIAL) {
-            override fun isInSection(entry: PipelineEntry): Boolean {
-                return entry.asListEntry()?.representativeEntry?.channel?.id == SOCIAL_MEDIA_ID
-            }
-
-            override fun getHeaderNodeController(): NodeController {
-                return socialHeaderController
-            }
-        }
-
-    val recsSectioner =
-        object : NotifSectioner("Recommendations", BUCKET_RECS) {
-            override fun isInSection(entry: PipelineEntry): Boolean {
-                return entry.asListEntry()?.representativeEntry?.channel?.id == RECS_ID
-            }
-
-            override fun getHeaderNodeController(): NodeController {
-                return recsHeaderController
-            }
-        }
-
-    val promoSectioner =
-        object : NotifSectioner("Promotions", BUCKET_PROMO) {
-            override fun isInSection(entry: PipelineEntry): Boolean {
-                return entry.asListEntry()?.representativeEntry?.channel?.id == PROMOTIONS_ID
-            }
-
-            override fun getHeaderNodeController(): NodeController {
-                return promoHeaderController
-            }
-        }
 
     val bundler =
         object : NotifBundler("NotifBundler") {
-            // Use list instead of set to keep fixed order
-            override val bundleSpecs: List<BundleSpec> = buildList {
-                add(BundleSpec.NEWS)
-                add(BundleSpec.SOCIAL_MEDIA)
-                add(BundleSpec.PROMOTIONS)
-                add(BundleSpec.RECOMMENDED)
-            }
+            private val systemBundleSpecs =
+                listOf(
+                    BundleSpec.NEWS,
+                    BundleSpec.SOCIAL_MEDIA,
+                    BundleSpec.PROMOTIONS,
+                    BundleSpec.RECOMMENDED,
+                )
 
-            private val bundleIds = this.bundleSpecs.map { it.key }
+            private val customRuleBundleSpecs: List<BundleSpec>
+                get() =
+                    if (NotificationRulesUi.isEnabled) {
+                        notificationRulesInteractor.bundleRules.map { rule ->
+                            check(rule.action is ActionModel.Bundle) {
+                                "NotificationRulesInteractor.bundleRules contains non-bundle action"
+                            }
+                            val bundleAction = rule.action as ActionModel.Bundle
+                            BundleSpec.fromRuleBundle(
+                                rule.id,
+                                bundleName = bundleAction.name,
+                                bundleEmoji = bundleAction.emojiIcon,
+                            )
+                        }
+                    } else {
+                        emptyList()
+                    }
+
+            // Use list instead of set to keep fixed order
+            override val bundleSpecs: List<BundleSpec>
+                get() = systemBundleSpecs + customRuleBundleSpecs
+
+            private val bundleIds = this.bundleSpecs.map { it.key }.toMutableList()
 
             /**
              * Return the id string of the bundle this ListEntry belongs in Or null if this
@@ -155,6 +120,22 @@ constructor(
 
             private fun getBundleIdForNotifEntry(notifEntry: NotificationEntry): String? {
                 return notifEntry.representativeEntry?.channel?.id?.takeIf { it in this.bundleIds }
+            }
+
+            private val invalidator = object : Invalidator("rule bundles") {}
+
+            init {
+                if (NotificationRulesUi.isEnabled) {
+                    coroutineScope.launch {
+                        snapshotFlowBuilder
+                            .snapshotFlow { customRuleBundleSpecs }
+                            .collect {
+                                // Because ruleBundleSpecs is backed by snapshot state, this lambda
+                                // will only be invoked when the list changes
+                                invalidator.invalidateList("Rule bundles changed")
+                            }
+                    }
+                }
             }
         }
 
@@ -264,59 +245,53 @@ constructor(
     @get:VisibleForTesting
     val bundleAppDataUpdater = OnBeforeRenderListListener { entries ->
         entries.forEachBundleEntry { bundleEntry ->
-            if (bundleEntry.bundleRepository.state?.currentScene == BundleHeader.Scenes.Expanded) {
-                bundleEntry.bundleRepository.appDataList.value = emptyList()
-            } else {
-                val appDataList = mutableListOf<AppData>()
+            val appDataList = mutableListOf<AppData>()
 
-                fun collectAppData(listEntries: List<ListEntry>) {
-                    for (listEntry in listEntries) {
-                        when (listEntry) {
-                            is NotificationEntry -> {
-                                appDataList.add(listEntry.toAppData())
-                            }
+            fun collectAppData(listEntries: List<ListEntry>) {
+                for (listEntry in listEntries) {
+                    when (listEntry) {
+                        is NotificationEntry -> {
+                            appDataList.add(listEntry.toAppData())
+                        }
 
-                            is GroupEntry -> {
-                                listEntry.representativeEntry?.let { summary ->
-                                    appDataList.add(summary.toAppData())
-                                }
-                                collectAppData(listEntry.children)
+                        is GroupEntry -> {
+                            listEntry.representativeEntry?.let { summary ->
+                                appDataList.add(summary.toAppData())
                             }
-                            else -> {
-                                error(
-                                    "bundleAppDataUpdater: unexpected ListEntry type: " +
-                                        "${listEntry::class.simpleName} while collecting " +
-                                        "AppData for BundleEntry (key: ${bundleEntry.key})"
-                                )
-                            }
+                            collectAppData(listEntry.children)
+                        }
+                        else -> {
+                            error(
+                                "bundleAppDataUpdater: unexpected ListEntry type: " +
+                                    "${listEntry::class.simpleName} while collecting " +
+                                    "AppData for BundleEntry (key: ${bundleEntry.key})"
+                            )
                         }
                     }
                 }
-                collectAppData(bundleEntry.children)
-
-                // Group by package name and user, then for each group, pick the AppData
-                // with the maximum (latest) non-zero timeAddedToBundle.
-                bundleEntry.bundleRepository.appDataList.value =
-                    appDataList
-                        .filter { it.timeAddedToBundle > 0L }
-                        .groupBy { Pair(it.packageName, it.user) }
-                        .mapNotNull { (_, appDataListForSameApp) ->
-                            appDataListForSameApp.maxByOrNull { it.timeAddedToBundle }
-                        }
             }
+            collectAppData(bundleEntry.children)
+
+            // Group by package name and user, then for each group, pick the AppData
+            // with the maximum (latest) non-zero timeAddedToBundle.
+            bundleEntry.bundleRepository.appDataList.value =
+                appDataList
+                    .filter { it.timeAddedToBundle > 0L }
+                    .groupBy { Pair(it.packageName, it.user) }
+                    .mapNotNull { (_, appDataListForSameApp) ->
+                        appDataListForSameApp.maxByOrNull { it.timeAddedToBundle }
+                    }
         }
     }
 
     override fun attach(pipeline: NotifPipeline) {
-        if (NotificationBundleUi.isEnabled) {
-            pipeline.setNotifBundler(bundler)
-            pipeline.addOnBeforeFinalizeFilterListener(this::inflateAllBundleEntries)
-            pipeline.addOnBeforeFinalizeFilterListener(bundleCountUpdater)
-            pipeline.addFinalizeFilter(bundleFilter)
-            pipeline.addOnBeforeRenderListListener(bundleMembershipUpdater)
-            pipeline.addOnBeforeRenderListListener(bundleAppDataUpdater)
-            bindOnboardingAffordanceInvalidator(pipeline)
-        }
+        pipeline.setNotifBundler(bundler)
+        pipeline.addOnBeforeFinalizeFilterListener(this::inflateAllBundleEntries)
+        pipeline.addOnBeforeFinalizeFilterListener(bundleCountUpdater)
+        pipeline.addFinalizeFilter(bundleFilter)
+        pipeline.addOnBeforeRenderListListener(bundleMembershipUpdater)
+        pipeline.addOnBeforeRenderListListener(bundleAppDataUpdater)
+        bindOnboardingAffordanceInvalidator(pipeline)
     }
 
     private fun bindOnboardingAffordanceInvalidator(pipeline: NotifPipeline) {
@@ -340,8 +315,6 @@ constructor(
     companion object {
         @JvmField val TAG: String = "BundleCoordinator"
 
-        @JvmField var debugBundleLogs: Boolean = false
-
         /**
          * All notifications that contain this String in the key are bundled into the recommended
          * bundle such that bundle code can be easily and deterministically tested.
@@ -354,6 +327,8 @@ constructor(
             if (Build.IS_USERDEBUG || Build.IS_ENG)
                 SystemProperties.get("persist.debug.notification_bundle_ui_debug_app_name")
             else null
+
+        @JvmField var debugBundleLogs: Boolean = false
 
         @JvmStatic
         fun debugBundleLog(tag: String, stringLambda: () -> String) {

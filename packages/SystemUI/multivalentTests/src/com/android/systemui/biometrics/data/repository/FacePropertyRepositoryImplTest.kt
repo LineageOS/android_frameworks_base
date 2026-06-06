@@ -26,14 +26,19 @@ import android.hardware.camera2.CameraManager
 import android.hardware.face.FaceManager
 import android.hardware.face.FaceSensorPropertiesInternal
 import android.hardware.face.IFaceAuthenticatorsRegisteredCallback
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.util.Size
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags.FLAG_FACE_UNLOCK_DEFAULT_RIPPLE_LOCATION_FIX
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.shared.model.FaceSensorInfo
 import com.android.systemui.biometrics.shared.model.LockoutMode
 import com.android.systemui.biometrics.shared.model.SensorStrength
 import com.android.systemui.common.ui.data.repository.FakeConfigurationRepository
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.display.shared.model.DisplayRotation
 import com.android.systemui.res.R
 import com.android.systemui.util.mockito.whenever
 import com.google.common.truth.Truth.assertThat
@@ -95,7 +100,6 @@ class FacePropertyRepositoryImplTest : SysuiTestCase() {
 
         dispatcher = StandardTestDispatcher()
         testScope = TestScope(dispatcher)
-        underTest = createRepository(faceManager)
     }
 
     private fun createRepository(manager: FaceManager? = faceManager) =
@@ -106,7 +110,7 @@ class FacePropertyRepositoryImplTest : SysuiTestCase() {
             dispatcher,
             manager,
             cameraManager,
-            displayStateRepository,
+            { displayStateRepository },
             configurationRepository,
         )
 
@@ -122,6 +126,7 @@ class FacePropertyRepositoryImplTest : SysuiTestCase() {
     @Test
     fun providesTheValuePassedToTheAuthenticatorsRegisteredCallback() {
         testScope.runTest {
+            underTest = createRepository()
             runCurrent()
             verify(faceManager).addAuthenticatorsRegisteredCallback(callback.capture())
 
@@ -146,6 +151,7 @@ class FacePropertyRepositoryImplTest : SysuiTestCase() {
     @Test
     fun providesTheLockoutModeFromFaceManager() =
         testScope.runTest {
+            underTest = createRepository()
             val sensorId = 99
             val userId = 999
             runCurrent()
@@ -171,6 +177,7 @@ class FacePropertyRepositoryImplTest : SysuiTestCase() {
     @Test
     fun providesTheSensorLocationOfOuterCameraFromOnPhysicalCameraAvailable() {
         testScope.runTest {
+            underTest = createRepository()
             runCurrent()
             collectLastValue(underTest.sensorLocation)
 
@@ -194,6 +201,7 @@ class FacePropertyRepositoryImplTest : SysuiTestCase() {
     @Test
     fun providesTheSensorLocationOfInnerCameraFromOnPhysicalCameraAvailable() {
         testScope.runTest {
+            underTest = createRepository()
             runCurrent()
             collectLastValue(underTest.sensorLocation)
 
@@ -217,6 +225,7 @@ class FacePropertyRepositoryImplTest : SysuiTestCase() {
     @Test
     fun providesTheSensorLocationOfCameraFromOnPhysicalCameraUnavailable() {
         testScope.runTest {
+            underTest = createRepository()
             runCurrent()
             collectLastValue(underTest.sensorLocation)
 
@@ -240,6 +249,7 @@ class FacePropertyRepositoryImplTest : SysuiTestCase() {
     @Test
     fun providesTheCameraInfoOnCameraAvailableChange() {
         testScope.runTest {
+            underTest = createRepository()
             runCurrent()
             collectLastValue(underTest.cameraInfo)
 
@@ -265,6 +275,65 @@ class FacePropertyRepositoryImplTest : SysuiTestCase() {
                 )
         }
     }
+
+    @Test
+    @DisableFlags(FLAG_FACE_UNLOCK_DEFAULT_RIPPLE_LOCATION_FIX)
+    fun providesNullLocationWhenNoneIsConfigured() =
+        testScope.runTest {
+            overrideResource(R.array.config_face_auth_props, intArrayOf())
+            underTest = createRepository(faceManager)
+            val sensorLocation by collectLastValue(underTest.sensorLocation)
+            runCurrent()
+
+            verify(faceManager).addAuthenticatorsRegisteredCallback(callback.capture())
+            callback.value.onAllAuthenticatorsRegistered(
+                listOf(createSensorProperties(1, SensorProperties.STRENGTH_STRONG))
+            )
+            runCurrent()
+            assertThat(sensorLocation).isEqualTo(null)
+        }
+
+    @Test
+    @EnableFlags(FLAG_FACE_UNLOCK_DEFAULT_RIPPLE_LOCATION_FIX)
+    fun providesTopCenterLocationInNaturalOrientationWhenNoneIsConfigured() =
+        testScope.runTest {
+            overrideResource(R.array.config_face_auth_props, intArrayOf())
+            underTest = createRepository(faceManager)
+
+            val naturalWidth = 1000
+            val naturalHeight = 2000
+            val halfNaturalWidth = 500
+            displayStateRepository.setCurrentDisplaySize(Size(naturalWidth, naturalHeight))
+
+            val sensorLocation by collectLastValue(underTest.sensorLocation)
+            runCurrent()
+
+            verify(faceManager).addAuthenticatorsRegisteredCallback(callback.capture())
+            callback.value.onAllAuthenticatorsRegistered(
+                listOf(createSensorProperties(1, SensorProperties.STRENGTH_STRONG))
+            )
+            runCurrent()
+
+            // 1. ROTATION_0: Top-center
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_0)
+            runCurrent()
+            assertThat(sensorLocation).isEqualTo(Point(halfNaturalWidth, 0))
+
+            // 2. ROTATION_90: Left-center
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_90)
+            runCurrent()
+            assertThat(sensorLocation).isEqualTo(Point(0, halfNaturalWidth))
+
+            // 3. ROTATION_180: Bottom-center
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_180)
+            runCurrent()
+            assertThat(sensorLocation).isEqualTo(Point(halfNaturalWidth, naturalHeight))
+
+            // 4. ROTATION_270: Right-center
+            displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_270)
+            runCurrent()
+            assertThat(sensorLocation).isEqualTo(Point(naturalHeight, halfNaturalWidth))
+        }
 
     private fun createSensorProperties(id: Int, strength: Int) =
         FaceSensorPropertiesInternal(id, strength, 0, emptyList(), 1, false, false, false)

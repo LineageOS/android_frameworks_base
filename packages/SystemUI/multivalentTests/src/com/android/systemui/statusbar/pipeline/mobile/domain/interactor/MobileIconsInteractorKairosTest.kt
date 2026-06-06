@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.pipeline.mobile.domain.interactor
 
 import android.os.ParcelUuid
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID
 import android.telephony.SubscriptionManager.PROFILE_CLASS_PROVISIONING
@@ -25,10 +26,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.mobile.MobileMappings
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.KairosTestScope
 import com.android.systemui.kairos.runKairosTest
 import com.android.systemui.kosmos.Kosmos
@@ -38,7 +36,7 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.statusbar.core.NewStatusBarIcons
-import com.android.systemui.statusbar.core.StatusBarRootModernization
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fake
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fakeMobileConnectionsRepositoryKairos
@@ -55,12 +53,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.whenever
 
-@OptIn(ExperimentalKairosApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class MobileIconsInteractorKairosTest : SysuiTestCase() {
 
-    private val kosmos =
+    private val kosmos by lazy {
         testKosmos().apply {
             useUnconfinedTestDispatcher()
             mobileConnectionsRepositoryKairos =
@@ -68,8 +65,8 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
                     setActiveMobileDataSubscriptionId(SUB_1_ID)
                     subscriptions.setValue(listOf(SUB_1, SUB_2, SUB_3_OPP, SUB_4_OPP))
                 }
-            featureFlagsClassic.fake.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
         }
+    }
 
     private val Kosmos.underTest
         get() = mobileIconsInteractorKairos
@@ -248,29 +245,6 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
 
         val latest by underTest.filteredSubscriptions.collectLastValue()
 
-        assertThat(latest).isEqualTo(listOf(sub1))
-    }
-
-    @Test
-    fun filteredSubscriptions_doesNotFilterProvisioningWhenFlagIsFalse() = runTest {
-        // GIVEN the flag is false
-        featureFlagsClassic.fake.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, false)
-
-        // GIVEN 1 sub that is in PROFILE_CLASS_PROVISIONING
-        val sub1 =
-            SubscriptionModel(
-                subscriptionId = SUB_1_ID,
-                isOpportunistic = false,
-                carrierName = "Carrier 1",
-                profileClass = PROFILE_CLASS_PROVISIONING,
-            )
-
-        mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(listOf(sub1))
-
-        // WHEN filtering is applied
-        val latest by underTest.filteredSubscriptions.collectLastValue()
-
-        // THEN the provisioning sub is still present (unfiltered)
         assertThat(latest).isEqualTo(listOf(sub1))
     }
 
@@ -468,6 +442,23 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
             // leaving only sub3.
             assertThat(latest).isEqualTo(listOf(sub3))
         }
+
+    @Test
+    fun defaultDataIconInteractor_tracksDefaultDataSubId() = runTest {
+        val latest by underTest.defaultDataIconInteractor.collectLastValue()
+
+        mobileConnectionsRepositoryKairos.fake.setDefaultDataSubId(SUB_1_ID)
+
+        assertThat(latest?.subscriptionId).isEqualTo(SUB_1_ID)
+
+        mobileConnectionsRepositoryKairos.fake.setDefaultDataSubId(SUB_2_ID)
+
+        assertThat(latest?.subscriptionId).isEqualTo(SUB_2_ID)
+
+        mobileConnectionsRepositoryKairos.fake.setDefaultDataSubId(INVALID_SUBSCRIPTION_ID)
+
+        assertThat(latest).isNull()
+    }
 
     @Test
     fun activeDataConnection_turnedOn() = runTest {
@@ -834,7 +825,7 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NewStatusBarIcons.FLAG_NAME, StatusBarRootModernization.FLAG_NAME)
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME)
     fun isStackable_tracksNumberOfSubscriptions() = runTest {
         val latest by underTest.isStackable.collectLastValue()
 
@@ -851,7 +842,8 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NewStatusBarIcons.FLAG_NAME, StatusBarRootModernization.FLAG_NAME)
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME)
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
     fun isStackable_checksForTerrestrialConnections() = runTest {
         val latest by underTest.isStackable.collectLastValue()
 
@@ -869,7 +861,25 @@ class MobileIconsInteractorKairosTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NewStatusBarIcons.FLAG_NAME, StatusBarRootModernization.FLAG_NAME)
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME, NewSatelliteIcon.FLAG_NAME)
+    fun isStackable_allowsNonTerrestrialConnections_newSatelliteIconEnabled() = runTest {
+        val latest by underTest.isStackable.collectLastValue()
+
+        mobileConnectionsRepositoryKairos.fake.subscriptions.setValue(listOf(SUB_1, SUB_2))
+        setNumberOfLevelsForSubId(SUB_1_ID, 5)
+        setNumberOfLevelsForSubId(SUB_2_ID, 5)
+        assertThat(latest).isTrue()
+
+        mobileConnectionsRepositoryKairos.fake.mobileConnectionsBySubId
+            .sample()[SUB_1_ID]!!
+            .isNonTerrestrial
+            .setValue(true)
+
+        assertThat(latest).isTrue()
+    }
+
+    @Test
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME)
     fun isStackable_checksForNumberOfBars() = runTest {
         val latest by underTest.isStackable.collectLastValue()
 

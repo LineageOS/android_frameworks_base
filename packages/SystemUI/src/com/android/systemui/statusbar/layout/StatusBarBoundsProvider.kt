@@ -17,6 +17,7 @@
 package com.android.systemui.statusbar.layout
 
 import android.graphics.Rect
+import android.util.Log
 import android.view.View
 import com.android.systemui.statusbar.phone.fragment.dagger.HomeStatusBarComponent
 import com.android.systemui.statusbar.phone.fragment.dagger.HomeStatusBarModule.END_SIDE_CONTENT
@@ -52,17 +53,59 @@ constructor(
         listener.onStatusBarBoundsChanged(previousBounds)
     }
 
+    fun removeChangeListener(listener: BoundsChangeListener) {
+        changeListeners.remove(listener)
+    }
+
     private var previousBounds =
         BoundsPair(start = startSideContent.boundsOnScreen, end = endSideContent.boundsOnScreen)
 
     private val layoutListener =
-        View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        View.OnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
             val newBounds = BoundsPair(start = visibleStartSideBounds, end = visibleEndSideBounds)
             if (previousBounds != newBounds) {
+                val triggerName =
+                    if (v == startSideContent) "startSideContent" else "endSideContent"
+
+                val startWidthDiff = newBounds.start.width() - previousBounds.start.width()
+                val startHeightDiff = newBounds.start.height() - previousBounds.start.height()
+                val startChange =
+                    getChangeDescription(
+                        startWidthDiff,
+                        startHeightDiff,
+                        previousBounds.start,
+                        newBounds.start,
+                    )
+
+                val endWidthDiff = newBounds.end.width() - previousBounds.end.width()
+                val endHeightDiff = newBounds.end.height() - previousBounds.end.height()
+                val endChange =
+                    getChangeDescription(
+                        endWidthDiff,
+                        endHeightDiff,
+                        previousBounds.end,
+                        newBounds.end,
+                    )
+
+                Log.d(
+                    "StatusBarBounds",
+                    "Bounds changed! Triggered by layout of: $triggerName. " +
+                        "Start side: $startChange. End side: $endChange",
+                )
+
                 previousBounds = newBounds
                 changeListeners.forEach { it.onStatusBarBoundsChanged(newBounds) }
             }
         }
+
+    private fun getChangeDescription(dw: Int, dh: Int, oldRect: Rect, newRect: Rect): String {
+        if (dw == 0 && dh == 0) {
+            return "No change (remains $oldRect)"
+        }
+        val isIncreased = (dw > 0 || (dw == 0 && dh > 0))
+        val direction = if (isIncreased) "INCREASED" else "REDUCED"
+        return "$direction (width diff: ${dw}px, height diff: ${dh}px. Old: $oldRect -> New: $newRect)"
+    }
 
     private var isStarted = false
 

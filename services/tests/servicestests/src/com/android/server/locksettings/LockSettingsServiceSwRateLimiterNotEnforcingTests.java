@@ -20,6 +20,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -53,9 +54,7 @@ public class LockSettingsServiceSwRateLimiterNotEnforcingTests
         return false;
     }
 
-    @Test
-    @EnableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
-    public void testDuplicateWrongGuesses() throws Exception {
+    private void testDuplicateWrongGuesses_helper() throws Exception {
         final int userId = PRIMARY_USER_ID;
         final LockscreenCredential pin = newPin("1234");
         final LockscreenCredential wrongPin = newPin("1111");
@@ -76,10 +75,30 @@ public class LockSettingsServiceSwRateLimiterNotEnforcingTests
                     mService.verifyCredential(wrongPin, userId, 0 /* flags */);
             assertFalse(response.isMatched());
         }
-        // The software counter should now be 1, since there was one unique guess. The hardware
-        // counter should now be numGuesses, since the software rate-limiter was in non-enforcing
-        // mode, i.e. the hardware rate-limiter should still have been called for every guess.
-        assertEquals(1, mSpManager.readFailureCounter(lskfId));
-        assertEquals(numGuesses, mSpManager.getSumOfWeaverFailureCounters());
+        if (android.security.Flags.doNotSaveWrongGuessesWhenNonEnforcing()) {
+            // Both the software and hardware counters should now be numGuesses, since duplicate
+            // guess detection is disabled.
+            assertEquals(numGuesses, mSpManager.readFailureCounter(lskfId));
+            assertEquals(numGuesses, mSpManager.getSumOfWeaverFailureCounters());
+        } else {
+            // The software counter should now be 1, since there was one unique guess. The hardware
+            // counter should now be numGuesses, since the software rate-limiter was in
+            // non-enforcing mode, i.e. the hardware rate-limiter should still have been called for
+            // every guess.
+            assertEquals(1, mSpManager.readFailureCounter(lskfId));
+            assertEquals(numGuesses, mSpManager.getSumOfWeaverFailureCounters());
+        }
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_DO_NOT_SAVE_WRONG_GUESSES_WHEN_NON_ENFORCING)
+    public void testDuplicateWrongGuesses() throws Exception {
+        testDuplicateWrongGuesses_helper();
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_DO_NOT_SAVE_WRONG_GUESSES_WHEN_NON_ENFORCING)
+    public void testDuplicateWrongGuesses_flagDisabled() throws Exception {
+        testDuplicateWrongGuesses_helper();
     }
 }

@@ -22,8 +22,6 @@ import android.graphics.Insets
 import android.graphics.Rect
 import android.graphics.Region
 import android.hardware.display.DisplayManagerGlobal
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.FlakyTest
 import android.testing.TestableLooper.RunWithLooper
 import android.view.Display
@@ -44,22 +42,18 @@ import com.android.systemui.Gefingerpoken
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.SysuiTestableContext
 import com.android.systemui.res.R
-import com.android.systemui.shade.StatusBarLongPressGestureDetector
-import com.android.systemui.shared.Flags.FLAG_STATUS_BAR_CONNECTED_DISPLAYS
+import com.android.systemui.statusbar.gesture.StatusBarLongPressGestureDetector
 import com.android.systemui.statusbar.window.StatusBarWindowController
 import com.android.systemui.statusbar.window.StatusBarWindowControllerStore
-import com.android.window.flags.Flags.FLAG_ENABLE_REMOVE_STATUS_BAR_INPUT_LAYER
 import com.google.common.truth.Truth.assertThat
 import org.junit.Before
 import org.junit.Test
-import org.mockito.Mock
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.spy
-import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
-import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.whenever
 
 @FlakyTest(bugId = 406551872)
@@ -72,22 +66,19 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
     private val systemIconsContainer: View
         get() = view.requireViewById(R.id.system_icons)
 
-    @Mock private lateinit var windowController: StatusBarWindowController
-    @Mock private lateinit var windowControllerStore: StatusBarWindowControllerStore
-    @Mock private lateinit var longPressGestureDetector: StatusBarLongPressGestureDetector
+    private val windowController = mock<StatusBarWindowController>()
+    private val windowControllerStore = mock<StatusBarWindowControllerStore>()
+    private val longPressGestureDetector = mock<StatusBarLongPressGestureDetector>()
+    private val mockViewRootImpl = mock<ViewRootImpl>()
 
     @Before
     fun setUp() {
-        MockitoAnnotations.initMocks(this)
         whenever(windowControllerStore.defaultDisplay).thenReturn(windowController)
-        mDependency.injectTestDependency(
-            StatusBarWindowControllerStore::class.java,
-            windowControllerStore,
-        )
         context.ensureTestableResources()
         view = spy(createStatusBarView(context))
         whenever(view.rootWindowInsets).thenReturn(emptyWindowInsets())
         whenever(view.viewRootImpl).thenReturn(mock(ViewRootImpl::class.java))
+        view.updateTouchableRegion(DEFAULT_TOUCHABLE_REGION)
 
         val contextForSecondaryDisplay =
             SysuiTestableContext(
@@ -101,6 +92,8 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
                 )
             )
         viewForSecondaryDisplay = spy(createStatusBarView(contextForSecondaryDisplay))
+        whenever(viewForSecondaryDisplay.viewRootImpl).thenReturn(mock(ViewRootImpl::class.java))
+        viewForSecondaryDisplay.updateTouchableRegion(DEFAULT_TOUCHABLE_REGION)
     }
 
     @Test
@@ -251,44 +244,6 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
     fun onTouchEvent_noListener_noCrash() {
         view.onTouchEvent(MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 0f, 0f, 0))
         // No assert needed, just testing no crash
-    }
-
-    @Test
-    @DisableFlags(FLAG_STATUS_BAR_CONNECTED_DISPLAYS)
-    fun onAttachedToWindow_connectedDisplayFlagOff_updatesWindowHeight() {
-        view.onAttachedToWindow()
-
-        verify(windowController).refreshStatusBarHeight()
-    }
-
-    @Test
-    @EnableFlags(FLAG_STATUS_BAR_CONNECTED_DISPLAYS)
-    fun onAttachedToWindow_connectedDisplayFlagOn_doesNotUpdateWindowHeight() {
-        view.onAttachedToWindow()
-
-        verify(windowController, never()).refreshStatusBarHeight()
-    }
-
-    @Test
-    @DisableFlags(FLAG_STATUS_BAR_CONNECTED_DISPLAYS)
-    fun onConfigurationChanged_connectedDisplayFlagOff_updatesWindowHeight() {
-        view.onConfigurationChanged(Configuration())
-        view.onConfigurationChanged(Configuration())
-        view.onConfigurationChanged(Configuration())
-        view.onConfigurationChanged(Configuration())
-
-        verify(windowController, times(4)).refreshStatusBarHeight()
-    }
-
-    @Test
-    @EnableFlags(FLAG_STATUS_BAR_CONNECTED_DISPLAYS)
-    fun onConfigurationChanged_connectedDisplayFlagOn_neverUpdatesWindowHeight() {
-        view.onConfigurationChanged(Configuration())
-        view.onConfigurationChanged(Configuration())
-        view.onConfigurationChanged(Configuration())
-        view.onConfigurationChanged(Configuration())
-
-        verify(windowController, never()).refreshStatusBarHeight()
     }
 
     @Test
@@ -457,7 +412,7 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
     fun onConfigurationChanged_systemIconsHeightChanged_containerHeightIsUpdated() {
         val newHeight = 123456
         context.orCreateTestableResources.addOverride(
-            R.dimen.status_bar_system_icons_height,
+            R.dimen.status_bar_icon_container_height,
             newHeight,
         )
 
@@ -480,7 +435,6 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_REMOVE_STATUS_BAR_INPUT_LAYER)
     fun onTouchEvent_downEventNotHandledIfOutsideTouchableRegion_whenFlagEnabled() {
         val touchableRegion = Region.obtain().apply { set(0, 0, 200, 200) }
         view.updateTouchableRegion(touchableRegion)
@@ -496,22 +450,6 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(FLAG_ENABLE_REMOVE_STATUS_BAR_INPUT_LAYER)
-    fun onTouchEvent_downEventHandledOutsideTouchableRegion_whenFlagDisabled() {
-        val touchableRegion = Region.obtain().apply { set(0, 0, 200, 200) }
-        view.updateTouchableRegion(touchableRegion)
-        val touchEventHandler = mock(Gefingerpoken::class.java)
-        view.setTouchEventHandler(touchEventHandler)
-
-        val event = MotionEvent.obtain(0L, 0L, MotionEvent.ACTION_DOWN, 250f, 250f, 0)
-        view.onTouchEvent(event)
-
-        // Assert touch event is consumed by status bar
-        verify(touchEventHandler).onTouchEvent(event)
-    }
-
-    @Test
-    @EnableFlags(FLAG_ENABLE_REMOVE_STATUS_BAR_INPUT_LAYER)
     fun onTouchEvent_moveEventHandledEvenIfOutsideTouchableRegion() {
         val touchableRegion = Region.obtain().apply { set(100, 100, 200, 200) }
         view.updateTouchableRegion(touchableRegion)
@@ -526,7 +464,6 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_REMOVE_STATUS_BAR_INPUT_LAYER)
     fun onTouchEvent_upEventHandledEvenIfOutsideTouchableRegion() {
         val touchableRegion = Region.obtain().apply { set(100, 100, 200, 200) }
         view.updateTouchableRegion(touchableRegion)
@@ -538,6 +475,22 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
 
         // Assert touch event is handled by status bar
         verify(touchEventHandler).onTouchEvent(event)
+    }
+
+    @Test
+    fun onDetachedFromWindow_viewRootImplNull_doesNotCrash() {
+        whenever(view.viewRootImpl).thenReturn(null)
+
+        view.onDetachedFromWindow()
+    }
+
+    @Test
+    fun onDetachedFromWindow_viewRootImplNotNull_clearsTouchableRegion() {
+        whenever(view.viewRootImpl).thenReturn(mockViewRootImpl)
+
+        view.onDetachedFromWindow()
+
+        verify(mockViewRootImpl).setTouchableRegion(null)
     }
 
     private class TestTouchEventHandler : Gefingerpoken {
@@ -584,4 +537,8 @@ class PhoneStatusBarViewTest : SysuiTestCase() {
             /* frameWidth = */ 0,
             /* frameHeight = */ 0,
         )
+
+    companion object {
+        val DEFAULT_TOUCHABLE_REGION = Region(0, 0, 500, 500)
+    }
 }

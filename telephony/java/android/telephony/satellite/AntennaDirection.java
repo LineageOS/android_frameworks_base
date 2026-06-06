@@ -16,6 +16,7 @@
 
 package android.telephony.satellite;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -35,7 +36,6 @@ import java.util.Objects;
  * the phone screen and negative Y pointing towards left
  * X axis is orthogonal to the Y-Z plane (phone screen), pointing away from the phone screen for
  * positive X and pointing away from back of the phone for negative X.
- * @hide
  */
 @SystemApi
 public final class AntennaDirection implements Parcelable {
@@ -48,9 +48,7 @@ public final class AntennaDirection implements Parcelable {
     /** Antenna z axis direction. */
     private float mZ;
 
-    /**
-     * @hide
-     */
+    @Hide
     public AntennaDirection(float x, float y, float z) {
         mX = x;
         mY = y;

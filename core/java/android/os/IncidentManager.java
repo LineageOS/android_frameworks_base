@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -40,8 +41,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Class to take an incident report.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.INCIDENT_SERVICE)
@@ -50,66 +49,57 @@ public class IncidentManager {
 
     /**
      * Authority for pending report id urls.
-     *
-     * @hide
      */
+    @Hide
     public static final String URI_SCHEME = "content";
 
     /**
      * Authority for pending report id urls.
-     *
-     * @hide
      */
+    @Hide
     public static final String URI_AUTHORITY = "android.os.IncidentManager";
 
     /**
      * Authority for pending report id urls.
-     *
-     * @hide
      */
+    @Hide
     public static final String URI_PATH = "/pending";
 
     /**
      * Query parameter for the uris for the pending report id.
-     *
-     * @hide
      */
+    @Hide
     public static final String URI_PARAM_ID = "id";
 
     /**
      * Query parameter for the uris for the incident report id.
-     *
-     * @hide
      */
+    @Hide
     public static final String URI_PARAM_REPORT_ID = "r";
 
     /**
      * Query parameter for the uris for the pending report id.
-     *
-     * @hide
      */
+    @Hide
     public static final String URI_PARAM_CALLING_PACKAGE = "pkg";
 
     /**
      * Query parameter for the uris for the pending report id, in wall clock
      * ({@link System.currentTimeMillis()}) timebase.
-     *
-     * @hide
      */
+    @Hide
     public static final String URI_PARAM_TIMESTAMP = "t";
 
     /**
      * Query parameter for the uris for the pending report id.
-     *
-     * @hide
      */
+    @Hide
     public static final String URI_PARAM_FLAGS = "flags";
 
     /**
      * Query parameter for the uris for the pending report id.
-     *
-     * @hide
      */
+    @Hide
     public static final String URI_PARAM_RECEIVER_CLASS = "receiver";
 
     /**
@@ -123,7 +113,7 @@ public class IncidentManager {
      */
     public static final int FLAG_ALLOW_CONSENTLESS_BUGREPORT = 0x2;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_CONFIRMATION_DIALOG,
             FLAG_ALLOW_CONSENTLESS_BUGREPORT,
@@ -149,7 +139,7 @@ public class IncidentManager {
      */
     public static final int PRIVACY_POLICY_AUTO = 200;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = { "PRIVACY_POLICY_" }, value = {
             PRIVACY_POLICY_AUTO,
             PRIVACY_POLICY_EXPLICIT,
@@ -167,7 +157,6 @@ public class IncidentManager {
     /**
      * Record for a report that has been taken and is pending user authorization
      * to share it.
-     * @hide
      */
     @SystemApi
     public static class PendingReport {
@@ -265,7 +254,7 @@ public class IncidentManager {
         }
 
         /**
-         * @inheritDoc
+         * {@inheritDoc}
          */
         @Override
         public boolean equals(@Nullable Object obj) {
@@ -285,7 +274,6 @@ public class IncidentManager {
 
     /**
      * Record of an incident report that has previously been taken.
-     * @hide
      */
     @SystemApi
     public static class IncidentReport implements Parcelable, Closeable {
@@ -346,14 +334,14 @@ public class IncidentManager {
         }
 
         /**
-         * @inheritDoc
+         * {@inheritDoc}
          */
         public int describeContents() {
             return mFileDescriptor != null ? Parcelable.CONTENTS_FILE_DESCRIPTOR : 0;
         }
 
         /**
-         * @inheritDoc
+         * {@inheritDoc}
          */
         public void writeToParcel(Parcel out, int flags) {
             out.writeLong(mTimestampNs);
@@ -371,14 +359,14 @@ public class IncidentManager {
          */
         public static final @android.annotation.NonNull Parcelable.Creator<IncidentReport> CREATOR = new Parcelable.Creator() {
             /**
-             * @inheritDoc
+             * {@inheritDoc}
              */
             public IncidentReport[] newArray(int size) {
                 return new IncidentReport[size];
             }
 
             /**
-             * @inheritDoc
+             * {@inheritDoc}
              */
             public IncidentReport createFromParcel(Parcel in) {
                 return new IncidentReport(in);
@@ -469,9 +457,7 @@ public class IncidentManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public IncidentManager(Context context) {
         mContext = context;
     }
@@ -499,8 +485,8 @@ public class IncidentManager {
 
     /**
      * Request authorization of an incident report.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.REQUEST_INCIDENT_REPORT_APPROVAL)
     public void requestAuthorization(int callingUid, @NonNull String callingPackage, int flags,
              @NonNull @CallbackExecutor Executor executor, @NonNull AuthListener listener) {

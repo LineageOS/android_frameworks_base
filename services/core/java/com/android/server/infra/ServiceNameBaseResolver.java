@@ -15,6 +15,7 @@
  */
 package com.android.server.infra;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -43,9 +44,8 @@ import java.util.List;
 /**
  * Gets the service name using a framework resources, temporarily changing the service if necessary
  * (typically during CTS tests or service development).
- *
- * @hide
  */
+@Hide
 public abstract class ServiceNameBaseResolver implements ServiceNameResolver {
 
     private static final String TAG = ServiceNameBaseResolver.class.getSimpleName();

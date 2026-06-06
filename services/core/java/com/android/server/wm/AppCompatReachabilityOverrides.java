@@ -30,13 +30,16 @@ import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_HORIZONTAL_
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_VERTICAL_REACHABILITY_POSITION_BOTTOM;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_VERTICAL_REACHABILITY_POSITION_CENTER;
 import static com.android.server.wm.AppCompatConfiguration.LETTERBOX_VERTICAL_REACHABILITY_POSITION_TOP;
+import static com.android.server.wm.AppCompatSandboxingPolicy.ConfigOverrideHint;
 
 import android.annotation.NonNull;
 import android.content.res.Configuration;
 import android.graphics.Rect;
 
+import com.android.window.flags.Flags;
+
 /**
- * Encapsulate overrides and configurations about app compat reachability.
+ * Encapsulates overrides and configurations about app compat reachability.
  */
 class AppCompatReachabilityOverrides {
 
@@ -72,13 +75,18 @@ class AppCompatReachabilityOverrides {
 
     /**
      * Provides the multiplier to use when calculating the position of a letterboxed app after
-     * an horizontal reachability event (double tap). The method takes the current state of the
+     * a horizontal reachability event (double tap). The method takes the current state of the
      * device (e.g. device in book mode) into account.
      * </p>
+     *
      * @param parentConfiguration The parent {@link Configuration}.
      * @return The value to use for calculating the letterbox horizontal position.
      */
     float getHorizontalPositionMultiplier(@NonNull Configuration parentConfiguration) {
+        float inheritedH = getInheritedMultiplier(parentConfiguration, true /* isHorizontal */);
+        if (!Float.isNaN(inheritedH)) {
+            return inheritedH;
+        }
         // Don't check resolved configuration because it may not be updated yet during
         // configuration change.
         boolean bookModeEnabled = isFullScreenAndBookModeEnabled();
@@ -94,10 +102,15 @@ class AppCompatReachabilityOverrides {
      * a vertical reachability event (double tap). The method takes the current state of the
      * device (e.g. device posture) into account.
      * </p>
+     *
      * @param parentConfiguration The parent {@link Configuration}.
      * @return The value to use for calculating the letterbox horizontal position.
      */
     float getVerticalPositionMultiplier(@NonNull Configuration parentConfiguration) {
+        float inheritedV = getInheritedMultiplier(parentConfiguration, false /* isHorizontal */);
+        if (!Float.isNaN(inheritedV)) {
+            return inheritedV;
+        }
         // Don't check resolved configuration because it may not be updated yet during
         // configuration change.
         boolean tabletopMode = mAppCompatDeviceStateQuery
@@ -107,6 +120,36 @@ class AppCompatReachabilityOverrides {
                 // between apps or activities.
                 ? mAppCompatConfiguration.getVerticalMultiplierForReachability(tabletopMode)
                 : mAppCompatConfiguration.getLetterboxVerticalPositionMultiplier(tabletopMode);
+    }
+
+    /**
+     * Returns the position multiplier (0.0 to 1.0) inherited from the first opaque activity
+     * below this one, or {@link Float#NaN} if inheritance should not be applied.
+     */
+    private float getInheritedMultiplier(Configuration parentConfiguration, boolean isHorizontal) {
+        if (!Flags.transparentPolicyReachabilityPosition()) {
+            return Float.NaN;
+        }
+
+        final Task task = mActivityRecord.getTask();
+        if (task == null) {
+            return Float.NaN;
+        }
+
+        final ActivityRecord opaqueActivity = task.getActivity(
+                ActivityRecord::occludesParent /* callback */,
+                mActivityRecord /* boundary */,
+                false /* includeBoundary */,
+                true /* traverseTopToBottom */);
+
+        if (opaqueActivity == null || !opaqueActivity.areBoundsLetterboxed()) {
+            return Float.NaN;
+        }
+
+        final var overrides = opaqueActivity.mAppCompatController.getReachabilityOverrides();
+        return isHorizontal
+                ? overrides.getHorizontalPositionMultiplier(parentConfiguration)
+                : overrides.getVerticalPositionMultiplier(parentConfiguration);
     }
 
     boolean isHorizontalReachabilityEnabled() {
@@ -270,9 +313,9 @@ class AppCompatReachabilityOverrides {
         if (!allowHorizontalReachabilityForThinLetterbox()) {
             return false;
         }
-        final Rect parentAppBoundsOverride = mActivityRecord.getParentAppBoundsOverride();
-        final Rect parentAppBounds = parentAppBoundsOverride != null
-                ? parentAppBoundsOverride : parentConfiguration.windowConfiguration.getAppBounds();
+        final Rect parentAppBoundsOverride = getConfigOverrideHint().getParentAppBoundsOverride();
+        final Rect parentAppBounds = parentAppBoundsOverride.isEmpty()
+                ? parentConfiguration.windowConfiguration.getAppBounds() : parentAppBoundsOverride;
         // Use screen resolved bounds which uses resolved bounds or size compat bounds
         // as activity bounds can sometimes be empty
         final Rect opaqueActivityBounds = mActivityRecord.mAppCompatController
@@ -301,9 +344,9 @@ class AppCompatReachabilityOverrides {
         if (!allowVerticalReachabilityForThinLetterbox()) {
             return false;
         }
-        final Rect parentAppBoundsOverride = mActivityRecord.getParentAppBoundsOverride();
-        final Rect parentAppBounds = parentAppBoundsOverride != null
-                ? parentAppBoundsOverride : parentConfiguration.windowConfiguration.getAppBounds();
+        final Rect parentAppBoundsOverride = getConfigOverrideHint().getParentAppBoundsOverride();
+        final Rect parentAppBounds = parentAppBoundsOverride.isEmpty()
+                ? parentConfiguration.windowConfiguration.getAppBounds() : parentAppBoundsOverride;
         // Use screen resolved bounds which uses resolved bounds or size compat bounds
         // as activity bounds can sometimes be empty.
         final Rect opaqueActivityBounds = mActivityRecord.mAppCompatController
@@ -316,6 +359,11 @@ class AppCompatReachabilityOverrides {
                 // Check whether the activity fills the parent horizontally.
                 && parentAppBounds.width() <= opaqueActivityBounds.width()
                 && parentAppBounds.height() > opaqueActivityBounds.height();
+    }
+
+    @NonNull
+    private ConfigOverrideHint getConfigOverrideHint() {
+        return mActivityRecord.mAppCompatController.getSandboxingPolicy().getResolveConfigHint();
     }
 
     private static class ReachabilityState {

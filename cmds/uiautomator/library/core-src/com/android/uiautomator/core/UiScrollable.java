@@ -15,6 +15,7 @@
  */
 package com.android.uiautomator.core;
 
+import android.annotation.Hide;
 import android.graphics.Rect;
 import android.util.Log;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -290,8 +291,8 @@ public class UiScrollable extends UiCollection {
      * if the method scrolled successfully until the child became fully visible; 
      * otherwise, false if the attempt to scroll failed.
      * @throws UiObjectNotFoundException
-     * @hide
      */
+    @Hide
     public boolean ensureFullyVisible(UiObject childObject) throws UiObjectNotFoundException {
         Rect actual = childObject.getBounds();
         Rect visible = childObject.getVisibleBounds();

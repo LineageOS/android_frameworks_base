@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.MenuRes;
 import android.app.Activity;
 import android.content.Context;
@@ -87,8 +88,8 @@ public class MenuInflater {
      * Constructs a menu inflater.
      *
      * @see Activity#getMenuInflater()
-     * @hide
      */
+    @Hide
     public MenuInflater(Context context, Object realOwner) {
         mContext = context;
         mRealOwner = realOwner;

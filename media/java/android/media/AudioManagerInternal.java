@@ -15,6 +15,7 @@
  */
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.SpecialUsers.CannotBeSpecialUser;
 import android.annotation.UserIdInt;
 import android.util.IntArray;
@@ -25,9 +26,8 @@ import com.android.server.LocalServices;
  * Class for system services to access extra AudioManager functionality. The
  * AudioService is responsible for registering an implementation with
  * {@link LocalServices}.
- *
- * @hide
  */
+@Hide
 public abstract class AudioManagerInternal {
 
     public abstract void setRingerModeDelegate(RingerModeDelegate delegate);

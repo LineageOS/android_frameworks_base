@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -35,17 +36,13 @@ import java.lang.annotation.RetentionPolicy;
 public final class Rating implements Parcelable {
     private static final String TAG = "Rating";
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({RATING_NONE, RATING_HEART, RATING_THUMB_UP_DOWN, RATING_3_STARS, RATING_4_STARS,
             RATING_5_STARS, RATING_PERCENTAGE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Style {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({RATING_3_STARS, RATING_4_STARS, RATING_5_STARS})
     @Retention(RetentionPolicy.SOURCE)
     public @interface StarStyle {}

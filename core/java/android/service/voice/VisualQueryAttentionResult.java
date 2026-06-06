@@ -16,6 +16,7 @@
 
 package android.service.voice;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -32,8 +33,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Represents a result supporting the visual query attention.
- *
- * @hide
  */
 @DataClass(
         genConstructor = false,
@@ -86,9 +85,8 @@ public final class VisualQueryAttentionResult implements Parcelable {
 
     /**
      * Provides an instance of {@link Builder} with state corresponding to this instance.
-     *
-     * @hide
      */
+    @Hide
     public Builder buildUpon() {
         return new Builder()
                 .setInteractionIntention(mInteractionIntention)
@@ -121,7 +119,7 @@ public final class VisualQueryAttentionResult implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "INTERACTION_INTENTION_", value = {
             INTERACTION_INTENTION_AUDIO_VISUAL,
             INTERACTION_INTENTION_VISUAL_ACCESSIBILITY
@@ -130,7 +128,7 @@ public final class VisualQueryAttentionResult implements Parcelable {
     @DataClass.Generated.Member
     public @interface InteractionIntention {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String interactionIntentionToString(@InteractionIntention int value) {
         switch (value) {
@@ -250,7 +248,7 @@ public final class VisualQueryAttentionResult implements Parcelable {
     @SuppressLint("UnflaggedApi")
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ VisualQueryAttentionResult(@NonNull Parcel in) {

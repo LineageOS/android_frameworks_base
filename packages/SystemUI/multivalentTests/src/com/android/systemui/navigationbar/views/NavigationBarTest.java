@@ -106,6 +106,7 @@ import com.android.systemui.navigationbar.views.buttons.NavBarButtonClickLogger;
 import com.android.systemui.navigationbar.views.buttons.NavbarOrientationTrackingLogger;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.recents.Recents;
+import com.android.systemui.rotation.RotationPolicyWrapper;
 import com.android.systemui.settings.DisplayTracker;
 import com.android.systemui.settings.FakeDisplayTracker;
 import com.android.systemui.settings.UserContextProvider;
@@ -132,8 +133,11 @@ import com.android.systemui.util.DeviceConfigProxyFake;
 import com.android.systemui.util.concurrency.FakeExecutor;
 import com.android.systemui.util.time.FakeSystemClock;
 import com.android.systemui.utils.leaks.LeakCheckedTest;
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor;
 import com.android.wm.shell.back.BackAnimation;
 import com.android.wm.shell.pip.Pip;
+
+import kotlinx.coroutines.flow.StateFlowKt;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -196,6 +200,10 @@ public class NavigationBarTest extends SysuiTestCase {
     private SysUiState mMockSysUiState;
     @Mock
     private Handler mHandler;
+    @Mock
+    private RotationPolicyWrapper mMockRotationPolicyWrapper;
+    @Mock
+    private WindowRootViewBlurInteractor mMockWindowRootViewBlurInteractor;
 
     @Mock
     private Handler mBgHandler;
@@ -257,6 +265,8 @@ public class NavigationBarTest extends SysuiTestCase {
     @Before
     public void setup() throws Exception {
         MockitoAnnotations.initMocks(this);
+        when(mMockWindowRootViewBlurInteractor.getHasBlursActive())
+                .thenReturn(StateFlowKt.MutableStateFlow(false));
         when(mLightBarControllerStore.forDisplay(anyInt())).thenReturn(mLightBarController);
         when(mNavigationBarView.getHomeButton()).thenReturn(mHomeButton);
         when(mNavigationBarView.getRecentsButton()).thenReturn(mRecentsButton);
@@ -451,8 +461,11 @@ public class NavigationBarTest extends SysuiTestCase {
         verify(mUiEventLogger).log(NAVBAR_IME_SWITCHER_BUTTON_TAP);
         verify(mUiEventLogger, never()).log(NAVBAR_IME_SWITCHER_BUTTON_LONGPRESS);
         verify(mInputMethodManager).onImeSwitchButtonClickFromSystem(mNavigationBar.mDisplayId);
-        verify(mInputMethodManager, never()).showInputMethodPickerFromSystem(
-                anyBoolean() /* showAuxiliarySubtypes */, anyInt() /* displayId */);
+        verify(mInputMethodManager, never())
+                .showInputMethodPickerFromSystem(
+                        anyBoolean() /* showAuxiliarySubtypes */,
+                        anyInt() /* entryPoint */,
+                        anyInt() /* displayId */);
     }
 
     @Test
@@ -463,8 +476,11 @@ public class NavigationBarTest extends SysuiTestCase {
 
         verify(mUiEventLogger, never()).log(NAVBAR_IME_SWITCHER_BUTTON_TAP);
         verify(mUiEventLogger).log(NAVBAR_IME_SWITCHER_BUTTON_LONGPRESS);
-        verify(mInputMethodManager).showInputMethodPickerFromSystem(
-                true /* showAuxiliarySubtypes */, mNavigationBar.mDisplayId);
+        verify(mInputMethodManager)
+                .showInputMethodPickerFromSystem(
+                        true /* showAuxiliarySubtypes */,
+                        InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT,
+                        mNavigationBar.mDisplayId);
     }
 
     @Test
@@ -483,7 +499,7 @@ public class NavigationBarTest extends SysuiTestCase {
         doNothing().when(mNavigationBar).checkNavBarModes();
 
         mNavigationBar.setImeWindowStatus(DEFAULT_DISPLAY, IME_VISIBLE,
-                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcher */);
+                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcherButton */);
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_IME_VISIBLE), eq(true));
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_IME_SWITCHER_BUTTON_VISIBLE), eq(true));
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_BACK_DISMISS_IME), eq(true));
@@ -498,7 +514,7 @@ public class NavigationBarTest extends SysuiTestCase {
         doNothing().when(mNavigationBar).checkNavBarModes();
 
         mNavigationBar.setImeWindowStatus(DEFAULT_DISPLAY, IME_VISIBLE,
-                BACK_DISPOSITION_DEFAULT, false /* showImeSwitcher */);
+                BACK_DISPOSITION_DEFAULT, false /* showImeSwitcherButton */);
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_IME_VISIBLE), eq(true));
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_IME_SWITCHER_BUTTON_VISIBLE), eq(false));
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_BACK_DISMISS_IME), eq(true));
@@ -513,10 +529,10 @@ public class NavigationBarTest extends SysuiTestCase {
         doNothing().when(mNavigationBar).checkNavBarModes();
         // Set initial state for later reset to be able to take place.
         mNavigationBar.setImeWindowStatus(DEFAULT_DISPLAY, IME_VISIBLE,
-                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcher */);
+                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcherButton */);
 
         mNavigationBar.setImeWindowStatus(DEFAULT_DISPLAY, 0 /* vis */,
-                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcher */);
+                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcherButton */);
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_IME_VISIBLE), eq(false));
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_IME_SWITCHER_BUTTON_VISIBLE), eq(false));
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_BACK_DISMISS_IME), eq(false));
@@ -531,7 +547,7 @@ public class NavigationBarTest extends SysuiTestCase {
         doNothing().when(mNavigationBar).checkNavBarModes();
 
         mNavigationBar.setImeWindowStatus(DEFAULT_DISPLAY, IME_VISIBLE,
-                BACK_DISPOSITION_ADJUST_NOTHING, true /* showImeSwitcher */);
+                BACK_DISPOSITION_ADJUST_NOTHING, true /* showImeSwitcherButton */);
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_IME_VISIBLE), eq(true));
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_IME_SWITCHER_BUTTON_VISIBLE), eq(true));
         verify(mMockSysUiState).setFlag(eq(SYSUI_STATE_BACK_DISMISS_IME), eq(false));
@@ -552,7 +568,7 @@ public class NavigationBarTest extends SysuiTestCase {
         externalNavBar.init();
 
         defaultNavBar.setImeWindowStatus(DEFAULT_DISPLAY, IME_VISIBLE,
-                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcher */);
+                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcherButton */);
 
         // Verify IME window state will be updated in default NavBar & external NavBar state reset.
         assertEquals(NAVBAR_BACK_DISMISS_IME | NAVBAR_IME_VISIBLE
@@ -563,9 +579,9 @@ public class NavigationBarTest extends SysuiTestCase {
         assertFalse((externalNavBar.getNavbarFlags() & NAVBAR_IME_SWITCHER_BUTTON_VISIBLE) != 0);
 
         externalNavBar.setImeWindowStatus(EXTERNAL_DISPLAY_ID, IME_VISIBLE,
-                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcher */);
+                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcherButton */);
         defaultNavBar.setImeWindowStatus(DEFAULT_DISPLAY, 0 /* vis */,
-                BACK_DISPOSITION_DEFAULT, false /* showImeSwitcher */);
+                BACK_DISPOSITION_DEFAULT, false /* showImeSwitcherButton */);
         // Verify IME window state will be updated in external NavBar & default NavBar state reset.
         assertEquals(NAVBAR_BACK_DISMISS_IME | NAVBAR_IME_VISIBLE
                         | NAVBAR_IME_SWITCHER_BUTTON_VISIBLE,
@@ -587,7 +603,7 @@ public class NavigationBarTest extends SysuiTestCase {
 
         // Verify navbar altered back icon when an app is showing IME
         mNavigationBar.setImeWindowStatus(DEFAULT_DISPLAY, IME_VISIBLE,
-                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcher */);
+                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcherButton */);
         assertTrue((mNavigationBar.getNavbarFlags() & NAVBAR_BACK_DISMISS_IME) != 0);
         assertTrue((mNavigationBar.getNavbarFlags() & NAVBAR_IME_VISIBLE) != 0);
         assertTrue((mNavigationBar.getNavbarFlags() & NAVBAR_IME_SWITCHER_BUTTON_VISIBLE) != 0);
@@ -596,7 +612,7 @@ public class NavigationBarTest extends SysuiTestCase {
         // requesting IME insets visible.
         doReturn(true).when(mKeyguardStateController).isShowing();
         mNavigationBar.setImeWindowStatus(DEFAULT_DISPLAY, IME_VISIBLE,
-                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcher */);
+                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcherButton */);
         assertFalse((mNavigationBar.getNavbarFlags() & NAVBAR_BACK_DISMISS_IME) != 0);
         assertFalse((mNavigationBar.getNavbarFlags() & NAVBAR_IME_VISIBLE) != 0);
         assertFalse((mNavigationBar.getNavbarFlags() & NAVBAR_IME_SWITCHER_BUTTON_VISIBLE) != 0);
@@ -606,7 +622,7 @@ public class NavigationBarTest extends SysuiTestCase {
         windowInsets = new WindowInsets.Builder().setVisible(ime(), true).build();
         doReturn(windowInsets).when(mockShadeWindowView).getRootWindowInsets();
         mNavigationBar.setImeWindowStatus(DEFAULT_DISPLAY, IME_VISIBLE,
-                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcher */);
+                BACK_DISPOSITION_DEFAULT, true /* showImeSwitcherButton */);
         assertTrue((mNavigationBar.getNavbarFlags() & NAVBAR_BACK_DISMISS_IME) != 0);
         assertTrue((mNavigationBar.getNavbarFlags() & NAVBAR_IME_VISIBLE) != 0);
         assertTrue((mNavigationBar.getNavbarFlags() & NAVBAR_IME_SWITCHER_BUTTON_VISIBLE) != 0);
@@ -687,6 +703,8 @@ public class NavigationBarTest extends SysuiTestCase {
                 mock(PanelExpansionInteractor.class),
                 mock(NotificationRemoteInputManager.class),
                 mock(NotificationShadeDepthController.class),
+                () -> mMockWindowRootViewBlurInteractor,
+                mMockRotationPolicyWrapper,
                 mHandler,
                 mFakeExecutor,
                 mFakeExecutor,

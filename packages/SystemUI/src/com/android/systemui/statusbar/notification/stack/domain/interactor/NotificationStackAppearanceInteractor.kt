@@ -18,7 +18,7 @@
 package com.android.systemui.statusbar.notification.stack.domain.interactor
 
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.notification.stack.data.repository.NotificationPlaceholderRepository
@@ -33,19 +33,20 @@ import java.util.function.Consumer
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOf
 
-/** An interactor which controls the appearance of the NSSL */
+/** An interactor which controls the appearance of the NSSL. */
 @SysUISingleton
 class NotificationStackAppearanceInteractor
 @Inject
 constructor(
     private val viewHeightRepository: NotificationViewHeightRepository,
     private val placeholderRepository: NotificationPlaceholderRepository,
-    sceneInteractor: SceneInteractor,
+    sceneInteractor: LegacySceneInteractor,
     shadeModeInteractor: ShadeModeInteractor,
 ) {
     /** The bounds of the notification stack in the current scene. */
@@ -61,12 +62,19 @@ constructor(
 
     /** The rounding of the notification stack. */
     val shadeScrimRounding: Flow<ShadeScrimRounding> =
-        combine(shadeModeInteractor.shadeMode, isExpandingFromHeadsUp) {
-                shadeMode,
-                isExpandingFromHeadsUp ->
+        combine(
+                shadeModeInteractor.shadeModeFlow,
+                shadeModeInteractor.isFullWidthShadeFlow,
+                isExpandingFromHeadsUp,
+            ) { shadeMode, isFullWidthShade, isExpandingFromHeadsUp ->
                 ShadeScrimRounding(
-                    isTopRounded = !(shadeMode == ShadeMode.Split && isExpandingFromHeadsUp),
-                    isBottomRounded = shadeMode != ShadeMode.Single,
+                    isTopRounded =
+                        when (shadeMode) {
+                            is ShadeMode.Single -> true
+                            is ShadeMode.Split -> !isExpandingFromHeadsUp
+                            is ShadeMode.Dual -> !isFullWidthShade
+                        },
+                    isBottomRounded = shadeMode !is ShadeMode.Single,
                 )
             }
             .distinctUntilChanged()
@@ -92,13 +100,13 @@ constructor(
      * should only happen when a notification expansion hits the bottom of the screen, so it is
      * necessary to scroll up to keep expanding the notification.
      */
-    val syntheticScroll: Flow<Float> = viewHeightRepository.syntheticScroll.asStateFlow()
+    val syntheticScroll: Flow<Float> = viewHeightRepository.syntheticScrollEvent.asSharedFlow()
 
     /**
      * Whether the current touch gesture is overscroll. If true, it means the NSSL has already
      * consumed part of the gesture.
      */
-    val isCurrentGestureExpandingNotif: Flow<Boolean> =
+    val isCurrentGestureExpandingNotif: StateFlow<Boolean> =
         viewHeightRepository.isCurrentGestureExpandingNotification.asStateFlow()
 
     /** Whether we should close any notification guts that are currently open. */
@@ -147,8 +155,8 @@ constructor(
     }
 
     /** Sets the amount (px) that the notification stack should scroll due to internal expansion. */
-    fun setSyntheticScroll(delta: Float) {
-        viewHeightRepository.syntheticScroll.value = delta
+    fun scrollSyntheticallyBy(delta: Float) {
+        viewHeightRepository.syntheticScrollEvent.tryEmit(delta)
     }
 
     /** Sends an [AccessibilityScrollEvent] to scroll the stack up or down. */

@@ -20,23 +20,32 @@ import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.os.UserHandle;
 
+import java.util.Objects;
+
 /**
  * Caller identity containing the caller's UID, package name and component name.
  * All parameters are verified on object creation unless the component name is null and the
  * caller is a delegate.
  */
-final class CallerIdentity {
+public final class CallerIdentity {
 
+    private final int mPid;
     private final int mUid;
     @Nullable
     private final String mPackageName;
     @Nullable
     private final ComponentName mComponentName;
 
-    CallerIdentity(int uid, @Nullable String packageName, @Nullable ComponentName componentName) {
+    public CallerIdentity(int pid, int uid, @Nullable String packageName,
+            @Nullable ComponentName componentName) {
+        mPid = pid;
         mUid = uid;
         mPackageName = packageName;
         mComponentName = componentName;
+    }
+
+    public int getPid() {
+        return mPid;
     }
 
     public int getUid() {
@@ -51,11 +60,13 @@ final class CallerIdentity {
         return UserHandle.getUserHandleForUid(mUid);
     }
 
-    @Nullable public String getPackageName() {
+    @Nullable
+    public String getPackageName() {
         return mPackageName;
     }
 
-    @Nullable public ComponentName getComponentName() {
+    @Nullable
+    public ComponentName getComponentName() {
         return mComponentName;
     }
 
@@ -77,5 +88,19 @@ final class CallerIdentity {
             builder.append(", cmp=").append(mComponentName.flattenToShortString());
         }
         return builder.append("]").toString();
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (!(o instanceof CallerIdentity that)) return false;
+        return mPid == that.mPid
+                && mUid == that.mUid
+                && Objects.equals(mPackageName, that.mPackageName)
+                && Objects.equals(mComponentName, that.mComponentName);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mPid, mUid, mPackageName, mComponentName);
     }
 }

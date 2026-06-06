@@ -31,14 +31,17 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
+import android.util.LongSparseArray;
 
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.compat.AndroidBuildClassifier;
+import com.android.internal.compat.CompatibilityChangeInfo;
 import com.android.internal.compat.CompatibilityOverrideConfig;
 import com.android.internal.compat.CompatibilityOverridesByPackageConfig;
 import com.android.internal.compat.CompatibilityOverridesToRemoveByPackageConfig;
 import com.android.internal.compat.CompatibilityOverridesToRemoveConfig;
+import com.android.internal.compat.CompatibilityRules;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -58,6 +61,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 @RunWith(AndroidJUnit4.class)
 public class CompatConfigTest {
@@ -89,6 +96,7 @@ public class CompatConfigTest {
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
+        CompatibilityRules.reset();
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         // Assume userdebug/eng non-final build
         when(mBuildClassifier.isDebuggableBuild()).thenReturn(true);
@@ -97,6 +105,49 @@ public class CompatConfigTest {
         ChangeIdStateCache.disable();
         when(mPackageManager.getApplicationInfo(anyString(), anyInt()))
                 .thenThrow(new NameNotFoundException());
+    }
+
+    @Test
+    public void testConcurrentAddAndRemoveOverride() throws Exception {
+        CompatConfig compatConfig = new CompatConfig(mBuildClassifier, mContext);
+        compatConfig.forceNonDebuggableFinalForTest(false);
+
+        CountDownLatch addOverrideStarted = new CountDownLatch(1);
+        CountDownLatch removeOverrideFinished = new CountDownLatch(1);
+
+        when(mPackageManager.getApplicationInfo(eq("com.app"), anyInt())).thenAnswer(invocation -> {
+            addOverrideStarted.countDown();
+            // Block until the other thread finishes removing the override.
+            // If the methods are synchronized, removePackageOverrides will block
+            // until this method returns, causing a timeout or deadlock.
+            removeOverrideFinished.await(5, TimeUnit.SECONDS);
+            return ApplicationInfoBuilder.create().build();
+        });
+
+        when(mPackageManager.getApplicationInfo(eq("com.other.app"), anyInt())).thenReturn(
+                ApplicationInfoBuilder.create().build());
+
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        executor.execute(() -> {
+            compatConfig.addOverride(1234L, "com.app", true);
+        });
+
+        executor.execute(() -> {
+            try {
+                // Wait for the addOverride thread to start and reach getApplicationInfo
+                addOverrideStarted.await(5, TimeUnit.SECONDS);
+                compatConfig.removePackageOverrides("com.other.app");
+                removeOverrideFinished.countDown();
+            } catch (InterruptedException e) {
+                // Ignore
+            }
+        });
+
+        executor.shutdown();
+        // The test will timeout here if the methods are synchronized on the same lock
+        boolean completed = executor.awaitTermination(3, TimeUnit.SECONDS);
+        assertThat(completed).isTrue();
     }
 
     @Test
@@ -1238,5 +1289,75 @@ public class CompatConfigTest {
                 + "        </raw>\n"
                 + "    </change-overrides>\n"
                 + "</overrides>\n");
+
+    }
+
+    @Test
+    public void testGetDisabledChangesDiff() throws Exception {
+        LongSparseArray<CompatibilityChangeInfo> rules = new LongSparseArray<>();
+        // Change 1: enabled in Zygote, but disabled for app -> Diff
+        rules.put(1L, new CompatibilityChangeInfo(
+                1L, "CHANGE_1", -1, -1, false, false, false, "", false));
+        // Change 2: disabled in Zygote, and disabled for app -> No diff
+        rules.put(2L, new CompatibilityChangeInfo(
+                2L, "CHANGE_2", -1, -1, true, false, false, "", false));
+
+        CompatibilityRules.init(rules);
+
+        CompatConfig compatConfig = CompatConfigBuilder.create(mBuildClassifier, mContext)
+                .addDisabledChangeWithId(1L) // Diff
+                .addDisabledChangeWithId(2L) // No diff
+                .addDisabledChangeWithId(3L) // APEX change (not in Zygote) -> Diff
+                .build();
+
+        ApplicationInfo appInfo = ApplicationInfoBuilder.create().build();
+        assertThat(compatConfig.getDisabledChanges(appInfo)).asList().containsExactly(1L, 3L);
+    }
+
+    @Test
+    public void testGetEnabledChangesDiff() throws Exception {
+        LongSparseArray<CompatibilityChangeInfo> rules = new LongSparseArray<>();
+        // Change 1: disabled in Zygote, but enabled for app (override) -> Diff
+        rules.put(
+                1L,
+                new CompatibilityChangeInfo(1L, "CHANGE_1", -1, -1, true, false, false, "", false));
+        // Change 2: enabled in Zygote, and enabled for app -> No diff
+        rules.put(
+                2L,
+                new CompatibilityChangeInfo(
+                        2L, "CHANGE_2", -1, -1, false, false, false, "", false));
+
+        CompatibilityRules.init(rules);
+
+        CompatConfig compatConfig =
+                CompatConfigBuilder.create(mBuildClassifier, mContext)
+                        .addEnabledChangeWithId(1L) // Diff
+                        .addEnabledChangeWithId(2L) // No diff
+                        .addEnabledChangeWithId(
+                                3L) // APEX change (not in Zygote) -> No diff (not in
+                                    // disabled-by-default list)
+                        .build();
+
+        ApplicationInfo appInfo = ApplicationInfoBuilder.create().build();
+        assertThat(compatConfig.getEnabledChanges(appInfo)).asList().containsExactly(1L);
+    }
+
+    @Test
+    public void testGetVersionCodeOrNull_nullPackageName() {
+        // This test is to ensure that calling a method that uses getVersionCodeOrNull with a
+        // null package name does not cause a NullPointerException.
+        CompatConfig compatConfig = new CompatConfig(mBuildClassifier, mContext);
+        compatConfig.recheckOverrides(null);
+        // No exception thrown is the success condition.
+    }
+
+    @Test
+    public void testGetVersionCodeOrNull_nullPackageManager() {
+        // This test is to ensure that getVersionCodeOrNull returns null when PackageManager
+        // is not available, without causing a NullPointerException.
+        when(mContext.getPackageManager()).thenReturn(null);
+        CompatConfig compatConfig = new CompatConfig(mBuildClassifier, mContext);
+        compatConfig.recheckOverrides("com.some.package");
+        // No exception thrown is the success condition.
     }
 }

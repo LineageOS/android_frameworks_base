@@ -57,11 +57,13 @@ import android.util.Slog;
 import android.util.TimingsTraceLog;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
+import android.widget.Button;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.PackageWatchdog;
 import com.android.server.statusbar.StatusBarManagerInternal;
+import static com.android.server.power.feature.flags.Flags.allowExtendedShutdownBroadcastTimeout;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -139,6 +141,10 @@ public final class ShutdownThread extends Thread {
 
     private static AlertDialog sConfirmDialog;
     private ProgressDialog mProgressDialog;
+
+    // Custom timeout for the ACTION_SHUTDOWN broadcast, if allowed.
+    private static int sActionShutdownBroadcastTimeoutMs = 0;
+    private boolean mAllowExtendedBroadcastTimeout;
 
     private ShutdownThread() {
         this(new Injector());
@@ -219,6 +225,34 @@ public final class ShutdownThread extends Thread {
             sConfirmDialog.setOnDismissListener(closer);
             sConfirmDialog.getWindow().setType(WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG);
             sConfirmDialog.show();
+
+            if (context.getResources()
+                    .getBoolean(com.android.internal.R.bool.config_enableInsetFocusRingsInSuw)) {
+                boolean inSetupWizard =
+                        Settings.Global.getInt(
+                                        context.getContentResolver(),
+                                        Settings.Global.DEVICE_PROVISIONED,
+                                        /* default= */ 0)
+                                == 0;
+                if (inSetupWizard && mRebootSafeMode) {
+                    Button positiveButton =
+                            sConfirmDialog.getButton(DialogInterface.BUTTON_POSITIVE);
+                    if (positiveButton != null) {
+                        positiveButton.setForeground(
+                                context.getDrawable(
+                                        com.android.internal.R.drawable
+                                                .reboot_safe_mode_focus_indicator));
+                    }
+                    Button negativeButton =
+                            sConfirmDialog.getButton(DialogInterface.BUTTON_NEGATIVE);
+                    if (negativeButton != null) {
+                        negativeButton.setForeground(
+                                context.getDrawable(
+                                        com.android.internal.R.drawable
+                                                .reboot_safe_mode_focus_indicator));
+                    }
+                }
+            }
         } else {
             beginShutdownSequence(context);
         }
@@ -456,6 +490,10 @@ public final class ShutdownThread extends Thread {
             SecurityLog.writeEvent(SecurityLog.TAG_OS_SHUTDOWN);
         }
 
+        sInstance.mAllowExtendedBroadcastTimeout =
+                allowExtendedShutdownBroadcastTimeout() && context.getResources().getBoolean(
+                        com.android.internal.R.bool.config_allowExtendedShutdownBroadcastTimeout);
+
         // start the thread that initiates shutdown
         sInstance.mHandler = new Handler() {
         };
@@ -527,7 +565,12 @@ public final class ShutdownThread extends Thread {
                     }
                 }, null, UserHandle.USER_ALL, null, null, opts);
 
-        final long endTime = SystemClock.elapsedRealtime() + MAX_BROADCAST_TIME;
+        int timeoutMs = MAX_BROADCAST_TIME;
+        if (sActionShutdownBroadcastTimeoutMs > MAX_BROADCAST_TIME
+                && mAllowExtendedBroadcastTimeout) {
+            timeoutMs = sActionShutdownBroadcastTimeoutMs;
+        }
+        final long endTime = SystemClock.elapsedRealtime() + timeoutMs;
         synchronized (mActionDoneSync) {
             while (!mActionDone) {
                 long delay = endTime - SystemClock.elapsedRealtime();
@@ -535,8 +578,8 @@ public final class ShutdownThread extends Thread {
                     Log.w(TAG, "Shutdown broadcast timed out");
                     break;
                 } else if (mRebootHasProgressBar) {
-                    int status = (int)((MAX_BROADCAST_TIME - delay) * 1.0 *
-                            BROADCAST_STOP_PERCENT / MAX_BROADCAST_TIME);
+                    int status = (int)((timeoutMs - delay) * 1.0 *
+                            BROADCAST_STOP_PERCENT / timeoutMs);
                     sInstance.setRebootProgress(status, null);
                 }
                 try {
@@ -743,6 +786,24 @@ public final class ShutdownThread extends Thread {
         // Shutdown power
         Log.i(TAG, "Performing low-level shutdown...");
         PowerManagerService.lowLevelShutdown(reason);
+    }
+
+    /**
+     * Sets a custom timeout for the ACTION_SHUTDOWN broadcast to wait for receivers to finish.
+     *
+     * <p>This method should be called dynamically during runtime by system services that
+     * require a longer time to complete critical tasks and need to delay the device shutdown.
+     *
+     * <p>Impact: If the provided {@code timeoutMs} is greater than the default timeout
+     * ({@link #MAX_BROADCAST_TIME}), the system will wait up to {@code timeoutMs} for
+     * the ACTION_SHUTDOWN broadcast receivers to finish. Note that this extended timeout
+     * will only take effect if the device config `config_allowExtendedShutdownBroadcastTimeout`
+     * is also enabled. Otherwise, the default timeout is used.
+     *
+     * @param timeoutMs The desired timeout in milliseconds.
+     */
+    public static void setActionShutdownBroadcastTimeout(int timeoutMs) {
+        sActionShutdownBroadcastTimeoutMs = timeoutMs;
     }
 
     /**

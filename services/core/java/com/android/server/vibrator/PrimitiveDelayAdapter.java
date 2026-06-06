@@ -41,10 +41,7 @@ final class PrimitiveDelayAdapter implements VibrationSegmentsAdapter {
 
     @Override
     public int adaptToVibrator(VibratorInfo info, List<VibrationEffectSegment> segments,
-            int repeatIndex) {
-        if (!Flags.primitiveCompositionAbsoluteDelay()) {
-            return repeatIndex;
-        }
+            int repeatIndex, long repeatingDurationMillis) {
         int previousStartOffset = 0;
         int segmentCount = segments.size();
         for (int i = 0; i < segmentCount; i++) {
@@ -101,12 +98,7 @@ final class PrimitiveDelayAdapter implements VibrationSegmentsAdapter {
             // Duration unknown, default to zero.
             return 0;
         }
-        int effectDuration = (int) segmentDuration;
-        if (segment instanceof PrimitiveSegment primitive) {
-            // Ignore primitive delays from effect duration.
-            effectDuration -= primitive.getDelay();
-        }
-        return effectDuration;
+        return (int) segmentDuration;
     }
 
     private static PrimitiveSegment toPrimitiveWithPause(PrimitiveSegment primitive, int pause) {

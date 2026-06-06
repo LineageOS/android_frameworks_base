@@ -16,6 +16,7 @@
 
 package android.media.midi;
 
+import android.annotation.Hide;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.Process;
@@ -42,9 +43,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Internal class used for providing an implementation for a MIDI device.
- *
- * @hide
  */
+@Hide
 public final class MidiDeviceServer implements Closeable {
     private static final String TAG = "MidiDeviceServer";
 

@@ -25,8 +25,6 @@
         android:id="@+id/ambient_header"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="@dimen/bluetooth_dialog_layout_margin"
-        android:layout_marginEnd="@dimen/bluetooth_dialog_layout_margin"
         android:gravity="center_vertical"
         android:orientation="horizontal">
         <ImageView
@@ -34,10 +32,9 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:padding="12dp"
-            android:contentDescription="@string/hearing_devices_ambient_unmute"
             android:src="@drawable/ic_ambient_volume"
-            android:tint="@androidprv:color/materialColorOnSurface"
-            android:background="@drawable/hearing_device_ambient_icon_background"/>
+            android:tint="@color/materialColorOnSurface"
+            android:importantForAccessibility="no" />
         <TextView
             android:id="@+id/ambient_title"
             android:layout_width="0dp"
@@ -45,11 +42,8 @@
             android:layout_weight="1"
             android:paddingStart="10dp"
             android:text="@string/hearing_devices_ambient_label"
-            android:textAppearance="@style/TextAppearance.Dialog.Title"
-            android:textDirection="locale"
-            android:textSize="16sp"
-            android:gravity="center_vertical"
-            android:fontFamily="@*android:string/config_headlineFontFamilyMedium" />
+            android:textAppearance="@style/TextAppearance.HearingDeviceDialog.Title"
+            android:gravity="center_vertical" />
         <ImageView
             android:id="@+id/ambient_expand_icon"
             android:layout_width="48dp"
@@ -57,7 +51,7 @@
             android:padding="10dp"
             android:contentDescription="@string/hearing_devices_ambient_expand_controls"
             android:src="@drawable/ic_hearing_device_expand"
-            android:tint="@androidprv:color/materialColorOnSurface"
+            android:tint="@color/materialColorOnSurface"
             android:background="@drawable/hearing_device_ambient_expand_icon_background"/>
     </LinearLayout>
     <LinearLayout

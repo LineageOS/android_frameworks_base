@@ -1,0 +1,79 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+//
+
+package {
+    default_applicable_licenses: ["frameworks_base_packages_SystemUI_license"],
+}
+
+java_library {
+    name: "com.android.systemui.notifications.visualalerts.briefs.domain_api",
+    defaults: ["sysui_api"],
+    libs: [
+        // go/keep-sorted start
+        "com.android.systemui.flags_api",
+        "com.android.systemui.notifications.content.shared_api",
+        "com.android.systemui.notifications.data_api",
+        "com.android.systemui.notifications.visualalerts.briefs.shared_api",
+        "com_android_systemui_flags_lib",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.notifications.visualalerts.briefs.domain_main",
+    defaults: ["sysui_main"],
+    static_libs: [
+        // go/keep-sorted start
+        "SystemUI-shared-utils",
+        "SystemUISharedLib",
+        "com.android.systemui.notifications.content.shared_api",
+        "com.android.systemui.notifications.data_api",
+        "com.android.systemui.notifications.visualalerts.briefs.domain_api",
+        "com.android.systemui.notifications.visualalerts.briefs.shared_api",
+        "com.android.systemui.notifications.visualalerts.headsup_api",
+        "com.android.systemui.notifications.visualalerts_api",
+        "kotlinx_coroutines",
+        // go/keep-sorted end
+    ],
+}
+
+java_library {
+    name: "com.android.systemui.notifications.visualalerts.briefs.domain_dagger",
+    defaults: ["sysui_dagger"],
+    static_libs: [
+        "com.android.systemui.notifications.visualalerts.briefs.domain_api",
+        "com.android.systemui.notifications.visualalerts.briefs.domain_main",
+    ],
+}
+
+filegroup {
+    name: "com.android.systemui.notifications.visualalerts.briefs.domain_fixtureFiles",
+    defaults: ["sysui_fixtureFiles"],
+}
+
+java_library {
+    name: "com.android.systemui.notifications.visualalerts.briefs.domain_testlib",
+    defaults: ["sysui_testlib"],
+    static_libs: [
+        "com.android.systemui.notifications.visualalerts.briefs.domain_api",
+        "com.android.systemui.notifications.visualalerts.briefs.domain_main",
+    ],
+    // TODO: Temporary transitive export for legacy monolithic tests.
+    // Refactor tests to use Proper Fakes instead of private internals.
+    exported_static_libs: [
+        "com.android.systemui.notifications.visualalerts.briefs.domain_main",
+    ],
+}

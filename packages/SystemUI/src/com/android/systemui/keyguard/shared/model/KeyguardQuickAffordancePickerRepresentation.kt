@@ -32,17 +32,26 @@ data class KeyguardQuickAffordancePickerRepresentation(
     /** Whether this quick affordance is enabled. */
     val isEnabled: Boolean = true,
 
+    /**
+     * Optional title for a dialog that can be shown to the user when they click on the disabled
+     * affordance.
+     */
+    val enablementTitle: String? = null,
+
     /** If not enabled, a user-visible explanation as to why. */
-    val explanation: String? = null,
+    val enablementExplanation: String? = null,
 
     /**
      * If not enabled, an optional label for a button that takes the user to a destination where
      * they can re-enable it.
      */
-    val actionText: String? = null,
+    val enablementActionText: String? = null,
 
     /** Optional [Intent] to use to start an activity to re-enable this affordance. */
-    val actionIntent: Intent? = null,
+    val enablementActionIntent: Intent? = null,
+
+    /** Optional [Intent] to use to start an activity when the enablement dialog is canceled. */
+    val enablementCancelIntent: Intent? = null,
 
     /** Optional [Intent] to use to start an activity to configure this affordance. */
     val configureIntent: Intent? = null,

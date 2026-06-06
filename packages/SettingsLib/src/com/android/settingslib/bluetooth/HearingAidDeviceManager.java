@@ -36,19 +36,24 @@ import android.util.Log;
 
 import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.collection.ArraySet;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.settingslib.bluetooth.HearingAidAudioRoutingConstants.RoutingValue;
+import com.android.settingslib.bluetooth.hearingdevices.metrics.HearingDeviceLocalDataManager;
+import com.android.settingslib.utils.ThreadUtils;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
@@ -67,7 +72,7 @@ public class HearingAidDeviceManager {
             mConnectionStatusListeners = new ConcurrentHashMap<>();
     @ConnectionStatus
     private int mDevicesConnectionStatus = ConnectionStatus.NO_DEVICE_BONDED;
-    private boolean mInitialDevicesConnectionStatusUpdate = false;
+    private final AtomicBoolean mInitialDevicesConnectionStatusUpdate = new AtomicBoolean(false);
 
     HearingAidDeviceManager(Context context, LocalBluetoothManager localBtManager,
             List<CachedBluetoothDevice> CachedDevices) {
@@ -156,16 +161,16 @@ public class HearingAidDeviceManager {
      */
     synchronized void notifyDevicesConnectionStatusChanged() {
         final int prevVal = mDevicesConnectionStatus;
-        updateDevicesConnectionStatus();
+        updateDevicesConnectionStatus(mCachedDevices);
         if (mDevicesConnectionStatus != prevVal) {
             notifyDevicesConnectionStatusChanged(mDevicesConnectionStatus);
         }
     }
 
-    private void updateDevicesConnectionStatus() {
-        mInitialDevicesConnectionStatusUpdate = true;
+    private void updateDevicesConnectionStatus(Collection<CachedBluetoothDevice> deviceList) {
+        mInitialDevicesConnectionStatusUpdate.set(true);
         // Add all hearing devices including sub and member into a set.
-        Set<CachedBluetoothDevice> allHearingDevices = mCachedDevices.stream()
+        Set<CachedBluetoothDevice> allHearingDevices = deviceList.stream()
                 .filter(d -> d.getBondState() == BluetoothDevice.BOND_BONDED
                         && d.isHearingDevice())
                 .flatMap(d -> getAssociatedCachedDevice(d).stream())
@@ -262,13 +267,26 @@ public class HearingAidDeviceManager {
     }
 
     /**
-     * Gets the connection status for hearing device set. Will update connection status first if
-     * never updated.
+     * Gets the connection status for hearing device set. Will update connection status in the
+     * background and notify to the registered listeners if never updated.
      */
     @ConnectionStatus
     public int getDevicesConnectionStatus() {
-        if (!mInitialDevicesConnectionStatusUpdate) {
-            updateDevicesConnectionStatus();
+        if (mInitialDevicesConnectionStatusUpdate.compareAndSet(
+                /* expectedValue= */ false, /* newValue= */ true)) {
+            var unused = ThreadUtils.postOnBackgroundThread(() -> {
+                final int preVal;
+                synchronized (this) {
+                    preVal = mDevicesConnectionStatus;
+                    // Need to pass copy of mCachedDevices since mCachedDevices might be changed
+                    // by CachedBluetoothDeviceManager from Bluetooth event (add/remove)
+                    updateDevicesConnectionStatus(
+                            mBtManager.getCachedDeviceManager().getCachedDevicesCopy());
+                    if (mDevicesConnectionStatus != preVal) {
+                        notifyDevicesConnectionStatusChanged(mDevicesConnectionStatus);
+                    }
+                }
+            });
         }
         return mDevicesConnectionStatus;
     }
@@ -299,14 +317,6 @@ public class HearingAidDeviceManager {
     boolean setSubDeviceIfNeeded(CachedBluetoothDevice newDevice) {
         final long hiSyncId = newDevice.getHiSyncId();
         if (isValidHiSyncId(hiSyncId)) {
-            // The remote device supports CSIP, the other ear should be processed as a member
-            // device. Ignore hiSyncId grouping from ASHA here.
-            if (newDevice.getProfiles().stream().anyMatch(
-                    profile -> profile instanceof CsipSetCoordinatorProfile)) {
-                Log.w(TAG, "Skip ASHA grouping since this device supports CSIP");
-                return false;
-            }
-
             final CachedBluetoothDevice hearingAidDevice = getCachedDevice(hiSyncId);
             // Just add one of the hearing aids from a pair in the list that is shown in the UI.
             // Once there is another device with the same hiSyncId, to add new device as sub
@@ -340,21 +350,21 @@ public class HearingAidDeviceManager {
 
     // To collect all HearingAid devices and call #onHiSyncIdChanged to group device by HiSyncId
     void updateHearingAidsDevices() {
-        final Set<Long> newSyncIdSet = new HashSet<>();
+        final Set<Long> syncIdSet = new HashSet<>();
         for (CachedBluetoothDevice cachedDevice : mCachedDevices) {
-            // Do nothing if HiSyncId has been assigned
-            if (isValidHiSyncId(cachedDevice.getHiSyncId())) {
-                continue;
-            }
-            HearingAidInfo info = generateHearingAidInfo(cachedDevice);
-            if (info != null) {
-                cachedDevice.setHearingAidInfo(info);
-                if (isValidHiSyncId(info.getHiSyncId())) {
-                    newSyncIdSet.add(info.getHiSyncId());
+            long hiSyncId = cachedDevice.getHiSyncId();
+            if (!isValidHiSyncId(hiSyncId)) {
+                HearingAidInfo info = generateHearingAidInfo(cachedDevice);
+                if (info != null) {
+                    cachedDevice.setHearingAidInfo(info);
+                    hiSyncId = info.getHiSyncId();
                 }
             }
+            if (isValidHiSyncId(hiSyncId)) {
+                syncIdSet.add(hiSyncId);
+            }
         }
-        for (Long syncId : newSyncIdSet) {
+        for (Long syncId : syncIdSet) {
             onHiSyncIdChanged(syncId);
         }
     }
@@ -367,14 +377,6 @@ public class HearingAidDeviceManager {
         for (int i = mCachedDevices.size() - 1; i >= 0; i--) {
             CachedBluetoothDevice cachedDevice = mCachedDevices.get(i);
             if (cachedDevice.getHiSyncId() != hiSyncId) {
-                continue;
-            }
-
-            // The remote device supports CSIP, the other ear should be processed as a member
-            // device. Ignore hiSyncId grouping from ASHA here.
-            if (cachedDevice.getProfiles().stream().anyMatch(
-                    profile -> profile instanceof CsipSetCoordinatorProfile)) {
-                Log.w(TAG, "Skip ASHA grouping since this device supports CSIP");
                 continue;
             }
 
@@ -486,9 +488,17 @@ public class HearingAidDeviceManager {
             if (device.isConnectedHearingAidDevice()
                     && (device.isActiveDevice(BluetoothProfile.HEARING_AID)
                     || device.isActiveDevice(BluetoothProfile.LE_AUDIO))) {
-                setAudioRoutingConfig(device);
+                setAudioRoutingConfigFeatureFlagsVersion(device);
             } else {
-                clearAudioRoutingConfig();
+                clearAudioRoutingConfigFeatureFlagsVersion();
+            }
+        }
+
+        if (com.android.settingslib.flags.Flags.hearingDevicesGranularOutputRouting()) {
+            if (isActiveHearingDevice(device)) {
+                setAudioRouting(device);
+            } else {
+                clearAudioRouting(device);
             }
         }
         if (com.android.settingslib.flags.Flags.hearingDevicesInputRoutingControl()) {
@@ -543,7 +553,7 @@ public class HearingAidDeviceManager {
         }
     }
 
-    private void setAudioRoutingConfig(CachedBluetoothDevice device) {
+    private void setAudioRoutingConfigFeatureFlagsVersion(CachedBluetoothDevice device) {
         AudioDeviceAttributes hearingDeviceAttributes =
                 mRoutingHelper.getMatchedHearingDeviceAttributesForOutput(device);
         if (hearingDeviceAttributes == null) {
@@ -556,10 +566,6 @@ public class HearingAidDeviceManager {
                 Settings.Secure.HEARING_AID_CALL_ROUTING, RoutingValue.AUTO);
         final int mediaRoutingValue = Settings.Secure.getInt(mContentResolver,
                 Settings.Secure.HEARING_AID_MEDIA_ROUTING, RoutingValue.AUTO);
-        final int ringtoneRoutingValue = Settings.Secure.getInt(mContentResolver,
-                Settings.Secure.HEARING_AID_RINGTONE_ROUTING, RoutingValue.AUTO);
-        final int systemSoundsRoutingValue = Settings.Secure.getInt(mContentResolver,
-                Settings.Secure.HEARING_AID_NOTIFICATION_ROUTING, RoutingValue.AUTO);
 
         setPreferredDeviceRoutingStrategies(
                 HearingAidAudioRoutingConstants.CALL_ROUTING_ATTRIBUTES,
@@ -567,15 +573,9 @@ public class HearingAidDeviceManager {
         setPreferredDeviceRoutingStrategies(
                 HearingAidAudioRoutingConstants.MEDIA_ROUTING_ATTRIBUTES,
                 hearingDeviceAttributes, mediaRoutingValue);
-        setPreferredDeviceRoutingStrategies(
-                HearingAidAudioRoutingConstants.RINGTONE_ROUTING_ATTRIBUTES,
-                hearingDeviceAttributes, ringtoneRoutingValue);
-        setPreferredDeviceRoutingStrategies(
-                HearingAidAudioRoutingConstants.NOTIFICATION_ROUTING_ATTRIBUTES,
-                hearingDeviceAttributes, systemSoundsRoutingValue);
     }
 
-    private void clearAudioRoutingConfig() {
+    private void clearAudioRoutingConfigFeatureFlagsVersion() {
         // Don't need to pass hearingDevice when we want to reset it (set to AUTO).
         setPreferredDeviceRoutingStrategies(
                 HearingAidAudioRoutingConstants.CALL_ROUTING_ATTRIBUTES,
@@ -583,27 +583,74 @@ public class HearingAidDeviceManager {
         setPreferredDeviceRoutingStrategies(
                 HearingAidAudioRoutingConstants.MEDIA_ROUTING_ATTRIBUTES,
                 /* hearingDevice = */ null, RoutingValue.AUTO);
-        setPreferredDeviceRoutingStrategies(
-                HearingAidAudioRoutingConstants.RINGTONE_ROUTING_ATTRIBUTES,
-                /* hearingDevice = */ null, RoutingValue.AUTO);
-        setPreferredDeviceRoutingStrategies(
-                HearingAidAudioRoutingConstants.NOTIFICATION_ROUTING_ATTRIBUTES,
-                /* hearingDevice = */ null, RoutingValue.AUTO);
     }
 
-    private void setPreferredDeviceRoutingStrategies(int[] attributeSdkUsageList,
-            AudioDeviceAttributes hearingDevice,
-            @RoutingValue int routingValue) {
+    private void setAudioRouting(CachedBluetoothDevice device) {
+        AudioDeviceAttributes deviceAttributes =
+                mRoutingHelper.getMatchedHearingDeviceAttributesForOutput(device);
+        if (deviceAttributes == null) {
+            Log.w(TAG, "Can not find expected AudioDeviceAttributes for hearing device: "
+                    + device.getDevice().getAnonymizedAddress());
+            return;
+        }
+
+        final int ringtoneRoutingValue = Settings.Secure.getInt(mContentResolver,
+                Settings.Secure.HEARING_AID_RINGTONE_ROUTING, RoutingValue.AUTO);
+        final int notificationRoutingValue = Settings.Secure.getInt(mContentResolver,
+                Settings.Secure.HEARING_AID_NOTIFICATION_ROUTING, RoutingValue.AUTO);
+
+        configureRoutingStrategies(
+                HearingAidAudioRoutingConstants.RINGTONE_ROUTING_ATTRIBUTES,
+                deviceAttributes, ringtoneRoutingValue);
+        configureRoutingStrategies(
+                HearingAidAudioRoutingConstants.NOTIFICATION_ROUTING_ATTRIBUTES,
+                deviceAttributes, notificationRoutingValue);
+    }
+
+    private void clearAudioRouting(CachedBluetoothDevice device) {
+        final List<AudioProductStrategy> ringtoneStrategy =
+                mRoutingHelper.getSupportedStrategies(
+                        HearingAidAudioRoutingConstants.RINGTONE_ROUTING_ATTRIBUTES);
+        final List<AudioProductStrategy> notificationStrategy =
+                mRoutingHelper.getSupportedStrategies(
+                        HearingAidAudioRoutingConstants.NOTIFICATION_ROUTING_ATTRIBUTES);
+
+        mRoutingHelper.removeDevicesStrategies(ringtoneStrategy, device);
+        mRoutingHelper.removeDevicesStrategies(notificationStrategy, device);
+    }
+
+    private void setPreferredDeviceRoutingStrategies(int[] audioAttributeUsages,
+            AudioDeviceAttributes deviceAttributes, @RoutingValue int routingValue) {
         final List<AudioProductStrategy> supportedStrategies =
-                mRoutingHelper.getSupportedStrategies(attributeSdkUsageList);
+                mRoutingHelper.getSupportedStrategies(audioAttributeUsages);
 
         final boolean status = mRoutingHelper.setPreferredDeviceRoutingStrategies(
-                supportedStrategies, hearingDevice, routingValue);
+                supportedStrategies, deviceAttributes, routingValue);
 
         if (!status) {
-            Log.w(TAG, "routingStrategies: " + supportedStrategies.toString() + "routingValue: "
-                    + routingValue + " fail to configure AudioProductStrategy");
+            Log.d(TAG, "routingStrategies: " + supportedStrategies.toString() + "routingValue: "
+                    + routingValue + " fail to setPreferredDeviceRoutingStrategies");
         }
+    }
+
+    private void configureRoutingStrategies(int[] audioAttributeUsages,
+            @Nullable AudioDeviceAttributes deviceAttributes, @RoutingValue int routingValue) {
+        final List<AudioProductStrategy> supportedStrategies =
+                mRoutingHelper.getSupportedStrategies(audioAttributeUsages);
+
+        final boolean status = mRoutingHelper.configureRoutingStrategies(supportedStrategies,
+                deviceAttributes, routingValue);
+
+        if (!status) {
+            Log.d(TAG, "routingStrategies: " + supportedStrategies.toString() + "routingValue: "
+                    + routingValue + " fail to configureRoutingStrategies");
+        }
+    }
+
+    boolean isActiveHearingDevice(CachedBluetoothDevice device) {
+        return device.isHearingDevice()
+                && (device.isActiveDevice(BluetoothProfile.HEARING_AID)
+                || device.isActiveDevice(BluetoothProfile.LE_AUDIO));
     }
 
     CachedBluetoothDevice findMainDevice(CachedBluetoothDevice device) {

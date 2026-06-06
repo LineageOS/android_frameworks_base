@@ -16,11 +16,13 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -32,6 +34,7 @@ import java.util.Objects;
  * capabilities. The capabilities are described by a byte array, which is defined by a
  * particular standard. This is used when the format is unrecognized to the platform.
  */
+@RavenwoodKeepWholeClass
 public class AudioDescriptor implements Parcelable {
     /**
      * The audio standard is not specified.
@@ -50,7 +53,7 @@ public class AudioDescriptor implements Parcelable {
      */
     public static final int STANDARD_VSADB = 3;
 
-    /** @hide */
+    @Hide
     @IntDef({
             STANDARD_NONE,
             STANDARD_EDID,
@@ -65,7 +68,6 @@ public class AudioDescriptor implements Parcelable {
     private final int mEncapsulationType;
 
     /**
-     * @hide
      * Constructor from standard, encapsulation type and descriptor
      * @param standard the standard of the audio descriptor
      * @param encapsulationType the encapsulation type of the audio descriptor

@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringDef;
@@ -35,7 +36,7 @@ public final class DsmccResponse extends BroadcastInfoResponse implements Parcel
     private static final @TvInputManager.BroadcastInfoType int RESPONSE_TYPE =
             TvInputManager.BROADCAST_INFO_TYPE_DSMCC;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @StringDef(prefix = "BIOP_MESSAGE_TYPE_", value = {
             BIOP_MESSAGE_TYPE_DIRECTORY,

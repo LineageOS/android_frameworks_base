@@ -127,8 +127,7 @@ public class HotspotControllerImpl implements HotspotController, WifiManager.Sof
      */
     @Override
     public boolean isHotspotSupported() {
-        return mIsTetheringSupportedConfig && mIsTetheringSupported && mHasTetherableWifiRegexs
-                && UserManager.get(mContext).isUserAdmin(mUserTracker.getUserId());
+        return mIsTetheringSupportedConfig && mIsTetheringSupported && mHasTetherableWifiRegexs;
     }
 
     public void dump(PrintWriter pw, String[] args) {

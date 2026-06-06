@@ -26,6 +26,7 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.IAccessibilityServiceClient;
 import android.accessibilityservice.IAccessibilityServiceConnection;
 import android.accessibilityservice.MagnificationConfig;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -51,6 +52,7 @@ import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.ravenwood.annotation.RavenwoodRedirect;
 import android.util.ArraySet;
 import android.util.DebugUtils;
 import android.util.Log;
@@ -190,8 +192,6 @@ public final class UiAutomation {
     /**
      * UiAutomation sets {@link AccessibilityServiceInfo#isAccessibilityTool()} true by default.
      * This flag provides the option to set this field false for tests exercising that property.
-     *
-     * @hide
      */
     @TestApi
     public static final int FLAG_NOT_ACCESSIBILITY_TOOL = 0x00000004;
@@ -199,8 +199,6 @@ public final class UiAutomation {
     /**
      * Returned by {@link #getAdoptedShellPermissions} to indicate that all permissions have been
      * adopted using {@link #adoptShellPermissionIdentity}.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -283,9 +281,8 @@ public final class UiAutomation {
      *
      * @param context the context associated with the automation
      * @param connection The connection for performing privileged operations.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeep
     public UiAutomation(Context context, IUiAutomationConnection connection) {
         this(getDisplayId(context), context.getMainLooper(), connection);
@@ -300,9 +297,8 @@ public final class UiAutomation {
      * @param connection The connection for performing privileged operations.
      *
      * @deprecated use {@link #UiAutomation(Context, IUiAutomationConnection)} instead
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public UiAutomation(Looper looper, IUiAutomationConnection connection) {
@@ -326,9 +322,8 @@ public final class UiAutomation {
     /**
      * Connects this UiAutomation to the accessibility introspection APIs with default flags
      * and default timeout.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void connect() {
         try {
@@ -340,9 +335,8 @@ public final class UiAutomation {
 
     /**
      * Connects this UiAutomation to the accessibility introspection APIs with default timeout.
-     *
-     * @hide
      */
+    @Hide
     public void connect(int flags) {
         try {
             connectWithTimeout(flags, CONNECT_TIMEOUT_MILLIS);
@@ -362,8 +356,8 @@ public final class UiAutomation {
      * @throws IllegalStateException If the connection to the accessibility subsystem is already
      *            established.
      * @throws TimeoutException If not connected within the timeout
-     * @hide
      */
+    @Hide
     public void connectWithTimeout(int flags, long timeoutMillis) throws TimeoutException {
         if (DEBUG) {
             Log.d(LOG_TAG, "connectWithTimeout: user=" + Process.myUserHandle().getIdentifier()
@@ -426,18 +420,16 @@ public final class UiAutomation {
      * Get the flags used to connect the service.
      *
      * @return The flags used to connect
-     *
-     * @hide
      */
+    @Hide
     public int getFlags() {
         return mFlags;
     }
 
     /**
      * Disconnects this UiAutomation from the accessibility introspection APIs.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void disconnect() {
         synchronized (mLock) {
@@ -470,9 +462,8 @@ public final class UiAutomation {
      * The id of the {@link IAccessibilityInteractionConnection} for querying
      * the screen content. This is here for legacy purposes since some tools use
      * hidden APIs to introspect the screen.
-     *
-     * @hide
      */
+    @Hide
     public int getConnectionId() {
         synchronized (mLock) {
             throwIfNotConnectedLocked();
@@ -484,9 +475,8 @@ public final class UiAutomation {
      * Reports if the object has been destroyed
      *
      * @return {code true} if the object has been destroyed.
-     *
-     * @hide
      */
+    @Hide
     public boolean isDestroyed() {
         return mIsDestroyed;
     }
@@ -510,8 +500,6 @@ public final class UiAutomation {
     /**
      * Destroy this UiAutomation. After calling this method, attempting to use the object will
      * result in errors.
-     *
-     * @hide
      */
     @TestApi
     public void destroy() {
@@ -544,7 +532,6 @@ public final class UiAutomation {
      *
      * @param node the node to check.
      * @return {@code true} if {@code node} is in the cache.
-     * @hide
      * @see AccessibilityService#isNodeInCache(AccessibilityNodeInfo)
      */
     @TestApi
@@ -565,8 +552,8 @@ public final class UiAutomation {
      * Provides reference to the cache through a locked connection.
      *
      * @return the accessibility cache.
-     * @hide
      */
+    @Hide
     public @Nullable AccessibilityCache getCache() {
         final int connectionId;
         synchronized (mLock) {
@@ -584,7 +571,7 @@ public final class UiAutomation {
      * replace any previous adoption. Note that your permission state becomes that of the shell UID
      * and it is not a combination of your and the shell UID permissions.
      * <p>
-     * <strong>Note:<strong/> Calling this method adopts all shell permissions and overrides
+     * <strong>Note:</strong> Calling this method adopts all shell permissions and overrides
      * any subset of adopted permissions via {@link #adoptShellPermissionIdentity(String...)}.
      *
      * @see #adoptShellPermissionIdentity(String...)
@@ -607,7 +594,7 @@ public final class UiAutomation {
      * this method, or {@link #adoptShellPermissionIdentity()} a subsequent call will replace any
      * previous adoption.
      * <p>
-     * <strong>Note:<strong/> This method behave differently from
+     * <strong>Note:</strong> This method behave differently from
      * {@link #adoptShellPermissionIdentity()}. Only the listed permissions will use the shell
      * identity and other permissions will still check against the original UID
      *
@@ -647,8 +634,6 @@ public final class UiAutomation {
      * Returns a list of adopted shell permissions using {@link #adoptShellPermissionIdentity},
      * returns and empty set if no permissions are adopted and {@link #ALL_PERMISSIONS} if all
      * permissions are adopted.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -672,8 +657,6 @@ public final class UiAutomation {
      *
      * @see PackageManager#PERMISSION_GRANTED
      * @see PackageManager#PERMISSION_DENIED
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -691,8 +674,6 @@ public final class UiAutomation {
      *
      * @param uid The UID of the app whose permission is overridden
      * @param permission The permission whose state will no longer be overridden
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -709,8 +690,6 @@ public final class UiAutomation {
      * root user.
      *
      * @param uid The UID of the app whose permissions will no longer be overridden
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -724,8 +703,6 @@ public final class UiAutomation {
 
     /**
      * Clears all overridden permissions on the device. UiAutomation must be connected to root user.
-     *
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi")
@@ -856,7 +833,7 @@ public final class UiAutomation {
 
     /**
      * Gets the windows on the screen associated with the {@link UiAutomation} context (usually the
-     * {@link android.view.Display#DEFAULT_DISPLAY default display).
+     * {@link android.view.Display#DEFAULT_DISPLAY default display}.
      *
      * <p>
      * This method returns only the windows that a sighted user can interact with, as opposed to
@@ -940,9 +917,8 @@ public final class UiAutomation {
      * @return The root info.
      * @throws IllegalStateException If the connection to the accessibility subsystem is not
      * established.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public AccessibilityNodeInfo getRootInActiveWindow(
             @AccessibilityNodeInfo.PrefetchingStrategy int prefetchingStrategy) {
@@ -989,7 +965,6 @@ public final class UiAutomation {
      *   (com.android.cts.input.UinputDevice) or hid devices (com.android.cts.input.HidDevice).
      *   Alternatively, InjectInputInProcess (com.android.cts.input.InjectInputProcess) can be used
      *   for in-process injection.
-     * @hide
      */
     @TestApi
     @Deprecated  // Deprecated for CTS tests
@@ -1020,7 +995,6 @@ public final class UiAutomation {
      *   (com.android.cts.input.UinputDevice) or hid devices (com.android.cts.input.HidDevice).
      *   Alternatively, InjectInputInProcess (com.android.cts.input.InjectInputProcess) can be used
      *   for in-process injection.
-     * @hide
      */
     @TestApi
     @Deprecated
@@ -1063,8 +1037,6 @@ public final class UiAutomation {
     /**
      * A request for WindowManagerService to wait until all animations have completed and input
      * information has been sent from WindowManager to native InputManager.
-     *
-     * @hide
      */
     @TestApi
     public void syncInputTransactions() {
@@ -1082,8 +1054,6 @@ public final class UiAutomation {
      *
      * @param waitForAnimations Whether to wait for all window container animations and surface
      *   operations to complete.
-     *
-     * @hide
      */
     @TestApi
     public void syncInputTransactions(boolean waitForAnimations) {
@@ -1111,6 +1081,7 @@ public final class UiAutomation {
      * @see #ROTATION_FREEZE_CURRENT
      * @see #ROTATION_UNFREEZE
      */
+    @RavenwoodRedirect(comment = "Exposed in 'experimental' mode only")
     public boolean setRotation(int rotation) {
         switch (rotation) {
             case ROTATION_FREEZE_0:
@@ -1333,7 +1304,6 @@ public final class UiAutomation {
      * a valid display.
      * @throws IOException If an error occurs while creating the screenshot or processing the
      * captured screenshot into a bitmap.
-     * @hide
      */
     @TestApi
     @NonNull
@@ -1626,7 +1596,6 @@ public final class UiAutomation {
     /**
      * @deprecated replaced by
      *             {@link #grantRuntimePermissionAsUser(String, String, UserHandle)}.
-     * @hide
      */
     @Deprecated
     @TestApi
@@ -1679,7 +1648,6 @@ public final class UiAutomation {
     /**
      * @deprecated replaced by
      *             {@link #revokeRuntimePermissionAsUser(String, String, UserHandle)}.
-     * @hide
      */
     @Deprecated
     @TestApi
@@ -1724,6 +1692,8 @@ public final class UiAutomation {
      *
      * @see #adoptShellPermissionIdentity()
      */
+    @RavenwoodRedirect(comment = "Exposed in 'experimental' mode only, where"
+            + " all commands will be ignored and logged as a warning")
     public ParcelFileDescriptor executeShellCommand(String command) {
         warnIfBetterCommand(command);
 
@@ -1788,9 +1758,7 @@ public final class UiAutomation {
         return executeShellCommandInternal(command, true /* includeStderr */);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public int getDisplayId() {
         return mDisplayId;

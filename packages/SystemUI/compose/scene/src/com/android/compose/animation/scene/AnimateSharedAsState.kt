@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.annotation.FrequentlyChangingValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
@@ -31,8 +32,13 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
+import androidx.compose.ui.util.fastForEach
 import androidx.compose.ui.util.fastLastOrNull
+import com.android.compose.animation.scene.content.element.ElementLookup
 import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.compose.animation.scene.util.Cache
+import com.android.compose.animation.scene.util.StlFlags
+import kotlin.collections.get
 import kotlin.math.roundToInt
 
 /**
@@ -55,6 +61,8 @@ import kotlin.math.roundToInt
  */
 @Stable
 interface AnimatedState<T> : State<T> {
+    @get:FrequentlyChangingValue override val value: T
+
     /**
      * Return a [State] that can be read during composition.
      *
@@ -277,25 +285,19 @@ internal fun <T> animateSharedValueAsState(
     type: SharedValueType<T, *>,
     canOverflow: Boolean,
 ): AnimatedState<T> {
+    val sharedTargetValue = SharedTargetValue(layoutImpl.state, value)
     DisposableEffect(layoutImpl, content, element, key) {
         // Create the associated maps that hold the current value for each (element, content) pair.
         val valueMap = layoutImpl.sharedValues.getOrPut(key) { mutableMapOf() }
         val sharedValue = valueMap.getOrPut(element) { SharedValue(type) } as SharedValue<T, *>
         val targetValues = sharedValue.targetValues
-        targetValues[content] = value
+        targetValues[content] = sharedTargetValue
 
         onDispose {
             // Remove the value associated to the current scene, and eventually remove the maps if
             // they are empty.
             targetValues.remove(content)
-
-            if (targetValues.isEmpty() && valueMap[element] === sharedValue) {
-                valueMap.remove(element)
-
-                if (valueMap.isEmpty() && layoutImpl.sharedValues[key] === valueMap) {
-                    layoutImpl.sharedValues.remove(key)
-                }
-            }
+            maybePruneMaps(layoutImpl, element, key, valueMap, sharedValue, targetValues)
         }
     }
 
@@ -306,12 +308,76 @@ internal fun <T> animateSharedValueAsState(
             error("value is equal to $value, which is the undefined value for this type.")
         }
 
-        sharedValue<T, Any>(layoutImpl, key, element).targetValues[content] = value
+        sharedValue<T, Any>(layoutImpl, key, element).targetValues[content] = sharedTargetValue
+    }
+
+    // Propagate the value to ancestor STLs if this content is the current scene. Note that only
+    // scenes can propagate their shared values to ancestor STLs, because multiple overlays with
+    // different values could be shown and there is no way to decide why one should be propagated.
+    if (
+        layoutImpl.ancestors.isNotEmpty() &&
+            content is SceneKey &&
+            layoutImpl.state.currentScene == content
+    ) {
+        DisposableEffect(sharedTargetValue) {
+            val valueMap = layoutImpl.sharedValues.getValue(key)
+            val sharedValue = valueMap.getValue(element) as SharedValue<T, *>
+            val targetValues = sharedValue.targetValues
+
+            layoutImpl.ancestors.fastForEach { ancestor ->
+                val previousTarget = targetValues[ancestor.inContent]
+                if (previousTarget == null || previousTarget.sourceState == layoutImpl.state) {
+                    targetValues[ancestor.inContent] = sharedTargetValue
+                }
+            }
+
+            onDispose {
+                layoutImpl.ancestors.fastForEach { ancestor ->
+                    if (targetValues[ancestor.inContent] == sharedTargetValue) {
+                        targetValues.remove(ancestor.inContent)
+                    }
+                }
+
+                maybePruneMaps(layoutImpl, element, key, valueMap, sharedValue, targetValues)
+            }
+        }
     }
 
     return remember(layoutImpl, content, element, canOverflow) {
-        AnimatedStateImpl<T, Any>(layoutImpl, content, element, key, canOverflow)
+        AnimatedStateImpl<T, Any>(
+            layoutImpl,
+            content,
+            element,
+            key,
+            canOverflow,
+            fallbackValue = value,
+        )
     }
+}
+
+private fun maybePruneMaps(
+    layoutImpl: SceneTransitionLayoutImpl,
+    element: ElementKey?,
+    key: ValueKey,
+    valueMap: MutableMap<ElementKey?, SharedValue<*, *>>,
+    sharedValue: SharedValue<*, *>,
+    targetValues: Map<ContentKey, *>,
+) {
+    if (targetValues.isEmpty() && valueMap[element] === sharedValue) {
+        valueMap.remove(element)
+
+        if (valueMap.isEmpty() && layoutImpl.sharedValues[key] === valueMap) {
+            layoutImpl.sharedValues.remove(key)
+        }
+    }
+}
+
+private fun <T, Delta> sharedValueOrNull(
+    layoutImpl: SceneTransitionLayoutImpl,
+    key: ValueKey,
+    element: ElementKey?,
+): SharedValue<T, Delta>? {
+    return layoutImpl.sharedValues[key]?.get(element)?.let { it as SharedValue<T, Delta> }
 }
 
 private fun <T, Delta> sharedValue(
@@ -319,8 +385,7 @@ private fun <T, Delta> sharedValue(
     key: ValueKey,
     element: ElementKey?,
 ): SharedValue<T, Delta> {
-    return layoutImpl.sharedValues[key]?.get(element)?.let { it as SharedValue<T, Delta> }
-        ?: error(valueReadTooEarlyMessage(key))
+    return sharedValueOrNull(layoutImpl, key, element) ?: error(valueReadTooEarlyMessage(key))
 }
 
 private fun valueReadTooEarlyMessage(key: ValueKey) =
@@ -330,7 +395,7 @@ private fun valueReadTooEarlyMessage(key: ValueKey) =
 
 internal class SharedValue<T, Delta>(val type: SharedValueType<T, Delta>) {
     /** The target value of this shared value for each content. */
-    val targetValues = SnapshotStateMap<ContentKey, T>()
+    val targetValues = SnapshotStateMap<ContentKey, SharedTargetValue<T>>()
 
     /** The last value of this shared value. */
     var lastValue: T = type.unspecifiedValue
@@ -345,18 +410,35 @@ internal class SharedValue<T, Delta>(val type: SharedValueType<T, Delta>) {
     var lastTransition: TransitionState.Transition? = null
 }
 
+/**
+ * A holder for the target value of a [SharedValue] that keeps a reference of the [sourceState]
+ * owning that value, which is used to propagate shared value to ancestors from nested STLs.
+ */
+internal data class SharedTargetValue<T>(val sourceState: SceneTransitionLayoutState, val value: T)
+
 private class AnimatedStateImpl<T, Delta>(
     private val layoutImpl: SceneTransitionLayoutImpl,
     private val content: ContentKey,
     private val element: ElementKey?,
     private val key: ValueKey,
     private val canOverflow: Boolean,
+    private val fallbackValue: T, // needed because of b/432799675.
 ) : AnimatedState<T> {
     override val value: T
         get() = value()
 
+    private val lookupCache = Cache<Element, ElementLookup> { ElementLookup(it) }
+
+    private val elementStateCache =
+        Cache<Element, Int, TransitionState> { element, _ ->
+            elementState(layoutImpl, lookupCache.get(element))
+        }
+
+    private val phaseSafeRootState = layoutImpl.getPhaseSafeRootState()
+
     private fun value(): T {
-        val sharedValue = sharedValue<T, Delta>(layoutImpl, key, element)
+        val sharedValue =
+            sharedValueOrNull<T, Delta>(layoutImpl, key, element) ?: return fallbackValue
         val transition = transition(sharedValue)
         val value: T =
             valueOrNull(sharedValue, transition)
@@ -364,13 +446,15 @@ private class AnimatedStateImpl<T, Delta>(
                 // scene value, but we have to because code of removed nodes can still run if they
                 // are placed with a graphics layer.
                 ?: sharedValue[content]
-                ?: error(valueReadTooEarlyMessage(key))
+                ?: return fallbackValue
         val interruptedValue = computeInterruptedValue(sharedValue, transition, value)
         sharedValue.lastValue = interruptedValue
         return interruptedValue
     }
 
-    private operator fun SharedValue<T, *>.get(content: ContentKey): T? = targetValues[content]
+    private operator fun SharedValue<T, *>.get(content: ContentKey): T? {
+        return targetValues[content]?.value
+    }
 
     private fun valueOrNull(
         sharedValue: SharedValue<T, *>,
@@ -432,17 +516,35 @@ private class AnimatedStateImpl<T, Delta>(
         val targetValues = sharedValue.targetValues
         val transition =
             if (element != null) {
-                layoutImpl.elements[element]?.let { element ->
-                    elementState(
-                        listOf(layoutImpl.state.transitionStates),
-                        elementKey = element.key,
-                        isInContent = { it in element.stateByContent },
-                    )
-                        as? TransitionState.Transition
+                if (Flags.redesignElementState()) {
+                    layoutImpl.elements[element]?.let { element ->
+                        if (StlFlags.cacheElementState()) {
+                            elementStateCache.get(element, phaseSafeRootState.version)
+                        } else {
+                            elementState(layoutImpl, lookupCache.get(element))
+                        }
+                            as? TransitionState.Transition
+                    }
+                } else {
+                    layoutImpl.elements[element]?.let { element ->
+                        elementState(
+                            getAllNestedTransitionStates(layoutImpl),
+                            elementKey = element.key,
+                            isInContent = { it in element.stateByContent },
+                        )
+                            as? TransitionState.Transition
+                    }
                 }
             } else {
-                layoutImpl.state.currentTransitions.fastLastOrNull { transition ->
-                    transition.fromContent in targetValues || transition.toContent in targetValues
+                getAllNestedTransitionStates(layoutImpl).fastFirstNotNullOfOrNull { transitionStates
+                    ->
+                    transitionStates
+                        .fastLastOrNull { transitionState ->
+                            transitionState is TransitionState.Transition &&
+                                (transitionState.fromContent in targetValues ||
+                                    transitionState.toContent in targetValues)
+                        }
+                        ?.let { it as TransitionState.Transition }
                 }
             }
 
@@ -503,4 +605,14 @@ private class AnimatedStateImpl<T, Delta>(
 
         return state
     }
+}
+
+private inline fun <T, R : Any> List<T>.fastFirstNotNullOfOrNull(transform: (T) -> R?): R? {
+    fastForEach { element ->
+        val result = transform(element)
+        if (result != null) {
+            return result
+        }
+    }
+    return null
 }

@@ -19,6 +19,7 @@ package android.app.time;
 import static android.app.time.DetectorStatusTypes.DetectorStatus;
 import static android.app.time.DetectorStatusTypes.requireValidDetectorStatus;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -28,9 +29,8 @@ import java.util.Objects;
 /**
  * Information about the status of the automatic time zone detector. Used by SettingsUI to display
  * status information to the user.
- *
- * @hide
  */
+@Hide
 public final class TimeZoneDetectorStatus implements Parcelable {
 
     private final @DetectorStatus int mDetectorStatus;
@@ -64,31 +64,39 @@ public final class TimeZoneDetectorStatus implements Parcelable {
     @Override
     public String toString() {
         return "TimeZoneDetectorStatus{"
-                + "mDetectorStatus=" + DetectorStatusTypes.detectorStatusToString(mDetectorStatus)
-                + ", mTelephonyTimeZoneAlgorithmStatus=" + mTelephonyTimeZoneAlgorithmStatus
-                + ", mLocationTimeZoneAlgorithmStatus=" + mLocationTimeZoneAlgorithmStatus
+                + "mDetectorStatus="
+                + DetectorStatusTypes.detectorStatusToString(mDetectorStatus)
+                + ", mTelephonyTimeZoneAlgorithmStatus="
+                + mTelephonyTimeZoneAlgorithmStatus
+                + ", mLocationTimeZoneAlgorithmStatus="
+                + mLocationTimeZoneAlgorithmStatus
                 + '}';
     }
 
-    public static final @NonNull Creator<TimeZoneDetectorStatus> CREATOR = new Creator<>() {
-        @Override
-        public TimeZoneDetectorStatus createFromParcel(Parcel in) {
-            @DetectorStatus int detectorStatus = in.readInt();
-            TelephonyTimeZoneAlgorithmStatus telephonyTimeZoneAlgorithmStatus =
-                    in.readParcelable(getClass().getClassLoader(),
-                            TelephonyTimeZoneAlgorithmStatus.class);
-            LocationTimeZoneAlgorithmStatus locationTimeZoneAlgorithmStatus =
-                    in.readParcelable(getClass().getClassLoader(),
-                            LocationTimeZoneAlgorithmStatus.class);
-            return new TimeZoneDetectorStatus(detectorStatus,
-                    telephonyTimeZoneAlgorithmStatus, locationTimeZoneAlgorithmStatus);
-        }
+    public static final @NonNull Creator<TimeZoneDetectorStatus> CREATOR =
+            new Creator<>() {
+                @Override
+                public TimeZoneDetectorStatus createFromParcel(Parcel in) {
+                    @DetectorStatus int detectorStatus = in.readInt();
+                    TelephonyTimeZoneAlgorithmStatus telephonyTimeZoneAlgorithmStatus =
+                            in.readParcelable(
+                                    getClass().getClassLoader(),
+                                    TelephonyTimeZoneAlgorithmStatus.class);
+                    LocationTimeZoneAlgorithmStatus locationTimeZoneAlgorithmStatus =
+                            in.readParcelable(
+                                    getClass().getClassLoader(),
+                                    LocationTimeZoneAlgorithmStatus.class);
+                    return new TimeZoneDetectorStatus(
+                            detectorStatus,
+                            telephonyTimeZoneAlgorithmStatus,
+                            locationTimeZoneAlgorithmStatus);
+                }
 
-        @Override
-        public TimeZoneDetectorStatus[] newArray(int size) {
-            return new TimeZoneDetectorStatus[size];
-        }
-    };
+                @Override
+                public TimeZoneDetectorStatus[] newArray(int size) {
+                    return new TimeZoneDetectorStatus[size];
+                }
+            };
 
     @Override
     public int describeContents() {
@@ -118,7 +126,9 @@ public final class TimeZoneDetectorStatus implements Parcelable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(mDetectorStatus, mTelephonyTimeZoneAlgorithmStatus,
+        return Objects.hash(
+                mDetectorStatus,
+                mTelephonyTimeZoneAlgorithmStatus,
                 mLocationTimeZoneAlgorithmStatus);
     }
 }

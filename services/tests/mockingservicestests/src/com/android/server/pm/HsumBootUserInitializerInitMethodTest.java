@@ -20,21 +20,15 @@ import static android.os.UserHandle.USER_NULL;
 import static android.os.UserHandle.USER_SYSTEM;
 import static android.content.pm.UserInfo.FLAG_ADMIN;
 import static android.content.pm.UserInfo.FLAG_FULL;
-import static android.content.pm.UserInfo.FLAG_MAIN;
 import static android.content.pm.UserInfo.FLAG_SYSTEM;
 
 import static com.android.server.pm.HsumBootUserInitializerInitMethodTest.ExpectedResult.ADMIN_USER_CREATED;
-import static com.android.server.pm.HsumBootUserInitializerInitMethodTest.ExpectedResult.FIRST_ADMIN_USER_PROMOTED_TO_MAIN;
 import static com.android.server.pm.HsumBootUserInitializerInitMethodTest.ExpectedResult.MAIN_USER_CREATED;
-import static com.android.server.pm.HsumBootUserInitializerInitMethodTest.ExpectedResult.MAIN_USER_DEMOTED;
 import static com.android.server.pm.HsumBootUserInitializerInitMethodTest.ExpectedResult.NO_USER_CREATED;
-import static com.android.server.pm.HsumBootUserInitializerInitMethodTest.ExpectedResult.SECOND_ADMIN_USER_PROMOTED_TO_MAIN;
-import static com.android.server.pm.HsumBootUserInitializerInitMethodTest.InitialUsers.SYSTEM_AND_MAIN;
-import static com.android.server.pm.HsumBootUserInitializerInitMethodTest.InitialUsers.SYSTEM_AND_ADMINS;
-import static com.android.server.pm.HsumBootUserInitializerInitMethodTest.InitialUsers.SYSTEM_AND_ADMINS_FIRST_ADMIN_UNPROMOTABLE;
 import static com.android.server.pm.HsumBootUserInitializerInitMethodTest.InitialUsers.SYSTEM_AND_REGULAR;
 import static com.android.server.pm.HsumBootUserInitializerInitMethodTest.InitialUsers.SYSTEM_ONLY;
 
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -43,9 +37,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.annotation.Nullable;
-import android.annotation.SpecialUsers.CanBeNULL;
 import android.annotation.UserIdInt;
-import android.content.ContentResolver;
+import android.content.Context;
 import android.content.pm.UserInfo;
 import android.content.pm.UserInfo.UserInfoFlag;
 import android.os.UserManager;
@@ -55,6 +48,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Log;
 
 import com.android.server.am.ActivityManagerService;
+import com.android.server.pm.UserFilter.DeathPredictor;
 import com.android.server.utils.TimingsTraceAndSlog;
 
 import com.google.common.truth.Expect;
@@ -66,14 +60,16 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.Parameterized;
 import org.junit.runners.Parameterized.Parameters;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
+import org.mockito.invocation.InvocationOnMock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.List;
+import java.util.stream.Collectors;
 
 @RunWith(Parameterized.class)
 public final class HsumBootUserInitializerInitMethodTest {
@@ -85,19 +81,11 @@ public final class HsumBootUserInitializerInitMethodTest {
     @UserIdInt
     private static final int ADMIN_USER_ID = 8;
     @UserIdInt
-    private static final int ANOTHER_ADMIN_USER_ID = 15;
-    @UserIdInt
     private static final int REGULAR_USER_ID = 16;
 
     // Pre-defined users. NOTE: only setting basic flags and not setting UserType.
     private final UserInfo mHeadlessSystemUser =
             createUser(USER_SYSTEM, FLAG_SYSTEM | FLAG_ADMIN);
-    private final UserInfo mMainUser =
-            createUser(MAIN_USER_ID, FLAG_FULL | FLAG_MAIN | FLAG_ADMIN);
-    private final UserInfo mAdminUser =
-            createUser(ADMIN_USER_ID, FLAG_FULL | FLAG_ADMIN);
-    private final UserInfo mAnotherAdminUser =
-            createUser(ANOTHER_ADMIN_USER_ID, FLAG_FULL | FLAG_ADMIN);
     private final UserInfo mRegularUser =
             createUser(REGULAR_USER_ID, FLAG_FULL);
 
@@ -119,58 +107,77 @@ public final class HsumBootUserInitializerInitMethodTest {
     @Mock
     private PackageManagerService mMockPms;
     @Mock
-    private ContentResolver mMockContentResolver;
+    private Context mMockContext;
 
     @Nullable // Must be created in the same thread that it's used
     private TimingsTraceAndSlog mTracer;
 
     private final boolean mShouldAlwaysHaveMainUser;
     private final boolean mShouldCreateInitialUser;
+    private final boolean mRequiresAdmin;
     private final InitialUsers mInitialUsers;
     private final ExpectedResult mExpectedResult;
 
+    // NOTE: do NOT auto-format lines below, otherwise it'd be harder to read; if repo upload fails,
+    // try 'repo upload --no-verify --ignore-hooks' instead (after fixing other reported issues)
+
+    // CHECKSTYLE:OFF Generated code
+
     /** Useless javadoc to make checkstyle happy... */
-    @Parameters(name = "{index}: hasMain={0},createInitial={1},initial={2},result={3}")
+    @Parameters(name = "{index}: needMain={0},createInitial={1},managed={2},initial={3},result={4}")
     public static Collection<Object[]> junitParametersPassedToConstructor() {
         return Arrays.asList(new Object[][] {
-                // shouldAlwaysHaveMainUser false, shouldCreateInitialUser false
-                { false, false, SYSTEM_ONLY, NO_USER_CREATED },
-                { false, false, SYSTEM_AND_MAIN, MAIN_USER_DEMOTED },
-                { false, false, SYSTEM_AND_ADMINS, NO_USER_CREATED },
-                { false, false, SYSTEM_AND_ADMINS_FIRST_ADMIN_UNPROMOTABLE, NO_USER_CREATED },
-                { false, false, SYSTEM_AND_REGULAR, NO_USER_CREATED },
-                // shouldAlwaysHaveMainUser false, shouldCreateInitialUser true
-                { false, true, SYSTEM_ONLY, ADMIN_USER_CREATED},
-                { false, true, SYSTEM_AND_MAIN, MAIN_USER_DEMOTED },
-                { false, true, SYSTEM_AND_ADMINS, NO_USER_CREATED },
-                { false, true, SYSTEM_AND_ADMINS_FIRST_ADMIN_UNPROMOTABLE, NO_USER_CREATED },
-                { false, true, SYSTEM_AND_REGULAR, NO_USER_CREATED },
-                // shouldAlwaysHaveMainUser true, shouldCreateInitialUser false
-                { true, false, SYSTEM_ONLY, MAIN_USER_CREATED },
-                { true, false, SYSTEM_AND_MAIN, NO_USER_CREATED },
-                { true, false, SYSTEM_AND_ADMINS, FIRST_ADMIN_USER_PROMOTED_TO_MAIN },
-                { true, false, SYSTEM_AND_ADMINS_FIRST_ADMIN_UNPROMOTABLE,
-                    SECOND_ADMIN_USER_PROMOTED_TO_MAIN },
-                { true, false, SYSTEM_AND_REGULAR, MAIN_USER_CREATED },
-                // shouldAlwaysHaveMainUser true, shouldCreateInitialUser true
-                { true, true, SYSTEM_ONLY, MAIN_USER_CREATED },
-                { true, true, SYSTEM_AND_MAIN, NO_USER_CREATED },
-                { true, true, SYSTEM_AND_ADMINS_FIRST_ADMIN_UNPROMOTABLE,
-                    SECOND_ADMIN_USER_PROMOTED_TO_MAIN },
-                { true, true, SYSTEM_AND_REGULAR, MAIN_USER_CREATED }
-        });
-    }
+
+    // Baseline: requiresAdmin(3rd arg)=true
+
+    // shouldAlwaysHaveMainUser=false, shouldCreateInitialUser=false
+    { false, false, true, SYSTEM_ONLY, NO_USER_CREATED }, // index 0
+    { false, false, true, SYSTEM_AND_REGULAR, NO_USER_CREATED },
+    // shouldAlwaysHaveMainUser=false, shouldCreateInitialUser=true
+    { false, true, true, SYSTEM_ONLY, ADMIN_USER_CREATED}, // index 2
+    { false, true, true, SYSTEM_AND_REGULAR, ADMIN_USER_CREATED },
+    // shouldAlwaysHaveMainUser=true, shouldCreateInitialUser=false
+    { true, false, true, SYSTEM_ONLY, MAIN_USER_CREATED }, // index 4
+    { true, false, true, SYSTEM_AND_REGULAR, MAIN_USER_CREATED },
+    // shouldAlwaysHaveMainUser=true, shouldCreateInitialUser=true
+    { true, true, true, SYSTEM_ONLY, MAIN_USER_CREATED }, // index 6
+    { true, true, true, SYSTEM_AND_REGULAR, MAIN_USER_CREATED },
+
+    // NOTE: if you add more arguments to the constructor, create a new block below by
+    // copying the "baseline" values above and changing the proper argument
+
+    // requiresAdmin(3rd arg)=false - all results should be NO_USER_CREATED
+
+    // shouldAlwaysHaveMainUser=false, shouldCreateInitialUser=false
+    { false, false, false, SYSTEM_ONLY, NO_USER_CREATED }, // index 8
+    { false, false, false, SYSTEM_AND_REGULAR, NO_USER_CREATED },
+    // shouldAlwaysHaveMainUser=false, shouldCreateInitialUser=true
+    { false, true, false, SYSTEM_ONLY, NO_USER_CREATED}, // index 10
+    { false, true, false, SYSTEM_AND_REGULAR, NO_USER_CREATED },
+    // shouldAlwaysHaveMainUser=true, shouldCreateInitialUser=false
+    { true, false, false, SYSTEM_ONLY, NO_USER_CREATED }, // index 12
+    { true, false, false, SYSTEM_AND_REGULAR, NO_USER_CREATED },
+    // shouldAlwaysHaveMainUser=true, shouldCreateInitialUser=true
+    { true, true, false, SYSTEM_ONLY, NO_USER_CREATED }, // index 14
+    { true, true, false, SYSTEM_AND_REGULAR, NO_USER_CREATED }
+
+    });}
+    // CHECKSTYLE:ON Generated code
 
     public HsumBootUserInitializerInitMethodTest(boolean shouldAlwaysHaveMainUser,
-            boolean shouldCreateInitialUser, InitialUsers initialUsers,
+            boolean shouldCreateInitialUser, boolean requiresAdmin, InitialUsers initialUsers,
             ExpectedResult expectedResult) {
         mShouldAlwaysHaveMainUser = shouldAlwaysHaveMainUser;
         mShouldCreateInitialUser = shouldCreateInitialUser;
+        mRequiresAdmin = requiresAdmin;
         mInitialUsers = initialUsers;
         mExpectedResult = expectedResult;
-        Log.i(TAG, "Constructor: shouldAlwaysHaveMainUser=" + shouldAlwaysHaveMainUser
-                + ", shouldCreateInitialUser=" + shouldCreateInitialUser
-                + ", initialUsers=" + initialUsers + ",expectedResult=" + expectedResult);
+        Log.i(TAG, "Constructor: "
+                + "mShouldAlwaysHaveMainUser=" + mShouldAlwaysHaveMainUser
+                + ", mShouldCreateInitialUser=" + mShouldCreateInitialUser
+                + ", mRequiresAdmin=" + mRequiresAdmin
+                + ", mInitialUsers=" + mInitialUsers
+                + ", mExpectedResult=" + mExpectedResult);
     }
 
     @Before
@@ -178,17 +185,6 @@ public final class HsumBootUserInitializerInitMethodTest {
         switch (mInitialUsers) {
             case SYSTEM_ONLY:
                 mockGetUsers(mHeadlessSystemUser);
-                mockGetMainUserId(USER_NULL);
-                break;
-            case SYSTEM_AND_MAIN:
-                mockGetUsers(mHeadlessSystemUser, mMainUser);
-                mockGetMainUserId(MAIN_USER_ID);
-                break;
-            case SYSTEM_AND_ADMINS_FIRST_ADMIN_UNPROMOTABLE:
-                mockPromoteToMainUserFails(ADMIN_USER_ID);
-                // fall through
-            case SYSTEM_AND_ADMINS:
-                mockGetUsers(mHeadlessSystemUser, mAdminUser, mAnotherAdminUser);
                 mockGetMainUserId(USER_NULL);
                 break;
             case SYSTEM_AND_REGULAR:
@@ -201,18 +197,8 @@ public final class HsumBootUserInitializerInitMethodTest {
             case ADMIN_USER_CREATED:
                 mockCreateNewUser(ADMIN_USER_ID);
                 break;
-            case FIRST_ADMIN_USER_PROMOTED_TO_MAIN:
-                mockPromoteToMainUser(ADMIN_USER_ID);
-                break;
-            case SECOND_ADMIN_USER_PROMOTED_TO_MAIN:
-                mockPromoteToMainUserFails(ADMIN_USER_ID);
-                mockPromoteToMainUser(ANOTHER_ADMIN_USER_ID);
-                break;
             case MAIN_USER_CREATED:
                 mockCreateNewUser(MAIN_USER_ID);
-                break;
-            case MAIN_USER_DEMOTED:
-                mockGetMainUserId(MAIN_USER_ID);
                 break;
             default:
                 // don't need to mock it
@@ -234,8 +220,7 @@ public final class HsumBootUserInitializerInitMethodTest {
     @Test
     @EnableFlags(FLAG_CREATE_INITIAL_USER)
     public void testFlagEnabled() {
-        var initializer = createHsumBootUserInitializer(mShouldAlwaysHaveMainUser,
-                mShouldCreateInitialUser);
+        var initializer = createHsumBootUserInitializer();
 
         initializer.init(mTracer);
 
@@ -243,35 +228,13 @@ public final class HsumBootUserInitializerInitMethodTest {
             case ADMIN_USER_CREATED:
                 expectAdminUserCreated();
                 expectSetBootUserId(ADMIN_USER_ID);
-                expectMainUserNotDemoted();
-                break;
-            case FIRST_ADMIN_USER_PROMOTED_TO_MAIN:
-                expectNoUserCreated();
-                expectSetBootUserIdNeverCalled();
-                expectAdminPromotedToMainUser(ADMIN_USER_ID);
-                expectAdminNotPromotedToMainUser(ANOTHER_ADMIN_USER_ID);
-                break;
-            case SECOND_ADMIN_USER_PROMOTED_TO_MAIN:
-                expectNoUserCreated();
-                expectSetBootUserIdNeverCalled();
-                // don't need to verify call to ADMIN_USER_ID - it was mocked to return false
-                expectAdminPromotedToMainUser(ANOTHER_ADMIN_USER_ID);
                 break;
             case MAIN_USER_CREATED:
                 expectMainUserCreated();
                 expectSetBootUserId(MAIN_USER_ID);
-                expectMainUserNotDemoted();
-                expectNoAdminPromotedToMainUser();
                 break;
             case NO_USER_CREATED:
                 expectNoUserCreated();
-                expectMainUserNotDemoted();
-                expectNoAdminPromotedToMainUser();
-                break;
-            case MAIN_USER_DEMOTED:
-                expectNoUserCreated();
-                expectMainUserDemoted();
-                expectNoAdminPromotedToMainUser();
                 break;
         }
     }
@@ -280,8 +243,8 @@ public final class HsumBootUserInitializerInitMethodTest {
     @Test
     @DisableFlags(FLAG_CREATE_INITIAL_USER)
     public void testFlagDisabled() {
-        var initializer =
-                createHsumBootUserInitializer(mShouldAlwaysHaveMainUser, mShouldCreateInitialUser);
+        assumeTrue("legacyInit() doesn't check whether device requires admin", mRequiresAdmin);
+        var initializer = createHsumBootUserInitializer();
 
         initializer.init(mTracer);
 
@@ -289,21 +252,20 @@ public final class HsumBootUserInitializerInitMethodTest {
             // When the flag is disabled, it shouldn't trigger the "create admin user" workflow
             case ADMIN_USER_CREATED:
             case NO_USER_CREATED:
-            case MAIN_USER_DEMOTED:
                 expectNoUserCreated();
                 break;
             case MAIN_USER_CREATED:
                 expectMainUserCreated();
                 break;
         }
-        expectMainUserNotDemoted();
     }
 
-    private HsumBootUserInitializer createHsumBootUserInitializer(
-            boolean shouldAlwaysHaveMainUser, boolean shouldCreateInitialUser) {
+    // TODO(b/409650316): need to be created on demand because behavior depend on value of flag
+    // FLAG_CREATE_INITIAL_USER; should be set on @BeforeMethod once flag is ramped up
+    private HsumBootUserInitializer createHsumBootUserInitializer() {
         mTracer = new TimingsTraceAndSlog(TAG);
-        return new HsumBootUserInitializer(mMockUms, mMockAms, mMockPms, mMockContentResolver,
-                shouldAlwaysHaveMainUser, shouldCreateInitialUser);
+        return new HsumBootUserInitializer(mMockUms, mMockAms, mMockPms, mShouldAlwaysHaveMainUser,
+                mShouldCreateInitialUser, mRequiresAdmin, mMockContext);
     }
 
     private void expectMainUserCreated() {
@@ -318,7 +280,8 @@ public final class HsumBootUserInitializerInitMethodTest {
         try {
             verify(mMockUms).createUserInternalUnchecked(/* name= */ null,
                     UserManager.USER_TYPE_FULL_SECONDARY, flags, /* parentId= */ USER_NULL,
-                    /* preCreated= */ false, /* disallowedPackages= */ null, /* token= */ null);
+                    /* preCreated= */ false, /* disallowedPackages= */ null, /* token= */ null,
+                    /* devicePolicyUserRestrictions= */ null);
         } catch (Exception e) {
             String msg = "didn't create user with flags " + flags;
             Log.e(TAG, msg, e);
@@ -329,7 +292,7 @@ public final class HsumBootUserInitializerInitMethodTest {
     private void expectNoUserCreated() {
         try {
             verify(mMockUms, never()).createUserInternalUnchecked(any(), any(), anyInt(), anyInt(),
-                    anyBoolean(), any(), any());
+                    anyBoolean(), any(), any(), any());
         } catch (Exception e) {
             String msg = "shouldn't have created any user";
             Log.e(TAG, msg, e);
@@ -339,56 +302,6 @@ public final class HsumBootUserInitializerInitMethodTest {
         // Since the user was not created, we can automatically infer that the boot user should not
         // have been set as well
         expectSetBootUserIdNeverCalled();
-    }
-
-    private void expectMainUserDemoted() {
-        try {
-            verify(mMockUms).demoteMainUser();
-        } catch (Exception e) {
-            String msg = "should have demoted main user";
-            Log.e(TAG, msg, e);
-            expect.withMessage(msg).fail();
-        }
-    }
-
-    private void expectMainUserNotDemoted() {
-        try {
-            verify(mMockUms, never()).demoteMainUser();
-        } catch (Exception e) {
-            String msg = "should not have demoted main user";
-            Log.e(TAG, msg, e);
-            expect.withMessage(msg).fail();
-        }
-    }
-
-    private void expectAdminPromotedToMainUser(@UserIdInt int userId) {
-        try {
-            verify(mMockUms).setMainUser(userId);
-        } catch (Exception e) {
-            String msg = "should have set main user as " + userId;
-            Log.e(TAG, msg, e);
-            expect.withMessage(msg).fail();
-        }
-    }
-
-    private void expectAdminNotPromotedToMainUser(@UserIdInt int userId) {
-        try {
-            verify(mMockUms, never()).setMainUser(userId);
-        } catch (Exception e) {
-            String msg = "should have not set main user as " + userId;
-            Log.e(TAG, msg, e);
-            expect.withMessage(msg).fail();
-        }
-    }
-
-    private void expectNoAdminPromotedToMainUser() {
-        try {
-            verify(mMockUms, never()).setMainUser(anyInt());
-        } catch (Exception e) {
-            String msg = "should not have set main user";
-            Log.e(TAG, msg, e);
-            expect.withMessage(msg).fail();
-        }
     }
 
     private void expectSetBootUserId(@UserIdInt int userId) {
@@ -417,61 +330,70 @@ public final class HsumBootUserInitializerInitMethodTest {
         userInfo.id = userId;
         Log.d(TAG, "createUserEvenWhenDisallowed() will return " + userInfo);
         when(mMockUms.createUserInternalUnchecked(any(), any(), anyInt(), anyInt(), anyBoolean(),
-                any(), any())).thenReturn(userInfo);
+                any(), any(), any())).thenReturn(userInfo);
     }
 
-    private void mockGetMainUserId(@CanBeNULL @UserIdInt int userId) {
+    private void mockGetMainUserId(@UserIdInt int userId) {
         Log.d(TAG, "mockGetMainUserId(): " + userId);
         when(mMockUms.getMainUserId()).thenReturn(userId);
     }
 
     private void mockGetUsers(UserInfo... users) {
-        List<UserInfo> asList = new ArrayList<>(users.length);
-        int[] userIds = new int[users.length];
-        for (int i = 0; i < users.length; i++) {
-            var user = users[i];
-            asList.add(user);
-            userIds[i] = user.id;
-        }
-        Log.d(TAG, "mockGetUsers(): returning " + asList + " for getUsers(), and "
-                + Arrays.toString(userIds) + " to getUserIds()");
-
-        when(mMockUms.getUsers(/* excludingDying= */ true)).thenReturn(asList);
-        when(mMockUms.getUserIds()).thenReturn(userIds);
+        DeathPredictor deathPredictor = user -> false;
+        when(mMockUms.getUsers(ArgumentCaptor.forClass(UserFilter.class).capture()))
+                .thenAnswer(invocation -> {
+                    log(invocation);
+                    var filter = (UserFilter) invocation.getArgument(0);
+                    ArrayList<UserInfo> matchedUsers = new ArrayList<>(users.length);
+                    for (var user : users) {
+                        if (filter.matches(deathPredictor, user)) {
+                            matchedUsers.add(user);
+                        }
+                    }
+                    Log.v(TAG, "getUsers(filter): returning " + matchedUsers);
+                    return matchedUsers;
+                });
+        when(mMockUms.getNumberOfUsers(ArgumentCaptor.forClass(UserFilter.class).capture()))
+                .thenAnswer(invocation -> {
+                    log(invocation);
+                    var filter = (UserFilter) invocation.getArgument(0);
+                    int number = (int) Arrays.stream(users)
+                            .filter(user -> filter.matches(deathPredictor, user))
+                            .count();
+                    Log.v(TAG, "getNumberOfUsers(filter): returning " + number);
+                    return number;
+                });
     }
 
-    private void mockPromoteToMainUser(@UserIdInt int userId) {
-        Log.d(TAG, "mockPromoteToMainUser(): " + userId);
-        when(mMockUms.setMainUser(userId)).thenReturn(true);
-    }
-
-    private void mockPromoteToMainUserFails(@UserIdInt int userId) {
-        Log.d(TAG, "mockPromoteToMainUserFails(): " + userId);
-        when(mMockUms.setMainUser(userId)).thenReturn(false);
-    }
-
-    private static UserInfo createUser(@UserIdInt int userId, @UserInfoFlag int flags) {
+    static UserInfo createUser(@UserIdInt int userId, @UserInfoFlag int flags) {
         return new UserInfo(userId, /* name= */ null, /* iconPath= */ null, flags,
                 // Not using userType (for now)
                 /* userType= */ "AB Positive");
+    }
+
+    // NOTE: copied from TestableDeviceConfig, should be moved to a helper class
+    private static void log(InvocationOnMock invocation) {
+        // InvocationOnMock.toString() prints one argument per line, which would spam logcat
+        try {
+            Log.v(TAG, "answering " + invocation.getMethod().getName() + "("
+                    + Arrays.stream(invocation.getArguments()).map(Object::toString)
+                    .collect(Collectors.joining(", ")) + ")");
+        } catch (Exception e) {
+            // Fallback in case logic above fails
+            Log.v(TAG, "answering " + invocation);
+        }
     }
 
     // NOTE: enums below must be public to be static imported
 
     public enum InitialUsers {
         SYSTEM_ONLY,
-        SYSTEM_AND_MAIN,
-        SYSTEM_AND_ADMINS,
-        SYSTEM_AND_ADMINS_FIRST_ADMIN_UNPROMOTABLE, // hacky case to mock failure
         SYSTEM_AND_REGULAR
     }
 
     public enum ExpectedResult {
         NO_USER_CREATED,
         MAIN_USER_CREATED,
-        MAIN_USER_DEMOTED,
-        FIRST_ADMIN_USER_PROMOTED_TO_MAIN,
-        SECOND_ADMIN_USER_PROMOTED_TO_MAIN,
         ADMIN_USER_CREATED
     }
 }

@@ -23,8 +23,8 @@ import android.os.UserHandle
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Dumpable
 import com.android.systemui.Flags.hsuQsChanges
-import com.android.systemui.Flags.resetTilesRemovesCustomTiles
 import com.android.systemui.ProtoDumpable
+import com.android.systemui.animation.Expandable
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
@@ -42,17 +42,14 @@ import com.android.systemui.qs.pipeline.data.repository.InstalledTilesComponentR
 import com.android.systemui.qs.pipeline.data.repository.MinimumTilesRepository
 import com.android.systemui.qs.pipeline.data.repository.TileSpecRepository
 import com.android.systemui.qs.pipeline.domain.model.TileModel
-import com.android.systemui.qs.pipeline.shared.QSPipelineFlagsRepository
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.pipeline.shared.logging.QSPipelineLogger
-import com.android.systemui.qs.tiles.base.ui.model.NewQSTileFactory
 import com.android.systemui.qs.toProto
 import com.android.systemui.retail.data.repository.RetailModeRepository
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.user.data.repository.UserRepository
 import com.android.systemui.user.domain.interactor.HeadlessSystemUserMode
 import com.android.systemui.util.kotlin.pairwiseBy
-import dagger.Lazy
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -87,6 +84,9 @@ interface CurrentTilesInteractor : ProtoDumpable {
 
     /** Current user with the corresponding tiles. */
     val userAndTiles: Flow<DataWithUserChange>
+
+    /** Whether the current user is a headless system user. */
+    val isCurrentUserHeadlessSystemUser: StateFlow<Boolean>
 
     /** List of specs corresponding to the last value of [currentTiles] */
     val currentTilesSpecs: List<TileSpec>
@@ -150,8 +150,7 @@ constructor(
     private val minimumTilesRepository: MinimumTilesRepository,
     private val retailModeRepository: RetailModeRepository,
     private val customTileStatePersister: CustomTileStatePersister,
-    private val newQSTileFactory: Lazy<NewQSTileFactory>,
-    private val tileFactory: QSFactory,
+    private val qsFactory: QSFactory,
     private val customTileAddedRepository: CustomTileAddedRepository,
     private val tileLifecycleManagerFactory: TileLifecycleManager.Factory,
     private val userTracker: UserTracker,
@@ -161,7 +160,6 @@ constructor(
     @Background private val backgroundDispatcher: CoroutineDispatcher,
     @Application private val scope: CoroutineScope,
     private val logger: QSPipelineLogger,
-    private val featureFlags: QSPipelineFlagsRepository,
 ) : CurrentTilesInteractor {
 
     private val _currentSpecsAndTiles: MutableStateFlow<List<TileModel>> =
@@ -174,6 +172,7 @@ constructor(
 
     private val currentUser = MutableStateFlow(userTracker.userId)
     override val userId = currentUser.asStateFlow()
+    override val isCurrentUserHeadlessSystemUser = userRepository.isCurrentUserHeadlessSystemUser
 
     private val _userContext = MutableStateFlow(userTracker.userContext)
     override val userContext = _userContext.asStateFlow()
@@ -270,10 +269,21 @@ constructor(
                     val resolvedSpecs = newTileMap.keys.toList()
                     specsToTiles.clear()
                     specsToTiles.putAll(newTileMap)
+                    // Expandables instantiate new state that is accessed during composition, so
+                    // they must be instantiated on the main thread to avoid race conditions
+                    // (accessing state that didn't exist when the current snapshot was created).
                     val newResolvedTiles =
-                        newTileMap
-                            .filter { it.value is TileOrNotInstalled.Tile }
-                            .map { TileModel(it.key, (it.value as TileOrNotInstalled.Tile).tile) }
+                        withContext(mainDispatcher) {
+                            newTileMap
+                                .filter { it.value is TileOrNotInstalled.Tile }
+                                .map {
+                                    TileModel(
+                                        it.key,
+                                        (it.value as TileOrNotInstalled.Tile).tile,
+                                        Expandable.empty(),
+                                    )
+                                }
+                        }
 
                     _currentSpecsAndTiles.value = newResolvedTiles
                     logger.logTilesNotInstalled(
@@ -332,11 +342,8 @@ constructor(
             val currentSpecCopy = currentTilesSpecs
             val user = currentUser.value
             val default = tileSpecRepository.resetToDefault(user)
-            if (resetTilesRemovesCustomTiles()) {
-                val toFree =
-                    currentSpecCopy.minus(default).filterIsInstance<TileSpec.CustomTileSpec>()
-                toFree.forEach { onCustomTileRemoved(it.componentName, user) }
-            }
+            val toFree = currentSpecCopy.minus(default).filterIsInstance<TileSpec.CustomTileSpec>()
+            toFree.forEach { onCustomTileRemoved(it.componentName, user) }
         }
     }
 
@@ -366,11 +373,7 @@ constructor(
     }
 
     override fun createTileSync(spec: TileSpec): QSTile? {
-        return if (featureFlags.tilesEnabled) {
-            newQSTileFactory.get().createTile(spec.spec)
-        } else {
-            null
-        } ?: tileFactory.createTile(spec.spec)
+        return qsFactory.createTile(spec.spec)
     }
 
     private suspend fun createTile(spec: TileSpec): QSTile? {

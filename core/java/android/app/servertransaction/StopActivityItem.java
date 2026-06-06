@@ -18,6 +18,7 @@ package android.app.servertransaction;
 
 import static android.os.Trace.TRACE_TAG_ACTIVITY_MANAGER;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ActivityThread.ActivityClientRecord;
 import android.app.ClientTransactionHandler;
@@ -27,9 +28,8 @@ import android.os.Trace;
 
 /**
  * Request to move an activity to stopped state.
- *
- * @hide
  */
+@Hide
 public class StopActivityItem extends ActivityLifecycleItem {
 
     public StopActivityItem(@NonNull IBinder activityToken) {

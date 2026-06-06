@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.LocalActivityManager;
@@ -65,10 +66,11 @@ public class TabHost extends FrameLayout implements ViewTreeObserver.OnTouchMode
                     + "See <a href=\"{@docRoot}guide/navigation/navigation-swipe-view"
                     + "\">TabLayout and ViewPager</a>")
     private List<TabSpec> mTabSpecs = new ArrayList<TabSpec>(2);
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage(trackingBug = 137825207, maxTargetSdk = Build.VERSION_CODES.Q,
             publicAlternatives = "Use {@code androidx.viewpager.widget.ViewPager} and "
                     + "{@code com.google.android.material.tabs.TabLayout} instead.\n"
@@ -76,10 +78,11 @@ public class TabHost extends FrameLayout implements ViewTreeObserver.OnTouchMode
                     + "\">TabLayout and ViewPager</a>")
     protected int mCurrentTab = -1;
     private View mCurrentView = null;
+
     /**
      * This field should be made private, so it is hidden from the SDK.
-     * {@hide}
      */
+    @Hide
     protected LocalActivityManager mLocalActivityManager = null;
     @UnsupportedAppUsage(trackingBug = 137825207, maxTargetSdk = Build.VERSION_CODES.Q,
             publicAlternatives = "Use {@code androidx.viewpager.widget.ViewPager} and "
@@ -206,7 +209,7 @@ mTabHost.addTab(TAB_TAG_1, "Hello, world!", "Tab 1");
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void sendAccessibilityEventInternal(int eventType) {
         /* avoid super class behavior - TabWidget sends the right events */

@@ -20,10 +20,11 @@
     android:id="@+id/floating_toolbar"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:theme="@style/Theme.Material3.DynamicColors.DayNight"
+    android:theme="@style/Theme.Material3.DynamicColors.DayNight.FocusRings"
     style="@style/Widget.SettingsLib.Material3Expressive.FloatingToolbar"
     app:layout_behavior="com.google.android.material.behavior.HideViewOnScrollBehavior"
     android:layout_margin="@dimen/settingslib_expressive_space_small1"
+    android:clipToOutline="true"
     android:visibility="gone">
 
     <com.android.settingslib.collapsingtoolbar.widget.ScrollableToolbarItemLayout

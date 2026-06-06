@@ -20,6 +20,7 @@ import static com.android.text.flags.Flags.FLAG_NO_BREAK_NO_HYPHENATION_SPAN;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -65,7 +66,6 @@ import java.util.Arrays;
  * e.g. whole text length for measurement or font metrics for static layout.
  *
  * MeasuredParagraph is NOT a thread safe object.
- * @hide
  */
 @TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -85,8 +85,8 @@ public class MeasuredParagraph {
      * Recycle the MeasuredParagraph.
      *
      * Do not call any methods after you call this method.
-     * @hide
      */
+    @Hide
     public void recycle() {
         release();
         sPool.release(this);
@@ -148,8 +148,8 @@ public class MeasuredParagraph {
 
     /**
      * Releases internal buffers.
-     * @hide
      */
+    @Hide
     public void release() {
         reset();
         mLevels.clearWithReleasingLargeArray();
@@ -177,8 +177,8 @@ public class MeasuredParagraph {
      * Returns the length of the paragraph.
      *
      * This is always available.
-     * @hide
      */
+    @Hide
     public int getTextLength() {
         return mTextLength;
     }
@@ -187,8 +187,8 @@ public class MeasuredParagraph {
      * Returns the characters to be measured.
      *
      * This is always available.
-     * @hide
      */
+    @Hide
     public @NonNull char[] getChars() {
         return mCopiedBuffer;
     }
@@ -197,8 +197,8 @@ public class MeasuredParagraph {
      * Returns the paragraph direction.
      *
      * This is always available.
-     * @hide
      */
+    @Hide
     public @Layout.Direction int getParagraphDir() {
         if (mBidi == null) {
             return Layout.DIR_LEFT_TO_RIGHT;
@@ -211,8 +211,8 @@ public class MeasuredParagraph {
      * Returns the directions.
      *
      * This is always available.
-     * @hide
      */
+    @Hide
     public Directions getDirections(@IntRange(from = 0) int start,  // inclusive
                                     @IntRange(from = 0) int end) {  // exclusive
         // Easy case: mBidi == null means the text is all LTR and no bidi suppot is needed.
@@ -278,8 +278,8 @@ public class MeasuredParagraph {
      *
      * This is available only if the MeasuredParagraph is computed with buildForMeasurement.
      * Returns 0 in other cases.
-     * @hide
      */
+    @Hide
     public @FloatRange(from = 0.0f) float getWholeWidth() {
         return mWholeWidth;
     }
@@ -289,8 +289,8 @@ public class MeasuredParagraph {
      *
      * This is available only if the MeasuredParagraph is computed with buildForMeasurement.
      * Returns empty array in other cases.
-     * @hide
      */
+    @Hide
     public @NonNull FloatArray getWidths() {
         return mWidths;
     }
@@ -302,8 +302,8 @@ public class MeasuredParagraph {
      *
      * This is available only if the MeasuredParagraph is computed with buildForStaticLayout.
      * Returns empty array in other cases.
-     * @hide
      */
+    @Hide
     public @NonNull IntArray getSpanEndCache() {
         return mSpanEndCache;
     }
@@ -315,8 +315,8 @@ public class MeasuredParagraph {
      *
      * This is available only if the MeasuredParagraph is computed with buildForStaticLayout.
      * Returns empty array in other cases.
-     * @hide
      */
+    @Hide
     public @NonNull IntArray getFontMetrics() {
         return mFontMetrics;
     }
@@ -326,8 +326,8 @@ public class MeasuredParagraph {
      *
      * This is available only if the MeasuredParagraph is computed with buildForStaticLayout.
      * Returns null in other cases.
-     * @hide
      */
+    @Hide
     public MeasuredText getMeasuredText() {
         return mMeasuredText;
     }
@@ -340,8 +340,8 @@ public class MeasuredParagraph {
      *
      * @param start the inclusive start offset of the target region in the text
      * @param end the exclusive end offset of the target region in the text
-     * @hide
      */
+    @Hide
     public float getWidth(int start, int end) {
         if (mMeasuredText == null) {
             // We have result in Java.
@@ -362,8 +362,8 @@ public class MeasuredParagraph {
      * at (0, 0).
      *
      * This is available only if the MeasuredParagraph is computed with buildForStaticLayout.
-     * @hide
      */
+    @Hide
     public void getBounds(@IntRange(from = 0) int start, @IntRange(from = 0) int end,
             @NonNull Rect bounds) {
         mMeasuredText.getBounds(start, end, bounds);
@@ -373,8 +373,8 @@ public class MeasuredParagraph {
      * Retrieves the font metrics for the given range.
      *
      * This is available only if the MeasuredParagraph is computed with buildForStaticLayout.
-     * @hide
      */
+    @Hide
     public void getFontMetricsInt(@IntRange(from = 0) int start, @IntRange(from = 0) int end,
             @NonNull Paint.FontMetricsInt fmi) {
         mMeasuredText.getFontMetricsInt(start, end, fmi);
@@ -384,8 +384,8 @@ public class MeasuredParagraph {
      * Returns a width of the character at the offset.
      *
      * This is available only if the MeasuredParagraph is computed with buildForStaticLayout.
-     * @hide
      */
+    @Hide
     public float getCharWidthAt(@IntRange(from = 0) int offset) {
         return mMeasuredText.getCharWidthAt(offset);
     }
@@ -403,8 +403,8 @@ public class MeasuredParagraph {
      * @param recycle pass existing MeasuredParagraph if you want to recycle it.
      *
      * @return measured text
-     * @hide
      */
+    @Hide
     public static @NonNull MeasuredParagraph buildForBidi(@NonNull CharSequence text,
                                                      @IntRange(from = 0) int start,
                                                      @IntRange(from = 0) int end,
@@ -429,8 +429,8 @@ public class MeasuredParagraph {
      * @param recycle pass existing MeasuredParagraph if you want to recycle it.
      *
      * @return measured text
-     * @hide
      */
+    @Hide
     public static @NonNull MeasuredParagraph buildForMeasurement(@NonNull TextPaint paint,
                                                             @NonNull CharSequence text,
                                                             @IntRange(from = 0) int start,
@@ -476,7 +476,6 @@ public class MeasuredParagraph {
 
     /**
      * A test interface for observing the style run calculation.
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_NO_BREAK_NO_HYPHENATION_SPAN)
@@ -515,8 +514,8 @@ public class MeasuredParagraph {
      * @param recycle pass existing MeasuredParagraph if you want to recycle it.
      *
      * @return measured text
-     * @hide
      */
+    @Hide
     public static @NonNull MeasuredParagraph buildForStaticLayout(
             @NonNull TextPaint paint,
             @Nullable LineBreakConfig lineBreakConfig,
@@ -549,7 +548,6 @@ public class MeasuredParagraph {
      * @param computeLayout true if need to compute full layout, otherwise false.
      *
      * @return measured text
-     * @hide
      */
     @SuppressLint("ExecutorRegistration")
     @TestApi
@@ -932,8 +930,8 @@ public class MeasuredParagraph {
 
     /**
      * This only works if the MeasuredParagraph is computed with buildForStaticLayout.
-     * @hide
      */
+    @Hide
     public @IntRange(from = 0) int getMemoryUsage() {
         return mMeasuredText.getMemoryUsage();
     }

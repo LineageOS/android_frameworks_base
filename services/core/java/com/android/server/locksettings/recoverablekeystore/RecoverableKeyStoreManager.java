@@ -27,6 +27,7 @@ import static android.security.keystore.recovery.RecoveryController.ERROR_SERVIC
 import static android.security.keystore.recovery.RecoveryController.ERROR_SESSION_EXPIRED;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.KeyguardManager;
@@ -98,9 +99,8 @@ import javax.crypto.AEADBadTagException;
 /**
  * Class with {@link RecoveryController} API implementation and internal methods to interact
  * with {@code LockSettingsService}.
- *
- * @hide
  */
+@Hide
 public class RecoverableKeyStoreManager {
     private static final String TAG = "RecoverableKeyStoreMgr";
     private static final long SYNC_DELAY_MILLIS = 2000;
@@ -125,9 +125,8 @@ public class RecoverableKeyStoreManager {
 
     /**
      * Returns a new or existing instance.
-     *
-     * @hide
      */
+    @Hide
     public static synchronized RecoverableKeyStoreManager
             getInstance(Context context) {
         if (mInstance == null) {
@@ -369,8 +368,8 @@ public class RecoverableKeyStoreManager {
      *
      * @return KeyChain Snapshot.
      * @throws ServiceSpecificException if no snapshot is pending.
-     * @hide
      */
+    @Hide
     public @NonNull KeyChainSnapshot getKeyChainSnapshot()
             throws RemoteException {
         checkRecoverKeyStorePermission();
@@ -453,9 +452,8 @@ public class RecoverableKeyStoreManager {
 
     /**
      * Sets recovery secrets list used by all recovery agents for given {@code userId}
-     *
-     * @hide
      */
+    @Hide
     public void setRecoverySecretTypes(
             @NonNull @KeyChainProtectionParams.UserSecretType int[] secretTypes)
             throws RemoteException {
@@ -494,8 +492,8 @@ public class RecoverableKeyStoreManager {
      * Gets secret types necessary to create Recovery Data.
      *
      * @return secret types
-     * @hide
      */
+    @Hide
     public @NonNull int[] getRecoverySecretTypes() throws RemoteException {
         checkRecoverKeyStorePermission();
         return mDatabase.getRecoverySecretTypes(UserHandle.getCallingUserId(),
@@ -513,9 +511,8 @@ public class RecoverableKeyStoreManager {
      * @return Encrypted bytes of recovery claim. This can then be issued to the vault service.
      * @deprecated Use {@link #startRecoverySessionWithCertPath(String, String, RecoveryCertPath,
      *         byte[], byte[], List)} instead.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @NonNull byte[] startRecoverySession(
             @NonNull String sessionId,
@@ -578,9 +575,8 @@ public class RecoverableKeyStoreManager {
      * @param vaultChallenge Challenge issued by vault service.
      * @param secrets Lock-screen hashes. For now only a single secret is supported.
      * @return Encrypted bytes of recovery claim. This can then be issued to the vault service.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull byte[] startRecoverySessionWithCertPath(
             @NonNull String sessionId,
             @NonNull String rootCertificateAlias,
@@ -784,9 +780,8 @@ public class RecoverableKeyStoreManager {
      * @throws RemoteException if the given key is invalid or some internal errors occur.
      *
      * @deprecated Use {{@link #importKeyWithMetadata(String, byte[], byte[])}} instead.
-     *
-     * @hide
      */
+    @Hide
     @Deprecated
     public @Nullable String importKey(@NonNull String alias, @NonNull byte[] keyBytes)
             throws RemoteException {
@@ -802,9 +797,8 @@ public class RecoverableKeyStoreManager {
      * @param metadata the metadata to be authenticated (but unencrypted) together with the key.
      * @return grant alias, which caller can use to access the key.
      * @throws RemoteException if the given key is invalid or some internal errors occur.
-     *
-     * @hide
      */
+    @Hide
     public @Nullable String importKeyWithMetadata(@NonNull String alias, @NonNull byte[] keyBytes,
             @Nullable byte[] metadata) throws RemoteException {
         checkRecoverKeyStorePermission();
@@ -943,8 +937,8 @@ public class RecoverableKeyStoreManager {
      *
      * @param credential the lockscreen credential (not CREDENTIAL_TYPE_NONE)
      * @param userId the ID of the user to whom the credential belongs
-     * @hide
      */
+    @Hide
     public void lockScreenSecretAvailable(@NonNull LockscreenCredential credential, int userId) {
         // So as not to block the critical path unlocking the phone, defer to another thread.
         try {
@@ -973,8 +967,8 @@ public class RecoverableKeyStoreManager {
      *
      * @param credential the new lockscreen credential (possibly CREDENTIAL_TYPE_NONE)
      * @param userId the ID of the user whose credential was changed
-     * @hide
      */
+    @Hide
     public void lockScreenSecretChanged(@NonNull LockscreenCredential credential, int userId) {
         // So as not to block the critical path unlocking the phone, defer to another thread.
         try {
@@ -1096,7 +1090,7 @@ public class RecoverableKeyStoreManager {
                     .build();
         }
         if (response.hasTimeout()) {
-            long timeout = (long) response.getTimeout();
+            long timeout = response.getTimeout().toMillis();
             return new RemoteLockscreenValidationResult.Builder()
                     .setResultCode(RemoteLockscreenValidationResult.RESULT_LOCKOUT)
                     .setTimeoutMillis(timeout)

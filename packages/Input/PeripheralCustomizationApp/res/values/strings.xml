@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ~ Copyright (C) 2026 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+
+<resources>
+    <string name="app_name">Peripheral Customization App</string>
+    <string name="peripheral_customization_title">Peripheral Customization</string>
+    <string name="new_customization_title">New Customization</string>
+    <string name="placeholder">—</string>
+    <string name="select_device_subtitle">Select a device to configure</string>
+    <string name="no_input_devices">No input devices were found, please connect a device.</string>
+    <string name="device_icon_keyboard">&#x2328;&#xFE0F;</string>
+    <string name="existing_customizations">EXISTING CUSTOMIZATIONS</string>
+    <string name="keycode_prefix">KEYCODE_</string>
+    <string name="no_customizations">No customizations yet</string>
+    <string name="add_new_customization">Add new customization</string>
+    <string name="step_choose_trigger">Step 1 of 2 · Choose a trigger</string>
+    <string name="available_triggers">Available triggers</string>
+    <string name="trigger_key_prefix">Key - %1$s</string>
+    <string name="step_pick_action">Step 2 of 2 · Pick an action</string>
+    <string name="available_actions">Available actions</string>
+    <string name="select_action">Select an Action</string>
+    <string name="choose_action_placeholder">Choose Action</string>
+    <string name="action_show_desktop">Show Desktop</string>
+    <string name="action_lock">Lock</string>
+    <string name="action_back">Back</string>
+    <string name="action_forward">Forward</string>
+    <string name="action_media_play_pause">Media Play/Pause</string>
+    <string name="action_media_previous">Media Previous</string>
+    <string name="action_media_next">Media Next</string>
+    <string name="action_volume_down">Volume Down</string>
+    <string name="action_volume_up">Volume Up</string>
+    <string name="action_volume_mute">Volume Mute/Unmute</string>
+    <string name="action_brightness_down">Brightness Down</string>
+    <string name="action_brightness_up">Brightness Up</string>
+    <string name="action_print_screen">Print Screen</string>
+    <string name="action_screen_capture">Screen Capture</string>
+    <string name="action_calculator">Calculator</string>
+    <string name="action_close_window">Close Window</string>
+    <string name="action_emoji_menu">Emoji Menu</string>
+    <string name="action_dictation">Dictation</string>
+    <string name="action_assist">Assistant</string>
+    <string name="action_contextual_insert">Quick Insert</string>
+    <string name="action_contextual_search">Circle to Search</string>
+    <string name="action_contextual_query">Magic Cursor</string>
+    <string name="action_voice_assist">Voice Assist</string>
+    <string name="back">Back</string>
+    <string name="next">Next</string>
+    <string name="remove_button">Remove</string>
+    <string name="remove_all_button">Remove all</string>
+    <string name="mapping_separator"> \u2794 </string>
+    <string name="save_customization_button">Save customization</string>
+    <string name="mapping_saved">Mapping Saved</string>
+    <string name="failed_save_mapping">Failed to save mapping</string>
+    <string name="mapping_deleted">Mapping Deleted</string>
+    <string name="failed_delete_mapping">Failed to delete mapping</string>
+    <string name="all_customizations_removed">All Customizations Removed</string>
+    <string name="failed_clear_mappings">Failed to clear all mappings</string>
+    <string name="device_disconnected">Device disconnected</string>
+    <string name="unknown_trigger">Unknown Trigger</string>
+    <string name="action_custom_app">Launch Custom App</string>
+    <string name="package_name_placeholder">Package Name</string>
+    <string name="activity_name_placeholder">Activity Class Name</string>
+    <string name="intent_action_placeholder">Intent Action (Optional)</string>
+    <string name="intent_data_placeholder">Intent Data URI (Optional)</string>
+    <string name="unknown_action">Unknown Action</string>
+    <string name="mouse_back">Mouse Back</string>
+    <string name="mouse_forward">Mouse Forward</string>
+    <string name="mouse_tertiary">Middle Click (Tertiary)</string>
+    <string name="mouse_extra">Mouse Extra Button</string>
+    <string name="mouse_side">Mouse Side Button</string>
+    <string name="mouse_task">Mouse Task Button</string>
+</resources>

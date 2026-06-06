@@ -16,6 +16,7 @@
 
 package android.media.tv.interactive;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -46,8 +47,8 @@ import java.util.List;
 
 /**
  * Implements the internal ITvInteractiveAppSession interface.
- * @hide
  */
+@Hide
 public class ITvInteractiveAppSessionWrapper
         extends ITvInteractiveAppSession.Stub implements HandlerCaller.Callback {
     private static final String TAG = "ITvInteractiveAppSessionWrapper";
@@ -105,6 +106,21 @@ public class ITvInteractiveAppSessionWrapper
     private static final int DO_SEND_SELECTED_TRACK_INFO = 48;
     private static final int DO_NOTIFY_VIDEO_FREEZE_UPDATED = 49;
     private static final int DO_SEND_CERTIFICATE = 50;
+    private static final int DO_START_INTERACTIVE_APP_WITH_HANDLE = 51;
+    private static final int DO_UPDATE_WEB_SERVICE_CLIENT_STATE = 52;
+    private static final int DO_REMOVE_WEB_SERVICE_CLIENT = 53;
+    private static final int DO_REQUEST_WEB_SERVICE_CLIENTS = 54;
+    private static final int DO_NOTIFY_INTERACTIVE_APP_FOCUS_CHANGED = 55;
+    private static final int DO_SEND_PARENTAL_CONTROL_APPROVAL_RESULT = 56;
+    private static final int DO_SEND_VERIFY_PARENTAL_CONTROL_PIN_RESULT = 57;
+    private static final int DO_SEND_PARENTAL_CONTROL_PIN_LENGTH = 58;
+    private static final int DO_SEND_SET_PARENTAL_CONTROL_PIN_RESULT = 59;
+    private static final int DO_STOP_INTERACTIVE_APP_WITH_HANDLE = 60;
+    private static final int DO_SELECT_INTERACTIVE_APP_STREAMING_TRACK = 61;
+    private static final int DO_REQUEST_OPERATOR_APP_SUPPORTED_STATUS = 62;
+    private static final int DO_START_OPERATOR_APP = 63;
+    private static final int DO_STOP_OPERATOR_APP = 64;
+    private static final int DO_SWITCH_OPERATOR_APP_STATE = 65;
 
     private final HandlerCaller mCaller;
     private Session mSessionImpl;
@@ -152,6 +168,14 @@ public class ITvInteractiveAppSessionWrapper
             }
             case DO_RESET_INTERACTIVE_APP: {
                 mSessionImpl.resetInteractiveApp();
+                break;
+            }
+            case DO_START_INTERACTIVE_APP_WITH_HANDLE: {
+                mSessionImpl.startInteractiveApp((Integer) msg.obj);
+                break;
+            }
+            case DO_STOP_INTERACTIVE_APP_WITH_HANDLE: {
+                mSessionImpl.stopInteractiveApp((Integer) msg.obj);
                 break;
             }
             case DO_CREATE_BI_INTERACTIVE_APP: {
@@ -250,8 +274,34 @@ public class ITvInteractiveAppSessionWrapper
                 args.recycle();
                 break;
             }
+            case DO_NOTIFY_INTERACTIVE_APP_FOCUS_CHANGED: {
+                mSessionImpl.notifyInteractiveAppFocusChanged((Boolean) msg.obj);
+                break;
+            }
             case DO_SEND_SELECTED_TRACK_INFO: {
                 mSessionImpl.sendSelectedTrackInfo((List<TvTrackInfo>) msg.obj);
+                break;
+            }
+            case DO_SEND_PARENTAL_CONTROL_APPROVAL_RESULT: {
+                SomeArgs args = (SomeArgs) msg.obj;
+                mSessionImpl.sendParentalControlApprovalResult((Integer) args.arg1,
+                        (Boolean) args.arg2);
+                args.recycle();
+                break;
+            }
+            case DO_SEND_VERIFY_PARENTAL_CONTROL_PIN_RESULT: {
+                SomeArgs args = (SomeArgs) msg.obj;
+                mSessionImpl.sendVerifyParentalControlPinResult((Integer) args.arg1,
+                        (Integer) args.arg2);
+                args.recycle();
+                break;
+            }
+            case DO_SEND_PARENTAL_CONTROL_PIN_LENGTH: {
+                mSessionImpl.sendParentalControlPinLength((Integer) msg.obj);
+                break;
+            }
+            case DO_SEND_SET_PARENTAL_CONTROL_PIN_RESULT: {
+                mSessionImpl.sendSetParentalControlPinResult((Integer) msg.obj);
                 break;
             }
             case DO_NOTIFY_VIDEO_AVAILABLE: {
@@ -379,6 +429,48 @@ public class ITvInteractiveAppSessionWrapper
                 args.recycle();
                 break;
             }
+            case DO_UPDATE_WEB_SERVICE_CLIENT_STATE: {
+                Log.d(TAG, msg.toString());
+                mSessionImpl.updateWebServiceClientState((Integer) msg.arg1, (Integer) msg.arg2);
+                break;
+            }
+            case DO_REMOVE_WEB_SERVICE_CLIENT: {
+                mSessionImpl.removeWebServiceClient((Integer) msg.arg1);
+                break;
+            }
+            case DO_REQUEST_WEB_SERVICE_CLIENTS: {
+                mSessionImpl.requestWebServiceClients();
+                break;
+            }
+            case DO_SELECT_INTERACTIVE_APP_STREAMING_TRACK: {
+                SomeArgs args = (SomeArgs) msg.obj;
+                mSessionImpl.selectInteractiveAppStreamingTrack((Integer) args.arg1,
+                        (String) args.arg2);
+                args.recycle();
+                break;
+            }
+            case DO_REQUEST_OPERATOR_APP_SUPPORTED_STATUS: {
+                mSessionImpl.requestOperatorAppSupportedStatus();
+                break;
+            }
+            case DO_START_OPERATOR_APP: {
+                SomeArgs args = (SomeArgs) msg.obj;
+                mSessionImpl.startOperatorApp((OperatorAppServiceInfo) args.arg1,
+                        (String) args.arg2, (String) args.arg3, (Bundle) args.arg4);
+                args.recycle();
+                break;
+            }
+            case DO_STOP_OPERATOR_APP: {
+                mSessionImpl.stopOperatorApp((OperatorAppServiceInfo) msg.obj);
+                break;
+            }
+            case DO_SWITCH_OPERATOR_APP_STATE: {
+                SomeArgs args = (SomeArgs) msg.obj;
+                mSessionImpl.switchOperatorAppState((OperatorAppServiceInfo) args.arg1,
+                                (Integer) args.arg2);
+                args.recycle();
+                break;
+            }
             default: {
                 Log.w(TAG, "Unhandled message code: " + msg.what);
                 break;
@@ -407,6 +499,18 @@ public class ITvInteractiveAppSessionWrapper
     @Override
     public void resetInteractiveApp() {
         mCaller.executeOrSendMessage(mCaller.obtainMessage(DO_RESET_INTERACTIVE_APP));
+    }
+
+    @Override
+    public void startInteractiveAppWithHandle(int handle) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageO(DO_START_INTERACTIVE_APP_WITH_HANDLE, handle));
+    }
+
+    @Override
+    public void stopInteractiveAppWithHandle(int handle) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageO(DO_STOP_INTERACTIVE_APP_WITH_HANDLE, handle));
     }
 
     @Override
@@ -552,9 +656,41 @@ public class ITvInteractiveAppSessionWrapper
     }
 
     @Override
+    public void notifyInteractiveAppFocusChanged(boolean focusLost) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageO(DO_NOTIFY_INTERACTIVE_APP_FOCUS_CHANGED, focusLost));
+    }
+
+    @Override
     public void sendSelectedTrackInfo(List<TvTrackInfo> tracks) {
         mCaller.executeOrSendMessage(
                 mCaller.obtainMessageO(DO_SEND_SELECTED_TRACK_INFO, tracks));
+    }
+
+    @Override
+    public void sendParentalControlApprovalResult(int requestId, boolean granted) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageOO(DO_SEND_PARENTAL_CONTROL_APPROVAL_RESULT, requestId,
+                        granted));
+    }
+
+    @Override
+    public void sendVerifyParentalControlPinResult(int requestId, int result) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageOO(DO_SEND_VERIFY_PARENTAL_CONTROL_PIN_RESULT, requestId,
+                        result));
+    }
+
+    @Override
+    public void sendParentalControlPinLength(int length) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageO(DO_SEND_PARENTAL_CONTROL_PIN_LENGTH, length));
+    }
+
+    @Override
+    public void sendSetParentalControlPinResult(int result) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageO(DO_SEND_SET_PARENTAL_CONTROL_PIN_RESULT, result));
     }
 
     @Override
@@ -676,6 +812,52 @@ public class ITvInteractiveAppSessionWrapper
     @Override
     public void removeMediaView() {
         mCaller.executeOrSendMessage(mCaller.obtainMessage(DO_REMOVE_MEDIA_VIEW));
+    }
+
+    @Override
+    public void selectInteractiveAppStreamingTrack(int type, String trackId) {
+        mCaller.executeOrSendMessage(mCaller.obtainMessageOO(
+                DO_SELECT_INTERACTIVE_APP_STREAMING_TRACK, type, trackId));
+    }
+
+    @Override
+    public void requestWebServiceClients() {
+        mCaller.executeOrSendMessage(mCaller.obtainMessage(DO_REQUEST_WEB_SERVICE_CLIENTS));
+    }
+
+    @Override
+    public void updateWebServiceClientState(int handle, int state) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageII(DO_UPDATE_WEB_SERVICE_CLIENT_STATE, handle, state));
+    }
+
+    @Override
+    public void removeWebServiceClient(int handle) {
+        mCaller.executeOrSendMessage(mCaller.obtainMessageI(DO_REMOVE_WEB_SERVICE_CLIENT, handle));
+    }
+
+    @Override
+    public void requestOperatorAppSupportedStatus() {
+        mCaller.executeOrSendMessage(mCaller.obtainMessage(
+                DO_REQUEST_OPERATOR_APP_SUPPORTED_STATUS));
+    }
+
+    @Override
+    public void startOperatorApp(OperatorAppServiceInfo opAppInfo, String startupLocation,
+                    String launchLocation, Bundle extra) {
+        mCaller.executeOrSendMessage(mCaller.obtainMessageOOOO(DO_START_OPERATOR_APP, opAppInfo,
+                startupLocation, launchLocation, extra));
+    }
+
+    @Override
+    public void stopOperatorApp(OperatorAppServiceInfo opAppInfo) {
+        mCaller.executeOrSendMessage(mCaller.obtainMessageO(DO_STOP_OPERATOR_APP, opAppInfo));
+    }
+
+    @Override
+    public void switchOperatorAppState(OperatorAppServiceInfo opAppInfo, int state) {
+        mCaller.executeOrSendMessage(
+                mCaller.obtainMessageOO(DO_SWITCH_OPERATOR_APP_STATE, opAppInfo, state));
     }
 
     private final class TvInteractiveAppEventReceiver extends InputEventReceiver {

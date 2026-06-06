@@ -19,6 +19,7 @@ package android.text;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -99,16 +100,15 @@ public class TextUtils {
     private static final String ELLIPSIS_NORMAL = "\u2026"; // HORIZONTAL ELLIPSIS (…)
     private static final String ELLIPSIS_TWO_DOTS = "\u2025"; // TWO DOT LEADER (‥)
 
-    /** @hide */
+    @Hide
     public static final int LINE_FEED_CODE_POINT = 10;
 
     private static final int NBSP_CODE_POINT = 160;
 
     /**
      * Flags for {@link #makeSafeForPresentation(String, int, float, int)}
-     *
-     * @hide
      */
+    @Hide
     @Retention(SOURCE)
     @IntDef(flag = true, prefix = "CLEAN_STRING_FLAG_",
             value = {SAFE_STRING_FLAG_TRIM, SAFE_STRING_FLAG_SINGLE_LINE,
@@ -139,7 +139,7 @@ public class TextUtils {
      */
     public static final int SAFE_STRING_FLAG_FIRST_LINE = 0x4;
 
-    /** {@hide} */
+    @Hide
     @NonNull
     public static String getEllipsisString(@NonNull TextUtils.TruncateAt method) {
         return (method == TextUtils.TruncateAt.END_SMALL) ? ELLIPSIS_TWO_DOTS : ELLIPSIS_NORMAL;
@@ -372,9 +372,8 @@ public class TextUtils {
      * @param maxbytes the maximum number of UTF-8 encoded bytes
      * @return the beginning of the string, so that it uses at most maxbytes bytes in UTF-8
      * @throws IndexOutOfBoundsException if maxbytes is negative
-     *
-     * @hide
      */
+    @Hide
     public static String truncateStringForUtf8Storage(String str, int maxbytes) {
         if (maxbytes < 0) {
             throw new IndexOutOfBoundsException();
@@ -596,30 +595,30 @@ public class TextUtils {
         return str == null || str.length() == 0;
     }
 
-    /** {@hide} */
+    @Hide
     public static String nullIfEmpty(@Nullable String str) {
         return isEmpty(str) ? null : str;
     }
 
-    /** {@hide} */
+    @Hide
     public static String emptyIfNull(@Nullable String str) {
         return str == null ? "" : str;
     }
 
-    /** {@hide} */
+    @Hide
     public static String firstNotEmpty(@Nullable String a, @NonNull String b) {
         return !isEmpty(a) ? a : Preconditions.checkStringNotEmpty(b);
     }
 
-    /** {@hide} */
+    @Hide
     public static int length(@Nullable String s) {
         return s != null ? s.length() : 0;
     }
 
     /**
      * @return interned string if it's null.
-     * @hide
      */
+    @Hide
     public static String safeIntern(String s) {
         return (s != null) ? s.intern() : null;
     }
@@ -730,71 +729,103 @@ public class TextUtils {
         private int mEnd;
     }
 
-    /** @hide */
+    @Hide
     public static final int ALIGNMENT_SPAN = 1;
-    /** @hide */
+
+    @Hide
     public static final int FIRST_SPAN = ALIGNMENT_SPAN;
-    /** @hide */
+
+    @Hide
     public static final int FOREGROUND_COLOR_SPAN = 2;
-    /** @hide */
+
+    @Hide
     public static final int RELATIVE_SIZE_SPAN = 3;
-    /** @hide */
+
+    @Hide
     public static final int SCALE_X_SPAN = 4;
-    /** @hide */
+
+    @Hide
     public static final int STRIKETHROUGH_SPAN = 5;
-    /** @hide */
+
+    @Hide
     public static final int UNDERLINE_SPAN = 6;
-    /** @hide */
+
+    @Hide
     public static final int STYLE_SPAN = 7;
-    /** @hide */
+
+    @Hide
     public static final int BULLET_SPAN = 8;
-    /** @hide */
+
+    @Hide
     public static final int QUOTE_SPAN = 9;
-    /** @hide */
+
+    @Hide
     public static final int LEADING_MARGIN_SPAN = 10;
-    /** @hide */
+
+    @Hide
     public static final int URL_SPAN = 11;
-    /** @hide */
+
+    @Hide
     public static final int BACKGROUND_COLOR_SPAN = 12;
-    /** @hide */
+
+    @Hide
     public static final int TYPEFACE_SPAN = 13;
-    /** @hide */
+
+    @Hide
     public static final int SUPERSCRIPT_SPAN = 14;
-    /** @hide */
+
+    @Hide
     public static final int SUBSCRIPT_SPAN = 15;
-    /** @hide */
+
+    @Hide
     public static final int ABSOLUTE_SIZE_SPAN = 16;
-    /** @hide */
+
+    @Hide
     public static final int TEXT_APPEARANCE_SPAN = 17;
-    /** @hide */
+
+    @Hide
     public static final int ANNOTATION = 18;
-    /** @hide */
+
+    @Hide
     public static final int SUGGESTION_SPAN = 19;
-    /** @hide */
+
+    @Hide
     public static final int SPELL_CHECK_SPAN = 20;
-    /** @hide */
+
+    @Hide
     public static final int SUGGESTION_RANGE_SPAN = 21;
-    /** @hide */
+
+    @Hide
     public static final int EASY_EDIT_SPAN = 22;
-    /** @hide */
+
+    @Hide
     public static final int LOCALE_SPAN = 23;
-    /** @hide */
+
+    @Hide
     public static final int TTS_SPAN = 24;
-    /** @hide */
+
+    @Hide
     public static final int ACCESSIBILITY_CLICKABLE_SPAN = 25;
-    /** @hide */
+
+    @Hide
     public static final int ACCESSIBILITY_URL_SPAN = 26;
-    /** @hide */
+
+    @Hide
     public static final int LINE_BACKGROUND_SPAN = 27;
-    /** @hide */
+
+    @Hide
     public static final int LINE_HEIGHT_SPAN = 28;
-    /** @hide */
+
+    @Hide
     public static final int ACCESSIBILITY_REPLACEMENT_SPAN = 29;
-    /** @hide */
+
+    @Hide
     public static final int LINE_BREAK_CONFIG_SPAN = 30;
-    /** @hide */
+
+    @Hide
     public static final int NO_WRITING_TOOLS_SPAN = 31;
-    /** @hide */
+
+    @Hide
     public static final int LAST_SPAN = NO_WRITING_TOOLS_SPAN;
 
     /**
@@ -1254,9 +1285,8 @@ public class TextUtils {
      * to the sources, the source itself is returned instead of being copied.
      *
      * If copySpans is set, source must be an instance of Spanned.
-     *
-     * {@hide}
      */
+    @Hide
     @NonNull
     public static CharSequence toUpperCase(@Nullable Locale locale, @NonNull CharSequence source,
             boolean copySpans) {
@@ -1322,9 +1352,8 @@ public class TextUtils {
         MIDDLE,
         END,
         MARQUEE,
-        /**
-         * @hide
-         */
+
+        @Hide
         @UnsupportedAppUsage
         END_SMALL
     }
@@ -1381,9 +1410,8 @@ public class TextUtils {
      * length and offsets instead of truncating.
      * If <code>callback</code> is non-null, it will be called to
      * report the start and end of the ellipsized range.
-     *
-     * @hide
      */
+    @Hide
     public static CharSequence ellipsize(CharSequence text,
             TextPaint paint,
             float avail, TruncateAt where,
@@ -1581,9 +1609,7 @@ public class TextUtils {
                 TextDirectionHeuristics.FIRSTSTRONG_LTR);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Deprecated
     public static CharSequence commaEllipsize(CharSequence text, TextPaint p,
          float avail, String oneMore, String more, TextDirectionHeuristic textDir) {
@@ -1853,18 +1879,14 @@ public class TextUtils {
         return true;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static boolean isPrintableAscii(final char c) {
         final int asciiFirst = 0x20;
         final int asciiLast = 0x7E;  // included
         return (asciiFirst <= c && c <= asciiLast) || c == '\r' || c == '\n';
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public static boolean isPrintableAsciiOnly(final CharSequence str) {
         final int len = str.length();
@@ -2009,9 +2031,8 @@ public class TextUtils {
     /**
      * Does a comma-delimited list 'delimitedString' contain a certain item?
      * (without allocating memory)
-     *
-     * @hide
      */
+    @Hide
     public static boolean delimitedStringContains(
             String delimitedString, char delimiter, String item) {
         if (isEmpty(delimitedString) || isEmpty(item)) {
@@ -2050,8 +2071,8 @@ public class TextUtils {
      * @param spanned The Spanned from which spans were extracted
      * @return A subset of spans where empty spans ({@link Spanned#getSpanStart(Object)}  ==
      * {@link Spanned#getSpanEnd(Object)} have been removed. The initial order is preserved
-     * @hide
      */
+    @Hide
     @SuppressWarnings("unchecked")
     public static <T> T[] removeEmptySpans(T[] spans, Spanned spanned, Class<T> klass) {
         T[] copy = null;
@@ -2089,8 +2110,8 @@ public class TextUtils {
      * Pack 2 int values into a long, useful as a return value for a range
      * @see #unpackRangeStartFromLong(long)
      * @see #unpackRangeEndFromLong(long)
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static long packRangeInLong(int start, int end) {
         return (((long) start) << 32) | end;
@@ -2100,8 +2121,8 @@ public class TextUtils {
      * Get the start value from a range packed in a long by {@link #packRangeInLong(int, int)}
      * @see #unpackRangeEndFromLong(long)
      * @see #packRangeInLong(int, int)
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int unpackRangeStartFromLong(long range) {
         return (int) (range >>> 32);
@@ -2111,8 +2132,8 @@ public class TextUtils {
      * Get the end value from a range packed in a long by {@link #packRangeInLong(int, int)}
      * @see #unpackRangeStartFromLong(long)
      * @see #packRangeInLong(int, int)
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static int unpackRangeEndFromLong(long range) {
         return (int) (range & 0x00000000FFFFFFFFL);
@@ -2160,8 +2181,8 @@ public class TextUtils {
      *
      * @throws IllegalArgumentException if the format string or arguments don't
      *             match the supported grammar described above.
-     * @hide
      */
+    @Hide
     public static @NonNull String formatSimple(@NonNull String format, Object... args) {
         final StringBuilder sb = new StringBuilder(format);
         int j = 0;
@@ -2252,8 +2273,8 @@ public class TextUtils {
 
     /**
      * Returns whether or not the specified spanned text has a style span.
-     * @hide
      */
+    @Hide
     public static boolean hasStyleSpan(@NonNull Spanned spanned) {
         Preconditions.checkArgument(spanned != null);
         final Class<?>[] styleClasses = {
@@ -2270,9 +2291,8 @@ public class TextUtils {
      * If the {@code charSequence} is instance of {@link Spanned}, creates a new copy and
      * {@link NoCopySpan}'s are removed from the copy. Otherwise the given {@code charSequence} is
      * returned as it is.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static CharSequence trimNoCopySpans(@Nullable CharSequence charSequence) {
         if (charSequence != null && charSequence instanceof Spanned) {
@@ -2284,9 +2304,8 @@ public class TextUtils {
 
     /**
      * Prepends {@code start} and appends {@code end} to a given {@link StringBuilder}
-     *
-     * @hide
      */
+    @Hide
     public static void wrap(StringBuilder builder, String start, String end) {
         builder.insert(0, start);
         builder.append(end);
@@ -2302,9 +2321,8 @@ public class TextUtils {
      * Trims the text to {@link #PARCEL_SAFE_TEXT_LENGTH} length. Returns the string as it is if
      * the length() is smaller than {@link #PARCEL_SAFE_TEXT_LENGTH}. Used for text that is parceled
      * into a {@link Parcelable}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static <T extends CharSequence> T trimToParcelableSize(@Nullable T text) {
         return trimToSize(text, PARCEL_SAFE_TEXT_LENGTH);
@@ -2316,9 +2334,8 @@ public class TextUtils {
      * pair, returns a CharSequence of length {@code size-1}.
      *
      * @param size length of the result, should be greater than 0
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static <T extends CharSequence> T trimToSize(@Nullable T text,
             @IntRange(from = 1) int size) {
@@ -2337,9 +2354,8 @@ public class TextUtils {
      * longer than {@code size} for most inputs.
      *
      * @param size length of the result, should be greater than 0
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static <T extends CharSequence> T trimToLengthWithEllipsis(@Nullable T text,
             @IntRange(from = 1) int size) {
@@ -2350,24 +2366,24 @@ public class TextUtils {
         return trimmed;
     }
 
-    /** @hide */
+    @Hide
     public static boolean isNewline(int codePoint) {
         int type = Character.getType(codePoint);
         return type == Character.PARAGRAPH_SEPARATOR || type == Character.LINE_SEPARATOR
                 || codePoint == LINE_FEED_CODE_POINT;
     }
 
-    /** @hide */
+    @Hide
     public static boolean isWhitespace(int codePoint) {
         return Character.isWhitespace(codePoint) || codePoint == NBSP_CODE_POINT;
     }
 
-    /** @hide */
+    @Hide
     public static boolean isWhitespaceExceptNewline(int codePoint) {
         return isWhitespace(codePoint) && !isNewline(codePoint);
     }
 
-    /** @hide */
+    @Hide
     public static boolean isPunctuation(int codePoint) {
         int type = Character.getType(codePoint);
         return type == Character.CONNECTOR_PUNCTUATION
@@ -2379,7 +2395,7 @@ public class TextUtils {
                 || type == Character.START_PUNCTUATION;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public static String withoutPrefix(@Nullable String prefix, @Nullable String str) {
         if (prefix == null || str == null) return str;

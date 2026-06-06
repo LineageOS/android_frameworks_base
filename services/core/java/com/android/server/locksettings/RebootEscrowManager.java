@@ -17,6 +17,7 @@
 package com.android.server.locksettings;
 
 import static android.os.UserHandle.USER_SYSTEM;
+import static android.security.Flags.improveRorDebugability;
 
 import static com.android.server.locksettings.LockSettingsInternal.ARM_REBOOT_ERROR_ESCROW_NOT_READY;
 import static com.android.server.locksettings.LockSettingsInternal.ARM_REBOOT_ERROR_KEYSTORE_FAILURE;
@@ -44,13 +45,15 @@ import android.os.SystemProperties;
 import android.os.UserManager;
 import android.provider.DeviceConfig;
 import android.provider.Settings;
+import android.util.IndentingPrintWriter;
+import android.util.Log;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.FrameworkStatsLog;
-import com.android.internal.util.IndentingPrintWriter;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.utils.Slogf;
 
 import java.io.IOException;
 import java.lang.annotation.Retention;
@@ -79,6 +82,7 @@ import javax.crypto.SecretKey;
  */
 class RebootEscrowManager {
     private static final String TAG = "RebootEscrowManager";
+    private static final boolean DBG = Log.isLoggable(TAG, Log.DEBUG);
 
     /**
      * Used in the database storage to indicate the boot count at which the reboot escrow was
@@ -306,7 +310,9 @@ class RebootEscrowManager {
                     new NetworkRequest.Builder()
                             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                             .build();
-
+            if (improveRorDebugability()) {
+                Slogf.d(TAG, "Requesting network connection (on user %d)", mContext.getUserId());
+            }
             connectivityManager.requestNetwork(
                     request, networkCallback, getLoadEscrowTimeoutMillis());
             return true;
@@ -446,7 +452,14 @@ class RebootEscrowManager {
 
     private void onGetRebootEscrowKeyFailed(
             List<UserInfo> users, int attemptCount, Handler retryHandler) {
-        Slog.w(TAG, "Had reboot escrow data for users, but no key; removing escrow storage.");
+        if (improveRorDebugability()) {
+            Slogf.w(
+                    TAG,
+                    "Had reboot escrow data for %d users, but no key; removing escrow storage.",
+                    users.size());
+        } else {
+            Slog.w(TAG, "Had reboot escrow data for users, but no key; removing escrow storage.");
+        }
         for (UserInfo user : users) {
             mStorage.removeRebootEscrow(user.id);
         }
@@ -463,25 +476,46 @@ class RebootEscrowManager {
 
         Set<Integer> noEscrowDataUsers = new HashSet<>();
         for (UserInfo user : users) {
-            if (mCallbacks.isUserSecure(user.id)
-                    && !mStorage.hasRebootEscrow(user.id)) {
-                Slog.d(TAG, "No reboot escrow data found for user " + user);
+            boolean isUserSecure = mCallbacks.isUserSecure(user.id);
+            if (isUserSecure && !mStorage.hasRebootEscrow(user.id)) {
+                if (improveRorDebugability()) {
+                    Slogf.d(TAG, "No reboot escrow data found for user %s", user);
+                } else {
+                    Slog.d(TAG, "No reboot escrow data found for user " + user);
+                }
                 noEscrowDataUsers.add(user.id);
+            } else {
+                if (improveRorDebugability() && DBG) {
+                    Slogf.d(TAG, "Reboot escrow data found for user %d", user.id);
+                }
             }
         }
 
         List<UserInfo> rebootEscrowUsers = new ArrayList<>();
         for (UserInfo user : users) {
+            int userId = user.id;
             // No lskf, no need to unlock.
-            if (!mCallbacks.isUserSecure(user.id)) {
+            if (!mCallbacks.isUserSecure(userId)) {
+                if (improveRorDebugability() && DBG) {
+                    Slogf.d(TAG, "Not unlocking user %d as it's not secure", userId);
+                }
                 continue;
             }
             // Don't unlock if user or user's parent does not have reboot data
-            int userId = user.id;
             if (noEscrowDataUsers.contains(userId)
                     || noEscrowDataUsers.contains(
                             mInjector.getUserManagerInternal().getProfileParentId(userId))) {
+                if (improveRorDebugability() && DBG) {
+                    Slogf.d(
+                            TAG,
+                            "Not unlocking user %d because user (or its parent) doesn't have "
+                                    + "escrow data",
+                            userId);
+                }
                 continue;
+            }
+            if (improveRorDebugability() && DBG) {
+                Slogf.d(TAG, "Adding user %d to rebootEscrowUsers", userId);
             }
             rebootEscrowUsers.add(user);
         }
@@ -493,10 +527,22 @@ class RebootEscrowManager {
         List<UserInfo> rebootEscrowUsers = getUsersToUnlock(users);
 
         if (rebootEscrowUsers.isEmpty()) {
-            Slog.i(TAG, "No reboot escrow data found for users,"
-                    + " skipping loading escrow data");
+            if (improveRorDebugability()) {
+                Slogf.i(TAG, "No reboot escrow data found for users, skipping loading escrow data");
+            } else {
+                Slog.i(
+                        TAG,
+                        "No reboot escrow data found for users," + " skipping loading escrow data");
+            }
             clearMetricsStorage();
             return;
+        }
+        if (improveRorDebugability() && DBG) {
+            Slogf.d(
+                    TAG,
+                    "Found reboot escrow data for %d/%d users",
+                    rebootEscrowUsers.size(),
+                    users.size());
         }
 
         // Acquire the wake lock to make sure our scheduled task will run.
@@ -530,9 +576,16 @@ class RebootEscrowManager {
         final int retryIntervalInSeconds = mInjector.getLoadEscrowDataRetryIntervalSeconds();
 
         if (attemptNumber < retryLimit && !mRebootEscrowTimedOut) {
-            Slog.i(TAG, "Scheduling loadRebootEscrowData retry number: " + attemptNumber);
-            mInjector.postDelayed(retryHandler, () -> loadRebootEscrowDataWithRetry(
-                            retryHandler, attemptNumber, users, rebootEscrowUsers),
+            if (improveRorDebugability()) {
+                Slogf.i(TAG, "Scheduling loadRebootEscrowData retry number: %d", attemptNumber);
+            } else {
+                Slog.i(TAG, "Scheduling loadRebootEscrowData retry number: " + attemptNumber);
+            }
+            mInjector.postDelayed(
+                    retryHandler,
+                    () ->
+                            loadRebootEscrowDataWithRetry(
+                                    retryHandler, attemptNumber, users, rebootEscrowUsers),
                     retryIntervalInSeconds * 1000);
             return;
         }
@@ -541,7 +594,13 @@ class RebootEscrowManager {
             Slog.w(TAG, "Failed to load reboot escrow data within timeout");
             compareAndSetLoadEscrowDataErrorCode(ERROR_NONE, ERROR_TIMEOUT_EXHAUSTED, retryHandler);
         } else {
-            Slog.w(TAG, "Failed to load reboot escrow data after " + attemptNumber + " attempts");
+            if (improveRorDebugability()) {
+                Slogf.w(TAG, "Failed to load reboot escrow data after %d attempts", attemptNumber);
+            } else {
+                Slog.w(
+                        TAG,
+                        "Failed to load reboot escrow data after " + attemptNumber + " attempts");
+            }
             compareAndSetLoadEscrowDataErrorCode(
                     ERROR_NONE, ERROR_RETRY_COUNT_EXHAUSTED, retryHandler);
         }
@@ -562,6 +621,9 @@ class RebootEscrowManager {
                 new ConnectivityManager.NetworkCallback() {
                     @Override
                     public void onAvailable(Network network) {
+                        if (improveRorDebugability() && DBG) {
+                            Slogf.d(TAG, "Connected to network");
+                        }
                         compareAndSetLoadEscrowDataErrorCode(
                                 ERROR_NO_NETWORK, ERROR_NONE, retryHandler);
 
@@ -569,10 +631,7 @@ class RebootEscrowManager {
                             mLoadEscrowDataWithRetry = true;
                             // Only kickoff retry mechanism on first onAvailable call.
                             loadRebootEscrowDataWithRetry(
-                                    retryHandler,
-                                    /* attemptNumber = */ 0,
-                                    users,
-                                    rebootEscrowUsers);
+                                    retryHandler, /* attemptNumber= */ 0, users, rebootEscrowUsers);
                         }
                     }
 
@@ -619,9 +678,13 @@ class RebootEscrowManager {
         try {
             escrowKey = getAndClearRebootEscrowKey(kk, retryHandler);
         } catch (IOException e) {
-            Slog.i(TAG, "Failed to load escrow key, scheduling retry.", e);
-            scheduleLoadRebootEscrowDataOrFail(retryHandler, attemptNumber + 1, users,
-                    rebootEscrowUsers);
+            if (improveRorDebugability()) {
+                Slogf.i(TAG, e, "Failed to load escrow key, scheduling retry.");
+            } else {
+                Slog.i(TAG, "Failed to load escrow key, scheduling retry.", e);
+            }
+            scheduleLoadRebootEscrowDataOrFail(
+                    retryHandler, attemptNumber + 1, users, rebootEscrowUsers);
             return;
         }
 
@@ -794,11 +857,19 @@ class RebootEscrowManager {
 
             mCallbacks.onRebootEscrowRestored(escrowData.getSpVersion(),
                     escrowData.getSyntheticPassword(), userId);
-            Slog.i(TAG, "Restored reboot escrow data for user " + userId);
+            if (improveRorDebugability()) {
+                Slogf.i(TAG, "Restored reboot escrow data for user %d", userId);
+            } else {
+                Slog.i(TAG, "Restored reboot escrow data for user " + userId);
+            }
             mEventLog.addEntry(RebootEscrowEvent.RETRIEVED_LSKF_FOR_USER, userId);
             return true;
         } catch (IOException e) {
-            Slog.w(TAG, "Could not load reboot escrow data for user " + userId, e);
+            if (improveRorDebugability()) {
+                Slogf.w(TAG, e, "Could not load reboot escrow data for user %d", userId);
+            } else {
+                Slog.w(TAG, "Could not load reboot escrow data for user " + userId, e);
+            }
             return false;
         }
     }
@@ -832,7 +903,11 @@ class RebootEscrowManager {
                     syntheticPassword, kk);
         } catch (IOException e) {
             setRebootEscrowReady(false);
-            Slog.w(TAG, "Could not escrow reboot data", e);
+            if (improveRorDebugability()) {
+                Slogf.w(TAG, e, "Could not escrow reboot data");
+            } else {
+                Slog.w(TAG, "Could not escrow reboot data", e);
+            }
             return;
         }
 
@@ -903,9 +978,22 @@ class RebootEscrowManager {
                 : RebootEscrowProviderInterface.TYPE_HAL;
         int actualProviderType = rebootEscrowProvider.getType();
         if (expectedProviderType != actualProviderType) {
-            Slog.w(TAG, "Expect reboot escrow provider " + expectedProviderType
-                    + ", but the RoR is prepared with " + actualProviderType
-                    + ". Please prepare the RoR again.");
+            if (improveRorDebugability()) {
+                Slogf.w(
+                        TAG,
+                        "Expect reboot escrow provider %d, but the RoR is prepared with %d. "
+                                + "Please prepare the RoR again.",
+                        expectedProviderType,
+                        actualProviderType);
+            } else {
+                Slog.w(
+                        TAG,
+                        "Expect reboot escrow provider "
+                                + expectedProviderType
+                                + ", but the RoR is prepared with "
+                                + actualProviderType
+                                + ". Please prepare the RoR again.");
+            }
             clearRebootEscrowIfNeeded();
             return ARM_REBOOT_ERROR_PROVIDER_MISMATCH;
         }
@@ -1096,8 +1184,19 @@ class RebootEscrowManager {
         RebootEscrowProviderInterface provider = mInjector.getRebootEscrowProvider();
         String providerType = provider == null ? "null" : String.valueOf(provider.getType());
         pw.print("RebootEscrowProvider type is " + providerType);
-
         pw.println();
+
+        if (improveRorDebugability()) {
+            if (provider == null) {
+                pw.println("RebootEscrowProvider not set");
+            } else {
+                pw.printf("RebootEscrowProvider class is %s\n", provider.getClass().getName());
+                pw.increaseIndent();
+                provider.dump(pw, /* args= */ null);
+                pw.decreaseIndent();
+            }
+        }
+
         pw.println("Event log:");
         pw.increaseIndent();
         mEventLog.dump(pw);

@@ -19,6 +19,7 @@ package android.service.chooser;
 import static com.android.window.flags.Flags.touchPassThroughOptIn;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityOptions;
@@ -71,9 +72,7 @@ import java.util.Objects;
 public class ChooserManager {
     private static final String TAG = "ChooserManager";
 
-    /**
-     * @hide
-     */
+    @Hide
     public ChooserManager() {}
 
     private final Map<ChooserSessionToken, ChooserSession> mSessions =
@@ -117,7 +116,7 @@ public class ChooserManager {
                 | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
                 | Intent.FLAG_ACTIVITY_TASK_ON_HOME
                 | Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
-        chooserIntent.setFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        chooserIntent.addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION);
         Bundle binderExtras = new Bundle();
         ChooserSession chooserSession = new ChooserSession();
         binderExtras.putBinder(ChooserSession.EXTRA_CHOOSER_SESSION, chooserSession.getBinder());

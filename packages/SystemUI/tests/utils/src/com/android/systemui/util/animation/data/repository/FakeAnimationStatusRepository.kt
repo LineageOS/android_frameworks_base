@@ -19,14 +19,14 @@ import dagger.Binds
 import dagger.Module
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class FakeAnimationStatusRepository @Inject constructor() : AnimationStatusRepository {
-
-    // Replay 1 element as real repository always emits current status as a first element
-    private val animationsEnabled: MutableSharedFlow<Boolean> = MutableSharedFlow(replay = 1)
+    private val animationsEnabled: MutableStateFlow<Boolean> = MutableStateFlow(true)
 
     override fun areAnimationsEnabled(): Flow<Boolean> = animationsEnabled
+
+    override fun areAnimationsEnabledCurrently(): Boolean = animationsEnabled.value
 
     fun onAnimationStatusChanged(enabled: Boolean) {
         animationsEnabled.tryEmit(enabled)

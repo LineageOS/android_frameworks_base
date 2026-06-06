@@ -50,13 +50,6 @@ flag {
 }
 
 flag {
-  name: "remote_fill_service_use_weak_reference"
-  namespace: "autofill"
-  description: "Use weak reference to address binder leak problem"
-  bug: "307972253"
-}
-
-flag {
   name: "add_last_focused_id_to_client_state"
   namespace: "autofill"
   description: "Include the current view id into the FillEventHistory events as part of ClientState"
@@ -101,27 +94,10 @@ flag {
   name: "metrics_fixes"
   namespace: "autofill"
   description: "Fixes various framework reported metrics"
-  bug: "362581326, 363011343"
+  bug: "362581326"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
-}
-
-flag {
-  name: "add_accessibility_title_for_augmented_autofill_dropdown"
-  namespace: "autofill"
-  description: "Add accessibility title for augmented autofill dropdown"
-  bug: "375284244"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "log_augmented_service_uid"
-  namespace: "autofill"
-  description: "Log the UID of the augmented autofill service in FillRequest events"
-  bug: "411232512"
 }
 
 flag {
@@ -135,11 +111,11 @@ flag {
 }
 
 flag {
-  name: "add_null_check_for_augmented_inline_request"
+  name: "get_autofill_view_id_from_autofill_manager"
   namespace: "autofill"
-  description: "Add null check for augmented inline request"
-  bug: "427159531"
+  description: "Use autofill manager to get autofill view id if view has non-activity context"
+  bug: "390180715"
   metadata {
-    purpose: PURPOSE_BUGFIX
+      purpose: PURPOSE_BUGFIX
   }
 }

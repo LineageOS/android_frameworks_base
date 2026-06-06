@@ -16,6 +16,7 @@
 
 package android.test.suitebuilder;
 
+import android.annotation.Hide;
 import android.test.InstrumentationTestCase;
 import android.test.suitebuilder.annotation.Smoke;
 import android.test.suitebuilder.annotation.Suppress;
@@ -25,8 +26,9 @@ import com.android.internal.util.Predicate;
 import java.lang.annotation.Annotation;
 
 /**
- * {@hide} Not needed for 1.0 SDK.
+ * Not needed for 1.0 SDK.
  */
+@Hide
 public class TestPredicates {
 
     static final Predicate<TestMethod> REJECT_INSTRUMENTATION =

@@ -25,6 +25,7 @@ import android.icu.text.MeasureFormat.FormatWidth;
 import android.icu.util.Measure;
 import android.icu.util.MeasureUnit;
 import android.text.TextUtils;
+import android.text.format.DateUtils;
 
 import androidx.annotation.Nullable;
 
@@ -187,7 +188,7 @@ public class PowerUtil {
                         FIFTEEN_MINUTES_MILLIS);
 
         // convert the time to a properly formatted string.
-        String skeleton = android.text.format.DateFormat.getTimeFormatString(context);
+        final String skeleton = getTimeFormatStringPattern(context, roundedTimeOfDayMs);
         DateFormat fmt = DateFormat.getInstanceForSkeleton(skeleton);
         Date date = Date.from(Instant.ofEpochMilli(roundedTimeOfDayMs));
         CharSequence timeString = fmt.format(date);
@@ -234,6 +235,7 @@ public class PowerUtil {
 
         // convert the time to a properly formatted string.
         String skeleton = android.text.format.DateFormat.getTimeFormatString(context);
+
         DateFormat fmt = DateFormat.getInstanceForSkeleton(skeleton);
         Date date = Date.from(Instant.ofEpochMilli(targetTimeMs));
         return fmt.format(date);
@@ -243,5 +245,10 @@ public class PowerUtil {
         var time = abs(timeMs);
         var multiple = abs(threshold);
         return ((time + multiple - 1) / multiple) * multiple;
+    }
+
+    private static String getTimeFormatStringPattern(Context context, Long timeOfDayMs) {
+        String skeleton = android.text.format.DateFormat.getTimeFormatString(context);
+        return DateUtils.isToday(timeOfDayMs) ? skeleton : "EEE" + skeleton;
     }
 }

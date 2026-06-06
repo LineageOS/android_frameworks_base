@@ -17,6 +17,7 @@ package com.android.wm.shell.pip2.phone;
 
 import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_BOTTOM;
 import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_LEFT;
+import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_NONE;
 import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_RIGHT;
 import static com.android.internal.policy.TaskResizingAlgorithm.CTRL_TOP;
 import static com.android.wm.shell.pip2.phone.PipMenuView.ANIM_TYPE_NONE;
@@ -84,7 +85,7 @@ public class PipDragToResizeHandler {
         float y = ev.getY();
         if (action == MotionEvent.ACTION_DOWN) {
             lastResizeBounds.setEmpty();
-            final boolean allowGesture = isWithinDragResizeRegion((int) x, (int) y);
+            final boolean allowGesture = withinWhichDragResizeRegion((int) x, (int) y) != CTRL_NONE;
             mPipResizeGestureHandler.setAllowGesture(allowGesture);
             if (allowGesture) {
                 setCtrlType((int) x, (int) y);
@@ -100,14 +101,14 @@ public class PipDragToResizeHandler {
                 case MotionEvent.ACTION_MOVE:
                     final boolean thresholdCrossed = mPipResizeGestureHandler.getThresholdCrossed();
                     // Capture inputs
-                    if (!mPipResizeGestureHandler.getThresholdCrossed()
+                    if (!thresholdCrossed
                             && Math.hypot(x - downPoint.x, y - downPoint.y) > touchSlop) {
                         mPipResizeGestureHandler.setThresholdCrossed(true);
                         // Reset the down to begin resizing from this point
                         downPoint.set(x, y);
                         mPipResizeGestureHandler.pilferPointers();
                     }
-                    if (mPipResizeGestureHandler.getThresholdCrossed()) {
+                    if (thresholdCrossed) {
                         if (mPhonePipMenuController.isMenuVisible()) {
                             mPhonePipMenuController.hideMenu(ANIM_TYPE_NONE,
                                     false /* resize */);
@@ -135,7 +136,7 @@ public class PipDragToResizeHandler {
 
     /**
      * Check whether the current x,y coordinate is within the region in which drag-resize should
-     * start.
+     * start, and returns the corner corresponding.
      * This consists of 4 small squares on the 4 corners of the PIP window, 1/16th of which
      * overlaps with the PIP window (the overlap is not bigger so that the drag area doesn't overlap
      * with the PiP menu buttons) while the rest goes outside of the PIP window.
@@ -148,11 +149,8 @@ public class PipDragToResizeHandler {
      * |_|_|_________|_|_|
      * |_|_|         |_|_|
      */
-    boolean isWithinDragResizeRegion(int x, int y) {
+    int withinWhichDragResizeRegion(int x, int y) {
         final Rect currentPipBounds = mPipBoundsState.getBounds();
-        if (currentPipBounds == null) {
-            return false;
-        }
         resetDragCorners();
         mTmpTopLeftCorner.offset(currentPipBounds.left - mDelta * 3 / 4,
                 currentPipBounds.top - mDelta * 3 / 4);
@@ -163,13 +161,20 @@ public class PipDragToResizeHandler {
         mTmpBottomRightCorner.offset(currentPipBounds.right - mDelta / 4,
                 currentPipBounds.bottom - mDelta / 4);
 
-        mTmpRegion.setEmpty();
-        mTmpRegion.op(mTmpTopLeftCorner, Region.Op.UNION);
-        mTmpRegion.op(mTmpTopRightCorner, Region.Op.UNION);
-        mTmpRegion.op(mTmpBottomLeftCorner, Region.Op.UNION);
-        mTmpRegion.op(mTmpBottomRightCorner, Region.Op.UNION);
+        if (mTmpTopLeftCorner.contains(x, y)) {
+            return CTRL_LEFT | CTRL_TOP;
+        }
+        if (mTmpTopRightCorner.contains(x, y)) {
+            return CTRL_RIGHT | CTRL_TOP;
+        }
+        if (mTmpBottomLeftCorner.contains(x, y)) {
+            return CTRL_LEFT | CTRL_BOTTOM;
+        }
+        if (mTmpBottomRightCorner.contains(x, y)) {
+            return CTRL_RIGHT | CTRL_BOTTOM;
+        }
 
-        return mTmpRegion.contains(x, y);
+        return CTRL_NONE;
     }
 
     private void resetDragCorners() {

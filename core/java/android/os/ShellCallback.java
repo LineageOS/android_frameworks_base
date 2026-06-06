@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import com.android.internal.os.IShellCallback;
@@ -23,8 +24,9 @@ import com.android.internal.os.IShellCallback;
 /**
  * Special-purpose API for use with {@link IBinder#shellCommand IBinder.shellCommand} for
  * performing operations back on the invoking shell.
- * @hide
  */
+@Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ShellCallback implements Parcelable {
     final static String TAG = "ShellCallback";
 

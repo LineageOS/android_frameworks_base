@@ -18,6 +18,7 @@ package android.app;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemService;
@@ -37,7 +38,7 @@ import java.util.Set;
 @SystemService(Context.GRAMMATICAL_INFLECTION_SERVICE)
 public class GrammaticalInflectionManager {
 
-    /** @hide */
+    @Hide
     @NonNull
     public static final Set<Integer> VALID_GRAMMATICAL_GENDER_VALUES =
         Collections.unmodifiableSet(new HashSet<>(Arrays.asList(
@@ -49,7 +50,10 @@ public class GrammaticalInflectionManager {
     private final Context mContext;
     private final IGrammaticalInflectionManager mService;
 
-    /** @hide Instantiated by ContextImpl */
+    /**
+     * Instantiated by ContextImpl
+     */
+    @Hide
     public GrammaticalInflectionManager(Context context, IGrammaticalInflectionManager service) {
         mContext = context;
         mService = service;
@@ -107,8 +111,8 @@ public class GrammaticalInflectionManager {
      * @param grammaticalGender the grammatical gender set by the user for the system.
      *
      * @see Configuration#getGrammaticalGender
-     * @hide
      */
+    @Hide
     public void setSystemWideGrammaticalGender(
             @Configuration.GrammaticalGender int grammaticalGender) {
         if (!VALID_GRAMMATICAL_GENDER_VALUES.contains(grammaticalGender)) {
@@ -149,9 +153,9 @@ public class GrammaticalInflectionManager {
      * encrypted file.
      *
      * @return the value of system grammatical gender.
-     * @hide
      * @see Configuration#getGrammaticalGender
      */
+    @Hide
     @RequiresPermission(Manifest.permission.READ_SYSTEM_GRAMMATICAL_GENDER)
     @FlaggedApi(Flags.FLAG_SYSTEM_TERMS_OF_ADDRESS_ENABLED)
     @Configuration.GrammaticalGender

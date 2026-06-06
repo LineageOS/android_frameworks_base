@@ -16,6 +16,8 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
+
 import java.nio.ByteBuffer;
 import java.util.HashMap;
 
@@ -290,12 +292,11 @@ public class Allocation extends BaseObj {
     }
 
     /**
-     * @hide
      * Get the Mipmap control flag of the Allocation.
      *
      * @return the Mipmap control flag of the Allocation
-     *
      */
+    @Hide
     public MipmapControl getMipmap() {
         return mMipmapControl;
     }
@@ -2018,7 +2019,6 @@ public class Allocation extends BaseObj {
     }
 
     /**
-     * @hide
      *
      * This is only intended to be used by auto-generated code reflected from
      * the RenderScript script files and should not be used by developers.
@@ -2029,6 +2029,7 @@ public class Allocation extends BaseObj {
      * @param component_number
      * @param fp
      */
+    @Hide
     public void copyToFieldPacker(int xoff, int yoff, int zoff, int component_number, FieldPacker fp) {
         mRS.validate();
         if (component_number >= mType.mElement.mElements.length) {

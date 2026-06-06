@@ -40,7 +40,9 @@
         <option name="run-command" value="locksettings set-disabled false"/>
         <!-- restart launcher to activate TAPL -->
         <option name="run-command"
-                value="setprop ro.test_harness 1 ; am force-stop com.google.android.apps.nexuslauncher"/>
+                value="setprop ro.test_harness 1 ;
+                       setprop persist.sys.test_harness 1;
+                       am force-stop com.google.android.apps.nexuslauncher"/>
         <!-- Increase trace size: 20mb for WM and 80mb for SF -->
         <option name="run-command" value="cmd window tracing size 20480"/>
         <option name="run-command" value="su root service call SurfaceFlinger 1029 i32 81920"/>
@@ -77,7 +79,6 @@
         <option name="hidden-api-checks" value="false"/>
         <option name="device-listeners" value="android.tools.collectors.DefaultUITraceListener"/>
         <!-- DefaultUITraceListener args -->
-        <option name="instrumentation-arg" key="per_run" value="true"/>
         <option name="instrumentation-arg" key="perfetto_persist_pid_track" value="true"/>
     </test>
     <!-- Needed for pulling the collected trace config on to the host -->

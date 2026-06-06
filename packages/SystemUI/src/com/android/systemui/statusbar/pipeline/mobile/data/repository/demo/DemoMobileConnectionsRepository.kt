@@ -49,6 +49,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
+import com.android.systemui.util.kotlin.mapDirectFlagGuarded
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 
@@ -106,7 +107,7 @@ constructor(
     // TODO(b/261029387): add a command for this value
     override val activeMobileDataSubscriptionId =
         subscriptions
-            .mapLatest { infos ->
+            .mapDirectFlagGuarded { infos ->
                 // For now, active is just the first in the list
                 infos.firstOrNull()?.subscriptionId ?: INVALID_SUBSCRIPTION_ID
             }
@@ -154,7 +155,9 @@ constructor(
      */
     private val mobileMappingsReverseLookup: StateFlow<Map<SignalIcon.MobileIconGroup, String>> =
         defaultMobileIconMapping
-            .mapLatest { networkToIconMap -> networkToIconMap.reverse() }
+            .mapDirectFlagGuarded { networkToIconMap ->
+                networkToIconMap.reverse()
+            }
             .stateIn(
                 scope,
                 SharingStarted.WhileSubscribed(),

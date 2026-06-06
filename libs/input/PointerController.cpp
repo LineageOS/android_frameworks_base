@@ -26,11 +26,24 @@
 #include <android-base/stringprintf.h>
 #include <android-base/thread_annotations.h>
 #include <ftl/enum.h>
+#include <gui/DisplayInfo.h>
+#include <input/DisplayViewport.h>
+#include <input/Input.h>
 #include <input/PrintTools.h>
+#include <math/vec2.h>
+#include <ui/LogicalDisplayId.h>
+#include <ui/Transform.h>
+#include <utils/Looper.h>
+#include <utils/StrongPointer.h>
 
+#include <memory>
 #include <mutex>
+#include <string>
+#include <unordered_set>
+#include <vector>
 
 #include "PointerControllerContext.h"
+#include "SpriteIcon.h"
 
 #define INDENT "  "
 #define INDENT2 "    "
@@ -44,42 +57,29 @@ const ui::Transform kIdentityTransform;
 
 } // namespace
 
-// --- PointerController::DisplayInfoListener ---
-
-void PointerController::DisplayInfoListener::onWindowInfosChanged(
-        const gui::WindowInfosUpdate& update) {
-    std::scoped_lock lock(mLock);
-    if (mPointerController == nullptr) return;
-
-    // PointerController uses DisplayInfoListener's lock.
-    base::ScopedLockAssertion assumeLocked(mPointerController->getLock());
-    mPointerController->onDisplayInfosChangedLocked(update.displayInfos);
-}
-
-void PointerController::DisplayInfoListener::onPointerControllerDestroyed() {
-    std::scoped_lock lock(mLock);
-    mPointerController = nullptr;
-}
-
 // --- PointerController ---
 
 std::shared_ptr<PointerController> PointerController::create(
         const sp<PointerControllerPolicyInterface>& policy, const sp<Looper>& looper,
-        SpriteController& spriteController, ControllerType type) {
+        SpriteController& spriteController, ControllerType type,
+        const std::vector<gui::DisplayInfo>& initialDisplayInfos) {
     // using 'new' to access non-public constructor
     std::shared_ptr<PointerController> controller;
     switch (type) {
         case ControllerType::MOUSE:
             controller = std::shared_ptr<PointerController>(
-                    new MousePointerController(policy, looper, spriteController));
+                    new MousePointerController(policy, looper, spriteController,
+                                               initialDisplayInfos));
             break;
         case ControllerType::TOUCH:
             controller = std::shared_ptr<PointerController>(
-                    new TouchPointerController(policy, looper, spriteController));
+                    new TouchPointerController(policy, looper, spriteController,
+                                               initialDisplayInfos));
             break;
         case ControllerType::STYLUS:
             controller = std::shared_ptr<PointerController>(
-                    new StylusPointerController(policy, looper, spriteController));
+                    new StylusPointerController(policy, looper, spriteController,
+                                                initialDisplayInfos));
             break;
         default:
             LOG_ALWAYS_FATAL("Invalid ControllerType: %d", static_cast<int>(type));
@@ -102,40 +102,18 @@ std::shared_ptr<PointerController> PointerController::create(
 }
 
 PointerController::PointerController(const sp<PointerControllerPolicyInterface>& policy,
-                                     const sp<Looper>& looper, SpriteController& spriteController)
-      : PointerController(
-                policy, looper, spriteController,
-                [](const sp<android::gui::WindowInfosListener>& listener) {
-                    android::base::Result<gui::WindowInfosUpdate> result =
-                            SurfaceComposerClient::getDefault()->addWindowInfosListener(listener);
-                    LOG_IF(FATAL, !result.ok()) << "Can't add window info listener";
-                    return result->displayInfos;
-                },
-                [](const sp<android::gui::WindowInfosListener>& listener) {
-                    SurfaceComposerClient::getDefault()->removeWindowInfosListener(listener);
-                }) {}
-
-PointerController::PointerController(const sp<PointerControllerPolicyInterface>& policy,
                                      const sp<Looper>& looper, SpriteController& spriteController,
-                                     const WindowListenerRegisterConsumer& registerListener,
-                                     WindowListenerUnregisterConsumer unregisterListener)
-      : mContext(policy, looper, spriteController, *this),
-        mCursorController(mContext),
-        mDisplayInfoListener(sp<DisplayInfoListener>::make(this)),
-        mUnregisterWindowInfosListener(std::move(unregisterListener)) {
+                                     const std::vector<gui::DisplayInfo>& initialDisplayInfos)
+      : mContext(policy, looper, spriteController, *this), mCursorController(mContext) {
     std::scoped_lock lock(getLock());
     mLocked.presentation = Presentation::SPOT;
-    const auto& initialDisplayInfos = registerListener(mDisplayInfoListener);
-    onDisplayInfosChangedLocked(initialDisplayInfos);
+    mLocked.mDisplayInfos = initialDisplayInfos;
 }
 
-PointerController::~PointerController() {
-    mDisplayInfoListener->onPointerControllerDestroyed();
-    mUnregisterWindowInfosListener(mDisplayInfoListener);
-}
+PointerController::~PointerController() {}
 
 std::mutex& PointerController::getLock() const {
-    return mDisplayInfoListener->mLock;
+    return mLock;
 }
 
 vec2 PointerController::move(float deltaX, float deltaY) {
@@ -225,8 +203,10 @@ void PointerController::setSpots(const PointerCoords* spotCoords, const uint32_t
     }
     bool skipScreenshot = mLocked.displaysToSkipScreenshot.find(displayId) !=
             mLocked.displaysToSkipScreenshot.end();
+    bool skipOnUnsecureMirroredDisplay =
+            mLocked.displaysToSkipOnUnsecureMirrored.contains(displayId);
     mLocked.spotControllers.at(displayId).setSpots(outSpotCoords.data(), spotIdToIndex, spotIdBits,
-                                                   skipScreenshot);
+                                                   skipScreenshot, skipOnUnsecureMirroredDisplay);
 }
 
 void PointerController::clearSpots() {
@@ -299,6 +279,28 @@ void PointerController::clearSkipScreenshotFlags() {
     mCursorController.setSkipScreenshot(false);
 }
 
+/*
+ * A single PointerController instance can manage touch spots across multiple displays.
+ * Therefore, PointerController must track skip flags per display so that touch spots
+ * on a given display are correctly hidden. MouseCursorController, however, manages a
+ * single mouse cursor sprite which can only be on one display at a time. When this
+ * method is called, PointerController simply enables the skip flag on the
+ * MouseCursorController, and SurfaceFlinger handles hiding the sprite if its current
+ * display is mirrored unsecurely.
+ */
+void PointerController::setSkipOnUnsecureMirroredDisplayFlagForDisplay(
+        ui::LogicalDisplayId displayId) {
+    std::scoped_lock lock(getLock());
+    mLocked.displaysToSkipOnUnsecureMirrored.insert(displayId);
+    mCursorController.setSkipOnUnsecureMirroredDisplay(true);
+}
+
+void PointerController::clearSkipOnUnsecureMirroredDisplayFlags() {
+    std::scoped_lock lock(getLock());
+    mLocked.displaysToSkipOnUnsecureMirrored.clear();
+    mCursorController.setSkipOnUnsecureMirroredDisplay(false);
+}
+
 ui::Transform PointerController::getDisplayTransform() const {
     std::scoped_lock lock(getLock());
     return getTransformForDisplayLocked(mLocked.pointerDisplayId);
@@ -330,9 +332,9 @@ void PointerController::onDisplayViewportsUpdated(const std::vector<DisplayViewp
     }
 }
 
-void PointerController::onDisplayInfosChangedLocked(
-        const std::vector<gui::DisplayInfo>& displayInfo) {
-    mLocked.mDisplayInfos = displayInfo;
+void PointerController::onDisplayInfosChanged(const std::vector<gui::DisplayInfo>& displayInfos) {
+    std::scoped_lock lock(getLock());
+    mLocked.mDisplayInfos = displayInfos;
 }
 
 const ui::Transform& PointerController::getTransformForDisplayLocked(
@@ -366,10 +368,11 @@ std::string PointerController::dump() {
 
 // --- MousePointerController ---
 
-MousePointerController::MousePointerController(const sp<PointerControllerPolicyInterface>& policy,
-                                               const sp<Looper>& looper,
-                                               SpriteController& spriteController)
-      : PointerController(policy, looper, spriteController) {
+MousePointerController::MousePointerController(
+        const sp<PointerControllerPolicyInterface>& policy, const sp<Looper>& looper,
+        SpriteController& spriteController,
+        const std::vector<gui::DisplayInfo>& initialDisplayInfos)
+      : PointerController(policy, looper, spriteController, initialDisplayInfos) {
     PointerController::setPresentation(Presentation::POINTER);
 }
 
@@ -379,10 +382,11 @@ MousePointerController::~MousePointerController() {
 
 // --- TouchPointerController ---
 
-TouchPointerController::TouchPointerController(const sp<PointerControllerPolicyInterface>& policy,
-                                               const sp<Looper>& looper,
-                                               SpriteController& spriteController)
-      : PointerController(policy, looper, spriteController) {
+TouchPointerController::TouchPointerController(
+        const sp<PointerControllerPolicyInterface>& policy, const sp<Looper>& looper,
+        SpriteController& spriteController,
+        const std::vector<gui::DisplayInfo>& initialDisplayInfos)
+      : PointerController(policy, looper, spriteController, initialDisplayInfos) {
     PointerController::setPresentation(Presentation::SPOT);
 }
 
@@ -392,10 +396,11 @@ TouchPointerController::~TouchPointerController() {
 
 // --- StylusPointerController ---
 
-StylusPointerController::StylusPointerController(const sp<PointerControllerPolicyInterface>& policy,
-                                                 const sp<Looper>& looper,
-                                                 SpriteController& spriteController)
-      : PointerController(policy, looper, spriteController) {
+StylusPointerController::StylusPointerController(
+        const sp<PointerControllerPolicyInterface>& policy, const sp<Looper>& looper,
+        SpriteController& spriteController,
+        const std::vector<gui::DisplayInfo>& initialDisplayInfos)
+      : PointerController(policy, looper, spriteController, initialDisplayInfos) {
     PointerController::setPresentation(Presentation::STYLUS_HOVER);
 }
 

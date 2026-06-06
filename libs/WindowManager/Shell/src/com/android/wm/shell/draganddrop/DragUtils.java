@@ -36,6 +36,7 @@ import android.content.ClipData;
 import android.content.ClipDescription;
 import android.view.DragEvent;
 
+import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -45,25 +46,35 @@ import java.util.StringJoiner;
 public class DragUtils {
     private static final String TAG = "DragUtils";
 
+    static final int INVALID_DRAG = -1;
+    static final int DRAG_TYPE_APP_LAUNCH = 0;
+    static final int DRAG_TYPE_DATA = 1;
+
+    @IntDef(value = {
+            INVALID_DRAG,
+            DRAG_TYPE_APP_LAUNCH,
+            DRAG_TYPE_DATA
+    })
+    private @interface DragType {}
+
     /**
-     * Returns whether we can handle this particular drag.
+     * Returns whether this drag is invalid, an app launch, or content.
      */
-    public static boolean canHandleDrag(DragEvent event) {
+    @DragType
+    public static int getDragType(DragEvent event) {
         if (event.getClipData() == null || event.getClipData().getItemCount() <= 0) {
-            // No clip data, ignore this drag
-            return false;
+            // No clip data, not valid
+            return INVALID_DRAG;
         }
         if (isAppDrag(event.getClipDescription())) {
-            // Clip data contains an app drag initiated from SysUI, handle it
-            return true;
+            // Clip data contains an app drag initiated from SysUI
+            return DRAG_TYPE_APP_LAUNCH;
         }
-        if (com.android.window.flags.Flags.delegateUnhandledDrags()
-                && getLaunchIntent(event) != null) {
-            // Clip data contains a launchable intent drag, handle it
-            return true;
+        if (getLaunchIntent(event) != null) {
+            // Clip data contains a launchable intent drag
+            return DRAG_TYPE_APP_LAUNCH;
         }
-        // Otherwise ignore
-        return false;
+        return event.getClipData().getItemCount() > 0 ? DRAG_TYPE_DATA : INVALID_DRAG;
     }
 
     /**
@@ -122,7 +133,7 @@ public class DragUtils {
     }
 
     /**
-     * Returns the string description of the given {@param dragFlags}.
+     * Returns the string description of the given {@code dragFlags}.
      */
     public static String dragFlagsToString(int dragFlags) {
         StringJoiner str = new StringJoiner("|");

@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.app.PendingIntent;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
@@ -122,100 +123,112 @@ import android.util.Log;
      * @see #setPlaybackState(int)
      */
     public final static int PLAYSTATE_ERROR              = 9;
+
     /**
-     * @hide
      * The value of a playback state when none has been declared.
      * Intentionally hidden as an application shouldn't set such a playback state value.
      */
+    @Hide
     public final static int PLAYSTATE_NONE               = 0;
 
     /**
-     * @hide
      * The default playback type, "local", indicating the presentation of the media is happening on
      * the same device (e.g. a phone, a tablet) as where it is controlled from.
      */
+    @Hide
     public final static int PLAYBACK_TYPE_LOCAL = 0;
+
     /**
-     * @hide
      * A playback type indicating the presentation of the media is happening on
      * a different device (i.e. the remote device) than where it is controlled from.
      */
+    @Hide
     public final static int PLAYBACK_TYPE_REMOTE = 1;
     private final static int PLAYBACK_TYPE_MIN = PLAYBACK_TYPE_LOCAL;
     private final static int PLAYBACK_TYPE_MAX = PLAYBACK_TYPE_REMOTE;
+
     /**
-     * @hide
      * Playback information indicating the playback volume is fixed, i.e. it cannot be controlled
      * from this object. An example of fixed playback volume is a remote player, playing over HDMI
      * where the user prefer to control the volume on the HDMI sink, rather than attenuate at the
      * source.
      * @see #PLAYBACKINFO_VOLUME_HANDLING.
      */
+    @Hide
     public final static int PLAYBACK_VOLUME_FIXED = 0;
+
     /**
-     * @hide
      * Playback information indicating the playback volume is variable and can be controlled from
      * this object.
      * @see #PLAYBACKINFO_VOLUME_HANDLING.
      */
+    @Hide
     public final static int PLAYBACK_VOLUME_VARIABLE = 1;
+
     /**
-     * @hide (to be un-hidden)
      * The playback information value indicating the value of a given information type is invalid.
      * @see #PLAYBACKINFO_VOLUME_HANDLING.
      */
+    @Hide
     public final static int PLAYBACKINFO_INVALID_VALUE = Integer.MIN_VALUE;
 
     /**
-     * @hide
      * An unknown or invalid playback position value.
      */
+    @Hide
     public final static long PLAYBACK_POSITION_INVALID = -1;
+
     /**
-     * @hide
      * An invalid playback position value associated with the use of {@link #setPlaybackState(int)}
      * used to indicate that playback position will remain unknown.
      */
+    @Hide
     public final static long PLAYBACK_POSITION_ALWAYS_UNKNOWN = 0x8019771980198300L;
+
     /**
-     * @hide
      * The default playback speed, 1x.
      */
+    @Hide
     public final static float PLAYBACK_SPEED_1X = 1.0f;
 
     //==========================================
     // Public keys for playback information
+
     /**
-     * @hide
      * Playback information that defines the type of playback associated with this
      * RemoteControlClient. See {@link #PLAYBACK_TYPE_LOCAL} and {@link #PLAYBACK_TYPE_REMOTE}.
      */
+    @Hide
     public final static int PLAYBACKINFO_PLAYBACK_TYPE = 1;
+
     /**
-     * @hide
      * Playback information that defines at what volume the playback associated with this
      * RemoteControlClient is performed. This information is only used when the playback type is not
      * local (see {@link #PLAYBACKINFO_PLAYBACK_TYPE}).
      */
+    @Hide
     public final static int PLAYBACKINFO_VOLUME = 2;
+
     /**
-     * @hide
      * Playback information that defines the maximum volume volume value that is supported
      * by the playback associated with this RemoteControlClient. This information is only used
      * when the playback type is not local (see {@link #PLAYBACKINFO_PLAYBACK_TYPE}).
      */
+    @Hide
     public final static int PLAYBACKINFO_VOLUME_MAX = 3;
+
     /**
-     * @hide
      * Playback information that defines how volume is handled for the presentation of the media.
      * @see #PLAYBACK_VOLUME_FIXED
      * @see #PLAYBACK_VOLUME_VARIABLE
      */
+    @Hide
     public final static int PLAYBACKINFO_VOLUME_HANDLING = 4;
+
     /**
-     * @hide
      * Playback information that defines over what stream type the media is presented.
      */
+    @Hide
     public final static int PLAYBACKINFO_USES_STREAM = 5;
 
     //==========================================
@@ -299,35 +312,38 @@ import android.util.Log;
     public final static int FLAG_KEY_MEDIA_RATING = 1 << 9;
 
     /**
-     * @hide
      * The flags for when no media keys are declared supported.
      * Intentionally hidden as an application shouldn't set the transport control flags
      *     to this value.
      */
+    @Hide
     public final static int FLAGS_KEY_MEDIA_NONE = 0;
 
     /**
-     * @hide
      * Flag used to signal some type of metadata exposed by the RemoteControlClient is requested.
      */
+    @Hide
     public final static int FLAG_INFORMATION_REQUEST_METADATA = 1 << 0;
+
     /**
-     * @hide
      * Flag used to signal that the transport control buttons supported by the
      *     RemoteControlClient are requested.
      * This can for instance happen when playback is at the end of a playlist, and the "next"
      * operation is not supported anymore.
      */
+    @Hide
     public final static int FLAG_INFORMATION_REQUEST_KEY_MEDIA = 1 << 1;
+
     /**
-     * @hide
      * Flag used to signal that the playback state of the RemoteControlClient is requested.
      */
+    @Hide
     public final static int FLAG_INFORMATION_REQUEST_PLAYSTATE = 1 << 2;
+
     /**
-     * @hide
      * Flag used to signal that the album art for the RemoteControlClient is requested.
      */
+    @Hide
     public final static int FLAG_INFORMATION_REQUEST_ALBUM_ART = 1 << 3;
 
     private MediaSession mSession;
@@ -368,18 +384,14 @@ import android.util.Log;
         mRcMediaIntent = mediaButtonIntent;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void registerWithSession(MediaSessionLegacyHelper helper) {
         helper.addRccListener(mRcMediaIntent, mTransportListener);
         mSession = helper.getSession(mRcMediaIntent);
         setTransportControlFlags(mTransportControlFlags);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void unregisterWithSession(MediaSessionLegacyHelper helper) {
         helper.removeRccListener(mRcMediaIntent);
         mSession = null;
@@ -412,9 +424,8 @@ import android.util.Log;
 
         // only use RemoteControlClient.editMetadata() to get a MetadataEditor instance
         private MetadataEditor() { }
-        /**
-         * @hide
-         */
+
+        @Hide
         public Object clone() throws CloneNotSupportedException {
             throw new CloneNotSupportedException();
         }
@@ -425,9 +436,9 @@ import android.util.Log;
         public final static int BITMAP_KEY_ARTWORK = 100;
 
         /**
-         * @hide
          * TODO(jmtrivi) have lockscreen move to the new key name and remove
          */
+        @Hide
         public final static int METADATA_KEY_ARTWORK = BITMAP_KEY_ARTWORK;
 
         /**
@@ -812,25 +823,27 @@ import android.util.Log;
     }
 
     /**
-     * @hide
      * Flag to reflect that the application controlling this RemoteControlClient sends playback
      * position updates. The playback position being "readable" is considered from the application's
      * point of view.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static int MEDIA_POSITION_READABLE = 1 << 0;
+
     /**
-     * @hide
      * Flag to reflect that the application controlling this RemoteControlClient can receive
      * playback position updates. The playback position being "writable"
      * is considered from the application's point of view.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static int MEDIA_POSITION_WRITABLE = 1 << 1;
 
-    /** @hide */
+    @Hide
     public final static int DEFAULT_PLAYBACK_VOLUME_HANDLING = PLAYBACK_VOLUME_VARIABLE;
-    /** @hide */
+
+    @Hide
     // hard-coded to the same number of steps as AudioService.MAX_STREAM_VOLUME[STREAM_MUSIC]
     public final static int DEFAULT_PLAYBACK_VOLUME = 15;
 
@@ -918,17 +931,17 @@ import android.util.Log;
     private MediaMetadata mMediaMetadata;
 
     /**
-     * @hide
      * Accessor to media button intent description (includes target component)
      */
+    @Hide
     public PendingIntent getRcMediaIntent() {
         return mRcMediaIntent;
     }
 
     /**
-     * @hide
      * Default value for the unique identifier
      */
+    @Hide
     public final static int RCSE_ID_UNREGISTERED = -1;
 
     // USE_SESSIONS

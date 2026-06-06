@@ -116,15 +116,16 @@ constructor(
             // lockdown button is hidden in the UI, but it's still possible to trigger lockdown in
             // tests.
             inLockdown
-                .filter { keyguardEnabledInteractor.isKeyguardEnabledAndNotSuppressed() }
+                .filter { keyguardEnabledInteractor.isKeyguardEnabledRightNow() }
                 .map { ShowWhileAwakeReason.LOCKDOWN },
             // The keyguard was re-enabled, and it was showing when it was originally disabled.
             // Tests currently expect that if the keyguard is re-enabled, it will show even if it's
-            // suppressed, so we don't check for isKeyguardEnabledAndNotSuppressed() on this flow.
+            // disabled through LockPatternUtils, so we don't check for isKeyguardEnabledRightNow()
+            // on this flow.
             keyguardReenabled.map { ShowWhileAwakeReason.KEYGUARD_REENABLED },
             // KeyguardService says we need to show now, and the lockscreen is enabled.
             keyguardServiceShowLockscreenInteractor.showNowEvents.filter {
-                keyguardEnabledInteractor.isKeyguardEnabledAndNotSuppressed()
+                keyguardEnabledInteractor.isKeyguardEnabledRightNow()
             },
             switchedToSecureUserDuringGoingAway,
         )

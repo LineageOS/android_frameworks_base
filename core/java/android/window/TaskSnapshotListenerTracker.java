@@ -16,14 +16,15 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.util.ArrayList;
 
 /**
  * Help tracking task snapshot callback from system.
- * @hide
  */
+@Hide
 class TaskSnapshotListenerTracker extends ITaskSnapshotListener.Stub {
     private final TaskSnapshotManager mManager;
     private final ArrayList<TaskSnapshotListener> mLocalListeners = new ArrayList<>();
@@ -58,11 +59,15 @@ class TaskSnapshotListenerTracker extends ITaskSnapshotListener.Stub {
      */
     @Override
     public void onTaskSnapshotChanged(int taskId, TaskSnapshot snapshot) {
-        mManager.createTracker(taskId, snapshot);
         final ArrayList<TaskSnapshotListener> tempList;
         synchronized (mLocalListeners) {
+            if (isEmpty()) {
+                snapshot.closeBuffer();
+                return;
+            }
             tempList = new ArrayList<>(mLocalListeners);
         }
+        mManager.createTrackerWithCount(taskId, snapshot, tempList.size());
         for (TaskSnapshotListener l : tempList) {
             l.onTaskSnapshotChanged(taskId, snapshot);
         }
@@ -72,13 +77,13 @@ class TaskSnapshotListenerTracker extends ITaskSnapshotListener.Stub {
      * Called when a task snapshot become invalidated.
      */
     @Override
-    public void onTaskSnapshotInvalidated(int taskId) {
+    public void onTaskSnapshotReleased(int taskId) {
         final ArrayList<TaskSnapshotListener> tempList;
         synchronized (mLocalListeners) {
             tempList = new ArrayList<>(mLocalListeners);
         }
         for (TaskSnapshotListener l : tempList) {
-            l.onTaskSnapshotInvalidated(taskId);
+            l.onTaskSnapshotReleased(taskId);
         }
     }
 }

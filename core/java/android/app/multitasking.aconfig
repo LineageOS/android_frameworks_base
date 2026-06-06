@@ -10,9 +10,27 @@ flag {
 }
 
 flag {
+    name: "enable_pip_umo_experience"
+    is_exported: true
+    namespace: "multitasking"
+    description: "Enables new UMO experience for PiP menu"
+    bug: "307998712"
+}
+
+flag {
     name: "enable_tv_implicit_enter_pip_restriction"
     is_exported: true
     namespace: "tv_system_ui"
     description: "Enables restrictions to PiP entry on TV for setAutoEnterEnabled and lifecycle methods"
     bug: "283115999"
+}
+
+flag {
+     namespace: "car_framework"
+     name: "enable_dynamic_display_retrieval"
+     description: "Return the display id based on the user visibility settings"
+     bug: "485292494"
+     metadata {
+         purpose: PURPOSE_BUGFIX
+     }
 }

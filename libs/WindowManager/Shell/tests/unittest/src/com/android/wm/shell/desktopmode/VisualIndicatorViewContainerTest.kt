@@ -43,9 +43,10 @@ import com.android.wm.shell.shared.bubbles.BubbleDropTargetBoundsProvider
 import com.android.wm.shell.windowdecor.WindowDecoration.SurfaceControlViewHostFactory
 import com.android.wm.shell.windowdecor.tiling.SnapEventHandler
 import com.google.common.truth.Truth.assertThat
-import kotlin.test.Test
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Rule
+import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.Mock
@@ -76,7 +77,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
     @Mock private lateinit var view: View
     @Mock private lateinit var displayLayout: DisplayLayout
     @Mock private lateinit var displayController: DisplayController
-    @Mock private lateinit var taskSurface: SurfaceControl
+    private lateinit var taskSurface: SurfaceControl
     @Mock private lateinit var syncQueue: SyncTransactionQueue
     @Mock private lateinit var mockSurfaceControlViewHostFactory: SurfaceControlViewHostFactory
     @Mock private lateinit var mockBackground: LayerDrawable
@@ -88,6 +89,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
 
     @Before
     fun setUp() {
+        taskSurface = SurfaceControl.Builder().setName("taskSurface").build()
         whenever(displayController.getDisplayLayout(anyInt())).thenReturn(displayLayout)
         whenever(displayLayout.getStableBounds(any())).thenAnswer { i ->
             (i.arguments.first() as Rect).set(DISPLAY_BOUNDS)
@@ -103,7 +105,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
         val spyViewContainer = setupSpyViewContainer()
         // Test early return on startType == endType.
         spyViewContainer.transitionIndicator(
-            taskInfo,
+            taskInfo.displayId,
             displayController,
             DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR,
             DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR,
@@ -111,7 +113,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
         desktopExecutor.flushAll()
         verify(spyViewContainer)
             .transitionIndicator(
-                eq(taskInfo),
+                eq(taskInfo.displayId),
                 eq(displayController),
                 eq(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR),
                 eq(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR),
@@ -124,7 +126,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
     fun testTransitionIndicator_firstTypeNoIndicator_callsFadeIn() {
         val spyViewContainer = setupSpyViewContainer()
         spyViewContainer.transitionIndicator(
-            taskInfo,
+            taskInfo.displayId,
             displayController,
             DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR,
             DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR,
@@ -137,7 +139,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
     fun testTransitionIndicator_secondTypeNoIndicator_callsFadeOut() {
         val spyViewContainer = setupSpyViewContainer()
         spyViewContainer.transitionIndicator(
-            taskInfo,
+            taskInfo.displayId,
             displayController,
             DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR,
             DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR,
@@ -157,7 +159,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
     fun testTransitionIndicator_differentTypes_callsTransitionIndicator() {
         val spyViewContainer = setupSpyViewContainer()
         spyViewContainer.transitionIndicator(
-            taskInfo,
+            taskInfo.displayId,
             displayController,
             DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR,
             DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR,
@@ -165,11 +167,45 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
         desktopExecutor.flushAll()
         verify(spyViewContainer)
             .transitionIndicator(
-                any(),
-                any(),
+                eq(taskInfo.displayId),
+                eq(displayController),
                 eq(DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR),
                 eq(DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR),
             )
+    }
+
+    @Test
+    fun testTransitionIndicator_alreadyReleased_returnsEarly() {
+        val spyViewContainer = setupSpyViewContainer()
+        spyViewContainer.releaseVisualIndicator()
+
+        spyViewContainer.transitionIndicator(
+            taskInfo.displayId,
+            displayController,
+            DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR,
+            DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR,
+        )
+        desktopExecutor.flushAll()
+
+        // Verify that no animation starts.
+        verify(mockBackground, never()).bounds = any()
+    }
+
+    @Test
+    fun testTransitionIndicator_nullDisplayLayout_returnsEarly() {
+        val spyViewContainer = setupSpyViewContainer()
+        whenever(displayController.getDisplayLayout(anyInt())).thenReturn(null)
+
+        spyViewContainer.transitionIndicator(
+            taskInfo.displayId,
+            displayController,
+            DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR,
+            DesktopModeVisualIndicator.IndicatorType.TO_SPLIT_LEFT_INDICATOR,
+        )
+        desktopExecutor.flushAll()
+
+        // Verify that no animation starts.
+        verify(mockBackground, never()).bounds = any()
     }
 
     @Test
@@ -275,6 +311,40 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
     }
 
     @Test
+    fun testAnimateIndicatorType_noIndicator_throwsException() {
+        assertThrows(IllegalArgumentException::class.java) {
+            VisualIndicatorViewContainer.VisualIndicatorAnimator.animateIndicatorType(
+                view,
+                displayLayout,
+                DesktopModeVisualIndicator.IndicatorType.NO_INDICATOR,
+                DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR,
+                bubbleDropTargetBoundsProvider,
+                taskInfo.displayId,
+                snapEventHandler,
+            )
+        }
+    }
+
+    @Test
+    fun testFadeInBoundsCalculationForLeftBubble() {
+        setUpBubbleBoundsProvider()
+        val spyIndicator = setupSpyViewContainer()
+        val animator =
+            spyIndicator.indicatorView?.let {
+                VisualIndicatorViewContainer.VisualIndicatorAnimator.fadeBoundsIn(
+                    it,
+                    DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_LEFT_INDICATOR,
+                    displayLayout,
+                    bubbleDropTargetBoundsProvider,
+                    taskInfo.displayId,
+                    snapEventHandler,
+                )
+            }
+        // BUBBLE_INDICATOR_BOUNDS is Rect(800, 200, 900, 900)
+        assertThat(animator?.indicatorEndBounds).isEqualTo(BUBBLE_INDICATOR_BOUNDS)
+    }
+
+    @Test
     fun fadeInIndicator_callsFadeIn() {
         val spyViewContainer = setupSpyViewContainer()
 
@@ -352,7 +422,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
         val spyViewContainer = setupSpyViewContainer()
 
         spyViewContainer.transitionIndicator(
-            taskInfo,
+            taskInfo.displayId,
             displayController,
             DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR,
             DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_RIGHT_INDICATOR,
@@ -381,7 +451,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
         assertThat((spyViewContainer.indicatorView as FrameLayout).getChildAt(0)).isNotNull()
 
         spyViewContainer.transitionIndicator(
-            taskInfo,
+            taskInfo.displayId,
             displayController,
             DesktopModeVisualIndicator.IndicatorType.TO_BUBBLE_RIGHT_INDICATOR,
             DesktopModeVisualIndicator.IndicatorType.TO_FULLSCREEN_INDICATOR,
@@ -390,6 +460,81 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
         animatorTestRule.advanceTimeBy(200)
 
         assertThat((spyViewContainer.indicatorView as FrameLayout).getChildAt(0)).isNull()
+    }
+
+    @Test
+    fun testCreateView_sameDisplay_crossDisplayFalse() {
+        val viewContainer =
+            VisualIndicatorViewContainer(
+                desktopExecutor,
+                mainExecutor,
+                SurfaceControl.Builder(),
+                syncQueue,
+                mockSurfaceControlViewHostFactory,
+                bubbleDropTargetBoundsProvider,
+                snapEventHandler,
+            )
+        val spyViewContainer = spy(viewContainer)
+        val display = mock(Display::class.java)
+        whenever(display.displayId).thenReturn(DEFAULT_DISPLAY)
+
+        spyViewContainer.createView(
+            context,
+            display,
+            displayLayout,
+            taskInfo, // taskInfo.displayId is DEFAULT_DISPLAY
+            taskSurface,
+        )
+        desktopExecutor.flushAll()
+        mainExecutor.flushAll()
+
+        verify(spyViewContainer).showIndicator(any(), any(), eq(false))
+    }
+
+    @Test
+    fun testCreateView_differentDisplay_crossDisplayTrue() {
+        val viewContainer =
+            VisualIndicatorViewContainer(
+                desktopExecutor,
+                mainExecutor,
+                SurfaceControl.Builder(),
+                syncQueue,
+                mockSurfaceControlViewHostFactory,
+                bubbleDropTargetBoundsProvider,
+                snapEventHandler,
+            )
+        val spyViewContainer = spy(viewContainer)
+        val secondDisplayId = 1
+        val display = mock(Display::class.java)
+        whenever(display.displayId).thenReturn(secondDisplayId)
+
+        spyViewContainer.createView(
+            context,
+            display,
+            displayLayout,
+            taskInfo, // taskInfo.displayId is DEFAULT_DISPLAY
+            taskSurface,
+        )
+        desktopExecutor.flushAll()
+        mainExecutor.flushAll()
+
+        verify(spyViewContainer).showIndicator(any(), any(), eq(true))
+    }
+
+    @Test
+    fun testShowIndicator_sameDisplay_crossDisplayFalse() {
+        val spyViewContainer = setupSpyViewContainer()
+        val leash = SurfaceControl.Builder().setName("leash").build()
+        spyViewContainer.showIndicator(taskSurface, leash, false)
+        mainExecutor.flushAll()
+    }
+
+    @Test
+    fun testShowIndicator_differentDisplay_crossDisplayTrue() {
+        val spyViewContainer = setupSpyViewContainer()
+        val leash = SurfaceControl.Builder().setName("leash").build()
+        spyViewContainer.showIndicator(taskSurface, leash, true)
+        mainExecutor.flushAll()
     }
 
     private fun setupSpyViewContainer(): VisualIndicatorViewContainer {
@@ -411,6 +556,7 @@ class VisualIndicatorViewContainerTest : ShellTestCase() {
             taskSurface,
         )
         desktopExecutor.flushAll()
+        mainExecutor.flushAll()
         viewContainer.indicatorView?.background = mockBackground
         whenever(mockBackground.findDrawableByLayerId(anyInt()))
             .thenReturn(mock(Drawable::class.java))

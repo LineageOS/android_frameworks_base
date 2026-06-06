@@ -42,8 +42,6 @@ import java.util.List;
  *
  * @see RuntimePermissionPresentationInfo
  *
- * @hide
- *
  * @deprecated use {@link PermissionControllerService} instead
  */
 @Deprecated

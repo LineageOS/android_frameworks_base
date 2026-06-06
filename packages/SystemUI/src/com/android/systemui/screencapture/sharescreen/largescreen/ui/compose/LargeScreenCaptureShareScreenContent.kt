@@ -17,20 +17,47 @@
 package com.android.systemui.screencapture.sharescreen.largescreen.ui.compose
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureContent
-import com.android.systemui.screencapture.sharescreen.largescreen.ui.viewmodel.PreShareViewModel
+import com.android.systemui.screencapture.sharescreen.ui.viewmodel.ScreenCaptureShareScreenViewModel
 import javax.inject.Inject
+
+// Dimensions for system bitmap capture.
+// Must match PREVIEW_WIDTH/PREVIEW_MAX_HEIGHT in ShareContentSelector.kt and ITEM_ICON_SIZE in
+// ShareContentList.kt.
+private val PREVIEW_WIDTH = 230.dp
+private val PREVIEW_MAX_HEIGHT = 224.dp
+private val ICON_SIZE = 24.dp
 
 class LargeScreenCaptureShareScreenContent
 @Inject
-constructor(private val viewModelFactory: PreShareViewModel.Factory) : ScreenCaptureContent {
+constructor(
+    private val screenCaptureShareScreenViewModelFactory: ScreenCaptureShareScreenViewModel.Factory
+) : ScreenCaptureContent {
 
     @Composable
     override fun Content() {
-        val viewModel: PreShareViewModel =
-            rememberViewModel("PreShareViewModel") { viewModelFactory.create() }
+        val density = LocalDensity.current
+        val thumbnailWidthPx = with(density) { PREVIEW_WIDTH.toPx().toInt() }
+        val thumbnailHeightPx = with(density) { PREVIEW_MAX_HEIGHT.toPx().toInt() }
+        val iconSizePx = with(density) { ICON_SIZE.toPx().toInt() }
 
-        PreShareUI(viewModel = viewModel)
+        val screenCaptureShareScreenViewModel: ScreenCaptureShareScreenViewModel =
+            rememberViewModel("ScreenCaptureShareScreenViewModel") {
+                screenCaptureShareScreenViewModelFactory.create(
+                    thumbnailWidthPx,
+                    thumbnailHeightPx,
+                    iconSizePx,
+                )
+            }
+
+        if (!screenCaptureShareScreenViewModel.isUiVisible) {
+            // Render nothing, the activity will finish itself when the async work is done.
+            return
+        }
+
+        PreShareUI(shareScreenViewModel = screenCaptureShareScreenViewModel)
     }
 }

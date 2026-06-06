@@ -15,11 +15,11 @@
  */
 package com.android.codegentest;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.util.ArrayMap;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
 
@@ -47,6 +47,8 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
 
     @NonNull SparseArray<SampleWithCustomBuilder> mSparseArray = null;
     @NonNull SparseIntArray mSparseIntArray = null;
+
+    @NonNull List<SampleWithCustomBuilder> mParcelableList = null;
 
     @SuppressWarnings({"WeakerAccess"})
     @Nullable Boolean mNullableBoolean = null;
@@ -76,6 +78,7 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
             @NonNull Map<String,String> stringMap,
             @NonNull SparseArray<SampleWithCustomBuilder> sparseArray,
             @NonNull SparseIntArray sparseIntArray,
+            @NonNull List<SampleWithCustomBuilder> parcelableList,
             @SuppressWarnings({ "WeakerAccess" }) @Nullable Boolean nullableBoolean) {
         this.mStringArray = stringArray;
         AnnotationValidations.validate(
@@ -98,6 +101,9 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
         this.mSparseIntArray = sparseIntArray;
         AnnotationValidations.validate(
                 NonNull.class, null, mSparseIntArray);
+        this.mParcelableList = parcelableList;
+        AnnotationValidations.validate(
+                NonNull.class, null, mParcelableList);
         this.mNullableBoolean = nullableBoolean;
 
         // onConstructed(); // You can define this method to get a callback
@@ -139,6 +145,11 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
     }
 
     @DataClass.Generated.Member
+    public @NonNull List<SampleWithCustomBuilder> getParcelableList() {
+        return mParcelableList;
+    }
+
+    @DataClass.Generated.Member
     public @SuppressWarnings({ "WeakerAccess" }) @Nullable Boolean getNullableBoolean() {
         return mNullableBoolean;
     }
@@ -157,6 +168,7 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
                 "stringMap = " + mStringMap + ", " +
                 "sparseArray = " + mSparseArray + ", " +
                 "sparseIntArray = " + mSparseIntArray + ", " +
+                "parcelableList = " + mParcelableList + ", " +
                 "nullableBoolean = " + mNullableBoolean +
         " }";
     }
@@ -168,7 +180,7 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
         // void parcelFieldName(Parcel dest, int flags) { ... }
 
         int flg = 0;
-        if (mNullableBoolean != null) flg |= 0x80;
+        if (mNullableBoolean != null) flg |= 0x100;
         dest.writeInt(flg);
         dest.writeStringArray(mStringArray);
         dest.writeIntArray(mIntArray);
@@ -177,6 +189,7 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
         dest.writeMap(mStringMap);
         dest.writeSparseArray(mSparseArray);
         dest.writeSparseIntArray(mSparseIntArray);
+        dest.writeParcelableList(mParcelableList, flags);
         if (mNullableBoolean != null) dest.writeBoolean(mNullableBoolean);
     }
 
@@ -184,7 +197,7 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected ParcelAllTheThingsDataClass(@NonNull Parcel in) {
@@ -197,12 +210,14 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
         List<String> stringList = new java.util.ArrayList<>();
         in.readStringList(stringList);
         Map<String,SampleWithCustomBuilder> map = new java.util.LinkedHashMap<>();
-        in.readMap(map, SampleWithCustomBuilder.class.getClassLoader());
+        in.readMap(map, SampleWithCustomBuilder.class.getClassLoader(), String.class, SampleWithCustomBuilder.class);
         Map<String,String> stringMap = new java.util.LinkedHashMap<>();
-        in.readMap(stringMap, String.class.getClassLoader());
-        SparseArray<SampleWithCustomBuilder> sparseArray = (SparseArray) in.readSparseArray(SampleWithCustomBuilder.class.getClassLoader());
+        in.readMap(stringMap, String.class.getClassLoader(), String.class, String.class);
+        SparseArray<SampleWithCustomBuilder> sparseArray = (SparseArray) in.readSparseArray(SampleWithCustomBuilder.class.getClassLoader(), SampleWithCustomBuilder.class);
         SparseIntArray sparseIntArray = (SparseIntArray) in.readSparseIntArray();
-        Boolean nullableBoolean = (flg & 0x80) == 0 ? null : (Boolean) in.readBoolean();
+        List<SampleWithCustomBuilder> parcelableList = new java.util.ArrayList<>();
+        in.readParcelableList(parcelableList, SampleWithCustomBuilder.class.getClassLoader(), SampleWithCustomBuilder.class);
+        Boolean nullableBoolean = (flg & 0x100) == 0 ? null : (Boolean) in.readBoolean();
 
         this.mStringArray = stringArray;
         AnnotationValidations.validate(
@@ -225,6 +240,9 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
         this.mSparseIntArray = sparseIntArray;
         AnnotationValidations.validate(
                 NonNull.class, null, mSparseIntArray);
+        this.mParcelableList = parcelableList;
+        AnnotationValidations.validate(
+                NonNull.class, null, mParcelableList);
         this.mNullableBoolean = nullableBoolean;
 
         // onConstructed(); // You can define this method to get a callback
@@ -258,6 +276,7 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
         private @NonNull Map<String,String> mStringMap;
         private @NonNull SparseArray<SampleWithCustomBuilder> mSparseArray;
         private @NonNull SparseIntArray mSparseIntArray;
+        private @NonNull List<SampleWithCustomBuilder> mParcelableList;
         private @SuppressWarnings({ "WeakerAccess" }) @Nullable Boolean mNullableBoolean;
 
         private long mBuilderFieldsSet = 0L;
@@ -355,9 +374,28 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
         }
 
         @DataClass.Generated.Member
-        public @NonNull Builder setNullableBoolean(@SuppressWarnings({ "WeakerAccess" }) @NonNull Boolean value) {
+        public @NonNull Builder setParcelableList(@NonNull List<SampleWithCustomBuilder> value) {
             checkNotUsed();
             mBuilderFieldsSet |= 0x80;
+            mParcelableList = value;
+            return this;
+        }
+
+        /** @see #setParcelableList */
+        @DataClass.Generated.Member
+        public @NonNull Builder addParcelableList(@NonNull SampleWithCustomBuilder value) {
+            // You can refine this method's name by providing item's singular name, e.g.:
+            // @DataClass.PluralOf("item")) mItems = ...
+
+            if (mParcelableList == null) setParcelableList(new java.util.ArrayList<>());
+            mParcelableList.add(value);
+            return this;
+        }
+
+        @DataClass.Generated.Member
+        public @NonNull Builder setNullableBoolean(@SuppressWarnings({ "WeakerAccess" }) @NonNull Boolean value) {
+            checkNotUsed();
+            mBuilderFieldsSet |= 0x100;
             mNullableBoolean = value;
             return this;
         }
@@ -365,7 +403,7 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
         /** Builds the instance. This builder should not be touched after calling this! */
         public @NonNull ParcelAllTheThingsDataClass build() {
             checkNotUsed();
-            mBuilderFieldsSet |= 0x100; // Mark builder used
+            mBuilderFieldsSet |= 0x200; // Mark builder used
 
             if ((mBuilderFieldsSet & 0x1) == 0) {
                 mStringArray = null;
@@ -389,6 +427,9 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
                 mSparseIntArray = null;
             }
             if ((mBuilderFieldsSet & 0x80) == 0) {
+                mParcelableList = null;
+            }
+            if ((mBuilderFieldsSet & 0x100) == 0) {
                 mNullableBoolean = null;
             }
             ParcelAllTheThingsDataClass o = new ParcelAllTheThingsDataClass(
@@ -399,12 +440,13 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
                     mStringMap,
                     mSparseArray,
                     mSparseIntArray,
+                    mParcelableList,
                     mNullableBoolean);
             return o;
         }
 
         private void checkNotUsed() {
-            if ((mBuilderFieldsSet & 0x100) != 0) {
+            if ((mBuilderFieldsSet & 0x200) != 0) {
                 throw new IllegalStateException(
                         "This Builder should not be reused. Use a new Builder instance instead");
             }
@@ -412,10 +454,10 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
     }
 
     @DataClass.Generated(
-            time = 1616541541942L,
+            time = 1774549282524L,
             codegenVersion = "1.0.23",
             sourceFile = "frameworks/base/tests/Codegen/src/com/android/codegentest/ParcelAllTheThingsDataClass.java",
-            inputSignatures = " @android.annotation.NonNull java.lang.String[] mStringArray\n @android.annotation.NonNull int[] mIntArray\n @android.annotation.NonNull java.util.List<java.lang.String> mStringList\n @android.annotation.NonNull java.util.Map<java.lang.String,com.android.codegentest.SampleWithCustomBuilder> mMap\n @android.annotation.NonNull java.util.Map<java.lang.String,java.lang.String> mStringMap\n @android.annotation.NonNull android.util.SparseArray<com.android.codegentest.SampleWithCustomBuilder> mSparseArray\n @android.annotation.NonNull android.util.SparseIntArray mSparseIntArray\n @java.lang.SuppressWarnings @android.annotation.Nullable java.lang.Boolean mNullableBoolean\nclass ParcelAllTheThingsDataClass extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genBuilder=true, genAidl=false, genToString=true)")
+            inputSignatures = " @android.annotation.NonNull java.lang.String[] mStringArray\n @android.annotation.NonNull int[] mIntArray\n @android.annotation.NonNull java.util.List<java.lang.String> mStringList\n @android.annotation.NonNull java.util.Map<java.lang.String,com.android.codegentest.SampleWithCustomBuilder> mMap\n @android.annotation.NonNull java.util.Map<java.lang.String,java.lang.String> mStringMap\n @android.annotation.NonNull android.util.SparseArray<com.android.codegentest.SampleWithCustomBuilder> mSparseArray\n @android.annotation.NonNull android.util.SparseIntArray mSparseIntArray\n @android.annotation.NonNull java.util.List<com.android.codegentest.SampleWithCustomBuilder> mParcelableList\n @java.lang.SuppressWarnings @android.annotation.Nullable java.lang.Boolean mNullableBoolean\nclass ParcelAllTheThingsDataClass extends java.lang.Object implements [android.os.Parcelable]\n@com.android.internal.util.DataClass(genBuilder=true, genAidl=false, genToString=true)")
     @Deprecated
     private void __metadata() {}
 
@@ -424,3 +466,4 @@ public class ParcelAllTheThingsDataClass implements Parcelable {
     // End of generated code
 
 }
+

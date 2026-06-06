@@ -310,12 +310,15 @@ public class PackageArchiver {
 
             Slog.i(TAG, TextUtils.formatSimple("Unarchival is starting for: %s", packageName));
 
+            // If the caller is not the default launcher, always show the unarchival
+            // confirmation dialog
+            final boolean isDefaultLauncher = isDefaultLauncherApp(callerPackageName, userId);
             requestUnarchive(packageName, callerPackageName,
-                    getOrCreateLauncherListener(userId, packageName),
+                    getOrCreateLauncherListener(userId, packageName, callerPackageName),
                     UserHandle.of(userId),
                     getAppOpsManager().checkOp(
                             AppOpsManager.OP_UNARCHIVAL_CONFIRMATION, callingUid, callerPackageName)
-                            == MODE_ALLOWED);
+                            == MODE_ALLOWED || !isDefaultLauncher);
         } catch (Throwable t) {
             Slog.e(TAG, TextUtils.formatSimple(
                     "Unexpected error occurred while unarchiving package %s: %s.", packageName,
@@ -338,6 +341,22 @@ public class PackageArchiver {
         if (callingUid == Process.SHELL_UID) {
             return true;
         }
+        if (isDefaultLauncherApp(callerPackageName, userId)) {
+            return true;
+        }
+
+        // When the default launcher is not set, or when the current caller is not the default
+        // launcher, allow the caller to directly request unarchive if it is a launcher app
+        final Computer snapshot = mPm.snapshotComputer();
+        return isLauncherApp(snapshot, callerPackageName, userId);
+    }
+
+    /**
+     * Returns true if the caller is the default launcher app.
+     * @param callerPackageName The package name of the caller
+     * @param userId The user id
+     */
+    private boolean isDefaultLauncherApp(String callerPackageName, int userId) {
         String currentLauncherPackageName = getCurrentLauncherPackageName(getParentUserId(userId));
         if (currentLauncherPackageName != null && TextUtils.equals(
                 callerPackageName, currentLauncherPackageName)) {
@@ -346,13 +365,7 @@ public class PackageArchiver {
         Slog.w(TAG, TextUtils.formatSimple(
                 "Requester of unarchival: %s is not the default launcher package: %s.",
                 callerPackageName, currentLauncherPackageName));
-        // When the default launcher is not set, or when the current caller is not the default
-        // launcher, allow the caller to directly request unarchive if it is a launcher app
-        // that is a pre-installed system app.
-        final Computer snapshot = mPm.snapshotComputer();
-        final PackageStateInternal ps = snapshot.getPackageStateInternal(callerPackageName);
-        final boolean isSystem = ps != null && ps.isSystem();
-        return isSystem && isLauncherApp(snapshot, callerPackageName, userId);
+        return false;
     }
 
     private boolean isLauncherApp(Computer snapshot, String packageName, int userId) {
@@ -420,7 +433,12 @@ public class PackageArchiver {
             }
             ps.setArchiveState(/* archiveState= */ null, userId);
         }
-        File iconsDir = getIconsDir(ps.getPackageName(), userId);
+        final String packageName = ps.getPackageName();
+        // Clear draft session outside of mPm.mLock to avoid deadlock with
+        // PackageInstallerService.mSessions lock. Always execute asynchronously via the handler
+        // to completely isolate draft session cleanup from the caller's thread and lock context.
+        mPm.mHandler.post(() -> clearDraftSession(packageName, userId));
+        File iconsDir = getIconsDir(packageName, userId);
         if (!iconsDir.exists()) {
             if (DEBUG) {
                 Slog.e(TAG, "Icons are already deleted at " + iconsDir.getAbsolutePath());
@@ -429,12 +447,34 @@ public class PackageArchiver {
         }
         // TODO(b/319238030) Move this into installd.
         if (!FileUtils.deleteContentsAndDir(iconsDir)) {
-            Slog.e(TAG, "Failed to clean up archive files for " + ps.getPackageName());
+            Slog.e(TAG, "Failed to clean up archive files for " + packageName);
         } else {
             if (DEBUG) {
                 Slog.e(TAG, "Deleted icons at " + iconsDir.getAbsolutePath());
             }
         }
+    }
+
+    private void clearDraftSession(String packageName, int userId) {
+        Binder.withCleanCallingIdentity(() -> {
+            List<PackageInstaller.SessionInfo> sessions =
+                    mPm.mInstallerService.getAllSessions(userId).getList();
+            for (int idx = 0; idx < sessions.size(); idx++) {
+                PackageInstaller.SessionInfo sessionInfo = sessions.get(idx);
+                if (TextUtils.equals(sessionInfo.appPackageName, packageName)
+                        && sessionInfo.isUnarchival()) {
+                    PackageInstallerSession session = mPm.mInstallerService.getSession(
+                            sessionInfo.getSessionId());
+                    // Draft sessions are overwritten by normal INSTALL_UNARCHIVE sessions when the
+                    // installer claims them. Any remaining session with INSTALL_UNARCHIVE_DRAFT
+                    // is an orphaned draft that needs to be cleaned up.
+                    if (session != null
+                            && (session.getInstallFlags() & INSTALL_UNARCHIVE_DRAFT) != 0) {
+                        session.abandon();
+                    }
+                }
+            }
+        });
     }
 
     @Nullable
@@ -458,7 +498,8 @@ public class PackageArchiver {
         return true;
     }
 
-    private IntentSender getOrCreateLauncherListener(int userId, String packageName) {
+    private IntentSender getOrCreateLauncherListener(int userId, String packageName,
+            String callerPackageName) {
         Pair<Integer, String> key = Pair.create(userId, packageName);
         synchronized (mLauncherIntentSenders) {
             IntentSender intentSender = mLauncherIntentSenders.get(key);
@@ -466,7 +507,7 @@ public class PackageArchiver {
                 return intentSender;
             }
             IntentSender unarchiveIntentSender = new IntentSender(
-                    (IIntentSender) new UnarchiveIntentSender());
+                    (IIntentSender) new UnarchiveIntentSender(callerPackageName));
             mLauncherIntentSenders.put(key, unarchiveIntentSender);
             return unarchiveIntentSender;
         }
@@ -703,7 +744,8 @@ public class PackageArchiver {
             throws PackageManager.NameNotFoundException {
         if (!ps.getUserStateOrDefault(userId).isInstalled()) {
             throw new PackageManager.NameNotFoundException(
-                    TextUtils.formatSimple("%s is not installed.", ps.getPackageName()));
+                    TextUtils.formatSimple("%s is not installed for user %d.", ps.getPackageName(),
+                            userId));
         }
     }
 
@@ -1518,6 +1560,12 @@ public class PackageArchiver {
     }
 
     private class UnarchiveIntentSender extends IIntentSender.Stub {
+        private final String mCallerPackageName;
+
+        UnarchiveIntentSender(String callerPackageName) {
+            mCallerPackageName = callerPackageName;
+        }
+
         @Override
         public void send(int code, Intent intent, String resolvedType, IBinder whitelistToken,
                 IIntentReceiver finishedReceiver, String requiredPermission, Bundle options)
@@ -1527,11 +1575,11 @@ public class PackageArchiver {
             if (status == UNARCHIVAL_OK) {
                 return;
             }
+
             Intent extraIntent = intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class);
             UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER, UserHandle.class);
-            if (extraIntent != null && user != null
-                    && mAppStateHelper.isAppTopVisible(
-                    getCurrentLauncherPackageName(user.getIdentifier()))) {
+            if (extraIntent != null && user != null && mAppStateHelper.isAppTopVisible(
+                    mCallerPackageName)) {
                 extraIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 mContext.startActivityAsUser(extraIntent, user);
             }

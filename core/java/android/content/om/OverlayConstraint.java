@@ -16,6 +16,7 @@
 
 package android.content.om;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -32,9 +33,8 @@ import java.util.Objects;
  * Constraint for enabling a RRO. Currently this can be a displayId or a deviceId, i.e.,
  * the overlay would be applied only when a target package is running on the given displayId
  * or deviceId.
- *
- * @hide
  */
+@Hide
 public final class OverlayConstraint implements Parcelable {
 
     /**

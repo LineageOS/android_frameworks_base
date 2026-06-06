@@ -16,6 +16,7 @@
 
 package android.location;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -51,8 +52,6 @@ import java.util.function.Consumer;
  * <p>To be notified of the future country change, use the {@link #addCountryListener}
  *
  * <p>
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.PRIVILEGED_APPS)
 @SystemService(Context.COUNTRY_DETECTOR)
@@ -88,10 +87,11 @@ public class CountryDetector {
     private final HashMap<Consumer<Country>, ListenerTransport> mListeners;
 
     /**
-     * @hide - hide this constructor because it has a parameter of type ICountryDetector, which is a
+     * - hide this constructor because it has a parameter of type ICountryDetector, which is a
      *     system private class. The right way to create an instance of this class is using the
      *     factory Context.getSystemService.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public CountryDetector(ICountryDetector service) {
         mService = service;
@@ -102,8 +102,8 @@ public class CountryDetector {
      * Start detecting the country that the user is in.
      *
      * @return the country if it is available immediately, otherwise null will be returned.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public Country detectCountry() {
         try {
@@ -120,10 +120,10 @@ public class CountryDetector {
      * @param listener will be called when the country is detected or changed.
      * @param looper a Looper object whose message queue will be used to implement the callback
      *     mechanism. If looper is null then the callbacks will be called on the main thread.
-     * @hide
      * @deprecated client using this api should use {@link
      *     #registerCountryDetectorCallback(Executor, Consumer)} }
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public void addCountryListener(@NonNull CountryListener listener, @Nullable Looper looper) {
@@ -133,11 +133,10 @@ public class CountryDetector {
 
     /**
      * Remove the listener
-     *
-     * @hide
      * @deprecated client using this api should use {@link
      *     #unregisterCountryDetectorCallback(Consumer)}
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public void removeCountryListener(CountryListener listener) {

@@ -16,23 +16,22 @@
 
 package com.android.extensions.appfunctions;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * Utility class containing methods to convert Sidecar objects of AppFunctions API into the
  * underlying platform classes.
- *
- * @hide
  */
+@Hide
 public final class SidecarConverter {
     private SidecarConverter() {}
 
     /**
      * Converts sidecar's {@link ExecuteAppFunctionRequest} into platform's {@link
      * android.app.appfunctions.ExecuteAppFunctionRequest}
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static android.app.appfunctions.ExecuteAppFunctionRequest
             getPlatformExecuteAppFunctionRequest(@NonNull ExecuteAppFunctionRequest request) {
@@ -46,9 +45,8 @@ public final class SidecarConverter {
     /**
      * Converts sidecar's {@link ExecuteAppFunctionResponse} into platform's {@link
      * android.app.appfunctions.ExecuteAppFunctionResponse}
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static android.app.appfunctions.ExecuteAppFunctionResponse
             getPlatformExecuteAppFunctionResponse(@NonNull ExecuteAppFunctionResponse response) {
@@ -59,9 +57,8 @@ public final class SidecarConverter {
     /**
      * Converts sidecar's {@link AppFunctionException} into platform's {@link
      * android.app.appfunctions.AppFunctionException}
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static android.app.appfunctions.AppFunctionException
             getPlatformAppFunctionException(@NonNull AppFunctionException exception) {
@@ -72,9 +69,8 @@ public final class SidecarConverter {
     /**
      * Converts platform's {@link android.app.appfunctions.ExecuteAppFunctionRequest} into sidecar's
      * {@link ExecuteAppFunctionRequest}
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static ExecuteAppFunctionRequest getSidecarExecuteAppFunctionRequest(
             @NonNull android.app.appfunctions.ExecuteAppFunctionRequest request) {
@@ -88,9 +84,8 @@ public final class SidecarConverter {
     /**
      * Converts platform's {@link android.app.appfunctions.ExecuteAppFunctionResponse} into
      * sidecar's {@link ExecuteAppFunctionResponse}
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static ExecuteAppFunctionResponse getSidecarExecuteAppFunctionResponse(
             @NonNull android.app.appfunctions.ExecuteAppFunctionResponse response) {
@@ -100,9 +95,8 @@ public final class SidecarConverter {
     /**
      * Converts platform's {@link android.app.appfunctions.AppFunctionException} into
      * sidecar's {@link AppFunctionException}
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static AppFunctionException getSidecarAppFunctionException(
             @NonNull android.app.appfunctions.AppFunctionException exception) {

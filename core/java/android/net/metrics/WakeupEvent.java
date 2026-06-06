@@ -16,6 +16,7 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
 import android.net.MacAddress;
 
 import java.util.StringJoiner;
@@ -23,8 +24,8 @@ import java.util.StringJoiner;
 /**
  * An event logged when NFLOG notifies userspace of a wakeup packet for
  * watched interfaces.
- * {@hide}
  */
+@Hide
 public class WakeupEvent {
     public String iface;
     public int uid;

@@ -82,6 +82,8 @@ class AndroidColorScheme(
     val surfaceEffect1: Color,
     val surfaceEffect2: Color,
     val surfaceEffect3: Color,
+    val surfaceEffect0Fallback: Color,
+    val surfaceEffect4: Color,
 ) {
     companion object {
         internal fun color(context: Context, @ColorRes id: Int): Color {
@@ -127,10 +129,12 @@ class AndroidColorScheme(
                 underSurface = color(context, R.color.customColorUnderSurface),
                 weatherTemp = color(context, R.color.customColorWeatherTemp),
                 widgetBackground = color(context, R.color.customColorWidgetBackground),
-                surfaceEffect0 = color(context, R.color.surface_effect_0),
-                surfaceEffect1 = color(context, R.color.surface_effect_1),
-                surfaceEffect2 = color(context, R.color.surface_effect_2),
-                surfaceEffect3 = color(context, R.color.surface_effect_3),
+                surfaceEffect0 = color(context, R.color.customColorSurfaceEffect0),
+                surfaceEffect1 = color(context, R.color.customColorSurfaceEffect1),
+                surfaceEffect2 = color(context, R.color.customColorSurfaceEffect2),
+                surfaceEffect3 = color(context, R.color.customColorSurfaceEffect3),
+                surfaceEffect0Fallback = color(context, R.color.customColorSurfaceEffect0Fallback),
+                surfaceEffect4 = color(context, R.color.customColorSurfaceEffect4),
             )
         }
     }

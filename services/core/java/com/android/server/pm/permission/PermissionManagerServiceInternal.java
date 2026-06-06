@@ -89,7 +89,8 @@ public interface PermissionManagerServiceInternal extends PermissionManagerInter
      * @param userId the user ID
      */
     //@SystemApi(client = SystemApi.Client.SYSTEM_SERVER)
-    void resetRuntimePermissions(@NonNull AndroidPackage pkg, @UserIdInt int userId);
+    void resetRuntimePermissions(@NonNull AndroidPackage pkg, @UserIdInt int userId,
+            boolean restorePregrants);
 
     /**
      * Reset the runtime permission state changes for all packages in a user.
@@ -475,7 +476,7 @@ public interface PermissionManagerServiceInternal extends PermissionManagerInter
      * {@link android.service.voice.HotwordDetectionService}, which should be granted RECORD_AUDIO,
      * CAPTURE_AUDIO_HOTWORD and CAPTURE_AUDIO_OUTPUT permissions.
      */
-    interface HotwordDetectionServiceProvider {
+    public interface HotwordDetectionServiceProvider {
         int getUid();
     }
 }

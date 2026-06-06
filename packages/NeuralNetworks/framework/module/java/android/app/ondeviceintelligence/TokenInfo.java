@@ -16,7 +16,6 @@
 
 package android.app.ondeviceintelligence;
 
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -26,8 +25,6 @@ import android.os.PersistableBundle;
 /**
  * This class is used to provide a token count response for the
  * {@link OnDeviceIntelligenceManager#requestTokenInfo} outcome receiver.
- *
- * @hide
  */
 @SystemApi
 public final class TokenInfo implements Parcelable {

@@ -19,6 +19,7 @@ package com.android.systemui.qs.tiles
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.os.UserManager
 import android.service.quicksettings.Tile
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
@@ -32,14 +33,15 @@ import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.qs.QSTile
+import com.android.systemui.plugins.qs.TileDetailsViewModel
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.qs.QSHost
 import com.android.systemui.qs.QsEventLogger
-import com.android.systemui.qs.flags.QsInCompose
 import com.android.systemui.qs.logging.QSLogger
 import com.android.systemui.qs.tileimpl.QSTileImpl
 import com.android.systemui.qs.tiles.base.shared.model.QSTileConfigProvider
 import com.android.systemui.qs.tiles.base.shared.model.QSTileState
+import com.android.systemui.qs.tiles.dialog.InternetDetailsViewModel
 import com.android.systemui.qs.tiles.impl.wifi.domain.interactor.WifiTileDataInteractor
 import com.android.systemui.qs.tiles.impl.wifi.domain.interactor.WifiTileUserActionInteractor
 import com.android.systemui.qs.tiles.impl.wifi.domain.model.WifiTileModel
@@ -65,6 +67,7 @@ constructor(
     private val dataInteractor: WifiTileDataInteractor,
     private val tileMapper: WifiTileMapper,
     private val userActionInteractor: WifiTileUserActionInteractor,
+    private val internetDetailsViewModelFactory: InternetDetailsViewModel.Factory,
 ) :
     QSTileImpl<QSTile.State?>(
         host,
@@ -83,11 +86,7 @@ constructor(
 
     init {
         lifecycle.coroutineScope.launch {
-            lifecycle.repeatOnLifecycle(
-                // TODO: b/403434908 - Workaround for "not listening to tile updates". Can be reset
-                //   to RESUMED if either b/403434908 is fixed or QsInCompose is inlined.
-                if (QsInCompose.isEnabled) Lifecycle.State.RESUMED else Lifecycle.State.CREATED
-            ) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 dataInteractor.tileData().collect { refreshState(it) }
             }
         }
@@ -104,7 +103,7 @@ constructor(
     }
 
     override fun handleSecondaryClick(expandable: Expandable?) {
-        userActionInteractor.handleSecondaryClick(expandable)
+        lifecycle.coroutineScope.launch { userActionInteractor.handleSecondaryClick(expandable) }
     }
 
     override fun getLongClickIntent(): Intent = userActionInteractor.longClickIntent
@@ -113,20 +112,29 @@ constructor(
         val model = arg as? WifiTileModel ?: return
         tileState = tileMapper.map(config, model)
 
+        checkIfRestrictionEnforcedByAdminOnly(state, UserManager.DISALLOW_CHANGE_WIFI_STATE)
+
         state?.apply {
             this.state = tileState.activationState.legacyState
             icon =
-                (tileState.icon as? Icon.Loaded)?.res?.let { resId -> maybeLoadResourceIcon(resId) }
-                    ?: SignalIcon(SignalDrawable.getState(0, 4, false))
+                (tileState.icon as? Icon.Loaded)?.resId?.let { resId ->
+                    maybeLoadResourceIcon(resId)
+                } ?: SignalIcon(SignalDrawable.getState(0, 4, false))
             label = tileState.label
             secondaryLabel = tileState.secondaryLabel
             contentDescription = tileState.contentDescription
             expandedAccessibilityClassName = tileState.expandedAccessibilityClassName
             handlesSecondaryClick =
-                tileState.supportedActions.contains(QSTileState.UserAction.TOGGLE_CLICK)
+                !state.disabledByPolicy &&
+                    tileState.supportedActions.contains(QSTileState.UserAction.TOGGLE_CLICK)
             handlesLongClick =
-                tileState.supportedActions.contains(QSTileState.UserAction.LONG_CLICK)
+                !state.disabledByPolicy &&
+                    tileState.supportedActions.contains(QSTileState.UserAction.LONG_CLICK)
         }
+    }
+
+    override fun getDetailsViewModel(): TileDetailsViewModel {
+        return internetDetailsViewModelFactory.create()
     }
 
     override fun isAvailable(): Boolean {

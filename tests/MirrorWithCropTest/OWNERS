@@ -1,0 +1,6 @@
+radford@google.com
+zxdan@google.com
+vishnun@google.com
+
+# Allow same team as surfaceflinger changes by referencing its OWNERS file
+include platform/frameworks/native:/services/surfaceflinger/OWNERS

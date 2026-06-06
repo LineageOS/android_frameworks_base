@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.IBinder;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -29,8 +30,8 @@ import java.util.function.Consumer;
 
 /**
  * Manages listeners for unfiltered configuration changes.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 class ConfigurationChangedListenerController {
 

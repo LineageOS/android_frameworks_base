@@ -21,6 +21,7 @@
 
 package android.nfc;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -32,15 +33,11 @@ import android.os.ServiceManager;
 /**
  * Provides a way to register and obtain the system service binder objects managed by the nfc
  * service.
- *
- * @hide
  */
 @SystemApi(client = Client.MODULE_LIBRARIES)
 public class NfcServiceManager {
 
-    /**
-     * @hide
-     */
+    @Hide
     public NfcServiceManager() {
     }
 
@@ -50,9 +47,7 @@ public class NfcServiceManager {
     public static final class ServiceRegisterer {
         private final String mServiceName;
 
-        /**
-         * @hide
-         */
+        @Hide
         public ServiceRegisterer(String serviceName) {
             mServiceName = serviceName;
         }

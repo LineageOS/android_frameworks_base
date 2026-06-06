@@ -24,7 +24,6 @@ import static android.content.Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION;
 import static android.view.Display.DEFAULT_DISPLAY;
 
-import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_INDEX_0;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_TOP_OR_LEFT;
 
@@ -38,6 +37,7 @@ import static org.mockito.ArgumentMatchers.isA;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
@@ -50,8 +50,11 @@ import android.app.ActivityTaskManager;
 import android.app.IActivityTaskManager;
 import android.app.PendingIntent;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.hardware.input.InputManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.UserManager;
@@ -77,6 +80,7 @@ import com.android.wm.shell.common.ShellExecutor;
 import com.android.wm.shell.common.SyncTransactionQueue;
 import com.android.wm.shell.common.split.SplitState;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
+import com.android.wm.shell.desktopmode.multidesks.DesksController;
 import com.android.wm.shell.draganddrop.DragAndDropController;
 import com.android.wm.shell.recents.RecentTasksController;
 import com.android.wm.shell.shared.TransactionPool;
@@ -84,6 +88,7 @@ import com.android.wm.shell.shared.desktopmode.FakeDesktopState;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
+import com.android.wm.shell.transition.FocusTransitionObserver;
 import com.android.wm.shell.transition.Transitions;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
 
@@ -131,20 +136,25 @@ public class SplitScreenControllerTests extends ShellTestCase {
     @Mock RootDisplayAreaOrganizer mRootDisplayAreaOrganizer;
     @Mock private IActivityTaskManager activityTaskManager;
     @Mock MSDLPlayer mMSDLPlayer;
+    @Mock FocusTransitionObserver mFocusTransitionObserver;
+    @Mock InputManager mInputManager;
+    @Mock DesksController mDesksController;
     @Captor ArgumentCaptor<Intent> mIntentCaptor;
 
     private ShellController mShellController;
     private SplitScreenController mSplitScreenController;
     private FakeDesktopState mDesktopState;
+    private Context mSpiedContext;
 
     @Before
     public void setup() {
         assumeTrue(ActivityTaskManager.supportsSplitScreenMultiWindow(mContext));
         MockitoAnnotations.initMocks(this);
         mDesktopState = new FakeDesktopState();
-        mShellController = spy(new ShellController(mContext, mShellInit, mShellCommandHandler,
+        mSpiedContext = spy(mContext);
+        mShellController = spy(new ShellController(mSpiedContext, mShellInit, mShellCommandHandler,
                 mDisplayInsetsController, mUserManager, mMainExecutor));
-        mSplitScreenController = spy(new SplitScreenController(mContext, mShellInit,
+        mSplitScreenController = spy(new SplitScreenController(mSpiedContext, mShellInit,
                 mShellCommandHandler, mShellController, mTaskOrganizer, mSyncQueue,
                 mRootTDAOrganizer, mDisplayController, mDisplayImeController,
                 mDisplayInsetsController, mDragAndDropController, mTransitions, mTransactionPool,
@@ -153,7 +163,8 @@ public class SplitScreenControllerTests extends ShellTestCase {
                 Optional.empty(),
                 mStageCoordinator, mMultiInstanceHelper, mSplitState, mMainExecutor, mMainHandler,
                 mRootDisplayAreaOrganizer, mDesktopState, activityTaskManager, mMSDLPlayer,
-                Optional.empty()));
+                Optional.empty(), Optional.empty(), Optional.empty(),
+                mFocusTransitionObserver, mInputManager, Optional.empty()));
     }
 
     @Test
@@ -218,11 +229,10 @@ public class SplitScreenControllerTests extends ShellTestCase {
                 PendingIntent.getActivity(mContext, 0, startIntent, FLAG_IMMUTABLE);
 
         mSplitScreenController.startIntent(pendingIntent, mContext.getUserId(), null,
-                SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */,
-                SPLIT_INDEX_0);
+                SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */);
 
         verify(mStageCoordinator).startIntent(eq(pendingIntent), mIntentCaptor.capture(),
-                eq(SPLIT_POSITION_TOP_OR_LEFT), isNull(), isNull(), isNull(), eq(SPLIT_INDEX_0),
+                eq(SPLIT_POSITION_TOP_OR_LEFT), isNull(), isNull(), isNull(),
                 eq(DEFAULT_DISPLAY));
         assertEquals(FLAG_ACTIVITY_NO_USER_ACTION,
                 mIntentCaptor.getValue().getFlags() & FLAG_ACTIVITY_NO_USER_ACTION);
@@ -240,11 +250,10 @@ public class SplitScreenControllerTests extends ShellTestCase {
         doReturn(topRunningTask).when(mRecentTasks).getTopRunningTask(any());
 
         mSplitScreenController.startIntent(pendingIntent, mContext.getUserId(), null,
-                SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */,
-                SPLIT_INDEX_0);
+                SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */);
 
         verify(mStageCoordinator).startIntent(eq(pendingIntent), mIntentCaptor.capture(),
-                eq(SPLIT_POSITION_TOP_OR_LEFT), isNull(), isNull(), isNull(), eq(SPLIT_INDEX_0),
+                eq(SPLIT_POSITION_TOP_OR_LEFT), isNull(), isNull(), isNull(),
                 eq(DEFAULT_DISPLAY));
         assertEquals(FLAG_ACTIVITY_MULTIPLE_TASK,
                 mIntentCaptor.getValue().getFlags() & FLAG_ACTIVITY_MULTIPLE_TASK);
@@ -264,10 +273,10 @@ public class SplitScreenControllerTests extends ShellTestCase {
         final int secondDisplay = DEFAULT_DISPLAY + 1;
         mSplitScreenController.startIntent(pendingIntent, mContext.getUserId(), null,
                 SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */,
-                null /* wct */, false, SPLIT_INDEX_0, secondDisplay);
+                null /* wct */, false, secondDisplay);
 
         verify(mStageCoordinator).startIntent(eq(pendingIntent), mIntentCaptor.capture(),
-                eq(SPLIT_POSITION_TOP_OR_LEFT), isNull(), isNull(), isNull(), eq(SPLIT_INDEX_0),
+                eq(SPLIT_POSITION_TOP_OR_LEFT), isNull(), isNull(), isNull(),
                 eq(secondDisplay));
     }
 
@@ -286,11 +295,10 @@ public class SplitScreenControllerTests extends ShellTestCase {
         doReturn(sameTaskInfo).when(mRecentTasks).findTaskInBackground(any(), anyInt(), any());
 
         mSplitScreenController.startIntent(pendingIntent, mContext.getUserId(), null,
-                SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */,
-                SPLIT_INDEX_0);
+                SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */);
 
         verify(mStageCoordinator).startTask(anyInt(), eq(SPLIT_POSITION_TOP_OR_LEFT),
-                isNull(), isNull(), eq(SPLIT_INDEX_0));
+                isNull(), isNull());
         verify(mMultiInstanceHelper, never()).supportsMultiInstanceSplit(any(), anyInt());
         verify(mStageCoordinator, never()).switchSplitPosition(any());
     }
@@ -313,11 +321,10 @@ public class SplitScreenControllerTests extends ShellTestCase {
                 .findTaskInBackground(any(), anyInt(), any());
 
         mSplitScreenController.startIntent(pendingIntent, mContext.getUserId(), null,
-                SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */,
-                SPLIT_INDEX_0);
+                SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */);
         verify(mMultiInstanceHelper, never()).supportsMultiInstanceSplit(any(), anyInt());
         verify(mStageCoordinator).startTask(anyInt(), eq(SPLIT_POSITION_TOP_OR_LEFT),
-                isNull(), isNull(), eq(SPLIT_INDEX_0));
+                isNull(), isNull());
     }
 
     @Test
@@ -334,8 +341,7 @@ public class SplitScreenControllerTests extends ShellTestCase {
                 SPLIT_POSITION_BOTTOM_OR_RIGHT);
 
         mSplitScreenController.startIntent(pendingIntent, mContext.getUserId(), null,
-                SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */,
-                SPLIT_INDEX_0);
+                SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */);
 
         verify(mStageCoordinator).switchSplitPosition(anyString());
     }
@@ -347,7 +353,7 @@ public class SplitScreenControllerTests extends ShellTestCase {
                 PendingIntent.getActivity(mContext, 0, startIntent, FLAG_IMMUTABLE);
         mSplitScreenController.startIntent(pendingIntent, mContext.getUserId(), null,
                 SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */,
-                null /* wct */, true /* forceLaunchNewTask */, SPLIT_INDEX_0, DEFAULT_DISPLAY);
+                null /* wct */, true /* forceLaunchNewTask */, DEFAULT_DISPLAY);
         verify(mRecentTasks, never()).findTaskInBackground(any(), anyInt(), any());
     }
 
@@ -358,7 +364,7 @@ public class SplitScreenControllerTests extends ShellTestCase {
                 PendingIntent.getActivity(mContext, 0, startIntent, FLAG_IMMUTABLE);
         mSplitScreenController.startIntent(pendingIntent, mContext.getUserId(), null,
                 SPLIT_POSITION_TOP_OR_LEFT, null /* options */, null /* hideTaskToken */,
-                null /* wct */, false /* forceLaunchNewTask */, SPLIT_INDEX_0, DEFAULT_DISPLAY);
+                null /* wct */, false /* forceLaunchNewTask */, DEFAULT_DISPLAY);
         verify(mRecentTasks).findTaskInBackground(any(), anyInt(), any());
     }
 
@@ -369,6 +375,67 @@ public class SplitScreenControllerTests extends ShellTestCase {
         mSplitScreenController.switchSplitPosition(reason);
         mSplitScreenController.switchSplitPosition(reason);
         verify(mStageCoordinator, times(1)).switchSplitPosition(reason);
+    }
+
+    @Test
+    public void testIsTwaActivity_hasMetadata_returnsTrue() throws Exception {
+        ComponentName componentName = new ComponentName("com.example.twa", "MainActivity");
+        Context mockUserContext = mock(Context.class);
+        PackageManager mockPm = mock(PackageManager.class);
+        ActivityInfo activityInfo = new ActivityInfo();
+        Bundle metaData = new Bundle();
+        metaData.putString("android.support.customtabs.trusted.DEFAULT_URL", "https://twa.com");
+        activityInfo.metaData = metaData;
+
+        doReturn(mockPm).when(mSpiedContext).getPackageManager();
+        doReturn(mockUserContext).when(mSpiedContext).createContextAsUser(any(), anyInt());
+        doReturn(mockPm).when(mockUserContext).getPackageManager();
+        doReturn(activityInfo).when(mockPm).getActivityInfo(eq(componentName), anyInt());
+
+        boolean isTwa = mSplitScreenController.isTwaActivity(componentName, 0);
+        assertEquals(true, isTwa);
+    }
+
+    @Test
+    public void testIsTwaActivity_noMetadata_returnsFalse() throws Exception {
+        ComponentName componentName = new ComponentName("com.example.non_twa", "MainActivity");
+        Context mockUserContext = mock(Context.class);
+        PackageManager mockPm = mock(PackageManager.class);
+        ActivityInfo activityInfo = new ActivityInfo();
+
+        doReturn(mockPm).when(mSpiedContext).getPackageManager();
+        doReturn(mockUserContext).when(mSpiedContext).createContextAsUser(any(), anyInt());
+        doReturn(mockPm).when(mockUserContext).getPackageManager();
+        doReturn(activityInfo).when(mockPm).getActivityInfo(eq(componentName), anyInt());
+
+        boolean isTwa = mSplitScreenController.isTwaActivity(componentName, 0);
+        assertEquals(false, isTwa);
+    }
+
+    @Test
+    public void testIsTwaActivity_throwsException_returnsFalse() throws Exception {
+        ComponentName componentName = new ComponentName("com.example.error", "MainActivity");
+        Context mockUserContext = mock(Context.class);
+        PackageManager mockPm = mock(PackageManager.class);
+
+        doReturn(mockPm).when(mSpiedContext).getPackageManager();
+        doReturn(mockUserContext).when(mSpiedContext).createContextAsUser(any(), anyInt());
+        doReturn(mockPm).when(mockUserContext).getPackageManager();
+        doThrow(new PackageManager.NameNotFoundException()).when(mockPm).getActivityInfo(
+                eq(componentName), anyInt());
+
+        boolean isTwa = mSplitScreenController.isTwaActivity(componentName, 0);
+        assertEquals(false, isTwa);
+    }
+
+    @Test
+    public void testMatchPackageAndUser_twaActivity_blocksSplit() {
+        doReturn(true).when(mSplitScreenController).isTwaActivity(any(), anyInt());
+
+        boolean matched = mSplitScreenController.matchPackageAndUser("com.example.app1", 0,
+                "com.example.app2", 0, true /* isTwaActivity */);
+
+        assertEquals(false, matched);
     }
 
     private Intent createStartIntent(String activityName) {
@@ -383,6 +450,7 @@ public class SplitScreenControllerTests extends ShellTestCase {
         info.configuration.windowConfiguration.setActivityType(actType);
         info.configuration.windowConfiguration.setWindowingMode(winMode);
         info.supportsMultiWindow = true;
+        info.supportsMultiWindowWithoutConstraints = true;
         info.baseIntent = strIntent;
         info.baseActivity = strIntent.getComponent();
         info.token = new WindowContainerToken(mock(IWindowContainerToken.class));

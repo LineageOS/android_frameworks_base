@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.app.WindowConfiguration.WindowingMode;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -33,7 +34,6 @@ import android.os.Parcelable;
 
 /**
  * Data object for options to create TaskFragment with.
- * @hide
  */
 @TestApi
 public final class TaskFragmentCreationParams implements Parcelable {
@@ -171,8 +171,8 @@ public final class TaskFragmentCreationParams implements Parcelable {
 
     /**
      * TODO(b/232476698): remove the hide with adding CTS for this in next release.
-     * @hide
      */
+    @Hide
     @Nullable
     public IBinder getPairedPrimaryFragmentToken() {
         return mPairedPrimaryFragmentToken;
@@ -180,24 +180,24 @@ public final class TaskFragmentCreationParams implements Parcelable {
 
     /**
      * TODO(b/232476698): remove the hide with adding CTS for this in next release.
-     * @hide
      */
+    @Hide
     @Nullable
     public IBinder getPairedActivityToken() {
         return mPairedActivityToken;
     }
 
-    /** @hide */
+    @Hide
     public boolean getAllowTransitionWhenEmpty() {
         return mAllowTransitionWhenEmpty;
     }
 
-    /** @hide */
+    @Hide
     public @ScreenOrientation int getOverrideOrientation() {
         return mOverrideOrientation;
     }
 
-    /** @hide */
+    @Hide
     public @ActivityInfo.Config int getConfigurationChangeMask() {
         return mConfigurationChangeMask;
     }
@@ -215,7 +215,7 @@ public final class TaskFragmentCreationParams implements Parcelable {
         mConfigurationChangeMask = in.readInt();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         mOrganizer.writeToParcel(dest, flags);
@@ -260,7 +260,7 @@ public final class TaskFragmentCreationParams implements Parcelable {
                 + "}";
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
@@ -332,8 +332,8 @@ public final class TaskFragmentCreationParams implements Parcelable {
          * This should not be used with {@link #setPairedActivityToken}.
          *
          * TODO(b/232476698): remove the hide with adding CTS for this in next release.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setPairedPrimaryFragmentToken(@Nullable IBinder fragmentToken) {
             mPairedPrimaryFragmentToken = fragmentToken;
@@ -352,8 +352,8 @@ public final class TaskFragmentCreationParams implements Parcelable {
          * This should not be used with {@link #setPairedPrimaryFragmentToken}.
          *
          * TODO(b/232476698): remove the hide with adding CTS for this in next release.
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setPairedActivityToken(@Nullable IBinder activityToken) {
             mPairedActivityToken = activityToken;
@@ -365,9 +365,8 @@ public final class TaskFragmentCreationParams implements Parcelable {
          * transitions are allowed when the TaskFragment is empty. If {@code false}, transitions
          * will wait until the TaskFragment becomes non-empty or other conditions are met. Default
          * to {@code false}.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setAllowTransitionWhenEmpty(boolean allowTransitionWhenEmpty) {
             mAllowTransitionWhenEmpty = allowTransitionWhenEmpty;
@@ -380,9 +379,8 @@ public final class TaskFragmentCreationParams implements Parcelable {
          * {@code SCREEN_ORIENTATION_UNSPECIFIED}.
          *
          * @see TaskFragmentOrganizer#registerOrganizer(boolean)
-         *
-         * @hide
          */
+        @Hide
         @RequiresPermission(value = android.Manifest.permission.MANAGE_ACTIVITY_TASKS)
         @NonNull
         public Builder setOverrideOrientation(@ScreenOrientation int overrideOrientation) {
@@ -398,8 +396,8 @@ public final class TaskFragmentCreationParams implements Parcelable {
          * non-system organizers.
          *
          * @see android.content.pm.ActivityInfo.Config
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setConfigurationChangeMask(
                 @ActivityInfo.Config int configurationChangeMask) {

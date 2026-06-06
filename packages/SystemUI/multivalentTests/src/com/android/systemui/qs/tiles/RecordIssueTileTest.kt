@@ -35,6 +35,7 @@ import com.android.systemui.qs.pipeline.domain.interactor.PanelInteractor
 import com.android.systemui.recordissue.IssueRecordingServiceConnection
 import com.android.systemui.recordissue.IssueRecordingState
 import com.android.systemui.recordissue.RecordIssueDialogDelegate
+import com.android.systemui.recordissue.RecordIssueModule
 import com.android.systemui.recordissue.TraceurConnection
 import com.android.systemui.res.R
 import com.android.systemui.screenrecord.ScreenRecordUxController
@@ -122,6 +123,8 @@ class RecordIssueTileTest : SysuiTestCase() {
                 delegateFactory,
                 screenRecordUxController,
             )
+        tile.initialize()
+        tile.setTileSpec(RecordIssueModule.TILE_SPEC)
     }
 
     @After

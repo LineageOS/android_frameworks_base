@@ -24,7 +24,9 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.dp
 import com.android.compose.theme.PlatformTheme
+import com.android.systemui.brightness.dialog.shared.BrightnessDialogDimensions
 import com.android.systemui.brightness.ui.compose.BrightnessSliderContainer
+import com.android.systemui.brightness.ui.compose.BrightnessSliderDimensions
 import com.android.systemui.brightness.ui.compose.ContainerColors
 import com.android.systemui.brightness.ui.viewmodel.BrightnessSliderViewModel
 import com.android.systemui.lifecycle.rememberViewModel
@@ -41,7 +43,8 @@ object ComposeDialogComposableProvider {
 
 @Composable
 private fun BrightnessSliderForDialog(
-    brightnessSliderViewModelFactory: BrightnessSliderViewModel.Factory
+    brightnessSliderViewModelFactory: BrightnessSliderViewModel.Factory,
+    dimensions: BrightnessSliderDimensions = BrightnessSliderDimensions.Default,
 ) {
     val viewModel =
         rememberViewModel(traceName = "BrightnessDialog.viewModel") {
@@ -51,14 +54,24 @@ private fun BrightnessSliderForDialog(
         viewModel = viewModel,
         containerColors = ContainerColors.singleColor(ContainerColors.defaultContainerColor),
         modifier = Modifier.fillMaxWidth().padding(8.dp),
+        dimensions = dimensions,
     )
 }
 
 class ComposableProvider(
-    private val brightnessSliderViewModelFactory: BrightnessSliderViewModel.Factory
+    private val brightnessSliderViewModelFactory: BrightnessSliderViewModel.Factory,
+    private val isExpandedAudioTileDetailsEnabled: Boolean,
 ) {
     @Composable
     fun ProvideComposableContent() {
-        BrightnessSliderForDialog(brightnessSliderViewModelFactory)
+        BrightnessSliderForDialog(
+            brightnessSliderViewModelFactory = brightnessSliderViewModelFactory,
+            dimensions =
+                if (isExpandedAudioTileDetailsEnabled) {
+                    BrightnessDialogDimensions.expandedAudioDialogDimensions
+                } else {
+                    BrightnessSliderDimensions.Default
+                },
+        )
     }
 }

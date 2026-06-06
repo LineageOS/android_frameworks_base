@@ -18,12 +18,15 @@ package com.android.server.accessibility.gestures;
 
 import static com.android.server.accessibility.gestures.TouchExplorer.DEBUG;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Handler;
 import android.util.Slog;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
+
+import com.android.server.accessibility.Flags;
 
 /**
  * This class describes a common base for gesture matchers. A gesture matcher checks a series of
@@ -32,8 +35,8 @@ import android.view.ViewConfiguration;
  * onUp, etc methods as necessary. If you don't override a method your matcher will do nothing in
  * response to that type of event. Finally, be sure to give your gesture a name by overriding
  * getGestureName().
- * @hide
  */
+@Hide
 public abstract class GestureMatcher {
     // Potential states for this individual gesture matcher.
     // In STATE_CLEAR, this matcher is accepting new motion events but has not formally signaled
@@ -312,7 +315,7 @@ public abstract class GestureMatcher {
     /** This class allows matchers to transition between states on a delay. */
     protected final class DelayedTransition implements Runnable {
 
-        private static final String LOG_TAG = "GestureMatcher.DelayedTransition";
+        private static final String LOG_TAG = DelayedTransition.class.getSimpleName();
         int mTargetState;
         MotionEvent mEvent;
         MotionEvent mRawEvent;
@@ -369,8 +372,22 @@ public abstract class GestureMatcher {
                                 + ": executing delayed transition to "
                                 + getStateSymbolicName(mTargetState));
             }
-            setState(mTargetState, mEvent, mRawEvent, mPolicyFlags);
-            recycleEvent();
+            if (Flags.fixMotionEventRecyclingRace()) {
+                // Use event copies for dispatch so that listeners stay safe even if the original
+                // events are recycled while the dispatch is happening.
+                final MotionEvent eventForDispatch = MotionEvent.obtain(mEvent);
+                final MotionEvent rawEventForDispatch = MotionEvent.obtain(mRawEvent);
+                try {
+                    setState(mTargetState, eventForDispatch, rawEventForDispatch, mPolicyFlags);
+                } finally {
+                    eventForDispatch.recycle();
+                    rawEventForDispatch.recycle();
+                    recycleEvent();
+                }
+            } else {
+                setState(mTargetState, mEvent, mRawEvent, mPolicyFlags);
+                recycleEvent();
+            }
         }
 
         private void recycleEvent() {

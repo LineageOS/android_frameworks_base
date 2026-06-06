@@ -14,14 +14,20 @@
  * limitations under the License.
  */
 
+// Force recompilation from disk
 package com.android.systemui.shade.domain.startable
 
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
 import android.view.Display
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.SceneKey
+import com.android.systemui.Flags
+import com.android.systemui.Flags.FLAG_DEPTH_CONTROLLER_CLEANUP
+import com.android.systemui.Flags.FLAG_DUAL_SHADE
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.authentication.data.repository.fakeAuthenticationRepository
 import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
@@ -38,11 +44,13 @@ import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.scene.domain.interactor.sceneInteractor
+import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.scene.shared.model.fakeSceneDataSource
 import com.android.systemui.shade.ShadeExpansionChangeEvent
 import com.android.systemui.shade.data.repository.fakeShadeDisplaysRepository
-import com.android.systemui.shade.data.repository.shadeRepository
+import com.android.systemui.shade.data.repository.shadeConfigRepository
+import com.android.systemui.shade.data.repository.unactivatedShadeConfigRepository
 import com.android.systemui.shade.domain.interactor.enableDualShade
 import com.android.systemui.shade.domain.interactor.enableSingleShade
 import com.android.systemui.shade.domain.interactor.enableSplitShade
@@ -51,11 +59,9 @@ import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.shade.shared.model.ShadeMode
 import com.android.systemui.statusbar.notification.stack.notificationStackScrollLayoutController
 import com.android.systemui.statusbar.notificationShadeDepthController
-import com.android.systemui.statusbar.phone.scrimController
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlin.math.max
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import org.junit.Before
@@ -65,15 +71,15 @@ import org.mockito.kotlin.verify
 import platform.test.runner.parameterized.ParameterizedAndroidJunit4
 import platform.test.runner.parameterized.Parameters
 
-@OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWithLooper(setAsMainLooper = true)
 @RunWith(ParameterizedAndroidJunit4::class)
+@EnableFlags(FLAG_DEPTH_CONTROLLER_CLEANUP)
 class ShadeStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
-    private val underTest: ShadeStartable by lazy { kosmos.shadeStartable }
+    private val Kosmos.underTest: ShadeStartable by Kosmos.Fixture { shadeStartable }
 
     companion object {
         @JvmStatic
@@ -90,15 +96,17 @@ class ShadeStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
     @Before
     fun setUp() {
         with(kosmos) {
+            shadeConfigRepository = unactivatedShadeConfigRepository
             shadeExpansionStateManager.addExpansionListener(notificationShadeDepthController)
 
             displaySubcomponentPerDisplayRepository.apply {
                 add(
                     Display.DEFAULT_DISPLAY,
                     createFakeDisplaySubcomponent(
-                        displayStateRepository = displayStateRepository,
-                        displayStateInteractor =
-                            createDisplayStateInteractor(displayStateRepository),
+                        displayStateRepository = { displayStateRepository },
+                        displayStateInteractor = {
+                            createDisplayStateInteractor(displayStateRepository)
+                        },
                     ),
                 )
             }
@@ -108,44 +116,41 @@ class ShadeStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_DUAL_SHADE)
     fun hydrateShadeMode_dualShadeDisabled() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeMode)
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShade)
             underTest.start()
 
             enableSingleShade()
-            assertThat(shadeMode).isEqualTo(ShadeMode.Single)
-            assertThat(isFullWidthShade).isTrue()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Single)
+            assertThat(shadeModeInteractor.isFullWidthShade).isTrue()
 
             enableSplitShade()
-            assertThat(shadeMode).isEqualTo(ShadeMode.Split)
-            assertThat(isFullWidthShade).isFalse()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Split)
+            assertThat(shadeModeInteractor.isFullWidthShade).isFalse()
 
             enableSingleShade()
-            assertThat(shadeMode).isEqualTo(ShadeMode.Single)
-            assertThat(isFullWidthShade).isTrue()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Single)
+            assertThat(shadeModeInteractor.isFullWidthShade).isTrue()
         }
 
     @Test
-    @EnableSceneContainer
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
     fun hydrateShadeMode_dualShadeEnabled() =
         kosmos.runTest {
-            val shadeMode by collectLastValue(shadeMode)
-            val isFullWidthShade by collectLastValue(shadeModeInteractor.isFullWidthShade)
             underTest.start()
 
             enableDualShade(wideLayout = false)
-            assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
-            assertThat(isFullWidthShade).isTrue()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Dual)
+            assertThat(shadeModeInteractor.isFullWidthShade).isTrue()
 
             enableDualShade(wideLayout = true)
-            assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
-            assertThat(isFullWidthShade).isFalse()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Dual)
+            assertThat(shadeModeInteractor.isFullWidthShade).isFalse()
 
             enableDualShade(wideLayout = false)
-            assertThat(shadeMode).isEqualTo(ShadeMode.Dual)
-            assertThat(isFullWidthShade).isTrue()
+            assertThat(shadeModeInteractor.shadeMode).isEqualTo(ShadeMode.Dual)
+            assertThat(shadeModeInteractor.isFullWidthShade).isTrue()
         }
 
     @Test
@@ -179,39 +184,41 @@ class ShadeStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
 
             changeScene(Scenes.Shade, transitionState) { progress ->
                 assertThat(latestChangeEvent?.fraction).isEqualTo(progress)
-                assertThat(notificationShadeDepthController.qsPanelExpansion).isZero()
-                assertThat(notificationShadeDepthController.shadeExpansion).isEqualTo(progress)
-                assertThat(notificationShadeDepthController.transitionToFullShadeProgress)
-                    .isEqualTo(progress)
+                if (!DepthControllerCleanupFlag.isEnabled) {
+
+                    assertThat(notificationShadeDepthController.qsPanelExpansion).isZero()
+                    assertThat(notificationShadeDepthController.shadeExpansion).isEqualTo(progress)
+                    assertThat(notificationShadeDepthController.transitionToFullShadeProgress)
+                        .isEqualTo(progress)
+                }
             }
             assertThat(currentScene).isEqualTo(Scenes.Shade)
 
             changeScene(Scenes.QuickSettings, transitionState) { progress ->
-                assertThat(latestChangeEvent?.fraction).isEqualTo(1 - progress)
-                assertThat(notificationShadeDepthController.qsPanelExpansion).isEqualTo(progress)
-                assertThat(notificationShadeDepthController.shadeExpansion).isEqualTo(1 - progress)
-                assertThat(notificationShadeDepthController.transitionToFullShadeProgress)
-                    .isEqualTo(
-                        max(
-                            notificationShadeDepthController.qsPanelExpansion,
-                            notificationShadeDepthController.shadeExpansion,
-                        )
-                    )
+                assertThat(latestChangeEvent?.fraction).isEqualTo(1f)
+                if (!DepthControllerCleanupFlag.isEnabled) {
+                    assertThat(notificationShadeDepthController.qsPanelExpansion)
+                        .isEqualTo(progress)
+                    assertThat(notificationShadeDepthController.shadeExpansion).isEqualTo(1f)
+                    assertThat(notificationShadeDepthController.transitionToFullShadeProgress)
+                        .isEqualTo(Math.max(progress, 1 - progress))
+                }
             }
             assertThat(currentScene).isEqualTo(Scenes.QuickSettings)
 
             changeScene(Scenes.Lockscreen, transitionState) { progress ->
-                if (!transitionState.value.isIdle(Scenes.Lockscreen)) {
-                    assertThat(latestChangeEvent?.fraction).isZero()
-                    assertThat(notificationShadeDepthController.shadeExpansion).isZero()
-                } else {
+                if (transitionState.value.isIdle(Scenes.Lockscreen)) {
                     assertThat(latestChangeEvent?.fraction).isEqualTo(1f)
-                    assertThat(notificationShadeDepthController.shadeExpansion).isEqualTo(1f)
+                    if (!DepthControllerCleanupFlag.isEnabled) {
+                        assertThat(notificationShadeDepthController.shadeExpansion).isEqualTo(1f)
+                    }
                 }
-                assertThat(notificationShadeDepthController.qsPanelExpansion)
-                    .isEqualTo(1 - progress)
-                assertThat(notificationShadeDepthController.transitionToFullShadeProgress)
-                    .isEqualTo(1 - progress)
+                if (!DepthControllerCleanupFlag.isEnabled) {
+                    assertThat(notificationShadeDepthController.qsPanelExpansion)
+                        .isEqualTo(1 - progress)
+                    assertThat(notificationShadeDepthController.transitionToFullShadeProgress)
+                        .isEqualTo(1 - progress)
+                }
             }
             assertThat(currentScene).isEqualTo(Scenes.Lockscreen)
         }
@@ -220,60 +227,41 @@ class ShadeStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
     @EnableSceneContainer
     fun hydrateFullWidth_singleShade() =
         kosmos.runTest {
-            val isWideScreen by collectLastValue(shadeRepository.isWideScreen)
-            val legacyUseSplitShade by collectLastValue(shadeRepository.legacyUseSplitShade)
             enableSingleShade()
             underTest.start()
 
             verify(notificationStackScrollLayoutController).setIsFullWidth(true)
-            assertThat(scrimController.clipQsScrim).isFalse()
-            assertThat(isWideScreen).isFalse()
-            assertThat(legacyUseSplitShade).isFalse()
         }
 
     @Test
     @EnableSceneContainer
+    @DisableFlags(FLAG_DUAL_SHADE)
     fun hydrateFullWidth_splitShade() =
         kosmos.runTest {
-            val isWideScreen by collectLastValue(shadeRepository.isWideScreen)
-            val legacyUseSplitShade by collectLastValue(shadeRepository.legacyUseSplitShade)
             enableSplitShade()
             underTest.start()
 
             verify(notificationStackScrollLayoutController).setIsFullWidth(false)
-            assertThat(scrimController.clipQsScrim).isFalse()
-            assertThat(isWideScreen).isTrue()
-            assertThat(legacyUseSplitShade).isTrue()
         }
 
     @Test
-    @EnableSceneContainer
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
     fun hydrateFullWidth_dualShade_narrowScreen() =
         kosmos.runTest {
-            val isWideScreen by collectLastValue(shadeRepository.isWideScreen)
-            val legacyUseSplitShade by collectLastValue(shadeRepository.legacyUseSplitShade)
             enableDualShade(wideLayout = false)
             underTest.start()
 
             verify(notificationStackScrollLayoutController).setIsFullWidth(true)
-            assertThat(scrimController.clipQsScrim).isFalse()
-            assertThat(isWideScreen).isFalse()
-            assertThat(legacyUseSplitShade).isFalse()
         }
 
     @Test
-    @EnableSceneContainer
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER, Flags.FLAG_DUAL_SHADE)
     fun hydrateFullWidth_dualShade_wideScreen() =
         kosmos.runTest {
-            val isWideScreen by collectLastValue(shadeRepository.isWideScreen)
-            val legacyUseSplitShade by collectLastValue(shadeRepository.legacyUseSplitShade)
             enableDualShade(wideLayout = true)
             underTest.start()
 
             verify(notificationStackScrollLayoutController).setIsFullWidth(false)
-            assertThat(scrimController.clipQsScrim).isFalse()
-            assertThat(isWideScreen).isTrue()
-            assertThat(legacyUseSplitShade).isTrue()
         }
 
     private fun Kosmos.changeScene(

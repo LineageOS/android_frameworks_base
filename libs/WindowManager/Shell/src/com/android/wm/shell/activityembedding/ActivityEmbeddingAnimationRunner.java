@@ -19,6 +19,7 @@ package com.android.wm.shell.activityembedding;
 import static android.view.WindowManager.TRANSIT_CHANGE;
 import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManagerPolicyConstants.TYPE_LAYER_OFFSET;
+import static android.window.TransitionInfo.FLAG_INVISIBLE;
 import static android.window.TransitionInfo.FLAG_IS_BEHIND_STARTING_WINDOW;
 
 import static com.android.wm.shell.activityembedding.ActivityEmbeddingAnimationSpec.createShowSnapshotForClosingAnimation;
@@ -194,7 +195,7 @@ class ActivityEmbeddingAnimationRunner {
         }
         boolean isChangeTransition = false;
         for (TransitionInfo.Change change : info.getChanges()) {
-            if (change.hasFlags(FLAG_IS_BEHIND_STARTING_WINDOW)) {
+            if (change.hasAnyFlag(FLAG_IS_BEHIND_STARTING_WINDOW | FLAG_INVISIBLE)) {
                 // Skip the animation if the windows are behind an app starting window.
                 return new ArrayList<>();
             }

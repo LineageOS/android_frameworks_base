@@ -16,6 +16,7 @@
 
 package android.app.ondeviceintelligence;
 
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -28,8 +29,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Callback functions used for feature downloading via the
  * {@link OnDeviceIntelligenceManager#requestFeatureDownload}.
- *
- * @hide
  */
 @SystemApi
 public interface DownloadCallback {

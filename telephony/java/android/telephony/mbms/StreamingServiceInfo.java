@@ -38,7 +38,6 @@ public final class StreamingServiceInfo extends ServiceInfo implements Parcelabl
      * @param serviceId The carrier's identifier for the service.
      * @param start The start time indicating when this service will be available.
      * @param end The end time indicating when this session stops being available.
-     * @hide
      */
     @SystemApi
     public StreamingServiceInfo(Map<Locale, String> names, String className,

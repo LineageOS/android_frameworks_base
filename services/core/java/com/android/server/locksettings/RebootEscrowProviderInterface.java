@@ -16,7 +16,10 @@
 
 package com.android.server.locksettings;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
+import android.annotation.Nullable;
+import android.util.IndentingPrintWriter;
 
 import java.io.IOException;
 import java.lang.annotation.Retention;
@@ -28,9 +31,8 @@ import javax.crypto.SecretKey;
  * Provides APIs for {@link RebootEscrowManager} to access and manage the reboot escrow key.
  * Implementations need to find a way to persist the key across a reboot, and securely discards the
  * persisted copy.
- *
- * @hide
  */
+@Hide
 public interface RebootEscrowProviderInterface {
     @IntDef(prefix = {"TYPE_"}, value = {
             TYPE_HAL,
@@ -68,4 +70,14 @@ public interface RebootEscrowProviderInterface {
      * Saves the given RebootEscrowKey, optionally encrypt the storage with the encryptionKey.
      */
     boolean storeRebootEscrowKey(RebootEscrowKey escrowKey, SecretKey encryptionKey);
+
+    /**
+     * Dumps its external state.
+     *
+     * @param writer where to dump it
+     * @param args dumpsys args
+     */
+    default void dump(IndentingPrintWriter writer, @Nullable String[] args) {
+        writer.printf("%s doesn't implement dump(...)\n", getClass().getSimpleName());
+    }
 }

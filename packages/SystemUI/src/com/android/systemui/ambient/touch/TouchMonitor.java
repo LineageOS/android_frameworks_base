@@ -16,10 +16,8 @@
 
 package com.android.systemui.ambient.touch;
 
-import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 
 import static com.android.systemui.ambient.dagger.AmbientModule.LOGGING_NAME;
-import static com.android.systemui.shared.Flags.bouncerAreaExclusion;
 import static com.android.systemui.util.kotlin.JavaAdapterKt.collectFlow;
 
 import android.graphics.Rect;
@@ -38,7 +36,6 @@ import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 
-import com.android.systemui.Flags;
 import com.android.systemui.ambient.touch.dagger.InputSessionComponent;
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor;
 import com.android.systemui.dagger.qualifiers.Background;
@@ -48,7 +45,6 @@ import com.android.systemui.log.LogBuffer;
 import com.android.systemui.log.core.Logger;
 import com.android.systemui.log.dagger.CommunalTouchLog;
 import com.android.systemui.shared.system.InputChannelCompat;
-import com.android.systemui.util.display.DisplayHelper;
 
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -255,6 +251,22 @@ public class TouchMonitor {
         public Rect getBounds() {
             return mBounds;
         }
+
+        @Override
+        public void pilfer() {
+            mTouchMonitor.mMainExecutor.execute(() -> {
+                //InputSession will pilfer the touch event from the rest of Android OS
+                if (mTouchMonitor.mCurrentInputSession != null) {
+                    mTouchMonitor.mCurrentInputSession.pilfer();
+                }
+
+                //TouchMonitor will isolate this touch event from other TouchHandlers.
+                //Making this caller the only TouchHandler that will handle this touch event.
+                final HashSet<TouchSessionImpl> consumingSessions = new HashSet<>();
+                consumingSessions.add(this);
+                mTouchMonitor.isolate(consumingSessions);
+            });
+        }
     }
 
     /**
@@ -292,33 +304,31 @@ public class TouchMonitor {
         mLogger.i("startMonitoring(): monitoring started");
         stopMonitoring(true);
 
-        if (bouncerAreaExclusion()) {
-            mBackgroundExecutor.execute(() -> {
-                try {
-                    mGestureExclusionListener = new ISystemGestureExclusionListener.Stub() {
-                        @Override
-                        public void onSystemGestureExclusionChanged(int displayId,
-                                Region systemGestureExclusion,
-                                Region systemGestureExclusionUnrestricted) {
-                            final Rect bounds = systemGestureExclusion.getBounds();
-                            if (!mExclusionRect.equals(bounds)) {
-                                mExclusionRect = bounds;
-                                mLogger.i(msg -> "Exclusion rect updated to " + msg.getStr1(),
-                                        msg -> {
-                                            msg.setStr1(bounds.toString());
-                                            return Unit.INSTANCE;
-                                        });
-                            }
+        mBackgroundExecutor.execute(() -> {
+            try {
+                mGestureExclusionListener = new ISystemGestureExclusionListener.Stub() {
+                    @Override
+                    public void onSystemGestureExclusionChanged(int displayId,
+                            Region systemGestureExclusion,
+                            Region systemGestureExclusionUnrestricted) {
+                        final Rect bounds = systemGestureExclusion.getBounds();
+                        if (!mExclusionRect.equals(bounds)) {
+                            mExclusionRect = bounds;
+                            mLogger.i(msg -> "Exclusion rect updated to " + msg.getStr1(),
+                                    msg -> {
+                                        msg.setStr1(bounds.toString());
+                                        return Unit.INSTANCE;
+                                    });
                         }
-                    };
-                    mLogger.i("Registering system gesture exclusion listener");
-                    mWindowManagerService.registerSystemGestureExclusionListener(
-                            mGestureExclusionListener, mDisplayId);
-                } catch (RemoteException e) {
-                    mLogger.e("Failed to register gesture exclusion listener", e);
-                }
-            });
-        }
+                    }
+                };
+                mLogger.i("Registering system gesture exclusion listener");
+                mWindowManagerService.registerSystemGestureExclusionListener(
+                        mGestureExclusionListener, mDisplayId);
+            } catch (RemoteException e) {
+                mLogger.e("Failed to register gesture exclusion listener", e);
+            }
+        });
         mCurrentInputSession = mInputSessionFactory.create(
                         mLoggingName,
                         mInputEventListener,
@@ -332,21 +342,19 @@ public class TouchMonitor {
      */
     private void stopMonitoring(boolean force) {
         mExclusionRect = new Rect();
-        if (bouncerAreaExclusion()) {
-            mBackgroundExecutor.execute(() -> {
-                try {
-                    if (mGestureExclusionListener != null) {
-                        mLogger.i("Unregistering system gesture exclusion listener");
-                        mWindowManagerService.unregisterSystemGestureExclusionListener(
-                                mGestureExclusionListener, mDisplayId);
-                        mGestureExclusionListener = null;
-                    }
-                } catch (RemoteException e) {
-                    // Handle the exception
-                    mLogger.e("unregisterSystemGestureExclusionListener: failed", e);
+        mBackgroundExecutor.execute(() -> {
+            try {
+                if (mGestureExclusionListener != null) {
+                    mLogger.i("Unregistering system gesture exclusion listener");
+                    mWindowManagerService.unregisterSystemGestureExclusionListener(
+                            mGestureExclusionListener, mDisplayId);
+                    mGestureExclusionListener = null;
                 }
-            });
-        }
+            } catch (RemoteException e) {
+                // Handle the exception
+                mLogger.e("unregisterSystemGestureExclusionListener: failed", e);
+            }
+        });
         if (mCurrentInputSession == null) {
             return;
         }
@@ -384,7 +392,6 @@ public class TouchMonitor {
 
     private final HashSet<TouchSessionImpl> mActiveTouchSessions = new HashSet<>();
     private final Collection<TouchHandler> mHandlers;
-    private final DisplayHelper mDisplayHelper;
 
     private boolean mStopMonitoringPending;
 
@@ -402,17 +409,11 @@ public class TouchMonitor {
                                 continue;
                             }
 
-                            final Rect maxBounds =
-                                    Flags.ambientTouchMonitorListenToDisplayChanges()
-                                            ? mMaxBounds
-                                            : mDisplayHelper.getMaxBounds(ev.getDisplayId(),
-                                                    TYPE_APPLICATION_OVERLAY);
+                            final Rect maxBounds = mMaxBounds;
 
                             final Region initiationRegion = Region.obtain();
                             Rect exclusionRect = null;
-                            if (bouncerAreaExclusion()) {
-                                exclusionRect = getCurrentExclusionRect();
-                            }
+                            exclusionRect = getCurrentExclusionRect();
                             handler.getTouchInitiationRegion(
                                     maxBounds, initiationRegion, exclusionRect);
 
@@ -591,7 +592,6 @@ public class TouchMonitor {
             @Background Executor backgroundExecutor,
             Lifecycle lifecycle,
             InputSessionComponent.Factory inputSessionFactory,
-            DisplayHelper displayHelper,
             ConfigurationInteractor configurationInteractor,
             Set<TouchHandler> handlers,
             IWindowManager windowManagerService,
@@ -604,7 +604,6 @@ public class TouchMonitor {
         mMainExecutor = executor;
         mBackgroundExecutor = backgroundExecutor;
         mLifecycle = lifecycle;
-        mDisplayHelper = displayHelper;
         mWindowManagerService = windowManagerService;
         mConfigurationInteractor = configurationInteractor;
         mLoggingName = loggingName + ":TouchMonitor[" + sNextInstanceId++ + "]";
@@ -620,10 +619,8 @@ public class TouchMonitor {
         }
 
         mLifecycle.addObserver(mLifecycleObserver);
-        if (Flags.ambientTouchMonitorListenToDisplayChanges()) {
-            mBoundsFlow = collectFlow(mLifecycle, mConfigurationInteractor.getMaxBounds(),
-                    mMaxBoundsConsumer);
-        }
+        mBoundsFlow = collectFlow(mLifecycle, mConfigurationInteractor.getMaxBounds(),
+                mMaxBoundsConsumer);
 
         mInitialized = true;
     }
@@ -640,9 +637,7 @@ public class TouchMonitor {
         stopMonitoring(true);
 
         mLifecycle.removeObserver(mLifecycleObserver);
-        if (Flags.ambientTouchMonitorListenToDisplayChanges()) {
-            mBoundsFlow.cancel(new CancellationException());
-        }
+        mBoundsFlow.cancel(new CancellationException());
 
         for (TouchHandler handler : mHandlers) {
             handler.onDestroy();

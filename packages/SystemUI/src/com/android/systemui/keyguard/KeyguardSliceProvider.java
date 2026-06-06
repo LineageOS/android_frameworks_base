@@ -53,6 +53,7 @@ import com.android.systemui.application.ContentProviderContextAvailableCallback;
 import com.android.systemui.application.ContentProviderContextInitializer;
 import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.media.NotificationMediaManager;
+import com.android.systemui.media.remedia.data.model.MediaDataUtils;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.res.R;
 import com.android.systemui.settings.UserTracker;
@@ -478,7 +479,7 @@ public class KeyguardSliceProvider extends SliceProvider implements
     public void onPrimaryMetadataOrStateChanged(MediaMetadata metadata,
             @PlaybackState.State int state) {
         synchronized (this) {
-            boolean nextVisible = NotificationMediaManager.isPlayingState(state);
+            boolean nextVisible = MediaDataUtils.isPlayingState(state);
             mMediaHandler.removeCallbacksAndMessages(null);
             if (mMediaIsVisible && !nextVisible && mStatusBarState != StatusBarState.SHADE) {
                 // We need to delay this event for a few millis when stopping to avoid jank in the
@@ -499,7 +500,7 @@ public class KeyguardSliceProvider extends SliceProvider implements
     }
 
     private void updateMediaStateLocked(MediaMetadata metadata, @PlaybackState.State int state) {
-        boolean nextVisible = NotificationMediaManager.isPlayingState(state);
+        boolean nextVisible = MediaDataUtils.isPlayingState(state);
         CharSequence title = null;
         if (metadata != null) {
             title = metadata.getText(MediaMetadata.METADATA_KEY_TITLE);

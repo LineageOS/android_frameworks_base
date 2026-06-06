@@ -17,16 +17,22 @@
 package com.android.server.appbinding;
 
 import android.annotation.NonNull;
+import android.app.supervision.flags.Flags;
 import android.content.ComponentName;
 import android.content.Context;
-import android.os.ConditionVariable;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.IInterface;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.server.am.PersistentConnection;
 import com.android.server.appbinding.finders.AppServiceFinder;
 import com.android.server.utils.Slogf;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Queue;
+import java.util.function.Consumer;
 
 /**
  * Establishes a persistent connection to a given service component for a given user
@@ -38,10 +44,20 @@ public class AppServiceConnection extends PersistentConnection<IInterface> {
     private final AppBindingConstants mConstants;
     private final AppServiceFinder mFinder;
     private final String mPackageName;
-    private final ConditionVariable mConditionVariable = new ConditionVariable();
+    private final Handler mHandler;
+    @GuardedBy("mLock")
+    private final Queue<AppServiceCallback> mAppServiceCallbacks = new ArrayDeque<>();
+    @GuardedBy("mLock")
+    private final Queue<Consumer<AppServiceConnection>> mCallbacks = new ArrayDeque<>();
+    private final Object mLock = new Object();
 
-    AppServiceConnection(Context context, int userId, AppBindingConstants constants,
-            Handler handler, AppServiceFinder finder, String packageName,
+    public AppServiceConnection(
+            Context context,
+            int userId,
+            AppBindingConstants constants,
+            Handler handler,
+            AppServiceFinder finder,
+            String packageName,
             @NonNull ComponentName componentName) {
         super(TAG, context, handler, userId, componentName,
                 constants.SERVICE_RECONNECT_BACKOFF_SEC,
@@ -51,6 +67,7 @@ public class AppServiceConnection extends PersistentConnection<IInterface> {
         mFinder = finder;
         mConstants = constants;
         mPackageName = packageName;
+        mHandler = handler;
     }
 
     @Override
@@ -69,12 +86,8 @@ public class AppServiceConnection extends PersistentConnection<IInterface> {
 
     @Override
     protected void onConnected(@NonNull IInterface service) {
-        mConditionVariable.open();
-    }
-
-    @Override
-    protected void onDisconnected() {
-        mConditionVariable.close();
+        scheduleCallbacksNoTimeout();
+        scheduleCallbacks();
     }
 
     public AppServiceFinder getFinder() {
@@ -86,13 +99,89 @@ public class AppServiceConnection extends PersistentConnection<IInterface> {
     }
 
     /**
-     * Establishes the service connection and blocks until the service is connected
-     * or a timeout occurs.
+     * Adds a callback to the queue and tries to schedule it immediately
      *
-     * @return true if the service connected successfully within the timeout, false otherwise.
+     * @param callback The action to be executed
      */
-    public boolean awaitConnection() {
-        long timeoutMs = mConstants.SERVICE_RECONNECT_MAX_BACKOFF_SEC * 10 * 1000L;
-        return mConditionVariable.block(timeoutMs) && isConnected();
+    public void addCallback(Consumer<AppServiceConnection> callback) {
+        if (Flags.enableTimeoutInDispatchAppServiceEvent()) {
+            addCallback(callback, 0);
+            return;
+        }
+        synchronized (mLock) {
+            mCallbacks.add(callback);
+        }
+        scheduleCallbacksNoTimeout();
     }
+    /**
+     * Adds a callback to the queue and tries to schedule it immediately
+     *
+     * @param action The action to be executed
+     * @param timeoutMillis Time to wait for the connection to be established
+     */
+    public void addCallback(Consumer<AppServiceConnection> action, long timeoutMillis) {
+        synchronized (mLock) {
+            mAppServiceCallbacks.add(new AppServiceCallback(action, timeoutMillis));
+        }
+        scheduleCallbacks();
+    }
+
+    /**
+     * Schedules all callbacks in the queue to be executed in the background if the connection is
+     * already established
+     */
+    private void scheduleCallbacks() {
+        if (isConnected()) {
+            ArrayList<AppServiceCallback> callbacks;
+            synchronized (mLock) {
+                callbacks = new ArrayList<>(mAppServiceCallbacks);
+                mAppServiceCallbacks.clear();
+            }
+
+            for (AppServiceCallback callback : callbacks) {
+                callback.postAction();
+            }
+        }
+    }
+
+    private void scheduleCallbacksNoTimeout() {
+        if (isConnected()) {
+            ArrayList<Consumer<AppServiceConnection>> callbacks;
+            synchronized (mLock) {
+                callbacks = new ArrayList<>(mCallbacks);
+                mCallbacks.clear();
+            }
+
+            for (Consumer<AppServiceConnection> action : callbacks) {
+                mHandler.post(() -> {
+                    action.accept(this);
+                });
+            }
+        }
+    }
+
+    /**
+     * Internal class to track the lifecycle of a single dispatch request.
+     */
+    private class AppServiceCallback {
+        final Consumer<AppServiceConnection> mAction;
+
+        AppServiceCallback(Consumer<AppServiceConnection> action,
+                long timeoutMillis) {
+            this.mAction = action;
+            if (timeoutMillis > 0) {
+                mHandler.postDelayed(this::run, timeoutMillis);
+            }
+        }
+
+        void postAction() {
+            mHandler.post(this::run);
+        }
+
+        void run() {
+            mHandler.removeCallbacks(this::run);
+            mAction.accept(AppServiceConnection.this);
+        }
+    }
+
 }

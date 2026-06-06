@@ -32,7 +32,6 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.brightness.strategy.AutoBrightnessFallbackStrategy;
 import com.android.server.display.brightness.strategy.AutomaticBrightnessStrategy;
-import com.android.server.display.brightness.strategy.AutomaticBrightnessStrategy2;
 import com.android.server.display.brightness.strategy.BoostBrightnessStrategy;
 import com.android.server.display.brightness.strategy.DisplayBrightnessStrategy;
 import com.android.server.display.brightness.strategy.DozeBrightnessStrategy;
@@ -76,17 +75,10 @@ public class DisplayBrightnessStrategySelector {
     private final FollowerBrightnessStrategy mFollowerBrightnessStrategy;
     // The brightness strategy used to manage the brightness state when the request is invalid.
     private final InvalidBrightnessStrategy mInvalidBrightnessStrategy;
-    // Controls brightness when automatic (adaptive) brightness is running.
-    private final AutomaticBrightnessStrategy2 mAutomaticBrightnessStrategy;
 
     // The automatic strategy which controls the brightness when adaptive mode is ON.
-    private final AutomaticBrightnessStrategy mAutomaticBrightnessStrategy1;
+    private final AutomaticBrightnessStrategy mAutomaticBrightnessStrategy;
 
-    // The deprecated AutomaticBrightnessStrategy. Avoid using it for any new features without
-    // consulting with the display frameworks team. Use {@link AutomaticBrightnessStrategy} instead.
-    // This will be removed once the flag
-    // {@link DisplayManagerFlags#isRefactorDisplayPowerControllerEnabled is fully rolled out
-    private final AutomaticBrightnessStrategy2 mAutomaticBrightnessStrategy2;
     // Controls the brightness if adaptive brightness is on and there exists an active offload
     // session. Brightness value is provided by the offload session.
     @Nullable
@@ -134,32 +126,15 @@ public class DisplayBrightnessStrategySelector {
         mBoostBrightnessStrategy = injector.getBoostBrightnessStrategy();
         mFollowerBrightnessStrategy = injector.getFollowerBrightnessStrategy(displayId);
         mInvalidBrightnessStrategy = injector.getInvalidBrightnessStrategy();
-        mAutomaticBrightnessStrategy1 =
-                (!mDisplayManagerFlags.isRefactorDisplayPowerControllerEnabled()) ? null
-                        : injector.getAutomaticBrightnessStrategy1(context, displayId,
+        mAutomaticBrightnessStrategy = injector.getAutomaticBrightnessStrategy(context, displayId,
                                 mDisplayManagerFlags);
-        mAutomaticBrightnessStrategy2 =
-                (mDisplayManagerFlags.isRefactorDisplayPowerControllerEnabled()) ? null
-                        : injector.getAutomaticBrightnessStrategy2(context, displayId);
-        mAutomaticBrightnessStrategy =
-                (mDisplayManagerFlags.isRefactorDisplayPowerControllerEnabled())
-                        ? mAutomaticBrightnessStrategy1 : mAutomaticBrightnessStrategy2;
-        mAutoBrightnessFallbackStrategy = (mDisplayManagerFlags
-                .isRefactorDisplayPowerControllerEnabled())
-                ? injector.getAutoBrightnessFallbackStrategy() : null;
-        if (flags.isDisplayOffloadEnabled()) {
-            mOffloadBrightnessStrategy = injector
-                    .getOffloadBrightnessStrategy(mDisplayManagerFlags);
-        } else {
-            mOffloadBrightnessStrategy = null;
-        }
-        mFallbackBrightnessStrategy = (mDisplayManagerFlags
-                .isRefactorDisplayPowerControllerEnabled())
-                ? injector.getFallbackBrightnessStrategy() : null;
+        mAutoBrightnessFallbackStrategy = injector.getAutoBrightnessFallbackStrategy();
+        mOffloadBrightnessStrategy = injector.getOffloadBrightnessStrategy(mDisplayManagerFlags);
+        mFallbackBrightnessStrategy = injector.getFallbackBrightnessStrategy();
         mDisplayBrightnessStrategies = new DisplayBrightnessStrategy[]{mInvalidBrightnessStrategy,
                 mScreenOffBrightnessStrategy, mDozeBrightnessStrategy, mFollowerBrightnessStrategy,
                 mBoostBrightnessStrategy, mOverrideBrightnessStrategy, mTemporaryBrightnessStrategy,
-                mAutomaticBrightnessStrategy1, mOffloadBrightnessStrategy,
+                mAutomaticBrightnessStrategy, mOffloadBrightnessStrategy,
                 mAutoBrightnessFallbackStrategy, mFallbackBrightnessStrategy};
         mAllowAutoBrightnessWhileDozingConfig = context.getResources().getBoolean(
                 R.bool.config_allowAutoBrightnessWhileDozing);
@@ -174,7 +149,7 @@ public class DisplayBrightnessStrategySelector {
     @NonNull
     public DisplayBrightnessStrategy selectStrategy(
             StrategySelectionRequest strategySelectionRequest) {
-        DisplayBrightnessStrategy displayBrightnessStrategy = mInvalidBrightnessStrategy;
+        DisplayBrightnessStrategy displayBrightnessStrategy;
         int targetDisplayState = strategySelectionRequest.getTargetDisplayState();
         DisplayPowerRequest displayPowerRequest = strategySelectionRequest
                 .getDisplayPowerRequest();
@@ -182,7 +157,7 @@ public class DisplayBrightnessStrategySelector {
                 displayPowerRequest.useNormalBrightnessForDoze);
         if (targetDisplayState == Display.STATE_OFF) {
             displayBrightnessStrategy = mScreenOffBrightnessStrategy;
-        } else if (shouldUseDozeBrightnessStrategy(displayPowerRequest, targetDisplayState)) {
+        } else if (shouldUseDozeBrightnessStrategy(strategySelectionRequest)) {
             displayBrightnessStrategy = mDozeBrightnessStrategy;
         } else if (BrightnessUtils.isValidBrightnessValue(
                 mFollowerBrightnessStrategy.getBrightnessToFollow())) {
@@ -197,9 +172,8 @@ public class DisplayBrightnessStrategySelector {
         } else if (BrightnessUtils.isValidBrightnessValue(
                 mTemporaryBrightnessStrategy.getTemporaryScreenBrightness())) {
             displayBrightnessStrategy = mTemporaryBrightnessStrategy;
-        } else if (mDisplayManagerFlags.isRefactorDisplayPowerControllerEnabled()
-                && isAutomaticBrightnessStrategyValid(strategySelectionRequest)) {
-            displayBrightnessStrategy = mAutomaticBrightnessStrategy1;
+        } else if (isAutomaticBrightnessStrategyValid(strategySelectionRequest)) {
+            displayBrightnessStrategy = mAutomaticBrightnessStrategy;
         } else if (mAutomaticBrightnessStrategy.shouldUseAutoBrightness()
                 && mOffloadBrightnessStrategy != null && BrightnessUtils.isValidBrightnessValue(
                 mOffloadBrightnessStrategy.getOffloadScreenBrightness())) {
@@ -207,17 +181,11 @@ public class DisplayBrightnessStrategySelector {
         } else if (isAutoBrightnessFallbackStrategyValid()) {
             displayBrightnessStrategy = mAutoBrightnessFallbackStrategy;
         } else {
-            // This will become the ultimate fallback strategy once the flag has been fully rolled
-            // out
-            if (mDisplayManagerFlags.isRefactorDisplayPowerControllerEnabled()) {
                 displayBrightnessStrategy = mFallbackBrightnessStrategy;
-            }
         }
 
-        if (mDisplayManagerFlags.isRefactorDisplayPowerControllerEnabled()) {
-            postProcess(constructStrategySelectionNotifyRequest(displayBrightnessStrategy,
-                    strategySelectionRequest));
-        }
+        postProcess(constructStrategySelectionNotifyRequest(displayBrightnessStrategy,
+                strategySelectionRequest));
 
         if (!mOldBrightnessStrategyName.equals(displayBrightnessStrategy.getName())) {
             Slog.i(TAG,
@@ -237,7 +205,7 @@ public class DisplayBrightnessStrategySelector {
         return mFollowerBrightnessStrategy;
     }
 
-    public AutomaticBrightnessStrategy2 getAutomaticBrightnessStrategy() {
+    public AutomaticBrightnessStrategy getAutomaticBrightnessStrategy() {
         return mAutomaticBrightnessStrategy;
     }
 
@@ -311,22 +279,20 @@ public class DisplayBrightnessStrategySelector {
             DisplayManagerInternal.DisplayOffloadSession displayOffloadSession,
             boolean useNormalBrightnessForDoze) {
         mAllowAutoBrightnessWhileDozing = mAllowAutoBrightnessWhileDozingConfig;
-        if (!useNormalBrightnessForDoze && mDisplayManagerFlags.isDisplayOffloadEnabled()
-                && displayOffloadSession != null) {
+        if (!useNormalBrightnessForDoze && displayOffloadSession != null) {
             mAllowAutoBrightnessWhileDozing &= displayOffloadSession.allowAutoBrightnessInDoze();
         }
     }
 
     private boolean isAutoBrightnessFallbackStrategyValid() {
-        return mDisplayManagerFlags.isRefactorDisplayPowerControllerEnabled()
-                && mAutoBrightnessFallbackStrategy != null
+        return mAutoBrightnessFallbackStrategy != null
                 && getAutomaticBrightnessStrategy().shouldUseAutoBrightness()
                 && mAutoBrightnessFallbackStrategy.isValid();
     }
 
     private boolean isAutomaticBrightnessStrategyValid(
             StrategySelectionRequest strategySelectionRequest) {
-        mAutomaticBrightnessStrategy1.setAutoBrightnessState(
+        mAutomaticBrightnessStrategy.setAutoBrightnessState(
                 strategySelectionRequest.getTargetDisplayState(),
                 mAllowAutoBrightnessWhileDozing,
                 BrightnessReason.REASON_UNKNOWN,
@@ -334,9 +300,10 @@ public class DisplayBrightnessStrategySelector {
                 strategySelectionRequest.getDisplayPowerRequest().useNormalBrightnessForDoze,
                 strategySelectionRequest.getLastUserSetScreenBrightness(),
                 strategySelectionRequest.isUserSetBrightnessChanged(),
-                strategySelectionRequest.isWearBedtimeModeEnabled());
+                strategySelectionRequest.isWearBedtimeModeEnabled(),
+                strategySelectionRequest.isChargingModeEnabled());
         return !strategySelectionRequest.isStylusBeingUsed()
-                && mAutomaticBrightnessStrategy1.isAutoBrightnessValid();
+                && mAutomaticBrightnessStrategy.isAutoBrightnessValid();
     }
 
     private StrategySelectionNotifyRequest constructStrategySelectionNotifyRequest(
@@ -350,7 +317,8 @@ public class DisplayBrightnessStrategySelector {
                 strategySelectionRequest.isUserSetBrightnessChanged(),
                 mAllowAutoBrightnessWhileDozing,
                 getAutomaticBrightnessStrategy().shouldUseAutoBrightness(),
-                strategySelectionRequest.isWearBedtimeModeEnabled());
+                strategySelectionRequest.isWearBedtimeModeEnabled(),
+                strategySelectionRequest.isChargingModeEnabled());
     }
 
     private void postProcess(StrategySelectionNotifyRequest strategySelectionNotifyRequest) {
@@ -366,13 +334,18 @@ public class DisplayBrightnessStrategySelector {
      * Validates if the conditions are met to qualify for the DozeBrightnessStrategy.
      */
     private boolean shouldUseDozeBrightnessStrategy(
-            DisplayManagerInternal.DisplayPowerRequest displayPowerRequest,
-            int targetDisplayState) {
+            StrategySelectionRequest strategySelectionRequest) {
+        int targetDisplayState = strategySelectionRequest.getTargetDisplayState();
+        DisplayPowerRequest displayPowerRequest = strategySelectionRequest
+                .getDisplayPowerRequest();
+
         // Check mAllowAutoBrightnessWhileDozingConfig, not mAllowAutoBrightnessWhileDozing. If
         // the first one is true but the second is false, it means that the offload session
         // temporarily disabled auto-brightness, in which case we want to use
         // FallbackBrightnessStrategy to keep the current brightness, not DozeBrightnessStrategy.
-        if (mAutomaticBrightnessStrategy.shouldUseAutoBrightness()
+        // When special charging mode is enabled, use the AutomaticBrightnessStrategy.
+        if ((mAutomaticBrightnessStrategy.shouldUseAutoBrightness()
+                || strategySelectionRequest.isChargingModeEnabled())
                 && mAllowAutoBrightnessWhileDozingConfig) {
             // Auto-brightness in doze is enabled so we shouldn't use this strategy
             return false;
@@ -383,21 +356,16 @@ public class DisplayBrightnessStrategySelector {
         // 1. The target `state` isDozeState
         // 2. There's no exception (useNormalBrightnessForDoze)
         boolean normalBrightnessExceptionCheck =
-                !mDisplayManagerFlags.isNormalBrightnessForDozeParameterEnabled(mContext)
+                !mContext.getResources().getBoolean(
+                        R.bool.config_allowNormalBrightnessForDozePolicy)
                         || !displayPowerRequest.useNormalBrightnessForDoze || Display.isDozeState(
                         targetDisplayState);
-
-        // If the flag is disabled, only use the strategy if there's a valid override from Dream
-        // Manager (the original behavior)
-        boolean overrideDozeBrightnessCheck = mDisplayManagerFlags.isDozeBrightnessStrategyEnabled()
-                || BrightnessUtils.isValidBrightnessValue(displayPowerRequest.dozeScreenBrightness);
 
         // We are not checking the targetDisplayState, but rather relying on the policy because
         // a user can define a different display state (displayPowerRequest.dozeScreenState) too
         // in the request with the Doze policy and user might request an override to force certain
         // brightness.
-        return displayPowerRequest.policy == POLICY_DOZE && normalBrightnessExceptionCheck
-                && overrideDozeBrightnessCheck;
+        return displayPowerRequest.policy == POLICY_DOZE && normalBrightnessExceptionCheck;
     }
 
     @VisibleForTesting
@@ -431,14 +399,9 @@ public class DisplayBrightnessStrategySelector {
             return new InvalidBrightnessStrategy();
         }
 
-        AutomaticBrightnessStrategy getAutomaticBrightnessStrategy1(Context context,
+        AutomaticBrightnessStrategy getAutomaticBrightnessStrategy(Context context,
                 int displayId, DisplayManagerFlags displayManagerFlags) {
             return new AutomaticBrightnessStrategy(context, displayId, displayManagerFlags);
-        }
-
-        AutomaticBrightnessStrategy2 getAutomaticBrightnessStrategy2(Context context,
-                int displayId) {
-            return new AutomaticBrightnessStrategy2(context, displayId);
         }
 
         OffloadBrightnessStrategy getOffloadBrightnessStrategy(

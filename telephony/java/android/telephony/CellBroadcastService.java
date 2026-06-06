@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -59,8 +60,6 @@ import java.util.function.Consumer;
  *   </service>
  * </manifest>
  * }</pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class CellBroadcastService extends Service {
@@ -135,9 +134,8 @@ public abstract class CellBroadcastService extends Service {
     /**
      * A wrapper around ICellBroadcastService that forwards calls to implementations of
      * {@link CellBroadcastService}.
-     *
-     * @hide
      */
+    @Hide
     public class ICellBroadcastServiceWrapper extends ICellBroadcastService.Stub {
         /**
          * Handle a GSM cell broadcast SMS.

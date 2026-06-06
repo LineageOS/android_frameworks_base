@@ -24,7 +24,6 @@ import android.os.Parcelable;
 /**
  * A ResolverTarget contains features by which an app or option will be ranked, in
  * {@link ResolverRankerService}.
- * @hide
  */
 @SystemApi
 public final class ResolverTarget implements Parcelable {

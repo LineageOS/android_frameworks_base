@@ -17,7 +17,7 @@
 package com.android.systemui.volume.data.repository
 
 import android.media.session.MediaController
-import com.android.settingslib.volume.data.repository.MediaControllerRepository
+import com.android.systemui.media.data.repository.MediaControllerRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

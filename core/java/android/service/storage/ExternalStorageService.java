@@ -17,6 +17,7 @@
 package android.service.storage;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SdkConstant;
@@ -58,7 +59,6 @@ import java.util.UUID;
  *         &lt;/intent-filter&gt;
  *     &lt;/service&gt;
  * </pre>
- * @hide
  */
 @SystemApi
 public abstract class ExternalStorageService extends Service {
@@ -82,27 +82,25 @@ public abstract class ExternalStorageService extends Service {
 
     /**
      * {@link Bundle} key for a {@link String} value.
-     *
-     * {@hide}
      */
+    @Hide
     public static final String EXTRA_SESSION_ID =
             "android.service.storage.extra.session_id";
+
     /**
      * {@link Bundle} key for a {@link ParcelableException} value.
-     *
-     * {@hide}
      */
+    @Hide
     public static final String EXTRA_ERROR =
             "android.service.storage.extra.error";
 
     /**
      * {@link Bundle} key for a package name {@link String} value.
-     *
-     * {@hide}
      */
+    @Hide
     public static final String EXTRA_PACKAGE_NAME = "android.service.storage.extra.package_name";
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"FLAG_SESSION_"},
         value = {FLAG_SESSION_TYPE_FUSE, FLAG_SESSION_ATTRIBUTE_INDEXABLE})
     @Retention(RetentionPolicy.SOURCE)

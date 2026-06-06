@@ -19,6 +19,7 @@ package android.transition;
 import android.animation.Animator;
 import android.animation.Animator.AnimatorListener;
 import android.animation.Animator.AnimatorPauseListener;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -53,7 +54,7 @@ public abstract class Visibility extends Transition {
     private static final String PROPNAME_PARENT = "android:visibility:parent";
     private static final String PROPNAME_SCREEN_LOCATION = "android:visibility:screenLocation";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, value = {
             MODE_IN,
@@ -109,8 +110,8 @@ public abstract class Visibility extends Transition {
     /**
      * This tells the Visibility transition to suppress layout during the transition and release
      * the suppression after the transition.
-     * @hide
      */
+    @Hide
     public void setSuppressLayout(boolean suppress) {
         this.mSuppressLayout = suppress;
     }

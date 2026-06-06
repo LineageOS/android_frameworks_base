@@ -85,7 +85,8 @@ class CommandTestFixture : public TestDirectoryFixture {
             android::IDiagnostics* diag);
 
   // Creates a minimal android manifest within the test directory and returns the file path.
-  std::string GetDefaultManifest(const char* package_name = kDefaultPackageName);
+  std::string GetDefaultManifest(const char* package_name = kDefaultPackageName,
+                                 const uint16_t minSdk = 0);
 
   // Returns pointer to data inside APK files
   std::unique_ptr<io::IData> OpenFileAsData(LoadedApk* apk, android::StringPiece path);

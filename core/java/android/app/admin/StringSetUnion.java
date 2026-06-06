@@ -28,8 +28,6 @@ import java.util.Set;
  * Class to identify a union resolution mechanism for {@code Set<String>} policies, it's used to
  * resolve the enforced policy when being set by multiple admins (see
  * {@link PolicyState#getResolutionMechanism()}).
- *
- * @hide
  */
 @TestApi
 public final class StringSetUnion extends ResolutionMechanism<Set<String>> {

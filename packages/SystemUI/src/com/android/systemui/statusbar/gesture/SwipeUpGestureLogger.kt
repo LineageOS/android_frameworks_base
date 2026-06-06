@@ -25,7 +25,7 @@ import javax.inject.Inject
 /** Log messages for [SwipeUpGestureHandler]. */
 @SysUISingleton
 class SwipeUpGestureLogger @Inject constructor(
-    @SwipeUpLog private val buffer: LogBuffer,
+    @param:SwipeUpLog private val buffer: LogBuffer,
 ) {
     fun logGestureDetectionStarted(tag: String, y: Int) {
         buffer.log(

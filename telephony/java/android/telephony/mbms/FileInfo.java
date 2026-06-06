@@ -45,9 +45,6 @@ public final class FileInfo implements Parcelable {
         }
     };
 
-    /**
-     * @hide
-     */
     @SystemApi
     public FileInfo(Uri uri, String mimeType) {
         this.uri = uri;

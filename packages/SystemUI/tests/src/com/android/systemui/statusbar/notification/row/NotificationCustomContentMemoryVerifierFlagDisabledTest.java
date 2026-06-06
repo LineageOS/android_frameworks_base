@@ -28,6 +28,7 @@ import androidx.test.filters.SmallTest;
 
 import com.android.server.notification.Flags;
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.compat.NotificationCustomContentCompat;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;

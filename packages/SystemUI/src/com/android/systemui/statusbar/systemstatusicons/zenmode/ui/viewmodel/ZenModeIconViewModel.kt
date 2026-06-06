@@ -17,71 +17,42 @@
 package com.android.systemui.statusbar.systemstatusicons.zenmode.ui.viewmodel
 
 import android.content.Context
-import android.graphics.drawable.Drawable
 import androidx.compose.runtime.getValue
-import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.domain.interactor.ZenModeInteractor
 import com.android.systemui.statusbar.policy.domain.model.ZenModeInfo
+import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.IconSpecs
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 
 /**
  * ViewModel for the Zen Mode system status icon. Observes the current Zen mode state and provides
  * an appropriate [Icon] model for display.
  */
+@SysUISingleton
 class ZenModeIconViewModel
-@AssistedInject
-constructor(@Assisted private val context: Context, interactor: ZenModeInteractor) :
-    SystemStatusIconViewModel.Default, ExclusiveActivatable() {
-
-    private val hydrator: Hydrator = Hydrator("ZenModeIconViewModel.hydrator")
+@Inject
+constructor(@Application private val context: Context, interactor: ZenModeInteractor) :
+    SystemStatusIconViewModel.Default, HydratedActivatable() {
 
     override val slotName = context.getString(com.android.internal.R.string.status_bar_zen)
 
+    override val iconSpecs: IconSpecs =
+        IconSpecs(heightRes = R.dimen.status_bar_composable_icon_height_with_embedded_padding)
+
     private val zenModeState: ZenModeInfo? by
-        hydrator.hydratedStateOf(
+        interactor.mainActiveMode.hydratedStateOf(
             traceName = "SystemStatus.zenModeState",
             initialValue = null,
-            source = interactor.mainActiveMode,
         )
 
     override val visible: Boolean
         get() = zenModeState != null
 
     override val icon: Icon?
-        get() = zenModeState?.toUiState()
-
-    override suspend fun onActivated(): Nothing {
-        hydrator.activate()
-    }
-
-    private fun ZenModeInfo.toUiState(): Icon.Loaded {
-        // Make a copy of the drawable to ensure we can style it separately from the cached state.
-        val cached: Drawable.ConstantState? = this.icon.drawable.constantState
-        val drawable =
-            cached?.newDrawable(context.resources)?.mutate() ?: this.icon.drawable.mutate()
-
-        // ZenIconKey.resPackage is null if its resId is a system icon.
-        val res =
-            if (this.icon.key.resPackage == null) {
-                this.icon.key.resId
-            } else {
-                null
-            }
-        return Icon.Loaded(
-            drawable = drawable,
-            contentDescription = ContentDescription.Loaded(this.name),
-            res = res,
-        )
-    }
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): ZenModeIconViewModel
-    }
+        get() = zenModeState?.icon
 }

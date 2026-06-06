@@ -16,6 +16,7 @@
 
 package android.telephony.mbms.vendor;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.content.Intent;
@@ -35,7 +36,6 @@ import java.util.List;
 /**
  * Base class for MBMS streaming services. The middleware should return an instance of this
  * object from its {@link android.app.Service#onBind(Intent)} method.
- * @hide
  */
 @SystemApi
 public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
@@ -60,8 +60,8 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
 
     /**
      * Actual AIDL implementation that hides the callback AIDL from the middleware.
-     * @hide
      */
+    @Hide
     @Override
     public final int initialize(final IMbmsStreamingSessionCallback callback,
             final int subscriptionId) throws RemoteException {
@@ -160,8 +160,8 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
     /**
      * Actual AIDL implementation of startStreaming that hides the callback AIDL from the
      * middleware.
-     * @hide
      */
+    @Hide
     @Override
     public int startStreaming(final int subscriptionId, String serviceId,
             final IStreamingServiceCallback callback) throws RemoteException {
@@ -295,14 +295,13 @@ public class MbmsStreamingServiceBase extends IMbmsStreamingService.Stub {
 
 
     // Following two methods exist to workaround b/124210145
-    /** @hide */
+
     @SystemApi
     @Override
     public android.os.IBinder asBinder() {
         return super.asBinder();
     }
 
-    /** @hide */
     @SystemApi
     @Override
     public boolean onTransact(int code, android.os.Parcel data, android.os.Parcel reply,

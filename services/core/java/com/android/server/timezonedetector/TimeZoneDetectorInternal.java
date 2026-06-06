@@ -16,6 +16,7 @@
 
 package com.android.server.timezonedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.time.TimeZoneCapabilitiesAndConfig;
 import android.app.time.TimeZoneConfiguration;
@@ -28,9 +29,8 @@ import android.app.timezonedetector.ManualTimeZoneSuggestion;
  *
  * <p>Methods marked with "[For device policy manager only]" are for use by the device policy
  * manager to set device state and must not enforce device policy restrictions.
- *
- * @hide
  */
+@Hide
 public interface TimeZoneDetectorInternal {
 
     /**
@@ -44,8 +44,8 @@ public interface TimeZoneDetectorInternal {
      * [For device policy manager only] Updates the configuration properties that control a device's
      * time zone behavior for the current user.
      *
-     * <p>This method returns {@code true} if the configuration was changed,
-     * {@code false} otherwise.
+     * <p>This method returns {@code true} if the configuration was changed, {@code false}
+     * otherwise.
      */
     boolean updateConfigurationForDpm(@NonNull TimeZoneConfiguration configuration);
 

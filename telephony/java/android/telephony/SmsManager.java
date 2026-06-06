@@ -21,9 +21,12 @@ import static android.Manifest.permission.MANAGE_ROLE_HOLDERS;
 import static android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE;
 import static android.Manifest.permission.RECEIVE_SENSITIVE_NOTIFICATIONS;
 
+import static com.android.internal.telephony.flags.Flags.FLAG_MESSAGE_PROMOTION;
+
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -34,13 +37,16 @@ import android.annotation.SuppressAutoDoc;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
+import android.app.AppOpsManager;
 import android.app.PendingIntent;
+import android.app.admin.DevicePolicyManager;
 import android.app.role.RoleManager;
 import android.companion.AssociationInfo;
 import android.companion.CompanionDeviceManager;
 import android.compat.Compatibility;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
+import android.compat.annotation.EnabledSince;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.pm.PackageInfo;
@@ -110,14 +116,16 @@ public final class SmsManager {
     private static final SmsManager DEFAULT_INSTANCE = getSmsManagerForContextAndSubscriptionId(
             null, SubscriptionManager.DEFAULT_SUBSCRIPTION_ID);
 
-    /** SMS record length from TS 51.011 10.5.3
-     * @hide
+    /**
+     * SMS record length from TS 51.011 10.5.3
      */
+    @Hide
     public static final int SMS_RECORD_LENGTH = 176;
 
-    /** SMS record length from C.S0023 3.4.27
-     * @hide
+    /**
+     * SMS record length from C.S0023 3.4.27
      */
+    @Hide
     public static final int CDMA_SMS_RECORD_LENGTH = 255;
 
     /** A concrete subscription id, or the pseudo DEFAULT_SUBSCRIPTION_ID */
@@ -297,11 +305,12 @@ public final class SmsManager {
      */
     public static final String MMS_CONFIG_SUPPORT_HTTP_CHARSET_HEADER =
             CarrierConfigManager.KEY_MMS_SUPPORT_HTTP_CHARSET_HEADER_BOOL;
+
     /**
      * If true, add "Connection: close" header to MMS HTTP requests so the connection
      * is immediately closed (disabling keep-alive). (Boolean type)
-     * @hide
      */
+    @Hide
     public static final String MMS_CONFIG_CLOSE_CONNECTION =
             CarrierConfigManager.KEY_MMS_CLOSE_CONNECTION_BOOL;
 
@@ -310,24 +319,27 @@ public final class SmsManager {
      * SMS: To handle basic SMS tasks
      * ASSISTANT: To perform actions with all SMS messages
      * DIALER: The Dialer role has SMS permissions, and is considered trusted
+     * DEVICE_POLICY_MANAGEMENT: For enterprise device policy management
      */
     private static final List<String> SMS_OTP_READING_ROLES = List.of(RoleManager.ROLE_SMS,
-            RoleManager.ROLE_ASSISTANT, RoleManager.ROLE_DIALER);
+            RoleManager.ROLE_ASSISTANT, RoleManager.ROLE_DIALER,
+            RoleManager.ROLE_DEVICE_POLICY_MANAGEMENT);
 
     /**
      * 3gpp2 SMS priority is not specified
-     * @hide
      */
+    @Hide
     public static final int SMS_MESSAGE_PRIORITY_NOT_SPECIFIED = -1;
+
     /**
      * 3gpp SMS period is not specified
-     * @hide
      */
+    @Hide
     public static final int SMS_MESSAGE_PERIOD_NOT_SPECIFIED = -1;
 
     // RP-Cause Values For MO SMS as per TS 124 011, table 8.4.
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SMS_RP_CAUSE" }, value = {
         SmsManager.SMS_RP_CAUSE_UNALLOCATED_NUMBER,
         SmsManager.SMS_RP_CAUSE_OPERATOR_DETERMINED_BARRING,
@@ -425,7 +437,7 @@ public final class SmsManager {
     /** RP-Cause Value when network does not provide the received service */
     public static final int SMS_RP_CAUSE_INTERWORKING_UNSPECIFIED = 127;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "PREMIUM_SMS_CONSENT" }, value = {
         SmsManager.PREMIUM_SMS_CONSENT_UNKNOWN,
         SmsManager.PREMIUM_SMS_CONSENT_ASK_USER,
@@ -435,28 +447,28 @@ public final class SmsManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface PremiumSmsConsent {}
 
-    /** Premium SMS Consent for the package is unknown. This indicates that the user
+    /**
+     * Premium SMS Consent for the package is unknown. This indicates that the user
      *  has not set a permission for this package, because this package has never tried
      *  to send a premium SMS.
-     * @hide
      */
     @SystemApi
     public static final int PREMIUM_SMS_CONSENT_UNKNOWN = 0;
 
-    /** Default premium SMS Consent (ask user for each premium SMS sent).
-     * @hide
+    /**
+     * Default premium SMS Consent (ask user for each premium SMS sent).
      */
     @SystemApi
     public static final int PREMIUM_SMS_CONSENT_ASK_USER = 1;
 
-    /** Premium SMS Consent when the owner has denied the app from sending premium SMS.
-     * @hide
+    /**
+     * Premium SMS Consent when the owner has denied the app from sending premium SMS.
      */
     @SystemApi
     public static final int PREMIUM_SMS_CONSENT_NEVER_ALLOW = 2;
 
-    /** Premium SMS Consent when the owner has allowed the app to send premium SMS.
-     * @hide
+    /**
+     * Premium SMS Consent when the owner has allowed the app to send premium SMS.
      */
     @SystemApi
     public static final int PREMIUM_SMS_CONSENT_ALWAYS_ALLOW = 3;
@@ -735,8 +747,8 @@ public final class SmsManager {
      *  Any Other values included Negative considered as Invalid Validity Period of the message.
      *
      * @throws IllegalArgumentException if destinationAddress or text are empty
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void sendTextMessage(
             String destinationAddress, String scAddress, String text,
@@ -846,6 +858,112 @@ public final class SmsManager {
         sendTextMessageInternal(destinationAddress, scAddress, text, sentIntent, deliveryIntent,
                 false /* persistMessage */, getOpPackageName(),
                 getAttributionTag(), 0L /* messageId */);
+    }
+
+    /**
+     * Send a stored text based SMS.
+     *
+     * <p class="note"><strong>Note:</strong> This method is intended for internal use by privileged
+     * applications like Bluetooth etc. Caller should write the message into the SMS Provider and
+     * pass the {@code contentUri} of the message to this method. If message upgrade is supported,
+     * the Telephony framework will try to send this message to the default SMS app via
+     * {@link android.service.messaging.AlternativeMessageTransportService}. If default SMS app has
+     * accepted the upgrade request, message will be sent by the SMS app otherwise message will be
+     * sent by the Telephony framework.
+     * </p>
+     *
+     * @throws UnsupportedOperationException If the device does not have
+     *  {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
+     *
+     * @param contentUri the uri of the stored message.
+     * @param sentIntent if not null this <code>PendingIntent</code> is broadcast when the message
+     *                   is successfully sent, or failed. The result code will be
+     *                   {@code Activity.RESULT_OK} for success, or one of the error codes from
+     *                   {@link Result}.
+     * @param deliveryIntent if not null this <code>PendingIntent</code> is broadcast when the
+     *                       message is delivered to the recipient. The raw pdu of the status
+     *                       report is in the extended data ("pdu").
+     */
+    @RequiresPermission(allOf = {
+            android.Manifest.permission.MODIFY_PHONE_STATE,
+            android.Manifest.permission.SEND_SMS
+    })
+    @RequiresFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
+    @SystemApi
+    @FlaggedApi(FLAG_MESSAGE_PROMOTION)
+    public void sendStoredTextMessage(
+            @NonNull Uri contentUri,
+            @Nullable PendingIntent sentIntent,
+            @Nullable PendingIntent deliveryIntent) {
+        Objects.requireNonNull(contentUri, "contentUri cannot be null");
+
+        try {
+            ISms iSms = getISmsServiceOrThrow();
+            iSms.sendStoredText(getSubscriptionId(), getOpPackageName(), getAttributionTag(),
+                    contentUri, null /* scAddress*/, sentIntent, deliveryIntent);
+        } catch (RemoteException e) {
+            Log.e(TAG, "sendStoredTextMessage: Couldn't send SMS - "
+                    + e.getMessage() + " " + formatCrossStackMessageId(0L));
+            notifySmsError(sentIntent, RESULT_REMOTE_EXCEPTION);
+        }
+    }
+
+    /**
+     * Send a stored multi-part text based SMS.
+     *
+     * <p class="note"><strong>Note:</strong> This method is intended for internal use by privileged
+     * applications like Bluetooth etc. Caller should write the message into the SMS Provider and
+     * pass the {@code contentUri} of the message to this method. If message upgrade is supported,
+     * the Telephony framework will try to send this message to the default SMS app via
+     * {@link android.service.messaging.AlternativeMessageTransportService}. If default SMS app has
+     * accepted the upgrade request, message will be sent by the SMS app otherwise message will be
+     * sent by the Telephony framework.
+     * </p>
+     *
+     * @throws UnsupportedOperationException If the device does not have
+     *  {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
+     *
+     * @param contentUri the uri of the stored message.
+     * @param sentIntents if not null, a <code>List</code> of <code>PendingIntent</code>s. Each
+     *                    {@link PendingIntent} in the list corresponds to a single part of the
+     *                    multipart message. The order of {@link PendingIntent}s in this list
+     *                    matches the order of the message parts which are created by calling
+     *                    <code>divideMessage</code>. The {@link PendingIntent} at index {@code i}
+     *                    will be broadcast when the message part at index {@code i} is
+     *                    successfully sent, or failed. The result code will be
+     *                    {@code Activity.RESULT_OK} for success, or one of the error codes from
+     *                    {@link Result}.
+     * @param deliveryIntents if not null, a <code>List</code> of <code>PendingIntent</code>s. Each
+     *                        {@link PendingIntent} in the list corresponds to a single part of the
+     *                        multipart message. The order of {@link PendingIntent}s in this list
+     *                        matches the order of the message parts which are created by calling
+     *                        <code>divideMessage</code>. The {@link PendingIntent} at index
+     *                        {@code i} will be broadcast when the message part at index {@code i}
+     *                        is successfully delivered to the recipient.
+     */
+    @RequiresPermission(allOf = {
+            android.Manifest.permission.MODIFY_PHONE_STATE,
+            android.Manifest.permission.SEND_SMS
+    })
+    @RequiresFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
+    @SystemApi
+    @FlaggedApi(FLAG_MESSAGE_PROMOTION)
+    public void sendStoredMultipartTextMessage(
+            @NonNull Uri contentUri,
+            @Nullable List<PendingIntent> sentIntents,
+            @Nullable List<PendingIntent> deliveryIntents) {
+        Objects.requireNonNull(contentUri, "contentUri cannot be null");
+
+        try {
+            ISms iSms = getISmsServiceOrThrow();
+            iSms.sendStoredMultipartText(getSubscriptionId(), getOpPackageName(),
+                    getAttributionTag(), contentUri, null /* scAddress */, sentIntents,
+                    deliveryIntents);
+        } catch (RemoteException e) {
+            Log.e(TAG, "sendStoredMultipartTextMessage: Couldn't send SMS - "
+                    + e.getMessage() + " " + formatCrossStackMessageId(0L));
+            notifySmsError(sentIntents, RESULT_REMOTE_EXCEPTION);
+        }
     }
 
     private void sendTextMessageInternal(
@@ -1253,8 +1371,7 @@ public final class SmsManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
-     **/
+     */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
@@ -1382,8 +1499,8 @@ public final class SmsManager {
      *  Any Other values included Negative considered as Invalid Validity Period of the message.
      *
      * @throws IllegalArgumentException if destinationAddress or data are empty
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public void sendMultipartTextMessage(
             String destinationAddress, String scAddress, ArrayList<String> parts,
@@ -1642,9 +1759,8 @@ public final class SmsManager {
      * @param subId an SMS subscription ID, typically accessed using {@link SubscriptionManager}
      *
      * @return the instance of the SmsManager associated with subscription
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull SmsManager getSmsManagerForContextAndSubscriptionId(
             @Nullable Context context, int subId) {
         synchronized(sLockObject) {
@@ -1807,6 +1923,17 @@ public final class SmsManager {
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.P)
     private static final long GET_TARGET_SDK_VERSION_CODE_CHANGE = 145147528L;
 
+    /**
+     * Generic OTP Protection SDK Gating, for app compatibility of Generic OTP Protection.
+     * For packages that target SDK >= CINNAMON_BUN, generic OTP protection is strictly enforced.
+     * Otherwise, we will still allow packages that do not target CINNAMON_BUN (or above) to
+     * receive and read generic OTP SMS.
+     */
+    @Hide
+    @ChangeId
+    @EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
+    public static final long FILTER_GENERIC_OTP = 437043173L;
+
     private void sendResolverResult(SubscriptionResolverResult resolverResult, int subId,
             boolean pickActivityShown) {
         if (SubscriptionManager.isValidSubscriptionId(subId)) {
@@ -1899,8 +2026,8 @@ public final class SmsManager {
      * @return true for success. Otherwise false.
      *
      * @throws IllegalArgumentException if pdu is null.
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.ACCESS_MESSAGES_ON_ICC)
     public boolean copyMessageToIcc(
             @Nullable byte[] smsc, @NonNull byte[] pdu, @StatusOnIcc int status) {
@@ -1941,9 +2068,8 @@ public final class SmsManager {
      * @param messageIndex the message index of the message in the ICC (1-based index).
      * @return true for success, false if the operation fails. Failure can be due to IPC failure,
      * RIL/modem error which results in SMS failed to be deleted on SIM
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(Manifest.permission.ACCESS_MESSAGES_ON_ICC)
     public boolean deleteMessageFromIcc(int messageIndex) {
@@ -1984,9 +2110,8 @@ public final class SmsManager {
      *                  STATUS_ON_ICC_UNSENT, STATUS_ON_ICC_FREE)
      * @param pdu the raw PDU to store
      * @return true for success
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     @RequiresPermission(Manifest.permission.ACCESS_MESSAGES_ON_ICC)
     public boolean updateMessageOnIcc(int messageIndex, int newStatus, byte[] pdu) {
@@ -2022,9 +2147,8 @@ public final class SmsManager {
      * </p>
      *
      * @return <code>List</code> of <code>SmsMessage</code> objects for valid records only.
-     *
-     * {@hide}
      */
+    @Hide
     @RequiresPermission(Manifest.permission.ACCESS_MESSAGES_ON_ICC)
     public @NonNull List<SmsMessage> getMessagesFromIcc() {
         return getAllMessagesFromIcc();
@@ -2035,9 +2159,8 @@ public final class SmsManager {
      *
      * This is similar to {@link #getMessagesFromIcc} except that it will return ArrayList.
      * Suggested to use {@link #getMessagesFromIcc} instead.
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public ArrayList<SmsMessage> getAllMessagesFromIcc() {
         List<SmsRawData> records = null;
@@ -2093,7 +2216,6 @@ public final class SmsManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * {@hide}
      */
     @Deprecated
     @SystemApi
@@ -2159,7 +2281,6 @@ public final class SmsManager {
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
      *
      * @deprecated Use {@link TelephonyManager#setCellBroadcastIdRanges} instead.
-     * {@hide}
      */
     @Deprecated
     @SystemApi
@@ -2242,9 +2363,8 @@ public final class SmsManager {
      * @return true if SMS over IMS is supported, false otherwise
      *
      * @see #getImsSmsFormat()
-     *
-     * @hide
      */
+    @Hide
     public boolean isImsSmsSupported() {
         boolean boSupported = false;
         try {
@@ -2276,9 +2396,8 @@ public final class SmsManager {
      *      or SmsMessage.FORMAT_UNKNOWN
      *
      * @see #isImsSmsSupported()
-     *
-     * @hide
      */
+    @Hide
     public String getImsSmsFormat() {
         String format = com.android.internal.telephony.SmsConstants.FORMAT_UNKNOWN;
         try {
@@ -2322,8 +2441,8 @@ public final class SmsManager {
      * Get SMS prompt property,  enabled or not
      *
      * @return true if enabled, false otherwise
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isSMSPromptEnabled() {
         ISms iSms = null;
@@ -2376,7 +2495,7 @@ public final class SmsManager {
         return ret;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATUS_ON_ICC_" }, value = {
             STATUS_ON_ICC_FREE,
             STATUS_ON_ICC_READ,
@@ -2406,7 +2525,7 @@ public final class SmsManager {
 
     // SMS send failure result codes
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RESULT" }, value = {
             RESULT_ERROR_NONE,
             RESULT_ERROR_GENERIC_FAILURE,
@@ -3173,8 +3292,8 @@ public final class SmsManager {
 
     /**
      * The MMS pdu was too large to send or too large to download over the current connection.
-     * @hide
      */
+    @Hide
     public static final int MMS_ERROR_TOO_LARGE_FOR_TRANSPORT = 13;
 
     /** Intent extra name for MMS sending result data in byte array type */
@@ -3238,11 +3357,13 @@ public final class SmsManager {
      * @return Token to include in an SMS message. The token will be 11 characters long.
      * @see android.provider.Telephony.Sms.Intents#getMessagesFromIntent
      *
+     * @throws NullPointerException If the intent is null.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
      */
     @RequiresFeature(PackageManager.FEATURE_TELEPHONY_MESSAGING)
     public String createAppSpecificSmsToken(PendingIntent intent) {
+        Objects.requireNonNull(intent, "intent cannot be null");
         try {
             ISms iccSms = getISmsServiceOrThrow();
             return iccSms.createAppSpecificSmsToken(getSubscriptionId(),
@@ -3295,39 +3416,44 @@ public final class SmsManager {
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * The prefixes is a list of prefix {@code String} separated by this delimiter.
-     * @hide
      */
+    @Hide
     public static final String REGEX_PREFIX_DELIMITER = ",";
+
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * The success status to be added into the intent to be sent to the calling package.
-     * @hide
      */
+    @Hide
     public static final int RESULT_STATUS_SUCCESS = 0;
+
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * The timeout status to be added into the intent to be sent to the calling package.
-     * @hide
      */
+    @Hide
     public static final int RESULT_STATUS_TIMEOUT = 1;
+
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * Intent extra key of the retrieved SMS message as a {@code String}.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SMS_MESSAGE = "android.telephony.extra.SMS_MESSAGE";
+
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * Intent extra key of SMS retriever status, which indicates whether the request for the
      * coming SMS message is SUCCESS or TIMEOUT
-     * @hide
      */
+    @Hide
     public static final String EXTRA_STATUS = "android.telephony.extra.STATUS";
+
     /**
      * @see #createAppSpecificSmsTokenWithPackageInfo(String, PendingIntent).
      * [Optional] Intent extra key of the retrieved Sim card subscription Id if any. {@code int}
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SIM_SUBSCRIPTION_ID =
             "android.telephony.extra.SIM_SUBSCRIPTION_ID";
 
@@ -3381,7 +3507,6 @@ public final class SmsManager {
     /**
      * Set Storage Availability in SmsStorageMonitor
      * @param storageAvailable storage availability to be set true or false
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @TestApi
@@ -3400,7 +3525,6 @@ public final class SmsManager {
     /**
      * Clear the memory status override set by
      * {@link #setStorageMonitorMemoryStatusOverride(boolean)}
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
     @TestApi
@@ -3415,7 +3539,7 @@ public final class SmsManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SMS_CATEGORY_"},
             value = {
@@ -3429,36 +3553,35 @@ public final class SmsManager {
     /**
      * Return value from {@link #checkSmsShortCodeDestination(String, String)} ()} for regular
      * phone numbers.
-     * @hide
      */
     @TestApi
     public static final int SMS_CATEGORY_NOT_SHORT_CODE = 0;
+
     /**
      * Return value from {@link #checkSmsShortCodeDestination(String, String)} ()} for free
      * (no cost) short codes.
-     * @hide
      */
     @TestApi
     public static final int SMS_CATEGORY_FREE_SHORT_CODE = 1;
+
     /**
      * Return value from {@link #checkSmsShortCodeDestination(String, String)} ()} for
      * standard rate (non-premium)
      * short codes.
-     * @hide
      */
     @TestApi
     public static final int SMS_CATEGORY_STANDARD_SHORT_CODE = 2;
+
     /**
      * Return value from {@link #checkSmsShortCodeDestination(String, String)} ()} for possible
      * premium short codes.
-     * @hide
      */
     @TestApi
     public static final int SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE = 3;
+
     /**
      * Return value from {@link #checkSmsShortCodeDestination(String, String)} ()} for
      * premium short codes.
-     * @hide
      */
     @TestApi
     public static final int SMS_CATEGORY_PREMIUM_SHORT_CODE = 4;
@@ -3487,8 +3610,6 @@ public final class SmsManager {
      * {@link SmsManager#SMS_CATEGORY_POSSIBLE_PREMIUM_SHORT_CODE},
      * {@link SmsManager#SMS_CATEGORY_PREMIUM_SHORT_CODE}, or
      * {@link SmsManager#SMS_CATEGORY_STANDARD_SHORT_CODE}
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.READ_PHONE_STATE)
     @TestApi
@@ -3596,7 +3717,6 @@ public final class SmsManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -3624,7 +3744,6 @@ public final class SmsManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PHONE_STATE)
@@ -3647,7 +3766,6 @@ public final class SmsManager {
      *
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_MESSAGING}.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -3682,7 +3800,6 @@ public final class SmsManager {
      * @throws IllegalStateException in case of telephony service is not available.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_SUBSCRIPTION}.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -3696,10 +3813,10 @@ public final class SmsManager {
                 Rlog.e(TAG, "getSmscIdentity(): IPhoneSubInfo instance is NULL");
                 throw new IllegalStateException("Telephony service is not available");
             }
-            /** Fetches the SIM EF_PSISMSC value based on subId and appType */
+            /* Fetches the SIM EF_PSISMSC value based on subId and appType */
             smscUri = info.getSmscIdentity(getSubscriptionId(), TelephonyManager.APPTYPE_ISIM);
             if (Uri.EMPTY.equals(smscUri)) {
-                /** Fallback in case where ISIM is not available */
+                /* Fallback in case where ISIM is not available */
                 smscUri = info.getSmscIdentity(getSubscriptionId(), TelephonyManager.APPTYPE_USIM);
             }
         } catch (RemoteException ex) {
@@ -3718,9 +3835,8 @@ public final class SmsManager {
      * @return long representing the message size
      * @throws java.util.NoSuchElementException if the WAP push doesn't exist in the cache
      * @throws IllegalArgumentException if the locationUrl is empty
-     *
-     * @hide
      */
+    @Hide
     public long getWapMessageSize(@NonNull String locationUrl) {
         try {
             ISms iSms = getISmsService();
@@ -3741,7 +3857,6 @@ public final class SmsManager {
      * an otp code, provided said apps also have the READ_SMS/RECEIVE_SMS permissions.
      * (respectively). This method is static because SmsManager instances can be null, if the
      * phone process is unavailable.
-     * @hide
      */
     @SuppressLint({"UnflaggedApi"})
     @TestApi
@@ -3752,7 +3867,13 @@ public final class SmsManager {
         if (user == null || user == UserHandle.ALL) {
             user = context.getUser();
         }
-        Context userContext = context.createContextAsUser(user, 0);
+        Context userContext;
+        try {
+            userContext = context.createContextAsUser(user, 0);
+        } catch (IllegalStateException e) {
+            Log.w(TAG, "Failed to create context for user " + user, e);
+            return new ArraySet<>();
+        }
         PackageManager pm = userContext.getPackageManager();
         Set<String> trustedPackages = new ArraySet<>();
         final long token = Binder.clearCallingIdentity();
@@ -3788,6 +3909,9 @@ public final class SmsManager {
             for (AssociationInfo info : getAllCdmAssociations(userContext)) {
                 trustedPackages.add(info.getPackageName());
             }
+
+            // Apps with the READ_OTP_SMS app op have access
+            trustedPackages.addAll(getSmsOtpAppOpPackages(userContext));
         } finally {
             Binder.restoreCallingIdentity(token);
             Trace.endSection();
@@ -3800,7 +3924,6 @@ public final class SmsManager {
      * contain an otp code, provided said apps also have the READ_SMS/RECEIVE_SMS permissions.
      * This method is static because SmsManager instances can be null, if the phone process is
      * unavailable.
-     * @hide
      */
     @SuppressLint({"UnflaggedApi"})
     @TestApi
@@ -3811,12 +3934,27 @@ public final class SmsManager {
         final long token = Binder.clearCallingIdentity();
         try {
             Trace.beginSection("isAppTrustedForSmsOtp");
-            Context userContext =
-                    context.createContextAsUser(UserHandle.getUserHandleForUid(uid), 0);
+            UserHandle userHandle = UserHandle.getUserHandleForUid(uid);
+            Context userContext;
+            try {
+                // We use the "android" package name here because it is guaranteed to be "installed"
+                // for every user/profile on the device. This avoids IllegalStateException when the
+                // telephony provider package is not present in a sub-user (e.g. cloned profile).
+                userContext = context.createPackageContextAsUser("android", 0, userHandle);
+            } catch (PackageManager.NameNotFoundException e) {
+                Log.wtf(TAG, "Package 'android' not found", e);
+                return false;
+            }
+
             // Holders of the RECEIVE_SENSITIVE_NOTIFICATIONS permission have access
             if (userContext.getPackageManager()
                     .checkPermission(RECEIVE_SENSITIVE_NOTIFICATIONS, packageName)
                     == PackageManager.PERMISSION_GRANTED) {
+                return true;
+            }
+
+            DevicePolicyManager dpm = userContext.getSystemService(DevicePolicyManager.class);
+            if (dpm != null && dpm.isDeviceManaged()) {
                 return true;
             }
 
@@ -3843,6 +3981,9 @@ public final class SmsManager {
                 }
             }
 
+            if (hasSmsOtpAppOp(userContext, packageName, uid)) {
+                return true;
+            }
         } finally {
             Trace.endSection();
             Binder.restoreCallingIdentity(token);
@@ -3853,6 +3994,9 @@ public final class SmsManager {
     @SuppressLint("MissingPermission")
     private static Set<String> getTrustedOtpSmsRolePackages(Context context, UserHandle user) {
         RoleManager rm = context.getSystemService(RoleManager.class);
+        if (rm == null) {
+            return new ArraySet<>();
+        }
         Set<String> roleHoldingPackages = new ArraySet<>();
         for (String role: SMS_OTP_READING_ROLES) {
             List<String> holders = rm.getRoleHoldersAsUser(role, user);
@@ -3864,6 +4008,23 @@ public final class SmsManager {
     private static boolean isTrustedOtpSmsRoleHolder(Context context, String packageName, int uid) {
         return getTrustedOtpSmsRolePackages(context, UserHandle.getUserHandleForUid(uid))
                 .contains(packageName);
+    }
+
+    private static boolean hasSmsOtpAppOp(Context context, String packageName, int uid) {
+        AppOpsManager aom = context.getSystemService(AppOpsManager.class);
+        if (aom == null) {
+            return false;
+        }
+        return aom.checkOpNoThrow(AppOpsManager.OP_READ_OTP_SMS, uid, packageName)
+                == AppOpsManager.MODE_ALLOWED;
+    }
+
+
+    @SuppressLint("MissingPermission")
+    private static List<String> getSmsOtpAppOpPackages(Context context) {
+        AppOpsManager aom = context.getSystemService(AppOpsManager.class);
+        return aom.getPackagesWithNonDefaultUidMode(
+                AppOpsManager.OP_READ_OTP_SMS, AppOpsManager.MODE_ALLOWED);
     }
 
     private static boolean isSystemApp(Context context, String packageName) {
@@ -3893,6 +4054,9 @@ public final class SmsManager {
     @SuppressLint("MissingPermission")
     private static List<AssociationInfo> getAllCdmAssociations(Context context) {
         CompanionDeviceManager cdm = context.getSystemService(CompanionDeviceManager.class);
+        if (cdm == null) {
+            return new ArrayList<>();
+        }
         return cdm.getAllAssociations();
     }
 }

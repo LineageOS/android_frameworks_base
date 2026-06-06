@@ -27,6 +27,7 @@ import static android.os.VibrationEffect.EFFECT_TEXTURE_TICK;
 import static android.os.VibrationEffect.EFFECT_THUD;
 import static android.os.VibrationEffect.EFFECT_TICK;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -40,16 +41,15 @@ import java.util.Objects;
 
 /**
  * Representation of {@link VibrationEffectSegment} that plays a prebaked vibration effect.
- *
- * @hide
  */
 @TestApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class PrebakedSegment extends VibrationEffectSegment {
 
-    /** @hide */
+    @Hide
     public static final int DEFAULT_STRENGTH = VibrationEffect.EFFECT_STRENGTH_MEDIUM;
 
-    /** @hide */
+    @Hide
     public static final boolean DEFAULT_SHOULD_FALLBACK = true;
 
     private final int mEffectId;
@@ -57,13 +57,23 @@ public final class PrebakedSegment extends VibrationEffectSegment {
     private final int mEffectStrength;
 
     PrebakedSegment(@NonNull Parcel in) {
-        mEffectId = in.readInt();
-        mFallback = in.readByte() != 0;
-        mEffectStrength = in.readInt();
+        this(in.readInt(), in.readByte() != 0, in.readInt(), in.readLong());
     }
 
-    /** @hide */
+    @Hide
     public PrebakedSegment(int effectId, boolean shouldFallback, int effectStrength) {
+        this(effectId, shouldFallback, effectStrength, -1);
+    }
+
+    /**
+     * @param startTimeMillis The time in milliseconds at which this segment should start within the
+     *                        overall {@link VibrationEffect}. Each PrebakedSegment is expected to
+     *                        have a non-negative start time.
+     */
+    @Hide
+    public PrebakedSegment(int effectId, boolean shouldFallback, int effectStrength,
+            long startTimeMillis) {
+        super(startTimeMillis);
         mEffectId = effectId;
         mFallback = shouldFallback;
         mEffectStrength = effectStrength;
@@ -87,7 +97,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         return -1;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public long getDuration(@Nullable VibratorInfo vibratorInfo) {
         if (vibratorInfo == null) {
@@ -113,7 +123,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         return duration > 0 ? duration : getDuration();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
         if (vibratorInfo.isEffectSupported(mEffectId) == Vibrator.VIBRATION_EFFECT_SUPPORT_YES) {
@@ -136,7 +146,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         };
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isHapticFeedbackCandidate() {
         return switch (mEffectId) {
@@ -152,14 +162,14 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         };
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PrebakedSegment resolve(int defaultAmplitude) {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PrebakedSegment scale(float scaleFactor) {
@@ -167,22 +177,29 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
-    public PrebakedSegment scaleLinearly(float scaleFactor) {
+    public PrebakedSegment applyAdaptiveScale(float scaleFactor) {
         // Prebaked effect strength cannot be scaled with this method.
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public PrebakedSegment applyEffectStrength(int effectStrength) {
         if (effectStrength != mEffectStrength && isValidEffectStrength(effectStrength)) {
-            return new PrebakedSegment(mEffectId, mFallback, effectStrength);
+            return new PrebakedSegment(mEffectId, mFallback, effectStrength, getStartTimeMillis());
         }
         return this;
+    }
+
+    @Hide
+    @NonNull
+    @Override
+    public PrebakedSegment applyStartTime(long startTimeMillis) {
+        return new PrebakedSegment(mEffectId, mFallback, mEffectStrength, startTimeMillis);
     }
 
     private static boolean isValidEffectStrength(int strength) {
@@ -194,7 +211,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         };
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void validate() {
         switch (mEffectId) {
@@ -227,12 +244,13 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         PrebakedSegment other = (PrebakedSegment) o;
         return mEffectId == other.mEffectId
                 && mFallback == other.mFallback
-                && mEffectStrength == other.mEffectStrength;
+                && mEffectStrength == other.mEffectStrength
+                && getStartTimeMillis() == other.getStartTimeMillis();
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mEffectId, mFallback, mEffectStrength);
+        return Objects.hash(mEffectId, mFallback, mEffectStrength, getStartTimeMillis());
     }
 
     @Override
@@ -240,16 +258,18 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         return "Prebaked{effect=" + VibrationEffect.effectIdToString(mEffectId)
                 + ", strength=" + VibrationEffect.effectStrengthToString(mEffectStrength)
                 + ", fallback=" + mFallback
+                + (getStartTimeMillis() > 0 ? ", startTimeMillis=" + getStartTimeMillis() : "")
                 + "}";
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toDebugString() {
-        return String.format("Prebaked=%s(%s, %s fallback)",
+        return String.format("Prebaked=%s(%s, %s fallback%s)",
                 VibrationEffect.effectIdToString(mEffectId),
                 VibrationEffect.effectStrengthToString(mEffectStrength),
-                mFallback ? "with" : "no");
+                mFallback ? "with" : "no",
+                ", startTime=" + getStartTimeMillis());
     }
 
     @Override
@@ -263,6 +283,7 @@ public final class PrebakedSegment extends VibrationEffectSegment {
         out.writeInt(mEffectId);
         out.writeByte((byte) (mFallback ? 1 : 0));
         out.writeInt(mEffectStrength);
+        out.writeLong(getStartTimeMillis());
     }
 
     @NonNull

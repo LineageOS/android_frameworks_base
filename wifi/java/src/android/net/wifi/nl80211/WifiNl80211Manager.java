@@ -16,7 +16,11 @@
 
 package android.net.wifi.nl80211;
 
+import static android.net.wifi.flags.Flags.FLAG_DEPRECATE_WIFICOND;
+
 import android.annotation.CallbackExecutor;
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -54,9 +58,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * This class encapsulates the interface the wificond daemon presents to the Wi-Fi framework - used
  * to encapsulate the Wi-Fi 80211nl management interface. The
  * interface is only for use by the Wi-Fi framework and access is protected by SELinux permissions.
- *
- * @hide
+ * @deprecated Wificond functionality has moved to the Wi-Fi mainline module.
+ *             See {@link com.android.server.wifi.nl80211.Nl80211Native}.
  */
+@FlaggedApi(FLAG_DEPRECATE_WIFICOND)
+@Deprecated
 @SystemApi
 @SystemService(Context.WIFI_NL80211_SERVICE)
 public class WifiNl80211Manager {
@@ -73,7 +79,7 @@ public class WifiNl80211Manager {
 
     private static final String TIMEOUT_ALARM_TAG = TAG + " Send Management Frame Timeout";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SCAN_TYPE_"},
             value = {SCAN_TYPE_SINGLE_SCAN,
@@ -173,7 +179,7 @@ public class WifiNl80211Manager {
         void onPnoRequestFailed();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public class WificondEventHandler extends IWificondEventCallback.Stub {
         private Map<CountryCodeChangedListener, Executor> mCountryCodeChangedListenerHolder =
@@ -265,7 +271,8 @@ public class WifiNl80211Manager {
      */
     @Deprecated
     public static class SignalPollResult {
-        /** @hide */
+
+        @Hide
         public SignalPollResult(int currentRssiDbm, int txBitrateMbps, int rxBitrateMbps,
                 int associationFrequencyMHz) {
             this.currentRssiDbm = currentRssiDbm;
@@ -299,7 +306,8 @@ public class WifiNl80211Manager {
      * Transmission counters obtained using {@link #getTxPacketCounters(String)}.
      */
     public static class TxPacketCounters {
-        /** @hide */
+
+        @Hide
         public TxPacketCounters(int txPacketSucceeded, int txPacketFailed) {
             this.txPacketSucceeded = txPacketSucceeded;
             this.txPacketFailed = txPacketFailed;
@@ -371,7 +379,7 @@ public class WifiNl80211Manager {
         void onFailure(@SendMgmtFrameError int reason);
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"SEND_MGMT_FRAME_ERROR_"},
             value = {SEND_MGMT_FRAME_ERROR_UNKNOWN,
@@ -416,7 +424,7 @@ public class WifiNl80211Manager {
      */
     public static final int SEND_MGMT_FRAME_ERROR_ALREADY_STARTED = 5;
 
-    /** @hide */
+    @Hide
     public WifiNl80211Manager(Context context) {
         mAlarmManager = context.getSystemService(AlarmManager.class);
         mEventHandler = new Handler(context.getMainLooper());
@@ -437,14 +445,14 @@ public class WifiNl80211Manager {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public WifiNl80211Manager(Context context, IWificond wificond) {
         this(context);
         mWificond = wificond;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public WificondEventHandler getWificondEventHandler() {
         return mWificondEventHandler;
@@ -621,8 +629,8 @@ public class WifiNl80211Manager {
     /**
      * Called by the binder subsystem upon remote object death.
      * Invoke all the register death handlers and clear state.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public void binderDied() {
         mEventHandler.post(() -> {
@@ -1318,7 +1326,7 @@ public class WifiNl80211Manager {
      * {@link WifiScanner#WIFI_BAND_5_GHZ},
      * {@link WifiScanner#WIFI_BAND_5_GHZ_DFS_ONLY},
      * {@link WifiScanner#WIFI_BAND_6_GHZ}
-     * {@link WifiScanner.WIFI_BAND_60_GHZ}
+     * {@link WifiScanner#WIFI_BAND_60_GHZ}
      * @return frequencies vector of valid frequencies (MHz), or an empty array for error.
      * @throws IllegalArgumentException if band is not recognized.
      */

@@ -17,6 +17,7 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
@@ -37,9 +38,7 @@ class GLFrameTimer {
 
 }
 
-/**
- * @hide
- */
+@Hide
 public class GLFrame extends Frame {
 
     // GL-related binding types

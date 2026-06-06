@@ -17,10 +17,12 @@
 package com.android.server.contentcapture;
 
 import static android.Manifest.permission.MANAGE_CONTENT_CAPTURE;
+import static android.Manifest.permission.SET_CONTENT_PROTECTION_ALLOWLIST;
 import static android.content.Context.CONTENT_CAPTURE_MANAGER_SERVICE;
 import static android.service.contentcapture.ContentCaptureService.ASSIST_CONTENT_ACTIVITY_START_KEY;
 import static android.service.contentcapture.ContentCaptureService.setClientState;
 import static android.view.contentcapture.ContentCaptureHelper.toList;
+import static android.view.contentcapture.ContentCaptureManager.DEVICE_CONFIG_ENABLE_ACTIVITY_START_ASSIST_CONTENT;
 import static android.view.contentcapture.ContentCaptureManager.DEVICE_CONFIG_PROPERTY_CONTENT_PROTECTION_ALLOWLIST_DELAY_MS;
 import static android.view.contentcapture.ContentCaptureManager.DEVICE_CONFIG_PROPERTY_CONTENT_PROTECTION_ALLOWLIST_TIMEOUT_MS;
 import static android.view.contentcapture.ContentCaptureManager.DEVICE_CONFIG_PROPERTY_CONTENT_PROTECTION_AUTO_DISCONNECT_TIMEOUT;
@@ -29,12 +31,13 @@ import static android.view.contentcapture.ContentCaptureManager.DEVICE_CONFIG_PR
 import static android.view.contentcapture.ContentCaptureManager.DEVICE_CONFIG_PROPERTY_CONTENT_PROTECTION_OPTIONAL_GROUPS_THRESHOLD;
 import static android.view.contentcapture.ContentCaptureManager.DEVICE_CONFIG_PROPERTY_CONTENT_PROTECTION_REQUIRED_GROUPS_CONFIG;
 import static android.view.contentcapture.ContentCaptureManager.DEVICE_CONFIG_PROPERTY_ENABLE_CONTENT_PROTECTION_RECEIVER;
-import static android.view.contentcapture.ContentCaptureManager.DEVICE_CONFIG_ENABLE_ACTIVITY_START_ASSIST_CONTENT;
 import static android.view.contentcapture.ContentCaptureManager.RESULT_CODE_FALSE;
 import static android.view.contentcapture.ContentCaptureManager.RESULT_CODE_OK;
 import static android.view.contentcapture.ContentCaptureManager.RESULT_CODE_SECURITY_EXCEPTION;
 import static android.view.contentcapture.ContentCaptureManager.RESULT_CODE_TRUE;
 import static android.view.contentcapture.ContentCaptureSession.STATE_DISABLED;
+import static android.view.contentprotection.flags.Flags.setContentProtectionAllowlistEnabled;
+import static android.view.contentprotection.flags.Flags.tryCallbackOnCallingUserEnabled;
 
 import static com.android.internal.util.FrameworkStatsLog.CONTENT_CAPTURE_SERVICE_EVENTS__EVENT__ACCEPT_DATA_SHARE_REQUEST;
 import static com.android.internal.util.FrameworkStatsLog.CONTENT_CAPTURE_SERVICE_EVENTS__EVENT__DATA_SHARE_ERROR_CLIENT_PIPE_FAIL;
@@ -48,8 +51,10 @@ import static com.android.internal.util.FrameworkStatsLog.CONTENT_CAPTURE_SERVIC
 import static com.android.internal.util.SyncResultReceiver.bundleFor;
 import static com.android.server.wm.ActivityTaskManagerInternal.ASSIST_KEY_CONTENT;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresPermission;
 import android.annotation.UserIdInt;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityThread;
@@ -63,8 +68,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityPresentationInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.ParceledListSlice;
+import android.content.pm.ServiceInfo;
 import android.content.pm.UserInfo;
 import android.database.ContentObserver;
 import android.os.Binder;
@@ -74,10 +79,12 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
+import android.os.Process;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.ShellCallback;
+import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.DeviceConfig;
@@ -88,6 +95,7 @@ import android.service.contentcapture.ContentCaptureServiceInfo;
 import android.service.contentcapture.IDataShareCallback;
 import android.service.contentcapture.IDataShareReadAdapter;
 import android.service.voice.VoiceInteractionManagerInternal;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.LocalLog;
 import android.util.Pair;
@@ -98,6 +106,7 @@ import android.view.contentcapture.ContentCaptureCondition;
 import android.view.contentcapture.ContentCaptureEvent;
 import android.view.contentcapture.ContentCaptureHelper;
 import android.view.contentcapture.ContentCaptureManager;
+import android.view.contentcapture.ContentCaptureSession;
 import android.view.contentcapture.DataRemovalRequest;
 import android.view.contentcapture.DataShareRequest;
 import android.view.contentcapture.IContentCaptureManager;
@@ -128,6 +137,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
@@ -154,6 +164,9 @@ public class ContentCaptureManagerService extends
 
     private static final String CONTENT_PROTECTION_GROUP_CONFIG_SEPARATOR_GROUP = ";";
     private static final String CONTENT_PROTECTION_GROUP_CONFIG_SEPARATOR_VALUE = ",";
+
+    // Same separator as in ComponentName, so it's safe for package name.
+    private static final char CALLBACK_COOKIE_SEPARATOR = '/';
 
     // Needed to pass checkstyle_hook as names are too long for one line.
     private static final int EVENT__DATA_SHARE_ERROR_CONCURRENT_REQUEST =
@@ -210,9 +223,6 @@ public class ContentCaptureManagerService extends
 
     @GuardedBy("mLock")
     int mDevCfgIdleUnbindTimeoutMs;
-
-    @GuardedBy("mLock")
-    boolean mDevCfgDisableFlushForViewTreeAppearing;
 
     @GuardedBy("mLock")
     boolean mDevCfgEnableContentProtectionReceiver;
@@ -446,8 +456,6 @@ public class ContentCaptureManagerService extends
                 case ContentCaptureManager.DEVICE_CONFIG_PROPERTY_LOG_HISTORY_SIZE:
                 case ContentCaptureManager.DEVICE_CONFIG_PROPERTY_TEXT_CHANGE_FLUSH_FREQUENCY:
                 case ContentCaptureManager.DEVICE_CONFIG_PROPERTY_IDLE_UNBIND_TIMEOUT:
-                case ContentCaptureManager
-                        .DEVICE_CONFIG_PROPERTY_DISABLE_FLUSH_FOR_VIEW_TREE_APPEARING:
                     // Content protection below
                 case DEVICE_CONFIG_PROPERTY_ENABLE_CONTENT_PROTECTION_RECEIVER:
                 case DEVICE_CONFIG_PROPERTY_CONTENT_PROTECTION_BUFFER_SIZE:
@@ -467,7 +475,7 @@ public class ContentCaptureManagerService extends
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     protected void setFineTuneParamsFromDeviceConfig() {
         boolean enableContentProtectionReceiverOld;
@@ -506,12 +514,6 @@ public class ContentCaptureManagerService extends
                             DeviceConfig.NAMESPACE_CONTENT_CAPTURE,
                             ContentCaptureManager.DEVICE_CONFIG_PROPERTY_IDLE_UNBIND_TIMEOUT,
                             (int) AbstractRemoteService.PERMANENT_BOUND_TIMEOUT_MS);
-            mDevCfgDisableFlushForViewTreeAppearing =
-                    DeviceConfig.getBoolean(
-                            DeviceConfig.NAMESPACE_CONTENT_CAPTURE,
-                            ContentCaptureManager
-                                    .DEVICE_CONFIG_PROPERTY_DISABLE_FLUSH_FOR_VIEW_TREE_APPEARING,
-                            false);
 
             enableContentProtectionReceiverOld = mDevCfgEnableContentProtectionReceiver;
             enableContentProtectionReceiverNew = getDeviceConfigEnableContentProtectionReceiver();
@@ -570,8 +572,6 @@ public class ContentCaptureManagerService extends
                                 + mDevCfgLogHistorySize
                                 + ", idleUnbindTimeoutMs="
                                 + mDevCfgIdleUnbindTimeoutMs
-                                + ", disableFlushForViewTreeAppearing="
-                                + mDevCfgDisableFlushForViewTreeAppearing
                                 + ", enableContentProtectionReceiver="
                                 + enableContentProtectionReceiverNew
                                 + ", contentProtectionBufferSize="
@@ -772,8 +772,8 @@ public class ContentCaptureManagerService extends
     }
 
     void updateOptions(String packageName, ContentCaptureOptions options) {
-        mCallbacks.broadcast((callback, pkg) -> {
-            if (pkg.equals(packageName)) {
+        mCallbacks.broadcast((callback, cookie) -> {
+            if (isCallbackCookieFor(cookie, packageName)) {
                 try {
                     callback.setContentCaptureOptions(options);
                 } catch (RemoteException e) {
@@ -801,7 +801,7 @@ public class ContentCaptureManagerService extends
 
     @GuardedBy("mLock")
     private boolean isCalledByServiceLocked(@NonNull String methodName) {
-        final int userId = UserHandle.getCallingUserId();
+        final int userId = getCallingUserId();
         final int callingUid = Binder.getCallingUid();
         final String serviceName = mServiceNameResolver.getServiceName(userId);
         if (serviceName == null) {
@@ -816,16 +816,10 @@ public class ContentCaptureManagerService extends
             return false;
         }
 
-        final String servicePackageName = serviceComponent.getPackageName();
+        final ContentCapturePerUserService service = getServiceForUserLocked(userId);
+        final ServiceInfo serviceInfo = (service != null) ? service.getServiceInfo() : null;
+        final int serviceUid = (serviceInfo != null) ? serviceInfo.getUid() : Process.INVALID_UID;
 
-        final PackageManager pm = getContext().getPackageManager();
-        final int serviceUid;
-        try {
-            serviceUid = pm.getPackageUidAsUser(servicePackageName, UserHandle.getCallingUserId());
-        } catch (NameNotFoundException e) {
-            Slog.w(TAG, methodName + ": could not verify UID for " + serviceName);
-            return false;
-        }
         if (callingUid != serviceUid) {
             Slog.e(TAG, methodName + ": called by UID " + callingUid + ", but service UID is "
                     + serviceUid);
@@ -901,9 +895,6 @@ public class ContentCaptureManagerService extends
         pw.print("idleUnbindTimeoutMs: ");
         pw.println(mDevCfgIdleUnbindTimeoutMs);
         pw.print(prefix2);
-        pw.print("disableFlushForViewTreeAppearing: ");
-        pw.println(mDevCfgDisableFlushForViewTreeAppearing);
-        pw.print(prefix2);
         pw.print("enableContentProtectionReceiver: ");
         pw.println(mDevCfgEnableContentProtectionReceiver);
         pw.print(prefix2);
@@ -935,7 +926,7 @@ public class ContentCaptureManagerService extends
         mGlobalContentCaptureOptions.dump(prefix2, pw);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     protected boolean getDeviceConfigEnableContentProtectionReceiver() {
         return DeviceConfig.getBoolean(
@@ -944,7 +935,7 @@ public class ContentCaptureManagerService extends
                 ContentCaptureManager.DEFAULT_ENABLE_CONTENT_PROTECTION_RECEIVER);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected ContentProtectionAllowlistManager createContentProtectionAllowlistManager(
@@ -954,7 +945,7 @@ public class ContentCaptureManagerService extends
                 this, BackgroundThread.getHandler(), timeoutMs);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected ContentProtectionConsentManager createContentProtectionConsentManager() {
@@ -974,7 +965,7 @@ public class ContentCaptureManagerService extends
         return ComponentName.unflattenFromString(flatComponentName);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     protected String getContentProtectionServiceFlatComponentName() {
@@ -984,20 +975,22 @@ public class ContentCaptureManagerService extends
 
     /**
      * Can also throw runtime exceptions such as {@link SecurityException}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected ContentCaptureServiceInfo createContentProtectionServiceInfo(
             @NonNull ComponentName componentName) throws PackageManager.NameNotFoundException {
+        // Calling user's identity was already cleared, but use it here regardless. Propagating the
+        // original one can cause NameNotFoundException to be thrown by ContentCaptureServiceInfo.
         return new ContentCaptureServiceInfo(
-                getContext(), componentName, /* isTemp= */ false, UserHandle.getCallingUserId());
+                getContext(), componentName, /* isTemp= */ false, getCallingUserId());
     }
 
-    /** @hide */
+    @Hide
     @Nullable
-    public RemoteContentProtectionService createRemoteContentProtectionService() {
+    public RemoteContentProtectionService createRemoteContentProtectionService(
+            @UserIdInt int userId) {
         ComponentName componentName;
         long autoDisconnectTimeoutMs;
         synchronized (mLock) {
@@ -1017,23 +1010,40 @@ public class ContentCaptureManagerService extends
             return null;
         }
 
-        return createRemoteContentProtectionService(componentName, autoDisconnectTimeoutMs);
+        if (tryCallbackOnCallingUserEnabled()) {
+            try {
+                return createRemoteContentProtectionService(componentName, autoDisconnectTimeoutMs,
+                        userId);
+            } catch (Exception ex) {
+                if (userId == getCallingUserId()) {
+                    throw ex;
+                }
+                // Swallow and retry the default one
+                Slog.e(TAG, "Failed to create remote service for user id: " + userId, ex);
+            }
+        }
+
+        // Default, calling user's identity was already cleared
+        return createRemoteContentProtectionService(componentName, autoDisconnectTimeoutMs,
+                getCallingUserId());
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected RemoteContentProtectionService createRemoteContentProtectionService(
-            @NonNull ComponentName componentName, long autoDisconnectTimeoutMs) {
+            @NonNull ComponentName componentName,
+            long autoDisconnectTimeoutMs,
+            @UserIdInt int userId) {
         return new RemoteContentProtectionService(
                 getContext(),
                 componentName,
-                UserHandle.getCallingUserId(),
+                userId,
                 isBindInstantServiceAllowed(),
                 autoDisconnectTimeoutMs);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected ContentCaptureManagerServiceStub getContentCaptureManagerServiceStub() {
@@ -1049,9 +1059,8 @@ public class ContentCaptureManagerService extends
      * <p>"a,b" -> [["a", "b"]]
      *
      * <p>"a,b;c;d,e" -> [["a", "b"], ["c"], ["d", "e"]]
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @NonNull
     protected List<List<String>> parseContentProtectionGroupsConfig(@Nullable String config) {
@@ -1083,6 +1092,17 @@ public class ContentCaptureManagerService extends
                         && mDevCfgContentProtectionOptionalGroups.isEmpty());
     }
 
+    /**
+     * Use everywhere except in logServiceEvent from DataShareCallbackDelegate which is static. Not
+     * worth changing it at this moment, both are private and unrelated to the tests which need it.
+     */
+    @Hide
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
+    @UserIdInt
+    protected int getCallingUserId() {
+        return UserHandle.getCallingUserId();
+    }
+
     final class ContentCaptureManagerServiceStub extends IContentCaptureManager.Stub {
 
         @Override
@@ -1091,7 +1111,7 @@ public class ContentCaptureManagerService extends
                 int sessionId, int flags, @NonNull IResultReceiver result) {
             Objects.requireNonNull(activityToken);
             Objects.requireNonNull(shareableActivityToken);
-            final int userId = UserHandle.getCallingUserId();
+            final int userId = getCallingUserId();
 
             final ActivityPresentationInfo activityPresentationInfo = getAmInternal()
                     .getActivityPresentationInfo(activityToken);
@@ -1109,7 +1129,7 @@ public class ContentCaptureManagerService extends
 
         @Override
         public void finishSession(int sessionId) {
-            final int userId = UserHandle.getCallingUserId();
+            final int userId = getCallingUserId();
 
             synchronized (mLock) {
                 final ContentCapturePerUserService service = getServiceForUserLocked(userId);
@@ -1119,7 +1139,7 @@ public class ContentCaptureManagerService extends
 
         @Override
         public void getServiceComponentName(@NonNull IResultReceiver result) {
-            final int userId = UserHandle.getCallingUserId();
+            final int userId = getCallingUserId();
             ComponentName connectedServiceComponentName;
             synchronized (mLock) {
                 final ContentCapturePerUserService service = getServiceForUserLocked(userId);
@@ -1137,7 +1157,7 @@ public class ContentCaptureManagerService extends
             Objects.requireNonNull(request);
             assertCalledByPackageOwner(request.getPackageName());
 
-            final int userId = UserHandle.getCallingUserId();
+            final int userId = getCallingUserId();
             synchronized (mLock) {
                 final ContentCapturePerUserService service = getServiceForUserLocked(userId);
                 service.removeDataLocked(request);
@@ -1152,7 +1172,7 @@ public class ContentCaptureManagerService extends
 
             assertCalledByPackageOwner(request.getPackageName());
 
-            final int userId = UserHandle.getCallingUserId();
+            final int userId = getCallingUserId();
             synchronized (mLock) {
                 final ContentCapturePerUserService service = getServiceForUserLocked(userId);
 
@@ -1186,7 +1206,7 @@ public class ContentCaptureManagerService extends
                     return;
                 }
 
-                final int userId = UserHandle.getCallingUserId();
+                final int userId = getCallingUserId();
                 enabled = !mDisabledByDeviceConfig && !isDisabledBySettingsLocked(userId);
             }
             try {
@@ -1202,7 +1222,7 @@ public class ContentCaptureManagerService extends
                 return;
             }
 
-            final int userId = UserHandle.getCallingUserId();
+            final int userId = getCallingUserId();
             final ComponentName componentName;
             synchronized (mLock) {
                 final ContentCapturePerUserService service = getServiceForUserLocked(userId);
@@ -1223,7 +1243,7 @@ public class ContentCaptureManagerService extends
                 return;
             }
 
-            final int userId = UserHandle.getCallingUserId();
+            final int userId = getCallingUserId();
             final ArrayList<ContentCaptureCondition> conditions;
             synchronized (mLock) {
                 final ContentCapturePerUserService service = getServiceForUserLocked(userId);
@@ -1242,10 +1262,10 @@ public class ContentCaptureManagerService extends
                 IContentCaptureOptionsCallback callback) {
             assertCalledByPackageOwner(packageName);
 
-            mCallbacks.register(callback, packageName);
+            final int userId = getCallingUserId();
+            mCallbacks.register(callback, createCallbackCookie(packageName, userId));
 
             // Set options here in case it was updated before this was registered.
-            final int userId = UserHandle.getCallingUserId();
             final ContentCaptureOptions options = mGlobalContentCaptureOptions.getOptions(userId,
                     packageName);
             if (options != null) {
@@ -1319,10 +1339,11 @@ public class ContentCaptureManagerService extends
 
         @Override
         public void onLoginDetected(@NonNull ParceledListSlice<ContentCaptureEvent> events) {
+            int userId = getCallingUserId();
             Binder.withCleanCallingIdentity(
                     () -> {
                         RemoteContentProtectionService service =
-                                createRemoteContentProtectionService();
+                                createRemoteContentProtectionService(userId);
                         if (service == null) {
                             return;
                         }
@@ -1333,6 +1354,89 @@ public class ContentCaptureManagerService extends
                         }
                     });
         }
+
+        @Override
+        @RequiresPermission(android.Manifest.permission.SET_CONTENT_PROTECTION_ALLOWLIST)
+        public void setContentProtectionAllowlist(@NonNull List<String> packageNames) {
+            if (!setContentProtectionAllowlistEnabled()) {
+                throw new UnsupportedOperationException("API not enabled");
+            }
+
+            Context context = getContext();
+            context.enforceCallingPermission(
+                    SET_CONTENT_PROTECTION_ALLOWLIST, "setContentProtectionAllowlist");
+
+            ContentProtectionAllowlistManager allowlistManager;
+            ComponentName serviceComponentName;
+            synchronized (mLock) {
+                allowlistManager = mContentProtectionAllowlistManager;
+                serviceComponentName = mContentProtectionServiceComponentName;
+            }
+            if (allowlistManager == null || serviceComponentName == null) {
+                Slog.w(TAG, "Content protection is disabled");
+                return;
+            }
+
+            PackageManager packageManager = context.getPackageManager();
+            String callerPackageName = packageManager.getNameForUid(Binder.getCallingUid());
+            if (!serviceComponentName.getPackageName().equals(callerPackageName)) {
+                throw new SecurityException("Caller must be content protection service");
+            }
+
+            Set<String> changedPackages =
+                    allowlistManager.setContentProtectionAllowlist(packageNames);
+
+            mCallbacks.broadcast((callback, cookie) -> {
+                String cookieString = (String) cookie;
+                int index = cookieString.indexOf(CALLBACK_COOKIE_SEPARATOR);
+                if (index < 0) {
+                    Slog.w(TAG, "Unable to find cookie separator: " + cookie);
+                    return;
+                }
+                String packageName = cookieString.substring(0, index);
+                if (!changedPackages.contains(packageName)) {
+                    return;
+                }
+
+                int userId;
+                try {
+                    userId = Integer.parseInt(cookieString.substring(index + 1));
+                } catch (NumberFormatException e) {
+                    Slog.w(TAG, "Unable to parse user from cookie: " + e);
+                    return;
+                }
+
+                ContentCaptureOptions options =
+                        mGlobalContentCaptureOptions.getOptions(userId, packageName);
+                try {
+                    // Sending null is safe, see Application and ContextWrapper.
+                    callback.setContentCaptureOptions(options);
+                } catch (RemoteException e) {
+                    Slog.w(TAG, "Unable to send setContentCaptureOptions(): " + e);
+                }
+            });
+        }
+    }
+
+    @NonNull
+    private Object createCallbackCookie(@NonNull String packageName, @UserIdInt int userId) {
+        if (!setContentProtectionAllowlistEnabled()) {
+            return packageName;
+        }
+        return packageName + CALLBACK_COOKIE_SEPARATOR + userId;
+    }
+
+    private boolean isCallbackCookieFor(@NonNull Object cookie, @NonNull String packageName) {
+        if (!setContentProtectionAllowlistEnabled()) {
+            return cookie.equals(packageName);
+        }
+        String cookieString = (String) cookie;
+        int index = cookieString.indexOf(CALLBACK_COOKIE_SEPARATOR);
+        if (index < 0) {
+            return cookie.equals(packageName);
+        }
+        // Content capture did not check the user before, so keep it consistent.
+        return cookieString.substring(0, index).equals(packageName);
     }
 
     private final class LocalService extends ContentCaptureManagerInternal {
@@ -1346,6 +1450,18 @@ public class ContentCaptureManagerService extends
                 }
             }
             return false;
+        }
+
+        @Nullable
+        @Override
+        public String getContentCaptureServicePackageNameForUser(int userId) {
+            synchronized (mLock) {
+                final ContentCapturePerUserService service = peekServiceForUserLocked(userId);
+                if (service != null) {
+                    return service.getServicePackageName();
+                }
+            }
+            return null;
         }
 
         @Override
@@ -1421,6 +1537,14 @@ public class ContentCaptureManagerService extends
         @GuardedBy("mGlobalWhitelistStateLock")
         private final SparseBooleanArray mTemporaryServices = new SparseBooleanArray();
 
+        /**
+         * Granular version rules for packages and activities.
+         */
+        @GuardedBy("mGlobalWhitelistStateLock")
+        public final GlobalWhitelistState mVersion2State = new GlobalWhitelistState();
+        @GuardedBy("mGlobalWhitelistStateLock")
+        public final GlobalWhitelistState mVersion1State = new GlobalWhitelistState();
+
         private void setServiceInfo(@UserIdInt int userId, @Nullable String serviceName,
                 boolean isTemporary) {
             synchronized (mGlobalWhitelistStateLock) {
@@ -1444,6 +1568,71 @@ public class ContentCaptureManagerService extends
             }
         }
 
+        /**
+         * Sets the Content Capture API versions for packages and activities for a given user.
+         *
+         * <p>This method parses the provided maps, updates the internal version states
+         * (mVersion1State and mVersion2State), and triggers an update for the options
+         * of all whitelisted packages.
+         *
+         * @param userId The user ID for which to set the versions.
+         * @param packages A map of package names to their desired version.
+         * @param activities A map of component names to their desired version.
+         */
+        public void setContentCaptureVersions(@UserIdInt int userId,
+                @Nullable Map<String, Integer> packages,
+                @Nullable Map<ComponentName, Integer> activities) {
+
+            ArrayList<String> version2Packages = new ArrayList<>();
+            ArrayList<ComponentName> version2ComponentNames = new ArrayList<>();
+            ArrayList<String> version1Packages = new ArrayList<>();
+            ArrayList<ComponentName> version1ComponentNames = new ArrayList<>();
+
+            if (packages != null) {
+                for (Map.Entry<String, Integer> entry : packages.entrySet()) {
+                    String pkg = entry.getKey();
+                    Integer value = entry.getValue();
+                    if (value == ContentCaptureSession.VERSION_2) {
+                        version2Packages.add(pkg);
+                    } else if (value == ContentCaptureSession.VERSION_1) {
+                        version1Packages.add(pkg);
+                    }
+                }
+            }
+
+            if (activities != null) {
+                for (Map.Entry<ComponentName, Integer> entry : activities.entrySet()) {
+                    ComponentName cmp = entry.getKey();
+                    Integer value = entry.getValue();
+                    if (value == ContentCaptureSession.VERSION_2) {
+                        version2ComponentNames.add(cmp);
+                    } else if (value == ContentCaptureSession.VERSION_1) {
+                        version1ComponentNames.add(cmp);
+                    }
+                }
+            }
+
+            synchronized (mGlobalWhitelistStateLock) {
+                mVersion2State.setWhitelist(userId,
+                        version2Packages.isEmpty() ? null : version2Packages,
+                        version2ComponentNames.isEmpty() ? null : version2ComponentNames);
+                mVersion1State.setWhitelist(userId,
+                        version1Packages.isEmpty() ? null : version1Packages,
+                        version1ComponentNames.isEmpty() ? null : version1ComponentNames);
+
+                ArraySet<String> allowListedPackages = getWhitelistedPackages(userId);
+
+                if (allowListedPackages != null) {
+                    int count = allowListedPackages.size();
+                    for (int i = 0; i < count; i++) {
+                        String packageName = allowListedPackages.valueAt(i);
+                        ContentCaptureOptions options = getOptions(userId, packageName);
+                        updateOptions(packageName, options);
+                    }
+                }
+            }
+        }
+
         @Nullable
         @GuardedBy("mGlobalWhitelistStateLock")
         public ContentCaptureOptions getOptions(@UserIdInt int userId,
@@ -1452,10 +1641,21 @@ public class ContentCaptureManagerService extends
             boolean isContentProtectionReceiverEnabled =
                     isContentProtectionReceiverEnabled(userId, packageName);
             ArraySet<ComponentName> whitelistedComponents = null;
+            ArraySet<ComponentName> version2Components = null;
+            ArraySet<ComponentName> version1Components = null;
+            int packageVersion = SystemProperties.getInt("debug.contentcapture.version",
+                    ContentCaptureManager.DEFAULT_CONTENT_CAPTURE_VERSION);
 
             synchronized (mGlobalWhitelistStateLock) {
                 isContentCaptureReceiverEnabled =
                         isContentCaptureReceiverEnabled(userId, packageName);
+                version2Components = mVersion2State.getWhitelistedComponents(userId, packageName);
+                version1Components = mVersion1State.getWhitelistedComponents(userId, packageName);
+                if (mVersion2State.isWhitelisted(userId, packageName)) {
+                    packageVersion = ContentCaptureSession.VERSION_2;
+                } else if (mVersion1State.isWhitelisted(userId, packageName)) {
+                    packageVersion = ContentCaptureSession.VERSION_1;
+                }
                 if (!isContentCaptureReceiverEnabled) {
                     // Full package is not allowlisted: check individual components next
                     whitelistedComponents = getWhitelistedComponents(userId, packageName);
@@ -1482,6 +1682,18 @@ public class ContentCaptureManagerService extends
             if (!isContentCaptureReceiverEnabled
                     && !isContentProtectionReceiverEnabled
                     && whitelistedComponents == null) {
+
+                // Allow content protection service to access itself in lite mode.
+                if (setContentProtectionAllowlistEnabled()) {
+                    synchronized (mLock) {
+                        if (mContentProtectionServiceComponentName != null
+                                && packageName.equals(
+                                        mContentProtectionServiceComponentName.getPackageName())) {
+                            return new ContentCaptureOptions(mDevCfgLoggingLevel);
+                        }
+                    }
+                }
+
                 // No can do!
                 if (verbose) {
                     Slog.v(TAG, "getOptionsForPackage(" + packageName + "): not whitelisted");
@@ -1490,6 +1702,17 @@ public class ContentCaptureManagerService extends
             }
 
             synchronized (mLock) {
+                ArrayMap<ComponentName, Integer> componentNameVersionMapping = new ArrayMap<>();
+                if (version2Components != null) {
+                    for (ComponentName cn : version2Components) {
+                        componentNameVersionMapping.put(cn, ContentCaptureSession.VERSION_2);
+                    }
+                }
+                if (version1Components != null) {
+                    for (ComponentName cn : version1Components) {
+                        componentNameVersionMapping.put(cn, ContentCaptureSession.VERSION_1);
+                    }
+                }
                 final ContentCaptureOptions options =
                         new ContentCaptureOptions(
                                 mDevCfgLoggingLevel,
@@ -1497,15 +1720,16 @@ public class ContentCaptureManagerService extends
                                 mDevCfgIdleFlushingFrequencyMs,
                                 mDevCfgTextChangeFlushingFrequencyMs,
                                 mDevCfgLogHistorySize,
-                                mDevCfgDisableFlushForViewTreeAppearing,
                                 isContentCaptureReceiverEnabled || whitelistedComponents != null,
+                                packageVersion,
                                 new ContentCaptureOptions.ContentProtectionOptions(
                                         isContentProtectionReceiverEnabled,
                                         mDevCfgContentProtectionBufferSize,
                                         mDevCfgContentProtectionRequiredGroups,
                                         mDevCfgContentProtectionOptionalGroups,
                                         mDevCfgContentProtectionOptionalGroupsThreshold),
-                                whitelistedComponents);
+                                whitelistedComponents,
+                                componentNameVersionMapping);
                 if (verbose) Slog.v(TAG, "getOptionsForPackage(" + packageName + "): " + options);
                 return options;
             }

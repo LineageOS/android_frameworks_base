@@ -41,12 +41,13 @@ import com.android.systemui.keyguard.shared.model.DismissAction
 import com.android.systemui.keyguard.shared.model.DozeStateModel
 import com.android.systemui.keyguard.shared.model.DozeTransitionModel
 import com.android.systemui.keyguard.shared.model.KeyguardDone
+import com.android.systemui.keyguard.shared.model.LockAfterDelayTimerState
 import com.android.systemui.keyguard.shared.model.StatusBarState
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.res.R
-import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.statusbar.policy.KeyguardStateController
+import com.android.systemui.util.kotlin.mapDirectFlagGuarded
 import com.android.systemui.util.time.SystemClock
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
@@ -64,7 +65,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
@@ -111,7 +112,7 @@ interface KeyguardRepository {
     /**
      * Observable for the signal that keyguard is about to go away.
      *
-     * TODO(b/278086361): Remove once KEYGUARD_WM_STATE_REFACTOR flag is removed.
+     * TODO(b/278086361): Remove once scene_container flag is removed.
      */
     @Deprecated(
         "Use KeyguardTransitionInteractor flows instead. The closest match for 'going " +
@@ -124,14 +125,13 @@ interface KeyguardRepository {
      * Whether the keyguard is enabled, per [KeyguardService]. If the keyguard is not enabled, the
      * lockscreen cannot be shown and the device will go from AOD/DOZING directly to GONE.
      *
-     * Keyguard can be disabled by selecting Security: "None" in settings, or by apps that hold
-     * permission to do so (such as Phone).
-     *
-     * If the keyguard is disabled while we're locked, we will transition to GONE unless we're in
-     * lockdown mode. If the keyguard is re-enabled, we'll transition back to LOCKSCREEN if we were
-     * locked when it was disabled.
+     * Keyguard can be disabeld through KeyguardService by apps that hold permission to do so (such
+     * as Phone), or by the system (e.g. for the "lock task mode"). Note that selecting Security:
+     * "None" in Settings does *not* cause the keyguard to be disabled through [KeyguardService],
+     * and this will remain `true` in that case - keyguard is then disabled through
+     * [LockPatternUtils], see [KeyguardEnabledInteractor] for more details.
      */
-    val isKeyguardEnabled: StateFlow<Boolean>
+    val isKeyguardEnabledPerKeyguardService: StateFlow<Boolean>
 
     /**
      * Whether we can transition directly back to GONE from AOD/DOZING without any authentication
@@ -185,7 +185,7 @@ interface KeyguardRepository {
     val isDreamingWithOverlay: Flow<Boolean>
 
     /** Doze state information, as it transitions */
-    val dozeTransitionModel: Flow<DozeTransitionModel>
+    val dozeTransitionModel: StateFlow<DozeTransitionModel>
 
     val lastDozeTapToWakePosition: StateFlow<Point?>
 
@@ -230,14 +230,17 @@ interface KeyguardRepository {
     /** Last camera launch detection event */
     val onCameraLaunchDetected: MutableStateFlow<CameraLaunchSourceModel>
 
+    /** The state of the "lock after delay timer" */
+    val lockAfterDelayState: MutableStateFlow<LockAfterDelayTimerState>
+
     /**
      * Emits after the keyguard is done animating away.
      *
-     * TODO(b/278086361): Remove once KEYGUARD_WM_STATE_REFACTOR flag is removed.
+     * TODO(b/278086361): Remove once scene_container flag is removed.
      */
     @Deprecated(
         "Use KeyguardTransitionInteractor flows instead. The closest match for " +
-            "'keyguardDoneAnimationsFinished' is when the GONE transition is finished."
+            "'keyguardDoneAnimationsFinished' is when the Scenes.Gone transition is finished."
     )
     val keyguardDoneAnimationsFinished: Flow<Unit>
 
@@ -290,32 +293,26 @@ interface KeyguardRepository {
 
     fun showDismissibleKeyguard()
 
-    fun setDismissAction(dismissAction: DismissAction)
+    /** Atomically update the current action and return the prior dismiss action */
+    fun setDismissAction(dismissAction: DismissAction): DismissAction
 
     suspend fun setKeyguardDone(keyguardDoneType: KeyguardDone)
 
     /**
      * Updates signal that the keyguard done animations are finished
      *
-     * TODO(b/278086361): Remove once KEYGUARD_WM_STATE_REFACTOR flag is removed.
+     * TODO(b/278086361): Remove once scene_container flag is removed.
      */
     @Deprecated(
         "Use KeyguardTransitionInteractor flows instead. The closest match for " +
-            "'keyguardDoneAnimationsFinished' is when the GONE transition is finished."
+            "'keyguardDoneAnimationsFinished' is when the Scenes.Gone transition is finished."
     )
     fun keyguardDoneAnimationsFinished()
 
-    /** Sets whether the keyguard is enabled (see [isKeyguardEnabled]). */
-    fun setKeyguardEnabled(enabled: Boolean)
-
-    /** @see isShowKeyguardWhenReenabled */
-    fun setShowKeyguardWhenReenabled(isShowKeyguardWhenReenabled: Boolean)
-
     /**
-     * Returns `true` if the keyguard should be re-shown once it becomes re-enabled again; `false`
-     * otherwise.
+     * Sets whether the keyguard is enabled according to KeyguardService (see [isKeyguardEnabled]).
      */
-    fun isShowKeyguardWhenReenabled(): Boolean
+    fun setKeyguardEnabledPerKeyguardService(enabled: Boolean)
 }
 
 /** Encapsulates application state for the keyguard. */
@@ -341,8 +338,8 @@ constructor(
         MutableStateFlow(DismissAction.None)
     override val dismissAction = _dismissAction.asStateFlow()
 
-    override fun setDismissAction(dismissAction: DismissAction) {
-        _dismissAction.value = dismissAction
+    override fun setDismissAction(dismissAction: DismissAction): DismissAction {
+        return _dismissAction.getAndUpdate { dismissAction }
     }
 
     private val _keyguardDone: MutableSharedFlow<KeyguardDone> = MutableSharedFlow()
@@ -366,6 +363,8 @@ constructor(
     override val keyguardAlpha = _keyguardAlpha.asStateFlow()
 
     override val onCameraLaunchDetected = MutableStateFlow(CameraLaunchSourceModel())
+
+    override val lockAfterDelayState = MutableStateFlow(LockAfterDelayTimerState.INACTIVE)
 
     override val panelAlpha: MutableStateFlow<Float> = MutableStateFlow(1f)
     override val zoomOut: MutableStateFlow<Float> = MutableStateFlow(0f)
@@ -397,9 +396,14 @@ constructor(
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
 
-    private val _isKeyguardEnabled =
-        MutableStateFlow(!lockPatternUtils.isLockScreenDisabled(userTracker.userId))
-    override val isKeyguardEnabled: StateFlow<Boolean> = _isKeyguardEnabled.asStateFlow()
+    /**
+     * This represents whether the keyguard is enabled according to KeyguardService. This is `true`
+     * on initialization, because the framework will only notify systemui of false after it is
+     * initialized / systemui has restarted.
+     */
+    private val _isKeyguardEnabledPerKeyguardService = MutableStateFlow(true)
+    override val isKeyguardEnabledPerKeyguardService: StateFlow<Boolean> =
+        _isKeyguardEnabledPerKeyguardService.asStateFlow()
 
     private val _canIgnoreAuthAndReturnToGone = MutableStateFlow(false)
     override val canIgnoreAuthAndReturnToGone = _canIgnoreAuthAndReturnToGone.asStateFlow()
@@ -410,8 +414,6 @@ constructor(
 
     private val _isDozing = MutableStateFlow(statusBarStateController.isDozing)
     override val isDozing: StateFlow<Boolean> = _isDozing.asStateFlow()
-
-    private var isShowKeyguardWhenReenabled: Boolean = false
 
     override fun setIsDozing(isDozing: Boolean) {
         _isDozing.value = isDozing
@@ -466,36 +468,45 @@ constructor(
 
     override val isDreaming: MutableStateFlow<Boolean> = MutableStateFlow(false)
 
-    override val dozeTransitionModel: Flow<DozeTransitionModel> = conflatedCallbackFlow {
-        val callback =
-            object : DozeTransitionCallback {
-                override fun onDozeTransition(
-                    oldState: DozeMachine.State,
-                    newState: DozeMachine.State,
-                ) {
-                    trySendWithFailureLogging(
-                        DozeTransitionModel(
-                            from = dozeMachineStateToModel(oldState),
-                            to = dozeMachineStateToModel(newState),
-                        ),
-                        TAG,
-                        "doze transition model",
-                    )
-                }
+    override val dozeTransitionModel: StateFlow<DozeTransitionModel> =
+        conflatedCallbackFlow {
+                val callback =
+                    object : DozeTransitionCallback {
+                        override fun onDozeTransition(
+                            oldState: DozeMachine.State,
+                            newState: DozeMachine.State,
+                        ) {
+                            trySendWithFailureLogging(
+                                DozeTransitionModel(
+                                    from = dozeMachineStateToModel(oldState),
+                                    to = dozeMachineStateToModel(newState),
+                                ),
+                                TAG,
+                                "doze transition model",
+                            )
+                        }
+                    }
+
+                dozeTransitionListener.addCallback(callback)
+                trySendWithFailureLogging(
+                    DozeTransitionModel(
+                        from = dozeMachineStateToModel(dozeTransitionListener.oldState),
+                        to = dozeMachineStateToModel(dozeTransitionListener.newState),
+                    ),
+                    TAG,
+                    "initial doze transition model",
+                )
+
+                awaitClose { dozeTransitionListener.removeCallback(callback) }
             }
-
-        dozeTransitionListener.addCallback(callback)
-        trySendWithFailureLogging(
-            DozeTransitionModel(
-                from = dozeMachineStateToModel(dozeTransitionListener.oldState),
-                to = dozeMachineStateToModel(dozeTransitionListener.newState),
-            ),
-            TAG,
-            "initial doze transition model",
-        )
-
-        awaitClose { dozeTransitionListener.removeCallback(callback) }
-    }
+            .stateIn(
+                scope,
+                SharingStarted.Eagerly,
+                DozeTransitionModel(
+                    from = dozeMachineStateToModel(dozeTransitionListener.oldState),
+                    to = dozeMachineStateToModel(dozeTransitionListener.newState),
+                ),
+            )
 
     override val isEncryptedOrLockdown: Flow<Boolean> =
         conflatedCallbackFlow {
@@ -510,7 +521,7 @@ constructor(
             }
             .filter { userId -> userId == userTracker.userId }
             .onStart { emit(userTracker.userId) }
-            .mapLatest { userId -> keyguardUpdateMonitor.isEncryptedOrLockdown(userId) }
+            .mapDirectFlagGuarded { userId -> keyguardUpdateMonitor.isEncryptedOrLockdown(userId) }
             // KeyguardUpdateMonitor#registerCallback needs to be called on the main thread.
             .flowOn(mainDispatcher)
 
@@ -639,18 +650,8 @@ constructor(
         _isQuickSettingsVisible.value = isVisible
     }
 
-    override fun setKeyguardEnabled(enabled: Boolean) {
-        _isKeyguardEnabled.value = enabled
-    }
-
-    override fun setShowKeyguardWhenReenabled(isShowKeyguardWhenReenabled: Boolean) {
-        SceneContainerFlag.unsafeAssertInNewMode()
-        this.isShowKeyguardWhenReenabled = isShowKeyguardWhenReenabled
-    }
-
-    override fun isShowKeyguardWhenReenabled(): Boolean {
-        SceneContainerFlag.unsafeAssertInNewMode()
-        return isShowKeyguardWhenReenabled
+    override fun setKeyguardEnabledPerKeyguardService(enabled: Boolean) {
+        _isKeyguardEnabledPerKeyguardService.value = enabled
     }
 
     private fun statusBarStateIntToObject(value: Int): StatusBarState {

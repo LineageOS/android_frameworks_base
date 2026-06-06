@@ -16,34 +16,73 @@
 
 package com.android.server.dreams;
 
+import android.annotation.Hide;
+import android.util.MathUtils;
+
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.util.FrameworkStatsLog;
 
 /**
  * Standard implementation of DreamUiEventLogger, writing to FrameworkStatsLog.
  *
- * See DreamUiEventReported atom in atoms.proto for more context.
- * @hide
+ * <p>See DreamUiEventReported atom in atoms.proto for more context.
  */
+@Hide
 public class DreamUiEventLoggerImpl implements DreamUiEventLogger {
     private final String[] mLoggableDreamPrefixes;
+    private final Injector mInjector;
+
+    @Hide
+    @VisibleForTesting
+    public interface Injector {
+        /** Writes a DreamUiEventReported atom to statsd. */
+        void write(
+                int atom,
+                int uid,
+                int eventId,
+                int instanceId,
+                String dreamComponentName,
+                int deviceAngle);
+    }
 
     DreamUiEventLoggerImpl(String[] loggableDreamPrefixes) {
+        this(
+                loggableDreamPrefixes,
+                (atom, uid, eventId, instanceId, dreamComponentName, deviceAngle) -> {
+                    FrameworkStatsLog.write(
+                            atom, uid, eventId, instanceId, dreamComponentName, deviceAngle);
+                });
+    }
+
+    @VisibleForTesting
+    DreamUiEventLoggerImpl(String[] loggableDreamPrefixes, Injector injector) {
         mLoggableDreamPrefixes = loggableDreamPrefixes;
+        mInjector = injector;
     }
 
     @Override
-    public void log(UiEventLogger.UiEventEnum event, String dreamComponentName) {
+    public void log(UiEventLogger.UiEventEnum event, String dreamComponentName, int deviceAngle) {
         final int eventID = event.getId();
         if (eventID <= 0) {
             return;
         }
-        FrameworkStatsLog.write(FrameworkStatsLog.DREAM_UI_EVENT_REPORTED,
+
+        mInjector.write(
+                FrameworkStatsLog.DREAM_UI_EVENT_REPORTED,
                 /* uid = 1 */ 0,
                 /* event_id = 2 */ eventID,
                 /* instance_id = 3 */ 0,
                 /* dream_component_name = 4 */
-                isFirstPartyDream(dreamComponentName) ? dreamComponentName : "other");
+                isFirstPartyDream(dreamComponentName) ? dreamComponentName : "other",
+                /* device_angle_degrees = 5 */ sanitizeAngle(deviceAngle));
+    }
+
+    private static int sanitizeAngle(int deviceAngle) {
+        if (deviceAngle == INVALID_ANGLE) {
+            return INVALID_ANGLE;
+        }
+        return MathUtils.constrain(deviceAngle, 0, 360);
     }
 
     private boolean isFirstPartyDream(String dreamComponentName) {

@@ -23,6 +23,7 @@ import static android.app.ActivityManager.INTENT_SENDER_SERVICE;
 import static android.app.ActivityManager.START_ABORTED;
 
 import android.Manifest.permission;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -173,7 +174,7 @@ public final class PendingIntent implements Parcelable {
     @EnabledAfter(targetSdkVersion = android.os.Build.VERSION_CODES.R)
     static final long PENDING_INTENT_EXPLICIT_MUTABILITY_REQUIRED = 160794467L;
 
-    /** @hide */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     @Overridable
@@ -181,13 +182,13 @@ public final class PendingIntent implements Parcelable {
 
     /**
      * Validate options passed in as bundle.
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     public static final long PENDING_INTENT_OPTIONS_CHECK = 320664730L;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true,
             value = {
                     FLAG_ONE_SHOT,
@@ -285,7 +286,6 @@ public final class PendingIntent implements Parcelable {
 
     /**
      * @deprecated Use {@link #FLAG_IMMUTABLE} or {@link #FLAG_MUTABLE} instead.
-     * @hide
      */
     @Deprecated
     @TestApi
@@ -389,9 +389,8 @@ public final class PendingIntent implements Parcelable {
 
     /**
      * Listener for observing when pending intents are written to a parcel.
-     *
-     * @hide
      */
+    @Hide
     public interface OnMarshaledListener {
         /**
          * Called when a pending intent is written to a parcel.
@@ -411,9 +410,8 @@ public final class PendingIntent implements Parcelable {
      * listeners previously added.
      *
      * @param listener The listener, null to clear.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static void setOnMarshaledListener(OnMarshaledListener listener) {
         final List<OnMarshaledListener> listeners = sOnMarshaledListener.get();
@@ -425,16 +423,16 @@ public final class PendingIntent implements Parcelable {
 
     /**
      * Adds a listener for pending intents being written to a parcel.
-     * @hide
      */
+    @Hide
     static void addOnMarshaledListener(OnMarshaledListener listener) {
         sOnMarshaledListener.get().add(listener);
     }
 
     /**
      * Removes a listener for pending intents being written to a parcel.
-     * @hide
      */
+    @Hide
     static void removeOnMarshaledListener(OnMarshaledListener listener) {
         sOnMarshaledListener.get().remove(listener);
     }
@@ -477,7 +475,7 @@ public final class PendingIntent implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean isNewMutableDisallowedImplicitPendingIntent(int flags,
             @NonNull Intent intent, boolean isActivityResultType) {
         if (isActivityResultType) {
@@ -565,10 +563,10 @@ public final class PendingIntent implements Parcelable {
     }
 
     /**
-     * @hide
      * Note that UserHandle.CURRENT will be interpreted at the time the
      * activity is started, not when the pending intent is created.
      */
+    @Hide
     @UnsupportedAppUsage
     public static PendingIntent getActivityAsUser(Context context, int requestCode,
             @NonNull Intent intent, int flags, Bundle options,
@@ -697,10 +695,10 @@ public final class PendingIntent implements Parcelable {
     }
 
     /**
-     * @hide
      * Note that UserHandle.CURRENT will be interpreted at the time the
      * activity is started, not when the pending intent is created.
      */
+    @Hide
     public static PendingIntent getActivitiesAsUser(Context context, int requestCode,
             @NonNull Intent[] intents, int flags, Bundle options, @CanBeCURRENT UserHandle user) {
         String packageName = context.getPackageName();
@@ -753,10 +751,10 @@ public final class PendingIntent implements Parcelable {
     }
 
     /**
-     * @hide
      * Note that UserHandle.CURRENT will be interpreted at the time the
      * broadcast is sent, not when the pending intent is created.
      */
+    @Hide
     @UnsupportedAppUsage
     public static PendingIntent getBroadcastAsUser(Context context, int requestCode,
             Intent intent, int flags, @CanBeALL @CanBeCURRENT UserHandle userHandle) {
@@ -1091,8 +1089,8 @@ public final class PendingIntent implements Parcelable {
 
     /**
      * Like {@link #send}, but returns the result
-     * @hide
      */
+    @Hide
     public int sendAndReturnResult(Context context, int code, @Nullable Intent intent,
             @Nullable OnFinished onFinished, @Nullable Handler handler,
             @Nullable String requiredPermission, @Nullable Bundle options)
@@ -1186,9 +1184,9 @@ public final class PendingIntent implements Parcelable {
     }
 
     /**
-     * @hide
      * @deprecated use {@link #addCancelListener(Executor, CancelListener)} instead.
      */
+    @Hide
     @Deprecated
     public void registerCancelListener(@NonNull CancelListener cancelListener) {
         if (!addCancelListener(Runnable::run, cancelListener)) {
@@ -1202,8 +1200,6 @@ public final class PendingIntent implements Parcelable {
      *
      * @return true if the listener has been set successfully. false if the {@link PendingIntent}
      * has already been canceled.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -1255,9 +1251,9 @@ public final class PendingIntent implements Parcelable {
     }
 
     /**
-     * @hide
      * @deprecated use {@link #removeCancelListener(CancelListener)} instead.
      */
+    @Hide
     @Deprecated
     public void unregisterCancelListener(CancelListener cancelListener) {
         removeCancelListener(cancelListener);
@@ -1265,8 +1261,6 @@ public final class PendingIntent implements Parcelable {
 
     /**
      * Un-register a listener to when this pendingIntent is canceled.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -1318,9 +1312,9 @@ public final class PendingIntent implements Parcelable {
     }
 
     /**
-     * @hide
      * Check to verify that this PendingIntent targets a specific package.
      */
+    @Hide
     public boolean isTargetedToPackage() {
         try {
             return ActivityManager.getService()
@@ -1367,9 +1361,9 @@ public final class PendingIntent implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the Intent of this PendingIntent.
      */
+    @Hide
     @UnsupportedAppUsage
     public Intent getIntent() {
         try {
@@ -1381,9 +1375,9 @@ public final class PendingIntent implements Parcelable {
     }
 
     /**
-     * @hide
      * Return descriptive tag for this PendingIntent.
      */
+    @Hide
     @UnsupportedAppUsage
     public String getTag(String prefix) {
         try {
@@ -1400,10 +1394,10 @@ public final class PendingIntent implements Parcelable {
      * Use {@link android.content.pm.ApplicationInfo#uid} of the resulting
      * {@link android.content.pm.ComponentInfo} with
      * {@link android.os.UserHandle#getUserHandleForUid(int)} to see which user will receive
-     * the intent.
+     * the intent. If the PendingIntent is of a broadcast, and the intent target is USER_ALL,
+     * this API will _not_ return any components.
      *
      * @param flags MATCH_* flags from {@link android.content.pm.PackageManager}.
-     * @hide
      */
     @RequiresPermission(permission.GET_INTENT_SENDER_INTENT)
     @SystemApi(client = Client.MODULE_LIBRARIES)
@@ -1427,8 +1421,6 @@ public final class PendingIntent implements Parcelable {
      *
      * @param other The other PendingIntent to compare against.
      * @return True if action, data, type, class, and categories on two intents are the same.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -1479,7 +1471,7 @@ public final class PendingIntent implements Parcelable {
         return sb.toString();
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
         proto.write(PendingIntentProto.TARGET, mTarget.asBinder().toString());
@@ -1551,8 +1543,8 @@ public final class PendingIntent implements Parcelable {
     /**
      * Creates a PendingIntent with the given target.
      * @param target the backing IIntentSender
-     * @hide
      */
+    @Hide
     public PendingIntent(IIntentSender target) {
         mTarget = Objects.requireNonNull(target);
     }
@@ -1564,20 +1556,18 @@ public final class PendingIntent implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public IIntentSender getTarget() {
         return mTarget;
     }
 
-    /** @hide */
+    @Hide
     public IBinder getWhitelistToken() {
         return mWhitelistToken;
     }
 
     /**
      * A listener to when a pending intent is canceled
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi

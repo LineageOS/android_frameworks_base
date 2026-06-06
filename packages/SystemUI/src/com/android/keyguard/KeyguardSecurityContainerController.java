@@ -19,6 +19,7 @@ package com.android.keyguard;
 import static android.app.StatusBarManager.SESSION_KEYGUARD;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
+import static android.security.Flags.secureLockDevice;
 
 import static com.android.keyguard.KeyguardSecurityContainer.BOUNCER_DISMISSIBLE_KEYGUARD;
 import static com.android.keyguard.KeyguardSecurityContainer.BOUNCER_DISMISS_BIOMETRIC;
@@ -29,9 +30,14 @@ import static com.android.keyguard.KeyguardSecurityContainer.BOUNCER_DISMISS_SIM
 import static com.android.keyguard.KeyguardSecurityContainer.USER_TYPE_PRIMARY;
 import static com.android.keyguard.KeyguardSecurityContainer.USER_TYPE_SECONDARY_USER;
 import static com.android.keyguard.KeyguardSecurityContainer.USER_TYPE_WORK_PROFILE;
+import static com.android.keyguard.KeyguardSecurityModel.SecurityMode.PIN;
+import static com.android.keyguard.KeyguardSecurityModel.SecurityMode.Password;
+import static com.android.keyguard.KeyguardSecurityModel.SecurityMode.Pattern;
+import static com.android.keyguard.KeyguardSecurityModel.SecurityMode.SecureLockDeviceBiometricAuth;
 import static com.android.keyguard.KeyguardSecurityModel.SecurityMode.SimPin;
 import static com.android.keyguard.KeyguardSecurityModel.SecurityMode.SimPuk;
 import static com.android.systemui.DejankUtils.whitelistIpcs;
+import static com.android.systemui.Flags.useOnDeviceEnteredFlow;
 import static com.android.systemui.flags.Flags.LOCKSCREEN_ENABLE_LANDSCAPE;
 
 import android.app.ActivityManager;
@@ -73,6 +79,7 @@ import com.android.keyguard.dagger.KeyguardBouncerScope;
 import com.android.settingslib.utils.ThreadUtils;
 import com.android.systemui.Flags;
 import com.android.systemui.Gefingerpoken;
+import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor;
 import com.android.systemui.biometrics.FaceAuthAccessibilityDelegate;
 import com.android.systemui.bouncer.domain.interactor.BouncerInteractor;
 import com.android.systemui.bouncer.domain.interactor.BouncerMessageInteractor;
@@ -83,13 +90,13 @@ import com.android.systemui.dagger.qualifiers.Background;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryFaceAuthInteractor;
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor;
 import com.android.systemui.flags.FeatureFlags;
-import com.android.systemui.keyguard.KeyguardWmStateRefactor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardDismissTransitionInteractor;
 import com.android.systemui.log.SessionTracker;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.res.R;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
+import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceInteractor;
 import com.android.systemui.shared.system.SysUiStatsLog;
 import com.android.systemui.statusbar.policy.ConfigurationController;
 import com.android.systemui.statusbar.policy.DeviceProvisionedController;
@@ -104,9 +111,12 @@ import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteracto
 
 import dagger.Lazy;
 
+import kotlin.Unit;
+
 import kotlinx.coroutines.Job;
 
 import java.io.File;
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.concurrent.Executor;
 
@@ -122,6 +132,7 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
     private static final String TAG = "KeyguardSecurityView";
 
     private final AdminSecondaryLockScreenController mAdminSecondaryLockScreenController;
+    private final Lazy<SecureLockDeviceInteractor> mSecureLockDeviceInteractor;
     private final LockPatternUtils mLockPatternUtils;
     private final KeyguardUpdateMonitor mUpdateMonitor;
     private final KeyguardSecurityModel mSecurityModel;
@@ -137,6 +148,7 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
     private final FeatureFlags mFeatureFlags;
     private final SessionTracker mSessionTracker;
     private final FalsingA11yDelegate mFalsingA11yDelegate;
+    private final Lazy<AuthenticationInteractor> mAuthenticationInteractor;
     private final DeviceEntryFaceAuthInteractor mDeviceEntryFaceAuthInteractor;
     private final BouncerMessageInteractor mBouncerMessageInteractor;
     private final Lazy<WindowRootViewBlurInteractor> mRootViewBlurInteractor;
@@ -214,6 +226,13 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
     private KeyguardSecurityCallback mKeyguardSecurityCallback = new KeyguardSecurityCallback() {
         @Override
         public void onUserInput() {
+            // We don't care about the result of this call.
+            mJavaAdapter.get().<Unit>runSuspend(
+                    mAuthenticationInteractor.get()::triggerAuthWarmUp,
+                    /* onSuccess= */ unused -> Unit.INSTANCE,
+                    /* onCancel= */ unused -> Unit.INSTANCE,
+                    /* onFailure= */ unused -> Unit.INSTANCE
+            );
             mBouncerMessageInteractor.onPrimaryBouncerUserInput();
             mDeviceEntryFaceAuthInteractor.onPrimaryBouncerUserInput();
         }
@@ -248,9 +267,10 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
         }
 
         @Override
-        public void reportUnlockAttempt(int userId, boolean success, int timeoutMs) {
-            if (timeoutMs == 0 && !success) {
-                mBouncerMessageInteractor.onPrimaryAuthIncorrectAttempt();
+        public void reportUnlockAttempt(int userId, boolean success, Duration timeout,
+                boolean isDuplicate) {
+            if (timeout.isZero() && !success) {
+                mBouncerMessageInteractor.onPrimaryAuthIncorrectAttempt(isDuplicate);
             }
             int bouncerSide = SysUiStatsLog.KEYGUARD_BOUNCER_PASSWORD_ENTERED__SIDE__DEFAULT;
             if (mView.isSidedSecurityMode()) {
@@ -280,12 +300,32 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
                 SysUiStatsLog.write(SysUiStatsLog.KEYGUARD_BOUNCER_PASSWORD_ENTERED,
                         SysUiStatsLog.KEYGUARD_BOUNCER_PASSWORD_ENTERED__RESULT__FAILURE,
                         bouncerSide);
-                reportFailedUnlockAttempt(userId, timeoutMs);
+                reportFailedUnlockAttempt(userId, timeout);
             }
             mMetricsLogger.write(new LogMaker(MetricsEvent.BOUNCER)
                     .setType(success ? MetricsEvent.TYPE_SUCCESS : MetricsEvent.TYPE_FAILURE));
             mUiEventLogger.log(success ? BouncerUiEvent.BOUNCER_PASSWORD_SUCCESS
                     : BouncerUiEvent.BOUNCER_PASSWORD_FAILURE, getSessionId());
+
+            if (mCurrentSecurityMode == Password) {
+                mUiEventLogger.log(
+                        success
+                                ? com.android.systemui.bouncer.shared.logging
+                                .BouncerUiEvent.BOUNCER_SUCCESS_PASSWORD
+                                : com.android.systemui.bouncer.shared.logging
+                                        .BouncerUiEvent.BOUNCER_FAILURE_PASSWORD,
+                        getSessionId());
+            } else if (mCurrentSecurityMode == PIN) {
+                mUiEventLogger.log(success ? com.android.systemui.bouncer.shared.logging
+                        .BouncerUiEvent.BOUNCER_SUCCESS_PIN
+                        : com.android.systemui.bouncer.shared.logging
+                                .BouncerUiEvent.BOUNCER_FAILURE_PIN, getSessionId());
+            } else if (mCurrentSecurityMode == Pattern) {
+                mUiEventLogger.log(success ? com.android.systemui.bouncer.shared.logging
+                        .BouncerUiEvent.BOUNCER_SUCCESS_PATTERN
+                        : com.android.systemui.bouncer.shared.logging
+                                .BouncerUiEvent.BOUNCER_FAILURE_PATTERN, getSessionId());
+            }
         }
 
         @Override
@@ -327,7 +367,7 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
                 }
             }
 
-            if (KeyguardWmStateRefactor.isEnabled()) {
+            if (SceneContainerFlag.isEnabled()) {
                 mKeyguardDismissTransitionInteractor.startDismissKeyguardTransition(
                         "KeyguardSecurityContainerController#finish");
             }
@@ -430,7 +470,14 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
 
                 @Override
                 public void onDevicePolicyManagerStateChanged() {
-                    showPrimarySecurityScreen(false);
+                    if (secureLockDevice() && (mSecureLockDeviceInteractor.get()
+                            .isSecureLockDeviceEnabled().getValue() || mSecureLockDeviceInteractor
+                            .get().isAuthenticatedButPendingDismissal().getValue())) {
+                        Log.d(TAG, "Secure lock device is enabled or keyguard dismissal from"
+                                + " secure lock device is pending, do not reshow security screen.");
+                    } else {
+                        showPrimarySecurityScreen(false);
+                    }
                 }
             };
     private final SelectedUserInteractor mSelectedUserInteractor;
@@ -465,6 +512,7 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
             TelephonyManager telephonyManager,
             ViewMediatorCallback viewMediatorCallback,
             AudioManager audioManager,
+            Lazy<AuthenticationInteractor> authenticationInteractor,
             DeviceEntryFaceAuthInteractor deviceEntryFaceAuthInteractor,
             BouncerMessageInteractor bouncerMessageInteractor,
             Provider<JavaAdapter> javaAdapter,
@@ -477,7 +525,8 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
             @Background Executor bgExecutor,
             Provider<DeviceEntryInteractor> deviceEntryInteractor,
             Lazy<WindowRootViewBlurInteractor> rootViewBlurInteractorProvider,
-            Lazy<BouncerInteractor> bouncerInteractor
+            Lazy<BouncerInteractor> bouncerInteractor,
+            Lazy<SecureLockDeviceInteractor> secureLockDeviceInteractor
     ) {
         super(view);
         mRootViewBlurInteractor = rootViewBlurInteractorProvider;
@@ -491,6 +540,7 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
         mSecurityViewFlipperController = securityViewFlipperController;
         mAdminSecondaryLockScreenController = adminSecondaryLockScreenControllerFactory.create(
                 mKeyguardSecurityCallback);
+        mSecureLockDeviceInteractor = secureLockDeviceInteractor;
         mConfigurationController = configurationController;
         mLastOrientation = getResources().getConfiguration().orientation;
         mFalsingCollector = falsingCollector;
@@ -503,6 +553,7 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
         mTelephonyManager = telephonyManager;
         mViewMediatorCallback = viewMediatorCallback;
         mAudioManager = audioManager;
+        mAuthenticationInteractor = authenticationInteractor;
         mDeviceEntryFaceAuthInteractor = deviceEntryFaceAuthInteractor;
         mBouncerMessageInteractor = bouncerMessageInteractor;
         mSelectedUserInteractor = selectedUserInteractor;
@@ -541,19 +592,36 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
         if (SceneContainerFlag.isEnabled()) {
             // When the scene framework says that the lockscreen has been dismissed, dismiss the
             // keyguard here, revealing the underlying app or launcher:
-            mSceneTransitionCollectionJob = mJavaAdapter.get().alwaysCollectFlow(
-                    mDeviceEntryInteractor.get().isDeviceEntered(),
-                    isDeviceEntered -> {
-                    if (isDeviceEntered) {
+            Runnable onEnteredAction =
+                    () -> {
                         final int selectedUserId = mSelectedUserInteractor.getSelectedUserId();
                         showNextSecurityScreenOrFinish(
-                            /* authenticated= */ true,
-                            selectedUserId,
-                            /* bypassSecondaryLockScreen= */ true,
-                            mSecurityModel.getSecurityMode(selectedUserId));
-                    }
-                }
-            );
+                                /* authenticated= */ true,
+                                selectedUserId,
+                                /* bypassSecondaryLockScreen= */ true,
+                                mSecurityModel.getSecurityMode(selectedUserId));
+                    };
+            if (useOnDeviceEnteredFlow()) {
+                mSceneTransitionCollectionJob =
+                        mJavaAdapter
+                                .get()
+                                .alwaysCollectFlow(
+                                        mDeviceEntryInteractor.get().getOnDeviceEntered(),
+                                        trigger -> {
+                                            onEnteredAction.run();
+                                        });
+            } else {
+                mSceneTransitionCollectionJob =
+                        mJavaAdapter
+                                .get()
+                                .alwaysCollectFlow(
+                                        mDeviceEntryInteractor.get().isDeviceEntered(),
+                                        isDeviceEntered -> {
+                                            if (isDeviceEntered) {
+                                                onEnteredAction.run();
+                                            }
+                                        });
+            }
         }
 
         if (Flags.bouncerUiRevamp()) {
@@ -725,7 +793,7 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
     public int getTop() {
         int top = mView.getTop();
         // The password view has an extra top padding that should be ignored.
-        if (getCurrentSecurityMode() == SecurityMode.Password) {
+        if (getCurrentSecurityMode() == Password) {
             View messageArea = mView.findViewById(R.id.keyguard_message_area);
             top += messageArea.getTop();
         }
@@ -841,6 +909,7 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
                         boolean didRunAnimation = controller.startDisappearAnimation(
                                 onFinishRunnable);
                         if (!didRunAnimation && onFinishRunnable != null) {
+                            Log.i(TAG, "View did not invoke onFinishRunnable directly");
                             onFinishRunnable.run();
                         }
                     });
@@ -956,9 +1025,9 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
                     break;
             }
         }
-        // A check to dismiss was made without any authentication. Verify there are no remaining SIM
-        // screens, which may happen on an unlocked lockscreen
-        if (!authenticated) {
+        // A check to dismiss was made without any authentication, or the previous code believes
+        // that bouncer is no longer required. Verify there are no remaining SIM screens first.
+        if (!authenticated || finish) {
             SecurityMode securityMode = mSecurityModel.getSecurityMode(targetUserId);
             if (Arrays.asList(SimPin, SimPuk).contains(securityMode)) {
                 Log.v(TAG, "Dismiss called but SIM/PUK unlock screen still required");
@@ -966,6 +1035,17 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
                 showSecurityScreen(securityMode);
                 finish = false;
             }
+        }
+
+        // If secure lock device requires second-factor biometric auth after the bouncer auth.
+        if (finish && secureLockDevice() && mSecureLockDeviceInteractor.get()
+                .isSecureLockDeviceEnabled().getValue() && !mSecureLockDeviceInteractor.get()
+                .isAuthenticatedButPendingDismissal().getValue()
+        ) {
+            Log.d(TAG, "Secure lock device biometric auth required after primary auth");
+            // SecureLockDeviceBiometricAuth screen will be shown by KeyguardBouncerViewBinder
+            // collection of strong biometric auth flag
+            return false;
         }
 
         // Check for device admin specified additional security measures.
@@ -1018,7 +1098,7 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
      * @return whether we should dispatch the back key event before Ime.
      */
     public boolean dispatchBackKeyEventPreIme() {
-        return getCurrentSecurityMode() == SecurityMode.Password;
+        return getCurrentSecurityMode() == Password;
     }
 
     /**
@@ -1125,6 +1205,10 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
     @VisibleForTesting
     void showSecurityScreen(SecurityMode securityMode) {
         if (DEBUG) Log.d(TAG, "showSecurityScreen(" + securityMode + ")");
+        if (secureLockDevice() && SceneContainerFlag.isEnabled()
+                && securityMode == SecureLockDeviceBiometricAuth) {
+            return;
+        }
 
         if (securityMode == SecurityMode.Invalid || securityMode == mCurrentSecurityMode) {
             return;
@@ -1133,7 +1217,6 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
         getCurrentSecurityController(oldView -> oldView.onPause());
 
         mCurrentSecurityMode = securityMode;
-
         getCurrentSecurityController(
                 newView -> {
                     newView.onResume(KeyguardSecurityView.VIEW_REVEALED);
@@ -1180,7 +1263,11 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
                 }, mFalsingA11yDelegate, mBouncerInteractor.get());
     }
 
-    public void reportFailedUnlockAttempt(int userId, int timeoutMs) {
+    /**
+     * Reports a failed unlock attempt and the associated timeout for the given user to services.
+     * May also show messages to the user.
+     */
+    public void reportFailedUnlockAttempt(int userId, Duration timeout) {
         // +1 for this time
         final int failedAttempts = mLockPatternUtils.getCurrentFailedPasswordAttempts(userId) + 1;
 
@@ -1205,10 +1292,10 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
                     userId, expiringUser, mainUser, remainingBeforeWipe, failedAttempts);
         }
         mLockPatternUtils.reportFailedPasswordAttempt(userId);
-        if (timeoutMs > 0) {
-            mLockPatternUtils.reportPasswordLockout(timeoutMs, userId);
+        if (timeout.isPositive()) {
+            mLockPatternUtils.reportPasswordLockout(timeout, userId);
             if (!com.android.systemui.Flags.revampedBouncerMessages()) {
-                mView.showTimeoutDialog(userId, timeoutMs, mLockPatternUtils,
+                mView.showTimeoutDialog(userId, timeout, mLockPatternUtils,
                         mSecurityModel.getSecurityMode(userId));
             }
         }
@@ -1309,6 +1396,40 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
     }
 
     /**
+     * Resets the view flipper and reinflates the child view shown during secure lock device
+     * biometric authentication.
+     * @param onViewInflatedListener provides callback to be performed after the view is inflated
+     */
+    public void showSecureLockDeviceView(
+            KeyguardSecurityViewFlipperController.OnViewInflatedCallback onViewInflatedListener) {
+        mSecurityViewFlipperController.clearViews();
+        mCurrentSecurityMode = SecureLockDeviceBiometricAuth;
+        mSecurityViewFlipperController.getSecurityView(mCurrentSecurityMode,
+                mKeyguardSecurityCallback, (controller) -> {
+                    mView.updateSecurityViewFlipper();
+                    onViewInflatedListener.onViewInflated(controller);
+                });
+    }
+
+    /**
+     * Resets the view flipper and reinflates the child view shown during secure lock device
+     * biometric authentication.
+     * @param onViewInflatedListener provides callback to be performed after the view is inflated
+     */
+    public void onSecureLockDeviceBiometricAuthInterrupted(
+            KeyguardSecurityViewFlipperController.OnViewInflatedCallback onViewInflatedListener) {
+        SecurityMode newSecurityMode =
+                mSecurityModel.getSecurityMode(mSelectedUserInteractor.getSelectedUserId());
+        mSecurityViewFlipperController.clearViews();
+        mSecurityViewFlipperController.getSecurityView(newSecurityMode,
+                mKeyguardSecurityCallback, (controller) -> {
+                    mView.updateSecurityViewFlipper();
+                    onViewInflatedListener.onViewInflated(controller);
+                });
+        mViewMediatorCallback.resetKeyguard();
+    }
+
+    /**
      * Fades and translates in/out the security screen.
      * Fades in as expansion approaches 0.
      * Animation duration is between 0.33f and 0.67f of panel expansion fraction.
@@ -1328,5 +1449,13 @@ public class KeyguardSecurityContainerController extends ViewController<Keyguard
 
     public boolean isLandscapeOrientation() {
         return mLastOrientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    /**
+     * Called to reset the security mode after device entry from unlock in secure lock device mode.
+     */
+    public void onSecureLockDeviceUnlock() {
+        final int selectedUserId = mSelectedUserInteractor.getSelectedUserId();
+        mCurrentSecurityMode = mSecurityModel.getSecurityMode(selectedUserId);
     }
 }

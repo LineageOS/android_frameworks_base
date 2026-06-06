@@ -19,23 +19,25 @@ package com.android.systemui.charging
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemProperties
 import android.view.Surface
 import android.view.View
 import android.view.WindowManager
-import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.logging.UiEvent
 import com.android.internal.logging.UiEventLogger
 import com.android.settingslib.Utils
-import com.android.systemui.res.R
+import com.android.systemui.charging.dagger.ChargingRippleUiThread
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.flags.Flags
-import com.android.systemui.surfaceeffects.ripple.RippleView
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.commandline.Command
 import com.android.systemui.statusbar.commandline.CommandRegistry
 import com.android.systemui.statusbar.policy.BatteryController
 import com.android.systemui.statusbar.policy.ConfigurationController
+import com.android.systemui.surfaceeffects.view.ripple.RippleView
 import com.android.systemui.util.time.SystemClock
 import java.io.PrintWriter
 import javax.inject.Inject
@@ -45,12 +47,14 @@ import kotlin.math.pow
 private const val MAX_DEBOUNCE_LEVEL = 3
 private const val BASE_DEBOUNCE_TIME = 2000
 
-/***
- * Controls the ripple effect that shows when wired charging begins.
- * The ripple uses the accent color of the current theme.
+/**
+ * Controls the ripple effect that shows when wired charging begins. The ripple uses the accent
+ * color of the current theme.
  */
 @SysUISingleton
-class WiredChargingRippleController @Inject constructor(
+class WiredChargingRippleController
+@Inject
+constructor(
     commandRegistry: CommandRegistry,
     private val batteryController: BatteryController,
     private val configurationController: ConfigurationController,
@@ -58,32 +62,40 @@ class WiredChargingRippleController @Inject constructor(
     private val context: Context,
     private val windowManager: WindowManager,
     private val systemClock: SystemClock,
-    private val uiEventLogger: UiEventLogger
+    private val uiEventLogger: UiEventLogger,
+    @ChargingRippleUiThread private val uiHandler: Handler,
+    private val rippleViewProvider: RippleViewProvider,
 ) {
     private var pluggedIn: Boolean = false
-    private val rippleEnabled: Boolean = featureFlags.isEnabled(Flags.CHARGING_RIPPLE) &&
+    private val rippleEnabled: Boolean =
+        featureFlags.isEnabled(Flags.CHARGING_RIPPLE) &&
             !SystemProperties.getBoolean("persist.debug.suppress-charging-ripple", false)
-    private var normalizedPortPosX: Float = context.resources.getFloat(
-            R.dimen.physical_charger_port_location_normalized_x)
-    private var normalizedPortPosY: Float = context.resources.getFloat(
-            R.dimen.physical_charger_port_location_normalized_y)
-    private val windowLayoutParams = WindowManager.LayoutParams().apply {
-        width = WindowManager.LayoutParams.MATCH_PARENT
-        height = WindowManager.LayoutParams.MATCH_PARENT
-        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-        format = PixelFormat.TRANSLUCENT
-        type = WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG
-        fitInsetsTypes = 0 // Ignore insets from all system bars
-        title = "Wired Charging Animation"
-        flags = (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
-        setTrustedOverlay()
-    }
+    private var normalizedPortPosX: Float =
+        context.resources.getFloat(R.dimen.physical_charger_port_location_normalized_x)
+    private var normalizedPortPosY: Float =
+        context.resources.getFloat(R.dimen.physical_charger_port_location_normalized_y)
+    private val windowLayoutParams =
+        WindowManager.LayoutParams().apply {
+            width = WindowManager.LayoutParams.MATCH_PARENT
+            height = WindowManager.LayoutParams.MATCH_PARENT
+            layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            format = PixelFormat.TRANSLUCENT
+            type = WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG
+            fitInsetsTypes = 0 // Ignore insets from all system bars
+            title = "Wired Charging Animation"
+            flags =
+                (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                    WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
+            setTrustedOverlay()
+        }
     private var lastTriggerTime: Long? = null
     private var debounceLevel = 0
 
-    @VisibleForTesting
-    var rippleView: RippleView = RippleView(context, attrs = null).also { it.setupShader() }
+    private val rippleView: RippleView by lazy {
+        assertOnChargingRippleUiThread()
+        rippleViewProvider.get()
+    }
 
     init {
         pluggedIn = batteryController.isPluggedIn
@@ -91,43 +103,68 @@ class WiredChargingRippleController @Inject constructor(
         updateRippleColor()
     }
 
-    fun registerCallbacks() {
-        val batteryStateChangeCallback = object : BatteryController.BatteryStateChangeCallback {
-            override fun onBatteryLevelChanged(
-                level: Int,
-                nowPluggedIn: Boolean,
-                charging: Boolean
-            ) {
-                // Suppresses the ripple when the state change comes from wireless charging or
-                // its dock.
-                if (batteryController.isPluggedInWireless ||
-                        batteryController.isChargingSourceDock) {
-                    return
-                }
-
-                if (!pluggedIn && nowPluggedIn) {
-                    startRippleWithDebounce()
-                }
-                pluggedIn = nowPluggedIn
+    private fun assertOnChargingRippleUiThread() {
+        if (ChargingRippleDedicatedWindowThread.isEnabled) {
+            check(Looper.myLooper() == uiHandler.looper) {
+                "Must be called on ChargingRippleUiThread"
             }
         }
+    }
+
+    private fun Handler.postIfNeeded(block: () -> Unit) {
+        if (Looper.myLooper() == this.looper) {
+            block()
+        } else {
+            this.post(block)
+        }
+    }
+
+    fun registerCallbacks() {
+        val batteryStateChangeCallback =
+            object : BatteryController.BatteryStateChangeCallback {
+                override fun onBatteryLevelChanged(
+                    level: Int,
+                    nowPluggedIn: Boolean,
+                    charging: Boolean,
+                ) {
+                    // Suppresses the ripple when the state change comes from wireless charging or
+                    // its dock.
+                    if (
+                        batteryController.isPluggedInWireless ||
+                            batteryController.isChargingSourceDock
+                    ) {
+                        return
+                    }
+
+                    if (!pluggedIn && nowPluggedIn) {
+                        startRippleWithDebounce()
+                    }
+                    pluggedIn = nowPluggedIn
+                }
+            }
         batteryController.addCallback(batteryStateChangeCallback)
 
-        val configurationChangedListener = object : ConfigurationController.ConfigurationListener {
-            override fun onUiModeChanged() {
-                updateRippleColor()
-            }
-            override fun onThemeChanged() {
-                updateRippleColor()
-            }
+        val configurationChangedListener =
+            object : ConfigurationController.ConfigurationListener {
+                override fun onUiModeChanged() {
+                    updateRippleColor()
+                }
 
-            override fun onConfigChanged(newConfig: Configuration?) {
-                normalizedPortPosX = context.resources.getFloat(
-                        R.dimen.physical_charger_port_location_normalized_x)
-                normalizedPortPosY = context.resources.getFloat(
-                        R.dimen.physical_charger_port_location_normalized_y)
+                override fun onThemeChanged() {
+                    updateRippleColor()
+                }
+
+                override fun onConfigChanged(newConfig: Configuration?) {
+                    normalizedPortPosX =
+                        context.resources.getFloat(
+                            R.dimen.physical_charger_port_location_normalized_x
+                        )
+                    normalizedPortPosY =
+                        context.resources.getFloat(
+                            R.dimen.physical_charger_port_location_normalized_y
+                        )
+                }
             }
-        }
         configurationController.addCallback(configurationChangedListener)
     }
 
@@ -135,10 +172,12 @@ class WiredChargingRippleController @Inject constructor(
     internal fun startRippleWithDebounce() {
         val now = systemClock.elapsedRealtime()
         // Debounce wait time = 2 ^ debounce level
-        if (lastTriggerTime == null ||
-                (now - lastTriggerTime!!) > BASE_DEBOUNCE_TIME * (2.0.pow(debounceLevel))) {
+        if (
+            lastTriggerTime == null ||
+                (now - lastTriggerTime!!) > BASE_DEBOUNCE_TIME * (2.0.pow(debounceLevel))
+        ) {
             // Not waiting for debounce. Start ripple.
-            startRipple()
+            startRippleOnUiThread()
             debounceLevel = 0
         } else {
             // Still waiting for debounce. Ignore ripple and bump debounce level.
@@ -147,7 +186,9 @@ class WiredChargingRippleController @Inject constructor(
         lastTriggerTime = now
     }
 
+    @ChargingRippleUiThread
     fun startRipple() {
+        assertOnChargingRippleUiThread()
         if (rippleView.rippleInProgress() || rippleView.parent != null) {
             // Skip if ripple is still playing, or not playing but already added the parent
             // (which might happen just before the animation starts or right after
@@ -155,21 +196,30 @@ class WiredChargingRippleController @Inject constructor(
             return
         }
         windowLayoutParams.packageName = context.opPackageName
-        rippleView.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewDetachedFromWindow(view: View) {}
+        rippleView.addOnAttachStateChangeListener(
+            object : View.OnAttachStateChangeListener {
+                override fun onViewDetachedFromWindow(view: View) {}
 
-            override fun onViewAttachedToWindow(view: View) {
-                layoutRipple()
-                rippleView.startRipple(Runnable {
-                    windowManager.removeView(rippleView)
-                })
-                rippleView.removeOnAttachStateChangeListener(this)
+                override fun onViewAttachedToWindow(view: View) {
+                    layoutRipple()
+                    rippleView.startRipple(Runnable { windowManager.removeView(rippleView) })
+                    uiEventLogger.log(WiredChargingRippleEvent.CHARGING_RIPPLE_PLAYED)
+                    rippleView.removeOnAttachStateChangeListener(this)
+                }
             }
-        })
+        )
         windowManager.addView(rippleView, windowLayoutParams)
-        uiEventLogger.log(WiredChargingRippleEvent.CHARGING_RIPPLE_PLAYED)
     }
 
+    private fun startRippleOnUiThread() {
+        if (ChargingRippleDedicatedWindowThread.isEnabled) {
+            uiHandler.postIfNeeded { startRipple() }
+        } else {
+            startRipple()
+        }
+    }
+
+    @ChargingRippleUiThread
     private fun layoutRipple() {
         val bounds = windowManager.currentWindowMetrics.bounds
         val width = bounds.width()
@@ -178,31 +228,37 @@ class WiredChargingRippleController @Inject constructor(
         rippleView.setMaxSize(maxDiameter, maxDiameter)
         when (context.display?.rotation) {
             Surface.ROTATION_0 -> {
-                rippleView.setCenter(
-                        width * normalizedPortPosX, height * normalizedPortPosY)
+                rippleView.setCenter(width * normalizedPortPosX, height * normalizedPortPosY)
             }
+
             Surface.ROTATION_90 -> {
-                rippleView.setCenter(
-                        width * normalizedPortPosY, height * (1 - normalizedPortPosX))
+                rippleView.setCenter(width * normalizedPortPosY, height * (1 - normalizedPortPosX))
             }
+
             Surface.ROTATION_180 -> {
                 rippleView.setCenter(
-                        width * (1 - normalizedPortPosX), height * (1 - normalizedPortPosY))
+                    width * (1 - normalizedPortPosX),
+                    height * (1 - normalizedPortPosY),
+                )
             }
+
             Surface.ROTATION_270 -> {
-                rippleView.setCenter(
-                        width * (1 - normalizedPortPosY), height * normalizedPortPosX)
+                rippleView.setCenter(width * (1 - normalizedPortPosY), height * normalizedPortPosX)
             }
         }
     }
 
     private fun updateRippleColor() {
-        rippleView.setColor(Utils.getColorAttr(context, android.R.attr.colorAccent).defaultColor)
+        uiHandler.postIfNeeded {
+            rippleView.setColor(
+                Utils.getColorAttr(context, android.R.attr.colorAccent).defaultColor
+            )
+        }
     }
 
     inner class ChargingRippleCommand : Command {
         override fun execute(pw: PrintWriter, args: List<String>) {
-            startRipple()
+            startRippleOnUiThread()
         }
 
         override fun help(pw: PrintWriter) {
@@ -211,8 +267,7 @@ class WiredChargingRippleController @Inject constructor(
     }
 
     enum class WiredChargingRippleEvent(private val _id: Int) : UiEventLogger.UiEventEnum {
-        @UiEvent(doc = "Wired charging ripple effect played")
-        CHARGING_RIPPLE_PLAYED(829);
+        @UiEvent(doc = "Wired charging ripple effect played") CHARGING_RIPPLE_PLAYED(829);
 
         override fun getId() = _id
     }

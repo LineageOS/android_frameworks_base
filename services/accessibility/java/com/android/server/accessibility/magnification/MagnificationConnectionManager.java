@@ -19,6 +19,7 @@ package com.android.server.accessibility.magnification;
 import static android.accessibilityservice.AccessibilityTrace.FLAGS_MAGNIFICATION_CONNECTION;
 import static android.accessibilityservice.AccessibilityTrace.FLAGS_MAGNIFICATION_CONNECTION_CALLBACK;
 import static android.os.Build.HW_TIMEOUT_MULTIPLIER;
+import static android.os.UserHandle.USER_SYSTEM;
 import static android.os.UserHandle.getCallingUserId;
 import static android.view.accessibility.MagnificationAnimationCallback.STUB_ANIMATION_CALLBACK;
 
@@ -55,6 +56,7 @@ import com.android.internal.accessibility.util.AccessibilityStatsLogUtils;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
+import com.android.server.accessibility.AccessibilityLogUtil;
 import com.android.server.accessibility.AccessibilityTraceManager;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.statusbar.StatusBarManagerInternal;
@@ -75,9 +77,8 @@ public class MagnificationConnectionManager implements
         PanningScalingHandler.MagnificationDelegate,
         WindowManagerInternal.AccessibilityControllerInternal.UiChangesForAccessibilityCallbacks {
 
-    private static final boolean DBG = false;
-
-    private static final String TAG = "MagnificationConnectionManager";
+    private static final String TAG = MagnificationConnectionManager.class.getSimpleName();
+    private static final boolean DEBUG = AccessibilityLogUtil.isDebugEnabled(TAG);
 
     /**
      * Indicate that the magnification window is at the magnification center.
@@ -146,9 +147,13 @@ public class MagnificationConnectionManager implements
     // Whether the following typing focus feature for magnification is enabled.
     private boolean mMagnificationFollowTypingEnabled = true;
     // Whether the following keyboard focus feature for magnification is enabled.
-    private boolean mMagnificationFollowKeyboardEnabled = false;
+    private boolean mMagnificationFollowKeyboardEnabled = true;
     @GuardedBy("mLock")
     private final SparseBooleanArray mIsImeVisibleArray = new SparseBooleanArray();
+    @GuardedBy("mLock")
+    private final SparseArray<Region> mImeRegionArray = new SparseArray<>();
+    @GuardedBy("mLock")
+    private final SparseArray<Region> mNavBarRegionArray = new SparseArray<>();
     @GuardedBy("mLock")
     private final SparseArray<Float> mLastActivatedScale = new SparseArray<>();
 
@@ -232,7 +237,7 @@ public class MagnificationConnectionManager implements
      * @param connection {@link IMagnificationConnection}
      */
     public void setConnection(@Nullable IMagnificationConnection connection) {
-        if (DBG) {
+        if (DEBUG) {
             Slog.d(TAG, "setConnection :" + connection + ", mConnectionState="
                     + connectionStateToString(mConnectionState));
         }
@@ -291,15 +296,19 @@ public class MagnificationConnectionManager implements
      *
      * @param connect {@code true} if needs connection, otherwise set the connection to null and
      *                destroy all window magnifications.
-     * @return {@code true} if {@link IMagnificationConnection} state is going to change.
      */
     public boolean requestConnection(boolean connect) {
-        final int callingUserId = getCallingUserId();
-        if (mUserManagerInternal.isVisibleBackgroundFullUser(callingUserId)) {
+        return requestConnection(connect, getCallingUserId());
+    }
+
+    @VisibleForTesting
+    boolean requestConnection(boolean connect, int callingUserId) {
+        if (callingUserId != USER_SYSTEM
+                && mUserManagerInternal.isVisibleBackgroundFullUser(callingUserId)) {
             throw new SecurityException("Visible background user(u" + callingUserId
                     + " is not permitted to request magnification connection.");
         }
-        if (DBG) {
+        if (DEBUG) {
             Slog.d(TAG, "requestConnection :" + connect);
         }
         if (mTrace.isA11yTracingEnabledForTypes(FLAGS_MAGNIFICATION_CONNECTION)) {
@@ -360,7 +369,7 @@ public class MagnificationConnectionManager implements
     }
 
     private void setConnectionState(@ConnectionState int state) {
-        if (DBG) {
+        if (DEBUG) {
             Slog.d(TAG, "setConnectionState : state=" + state + ", mConnectionState="
                     + connectionStateToString(mConnectionState));
         }
@@ -377,6 +386,18 @@ public class MagnificationConnectionManager implements
                 magnifier.disableWindowMagnificationInternal(null);
             }
             mWindowMagnifiers.clear();
+            for (int i = 0; i < mImeRegionArray.size(); i++) {
+                if (mImeRegionArray.valueAt(i) != null) {
+                    mImeRegionArray.valueAt(i).recycle();
+                }
+            }
+            mImeRegionArray.clear();
+            for (int i = 0; i < mNavBarRegionArray.size(); i++) {
+                if (mNavBarRegionArray.valueAt(i) != null) {
+                    mNavBarRegionArray.valueAt(i).recycle();
+                }
+            }
+            mNavBarRegionArray.clear();
         }
     }
 
@@ -521,6 +542,81 @@ public class MagnificationConnectionManager implements
             }
         }
         magnifier.pauseTrackingTypingFocusRecord();
+    }
+
+    void onImeRegionChanged(int displayId, Region region) {
+        synchronized (mLock) {
+            final Region currentRegion = mImeRegionArray.get(displayId);
+            if (currentRegion != null) {
+                currentRegion.set(region);
+            } else {
+                mImeRegionArray.put(displayId, new Region(region));
+            }
+        }
+    }
+
+    void onNavBarPanelRegionChanged(int displayId, Region region) {
+        synchronized (mLock) {
+            final Region currentRegion = mNavBarRegionArray.get(displayId);
+            if (currentRegion != null) {
+                currentRegion.set(region);
+            } else {
+                mNavBarRegionArray.put(displayId, new Region(region));
+            }
+        }
+    }
+
+    boolean imeRegionContains(int displayId, float x, float y) {
+        synchronized (mLock) {
+            return containsPointLocked(mImeRegionArray.get(displayId), displayId, x, y);
+        }
+    }
+
+    boolean navBarRegionContains(int displayId, float x, float y) {
+        synchronized (mLock) {
+            return containsPointLocked(mNavBarRegionArray.get(displayId), displayId, x, y);
+        }
+    }
+
+    /**
+     * Checks if the specified {@link Region} contains the given point.
+     *
+     * <p>Both the region and the point must be in screen coordinates. If the point
+     * falls within the window magnifier area, it is transformed back to its unmagnified
+     * screen coordinates before the containment check. Otherwise, the point is
+     * checked directly against the region.
+     *
+     * @param region the region to check, in screen coordinates
+     * @param displayId the logical display id
+     * @param x the x-coordinate of the point in screen coordinates
+     * @param y the y-coordinate of the point in screen coordinates
+     * @return {@code true} if the region contains the point
+     */
+    @SuppressWarnings("GuardedBy")
+    private boolean containsPointLocked(
+            Region region, int displayId, float x, float y) {
+        if (region == null) {
+            return false;
+        }
+
+        final WindowMagnifier magnifier = mWindowMagnifiers.get(displayId);
+        // If the magnifier is disabled or the touch point is outside the magnifier window,
+        // check the original coordinates directly.
+        if (magnifier == null || !magnifier.isEnabled() || !magnifier.isPositionInWindow(x,
+                y)) {
+            return region.contains((int) x, (int) y);
+        }
+
+        final float scale = magnifier.getScale();
+        final float windowCenterX = magnifier.getWindowCenterX();
+        final float windowCenterY = magnifier.getWindowCenterY();
+        final float sourceCenterX = magnifier.getCenterX();
+        final float sourceCenterY = magnifier.getCenterY();
+
+        final float unmagnifiedX = (x - windowCenterX) / scale + sourceCenterX;
+        final float unmagnifiedY = (y - windowCenterY) / scale + sourceCenterY;
+
+        return region.contains((int) unmagnifiedX, (int) unmagnifiedY);
     }
 
     /**
@@ -703,6 +799,16 @@ public class MagnificationConnectionManager implements
             disabled = magnifier.disableWindowMagnificationInternal(animationCallback);
             if (clear) {
                 mWindowMagnifiers.delete(displayId);
+                final Region imeRegion = mImeRegionArray.get(displayId);
+                if (imeRegion != null) {
+                    imeRegion.recycle();
+                    mImeRegionArray.delete(displayId);
+                }
+                final Region navBarRegion = mNavBarRegionArray.get(displayId);
+                if (navBarRegion != null) {
+                    navBarRegion.recycle();
+                    mNavBarRegionArray.delete(displayId);
+                }
             }
         }
 
@@ -995,7 +1101,7 @@ public class MagnificationConnectionManager implements
                 if (magnifier == null) {
                     magnifier = createWindowMagnifier(displayId);
                 }
-                if (DBG) {
+                if (DEBUG) {
                     Slog.i(TAG,
                             "onWindowMagnifierBoundsChanged -" + displayId + " bounds = " + bounds);
                 }
@@ -1227,6 +1333,10 @@ public class MagnificationConnectionManager implements
             return count;
         }
 
+        boolean isPositionInWindow(float x, float y) {
+            return mBounds.contains((int) x, (int) y);
+        }
+
         boolean isPositionInSourceBounds(float x, float y) {
             return mSourceBounds.contains((int) x, (int) y);
         }
@@ -1250,7 +1360,7 @@ public class MagnificationConnectionManager implements
         void startTrackingTypingFocusRecord() {
             if (mTrackingTypingFocusStartTime == 0) {
                 mTrackingTypingFocusStartTime = SystemClock.uptimeMillis();
-                if (DBG) {
+                if (DEBUG) {
                     Slog.d(TAG, "start: mTrackingTypingFocusStartTime = "
                             + mTrackingTypingFocusStartTime);
                 }
@@ -1263,7 +1373,7 @@ public class MagnificationConnectionManager implements
                 // update mTrackingTypingFocusSumTime value in an atomic operation
                 SUM_TIME_UPDATER.addAndGet(this, elapsed);
                 mTrackingTypingFocusStartTime = 0;
-                if (DBG) {
+                if (DEBUG) {
                     Slog.d(TAG, "pause: mTrackingTypingFocusSumTime = "
                             + mTrackingTypingFocusSumTime + ", elapsed = " + elapsed);
                 }
@@ -1275,7 +1385,7 @@ public class MagnificationConnectionManager implements
                 final long elapsed = mTrackingTypingFocusStartTime != 0
                         ? (SystemClock.uptimeMillis() - mTrackingTypingFocusStartTime) : 0;
                 final long duration = mTrackingTypingFocusSumTime + elapsed;
-                if (DBG) {
+                if (DEBUG) {
                     Slog.d(TAG, "stop and log: session duration = " + duration
                             + ", elapsed = " + elapsed);
                 }
@@ -1319,6 +1429,24 @@ public class MagnificationConnectionManager implements
         @GuardedBy("mLock")
         float getCenterY() {
             return mSourceBounds.exactCenterY();
+        }
+
+        // ErrorProne says the access of mMagnificationConnectionManager#moveWindowMagnifierInternal
+        // should be guarded by 'this.mMagnificationConnectionManager.mLock' which is the same one
+        // as 'mLock'. Therefore, we'll put @SuppressWarnings here.
+        @SuppressWarnings("GuardedBy")
+        @GuardedBy("mLock")
+        float getWindowCenterX() {
+            return mBounds.exactCenterX();
+        }
+
+        // ErrorProne says the access of mMagnificationConnectionManager#moveWindowMagnifierInternal
+        // should be guarded by 'this.mMagnificationConnectionManager.mLock' which is the same one
+        // as 'mLock'. Therefore, we'll put @SuppressWarnings here.
+        @SuppressWarnings("GuardedBy")
+        @GuardedBy("mLock")
+        float getWindowCenterY() {
+            return mBounds.exactCenterY();
         }
     }
 

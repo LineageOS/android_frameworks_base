@@ -27,6 +27,7 @@ import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageItemInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
@@ -107,6 +108,13 @@ public final class AccessibilityUtils {
             MAGNIFICATION_SHOW_BUTTON_DELAY_MS;
 
     /**
+     * Duration of time to ignore focus updates directly after a cursor event moves the viewport, to
+     * prevent the magnified region from jumping.
+     * @hide
+     */
+    public static final int MAGNIFICATION_IGNORE_FOCUS_UPDATES_AFTER_CURSOR_MOVE_TIMEOUT_MS = 250;
+
+    /**
      * {@link ComponentName} for the Accessibility Menu {@link AccessibilityService} as provided
      * inside the system build, used for automatic migration to this version of the service.
      * @hide
@@ -153,7 +161,7 @@ public final class AccessibilityUtils {
     }
 
     /**
-     * Changes an accessibility component's state for {@param userId}.
+     * Changes an accessibility component's state for {@code userId}.
      */
     public static void setAccessibilityServiceState(Context context, ComponentName componentName,
             boolean enabled, int userId) {
@@ -188,6 +196,48 @@ public final class AccessibilityUtils {
     }
 
     /**
+     * Loads the label of a component from a {@link PackageItemInfo}, optionally making it safe for
+     * presentation based on flag.
+     */
+    public static CharSequence loadLabel(PackageManager pm, PackageItemInfo packageItemInfo) {
+        if (packageItemInfo == null || pm == null) {
+            return "";
+        }
+        CharSequence label = packageItemInfo.loadLabel(pm);
+        if (android.view.accessibility.Flags.dialogForceSafeLabel()) {
+            return makeSafeLabel(label);
+        }
+        return label;
+    }
+
+    /**
+     * Loads the label of a component from a {@link ResolveInfo}, optionally making it safe for
+     * presentation based on flag.
+     */
+    public static CharSequence loadLabel(PackageManager pm, ResolveInfo resolveInfo) {
+        if (resolveInfo == null || pm == null) {
+            return "";
+        }
+        CharSequence label = resolveInfo.loadLabel(pm);
+        if (android.view.accessibility.Flags.dialogForceSafeLabel()) {
+            return makeSafeLabel(label);
+        }
+        return label;
+    }
+
+    private static CharSequence makeSafeLabel(CharSequence label) {
+        if (label != null) {
+            return android.text.TextUtils.makeSafeForPresentation(
+                    label.toString(),
+                    PackageItemInfo.MAX_SAFE_LABEL_LENGTH,
+                    /* ellipsizeDip= */ 0,
+                    android.text.TextUtils.SAFE_STRING_FLAG_TRIM
+                            | android.text.TextUtils.SAFE_STRING_FLAG_FIRST_LINE);
+        }
+        return "";
+    }
+
+    /**
      * Gets the corresponding fragment type of a given accessibility service.
      *
      * @param accessibilityServiceInfo The accessibilityService's info.
@@ -199,11 +249,14 @@ public final class AccessibilityUtils {
                 .serviceInfo.applicationInfo.targetSdkVersion;
         final boolean requestA11yButton = (accessibilityServiceInfo.flags
                 & AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON) != 0;
+        final boolean requireShortcut = android.view.accessibility.Flags.newShortcutLifecycle()
+                && (accessibilityServiceInfo.flags & AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT)
+                != 0;
 
         if (targetSdk <= Build.VERSION_CODES.Q) {
             return AccessibilityFragmentType.VOLUME_SHORTCUT_TOGGLE;
         }
-        return requestA11yButton
+        return (requestA11yButton || requireShortcut)
                 ? AccessibilityFragmentType.INVISIBLE_TOGGLE
                 : AccessibilityFragmentType.TOGGLE;
     }

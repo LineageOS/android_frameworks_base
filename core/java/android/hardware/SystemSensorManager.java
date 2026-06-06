@@ -22,8 +22,11 @@ import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_INVALI
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_SENSORS;
 import static android.content.Context.DEVICE_ID_DEFAULT;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+import static android.hardware.flags.Flags.suspendSensorEventDeliveryOnFrozenPid;
 
+import android.annotation.Hide;
 import android.companion.virtual.VirtualDeviceManager;
+import android.companion.virtual.VirtualDeviceParams;
 import android.compat.Compatibility;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledAfter;
@@ -33,8 +36,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
+import android.hardware.sensor.ISensorClientListener;
 import android.os.Build;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.os.MemoryFile;
 import android.os.MessageQueue;
@@ -60,9 +65,8 @@ import java.util.Optional;
 /**
  * Sensor manager implementation that communicates with the built-in
  * system sensors.
- *
- * @hide
  */
+@Hide
 public class SystemSensorManager extends SensorManager {
     //TODO: disable extra logging before release
     private static final boolean DEBUG_DYNAMIC_SENSOR = true;
@@ -105,6 +109,7 @@ public class SystemSensorManager extends SensorManager {
 
     private static native int nativeSetOperationParameter(
             long nativeInstance, int handle, int type, float[] floatValues, int[] intValues);
+    private static native void nativeRegisterClientListener(long nativeInstance, IBinder listener);
 
     private static final Object sLock = new Object();
     @GuardedBy("sLock")
@@ -145,7 +150,17 @@ public class SystemSensorManager extends SensorManager {
 
     private Optional<Boolean> mHasHighSamplingRateSensorsPermission = Optional.empty();
 
-    /** {@hide} */
+    private static ISensorClientListener sSensorClientListener;
+
+    static {
+        if (suspendSensorEventDeliveryOnFrozenPid()) {
+            sSensorClientListener = new ISensorClientListener.Stub() {
+                // This is an empty implementation, as the service only needs the Binder object.
+            };
+        }
+    }
+
+    @Hide
     public SystemSensorManager(Context context, Looper mainLooper) {
         synchronized (sLock) {
             if (!sNativeClassInited) {
@@ -161,7 +176,14 @@ public class SystemSensorManager extends SensorManager {
         mNativeInstance = nativeCreate(context.getOpPackageName());
         mIsPackageDebuggable = (0 != (appInfo.flags & ApplicationInfo.FLAG_DEBUGGABLE));
 
-        // initialize the sensor list
+        if (suspendSensorEventDeliveryOnFrozenPid()) {
+            if (sSensorClientListener == null) {
+                Log.e(TAG, "sSensorClientListener is null when flag enabled");
+            } else {
+                nativeRegisterClientListener(mNativeInstance, sSensorClientListener.asBinder());
+            }
+        }
+       // initialize the sensor list
         if (getSensorPolicy(mContext.getDeviceId()) == DEVICE_POLICY_CUSTOM) {
             createRuntimeSensorListLocked(mContext.getDeviceId());
         } else {
@@ -174,7 +196,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public List<Sensor> getSensorList(int type) {
         final int deviceId = mContext.getDeviceId();
@@ -214,7 +236,7 @@ public class SystemSensorManager extends SensorManager {
         return list;
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected List<Sensor> getFullSensorList() {
         final int deviceId = mContext.getDeviceId();
@@ -236,13 +258,13 @@ public class SystemSensorManager extends SensorManager {
         return fullList;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public Sensor getSensorByHandle(int sensorHandle) {
         return mHandleToSensor.get(sensorHandle);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected List<Sensor> getFullDynamicSensorList() {
         // only set up broadcast receiver if the application tries to find dynamic sensors or
@@ -252,7 +274,7 @@ public class SystemSensorManager extends SensorManager {
         return mFullDynamicSensorsList;
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean registerListenerImpl(SensorEventListener listener, Sensor sensor,
             int delayUs, Handler handler, int maxBatchReportLatencyUs, int reservedFlags) {
@@ -316,7 +338,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void unregisterListenerImpl(SensorEventListener listener, Sensor sensor) {
         // Trigger Sensors should use the cancelTriggerSensor call.
@@ -341,7 +363,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean requestTriggerSensorImpl(TriggerEventListener listener, Sensor sensor) {
         if (sensor == null) throw new IllegalArgumentException("sensor cannot be null");
@@ -376,7 +398,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected boolean cancelTriggerSensorImpl(TriggerEventListener listener, Sensor sensor,
             boolean disable) {
@@ -641,7 +663,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     protected void registerDynamicSensorCallbackImpl(
             DynamicSensorCallback callback, Handler handler) {
         if (DEBUG_DYNAMIC_SENSOR) {
@@ -662,7 +684,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     protected void unregisterDynamicSensorCallbackImpl(
             DynamicSensorCallback callback) {
         if (DEBUG_DYNAMIC_SENSOR) {
@@ -718,7 +740,7 @@ public class SystemSensorManager extends SensorManager {
         return changed;
     }
 
-    /** @hide */
+    @Hide
     protected int configureDirectChannelImpl(
             SensorDirectChannel channel, Sensor sensor, int rate) {
         if (!channel.isOpen()) {
@@ -757,7 +779,7 @@ public class SystemSensorManager extends SensorManager {
         }
     }
 
-    /** @hide */
+    @Hide
     protected SensorDirectChannel createDirectChannelImpl(
             MemoryFile memoryFile, HardwareBuffer hardwareBuffer) {
         int deviceId = mContext.getDeviceId();
@@ -828,7 +850,7 @@ public class SystemSensorManager extends SensorManager {
         return new SensorDirectChannel(this, id, type, size);
     }
 
-    /** @hide */
+    @Hide
     protected void destroyDirectChannelImpl(SensorDirectChannel channel) {
         if (channel != null) {
             nativeDestroyDirectChannel(mNativeInstance, channel.getNativeHandle());
@@ -948,7 +970,7 @@ public class SystemSensorManager extends SensorManager {
             }
         }
 
-        private void dispose(boolean finalized) {
+        private synchronized void dispose(boolean finalized) {
             if (mCloseGuard != null) {
                 if (finalized) {
                     mCloseGuard.warnIfOpen();
@@ -1220,9 +1242,10 @@ public class SystemSensorManager extends SensorManager {
                 parameter.type, parameter.floatValues, parameter.intValues) == 0;
     }
 
+    @VirtualDeviceParams.DevicePolicy
     private int getSensorPolicy(int deviceId) {
         if (deviceId == DEVICE_ID_DEFAULT) {
-            return DEVICE_ID_DEFAULT;
+            return DEVICE_POLICY_DEFAULT;
         }
         if (mVdm == null) {
             mVdm = mContext.getSystemService(VirtualDeviceManager.class);

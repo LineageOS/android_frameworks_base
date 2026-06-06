@@ -16,6 +16,7 @@
 
 package com.android.server.power;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.SystemProperties;
@@ -24,9 +25,8 @@ import com.android.internal.annotations.VisibleForTesting;
 
 /**
  * Wrapper interface to access {@link SystemProperties}.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 interface SystemPropertiesWrapper {
     /**

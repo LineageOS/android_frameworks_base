@@ -15,12 +15,13 @@
  */
 
 package android.content.pm;
+import android.annotation.Hide;
+
 
 /**
  * Placeholder class to maintain legacy behavior of including a class in core source to toggle
  * whether or not a shared library is stripped at build time.
- *
- * @hide
  */
+@Hide
 public class AndroidTestBaseUpdater {
 }

@@ -28,6 +28,7 @@ import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
 import com.android.internal.jank.Cuj.CUJ_DESKTOP_MODE_MOVE_WINDOW_TO_DISPLAY
 import com.android.internal.jank.InteractionJankMonitor
+import com.android.window.flags.Flags
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.transition.Transitions
@@ -63,8 +64,16 @@ class DesktopModeMoveToDisplayTransitionHandler(
             startTransaction
                 .setPosition(change.leash, endPosition.x.toFloat(), endPosition.y.toFloat())
                 .setWindowCrop(change.leash, endBounds.width(), endBounds.height())
+            if (Flags.removeMoveToDisplayAnimation()) {
+                startTransaction.setAlpha(change.leash, 1f)
+            }
         }
         startTransaction.apply()
+
+        if (Flags.removeMoveToDisplayAnimation()) {
+            finishCallback.onTransitionFinished(null)
+            return true
+        }
 
         val animator = AnimatorSet()
         animator.playTogether(

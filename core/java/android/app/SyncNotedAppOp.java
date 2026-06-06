@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -52,15 +53,15 @@ public final class SyncNotedAppOp implements Parcelable {
     private final @IntRange(from = 0L, to = AppOpsManager._NUM_OP - 1) int mOpCode;
     /** attributionTag of synchronous appop noted */
     private final @Nullable String mAttributionTag;
+
     /**
      * The package this op applies to
-     * @hide
      */
+    @Hide
     private final @Nullable String mPackageName;
 
     /**
      * Native code relies on parcel ordering, do not change
-     * @hide
      */
     @TestApi
     public SyncNotedAppOp(int opMode, @IntRange(from = 0L) int opCode,
@@ -97,9 +98,8 @@ public final class SyncNotedAppOp implements Parcelable {
      *   attributionTag of synchronous appop noted
      * @param packageName
      *   The package this op applies to
-     *
-     * @hide
      */
+    @Hide
     public SyncNotedAppOp(@IntRange(from = 0L) int opCode, @Nullable String attributionTag,
             @Nullable String packageName) {
         this(AppOpsManager.MODE_IGNORED, opCode, attributionTag, packageName);
@@ -112,9 +112,7 @@ public final class SyncNotedAppOp implements Parcelable {
         return AppOpsManager.opToPublicName(mOpCode);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getOpMode() {
         return mOpMode;
     }
@@ -148,9 +146,8 @@ public final class SyncNotedAppOp implements Parcelable {
 
     /**
      * The package this op applies to
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable String getPackageName() {
         return mPackageName;
@@ -223,7 +220,7 @@ public final class SyncNotedAppOp implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ SyncNotedAppOp(@NonNull android.os.Parcel in) {

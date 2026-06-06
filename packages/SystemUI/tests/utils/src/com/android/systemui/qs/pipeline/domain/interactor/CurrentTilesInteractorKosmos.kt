@@ -19,6 +19,8 @@ package com.android.systemui.qs.pipeline.domain.interactor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.plugins.qs.QSFactory
+import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.qs.external.customTileStatePersister
 import com.android.systemui.qs.external.tileLifecycleManagerFactory
 import com.android.systemui.qs.pipeline.data.repository.customTileAddedRepository
@@ -35,6 +37,19 @@ import com.android.systemui.settings.userTracker
 import com.android.systemui.user.data.repository.userRepository
 import com.android.systemui.user.domain.interactor.fakeHeadlessSystemUserMode
 
+val Kosmos.delegatingQsFactory: QSFactory by
+    Kosmos.Fixture {
+        object : QSFactory {
+            override fun createTile(tileSpec: String): QSTile? {
+                return if (pipelineFlagsRepository.tilesEnabled) {
+                    newQSTileFactory.createTile(tileSpec)
+                } else {
+                    null
+                } ?: qsTileFactory.createTile(tileSpec)
+            }
+        }
+    }
+
 val Kosmos.currentTilesInteractor: CurrentTilesInteractor by
     Kosmos.Fixture {
         CurrentTilesInteractorImpl(
@@ -44,8 +59,7 @@ val Kosmos.currentTilesInteractor: CurrentTilesInteractor by
             minimumTilesRepository,
             retailModeRepository,
             customTileStatePersister,
-            { newQSTileFactory },
-            qsTileFactory,
+            delegatingQsFactory,
             customTileAddedRepository,
             tileLifecycleManagerFactory,
             userTracker,
@@ -55,6 +69,5 @@ val Kosmos.currentTilesInteractor: CurrentTilesInteractor by
             testDispatcher,
             applicationCoroutineScope,
             qsLogger,
-            pipelineFlagsRepository,
         )
     }

@@ -27,6 +27,7 @@ import android.util.MathUtils
 import android.view.Choreographer
 import android.view.Display
 import android.view.Display.DEFAULT_DISPLAY
+import android.view.SurfaceControl
 import android.view.View
 import androidx.annotation.VisibleForTesting
 import androidx.dynamicanimation.animation.FloatPropertyCompat
@@ -36,31 +37,29 @@ import com.android.app.animation.Interpolators
 import com.android.app.tracing.coroutines.TrackTracer
 import com.android.systemui.Dumpable
 import com.android.systemui.Flags
-import com.android.systemui.Flags.spatialModelAppPushback
+import com.android.systemui.Flags.checkDesktopModeForSpacialModelAppPushback
 import com.android.systemui.animation.ShadeInterpolation
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.desktop.DesktopModeRepository
 import com.android.systemui.display.data.repository.FocusedDisplayRepository
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.plugins.statusbar.StatusBarStateController
+import com.android.systemui.scene.shared.flag.DepthControllerCleanupFlag
 import com.android.systemui.shade.ShadeExpansionChangeEvent
 import com.android.systemui.shade.ShadeExpansionListener
 import com.android.systemui.shade.data.repository.ShadeDisplaysRepository
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
-import com.android.systemui.shade.shared.flag.ShadeWindowGoesAround
 import com.android.systemui.statusbar.phone.BiometricUnlockController
-import com.android.systemui.statusbar.phone.BiometricUnlockController.MODE_WAKE_AND_UNLOCK
+import com.android.systemui.statusbar.phone.BiometricUnlockController.MODE_WAKE_AND_DISMISS
 import com.android.systemui.statusbar.phone.DozeParameters
 import com.android.systemui.statusbar.phone.ScrimController
 import com.android.systemui.statusbar.policy.KeyguardStateController
-import com.android.systemui.util.WallpaperController
 import com.android.systemui.wallpapers.domain.interactor.WallpaperInteractor
 import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
-import com.android.wm.shell.appzoomout.AppZoomOut
 import dagger.Lazy
 import java.io.PrintWriter
-import java.util.Optional
 import javax.inject.Inject
 import kotlin.math.max
 import kotlin.math.sign
@@ -81,16 +80,15 @@ constructor(
     private val keyguardStateController: KeyguardStateController,
     private val keyguardInteractor: KeyguardInteractor,
     private val choreographer: Choreographer,
-    private val wallpaperController: WallpaperController,
     private val wallpaperInteractor: WallpaperInteractor,
     private val notificationShadeWindowController: NotificationShadeWindowController,
     private val dozeParameters: DozeParameters,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
-    private val appZoomOutOptional: Optional<AppZoomOut>,
     private val shadeDisplaysRepository: Lazy<ShadeDisplaysRepository>,
     private val focusedDisplayRepository: FocusedDisplayRepository,
     @Application private val applicationScope: CoroutineScope,
+    private val desktopModeRepository: DesktopModeRepository,
     dumpManager: DumpManager,
 ) : ShadeExpansionListener, Dumpable {
     companion object {
@@ -101,10 +99,14 @@ constructor(
         private const val INTERACTION_BLUR_FRACTION = 0.8f
         private const val ANIMATION_BLUR_FRACTION = 1f - INTERACTION_BLUR_FRACTION
         private const val TRANSITION_THRESHOLD = 0.98f
-        private const val PUSHBACK_SCALE_FOR_LAUNCHER = 0.05f;
-        private const val PUSHBACK_SCALE_FOR_APP = 0.025f;
+        private const val PUSHBACK_SCALE_FOR_LAUNCHER = 0.05f
+
+        private const val PUSHBACK_SCALE_FOR_APP = 0.025f
+
         private const val TAG = "DepthController"
     }
+
+    private val shadeDisplayId = shadeDisplaysRepository.get().displayId
 
     lateinit var root: View
     private var keyguardAnimator: Animator? = null
@@ -122,6 +124,7 @@ constructor(
     private var prevShadeVelocity = 0f
     private var prevDozeAmount: Float = 0f
     @VisibleForTesting var wallpaperSupportsAmbientMode: Boolean = false
+
     // tracks whether app launch transition is in progress. This involves two independent factors
     // that control blur, shade expansion and app launch animation from outside sysui.
     // They can complete out of order, this flag will be reset by the animation that finishes later.
@@ -136,12 +139,19 @@ constructor(
 
     // Shade expansion offset that happens when pulling down on a HUN.
     var panelPullDownMinFraction = 0f
+        set(value) {
+            if (DepthControllerCleanupFlag.isEnabled) return
+            field = value
+        }
+
+    var existingStatusBarState: Int? = null
 
     var shadeAnimation = DepthAnimation()
 
     @VisibleForTesting var brightnessMirrorSpring = DepthAnimation()
     var brightnessMirrorVisible: Boolean = false
         set(value) {
+            if (DepthControllerCleanupFlag.isEnabled) return
             field = value
             brightnessMirrorSpring.animateTo(
                 if (value) blurUtils.blurRadiusOfRatio(1f).toInt() else 0
@@ -150,6 +160,7 @@ constructor(
 
     var qsPanelExpansion = 0f
         set(value) {
+            if (DepthControllerCleanupFlag.isEnabled) return
             if (value.isNaN()) {
                 Log.w(TAG, "Invalid qs expansion")
                 return
@@ -162,6 +173,7 @@ constructor(
     /** How much we're transitioning to the full shade */
     var transitionToFullShadeProgress = 0f
         set(value) {
+            if (DepthControllerCleanupFlag.isEnabled) return
             if (field == value) return
             field = value
             scheduleUpdate()
@@ -176,6 +188,7 @@ constructor(
      */
     var blursDisabledForAppLaunch: Boolean = false
         set(value) {
+            if (DepthControllerCleanupFlag.isEnabled) return
             if (field == value) {
                 return
             }
@@ -221,6 +234,7 @@ constructor(
     /** We're unlocking, and should not blur as the panel expansion changes. */
     var blursDisabledForUnlock: Boolean = false
         set(value) {
+            if (DepthControllerCleanupFlag.isEnabled) return
             if (field == value) return
             field = value
             scheduleUpdate()
@@ -240,12 +254,7 @@ constructor(
         }
 
     private val isShadeOnDefaultDisplay: Boolean
-        get() =
-            if (ShadeWindowGoesAround.isEnabled) {
-                shadeDisplaysRepository.get().displayId.value == Display.DEFAULT_DISPLAY
-            } else {
-                true
-            }
+        get() = shadeDisplaysRepository.get().displayId.value == Display.DEFAULT_DISPLAY
 
     /** Blur radius of the wake and unlock animation on this frame, and whether to zoom out. */
     private var wakeAndUnlockBlurRadius = 0f
@@ -292,7 +301,8 @@ constructor(
                 // When the shade is in another display, we don't want to zoom out the background.
                 // Only the default display is supported right now.
                 !isShadeOnDefaultDisplay -> 0f
-                shadeRadius != wakeAndUnlockBlurRadius -> blurRadiusToZoomOut(blurRadius = shadeRadius)
+                shadeRadius != wakeAndUnlockBlurRadius ->
+                    blurRadiusToZoomOut(blurRadius = shadeRadius)
                 else -> 0f
             }
         // Make blur be 0 if it is necessary to stop blur effect.
@@ -306,25 +316,38 @@ constructor(
             blur = 0
         }
 
+        if (zoomOut.isNaN()) {
+            Log.i(TAG, "Invalid zoomOut (NaN). blurRadius: $blur")
+            return Pair(blur, 0f)
+        }
+
         return Pair(blur, zoomOut)
     }
 
     private fun blurRadiusToZoomOut(blurRadius: Float): Float {
-        var zoomOut = MathUtils.saturate(blurUtils.ratioOfBlurRadius(blurRadius))
-        if (shadeModeInteractor.isSplitShade) {
-            zoomOut = 0f
-        }
+        val disableZoomForMode =
+            if (checkDesktopModeForSpacialModelAppPushback()) {
+                desktopModeRepository.isDisplayInDesktopMode(shadeDisplayId.value)
+            } else {
+                null
+            } ?: shadeModeInteractor.isSplitShade
 
-        if (scrimsVisible) {
-            zoomOut = 0f
-        }
+        val zoomOut =
+            when {
+                disableZoomForMode -> 0f
+                scrimsVisible -> 0f
+                else -> MathUtils.saturate(blurUtils.ratioOfBlurRadius(blurRadius))
+            }
         return zoomOut
     }
 
     private val shouldBlurBeOpaque: Boolean
         get() =
-            if (Flags.notificationShadeBlur()) false
-            else scrimsVisible && !areBlursDisabledForAppLaunch
+            if (Flags.notificationShadeBlur()) {
+                false
+            } else {
+                scrimsVisible && !areBlursDisabledForAppLaunch
+            }
 
     @VisibleForTesting
     fun zoomOutAsScale(zoomOutProgress: Float): Float =
@@ -342,7 +365,7 @@ constructor(
             val opaque = shouldBlurBeOpaque
             val blurScale = zoomOutAsScale(zoomOutFromShadeRadius)
             TrackTracer.instantForGroup("shade", "shade_blur_radius", blur)
-            blurUtils.applyBlur(root.viewRootImpl, blur, opaque, blurScale);
+            blurUtils.applyBlur(root.viewRootImpl, blur, opaque, blurScale)
             onBlurApplied(blur, zoomOutFromShadeRadius)
         }
 
@@ -356,9 +379,7 @@ constructor(
     private fun onZoomOutChanged(zoomOutFromShadeRadius: Float) {
         TrackTracer.instantForGroup("shade", "zoom_out", zoomOutFromShadeRadius)
         Log.v(TAG, "onZoomOutChanged $zoomOutFromShadeRadius")
-        if (spatialModelAppPushback()) {
-            keyguardInteractor.setZoomOut(zoomOutFromShadeRadius)
-        }
+        keyguardInteractor.setZoomOut(zoomOutFromShadeRadius)
     }
 
     private val applyZoomOutForFrame =
@@ -374,7 +395,7 @@ constructor(
             override fun onKeyguardFadingAwayChanged() {
                 if (
                     !keyguardStateController.isKeyguardFadingAway ||
-                        biometricUnlockController.mode != MODE_WAKE_AND_UNLOCK
+                        biometricUnlockController.mode != MODE_WAKE_AND_DISMISS
                 ) {
                     return
                 }
@@ -416,6 +437,16 @@ constructor(
     private val statusBarStateCallback =
         object : StatusBarStateController.StateListener {
             override fun onStateChanged(newState: Int) {
+                if (
+                    existingStatusBarState == StatusBarState.KEYGUARD &&
+                        newState == StatusBarState.SHADE &&
+                        keyguardInteractor.isDreaming.value
+                ) {
+                    return
+                }
+
+                existingStatusBarState = newState
+
                 updateShadeAnimationBlur(
                     shadeExpansion,
                     prevTracking,
@@ -515,15 +546,18 @@ constructor(
     }
 
     fun addListener(listener: DepthListener) {
+        if (DepthControllerCleanupFlag.isEnabled) return
         listeners.add(listener)
     }
 
     fun removeListener(listener: DepthListener) {
+        if (DepthControllerCleanupFlag.isEnabled) return
         listeners.remove(listener)
     }
 
     /** Update blurs when pulling down the shade */
     override fun onPanelExpansionChanged(event: ShadeExpansionChangeEvent) {
+        if (DepthControllerCleanupFlag.isEnabled) return
         val rawFraction = event.fraction
         val tracking = event.tracking
         val timestamp = SystemClock.elapsedRealtimeNanos()
@@ -568,7 +602,8 @@ constructor(
     }
 
     fun onTransitionAnimationProgress(progress: Float) {
-        if (!Flags.notificationShadeBlur() || !Flags.moveTransitionAnimationLayer()) return
+        if (DepthControllerCleanupFlag.isEnabled) return
+        if (!Flags.notificationShadeBlur()) return
         // Because the Shade takes a few frames to actually trigger the unblur after a transition
         // has ended, we need to disable it manually, or the opening window itself will be blurred
         // for a few frames due to relative ordering. We do this towards the end, so that the
@@ -578,9 +613,14 @@ constructor(
         }
     }
 
-    fun onTransitionAnimationEnd() {
-        if (!Flags.notificationShadeBlur() || !Flags.moveTransitionAnimationLayer()) return
+    fun onTransitionAnimationEnd(transaction: SurfaceControl.Transaction) {
+        if (DepthControllerCleanupFlag.isEnabled) return
+        if (!Flags.notificationShadeBlur()) return
         blursDisabledForAppLaunch = false
+        val surface = root.viewRootImpl?.surfaceControl
+        if (surface?.isValid == true) {
+            transaction.setBackgroundBlurRadius(surface, 0)
+        }
     }
 
     private fun updateShadeAnimationBlur(
@@ -648,36 +688,29 @@ constructor(
     }
 
     private fun scheduleUpdate() {
+        if (DepthControllerCleanupFlag.isEnabled) return
         val (blur, zoomOutFromShadeRadius) = computeBlurAndZoomOut()
         zoomOutCalculatedFromShadeRadius = zoomOutFromShadeRadius
 
         // Do not blur or zoom out the wallpaper if the blurred wallpaper is not supported.
-        if (!windowRootViewBlurInteractor.isBlurredWallpaperSupported) {
-            return;
+        if (!windowRootViewBlurInteractor.isBlurredWallpaperOnShadeSupported) {
+            return
         }
 
-        if (Flags.bouncerUiRevamp() || Flags.glanceableHubBlurredBackground()) {
-            if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
-                updateScheduled = windowRootViewBlurInteractor.requestBlurForShade(
+        if (windowRootViewBlurInteractor.isBlurCurrentlySupported.value) {
+            updateScheduled =
+                windowRootViewBlurInteractor.requestBlurForShade(
                     blur,
                     zoomOutAsScale(zoomOutFromShadeRadius),
                 )
-                return
-            }
-            // When blur is not supported, zoom out still needs to happen when scheduleUpdate
-            // is invoked and a separate frame callback has to be wired-up to support that.
-            if (!updateScheduled) {
-                updateScheduled = true
-                choreographer.postFrameCallback(applyZoomOutForFrame)
-            }
             return
         }
-        if (updateScheduled) {
-            return
+        // When blur is not supported, zoom out still needs to happen when scheduleUpdate
+        // is invoked and a separate frame callback has to be wired-up to support that.
+        if (!updateScheduled) {
+            updateScheduled = true
+            choreographer.postFrameCallback(applyZoomOutForFrame)
         }
-        updateScheduled = true
-        blurUtils.prepareBlur(root.viewRootImpl, blur)
-        choreographer.postFrameCallback(updateBlurCallback)
     }
 
     /**
@@ -698,7 +731,7 @@ constructor(
             it.println("shouldApplyShadeBlur: ${shouldApplyShadeBlur()}")
             it.println("shadeAnimation: ${shadeAnimation.radius}")
             it.println("brightnessMirrorRadius: ${brightnessMirrorSpring.radius}")
-            it.println("wakeAndUnlockBlurRadius: ${wakeAndUnlockBlurRadius}")
+            it.println("wakeAndUnlockBlurRadius: $wakeAndUnlockBlurRadius")
             it.println("blursDisabledForAppLaunch: $blursDisabledForAppLaunch")
             it.println("appLaunchTransitionIsInProgress: $appLaunchTransitionIsInProgress")
             it.println("qsPanelExpansion: $qsPanelExpansion")

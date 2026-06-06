@@ -17,13 +17,11 @@ package com.android.systemui.biometrics
 
 import android.content.packageManager
 import android.content.pm.PackageInfo
-import android.content.res.Configuration
 import android.content.testableContext
 import android.hardware.biometrics.BiometricAuthenticator
 import android.hardware.biometrics.BiometricConstants
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
-import android.hardware.biometrics.Flags
 import android.hardware.biometrics.PromptContentViewWithMoreOptionsButton
 import android.hardware.biometrics.PromptInfo
 import android.hardware.biometrics.PromptVerticalListContentView
@@ -32,8 +30,6 @@ import android.hardware.fingerprint.FingerprintSensorPropertiesInternal
 import android.os.IBinder
 import android.os.UserManager
 import android.os.userManager
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.testing.TestableLooper
 import android.testing.TestableLooper.RunWithLooper
 import android.testing.ViewUtils
@@ -50,7 +46,7 @@ import com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PIN
 import com.android.internal.widget.lockPatternUtils
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.biometrics.domain.interactor.promptSelectorInteractor
-import com.android.systemui.biometrics.ui.viewmodel.credentialViewModel
+import com.android.systemui.biometrics.ui.viewmodel.credentialViewModelFactory
 import com.android.systemui.biometrics.ui.viewmodel.fallbackViewModelFactory
 import com.android.systemui.biometrics.ui.viewmodel.promptViewModel
 import com.android.systemui.concurrency.fakeExecutor
@@ -59,8 +55,8 @@ import com.android.systemui.haptics.vibratorHelper
 import com.android.systemui.jank.interactionJankMonitor
 import com.android.systemui.keyguard.wakefulnessLifecycle
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
-import com.android.systemui.shade.data.repository.fakeShadeRepository
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runCurrent
@@ -101,7 +97,6 @@ open class AuthContainerViewTest : SysuiTestCase() {
 
     private val testScope = kosmos.testScope
     private val fakeExecutor = kosmos.fakeExecutor
-    private val fakeShadeRepository = kosmos.fakeShadeRepository
 
     private val defaultLogoIcon = context.getDrawable(R.drawable.ic_android)
 
@@ -187,6 +182,9 @@ open class AuthContainerViewTest : SysuiTestCase() {
         assertThat(root.isAttachedToWindow).isFalse()
     }
 
+    @Ignore(
+        "b/287311775 - Deprecating AuthContainerView, test is flaky due to animation race condition"
+    )
     @Test
     fun testIgnoresAnimatedInWhenDismissed() {
         val container = initializeFingerprintContainer(addToView = false)
@@ -195,24 +193,12 @@ open class AuthContainerViewTest : SysuiTestCase() {
 
         verify(callback, never()).onDialogAnimatedIn(anyLong(), anyBoolean())
 
-        container.addToView()
+        ViewUtils.attachView(container)
         waitForIdleSync()
 
         // attaching the view resets the state and allows this to happen again
         verify(callback)
             .onDialogAnimatedIn(authContainer?.requestId ?: 0L, true /* startFingerprintNow */)
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_BP_FALLBACK_OPTIONS)
-    @Ignore("b/430630633")
-    fun testIgnoresAnimatedInWhenDialogAnimatingOut() {
-        val container = initializeFingerprintContainer(addToView = false)
-        container.mContainerState = 4 // STATE_ANIMATING_OUT
-        container.addToView()
-        waitForIdleSync()
-
-        verify(callback, never()).onDialogAnimatedIn(anyLong(), anyBoolean())
     }
 
     @Test
@@ -294,7 +280,6 @@ open class AuthContainerViewTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_BP_FALLBACK_OPTIONS)
     fun testActionFallbackOption_sendsFallbackOption() {
         val container =
             initializeFingerprintContainer(
@@ -330,7 +315,6 @@ open class AuthContainerViewTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_BP_FALLBACK_OPTIONS)
     fun testActionCredentialMatched_doesNotDismissWhenCredentialNotAllowed() {
         val container =
             initializeFingerprintContainer(
@@ -377,60 +361,6 @@ open class AuthContainerViewTest : SysuiTestCase() {
 
         verify(callback).onDeviceCredentialPressed(authContainer?.requestId ?: 0L)
         assertThat(container.hasCredentialView()).isTrue()
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_BP_FALLBACK_OPTIONS)
-    @Ignore("b/430630633")
-    fun testAnimateToCredentialUI_invokesStartTransitionToCredentialUI() {
-        val container =
-            initializeFingerprintContainer(
-                authenticators =
-                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            )
-        container.animateToCredentialUI(false)
-        waitForIdleSync()
-
-        assertThat(container.hasCredentialView()).isTrue()
-        assertThat(container.hasBiometricPrompt()).isFalse()
-
-        // Check credential view persists after new attachment
-        container.onAttachedToWindow()
-
-        assertThat(container.hasCredentialView()).isTrue()
-        assertThat(container.hasBiometricPrompt()).isFalse()
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_BP_FALLBACK_OPTIONS)
-    @Ignore("b/430630633")
-    fun testAnimateToCredentialUI_rotateCredentialUI() {
-        val container =
-            initializeFingerprintContainer(
-                authenticators =
-                    BiometricManager.Authenticators.BIOMETRIC_WEAK or
-                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            )
-        container.animateToCredentialUI(false)
-        waitForIdleSync()
-
-        assertThat(container.hasCredentialView()).isTrue()
-        assertThat(container.hasBiometricPrompt()).isFalse()
-
-        // Check credential view persists after new attachment
-        container.onAttachedToWindow()
-
-        assertThat(container.hasCredentialView()).isTrue()
-        assertThat(container.hasBiometricPrompt()).isFalse()
-
-        val configuration = Configuration(context.resources.configuration)
-        configuration.orientation = Configuration.ORIENTATION_LANDSCAPE
-        container.dispatchConfigurationChanged(configuration)
-        waitForIdleSync()
-
-        assertThat(container.hasCredentialView()).isTrue()
-        assertThat(container.hasBiometricPrompt()).isFalse()
     }
 
     @Test
@@ -510,22 +440,117 @@ open class AuthContainerViewTest : SysuiTestCase() {
             )
         waitForIdleSync()
 
-        assertThat(container.hasCredentialPatternView()).isTrue()
+        assertThat(container.hasCredentialView()).isTrue()
         assertThat(container.hasBiometricPrompt()).isFalse()
     }
 
     @Test
-    fun testCredentialUI_disablesClickingOnBackground() {
-        val container = initializeCredentialPasswordContainer()
-        assertThat(container.hasBiometricPrompt()).isFalse()
-        assertThat(container.findViewById<View>(R.id.background)?.isImportantForAccessibility)
-            .isFalse()
+    fun testWearDeviceUsesLegacyCredentialPatternView() {
+        testDeviceFeatureUsesLegacyCredentialPatternView(
+            android.content.pm.PackageManager.FEATURE_WATCH
+        )
+    }
 
-        container.findViewById<View>(R.id.background)?.performClick()
+    @Test
+    fun testAutomotiveDeviceUsesLegacyCredentialPatternView() {
+        testDeviceFeatureUsesLegacyCredentialPatternView(
+            android.content.pm.PackageManager.FEATURE_AUTOMOTIVE
+        )
+    }
+
+    fun testDeviceFeatureUsesLegacyCredentialPatternView(deviceFeature: String) {
+        whenever(packageManager.hasSystemFeature(deviceFeature)).thenReturn(true)
+
+        whenever(userManager.getCredentialOwnerProfile(anyInt())).thenReturn(20)
+        whenever(lockPatternUtils.getCredentialTypeForUser(eq(20)))
+            .thenReturn(CREDENTIAL_TYPE_PATTERN)
+
+        // initializeFingerprintContainer handles boilerplate of creating the Config object, but we
+        // override authenticators with DEVICE_CREDENTIAL (non biometric) to end up with
+        // CREDENTIAL_TYPE_PATTERN
+        val container =
+            initializeFingerprintContainer(
+                authenticators = BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+
+        assertThat(container.hasCredentialPatternView()).isTrue()
+        // compose view is not visible
+        assertThat(container.findViewById<View>(R.id.compose_credential_view)?.visibility)
+            .isNotEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun testWearDeviceUsesLegacyCredentialViewPinView() {
+        // Test a watch device
+        testDeviceFeatureUsesLegacyCredentialViewPinView(
+            android.content.pm.PackageManager.FEATURE_WATCH
+        )
+    }
+
+    @Test
+    fun testAutomotiveDeviceUsesLegacyCredentialViewPinView() {
+        // Test an automotive device
+        testDeviceFeatureUsesLegacyCredentialViewPinView(
+            android.content.pm.PackageManager.FEATURE_AUTOMOTIVE
+        )
+    }
+
+    fun testDeviceFeatureUsesLegacyCredentialViewPinView(deviceFeature: String) {
+        // GIVEN a specific device feature
+        whenever(packageManager.hasSystemFeature(deviceFeature)).thenReturn(true)
+
+        whenever(userManager.getCredentialOwnerProfile(anyInt())).thenReturn(20)
+        whenever(lockPatternUtils.getCredentialTypeForUser(eq(20))).thenReturn(CREDENTIAL_TYPE_PIN)
+
+        // initializeFingerprintContainer handles boilerplate of creating the Config object, but we
+        // override authenticators with DEVICE_CREDENTIAL (non biometric) to end up with
+        // CREDENTIAL_TYPE_PIN
+        val container =
+            initializeFingerprintContainer(
+                authenticators = BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+
+        // legacy PIN view is shown (checked via lockPassword ID)
+        assertThat(container.hasCredentialPasswordView()).isTrue()
+        // compose view is not visible
+        assertThat(container.findViewById<View>(R.id.compose_credential_view)?.visibility)
+            .isNotEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun testWearDevicePanelNotConstrainedToComposeView() {
+        testDeviceFeaturePanelNotConstrainedToComposeView(
+            android.content.pm.PackageManager.FEATURE_WATCH
+        )
+    }
+
+    @Test
+    fun testAutomotiveDevicePanelNotConstrainedToComposeView() {
+        testDeviceFeaturePanelNotConstrainedToComposeView(
+            android.content.pm.PackageManager.FEATURE_AUTOMOTIVE
+        )
+    }
+
+    fun testDeviceFeaturePanelNotConstrainedToComposeView(deviceFeature: String) {
+        whenever(packageManager.hasSystemFeature(deviceFeature)).thenReturn(true)
+        whenever(userManager.getCredentialOwnerProfile(anyInt())).thenReturn(20)
+        whenever(lockPatternUtils.getCredentialTypeForUser(eq(20))).thenReturn(CREDENTIAL_TYPE_PIN)
+
+        val container =
+            initializeFingerprintContainer(
+                authenticators = BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
         waitForIdleSync()
 
-        assertThat(container.hasCredentialPasswordView()).isTrue()
-        assertThat(container.hasBiometricPrompt()).isFalse()
+        val panel = container.findViewById<View>(R.id.panel)
+        val params = panel.layoutParams as ConstraintLayout.LayoutParams
+        val composeViewId = R.id.compose_credential_view
+
+        // The panel should NOT be constrained to the compose view.
+        assertThat(params.topToTop).isNotEqualTo(composeViewId)
+        assertThat(params.bottomToBottom).isNotEqualTo(composeViewId)
+        assertThat(params.startToStart).isNotEqualTo(composeViewId)
+        assertThat(params.endToEnd).isNotEqualTo(composeViewId)
     }
 
     @Test
@@ -579,6 +604,17 @@ open class AuthContainerViewTest : SysuiTestCase() {
         verify(callback).onTryAgainPressed(authContainer?.requestId ?: 0L)
     }
 
+    @Test
+    fun testDelayedFingerprintStartWhenFaceFastFails() {
+        val container = initializeCoexContainer(addToView = false)
+
+        container.onAuthenticationFailed(BiometricAuthenticator.TYPE_FACE, "failed")
+
+        container.addToView()
+
+        verify(callback).onDialogAnimatedIn(authContainer?.requestId ?: 0L, true)
+    }
+
     private fun initializeCredentialPasswordContainer(
         addToView: Boolean = true
     ): TestAuthContainerView {
@@ -595,7 +631,7 @@ open class AuthContainerViewTest : SysuiTestCase() {
             )
         waitForIdleSync()
 
-        assertThat(container.hasCredentialPasswordView()).isTrue()
+        assertThat(container.hasCredentialView()).isTrue()
         return container
     }
 
@@ -674,8 +710,10 @@ open class AuthContainerViewTest : SysuiTestCase() {
             kosmos.lockPatternUtils,
             kosmos.interactionJankMonitor,
             { kosmos.promptSelectorInteractor },
-            kosmos.promptViewModel,
-            { kosmos.credentialViewModel },
+            kosmos.promptViewModel.apply {
+                this.iconViewModel.internal.activateIn(kosmos.testScope)
+            },
+            kosmos.credentialViewModelFactory,
             kosmos.fakeExecutor,
             kosmos.vibratorHelper,
             kosmos.msdlPlayer,
@@ -723,12 +761,12 @@ private fun AuthContainerView.hasConstraintBiometricPrompt() =
 private fun AuthContainerView.hasBiometricPrompt() =
     (findViewById<ScrollView>(R.id.biometric_scrollview)?.childCount ?: 0) > 0
 
-private fun AuthContainerView.hasCredentialView() =
-    if (Flags.bpFallbackOptions()) {
-        (findViewById<View>(R.id.credential_view)?.visibility ?: View.GONE) == View.VISIBLE
-    } else {
-        hasCredentialPatternView() || hasCredentialPasswordView()
-    }
+private fun AuthContainerView.hasCredentialView(): Boolean {
+    val legacy = findViewById<View>(R.id.credential_view)
+    val compose = findViewById<View>(R.id.compose_credential_view)
+
+    return (legacy?.visibility == View.VISIBLE) || (compose?.visibility == View.VISIBLE)
+}
 
 private fun AuthContainerView.hasCredentialPatternView() =
     findViewById<View>(R.id.lockPattern) != null

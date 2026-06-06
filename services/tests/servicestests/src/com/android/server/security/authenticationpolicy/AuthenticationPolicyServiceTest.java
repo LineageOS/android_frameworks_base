@@ -16,26 +16,41 @@
 
 package com.android.server.security.authenticationpolicy;
 
+import static android.hardware.biometrics.BiometricConstants.BIOMETRIC_ERROR_LOCKOUT;
+import static android.security.Flags.FLAG_SECURE_LOCKDOWN;
+import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
+import static android.security.Flags.secureLockdown;
 import static android.security.authenticationpolicy.AuthenticationPolicyManager.SUCCESS;
 
+import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.PRIMARY_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE;
 import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.SOME_AUTH_REQUIRED_AFTER_ADAPTIVE_AUTH_REQUEST;
-import static com.android.server.security.authenticationpolicy.AuthenticationPolicyService.MAX_ALLOWED_FAILED_AUTH_ATTEMPTS;
+
+import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.annotation.SuppressLint;
 import android.app.KeyguardManager;
+import android.companion.DeviceId;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.res.Resources;
 import android.hardware.biometrics.AuthenticationStateListener;
 import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricRequestConstants;
 import android.hardware.biometrics.BiometricSourceType;
+import android.hardware.biometrics.events.AuthenticationErrorInfo;
 import android.hardware.biometrics.events.AuthenticationFailedInfo;
 import android.hardware.biometrics.events.AuthenticationSucceededInfo;
 import android.os.RemoteException;
@@ -56,6 +71,7 @@ import com.android.server.LocalServices;
 import com.android.server.locksettings.LockSettingsInternal;
 import com.android.server.locksettings.LockSettingsStateListener;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.security.authenticationpolicy.agent.AgentAuthServiceInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;
@@ -66,7 +82,8 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 /**
  * atest FrameworksServicesTests:AuthenticationPolicyServiceTest
@@ -77,13 +94,15 @@ import org.mockito.MockitoAnnotations;
 public class AuthenticationPolicyServiceTest {
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public MockitoRule mockito = MockitoJUnit.rule();
 
     private static final int PRIMARY_USER_ID = 0;
     private static final int MANAGED_PROFILE_USER_ID = 12;
+    private static final int MAX_ALLOWED_FAILED_AUTH_ATTEMPTS = 5;
     private static final int DEFAULT_COUNT_FAILED_AUTH_ATTEMPTS = 0;
-    private static final int REASON_UNKNOWN = 0; // BiometricRequestConstants.RequestReason
 
     private Context mContext;
+    private Resources mResources;
     private AuthenticationPolicyService mAuthenticationPolicyService;
 
     @Mock
@@ -102,17 +121,28 @@ public class AuthenticationPolicyServiceTest {
     private SecureLockDeviceServiceInternal mSecureLockDeviceService;
     @Mock
     private WatchRangingServiceInternal mWatchRangingService;
+    @Mock
+    private AgentAuthServiceInternal mAgentAuthService;
 
     @Captor
     ArgumentCaptor<LockSettingsStateListener> mLockSettingsStateListenerCaptor;
     @Captor
     ArgumentCaptor<AuthenticationStateListener> mAuthenticationStateListenerCaptor;
 
+    @SuppressLint("VisibleForTests")
     @Before
     public void setUp() {
-        MockitoAnnotations.initMocks(this);
-
         mContext = spy(ApplicationProvider.getApplicationContext());
+        mResources = spy(mContext.getResources());
+
+        when(mContext.getResources()).thenReturn(mResources);
+        when(mResources.getBoolean(
+                com.android.internal.R.bool.config_enableFailedAuthLock)).thenReturn(true);
+        when(mResources.getInteger(
+                com.android.internal.R.integer.config_maxAllowedFailedAuthAttempts))
+                .thenReturn(MAX_ALLOWED_FAILED_AUTH_ATTEMPTS);
+        when(mResources.getBoolean(
+                com.android.internal.R.bool.config_enableFailedAuthLockToggle)).thenReturn(true);
 
         assumeTrue("Adaptive auth is disabled on device",
                 !mContext.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE));
@@ -128,14 +158,16 @@ public class AuthenticationPolicyServiceTest {
         LocalServices.addService(UserManagerInternal.class, mUserManager);
         LocalServices.removeServiceForTest(WatchRangingServiceInternal.class);
         LocalServices.addService(WatchRangingServiceInternal.class, mWatchRangingService);
-        if (android.security.Flags.secureLockdown()) {
+        LocalServices.removeServiceForTest(AgentAuthServiceInternal.class);
+        LocalServices.addService(AgentAuthServiceInternal.class, mAgentAuthService);
+
+        if (secureLockdown()) {
             LocalServices.removeServiceForTest(SecureLockDeviceServiceInternal.class);
             LocalServices.addService(SecureLockDeviceServiceInternal.class,
                     mSecureLockDeviceService);
         }
 
-        mAuthenticationPolicyService = new AuthenticationPolicyService(
-                mContext, mLockPatternUtils);
+        mAuthenticationPolicyService = new AuthenticationPolicyService(mContext, mLockPatternUtils);
         mAuthenticationPolicyService.init();
 
         verify(mLockSettings).registerLockSettingsStateListener(
@@ -146,6 +178,7 @@ public class AuthenticationPolicyServiceTest {
         // Set PRIMARY_USER_ID as the parent of MANAGED_PROFILE_USER_ID
         when(mUserManager.getProfileParentId(eq(MANAGED_PROFILE_USER_ID)))
                 .thenReturn(PRIMARY_USER_ID);
+
         if (android.security.Flags.secureLockdown()) {
             when(mSecureLockDeviceService.enableSecureLockDevice(eq(UserHandle.of(PRIMARY_USER_ID)),
                     any())).thenReturn(SUCCESS);
@@ -161,10 +194,102 @@ public class AuthenticationPolicyServiceTest {
         LocalServices.removeServiceForTest(LockSettingsInternal.class);
         LocalServices.removeServiceForTest(WindowManagerInternal.class);
         LocalServices.removeServiceForTest(UserManagerInternal.class);
-        if (android.security.Flags.secureLockdown()) {
+        if (secureLockdown()) {
             LocalServices.removeServiceForTest(SecureLockDeviceServiceInternal.class);
         }
         toggleAdaptiveAuthSettingsOverride(PRIMARY_USER_ID, false /* disable */);
+    }
+
+    @Test
+    @EnableFlags({android.security.Flags.FLAG_FAILED_AUTH_LOCK_TOGGLE})
+    public void testConfig_failedAuthLock_whenDisabled() throws RemoteException {
+        // The feature is disabled in config. In this case, the toggle config value (true or false)
+        // doesn't matter
+        clearSettingsAndInitService(false /* featureEnabled */, true /* toggleEnabled */);
+
+        // Verify that the setting was not written
+        assertThrows(Settings.SettingNotFoundException.class, () -> {
+            Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.DISABLE_ADAPTIVE_AUTH_LIMIT_LOCK, PRIMARY_USER_ID);
+        });
+
+        // Five failed biometric auth attempts
+        for (int i = 0; i < MAX_ALLOWED_FAILED_AUTH_ATTEMPTS; i++) {
+            mAuthenticationStateListenerCaptor.getValue().onAuthenticationFailed(
+                    authFailedInfo(PRIMARY_USER_ID));
+        }
+        waitForAuthCompletion();
+
+        // Verify that there are no reported failed auth attempts and that the device is never
+        // locked, because the failed auth lock feature is completely disabled in config
+        verifyNotLockDevice(DEFAULT_COUNT_FAILED_AUTH_ATTEMPTS /* expectedCntFailedAttempts */,
+                PRIMARY_USER_ID);
+    }
+
+    @Test
+    @EnableFlags({android.security.Flags.FLAG_FAILED_AUTH_LOCK_TOGGLE})
+    public void testConfig_failedAuthLockToggle_whenDisabled() throws RemoteException {
+        // The feature is enabled, but the toggle is disabled in config
+        clearSettingsAndInitService(true /* featureEnabled */, false /* toggleEnabled */);
+
+        // Verify that the setting was not written because the toggle is disabled
+        assertThrows(Settings.SettingNotFoundException.class, () -> {
+            Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.DISABLE_ADAPTIVE_AUTH_LIMIT_LOCK, PRIMARY_USER_ID);
+        });
+
+        // Five failed biometric auth attempts
+        for (int i = 0; i < MAX_ALLOWED_FAILED_AUTH_ATTEMPTS; i++) {
+            mAuthenticationStateListenerCaptor.getValue().onAuthenticationFailed(
+                    authFailedInfo(PRIMARY_USER_ID));
+        }
+        waitForAuthCompletion();
+
+        // Verify that the device is locked, because the toggle is disabled in config, and thus the
+        // feature can't be disabled by users in settings on non-debuggable builds
+        verifyAdaptiveAuthLocksDevice(PRIMARY_USER_ID);
+    }
+
+    @Test
+    @EnableFlags({android.security.Flags.FLAG_FAILED_AUTH_LOCK_TOGGLE})
+    public void testConfig_failedAuthLockToggle_whenEnabled() throws RemoteException {
+        // The feature and the toggle are enabled in config
+        clearSettingsAndInitService(true /* featureEnabled */, true /* toggleEnabled */);
+
+        // Verify that the setting was written with the default value (0 means the feature is
+        // enabled)
+        assertEquals(0, Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                Settings.Secure.DISABLE_ADAPTIVE_AUTH_LIMIT_LOCK, -1, PRIMARY_USER_ID));
+
+        // Five failed biometric auth attempts
+        for (int i = 0; i < MAX_ALLOWED_FAILED_AUTH_ATTEMPTS; i++) {
+            mAuthenticationStateListenerCaptor.getValue().onAuthenticationFailed(
+                    authFailedInfo(PRIMARY_USER_ID));
+        }
+        waitForAuthCompletion();
+
+        // Verify that the device is locked
+        verifyAdaptiveAuthLocksDevice(PRIMARY_USER_ID);
+    }
+
+    private void clearSettingsAndInitService(boolean featureEnabled, boolean toggleEnabled) {
+        // Ensure that the setting does not exist beforehand to test the initialization logic
+        Settings.Secure.putStringForUser(mContext.getContentResolver(),
+                Settings.Secure.DISABLE_ADAPTIVE_AUTH_LIMIT_LOCK, null, PRIMARY_USER_ID);
+
+        // Change the feature and the toggle configs
+        when(mResources.getBoolean(com.android.internal.R.bool.config_enableFailedAuthLock))
+                .thenReturn(featureEnabled);
+        when(mResources.getBoolean(com.android.internal.R.bool.config_enableFailedAuthLockToggle))
+                .thenReturn(toggleEnabled);
+
+        // Re-initialize the service to trigger setting initialization
+        mAuthenticationPolicyService = new AuthenticationPolicyService(mContext, mLockPatternUtils);
+        mAuthenticationPolicyService.init();
+
+        // Re-capture the listener from the new service instance
+        verify(mBiometricManager, atLeastOnce()).registerAuthenticationStateListener(
+                mAuthenticationStateListenerCaptor.capture());
     }
 
     @Test
@@ -214,7 +339,7 @@ public class AuthenticationPolicyServiceTest {
         }
         waitForAuthCompletion();
 
-        verifyLockDevice(PRIMARY_USER_ID);
+        verifyAdaptiveAuthLocksDevice(PRIMARY_USER_ID);
     }
 
     @Test
@@ -225,6 +350,52 @@ public class AuthenticationPolicyServiceTest {
         waitForAuthCompletion();
 
         verifyNotLockDevice(DEFAULT_COUNT_FAILED_AUTH_ATTEMPTS /* expectedCntFailedAttempts */,
+                PRIMARY_USER_ID);
+    }
+
+    @Test
+    @EnableFlags({FLAG_SECURE_LOCK_DEVICE, FLAG_SECURE_LOCKDOWN})
+    public void testSecureLockDeviceServiceNotified_onSuccessfulBiometricAuth()
+            throws RemoteException {
+        when(mSecureLockDeviceService.isSecureLockDeviceEnabled()).thenReturn(true);
+        mAuthenticationStateListenerCaptor.getValue().onAuthenticationSucceeded(
+                authSuccessInfo(PRIMARY_USER_ID));
+        waitForAuthCompletion();
+        verify(mSecureLockDeviceService).onStrongBiometricAuthenticationSuccess(
+                eq(UserHandle.of(PRIMARY_USER_ID)));
+    }
+
+    @Test
+    @EnableFlags({FLAG_SECURE_LOCK_DEVICE, FLAG_SECURE_LOCKDOWN})
+    public void testSecureLockDeviceResetsPrimaryAuthFlag_onBiometricLockout()
+            throws RemoteException {
+        when(mSecureLockDeviceService.isSecureLockDeviceEnabled()).thenReturn(true);
+        mAuthenticationStateListenerCaptor.getValue().onAuthenticationError(
+                authErrorInfo(BIOMETRIC_ERROR_LOCKOUT));
+        waitForAuthCompletion();
+        verify(mLockPatternUtils).requireStrongAuth(
+                eq(PRIMARY_AUTH_REQUIRED_FOR_SECURE_LOCK_DEVICE), eq(UserHandle.USER_ALL));
+    }
+
+    @Test
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    public void testAdaptiveAuthDisabled_whenSecureLockDeviceEnabled()
+            throws RemoteException {
+        // Secure lock device is enabled
+        when(mSecureLockDeviceService.isSecureLockDeviceEnabled()).thenReturn(true);
+
+        // Device is currently locked and Keyguard is showing
+        when(mKeyguardManager.isDeviceLocked(PRIMARY_USER_ID)).thenReturn(true);
+        when(mKeyguardManager.isKeyguardLocked()).thenReturn(true);
+
+        // Fail biometric auth 5 times
+        for (int i = 0; i < MAX_ALLOWED_FAILED_AUTH_ATTEMPTS; i++) {
+            mAuthenticationStateListenerCaptor.getValue().onAuthenticationFailed(
+                    authFailedInfo(PRIMARY_USER_ID));
+        }
+        waitForAuthCompletion();
+
+        verifyNotLockDevice(MAX_ALLOWED_FAILED_AUTH_ATTEMPTS /* expectedCntFailedAttempts */,
                 PRIMARY_USER_ID);
     }
 
@@ -256,7 +427,6 @@ public class AuthenticationPolicyServiceTest {
     }
 
     @Test
-    @EnableFlags({android.security.Flags.FLAG_DISABLE_ADAPTIVE_AUTH_COUNTER_LOCK})
     public void testReportAuthAttempt_biometricAuthFailed_multiple_deviceCurrentlyNotLocked_deviceLockEnabled()
             throws RemoteException {
         testReportAuthAttempt_biometricAuthFailed_multiple_deviceCurrentlyNotLocked(
@@ -264,7 +434,6 @@ public class AuthenticationPolicyServiceTest {
     }
 
     @Test
-    @EnableFlags({android.security.Flags.FLAG_DISABLE_ADAPTIVE_AUTH_COUNTER_LOCK})
     public void testReportAuthAttempt_biometricAuthFailed_multiple_deviceCurrentlyNotLocked_deviceLockDisabled()
             throws RemoteException {
         toggleAdaptiveAuthSettingsOverride(PRIMARY_USER_ID, true /* disabled */);
@@ -285,7 +454,7 @@ public class AuthenticationPolicyServiceTest {
         waitForAuthCompletion();
 
         if (enabled) {
-            verifyLockDevice(PRIMARY_USER_ID);
+            verifyAdaptiveAuthLocksDevice(PRIMARY_USER_ID);
         } else {
             verifyNotLockDevice(MAX_ALLOWED_FAILED_AUTH_ATTEMPTS, PRIMARY_USER_ID);
         }
@@ -324,7 +493,6 @@ public class AuthenticationPolicyServiceTest {
     }
 
     @Test
-    @EnableFlags({android.security.Flags.FLAG_DISABLE_ADAPTIVE_AUTH_COUNTER_LOCK})
     public void testReportAuthAttempt_primaryAuthAndBiometricAuthFailed_primaryUser_deviceLockEnabled()
             throws RemoteException {
         testReportAuthAttempt_primaryAuthAndBiometricAuthFailed_primaryUser(
@@ -332,7 +500,6 @@ public class AuthenticationPolicyServiceTest {
     }
 
     @Test
-    @EnableFlags({android.security.Flags.FLAG_DISABLE_ADAPTIVE_AUTH_COUNTER_LOCK})
     public void testReportAuthAttempt_primaryAuthAndBiometricAuthFailed_primaryUser_deviceLockDisabled()
             throws RemoteException {
         toggleAdaptiveAuthSettingsOverride(PRIMARY_USER_ID, true /* disabled */);
@@ -341,7 +508,6 @@ public class AuthenticationPolicyServiceTest {
     }
 
     @Test
-    @DisableFlags({android.security.Flags.FLAG_DISABLE_ADAPTIVE_AUTH_COUNTER_LOCK})
     @EnableFlags({android.security.Flags.FLAG_FAILED_AUTH_LOCK_TOGGLE})
     public void testReportAuthAttempt_primaryAuthAndBiometricAuthFailed_primaryUserAndProfile_deviceLockDisabled()
             throws RemoteException {
@@ -371,14 +537,13 @@ public class AuthenticationPolicyServiceTest {
         waitForAuthCompletion();
 
         if (enabled) {
-            verifyLockDevice(PRIMARY_USER_ID);
+            verifyAdaptiveAuthLocksDevice(PRIMARY_USER_ID);
         } else {
             verifyNotLockDevice(MAX_ALLOWED_FAILED_AUTH_ATTEMPTS, PRIMARY_USER_ID);
         }
     }
 
     @Test
-    @DisableFlags({android.security.Flags.FLAG_DISABLE_ADAPTIVE_AUTH_COUNTER_LOCK})
     @EnableFlags({android.security.Flags.FLAG_FAILED_AUTH_LOCK_TOGGLE})
     public void testReportAuthAttempt_primaryAuthAndBiometricAuthFailed_profile_deviceLockEnabled()
             throws RemoteException {
@@ -405,7 +570,7 @@ public class AuthenticationPolicyServiceTest {
         waitForAuthCompletion();
 
         if (enabled) {
-            verifyLockDevice(MANAGED_PROFILE_USER_ID);
+            verifyAdaptiveAuthLocksDevice(MANAGED_PROFILE_USER_ID);
         } else {
             verifyNotLockDevice(MAX_ALLOWED_FAILED_AUTH_ATTEMPTS, MANAGED_PROFILE_USER_ID);
         }
@@ -417,7 +582,7 @@ public class AuthenticationPolicyServiceTest {
         verify(mWindowManager, never()).lockNow();
     }
 
-    private void verifyLockDevice(int userId) {
+    private void verifyAdaptiveAuthLocksDevice(int userId) {
         assertEquals(MAX_ALLOWED_FAILED_AUTH_ATTEMPTS,
                 mAuthenticationPolicyService.mFailedAttemptsForUser.get(userId));
         verify(mLockPatternUtils).requireStrongAuth(
@@ -440,12 +605,17 @@ public class AuthenticationPolicyServiceTest {
 
     private AuthenticationSucceededInfo authSuccessInfo(int userId) {
         return new AuthenticationSucceededInfo.Builder(BiometricSourceType.FINGERPRINT,
-                REASON_UNKNOWN, true, userId).build();
+                BiometricRequestConstants.REASON_UNKNOWN, true, userId).build();
+    }
+
+    private AuthenticationErrorInfo authErrorInfo(int errCode) {
+        return new AuthenticationErrorInfo.Builder(BiometricSourceType.FINGERPRINT,
+                BiometricRequestConstants.REASON_UNKNOWN, "errString", errCode).build();
     }
 
     private AuthenticationFailedInfo authFailedInfo(int userId) {
-        return new AuthenticationFailedInfo.Builder(BiometricSourceType.FINGERPRINT, REASON_UNKNOWN,
-                userId).build();
+        return new AuthenticationFailedInfo.Builder(BiometricSourceType.FINGERPRINT,
+                BiometricRequestConstants.REASON_UNKNOWN, userId).build();
     }
 
     private void toggleAdaptiveAuthSettingsOverride(int userId, boolean disable) {

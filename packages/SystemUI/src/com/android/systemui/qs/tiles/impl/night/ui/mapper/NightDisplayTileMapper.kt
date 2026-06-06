@@ -48,17 +48,18 @@ constructor(
             supportedActions =
                 setOf(QSTileState.UserAction.CLICK, QSTileState.UserAction.LONG_CLICK)
             sideViewIcon = QSTileState.SideViewIcon.None
-            val iconRes: Int
+            val iconResId: Int
             if (data.isActivated) {
                 activationState = QSTileState.ActivationState.ACTIVE
-                iconRes = R.drawable.qs_nightlight_icon_on
+                iconResId = R.drawable.qs_nightlight_icon_on
             } else {
                 activationState = QSTileState.ActivationState.INACTIVE
-                iconRes = R.drawable.qs_nightlight_icon_off
+                iconResId = R.drawable.qs_nightlight_icon_off
             }
 
-            icon = Icon.Loaded(resources.getDrawable(iconRes, theme), null, iconRes)
-
+            if (iconResId != config.uiConfig.iconRes) {
+                icon = Icon.Loaded(resources.getDrawable(iconResId, theme), null, iconResId)
+            }
             secondaryLabel = getSecondaryLabel(data, resources)
 
             contentDescription =

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+    <style name="style1">
+        <item name="mySize">16sp</item>
+        <item name="myEnabled" android:featureFlag="android.content.res.test_flag_1">true</item>
+        <item name="myEnabled" android:featureFlag="!android.content.res.test_flag_1">false</item>
+        <item name="myColor">#ffff0000</item>
+    </style>
+
+    <!-- Style to verify that flagged bag elements override unflagged elements of the same name -->
+    <style name="style_override">
+        <item name="myEnabled">false</item>
+        <item name="myEnabled" android:featureFlag="android.content.res.test_flag_1">true</item>
+    </style>
+
+    <!-- Style to verify flagged resource item resolution in inherited styles -->
+    <style name="style2" parent="style1">
+        <item name="myColor" android:featureFlag="android.content.res.test_flag_1">#ff00ff00</item>
+    </style>
+</resources>

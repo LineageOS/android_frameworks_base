@@ -16,6 +16,7 @@
 
 package android.net.wifi;
 
+import android.annotation.Hide;
 import android.os.Build;
 import android.os.ServiceManager;
 import android.os.SystemProperties;
@@ -26,8 +27,8 @@ import com.android.internal.net.ConnectivityBlobStore;
 
 /**
  * Database blob store for Wifi.
- * @hide
  */
+@Hide
 public class WifiBlobStore extends ConnectivityBlobStore {
     private static final String TAG = "WifiBlobStore";
     private static final String DB_NAME = "WifiBlobStore.db";
@@ -60,9 +61,8 @@ public class WifiBlobStore extends ConnectivityBlobStore {
      * NonStandardCertCallback was added in Android U, allowing supplicant to access the
      * WifiKeystore APIs, which access WifiBlobstore. Previously, supplicant used
      * WifiKeystoreHalConnector to access values stored in Legacy Keystore.
-     *
-     * @hide
      */
+    @Hide
     public static boolean supplicantCanAccessBlobstore() {
         return sIsVendorApiLevelGreaterThanT;
     }

@@ -16,6 +16,7 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.RemoteException;
@@ -23,16 +24,15 @@ import android.os.RemoteException;
 /**
  * <p><code>ConvertCredentialCallback</code> handles convertCredentialResponse from Autofill
  * Service.
- *
- * @hide
  */
+@Hide
 public final class ConvertCredentialCallback {
 
     private static final String TAG = "ConvertCredentialCallback";
 
     private final IConvertCredentialCallback mCallback;
 
-    /** @hide */
+    @Hide
     public ConvertCredentialCallback(IConvertCredentialCallback callback) {
         mCallback = callback;
     }

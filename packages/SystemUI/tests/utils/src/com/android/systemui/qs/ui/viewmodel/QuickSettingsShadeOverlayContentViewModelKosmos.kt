@@ -17,15 +17,23 @@
 package com.android.systemui.qs.ui.viewmodel
 
 import android.content.applicationContext
+import android.content.res.mainResources
+import com.android.systemui.accessibility.domain.interactor.nightDisplayButtonInteractor
 import com.android.systemui.desktop.domain.interactor.desktopInteractor
+import com.android.systemui.development.ui.viewmodel.buildNumberViewModelFactory
+import com.android.systemui.keyguard.ui.transitions.blurConfig
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.qs.panels.domain.interactor.qsPanelAppearanceInteractor
 import com.android.systemui.qs.panels.ui.viewmodel.toolbar.toolbarViewModelFactory
 import com.android.systemui.qs.tiles.dialog.audioDetailsViewModelFactory
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.domain.interactor.shadeModeInteractor
 import com.android.systemui.statusbar.notification.stack.domain.interactor.notificationStackAppearanceInteractor
+import com.android.systemui.statusbar.ui.systemBarUtilsState
+import com.android.systemui.user.domain.interactor.selectedUserInteractor
+import com.android.systemui.volume.dialog.domain.interactor.expandedAudioTileDetailsFeatureInteractor
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.audioStreamSliderViewModelFactory
 import com.android.systemui.window.domain.interactor.windowRootViewBlurInteractor
 import kotlinx.coroutines.CoroutineScope
@@ -44,12 +52,21 @@ val Kosmos.quickSettingsShadeOverlayContentViewModelFactory:
                     sceneInteractor = sceneInteractor,
                     desktopInteractor = desktopInteractor,
                     notificationStackAppearanceInteractor = notificationStackAppearanceInteractor,
-                    shadeContext = applicationContext,
+                    context = applicationContext,
+                    resources = mainResources,
+                    systemBarUtilsState = systemBarUtilsState,
                     audioDetailsViewModelFactory = audioDetailsViewModelFactory,
                     audioStreamSliderViewModelFactory = audioStreamSliderViewModelFactory,
+                    buildNumberViewModelFactory = buildNumberViewModelFactory,
                     volumeSliderCoroutineScope = volumeSliderCoroutineScope,
                     toolbarViewModelFactory = toolbarViewModelFactory,
+                    blurConfig = blurConfig,
                     windowRootViewBlurInteractor = windowRootViewBlurInteractor,
+                    qsPanelAppearanceInteractor = qsPanelAppearanceInteractor,
+                    expandedAudioTileDetailsFeatureInteractor =
+                        expandedAudioTileDetailsFeatureInteractor,
+                    selectedUserInteractor = selectedUserInteractor,
+                    nightDisplayButtonInteractor = nightDisplayButtonInteractor,
                 )
             }
         }

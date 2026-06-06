@@ -16,15 +16,15 @@
 
 package android.hardware.face;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * Data model for a frame captured during face authentication.
- *
- * @hide
  */
+@Hide
 public final class FaceAuthenticationFrame implements Parcelable {
     @NonNull private final FaceDataFrame mData;
 

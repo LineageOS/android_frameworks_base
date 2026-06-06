@@ -19,7 +19,6 @@ import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.ObservableTransitionState
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.communal.domain.interactor.communalSceneInteractor
 import com.android.systemui.communal.shared.model.CommunalScenes
@@ -36,6 +35,7 @@ import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.keyguard.wakefulnessLifecycle
 import com.android.systemui.kosmos.testCase
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.notifications.visualalerts.headsup.data.repository.FakeHeadsUpRowRepository
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.plugins.statusbar.statusBarStateController
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
@@ -52,7 +52,6 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntryB
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifStabilityManager
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.Pluggable.PluggableListener
 import com.android.systemui.statusbar.notification.collection.notifPipeline
-import com.android.systemui.statusbar.notification.data.repository.FakeHeadsUpRowRepository
 import com.android.systemui.statusbar.notification.stack.data.repository.FakeHeadsUpNotificationRepository
 import com.android.systemui.statusbar.notification.stack.data.repository.headsUpNotificationRepository
 import com.android.systemui.statusbar.notification.visibilityLocationProvider
@@ -65,8 +64,6 @@ import com.google.common.truth.Truth.assertThat
 import kotlin.test.Test
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
-import org.junit.Assume.assumeFalse
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
@@ -110,8 +107,7 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
-            return FlagsParameterization.allCombinationsOf(Flags.FLAG_STABILIZE_HEADS_UP_GROUP_V2)
-                .andSceneContainer()
+            return FlagsParameterization.allCombinationsOf().andSceneContainer()
         }
     }
 
@@ -154,7 +150,7 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
         kosmos.statusBarStateController = mock()
         // TODO(377868472) only override this when SceneContainer is disabled
         kosmos.shadeAnimationInteractor =
-            ShadeAnimationInteractorLegacyImpl(ShadeAnimationRepository(), shadeRepository)
+            ShadeAnimationInteractorLegacyImpl(ShadeAnimationRepository(), shadeRepository, mock())
     }
 
     @Test
@@ -696,25 +692,8 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
-    fun everyChangeAllowed_onReorderingEnabled_legacy() =
+    fun everyChangeAllowed_whenNoActiveHeadsUpGroup() =
         testScope.runTest {
-            assumeFalse(StabilizeHeadsUpGroup.isEnabled)
-            // GIVEN - reordering is allowed.
-            setPulsing(false)
-            setPanelExpanded(false)
-
-            // THEN
-            assertThat(notifStabilityManager.isEveryChangeAllowed()).isTrue()
-            assertThat(notifStabilityManager.isParentChangeAllowed(entry)).isTrue()
-            assertThat(notifStabilityManager.isGroupPruneAllowed(groupEntry)).isTrue()
-            assertThat(notifStabilityManager.isSectionChangeAllowed(entry)).isTrue()
-            assertThat(notifStabilityManager.isEntryReorderingAllowed(entry)).isTrue()
-        }
-
-    @Test
-    fun everyChangeAllowed_noActiveHeadsUpGroup_onReorderingEnabled() =
-        testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -731,9 +710,8 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
         }
 
     @Test
-    fun everyChangeDisallowed_activeHeadsUpGroup_onReorderingEnabled() =
+    fun everyChangeDisallowed_whenActiveHeadsUpGroup() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -748,7 +726,6 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun nonHeadsUpGroup_changesAllowed_onReorderingEnabled() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -776,7 +753,6 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun headsUpGroup_changesDisallowed_onReorderingEnabled() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -810,7 +786,6 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun headsUpGroupSummaries_changesDisallowed_onReorderingEnabled() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -846,7 +821,6 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun notificationInNonHUNGroup_changesAllowed_onReorderingEnabled() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -882,7 +856,6 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     @Test
     fun notificationInHUNGroup_changesDisallowed_reorderingEnabled() =
         testScope.runTest {
-            assumeTrue(StabilizeHeadsUpGroup.isEnabled)
             // GIVEN - reordering is allowed.
             setPulsing(false)
             setPanelExpanded(false)
@@ -923,7 +896,7 @@ class VisualStabilityCoordinatorTest(flags: FlagsParameterization) : SysuiTestCa
     }
 
     private fun setActivityLaunching(activityLaunching: Boolean) {
-        kosmos.shadeAnimationInteractor.setIsLaunchingActivity(activityLaunching)
+        kosmos.shadeAnimationInteractor.setIsLaunchingActivity(activityLaunching, "test")
         testScope.testScheduler.runCurrent()
     }
 

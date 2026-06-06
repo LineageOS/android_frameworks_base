@@ -18,6 +18,7 @@ package android.content.pm;
 
 import static android.content.res.Resources.ID_NULL;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -46,8 +47,6 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
     /**
      * A string resource identifier (in the package's resources) used to request the permissions.
      * From the "request" attribute or, if not set, 0.
-     *
-     * @hide
      */
     @SystemApi
     public @StringRes int requestRes;
@@ -58,8 +57,6 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
      *
      * From the "requestDetail" attribute or, if not set, {@link
      * android.content.res.Resources#ID_NULL}.
-     *
-     * @hide
      */
     @SystemApi
     public final @StringRes int requestDetailResourceId;
@@ -70,8 +67,6 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
      *
      * From the "backgroundRequest" attribute or, if not set, {@link
      * android.content.res.Resources#ID_NULL}.
-     *
-     * @hide
      */
     @SystemApi
     public final @StringRes int backgroundRequestResourceId;
@@ -82,8 +77,6 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
      *
      * From the "backgroundRequestDetail" attribute or, if not set, {@link
      * android.content.res.Resources#ID_NULL}.
-     *
-     * @hide
      */
     @SystemApi
     public final @StringRes int backgroundRequestDetailResourceId;
@@ -102,7 +95,7 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
      */
     public static final int FLAG_PERSONAL_INFO = 1<<0;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_PERSONAL_INFO,
     })
@@ -120,9 +113,7 @@ public class PermissionGroupInfo extends PackageItemInfo implements Parcelable {
      */
     public int priority;
 
-    /**
-     * @hide
-     */
+    @Hide
     public PermissionGroupInfo(@StringRes int requestDetailResourceId,
             @StringRes int backgroundRequestResourceId,
             @StringRes int backgroundRequestDetailResourceId) {

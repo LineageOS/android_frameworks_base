@@ -23,6 +23,7 @@ import static android.hardware.input.KeyboardLayoutSelectionResult.LAYOUT_SELECT
 import static android.hardware.input.KeyboardLayoutSelectionResult.LAYOUT_SELECTION_CRITERIA_DEFAULT;
 
 import android.annotation.AnyThread;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -71,7 +72,6 @@ import android.view.inputmethod.InputMethodSubtype;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.inputmethod.InputMethodSubtypeHandle;
 import com.android.internal.messages.nano.SystemMessageProto;
 import com.android.internal.notification.SystemNotificationChannels;
 import com.android.internal.util.XmlUtils;
@@ -96,9 +96,8 @@ import java.util.Set;
 
 /**
  * A component of {@link InputManagerService} responsible for managing Physical Keyboard layouts.
- *
- * @hide
  */
+@Hide
 class KeyboardLayoutManager implements InputManager.InputDeviceListener {
 
     private static final String TAG = "KeyboardLayoutManager";
@@ -620,23 +619,24 @@ class KeyboardLayoutManager implements InputManager.InputDeviceListener {
     }
 
     @AnyThread
-    public void onInputMethodSubtypeChanged(@UserIdInt int userId,
-            @Nullable InputMethodSubtypeHandle subtypeHandle,
+    public void onInputMethodSubtypeChanged(@UserIdInt int userId, @Nullable InputMethodInfo imi,
             @Nullable InputMethodSubtype subtype) {
-        if (subtypeHandle == null) {
+        if (imi == null || subtype == null) {
             if (DEBUG) {
                 Slog.d(TAG, "No InputMethod is running, ignoring change");
             }
             return;
         }
         synchronized (mImeInfoLock) {
-            if (mCurrentImeInfo == null || !subtypeHandle.equals(mCurrentImeInfo.mImeSubtypeHandle)
+            if (mCurrentImeInfo == null || !Objects.equals(imi.getId(), mCurrentImeInfo.mImeId)
+                    || !subtype.equals(mCurrentImeInfo.mImeSubtype)
                     || mCurrentImeInfo.mUserId != userId) {
-                mCurrentImeInfo = new ImeInfo(userId, subtypeHandle, subtype);
+                mCurrentImeInfo = new ImeInfo(userId, imi, subtype);
                 mHandler.sendEmptyMessage(MSG_RELOAD_KEYBOARD_LAYOUTS);
                 if (DEBUG) {
-                    Slog.d(TAG, "InputMethodSubtype changed: userId=" + userId
-                            + " subtypeHandle=" + subtypeHandle);
+                    Slog.d(TAG,
+                            "InputMethodSubtype changed: userId=" + userId + " imeId=" + imi.getId()
+                                    + " subtype=" + subtype);
                 }
             }
         }
@@ -756,7 +756,7 @@ class KeyboardLayoutManager implements InputManager.InputDeviceListener {
             }
         }
 
-        if (imeInfo == null || imeInfo.mImeSubtypeHandle == null || imeInfo.mImeSubtype == null) {
+        if (imeInfo == null || imeInfo.mImeSubtype == null) {
             // Can't auto select layout based on IME info is null
             return FAILED;
         }
@@ -1191,19 +1191,14 @@ class KeyboardLayoutManager implements InputManager.InputDeviceListener {
     @VisibleForTesting
     public static class ImeInfo {
         @UserIdInt int mUserId;
-        @NonNull InputMethodSubtypeHandle mImeSubtypeHandle;
+        @NonNull String mImeId;
         @Nullable InputMethodSubtype mImeSubtype;
-
-        ImeInfo(@UserIdInt int userId, @NonNull InputMethodSubtypeHandle imeSubtypeHandle,
-                @Nullable InputMethodSubtype imeSubtype) {
-            mUserId = userId;
-            mImeSubtypeHandle = imeSubtypeHandle;
-            mImeSubtype = imeSubtype;
-        }
 
         ImeInfo(@UserIdInt int userId, @NonNull InputMethodInfo imeInfo,
                 @Nullable InputMethodSubtype imeSubtype) {
-            this(userId, InputMethodSubtypeHandle.of(imeInfo, imeSubtype), imeSubtype);
+            mUserId = userId;
+            mImeId = imeInfo.getId();
+            mImeSubtype = imeSubtype;
         }
     }
 
@@ -1321,9 +1316,13 @@ class KeyboardLayoutManager implements InputManager.InputDeviceListener {
             if (mImeInfo == null) {
                 return mKeyboardIdentifier.toString();
             }
-            Objects.requireNonNull(mImeInfo.mImeSubtypeHandle, "subtypeHandle must not be null");
+
+            int subtypeHashCode = mImeInfo.mImeSubtype != null ? mImeInfo.mImeSubtype.hashCode()
+                    : InputMethodSubtype.SUBTYPE_ID_NONE;
+            String subtypeHandle = mImeInfo.mImeId + ":subtype:" + subtypeHashCode;
+
             return "layoutDescriptor:" + mKeyboardIdentifier + ",userId:" + mImeInfo.mUserId
-                    + ",subtypeHandle:" + mImeInfo.mImeSubtypeHandle.toStringHandle();
+                    + ",subtypeHandle:" + subtypeHandle;
         }
     }
 }

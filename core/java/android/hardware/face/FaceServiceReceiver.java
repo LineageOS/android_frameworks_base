@@ -16,12 +16,13 @@
 
 package android.hardware.face;
 
+import android.annotation.Hide;
 import android.os.RemoteException;
 
 /**
  * Provides default methods for callers who only need a subset of the functionality.
- * @hide
  */
+@Hide
 public class FaceServiceReceiver extends IFaceServiceReceiver.Stub {
     @Override
     public void onEnrollResult(Face face, int remaining) throws RemoteException {

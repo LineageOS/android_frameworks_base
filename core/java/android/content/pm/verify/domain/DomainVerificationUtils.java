@@ -16,6 +16,7 @@
 
 package android.content.pm.verify.domain;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.IBinder;
@@ -26,9 +27,7 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * @hide
- */
+@Hide
 public class DomainVerificationUtils {
 
     private static final int STRINGS_TARGET_BYTE_SIZE = IBinder.getSuggestedMaxIpcSizeBytes() / 2;

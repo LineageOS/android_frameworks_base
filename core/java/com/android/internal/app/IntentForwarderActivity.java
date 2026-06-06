@@ -129,7 +129,7 @@ public class IntentForwarderActivity extends Activity  {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mInjector = createInjector();
-        mExecutorService = Executors.newSingleThreadExecutor();
+        mExecutorService = mInjector.getExecutorService();
 
         Intent intentReceived = getIntent();
         String className = intentReceived.getComponent().getClassName();
@@ -340,6 +340,7 @@ public class IntentForwarderActivity extends Activity  {
             String resolverTitle, PackageManager pmForTargetUser) {
         int layoutId = R.layout.miniresolver;
         setContentView(layoutId);
+        getWindow().setHideOverlayWindows(true);
 
         findViewById(R.id.title_container).setElevation(0);
 
@@ -528,9 +529,6 @@ public class IntentForwarderActivity extends Activity  {
                 ? targetUserId : callingUserId;
         int selectedProfile = findSelectedProfile(className);
         sanitizeIntent(intentReceived);
-        if (intentReceived.getSelector() != null) {
-            sanitizeIntent(intentReceived.getSelector());
-        }
         intentReceived.putExtra(EXTRA_SELECTED_PROFILE, selectedProfile);
         intentReceived.putExtra(EXTRA_CALLING_USER, UserHandle.of(callingUserId));
         if (singleTabOnly) {
@@ -565,8 +563,7 @@ public class IntentForwarderActivity extends Activity  {
     }
 
     private boolean isDeviceProvisioned() {
-        return Settings.Global.getInt(getContentResolver(),
-                Settings.Global.DEVICE_PROVISIONED, /* def= */ 0) != 0;
+        return mInjector.isDeviceProvisioned();
     }
 
     private boolean isTextMessageIntent(Intent intent) {
@@ -599,7 +596,7 @@ public class IntentForwarderActivity extends Activity  {
      * Check whether the intent can be forwarded to target user. Return the intent used for
      * forwarding if it can be forwarded, {@code null} otherwise.
      */
-    static Intent canForward(Intent incomingIntent, int sourceUserId, int targetUserId,
+    public static Intent canForward(Intent incomingIntent, int sourceUserId, int targetUserId,
             IPackageManager packageManager, String resolvedType)  {
         Intent forwardIntent = new Intent(incomingIntent);
         forwardIntent.addFlags(
@@ -611,7 +608,6 @@ public class IntentForwarderActivity extends Activity  {
             return null;
         }
         if (forwardIntent.getSelector() != null) {
-            sanitizeIntent(forwardIntent.getSelector());
             if (!canForwardInner(forwardIntent.getSelector(), sourceUserId, targetUserId,
                     packageManager, resolvedType)) {
                 return null;
@@ -678,12 +674,19 @@ public class IntentForwarderActivity extends Activity  {
     }
 
     /**
-     * Sanitize the intent in place.
+     * Sanitize the intent and sanitize its selector in place.
      */
     private static void sanitizeIntent(Intent intent) {
         // Apps should not be allowed to target a specific package/ component in the target user.
         intent.setPackage(null);
         intent.setComponent(null);
+
+        var selector = intent.getSelector();
+        if (selector != null) {
+            selector.setPackage(null);
+            selector.setComponent(null);
+            selector.setSelector(null);
+        }
     }
 
     protected MetricsLogger getMetricsLogger() {
@@ -695,14 +698,7 @@ public class IntentForwarderActivity extends Activity  {
 
     private boolean isPrivateProfile(int userId) {
         UserInfo privateProfile = getPrivateProfile();
-        return privateSpaceFlagsEnabled() && privateProfile != null
-                && privateProfile.id == userId;
-    }
-
-    private boolean privateSpaceFlagsEnabled() {
-        return android.os.Flags.allowPrivateProfile()
-                && android.multiuser.Flags.enablePrivateSpaceFeatures()
-                && android.multiuser.Flags.enablePrivateSpaceIntentRedirection();
+        return privateProfile != null && privateProfile.id == userId;
     }
 
     private void setMiniresolverPadding() {
@@ -760,6 +756,17 @@ public class IntentForwarderActivity extends Activity  {
         public void showToast(String message, int duration) {
             Toast.makeText(IntentForwarderActivity.this, message, duration).show();
         }
+
+        @Override
+        public ExecutorService getExecutorService() {
+            return Executors.newSingleThreadExecutor();
+        }
+
+        @Override
+        public boolean isDeviceProvisioned() {
+            return Settings.Global.getInt(getContentResolver(),
+                    Settings.Global.DEVICE_PROVISIONED, /* def= */ 0) != 0;
+        }
     }
 
     public interface Injector {
@@ -775,5 +782,9 @@ public class IntentForwarderActivity extends Activity  {
         CompletableFuture<ResolveInfo> resolveActivityAsUser(Intent intent, int flags, int userId);
 
         void showToast(String message, int duration);
+
+        ExecutorService getExecutorService();
+
+        boolean isDeviceProvisioned();
     }
 }

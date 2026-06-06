@@ -17,6 +17,7 @@
 package android.hardware.camera2;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -82,9 +83,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
 
         /**
          * Visible for testing and vendor extensions only.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public Key(String name, Class<T> type, long vendorId) {
             mKey = new CameraMetadataNative.Key<T>(name, type, vendorId);
@@ -92,9 +92,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
 
         /**
          * Visible for testing and vendor extensions only.
-         *
-         * @hide
          */
+        @Hide
         public Key(String name, String fallbackName, Class<T> type) {
             mKey = new CameraMetadataNative.Key<T>(name, fallbackName, type);
         }
@@ -112,9 +111,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
 
         /**
          * Visible for testing and vendor extensions only.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public Key(String name, TypeReference<T> typeReference) {
             mKey = new CameraMetadataNative.Key<T>(name, typeReference);
@@ -140,9 +138,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
 
         /**
          * Return vendor tag id.
-         *
-         * @hide
          */
+        @Hide
         public long getVendorId() {
             return mKey.getVendorId();
         }
@@ -182,9 +179,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
          * Visible for CameraMetadataNative implementation only; do not use.
          *
          * TODO: Make this private or remove it altogether.
-         *
-         * @hide
          */
+        @Hide
         @UnsupportedAppUsage
         public CameraMetadataNative.Key<T> getNativeKey() {
             return mKey;
@@ -207,8 +203,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * Takes ownership of the passed-in properties object
      *
      * <p>For internal use only</p>
-     * @hide
      */
+    @Hide
     public CaptureResult(String cameraId, CameraMetadataNative results, CaptureRequest parent,
             CaptureResultExtras extras) {
         if (results == null) {
@@ -238,8 +234,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * Takes ownership of the passed-in properties object
      *
      * <p>For internal use only</p>
-     * @hide
      */
+    @Hide
     public CaptureResult(String cameraId, CameraMetadataNative results, CaptureRequest parent,
             int requestId, long frameNumber) {
         if (results == null) {
@@ -263,8 +259,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
 
     /**
      * Returns a copy of the underlying {@link CameraMetadataNative}.
-     * @hide
      */
+    @Hide
     public CameraMetadataNative getNativeCopy() {
         return new CameraMetadataNative(mResults);
     }
@@ -273,8 +269,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * Creates a request-less result.
      *
      * <p><strong>For testing only.</strong></p>
-     * @hide
      */
+    @Hide
     public CaptureResult(CameraMetadataNative results, int sequenceId) {
         if (results == null) {
             throw new IllegalArgumentException("results was null");
@@ -328,8 +324,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     @SuppressWarnings("unchecked")
     @Override
     protected <T> T getProtected(Key<?> key) {
@@ -338,8 +334,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
+    @Hide
     @SuppressWarnings("unchecked")
     @Override
     protected Class<Key<?>> getKeyClass() {
@@ -352,9 +348,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      *
      * <p>Visibility for testing/debugging only. The results will not
      * include any synthesized keys, as they are invisible to the native layer.</p>
-     *
-     * @hide
      */
+    @Hide
     public void dumpToLog() {
         mResults.dumpToLog();
     }
@@ -437,11 +432,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
     /**
      * Builder class for creating {@link CaptureResult} instances. Only the native metadata can be
      * customized and there is no associated {@link CaptureRequest}.
-     *
-     * @hide
      */
     @SystemApi
-    @FlaggedApi(android.companion.virtualdevice.flags.Flags.FLAG_VIRTUAL_CAMERA_METADATA)
     public static final class Builder {
         private final CameraMetadataNative mNativeMetadata;
 
@@ -892,6 +884,7 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      *   <li>{@link #CONTROL_AE_MODE_ON_ALWAYS_FLASH ON_ALWAYS_FLASH}</li>
      *   <li>{@link #CONTROL_AE_MODE_ON_AUTO_FLASH_REDEYE ON_AUTO_FLASH_REDEYE}</li>
      *   <li>{@link #CONTROL_AE_MODE_ON_EXTERNAL_FLASH ON_EXTERNAL_FLASH}</li>
+     *   <li>{@link #CONTROL_AE_MODE_ON_LOW_LIGHT_BOOST_BRIGHTNESS_PRIORITY ON_LOW_LIGHT_BOOST_BRIGHTNESS_PRIORITY}</li>
      * </ul>
      *
      * <p><b>Available values for this device:</b><br>
@@ -916,6 +909,7 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * @see #CONTROL_AE_MODE_ON_ALWAYS_FLASH
      * @see #CONTROL_AE_MODE_ON_AUTO_FLASH_REDEYE
      * @see #CONTROL_AE_MODE_ON_EXTERNAL_FLASH
+     * @see #CONTROL_AE_MODE_ON_LOW_LIGHT_BOOST_BRIGHTNESS_PRIORITY
      */
     @PublicKey
     @NonNull
@@ -956,8 +950,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p>The weights are relative to weights of other exposure metering regions, so if only one
      * region is used, all non-zero weights will have the same effect. A region with 0
      * weight is ignored.</p>
-     * <p>If all regions have 0 weight, then no specific metering area needs to be used by the
-     * camera device.</p>
+     * <p>If all regions have 0 weight, the camera device returns to the default
+     * auto-exposure metering behavior.</p>
      * <p>If the metering region is outside the used {@link CaptureRequest#SCALER_CROP_REGION android.scaler.cropRegion} returned in
      * capture result metadata, the camera device will ignore the sections outside the crop
      * region and output only the intersection rectangle as the metering region in the result
@@ -1455,8 +1449,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p>The weights are relative to weights of other metering regions, so if only one region
      * is used, all non-zero weights will have the same effect. A region with 0 weight is
      * ignored.</p>
-     * <p>If all regions have 0 weight, then no specific metering area needs to be used by the
-     * camera device. The capture result will either be a zero weight region as well, or
+     * <p>If all regions have 0 weight, the camera device returns to the default focus regions
+     * behavior. The capture result will either be a zero weight region as well, or
      * the region selected by the camera device as the focus area of interest.</p>
      * <p>If the metering region is outside the used {@link CaptureRequest#SCALER_CROP_REGION android.scaler.cropRegion} returned in
      * capture result metadata, the camera device will ignore the sections outside the crop
@@ -2092,8 +2086,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p>The weights are relative to weights of other white balance metering regions, so if
      * only one region is used, all non-zero weights will have the same effect. A region with
      * 0 weight is ignored.</p>
-     * <p>If all regions have 0 weight, then no specific metering area needs to be used by the
-     * camera device.</p>
+     * <p>If all regions have 0 weight, the camera device returns to the default white balance
+     * region behavior.</p>
      * <p>If the metering region is outside the used {@link CaptureRequest#SCALER_CROP_REGION android.scaler.cropRegion} returned in
      * capture result metadata, the camera device will ignore the sections outside the crop
      * region and output only the intersection rectangle as the metering region in the result
@@ -2563,7 +2557,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p>Some camera devices support additional digital sensitivity boosting in the
      * camera processing pipeline after sensor RAW image is captured.
      * Such a boost will be applied to YUV/JPEG format output images but will not
-     * have effect on RAW output formats like RAW_SENSOR, RAW10, RAW12 or RAW_OPAQUE.</p>
+     * have effect on RAW output formats like RAW_SENSOR, RAW10, RAW12, RAW14
+     * or RAW_OPAQUE.</p>
      * <p>This key will be <code>null</code> for devices that do not support any RAW format
      * outputs. For devices that do support RAW format outputs, this key will always
      * present, and if a device does not support post RAW sensitivity boost, it will
@@ -3280,8 +3275,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p><b>Range of valid values:</b><br>
      * (-180 - 180], [-90,90], [-inf, inf]</p>
      * <p>This key is available on all devices.</p>
-     * @hide
      */
+    @Hide
     public static final Key<double[]> JPEG_GPS_COORDINATES =
             new Key<double[]>("android.jpeg.gpsCoordinates", double[].class);
 
@@ -3290,8 +3285,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * include in EXIF.</p>
      * <p>This tag is also used for HEIC image capture.</p>
      * <p>This key is available on all devices.</p>
-     * @hide
      */
+    @Hide
     public static final Key<String> JPEG_GPS_PROCESSING_METHOD =
             new Key<String>("android.jpeg.gpsProcessingMethod", String.class);
 
@@ -3301,8 +3296,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p>This tag is also used for HEIC image capture.</p>
      * <p><b>Units</b>: UTC in seconds since January 1, 1970</p>
      * <p>This key is available on all devices.</p>
-     * @hide
      */
+    @Hide
     public static final Key<Long> JPEG_GPS_TIMESTAMP =
             new Key<Long>("android.jpeg.gpsTimestamp", long.class);
 
@@ -3493,28 +3488,36 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
             new Key<Float>("android.lens.filterDensity", float.class);
 
     /**
-     * <p>The desired lens focal length; used for optical zoom.</p>
-     * <p>This setting controls the physical focal length of the camera
-     * device's lens. Changing the focal length changes the field of
-     * view of the camera device, and is usually used for optical zoom.</p>
-     * <p>Like {@link CaptureRequest#LENS_FOCUS_DISTANCE android.lens.focusDistance} and {@link CaptureRequest#LENS_APERTURE android.lens.aperture}, this
-     * setting won't be applied instantaneously, and it may take several
-     * frames before the lens can change to the requested focal length.
-     * While the focal length is still changing, {@link CaptureResult#LENS_STATE android.lens.state} will
-     * be set to MOVING.</p>
-     * <p>Optical zoom via this control will not be supported on most devices. Starting from API
-     * level 30, the camera device may combine optical and digital zoom through the
-     * {@link CaptureRequest#CONTROL_ZOOM_RATIO android.control.zoomRatio} control.</p>
+     * <p>The desired lens focal length</p>
+     * <p>Focal length is the distance from the optical center of the lens to the
+     * focal point for a thin lens approximation of the camera optical system.
+     * The definition assumes the lens is focused at infinity.</p>
+     * <p>The horizontal field-of-view of the processed full frame camera outputs
+     * can be derived as:</p>
+     * <pre><code>fov = 2 * atan2(sw / 2, fl)
+     * </code></pre>
+     * <p>where:</p>
+     * <ul>
+     * <li><code>sw</code> is the {@link CameraCharacteristics#SENSOR_INFO_PHYSICAL_SIZE android.sensor.info.physicalSize} width,</li>
+     * <li><code>fl</code> is {@link CaptureRequest#LENS_FOCAL_LENGTH android.lens.focalLength}.</li>
+     * </ul>
+     * <p>Using this control to switch between lenses is not supported on most
+     * devices. Starting from API level 30, the application is strongly recommended
+     * to use {@link CaptureRequest#CONTROL_ZOOM_RATIO android.control.zoomRatio} for combined optical and digital zoom. To
+     * exclusively use a particular focal length lens in a logical multi-camera,
+     * applications can iterate over the physical cameras exposed by the logical
+     * multi-camera device via
+     * {@link android.hardware.camera2.CameraCharacteristics#getPhysicalCameraIds }
+     * and select the one with the desired focal length.</p>
      * <p><b>Units</b>: Millimeters</p>
      * <p><b>Range of valid values:</b><br>
      * {@link CameraCharacteristics#LENS_INFO_AVAILABLE_FOCAL_LENGTHS android.lens.info.availableFocalLengths}</p>
      * <p>This key is available on all devices.</p>
      *
      * @see CaptureRequest#CONTROL_ZOOM_RATIO
-     * @see CaptureRequest#LENS_APERTURE
-     * @see CaptureRequest#LENS_FOCUS_DISTANCE
+     * @see CaptureRequest#LENS_FOCAL_LENGTH
      * @see CameraCharacteristics#LENS_INFO_AVAILABLE_FOCAL_LENGTHS
-     * @see CaptureResult#LENS_STATE
+     * @see CameraCharacteristics#SENSOR_INFO_PHYSICAL_SIZE
      */
     @PublicKey
     @NonNull
@@ -3626,8 +3629,7 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <ul>
      * <li>Fixed focus (<code>{@link CameraCharacteristics#LENS_INFO_MINIMUM_FOCUS_DISTANCE android.lens.info.minimumFocusDistance} == 0</code>), which means
      * {@link CaptureRequest#LENS_FOCUS_DISTANCE android.lens.focusDistance} parameter will always be 0.</li>
-     * <li>Fixed focal length ({@link CameraCharacteristics#LENS_INFO_AVAILABLE_FOCAL_LENGTHS android.lens.info.availableFocalLengths} contains single value),
-     * which means the optical zoom is not supported.</li>
+     * <li>Fixed focal length ({@link CameraCharacteristics#LENS_INFO_AVAILABLE_FOCAL_LENGTHS android.lens.info.availableFocalLengths} contains single value).</li>
      * <li>No ND filter ({@link CameraCharacteristics#LENS_INFO_AVAILABLE_FILTER_DENSITIES android.lens.info.availableFilterDensities} contains only 0).</li>
      * <li>Fixed aperture ({@link CameraCharacteristics#LENS_INFO_AVAILABLE_APERTURES android.lens.info.availableApertures} contains single value).</li>
      * </ul>
@@ -3993,9 +3995,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
      * @deprecated
      * <p>Not used in HALv3 or newer</p>
-
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final Key<Boolean> QUIRKS_PARTIAL_RESULT =
             new Key<Boolean>("android.quirks.partialResult", boolean.class);
@@ -4011,9 +4012,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
      * @deprecated
      * <p>Not used in HALv3 or newer</p>
-
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final Key<Integer> REQUEST_FRAME_COUNT =
             new Key<Integer>("android.request.frameCount", int.class);
@@ -4026,8 +4026,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p><b>Range of valid values:</b><br>
      * Any int</p>
      * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
-     * @hide
      */
+    @Hide
     public static final Key<Integer> REQUEST_ID =
             new Key<Integer>("android.request.id", int.class);
 
@@ -4947,8 +4947,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * This key is available on all devices.</p>
      *
      * @see CaptureRequest#STATISTICS_FACE_DETECT_MODE
-     * @hide
      */
+    @Hide
     public static final Key<int[]> STATISTICS_FACE_IDS =
             new Key<int[]>("android.statistics.faceIds", int[].class);
 
@@ -4984,8 +4984,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * @see CameraCharacteristics#SENSOR_INFO_ACTIVE_ARRAY_SIZE
      * @see CameraCharacteristics#SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE
      * @see CaptureRequest#STATISTICS_FACE_DETECT_MODE
-     * @hide
      */
+    @Hide
     public static final Key<int[]> STATISTICS_FACE_LANDMARKS =
             new Key<int[]>("android.statistics.faceLandmarks", int[].class);
 
@@ -5021,8 +5021,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * @see CameraCharacteristics#SENSOR_INFO_ACTIVE_ARRAY_SIZE
      * @see CameraCharacteristics#SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE
      * @see CaptureRequest#STATISTICS_FACE_DETECT_MODE
-     * @hide
      */
+    @Hide
     public static final Key<android.graphics.Rect[]> STATISTICS_FACE_RECTANGLES =
             new Key<android.graphics.Rect[]>("android.statistics.faceRectangles", android.graphics.Rect[].class);
 
@@ -5035,8 +5035,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p>This key is available on all devices.</p>
      *
      * @see CaptureRequest#STATISTICS_FACE_DETECT_MODE
-     * @hide
      */
+    @Hide
     public static final Key<byte[]> STATISTICS_FACE_SCORES =
             new Key<byte[]>("android.statistics.faceScores", byte[].class);
 
@@ -5221,8 +5221,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * @see CameraCharacteristics#INFO_SUPPORTED_HARDWARE_LEVEL
      * @see CameraCharacteristics#REQUEST_MAX_NUM_OUTPUT_RAW
      * @see CameraCharacteristics#SENSOR_INFO_LENS_SHADING_APPLIED
-     * @hide
      */
+    @Hide
     public static final Key<float[]> STATISTICS_LENS_SHADING_MAP =
             new Key<float[]>("android.statistics.lensShadingMap", float[].class);
 
@@ -5242,9 +5242,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * @see CaptureRequest#COLOR_CORRECTION_GAINS
      * @deprecated
      * <p>Never fully implemented or specified; do not use</p>
-
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final Key<float[]> STATISTICS_PREDICTED_COLOR_GAINS =
             new Key<float[]>("android.statistics.predictedColorGains", float[].class);
@@ -5268,9 +5267,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
      * @deprecated
      * <p>Never fully implemented or specified; do not use</p>
-
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final Key<Rational[]> STATISTICS_PREDICTED_COLOR_TRANSFORM =
             new Key<Rational[]>("android.statistics.predictedColorTransform", Rational[].class);
@@ -5430,8 +5428,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
      *
      * @see CaptureResult#SENSOR_TIMESTAMP
-     * @hide
      */
+    @Hide
     public static final Key<long[]> STATISTICS_OIS_TIMESTAMPS =
             new Key<long[]>("android.statistics.oisTimestamps", long[].class);
 
@@ -5449,8 +5447,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * is needed.</p>
      * <p><b>Units</b>: Pixels in active array.</p>
      * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
-     * @hide
      */
+    @Hide
     public static final Key<float[]> STATISTICS_OIS_X_SHIFTS =
             new Key<float[]>("android.statistics.oisXShifts", float[].class);
 
@@ -5468,8 +5466,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * is needed.</p>
      * <p><b>Units</b>: Pixels in active array.</p>
      * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
-     * @hide
      */
+    @Hide
     public static final Key<float[]> STATISTICS_OIS_Y_SHIFTS =
             new Key<float[]>("android.statistics.oisYShifts", float[].class);
 
@@ -5501,7 +5499,7 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p>An array of intra-frame lens intrinsic samples.</p>
      * <p>Contains an array of intra-frame {@link CameraCharacteristics#LENS_INTRINSIC_CALIBRATION android.lens.intrinsicCalibration} updates. This must
      * not be confused or compared to {@link CaptureResult#STATISTICS_OIS_SAMPLES android.statistics.oisSamples}. Although OIS could be the
-     * main driver, all relevant factors such as focus distance and optical zoom must also
+     * main driver, all relevant factors such as focus distance and focal length must also
      * be included. Do note that OIS samples must not be applied on top of the lens intrinsic
      * samples.
      * Support for this capture result can be queried via
@@ -5528,8 +5526,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
      *
      * @see CaptureResult#SENSOR_TIMESTAMP
-     * @hide
      */
+    @Hide
     public static final Key<long[]> STATISTICS_LENS_INTRINSIC_TIMESTAMPS =
             new Key<long[]>("android.statistics.lensIntrinsicTimestamps", long[].class);
 
@@ -5543,8 +5541,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      *
      * @see CameraCharacteristics#LENS_INTRINSIC_CALIBRATION
      * @see CameraCharacteristics#SENSOR_INFO_PRE_CORRECTION_ACTIVE_ARRAY_SIZE
-     * @hide
      */
+    @Hide
     public static final Key<float[]> STATISTICS_LENS_INTRINSIC_SAMPLES =
             new Key<float[]>("android.statistics.lensIntrinsicSamples", float[].class);
 
@@ -5560,8 +5558,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      *
      * @see CameraCharacteristics#INFO_SUPPORTED_HARDWARE_LEVEL
      * @see CaptureRequest#TONEMAP_MODE
-     * @hide
      */
+    @Hide
     public static final Key<float[]> TONEMAP_CURVE_BLUE =
             new Key<float[]>("android.tonemap.curveBlue", float[].class);
 
@@ -5577,8 +5575,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      *
      * @see CameraCharacteristics#INFO_SUPPORTED_HARDWARE_LEVEL
      * @see CaptureRequest#TONEMAP_MODE
-     * @hide
      */
+    @Hide
     public static final Key<float[]> TONEMAP_CURVE_GREEN =
             new Key<float[]>("android.tonemap.curveGreen", float[].class);
 
@@ -5639,8 +5637,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * @see CameraCharacteristics#INFO_SUPPORTED_HARDWARE_LEVEL
      * @see CameraCharacteristics#TONEMAP_MAX_CURVE_POINTS
      * @see CaptureRequest#TONEMAP_MODE
-     * @hide
      */
+    @Hide
     public static final Key<float[]> TONEMAP_CURVE_RED =
             new Key<float[]>("android.tonemap.curveRed", float[].class);
 
@@ -5821,10 +5819,54 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * <p>The LED <em>may</em> be off if a trusted application is using the data that
      * doesn't violate the above rules.</p>
      * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
-     * @hide
      */
+    @Hide
     public static final Key<Boolean> LED_TRANSMIT =
             new Key<Boolean>("android.led.transmit", boolean.class);
+
+    /**
+     * <p>A classification of the underlying hardware and source of image data for this
+     * camera device, or for a specific camera output frame.</p>
+     * <p>Historically, camera devices listed by the camera2 API could be assumed to be built-in
+     * cameras on the Android device, or in the case of the <code>EXTERNAL</code>
+     * <code>{@link CameraCharacteristics#INFO_SUPPORTED_HARDWARE_LEVEL android.info.supportedHardwareLevel}</code>, USB webcams.</p>
+     * <p>However, it is increasingly possible for camera devices to not be restricted to
+     * device-internal sensors and processing pipelines. Such devices can provide a wide range
+     * of useful capabilities to applications, but may also not be suitable for all camera use
+     * cases.</p>
+     * <p>This key provides a basic classification of the type of camera this camera ID
+     * represents, so that applications may decide on the appropriate level of trust to extend
+     * to the image data produced by it.</p>
+     * <p>Note that in some cases, it is possible for the user to swap the definition of a camera
+     * ID to a different one, such as when connecting a remote camera to act as the front
+     * camera of the device. This is normally transparent to the camera-using application to
+     * minimize user friction, but applications that care about this possibility should always
+     * verify the value of this key in the
+     * {@link android.hardware.camera2.CameraCharacteristics CameraCharacteristics} before opening
+     * a camera, instead of caching it, and should also watch the value of this key in
+     * {@link android.hardware.camera2.CaptureResult CaptureResults} as well, since it may
+     * change mid-session.</p>
+     * <p><b>Possible values:</b></p>
+     * <ul>
+     *   <li>{@link #INFO_DEVICE_TYPE_BUILT_IN BUILT_IN}</li>
+     *   <li>{@link #INFO_DEVICE_TYPE_EXTERNAL EXTERNAL}</li>
+     *   <li>{@link #INFO_DEVICE_TYPE_VIRTUAL VIRTUAL}</li>
+     *   <li>{@link #INFO_DEVICE_TYPE_UNKNOWN UNKNOWN}</li>
+     * </ul>
+     *
+     * <p>This key is available on all devices.</p>
+     *
+     * @see CameraCharacteristics#INFO_SUPPORTED_HARDWARE_LEVEL
+     * @see #INFO_DEVICE_TYPE_BUILT_IN
+     * @see #INFO_DEVICE_TYPE_EXTERNAL
+     * @see #INFO_DEVICE_TYPE_VIRTUAL
+     * @see #INFO_DEVICE_TYPE_UNKNOWN
+     */
+    @PublicKey
+    @NonNull
+    @FlaggedApi(Flags.FLAG_CAMERA_DEVICE_TYPE_API)
+    public static final Key<Integer> INFO_DEVICE_TYPE =
+            new Key<Integer>("android.info.deviceType", int.class);
 
     /**
      * <p>Whether black-level compensation is locked
@@ -5912,8 +5954,8 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
      * @see CameraCharacteristics#REQUEST_PIPELINE_MAX_DEPTH
      * @see #SYNC_FRAME_NUMBER_CONVERGING
      * @see #SYNC_FRAME_NUMBER_UNKNOWN
-     * @hide
      */
+    @Hide
     public static final Key<Long> SYNC_FRAME_NUMBER =
             new Key<Long>("android.sync.frameNumber", long.class);
 
@@ -6037,6 +6079,30 @@ public class CaptureResult extends CameraMetadata<CaptureResult.Key<?>> {
     @NonNull
     public static final Key<android.graphics.Rect> LOGICAL_MULTI_CAMERA_ACTIVE_PHYSICAL_SENSOR_CROP_REGION =
             new Key<android.graphics.Rect>("android.logicalMultiCamera.activePhysicalSensorCropRegion", android.graphics.Rect.class);
+
+    /**
+     * <p>Controls whether the camera device could also return additional
+     * physical cameras' metadata in the results.</p>
+     * <p>This control must only be turned on when device is using logical camera,
+     * which are devices that have
+     * {@link android.hardware.camera2.CameraMetadata#REQUEST_AVAILABLE_CAPABILITIES_LOGICAL_MULTI_CAMERA }
+     * capability and the key is supported in the device's
+     * {@link android.hardware.camera2.CameraCharacteristics#getAvailableCaptureRequestKeys }.
+     * Once this key is set to ON, if the camera device has
+     * multiple physical cameras active, the TotalCaptureResult will contain
+     * additional physical camera metadata in the result. One of such
+     * scenario is at the time of lens switch during zoom, where in addition
+     * to the active physical camera, a secondary physical camera runs as a
+     * "follower" and produces an additional physical camera CaptureResult.
+     * The application can call {@link android.hardware.camera2.TotalCaptureResult#getPhysicalCameraTotalResults }
+     * to get the additional results.</p>
+     * <p><b>Optional</b> - The value for this key may be {@code null} on some devices.</p>
+     */
+    @PublicKey
+    @NonNull
+    @FlaggedApi(Flags.FLAG_LOGICAL_MULTI_CAMERA_ADDITIONAL_RESULTS)
+    public static final Key<Boolean> LOGICAL_MULTI_CAMERA_ADDITIONAL_RESULTS =
+            new Key<Boolean>("android.logicalMultiCamera.additionalResults", boolean.class);
 
     /**
      * <p>Mode of operation for the lens distortion correction block.</p>

@@ -18,12 +18,18 @@
 
 #include "com_android_server_vibrator_VibratorManagerService.h"
 
+#include <aidl/android/hardware/vibrator/HapticGeneratorConfig.h>
 #include <aidl/android/hardware/vibrator/IVibratorManager.h>
+#include <aidl/android/hardware/vibrator/VibrationEffectContent.h>
+#include <aidl/android/hardware/vibrator/VibrationMetadata.h>
 #include <android/binder_ibinder_jni.h>
+#include <android_os_vibrator.h>
 #include <nativehelper/JNIHelp.h>
+#include <nativehelper/ScopedPrimitiveArray.h>
 #include <utils/Log.h>
 #include <utils/misc.h>
-#include <vibratorservice/VibratorManagerHalController.h>
+#include <vibrationflinger/HapticGeneratorSession.h>
+#include <vibrationflinger/HapticGeneratorStream.h>
 
 #include <unordered_map>
 
@@ -33,27 +39,31 @@
 
 namespace android {
 
+namespace audio_common = aidl::android::media::audio::common;
+
 using BnVibratorCallback = aidl::android::hardware::vibrator::BnVibratorCallback;
 using CompositeEffect = aidl::android::hardware::vibrator::CompositeEffect;
 using CompositePwleV2 = aidl::android::hardware::vibrator::CompositePwleV2;
 using Effect = aidl::android::hardware::vibrator::Effect;
 using EffectStrength = aidl::android::hardware::vibrator::EffectStrength;
+using HapticGeneratorConfig = aidl::android::hardware::vibrator::HapticGeneratorConfig;
+using HapticGeneratorSession = aidl::android::hardware::vibrator::HapticGeneratorSession;
+using IVibrationSession = aidl::android::hardware::vibrator::IVibrationSession;
 using IVibrator = aidl::android::hardware::vibrator::IVibrator;
 using IVibratorManager = aidl::android::hardware::vibrator::IVibratorManager;
-using IVibrationSession = aidl::android::hardware::vibrator::IVibrationSession;
+using IVibratorCallback = aidl::android::hardware::vibrator::IVibratorCallback;
 using PrimitivePwle = aidl::android::hardware::vibrator::PrimitivePwle;
 using VendorEffect = aidl::android::hardware::vibrator::VendorEffect;
+using VibrationEffectContent = aidl::android::hardware::vibrator::VibrationEffectContent;
 using VibrationSessionConfig = aidl::android::hardware::vibrator::VibrationSessionConfig;
+using VibrationMetadata = aidl::android::hardware::vibrator::VibrationMetadata;
 
 // Used to attach HAL callbacks to JNI environment and send them back to vibrator manager service.
 static JavaVM* sJvm = nullptr;
 static jmethodID sMethodIdOnSyncedVibrationComplete;
 static jmethodID sMethodIdOnVibrationSessionComplete;
 static jmethodID sMethodIdOnVibrationComplete;
-
-// TODO(b/409002423): remove this once remove_hidl_support flag removed
-static std::mutex gManagerMutex;
-static vibrator::ManagerHalController* gManager GUARDED_BY(gManagerMutex) = nullptr;
+static jmethodID sMethodIdOnHapticGeneratorSessionComplete;
 
 // Log debug messages about metrics events logged to statsd.
 // Enable this via "adb shell setprop persist.log.tag.VibratorManagerService DEBUG"
@@ -123,22 +133,8 @@ private:
 
 class NativeVibratorManagerService {
 public:
-    // TODO(b/409002423): remove this once remove_hidl_support flag removed
-    NativeVibratorManagerService(JNIEnv* env, jobject callbackListener)
-          : mHal(std::make_unique<vibrator::ManagerHalController>()),
-            mCallbackListener(env->NewGlobalRef(callbackListener)),
-            mManagerCallbacks(nullptr),
-            mVibratorCallbacks(nullptr),
-            mManagerHalProvider(nullptr) {
-        LOG_ALWAYS_FATAL_IF(mHal == nullptr, "Unable to find reference to vibrator manager hal");
-        LOG_ALWAYS_FATAL_IF(mCallbackListener == nullptr,
-                            "Unable to create global reference to vibration callback handler");
-    }
-
     NativeVibratorManagerService(JNIEnv* env, jobject managerCallbacks, jobject vibratorCallbacks)
-          : mHal(nullptr),
-            mCallbackListener(nullptr),
-            mManagerCallbacks(env->NewWeakGlobalRef(managerCallbacks)),
+          : mManagerCallbacks(env->NewWeakGlobalRef(managerCallbacks)),
             mVibratorCallbacks(env->NewWeakGlobalRef(vibratorCallbacks)),
             mManagerHalProvider(defaultProviderForDeclaredService<IVibratorManager>()) {
         LOG_ALWAYS_FATAL_IF(mManagerCallbacks == nullptr,
@@ -149,9 +145,6 @@ public:
 
     ~NativeVibratorManagerService() {
         auto jniEnv = GetOrAttachJNIEnvironment(sJvm);
-        if (mCallbackListener) {
-            jniEnv->DeleteGlobalRef(mCallbackListener);
-        }
         if (mManagerCallbacks) {
             jniEnv->DeleteWeakGlobalRef(mManagerCallbacks);
         }
@@ -169,6 +162,12 @@ public:
     }
 
     std::shared_ptr<IVibratorManager> managerHal() {
+        if (android_os_vibrator_haptic_pcm_generation()) {
+            if (mManagerHalProvider) {
+                return mManagerHalProvider->getHal();
+            }
+            return nullptr;
+        }
         return mManagerHalProvider ? mManagerHalProvider->getHal() : nullptr;
     }
 
@@ -188,8 +187,10 @@ public:
         if (!status.isOk()) {
             ALOGE("%s: %s", logLabel, status.getDescription().c_str());
             if (status.getExceptionCode() == EX_TRANSACTION_FAILED) {
-                ALOGE("%s: Resetting vibrator manager provider", logLabel);
-                mManagerHalProvider->clear();
+                ALOGE("%s: Resetting vibrator manager", logLabel);
+                if (mManagerHalProvider) {
+                    mManagerHalProvider->clear();
+                }
             }
         }
     }
@@ -199,7 +200,10 @@ public:
         if (!status.isOk()) {
             ALOGE("%s: %s", logLabel, status.getDescription().c_str());
             if (status.getExceptionCode() == EX_TRANSACTION_FAILED) {
-                ALOGE("%s: Resetting vibrator %d provider", logLabel, vibratorId);
+                ALOGE("%s: Resetting vibrator manager and vibrator id %d", logLabel, vibratorId);
+                if (mManagerHalProvider) {
+                    mManagerHalProvider->clear();
+                }
                 if (mVibratorHalProviders[vibratorId]) {
                     mVibratorHalProviders[vibratorId]->clear();
                 }
@@ -207,86 +211,36 @@ public:
         }
     }
 
-    // TODO(b/409002423): remove functions below once remove_hidl_support flag removed
-    vibrator::ManagerHalController* hal() const { return mHal.get(); }
-
-    std::function<void()> createSyncedVibrationCallback(jlong vibrationId) {
-        return [vibrationId, this]() {
-            auto jniEnv = GetOrAttachJNIEnvironment(sJvm);
-            jniEnv->CallVoidMethod(mCallbackListener, sMethodIdOnSyncedVibrationComplete,
-                                   vibrationId);
-        };
+    void addHapticGeneratorSession(jlong sessionId,
+                                   std::shared_ptr<vibrator::HapticGeneratorSession> session) {
+        std::lock_guard<std::mutex> lock(mMutex);
+        mHapticGeneratorSessions[sessionId] = std::move(session);
     }
 
-    std::function<void()> createVibrationSessionCallback(jlong sessionId) {
-        return [sessionId, this]() {
-            auto jniEnv = GetOrAttachJNIEnvironment(sJvm);
-            jniEnv->CallVoidMethod(mCallbackListener, sMethodIdOnVibrationSessionComplete,
-                                   sessionId);
-            std::lock_guard<std::mutex> lock(mSessionMutex);
-            auto it = mSessions.find(sessionId);
-            if (it != mSessions.end()) {
-                mSessions.erase(it);
-            }
-        };
+    void removeHapticGeneratorSession(jlong sessionId) {
+        std::lock_guard<std::mutex> lock(mMutex);
+        // If the key doesn't exist, this is a no-op.
+        mHapticGeneratorSessions.erase(sessionId);
     }
 
-    bool startSession(jlong sessionId, const std::vector<int32_t>& vibratorIds) {
-        VibrationSessionConfig config;
-        auto callback = createVibrationSessionCallback(sessionId);
-        auto result = hal()->startSession(vibratorIds, config, callback);
-        if (!result.isOk()) {
-            return false;
+    std::shared_ptr<vibrator::HapticGeneratorSession> getHapticGeneratorSession(jlong sessionId) {
+        std::lock_guard<std::mutex> lock(mMutex);
+        auto it = mHapticGeneratorSessions.find(sessionId);
+        if (it == mHapticGeneratorSessions.end() || it->second == nullptr) {
+            return nullptr;
         }
-
-        std::lock_guard<std::mutex> lock(mSessionMutex);
-        mSessions[sessionId] = std::move(result.value());
-        return true;
-    }
-
-    void closeSession(jlong sessionId) {
-        std::lock_guard<std::mutex> lock(mSessionMutex);
-        auto it = mSessions.find(sessionId);
-        if (it != mSessions.end()) {
-            it->second->close();
-            // Keep session, it can still be aborted.
-        }
-    }
-
-    void abortSession(jlong sessionId) {
-        std::lock_guard<std::mutex> lock(mSessionMutex);
-        auto it = mSessions.find(sessionId);
-        if (it != mSessions.end()) {
-            it->second->abort();
-            mSessions.erase(it);
-        }
-    }
-
-    void clearSessions() {
-        hal()->clearSessions();
-        std::lock_guard<std::mutex> lock(mSessionMutex);
-        mSessions.clear();
+        return it->second;
     }
 
 private:
-    // TODO(b/409002423): remove this once remove_hidl_support flag removed
-    std::mutex mSessionMutex;
-    const std::unique_ptr<vibrator::ManagerHalController> mHal;
-    std::unordered_map<jlong, std::shared_ptr<IVibrationSession>> mSessions
-            GUARDED_BY(mSessionMutex);
-    const jobject mCallbackListener;
-
+    std::mutex mMutex;
+    std::unordered_map<jlong, std::shared_ptr<vibrator::HapticGeneratorSession>>
+            mHapticGeneratorSessions GUARDED_BY(mMutex);
     const jweak mManagerCallbacks;
     const jweak mVibratorCallbacks;
     std::shared_ptr<HalProvider<IVibratorManager>> mManagerHalProvider;
     std::unordered_map<int32_t, std::unique_ptr<HalProvider<IVibrator>>> mVibratorHalProviders;
 };
-
-// TODO(b/409002423): remove this once remove_hidl_support flag removed
-vibrator::ManagerHalController* android_server_vibrator_VibratorManagerService_getManager() {
-    std::lock_guard<std::mutex> lock(gManagerMutex);
-    return gManager;
-}
 
 jint vibrationResultFromStatus(ndk::ScopedAStatus& status, int32_t successValue,
                                const char* logLabel) {
@@ -338,26 +292,12 @@ static void destroyNativeService(void* ptr) {
     ALOGD("%s", __func__);
     auto service = reinterpret_cast<NativeVibratorManagerService*>(ptr);
     if (service) {
-        std::lock_guard<std::mutex> lock(gManagerMutex);
-        gManager = nullptr;
         delete service;
     }
 }
 
-// TODO(b/409002423): remove this once remove_hidl_support flag removed
-static jlong nativeInit(JNIEnv* env, jclass /* clazz */, jobject callbackListener) {
-    ALOGD("%s", __func__);
-    std::unique_ptr<NativeVibratorManagerService> service =
-            std::make_unique<NativeVibratorManagerService>(env, callbackListener);
-    {
-        std::lock_guard<std::mutex> lock(gManagerMutex);
-        gManager = service->hal();
-    }
-    return reinterpret_cast<jlong>(service.release());
-}
-
-static jlong nativeNewInit(JNIEnv* env, jclass /* clazz */, jobject managerCallbacks,
-                           jobject vibratorCallbacks) {
+static jlong nativeInit(JNIEnv* env, jclass /* clazz */, jobject managerCallbacks,
+                        jobject vibratorCallbacks) {
     ALOGD("%s", __func__);
     auto service = std::make_unique<NativeVibratorManagerService>(env, managerCallbacks,
                                                                   vibratorCallbacks);
@@ -400,6 +340,23 @@ static jboolean nativeTriggerSyncedWithCallback(JNIEnv* env, jclass /* clazz */,
     return status.isOk() ? JNI_TRUE : JNI_FALSE;
 }
 
+static jboolean nativeSetVibrationMetadata(JNIEnv* env, jclass /* clazz */, jlong ptr,
+                                            jobject parcelObj) {
+    if (DEBUG) {
+        ALOGD("%s", __func__);
+    }
+    auto service = toNativeService(ptr, __func__);
+    auto hal = loadManagerHal(service, __func__);
+    if (hal == nullptr) {
+        return JNI_FALSE;
+    }
+    auto metadata = vectorFromJavaParcel<VibrationMetadata>(env, parcelObj);
+
+    auto status = hal->setVibrationMetadata(metadata);
+    service->processManagerStatus(status, __func__);
+    return status.isOk() ? JNI_TRUE : JNI_FALSE;
+}
+
 static jobject nativeStartSessionWithCallback(JNIEnv* env, jclass /* clazz */, jlong ptr,
                                               jlong sessionId, jintArray vibratorIds) {
     if (DEBUG) {
@@ -420,6 +377,9 @@ static jobject nativeStartSessionWithCallback(JNIEnv* env, jclass /* clazz */, j
     env->GetIntArrayRegion(vibratorIds, 0, size, reinterpret_cast<jint*>(ids.data()));
     auto status = hal->startSession(ids, config, callback, &session);
     service->processManagerStatus(status, __func__);
+    if (session == nullptr) {
+        return nullptr;
+    }
     return AIBinder_toJavaBinder(env, session->asBinder().get());
 }
 
@@ -507,26 +467,6 @@ static jint nativeVibratorComposeEffectWithCallback(JNIEnv* env, jclass /* clazz
     return vibrationResultFromStatus(status, INT32_MAX, __func__);
 }
 
-static jint nativeVibratorComposePwleEffectWithCallback(JNIEnv* env, jclass /* clazz */, jlong ptr,
-                                                        jint vibratorId, jlong vibrationId,
-                                                        jlong stepId, jobject pwles) {
-    if (DEBUG) {
-        ALOGD("%s(%d, %d, %d)", __func__, static_cast<int32_t>(vibratorId),
-              static_cast<int32_t>(vibrationId), static_cast<int32_t>(stepId));
-    }
-    auto service = toNativeService(ptr, __func__);
-    auto hal = loadVibratorHal(service, static_cast<int32_t>(vibratorId), __func__);
-    if (service == nullptr || hal == nullptr) {
-        return -1;
-    }
-    auto effects = vectorFromJavaParcel<PrimitivePwle>(env, pwles);
-    auto callback = ndk::SharedRefBase::make<VibrationCallback>(service->vibratorCallbacks(),
-                                                                vibratorId, vibrationId, stepId);
-    auto status = hal->composePwle(effects, callback);
-    service->processVibratorStatus(static_cast<int32_t>(vibratorId), status, __func__);
-    return vibrationResultFromStatus(status, INT32_MAX, __func__);
-}
-
 static jint nativeVibratorComposePwleV2EffectWithCallback(JNIEnv* env, jclass /* clazz */,
                                                           jlong ptr, jint vibratorId,
                                                           jlong vibrationId, jlong stepId,
@@ -548,131 +488,215 @@ static jint nativeVibratorComposePwleV2EffectWithCallback(JNIEnv* env, jclass /*
     return vibrationResultFromStatus(status, INT32_MAX, __func__);
 }
 
-// TODO(b/409002423): remove functions below once remove_hidl_support flag removed
-
-static jlong nativeGetCapabilities(JNIEnv* env, jclass /* clazz */, jlong servicePtr) {
-    NativeVibratorManagerService* service =
-            reinterpret_cast<NativeVibratorManagerService*>(servicePtr);
-    if (service == nullptr) {
-        ALOGE("nativeGetCapabilities failed because native service was not initialized");
-        return 0;
+static jboolean nativeStartHapticGeneratorSessionWithCallback(JNIEnv* env, jclass /* clazz */,
+                                                              jlong servicePtr, jlong sessionId,
+                                                              jint vibratorId, jobject config) {
+    if (DEBUG) {
+        ALOGD("%s(vibratorId=%d, sessionId=%lld)", __func__, static_cast<int32_t>(vibratorId),
+              static_cast<long long>(sessionId));
     }
-    auto result = service->hal()->getCapabilities();
-    return result.isOk() ? static_cast<jlong>(result.value()) : 0;
-}
-
-static jintArray nativeGetVibratorIds(JNIEnv* env, jclass /* clazz */, jlong servicePtr) {
-    NativeVibratorManagerService* service =
-            reinterpret_cast<NativeVibratorManagerService*>(servicePtr);
-    if (service == nullptr) {
-        ALOGE("nativeGetVibratorIds failed because native service was not initialized");
-        return nullptr;
-    }
-    auto result = service->hal()->getVibratorIds();
-    if (!result.isOk()) {
-        return nullptr;
-    }
-    std::vector<int32_t> vibratorIds = result.value();
-    jintArray ids = env->NewIntArray(vibratorIds.size());
-    env->SetIntArrayRegion(ids, 0, vibratorIds.size(), reinterpret_cast<jint*>(vibratorIds.data()));
-    return ids;
-}
-
-static jboolean nativePrepareSynced(JNIEnv* env, jclass /* clazz */, jlong servicePtr,
-                                    jintArray vibratorIds) {
-    NativeVibratorManagerService* service =
-            reinterpret_cast<NativeVibratorManagerService*>(servicePtr);
-    if (service == nullptr) {
-        ALOGE("nativePrepareSynced failed because native service was not initialized");
+    auto service = toNativeService(servicePtr, __func__);
+    auto hal = loadManagerHal(service, __func__);
+    if (hal == nullptr) {
         return JNI_FALSE;
     }
-    jsize size = env->GetArrayLength(vibratorIds);
-    std::vector<int32_t> ids(size);
-    env->GetIntArrayRegion(vibratorIds, 0, size, reinterpret_cast<jint*>(ids.data()));
-    return service->hal()->prepareSynced(ids).isOk() ? JNI_TRUE : JNI_FALSE;
-}
 
-static jboolean nativeTriggerSynced(JNIEnv* env, jclass /* clazz */, jlong servicePtr,
-                                    jlong vibrationId) {
-    NativeVibratorManagerService* service =
-            reinterpret_cast<NativeVibratorManagerService*>(servicePtr);
-    if (service == nullptr) {
-        ALOGE("nativeTriggerSynced failed because native service was not initialized");
+    std::vector<int32_t> halIds = {vibratorId};
+    auto halConfig = fromJavaParcel<HapticGeneratorConfig>(env, config);
+    auto halCallback =
+            ndk::SharedRefBase::make<VibratorCallback>(sJvm, service->managerCallbacks(),
+                                                       sMethodIdOnHapticGeneratorSessionComplete,
+                                                       sessionId);
+
+    HapticGeneratorSession halSession;
+    auto status = hal->startHapticGeneratorSession(halIds, halConfig, halCallback, &halSession);
+    service->processManagerStatus(status, __func__);
+    if (!status.isOk()) {
         return JNI_FALSE;
     }
-    auto callback = service->createSyncedVibrationCallback(vibrationId);
-    return service->hal()->triggerSynced(callback).isOk() ? JNI_TRUE : JNI_FALSE;
-}
 
-static void nativeCancelSynced(JNIEnv* env, jclass /* clazz */, jlong servicePtr) {
-    NativeVibratorManagerService* service =
-            reinterpret_cast<NativeVibratorManagerService*>(servicePtr);
-    if (service == nullptr) {
-        ALOGE("nativeCancelSynced failed because native service was not initialized");
-        return;
-    }
-    service->hal()->cancelSynced();
-}
+    // Creating the session here, ensures the HAL session is automatically destroyed via
+    // the destructor if we return early on validation failure.
+    auto session = std::make_shared<vibrator::HapticGeneratorSession>(std::move(halSession));
 
-static jboolean nativeStartSession(JNIEnv* env, jclass /* clazz */, jlong servicePtr,
-                                   jlong sessionId, jintArray vibratorIds) {
-    NativeVibratorManagerService* service =
-            reinterpret_cast<NativeVibratorManagerService*>(servicePtr);
-    if (service == nullptr) {
-        ALOGE("nativeStartSession failed because native service was not initialized");
+    if (!session->isValidForVibrators(halIds)) {
+        ALOGE("%s: Haptic generator session validation failed for vibrator %d", __func__,
+              static_cast<int32_t>(vibratorId));
         return JNI_FALSE;
     }
-    jsize size = env->GetArrayLength(vibratorIds);
-    std::vector<int32_t> ids(size);
-    env->GetIntArrayRegion(vibratorIds, 0, size, reinterpret_cast<jint*>(ids.data()));
-    return service->startSession(sessionId, ids) ? JNI_TRUE : JNI_FALSE;
+
+    // Store the session in the service's map
+    service->addHapticGeneratorSession(sessionId, std::move(session));
+
+    return JNI_TRUE;
 }
 
-static void nativeEndSession(JNIEnv* env, jclass /* clazz */, jlong servicePtr, jlong sessionId,
-                             jboolean shouldAbort) {
-    NativeVibratorManagerService* service =
-            reinterpret_cast<NativeVibratorManagerService*>(servicePtr);
+static jboolean nativeCloseHapticGeneratorSession(JNIEnv* env, jclass /* clazz */, jlong servicePtr,
+                                                  jlong sessionId) {
+    if (DEBUG) {
+        ALOGD("%s(sessionId=%lld)", __func__, static_cast<long long>(sessionId));
+    }
+
+    auto* service = toNativeService(servicePtr, __func__);
     if (service == nullptr) {
-        ALOGE("nativeEndSession failed because native service was not initialized");
-        return;
+        return JNI_FALSE;
     }
-    if (shouldAbort) {
-        service->abortSession(sessionId);
-    } else {
-        service->closeSession(sessionId);
+
+    auto session = service->getHapticGeneratorSession(sessionId);
+    if (session == nullptr) {
+        ALOGW("%s: Haptic session %lld not found or has already been closed.", __func__,
+              static_cast<long long>(sessionId));
+        return JNI_FALSE;
     }
+
+    status_t status = session->close(); // this might block on the session lock waiting to close it
+    service->removeHapticGeneratorSession(sessionId);
+
+    return (status == OK) ? JNI_TRUE : JNI_FALSE;
 }
 
-static void nativeClearSessions(JNIEnv* env, jclass /* clazz */, jlong servicePtr) {
-    NativeVibratorManagerService* service =
-            reinterpret_cast<NativeVibratorManagerService*>(servicePtr);
+static void nativeClearHapticGeneratorSession(JNIEnv* /* env */, jclass /* clazz */,
+                                              jlong servicePtr, jlong sessionId) {
+    if (DEBUG) {
+        ALOGD("%s(sessionId=%lld)", __func__, static_cast<long long>(sessionId));
+    }
+    auto* service = toNativeService(servicePtr, __func__);
     if (service == nullptr) {
-        ALOGE("nativeClearSessions failed because native service was not initialized");
         return;
     }
-    service->clearSessions();
+
+    service->removeHapticGeneratorSession(sessionId);
+}
+
+static jboolean nativeStartHapticGeneratorStream(JNIEnv* env, jclass /* clazz */, jlong servicePtr,
+                                                 jlong sessionId, jint vibratorId,
+                                                 jobject effects) {
+    if (DEBUG) {
+        ALOGD("%s(sessionId=%lld, vibratorId=%d)", __func__, static_cast<long long>(sessionId),
+              vibratorId);
+    }
+    auto* service = toNativeService(servicePtr, __func__);
+    if (service == nullptr) {
+        ALOGE("%s: native service was not initialized.", __func__);
+        return JNI_FALSE;
+    }
+
+    auto session = service->getHapticGeneratorSession(sessionId);
+    if (session == nullptr) {
+        ALOGE("%s: Haptic session %lld not found or has been closed.", __func__,
+              static_cast<long long>(sessionId));
+        return JNI_FALSE;
+    }
+
+    auto halEffects = vectorFromJavaParcel<VibrationEffectContent>(env, effects);
+    if (halEffects.empty()) {
+        ALOGE("%s: nativeCreateHapticStream failed because no effects were provided.", __func__);
+        return JNI_FALSE;
+    }
+
+    status_t status = session->startStream(static_cast<int32_t>(vibratorId), halEffects);
+
+    if (status != OK) {
+        ALOGE("%s: Failed to create native haptic generator stream for vibrator %d: %d", __func__,
+              vibratorId, status);
+        return JNI_FALSE;
+    }
+
+    return JNI_TRUE;
+}
+
+static jint nativeReadHapticGeneratorStream(JNIEnv* env, jclass /* clazz */, jlong servicePtr,
+                                            jlong sessionId, jint vibratorId, jbyteArray buffer) {
+    if (DEBUG) {
+        ALOGD("%s(sessionId=%lld, vibratorId=%d)", __func__, static_cast<long long>(sessionId),
+              vibratorId);
+    }
+
+    auto* service = toNativeService(servicePtr, __func__);
+    if (service == nullptr) {
+        ALOGE("%s: native service was not initialized.", __func__);
+        return -EIO;
+    }
+
+    ScopedByteArrayRW pcmBuffer(env, buffer);
+    if (pcmBuffer.get() == nullptr) {
+        ALOGE("%s: nativeReadHapticStream failed to get byte array elements for read buffer.",
+              __func__);
+        return -EIO;
+    }
+
+    size_t bufferSize = pcmBuffer.size();
+    if (bufferSize == 0) {
+        return 0; // Nothing to read
+    }
+
+    auto session = service->getHapticGeneratorSession(sessionId);
+    if (session == nullptr) {
+        ALOGE("%s: Haptic session %lld not found or has been closed.", __func__,
+              static_cast<long long>(sessionId));
+        return -EPIPE; // Closed session
+    }
+
+    std::span<int8_t> bufferSpan(reinterpret_cast<int8_t*>(pcmBuffer.get()), pcmBuffer.size());
+
+    auto result = session->readStream(static_cast<int32_t>(vibratorId), bufferSpan);
+
+    if (!result.has_value()) {
+        ALOGE("%s: Error reading from haptic stream: %s", __func__,
+              result.error().message().c_str());
+        return -EIO;
+    }
+
+    size_t totalBytesRead = result.value();
+
+    // TODO: Add this check inside the vibrationflinger
+    if (totalBytesRead == 0) {
+        return -1; // Corresponds to READ_STATUS_EOF
+    }
+
+    return static_cast<jint>(totalBytesRead);
+}
+
+static jboolean nativeStopHapticGeneratorStream(JNIEnv* /* env */, jclass /* clazz */,
+                                                jlong servicePtr, jlong sessionId,
+                                                jint vibratorId) {
+    if (DEBUG) {
+        ALOGD("%s(sessionId=%lld, vibratorId=%d)", __func__, static_cast<long long>(sessionId),
+              vibratorId);
+    }
+    auto* service = toNativeService(servicePtr, __func__);
+    if (service == nullptr) {
+        ALOGE("%s: native service was not initialized.", __func__);
+        return JNI_FALSE;
+    }
+
+    auto session = service->getHapticGeneratorSession(sessionId);
+    if (session == nullptr) {
+        ALOGE("%s: Haptic session %lld not found or has been closed.", __func__,
+              static_cast<long long>(sessionId));
+        return JNI_FALSE;
+    }
+
+    status_t status = session->stopStream(static_cast<int32_t>(vibratorId));
+
+    if (status != OK) {
+        ALOGE("%s: Failed to stop haptic generator stream for vibrator %d: %d", __func__,
+              vibratorId, status);
+    }
+
+    return (status == OK) ? JNI_TRUE : JNI_FALSE;
 }
 
 inline static constexpr auto sNativeInitMethodSignature =
-        "(Lcom/android/server/vibrator/HalVibratorManager$Callbacks;)J";
-
-inline static constexpr auto sNativeNewInitMethodSignature =
         "(Lcom/android/server/vibrator/HalVibratorManager$Callbacks;"
         "Lcom/android/server/vibrator/HalVibrator$Callbacks;)J";
 
 static const JNINativeMethod method_table[] = {
         {"nativeInit", sNativeInitMethodSignature, (void*)nativeInit},
-        {"nativeNewInit", sNativeNewInitMethodSignature, (void*)nativeNewInit},
         {"nativeGetFinalizer", "()J", (void*)nativeGetFinalizer},
-        {"nativeGetCapabilities", "(J)J", (void*)nativeGetCapabilities},
-        {"nativeGetVibratorIds", "(J)[I", (void*)nativeGetVibratorIds},
-        {"nativePrepareSynced", "(J[I)Z", (void*)nativePrepareSynced},
-        {"nativeTriggerSynced", "(JJ)Z", (void*)nativeTriggerSynced},
-        {"nativeCancelSynced", "(J)V", (void*)nativeCancelSynced},
-        {"nativeStartSession", "(JJ[I)Z", (void*)nativeStartSession},
-        {"nativeEndSession", "(JJZ)V", (void*)nativeEndSession},
-        {"nativeClearSessions", "(J)V", (void*)nativeClearSessions},
         {"nativeTriggerSyncedWithCallback", "(JJ)Z", (void*)nativeTriggerSyncedWithCallback},
+        {"nativeSetVibrationMetadata", "(JLandroid/os/Parcel;)Z",
+         (void*)nativeSetVibrationMetadata},
         {"nativeStartSessionWithCallback", "(JJ[I)Landroid/os/IBinder;",
          (void*)nativeStartSessionWithCallback},
         {"nativeVibratorOnWithCallback", "(JIJJI)I", (void*)nativeVibratorOnWithCallback},
@@ -682,10 +706,16 @@ static const JNINativeMethod method_table[] = {
          (void*)nativeVibratorPerformEffectWithCallback},
         {"nativeVibratorComposeEffectWithCallback", "(JIJJLandroid/os/Parcel;)I",
          (void*)nativeVibratorComposeEffectWithCallback},
-        {"nativeVibratorComposePwleEffectWithCallback", "(JIJJLandroid/os/Parcel;)I",
-         (void*)nativeVibratorComposePwleEffectWithCallback},
         {"nativeVibratorComposePwleV2EffectWithCallback", "(JIJJLandroid/os/Parcel;)I",
          (void*)nativeVibratorComposePwleV2EffectWithCallback},
+        {"nativeStartHapticGeneratorSessionWithCallback", "(JJILandroid/os/Parcel;)Z",
+         (void*)nativeStartHapticGeneratorSessionWithCallback},
+        {"nativeCloseHapticGeneratorSession", "(JJ)Z", (void*)nativeCloseHapticGeneratorSession},
+        {"nativeClearHapticGeneratorSession", "(JJ)V", (void*)nativeClearHapticGeneratorSession},
+        {"nativeStartHapticGeneratorStream", "(JJILandroid/os/Parcel;)Z",
+         (void*)nativeStartHapticGeneratorStream},
+        {"nativeReadHapticGeneratorStream", "(JJI[B)I", (void*)nativeReadHapticGeneratorStream},
+        {"nativeStopHapticGeneratorStream", "(JJI)Z", (void*)nativeStopHapticGeneratorStream},
 };
 
 int register_android_server_vibrator_VibratorManagerService(JavaVM* jvm, JNIEnv* env) {
@@ -700,6 +730,9 @@ int register_android_server_vibrator_VibratorManagerService(JavaVM* jvm, JNIEnv*
             GetMethodIDOrDie(env, managerCallbacksClass, "onVibrationSessionComplete", "(J)V");
     sMethodIdOnVibrationComplete =
             GetMethodIDOrDie(env, vibratorCallbacksClass, "onVibrationStepComplete", "(IJJ)V");
+    sMethodIdOnHapticGeneratorSessionComplete =
+            GetMethodIDOrDie(env, managerCallbacksClass, "onHapticGeneratorSessionComplete",
+                             "(J)V");
     return jniRegisterNativeMethods(env, "com/android/server/vibrator/VibratorManagerService",
                                     method_table, NELEM(method_table));
 }

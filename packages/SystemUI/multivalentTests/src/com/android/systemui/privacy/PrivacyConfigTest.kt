@@ -16,6 +16,10 @@
 
 package com.android.systemui.privacy
 
+import android.location.flags.Flags.FLAG_LOCATION_INDICATORS_ENABLED
+import android.location.flags.Flags.FLAG_LOCATION_INDICATORS_OUTLINE
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -47,7 +51,7 @@ class PrivacyConfigTest : SysuiTestCase() {
     private lateinit var deviceConfigProxy: DeviceConfigProxy
 
     fun createPrivacyConfig(): PrivacyConfig {
-        return PrivacyConfig(executor, deviceConfigProxy, dumpManager)
+        return PrivacyConfig(mContext, executor, deviceConfigProxy, dumpManager)
     }
 
     @Before
@@ -63,10 +67,20 @@ class PrivacyConfigTest : SysuiTestCase() {
     }
 
     @Test
-    fun getPrivacyColor_locationOnly_returnsLocationOnlyColor() {
+    @EnableFlags(FLAG_LOCATION_INDICATORS_ENABLED)
+    fun getPrivacyColor_locationOnly_locationFlagEnabled_returnsLocationOnlyColor() {
         assertEquals(
             R.color.privacy_chip_location_only_background,
-            PrivacyConfig.Companion.getPrivacyColor(locationOnly = true),
+            PrivacyConfig.Companion.getPrivacyColor(mContext, locationOnly = true),
+        )
+    }
+
+    @Test
+    @DisableFlags(FLAG_LOCATION_INDICATORS_ENABLED)
+    fun getPrivacyColor_locationOnly_locationFlagDisabled_returnsDefaultPrivacyColor() {
+        assertEquals(
+            R.color.privacy_chip_background,
+            PrivacyConfig.Companion.getPrivacyColor(mContext, locationOnly = true),
         )
     }
 
@@ -74,7 +88,61 @@ class PrivacyConfigTest : SysuiTestCase() {
     fun getPrivacyColor_multiplePrivacyItems_returnsDefaultPrivacyColor() {
         assertEquals(
             R.color.privacy_chip_background,
-            PrivacyConfig.Companion.getPrivacyColor(locationOnly = false),
+            PrivacyConfig.Companion.getPrivacyColor(mContext, locationOnly = false),
+        )
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCATION_INDICATORS_OUTLINE, FLAG_LOCATION_INDICATORS_ENABLED)
+    fun getPrivacyOutlineColor_locationOnly_outlineFlagEnabled_returnsLocationOnlyOutlineColor() {
+        assertEquals(
+            R.color.privacy_chip_location_only_outline,
+            PrivacyConfig.Companion.getPrivacyOutlineColor(mContext, locationOnly = true),
+        )
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCATION_INDICATORS_ENABLED)
+    @DisableFlags(FLAG_LOCATION_INDICATORS_OUTLINE)
+    fun getPrivacyOutlineColor_locationOnly_outlineFlagDisabled_returnsTransparent() {
+        assertEquals(
+            R.color.transparent,
+            PrivacyConfig.Companion.getPrivacyOutlineColor(mContext, locationOnly = true),
+        )
+    }
+
+    @Test
+    fun getPrivacyOutlineColor_multiplePrivacyItems_returnsTransparent() {
+        assertEquals(
+            R.color.transparent,
+            PrivacyConfig.Companion.getPrivacyOutlineColor(mContext, locationOnly = false),
+        )
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCATION_INDICATORS_OUTLINE, FLAG_LOCATION_INDICATORS_ENABLED)
+    fun getPrivacyOutlineStroke_locationOnly_outlineFlagEnabled_returnsStroke() {
+        assertEquals(
+            1,
+            PrivacyConfig.Companion.getPrivacyOutlineStroke(mContext, locationOnly = true),
+        )
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCATION_INDICATORS_ENABLED)
+    @DisableFlags(FLAG_LOCATION_INDICATORS_OUTLINE)
+    fun getPrivacyOutlineStroke_locationOnly_outlineFlagDisabled_returnsNone() {
+        assertEquals(
+            0,
+            PrivacyConfig.Companion.getPrivacyOutlineStroke(mContext, locationOnly = true),
+        )
+    }
+
+    @Test
+    fun getPrivacyOutlineStroke_multiplePrivacyItems_returnsNone() {
+        assertEquals(
+            0,
+            PrivacyConfig.Companion.getPrivacyOutlineStroke(mContext, locationOnly = false),
         )
     }
 
@@ -97,5 +165,74 @@ class PrivacyConfigTest : SysuiTestCase() {
                 )
             )
         )
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCATION_INDICATORS_ENABLED)
+    fun testIsLocationIndicatorEnabled_flagEnabled_respectsResource() {
+        // Resource is true -> returns true
+        mContext.orCreateTestableResources.addOverride(
+            R.bool.config_isLocationIndicatorEnabled,
+            true,
+        )
+        assertTrue(PrivacyConfig.isLocationIndicatorEnabled(mContext))
+
+        // Resource is false -> returns false
+        mContext.orCreateTestableResources.addOverride(
+            R.bool.config_isLocationIndicatorEnabled,
+            false,
+        )
+        assertFalse(PrivacyConfig.isLocationIndicatorEnabled(mContext))
+    }
+
+    @Test
+    @DisableFlags(FLAG_LOCATION_INDICATORS_ENABLED)
+    fun testIsLocationIndicatorEnabled_flagDisabled_returnsFalse() {
+        // Resource is true, but flag is disabled -> must return false
+        mContext.orCreateTestableResources.addOverride(
+            R.bool.config_isLocationIndicatorEnabled,
+            true,
+        )
+        assertFalse(PrivacyConfig.isLocationIndicatorEnabled(mContext))
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCATION_INDICATORS_ENABLED)
+    fun testLocationAvailable_cachesValueOnInitialization() {
+        // 1. Resource is true during construction -> caches true
+        mContext.orCreateTestableResources.addOverride(
+            R.bool.config_isLocationIndicatorEnabled,
+            true,
+        )
+        val testConfig = PrivacyConfig(mContext, executor, deviceConfigProxy, dumpManager)
+        assertTrue(testConfig.locationAvailable)
+
+        // 2. Resource changes to false after construction -> property must still return true
+        // (cached)
+        mContext.orCreateTestableResources.addOverride(
+            R.bool.config_isLocationIndicatorEnabled,
+            false,
+        )
+        assertTrue(testConfig.locationAvailable)
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCATION_INDICATORS_ENABLED)
+    fun testLocationAvailable_cachesFalseOnInitialization() {
+        // 1. Resource is false during construction -> caches false
+        mContext.orCreateTestableResources.addOverride(
+            R.bool.config_isLocationIndicatorEnabled,
+            false,
+        )
+        val testConfig = PrivacyConfig(mContext, executor, deviceConfigProxy, dumpManager)
+        assertFalse(testConfig.locationAvailable)
+
+        // 2. Resource changes to true after construction -> property must still return false
+        // (cached)
+        mContext.orCreateTestableResources.addOverride(
+            R.bool.config_isLocationIndicatorEnabled,
+            true,
+        )
+        assertFalse(testConfig.locationAvailable)
     }
 }

@@ -25,7 +25,6 @@ import android.os.AsyncTask
 import android.os.Build
 import android.os.CancellationSignal
 import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
 import android.util.TypedValue
@@ -37,6 +36,7 @@ import android.widget.TextView
 import androidx.test.filters.SmallTest
 import com.android.server.notification.Flags
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.notifications.visualalerts.briefs.domain.NotificationBriefContentExtractor
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_NONE
 import com.android.systemui.statusbar.NotificationLockscreenUserManager.REDACTION_TYPE_OTP
@@ -46,7 +46,6 @@ import com.android.systemui.statusbar.notification.ConversationNotificationProce
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.buildNotificationEntry
 import com.android.systemui.statusbar.notification.promoted.FakePromotedNotificationContentExtractor
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinder.BindParams
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinder.FLAG_CONTENT_VIEW_ALL
@@ -59,7 +58,6 @@ import com.android.systemui.statusbar.notification.row.NotificationRowContentBin
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinder.InflationFlag
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinderImpl.InflationTaskTracker
 import com.android.systemui.statusbar.notification.row.shared.HeadsUpStatusBarModel
-import com.android.systemui.statusbar.notification.row.shared.LockscreenOtpRedaction
 import com.android.systemui.statusbar.notification.row.shared.NewRemoteViews
 import com.android.systemui.statusbar.notification.row.shared.NotificationContentModel
 import com.android.systemui.statusbar.policy.InflatedSmartReplyState
@@ -87,7 +85,6 @@ import platform.test.runner.parameterized.Parameters
 @SmallTest
 @RunWith(ParameterizedAndroidJunit4::class)
 @RunWithLooper
-@EnableFlags(LockscreenOtpRedaction.FLAG_NAME)
 class NotificationRowContentBinderImplTest(flags: FlagsParameterization) : SysuiTestCase() {
 
     init {
@@ -151,6 +148,7 @@ class NotificationRowContentBinderImplTest(flags: FlagsParameterization) : Sysui
                 layoutInflaterFactoryProvider,
                 mock<HeadsUpStyleProvider>(),
                 promotedNotificationContentExtractor,
+                NotificationBriefContentExtractor(),
                 mock(),
             )
     }
@@ -218,7 +216,6 @@ class NotificationRowContentBinderImplTest(flags: FlagsParameterization) : Sysui
                 rowImageInflater = RowImageInflater.newInstance(null, reinflating = false),
                 remoteViews = NewRemoteViews(),
                 contentModel = NotificationContentModel(headsUpStatusBarModel),
-                promotedContent = null,
             )
         val countDownLatch = CountDownLatch(1)
         NotificationRowContentBinderImpl.applyRemoteView(
@@ -479,19 +476,7 @@ class NotificationRowContentBinderImplTest(flags: FlagsParameterization) : Sysui
     }
 
     @Test
-    @DisableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testExtractsPromotedContent_notWhenBothFlagsDisabled() {
-        val content = PromotedNotificationContentBuilder("key").build()
-        promotedNotificationContentExtractor.resetForEntry(entry, content)
-
-        inflateAndWait(notificationInflater, FLAG_CONTENT_VIEW_ALL, row, entry)
-
-        promotedNotificationContentExtractor.verifyZeroExtractCalls()
-    }
-
-    @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
-    fun testExtractsPromotedContent_whenBothFlagsEnabled() {
+    fun testExtractsPromotedContent() {
         val content = PromotedNotificationContentBuilder("key").build()
         promotedNotificationContentExtractor.resetForEntry(entry, content)
 
@@ -502,7 +487,6 @@ class NotificationRowContentBinderImplTest(flags: FlagsParameterization) : Sysui
     }
 
     @Test
-    @EnableFlags(PromotedNotificationUi.FLAG_NAME)
     fun testExtractsPromotedContent_null() {
         promotedNotificationContentExtractor.resetForEntry(entry, null)
 
@@ -514,7 +498,6 @@ class NotificationRowContentBinderImplTest(flags: FlagsParameterization) : Sysui
 
     @Test
     @Throws(java.lang.Exception::class)
-    @EnableFlags(LockscreenOtpRedaction.FLAG_NAME)
     fun testSensitiveContentPublicView_messageStyle() {
         val displayName = "Display Name"
         val messageText = "Message Text"
@@ -557,7 +540,6 @@ class NotificationRowContentBinderImplTest(flags: FlagsParameterization) : Sysui
 
     @Test
     @Throws(java.lang.Exception::class)
-    @EnableFlags(LockscreenOtpRedaction.FLAG_NAME)
     fun testSensitiveContentPublicView_nonMessageStyle() {
         val contentTitle = "Content Title"
         val contentText = "Content Text"
@@ -598,7 +580,7 @@ class NotificationRowContentBinderImplTest(flags: FlagsParameterization) : Sysui
 
     @Test
     @Throws(java.lang.Exception::class)
-    @EnableFlags(android.app.Flags.FLAG_NM_SUMMARIZATION)
+    @DisableFlags(android.app.Flags.FLAG_NM_SUMMARIZATION_ALL)
     fun testAllMessagingStyleProcessedAsConversations() {
         val displayName = "Display Name"
         val messageText = "Message Text"

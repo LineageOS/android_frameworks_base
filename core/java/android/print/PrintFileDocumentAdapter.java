@@ -16,6 +16,7 @@
 
 package android.print;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -43,9 +44,8 @@ import java.io.OutputStream;
  * spooling the data, so you can delete the file if it is a
  * temporary one. To achieve this one must override {@link #onFinish()}
  * and delete the file yourself.
- *
- * @hide
  */
+@Hide
 public class PrintFileDocumentAdapter extends PrintDocumentAdapter {
 
     private static final String LOG_TAG = "PrintedFileDocAdapter";

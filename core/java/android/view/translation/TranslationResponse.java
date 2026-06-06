@@ -16,6 +16,7 @@
 
 package android.view.translation;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -78,8 +79,8 @@ public final class TranslationResponse implements Parcelable {
 
         /**
          * @removed Use {@link Builder#Builder(int)}.
-         * @hide
          */
+        @Hide
         @Deprecated
         public abstract Builder setTranslationStatus(@TranslationStatus int value);
 
@@ -156,7 +157,7 @@ public final class TranslationResponse implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "TRANSLATION_STATUS_", value = {
         TRANSLATION_STATUS_SUCCESS,
         TRANSLATION_STATUS_UNKNOWN_ERROR,
@@ -166,7 +167,7 @@ public final class TranslationResponse implements Parcelable {
     @DataClass.Generated.Member
     public @interface TranslationStatus {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String translationStatusToString(@TranslationStatus int value) {
         switch (value) {
@@ -278,7 +279,7 @@ public final class TranslationResponse implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ TranslationResponse(@NonNull Parcel in) {
@@ -288,8 +289,10 @@ public final class TranslationResponse implements Parcelable {
         byte flg = in.readByte();
         boolean finalResponse = (flg & 0x8) != 0;
         int translationStatus = in.readInt();
-        SparseArray<TranslationResponseValue> translationResponseValues = (SparseArray) in.readSparseArray(TranslationResponseValue.class.getClassLoader());
-        SparseArray<ViewTranslationResponse> viewTranslationResponses = (SparseArray) in.readSparseArray(ViewTranslationResponse.class.getClassLoader());
+        SparseArray<TranslationResponseValue> translationResponseValues = in.readSparseArray(
+                TranslationResponseValue.class.getClassLoader(), TranslationResponseValue.class);
+        SparseArray<ViewTranslationResponse> viewTranslationResponses = in.readSparseArray(
+                ViewTranslationResponse.class.getClassLoader(), ViewTranslationResponse.class);
 
         this.mTranslationStatus = translationStatus;
 

@@ -61,7 +61,7 @@
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <com.google.android.material.progressindicator.LinearProgressIndicator
-        android:theme="@style/Theme.Material3.DynamicColors.DayNight"
+        android:theme="@style/Theme.Material3.DynamicColors.DayNight.FocusRings"
         android:id="@android:id/progress"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

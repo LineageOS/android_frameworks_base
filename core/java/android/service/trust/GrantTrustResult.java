@@ -16,6 +16,7 @@
 
 package android.service.trust;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -29,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Result type for a callback in a call to
  * {@link TrustAgentService#grantTrust(CharSequence, long, int)}.
- *
- * @hide
  */
 @DataClass
 @SystemApi
@@ -61,7 +60,7 @@ public final class GrantTrustResult implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "STATUS_", value = {
         STATUS_UNKNOWN,
         STATUS_UNLOCKED_BY_GRANT
@@ -126,7 +125,7 @@ public final class GrantTrustResult implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ GrantTrustResult(@NonNull android.os.Parcel in) {

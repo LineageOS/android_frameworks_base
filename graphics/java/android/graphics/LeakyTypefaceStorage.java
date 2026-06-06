@@ -16,6 +16,8 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.GuardedBy;
 
 import android.annotation.NonNull;
@@ -29,9 +31,8 @@ import java.util.ArrayList;
 /**
  * This class is used for Parceling Typeface object.
  * Note: Typeface object can not be passed over the process boundary.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class LeakyTypefaceStorage {
     private static final Object sLock = new Object();

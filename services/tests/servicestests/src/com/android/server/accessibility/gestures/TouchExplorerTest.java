@@ -34,27 +34,35 @@ import static com.android.server.accessibility.gestures.TouchState.STATE_GESTURE
 import static com.android.server.accessibility.gestures.TouchState.STATE_TOUCH_EXPLORING;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.accessibilityservice.AccessibilityGestureEvent;
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.graphics.Insets;
+import android.graphics.Matrix;
 import android.graphics.PointF;
+import android.graphics.Rect;
 import android.os.Looper;
 import android.os.SystemClock;
-import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.DexmakerShareClassLoaderRule;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
+import android.view.WindowInsets;
+import android.view.WindowManager;
+import android.view.WindowMetrics;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
@@ -79,6 +87,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.lang.reflect.Field;
 import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.List;
@@ -110,6 +119,7 @@ public class TouchExplorerTest {
     private MotionEvent mLastEvent;
     private TestHandler mHandler;
     private TouchExplorer mTouchExplorer;
+    private EventDispatcher mMockDispatcher;
     private Context mContext;
     private int mTouchSlop;
     private long mLastDownTime = Integer.MIN_VALUE;
@@ -118,6 +128,8 @@ public class TouchExplorerTest {
     private AccessibilityManagerService mMockAms;
     @Mock
     private AccessibilityTraceManager mMockTraceManager;
+    @Mock
+    private WindowManager mMockWindowManager;
     @Captor
     private ArgumentCaptor<AccessibilityGestureEvent> mGestureCaptor;
 
@@ -128,6 +140,20 @@ public class TouchExplorerTest {
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    private class MockContext extends ContextWrapper {
+        MockContext(Context base) {
+            super(base);
+        }
+
+        @Override
+        public Object getSystemService(String name) {
+            if (Context.WINDOW_SERVICE.equals(name)) {
+                return mMockWindowManager;
+            }
+            return super.getSystemService(name);
+        }
+    }
 
     /**
      * {@link TouchExplorer#sendDownForAllNotInjectedPointers} injecting events with the same object
@@ -154,18 +180,32 @@ public class TouchExplorerTest {
     }
 
     @Before
-    public void setUp() {
+    public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
         if (Looper.myLooper() == null) {
             Looper.prepare();
         }
         when(mMockAms.getTraceManager()).thenReturn(mMockTraceManager);
-        mContext = InstrumentationRegistry.getContext();
+        mContext = new MockContext(InstrumentationRegistry.getContext());
+
+        final Rect defaultBounds = new Rect(0, 0, 1080, 2400);
+        final WindowInsets defaultInsets = new WindowInsets.Builder().build();
+        final WindowMetrics defaultMetrics = new WindowMetrics(defaultBounds, defaultInsets);
+        when(mMockWindowManager.getCurrentWindowMetrics()).thenReturn(defaultMetrics);
+        when(mMockWindowManager.getMaximumWindowMetrics()).thenReturn(defaultMetrics);
+
         mTouchSlop = ViewConfiguration.get(mContext).getScaledTouchSlop();
         mCaptor = new EventCaptor();
         mHandler = new TestHandler();
         mTouchExplorer = new TouchExplorer(mContext, mMockAms, null, mHandler);
         mTouchExplorer.setNext(mCaptor);
+
+        // Inject spy for EventDispatcher to verify accessibility events.
+        Field dispatcherField = TouchExplorer.class.getDeclaredField("mDispatcher");
+        dispatcherField.setAccessible(true);
+        EventDispatcher realDispatcher = (EventDispatcher) dispatcherField.get(mTouchExplorer);
+        mMockDispatcher = spy(realDispatcher);
+        dispatcherField.set(mTouchExplorer, mMockDispatcher);
     }
 
     @Test
@@ -255,6 +295,70 @@ public class TouchExplorerTest {
                 motionEvent -> motionEvent.getActionMasked() == ACTION_HOVER_ENTER
                         && motionEvent.getX() == DEFAULT_X
                         && motionEvent.getY() == DEFAULT_Y));
+    }
+
+    /**
+     * Test the case where a CANCEL event is received while touch exploring.
+     * Ensure the internal state is cleared appropriately.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_TOUCH_EXPLORER_STATE_LOCKUP_ON_CANCEL)
+    public void testCancelEventDuringTouchExploring_clearsStateAndCallsAms() {
+        // Enters TouchExploring state
+        goFromStateClearTo(STATE_TOUCH_EXPLORING_1FINGER);
+        // Wait for transition to touch exploring state
+        mHandler.fastForward(2 * USER_INTENT_TIMEOUT);
+
+        assertState(STATE_TOUCH_EXPLORING);
+
+        // Cancel the interaction (simulating folding the device or screen off)
+        send(cancelEvent());
+
+        // The state should immediately revert to CLEAR and AMS should be notified.
+        assertState(STATE_CLEAR);
+        verify(mMockAms).onTouchInteractionEnd();
+
+        // Verify that the missing "END" accessibility events are dispatched.
+        verify(mMockDispatcher).sendAccessibilityEvent(
+                AccessibilityEvent.TYPE_TOUCH_EXPLORATION_GESTURE_END);
+        verify(mMockDispatcher).sendAccessibilityEvent(
+                AccessibilityEvent.TYPE_TOUCH_INTERACTION_END);
+
+        // Verify that the event stream is closed with a hover exit event.
+        assertCapturedEvents(ACTION_HOVER_ENTER, ACTION_HOVER_EXIT);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_EDGE_SWIPE_TOUCH_EXPLORATION)
+    public void test3FingerSwipeFromBottom_withInsets_shouldDelegate() {
+        // Set up display metrics: height 1000px.
+        final int height = 1000;
+        mContext.getResources().getDisplayMetrics().heightPixels = height;
+
+        // Set up insets: bottom inset 100px. Usable bottom is 900.
+        final Rect physicalBounds = new Rect(0, 0, 500, height);
+        final WindowInsets windowInsets = new WindowInsets.Builder()
+                .setInsetsIgnoringVisibility(WindowInsets.Type.systemBars()
+                        | WindowInsets.Type.displayCutout(), Insets.of(0, 0, 0, 100))
+                .build();
+        final WindowMetrics windowMetrics = new WindowMetrics(physicalBounds, windowInsets);
+        when(mMockWindowManager.getCurrentWindowMetrics()).thenReturn(windowMetrics);
+
+        // Calculate a touch point within the 30px threshold of the interactive bottom (900).
+        // e.g., y = 880.
+        final float touchY = 880f;
+
+        // Start 3-finger swipe.
+        send(downEvent(DEFAULT_X, touchY));
+        send(pointerDownEvent(DEFAULT_X + 30, touchY));
+        send(thirdPointerDownEvent(DEFAULT_X + 60, touchY));
+
+        // Move the fingers.
+        moveEachPointers(mLastEvent, p(0, -10), p(0, -10), p(0, -10));
+        send(mLastEvent);
+
+        // Verify state is DELEGATING.
+        assertState(STATE_DELEGATING);
     }
 
     /**
@@ -450,6 +554,156 @@ public class TouchExplorerTest {
         passInGesture(com.android.frameworks.servicestests.R.raw.a11y_touch_explore_gesture,
                 AccessibilityService.GESTURE_TOUCH_EXPLORATION);
     }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_DRAGGING_STATE_SYNC)
+    public void testRequestDraggingWithThreeFingers_preservesDraggingPointer() {
+        // 1. Enter state where TalkBack is detecting gestures
+        mTouchExplorer.setServiceDetectsGestures(true);
+
+        // 2. Put 3 fingers down
+        send(downEvent());
+        send(pointerDownEvent());
+        send(thirdPointerDownEvent());
+
+        // 3. TalkBack requests dragging on pointer 1
+        mTouchExplorer.requestDragging(1);
+        assertState(STATE_DRAGGING);
+
+        // 4. Move all 3 fingers
+        moveEachPointers(mLastEvent, p(10, 10), p(10, 10), p(10, 10));
+        send(mLastEvent);
+
+        // 5. Verify that we are still dragging
+        assertState(STATE_DRAGGING);
+
+        // 6. Lift the dragging pointer (pointer 1)
+        send(pointerUpEvent());
+
+        // 7. Verify that ACTION_UP was injected correctly
+        List<MotionEvent> events = getCapturedEvents();
+        assertWithMessage("ACTION_UP should be injected when dragging pointer is lifted")
+                .that(events.stream().anyMatch(e -> e.getActionMasked() == ACTION_UP))
+                .isTrue();
+
+        // Verify pointer properties for the injected ACTION_UP
+        MotionEvent actionUpEvent = events.stream()
+                .filter(e -> e.getActionMasked() == ACTION_UP)
+                .findFirst()
+                .orElse(null);
+        assertThat(actionUpEvent).isNotNull();
+        assertThat(actionUpEvent.getPointerCount()).isEqualTo(1);
+        assertThat(actionUpEvent.getPointerId(0)).isEqualTo(1);
+
+        // 8. Verify expected state (should remain DRAGGING until all fingers lifted)
+        assertState(STATE_DRAGGING);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_DRAGGING_STATE_SYNC)
+    public void testRequestDraggingWithThreeFingers_nonDraggingPointerUp_sendsActionUp() {
+        // 1. Enter state where TalkBack is detecting gestures
+        mTouchExplorer.setServiceDetectsGestures(true);
+
+        // 2. Put 3 fingers down
+        send(downEvent());
+        send(pointerDownEvent());
+        send(thirdPointerDownEvent());
+
+        // 3. TalkBack requests dragging on pointer 1
+        mTouchExplorer.requestDragging(1);
+        assertState(STATE_DRAGGING);
+
+        // 4. Move all 3 fingers
+        moveEachPointers(mLastEvent, p(10, 10), p(10, 10), p(10, 10));
+        send(mLastEvent);
+
+        // 5. Verify that we are still dragging
+        assertState(STATE_DRAGGING);
+
+        // 6. Lift a non-dragging pointer (index 0)
+        send(pointerUpEvent(0));
+
+        // 7. Verify that ACTION_UP was injected correctly
+        List<MotionEvent> events = getCapturedEvents();
+        assertThat(events.stream().anyMatch(e -> e.getActionMasked() == ACTION_UP)).isTrue();
+
+        // Verify pointer properties for the injected ACTION_UP
+        MotionEvent actionUpEvent = events.stream()
+                .filter(e -> e.getActionMasked() == ACTION_UP)
+                .findFirst()
+                .orElse(null);
+        assertThat(actionUpEvent).isNotNull();
+        assertThat(actionUpEvent.getPointerCount()).isEqualTo(1);
+        assertThat(actionUpEvent.getPointerId(0)).isEqualTo(1);
+
+        // 8. Verify expected state
+        assertState(STATE_DRAGGING);
+    }
+
+    /**
+     * Test that when framework handles gestures (service does not detect gestures),
+     * putting a third finger down while dragging will abort the drag gesture
+     * (sending ACTION_UP) and transition to DELEGATING state. This transition
+     * sends an artificial ACTION_DOWN to the app to start the delegated stream.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_DRAGGING_STATE_SYNC)
+    public void testActionPointerDown_whileDragging_sendsActionUpAndDelegates() {
+        // 1. Put 2 fingers down and start dragging
+        goFromStateClearTo(STATE_DRAGGING_2FINGERS);
+        assertState(STATE_DRAGGING);
+
+        // 2. Put a 3rd finger down (ACTION_POINTER_DOWN)
+        send(thirdPointerDownEvent());
+
+        // 3. Verify that ACTION_UP was injected to end the drag for the app
+        List<MotionEvent> events = getCapturedEvents();
+        assertWithMessage("ACTION_UP should be injected when drag is aborted")
+                .that(events.stream().anyMatch(e -> e.getActionMasked() == ACTION_UP))
+                .isTrue();
+
+        // 4. Verify delegation event sequence (most recent first)
+        assertThat(events.get(0).getActionMasked()).isEqualTo(ACTION_POINTER_DOWN);
+        assertThat(events.get(1).getActionMasked()).isEqualTo(ACTION_POINTER_DOWN);
+        assertThat(events.get(2).getActionMasked()).isEqualTo(ACTION_DOWN);
+        assertThat(events.get(3).getActionMasked()).isEqualTo(ACTION_UP);
+
+        // 5. Verify that we transitioned to DELEGATING
+        assertState(STATE_DELEGATING);
+    }
+
+    /**
+     * Test that when service detects gestures, putting a third finger down while dragging
+     * will abort the drag gesture (sending ACTION_UP) and send the event to the listening
+     * services, without transitioning to DELEGATING state.
+     */
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_DRAGGING_STATE_SYNC)
+    public void testActionPointerDown_whileDragging_withService_sendsActionUpAndToService() {
+        // 1. Enter state where TalkBack is detecting gestures
+        mTouchExplorer.setServiceDetectsGestures(true);
+
+        // 2. Put 2 fingers down and start dragging on pointer 1
+        send(downEvent());
+        send(pointerDownEvent());
+        mTouchExplorer.requestDragging(1);
+        assertState(STATE_DRAGGING);
+
+        // 3. Put a 3rd finger down (ACTION_POINTER_DOWN)
+        send(thirdPointerDownEvent());
+
+        // 4. Verify that ACTION_UP was injected to end the drag for the app
+        List<MotionEvent> events = getCapturedEvents();
+        assertThat(events.stream().anyMatch(e -> e.getActionMasked() == ACTION_UP)).isTrue();
+
+        // 5. Verify that the event was sent to listening services (TalkBack)
+        verify(mMockAms).sendMotionEventToListeningServices(mLastEvent);
+
+        // 6. Verify that we did NOT transition to DELEGATING (should remain in DRAGGING)
+        assertState(STATE_DRAGGING);
+    }
+
     @Test
     public void testThreeFingerSwipeDownGestureLog() {
         passInGesture(
@@ -469,6 +723,9 @@ public class TouchExplorerTest {
 
     @Test
     public void testSendHoverExitIfNeeded_lastSentHoverEnter_sendsHoverExit_withCorrectRawEvent() {
+        // In touch exploration, a DOWN event is received and synthesized into a HOVER_ENTER event.
+        // We must provide a raw event (e.g., DOWN) here; otherwise, the follow-up
+        // sendHoverExitAndTouchExplorationGestureEndIfNeeded will fail due to a missing raw event.
         final MotionEvent rawEvent = downEvent();
         final MotionEvent modifiedEvent = hoverEnterEvent();
         // Use different display IDs just so that we can differentiate between the raw event and
@@ -496,22 +753,33 @@ public class TouchExplorerTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_POINTER_UP_MOTION_EVENT_IN_TOUCH_EXPLORATION)
-    public void handleMotionEventStateTouchExploring_pointerUp_doesNotSendToManager() {
-        mTouchExplorer.getState().setServiceDetectsGestures(true);
-        mTouchExplorer.getState().clear();
+    @EnableFlags(Flags.FLAG_SEND_HOVER_EXIT_ON_GESTURE_INTERRUPTION)
+    public void testDoubleTap_duringHover_sendsHoverExit() {
+        MotionEvent event = setupHoverStateWithCachedRawDown();
 
-        mLastEvent = pointerDownEvent();
-        mTouchExplorer.getState().startTouchExploring();
-        MotionEvent event = fromTouchscreen(pointerUpEvent());
+        // Mock the AccessibilityManagerService to return true for ACTION_CLICK so it
+        // doesn't fall back to injecting ACTION_DOWN and ACTION_UP.
+        when(mMockAms.performActionOnAccessibilityFocusedItem(
+                AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)).thenReturn(true);
 
-        mTouchExplorer.onMotionEvent(event, event, /*policyFlags=*/0);
+        mTouchExplorer.onDoubleTap(event, event, 0);
 
-        verify(mMockAms, never()).sendMotionEventToListeningServices(event);
+        // Verify that the HOVER_EXIT was dispatched to close the hover stream
+        assertCapturedEvents(ACTION_HOVER_EXIT);
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_POINTER_UP_MOTION_EVENT_IN_TOUCH_EXPLORATION)
+    @EnableFlags(Flags.FLAG_SEND_HOVER_EXIT_ON_GESTURE_INTERRUPTION)
+    public void testGestureStarted_duringHover_sendsHoverExit() {
+        setupHoverStateWithCachedRawDown();
+
+        mTouchExplorer.onGestureStarted();
+
+        // Verify that the HOVER_EXIT was dispatched to close the stream.
+        assertCapturedEvents(ACTION_HOVER_EXIT);
+    }
+
+    @Test
     public void handleMotionEventStateTouchExploring_pointerUp_sendsToManager() {
         mTouchExplorer.getState().setServiceDetectsGestures(true);
         mTouchExplorer.getState().clear();
@@ -542,6 +810,8 @@ public class TouchExplorerTest {
             BufferedReader br = new BufferedReader(isr);
         )  {
             String line;
+            List<MotionEvent> events = new ArrayList<>();
+            float maxY = 0f;
             while ((line = br.readLine()) != null) {
                 if (line.isEmpty() || !line.contains("MotionEvent")) {
                     continue;
@@ -549,7 +819,29 @@ public class TouchExplorerTest {
 
                 MotionEvent motionEvent = GestureLogParser.getMotionEventFromLogLine(line);
                 actions.add(motionEvent.getAction());
-                send(motionEvent);
+                events.add(motionEvent);
+
+                for (int i = 0; i < motionEvent.getPointerCount(); i++) {
+                    maxY = Math.max(maxY, motionEvent.getY(i));
+                }
+            }
+
+            Rect bounds = mContext.getSystemService(WindowManager.class)
+                    .getMaximumWindowMetrics().getBounds();
+            Matrix matrix = new Matrix();
+            // Scale down MotionEvents to fit into screen bounds if the logged coordinates exceed
+            // display dimensions (e.g. logged for 1553 height but AAOS emulator height is 792),
+            // otherwise the system drops events that are outside physical screen bounds.
+            if (bounds.height() < maxY) {
+                float scale = (float) bounds.height() / maxY;
+                matrix.setScale(scale, scale);
+            }
+
+            for (MotionEvent ev : events) {
+                if (!matrix.isIdentity()) {
+                    ev.transform(matrix);
+                }
+                send(ev);
             }
 
             // Fast forward to dispatch GESTURE_TOUCH_EXPLORATION
@@ -566,6 +858,26 @@ public class TouchExplorerTest {
         for (int i = 0; i < actions.size(); i++) {
             assertEquals((int) actions.get(i), motionEvents.get(i).getAction());
         }
+    }
+
+    /**
+     * Simulates the state where a HOVER_ENTER has been injected but HOVER_EXIT is pending.
+     *
+     * <p>In touch exploration, a DOWN event is received and synthesized into a HOVER_ENTER event.
+     * We must provide a raw event (e.g., DOWN) here; otherwise, the follow-up
+     * sendHoverExitAndTouchExplorationGestureEndIfNeeded will fail due to a missing raw event.
+     *
+     * @return The synthesized HOVER_ENTER event that was injected.
+     */
+    private MotionEvent setupHoverStateWithCachedRawDown() {
+        // Register an initial down event so TouchState has a valid "raw event" cached.
+        MotionEvent downEvent = downEvent();
+        mTouchExplorer.getState().onReceivedMotionEvent(downEvent, downEvent, 0);
+
+        MotionEvent event = hoverEnterEvent();
+        mTouchExplorer.getState().onInjectedMotionEvent(event);
+
+        return event;
     }
 
     private static MotionEvent fromTouchscreen(MotionEvent ev) {
@@ -732,9 +1044,21 @@ public class TouchExplorerTest {
         return manyPointerEvent(action, x, y);
     }
 
-    private MotionEvent pointerUpEvent() {
+    private MotionEvent pointerDownEvent(float x, float y) {
         final int secondPointerId = 0x0100;
-        final int action = ACTION_POINTER_UP | secondPointerId;
+        final int action = ACTION_POINTER_DOWN | secondPointerId;
+        final float[] xs = new float[] {mLastEvent.getX(0), x};
+        final float[] ys = new float[] {mLastEvent.getY(0), y};
+        return manyPointerEvent(action, xs, ys);
+    }
+
+    private MotionEvent pointerUpEvent() {
+        return pointerUpEvent(1);
+    }
+
+    private MotionEvent pointerUpEvent(int pointerIndex) {
+        final int action = ACTION_POINTER_UP
+                | (pointerIndex << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
         final MotionEvent event = MotionEvent.obtainNoHistory(mLastEvent);
         event.setAction(action);
         return event;
@@ -746,6 +1070,14 @@ public class TouchExplorerTest {
         final float[] x = new float[] {DEFAULT_X, DEFAULT_X + 29, DEFAULT_X + 59};
         final float[] y = new float[] {DEFAULT_Y, DEFAULT_Y + 28, DEFAULT_Y + 58};
         return manyPointerEvent(action, x, y);
+    }
+
+    private MotionEvent thirdPointerDownEvent(float x, float y) {
+        final int thirdPointerId = 0x0200;
+        final int action = ACTION_POINTER_DOWN | thirdPointerId;
+        final float[] xs = new float[] {mLastEvent.getX(0), mLastEvent.getX(1), x};
+        final float[] ys = new float[] {mLastEvent.getY(0), mLastEvent.getY(1), y};
+        return manyPointerEvent(action, xs, ys);
     }
 
     private MotionEvent thirdPointerUpEvent() {

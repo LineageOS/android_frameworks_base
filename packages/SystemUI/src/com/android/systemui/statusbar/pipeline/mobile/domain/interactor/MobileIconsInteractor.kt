@@ -20,17 +20,16 @@ import android.content.Context
 import android.telephony.CarrierConfigManager
 import android.telephony.SubscriptionManager
 import android.telephony.SubscriptionManager.PROFILE_CLASS_PROVISIONING
+import com.android.internal.telephony.flags.Flags
 import com.android.settingslib.SignalIcon.MobileIconGroup
 import com.android.settingslib.mobile.TelephonyIcons
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.flags.FeatureFlagsClassic
-import com.android.systemui.flags.Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.statusbar.core.NewStatusBarIcons
-import com.android.systemui.statusbar.core.StatusBarRootModernization
 import com.android.systemui.statusbar.pipeline.dagger.MobileSummaryLog
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionRepository
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionsRepository
@@ -39,6 +38,7 @@ import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlo
 import com.android.systemui.statusbar.pipeline.shared.data.repository.ConnectivityRepository
 import com.android.systemui.statusbar.policy.data.repository.UserSetupRepository
 import com.android.systemui.util.CarrierConfigTracker
+import com.android.systemui.util.kotlin.mapDirect
 import java.lang.ref.WeakReference
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -53,7 +53,6 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 
@@ -100,6 +99,12 @@ interface MobileIconsInteractor {
      * [MobileIconInteractor] responsible for the active data connection, if any.
      */
     val activeDataIconInteractor: StateFlow<MobileIconInteractor?>
+
+    /**
+     * Flow providing a reference to the Interactor for the default data subId. This represents the
+     * [MobileIconInteractor] responsible for the default data connection, if any.
+     */
+    val defaultDataIconInteractor: StateFlow<MobileIconInteractor?>
 
     /** True if the RAT icon should always be displayed and false otherwise. */
     val alwaysShowDataRatIcon: StateFlow<Boolean>
@@ -152,7 +157,6 @@ constructor(
     userSetupRepo: UserSetupRepository,
     @Background private val scope: CoroutineScope,
     private val context: Context,
-    private val featureFlagsClassic: FeatureFlagsClassic,
 ) : MobileIconsInteractor {
 
     // Weak reference lookup for created interactors
@@ -185,8 +189,19 @@ constructor(
 
     override val activeDataIconInteractor: StateFlow<MobileIconInteractor?> =
         mobileConnectionsRepo.activeMobileDataSubscriptionId
-            .mapLatest {
+            .mapDirect {
                 if (it != null) {
+                    getMobileConnectionInteractorForSubId(it)
+                } else {
+                    null
+                }
+            }
+            .stateIn(scope, SharingStarted.WhileSubscribed(), null)
+
+    override val defaultDataIconInteractor: StateFlow<MobileIconInteractor?> =
+        mobileConnectionsRepo.defaultDataSubId
+            .mapDirect {
+                if (it != null && it != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
                     getMobileConnectionInteractorForSubId(it)
                 } else {
                     null
@@ -204,10 +219,8 @@ constructor(
             .distinctUntilChanged()
 
     private fun List<SubscriptionModel>.filterBasedOnProvisioning(): List<SubscriptionModel> =
-        if (!featureFlagsClassic.isEnabled(FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS)) {
-            this
-        } else {
-            this.filter { it.profileClass != PROFILE_CLASS_PROVISIONING }
+        filter {
+            it.profileClass != PROFILE_CLASS_PROVISIONING
         }
 
     /**
@@ -258,6 +271,15 @@ constructor(
         activeId: Int?,
         vcnSubId: Int?,
     ): List<SubscriptionModel> {
+        var subList = subList
+        // If the subscription is opportunistic, only show it when selected as the active data
+        // subscription regardless whether grouped or standalone.
+        if (Flags.hideNonActiveOpportunisticSubscriptions()) {
+            subList = subList.filter {
+                !it.isOpportunistic || it.subscriptionId == activeId
+            }
+        }
+
         // Based on the old logic,
         if (subList.size != 2) {
             return subList
@@ -302,23 +324,34 @@ constructor(
 
     override val icons =
         filteredSubscriptions
-            .mapLatest { subs ->
+            .mapDirect { subs ->
                 subs.map { getMobileConnectionInteractorForSubId(it.subscriptionId) }
             }
             .stateIn(scope, SharingStarted.WhileSubscribed(), emptyList())
 
     override val isStackable =
-        if (NewStatusBarIcons.isEnabled && StatusBarRootModernization.isEnabled) {
+        if (NewStatusBarIcons.isEnabled) {
             icons.flatMapLatest { icons ->
                 if (icons.isEmpty()) {
                     flowOf(false)
                 } else {
                     combine(icons.map { it.signalLevelIcon }) { signalLevelIcons ->
                         // These are only stackable if:
-                        // - They are cellular
+                        // - They are CellularTypeIconModel
                         // - There's exactly two
                         // - They have the same number of levels
-                        signalLevelIcons.filterIsInstance<SignalIconModel.Cellular>().let {
+                        val cellularIcons =
+                            if (NewSatelliteIcon.isEnabled) {
+                                signalLevelIcons.filterIsInstance<
+                                    SignalIconModel.CellularTypeIconModel
+                                >()
+                            } else {
+                                signalLevelIcons.filterIsInstance<
+                                    SignalIconModel.CellularTypeIconModel.Cellular
+                                >()
+                            }
+
+                        cellularIcons.let {
                             it.size == 2 && it[0].numberOfLevels == it[1].numberOfLevels
                         }
                     }
@@ -367,12 +400,12 @@ constructor(
 
     override val alwaysShowDataRatIcon: StateFlow<Boolean> =
         mobileConnectionsRepo.defaultDataSubRatConfig
-            .mapLatest { it.alwaysShowDataRatIcon }
+            .mapDirect { it?.alwaysShowDataRatIcon ?: false }
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
     override val alwaysUseCdmaLevel: StateFlow<Boolean> =
         mobileConnectionsRepo.defaultDataSubRatConfig
-            .mapLatest { it.alwaysShowCdmaRssi }
+            .mapDirect { it?.alwaysShowCdmaRssi ?: false }
             .stateIn(scope, SharingStarted.WhileSubscribed(), false)
 
     override val isSingleCarrier: StateFlow<Boolean> =

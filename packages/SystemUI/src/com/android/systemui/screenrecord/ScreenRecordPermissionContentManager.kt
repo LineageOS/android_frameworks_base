@@ -43,14 +43,15 @@ import com.android.systemui.mediaprojection.MediaProjectionMetricsLogger
 import com.android.systemui.mediaprojection.appselector.MediaProjectionAppSelectorActivity
 import com.android.systemui.mediaprojection.permission.BaseMediaProjectionPermissionContentManager
 import com.android.systemui.mediaprojection.permission.ENTIRE_SCREEN
+import com.android.systemui.mediaprojection.permission.ENTIRE_SCREEN_EXTERNAL
 import com.android.systemui.mediaprojection.permission.MediaProjectionPermissionUtils.getConnectedDisplays
 import com.android.systemui.mediaprojection.permission.SINGLE_APP
 import com.android.systemui.mediaprojection.permission.ScreenShareMode
 import com.android.systemui.mediaprojection.permission.ScreenShareOption
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
-import com.android.systemui.screenrecord.domain.ScreenRecordingParameters
-import com.android.systemui.screenrecord.domain.interactor.ScreenRecordingStartStopInteractor
+import com.android.systemui.screenrecord.data.repository.ScreenRecordingServiceRepository
+import com.android.systemui.screenrecord.shared.model.ScreenRecordingParameters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -64,7 +65,7 @@ class ScreenRecordPermissionContentManager(
     private val controller: ScreenRecordUxController,
     private val activityStarter: ActivityStarter,
     private val onStartRecordingClicked: Runnable?,
-    private val screenRecordingStartStopInteractor: ScreenRecordingStartStopInteractor,
+    private val screenRecordingServiceRepository: ScreenRecordingServiceRepository,
 ) :
     BaseMediaProjectionPermissionContentManager(
         createOptionList(displayManager),
@@ -82,7 +83,7 @@ class ScreenRecordPermissionContentManager(
         @Assisted controller: ScreenRecordUxController,
         activityStarter: ActivityStarter,
         @Assisted onStartRecordingClicked: Runnable?,
-        screenRecordingStartStopInteractor: ScreenRecordingStartStopInteractor,
+        ScreenRecordingServiceRepository: ScreenRecordingServiceRepository,
     ) : this(
         hostUserHandle,
         hostUid,
@@ -92,7 +93,7 @@ class ScreenRecordPermissionContentManager(
         controller,
         activityStarter,
         onStartRecordingClicked,
-        screenRecordingStartStopInteractor,
+        ScreenRecordingServiceRepository,
     )
 
     @AssistedFactory
@@ -118,7 +119,10 @@ class ScreenRecordPermissionContentManager(
 
     fun startButtonOnClicked() {
         onStartRecordingClicked?.run()
-        if (selectedScreenShareOption.mode == ENTIRE_SCREEN) {
+        if (
+            selectedScreenShareOption.mode == ENTIRE_SCREEN ||
+                selectedScreenShareOption.mode == ENTIRE_SCREEN_EXTERNAL
+        ) {
             requestScreenCapture(
                 captureTarget = null,
                 displayId = selectedScreenShareOption.displayId,
@@ -219,7 +223,7 @@ class ScreenRecordPermissionContentManager(
             DELAY_MS,
             INTERVAL_MS,
             {
-                screenRecordingStartStopInteractor.startRecording(
+                screenRecordingServiceRepository.startRecording(
                     ScreenRecordingParameters(
                         captureTarget = captureTarget,
                         audioSource = audioMode,
@@ -228,7 +232,7 @@ class ScreenRecordPermissionContentManager(
                     )
                 )
             },
-            { screenRecordingStartStopInteractor.stopRecording(StopReason.STOP_UNKNOWN) },
+            { screenRecordingServiceRepository.stopRecording(StopReason.STOP_UNKNOWN) },
         )
     }
 
@@ -274,7 +278,12 @@ class ScreenRecordPermissionContentManager(
                     ),
                     ScreenShareOption(
                         ENTIRE_SCREEN,
-                        R.string.screenrecord_permission_dialog_option_text_entire_screen,
+                        if (connectedDisplays.isEmpty()) {
+                            R.string.screenrecord_permission_dialog_option_text_entire_screen
+                        } else {
+                            R.string
+                                .screenrecord_permission_dialog_option_text_entire_screen_for_display
+                        },
                         R.string.screenrecord_permission_dialog_warning_entire_screen,
                         startButtonText =
                             R.string.screenrecord_permission_dialog_continue_entire_screen,
@@ -287,7 +296,7 @@ class ScreenRecordPermissionContentManager(
                 options +=
                     connectedDisplays.map {
                         ScreenShareOption(
-                            ENTIRE_SCREEN,
+                            ENTIRE_SCREEN_EXTERNAL,
                             R.string
                                 .screenrecord_permission_dialog_option_text_entire_screen_for_display,
                             warningText =

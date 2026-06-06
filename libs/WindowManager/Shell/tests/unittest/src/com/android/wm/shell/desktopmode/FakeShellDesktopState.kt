@@ -33,9 +33,21 @@ class FakeShellDesktopState(fakeDesktopState: FakeDesktopState) :
     val overrideWindowDropTargetEligibility = mutableMapOf<Int, Boolean>()
 
     /**
+     * Change whether or not home or desktop wallpaper is interactive on a display.
+     *
+     * Used as a result for [isHomeOrDesktopWallpaperInteractive] method. Does not influence
+     * [isEligibleWindowDropTarget].
+     */
+    var homeOrDesktopWallpaperInteractive: Boolean = false
+
+    /**
      * This implementation returns [canBeWindowDropTarget] unless overridden in
      * [overrideWindowDropTargetEligibility].
      */
-    override fun isEligibleWindowDropTarget(displayId: Int): Boolean =
+    override fun isEligibleWindowDropTarget(displayId: Int, taskId: Int): Boolean =
         overrideWindowDropTargetEligibility[displayId] ?: canBeWindowDropTarget
+
+    override fun isHomeOrDesktopWallpaperInteractive(displayId: Int): Boolean {
+        return homeOrDesktopWallpaperInteractive
+    }
 }

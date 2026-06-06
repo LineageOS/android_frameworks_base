@@ -31,7 +31,10 @@ interface AuthorizedPanelsRepository {
     /** A set of package names that the user has previously authorized to show panels. */
     fun getAuthorizedPanels(): Set<String>
 
-    /** Preferred applications to query controls suggestions from */
+    /**
+     * Preferred applications to query controls suggestions from. This list is not filtered or
+     * validated in any way.
+     */
     fun getPreferredPackages(): Set<String>
 
     /** Adds [packageNames] to the set of packages that the user has authorized to show panels. */
@@ -41,4 +44,11 @@ interface AuthorizedPanelsRepository {
      * Removes [packageNames] from the set of packages that the user has authorized to show panels.
      */
     fun removeAuthorizedPanels(packageNames: Set<String>)
+
+    /**
+     * Indicates if the [packageName] can be automatically authorized to show panels. This means
+     * that it's not currently authorized AND it hasn't been manually de-authorized by the user
+     * (with [removeAuthorizedPanels]).
+     */
+    fun canPackageBeAutomaticallyAuthorized(packageName: String): Boolean
 }

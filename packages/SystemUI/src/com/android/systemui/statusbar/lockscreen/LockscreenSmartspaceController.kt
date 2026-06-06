@@ -18,12 +18,12 @@ package com.android.systemui.statusbar.lockscreen
 
 import android.app.ActivityOptions
 import android.app.PendingIntent
+import android.app.WallpaperManager
 import android.app.smartspace.SmartspaceConfig
 import android.app.smartspace.SmartspaceManager
 import android.app.smartspace.SmartspaceSession
 import android.app.smartspace.SmartspaceTarget
 import android.app.smartspace.SmartspaceTargetEvent
-import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.database.ContentObserver
@@ -34,18 +34,23 @@ import android.os.UserHandle
 import android.provider.Settings.Secure.LOCK_SCREEN_ALLOW_PRIVATE_NOTIFICATIONS
 import android.provider.Settings.Secure.LOCK_SCREEN_SHOW_NOTIFICATIONS
 import android.provider.Settings.Secure.LOCK_SCREEN_WEATHER_ENABLED
+import android.provider.Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN
 import android.util.Log
 import android.view.ContextThemeWrapper
 import android.view.View
 import androidx.annotation.VisibleForTesting
+import com.android.internal.colorextraction.ColorExtractor
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
 import com.android.settingslib.Utils
 import com.android.systemui.Dumpable
+import com.android.systemui.colorextraction.SysuiColorExtractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
 import com.android.systemui.flags.FeatureFlags
 import com.android.systemui.flags.Flags
 import com.android.systemui.plugins.ActivityStarter
@@ -58,6 +63,7 @@ import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.plugins.keyguard.data.model.WeatherData
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.res.R
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shared.regionsampling.RegionSampler
@@ -68,9 +74,8 @@ import com.android.systemui.smartspace.ui.viewmodel.SmartspaceViewModel
 import com.android.systemui.statusbar.phone.KeyguardBypassController
 import com.android.systemui.statusbar.policy.ConfigurationController
 import com.android.systemui.statusbar.policy.DeviceProvisionedController
-import com.android.systemui.util.asIndenting
 import com.android.systemui.util.concurrency.Execution
-import com.android.systemui.util.printCollection
+import com.android.systemui.util.kotlin.DisposableHandles
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.time.SystemClock
 import java.io.PrintWriter
@@ -94,7 +99,7 @@ constructor(
     private val systemClock: SystemClock,
     private val secureSettings: SecureSettings,
     private val userTracker: UserTracker,
-    private val contentResolver: ContentResolver,
+    private val sysuiColorExtractor: SysuiColorExtractor,
     @ShadeDisplayAware private val configurationController: ConfigurationController,
     private val statusBarStateController: StatusBarStateController,
     private val deviceProvisionedController: DeviceProvisionedController,
@@ -131,13 +136,18 @@ constructor(
     // Smartspace can be used on multiple displays, such as when the user casts their screen
     @VisibleForTesting var smartspaceViews = mutableSetOf<SmartspaceView>()
     private var regionSamplers = mutableMapOf<SmartspaceView, RegionSampler>()
+    private var dataListeners = mutableSetOf<SmartspaceTargetListener>()
 
     private val regionSamplingEnabled = featureFlags.isEnabled(Flags.REGION_SAMPLING)
     private var showNotifications = false
+    private var showMediaControls = false
     private var showSensitiveContentForCurrentUser = false
     private var showSensitiveContentForManagedUser = false
     private var managedUserHandle: UserHandle? = null
     private var mSplitShadeEnabled = false
+    private var storedMediaTarget: SmartspaceTarget? = null
+    var mediaTarget: SmartspaceTarget? = null
+        private set
 
     private val refreshInvoker: () -> Unit = { session?.requestSmartspaceUpdate() }
 
@@ -155,10 +165,12 @@ constructor(
         object : View.OnAttachStateChangeListener {
             override fun onViewAttachedToWindow(v: View) {
                 (v as SmartspaceView).setSplitShadeEnabled(mSplitShadeEnabled)
+                (v as SmartspaceView).setMediaTarget(mediaTarget)
                 smartspaceViews.add(v as SmartspaceView)
 
                 connectSession()
 
+                updateBackgroundColorFromWallpaper()
                 updateTextColorFromWallpaper()
                 statusBarStateListener.onDozeAmountChanged(0f, statusBarStateController.dozeAmount)
 
@@ -251,6 +263,9 @@ constructor(
         object : ContentObserver(handler) {
             override fun onChange(selfChange: Boolean, uri: Uri?) {
                 execution.assertIsMainThread()
+                if (session == null) {
+                    return
+                }
                 reloadSmartspace()
             }
         }
@@ -260,6 +275,16 @@ constructor(
             override fun onThemeChanged() {
                 execution.assertIsMainThread()
                 updateTextColorFromWallpaper()
+            }
+
+            override fun onDensityOrFontScaleChanged() {
+                execution.assertIsMainThread()
+                reloadSmartspace()
+            }
+
+            override fun onLayoutDirectionChanged(isLayoutRtl: Boolean) {
+                execution.assertIsMainThread()
+                reloadSmartspace()
             }
         }
 
@@ -294,14 +319,19 @@ constructor(
             }
         }
 
+    private val onColorsChangedListener =
+        ColorExtractor.OnColorsChangedListener { _, which ->
+            if (which == WallpaperManager.FLAG_LOCK) {
+                updateBackgroundColorFromWallpaper()
+            }
+        }
+
     init {
         deviceProvisionedController.addCallback(deviceProvisionedListener)
         dumpManager.registerDumpable(this)
     }
 
     val isEnabled: Boolean = plugin != null
-
-    val isDateWeatherDecoupled: Boolean = datePlugin != null && weatherPlugin != null
 
     val isWeatherEnabled: Boolean
         get() {
@@ -310,6 +340,8 @@ constructor(
                     1
             return showWeather
         }
+
+    private val disposableHandles = DisposableHandles()
 
     private fun updateBypassEnabled() {
         val bypassEnabled = bypassController.bypassEnabled
@@ -322,9 +354,6 @@ constructor(
 
         if (!isEnabled) {
             throw RuntimeException("Cannot build view when not enabled")
-        }
-        if (!isDateWeatherDecoupled) {
-            throw RuntimeException("Cannot build date view when not decoupled")
         }
 
         val view =
@@ -346,9 +375,6 @@ constructor(
         if (!isEnabled) {
             throw RuntimeException("Cannot build view when not enabled")
         }
-        if (!isDateWeatherDecoupled) {
-            throw RuntimeException("Cannot build weather view when not decoupled")
-        }
 
         val view =
             buildView(
@@ -369,8 +395,6 @@ constructor(
         if (!isEnabled) {
             throw RuntimeException("Cannot build view when not enabled")
         }
-
-        configPlugin?.let { plugin?.registerConfigProvider(it) }
 
         val view =
             buildView(
@@ -446,10 +470,12 @@ constructor(
             addOnAttachStateChangeListener(stateChangeListener)
 
             val viewModel = smartspaceViewModelFactory.create(surfaceName)
-            SmartspaceViewBinder.bind(
-                smartspaceView = ssView,
-                refreshInvoker = refreshInvoker,
-                viewModel = viewModel,
+            disposableHandles.add(
+                SmartspaceViewBinder.bind(
+                    smartspaceView = ssView,
+                    refreshInvoker = refreshInvoker,
+                    viewModel = viewModel,
+                )
             )
         }
     }
@@ -461,7 +487,7 @@ constructor(
         }
         if (userSmartspaceManager == null) return
         if (datePlugin == null && weatherPlugin == null && plugin == null) return
-        if (session != null || smartspaceViews.isEmpty()) {
+        if (session != null || (smartspaceViews.isEmpty() && dataListeners.isEmpty())) {
             return
         }
 
@@ -491,18 +517,25 @@ constructor(
 
         deviceProvisionedController.removeCallback(deviceProvisionedListener)
         userTracker.addCallback(userTrackerCallback, uiExecutor)
-        contentResolver.registerContentObserver(
+        secureSettings.registerContentObserverForUserAsync(
             secureSettings.getUriFor(LOCK_SCREEN_ALLOW_PRIVATE_NOTIFICATIONS),
             true,
             settingsObserver,
             UserHandle.USER_ALL,
         )
-        contentResolver.registerContentObserver(
+        secureSettings.registerContentObserverForUserAsync(
             secureSettings.getUriFor(LOCK_SCREEN_SHOW_NOTIFICATIONS),
             true,
             settingsObserver,
             UserHandle.USER_ALL,
         )
+        secureSettings.registerContentObserverForUserAsync(
+            secureSettings.getUriFor(MEDIA_CONTROLS_LOCK_SCREEN),
+            true,
+            settingsObserver,
+            UserHandle.USER_ALL,
+        )
+        sysuiColorExtractor.addOnColorsChangedListener(onColorsChangedListener)
         configurationController.addCallback(configChangeListener)
         statusBarStateController.addCallback(statusBarStateListener)
         bypassController.registerOnBypassStateChangedListener(bypassStateChangedListener)
@@ -526,9 +559,20 @@ constructor(
         session?.requestSmartspaceUpdate()
     }
 
+    fun setMediaTarget(target: SmartspaceTarget?) {
+        storedMediaTarget = target
+        updateMediaTarget()
+    }
+
+    private fun updateMediaTarget() {
+        val filteredTarget = if (showMediaControls) storedMediaTarget else null
+        mediaTarget = filteredTarget
+        smartspaceViews.forEach { it.setMediaTarget(filteredTarget) }
+    }
+
     /** Disconnects the smartspace view from the smartspace service and cleans up any resources. */
     fun disconnect() {
-        if (!smartspaceViews.isEmpty()) return
+        if (!smartspaceViews.isEmpty() || !dataListeners.isEmpty()) return
         if (suppressDisconnects) return
 
         execution.assertIsMainThread()
@@ -542,7 +586,8 @@ constructor(
             it.close()
         }
         userTracker.removeCallback(userTrackerCallback)
-        contentResolver.unregisterContentObserver(settingsObserver)
+        secureSettings.unregisterContentObserverAsync(settingsObserver)
+        sysuiColorExtractor.removeOnColorsChangedListener(onColorsChangedListener)
         configurationController.removeCallback(configChangeListener)
         statusBarStateController.removeCallback(statusBarStateListener)
         bypassController.unregisterOnBypassStateChangedListener(bypassStateChangedListener)
@@ -551,22 +596,36 @@ constructor(
         datePlugin?.setEventDispatcher(null)
 
         weatherPlugin?.setEventDispatcher(null)
-        weatherPlugin?.onTargetsAvailable(emptyList())
+        if (!SceneContainerFlag.isEnabled) {
+            weatherPlugin?.onTargetsAvailable(emptyList())
+        }
 
         plugin?.setEventDispatcher(null)
-        plugin?.onTargetsAvailable(emptyList())
+        if (!SceneContainerFlag.isEnabled) {
+            plugin?.onTargetsAvailable(emptyList())
+        }
 
         Log.d(TAG, "Ended smartspace session for lockscreen")
+
+        disposableHandles.dispose()
     }
 
     fun addListener(listener: SmartspaceTargetListener) {
         execution.assertIsMainThread()
         plugin?.registerListener(listener)
+        if (SceneContainerFlag.isEnabled) {
+            dataListeners.add(listener)
+            connectSession()
+        }
     }
 
     fun removeListener(listener: SmartspaceTargetListener) {
         execution.assertIsMainThread()
         plugin?.unregisterListener(listener)
+        if (SceneContainerFlag.isEnabled) {
+            dataListeners.remove(listener)
+            disconnect()
+        }
     }
 
     fun isWithinSmartspaceBounds(x: Int, y: Int): Boolean {
@@ -584,7 +643,7 @@ constructor(
     }
 
     private fun filterSmartspaceTarget(t: SmartspaceTarget): Boolean {
-        if (isDateWeatherDecoupled && t.featureType == SmartspaceTarget.FEATURE_WEATHER) {
+        if (t.featureType == SmartspaceTarget.FEATURE_WEATHER) {
             return false
         }
         if (!showNotifications) {
@@ -629,6 +688,12 @@ constructor(
         }
     }
 
+    private fun updateBackgroundColorFromWallpaper() {
+        val wallpaperColors =
+            sysuiColorExtractor.getWallpaperColors(WallpaperManager.FLAG_LOCK) ?: return
+        smartspaceViews.forEach { it.setHighContrastBackgroundColor(wallpaperColors.colorHints) }
+    }
+
     private fun updateTextColorFromWallpaper() {
         if (!regionSamplingEnabled || regionSamplers.isEmpty()) {
             val wallpaperTextColor =
@@ -642,6 +707,9 @@ constructor(
     private fun reloadSmartspace() {
         showNotifications =
             secureSettings.getIntForUser(LOCK_SCREEN_SHOW_NOTIFICATIONS, 0, userTracker.userId) == 1
+
+        showMediaControls =
+            secureSettings.getBoolForUser(MEDIA_CONTROLS_LOCK_SCREEN, true, userTracker.userId)
 
         showSensitiveContentForCurrentUser =
             secureSettings.getIntForUser(
@@ -661,6 +729,8 @@ constructor(
                 ) == 1
         }
 
+        // Update the media target in case media controls setting changes.
+        updateMediaTarget()
         session?.requestSmartspaceUpdate()
     }
 

@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.view.View;
@@ -26,9 +27,8 @@ import com.android.internal.util.VirtualRefBasePtr;
  * TextureLayer represents a SurfaceTexture that will be composited by RenderThread into the
  * frame when drawn in a HW accelerated Canvas. This is backed by a DeferredLayerUpdater on
  * the native side.
- *
- * @hide TODO: Make this a SystemApi for b/155905258
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class TextureLayer implements AutoCloseable {
     private HardwareRenderer mRenderer;

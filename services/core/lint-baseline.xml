@@ -865,4 +865,125 @@
             column="13"/>
     </issue>
 
+    <issue
+        id="UnsafeParcelApi"
+        message="Unsafe `Bundle.getParcelableArray()` API usage"
+        errorLine1="                    Parcelable[] parcelables = value.getParcelableArray("
+        errorLine2="                                               ^">
+        <location
+            file="frameworks/base/services/core/java/com/android/server/accounts/AccountManagerService.java"
+            line="4970"
+            column="48"/>
+    </issue>
+
+    <issue
+        id="UnsafeParcelApi"
+        message="Unsafe `Bundle.getParcelable()` API usage"
+        errorLine1="                final T data = result.bundle.getParcelable("
+        errorLine2="                               ^">
+        <location
+            file="frameworks/base/services/core/java/com/android/server/power/stats/BatteryExternalStatsWorker.java"
+            line="612"
+            column="32"/>
+    </issue>
+
+    <issue
+        id="UnsafeParcelApi"
+        message="Unsafe `Bundle.getParcelable()` API usage"
+        errorLine1="        return results.getParcelable(EXTRA_VERIFIED_DISPLAY_HASH);"
+        errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="out/soong/.intermediates/frameworks/base/services/core/services.core.protologsrc/android_common/gen/services.core.protolog.srcjar!/frameworks/base/services/core/java/com/android/server/wm/DisplayHashController.java"
+            line="160"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="UnsafeParcelApi"
+        message="Unsafe `Bundle.getParcelable()` API usage"
+        errorLine1="                mDisplayHashAlgorithms.put(key, results.getParcelable(key));"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="out/soong/.intermediates/frameworks/base/services/core/services.core.protologsrc/android_common/gen/services.core.protolog.srcjar!/frameworks/base/services/core/java/com/android/server/wm/DisplayHashController.java"
+            line="256"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="UnsafeParcelApi"
+        message="Unsafe `Bundle.getParcelable()` API usage"
+        errorLine1="                &amp;&amp; n.extras.getParcelable(Notification.EXTRA_PICTURE) != null;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/core/java/com/android/server/notification/NotificationManagerService.java"
+            line="8580"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UnsafeParcelApi"
+        message="Unsafe `Bundle.getParcelable()` API usage"
+        errorLine1="                &amp;&amp; n.extras.getParcelable(Notification.EXTRA_PICTURE_ICON) != null;"
+        errorLine2="                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/core/java/com/android/server/notification/NotificationManagerService.java"
+            line="8586"
+            column="20"/>
+    </issue>
+
+    <issue
+        id="UnsafeParcelApi"
+        message="Unsafe `Parcel.readParcelable()` API usage"
+        errorLine1="                result = parcel.readParcelable(ArchivedPackageParcel.class.getClassLoader());"
+        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/core/java/com/android/server/pm/PackageManagerShellCommandDataLoader.java"
+            line="274"
+            column="26"/>
+    </issue>
+
+    <issue
+        id="UnsafeParcelApi"
+        message="Unsafe `Intent.getParcelableExtra()` API usage"
+        errorLine1="                    final PendingIntent pi = intent.getParcelableExtra("
+        errorLine2="                                             ^">
+        <location
+            file="out/soong/.intermediates/frameworks/base/services/core/services.core.protologsrc/android_common/gen/services.core.protolog.srcjar!/frameworks/base/services/core/java/com/android/server/wm/Session.java"
+            line="427"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="UnsafeParcelApi"
+        message="Unsafe `Intent.getParcelableExtra()` API usage"
+        errorLine1="                    final UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER);"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="out/soong/.intermediates/frameworks/base/services/core/services.core.protologsrc/android_common/gen/services.core.protolog.srcjar!/frameworks/base/services/core/java/com/android/server/wm/Session.java"
+            line="429"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="UnsafeParcelApi"
+        message="Unsafe `Intent.getParcelableExtra()` API usage"
+        errorLine1="                final UserHandle user = intent.getParcelableExtra(Intent.EXTRA_USER);"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="out/soong/.intermediates/frameworks/base/services/core/services.core.protologsrc/android_common/gen/services.core.protolog.srcjar!/frameworks/base/services/core/java/com/android/server/wm/Session.java"
+            line="455"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="UnsafeParcelApi"
+        message="Unsafe `Bundle.getParcelable()` API usage"
+        errorLine1="                final T data = result.bundle.getParcelable(RESULT_RECEIVER_CONTROLLER_KEY);"
+        errorLine2="                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/services/core/java/com/android/server/stats/pull/StatsPullAtomService.java"
+            line="1962"
+            column="32"/>
+    </issue>
+
 </issues>

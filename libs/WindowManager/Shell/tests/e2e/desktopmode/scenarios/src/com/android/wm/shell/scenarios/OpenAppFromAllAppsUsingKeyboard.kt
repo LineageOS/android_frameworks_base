@@ -33,22 +33,21 @@ import org.junit.Ignore
 import org.junit.Test
 
 @Ignore("Test Base Class")
-abstract class OpenAppFromAllAppsUsingKeyboard(val rotation: Rotation = Rotation.ROTATION_0) : TestScenarioBase(
-    rotation
-) {
+abstract class OpenAppFromAllAppsUsingKeyboard(val rotation: Rotation = Rotation.ROTATION_0) :
+    TestScenarioBase(rotation) {
 
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     private val tapl = LauncherInstrumentation()
     private val wmHelper = WindowManagerStateHelper(instrumentation)
     private val keyEventHelper = KeyEventHelper(instrumentation)
     private val device = UiDevice.getInstance(instrumentation)
-    private val testApp = DesktopModeAppHelper(SimpleAppHelper(instrumentation))
+    val testApp = DesktopModeAppHelper(SimpleAppHelper(instrumentation))
     val calculatorApp = CalculatorAppHelper(instrumentation)
 
     @Before
     fun setup() {
         testApp.enterDesktopMode(wmHelper, device)
-        tapl.showTaskbarIfHidden()
+        tapl.launcherProcessInfo.showTaskbarIfHidden()
     }
 
     @Test
@@ -60,7 +59,8 @@ abstract class OpenAppFromAllAppsUsingKeyboard(val rotation: Rotation = Rotation
             .searchForInput(calculatorApp.appName)
         keyEventHelper.press(KeyEvent.KEYCODE_DPAD_DOWN)
         keyEventHelper.press(KeyEvent.KEYCODE_ENTER)
-        wmHelper.StateSyncBuilder()
+        wmHelper
+            .StateSyncBuilder()
             .withFreeformApp(calculatorApp)
             .withAppTransitionIdle()
             .waitForAndVerify()

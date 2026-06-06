@@ -21,14 +21,12 @@ import android.app.ActivityManager.RunningTaskInfo
 import android.content.Context
 import android.os.IBinder
 import android.view.SurfaceControl
-import android.view.WindowManager.TRANSIT_CLOSE
 import android.view.WindowManager.TRANSIT_TO_BACK
-import android.window.DesktopExperienceFlags
-import android.window.DesktopModeFlags
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
 import androidx.annotation.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.MinimizeReason
 import com.android.wm.shell.desktopmode.DesktopModeEventLogger.Companion.UnminimizeReason
@@ -53,13 +51,13 @@ class DesktopTasksLimiter(
     private val shellTaskOrganizer: ShellTaskOrganizer,
     private val desksOrganizer: DesksOrganizer,
     private val desktopMixedTransitionHandler: DesktopMixedTransitionHandler,
+    private val snapEventHandler: SnapEventHandler,
     private val maxTasksLimit: Int?,
 ) {
     private val minimizeTransitionObserver = MinimizeTransitionObserver()
     @VisibleForTesting val leftoverMinimizedTasksRemover = LeftoverMinimizedTasksRemover()
 
     private var userId: Int
-    lateinit var snapEventHandler: SnapEventHandler
 
     init {
         maxTasksLimit?.let {
@@ -82,7 +80,7 @@ class DesktopTasksLimiter(
 
     data class TaskDetails(
         val displayId: Int,
-        val taskId: Int,
+        val taskIds: List<Int>,
         var transitionInfo: TransitionInfo? = null,
         val minimizeReason: MinimizeReason? = null,
         val unminimizeReason: UnminimizeReason? = null,
@@ -158,76 +156,76 @@ class DesktopTasksLimiter(
             info: TransitionInfo,
         ) {
             val launchDetails = pendingTaskLimitTransitionTokens.remove(transition) ?: return
-            logV("handleTaskLimitTransitionReady, transition=$transition, info=$info")
-            markClosingTasks(taskRepository, info, launchDetails)
+            logV("handleTaskLimitTransitionReady, transition=%s, info=%s", transition, info)
             transitions.runOnIdle {
                 val expandedTaskIds =
                     taskRepository.getExpandedTasksIdsInDeskOrdered(launchDetails.deskId).filter {
                         !taskRepository.isClosingTask(it)
                     }
-                logV("runOnIdle, expandedTasks=$expandedTaskIds, after transition=$transition")
+                logV(
+                    "runOnIdle, expandedTasks=%s, after transition=%s",
+                    expandedTaskIds,
+                    transition,
+                )
                 triggerMinimizeTransition(launchDetails.deskId, expandedTaskIds)
             }
         }
 
-        private fun markClosingTasks(
-            taskRepository: DesktopRepository,
-            info: TransitionInfo,
-            launchDetails: LaunchDetails,
-        ) {
-            // markClosingTasks() is a workaround while
-            // ENABLE_WINDOWING_TRANSITION_HANDLERS_OBSERVERS is ramping up, so don't run this
-            // logic when that flag has been enabled.
-            if (DesktopExperienceFlags.ENABLE_WINDOWING_TRANSITION_HANDLERS_OBSERVERS.isTrue) {
-                return
-            }
-            info.changes.forEach { change ->
-                val taskInfo = change.taskInfo ?: return@forEach
-                if (change.mode != TRANSIT_CLOSE || !taskInfo.isFreeform) {
-                    return@forEach
-                }
-                taskRepository.addClosingTask(
-                    taskInfo.displayId,
-                    launchDetails.deskId,
-                    taskInfo.taskId,
-                )
-            }
-        }
-
         private fun triggerMinimizeTransition(deskId: Int, expandedTaskIds: List<Int>) {
-            val task = getRunningTaskToMinimize(expandedTaskIds) ?: return
-            logV("triggerMinimizeTransition, found running task -> start transition, %s", task)
+            val tasks = getRunningTasksToMinimize(expandedTaskIds)
+            if (tasks.isEmpty()) return
+
+            logV(
+                "triggerMinimizeTransition, found tasks to minimize -> start transition, %s",
+                tasks,
+            )
             val wct = WindowContainerTransaction()
-            addMinimizeChange(deskId, task, wct)
-            snapEventHandler.removeTaskIfTiled(task.displayId, task.taskId)
+            for (task in tasks) {
+                addMinimizeChange(deskId, task, wct)
+                snapEventHandler.removeTaskIfTiled(task.displayId, task.taskId)
+            }
+
             val transition =
-                desktopMixedTransitionHandler.startTaskLimitMinimizeTransition(wct, task.taskId)
+                desktopMixedTransitionHandler.startTaskLimitMinimizeTransition(
+                    wct,
+                    taskIds = tasks.map { it.taskId },
+                )
+
+            val displayIds = tasks.map { it.displayId }.distinct()
+            if (displayIds.size > 1) logW("multiple displayIds found: %s", displayIds)
+            val displayId = displayIds.first()
             addPendingMinimizeChange(
                 transition,
-                task.displayId,
-                task.taskId,
+                displayId,
+                tasks.map { it.taskId },
                 MinimizeReason.TASK_LIMIT,
             )
         }
 
-        private fun getRunningTaskToMinimize(expandedTaskIds: List<Int>): RunningTaskInfo? {
+        private fun getRunningTasksToMinimize(expandedTaskIds: List<Int>): List<RunningTaskInfo> {
             var taskIds = expandedTaskIds
+            val tasksToMinimize = mutableListOf<RunningTaskInfo>()
+
             for (i in 1..expandedTaskIds.size) {
                 val taskIdToMinimize =
-                    getTaskIdToMinimize(taskIds, /* launchingNewIntent= */ false) ?: return null
+                    getTaskIdToMinimize(taskIds, /* launchingNewIntent= */ false)
+                        ?: return tasksToMinimize
                 val task = shellTaskOrganizer.getRunningTaskInfo(taskIdToMinimize)
                 if (task != null) {
-                    return task
+                    if (!Flags.desktopMinimizeMultipleTasksBugfix()) {
+                        return listOf(task)
+                    }
+                    tasksToMinimize.add(task)
                 } else {
                     logW(
-                        "Tried to minimize non-running task#%s, Try next task instead.",
+                        "Tried to minimize non-running task#%d, Try next task instead.",
                         taskIdToMinimize,
                     )
                 }
-                // Ignore the non-existing task
+                // Remove the task as it's now either non-existent or stored for minimize
                 taskIds = taskIds.minus(taskIdToMinimize)
             }
-            return null
+            return tasksToMinimize
         }
 
         private fun handleMinimizeTransitionReady(
@@ -235,23 +233,46 @@ class DesktopTasksLimiter(
             transition: IBinder,
             info: TransitionInfo,
         ) {
-            val taskToMinimize = pendingTransitionTokensAndTasks.remove(transition) ?: return
-            if (!taskRepository.isActiveTask(taskToMinimize.taskId)) return
-            if (!isTaskReadyForMinimize(info, taskToMinimize)) {
-                logV("task %d is not reordered to back nor invis", taskToMinimize.taskId)
+            val tasksToMinimize = pendingTransitionTokensAndTasks.remove(transition) ?: return
+
+            // Filter taskIds to include only those that are active and ready for minimization.
+            var readyTaskIds =
+                tasksToMinimize.taskIds.filter { taskId ->
+                    val isActive = taskRepository.isActiveTask(taskId)
+                    val isReady = if (isActive) isTaskReadyForMinimize(info, taskId) else false
+
+                    if (!isActive) {
+                        logV("task %d is not active, skipping minimization.", taskId)
+                    } else if (!isReady) {
+                        logV("task %d is active but is not reordered to back nor invis.", taskId)
+                    }
+
+                    isActive && isReady
+                }
+
+            // If no tasks are ready for minimization, exit.
+            if (readyTaskIds.isEmpty()) {
+                logV("No tasks in transition %s were ready for minimization.", transition)
                 return
             }
-            taskToMinimize.transitionInfo = info
-            activeTransitionTokensAndTasks[transition] = taskToMinimize
 
-            // Save current bounds before minimizing in case we need to restore to it later.
-            val boundsBeforeMinimize =
-                info.changes
-                    .find { change -> change.taskInfo?.taskId == taskToMinimize.taskId }
-                    ?.startAbsBounds
-            taskRepository.saveBoundsBeforeMinimize(taskToMinimize.taskId, boundsBeforeMinimize)
+            // Associate the transition info with the tasksToMinimize object.
+            tasksToMinimize.transitionInfo = info
+            activeTransitionTokensAndTasks[transition] = tasksToMinimize
 
-            this@DesktopTasksLimiter.minimizeTask(taskToMinimize.displayId, taskToMinimize.taskId)
+            readyTaskIds =
+                readyTaskIds.take(
+                    if (Flags.desktopMinimizeMultipleTasksBugfix()) readyTaskIds.size else 1
+                )
+            for (taskId in readyTaskIds) {
+                val boundsBeforeMinimize =
+                    info.changes
+                        .find { change -> change.taskInfo?.taskId == taskId }
+                        ?.startAbsBounds
+                taskRepository.saveBoundsBeforeMinimize(taskId, boundsBeforeMinimize)
+
+                this@DesktopTasksLimiter.minimizeTask(tasksToMinimize.displayId, taskId)
+            }
         }
 
         private fun handleUnminimizeTransitionReady(transition: IBinder) {
@@ -261,19 +282,26 @@ class DesktopTasksLimiter(
         }
 
         /**
-         * Returns whether the Task [taskDetails] is being reordered to the back in the transition
+         * Returns whether the Task [taskId] is being reordered to the back in the transition
          * [info], or is already invisible.
          *
          * This check confirms a task should be minimized before minimizing it.
          */
-        private fun isTaskReadyForMinimize(
-            info: TransitionInfo,
-            taskDetails: TaskDetails,
-        ): Boolean {
-            val taskChange =
-                info.changes.find { change -> change.taskInfo?.taskId == taskDetails.taskId }
+        private fun isTaskReadyForMinimize(info: TransitionInfo, taskId: Int): Boolean {
+            val taskChange = info.changes.find { change -> change.taskInfo?.taskId == taskId }
             val taskRepository = desktopUserRepositories.current
-            if (taskChange == null) return !taskRepository.isVisibleTask(taskDetails.taskId)
+            if (taskChange == null) {
+                if (!taskRepository.isVisibleTask(taskId)) {
+                    return true
+                }
+                // if the task is expanded on the desk but not wm visible, we can still mark it as
+                // minimized.
+                if (taskRepository.isActiveTask(taskId)) {
+                    val taskInfo = shellTaskOrganizer.getRunningTaskInfo(taskId)
+                    return taskInfo?.isVisible == false
+                }
+                return false
+            }
             return taskChange.mode == TRANSIT_TO_BACK
         }
 
@@ -295,22 +323,18 @@ class DesktopTasksLimiter(
         }
 
         override fun onTransitionFinished(transition: IBinder, aborted: Boolean) {
+            activeTransitionTokensAndTasks.remove(transition)
             pendingTransitionTokensAndTasks.remove(transition)
             activeUnminimizeTransitionTokensAndTasks.remove(transition)
             pendingUnminimizeTransitionTokensAndTasks.remove(transition)
+            pendingTaskLimitTransitionTokens.remove(transition)
         }
     }
 
     @VisibleForTesting
     inner class LeftoverMinimizedTasksRemover :
         DesktopRepository.ActiveTasksListener, UserChangeListener {
-        override fun onActiveTasksChanged(displayId: Int) {
-            // If back navigation is enabled, we shouldn't remove the leftover tasks
-            if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_BACK_NAVIGATION.isTrue()) return
-            val wct = WindowContainerTransaction()
-            removeLeftoverMinimizedTasks(displayId, wct)
-            shellTaskOrganizer.applyTransaction(wct)
-        }
+        override fun onActiveTasksChanged(displayId: Int) {}
 
         fun removeLeftoverMinimizedTasks(displayId: Int, wct: WindowContainerTransaction) {
             val taskRepository = desktopUserRepositories.current
@@ -377,12 +401,7 @@ class DesktopTasksLimiter(
         deskId: Int,
         task: ActivityManager.RunningTaskInfo,
         wct: WindowContainerTransaction,
-    ) =
-        if (DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) {
-            desksOrganizer.minimizeTask(wct, deskId, task)
-        } else {
-            wct.reorder(task.token, /* onTop= */ false)
-        }
+    ) = desksOrganizer.minimizeTask(wct, deskId, task)
 
     /**
      * Add a pending transition to trigger a new minimize transition in case the pending transition
@@ -406,12 +425,12 @@ class DesktopTasksLimiter(
     fun addPendingMinimizeChange(
         transition: IBinder,
         displayId: Int,
-        taskId: Int,
+        taskIds: List<Int>,
         minimizeReason: MinimizeReason,
     ) {
         minimizeTransitionObserver.addPendingTransitionToken(
             transition,
-            TaskDetails(displayId, taskId, transitionInfo = null, minimizeReason = minimizeReason),
+            TaskDetails(displayId, taskIds, transitionInfo = null, minimizeReason = minimizeReason),
         )
     }
 
@@ -427,7 +446,7 @@ class DesktopTasksLimiter(
     ) =
         minimizeTransitionObserver.addPendingUnminimizeTransitionToken(
             transition,
-            TaskDetails(displayId, taskId, unminimizeReason = unminimizeReason),
+            TaskDetails(displayId, listOf(taskId), unminimizeReason = unminimizeReason),
         )
 
     /**
@@ -455,7 +474,7 @@ class DesktopTasksLimiter(
         if (visibleOrderedTasks.size + newTasksOpening <= taskLimit) {
             logV(
                 "No need to minimize; tasks below limit, " +
-                    " visible tasks: %s, new task: %s, task limit: %s",
+                    " visible tasks: %s, new task: %b, task limit: %d",
                 visibleOrderedTasks,
                 launchingNewIntent,
                 taskLimit,
@@ -463,6 +482,14 @@ class DesktopTasksLimiter(
             // No need to minimize anything
             return null
         }
+        logV(
+            "Tasks above limit, " +
+                " visible tasks: %s, new task: %b, task limit: %d, task to minimize: %d",
+            visibleOrderedTasks,
+            launchingNewIntent,
+            taskLimit,
+            visibleOrderedTasks.last(),
+        )
         return visibleOrderedTasks.last()
     }
 
@@ -478,11 +505,17 @@ class DesktopTasksLimiter(
 
     @VisibleForTesting fun getTransitionObserver(): TransitionObserver = minimizeTransitionObserver
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logV(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logW(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 

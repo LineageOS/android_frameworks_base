@@ -29,8 +29,6 @@ import android.media.tv.tuner.TunerUtils;
  *
  *  <p> The format of the timestamps is the same as PTS defined in ISO/IEC 13818-1:2019. The
  *  timestamps may or may not be related to PTS or DTS.
- *
- * @hide
  */
 @SystemApi
 public class TimeFilter implements AutoCloseable {

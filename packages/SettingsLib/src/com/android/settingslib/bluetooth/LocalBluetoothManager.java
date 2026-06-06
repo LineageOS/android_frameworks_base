@@ -52,12 +52,14 @@ public class LocalBluetoothManager {
 
     /** The broadcast receiver event manager. */
     private final BluetoothEventManager mEventManager;
+    private int mCachedFocussedDisplayId = -1;
 
     @Nullable
     public static synchronized LocalBluetoothManager getInstance(Context context,
             BluetoothManagerCallback onInitCallback) {
         if (sInstance == null) {
-            LocalBluetoothAdapter adapter = LocalBluetoothAdapter.getInstance();
+            LocalBluetoothAdapter adapter =
+                    LocalBluetoothAdapter.getInstance(context, context.getUser());
             if (adapter == null) {
                 return null;
             }
@@ -79,7 +81,7 @@ public class LocalBluetoothManager {
      */
     @Nullable
     public static LocalBluetoothManager create(Context context, Handler handler) {
-        LocalBluetoothAdapter adapter = LocalBluetoothAdapter.getInstance();
+        LocalBluetoothAdapter adapter = LocalBluetoothAdapter.getInstance(context);
         if (adapter == null) {
             return null;
         }
@@ -98,12 +100,11 @@ public class LocalBluetoothManager {
     @RequiresPermission(android.Manifest.permission.INTERACT_ACROSS_USERS_FULL)
     public static LocalBluetoothManager create(Context context, Handler handler,
             UserHandle userHandle) {
-        LocalBluetoothAdapter adapter = LocalBluetoothAdapter.getInstance();
+        LocalBluetoothAdapter adapter = LocalBluetoothAdapter.getInstance(context, userHandle);
         if (adapter == null) {
             return null;
         }
-        return new LocalBluetoothManager(adapter, context, handler,
-                userHandle);
+        return new LocalBluetoothManager(adapter, context, handler, userHandle);
     }
 
     private LocalBluetoothManager(LocalBluetoothAdapter adapter, Context context, Handler handler,
@@ -149,6 +150,7 @@ public class LocalBluetoothManager {
         if (context != null) {
             Log.d(TAG, "setting foreground activity to non-null context");
             mForegroundActivity = new WeakReference<>(context);
+            mCachedFocussedDisplayId = context.getDisplayId();
         } else {
             if (mForegroundActivity != null) {
                 Log.d(TAG, "setting foreground activity to null");
@@ -167,6 +169,11 @@ public class LocalBluetoothManager {
 
     public LocalBluetoothProfileManager getProfileManager() {
         return mProfileManager;
+    }
+
+    /** The displayId cached from the latest focussed display. */
+    public int getCachedFocussedDisplayId() {
+        return mCachedFocussedDisplayId;
     }
 
     public interface BluetoothManagerCallback {

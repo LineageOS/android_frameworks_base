@@ -16,6 +16,7 @@
 
 package android.speech;
 
+import android.annotation.Hide;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.util.CloseGuard;
@@ -26,9 +27,7 @@ import androidx.annotation.Nullable;
 import java.lang.ref.Reference;
 import java.util.concurrent.Executor;
 
-/**
- * @hide
- */
+@Hide
 class SpeechRecognizerProxy extends SpeechRecognizer {
 
     private final CloseGuard mCloseGuard = new CloseGuard();

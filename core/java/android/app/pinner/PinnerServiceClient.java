@@ -33,15 +33,12 @@ import java.util.List;
 
 /**
  * Expose PinnerService as an interface to apps.
- * @hide
  */
 @TestApi
 @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
 public class PinnerServiceClient {
     private static String TAG = "PinnerServiceClient";
-    /**
-     * @hide
-     */
+
     @TestApi
     @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
     public PinnerServiceClient() {}
@@ -50,7 +47,6 @@ public class PinnerServiceClient {
      * Obtain the pinned file stats used for testing infrastructure.
      * @return List of pinned files or an empty list if failed to retrieve them.
      * @throws RuntimeException on failure to retrieve stats.
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)

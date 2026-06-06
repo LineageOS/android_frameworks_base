@@ -5,28 +5,12 @@ container: "system"
 
 flag {
     namespace: "window_surfaces"
-    name: "surface_trusted_overlay"
-    description: "Whether to add trusted overlay flag on the SurfaceControl or the InputWindow"
-    is_fixed_read_only: true
-    bug: "292032926"
-}
-
-flag {
-    namespace: "window_surfaces"
     name: "allow_disable_activity_record_input_sink"
     description: "Whether to allow system activity to disable ActivityRecordInputSink"
     is_fixed_read_only: true
     bug: "262477923"
 }
 
-flag {
-    namespace: "window_surfaces"
-    name: "trusted_presentation_listener_for_window"
-    is_exported: true
-    description: "Enable trustedPresentationListener on windows public API"
-    is_fixed_read_only: true
-    bug: "278027319"
-}
 
 flag {
     namespace: "window_surfaces"
@@ -37,14 +21,6 @@ flag {
     bug: "295038072"
 }
 
-flag {
-    namespace: "window_surfaces"
-    name: "surface_control_input_receiver"
-    is_exported: true
-    description: "Enable public API to register an InputReceiver for a SurfaceControl"
-    is_fixed_read_only: true
-    bug: "278757236"
-}
 
 flag {
     namespace: "window_surfaces"
@@ -53,22 +29,6 @@ flag {
     description: "Enable screen recording callbacks public API"
     is_fixed_read_only: true
     bug: "304574518"
-}
-
-flag {
-    namespace: "window_surfaces"
-    name: "sync_screen_capture"
-    description: "Create a screen capture API that blocks in SurfaceFlinger"
-    is_fixed_read_only: true
-    bug: "321263247"
-}
-
-flag {
-    namespace: "window_surfaces"
-    name: "set_sc_properties_in_client"
-    description: "Set VRI SC properties in the client instead of system server"
-    is_fixed_read_only: true
-    bug: "308662081"
 }
 
 flag {
@@ -117,14 +77,11 @@ flag {
 }
 
 flag {
-    name: "scvh_surface_control_lifetime_fix"
+    name: "scvh_set_focusable_api"
     namespace: "window_surfaces"
-    description: "Fix lifetime issue with SurfaceControl's created by SCVH"
-    is_fixed_read_only: true
-    bug: "407989942"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Adds a focusable flag to SurfaceControlViewHost"
+    is_exported: true
+    bug: "425415517"
 }
 
 flag {
@@ -135,4 +92,65 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "deprecate_surface_animation_frame_callback"
+    namespace: "window_surfaces"
+    description: "Utilize postVsyncCallback from Choreographer for SurfaceAnimationRunner allowing more precise scheduling via vsyncId."
+    bug: "443142083"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "mirror_surface_api"
+    namespace: "window_surfaces"
+    description: "Gate the api that allows apps to get mirrored surface control of its own window."
+    bug: "437391557"
+    is_exported: true
+}
+
+flag {
+    name: "screen_capture_exclusion_flags"
+    namespace: "window_surfaces"
+    description: "Enable the capability of excluding windows in screen captures by checking the exclusion flags."
+    bug: "469847524"
+}
+
+flag {
+    name: "support_custom_dim_color"
+    namespace: "toolkit"
+    description: "Enables support for setting a custom dim color on windows"
+    bug: "157648113"
+    is_exported: true
+}
+
+flag {
+    name: "rendering_hint_low_priority"
+    namespace: "window_surface"
+    description: "Allowing System UI to set hint for low rendering priority windows through private flags."
+    bug: "462548583"
+}
+
+flag {
+    name: "show_pointer_in_app_recording"
+    namespace: "systemui"
+    description: "Enables showing pointer during app window recording and sharing"
+    bug: "485915879"
+}
+
+flag {
+    name: "verified_transparent_region_for_tpl"
+    namespace: "window_surface"
+    description: "Allows embedded windows to receive trusted presentation callbacks for both Z-above and Z-below rendering modes."
+    bug: "443209946"
+}
+
+flag {
+    name: "enable_client_rounded_corner_graphite_opaque_hint"
+    namespace: "window_surfaces"
+    description: "Gates the client rounded corner graphite opaque hint optimization in ViewRootImpl"
+    bug: "458059842"
 }

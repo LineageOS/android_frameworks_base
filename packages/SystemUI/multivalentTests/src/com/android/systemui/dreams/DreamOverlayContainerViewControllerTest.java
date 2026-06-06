@@ -54,6 +54,7 @@ import com.android.systemui.bouncer.domain.interactor.PrimaryBouncerCallbackInte
 import com.android.systemui.bouncer.domain.interactor.PrimaryBouncerCallbackInteractor.PrimaryBouncerExpansionCallback;
 import com.android.systemui.communal.domain.interactor.CommunalInteractor;
 import com.android.systemui.complication.ComplicationHostViewController;
+import com.android.systemui.dreams.domain.interactor.DreamInteractor;
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor;
 import com.android.systemui.shade.domain.interactor.ShadeInteractor;
 import com.android.systemui.statusbar.BlurUtils;
@@ -133,6 +134,8 @@ public class DreamOverlayContainerViewControllerTest extends SysuiTestCase {
     @Mock
     private DreamManager mDreamManager;
     @Mock
+    private DreamInteractor mDreamInteractor;
+    @Mock
     private TouchInsetManager.TouchInsetSession mTouchInsetSession;
 
     DreamOverlayContainerViewController mController;
@@ -173,13 +176,25 @@ public class DreamOverlayContainerViewControllerTest extends SysuiTestCase {
                 mKeyguardTransitionInteractor,
                 mShadeInteractor,
                 mCommunalInteractor,
-                mDreamManager);
+                mDreamManager,
+                mDreamInteractor);
     }
 
     @Test
-    public void testRootSurfaceControlInsetSetOnAttach() {
+    public void testRootSurfaceControlInsetSetToEmpty_whenSwitcherDisabled() {
+        when(mDreamInteractor.isDreamSwitcherEnabled()).thenReturn(false);
         mController.onViewAttached();
         verify(mAttachedSurfaceControl).setTouchableRegion(eq(Region.obtain()));
+    }
+
+    @Test
+    public void testRootSurfaceControlInsetSetToOnePixel_whenSwitcherEnabled() {
+        when(mDreamInteractor.isDreamSwitcherEnabled()).thenReturn(true);
+        mController.onViewAttached();
+
+        final Region expectedRegion = Region.obtain();
+        expectedRegion.set(0, 0, 1, 1);
+        verify(mAttachedSurfaceControl).setTouchableRegion(eq(expectedRegion));
     }
 
     @Test
@@ -342,11 +357,9 @@ public class DreamOverlayContainerViewControllerTest extends SysuiTestCase {
         verify(mBouncerlessScrimController).removeCallback(any());
     }
 
-    @EnableFlags(android.service.dreams.Flags.FLAG_DREAM_HANDLES_BEING_OBSCURED)
     @Test
-    public void testOnViewAttachedSucceedsWhenDreamHandlesBeingObscuredFlagEnabled() {
-        // This test will catch failures in presubmit when the dream_handles_being_obscured flag is
-        // enabled.
+    public void testOnViewAttachedSucceedsWhenDreamHandlesBeingObscured() {
+        // This test will catch failures in presubmit when the dream handles being obscured.
         mController.onViewAttached();
     }
 

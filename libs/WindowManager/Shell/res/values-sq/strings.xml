@@ -76,10 +76,9 @@
     <string name="bubble_accessibility_action_collapse_menu" msgid="2975310870146231463">"palos menynë"</string>
     <string name="bubble_accessibility_action_move_bar_left" msgid="4803535120353716759">"Lëvize majtas"</string>
     <string name="bubble_accessibility_action_move_bar_right" msgid="7686542531917510421">"Lëvize djathtas"</string>
-    <string name="bubble_accessibility_announce_expand" msgid="5388792092888203776">"zgjero <xliff:g id="BUBBLE_TITLE">%1$s</xliff:g>"</string>
-    <string name="bubble_accessibility_announce_collapse" msgid="3178806224494537097">"palos <xliff:g id="BUBBLE_TITLE">%1$s</xliff:g>"</string>
     <string name="bubbles_app_settings" msgid="3617224938701566416">"Cilësimet e <xliff:g id="NOTIFICATION_TITLE">%1$s</xliff:g>"</string>
     <string name="bubble_dismiss_text" msgid="8816558050659478158">"Hiqe flluskën"</string>
+    <string name="bubble_minimize_text" msgid="2352447195893849380">"Minimizo flluskën"</string>
     <string name="bubble_fullscreen_text" msgid="1006758103218086231">"Kalo në ekran të plotë"</string>
     <string name="bubbles_dont_bubble_conversation" msgid="310000317885712693">"Mos e vendos bisedën në flluskë"</string>
     <string name="bubbles_user_education_title" msgid="2112319053732691899">"Bisedo duke përdorur flluskat"</string>
@@ -95,9 +94,6 @@
     <string name="bubble_bar_education_manage_text" msgid="3199732148641842038">"Trokit këtu për të menaxhuar aplikacionet e bisedat që do të shfaqen në flluska"</string>
     <string name="notification_bubble_title" msgid="6082910224488253378">"Flluskë"</string>
     <string name="manage_bubbles_text" msgid="7730624269650594419">"Menaxho"</string>
-    <string name="accessibility_bubble_dismissed" msgid="8367471990421247357">"Flluska u hoq."</string>
-    <string name="bubble_shortcut_label" msgid="666269077944378311">"Flluskat"</string>
-    <string name="bubble_shortcut_long_label" msgid="6088437544312894043">"Shfaq \"Flluskat\""</string>
     <string name="restart_button_description" msgid="4564728020654658478">"Trokit për ta rinisur këtë aplikacion për një pamje më të mirë"</string>
     <string name="user_aspect_ratio_settings_button_hint" msgid="734835849600713016">"Ndrysho raportin e pamjes së këtij aplikacioni te \"Cilësimet\""</string>
     <string name="user_aspect_ratio_settings_button_description" msgid="4315566801697411684">"Ndrysho raportin e pamjes"</string>
@@ -121,6 +117,7 @@
     <string name="maximize_button_text" msgid="8106849394538234709">"Maksimizo \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="restore_button_text" msgid="5377571986086775288">"Restauro \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="minimize_button_text" msgid="5213953162664451152">"Minimizo \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
+    <string name="exit_fullscreen_button_text" msgid="7970660979589417830">"Dil nga ekrani i plotë për <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="close_button_text" msgid="4544839489310949894">"Mbyll \"<xliff:g id="APP_NAME">%1$s</xliff:g>\""</string>
     <string name="back_button_text" msgid="1469718707134137085">"Pas"</string>
     <string name="handle_text" msgid="4419667835599523257">"Emërtimi i aplikacionit"</string>
@@ -129,7 +126,7 @@
     <string name="desktop_text" msgid="9058641752519570266">"Modaliteti me dritare si në desktop"</string>
     <string name="split_screen_text" msgid="1396336058129570886">"Ekrani i ndarë"</string>
     <string name="more_button_text" msgid="3655388105592893530">"Më shumë"</string>
-    <string name="float_button_text" msgid="9221657008391364581">"Pluskuese"</string>
+    <string name="float_button_text" msgid="5621391742015609792">"Flluskë"</string>
     <string name="select_text" msgid="5139083974039906583">"Zgjidh"</string>
     <string name="screenshot_text" msgid="1477704010087786671">"Pamja e ekranit"</string>
     <string name="open_in_browser_text" msgid="9181692926376072904">"Hape në shfletues"</string>
@@ -137,41 +134,59 @@
     <string name="new_window_text" msgid="6318648868380652280">"Dritare e re"</string>
     <string name="manage_windows_text" msgid="5567366688493093920">"Menaxho dritaret"</string>
     <string name="change_aspect_ratio_text" msgid="9104456064548212806">"Ndrysho raportin e pamjes"</string>
+    <string name="handle_menu_game_controls_text" msgid="8049059289860078063">"Kontrollet e lojës"</string>
     <string name="handle_menu_restart_text" msgid="3907767216238298098">"Optimizo pamjen"</string>
     <string name="handle_menu_error_icon_text" msgid="7200375184879808684">"Ikona e gabimit"</string>
     <string name="close_text" msgid="4986518933445178928">"Mbyll"</string>
     <string name="collapse_menu_text" msgid="7515008122450342029">"Mbyll menynë"</string>
-    <string name="desktop_mode_app_header_chip_text" msgid="7617377295944971651">"<xliff:g id="APP_NAME">%1$s</xliff:g> (modaliteti me dritare si në desktop)"</string>
-    <string name="desktop_mode_maximize_menu_maximize_text" msgid="3275717276171114411">"Maksimizo ekranin"</string>
-    <string name="desktop_mode_maximize_menu_snap_text" msgid="5673738963174074006">"Ndrysho përmasat"</string>
+    <string name="desktop_mode_header_chip_text" msgid="7171700244998923330">"<xliff:g id="APP_NAME">%1$s</xliff:g> (modaliteti me dritare si në desktop)"</string>
+    <string name="desktop_mode_layout_menu_maximize_text" msgid="7086608727256054454">"Maksimizo ekranin"</string>
+    <string name="desktop_mode_layout_menu_snap_text" msgid="7558194147987254333">"Ndrysho përmasat"</string>
     <string name="desktop_mode_non_resizable_snap_text" msgid="3771776422751387878">"Aplikacioni nuk mund të zhvendoset këtu"</string>
-    <string name="desktop_mode_talkback_state_opening" msgid="8505494249513712682">"Po hapet një dritare e re e aplikacionit"</string>
     <string name="desktop_mode_talkback_state_closing" msgid="6791583518636526904">"Po mbyllet dritarja e aplikacionit"</string>
     <string name="desktop_mode_talkback_state_minimizing" msgid="7406911785134757827">"Dritarja e aplikacionit po minimizohet"</string>
     <string name="desktop_mode_talkback_state_focused" msgid="6287982923335568236">"<xliff:g id="APP_NAME">%1$s</xliff:g> (në fokus)"</string>
     <string name="desktop_mode_talkback_state_not_focused" msgid="4640618691603218929">"<xliff:g id="APP_NAME">%1$s</xliff:g> (jo në fokus)"</string>
-    <string name="desktop_mode_maximize_menu_immersive_button_text" msgid="559492223133829481">"Përfshirës"</string>
-    <string name="desktop_mode_maximize_menu_immersive_restore_button_text" msgid="4900114367354709257">"Restauro"</string>
-    <string name="desktop_mode_maximize_menu_maximize_button_text" msgid="3090199175564175845">"Maksimizo"</string>
-    <string name="desktop_mode_maximize_menu_restore_button_text" msgid="4234449220944704387">"Restauro"</string>
-    <string name="desktop_mode_maximize_menu_snap_left_button_text" msgid="8077452201179893424">"Zhvendos majtas"</string>
-    <string name="desktop_mode_maximize_menu_snap_right_button_text" msgid="7117751068945657304">"Zhvendos djathtas"</string>
+    <string name="desktop_mode_talkback_state_peeked" msgid="1505577054237541357">"Desktopi u shfaq"</string>
+    <string name="desktop_mode_talkback_state_unpeeked" msgid="4529710923449923317">"Desktopi u fsheh"</string>
+    <string name="desktop_mode_peek_touch_region_description" msgid="1099017895958417037">"Fshih desktopin"</string>
+    <string name="desktop_mode_layout_menu_immersive_button_text" msgid="9009888844507160172">"Përfshirës"</string>
+    <string name="desktop_mode_layout_menu_immersive_restore_button_text" msgid="3110073879417912032">"Restauro"</string>
+    <string name="desktop_mode_layout_menu_maximize_button_text" msgid="5586863071181530250">"Maksimizo"</string>
+    <string name="desktop_mode_layout_menu_restore_button_text" msgid="5422006898402949300">"Restauro"</string>
+    <string name="desktop_mode_layout_menu_snap_left_button_text" msgid="6464364897343872665">"Zhvendos majtas"</string>
+    <string name="desktop_mode_layout_menu_snap_right_button_text" msgid="565024687319285843">"Zhvendos djathtas"</string>
     <string name="desktop_mode_a11y_action_snap_left" msgid="2932955411661734668">"Ndrysho përmasat e dritares së aplikacionit majtas"</string>
     <string name="desktop_mode_a11y_action_snap_right" msgid="4577032451624261787">"Ndrysho përmasat e dritares së aplikacionit djathtas"</string>
     <string name="desktop_mode_a11y_action_maximize_restore" msgid="8026037983417986686">"Maksimizo ose restauro madhësinë e dritares"</string>
+    <string name="desktop_mode_a11y_action_exit_fullscreen" msgid="1854054435132984004">"Dil nga ekrani i plotë"</string>
+    <string name="desktop_mode_a11y_action_fullscreen" msgid="1318438318416995994">"Hyr në \"Ekran të plotë\""</string>
+    <string name="desktop_mode_a11y_action_split_screen" msgid="1306212451867307795">"Hyr në \"Ekranin e ndarë\""</string>
     <string name="app_handle_chip_accessibility_announce" msgid="499881698947450536">"Hap menynë"</string>
     <string name="app_handle_menu_accessibility_announce" msgid="7928858564852785398">"Kalo te \"<xliff:g id="WINDOWING_MODE">%1$s</xliff:g>\""</string>
-    <string name="maximize_menu_talkback_action_snap_left_text" msgid="500309467459084564">"Ndrysho përmasat e dritares në të majtë"</string>
-    <string name="maximize_menu_talkback_action_snap_right_text" msgid="7010831426654467163">"Ndrysho përmasat e dritares në të djathtë"</string>
-    <string name="maximize_menu_talkback_action_maximize_restore_text" msgid="4942610897847934859">"Maksimizo ose restauro madhësinë e dritares"</string>
+    <string name="layout_menu_talkback_action_snap_left_text" msgid="8141501620544883986">"Ndrysho përmasat e dritares në të majtë"</string>
+    <string name="layout_menu_talkback_action_snap_right_text" msgid="7819760135716721943">"Ndrysho përmasat e dritares në të djathtë"</string>
+    <string name="layout_menu_talkback_action_maximize_restore_text" msgid="132471919764977708">"Maksimizo madhësinë e dritares së aplikacionit"</string>
+    <string name="layout_menu_talkback_action_restore_text" msgid="1791365751744400881">"Restauro madhësinë e dritares"</string>
+    <string name="layout_menu_talkback_action_immersive_enter_text" msgid="1753945477839147586">"Hyr në modalitetin e \"Pamjes së zgjeruar\""</string>
+    <string name="layout_menu_talkback_action_immersive_restore_text" msgid="6913341567930893074">"Restauro madhësinë e dritares"</string>
     <string name="app_header_talkback_action_maximize_button_text" msgid="8776156791095878638">"Maksimizo madhësinë e dritares së aplikacionit"</string>
     <string name="app_header_talkback_action_restore_button_text" msgid="2153022340772980863">"Restauro madhësinë e dritares"</string>
     <string name="app_header_talkback_action_minimize_button_text" msgid="7491054416186901764">"Minimizo dritaren e aplikacionit"</string>
     <string name="app_header_talkback_action_close_button_text" msgid="5159612596378268926">"Mbyll dritaren e aplikacionit"</string>
+    <string name="fullscreen_header_talkback_action_exit_fullscreen_button_text" msgid="5271884324741706388">"Dil nga ekrani i plotë"</string>
     <string name="open_by_default_settings_text" msgid="2526548548598185500">"Hap sipas cilësimeve të parazgjedhura"</string>
     <string name="open_by_default_dialog_subheader_text" msgid="1729599730664063881">"Zgjidh si do t\'i hapësh lidhjet e uebit për këtë aplikacion"</string>
     <string name="open_by_default_dialog_in_app_text" msgid="6978022419634199806">"Në aplikacion"</string>
     <string name="open_by_default_dialog_in_browser_text" msgid="8042769465958497081">"Në shfletuesin tënd"</string>
     <string name="open_by_default_dialog_dismiss_button_text" msgid="3487238795534582291">"Në rregull"</string>
     <string name="desktop_windowing_app_to_web_education_text" msgid="1599668769538703570">"Hapi me shpejtësi aplikacionet në shfletues këtu"</string>
+    <string name="open_by_default_splash_dialog_title_text" msgid="2645214455870859991">"Si dëshiron t\'i hapësh lidhjet e &lt;b&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/b&gt;?"</string>
+    <string name="open_by_default_splash_dialog_checkbox_text" msgid="7367791478473586694">"Kujto zgjedhjen time"</string>
+    <string name="open_by_default_splash_dialog_browser_text" msgid="4439951040200685938">"Hape në shfletues"</string>
+    <string name="open_by_default_splash_dialog_app_text" msgid="2680408983754147907">"Qëndro në aplikacion"</string>
+    <string name="open_by_default_splash_dialog_ask_me_later_text" msgid="2706872945449736432">"Më pyet më vonë"</string>
+    <string name="package_update_text" msgid="196015273357188152">"Po përditësohet..."</string>
+    <string name="enter_tablet_mode_text" msgid="2972588101152295979">"Kaloi në modalitetin e tabletit"</string>
+    <string name="exit_tablet_mode_text" msgid="832655976705458452">"Kaloi në modalitetin e desktopit"</string>
 </resources>

@@ -29,8 +29,6 @@ import android.os.Parcelable;
  * {@link #getApplicationInfo()} to get the app info, otherwise this
  * class provides APIs to get basic app info for showing it in the UI,
  * such as permissions, label, package name.
- *
- * @hide
  */
 @SystemApi
 public final class InstantAppInfo implements Parcelable {

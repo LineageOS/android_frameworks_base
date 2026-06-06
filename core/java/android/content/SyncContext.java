@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -27,9 +28,7 @@ public class SyncContext {
 
     private static final long HEARTBEAT_SEND_INTERVAL_IN_MS = 1000;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public SyncContext(ISyncContext syncContextInterface) {
         mSyncContext = syncContextInterface;
@@ -41,9 +40,8 @@ public class SyncContext {
      * {@link #updateHeartbeat}, so it also takes the place of a call to that.
      *
      * @param message the current status message for this sync
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setStatusText(String message) {
         updateHeartbeat();

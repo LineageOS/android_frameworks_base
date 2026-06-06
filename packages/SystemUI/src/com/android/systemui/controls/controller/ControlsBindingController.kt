@@ -28,6 +28,10 @@ import java.util.function.Consumer
  *
  * This controller serves as an interface between [ControlsController] and the services.
  *
+ * Binds should be requested whenever they could be needed (start of process, opening of device
+ * controls space). The underlying system should make sure that there's at most one binding to the
+ * correct component.
+ *
  * This controller being a [UserAwareController] means that all binding and requests will be
  * performed on services bound as the current user.
  */
@@ -62,6 +66,8 @@ interface ControlsBindingController : UserAwareController {
      * Bind to a service that provides a Device Controls panel (embedded activity). This will allow
      * the app to remain "warm", and reduce latency.
      *
+     * Disabled when [Flags.controlsUnbindAfterInactivity] is enabled.
+     *
      * @param component The [ComponentName] of the [ControlsProviderService] to bind.
      */
     fun bindServiceForPanel(component: ComponentName)
@@ -82,14 +88,10 @@ interface ControlsBindingController : UserAwareController {
      */
     fun action(componentName: ComponentName, controlInfo: ControlInfo, action: ControlAction)
 
-    /**
-     * Unsubscribe from all services to stop status updates.
-     */
+    /** Unsubscribe from all services to stop status updates. */
     fun unsubscribe()
 
-    /**
-     * Notify this controller that this component has been removed (uninstalled).
-     */
+    /** Notify this controller that this component has been removed (uninstalled). */
     fun onComponentRemoved(componentName: ComponentName)
 
     /**

@@ -33,6 +33,7 @@ import com.android.systemui.keyguard.shared.model.StatusBarState
 import com.android.systemui.keyguard.shared.model.TransitionState
 import com.android.systemui.keyguard.shared.model.TransitionStep
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.shade.domain.interactor.shadeInteractor
 import com.android.systemui.shade.shadeTestUtil
 import com.android.systemui.testKosmos
 import com.google.common.collect.Range
@@ -104,22 +105,16 @@ class LockscreenToAodTransitionViewModelTest(flags: FlagsParameterization) : Sys
     @Test
     fun backgroundViewAlpha_shadeExpanded() =
         testScope.runTest {
-            val actual by collectLastValue(underTest.deviceEntryBackgroundViewAlpha)
+            val values by collectValues(underTest.deviceEntryBackgroundViewAlpha)
             shadeExpanded(true)
             runCurrent()
 
+            repository.sendTransitionSteps(
+                steps = listOf(step(0f, TransitionState.STARTED), step(.3f), step(.7f), step(1f)),
+                testScope = testScope,
+            )
             // immediately 0f
-            repository.sendTransitionStep(step(0f, TransitionState.STARTED))
-            assertThat(actual).isEqualTo(0f)
-
-            repository.sendTransitionStep(step(.3f))
-            assertThat(actual).isEqualTo(0f)
-
-            repository.sendTransitionStep(step(.7f))
-            assertThat(actual).isEqualTo(0f)
-
-            repository.sendTransitionStep(step(1f, TransitionState.FINISHED))
-            assertThat(actual).isEqualTo(0f)
+            values.forEach { assertThat(it).isEqualTo(0f) }
         }
 
     @Test
@@ -132,13 +127,7 @@ class LockscreenToAodTransitionViewModelTest(flags: FlagsParameterization) : Sys
             runCurrent()
 
             repository.sendTransitionSteps(
-                steps =
-                    listOf(
-                        step(0f, TransitionState.STARTED),
-                        step(.3f),
-                        step(.7f),
-                        step(1f),
-                    ),
+                steps = listOf(step(0f, TransitionState.STARTED), step(.3f), step(.7f), step(1f)),
                 testScope = testScope,
             )
             // immediately 1f
@@ -156,16 +145,20 @@ class LockscreenToAodTransitionViewModelTest(flags: FlagsParameterization) : Sys
 
             // fade in
             repository.sendTransitionStep(step(0f, TransitionState.STARTED))
+            runCurrent()
             assertThat(actual).isEqualTo(0f)
 
             repository.sendTransitionStep(step(.3f))
+            runCurrent()
             assertThat(actual).isIn(Range.closed(.1f, .9f))
 
             // finish fading in before the end of the full transition
             repository.sendTransitionStep(step(.7f))
+            runCurrent()
             assertThat(actual).isEqualTo(1f)
 
             repository.sendTransitionStep(step(1f, TransitionState.FINISHED))
+            runCurrent()
             assertThat(actual).isEqualTo(1f)
         }
 
@@ -179,16 +172,20 @@ class LockscreenToAodTransitionViewModelTest(flags: FlagsParameterization) : Sys
 
             // fade out
             repository.sendTransitionStep(step(0f, TransitionState.STARTED))
+            runCurrent()
             assertThat(actual).isEqualTo(1f)
 
             repository.sendTransitionStep(step(.1f))
+            runCurrent()
             assertThat(actual).isIn(Range.closed(.1f, .9f))
 
             // finish fading out before the end of the full transition
             repository.sendTransitionStep(step(.7f))
+            runCurrent()
             assertThat(actual).isEqualTo(0f)
 
             repository.sendTransitionStep(step(1f, TransitionState.FINISHED))
+            runCurrent()
             assertThat(actual).isEqualTo(0f)
         }
 
@@ -201,13 +198,7 @@ class LockscreenToAodTransitionViewModelTest(flags: FlagsParameterization) : Sys
             runCurrent()
 
             repository.sendTransitionSteps(
-                steps =
-                    listOf(
-                        step(0f, TransitionState.STARTED),
-                        step(.3f),
-                        step(.7f),
-                        step(1f),
-                    ),
+                steps = listOf(step(0f, TransitionState.STARTED), step(.3f), step(.7f), step(1f)),
                 testScope = testScope,
             )
             // immediately 0f
@@ -217,6 +208,7 @@ class LockscreenToAodTransitionViewModelTest(flags: FlagsParameterization) : Sys
     private fun shadeExpanded(expanded: Boolean) {
         if (expanded) {
             shadeTestUtil.setQsExpansion(1f)
+            assertThat(kosmos.shadeInteractor.isAnyFullyExpanded.value).isTrue()
         } else {
             keyguardRepository.setStatusBarState(StatusBarState.KEYGUARD)
             shadeTestUtil.setQsExpansion(0f)
@@ -226,14 +218,14 @@ class LockscreenToAodTransitionViewModelTest(flags: FlagsParameterization) : Sys
 
     private fun step(
         value: Float,
-        state: TransitionState = TransitionState.RUNNING
+        state: TransitionState = TransitionState.RUNNING,
     ): TransitionStep {
         return TransitionStep(
             from = KeyguardState.LOCKSCREEN,
             to = KeyguardState.AOD,
             value = value,
             transitionState = state,
-            ownerName = "LockscreenToAodTransitionViewModelTest"
+            ownerName = "LockscreenToAodTransitionViewModelTest",
         )
     }
 }

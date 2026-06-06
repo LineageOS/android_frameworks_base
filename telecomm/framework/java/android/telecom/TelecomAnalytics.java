@@ -23,9 +23,6 @@ import android.os.Parcelable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * @hide
- */
 @SystemApi
 public final class TelecomAnalytics implements Parcelable {
     public static final @android.annotation.NonNull Parcelable.Creator<TelecomAnalytics> CREATOR =

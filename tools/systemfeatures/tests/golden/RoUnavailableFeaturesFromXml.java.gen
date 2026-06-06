@@ -6,45 +6,20 @@ package com.android.systemfeatures;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
-import android.content.Context;
 import android.content.pm.FeatureInfo;
 import android.content.pm.PackageManager;
 import android.util.ArrayMap;
-import com.android.aconfig.annotations.AssumeFalseForR8;
 
 /**
  * @hide
  */
 public final class RoUnavailableFeaturesFromXml {
     /**
-     * Check for FEATURE_PC.
-     *
-     * @hide
-     */
-    @AssumeFalseForR8
-    public static boolean hasFeaturePc(Context context) {
-        return false;
-    }
-
-    /**
-     * Check for FEATURE_WATCH.
-     *
-     * @hide
-     */
-    @AssumeFalseForR8
-    public static boolean hasFeatureWatch(Context context) {
-        return false;
-    }
-
-    private static boolean hasFeatureFallback(Context context, String featureName) {
-        return context.getPackageManager().hasSystemFeature(featureName);
-    }
-
-    /**
      * @hide
      */
     @Nullable
     public static Boolean maybeHasFeature(String featureName, int version) {
+        if (featureName == null) return null;
         switch (featureName) {
             case PackageManager.FEATURE_PC: return false;
             case PackageManager.FEATURE_WATCH: return false;

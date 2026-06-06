@@ -19,11 +19,13 @@
     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
     android:color="?android:attr/colorControlHighlight">
     <item>
-        <shape android:shape="rectangle">
-            <solid android:color="@androidprv:color/materialColorPrimaryContainer"/>
-            <corners
-                android:bottomLeftRadius="@dimen/settingslib_entry_bg_radius"
-                android:bottomRightRadius="@dimen/settingslib_entry_bg_radius"/>
-        </shape>
+        <com.google.android.material.focus.FocusRingDrawable>
+            <shape android:shape="rectangle">
+                <solid android:color="@color/customColorSurfaceEffect1"/>
+                <corners
+                    android:bottomLeftRadius="@dimen/settingslib_entry_bg_radius"
+                    android:bottomRightRadius="@dimen/settingslib_entry_bg_radius"/>
+            </shape>
+        </com.google.android.material.focus.FocusRingDrawable>
     </item>
 </ripple>

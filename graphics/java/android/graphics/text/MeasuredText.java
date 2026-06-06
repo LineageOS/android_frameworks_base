@@ -17,6 +17,7 @@
 package android.graphics.text;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -82,8 +83,8 @@ public class MeasuredText {
 
     /**
      * Returns the characters in the paragraph used to compute this MeasuredText instance.
-     * @hide
      */
+    @Hide
     public @NonNull char[] getChars() {
         return mChars;
     }
@@ -126,9 +127,8 @@ public class MeasuredText {
 
     /**
      * Returns a memory usage of the native object.
-     *
-     * @hide
      */
+    @Hide
     public int getMemoryUsage() {
         return nGetMemoryUsage(mNativePtr);
     }
@@ -178,9 +178,8 @@ public class MeasuredText {
 
     /**
      * Returns a native pointer of the underlying native object.
-     *
-     * @hide
      */
+    @Hide
     public long getNativePtr() {
         return mNativePtr;
     }
@@ -373,7 +372,7 @@ public class MeasuredText {
             return this;
         }
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "HYPHENATION_MODE_" }, value = {
                 HYPHENATION_MODE_NONE,
                 HYPHENATION_MODE_NORMAL,
@@ -457,11 +456,10 @@ public class MeasuredText {
          * Hidden API that tells native to calculate bounding box as well.
          * Different from {@link #setComputeLayout(boolean)}, the result bounding box is not stored
          * into MeasuredText instance. Just warm up the global word cache entry.
-         *
-         * @hide
          * @param computeBounds
          * @return
          */
+        @Hide
         public @NonNull Builder setComputeBounds(boolean computeBounds) {
             mComputeBounds = computeBounds;
             return this;

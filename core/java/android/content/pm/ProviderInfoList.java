@@ -25,8 +25,6 @@ import java.util.List;
 
 /**
  * Equivalent to List<ProviderInfo>, but it "squashes" the ApplicationInfo in the elements.
- *
- * @hide
  */
 @TestApi
 public final class ProviderInfoList implements Parcelable {

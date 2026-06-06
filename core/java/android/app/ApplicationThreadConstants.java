@@ -15,10 +15,10 @@
  */
 
 package android.app;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public final class ApplicationThreadConstants {
     public static final int BACKUP_MODE_INCREMENTAL = 0;
     public static final int BACKUP_MODE_FULL = 1;

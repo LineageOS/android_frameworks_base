@@ -16,6 +16,7 @@
 
 package android.service.controls.actions;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -59,8 +60,8 @@ public final class BooleanAction extends ControlAction {
 
     /**
      * @param b
-     * @hide
      */
+    @Hide
     BooleanAction(Bundle b) {
         super(b);
         mNewState = b.getBoolean(KEY_NEW_STATE);
@@ -85,8 +86,8 @@ public final class BooleanAction extends ControlAction {
 
     /**
      * @return
-     * @hide
      */
+    @Hide
     @Override
     @NonNull
     Bundle getDataBundle() {

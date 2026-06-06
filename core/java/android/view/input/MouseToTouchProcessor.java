@@ -16,6 +16,7 @@
 
 package android.view.input;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,9 +40,8 @@ import java.util.List;
  * This rewrites {@link MotionEvent} to have {@link MotionEvent#TOOL_TYPE_FINGER} and
  * {@link InputDevice.SOURCE_TOUCHSCREEN} if the event is from mouse (or touchpad) if per-app
  * overrides is enabled on the target application.
- *
- * @hide
  */
+@Hide
 public class MouseToTouchProcessor extends InputEventCompatProcessor {
     private static final String TAG = MouseToTouchProcessor.class.getSimpleName();
 
@@ -66,10 +66,6 @@ public class MouseToTouchProcessor extends InputEventCompatProcessor {
      * - adb shell am compat enable|disable OVERRIDE_MOUSE_TO_TOUCH [pkg_name]
      */
     public static boolean isCompatibilityNeeded(Context context) {
-        if (!com.android.hardware.input.Flags.mouseToTouchPerAppCompat()) {
-            return false;
-        }
-
         return InputEventCompatHandler.isPcInputCompatibilityNeeded(
                 context, ActivityInfo.OVERRIDE_MOUSE_TO_TOUCH);
     }

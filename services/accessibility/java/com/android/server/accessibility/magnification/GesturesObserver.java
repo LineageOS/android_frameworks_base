@@ -17,6 +17,7 @@
 package com.android.server.accessibility.magnification;
 
 
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.view.MotionEvent;
 
@@ -30,9 +31,8 @@ import java.util.List;
  * to triggers the appropriate callbacks on the {@link Listener} supplied. The event stream should
  * start with {@link MotionEvent#ACTION_DOWN}, otherwise
  * {@link Listener#onGestureCancelled(MotionEvent, MotionEvent, int)} will be triggered.
- *
- * @hide
  */
+@Hide
 public final class GesturesObserver implements GestureMatcher.StateChangeListener {
 
     /**

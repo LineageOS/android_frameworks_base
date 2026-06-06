@@ -25,7 +25,7 @@ import javax.inject.Inject
  * Used to check whether SystemUI should be fully initialized.
  */
 class InitializationChecker @Inject constructor(
-    @InstrumentationTest private val instrumentationTest: Boolean
+    @param:InstrumentationTest private val instrumentationTest: Boolean
 ) {
 
     /**

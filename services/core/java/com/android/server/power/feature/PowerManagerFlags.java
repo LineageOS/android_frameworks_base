@@ -28,7 +28,9 @@ import java.util.function.Supplier;
 
 /**
  * Utility class to read the flags used in the power manager server.
+ * @deprecated use {@link Flags} directly, see b/440342129
  */
+@Deprecated
 public class PowerManagerFlags {
     private static final boolean DEBUG = false;
     private static final String TAG = "PowerManagerFlags";
@@ -37,97 +39,37 @@ public class PowerManagerFlags {
             Flags.FLAG_ENABLE_EARLY_SCREEN_TIMEOUT_DETECTOR,
             Flags::enableEarlyScreenTimeoutDetector);
 
-    private final FlagState mEnableScreenTimeoutPolicyListenerApi = new FlagState(
-            Flags.FLAG_ENABLE_SCREEN_TIMEOUT_POLICY_LISTENER_API,
-            Flags::enableScreenTimeoutPolicyListenerApi
-    );
-
-    private final FlagState mImproveWakelockLatency = new FlagState(
-            Flags.FLAG_IMPROVE_WAKELOCK_LATENCY,
-            Flags::improveWakelockLatency
-    );
-
-    private final FlagState mPerDisplayWakeByTouch = new FlagState(
-            Flags.FLAG_PER_DISPLAY_WAKE_BY_TOUCH,
-            Flags::perDisplayWakeByTouch
-    );
-
-    private final FlagState mPolicyReasonInDisplayPowerRequest = new FlagState(
-            Flags.FLAG_POLICY_REASON_IN_DISPLAY_POWER_REQUEST,
-            Flags::policyReasonInDisplayPowerRequest
-    );
-
-    private final FlagState mMoveWscLoggingToNotifier =
-            new FlagState(Flags.FLAG_MOVE_WSC_LOGGING_TO_NOTIFIER, Flags::moveWscLoggingToNotifier);
-
     private final FlagState mLockOnUnplug =
             new FlagState(Flags.FLAG_LOCK_ON_UNPLUG,
                     Flags::lockOnUnplug);
 
-    private final FlagState mWakelockAttributionViaWorkchain =
-            new FlagState(Flags.FLAG_WAKELOCK_ATTRIBUTION_VIA_WORKCHAIN,
-                    Flags::wakelockAttributionViaWorkchain);
-
     private final FlagState mDisableFrozenProcessWakelocks =
             new FlagState(Flags.FLAG_DISABLE_FROZEN_PROCESS_WAKELOCKS,
                     Flags::disableFrozenProcessWakelocks);
-
-    private final FlagState mForceDisableWakelocks =
-            new FlagState(Flags.FLAG_FORCE_DISABLE_WAKELOCKS, Flags::forceDisableWakelocks);
-
-    private final FlagState mEnableAppWakelockDataSource =
-            new FlagState(Flags.FLAG_ENABLE_APP_WAKELOCK_DATA_SOURCE,
-                    Flags::enableAppWakelockDataSource);
 
     private final FlagState mPartialSleepWakelocks = new FlagState(
             Flags.FLAG_PARTIAL_SLEEP_WAKELOCKS,
             Flags::partialSleepWakelocks
     );
 
+    private final FlagState mSeparateTimeoutsFlicker = new FlagState(
+            Flags.FLAG_SEPARATE_TIMEOUTS_FLICKER,
+            Flags::separateTimeoutsFlicker
+    );
+
+    private final FlagState mWaitForUserBootComplete =
+            new FlagState(Flags.FLAG_WAIT_FOR_USER_BOOT_COMPLETE, Flags::waitForUserBootComplete);
+
     /** Returns whether early-screen-timeout-detector is enabled on not. */
     public boolean isEarlyScreenTimeoutDetectorEnabled() {
         return mEarlyScreenTimeoutDetectorFlagState.isEnabled();
     }
 
-    /** Returns whether screen timeout policy listener APIs are enabled on not. */
-    public boolean isScreenTimeoutPolicyListenerApiEnabled() {
-        return mEnableScreenTimeoutPolicyListenerApi.isEnabled();
-    }
-
     /**
-     * @return Whether to improve the wakelock acquire/release latency or not
+     * @return {@code true} if the flag for the flicker when timing out bugfix is enabled
      */
-    public boolean improveWakelockLatency() {
-        return mImproveWakelockLatency.isEnabled();
-    }
-
-    /**
-     * @return Whether per-display wake by touch is enabled or not.
-     */
-    public boolean isPerDisplayWakeByTouchEnabled() {
-        return mPerDisplayWakeByTouch.isEnabled();
-    }
-
-    /**
-     * @return Whether the wakefulness reason is populated in DisplayPowerRequest.
-     */
-    public boolean isPolicyReasonInDisplayPowerRequestEnabled() {
-        return mPolicyReasonInDisplayPowerRequest.isEnabled();
-    }
-
-    /**
-     * @return Whether we move WakelockStateChanged atom logging to Notifier (enabled) or leave it
-     *     in BatteryStatsImpl (disabled).
-     */
-    public boolean isMoveWscLoggingToNotifierEnabled() {
-        return mMoveWscLoggingToNotifier.isEnabled();
-    }
-
-    /**
-     * @return Whether the wakelock attribution via workchain is enabled
-     */
-    public boolean isWakelockAttributionViaWorkchainEnabled() {
-        return mWakelockAttributionViaWorkchain.isEnabled();
+    public boolean isSeparateTimeoutsFlickerEnabled() {
+        return mSeparateTimeoutsFlicker.isEnabled();
     }
 
     /**
@@ -145,25 +87,18 @@ public class PowerManagerFlags {
     }
 
     /**
-     * @return Whether the feature to force disable wakelocks is enabled
-     */
-    public boolean isForceDisableWakelocksEnabled() {
-        return mForceDisableWakelocks.isEnabled();
-    }
-
-    /**
-     * @return Whether the new Perfetto data source for tracing app wakelocks is enabled
-     */
-    public boolean isAppWakelockDataSourceEnabled() {
-        return mEnableAppWakelockDataSource.isEnabled();
-    }
-
-    /**
      * @return Whether new wakelock to keep device asleep - for the user, but ensures the CPU
      * remains awake - is enabled.
      */
     public boolean isPartialSleepWakelocksFeatureEnabled() {
         return mPartialSleepWakelocks.isEnabled();
+    }
+
+    /**
+     * @return Whether the BootSuspendBlocker is held until ACTION_BOOT_COMPLETED is broadcast.
+     */
+    public boolean isWaitForUserBootCompleteEnabled() {
+        return mWaitForUserBootComplete.isEnabled();
     }
 
     /**
@@ -173,15 +108,11 @@ public class PowerManagerFlags {
     public void dump(PrintWriter pw) {
         pw.println("PowerManagerFlags:");
         pw.println(" " + mEarlyScreenTimeoutDetectorFlagState);
-        pw.println(" " + mImproveWakelockLatency);
-        pw.println(" " + mPerDisplayWakeByTouch);
-        pw.println(" " + mMoveWscLoggingToNotifier);
         pw.println(" " + mLockOnUnplug);
-        pw.println(" " + mWakelockAttributionViaWorkchain);
         pw.println(" " + mDisableFrozenProcessWakelocks);
-        pw.println(" " + mForceDisableWakelocks);
-        pw.println(" " + mEnableAppWakelockDataSource);
         pw.println(" " + mPartialSleepWakelocks);
+        pw.println(" " + mSeparateTimeoutsFlicker);
+        pw.println(" " + mWaitForUserBootComplete);
     }
 
     private static class FlagState {

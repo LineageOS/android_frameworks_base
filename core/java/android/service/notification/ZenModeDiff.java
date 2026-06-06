@@ -16,6 +16,7 @@
 
 package android.service.notification;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.util.ArrayMap;
@@ -34,9 +35,8 @@ import java.util.Set;
  * <p>Note that this class is intended to detect <em>meaningful</em> differences, so objects that
  * are not identical (as per their {@code equals()} implementation) can still produce an empty diff
  * if only "metadata" fields are updated.
- *
- * @hide
  */
+@Hide
 public class ZenModeDiff {
     /**
      * Enum representing whether the existence of a config or rule has changed (added or removed,
@@ -766,6 +766,8 @@ public class ZenModeDiff {
         public static final String FIELD_VISUAL_EFFECT_NOTIFICATION_LIST =
                 "mVisualEffects_NotificationList";
 
+        public static final String FIELD_INTERRUPTION_TYPE_ALARMS = "mInterruptionType_Alarms";
+
         public static final String FIELD_PRIORITY_MESSAGES = "mPriorityMessages";
         public static final String FIELD_PRIORITY_CALLS = "mPriorityCalls";
         public static final String FIELD_CONVERSATION_SENDERS = "mConversationSenders";
@@ -883,6 +885,13 @@ public class ZenModeDiff {
             if (from.getPriorityChannelsAllowed() != to.getPriorityChannelsAllowed()) {
                 addField(FIELD_ALLOW_CHANNELS, new FieldDiff<>(from.getPriorityChannelsAllowed(),
                         to.getPriorityChannelsAllowed()));
+            }
+            if (Flags.splitSoundVibrationForNotificationBreakthrough()
+                    && from.getInterruptionTypeAlarms() != to.getInterruptionTypeAlarms()) {
+                addField(
+                        FIELD_INTERRUPTION_TYPE_ALARMS,
+                        new FieldDiff<>(
+                                from.getInterruptionTypeAlarms(), to.getInterruptionTypeAlarms()));
             }
         }
 

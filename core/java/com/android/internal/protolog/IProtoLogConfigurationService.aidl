@@ -38,15 +38,17 @@ import com.android.internal.protolog.IProtoLogClient;
  * data, so this service allows us to orchestrate which config gets dumped so we don't duplicate
  * this information in the trace and waste valuable trace space.
  *
- * {@hide}
+ * @hide
  */
 interface IProtoLogConfigurationService {
+    @JavaDerive(equals = true, toString = true)
     parcelable RegisterClientArgs {
         String[] groups;
         boolean[] groupsDefaultLogcatStatus;
         String viewerConfigFile;
     }
 
+    @JavaDerive(equals = true, toString = true)
     parcelable RegisterGroupsArgs {
         String[] groups;
         boolean[] groupsDefaultLogcatStatus;

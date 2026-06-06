@@ -17,6 +17,7 @@
 package android.net.wifi.sharedconnectivity.app;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -34,8 +35,6 @@ import java.util.Objects;
  * A data class representing a device providing connectivity.
  * This class is used in IPC calls between the implementer of {@link SharedConnectivityService} and
  * the consumers of {@link com.android.wifitrackerlib}.
- *
- * @hide
  */
 @SystemApi
 public final class NetworkProviderInfo implements Parcelable {
@@ -70,9 +69,7 @@ public final class NetworkProviderInfo implements Parcelable {
      */
     public static final int DEVICE_TYPE_AUTO = 5;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             DEVICE_TYPE_UNKNOWN,
@@ -344,9 +341,8 @@ public final class NetworkProviderInfo implements Parcelable {
 
     /**
      * Creates a {@link NetworkProviderInfo} object from a parcel.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static NetworkProviderInfo readFromParcel(@NonNull Parcel in) {
         return new NetworkProviderInfo(in.readInt(), in.readString(), in.readString(), in.readInt(),

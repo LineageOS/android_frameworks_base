@@ -14,7 +14,7 @@
     See the License for the specific language governing permissions and
     limitations under the License.
   -->
-<resources>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
     <style name="ThemeOverlay.ExpressiveTwoTargetPreference" parent="">
         <item name="expressiveTwoTargetPreferenceTheme">@style/ExpressiveTwoTargetPreferenceTheme</item>
     </style>
@@ -33,12 +33,12 @@
     </style>
 
     <style name="ExpressiveTwoTargetPreferenceRootStyle">
-        <item name="android:minHeight">?android:attr/listPreferredItemHeightSmall</item>
-        <item name="android:gravity">center_vertical</item>
-        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@drawable/settingslib_round_background_stateful</item>
         <item name="android:paddingStart">?android:attr/listPreferredItemPaddingStart</item>
         <item name="android:paddingEnd">?android:attr/listPreferredItemPaddingEnd</item>
         <item name="android:clipToPadding">false</item>
+        <item name="android:defaultFocusHighlightEnabled" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">false</item>
     </style>
 
     <style name="ExpressiveTwoTargetPreferenceWidgetFrameStyle">

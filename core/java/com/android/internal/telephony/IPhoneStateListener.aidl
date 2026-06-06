@@ -24,6 +24,7 @@ import android.telephony.CellularIdentifierDisclosure;
 import android.telephony.DataConnectionRealTimeInfo;
 import android.telephony.LinkCapacityEstimate;
 import android.telephony.TelephonyDisplayInfo;
+import android.telephony.NetworkSecurityEvent;
 import android.telephony.PhoneCapability;
 import android.telephony.PhysicalChannelConfig;
 import android.telephony.PreciseCallState;
@@ -37,7 +38,7 @@ import android.telephony.ims.ImsReasonInfo;
 import android.telephony.ims.MediaQualityStatus;
 
 /**
- * {@hide}
+ * @hide
  */
 oneway interface IPhoneStateListener {
     void onServiceStateChanged(in ServiceState serviceState);
@@ -91,4 +92,9 @@ oneway interface IPhoneStateListener {
     void onCarrierRoamingNtnSignalStrengthChanged(in NtnSignalStrength ntnSignalStrength);
     void onSecurityAlgorithmsChanged(in SecurityAlgorithmUpdate update);
     void onCellularIdentifierDisclosedChanged(in CellularIdentifierDisclosure disclosure);
+    void onDomainSelectionEmergencyModeEntered(int type, int slotIndex, int subscriptionId);
+    void onDomainSelectionEmergencyModeExited(int type, int slotIndex, int subscriptionId);
+    void onNetworkSecurityEvents(in List<NetworkSecurityEvent> events);
+    void onSatellitePurchaseModeChanged(in int subId, in boolean inProgress,
+            in int purchaseModeState);
 }

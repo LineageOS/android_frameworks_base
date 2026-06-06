@@ -16,6 +16,7 @@
 
 package com.android.server.location.contexthub;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.hardware.location.NanoAppInstanceInfo;
 import android.hardware.location.NanoAppState;
@@ -37,9 +38,8 @@ import java.util.function.Consumer;
  * The state tracked by this manager is used by clients of ContextHubService that use the old APIs.
  *
  * TODO(b/69270990): Remove this class and its logic once the old API is deprecated.
- *
- * @hide
  */
+@Hide
 /* package */ class NanoAppStateManager {
     private static final String TAG = "NanoAppStateManager";
 

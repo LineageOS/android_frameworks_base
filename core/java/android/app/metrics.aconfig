@@ -2,17 +2,16 @@ package: "android.app"
 container: "system"
 
 flag {
-     namespace: "system_performance"
-     name: "report_postgc_memory_metrics"
-     is_exported: false
-     description: "Controls whether to report memory metrics post GC cleanup"
-     bug: "331243037"
-}
-
-flag {
      namespace: "art_mainline"
      name: "get_optimization_info_from_app_process"
      is_exported: false
      description: "Controls whether to get ART optimization info from the app process for metrics reporting"
      bug: "422941949"
+}
+
+flag {
+     namespace: "system_performance"
+     name: "log_app_restart_occurred"
+     description: "Controls whether to log the AppRestartOccurred atom"
+     bug: "403793304"
 }

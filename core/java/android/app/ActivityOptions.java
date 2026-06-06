@@ -17,6 +17,8 @@
 package android.app;
 
 import static android.Manifest.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS;
+import static android.Manifest.permission.MANAGE_ACTIVITY_TASKS;
+import static android.Manifest.permission.REPOSITION_SELF_WINDOWS;
 import static android.Manifest.permission.START_TASKS_FROM_RECENTS;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
@@ -27,6 +29,7 @@ import static android.view.Display.INVALID_DISPLAY;
 import static android.window.DisplayAreaOrganizer.FEATURE_UNDEFINED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -58,7 +61,7 @@ import android.os.UserHandle;
 import android.transition.TransitionManager;
 import android.util.Pair;
 import android.util.Slog;
-import android.view.IAppTransitionAnimationSpecsFuture;
+import android.view.IWindow;
 import android.view.RemoteAnimationAdapter;
 import android.view.View;
 import android.view.ViewGroup;
@@ -66,6 +69,10 @@ import android.view.Window;
 import android.window.RemoteTransition;
 import android.window.SplashScreen;
 import android.window.WindowContainerToken;
+import android.window.sharedsurface.ISharedAnimationProvider;
+import android.window.sharedsurface.SharedAnimationParams;
+import android.window.sharedsurface.SharedAnimationProvider;
+import android.window.sharedsurface.SharedSurfaceDispatcher;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -93,12 +100,13 @@ public class ActivityOptions extends ComponentOptions {
      */
     public static final String EXTRA_USAGE_TIME_REPORT_PACKAGES = "android.usage_time_packages";
 
-    /** Enumeration of background activity start modes.
+    /**
+     * Enumeration of background activity start modes.
      *
      * These define if an app wants to grant it's background activity start privileges to a
      * {@link PendingIntent}.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"MODE_BACKGROUND_ACTIVITY_START_"}, value = {
             MODE_BACKGROUND_ACTIVITY_START_SYSTEM_DEFINED,
@@ -159,18 +167,18 @@ public class ActivityOptions extends ComponentOptions {
      * Restrictions on starting activities from the background</a>
      */
     public static final int MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE = 4;
+
     /**
      * Provides compatibility with previous Android versions regarding background activity starts.
      * Similar to {@link #MODE_BACKGROUND_ACTIVITY_START_SYSTEM_DEFINED}.
-     *
-     * @hide
      */
+    @Hide
     public static final int MODE_BACKGROUND_ACTIVITY_START_COMPAT = -1;
 
     /**
      * The package name that created the options.
-     * @hide
      */
+    @Hide
     public static final String KEY_PACKAGE_NAME = "android:activity.packageName";
 
     /**
@@ -181,99 +189,99 @@ public class ActivityOptions extends ComponentOptions {
      * {@link android.content.pm.PackageManager#FEATURE_PICTURE_IN_PICTURE} enabled, and on displays
      * that don't support {@link WindowConfiguration#WINDOWING_MODE_FREEFORM} and
      * {@link WindowConfiguration#WINDOWING_MODE_PINNED}.
-     * @hide
      */
+    @Hide
     public static final String KEY_LAUNCH_BOUNDS = "android:activity.launchBounds";
 
     /**
      * Type of animation that arguments specify.
-     * @hide
      */
+    @Hide
     public static final String KEY_ANIM_TYPE = "android:activity.animType";
 
     /**
      * Custom enter animation resource ID.
-     * @hide
      */
+    @Hide
     public static final String KEY_ANIM_ENTER_RES_ID = "android:activity.animEnterRes";
 
     /**
      * Custom exit animation resource ID.
-     * @hide
      */
+    @Hide
     public static final String KEY_ANIM_EXIT_RES_ID = "android:activity.animExitRes";
 
     /**
      * Custom in-place animation resource ID.
-     * @hide
      */
+    @Hide
     public static final String KEY_ANIM_IN_PLACE_RES_ID = "android:activity.animInPlaceRes";
 
     /**
      * Custom background color for animation.
-     * @hide
      */
+    @Hide
     public static final String KEY_ANIM_BACKGROUND_COLOR = "android:activity.backgroundColor";
 
     /**
      * Bitmap for thumbnail animation.
-     * @hide
      */
+    @Hide
     public static final String KEY_ANIM_THUMBNAIL = "android:activity.animThumbnail";
 
     /**
      * Start X position of thumbnail animation.
-     * @hide
      */
+    @Hide
     public static final String KEY_ANIM_START_X = "android:activity.animStartX";
 
     /**
      * Start Y position of thumbnail animation.
-     * @hide
      */
+    @Hide
     public static final String KEY_ANIM_START_Y = "android:activity.animStartY";
 
     /**
      * Initial width of the animation.
-     * @hide
      */
+    @Hide
     public static final String KEY_ANIM_WIDTH = "android:activity.animWidth";
 
     /**
      * Initial height of the animation.
-     * @hide
      */
+    @Hide
     public static final String KEY_ANIM_HEIGHT = "android:activity.animHeight";
 
     /**
      * Callback for when animation is started.
-     * @hide
      */
+    @Hide
     public static final String KEY_ANIM_START_LISTENER = "android:activity.animStartListener";
 
     /**
      * Callback for when animation is aborted.
-     * @hide
      */
+    @Hide
     private static final String KEY_ANIM_ABORT_LISTENER = "android:activity.animAbortListener";
 
     /**
      * Specific a theme for a splash screen window.
-     * @hide
      */
+    @Hide
     public static final String KEY_SPLASH_SCREEN_THEME = "android.activity.splashScreenTheme";
 
     /**
      * Indicates that this activity launch is eligible to show a legacy permission prompt
-     * @hide
      */
+    @Hide
     public static final String KEY_LEGACY_PERMISSION_PROMPT_ELIGIBLE =
             "android:activity.legacyPermissionPromptEligible";
 
     /**
      * Callback for when the last frame of the animation is played.
-     * @hide
      */
+    @Hide
     private static final String KEY_ANIMATION_FINISHED_LISTENER =
             "android:activity.animationFinishedListener";
 
@@ -292,84 +300,84 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * The display id the activity should be launched into.
      * @see #setLaunchDisplayId(int)
-     * @hide
      */
+    @Hide
     private static final String KEY_LAUNCH_DISPLAY_ID = "android.activity.launchDisplayId";
 
     /**
      * The id of the display where the caller was on.
      * @see #setCallerDisplayId(int)
-     * @hide
      */
+    @Hide
     private static final String KEY_CALLER_DISPLAY_ID = "android.activity.callerDisplayId";
 
     /**
      * The task display area token the activity should be launched into.
      * @see #setLaunchTaskDisplayArea(WindowContainerToken)
-     * @hide
      */
+    @Hide
     private static final String KEY_LAUNCH_TASK_DISPLAY_AREA_TOKEN =
             "android.activity.launchTaskDisplayAreaToken";
 
     /**
      * The task display area feature id the activity should be launched into.
      * @see #setLaunchTaskDisplayAreaFeatureId(int)
-     * @hide
      */
+    @Hide
     private static final String KEY_LAUNCH_TASK_DISPLAY_AREA_FEATURE_ID =
             "android.activity.launchTaskDisplayAreaFeatureId";
 
     /**
      * The root task token the activity should be launched into.
      * @see #setLaunchRootTask(WindowContainerToken)
-     * @hide
      */
+    @Hide
     public static final String KEY_LAUNCH_ROOT_TASK_TOKEN =
             "android.activity.launchRootTaskToken";
 
     /**
      * The {@link com.android.server.wm.TaskFragment} token the activity should be launched into.
      * @see #setLaunchTaskFragmentToken(IBinder)
-     * @hide
      */
+    @Hide
     public static final String KEY_LAUNCH_TASK_FRAGMENT_TOKEN =
             "android.activity.launchTaskFragmentToken";
 
     /**
      * The windowing mode the activity should be launched into.
-     * @hide
      */
+    @Hide
     private static final String KEY_LAUNCH_WINDOWING_MODE = "android.activity.windowingMode";
 
     /**
      * The activity type the activity should be launched as.
-     * @hide
      */
+    @Hide
     private static final String KEY_LAUNCH_ACTIVITY_TYPE = "android.activity.activityType";
 
     /**
      * The task id the activity should be launched into.
-     * @hide
      */
+    @Hide
     private static final String KEY_LAUNCH_TASK_ID = "android.activity.launchTaskId";
 
     /**
      * See {@link #setDisableStartingWindow}.
-     * @hide
      */
+    @Hide
     private static final String KEY_DISABLE_STARTING_WINDOW = "android.activity.disableStarting";
 
     /**
      * See {@link #setPendingIntentLaunchFlags(int)}
-     * @hide
      */
+    @Hide
     private static final String KEY_PENDING_INTENT_LAUNCH_FLAGS =
             "android.activity.pendingIntentLaunchFlags";
 
     /**
      * See {@link #setTaskAlwaysOnTop}.
-     * @hide
      */
+    @Hide
     private static final String KEY_TASK_ALWAYS_ON_TOP = "android.activity.alwaysOnTop";
 
     /**
@@ -380,57 +388,57 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * See {@link #setTaskOverlay}.
-     * @hide
      */
+    @Hide
     private static final String KEY_TASK_OVERLAY = "android.activity.taskOverlay";
 
     /**
      * See {@link #setTaskOverlay}.
-     * @hide
      */
+    @Hide
     private static final String KEY_TASK_OVERLAY_CAN_RESUME =
             "android.activity.taskOverlayCanResume";
 
     /**
      * See {@link #setAvoidMoveToFront()}.
-     * @hide
      */
+    @Hide
     private static final String KEY_AVOID_MOVE_TO_FRONT = "android.activity.avoidMoveToFront";
 
     /**
      * See {@link #setFreezeRecentTasksReordering()}.
-     * @hide
      */
+    @Hide
     private static final String KEY_FREEZE_RECENT_TASKS_REORDERING =
             "android.activity.freezeRecentTasksReordering";
 
     /**
      * Determines whether to disallow the outgoing activity from entering picture-in-picture as the
      * result of a new activity being launched.
-     * @hide
      */
+    @Hide
     private static final String KEY_DISALLOW_ENTER_PICTURE_IN_PICTURE_WHILE_LAUNCHING =
             "android:activity.disallowEnterPictureInPictureWhileLaunching";
 
     /**
      * Indicates flags should be applied to the launching activity such that it will behave
      * correctly in a bubble.
-     * @hide
      */
+    @Hide
     private static final String KEY_APPLY_ACTIVITY_FLAGS_FOR_BUBBLES =
             "android:activity.applyActivityFlagsForBubbles";
 
     /**
      * Indicates to apply {@link Intent#FLAG_ACTIVITY_MULTIPLE_TASK} to the launching shortcut.
-     * @hide
      */
+    @Hide
     private static final String KEY_APPLY_MULTIPLE_TASK_FLAG_FOR_SHORTCUT =
             "android:activity.applyMultipleTaskFlagForShortcut";
 
     /**
      * Indicates to apply {@link Intent#FLAG_ACTIVITY_NO_USER_ACTION} to the launching shortcut.
-     * @hide
      */
+    @Hide
     private static final String KEY_APPLY_NO_USER_ACTION_FLAG_FOR_SHORTCUT =
             "android:activity.applyNoUserActionFlagForShortcut";
 
@@ -444,7 +452,6 @@ public class ActivityOptions extends ComponentOptions {
 
     private static final String KEY_INSTANT_APP_VERIFICATION_BUNDLE
             = "android:instantapps.installerbundle";
-    private static final String KEY_SPECS_FUTURE = "android:activity.specsFuture";
     private static final String KEY_REMOTE_ANIMATION_ADAPTER
             = "android:activity.remoteAnimationAdapter";
     private static final String KEY_REMOTE_TRANSITION =
@@ -469,10 +476,13 @@ public class ActivityOptions extends ComponentOptions {
     private static final String KEY_SPLASH_SCREEN_STYLE =
             "android.activity.splashScreenStyle";
 
+    private static final String KEY_SHARED_SURFACE_ANIMATION =
+            "android.window.sharedSurfaceAnimation";
+
     /**
      * See {@link #setTransientLaunch()}.
-     * @hide
      */
+    @Hide
     public static final String KEY_TRANSIENT_LAUNCH = "android.activity.transientLaunch";
 
     /** see {@link #makeLaunchIntoPip(PictureInPictureParams)}. */
@@ -494,41 +504,53 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * @see #setLaunchCookie
-     * @hide
      */
+    @Hide
     public static final String KEY_LAUNCH_COOKIE = "android.activity.launchCookie";
 
-    /** @hide */
+    /** See {@link #setMovableTaskRequired(boolean)}. */
+    private static final String KEY_MOVABLE_TASK_REQUIRED = "android.activity.movableTaskRequired";
+
+    @Hide
     public static final int ANIM_UNDEFINED = -1;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_NONE = 0;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_CUSTOM = 1;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_SCALE_UP = 2;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_THUMBNAIL_SCALE_UP = 3;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_THUMBNAIL_SCALE_DOWN = 4;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_SCENE_TRANSITION = 5;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_DEFAULT = 6;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_LAUNCH_TASK_BEHIND = 7;
-    /** @hide */
-    public static final int ANIM_THUMBNAIL_ASPECT_SCALE_UP = 8;
-    /** @hide */
-    public static final int ANIM_THUMBNAIL_ASPECT_SCALE_DOWN = 9;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_CUSTOM_IN_PLACE = 10;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_CLIP_REVEAL = 11;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_OPEN_CROSS_PROFILE_APPS = 12;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_REMOTE_ANIMATION = 13;
-    /** @hide */
+
+    @Hide
     public static final int ANIM_FROM_STYLE = 14;
 
     private String mPackageName;
@@ -575,7 +597,6 @@ public class ActivityOptions extends ComponentOptions {
     private SourceInfo mSourceInfo;
     private int mRotationAnimationHint = -1;
     private Bundle mAppVerificationBundle;
-    private IAppTransitionAnimationSpecsFuture mSpecsFuture;
     private RemoteAnimationAdapter mRemoteAnimationAdapter;
     private IBinder mLaunchCookie;
     private RemoteTransition mRemoteTransition;
@@ -597,7 +618,9 @@ public class ActivityOptions extends ComponentOptions {
     private boolean mFlexibleLaunchSize = false;
     private boolean mDisableStartingWindow;
     private boolean mAllowPassThroughOnTouchOutside;
+    private boolean mMovableTaskRequired = false;
 
+    private SharedSurfaceAnimationInfo mSharedSurfaceAnimationInfo;
     /**
      * Create an ActivityOptions specifying a custom animation to run when
      * the activity is displayed.
@@ -655,8 +678,8 @@ public class ActivityOptions extends ComponentOptions {
      * is not executed, the callback will happen immediately.
      * @return Returns a new ActivityOptions object that you can use to
      * supply these options as the options Bundle when starting an activity.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = Context.class)
     public static ActivityOptions makeCustomAnimation(Context context,
@@ -691,7 +714,6 @@ public class ActivityOptions extends ComponentOptions {
      * has finished running.
      * @return Returns a new ActivityOptions object that you can use to
      * supply these options as the options Bundle when starting an activity.
-     * @hide
      */
     @TestApi
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = Context.class)
@@ -725,7 +747,6 @@ public class ActivityOptions extends ComponentOptions {
      *
      * @return Returns a new ActivityOptions object that you can use to
      * supply these options as the options Bundle when starting an activity.
-     * @hide
      */
     @RequiresPermission(START_TASKS_FROM_RECENTS)
     @TestApi
@@ -750,8 +771,8 @@ public class ActivityOptions extends ComponentOptions {
      * the incoming activity.
      * @return Returns a new ActivityOptions object that you can use to
      * supply these options as the options Bundle when running an in-place animation.
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = Context.class)
     public static ActivityOptions makeCustomInPlaceAnimation(Context context, int animId) {
         if (animId == 0) {
@@ -783,8 +804,21 @@ public class ActivityOptions extends ComponentOptions {
     }
 
     /**
+     * Set a shared surface animation provider for current launch.
+     * @param dispatcher The host of the SharedSurface dispatcher is.
+     * @param provider The SharedSurface animation provider which can describe the animation.
+     */
+    @Hide
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_SHARED_SURFACE_TRANSITION_ANIMATION)
+    public @NonNull ActivityOptions setSharedSurfaceAnimationProvider(
+            @NonNull SharedSurfaceDispatcher dispatcher,
+            @NonNull SharedAnimationProvider provider) {
+        mSharedSurfaceAnimationInfo = dispatcher.createSharedSurfaceAnimationInfo(provider);
+        return this;
+    }
+
+    /**
      * Callback for finding out when the given animation has started running.
-     * @hide
      */
     @TestApi
     public interface OnAnimationStartedListener {
@@ -814,15 +848,14 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Callback for finding out when the given animation is finished
-     * @hide
      */
+    @Hide
     public void setOnAnimationFinishedListener(IRemoteCallback listener) {
         mAnimationFinishedListener = listener;
     }
 
     /**
      * Callback for finding out when the given animation has drawn its last frame.
-     * @hide
      */
     @TestApi
     public interface OnAnimationFinishedListener {
@@ -834,8 +867,8 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Callback for finding out when the given animation is aborted
-     * @hide
      */
+    @Hide
     public void setOnAnimationAbortListener(IRemoteCallback listener) {
         mAnimationAbortListener = listener;
     }
@@ -907,8 +940,8 @@ public class ActivityOptions extends ComponentOptions {
      * is started in another user profile by calling {@link
      * android.content.pm.crossprofile.CrossProfileApps#startMainActivity(ComponentName, UserHandle)
      * }.
-     * @hide
      */
+    @Hide
     public static ActivityOptions makeOpenCrossProfileAppsAnimation() {
         ActivityOptions options = new ActivityOptions();
         options.mAnimationType = ANIM_OPEN_CROSS_PROFILE_APPS;
@@ -980,72 +1013,6 @@ public class ActivityOptions extends ComponentOptions {
     }
 
     /**
-     * Create an ActivityOptions specifying an animation where a list of activity windows and
-     * thumbnails are aspect scaled to/from a new location.
-     * @hide
-     */
-    @UnsupportedAppUsage
-    @android.ravenwood.annotation.RavenwoodThrow(blockedBy = Context.class)
-    public static ActivityOptions makeMultiThumbFutureAspectScaleAnimation(Context context,
-            Handler handler, IAppTransitionAnimationSpecsFuture specsFuture,
-            OnAnimationStartedListener listener, boolean scaleUp) {
-        ActivityOptions opts = new ActivityOptions();
-        opts.mPackageName = context.getPackageName();
-        opts.mAnimationType = scaleUp
-                ? ANIM_THUMBNAIL_ASPECT_SCALE_UP
-                : ANIM_THUMBNAIL_ASPECT_SCALE_DOWN;
-        opts.mSpecsFuture = specsFuture;
-        opts.setOnAnimationStartedListener(handler, listener);
-        return opts;
-    }
-
-    /**
-     * Create an ActivityOptions specifying an animation where the new activity
-     * window and a thumbnail is aspect-scaled to a new location.
-     *
-     * @param source The View that this thumbnail is animating to.  This
-     * defines the coordinate space for <var>startX</var> and <var>startY</var>.
-     * @param thumbnail The bitmap that will be shown as the final thumbnail
-     * of the animation.
-     * @param startX The x end location of the bitmap, relative to <var>source</var>.
-     * @param startY The y end location of the bitmap, relative to <var>source</var>.
-     * @param handler If <var>listener</var> is non-null this must be a valid
-     * Handler on which to dispatch the callback; otherwise it should be null.
-     * @param listener Optional OnAnimationStartedListener to find out when the
-     * requested animation has started running.  If for some reason the animation
-     * is not executed, the callback will happen immediately.
-     * @return Returns a new ActivityOptions object that you can use to
-     * supply these options as the options Bundle when starting an activity.
-     * @hide
-     */
-    @android.ravenwood.annotation.RavenwoodThrow(blockedBy = View.class)
-    public static ActivityOptions makeThumbnailAspectScaleDownAnimation(View source,
-            Bitmap thumbnail, int startX, int startY, int targetWidth, int targetHeight,
-            Handler handler, OnAnimationStartedListener listener) {
-        return makeAspectScaledThumbnailAnimation(source, thumbnail, startX, startY,
-                targetWidth, targetHeight, handler, listener, false);
-    }
-
-    @android.ravenwood.annotation.RavenwoodThrow(blockedBy = View.class)
-    private static ActivityOptions makeAspectScaledThumbnailAnimation(View source, Bitmap thumbnail,
-            int startX, int startY, int targetWidth, int targetHeight,
-            Handler handler, OnAnimationStartedListener listener, boolean scaleUp) {
-        ActivityOptions opts = new ActivityOptions();
-        opts.mPackageName = source.getContext().getPackageName();
-        opts.mAnimationType = scaleUp ? ANIM_THUMBNAIL_ASPECT_SCALE_UP :
-                ANIM_THUMBNAIL_ASPECT_SCALE_DOWN;
-        opts.mThumbnail = thumbnail;
-        int[] pts = new int[2];
-        source.getLocationOnScreen(pts);
-        opts.mStartX = pts[0] + startX;
-        opts.mStartY = pts[1] + startY;
-        opts.mWidth = targetWidth;
-        opts.mHeight = targetHeight;
-        opts.setOnAnimationStartedListener(handler, listener);
-        return opts;
-    }
-
-    /**
      * Create an ActivityOptions to transition between Activities using cross-Activity scene
      * animations. This method carries the position of one shared element to the started Activity.
      * The position of <code>sharedElement</code> will be used as the epicenter for the
@@ -1113,9 +1080,8 @@ public class ActivityOptions extends ComponentOptions {
      * <p>
      * When all transitions have completed and the shared element has been transfered,
      * the window's decor View will have its visibility set to View.GONE.
-     *
-     * @hide
      */
+    @Hide
     @SafeVarargs
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = Window.class)
     public static Pair<ActivityOptions, ExitTransitionCoordinator> startSharedElementAnimation(
@@ -1136,9 +1102,8 @@ public class ActivityOptions extends ComponentOptions {
      * ExitTransitionCallbacks, SharedElementCallback, Pair[])}
      * animation must be stopped and the Views reset. This can happen if there was an error
      * from startActivity or a springboard activity and the animation should stop and reset.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = Window.class)
     public static void stopSharedElementAnimation(Window window) {
         final View decorView = window.getDecorView();
@@ -1199,15 +1164,13 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * Needed for virtual devices because they can be slow enough that the 1 second timeout
      * triggers when it doesn't on normal devices.
-     *
-     * @hide
      */
     @TestApi
     public static void setExitTransitionTimeout(long timeoutMillis) {
         ExitTransitionCoordinator.sMaxWaitMillis = timeoutMillis;
     }
 
-    /** @hide */
+    @Hide
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = Activity.class)
     static ActivityOptions makeSceneTransitionAnimation(Activity activity,
             ExitTransitionCoordinator exitCoordinator, ArrayList<String> sharedElementNames,
@@ -1240,7 +1203,14 @@ public class ActivityOptions extends ComponentOptions {
      * <p>This behavior is not supported for activities with {@link
      * android.R.styleable#AndroidManifestActivity_launchMode launchMode} values of
      * <code>singleInstance</code> or <code>singleTask</code>.
+     *
+     * @deprecated This method is deprecated because starting an Activity behind the current task
+     * lacks transparency and violates user expectations. <b>Alternative:</b> Start the target
+     * Activity, then immediately call {@link android.app.ActivityManager.AppTask#moveToFront()} on
+     * the <b>caller's task</b> to restore its foreground focus.
      */
+    @Deprecated
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_DEPRECATE_MAKE_TASK_LAUNCH_BEHIND)
     public static ActivityOptions makeTaskLaunchBehind() {
         final ActivityOptions opts = new ActivityOptions();
         opts.mAnimationType = ANIM_LAUNCH_TASK_BEHIND;
@@ -1259,8 +1229,8 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * Create an {@link ActivityOptions} instance that lets the application control the entire
      * animation using a {@link RemoteAnimationAdapter}.
-     * @hide
      */
+    @Hide
     @RequiresPermission(CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS)
     @UnsupportedAppUsage
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = RemoteAnimationAdapter.class)
@@ -1275,8 +1245,8 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * Create an {@link ActivityOptions} instance that lets the application control the entire
      * animation using a {@link RemoteAnimationAdapter}.
-     * @hide
      */
+    @Hide
     @RequiresPermission(CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS)
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = RemoteAnimationAdapter.class)
     public static ActivityOptions makeRemoteAnimation(RemoteAnimationAdapter remoteAnimationAdapter,
@@ -1291,8 +1261,8 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * Create an {@link ActivityOptions} instance that lets the application control the entire
      * transition using a {@link RemoteTransition}.
-     * @hide
      */
+    @Hide
     @RequiresPermission(CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS)
     @android.ravenwood.annotation.RavenwoodThrow(blockedBy = RemoteAnimationAdapter.class)
     public static ActivityOptions makeRemoteTransition(RemoteTransition remoteTransition) {
@@ -1320,7 +1290,7 @@ public class ActivityOptions extends ComponentOptions {
         return opts;
     }
 
-    /** @hide */
+    @Hide
     public boolean getLaunchTaskBehind() {
         return mAnimationType == ANIM_LAUNCH_TASK_BEHIND;
     }
@@ -1329,7 +1299,7 @@ public class ActivityOptions extends ComponentOptions {
         super();
     }
 
-    /** @hide */
+    @Hide
     public ActivityOptions(Bundle opts) {
         super(opts);
 
@@ -1364,8 +1334,6 @@ public class ActivityOptions extends ComponentOptions {
 
             case ANIM_THUMBNAIL_SCALE_UP:
             case ANIM_THUMBNAIL_SCALE_DOWN:
-            case ANIM_THUMBNAIL_ASPECT_SCALE_UP:
-            case ANIM_THUMBNAIL_ASPECT_SCALE_DOWN:
                 // Unpackage the HardwareBuffer from the parceled thumbnail
                 final HardwareBuffer buffer = opts.getParcelable(KEY_ANIM_THUMBNAIL, android.hardware.HardwareBuffer.class);
                 if (buffer != null) {
@@ -1418,10 +1386,6 @@ public class ActivityOptions extends ComponentOptions {
         mSourceInfo = opts.getParcelable(KEY_SOURCE_INFO, android.app.ActivityOptions.SourceInfo.class);
         mRotationAnimationHint = opts.getInt(KEY_ROTATION_ANIMATION_HINT, -1);
         mAppVerificationBundle = opts.getBundle(KEY_INSTANT_APP_VERIFICATION_BUNDLE);
-        if (opts.containsKey(KEY_SPECS_FUTURE)) {
-            mSpecsFuture = IAppTransitionAnimationSpecsFuture.Stub.asInterface(opts.getBinder(
-                    KEY_SPECS_FUTURE));
-        }
         mRemoteAnimationAdapter = opts.getParcelable(KEY_REMOTE_ANIMATION_ADAPTER, android.view.RemoteAnimationAdapter.class);
         mLaunchCookie = opts.getBinder(KEY_LAUNCH_COOKIE);
         mRemoteTransition = opts.getParcelable(KEY_REMOTE_TRANSITION, android.window.RemoteTransition.class);
@@ -1444,6 +1408,11 @@ public class ActivityOptions extends ComponentOptions {
         mAllowPassThroughOnTouchOutside = opts.getBoolean(KEY_ALLOW_PASS_THROUGH_ON_TOUCH_OUTSIDE);
         mAnimationAbortListener = IRemoteCallback.Stub.asInterface(
                 opts.getBinder(KEY_ANIM_ABORT_LISTENER));
+        mMovableTaskRequired = opts.getBoolean(KEY_MOVABLE_TASK_REQUIRED);
+        if (opts.containsKey(KEY_SHARED_SURFACE_ANIMATION)) {
+            mSharedSurfaceAnimationInfo = opts.getParcelable(KEY_SHARED_SURFACE_ANIMATION,
+                    SharedSurfaceAnimationInfo.class);
+        }
     }
 
     /**
@@ -1462,7 +1431,7 @@ public class ActivityOptions extends ComponentOptions {
         return this;
     }
 
-    /** @hide */
+    @Hide
     public String getPackageName() {
         return mPackageName;
     }
@@ -1477,27 +1446,27 @@ public class ActivityOptions extends ComponentOptions {
         return mLaunchBounds;
     }
 
-    /** @hide */
+    @Hide
     public int getAnimationType() {
         return mAnimationType;
     }
 
-    /** @hide */
+    @Hide
     public int getCustomEnterResId() {
         return mCustomEnterResId;
     }
 
-    /** @hide */
+    @Hide
     public int getCustomExitResId() {
         return mCustomExitResId;
     }
 
-    /** @hide */
+    @Hide
     public int getCustomInPlaceResId() {
         return mCustomInPlaceResId;
     }
 
-    /** @hide */
+    @Hide
     public int getCustomBackgroundColor() {
         return mCustomBackgroundColor;
     }
@@ -1505,44 +1474,43 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * The thumbnail is copied into a hardware bitmap when it is bundled and sent to the system, so
      * it should always be backed by a HardwareBuffer on the other end.
-     *
-     * @hide
      */
+    @Hide
     public HardwareBuffer getThumbnail() {
         return mThumbnail != null ? mThumbnail.getHardwareBuffer() : null;
     }
 
-    /** @hide */
+    @Hide
     public int getStartX() {
         return mStartX;
     }
 
-    /** @hide */
+    @Hide
     public int getStartY() {
         return mStartY;
     }
 
-    /** @hide */
+    @Hide
     public int getWidth() {
         return mWidth;
     }
 
-    /** @hide */
+    @Hide
     public int getHeight() {
         return mHeight;
     }
 
-    /** @hide */
+    @Hide
     public IRemoteCallback getAnimationStartedListener() {
         return mAnimationStartedListener;
     }
 
-    /** @hide */
+    @Hide
     public IRemoteCallback getAnimationFinishedListener() {
         return mAnimationFinishedListener;
     }
 
-    /** @hide */
+    @Hide
     public void abort() {
         sendResultIgnoreErrors(mAnimationStartedListener, null);
         sendResultIgnoreErrors(mAnimationAbortListener, null);
@@ -1556,61 +1524,61 @@ public class ActivityOptions extends ComponentOptions {
         }
     }
 
-    /** @hide */
+    @Hide
     public ActivityOptions setSceneTransitionInfo(SceneTransitionInfo info) {
         mSceneTransitionInfo = info;
         return this;
     }
 
-    /** @hide */
+    @Hide
     public SceneTransitionInfo getSceneTransitionInfo() {
         return mSceneTransitionInfo;
     }
 
-    /** @hide */
+    @Hide
     public PendingIntent getUsageTimeReport() {
         return mUsageTimeReport;
     }
 
-    /** @hide */
-    public IAppTransitionAnimationSpecsFuture getSpecsFuture() {
-        return mSpecsFuture;
+    @Hide
+    public SharedSurfaceAnimationInfo getSharedSurfaceAnimationInfo() {
+        return mSharedSurfaceAnimationInfo;
     }
 
-    /** @hide */
+    @Hide
     public RemoteAnimationAdapter getRemoteAnimationAdapter() {
         return mRemoteAnimationAdapter;
     }
 
-    /** @hide */
+    @Hide
     public void setRemoteAnimationAdapter(RemoteAnimationAdapter remoteAnimationAdapter) {
         mRemoteAnimationAdapter = remoteAnimationAdapter;
     }
 
-    /** @hide */
+    @Hide
     public RemoteTransition getRemoteTransition() {
         return mRemoteTransition;
     }
 
-    /** @hide */
+    @Hide
     public ActivityOptions setRemoteTransition(@Nullable RemoteTransition remoteTransition) {
         mRemoteTransition = remoteTransition;
         return this;
     }
 
-    /** @hide */
+    @Hide
     public static ActivityOptions fromBundle(Bundle bOptions) {
         return bOptions != null ? new ActivityOptions(bOptions) : null;
     }
 
-    /** @hide */
+    @Hide
     public static void abort(ActivityOptions options) {
         if (options != null) {
             options.abort();
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean hasLaunchTargetContainer(ActivityOptions options) {
         return options.getLaunchDisplayId() != INVALID_DISPLAY
                 || options.getLaunchTaskDisplayArea() != null
@@ -1646,8 +1614,8 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Gets whether the activity want to be launched as other theme for the splash screen.
-     * @hide
      */
+    @Hide
     @Nullable
     public String getSplashScreenThemeResName() {
         return mSplashScreenThemeResName;
@@ -1678,7 +1646,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Whether the activity is eligible to show a legacy permission prompt
-     * @hide
      */
     @TestApi
     public boolean isEligibleForLegacyPermissionPrompt() {
@@ -1687,7 +1654,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Sets whether the activity is eligible to show a legacy permission prompt
-     * @hide
      */
     @TestApi
     public void setEligibleForLegacyPermissionPrompt(boolean eligible) {
@@ -1771,30 +1737,30 @@ public class ActivityOptions extends ComponentOptions {
         return this;
     }
 
-    /** @hide */
+    @Hide
     public int getCallerDisplayId() {
         return mCallerDisplayId;
     }
 
-    /** @hide */
+    @Hide
     public ActivityOptions setCallerDisplayId(int callerDisplayId) {
         mCallerDisplayId = callerDisplayId;
         return this;
     }
 
-    /** @hide */
+    @Hide
     public WindowContainerToken getLaunchTaskDisplayArea() {
         return mLaunchTaskDisplayArea;
     }
 
-    /** @hide */
+    @Hide
     public ActivityOptions setLaunchTaskDisplayArea(
             WindowContainerToken windowContainerToken) {
         mLaunchTaskDisplayArea = windowContainerToken;
         return this;
     }
 
-    /** @hide */
+    @Hide
     public int getLaunchTaskDisplayAreaFeatureId() {
         return mLaunchTaskDisplayAreaFeatureId;
     }
@@ -1804,36 +1770,35 @@ public class ActivityOptions extends ComponentOptions {
      * Note: It is possible to have TaskDisplayAreas with the same featureId on multiple displays.
      * If launch display id is not specified, the TaskDisplayArea on the default display will be
      * used.
-     * @hide
      */
     @TestApi
     public void setLaunchTaskDisplayAreaFeatureId(int launchTaskDisplayAreaFeatureId) {
         mLaunchTaskDisplayAreaFeatureId = launchTaskDisplayAreaFeatureId;
     }
 
-    /** @hide */
+    @Hide
     public WindowContainerToken getLaunchRootTask() {
         return mLaunchRootTask;
     }
 
-    /** @hide */
+    @Hide
     public ActivityOptions setLaunchRootTask(WindowContainerToken windowContainerToken) {
         mLaunchRootTask = windowContainerToken;
         return this;
     }
 
-    /** @hide */
+    @Hide
     public IBinder getLaunchTaskFragmentToken() {
         return mLaunchTaskFragmentToken;
     }
 
-    /** @hide */
+    @Hide
     public ActivityOptions setLaunchTaskFragmentToken(IBinder taskFragmentToken) {
         mLaunchTaskFragmentToken = taskFragmentToken;
         return this;
     }
 
-    /** @hide */
+    @Hide
     @WindowConfiguration.WindowingMode
     public int getLaunchWindowingMode() {
         return mLaunchWindowingMode;
@@ -1841,25 +1806,25 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Sets the windowing mode the activity should launch into.
-     * @hide
      */
     @TestApi
+    @RequiresPermission(MANAGE_ACTIVITY_TASKS)
     public void setLaunchWindowingMode(@WindowConfiguration.WindowingMode int windowingMode) {
         mLaunchWindowingMode = windowingMode;
     }
 
     /**
      * @return {@link PictureInPictureParams} used to launch into PiP mode.
-     * @hide
      */
+    @Hide
     public PictureInPictureParams getLaunchIntoPipParams() {
         return mLaunchIntoPipParams;
     }
 
     /**
      * @return {@code true} if this instance is used to launch into PiP mode.
-     * @hide
      */
+    @Hide
     public boolean isLaunchIntoPip() {
         return mLaunchIntoPipParams != null
                 && mLaunchIntoPipParams.isLaunchIntoPip();
@@ -1901,12 +1866,48 @@ public class ActivityOptions extends ComponentOptions {
         mAllowPassThroughOnTouchOutside = allowed;
     }
 
-    /** @hide */
+    /**
+     * Sets whether a task in which the activity will be launched is required to be movable right
+     * after launch using the {@link ActivityManager.AppTask#moveTaskTo(TaskLocation,
+     * java.util.concurrent.Executor, android.os.OutcomeReceiver)} method. If the system cannot
+     * guarantee this, the {@link Context#startActivity} call will throw an {@link
+     * InfeasibleActivityOptionsException}.
+     *
+     * <p> Defaults to {@code false}, if not set.
+     *
+     * <p> This option will cause the {@link Context#startActivity} call to throw an {@link
+     * InfeasibleActivityOptionsException} if the activity is not launched in a new task. For more
+     * information about how the host task of a new activity is determined, see the <a
+     * href="https://developer.android.com/guide/components/activities/tasks-and-back-stack#ManagingTasks">guide
+     * on task management</a>.
+     *
+     * @see ActivityManager.AppTask#moveTaskTo(TaskLocation, java.util.concurrent.Executor,
+     * android.os.OutcomeReceiver)
+     */
+    @RequiresPermission(REPOSITION_SELF_WINDOWS)
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_REQUIRE_MOVABLE_TASK_API)
+    public @NonNull ActivityOptions setMovableTaskRequired(boolean movableTaskRequired) {
+        mMovableTaskRequired = movableTaskRequired;
+        return this;
+    }
+
+    /**
+     * Gets whether a task in which the activity will be launched is required to be movable right
+     * after launch using the {@link ActivityManager.AppTask#moveTaskTo(TaskLocation,
+     * java.util.concurrent.Executor, android.os.OutcomeReceiver)} method.
+     *
+     * @see #setMovableTaskRequired(boolean)
+     */
+    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_REQUIRE_MOVABLE_TASK_API)
+    public boolean isMovableTaskRequired() {
+        return mMovableTaskRequired;
+    }
+
+    @Hide
     public int getLaunchActivityType() {
         return mLaunchActivityType;
     }
 
-    /** @hide */
     @TestApi
     public void setLaunchActivityType(int activityType) {
         mLaunchActivityType = activityType;
@@ -1914,7 +1915,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Sets the task the activity will be launched in.
-     * @hide
      */
     @RequiresPermission(START_TASKS_FROM_RECENTS)
     @SystemApi
@@ -1922,9 +1922,6 @@ public class ActivityOptions extends ComponentOptions {
         mLaunchTaskId = taskId;
     }
 
-    /**
-     * @hide
-     */
     @SystemApi
     public int getLaunchTaskId() {
         return mLaunchTaskId;
@@ -1932,32 +1929,27 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Sets whether recents disable showing starting window when activity launch.
-     * @hide
      */
+    @Hide
     @RequiresPermission(START_TASKS_FROM_RECENTS)
     public void setDisableStartingWindow(boolean disable) {
         mDisableStartingWindow = disable;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean getDisableStartingWindow() {
         return mDisableStartingWindow;
     }
 
     /**
      * Specifies intent flags to be applied for any activity started from a PendingIntent.
-     *
-     * @hide
      */
+    @Hide
     public void setPendingIntentLaunchFlags(@android.content.Intent.Flags int flags) {
         mPendingIntentLaunchFlags = flags;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public int getPendingIntentLaunchFlags() {
         // b/243794108: Ignore all flags except the new task flag, to be reconsidered in b/254490217
         return mPendingIntentLaunchFlags &
@@ -1966,7 +1958,6 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Set's whether the task for the activity launched with this option should always be on top.
-     * @hide
      */
     @TestApi
     public void setTaskAlwaysOnTop(boolean alwaysOnTop) {
@@ -1977,22 +1968,18 @@ public class ActivityOptions extends ComponentOptions {
      * Similar to {@link WindowContainerTransaction#setReparentLeafTaskToTda(boolean)}, requests
      * that the given launch should reparent the leaf task to the ancestor TaskDisplayArea if it
      * is not currently parented there.
-     * @hide
      */
+    @Hide
     public void setReparentLeafTaskToTda(boolean reparent) {
         mReparentLeafTaskToTda = reparent;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean getTaskAlwaysOnTop() {
         return mTaskAlwaysOnTop;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean getReparentLeafTaskToTda() {
         return mReparentLeafTaskToTda;
     }
@@ -2001,7 +1988,6 @@ public class ActivityOptions extends ComponentOptions {
      * Set's whether the activity launched with this option should be a task overlay. That is the
      * activity will always be the top activity of the task.
      * @param canResume {@code false} if the task will also not be moved to the front of the stack.
-     * @hide
      */
     @TestApi
     public void setTaskOverlay(boolean taskOverlay, boolean canResume) {
@@ -2009,16 +1995,12 @@ public class ActivityOptions extends ComponentOptions {
         mTaskOverlayCanResume = canResume;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean getTaskOverlay() {
         return mTaskOverlay;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean canTaskOverlayResume() {
         return mTaskOverlayCanResume;
     }
@@ -2026,9 +2008,8 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * Sets whether the activity launched should not cause the activity stack it is contained in to
      * be moved to the front as a part of launching.
-     *
-     * @hide
      */
+    @Hide
     public void setAvoidMoveToFront() {
         mAvoidMoveToFront = true;
     }
@@ -2036,8 +2017,8 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * @return whether the activity launch should prevent moving the associated activity stack to
      *         the front.
-     * @hide
      */
+    @Hide
     public boolean getAvoidMoveToFront() {
         return mAvoidMoveToFront;
     }
@@ -2046,85 +2027,83 @@ public class ActivityOptions extends ComponentOptions {
      * Sets whether the launch of this activity should freeze the recent task list reordering until
      * the next user interaction or timeout. This flag is only applied when starting an activity
      * in recents.
-     * @hide
      */
+    @Hide
     public void setFreezeRecentTasksReordering() {
         mFreezeRecentTasksReordering = true;
     }
 
     /**
      * @return whether the launch of this activity should freeze the recent task list reordering
-     * @hide
      */
+    @Hide
     public boolean freezeRecentTasksReordering() {
         return mFreezeRecentTasksReordering;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void setSplitScreenCreateMode(int splitScreenCreateMode) {
         // Remove this method after @UnsupportedAppUsage can be removed.
     }
 
-    /** @hide */
+    @Hide
     public void setDisallowEnterPictureInPictureWhileLaunching(boolean disallow) {
         mDisallowEnterPictureInPictureWhileLaunching = disallow;
     }
 
-    /** @hide */
+    @Hide
     public boolean disallowEnterPictureInPictureWhileLaunching() {
         return mDisallowEnterPictureInPictureWhileLaunching;
     }
 
-    /** @hide */
+    @Hide
     public void setApplyActivityFlagsForBubbles(boolean apply) {
         mApplyActivityFlagsForBubbles = apply;
     }
 
-    /**  @hide */
+    @Hide
     public boolean isApplyActivityFlagsForBubbles() {
         return mApplyActivityFlagsForBubbles;
     }
 
-    /** @hide */
+    @Hide
     public void setApplyMultipleTaskFlagForShortcut(boolean apply) {
         mApplyMultipleTaskFlagForShortcut = apply;
     }
 
-    /** @hide */
+    @Hide
     public boolean isApplyMultipleTaskFlagForShortcut() {
         return mApplyMultipleTaskFlagForShortcut;
     }
 
-    /** @hide */
+    @Hide
     public void setApplyNoUserActionFlagForShortcut(boolean apply) {
         mApplyNoUserActionFlagForShortcut = apply;
     }
 
-    /** @hide */
+    @Hide
     public boolean isApplyNoUserActionFlagForShortcut() {
         return mApplyNoUserActionFlagForShortcut;
     }
 
     /**
      * An opaque token to use with {@link #setLaunchCookie(LaunchCookie)}.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
     public static final class LaunchCookie implements Parcelable {
-        /** @hide */
+
+        @Hide
         public final IBinder binder;
 
-        /** @hide */
         @SuppressLint("UnflaggedApi")
         @TestApi
         public LaunchCookie() {
             binder = new Binder();
         }
 
-        /** @hide */
+        @Hide
         public LaunchCookie(@Nullable String descriptor) {
             binder = new Binder(descriptor);
         }
@@ -2133,7 +2112,6 @@ public class ActivityOptions extends ComponentOptions {
             this.binder = binder;
         }
 
-        /** @hide */
         @SuppressLint("UnflaggedApi")
         @TestApi
         @Override
@@ -2141,7 +2119,6 @@ public class ActivityOptions extends ComponentOptions {
             return 0;
         }
 
-        /** @hide */
         @SuppressLint("UnflaggedApi")
         @TestApi
         @Override
@@ -2149,7 +2126,7 @@ public class ActivityOptions extends ComponentOptions {
             dest.writeStrongBinder(binder);
         }
 
-        /** @hide */
+        @Hide
         public static LaunchCookie readFromParcel(@NonNull Parcel in) {
             IBinder binder = in.readStrongBinder();
             if (binder == null) {
@@ -2158,7 +2135,7 @@ public class ActivityOptions extends ComponentOptions {
             return new LaunchCookie(binder);
         }
 
-        /** @hide */
+        @Hide
         public static void writeToParcel(@Nullable LaunchCookie launchCookie, Parcel out) {
             if (launchCookie != null) {
                 launchCookie.writeToParcel(out, 0);
@@ -2167,7 +2144,6 @@ public class ActivityOptions extends ComponentOptions {
             }
         }
 
-        /** @hide */
         @SuppressLint("UnflaggedApi")
         @TestApi
         @NonNull
@@ -2206,8 +2182,6 @@ public class ActivityOptions extends ComponentOptions {
      * another activity immediately, the cookie will be transferred to the next activity.
      *
      * @param launchCookie a developer specified identifier for a specific task.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi")
     @TestApi
@@ -2219,18 +2193,16 @@ public class ActivityOptions extends ComponentOptions {
      * Sets a launch cookie that can be used to track the activity and task that are launch as a
      * result of this option. If the launched activity is a trampoline that starts another activity
      * immediately, the cookie will be transferred to the next activity.
-     *
-     * @hide
      */
+    @Hide
     public void setLaunchCookie(IBinder launchCookie) {
         mLaunchCookie = launchCookie;
     }
 
     /**
      * @return The launch tracking cookie if set or {@code null} otherwise.
-     *
-     * @hide
      */
+    @Hide
     public IBinder getLaunchCookie() {
         return mLaunchCookie;
     }
@@ -2238,38 +2210,36 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * Set the ability for the current transition/animation to work cross-task.
      * @param allowTaskOverride true to allow cross-task use, otherwise false.
-     *
-     * @hide
      */
+    @Hide
     public ActivityOptions setOverrideTaskTransition(boolean allowTaskOverride) {
         this.mOverrideTaskTransition = allowTaskOverride;
         return this;
     }
 
-    /** @hide */
+    @Hide
     public boolean getOverrideTaskTransition() {
         return mOverrideTaskTransition;
     }
 
     /**
      * Sets whether to remove the task when TaskOrganizer, which is managing it, is destroyed.
-     * @hide
      */
+    @Hide
     public void setRemoveWithTaskOrganizer(boolean remove) {
         mRemoveWithTaskOrganizer = remove;
     }
 
     /**
      * @return whether to remove the task when TaskOrganizer, which is managing it, is destroyed.
-     * @hide
      */
+    @Hide
     public boolean getRemoveWithTaskOranizer() {
         return mRemoveWithTaskOrganizer;
     }
 
     /**
      * Sets whether this activity is launched from a bubble.
-     * @hide
      */
     @TestApi
     public void setLaunchedFromBubble(boolean fromBubble) {
@@ -2278,16 +2248,16 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * @return whether the activity was launched from a bubble.
-     * @hide
      */
+    @Hide
     public boolean getLaunchedFromBubble() {
         return mLaunchedFromBubble;
     }
 
     /**
      * Sets the policy of this launching Task that the new Tasks launched from it will be a Bubble.
-     * @hide
      */
+    @Hide
     public ActivityOptions setLaunchNextToBubble(boolean launchNextToBubble) {
         mLaunchNextToBubble = launchNextToBubble;
         return this;
@@ -2295,8 +2265,8 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * @return whether the new Tasks that are launched from this launching Task should be a Bubble.
-     * @hide
      */
+    @Hide
     public boolean getLaunchNextToBubble() {
         return mLaunchNextToBubble;
     }
@@ -2307,8 +2277,8 @@ public class ActivityOptions extends ComponentOptions {
      * activities occluded by this one will not be paused or stopped until the launch is committed).
      * As a consequence, it will start immediately since it doesn't need to wait for other
      * lifecycles to evolve. Current user is recents.
-     * @hide
      */
+    @Hide
     public ActivityOptions setTransientLaunch() {
         mTransientLaunch = true;
         return this;
@@ -2317,8 +2287,8 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * @see #setTransientLaunch()
      * @return whether the activity launch is part of a transient operation.
-     * @hide
      */
+    @Hide
     public boolean getTransientLaunch() {
         return mTransientLaunch;
     }
@@ -2329,8 +2299,8 @@ public class ActivityOptions extends ComponentOptions {
      *
      * @see Activity#setShowWhenLocked(boolean)
      * @see android.R.attr#showWhenLocked
-     * @hide
      */
+    @Hide
     public void setDismissKeyguardIfInsecure() {
         mDismissKeyguardIfInsecure = true;
     }
@@ -2338,8 +2308,8 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * @see #setDismissKeyguardIfInsecure()
      * @return whether the insecure keyguard should go away when the activity launches.
-     * @hide
      */
+    @Hide
     public boolean getDismissKeyguardIfInsecure() {
         return mDismissKeyguardIfInsecure;
     }
@@ -2370,8 +2340,8 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * Sets whether the size of the launch bounds is flexible, meaning it can be overridden to a
      * different size during the launch params calculation.
-     * @hide
      */
+    @Hide
     public ActivityOptions setFlexibleLaunchSize(boolean isFlexible) {
         mFlexibleLaunchSize = isFlexible;
         return this;
@@ -2379,8 +2349,8 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Gets whether the size of the launch bounds is flexible.
-     * @hide
      */
+    @Hide
     public boolean getFlexibleLaunchSize() {
         return mFlexibleLaunchSize;
     }
@@ -2419,8 +2389,6 @@ public class ActivityOptions extends ComponentOptions {
                 break;
             case ANIM_THUMBNAIL_SCALE_UP:
             case ANIM_THUMBNAIL_SCALE_DOWN:
-            case ANIM_THUMBNAIL_ASPECT_SCALE_UP:
-            case ANIM_THUMBNAIL_ASPECT_SCALE_DOWN:
                 mThumbnail = otherOptions.mThumbnail;
                 mStartX = otherOptions.mStartX;
                 mStartY = otherOptions.mStartY;
@@ -2438,13 +2406,14 @@ public class ActivityOptions extends ComponentOptions {
         mLockTaskMode = otherOptions.mLockTaskMode;
         mShareIdentity = otherOptions.mShareIdentity;
         mAnimationFinishedListener = otherOptions.mAnimationFinishedListener;
-        mSpecsFuture = otherOptions.mSpecsFuture;
         mRemoteAnimationAdapter = otherOptions.mRemoteAnimationAdapter;
         mLaunchIntoPipParams = otherOptions.mLaunchIntoPipParams;
+        mLaunchDisplayId = otherOptions.mLaunchDisplayId;
         mIsEligibleForLegacyPermissionPrompt = otherOptions.mIsEligibleForLegacyPermissionPrompt;
 
         sendResultIgnoreErrors(mAnimationAbortListener, null);
         mAnimationAbortListener = otherOptions.mAnimationAbortListener;
+        mSharedSurfaceAnimationInfo = otherOptions.mSharedSurfaceAnimationInfo;
     }
 
     /**
@@ -2490,8 +2459,6 @@ public class ActivityOptions extends ComponentOptions {
                 break;
             case ANIM_THUMBNAIL_SCALE_UP:
             case ANIM_THUMBNAIL_SCALE_DOWN:
-            case ANIM_THUMBNAIL_ASPECT_SCALE_UP:
-            case ANIM_THUMBNAIL_ASPECT_SCALE_DOWN:
                 // Once we parcel the thumbnail for transfering over to the system, create a copy of
                 // the bitmap to a hardware bitmap and pass through the HardwareBuffer
                 if (mThumbnail != null) {
@@ -2586,9 +2553,6 @@ public class ActivityOptions extends ComponentOptions {
         if (mAnimationFinishedListener != null) {
             b.putBinder(KEY_ANIMATION_FINISHED_LISTENER, mAnimationFinishedListener.asBinder());
         }
-        if (mSpecsFuture != null) {
-            b.putBinder(KEY_SPECS_FUTURE, mSpecsFuture.asBinder());
-        }
         if (mSourceInfo != null) {
             b.putParcelable(KEY_SOURCE_INFO, mSourceInfo);
         }
@@ -2655,6 +2619,12 @@ public class ActivityOptions extends ComponentOptions {
         }
         b.putBinder(KEY_ANIM_ABORT_LISTENER,
                 mAnimationAbortListener != null ? mAnimationAbortListener.asBinder() : null);
+        if (mMovableTaskRequired) {
+            b.putBoolean(KEY_MOVABLE_TASK_REQUIRED, mMovableTaskRequired);
+        }
+        if (mSharedSurfaceAnimationInfo != null) {
+            b.putParcelable(KEY_SHARED_SURFACE_ANIMATION, mSharedSurfaceAnimationInfo);
+        }
         return b;
     }
 
@@ -2688,8 +2658,8 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * Returns the launch source information set by {@link #setSourceInfo}.
-     * @hide
      */
+    @Hide
     public @Nullable SourceInfo getSourceInfo() {
         return mSourceInfo;
     }
@@ -2702,16 +2672,16 @@ public class ActivityOptions extends ComponentOptions {
      *                     including sleep (e.g. from {@link android.view.MotionEvent#getEventTime}
      *                     or {@link android.os.SystemClock#uptimeMillis}).
      * @see SourceInfo
-     * @hide
      */
+    @Hide
     public void setSourceInfo(@SourceInfo.SourceType int type, long uptimeMillis) {
         mSourceInfo = new SourceInfo(type, uptimeMillis);
     }
 
     /**
      * Return the filtered options only meant to be seen by the target activity itself
-     * @hide
      */
+    @Hide
     public ActivityOptions forTargetActivity() {
         if (mAnimationType == ANIM_SCENE_TRANSITION) {
             final ActivityOptions result = new ActivityOptions();
@@ -2725,8 +2695,8 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * Returns the rotation animation set by {@link setRotationAnimationHint} or -1
      * if unspecified.
-     * @hide
      */
+    @Hide
     public int getRotationAnimationHint() {
         return mRotationAnimationHint;
     }
@@ -2737,8 +2707,8 @@ public class ActivityOptions extends ComponentOptions {
      * triggers an orientation change, or -1 to clear. See
      * {@link android.view.WindowManager.LayoutParams} for rotation
      * animation values.
-     * @hide
      */
+    @Hide
     public void setRotationAnimationHint(int hint) {
         mRotationAnimationHint = hint;
     }
@@ -2747,8 +2717,8 @@ public class ActivityOptions extends ComponentOptions {
      * Pop the extra verification bundle for the installer.
      * This removes the bundle from the ActivityOptions to make sure the installer bundle
      * is only available once.
-     * @hide
      */
+    @Hide
     public Bundle popAppVerificationBundle() {
         Bundle out = mAppVerificationBundle;
         mAppVerificationBundle = null;
@@ -2817,7 +2787,7 @@ public class ActivityOptions extends ComponentOptions {
         return super.isPendingIntentBackgroundActivityLaunchAllowed();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toString() {
         return "ActivityOptions(" + hashCode() + "), mPackageName=" + mPackageName
@@ -2829,8 +2799,8 @@ public class ActivityOptions extends ComponentOptions {
     /**
      * The information about the source of activity launch. E.g. describe an activity is launched
      * from launcher by receiving a motion event with a timestamp.
-     * @hide
      */
+    @Hide
     public static class SourceInfo implements Parcelable {
         /** Launched from launcher. */
         public static final int TYPE_LAUNCHER = 1;
@@ -2848,6 +2818,8 @@ public class ActivityOptions extends ComponentOptions {
         public static final int TYPE_TILE = 7;
         /** Launched from a Wear OS complication. */
         public static final int TYPE_COMPLICATION = 8;
+        /** Launched from an ongoing live update item. */
+        public static final int TYPE_ONGOING_LIVE_UPDATE = 9;
 
         @IntDef(prefix = { "TYPE_" }, value = {
                 TYPE_LAUNCHER,
@@ -2857,7 +2829,8 @@ public class ActivityOptions extends ComponentOptions {
                 TYPE_DESKTOP_ANIMATION,
                 TYPE_QSS,
                 TYPE_TILE,
-                TYPE_COMPLICATION
+                TYPE_COMPLICATION,
+                TYPE_ONGOING_LIVE_UPDATE,
         })
         @Retention(RetentionPolicy.SOURCE)
         public @interface SourceType {}
@@ -2897,9 +2870,8 @@ public class ActivityOptions extends ComponentOptions {
 
     /**
      * This class contains necessary information for Activity Scene Transition.
-     *
-     * @hide
      */
+    @Hide
     public static class SceneTransitionInfo implements Parcelable {
         private boolean mIsReturning;
         private int mResultCode;
@@ -3012,6 +2984,65 @@ public class ActivityOptions extends ComponentOptions {
                     + ", mSharedElementNames=" + mSharedElementNames
                     + ", mTransitionReceiver=" + mResultReceiver
                     + ", mExitCoordinatorIndex=" + mExitCoordinatorIndex;
+        }
+    }
+
+    /**
+     * This class contains necessary information for Shared Surface animation.
+     */
+    @Hide
+    public static class SharedSurfaceAnimationInfo implements Parcelable {
+        final ISharedAnimationProvider mISharedAnimationProvider;
+        final IWindow mPivotWindow;
+        final SharedAnimationParams mSharedAnimationParams;
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        public SharedSurfaceAnimationInfo(IWindow pivotWindow, ISharedAnimationProvider provider,
+                SharedAnimationParams animationParams) {
+            mPivotWindow = pivotWindow;
+            mISharedAnimationProvider = provider;
+            mSharedAnimationParams = new SharedAnimationParams(animationParams);
+        }
+
+        public ISharedAnimationProvider getISharedAnimationProvider() {
+            return mISharedAnimationProvider;
+        }
+
+        public SharedAnimationParams getSharedAnimationParams() {
+            return mSharedAnimationParams;
+        }
+
+        public IWindow getPivotWindow() {
+            return mPivotWindow;
+        }
+
+        private SharedSurfaceAnimationInfo(Parcel in) {
+            mPivotWindow = IWindow.Stub.asInterface(in.readStrongBinder());
+            mISharedAnimationProvider = ISharedAnimationProvider.Stub.asInterface(
+                    in.readStrongBinder());
+            mSharedAnimationParams = in.readTypedObject(SharedAnimationParams.CREATOR);
+        }
+
+        public static final Creator<SharedSurfaceAnimationInfo> CREATOR = new Creator<>() {
+            @Override
+            public SharedSurfaceAnimationInfo createFromParcel(Parcel in) {
+                return new SharedSurfaceAnimationInfo(in);
+            }
+
+            @Override
+            public SharedSurfaceAnimationInfo[] newArray(int size) {
+                return new SharedSurfaceAnimationInfo[size];
+            }
+        };
+        @Override
+        public void writeToParcel(@androidx.annotation.NonNull Parcel dest, int flags) {
+            dest.writeStrongInterface(mPivotWindow);
+            dest.writeStrongInterface(mISharedAnimationProvider);
+            dest.writeTypedObject(mSharedAnimationParams, flags);
         }
     }
 }

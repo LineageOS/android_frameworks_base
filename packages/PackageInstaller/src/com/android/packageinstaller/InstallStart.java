@@ -64,13 +64,22 @@ public class InstallStart extends Activity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            finish();
+            return;
+        }
 
         if (PackageUtil.isVersionTwoEnabled(this)) {
             Intent piaV2 = new Intent(getIntent());
             piaV2.putExtra(InstallLaunch.EXTRA_CALLING_PKG_NAME, getLaunchedFromPackage());
             piaV2.putExtra(InstallLaunch.EXTRA_CALLING_PKG_UID, getLaunchedFromUid());
             piaV2.setClass(this, InstallLaunch.class);
-            piaV2.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+            int flags = Intent.FLAG_ACTIVITY_FORWARD_RESULT;
+            if ((piaV2.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0) {
+                flags = flags | Intent.FLAG_GRANT_READ_URI_PERMISSION;
+            }
+
+            piaV2.setFlags(flags);
             startActivity(piaV2);
             finish();
             return;
@@ -146,7 +155,18 @@ public class InstallStart extends Activity {
                 && checkPermission(Manifest.permission.INSTALL_PACKAGES, /* pid= */ -1,
                 originatingUid) == PackageManager.PERMISSION_GRANTED;
 
-        boolean isTrustedSource = isPrivilegedAndKnown || isInstallPkgPermissionGranted;
+        // Bypass the unknown source user restrictions check when either of the following
+        // two conditions is met:
+        // 1. An installer with the INSTALL_PACKAGES permission initiated the
+        // installation via the PackageInstaller APIs and not via an
+        // ACTION_VIEW or ACTION_INSTALL_PACKAGE intent.
+        // 2. An installer is a privileged app and it has set the
+        // EXTRA_NOT_UNKNOWN_SOURCE flag to be true in the intent.
+        final boolean isIntentInstall =
+                Intent.ACTION_VIEW.equals(intentAction)
+                        || Intent.ACTION_INSTALL_PACKAGE.equals(intentAction);
+        final boolean isTrustedSource =
+                (!isIntentInstall && isInstallPkgPermissionGranted) || isPrivilegedAndKnown;
 
         // In general case, the originatingUid is callingUid. If callingUid is INVALID_UID, return
         // InstallAborted in the check above. When the originatingUid is INVALID_UID here, it means
@@ -294,7 +314,8 @@ public class InstallStart extends Activity {
     private boolean canPackageQuery(int callingUid, Uri packageUri) {
         ProviderInfo info;
         try {
-            if (Flags.uidBasedProviderLookup()) {
+            if (Flags.uidBasedProviderLookup()
+                    && Build.VERSION.SDK_INT_FULL >= Build.VERSION_CODES_FULL.BAKLAVA_1) {
                 info = mPackageManager.resolveContentProviderForUid(packageUri.getAuthority(),
                     PackageManager.ComponentInfoFlags.of(0), callingUid);
             } else {
@@ -341,7 +362,7 @@ public class InstallStart extends Activity {
 
     private void checkDevicePolicyRestrictions(boolean isTrustedSource) {
         String[] restrictions;
-        if(isTrustedSource) {
+        if (isTrustedSource) {
             restrictions = new String[] { UserManager.DISALLOW_INSTALL_APPS };
         } else {
             restrictions =  new String[] {

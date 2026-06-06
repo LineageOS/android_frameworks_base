@@ -16,6 +16,7 @@
 
 package android.media.permission;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityThread;
@@ -47,9 +48,8 @@ import java.util.Objects;
  * the originator identity will be established once upon creation of a session, and then all
  * interactions with this session will using the identity attached to the session. This also covers
  * performing checks prior to invoking client callbacks for data delivery.
- *
- * @hide
  */
+@Hide
 public class PermissionUtil {
 
     /**

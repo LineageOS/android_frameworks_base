@@ -35,7 +35,7 @@ class ScreenshotActionsController
 constructor(
     private val viewModel: ScreenshotViewModel,
     private val actionsProviderFactory: ScreenshotActionsProvider.Factory,
-    @Assisted val actionExecutor: ActionExecutor
+    @Assisted val actionExecutor: ActionExecutor,
 ) {
     private val actionProviders: MutableMap<UUID, ScreenshotActionsProvider> = mutableMapOf()
     private var currentScreenshotId: UUID? = null
@@ -61,15 +61,15 @@ constructor(
         actionProviders[screenshotId]?.onAssistContent(assistContent)
     }
 
-    fun onScrollChipReady(screenshotId: UUID, onClick: Runnable) {
+    fun onScrollChipReady(screenshotId: UUID, onClick: ScrollClickCallback) {
         if (screenshotId == currentScreenshotId) {
             actionProviders[screenshotId]?.onScrollChipReady(onClick)
         }
     }
 
-    fun onScrollChipInvalidated() {
+    fun onScrollChipInvalidated(remove: Boolean = false) {
         for (provider in actionProviders.values) {
-            provider.onScrollChipInvalidated()
+            provider.onScrollChipInvalidated(remove)
         }
     }
 
@@ -94,24 +94,28 @@ constructor(
         fun provideActionButton(
             appearance: ActionButtonAppearance,
             showDuringEntrance: Boolean,
-            onClick: () -> Unit
+            onClick: () -> Unit,
         ): Int {
             if (screenshotId == currentScreenshotId) {
                 return viewModel.addAction(appearance, showDuringEntrance, onClick)
             }
-            return 0
+            return BUTTON_UNINITIALIZED
         }
 
         fun updateActionButtonAppearance(buttonId: Int, appearance: ActionButtonAppearance) {
-            if (screenshotId == currentScreenshotId) {
+            if (screenshotId == currentScreenshotId && buttonId != BUTTON_UNINITIALIZED) {
                 viewModel.updateActionAppearance(buttonId, appearance)
             }
         }
 
         fun updateActionButtonVisibility(buttonId: Int, visible: Boolean) {
-            if (screenshotId == currentScreenshotId) {
+            if (screenshotId == currentScreenshotId && buttonId != BUTTON_UNINITIALIZED) {
                 viewModel.setActionVisibility(buttonId, visible)
             }
         }
+    }
+
+    companion object {
+        const val BUTTON_UNINITIALIZED = -1
     }
 }

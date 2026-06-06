@@ -76,6 +76,7 @@ public class FalsingDataProvider {
     private MotionEvent mLastMotionEvent;
     private boolean mDropLastEvent;
     private boolean mJustUnlockedWithFace;
+    private boolean mUnlockedAndDismissing;
     private boolean mA11YAction;
     private boolean mShowingCommunalHub;
 
@@ -498,6 +499,14 @@ public class FalsingDataProvider {
         mJustUnlockedWithFace = justUnlockedWithFace;
     }
 
+    public boolean isUnlockedAndDismissing() {
+        return mUnlockedAndDismissing;
+    }
+
+    public void setUnlockedAndDismissing(boolean unlockedAndDismissing) {
+        mUnlockedAndDismissing = unlockedAndDismissing;
+    }
+
     /** Returns true if phone is sitting in a dock or is wirelessly charging. */
     public boolean isDocked() {
         return mBatteryController.isWirelessCharging() || mDockManager.isDocked();
@@ -508,7 +517,7 @@ public class FalsingDataProvider {
     }
 
     public boolean isDesktop() {
-        return mDesktopInteractor.isDesktopFeatureSetEnabled().getValue();
+        return mDesktopInteractor.isDesktopForFalsingPurposes().getValue();
     }
 
     /** Implement to be alerted abotu the beginning and ending of falsing tracking. */

@@ -15,11 +15,13 @@
  */
 
 package android.util;
+import android.annotation.Hide;
+
 
 /**
  * Performs spline interpolation given a set of control points.
- * @hide
  */
+@Hide
 public abstract class Spline {
 
     /**

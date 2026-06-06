@@ -44,7 +44,8 @@
     <string name="expand_handle" msgid="7282974448109280522">"展开手柄"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"收起手柄"</string>
     <string name="print_button" msgid="645164566271246268">"打印"</string>
-    <string name="savetopdf_button" msgid="2976186791686924743">"保存为PDF格式"</string>
+    <string name="setup_button" msgid="323390526074568450">"设置"</string>
+    <string name="savetopdf_button" msgid="2976186791686924743">"保存为 PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"已展开打印选项"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"已收起打印选项"</string>
     <string name="search" msgid="5421724265322228497">"搜索"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"抱歉，操作失败。请重试。"</string>
     <string name="print_error_retry" msgid="1426421728784259538">"重试"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"该打印机目前无法使用。"</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"此打印机必须完成设置才能使用。"</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"无法显示预览"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"即将显示预览…"</string>
 </resources>

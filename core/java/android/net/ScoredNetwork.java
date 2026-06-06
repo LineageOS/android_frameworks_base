@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -30,7 +31,6 @@ import java.util.Set;
  * A network identifier along with a score for the quality of that network.
  *
  * @deprecated as part of the {@link NetworkScoreManager} deprecation.
- * @hide
  */
 @Deprecated
 @SystemApi
@@ -241,9 +241,8 @@ public class ScoredNetwork implements Parcelable {
 
     /**
      * Returns true if a ranking score can be calculated for this network.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasRankingScore() {
         return (rssiCurve != null)
                 || (attributes != null
@@ -263,9 +262,8 @@ public class ScoredNetwork implements Parcelable {
      *
      * @throws UnsupportedOperationException if there is no RssiCurve and no rankingScoreOffset
      * for this network (hasRankingScore returns false).
-     *
-     * @hide
      */
+    @Hide
     public int calculateRankingScore(int rssi) throws UnsupportedOperationException {
         if (!hasRankingScore()) {
             throw new UnsupportedOperationException(

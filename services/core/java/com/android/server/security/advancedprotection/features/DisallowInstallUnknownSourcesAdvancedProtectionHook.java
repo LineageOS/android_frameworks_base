@@ -18,7 +18,9 @@ package com.android.server.security.advancedprotection.features;
 
 import static android.security.advancedprotection.AdvancedProtectionManager.ADVANCED_PROTECTION_SYSTEM_ENTITY;
 import static android.security.advancedprotection.AdvancedProtectionManager.FEATURE_ID_DISALLOW_INSTALL_UNKNOWN_SOURCES;
+import static android.security.advancedprotection.AdvancedProtectionManager.FeatureId;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.admin.DevicePolicyManager;
 import android.content.Context;
@@ -26,13 +28,10 @@ import android.os.UserManager;
 import android.security.advancedprotection.AdvancedProtectionFeature;
 import android.util.Slog;
 
-/** @hide */
+@Hide
 public final class DisallowInstallUnknownSourcesAdvancedProtectionHook
         extends AdvancedProtectionHook {
     private static final String TAG = "AdvancedProtectionDisallowInstallUnknown";
-
-    private final AdvancedProtectionFeature mFeature = new AdvancedProtectionFeature(
-            FEATURE_ID_DISALLOW_INSTALL_UNKNOWN_SOURCES);
 
     private final DevicePolicyManager mDevicePolicyManager;
 
@@ -44,10 +43,9 @@ public final class DisallowInstallUnknownSourcesAdvancedProtectionHook
         onAdvancedProtectionChanged(enabled);
     }
 
-    @NonNull
     @Override
-    public AdvancedProtectionFeature getFeature() {
-        return mFeature;
+    public @FeatureId int getFeatureId() {
+        return FEATURE_ID_DISALLOW_INSTALL_UNKNOWN_SOURCES;
     }
 
     @Override

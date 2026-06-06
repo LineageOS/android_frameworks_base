@@ -22,6 +22,7 @@ import static android.app.ITaskStackListener.FORCED_RESIZEABLE_REASON_SECONDARY_
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
+import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doAnswer;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doCallRealMethod;
@@ -49,20 +50,20 @@ import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.timeout;
 
-import android.annotation.NonNull;
 import android.app.ActivityOptions;
+import android.app.ApplicationExitInfo;
+import android.app.TaskInfo;
 import android.app.WaitResult;
-import android.app.WindowConfiguration;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
-import android.graphics.Rect;
 import android.os.Binder;
 import android.os.ConditionVariable;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.view.Display;
 
@@ -194,8 +195,7 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
                 mAtm.getTaskChangeNotificationController();
         spyOn(taskChangeNotifier);
 
-        mSupervisor.handleNonResizableTaskIfNeeded(task, newDisplay.getWindowingMode(),
-                newDisplay.getDefaultTaskDisplayArea(), stack);
+        mSupervisor.handleNonResizableTaskIfNeeded(task, newDisplay.getDefaultTaskDisplayArea());
         // The top activity is unresizable, so it should notify the activity is forced resizing.
         verify(taskChangeNotifier).notifyActivityForcedResizable(eq(task.mTaskId),
                 eq(FORCED_RESIZEABLE_REASON_SECONDARY_DISPLAY),
@@ -207,8 +207,7 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
                 .setTask(task).build();
         resizableActivity.info.resizeMode = ActivityInfo.RESIZE_MODE_RESIZEABLE;
 
-        mSupervisor.handleNonResizableTaskIfNeeded(task, newDisplay.getWindowingMode(),
-                newDisplay.getDefaultTaskDisplayArea(), stack);
+        mSupervisor.handleNonResizableTaskIfNeeded(task, newDisplay.getDefaultTaskDisplayArea());
         // For the resizable activity, it is no need to force resizing or dismiss the docked stack.
         verify(taskChangeNotifier, never()).notifyActivityForcedResizable(anyInt() /* taskId */,
                 anyInt() /* reason */, anyString() /* packageName */);
@@ -219,14 +218,15 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
     @Test
     public void testRemoveTask() {
         final ActivityRecord activity1 = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        activity1.setVisibleRequested(false);
         activity1.setVisible(false);
         activity1.finishing = true;
         activity1.setState(ActivityRecord.State.STOPPING, "test");
-        activity1.addToStopping(false /* scheduleIdle */, false /* idleDelayed */, "test");
+        activity1.addToStopping(false /* scheduleIdle */, "test");
         final ActivityRecord activity2 = new ActivityBuilder(mAtm).setCreateTask(true).build();
         activity2.setState(ActivityRecord.State.RESUMED, "test");
         // The state can happen from ActivityRecord#makeInvisible.
-        activity2.addToStopping(false /* scheduleIdle */, false /* idleDelayed */, "test");
+        activity2.addToStopping(false /* scheduleIdle */, "test");
         mSupervisor.removeTask(activity1.getTask(), true /* killProcess */,
                 true /* removeFromRecents */, "testRemoveTask");
         mSupervisor.removeTask(activity2.getTask(), true /* killProcess */,
@@ -235,6 +235,7 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
         assertEquals(ActivityRecord.State.DESTROYING, activity2.getState());
         assertEquals(ActivityRecord.State.STOPPING, activity1.getState());
         assertTrue(mSupervisor.mStoppingActivities.contains(activity1));
+        waitHandlerIdle(mAtm.mH);
         // Assume that it is called by scheduleIdle from addToStopping. And because
         // mStoppingActivities remembers the finishing activity, it can continue to destroy.
         mSupervisor.processStoppingAndFinishingActivities(null /* launchedActivity */,
@@ -257,7 +258,8 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
 
         activity.deliverNewIntentLocked(ActivityBuilder.DEFAULT_FAKE_UID,
                 new Intent(), null /* intentGrants */, "other.package2",
-                /* isShareIdentityEnabled */ false, /* userId */ -1, /* recipientAppId */ -1);
+                /* isShareIdentityEnabled */ false, /* userId */ -1, /* recipientAppId */ -1,
+                /* callerInfo */ null);
         verify(activity).getFilteredReferrer(eq("other.package2"));
     }
 
@@ -347,14 +349,20 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
         doReturn(true).when(display).isTrusted();
         final boolean allowedOnTrusted = mSupervisor.isCallerAllowedToLaunchOnDisplay(callingPid,
                 callingUid, display.getDisplayId(), activityInfo);
+        final boolean allowedOnTrustedNullAinfo = mSupervisor.isCallerAllowedToLaunchOnDisplay(
+                callingPid, callingUid, display.getDisplayId(), null);
 
         assertThat(allowedOnTrusted).isTrue();
+        assertThat(allowedOnTrustedNullAinfo).isTrue();
 
         doReturn(false).when(display).isTrusted();
         final boolean allowedOnUntrusted = mSupervisor.isCallerAllowedToLaunchOnDisplay(callingPid,
                 callingUid, display.getDisplayId(), activityInfo);
+        final boolean allowedOnUntrustedNullAinfo = mSupervisor.isCallerAllowedToLaunchOnDisplay(
+                callingPid, callingUid, display.getDisplayId(), null);
 
         assertThat(allowedOnUntrusted).isFalse();
+        assertThat(allowedOnUntrustedNullAinfo).isFalse();
     }
 
     /**
@@ -362,10 +370,7 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
      * cannot be launched on a display that cannot host tasks.
      */
     @Test
-    @RequiresFlagsEnabled({
-            FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT,
-            Flags.FLAG_ENABLE_MIRROR_DISPLAY_NO_ACTIVITY
-    })
+    @RequiresFlagsEnabled(FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT)
     public void testDisplayCanLaunchActivities_canHostTasksDisplay() {
         final Display display = mDisplayContent.mDisplay;
         // An empty info without FLAG_ALLOW_EMBEDDED.
@@ -451,6 +456,72 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
     }
 
     /**
+     * Verifies that a top-resumed state gain is scheduled after resume is no longer deferred.
+     */
+    @Test
+    public void testTopResumedActivity_deferResume_gainState() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        doReturn(true).when(activity).scheduleTopResumedActivityChanged(anyBoolean());
+
+        // Defer resume, then resume an activity.
+        mSupervisor.beginDeferResume();
+        activity.setState(ActivityRecord.State.RESUMED, "test");
+
+        // Verify that no top-resumed state change is sent while resume is deferred.
+        verify(activity, never()).scheduleTopResumedActivityChanged(anyBoolean());
+
+        // End deferring resume.
+        mSupervisor.endDeferResume();
+
+        // Verify that the top-resumed state gain is sent.
+        verify(activity).scheduleTopResumedActivityChanged(eq(true));
+    }
+
+    /**
+     * Verifies that top-resumed state loss is scheduled for a transiently visible activity.
+     */
+    @Test
+    public void testTopResumedStateLoss_transientlyVisible() {
+        final TransitionController transitionController =
+                mAtm.mWindowOrganizerController.getTransitionController();
+        spyOn(transitionController);
+        doReturn(true).when(transitionController).isTransientVisible(any());
+
+        final ActivityRecord activity1 = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        doReturn(true).when(activity1).scheduleTopResumedActivityChanged(anyBoolean());
+        activity1.setState(ActivityRecord.State.RESUMED, "test");
+
+        // Resume another activity, which should trigger top resumed state loss for activity1.
+        final ActivityRecord activity2 = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        activity2.setState(ActivityRecord.State.RESUMED, "test");
+    }
+
+    /**
+     * Verifies that onActivityRemovedFromDisplay cleans up the activity correctly.
+     */
+    @Test
+    public void testOnActivityRemovedFromDisplay_cleansUpActivityAndNotifiesMetrics() {
+        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        spyOn(mSupervisor.getActivityMetricsLogger());
+
+        // Set the activity as the last reported top resumed activity
+        activity.setState(ActivityRecord.State.RESUMED, "test");
+        mSupervisor.mStoppingActivities.add(activity);
+
+        mSupervisor.onActivityRemovedFromDisplay(activity);
+
+        verify(mSupervisor.getActivityMetricsLogger()).notifyActivityRemoved(activity);
+        assertFalse(mSupervisor.mStoppingActivities.contains(activity));
+
+        // Verify mLastReportedTopResumedActivity is cleared.
+        // Resuming another activity should not trigger state loss for the removed activity.
+        final ActivityRecord activity2 = new ActivityBuilder(mAtm).setCreateTask(true).build();
+        activity2.setState(ActivityRecord.State.RESUMED, "test");
+
+        verify(activity, never()).scheduleTopResumedActivityChanged(eq(false));
+    }
+
+    /**
      * We need to launch home again after user unlocked for those displays that do not have
      * encryption aware home app.
      */
@@ -458,7 +529,8 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
     public void testStartHomeAfterUserUnlocked() {
         mSupervisor.onUserUnlocked(0);
         waitHandlerIdle(mAtm.mH);
-        verify(mRootWindowContainer, timeout(TIMEOUT_MS)).startHomeOnEmptyDisplays("userUnlocked");
+        verify(mRootWindowContainer, timeout(TIMEOUT_MS))
+                .startHomeOnDisplaysIfNeeded("userUnlocked");
     }
 
     /** Verifies that launch from recents sets the launch cookie on the activity. */
@@ -550,119 +622,150 @@ public class ActivityTaskSupervisorTests extends WindowTestsBase {
         verify(fullscreenRootTask.getDisplayArea()).moveHomeRootTaskToFront(any());
     }
 
+    /**
+     * Verifies that launch from recents doesn't reparent an automated task to the default display
+     * and instead falls back to startActivity (where the ActivityStartInterceptor can intercept).
+     */
     @Test
-    public void testOpaque_leafTask_occludingActivity_isOpaque() {
+    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_COMPUTER_CONTROL_ACCESS)
+    public void testStartActivityFromRecents_automatedTask_launchesWarning() {
+        final DisplayContent newDisplay = addNewDisplayContentAt(DisplayContent.POSITION_TOP);
+        final Task stack = new TaskBuilder(mSupervisor)
+                .setDisplay(newDisplay).setCreateActivity(true).build();
+        final ActivityRecord activity = stack.getTopNonFinishingActivity();
+        final Task task = activity.getTask();
+        final ActivityStartController startController = mAtm.getActivityStartController();
+        spyOn(startController);
+        doNothing().when(mSupervisor.mService).moveTaskToFrontLocked(eq(null), eq(null), anyInt(),
+                anyInt(), any());
+        doReturn(0).when(startController).startActivityInPackage(anyInt(),
+                    anyInt(), anyInt(), any(), any(), any(), any(), any(),
+                    any(), anyInt(), anyInt(), any(), anyInt(), any(), any(),
+                    anyBoolean(), any(), anyBoolean());
+
+        doReturn(new Intent()).when(mSupervisor)
+                .createAutomatedAppLaunchWarningIntent(any(), anyInt(), any(), anyInt());
+
+        SafeActivityOptions safeOptions = SafeActivityOptions.fromBundle(
+                ActivityOptions.makeBasic()
+                        .setLaunchDisplayId(mDisplayContent.getDisplayId()).toBundle(),
+                Binder.getCallingPid(), Binder.getCallingUid());
+
+        mSupervisor.startActivityFromRecents(DEFAULT_CALLING_PID, DEFAULT_CALLING_UID,
+                activity.getRootTaskId(), safeOptions);
+
+        assertThat(task.getDisplayContent()).isEqualTo(newDisplay);
+        verify(startController).startActivityInPackage(anyInt(),
+                    anyInt(), anyInt(), any(), any(), eq(task.intent), any(), any(),
+                    any(), anyInt(), anyInt(), any(), anyInt(), any(),
+                    eq("startActivityFromRecents"), anyBoolean(), any(), anyBoolean());
+    }
+
+    @Test
+    @RequiresFlagsDisabled(Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
+    public void testTaskInfoHelper_fillAndReturnTop_flagDisabled_cookieAddedForOrganizedTask() {
+        // Setup a task created by an organizer with an activity that has a launch cookie.
+        final Task rootTask = new TaskBuilder(mSupervisor).setCreatedByOrganizer(true).build();
+        final Task childTask = createLeafTaskWithActivity(rootTask,
+                WINDOWING_MODE_UNDEFINED, /* opaque */ true, /* filling */ true);
+        final ActivityRecord activity = childTask.getTopMostActivity();
+        final IBinder launchCookie = new Binder();
+        activity.mLaunchCookie = launchCookie;
+
+        final ActivityTaskSupervisor.TaskInfoHelper helper =
+                new ActivityTaskSupervisor.TaskInfoHelper();
+        final TaskInfo taskInfo = new TaskBuilder(mSupervisor).build().getTaskInfo();
+        taskInfo.launchCookies.clear();
+
+        // Execute the method to be tested.
+        helper.fillAndReturnTop(rootTask, taskInfo);
+
+        // When the flag is disabled, the cookie should be added even if the task is created by an
+        // organizer.
+        assertThat(taskInfo.launchCookies).containsExactly(launchCookie);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
+    public void testTaskInfoHelper_fillAndReturnTop_flagEnabled_notByOrganizer_cookieAdded() {
+        // Setup a task NOT created by an organizer with an activity that has a launch cookie.
+        final Task rootTask = new TaskBuilder(mSupervisor).setCreatedByOrganizer(false).build();
+        final Task childTask = createLeafTaskWithActivity(rootTask,
+                WINDOWING_MODE_UNDEFINED, /* opaque */ true, /* filling */ true);
+        final ActivityRecord activity = childTask.getTopMostActivity();
+        final IBinder launchCookie = new Binder();
+        activity.mLaunchCookie = launchCookie;
+
+        final ActivityTaskSupervisor.TaskInfoHelper helper =
+                new ActivityTaskSupervisor.TaskInfoHelper();
+        final TaskInfo taskInfo = new TaskBuilder(mSupervisor).build().getTaskInfo();
+        taskInfo.launchCookies.clear();
+
+        // Execute the method to be tested.
+        helper.fillAndReturnTop(rootTask, taskInfo);
+
+        // When the flag is enabled, the cookie should be added if the task is not created by an
+        // organizer.
+        assertThat(taskInfo.launchCookies).containsExactly(launchCookie);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_BUBBLE_ROOT_TASK)
+    public void testTaskInfoHelper_fillAndReturnTop_flagEnabled_byOrganizer_cookieNotAdded() {
+        // Setup a task created by an organizer with an activity that has a launch cookie.
+        final Task rootTask = new TaskBuilder(mSupervisor).setCreatedByOrganizer(true).build();
+        final Task childTask = createLeafTaskWithActivity(rootTask,
+                WINDOWING_MODE_UNDEFINED, /* opaque */ true, /* filling */ true);
+        final ActivityRecord activity = childTask.getTopMostActivity();
+        final IBinder launchCookie = new Binder();
+        activity.mLaunchCookie = launchCookie;
+
+        final ActivityTaskSupervisor.TaskInfoHelper helper =
+                new ActivityTaskSupervisor.TaskInfoHelper();
+        final TaskInfo taskInfo = new TaskBuilder(mSupervisor).build().getTaskInfo();
+        taskInfo.launchCookies.clear();
+
+        // Execute the method to be tested.
+        helper.fillAndReturnTop(rootTask, taskInfo);
+
+        // When the flag is enabled, the cookie should NOT be added if the task is created by an
+        // organizer.
+        assertThat(taskInfo.launchCookies).isEmpty();
+    }
+
+    @Test
+    public void testTaskInfoHelper_fillAndReturnTop_noCookie_isEmpty() {
+        // Setup a task with an activity that does not have a launch cookie.
+        final Task rootTask = new TaskBuilder(mSupervisor).setCreatedByOrganizer(true).build();
+        createLeafTaskWithActivity(rootTask,
+                WINDOWING_MODE_UNDEFINED, /* opaque */ true, /* filling */ true);
+
+        final ActivityTaskSupervisor.TaskInfoHelper helper =
+                new ActivityTaskSupervisor.TaskInfoHelper();
+        final TaskInfo taskInfo = new TaskBuilder(mSupervisor).build().getTaskInfo();
+        taskInfo.launchCookies.clear();
+
+        // Execute the method to be tested.
+        helper.fillAndReturnTop(rootTask, taskInfo);
+
+        // If there's no cookie, the list should be empty.
+        assertThat(taskInfo.launchCookies).isEmpty();
+    }
+
+    @Test
+    public void testRealStartActivity_notesActivityLaunchFailure() throws RemoteException {
         final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
-        activity.setOccludesParent(true);
-        final TaskFragment tf = activity.getTaskFragment();
+        final WindowProcessController proc = activity.app;
+        spyOn(proc);
+        activity.launchFailed = true;
 
-        assertThat(mSupervisor.mOpaqueContainerHelper.isOpaque(tf)).isTrue();
-    }
+        doReturn(false).when(mClientLifecycleManager).scheduleTransactionItems(
+                any(), anyBoolean(), any(), any());
 
-    @Test
-    public void testOpaque_leafTask_nonOccludingActivity_isTranslucent() {
-        final ActivityRecord activity = new ActivityBuilder(mAtm).setCreateTask(true).build();
-        activity.setOccludesParent(false);
-        final TaskFragment tf = activity.getTaskFragment();
+        mSupervisor.realStartActivityLocked(activity, proc,
+                true /* andResume */, true /* checkConfig */);
 
-        assertThat(mSupervisor.mOpaqueContainerHelper.isOpaque(tf)).isFalse();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND)
-    public void testOpaque_rootTask_translucentFillingChild_isTranslucent() {
-        final Task rootTask = new TaskBuilder(mSupervisor).setOnTop(true).build();
-        createChildTaskFragment(/* parent */ rootTask,
-                WINDOWING_MODE_FREEFORM, /* opaque */ false, /* filling */ true);
-
-        assertThat(mSupervisor.mOpaqueContainerHelper.isOpaque(rootTask)).isFalse();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND)
-    public void testOpaque_rootTask_opaqueAndNotFillingChild_isTranslucent() {
-        final Task rootTask = new TaskBuilder(mSupervisor).setOnTop(true).build();
-        createChildTaskFragment(/* parent */ rootTask,
-                WINDOWING_MODE_FREEFORM, /* opaque */ true, /* filling */ false);
-
-        assertThat(mSupervisor.mOpaqueContainerHelper.isOpaque(rootTask)).isFalse();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND)
-    public void testOpaque_rootTask_opaqueAndFillingChild_isOpaque() {
-        final Task rootTask = new TaskBuilder(mSupervisor).setOnTop(true).build();
-        createChildTaskFragment(/* parent */ rootTask,
-                WINDOWING_MODE_FREEFORM, /* opaque */ true, /* filling */ true);
-
-        assertThat(mSupervisor.mOpaqueContainerHelper.isOpaque(rootTask)).isTrue();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND)
-    public void testOpaque_rootTask_nonFillingOpaqueAdjacentChildren_isOpaque() {
-        final Task rootTask = new TaskBuilder(mSupervisor).setOnTop(true).build();
-        final TaskFragment tf1 = createChildTaskFragment(/* parent */ rootTask,
-                WINDOWING_MODE_MULTI_WINDOW, /* opaque */ true, /* filling */ false);
-        final TaskFragment tf2 = createChildTaskFragment(/* parent */ rootTask,
-                WINDOWING_MODE_MULTI_WINDOW, /* opaque */ true, /* filling */ false);
-        tf1.setAdjacentTaskFragments(new TaskFragment.AdjacentSet(tf1, tf2));
-
-        assertThat(mSupervisor.mOpaqueContainerHelper.isOpaque(rootTask)).isTrue();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND)
-    public void testOpaque_rootTask_nonFillingOpaqueAdjacentChildren_multipleAdjacent_isOpaque() {
-        final Task rootTask = new TaskBuilder(mSupervisor).setOnTop(true).build();
-        final TaskFragment tf1 = createChildTaskFragment(/* parent */ rootTask,
-                WINDOWING_MODE_MULTI_WINDOW, /* opaque */ true, /* filling */ false);
-        final TaskFragment tf2 = createChildTaskFragment(/* parent */ rootTask,
-                WINDOWING_MODE_MULTI_WINDOW, /* opaque */ true, /* filling */ false);
-        final TaskFragment tf3 = createChildTaskFragment(/* parent */ rootTask,
-                WINDOWING_MODE_MULTI_WINDOW, /* opaque */ true, /* filling */ false);
-        tf1.setAdjacentTaskFragments(new TaskFragment.AdjacentSet(tf1, tf2, tf3));
-
-        assertThat(mSupervisor.mOpaqueContainerHelper.isOpaque(rootTask)).isTrue();
-    }
-
-    @Test
-    public void testOpaque_nonLeafTaskFragmentWithDirectActivity_opaque() {
-        final ActivityRecord directChildActivity = new ActivityBuilder(mAtm).setCreateTask(true)
-                .build();
-        directChildActivity.setOccludesParent(true);
-        final Task nonLeafTask = directChildActivity.getTask();
-        final TaskFragment directChildFragment = new TaskFragment(mAtm, new Binder(),
-                true /* createdByOrganizer */, false /* isEmbedded */);
-        nonLeafTask.addChild(directChildFragment, 0);
-
-        assertThat(mSupervisor.mOpaqueContainerHelper.isOpaque(nonLeafTask)).isTrue();
-    }
-
-    @Test
-    public void testOpaque_nonLeafTaskFragmentWithDirectActivity_transparent() {
-        final ActivityRecord directChildActivity = new ActivityBuilder(mAtm).setCreateTask(true)
-                .build();
-        directChildActivity.setOccludesParent(false);
-        final Task nonLeafTask = directChildActivity.getTask();
-        final TaskFragment directChildFragment = new TaskFragment(mAtm, new Binder(),
-                true /* createdByOrganizer */, false /* isEmbedded */);
-        nonLeafTask.addChild(directChildFragment, 0);
-
-        assertThat(mSupervisor.mOpaqueContainerHelper.isOpaque(nonLeafTask)).isFalse();
-    }
-
-    @NonNull
-    private TaskFragment createChildTaskFragment(@NonNull Task parent,
-            @WindowConfiguration.WindowingMode int windowingMode,
-            boolean opaque,
-            boolean filling) {
-        final ActivityRecord activity = new ActivityBuilder(mAtm)
-                .setCreateTask(true).setParentTask(parent).build();
-        activity.setOccludesParent(opaque);
-        final TaskFragment tf = activity.getTaskFragment();
-        tf.setWindowingMode(windowingMode);
-        tf.setBounds(filling ? new Rect() : new Rect(100, 100, 200, 200));
-        return tf;
+        verify(proc).appDied(anyString(), eq(ApplicationExitInfo.REASON_OTHER),
+                eq(ApplicationExitInfo.SUBREASON_ACTIVITY_LAUNCH_FAILURE));
     }
 }

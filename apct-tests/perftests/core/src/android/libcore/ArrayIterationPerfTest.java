@@ -16,8 +16,9 @@
 
 package android.libcore;
 
-import android.perftests.utils.BenchmarkState;
-import android.perftests.utils.PerfStatusReporter;
+import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
+import androidx.benchmark.junit4.BenchmarkRule;
 
 import androidx.test.filters.LargeTest;
 import androidx.test.runner.AndroidJUnit4;
@@ -38,7 +39,7 @@ public class ArrayIterationPerfTest {
     }
 
     @Rule
-    public PerfStatusReporter mPerfStatusReporter = new PerfStatusReporter();
+    public BenchmarkRule mBenchmarkRule = new BenchmarkRule();
 
     Foo[] mArray = new Foo[27];
     {
@@ -46,19 +47,22 @@ public class ArrayIterationPerfTest {
     }
     @Test
     public void timeArrayIteration() {
-        BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
+        final BenchmarkState state = mBenchmarkRule.getState();
+        int sum = 0;
         while (state.keepRunning()) {
-            int sum = 0;
+            sum = 0;
             for (int i = 0; i < mArray.length; i++) {
                 sum += mArray[i].mSplat;
             }
         }
+        BlackHole.consume(sum);
     }
     @Test
     public void timeArrayIterationCached() {
-        BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
+        final BenchmarkState state = mBenchmarkRule.getState();
+        int sum = 0;
         while (state.keepRunning()) {
-            int sum = 0;
+            sum = 0;
             Foo[] localArray = mArray;
             int len = localArray.length;
 
@@ -66,15 +70,18 @@ public class ArrayIterationPerfTest {
                 sum += localArray[i].mSplat;
             }
         }
+        BlackHole.consume(sum);
     }
     @Test
     public void timeArrayIterationForEach() {
-        BenchmarkState state = mPerfStatusReporter.getBenchmarkState();
+        final BenchmarkState state = mBenchmarkRule.getState();
+        int sum = 0;
         while (state.keepRunning()) {
-            int sum = 0;
+            sum = 0;
             for (Foo a: mArray) {
                 sum += a.mSplat;
             }
         }
+        BlackHole.consume(sum);
     }
 }

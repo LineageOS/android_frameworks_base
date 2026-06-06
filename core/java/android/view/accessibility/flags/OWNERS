@@ -1,0 +1,2 @@
+# All team members can approve flags changes.
+per-file accessibility_flags.aconfig=file:/services/accessibility/TEAM_OWNERS

@@ -2,28 +2,6 @@ package: "android.multiuser"
 container: "system"
 
 flag {
-    name: "save_global_and_guest_restrictions_on_system_user_xml"
-    namespace: "multiuser"
-    description: "Save guest and device policy global restrictions on the SYSTEM user's XML file."
-    bug: "301067944"
-}
-
-flag {
-    name: "save_global_and_guest_restrictions_on_system_user_xml_read_only"
-    namespace: "multiuser"
-    description: "Save guest and device policy global restrictions on the SYSTEM user's XML file. (Read only flag)"
-    bug: "301067944"
-    is_fixed_read_only: true
-}
-
-flag {
-    name: "bind_wallpaper_service_on_its_own_thread_during_a_user_switch"
-    namespace: "multiuser"
-    description: "Bind wallpaper service on its own thread instead of system_server's main handler during a user switch."
-    bug: "302100344"
-}
-
-flag {
     name: "support_communal_profile"
     is_exported: true
     namespace: "multiuser"
@@ -39,17 +17,10 @@ flag {
 }
 
 flag {
-    name: "decouple_max_users_from_profiles"
+    name: "query_user_type_supported"
     namespace: "multiuser"
-    description: "Builds on consistent_max_users, but now config_multiuserMaximumUsers only applies to non-Guest non-Demo switchable users, not profiles."
-    bug: "394178333"
-}
-
-flag {
-    name: "max_users_in_car_is_for_secondary"
-    namespace: "multiuser"
-    description: "Update Car SystemUi and Settings to specify FULL_SECONDARY for max users (alongside consistent_max_users flag)."
-    bug: "394178333"
+    description: "Infrastructure to determine whether a given user type is supported."
+    bug: "413464199"
 }
 
 flag {
@@ -59,42 +30,6 @@ flag {
     description: "Further framework support for communal profile, beyond the basics, for later releases."
     bug: "285426179"
 }
-
-flag {
-    name: "use_all_cpus_during_user_switch"
-    namespace: "multiuser"
-    description: "Allow using all cpu cores during a user switch."
-    bug: "308105403"
-}
-
-# Begin Multiuser Widget flags #
-
-flag {
-    name: "multiuser_widget"
-    namespace: "multiuser"
-    description: "Implement the Multiuser Widget"
-    bug: "365748524"
-}
-
-flag {
-    name: "widget_current_user_view"
-    namespace: "multiuser"
-    description: "When flag is enabled, widget shows the current user only"
-    bug: "409327566"
-}
-
-flag {
-    name: "widget_scaling_bugfix"
-    namespace: "multiuser"
-    description: "When flag is enabled, scaling fixes are applied to the widget"
-    bug: "430040190"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-
-# End Multiuser Widget flags #
 
 flag {
     name: "enable_biometrics_to_unlock_private_space"
@@ -118,12 +53,6 @@ flag {
     bug: "320483504"
 }
 
-flag {
-    name: "enable_private_space_autolock_on_restarts"
-    namespace: "profile_experiences"
-    description: "Enable auto-locking private space on device restarts"
-    bug: "296993385"
-}
 
 flag {
     name: "enable_system_user_only_for_services_and_providers"
@@ -199,12 +128,12 @@ flag {
   is_fixed_read_only: true
 }
 
-# This flag guards the private space feature and all its implementations excluding the APIs. APIs are guarded by android.os.Flags.allow_private_profile.
 flag {
-    name: "enable_private_space_features"
-    namespace: "profile_experiences"
-    description: "Enable the support for private space and all its sub-features"
-    bug: "286418785"
+    name: "user_admin_status_changed_broadcast"
+    is_exported: true
+    namespace: "multiuser"
+    description: "Add broadcast for user admin status changes"
+    bug: "498306821"
 }
 
 flag {
@@ -213,55 +142,6 @@ flag {
     namespace: "profile_experiences"
     description: "Add permission to access API hidden users data via system APIs"
     bug: "321988638"
-}
-
-flag {
-    name: "enable_hiding_profiles"
-    namespace: "profile_experiences"
-    description: "Allow the use of a profileApiAvailability user property to exclude HIDDEN profiles in API results"
-    bug: "316362775"
-}
-
-flag {
-    name: "reorder_wallpaper_during_user_switch"
-    namespace: "multiuser"
-    description: "Reorder loading home and lock screen wallpapers during a user switch."
-    bug: "324911115"
-}
-
-flag {
-    name: "set_power_mode_during_user_switch"
-    namespace: "multiuser"
-    description: "Set power mode during a user switch."
-    bug: "325249845"
-}
-
-flag {
-    name: "schedule_stop_of_background_user"
-    namespace: "multiuser"
-    description: "Schedule background users to be stopped at a future point. Infrastructure only."
-    bug: "330351042"
-}
-
-flag {
-    name: "schedule_stop_of_background_user_by_default"
-    namespace: "multiuser"
-    description: "Activates the background-stopping schedule of inactive users based on the time specified in the configuration."
-    bug: "330351042"
-}
-
-flag {
-    name: "stop_excess_for_background_starts"
-    namespace: "multiuser"
-    description: "Be more aggressive when stopping excess users, by triggering this even on background user starts and by allowing user 0's profiles to be stopped."
-    bug: "419867128"
-}
-
-flag {
-    name: "reschedule_stop_if_visible_activities"
-    namespace: "multiuser"
-    description: "Don't automatically stop a background user that has a top visible activity; instead, reschedule it to stop later"
-    bug: "423731424"
 }
 
 flag {
@@ -279,63 +159,11 @@ flag {
 }
 
 flag {
-    name: "enable_ps_sensitive_notifications_toggle"
-    namespace: "profile_experiences"
-    description: "Enable the sensitive notifications toggle to be visible in the Private space settings page"
-    bug: "317067050"
-}
-
-flag {
-    name: "enable_private_space_intent_redirection"
-    namespace: "profile_experiences"
-    description: "Enable Private Space telephony and SMS intent redirection to the main user"
-    bug: "325576602"
-}
-
-flag {
     name: "block_private_space_creation"
     namespace: "profile_experiences"
     description: "Allow blocking private space creation based on specific conditions"
     bug: "290333800"
     is_fixed_read_only: true
-}
-
-flag {
-    name: "allow_main_user_to_access_blocked_number_provider"
-    namespace: "multiuser"
-    description: "Allow MAIN user to access blocked number provider"
-    bug: "338579331"
-}
-
-flag {
-    name: "restrict_quiet_mode_credential_bug_fix_to_managed_profiles"
-    namespace: "profile_experiences"
-    description: "Use user states to check the state of quiet mode for managed profiles only"
-    bug: "332812630"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-  name: "use_private_space_icon_in_biometric_prompt"
-  namespace: "profile_experiences"
-  description: "Update the biometric prompt from generic Settings icon to private space icon"
-  bug: "333528540"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "unicorn_mode_refactoring_for_hsum_read_only"
-  namespace: "multiuser"
-  description: "Refactorings related to unicorn mode to work on HSUM mode (Read only flag)"
-  bug: "339201286"
-  is_fixed_read_only: true
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
 }
 
 flag {
@@ -347,13 +175,6 @@ flag {
 }
 
 flag {
-     name: "logout_user_api"
-     namespace: "multiuser"
-     description: "Add API to logout user"
-     bug: "350045389"
-}
-
-flag {
     name: "enable_moving_content_into_private_space"
     namespace: "profile_experiences"
     description: "Enable moving content into the Private Space"
@@ -362,17 +183,24 @@ flag {
 }
 
 flag {
-    name: "allow_supervising_profile"
-    namespace: "supervision"
-    description: "Enables support for new supervising user type"
-    bug: "389712089"
+     name: "profiles_for_all"
+     namespace: "multiuser"
+     description: "Allows any regular user to have **managed** profiles"
+     bug: "374832167"
 }
 
 flag {
-     name: "profiles_for_all"
+     name: "private_profiles_for_all"
      namespace: "multiuser"
-     description: "Allows any regular user to have profiles"
-     bug: "374832167"
+     description: "Allows any regular user to have a profile (including, but not limited to, private profiles). Unfortunately, this name and that of profiles_for_all are somewhat mixed around; trust the description, not the name."
+     bug: "488421414"
+}
+
+flag {
+     name: "restricted_profiles_for_admins"
+     namespace: "multiuser"
+     description: "Allows any admin user to have a restricted profile"
+     bug: "506211774"
 }
 
 flag {
@@ -398,17 +226,17 @@ flag {
 }
 
 flag {
-     name: "demote_main_user"
-     namespace: "multiuser"
-     description: "Remove the FLAG_MAIN on boot when the device doesn't support Main User anymore"
-     bug: "402486365"
-}
-
-flag {
      name: "hsu_device_provisioner"
      namespace: "multiuser"
      description: "Use new HsuDeviceProvisioner class for all device provisioning related activities when booting device in HSUM"
      bug: "424203846"
+}
+
+flag {
+     name: "dont_show_other_users_apps_to_admin"
+     namespace: "multiuser"
+     description: "Disables showing other user apps to admin"
+     bug: "474361080"
 }
 
 flag {
@@ -422,16 +250,6 @@ flag {
 }
 
 flag {
-    name: "move_set_screen_lock_dialog_to_settings_app"
-    namespace: "profile_experiences"
-    description: "Move the set screen lock dialog and activity from the platform to the Settings app for theming."
-    bug: "407327874"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
      name: "hsu_not_admin"
      namespace: "multiuser"
      description: "The Headless System User is not an Admin user"
@@ -439,10 +257,17 @@ flag {
 }
 
 flag {
-     name: "disallow_removing_last_admin_user"
+     name: "hsu_not_admin_no_exemptions"
      namespace: "multiuser"
-     description: "Disallow the removal of a user, if it is the last admin user"
-     bug: "394970894"
+     description: "If the Headless System User is not an Admin user, also don't hackingly treat it as one either."
+     bug: "419105275"
+}
+
+flag {
+     name: "hsu_not_admin_for_bugreports"
+     namespace: "multiuser"
+     description: "If the Headless System User is not an Admin user, also don't hackingly treat it as one either for bugreports."
+     bug: "419105275"
 }
 
 flag {
@@ -451,4 +276,166 @@ flag {
      namespace: "multiuser"
      description: "For user restrictions about adding or editing shared or private Wi-Fi configurations"
      bug: "390240471"
+}
+
+flag {
+     name: "hsu_allowlist_activities"
+     namespace: "multiuser"
+     description: "Adds an allowlist mechanism to decide which activities can be launched when the current user is the headless system user"
+     bug: "442776393"
+}
+
+flag {
+    name: "hsu_disable_notifications"
+    namespace: "multiuser"
+    description: "Disables notifications when the current user is the headless system user"
+    bug: "469851439"
+}
+
+flag {
+    name: "hsu_allowlist_notifications"
+    namespace: "multiuser"
+    description: "Adds logging for which notifications are shown when the current user is the headless system user. Implementation will use a separate flag."
+    bug: "412176703"
+}
+
+flag {
+    name: "enable_explicit_static_overlay_allowlisting"
+    namespace: "multiuser"
+    description: "Allow explicit allowlisting for static overlays."
+    bug: "487778300"
+}
+
+flag {
+     name: "user_filter_refactoring"
+     namespace: "multiuser"
+     description: "Refactored some getUsers() methods to use a UserFilter object"
+     bug: "419086491"
+}
+
+flag {
+     name: "user_removal_minor_apis_2026"
+     is_exported: true
+     namespace: "multiuser"
+     description: "Expose some multi-user related methods as @TestApi / @SystemApi"
+     bug: "444663119"
+}
+
+flag {
+    name: "prevent_explicit_background_start_of_disallowed_users"
+    namespace: "multiuser"
+    description: "Prevent explicit background start of users with DISALLOW_RUN_IN_BACKGROUND restriction."
+    bug: "512884325"
+}
+
+flag {
+     name: "user_switching_dialog_show_wallpaper"
+     namespace: "multiuser"
+     description: "Show the current wallpaper as the background for the UserSwitchingDialog"
+     bug: "476060010"
+}
+
+flag {
+     name: "user_switching_dialog_animate_user_avatar"
+     namespace: "multiuser"
+     description: "Animate the user avatar as a rotating cookie in the UserSwitchingDialog"
+     bug: "433908654"
+}
+
+flag {
+     name: "credential_capture"
+     namespace: "multiuser"
+     description: "Perform authentication in the login app on desktop before switching to a user"
+     bug: "448603243"
+}
+
+flag {
+     name: "user_switching_dialog_signout_message"
+     namespace: "multiuser"
+     description: "Show a signout message when the user switch is triggered by a logout"
+     bug: "448578631"
+}
+
+flag {
+    name: "kiosk_user"
+    namespace: "multiuser"
+    description: "Enables Kiosk User type"
+    bug: "500450490"
+}
+
+flag {
+    name: "hsu_denied_location"
+    namespace: "multiuser"
+    description: "Headless System User does not have a location permission"
+    bug: "364709591"
+}
+
+flag {
+    name: "hsu_app_management"
+    namespace: "multiuser"
+    description: "Enables managing apps installed on the headless system user (User 0) from the Settings app"
+    bug: "369617679"
+}
+
+flag {
+    name: "is_vbusers_system_api"
+    is_exported: true
+    namespace: "aaos_core_contrib"
+    description: "Promote isVisibleBackgroundUsersSupported method from Test API to System API"
+    bug: "431194641"
+}
+
+flag {
+    name: "check_permission_cmd_is_user_visible"
+    namespace: "multiuser"
+    description: "Checks caller has proper permission when caller cmd user is-user-visible"
+    bug: "469077650"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "remove_explicit_call_to_start_home_activity"
+    namespace: "multiuser"
+    description: "Remove explicit call to start home activity during user switch."
+    bug: "494638791"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "singleton_process_permission_feature"
+    namespace: "multiuser"
+    description: "Gates all changes for the singleton process and permission feature."
+    bug: "503231028"
+    is_exported: true
+}
+
+flag {
+    name: "multiuser_compliance_logger_service"
+    namespace: "multiuser"
+    description: "Adds a new service to log multiuser compliance events."
+    bug: "414326600"
+}
+
+flag {
+    name: "show_bugreport_on_system_user"
+    namespace: "multiuser"
+    description: "Allows displaying the bug report button for the system user."
+    bug: "510377070"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "refactor_activities_allowlist_initialization"
+    namespace: "multiuser"
+    description: "Moves initialization of the HSU activities allowlist to UMS's constructor."
+    bug: "510858489"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }

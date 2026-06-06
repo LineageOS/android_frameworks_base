@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2023 The Android Open Source Project
+ * Copyright 2025 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,11 +24,16 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.BlendMode;
 import android.graphics.Canvas;
+import android.graphics.ComposePathEffect;
+import android.graphics.DashPathEffect;
+import android.graphics.DiscretePathEffect;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PathDashPathEffect;
+import android.graphics.PathEffect;
 import android.graphics.PathMeasure;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -39,6 +44,7 @@ import android.graphics.RenderEffect;
 import android.graphics.RenderNode;
 import android.graphics.RuntimeShader;
 import android.graphics.Shader;
+import android.graphics.SumPathEffect;
 import android.graphics.SweepGradient;
 import android.graphics.Typeface;
 import android.graphics.fonts.Font;
@@ -50,25 +56,29 @@ import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 
+import com.android.internal.widget.remotecompose.core.Limits;
 import com.android.internal.widget.remotecompose.core.MatrixAccess;
 import com.android.internal.widget.remotecompose.core.PaintContext;
-import com.android.internal.widget.remotecompose.core.Platform;
+import com.android.internal.widget.remotecompose.core.RcPlatformServices;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
 import com.android.internal.widget.remotecompose.core.operations.ClipPath;
 import com.android.internal.widget.remotecompose.core.operations.ShaderData;
 import com.android.internal.widget.remotecompose.core.operations.Utils;
-import com.android.internal.widget.remotecompose.core.operations.layout.managers.TextLayout;
+import com.android.internal.widget.remotecompose.core.operations.layout.managers.CoreText;
 import com.android.internal.widget.remotecompose.core.operations.layout.modifiers.GraphicsLayerModifierOperation;
 import com.android.internal.widget.remotecompose.core.operations.paint.PaintBundle;
 import com.android.internal.widget.remotecompose.core.operations.paint.PaintChanges;
+import com.android.internal.widget.remotecompose.core.operations.paint.PaintPathEffects;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -84,17 +94,38 @@ public class AndroidPaintContext extends PaintContext {
     Rect mTmpRect = new Rect(); // use in calculation of bounds
     RenderNode mNode = null;
     Canvas mPreviousCanvas = null;
+    private final LinkedHashMap<String, String> mPathCache =
+            new LinkedHashMap<String, String>(Limits.MAX_CACHE_ENTRIES + 1, 0.75F, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
+                    return size() > Limits.MAX_CACHE_ENTRIES;
+                }
+            };
+    private final LinkedHashMap<String, Typeface> mTypefaceCache =
+            new LinkedHashMap<String, Typeface>(Limits.MAX_CACHE_ENTRIES + 1, 0.75F, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Typeface> eldest) {
+                    return size() > Limits.MAX_CACHE_ENTRIES;
+                }
+            };
+    private final LinkedHashMap<String, Font.Builder> mFontBuilderCache =
+            new LinkedHashMap<String, Font.Builder>(Limits.MAX_CACHE_ENTRIES + 1, 0.75F, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, Font.Builder> eldest) {
+                    return size() > Limits.MAX_CACHE_ENTRIES;
+                }
+            };
 
-    public AndroidPaintContext(RemoteContext context, Canvas canvas) {
+    public AndroidPaintContext(@NonNull RemoteContext context, @NonNull Canvas canvas) {
         super(context);
         this.mCanvas = canvas;
     }
 
-    public Canvas getCanvas() {
+    public @NonNull Canvas getCanvas() {
         return mCanvas;
     }
 
-    public void setCanvas(Canvas canvas) {
+    public void setCanvas(@NonNull Canvas canvas) {
         this.mCanvas = mMainCanvas = canvas;
     }
 
@@ -425,7 +456,7 @@ public class AndroidPaintContext extends PaintContext {
     }
 
     @Override
-    public @Nullable Platform.ComputedTextLayout layoutComplexText(
+    public @Nullable RcPlatformServices.ComputedTextLayout layoutComplexText(
             int textId,
             int start,
             int end,
@@ -433,6 +464,15 @@ public class AndroidPaintContext extends PaintContext {
             int overflow,
             int maxLines,
             float maxWidth,
+            float maxHeight,
+            float letterSpacing,
+            float lineHeightAdd,
+            float lineHeightMultiplier,
+            int lineBreakStrategy,
+            int hyphenationFrequency,
+            int justificationMode,
+            boolean underline,
+            boolean strikethrough,
             int flags) {
         String str = getText(textId);
         if (str == null) {
@@ -443,38 +483,160 @@ public class AndroidPaintContext extends PaintContext {
         }
 
         TextPaint textPaint = new TextPaint();
+
+        boolean useAdvancedFeatures = (flags & PaintContext.TEXT_MEASURE_AUTOSIZE) != 0;
+
+        if (letterSpacing != 0f) {
+            mPaint.setLetterSpacing(letterSpacing);
+            useAdvancedFeatures = true;
+        }
+        if (underline) {
+            mPaint.setUnderlineText(underline);
+            useAdvancedFeatures = true;
+        }
+        if (strikethrough) {
+            mPaint.setStrikeThruText(strikethrough);
+            useAdvancedFeatures = true;
+        }
+
         textPaint.set(mPaint);
         StaticLayout.Builder staticLayoutBuilder =
                 StaticLayout.Builder.obtain(str, start, end, textPaint, (int) maxWidth);
         switch (alignment) {
-            case TextLayout.TEXT_ALIGN_RIGHT:
-            case TextLayout.TEXT_ALIGN_END:
+            case CoreText.TEXT_ALIGN_RIGHT:
+            case CoreText.TEXT_ALIGN_END:
                 staticLayoutBuilder.setAlignment(Layout.Alignment.ALIGN_OPPOSITE);
                 break;
-            case TextLayout.TEXT_ALIGN_CENTER:
+            case CoreText.TEXT_ALIGN_CENTER:
                 staticLayoutBuilder.setAlignment(Layout.Alignment.ALIGN_CENTER);
                 break;
             default:
                 staticLayoutBuilder.setAlignment(Layout.Alignment.ALIGN_NORMAL);
         }
+        boolean useEllipses = false;
         switch (overflow) {
-            case TextLayout.OVERFLOW_ELLIPSIS:
+            case CoreText.OVERFLOW_ELLIPSIS:
                 staticLayoutBuilder.setEllipsize(TextUtils.TruncateAt.END);
+                useEllipses = true;
                 break;
-            case TextLayout.OVERFLOW_MIDDLE_ELLIPSIS:
+            case CoreText.OVERFLOW_MIDDLE_ELLIPSIS:
                 staticLayoutBuilder.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                useEllipses = true;
                 break;
-            case TextLayout.OVERFLOW_START_ELLIPSIS:
+            case CoreText.OVERFLOW_START_ELLIPSIS:
                 staticLayoutBuilder.setEllipsize(TextUtils.TruncateAt.START);
+                useEllipses = true;
                 break;
             default:
         }
+
+        if (useEllipses) {
+            useAdvancedFeatures = true;
+        }
+
         staticLayoutBuilder.setMaxLines(maxLines);
         staticLayoutBuilder.setIncludePad(false);
 
+        if (lineBreakStrategy > 0) {
+            staticLayoutBuilder.setBreakStrategy(lineBreakStrategy);
+            useAdvancedFeatures = true;
+        }
+        if (hyphenationFrequency > 0) {
+            staticLayoutBuilder.setHyphenationFrequency(hyphenationFrequency);
+            useAdvancedFeatures = true;
+        }
+        if (justificationMode > 0) {
+            staticLayoutBuilder.setJustificationMode(justificationMode);
+            useAdvancedFeatures = true;
+        }
+        if (lineHeightAdd != 0f || lineHeightMultiplier != 1f) {
+            staticLayoutBuilder.setLineSpacing(lineHeightAdd, lineHeightMultiplier);
+            useAdvancedFeatures = true;
+        }
+
         StaticLayout staticLayout = staticLayoutBuilder.build();
-        return new AndroidComputedTextLayout(
-                staticLayout, staticLayout.getWidth(), staticLayout.getHeight());
+        if (useAdvancedFeatures) {
+            Rect bounds = new Rect(0, 0, 0, 0);
+            boolean isHyphenatedText = getTightBoundingBox(staticLayout, bounds);
+            int visibleLines = staticLayout.getLineCount();
+            if (bounds.height() > maxHeight
+                    && useEllipses
+                    && staticLayout.getLineCount() >= maxLines) {
+                // let's measure how many lines we can actually fit
+                int lineCount = staticLayout.getLineCount();
+                visibleLines = 0;
+                for (int i = 0; i < lineCount; i++) {
+                    float lineHeight = 0;
+
+                    lineHeight = staticLayout.getLineBottom(i, true);
+
+                    if (lineHeight < maxHeight) {
+                        visibleLines++;
+                    } else {
+                        break;
+                    }
+                }
+            }
+            return new AndroidComputedTextLayout(
+                    staticLayout, bounds.width(), bounds.height(), visibleLines, isHyphenatedText);
+        } else {
+            return new AndroidComputedTextLayout(
+                    staticLayout,
+                    staticLayout.getWidth(),
+                    staticLayout.getHeight(),
+                    staticLayout.getLineCount(),
+                    false);
+        }
+    }
+
+    /** Returns true if a line is hyphenated. */
+    public boolean isLineHyphenated(
+            @NonNull StaticLayout layout, @NonNull CharSequence originalText, int lineIndex) {
+        if (lineIndex >= layout.getLineCount() - 1) {
+            return false;
+        }
+        int lastCharIndexOnLine = layout.getLineEnd(lineIndex) - 1;
+        char charBeforeBreak = originalText.charAt(lastCharIndexOnLine);
+        char charAfterBreak = originalText.charAt(lastCharIndexOnLine + 1);
+        if (!Character.isWhitespace(charBeforeBreak) && !Character.isWhitespace(charAfterBreak)) {
+            return true;
+        }
+        return false;
+    }
+
+    /** Returns the bounding box of the static layout */
+    public boolean getTightBoundingBox(@NonNull StaticLayout layout, @NonNull Rect bounds) {
+        int lineCount = layout.getLineCount();
+        if (lineCount == 0) {
+            return false;
+        }
+
+        boolean isHyphenated = false;
+
+        int top = layout.getLineTop(0);
+        int bottom = layout.getLineBottom(lineCount - 1);
+
+        float maxContentWidth = 0f;
+        for (int i = 0; i < lineCount; i++) {
+            float lineWidth = layout.getLineMax(i);
+            if (lineWidth > maxContentWidth) {
+                maxContentWidth = lineWidth;
+            }
+        }
+
+        float minLeft = 0f;
+        for (int i = 0; i < lineCount; i++) {
+            float lineLeft = layout.getLineLeft(i);
+            if (lineLeft < minLeft) {
+                minLeft = lineLeft;
+            }
+            isHyphenated |= isLineHyphenated(layout, layout.getText(), i);
+        }
+        bounds.left = (int) minLeft;
+        bounds.top = top;
+        bounds.right = (int) maxContentWidth;
+        bounds.bottom = bottom;
+        return isHyphenated;
     }
 
     @Override
@@ -506,7 +668,8 @@ public class AndroidPaintContext extends PaintContext {
     }
 
     @Override
-    public void drawComplexText(@Nullable Platform.ComputedTextLayout computedTextLayout) {
+    public void drawComplexText(
+            @Nullable RcPlatformServices.ComputedTextLayout computedTextLayout) {
         if (computedTextLayout == null) {
             return;
         }
@@ -631,6 +794,9 @@ public class AndroidPaintContext extends PaintContext {
             new PaintChanges() {
                 private Font.Builder mFontBuilder;
                 final Matrix mTmpMatrix = new Matrix();
+                Typeface mFallbackTypeFace = Typeface.DEFAULT;
+                int mFallbackWeight = 400;
+                boolean mFallbackItalic = false;
 
                 @Override
                 public void setTextSize(float size) {
@@ -638,14 +804,27 @@ public class AndroidPaintContext extends PaintContext {
                 }
 
                 @Override
+                public void setFallbackTypeFace(int fontType, int weight, boolean italic) {
+                    Typeface typeface = Typeface.DEFAULT;
+                    switch (fontType) {
+                        case PaintBundle.FONT_TYPE_DEFAULT:
+                            break;
+                        case PaintBundle.FONT_TYPE_SERIF:
+                            typeface = Typeface.SERIF;
+                            break;
+                        case PaintBundle.FONT_TYPE_SANS_SERIF:
+                            typeface = Typeface.SANS_SERIF;
+                            break;
+                        case PaintBundle.FONT_TYPE_MONOSPACE:
+                            typeface = Typeface.MONOSPACE;
+                    }
+                    mFallbackItalic = italic;
+                    mFallbackWeight = weight;
+                    mFallbackTypeFace = typeface;
+                }
+
+                @Override
                 public void setTypeFace(int fontType, int weight, boolean italic) {
-                    int[] type =
-                            new int[] {
-                                Typeface.NORMAL,
-                                Typeface.BOLD,
-                                Typeface.ITALIC,
-                                Typeface.BOLD_ITALIC
-                            };
 
                     switch (fontType) {
                         case PaintBundle.FONT_TYPE_DEFAULT:
@@ -715,12 +894,103 @@ public class AndroidPaintContext extends PaintContext {
                  */
                 @Override
                 public void setTypeFace(@NonNull String fontType, int weight, boolean italic) {
+                    //      Utils.log(" =====  " + fontType + " , " + weight + "
+                    //      =================");
+
+                    mFontBuilder = fbFromString(fontType, weight, italic);
+                    if (mFontBuilder != null) {
+                        try {
+                            Font font = mFontBuilder.build();
+                            FontFamily.Builder fontFamilyBuilder = new FontFamily.Builder(font);
+                            FontFamily fontFamily = fontFamilyBuilder.build();
+                            Typeface typeface =
+                                    new Typeface.CustomFallbackBuilder(fontFamily)
+                                            .setSystemFallback("sans-serif")
+                                            .build();
+                            mPaint.setTypeface(typeface);
+                            return;
+                        } catch (IOException e) {
+                            String key = fontType + weight + italic;
+                            mFontBuilderCache.put(key, null); // block further lookups
+                        }
+                    }
+                    Typeface tf = tfFromString(fontType, weight, italic);
+                    if (tf != null) {
+                        mPaint.setTypeface(tf);
+                        return;
+                    }
+
+                    if (mFallbackTypeFace != null) {
+                        mPaint.setTypeface(mFallbackTypeFace);
+                    }
+                }
+
+                private Typeface tfFromString(String fontType, int weight, boolean italic) {
+                    String key = fontType + weight + italic;
+                    if (mTypefaceCache.containsKey(key)) {
+                        return mTypefaceCache.get(key);
+                    }
+
+                    Typeface typeface =
+                            createTypeface(
+                                    fontType,
+                                    weight,
+                                    italic,
+                                    mFallbackTypeFace,
+                                    mFallbackWeight,
+                                    mFallbackItalic);
+                    mTypefaceCache.put(key, typeface);
+                    return typeface;
+                }
+
+                private Typeface createTypeface(
+                        String fontType,
+                        int weight,
+                        boolean italic,
+                        Typeface fallbackTypeface,
+                        int fallbackWeight,
+                        boolean fallbackItalic) {
+
+                    Typeface basePrimary = Typeface.create(fontType, Typeface.NORMAL);
+
+                    boolean primaryFound =
+                            !basePrimary.equals(Typeface.DEFAULT)
+                                    || (fontType != null
+                                            && fontType.equalsIgnoreCase("sans-serif"));
+
+                    if (primaryFound) {
+                        try {
+
+                            return Typeface.create(basePrimary, weight, italic);
+                        } catch (Exception ignored) {
+
+                        }
+                    }
+
+                    try {
+                        return Typeface.create(fallbackTypeface, fallbackWeight, fallbackItalic);
+                    } catch (Exception e) {
+                        return fallbackTypeface;
+                    }
+                }
+
+                private Font.Builder fbFromString(String fontType, int weight, boolean italic) {
+                    String key = fontType + weight + italic;
                     String path = getFontPath(fontType);
-                    mFontBuilder = new Font.Builder(new File(path));
-                    mFontBuilder.setWeight(weight);
-                    mFontBuilder.setSlant(
-                            (italic) ? FontStyle.FONT_SLANT_ITALIC : FontStyle.FONT_SLANT_UPRIGHT);
+                    if (path == null) {
+                        return null;
+                    }
+                    if (mFontBuilderCache.containsKey(key)) {
+                        return mFontBuilderCache.get(key);
+                    }
+
+                    Font.Builder fb = new Font.Builder(new File(path));
+                    fb.setWeight(weight);
+                    fb.setSlant(
+                            italic ? FontStyle.FONT_SLANT_ITALIC : FontStyle.FONT_SLANT_UPRIGHT);
                     setAxis(null);
+                    mFontBuilderCache.put(key, fb);
+                    return fb;
                 }
 
                 private Font.Builder createFontBuilder(byte[] data, int weight, boolean italic) {
@@ -732,12 +1002,15 @@ public class AndroidPaintContext extends PaintContext {
                     mFontBuilder = new Font.Builder(buffer);
                     mFontBuilder.setWeight(weight);
                     mFontBuilder.setSlant(
-                            (italic) ? FontStyle.FONT_SLANT_ITALIC : FontStyle.FONT_SLANT_UPRIGHT);
+                            italic ? FontStyle.FONT_SLANT_ITALIC : FontStyle.FONT_SLANT_UPRIGHT);
                     setAxis(null);
                     return mFontBuilder;
                 }
 
                 private void setAxis(FontVariationAxis[] axis) {
+                    if (mFontBuilder == null) {
+                        return;
+                    }
                     Font font = null;
                     try {
                         if (axis != null) {
@@ -758,25 +1031,32 @@ public class AndroidPaintContext extends PaintContext {
                     mPaint.setTypeface(typeface);
                 }
 
+                /** This caches the result of queries. (including null results) */
                 private String getFontPath(String fontName) {
+                    if (mPathCache.containsKey(fontName)) {
+                        return mPathCache.get(fontName);
+                    }
                     File fontsDir = new File(SYSTEM_FONTS_PATH);
                     if (!fontsDir.exists() || !fontsDir.isDirectory()) {
                         System.err.println("System fonts directory not found");
+                        mPathCache.put(fontName, null);
                         return null;
                     }
 
                     File[] fontFiles = fontsDir.listFiles();
                     if (fontFiles == null) {
                         System.err.println("Unable to list font files");
+                        mPathCache.put(fontName, null);
                         return null;
                     }
-                    fontName = fontName.toLowerCase(Locale.ROOT);
+                    String fontNameLower = fontName.toLowerCase(Locale.ROOT);
                     for (File fontFile : fontFiles) {
-                        if (fontFile.getName().toLowerCase(Locale.ROOT).contains(fontName)) {
+                        if (fontFile.getName().toLowerCase(Locale.ROOT).contains(fontNameLower)) {
+                            mPathCache.put(fontName, fontFile.getAbsolutePath());
                             return fontFile.getAbsolutePath();
                         }
                     }
-                    System.err.println("font \"" + fontName + "\" not found");
+                    mPathCache.put(fontName, null);
                     return null;
                 }
 
@@ -842,6 +1122,61 @@ public class AndroidPaintContext extends PaintContext {
                 }
 
                 @Override
+                public void setPathEffect(@Nullable float[] pathEffect) {
+                    if (pathEffect == null) {
+                        mPaint.setPathEffect(null);
+                        return;
+                    }
+                    PaintPathEffects pe = PaintPathEffects.parse(pathEffect, 0);
+                    mPaint.setPathEffect(getPathEffect(pe));
+                }
+
+                private PathEffect getPathEffect(PaintPathEffects pe) {
+                    if (pe == null) {
+                        return null;
+                    }
+                    int type = pe.getType();
+                    PathEffect ret;
+                    switch (type) {
+                        case PaintPathEffects.DASH:
+                            PaintPathEffects.Dash dash = (PaintPathEffects.Dash) pe;
+                            ret = new DashPathEffect(dash.mIntervals, dash.mPhase);
+                            break;
+                        case PaintPathEffects.DISCRETE_PATH:
+                            PaintPathEffects.Discrete discrete = (PaintPathEffects.Discrete) pe;
+                            ret =
+                                    new DiscretePathEffect(
+                                            discrete.mSegmentLength, discrete.mDeviation);
+                            break;
+                        case PaintPathEffects.PATH_DASH:
+                            PaintPathEffects.PathDash pathDash = (PaintPathEffects.PathDash) pe;
+                            ret =
+                                    new PathDashPathEffect(
+                                            getPath(pathDash.mShapeId, 0f, 1f),
+                                            pathDash.mAdvance,
+                                            pathDash.mPhase,
+                                            PathDashPathEffect.Style.values()[pathDash.mStyle]);
+                            break;
+                        case PaintPathEffects.SUM:
+                            PaintPathEffects.Sum sum = (PaintPathEffects.Sum) pe;
+                            ret =
+                                    new SumPathEffect(
+                                            getPathEffect(sum.mFirst), getPathEffect(sum.mSecond));
+                            break;
+                        case PaintPathEffects.COMPOSE:
+                            PaintPathEffects.Compose compose = (PaintPathEffects.Compose) pe;
+                            ret =
+                                    new ComposePathEffect(
+                                            getPathEffect(compose.mOuterPE),
+                                            getPathEffect(compose.mInnerPE));
+                            break;
+                        default:
+                            ret = null;
+                    }
+                    return ret;
+                }
+
+                @Override
                 public void setStrokeWidth(float width) {
                     mPaint.setStrokeWidth(width);
                 }
@@ -878,7 +1213,15 @@ public class AndroidPaintContext extends PaintContext {
                     for (int i = 0; i < names.length; i++) {
                         String name = names[i];
                         float[] val = data.getUniformFloats(name);
-                        shader.setFloatUniform(name, val);
+                        if (val.length == 1 && Float.isNaN(val[0])) {
+                            // check if dynamic array
+                            float[] values =
+                                    mContext.getCollectionsAccess()
+                                            .getDynamicFloats(Utils.idFromNan(val[0]));
+                            shader.setFloatUniform(name, values);
+                        } else {
+                            shader.setFloatUniform(name, val);
+                        }
                     }
                     names = data.getUniformIntegerNames();
                     for (int i = 0; i < names.length; i++) {
@@ -950,7 +1293,7 @@ public class AndroidPaintContext extends PaintContext {
                 @Override
                 public void setLinearGradient(
                         @NonNull int[] colors,
-                        @NonNull float[] stops,
+                        @Nullable float[] stops,
                         float startX,
                         float startY,
                         float endX,
@@ -970,7 +1313,7 @@ public class AndroidPaintContext extends PaintContext {
                 @Override
                 public void setRadialGradient(
                         @NonNull int[] colors,
-                        @NonNull float[] stops,
+                        @Nullable float[] stops,
                         float centerX,
                         float centerY,
                         float radius,
@@ -983,7 +1326,7 @@ public class AndroidPaintContext extends PaintContext {
                 @Override
                 public void setSweepGradient(
                         @NonNull int[] colors,
-                        @NonNull float[] stops,
+                        @Nullable float[] stops,
                         float centerX,
                         float centerY) {
                     mPaint.setShader(new SweepGradient(centerX, centerY, colors, stops));
@@ -1155,6 +1498,7 @@ public class AndroidPaintContext extends PaintContext {
     private Path getPath(int id, float start, float end) {
         AndroidRemoteContext androidContext = (AndroidRemoteContext) mContext;
         Path p = (Path) androidContext.mRemoteComposeState.getPath(id);
+        int w = androidContext.mRemoteComposeState.getPathWinding(id);
         if (p != null) {
             return p;
         }
@@ -1162,6 +1506,17 @@ public class AndroidPaintContext extends PaintContext {
         float[] pathData = androidContext.mRemoteComposeState.getPathData(id);
         if (pathData != null) {
             FloatsToPath.genPath(path, pathData, start, end);
+            switch (w) {
+                case 1:
+                    path.setFillType(Path.FillType.EVEN_ODD);
+                    break;
+                case 2:
+                    path.setFillType(Path.FillType.INVERSE_EVEN_ODD);
+                    break;
+                case 3:
+                    path.setFillType(Path.FillType.INVERSE_WINDING);
+                    break;
+            }
             androidContext.mRemoteComposeState.putPath(id, path);
         }
 

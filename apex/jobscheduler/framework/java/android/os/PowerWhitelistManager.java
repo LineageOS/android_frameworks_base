@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,7 +37,6 @@ import java.util.List;
  * time.
  *
  * @deprecated Use {@link PowerExemptionManager} instead
- * @hide
  */
 @SystemApi
 @Deprecated
@@ -65,9 +65,7 @@ public class PowerWhitelistManager {
      */
     public static final int EVENT_MMS = PowerExemptionManager.EVENT_MMS;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"EVENT_"}, value = {
             EVENT_UNSPECIFIED,
@@ -91,8 +89,8 @@ public class PowerWhitelistManager {
 
     /**
      * The list of temp allowlist types.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "TEMPORARY_ALLOWLIST_TYPE_" }, value = {
             TEMPORARY_ALLOWLIST_TYPE_FOREGROUND_SERVICE_ALLOWED,
             TEMPORARY_ALLOWLIST_TYPE_FOREGROUND_SERVICE_NOT_ALLOWED,
@@ -101,10 +99,11 @@ public class PowerWhitelistManager {
     public @interface TempAllowListType {}
 
     /* Reason code for BG-FGS-launch. */
+
     /**
      * BG-FGS-launch is denied.
-     * @hide
      */
+    @Hide
     public static final int REASON_DENIED = PowerExemptionManager.REASON_DENIED;
 
     /* Reason code range 0-9 are reserved for default reasons */
@@ -118,67 +117,89 @@ public class PowerWhitelistManager {
     public static final int REASON_OTHER = PowerExemptionManager.REASON_OTHER;
 
     /* Reason code range 10-49 are reserved for BG-FGS-launch allowed proc states */
-    /** @hide */
+
+    @Hide
     public static final int REASON_PROC_STATE_PERSISTENT =
             PowerExemptionManager.REASON_PROC_STATE_PERSISTENT;
-    /** @hide */
+
+    @Hide
     public static final int REASON_PROC_STATE_PERSISTENT_UI =
             PowerExemptionManager.REASON_PROC_STATE_PERSISTENT_UI;
-    /** @hide */
+
+    @Hide
     public static final int REASON_PROC_STATE_TOP = PowerExemptionManager.REASON_PROC_STATE_TOP;
-    /** @hide */
+
+    @Hide
     public static final int REASON_PROC_STATE_BTOP = PowerExemptionManager.REASON_PROC_STATE_BTOP;
-    /** @hide */
+
+    @Hide
     public static final int REASON_PROC_STATE_FGS = PowerExemptionManager.REASON_PROC_STATE_FGS;
-    /** @hide */
+
+    @Hide
     public static final int REASON_PROC_STATE_BFGS = PowerExemptionManager.REASON_PROC_STATE_BFGS;
 
     /* Reason code range 50-99 are reserved for BG-FGS-launch allowed reasons */
-    /** @hide */
+
+    @Hide
     public static final int REASON_UID_VISIBLE = PowerExemptionManager.REASON_UID_VISIBLE;
-    /** @hide */
+
+    @Hide
     public static final int REASON_SYSTEM_UID = PowerExemptionManager.REASON_SYSTEM_UID;
-    /** @hide */
+
+    @Hide
     public static final int REASON_ACTIVITY_STARTER = PowerExemptionManager.REASON_ACTIVITY_STARTER;
-    /** @hide */
+
+    @Hide
     public static final int REASON_START_ACTIVITY_FLAG =
             PowerExemptionManager.REASON_START_ACTIVITY_FLAG;
-    /** @hide */
+
+    @Hide
     public static final int REASON_FGS_BINDING = PowerExemptionManager.REASON_FGS_BINDING;
-    /** @hide */
-    public static final int REASON_DEVICE_OWNER = PowerExemptionManager.REASON_DEVICE_OWNER;
-    /** @hide */
-    public static final int REASON_PROFILE_OWNER = PowerExemptionManager.REASON_PROFILE_OWNER;
-    /** @hide */
+
+    @Hide
+    public static final int REASON_DEVICE_DPC = PowerExemptionManager.REASON_DEVICE_DPC;
+
+    @Hide
+    public static final int REASON_USER_DPC = PowerExemptionManager.REASON_USER_DPC;
+
+    @Hide
     public static final int REASON_COMPANION_DEVICE_MANAGER =
             PowerExemptionManager.REASON_COMPANION_DEVICE_MANAGER;
+
     /**
      * START_ACTIVITIES_FROM_BACKGROUND permission.
-     * @hide
      */
+    @Hide
     public static final int REASON_BACKGROUND_ACTIVITY_PERMISSION =
             PowerExemptionManager.REASON_BACKGROUND_ACTIVITY_PERMISSION;
+
     /**
      * START_FOREGROUND_SERVICES_FROM_BACKGROUND permission.
-     * @hide
      */
+    @Hide
     public static final int REASON_BACKGROUND_FGS_PERMISSION =
             PowerExemptionManager.REASON_BACKGROUND_FGS_PERMISSION;
-    /** @hide */
+
+    @Hide
     public static final int REASON_INSTR_BACKGROUND_ACTIVITY_PERMISSION =
             PowerExemptionManager.REASON_INSTR_BACKGROUND_ACTIVITY_PERMISSION;
-    /** @hide */
+
+    @Hide
     public static final int REASON_INSTR_BACKGROUND_FGS_PERMISSION =
             PowerExemptionManager.REASON_INSTR_BACKGROUND_FGS_PERMISSION;
-    /** @hide */
+
+    @Hide
     public static final int REASON_SYSTEM_ALERT_WINDOW_PERMISSION =
             PowerExemptionManager.REASON_SYSTEM_ALERT_WINDOW_PERMISSION;
-    /** @hide */
+
+    @Hide
     public static final int REASON_DEVICE_DEMO_MODE = PowerExemptionManager.REASON_DEVICE_DEMO_MODE;
-    /** @hide */
+
+    @Hide
     public static final int REASON_ALLOWLISTED_PACKAGE =
             PowerExemptionManager.REASON_ALLOWLISTED_PACKAGE;
-    /** @hide */
+
+    @Hide
     public static final int REASON_APPOP = PowerExemptionManager.REASON_APPOP;
 
     /* BG-FGS-launch is allowed by temp-allowlist or system-allowlist.
@@ -204,122 +225,142 @@ public class PowerWhitelistManager {
             PowerExemptionManager.REASON_ACTIVITY_RECOGNITION;
 
     /* Reason code range 200-299 are reserved for broadcast actions */
+
     /**
      * Broadcast ACTION_BOOT_COMPLETED.
-     * @hide
      */
+    @Hide
     public static final int REASON_BOOT_COMPLETED = PowerExemptionManager.REASON_BOOT_COMPLETED;
+
     /**
      * Broadcast ACTION_PRE_BOOT_COMPLETED.
-     * @hide
      */
+    @Hide
     public static final int REASON_PRE_BOOT_COMPLETED =
             PowerExemptionManager.REASON_PRE_BOOT_COMPLETED;
+
     /**
      * Broadcast ACTION_LOCKED_BOOT_COMPLETED.
-     * @hide
      */
+    @Hide
     public static final int REASON_LOCKED_BOOT_COMPLETED =
             PowerExemptionManager.REASON_LOCKED_BOOT_COMPLETED;
 
     /* Reason code range 300-399 are reserved for other internal reasons */
+
     /**
      * Device idle system allowlist, including EXCEPT-IDLE
-     * @hide
      */
+    @Hide
     public static final int REASON_SYSTEM_ALLOW_LISTED =
             PowerExemptionManager.REASON_SYSTEM_ALLOW_LISTED;
-    /** @hide */
+
+    @Hide
     public static final int REASON_ALARM_MANAGER_ALARM_CLOCK =
             PowerExemptionManager.REASON_ALARM_MANAGER_ALARM_CLOCK;
+
     /**
      * AlarmManagerService.
-     * @hide
      */
+    @Hide
     public static final int REASON_ALARM_MANAGER_WHILE_IDLE =
             PowerExemptionManager.REASON_ALARM_MANAGER_WHILE_IDLE;
+
     /**
      * ActiveServices.
-     * @hide
      */
+    @Hide
     public static final int REASON_SERVICE_LAUNCH = PowerExemptionManager.REASON_SERVICE_LAUNCH;
+
     /**
      * KeyChainSystemService.
-     * @hide
      */
+    @Hide
     public static final int REASON_KEY_CHAIN = PowerExemptionManager.REASON_KEY_CHAIN;
+
     /**
      * PackageManagerService.
-     * @hide
      */
+    @Hide
     public static final int REASON_PACKAGE_VERIFIER = PowerExemptionManager.REASON_PACKAGE_VERIFIER;
+
     /**
      * SyncManager.
-     * @hide
      */
+    @Hide
     public static final int REASON_SYNC_MANAGER = PowerExemptionManager.REASON_SYNC_MANAGER;
+
     /**
      * DomainVerificationProxyV1.
-     * @hide
      */
+    @Hide
     public static final int REASON_DOMAIN_VERIFICATION_V1 =
             PowerExemptionManager.REASON_DOMAIN_VERIFICATION_V1;
+
     /**
      * DomainVerificationProxyV2.
-     * @hide
      */
+    @Hide
     public static final int REASON_DOMAIN_VERIFICATION_V2 =
             PowerExemptionManager.REASON_DOMAIN_VERIFICATION_V2;
-    /** @hide */
+
+    @Hide
     public static final int REASON_VPN = 309;
+
     /**
      * NotificationManagerService.
-     * @hide
      */
+    @Hide
     public static final int REASON_NOTIFICATION_SERVICE =
             PowerExemptionManager.REASON_NOTIFICATION_SERVICE;
+
     /**
      * Broadcast ACTION_MY_PACKAGE_REPLACED.
-     * @hide
      */
+    @Hide
     public static final int REASON_PACKAGE_REPLACED = PowerExemptionManager.REASON_PACKAGE_REPLACED;
+
     /**
      * LocationProvider.
-     * @hide
      */
     @SystemApi
     public static final int REASON_LOCATION_PROVIDER =
             PowerExemptionManager.REASON_LOCATION_PROVIDER;
+
     /**
      * MediaButtonReceiver.
-     * @hide
      */
+    @Hide
     public static final int REASON_MEDIA_BUTTON = PowerExemptionManager.REASON_MEDIA_BUTTON;
+
     /**
      * InboundSmsHandler.
-     * @hide
      */
+    @Hide
     public static final int REASON_EVENT_SMS = PowerExemptionManager.REASON_EVENT_SMS;
+
     /**
      * InboundSmsHandler.
-     * @hide
      */
+    @Hide
     public static final int REASON_EVENT_MMS = PowerExemptionManager.REASON_EVENT_MMS;
+
     /**
      * Shell app.
-     * @hide
      */
+    @Hide
     public static final int REASON_SHELL = PowerExemptionManager.REASON_SHELL;
+
     /**
      * Tile onClick event
-     * @hide
      */
+    @Hide
     public static final int REASON_TILE_ONCLICK = PowerExemptionManager.REASON_TILE_ONCLICK;
 
     /**
      * The list of BG-FGS-Launch and temp-allowlist reason code.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "REASON_" }, value = {
             // BG-FGS-Launch reasons.
             REASON_DENIED,
@@ -336,8 +377,8 @@ public class PowerWhitelistManager {
             REASON_ACTIVITY_STARTER,
             REASON_START_ACTIVITY_FLAG,
             REASON_FGS_BINDING,
-            REASON_DEVICE_OWNER,
-            REASON_PROFILE_OWNER,
+            REASON_DEVICE_DPC,
+            REASON_USER_DPC,
             REASON_COMPANION_DEVICE_MANAGER,
             REASON_BACKGROUND_ACTIVITY_PERMISSION,
             REASON_BACKGROUND_FGS_PERMISSION,
@@ -376,9 +417,7 @@ public class PowerWhitelistManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ReasonCode {}
 
-    /**
-     * @hide
-     */
+    @Hide
     public PowerWhitelistManager(@NonNull Context context) {
         mContext = context;
         mService = context.getSystemService(DeviceIdleManager.class).getService();
@@ -414,8 +453,8 @@ public class PowerWhitelistManager {
      * @param includingIdle Set to true if the app should be allowlisted from device idle as well
      *                      as other power save restrictions
      * @deprecated Use {@link PowerExemptionManager#getAllowListedAppIds(boolean)} instead
-     * @hide
      */
+    @Hide
     @Deprecated
     @NonNull
     public int[] getWhitelistedAppIds(boolean includingIdle) {
@@ -429,8 +468,8 @@ public class PowerWhitelistManager {
      * @param includingIdle Set to true if the app should be allowlisted from device
      *                      idle as well as other power save restrictions
      * @deprecated Use {@link PowerExemptionManager#isAllowListed(String, boolean)} instead
-     * @hide
      */
+    @Hide
     @Deprecated
     public boolean isWhitelisted(@NonNull String packageName, boolean includingIdle) {
         return mPowerExemptionManager.isAllowListed(packageName, includingIdle);
@@ -526,10 +565,10 @@ public class PowerWhitelistManager {
     }
 
     /**
-     * @hide
      *
      * @deprecated Use {@link PowerExemptionManager#getReasonCodeFromProcState(int)} instead
      */
+    @Hide
     @Deprecated
     public static @ReasonCode int getReasonCodeFromProcState(int procState) {
         return PowerExemptionManager.getReasonCodeFromProcState(procState);
@@ -537,11 +576,11 @@ public class PowerWhitelistManager {
 
     /**
      * Return string name of the integer reason code.
-     * @hide
      * @param reasonCode
      * @return string name of the reason code.
      * @deprecated Use {@link PowerExemptionManager#reasonCodeToString(int)} instead
      */
+    @Hide
     @Deprecated
     public static String reasonCodeToString(@ReasonCode int reasonCode) {
         return PowerExemptionManager.reasonCodeToString(reasonCode);

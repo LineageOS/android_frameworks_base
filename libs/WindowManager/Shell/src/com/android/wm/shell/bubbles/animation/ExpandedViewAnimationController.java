@@ -74,21 +74,8 @@ public interface ExpandedViewAnimationController {
      */
     void animateForImeVisibilityChange(boolean visible);
 
-    /**
-     * Whether this controller should also animate the expansion for the bubble
-     */
-    boolean shouldAnimateExpansion();
-
-    /**
-     * Animate the expansion of the bubble.
-     *
-     * @param startDelayMillis how long to delay starting the expansion animation
-     * @param after runnable to run after the animation is complete
-     * @param collapsePosition the position on screen the stack will collapse to (and expand from)
-     * @param bubblePosition the position of the bubble on screen that the view is associated with
-     */
-    void animateExpansion(long startDelayMillis, Runnable after, PointF collapsePosition,
-            PointF bubblePosition);
+    /** Cancels the clip animation if it's running. */
+    void cancelClipAnimation();
 
     /**
      * Reset the view to fully expanded state

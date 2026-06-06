@@ -124,7 +124,7 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
         if (mPowerThrottlingConfigData != null) {
             mCustomAnimationRateDeviceConfig = mPowerThrottlingConfigData.customAnimationRate;
         }
-        mThermalLevelListener = new ThermalLevelListener(handler);
+        mThermalLevelListener = new ThermalLevelListener(handler, injector.getThermalService());
         mPmicMonitor =
             injector.getPmicMonitor(this::recalculatePowerQuotaChange,
                     mThermalLevelListener.getThermalService(),
@@ -137,6 +137,11 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
             loadOverrideData();
             start();
         });
+    }
+
+    @VisibleForTesting
+    ThermalLevelListener getThermalLevelListener() {
+        return mThermalLevelListener;
     }
 
     //region BrightnessStateModifier
@@ -284,7 +289,9 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
                     }
                 }
             } else { // Current power consumed is under the quota.
-                targetBrightnessCap = PowerManager.BRIGHTNESS_MAX;
+                float brightnessCap =
+                    (powerQuota / mCurrentAvgPowerConsumed) * mCurrentBrightness;
+                targetBrightnessCap = Math.min(brightnessCap, PowerManager.BRIGHTNESS_MAX);
             }
         }
 
@@ -376,16 +383,15 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
         mPmicMonitor.stop();
     }
 
-    private final class ThermalLevelListener extends IThermalEventListener.Stub {
+    final class ThermalLevelListener extends IThermalEventListener.Stub {
         private final Handler mHandler;
         private IThermalService mThermalService;
         private boolean mStarted;
 
-        ThermalLevelListener(Handler handler) {
+        ThermalLevelListener(Handler handler, IThermalService thermalService) {
             mHandler = handler;
             mStarted = false;
-            mThermalService = IThermalService.Stub.asInterface(
-                    ServiceManager.getService(Context.THERMAL_SERVICE));
+            mThermalService = thermalService;
         }
 
         IThermalService getThermalService() {
@@ -410,6 +416,9 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
 
         @Override
         public void notifyThrottling(Temperature temp) {
+            if (!mStarted) {
+                return;
+            }
             @Temperature.ThrottlingStatus int status = temp.getStatus();
             if (status >= Temperature.THROTTLING_LIGHT) {
                 Slog.d(TAG, "Activating pmic monitor due to thermal state:" + status);
@@ -418,6 +427,8 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
                 if (!mPmicMonitor.isStopped()) {
                     mHandler.post(() -> deactivatePmicMonitor(status));
                 }
+                // reset power and remove the brightness cap.
+                recalculatePowerQuotaChange(0, status);
             }
         }
 
@@ -474,6 +485,11 @@ class BrightnessPowerModifier implements BrightnessStateModifier,
                                    int pollingMinTimeMillis) {
             return new PmicMonitor(powerChangeListener, thermalService, pollingMaxTimeMillis,
                                         pollingMinTimeMillis);
+        }
+
+        IThermalService getThermalService() {
+            return IThermalService.Stub.asInterface(
+                    ServiceManager.getService(Context.THERMAL_SERVICE));
         }
 
         DeviceConfigParameterProvider getDeviceConfigParameterProvider() {

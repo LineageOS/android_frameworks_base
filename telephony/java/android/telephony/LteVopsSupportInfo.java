@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -29,12 +30,11 @@ import java.util.Objects;
 
 /**
  * Class stores information related to LTE network VoPS support
- * @hide
  */
 @SystemApi
 public final class LteVopsSupportInfo extends VopsSupportInfo {
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             value = {LTE_STATUS_NOT_AVAILABLE, LTE_STATUS_SUPPORTED,
@@ -163,7 +163,7 @@ public final class LteVopsSupportInfo extends VopsSupportInfo {
         }
     };
 
-    /** @hide */
+    @Hide
     protected static LteVopsSupportInfo createFromParcelBody(Parcel in) {
         return new LteVopsSupportInfo(in);
     }

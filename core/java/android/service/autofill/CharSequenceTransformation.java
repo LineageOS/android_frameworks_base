@@ -72,7 +72,6 @@ public final class CharSequenceTransformation extends InternalTransformation imp
         mFields = builder.mFields;
     }
 
-    /** @hide */
     @Override
     @TestApi
     public void apply(@NonNull ValueFinder finder, @NonNull RemoteViews parentTemplate,

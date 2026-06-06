@@ -18,6 +18,7 @@ package android.net.wifi.sharedconnectivity.app;
 
 import static android.net.wifi.WifiAnnotations.SecurityType;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,8 +38,6 @@ import java.util.Set;
  * A data class representing a hotspot network.
  * This class is used in IPC calls between the implementer of {@link SharedConnectivityService} and
  * the consumers of {@link com.android.wifitrackerlib}.
- *
- * @hide
  */
 @SystemApi
 public final class HotspotNetwork implements Parcelable {
@@ -62,9 +61,7 @@ public final class HotspotNetwork implements Parcelable {
      */
     public static final int NETWORK_TYPE_ETHERNET = 3;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             NETWORK_TYPE_UNKNOWN,
@@ -379,9 +376,8 @@ public final class HotspotNetwork implements Parcelable {
 
     /**
      * Creates a {@link HotspotNetwork} object from a parcel.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static HotspotNetwork readFromParcel(@NonNull Parcel in) {
         return new HotspotNetwork(in.readLong(), NetworkProviderInfo.readFromParcel(in),

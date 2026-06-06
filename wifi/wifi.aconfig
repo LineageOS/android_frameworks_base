@@ -64,3 +64,19 @@ flag {
     description: "Add an API to remove all certificates stored in WifiKeystore"
     bug: "365543479"
 }
+
+flag {
+    name: "deprecate_wificond"
+    is_exported: true
+    namespace: "wifi"
+    description: "Deprecate wificond APIs since functionality is moving to the Wi-Fi mainline module."
+    bug: "447652144"
+}
+
+flag {
+    name: "wifi_scan_result_interceptor"
+    is_exported: true
+    namespace: "wifi"
+    description: "Add new API to intercept and override wifi scan results"
+    bug: "514838447"
+}

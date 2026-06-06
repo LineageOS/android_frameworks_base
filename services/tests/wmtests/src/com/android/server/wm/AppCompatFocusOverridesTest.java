@@ -19,8 +19,12 @@ package com.android.server.wm;
 import static android.content.pm.ActivityInfo.OVERRIDE_ENABLE_COMPAT_FAKE_FOCUS;
 import static android.view.WindowManager.PROPERTY_COMPAT_ENABLE_FAKE_FOCUS;
 
+import static com.android.window.flags.Flags.FLAG_APP_COMPAT_PROPERTIES_CACHING;
+
 import android.compat.testing.PlatformCompatChangeRule;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.annotation.NonNull;
 
@@ -43,7 +47,11 @@ import java.util.function.Consumer;
  */
 @Presubmit
 @RunWith(WindowTestRunner.class)
+@EnableFlags(FLAG_APP_COMPAT_PROPERTIES_CACHING)
 public class AppCompatFocusOverridesTest extends WindowTestsBase {
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Rule
     public TestRule compatChangeRule = new PlatformCompatChangeRule();

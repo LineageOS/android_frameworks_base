@@ -18,6 +18,7 @@ package android.telephony.ims;
 
 import android.Manifest;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -60,8 +61,8 @@ public class RcsUceAdapter {
      * SIP OPTIONS. If set, the RcsFeature should support capability exchange. If not set, this
      * RcsFeature should not publish capabilities or service capability requests.
      * @deprecated Use {@link ImsRcsManager#CAPABILITY_TYPE_OPTIONS_UCE} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int CAPABILITY_TYPE_OPTIONS_UCE = 1 << 0;
 
@@ -70,7 +71,6 @@ public class RcsUceAdapter {
      * presence server. If set, the RcsFeature should support capability exchange. If not set, this
      * RcsFeature should not publish capabilities or service capability requests.
      * @deprecated Use {@link ImsRcsManager#CAPABILITY_TYPE_PRESENCE_UCE} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -78,8 +78,8 @@ public class RcsUceAdapter {
 
     /**
      * @deprecated Use {@link ImsRcsManager.RcsImsCapabilityFlag} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "CAPABILITY_TYPE_", value = {
@@ -90,14 +90,12 @@ public class RcsUceAdapter {
 
     /**
      * An unknown error has caused the request to fail.
-     * @hide
      */
     @SystemApi
     public static final int ERROR_GENERIC_FAILURE = 1;
 
     /**
      * The carrier network does not have UCE support enabled for this subscriber.
-     * @hide
      */
     @SystemApi
     public static final int ERROR_NOT_ENABLED = 2;
@@ -105,14 +103,12 @@ public class RcsUceAdapter {
     /**
      * The data network that the device is connected to does not support UCE currently (e.g. it is
      * 1x only currently).
-     * @hide
      */
     @SystemApi
     public static final int ERROR_NOT_AVAILABLE = 3;
 
     /**
      * The network has responded with SIP 403 error and a reason "User not registered."
-     * @hide
      */
     @SystemApi
     public static final int ERROR_NOT_REGISTERED = 4;
@@ -120,14 +116,12 @@ public class RcsUceAdapter {
     /**
      * The network has responded to this request with a SIP 403 error and reason "not authorized for
      * presence" for this subscriber.
-     * @hide
      */
     @SystemApi
     public static final int ERROR_NOT_AUTHORIZED = 5;
 
     /**
      * The network has responded to this request with a SIP 403 error and no reason.
-     * @hide
      */
     @SystemApi
     public static final int ERROR_FORBIDDEN = 6;
@@ -135,7 +129,6 @@ public class RcsUceAdapter {
     /**
      * The contact URI requested is not provisioned for voice or it is not known as an IMS
      * subscriber to the carrier network.
-     * @hide
      */
     @SystemApi
     public static final int ERROR_NOT_FOUND = 7;
@@ -143,7 +136,6 @@ public class RcsUceAdapter {
     /**
      * The capabilities request contained too many URIs for the carrier network to handle. Retry
      * with a lower number of contact numbers. The number varies per carrier.
-     * @hide
      */
     @SystemApi
     // TODO: Try to integrate this into the API so that the service will split based on carrier.
@@ -151,21 +143,18 @@ public class RcsUceAdapter {
 
     /**
      * The network did not respond to the capabilities request before the request timed out.
-     * @hide
      */
     @SystemApi
     public static final int ERROR_REQUEST_TIMEOUT = 9;
 
     /**
      * The request failed due to the service having insufficient memory.
-     * @hide
      */
     @SystemApi
     public static final int ERROR_INSUFFICIENT_MEMORY = 10;
 
     /**
      * The network was lost while trying to complete the request.
-     * @hide
      */
     @SystemApi
     public static final int ERROR_LOST_NETWORK = 11;
@@ -173,12 +162,11 @@ public class RcsUceAdapter {
     /**
      * The network is temporarily unavailable or busy. Retries should only be done after the retry
      * time returned in {@link CapabilitiesCallback#onError} has elapsed.
-     * @hide
      */
     @SystemApi
     public static final int ERROR_SERVER_UNAVAILABLE = 12;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ERROR_", value = {
             ERROR_GENERIC_FAILURE,
@@ -198,28 +186,24 @@ public class RcsUceAdapter {
 
     /**
      * A capability update has been requested but the reason is unknown.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_UNKNOWN = 0;
 
     /**
      * A capability update has been requested due to the Entity Tag (ETag) expiring.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_ETAG_EXPIRED = 1;
 
     /**
      * A capability update has been requested due to moving to LTE with VoPS disabled.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_MOVE_TO_LTE_VOPS_DISABLED = 2;
 
     /**
      * A capability update has been requested due to moving to LTE with VoPS enabled.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_MOVE_TO_LTE_VOPS_ENABLED = 3;
@@ -227,7 +211,6 @@ public class RcsUceAdapter {
     /**
      * A capability update has been requested due to moving to eHRPD.
      * @deprecated Legacy CDMA is unsupported.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -235,61 +218,53 @@ public class RcsUceAdapter {
 
     /**
      * A capability update has been requested due to moving to HSPA+.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_MOVE_TO_HSPAPLUS = 5;
 
     /**
      * A capability update has been requested due to moving to 3G.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_MOVE_TO_3G = 6;
 
     /**
      * A capability update has been requested due to moving to 2G.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_MOVE_TO_2G = 7;
 
     /**
      * A capability update has been requested due to moving to WLAN
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_MOVE_TO_WLAN = 8;
 
     /**
      * A capability update has been requested due to moving to IWLAN
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_MOVE_TO_IWLAN = 9;
 
     /**
      * A capability update has been requested due to moving to 5G NR with VoPS disabled.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_MOVE_TO_NR5G_VOPS_DISABLED = 10;
 
     /**
      * A capability update has been requested due to moving to 5G NR with VoPS enabled.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_MOVE_TO_NR5G_VOPS_ENABLED = 11;
 
     /**
      * A capability update has been requested due to IMS being registered over INTERNET PDN.
-     * @hide
      */
     @SystemApi
     public static final int CAPABILITY_UPDATE_TRIGGER_MOVE_TO_INTERNET_PDN = 12;
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ERROR_", value = {
             CAPABILITY_UPDATE_TRIGGER_UNKNOWN,
@@ -311,14 +286,12 @@ public class RcsUceAdapter {
     /**
      * The last publish has resulted in a "200 OK" response or the device is using SIP OPTIONS for
      * UCE.
-     * @hide
      */
     @SystemApi
     public static final int PUBLISH_STATE_OK = 1;
 
     /**
      * The hasn't published its capabilities since boot or hasn't gotten any publish response yet.
-     * @hide
      */
     @SystemApi
     public static final int PUBLISH_STATE_NOT_PUBLISHED = 2;
@@ -326,7 +299,6 @@ public class RcsUceAdapter {
     /**
      * The device has tried to publish its capabilities, which has resulted in an error. This error
      * is related to the fact that the device is not provisioned for voice.
-     * @hide
      */
     @SystemApi
     public static final int PUBLISH_STATE_VOICE_PROVISION_ERROR = 3;
@@ -334,14 +306,12 @@ public class RcsUceAdapter {
     /**
      * The device has tried to publish its capabilities, which has resulted in an error. This error
      * is related to the fact that the device is not RCS or UCE provisioned.
-     * @hide
      */
     @SystemApi
     public static final int PUBLISH_STATE_RCS_PROVISION_ERROR = 4;
 
     /**
      * The last publish resulted in a "408 Request Timeout" response.
-     * @hide
      */
     @SystemApi
     public static final int PUBLISH_STATE_REQUEST_TIMEOUT = 5;
@@ -351,20 +321,18 @@ public class RcsUceAdapter {
      * or SIP 423 - "Interval too short".
      * <p>
      * Device shall retry with exponential back-off.
-     * @hide
      */
     @SystemApi
     public static final int PUBLISH_STATE_OTHER_ERROR = 6;
 
     /**
      * The device is currently trying to publish its capabilities to the network.
-     * @hide
      */
     @SystemApi
     public static final int PUBLISH_STATE_PUBLISHING = 7;
 
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "PUBLISH_STATE_", value = {
             PUBLISH_STATE_OK,
@@ -379,9 +347,8 @@ public class RcsUceAdapter {
 
     /**
      * An application can use {@link #addOnPublishStateChangedListener} to register a
-     * {@link OnPublishStateChangedListener ), which will notify the user when the publish state to
+     * {@link OnPublishStateChangedListener}, which will notify the user when the publish state to
      * the network changes.
-     * @hide
      */
     @SystemApi
     public interface OnPublishStateChangedListener {
@@ -409,8 +376,8 @@ public class RcsUceAdapter {
      * An application can use {@link #addOnPublishStateChangedListener} to register a
      * {@link OnPublishStateChangedListener ), which will notify the user when the publish state to
      * the network changes.
-     * @hide
      */
+    @Hide
     public static class PublishStateCallbackAdapter {
 
         private static class PublishStateBinder extends IRcsUcePublishStateCallback.Stub {
@@ -443,7 +410,7 @@ public class RcsUceAdapter {
             mBinder = new PublishStateBinder(executor, listener);
         }
 
-        /**@hide*/
+        @Hide
         public final IRcsUcePublishStateCallback getBinder() {
             return mBinder;
         }
@@ -462,7 +429,6 @@ public class RcsUceAdapter {
      * After {@link CapabilitiesCallback#onComplete} or {@link CapabilitiesCallback#onError} has
      * been called, the reference to this callback will be discarded on the service side.
      * @see #requestCapabilities(Collection, Executor, CapabilitiesCallback)
-     * @hide
      */
     @SystemApi
     public interface CapabilitiesCallback {
@@ -552,8 +518,8 @@ public class RcsUceAdapter {
     /**
      * Not to be instantiated directly, use {@link ImsRcsManager#getUceAdapter()} to instantiate
      * this manager class.
-     * @hide
      */
+    @Hide
     RcsUceAdapter(Context context, int subId) {
         mContext = context;
         mSubId = subId;
@@ -592,7 +558,6 @@ public class RcsUceAdapter {
      * becomes inactive. See {@link ImsException#getCode()} for more information on the error codes.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {Manifest.permission.ACCESS_RCS_USER_CAPABILITY_EXCHANGE,
@@ -691,7 +656,6 @@ public class RcsUceAdapter {
      * becomes inactive. See {@link ImsException#getCode()} for more information on the error codes.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {Manifest.permission.ACCESS_RCS_USER_CAPABILITY_EXCHANGE,
@@ -770,7 +734,6 @@ public class RcsUceAdapter {
      * becomes inactive. See {@link ImsException#getCode()} for more information on the error codes.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -795,7 +758,7 @@ public class RcsUceAdapter {
 
     /**
      * Registers a {@link OnPublishStateChangedListener} with the system, which will provide publish
-     * state updates for the subscription specified in {@link ImsManager@getRcsManager(subid)}.
+     * state updates for the subscription specified in {@link ImsManager#getRcsManager(subid)}.
      * <p>
      * Use {@link android.telephony.SubscriptionManager.OnSubscriptionsChangedListener} to listen
      * to subscription
@@ -813,7 +776,6 @@ public class RcsUceAdapter {
      * reason.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -860,7 +822,6 @@ public class RcsUceAdapter {
      * reason.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -973,7 +934,6 @@ public class RcsUceAdapter {
      * becomes inactive. See {@link ImsException#getCode()} for more information on the error codes.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)

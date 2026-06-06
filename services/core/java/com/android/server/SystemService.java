@@ -18,6 +18,7 @@ package com.android.server;
 
 import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_DEFAULT;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -64,55 +65,59 @@ import java.util.Objects;
  * </ul><p>
  * NOTE: All lifecycle methods are called from the system server's main looper thread.
  * </p>
- *
- * {@hide}
  */
 @SystemApi(client = Client.SYSTEM_SERVER)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class SystemService {
 
-    /** @hide */
+    @Hide
     protected static final boolean DEBUG_USER = false;
 
     /**
      * The earliest boot phase the system send to system services on boot.
      */
     public static final int PHASE_WAIT_FOR_DEFAULT_DISPLAY = 100;
+    private static final int WAIT_FOR_DEFAULT_DISPLAY_FLAG = 1 << 1;
 
     /**
      * Boot phase that blocks on SensorService availability. The service gets started
      * asynchronously since it may take awhile to actually finish initializing.
-     *
-     * @hide
      */
+    @Hide
     public static final int PHASE_WAIT_FOR_SENSOR_SERVICE = 200;
+    private static final int WAIT_FOR_SENSOR_SERVICE_FLAG = 1 << 2;
 
     /**
      * After receiving this boot phase, services can obtain lock settings data.
      */
     public static final int PHASE_LOCK_SETTINGS_READY = 480;
+    private static final int LOCK_SETTINGS_READY_FLAG = 1 << 3;
 
     /**
      * After receiving this boot phase, services can safely call into core system services
      * such as the PowerManager or PackageManager.
      */
     public static final int PHASE_SYSTEM_SERVICES_READY = 500;
+    private static final int SYSTEM_SERVICES_READY_FLAG = 1 << 4;
 
     /**
      * After receiving this boot phase, services can safely call into device specific services.
      */
     public static final int PHASE_DEVICE_SPECIFIC_SERVICES_READY = 520;
+    private static final int DEVICE_SPECIFIC_SERVICES_READY_FLAG = 1 << 5;
 
     /**
      * After receiving this boot phase, services can broadcast Intents.
      */
     public static final int PHASE_ACTIVITY_MANAGER_READY = 550;
+    private static final int ACTIVITY_MANAGER_READY_FLAG = 1 << 6;
 
     /**
      * After receiving this boot phase, services can start/bind to third party apps.
      * Apps will be able to make Binder calls into services at this point.
      */
     public static final int PHASE_THIRD_PARTY_APPS_CAN_START = 600;
+    private static final int THIRD_PARTY_APPS_CAN_START_FLAG = 1 << 7;
 
     /**
      * After receiving this boot phase, services can allow user interaction with the device.
@@ -122,8 +127,9 @@ public abstract class SystemService {
      * to reduce overall latency.
      */
     public static final int PHASE_BOOT_COMPLETED = 1000;
+    private static final int BOOT_COMPLETED_FLAG = 1 << 8;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "PHASE_" }, value = {
             PHASE_WAIT_FOR_DEFAULT_DISPLAY,
             PHASE_LOCK_SETTINGS_READY,
@@ -138,10 +144,10 @@ public abstract class SystemService {
 
     private final Context mContext;
     private final List<Class<?>> mDependencies;
+    private int mSerialPhases = 0;
 
     /**
      * Class representing user in question in the lifecycle callbacks.
-     * @hide
      */
     @SystemApi(client = Client.SYSTEM_SERVER)
     public static final class TargetUser {
@@ -154,7 +160,7 @@ public abstract class SystemService {
         private final String mUserType;
         private final boolean mPreCreated;
 
-        /** @hide */
+        @Hide
         public TargetUser(@NonNull UserInfo userInfo) {
             mUserId = userInfo.id;
             mFull = userInfo.isFull();
@@ -165,18 +171,16 @@ public abstract class SystemService {
 
         /**
          * Checks if the target user is {@link UserInfo#isFull() full}.
-         *
-         * @hide
          */
+        @Hide
         public boolean isFull() {
             return mFull;
         }
 
         /**
          * Checks if the target user is a {@link UserInfo#isProfile() profile]}.
-         *
-         * @hide
          */
+        @Hide
         public boolean isProfile() {
             return mProfile;
         }
@@ -186,18 +190,16 @@ public abstract class SystemService {
          *
          * This is only specifically for managed profiles; for profiles more generally,
          * use {@link #isProfile()}.
-         *
-         * @hide
          */
+        @Hide
         public boolean isManagedProfile() {
             return UserManager.isUserTypeManagedProfile(mUserType);
         }
 
         /**
          * Checks if the target user is a pre-created user.
-         *
-         * @hide
          */
+        @Hide
         public boolean isPreCreated() {
             return mPreCreated;
         }
@@ -212,9 +214,8 @@ public abstract class SystemService {
 
         /**
          * Gets the target user's id.
-         *
-         * @hide
          */
+        @Hide
         public @UserIdInt int getUserIdentifier() {
             return mUserId;
         }
@@ -224,9 +225,7 @@ public abstract class SystemService {
             return Integer.toString(mUserId);
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void dump(@NonNull PrintWriter pw) {
             pw.print(getUserIdentifier());
 
@@ -248,29 +247,29 @@ public abstract class SystemService {
     /**
      * Class representing the types of "onUser" events that we are being informed about as having
      * finished.
-     *
-     * @hide
      */
+    @Hide
     public static final class UserCompletedEventType {
-        /**
-         * Flag representing the {@link #onUserStarting} event.
-         * @hide
-         */
-        public static final int EVENT_TYPE_USER_STARTING = 1 << 0;
-        /**
-         * Flag representing the {@link #onUserUnlocked} event.
-         * @hide
-         */
-        public static final int EVENT_TYPE_USER_UNLOCKED = 1 << 1;
-        /**
-         * Flag representing the {@link #onUserSwitching} event.
-         * @hide
-         */
-        public static final int EVENT_TYPE_USER_SWITCHING = 1 << 2;
 
         /**
-         * @hide
+         * Flag representing the {@link #onUserStarting} event.
          */
+        @Hide
+        public static final int EVENT_TYPE_USER_STARTING = 1 << 0;
+
+        /**
+         * Flag representing the {@link #onUserUnlocked} event.
+         */
+        @Hide
+        public static final int EVENT_TYPE_USER_UNLOCKED = 1 << 1;
+
+        /**
+         * Flag representing the {@link #onUserSwitching} event.
+         */
+        @Hide
+        public static final int EVENT_TYPE_USER_SWITCHING = 1 << 2;
+
+        @Hide
         @IntDef(flag = true, prefix = "EVENT_TYPE_USER_", value = {
                 EVENT_TYPE_USER_STARTING,
                 EVENT_TYPE_USER_UNLOCKED,
@@ -282,15 +281,15 @@ public abstract class SystemService {
 
         private final @EventTypesFlag int mEventType;
 
-        /** @hide */
+        @Hide
         UserCompletedEventType(@EventTypesFlag int eventType) {
             mEventType = eventType;
         }
 
         /**
          * Creates a new instance of {@link UserCompletedEventType}.
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public static UserCompletedEventType newUserCompletedEventTypeForTest(
                 @EventTypesFlag int eventType) {
@@ -352,8 +351,8 @@ public abstract class SystemService {
      *                     For example, including {@code PowerManager.class} here indicates that
      *                     this service requires the {@code PowerManager} and/or {@code
      *                     PowerManagerInternal} APIs to function.
-     * @hide
      */
+    @Hide
     public SystemService(@NonNull Context context, @NonNull List<Class<?>> dependencies) {
         mContext = context;
         mDependencies = Objects.requireNonNull(dependencies);
@@ -371,9 +370,8 @@ public abstract class SystemService {
      * Get the system UI context. This context is to be used for displaying UI. It is themable,
      * which means resources can be overridden at runtime. Do not use to retrieve properties that
      * configure the behavior of the device that is not UX related.
-     *
-     * @hide
      */
+    @Hide
     public final Context getUiContext() {
         // This has already been set up by the time any SystemServices are created.
         return ActivityThread.currentActivityThread().getSystemUiContext();
@@ -387,9 +385,8 @@ public abstract class SystemService {
      *
      * For example, including {@code PowerManager.class} here indicates that this service
      * requires the {@code PowerManager} and/or {@code PowerManagerInternal} APIs to function.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public final List<Class<?>> getDependencies() {
         return mDependencies;
@@ -398,9 +395,8 @@ public abstract class SystemService {
     /**
      * Returns true if the system is running in safe mode.
      * TODO: we should define in which phase this becomes valid
-     *
-     * @hide
      */
+    @Hide
     public final boolean isSafeMode() {
         return getManager().isSafeMode();
     }
@@ -410,6 +406,50 @@ public abstract class SystemService {
      * {@link #publishBinderService(String, IBinder).}
      */
     public abstract void onStart();
+
+    private int getBootPhaseFlag(@BootPhase int phase) {
+        switch (phase) {
+            case PHASE_WAIT_FOR_DEFAULT_DISPLAY:
+                return WAIT_FOR_DEFAULT_DISPLAY_FLAG;
+            case PHASE_WAIT_FOR_SENSOR_SERVICE:
+                return WAIT_FOR_SENSOR_SERVICE_FLAG;
+            case PHASE_LOCK_SETTINGS_READY:
+                return LOCK_SETTINGS_READY_FLAG;
+            case PHASE_SYSTEM_SERVICES_READY:
+                return SYSTEM_SERVICES_READY_FLAG;
+            case PHASE_DEVICE_SPECIFIC_SERVICES_READY:
+                return DEVICE_SPECIFIC_SERVICES_READY_FLAG;
+            case PHASE_ACTIVITY_MANAGER_READY:
+                return ACTIVITY_MANAGER_READY_FLAG;
+            case PHASE_THIRD_PARTY_APPS_CAN_START:
+                return THIRD_PARTY_APPS_CAN_START_FLAG;
+            case PHASE_BOOT_COMPLETED:
+                return BOOT_COMPLETED_FLAG;
+            default:
+                return 0;
+        }
+    }
+
+    /**
+     * Called to declare that a given boot phase should be run in serial. This will happen before
+     * any boot phases are executed in parallel.
+     *
+     * @param phase The boot phase to run in serial.
+     */
+    @Hide
+    public void setBootPhaseSerial(@BootPhase int phase) {
+        mSerialPhases |= getBootPhaseFlag(phase);
+    }
+
+    /**
+     * Returns whether the given boot phase should be executed in serial.
+     *
+     * @param phase The boot phase in question.
+     */
+    @Hide
+    public boolean getBootPhaseSerial(@BootPhase int phase) {
+        return (mSerialPhases & getBootPhaseFlag(phase)) != 0;
+    }
 
     /**
      * Called on each phase of the boot process. Phases before the service's start phase
@@ -431,9 +471,8 @@ public abstract class SystemService {
 
     /**
      * Helper method used to dump which users are {@link #onUserStarting(TargetUser) supported}.
-     *
-     * @hide
      */
+    @Hide
     protected void dumpSupportedUsers(@NonNull PrintWriter pw, @NonNull String prefix) {
         final List<UserInfo> allUsers = UserManager.get(mContext).getUsers();
         final List<Integer> supportedUsers = new ArrayList<>(allUsers.size());
@@ -563,9 +602,8 @@ public abstract class SystemService {
      *
      * @param user target user completing the event (e.g. user being switched to)
      * @param eventType the types of onUser event applicable (e.g. user starting and being unlocked)
-     *
-     * @hide
      */
+    @Hide
     public void onUserCompletedEvent(@NonNull TargetUser user, UserCompletedEventType eventType) {
     }
 
@@ -600,9 +638,8 @@ public abstract class SystemService {
      * @param allowIsolated set to true to allow isolated sandboxed processes
      * to access this service
      * @param dumpPriority supported dump priority levels as a bitmask
-     *
-     * @hide
      */
+    @Hide
     protected final void publishBinderService(String name, IBinder service,
             boolean allowIsolated, int dumpPriority) {
         ServiceManager.addService(name, service, allowIsolated, dumpPriority);
@@ -610,27 +647,24 @@ public abstract class SystemService {
 
     /**
      * Get a binder service by its name.
-     *
-     * @hide
      */
+    @Hide
     protected final IBinder getBinderService(String name) {
         return ServiceManager.getService(name);
     }
 
     /**
      * Publish the service so it is only accessible to the system process.
-     *
-     * @hide
      */
+    @Hide
     protected final <T> void publishLocalService(Class<T> type, T service) {
         LocalServices.addService(type, service);
     }
 
     /**
      * Get a local service by interface.
-     *
-     * @hide
      */
+    @Hide
     protected final <T> T getLocalService(Class<T> type) {
         return LocalServices.getService(type);
     }

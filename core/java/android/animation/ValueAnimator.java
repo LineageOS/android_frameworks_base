@@ -18,6 +18,7 @@ package android.animation;
 
 import android.annotation.CallSuper;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -109,24 +110,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      * The first time that the animation's animateFrame() method is called. This time is used to
      * determine elapsed time (and therefore the elapsed fraction) in subsequent calls
      * to animateFrame().
-     *
-     * Whenever mStartTime is set, you must also update mStartTimeCommitted.
      */
     long mStartTime = -1;
-
-    /**
-     * When true, the start time has been firmly committed as a chosen reference point in
-     * time by which the progress of the animation will be evaluated.  When false, the
-     * start time may be updated when the first animation frame is committed so as
-     * to compensate for jank that may have occurred between when the start time was
-     * initialized and when the frame was actually drawn.
-     *
-     * This flag is generally set to false during the first frame of the animation
-     * when the animation playing state transitions from STOPPED to RUNNING or
-     * resumes after having been paused.  This flag is set to true when the start time
-     * is firmly committed and should not be further compensated for jank.
-     */
-    boolean mStartTimeCommitted;
 
     /**
      * Set when setCurrentPlayTime() is called. If negative, animation is not currently seeked
@@ -282,7 +267,7 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      * Public constants
      */
 
-    /** @hide */
+    @Hide
     @IntDef({RESTART, REVERSE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface RepeatMode {}
@@ -303,9 +288,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      */
     public static final int INFINITE = -1;
 
-    /**
-     * @hide
-     */
     @UnsupportedAppUsage
     @TestApi
     @MainThread
@@ -686,8 +668,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      *
      * @param durationScale The duration scale to set; or {@code -1f} to use the global duration
      *                      scale.
-     * @hide
      */
+    @Hide
     public void overrideDurationScale(float durationScale) {
         mDurationScale = durationScale;
     }
@@ -754,7 +736,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
     public void setCurrentFraction(float fraction) {
         initAnimation();
         fraction = clampFraction(fraction);
-        mStartTimeCommitted = true; // do not allow start time to be compensated for jank
         if (isPulsingInternal()) {
             long seekTime = (long) (getScaledDuration() * fraction);
             long currentTime = AnimationUtils.currentAnimationTimeMillis();
@@ -1273,7 +1254,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
             long currentPlayTime = currentTime - mStartTime;
             long timeLeft = getScaledDuration() - currentPlayTime;
             mStartTime = currentTime - timeLeft;
-            mStartTimeCommitted = true; // do not allow start time to be compensated for jank
             mReversing = !mReversing;
         } else if (mStarted) {
             mReversing = !mReversing;
@@ -1283,9 +1263,7 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean canReverse() {
         return true;
@@ -1374,24 +1352,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      */
     String getNameForTrace() {
         return "animator";
-    }
-
-    /**
-     * Applies an adjustment to the animation to compensate for jank between when
-     * the animation first ran and when the frame was drawn.
-     * @hide
-     */
-    public void commitAnimationFrame(long frameTime) {
-        if (!mStartTimeCommitted) {
-            mStartTimeCommitted = true;
-            long adjustment = frameTime - mLastFrameTime;
-            if (adjustment > 0) {
-                mStartTime += adjustment;
-                if (DEBUG) {
-                    Log.d(TAG, "Adjusted start time by " + adjustment + " ms: " + toString());
-                }
-            }
-        }
     }
 
     /**
@@ -1532,8 +1492,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      *
      * @param frameTime The frame time.
      * @return true if the animation has ended.
-     * @hide
      */
+    @Hide
     public final boolean doAnimationFrame(long frameTime) {
         if (mStartTime < 0) {
             // First frame. If there is start delay, start delay count down will happen *after* this
@@ -1578,7 +1538,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
                 mStartTime = frameTime - seekTime;
                 mSeekFraction = -1;
             }
-            mStartTimeCommitted = false; // allow start time to be compensated for jank
         }
         mLastFrameTime = frameTime;
         // The frame time might be before the start time during the first frame of
@@ -1606,13 +1565,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
             return false;
         }
         return doAnimationFrame(frameTime);
-    }
-
-    private void addOneShotCommitCallback() {
-        if (!mSelfPulse) {
-            return;
-        }
-        getAnimationHandler().addOneShotCommitCallback(this);
     }
 
     private void removeAnimationCallback() {
@@ -1686,7 +1638,6 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
         anim.mPaused = false;
         anim.mResumed = false;
         anim.mStartTime = -1;
-        anim.mStartTimeCommitted = false;
         anim.mAnimationEndRequested = false;
         anim.mPauseTime = -1;
         anim.mLastFrameTime = -1;
@@ -1731,9 +1682,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      *
      * Used by StrictMode internally to annotate violations.
      * May be called on arbitrary threads!
-     *
-     * @hide
      */
+    @Hide
     public static int getCurrentAnimationsCount() {
         return AnimationHandler.getAnimationCount();
     }
@@ -1781,8 +1731,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
      *    queries to {@link #isStarted()}, {@link #isRunning()}, and {@link #isPaused()}
      *    for this reason.</li>
      * </ol>
-     * @hide
      */
+    @Hide
     @Override
     public void setAllowRunningAsynchronously(boolean mayRunAsync) {
         // It is up to subclasses to support this, if they can.
@@ -1790,8 +1740,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
 
     /**
      * @return The {@link AnimationHandler} that will be used to schedule updates for this animator.
-     * @hide
      */
+    @Hide
     public AnimationHandler getAnimationHandler() {
         return mAnimationHandler != null ? mAnimationHandler : AnimationHandler.getInstance();
     }
@@ -1799,8 +1749,8 @@ public class ValueAnimator extends Animator implements AnimationHandler.Animatio
     /**
      * Sets the animation handler used to schedule updates for this animator or {@code null} to use
      * the default handler.
-     * @hide
      */
+    @Hide
     public void setAnimationHandler(@Nullable AnimationHandler animationHandler) {
         mAnimationHandler = animationHandler;
     }

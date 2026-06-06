@@ -10,6 +10,14 @@ flag {
 }
 
 flag {
+    name: "enable_content_provider_client_anr_on_cancel"
+    is_exported: true
+    namespace: "backstage_power"
+    description: "Enables the ContentProviderClient.setDetectNotRespondingOnCancel system API variant that set timeout on cancellation."
+    bug: "457843307"
+}
+
+flag {
     name: "stop_voice_command"
     is_exported: true
     namespace: "bluetooth"
@@ -21,12 +29,21 @@ flag {
     name: "enable_system_contacts_picker"
     namespace: "profile_experiences"
     description: "Enable the new system contacts picker application components and the new intent action ACTION_PICK_CONTACTS."
+    is_exported: true
     bug: "427934258"
 }
 
 flag {
     name: "enable_update_service_bindings"
-    namespace: "desktop_pnp"
+    is_exported: true
+    namespace: "backstage_power"
     description: "Allow apps to batch update service bindings."
     bug: "414865437"
+}
+
+flag {
+    name: "syncoperation_enforce_bundle_sanitization"
+    namespace: "backstage_power"
+    description: "Enforce bundle sanitization when constructing a SyncOperation"
+    bug: "299930087"
 }

@@ -17,6 +17,8 @@
 package com.android.compose.animation.scene
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.emptyImmutableArraySet
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.immutableArraySetOf
 import com.android.compose.test.transition
 import com.google.common.truth.Truth.assertThat
 import org.junit.Assert.assertThrows
@@ -28,7 +30,9 @@ class MovableElementContentPickerTest {
     @Test
     fun toSceneInScenes() {
         val picker =
-            MovableElementContentPicker(contents = setOf(TestScenes.SceneA, TestScenes.SceneB))
+            MovableElementContentPicker(
+                contents = immutableArraySetOf(TestScenes.SceneA, TestScenes.SceneB)
+            )
         assertThat(
                 picker.contentDuringTransition(
                     TestElements.Foo,
@@ -42,7 +46,7 @@ class MovableElementContentPickerTest {
 
     @Test
     fun fromSceneInScenes() {
-        val picker = MovableElementContentPicker(contents = setOf(TestScenes.SceneA))
+        val picker = MovableElementContentPicker(contents = immutableArraySetOf(TestScenes.SceneA))
         assertThat(
                 picker.contentDuringTransition(
                     TestElements.Foo,
@@ -56,7 +60,7 @@ class MovableElementContentPickerTest {
 
     @Test
     fun noneInScenes() {
-        val picker = MovableElementContentPicker(contents = emptySet())
+        val picker = MovableElementContentPicker(contents = emptyImmutableArraySet())
         assertThrows(IllegalStateException::class.java) {
             picker.contentDuringTransition(
                 TestElements.Foo,

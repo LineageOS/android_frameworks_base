@@ -69,8 +69,6 @@ public final class GnssMeasurementRequest implements Parcelable {
      *
      * <p>If true, enable correlation vectors as part of the raw GNSS measurements outputs.
      * If false, disable correlation vectors.
-     *
-     * @hide
      */
     @SystemApi
     public boolean isCorrelationVectorOutputsEnabled() {
@@ -120,8 +118,6 @@ public final class GnssMeasurementRequest implements Parcelable {
      * deems most appropriate.
      *
      * @return the work source used for power blame for this request
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_GNSS_API_MEASUREMENT_REQUEST_WORK_SOURCE)
     @SystemApi
@@ -239,8 +235,6 @@ public final class GnssMeasurementRequest implements Parcelable {
          *
          * <p>If true, enable correlation vectors as part of the raw GNSS measurements outputs.
          * If false, disable correlation vectors.
-         *
-         * @hide
          */
         @SystemApi
         @NonNull public Builder setCorrelationVectorOutputsEnabled(boolean value) {
@@ -298,8 +292,6 @@ public final class GnssMeasurementRequest implements Parcelable {
          *
          * <p>Permissions enforcement occurs when resulting request is actually used, not when this
          * method is invoked.
-         *
-         * @hide
          */
         @FlaggedApi(Flags.FLAG_GNSS_API_MEASUREMENT_REQUEST_WORK_SOURCE)
         @SystemApi

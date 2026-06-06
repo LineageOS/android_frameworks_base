@@ -23,6 +23,7 @@ import static com.android.server.power.PowerManagerService.WAKE_LOCK_SCREEN_BRIG
 import static com.android.server.power.PowerManagerService.WAKE_LOCK_SCREEN_DIM;
 import static com.android.server.power.PowerManagerService.WAKE_LOCK_SCREEN_TIMEOUT_OVERRIDE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.content.Context;
 import android.os.PowerManager;
@@ -90,9 +91,7 @@ final class ScreenTimeoutOverridePolicy {
      */
     public static final int RELEASE_REASON_WAKE_LOCK_DEATH = 8;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = { "RELEASE_REASON_" }, value = {
             RELEASE_REASON_NOT_ACQUIRED,
             RELEASE_REASON_NON_INTERACTIVE,

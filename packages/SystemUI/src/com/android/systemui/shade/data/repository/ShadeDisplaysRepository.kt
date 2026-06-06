@@ -16,7 +16,7 @@
 
 package com.android.systemui.shade.data.repository
 
-import android.provider.Settings.Global.DEVELOPMENT_SHADE_DISPLAY_AWARENESS
+import android.provider.Settings
 import android.view.Display
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
@@ -75,7 +75,7 @@ interface MutableShadeDisplaysRepository : ShadeDisplaysRepository {
 class ShadeDisplaysRepositoryImpl
 @Inject
 constructor(
-    globalSettings: GlobalSettings,
+    private val globalSettings: GlobalSettings,
     defaultPolicy: ShadeDisplayPolicy,
     @Background bgScope: CoroutineScope,
     policies: Set<@JvmSuppressWildcards ShadeDisplayPolicy>,
@@ -86,25 +86,37 @@ constructor(
 
     private val policy: StateFlow<ShadeDisplayPolicy> =
         globalSettings
-            .observerFlow(DEVELOPMENT_SHADE_DISPLAY_AWARENESS)
+            .observerFlow(Settings.Global.DEVELOPMENT_SHADE_DISPLAY_AWARENESS)
             .onStart { emit(Unit) }
             .map {
-                val current = globalSettings.getString(DEVELOPMENT_SHADE_DISPLAY_AWARENESS)
+                val current =
+                    globalSettings.getString(Settings.Global.DEVELOPMENT_SHADE_DISPLAY_AWARENESS)
                 for (policy in policies) {
                     if (policy.name == current) return@map policy
                 }
-                globalSettings.putString(DEVELOPMENT_SHADE_DISPLAY_AWARENESS, defaultPolicy.name)
+                globalSettings.putString(
+                    Settings.Global.DEVELOPMENT_SHADE_DISPLAY_AWARENESS,
+                    defaultPolicy.name,
+                )
                 return@map defaultPolicy
             }
             .distinctUntilChanged()
             .stateIn(bgScope, SharingStarted.Eagerly, defaultPolicy)
 
+    private val mirroringEnabled: StateFlow<Boolean> = displayRepository.isMirroringEnabled
+
     private val displayIdFromPolicy: Flow<Int> =
-        policy
-            .flatMapLatest { it.displayId }
-            .combine(displayRepository.displayIds) { policyDisplayId, availableIds ->
-                if (policyDisplayId !in availableIds) Display.DEFAULT_DISPLAY else policyDisplayId
+        combine(
+            policy.flatMapLatest { it.displayId },
+            displayRepository.displayIds,
+            mirroringEnabled,
+        ) { policyDisplayId, availableIds, isMirroring ->
+            when {
+                isMirroring -> Display.DEFAULT_DISPLAY
+                policyDisplayId !in availableIds -> Display.DEFAULT_DISPLAY
+                else -> policyDisplayId
             }
+        }
 
     private val keyguardAwareDisplayPolicy: Flow<Int> =
         if (!shadeOnDefaultDisplayWhenLocked) {

@@ -30,7 +30,6 @@ import java.util.Locale;
  *  Encapsulates the telecom audio state, including the current audio routing, supported audio
  *  routing and mute.
  *  @deprecated - use {@link CallAudioState} instead.
- *  @hide
  */
 @Deprecated
 @SystemApi

@@ -16,17 +16,32 @@
 
 package com.android.systemui.statusbar.pipeline.shared.ui.composable
 
-import android.graphics.Rect
+import android.graphics.RectF
 import android.view.ContextThemeWrapper
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,43 +50,67 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.layout.onLayoutRectChanged
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.android.systemui.Flags
+import com.android.systemui.clock.ClockModernization
+import com.android.systemui.clock.ui.composable.Clock
 import com.android.systemui.clock.ui.composable.ClockLegacy
 import com.android.systemui.clock.ui.viewmodel.AmPmStyle
 import com.android.systemui.clock.ui.viewmodel.ClockViewModel
+import com.android.systemui.common.shared.model.Icon as IconModel
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.Icon
 import com.android.systemui.compose.modifiers.sysUiResTagContainer
+import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
-import com.android.systemui.media.controls.ui.controller.MediaHierarchyManager
-import com.android.systemui.media.controls.ui.view.MediaHost
 import com.android.systemui.res.R
+import com.android.systemui.scene.ui.composable.OverlayPanel
 import com.android.systemui.shade.ui.composable.ChipHighlightModel
 import com.android.systemui.shade.ui.composable.ShadeHighlightChip
 import com.android.systemui.shade.ui.composable.VariableDayDate
 import com.android.systemui.statusbar.chips.ui.compose.OngoingActivityChips
-import com.android.systemui.statusbar.featurepods.popups.StatusBarPopupChips
-import com.android.systemui.statusbar.featurepods.popups.ui.compose.StatusBarPopupChipsContainer
 import com.android.systemui.statusbar.notification.icon.ui.viewbinder.NotificationIconContainerViewBinder
 import com.android.systemui.statusbar.phone.StatusBarLocation
 import com.android.systemui.statusbar.phone.StatusIconContainer
+import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 import com.android.systemui.statusbar.phone.ui.TintedIconManager
 import com.android.systemui.statusbar.pipeline.battery.ui.composable.UnifiedBattery
-import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
 import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HomeStatusBarViewModel
+import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.LargeScreenStatusBarViewModel
+import com.android.systemui.statusbar.quickactions.popups.StatusBarPopupChips
+import com.android.systemui.statusbar.quickactions.ui.compose.QuickActionChipsContainer
+import com.android.systemui.statusbar.shared.ui.compose.StatusBarIcon
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIcons
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.SystemStatusIconsLegacy
 import com.android.systemui.statusbar.systemstatusicons.ui.compose.movableSystemStatusIconsLegacyAndroidView
+import com.android.window.flags.Flags as WindowFlags
+import kotlin.math.abs
 
 object DesktopStatusBar {
     object Dimensions {
-        val ElementSpacing = 8.dp
+        val PaddingHorizontal: Dp
+            @Composable @ReadOnlyComposable get() = OverlayPanel.Dimensions.PanelMarginHorizontal
+
+        val ElementSpacing = 12.dp
         val ChipInternalSpacing = 6.dp
+
+        @Composable fun chipHeight(): Dp = dimensionResource(R.dimen.status_bar_chip_height)
     }
 }
 
@@ -80,66 +119,268 @@ object DesktopStatusBar {
 @Composable
 fun DesktopStatusBar(
     viewModel: HomeStatusBarViewModel,
+    largeScreenViewModel: LargeScreenStatusBarViewModel,
     clockViewModelFactory: ClockViewModel.Factory,
     statusBarIconController: StatusBarIconController,
     iconManagerFactory: TintedIconManager.Factory,
-    mediaHierarchyManager: MediaHierarchyManager,
-    mediaHost: MediaHost,
     iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
     modifier: Modifier = Modifier,
 ) {
-    // TODO(433589833): Update padding values to match UX specs.
-    Row(modifier = modifier.fillMaxWidth().padding(top = 4.dp, start = 12.dp, end = 12.dp)) {
-        WithAdaptiveTint(
-            isDarkProvider = { bounds -> viewModel.areaDark.isDarkTheme(bounds) },
-            isHighlighted = false,
-        ) { tint ->
-            Row(
-                horizontalArrangement =
-                    Arrangement.spacedBy(
-                        DesktopStatusBar.Dimensions.ElementSpacing,
-                        Alignment.Start,
-                    )
-            ) {
-                ClockLegacy(textColor = tint, onClick = null)
+    var statusBarCoordinates: LayoutCoordinates? by remember { mutableStateOf(null) }
 
-                val clockViewModel =
-                    rememberViewModel("HomeStatusBar.Clock") {
-                        clockViewModelFactory.create(AmPmStyle.Gone)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            modifier
+                .fillMaxSize()
+                .sysuiResTag("status_bar")
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    val isVisible = largeScreenViewModel.isVisible
+                    layout(placeable.width, placeable.height) {
+                        if (isVisible) {
+                            placeable.placeRelative(0, 0)
+                        }
                     }
-                VariableDayDate(
-                    longerDateText = clockViewModel.longerDateText,
-                    shorterDateText = clockViewModel.shorterDateText,
-                    textColor = tint,
-                )
-            }
-        }
-        Spacer(modifier = Modifier.weight(1f))
+                }
+                .onGloballyPositioned { statusBarCoordinates = it }
+                // Handle distance-throttled hover events with window coordinates
+                .statusBarHover(
+                    enablePositionAwareHover = WindowFlags.enablePositionAwareStatusBarHover(),
+                    viewModel = viewModel,
+                    getCoordinates = { statusBarCoordinates },
+                ),
+    ) {
+        StartSide(
+            viewModel = viewModel,
+            largeScreenViewModel = largeScreenViewModel,
+            clockViewModelFactory = clockViewModelFactory,
+        )
 
+        Spacer(
+            modifier =
+                Modifier.weight(1f)
+                    .pointerInput(Unit) {
+                        detectTapGestures(onTap = { viewModel.onSpacerClicked() })
+                    }
+                    .semantics { hideFromAccessibility() }
+                    .testTag("DesktopStatusBarSpacer")
+                    .fillMaxHeight()
+        )
+
+        EndSide(
+            viewModel = viewModel,
+            largeScreenViewModel = largeScreenViewModel,
+            clockViewModelFactory = clockViewModelFactory,
+            statusBarIconController = statusBarIconController,
+            iconManagerFactory = iconManagerFactory,
+            iconViewStore = iconViewStore,
+        )
+    }
+}
+
+/**
+ * Represents the start-aligned section of the desktop status bar. Currently contains the clock and
+ * variable day/date implementations.
+ */
+@Composable
+private fun StartSide(
+    viewModel: HomeStatusBarViewModel,
+    largeScreenViewModel: LargeScreenStatusBarViewModel,
+    clockViewModelFactory: ClockViewModel.Factory,
+) {
+    if (!Flags.statusBarMoveDateTimeToFarRight()) {
+        if (Flags.enableDesktopCalendarOverlay()) {
+            DateTimeChip(viewModel, largeScreenViewModel, clockViewModelFactory)
+        } else {
+            DateTime(viewModel, clockViewModelFactory)
+        }
+    }
+}
+
+// TODO(b/515189094): Clean up duplicate date/time code between DateTimeChip and DateTime.
+/** Composable for the date time chip with calendar popup. */
+@Composable
+private fun DateTimeChip(
+    viewModel: HomeStatusBarViewModel,
+    largeScreenViewModel: LargeScreenStatusBarViewModel,
+    clockViewModelFactory: ClockViewModel.Factory,
+    modifier: Modifier = Modifier,
+) {
+    // These cached bounds serve as the anchor for the calendar popup.
+    // They are expected to match the full height of the status bar.
+    val boundsCache = remember { RectF() }
+
+    val chipHighlightModel =
+        if (largeScreenViewModel.isDateTimeChipHighlighted) {
+            ChipHighlightModel.Strong
+        } else {
+            ChipHighlightModel.Transparent
+        }
+
+    WithAdaptiveTint(
+        highlightModel = chipHighlightModel,
+        isDarkProvider = { bounds -> viewModel.areaDark.isDarkTheme(bounds) },
+    ) { tint ->
+        val (hoverColor, rippleColor) =
+            when (chipHighlightModel) {
+                is ChipHighlightModel.Transparent ->
+                    tint.copy(alpha = ChipHighlightModel.Companion.Alpha.TRANSPARENT_HOVER) to
+                        tint.copy(alpha = ChipHighlightModel.Companion.Alpha.TRANSPARENT_RIPPLE)
+                else -> chipHighlightModel.hoverBackgroundColor to chipHighlightModel.rippleColor
+            }
+
+        val interactionSource = remember { MutableInteractionSource() }
+
+        ShadeHighlightChip(
+            modifier =
+                modifier
+                    .height(DesktopStatusBar.Dimensions.chipHeight())
+                    .widthIn(min = DesktopStatusBar.Dimensions.chipHeight()),
+            onClick = { largeScreenViewModel.onDateTimeChipClicked(RectF(boundsCache)) },
+            clickTargetModifier =
+                Modifier.fillMaxHeight()
+                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal)
+                    .onGloballyPositioned { coordinates ->
+                        val boundsInWindow = coordinates.boundsInWindow()
+                        boundsCache.set(
+                            boundsInWindow.left,
+                            boundsInWindow.top,
+                            boundsInWindow.right,
+                            boundsInWindow.bottom,
+                        )
+                    }
+                    .sysuiResTag("dateTimeChip")
+                    .focusable(interactionSource = interactionSource)
+                    .semantics(mergeDescendants = true) {},
+            enableFocusIndication = true,
+            interactionSource = interactionSource,
+            backgroundColor = chipHighlightModel.backgroundColor,
+            hoverBackgroundColor = hoverColor,
+            rippleColor = rippleColor,
+            horizontalArrangement =
+                Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.Start),
+            isClickable = true,
+        ) {
+            val clockViewModel =
+                rememberViewModel("HomeStatusBar.Clock") {
+                    clockViewModelFactory.create(AmPmStyle.Gone)
+                }
+            val textStyle = MaterialTheme.typography.labelLargeEmphasized
+
+            if (ClockModernization.isEnabled) {
+                Clock(clockViewModel = clockViewModel, textColor = tint, textStyle = textStyle)
+            } else {
+                ClockLegacy(textColor = tint, onClick = null, textStyle = textStyle)
+            }
+
+            VariableDayDate(
+                longerDateText = clockViewModel.longerDateText,
+                shorterDateText = clockViewModel.shorterDateText,
+                textColor = tint,
+                textStyle = textStyle,
+            )
+        }
+    }
+}
+
+/** Composable for the date time display without calendar popup. */
+@Composable
+private fun DateTime(
+    viewModel: HomeStatusBarViewModel,
+    clockViewModelFactory: ClockViewModel.Factory,
+    modifier: Modifier = Modifier,
+) {
+    WithAdaptiveTint(
+        highlightModel = ChipHighlightModel.Transparent,
+        isDarkProvider = { bounds -> viewModel.areaDark.isDarkTheme(bounds) },
+    ) { tint ->
         Row(
             horizontalArrangement =
-                Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.End)
+                Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.Start),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier =
+                modifier
+                    // Clock's clickability is a workaround for visibility control of
+                    // InputMethodPicker when opened via IME QuickActions LaunchChip. More details
+                    // at HomeStatusBarViewModel#onClockClicked().
+                    // TODO(b/518638459): Migrate ImeIndicator chip to become a PopupChip embedding
+                    // InputMethodPicker once the latter is embeddable, then remove this workaround.
+                    .clickable(
+                        indication = null,
+                        interactionSource = null,
+                        onClick = viewModel::onClockClicked,
+                    )
+                    .fillMaxHeight()
+                    .padding(start = DesktopStatusBar.Dimensions.PaddingHorizontal),
         ) {
-            val chipsVisibilityModel = viewModel.ongoingActivityChips
-            if (chipsVisibilityModel.areChipsAllowed) {
-                OngoingActivityChips(
-                    chips = chipsVisibilityModel.chips,
-                    iconViewStore = iconViewStore,
-                    onChipBoundsChanged = viewModel::onChipBoundsChanged,
-                    modifier = Modifier.sysUiResTagContainer(),
-                )
+            val clockViewModel =
+                rememberViewModel("HomeStatusBar.Clock") {
+                    clockViewModelFactory.create(AmPmStyle.Gone)
+                }
+            val textStyle = MaterialTheme.typography.labelLargeEmphasized
+
+            if (ClockModernization.isEnabled) {
+                Clock(clockViewModel = clockViewModel, textColor = tint, textStyle = textStyle)
+            } else {
+                ClockLegacy(textColor = tint, onClick = null, textStyle = textStyle)
             }
 
-            if (StatusBarPopupChips.isEnabled) {
-                StatusBarPopupChipsContainer(
-                    chips = viewModel.popupChips,
-                    mediaHost = mediaHost,
-                    onMediaControlPopupVisibilityChanged = { popupShowing ->
-                        mediaHierarchyManager.isMediaControlPopupShowing = popupShowing
-                    },
-                )
-            }
+            VariableDayDate(
+                longerDateText = clockViewModel.longerDateText,
+                shorterDateText = clockViewModel.shorterDateText,
+                textColor = tint,
+                textStyle = textStyle,
+            )
+        }
+    }
+}
 
+/**
+ * Represents the end-aligned section of the desktop status bar. Currently contains the sign-out
+ * button, ongoing activity chips, quick action popup chips, notification chip, quick settings chip
+ * (which includes system icons and battery), and date/time chip.
+ */
+@Composable
+private fun EndSide(
+    viewModel: HomeStatusBarViewModel,
+    largeScreenViewModel: LargeScreenStatusBarViewModel,
+    clockViewModelFactory: ClockViewModel.Factory,
+    statusBarIconController: StatusBarIconController,
+    iconManagerFactory: TintedIconManager.Factory,
+    iconViewStore: NotificationIconContainerViewBinder.IconViewStore?,
+) {
+    Row(
+        horizontalArrangement =
+            Arrangement.spacedBy(DesktopStatusBar.Dimensions.ElementSpacing, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (viewModel.isSignOutButtonVisible) {
+            SignOutButton(onSignOut = viewModel::onSignOut, isGuestUser = viewModel.isGuestUser)
+        }
+
+        val chipsVisibilityModel = viewModel.ongoingActivityChips
+        if (chipsVisibilityModel.areChipsAllowed) {
+            OngoingActivityChips(
+                chips = chipsVisibilityModel.chips,
+                iconViewStore = iconViewStore,
+                onChipBoundsChanged = viewModel::onChipBoundsChanged,
+                modifier = Modifier.sysUiResTagContainer(),
+            )
+        }
+
+        if (StatusBarPopupChips.isEnabled) {
+            QuickActionChipsContainer(
+                chips = viewModel.popupChips,
+                isDarkProvider = viewModel.areaDark::isDarkTheme,
+            )
+        }
+
+        // The wrapper row prevents application of ElementSpacing between the chips. Instead,
+        // they will internally allocate the same padding space to their touch targets.
+        // TODO(b/489444201): Remove this wrapper and `spacedBy` above once all the elements in
+        //  this row have expanded touch targets.
+        Row {
             NotificationsChip(viewModel = viewModel)
 
             QuickSettingsChip(
@@ -147,6 +388,14 @@ fun DesktopStatusBar(
                 statusBarIconController = statusBarIconController,
                 iconManagerFactory = iconManagerFactory,
             )
+
+            if (Flags.statusBarMoveDateTimeToFarRight()) {
+                if (Flags.enableDesktopCalendarOverlay()) {
+                    DateTimeChip(viewModel, largeScreenViewModel, clockViewModelFactory)
+                } else {
+                    DateTime(viewModel, clockViewModelFactory)
+                }
+            }
         }
     }
 }
@@ -159,25 +408,89 @@ private fun NotificationsChip(viewModel: HomeStatusBarViewModel, modifier: Modif
         } else {
             ChipHighlightModel.Transparent
         }
-    ShadeHighlightChip(
-        modifier = modifier,
-        onClick = { viewModel.onNotificationIconChipClicked() },
-        backgroundColor = chipHighlightModel.backgroundColor,
-        onHoveredBackgroundColor = chipHighlightModel.onHoveredBackgroundColor,
-        horizontalArrangement =
-            Arrangement.spacedBy(DesktopStatusBar.Dimensions.ChipInternalSpacing, Alignment.Start),
-    ) {
-        // TODO(433589833): Add new icon resources for the notification chip icon.
-        WithAdaptiveTint(
-            isHighlighted = viewModel.isNotificationsChipHighlighted,
-            isDarkProvider = { bounds -> viewModel.areaDark.isDarkTheme(bounds) },
-        ) { tint ->
-            Icon(
-                icon =
-                    Icon.Resource(res = R.drawable.ic_notification_bell, contentDescription = null),
-                tint = tint,
-                modifier = Modifier.size(20.dp).padding(1.dp),
-            )
+
+    WithAdaptiveTint(
+        highlightModel = chipHighlightModel,
+        isDarkProvider = { bounds -> viewModel.areaDark.isDarkTheme(bounds) },
+    ) { tint ->
+        val (hoverColor, rippleColor) =
+            when (chipHighlightModel) {
+                is ChipHighlightModel.Transparent ->
+                    tint.copy(alpha = ChipHighlightModel.Companion.Alpha.TRANSPARENT_HOVER) to
+                        tint.copy(alpha = ChipHighlightModel.Companion.Alpha.TRANSPARENT_RIPPLE)
+                else -> chipHighlightModel.hoverBackgroundColor to chipHighlightModel.rippleColor
+            }
+        val contentDescription =
+            LocalContext.current.getString(R.string.accessibility_notification_bell)
+
+        val interactionSource = remember { MutableInteractionSource() }
+
+        ShadeHighlightChip(
+            modifier =
+                modifier
+                    .height(DesktopStatusBar.Dimensions.chipHeight())
+                    .widthIn(min = DesktopStatusBar.Dimensions.chipHeight()),
+            onClick = viewModel::onNotificationIconChipClicked,
+            clickTargetModifier =
+                Modifier.fillMaxHeight()
+                    .padding(
+                        // Divide by two, since the spacing between this chip and the next one is
+                        // divided among the corresponding touch targets.
+                        end = DesktopStatusBar.Dimensions.ElementSpacing / 2
+                    )
+                    .sysuiResTag("notificationIcons")
+                    .semantics(mergeDescendants = true) {
+                        this.contentDescription = contentDescription
+                    }
+                    .focusable(interactionSource = interactionSource),
+            enableFocusIndication = true,
+            interactionSource = interactionSource,
+            backgroundColor = chipHighlightModel.backgroundColor,
+            hoverBackgroundColor = hoverColor,
+            rippleColor = rippleColor,
+            horizontalArrangement =
+                Arrangement.spacedBy(
+                    DesktopStatusBar.Dimensions.ChipInternalSpacing,
+                    Alignment.CenterHorizontally,
+                ),
+            contentPadding = PaddingValues(0.dp),
+            isClickable = viewModel.isNotificationsChipClickable,
+        ) {
+            if (viewModel.hasStatusBarNotifications) {
+                Box(modifier = Modifier.align(Alignment.CenterVertically)) {
+                    StatusBarIcon(
+                        icon =
+                            Icon.Resource(
+                                resId = R.drawable.ic_notification_bell_unread_base,
+                                contentDescription = null,
+                            ),
+                        tint = tint,
+                    )
+                    StatusBarIcon(
+                        icon =
+                            Icon.Resource(
+                                resId = R.drawable.ic_notification_bell_unread_dot,
+                                contentDescription = null,
+                            ),
+                        tint =
+                            if (chipHighlightModel is ChipHighlightModel.Transparent) {
+                                Color.Unspecified
+                            } else {
+                                tint
+                            },
+                    )
+                }
+            } else {
+                StatusBarIcon(
+                    icon =
+                        Icon.Resource(
+                            resId = R.drawable.ic_notification_bell,
+                            contentDescription = null,
+                        ),
+                    tint = tint,
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
+            }
         }
     }
 }
@@ -195,46 +508,77 @@ private fun QuickSettingsChip(
         } else {
             ChipHighlightModel.Transparent
         }
-    ShadeHighlightChip(
-        modifier = modifier,
-        onClick = { viewModel.onQuickSettingsChipClicked() },
-        backgroundColor = chipHighlightModel.backgroundColor,
-        onHoveredBackgroundColor = chipHighlightModel.onHoveredBackgroundColor,
-        horizontalArrangement =
-            Arrangement.spacedBy(DesktopStatusBar.Dimensions.ChipInternalSpacing, Alignment.Start),
-    ) {
-        if (SystemStatusIconsInCompose.isEnabled) {
-            WithAdaptiveTint(
-                isHighlighted = viewModel.isQuickSettingsChipHighlighted,
-                isDarkProvider = { bounds -> viewModel.areaDark.isDarkTheme(bounds) },
-            ) { tint ->
+
+    WithAdaptiveTint(
+        highlightModel = chipHighlightModel,
+        isDarkProvider = viewModel.areaDark::isDarkTheme,
+    ) { tint ->
+        val (hoverColor, rippleColor) =
+            when (chipHighlightModel) {
+                is ChipHighlightModel.Transparent ->
+                    tint.copy(alpha = ChipHighlightModel.Companion.Alpha.TRANSPARENT_HOVER) to
+                        tint.copy(alpha = ChipHighlightModel.Companion.Alpha.TRANSPARENT_RIPPLE)
+                else -> chipHighlightModel.hoverBackgroundColor to chipHighlightModel.rippleColor
+            }
+
+        val contentDescription = stringResource(R.string.accessibility_desc_quick_settings)
+        val interactionSource = remember { MutableInteractionSource() }
+
+        ShadeHighlightChip(
+            modifier = modifier.height(DesktopStatusBar.Dimensions.chipHeight()),
+            onClick = viewModel::onQuickSettingsChipClicked,
+            enableFocusIndication = true,
+            interactionSource = interactionSource,
+            clickTargetModifier =
+                Modifier.fillMaxHeight()
+                    .padding(
+                        // Divide by two, since the spacing between this chip and the previous one
+                        // is divided among the corresponding touch targets.
+                        start = DesktopStatusBar.Dimensions.ElementSpacing / 2,
+                        end = DesktopStatusBar.Dimensions.PaddingHorizontal,
+                    )
+                    .sysUiResTagContainer()
+                    .sysuiResTag("system_icons")
+                    .semantics(mergeDescendants = true) {
+                        this.contentDescription = contentDescription
+                    }
+                    .focusable(interactionSource = interactionSource),
+            backgroundColor = chipHighlightModel.backgroundColor,
+            hoverBackgroundColor = hoverColor,
+            rippleColor = rippleColor,
+            horizontalArrangement =
+                Arrangement.spacedBy(
+                    DesktopStatusBar.Dimensions.ChipInternalSpacing,
+                    Alignment.Start,
+                ),
+            isClickable = viewModel.isQuickSettingsChipClickable,
+            contentPadding = PaddingValues(horizontal = 6.dp),
+        ) {
+            if (SystemStatusIconsInCompose.isEnabled) {
                 SystemStatusIcons(
                     viewModelFactory = viewModel.systemStatusIconsViewModelFactory,
                     tint = tint,
                     modifier = modifier,
+                    systemStatusIconBlocklistInteractor =
+                        viewModel.systemStatusIconBlockListInteractor,
                 )
-            }
-        } else {
-            val localContext = LocalContext.current
-            val iconContainer =
-                remember(localContext, iconManagerFactory) {
-                    StatusIconContainer(
-                        ContextThemeWrapper(localContext, R.style.Theme_SystemUI),
-                        null,
-                    )
-                }
-            val iconManager =
-                remember(iconContainer) {
-                    iconManagerFactory.create(iconContainer, StatusBarLocation.HOME)
-                }
+            } else {
+                val localContext = LocalContext.current
+                val iconContainer =
+                    remember(localContext, iconManagerFactory) {
+                        StatusIconContainer(
+                            ContextThemeWrapper(localContext, R.style.Theme_SystemUI),
+                            null,
+                        )
+                    }
+                val iconManager =
+                    remember(iconContainer) {
+                        iconManagerFactory.create(iconContainer, StatusBarLocation.HOME)
+                    }
 
-            val movableContent =
-                remember(iconManager) { movableSystemStatusIconsLegacyAndroidView(iconManager) }
+                val movableContent =
+                    remember(iconManager) { movableSystemStatusIconsLegacyAndroidView(iconManager) }
 
-            WithAdaptiveTint(
-                isHighlighted = viewModel.isQuickSettingsChipHighlighted,
-                isDarkProvider = { bounds -> viewModel.areaDark.isDarkTheme(bounds) },
-            ) { tint ->
                 SystemStatusIconsLegacy(
                     statusBarIconController = statusBarIconController,
                     iconContainer = iconContainer,
@@ -250,53 +594,130 @@ private fun QuickSettingsChip(
                     content = movableContent,
                 )
             }
-        }
 
-        val batteryHeight =
-            with(LocalDensity.current) {
-                BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current).toDp()
-            }
-        UnifiedBattery(
-            viewModel =
-                rememberViewModel("DesktopStatusBar.BatteryViewModel") {
-                    viewModel.unifiedBatteryViewModel.create()
-                },
-            isDarkProvider = { viewModel.areaDark },
-            modifier = Modifier.height(batteryHeight),
+            val batteryHeight = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
+
+            val isDarkTheme = isSystemInDarkTheme()
+            val batteryDarkProvider: IsAreaDark =
+                when (chipHighlightModel) {
+                    ChipHighlightModel.Strong -> IsAreaDark { !isDarkTheme }
+                    ChipHighlightModel.Transparent -> viewModel.areaDark
+                    ChipHighlightModel.Weak -> viewModel.areaDark
+                }
+            UnifiedBattery(
+                viewModel =
+                    rememberViewModel("DesktopStatusBar.BatteryViewModel") {
+                        viewModel.unifiedBatteryViewModel.create()
+                    },
+                isDarkProvider = { batteryDarkProvider },
+                modifier = Modifier.height(batteryHeight),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SignOutButton(onSignOut: () -> Unit, isGuestUser: Boolean) {
+    Button(
+        onClick = onSignOut,
+        contentPadding = PaddingValues(horizontal = DesktopStatusBar.Dimensions.ElementSpacing / 2),
+        modifier = Modifier.heightIn(min = DesktopStatusBar.Dimensions.chipHeight()),
+    ) {
+        Icon(
+            icon =
+                IconModel.Resource(
+                    com.android.internal.R.drawable.ic_logout,
+                    contentDescription = null,
+                ),
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(
+            text =
+                stringResource(
+                    if (isGuestUser) com.android.internal.R.string.global_action_exit_guest
+                    else com.android.internal.R.string.global_action_logout
+                ),
+            modifier = Modifier.wrapContentHeight(unbounded = true),
         )
     }
 }
 
 /**
- * A helper composable that calculates the correct tint for UI elements.
- *
- * It manages its own bounds state and provides the calculated tint and a modifier to its content,
- * abstracting away the boilerplate of tint calculation.
+ * Handles hover events on the status bar and notifies the [viewModel] about hover status updates.
+ * If [enablePositionAwareHover] is true, it tracks the cursor position and reports it, throttling
+ * events based on a distance threshold to avoid excessive updates. Otherwise, it only reports
+ * simple enter/exit events.
  */
-@Composable
-private fun WithAdaptiveTint(
-    isDarkProvider: (Rect) -> Boolean,
-    isHighlighted: Boolean,
-    modifier: Modifier = Modifier,
-    content: @Composable (tint: Color) -> Unit,
-) {
-    var bounds by remember { mutableStateOf(Rect()) }
-    val tint =
-        if (isHighlighted) {
-            ChipHighlightModel.Strong.foregroundColor
-        } else if (isDarkProvider(bounds)) {
-            Color.White
-        } else {
-            Color.Black
-        }
+private fun Modifier.statusBarHover(
+    enablePositionAwareHover: Boolean,
+    viewModel: HomeStatusBarViewModel,
+    getCoordinates: () -> LayoutCoordinates?,
+): Modifier =
+    if (enablePositionAwareHover) {
+        pointerInput(Unit) {
+            // Report hover events only when cursor moves more than the threshold
+            val HOVER_MOVE_THRESHOLD_DP = 8
 
-    Box(
-        propagateMinConstraints = true,
-        modifier =
-            modifier.onLayoutRectChanged { layoutCoordinates ->
-                bounds = with(layoutCoordinates.boundsInScreen) { Rect(left, top, right, bottom) }
-            },
-    ) {
-        content(tint)
+            val thresholdPx = HOVER_MOVE_THRESHOLD_DP.dp.toPx()
+            var lastSentX = Float.NaN
+            var lastSentY = Float.NaN
+
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val localPosition = event.changes.firstOrNull()?.position
+                    val windowPosition =
+                        localPosition?.let { loc -> getCoordinates()?.localToWindow(loc) }
+
+                    when (event.type) {
+                        PointerEventType.Enter -> {
+                            if (windowPosition != null) {
+                                viewModel.onStatusBarHoverChanged(
+                                    true,
+                                    windowPosition.x,
+                                    windowPosition.y,
+                                )
+                                lastSentX = windowPosition.x
+                                lastSentY = windowPosition.y
+                            }
+                        }
+                        PointerEventType.Move -> {
+                            if (
+                                windowPosition != null &&
+                                    (lastSentX.isNaN() ||
+                                        lastSentY.isNaN() ||
+                                        abs(windowPosition.x - lastSentX) >= thresholdPx ||
+                                        abs(windowPosition.y - lastSentY) >= thresholdPx)
+                            ) {
+                                viewModel.onStatusBarHoverChanged(
+                                    true,
+                                    windowPosition.x,
+                                    windowPosition.y,
+                                )
+                                lastSentX = windowPosition.x
+                                lastSentY = windowPosition.y
+                            }
+                        }
+                        PointerEventType.Exit -> {
+                            viewModel.onStatusBarHoverChanged(false, 0f, 0f)
+                            lastSentX = Float.NaN
+                            lastSentY = Float.NaN
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        pointerInput(Unit) {
+            awaitPointerEventScope {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    when (event.type) {
+                        PointerEventType.Enter -> viewModel.onStatusBarHoverChanged(true, 0f, 0f)
+                        PointerEventType.Exit -> viewModel.onStatusBarHoverChanged(false, 0f, 0f)
+                    }
+                }
+            }
+        }
     }
-}

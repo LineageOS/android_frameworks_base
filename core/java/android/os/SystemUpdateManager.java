@@ -18,6 +18,7 @@ package android.os;
 
 import static com.android.internal.util.Preconditions.checkNotNull;
 
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
@@ -25,8 +26,6 @@ import android.content.Context;
 
 /**
  * Allows querying and posting system update information.
- *
- * {@hide}
  */
 @SystemApi
 @SystemService(Context.SYSTEM_UPDATE_SERVICE)
@@ -83,7 +82,7 @@ public class SystemUpdateManager {
 
     private final ISystemUpdateManager mService;
 
-    /** @hide */
+    @Hide
     public SystemUpdateManager(ISystemUpdateManager service) {
         mService = checkNotNull(service, "missing ISystemUpdateManager");
     }

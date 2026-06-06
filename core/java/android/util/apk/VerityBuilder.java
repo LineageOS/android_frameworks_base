@@ -16,6 +16,7 @@
 
 package android.util.apk;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -36,9 +37,8 @@ import java.util.ArrayList;
  * <p>Unlike a regular Merkle tree of fs-verity, the apk-verity tree does not cover the file content
  * fully, and has to skip APK Signing Block with some special treatment for the "Central Directory
  * offset" field of ZIP End of Central Directory.
- *
- * @hide
  */
+@Hide
 public abstract class VerityBuilder {
     private VerityBuilder() {}
 

@@ -112,6 +112,11 @@ public class SurfaceUIComponent implements UIComponent {
         return new Transaction(new SurfaceControl.Transaction());
     }
 
+     @Nullable
+    public SurfaceControl getTopSurface() {
+        return mSurfaces.isEmpty() ? null : mSurfaces.get(0);
+    }
+
     @Override
     public String toString() {
         return "SurfaceUIComponent{mSurfaces="

@@ -24,6 +24,7 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.flags.SystemPropertiesHelper;
 import com.android.systemui.process.ProcessWrapper;
 import com.android.systemui.util.InitializationChecker;
+import com.android.wm.shell.dagger.BaseWMComponent;
 import com.android.wm.shell.dagger.WMComponent;
 
 import dagger.BindsInstance;
@@ -42,17 +43,22 @@ public interface GlobalRootComponent {
      * Builder for a GlobalRootComponent.
      */
     interface Builder {
+        /** */
         @BindsInstance
         Builder context(Context context);
+
+        /** */
         @BindsInstance
         Builder instrumentationTest(@InstrumentationTest boolean test);
+
+        /** */
         GlobalRootComponent build();
     }
 
     /**
      * Builder for a {@link WMComponent}, which makes it a subcomponent of this class.
      */
-    WMComponent.Builder getWMComponentBuilder();
+    BaseWMComponent.Builder getWMComponentBuilder();
 
     /**
      * Builder for a {@link ReferenceSysUIComponent}, which makes it a subcomponent of this class.

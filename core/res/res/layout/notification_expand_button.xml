@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-  ~ Copyright (C) 2021 The Android Open Source Project
+  ~ Copyright (C) 2024 The Android Open Source Project
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
   ~ you may not use this file except in compliance with the License.
@@ -14,15 +14,17 @@
   ~ limitations under the License
   -->
 
+<!-- extends FrameLayout -->
+<!-- Note: The button's padding may be dynamically adjusted in code -->
 <com.android.internal.widget.NotificationExpandButton
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/expand_button"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:minHeight="@dimen/notification_header_height"
     android:layout_gravity="top|end"
     android:contentDescription="@string/expand_button_content_description_collapsed"
-    android:paddingHorizontal="16dp"
+    android:padding="@dimen/notification_margin"
+    android:defaultFocusHighlightEnabled="false"
     >
 
     <LinearLayout
@@ -30,9 +32,12 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:minHeight="@dimen/notification_expand_button_pill_height"
+        android:minWidth="@dimen/notification_expand_button_pill_width"
+        android:paddingVertical="@dimen/notification_expand_button_vertical_icon_padding"
+        android:paddingHorizontal="@dimen/notification_expand_button_horizontal_icon_padding"
         android:orientation="horizontal"
-        android:background="@drawable/expand_button_pill_bg"
-        android:gravity="center_vertical"
+        android:background="@drawable/notification_expand_button_pill_bg"
+        android:gravity="center"
         android:layout_gravity="center_vertical"
         android:duplicateParentState="true"
         >
@@ -41,18 +46,15 @@
             android:id="@+id/expand_button_number"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:minHeight="@dimen/notification_expand_button_pill_height"
-            android:textAppearance="@style/TextAppearance.DeviceDefault.Notification.Info"
+            android:textAppearance="@style/TextAppearance.DeviceDefault.Notification.Label"
             android:gravity="center_vertical"
-            android:paddingStart="8dp"
             android:visibility="gone"
             />
 
         <ImageView
             android:id="@+id/expand_button_icon"
-            android:layout_width="@dimen/notification_expand_button_pill_height"
-            android:layout_height="@dimen/notification_expand_button_pill_height"
-            android:padding="@dimen/notification_expand_button_icon_padding"
+            android:layout_width="@dimen/notification_expand_button_icon_size"
+            android:layout_height="@dimen/notification_expand_button_icon_size"
             android:scaleType="fitCenter"
             android:importantForAccessibility="no"
             />

@@ -18,6 +18,7 @@ package android.view;
 
 import static android.view.InsetsController.DEBUG;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UiThread;
@@ -37,9 +38,8 @@ import android.view.inputmethod.ImeTracker;
 /**
  * Insets animation runner that uses {@link InsetsAnimationThread} to run the animation off from the
  * main thread.
- *
- * @hide
  */
+@Hide
 public class InsetsAnimationThreadControlRunner implements InsetsAnimationControlRunner {
 
     private static final String TAG = "InsetsAnimThreadRunner";
@@ -124,7 +124,8 @@ public class InsetsAnimationThreadControlRunner implements InsetsAnimationContro
         mOuterCallbacks = controller;
         mControl = new InsetsAnimationControlImpl(controls, frame, bounds, state, listener, types,
                 mCallbacks, mSurfaceParamsApplier, insetsAnimationSpec, animationType,
-                layoutInsetsDuringAnimation, translator, statsToken);
+                layoutInsetsDuringAnimation, translator, statsToken,
+                false /* hasAnimationCallback */, false /* fromPredictiveBack */);
         InsetsAnimationThread.getHandler().post(() -> {
             if (mControl.isCancelled()) {
                 return;
@@ -203,6 +204,11 @@ public class InsetsAnimationThreadControlRunner implements InsetsAnimationContro
     @Override
     public int getAnimationType() {
         return mControl.getAnimationType();
+    }
+
+    @Override
+    public boolean hasAnimationCallback() {
+        return false;
     }
 
     @NonNull

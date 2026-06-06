@@ -17,8 +17,12 @@
 
 package com.android.systemui.keyguard.data.repository
 
+import android.content.Intent
 import android.content.pm.UserInfo
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
@@ -36,6 +40,7 @@ import com.android.systemui.kosmos.testScope
 import com.android.systemui.res.R
 import com.android.systemui.settings.FakeUserTracker
 import com.android.systemui.settings.UserFileManager
+import com.android.systemui.shared.Flags.FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION
 import com.android.systemui.shared.customization.data.content.FakeCustomizationProviderClient
 import com.android.systemui.shared.keyguard.shared.model.KeyguardQuickAffordanceSlots
 import com.android.systemui.testKosmos
@@ -48,6 +53,7 @@ import java.util.Locale
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
@@ -56,6 +62,8 @@ import org.mockito.ArgumentMatchers.anyString
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class KeyguardQuickAffordanceRepositoryTest : SysuiTestCase() {
+
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     private val kosmos = testKosmos()
     private val testDispatcher = kosmos.testDispatcher
@@ -175,6 +183,102 @@ class KeyguardQuickAffordanceRepositoryTest : SysuiTestCase() {
                             name = config2.pickerName(),
                             iconResourceId = config2.pickerIconResourceId,
                         ),
+                    )
+                )
+        }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION)
+    fun getAffordancePickerRepresentations_flagOn_enablementDialogCustomizationsIncluded() =
+        testScope.runTest {
+            val title = "Title"
+            val explanation = "Explanation"
+            val actionText = "Action"
+            val actionIntent = mock<Intent>()
+            val canceledIntent = mock<Intent>()
+            config1.setPickerScreenState(
+                KeyguardQuickAffordanceConfig.PickerScreenState.Disabled(
+                    enablementTitle = title,
+                    enablementExplanation = explanation,
+                    enablementActionText = actionText,
+                    enablementActionIntent = actionIntent,
+                    enablementCancelIntent = canceledIntent,
+                )
+            )
+
+            assertThat(underTest.getAffordancePickerRepresentations())
+                .contains(
+                    KeyguardQuickAffordancePickerRepresentation(
+                        id = config1.key,
+                        name = config1.pickerName(),
+                        iconResourceId = config1.pickerIconResourceId,
+                        isEnabled = false,
+                        enablementTitle = title,
+                        enablementExplanation = explanation,
+                        enablementActionText = actionText,
+                        enablementActionIntent = actionIntent,
+                        enablementCancelIntent = canceledIntent,
+                    )
+                )
+        }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION)
+    fun getAffordancePickerRepresentations_flagOn_enablementDialogDefaultCustomizations() =
+        testScope.runTest {
+            val explanation = "Explanation"
+            config1.setPickerScreenState(
+                KeyguardQuickAffordanceConfig.PickerScreenState.Disabled(
+                    enablementExplanation = explanation
+                )
+            )
+
+            assertThat(underTest.getAffordancePickerRepresentations())
+                .contains(
+                    KeyguardQuickAffordancePickerRepresentation(
+                        id = config1.key,
+                        name = config1.pickerName(),
+                        iconResourceId = config1.pickerIconResourceId,
+                        isEnabled = false,
+                        enablementTitle = null,
+                        enablementExplanation = explanation,
+                        enablementActionText = null,
+                        enablementActionIntent = null,
+                    )
+                )
+        }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_LOCKSCREEN_SHORTCUT_ENABLEMENT_DIALOG_CUSTOMIZATION)
+    fun getAffordancePickerRepresentations_flagOff_enablementDialogCustomizationsFiltered() =
+        testScope.runTest {
+            val title = "Title"
+            val explanation = "Explanation"
+            val actionText = "Action"
+            val actionIntent = mock<Intent>()
+            val canceledIntent = mock<Intent>()
+            config1.setPickerScreenState(
+                KeyguardQuickAffordanceConfig.PickerScreenState.Disabled(
+                    enablementTitle = title,
+                    enablementExplanation = explanation,
+                    enablementActionText = actionText,
+                    enablementActionIntent = actionIntent,
+                    enablementCancelIntent = canceledIntent,
+                )
+            )
+
+            assertThat(underTest.getAffordancePickerRepresentations())
+                .contains(
+                    KeyguardQuickAffordancePickerRepresentation(
+                        id = config1.key,
+                        name = config1.pickerName(),
+                        iconResourceId = config1.pickerIconResourceId,
+                        isEnabled = false,
+                        enablementTitle = null, // Guarded by flag
+                        enablementExplanation = explanation,
+                        enablementActionText = actionText,
+                        enablementActionIntent = actionIntent,
+                        enablementCancelIntent = null, // Guarded by flag
                     )
                 )
         }

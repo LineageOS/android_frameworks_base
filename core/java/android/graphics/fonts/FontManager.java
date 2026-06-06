@@ -17,6 +17,8 @@
 package android.graphics.fonts;
 
 import android.Manifest;
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -25,6 +27,7 @@ import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.content.Context;
+import android.os.LocaleList;
 import android.os.RemoteException;
 import android.text.FontConfig;
 
@@ -41,23 +44,22 @@ import java.util.Objects;
  *
  * <p>
  * This class gives you the information of system font configuration and ability of changing them.
- *
- * @hide
  */
 @SystemApi
-@TestApi
 @SystemService(Context.FONT_SERVICE)
 public class FontManager {
     private static final String TAG = "FontManager";
     private final @NonNull IFontManager mIFontManager;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "RESULT_",
             value = { RESULT_SUCCESS, RESULT_ERROR_FAILED_TO_WRITE_FONT_FILE,
                     RESULT_ERROR_VERIFICATION_FAILURE, RESULT_ERROR_VERSION_MISMATCH,
                     RESULT_ERROR_INVALID_FONT_FILE, RESULT_ERROR_INVALID_FONT_NAME,
                     RESULT_ERROR_DOWNGRADING, RESULT_ERROR_FAILED_UPDATE_CONFIG,
-                    RESULT_ERROR_FONT_UPDATER_DISABLED, RESULT_ERROR_FONT_NOT_FOUND })
+                    RESULT_ERROR_FONT_UPDATER_DISABLED, RESULT_ERROR_FONT_NOT_FOUND,
+                    RESULT_ERROR_INVALID_FONT_FAMILY_NAME_TO_INSERT_BEFORE,
+                    RESULT_ERROR_INVALID_ARGUMENT, RESULT_ERROR_INVALID_PRIORITY})
     @Retention(RetentionPolicy.SOURCE)
     public @interface ResultCode {}
 
@@ -136,75 +138,86 @@ public class FontManager {
     public static final int RESULT_ERROR_FONT_NOT_FOUND = -9;
 
     /**
+     * Indicates a failure due to invalid font family name to insert before.
+     *
+     */
+    @FlaggedApi(com.android.text.flags.Flags.FLAG_INSERT_FONT_FAMILY)
+    public static final int RESULT_ERROR_INVALID_FONT_FAMILY_NAME_TO_INSERT_BEFORE = -10;
+
+    /**
+     * Indicates that a failure occurred due to an invalid argument provided to the API.
+     */
+    @FlaggedApi(com.android.text.flags.Flags.FLAG_INSERT_FONT_FAMILY)
+    public static final int RESULT_ERROR_INVALID_ARGUMENT = -11;
+
+    /**
+     * Indicates that a failure occurred due to an invalid priority level.
+     */
+    @FlaggedApi(com.android.text.flags.Flags.FLAG_INSERT_FONT_FAMILY)
+    public static final int RESULT_ERROR_INVALID_PRIORITY = -12;
+
+    /**
      * Indicates a failure of opening font file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_FAILED_TO_OPEN_FONT_FILE = -10001;
 
     /**
      * Indicates a failure of opening signature file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_FAILED_TO_OPEN_SIGNATURE_FILE = -10002;
 
     /**
      * Indicates a failure of invalid shell command arguments.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_INVALID_SHELL_ARGUMENT = -10003;
 
     /**
      * Indicates a failure of reading signature file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_INVALID_SIGNATURE_FILE = -10004;
 
     /**
      * Indicates a failure due to exceeding allowed signature file size (8kb).
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_SIGNATURE_TOO_LARGE = -10005;
 
     /**
      * Indicates a failure of opening XML file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_FAILED_TO_OPEN_XML_FILE = -10006;
 
     /**
      * Indicates a failure due to invalid XML file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_INVALID_XML = -10007;
 
     /**
      * Indicates a failure due to invalid debug certificate file.
      *
      * This error code is only used with the shell command interaction.
-     *
-     * @hide
      */
+    @Hide
     public static final int RESULT_ERROR_INVALID_DEBUG_CERTIFICATE = -10008;
 
     private FontManager(@NonNull IFontManager iFontManager) {
@@ -228,6 +241,24 @@ public class FontManager {
         } catch (RemoteException e) {
             throw e.rethrowAsRuntimeException();
         }
+    }
+
+    private List<FontUpdateRequest> convertToFontUpdateRequestList(
+            @NonNull FontFamilyUpdateRequest request) {
+        List<FontUpdateRequest> requests = new ArrayList<>();
+        List<FontFileUpdateRequest> fontFileUpdateRequests = request.getFontFileUpdateRequests();
+        for (int i = 0; i < fontFileUpdateRequests.size(); i++) {
+            FontFileUpdateRequest fontFile = fontFileUpdateRequests.get(i);
+            requests.add(new FontUpdateRequest(fontFile.getParcelFileDescriptor(),
+                    fontFile.getSignature()));
+        }
+        List<FontFamilyUpdateRequest.FontFamily> fontFamilies = request.getFontFamilies();
+        for (int i = 0; i < fontFamilies.size(); i++) {
+            FontFamilyUpdateRequest.FontFamily fontFamily = fontFamilies.get(i);
+            requests.add(new FontUpdateRequest(fontFamily.getName(), fontFamily.getFonts()));
+        }
+
+        return requests;
     }
 
     /**
@@ -284,18 +315,7 @@ public class FontManager {
      */
     @RequiresPermission(Manifest.permission.UPDATE_FONTS) public @ResultCode int updateFontFamily(
             @NonNull FontFamilyUpdateRequest request, @IntRange(from = 0) int baseVersion) {
-        List<FontUpdateRequest> requests = new ArrayList<>();
-        List<FontFileUpdateRequest> fontFileUpdateRequests = request.getFontFileUpdateRequests();
-        for (int i = 0; i < fontFileUpdateRequests.size(); i++) {
-            FontFileUpdateRequest fontFile = fontFileUpdateRequests.get(i);
-            requests.add(new FontUpdateRequest(fontFile.getParcelFileDescriptor(),
-                    fontFile.getSignature()));
-        }
-        List<FontFamilyUpdateRequest.FontFamily> fontFamilies = request.getFontFamilies();
-        for (int i = 0; i < fontFamilies.size(); i++) {
-            FontFamilyUpdateRequest.FontFamily fontFamily = fontFamilies.get(i);
-            requests.add(new FontUpdateRequest(fontFamily.getName(), fontFamily.getFonts()));
-        }
+        List<FontUpdateRequest> requests = convertToFontUpdateRequestList(request);
         try {
             return mIFontManager.updateFontFamily(requests, baseVersion);
         } catch (RemoteException e) {
@@ -303,14 +323,91 @@ public class FontManager {
         }
     }
 
+    private static List<FontUpdateRequest> convertToFontUpdateRequestList(
+            List<FallbackFontUpdateRequest> requests) {
+        ArrayList<FontUpdateRequest> result = new ArrayList<>();
+        for (int i = 0; i < requests.size(); i++) {
+            FallbackFontUpdateRequest req = requests.get(i);
+            result.add(new FontUpdateRequest(
+                    LocaleList.forLanguageTags(req.getLanguages()), req.getFonts(),
+                    req.getPriority()));
+        }
+        return result;
+    }
+
+    /**
+     * This method allows for layering of dynamic font fallback configurations. Each call with a
+     * given {@code priority} will add a new fallback chain at that priority. If a chain has higher
+     * priority font family that this priority, this operation will be rejected with
+     * {@link #RESULT_ERROR_INVALID_PRIORITY}.
+     * Higher priority values indicate that the associated font families will be checked *before*
+     * those with lower priority values.
+     *
+     * When rendering text, the system will first attempt to find a glyph in the font families
+     * within the highest priority dynamic fallback chain. If the glyph is not found there,
+     * it will then proceed to check font families in the next highest priority dynamic fallback
+     * chain, and so on. Finally, if the glyph is still not found in any dynamic fallback chains,
+     * the system's preinstalled fallback fonts will be used.
+     *
+     * This operation is transactional. If any font referenced in the families does not exist
+     * or if the request is invalid, the entire operation will fail and the existing dynamic
+     * fallback configuration will be preserved.
+     *
+     * <p> You can add new font files by calling
+     * {@link FontManager#updateFontFamily(FontFamilyUpdateRequest, int)}}.
+     * And then call this method to add a new dynamic fallback chain with the installed new font
+     * files and priority.
+     * </p>
+     * <pre>
+     * FontManager fm = getContext().getSystemService(FontManager.class);
+     * fm.updateFontFamily(new FontFamilyUpdateRequest.Builder()
+     *     .addFontFileUpdateRequest(new FontFileUpdateRequest(yourFontFd, signature))
+     *     .build(), fm.getFontConfig().getConfigVersion());
+     *
+     * List&lt;FallbackFontUpdateRequest&gt; fallbackRequests = new ArrayList&lt;&gt;();
+     * FontFamilyUpdateRequest.Font newFont =
+     *     new FontFamilyUpdateRequest.Font.Builder(
+     *         "myNewFont",
+     *         new FontStyle(FontStyle.FONT_WEIGHT_NORMAL, FontStyle.FONT_SLANT_UPRIGHT))
+     *     .build();
+     * fallbackRequests.add(new FallbackFontUpdateRequest.Builder()
+     *                         .addFont(newFont)
+     *                         .setLanguages("und-Zsye") // BCP 47 language tag
+     *                         .setPriority(10)
+     *                         .build());
+     *
+     * fm.updateFallbackFont(fallbackRequests);
+     * </pre>
+     *
+     * @param fallbackRequests A list of FallbackFontUpdateRequest objects. Each request must
+     *                         contain an unnamed family with a 'lang' tag. For the requests with
+     *                         the same 'lang' tag, they have to be sorted by their priorities from
+     *                         low to high, otherwise {@link FontManager#RESULT_ERROR_DOWNGRADING}
+     *                         error will be returned. Font files referenced by these families must
+     *                         already be installed via the update() method.
+     * @return A result code.
+     */
+    @FlaggedApi(com.android.text.flags.Flags.FLAG_INSERT_FONT_FAMILY)
+    @RequiresPermission(Manifest.permission.UPDATE_FONTS)
+    public @ResultCode int updateFontFallbacks(
+            @NonNull List<FallbackFontUpdateRequest> fallbackRequests) {
+        List<FontUpdateRequest> requests = convertToFontUpdateRequestList(fallbackRequests);
+        try {
+            return mIFontManager.updateFontFallbacks(requests);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+
     /**
      * Factory method of the FontManager.
      *
      * Do not use this method directly. Use getSystemService(Context.FONT_SERVICE) instead.
      *
      * @return A new instance of FontManager
-     * @hide
      */
+    @Hide
     public static FontManager create(@NonNull IFontManager iFontManager) {
         Objects.requireNonNull(iFontManager);
         return new FontManager(iFontManager);

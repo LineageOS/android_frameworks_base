@@ -16,6 +16,7 @@
 
 package com.android.server.health;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.hardware.health.BatteryHealthData;
@@ -42,9 +43,8 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Implement {@link HealthServiceWrapper} backed by the AIDL HAL.
- *
- * @hide
  */
+@Hide
 class HealthServiceWrapperAidl extends HealthServiceWrapper {
     private static final String TAG = "HealthServiceWrapperAidl";
     @VisibleForTesting
@@ -161,6 +161,18 @@ class HealthServiceWrapperAidl extends HealthServiceWrapper {
                 case BatteryManager.BATTERY_PROPERTY_PART_STATUS:
                     healthData = service.getBatteryHealthData();
                     prop.setLong(healthData.batteryPartStatus);
+                    break;
+                case BatteryManager.BATTERY_PROPERTY_MANUFACTURER:
+                    healthData = service.getBatteryHealthData();
+                    prop.setString(healthData.batteryManufacturer);
+                    break;
+                case BatteryManager.BATTERY_PROPERTY_MODEL_NAME:
+                    healthData = service.getBatteryHealthData();
+                    prop.setString(healthData.batteryModelName);
+                    break;
+                case BatteryManager.BATTERY_PROPERTY_VOLTAGE_MIN_DESIGN:
+                    healthData = service.getBatteryHealthData();
+                    prop.setLong(healthData.batteryVoltageMinDesignUv);
                     break;
             }
         } catch (UnsupportedOperationException e) {

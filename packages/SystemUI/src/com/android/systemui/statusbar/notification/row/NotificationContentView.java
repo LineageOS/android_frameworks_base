@@ -16,10 +16,9 @@
 
 package com.android.systemui.statusbar.notification.row;
 
-import static android.app.Flags.notificationsRedesignTemplates;
-
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.Flags;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -28,7 +27,6 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.RemoteException;
-import android.os.Trace;
 import android.service.notification.StatusBarNotification;
 import android.util.ArrayMap;
 import android.util.AttributeSet;
@@ -49,25 +47,21 @@ import androidx.annotation.MainThread;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.statusbar.IStatusBarService;
+import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.plugins.statusbar.NotificationMenuRowPlugin;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.RemoteInputController;
 import com.android.systemui.statusbar.SmartReplyController;
 import com.android.systemui.statusbar.TransformableView;
-import com.android.systemui.statusbar.notification.FeedbackIcon;
 import com.android.systemui.statusbar.notification.NotificationFadeAware;
 import com.android.systemui.statusbar.notification.NotificationUtils;
-import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.collection.RemoteInputEntryAdapter;
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager;
 import com.android.systemui.statusbar.notification.people.PeopleNotificationIdentifier;
-import com.android.systemui.statusbar.notification.row.shared.AsyncHybridViewInflation;
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationCompactHeadsUpTemplateViewWrapper;
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationCustomViewWrapper;
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationHeaderViewWrapper;
 import com.android.systemui.statusbar.notification.row.wrapper.NotificationViewWrapper;
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi;
-import com.android.systemui.statusbar.phone.ExpandHeadsUpOnInlineReply;
 import com.android.systemui.statusbar.policy.InflatedSmartReplyState;
 import com.android.systemui.statusbar.policy.InflatedSmartReplyViewHolder;
 import com.android.systemui.statusbar.policy.RemoteInputView;
@@ -77,7 +71,6 @@ import com.android.systemui.statusbar.policy.SmartReplyStateInflaterKt;
 import com.android.systemui.statusbar.policy.SmartReplyView;
 import com.android.systemui.statusbar.policy.dagger.RemoteInputViewSubcomponent;
 import com.android.systemui.util.Compile;
-import com.android.systemui.util.DumpUtilsKt;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -147,7 +140,6 @@ public class NotificationContentView extends FrameLayout implements Notification
     private int mSmallHeight;
     private int mHeadsUpHeight;
     private int mNotificationMaxHeight;
-    private @Nullable NotificationEntry mNotificationEntry;
     private @Nullable StatusBarNotification mSbn;
     private RemoteInputController mRemoteInputController;
     private Runnable mExpandedVisibleListener;
@@ -215,8 +207,24 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     private boolean mIsHUNCompact;
 
+    private final AccessibilityDelegate mAccessibilityDelegate = new AccessibilityDelegate() {
+        @Override
+        public void sendAccessibilityEvent(@NonNull View host, int eventType) {
+            super.sendAccessibilityEvent(host, eventType);
+            if (mContainingNotification == null) {
+                return;
+            }
+            if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED) {
+                mContainingNotification.onAccessibilityFocusChanged(true);
+            } else if (eventType == AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED) {
+                mContainingNotification.onAccessibilityFocusChanged(false);
+            }
+        }
+    };
+
     public NotificationContentView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        setAccessibilityDelegate(mAccessibilityDelegate);
         mHybridGroupManager = new HybridGroupManager(getContext());
         reinflate();
     }
@@ -255,15 +263,20 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     public void reinflate() {
         mMinContractedHeight = getResources().getDimensionPixelSize(
-                R.dimen.min_notification_layout_height);
-        if (AsyncHybridViewInflation.isEnabled()) {
-            //TODO (b/217799515): single-line view height is the greater of two heights: text view
-            // height and icon height (when there's an icon). icon height is fixed to be
-            // conversation_single_line_face_pile_size (24dp), the text view's height is 16sp,
-            // its pixel height changes with the system's font scaling factor.
-            mMinSingleLineHeight = getResources().getDimensionPixelSize(
-                    R.dimen.conversation_single_line_face_pile_size);
-        }
+                R.dimen.notification_content_min_height);
+
+        // Single-line view height is the greater of two heights: text view
+        // height and icon height (when there's an icon).
+        int iconHeight =
+                getResources()
+                        .getDimensionPixelSize(
+                                R.dimen.notification_single_line_face_pile_size);
+        int textHeight =
+                getResources()
+                        .getDimensionPixelSize(com.android.internal.R.dimen.notification_text_size);
+        mMinSingleLineHeight = Math.max(iconHeight, textHeight);
+
+        setAccessibilityDelegate(mAccessibilityDelegate);
     }
 
     public void setHeights(int smallHeight, int headsUpMaxHeight, int maxHeight) {
@@ -381,7 +394,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     private int getExtraRemoteInputHeight(RemoteInputView remoteInput) {
         if (remoteInput != null && (remoteInput.isActive() || remoteInput.isSending())) {
             return getResources().getDimensionPixelSize(
-                    com.android.internal.R.dimen.notification_content_margin);
+                    com.android.internal.R.dimen.notification_margin);
         }
         return 0;
     }
@@ -402,11 +415,11 @@ public class NotificationContentView extends FrameLayout implements Notification
         }
         updateClipping();
         invalidateOutline();
-        selectLayout(false /* animate */, mForceSelectNextLayout /* force */);
+        selectLayout(/* animate= */ false, /* force= */ mForceSelectNextLayout);
         mForceSelectNextLayout = false;
         // TODO(b/182314698): move this to onMeasure.  This requires switching to getMeasuredHeight,
         //  and also requires revisiting all of the logic called earlier in this method.
-        updateExpandButtonsDuringLayout(mExpandable, true /* duringLayout */);
+        updateExpandButtonsDuringLayout(mExpandable, /* duringLayout= */ true);
     }
 
     @Override
@@ -504,7 +517,7 @@ public class NotificationContentView extends FrameLayout implements Notification
                 mTransformationStartVisibleType = VISIBLE_TYPE_NONE;
             }
             if (mVisibleType == VISIBLE_TYPE_EXPANDED) {
-                selectLayout(false /* animate */, true /* force */);
+                selectLayout(/* animate= */ false, /* force= */ true);
             }
             return;
         }
@@ -513,11 +526,7 @@ public class NotificationContentView extends FrameLayout implements Notification
         mExpandedWrapper = NotificationViewWrapper.wrap(getContext(), child,
                 mContainingNotification);
         if (mContainingNotification != null) {
-            if (NotificationBundleUi.isEnabled()) {
-                applySystemActions(mExpandedChild, null);
-            } else {
-                applySystemActions(mExpandedChild, mContainingNotification.getEntryLegacy());
-            }
+            applySystemActions(mExpandedChild);
         }
         // The expanded wrapper has changed. If this is the shown wrapper, we need to update it.
         updateShownWrapper(mVisibleType);
@@ -561,7 +570,7 @@ public class NotificationContentView extends FrameLayout implements Notification
                 mTransformationStartVisibleType = VISIBLE_TYPE_NONE;
             }
             if (mVisibleType == VISIBLE_TYPE_HEADSUP) {
-                selectLayout(false /* animate */, true /* force */);
+                selectLayout(/* animate= */ false, /* force= */ true);
             }
             return;
         }
@@ -576,11 +585,7 @@ public class NotificationContentView extends FrameLayout implements Notification
         }
 
         if (mContainingNotification != null) {
-            if (NotificationBundleUi.isEnabled()) {
-                applySystemActions(mHeadsUpChild, null);
-            } else {
-                applySystemActions(mHeadsUpChild, mContainingNotification.getEntryLegacy());
-            }
+            applySystemActions(mHeadsUpChild);
         }
         // The heads up wrapper has changed. If this is the shown wrapper, we need to update it.
         updateShownWrapper(mVisibleType);
@@ -608,11 +613,7 @@ public class NotificationContentView extends FrameLayout implements Notification
         if (mContainingNotification == null) {
             return null;
         }
-        if (NotificationBundleUi.isEnabled()) {
-            return mContainingNotification.getEntryAdapter().getSbn();
-        } else {
-            return mContainingNotification.getEntryLegacy().getSbn();
-        }
+        return mContainingNotification.getEntryAdapter().getSbn();
     }
 
     /**
@@ -620,7 +621,6 @@ public class NotificationContentView extends FrameLayout implements Notification
      * @param child single-line content view to set
      */
     public void setSingleLineView(@Nullable HybridNotificationView child) {
-        if (AsyncHybridViewInflation.isUnexpectedlyInLegacyMode()) return;
         if (mSingleLineView != null) {
             mOnContentViewInactiveListeners.remove(mSingleLineView);
             mSingleLineView.animate().cancel();
@@ -702,7 +702,7 @@ public class NotificationContentView extends FrameLayout implements Notification
                 - getExtraRemoteInputHeight(mExpandedRemoteInput)
                 - getExtraRemoteInputHeight(mHeadsUpRemoteInput);
         mContentHeight = Math.min(mUnrestrictedContentHeight, maxContentHeight);
-        selectLayout(mAnimate /* animate */, false /* force */);
+        selectLayout(/* animate= */ mAnimate, /* force= */ false);
 
         if (mContractedChild == null) {
             // Contracted child may be null if this is the public content view and we don't need to
@@ -727,15 +727,31 @@ public class NotificationContentView extends FrameLayout implements Notification
     }
 
     /**
+     * Binds animation callbacks for all child wrappers and single line view.
+     */
+    public void bindAnimationCallbacks() {
+        if (mContractedWrapper != null) {
+            mContractedWrapper.bindAnimationCallbacks();
+        }
+        if (mExpandedWrapper != null) {
+            mExpandedWrapper.bindAnimationCallbacks();
+        }
+        if (mHeadsUpWrapper != null) {
+            mHeadsUpWrapper.bindAnimationCallbacks();
+        }
+        if (mSingleLineView != null) {
+            mSingleLineView.bindAnimationCallbacks();
+        }
+    }
+
+    /**
      * @return the minimum apparent height that the wrapper should allow for the purpose
      *         of aligning elements at the bottom edge. If this is larger than the content
      *         height, the notification is clipped instead of being further shrunk.
      */
     private int getMinContentHeightHint() {
         int actionListHeight = mContext.getResources().getDimensionPixelSize(
-                notificationsRedesignTemplates()
-                        ? com.android.internal.R.dimen.notification_2025_action_list_height
-                        : com.android.internal.R.dimen.notification_action_list_height);
+                com.android.internal.R.dimen.notification_action_list_height);
         if (mIsChildInGroup && isVisibleOrTransitioning(VISIBLE_TYPE_SINGLELINE)) {
             return actionListHeight;
         }
@@ -813,7 +829,7 @@ public class NotificationContentView extends FrameLayout implements Notification
             getViewForVisibleType(visibleType).setVisibility(View.VISIBLE);
             hiddenView.transformTo(shownView, 0.0f);
             mVisibleType = visibleType;
-            updateBackgroundColor(true /* animate */);
+            updateBackgroundColor(/* animate= */ true);
         }
         if (mForceSelectNextLayout) {
             forceUpdateVisibilities();
@@ -884,7 +900,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     }
 
     private int getViewHeight(int visibleType) {
-        return getViewHeight(visibleType, false /* forceNoHeader */);
+        return getViewHeight(visibleType, /* forceNoHeader= */ false);
     }
 
     private int getViewHeight(int visibleType, boolean forceNoHeader) {
@@ -898,24 +914,19 @@ public class NotificationContentView extends FrameLayout implements Notification
     }
 
     public int getMinHeight() {
-        return getMinHeight(false /* likeGroupExpanded */);
+        return getMinHeight(/* likeGroupExpanded= */ false);
     }
 
     public int getMinHeight(boolean likeGroupExpanded) {
-        if (likeGroupExpanded || !mIsChildInGroup || isGroupExpanded()) {
+        if (likeGroupExpanded || !mIsChildInGroup || isParentGroupExpanded()) {
             return mContractedChild != null
                     ? getViewHeight(VISIBLE_TYPE_CONTRACTED) : mMinContractedHeight;
         } else {
-            if (AsyncHybridViewInflation.isEnabled()) {
-                if (mSingleLineView != null) {
-                    return getViewHeight(VISIBLE_TYPE_SINGLELINE);
-                } else {
-                    //TODO(b/217799515): investigate the impact of min-height value
-                    return mMinSingleLineHeight;
-                }
+            if (mSingleLineView != null) {
+                return getViewHeight(VISIBLE_TYPE_SINGLELINE);
             } else {
-                AsyncHybridViewInflation.assertInLegacyMode();
-                return mSingleLineView.getHeight();
+                //TODO(b/217799515): investigate the impact of min-height value
+                return mMinSingleLineHeight;
             }
         }
     }
@@ -926,6 +937,10 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     private boolean isGroupExpanded() {
         return mContainingNotification.isGroupExpanded();
+    }
+
+    private boolean isParentGroupExpanded() {
+        return mContainingNotification.isParentGroupExpanded();
     }
 
     public void setClipTopAmount(int clipTopAmount) {
@@ -998,9 +1013,6 @@ public class NotificationContentView extends FrameLayout implements Notification
                 View visibleView = getViewForVisibleType(visibleType);
                 if (visibleView != null) {
                     visibleView.setVisibility(VISIBLE);
-                    if (!ExpandHeadsUpOnInlineReply.isEnabled()) {
-                        transferRemoteInputFocus(visibleType);
-                    }
                 }
 
                 if (animate && ((visibleType == VISIBLE_TYPE_EXPANDED && mExpandedChild != null)
@@ -1089,7 +1101,7 @@ public class NotificationContentView extends FrameLayout implements Notification
         // When expanding or user locked we want the new type, when collapsing we want
         // the original type
         final int visibleType = (
-                isGroupExpanded() || mContainingNotification.isUserLocked())
+                isGroupExpanded() || mContainingNotification.isUserSwipingToExpandRow())
                 ? calculateVisibleType()
                 : getVisibleType();
         return getBackgroundColor(visibleType);
@@ -1226,7 +1238,7 @@ public class NotificationContentView extends FrameLayout implements Notification
      * @param visibleType one of the static enum types in this view
      * @return the corresponding view according to the given visible type
      */
-    private View getViewForVisibleType(int visibleType) {
+    public View getViewForVisibleType(int visibleType) {
         switch (visibleType) {
             case VISIBLE_TYPE_EXPANDED:
                 return mExpandedChild;
@@ -1264,27 +1276,30 @@ public class NotificationContentView extends FrameLayout implements Notification
         }
     }
 
+    private boolean shouldShowSingleLineView() {
+        return mIsChildInGroup && !isParentGroupExpanded();
+    }
+
     /**
      * @return one of the static enum types in this view, calculated from the current state
      */
     public int calculateVisibleType() {
         if (mUserExpanding) {
             int height = !mIsChildInGroup || isGroupExpanded()
-                    || mContainingNotification.isExpanded(true /* allowOnKeyguard */)
+                    || mContainingNotification.isExpanded(/* allowOnKeyguard= */ true)
                     ? mContainingNotification.getMaxContentHeight()
                     : mContainingNotification.getShowingLayout().getMinHeight();
             if (height == 0) {
                 height = mContentHeight;
             }
             int expandedVisualType = getVisualTypeForHeight(height);
-            final boolean shouldShowSingleLineView = mIsChildInGroup && !isGroupExpanded();
             final boolean isSingleLineViewPresent = mSingleLineView != null;
 
-            if (shouldShowSingleLineView && !isSingleLineViewPresent) {
+            if (shouldShowSingleLineView() && !isSingleLineViewPresent) {
                 Log.wtf(TAG, "calculateVisibleType: SingleLineView is not available!");
             }
 
-            final int collapsedVisualType = shouldShowSingleLineView && isSingleLineViewPresent
+            final int collapsedVisualType = shouldShowSingleLineView() && isSingleLineViewPresent
                     ? VISIBLE_TYPE_SINGLELINE
                     : getVisualTypeForHeight(mContainingNotification.getCollapsedHeight());
             return mTransformationStartVisibleType == collapsedVisualType
@@ -1300,37 +1315,45 @@ public class NotificationContentView extends FrameLayout implements Notification
         return getVisualTypeForHeight(viewHeight);
     }
 
-    private int getVisualTypeForHeight(float viewHeight) {
-        boolean noExpandedChild = mExpandedChild == null;
-        if (!noExpandedChild && viewHeight == getViewHeight(VISIBLE_TYPE_EXPANDED)) {
+    @VisibleForTesting
+    public int getVisualTypeForHeight(float viewHeight) {
+        boolean expandedExists = mExpandedChild != null;
+        if (expandedExists && viewHeight == getViewHeight(VISIBLE_TYPE_EXPANDED)) {
             return VISIBLE_TYPE_EXPANDED;
         }
-        final boolean shouldShowSingleLineView = mIsChildInGroup && !isGroupExpanded();
-        final boolean isSingleLinePresent =  mSingleLineView != null;
 
-        if (!mUserExpanding && shouldShowSingleLineView && isSingleLinePresent) {
+        boolean singleLineExists = mSingleLineView != null;
+        if (singleLineExists && !mUserExpanding && shouldShowSingleLineView()) {
             return VISIBLE_TYPE_SINGLELINE;
         }
 
-        if ((mIsHeadsUp || mHeadsUpAnimatingAway) && mHeadsUpChild != null
-                && mContainingNotification.canShowHeadsUp()) {
-            if (viewHeight <= getViewHeight(VISIBLE_TYPE_HEADSUP) || noExpandedChild) {
-                return VISIBLE_TYPE_HEADSUP;
-            } else {
-                return VISIBLE_TYPE_EXPANDED;
-            }
-        } else {
-            if (noExpandedChild || (mContractedChild != null
-                    && viewHeight <= getViewHeight(VISIBLE_TYPE_CONTRACTED)
-                    && (!mIsChildInGroup || isGroupExpanded()
-                    || !mContainingNotification.isExpanded(true /* allowOnKeyguard */)))) {
-                return VISIBLE_TYPE_CONTRACTED;
-            } else if (!noExpandedChild) {
-                return VISIBLE_TYPE_EXPANDED;
-            } else {
-                return VISIBLE_TYPE_NONE;
-            }
+        if (Flags.richOngoingImprovements() && expandedExists
+                && mContainingNotification.isPromotedOngoing()
+                && mContainingNotification.canPromotedNotificationShowExpanded(
+                        /* allowOnKeyguard= */ false)) {
+            return VISIBLE_TYPE_EXPANDED;
         }
+
+        boolean headsUpExists = mHeadsUpChild != null;
+        if (headsUpExists && (mIsHeadsUp || mHeadsUpAnimatingAway)
+                && mContainingNotification.canShowHeadsUp()) {
+            if (expandedExists && viewHeight > getViewHeight(VISIBLE_TYPE_HEADSUP)) {
+                return VISIBLE_TYPE_EXPANDED;
+            }
+            return VISIBLE_TYPE_HEADSUP;
+        }
+
+        boolean contractedExists = mContractedChild != null;
+        if (contractedExists && viewHeight <= getViewHeight(VISIBLE_TYPE_CONTRACTED)
+                && (!mIsChildInGroup || isGroupExpanded()
+                || !mContainingNotification.isExpanded(/* allowOnKeyguard= */ true))) {
+            return VISIBLE_TYPE_CONTRACTED;
+        }
+
+        if (expandedExists) {
+            return VISIBLE_TYPE_EXPANDED;
+        }
+        return VISIBLE_TYPE_CONTRACTED;
     }
 
     public boolean isContentExpandable() {
@@ -1339,7 +1362,7 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     public void setHeadsUp(boolean headsUp) {
         mIsHeadsUp = headsUp;
-        selectLayout(false /* animate */, true /* force */);
+        selectLayout(/* animate= */ false, /* force= */ true);
         updateExpandButtons(mExpandable);
     }
 
@@ -1379,23 +1402,11 @@ public class NotificationContentView extends FrameLayout implements Notification
         if (mHeadsUpChild != null) {
             mHeadsUpWrapper.setIsChildInGroup(mIsChildInGroup);
         }
-        updateAllSingleLineViews();
     }
 
-    public void onNotificationUpdated(NotificationEntry entry) {
-        if (NotificationBundleUi.isEnabled()) {
-            if (entry != null) {
-                throw new IllegalStateException("Entry is not null but should be");
-            }
-        }
-        mNotificationEntry = entry;
-        mSbn = NotificationBundleUi.isEnabled()
-            ? mContainingNotification.getEntryAdapter().getSbn()
-            : entry.getSbn();
-        mBeforeN = NotificationBundleUi.isEnabled()
-                ? mContainingNotification.getEntryAdapter().getTargetSdk() < Build.VERSION_CODES.N
-                : entry.targetSdk < Build.VERSION_CODES.N;
-        updateAllSingleLineViews();
+    public void onNotificationUpdated() {
+        mSbn = mContainingNotification.getEntryAdapter().getSbn();
+        mBeforeN = mContainingNotification.getEntryAdapter().getTargetSdk() < Build.VERSION_CODES.N;
 
         if (mContractedChild != null) {
             mContractedWrapper.onContentUpdated(mContainingNotification);
@@ -1412,43 +1423,8 @@ public class NotificationContentView extends FrameLayout implements Notification
         mForceSelectNextLayout = true;
         mPreviousExpandedRemoteInputIntent = null;
         mPreviousHeadsUpRemoteInputIntent = null;
-        applySystemActions(mExpandedChild, entry);
-        applySystemActions(mHeadsUpChild, entry);
-    }
-
-    private void updateAllSingleLineViews() {
-        updateSingleLineView();
-    }
-
-    private void updateSingleLineView() {
-        try {
-            Trace.beginSection("NotifContentView#updateSingleLineView");
-            if (mSbn == null) {
-                return;
-            }
-            if (AsyncHybridViewInflation.isEnabled()) {
-                return;
-            }
-            AsyncHybridViewInflation.assertInLegacyMode();
-            if (mIsChildInGroup) {
-                boolean isNewView = mSingleLineView == null;
-                mSingleLineView = mHybridGroupManager.bindFromNotification(
-                        /* reusableView = */ mSingleLineView,
-                        /* contentView = */ mContractedChild,
-                        /* notification = */ mSbn,
-                        /* parent = */ this
-                );
-                if (isNewView && mSingleLineView != null) {
-                    updateViewVisibility(mVisibleType, VISIBLE_TYPE_SINGLELINE,
-                            mSingleLineView, mSingleLineView);
-                }
-            } else if (mSingleLineView != null) {
-                removeView(mSingleLineView);
-                mSingleLineView = null;
-            }
-        } finally {
-            Trace.endSection();
-        }
+        applySystemActions(mExpandedChild);
+        applySystemActions(mHeadsUpChild);
     }
 
     /**
@@ -1458,7 +1434,7 @@ public class NotificationContentView extends FrameLayout implements Notification
      */
     private static boolean hasFreeformRemoteInput(StatusBarNotification sbn) {
         Notification notification = sbn.getNotification();
-        return null != notification.findRemoteInputActionPair(true /* freeform */);
+        return null != notification.findRemoteInputActionPair(/* freeform= */ true);
     }
 
     private void applyRemoteInputAndSmartReply() {
@@ -1511,38 +1487,10 @@ public class NotificationContentView extends FrameLayout implements Notification
         mCachedExpandedRemoteInput = null;
         mCachedExpandedRemoteInputViewController = null;
 
-        if (ExpandHeadsUpOnInlineReply.isEnabled()) {
-            mHeadsUpRemoteInput = null;
-            mHeadsUpRemoteInputController = null;
-            mCachedHeadsUpRemoteInput = null;
-            mCachedHeadsUpRemoteInputViewController = null;
-        } else {
-            ExpandHeadsUpOnInlineReply.assertInLegacyMode();
-            if (mHeadsUpChild != null) {
-                RemoteInputViewData headsUpData = applyRemoteInput(mHeadsUpChild,
-                        hasFreeformRemoteInput, mPreviousHeadsUpRemoteInputIntent,
-                        mCachedHeadsUpRemoteInput, mCachedHeadsUpRemoteInputViewController,
-                        mHeadsUpWrapper);
-                mHeadsUpRemoteInput = headsUpData.mView;
-                mHeadsUpRemoteInputController = headsUpData.mController;
-                if (mHeadsUpRemoteInputController != null) {
-                    mHeadsUpRemoteInputController.bind();
-                }
-            } else {
-                mHeadsUpRemoteInput = null;
-                if (mHeadsUpRemoteInputController != null) {
-                    mHeadsUpRemoteInputController.unbind();
-                }
-                mHeadsUpRemoteInputController = null;
-            }
-            if (mCachedHeadsUpRemoteInput != null
-                    && mCachedHeadsUpRemoteInput != mHeadsUpRemoteInput) {
-                // We had a cached remote input but didn't reuse it. Clean up required.
-                mCachedHeadsUpRemoteInput.dispatchFinishTemporaryDetach();
-            }
-            mCachedHeadsUpRemoteInput = null;
-            mCachedHeadsUpRemoteInputViewController = null;
-        }
+        mHeadsUpRemoteInput = null;
+        mHeadsUpRemoteInputController = null;
+        mCachedHeadsUpRemoteInput = null;
+        mCachedHeadsUpRemoteInputViewController = null;
     }
 
     private RemoteInputViewData applyRemoteInput(View view,
@@ -1562,9 +1510,8 @@ public class NotificationContentView extends FrameLayout implements Notification
             if (result.mView == null && hasRemoteInput) {
                 ViewGroup actionContainer = (FrameLayout) actionContainerCandidate;
                 if (cachedView == null) {
-                    RemoteInputEntryAdapter riea = NotificationBundleUi.isEnabled()
-                            ? mContainingNotification.getEntryAdapter().getRemoteInputEntryAdapter()
-                            : null;
+                    RemoteInputEntryAdapter riea =
+                            mContainingNotification.getEntryAdapter().getRemoteInputEntryAdapter();
                     RemoteInputView riv = RemoteInputView.inflate(
                             mContext, actionContainer, mContainingNotification, riea,
                             mRemoteInputController);
@@ -1626,50 +1573,36 @@ public class NotificationContentView extends FrameLayout implements Notification
      *
      * @param entry the new entry to use.
      */
-    public void updateBubbleButton(NotificationEntry entry) {
-        applyBubbleAction(mExpandedChild, entry);
+    public void updateBubbleButton() {
+        applyBubbleAction(mExpandedChild);
     }
 
     /**
      * Setup icon buttons provided by System UI.
      */
-    private void applySystemActions(View layout, NotificationEntry entry) {
+    private void applySystemActions(View layout) {
         if (mSbn == null) {
             return;
         }
-        if (NotificationBundleUi.isEnabled()) {
-            if (entry != null) {
-                throw new IllegalStateException("Entry is not null but should be");
-            }
-        }
         applySnoozeAction(layout);
-        applyBubbleAction(layout, entry);
+        applyBubbleAction(layout);
     }
 
-    private void applyBubbleAction(View layout, @Nullable NotificationEntry entry) {
+    private void applyBubbleAction(View layout) {
         if (layout == null || mContainingNotification == null || mPeopleIdentifier == null) {
             return;
         }
-        if (NotificationBundleUi.isEnabled()) {
-            if (entry != null) {
-                throw new IllegalStateException("Entry is not null but should be");
-            }
-        }
         ImageView bubbleButton = layout.findViewById(com.android.internal.R.id.bubble_button);
-        // With the new design, the actions_container should always be visible to act as padding
-        // when there are no actions. We're making its child visible/invisible instead.
+        // The actions_container should always be visible to act as padding when there are no
+        // actions. We're making its child visible/invisible instead.
         View actionsContainerForVisibilityChange = layout.findViewById(
-                notificationsRedesignTemplates()
-                        ? com.android.internal.R.id.actions_container_layout
-                        : com.android.internal.R.id.actions_container);
+                com.android.internal.R.id.actions_container_layout);
         if (bubbleButton == null || actionsContainerForVisibilityChange == null) {
             return;
         }
 
-        if (shouldShowBubbleButton(entry)) {
-            boolean isBubble = NotificationBundleUi.isEnabled()
-                    ? mContainingNotification.getEntryAdapter().isBubble()
-                    : entry.isBubble();
+        if (shouldShowBubbleButton()) {
+            boolean isBubble = mContainingNotification.getEntryAdapter().isBubble();
             // explicitly resolve drawable resource using SystemUI's theme
             Drawable d = mContext.getDrawable(isBubble
                     ? com.android.wm.shell.R.drawable.bubble_ic_stop_bubble
@@ -1684,27 +1617,8 @@ public class NotificationContentView extends FrameLayout implements Notification
             bubbleButton.setOnClickListener(mContainingNotification.getBubbleClickListener());
             bubbleButton.setVisibility(VISIBLE);
             actionsContainerForVisibilityChange.setVisibility(VISIBLE);
-            if (!notificationsRedesignTemplates()) {
-                // Set notification_action_list_margin_target's bottom margin to 0 when showing
-                // bubble
-                ViewGroup actionListMarginTarget = layout.findViewById(
-                        com.android.internal.R.id.notification_action_list_margin_target);
-                if (actionListMarginTarget != null) {
-                    removeBottomMargin(actionListMarginTarget);
-                }
-            }
         } else  {
             bubbleButton.setVisibility(GONE);
-        }
-    }
-
-    private static void removeBottomMargin(ViewGroup actionListMarginTarget) {
-        ViewGroup.LayoutParams lp = actionListMarginTarget.getLayoutParams();
-        if (lp instanceof MarginLayoutParams) {
-            final MarginLayoutParams mlp = (MarginLayoutParams) lp;
-            if (mlp.bottomMargin > 0) {
-                mlp.setMargins(mlp.leftMargin, mlp.topMargin, mlp.rightMargin, 0);
-            }
         }
     }
 
@@ -1712,24 +1626,15 @@ public class NotificationContentView extends FrameLayout implements Notification
     public void setBubblesEnabledForUser(boolean enabled) {
         mBubblesEnabledForUser = enabled;
 
-        applyBubbleAction(mExpandedChild, mNotificationEntry);
-        applyBubbleAction(mHeadsUpChild, mNotificationEntry);
+        applyBubbleAction(mExpandedChild);
+        applyBubbleAction(mHeadsUpChild);
     }
 
     @VisibleForTesting
-    boolean shouldShowBubbleButton(@Nullable NotificationEntry entry) {
-        if (NotificationBundleUi.isEnabled()) {
-            if (entry != null) {
-                throw new IllegalStateException("Entry is not null but should be");
-            }
-        }
-        int peopleType = NotificationBundleUi.isEnabled()
-                ? mContainingNotification.getEntryAdapter().getPeopleNotificationType()
-                : mPeopleIdentifier.getPeopleNotificationType(entry);
-        Notification.BubbleMetadata bubbleMetadata = NotificationBundleUi.isEnabled()
-                ? mContainingNotification.getEntryAdapter().getSbn().getNotification()
-                        .getBubbleMetadata()
-                : entry.getBubbleMetadata();
+    boolean shouldShowBubbleButton() {
+        int peopleType = mContainingNotification.getEntryAdapter().getPeopleNotificationType();
+        Notification.BubbleMetadata bubbleMetadata = mContainingNotification.getEntryAdapter()
+                .getSbn().getNotification().getBubbleMetadata();
         boolean isPersonWithShortcut = peopleType
                 >= PeopleNotificationIdentifier.TYPE_FULL_PERSON;
         return mBubblesEnabledForUser
@@ -1742,12 +1647,10 @@ public class NotificationContentView extends FrameLayout implements Notification
             return;
         }
         ImageView snoozeButton = layout.findViewById(com.android.internal.R.id.snooze_button);
-        // With the new design, the actions_container should always be visible to act as padding
-        // when there are no actions. We're making its child visible/invisible instead.
+        // The actions_container should always be visible to act as padding when there are no
+        // actions. We're making its child visible/invisible instead.
         View actionsContainerForVisibilityChange = layout.findViewById(
-                notificationsRedesignTemplates()
-                        ? com.android.internal.R.id.actions_container_layout
-                        : com.android.internal.R.id.actions_container);
+                com.android.internal.R.id.actions_container_layout);
         if (snoozeButton == null || actionsContainerForVisibilityChange == null) {
             return;
         }
@@ -1800,11 +1703,7 @@ public class NotificationContentView extends FrameLayout implements Notification
                             && mSmartReplyConstants.getEffectiveEditChoicesBeforeSending(
                             smartReplies.remoteInput.getEditChoicesBeforeSending());
                     String key;
-                    if (NotificationBundleUi.isEnabled()) {
-                        key = mContainingNotification.getEntryAdapter().getKey();
-                    } else {
-                        key = mNotificationEntry.getKey();
-                    }
+                    key = mContainingNotification.getEntryAdapter().getKey();
 
                     mSmartReplyController.smartSuggestionsAdded(key, numSmartReplies,
                             numSmartActions, fromAssistant, editBeforeSending);
@@ -1905,6 +1804,10 @@ public class NotificationContentView extends FrameLayout implements Notification
             boolean colorized = sbn.getNotification().isColorized();
             smartReplyView.setBackgroundTintColor(backgroundColor, colorized);
             smartReplyContainer.setVisibility(View.VISIBLE);
+            if (com.android.systemui.Flags.preventClippingSmartActionButtons()) {
+                smartReplyContainer.setClipChildren(false);
+                smartReplyContainer.setClipToPadding(false);
+            }
         }
         return smartReplyView;
     }
@@ -1978,7 +1881,7 @@ public class NotificationContentView extends FrameLayout implements Notification
     }
 
     public void updateExpandButtons(boolean expandable) {
-        updateExpandButtonsDuringLayout(expandable, false /* duringLayout */);
+        updateExpandButtonsDuringLayout(expandable, /* duringLayout= */ false);
     }
 
     private void updateExpandButtonsDuringLayout(boolean expandable, boolean duringLayout) {
@@ -2024,19 +1927,6 @@ public class NotificationContentView extends FrameLayout implements Notification
         return null;
     }
 
-    /** Shows the given feedback icon, or hides the icon if null. */
-    public void setFeedbackIcon(@Nullable FeedbackIcon icon) {
-        if (mContractedChild != null) {
-            mContractedWrapper.setFeedbackIcon(icon);
-        }
-        if (mExpandedChild != null) {
-            mExpandedWrapper.setFeedbackIcon(icon);
-        }
-        if (mHeadsUpChild != null) {
-            mHeadsUpWrapper.setFeedbackIcon(icon);
-        }
-    }
-
     /** Sets whether the notification being displayed audibly alerted the user. */
     public void setRecentlyAudiblyAlerted(boolean audiblyAlerted) {
         if (mContractedChild != null) {
@@ -2062,7 +1952,6 @@ public class NotificationContentView extends FrameLayout implements Notification
         if (mIsChildInGroup && mSingleLineView != null) {
             removeView(mSingleLineView);
             mSingleLineView = null;
-            updateAllSingleLineViews();
         }
     }
 
@@ -2126,7 +2015,7 @@ public class NotificationContentView extends FrameLayout implements Notification
 
     public void setHeadsUpAnimatingAway(boolean headsUpAnimatingAway) {
         mHeadsUpAnimatingAway = headsUpAnimatingAway;
-        selectLayout(false /* animate */, true /* force */);
+        selectLayout(/* animate= */ false, /* force= */ true);
     }
 
     public void setFocusOnVisibilityChange() {

@@ -22,6 +22,7 @@ import static com.android.internal.jank.InteractionJankMonitor.CUJ_SPLASHSCREEN_
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -114,8 +115,8 @@ public final class SplashScreenView extends FrameLayout {
 
     /**
      * Internal builder to create a SplashScreenView object.
-     * @hide
      */
+    @Hide
     public static class Builder {
         private final Context mContext;
         private int mIconSize;
@@ -384,37 +385,36 @@ public final class SplashScreenView extends FrameLayout {
         }
     }
 
-    /** @hide */
+    @Hide
     public SplashScreenView(Context context) {
         super(context);
     }
 
-    /** @hide */
+    @Hide
     public SplashScreenView(Context context, AttributeSet attributeSet) {
         super(context, attributeSet);
     }
 
     /**
      * Declared this view is not copyable.
-     * @hide
      */
+    @Hide
     public void setNotCopyable() {
         mNotCopyable = true;
     }
 
     /**
      * Whether this view is copyable.
-     * @hide
      */
+    @Hide
     public boolean isCopyable() {
         return !mNotCopyable;
     }
 
     /**
      * Called when this {@link SplashScreenView} has been copied to be transferred to the client.
-     *
-     * @hide
      */
+    @Hide
     public void onCopied() {
         mIsCopied = true;
         if (mSurfaceView == null) {
@@ -429,7 +429,7 @@ public final class SplashScreenView extends FrameLayout {
         mSurfacePackage = null;
     }
 
-    /** @hide **/
+    @Hide
     @Nullable
     public SurfaceControlViewHost getSurfaceHost() {
         return mSurfaceHost;
@@ -471,9 +471,7 @@ public final class SplashScreenView extends FrameLayout {
     }
 
 
-    /**
-     * @hide
-     */
+    @Hide
     public void syncTransferSurfaceOnDraw() {
         if (mSurfacePackage == null) {
             return;
@@ -565,7 +563,7 @@ public final class SplashScreenView extends FrameLayout {
         mHasRemoved = true;
     }
 
-    /** @hide **/
+    @Hide
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
@@ -635,8 +633,8 @@ public final class SplashScreenView extends FrameLayout {
 
     /**
      * Release the host which hold the SurfaceView of the icon.
-     * @hide
      */
+    @Hide
     public static void releaseIconHost(SurfaceControlViewHost host) {
         final Drawable background = host.getView().getBackground();
         if (background instanceof SplashScreenView.IconAnimateListener) {
@@ -647,9 +645,8 @@ public final class SplashScreenView extends FrameLayout {
 
     /**
      * Called when this view is attached to a window of an activity.
-     *
-     * @hide
      */
+    @Hide
     public void attachHostWindow(Window window) {
         mWindow = window;
     }
@@ -664,7 +661,6 @@ public final class SplashScreenView extends FrameLayout {
 
     /**
      * Get the branding image view.
-     * @hide
      */
     @TestApi
     public @Nullable View getBrandingView() {
@@ -673,16 +669,16 @@ public final class SplashScreenView extends FrameLayout {
 
     /**
      * Get the initial background color of this view.
-     * @hide
      */
+    @Hide
     public @ColorInt int getInitBackgroundColor() {
         return mInitBackgroundColor;
     }
 
     /**
      * An interface for an animatable drawable object to register a callback when animation start.
-     * @hide
      */
+    @Hide
     public interface IconAnimateListener {
         /**
          * Prepare the animation if this drawable also be animatable.
@@ -704,8 +700,8 @@ public final class SplashScreenView extends FrameLayout {
 
     /**
      * Use to create {@link SplashScreenView} object across process.
-     * @hide
      */
+    @Hide
     public static class SplashScreenViewParcelable implements Parcelable {
         private int mIconSize;
         private int mBackgroundColor;

@@ -21,18 +21,11 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.getExitTransitionType;
 import static com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.isExitDesktopModeTransition;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ValueAnimator;
 import android.app.ActivityManager;
 import android.content.Context;
-import android.content.res.Resources;
 import android.graphics.Point;
-import android.graphics.Rect;
 import android.os.Handler;
 import android.os.IBinder;
-import android.util.DisplayMetrics;
-import android.view.Choreographer;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
 import android.view.WindowManager.TransitionType;
@@ -47,16 +40,21 @@ import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.jank.Cuj;
 import com.android.internal.jank.InteractionJankMonitor;
 import com.android.internal.util.LatencyTracker;
+import com.android.window.flags.Flags;
 import com.android.wm.shell.common.DisplayController;
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig;
+import com.android.wm.shell.desktopmode.animation.DesktopToFullscreenTaskAnimator;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.transition.Transitions;
+import com.android.wm.shell.windowdecor.OnTaskResizeAnimationListener;
 
 import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 
@@ -74,21 +72,26 @@ public class ExitDesktopTaskTransitionHandler implements Transitions.TransitionH
     @ShellMainThread
     private final Handler mHandler;
     private final List<IBinder> mPendingTransitionTokens = new ArrayList<>();
+    @Nullable
     private Function0<Unit> mOnAnimationFinishedCallback;
     private final Supplier<SurfaceControl.Transaction> mTransactionSupplier;
     private Point mPosition;
-
+    private @Nullable OnTaskResizeAnimationListener mOnTaskResizeAnimationListener;
     private final DisplayController mDisplayController;
+    private final DesktopModeAnimationConfig mAnimationConfig;
+    @Nullable
+    private BiConsumer<Integer, SurfaceControl.Transaction> mOnAnimationStartCallback;
 
     public ExitDesktopTaskTransitionHandler(
             Transitions transitions,
             Context context,
             InteractionJankMonitor interactionJankMonitor,
             @ShellMainThread Handler handler,
-            DisplayController displayController
+            DisplayController displayController,
+            DesktopModeAnimationConfig animationConfig
     ) {
         this(transitions, SurfaceControl.Transaction::new, context, interactionJankMonitor,
-                handler, displayController);
+                handler, displayController, animationConfig);
     }
 
     private ExitDesktopTaskTransitionHandler(
@@ -97,7 +100,8 @@ public class ExitDesktopTaskTransitionHandler implements Transitions.TransitionH
             Context context,
             InteractionJankMonitor interactionJankMonitor,
             @ShellMainThread Handler handler,
-            DisplayController displayController) {
+            DisplayController displayController,
+            DesktopModeAnimationConfig animationConfig) {
         mTransitions = transitions;
         mTransactionSupplier = supplier;
         mContext = context;
@@ -105,6 +109,12 @@ public class ExitDesktopTaskTransitionHandler implements Transitions.TransitionH
         mLatencyTracker = LatencyTracker.getInstance(mContext);
         mHandler = handler;
         mDisplayController = displayController;
+        mAnimationConfig = animationConfig;
+    }
+
+    /** Sets a listener to invoke on animation changes during exit. */
+    void setOnTaskResizeAnimationListener(@NonNull OnTaskResizeAnimationListener listener) {
+        mOnTaskResizeAnimationListener = listener;
     }
 
     /**
@@ -117,10 +127,12 @@ public class ExitDesktopTaskTransitionHandler implements Transitions.TransitionH
      */
     public IBinder startTransition(@NonNull DesktopModeTransitionSource transitionSource,
             @NonNull WindowContainerTransaction wct, Point position,
-            Function0<Unit> onAnimationEndCallback) {
+            @Nullable Function0<Unit> onAnimationEndCallback,
+            @Nullable BiConsumer<Integer, SurfaceControl.Transaction> onAnimationStartCallback) {
         mLatencyTracker.onActionStart(LatencyTracker.ACTION_DESKTOP_MODE_EXIT_MODE);
         mPosition = position;
         mOnAnimationFinishedCallback = onAnimationEndCallback;
+        mOnAnimationStartCallback = onAnimationStartCallback;
         final IBinder token = mTransitions.startTransition(getExitTransitionType(transitionSource),
                 wct, this);
         mPendingTransitionTokens.add(token);
@@ -174,52 +186,28 @@ public class ExitDesktopTaskTransitionHandler implements Transitions.TransitionH
         if (isExitDesktopModeTransition(type)
                 && taskInfo.getWindowingMode() == WINDOWING_MODE_FULLSCREEN) {
             // This Transition animates a task to fullscreen after being dragged to status bar
-            Context displayContext = mDisplayController.getDisplayContext(taskInfo.displayId);
-            if (displayContext == null) displayContext = mContext;
-            final Resources resources = displayContext.getResources();
-            final DisplayMetrics metrics = resources.getDisplayMetrics();
-            final int screenWidth = metrics.widthPixels;
-            final int screenHeight = metrics.heightPixels;
-            final SurfaceControl sc = change.getLeash();
-            final Rect endBounds = change.getEndAbsBounds();
             mInteractionJankMonitor
-                    .begin(sc, mContext, mHandler, Cuj.CUJ_DESKTOP_MODE_EXIT_MODE);
-            // Hide the first (fullscreen) frame because the animation will start from the freeform
-            // size.
-            startT.hide(sc)
-                    .setWindowCrop(sc, endBounds.width(), endBounds.height())
-                    .apply();
-            final ValueAnimator animator = new ValueAnimator();
-            animator.setFloatValues(0f, 1f);
-            animator.setDuration(FULLSCREEN_ANIMATION_DURATION);
-            // The start bounds contain the correct dimensions of the task but hold the positioning
-            // before being dragged to the status bar to transition into fullscreen
-            final Rect startBounds = change.getStartAbsBounds();
-            final float scaleX = (float) startBounds.width() / screenWidth;
-            final float scaleY = (float) startBounds.height() / screenHeight;
-            final SurfaceControl.Transaction t = mTransactionSupplier.get();
-            animator.addUpdateListener(animation -> {
-                float fraction = animation.getAnimatedFraction();
-                float currentScaleX = scaleX + ((1 - scaleX) * fraction);
-                float currentScaleY = scaleY + ((1 - scaleY) * fraction);
-                t.setPosition(sc, mPosition.x * (1 - fraction), mPosition.y * (1 - fraction))
-                        .setScale(sc, currentScaleX, currentScaleY)
-                        .show(sc)
-                        .setFrameTimeline(Choreographer.getInstance().getVsyncId())
-                        .apply();
-            });
-            animator.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    if (mOnAnimationFinishedCallback != null) {
-                        mOnAnimationFinishedCallback.invoke();
-                    }
-                    mInteractionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_EXIT_MODE);
-                    mTransitions.getMainExecutor().execute(
-                            () -> finishCallback.onTransitionFinished(null));
+                    .begin(change.getLeash(), mContext, mHandler, Cuj.CUJ_DESKTOP_MODE_EXIT_MODE);
+            if (Flags.enableTaskVisibilityDuringVeiledResize()) {
+                if (mOnAnimationStartCallback != null) {
+                    mOnAnimationStartCallback.accept(taskInfo.taskId, startT);
                 }
-            });
-            animator.start();
+            }
+            new DesktopToFullscreenTaskAnimator(mAnimationConfig, mTransactionSupplier::get,
+                    mOnTaskResizeAnimationListener)
+                    .animate(
+                            /* change = */ change,
+                            /* startTransaction = */ startT,
+                            /* finishCallback = */ finishCallback,
+                            /* onAnimationEnd = */ () -> {
+                                if (mOnAnimationFinishedCallback != null) {
+                                    mOnAnimationFinishedCallback.invoke();
+                                }
+                                mInteractionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_EXIT_MODE);
+                                mOnAnimationStartCallback = null;
+                                return Unit.INSTANCE;
+                            },
+                            /* overrideStartPosition = */ mPosition);
             return true;
         }
 

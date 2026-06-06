@@ -29,14 +29,9 @@ java_library_static {
     ],
 }
 
-filegroup {
-    name: "wm_shell-shared-aidls",
-
-    srcs: [
-        "**/*.aidl",
-    ],
-
-    path: "src",
+java_library {
+    name: "WindowManager-Shell-shared-aidls",
+    srcs: ["**/*.aidl"],
 }
 
 // NOTE: This shared lib is built with various apps and should not
@@ -49,17 +44,22 @@ android_library {
         "res",
     ],
     srcs: [
-        "**/*.java",
-        "**/*.kt",
-        ":wm_shell-shared-aidls",
+        "src/**/*.java",
+        "src/**/*.kt",
     ],
     static_libs: [
+        "WindowManager-Shell-shared-aidls",
+        "WindowManager-Shell-shared-AOSP",
         "androidx.core_core-animation",
         "androidx.dynamicanimation_dynamicanimation",
         "com_android_wm_shell_flags_lib",
         "com.android.window.flags.window-aconfig-java",
         "jsr330",
+        "kotlin-parcelize-runtime",
+        "dynamiccolors",
+        "usertypelib",
     ],
+    kotlin_plugins: ["kotlin-parcelize-compiler-plugin"],
     kotlincflags: ["-Xjvm-default=all"],
     use_resource_processor: true,
 }
@@ -88,10 +88,13 @@ java_library {
     sdk_version: "current",
 
     srcs: [
-        "src/com/android/wm/shell/shared/bubbles/BubbleAnythingFlagHelper.java",
+        "src-aosp/**/*.java",
+        "src-aosp/**/*.kt",
     ],
     static_libs: [
         "com_android_wm_shell_flags_lib",
         "com.android.window.flags.window-aconfig-java",
+        "kotlin-parcelize-runtime",
     ],
+    kotlin_plugins: ["kotlin-parcelize-compiler-plugin"],
 }

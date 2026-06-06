@@ -25,7 +25,6 @@ import android.content.res.TypedArray;
 import android.content.res.XmlResourceParser;
 import android.hardware.input.AppLaunchData;
 import android.hardware.input.InputGestureData;
-import android.hardware.input.KeyGestureEvent;
 import android.os.RemoteException;
 import android.text.TextUtils;
 import android.util.IndentingPrintWriter;
@@ -187,7 +186,7 @@ final class AppLaunchShortcutManager {
                     // All bookmarks are based on Action key
                     InputGestureData bookmark = new InputGestureData.Builder()
                             .setTrigger(InputGestureData.createKeyTrigger(keycode, modifierState))
-                            .setKeyGestureType(KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION)
+                            .setKeyGestureType(launchData.getKeyGestureType())
                             .setAppLaunchData(launchData)
                             .build();
                     mBookmarks.put(bookmark.getTrigger(), bookmark);

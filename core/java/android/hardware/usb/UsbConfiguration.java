@@ -16,6 +16,7 @@
 
 package android.hardware.usb;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -58,8 +59,8 @@ public class UsbConfiguration implements Parcelable {
 
     /**
      * UsbConfiguration should only be instantiated by UsbService implementation
-     * @hide
      */
+    @Hide
     public UsbConfiguration(int id, @Nullable String name, int attributes, int maxPower) {
         mId = id;
         mName = name;
@@ -110,9 +111,8 @@ public class UsbConfiguration implements Parcelable {
      * Returns the attributes of this configuration
      *
      * @return the configuration's attributes
-     *
-     * @hide
      */
+    @Hide
     public int getAttributes() {
         return mAttributes;
     }
@@ -146,8 +146,8 @@ public class UsbConfiguration implements Parcelable {
 
     /**
      * Only used by UsbService implementation
-     * @hide
      */
+    @Hide
     public void setInterfaces(@NonNull Parcelable[] interfaces) {
         mInterfaces = Preconditions.checkArrayElementsNotNull(interfaces, "interfaces");
     }

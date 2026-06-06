@@ -17,6 +17,7 @@
 package android.hardware.hdmi;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -57,8 +58,6 @@ import java.util.stream.Collectors;
  * {@link HdmiTvClient} object if the system is configured to host one. Android system
  * can host more than one logical CEC devices. If multiple types are configured they
  * all work as if they were independent logical devices running in the system.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.HDMI_CONTROL_SERVICE)
@@ -134,8 +133,8 @@ public final class HdmiControlManager {
 
     /**
      * Used as an extra field in the Set Menu Language intent. Contains the requested locale.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_LOCALE = "android.hardware.hdmi.extra.LOCALE";
 
     /**
@@ -143,8 +142,8 @@ public final class HdmiControlManager {
      * <p>Send when device becomes the current active source such that the activity
      * HdmiCecActiveSourceLostActivity can be finished and cleared from the screen.
      * <p>Requires {@link android.Manifest.permission#HDMI_CEC} to receive.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_ON_ACTIVE_SOURCE_RECOVERED_DISMISS_UI =
             "android.hardware.hdmi.action.ON_ACTIVE_SOURCE_RECOVERED_DISMISS_UI";
@@ -350,11 +349,12 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_HDMI_CEC_ENABLED
      */
     public static final int HDMI_CEC_CONTROL_DISABLED = 0;
+
     /**
-     * @hide
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_HDMI_CEC_ENABLED
      */
+    @Hide
     @IntDef(prefix = { "HDMI_CEC_CONTROL_" }, value = {
             HDMI_CEC_CONTROL_ENABLED,
             HDMI_CEC_CONTROL_DISABLED
@@ -375,10 +375,11 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_HDMI_CEC_VERSION
      */
     public static final int HDMI_CEC_VERSION_2_0 = 0x06;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_HDMI_CEC_VERSION
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "HDMI_CEC_VERSION_" }, value = {
             HDMI_CEC_VERSION_1_4_B,
             HDMI_CEC_VERSION_2_0
@@ -399,10 +400,11 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_ROUTING_CONTROL
      */
     public static final int ROUTING_CONTROL_DISABLED = 0;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_ROUTING_CONTROL
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "ROUTING_CONTROL_" }, value = {
             ROUTING_CONTROL_ENABLED,
             ROUTING_CONTROL_DISABLED
@@ -423,10 +425,11 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_SOUNDBAR_MODE
      */
     public static final int SOUNDBAR_MODE_DISABLED = 0;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_SOUNDBAR_MODE
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "SOUNDBAR_MODE" }, value = {
             SOUNDBAR_MODE_ENABLED,
             SOUNDBAR_MODE_DISABLED
@@ -435,24 +438,27 @@ public final class HdmiControlManager {
     public @interface SoundbarMode {}
 
     // -- Defines the TV's behavior upon receiving a <Standby> message.
+
     /**
      * TV goes to sleep upon receiving <Standby>.
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_TV_BEHAVIOR_ON_STANDBY_MESSAGE
-     * @hide
      */
+    @Hide
     public static final int TV_BEHAVIOR_ON_STANDBY_MESSAGE_GO_TO_SLEEP = 0;
+
     /**
      * TV goes to dream upon receiving <Standby>.
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_TV_BEHAVIOR_ON_STANDBY_MESSAGE
-     * @hide
      */
+    @Hide
     public static final int TV_BEHAVIOR_ON_STANDBY_MESSAGE_GO_TO_DREAM = 1;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_TV_BEHAVIOR_ON_STANDBY_MESSAGE
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "TV_BEHAVIOR_ON_STANDBY_MESSAGE_" }, value = {
             TV_BEHAVIOR_ON_STANDBY_MESSAGE_GO_TO_SLEEP,
             TV_BEHAVIOR_ON_STANDBY_MESSAGE_GO_TO_DREAM
@@ -497,10 +503,11 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_POWER_CONTROL_MODE
      */
     public static final String POWER_CONTROL_MODE_NONE = "none";
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_POWER_CONTROL_MODE
-     * @hide
      */
+    @Hide
     @StringDef(prefix = { "POWER_CONTROL_MODE_" }, value = {
             POWER_CONTROL_MODE_TV,
             POWER_CONTROL_MODE_TV_AND_AUDIO_SYSTEM,
@@ -523,10 +530,11 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST
      */
     public static final String POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST_STANDBY_NOW = "standby_now";
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST
-     * @hide
      */
+    @Hide
     @StringDef(prefix = { "POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST_" }, value = {
             POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST_NONE,
             POWER_STATE_CHANGE_ON_ACTIVE_SOURCE_LOST_STANDBY_NOW
@@ -547,10 +555,11 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_SYSTEM_AUDIO_CONTROL
      */
     public static final int SYSTEM_AUDIO_CONTROL_DISABLED = 0;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_SYSTEM_AUDIO_CONTROL
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "SYSTEM_AUDIO_CONTROL_" }, value = {
             SYSTEM_AUDIO_CONTROL_ENABLED,
             SYSTEM_AUDIO_CONTROL_DISABLED
@@ -571,10 +580,11 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_SYSTEM_AUDIO_MODE_MUTING
      */
     public static final int SYSTEM_AUDIO_MODE_MUTING_DISABLED = 0;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_SYSTEM_AUDIO_MODE_MUTING
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "SYSTEM_AUDIO_MODE_MUTING_" }, value = {
             SYSTEM_AUDIO_MODE_MUTING_ENABLED,
             SYSTEM_AUDIO_MODE_MUTING_DISABLED
@@ -595,10 +605,11 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_VOLUME_CONTROL_MODE
      */
     public static final int VOLUME_CONTROL_DISABLED = 0;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_VOLUME_CONTROL_MODE
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "VOLUME_CONTROL_" }, value = {
             VOLUME_CONTROL_ENABLED,
             VOLUME_CONTROL_DISABLED
@@ -619,10 +630,11 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_TV_WAKE_ON_ONE_TOUCH_PLAY
      */
     public static final int TV_WAKE_ON_ONE_TOUCH_PLAY_DISABLED = 0;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_TV_WAKE_ON_ONE_TOUCH_PLAY
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "TV_WAKE_ON_ONE_TOUCH_PLAY_" }, value = {
             TV_WAKE_ON_ONE_TOUCH_PLAY_ENABLED,
             TV_WAKE_ON_ONE_TOUCH_PLAY_DISABLED
@@ -643,10 +655,11 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP
      */
     public static final int TV_SEND_STANDBY_ON_SLEEP_DISABLED = 0;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "TV_SEND_STANDBY_ON_SLEEP_" }, value = {
             TV_SEND_STANDBY_ON_SLEEP_ENABLED,
             TV_SEND_STANDBY_ON_SLEEP_DISABLED
@@ -654,25 +667,62 @@ public final class HdmiControlManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface TvSendStandbyOnSleep {}
 
+    // --- Configuration setting for HDMI CEC source devices.
+    // This setting governs whether a source device, upon confirming it is the active source
+    // in the wakeUpIfActiveSource() method, should still trigger a system wakeup
+    // even if the device is already interactive (i.e., PowerManager.isInteractive() returns true).
+    // Enabling the "avoid wakeup" mode prevents redundant wakeUp() calls in this scenario. ---
+
+    /**
+     * Skips waking up the device in wakeUpIfActiveSource() if it is already interactive.
+     *
+     * @see HdmiControlManager#CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE
+     */
+    @Hide
+    public static final int SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_ENABLED = 1;
+
+    /**
+     * Standard behavior: wake up the device in wakeUpIfActiveSource().
+     * (Default)
+     *
+     * @see HdmiControlManager#CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE
+     */
+    @Hide
+    public static final int SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_DISABLED = 0;
+
+    /**
+     * @see HdmiControlManager#CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE
+     */
+    @Hide
+    @IntDef(prefix = { "SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_" }, value = {
+            SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_ENABLED,
+            SOURCE_AVOID_WAKEUP_IF_INTERACTIVE_DISABLED
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface SourceAvoidWakeupIfInteractive {}
+
     // -- Whether a playback device should act on an incoming {@code <Set Menu Language>} message.
+
     /**
      * Confirmation dialog should be shown upon receiving the CEC message.
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_SET_MENU_LANGUAGE
-     * @hide
      */
+    @Hide
     public static final int SET_MENU_LANGUAGE_ENABLED = 1;
+
     /**
      * The message should be ignored.
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_SET_MENU_LANGUAGE
-     * @hide
      */
+    @Hide
     public static final int SET_MENU_LANGUAGE_DISABLED = 0;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_SET_MENU_LANGUAGE
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "SET_MENU_LANGUAGE_" }, value = {
             SET_MENU_LANGUAGE_ENABLED,
             SET_MENU_LANGUAGE_DISABLED
@@ -681,45 +731,51 @@ public final class HdmiControlManager {
     public @interface SetMenuLanguage {}
 
     // -- The RC profile of a TV panel.
+
     /**
      * RC profile none.
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_RC_PROFILE_TV
-     * @hide
      */
+    @Hide
     public static final int RC_PROFILE_TV_NONE = 0x0;
+
     /**
      * RC profile 1.
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_RC_PROFILE_TV
-     * @hide
      */
+    @Hide
     public static final int RC_PROFILE_TV_ONE = 0x2;
+
     /**
      * RC profile 2.
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_RC_PROFILE_TV
-     * @hide
      */
+    @Hide
     public static final int RC_PROFILE_TV_TWO = 0x6;
+
     /**
      * RC profile 3.
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_RC_PROFILE_TV
-     * @hide
      */
+    @Hide
     public static final int RC_PROFILE_TV_THREE = 0xA;
+
     /**
      * RC profile 4.
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_RC_PROFILE_TV
-     * @hide
      */
+    @Hide
     public static final int RC_PROFILE_TV_FOUR = 0xE;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_RC_PROFILE_TV
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "RC_PROFILE_TV_" }, value = {
             RC_PROFILE_TV_NONE,
             RC_PROFILE_TV_ONE,
@@ -731,6 +787,7 @@ public final class HdmiControlManager {
     public @interface RcProfileTv {}
 
     // -- RC profile parameter defining if a source handles a specific menu.
+
     /**
      * Handles the menu.
      *
@@ -740,9 +797,10 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_TOP_MENU
      * @see HdmiControlManager#
      * CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_MEDIA_CONTEXT_SENSITIVE_MENU
-     * @hide
      */
+    @Hide
     public static final int RC_PROFILE_SOURCE_MENU_HANDLED = 1;
+
     /**
      * Doesn't handle the menu.
      *
@@ -752,9 +810,10 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_TOP_MENU
      * @see HdmiControlManager#
      * CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_MEDIA_CONTEXT_SENSITIVE_MENU
-     * @hide
      */
+    @Hide
     public static final int RC_PROFILE_SOURCE_MENU_NOT_HANDLED = 0;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_ROOT_MENU
      * @see HdmiControlManager#CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_SETUP_MENU
@@ -762,8 +821,8 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_TOP_MENU
      * @see HdmiControlManager#
      * CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_MEDIA_CONTEXT_SENSITIVE_MENU
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "RC_PROFILE_SOURCE_MENU_" }, value = {
             RC_PROFILE_SOURCE_MENU_HANDLED,
             RC_PROFILE_SOURCE_MENU_NOT_HANDLED
@@ -812,6 +871,7 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_QUERY_SAD_MAX
      */
     public static final int QUERY_SAD_DISABLED = 0;
+
     /**
      * @see HdmiControlManager#CEC_SETTING_NAME_QUERY_SAD_LPCM
      * @see HdmiControlManager#CEC_SETTING_NAME_QUERY_SAD_DD
@@ -828,8 +888,8 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#CEC_SETTING_NAME_QUERY_SAD_DST
      * @see HdmiControlManager#CEC_SETTING_NAME_QUERY_SAD_WMAPRO
      * @see HdmiControlManager#CEC_SETTING_NAME_QUERY_SAD_MAX
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "QUERY_SAD_" }, value = {
             QUERY_SAD_ENABLED,
             QUERY_SAD_DISABLED
@@ -850,11 +910,12 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#SETTING_NAME_EARC_ENABLED
      */
     public static final int EARC_FEATURE_DISABLED = 0;
+
     /**
-     * @hide
      *
      * @see HdmiControlManager#SETTING_NAME_EARC_ENABLED
      */
+    @Hide
     @IntDef(prefix = { "EARC_FEATURE" }, value = {
             EARC_FEATURE_ENABLED,
             EARC_FEATURE_DISABLED
@@ -889,12 +950,12 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#setSoundbarMode(int)
      */
     public static final String CEC_SETTING_NAME_SOUNDBAR_MODE = "soundbar_mode";
+
     /**
      * Name of a setting that defines the TV's behavior (sleep or dream) upon receiving a
      * <Standby> message.
-     *
-     * @hide
      */
+    @Hide
     public static final String CEC_SETTING_NAME_TV_BEHAVIOR_ON_STANDBY_MESSAGE =
             "tv_behavior_on_standby_message";
     /**
@@ -974,58 +1035,66 @@ public final class HdmiControlManager {
      */
     public static final String CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP =
             "tv_send_standby_on_sleep";
+
+    /**
+     * Name of a setting deciding whether a source device should avoid waking up via
+     * wakeUpIfActiveSource() if the device is already interactive.
+     */
+    @Hide
+    public static final String CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE =
+            "source_avoid_wakeup_if_interactive";
+
     /**
      * Name of a setting deciding whether {@code <Set Menu Language>} message should be
      * handled by the framework or ignored.
-     *
-     * @hide
      */
+    @Hide
     public static final String CEC_SETTING_NAME_SET_MENU_LANGUAGE = "set_menu_language";
+
     /**
      * Name of a setting representing the RC profile of a TV panel.
-     *
-     * @hide
      */
+    @Hide
     public static final String CEC_SETTING_NAME_RC_PROFILE_TV =
             "rc_profile_tv";
+
     /**
      * Name of a setting representing the RC profile parameter defining if a source handles the root
      * menu.
-     *
-     * @hide
      */
+    @Hide
     public static final String CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_ROOT_MENU =
             "rc_profile_source_handles_root_menu";
+
     /**
      * Name of a setting representing the RC profile parameter defining if a source handles the
      * setup menu.
-     *
-     * @hide
      */
+    @Hide
     public static final String CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_SETUP_MENU =
             "rc_profile_source_handles_setup_menu";
+
     /**
      * Name of a setting representing the RC profile parameter defining if a source handles the
      * contents menu.
-     *
-     * @hide
      */
+    @Hide
     public static final String CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_CONTENTS_MENU =
             "rc_profile_source_handles_contents_menu";
+
     /**
      * Name of a setting representing the RC profile parameter defining if a source handles the top
      * menu.
-     *
-     * @hide
      */
+    @Hide
     public static final String CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_TOP_MENU =
             "rc_profile_source_handles_top_menu";
+
     /**
      * Name of a setting representing the RC profile parameter defining if a source handles the
      * media context sensitive menu.
-     *
-     * @hide
      */
+    @Hide
     public static final String
             CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_MEDIA_CONTEXT_SENSITIVE_MENU =
             "rc_profile_source_handles_media_context_sensitive_menu";
@@ -1140,9 +1209,8 @@ public final class HdmiControlManager {
      * @see HdmiControlManager#setEarcEnabled(int)
      */
     public static final String SETTING_NAME_EARC_ENABLED = "earc_enabled";
-    /**
-     * @hide
-     */
+
+    @Hide
     // TODO(b/240379115): change names of CEC settings so that their prefix matches with the other
     // HDMI control settings.
     @StringDef(value = {
@@ -1157,6 +1225,7 @@ public final class HdmiControlManager {
         CEC_SETTING_NAME_VOLUME_CONTROL_MODE,
         CEC_SETTING_NAME_TV_WAKE_ON_ONE_TOUCH_PLAY,
         CEC_SETTING_NAME_TV_SEND_STANDBY_ON_SLEEP,
+        CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE,
         CEC_SETTING_NAME_SET_MENU_LANGUAGE,
         CEC_SETTING_NAME_RC_PROFILE_TV,
         CEC_SETTING_NAME_RC_PROFILE_SOURCE_HANDLES_ROOT_MENU,
@@ -1184,9 +1253,7 @@ public final class HdmiControlManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface SettingName {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @StringDef(prefix = { "CEC_SETTING_NAME_QUERY_SAD_" }, value = {
             CEC_SETTING_NAME_QUERY_SAD_LPCM,
             CEC_SETTING_NAME_QUERY_SAD_DD,
@@ -1219,10 +1286,11 @@ public final class HdmiControlManager {
     private final boolean mIsSwitchDevice;
 
     /**
-     * {@hide} - hide this constructor because it has a parameter of type IHdmiControlService,
+     * - hide this constructor because it has a parameter of type IHdmiControlService,
      * which is a system private class. The right way to create an instance of this class is
      * using the factory Context.getSystemService.
      */
+    @Hide
     public HdmiControlManager(IHdmiControlService service) {
         mService = service;
         int[] types = null;
@@ -1360,9 +1428,8 @@ public final class HdmiControlManager {
      * configured to host more than one type of HDMI-CEC logical devices.
      *
      * @return {@link HdmiAudioSystemClient} instance. {@code null} on failure.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     @SuppressLint("RequiresPermission")
     public HdmiAudioSystemClient getAudioSystemClient() {
@@ -1468,9 +1535,8 @@ public final class HdmiControlManager {
      * <p>The target device info can be obtained by calling {@link #getConnectedDevicesList()}.
      *
      * @param deviceInfo {@link HdmiDeviceInfo} of the device to be powered on.
-     *
-     * @hide
      */
+    @Hide
     public void powerOnDevice(HdmiDeviceInfo deviceInfo) {
         Objects.requireNonNull(deviceInfo);
         try {
@@ -1549,9 +1615,8 @@ public final class HdmiControlManager {
      * For CEC source devices (OTT/STB/Audio system): toggle the power status of the HDMI-connected
      * display and follow the display's new power status.
      * For all other devices: no functionality.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.HDMI_CEC)
     public void toggleAndFollowTvPower() {
         try {
@@ -1563,9 +1628,8 @@ public final class HdmiControlManager {
 
     /**
      * Determines whether the HDMI CEC stack should handle KEYCODE_TV_POWER.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.HDMI_CEC)
     public boolean shouldHandleTvPowerKey() {
         try {
@@ -1641,10 +1705,42 @@ public final class HdmiControlManager {
     }
 
     /**
-     * Gets whether the system is in system audio mode.
+     * Controls whether a source device should avoid waking up via wakeUpIfActiveSource()
+     * if the device is already interactive.
      *
-     * @hide
+     * @param value target state of avoiding wakeup.
      */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.HDMI_CEC)
+    public void setSourceAvoidWakeupIfInteractive(
+            @SourceAvoidWakeupIfInteractive int value) {
+        try {
+            mService.setCecSettingIntValue(CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE,
+                    value);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns whether a source device should avoid waking up via wakeUpIfActiveSource()
+     * if the device is already interactive.
+     */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.HDMI_CEC)
+    @SourceAvoidWakeupIfInteractive
+    public int getSourceAvoidWakeupIfInteractive() {
+        try {
+            return mService.getCecSettingIntValue(CEC_SETTING_NAME_SOURCE_AVOID_WAKEUP_IF_INTERACTIVE);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Gets whether the system is in system audio mode.
+     */
+    @Hide
     public boolean getSystemAudioMode() {
         try {
             return mService.getSystemAudioMode();
@@ -1719,8 +1815,8 @@ public final class HdmiControlManager {
     /**
      * Listener used to get HDMI Control (CEC) status (enabled/disabled) and the connected display
      * status.
-     * @hide
      */
+    @Hide
     public interface HdmiControlStatusChangeListener {
         /**
          * Called when HDMI Control (CEC) is enabled/disabled.
@@ -1742,8 +1838,8 @@ public final class HdmiControlManager {
 
     /**
      * Listener used to get the status of the HDMI CEC volume control feature (enabled/disabled).
-     * @hide
      */
+    @Hide
     public interface HdmiCecVolumeControlFeatureListener {
         /**
          * Called when the HDMI Control (CEC) volume control feature is enabled/disabled.
@@ -1892,9 +1988,8 @@ public final class HdmiControlManager {
      * @param listener {@link HdmiControlStatusChangeListener} instance
      * @see HdmiControlManager#removeHdmiControlStatusChangeListener(
      * HdmiControlStatusChangeListener)
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.HDMI_CEC)
     public void addHdmiControlStatusChangeListener(HdmiControlStatusChangeListener listener) {
         addHdmiControlStatusChangeListener(ConcurrentUtils.DIRECT_EXECUTOR, listener);
@@ -1909,9 +2004,8 @@ public final class HdmiControlManager {
      * @param listener {@link HdmiControlStatusChangeListener} instance
      * @see HdmiControlManager#removeHdmiControlStatusChangeListener(
      * HdmiControlStatusChangeListener)
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.HDMI_CEC)
     public void addHdmiControlStatusChangeListener(@NonNull @CallbackExecutor Executor executor,
             @NonNull HdmiControlStatusChangeListener listener) {
@@ -1937,9 +2031,8 @@ public final class HdmiControlManager {
      * Removes a listener to stop getting informed of {@link HdmiControlStatusChange}.
      *
      * @param listener {@link HdmiControlStatusChangeListener} instance to be removed
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.HDMI_CEC)
     public void removeHdmiControlStatusChangeListener(HdmiControlStatusChangeListener listener) {
         if (mService == null) {
@@ -1986,9 +2079,9 @@ public final class HdmiControlManager {
      * use {@link #removeHdmiCecVolumeControlFeatureListener(HdmiCecVolumeControlFeatureListener)}.
      *
      * @param listener {@link HdmiCecVolumeControlFeatureListener} instance
-     * @hide
      * @see #removeHdmiCecVolumeControlFeatureListener(HdmiCecVolumeControlFeatureListener)
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.HDMI_CEC)
     public void addHdmiCecVolumeControlFeatureListener(@NonNull @CallbackExecutor Executor executor,
             @NonNull HdmiCecVolumeControlFeatureListener listener) {
@@ -2016,8 +2109,8 @@ public final class HdmiControlManager {
      * control feature.
      *
      * @param listener {@link HdmiCecVolumeControlFeatureListener} instance to be removed
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.HDMI_CEC)
     public void removeHdmiCecVolumeControlFeatureListener(
             HdmiCecVolumeControlFeatureListener listener) {
@@ -2431,8 +2524,8 @@ public final class HdmiControlManager {
      * <p>Sets whether the TV should go to sleep or go to dream.
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_TV_BEHAVIOR_ON_STANDBY_MESSAGE
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.HDMI_CEC)
     public void setTvBehaviorOnStandbyMessage(@NonNull @TvBehaviorOnStandbyMessage int value) {
         if (mService == null) {
@@ -2452,8 +2545,8 @@ public final class HdmiControlManager {
      * <p>Reflects whether the TV will go to sleep or go to dream.
      *
      * @see HdmiControlManager#CEC_SETTING_NAME_TV_BEHAVIOR_ON_STANDBY_MESSAGE
-     * @hide
      */
+    @Hide
     @NonNull
     @TvBehaviorOnStandbyMessage
     @RequiresPermission(android.Manifest.permission.HDMI_CEC)

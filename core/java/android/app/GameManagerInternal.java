@@ -15,12 +15,13 @@
  */
 
 package android.app;
+import android.annotation.Hide;
+
 
 /**
  * Game manager local system service interface.
- *
- * @hide Only for use within the system server.
  */
+@Hide
 
 public abstract class GameManagerInternal {
     /**

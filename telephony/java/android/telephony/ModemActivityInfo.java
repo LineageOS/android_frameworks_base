@@ -18,6 +18,7 @@ package android.telephony;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -35,7 +36,6 @@ import java.util.Objects;
 
 /**
  * Contains information about the modem's activity. May be useful for power stats reporting.
- * @hide
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 @SystemApi
@@ -74,7 +74,7 @@ public final class ModemActivityInfo implements Parcelable {
         return TX_POWER_LEVELS;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"TX_POWER_LEVEL_"}, value = {
             TX_POWER_LEVEL_0,
             TX_POWER_LEVEL_1,
@@ -101,9 +101,6 @@ public final class ModemActivityInfo implements Parcelable {
     private int mSizeOfSpecificInfo;
     private ActivityStatsTechSpecificInfo[] mActivityStatsTechSpecificInfo;
 
-    /**
-     * @hide
-     */
     @TestApi
     public ModemActivityInfo(long timestamp, int sleepTimeMs, int idleTimeMs,
                         @NonNull int[] txTimeMs, int rxTimeMs) {
@@ -130,14 +127,14 @@ public final class ModemActivityInfo implements Parcelable {
     /**
      * Provided for convenience in manipulation since the API exposes long values but internal
      * representations are ints.
-     * @hide
      */
+    @Hide
     public ModemActivityInfo(long timestamp, long sleepTimeMs, long idleTimeMs,
             @NonNull int[] txTimeMs, long rxTimeMs) {
         this(timestamp, (int) sleepTimeMs, (int) idleTimeMs, txTimeMs, (int) rxTimeMs);
     }
 
-    /** @hide */
+    @Hide
     public ModemActivityInfo(long timestamp, int sleepTimeMs, int idleTimeMs,
                         @NonNull ActivityStatsTechSpecificInfo[] activityStatsTechSpecificInfo) {
         mTimestamp = timestamp;
@@ -162,8 +159,8 @@ public final class ModemActivityInfo implements Parcelable {
     /**
      * Provided for convenience in manipulation since the API exposes long values but internal
      * representations are ints.
-     * @hide
      */
+    @Hide
     public ModemActivityInfo(long timestamp, long sleepTimeMs, long idleTimeMs,
                         @NonNull ActivityStatsTechSpecificInfo[] activityStatsTechSpecificInfo) {
         this(timestamp, (int) sleepTimeMs, (int) idleTimeMs, activityStatsTechSpecificInfo);
@@ -232,7 +229,7 @@ public final class ModemActivityInfo implements Parcelable {
         return mTimestamp;
     }
 
-    /** @hide */
+    @Hide
     public void setTimestamp(long timestamp) {
         mTimestamp = timestamp;
     }
@@ -254,7 +251,7 @@ public final class ModemActivityInfo implements Parcelable {
         return txTimeMsAtPowerLevel;
     }
 
-    /** @hide */
+    @Hide
     public @DurationMillisLong long getTransmitDurationMillisAtPowerLevel(
             @TxPowerLevel int powerLevel, int rat) {
         for (int i = 0; i < getSpecificInfoLength(); i++) {
@@ -265,7 +262,7 @@ public final class ModemActivityInfo implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public @DurationMillisLong long getTransmitDurationMillisAtPowerLevel(
             @TxPowerLevel int powerLevel, int rat, @FrequencyRange int freq) {
         for (int i = 0; i < getSpecificInfoLength(); i++) {
@@ -287,20 +284,22 @@ public final class ModemActivityInfo implements Parcelable {
         return TX_POWER_RANGES[powerLevel];
     }
 
-    /** @hide */
+    @Hide
     public int getSpecificInfoRat(int index) {
         return mActivityStatsTechSpecificInfo[index].getRat();
     }
 
-    /** @hide */
+    @Hide
     public int getSpecificInfoFrequencyRange(int index) {
         return mActivityStatsTechSpecificInfo[index].getFrequencyRange();
     }
-    /** @hide */
+
+    @Hide
     public void setTransmitTimeMillis(int[] txTimeMs) {
         mTotalTxTimeMs = Arrays.copyOf(txTimeMs, TX_POWER_LEVELS);
     }
-    /** @hide */
+
+    @Hide
     public void setTransmitTimeMillis(int rat, int[] txTimeMs) {
         for (int i = 0; i < getSpecificInfoLength(); i++) {
             if (mActivityStatsTechSpecificInfo[i].getRat() == rat) {
@@ -308,7 +307,8 @@ public final class ModemActivityInfo implements Parcelable {
             }
         }
     }
-    /** @hide */
+
+    @Hide
     public void setTransmitTimeMillis(int rat, int freq, int[] txTimeMs) {
         for (int i = 0; i < getSpecificInfoLength(); i++) {
             if (mActivityStatsTechSpecificInfo[i].getRat() == rat
@@ -317,16 +317,17 @@ public final class ModemActivityInfo implements Parcelable {
             }
         }
     }
+
     /**
      * @return The raw array of transmit power durations
-     * @hide
      */
+    @Hide
     @NonNull
     public int[] getTransmitTimeMillis() {
         return mTotalTxTimeMs;
     }
 
-    /** @hide */
+    @Hide
     public int[] getTransmitTimeMillis(@AccessNetworkConstants.RadioAccessNetworkType int rat) {
         for (int i = 0; i < mActivityStatsTechSpecificInfo.length; i++) {
             if (mActivityStatsTechSpecificInfo[i].getRat() == rat) {
@@ -336,7 +337,7 @@ public final class ModemActivityInfo implements Parcelable {
         return new int[5];
     }
 
-    /** @hide */
+    @Hide
     public int[] getTransmitTimeMillis(
             @AccessNetworkConstants.RadioAccessNetworkType int rat, @FrequencyRange int freq) {
         for (int i = 0; i < mActivityStatsTechSpecificInfo.length; i++) {
@@ -357,7 +358,7 @@ public final class ModemActivityInfo implements Parcelable {
         return mSleepTimeMs;
     }
 
-    /** @hide */
+    @Hide
     public void setSleepTimeMillis(int sleepTimeMillis) {
         mSleepTimeMs = sleepTimeMillis;
     }
@@ -365,9 +366,8 @@ public final class ModemActivityInfo implements Parcelable {
     /**
      * Provided for convenience, since the API surface needs to return longs but internal
      * representations are ints.
-     *
-     * @hide
      */
+    @Hide
     public void setSleepTimeMillis(long sleepTimeMillis) {
         mSleepTimeMs = (int) sleepTimeMillis;
     }
@@ -454,7 +454,7 @@ public final class ModemActivityInfo implements Parcelable {
         return mIdleTimeMs;
     }
 
-    /** @hide */
+    @Hide
     public void setIdleTimeMillis(int idleTimeMillis) {
         mIdleTimeMs = idleTimeMillis;
     }
@@ -462,9 +462,8 @@ public final class ModemActivityInfo implements Parcelable {
     /**
      * Provided for convenience, since the API surface needs to return longs but internal
      * representations are ints.
-     *
-     * @hide
      */
+    @Hide
     public void setIdleTimeMillis(long idleTimeMillis) {
         mIdleTimeMs = (int) idleTimeMillis;
     }
@@ -478,7 +477,7 @@ public final class ModemActivityInfo implements Parcelable {
         return mTotalRxTimeMs;
     }
 
-    /** @hide */
+    @Hide
     public @DurationMillisLong long getReceiveTimeMillis(int rat) {
         for (int i = 0; i < mActivityStatsTechSpecificInfo.length; i++) {
             if (mActivityStatsTechSpecificInfo[i].getRat() == rat) {
@@ -487,7 +486,8 @@ public final class ModemActivityInfo implements Parcelable {
         }
         return 0;
     }
-    /** @hide */
+
+    @Hide
     public @DurationMillisLong long getReceiveTimeMillis(int rat, int freq) {
         for (int i = 0; i < mActivityStatsTechSpecificInfo.length; i++) {
             if (mActivityStatsTechSpecificInfo[i].getRat() == rat
@@ -498,7 +498,7 @@ public final class ModemActivityInfo implements Parcelable {
         return 0;
     }
 
-    /** @hide */
+    @Hide
     public void setReceiveTimeMillis(int rxTimeMillis) {
         mTotalRxTimeMs = rxTimeMillis;
     }
@@ -506,14 +506,13 @@ public final class ModemActivityInfo implements Parcelable {
     /**
      * Provided for convenience, since the API surface needs to return longs but internal
      * representations are ints.
-     *
-     * @hide
      */
+    @Hide
     public void setReceiveTimeMillis(long receiveTimeMillis) {
         mTotalRxTimeMs = (int) receiveTimeMillis;
     }
 
-    /** @hide */
+    @Hide
     public void setReceiveTimeMillis(int rat, long receiveTimeMillis) {
         for (int i = 0; i < mActivityStatsTechSpecificInfo.length; i++) {
             if (mActivityStatsTechSpecificInfo[i].getRat() == rat) {
@@ -522,7 +521,7 @@ public final class ModemActivityInfo implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void setReceiveTimeMillis(int rat, int freq, long receiveTimeMillis) {
         for (int i = 0; i < mActivityStatsTechSpecificInfo.length; i++) {
             if (mActivityStatsTechSpecificInfo[i].getRat() == rat
@@ -532,7 +531,7 @@ public final class ModemActivityInfo implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public int getSpecificInfoLength() {
         return mSizeOfSpecificInfo;
     }
@@ -542,7 +541,6 @@ public final class ModemActivityInfo implements Parcelable {
      *
      * @return {@code true} if this {@link ModemActivityInfo} record is valid,
      * {@code false} otherwise.
-     * @hide
      */
     @TestApi
     public boolean isValid() {
@@ -565,7 +563,6 @@ public final class ModemActivityInfo implements Parcelable {
         }
     }
 
-    /** @hide */
     @TestApi
     public boolean isEmpty() {
         boolean isTxPowerEmpty = true;

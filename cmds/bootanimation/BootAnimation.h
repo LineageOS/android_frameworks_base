@@ -71,8 +71,25 @@ public:
             int trimWidth;
             int trimHeight;
             mutable GLuint tid;
+            int threadIdx = 0;
             bool operator < (const Frame& rhs) const {
                 return name < rhs.name;
+            }
+        };
+        struct DecodedImage {
+            FileMap* fileMap = nullptr;
+            void* pixels = nullptr;
+            int width = 0;
+            int height = 0;
+            int format = 0;
+            int stride = 0;
+            ~DecodedImage() {
+                if (pixels) {
+                    free(pixels);
+                }
+                if (fileMap) {
+                    delete fileMap;
+                }
             }
         };
         struct Part {
@@ -154,8 +171,32 @@ public:
 
     explicit BootAnimation(sp<Callbacks> callbacks);
     virtual ~BootAnimation();
-
     sp<SurfaceComposerClient> session() const;
+
+public:
+    class TextureLoadThread : public Thread {
+    public:
+        TextureLoadThread();
+        ~TextureLoadThread();
+        void start();
+        void addFileMap(FileMap* map, bool premultiplyAlpha, bool decodeOpaqueImageTo565);
+        std::shared_ptr<Animation::DecodedImage> getDecodedImage(const FileMap* fileMap);
+
+    private:
+        virtual bool threadLoop();
+
+        struct LoadRequest {
+            FileMap* map;
+            bool premultiplyAlpha;
+            bool decodeOpaqueImageTo565;
+        };
+
+        std::mutex mLock;
+        std::condition_variable mLoadCondition;
+        std::condition_variable mDecodedCondition;
+        std::queue<LoadRequest> mLoadQueue;
+        std::deque<std::shared_ptr<Animation::DecodedImage>> mDecodedQueue;
+    };
 
 private:
     virtual bool        threadLoop();
@@ -192,6 +233,8 @@ private:
         bool premultiplyAlpha = true);
     status_t initTexture(FileMap* map, int* width, int* height,
         bool premultiplyAlpha = true);
+    status_t initTexture(std::shared_ptr<Animation::DecodedImage> image, int* width, int* height);
+    status_t initTextureFromPixels(void* pixels, int w, int h, int format, int* width, int* height);
     status_t initFont(Font* font, const char* fallback);
     void initShaders();
     bool android(const Display& display);
@@ -239,7 +282,7 @@ private:
     int         mTargetInset;
     bool        mUseNpotTextures = false;
     EGLDisplay  mEgl;
-    EGLDisplay  mEglContext;
+    EGLContext  mEglContext;
     // Per-Display Attributes (to support multi-display)
     std::vector<Display> mDisplays;
     bool        mClockEnabled;
@@ -247,17 +290,25 @@ private:
     bool        mTimeFormat12Hour;
     bool        mShuttingDown;
     bool        mDynamicColorsApplied = false;
+    bool        mDecodeOpaqueImageTo565 = false;
+    bool        mCustomShaderEnabled = false;
+    bool        mMultithreadedImgDecodeEnabled = false;
     String8     mZipFileName;
     SortedVector<String8> mLoadedFiles;
     sp<TimeCheckThread> mTimeCheckThread = nullptr;
     sp<Callbacks> mCallbacks;
     Animation* mAnimation = nullptr;
+    GLuint mDisplaySizeLocation;
+    std::vector<sp<TextureLoadThread>> mTextureLoadThreads;
     GLuint mImageShader;
     GLuint mTextShader;
     GLuint mImageFadeLocation;
     GLuint mImageTextureLocation;
+    GLuint mImageBoundingBoxLocation;
     GLuint mTextCropAreaLocation;
     GLuint mTextTextureLocation;
+    GLuint mTextBoundingBoxLocation;
+    GLuint mTextDisplaySizeLocation;
     GLuint mImageColorProgressLocation;
 };
 

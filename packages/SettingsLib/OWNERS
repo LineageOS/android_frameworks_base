@@ -1,15 +1,9 @@
 # People who can approve changes for submission
-chiujason@google.com
-cipson@google.com
+file:platform/packages/apps/Settings:/OWNERS
 dsandler@android.com
-dswliu@google.com
-edgarwang@google.com
 evanlaird@google.com
 jaycwang@google.com
-jiannan@google.com
 juliacr@google.com
-millchen@google.com
-smaftei@google.com
 ykhung@google.com
 
 # Exempt resource files (because they are in a flat directory and too hard to manage via OWNERS)
@@ -17,3 +11,7 @@ per-file *.xml=*
 
 # Notification-related utilities
 per-file **/notification/** = file:/packages/SystemUI/src/com/android/systemui/statusbar/notification/OWNERS
+
+# Owners for ADB
+per-file src/com/android/settingslib/development/Adb*=set noparent
+per-file src/com/android/settingslib/development/Adb*=file:platform/packages/modules/adb:/OWNERS

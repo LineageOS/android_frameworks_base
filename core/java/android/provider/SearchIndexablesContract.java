@@ -16,14 +16,13 @@
 
 package android.provider;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.ContentResolver;
 
 /**
  * Describe the contract for an Indexable data.
- *
- * @hide
  */
 @SystemApi
 public class SearchIndexablesContract {
@@ -64,9 +63,8 @@ public class SearchIndexablesContract {
 
     /**
      * Site map pairs data key
-     *
-     * @hide
      */
+    @Hide
     public static final String SITE_MAP_PAIRS_KEYS = "site_map_pairs";
 
     /**
@@ -76,9 +74,8 @@ public class SearchIndexablesContract {
 
     /**
      * ContentProvider path for sitemap keys.
-     *
-     * @hide
      */
+    @Hide
     public static final String SITE_MAP_PAIRS_PATH = SETTINGS + "/" + SITE_MAP_PAIRS_KEYS;
 
     /**
@@ -158,9 +155,8 @@ public class SearchIndexablesContract {
 
     /**
      * Columns for site map queries.
-     *
-     * @hide
      */
+    @Hide
     public static final String[] SITE_MAP_COLUMNS = new String[] {
             SiteMapColumns.PARENT_CLASS,
             SiteMapColumns.PARENT_TITLE,
@@ -185,13 +181,11 @@ public class SearchIndexablesContract {
     public static final int COLUMN_INDEX_RAW_INTENT_TARGET_CLASS = 11;
     public static final int COLUMN_INDEX_RAW_KEY = 12;
     public static final int COLUMN_INDEX_RAW_USER_ID = 13;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int COLUMN_INDEX_RAW_PAYLOAD_TYPE = 14;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int COLUMN_INDEX_RAW_PAYLOAD = 15;
 
     /**
@@ -249,9 +243,7 @@ public class SearchIndexablesContract {
         public static final String COLUMN_XML_RESID = "xmlResId";
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final class SiteMapColumns {
         public static final String PARENT_CLASS = "parent_class";
         public static final String CHILD_CLASS = "child_class";
@@ -316,16 +308,14 @@ public class SearchIndexablesContract {
 
         /**
          * Identifier for the Payload object type.
-         *
-         * @hide
          */
+        @Hide
         public static final String PAYLOAD_TYPE = "payload_type";
 
         /**
          * Generic payload for improving Search result expressiveness.
-         *
-         * @hide
          */
+        @Hide
         public static final String PAYLOAD = "payload";
     }
 

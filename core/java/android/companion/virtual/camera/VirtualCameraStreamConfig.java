@@ -16,6 +16,7 @@
 
 package android.companion.virtual.camera;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -29,8 +30,6 @@ import java.util.Objects;
 
 /**
  * The configuration of a single virtual camera stream.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualCameraStreamConfig implements Parcelable {
@@ -41,28 +40,34 @@ public final class VirtualCameraStreamConfig implements Parcelable {
     private final int mHeight;
     private final int mFormat;
     private final int mMaxFps;
+    private final int mStreamIndex;
 
     /**
      * Construct a new instance of {@link VirtualCameraStreamConfig} initialized with the provided
      * width, height and {@link ImageFormat}.
      *
-     * @param width The width of the stream.
+     * @param width  The width of the stream.
      * @param height The height of the stream.
      * @param format The {@link ImageFormat} of the stream.
      * @param maxFps The maximum frame rate (in frames per second) for the stream.
-     *
-     * @hide
+     * @param streamIndex The index of this stream, corresponding to the number of added stream
+     *                    to the config when
+     *                    {@link VirtualCameraConfig.Builder#addStreamConfig(int, int, int, int)}
+     *                    was called.
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     public VirtualCameraStreamConfig(
             @IntRange(from = 1) int width,
             @IntRange(from = 1) int height,
             @ImageFormat.Format int format,
-            @IntRange(from = 1) int maxFps) {
+            @IntRange(from = 1) int maxFps,
+            int streamIndex) {
         this.mWidth = width;
         this.mHeight = height;
         this.mFormat = format;
         this.mMaxFps = maxFps;
+        this.mStreamIndex = streamIndex;
     }
 
     private VirtualCameraStreamConfig(@NonNull Parcel in) {
@@ -70,6 +75,7 @@ public final class VirtualCameraStreamConfig implements Parcelable {
         mHeight = in.readInt();
         mFormat = in.readInt();
         mMaxFps = in.readInt();
+        mStreamIndex = in.readInt();
     }
 
     @Override
@@ -83,6 +89,7 @@ public final class VirtualCameraStreamConfig implements Parcelable {
         dest.writeInt(mHeight);
         dest.writeInt(mFormat);
         dest.writeInt(mMaxFps);
+        dest.writeInt(mStreamIndex);
     }
 
     @NonNull
@@ -135,5 +142,10 @@ public final class VirtualCameraStreamConfig implements Parcelable {
     @IntRange(from = 1)
     public int getMaximumFramesPerSecond() {
         return mMaxFps;
+    }
+
+    @Hide
+    public int getStreamIndex() {
+        return mStreamIndex;
     }
 }

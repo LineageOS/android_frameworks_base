@@ -24,7 +24,6 @@ import static android.content.res.Configuration.SCREEN_WIDTH_DP_UNDEFINED;
 import static android.content.res.Configuration.SMALLEST_SCREEN_WIDTH_DP_UNDEFINED;
 import static android.view.RemoteAnimationTarget.MODE_OPENING;
 
-import static com.android.wm.shell.Flags.enableFlexibleSplit;
 import static com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_SPLIT_SCREEN;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.CONTROLLED_ACTIVITY_TYPES;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.CONTROLLED_WINDOWING_MODES;
@@ -38,10 +37,11 @@ import android.app.TaskInfo;
 import android.content.Context;
 import android.graphics.Rect;
 import android.os.IBinder;
+import android.util.ArraySet;
 import android.util.SparseArray;
 import android.view.RemoteAnimationTarget;
 import android.view.SurfaceControl;
-import android.window.TaskOrganizer;
+import android.window.TaskCreationParams;
 import android.window.WindowContainerToken;
 import android.window.WindowContainerTransaction;
 
@@ -51,9 +51,12 @@ import com.android.internal.protolog.ProtoLog;
 import com.android.internal.util.ArrayUtils;
 import com.android.launcher3.icons.IconProvider;
 import com.android.wm.shell.ShellTaskOrganizer;
+import com.android.wm.shell.bubbles.BubbleController;
+import com.android.wm.shell.bubbles.BubbleHelper;
 import com.android.wm.shell.common.SurfaceUtils;
 import com.android.wm.shell.common.SyncTransactionQueue;
 import com.android.wm.shell.common.split.SplitDecorManager;
+import com.android.wm.shell.common.split.SplitScreenUtils;
 import com.android.wm.shell.splitscreen.SplitScreen.StageType;
 import com.android.wm.shell.windowdecor.WindowDecorViewModel;
 
@@ -78,24 +81,24 @@ import java.util.stream.Collectors;
 public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
     private static final String TAG = StageTaskListener.class.getSimpleName();
 
-    // No current way to enforce this but if enableFlexibleSplit() is enabled, then only 1 of the
-    // stages should have this be set/being used
     private boolean mIsActive;
     /** Unique identifier for this state, > 0 */
     @StageType private final int mId;
     /** Callback interface for listening to changes in a split-screen stage. */
     public interface StageListenerCallbacks {
         /** Called when the root task on current display appears. */
-        void onRootTaskAppeared(ActivityManager.RunningTaskInfo taskInfo);
+        void onRootTaskAppeared();
 
         void onStageVisibilityChanged(StageTaskListener stageTaskListener);
 
         void onChildTaskStatusChanged(StageTaskListener stage, int taskId, boolean present,
                 boolean visible);
 
+        /** Called when a child task vanished and is now in a bubble. */
+        void onChildTaskMovedToBubble(StageTaskListener stage, int taskId);
 
         /** Called when the root task on current display vanishes. */
-        void onRootTaskVanished(ActivityManager.RunningTaskInfo taskInfo);
+        void onRootTaskVanished();
 
         void onNoLongerSupportMultiWindow(StageTaskListener stageTaskListener,
                 ActivityManager.RunningTaskInfo taskInfo);
@@ -106,6 +109,7 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
     private final SyncTransactionQueue mSyncQueue;
     private final IconProvider mIconProvider;
     private final Optional<WindowDecorViewModel> mWindowDecorViewModel;
+    private final Optional<BubbleHelper> mBubbleHelper;
 
     /** Whether or not the root task has been created. */
     boolean mHasRootTask = false;
@@ -118,24 +122,27 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
     protected SurfaceControl mDimLayer;
     protected SparseArray<ActivityManager.RunningTaskInfo> mChildrenTaskInfo = new SparseArray<>();
     private final SparseArray<SurfaceControl> mChildrenLeashes = new SparseArray<>();
+    private final ArraySet<Integer> mChildrenToBeVanished = new ArraySet<>();
     // TODO(b/204308910): Extracts SplitDecorManager related code to common package.
     private SplitDecorManager mSplitDecorManager;
 
     StageTaskListener(Context context, ShellTaskOrganizer taskOrganizer, int displayId,
             StageListenerCallbacks callbacks, SyncTransactionQueue syncQueue,
             IconProvider iconProvider,
-            Optional<WindowDecorViewModel> windowDecorViewModel, int id) {
+            Optional<WindowDecorViewModel> windowDecorViewModel, int id,
+            Optional<BubbleController> bubbleController) {
         mContext = context;
         mCallbacks = callbacks;
         mSyncQueue = syncQueue;
         mIconProvider = iconProvider;
         mWindowDecorViewModel = windowDecorViewModel;
-        taskOrganizer.createRootTask(
-                new TaskOrganizer.CreateRootTaskRequest()
-                        .setName(stageTypeToString(id).toLowerCase())
-                        .setDisplayId(displayId)
-                        .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW),
-                this);
+        mBubbleHelper = bubbleController.map(BubbleController::getBubbleHelper);
+        final TaskCreationParams params = new TaskCreationParams.Builder()
+                .setName(stageTypeToString(id).toLowerCase())
+                .setDisplayId(displayId)
+                .setWindowingMode(WINDOWING_MODE_MULTI_WINDOW)
+                .build();
+        taskOrganizer.createTask(params, this);
         mId = id;
     }
 
@@ -161,9 +168,13 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
     int getTopVisibleChildTaskId() {
         // TODO(b/378601156): This doesn't get the top task (translucent tasks are also
         //  visible-requested)
-        final ActivityManager.RunningTaskInfo taskInfo = getChildTaskInfo(t -> t.isVisible
-                && t.isVisibleRequested);
+        final ActivityManager.RunningTaskInfo taskInfo = getTopVisibleChildTaskInfo();
         return taskInfo != null ? taskInfo.taskId : INVALID_TASK_ID;
+    }
+
+    @Nullable
+    private ActivityManager.RunningTaskInfo getTopVisibleChildTaskInfo() {
+        return getChildTaskInfo(t -> t.isVisible && t.isVisibleRequested);
     }
 
     /**
@@ -181,9 +192,31 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
      */
     int getTopChildTaskUid() {
         // TODO(b/378601156): This doesn't get the top task
+        ActivityManager.RunningTaskInfo taskInfo =
+                getChildTaskInfo(t -> t.topActivityInfo != null);
+        if (taskInfo != null) {
+            return SplitScreenUtils.getTaskUid(taskInfo);
+        }
+
+        // Fallback 1: Try to get the top visible child task first
+        taskInfo = getTopVisibleChildTaskInfo();
+        if (taskInfo != null) {
+            return SplitScreenUtils.getTaskUid(taskInfo);
+        }
+
+        // Fallback 2: Default to the last task in SparseArray
+        if (mChildrenTaskInfo.size() > 0) {
+            final ActivityManager.RunningTaskInfo lastTask =
+                    mChildrenTaskInfo.valueAt(mChildrenTaskInfo.size() - 1);
+            return SplitScreenUtils.getTaskUid(lastTask);
+        }
+        return 0;
+    }
+
+    int getTopChildTaskId() {
         final ActivityManager.RunningTaskInfo taskInfo =
                 getChildTaskInfo(t -> t.topActivityInfo != null);
-        return taskInfo != null ? taskInfo.topActivityInfo.applicationInfo.uid : 0;
+        return taskInfo != null ? taskInfo.taskId : INVALID_TASK_ID;
     }
 
     /** @return {@code true} if this listener contains the currently focused task. */
@@ -263,7 +296,7 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
                     mRootTaskInfo.configuration,
                     mIconProvider);
             mHasRootTask = true;
-            mCallbacks.onRootTaskAppeared(taskInfo);
+            mCallbacks.onRootTaskAppeared();
             if (mVisible != mRootTaskInfo.isVisible) {
                 mVisible = mRootTaskInfo.isVisible;
                 mCallbacks.onStageVisibilityChanged(this);
@@ -288,11 +321,10 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "onTaskInfoChanged: taskId=%d taskAct=%s "
                         + "stageId=%s displayId=%d",
                 taskInfo.taskId, taskInfo.baseActivity, stageTypeToString(mId), taskInfo.displayId);
-        mWindowDecorViewModel.ifPresent(viewModel -> viewModel.onTaskInfoChanged(taskInfo));
         if (mRootTaskInfo.taskId == taskInfo.taskId) {
             mRootTaskInfo = taskInfo;
         } else if (taskInfo.parentTaskId == mRootTaskInfo.taskId) {
-            if (!taskInfo.supportsMultiWindow
+            if (!taskInfo.supportsMultiWindowWithoutConstraints
                     || !ArrayUtils.contains(CONTROLLED_ACTIVITY_TYPES, taskInfo.getActivityType())
                     || !ArrayUtils.contains(CONTROLLED_WINDOWING_MODES_WHEN_ACTIVE,
                     taskInfo.getWindowingMode())) {
@@ -311,6 +343,8 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
             throw new IllegalArgumentException(this + "\n Unknown task: " + taskInfo
                     + "\n mRootTaskInfo: " + mRootTaskInfo);
         }
+        // Only send onTaskInfoChanged signal after the split state is updated
+        mWindowDecorViewModel.ifPresent(viewModel -> viewModel.onTaskInfoChanged(taskInfo));
     }
 
     @Override
@@ -324,7 +358,7 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
             mHasRootTask = false;
             mVisible = false;
             mHasChildren = false;
-            mCallbacks.onRootTaskVanished(taskInfo);
+            mCallbacks.onRootTaskVanished();
             mRootTaskInfo = null;
             mRootLeash = null;
             mSyncQueue.runInSync(t -> {
@@ -334,8 +368,14 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
         } else if (mChildrenTaskInfo.contains(taskId)) {
             mChildrenTaskInfo.remove(taskId);
             mChildrenLeashes.remove(taskId);
-            mCallbacks.onChildTaskStatusChanged(this, taskId, false /* present */,
-                    taskInfo.isVisible);
+            mChildrenToBeVanished.remove(taskId);
+            if (mBubbleHelper.map(bubbleHelper -> bubbleHelper.isAppBubbleTask(taskInfo))
+                    .orElse(false)) {
+                mCallbacks.onChildTaskMovedToBubble(this, taskId);
+            } else {
+                mCallbacks.onChildTaskStatusChanged(this, taskId, false /* present */,
+                        taskInfo.isVisible);
+            }
         } else {
             throw new IllegalArgumentException(this + "\n Unknown task: " + taskInfo
                     + "\n mRootTaskInfo: " + mRootTaskInfo);
@@ -491,7 +531,7 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
     void reparentTopTask(WindowContainerTransaction wct) {
         wct.reparentTasks(null /* currentParent */, mRootTaskInfo.token,
                 CONTROLLED_WINDOWING_MODES, CONTROLLED_ACTIVITY_TYPES,
-                true /* onTop */, true /* reparentTopOnly */);
+                true /* onTop */, true /* reparentTopOnly */, true /* clearWindowingMode */);
     }
 
     void resetBounds(WindowContainerTransaction wct) {
@@ -518,7 +558,7 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
     }
 
     void activate(WindowContainerTransaction wct, boolean includingTopTask) {
-        if (mIsActive && !enableFlexibleSplit()) return;
+        if (mIsActive) return;
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "activate: includingTopTask=%b stage=%s",
                 includingTopTask, stageTypeToString(mId));
 
@@ -526,30 +566,26 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
             reparentTopTask(wct);
         }
 
-        if (enableFlexibleSplit()) {
-            return;
-        }
         mIsActive = true;
     }
 
     void deactivate(WindowContainerTransaction wct) {
-        deactivate(wct, false /* toTop */);
+        deactivate(wct, false /* toTop */, null /* newParent */);
     }
 
-    void deactivate(WindowContainerTransaction wct, boolean reparentTasksToTop) {
-        if (!mIsActive && !enableFlexibleSplit()) return;
+    void deactivate(WindowContainerTransaction wct, boolean reparentTasksToTop,
+            @Nullable WindowContainerToken newParent) {
+        if (!mIsActive) return;
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "deactivate: reparentTasksToTop=%b "
                         + "rootTaskInfo=%s stage=%s",
                 reparentTasksToTop, mRootTaskInfo, stageTypeToString(mId));
-        if (!enableFlexibleSplit()) {
-            mIsActive = false;
-        }
+        mIsActive = false;
 
         if (mRootTaskInfo == null) return;
         final WindowContainerToken rootToken = mRootTaskInfo.token;
         wct.reparentTasks(
                 rootToken,
-                null /* newParent */,
+                newParent,
                 null /* windowingModes */,
                 null /* activityTypes */,
                 reparentTasksToTop);
@@ -557,14 +593,15 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
 
     // --------
     // Previously only used in SideStage. With flexible split this is called for all stages
-    boolean removeAllTasks(WindowContainerTransaction wct, boolean toTop) {
+    boolean removeAllTasks(WindowContainerTransaction wct, boolean toTop,
+            @Nullable WindowContainerToken newParent) {
         ProtoLog.d(WM_SHELL_SPLIT_SCREEN, "remove all side stage tasks: childCount=%d toTop=%b "
                         + " stageI=%s",
                 mChildrenTaskInfo.size(), toTop, stageTypeToString(mId));
         if (mChildrenTaskInfo.size() == 0) return false;
         wct.reparentTasks(
                 mRootTaskInfo.token,
-                null /* newParent */,
+                newParent,
                 null /* windowingModes */,
                 null /* activityTypes */,
                 toTop);
@@ -577,6 +614,27 @@ public class StageTaskListener implements ShellTaskOrganizer.TaskListener {
                 task != null);
         if (task == null) return false;
         wct.reparent(task.token, newParent, false /* onTop */);
+        return true;
+    }
+
+    /**
+     * Marks a task to be vanished.
+     *
+     * This method should be invoked when you request to close a task so that
+     * following checks with areAllTasksToBeVanished can correctly determine all the tasks in this
+     * stage will be closed and thus the split screen needs to be dismissed.
+     */
+    void markToBeVanished(int taskId) {
+        if (!mChildrenTaskInfo.contains(taskId)) return;
+        mChildrenToBeVanished.add(taskId);
+    }
+
+    boolean areAllTasksToBeVanished() {
+        for (int i = 0; i < mChildrenTaskInfo.size(); i++) {
+            if (!mChildrenToBeVanished.contains(mChildrenTaskInfo.valueAt(i).taskId)) {
+                return false;
+            }
+        }
         return true;
     }
 

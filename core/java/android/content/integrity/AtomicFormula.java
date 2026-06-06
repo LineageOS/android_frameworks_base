@@ -18,6 +18,7 @@ package android.content.integrity;
 
 import static com.android.internal.util.Preconditions.checkArgument;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,13 +40,12 @@ import java.util.Objects;
  * Represents a simple formula consisting of an app install metadata field and a value.
  *
  * <p>Instances of this class are immutable.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting
 public abstract class AtomicFormula extends IntegrityFormula {
 
-    /** @hide */
+    @Hide
     @IntDef(
             value = {
                 PACKAGE_NAME,
@@ -61,7 +61,7 @@ public abstract class AtomicFormula extends IntegrityFormula {
     @Retention(RetentionPolicy.SOURCE)
     public @interface Key {}
 
-    /** @hide */
+    @Hide
     @IntDef(value = {EQ, GT, GTE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Operator {}
@@ -542,8 +542,8 @@ public abstract class AtomicFormula extends IntegrityFormula {
             super(key);
             checkArgument(
                     key == PRE_INSTALLED || key == STAMP_TRUSTED,
-                    String.format(
-                            "Key %s cannot be used with BooleanAtomicFormula", keyToString(key)));
+                    "Key %s cannot be used with BooleanAtomicFormula",
+                    keyToString(key));
             mValue = null;
         }
 
@@ -559,8 +559,8 @@ public abstract class AtomicFormula extends IntegrityFormula {
             super(key);
             checkArgument(
                     key == PRE_INSTALLED || key == STAMP_TRUSTED,
-                    String.format(
-                            "Key %s cannot be used with BooleanAtomicFormula", keyToString(key)));
+                    "Key %s cannot be used with BooleanAtomicFormula",
+                    keyToString(key));
             mValue = value;
         }
 

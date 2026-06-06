@@ -19,7 +19,7 @@ package com.android.server.wm;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_DISABLE_FORCE_ROTATION;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_DISABLE_REFRESH;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION;
-import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_ENABLE_FREEFORM_WINDOWING_TREATMENT;
+import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION;
 import static android.content.pm.ActivityInfo.OVERRIDE_CAMERA_COMPAT_ENABLE_REFRESH_VIA_PAUSE;
 import static android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_ONLY_FOR_CAMERA;
 import static android.content.pm.ActivityInfo.OVERRIDE_ORIENTATION_ONLY_FOR_CAMERA;
@@ -37,14 +37,17 @@ import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_ATM;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLASS_NAME;
 import static com.android.server.wm.AppCompatUtils.isChangeEnabled;
 
+import android.annotation.IntDef;
 import android.annotation.NonNull;
-import android.annotation.Nullable;
+import android.content.pm.PackageManager;
+import android.hardware.camera2.CameraManager;
 import android.util.proto.ProtoOutputStream;
-import android.window.DesktopModeFlags;
 
 import com.android.server.wm.utils.OptPropFactory;
 import com.android.window.flags.Flags;
 
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -54,6 +57,24 @@ class AppCompatCameraOverrides {
 
     private static final String TAG = TAG_WITH_CLASS_NAME
             ? "AppCompatCameraOverrides" : TAG_ATM;
+
+
+    /** There is no active or requested refresh for the activity. */
+    static final int NONE = 0;
+
+    /** A request was made for this activity to be refreshed, but it hasn't started yet. */
+    static final int REQUESTED = 1;
+
+    /** The activity is currently refreshing. */
+    static final int IN_PROGRESS = 2;
+
+    @IntDef(value = {
+            NONE,
+            REQUESTED,
+            IN_PROGRESS,
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface ActivityRefreshState {}
 
     @NonNull
     private final ActivityRecord mActivityRecord;
@@ -69,8 +90,14 @@ class AppCompatCameraOverrides {
     private final OptPropFactory.OptProp mCameraCompatEnableRefreshViaPauseOptProp;
     @NonNull
     private final OptPropFactory.OptProp mCameraCompatAllowForceRotationOptProp;
-    @Nullable
+    @NonNull
     private final OptPropFactory.OptProp mCameraCompatAllowOrientationTreatmentOptProp;
+    @NonNull
+    private final OptPropFactory.OptProp mCameraCompatAllowOrientationTreatmentLegacyOptProp;
+    @NonNull
+    private final OptPropFactory.OptProp mCameraCompatAllowLandscapeToPortraitTreatmentOptProp;
+
+    private final boolean mShouldForceRotateForCameraCompat;
 
     AppCompatCameraOverrides(@NonNull ActivityRecord activityRecord,
             @NonNull AppCompatConfiguration appCompatConfiguration,
@@ -84,7 +111,10 @@ class AppCompatCameraOverrides {
                 mAppCompatConfiguration::isCameraCompatForceRotateTreatmentEnabled);
         final BooleanSupplier isCameraCompatSimulateRequestedOrientationTreatmentEnabled =
                 AppCompatUtils.asLazy(mAppCompatConfiguration
-                        ::isCameraCompatSimulateRequestedOrientationTreatmentEnabled);
+                        ::isCameraCompatSimReqOrientationTreatmentEnabled);
+        final BooleanSupplier isCameraCompatLandscapeToPortraitTreatmentEnabled =
+                AppCompatUtils.asLazy(mAppCompatConfiguration
+                        ::isCameraCompatLandscapeTreatmentEnabled);
         final BooleanSupplier isAnyCameraCompatTreatmentEnabled = AppCompatUtils.asLazy(
                 mAppCompatConfiguration::isAnyCameraCompatTreatmentEnabled);
 
@@ -97,10 +127,21 @@ class AppCompatCameraOverrides {
         mCameraCompatAllowForceRotationOptProp = optPropBuilder.create(
                 PROPERTY_CAMERA_COMPAT_ALLOW_FORCE_ROTATION,
                 isCameraCompatForceRotateTreatmentEnabled);
-        mCameraCompatAllowOrientationTreatmentOptProp =
-                Flags.enableCameraCompatForDesktopWindowingOptOut() ? optPropBuilder.create(
+        mCameraCompatAllowOrientationTreatmentOptProp = optPropBuilder.create(
                 PROPERTY_CAMERA_COMPAT_ALLOW_SIMULATE_REQUESTED_ORIENTATION,
-                        isCameraCompatSimulateRequestedOrientationTreatmentEnabled) : null;
+                isCameraCompatSimulateRequestedOrientationTreatmentEnabled);
+        // Respect legacy opt-outs - PROPERTY_CAMERA_COMPAT_ALLOW_FORCE_ROTATION - in the new camera
+        // orientation treatment.
+        mCameraCompatAllowOrientationTreatmentLegacyOptProp = optPropBuilder.create(
+                PROPERTY_CAMERA_COMPAT_ALLOW_FORCE_ROTATION,
+                isCameraCompatSimulateRequestedOrientationTreatmentEnabled);
+        mCameraCompatAllowLandscapeToPortraitTreatmentOptProp = optPropBuilder.create(
+                PackageManager.PROPERTY_COMPAT_OVERRIDE_LANDSCAPE_TO_PORTRAIT,
+                isCameraCompatLandscapeToPortraitTreatmentEnabled);
+
+        mShouldForceRotateForCameraCompat = mCameraCompatAllowForceRotationOptProp
+                .shouldEnableWithOptOutOverrideAndProperty(isChangeEnabled(mActivityRecord,
+                        OVERRIDE_CAMERA_COMPAT_DISABLE_FORCE_ROTATION));
     }
 
     /**
@@ -170,6 +211,9 @@ class AppCompatCameraOverrides {
      * </ul>
      */
     boolean shouldForceRotateForCameraCompat() {
+        if (Flags.appCompatPropertiesCaching()) {
+            return mShouldForceRotateForCameraCompat;
+        }
         return mCameraCompatAllowForceRotationOptProp.shouldEnableWithOptOutOverrideAndProperty(
                 isChangeEnabled(mActivityRecord, OVERRIDE_CAMERA_COMPAT_DISABLE_FORCE_ROTATION));
     }
@@ -182,45 +226,103 @@ class AppCompatCameraOverrides {
      * provides changes to the camera and display orientation signals to match those expected on a
      * portrait device in that orientation (for example, on a standard phone).
      *
-     * <p>The treatment is enabled when the following conditions are met:
+     * <p>The treatment is enabled if either of the following conditions is met:
      * <ul>
-     * <li>Feature flag gating the camera compatibility free-form treatment is enabled.
-     * <li>Activity is opted-in using per-app override, or the treatment is enabled for all apps.
+     * <li>Camera compatibility is enabled via device config, and the activity is not opted-out
+     * via per-app override,
+     * <li>The treatment is force-enabled for all apps for testing.
      * </ul>
      */
-    boolean shouldApplyCameraCompatSimReqOrientationTreatment() {
-        return DesktopModeFlags.ENABLE_CAMERA_COMPAT_SIMULATE_REQUESTED_ORIENTATION.isTrue()
-                && (shouldEnableCameraCompatSimulateRequestedOrientationTreatmentForApp()
-                || shouldForceEnableCameraCompatSimulateRequestedOrientationTreatment());
-    }
-
-    private boolean shouldEnableCameraCompatSimulateRequestedOrientationTreatmentForApp() {
-        if (mCameraCompatAllowOrientationTreatmentOptProp != null) {
-            // OptProp is not-null iff the opt-out flag is on.
-            return mAppCompatConfiguration
-                    .isCameraCompatSimulateRequestedOrientationTreatmentEnabled()
-                    && mCameraCompatAllowOrientationTreatmentOptProp
-                    .shouldEnableWithOptOutOverrideAndProperty(isChangeEnabled(mActivityRecord,
-                            OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION));
-        } else {
-            return isChangeEnabled(mActivityRecord,
-                    OVERRIDE_CAMERA_COMPAT_ENABLE_FREEFORM_WINDOWING_TREATMENT);
+    boolean shouldApplyCameraCompatSimReqOrientationOptOut() {
+        if (!mAppCompatConfiguration.isCameraCompatSimReqOrientationTreatmentEnabled()
+            || !mAppCompatConfiguration.isCameraCompatSimReqOrientationHeuristicEnabled()) {
+            return false;
         }
+        if (mAppCompatConfiguration.isCameraCompatSimReqOrientationHeuristicEnabled()
+                && mCameraCompatAllowOrientationTreatmentOptProp
+                        .shouldEnableWithOptOutOverrideAndProperty(isChangeEnabled(mActivityRecord,
+                                OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION))) {
+            // If the app was opted-out from force-rotate camera compat treatment, respect that
+            // for the simulate-requested-orientation treatment. The app is either handling
+            // different rotations well without camera compat treatment, or it has severe issues
+            // when force-rotate treatment is applied, and simulate-requested-orientation
+            // treatment would likely cause the same issues.
+            // For a more granular control, use a separate per-app override for simulate-requested-
+            // -orientation treatment.
+            return !Flags.cameraCompatUnifyCameraPolicies()
+                    || mCameraCompatAllowOrientationTreatmentLegacyOptProp
+                    .shouldEnableWithOptOutOverrideAndProperty(isChangeEnabled(
+                            mActivityRecord,
+                            OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION));
+        }
+        return false;
     }
 
-    /**
-     * Returns whether camera compat treatment should be enabled for all apps targeted for treatment
-     * (usually fixed-orientation apps).
-     *
-     * <p>This can be enabled via adb only.
-     */
-    private boolean shouldForceEnableCameraCompatSimulateRequestedOrientationTreatment() {
-        return mActivityRecord.mWmService.mAppCompatConfiguration
-                .isCameraCompatSimReqOrientationTreatmentForceEnabled();
+    boolean shouldApplyCameraCompatSimReqOrientationOptIn() {
+        if (!mAppCompatConfiguration.isCameraCompatSimReqOrientationTreatmentEnabled()) {
+            return false;
+        }
+        if (Flags.cameraCompatEnableSimulateRequestedOrientationOverride()
+                && mCameraCompatAllowOrientationTreatmentOptProp
+                        .shouldEnableWithOptInOverrideAndOptOutProperty(isChangeEnabled(
+                                mActivityRecord,
+                                OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION))) {
+            // If the app was opted-out from force-rotate camera compat treatment, respect that
+            // for the simulate-requested-orientation treatment. The app is either handling
+            // different rotations well without camera compat treatment, or it has severe issues
+            // when force-rotate treatment is applied, and simulate-requested-orientation
+            // treatment would likely cause the same issues.
+            // For a more granular control, use a separate per-app override for simulate-requested-
+            // -orientation treatment.
+            return !Flags.cameraCompatUnifyCameraPolicies()
+                    || mCameraCompatAllowOrientationTreatmentLegacyOptProp
+                    .shouldEnableWithOptInOverrideAndOptOutProperty(isChangeEnabled(
+                            mActivityRecord,
+                            OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION));
+        }
+        return false;
+    }
+
+    boolean shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptOut() {
+        if (!Flags.cameraCompatLandscapeCameraSupport()) {
+            return false;
+        }
+
+        return shouldApplyCameraCompatSimReqOrientationOptOut()
+                && mCameraCompatAllowLandscapeToPortraitTreatmentOptProp
+                .shouldEnableWithOptInOverrideAndOptOutProperty(isChangeEnabled(mActivityRecord,
+                        CameraManager.OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT));
+    }
+
+    boolean shouldApplyCameraCompatSimReqOrientationForLandscapeCameraOptIn() {
+        if (!Flags.cameraCompatLandscapeCameraSupport()) {
+            return false;
+        }
+
+        return shouldApplyCameraCompatSimReqOrientationOptIn()
+                && mCameraCompatAllowLandscapeToPortraitTreatmentOptProp
+                .shouldEnableWithOptInOverrideAndOptOutProperty(isChangeEnabled(mActivityRecord,
+                        CameraManager.OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT));
     }
 
     boolean isOverrideOrientationOnlyForCameraEnabled() {
         return isChangeEnabled(mActivityRecord, OVERRIDE_ORIENTATION_ONLY_FOR_CAMERA);
+    }
+
+    /**
+     * Whether activity "refresh" was requested but not finished in {@link #activityResumedLocked}.
+     */
+    @ActivityRefreshState
+    int getActivityRefreshState() {
+        return mAppCompatCameraOverridesState.mActivityRefreshState;
+    }
+
+    /**
+     * @param refreshState Whether activity "refresh" is requested, pending (in progress), or not
+     *                    needed, in {@link #activityResumedLocked}.
+     */
+    void setActivityRefreshState(@ActivityRefreshState int refreshState) {
+        mAppCompatCameraOverridesState.mActivityRefreshState = refreshState;
     }
 
     /**
@@ -254,13 +356,20 @@ class AppCompatCameraOverrides {
         proto.write(SHOULD_REFRESH_ACTIVITY_VIA_PAUSE_FOR_CAMERA_COMPAT,
                 shouldRefreshActivityViaPauseForCameraCompat());
         proto.write(SHOULD_ALLOW_SIMULATE_REQUESTED_ORIENTATION_FOR_CAMERA_COMPAT,
-                shouldApplyCameraCompatSimReqOrientationTreatment());
+                shouldApplyCameraCompatSimReqOrientationOptOut());
+        // TODO(): add a proto for opt-in override.
     }
 
     static class AppCompatCameraOverridesState {
+        // Whether activity "refresh" was requested, in progress, or not needed, following the
+        // camera compat treatment applied by AppCompatCameraSimReqOrientationPolicy
+        // (AppCompatCameraDisplayRotationPolicy is being sunset so it is left unchanged).
+        @ActivityRefreshState
+        private int mActivityRefreshState = NONE;
+
         // Whether activity "refresh" was requested but not finished in
-        // ActivityRecord#activityResumedLocked following the camera compat force rotation in
-        // DisplayRotationCompatPolicy.
+        // ActivityRecord#activityResumedLocked following the camera compat treatment applied by
+        // AppCompatCameraDisplayRotationPolicy or AppCompatCameraSimReqOrientationPolicy.
         private boolean mIsRefreshRequested;
     }
 }

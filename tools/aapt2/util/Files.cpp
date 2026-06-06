@@ -251,6 +251,9 @@ bool AppendArgsFromFile(StringPiece path, std::vector<std::string>* out_arglist,
     return false;
   }
 
+  // Approximate the size needed to avoid vector reallocations.
+  out_arglist->reserve(out_arglist->size() + contents.size() / 64);
+
   for (StringPiece line : util::Tokenize(contents, '\n')) {
     line = util::TrimWhitespace(line);
     for (StringPiece arg : util::Tokenize(line, ' ')) {

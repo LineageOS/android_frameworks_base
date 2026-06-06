@@ -1,0 +1,161 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.headline.ui.composable
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
+import com.android.systemui.SysuiTestCase
+import com.android.systemui.animation.Expandable
+import com.android.systemui.compose.modifiers.resIdToTestTag
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineChipItemKey
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineChipItemViewModel
+import com.android.systemui.headline.ui.viewmodel.MutableHeadlineViewModelImpl
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@SmallTest
+@RunWith(AndroidJUnit4::class)
+class HeadlineTest : SysuiTestCase() {
+
+    @get:Rule val composeTestRule = createComposeRule()
+
+    @Test
+    fun goneState_showsGoneSceneTag() {
+        val viewModel = MutableHeadlineViewModelImpl()
+        composeTestRule.setContent {
+            val sceneState = rememberHeadlineCarouselSceneState(viewModel)
+            Box(Modifier.height(HeadlineDefaults.HeadlineHeight)) {
+                Headline(viewModel, sceneState)
+            }
+        }
+
+        composeTestRule.waitForIdle()
+
+        // In idle gone state, we should see the gone scene tag
+        composeTestRule.onNodeWithTag(GoneTestTag).assertExists()
+    }
+
+    @Test
+    fun activeChip_showsChipPillTag() {
+        val viewModel = MutableHeadlineViewModelImpl()
+        composeTestRule.setContent {
+            val sceneState = rememberHeadlineCarouselSceneState(viewModel)
+            Box(Modifier.height(HeadlineDefaults.HeadlineHeight)) {
+                Headline(viewModel, sceneState)
+            }
+        }
+
+        // Add a chip
+        val chipKey = "my_test_chip"
+        val chip =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(chipKey),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
+        viewModel.updateChips(listOf(chip))
+
+        composeTestRule.waitForIdle()
+
+        // The pill for this chip should be displayed
+        composeTestRule.onNodeWithTag(resIdToTestTag(chipKey)).assertIsDisplayed()
+
+        // The gone scene tag should NOT be displayed
+        composeTestRule.onNodeWithTag(GoneTestTag).assertDoesNotExist()
+    }
+
+    @Test
+    fun multipleChips_showsActiveChipPillTagOnly() {
+        val viewModel = MutableHeadlineViewModelImpl()
+        composeTestRule.setContent {
+            val sceneState = rememberHeadlineCarouselSceneState(viewModel)
+            Box(Modifier.height(HeadlineDefaults.HeadlineHeight)) {
+                Headline(viewModel, sceneState)
+            }
+        }
+
+        // Add two chips
+        val chipKey1 = "chip1"
+        val chipKey2 = "chip2"
+        val chip1 =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(chipKey1),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
+        val chip2 =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(chipKey2),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
+        viewModel.updateChips(listOf(chip1, chip2)) // chip1 is first, so it should be active
+
+        composeTestRule.waitForIdle()
+
+        // Active chip should be displayed
+        composeTestRule.onNodeWithTag(resIdToTestTag(chipKey1)).assertIsDisplayed()
+
+        // Inactive chip should NOT be displayed
+        composeTestRule.onNodeWithTag(resIdToTestTag(chipKey2)).assertDoesNotExist()
+    }
+
+    @Test
+    fun expandedHeadline_showsAllChipPills() {
+        val viewModel = MutableHeadlineViewModelImpl()
+        composeTestRule.setContent { ExpandedHeadline(viewModel) }
+
+        // Add two chips
+        val chipKey1 = "chip1"
+        val chipKey2 = "chip2"
+        val chip1 =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(chipKey1),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
+        val chip2 =
+            HeadlineChipItemViewModel(
+                HeadlineChipItemKey(chipKey2),
+                emptyList(),
+                emptyList(),
+                Expandable.empty(),
+            )
+        viewModel.updateChips(listOf(chip1, chip2))
+
+        composeTestRule.waitForIdle()
+
+        // In expanded headline, both should be displayed
+        composeTestRule.onNodeWithTag(resIdToTestTag(chipKey1)).assertIsDisplayed()
+        composeTestRule.onNodeWithTag(resIdToTestTag(chipKey2)).assertIsDisplayed()
+    }
+
+    private companion object {
+        val GoneTestTag: String = resIdToTestTag("headline_gone")
+    }
+}

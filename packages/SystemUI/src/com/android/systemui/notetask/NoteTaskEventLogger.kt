@@ -17,14 +17,14 @@ package com.android.systemui.notetask
 
 import com.android.internal.logging.UiEvent
 import com.android.internal.logging.UiEventLogger
+import com.android.systemui.notetask.NoteTaskEntryPoint.ACTION_CORNER
 import com.android.systemui.notetask.NoteTaskEntryPoint.APP_CLIPS
 import com.android.systemui.notetask.NoteTaskEntryPoint.KEYBOARD_SHORTCUT
 import com.android.systemui.notetask.NoteTaskEntryPoint.QS_NOTES_TILE
 import com.android.systemui.notetask.NoteTaskEntryPoint.QUICK_AFFORDANCE
 import com.android.systemui.notetask.NoteTaskEntryPoint.TAIL_BUTTON
 import com.android.systemui.notetask.NoteTaskEntryPoint.WIDGET_PICKER_SHORTCUT
-import com.android.systemui.notetask.NoteTaskEntryPoint.WIDGET_PICKER_SHORTCUT_IN_MULTI_WINDOW_MODE
-import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent
+import com.android.systemui.notetask.NoteTaskEntryPoint.WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY
 import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_OPENED_VIA_KEYGUARD_QUICK_AFFORDANCE
 import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_OPENED_VIA_SHORTCUT
 import com.android.systemui.notetask.NoteTaskEventLogger.NoteTaskUiEvent.NOTE_OPENED_VIA_STYLUS_TAIL_BUTTON
@@ -54,12 +54,15 @@ class NoteTaskEventLogger @Inject constructor(private val uiEventLogger: UiEvent
                 }
 
                 WIDGET_PICKER_SHORTCUT,
-                WIDGET_PICKER_SHORTCUT_IN_MULTI_WINDOW_MODE -> NOTE_OPENED_VIA_SHORTCUT
+                WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY -> NOTE_OPENED_VIA_SHORTCUT
 
                 QUICK_AFFORDANCE -> NOTE_OPENED_VIA_KEYGUARD_QUICK_AFFORDANCE
+
+                ACTION_CORNER -> NoteTaskUiEvent.NOTE_OPENED_VIA_ACTION_CORNER
+
                 APP_CLIPS,
                 KEYBOARD_SHORTCUT,
-                QS_NOTES_TILE,  // TODO(b/376640872): Add logging for QS Tile entry point.
+                QS_NOTES_TILE, // TODO(b/376640872): Add logging for QS Tile entry point.
                 null -> return
             }
         uiEventLogger.log(event, info.uid, info.packageName)
@@ -78,14 +81,25 @@ class NoteTaskEventLogger @Inject constructor(private val uiEventLogger: UiEvent
                 }
 
                 WIDGET_PICKER_SHORTCUT,
-                WIDGET_PICKER_SHORTCUT_IN_MULTI_WINDOW_MODE,
+                WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY,
                 QUICK_AFFORDANCE,
                 APP_CLIPS,
                 KEYBOARD_SHORTCUT,
                 QS_NOTES_TILE,
+                ACTION_CORNER,
                 null -> return
             }
         uiEventLogger.log(event, info.uid, info.packageName)
+    }
+
+    /** Logs when the user accepts the lockscreen notes consent dialog. */
+    fun logConsentAccepted() {
+        uiEventLogger.log(NoteTaskUiEvent.NOTES_LOCKSCREEN_SHORTCUT_CONSENT_ACCEPTED)
+    }
+
+    /** Logs when the user cancels the lockscreen notes consent dialog. */
+    fun logConsentCanceled() {
+        uiEventLogger.log(NoteTaskUiEvent.NOTES_LOCKSCREEN_SHORTCUT_CONSENT_CANCELED)
     }
 
     /** IDs of UI events accepted by [NoteTaskController]. */
@@ -108,7 +122,12 @@ class NoteTaskEventLogger @Inject constructor(private val uiEventLogger: UiEvent
         @UiEvent(doc = "Note closed via a tail button while device is unlocked")
         NOTE_CLOSED_VIA_STYLUS_TAIL_BUTTON(1311),
         @UiEvent(doc = "Note closed via a tail button while device is locked")
-        NOTE_CLOSED_VIA_STYLUS_TAIL_BUTTON_LOCKED(1312);
+        NOTE_CLOSED_VIA_STYLUS_TAIL_BUTTON_LOCKED(1312),
+        @UiEvent(doc = "Note opened via action corner") NOTE_OPENED_VIA_ACTION_CORNER(2541),
+        @UiEvent(doc = "User accepted the lockscreen notes consent dialog.")
+        NOTES_LOCKSCREEN_SHORTCUT_CONSENT_ACCEPTED(2761),
+        @UiEvent(doc = "User canceled the lockscreen notes consent dialog.")
+        NOTES_LOCKSCREEN_SHORTCUT_CONSENT_CANCELED(2762);
 
         override fun getId() = _id
     }

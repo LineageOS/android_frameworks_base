@@ -39,6 +39,7 @@ import androidx.lifecycle.MutableLiveData
 import com.android.systemui.classifier.Classifier.MEDIA_SEEKBAR
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.media.NotificationMediaManager
+import com.android.systemui.media.remedia.data.model.MediaDataUtils
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.util.concurrency.RepeatableExecutor
 import java.util.Locale
@@ -265,7 +266,7 @@ constructor(
         val seekAvailable = ((playbackState?.actions ?: 0L) and PlaybackState.ACTION_SEEK_TO) != 0L
         val position = playbackState?.position?.toInt()
         val playing =
-            NotificationMediaManager.isPlayingState(
+            MediaDataUtils.isPlayingState(
                 playbackState?.state ?: PlaybackState.STATE_NONE
             )
         _data = Progress(enabled, seekAvailable, playing, scrubbing, position, duration, listening)
@@ -436,6 +437,7 @@ constructor(
      *
      * Follows same logic as Chronometer#formatDuration
      */
+    @WorkerThread
     private fun formatTimeContentDescription(milliseconds: Int): CharSequence {
         var seconds = milliseconds / DateUtils.SECOND_IN_MILLIS
 

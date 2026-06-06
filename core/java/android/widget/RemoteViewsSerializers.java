@@ -23,6 +23,7 @@ import static com.android.text.flags.Flags.noBreakNoHyphenationSpan;
 import static java.nio.charset.StandardCharsets.UTF_8;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -73,10 +74,12 @@ import android.util.proto.ProtoOutputStream;
 import android.util.proto.ProtoUtils;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -84,9 +87,8 @@ import java.util.function.Function;
 
 /**
  * This class provides serialization for certain types used within RemoteViews.
- *
- * @hide
  */
+@Hide
 public class RemoteViewsSerializers {
     private static final String TAG = "RemoteViews";
 
@@ -258,6 +260,64 @@ public class RemoteViewsSerializers {
         }
 
         return Instant.ofEpochSecond(seconds, nanos);
+    }
+
+    /** Write {@link Duration} to proto. */
+    public static void writeDurationToProto(@NonNull ProtoOutputStream out,
+            @NonNull Duration duration) {
+        out.write(RemoteViewsProto.Duration.SECONDS, duration.getSeconds());
+        out.write(RemoteViewsProto.Duration.NANOS, duration.getNano());
+    }
+
+    /** Create {@link Duration} from proto. */
+    public static Duration createDurationFromProto(@NonNull ProtoInputStream in)
+            throws IOException {
+        long seconds = 0;
+        int nanos = 0;
+        while (in.nextField() != NO_MORE_FIELDS) {
+            switch (in.getFieldNumber()) {
+                case (int) RemoteViewsProto.Duration.SECONDS:
+                    seconds = in.readLong(RemoteViewsProto.Duration.SECONDS);
+                    break;
+                case (int) RemoteViewsProto.Duration.NANOS:
+                    nanos = in.readInt(RemoteViewsProto.Duration.NANOS);
+                    break;
+                default:
+                    Log.w(TAG, "Unhandled field while reading Duration proto!\n"
+                            + ProtoUtils.currentFieldToString(in));
+            }
+        }
+
+        return Duration.ofSeconds(seconds, nanos);
+    }
+
+    /** Write {@code List<CharSequence>} to proto. */
+    public static void writeCharSequenceListToProto(@NonNull ProtoOutputStream out,
+            @Nullable List<CharSequence> list) {
+        if (list != null) {
+            for (CharSequence cs : list) {
+                long itemToken = out.start(RemoteViewsProto.CharSequenceList.ITEMS);
+                writeCharSequenceToProto(out, cs);
+                out.end(itemToken);
+            }
+        }
+    }
+
+    /** Create {@code List<CharSequence>} from proto. */
+    public static List<CharSequence> createCharSequenceListFromProto(@NonNull ProtoInputStream in)
+            throws Exception {
+        List<CharSequence> list = new ArrayList<>();
+        while (in.nextField() != NO_MORE_FIELDS) {
+            if (in.getFieldNumber() == (int) RemoteViewsProto.CharSequenceList.ITEMS) {
+                long itemToken = in.start(RemoteViewsProto.CharSequenceList.ITEMS);
+                list.add(createCharSequenceFromProto(in));
+                in.end(itemToken);
+            } else {
+                Log.w(TAG, "Unhandled field while reading CharSequenceList proto!\n"
+                        + ProtoUtils.currentFieldToString(in));
+            }
+        }
+        return list;
     }
 
     public static void writeCharSequenceToProto(@NonNull ProtoOutputStream out,

@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.res.Configuration;
@@ -28,9 +29,8 @@ import java.io.PrintWriter;
  * Container that holds global and override config and their merge product.
  * Merged configuration updates automatically whenever global or override configs are updated via
  * setters.
- *
- * {@hide}
  */
+@Hide
 public class MergedConfiguration implements Parcelable {
 
     private final Configuration mGlobalConfig = new Configuration();

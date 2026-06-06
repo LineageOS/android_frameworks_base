@@ -22,17 +22,22 @@ import android.graphics.drawable.Drawable;
 import android.view.View;
 import android.view.ViewGroup;
 
+import android.widget.TextView;
 import com.android.internal.widget.MessagingGroup;
 import com.android.internal.widget.MessagingImageMessage;
 import com.android.internal.widget.MessagingLayout;
 import com.android.internal.widget.MessagingLinearLayout;
+import com.android.internal.widget.MessagingMessage;
 import com.android.systemui.res.R;
 import com.android.systemui.statusbar.TransformableView;
 import com.android.systemui.statusbar.ViewTransformationHelper;
 import com.android.systemui.statusbar.notification.NotificationUtils;
 import com.android.systemui.statusbar.notification.TransformState;
+import com.android.systemui.statusbar.notification.collection.coordinator.shared.NotificationSummarizationAllowAnimation;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.HybridNotificationView;
+import com.android.systemui.statusbar.notification.row.ImageSpanHandlingDrawable;
+import java.util.List;
 
 /**
  * Wraps a notification containing a messaging template
@@ -167,4 +172,28 @@ public class NotificationMessagingTemplateViewWrapper extends NotificationTempla
             }
         }
     }
+
+    // Bind callback for inline notification summary animations
+    @Override
+    public void bindAnimationCallbacks() {
+        if (mMessagingLayout != null && NotificationSummarizationAllowAnimation.isEnabled()) {
+            List<MessagingGroup> groups = mMessagingLayout.getMessagingGroups();
+            if (!groups.isEmpty()) {
+                MessagingGroup lastGroup = groups.get(groups.size() - 1);
+                if (lastGroup != null) {
+                    List<MessagingMessage> messages = lastGroup.getMessages();
+                    if (!messages.isEmpty()) {
+                        MessagingMessage lastMessage = messages.get(messages.size() - 1);
+                        if (lastMessage != null) {
+                            View view = lastMessage.getView();
+                            if (view instanceof TextView) {
+                                ImageSpanHandlingDrawable.bindSpansForTextView((TextView) view);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
 }

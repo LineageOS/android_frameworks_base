@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -31,17 +32,13 @@ import java.util.Objects;
  * policy when being set by multiple admins (see {@link PolicyState#getResolutionMechanism()}).
  *
  * <p>Priorities are defined based on the calling admin's {@link Authority}.
- *
- * @hide
  */
 @TestApi
 public final class TopPriority<V> extends ResolutionMechanism<V> {
 
     private final List<Authority> mHighestToLowestPriorityAuthorities;
 
-    /**
-     * @hide
-     */
+    @Hide
     public TopPriority(@NonNull List<Authority> highestToLowestPriorityAuthorities) {
         mHighestToLowestPriorityAuthorities = Objects.requireNonNull(
                 highestToLowestPriorityAuthorities);

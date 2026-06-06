@@ -17,6 +17,9 @@
 package com.android.server;
 
 import static android.Manifest.permission.MODIFY_DAY_NIGHT_MODE;
+import static android.app.UiModeManager.FORCE_INVERT_PACKAGE_ALLOWED;
+import static android.app.UiModeManager.FORCE_INVERT_PACKAGE_ALWAYS_DISABLE;
+import static android.app.UiModeManager.FORCE_INVERT_PACKAGE_ALWAYS_ENABLE;
 import static android.app.UiModeManager.FORCE_INVERT_TYPE_DARK;
 import static android.app.UiModeManager.FORCE_INVERT_TYPE_OFF;
 import static android.app.UiModeManager.MODE_ATTENTION_THEME_OVERLAY_DAY;
@@ -73,6 +76,7 @@ import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.IOnProjectionStateChangedListener;
 import android.app.IUiModeManager;
+import android.app.privatecompute.flags.Flags;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -88,6 +92,7 @@ import android.os.PowerManager;
 import android.os.PowerManagerInternal;
 import android.os.PowerSaveState;
 import android.os.Process;
+import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.test.FakePermissionEnforcer;
@@ -101,12 +106,14 @@ import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.view.Display;
 
+import com.android.internal.R;
 import com.android.internal.util.test.FakeSettingsProvider;
 import com.android.server.twilight.TwilightListener;
 import com.android.server.twilight.TwilightManager;
 import com.android.server.twilight.TwilightState;
 import com.android.server.wm.WindowManagerInternal;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Rule;
@@ -258,6 +265,11 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
             mUiManagerService.onBootPhase(SystemService.PHASE_SYSTEM_SERVICES_READY);
         } catch (SecurityException e) {/* ignore for permission denial */}
         mService = mUiManagerService.getService();
+    }
+
+    @After
+    public void tearDown() {
+        Settings.System.resetToDefaults(mContentResolver, /* TAG= */ null);
     }
 
     private <T> void addLocalService(Class<T> clazz, T service) {
@@ -1032,6 +1044,41 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void requestProjection_succeedsForPccCallingUid() throws Exception {
+        int hostUid = 10005; // Valid application UID (>= 10000)
+        int pccUid = Process.getPrivateComputeCoreUidForAppUid(hostUid);
+
+        // Stub the calling UID to be the PCC UID
+        doReturn(pccUid).when(mInjector).getCallingUid();
+
+        // Stub the package manager to return the host UID for the package
+        when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(hostUid);
+
+        // The request should succeed because the calling PCC UID maps to the host UID
+        assertTrue(mService.requestProjection(mBinder, PROJECTION_TYPE_AUTOMOTIVE, PACKAGE_NAME));
+        assertEquals(PROJECTION_TYPE_AUTOMOTIVE, mService.getActiveProjectionTypes());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_PCC_FRAMEWORK_SUPPORT)
+    public void requestProjection_failsForPccCallingUidIfFlagDisabled() throws Exception {
+        int hostUid = 10005;
+        int pccUid = Process.getPrivateComputeCoreUidForAppUid(hostUid);
+
+        doReturn(pccUid).when(mInjector).getCallingUid();
+
+        when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(hostUid);
+
+        // The request should fail with SecurityException because the PCC flag is disabled
+        assertThrows(SecurityException.class, () -> mService.requestProjection(mBinder,
+                PROJECTION_TYPE_AUTOMOTIVE, PACKAGE_NAME));
+        assertEquals(PROJECTION_TYPE_NONE, mService.getActiveProjectionTypes());
+    }
+
+    @Test
     public void requestProjection_failsIfNameNotFound() throws Exception {
         when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
                 .thenThrow(new PackageManager.NameNotFoundException());
@@ -1581,18 +1628,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
-    @DisableFlags(android.app.Flags.FLAG_FIX_CONTRAST_AND_FORCE_INVERT_STATE_FOR_MULTI_USER)
-    public void getForceInvertState_nightModeFalse_returnsOff_legacy() throws RemoteException {
-        mService.setNightModeActivated(false);
-
-        assertThat(mUiManagerService.getForceInvertStateInternal())
-                .isEqualTo(FORCE_INVERT_TYPE_OFF);
-    }
-
-    @Test
-    @EnableFlags({ android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR,
-            android.app.Flags.FLAG_FIX_CONTRAST_AND_FORCE_INVERT_STATE_FOR_MULTI_USER })
     public void getForceInvertState_nightModeFalse_returnsOff() throws RemoteException {
         int testUserId = 9;
         switchUser(testUserId);
@@ -1604,24 +1639,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
-    @DisableFlags(android.app.Flags.FLAG_FIX_CONTRAST_AND_FORCE_INVERT_STATE_FOR_MULTI_USER)
-    public void getForceInvertState_nightModeTrueAndForceInvertOff_returnsOff_legacy()
-            throws RemoteException {
-        mService.setNightModeActivated(true);
-
-        Settings.Secure.putInt(
-                mContentResolver,
-                Settings.Secure.ACCESSIBILITY_FORCE_INVERT_COLOR_ENABLED,
-                /* value= */ 0);
-
-        assertThat(mUiManagerService.getForceInvertStateInternal())
-                .isEqualTo(FORCE_INVERT_TYPE_OFF);
-    }
-
-    @Test
-    @EnableFlags({ android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR,
-            android.app.Flags.FLAG_FIX_CONTRAST_AND_FORCE_INVERT_STATE_FOR_MULTI_USER })
     public void getForceInvertState_nightModeTrueAndForceInvertOff_returnsOff()
             throws RemoteException {
         int testUserId = 9;
@@ -1639,23 +1656,6 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
     }
 
     @Test
-    @EnableFlags(android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR)
-    @DisableFlags(android.app.Flags.FLAG_FIX_CONTRAST_AND_FORCE_INVERT_STATE_FOR_MULTI_USER)
-    public void getForceInvertState_nightModeTrueAndForceInvertOn_returnsDark_legacy()
-            throws Exception {
-        mService.setNightModeActivated(true);
-        Settings.Secure.putInt(
-                mContentResolver,
-                Settings.Secure.ACCESSIBILITY_FORCE_INVERT_COLOR_ENABLED,
-                /* value= */ 1);
-
-        assertThat(mUiManagerService.getForceInvertStateInternal())
-                .isEqualTo(FORCE_INVERT_TYPE_DARK);
-    }
-
-    @Test
-    @EnableFlags({ android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR,
-            android.app.Flags.FLAG_FIX_CONTRAST_AND_FORCE_INVERT_STATE_FOR_MULTI_USER })
     public void getForceInvertState_nightModeTrueAndForceInvertOn_returnsDark() throws Exception {
         int testUserId = 9;
         switchUser(testUserId);
@@ -1667,6 +1667,123 @@ public class UiModeManagerServiceTest extends UiServiceTestCase {
                 /* value= */ 1,
                 /* userId = */ testUserId);
 
+        assertThat(mUiManagerService.getForceInvertStateInternal(testUserId))
+                .isEqualTo(FORCE_INVERT_TYPE_DARK);
+    }
+
+    @Test
+    public void getForceInvertOverrideState_bogusPackageName_throwsException() throws Exception {
+        when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(TestInjector.DEFAULT_CALLING_UID + 1);
+
+        assertThrows(SecurityException.class,
+                () -> mService.getForceInvertOverrideState(0, PACKAGE_NAME));
+    }
+
+    @Test
+    public void getForceInvertOverrideState_noOverrides_returnsAllowed() throws Exception {
+        when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(TestInjector.DEFAULT_CALLING_UID);
+        int testUserId = 9;
+        switchUser(testUserId);
+
+        assertThat(mService.getForceInvertOverrideState(testUserId, PACKAGE_NAME))
+                .isEqualTo(FORCE_INVERT_PACKAGE_ALLOWED);
+    }
+
+    @Test
+    public void getForceInvertOverrideState_packageInDisableList_returnsDisable() throws Exception {
+        when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(TestInjector.DEFAULT_CALLING_UID);
+        int testUserId = 9;
+        switchUser(testUserId);
+        Settings.System.putStringForUser(
+                mContentResolver,
+                Settings.System.ACCESSIBILITY_FORCE_INVERT_COLOR_OVERRIDE_PACKAGES_TO_DISABLE,
+                PACKAGE_NAME,
+                testUserId);
+
+        assertThat(mService.getForceInvertOverrideState(testUserId, PACKAGE_NAME))
+                .isEqualTo(FORCE_INVERT_PACKAGE_ALWAYS_DISABLE);
+    }
+
+    @Test
+    public void getForceInvertOverrideState_addPackageInDisableList_returnsDisable()
+            throws Exception {
+        when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(TestInjector.DEFAULT_CALLING_UID);
+        int testUserId = 9;
+        switchUser(testUserId);
+        mUiManagerService.mUiModeManagerCallbacks.put(testUserId, new RemoteCallbackList<>());
+        assertThat(mService.getForceInvertOverrideState(testUserId, PACKAGE_NAME))
+                .isEqualTo(FORCE_INVERT_PACKAGE_ALLOWED);
+        Settings.System.putStringForUser(
+                mContentResolver,
+                Settings.System.ACCESSIBILITY_FORCE_INVERT_COLOR_OVERRIDE_PACKAGES_TO_DISABLE,
+                PACKAGE_NAME,
+                testUserId);
+
+        mUiManagerService.mForceInvertOverrideObserver.onChange(/* selfChange= */ true);
+        assertThat(mService.getForceInvertOverrideState(testUserId, PACKAGE_NAME))
+                .isEqualTo(FORCE_INVERT_PACKAGE_ALWAYS_DISABLE);
+    }
+
+    @Test
+    public void getForceInvertOverrideState_packageInEnableList_returnsEnable() throws Exception {
+        when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(TestInjector.DEFAULT_CALLING_UID);
+        int testUserId = 9;
+        switchUser(testUserId);
+        Settings.System.putStringForUser(
+                mContentResolver,
+                Settings.System.ACCESSIBILITY_FORCE_INVERT_COLOR_OVERRIDE_PACKAGES_TO_ENABLE,
+                PACKAGE_NAME,
+                testUserId);
+
+        assertThat(mService.getForceInvertOverrideState(testUserId, PACKAGE_NAME))
+                .isEqualTo(FORCE_INVERT_PACKAGE_ALWAYS_ENABLE);
+    }
+
+    @Test
+    public void getForceInvertOverrideState_packageInBlockList_returnsDisable() throws Exception {
+        int testUserId = 9;
+        switchUser(testUserId);
+        Settings.System.putStringForUser(
+                mContentResolver,
+                Settings.System.ACCESSIBILITY_FORCE_INVERT_COLOR_OVERRIDE_PACKAGES_TO_DISABLE,
+                null,
+                testUserId
+        );
+        when(mPackageManager.getPackageUidAsUser(eq(PACKAGE_NAME), anyInt()))
+                .thenReturn(TestInjector.DEFAULT_CALLING_UID);
+        when(mResources.getStringArray(R.array.config_forceInvertPackageBlocklist))
+                .thenReturn(new String[]{PACKAGE_NAME});
+
+        assertThat(mService.getForceInvertOverrideState(testUserId, PACKAGE_NAME))
+                .isEqualTo(FORCE_INVERT_PACKAGE_ALWAYS_DISABLE);
+    }
+
+    @Test
+    public void nightModeFalse_batterySaverOn_forceInvertTypeDark() throws RemoteException {
+        int testUserId = 9;
+        switchUser(testUserId);
+        Settings.Secure.putIntForUser(
+                mContentResolver,
+                Settings.Secure.ACCESSIBILITY_FORCE_INVERT_COLOR_ENABLED,
+                /* value= */ 1,
+                /* userId = */ testUserId);
+        mService.setNightMode(MODE_NIGHT_NO);
+        when(mTwilightState.isNight()).thenReturn(false);
+        mService.setNightMode(MODE_NIGHT_AUTO);
+
+        // night NO
+        assertFalse(isNightModeActivated());
+
+        mPowerSaveConsumer.accept(
+                new PowerSaveState.Builder().setBatterySaverEnabled(true).build());
+
+        // night YES
+        assertTrue(isNightModeActivated());
         assertThat(mUiManagerService.getForceInvertStateInternal(testUserId))
                 .isEqualTo(FORCE_INVERT_TYPE_DARK);
     }

@@ -16,6 +16,8 @@
 
 package com.android.server.vibrator;
 
+import static android.os.Parcelable.PARCELABLE_STABILITY_LOCAL;
+import static android.os.Parcelable.PARCELABLE_STABILITY_VINTF;
 import static android.os.VibrationEffect.Composition.PRIMITIVE_CLICK;
 import static android.os.VibrationEffect.Composition.PRIMITIVE_QUICK_FALL;
 import static android.os.VibrationEffect.Composition.PRIMITIVE_QUICK_RISE;
@@ -23,6 +25,7 @@ import static android.os.VibrationEffect.Composition.PRIMITIVE_SLOW_RISE;
 import static android.os.VibrationEffect.Composition.PRIMITIVE_SPIN;
 import static android.os.VibrationEffect.Composition.PRIMITIVE_THUD;
 import static android.os.VibrationEffect.Composition.PRIMITIVE_TICK;
+import static android.os.VibrationEffect.DEFAULT_AMPLITUDE;
 import static android.os.VibrationEffect.EFFECT_CLICK;
 import static android.os.VibrationEffect.EFFECT_DOUBLE_CLICK;
 import static android.os.VibrationEffect.EFFECT_HEAVY_CLICK;
@@ -31,6 +34,8 @@ import static android.os.VibrationEffect.EFFECT_STRENGTH_MEDIUM;
 import static android.os.VibrationEffect.EFFECT_STRENGTH_STRONG;
 import static android.os.VibrationEffect.EFFECT_THUD;
 import static android.os.VibrationEffect.EFFECT_TICK;
+
+import com.android.server.LocalServices;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -42,6 +47,7 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -75,10 +81,20 @@ import android.frameworks.vibrator.ScaleParam;
 import android.hardware.input.IInputManager;
 import android.hardware.input.InputManager;
 import android.hardware.input.InputManagerGlobal;
+import android.hardware.vibrator.CompositeEffect;
+import android.hardware.vibrator.HapticGeneratorConfig;
 import android.hardware.vibrator.IVibrator;
 import android.hardware.vibrator.IVibratorManager;
+import android.hardware.vibrator.VibrationEffectContent;
 import android.media.AudioAttributes;
+import android.media.AudioFormat;
 import android.media.AudioManager;
+import android.media.audio.common.AudioChannelLayout;
+import android.media.audio.common.AudioConfigBase;
+import android.media.audio.common.AudioFormatDescription;
+import android.media.audio.common.AudioFormatType;
+import android.media.audio.common.PcmType;
+import android.os.Binder;
 import android.os.CombinedVibration;
 import android.os.ExternalVibration;
 import android.os.ExternalVibrationScale;
@@ -87,6 +103,8 @@ import android.os.IBinder;
 import android.os.IExternalVibrationController;
 import android.os.IVibratorStateListener;
 import android.os.Looper;
+import android.os.Parcelable;
+import android.os.ParcelableHolder;
 import android.os.PersistableBundle;
 import android.os.PowerManager;
 import android.os.PowerManagerInternal;
@@ -98,9 +116,14 @@ import android.os.VibrationAttributes;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorInfo;
+import android.os.RemoteException;
 import android.os.test.FakeVibrator;
 import android.os.test.TestLooper;
 import android.os.vibrator.Flags;
+import android.os.vibrator.HapticGeneratorSession;
+import android.os.vibrator.IHapticChannelStream;
+import android.os.vibrator.IHapticGeneratorSession;
+import android.os.vibrator.IHapticGeneratorSessionCallback;
 import android.os.vibrator.IVibrationSession;
 import android.os.vibrator.IVibrationSessionCallback;
 import android.os.vibrator.PrebakedSegment;
@@ -128,6 +151,9 @@ import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.pm.BackgroundUserSoundNotifier;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.vibrator.VibrationSession.Status;
+import com.android.server.vibrator.VibratorManagerInternal;
+
+import com.google.common.truth.Truth;
 
 import org.junit.After;
 import org.junit.Before;
@@ -139,10 +165,12 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Predicate;
 
 public class VibratorManagerServiceTest {
@@ -150,6 +178,8 @@ public class VibratorManagerServiceTest {
     private static final int TEST_TIMEOUT_MILLIS = 1_000;
     // Time to allow for a cancellation to complete and the vibrators to become idle.
     private static final int CLEANUP_TIMEOUT_MILLIS = 100;
+    private static final int TEST_PCM_SAMPLE_RATE = 48_000;
+    private static final float TOLERANCE = 1e-3f;
     private static final int UID = Process.ROOT_UID;
     private static final int VIRTUAL_DEVICE_ID = 1;
     private static final String PACKAGE_NAME = "package";
@@ -312,13 +342,17 @@ public class VibratorManagerServiceTest {
         LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.removeServiceForTest(PowerManagerInternal.class);
         LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
+        LocalServices.removeServiceForTest(VibratorManagerInternal.class);
         if (mInputManagerGlobalSession != null) {
             mInputManagerGlobalSession.close();
         }
     }
 
     private VibratorManagerService createSystemReadyService() {
+        LocalServices.removeServiceForTest(VibratorManagerInternal.class);  // Clean up
         VibratorManagerService service = createService();
+        // Trigger all Lifecycle events for testing a ready service.
+        service.publishLocalServices();
         service.systemReady();
         return service;
     }
@@ -348,11 +382,6 @@ public class VibratorManagerServiceTest {
                             return mHalHelper.newLegacyVibratorManager();
                         }
                         return mHalHelper.newDefaultVibratorManager();
-                    }
-
-                    @Override
-                    HalVibratorManager createNativeHalVibratorManager() {
-                        return mHalHelper.newNativeHalVibratorManager();
                     }
 
                     @Override
@@ -418,7 +447,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void createService_resetsVibratorManager() {
         mHalHelper.setCapabilities(IVibratorManager.CAP_SYNC, IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1, 2});
@@ -429,31 +457,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void createService_withVibratorInfoAvailable_doNotCrashIfUsedBeforeSystemReady() {
-        mHalHelper.setVibratorIds(new int[]{1, 2});
-        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_ALWAYS_ON_CONTROL);
-        mHalHelper.getVibratorHelper(2).setCapabilities(IVibrator.CAP_ALWAYS_ON_CONTROL);
-        VibratorManagerService service = createService();
-
-        assertNotNull(service.getVibratorIds());
-        assertNotNull(service.getVibratorInfo(1));
-        assertFalse(service.isVibrating(1));
-
-        CombinedVibration effect = CombinedVibration.createParallel(
-                VibrationEffect.createPredefined(EFFECT_CLICK));
-        vibrate(service, effect, HAPTIC_FEEDBACK_ATTRS);
-        service.cancelVibrate(VibrationAttributes.USAGE_FILTER_MATCH_ALL, service);
-
-        assertTrue(service.setAlwaysOnEffect(UID, PACKAGE_NAME, 1, effect, ALARM_ATTRS));
-
-        IVibratorStateListener listener = mockVibratorStateListener();
-        assertTrue(service.registerVibratorStateListener(1, listener));
-        assertTrue(service.unregisterVibratorStateListener(1, listener));
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void createService_doNotCrashIfUsedBeforeSystemReady() {
         mHalHelper.setVibratorIds(new int[]{1, 2});
         mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_ALWAYS_ON_CONTROL);
@@ -477,7 +480,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_REMOVE_HIDL_SUPPORT, Flags.FLAG_VENDOR_VIBRATION_EFFECTS})
     public void createService_withLegacyManager_initializesEmptyManager() {
         int defaultVibratorId = VintfHalVibratorManager.DEFAULT_VIBRATOR_ID;
         mUseLegacyHalManager = true;
@@ -528,52 +530,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void getVibratorInfo_vibratorSuccessfulLoadBeforeSystemReady_returnsInfoForVibrator() {
-        mHalHelper.setVibratorIds(new int[]{1});
-        HalVibratorHelper vibratorHelper = mHalHelper.getVibratorHelper(1);
-        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL,
-                IVibrator.CAP_GET_RESONANT_FREQUENCY, IVibrator.CAP_COMPOSE_EFFECTS);
-        vibratorHelper.setSupportedEffects(EFFECT_CLICK);
-        vibratorHelper.setSupportedPrimitives(PRIMITIVE_CLICK);
-        vibratorHelper.setResonantFrequency(123.f);
-        VibratorInfo info = createService().getVibratorInfo(1);
-
-        assertNotNull(info);
-        assertEquals(1, info.getId());
-        assertTrue(info.hasAmplitudeControl());
-        assertTrue(info.hasCapability(IVibrator.CAP_COMPOSE_EFFECTS));
-        assertFalse(info.hasCapability(IVibrator.CAP_ON_CALLBACK));
-        assertEquals(Vibrator.VIBRATION_EFFECT_SUPPORT_YES, info.isEffectSupported(EFFECT_CLICK));
-        assertEquals(Vibrator.VIBRATION_EFFECT_SUPPORT_NO, info.isEffectSupported(EFFECT_TICK));
-        assertTrue(info.isPrimitiveSupported(PRIMITIVE_CLICK));
-        assertFalse(info.isPrimitiveSupported(PRIMITIVE_TICK));
-        assertEquals(123.f, info.getResonantFrequencyHz(), 0.01 /*tolerance*/);
-        assertTrue(Float.isNaN(info.getQFactor()));
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
-    public void getVibratorInfo_vibratorFailedThenSuccessfulLoad_returnsNullThenInfo() {
-        mHalHelper.setVibratorIds(new int[]{1});
-        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_GET_RESONANT_FREQUENCY);
-        mHalHelper.getVibratorHelper(1).setLoadInfoToFail();
-
-        VibratorManagerService service = createService();
-        assertNull(createService().getVibratorInfo(1));
-
-        mHalHelper.getVibratorHelper(1).setLoadInfoToFail();
-        mHalHelper.getVibratorHelper(1).setResonantFrequency(123.f);
-        service.systemReady();
-
-        VibratorInfo info = service.getVibratorInfo(1);
-        assertNotNull(info);
-        assertEquals(1, info.getId());
-        assertEquals(123.f, info.getResonantFrequencyHz(), 0.01 /*tolerance*/);
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void getVibratorInfo_beforeSystemReady_returnsNull() {
         mHalHelper.setVibratorIds(new int[]{1});
         mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
@@ -590,7 +546,7 @@ public class VibratorManagerServiceTest {
 
         long oneShotDuration = 20;
         vibrateAndWaitUntilFinished(service,
-                VibrationEffect.createOneShot(oneShotDuration, VibrationEffect.DEFAULT_AMPLITUDE),
+                VibrationEffect.createOneShot(oneShotDuration, DEFAULT_AMPLITUDE),
                 ALARM_ATTRS);
 
         InOrder inOrderVerifier = inOrder(listenerMock);
@@ -728,21 +684,7 @@ public class VibratorManagerServiceTest {
         mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_ALWAYS_ON_CONTROL);
 
         CombinedVibration effect = CombinedVibration.createParallel(
-                VibrationEffect.createOneShot(100, VibrationEffect.DEFAULT_AMPLITUDE));
-        assertFalse(createSystemReadyService().setAlwaysOnEffect(
-                UID, PACKAGE_NAME, 1, effect, ALARM_ATTRS));
-
-        assertNull(mHalHelper.getVibratorHelper(1).getAlwaysOnEffect(1));
-    }
-
-    @Test
-    public void setAlwaysOnEffect_withNonSyncedEffect_ignoresEffect() {
-        mHalHelper.setVibratorIds(new int[]{1});
-        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_ALWAYS_ON_CONTROL);
-
-        CombinedVibration effect = CombinedVibration.startSequential()
-                .addNext(0, VibrationEffect.get(EFFECT_CLICK))
-                .combine();
+                VibrationEffect.createOneShot(100, DEFAULT_AMPLITUDE));
         assertFalse(createSystemReadyService().setAlwaysOnEffect(
                 UID, PACKAGE_NAME, 1, effect, ALARM_ATTRS));
 
@@ -1307,7 +1249,6 @@ public class VibratorManagerServiceTest {
                 .anyMatch(PrebakedSegment.class::isInstance));
     }
 
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     @Test
     public void vibrate_withOngoingHigherImportanceVendorSession_ignoresEffect() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
@@ -1367,6 +1308,90 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FIX_REDUNDANT_PRIORITY_COMPARISON)
+    public void vibrate_withNextSessionAndHigherImportanceIncoming_cancelsNextSession()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[] {1});
+        HalVibratorHelper vibratorHelper = mHalHelper.getVibratorHelper(1);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        vibratorHelper.setSupportedEffects(EFFECT_CLICK);
+        VibratorManagerService service = createSystemReadyService();
+
+        // 1. Start low priority ongoing vibration (HAPTIC_FEEDBACK)
+        VibrationEffect effect1 =
+                VibrationEffect.createWaveform(new long[] {10, 10_000}, new int[] {128, 255}, -1);
+        HalVibration vib1 = vibrate(service, effect1, HAPTIC_FEEDBACK_ATTRS);
+        assertTrue(
+                waitUntil(
+                        s -> vibratorHelper.getAmplitudes().size() == 2,
+                        service,
+                        TEST_TIMEOUT_MILLIS));
+
+        // 2. Start higher priority vibration (ALARM). It cancels 1st and is queued as mNextSession.
+        VibrationEffect effect2 =
+                VibrationEffect.createWaveform(new long[] {10, 10_000}, new int[] {128, 255}, -1);
+        HalVibration vib2 = vibrate(service, effect2, ALARM_ATTRS);
+
+        // 3. Start even higher priority vibration (RINGTONE). It should cancel 2nd and become next.
+        HalVibration vib3 =
+                vibrateAndWaitUntilFinished(
+                        service, VibrationEffect.get(EFFECT_CLICK), RINGTONE_ATTRS);
+
+        // Verify the status of vibrations
+        // vib1 was cancelled by vib2
+        assertThat(vib1.getStatus()).isEqualTo(Status.CANCELLED_SUPERSEDED);
+        // vib2 was cancelled by vib3 before starting
+        assertThat(vib2.getStatus()).isEqualTo(Status.CANCELLED_SUPERSEDED);
+        // vib3 finished successfully
+        assertThat(vib3.getStatus()).isEqualTo(Status.FINISHED);
+
+        // The click should eventually be played
+        assertTrue(
+                vibratorHelper.getEffectSegments().stream()
+                        .anyMatch(PrebakedSegment.class::isInstance));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FIX_REDUNDANT_PRIORITY_COMPARISON)
+    public void vibrate_withNextSessionAndLowerImportanceIncoming_ignoresNewIncoming()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[] {1});
+        HalVibratorHelper vibratorHelper = mHalHelper.getVibratorHelper(1);
+        vibratorHelper.setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+        vibratorHelper.setSupportedEffects(EFFECT_CLICK);
+        VibratorManagerService service = createSystemReadyService();
+
+        // 1. Start high priority ongoing vibration (ALARM)
+        VibrationEffect effect1 =
+                VibrationEffect.createWaveform(new long[] {10, 10_000}, new int[] {128, 255}, -1);
+        HalVibration vib1 = vibrate(service, effect1, ALARM_ATTRS);
+        assertTrue(
+                waitUntil(
+                        s -> vibratorHelper.getAmplitudes().size() == 2,
+                        service,
+                        TEST_TIMEOUT_MILLIS));
+
+        // 2. Start even higher priority vibration (RINGTONE). It cancels 1st and is queued as
+        // mNextSession.
+        VibrationEffect effect2 =
+                VibrationEffect.createWaveform(new long[] {10, 10_000}, new int[] {128, 255}, -1);
+        HalVibration vib2 = vibrate(service, effect2, RINGTONE_ATTRS);
+
+        // 3. Start low priority vibration (HAPTIC_FEEDBACK). It should be ignored because of
+        // RINGTONE next session.
+        HalVibration vib3 =
+                vibrateAndWaitUntilFinished(
+                        service, VibrationEffect.get(EFFECT_CLICK), HAPTIC_FEEDBACK_ATTRS);
+
+        vib1.waitForEnd();
+
+        // Verify statuses
+        assertThat(vib1.getStatus()).isEqualTo(Status.CANCELLED_SUPERSEDED);
+        assertThat(vib2.getStatus()).isEqualTo(Status.RUNNING);
+        assertThat(vib3.getStatus()).isEqualTo(Status.IGNORED_FOR_HIGHER_IMPORTANCE);
+    }
+
+    @Test
     public void vibrate_withOngoingLowerImportanceExternalVibration_cancelsOngoingVibration()
             throws Exception {
         mHalHelper.setVibratorIds(new int[]{1});
@@ -1397,7 +1422,6 @@ public class VibratorManagerServiceTest {
                 .filter(PrebakedSegment.class::isInstance).count());
     }
 
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     @Test
     public void vibrate_withOngoingLowerImportanceVendorSession_cancelsOngoingSession()
             throws Exception {
@@ -1448,8 +1472,7 @@ public class VibratorManagerServiceTest {
         vibrate(service, effect, pipelineAttrs);
         // This vibration will be enqueued, but evicted by the EFFECT_CLICK.
         vibrate(service, VibrationEffect.startComposition()
-                .addOffDuration(Duration.ofSeconds(10))
-                .addPrimitive(PRIMITIVE_SLOW_RISE)
+                .addPrimitive(PRIMITIVE_SLOW_RISE, 1.0f, 10_000) // 10s delay
                 .compose(), pipelineAttrs);  // This will queue and be evicted for the click.
 
         vibrateAndWaitUntilFinished(service, VibrationEffect.get(EFFECT_CLICK), pipelineAttrs);
@@ -1465,8 +1488,7 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VIBRATION_PIPELINE_FIX_ENABLED)
-    public void vibrate_withPipelineFlagEnabledAndShortEffect_continuesOngoingEffect()
+    public void vibrate_withPipelineMaxDurationConfigAndShortEffect_continuesOngoingEffect()
             throws Exception {
         assumeTrue(mVibrationConfig.getVibrationPipelineMaxDurationMs() > 0);
 
@@ -1620,7 +1642,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOVE_HIDL_SUPPORT)
     public void vibrate_withLegacyHal_skipPrepareAndTrigger() throws Exception {
         // Capabilities and IDs ignored by legacy HAL service, as it's backed by single IVibrator.
         mHalHelper.setCapabilities(IVibratorManager.CAP_SYNC, IVibratorManager.CAP_PREPARE_ON);
@@ -1705,10 +1726,7 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({
-            android.view.flags.Flags.FLAG_SCROLL_FEEDBACK_API,
-            Flags.FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED,
-    })
+    @EnableFlags(android.view.flags.Flags.FLAG_SCROLL_FEEDBACK_API)
     public void performHapticFeedbackForInputDevice_doesNotRequireVibrateOrBypassPermissions()
             throws Exception {
         // Deny permissions that would have been required for regular vibrations, and check that
@@ -1881,10 +1899,7 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({
-            android.view.flags.Flags.FLAG_SCROLL_FEEDBACK_API,
-            Flags.FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED,
-    })
+    @EnableFlags(android.view.flags.Flags.FLAG_SCROLL_FEEDBACK_API)
     public void performHapticFeedbackForInputDevice_restrictedConstantsWithoutPermission_doesNotVibrate()
             throws Exception {
         // Deny permission to vibrate with restricted constants
@@ -1946,8 +1961,7 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED)
-    public void performHapticFeedbackForInputDevice_restrictedConstantsWithPermission_playsVibration()
+    public void performHapticFeedbackForInputDevice_internalConstantsWithPermission_playsVibration()
             throws Exception {
         // Grant permission to vibrate with restricted constants
         grantPermission(android.Manifest.permission.VIBRATE_SYSTEM_CONSTANTS);
@@ -1977,10 +1991,7 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({
-            android.view.flags.Flags.FLAG_SCROLL_FEEDBACK_API,
-            Flags.FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED,
-    })
+    @EnableFlags(android.view.flags.Flags.FLAG_SCROLL_FEEDBACK_API)
     public void performHapticFeedback_doesNotVibrateWhenVibratorInfoNotReady() throws Exception {
         denyPermission(android.Manifest.permission.VIBRATE);
         mHapticFeedbackVibrationMap.put(
@@ -2013,10 +2024,7 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({
-            android.view.flags.Flags.FLAG_SCROLL_FEEDBACK_API,
-            Flags.FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED,
-    })
+    @EnableFlags(android.view.flags.Flags.FLAG_SCROLL_FEEDBACK_API)
     public void performHapticFeedback_doesNotVibrateForInvalidConstant() throws Exception {
         denyPermission(android.Manifest.permission.VIBRATE);
         mHalHelper.setVibratorIds(new int[]{1});
@@ -2039,7 +2047,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void vibrate_vendorEffectsWithoutPermission_doesNotVibrate() throws Exception {
         // Deny permission to vibrate with vendor effects
         denyPermission(android.Manifest.permission.VIBRATE_VENDOR_EFFECTS);
@@ -2065,7 +2072,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void vibrate_vendorEffectsWithPermission_successful() throws Exception {
         // Grant permission to vibrate with vendor effects
         grantPermission(android.Manifest.permission.VIBRATE_VENDOR_EFFECTS);
@@ -2123,8 +2129,8 @@ public class VibratorManagerServiceTest {
                 .addPrimitive(PRIMITIVE_TICK, 0.5f)
                 .compose(), HAPTIC_FEEDBACK_ATTRS);
 
-        vibrateAndWaitUntilFinished(service, CombinedVibration.startSequential()
-                .addNext(1, VibrationEffect.createOneShot(100, 125))
+        vibrateAndWaitUntilFinished(service, CombinedVibration.startParallel()
+                .addVibrator(1, VibrationEffect.createOneShot(100, 125))
                 .combine(), NOTIFICATION_ATTRS);
 
         vibrateAndWaitUntilFinished(service, VibrationEffect.startComposition()
@@ -2152,7 +2158,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ADAPTIVE_HAPTICS_ENABLED)
     public void vibrate_withAdaptiveHaptics_appliesCorrectAdaptiveScales() throws Exception {
         // Keep user settings the same as device default so only adaptive scale is applied.
         setUserSetting(Settings.System.ALARM_VIBRATION_INTENSITY,
@@ -2195,10 +2200,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({
-            Flags.FLAG_ADAPTIVE_HAPTICS_ENABLED,
-            Flags.FLAG_VENDOR_VIBRATION_EFFECTS,
-    })
     public void vibrate_withIntensitySettingsAndAdaptiveHaptics_appliesSettingsToVendorEffects()
             throws Exception {
         // Grant permission to vibrate with vendor effects
@@ -2484,6 +2485,522 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVibration_ducksExternalVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // Since this is initiated by a normal binder client (not AudioFlinger), calling mute()
+        // on firstExternalVibrationController is perfectly safe from lock inversion deadlocks.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Wait for normal vibration to complete on the VibrationThread.
+        // This triggers maybeStartNextSessionLocked(), which restores and unmutes the ducked
+        // external vibration.
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, timeout(TEST_TIMEOUT_MILLIS)).unmute();
+        mExternalVibratorService.onExternalVibrationStop(externalVibration);
+        assertEquals(Arrays.asList(false, true, false, true, false),
+                mHalHelper.getVibratorHelper(1).getExternalControlStates());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVibrationAndDeadBinder_doesNotUnmute()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration with a token that will be marked dead.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(false);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Wait for normal vibration to complete on the VibrationThread.
+        // Since firstToken.isBinderAlive() returns false, maybeStartNextSessionLocked() correctly
+        // identifies the dead client, skips unmuting, and leaves mDuckingSession for binderDied().
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+        assertEquals(Arrays.asList(false, true, false),
+                mHalHelper.getVibratorHelper(1).getExternalControlStates());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVibrationAndMuteFails_cancelsExternalVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        when(firstExternalVibrationController.mute()).thenThrow(new RemoteException());
+
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // Since mute() throws RemoteException, the external vibration fails to mute and gets
+        // cancelled.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        // The first mute() call throws RemoteException, the second is from requestEnd().
+        verify(firstExternalVibrationController, times(2)).mute();
+
+        // Step 3: Wait for normal vibration to complete on the VibrationThread.
+        // Since the external vibration was cancelled, it should not be unmuted.
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+        assertEquals(Arrays.asList(false, true, false),
+                mHalHelper.getVibratorHelper(1).getExternalControlStates());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVibration_multipleVibrationsKeepExternalVibrationDucked()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger first normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect1 = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration1 = vibrate(service, effect1, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Trigger second normal vibration while first normal vibration is playing and
+        // external vibration is ducked. This cancels the first normal vibration, but keeps
+        // the external vibration ducked in mDuckingSession.
+        VibrationEffect effect2 = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration2 = vibrate(service, effect2, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        vibration1.waitForEnd();
+        // While vibration2 is playing, external vibration is still ducked (unmute not called yet).
+        verify(firstExternalVibrationController, never()).unmute();
+
+        // Step 4: Wait for vibration2 to complete. This triggers maybeStartNextSessionLocked(),
+        // which finally restores and unmutes the ducked external vibration.
+        vibration2.waitForEnd();
+        verify(firstExternalVibrationController, timeout(TEST_TIMEOUT_MILLIS)).unmute();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVib_interruptedByExternalVib_unmutesDuckedVib()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration A.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibrationA = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scaleA =
+                mExternalVibratorService.onExternalVibrationStart(externalVibrationA);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scaleA.scaleLevel);
+
+        // Step 2: Trigger normal vibration B (vibrate()) while external vibration A is playing.
+        // This ducks external vibration A into mDuckingSession.
+        VibrationEffect effectB = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibrationB = vibrate(service, effectB, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Trigger higher priority external vibration C while normal vibration B is playing
+        // and external vibration A is ducked. This cancels normal vibration B, lets C play,
+        // and keeps external vibration A ducked in mDuckingSession.
+        IBinder secondToken = mock(IBinder.class);
+        when(secondToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController secondExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        AudioAttributes ringtoneAudioAttrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .build();
+        ExternalVibration externalVibrationC = new ExternalVibration(UID, PACKAGE_NAME,
+                ringtoneAudioAttrs, secondExternalVibrationController, secondToken);
+        ExternalVibrationScale scaleC =
+                mExternalVibratorService.onExternalVibrationStart(externalVibrationC);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scaleC.scaleLevel);
+
+        vibrationB.waitForEnd();
+        // While external vibration C is playing, external vibration A is still ducked
+        // (unmute not called).
+        verify(firstExternalVibrationController, never()).unmute();
+
+        // Step 4: Stop external vibration C. This triggers maybeStartNextSessionLocked(),
+        // which finally restores and unmutes the ducked external vibration A.
+        mExternalVibratorService.onExternalVibrationStop(externalVibrationC);
+        verify(firstExternalVibrationController, timeout(TEST_TIMEOUT_MILLIS)).unmute();
+
+        mExternalVibratorService.onExternalVibrationStop(externalVibrationA);
+        assertEquals(Arrays.asList(false, true, false, true, false, true, false),
+                mHalHelper.getVibratorHelper(1).getExternalControlStates());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void cancelVibrate_withDuckedExternalVibration_cancelsDuckedVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Trigger external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Call cancelVibrate. This cancels both the current vibration and mDuckingSession.
+        service.cancelVibrate(VibrationAttributes.USAGE_FILTER_MATCH_ALL, mock(IBinder.class));
+
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void onExternalVibration_ducked_thenScreenTurnsOff_cancelsDuckedVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        // External vibration is ducked.
+        verify(firstExternalVibrationController).mute();
+
+        // External vibration is now ducked in mDuckingSession. Screen turns off.
+        service.mIntentReceiver.onReceive(mContextSpy, new Intent(Intent.ACTION_SCREEN_OFF));
+
+        verify(firstExternalVibrationController, times(2)).mute();
+
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void vibrate_withOngoingExternalVibrationAndDuckedExternalVibration_cancelsDuckedVib()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration A.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibrationA = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_HAPTIC_FEEDBACK_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scaleA =
+                mExternalVibratorService.onExternalVibrationStart(externalVibrationA);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scaleA.scaleLevel);
+
+        // Step 2: Trigger normal vibration B (vibrate()) while external vibration A is playing.
+        // This ducks external vibration A into mDuckingSession.
+        VibrationEffect effectB = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibrationB = vibrate(service, effectB, NOTIFICATION_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Trigger higher priority external vibration C while normal vibration B is playing
+        // and external vibration A is ducked. This cancels normal vibration B, lets C play,
+        // and keeps external vibration A ducked in mDuckingSession.
+        IBinder secondToken = mock(IBinder.class);
+        when(secondToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController secondExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibrationC = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, secondExternalVibrationController, secondToken);
+        ExternalVibrationScale scaleC =
+                mExternalVibratorService.onExternalVibrationStart(externalVibrationC);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scaleC.scaleLevel);
+
+        vibrationB.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+
+        // Step 4: Trigger normal vibration D while external vibration C is playing and A is ducked.
+        // This cancels ducked vibration A, ducks C into mDuckingSession, and plays D.
+        VibrationEffect effectD = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibrationD = vibrate(service, effectD, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(secondExternalVibrationController).mute();
+        verify(firstExternalVibrationController, never()).unmute();
+
+        vibrationD.waitForEnd(); // clean up
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void cancelVibrate_withDuckedExternalVibrationAndUnmatchedUsage_doesNotCancelDuckedVib()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Trigger external vibration with ALARM usage.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Call cancelVibrate with RINGTONE usage filter. This cancels the current vibration
+        // (RINGTONE) but does NOT cancel mDuckingSession (ALARM).
+        service.cancelVibrate(VibrationAttributes.USAGE_RINGTONE, mock(IBinder.class));
+
+        vibration.waitForEnd();
+        // Since ducking session was not cancelled, it should be unmuted when vibration ends.
+        verify(firstExternalVibrationController, timeout(TEST_TIMEOUT_MILLIS)).unmute();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void cancelVibrate_withDuckedExternalVibrationAndUnmuteFailed_endsDuckedVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Trigger external vibration with ALARM usage.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Make external vibration unmute fail.
+        doThrow(new RemoteException()).when(firstExternalVibrationController).unmute();
+
+        // Step 4: Call cancelVibrate with RINGTONE usage filter. This cancels the current vibration
+        // (RINGTONE) but does NOT cancel mDuckingSession (ALARM).
+        service.cancelVibrate(VibrationAttributes.USAGE_RINGTONE, mock(IBinder.class));
+
+        vibration.waitForEnd();
+        // Unmute is attempted and fails, which ends the ducking session.
+        verify(firstExternalVibrationController, timeout(TEST_TIMEOUT_MILLIS)).unmute();
+        assertFalse(service.isVibrating(1));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void onExternalVibrationStop_withDuckedExternalVibration_finishesDuckedVibration()
+            throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Stop external vibration while it is ducked in mDuckingSession.
+        mExternalVibratorService.onExternalVibrationStop(externalVibration);
+
+        // Step 4: Wait for normal vibration to complete on the VibrationThread.
+        // Since the ducked external vibration was stopped, it should not be unmuted.
+        vibration.waitForEnd();
+        verify(firstExternalVibrationController, never()).unmute();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void dump_withDuckedExternalVibration_containsDuckedVibration()
+            throws Exception {
+        grantPermission(android.Manifest.permission.DUMP);
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        // Step 1: Start external vibration.
+        IBinder firstToken = mock(IBinder.class);
+        when(firstToken.isBinderAlive()).thenReturn(true);
+        IExternalVibrationController firstExternalVibrationController =
+                mock(IExternalVibrationController.class);
+        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
+                AUDIO_ALARM_ATTRS, firstExternalVibrationController, firstToken);
+        ExternalVibrationScale scale =
+                mExternalVibratorService.onExternalVibrationStart(externalVibration);
+        assertNotEquals(ExternalVibrationScale.ScaleLevel.SCALE_MUTE, scale.scaleLevel);
+
+        // Step 2: Trigger normal vibration (vibrate()) while external vibration is playing.
+        // This ducks the external vibration into mDuckingSession.
+        VibrationEffect effect = VibrationEffect.createOneShot(10 * TEST_TIMEOUT_MILLIS, 100);
+        HalVibration vibration = vibrate(service, effect, RINGTONE_ATTRS);
+        assertTrue(waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        verify(firstExternalVibrationController).mute();
+
+        // Step 3: Dump service and verify ducking session is dumped.
+        java.io.StringWriter stringWriter = new java.io.StringWriter();
+        service.dump(new java.io.FileDescriptor(), new java.io.PrintWriter(stringWriter),
+                new String[0]);
+        assertTrue(stringWriter.toString().contains("DuckingVibration:"));
+        assertTrue(stringWriter.toString().contains(PACKAGE_NAME));
+
+        vibration.waitForEnd(); // clean up
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_AUDIO_COUPLED_HAPTICS_DUCKING)
+    public void dump_withoutDuckedExternalVibration_containsNullDuckingVibration()
+            throws Exception {
+        grantPermission(android.Manifest.permission.DUMP);
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
+                IVibrator.CAP_AMPLITUDE_CONTROL);
+        VibratorManagerService service = createSystemReadyService();
+
+        java.io.StringWriter stringWriter = new java.io.StringWriter();
+        service.dump(new java.io.FileDescriptor(), new java.io.PrintWriter(stringWriter),
+                new String[0]);
+        assertTrue(stringWriter.toString().contains("DuckingVibration:\n    null"));
+    }
+
+    @Test
     public void onExternalVibration_withOngoingVibration_cancelsOngoingVibrationImmediately()
             throws Exception {
         mHalHelper.setVibratorIds(new int[]{1});
@@ -2536,7 +3053,6 @@ public class VibratorManagerServiceTest {
                 mHalHelper.getVibratorHelper(1).getExternalControlStates());
     }
 
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     @Test
     public void onExternalVibration_withOngoingHigherImportanceVendorSession_ignoreNewVibration()
             throws Exception {
@@ -2622,7 +3138,6 @@ public class VibratorManagerServiceTest {
                 mHalHelper.getVibratorHelper(1).getExternalControlStates());
     }
 
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     @Test
     public void onExternalVibration_withOngoingLowerImportanceVendorSession_cancelsOngoingSession()
             throws Exception {
@@ -2730,7 +3245,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ADAPTIVE_HAPTICS_ENABLED)
     public void onExternalVibration_withAdaptiveHaptics_returnsCorrectAdaptiveScales() {
         mHalHelper.setVibratorIds(new int[]{1});
         mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
@@ -2771,39 +3285,6 @@ public class VibratorManagerServiceTest {
 
         assertEquals(scale.adaptiveHapticsScale, 1f, 0);
         verify(mVibratorFrameworkStatsLoggerMock).logVibrationAdaptiveHapticScale(UID, 1f);
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ADAPTIVE_HAPTICS_ENABLED)
-    public void onExternalVibration_withAdaptiveHapticsFlagDisabled_alwaysReturnScaleNone() {
-        mHalHelper.setVibratorIds(new int[]{1});
-        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_EXTERNAL_CONTROL,
-                IVibrator.CAP_AMPLITUDE_CONTROL);
-        createSystemReadyService();
-
-        SparseArray<Float> vibrationScales = new SparseArray<>();
-        vibrationScales.put(ScaleParam.TYPE_ALARM, 0.7f);
-        vibrationScales.put(ScaleParam.TYPE_NOTIFICATION, 0.4f);
-
-        mVibratorControlService.setVibrationParams(
-                VibrationParamGenerator.generateVibrationParams(vibrationScales),
-                mFakeVibratorController);
-        ExternalVibration externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
-                AUDIO_ALARM_ATTRS, mock(IExternalVibrationController.class));
-        ExternalVibrationScale scale =
-                mExternalVibratorService.onExternalVibrationStart(externalVibration);
-        mExternalVibratorService.onExternalVibrationStop(externalVibration);
-
-        assertEquals(scale.adaptiveHapticsScale, 1f, 0);
-
-        externalVibration = new ExternalVibration(UID, PACKAGE_NAME,
-                AUDIO_NOTIFICATION_ATTRS, mock(IExternalVibrationController.class));
-        scale = mExternalVibratorService.onExternalVibrationStart(externalVibration);
-        mExternalVibratorService.onExternalVibrationStop(externalVibration);
-
-        assertEquals(scale.adaptiveHapticsScale, 1f, 0);
-        verify(mVibratorFrameworkStatsLoggerMock, times(2))
-                .logVibrationAdaptiveHapticScale(UID, 1f);
     }
 
     @Test
@@ -2914,35 +3395,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
-    public void startVibrationSession_withoutFeatureFlag_throwsException() throws Exception {
-        mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
-        int vibratorId = 1;
-        mHalHelper.setVibratorIds(new int[]{vibratorId});
-        VibratorManagerService service = createSystemReadyService();
-
-        IVibrationSessionCallback callback = mockSessionCallbacks();
-        assertThrows("Expected starting session without feature flag to fail!",
-                UnsupportedOperationException.class,
-                () -> startSession(service, RINGTONE_ATTRS, callback, vibratorId));
-
-        // Make sure all messages are processed before asserting on the session callbacks.
-        stopAutoDispatcherAndDispatchAll();
-
-        assertThat(mHalHelper.getStartSessionCount()).isEqualTo(0);
-        verify(mVibratorFrameworkStatsLoggerMock, never())
-                .logVibrationVendorSessionStarted(anyInt());
-        verify(mVibratorFrameworkStatsLoggerMock, never())
-                .logVibrationVendorSessionVibrations(anyInt(), anyInt());
-        verify(mVibratorFrameworkStatsLoggerMock, never())
-                .logVibrationVendorSessionInterrupted(anyInt());
-        verify(callback, never()).onStarted(any(IVibrationSession.class));
-        verify(callback, never()).onFinishing();
-        verify(callback, never()).onFinished(anyInt());
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_withoutCapability_doesNotStart() throws Exception {
         int vibratorId = 1;
         mHalHelper.setVibratorIds(new int[]{vibratorId});
@@ -2969,7 +3421,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_withoutCallback_doesNotStart() {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         int vibratorId = 1;
@@ -2993,7 +3444,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_withoutVibratorIds_doesNotStart() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1});
@@ -3024,7 +3474,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_badVibratorId_failsToStart() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1, 2});
@@ -3051,7 +3500,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_REMOVE_HIDL_SUPPORT, Flags.FLAG_VENDOR_VIBRATION_EFFECTS})
     public void startVibrationSession_withLegacyHal_doesNotStart() throws Exception {
         // Capabilities and IDs ignored by legacy HAL service, as it's backed by single IVibrator.
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
@@ -3080,7 +3528,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_thenFinish_returnsSuccessAfterCallback() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1, 2});
@@ -3122,7 +3569,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_thenSendCancelSignal_cancelsSession() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1, 2});
@@ -3157,7 +3603,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_thenCancel_returnsCancelStatus() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1, 2});
@@ -3185,7 +3630,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_finishThenCancel_returnsRightAwayWithFinishedStatus()
             throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
@@ -3219,7 +3663,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_thenHalCancels_returnsCancelStatus()
             throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
@@ -3254,7 +3697,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_withPowerMode_usesPowerModeState() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1});
@@ -3285,7 +3727,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_withOngoingHigherImportanceVibration_ignoresSession()
             throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
@@ -3317,7 +3758,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_withOngoingLowerImportanceVibration_cancelsOngoing()
             throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
@@ -3352,7 +3792,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void startVibrationSession_withOngoingLowerImportanceExternalVibration_cancelsOngoing()
             throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
@@ -3387,7 +3826,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void vibrateInSession_afterCancel_vibrationIgnored() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1, 2});
@@ -3428,7 +3866,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void vibrateInSession_afterFinish_vibrationIgnored() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1, 2});
@@ -3474,7 +3911,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void vibrateInSession_repeatingVibration_vibrationIgnored() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1, 2});
@@ -3520,7 +3956,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void vibrateInSession_singleVibration_playsAllVibrateCommands() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1, 2});
@@ -3575,7 +4010,6 @@ public class VibratorManagerServiceTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VENDOR_VIBRATION_EFFECTS)
     public void vibrateInSession_multipleVibrations_playsAllVibrations() throws Exception {
         mHalHelper.setCapabilities(IVibratorManager.CAP_START_SESSIONS);
         mHalHelper.setVibratorIds(new int[]{1, 2});
@@ -3989,6 +4423,571 @@ public class VibratorManagerServiceTest {
         assertNull(metrics.halUnsupportedEffectsUsed);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void startHapticGeneratorSession_success_createsAndReadsFromStream() throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        // Use a VINTF stable parcelable as a fake vendor parcelable for testing.
+        CompositeEffect vendorParcelable = new CompositeEffect();
+        vendorParcelable.primitive = PRIMITIVE_CLICK;
+        vendorParcelable.delayMs = 100;
+        vendorParcelable.scale = 0.5f;
+
+        HapticGeneratorSession.Config config = new HapticGeneratorSession.Config(
+                createPcmHapticAudioFormat(),
+                createParcelableHolder(PARCELABLE_STABILITY_VINTF, vendorParcelable));
+        IHapticGeneratorSession session = startHapticGeneratorSession(service, 1, config);
+        assertThat(session).isNotNull();
+        assertThat(mHalHelper.getHapticGeneratorSessionStartCount()).isEqualTo(1);
+
+        // Validate config is converted successfully.
+        assertThat(mHalHelper.getAllHapticGeneratorConfigs()).hasSize(1);
+        HapticGeneratorConfig halConfig = mHalHelper.getAllHapticGeneratorConfigs().get(0);
+        assertThat(halConfig.audioFormat).isEqualTo(createPcmHapticAudioConfigBase());
+        CompositeEffect halParcelable =
+                halConfig.vendorExtension.getParcelable(CompositeEffect.class);
+        assertThat(halParcelable.primitive).isEqualTo(PRIMITIVE_CLICK);
+        assertThat(halParcelable.delayMs).isEqualTo(100);
+        assertThat(halParcelable.scale).isEqualTo(0.5f);
+
+        VibrationEffect effect = VibrationEffect.createOneShot(10, DEFAULT_AMPLITUDE);
+        IHapticChannelStream stream = session.generateHapticChannelStream(effect);
+        assertThat(stream).isNotNull();
+        assertThat(mHalHelper.getHapticGeneratorStreamStartCount()).isEqualTo(1);
+
+        // Validate effect is converted successfully.
+        assertThat(mHalHelper.getAllHapticGeneratorEffects()).hasSize(1);
+        // Default vibration amplitude resolved before effect was sent to the HAL
+        assertOneShotEffectContent(mHalHelper.getAllHapticGeneratorEffects().get(0),
+                mVibrationConfig.getDefaultVibrationAmplitude(), 10);
+
+        // Read from the stream
+        byte[] buffer = new byte[20];
+        // First read should return some data
+        int firstRead = stream.read(buffer);
+        assertThat(firstRead).isGreaterThan(0);
+        // Second read should return EOF
+        int secondRead = stream.read(buffer);
+        assertThat(secondRead).isEqualTo(HalVibratorManagerHelper.READ_STATUS_EOF);
+        assertThat(mHalHelper.getHapticGeneratorStreamReadCount()).isEqualTo(2);
+
+        stream.close();
+        session.close();
+
+        assertThat(mHalHelper.getHapticGeneratorStreamStopCount()).isEqualTo(1);
+        assertThat(mHalHelper.getHapticGeneratorSessionCloseCount()).isEqualTo(1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void startHapticGeneratorSession_differentEffects_resolvesAndAdaptsEffects()
+            throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(
+                IVibrator.CAP_AMPLITUDE_CONTROL, IVibrator.CAP_COMPOSE_EFFECTS);
+        mHalHelper.getVibratorHelper(1).setSupportedEffects(EFFECT_CLICK);
+        mHalHelper.getVibratorHelper(1).setSupportedPrimitives(PRIMITIVE_CLICK, PRIMITIVE_TICK);
+        VibratorManagerService service = createSystemReadyService();
+
+        IHapticGeneratorSession session = startHapticGeneratorSession(service, 1,
+                createPcmHapticGeneratorSessionConfig());
+        assertThat(session).isNotNull();
+        assertThat(mHalHelper.getHapticGeneratorSessionStartCount()).isEqualTo(1);
+
+        session.generateHapticChannelStream(VibrationEffect.createOneShot(1, DEFAULT_AMPLITUDE));
+        session.generateHapticChannelStream(VibrationEffect.createWaveform(
+                new long[] { 10, 20, 30 }, new int[] { 50, 75, 100 }, -1));
+        session.generateHapticChannelStream(VibrationEffect.createPredefined(EFFECT_CLICK));
+        session.generateHapticChannelStream(
+                VibrationEffect.startComposition()
+                        .addPrimitive(PRIMITIVE_CLICK, 0.5f, 10)
+                        .addPrimitive(PRIMITIVE_TICK, 0.8f, 20)
+                        .compose());
+        assertThat(mHalHelper.getHapticGeneratorStreamStartCount()).isEqualTo(4);
+
+        // 1 one-shot + 3 waveform + 1 predefined + 2 primitives
+        List<VibrationEffectContent> effects = mHalHelper.getAllHapticGeneratorEffects();
+        assertThat(effects).hasSize(7);
+        assertOneShotEffectContent(effects.get(0),
+                mVibrationConfig.getDefaultVibrationAmplitude(), 1);
+        assertOneShotEffectContent(effects.get(1), 50, 10);
+        assertOneShotEffectContent(effects.get(2), 75, 20);
+        assertOneShotEffectContent(effects.get(3), 100, 30);
+        assertPredefinedEffectContent(effects.get(4), EFFECT_CLICK, EFFECT_STRENGTH_MEDIUM);
+        assertPrimitiveEffectContent(effects.get(5), PRIMITIVE_CLICK, 0.5f, 10);
+        assertPrimitiveEffectContent(effects.get(6), PRIMITIVE_TICK, 0.8f, 20);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void startHapticGeneratorSession_unsupportedEffect_usesFallbackOrFails()
+            throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        IHapticGeneratorSession session = startHapticGeneratorSession(service, 1,
+                createPcmHapticGeneratorSessionConfig());
+        assertThat(session).isNotNull();
+        assertThat(mHalHelper.getHapticGeneratorSessionStartCount()).isEqualTo(1);
+
+        // Predefined effects have fallbacks.
+        session.generateHapticChannelStream(VibrationEffect.createPredefined(EFFECT_CLICK));
+        // Primitive effects fail.
+        assertThrows(IllegalArgumentException.class,
+                () -> session.generateHapticChannelStream(
+                        VibrationEffect.startComposition().addPrimitive(PRIMITIVE_CLICK).compose())
+        );
+        assertThat(mHalHelper.getHapticGeneratorStreamStartCount()).isEqualTo(1);
+
+        // legacy waveform used as fallback for the click effect.
+        assertThat(mHalHelper.getAllHapticGeneratorEffects()).isNotEmpty();
+        for (VibrationEffectContent content : mHalHelper.getAllHapticGeneratorEffects()) {
+            assertThat(content.getTag()).isEqualTo(VibrationEffectContent.Tag.oneShotPrimitive);
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void startHapticGeneratorSession_halUnsupported_returnsError() throws Exception {
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        IHapticGeneratorSessionCallback callback = mock(IHapticGeneratorSessionCallback.class);
+        service.startHapticGeneratorSession(1, createPcmHapticGeneratorSessionConfig(), callback);
+        mTestLooper.dispatchAll();
+
+        assertThat(mHalHelper.getHapticGeneratorSessionStartCount()).isEqualTo(0);
+
+        verify(callback, never()).onSessionStarted(any());
+        verify(callback).onError(eq(IHapticGeneratorSessionCallback.ERROR_CODE_UNSUPPORTED));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void startHapticGeneratorSession_readAfterHalClosesSessions_returnsError()
+            throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        IHapticGeneratorSession session = startHapticGeneratorSession(service, 1,
+                createPcmHapticGeneratorSessionConfig());
+        assertThat(session).isNotNull();
+        VibrationEffect effect = VibrationEffect.createOneShot(10, DEFAULT_AMPLITUDE);
+        IHapticChannelStream stream = session.generateHapticChannelStream(effect);
+        assertThat(stream).isNotNull();
+        Truth.assertThat(mHalHelper.getActiveHapticGeneratorSessionCount()).isEqualTo(1);
+
+        mHalHelper.endAllHapticGeneratorSessionsFromHal();
+        mTestLooper.dispatchAll();
+
+        assertThat(mHalHelper.getHapticGeneratorSessionClearCount()).isEqualTo(1);
+        Truth.assertThat(mHalHelper.getActiveHapticGeneratorSessionCount()).isEqualTo(0);
+
+        byte[] buffer = new byte[10];
+        int bytesRead = stream.read(buffer);
+        assertThat(bytesRead).isEqualTo(HalVibratorManagerHelper.READ_STATUS_ERROR_CLOSED);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void startHapticGeneratorSession_invalidConfig_returnsError() throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        // Cannot construct an invalid config, use a mock to check that validate() will be called.
+        HapticGeneratorSession.Config config = mock(HapticGeneratorSession.Config.class);
+        doThrow(IllegalArgumentException.class).when(config).validate();
+        IHapticGeneratorSessionCallback callback = mock(IHapticGeneratorSessionCallback.class);
+        service.startHapticGeneratorSession(1, config, callback);
+        mTestLooper.dispatchAll();
+
+        assertThat(mHalHelper.getHapticGeneratorSessionStartCount()).isEqualTo(0);
+        verify(config).validate();
+        verify(callback, never()).onSessionStarted(any());
+        verify(callback).onError(eq(IHapticGeneratorSessionCallback.ERROR_CODE_ILLEGAL_ARGUMENT));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void startHapticGeneratorSession_audioFormatConversionFails_returnsError()
+            throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        // Invalid channel will fail conversion.
+        HapticGeneratorSession.Config config = new HapticGeneratorSession.Config(
+                new AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(TEST_PCM_SAMPLE_RATE)
+                        .setChannelMask(-1)
+                        .build(),
+                null);
+        IHapticGeneratorSessionCallback callback = mock(IHapticGeneratorSessionCallback.class);
+        service.startHapticGeneratorSession(1, config, callback);
+        mTestLooper.dispatchAll();
+
+        assertThat(mHalHelper.getHapticGeneratorSessionStartCount()).isEqualTo(0);
+        verify(callback, never()).onSessionStarted(any());
+        verify(callback).onError(eq(IHapticGeneratorSessionCallback.ERROR_CODE_ILLEGAL_ARGUMENT));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void startHapticGeneratorSession_vendorParcelableNotVintfStable_returnsError()
+            throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        // VibrationEffect is not a VINTF stable parcelable.
+        Parcelable vendorParcelable = VibrationEffect.createOneShot(100, 100);
+        HapticGeneratorSession.Config config = new HapticGeneratorSession.Config(
+                createPcmHapticAudioFormat(),
+                createParcelableHolder(PARCELABLE_STABILITY_LOCAL, vendorParcelable));
+        IHapticGeneratorSessionCallback callback = mock(IHapticGeneratorSessionCallback.class);
+        service.startHapticGeneratorSession(1, config, callback);
+        mTestLooper.dispatchAll();
+
+        assertThat(mHalHelper.getHapticGeneratorSessionStartCount()).isEqualTo(0);
+        verify(callback, never()).onSessionStarted(any());
+        verify(callback).onError(eq(IHapticGeneratorSessionCallback.ERROR_CODE_ILLEGAL_ARGUMENT));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void startHapticGeneratorSession_nullConfig_returnsError() throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        IHapticGeneratorSessionCallback callback = mock(IHapticGeneratorSessionCallback.class);
+        service.startHapticGeneratorSession(1, /* config= */ null, callback);
+        mTestLooper.dispatchAll();
+
+        assertThat(mHalHelper.getHapticGeneratorSessionStartCount()).isEqualTo(0);
+        verify(callback).onError(eq(IHapticGeneratorSessionCallback.ERROR_CODE_ILLEGAL_ARGUMENT));
+        verify(callback, never()).onSessionStarted(any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void startHapticGeneratorSession_failsInternally_returnsError() throws Exception {
+        mHalHelper.setStartHapticSessionShouldFail(true);
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        IHapticGeneratorSessionCallback callback = mock(IHapticGeneratorSessionCallback.class);
+        service.startHapticGeneratorSession(1, createPcmHapticGeneratorSessionConfig(), callback);
+        mTestLooper.dispatchAll();
+
+        assertThat(mHalHelper.getHapticGeneratorSessionStartCount()).isEqualTo(0);
+        verify(callback, never()).onSessionStarted(any());
+        verify(callback).onError(eq(IHapticGeneratorSessionCallback.ERROR_CODE_UNSUPPORTED));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void startHapticGeneratorSession_clientDies_sessionIsCleanedUp() throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        // Use a real binder token so we can simulate its death
+        Binder clientToken = spy(new Binder());
+        ArgumentCaptor<IBinder.DeathRecipient> deathRecipientCaptor =
+                ArgumentCaptor.forClass(IBinder.DeathRecipient.class);
+        CountDownLatch latch = new CountDownLatch(1);
+
+        service.startHapticGeneratorSession(1, createPcmHapticGeneratorSessionConfig(),
+                new IHapticGeneratorSessionCallback.Stub() {
+                    @Override
+                    public void onSessionStarted(IHapticGeneratorSession session) {
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(int errorCode) {
+                    }
+
+                    @Override
+                    public IBinder asBinder() {
+                        return clientToken;
+                    }
+                });
+        if (!latch.await(TEST_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
+            fail("Session was not started in time");
+        }
+
+        // Capture the DeathRecipient that the service links to
+        verify(clientToken).linkToDeath(deathRecipientCaptor.capture(), eq(0));
+
+        assertThat(mHalHelper.getActiveHapticGeneratorSessionCount()).isEqualTo(1);
+
+        // Simulate the client's death
+        IBinder.DeathRecipient deathRecipient = deathRecipientCaptor.getValue();
+        assertThat(deathRecipient).isNotNull();
+        deathRecipient.binderDied(clientToken);
+
+        assertThat(mHalHelper.getHapticGeneratorSessionCloseCount()).isEqualTo(1);
+        assertThat(mHalHelper.getActiveHapticGeneratorSessionCount()).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void generateHapticChannelInputStream_rejectsRepeatingEffect() throws Exception {
+        // Setup
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        IHapticGeneratorSession session = startHapticGeneratorSession(service, 1,
+                createPcmHapticGeneratorSessionConfig());
+        assertThat(session).isNotNull();
+
+        // Attempting to generate a stream with a repeating effect should throw an
+        // IllegalArgumentException.
+        VibrationEffect repeatingEffect = VibrationEffect.createWaveform(new long[]{100, 100}, 0);
+        assertThrows(IllegalArgumentException.class,
+                () -> session.generateHapticChannelStream(repeatingEffect));
+
+        assertThat(mHalHelper.getHapticGeneratorStreamStartCount()).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void generateHapticChannelInputStream_rejectsVendorEffect() throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        IHapticGeneratorSession session = startHapticGeneratorSession(service, 1,
+                createPcmHapticGeneratorSessionConfig());
+        assertThat(session).isNotNull();
+
+        PersistableBundle vendorData = new PersistableBundle();
+        vendorData.putString("key", "value");
+        VibrationEffect vendorEffect = VibrationEffect.createVendorEffect(vendorData);
+        assertThrows(IllegalArgumentException.class,
+                () -> session.generateHapticChannelStream(vendorEffect));
+
+        assertThat(mHalHelper.getHapticGeneratorStreamStartCount()).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void generateHapticChannelStream_halStreamCreationFails_throwsException()
+            throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        IHapticGeneratorSession session = startHapticGeneratorSession(service, 1,
+                createPcmHapticGeneratorSessionConfig());
+        assertThat(session).isNotNull();
+
+        mHalHelper.setStartHapticStreamShouldFail(true);
+
+        VibrationEffect effect = VibrationEffect.createOneShot(10, DEFAULT_AMPLITUDE);
+        assertThrows(IllegalStateException.class,
+                () -> session.generateHapticChannelStream(effect));
+
+        session.close();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void hapticChannelInputStream_readAfterStreamClosed_returnsError() throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        IHapticGeneratorSession session = startHapticGeneratorSession(service, 1,
+                createPcmHapticGeneratorSessionConfig());
+        assertThat(session).isNotNull();
+
+        VibrationEffect effect = VibrationEffect.createOneShot(10, DEFAULT_AMPLITUDE);
+        IHapticChannelStream stream = session.generateHapticChannelStream(effect);
+        assertThat(stream).isNotNull();
+
+        stream.close();
+        assertThat(mHalHelper.getHapticGeneratorStreamStopCount()).isEqualTo(1);
+
+        // Attempting to read from the closed stream should return an error
+        byte[] buffer = new byte[10];
+        int bytesRead = stream.read(buffer);
+        assertThat(bytesRead).isEqualTo(HalVibratorManagerHelper.READ_STATUS_ERROR_CLOSED);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    public void hapticChannelInputStream_readAfterSessionClosed_returnsError() throws Exception {
+        mHalHelper.setCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+        mHalHelper.setVibratorIds(new int[]{1});
+        VibratorManagerService service = createSystemReadyService();
+
+        IHapticGeneratorSession session = startHapticGeneratorSession(service, 1,
+                createPcmHapticGeneratorSessionConfig());
+        assertThat(session).isNotNull();
+
+        VibrationEffect effect = VibrationEffect.createOneShot(10, DEFAULT_AMPLITUDE);
+        IHapticChannelStream stream = session.generateHapticChannelStream(effect);
+        assertThat(stream).isNotNull();
+
+        session.close();
+
+        assertThat(mHalHelper.getHapticGeneratorSessionCloseCount()).isEqualTo(1);
+        assertThat(mHalHelper.getActiveHapticGeneratorSessionCount()).isEqualTo(0);
+
+        byte[] buffer = new byte[10];
+        int bytesRead = stream.read(buffer);
+        assertThat(bytesRead).isEqualTo(HalVibratorManagerHelper.READ_STATUS_ERROR_CLOSED);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_TRUSTED_CALLERS)
+    public void vibrateFromLocalService_flagDisabled_localServiceIsNotPublished() {
+        VibratorManagerService service = createSystemReadyService();
+        assertThat(service).isNotNull();
+
+        // Make sure the local service was not published since the flag is disabled.
+        VibratorManagerInternal localService =
+                LocalServices.getService(VibratorManagerInternal.class);
+        assertNull("Local service should not be published when flag is disabled", localService);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TRUSTED_CALLERS)
+    public void localService_flagEnabled_vibrateWithoutPermissionCheck_Succeeds() throws Exception {
+        // Configure the fake HAL *before* the service is created.
+        mHalHelper.setVibratorIds(new int[] {1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+
+        // Deny permission to ensure the test is valid.
+        denyPermission(android.Manifest.permission.VIBRATE);
+
+        VibratorManagerService service = createSystemReadyService();
+        assertThat(service).isNotNull();
+
+        // Make sure the local service was published.
+        VibratorManagerInternal localService =
+                LocalServices.getService(VibratorManagerInternal.class);
+        assertNotNull("Local service should be published when flag is enabled", localService);
+
+        // Call the method on the local service.
+        localService.vibrateWithoutPermissionCheck(
+                Context.DEVICE_ID_DEFAULT,
+                VibrationEffect.createOneShot(100L, VibrationEffect.DEFAULT_AMPLITUDE),
+                HAPTIC_FEEDBACK_ATTRS,
+                "test",
+                mock(IBinder.class));
+
+        // Assert that the vibration started and finished, even without the VIBRATE permission.
+        assertTrue(
+                "Vibration should start via local service without permission",
+                waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+        assertTrue(
+                "Vibration should finish",
+                waitUntil(s -> !s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        // Verify side-effects like battery and app-ops stats.
+        List<VibrationEffectSegment> played = mHalHelper.getVibratorHelper(1).getEffectSegments();
+        assertThat(played).hasSize(1);
+        assertThat(played.get(0)).isInstanceOf(StepSegment.class);
+        verify(mBatteryStatsMock).noteVibratorOn(anyInt(), eq(100L));
+        verify(mAppOpsManagerMock, atLeastOnce())
+                .checkAudioOpNoThrow(
+                        eq(AppOpsManager.OP_VIBRATE),
+                        eq(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION),
+                        anyInt(),
+                        anyString());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_TRUSTED_CALLERS)
+    public void localService_cancelVibrateWithoutPermissionCheck_bypassesPermissionCheck()
+            throws Exception {
+        // Configure the fake HAL *before* the service is created.
+        mHalHelper.setVibratorIds(new int[] {1});
+        mHalHelper.getVibratorHelper(1).setCapabilities(IVibrator.CAP_AMPLITUDE_CONTROL);
+
+        // Deny permission to ensure the test is valid.
+        denyPermission(android.Manifest.permission.VIBRATE);
+
+        VibratorManagerService service = createSystemReadyService();
+        assertThat(service).isNotNull();
+
+        // Make sure the local service was published.
+        VibratorManagerInternal localService =
+                LocalServices.getService(VibratorManagerInternal.class);
+        assertNotNull("Local service should be published when flag is enabled", localService);
+
+        IBinder token = mock(IBinder.class);
+        // Call the method on the local service.
+        localService.vibrateWithoutPermissionCheck(
+                Context.DEVICE_ID_DEFAULT,
+                VibrationEffect.createOneShot(20_000L, VibrationEffect.DEFAULT_AMPLITUDE),
+                HAPTIC_FEEDBACK_ATTRS,
+                "test",
+                token);
+
+        // Assert that the vibration started and finished, even without the VIBRATE permission.
+        assertTrue(
+                "Vibration should start via local service without permission",
+                waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        // This should throw a SecurityException because it checks for permissions.
+        assertThrows(
+                SecurityException.class,
+                () -> service.cancelVibrate(VibrationAttributes.USAGE_FILTER_MATCH_ALL, token));
+
+        // This should be no-op because it's a different token.
+        localService.cancelVibrateWithoutPermissionCheck(
+                VibrationAttributes.USAGE_FILTER_MATCH_ALL, mock(IBinder.class));
+        assertTrue(
+                "Vibration is still on",
+                waitUntil(s -> s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+
+        // This should succeed because it bypasses the permission check and it's the same token.
+        localService.cancelVibrateWithoutPermissionCheck(
+                VibrationAttributes.USAGE_FILTER_MATCH_ALL, token);
+        assertTrue(waitUntil(s -> !s.isVibrating(1), service, TEST_TIMEOUT_MILLIS));
+    }
+
+    private IHapticGeneratorSession startHapticGeneratorSession(VibratorManagerService service,
+            int vibratorId, HapticGeneratorSession.Config config) throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<IHapticGeneratorSession> sessionRef = new AtomicReference<>();
+
+        service.startHapticGeneratorSession(vibratorId, config,
+                new IHapticGeneratorSessionCallback.Stub() {
+                    @Override
+                    public void onSessionStarted(IHapticGeneratorSession session) {
+                        sessionRef.set(session);
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(int errorCode) {
+                        fail("startAndGetHapticSession failed with error code " + errorCode);
+                        latch.countDown();
+                    }
+                });
+
+        if (!latch.await(TEST_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
+            fail("startAndGetHapticSession timed out");
+        }
+        return sessionRef.get();
+    }
+
     private void assertCanVibrateWithBypassFlags(boolean expectedCanApplyBypassFlags)
             throws Exception {
         mHalHelper.setVibratorIds(new int[]{1});
@@ -4012,6 +5011,32 @@ public class VibratorManagerServiceTest {
         assertEquals(
                 expectedCanApplyBypassFlags,
                 attrs.isFlagSet(VibrationAttributes.FLAG_BYPASS_INTERRUPTION_POLICY));
+    }
+
+    private void assertOneShotEffectContent(VibrationEffectContent content, int amplitude,
+            int duration) {
+        assertNotNull(content);
+        assertThat(content.getTag()).isEqualTo(VibrationEffectContent.Tag.oneShotPrimitive);
+        assertThat(content.getOneShotPrimitive().amplitude)
+                .isWithin(TOLERANCE).of(amplitude / 255f);
+        assertThat(content.getOneShotPrimitive().timeMillis).isEqualTo(duration);
+    }
+
+    private void assertPredefinedEffectContent(VibrationEffectContent content, int effectId,
+            int effectStrength) {
+        assertNotNull(content);
+        assertThat(content.getTag()).isEqualTo(VibrationEffectContent.Tag.predefined);
+        assertThat(content.getPredefined().effect).isEqualTo(effectId);
+        assertThat(content.getPredefined().strength).isEqualTo(effectStrength);
+    }
+
+    private void assertPrimitiveEffectContent(VibrationEffectContent content, int primitiveId,
+            float scale, int delay) {
+        assertNotNull(content);
+        assertThat(content.getTag()).isEqualTo(VibrationEffectContent.Tag.composite);
+        assertThat(content.getComposite().primitive).isEqualTo(primitiveId);
+        assertThat(content.getComposite().scale).isWithin(TOLERANCE).of(scale);
+        assertThat(content.getComposite().delayMs).isEqualTo(delay);
     }
 
     private VibrationEffectSegment expectedPrebaked(int effectId) {
@@ -4046,6 +5071,37 @@ public class VibratorManagerServiceTest {
                 .setName("Test Device " + id)
                 .setHasVibrator(true)
                 .build();
+    }
+
+    private HapticGeneratorSession.Config createPcmHapticGeneratorSessionConfig() {
+        return new HapticGeneratorSession.Config(createPcmHapticAudioFormat(), null);
+    }
+
+    private AudioFormat createPcmHapticAudioFormat() {
+        return new AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(TEST_PCM_SAMPLE_RATE)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO | AudioFormat.CHANNEL_OUT_HAPTIC_A)
+                .build();
+    }
+
+    private AudioConfigBase createPcmHapticAudioConfigBase() {
+        AudioFormatDescription format = new AudioFormatDescription();
+        format.type = AudioFormatType.PCM;
+        format.pcm = PcmType.INT_16_BIT;
+        format.encoding = "";
+        AudioConfigBase config = new AudioConfigBase();
+        config.format = format;
+        config.sampleRate = TEST_PCM_SAMPLE_RATE;
+        config.channelMask = AudioChannelLayout.layoutMask(AudioChannelLayout.LAYOUT_MONO_HAPTIC_A);
+        return config;
+    }
+
+    private ParcelableHolder createParcelableHolder(@Parcelable.Stability int stability,
+            Parcelable parcelable) {
+        ParcelableHolder holder = new ParcelableHolder(stability);
+        holder.setParcelable(parcelable);
+        return holder;
     }
 
     private static <T> void addLocalServiceMock(Class<T> clazz, T mock) {

@@ -16,6 +16,7 @@
 
 package android.security;
 
+import android.annotation.Hide;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.ServiceSpecificException;
@@ -24,9 +25,7 @@ import android.security.apc.IProtectedConfirmation;
 import android.security.apc.ResponseCode;
 import android.util.Log;
 
-/**
- * @hide
- */
+@Hide
 public class AndroidProtectedConfirmation {
     private static final String TAG = "AndroidProtectedConfirmation";
 

@@ -17,6 +17,9 @@
 package com.android.systemui.qs.panels.ui.viewmodel
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.util.fastMap
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListUpdateCallback
@@ -25,6 +28,7 @@ import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.qs.QSEditEvent
 import com.android.systemui.qs.panels.domain.interactor.EditTilesListInteractor
 import com.android.systemui.qs.panels.domain.interactor.GridLayoutTypeInteractor
@@ -37,6 +41,7 @@ import com.android.systemui.qs.pipeline.domain.interactor.MinimumTilesInteractor
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.qs.pipeline.shared.metricSpec
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import com.android.systemui.util.kotlin.emitOnStart
 import javax.inject.Inject
 import javax.inject.Named
@@ -44,15 +49,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -70,28 +70,28 @@ constructor(
     @Named("Default") private val defaultGridLayout: GridLayout,
     @Application private val applicationScope: CoroutineScope,
     @Background private val bgDispatcher: CoroutineDispatcher,
-    gridLayoutTypeInteractor: GridLayoutTypeInteractor,
-    gridLayoutMap: Map<GridLayoutType, @JvmSuppressWildcards GridLayout>,
+    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
+    private val gridLayoutTypeInteractor: GridLayoutTypeInteractor,
+    private val gridLayoutMap: Map<GridLayoutType, @JvmSuppressWildcards GridLayout>,
 ) {
-    private val _isEditing = MutableStateFlow(false)
-
     /**
      * Whether we should be editing right now. Use [startEditing] and [stopEditing] to change this.
      */
-    val isEditing = _isEditing.asStateFlow()
+    var isEditing: Boolean by mutableStateOf(false)
+        private set
 
-    val gridLayout: StateFlow<GridLayout> =
-        gridLayoutTypeInteractor.layout
-            .map { gridLayoutMap[it] ?: defaultGridLayout }
-            .stateIn(applicationScope, SharingStarted.WhileSubscribed(), defaultGridLayout)
+    val isEditingFlow = snapshotFlowBuilder.snapshotFlow { isEditing }
+
+    val gridLayout: GridLayout
+        get() = gridLayoutMap[gridLayoutTypeInteractor.layout] ?: defaultGridLayout
 
     /**
      * Flow of view models for each tile that should be visible in edit mode (or empty flow when not
      * editing).
      *
      * Guarantees of the data:
-     * * The data for the tiles is fetched once whenever [isEditing] goes from `false` to `true`.
-     *   This prevents icons/labels changing while in edit mode.
+     * * The data for the tiles is fetched once whenever [isEditingFlow] goes from `false` to
+     *   `true`. This prevents icons/labels changing while in edit mode.
      * * It tracks the current tiles as they are added/removed/moved by the user.
      * * The tiles that are current will be in the same relative order as the user sees them in
      *   Quick Settings.
@@ -101,7 +101,7 @@ constructor(
      *   cannot be created), and they won't be able to be added.
      */
     val tiles: Flow<List<EditTileViewModel>> =
-        isEditing.flatMapLatest { isEditing ->
+        isEditingFlow.flatMapLatest { isEditing ->
             if (isEditing) {
                 val editTilesData = editTilesListInteractor.getTilesToEdit()
                 // Query only the non current platform tiles, as any current tile is clearly
@@ -166,18 +166,18 @@ constructor(
 
     /** @see isEditing */
     fun startEditing() {
-        if (!isEditing.value) {
+        if (!isEditing) {
             uiEventLogger.log(QSEditEvent.QS_EDIT_OPEN)
         }
-        _isEditing.value = true
+        isEditing = true
     }
 
     /** @see isEditing */
     fun stopEditing() {
-        if (isEditing.value) {
+        if (isEditing) {
             uiEventLogger.log(QSEditEvent.QS_EDIT_CLOSED)
         }
-        _isEditing.value = false
+        isEditing = false
     }
 
     /**

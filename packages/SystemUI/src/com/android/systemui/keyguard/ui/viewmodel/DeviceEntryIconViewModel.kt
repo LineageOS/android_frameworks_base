@@ -20,6 +20,8 @@ import android.animation.FloatEvaluator
 import android.animation.IntEvaluator
 import com.android.keyguard.KeyguardViewController
 import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
+import com.android.systemui.authentication.domain.interactor.AuthenticationInteractor
+import com.android.systemui.authentication.shared.model.AuthenticationMethodModel
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
@@ -28,11 +30,13 @@ import com.android.systemui.deviceentry.domain.interactor.DeviceEntryUdfpsIntera
 import com.android.systemui.keyguard.domain.interactor.BurnInInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
+import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.ui.transitions.DeviceEntryIconTransition
 import com.android.systemui.keyguard.ui.view.DeviceEntryIconView
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shared.customization.data.SensorLocation
@@ -41,6 +45,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -63,16 +68,16 @@ constructor(
     transitions: Set<@JvmSuppressWildcards DeviceEntryIconTransition>,
     burnInInteractor: BurnInInteractor,
     shadeInteractor: ShadeInteractor,
-    deviceEntryUdfpsInteractor: DeviceEntryUdfpsInteractor,
+    private val deviceEntryUdfpsInteractor: DeviceEntryUdfpsInteractor,
     transitionInteractor: KeyguardTransitionInteractor,
-    val keyguardInteractor: KeyguardInteractor,
-    val viewModel: AodToLockscreenTransitionViewModel,
+    private val keyguardInteractor: KeyguardInteractor,
     private val keyguardViewController: Lazy<KeyguardViewController>,
     private val deviceEntryInteractor: DeviceEntryInteractor,
     private val deviceEntrySourceInteractor: DeviceEntrySourceInteractor,
-    private val accessibilityInteractor: AccessibilityInteractor,
+    accessibilityInteractor: AccessibilityInteractor,
     @Application private val scope: CoroutineScope,
-    private val sceneInteractor: Lazy<SceneInteractor>,
+    private val sceneInteractor: Lazy<LegacySceneInteractor>,
+    private val authenticationInteractor: Lazy<AuthenticationInteractor>,
 ) {
     val isUdfpsSupported: StateFlow<Boolean> = deviceEntryUdfpsInteractor.isUdfpsSupported
     val udfpsLocation: StateFlow<SensorLocation?> =
@@ -81,14 +86,18 @@ constructor(
             started = SharingStarted.Eagerly,
             initialValue = null,
         )
+    val scaleFactor: Float
+        get() = deviceEntryUdfpsInteractor.scaleFactor
+
     private val intEvaluator = IntEvaluator()
     private val floatEvaluator = FloatEvaluator()
     private val showingAlternateBouncer: Flow<Boolean> =
         transitionInteractor.startedKeyguardTransitionStep.map { keyguardStep ->
             keyguardStep.to == KeyguardState.ALTERNATE_BOUNCER
         }
-    private val qsProgress: Flow<Float> = shadeInteractor.qsExpansion.onStart { emit(0f) }
-    private val shadeExpansion: Flow<Float> = shadeInteractor.shadeExpansion.onStart { emit(0f) }
+    private val qsProgress: Flow<Float> = shadeInteractor.qsExpansionFlow.onStart { emit(0f) }
+    private val shadeExpansion: Flow<Float> =
+        shadeInteractor.shadeExpansionFlow.onStart { emit(0f) }
     private val transitionAlpha: Flow<Float> =
         transitions
             .map { it.deviceEntryParentViewAlpha }
@@ -129,13 +138,55 @@ constructor(
             )
         }
 
-    val deviceEntryViewAlpha: Flow<Float> =
-        combine(transitionAlpha, alphaMultiplierFromShadeExpansion) { alpha, alphaMultiplier ->
-                alpha * alphaMultiplier
+    private val showDeviceEntryIcon: Flow<Boolean> =
+        deviceEntryUdfpsInteractor.isUdfpsEnrolledAndEnabled.flatMapLatest {
+            if (it) {
+                // if UDFPS is enrolled, then always show icon in Lockscreen Scene
+                flowOf(true)
+            } else {
+                // if UDFPS isn't enrolled, then don't show icon while in AOD or Dozing
+                merge(
+                        transitionInteractor.transition(
+                            Edge.create(from = null, to = KeyguardState.AOD)
+                        ),
+                        transitionInteractor.transition(
+                            Edge.create(from = null, to = KeyguardState.DOZING)
+                        ),
+                        transitionInteractor.transition(
+                            Edge.create(from = KeyguardState.AOD, to = null)
+                        ),
+                        transitionInteractor.transition(
+                            Edge.create(from = KeyguardState.DOZING, to = null)
+                        ),
+                    )
+                    .map { step ->
+                        val goingToAodOrDozing =
+                            step.to == KeyguardState.AOD || step.to == KeyguardState.DOZING
+                        val leavingAodOrDozingForGone =
+                            (step.from == KeyguardState.AOD || step.from == KeyguardState.DOZING) &&
+                                step.to == KeyguardState.UNDEFINED &&
+                                sceneInteractor.get().currentScene.value == Scenes.Gone
+                        !goingToAodOrDozing && !leavingAodOrDozingForGone
+                    }
+                    .onStart { emit(true) }
             }
-            .stateIn(scope = scope, started = SharingStarted.WhileSubscribed(), initialValue = 0f)
+        }
+    val deviceEntryViewAlpha: Flow<Float> =
+        if (SceneContainerFlag.isEnabled) {
+            showDeviceEntryIcon.map { if (it) 1f else 0f }
+        } else {
+            combine(transitionAlpha, alphaMultiplierFromShadeExpansion) { alpha, alphaMultiplier ->
+                    alpha * alphaMultiplier
+                }
+                .stateIn(
+                    scope = scope,
+                    started = SharingStarted.WhileSubscribed(),
+                    initialValue = 0f,
+                )
+        }
 
     private fun initialAlphaFromKeyguardState(keyguardState: KeyguardState): Float {
+        SceneContainerFlag.assertInLegacyMode()
         return when (keyguardState) {
             KeyguardState.OFF,
             KeyguardState.PRIMARY_BOUNCER,
@@ -147,19 +198,7 @@ constructor(
             KeyguardState.AOD,
             KeyguardState.ALTERNATE_BOUNCER,
             KeyguardState.LOCKSCREEN -> 1f
-            KeyguardState.UNDEFINED -> calculateAlphaForKeyguardStateUndefined()
-        }
-    }
-
-    private fun calculateAlphaForKeyguardStateUndefined(): Float {
-        return if (SceneContainerFlag.isEnabled) {
-            when (sceneInteractor.get().currentScene.value) {
-                Scenes.Shade,
-                Scenes.QuickSettings -> 1f
-                else -> 0f
-            }
-        } else {
-            1f
+            KeyguardState.UNDEFINED -> 0f // shouldn't get here
         }
     }
 
@@ -213,10 +252,12 @@ constructor(
                     flowOf(false)
                 } else {
                     flow {
-                        // delay in case device ends up transitioning away from the lock screen;
-                        // we don't want to animate to the unlocked icon and just let the
-                        // icon fade with the transition to GONE
-                        delay(UNLOCKED_DELAY_MS)
+                        if (!SceneContainerFlag.isEnabled) {
+                            // delay in case device ends up transitioning away from the lock screen;
+                            // we don't want to animate to the unlocked icon and just let the
+                            // icon fade with the transition to GONE
+                            delay(UNLOCKED_DELAY_MS)
+                        }
                         emit(true)
                     }
                 }
@@ -241,7 +282,17 @@ constructor(
                 DeviceEntryIconView.IconType.LOCK
             }
         }
-    val isVisible: Flow<Boolean> = deviceEntryViewAlpha.map { it > 0f }.distinctUntilChanged()
+    val isVisible: Flow<Boolean> =
+        if (SceneContainerFlag.isEnabled) {
+            combine(
+                sceneInteractor.get().currentOverlays,
+                deviceEntryViewAlpha.map { it > 0f }.distinctUntilChanged(),
+            ) { currentOverlays, viewShowing ->
+                !currentOverlays.contains(Overlays.Bouncer) && viewShowing
+            }
+        } else {
+            deviceEntryViewAlpha.map { it > 0f }.distinctUntilChanged()
+        }
 
     private val isInteractive: Flow<Boolean> =
         combine(iconType, isUdfpsSupported) { deviceEntryStatus, isUdfps ->
@@ -252,10 +303,59 @@ constructor(
                 DeviceEntryIconView.IconType.NONE -> false
             }
         }
+    private val iconAccessibilityHint: Flow<DeviceEntryIconView.AccessibilityHintType> =
+        if (SceneContainerFlag.isEnabled) {
+            combine(iconType, authenticationInteractor.get().authenticationMethod) { icon, method ->
+                when (icon) {
+                    DeviceEntryIconView.IconType.FINGERPRINT,
+                    DeviceEntryIconView.IconType.LOCK -> getAccessibilityHintForMethod(method)
+                    DeviceEntryIconView.IconType.UNLOCK ->
+                        DeviceEntryIconView.AccessibilityHintType.ENTER
+                    DeviceEntryIconView.IconType.NONE ->
+                        DeviceEntryIconView.AccessibilityHintType.NONE
+                }
+            }
+        } else {
+            iconType.map { icon ->
+                when (icon) {
+                    DeviceEntryIconView.IconType.FINGERPRINT,
+                    DeviceEntryIconView.IconType.LOCK ->
+                        DeviceEntryIconView.AccessibilityHintType.ENTER_SCREEN_LOCK
+                    DeviceEntryIconView.IconType.UNLOCK ->
+                        DeviceEntryIconView.AccessibilityHintType.ENTER
+                    DeviceEntryIconView.IconType.NONE ->
+                        DeviceEntryIconView.AccessibilityHintType.NONE
+                }
+            }
+        }
+
+    private fun getAccessibilityHintForMethod(
+        method: AuthenticationMethodModel
+    ): DeviceEntryIconView.AccessibilityHintType {
+        return when (method) {
+            AuthenticationMethodModel.Pin -> DeviceEntryIconView.AccessibilityHintType.ENTER_PIN
+            AuthenticationMethodModel.Password ->
+                DeviceEntryIconView.AccessibilityHintType.ENTER_PASSWORD
+            AuthenticationMethodModel.Pattern ->
+                DeviceEntryIconView.AccessibilityHintType.ENTER_PATTERN
+            else -> DeviceEntryIconView.AccessibilityHintType.ENTER_SCREEN_LOCK
+        }
+    }
+
     val accessibilityDelegateHint: Flow<DeviceEntryIconView.AccessibilityHintType> =
         accessibilityInteractor.isEnabled.flatMapLatest { touchExplorationEnabled ->
             if (touchExplorationEnabled) {
-                iconType.map { it.toAccessibilityHintType() }
+                if (SceneContainerFlag.isEnabled) {
+                    isVisible.flatMapLatest { isVisible ->
+                        if (isVisible) {
+                            iconAccessibilityHint
+                        } else {
+                            flowOf(DeviceEntryIconView.AccessibilityHintType.NONE)
+                        }
+                    }
+                } else {
+                    iconAccessibilityHint
+                }
             } else {
                 flowOf(DeviceEntryIconView.AccessibilityHintType.NONE)
             }
@@ -275,9 +375,14 @@ constructor(
             // map to Unit
             .map {}
 
+    val currentAlpha = MutableStateFlow(0f)
+
     suspend fun onUserInteraction() {
         if (SceneContainerFlag.isEnabled) {
-            deviceEntryInteractor.attemptDeviceEntry("Device entry icon")
+            deviceEntryInteractor.attemptDeviceEntry(
+                loggingReason = "Device entry icon",
+                skipShowingAlternateBouncer = true,
+            )
         } else {
             keyguardViewController
                 .get()
@@ -296,13 +401,3 @@ data class BurnInOffsets(
     val y: Int, // current y burn in offset based on the aodTransitionAmount
     val progress: Float, // current progress based on the aodTransitionAmount
 )
-
-fun DeviceEntryIconView.IconType.toAccessibilityHintType():
-    DeviceEntryIconView.AccessibilityHintType {
-    return when (this) {
-        DeviceEntryIconView.IconType.FINGERPRINT,
-        DeviceEntryIconView.IconType.LOCK -> DeviceEntryIconView.AccessibilityHintType.BOUNCER
-        DeviceEntryIconView.IconType.UNLOCK -> DeviceEntryIconView.AccessibilityHintType.ENTER
-        DeviceEntryIconView.IconType.NONE -> DeviceEntryIconView.AccessibilityHintType.NONE
-    }
-}

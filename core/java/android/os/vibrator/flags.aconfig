@@ -3,81 +3,10 @@ container: "system"
 
 flag {
     namespace: "haptics"
-    name: "adaptive_haptics_enabled"
-    description: "Enables the adaptive haptics feature"
-    bug: "305961689"
-}
-
-flag {
-    namespace: "haptics"
-    name: "vibration_xml_apis"
-    is_exported: true
-    description: "Enabled System APIs for vibration effect XML parser and serializer"
-    bug: "347273158"
-    metadata {
-        purpose: PURPOSE_FEATURE
-    }
-}
-
-flag {
-    namespace: "haptics"
-    name: "vendor_vibration_effects"
-    is_exported: true
-    description: "Enabled System APIs for vendor-defined vibration effects"
-    bug: "345454923"
-    metadata {
-        purpose: PURPOSE_FEATURE
-    }
-}
-
-flag {
-    namespace: "haptics"
-    name: "throttle_vibration_params_requests"
-    description: "Control the frequency of vibration params requests to prevent overloading the vendor service"
-    bug: "355320860"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    namespace: "haptics"
     name: "vibration_attribute_ime_usage_api"
     is_exported: true
     description: "A public API for IME usage vibration attribute"
-    bug: "332661766"
-    metadata {
-        purpose: PURPOSE_FEATURE
-    }
-}
-
-flag {
-    namespace: "haptics"
-    name: "load_haptic_feedback_vibration_customization_from_resources"
-    description: "Load haptic feedback vibrations customization from resources."
-    is_fixed_read_only: true
-    bug: "295142743"
-    metadata {
-        purpose: PURPOSE_FEATURE
-    }
-}
-
-flag {
-    namespace: "haptics"
-    name: "haptic_feedback_input_source_customization_enabled"
-    description: "Enabled the extended haptic feedback customization by input source."
-    bug: "331819348"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_FEATURE
-    }
-}
-
-flag {
-    namespace: "haptics"
-    name: "haptics_scale_v2_enabled"
-    description: "Enables new haptics scaling function across all usages"
-    bug: "345186129"
+    bug: "304262887"
     metadata {
         purpose: PURPOSE_FEATURE
     }
@@ -96,38 +25,6 @@ flag {
 
 flag {
     namespace: "haptics"
-    name: "primitive_composition_absolute_delay"
-    is_exported: true
-    description: "Enables functionality to create primitive compositions with absolute delays"
-    bug: "373357740"
-    metadata {
-        purpose: PURPOSE_FEATURE
-    }
-}
-
-flag {
-    namespace: "haptics"
-    name: "vibration_pipeline_fix_enabled"
-    description: "Enables functionality to pipeline vibration effects to avoid cancelling short vibrations"
-    bug: "344494220"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    namespace: "haptics"
-    name: "remove_hidl_support"
-    description: "Remove framework code to support HIDL vibrator HALs."
-    bug: "409002423"
-    is_fixed_read_only: true
-    metadata {
-      purpose: PURPOSE_FEATURE
-    }
-}
-
-flag {
-    namespace: "haptics"
     name: "haptic_feedback_with_custom_usage"
     description: "API to play haptic feedback with custom usage types."
     bug: "408393305"
@@ -139,39 +36,10 @@ flag {
 
 flag {
     namespace: "haptics"
-    name: "vibration_thread_handling_hal_failure"
-    description: "Fixes how VibrationThread handled HAL failures"
-    bug: "419572960"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    namespace: "haptics"
-    name: "vibration_scale_device_config_enabled"
-    description: "Enables device-configurable vibration scale factors"
-    bug: "427503922"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    namespace: "haptics"
-    name: "vibration_scale_bounds_fix_enabled"
-    description: "Enables audio-coupled haptics vibration scale bounds fix"
-    bug: "427912736"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    namespace: "haptics"
     name: "haptic_pcm_generation"
     description: "Enables the feature to generate Haptic PCM from vibration effects"
     bug: "417649629"
+    is_exported: true
     metadata {
       purpose: PURPOSE_FEATURE
     }
@@ -179,10 +47,102 @@ flag {
 
 flag {
     namespace: "haptics"
-    name: "decouple_frequency_profile_from_resonance"
-    description: "Removes frequency profiles dependency on resonant frequency when not present"
-    bug: "430503750"
+    name: "composition_pwle_apis"
+    description: "Enabled public APIs to support composition of PWLE effects and primitives"
+    bug: "442507169"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "enable_trusted_callers"
+    description: "Allows trusted system components to trigger vibrations without the VIBRATE permission."
+    bug: "461931133"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "composition_api"
+    description: "Provides comprehensive composition API for vibration effects."
+    bug: "469962388"
+    is_exported: true
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "keyboard_intensity_slider_enabled"
+    description: "Enables keyboard vibration intensity slider."
+    bug: "475731062"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "beating_effect_api"
+    description: "Enables beating vibration effect public API support."
+    bug: "494145523"
+    is_exported: true
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "context_aware_vibration"
+    description: "Enables context-aware vibration by sending metadata to HAL."
+    bug: "489638097"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "fix_redundant_priority_comparison"
+    description: "Remove redundant comparison step when manage vibration requests priorities"
+    bug: "498852017"
     metadata {
         purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "audio_coupled_haptics_ducking"
+    description: "Enables the audio coupled haptics ducking feature."
+    bug: "514595838"
+    metadata {
+        purpose: PURPOSE_FEATURE
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "fix_click_fallback_amplitude_issue"
+    description: "Fix max amplitude issue for click effect fallback."
+    bug: "512304905"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    namespace: "haptics"
+    name: "haptics_fallback_support"
+    description: "Provides fallback support for haptics."
+    bug: "519066033"
+    metadata {
+        purpose: PURPOSE_FEATURE
     }
 }

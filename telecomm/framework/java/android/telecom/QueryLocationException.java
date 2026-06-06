@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 package android.telecom;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.os.OutcomeReceiver;
@@ -32,7 +33,8 @@ import java.util.concurrent.Executor;
  * {@link Connection#queryLocationForEmergency(long, String, Executor, OutcomeReceiver)}
  */
 public final class QueryLocationException extends RuntimeException implements Parcelable {
-    /** @hide */
+
+    @Hide
     public static final String QUERY_LOCATION_ERROR = "QueryLocationErrorKey";
 
     /**
@@ -69,7 +71,7 @@ public final class QueryLocationException extends RuntimeException implements Pa
     }
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeString8(mMessage);
+        dest.writeString(mMessage);
         dest.writeInt(mCode);
     }
     /**
@@ -80,14 +82,15 @@ public final class QueryLocationException extends RuntimeException implements Pa
             new Parcelable.Creator<>() {
                 @Override
                 public QueryLocationException createFromParcel(Parcel source) {
-                    return new QueryLocationException(source.readString8(), source.readInt());
+                    return new QueryLocationException(source.readString(), source.readInt());
                 }
                 @Override
                 public QueryLocationException[] newArray(int size) {
                     return new QueryLocationException[size];
                 }
             };
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({ERROR_REQUEST_TIME_OUT,
             ERROR_PREVIOUS_REQUEST_EXISTS,

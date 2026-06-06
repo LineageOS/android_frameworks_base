@@ -134,10 +134,10 @@ public final class RemoteAction implements Parcelable {
         RemoteAction that = (RemoteAction) o;
         return mEnabled == that.mEnabled
                 && mShouldShowIcon == that.mShouldShowIcon
-                && mIcon.equals(that.mIcon)
-                && mTitle.equals(that.mTitle)
-                && mContentDescription.equals(that.mContentDescription)
-                && mActionIntent.equals(that.mActionIntent);
+                && mIcon.sameAs(that.mIcon)
+                && TextUtils.equals(mTitle, that.mTitle)
+                && TextUtils.equals(mContentDescription, that.mContentDescription)
+                && Objects.equals(mActionIntent, that.mActionIntent);
     }
 
     @Override

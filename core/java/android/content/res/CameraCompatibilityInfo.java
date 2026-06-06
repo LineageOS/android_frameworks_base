@@ -18,44 +18,67 @@ package android.content.res;
 
 import static android.app.WindowConfiguration.ROTATION_UNDEFINED;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
+import android.annotation.TestApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
-
+import com.android.window.flags.Flags;
 
 import java.util.Objects;
 
 /**
  * Object to communicate camera compatibility info setup.
  *
- * <p>Camera Compatibility is used to resolve major camera issues - like stretched or sideways
- * previews - for apps not adapted to large screens. The camera compatibility treatment represented
- * by this object sandboxes the eligible activity's environment to what that app most likely expects
- * given its requested orientation and current device state. Some of the most important platform
- * signals for calculating camera preview are: camera sensor orientation, device rotation, app
- * window aspect ratio and how the camera feed is rotated, all of which apps tend to make
- * assumptions about, and therefore could be changed as part of Camera Compatibility treatment.
+ * <p>Camera Compatibility is used to resolve major camera issues. There are broadly 2 categories:
  *
- * <p>Upon detecting eligible camera activity, Window Manager calculates the necessary changes to
- * display rotation, window bounds, camera sensor and feed, and requests the platform to reflect
- * these changes using this {@link CameraCompatibilityInfo} object.
+ * <ol>
+ *   <li> Preview issues for apps not adapted to large screens:
+ *       <p>The camera compatibility treatment represented by this object sandboxes the eligible
+ *       activity's environment to what that app most likely expects given its requested
+ *       orientation and current device state.</p>
+ *       <p>Some of the most important platform signals for calculating camera preview are:
+ *       camera sensor orientation, device rotation, app window aspect ratio and how the camera
+ *       feed is rotated, to some extent lens facing, all of which apps tend to make
+ *       assumptions about, and therefore could be changed as part of Camera Compatibility
+ *       treatment</p>.
  *
- * @hide
+ *       <p>Upon detecting eligible camera activity, Window Manager calculates the necessary
+ *       changes to display rotation, window bounds, camera sensor and feed, and requests the
+ *       platform to reflect these changes using this {@link CameraCompatibilityInfo} object.</p>
+ *   </li>
+ *
+ *   <li> Disfunctional camera due to device quirks - Some devices may also have relatively
+ *        unusual camera setups such having a front facing camera as the sole camera on the device.
+ *
+ *        <p>This can make certain apps that assume back facing cameras on devices, behave in a
+ *        non-functional way (such as refusing to open any camera). To address this, we pass in
+ *        information about overriding lens facing direction of a camera device as a compatibility
+ *        patch when needed</p>.
+ *   </li>
+ * </ol>
  */
+@TestApi
 @RavenwoodKeepWholeClass
 public final class CameraCompatibilityInfo implements Parcelable {
     private final int mRotateAndCropRotation;
     private final boolean mShouldOverrideSensorOrientation;
     private final boolean mShouldLetterboxForCameraCompat;
     private final int mDisplayRotationSandbox;
+    private final boolean mShouldAllowTransformInverseDisplay;
+    private final boolean mShouldOverrideLensFacingFrontToBack;
 
     private CameraCompatibilityInfo(Builder builder) {
         mRotateAndCropRotation = builder.mRotateAndCropRotation;
         mShouldOverrideSensorOrientation = builder.mShouldOverrideSensorOrientation;
         mShouldLetterboxForCameraCompat = builder.mShouldLetterboxForCameraCompat;
         mDisplayRotationSandbox = builder.mDisplayRotationSandbox;
+        mShouldAllowTransformInverseDisplay = builder.mShouldAllowTransformInverseDisplay;
+        mShouldOverrideLensFacingFrontToBack = builder.mShouldOverrideLensFacingFrontToBack;
     }
 
     private CameraCompatibilityInfo(Parcel in) {
@@ -63,6 +86,8 @@ public final class CameraCompatibilityInfo implements Parcelable {
         mShouldOverrideSensorOrientation = in.readByte() != 0;
         mShouldLetterboxForCameraCompat = in.readByte() != 0;
         mDisplayRotationSandbox = in.readInt();
+        mShouldAllowTransformInverseDisplay = in.readByte() != 0;
+        mShouldOverrideLensFacingFrontToBack = in.readByte() != 0;
     }
 
     /**
@@ -92,12 +117,35 @@ public final class CameraCompatibilityInfo implements Parcelable {
         return mDisplayRotationSandbox;
     }
 
+    /**
+     * Whether rotating the camera buffers to counter the display rotation is allowed.
+     *
+     * <p> This value is often set to false when display rotation is sandboxed for compatibility.
+     * Since this rotation is not real for the display, native transform can rotate the buffers
+     * incorrectly. Additionally, for camera compat, display sandboxing and rotate-and-crop are
+     * often applied together so the apps do not have to apply any display-based transformations.
+     */
+    public boolean shouldAllowTransformInverseDisplay() {
+        return mShouldAllowTransformInverseDisplay;
+    }
+
+    /**
+     * Whether the lens facing should be overridden.
+     */
+    @Hide
+    @SuppressLint("UnflaggedApi")
+    public boolean shouldOverrideLensFacingFrontToBack() {
+        return mShouldOverrideLensFacingFrontToBack;
+    }
+
     /** Builder for {@link CameraCompatibilityInfo} */
     public static final class Builder {
         private int mRotateAndCropRotation = ROTATION_UNDEFINED;
         private boolean mShouldOverrideSensorOrientation = false;
         private boolean mShouldLetterboxForCameraCompat = false;
         private int mDisplayRotationSandbox = ROTATION_UNDEFINED;
+        private boolean mShouldAllowTransformInverseDisplay = true;
+        private boolean mShouldOverrideLensFacingFrontToBack = false;
 
         public Builder() {}
 
@@ -106,12 +154,14 @@ public final class CameraCompatibilityInfo implements Parcelable {
          * `android.view.Surface.Rotation` enum. If none, the value is
          * `android.app.WindowConfiguration.ROTATION_UNDEFINED`.
          */
+        @NonNull
         public Builder setRotateAndCropRotation(int rotateAndCropRotation) {
             mRotateAndCropRotation = rotateAndCropRotation;
             return this;
         }
 
         /** Sets whether camera sensor orientation should be sandboxed (usually to portrait). */
+        @NonNull
         public Builder setShouldOverrideSensorOrientation(boolean shouldOverrideSensorOrientation) {
             mShouldOverrideSensorOrientation = shouldOverrideSensorOrientation;
             return this;
@@ -121,6 +171,7 @@ public final class CameraCompatibilityInfo implements Parcelable {
          * Sets whether camera activity should be letterboxed, i.e. whether app bounds should be
          * changed.
          */
+        @NonNull
         public Builder setShouldLetterboxForCameraCompat(boolean shouldLetterboxForCameraCompat) {
             mShouldLetterboxForCameraCompat = shouldLetterboxForCameraCompat;
             return this;
@@ -131,17 +182,48 @@ public final class CameraCompatibilityInfo implements Parcelable {
          *  should not be applied, the value should be
          *  `android.app.WindowConfiguration.ROTATION_UNDEFINED`.
          */
+        @NonNull
         public Builder setDisplayRotationSandbox(int displayRotationSandbox) {
             mDisplayRotationSandbox = displayRotationSandbox;
             return this;
         }
 
+        /**
+         * Whether rotating the camera buffers to counter the display rotation is allowed.
+         *
+         * <p> This value is often set to {@code false} when display rotation is sandboxed for
+         * compatibility. Since this rotation is not real for the display, native transform can
+         * rotate the buffers incorrectly. Additionally, for camera compat, display sandboxing and
+         * rotate-and-crop are often applied together so the apps do not have to apply any
+         * display-based transformations.
+         */
+        @NonNull
+        public Builder setShouldAllowTransformInverseDisplay(boolean
+                shouldAllowTransformInverseDisplay) {
+            mShouldAllowTransformInverseDisplay = shouldAllowTransformInverseDisplay;
+            return this;
+        }
+
+        /**
+         * Sets whether the lens facing should be overridden.
+         */
+        @Hide
+        @NonNull
+        @SuppressLint("UnflaggedApi")
+        public Builder setShouldOverrideLensFacingFrontToBack(
+                boolean shouldOverrideLensFacingFrontToBack) {
+            mShouldOverrideLensFacingFrontToBack = shouldOverrideLensFacingFrontToBack;
+            return this;
+        }
+
         /** Builds a {@link CameraCompatibilityInfo} object. */
+        @NonNull
         public CameraCompatibilityInfo build() {
             return new CameraCompatibilityInfo(this);
         }
     }
 
+    @NonNull
     public static final Creator<CameraCompatibilityInfo> CREATOR =
             new Creator<CameraCompatibilityInfo>() {
                 @Override
@@ -166,13 +248,16 @@ public final class CameraCompatibilityInfo implements Parcelable {
         dest.writeBoolean(mShouldOverrideSensorOrientation);
         dest.writeBoolean(mShouldLetterboxForCameraCompat);
         dest.writeInt(mDisplayRotationSandbox);
+        dest.writeBoolean(mShouldAllowTransformInverseDisplay);
+        dest.writeBoolean(mShouldOverrideLensFacingFrontToBack);
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(mRotateAndCropRotation,
                 mShouldOverrideSensorOrientation, mShouldLetterboxForCameraCompat,
-                mDisplayRotationSandbox);
+                mDisplayRotationSandbox, mShouldAllowTransformInverseDisplay,
+                mShouldOverrideLensFacingFrontToBack);
     }
 
     @Override
@@ -186,7 +271,10 @@ public final class CameraCompatibilityInfo implements Parcelable {
         return mRotateAndCropRotation == that.mRotateAndCropRotation
                 && mShouldOverrideSensorOrientation == that.mShouldOverrideSensorOrientation
                 && mShouldLetterboxForCameraCompat == that.mShouldLetterboxForCameraCompat
-                && mDisplayRotationSandbox == that.mDisplayRotationSandbox;
+                && mDisplayRotationSandbox == that.mDisplayRotationSandbox
+                && mShouldAllowTransformInverseDisplay == that.mShouldAllowTransformInverseDisplay
+                && mShouldOverrideLensFacingFrontToBack ==
+                        that.mShouldOverrideLensFacingFrontToBack;
     }
 
     /** Whether any camera compat mode changes are requested via this object. */
@@ -195,7 +283,9 @@ public final class CameraCompatibilityInfo implements Parcelable {
         return cameraCompatMode.mRotateAndCropRotation != ROTATION_UNDEFINED
                 || cameraCompatMode.mShouldOverrideSensorOrientation
                 || cameraCompatMode.mShouldLetterboxForCameraCompat
-                || cameraCompatMode.mDisplayRotationSandbox != ROTATION_UNDEFINED;
+                || cameraCompatMode.mDisplayRotationSandbox != ROTATION_UNDEFINED
+                || !cameraCompatMode.mShouldAllowTransformInverseDisplay
+                || cameraCompatMode.mShouldOverrideLensFacingFrontToBack;
     }
 
     /** Changes the WindowConfiguration display rotation for the given configuration. */
@@ -212,6 +302,8 @@ public final class CameraCompatibilityInfo implements Parcelable {
                 + ", mShouldOverrideSensorOrientation=" + mShouldOverrideSensorOrientation
                 + ", mShouldLetterboxForCameraCompat=" + mShouldLetterboxForCameraCompat
                 + ", mDisplayRotationSandbox=" + mDisplayRotationSandbox
+                + ", mShouldAllowTransformInverseDisplay=" + mShouldAllowTransformInverseDisplay
+                + ", mShouldOverrideLensFacingFrontToBack=" + mShouldOverrideLensFacingFrontToBack
                 + '}';
     }
 }

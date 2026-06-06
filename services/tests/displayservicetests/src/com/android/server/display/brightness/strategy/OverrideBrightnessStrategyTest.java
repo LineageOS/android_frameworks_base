@@ -26,6 +26,7 @@ import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.display.DisplayBrightnessState;
+import com.android.server.display.brightness.BrightnessOverride;
 import com.android.server.display.brightness.BrightnessReason;
 import com.android.server.display.brightness.StrategyExecutionRequest;
 
@@ -67,17 +68,17 @@ public class OverrideBrightnessStrategyTest {
 
     @Test
     public void testUpdateBrightnessWhenWindowManagerOverrideIsRequested() {
-        var overrideRequest = new DisplayManagerInternal.DisplayBrightnessOverrideRequest();
-        overrideRequest.brightness = 0.2f;
+        var overrideRequest = new BrightnessOverride(/* brightness= */ 0.2f, "test");
         mOverrideBrightnessStrategy.updateWindowManagerBrightnessOverride(overrideRequest);
         DisplayManagerInternal.DisplayPowerRequest
                 displayPowerRequest = new DisplayManagerInternal.DisplayPowerRequest();
         displayPowerRequest.screenBrightnessOverride = BRIGHTNESS_INVALID_FLOAT;
         BrightnessReason brightnessReason = new BrightnessReason();
         brightnessReason.setReason(BrightnessReason.REASON_OVERRIDE);
+        brightnessReason.setTag("test");
         DisplayBrightnessState expectedDisplayBrightnessState =
                 new DisplayBrightnessState.Builder()
-                        .setBrightness(overrideRequest.brightness)
+                        .setBrightness(overrideRequest.brightness())
                         .setBrightnessReason(brightnessReason)
                         .setDisplayBrightnessStrategyName(mOverrideBrightnessStrategy.getName())
                         .build();
@@ -91,13 +92,7 @@ public class OverrideBrightnessStrategyTest {
 
     @Test
     public void testUpdateWindowManagerBrightnessOverride() {
-        var request = new DisplayManagerInternal.DisplayBrightnessOverrideRequest();
-        assertThat(mOverrideBrightnessStrategy.updateWindowManagerBrightnessOverride(request))
-                .isFalse();
-        assertThat(mOverrideBrightnessStrategy.getWindowManagerBrightnessOverride())
-                .isEqualTo(BRIGHTNESS_INVALID_FLOAT);
-
-        request.brightness = 0.2f;
+        var request = new BrightnessOverride(/* brightness= */ 0.2f, "test");
         assertThat(mOverrideBrightnessStrategy.updateWindowManagerBrightnessOverride(request))
                 .isTrue();
         assertThat(mOverrideBrightnessStrategy.getWindowManagerBrightnessOverride())
@@ -109,6 +104,7 @@ public class OverrideBrightnessStrategyTest {
         assertThat(mOverrideBrightnessStrategy.getWindowManagerBrightnessOverride())
                 .isEqualTo(0.2f);
 
+        // Remove the override
         assertThat(mOverrideBrightnessStrategy.updateWindowManagerBrightnessOverride(null))
                 .isTrue();
         assertThat(mOverrideBrightnessStrategy.getWindowManagerBrightnessOverride())

@@ -17,12 +17,14 @@
 package com.android.systemui.dagger;
 
 import android.content.Context;
+import android.os.Looper;
 
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.logging.UiEventLogger;
 import com.android.internal.logging.UiEventLoggerImpl;
 import com.android.internal.util.NotificationMessagingUtil;
 import com.android.internal.widget.LockPatternUtils;
+import com.android.systemui.dagger.qualifiers.Main;
 
 import dagger.Module;
 import dagger.Provides;
@@ -37,8 +39,10 @@ public class AndroidInternalsModule {
     /** */
     @Provides
     @Singleton
-    public LockPatternUtils provideLockPatternUtils(Context context) {
-        return new LockPatternUtils(context);
+    public LockPatternUtils provideLockPatternUtils(Context context, @Main Looper mainLooper) {
+        // We explicitly pass the main looper to ensure it has a handler associated with the main
+        // thread, regardless of the thread this is instantiated on.
+        return new LockPatternUtils(context, mainLooper);
     }
 
     /** */

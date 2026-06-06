@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.SystemProperties;
@@ -25,8 +26,8 @@ import android.os.SystemProperties;
  * error.  System properties should be reliable but there have been reports of failures in the set()
  * command on lower-end devices.  Clients may want to use this method instead of calling
  * {@link SystemProperties.set} directly.
- * @hide
  */
+@Hide
 public class SystemPropertySetter {
 
     /**

@@ -1,3 +1,4 @@
-include platform/frameworks/base:/core/java/android/app/supervision/OWNERS
+include platform/frameworks/base:/SUPERVISION_OWNERS
 
+cthom@google.com
 yvonnejiang@google.com

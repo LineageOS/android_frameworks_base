@@ -20,6 +20,7 @@ import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.view.WindowManager.TransitionType;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,9 +36,8 @@ import android.view.WindowManager;
  * A parcelable filter that can be used for rerouting transitions to a remote. This is a local
  * representation so that the transition system doesn't need to make blocking queries over
  * binder.
- *
- * @hide
  */
+@Hide
 public final class TransitionFilter implements Parcelable {
 
     /** The associated requirement doesn't care about the z-order. */
@@ -45,7 +45,7 @@ public final class TransitionFilter implements Parcelable {
     /** The associated requirement only matches the top-most (z-order) container. */
     public static final int CONTAINER_ORDER_TOP = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "CONTAINER_ORDER_" }, value = {
             CONTAINER_ORDER_ANY,
             CONTAINER_ORDER_TOP,
@@ -70,6 +70,24 @@ public final class TransitionFilter implements Parcelable {
     @Nullable public Requirement[] mRequirements = null;
 
     public TransitionFilter() {
+    }
+
+    /**
+     * Copy constructor for TransitionFilter. Performs a deep copy of the filter and its
+     * requirements.
+     */
+    public TransitionFilter(@NonNull TransitionFilter other) {
+        if (other.mTypeSet != null) {
+            mTypeSet = other.mTypeSet.clone();
+        }
+        mFlags = other.mFlags;
+        mNotFlags = other.mNotFlags;
+        if (other.mRequirements != null) {
+            mRequirements = new Requirement[other.mRequirements.length];
+            for (int i = 0; i < other.mRequirements.length; ++i) {
+                mRequirements[i] = new Requirement(other.mRequirements[i]);
+            }
+        }
     }
 
     private TransitionFilter(Parcel in) {
@@ -110,8 +128,8 @@ public final class TransitionFilter implements Parcelable {
         return true;
     }
 
+    @Hide
     @Override
-    /** @hide */
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeIntArray(mTypeSet);
         dest.writeInt(mFlags);
@@ -133,8 +151,8 @@ public final class TransitionFilter implements Parcelable {
                 }
             };
 
+    @Hide
     @Override
-    /** @hide */
     public int describeContents() {
         return 0;
     }
@@ -149,7 +167,7 @@ public final class TransitionFilter implements Parcelable {
             }
         }
         sb.append("] flags=0x" + Integer.toHexString(mFlags));
-        sb.append("] notFlags=0x" + Integer.toHexString(mNotFlags));
+        sb.append(" notFlags=0x" + Integer.toHexString(mNotFlags));
         sb.append(" checks=[");
         if (mRequirements != null) {
             for (int i = 0; i < mRequirements.length; ++i) {
@@ -190,7 +208,33 @@ public final class TransitionFilter implements Parcelable {
 
         public int mWindowingMode = WINDOWING_MODE_UNDEFINED;
 
+        /** If true, this requirement only matches tasks moving between displays. */
+        public boolean mIsCrossDisplayMove = false;
+
         public Requirement() {
+        }
+
+        /**
+         * Copy constructor for Requirement. Performs a deep copy of the requirement's fields.
+         */
+        public Requirement(@NonNull Requirement other) {
+            mActivityType = other.mActivityType;
+            mMustBeIndependent = other.mMustBeIndependent;
+            mNot = other.mNot;
+            if (other.mModes != null) {
+                mModes = other.mModes.clone();
+            }
+            mFlags = other.mFlags;
+            mMustBeTask = other.mMustBeTask;
+            mOrder = other.mOrder;
+            // ComponentName and Boolean are immutable.
+            // IBinder is a reference, so shallow copy is fine.
+            mTopActivity = other.mTopActivity;
+            mLaunchCookie = other.mLaunchCookie;
+            mCustomAnimation = other.mCustomAnimation;
+            mTaskFragmentToken = other.mTaskFragmentToken;
+            mWindowingMode = other.mWindowingMode;
+            mIsCrossDisplayMove = other.mIsCrossDisplayMove;
         }
 
         private Requirement(Parcel in) {
@@ -208,6 +252,7 @@ public final class TransitionFilter implements Parcelable {
             mCustomAnimation = customAnimRaw == 0 ? null : Boolean.valueOf(customAnimRaw == 2);
             mTaskFragmentToken = in.readStrongBinder();
             mWindowingMode = in.readInt();
+            mIsCrossDisplayMove = in.readBoolean();
         }
 
         /** Go through changes and find if at-least one change matches this filter */
@@ -276,6 +321,11 @@ public final class TransitionFilter implements Parcelable {
                         continue;
                     }
                 }
+                if (mIsCrossDisplayMove) {
+                    if (change.getTaskInfo() == null || !change.isCrossDisplay()) {
+                        continue;
+                    }
+                }
                 return true;
             }
             return false;
@@ -313,8 +363,8 @@ public final class TransitionFilter implements Parcelable {
                     && matchesCookie(request.getTriggerTask());
         }
 
+        @Hide
         @Override
-        /** @hide */
         public void writeToParcel(@NonNull Parcel dest, int flags) {
             dest.writeInt(mActivityType);
             dest.writeBoolean(mMustBeIndependent);
@@ -329,6 +379,7 @@ public final class TransitionFilter implements Parcelable {
             dest.writeInt(customAnimRaw);
             dest.writeStrongBinder(mTaskFragmentToken);
             dest.writeInt(mWindowingMode);
+            dest.writeBoolean(mIsCrossDisplayMove);
         }
 
         @NonNull
@@ -345,8 +396,8 @@ public final class TransitionFilter implements Parcelable {
                     }
                 };
 
+        @Hide
         @Override
-        /** @hide */
         public int describeContents() {
             return 0;
         }
@@ -378,6 +429,7 @@ public final class TransitionFilter implements Parcelable {
             }
             out.append(" windowingMode="
                     + WindowConfiguration.windowingModeToString(mWindowingMode));
+            out.append(" isCrossDisplayMove=" + mIsCrossDisplayMove);
             out.append("}");
             return out.toString();
         }

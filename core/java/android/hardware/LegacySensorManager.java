@@ -18,6 +18,7 @@ package android.hardware;
 
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import android.annotation.Hide;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.view.IRotationWatcher;
@@ -29,8 +30,8 @@ import java.util.List;
 
 /**
  * Helper class for implementing the legacy sensor manager API.
- * @hide
  */
+@Hide
 @SuppressWarnings("deprecation")
 final class LegacySensorManager {
     private static boolean sInitialized;

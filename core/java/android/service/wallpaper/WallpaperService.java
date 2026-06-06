@@ -16,9 +16,6 @@
 
 package android.service.wallpaper;
 
-import static android.app.Flags.FLAG_LIVE_WALLPAPER_CONTENT_HANDLING;
-import static android.app.Flags.enableWallpaperTransformSurfaceControlCommand;
-import static android.app.Flags.liveWallpaperContentHandling;
 import static android.app.WallpaperManager.COMMAND_FREEZE;
 import static android.app.WallpaperManager.COMMAND_TRANSFORM_SURFACE_CONTROL;
 import static android.app.WallpaperManager.COMMAND_UNFREEZE;
@@ -29,14 +26,13 @@ import static android.graphics.Matrix.MSKEW_X;
 import static android.graphics.Matrix.MSKEW_Y;
 import static android.view.View.SYSTEM_UI_FLAG_VISIBLE;
 import static android.view.WindowManager.LayoutParams.TYPE_WALLPAPER;
-import static android.view.flags.Flags.disableDrawWakeLock;
 
 import android.animation.AnimationHandler;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
-import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -229,9 +225,8 @@ public abstract class WallpaperService extends Service {
      * when the QSS is opened. However, on Wear 7 (SDK 37) and above, 1P watch faces
      * will be expected to either implement their own scaling, or to override this
      * method to allow the WallpaperController to continue to scale for them.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)
     public static final long WEAROS_WALLPAPER_HANDLES_SCALING = 272527315L;
@@ -362,6 +357,7 @@ public abstract class WallpaperService extends Service {
         @GuardedBy("mLock")
         private EngineWindowPage[] mWindowPages = new EngineWindowPage[0];
         private Bitmap mLastScreenshot;
+        private boolean mEnableWallpaperLocalColorExtraction;
         private boolean mResetWindowPages;
 
         MotionEvent mPendingMove;
@@ -378,6 +374,7 @@ public abstract class WallpaperService extends Service {
         private int mDisplayState;
 
         private float mCustomDimAmount = 0f;
+        private float mCustomPersistedDimAmount = 0f;
         private float mWallpaperDimAmount = 0f;
         private float mPreviousWallpaperDimAmount = mWallpaperDimAmount;
         private float mDefaultDimAmount = 0.05f;
@@ -386,12 +383,12 @@ public abstract class WallpaperService extends Service {
         // The hiearchy is the following:
         //   mSurfaceControl <- mTransformSurfaceControl <- mBbqSurfaceControl
         SurfaceControl mTransformSurfaceControl;
+        @GuardedBy("mSurfaceReleaseLock")
         BLASTBufferQueue mBlastBufferQueue;
         IBinder mBbqApplyToken = new Binder();
         private SurfaceControl mScreenshotSurfaceControl;
         private Point mScreenshotSize = new Point();
 
-        private final boolean mEnableTransformSurfaceControlCommand;
         private final boolean mDisableDrawWakeLock;
 
         final BaseSurfaceHolder mSurfaceHolder = new BaseSurfaceHolder() {
@@ -406,13 +403,13 @@ public abstract class WallpaperService extends Service {
 
             @Override
             public void onRelayoutContainer() {
-                Message msg = mCaller.obtainMessage(MSG_UPDATE_SURFACE);
+                Message msg = mCaller.obtainMessageI(MSG_UPDATE_SURFACE, /* forceRelayout= */ 1);
                 mCaller.sendMessage(msg);
             }
 
             @Override
             public void onUpdateSurface() {
-                Message msg = mCaller.obtainMessage(MSG_UPDATE_SURFACE);
+                Message msg = mCaller.obtainMessageI(MSG_UPDATE_SURFACE, /* forceRelayout= */ 1);
                 mCaller.sendMessage(msg);
             }
 
@@ -579,15 +576,13 @@ public abstract class WallpaperService extends Service {
          *
          * @param clockFunction Supplies current times in millis.
          * @param handler Used for posting/deferring asynchronous calls.
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public Engine(Supplier<Long> clockFunction, Handler handler) {
             mClockFunction = clockFunction;
             mHandler = handler;
-            mEnableTransformSurfaceControlCommand = enableWallpaperTransformSurfaceControlCommand();
-            mDisableDrawWakeLock = CompatChanges.isChangeEnabled(DISABLE_DRAW_WAKE_LOCK_WALLPAPER)
-                    && disableDrawWakeLock();
+            mDisableDrawWakeLock = CompatChanges.isChangeEnabled(DISABLE_DRAW_WAKE_LOCK_WALLPAPER);
         }
 
         /**
@@ -638,8 +633,8 @@ public abstract class WallpaperService extends Service {
          * {@link #removeLocalColorsAreas(List)}
          * When local colors change, call {@link #notifyLocalColorsChanged(List, List)}
          * See {@link com.android.systemui.wallpapers.ImageWallpaper} for an example
-         * @hide
          */
+        @Hide
         public boolean supportsLocalColorExtraction() {
             return false;
         }
@@ -656,7 +651,6 @@ public abstract class WallpaperService extends Service {
         /**
          * Returns true if this engine is running in ambient mode -- that is,
          * it is being shown in low power mode, on always on display.
-         * @hide
          */
         @SystemApi
         public boolean isInAmbientMode() {
@@ -668,9 +662,8 @@ public abstract class WallpaperService extends Service {
          * will zoom in the wallpaper by default and zoom it out as the user interacts,
          * to create depth. Otherwise, zoom will have to be handled manually
          * in {@link #onZoomChanged(float)}.
-         *
-         * @hide
          */
+        @Hide
         public boolean shouldZoomOutWallpaper() {
             return mIsWearOs && !CompatChanges.isChangeEnabled(WEAROS_WALLPAPER_HANDLES_SCALING);
         }
@@ -680,9 +673,8 @@ public abstract class WallpaperService extends Service {
          * If true is returned, the engine will not report shown until rendering finished is
          * reported. Otherwise, the engine will report shown immediately right after redraw phase
          * in {@link #updateSurface(boolean, boolean, boolean)}.
-         *
-         * @hide
          */
+        @Hide
         public boolean shouldWaitForEngineShown() {
             return false;
         }
@@ -690,9 +682,8 @@ public abstract class WallpaperService extends Service {
         /**
          * Reports the rendering is finished, stops waiting, then invokes
          * {@link IWallpaperEngineWrapper#reportShown()}.
-         *
-         * @hide
          */
+        @Hide
         public void reportEngineShown(boolean waitForEngineShown) {
             if (mIWallpaperEngine.mShownReported) return;
             Trace.beginSection("WPMS.reportEngineShown-" + waitForEngineShown);
@@ -723,7 +714,8 @@ public abstract class WallpaperService extends Service {
                     ? (mWindowFlags&~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE)
                     : (mWindowFlags|WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
             if (mCreated) {
-                updateSurface(false, -1, false);
+                Message msg = mCaller.obtainMessageI(MSG_UPDATE_SURFACE, /* forceRelayout= */ 0);
+                mCaller.sendMessage(msg);
             }
         }
 
@@ -738,15 +730,16 @@ public abstract class WallpaperService extends Service {
         public void setOffsetNotificationsEnabled(boolean enabled) {
             mWindowPrivateFlags = enabled
                     ? (mWindowPrivateFlags |
-                        WindowManager.LayoutParams.PRIVATE_FLAG_WANTS_OFFSET_NOTIFICATIONS)
+                    WindowManager.LayoutParams.PRIVATE_FLAG_WANTS_OFFSET_NOTIFICATIONS)
                     : (mWindowPrivateFlags &
-                        ~WindowManager.LayoutParams.PRIVATE_FLAG_WANTS_OFFSET_NOTIFICATIONS);
+                            ~WindowManager.LayoutParams.PRIVATE_FLAG_WANTS_OFFSET_NOTIFICATIONS);
             if (mCreated) {
-                updateSurface(false, -1, false);
+                Message msg = mCaller.obtainMessageI(MSG_UPDATE_SURFACE, /* forceRelayout= */ 0);
+                mCaller.sendMessage(msg);
             }
         }
 
-        /** @hide */
+        @Hide
         public void setShowForAllUsers(boolean show) {
             mWindowPrivateFlags = show
                     ? (mWindowPrivateFlags
@@ -758,7 +751,7 @@ public abstract class WallpaperService extends Service {
             }
         }
 
-        /** {@hide} */
+        @Hide
         @UnsupportedAppUsage
         public void setFixedSizeAllowed(boolean allowed) {
             mFixedSizeAllowed = allowed;
@@ -766,8 +759,8 @@ public abstract class WallpaperService extends Service {
 
         /**
          * Returns the current scale of the surface
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public float getZoom() {
             return mZoom;
@@ -866,7 +859,6 @@ public abstract class WallpaperService extends Service {
          *
          * @see #isInAmbientMode()
          * @see WallpaperInfo#supportsAmbientMode()
-         * @hide
          */
         @SystemApi
         @MainThread
@@ -876,8 +868,8 @@ public abstract class WallpaperService extends Service {
         /**
          * Called when the dim amount of the wallpaper changed. This can be used to recompute the
          * wallpaper colors based on the new dim, and call {@link #notifyColorsChanged()}.
-         * @hide
          */
+        @Hide
         public void onDimAmountChanged(float dimAmount) {
         }
 
@@ -955,7 +947,6 @@ public abstract class WallpaperService extends Service {
          * unchanged
          */
         @Nullable
-        @FlaggedApi(FLAG_LIVE_WALLPAPER_CONTENT_HANDLING)
         public WallpaperDescription onApplyWallpaper(@SetWallpaperFlags int which) {
             return null;
         }
@@ -985,8 +976,11 @@ public abstract class WallpaperService extends Service {
 
             try {
                 final WallpaperColors newColors = onComputeColors();
+                final WallpaperColors persistedColors;
+                persistedColors = computeColorsWithDim(mCustomPersistedDimAmount);
                 if (mConnection != null) {
-                    mConnection.onWallpaperColorsChanged(newColors, mDisplay.getDisplayId());
+                    mConnection.onWallpaperColorsChanged(newColors, mDisplay.getDisplayId(),
+                            persistedColors);
                 } else {
                     Log.w(TAG, "Can't notify system because wallpaper connection "
                             + "was not established.");
@@ -1017,11 +1011,24 @@ public abstract class WallpaperService extends Service {
         }
 
         /**
+         * Compute the colors the wallpaper would have if a dim of {@link dimAmount} was applied to
+         * it. This is only meant to be implemented by ImageWallpaper, which has its colors
+         * persisted by WallpaperManagerService.
+         *
+         * @return Wallpaper colors to be persisted.
+         */
+        @Hide
+        @MainThread
+        public @Nullable WallpaperColors computeColorsWithDim(float dimAmount) {
+            return null;
+        }
+
+        /**
          * Send the changed local color areas for the connection
          * @param regions
          * @param colors
-         * @hide
          */
+        @Hide
         public void notifyLocalColorsChanged(@NonNull List<RectF> regions,
                 @NonNull List<WallpaperColors> colors)
                 throws RuntimeException {
@@ -1059,16 +1066,21 @@ public abstract class WallpaperService extends Service {
                     && (colorHints & WallpaperColors.HINT_SUPPORTS_DARK_THEME) == 0);
 
             // Recompute dim in case it changed compared to the previous WallpaperService
-            updateWallpaperDimming(mCustomDimAmount);
+            updateWallpaperDimming(mCustomDimAmount, mCustomPersistedDimAmount);
         }
 
         /**
          * Update the dim amount of the wallpaper by updating the surface.
          *
-         * @param dimAmount Float amount between [0.0, 1.0] to dim the wallpaper.
+         * @param resolvedDimAmount Float amount between [0.0, 1.0] to dim the wallpaper.
+         * @param persistedDimAmount Float amount between [0.0, 1.0] to be saved in wallpaper data
+         *                           and persisted with the user settings. This can be different
+         *                           because there can be temporary dim amount to only apply but not
+         *                           persist.
          */
-        private void updateWallpaperDimming(float dimAmount) {
-            mCustomDimAmount = Math.min(1f, dimAmount);
+        private void updateWallpaperDimming(float resolvedDimAmount, float persistedDimAmount) {
+            mCustomDimAmount = Math.min(1f, resolvedDimAmount);
+            mCustomPersistedDimAmount = Math.min(1f, persistedDimAmount);
 
             // If default dim is enabled, the actual dim amount is at least the default dim amount
             mWallpaperDimAmount = (!mShouldDimByDefault) ? mCustomDimAmount
@@ -1123,8 +1135,8 @@ public abstract class WallpaperService extends Service {
         /**
          * Sets internal engine state. Only for testing.
          * @param created {@code true} or {@code false}.
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public void setCreated(boolean created) {
             mCreated = created;
@@ -1183,10 +1195,10 @@ public abstract class WallpaperService extends Service {
         /**
          * Set the wallpaper zoom to the given value. This value will be ignored when in ambient
          * mode (and zoom will be reset to 0).
-         * @hide
          * @param zoom between 0 and 1 (inclusive) indicating fully zoomed in to fully zoomed out
          *              respectively.
          */
+        @Hide
         @VisibleForTesting
         public void setZoom(float zoom) {
             if (DEBUG) {
@@ -1313,7 +1325,7 @@ public abstract class WallpaperService extends Service {
                                 mTempControls);
                         if (mSession.addToDisplay(mWindow, mLayout, View.VISIBLE,
                                 mDisplay.getDisplayId(), WindowInsets.Type.defaultVisible(),
-                                inputChannel, addRes) < 0) {
+                                inputChannel, addRes) < WindowManagerGlobal.ADD_OKAY) {
                             Log.w(TAG, "Failed to add window while updating wallpaper surface.");
                             return;
                         }
@@ -1327,6 +1339,9 @@ public abstract class WallpaperService extends Service {
 
                         mInputEventReceiver = new WallpaperInputEventReceiver(
                                 inputChannel, Looper.myLooper());
+                        if (WindowManager.useClientSurface()) {
+                            initializeSurface(true /* useClientSurface */);
+                        }
                     }
 
                     mSurfaceHolder.mSurfaceLock.lock();
@@ -1337,9 +1352,16 @@ public abstract class WallpaperService extends Service {
                     } else {
                         mLayout.surfaceInsets.set(0, 0, 0, 0);
                     }
-                    final int relayoutResult = mSession.relayout(mWindow, mLayout, mWidth, mHeight,
-                            View.VISIBLE, 0, 0, mAlwaysSeqId ? seqId : 0,
-                            mRelayoutResult, mSurfaceControl);
+                    int relayoutResult = 0;
+                    if (WindowManager.useClientSurface()) {
+                        mSession.relayout2(mWindow, mLayout, mWidth, mHeight,
+                                View.VISIBLE, 0, 0, mAlwaysSeqId ? seqId : 0,
+                                mSurfaceControl, mRelayoutResult);
+                    } else {
+                        relayoutResult = mSession.relayout(mWindow, mLayout, mWidth, mHeight,
+                                View.VISIBLE, 0, 0, mAlwaysSeqId ? seqId : 0,
+                                mRelayoutResult, mSurfaceControl);
+                    }
                     final Rect outMaxBounds = mMergedConfiguration.getMergedConfiguration()
                             .windowConfiguration.getMaxBounds();
                     if (!outMaxBounds.equals(maxBounds)) {
@@ -1368,36 +1390,7 @@ public abstract class WallpaperService extends Service {
                             (mDisplay.getInstallOrientation() + mDisplay.getRotation()) % 4);
                         mSurfaceControl.setTransformHint(transformHint);
                         if (mBbqSurfaceControl == null) {
-                            if (mEnableTransformSurfaceControlCommand) {
-                                mTransformSurfaceControl = new SurfaceControl.Builder()
-                                        .setName("Wallpaper Transform wrapper")
-                                        .setHidden(false)
-                                        .setParent(mSurfaceControl)
-                                        .setCallsite("Wallpaper#relayout")
-                                        .build();
-                            }
-                            mBbqSurfaceControl = new SurfaceControl.Builder()
-                                    .setName("Wallpaper BBQ wrapper")
-                                    .setHidden(false)
-                                    .setBLASTLayer()
-                                    .setParent(mEnableTransformSurfaceControlCommand
-                                            ? mTransformSurfaceControl : mSurfaceControl)
-                                    .setCallsite("Wallpaper#relayout")
-                                    .build();
-                            SurfaceControl.Transaction transaction =
-                                    new SurfaceControl.Transaction();
-                            final int frameRateCompat = getResources().getInteger(
-                                    R.integer.config_wallpaperFrameRateCompatibility);
-                            if (DEBUG) {
-                                Log.d(TAG, "Set frame rate compatibility value for Wallpaper: "
-                                        + frameRateCompat);
-                            }
-                            transaction.setDefaultFrameRateCompatibility(mBbqSurfaceControl,
-                                    frameRateCompat).apply();
-                            if (mEnableTransformSurfaceControlCommand) {
-                                // TODO: b/406967924 - remove after creating public APIs
-                                sendTransformSurfaceControl();
-                            }
+                            initializeSurface(false /* useClientSurface */);
                         }
                         // Propagate transform hint from WM, so we can use the right hint for the
                         // first frame.
@@ -1602,6 +1595,42 @@ public abstract class WallpaperService extends Service {
             }
         }
 
+        private void initializeSurface(boolean useClientSurface) {
+            if (useClientSurface) {
+                mSurfaceControl = new SurfaceControl.Builder()
+                        .setName(TAG + "-" + mLayout.packageName)
+                        .setHidden(false)
+                        .setContainerLayer()
+                        .setNotAddToRoot()
+                        .setCallsite("Wallpaper#initializeSurface")
+                        .build();
+            }
+            mTransformSurfaceControl = new SurfaceControl.Builder()
+                    .setName("Wallpaper Transform wrapper")
+                    .setHidden(false)
+                    .setParent(mSurfaceControl)
+                    .setCallsite("Wallpaper#initializeSurface")
+                    .build();
+            mBbqSurfaceControl = new SurfaceControl.Builder()
+                    .setName("Wallpaper BBQ wrapper")
+                    .setHidden(false)
+                    .setBLASTLayer()
+                    .setParent(mTransformSurfaceControl)
+                    .setCallsite("Wallpaper#initializeSurface")
+                    .build();
+            final SurfaceControl.Transaction transaction = new SurfaceControl.Transaction();
+            final int frameRateCompat = getResources().getInteger(
+                    R.integer.config_wallpaperFrameRateCompatibility);
+            if (DEBUG) {
+                Log.d(TAG, "Set frame rate compatibility value for Wallpaper: "
+                        + frameRateCompat);
+            }
+            transaction.setDefaultFrameRateCompatibility(mBbqSurfaceControl,
+                    frameRateCompat).apply();
+            // TODO: b/406967924 - remove after creating public APIs
+            sendTransformSurfaceControl();
+        }
+
         private void sendTransformSurfaceControl() {
             final Bundle extras = new Bundle();
             extras.putParcelable(COMMAND_TRANSFORM_SURFACE_CONTROL, mTransformSurfaceControl);
@@ -1647,13 +1676,14 @@ public abstract class WallpaperService extends Service {
             mSurfaceHolder.setSizeFromLayout();
             mInitializing = true;
             mSession = WindowManagerGlobal.getWindowSession();
+            mEnableWallpaperLocalColorExtraction =
+                    getResources().getBoolean(
+                            R.bool.config_enableWallpaperLocalColorExtraction);
 
             mWindow.setSession(mSession);
 
             mLayout.packageName = getPackageName();
             if (com.android.server.display.feature.flags.Flags
-                    .displayListenerPerformanceImprovements()
-                    && com.android.server.display.feature.flags.Flags
                     .committedStateSeparateEvent()) {
                 mIWallpaperEngine.mDisplayManager.registerDisplayListener(mDisplayListener,
                         mCaller.getHandler(), DisplayManager.EVENT_TYPE_DISPLAY_CHANGED,
@@ -1707,8 +1737,8 @@ public abstract class WallpaperService extends Service {
          *
          * @param inAmbientMode {@code true} if in ambient mode.
          * @param animationDuration For how long the transition will last, in ms.
-         * @hide
          */
+        @Hide
         @VisibleForTesting
         public void doAmbientModeChanged(boolean inAmbientMode, long animationDuration) {
             if (!mDestroyed) {
@@ -1861,6 +1891,12 @@ public abstract class WallpaperService extends Service {
          * {@link #PROCESS_LOCAL_COLORS_INTERVAL_MS} between two calls.
          */
         private void processLocalColors() {
+            if (!mEnableWallpaperLocalColorExtraction) {
+                if (DEBUG) {
+                    Log.d(TAG, "Local color extraction is not enabled. Returning early");
+                }
+                return;
+            }
             if (mProcessLocalColorsPending.compareAndSet(false, true)) {
                 final long now = mClockFunction.get();
                 final long timeSinceLastColorProcess = now - mLastProcessLocalColorsTimestamp;
@@ -1980,7 +2016,6 @@ public abstract class WallpaperService extends Service {
 
         void updatePage(EngineWindowPage currentPage, Set<RectF> areas, int pageIndx, int numPages,
                 float wallpaperDimAmount) {
-
             // in case the clock is zero, we start with negative time
             long current = SystemClock.elapsedRealtime() - DEFAULT_UPDATE_SCREENSHOT_DURATION;
             long lapsed = current - currentPage.getLastUpdateTime();
@@ -2141,8 +2176,8 @@ public abstract class WallpaperService extends Service {
         /**
          * Add local colors areas of interest
          * @param regions list of areas
-         * @hide
          */
+        @Hide
         public void addLocalColorsAreas(@NonNull List<RectF> regions) {
             if (supportsLocalColorExtraction()) return;
             if (DEBUG) {
@@ -2159,8 +2194,8 @@ public abstract class WallpaperService extends Service {
         /**
          * Remove local colors areas of interest if they exist
          * @param regions list of areas
-         * @hide
          */
+        @Hide
         public void removeLocalColorsAreas(@NonNull List<RectF> regions) {
             if (supportsLocalColorExtraction()) return;
             mBackgroundHandler.post(() -> {
@@ -2256,8 +2291,7 @@ public abstract class WallpaperService extends Service {
             if (mScreenshotSurfaceControl != null) {
                 new SurfaceControl.Transaction()
                         .remove(mScreenshotSurfaceControl)
-                        .show(mEnableTransformSurfaceControlCommand
-                                ? mTransformSurfaceControl : mBbqSurfaceControl)
+                        .show(mTransformSurfaceControl)
                         .apply();
                 mScreenshotSurfaceControl = null;
             }
@@ -2354,8 +2388,7 @@ public abstract class WallpaperService extends Service {
             // Place on top everything else.
             t.setLayer(mScreenshotSurfaceControl, Integer.MAX_VALUE);
             t.show(mScreenshotSurfaceControl);
-            t.hide(mEnableTransformSurfaceControlCommand
-                    ? mTransformSurfaceControl : mBbqSurfaceControl);
+            t.hide(mTransformSurfaceControl);
             t.apply();
 
             return true;
@@ -2378,9 +2411,7 @@ public abstract class WallpaperService extends Service {
             }
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @VisibleForTesting
         public void detach() {
             if (mDestroyed) {
@@ -2465,26 +2496,33 @@ public abstract class WallpaperService extends Service {
                 };
 
         private Surface getOrCreateBLASTSurface(int width, int height, int format) {
-            if (mBbqSurfaceControl == null || !mBbqSurfaceControl.isValid()) {
-                Log.w(TAG, "Skipping BlastBufferQueue update/create"
-                    + " - invalid surface control");
-                return null;
-            }
+            synchronized (mSurfaceReleaseLock) {
+                if (mBbqSurfaceControl == null || !mBbqSurfaceControl.isValid()) {
+                    Log.w(TAG, "Skipping BlastBufferQueue update/create"
+                            + " - invalid surface control");
+                    return null;
+                }
 
-            Surface ret = null;
-            if (mBlastBufferQueue == null) {
-                mBlastBufferQueue = new BLASTBufferQueue("Wallpaper",
-                        true /* updateDestinationFrame */);
-                mBlastBufferQueue.setApplyToken(mBbqApplyToken);
-                mBlastBufferQueue.update(mBbqSurfaceControl, width, height, format);
-                // We only return the Surface the first time, as otherwise
-                // it hasn't changed and there is no need to update.
-                ret = mBlastBufferQueue.createSurface();
-            } else {
-                mBlastBufferQueue.update(mBbqSurfaceControl, width, height, format);
-            }
+                Surface ret = null;
+                if (mBlastBufferQueue == null) {
+                    mBlastBufferQueue = new BLASTBufferQueue("Wallpaper",
+                            true /* updateDestinationFrame */);
+                    mBlastBufferQueue.setApplyToken(mBbqApplyToken);
+                    mBlastBufferQueue.update(mBbqSurfaceControl, width, height, format);
+                    // We only return the Surface the first time, as otherwise
+                    // it hasn't changed and there is no need to update.
+                    ret = mBlastBufferQueue.createSurface();
+                } else {
+                    mBlastBufferQueue.update(mBbqSurfaceControl, width, height, format);
+                }
 
-            return ret;
+                return ret;
+            }
+        }
+
+        @Hide
+        public SurfaceControl getRenderingSurfaceControl() {
+            return mBbqSurfaceControl;
         }
     }
 
@@ -2492,8 +2530,8 @@ public abstract class WallpaperService extends Service {
      * Returns a Looper which messages such as {@link WallpaperService#DO_ATTACH},
      * {@link WallpaperService#DO_DETACH} etc. are sent to.
      * By default, returns the process's main looper.
-     * @hide
      */
+    @Hide
     @NonNull
     public Looper onProvideEngineLooper() {
         return super.getMainLooper();
@@ -2655,9 +2693,11 @@ public abstract class WallpaperService extends Service {
             mEngine.removeLocalColorsAreas(regions);
         }
 
-        public void applyDimming(float dimAmount) throws RemoteException {
-            Message msg = mCaller.obtainMessageI(MSG_UPDATE_DIMMING,
-                    Float.floatToIntBits(dimAmount));
+        public void applyDimming(float resolvedDimAmount, float persistedDimAmount)
+                throws RemoteException {
+            Message msg = mCaller.obtainMessageII(MSG_UPDATE_DIMMING,
+                    Float.floatToIntBits(resolvedDimAmount),
+                    Float.floatToIntBits(persistedDimAmount));
             mCaller.sendMessage(msg);
         }
 
@@ -2702,11 +2742,7 @@ public abstract class WallpaperService extends Service {
         private void doAttachEngine() {
             Trace.beginSection("WPMS.onCreateEngine");
             Engine engine;
-            if (liveWallpaperContentHandling()) {
-                engine = onCreateEngine(mDescription);
-            } else {
-                engine = onCreateEngine();
-            }
+            engine = onCreateEngine(mDescription);
             Trace.endSection();
             mEngine = engine;
             Trace.beginSection("WPMS.mConnection.attachEngine-" + mDisplayId);
@@ -2786,13 +2822,14 @@ public abstract class WallpaperService extends Service {
                     return;
                 }
                 case MSG_UPDATE_SURFACE:
-                    mEngine.updateSurface(true, -1, false);
+                    mEngine.updateSurface(message.arg1 != 0, -1, false);
                     break;
                 case MSG_ZOOM:
                     mEngine.setZoom(Float.intBitsToFloat(message.arg1));
                     break;
                 case MSG_UPDATE_DIMMING:
-                    mEngine.updateWallpaperDimming(Float.intBitsToFloat(message.arg1));
+                    mEngine.updateWallpaperDimming(Float.intBitsToFloat(message.arg1),
+                            Float.intBitsToFloat(message.arg2));
                     break;
                 case MSG_RESIZE_PREVIEW:
                     mEngine.resizePreview((Rect) message.obj);
@@ -2850,7 +2887,7 @@ public abstract class WallpaperService extends Service {
                     try {
                         WallpaperColors colors = mEngine.onComputeColors();
                         mEngine.setPrimaryWallpaperColors(colors);
-                        mConnection.onWallpaperColorsChanged(colors, mDisplayId);
+                        mConnection.onWallpaperColorsChanged(colors, mDisplayId, colors);
                     } catch (RemoteException e) {
                         // Connection went away, nothing to do in here.
                     }
@@ -3029,7 +3066,6 @@ public abstract class WallpaperService extends Service {
      * @param description content to display
      * @return the rendering engine
      */
-    @FlaggedApi(FLAG_LIVE_WALLPAPER_CONTENT_HANDLING)
     @MainThread
     @Nullable
     public Engine onCreateEngine(@NonNull WallpaperDescription description) {

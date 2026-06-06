@@ -16,14 +16,15 @@
 
 package android.hardware.input;
 
-import static com.android.input.flags.Flags.FLAG_INPUT_DEVICE_VIEW_BEHAVIOR_API;
-import static com.android.input.flags.Flags.FLAG_DEVICE_ASSOCIATIONS;
+import static com.android.hardware.input.Flags.FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION;
 import static com.android.hardware.input.Flags.enableCustomizableInputGestures;
 import static com.android.hardware.input.Flags.keyboardGlyphMap;
+import static com.android.input.flags.Flags.FLAG_DEVICE_ASSOCIATIONS;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -49,6 +50,8 @@ import android.os.InputEventInjectionSync;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.Vibrator;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.util.ArrayMap;
 import android.util.Log;
 import android.view.Display;
 import android.view.InputDevice;
@@ -67,14 +70,21 @@ import android.view.inputmethod.InputMethodSubtype;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.Executor;
 
 /**
  * Provides information about input devices and available key layouts.
  */
 @SystemService(Context.INPUT_SERVICE)
+@RavenwoodKeepWholeClass(conditional = true, comment = """
+        Need to provide an implementation of IInputManager and initialize with
+        InputManagerGlobal#createTestSession before using any of its methods.
+        The behavior of this class fully depends on the provided IInputManager.
+        """)
 public final class InputManager {
     private static final String TAG = "InputManager";
     // To enable these logs, run: 'adb shell setprop log.tag.InputManager DEBUG' (requires restart)
@@ -169,9 +179,8 @@ public final class InputManager {
      * An application can offer additional keyboard glyph maps to the user
      * by declaring a suitable broadcast receiver in its manifest.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_QUERY_KEYBOARD_GLYPH_MAPS =
             "android.hardware.input.action.QUERY_KEYBOARD_GLYPH_MAPS";
@@ -183,17 +192,14 @@ public final class InputManager {
      * Specifies the resource id of a XML resource that describes the keyboard
      * glyph maps that are provided by the application.
      * </p>
-     *
-     * @hide
      */
+    @Hide
     public static final String META_DATA_KEYBOARD_GLYPH_MAPS =
             "android.hardware.input.metadata.KEYBOARD_GLYPH_MAPS";
 
     /**
      * Prevent touches from being consumed by apps if these touches passed through a non-trusted
      * window from a different UID and are considered unsafe.
-     *
-     * @hide
      */
     @TestApi
     @ChangeId
@@ -202,8 +208,8 @@ public final class InputManager {
     /**
      * Input Event Injection Synchronization Mode: None.
      * Never blocks.  Injection is asynchronous and is assumed always to be successful.
-     * @hide
      */
+    @Hide
     public static final int INJECT_INPUT_EVENT_MODE_ASYNC = InputEventInjectionSync.NONE;
 
     /**
@@ -212,21 +218,21 @@ public final class InputManager {
      * determine whether input event injection will be permitted based on the current
      * input focus.  Does not wait for the input event to finish being handled
      * by the application.
-     * @hide
      */
+    @Hide
     public static final int INJECT_INPUT_EVENT_MODE_WAIT_FOR_RESULT =
             InputEventInjectionSync.WAIT_FOR_RESULT;
 
     /**
      * Input Event Injection Synchronization Mode: Wait for finish.
      * Waits for the event to be delivered to the application and handled.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(trackingBug = 171972397)
     public static final int INJECT_INPUT_EVENT_MODE_WAIT_FOR_FINISH =
             InputEventInjectionSync.WAIT_FOR_FINISHED;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "SWITCH_STATE_" }, value = {
             SWITCH_STATE_UNKNOWN,
@@ -235,7 +241,7 @@ public final class InputManager {
     })
     public @interface SwitchState {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "REMAPPABLE_MODIFIER_KEY_" }, value = {
             RemappableModifierKey.REMAPPABLE_MODIFIER_KEY_CTRL_LEFT,
@@ -260,42 +266,70 @@ public final class InputManager {
         int REMAPPABLE_MODIFIER_KEY_CAPS_LOCK = KeyEvent.KEYCODE_CAPS_LOCK;
     }
 
+    @Hide
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(prefix = {"CONTROLLER_BUTTON_"}, value = {
+            ControllerButton.CONTROLLER_BUTTON_A,
+            ControllerButton.CONTROLLER_BUTTON_B,
+            ControllerButton.CONTROLLER_BUTTON_X,
+            ControllerButton.CONTROLLER_BUTTON_Y,
+            ControllerButton.CONTROLLER_BUTTON_L1,
+            ControllerButton.CONTROLLER_BUTTON_R1,
+            ControllerButton.CONTROLLER_BUTTON_L2,
+            ControllerButton.CONTROLLER_BUTTON_R2,
+            ControllerButton.CONTROLLER_BUTTON_SELECT,
+            ControllerButton.CONTROLLER_BUTTON_START,
+            ControllerButton.CONTROLLER_BUTTON_MODE,
+            ControllerButton.CONTROLLER_BUTTON_THUMBSTICK_LEFT,
+            ControllerButton.CONTROLLER_BUTTON_THUMBSTICK_RIGHT,
+    })
+    public @interface ControllerButton {
+        int CONTROLLER_BUTTON_A = KeyEvent.KEYCODE_BUTTON_A;
+        int CONTROLLER_BUTTON_B = KeyEvent.KEYCODE_BUTTON_B;
+        int CONTROLLER_BUTTON_X = KeyEvent.KEYCODE_BUTTON_X;
+        int CONTROLLER_BUTTON_Y = KeyEvent.KEYCODE_BUTTON_Y;
+        int CONTROLLER_BUTTON_L1 = KeyEvent.KEYCODE_BUTTON_L1;
+        int CONTROLLER_BUTTON_R1 = KeyEvent.KEYCODE_BUTTON_R1;
+        int CONTROLLER_BUTTON_L2 = KeyEvent.KEYCODE_BUTTON_L2;
+        int CONTROLLER_BUTTON_R2 = KeyEvent.KEYCODE_BUTTON_R2;
+        int CONTROLLER_BUTTON_SELECT = KeyEvent.KEYCODE_BUTTON_SELECT;
+        int CONTROLLER_BUTTON_START = KeyEvent.KEYCODE_BUTTON_START;
+        int CONTROLLER_BUTTON_MODE = KeyEvent.KEYCODE_BUTTON_MODE;
+        int CONTROLLER_BUTTON_THUMBSTICK_LEFT = KeyEvent.KEYCODE_BUTTON_THUMBL;
+        int CONTROLLER_BUTTON_THUMBSTICK_RIGHT = KeyEvent.KEYCODE_BUTTON_THUMBR;
+    }
+
     /**
      * Custom input gesture result success
-     *
-     * @hide
      */
+    @Hide
     public static final int CUSTOM_INPUT_GESTURE_RESULT_SUCCESS = 1;
 
     /**
      * Custom input gesture error: Input gesture already exists
-     *
-     * @hide
      */
+    @Hide
     public static final int CUSTOM_INPUT_GESTURE_RESULT_ERROR_ALREADY_EXISTS = 2;
 
     /**
      * Custom input gesture error: Input gesture does not exist
-     *
-     * @hide
      */
+    @Hide
     public static final int CUSTOM_INPUT_GESTURE_RESULT_ERROR_DOES_NOT_EXIST = 3;
 
     /**
      * Custom input gesture error: Input gesture is reserved for system action
-     *
-     * @hide
      */
+    @Hide
     public static final int CUSTOM_INPUT_GESTURE_RESULT_ERROR_RESERVED_GESTURE = 4;
 
     /**
      * Custom input gesture error: Failure error code for all other errors/warnings
-     *
-     * @hide
      */
+    @Hide
     public static final int CUSTOM_INPUT_GESTURE_RESULT_ERROR_OTHER = 5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "CUSTOM_INPUT_GESTURE_RESULT_" }, value = {
             CUSTOM_INPUT_GESTURE_RESULT_SUCCESS,
@@ -310,26 +344,26 @@ public final class InputManager {
      * Switch State: Unknown.
      *
      * The system has yet to report a valid value for the switch.
-     * @hide
      */
+    @Hide
     public static final int SWITCH_STATE_UNKNOWN = -1;
 
     /**
      * Switch State: Off.
-     * @hide
      */
+    @Hide
     public static final int SWITCH_STATE_OFF = 0;
 
     /**
      * Switch State: On.
-     * @hide
      */
+    @Hide
     public static final int SWITCH_STATE_ON = 1;
 
     private final InputManagerGlobal mGlobal;
     private final Context mContext;
 
-    /** @hide */
+    @Hide
     public InputManager(Context context) {
         mGlobal = InputManagerGlobal.getInstance();
         mIm = mGlobal.getInputManagerService();
@@ -338,8 +372,8 @@ public final class InputManager {
 
     /**
      * Get the current VelocityTracker strategy.
-     * @hide
      */
+    @Hide
     public String getVelocityTrackerStrategy() {
         return mGlobal.getVelocityTrackerStrategy();
     }
@@ -364,7 +398,6 @@ public final class InputManager {
      * @return the view behavior of the input device with the provided id, or {@code null} if there
      *      is not input device with the provided id.
      */
-    @FlaggedApi(FLAG_INPUT_DEVICE_VIEW_BEHAVIOR_API)
     @Nullable
     public InputDevice.ViewBehavior getInputDeviceViewBehavior(int deviceId) {
         InputDevice device = getInputDevice(deviceId);
@@ -375,8 +408,8 @@ public final class InputManager {
      * Gets information about the input device with the specified descriptor.
      * @param descriptor The input device descriptor.
      * @return The input device or null if not found.
-     * @hide
      */
+    @Hide
     public InputDevice getInputDeviceByDescriptor(String descriptor) {
         return mGlobal.getInputDeviceByDescriptor(descriptor);
     }
@@ -396,9 +429,8 @@ public final class InputManager {
      * </p>
      *
      * @param id The input device Id.
-     *
-     * @hide
      */
+    @Hide
     public void enableInputDevice(int id) {
         mGlobal.enableInputDevice(id);
     }
@@ -410,9 +442,8 @@ public final class InputManager {
      * </p>
      *
      * @param id The input device Id.
-     *
-     * @hide
      */
+    @Hide
     public void disableInputDevice(int id) {
         mGlobal.disableInputDevice(id);
     }
@@ -447,8 +478,8 @@ public final class InputManager {
      *
      * @return The tablet switch state which is one of {@link #SWITCH_STATE_UNKNOWN},
      * {@link #SWITCH_STATE_OFF} or {@link #SWITCH_STATE_ON}.
-     * @hide
      */
+    @Hide
     @SwitchState
     public int isInTabletMode() {
         try {
@@ -464,8 +495,8 @@ public final class InputManager {
      * @param listener The listener to register.
      * @param handler The handler on which the listener should be invoked, or null
      * if the listener should be invoked on the calling thread's looper.
-     * @hide
      */
+    @Hide
     public void registerOnTabletModeChangedListener(
             OnTabletModeChangedListener listener, Handler handler) {
         mGlobal.registerOnTabletModeChangedListener(listener, handler);
@@ -475,8 +506,8 @@ public final class InputManager {
      * Unregister a tablet mode changed listener.
      *
      * @param listener The listener to unregister.
-     * @hide
      */
+    @Hide
     public void unregisterOnTabletModeChangedListener(OnTabletModeChangedListener listener) {
         mGlobal.unregisterOnTabletModeChangedListener(listener);
     }
@@ -486,8 +517,8 @@ public final class InputManager {
      *
      * @return The mic mute switch state which is one of {@link #SWITCH_STATE_UNKNOWN},
      * {@link #SWITCH_STATE_OFF} or {@link #SWITCH_STATE_ON}.
-     * @hide
      */
+    @Hide
     @SwitchState
     public int isMicMuted() {
         try {
@@ -506,9 +537,8 @@ public final class InputManager {
      * </p>
      *
      * @return A list of all supported keyboard layouts.
-     *
-     * @hide
      */
+    @Hide
     public KeyboardLayout[] getKeyboardLayouts() {
         try {
             return mIm.getKeyboardLayouts();
@@ -525,8 +555,6 @@ public final class InputManager {
      * </p>
      *
      * @return The ids of all keyboard layouts which are supported by the specified input device.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -549,8 +577,6 @@ public final class InputManager {
      *
      * @param layoutDescriptor The layout descriptor of the queried layout
      * @return layout type of the queried layout
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -561,8 +587,8 @@ public final class InputManager {
 
     /**
      * TODO(b/330517633): Cleanup the unsupported API
-     * @hide
      */
+    @Hide
     @NonNull
     public KeyboardLayout[] getKeyboardLayoutsForInputDevice(
             @NonNull InputDeviceIdentifier identifier) {
@@ -575,9 +601,8 @@ public final class InputManager {
      * @param keyboardLayoutDescriptor The keyboard layout descriptor, as returned by
      * {@link KeyboardLayout#getDescriptor()}.
      * @return The keyboard layout, or null if it could not be loaded.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public KeyboardLayout getKeyboardLayout(String keyboardLayoutDescriptor) {
         if (keyboardLayoutDescriptor == null) {
@@ -593,8 +618,8 @@ public final class InputManager {
 
     /**
      * TODO(b/330517633): Cleanup the unsupported API
-     * @hide
      */
+    @Hide
     @Nullable
     public String getCurrentKeyboardLayoutForInputDevice(
             @NonNull InputDeviceIdentifier identifier) {
@@ -603,31 +628,31 @@ public final class InputManager {
 
     /**
      * TODO(b/330517633): Cleanup the unsupported API
-     * @hide
      */
+    @Hide
     public void setCurrentKeyboardLayoutForInputDevice(@NonNull InputDeviceIdentifier identifier,
             @NonNull String keyboardLayoutDescriptor) {}
 
     /**
      * TODO(b/330517633): Cleanup the unsupported API
-     * @hide
      */
+    @Hide
     public String[] getEnabledKeyboardLayoutsForInputDevice(InputDeviceIdentifier identifier) {
         return new String[0];
     }
 
     /**
      * TODO(b/330517633): Cleanup the unsupported API
-     * @hide
      */
+    @Hide
     public void addKeyboardLayoutForInputDevice(InputDeviceIdentifier identifier,
             String keyboardLayoutDescriptor) {
     }
 
     /**
      * TODO(b/330517633): Cleanup the unsupported API
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.SET_KEYBOARD_LAYOUT)
     public void removeKeyboardLayoutForInputDevice(@NonNull InputDeviceIdentifier identifier,
             @NonNull String keyboardLayoutDescriptor) {
@@ -639,8 +664,6 @@ public final class InputManager {
      *
      * @param fromKey The modifier key getting remapped.
      * @param toKey The modifier key that it is remapped to.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.REMAP_MODIFIER_KEYS)
@@ -655,8 +678,6 @@ public final class InputManager {
 
     /**
      * Clears all existing modifier key remappings
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.REMAP_MODIFIER_KEYS)
@@ -673,8 +694,6 @@ public final class InputManager {
      *
      * @return a {fromKey, toKey} map that contains the existing modifier key remappings..
      * {@link RemappableModifierKey}
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -689,14 +708,279 @@ public final class InputManager {
     }
 
     /**
+     * Remaps a controller button.
+     *
+     * @param identifier The unique identifier for the device.
+     * @param fromButton The controller button getting remapped. This represents the positional
+     *                   code for the key.
+     * @param toKeyCode The key code that it is mapped to.
+     *
+     * @throws IllegalArgumentException if the provided fromButton is not a valid controller button
+     * @throws IllegalArgumentException if the provided toKeycode is not a valid gamepad keycode.
+     * @see KeyEvent#isGamepadButton(int)
+     */
+    @TestApi
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
+    @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
+    public void remapControllerButton(@NonNull InputDeviceIdentifier identifier,
+            @ControllerButton int fromButton, int toKeyCode) {
+        Objects.requireNonNull(identifier, "Device identifier must not be null");
+        try {
+            mIm.remapControllerButton(mContext.getUserId(), identifier, fromButton, toKeyCode);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Removes controller button remapping.
+     *
+     * @param identifier The unique identifier for the device.
+     * @param fromButton The controller button getting remapped. This represents the positional code
+     *                for the button.
+     *
+     * @throws IllegalArgumentException if the provided fromButton is not a valid controller button
+     */
+    @TestApi
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
+    @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
+    public void removeControllerButtonRemapping(@NonNull InputDeviceIdentifier identifier,
+            @ControllerButton int fromButton) {
+        Objects.requireNonNull(identifier, "Device identifier must not be null");
+        try {
+            mIm.removeControllerButtonRemapping(mContext.getUserId(), identifier, fromButton);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Clears all existing controller button remappings for a given device.
+     *
+     * @param identifier The unique identifier for the device.
+     */
+    @TestApi
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
+    @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
+    public void clearAllControllerButtonRemappings(@NonNull InputDeviceIdentifier identifier) {
+        Objects.requireNonNull(identifier, "Device identifier must not be null");
+        try {
+            mIm.clearAllControllerButtonRemappings(mContext.getUserId(), identifier);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Provides the current controller button remappings for a given device.
+     *
+     * @param identifier The unique identifier for the device.
+     * @return a {fromButton, toKeycode} map that contains the existing controller button remapping.
+     */
+    @TestApi
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
+    @NonNull
+    @SuppressWarnings("unchecked")
+    @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
+    public Map<Integer, Integer> getControllerButtonRemappings(
+            @NonNull InputDeviceIdentifier identifier) {
+        Objects.requireNonNull(identifier, "Device identifier must not be null");
+        try {
+            return mIm.getControllerButtonRemappings(mContext.getUserId(), identifier);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Remaps a controller button to an axis.
+     *
+     * <p>This makes pressing the button produce motion events with the specified axis value of
+     * either 0 or 1.
+     *
+     * <p>Only physical controller devices with {@link InputDevice#getSources()} containing both
+     * {@link InputDevice#SOURCE_CLASS_JOYSTICK} and {@link InputDevice#SOURCE_CLASS_BUTTON} can be
+     * remapped. Virtual controller devices are not supported.
+     *
+     * <p>Only <i>controller</i> buttons can be remapped. Attempt to remap non-controller buttons
+     * such as keyboard or mouse buttons will fail.
+     *
+     * <p>If the button is not supported by the device the operation is a no-op.
+     *
+     * <p>If the axis is not supported by the device it starts behaving as if it is supported, i.e.
+     * reported by {@link InputDevice#getMotionRange(int)} and {@link
+     * InputDevice#getAxisValue(int)}.
+     *
+     * <p>If the button is already mapped to an axis, the existing mapping gets replaced.
+     *
+     * <p>The existing button to button or axis to axis remappings are both not affected by this
+     * operation and in return don't affect this operation, i.e. the button will start producing
+     * both key and motion events.
+     *
+     * <p>The mappings are <i>not</i> transitive:
+     *
+     * <ul>
+     *   <li>If the button is mapped to axis A, and the axis A is mapped to axis B, pressing the
+     *       button will produce motion events for the axis A, but not for B.
+     *   <li>If button A is mapped to button B, and button B is mapped to an axis, pressing the
+     *       button A will produce key events for B, but not produce any motion events for the axis.
+     * </ul>
+     *
+     * @param identifier The unique identifier for the device.
+     * @param fromButton The controller button getting remapped. This represents the positional code
+     *     for the key.
+     * @param toAxis The axis that it is mapped to.
+     */
+    @TestApi // Effectively hidden, useful for being tested in isolation.
+    @SuppressWarnings("UnflaggedApi")
+    @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
+    public void remapControllerButtonToAxis(
+            @NonNull InputDeviceIdentifier identifier,
+            @ControllerButton int fromButton,
+            @MotionEvent.Axis int toAxis) {
+        try {
+            mIm.remapControllerButtonToAxis(mContext.getUserId(), identifier, fromButton, toAxis);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Removes a controller button to axis remapping.
+     *
+     * <p>Stops the button from producing motion events. If the button is not mapped to an axis, the
+     * operation is a no-op.
+     *
+     * <p>The existing button to button or axis to axis remappings are not affected.
+     *
+     * @param identifier The unique identifier for the device.
+     * @param fromButton The controller button getting remapped. This represents the positional code
+     *     for the button.
+     * @throws IllegalArgumentException if the provided fromButton is not a valid controller button
+     */
+    @TestApi // Effectively hidden, useful for being tested in isolation.
+    @SuppressWarnings("UnflaggedApi")
+    @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
+    public void removeControllerButtonToAxisRemapping(
+            @NonNull InputDeviceIdentifier identifier, @ControllerButton int fromButton) {
+        try {
+            mIm.removeControllerButtonToAxisRemapping(mContext.getUserId(), identifier, fromButton);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Clears all existing controller button to axis remappings for a given device.
+     *
+     * <p>Semantically equivalent to calling {@link #removeControllerButtonToAxisRemapping} for all
+     * possible controller buttons.
+     *
+     * @param identifier The unique identifier for the device.
+     */
+    @TestApi // Effectively hidden, useful for being tested in isolation.
+    @SuppressWarnings("UnflaggedApi")
+    @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
+    public void clearAllControllerButtonToAxisRemappings(
+            @NonNull InputDeviceIdentifier identifier) {
+        try {
+            mIm.clearAllControllerButtonToAxisRemappings(mContext.getUserId(), identifier);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Remaps a controller axis.
+     *
+     * @param identifier The unique identifier for the device.
+     * @param fromAxis The controller axis getting remapped.
+     * @param toAxis The controller axis that it is mapped to, or {@link MotionEvent#AXIS_DISABLED}
+     *               to disable the axis.
+     *
+     * @throws IllegalArgumentException if the provided fromAxis or toAxis is not a valid axis
+     */
+    @TestApi
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
+    @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
+    public void remapControllerAxis(@NonNull InputDeviceIdentifier identifier,
+            @MotionEvent.Axis int fromAxis, @MotionEvent.Axis int toAxis) {
+        Objects.requireNonNull(identifier, "Device identifier must not be null");
+        try {
+            mIm.remapControllerAxis(mContext.getUserId(), identifier, fromAxis, toAxis);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Removes a controller axis remapping.
+     *
+     * @param identifier The unique identifier for the device.
+     * @param fromAxis The controller axis getting remapped.
+     *
+     * @throws IllegalArgumentException if the provided fromAxis is not a valid axis
+     */
+    @TestApi
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
+    @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
+    public void removeControllerAxisRemapping(@NonNull InputDeviceIdentifier identifier,
+            @MotionEvent.Axis int fromAxis) {
+        Objects.requireNonNull(identifier, "Device identifier must not be null");
+        try {
+            mIm.removeControllerAxisRemapping(mContext.getUserId(), identifier, fromAxis);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Clears all existing controller axis remappings for a given device.
+     *
+     * @param identifier The unique identifier for the device.
+     */
+    @TestApi
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
+    @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
+    public void clearAllControllerAxisRemappings(@NonNull InputDeviceIdentifier identifier) {
+        Objects.requireNonNull(identifier, "Device identifier must not be null");
+        try {
+            mIm.clearAllControllerAxisRemappings(mContext.getUserId(), identifier);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Provides the current controller axis remappings for a given device.
+     *
+     * @param identifier The unique identifier for the device.
+     * @return a {fromAxis, toAxis} map that contains the existing controller axis remappings, where
+     * fromAxis and toAxis are {@link MotionEvent.Axis}.
+     */
+    @TestApi
+    @FlaggedApi(com.android.hardware.input.Flags.FLAG_CONTROLLER_REMAPPING)
+    @NonNull
+    @SuppressWarnings("unchecked")
+    @RequiresPermission(Manifest.permission.CONTROLLER_REMAPPING)
+    public Map<Integer, Integer> getControllerAxisRemappings(
+            @NonNull InputDeviceIdentifier identifier) {
+        Objects.requireNonNull(identifier, "Device identifier must not be null");
+        try {
+            return mIm.getControllerAxisRemappings(mContext.getUserId(), identifier);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Gets the TouchCalibration applied to the specified input device's coordinates.
      *
      * @param inputDeviceDescriptor The input device descriptor.
      * @return The TouchCalibration currently assigned for use with the given
      * input device. If none is set, an identity TouchCalibration is returned.
-     *
-     * @hide
      */
+    @Hide
     public TouchCalibration getTouchCalibration(String inputDeviceDescriptor, int surfaceRotation) {
         try {
             return mIm.getTouchCalibrationForInputDevice(inputDeviceDescriptor, surfaceRotation);
@@ -714,9 +998,8 @@ public final class InputManager {
      *
      * @param inputDeviceDescriptor The input device descriptor.
      * @param calibration The calibration to be applied
-     *
-     * @hide
      */
+    @Hide
     public void setTouchCalibration(String inputDeviceDescriptor, int surfaceRotation,
             TouchCalibration calibration) {
         try {
@@ -735,9 +1018,8 @@ public final class InputManager {
      * @param imeInfo contains IME information like imeId, etc.
      * @param imeSubtype contains IME subtype information like input languageTag, layoutType, etc.
      * @return The keyboard layout descriptor, or null if no keyboard layout has been set.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public KeyboardLayoutSelectionResult getKeyboardLayoutForInputDevice(
             @NonNull InputDeviceIdentifier identifier, @UserIdInt int userId,
@@ -763,9 +1045,8 @@ public final class InputManager {
      * @param imeInfo contains IME information like imeId, etc.
      * @param imeSubtype contains IME subtype information like input languageTag, layoutType, etc.
      * @param keyboardLayoutDescriptor The keyboard layout descriptor to use, must not be null.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.SET_KEYBOARD_LAYOUT)
     public void setKeyboardLayoutForInputDevice(@NonNull InputDeviceIdentifier identifier,
             @UserIdInt int userId, @NonNull InputMethodInfo imeInfo,
@@ -794,9 +1075,8 @@ public final class InputManager {
      * @param imeInfo contains IME information like imeId, etc.
      * @param imeSubtype contains IME subtype information like input languageTag, layoutType, etc.
      * @return The keyboard layout descriptors.
-     *
-     * @hide
      */
+    @Hide
     public KeyboardLayout[] getKeyboardLayoutListForInputDevice(InputDeviceIdentifier identifier,
             @UserIdInt int userId, @NonNull InputMethodInfo imeInfo,
             @Nullable InputMethodSubtype imeSubtype) {
@@ -820,8 +1100,6 @@ public final class InputManager {
      *
      * <p> Note that while setting the mouse pointer speed, it's possible that the input reader has
      * only received this value and has not yet completed reconfiguring itself with this value.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // TestApi without associated feature.
     @TestApi
@@ -841,9 +1119,8 @@ public final class InputManager {
      *
      * @param speed The pointer speed as a value between {@link InputSettings#MIN_POINTER_SPEED} and
      * {@link InputSettings#MAX_POINTER_SPEED}, or the default value {@link InputSettings#DEFAULT_POINTER_SPEED}.
-     *
-     * @hide
      */
+    @Hide
     public void tryPointerSpeed(int speed) {
         if (speed < InputSettings.MIN_POINTER_SPEED || speed > InputSettings.MAX_POINTER_SPEED) {
             throw new IllegalArgumentException("speed out of range");
@@ -881,9 +1158,8 @@ public final class InputManager {
      * @return A new array of the same size as the key codes array whose elements
      * are set to true if at least one attached keyboard supports the corresponding key code
      * at the same index in the key codes array.
-     *
-     * @hide
      */
+    @Hide
     public boolean[] deviceHasKeys(int[] keyCodes) {
         return deviceHasKeys(-1, keyCodes);
     }
@@ -897,9 +1173,8 @@ public final class InputManager {
      * @return A new array of the same size as the key codes array whose elements are set to true
      * if the given device could produce the corresponding key code at the same index in the key
      * codes array.
-     *
-     * @hide
      */
+    @Hide
     public boolean[] deviceHasKeys(int id, int[] keyCodes) {
         return mGlobal.deviceHasKeys(id, keyCodes);
     }
@@ -922,9 +1197,8 @@ public final class InputManager {
      * @return The key code produced by the key at the specified location, given the current
      * keyboard layout. Returns {@link KeyEvent#KEYCODE_UNKNOWN} if the device does not specify
      * {@link InputDevice#SOURCE_KEYBOARD} or the requested mapping cannot be determined.
-     *
-     * @hide
      */
+    @Hide
     public int getKeyCodeForKeyLocation(int deviceId, int locationKeyCode) {
         return mGlobal.getKeyCodeForKeyLocation(deviceId, locationKeyCode);
     }
@@ -940,9 +1214,8 @@ public final class InputManager {
      * NOTE: Width and height will auto-adjust to the width and height of the ImageView that
      * shows the drawable but this allows the caller to provide an intrinsic width and height of
      * the drawable allowing the ImageView to properly wrap the drawable content.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Drawable getKeyboardLayoutPreview(@Nullable KeyboardLayout keyboardLayout, int width,
             int height) {
@@ -953,9 +1226,8 @@ public final class InputManager {
 
     /**
      * Provides associated glyph map for the keyboard device (if available)
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public KeyGlyphMap getKeyGlyphMap(int deviceId) {
         if (!keyboardGlyphMap()) {
@@ -993,9 +1265,8 @@ public final class InputManager {
      * @param targetUid The uid to target, or {@link android.os.Process#INVALID_UID} to target all
      *                 windows.
      * @return True if input event injection succeeded.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.INJECT_EVENTS)
     public boolean injectInputEvent(InputEvent event, int mode, int targetUid) {
         return mGlobal.injectInputEvent(event, mode, targetUid);
@@ -1008,8 +1279,6 @@ public final class InputManager {
      *
      * @param config the keyboard configuration
      * @return VirtualKeyboard a virtual keyboard device
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -1020,6 +1289,37 @@ public final class InputManager {
     @NonNull
     public VirtualKeyboard createVirtualKeyboard(@NonNull VirtualKeyboardConfig config) {
         return mGlobal.createVirtualKeyboard(config);
+    }
+
+    /**
+     * Returns a {@link VirtualGamepad} to the caller.
+     * See {@link android.hardware.input.VirtualGamepadConfig} for additional configurations
+     * available, e.g. display association, vendor id, product id, device name.
+     *
+     * @param config the gamepad configuration
+     * @return VirtualGamepad a virtual gamepad device
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.INJECT_EVENTS)
+    @NonNull
+    public VirtualGamepad createVirtualGamepad(@NonNull VirtualGamepadConfig config) {
+        return mGlobal.createVirtualGamepad(config);
+    }
+
+    /**
+     * Returns a {@link VirtualMouse} to the caller.
+     * See {@link android.hardware.input.VirtualMouseConfig} for additional configurations
+     * available, e.g. display association, vendor id, product id, device name.
+     *
+     * @param config the mouse configuration
+     * @return VirtualMouse a virtual mouse device
+     */
+    @TestApi
+    @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
+    @RequiresPermission(Manifest.permission.INJECT_EVENTS)
+    @NonNull
+    public VirtualMouse createVirtualMouse(@NonNull VirtualMouseConfig config) {
+        return mGlobal.createVirtualMouse(config);
     }
 
     /**
@@ -1039,9 +1339,8 @@ public final class InputManager {
      * {@link android.os.InputEventInjectionSync#WAIT_FOR_RESULT}, or
      * {@link android.os.InputEventInjectionSync#WAIT_FOR_FINISHED}.
      * @return True if input event injection succeeded.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.INJECT_EVENTS)
     @UnsupportedAppUsage
     public boolean injectInputEvent(InputEvent event, int mode) {
@@ -1073,14 +1372,14 @@ public final class InputManager {
      * This method exists for backwards-compatibility, and is a no-op.
      *
      * @deprecated
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setPointerIconType(int iconId) {
         Log.e(TAG, "setPointerIcon: Unsupported app usage!");
     }
 
-    /** @hide */
+    @Hide
     public boolean setPointerIcon(PointerIcon icon, int displayId, int deviceId, int pointerId,
             IBinder inputToken) {
         return mGlobal.setPointerIcon(icon, displayId, deviceId, pointerId, inputToken);
@@ -1108,9 +1407,8 @@ public final class InputManager {
      * @param mode the capture mode to request.
      *
      * @see View#requestPointerCapture()
-     *
-     * @hide
      */
+    @Hide
     public void requestPointerCapture(@NonNull IBinder windowToken, @PointerCaptureMode int mode) {
         mGlobal.requestPointerCapture(windowToken, mode);
     }
@@ -1122,13 +1420,12 @@ public final class InputManager {
      * deprecated, in favor of spy windows (see {@link LayoutParams#INPUT_FEATURE_SPY}).
      * The spy window should be configured specifically to receive the desired events,
      * unlike the gesture monitor which receives all events on the display.
-     *
-     * @hide
      * @deprecated
      * @see LayoutParams#INPUT_FEATURE_SPY
      * @see android.os.InputConfig#SPY
      * @see #pilferPointers(IBinder)
      */
+    @Hide
     @Deprecated
     public InputMonitor monitorGestureInput(String name, int displayId) {
         return mGlobal.monitorGestureInput(name, displayId);
@@ -1142,8 +1439,8 @@ public final class InputManager {
      * <p>
      * Requires {@link android.Manifest.permission#ASSOCIATE_INPUT_DEVICE_TO_DISPLAY}.
      * </p>
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY)
     public void addPortAssociation(@NonNull String inputPort, int displayPort) {
         try {
@@ -1160,8 +1457,8 @@ public final class InputManager {
      * <p>
      * Requires {@link android.Manifest.permission#ASSOCIATE_INPUT_DEVICE_TO_DISPLAY}.
      * </p>
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY)
     public void removePortAssociation(@NonNull String inputPort) {
         try {
@@ -1179,7 +1476,6 @@ public final class InputManager {
      * <p>
      * Requires {@link android.Manifest.permission#ASSOCIATE_INPUT_DEVICE_TO_DISPLAY}.
      * </p>
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY)
     @TestApi
@@ -1194,7 +1490,6 @@ public final class InputManager {
      * <p>
      * Requires {@link android.Manifest.permission#ASSOCIATE_INPUT_DEVICE_TO_DISPLAY}.
      * </p>
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY)
     @TestApi
@@ -1213,7 +1508,6 @@ public final class InputManager {
      * <p>
      * Requires {@link android.Manifest.permissions.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY}.
      * </p>
-     * @hide
      */
     @FlaggedApi(FLAG_DEVICE_ASSOCIATIONS)
     @RequiresPermission(android.Manifest.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY)
@@ -1233,7 +1527,6 @@ public final class InputManager {
      * <p>
      * Requires {@link android.Manifest.permissions.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY}.
      * </p>
-     * @hide
      */
     @FlaggedApi(FLAG_DEVICE_ASSOCIATIONS)
     @RequiresPermission(android.Manifest.permission.ASSOCIATE_INPUT_DEVICE_TO_DISPLAY)
@@ -1260,8 +1553,8 @@ public final class InputManager {
      * The returned string is always null if this input device is not connected
      * via Bluetooth, or if the Bluetooth address of the device cannot be
      * determined. The returned address will look like: "11:22:33:44:55:66".
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.BLUETOOTH)
     @Nullable
     public String getInputDeviceBluetoothAddress(int deviceId) {
@@ -1271,16 +1564,16 @@ public final class InputManager {
     /**
      * Gets a vibrator service associated with an input device, always creates a new instance.
      * @return The vibrator, never null.
-     * @hide
      */
+    @Hide
     public Vibrator getInputDeviceVibrator(int deviceId, int vibratorId) {
         return new InputDeviceVibrator(deviceId, vibratorId);
     }
 
     /**
      * Cancel all ongoing pointer gestures on all displays.
-     * @hide
      */
+    @Hide
     public void cancelCurrentTouch() {
         mGlobal.cancelCurrentTouch();
     }
@@ -1316,8 +1609,8 @@ public final class InputManager {
      * the tap is already complete by the time the pilfer request is received by the system.
      *
      * @see android.os.InputConfig#SPY
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MONITOR_INPUT)
     public void pilferPointers(IBinder inputChannelToken) {
         mGlobal.pilferPointers(inputChannelToken);
@@ -1332,8 +1625,8 @@ public final class InputManager {
      * @param executor an executor on which the callback will be called
      * @param listener the {@link InputDeviceBatteryListener}
      * @see #removeInputDeviceBatteryListener(int, InputDeviceBatteryListener)
-     * @hide
      */
+    @Hide
     public void addInputDeviceBatteryListener(int deviceId, @NonNull Executor executor,
             @NonNull InputDeviceBatteryListener listener) {
         mGlobal.addInputDeviceBatteryListener(deviceId, executor, listener);
@@ -1342,8 +1635,8 @@ public final class InputManager {
     /**
      * Removes a previously registered battery listener for an input device.
      * @see #addInputDeviceBatteryListener(int, Executor, InputDeviceBatteryListener)
-     * @hide
      */
+    @Hide
     public void removeInputDeviceBatteryListener(int deviceId,
             @NonNull InputDeviceBatteryListener listener) {
         mGlobal.removeInputDeviceBatteryListener(deviceId, listener);
@@ -1351,8 +1644,8 @@ public final class InputManager {
 
     /**
      * Whether there is a gesture-compatible touchpad connected to the device.
-     * @hide
      */
+    @Hide
     public boolean areTouchpadGesturesAvailable(@NonNull Context context) {
         // TODO: implement the right logic
         return true;
@@ -1364,11 +1657,11 @@ public final class InputManager {
      *
      * @param executor an executor on which the callback will be called
      * @param listener the {@link KeyboardBacklightListener}
-     * @hide
      * @see #unregisterKeyboardBacklightListener(KeyboardBacklightListener)
      * @throws IllegalArgumentException if {@code listener} has already been registered previously.
      * @throws NullPointerException if {@code listener} or {@code executor} is null.
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MONITOR_KEYBOARD_BACKLIGHT)
     public void registerKeyboardBacklightListener(@NonNull Executor executor,
             @NonNull KeyboardBacklightListener listener) throws IllegalArgumentException {
@@ -1380,8 +1673,8 @@ public final class InputManager {
      *
      * @param listener the {@link KeyboardBacklightListener}
      * @see #registerKeyboardBacklightListener(Executor, KeyboardBacklightListener)
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MONITOR_KEYBOARD_BACKLIGHT)
     public void unregisterKeyboardBacklightListener(
             @NonNull KeyboardBacklightListener listener) {
@@ -1396,9 +1689,9 @@ public final class InputManager {
      * @param listener the {@link StickyModifierStateListener}
      * @throws IllegalArgumentException if {@code listener} has already been registered previously.
      * @throws NullPointerException     if {@code listener} or {@code executor} is null.
-     * @hide
      * @see #unregisterStickyModifierStateListener(StickyModifierStateListener)
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MONITOR_STICKY_MODIFIER_STATE)
     public void registerStickyModifierStateListener(@NonNull Executor executor,
             @NonNull StickyModifierStateListener listener) throws IllegalArgumentException {
@@ -1409,9 +1702,9 @@ public final class InputManager {
      * Unregisters a previously added Sticky modifier state change listener.
      *
      * @param listener the {@link StickyModifierStateListener}
-     * @hide
      * @see #registerStickyModifierStateListener(Executor, StickyModifierStateListener)
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MONITOR_STICKY_MODIFIER_STATE)
     public void unregisterStickyModifierStateListener(
             @NonNull StickyModifierStateListener listener) {
@@ -1425,9 +1718,9 @@ public final class InputManager {
      * @param listener the {@link KeyGestureEventListener}
      * @throws IllegalArgumentException if {@code listener} has already been registered previously.
      * @throws NullPointerException     if {@code listener} or {@code executor} is null.
-     * @hide
      * @see #unregisterKeyGestureEventListener(KeyGestureEventListener)
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_KEY_GESTURES)
     public void registerKeyGestureEventListener(@NonNull Executor executor,
             @NonNull KeyGestureEventListener listener) throws IllegalArgumentException {
@@ -1438,9 +1731,9 @@ public final class InputManager {
      * Unregisters a previously added key gesture event listener.
      *
      * @param listener the {@link KeyGestureEventListener}
-     * @hide
      * @see #registerKeyGestureEventListener(Executor, KeyGestureEventListener)
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_KEY_GESTURES)
     public void unregisterKeyGestureEventListener(@NonNull KeyGestureEventListener listener) {
         mGlobal.unregisterKeyGestureEventListener(listener);
@@ -1454,9 +1747,9 @@ public final class InputManager {
      * @throws IllegalArgumentException if {@code handler} has already been registered previously
      * or key gestures provided are already registered by some other gesture handler.
      * @throws NullPointerException     if {@code handler} or {@code executor} is null.
-     * @hide
      * @see #unregisterKeyGestureEventHandler(KeyGestureEventHandler)
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_KEY_GESTURES)
     public void registerKeyGestureEventHandler(List<Integer> keyGesturesToHandle,
             @NonNull KeyGestureEventHandler handler) throws IllegalArgumentException {
@@ -1467,9 +1760,9 @@ public final class InputManager {
      * Unregisters a previously added key gesture event handler.
      *
      * @param handler the {@link KeyGestureEventHandler}
-     * @hide
      * @see #registerKeyGestureEventHandler(List, KeyGestureEventHandler)
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_KEY_GESTURES)
     public void unregisterKeyGestureEventHandler(@NonNull KeyGestureEventHandler handler) {
         mGlobal.unregisterKeyGestureEventHandler(handler);
@@ -1480,9 +1773,8 @@ public final class InputManager {
      *
      * @param trigger to find the input gesture for
      * @return input gesture mapped to the provided trigger, {@code null} if none found
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_KEY_GESTURES)
     @UserHandleAware
     @Nullable
@@ -1499,12 +1791,12 @@ public final class InputManager {
         }
     }
 
-    /** Adds a new custom input gesture
+    /**
+     * Adds a new custom input gesture
      *
      * @param inputGestureData gesture data to add as custom gesture
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_KEY_GESTURES)
     @CustomInputGestureResult
     @UserHandleAware
@@ -1519,15 +1811,15 @@ public final class InputManager {
         }
     }
 
-    /** Removes an existing custom gesture
+    /**
+     * Removes an existing custom gesture
      *
      * <p> NOTE: Should not be used to remove system gestures. This API is only to be used to
      * remove gestures added using {@link #addCustomInputGesture(InputGestureData)}
      *
      * @param inputGestureData gesture data for the existing custom gesture to remove
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_KEY_GESTURES)
     @CustomInputGestureResult
     @UserHandleAware
@@ -1543,13 +1835,13 @@ public final class InputManager {
         }
     }
 
-    /** Removes all custom input gestures
+    /**
+     * Removes all custom input gestures
      *
      * @param filter for removing all gestures of a category. If {@code null}, all custom input
      *               gestures will be removed
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_KEY_GESTURES)
     @UserHandleAware
     public void removeAllCustomInputGestures(@Nullable InputGestureData.Filter filter) {
@@ -1564,13 +1856,13 @@ public final class InputManager {
         }
     }
 
-    /** Get all custom input gestures
+    /**
+     * Get all custom input gestures
      *
      * @param filter for fetching all gestures of a category. If {@code null}, then will return
      *               all custom input gestures
-     *
-     * @hide
      */
+    @Hide
     @UserHandleAware
     public List<InputGestureData> getCustomInputGestures(@Nullable InputGestureData.Filter filter) {
         List<InputGestureData> result = new ArrayList<>();
@@ -1593,9 +1885,8 @@ public final class InputManager {
      *
      * @return list of {@link InputGestureData} containing the application launch shortcuts parsed
      * at boot time from {@code bookmarks.xml}.
-     *
-     * @hide
      */
+    @Hide
     public List<InputGestureData> getAppLaunchBookmarks() {
         try {
             List<InputGestureData> result = new ArrayList<>();
@@ -1609,9 +1900,253 @@ public final class InputManager {
     }
 
     /**
-     * Resets locked modifier state (i.e.. Caps Lock, Num Lock, Scroll Lock state)
+     * Adds a new peripheral customization for a given vendor ID and product ID.
+     * <p>
+     * This will remap a key on all connected peripheral devices matching the vendor and product ID
+     * to a different action.
      *
-     * @hide
+     * @param vendorId  the vendor ID of the device
+     * @param productId the product ID of the device
+     * @param trigger   the trigger for the customization.
+     * @param action    the action to be executed by the trigger.
+     * @throws IllegalArgumentException if the {@code CustomizationTrigger} or
+     *                                  {@code CustomizationAction} is unsupported.
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public void addPeripheralCustomization(int vendorId, int productId,
+            @NonNull CustomizationTrigger trigger, @NonNull CustomizationAction action) {
+        try {
+            AidlPeripheralCustomizationData data = new AidlPeripheralCustomizationData();
+            data.vendorId = vendorId;
+            data.productId = productId;
+            data.trigger = trigger.getAidlTrigger();
+            data.action = switch (action) {
+                case SimpleCustomizationAction simpleAction ->
+                        AidlCustomizationAction.simpleAction(simpleAction.getAidl());
+                case AppCustomizationAction appAction ->
+                        AidlCustomizationAction.appAction(appAction.getAidl());
+                case UriCustomizationAction uriCustomizationAction ->
+                        AidlCustomizationAction.uriAction(
+                                uriCustomizationAction.getAidl());
+                default -> throw new IllegalArgumentException("Unexpected value: " + action);
+            };
+            mIm.addPeripheralCustomization(data);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Removes a peripheral customization for a given vendor ID and product ID.
+     * <p>
+     * This will remove a specific customization on all connected peripheral devices matching the
+     * vendor and product ID. If the specified customization does not exist,
+     * this method does nothing.
+     *
+     * @param vendorId  the vendor ID of the device
+     * @param productId the product ID of the device
+     * @param trigger   the trigger of the customization to remove
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public void removePeripheralCustomization(int vendorId, int productId,
+            @NonNull CustomizationTrigger trigger) {
+        try {
+            mIm.removePeripheralCustomization(vendorId, productId,
+                    trigger.getAidlTrigger());
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Remove all peripheral customizations for a given vendor ID and product ID.
+     * <p>
+     * This will remove all customizations on all connected peripheral devices matching the
+     * vendor and product ID. If no customizations exist, this method does nothing.
+     *
+     * @param vendorId  the vendor ID of the device
+     * @param productId the product ID of the device
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public void removeAllPeripheralCustomizations(int vendorId, int productId) {
+        try {
+            mIm.removeAllPeripheralCustomizations(vendorId, productId);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Gets whether a keycode can be customized on a device.
+     *
+     * @param vendorId  the vendor ID for the device.
+     * @param productId the product ID for the device.
+     * @param keyCode   the android keycode to check.
+     * @return true if the keycode can be customized on the device. False otherwise.
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public boolean isKeyAllowedForCustomization(int vendorId, int productId,
+            @KeyCustomizationTrigger.CustomizableKeyCode int keyCode) {
+        try {
+            return mIm.isKeyAllowedForCustomization(vendorId, productId, keyCode);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Checks if a specific button is allowed for customization on the device(s).
+     *
+     * @param vendorId   the vendor ID of the device.
+     * @param productId  the product ID of the device.
+     * @param buttonCode the button code to check.
+     * @return true if the button can be customized on the matching devices, False otherwise.
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected.
+     */
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public boolean isButtonAllowedForCustomization(int vendorId, int productId,
+            @ButtonCustomizationTrigger.CustomizableButton int buttonCode) {
+        try {
+            return mIm.isButtonAllowedForCustomization(vendorId, productId, buttonCode);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Retrieves a specific peripheral customization action for a given trigger.
+     *
+     * @param vendorId  the vendor ID of the device
+     * @param productId the product ID of the device
+     * @return action or null if none exists.
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected.
+     */
+    @Nullable
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public CustomizationAction getPeripheralCustomization(int vendorId, int productId,
+            @NonNull CustomizationTrigger trigger) {
+        try {
+            AidlPeripheralCustomizationData data =
+                    mIm.getPeripheralCustomization(vendorId, productId, trigger.getAidlTrigger());
+            if (data == null || data.action == null) {
+                return null;
+            }
+            return switch (data.action.getTag()) {
+                case AidlCustomizationAction.simpleAction ->
+                        new SimpleCustomizationAction(data.action.getSimpleAction().actionType);
+                case AidlCustomizationAction.appAction ->
+                        new AppCustomizationAction(data.action.getAppAction());
+                case AidlCustomizationAction.uriAction ->
+                        new UriCustomizationAction(data.action.getUriAction());
+                default -> throw new IllegalStateException(
+                        "Unknown CustomizationAction subclass");
+            };
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Retrieves all input customizations for a specific peripheral device.
+     *
+     * @param vendorId  the vendor ID of the device
+     * @param productId the product ID of the device
+     * @return A map of triggers to actions, or an empty map if none exists.
+     * @throws IllegalStateException if no device with {@code vendorId} and {@code productId} is
+     *                               connected.
+     */
+    @NonNull
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.MANAGE_PERIPHERAL_CUSTOMIZATION)
+    public Map<CustomizationTrigger, CustomizationAction> getAllPeripheralCustomizations(
+            int vendorId, int productId) {
+        try {
+            List<AidlPeripheralCustomizationData> list =
+                    mIm.getAllPeripheralCustomizations(vendorId, productId);
+
+            if (list.isEmpty()) {
+                return Collections.emptyMap();
+            }
+
+            Map<CustomizationTrigger, CustomizationAction> map = new ArrayMap<>(list.size());
+            for (AidlPeripheralCustomizationData data : list) {
+                if (data.action == null) {
+                    continue;
+                }
+                AidlCustomizationTrigger aidlTrigger = data.trigger;
+
+                CustomizationTrigger trigger = switch (aidlTrigger.mType) {
+                    case CustomizationTrigger.TRIGGER_TYPE_BUTTON ->
+                            new ButtonCustomizationTrigger(aidlTrigger.mCode);
+                    case CustomizationTrigger.TRIGGER_TYPE_KEY ->
+                            new KeyCustomizationTrigger(aidlTrigger.mCode);
+                    default -> throw new IllegalStateException(
+                            "Unknown CustomizationTrigger type: " + aidlTrigger.mType);
+                };
+
+                CustomizationAction action = switch (data.action.getTag()) {
+                    case AidlCustomizationAction.simpleAction ->
+                            new SimpleCustomizationAction(data.action.getSimpleAction().actionType);
+                    case AidlCustomizationAction.appAction ->
+                            new AppCustomizationAction(data.action.getAppAction());
+                    case AidlCustomizationAction.uriAction ->
+                            new UriCustomizationAction(data.action.getUriAction());
+                    default -> throw new IllegalStateException(
+                            "Unknown CustomizationAction subclass");
+                };
+                map.put(trigger, action);
+            }
+            return map;
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Adds an application package to the allowed list for peripheral customization for a given
+     * vendor ID.
+     */
+    @TestApi
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.HARDWARE_TEST)
+    public void addAllowedPeripheralApp(int vendorId, @NonNull String packageName,
+            @NonNull byte[] certificateDigest) {
+        try {
+            mIm.addAllowedPeripheralApp(vendorId, packageName, certificateDigest);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Removes an application package from the allowed list for peripheral customization for a given
+     * vendor ID.
+     */
+    @TestApi
+    @FlaggedApi(FLAG_ENABLE_POEM_INPUT_CUSTOMIZATION)
+    @RequiresPermission(Manifest.permission.HARDWARE_TEST)
+    public void removeAllowedPeripheralApp(int vendorId, @NonNull String packageName) {
+        try {
+            mIm.removeAllowedPeripheralApp(vendorId, packageName);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Resets locked modifier state (i.e.. Caps Lock, Num Lock, Scroll Lock state)
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1632,7 +2167,6 @@ public final class InputManager {
      * such as touchpads and styluses.
      *
      * Scaling is enabled by default on new displays until it is explicitly disabled.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1654,7 +2188,6 @@ public final class InputManager {
      * `displayId`.
      *
      * <p>This method is inherently racy, and should only be used for test purposes.
-     * @hide
      */
     @TestApi
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
@@ -1675,8 +2208,8 @@ public final class InputManager {
      * @see InputDevice#getBatteryState()
      * @see #addInputDeviceBatteryListener(int, Executor, InputDeviceBatteryListener)
      * @see #removeInputDeviceBatteryListener(int, InputDeviceBatteryListener)
-     * @hide
      */
+    @Hide
     public interface InputDeviceBatteryListener {
         /**
          * Called when the battery state of an input device changes.
@@ -1718,7 +2251,7 @@ public final class InputManager {
         void onInputDeviceChanged(int deviceId);
     }
 
-    /** @hide */
+    @Hide
     public interface OnTabletModeChangedListener {
         /**
          * Called whenever the device goes into or comes out of tablet mode.
@@ -1737,8 +2270,8 @@ public final class InputManager {
      * keyboard backlight state of the device.
      * @see #registerKeyboardBacklightListener(Executor, KeyboardBacklightListener)
      * @see #unregisterKeyboardBacklightListener(KeyboardBacklightListener)
-     * @hide
      */
+    @Hide
     public interface KeyboardBacklightListener {
         /**
          * Called when the keyboard backlight brightness level changes.
@@ -1757,8 +2290,8 @@ public final class InputManager {
      *
      * @see #registerStickyModifierStateListener(Executor, StickyModifierStateListener)
      * @see #unregisterStickyModifierStateListener(StickyModifierStateListener)
-     * @hide
      */
+    @Hide
     public interface StickyModifierStateListener {
         /**
          * Called when the sticky modifier state changes.
@@ -1775,8 +2308,8 @@ public final class InputManager {
      *
      * @see #registerKeyGestureEventListener(Executor, KeyGestureEventListener)
      * @see #unregisterKeyGestureEventListener(KeyGestureEventListener)
-     * @hide
      */
+    @Hide
     public interface KeyGestureEventListener {
         /**
          * Called when a key gesture event occurs.
@@ -1796,8 +2329,8 @@ public final class InputManager {
      *
      * <p> NOTE: All callbacks will occur on system main and input threads, so the caller needs
      * to move time-consuming operations to appropriate handler threads.
-     * @hide
      */
+    @Hide
     public interface KeyGestureEventHandler {
         /**
          * Called when a key gesture event starts, is completed, or is cancelled.
@@ -1807,7 +2340,7 @@ public final class InputManager {
         void handleKeyGestureEvent(@NonNull KeyGestureEvent event, @Nullable IBinder focusedToken);
     }
 
-    /** @hide */
+    @Hide
     public interface KeyEventActivityListener {
         /**
          * Reports a change for user activeness.
@@ -1823,8 +2356,8 @@ public final class InputManager {
      *
      * @param listener to be registered
      * @return true if listener registered successfully
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.LISTEN_FOR_KEY_ACTIVITY)
     public boolean registerKeyEventActivityListener(@NonNull KeyEventActivityListener listener) {
         return mGlobal.registerKeyEventActivityListener(listener);
@@ -1836,11 +2369,10 @@ public final class InputManager {
      * @param listener to be unregistered
      * @return true if listener unregistered successfully, also returns true if
      * invoked but listener was not present
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.LISTEN_FOR_KEY_ACTIVITY)
     public boolean unregisterKeyEventActivityListener(@NonNull KeyEventActivityListener listener) {
         return mGlobal.unregisterKeyEventActivityListener(listener);
     }
-
 }

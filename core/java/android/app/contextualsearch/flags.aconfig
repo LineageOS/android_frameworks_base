@@ -34,16 +34,6 @@ flag {
 }
 
 flag {
-    name: "contextual_search_media_projection"
-    namespace: "sysui_integrations"
-    description: "Attach MediaProjection session to contextual search invocation intent."
-    bug: "395054309"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "include_audio_playing_status"
     namespace: "sysui_integrations"
     description: "Add audio playing status to the contextual search invocation intent."
@@ -56,7 +46,30 @@ flag {
     description: "Allow invocation parameters to be passed to Contextual Search, including from apps."
     bug: "371552433"
     is_exported: true
+    # This flag has been launched and code references have been cleaned up.
+    # It must be kept for client compatibility as it is an exported flag.
     metadata {
         purpose: PURPOSE_BUGFIX
     }
+}
+
+flag {
+    name: "grant_system_alert_window_permission"
+    namespace: "sysui_integrations"
+    description: "Grant the SYSTEM_ALERT_WINDOW permission to the Contextual Search app."
+    bug: "474440047"
+}
+
+flag {
+    name: "enable_vis_assist_structure_ui_hint"
+    namespace: "sysui_integrations"
+    description: "This flags a feature for enabling or disabling AssistStructure fetching through setUiHints"
+    bug: "420404310"
+}
+
+flag {
+    name: "enable_qs_contextual_search_tile"
+    namespace: "sysui_integrations"
+    description: "This flag guards the addition of the new contextual search tile"
+    bug: "489888009"
 }

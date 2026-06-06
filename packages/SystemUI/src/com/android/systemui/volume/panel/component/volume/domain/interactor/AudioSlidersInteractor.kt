@@ -20,14 +20,11 @@ import android.media.AudioManager
 import com.android.settingslib.volume.data.repository.AudioSystemRepository
 import com.android.settingslib.volume.domain.interactor.AudioModeInteractor
 import com.android.settingslib.volume.shared.model.AudioStream
-import com.android.systemui.Flags
 import com.android.systemui.volume.domain.interactor.AudioSharingInteractor
 import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaOutputInteractor
 import com.android.systemui.volume.panel.component.mediaoutput.shared.model.MediaDeviceSession
-import com.android.systemui.volume.panel.component.mediaoutput.shared.model.isTheSameSession
 import com.android.systemui.volume.panel.component.volume.domain.model.SliderType
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
-import com.android.systemui.volume.panel.shared.model.filterData
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -51,27 +48,22 @@ constructor(
     val volumePanelSliders: StateFlow<List<SliderType>> =
         combineTransform(
                 mediaOutputInteractor.activeMediaDeviceSessions,
-                mediaOutputInteractor.defaultActiveMediaSession.filterData(),
                 audioModeInteractor.isOngoingCall,
                 audioSharingInteractor.volume,
-            ) { activeSessions, defaultSession, isOngoingCall, audioSharingVolume ->
+            ) { activeSessions, isOngoingCall, audioSharingVolume ->
                 coroutineScope {
                     val viewModels = buildList {
                         if (isOngoingCall) {
                             addStream(AudioManager.STREAM_VOICE_CALL)
                         }
 
-                        if (defaultSession?.isTheSameSession(activeSessions.remote) == true) {
+                        if (activeSessions.default?.isRemote == true) {
                             addSession(activeSessions.remote)
                             addStream(AudioManager.STREAM_MUSIC)
-                            if (Flags.showAudioSharingSliderInVolumePanel()) {
-                                audioSharingVolume?.let { addAudioSharingStream() }
-                            }
+                            audioSharingVolume?.let { addAudioSharingStream() }
                         } else {
                             addStream(AudioManager.STREAM_MUSIC)
-                            if (Flags.showAudioSharingSliderInVolumePanel()) {
-                                audioSharingVolume?.let { addAudioSharingStream() }
-                            }
+                            audioSharingVolume?.let { addAudioSharingStream() }
                             addSession(activeSessions.remote)
                         }
 
@@ -98,8 +90,7 @@ constructor(
         // Hide other streams except STREAM_MUSIC in single volume mode to makes sure
         // the volume slider in volume panel is consistent with the volume slider inside system
         // settings app.
-        if (audioSystemRepository.isSingleVolume && stream != AudioManager.STREAM_MUSIC
-        ) {
+        if (audioSystemRepository.isSingleVolume && stream != AudioManager.STREAM_MUSIC) {
             return
         }
 

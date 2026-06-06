@@ -17,6 +17,7 @@ package android.os.image;
 
 import android.annotation.BytesLong;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -61,14 +62,12 @@ import java.util.concurrent.Executor;
  * started, stopped, or cancelled. It also sends progress updates during the installation. With
  * {@link #start}, API users can start an installation with the {@link Uri} to a unsparsed and
  * gzipped system image. The {@link Uri} can be a web URL or a content Uri to a local path.</p>
- *
- * @hide
  */
 @SystemApi
 public class DynamicSystemClient {
     private static final String TAG = "DynamicSystemClient";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATUS_" }, value = {
             STATUS_UNKNOWN,
             STATUS_NOT_STARTED,
@@ -79,7 +78,7 @@ public class DynamicSystemClient {
     @Retention(RetentionPolicy.SOURCE)
     public @interface InstallationStatus {}
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "CAUSE_" }, value = {
             CAUSE_NOT_SPECIFIED,
             CAUSE_INSTALL_COMPLETED,
@@ -152,105 +151,109 @@ public class DynamicSystemClient {
     /*
      * IPC Messages
      */
+
     /**
      * Message to register listener.
-     * @hide
      */
+    @Hide
     public static final int MSG_REGISTER_LISTENER = 1;
 
     /**
      * Message to unregister listener.
-     * @hide
      */
+    @Hide
     public static final int MSG_UNREGISTER_LISTENER = 2;
 
     /**
      * Message for status updates.
-     * @hide
      */
+    @Hide
     public static final int MSG_POST_STATUS = 3;
 
     /*
      * Messages keys
      */
+
     /**
      * Message key, for progress updates.
-     * @hide
      */
+    @Hide
     public static final String KEY_INSTALLED_SIZE = "KEY_INSTALLED_SIZE";
 
     /**
      * Message key, used when the service is sending exception detail to the client.
-     * @hide
      */
+    @Hide
     public static final String KEY_EXCEPTION_DETAIL = "KEY_EXCEPTION_DETAIL";
 
     /*
      * Intent Actions
      */
+
     /**
      * Intent action: start installation.
-     * @hide
      */
+    @Hide
     public static final String ACTION_START_INSTALL =
             "android.os.image.action.START_INSTALL";
 
     /**
      * Intent action: notify user if we are currently running in {@code DynamicSystem}.
-     * @hide
      */
+    @Hide
     public static final String ACTION_NOTIFY_IF_IN_USE =
             "android.os.image.action.NOTIFY_IF_IN_USE";
 
     /**
      * Intent action: hide notifications about the status of {@code DynamicSystem}.
-     * @hide
      */
+    @Hide
     public static final String ACTION_HIDE_NOTIFICATION =
             "android.os.image.action.HIDE_NOTIFICATION";
 
     /**
      * Intent action: notify the service to post a status update when keyguard is dismissed.
-     * @hide
      */
+    @Hide
     public static final String ACTION_NOTIFY_KEYGUARD_DISMISSED =
             "android.os.image.action.NOTIFY_KEYGUARD_DISMISSED";
 
     /*
      * Intent Keys
      */
+
     /**
      * Intent key: Size of the system image, in bytes.
-     * @hide
      */
+    @Hide
     public static final String KEY_SYSTEM_SIZE = "KEY_SYSTEM_SIZE";
 
     /**
      * Intent key: Number of bytes to reserve for userdata.
-     * @hide
      */
+    @Hide
     public static final String KEY_USERDATA_SIZE = "KEY_USERDATA_SIZE";
 
     /**
      * Intent key: Whether to enable DynamicSystem immediately after installation is done.
      *             Note this will reboot the device automatically.
-     * @hide
      */
+    @Hide
     public static final String KEY_ENABLE_WHEN_COMPLETED = "KEY_ENABLE_WHEN_COMPLETED";
 
     /**
      * Intent key: Whether to leave DynamicSystem on device reboot.
      *             False indicates a sticky mode where device stays in DynamicSystem across reboots.
-     * @hide
      */
+    @Hide
     public static final String KEY_ONE_SHOT = "KEY_ONE_SHOT";
 
     /**
      * Intent key: Whether to use default strings when showing the dialog that prompts
      *             user for device credentials.
      *             False indicates using the custom strings provided by {@code DynamicSystem}.
-     * @hide
      */
+    @Hide
     public static final String KEY_KEYGUARD_USE_DEFAULT_STRINGS =
             "KEY_KEYGUARD_USE_DEFAULT_STRINGS";
 
@@ -308,8 +311,6 @@ public class DynamicSystemClient {
      * Create a new {@code DynamicSystem} client.
      *
      * @param context a {@link Context} will be used to bind the installation service.
-     *
-     * @hide
      */
     @SystemApi
     public DynamicSystemClient(@NonNull Context context) {
@@ -357,7 +358,6 @@ public class DynamicSystemClient {
      * Bind to {@code DynamicSystem} installation service. Binding to the installation service
      * allows it to send status updates to {@link #OnStatusChangedListener}. It is recommanded
      * to bind before calling {@link #start} and get status updates.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.INSTALL_DYNAMIC_SYSTEM)
     @SystemApi
@@ -374,7 +374,6 @@ public class DynamicSystemClient {
     /**
      * Unbind from {@code DynamicSystem} installation service. Unbinding from the installation
      * service stops it from sending following status updates.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.INSTALL_DYNAMIC_SYSTEM)
     @SystemApi
@@ -409,7 +408,6 @@ public class DynamicSystemClient {
      *
      * @param systemUrl a network Uri, a file Uri or a content Uri pointing to a system image file.
      * @param systemSize size of system image.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.INSTALL_DYNAMIC_SYSTEM)
     @SystemApi

@@ -16,6 +16,7 @@
 
 package com.android.server.display;
 
+import android.annotation.Nullable;
 import android.hardware.display.DisplayTopology;
 import android.hardware.display.DisplayTopologyGraph;
 import android.os.Trace;
@@ -29,6 +30,7 @@ import android.view.DisplayInfo;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.display.feature.DisplayManagerFlags;
+import com.android.server.display.feature.flags.Flags;
 
 import java.io.PrintWriter;
 import java.util.HashMap;
@@ -36,6 +38,7 @@ import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 
 /**
  * Manages the relative placement (topology) of extended displays. Responsible for updating and
@@ -44,6 +47,7 @@ import java.util.function.Consumer;
 class DisplayTopologyCoordinator {
     private static final String TAG = "DisplayTopologyCoordinator";
 
+    @Nullable
     private static String getUniqueId(DisplayInfo info) {
         if (info.displayId == Display.DEFAULT_DISPLAY && info.type == Display.TYPE_INTERNAL) {
             return "internal";
@@ -52,7 +56,14 @@ class DisplayTopologyCoordinator {
     }
 
     // Persistent data store for display topologies.
+    @GuardedBy("mSyncRoot")
     private final DisplayTopologyStore mTopologyStore;
+
+    // The default position provider must be lazy (IntSupplier) because the resource value
+    // config_defaultExternalDisplayPosition can change at runtime (e.g., due to Runtime
+    // Resource Overlays or configuration updates). Evaluating it statically at construction
+    // time would cache a stale value.
+    private final IntSupplier mDefaultPositionProvider;
 
     @GuardedBy("mSyncRoot")
     private DisplayTopology mTopology;
@@ -88,24 +99,29 @@ class DisplayTopologyCoordinator {
     private final DisplayManagerService.DisplayInfoProvider mDisplayInfoProvider;
 
     DisplayTopologyCoordinator(BooleanSupplier isExtendedDisplayAllowed,
+            IntSupplier defaultPositionProvider,
             BooleanSupplier shouldIncludeDefaultDisplayInTopology,
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
             Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
             Runnable topologySavedCallback, DisplayManagerFlags flags,
             DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
-        this(new Injector(), isExtendedDisplayAllowed, shouldIncludeDefaultDisplayInTopology,
+        this(new Injector(), isExtendedDisplayAllowed, defaultPositionProvider,
+                shouldIncludeDefaultDisplayInTopology,
                 onTopologyChangedCallback, topologyChangeExecutor, syncRoot, topologySavedCallback,
                 flags, displayInfoProvider);
     }
 
     @VisibleForTesting
     DisplayTopologyCoordinator(Injector injector, BooleanSupplier isExtendedDisplayAllowed,
+            IntSupplier defaultPositionProvider,
             BooleanSupplier shouldIncludeDefaultDisplayInTopology,
             Consumer<Pair<DisplayTopology, DisplayTopologyGraph>> onTopologyChangedCallback,
             Executor topologyChangeExecutor, DisplayManagerService.SyncRoot syncRoot,
             Runnable topologySavedCallback, DisplayManagerFlags flags,
             DisplayManagerService.DisplayInfoProvider displayInfoProvider) {
+        mDefaultPositionProvider = defaultPositionProvider;
         mTopology = injector.getTopology();
+        mTopology.setDefaultPosition(mDefaultPositionProvider.getAsInt());
         mIsExtendedDisplayAllowed = isExtendedDisplayAllowed;
         mShouldIncludeDefaultDisplayInTopology = shouldIncludeDefaultDisplayInTopology;
         mOnTopologyChangedCallback = onTopologyChangedCallback;
@@ -126,23 +142,32 @@ class DisplayTopologyCoordinator {
         if (!isDisplayAllowedInTopology(info, /* shouldLog= */ true)) {
             return;
         }
+        boolean isTopologySaved = false;
         synchronized (mSyncRoot) {
             addDisplayIdMappingLocked(info);
+            int currentDefaultPosition = mDefaultPositionProvider.getAsInt();
+            mTopology.setDefaultPosition(currentDefaultPosition);
             mTopology.addDisplay(
                     info.displayId, info.logicalWidth, info.logicalHeight, info.logicalDensityDpi);
             Slog.i(TAG, "Display " + info.displayId + " added, new topology: " + mTopology);
-            restoreTopologyLocked();
-            sendTopologyUpdateLocked();
-        }
 
-        if (mFlags.isDefaultDisplayInTopologySwitchEnabled()) {
             // If the default display should not be included in the topology, then when a
             // non-default display is added, remove the default display from the topology.
             if (info.displayId != Display.DEFAULT_DISPLAY
                     && !mShouldIncludeDefaultDisplayInTopology.getAsBoolean()
                     && mTopology.hasMultipleDisplays()) {
                 onDisplayRemoved(Display.DEFAULT_DISPLAY);
+                // onDisplayRemoved will send the update, so no need to send it here.
+            } else {
+                if (!restoreTopologyLocked()) {
+                    // Save this topology for consistent use in the future.
+                    isTopologySaved = mTopologyStore.saveTopology(mTopology);
+                }
+                sendTopologyUpdateLocked();
             }
+        }
+        if (isTopologySaved) {
+            mTopologySavedCallback.run();
         }
     }
 
@@ -151,14 +176,37 @@ class DisplayTopologyCoordinator {
      * @param info The new display info
      */
     void onDisplayChanged(DisplayInfo info) {
-        if (!isDisplayAllowedInTopology(info, /* shouldLog= */ false)) {
+        if (!isDisplayAllowedInTopology(info)) {
             return;
         }
+        boolean topologySaved = false;
         synchronized (mSyncRoot) {
-            if (mTopology.updateDisplay(info.displayId, info.logicalWidth, info.logicalHeight,
-                    info.logicalDensityDpi)) {
+            boolean topologyUpdated = mTopology.updateDisplay(info.displayId, info.logicalWidth,
+                    info.logicalHeight, info.logicalDensityDpi);
+
+            boolean topologyRestored = false;
+            boolean mappingUpdated = false;
+            String uniqueId = getUniqueId(info);
+            String oldUniqueId = mDisplayIdToUniqueIdMapping.get(info.displayId);
+            if (uniqueId != null && oldUniqueId != null && !uniqueId.equals(oldUniqueId)) {
+                addDisplayIdMappingLocked(info);
+                mappingUpdated = true;
+
+                // Restore the displays' positions by unique ID
+                topologyRestored = restoreTopologyLocked();
+            }
+
+            if ((topologyUpdated || mappingUpdated) && !topologyRestored) {
+                // Save this topology for consistent use in the future.
+                topologySaved = mTopologyStore.saveTopology(mTopology);
+            }
+
+            if (topologyUpdated || topologyRestored) {
                 sendTopologyUpdateLocked();
             }
+        }
+        if (topologySaved) {
+            mTopologySavedCallback.run();
         }
     }
 
@@ -167,23 +215,30 @@ class DisplayTopologyCoordinator {
      * @param displayId The logical display ID
      */
     void onDisplayRemoved(int displayId) {
+        boolean isTopologySaved = false;
         synchronized (mSyncRoot) {
             if (mTopology.removeDisplay(displayId)) {
                 Slog.i(TAG, "Display " + displayId + " removed, new topology: " + mTopology);
                 removeDisplayIdMappingLocked(displayId);
-                restoreTopologyLocked();
-                sendTopologyUpdateLocked();
+
+                // If the default display should not be included in the topology, then when all
+                // non-default displays are removed, add the default display back to the topology.
+                if (displayId != Display.DEFAULT_DISPLAY
+                        && !mShouldIncludeDefaultDisplayInTopology.getAsBoolean()
+                        && mTopology.isEmpty()) {
+                    onDisplayAdded(mDisplayInfoProvider.get(Display.DEFAULT_DISPLAY));
+                    // onDisplayAdded will send the update, so no need to send it here.
+                } else {
+                    if (!restoreTopologyLocked()) {
+                        // Save this topology for consistent use in the future.
+                        isTopologySaved = mTopologyStore.saveTopology(mTopology);
+                    }
+                    sendTopologyUpdateLocked();
+                }
             }
         }
-
-        // If the default display should not be included in the topology, then when all non-default
-        // displays are removed, add the default display back to the topology.
-        if (mFlags.isDefaultDisplayInTopologySwitchEnabled()) {
-            if (displayId != Display.DEFAULT_DISPLAY
-                    && !mShouldIncludeDefaultDisplayInTopology.getAsBoolean()
-                    && mTopology.isEmpty()) {
-                onDisplayAdded(mDisplayInfoProvider.get(Display.DEFAULT_DISPLAY));
-            }
+        if (isTopologySaved) {
+            mTopologySavedCallback.run();
         }
     }
 
@@ -227,6 +282,8 @@ class DisplayTopologyCoordinator {
         synchronized (mSyncRoot) {
             Trace.traceBegin(Trace.TRACE_TAG_POWER, "setTopology");
             try {
+                verifyRearrangement(mTopology, topology);
+                topology.setDefaultPosition(mDefaultPositionProvider.getAsInt());
                 topology.normalize();
                 mTopology = topology;
                 sendTopologyUpdateLocked();
@@ -272,8 +329,16 @@ class DisplayTopologyCoordinator {
     @GuardedBy("mSyncRoot")
     private void addDisplayIdMappingLocked(DisplayInfo info) {
         final String uniqueId = getUniqueId(info);
+        if (null == uniqueId) {
+            Slog.e(TAG, "Can't find uniqueId for displayId=" + info.displayId);
+            return;
+        }
         mUniqueIdToDisplayIdMapping.put(uniqueId, info.displayId);
         mDisplayIdToUniqueIdMapping.put(info.displayId, uniqueId);
+    }
+
+    boolean isDisplayAllowedInTopology(DisplayInfo info) {
+        return isDisplayAllowedInTopology(info, /* shouldLog= */ false);
     }
 
     private boolean isDisplayAllowedInTopology(DisplayInfo info, boolean shouldLog) {
@@ -281,10 +346,11 @@ class DisplayTopologyCoordinator {
             return false;
         }
         if (info.type != Display.TYPE_INTERNAL && info.type != Display.TYPE_EXTERNAL
-                && info.type != Display.TYPE_OVERLAY) {
+                && info.type != Display.TYPE_OVERLAY && !(Flags.virtualSecondaryDisplays()
+                && info.type == Display.TYPE_VIRTUAL)) {
             if (shouldLog) {
                 Slog.d(TAG, "Display " + info.displayId + " not allowed in topology because "
-                        + "type is not INTERNAL, EXTERNAL or OVERLAY");
+                        + "type is " + Display.typeToString(info.type));
             }
             return false;
         }
@@ -295,15 +361,35 @@ class DisplayTopologyCoordinator {
             }
             return false;
         }
-        if ((info.type == Display.TYPE_EXTERNAL || info.type == Display.TYPE_OVERLAY)
+        if ((info.type == Display.TYPE_EXTERNAL || info.type == Display.TYPE_OVERLAY || (
+                Flags.virtualSecondaryDisplays() && info.type == Display.TYPE_VIRTUAL))
                 && !mIsExtendedDisplayAllowed.getAsBoolean()) {
             if (shouldLog) {
                 Slog.d(TAG, "Display " + info.displayId + " not allowed in topology because "
-                        + "type is EXTERNAL or OVERLAY and !mIsExtendedDisplayAllowed");
+                        + "type is " + Display.typeToString(info.type)
+                        + " and !mIsExtendedDisplayAllowed");
             }
             return false;
         }
         return true;
+    }
+
+    /**
+     * Get the unique ID of the display that would become the default display, if the current
+     * default display was to be removed.
+     * The topology preserves the information which display is the default (it is always the root).
+     */
+    @Nullable
+    String lookUpUniqueIdOfDefaultSecondaryDisplay() {
+        synchronized (mSyncRoot) {
+            DisplayTopology topology = mTopology.copy();
+            topology.removeDisplay(Display.DEFAULT_DISPLAY);
+            DisplayTopology restoredTopology = mTopologyStore.restoreTopology(topology);
+            if (restoredTopology == null || restoredTopology.getRoot() == null) {
+                return null;
+            }
+            return mDisplayIdToUniqueIdMapping.get(restoredTopology.getRoot().getDisplayId());
+        }
     }
 
     /**
@@ -317,6 +403,7 @@ class DisplayTopologyCoordinator {
             return false;
         }
         mTopology = restoredTopology;
+        mTopology.setDefaultPosition(mDefaultPositionProvider.getAsInt());
         mTopology.normalize();
         return true;
     }
@@ -332,6 +419,27 @@ class DisplayTopologyCoordinator {
                 Trace.traceEnd(Trace.TRACE_TAG_POWER);
             }
         });
+    }
+
+    private void verifyRearrangement(DisplayTopology oldTopology, DisplayTopology newTopology) {
+        if (newTopology == null) {
+            throw new IllegalArgumentException("Newly set topology cannot be null");
+        }
+        Map<Integer, DisplayTopology.TreeNode> oldTopologyNodes = oldTopology.allNodesIdMap();
+        Map<Integer, DisplayTopology.TreeNode> newTopologyNodes = newTopology.allNodesIdMap();
+        if (!oldTopologyNodes.keySet().equals(newTopologyNodes.keySet())) {
+            throw new IllegalArgumentException("Newly set topology cannot add or remove displays");
+        }
+        for (int displayId : oldTopologyNodes.keySet()) {
+            DisplayTopology.TreeNode oldDisplay = oldTopologyNodes.get(displayId);
+            DisplayTopology.TreeNode newDisplay = newTopologyNodes.get(displayId);
+            if (oldDisplay.getLogicalDensity() != newDisplay.getLogicalDensity()
+                    || oldDisplay.getLogicalWidth() != newDisplay.getLogicalWidth()
+                    || oldDisplay.getLogicalHeight() != newDisplay.getLogicalHeight()) {
+                throw new IllegalArgumentException(
+                        "Newly set topology cannot change a display's density or size");
+            }
+        }
     }
 
     @VisibleForTesting

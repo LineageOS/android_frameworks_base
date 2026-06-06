@@ -28,6 +28,7 @@ import android.util.Log;
  * This class is not thread-safe.
  * </p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteQuery extends SQLiteProgram {
     private static final String TAG = "SQLiteQuery";
 

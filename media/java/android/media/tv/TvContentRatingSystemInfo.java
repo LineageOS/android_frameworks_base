@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.content.ContentResolver;
 import android.content.pm.ApplicationInfo;
@@ -26,8 +27,6 @@ import android.os.Parcelable;
 /**
  * TvContentRatingSystemInfo class provides information about a specific TV content rating system
  * defined either by a system app or by a third-party app.
- *
- * @hide
  */
 @SystemApi
 public final class TvContentRatingSystemInfo implements Parcelable {
@@ -78,8 +77,8 @@ public final class TvContentRatingSystemInfo implements Parcelable {
 
     /**
      * Used to make this class parcelable.
-     * @hide
      */
+    @Hide
     public static final @android.annotation.NonNull Parcelable.Creator<TvContentRatingSystemInfo> CREATOR =
             new Parcelable.Creator<TvContentRatingSystemInfo>() {
         @Override

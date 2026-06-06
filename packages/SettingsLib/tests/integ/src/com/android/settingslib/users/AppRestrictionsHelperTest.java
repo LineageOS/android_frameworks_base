@@ -127,6 +127,42 @@ public class AppRestrictionsHelperTest extends BaseTest {
                 + "should be marked for removal", mHelper.isPackageSelected("sys.app0"));
     }
 
+    public void testFetchAndMergeApps_handlesIllegalArgumentException() throws Exception {
+        mInjector.setInputMethodList(new ArrayList<>());
+        // Setup a valid app and an "invalid" app (that throws)
+        addSystemAppsForIntent(new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
+                "sys.app.valid", "sys.app.invalid");
+        addSystemAppsForIntent(new Intent(AppWidgetManager.ACTION_APPWIDGET_UPDATE));
+
+        // Mock getApplicationEnabledSetting to throw for the invalid package
+        when(mPm.getApplicationEnabledSetting("sys.app.invalid"))
+                .thenThrow(new IllegalArgumentException("Unknown package"));
+
+        // Mock for valid app to return a default enabled state
+        when(mPm.getApplicationEnabledSetting("sys.app.valid"))
+                .thenReturn(PackageManager.COMPONENT_ENABLED_STATE_DEFAULT);
+
+        when(mPm.getInstalledApplications(anyInt())).thenReturn(mInstalledAppInfos);
+
+        // This call should NOT crash now
+        mHelper.fetchAndMergeApps();
+
+        // Verify that only the valid app is in the visible list
+        boolean foundInvalid = false;
+        boolean foundValid = false;
+        for (AppRestrictionsHelper.SelectableAppInfo info : mHelper.getVisibleApps()) {
+            if ("sys.app.invalid".equals(info.packageName)) {
+                foundInvalid = true;
+            }
+            if ("sys.app.valid".equals(info.packageName)) {
+                foundValid = true;
+            }
+        }
+
+        assertFalse("Unknown package should have been skipped", foundInvalid);
+        assertTrue("Valid package should have been included", foundValid);
+    }
+
     public void testApplyUserAppsStates() throws Exception {
         final int testUserId = mTestUser.getIdentifier();
         mHelper.setPackageSelected("app1", true);

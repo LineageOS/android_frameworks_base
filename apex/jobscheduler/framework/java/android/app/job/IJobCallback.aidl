@@ -27,7 +27,7 @@ import android.app.job.JobWorkItem;
  * In all cases, the 'who' parameter is the caller's service binder, used to track
  * which Job Service instance is reporting.
  *
- * {@hide}
+ * @hide
  */
 interface IJobCallback {
     /**
@@ -92,6 +92,8 @@ interface IJobCallback {
      *
      * @param jobId Unique integer used to identify this job
      */
+    // TODO(b/500373677): Deprecate and remove synchronous abandoned job handling once
+    // rollout is complete.
     void handleAbandonedJob(int jobId);
 
     /*
@@ -127,4 +129,13 @@ interface IJobCallback {
      */
     void setNotification(int jobId, int notificationId,
             in Notification notification, int jobEndNotificationPolicy);
+
+    /**
+     * Inform JobScheduler that this job may have been abandoned because the client process
+     * has lost strong references to the JobParameters object without calling jobFinished.
+     * This is a non-blocking version of handleAbandonedJob.
+     *
+     * @param jobId Unique integer used to identify this job
+     */
+    oneway void handleAbandonedJobAsync(int jobId);
 }

@@ -21,10 +21,9 @@ import android.provider.Settings
 import android.util.IndentingPrintWriter
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dump.util.printSection
+import com.android.systemui.notifications.data.repository.ActiveNotificationListRepository
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationListRepository
-import com.android.systemui.statusbar.notification.shared.NotificationMinimalism
-import com.android.systemui.util.printSection
 import com.android.systemui.util.settings.SecureSettings
 import com.android.systemui.util.settings.SettingsProxyExt.observerFlow
 import javax.inject.Inject
@@ -33,7 +32,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -58,26 +56,21 @@ constructor(
 
     /** Set the entry that is identified as the top ongoing notification. */
     fun setTopOngoingNotification(entry: NotificationEntry?) {
-        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) return
         notificationListRepository.topOngoingNotificationKey.value = entry?.key
     }
 
     /** Determine if the given notification is the top ongoing notification. */
     fun isTopOngoingNotification(entry: NotificationEntry?): Boolean =
-        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) false
-        else
-            entry != null && notificationListRepository.topOngoingNotificationKey.value == entry.key
+        entry != null && notificationListRepository.topOngoingNotificationKey.value == entry.key
 
     /** Set the entry that is identified as the top unseen notification. */
     fun setTopUnseenNotification(entry: NotificationEntry?) {
-        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) return
         notificationListRepository.topUnseenNotificationKey.value = entry?.key
     }
 
     /** Determine if the given notification is the top unseen notification. */
     fun isTopUnseenNotification(entry: NotificationEntry?): Boolean =
-        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) false
-        else entry != null && notificationListRepository.topUnseenNotificationKey.value == entry.key
+        entry != null && notificationListRepository.topUnseenNotificationKey.value == entry.key
 
     fun dump(pw: IndentingPrintWriter) =
         with(pw) {
@@ -132,31 +125,24 @@ constructor(
             .conflate()
 
     fun isLockScreenNotificationMinimalismEnabled(): Flow<Boolean> =
-        if (!NotificationMinimalism.isEnabled) {
-            flowOf(false)
-        } else {
-            secureSettings
-                // emit whenever the setting has changed
-                .observerFlow(
-                    UserHandle.USER_ALL,
-                    Settings.Secure.LOCK_SCREEN_NOTIFICATION_MINIMALISM,
-                )
-                // perform a query immediately
-                .onStart { emit(Unit) }
-                // for each change, lookup the new value
-                .map {
-                    secureSettings.getIntForUser(
-                        name = Settings.Secure.LOCK_SCREEN_NOTIFICATION_MINIMALISM,
-                        default = 1,
-                        userHandle = UserHandle.USER_CURRENT,
-                    ) == 1
-                }
-                // don't emit anything if nothing has changed
-                .distinctUntilChanged()
-                // perform lookups on the bg thread pool
-                .flowOn(bgDispatcher)
-                // only track the most recent emission, if events are happening faster than they can
-                // be consumed
-                .conflate()
-        }
+        secureSettings
+            // emit whenever the setting has changed
+            .observerFlow(UserHandle.USER_ALL, Settings.Secure.LOCK_SCREEN_NOTIFICATION_MINIMALISM)
+            // perform a query immediately
+            .onStart { emit(Unit) }
+            // for each change, lookup the new value
+            .map {
+                secureSettings.getIntForUser(
+                    name = Settings.Secure.LOCK_SCREEN_NOTIFICATION_MINIMALISM,
+                    default = 1,
+                    userHandle = UserHandle.USER_CURRENT,
+                ) == 1
+            }
+            // don't emit anything if nothing has changed
+            .distinctUntilChanged()
+            // perform lookups on the bg thread pool
+            .flowOn(bgDispatcher)
+            // only track the most recent emission, if events are happening faster than they can
+            // be consumed
+            .conflate()
 }

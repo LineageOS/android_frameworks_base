@@ -32,7 +32,6 @@ import java.util.Objects;
  * It is sent as part of a call event via {@link Call#sendCallEvent(String, Bundle)}
  * associated with extra EXTRA_BLUETOOTH_CALL_QUALITY_REPORT.
  * Note that this report will be sent only during an active voice/voip call.
- * @hide
  */
 @SystemApi
 public final class BluetoothCallQualityReport implements Parcelable {

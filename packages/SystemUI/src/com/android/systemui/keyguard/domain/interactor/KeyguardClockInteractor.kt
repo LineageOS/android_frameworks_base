@@ -35,7 +35,6 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi
 import com.android.systemui.statusbar.notification.promoted.domain.interactor.AODPromotedNotificationInteractor
 import com.android.systemui.util.kotlin.combine
 import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
@@ -79,6 +78,8 @@ constructor(
      */
     val selectedClockSize: StateFlow<ClockSizeSetting> = keyguardClockRepository.selectedClockSize
 
+    val forcedClockSize: Flow<ClockSize?> = keyguardClockRepository.forcedClockSize
+
     val currentClockId: Flow<ClockId> = keyguardClockRepository.currentClockId
 
     val currentClockFontAxesWidth: Float?
@@ -90,30 +91,22 @@ constructor(
 
     var clock: ClockController? by keyguardClockRepository.clockEventController::clock
 
-    private val isAodPromotedNotificationPresent: Flow<Boolean> =
-        if (PromotedNotificationUi.isEnabled) {
-            aodPromotedNotificationInteractor.isPresent
-        } else {
-            flowOf(false)
-        }
+    val isAodPromotedNotificationPresent: Flow<Boolean> =
+        aodPromotedNotificationInteractor.isPresent
 
     private val areAnyNotificationsPresent: Flow<Boolean> =
-        if (PromotedNotificationUi.isEnabled) {
-            combine(
-                activeNotificationsInteractor.areAnyNotificationsPresent,
-                isAodPromotedNotificationPresent,
-            ) { areAnyNotificationsPresent, isAodPromotedNotificationPresent ->
-                areAnyNotificationsPresent || isAodPromotedNotificationPresent
-            }
-        } else {
-            activeNotificationsInteractor.areAnyNotificationsPresent
+        combine(
+            activeNotificationsInteractor.areAnyNotificationsPresent,
+            isAodPromotedNotificationPresent,
+        ) { areAnyNotificationsPresent, isAodPromotedNotificationPresent ->
+            areAnyNotificationsPresent || isAodPromotedNotificationPresent
         }
 
     private val dynamicClockSize: Flow<ClockSize> =
         if (SceneContainerFlag.isEnabled) {
             combine(
                 keyguardClockRepository.forcedClockSize,
-                shadeModeInteractor.isFullWidthShade,
+                shadeModeInteractor.isFullWidthShadeFlow,
                 areAnyNotificationsPresent,
                 mediaCarouselInteractor.hasActiveMedia,
                 keyguardInteractor.isDozing,
@@ -148,7 +141,7 @@ constructor(
     val clockShouldBeCentered: Flow<Boolean> =
         if (SceneContainerFlag.isEnabled) {
             combine(
-                shadeModeInteractor.isFullWidthShade,
+                shadeModeInteractor.isFullWidthShadeFlow,
                 areAnyNotificationsPresent,
                 isAodPromotedNotificationPresent,
                 isOnAod,
@@ -172,7 +165,7 @@ constructor(
             }
         } else {
             combine(
-                    shadeModeInteractor.isFullWidthShade,
+                    shadeModeInteractor.isFullWidthShadeFlow,
                     areAnyNotificationsPresent,
                     isAodPromotedNotificationPresent,
                     keyguardInteractor.dozeTransitionModel,
@@ -215,10 +208,6 @@ constructor(
         }
 
     fun handleFidgetTap(x: Float, y: Float) {
-        if (!com.android.systemui.Flags.clockFidgetAnimation()) {
-            return
-        }
-
         if (wallpaperFocalAreaInteractor.hasFocalArea.value) {
             wallpaperFocalAreaInteractor.sendTapPosition(x, y)
         } else {

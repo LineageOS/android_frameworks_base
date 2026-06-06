@@ -22,6 +22,7 @@
 #include "TouchSpotController.h"
 
 #include <android-base/stringprintf.h>
+#include <com_android_server_display_feature_flags.h>
 #include <input/PrintTools.h>
 #include <log/log.h>
 
@@ -37,16 +38,22 @@ const nsecs_t SPOT_FADE_DURATION = 200 * 1000000LL; // 200 ms
 
 namespace android {
 
+namespace display_flags = com::android::server::display::feature::flags;
+
 // --- Spot ---
 
 void TouchSpotController::Spot::updateSprite(const SpriteIcon* icon, float newX, float newY,
-                                             ui::LogicalDisplayId displayId, bool skipScreenshot) {
+                                             ui::LogicalDisplayId displayId, bool skipScreenshot,
+                                             bool skipOnUnsecureMirroredDisplay) {
     sprite->setLayer(Sprite::BASE_LAYER_SPOT + id);
     sprite->setAlpha(alpha);
     sprite->setTransformationMatrix(SpriteTransformationMatrix(scale, 0.0f, 0.0f, scale));
     sprite->setPosition(newX, newY);
     sprite->setDisplayId(displayId);
-    sprite->setSkipScreenshot(skipScreenshot);
+    if (!display_flags::show_cursor_on_secure_mirrors()) {
+        sprite->setSkipScreenshot(skipScreenshot);
+    }
+    sprite->setSkipOnUnsecureMirroredDisplay(skipOnUnsecureMirroredDisplay);
     x = newX;
     y = newY;
 
@@ -86,7 +93,8 @@ TouchSpotController::~TouchSpotController() {
 }
 
 void TouchSpotController::setSpots(const PointerCoords* spotCoords, const uint32_t* spotIdToIndex,
-                                   BitSet32 spotIdBits, bool skipScreenshot) {
+                                   BitSet32 spotIdBits, bool skipScreenshot,
+                                   bool skipOnUnsecureMirroredDisplay) {
 #if DEBUG_SPOT_UPDATES
     ALOGD("setSpots: idBits=%08x", spotIdBits.value);
     for (BitSet32 idBits(spotIdBits); !idBits.isEmpty();) {
@@ -118,7 +126,7 @@ void TouchSpotController::setSpots(const PointerCoords* spotCoords, const uint32
             spot = createAndAddSpotLocked(id, mLocked.displaySpots);
         }
 
-        spot->updateSprite(&icon, x, y, mDisplayId, skipScreenshot);
+        spot->updateSprite(&icon, x, y, mDisplayId, skipScreenshot, skipOnUnsecureMirroredDisplay);
     }
 
     for (Spot* spot : mLocked.displaySpots) {
@@ -187,7 +195,7 @@ TouchSpotController::Spot* TouchSpotController::removeFirstFadingSpotLocked(
             return spot;
         }
     }
-    return NULL;
+    return nullptr;
 }
 
 void TouchSpotController::releaseSpotLocked(Spot* spot) REQUIRES(mLock) {

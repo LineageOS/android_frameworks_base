@@ -17,18 +17,23 @@
 package android.os;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.content.Context;
 import android.hardware.power.CpuHeadroomResult;
 import android.hardware.power.GpuHeadroomResult;
 import android.hardware.power.SupportInfo;
+import android.os.health.HealthStats;
 import android.os.health.SystemHealthManager;
 import android.platform.test.annotations.DisabledOnRavenwood;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.app.IBatteryStats;
 
@@ -66,6 +71,89 @@ public class SystemHealthManagerUnitTest {
         clientData.supportInfo.headroom.gpuMinIntervalMillis = 998;
         when(mHintManager.getClientData()).thenReturn(clientData);
         mSystemHealthManager = new SystemHealthManager(mBatteryStats, mPowerStats, mHintManager);
+    }
+
+    @Test
+    public void testTakeUidSnapshot_withBatteryStatsPermission_succeeds() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation()
+                .getTargetContext();
+        SystemHealthManager realManager = context.getSystemService(SystemHealthManager.class);
+        int anotherUid = Process.SYSTEM_UID;
+
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .adoptShellPermissionIdentity(android.Manifest.permission.BATTERY_STATS);
+        try {
+            HealthStats stats = realManager.takeUidSnapshot(anotherUid);
+            assertNotNull(stats);
+        } finally {
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
+    }
+
+    @Test
+    public void testTakeUidSnapshot_withoutBatteryStatsPermission_throwsSecurityException()
+            throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation()
+                .getTargetContext();
+        SystemHealthManager realManager = context.getSystemService(SystemHealthManager.class);
+        int anotherUid = Process.SYSTEM_UID;
+
+        // Ensure we don't have permission (drop just in case)
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .dropShellPermissionIdentity();
+
+        try {
+            realManager.takeUidSnapshot(anotherUid);
+            fail("Expected SecurityException");
+        } catch (SecurityException e) {
+            // Success
+        }
+    }
+
+    @Test
+    public void testTakeUidSnapshots_withBatteryStatsPermission_succeeds() throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation()
+                .getTargetContext();
+        SystemHealthManager realManager = context.getSystemService(SystemHealthManager.class);
+        int anotherUid = Process.SYSTEM_UID;
+
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .adoptShellPermissionIdentity(android.Manifest.permission.BATTERY_STATS);
+        try {
+            HealthStats[] stats = realManager.takeUidSnapshots(new int[]{anotherUid});
+            assertEquals(1, stats.length);
+            assertNotNull(stats[0]);
+        } finally {
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
+    }
+
+    @Test
+    public void testTakeUidSnapshots_withoutBatteryStatsPermission_throwsSecurityException()
+            throws Exception {
+        Context context = InstrumentationRegistry.getInstrumentation()
+                .getTargetContext();
+        SystemHealthManager realManager = context.getSystemService(SystemHealthManager.class);
+        int anotherUid = Process.SYSTEM_UID;
+
+        // Ensure we don't have permission
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .dropShellPermissionIdentity();
+
+        try {
+            realManager.takeUidSnapshots(new int[]{anotherUid});
+            fail("Expected SecurityException");
+        } catch (SecurityException e) {
+            // Success
+        }
     }
 
     @Test

@@ -16,6 +16,7 @@
 
 package android.mtp;
 
+import android.annotation.Hide;
 import android.content.ContentProviderClient;
 import android.database.Cursor;
 import android.net.Uri;
@@ -29,8 +30,8 @@ import java.util.ArrayList;
 
 /**
  * MtpPropertyGroup represents a list of MTP properties.
- * {@hide}
  */
+@Hide
 class MtpPropertyGroup {
     private static final String TAG = MtpPropertyGroup.class.getSimpleName();
 

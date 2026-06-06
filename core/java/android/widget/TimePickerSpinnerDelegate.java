@@ -435,28 +435,24 @@ class TimePickerSpinnerDelegate extends TimePicker.AbstractTimePickerDelegate {
         event.getText().add(selectedDateUtterance);
     }
 
-    /** @hide */
     @Override
     @TestApi
     public View getHourView() {
         return mHourSpinnerInput;
     }
 
-    /** @hide */
     @Override
     @TestApi
     public View getMinuteView() {
         return mMinuteSpinnerInput;
     }
 
-    /** @hide */
     @Override
     @TestApi
     public View getAmView() {
         return mAmPmSpinnerInput;
     }
 
-    /** @hide */
     @Override
     @TestApi
     public View getPmView() {

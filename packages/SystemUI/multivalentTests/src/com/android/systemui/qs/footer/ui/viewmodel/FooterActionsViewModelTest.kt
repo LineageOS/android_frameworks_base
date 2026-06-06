@@ -16,8 +16,9 @@
 
 package com.android.systemui.qs.footer.ui.viewmodel
 
-import android.app.supervision.flags.Flags
+import android.content.pm.UserInfo
 import android.graphics.drawable.Drawable
+import android.os.UserHandle
 import android.os.UserManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -29,18 +30,16 @@ import androidx.test.filters.SmallTest
 import com.android.internal.logging.testing.UiEventLoggerFake
 import com.android.settingslib.Utils
 import com.android.settingslib.drawable.UserIconDrawable
+import com.android.systemui.Flags as SysUiFlags
 import com.android.systemui.InstanceIdSequenceFake
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.coroutines.collectLastValue
-import com.android.systemui.flags.DisableSceneContainer
-import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.qs.FakeFgsManagerController
 import com.android.systemui.qs.QSSecurityFooterUtils
 import com.android.systemui.qs.QsEventLoggerFake
-import com.android.systemui.qs.flags.QSComposeFragment
 import com.android.systemui.qs.footer.FooterActionsTestUtils
 import com.android.systemui.qs.footer.domain.model.SecurityButtonConfig
 import com.android.systemui.qs.panels.ui.viewmodel.TextFeedbackViewModel
@@ -54,6 +53,9 @@ import com.android.systemui.statusbar.policy.FakeSecurityController
 import com.android.systemui.statusbar.policy.FakeUserInfoController
 import com.android.systemui.statusbar.policy.FakeUserInfoController.FakeInfo
 import com.android.systemui.statusbar.policy.MockUserSwitcherControllerWrapper
+import com.android.systemui.user.data.repository.FakeUserRepository
+import com.android.systemui.user.data.repository.UserIconProvider
+import com.android.systemui.user.domain.interactor.SelectedUserInteractorImpl
 import com.android.systemui.util.mockito.mock
 import com.android.systemui.util.mockito.nullable
 import com.android.systemui.util.settings.FakeGlobalSettings
@@ -61,6 +63,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -71,7 +74,6 @@ import org.junit.runner.RunWith
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.`when` as whenever
 import org.mockito.kotlin.any
-import org.mockito.kotlin.eq
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
@@ -80,6 +82,11 @@ import org.mockito.kotlin.eq
 class FooterActionsViewModelTest : SysuiTestCase() {
     private val testDispatcher = StandardTestDispatcher()
     private val testScope = TestScope(testDispatcher)
+    private val userManager = mock<UserManager>()
+    private val userRepository =
+        FakeUserRepository(context, UserIconProvider(context, userManager, testDispatcher))
+    private val selectedUserInteractor =
+        SelectedUserInteractorImpl(userRepository, testScope.backgroundScope)
     private lateinit var utils: FooterActionsTestUtils
 
     private val themedContext = ContextThemeWrapper(context, R.style.Theme_SystemUI_QuickSettings)
@@ -87,6 +94,7 @@ class FooterActionsViewModelTest : SysuiTestCase() {
     @Before
     fun setUp() {
         utils = FooterActionsTestUtils(context, TestableLooper.get(this), testScope.testScheduler)
+        userRepository.setUserInfos(USER_INFOS)
     }
 
     private fun runTest(block: suspend TestScope.() -> Unit) {
@@ -94,20 +102,60 @@ class FooterActionsViewModelTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(SysUiFlags.FLAG_HSU_QS_CHANGES)
     fun settingsButton() = runTest {
-        val underTest = utils.footerActionsViewModel(showPowerButton = false)
-        val settings = underTest.settings
+        val underTest =
+            utils.footerActionsViewModel(
+                showPowerButton = false,
+                selectedUserInteractor = selectedUserInteractor,
+            )
+        runBlocking { userRepository.setSelectedUserInfo(USER) }
 
-        assertThat(settings.icon)
+        val settings by collectLastValue(underTest.settings)
+
+        assertThat(settings).isNotNull()
+        assertThat(settings?.icon)
             .isEqualTo(
                 Icon.Resource(
                     R.drawable.ic_qs_footer_settings,
                     ContentDescription.Resource(R.string.accessibility_quick_settings_settings),
                 )
             )
-        assertThat(settings.backgroundColorFallback).isEqualTo(R.attr.shadeInactive)
-        assertThat(settings.iconTintFallback)
+        assertThat(settings?.backgroundColorFallback).isEqualTo(R.attr.shadeInactive)
+        assertThat(settings?.iconTintFallback)
             .isEqualTo(Utils.getColorAttrDefaultColor(themedContext, R.attr.onShadeInactiveVariant))
+    }
+
+    @Test
+    @EnableFlags(SysUiFlags.FLAG_HSU_QS_CHANGES)
+    fun settingsButton_hideForHeadlessSystemUser() = runTest {
+        userRepository.setIsCurrentUserHeadlessSystemUser(true)
+        val underTest =
+            utils.footerActionsViewModel(
+                showPowerButton = false,
+                selectedUserInteractor = selectedUserInteractor,
+            )
+        runBlocking { userRepository.setSelectedUserInfo(USER) }
+
+        val settings by collectLastValue(underTest.settings)
+
+        assertThat(settings).isNull()
+    }
+
+    @Test
+    @EnableFlags(SysUiFlags.FLAG_HSU_QS_CHANGES)
+    fun settingsButton_showWhenNotHeadlessSystemUser() = runTest {
+        userRepository.setIsCurrentUserHeadlessSystemUser(false)
+        val underTest =
+            utils.footerActionsViewModel(
+                showPowerButton = false,
+                selectedUserInteractor = selectedUserInteractor,
+            )
+        runBlocking { userRepository.setSelectedUserInfo(USER) }
+
+        val settings by collectLastValue(underTest.settings)
+
+        assertThat(settings).isNotNull()
     }
 
     @Test
@@ -139,9 +187,6 @@ class FooterActionsViewModelTest : SysuiTestCase() {
         val settings = FakeGlobalSettings(testDispatcher)
         val userSwitcherControllerWrapper =
             MockUserSwitcherControllerWrapper(currentUserName = "foo")
-
-        // Mock UserManager.
-        val userManager = mock<UserManager>()
         var isUserSwitcherEnabled = false
         var isGuestUser = false
         whenever(userManager.isUserSwitcherEnabled(any())).thenAnswer { isUserSwitcherEnabled }
@@ -233,7 +278,7 @@ class FooterActionsViewModelTest : SysuiTestCase() {
         // Map any SecurityModel into a non-null SecurityButtonConfig.
         val buttonConfig =
             SecurityButtonConfig(
-                icon = Icon.Resource(res = 0, contentDescription = null),
+                icon = Icon.Resource(resId = 0, contentDescription = null),
                 text = "foo",
                 isClickable = true,
             )
@@ -246,8 +291,8 @@ class FooterActionsViewModelTest : SysuiTestCase() {
         securityController.updateState {}
         var security = currentSecurity()
         assertThat(security).isNotNull()
-        assertThat(security!!.icon).isEqualTo(buttonConfig.icon)
-        assertThat(security.text).isEqualTo(buttonConfig.text)
+        assertThat(security!!.model.icon).isEqualTo(buttonConfig.icon)
+        assertThat(security.model.text).isEqualTo(buttonConfig.text)
         assertThat(security.onClick).isNotNull()
 
         // If the config.clickable = false, then onClick should be null.
@@ -295,40 +340,40 @@ class FooterActionsViewModelTest : SysuiTestCase() {
         fgsManagerController.numRunningPackages = 1
         val foregroundServices = currentForegroundServices()
         assertThat(foregroundServices).isNotNull()
-        assertThat(foregroundServices!!.foregroundServicesCount).isEqualTo(1)
-        assertThat(foregroundServices.text).isEqualTo("1 app is active")
-        assertThat(foregroundServices.displayText).isTrue()
+        assertThat(foregroundServices!!.model.foregroundServicesCount).isEqualTo(1)
+        assertThat(foregroundServices.model.text).isEqualTo("1 app is active")
+        assertThat(foregroundServices.model.displayText).isTrue()
         assertThat(foregroundServices.onClick).isNotNull()
 
         // We handle plurals correctly.
         fgsManagerController.numRunningPackages = 3
-        assertThat(currentForegroundServices()?.text).isEqualTo("3 apps are active")
+        assertThat(currentForegroundServices()?.model?.text).isEqualTo("3 apps are active")
 
         // Showing new changes (the footer dot) is currently disabled.
-        assertThat(foregroundServices.hasNewChanges).isFalse()
+        assertThat(foregroundServices.model.hasNewChanges).isFalse()
 
         // Enabling it will show the new changes.
         fgsManagerController.showFooterDot.value = true
-        assertThat(currentForegroundServices()?.hasNewChanges).isTrue()
+        assertThat(currentForegroundServices()?.model?.hasNewChanges).isTrue()
 
         // Dismissing the dialog should remove the new changes dot.
         fgsManagerController.simulateDialogDismiss()
-        assertThat(currentForegroundServices()?.hasNewChanges).isFalse()
+        assertThat(currentForegroundServices()?.model?.hasNewChanges).isFalse()
 
         // Showing the security button will make this show as a simple button without text.
-        assertThat(foregroundServices.displayText).isTrue()
+        assertThat(foregroundServices.model.displayText).isTrue()
         mockButtonConfig(
             qsSecurityFooterUtils,
             securityToConfig = {
                 SecurityButtonConfig(
-                    icon = Icon.Resource(res = 0, contentDescription = null),
+                    icon = Icon.Resource(resId = 0, contentDescription = null),
                     text = "foo",
                     isClickable = true,
                 )
             },
         )
         securityController.updateState {}
-        assertThat(currentForegroundServices()?.displayText).isFalse()
+        assertThat(currentForegroundServices()?.model?.displayText).isFalse()
     }
 
     @Test
@@ -448,33 +493,7 @@ class FooterActionsViewModelTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(QSComposeFragment.FLAG_NAME)
-    @DisableSceneContainer
-    fun textFeedback_neverFeedback() = runTest {
-        val qsTileConfigProvider = createAndPopulateQsTileConfigProvider()
-        val textFeedbackInteractor =
-            utils.textFeedbackInteractor(qsTileConfigProvider = qsTileConfigProvider)
-        val underTest =
-            utils.footerActionsViewModel(textFeedbackInteractor = textFeedbackInteractor)
-
-        val textFeedback by collectLastValue(underTest.textFeedback)
-
-        assertThat(textFeedback).isEqualTo(TextFeedbackViewModel.NoFeedback)
-
-        textFeedbackInteractor.requestShowFeedback(AIRPLANE_MODE_TILE_SPEC)
-
-        assertThat(textFeedback).isEqualTo(TextFeedbackViewModel.NoFeedback)
-    }
-
-    @Test
-    @EnableFlags(QSComposeFragment.FLAG_NAME)
-    fun textFeedback_composeFragmentEnabled() = runTest { textFeedback_newComposeUI() }
-
-    @Test
-    @EnableSceneContainer
-    fun textFeedback_sceneContainerEnabled() = runTest { textFeedback_newComposeUI() }
-
-    private fun TestScope.textFeedback_newComposeUI() {
+    fun textFeedback() = runTest {
         val qsTileConfigProvider = createAndPopulateQsTileConfigProvider()
         val textFeedbackInteractor =
             utils.textFeedbackInteractor(qsTileConfigProvider = qsTileConfigProvider)
@@ -505,7 +524,7 @@ class FooterActionsViewModelTest : SysuiTestCase() {
         val foregroundServices by collectLastValue(underTest.foregroundServices)
 
         assertThat(textFeedback).isEqualTo(TextFeedbackViewModel.NoFeedback)
-        assertThat(foregroundServices!!.displayText).isTrue()
+        assertThat(foregroundServices!!.model.displayText).isTrue()
 
         textFeedbackInteractor.requestShowFeedback(AIRPLANE_MODE_TILE_SPEC)
 
@@ -518,30 +537,27 @@ class FooterActionsViewModelTest : SysuiTestCase() {
                         Icon.Loaded(
                             drawable = context.getDrawable(config.uiConfig.iconRes)!!,
                             contentDescription = null,
-                            res = config.uiConfig.iconRes,
+                            resId = config.uiConfig.iconRes,
                         ),
                 )
             )
-        assertThat(foregroundServices!!.displayText).isFalse()
+        assertThat(foregroundServices!!.model.displayText).isFalse()
     }
 
     private fun mockButtonConfig(
         qsSecurityFooterUtils: QSSecurityFooterUtils,
         securityToConfig: (SecurityModel) -> SecurityButtonConfig?,
     ) {
-        if (Flags.enableSupervisionAppService()) {
-            whenever(qsSecurityFooterUtils.getButtonConfig(any(), any())).thenAnswer {
-                securityToConfig(it.arguments.first() as SecurityModel)
-            }
-        } else {
-            whenever(qsSecurityFooterUtils.getButtonConfig(any(), eq(null))).thenAnswer {
-                securityToConfig(it.arguments.first() as SecurityModel)
-            }
+        whenever(qsSecurityFooterUtils.getButtonConfig(any(), any())).thenAnswer {
+            securityToConfig(it.arguments.first() as SecurityModel)
         }
     }
 
     companion object {
         val AIRPLANE_MODE_TILE_SPEC = TileSpec.create(ConnectivityModule.AIRPLANE_MODE_TILE_SPEC)
+
+        private val USER = UserInfo(UserHandle.USER_SYSTEM, "system_user", 0)
+        private val USER_INFOS = listOf(USER)
 
         private fun createAndPopulateQsTileConfigProvider(): QSTileConfigProvider {
             val logger =

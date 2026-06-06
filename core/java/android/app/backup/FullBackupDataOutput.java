@@ -1,5 +1,6 @@
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
@@ -37,7 +38,10 @@ public class FullBackupDataOutput {
         return mTransportFlags;
     }
 
-    /** @hide - used only in measure operation */
+    /**
+     * - used only in measure operation
+     */
+    @Hide
     public FullBackupDataOutput(long quota) {
         mData = null;
         mQuota = quota;
@@ -45,7 +49,10 @@ public class FullBackupDataOutput {
         mTransportFlags = 0;
     }
 
-    /** @hide - used only in measure operation */
+    /**
+     * - used only in measure operation
+     */
+    @Hide
     public FullBackupDataOutput(long quota, int transportFlags) {
         mData = null;
         mQuota = quota;
@@ -53,31 +60,37 @@ public class FullBackupDataOutput {
         mTransportFlags = transportFlags;
     }
 
-    /** @hide */
+    @Hide
     public FullBackupDataOutput(ParcelFileDescriptor fd, long quota) {
         mData = new BackupDataOutput(fd.getFileDescriptor(), quota, 0);
         mQuota = quota;
         mTransportFlags = 0;
     }
 
-    /** @hide */
+    @Hide
     public FullBackupDataOutput(ParcelFileDescriptor fd, long quota, int transportFlags) {
         mData = new BackupDataOutput(fd.getFileDescriptor(), quota, transportFlags);
         mQuota = quota;
         mTransportFlags = transportFlags;
     }
 
-    /** @hide - used only internally to the backup manager service's stream construction */
+    /**
+     * - used only internally to the backup manager service's stream construction
+     */
+    @Hide
     @UnsupportedAppUsage
     public FullBackupDataOutput(ParcelFileDescriptor fd) {
         this(fd, /*quota=*/ -1, /*transportFlags=*/ 0);
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public BackupDataOutput getData() { return mData; }
 
-    /** @hide - used for measurement pass */
+    /**
+     * - used for measurement pass
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void addSize(long size) {
         if (size > 0) {
@@ -85,6 +98,9 @@ public class FullBackupDataOutput {
         }
     }
 
-    /** @hide - used for measurement pass */
+    /**
+     * - used for measurement pass
+     */
+    @Hide
     public long getSize() { return mSize; }
 }

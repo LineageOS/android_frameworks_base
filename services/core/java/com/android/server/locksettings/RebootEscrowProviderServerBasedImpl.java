@@ -16,14 +16,18 @@
 
 package com.android.server.locksettings;
 
+import static android.security.Flags.improveRorDebugability;
+
 import android.annotation.Nullable;
 import android.content.Context;
 import android.os.RemoteException;
 import android.provider.DeviceConfig;
+import android.util.IndentingPrintWriter;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.locksettings.ResumeOnRebootServiceProvider.ResumeOnRebootServiceConnection;
+import com.android.server.utils.Slogf;
 
 import java.io.IOException;
 import java.util.concurrent.TimeoutException;
@@ -108,8 +112,17 @@ class RebootEscrowProviderServerBasedImpl implements RebootEscrowProviderInterfa
             TimeoutException, RemoteException, IOException {
         ResumeOnRebootServiceConnection serviceConnection = mInjector.getServiceConnection();
         if (serviceConnection == null) {
-            Slog.w(TAG, "Had reboot escrow data for users, but resume on reboot server"
-                    + " service is unavailable");
+            if (improveRorDebugability()) {
+                Slogf.w(
+                        TAG,
+                        "Had reboot escrow data for users, but resume on reboot server"
+                                + " service is unavailable");
+            } else {
+                Slog.w(
+                        TAG,
+                        "Had reboot escrow data for users, but resume on reboot server"
+                                + " service is unavailable");
+            }
             return null;
         }
 
@@ -142,8 +155,17 @@ class RebootEscrowProviderServerBasedImpl implements RebootEscrowProviderInterfa
             return null;
         }
         if (decryptionKey == null) {
-            Slog.w(TAG, "Failed to decrypt the escrow key; decryption key from keystore is"
-                    + " null.");
+            if (improveRorDebugability()) {
+                Slogf.w(
+                        TAG,
+                        "Failed to decrypt the escrow key; decryption key from keystore is"
+                                + " null.");
+            } else {
+                Slog.w(
+                        TAG,
+                        "Failed to decrypt the escrow key; decryption key from keystore is"
+                                + " null.");
+            }
             return null;
         }
 
@@ -154,14 +176,27 @@ class RebootEscrowProviderServerBasedImpl implements RebootEscrowProviderInterfa
                 Slog.w(TAG, "Decrypted reboot escrow key bytes should not be null");
                 return null;
             } else if (escrowKeyBytes.length != 32) {
-                Slog.e(TAG, "Decrypted reboot escrow key has incorrect size "
-                        + escrowKeyBytes.length);
+                if (improveRorDebugability()) {
+                    Slogf.e(
+                            TAG,
+                            "Decrypted reboot escrow key has incorrect size %d",
+                            escrowKeyBytes.length);
+                } else {
+                    Slog.e(
+                            TAG,
+                            "Decrypted reboot escrow key has incorrect size "
+                                    + escrowKeyBytes.length);
+                }
                 return null;
             }
 
             return RebootEscrowKey.fromKeyBytes(escrowKeyBytes);
         } catch (TimeoutException | RemoteException e) {
-            Slog.w(TAG, "Failed to decrypt the server blob ", e);
+            if (improveRorDebugability()) {
+                Slogf.w(TAG, e, "Failed to decrypt the server blob");
+            } else {
+                Slog.w(TAG, "Failed to decrypt the server blob ", e);
+            }
             return null;
         }
     }
@@ -175,8 +210,17 @@ class RebootEscrowProviderServerBasedImpl implements RebootEscrowProviderInterfa
             TimeoutException, RemoteException, IOException {
         ResumeOnRebootServiceConnection serviceConnection = mInjector.getServiceConnection();
         if (serviceConnection == null) {
-            Slog.w(TAG, "Failed to encrypt the reboot escrow key: resume on reboot server"
-                    + " service is unavailable");
+            if (improveRorDebugability()) {
+                Slogf.w(
+                        TAG,
+                        "Failed to encrypt the reboot escrow key: resume on reboot server"
+                                + " service is unavailable");
+            } else {
+                Slog.w(
+                        TAG,
+                        "Failed to encrypt the reboot escrow key: resume on reboot server"
+                                + " service is unavailable");
+            }
             return null;
         }
 
@@ -209,9 +253,30 @@ class RebootEscrowProviderServerBasedImpl implements RebootEscrowProviderInterfa
             Slog.i(TAG, "Reboot escrow key encrypted and stored.");
             return true;
         } catch (TimeoutException | RemoteException | IOException e) {
-            Slog.w(TAG, "Failed to encrypt the reboot escrow key ", e);
+            if (improveRorDebugability()) {
+                Slogf.w(TAG, e, "Failed to encrypt the reboot escrow key");
+            } else {
+                Slog.w(TAG, "Failed to encrypt the reboot escrow key ", e);
+            }
         }
 
         return false;
+    }
+
+    @Override
+    public void dump(IndentingPrintWriter pw, @Nullable String[] args) {
+        pw.printf("TAG: %s\n", TAG);
+        pw.printf("service timeout: %ds\n", mInjector.getServiceTimeoutInSeconds());
+        pw.printf("service blob lifetime: %dms\n", mInjector.getServerBlobLifetimeInMillis());
+        var connection = mInjector.getServiceConnection();
+        pw.print("connection: ");
+        if (connection == null) {
+            pw.println("N/A");
+        } else {
+            pw.println();
+            pw.increaseIndent();
+            connection.dump(pw);
+            pw.decreaseIndent();
+        }
     }
 }

@@ -16,6 +16,7 @@
 
 package android.text;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -129,9 +130,6 @@ public class Selection {
         }
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public static final class MemoryTextWatcher implements TextWatcher {
 
@@ -536,7 +534,7 @@ public class Selection {
         return true;
     }
 
-    /** {@hide} */
+    @Hide
     public static interface PositionIterator {
         public static final int DONE = BreakIterator.DONE;
 
@@ -544,7 +542,7 @@ public class Selection {
         public int following(int position);
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public static boolean moveToPreceding(
             Spannable text, PositionIterator iter, boolean extendSelection) {
@@ -559,7 +557,7 @@ public class Selection {
         return true;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public static boolean moveToFollowing(
             Spannable text, PositionIterator iter, boolean extendSelection) {

@@ -17,10 +17,11 @@
 package android.hardware.lights;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.content.Context;
-import android.hardware.lights.LightsManager.LightsSession;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.ServiceManager.ServiceNotFoundException;
@@ -28,15 +29,15 @@ import android.util.CloseGuard;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.Preconditions;
+import com.android.server.lights.feature.flags.Flags;
 
 import java.lang.ref.Reference;
 import java.util.List;
 
 /**
  * The LightsManager class allows control over device lights.
- *
- * @hide
  */
+@Hide
 public final class SystemLightsManager extends LightsManager {
     private static final String TAG = "LightsManager";
 
@@ -44,9 +45,8 @@ public final class SystemLightsManager extends LightsManager {
 
     /**
      * Creates a SystemLightsManager.
-     *
-     * @hide
      */
+    @Hide
     public SystemLightsManager(@NonNull Context context) throws ServiceNotFoundException {
         this(context, ILightsManager.Stub.asInterface(
             ServiceManager.getServiceOrThrow(Context.LIGHTS_SERVICE)));
@@ -54,9 +54,8 @@ public final class SystemLightsManager extends LightsManager {
 
     /**
      * Creates a SystemLightsManager with a provided service implementation.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public SystemLightsManager(@NonNull Context context, @NonNull ILightsManager service) {
         mService = Preconditions.checkNotNull(service);
@@ -79,15 +78,29 @@ public final class SystemLightsManager extends LightsManager {
 
     /**
      * Returns the state of a specified light.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONTROL_DEVICE_LIGHTS)
     @Override
     public @NonNull LightState getLightState(@NonNull Light light) {
         Preconditions.checkNotNull(light);
         try {
             return mService.getLightState(light.getId());
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns the color sequence associated with a light if the light is playing an effect.
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.CONTROL_DEVICE_LIGHTS)
+    @Override
+    public @Nullable ColorSequence getLightSequence(@NonNull Light light) {
+        Preconditions.checkNotNull(light);
+        try {
+            return mService.getLightSequence(light.getId());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -114,9 +127,8 @@ public final class SystemLightsManager extends LightsManager {
      *
      * @param priority the larger this number, the higher the priority of this session when multiple
      *                 light state requests arrive simultaneously.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.CONTROL_DEVICE_LIGHTS)
     @Override
     public @NonNull LightsSession openSession(int priority) {
@@ -161,21 +173,45 @@ public final class SystemLightsManager extends LightsManager {
         public void requestLights(@NonNull LightsRequest request) {
             Preconditions.checkNotNull(request);
             if (!mClosed) {
-                try {
-                    List<Integer> idList = request.getLights();
-                    List<LightState> stateList = request.getLightStates();
-                    int[] ids = new int[idList.size()];
-                    for (int i = 0; i < idList.size(); i++) {
-                        ids[i] = idList.get(i);
+                if (Flags.enableLightAnimations()) {
+                    if (request.getLights().size() > 0) {
+                        sendStaticStates(request);
                     }
-                    LightState[] states = new LightState[stateList.size()];
-                    for (int i = 0; i < stateList.size(); i++) {
-                        states[i] = stateList.get(i);
+
+                    if (request.getEffect() != null) {
+                        sendEffect(request);
                     }
-                    mService.setLightStates(getToken(), ids, states);
-                } catch (RemoteException e) {
-                    throw e.rethrowFromSystemServer();
+                } else {
+                    sendStaticStates(request);
                 }
+            }
+        }
+
+        @RequiresPermission(Manifest.permission.CONTROL_DEVICE_LIGHTS)
+        private void sendStaticStates(@NonNull LightsRequest request) {
+            try {
+                List<Integer> idList = request.getLights();
+                List<LightState> stateList = request.getLightStates();
+                int[] ids = new int[idList.size()];
+                for (int i = 0; i < idList.size(); i++) {
+                    ids[i] = idList.get(i);
+                }
+                LightState[] states = new LightState[stateList.size()];
+                for (int i = 0; i < stateList.size(); i++) {
+                    states[i] = stateList.get(i);
+                }
+                mService.setLightStates(getToken(), ids, states);
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
+            }
+        }
+
+        @RequiresPermission(Manifest.permission.CONTROL_DEVICE_LIGHTS)
+        private void sendEffect(@NonNull LightsRequest request) {
+            try {
+                mService.setLightEffect(getToken(), request.getEffect());
+            } catch (RemoteException e) {
+                throw e.rethrowFromSystemServer();
             }
         }
 
@@ -197,7 +233,7 @@ public final class SystemLightsManager extends LightsManager {
             Reference.reachabilityFence(this);
         }
 
-        /** @hide */
+        @Hide
         @Override
         protected void finalize() throws Throwable {
             try {

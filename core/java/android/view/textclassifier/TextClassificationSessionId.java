@@ -16,6 +16,7 @@
 
 package android.view.textclassifier;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Binder;
@@ -38,9 +39,8 @@ public final class TextClassificationSessionId implements Parcelable {
 
     /**
      * Creates a new instance.
-     *
-     * @hide
      */
+    @Hide
     public TextClassificationSessionId() {
         this(UUID.randomUUID().toString(), new Binder());
     }
@@ -49,15 +49,14 @@ public final class TextClassificationSessionId implements Parcelable {
      * Creates a new instance.
      *
      * @param value The internal value.
-     *
-     * @hide
      */
+    @Hide
     public TextClassificationSessionId(@NonNull String value, @NonNull IBinder token) {
         mValue = Objects.requireNonNull(value);
         mToken = Objects.requireNonNull(token);
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public IBinder getToken() {
         return mToken;

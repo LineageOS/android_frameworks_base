@@ -19,10 +19,12 @@ package com.android.systemui.communal.dagger
 import com.android.systemui.CoreStartable
 import com.android.systemui.communal.CommunalBackupRestoreStartable
 import com.android.systemui.communal.CommunalDreamStartable
+import com.android.systemui.communal.CommunalMediaStartable
 import com.android.systemui.communal.CommunalMetricsStartable
 import com.android.systemui.communal.CommunalOngoingContentStartable
 import com.android.systemui.communal.CommunalSceneStartable
 import com.android.systemui.communal.CommunalSuppressionStartable
+import com.android.systemui.communal.ContextualSetupCoordinator
 import com.android.systemui.communal.DevicePosturingListener
 import com.android.systemui.communal.log.CommunalLoggerStartable
 import com.android.systemui.communal.widgets.CommunalAppWidgetHostStartable
@@ -48,6 +50,11 @@ interface CommunalStartableModule {
     @IntoMap
     @ClassKey(CommunalDreamStartable::class)
     fun bindCommunalDreamStartable(impl: CommunalDreamStartable): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(CommunalMediaStartable::class)
+    fun bindCommunalMediaStartable(impl: CommunalMediaStartable): CoreStartable
 
     @Binds
     @IntoMap
@@ -79,4 +86,9 @@ interface CommunalStartableModule {
     @IntoMap
     @ClassKey(CommunalSuppressionStartable::class)
     fun bindCommunalSuppressionStartable(impl: CommunalSuppressionStartable): CoreStartable
+
+    @Binds
+    @IntoMap
+    @ClassKey(ContextualSetupCoordinator::class)
+    fun bindContextualSetupCoordinator(impl: ContextualSetupCoordinator): CoreStartable
 }

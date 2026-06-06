@@ -219,6 +219,12 @@ public class RestrictedSwitchPreference extends SwitchPreferenceCompat implement
         super.onAttachedToHierarchy(preferenceManager);
     }
 
+    public void setUserRestriction(@Nullable String userRestriction) {
+        if (mHelper.setUserRestriction(userRestriction)) {
+            notifyChanged();
+        }
+    }
+
     public void checkRestrictionAndSetDisabled(String userRestriction) {
         mHelper.checkRestrictionAndSetDisabled(userRestriction, UserHandle.myUserId());
     }
@@ -267,6 +273,10 @@ public class RestrictedSwitchPreference extends SwitchPreferenceCompat implement
         }
     }
 
+    /**
+     * @deprecated Use {@link #setDisabledByAdmin(EnforcingAdmin)} instead.
+     */
+    @Deprecated
     public void setDisabledByAdmin(EnforcedAdmin admin) {
         if (mHelper.setDisabledByAdmin(admin)) {
             notifyChanged();

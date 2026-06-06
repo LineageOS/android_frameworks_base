@@ -24,43 +24,22 @@ import android.view.ViewPropertyAnimator
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringAnimation
 import com.airbnb.lottie.LottieDrawable
-import kotlin.coroutines.resume
-import kotlinx.coroutines.CancellableContinuation
-import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.DisposableHandle
 
 /**
  * Starts animation and suspends until it's finished. Cancels the animation if the running coroutine
- * is cancelled.
+ * is canceled.
  *
- * Careful! This method overrides [ViewPropertyAnimator.setListener]. Use [animationListener]
- * instead.
+ * Careful! This method overrides [ViewPropertyAnimator.setListener].
  */
-suspend fun ViewPropertyAnimator.suspendAnimate(
-    animationListener: Animator.AnimatorListener? = null
-) = suspendCancellableCoroutine { continuation ->
+suspend fun ViewPropertyAnimator.suspendAnimate() = runUntilCompleted { complete ->
     start()
-    setListener(
-        object : Animator.AnimatorListener {
-            override fun onAnimationStart(animation: Animator) {
-                animationListener?.onAnimationStart(animation)
-            }
-
-            override fun onAnimationEnd(animation: Animator) {
-                continuation.resumeIfCan(Unit)
-                animationListener?.onAnimationEnd(animation)
-            }
-
-            override fun onAnimationCancel(animation: Animator) {
-                continuation.resumeIfCan(Unit)
-                animationListener?.onAnimationCancel(animation)
-            }
-
-            override fun onAnimationRepeat(animation: Animator) {
-                animationListener?.onAnimationRepeat(animation)
-            }
-        }
-    )
-    continuation.invokeOnCancellation { this.cancel() }
+    setListener(CompleteAnimationListener(complete))
+    DisposableHandle {
+        setListener(null)
+        cancel()
+    }
 }
 
 /**
@@ -68,29 +47,19 @@ suspend fun ViewPropertyAnimator.suspendAnimate(
  * is cancelled.
  */
 @Suppress("UNCHECKED_CAST")
-suspend fun <T> ValueAnimator.suspendAnimate(onValueChanged: (T) -> Unit) {
-    suspendCancellableCoroutine { continuation ->
-        val listener =
-            object : AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: Animator) =
-                        continuation.resumeIfCan(Unit)
-
-                    override fun onAnimationCancel(animation: Animator) =
-                        continuation.resumeIfCan(Unit)
-                }
-                .also(::addListener)
-        val updateListener =
-            AnimatorUpdateListener { onValueChanged(it.animatedValue as T) }
-                .also(::addUpdateListener)
-
+suspend fun <T> ValueAnimator.suspendAnimate(onValueChanged: (T) -> Unit) =
+    runUntilCompleted { complete ->
+        val listener = CompleteAnimationListener(complete)
+        addListener(listener)
+        val updateListener = AnimatorUpdateListener { onValueChanged(it.animatedValue as T) }
+        addUpdateListener(updateListener)
         start()
-        continuation.invokeOnCancellation {
+        DisposableHandle {
             removeUpdateListener(updateListener)
             removeListener(listener)
             cancel()
         }
     }
-}
 
 /**
  * Starts spring animation and suspends until it's finished. Cancels the animation if the running
@@ -99,15 +68,14 @@ suspend fun <T> ValueAnimator.suspendAnimate(onValueChanged: (T) -> Unit) {
 suspend fun SpringAnimation.suspendAnimate(
     finalPosition: Float = 1f,
     onAnimationUpdate: (Float) -> Unit = {},
-) = suspendCancellableCoroutine { continuation ->
+) = runUntilCompleted { complete ->
     val updateListener =
         DynamicAnimation.OnAnimationUpdateListener { _, value, _ -> onAnimationUpdate(value) }
-    val endListener =
-        DynamicAnimation.OnAnimationEndListener { _, _, _, _ -> continuation.resumeIfCan(Unit) }
+    val endListener = DynamicAnimation.OnAnimationEndListener { _, _, _, _ -> complete() }
     addUpdateListener(updateListener)
     addEndListener(endListener)
     animateToFinalPosition(finalPosition)
-    continuation.invokeOnCancellation {
+    DisposableHandle {
         removeUpdateListener(updateListener)
         removeEndListener(endListener)
         cancel()
@@ -116,29 +84,40 @@ suspend fun SpringAnimation.suspendAnimate(
 
 /**
  * Starts the animation and suspends until it's finished. Cancels the animation if the running
- * coroutine is cancelled.
+ * coroutine is canceled.
  */
-suspend fun LottieDrawable.suspendAnimate() = suspendCancellableCoroutine { continuation ->
-    val listener =
-        object : AnimatorListenerAdapter() {
-            override fun onAnimationEnd(animation: Animator) {
-                continuation.resumeIfCan(Unit)
-            }
-
-            override fun onAnimationCancel(animation: Animator) {
-                continuation.resumeIfCan(Unit)
-            }
-        }
+suspend fun LottieDrawable.suspendAnimate() = runUntilCompleted { complete ->
+    val listener = CompleteAnimationListener(complete)
     addAnimatorListener(listener)
     start()
-    continuation.invokeOnCancellation {
+    DisposableHandle {
         removeAnimatorListener(listener)
         stop()
     }
 }
 
-private fun <T> CancellableContinuation<T>.resumeIfCan(value: T) {
-    if (!isCancelled && !isCompleted) {
-        resume(value)
+private class CompleteAnimationListener(private val complete: () -> Unit) :
+    AnimatorListenerAdapter() {
+    override fun onAnimationEnd(animation: Animator) {
+        complete()
+    }
+
+    override fun onAnimationCancel(animation: Animator) {
+        complete()
+    }
+}
+
+/**
+ * Runs [action] and suspends until either canceled or complete is called. Called may use
+ * [DisposableHandle.dispose] to free the resources occupied during the [action]
+ */
+private suspend fun runUntilCompleted(action: (complete: () -> Unit) -> DisposableHandle) {
+    val complete = CompletableDeferred<Unit>()
+    var handle: DisposableHandle? = null
+    try {
+        handle = action { complete.complete(Unit) }
+        complete.await()
+    } finally {
+        handle?.dispose()
     }
 }

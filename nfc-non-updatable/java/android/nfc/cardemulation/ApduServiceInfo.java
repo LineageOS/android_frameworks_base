@@ -21,6 +21,7 @@
 package android.nfc.cardemulation;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -62,8 +63,6 @@ import java.util.regex.Pattern;
 
 /**
  * Class holding APDU service info.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_NFC_MAINLINE)
@@ -91,7 +90,6 @@ public final class ApduServiceInfo implements Parcelable {
      *          android:value="true"/&gt;
      * &lt/service&gt;
      * </pre>
-     * @hide
      */
     @SystemApi
     @FlaggedApi(android.permission.flags.Flags.FLAG_WALLET_ROLE_ICON_PROPERTY_ENABLED)
@@ -181,6 +179,8 @@ public final class ApduServiceInfo implements Parcelable {
      */
     private boolean mWantsRoleHolderPriority;
 
+    private final Object mLock = new Object();
+
     /**
      * Constructor of {@link ApduServiceInfo}.
      * @param info App component info
@@ -195,8 +195,6 @@ public final class ApduServiceInfo implements Parcelable {
      * @param settingsActivityName Settings Activity for this service
      * @param offHost Off-host reader name
      * @param staticOffHost Off-host reader name from manifest file
-     *
-     * @hide
      */
     @UnsupportedAppUsage
     @SystemApi
@@ -211,9 +209,7 @@ public final class ApduServiceInfo implements Parcelable {
                 offHost, staticOffHost, false);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ApduServiceInfo(ResolveInfo info, boolean onHost, String description,
             List<AidGroup> staticAidGroups, List<AidGroup> dynamicAidGroups,
             boolean requiresUnlock, int bannerResource, int uid,
@@ -224,9 +220,7 @@ public final class ApduServiceInfo implements Parcelable {
                 settingsActivityName, offHost, staticOffHost, isEnabled);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ApduServiceInfo(ResolveInfo info, boolean onHost, String description,
             List<AidGroup> staticAidGroups, List<AidGroup> dynamicAidGroups,
             boolean requiresUnlock, boolean requiresScreenOn, int bannerResource, int uid,
@@ -238,9 +232,7 @@ public final class ApduServiceInfo implements Parcelable {
                         Comparator.comparing(Pattern::toString)));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ApduServiceInfo(ResolveInfo info, boolean onHost, String description,
             List<AidGroup> staticAidGroups, List<AidGroup> dynamicAidGroups,
             boolean requiresUnlock, boolean requiresScreenOn, int bannerResource, int uid,
@@ -518,7 +510,7 @@ public final class ApduServiceInfo implements Parcelable {
             if (parser != null) parser.close();
         }
         // Set uid
-        mUid = si.applicationInfo.uid;
+        mUid = si.getUid();
 
         mCategoryOtherServiceEnabled = true;    // support other category
 
@@ -584,23 +576,27 @@ public final class ApduServiceInfo implements Parcelable {
         if (mAutoTransact.getOrDefault(plf.toUpperCase(Locale.ROOT), false)) {
             return true;
         }
-        boolean isPattern = plf.contains("?") || plf.contains("*");
+        synchronized (mLock) {
+            boolean isPattern = plf.contains("?") || plf.contains("*");
 
-        // Create a copy of the key set to avoid ConcurrentModificationException
-        List<Pattern> patternKeys = new ArrayList<>(mAutoTransactPatterns.keySet());
+            // Create a copy of the key set to avoid ConcurrentModificationException
+            List<Pattern> patternKeys = new ArrayList<>(mAutoTransactPatterns.keySet());
 
-        List<Pattern> patternMatches =
-                patternKeys.stream()
-                        .filter(p
-                                -> isPattern ? p.toString().equals(plf) : p.matcher(plf).matches())
-                        .toList();
+            List<Pattern> patternMatches =
+                    patternKeys.stream()
+                            .filter(p
+                                    -> isPattern
+                                            ? p.toString().equals(plf)
+                                            : p.matcher(plf).matches())
+                            .toList();
 
-        if (patternMatches == null || patternMatches.size() == 0) {
-            return false;
-        }
-        for (Pattern patternMatch : patternMatches) {
-            if (Boolean.TRUE.equals(mAutoTransactPatterns.get(patternMatch))) {
-                return true;
+            if (patternMatches == null || patternMatches.size() == 0) {
+                return false;
+            }
+            for (Pattern patternMatch : patternMatches) {
+                if (Boolean.TRUE.equals(mAutoTransactPatterns.get(patternMatch))) {
+                    return true;
+                }
             }
         }
         return false;
@@ -612,7 +608,9 @@ public final class ApduServiceInfo implements Parcelable {
      */
     @NonNull
     public List<Pattern> getPollingLoopPatternFilters() {
-        return new ArrayList<>(mAutoTransactPatterns.keySet());
+        synchronized (mLock) {
+            return new ArrayList<>(mAutoTransactPatterns.keySet());
+        }
     }
 
     /**
@@ -889,8 +887,10 @@ public final class ApduServiceInfo implements Parcelable {
         if (!mOnHost && !autoTransact) {
             return;
         }
-        mAutoTransactPatterns.put(Pattern.compile(
-                pollingLoopPatternFilter.toUpperCase(Locale.ROOT)), autoTransact);
+        synchronized (mLock) {
+            mAutoTransactPatterns.put(Pattern.compile(
+                    pollingLoopPatternFilter.toUpperCase(Locale.ROOT)), autoTransact);
+        }
     }
 
     /**
@@ -899,8 +899,10 @@ public final class ApduServiceInfo implements Parcelable {
      * @param pollingLoopPatternFilter this polling loop filter to add.
      */
     public void removePollingLoopPatternFilter(@NonNull String pollingLoopPatternFilter) {
-        mAutoTransactPatterns.remove(
-                Pattern.compile(pollingLoopPatternFilter.toUpperCase(Locale.ROOT)));
+        synchronized (mLock) {
+            mAutoTransactPatterns.remove(
+                    Pattern.compile(pollingLoopPatternFilter.toUpperCase(Locale.ROOT)));
+        }
     }
 
     /**
@@ -1227,10 +1229,11 @@ public final class ApduServiceInfo implements Parcelable {
     }
 
     private static final Pattern AID_PATTERN = Pattern.compile("[0-9A-Fa-f]{10,32}\\*?\\#?");
+
     /**
      * Copied over from {@link CardEmulation#isValidAid(String)}
-     * @hide
      */
+    @Hide
     private static boolean isValidAid(String aid) {
         if (aid == null)
             return false;

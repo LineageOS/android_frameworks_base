@@ -16,15 +16,9 @@
 
 package com.android.systemui.keyguard.ui.viewmodel
 
-import android.content.res.Configuration
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
-import android.util.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.common.ui.data.repository.fakeConfigurationRepository
 import com.android.systemui.flags.DisableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.KeyguardState
@@ -34,14 +28,11 @@ import com.android.systemui.keyguard.ui.transitions.blurConfig
 import com.android.systemui.kosmos.collectValues
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.google.common.collect.Range
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.kotlin.mock
-import org.mockito.kotlin.whenever
 
 @SmallTest
 @DisableSceneContainer
@@ -51,41 +42,10 @@ class LockscreenToGlanceableHubTransitionViewModelTest : SysuiTestCase() {
     val testScope = kosmos.testScope
 
     val keyguardTransitionRepository = kosmos.fakeKeyguardTransitionRepository
-    val configurationRepository = kosmos.fakeConfigurationRepository
     val underTest by lazy { kosmos.lockscreenToGlanceableHubTransitionViewModel }
 
     @Test
-    @DisableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun lockscreenFadeOut_motionFlagDisabled() =
-        kosmos.runTest {
-            val values by collectValues(underTest.keyguardAlpha)
-            assertThat(values).isEmpty()
-
-            keyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    // Should start running here
-                    step(0f, TransitionState.STARTED),
-                    step(0.1f),
-                    step(0.2f),
-                    // ...up to here
-                    step(0.3f),
-                    step(0.4f),
-                    step(0.5f),
-                    step(0.6f),
-                    step(0.7f),
-                    step(0.8f),
-                    step(1f),
-                ),
-                testScope,
-            )
-
-            assertThat(values).hasSize(3)
-            values.forEach { assertThat(it).isIn(Range.closed(0f, 1f)) }
-        }
-
-    @Test
-    @EnableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun lockscreenFadeOut_motionFlagEnabled() =
+    fun lockscreenFadeOut() =
         kosmos.runTest {
             val values by collectValues(underTest.keyguardAlpha)
             assertThat(values).isEmpty()
@@ -110,35 +70,6 @@ class LockscreenToGlanceableHubTransitionViewModelTest : SysuiTestCase() {
 
             assertThat(values).hasSize(6)
             values.forEach { assertThat(it).isIn(Range.closed(0f, 1f)) }
-        }
-
-    @Test
-    @DisableFlags(Flags.FLAG_GESTURE_BETWEEN_HUB_AND_LOCKSCREEN_MOTION)
-    fun lockscreenTranslationX() =
-        kosmos.runTest {
-            configurationRepository.setDimensionPixelSize(
-                R.dimen.lockscreen_to_hub_transition_lockscreen_translation_x,
-                -100,
-            )
-            val configuration = mock<Configuration>()
-            whenever(configuration.layoutDirection).thenReturn(LayoutDirection.LTR)
-            configurationRepository.onConfigurationChange(configuration)
-            val values by collectValues(underTest.keyguardTranslationX)
-            assertThat(values).isEmpty()
-
-            keyguardTransitionRepository.sendTransitionSteps(
-                listOf(
-                    step(0f, TransitionState.STARTED),
-                    step(0f),
-                    step(0.3f),
-                    step(0.5f),
-                    step(1f),
-                ),
-                testScope,
-            )
-
-            assertThat(values).hasSize(5)
-            values.forEach { assertThat(it.value).isIn(Range.closed(-100f, 0f)) }
         }
 
     @Test

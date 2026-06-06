@@ -16,9 +16,13 @@
 
 package android.hardware.devicestate;
 
+import static android.hardware.devicestate.feature.flags.Flags.deviceStatePropertyApi;
+import static android.hardware.devicestate.feature.flags.Flags.FLAG_DEVICE_STATE_PROPERTY_API;
+
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -37,62 +41,55 @@ import java.util.function.Consumer;
 /**
  * Manages the state of the system for devices with user-configurable hardware like a foldable
  * phone.
- *
- * @hide
  */
 @SystemApi
-@FlaggedApi(android.hardware.devicestate.feature.flags.Flags.FLAG_DEVICE_STATE_PROPERTY_API)
+@FlaggedApi(FLAG_DEVICE_STATE_PROPERTY_API)
 @SystemService(Context.DEVICE_STATE_SERVICE)
 public final class DeviceStateManager {
+
     /**
      * Invalid device state.
-     *
-     * @hide
      */
     @TestApi
     public static final int INVALID_DEVICE_STATE_IDENTIFIER = -1;
 
     /**
      * The minimum allowed device state identifier.
-     * @hide
      */
     @TestApi
     public static final int MINIMUM_DEVICE_STATE_IDENTIFIER = 0;
 
     /**
      * The maximum allowed device state identifier.
-     * @hide
      */
     @TestApi
     public static final int MAXIMUM_DEVICE_STATE_IDENTIFIER = 10000;
 
     /**
      * {@link DeviceState} to represent an invalid device state.
-     * @hide
      */
+    @Hide
     public static final DeviceState INVALID_DEVICE_STATE = new DeviceState(
             new DeviceState.Configuration.Builder(INVALID_DEVICE_STATE_IDENTIFIER,
                     "INVALID").build());
 
     /**
      * Intent needed to launch the rear display overlay activity from SysUI
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_SHOW_REAR_DISPLAY_OVERLAY =
             "com.android.intent.action.SHOW_REAR_DISPLAY_OVERLAY";
 
     /**
      * Intent extra sent to the rear display overlay activity of the current base state
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ORIGINAL_DEVICE_BASE_STATE =
             "original_device_base_state";
 
     private final DeviceStateManagerGlobal mGlobal;
 
-    /** @hide */
+    @Hide
     public DeviceStateManager() {
         DeviceStateManagerGlobal global = DeviceStateManagerGlobal.getInstance();
         if (global == null) {
@@ -129,7 +126,6 @@ public final class DeviceStateManager {
      * the {@link android.Manifest.permission#CONTROL_DEVICE_STATE} permission is held.
      *
      * @see DeviceStateRequest
-     * @hide
      */
     @SuppressLint("RequiresPermission") // Lint doesn't handle conditional permission checks today
     @TestApi
@@ -149,7 +145,6 @@ public final class DeviceStateManager {
      *
      * @throws SecurityException if the caller is neither the current top-focused activity nor if
      * the {@link android.Manifest.permission#CONTROL_DEVICE_STATE} permission is held.
-     * @hide
      */
     @SuppressLint("RequiresPermission") // Lint doesn't handle conditional permission checks today
     @TestApi
@@ -181,7 +176,6 @@ public final class DeviceStateManager {
      * @throws IllegalArgumentException if the requested state is unsupported.
      *
      * @see DeviceStateRequest
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.CONTROL_DEVICE_STATE)
@@ -196,8 +190,6 @@ public final class DeviceStateManager {
      * {@link #requestBaseStateOverride(DeviceStateRequest, Executor, DeviceStateRequest.Callback)}.
      * <p>
      * This method is noop if there is no base state request currently active.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.CONTROL_DEVICE_STATE)
@@ -259,12 +251,11 @@ public final class DeviceStateManager {
      * Listens to changes in device state and reports the state as folded if the device state
      * matches the value in the {@link com.android.internal.R.integer.config_foldedDeviceState}
      * resource.
-     * @hide
      */
+    @Hide
     public static class FoldStateListener implements DeviceStateCallback {
         private final int[] mFoldedDeviceStates;
         private final Consumer<Boolean> mDelegate;
-        private final android.hardware.devicestate.feature.flags.FeatureFlags mFeatureFlags;
 
         @Nullable
         private Boolean lastResult;
@@ -277,13 +268,12 @@ public final class DeviceStateManager {
             mFoldedDeviceStates = context.getResources().getIntArray(
                     com.android.internal.R.array.config_foldedDeviceStates);
             mDelegate = listener;
-            mFeatureFlags = new android.hardware.devicestate.feature.flags.FeatureFlagsImpl();
         }
 
         @Override
         public final void onDeviceStateChanged(@NonNull DeviceState deviceState) {
             final boolean folded;
-            if (mFeatureFlags.deviceStatePropertyApi()) {
+            if (deviceStatePropertyApi()) {
                 // TODO(b/325124054): Update when system server refactor is completed
                 folded = deviceState.hasProperty(
                         DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY)

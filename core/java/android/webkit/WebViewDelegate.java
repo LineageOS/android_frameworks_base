@@ -16,13 +16,16 @@
 
 package android.webkit;
 
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
+import android.annotation.TestApi;
 import android.app.ActivityThread;
 import android.app.Application;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
+import android.content.pm.PackageInfo;
 import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.RecordingCanvas;
@@ -32,17 +35,19 @@ import android.util.SparseArray;
 import android.view.View;
 import android.view.ViewRootImpl;
 
+import java.lang.reflect.InvocationTargetException;
+
 /**
  * Delegate used by the WebView provider implementation to access
  * the required framework functionality needed to implement a {@link WebView}.
- *
- * @hide
  */
 @SystemApi
 public final class WebViewDelegate {
 
+    @TestApi
     @UnsupportedAppUsage
-    /* package */ WebViewDelegate() { }
+    @FlaggedApi(Flags.FLAG_SELECTION_ACTION_MENU_CLIENT)
+    public WebViewDelegate() { }
 
     /**
      * Listener that gets notified whenever tracing has been enabled/disabled.
@@ -173,6 +178,33 @@ public final class WebViewDelegate {
     }
 
     /**
+     * Returns an instance of SelectionActionMenuClient used to customise WebView's selection
+     * context menu. This will be called once per app process and the same object may be used for
+     * multiple instances of WebView.
+     */
+    @FlaggedApi(Flags.FLAG_SELECTION_ACTION_MENU_CLIENT)
+    public @NonNull SelectionActionMenuClient getSelectionActionMenuClient(
+            @NonNull Context context) {
+        String packageName =
+                context.getString(
+                        com.android.internal.R.string
+                                .config_webViewSelectionActionMenuClientPackage);
+        try {
+            return Class.forName(packageName)
+                    .asSubclass(SelectionActionMenuClient.class)
+                    .getConstructor()
+                    .newInstance();
+        } catch (ClassNotFoundException
+                | NoSuchMethodException
+                | InvocationTargetException
+                | InstantiationException
+                | IllegalAccessException e) {
+            // Unable to instantiate an instance of SelectionActionMenuClient.
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
      * No-op.
      */
     public void addWebViewAssetPath(Context context) {}
@@ -182,6 +214,18 @@ public final class WebViewDelegate {
      */
     public boolean isMultiProcessEnabled() {
         return true;
+    }
+
+    /**
+     * Returns {@code true} if the Native WebView Zygote is enabled for the
+     * current platform.
+     * When enabled, a native reimplementation of the WebView Zygote is
+     * spawned, which forks native (Java-less) WebView renderers.
+     */
+    @FlaggedApi(Flags.FLAG_NATIVE_WEBVIEW_ZYGOTE_API)
+    public boolean isNativeWebViewZygoteEnabled() {
+        PackageInfo pkg = WebView.getCurrentWebViewPackage();
+        return WebViewZygote.isNativeWebViewZygoteEnabledForPackage(pkg);
     }
 
     /**

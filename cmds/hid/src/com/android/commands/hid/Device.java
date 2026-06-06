@@ -286,7 +286,8 @@ public class Device {
         public void onDeviceSetReport(int id, byte rType, byte[] data) {
             // Used by sendSetReportReply()
             mResponseId = id;
-            // We don't need to reply for the SET_REPORT but just send it to HID output for test
+            // Do not automatically send SET_REPORT_REPLY, as there is no standard default reply.
+            // The caller must send the reply explicitly. Send the event to HID output for test
             // verification.
             sendReportOutput(UHID_EVENT_TYPE_SET_REPORT, rType, data);
         }

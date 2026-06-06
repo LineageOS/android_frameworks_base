@@ -21,6 +21,7 @@ package {
 
 java_library {
     name: "SystemUI-shared-utils",
+    strict_deps: "error",
     srcs: [
         "src/**/*.java",
         "src/**/*.kt",

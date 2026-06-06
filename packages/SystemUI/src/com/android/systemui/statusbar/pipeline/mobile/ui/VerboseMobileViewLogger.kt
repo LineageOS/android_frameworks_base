@@ -17,13 +17,13 @@
 package com.android.systemui.statusbar.pipeline.mobile.ui
 
 import android.view.View
-import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.statusbar.pipeline.dagger.VerboseMobileViewLog
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.MobileViewLogger.Companion.getIdForLogging
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import javax.inject.Inject
 
 /**
@@ -62,10 +62,10 @@ constructor(@VerboseMobileViewLog private val buffer: LogBuffer) {
         )
     }
 
-    fun logBinderReceivedSignalCellularIcon(
+    fun logBinderReceivedSignalCellularTypeIcon(
         parentView: View,
         subId: Int,
-        icon: SignalIconModel.Cellular,
+        icon: SignalIconModel.CellularTypeIconModel,
         packedSignalDrawableState: Int,
         shouldRequestLayout: Boolean,
     ) {
@@ -82,9 +82,13 @@ constructor(@VerboseMobileViewLog private val buffer: LogBuffer) {
                 long2 = packedSignalDrawableState.toLong()
                 bool1 = icon.showExclamationMark
                 bool2 = shouldRequestLayout
+                str2 = "cellular"
+                if (icon is SignalIconModel.CellularTypeIconModel.SatelliteV2) {
+                    str2 = "satelliteV2"
+                }
             },
             {
-                "Binder[subId=$int1, viewId=$str1] received new signal icon (cellular): " +
+                "Binder[subId=$int1, viewId=$str1] received new signal icon ($str2): " +
                     "level=$int2 numLevels=$long1 showExclamation=$bool1 " +
                     "packedDrawableLevel=$long2 shouldRequestLayout=$bool2"
             },
@@ -111,20 +115,21 @@ constructor(@VerboseMobileViewLog private val buffer: LogBuffer) {
         )
     }
 
-    fun logBinderReceivedNetworkTypeIcon(parentView: View, subId: Int, icon: Icon.Resource?) {
+    fun logBinderReceivedNetworkTypeIcon(parentView: View, subId: Int, icon: NetworkType?) {
         buffer.log(
             TAG,
             LogLevel.VERBOSE,
             {
                 str1 = parentView.getIdForLogging()
                 int1 = subId
-                bool1 = icon != null
-                int2 = icon?.res ?: -1
+                str2 =
+                    when (icon) {
+                        is NetworkType.Text -> "Text(${icon.text.res})"
+                        is NetworkType.Drawable -> "Drawable(${icon.wrapped.resId})"
+                        else -> "(null)"
+                    }
             },
-            {
-                "Binder[subId=$int1, viewId=$str1] received new network type icon: " +
-                    if (bool1) "resId=$int2" else "null"
-            },
+            { "Binder[subId=$int1, viewId=$str1] received new network type icon: $str2" },
         )
     }
 }

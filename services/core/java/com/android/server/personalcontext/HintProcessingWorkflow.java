@@ -1,0 +1,446 @@
+/*
+ * Copyright (C) 2025 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.personalcontext;
+
+import static java.util.Collections.emptySet;
+
+import android.annotation.Hide;
+import android.annotation.NonNull;
+import android.content.ComponentName;
+import android.service.personalcontext.hint.ContextHint;
+import android.service.personalcontext.insight.ContextInsight;
+import android.service.personalcontext.insight.destination.ContextDestination;
+import android.text.TextUtils;
+import android.util.Log;
+import android.util.Slog;
+
+import com.android.server.personalcontext.component.Component;
+import com.android.server.personalcontext.component.Refiner;
+import com.android.server.personalcontext.component.Understander;
+import com.android.server.personalcontext.util.FragileReference;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
+
+/**
+ * Workflow for taking hints that have been passed in to the system and distributing them to all
+ * interested refiners and understanders.
+ */
+@Hide
+public final class HintProcessingWorkflow {
+    private static final String TAG = "HintProcessingWorkflow";
+    private static final int WORKFLOW_TIMEOUT_MS = 5_000;
+    private static final AtomicLong FLOW_COUNTER = new AtomicLong(0);
+
+    public interface InsightConsumer {
+        /**
+         * Called when new {@link ContextInsight}s are available.
+         */
+        void accept(UUID componentId, Map<ContextSurface, ContextInsight> insights);
+    }
+
+    /** Starts a new pass of the hint processing workflow with a seeded set of hints. */
+    public static HintProcessingWorkflow start(
+            ComponentProvider provider,
+            Set<ContextHint> initialHints,
+            Set<ContextSurface> surfaces,
+            EventListener eventListener,
+            ScheduledExecutorService executor,
+            InsightConsumer insightConsumer) {
+        // Build a new workflow instance.
+        final HintProcessingWorkflow workflow = new HintProcessingWorkflow(
+                provider,
+                surfaces,
+                eventListener,
+                executor,
+                insightConsumer);
+
+        // Seed it with the first round of hints.
+        workflow.seedHints(initialHints);
+
+        return workflow;
+    }
+
+    private final long mFlowId = FLOW_COUNTER.incrementAndGet();
+    private final Set<ContextHint> mAllHints = new HashSet<>();
+    private final Map<Component, Set<UUID>> mSeenHintIds = new HashMap<>();
+    private final Set<ComponentCallback> mPendingComponentCallbacks = new HashSet<>();
+    private final ComponentProvider mProvider;
+    private final EventListener mEventListener;
+    private final ScheduledExecutorService mExecutor;
+    private final InsightConsumer mInsightConsumer;
+    private final Map<ContextDestination, ContextSurface> mSurfaces = new HashMap<>();
+    private final FragileReference<HintProcessingWorkflow> mFragileSelf =
+            new FragileReference<>(this);
+
+
+    private HintProcessingWorkflow(
+            ComponentProvider provider,
+            Set<ContextSurface> surfaces,
+            EventListener eventListener,
+            ScheduledExecutorService executor,
+            InsightConsumer insightConsumer) {
+        mProvider = provider;
+        mEventListener = eventListener != null ? eventListener : new EventListener() {};
+        mExecutor = executor;
+        mInsightConsumer = insightConsumer;
+
+        // Auto-expire the workflow after the timeout is up.
+        mExecutor.schedule(this::expire, WORKFLOW_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+
+        // Build a mapping of destinations to surfaces.
+        for (ContextSurface surface : surfaces) {
+            mSurfaces.put(surface.getDestination(), surface);
+        }
+
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Slog.d(TAG, "Starting hint processing workflow " + mFlowId);
+        }
+    }
+
+    /** Immediately triggers the timeout for responses from components. */
+    public void expire() {
+        // Expire the {@link FragileReference}. Outstanding components will be ignored.
+        if (mFragileSelf.get() == null) return;
+
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Slog.d(TAG, TextUtils.formatSimple(
+                    "Workflow %s has expired, %s component calls pending, no more hints accepted",
+                    mFlowId, mPendingComponentCallbacks.size()));
+        }
+
+        mFragileSelf.expire();
+        mEventListener.onHintProcessingWorkflowFinished(mFlowId);
+    }
+
+    private void seedHints(Set<ContextHint> initialHints) {
+        mExecutor.execute(() -> {
+            try {
+                // Report this to the listener.
+                mEventListener.onHintProcessingWorkflowStarted(mFlowId, initialHints);
+
+                runPassOnAllComponents(initialHints);
+            } catch (Exception e) {
+                Slog.e(TAG, "Error running workflow " + mFlowId, e);
+                expire();
+            }
+        });
+    }
+
+    private void addHints(
+            Set<ContextHint> newHints,
+            Set<ContextHint> attributionHints,
+            @NonNull Component source,
+            @NonNull ComponentCallback callback) {
+        mExecutor.execute(() -> {
+            try {
+                // Log interesting stuff.
+                if (Log.isLoggable(TAG, Log.DEBUG)) {
+                    Slog.d(TAG, TextUtils.formatSimple(
+                            "Adding %s new hints to workflow %s from %s",
+                            newHints == null ? 0 : newHints.size(),
+                            mFlowId,
+                            source.getComponentId()));
+
+                    if (newHints != null) {
+                        for (ContextHint hint : newHints) {
+                            Slog.d(TAG, "  Hint: " + hint);
+                        }
+                    }
+                }
+
+                if (Log.isLoggable(TAG, Log.DEBUG)) {
+                    Slog.d(TAG, TextUtils.formatSimple(
+                            "Adding %s new hints to workflow %s from %s",
+                            newHints == null ? 0 : newHints.size(),
+                            mFlowId,
+                            source.getComponentId()));
+
+                    if (newHints != null) {
+                        for (ContextHint hint : newHints) {
+                            Slog.d(TAG, "  Hint: " + hint);
+                        }
+                    }
+                }
+
+                // Keep track of the fact that we don't need a response from this callback any more.
+                mPendingComponentCallbacks.remove(callback);
+                if (Log.isLoggable(TAG, Log.DEBUG)) {
+                    Slog.d(TAG, TextUtils.formatSimple(
+                            "Waiting on responses from %s component calls",
+                            mPendingComponentCallbacks.size()));
+                }
+
+                // If we don't have any new hints, then there's no point in doing a bunch of work.
+                if (newHints == null || newHints.isEmpty()) {
+                    runPassOnAllComponents(emptySet());
+                }
+
+                // Mark the hints as published.
+                final Set<ContextHint> publishedHints =
+                        convertHintsToPublished(newHints, attributionHints, (Refiner) source);
+
+                // Report this to the listener.
+                mEventListener.onHintsReceivedFromRefiner(
+                        mFlowId, publishedHints, (Refiner) source);
+
+                // Mark this source as having seen these hints. No point in sending them back.
+                markHintsAsSeen(source, newHints);
+
+                runPassOnAllComponents(publishedHints);
+            } catch (Exception e) {
+                Slog.e(TAG, "Error running workflow " + mFlowId, e);
+                expire();
+            }
+        });
+    }
+
+    /** Marks a collection of hints as seen by a component. */
+    private void markHintsAsSeen(Component component, Collection<ContextHint> hints) {
+        if (component != null && hints != null && !hints.isEmpty()) {
+            final Set<UUID> seenIds = mSeenHintIds.get(component);
+            if (seenIds != null) {
+                for (ContextHint hint : hints) {
+                    seenIds.add(hint.getHintId());
+                }
+            }
+        }
+    }
+
+    private Set<ContextHint> convertHintsToPublished(
+            Collection<ContextHint> newHints,
+            Collection<ContextHint> attributionHints,
+            Refiner source) {
+        final Set<ContextHint> result = new HashSet<>();
+        if (newHints != null) {
+            for (ContextHint hint : newHints) {
+                final ComponentName componentName = source.getComponentName();
+                final String packageName =
+                        componentName != null ? componentName.getPackageName() : null;
+                result.add(hint.convertToPublishedHint(packageName, attributionHints, Set.of()));
+            }
+        }
+        return result;
+    }
+
+    private void runPassOnAllComponents(Set<ContextHint> publishedHints) {
+        if (!publishedHints.isEmpty()) {
+            // Stage new hints in the collection of pending hints.
+            mAllHints.addAll(publishedHints);
+
+            // Run a full pass for each understander available.
+            for (Understander understander : mProvider.getUnderstanders()) {
+                runPassOnSingleComponent(understander);
+            }
+
+            // Run a full pass for each refiner available.
+            for (Refiner refiner : mProvider.getRefiners()) {
+                runPassOnSingleComponent(refiner);
+            }
+        }
+
+        // Check to see if we have any work left to do; if not we can shut down the flow.
+        if (mPendingComponentCallbacks.isEmpty()) {
+            if (Log.isLoggable(TAG, Log.DEBUG)) {
+                Slog.d(TAG, "No remaining work to be done, workflow shutting down");
+            }
+            expire();
+        } else if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Slog.d(TAG, TextUtils.formatSimple(
+                    "Waiting on responses from %s component calls",
+                    mPendingComponentCallbacks.size()));
+
+            Slog.d(TAG, "Completed hint pass for workflow " + mFlowId);
+        }
+    }
+
+    private void runPassOnSingleComponent(Component component) {
+        // Get the list of hint IDs this component has seen or create a new one.
+        mSeenHintIds.putIfAbsent(component, new HashSet<>());
+        final Set<UUID> seenIds = mSeenHintIds.get(component);
+
+        // Filter the hints to get just the ones that the component hasn't seen yet.
+        final Set<ContextHint> unseenHints = new HashSet<>();
+        for (ContextHint hint : mAllHints) {
+            if (!seenIds.contains(hint.getHintId())) {
+                unseenHints.add(hint);
+            }
+        }
+
+        // Ask the component's filter for the clusters of hints that the component wants as input.
+        // If this is null then we skip the component.
+        final Set<ContextHint> interestedHints;
+        if (component instanceof Refiner refiner) {
+            interestedHints = refiner.getInterestedHintClusters(unseenHints);
+        } else if (component instanceof Understander understander) {
+            interestedHints = understander.getInterestedHintClusters(unseenHints);
+        } else {
+            interestedHints = emptySet();
+        }
+
+        // If the component isn't interested in any clusters, skip it.
+        if (interestedHints == null || interestedHints.isEmpty()) {
+            if (Log.isLoggable(TAG, Log.DEBUG)) {
+                Slog.d(TAG, TextUtils.formatSimple(
+                        "  Component doesn't want any hints: %s", component));
+            }
+
+            return;
+        }
+
+        if (Log.isLoggable(TAG, Log.DEBUG)) {
+            Slog.d(TAG, TextUtils.formatSimple(
+                    "  Component wants %s hints: %s", interestedHints.size(), component));
+
+            for (ContextHint hint : interestedHints) {
+                Slog.d(TAG, "    Hint: " + hint);
+            }
+        }
+
+        // Add all of the interesting hints' IDs to the set of IDs this component has seen.
+        for (ContextHint hint : interestedHints) {
+            seenIds.add(hint.getHintId());
+        }
+
+        // Report this batch to the listener.
+        mEventListener.onHintsSentToComponent(mFlowId, interestedHints, component);
+
+        // Keep track of this callback that we're waiting for.
+        final ComponentCallback callback =
+                new ComponentCallback(mFragileSelf, mFlowId, interestedHints, component, mExecutor);
+
+        mPendingComponentCallbacks.add(callback);
+
+        // Finally, actually call the component.
+        if (component instanceof Refiner refiner) {
+            refiner.refine(interestedHints, callback);
+        } else if (component instanceof Understander understander) {
+            understander.understand(
+                    interestedHints, mSurfaces.keySet(), this::forwardInsightsToSurfaces);
+        }
+    }
+
+    private void forwardInsightsToSurfaces(
+            UUID componentId, Map<ContextDestination, ContextInsight> insights) {
+        final Map<ContextSurface, ContextInsight> surfaceToInsight = new HashMap<>();
+        for (Map.Entry<ContextDestination, ContextInsight> insight : insights.entrySet()) {
+            surfaceToInsight.put(mSurfaces.get(insight.getKey()), insight.getValue());
+        }
+        mInsightConsumer.accept(componentId, surfaceToInsight);
+    }
+
+    /**
+     * Provides components needed by a HintProcessingWorkflow.
+     */
+    @Hide
+    public interface ComponentProvider {
+        /** Gets currently-configured refiners. */
+        Collection<Refiner> getRefiners();
+
+        /** Gets currently-configured understanders. */
+        Collection<Understander> getUnderstanders();
+    }
+
+    /**
+     * Listener interface, for testing / logging purposes.
+     */
+    @Hide
+    public interface EventListener {
+        /** Called when a workflow is started. */
+        default void onHintProcessingWorkflowStarted(
+                long flowId, Collection<ContextHint> hints) { }
+
+        /** Called when a set of hints is sent to a component. */
+        default void onHintsSentToComponent(
+                long flowId, Collection<ContextHint> hints, Component component) { }
+
+        /** Called when a set of hints is received from a refiner. */
+        default void onHintsReceivedFromRefiner(
+                long flowId, Collection<ContextHint> hints, Refiner refiner) { }
+
+        /** Called when a workflow stops. */
+        default void onHintProcessingWorkflowFinished(long flowId) { }
+
+        /** Called when a workflow has an unexpected error. */
+        default void onHintProcessingWorkflowError(long flowId, Throwable t) { }
+    }
+
+    /** Explicit class for this callback so we don't hold a strong reference to the workflow. */
+    private static final class ComponentCallback implements Consumer<Set<ContextHint>> {
+        private FragileReference<HintProcessingWorkflow> mWorkflow;
+        private final long mWorkflowId;
+        private final Set<ContextHint> mAttributionHints;
+        private final Component mComponent;
+        private final ScheduledExecutorService mExecutor;
+
+        ComponentCallback(
+                FragileReference<HintProcessingWorkflow> workflow,
+                long workflowId,
+                Set<ContextHint> attributionHints,
+                Component component,
+                ScheduledExecutorService executor) {
+            mWorkflow = workflow;
+            mWorkflowId = workflowId;
+            mAttributionHints = attributionHints;
+            mComponent = component;
+            mExecutor = executor;
+        }
+
+        @Override
+        public void accept(Set<ContextHint> hints) {
+            mExecutor.execute(() -> {
+                final int hintCount = hints == null ? 0 : hints.size();
+
+                if (Log.isLoggable(TAG, Log.DEBUG)) {
+                    Slog.d(TAG, TextUtils.formatSimple(
+                            "Received %s hints for workflow %s from %s",
+                            hintCount, mWorkflowId, mComponent));
+                }
+
+                // If mWorkflow is null then we've already reported hints.
+                if (mWorkflow == null) {
+                    Slog.e(TAG, TextUtils.formatSimple(
+                            "Callback has been used with workflow %s, ignoring %s hints",
+                            mWorkflowId, hintCount));
+                    return;
+                }
+
+                // Grab the workflow, and set mWorkflow to null so it can't be used again.
+                final HintProcessingWorkflow workflow = mWorkflow.get();
+                mWorkflow = null;
+
+                // If workflow is null then the workflow has timed out.
+                if (workflow == null && hintCount > 0) {
+                    Slog.w(TAG, TextUtils.formatSimple(
+                            "Workflow %s has expired, ignoring %s hints", mWorkflowId, hintCount));
+                    return;
+                }
+
+                // Workflow is still accepting hints, forward them on.
+                workflow.addHints(hints, mAttributionHints, mComponent, this);
+            });
+        }
+    }
+}

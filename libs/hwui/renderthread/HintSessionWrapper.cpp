@@ -19,6 +19,7 @@
 #include <dlfcn.h>
 #include <private/performance_hint_private.h>
 #include <utils/Log.h>
+#include <utils/Trace.h>
 
 #include <algorithm>
 #include <chrono>
@@ -26,6 +27,7 @@
 
 #include "../Properties.h"
 #include "RenderThread.h"
+#include "cutils/trace.h"
 #include "thread/CommonPool.h"
 
 using namespace std::chrono_literals;
@@ -81,6 +83,15 @@ void HintSessionWrapper::destroy() {
     mResetsSinceLastReport = 0;
 }
 
+void HintSessionWrapper::setHintSessionEnabled(bool enabled) {
+    mHintSessionEnabled = enabled;
+    if (mHintSessionEnabled) {
+        init();
+    } else {
+        destroy();
+    }
+}
+
 bool HintSessionWrapper::init() {
     if (mHintSession != nullptr) return true;
     // If we're waiting for the session
@@ -99,8 +110,8 @@ bool HintSessionWrapper::init() {
 
     // If it broke last time we tried this, shouldn't be running, or
     // has bad argument values, don't even bother
-    if (!mSessionValid || !Properties::useHintManager || !Properties::isDrawingEnabled() ||
-        mUiThreadId < 0 || mRenderThreadId < 0) {
+    if (!mSessionValid || !mHintSessionEnabled || !Properties::useHintManager ||
+        !Properties::isDrawingEnabled() || mUiThreadId < 0 || mRenderThreadId < 0) {
         return false;
     }
 
@@ -128,7 +139,7 @@ bool HintSessionWrapper::init() {
     return false;
 }
 
-void HintSessionWrapper::updateTargetWorkDuration(long targetWorkDurationNanos) {
+void HintSessionWrapper::updateTargetWorkDuration(int64_t targetWorkDurationNanos) {
     if (!init()) return;
     targetWorkDurationNanos = targetWorkDurationNanos * Properties::targetCpuTimePercentage / 100;
     if (targetWorkDurationNanos != mLastTargetWorkDuration &&
@@ -137,17 +148,17 @@ void HintSessionWrapper::updateTargetWorkDuration(long targetWorkDurationNanos) 
         mLastTargetWorkDuration = targetWorkDurationNanos;
         mBinding->updateTargetWorkDuration(mHintSession, targetWorkDurationNanos);
     }
-    mLastFrameNotification = systemTime();
+    mLastUpdate = systemTime();
 }
 
-void HintSessionWrapper::reportActualWorkDuration(long actualDurationNanos) {
+void HintSessionWrapper::reportActualWorkDuration(int64_t actualDurationNanos) {
     if (!init()) return;
     mResetsSinceLastReport = 0;
     if (actualDurationNanos > kSanityCheckLowerBound &&
         actualDurationNanos < kSanityCheckUpperBound) {
         mBinding->reportActualWorkDuration(mHintSession, actualDurationNanos);
     }
-    mLastFrameNotification = systemTime();
+    mLastUpdate = systemTime();
 }
 
 void HintSessionWrapper::setActiveFunctorThreads(std::vector<pid_t> threadIds) {
@@ -168,15 +179,17 @@ void HintSessionWrapper::setActiveFunctorThreads(std::vector<pid_t> threadIds) {
 }
 
 void HintSessionWrapper::sendCpuLoadResetHint() {
+    ATRACE_CALL();
     static constexpr int kMaxResetsSinceLastReport = 2;
     if (!init()) return;
     nsecs_t now = systemTime();
-    if (now - mLastFrameNotification > kResetHintTimeout &&
+    if (now - mLastUpdate > kResetHintTimeout &&
         mResetsSinceLastReport <= kMaxResetsSinceLastReport) {
         ++mResetsSinceLastReport;
         mBinding->sendHint(mHintSession, static_cast<int32_t>(SessionHint::CPU_LOAD_RESET));
+        ATRACE_INSTANT("CPU_LOAD_RESET hint sent");
     }
-    mLastFrameNotification = now;
+    mLastUpdate = now;
 }
 
 void HintSessionWrapper::sendCpuLoadIncreaseHint() {
@@ -193,21 +206,13 @@ bool HintSessionWrapper::alive() {
     return mHintSession != nullptr;
 }
 
-nsecs_t HintSessionWrapper::getLastUpdate() {
-    return mLastFrameNotification;
-}
-
-// Requires passing in its shared_ptr since it shouldn't own a shared_ptr to itself
-void HintSessionWrapper::delayedDestroy(RenderThread& rt, nsecs_t delay,
-                                        std::shared_ptr<HintSessionWrapper> wrapperPtr) {
-    nsecs_t lastUpdate = wrapperPtr->getLastUpdate();
-    rt.queue().postDelayed(delay, [lastUpdate = lastUpdate, wrapper = wrapperPtr]() mutable {
-        if (wrapper->getLastUpdate() == lastUpdate) {
-            wrapper->destroy();
-        }
-        // Ensure the shared_ptr is killed at the end of the method
-        wrapper = nullptr;
-    });
+void HintSessionWrapper::delayedDestroy(RenderThread& rt, nsecs_t delay) {
+    rt.queue().postDelayed(delay,
+                           [lastUpdateBeforeDelay = mLastUpdate, wrapper = shared_from_this()]() {
+                               if (wrapper->mLastUpdate == lastUpdateBeforeDelay) {
+                                   wrapper->destroy();
+                               }
+                           });
 }
 
 } /* namespace renderthread */

@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -26,9 +27,8 @@ import java.security.PublicKey;
 /**
  * Contains information about a package verifier as used by
  * {@code PackageManagerService} during package verification.
- *
- * @hide
  */
+@Hide
 public class VerifierInfo implements Parcelable {
     /** Package name of the verifier. */
     public final String packageName;

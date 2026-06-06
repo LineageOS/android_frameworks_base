@@ -23,55 +23,52 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresNoPermission;
 import android.annotation.RequiresPermission;
+import android.annotation.SpecialUsers.CanBeALL;
+import android.annotation.SpecialUsers.CanBeCURRENT;
 import android.annotation.UserIdInt;
 import android.content.Context;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.os.ResultReceiver;
 import android.os.ServiceManager;
-import android.util.ExceptionUtils;
 import android.view.WindowManager;
-import android.window.ImeOnBackInvokedDispatcher;
+import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint;
 
-import com.android.internal.infra.AndroidFuture;
 import com.android.internal.inputmethod.DirectBootAwareness;
 import com.android.internal.inputmethod.IBooleanListener;
 import com.android.internal.inputmethod.IConnectionlessHandwritingCallback;
+import com.android.internal.inputmethod.IImeSwitcherMenu;
 import com.android.internal.inputmethod.IImeTracker;
 import com.android.internal.inputmethod.IInputMethodClient;
 import com.android.internal.inputmethod.IRemoteAccessibilityInputConnection;
+import com.android.internal.inputmethod.IRemoteComputerControlInputConnection;
 import com.android.internal.inputmethod.IRemoteInputConnection;
+import com.android.internal.inputmethod.ImeTrackerServiceWrapper;
 import com.android.internal.inputmethod.InputMethodInfoSafeList;
-import com.android.internal.inputmethod.SoftInputShowHideReason;
+import com.android.internal.inputmethod.InputMethodSubtypeSafeList;
 import com.android.internal.inputmethod.StartInputFlags;
 import com.android.internal.inputmethod.StartInputReason;
 import com.android.internal.view.IInputMethodManager;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 /**
  * A global wrapper to directly invoke {@link IInputMethodManager} IPCs.
  *
- * <p>All public static methods are guaranteed to be thread-safe.</p>
+ * <p>All public static methods are guaranteed to be thread-safe.
  *
  * <p>All public methods are guaranteed to do nothing when {@link IInputMethodManager} is
- * unavailable.</p>
+ * unavailable.
  *
- * <p>If you want to use any of this method outside of {@code android.view.inputmethod}, create
- * a wrapper method in {@link InputMethodManagerGlobal} instead of making this class public.</p>
+ * <p>If you want to use any of this method outside of {@code android.view.inputmethod}, create a
+ * wrapper method in {@link InputMethodManagerGlobal} instead of making this class public.
  */
 final class IInputMethodManagerGlobalInvoker {
-
-    /** The threshold in milliseconds for an {@link AndroidFuture} completion signal. */
-    private static final long TIMEOUT_MS = 10_000;
-
     @Nullable
     private static volatile IInputMethodManager sServiceCache = null;
 
-    @Nullable
-    private static volatile IImeTracker sTrackerServiceCache = null;
     private static int sCurStartInputSeq = 0;
 
     /**
@@ -206,12 +203,8 @@ final class IInputMethodManagerGlobalInvoker {
             return new ArrayList<>();
         }
         try {
-            if (Flags.useInputMethodInfoSafeList()) {
-                return InputMethodInfoSafeList.extractFrom(
-                        service.getInputMethodList(userId, directBootAwareness));
-            } else {
-                return service.getInputMethodListLegacy(userId, directBootAwareness);
-            }
+            return InputMethodInfoSafeList.extractFrom(
+                    service.getInputMethodList(userId, directBootAwareness));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -226,12 +219,8 @@ final class IInputMethodManagerGlobalInvoker {
             return new ArrayList<>();
         }
         try {
-            if (Flags.useInputMethodInfoSafeList()) {
-                return InputMethodInfoSafeList.extractFrom(
-                        service.getEnabledInputMethodList(userId));
-            } else {
-                return service.getEnabledInputMethodListLegacy(userId);
-            }
+            return InputMethodInfoSafeList.extractFrom(
+                    service.getEnabledInputMethodList(userId));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -247,8 +236,9 @@ final class IInputMethodManagerGlobalInvoker {
             return new ArrayList<>();
         }
         try {
-            return service.getEnabledInputMethodSubtypeList(imiId,
-                    allowsImplicitlyEnabledSubtypes, userId);
+            return InputMethodSubtypeSafeList.extractFrom(
+                    service.getEnabledInputMethodSubtypeList(imiId,
+                            allowsImplicitlyEnabledSubtypes, userId));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -296,8 +286,9 @@ final class IInputMethodManagerGlobalInvoker {
             @WindowManager.LayoutParams.Flags int windowFlags, @Nullable EditorInfo editorInfo,
             @Nullable IRemoteInputConnection remoteInputConnection,
             @Nullable IRemoteAccessibilityInputConnection remoteAccessibilityInputConnection,
+            @Nullable IRemoteComputerControlInputConnection remoteComputerControlInputConnection,
             int unverifiedTargetSdkVersion, @UserIdInt int userId,
-            @NonNull ImeOnBackInvokedDispatcher imeDispatcher, boolean imeRequestedVisible) {
+            @NonNull ResultReceiver imeBackCallbackReceiver, boolean imeRequestedVisible) {
         final IInputMethodManager service = getService();
         if (service == null) {
             return -1;
@@ -305,8 +296,9 @@ final class IInputMethodManagerGlobalInvoker {
         try {
             service.startInputOrWindowGainedFocus(startInputReason, client, windowToken,
                     startInputFlags, softInputMode, windowFlags, editorInfo, remoteInputConnection,
-                    remoteAccessibilityInputConnection, unverifiedTargetSdkVersion, userId,
-                    imeDispatcher, imeRequestedVisible, advanceAngGetStartInputSequenceNumber());
+                    remoteAccessibilityInputConnection, remoteComputerControlInputConnection,
+                    unverifiedTargetSdkVersion, userId, imeBackCallbackReceiver,
+                    imeRequestedVisible, advanceAngGetStartInputSequenceNumber());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -336,13 +328,47 @@ final class IInputMethodManagerGlobalInvoker {
     @RequiresPermission(allOf = {
             Manifest.permission.WRITE_SECURE_SETTINGS,
             Manifest.permission.INTERACT_ACROSS_USERS_FULL})
-    static void showInputMethodPickerFromSystem(int auxiliarySubtypeMode, int displayId) {
+    static void showInputMethodPickerFromSystem(
+            int auxiliarySubtypeMode, @IMPickerEntryPoint int entryPoint, int displayId) {
         final IInputMethodManager service = getService();
         if (service == null) {
             return;
         }
         try {
-            service.showInputMethodPickerFromSystem(auxiliarySubtypeMode, displayId);
+            service.showInputMethodPickerFromSystem(auxiliarySubtypeMode, entryPoint, displayId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    @AnyThread
+    @RequiresPermission(allOf = {
+            Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL})
+    static void toggleInputMethodPickerFromSystem(
+            int auxiliarySubtypeMode, @IMPickerEntryPoint int entryPoint, int displayId) {
+        final IInputMethodManager service = getService();
+        if (service == null) {
+            return;
+        }
+        try {
+            service.toggleInputMethodPickerFromSystem(auxiliarySubtypeMode, entryPoint, displayId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    @AnyThread
+    @RequiresPermission(allOf = {
+            Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL})
+    static void hideInputMethodPickerFromSystem(int displayId) {
+        final IInputMethodManager service = getService();
+        if (service == null) {
+            return;
+        }
+        try {
+            service.hideInputMethodPickerFromSystem(displayId);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -350,13 +376,13 @@ final class IInputMethodManagerGlobalInvoker {
 
     @AnyThread
     @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
-    static boolean isInputMethodPickerShownForTest() {
+    static boolean isInputMethodPickerShownForTest(@UserIdInt int userId) {
         final IInputMethodManager service = getService();
         if (service == null) {
             return false;
         }
         try {
-            return service.isInputMethodPickerShownForTest();
+            return service.isInputMethodPickerShownForTest(userId);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -387,6 +413,24 @@ final class IInputMethodManagerGlobalInvoker {
         }
         try {
             return service.shouldShowImeSwitcherButtonForTest();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    @AnyThread
+    @RequiresPermission(allOf = {
+            Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+            Manifest.permission.STATUS_BAR_SERVICE,
+    })
+    static void registerImeSwitcherMenu(@NonNull IImeSwitcherMenu imeSwitcherMenu) {
+        final IInputMethodManager service = getService();
+        if (service == null) {
+            return;
+        }
+        try {
+            service.registerImeSwitcherMenu(imeSwitcherMenu);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -613,115 +657,16 @@ final class IInputMethodManagerGlobalInvoker {
         }
     }
 
-    /** @see com.android.server.inputmethod.ImeTrackerService#onStart */
-    @AnyThread
-    static void onStart(@NonNull ImeTracker.Token statsToken, int uid, @ImeTracker.Type int type,
-            @ImeTracker.Origin int origin, @SoftInputShowHideReason int reason, boolean fromUser,
-            long startTime) {
-        final var service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onStart(statsToken, uid, type, origin, reason, fromUser, startTime);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onProgress */
-    @AnyThread
-    static void onProgress(@NonNull ImeTracker.Token statsToken, @ImeTracker.Phase int phase) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onProgress(statsToken, phase);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onFailed */
-    @AnyThread
-    static void onFailed(@NonNull ImeTracker.Token statsToken, @ImeTracker.Phase int phase) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onFailed(statsToken, phase);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onCancelled */
-    @AnyThread
-    static void onCancelled(@NonNull ImeTracker.Token statsToken, @ImeTracker.Phase int phase) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onCancelled(statsToken, phase);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onShown */
-    @AnyThread
-    static void onShown(@NonNull ImeTracker.Token statsToken) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onShown(statsToken);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onHidden */
-    @AnyThread
-    static void onHidden(@NonNull ImeTracker.Token statsToken) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onHidden(statsToken);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#onDispatched */
-    static void onDispatched(@NonNull ImeTracker.Token statsToken) {
-        final IImeTracker service = getImeTrackerService();
-        if (service == null) {
-            return;
-        }
-        try {
-            service.onDispatched(statsToken);
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /** @see com.android.server.inputmethod.ImeTrackerService#hasPendingImeVisibilityRequests */
     @AnyThread
     @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
-    static boolean hasPendingImeVisibilityRequests() {
-        final var service = getImeTrackerService();
+    static void setAllowedImesByPolicyForTest(
+            IInputMethodClient client, @Nullable List<String> allowedPackages) {
+        final IInputMethodManager service = getService();
         if (service == null) {
-            return true;
+            return;
         }
         try {
-            return service.hasPendingImeVisibilityRequests();
+            service.setAllowedImesByPolicyForTest(client, allowedPackages);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -729,43 +674,108 @@ final class IInputMethodManagerGlobalInvoker {
 
     @AnyThread
     @RequiresPermission(Manifest.permission.TEST_INPUT_METHOD)
-    static void finishTrackingPendingImeVisibilityRequests() {
-        final var service = getImeTrackerService();
+    static void setPreventImeStartupBypassedAppsForTest(@Nullable List<String> allowedPackages) {
+        final IInputMethodManager service = getService();
         if (service == null) {
             return;
         }
         try {
-            final var completionSignal = new AndroidFuture<Void>();
-            service.finishTrackingPendingImeVisibilityRequests(completionSignal);
-            completionSignal.get(TIMEOUT_MS, TimeUnit.MILLISECONDS);
+            service.setPreventImeStartupBypassedAppsForTest(allowedPackages);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        } catch (Exception e) {
-            throw ExceptionUtils.propagate(e);
+        }
+    }
+
+    @AnyThread
+    @RequiresPermission(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.TEST_INPUT_METHOD,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL},
+            conditional = true)
+    static boolean enableInputMethodForTesting(@NonNull String imeId,
+            @CanBeALL @CanBeCURRENT @UserIdInt int userId) {
+        final IInputMethodManager service = getService();
+        if (service == null) {
+            return false;
+        }
+        try {
+            return service.enableInputMethodForTesting(imeId, userId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    @AnyThread
+    @RequiresPermission(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.TEST_INPUT_METHOD,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL},
+            conditional = true)
+    static boolean disableInputMethodForTesting(@NonNull String imeId,
+            @CanBeALL @CanBeCURRENT @UserIdInt int userId) {
+        final IInputMethodManager service = getService();
+        if (service == null) {
+            return false;
+        }
+        try {
+            return service.disableInputMethodForTesting(imeId, userId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    @AnyThread
+    @RequiresPermission(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.TEST_INPUT_METHOD,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL},
+            conditional = true)
+    static boolean setInputMethodForTesting(@NonNull String imeId,
+            @UserIdInt @CanBeALL @CanBeCURRENT int userId) {
+        final IInputMethodManager service = getService();
+        if (service == null) {
+            return false;
+        }
+        try {
+            return service.setInputMethodForTesting(imeId, userId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    @AnyThread
+    @RequiresPermission(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.TEST_INPUT_METHOD,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL},
+            conditional = true)
+    static void resetInputMethodsForTesting(@CanBeALL @CanBeCURRENT @UserIdInt int userId) {
+        final IInputMethodManager service = getService();
+        if (service == null) {
+            return;
+        }
+        try {
+            service.resetInputMethodsForTesting(userId);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
         }
     }
 
     @AnyThread
     @Nullable
-    private static IImeTracker getImeTrackerService() {
-        var trackerService = sTrackerServiceCache;
-        if (trackerService == null) {
-            final var service = getService();
-            if (service == null) {
-                return null;
-            }
-
-            try {
-                trackerService = service.getImeTrackerService();
-                if (trackerService == null) {
-                    return null;
-                }
-
-                sTrackerServiceCache = trackerService;
-            } catch (RemoteException e) {
-                throw e.rethrowFromSystemServer();
-            }
+    static ImeTrackerServiceWrapper getImeTrackerService() {
+        final var service = getService();
+        if (service == null) {
+            return null;
         }
-        return trackerService;
+
+        IImeTracker trackerService;
+        try {
+            trackerService = service.getImeTrackerService();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+
+        if (trackerService == null) {
+            return null;
+        }
+
+        return new ImeTrackerServiceWrapper(trackerService);
     }
 }

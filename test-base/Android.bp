@@ -25,10 +25,17 @@ package {
 // Also contains the com.android.internal.util.Predicate[s] classes.
 java_sdk_library {
     name: "android.test.base",
+    defaults: [
+        "android-api-contributor-defaults",
+    ],
 
     srcs: [
         ":android-test-base-sources",
         ":frameworks-base-test-junit-framework",
+    ],
+
+    libs: [
+        "framework-annotations-lib",
     ],
 
     errorprone: {
@@ -72,6 +79,10 @@ java_library_static {
     srcs: [
         ":android-test-base-sources",
         ":frameworks-base-test-junit-framework",
+    ],
+
+    libs: [
+        "framework-annotations-lib",
     ],
 
     errorprone: {

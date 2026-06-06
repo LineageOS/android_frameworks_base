@@ -25,10 +25,12 @@ import android.graphics.Color
 import android.graphics.Point
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.testing.AndroidTestingRunner
 import android.testing.TestableLooper
 import android.view.Display
+import android.view.Display.DEFAULT_DISPLAY
 import android.view.LayoutInflater
 import android.view.SurfaceControl
 import android.view.SurfaceControlViewHost
@@ -52,6 +54,7 @@ import com.android.wm.shell.splitscreen.SplitScreenController
 import com.android.wm.shell.windowdecor.WindowDecoration2.SurfaceControlViewHostFactory
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalSystemViewContainer
 import com.android.wm.shell.windowdecor.additionalviewcontainer.AdditionalViewHostViewContainer
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -95,6 +98,7 @@ class HandleMenuTest : ShellTestCase() {
     @Mock private lateinit var mockDesktopModeUiEventLogger: DesktopModeUiEventLogger
     @Mock private lateinit var mockSurfaceControlViewHostFactory: SurfaceControlViewHostFactory
 
+    private val decorThemeUtilFactory = DecorThemeUtil.Factory()
     private val handleMenuFactory = HandleMenu.HandleMenuFactory
     private lateinit var handleMenu: HandleMenu
 
@@ -149,7 +153,7 @@ class HandleMenuTest : ShellTestCase() {
             addOverride(R.dimen.desktop_mode_handle_menu_width, MENU_WIDTH)
             addOverride(R.dimen.desktop_mode_handle_menu_height, MENU_HEIGHT)
             addOverride(R.dimen.desktop_mode_handle_menu_margin_top, MENU_TOP_MARGIN)
-            addOverride(R.dimen.desktop_mode_handle_menu_margin_start, MENU_START_MARGIN)
+            addOverride(R.dimen.desktop_mode_handle_menu_padding_left_bottom_right, MENU_PADDING)
             addOverride(
                 R.dimen.desktop_mode_handle_menu_pill_spacing_margin,
                 MENU_PILL_SPACING_MARGIN,
@@ -177,7 +181,7 @@ class HandleMenuTest : ShellTestCase() {
         handleMenu = createAndShowHandleMenu(SPLIT_POSITION_UNDEFINED)
         assertTrue(handleMenu.handleMenuViewContainer is AdditionalViewHostViewContainer)
         // Verify menu is created near top-left of task.
-        val expected = Point(MENU_START_MARGIN, MENU_TOP_MARGIN)
+        val expected = Point(0, MENU_TOP_MARGIN)
         assertEquals(expected.toPointF(), handleMenu.handleMenuPosition)
     }
 
@@ -240,7 +244,186 @@ class HandleMenuTest : ShellTestCase() {
         assertThat(drawable.bitmap).isEqualTo(mockAppIcon)
     }
 
-    private suspend fun createTaskInfo(windowingMode: Int, splitPosition: Int? = null) {
+    @Test
+    @DisableFlags(FLAG_ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX)
+    fun splitButton_onDefaultDisplay_flagOff_isVisible() = runTest {
+        createTaskInfo(windowingMode = WINDOWING_MODE_FULLSCREEN, displayId = DEFAULT_DISPLAY)
+        val handleMenu = createAndShowHandleMenu()
+
+        val handleMenuView =
+            checkNotNull(handleMenu.handleMenuView) { "Expected non-null handle menu view" }
+        val splitButton =
+            handleMenuView.windowingPillView.findViewById<View>(R.id.split_screen_button)
+        assertThat(splitButton.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    @DisableFlags(FLAG_ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX)
+    fun splitButton_onExternalDisplay_flagOff_isGone() = runTest {
+        createTaskInfo(windowingMode = WINDOWING_MODE_FULLSCREEN, displayId = EXTERNAL_DISPLAY_ID)
+        val handleMenu = createAndShowHandleMenu()
+
+        val handleMenuView =
+            checkNotNull(handleMenu.handleMenuView) { "Expected non-null handle menu view" }
+        val splitButton =
+            handleMenuView.windowingPillView.findViewById<View>(R.id.split_screen_button)
+        assertThat(splitButton.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX)
+    fun splitButton_onExternalDisplay_flagOn_isVisible() = runTest {
+        createTaskInfo(windowingMode = WINDOWING_MODE_FULLSCREEN, displayId = EXTERNAL_DISPLAY_ID)
+        val handleMenu = createAndShowHandleMenu()
+
+        val handleMenuView =
+            checkNotNull(handleMenu.handleMenuView) { "Expected non-null handle menu view" }
+        val splitButton =
+            handleMenuView.windowingPillView.findViewById<View>(R.id.split_screen_button)
+        assertThat(splitButton.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    @EnableFlags(FLAG_ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX)
+    fun splitButton_onDefaultDisplay_flagOn_isVisible() = runTest {
+        createTaskInfo(windowingMode = WINDOWING_MODE_FULLSCREEN, displayId = DEFAULT_DISPLAY)
+        val handleMenu = createAndShowHandleMenu()
+
+        val handleMenuView =
+            checkNotNull(handleMenu.handleMenuView) { "Expected non-null handle menu view" }
+        val splitButton =
+            handleMenuView.windowingPillView.findViewById<View>(R.id.split_screen_button)
+        assertThat(splitButton.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun testWindowingPill_shownWhenConfigured() = runTest {
+        createTaskInfo(WINDOWING_MODE_FREEFORM)
+        handleMenu = createAndShowHandleMenu(shouldShowWindowingPill = true)
+
+        val windowingPill = handleMenu.handleMenuView!!.windowingPillView
+        assertThat(windowingPill.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    fun testWindowingPill_hiddenWhenConfigured() = runTest {
+        createTaskInfo(WINDOWING_MODE_FREEFORM)
+        handleMenu = createAndShowHandleMenu(shouldShowWindowingPill = false)
+
+        val windowingPill = handleMenu.handleMenuView!!.windowingPillView
+        assertThat(windowingPill.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    fun relayout_shouldShowWindowingPillFalse_doesNotCrash() = runTest {
+        createTaskInfo(WINDOWING_MODE_FREEFORM)
+        handleMenu = createAndShowHandleMenu(shouldShowWindowingPill = false)
+
+        // Relayout should not crash even if shouldShowWindowingPill is false
+        handleMenu.relayout(
+            SurfaceControl.Transaction(),
+            mContext.resources.configuration,
+            captionX = 0,
+            captionY = 0,
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_INPUT_FIX, Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun testFullscreenHeaderMenu_positionsAtEdge() = runTest {
+        createTaskInfo(WINDOWING_MODE_FULLSCREEN, SPLIT_POSITION_UNDEFINED)
+        val handleMenu =
+            createAndShowHandleMenu(
+                splitPosition = SPLIT_POSITION_UNDEFINED,
+                layoutResId = R.layout.desktop_mode_fullscreen_header,
+            )
+        // Verify menu is created at coordinates that, when added to WindowManager,
+        // show at the top-start of display (0 for LTR).
+        val expected = Point(0, MENU_TOP_MARGIN)
+        assertEquals(expected.toPointF(), handleMenu.handleMenuPosition)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_MENU_BELOW_HEADER)
+    fun testAppInfoPill_shownWhenConfigured() = runTest {
+        createTaskInfo(WINDOWING_MODE_FREEFORM)
+        handleMenu = createAndShowHandleMenu(shouldShowAppInfoPill = true)
+
+        val appInfoPillBtn = handleMenu.handleMenuView!!.appInfoPillBtn
+        assertThat(appInfoPillBtn.visibility).isEqualTo(View.VISIBLE)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_MENU_BELOW_HEADER)
+    fun testAppInfoPill_hiddenWhenConfigured() = runTest {
+        createTaskInfo(WINDOWING_MODE_FULLSCREEN)
+        handleMenu = createAndShowHandleMenu(shouldShowAppInfoPill = false)
+
+        val appInfoPillBtn = handleMenu.handleMenuView!!.appInfoPillBtn
+        assertThat(appInfoPillBtn.visibility).isEqualTo(View.GONE)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_MENU_BELOW_HEADER)
+    fun relayout_shouldShowAppInfoPill_doesNotCrash() = runTest {
+        createTaskInfo(WINDOWING_MODE_FREEFORM)
+        handleMenu = createAndShowHandleMenu(shouldShowAppInfoPill = false)
+
+        // Relayout should not crash even if shouldShowAppInfoPill is false
+        handleMenu.relayout(
+            SurfaceControl.Transaction(),
+            mContext.resources.configuration,
+            captionX = 0,
+            captionY = 0,
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_MENU_BELOW_HEADER)
+    fun offsetCaptionHeight_placesMenuBelowCaption() = runTest {
+        createTaskInfo(WINDOWING_MODE_FREEFORM)
+        handleMenu = createAndShowHandleMenu(shouldOffsetMenuBelowHeader = true)
+
+        // Verify menu is shifted below caption
+        assertEquals((MENU_TOP_MARGIN + CAPTION_HEIGHT).toFloat(), handleMenu.handleMenuPosition.y)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_INPUT_FIX, Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun testSplitRightFullscreenHeaderMenu_positionsAtEdge() = runTest {
+        createTaskInfo(WINDOWING_MODE_MULTI_WINDOW, SPLIT_POSITION_BOTTOM_OR_RIGHT)
+        val handleMenu =
+            createAndShowHandleMenu(
+                splitPosition = SPLIT_POSITION_BOTTOM_OR_RIGHT,
+                layoutResId = R.layout.desktop_mode_fullscreen_header,
+            )
+        // Verify menu is created at coordinates that, when added to WindowManager,
+        // show at the top-start of the split task (SPLIT_RIGHT_BOUNDS.left for LTR).
+        val expected = Point(SPLIT_RIGHT_BOUNDS.left, MENU_TOP_MARGIN)
+        assertEquals(expected.toPointF(), handleMenu.handleMenuPosition)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_HANDLE_INPUT_FIX, Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun testFullscreenHeaderMenu_withCaptionY_positionsWithOffset() = runTest {
+        createTaskInfo(WINDOWING_MODE_FULLSCREEN, SPLIT_POSITION_UNDEFINED)
+        val captionY = 50
+        val handleMenu =
+            createAndShowHandleMenu(
+                splitPosition = SPLIT_POSITION_UNDEFINED,
+                layoutResId = R.layout.desktop_mode_fullscreen_header,
+                captionY = captionY,
+            )
+        // Verify menu is created at coordinates that account for captionY (status bar height).
+        val expected = Point(0, captionY + MENU_TOP_MARGIN)
+        assertEquals(expected.toPointF(), handleMenu.handleMenuPosition)
+    }
+
+    private suspend fun createTaskInfo(
+        windowingMode: Int,
+        splitPosition: Int? = null,
+        displayId: Int = DEFAULT_DISPLAY,
+    ) {
         val taskDescriptionBuilder =
             ActivityManager.TaskDescription.Builder().setBackgroundColor(Color.YELLOW)
         val bounds =
@@ -259,7 +442,7 @@ class HandleMenuTest : ShellTestCase() {
             }
         mockDesktopWindowDecoration.mTaskInfo =
             TestRunningTaskInfoBuilder()
-                .setDisplayId(Display.DEFAULT_DISPLAY)
+                .setDisplayId(displayId)
                 .setTaskDescriptionBuilder(taskDescriptionBuilder)
                 .setWindowingMode(windowingMode)
                 .setBounds(bounds)
@@ -279,13 +462,19 @@ class HandleMenuTest : ShellTestCase() {
     private fun TestScope.createAndShowHandleMenu(
         splitPosition: Int? = null,
         forceShowSystemBars: Boolean = false,
+        shouldShowAppInfoPill: Boolean = true,
+        shouldShowWindowingPill: Boolean = true,
+        shouldOffsetMenuBelowHeader: Boolean = false,
+        layoutResId: Int? = null,
+        captionY: Int = 0,
     ): HandleMenu {
         val layoutId =
-            if (mockDesktopWindowDecoration.mTaskInfo.isFreeform) {
-                R.layout.desktop_mode_app_header
-            } else {
-                R.layout.desktop_mode_app_handle
-            }
+            layoutResId
+                ?: if (mockDesktopWindowDecoration.mTaskInfo.isFreeform) {
+                    R.layout.desktop_mode_app_header
+                } else {
+                    R.layout.desktop_mode_app_handle
+                }
         val captionX =
             when (mockDesktopWindowDecoration.mTaskInfo.windowingMode) {
                 WINDOWING_MODE_FULLSCREEN -> (DISPLAY_BOUNDS.width() / 2) - (HANDLE_WIDTH / 2)
@@ -301,6 +490,7 @@ class HandleMenuTest : ShellTestCase() {
                 }
                 else -> error("Invalid windowing mode")
             }
+        val captionView = LayoutInflater.from(mContext).inflate(layoutId, null)
         val handleMenu =
             if (DesktopExperienceFlags.ENABLE_WINDOW_DECORATION_REFACTOR.isTrue) {
                 handleMenuFactory.create(
@@ -315,19 +505,23 @@ class HandleMenuTest : ShellTestCase() {
                     mockTaskResourceLoader,
                     layoutId,
                     splitScreenController,
-                    shouldShowWindowingPill = true,
+                    shouldShowAppInfoPill = shouldShowAppInfoPill,
+                    shouldShowWindowingPill = shouldShowWindowingPill,
                     shouldShowNewWindowButton = true,
                     shouldShowManageWindowsButton = false,
                     shouldShowChangeAspectRatioButton = false,
+                    shouldShowGameControlsButton = false,
                     shouldShowDesktopModeButton = true,
                     shouldShowRestartButton = true,
-                    isBrowserApp = false,
-                    openInAppOrBrowserIntent = null,
+                    shouldOffsetMenuBelowCaption = shouldOffsetMenuBelowHeader,
+                    appToWebData = null,
                     mockDesktopModeUiEventLogger,
+                    captionView = captionView,
                     captionWidth = HANDLE_WIDTH,
-                    captionHeight = 50,
+                    captionHeight = CAPTION_HEIGHT,
                     captionX = captionX,
-                    captionY = 0,
+                    captionY = captionY,
+                    decorThemeUtilFactory = decorThemeUtilFactory,
                     surfaceControlViewHostFactory = mockSurfaceControlViewHostFactory,
                 )
             } else {
@@ -340,19 +534,21 @@ class HandleMenuTest : ShellTestCase() {
                     mockTaskResourceLoader,
                     layoutId,
                     splitScreenController,
-                    shouldShowWindowingPill = true,
+                    shouldShowWindowingPill = shouldShowWindowingPill,
                     shouldShowNewWindowButton = true,
                     shouldShowManageWindowsButton = false,
                     shouldShowChangeAspectRatioButton = false,
+                    shouldShowGameControlsButton = false,
                     shouldShowDesktopModeButton = true,
                     shouldShowRestartButton = true,
-                    isBrowserApp = false,
-                    openInAppOrBrowserIntent = null,
+                    appToWebData = null,
                     mockDesktopModeUiEventLogger,
+                    captionView = captionView,
                     captionWidth = HANDLE_WIDTH,
-                    captionHeight = 50,
+                    captionHeight = CAPTION_HEIGHT,
                     captionX = captionX,
-                    captionY = 0,
+                    captionY = captionY,
+                    decorThemeUtilFactory = decorThemeUtilFactory,
                     surfaceControlViewHostFactory = mockSurfaceControlViewHostFactory,
                 )
             }
@@ -375,9 +571,13 @@ class HandleMenuTest : ShellTestCase() {
         private const val MENU_WIDTH = 200
         private const val MENU_HEIGHT = 400
         private const val MENU_TOP_MARGIN = 10
-        private const val MENU_START_MARGIN = 20
+        private const val MENU_PADDING = 20
         private const val MENU_PILL_SPACING_MARGIN = 4
+        private const val CAPTION_HEIGHT = 50
         private const val HANDLE_WIDTH = 80
         private const val APP_NAME = "Test App"
+        private const val EXTERNAL_DISPLAY_ID = 1
+        private const val FLAG_ENABLE_NON_DEFAULT_DISPLAY_SPLIT_BUGFIX =
+            "com.android.window.flags.enable_non_default_display_split_bugfix"
     }
 }

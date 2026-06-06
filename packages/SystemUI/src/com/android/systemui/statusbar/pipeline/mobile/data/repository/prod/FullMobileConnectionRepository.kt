@@ -25,6 +25,7 @@ import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionRepository
+import com.android.systemui.util.kotlin.mapDirect
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +34,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 
 /**
@@ -102,7 +102,7 @@ class FullMobileConnectionRepository(
             }
 
         this.isCarrierMerged
-            .mapLatest { isCarrierMerged ->
+            .mapDirect { isCarrierMerged ->
                 if (isCarrierMerged) {
                     carrierMergedRepo
                 } else {
@@ -356,6 +356,11 @@ class FullMobileConnectionRepository(
     override val hasPrioritizedNetworkCapabilities =
         activeRepo
             .flatMapLatest { it.hasPrioritizedNetworkCapabilities }
+            .logDiffsForTable(
+                tableLogBuffer = tableLogBuffer,
+                columnName = COL_PRIORITIZED_CAPS,
+                initialValue = activeRepo.value.hasPrioritizedNetworkCapabilities.value,
+            )
             .stateIn(
                 scope,
                 SharingStarted.WhileSubscribed(),
@@ -435,6 +440,7 @@ class FullMobileConnectionRepository(
         const val COL_IS_IN_SERVICE = "isInService"
         const val COL_OPERATOR = "operatorName"
         const val COL_PRIMARY_LEVEL = "primaryLevel"
+        const val COL_PRIORITIZED_CAPS = "prioritized"
         const val COL_SATELLITE_LEVEL = "satelliteLevel"
         const val COL_ROAMING = "roaming"
     }

@@ -64,6 +64,7 @@ import android.hardware.input.InputManager;
 import android.os.Handler;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.provider.Settings;
 import android.testing.TestableLooper;
@@ -280,8 +281,6 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.server.accessibility
-            .Flags.FLAG_ENABLE_MAGNIFICATION_MAGNIFY_NAV_BAR_AND_IME)
     public void initWindowMagnificationController_checkAllowMagnifyTypingWithSecureSettings() {
         verify(mSecureSettings).getIntForUser(
                 eq(Settings.Secure.ACCESSIBILITY_MAGNIFICATION_FOLLOW_TYPING_ENABLED),
@@ -290,8 +289,6 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(com.android.server.accessibility
-            .Flags.FLAG_ENABLE_MAGNIFICATION_MAGNIFY_NAV_BAR_AND_IME)
     public void initWindowMagnificationController_checkAllowMagnifyKeyboardWithSecureSettings() {
         int defaultValue = AccessibilityUtils.getMagnificationMagnifyKeyboardDefaultValue(mContext);
         verify(mSecureSettings).getIntForUser(
@@ -417,7 +414,6 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_WINDOW_MAGNIFIER_BOTTOM_BOUNDARY_WITH_MOUSE)
     public void enableWindowMagnificationAtTheBottom_withKeyboard_overlapFlagIsTrue() {
         when(mMockInputManager.getInputDeviceIds()).thenReturn(new int[]{1});
         when(mMockInputManager.getInputDevice(1)).thenReturn(
@@ -436,7 +432,6 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_WINDOW_MAGNIFIER_BOTTOM_BOUNDARY_WITH_MOUSE)
     public void deleteWindowMagnification_withMouse_enableAtTheBottom_overlapFlagIsFalse() {
         when(mMockInputManager.getInputDeviceIds()).thenReturn(new int[]{1, 2});
         when(mMockInputManager.getInputDevice(1)).thenReturn(
@@ -474,6 +469,48 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         // notifying magnification disabled.
         verify(mWindowMagnifierCallback, times(2)).onSourceBoundsChanged(
                 (eq(mContext.getDisplayId())), any());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_FIX)
+    public void deleteWindowMagnification_statusFixEnabled_isActivatedFalseDuringDisabling() {
+        mInstrumentation.runOnMainSync(() -> {
+            mWindowMagnificationController.enableWindowMagnification(2.0f, 10f,
+                    10f, 0f, 0f, null);
+        });
+        assertThat(mWindowMagnificationController.isActivated()).isTrue();
+
+        mInstrumentation.runOnMainSync(() -> {
+            mWindowMagnificationController.deleteWindowMagnification(mAnimationCallback);
+        });
+
+        // During disabling, isActivated should be false when flag is enabled
+        assertThat(mWindowMagnificationController.isActivated()).isFalse();
+
+        advanceTimeBy(mWaitAnimationDuration);
+
+        assertThat(mWindowMagnificationController.isActivated()).isFalse();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_FIX)
+    public void deleteWindowMagnification_statusFixDisabled_isActivatedTrueDuringDisabling() {
+        mInstrumentation.runOnMainSync(() -> {
+            mWindowMagnificationController.enableWindowMagnification(2.0f, 10f,
+                    10f, 0f, 0f, null);
+        });
+        assertThat(mWindowMagnificationController.isActivated()).isTrue();
+
+        mInstrumentation.runOnMainSync(() -> {
+            mWindowMagnificationController.deleteWindowMagnification(mAnimationCallback);
+        });
+
+        // During disabling, isActivated should still be true when flag is disabled
+        assertThat(mWindowMagnificationController.isActivated()).isTrue();
+
+        advanceTimeBy(mWaitAnimationDuration);
+
+        assertThat(mWindowMagnificationController.isActivated()).isFalse();
     }
 
     @Test
@@ -757,7 +794,8 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         verify(mResources, atLeastOnce()).getDimensionPixelSize(anyInt());
         verify(mSurfaceControlViewHosts.get(0)).release();
         verify(mMirrorWindowControl).destroyControl();
-        verify(mSurfaceControlViewHosts.get(1)).setView(any(), any());
+        verify(mSurfaceControlViewHosts.get(1)).setView(any(),
+                any(WindowManager.LayoutParams.class));
         verify(mMirrorWindowControl).showControl();
     }
 
@@ -1239,7 +1277,6 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_WINDOW_MAGNIFIER_BOTTOM_BOUNDARY_WITH_MOUSE)
     public void
             moveWindowMagnificationToTheBottom_withMouse_enabledWithGestureInset_overlapFlagIsTrue(
     ) {
@@ -1262,7 +1299,6 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_WINDOW_MAGNIFIER_BOTTOM_BOUNDARY_WITH_MOUSE)
     public void moveWindowMagnificationToTheBottom_withoutMouse_stopsAtSystemGestureTop() {
         // Makes sure any non-mouse device allows magnification overlaps with system gesture.
         when(mMockInputManager.getInputDeviceIds()).thenReturn(new int[]{1, 2, 3, 4, 5});
@@ -1319,7 +1355,6 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_WINDOW_MAGNIFIER_BOTTOM_BOUNDARY_WITH_MOUSE)
     public void moveWindowMagnificationToTheBottom_onMouseAdded_movesToBottom() {
         when(mMockInputManager.getInputDeviceIds()).thenReturn(new int[]{});
 
@@ -1353,7 +1388,6 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_UPDATE_WINDOW_MAGNIFIER_BOTTOM_BOUNDARY_WITH_MOUSE)
     public void moveWindowMagnificationToTheBottom_onMouseRemoved_stopsMoveAtBottomGesture() {
         when(mMockInputManager.getInputDeviceIds()).thenReturn(new int[]{2});
         when(mMockInputManager.getInputDevice(2)).thenReturn(
@@ -1587,7 +1621,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         mInstrumentation.runOnMainSync(
                 () -> {
                     mWindowMagnificationController
-                            .onDrag(getInternalView(R.id.bottom_right_corner), 2f, 1f);
+                            .onDrag(getInternalView(R.id.bottom_right_corner), 2, 1);
                     actualWindowHeight.set(
                             mSurfaceControlViewHost.getView().getLayoutParams().height);
                     actualWindowWidth.set(
@@ -1617,7 +1651,7 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
                     mWindowMagnificationController.setWindowSize(startingSize, startingSize);
                     mWindowMagnificationController.setEditMagnifierSizeMode(true);
                     mWindowMagnificationController
-                            .onDrag(getInternalView(R.id.bottom_handle), 2f, 1f);
+                            .onDrag(getInternalView(R.id.bottom_handle), 2, 1);
                     actualWindowHeight.set(
                             mSurfaceControlViewHost.getView().getLayoutParams().height);
                     actualWindowWidth.set(
@@ -1669,7 +1703,8 @@ public class WindowMagnificationControllerTest extends SysuiTestCase {
         dragButton.dispatchTouchEvent(
                 obtainMotionEvent(downTime, downTime, ACTION_UP, 100, 100));
 
-        verify(mSurfaceControlViewHost).setView(any(View.class), any());
+        verify(mSurfaceControlViewHost).setView(any(View.class),
+                any(WindowManager.LayoutParams.class));
     }
 
     private <T extends View> T getInternalView(@IdRes int idRes) {

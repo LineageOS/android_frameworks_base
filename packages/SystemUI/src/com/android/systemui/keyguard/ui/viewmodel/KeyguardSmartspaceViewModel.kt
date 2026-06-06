@@ -20,6 +20,7 @@ import android.content.Context
 import com.android.systemui.customization.clocks.R as clocksR
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.keyguard.domain.interactor.KeyguardSmartspaceInteractor
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
@@ -40,16 +41,14 @@ constructor(
     smartspaceController: LockscreenSmartspaceController,
     keyguardClockViewModel: KeyguardClockViewModel,
     smartspaceInteractor: KeyguardSmartspaceInteractor,
-    shadeModeInteractor: ShadeModeInteractor,
+    private val shadeModeInteractor: ShadeModeInteractor,
+    keyguardInteractor: KeyguardInteractor,
 ) {
     /** Whether the smartspace section is available in the build. */
     val isSmartspaceEnabled: Boolean = smartspaceController.isEnabled
 
     /** Whether the weather area is available and enabled. */
     val isWeatherEnabled: Flow<Boolean> = smartspaceInteractor.isWeatherEnabled
-
-    /** Whether the data and weather areas are decoupled in the build. */
-    val isDateWeatherDecoupled: Boolean = smartspaceController.isDateWeatherDecoupled
 
     @Deprecated("Remove after flexiglass ships")
     /** Whether the date area should be visible. */
@@ -103,10 +102,13 @@ constructor(
         return (!clockIncludesCustomWeatherDisplay || !isLargeClockVisible) && isWeatherEnabled
     }
 
+    val isDozing: StateFlow<Boolean> = keyguardInteractor.isDozing
+
     /* trigger clock and smartspace constraints change when smartspace appears */
     val bcSmartspaceVisibility: StateFlow<Int> = smartspaceInteractor.bcSmartspaceVisibility
 
-    val isFullWidthShade: StateFlow<Boolean> = shadeModeInteractor.isFullWidthShade
+    val isFullWidthShade: Boolean
+        get() = shadeModeInteractor.isFullWidthShade
 
     companion object {
         fun getDateWeatherStartMargin(context: Context): Int {

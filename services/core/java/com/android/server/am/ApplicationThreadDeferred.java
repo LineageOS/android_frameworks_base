@@ -19,6 +19,7 @@ package com.android.server.am;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.app.IApplicationThread;
 import android.os.RemoteException;
@@ -35,9 +36,8 @@ import java.util.Arrays;
  * paused (frozen).  Any deferred calls are executed when the process is unpaused.  In some cases,
  * multiple instances of deferred calls are collapsed into a single call when the process is
  * unpaused.
- *
- * {@hide}
  */
+@Hide
 final class ApplicationThreadDeferred extends IApplicationThread.Delegator {
 
     static final String TAG = TAG_WITH_CLASS_NAME ? "ApplicationThreadDeferred" : TAG_AM;

@@ -18,7 +18,9 @@ package android.provider;
 
 import android.content.ContentProviderClient;
 import android.content.ContentResolver;
+import android.database.MatrixCursor;
 import android.net.Uri;
+import android.provider.DocumentsContract.Document;
 import android.provider.DocumentsContract.Path;
 import android.test.ProviderTestCase2;
 
@@ -113,6 +115,46 @@ public class DocumentsProviderTest extends ProviderTestCase2<TestDocumentsProvid
                 TestDocumentsProvider.AUTHORITY, PARENT_DOCUMENT_ID, DOCUMENT_ID);
         Path path = DocumentsContract.findDocumentPath(mResolver, docUri);
         assertEquals(Arrays.asList(PARENT_DOCUMENT_ID, DOCUMENT_ID), path.getPath());
+    }
+
+    public void testQuerySearchDocuments_enforcesDirectory() throws Exception {
+        final MatrixCursor cursor =
+                new MatrixCursor(new String[] {Document.COLUMN_MIME_TYPE, Document.COLUMN_FLAGS});
+        cursor.addRow(new Object[] {"text/plain", 0});
+        mProvider.nextDocumentCursor = cursor;
+
+        final Uri parentUri =
+                DocumentsContract.buildDocumentUri(
+                        TestDocumentsProvider.AUTHORITY, PARENT_DOCUMENT_ID);
+        final Uri searchUri = DocumentsContract.buildSearchDocumentsUri(parentUri, "query");
+
+        try {
+            mResolver.query(searchUri, null, null, null);
+            fail("Expected an IllegalArgumentException because parent is not a directory");
+        } catch (IllegalArgumentException expected) {
+            assertEquals("Parent must be a directory", expected.getMessage());
+        }
+    }
+
+    public void testQuerySearchDocuments_enforcesSubtreeSearchFlag() throws Exception {
+        final MatrixCursor cursor =
+                new MatrixCursor(new String[] {Document.COLUMN_MIME_TYPE, Document.COLUMN_FLAGS});
+        cursor.addRow(new Object[] {Document.MIME_TYPE_DIR, 0});
+        mProvider.nextDocumentCursor = cursor;
+
+        final Uri parentUri =
+                DocumentsContract.buildDocumentUri(
+                        TestDocumentsProvider.AUTHORITY, PARENT_DOCUMENT_ID);
+        final Uri searchUri = DocumentsContract.buildSearchDocumentsUri(parentUri, "query");
+
+        try {
+            mResolver.query(searchUri, null, null, null);
+            fail(
+                    "Expected an IllegalArgumentException because parent does not support subtree"
+                            + " search");
+        } catch (IllegalArgumentException expected) {
+            assertEquals("Parent must support subtree search", expected.getMessage());
+        }
     }
 
     private static Uri buildTreeDocumentUri(String authority, String parentDocId, String docId) {

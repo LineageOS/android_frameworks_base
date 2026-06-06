@@ -14,14 +14,15 @@
  * limitations under the License.
  */
 package android.text.format;
+import android.annotation.Hide;
+
 
 /**
  * Logic to ease migration away from {@link Time} in Android internal code. {@link Time} is
  * afflicted by the Y2038 issue and deprecated. The methods here are intended to allow minimal
  * changes to classes that use {@link Time} for common behavior.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class TimeMigrationUtils {
 

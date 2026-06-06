@@ -44,9 +44,6 @@ public class LogConfig {
     /** Touch or key event driven action or side effects */
     public static final boolean DEBUG_INPUT = DEBUG_ALL || false;
 
-    /** Scroll capture usage */
-    public static final boolean DEBUG_SCROLL = DEBUG_ALL || false;
-
     /** Service lifecycle events and callbacks */
     public static final boolean DEBUG_SERVICE = DEBUG_ALL || false;
 

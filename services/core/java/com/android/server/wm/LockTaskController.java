@@ -20,7 +20,6 @@ import static android.app.ActivityManager.LOCK_TASK_MODE_LOCKED;
 import static android.app.ActivityManager.LOCK_TASK_MODE_NONE;
 import static android.app.ActivityManager.LOCK_TASK_MODE_PINNED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
-import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.content.Context.DEVICE_POLICY_SERVICE;
 import static android.content.Context.STATUS_BAR_SERVICE;
 import static android.content.Intent.ACTION_CALL_EMERGENCY;
@@ -30,7 +29,7 @@ import static android.content.pm.ActivityInfo.LOCK_TASK_LAUNCH_MODE_IF_ALLOWLIST
 import static android.content.pm.ActivityInfo.LOCK_TASK_LAUNCH_MODE_NEVER;
 import static android.os.UserHandle.USER_ALL;
 import static android.os.UserHandle.USER_CURRENT;
-import static android.telecom.TelecomManager.EMERGENCY_DIALER_COMPONENT;
+import static android.telephony.TelephonyManager.EMERGENCY_DIALER_COMPONENT;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_LOCKTASK;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.POSTFIX_LOCKTASK;
@@ -259,6 +258,7 @@ public class LockTaskController {
      */
     boolean activityBlockedFromFinish(ActivityRecord activity) {
         final Task task = activity.getTask();
+        // Launchable priv-apps can finish.
         if (task.mLockTaskAuth == LOCK_TASK_AUTH_LAUNCHABLE_PRIV || !isRootTask(task)) {
             return false;
         }
@@ -269,12 +269,15 @@ public class LockTaskController {
         // should be finish together in the Task.
         if (activity != taskRoot || activity != taskTop) {
             final TaskFragment taskFragment = activity.getTaskFragment();
-            if (taskFragment.asTask() != null
-                    || !taskFragment.isDelayLastActivityRemoval()
-                    || !taskFragment.hasAdjacentTaskFragment()) {
-                // Don't block activity from finishing if the TaskFragment don't have any adjacent
-                // TaskFragment, or it won't finish together with its adjacent TaskFragment.
-                return false;
+            if (!com.android.window.flags.Flags.lockTaskBlockFinishEmbedded()) {
+                if (taskFragment.asTask() != null
+                        || !taskFragment.isDelayLastActivityRemoval()
+                        || !taskFragment.hasAdjacentTaskFragment()) {
+                    // Don't block activity from finishing if the TaskFragment don't have any
+                    // adjacent TaskFragment, or it won't finish together with its adjacent
+                    // TaskFragment.
+                    return false;
+                }
             }
 
             final boolean hasOtherActivityInTaskFragment =
@@ -285,14 +288,36 @@ public class LockTaskController {
                 return false;
             }
 
-            final boolean hasOtherActivityInTask = task.getActivity(a -> !a.finishing
-                    && a != activity && !taskFragment.isAdjacentTo(a.getTaskFragment())) != null;
-            if (hasOtherActivityInTask) {
-                // Do not block activity from finishing if there are another running activities
-                // after the current and adjacent TaskFragments are removed. Note that we don't
-                // check activities in adjacent TaskFragment because it will be finished together
-                // with TaskFragment regardless of numbers of activities.
-                return false;
+            if (com.android.window.flags.Flags.lockTaskBlockFinishEmbedded()) {
+                final TaskFragment bottomTaskFragment = taskRoot.getTaskFragment();
+                if (bottomTaskFragment == taskFragment.getCompanionTaskFragment()
+                        && bottomTaskFragment.shouldBeFinishedWithCompanionTaskFragment()) {
+                    // Fall through to block the activity from finishing if the bottom-most
+                    // TaskFragment should be finished with the companion TaskFragment.
+                } else {
+                    final boolean hasOtherActivityInTask = task.getActivity(
+                            a -> !a.finishing && a != activity
+                                    && !taskFragment.isAdjacentTo(a.getTaskFragment())) != null;
+                    if (hasOtherActivityInTask) {
+                        // Do not block activity from finishing if there are another running
+                        // activities after the current and adjacent TaskFragments are removed.
+                        // Note that we don't check activities in adjacent TaskFragment because
+                        // it will be finished together with TaskFragment regardless of numbers
+                        // of activities.
+                        return false;
+                    }
+                }
+            } else {
+                final boolean hasOtherActivityInTask = task.getActivity(
+                        a -> !a.finishing && a != activity
+                                && !taskFragment.isAdjacentTo(a.getTaskFragment())) != null;
+                if (hasOtherActivityInTask) {
+                    // Do not block activity from finishing if there are another running activities
+                    // after the current and adjacent TaskFragments are removed. Note that we don't
+                    // check activities in adjacent TaskFragment because it will be finished
+                    // together with TaskFragment regardless of numbers of activities.
+                    return false;
+                }
             }
         }
 
@@ -689,6 +714,41 @@ public class LockTaskController {
     }
 
     /**
+     * Method to rebuild Lock Task Pinned Mode. This uses the existing locked tasks.
+     */
+    void rebuildSystemLockTaskPinnedMode() {
+        int lockTaskModeState = mLockTaskModeState;
+        if (lockTaskModeState != LOCK_TASK_MODE_PINNED) {
+            Slog.e(TAG_LOCKTASK,
+                    "rebuildSystemLockTaskPinnedMode: Attempt to rebuild pinned mode but not in "
+                            + "pinned mode.");
+            return;
+        }
+        if (mLockTaskModeTasks.isEmpty()) {
+            Slog.i(TAG_LOCKTASK,
+                    "rebuildSystemLockTaskPinnedMode: mLockTaskModeTasks empty, nothing to "
+                            + "rebuild.");
+            return;
+        }
+        Task task = mLockTaskModeTasks.getFirst();
+        mSupervisor.mRecentTasks.onLockTaskModeStateChanged(LOCK_TASK_MODE_PINNED, task.mUserId);
+        // rebuild pinned mode on the handler thread
+        mHandler.post(() -> {
+            try {
+                final IStatusBarService statusBarService = getStatusBarService();
+                if (statusBarService != null) {
+                    statusBarService.showPinningEnterExitToast(true /* entering */);
+                }
+                mTaskChangeNotificationController.notifyLockTaskModeChanged(lockTaskModeState);
+                setStatusBarState(lockTaskModeState, task.mUserId);
+                setKeyguardState(lockTaskModeState, task.mUserId);
+            } catch (RemoteException ex) {
+                throw new RuntimeException(ex);
+            }
+        });
+    }
+
+    /**
      * Start lock task mode on the given task.
      * @param lockTaskModeState whether fully locked or pinned mode.
      * @param andResume whether the task should be brought to foreground as part of the operation.
@@ -735,9 +795,9 @@ public class LockTaskController {
                 rootTask.mDisplayContent.executeAppTransition();
             }
         } else if (lockTaskModeState != LOCK_TASK_MODE_NONE) {
-            mSupervisor.handleNonResizableTaskIfNeeded(task, WINDOWING_MODE_UNDEFINED,
+            mSupervisor.handleNonResizableTaskIfNeeded(task,
                     mSupervisor.mRootWindowContainer.getDefaultTaskDisplayArea(),
-                    task.getRootTask(), true /* forceNonResizable */);
+                    true /* forceNonResizable */);
         }
     }
 

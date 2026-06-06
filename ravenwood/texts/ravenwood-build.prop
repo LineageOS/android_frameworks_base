@@ -6,12 +6,19 @@ ro.board.first_api_level=1
 ro.product.first_api_level=1
 ro.soc.manufacturer=Android
 ro.soc.model=Ravenwood
+ro.strongbox.manufacturer=Android
+ro.strongbox.model=Ravenwood
 ro.debuggable=1
 
 persist.sys.locale=en-US
 ro.product.locale=en-US
 
 ro.hwui.max_texture_allocation_size=104857600
+
+ro.ravenwood.display.logical_width=800
+ro.ravenwood.display.logical_height=1280
+ro.ravenwood.display.app_width=800
+ro.ravenwood.display.app_height=1280
 
 # Allowlist control:
 # This set is carefully curated to help identify situations where a test may
@@ -20,6 +27,7 @@ ro.hwui.max_texture_allocation_size=104857600
 
 boot.=$$$r
 build.=$$$r
+db.=$$$r
 product.=$$$r
 soc.=$$$r
 system.=$$$r
@@ -37,6 +45,7 @@ ro.sf.lcd_density=$$$r
 ro.treble.enabled=$$$r
 ro.vndk.version=$$$r
 ro.icu.data.path=$$$r
+ro.input.resampling=$$$r
 
 # Writable keys
 debug.=$$$w

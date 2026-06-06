@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,7 +40,8 @@ public final class VpnProfileState implements Parcelable {
     public static final int STATE_CONNECTED = 2;
     /** A non-recoverable error has occurred, and will not be retried. */
     public static final int STATE_FAILED = 3;
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"STATE_"}, value = {
             STATE_CONNECTED,

@@ -16,6 +16,7 @@
 
 package android.app.time;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -25,34 +26,32 @@ import java.util.Objects;
 
 /**
  * A pair containing a user's {@link TimeCapabilities} and {@link TimeConfiguration}.
- *
- * @hide
  */
 @SystemApi
 public final class TimeCapabilitiesAndConfig implements Parcelable {
 
     public static final @NonNull Creator<TimeCapabilitiesAndConfig> CREATOR =
             new Creator<TimeCapabilitiesAndConfig>() {
-        @Override
-        public TimeCapabilitiesAndConfig createFromParcel(Parcel source) {
-            return TimeCapabilitiesAndConfig.readFromParcel(source);
-        }
+                @Override
+                public TimeCapabilitiesAndConfig createFromParcel(Parcel source) {
+                    return TimeCapabilitiesAndConfig.readFromParcel(source);
+                }
 
-        @Override
-        public TimeCapabilitiesAndConfig[] newArray(int size) {
-            return new TimeCapabilitiesAndConfig[size];
-        }
-    };
+                @Override
+                public TimeCapabilitiesAndConfig[] newArray(int size) {
+                    return new TimeCapabilitiesAndConfig[size];
+                }
+            };
 
     @NonNull private final TimeCapabilities mCapabilities;
     @NonNull private final TimeConfiguration mConfiguration;
 
     /**
      * Creates a new instance.
-     *
-     * @hide
      */
-    public TimeCapabilitiesAndConfig(@NonNull TimeCapabilities timeCapabilities,
+    @Hide
+    public TimeCapabilitiesAndConfig(
+            @NonNull TimeCapabilities timeCapabilities,
             @NonNull TimeConfiguration timeConfiguration) {
         mCapabilities = Objects.requireNonNull(timeCapabilities);
         mConfiguration = Objects.requireNonNull(timeConfiguration);
@@ -60,8 +59,10 @@ public final class TimeCapabilitiesAndConfig implements Parcelable {
 
     @NonNull
     private static TimeCapabilitiesAndConfig readFromParcel(Parcel in) {
-        TimeCapabilities capabilities = in.readParcelable(null, android.app.time.TimeCapabilities.class);
-        TimeConfiguration configuration = in.readParcelable(null, android.app.time.TimeConfiguration.class);
+        TimeCapabilities capabilities =
+                in.readParcelable(null, android.app.time.TimeCapabilities.class);
+        TimeConfiguration configuration =
+                in.readParcelable(null, android.app.time.TimeConfiguration.class);
         return new TimeCapabilitiesAndConfig(capabilities, configuration);
     }
 
@@ -71,17 +72,13 @@ public final class TimeCapabilitiesAndConfig implements Parcelable {
         dest.writeParcelable(mConfiguration, flags);
     }
 
-    /**
-     * Returns the user's time behaviour capabilities.
-     */
+    /** Returns the user's time behaviour capabilities. */
     @NonNull
     public TimeCapabilities getCapabilities() {
         return mCapabilities;
     }
 
-    /**
-     * Returns the user's time behaviour configuration.
-     */
+    /** Returns the user's time behaviour configuration. */
     @NonNull
     public TimeConfiguration getConfiguration() {
         return mConfiguration;
@@ -109,8 +106,10 @@ public final class TimeCapabilitiesAndConfig implements Parcelable {
     @Override
     public String toString() {
         return "TimeCapabilitiesAndConfig{"
-                + "mCapabilities=" + mCapabilities
-                + ", mConfiguration=" + mConfiguration
+                + "mCapabilities="
+                + mCapabilities
+                + ", mConfiguration="
+                + mConfiguration
                 + '}';
     }
 }

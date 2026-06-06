@@ -18,7 +18,10 @@ package android.media;
 
 import static android.media.Utils.parseVibrationEffect;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
@@ -42,6 +45,7 @@ import android.provider.Settings;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.VibrationStatsWriter;
 
 import java.io.IOException;
 import java.util.ArrayList;
@@ -113,7 +117,7 @@ public class Ringtone {
     private VibrationEffect mVibrationEffect;
     private boolean mIsVibrating;
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public Ringtone(Context context, boolean allowRemote) {
         mContext = context;
@@ -167,8 +171,8 @@ public class Ringtone {
     /**
      * Same as {@link #setAudioAttributes(AudioAttributes)} except this one does not create
      * the media player.
-     * @hide
      */
+    @Hide
     public void setAudioAttributesField(@Nullable AudioAttributes attributes) {
         if (attributes == null) {
             throw new IllegalArgumentException("Invalid null AudioAttributes for Ringtone");
@@ -196,9 +200,8 @@ public class Ringtone {
 
     /**
      * Sets the preferred device of the ringtong playback to the built-in device.
-     *
-     * @hide
      */
+    @Hide
     public boolean preferBuiltinDevice(boolean enable) {
         mPreferBuiltinDevice = enable;
         if (mLocalPlayer == null) {
@@ -211,8 +214,8 @@ public class Ringtone {
      * Creates a local media player for the ringtone using currently set attributes.
      * @return true if media player creation succeeded or is deferred,
      * false if it did not succeed and can't be tried remotely.
-     * @hide
      */
+    @Hide
     public boolean createLocalMediaPlayer() {
         Trace.beginSection("createLocalMediaPlayer");
         if (mUri == null) {
@@ -255,10 +258,11 @@ public class Ringtone {
 
     /**
      * Same as AudioManager.hasHapticChannels except it assumes an already created ringtone.
-     * If the ringtone has not been created, it will load based on URI provided at {@link #setUri}
+     * If the ringtone has not been created, it will load based on URI provided
      * and if not URI has been set, it will assume no haptic channels are present.
-     * @hide
      */
+    @FlaggedApi(com.android.media.flags.Flags.FLAG_RELEASE_RINGTONE_AS_API)
+    @SystemApi
     public boolean hasHapticChannels() {
         // FIXME: support remote player, or internalize haptic channels support and remove entirely.
         try {
@@ -278,8 +282,8 @@ public class Ringtone {
 
     /**
      * Returns whether a local player has been created for this ringtone.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public boolean hasLocalPlayer() {
         return mLocalPlayer != null;
@@ -404,9 +408,7 @@ public class Ringtone {
         return mTitle = getTitle(context, mUri, true /*followSettingsUri*/, mAllowRemote);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String getTitle(
             Context context, Uri uri, boolean followSettingsUri, boolean allowRemote) {
         ContentResolver res = context.getContentResolver();
@@ -418,8 +420,7 @@ public class Ringtone {
 
             if (Settings.AUTHORITY.equals(authority)) {
                 if (followSettingsUri) {
-                    Uri actualUri = RingtoneManager.getActualDefaultRingtoneUri(context,
-                            RingtoneManager.getDefaultType(uri));
+                    Uri actualUri = RingtoneManager.getActualUriFromSettingsUri(context, uri);
                     String actualTitle = getTitle(
                             context, actualUri, false /*followSettingsUri*/, allowRemote);
                     title = context
@@ -478,17 +479,14 @@ public class Ringtone {
     /**
      * Set {@link Uri} to be used for ringtone playback.
      * {@link IRingtonePlayer}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setUri(Uri uri) {
         setUri(uri, null);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setVolumeShaperConfig(@Nullable VolumeShaper.Configuration volumeShaperConfig) {
         mVolumeShaperConfig = volumeShaperConfig;
     }
@@ -497,9 +495,8 @@ public class Ringtone {
      * Set {@link Uri} to be used for ringtone playback. Attempts to open
      * locally, otherwise will delegate playback to remote
      * {@link IRingtonePlayer}. Add {@link VolumeShaper} if required.
-     *
-     * @hide
      */
+    @Hide
     public void setUri(Uri uri, @Nullable VolumeShaper.Configuration volumeShaperConfig) {
         mVolumeShaperConfig = volumeShaperConfig;
         mUri = uri;
@@ -518,14 +515,14 @@ public class Ringtone {
 
     /**
      * Returns the {@link VibrationEffect} has been created for this ringtone.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public VibrationEffect getVibrationEffect() {
         return mVibrationEffect;
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public Uri getUri() {
         return mUri;
@@ -568,7 +565,20 @@ public class Ringtone {
         }
         if (Flags.enableRingtoneHapticsCustomization() && mRingtoneVibrationSupported) {
             playVibration();
+            // Note that statsd only allows to log metrics for UIDs in [SYSTEM_UID, SHELL_UID)
+            // and apps in allowed list (e.g. SystemUI). For ringtone haptics customization, statsd
+            // will log only when the ringtone vibration triggered by Telecom (shared SYSTEM_UID)
+            // or SystemUI.
+            getVibrationStatsWriter().logCustomVibrationPatternEventIfNeeded(
+                    VibrationStatsWriter.VIBRATION_PATTERN_PLAYED,
+                    RingtoneManager.TYPE_RINGTONE, mUri);
         }
+    }
+
+    @Hide
+    @VisibleForTesting
+    public VibrationStatsWriter getVibrationStatsWriter() {
+        return VibrationStatsWriter.getInstance(mContext);
     }
 
     private void playVibration() {

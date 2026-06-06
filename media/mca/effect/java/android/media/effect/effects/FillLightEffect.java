@@ -17,13 +17,12 @@
 
 package android.media.effect.effects;
 
+import android.annotation.Hide;
 import android.media.effect.EffectContext;
 import android.media.effect.SingleFilterEffect;
 import android.filterpacks.imageproc.FillLightFilter;
 
-/**
- * @hide
- */
+@Hide
 public class FillLightEffect extends SingleFilterEffect {
     public FillLightEffect(EffectContext context, String name) {
         super(context, name, FillLightFilter.class, "image", "image");

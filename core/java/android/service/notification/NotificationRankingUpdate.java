@@ -15,6 +15,7 @@
  */
 package android.service.notification;
 
+import android.annotation.Hide;
 import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.os.Bundle;
@@ -35,9 +36,8 @@ import java.util.List;
 
 /**
  * Represents an update to notification rankings.
- *
- * @hide
  */
+@Hide
 @SuppressLint({"ParcelNotFinal", "ParcelCreator"})
 public class NotificationRankingUpdate implements Parcelable {
     private static final String TAG = "NotificationRankingUpdate";
@@ -48,16 +48,12 @@ public class NotificationRankingUpdate implements Parcelable {
     private SharedMemory mRankingMapFd = null;
     private final String mSharedMemoryName = "NotificationRankingUpdatedSharedMemory";
 
-    /**
-     * @hide
-     */
+    @Hide
     public NotificationRankingUpdate(NotificationListenerService.Ranking[] rankings) {
         mRankingMap = new NotificationListenerService.RankingMap(rankings);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public NotificationRankingUpdate(Parcel in) {
         // Recover the ranking map from the SharedMemory and store it in mapParcel.
         final Parcel mapParcel = Parcel.obtain();
@@ -103,9 +99,8 @@ public class NotificationRankingUpdate implements Parcelable {
      * For each key in the rankingMap, extracts lists of smart actions stored in the provided
      * bundle and adds them to the corresponding Ranking object in the provided ranking
      * map, then returns the rankingMap.
-     *
-     * @hide
      */
+    @Hide
     private void addSmartActionsFromBundleToRankingMap(Bundle smartActionsBundle) {
         if (smartActionsBundle == null) {
             return;
@@ -124,32 +119,25 @@ public class NotificationRankingUpdate implements Parcelable {
 
     /**
      * Confirms that the SharedMemory file descriptor is closed. Should only be used for testing.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(otherwise = VisibleForTesting.NONE)
     public final boolean isFdNotNullAndClosed() {
         return mRankingMapFd != null && mRankingMapFd.getFd() == -1;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public NotificationListenerService.RankingMap getRankingMap() {
         return mRankingMap;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean equals(@Nullable Object o) {
         if (this == o) return true;
@@ -159,9 +147,7 @@ public class NotificationRankingUpdate implements Parcelable {
         return mRankingMap.equals(other.mRankingMap);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel out, int flags) {
         final Parcel mapParcel = Parcel.obtain();
@@ -237,9 +223,7 @@ public class NotificationRankingUpdate implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final @NonNull Parcelable.Creator<NotificationRankingUpdate> CREATOR
             = new Parcelable.Creator<NotificationRankingUpdate>() {
         public NotificationRankingUpdate createFromParcel(Parcel parcel) {

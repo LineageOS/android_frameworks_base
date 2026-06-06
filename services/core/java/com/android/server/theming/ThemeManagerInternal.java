@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2026 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,70 +16,48 @@
 
 package com.android.server.theming;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.UserIdInt;
-import android.content.Context;
+import android.content.theming.IThemeChangedCallback;
 import android.content.theming.IThemeSettingsCallback;
+import android.content.theming.ThemeInfo;
 import android.content.theming.ThemeSettings;
-import android.os.RemoteCallbackList;
-import android.os.RemoteException;
-import android.os.UserHandle;
-import android.util.SparseArray;
+import android.os.FabricatedOverlayInternal;
 
-import com.android.internal.annotations.GuardedBy;
+import java.io.PrintWriter;
 
 /**
- * Internal API implementation for {@link ThemeManagerService}.
- *
- * <p>Provides methods for other system services to interact with the theming
- * functionality.
+ * Interface for the internal implementation of the theme manager.
  */
-public class ThemeManagerInternal {
-    private final Context mContext;
-    private final ThemeSettingsManager mThemeSettingsManager;
+@Hide
+public interface ThemeManagerInternal {
+    /**
+     * Generates dynamic overlays based on the current theme state of the user.
+     *
+     * <p>This method allows other system services to generate dynamic overlays
+     * with specific seed color, style, and contrast values. If any of these
+     * parameters are null, the current values from the user's theme state
+     * will be used. If the userId is not a full user, it will throw an exception.
+     *
+     * @param userId  The ID of the user whose current theme state will be used as a base
+     *                for any unspecified theme properties in {@code options}.
+     * @param options The {@link ThemeInfo} with the desired seed color, style, and contrast.
+     * @return The generated {@link FabricatedOverlayInternal}.
+     */
+    @Nullable
+    FabricatedOverlayInternal generateDynamicColorOverlay(@UserIdInt int userId,
+            @NonNull ThemeInfo options);
 
-    private final Object mLock = new Object();
-
-    @GuardedBy("mLock")
-    private final SparseArray<RemoteCallbackList<IThemeSettingsCallback>> mSettingsListeners =
-            new SparseArray<>();
-
-    @GuardedBy("mLock")
-    private final SparseArray<ThemeSettings> mCurrentSettings = new SparseArray<>();
-
-    @NonNull
-    private final ThemeSettings mDefaultSettings;
-
-    ThemeManagerInternal(Context context, ThemeSettingsManager themeSettingsManager,
-            @NonNull ThemeSettings defaultSettings) {
-        mContext = context;
-        mThemeSettingsManager = themeSettingsManager;
-        mDefaultSettings = defaultSettings;
-    }
-
-    void notifySettingsChange(@UserIdInt int userId, ThemeSettings newSettings) {
-        final RemoteCallbackList<IThemeSettingsCallback> userListeners;
-        final ThemeSettings oldSettings;
-        synchronized (mLock) {
-            userListeners = mSettingsListeners.get(userId);
-            oldSettings = mCurrentSettings.get(userId);
-        }
-
-        if (userListeners != null) {
-            try {
-                final int count = userListeners.beginBroadcast();
-                for (int i = 0; i < count; i++) {
-                    userListeners.getBroadcastItem(i).onSettingsChanged(oldSettings, newSettings);
-                }
-            } catch (RemoteException e) {
-                // This is not expected to happen for local services.
-                throw new RuntimeException(e);
-            } finally {
-                userListeners.finishBroadcast();
-            }
-        }
-    }
-
+    /**
+     * Returns the current {@link ThemeInfo} for a given user.
+     *
+     * @param userId The ID of a Full User for whom to retrieve the theme information.
+     * @return The {@link ThemeInfo} containing the user's current theme settings.
+     */
+    @Nullable
+    ThemeInfo getUserThemeInfo(@UserIdInt int userId);
 
     /**
      * Registers a callback to receive notifications of theme settings changes.
@@ -87,28 +65,12 @@ public class ThemeManagerInternal {
      * <p>This method allows clients to register an {@link IThemeSettingsCallback}
      * to be notified whenever the theme settings for the specified user are changed.
      *
-     * @param userId The user ID to register the callback for.
-     * @param cb     The {@link IThemeSettingsCallback} to register.
+     * @param userId The ID of a Full User to register the callback for.
+     * @param cb     final IThemeSettingsCallback to register.
      * @return {@code true} if the callback was successfully registered, {@code false} otherwise.
      */
-    public boolean registerThemeSettingsCallback(@UserIdInt int userId, IThemeSettingsCallback cb) {
-        synchronized (mLock) {
-            if (cb == null) return false;
-
-            RemoteCallbackList<IThemeSettingsCallback> userListeners = mSettingsListeners.get(
-                    userId);
-            if (userListeners == null) {
-                userListeners = new RemoteCallbackList<>();
-                mSettingsListeners.put(userId, userListeners);
-            }
-
-            if (mCurrentSettings.get(userId) == null) {
-                mCurrentSettings.put(userId, getThemeSettings(userId));
-            }
-
-            return userListeners.register(cb);
-        }
-    }
+    boolean registerThemeSettingsCallback(@UserIdInt int userId,
+            @NonNull IThemeSettingsCallback cb);
 
     /**
      * Unregisters a previously registered theme settings change callback.
@@ -117,28 +79,30 @@ public class ThemeManagerInternal {
      * that was previously registered using
      * {@link #registerThemeSettingsCallback(int, IThemeSettingsCallback)}}.
      *
-     * @param userId The user ID to unregister the callback from.
+     * @param userId The ID of a Full User to unregister the callback from.
      * @param cb     The {@link IThemeSettingsCallback} to unregister.
      * @return {@code true} if the callback was successfully unregistered, {@code false} otherwise.
      */
-    public boolean unregisterThemeSettingsCallback(@UserIdInt int userId,
-            IThemeSettingsCallback cb) {
-        synchronized (mLock) {
-            RemoteCallbackList<IThemeSettingsCallback> userListeners = mSettingsListeners.get(
-                    userId);
+    boolean unregisterThemeSettingsCallback(@UserIdInt int userId,
+            @NonNull IThemeSettingsCallback cb);
 
-            if (cb == null || userListeners == null) return false;
+    /**
+     * Registers a callback for theme changed events.
+     *
+     * @param userId   The ID of a Full User to register the callback for.
+     * @param callback The {@link IThemeChangedCallback}  to add.
+     */
+    boolean registerThemeChangedCallback(@UserIdInt int userId,
+            @NonNull IThemeChangedCallback callback);
 
-            boolean didRemove = userListeners.unregister(cb);
-
-            if (userListeners.getRegisteredCallbackCount() == 0) {
-                mSettingsListeners.remove(userId);
-                mCurrentSettings.remove(userId);
-            }
-
-            return didRemove;
-        }
-    }
+    /**
+     * Unregisters a callback for theme changed events.
+     *
+     * @param userId   The ID of a Full User to unregister the callback from.
+     * @param callback The {@link IThemeChangedCallback}  to remove.
+     */
+    boolean unregisterThemeChangedCallback(@UserIdInt int userId,
+            @NonNull IThemeChangedCallback callback);
 
     /**
      * Updates the theme settings for the current user.
@@ -151,54 +115,52 @@ public class ThemeManagerInternal {
      *
      * @param userId      The user ID to update theme settings for.
      * @param newSettings The {@link ThemeSettings} object containing the new theme settings.
+     *                    If the userId is not a full user, it will throw an exception.
+     * @return {@code true} if the settings were successfully updated, {@code false} otherwise.
      */
-    public boolean updateThemeSettings(@UserIdInt int userId, ThemeSettings newSettings) {
-        try {
-            Context userContext = mContext.createContextAsUser(UserHandle.of(userId),
-                    Context.CONTEXT_IGNORE_SECURITY);
-            mThemeSettingsManager.writeSettings(userId, userContext.getContentResolver(),
-                    newSettings);
-            synchronized (mLock) {
-                mCurrentSettings.put(userId, newSettings);
-            }
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
-    }
+    boolean updateThemeSettings(@UserIdInt int userId, ThemeSettings newSettings);
 
     /**
      * Retrieves the theme settings for the specified user.
      *
      * <p>This method allows clients to retrieve the current theme settings for a given user.
      *
-     * @param userId The user ID to retrieve theme settings for.
+     * @param userId The ID of a Full User to retrieve theme settings for.
      * @return The {@link ThemeSettings} object containing the current theme settings,
      * or {@code null} if an error occurs or no settings are found.
      */
-    public ThemeSettings getThemeSettings(@UserIdInt int userId) {
-        try {
-            Context userContext = mContext.createContextAsUser(UserHandle.of(userId),
-                    Context.CONTEXT_IGNORE_SECURITY);
-            return mThemeSettingsManager.readSettings(userId, userContext.getContentResolver());
-        } catch (Exception e) {
-            throw new RuntimeException(e.getMessage());
-        }
-    }
+    @Nullable
+    ThemeSettings getThemeSettings(@UserIdInt int userId);
 
     /**
      * Retrieves the theme settings for the specified user, or the default settings if no
      * custom settings are found.
      *
-     * @param userId The user ID to retrieve theme settings for.
+     * @param userId The ID of a Full User to retrieve theme settings for.
      * @return The {@link ThemeSettings} object containing the current theme settings,
      * or the default settings if no custom settings are found.
      */
-    public ThemeSettings getThemeSettingsOrDefault(int userId) {
-        ThemeSettings storedSettings = getThemeSettings(userId);
-        if (storedSettings != null) {
-            return storedSettings;
-        }
-        return mDefaultSettings;
-    }
+    @Nullable
+    ThemeSettings getThemeSettingsOrDefault(@UserIdInt int userId);
+
+    /**
+     * Resets the theme settings for the specified user to the system default.
+     *
+     * @param userId The ID of a Full User to reset theme settings for.
+     */
+    void resetThemeSettings(@UserIdInt int userId);
+
+    /**
+     * Returns the ID of the current foreground user.
+     *
+     * @return The current user ID.
+     */
+    int getCurrentUserId();
+
+    /**
+     * Dumps the current state of the ThemeManager service.
+     *
+     * @param pw The PrintWriter to dump the state to.
+     */
+    void dump(PrintWriter pw);
 }

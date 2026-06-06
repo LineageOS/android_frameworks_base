@@ -21,6 +21,7 @@ import static android.os.PowerManager.LOW_POWER_STANDBY_ALLOWED_REASON_TEMP_POWE
 import static android.os.PowerManager.lowPowerStandbyAllowedReasonsToString;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
@@ -112,9 +113,8 @@ import java.util.function.Supplier;
  *   <li>Network access is blocked
  *   <li>Wakelocks are disabled
  * </ul>
- *
- * @hide
  */
+@Hide
 public class LowPowerStandbyController {
     private static final String TAG = "LowPowerStandbyController";
     private static final boolean DEBUG = false;
@@ -364,6 +364,7 @@ public class LowPowerStandbyController {
     @VisibleForTesting
     public void systemReady() {
         final Resources resources = mContext.getResources();
+        boolean shouldRegisterListener = false;
         synchronized (mLock) {
             mSupportedConfig = resources.getBoolean(
                     com.android.internal.R.bool.config_lowPowerStandbySupported);
@@ -410,10 +411,11 @@ public class LowPowerStandbyController {
             }
             initSettingsLocked();
             updateSettingsLocked();
+            shouldRegisterListener = mIsEnabled;
+        }
 
-            if (mIsEnabled) {
-                registerListeners();
-            }
+        if (shouldRegisterListener) {
+            registerListeners();
         }
 
         LocalServices.addService(LowPowerStandbyControllerInternal.class, mLocalService);
@@ -689,8 +691,6 @@ public class LowPowerStandbyController {
         } else {
             onNonInteractive();
         }
-
-        registerListeners();
     }
 
     @GuardedBy("mLock")
@@ -700,7 +700,6 @@ public class LowPowerStandbyController {
         }
 
         cancelStandbyTimeoutAlarmLocked();
-        unregisterListeners();
         updateActiveLocked();
     }
 
@@ -709,11 +708,15 @@ public class LowPowerStandbyController {
         if (DEBUG) {
             Slog.d(TAG, "onSettingsChanged");
         }
+        boolean enabledChanged;
+        boolean isEnabled;
         synchronized (mLock) {
             final boolean oldEnabled = mIsEnabled;
             updateSettingsLocked();
+            enabledChanged = mIsEnabled != oldEnabled;
+            isEnabled = mIsEnabled;
 
-            if (mIsEnabled != oldEnabled) {
+            if (enabledChanged) {
                 if (mIsEnabled) {
                     onEnabledLocked();
                 } else {
@@ -721,6 +724,14 @@ public class LowPowerStandbyController {
                 }
 
                 notifyEnabledChangedLocked();
+            }
+        }
+
+        if (enabledChanged) {
+            if (isEnabled) {
+                registerListeners();
+            } else {
+                unregisterListeners();
             }
         }
     }

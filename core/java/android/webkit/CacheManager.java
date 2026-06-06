@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 
@@ -28,8 +29,8 @@ import java.util.Map;
 /**
  * Manages the HTTP cache used by an application's {@link WebView} instances.
  * @deprecated Access to the HTTP cache will be removed in a future release.
- * @hide Since {@link android.os.Build.VERSION_CODES#JELLY_BEAN_MR1}
  */
+@Hide
 // The class CacheManager provides the persistent cache of content that is
 // received over the network. The component handles parsing of HTTP headers and
 // utilizes the relevant cache headers to determine if the content should be
@@ -253,9 +254,7 @@ public final class CacheManager {
             this.encoding = encoding;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void setContentLength(long contentLength) {
             this.contentLength = contentLength;
         }

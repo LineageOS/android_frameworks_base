@@ -20,50 +20,58 @@ import com.android.wm.shell.compatui.api.CompatUIComponentState
 import com.android.wm.shell.compatui.api.CompatUIInfo
 import com.android.wm.shell.compatui.api.CompatUILifecyclePredicates
 import com.android.wm.shell.compatui.api.CompatUISharedState
-import junit.framework.Assert.assertEquals
+import kotlin.test.assertEquals
 
-/**
- * Fake class for {@link CompatUILifecycle}
- */
+/** Fake class for {@link CompatUILifecycle} */
 class FakeCompatUILifecyclePredicates(
     private val creationReturn: Boolean = false,
     private val removalReturn: Boolean = false,
-    private val initialState: (
-        CompatUIInfo,
-        CompatUISharedState
-    ) -> CompatUIComponentState? = { _, _ -> null }
+    private val initialState: (CompatUIInfo, CompatUISharedState) -> CompatUIComponentState? =
+        { _, _ ->
+            null
+        },
 ) {
     var creationInvocation = 0
     var removalInvocation = 0
     var initialStateInvocation = 0
+    var onRemovalInvocation = 0
     var lastCreationCompatUIInfo: CompatUIInfo? = null
     var lastCreationSharedState: CompatUISharedState? = null
     var lastRemovalCompatUIInfo: CompatUIInfo? = null
     var lastRemovalSharedState: CompatUISharedState? = null
     var lastRemovalCompState: CompatUIComponentState? = null
-    fun getLifecycle() = CompatUILifecyclePredicates(
-        creationPredicate = { uiInfo, sharedState ->
-            lastCreationCompatUIInfo = uiInfo
-            lastCreationSharedState = sharedState
-            creationInvocation++
-            creationReturn
-        },
-        removalPredicate = { uiInfo, sharedState, compState ->
-            lastRemovalCompatUIInfo = uiInfo
-            lastRemovalSharedState = sharedState
-            lastRemovalCompState = compState
-            removalInvocation++
-            removalReturn
-        },
-        stateBuilder = { a, b -> initialStateInvocation++; initialState(a, b) }
-    )
+    var lastOnRemovalSharedState: CompatUISharedState? = null
 
-    fun assertCreationInvocation(expected: Int) =
-        assertEquals(expected, creationInvocation)
+    fun getLifecycle() =
+        CompatUILifecyclePredicates(
+            creationPredicate = { uiInfo, sharedState ->
+                lastCreationCompatUIInfo = uiInfo
+                lastCreationSharedState = sharedState
+                creationInvocation++
+                creationReturn
+            },
+            removalPredicate = { uiInfo, sharedState, compState ->
+                lastRemovalCompatUIInfo = uiInfo
+                lastRemovalSharedState = sharedState
+                lastRemovalCompState = compState
+                removalInvocation++
+                removalReturn
+            },
+            stateBuilder = { a, b ->
+                initialStateInvocation++
+                initialState(a, b)
+            },
+            onRemoval = { uiInfo, sharedState ->
+                onRemovalInvocation++
+                lastOnRemovalSharedState = sharedState
+            },
+        )
 
-    fun assertRemovalInvocation(expected: Int) =
-        assertEquals(expected, removalInvocation)
+    fun assertCreationInvocation(expected: Int) = assertEquals(expected, creationInvocation)
 
-    fun assertInitialStateInvocation(expected: Int) =
-        assertEquals(expected, initialStateInvocation)
+    fun assertRemovalInvocation(expected: Int) = assertEquals(expected, removalInvocation)
+
+    fun assertOnRemovalInvocation(expected: Int) = assertEquals(expected, onRemovalInvocation)
+
+    fun assertInitialStateInvocation(expected: Int) = assertEquals(expected, initialStateInvocation)
 }

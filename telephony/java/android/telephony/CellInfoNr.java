@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 
@@ -32,7 +33,7 @@ public final class CellInfoNr extends CellInfo {
     private CellIdentityNr mCellIdentity;
     private final CellSignalStrengthNr mCellSignalStrength;
 
-    /** @hide */
+    @Hide
     public CellInfoNr() {
         super();
         mCellIdentity = new CellIdentityNr();
@@ -52,7 +53,7 @@ public final class CellInfoNr extends CellInfo {
         mCellSignalStrength = other.mCellSignalStrength;
     }
 
-    /** @hide */
+    @Hide
     public CellInfoNr(int connectionStatus, boolean registered, long timeStamp,
             CellIdentityNr cellIdentityNr, CellSignalStrengthNr cellSignalStrengthNr) {
         super(connectionStatus, registered, timeStamp);
@@ -70,7 +71,7 @@ public final class CellInfoNr extends CellInfo {
         return mCellIdentity;
     }
 
-    /** @hide */
+    @Hide
     public void setCellIdentity(CellIdentityNr cid) {
         mCellIdentity = cid;
     }
@@ -85,7 +86,7 @@ public final class CellInfoNr extends CellInfo {
         return mCellSignalStrength;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellInfo sanitizeLocationInfo() {
         return new CellInfoNr(this, true);
@@ -139,7 +140,7 @@ public final class CellInfoNr extends CellInfo {
         }
     };
 
-    /** @hide */
+    @Hide
     protected static CellInfoNr createFromParcelBody(Parcel in) {
         return new CellInfoNr(in);
     }

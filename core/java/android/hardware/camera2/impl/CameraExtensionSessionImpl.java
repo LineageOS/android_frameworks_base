@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.impl;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -132,9 +133,7 @@ public final class CameraExtensionSessionImpl extends CameraExtensionSession {
         return SurfaceUtils.getSurfaceFormat(surface);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CAMERA)
     public static CameraExtensionSessionImpl createCameraExtensionSession(
             @NonNull android.hardware.camera2.impl.CameraDeviceImpl cameraDevice,
@@ -498,15 +497,15 @@ public final class CameraExtensionSessionImpl extends CameraExtensionSession {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public synchronized void initialize() throws CameraAccessException, RemoteException {
         if (mInitialized) {
             Log.d(TAG,
                     "Session already initialized");
             return;
         }
+        Log.v(TAG, "extensionType " + mExtensionType);
+
         int previewSessionType = mPreviewExtender.getSessionType();
         int imageSessionType = mImageExtender.getSessionType();
         if (previewSessionType != imageSessionType) {
@@ -853,9 +852,8 @@ public final class CameraExtensionSessionImpl extends CameraExtensionSession {
     /**
      * Called by {@link CameraDeviceImpl} right before the capture session is closed, and before it
      * calls {@link #release}
-     *
-     * @hide
      */
+    @Hide
     public void commitStats() {
         synchronized (mInterfaceLock) {
             if (mInitialized) {
@@ -889,7 +887,7 @@ public final class CameraExtensionSessionImpl extends CameraExtensionSession {
                 new CameraExtensionUtils.HandlerExecutor(mHandler), requestHandler);
     }
 
-    /** @hide */
+    @Hide
     public void release(boolean skipCloseNotification) {
         boolean notifyClose = false;
 
@@ -1407,7 +1405,7 @@ public final class CameraExtensionSessionImpl extends CameraExtensionSession {
                                                long frameNumber) {
             boolean status = true;
             synchronized (mInterfaceLock) {
-                /**
+                /*
                  * Initialize and set the initial repeating request which will execute in the
                  * absence of client repeating requests.
                  */

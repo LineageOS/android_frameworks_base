@@ -15,6 +15,7 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
 import android.hardware.usb.UsbConfiguration;
 import android.hardware.usb.UsbDevice;
 import android.util.Log;
@@ -25,10 +26,10 @@ import com.android.server.usb.descriptors.report.UsbStrings;
 import java.util.ArrayList;
 
 /**
- * @hide
  * A USB Device Descriptor.
  * see usb11.pdf section 9.6.1
  */
+@Hide
 public final class UsbDeviceDescriptor extends UsbDescriptor {
     private static final String TAG = "UsbDeviceDescriptor";
 
@@ -131,9 +132,7 @@ public final class UsbDeviceDescriptor extends UsbDescriptor {
         mConfigDescriptors.add(config);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public UsbDevice.Builder toAndroid(UsbDescriptorParser parser) {
         if (UsbDescriptorParser.DEBUG) {
             Log.d(TAG, "toAndroid()");

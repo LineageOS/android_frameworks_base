@@ -34,6 +34,9 @@ import com.android.traceur.PresetTraceConfigs
 import com.android.traceur.TraceConfig
 import java.util.concurrent.CopyOnWriteArrayList
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 @SysUISingleton
 class IssueRecordingState
@@ -93,12 +96,19 @@ constructor(
 
     private val listeners = CopyOnWriteArrayList<Runnable>()
 
+    // MutableStateFlow to back the isRecordingFlow
+    private val _isRecordingFlow = MutableStateFlow(false)
+    val isRecordingFlow: StateFlow<Boolean> = _isRecordingFlow.asStateFlow()
+
     @VisibleForTesting
     val onRecordingChangeListener =
         object : ContentObserver(bgHandler) {
             override fun onChange(selfChange: Boolean) {
-                isRecording = globalSettings.getInt(KEY_ONGOING_ISSUE_RECORDING, 0) == 1
-                listeners.forEach(Runnable::run)
+                val newValue = globalSettings.getInt(KEY_ONGOING_ISSUE_RECORDING, 0) == 1
+                if (newValue != _isRecordingFlow.value) {
+                    _isRecordingFlow.value = newValue
+                    listeners.forEach(Runnable::run)
+                }
             }
         }
 
@@ -111,8 +121,11 @@ constructor(
     var isRecording = false
         @WorkerThread
         set(value) {
-            globalSettings.putInt(KEY_ONGOING_ISSUE_RECORDING, if (value) 1 else 0)
-            field = value
+            if (field != value) {
+                globalSettings.putInt(KEY_ONGOING_ISSUE_RECORDING, if (value) 1 else 0)
+                field = value
+                _isRecordingFlow.value = value
+            }
         }
 
     fun markUserApprovalForScreenRecording() {

@@ -27,6 +27,7 @@ import android.service.controls.IControlsSubscription
 import android.service.controls.actions.ControlAction
 import android.util.Log
 import com.android.internal.annotations.VisibleForTesting
+import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.settings.UserTracker
@@ -37,9 +38,11 @@ import javax.inject.Inject
 
 @SysUISingleton
 @VisibleForTesting
-open class ControlsBindingControllerImpl @Inject constructor(
+open class ControlsBindingControllerImpl
+@Inject
+constructor(
     private val context: Context,
-    @Background private val backgroundExecutor: DelayableExecutor,
+    @param:Background private val backgroundExecutor: DelayableExecutor,
     private val lazyController: Lazy<ControlsController>,
     private val packageUpdateMonitorFactory: PackageUpdateMonitor.Factory,
     userTracker: UserTracker,
@@ -52,10 +55,12 @@ open class ControlsBindingControllerImpl @Inject constructor(
         private const val SUGGESTED_CONTROLS_REQUEST =
             ControlsControllerImpl.SUGGESTED_CONTROLS_PER_STRUCTURE * SUGGESTED_STRUCTURES
 
-        private val emptyCallback = object : ControlsBindingController.LoadCallback {
-            override fun accept(controls: List<Control>) {}
-            override fun error(message: String) {}
-        }
+        private val emptyCallback =
+            object : ControlsBindingController.LoadCallback {
+                override fun accept(controls: List<Control>) {}
+
+                override fun error(message: String) {}
+            }
     }
 
     private var currentUser = userTracker.userHandle
@@ -76,31 +81,34 @@ open class ControlsBindingControllerImpl @Inject constructor(
      */
     private var loadSubscriber: LoadSubscriber? = null
 
-    private val actionCallbackService = object : IControlsActionCallback.Stub() {
-        override fun accept(
-            token: IBinder,
-            controlId: String,
-            @ControlAction.ResponseResult response: Int
-        ) {
-            backgroundExecutor.execute(OnActionResponseRunnable(token, controlId, response))
+    private val actionCallbackService =
+        object : IControlsActionCallback.Stub() {
+            override fun accept(
+                token: IBinder,
+                controlId: String,
+                @ControlAction.ResponseResult response: Int,
+            ) {
+                backgroundExecutor.execute(OnActionResponseRunnable(token, controlId, response))
+            }
         }
-    }
 
     @VisibleForTesting
-    internal open fun createProviderManager(component: ComponentName):
-            ControlsProviderLifecycleManager {
+    internal open fun createProviderManager(
+        component: ComponentName
+    ): ControlsProviderLifecycleManager {
         return ControlsProviderLifecycleManager(
-                context,
-                backgroundExecutor,
-                actionCallbackService,
-                currentUser,
-                component,
-                packageUpdateMonitorFactory
+            context,
+            backgroundExecutor,
+            actionCallbackService,
+            currentUser,
+            component,
+            packageUpdateMonitorFactory,
         )
     }
 
-    private fun retrieveLifecycleManager(component: ComponentName):
-            ControlsProviderLifecycleManager {
+    private fun retrieveLifecycleManager(
+        component: ComponentName
+    ): ControlsProviderLifecycleManager {
         if (currentProvider != null && currentProvider?.componentName != component) {
             unbind()
         }
@@ -113,7 +121,7 @@ open class ControlsBindingControllerImpl @Inject constructor(
 
     override fun bindAndLoad(
         component: ComponentName,
-        callback: ControlsBindingController.LoadCallback
+        callback: ControlsBindingController.LoadCallback,
     ): Runnable {
         loadSubscriber?.loadCancel()
 
@@ -126,7 +134,7 @@ open class ControlsBindingControllerImpl @Inject constructor(
 
     override fun bindAndLoadSuggested(
         component: ComponentName,
-        callback: ControlsBindingController.LoadCallback
+        callback: ControlsBindingController.LoadCallback,
     ) {
         loadSubscriber?.loadCancel()
         val ls = LoadSubscriber(callback, SUGGESTED_CONTROLS_REQUEST)
@@ -140,12 +148,13 @@ open class ControlsBindingControllerImpl @Inject constructor(
         unsubscribe()
 
         val provider = retrieveLifecycleManager(structureInfo.componentName)
-        val scs = StatefulControlSubscriber(
-            lazyController.get(),
-            provider,
-            backgroundExecutor,
-            MAX_CONTROLS_REQUEST
-        )
+        val scs =
+            StatefulControlSubscriber(
+                lazyController.get(),
+                provider,
+                backgroundExecutor,
+                MAX_CONTROLS_REQUEST,
+            )
         statefulControlSubscriber = scs
         provider.maybeBindAndSubscribe(structureInfo.controls.map { it.controlId }, scs)
     }
@@ -158,7 +167,7 @@ open class ControlsBindingControllerImpl @Inject constructor(
     override fun action(
         componentName: ComponentName,
         controlInfo: ControlInfo,
-        action: ControlAction
+        action: ControlAction,
     ) {
         if (statefulControlSubscriber == null) {
             Log.w(TAG, "No actions can occur outside of an active subscription. Ignoring.")
@@ -173,7 +182,9 @@ open class ControlsBindingControllerImpl @Inject constructor(
     }
 
     override fun bindServiceForPanel(component: ComponentName) {
-        retrieveLifecycleManager(component).bindServiceForPanel()
+        if (!Flags.controlsUnbindAfterInactivity()) {
+            retrieveLifecycleManager(component).bindServiceForPanel()
+        }
     }
 
     override fun changeUser(newUser: UserHandle) {
@@ -204,11 +215,13 @@ open class ControlsBindingControllerImpl @Inject constructor(
     }
 
     override fun toString(): String {
-        return StringBuilder("  ControlsBindingController:\n").apply {
-            append("    currentUser=$currentUser\n")
-            append("    StatefulControlSubscriber=$statefulControlSubscriber")
-            append("    Providers=$currentProvider\n")
-        }.toString()
+        return StringBuilder("  ControlsBindingController:\n")
+            .apply {
+                append("    currentUser=$currentUser\n")
+                append("    StatefulControlSubscriber=$statefulControlSubscriber")
+                append("    Providers=$currentProvider\n")
+            }
+            .toString()
     }
 
     private abstract inner class CallbackRunnable(val token: IBinder) : Runnable {
@@ -237,7 +250,7 @@ open class ControlsBindingControllerImpl @Inject constructor(
     private inner class OnLoadRunnable(
         token: IBinder,
         val list: List<Control>,
-        val callback: ControlsBindingController.LoadCallback
+        val callback: ControlsBindingController.LoadCallback,
     ) : CallbackRunnable(token) {
         override fun doRun() {
             Log.d(TAG, "LoadSubscription: Complete and loading controls")
@@ -249,7 +262,7 @@ open class ControlsBindingControllerImpl @Inject constructor(
         token: IBinder,
         val list: List<Control>,
         val subscription: IControlsSubscription,
-        val callback: ControlsBindingController.LoadCallback
+        val callback: ControlsBindingController.LoadCallback,
     ) : CallbackRunnable(token) {
         override fun doRun() {
             Log.d(TAG, "LoadSubscription: Canceling and loading controls")
@@ -261,7 +274,7 @@ open class ControlsBindingControllerImpl @Inject constructor(
     private inner class OnSubscribeRunnable(
         token: IBinder,
         val subscription: IControlsSubscription,
-        val requestLimit: Long
+        val requestLimit: Long,
     ) : CallbackRunnable(token) {
         override fun doRun() {
             Log.d(TAG, "LoadSubscription: Starting subscription")
@@ -272,7 +285,7 @@ open class ControlsBindingControllerImpl @Inject constructor(
     private inner class OnActionResponseRunnable(
         token: IBinder,
         val controlId: String,
-        @ControlAction.ResponseResult val response: Int
+        @ControlAction.ResponseResult val response: Int,
     ) : CallbackRunnable(token) {
         override fun doRun() {
             provider?.let {
@@ -284,19 +297,17 @@ open class ControlsBindingControllerImpl @Inject constructor(
     private inner class OnLoadErrorRunnable(
         token: IBinder,
         val error: String,
-        val callback: ControlsBindingController.LoadCallback
+        val callback: ControlsBindingController.LoadCallback,
     ) : CallbackRunnable(token) {
         override fun doRun() {
             callback.error(error)
-            provider?.let {
-                Log.e(TAG, "onError receive from '${it.componentName}': $error")
-            }
+            provider?.let { Log.e(TAG, "onError receive from '${it.componentName}': $error") }
         }
     }
 
     private inner class LoadSubscriber(
         var callback: ControlsBindingController.LoadCallback,
-        val requestLimit: Long
+        val requestLimit: Long,
     ) : IControlsSubscriber.Stub() {
         val loadedControls = ArrayList<Control>()
         private var isTerminated = AtomicBoolean(false)

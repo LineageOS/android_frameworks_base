@@ -15,16 +15,14 @@
  */
 #pragma once
 
-#include "CanvasProperty.h"
-#ifdef __ANDROID__ // Layoutlib does not support hardware acceleration
-#include "DeferredLayerUpdater.h"
-#endif
 #include <SkCanvas.h>
 
 #include <cassert>
 #include <deque>
 #include <optional>
 
+#include "CanvasProperty.h"
+#include "DeferredLayerUpdater.h"
 #include "RenderNode.h"
 #include "VectorDrawable.h"
 #include "hwui/BlurDrawLooper.h"
@@ -144,7 +142,8 @@ public:
     virtual void drawNinePatch(Bitmap& bitmap, const android::Res_png_9patch& chunk, float dstLeft,
                                float dstTop, float dstRight, float dstBottom,
                                const Paint* paint) override;
-    virtual double drawAnimatedImage(AnimatedImageDrawable* imgDrawable) override;
+    virtual std::chrono::milliseconds drawAnimatedImage(
+            AnimatedImageDrawable* imgDrawable) override;
 
     virtual void drawVectorDrawable(VectorDrawableRoot* vectorDrawable) override;
 

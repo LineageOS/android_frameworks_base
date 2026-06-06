@@ -18,22 +18,27 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"సహచర పరికర మేనేజర్"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;‌ను యాక్సెస్ చేయడానికి &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; యాప్‌ను అనుమతించాలా?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"ఈ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>‌లో <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ఆన్‌లో ఉందని నిర్ధారించుకోండి, అలాగే మీ <xliff:g id="PROFILE_NAME">%3$s</xliff:g>‌ను దగ్గరగా ఉంచుకోండి."</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"ఈ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>‌లో <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> ఆన్‌లో ఉందని నిర్ధారించుకోండి, అలాగే మీ <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g>‌ను సమీపంలో ఉంచుకోండి."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"పరికరాలు ఏవీ కనుగొనబడలేదు. దయచేసి తర్వాత మళ్లీ ట్రై చేయండి."</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"బ్లూటూత్"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"బ్లూటూత్, Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"వాచ్"</string>
-    <string name="chooser_title_non_profile" msgid="6035023914517087400">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; మేనేజ్ చేయాల్సిన పరికరాన్ని ఎంచుకోండి"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"సెటప్ చేయడానికి <xliff:g id="PROFILE_NAME">%1$s</xliff:g>‌ను ఎంచుకోండి"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> కోసం స్కాన్ చేస్తోంది"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"ఒక వాచ్"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"మీ వాచ్"</string>
+    <string name="chooser_title_non_profile" msgid="6035023914517087400">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; మేనేజ్ చేయాల్సిన డివైజ్‌ను ఎంచుకోండి"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"సెటప్ చేయడానికి <xliff:g id="PROFILE_NAME">%1$s</xliff:g>‌ను ఎంచుకోండి"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> కోసం సెర్చ్ చేస్తోంది"</string>
     <string name="summary_watch" msgid="8134580124808507407">"కాల్ చేస్తున్న వారి పేరు వంటి సమాచారాన్ని సింక్ చేయడానికి, మీ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>‌లో ఈ అనుమతులను యాక్సెస్ చేయడానికి ఈ యాప్ అనుమతించబడుతుంది"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"ఒక ఫిట్‌నెస్ ట్రాకర్"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"మీ ఫిట్‌నెస్ ట్రాకర్"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;‌ను మేనేజ్ చేయడానికి &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;‌ను అనుమతించాలా?"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"డివైజ్"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"గ్లాసెస్"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"మీ గ్లాసెస్"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"మీ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>‌లో ఈ అనుమతులను యాక్సెస్ చేయడానికి ఈ యాప్ అనుమతించబడుతుంది"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"ఒక మెడికల్ డివైజ్"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"మీ మెడికల్ డివైజ్"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"మీ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>‌కు, &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;‌కు మధ్య యాప్‌లను, సిస్టమ్ ఫీచర్‌లను స్ట్రీమ్ చేయడానికి, &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;‌ను అనుమతించాలా?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g>‌కు ఈ కింది అనుమతులు లభిస్తాయి:"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"ఆడియో, ఫోటోలు, పేమెంట్ సమాచారం, పాస్‌వర్డ్‌లు, మెసేజ్‌లతో సహా మీ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>‌లో కనిపించే లేదా ప్లే అయ్యే వాటన్నింటికీ <xliff:g id="APP_NAME_0">%1$s</xliff:g>‌కు యాక్సెస్ ఉంటుంది.&lt;br/&gt;&lt;br/&gt;మీరు ఈ అనుమతికి యాక్సెస్‌ను తీసివేసే వరకు <xliff:g id="APP_NAME_1">%1$s</xliff:g>, యాప్‌లను <xliff:g id="DEVICE_NAME">%3$s</xliff:g>‌కు స్ట్రీమ్ చేయగలదు."</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"మీ డివైజ్‌లలో ఒక దాని నుండి మరొక దానికి యాప్‌లను, సిస్టమ్ ఫీచర్‌లను స్ట్రీమ్ చేయడానికి <xliff:g id="DEVICE_NAME">%2$s</xliff:g> తరఫున <xliff:g id="APP_NAME">%1$s</xliff:g> అనుమతిని రిక్వెస్ట్ చేస్తోంది"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
@@ -41,12 +46,14 @@
     <string name="helper_summary_computer" msgid="2298803016482139668">"మీ <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> ఫోటోలను, మీడియాను, ఇంకా నోటిఫికేషన్‌లను యాక్సెస్ చేయడానికి <xliff:g id="APP_NAME">%1$s</xliff:g> మీ <xliff:g id="DEVICE_NAME">%2$s</xliff:g> తరఫున అనుమతిని రిక్వెస్ట్ చేస్తోంది"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"మీ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>‌కు, &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;‌కు మధ్య యాప్‌లను, సిస్టమ్ ఫీచర్‌లను స్ట్రీమ్ చేయడానికి, &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;‌ను అనుమతించాలా?"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g>‌కు ఈ కింది అనుమతులు లభిస్తాయి:"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"ఆడియో, ఫోటోలు, పేమెంట్ సమాచారం, పాస్‌వర్డ్‌లు, మెసేజ్‌లతో సహా <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>‌లో కనిపించే లేదా ప్లే అయ్యే వాటన్నింటికీ <xliff:g id="APP_NAME_0">%1$s</xliff:g>‌కు యాక్సెస్ ఉంటుంది.&lt;br/&gt;&lt;br/&gt;మీరు ఈ అనుమతికి యాక్సెస్‌ను తీసివేసే వరకు <xliff:g id="APP_NAME_2">%1$s</xliff:g>, యాప్‌లను <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g>‌కు స్ట్రీమ్ చేయగలదు."</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"మీ <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> నుండి యాప్‌లను స్ట్రీమ్ చేయడానికి <xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g> తరఫున అనుమతిని రిక్వెస్ట్ చేస్తోంది"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"మీ <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>‌కు, &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt;‌కు మధ్య ఆడియో, సిస్టమ్ ఫీచర్‌లను స్ట్రీమ్ చేయడానికి, &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;‌ను అనుమతించాలా?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g>‌కు ఈ కింది అనుమతులు లభిస్తాయి:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"డివైజ్"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"ఒక డివైజ్"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"మీ డివైజ్"</string>
     <string name="summary_generic" msgid="1761976003668044801">"ఈ యాప్, కాల్ చేస్తున్న వారి పేరు లాంటి సమాచారాన్ని మీ ఫోన్‌కు, సెలెక్ట్ అయిన పరికరానికి మధ్య సింక్ చేస్తుంది."</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"మీ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> నుండి కాలర్ సమాచారం వంటి సమాచారాన్ని సింక్ చేయడానికి, స్మార్ట్ చర్యలను అమలు చేయడానికి &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;‌ను అనుమతించండి"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"మీ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> నుండి కాలర్ సమాచారం వంటి సమాచారాన్ని సింక్ చేయడానికి, స్మార్ట్ చర్యలను అమలు చేయడానికి &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;‌కు అనుమతులు ఇవ్వండి"</string>
     <string name="consent_yes" msgid="8344487259618762872">"అనుమతించండి"</string>
     <string name="consent_no" msgid="2640796915611404382">"అనుమతించవద్దు"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"రద్దు చేయండి"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"మీడియా అవుట్‌పుట్‌ను మార్చండి"</string>
     <string name="permission_storage" msgid="6831099350839392343">"ఫోటోలు, మీడియా"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"నోటిఫికేషన్‌లు"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"స్క్రీన్ మిర్రరింగ్, ఇంకా యాప్‌ల స్ట్రీమింగ్"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"మీ <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>‌లో డేటాను స్ట్రీమ్ చేయండి"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"మీ స్క్రీన్‌ను మిర్రర్ చేయండి"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"యాప్‌లను ప్రసారం చేయండి"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"అలారాలు, రిమైండర్‌లు సెట్ చేయి"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"డిస్టర్బ్ చేయవద్దు సెట్టింగ్‌లను బైపాస్ చేయండి"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"ఫోన్ కాల్స్‌ను చేయగలదు, మేనేజ్ చేయగలదు"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"ఫోన్ కాల్ లాగ్‌ను చదవగలదు, రాయగలదు"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"SMS మెసేజ్‌లను పంపగలదు, చూడగలదు"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"ఆడియోను రికార్డ్ చేయగలదు"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"సమీపంలోని పరికరాలను కనుగొనగలదు, వాటికి కనెక్ట్ అవ్వగలదు, అవి ఎంత దూరంలో ఉన్నాయో తెలుసుకోగలదు"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"కాంటాక్ట్‌లు, మెసేజ్‌లు, ఫోటోల వంటి సమాచారంతో సహా అన్ని నోటిఫికేషన్‌లను చదవగలదు"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• కాంటాక్ట్‌లు, మెసేజ్‌లు, ఫోటోల వంటి సమాచారంతో సహా నోటిఫికేషన్‌లన్నింటిని చదవగలదు&lt;br/&gt;• మీకు నోటిఫికేషన్‌లను పంపగలదు&lt;br/&gt;&lt;br/&gt;నోటిఫికేషన్‌లను చదవగల, పంపగల ఈ యాప్ సామర్థ్యాన్ని మీరు సెట్టింగ్‌లు &gt; నోటిఫికేషన్‌లలో ఎప్పుడైనా మేనేజ్ చేయవచ్చు."</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• కాంటాక్ట్‌లు, మెసేజ్‌లు, ఫోటోల వంటి సమాచారంతో సహా, నోటిఫికేషన్‌లన్నింటిని చదవగలదు&lt;br/&gt;• మీకు నోటిఫికేషన్‌లను పంపగలదు&lt;br/&gt;&lt;br/&gt;నోటిఫికేషన్‌లను చదవగల, పంపగల ఈ యాప్ సామర్థ్యాన్ని మీరు సెట్టింగ్‌లు &gt; నోటిఫికేషన్‌లలో ఎప్పుడైనా మేనేజ్ చేయవచ్చు."</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"మీ ఫోన్‌లోని ఫోటోలను, మీడియాను మీ ఇతర డివైజ్‌లతో షేర్ చేయండి."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"నోటిఫికేషన్‌లను పంపడానికి యాప్‌ను అనుమతిస్తుంది"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"యాప్‌లతో సహా మీ ఫోన్ స్క్రీన్‌ను మీ డివైజ్‌లకు షేర్ చేయండి. మీ ఫోన్ లాక్ అయి ఉన్నప్పటికీ, ఆడియో, ఫోటోలు, పేమెంట్ సమాచారం, పాస్‌వర్డ్‌లు, మెసేజ్‌లతో సహా, మీ ఫోన్‌లో కనిపించే దేనికైనా మీ డివైజ్‌లకు యాక్సెస్ ఉంటుంది.&lt;br/&gt;&lt;br/&gt;టచ్ సంజ్ఞలు, మౌస్ క్లిక్‌ల వంటి ఇంటరాక్షన్‌లతో సహా, మీ డివైజ్‌ల నుండి మైక్రోఫోన్, కెమెరా, ఇతర సెన్సర్ డేటాను మీ ఫోన్‌కు ప్రొవైడ్‌ చేయండి."</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; నుండి మీ <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>‌కు మైక్రోఫోన్, కెమెరా, ఇంకా ఇతర సెన్సర్ డేటాను స్ట్రీమ్ చేయండి."</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"మీ <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> స్క్రీన్‌ను &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; డివైజ్‌లో రికార్డ్ చేయండి, ప్రసారం చేయండి లేదా షేర్ చేయండి.ఆడియో, ఫోటోలు, పేమెంట్ సమాచారం, పాస్‌వర్డ్‌లు, ఇంకా మెసేజ్‌లతో సహా మీ <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g>‌లో కనిపించే లేదా ప్లే చేయబడే దేనినైనా &lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> యాక్సెస్ చేయగలదు."</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"మీ <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g>‌లోని యాప్‌లను &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt;‌కు స్ట్రీమ్ చేయండి.&lt;br/&gt;&lt;br/&gt;ఆడియో, ఫోటోలు, పేమెంట్ సమాచారం, పాస్‌వర్డ్‌లు, మెసేజ్‌లతో సహా <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g>‌లో కనిపించే లేదా ప్లే అయ్యే వాటన్నింటికీ <xliff:g id="APP_NAME">%1$s</xliff:g>‌కు యాక్సెస్ ఉంటుంది, మీ <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> లాక్ అయి ఉన్నా కూడా సదరు యాప్‌నకు యాక్సెస్ ఉంటుంది."</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"అందుబాటులో ఉన్న డివైజ్‌ల లిస్ట్‌ను యాక్సెస్ చేసి, ఇతర యాప్‌లలోని ఆడియో లేదా వీడియోను ఏ డివైజ్ స్ట్రీమ్ చేయాలో లేదా ప్రసారం చేయాలో కంట్రోల్ చేయండి"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"మీకు అలర్ట్‌లను పంపుతుంది"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"\'డిస్టర్బ్ చేయవద్దు\' మోడ్ ఆన్‌లో ఉన్నప్పుడు కూడా మీరు అలర్ట్‌లను అందుకుంటారు"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"ఫోన్"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"టాబ్లెట్"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"టీవీ"</string>

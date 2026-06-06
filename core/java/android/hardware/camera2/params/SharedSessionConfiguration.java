@@ -17,6 +17,7 @@
 package android.hardware.camera2.params;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -65,11 +66,8 @@ import java.util.List;
  * @see CameraDevice#createCaptureSession(SessionConfiguration)
  * @see SessionConfiguration#SESSION_SHARED
  * @see CameraManager#openSharedCamera(String, Executor, StateCallback)
- *
- *  @hide
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_CAMERA_MULTI_CLIENT)
 public final class SharedSessionConfiguration {
     private static final String TAG = "SharedSessionConfiguration";
     // Metadata android.info.availableSharedOutputConfigurations has list of shared output
@@ -109,9 +107,8 @@ public final class SharedSessionConfiguration {
          * @param streamUseCase {@link OutputConfiguration#StreamUseCase} for this output
          *         configuration.
          * @param physicalCamId Physical Camera Id for this output configuration.
-         *
-         * @hide
          */
+        @Hide
         public SharedOutputConfiguration(int surfaceType, @NonNull Size sz, @Format int format,
                 @MirrorMode int mirrorMode, boolean readoutTimeStampEnabled,
                 @TimestampBase int timestampBase, @NamedDataSpace int dataspace, @Usage long usage,
@@ -226,8 +223,6 @@ public final class SharedSessionConfiguration {
      * @param sharedColorSpace the colorspace to be used for the shared output configurations.
      * @param sharedOutputConfigurations a non-{@code null} array of metadata
      *                                  android.info.availableSharedOutputConfigurations
-     *
-     * @hide
      */
     @TestApi
     public SharedSessionConfiguration(int sharedColorSpace,

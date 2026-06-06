@@ -28,14 +28,17 @@ import android.text.TextUtils;
 import android.util.Slog;
 
 import com.android.internal.widget.LockPatternUtils;
-import com.android.internal.widget.LockPatternUtils.RequestThrottledException;
 import com.android.internal.widget.LockscreenCredential;
 import com.android.internal.widget.PasswordValidationError;
+import com.android.internal.widget.VerifyCredentialResponse;
+import com.android.server.utils.Slogf;
 
 import java.io.PrintWriter;
 import java.util.List;
 
 class LockSettingsShellCommand extends ShellCommand {
+
+    private static final String TAG = LockSettingsShellCommand.class.getSimpleName();
 
     private static final String COMMAND_SET_PATTERN = "set-pattern";
     private static final String COMMAND_SET_PIN = "set-pin";
@@ -49,6 +52,7 @@ class LockSettingsShellCommand extends ShellCommand {
             "set-resume-on-reboot-provider-package";
     private static final String COMMAND_REQUIRE_STRONG_AUTH =
             "require-strong-auth";
+    private static final String COMMAND_IS_USER_SECURE = "is-user-secure";
     private static final String COMMAND_HELP = "help";
 
     private int mCurrentUserId;
@@ -73,6 +77,7 @@ class LockSettingsShellCommand extends ShellCommand {
         if (cmd == null) {
             return handleDefaultCommands(cmd);
         }
+
         try {
             mCurrentUserId = ActivityManager.getService().getCurrentUser().id;
 
@@ -112,6 +117,12 @@ class LockSettingsShellCommand extends ShellCommand {
                     // just ensures the lockscreen will be disabled later when the LSKF is cleared.
                     runSetDisabled();
                     return 0;
+                case COMMAND_IS_USER_SECURE:
+                    if (!supportsIsUserSecure()) {
+                        return unknownCommand(cmd);
+                    }
+                    runIsUserSecure();
+                    return 0;
             }
             if (!checkCredential()) {
                 return -1;
@@ -134,6 +145,9 @@ class LockSettingsShellCommand extends ShellCommand {
                     runVerify();
                     break;
                 default:
+                    if (supportsIsUserSecure()) {
+                        return unknownCommand(cmd);
+                    }
                     getErrPrintWriter().println("Unknown command: " + cmd);
                     break;
             }
@@ -143,6 +157,11 @@ class LockSettingsShellCommand extends ShellCommand {
             e.printStackTrace(getErrPrintWriter());
             return -1;
         }
+    }
+
+    private int unknownCommand(String cmd) {
+        getErrPrintWriter().printf("Unknown command: %s\n", cmd);
+        return -1;
     }
 
     private void runVerify() {
@@ -195,6 +214,12 @@ class LockSettingsShellCommand extends ShellCommand {
             pw.println("    Requires strong authentication. The current supported reasons:");
             pw.println("    STRONG_AUTH_REQUIRED_AFTER_USER_LOCKDOWN.");
             pw.println("");
+            if (supportsIsUserSecure()) {
+                pw.println("  is-user-secure [--user USER_ID]");
+                pw.println("    Checks if the given user (or current user, when not specified) has "
+                        + "a secure lock screen.");
+                pw.println("");
+            }
         }
     }
 
@@ -334,6 +359,12 @@ class LockSettingsShellCommand extends ShellCommand {
         getOutPrintWriter().println(isLockScreenDisabled);
     }
 
+    private void runIsUserSecure() {
+        boolean isUserSecure = mLockPatternUtils.isSecure(mCurrentUserId);
+        Slogf.d(TAG, "runIsUserSecure(%d): returning %b", mCurrentUserId, isUserSecure);
+        getOutPrintWriter().println(isUserSecure);
+    }
+
     private boolean checkCredential() {
         if (mLockPatternUtils.isSecure(mCurrentUserId)) {
             if (mLockPatternUtils.isManagedProfileWithUnifiedChallenge(mCurrentUserId)) {
@@ -346,23 +377,23 @@ class LockSettingsShellCommand extends ShellCommand {
                 return false;
             }
 
-            try {
-                final boolean result = mLockPatternUtils.checkCredential(getOldCredential(),
-                        mCurrentUserId, null);
-                if (!result) {
-                    if (!mLockPatternUtils.isManagedProfileWithUnifiedChallenge(mCurrentUserId)) {
-                        mLockPatternUtils.reportFailedPasswordAttempt(mCurrentUserId);
-                    }
-                    getOutPrintWriter().println("Old password '" + mOld + "' didn't match");
-                } else {
-                    // Resets the counter for failed password attempts to 0.
-                    mLockPatternUtils.reportSuccessfulPasswordAttempt(mCurrentUserId);
+            final VerifyCredentialResponse response = mLockPatternUtils.checkCredential(
+                    getOldCredential(), mCurrentUserId, null);
+            final boolean result = response.isMatched();
+            if (!result) {
+                if (response.hasTimeout()) {
+                    getOutPrintWriter().println("Request throttled");
+                    return false;
                 }
-                return result;
-            } catch (RequestThrottledException e) {
-                getOutPrintWriter().println("Request throttled");
-                return false;
+                if (!mLockPatternUtils.isManagedProfileWithUnifiedChallenge(mCurrentUserId)) {
+                    mLockPatternUtils.reportFailedPasswordAttempt(mCurrentUserId);
+                }
+                getOutPrintWriter().println("Old password '" + mOld + "' didn't match");
+            } else {
+                // Resets the counter for failed password attempts to 0.
+                mLockPatternUtils.reportSuccessfulPasswordAttempt(mCurrentUserId);
             }
+            return result;
         } else {
             if (!mOld.isEmpty()) {
                 getOutPrintWriter().println("Old password provided but user has no password");
@@ -375,5 +406,9 @@ class LockSettingsShellCommand extends ShellCommand {
     private void runRemoveCache() {
         mLockPatternUtils.removeCachedUnifiedChallenge(mCurrentUserId);
         getOutPrintWriter().println("Password cached removed for user " + mCurrentUserId);
+    }
+
+    private static boolean supportsIsUserSecure() {
+        return android.security.Flags.lockCeStorageWhenUserNotRunning();
     }
 }

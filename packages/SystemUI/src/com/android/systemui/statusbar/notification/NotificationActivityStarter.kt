@@ -22,6 +22,7 @@ import android.provider.Settings.ACTION_NOTIFICATION_SETTINGS
 import android.provider.Settings.ACTION_ZEN_MODE_SETTINGS
 import android.provider.Settings.EXTRA_AUTOMATIC_ZEN_RULE_ID
 import android.view.View
+import com.android.systemui.animation.Expandable
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
 
@@ -48,6 +49,15 @@ interface NotificationActivityStarter {
      * @param intentInfo information about the (settings) intent to be launched
      */
     fun startSettingsIntent(view: View, intentInfo: SettingsIntent)
+
+    /**
+     * Called to open a settings intent from an Expandable Compose target (such as the Empty Shade
+     * content).
+     *
+     * @param target the Composable target to perform the launch animation from
+     * @param intentInfo information about the (settings) intent to be launched
+     */
+    fun startSettingsIntent(target: Expandable, intentInfo: SettingsIntent)
 
     /** Called when the user succeed to drop notification to proper target view. */
     fun onDragSuccess(entry: NotificationEntry)

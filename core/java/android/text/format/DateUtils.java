@@ -16,6 +16,7 @@
 
 package android.text.format;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.res.Configuration;
@@ -378,9 +379,8 @@ public class DateUtils
      * Returns the given duration in a human-friendly format. For example,
      * "4 minutes" or "1 second". Returns only the largest meaningful unit of time,
      * from seconds up to hours.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static CharSequence formatDuration(long millis) {
         return formatDuration(millis, LENGTH_LONG);
@@ -395,8 +395,8 @@ public class DateUtils
      * locales may not have abbreviations). Use LENGTH_LONG for the full spelling (e.g. "2 hours"),
      * LENGTH_SHORT for the abbreviated spelling if available (e.g. "2 hr"), and LENGTH_SHORTEST for
      * the briefest form available (e.g. "2h").
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static CharSequence formatDuration(long millis, int abbrev) {
         final FormatWidth width;

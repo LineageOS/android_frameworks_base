@@ -20,7 +20,6 @@ import android.annotation.TestApi;
 
 /**
  * Interface for accessing keys belonging to {@link DeviceConfig#NAMESPACE_ANDROID}.
- * @hide
  */
 @TestApi
 public interface AndroidDeviceConfig {

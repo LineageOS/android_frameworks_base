@@ -90,7 +90,7 @@ class UninstallLaunch : FragmentActivity(), UninstallActionListener {
         if (savedInstanceState != null) {
             savedIntent = savedInstanceState.getParcelable(ARGS_SAVED_INTENT, Intent::class.java)
         }
-        if (!intent.filterEquals(savedIntent)) {
+        if (!uninstallViewModel!!.isPreprocessed || !intent.filterEquals(savedIntent)) {
             uninstallViewModel!!.preprocessIntent(intent, callerInfo)
         }
 
@@ -136,8 +136,9 @@ class UninstallLaunch : FragmentActivity(), UninstallActionListener {
 
             UninstallStage.STAGE_SUCCESS -> {
                 val success = uninstallStage as UninstallSuccess
-                if (success.message != null) {
-                    Toast.makeText(this, success.message, Toast.LENGTH_LONG).show()
+                val message = success.getMessage(this)
+                if (message != null) {
+                    Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                 }
                 setResult(success.activityResultCode, success.resultIntent, true)
             }

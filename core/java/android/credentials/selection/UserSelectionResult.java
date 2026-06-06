@@ -31,8 +31,6 @@ import com.android.internal.util.Preconditions;
 /**
  * Result sent back from the UI after the user chose an option and completed the following
  * transaction launched through the provider PendingIntent associated with that option.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

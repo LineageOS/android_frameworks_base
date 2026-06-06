@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.security.KeyStore2;
@@ -24,6 +25,7 @@ import android.security.keymaster.KeymasterDefs;
 import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.security.keystore.KeyProperties;
 import android.security.keystore.KeyStoreCryptoOperation;
+import android.security.keystore2.Flags;
 import android.system.keystore2.Authorization;
 import android.system.keystore2.Domain;
 import android.system.keystore2.KeyDescriptor;
@@ -49,9 +51,8 @@ import javax.crypto.SecretKey;
 
 /**
  * A provider focused on providing JCA interfaces for the Android KeyStore.
- *
- * @hide
  */
+@Hide
 public class AndroidKeyStoreProvider extends Provider {
     private static final String PROVIDER_NAME = "AndroidKeyStore";
 
@@ -68,12 +69,12 @@ public class AndroidKeyStoreProvider extends Provider {
     private static final String DESEDE_SYSTEM_PROPERTY =
             "ro.hardware.keystore_desede";
 
-    // Conscrypt returns the Ed25519 OID as the JCA key algorithm.
-    private static final String ED25519_OID = "1.3.101.112";
+    private static final String EDDSA_ALGORITHM_NAME = "EdDSA";
+
     // Conscrypt returns "XDH" as the X25519 JCA key algorithm.
     private static final String X25519_ALIAS = "XDH";
 
-    /** @hide **/
+    @Hide
     public AndroidKeyStoreProvider() {
         super(PROVIDER_NAME, 1.0, "Android KeyStore security provider");
 
@@ -88,12 +89,25 @@ public class AndroidKeyStoreProvider extends Provider {
         put("KeyPairGenerator.XDH", PACKAGE_NAME +  ".AndroidKeyStoreKeyPairGeneratorSpi$XDH");
         put("KeyPairGenerator.ED25519", PACKAGE_NAME
                 +  ".AndroidKeyStoreKeyPairGeneratorSpi$ED25519");
+        if (Flags.mldsaSupport()) {
+            put("KeyPairGenerator.ML-DSA", PACKAGE_NAME
+                    + ".AndroidKeyStoreKeyPairGeneratorSpi$MLDSA");
+            put("KeyPairGenerator.ML-DSA-65", PACKAGE_NAME
+                    + ".AndroidKeyStoreKeyPairGeneratorSpi$MLDSA65");
+            put("KeyPairGenerator.ML-DSA-87", PACKAGE_NAME
+                    + ".AndroidKeyStoreKeyPairGeneratorSpi$MLDSA87");
+        }
 
         // java.security.KeyFactory
-        putKeyFactoryImpl("EC");
-        putKeyFactoryImpl("RSA");
-        putKeyFactoryImpl("XDH");
-        putKeyFactoryImpl("ED25519");
+        put("KeyFactory.EC", PACKAGE_NAME + ".AndroidKeyStoreKeyFactorySpi$EC");
+        put("KeyFactory.RSA", PACKAGE_NAME + ".AndroidKeyStoreKeyFactorySpi$RSA");
+        put("KeyFactory.XDH", PACKAGE_NAME + ".AndroidKeyStoreKeyFactorySpi$XDH");
+        put("KeyFactory.ED25519", PACKAGE_NAME + ".AndroidKeyStoreKeyFactorySpi$ED25519");
+        if (Flags.mldsaSupport()) {
+            put("KeyFactory.ML-DSA", PACKAGE_NAME + ".AndroidKeyStoreKeyFactorySpi$MLDSA");
+            put("KeyFactory.ML-DSA-65", PACKAGE_NAME + ".AndroidKeyStoreKeyFactorySpi$MLDSA65");
+            put("KeyFactory.ML-DSA-87", PACKAGE_NAME + ".AndroidKeyStoreKeyFactorySpi$MLDSA87");
+        }
 
         // javax.crypto.KeyGenerator
         put("KeyGenerator.AES", PACKAGE_NAME + ".AndroidKeyStoreKeyGeneratorSpi$AES");
@@ -126,8 +140,8 @@ public class AndroidKeyStoreProvider extends Provider {
     /**
      * Installs a new instance of this provider (and the
      * {@link AndroidKeyStoreBCWorkaroundProvider}).
-     * @hide
      */
+    @Hide
     public static void install() {
         Provider[] providers = Security.getProviders();
         int bcProviderIndex = -1;
@@ -156,15 +170,12 @@ public class AndroidKeyStoreProvider extends Provider {
         put("SecretKeyFactory." + algorithm, PACKAGE_NAME + ".AndroidKeyStoreSecretKeyFactorySpi");
     }
 
-    private void putKeyFactoryImpl(String algorithm) {
-        put("KeyFactory." + algorithm, PACKAGE_NAME + ".AndroidKeyStoreKeyFactorySpi");
-    }
-
     /**
      * Gets the Android KeyStore operation handle corresponding to the provided JCA crypto
      * primitive.
      *
-     * <p>The following primitives are supported: {@link Cipher}, {@link Signature} and {@link Mac}.
+     * <p>The following primitives are supported: {@link Cipher}, {@link Signature}, {@link Mac},
+     * and {@link KeyAgreement}.
      *
      * @return Android KeyStore operation handle or {@code 0} if the provided primitive's Android
      *         KeyStore operation is not in progress.
@@ -172,8 +183,8 @@ public class AndroidKeyStoreProvider extends Provider {
      * @throws IllegalArgumentException if the provided primitive is not supported or is not backed
      *         by AndroidKeyStore provider.
      * @throws IllegalStateException if the provided primitive is not initialized.
-     * @hide
      */
+    @Hide
     public static long getKeyStoreOperationHandle(Object cryptoPrimitive) {
         if (cryptoPrimitive == null) {
             throw new NullPointerException();
@@ -189,7 +200,7 @@ public class AndroidKeyStoreProvider extends Provider {
             spi = ((KeyAgreement) cryptoPrimitive).getCurrentSpi();
         } else {
             throw new IllegalArgumentException("Unsupported crypto primitive: " + cryptoPrimitive
-                    + ". Supported: Signature, Mac, Cipher");
+                    + ". Supported: Signature, Mac, Cipher, KeyAgreement");
         }
         if (spi == null) {
             throw new IllegalStateException("Crypto primitive not initialized");
@@ -211,11 +222,11 @@ public class AndroidKeyStoreProvider extends Provider {
      * @param metadata The key metadata which includes the public key material, a reference to the
      *                 stored private key material, the key characteristics.
      * @param iSecurityLevel A binder interface that allows using the private key.
-     * @param algorithm Must indicate EC or RSA.
+     * @param algorithm Must indicate EC, RSA, or ML-DSA.
      * @return AndroidKeyStorePublicKey
      * @throws UnrecoverableKeyException
-     * @hide
      */
+    @Hide
     @NonNull
     static AndroidKeyStorePublicKey makeAndroidKeyStorePublicKeyFromKeyEntryResponse(
             @NonNull KeyDescriptor descriptor,
@@ -245,20 +256,39 @@ public class AndroidKeyStoreProvider extends Provider {
         } else if (KeyProperties.KEY_ALGORITHM_RSA.equalsIgnoreCase(jcaKeyAlgorithm)) {
             return new AndroidKeyStoreRSAPublicKey(descriptor, metadata,
                     iSecurityLevel, (RSAPublicKey) publicKey);
-        } else if (ED25519_OID.equalsIgnoreCase(jcaKeyAlgorithm)) {
+        } else if (KeyProperties.ED25519_OID.equalsIgnoreCase(jcaKeyAlgorithm)) {
             final byte[] publicKeyEncoded = publicKey.getEncoded();
-            return new AndroidKeyStoreEdECPublicKey(descriptor, metadata, ED25519_OID,
+            return new AndroidKeyStoreEdECPublicKey(descriptor, metadata, KeyProperties.ED25519_OID,
+                    iSecurityLevel, publicKeyEncoded);
+        } else if (EDDSA_ALGORITHM_NAME.equalsIgnoreCase(jcaKeyAlgorithm)) {
+            // This branch is included for completeness but should never trigger since EdDSA keys
+            // generated by AndroidKeyStore and Conscrypt both return the Ed25519 OID from
+            // `getAlgorithm()`, not the Java Security Standard Algorithm Name (even though that is
+            // the "correct" value). This is because there are AndroidKeyStore provider
+            // implementations in the wild that shipped prior to Conscrypt fully supporting Ed25519.
+            // Those AndroidKeyStore implementations use the OID to match the output of Conscrypt's
+            // fallback logic for unsupported algorithms. When Conscrypt added Ed25519 support
+            // (which was pushed to devices via mainline, including devices with these older
+            // AndroidKeyStore implementations), their EdDSA keys continue to use the OID instead of
+            // "EdDSA" to maintain backwards-compatibility.
+            final byte[] publicKeyEncoded = publicKey.getEncoded();
+            return new AndroidKeyStoreEdECPublicKey(descriptor, metadata, EDDSA_ALGORITHM_NAME,
                     iSecurityLevel, publicKeyEncoded);
         } else if (X25519_ALIAS.equalsIgnoreCase(jcaKeyAlgorithm)) {
             return new AndroidKeyStoreXDHPublicKey(descriptor, metadata, X25519_ALIAS,
                     iSecurityLevel, publicKey.getEncoded());
+        } else if (KeyProperties.KEY_ALGORITHM_ML_DSA.equalsIgnoreCase(jcaKeyAlgorithm)
+                || KeyProperties.KEY_ALGORITHM_ML_DSA_65.equalsIgnoreCase(jcaKeyAlgorithm)
+                || KeyProperties.KEY_ALGORITHM_ML_DSA_87.equalsIgnoreCase(jcaKeyAlgorithm)) {
+            return new AndroidKeyStoreMlDsaPublicKey(
+                    descriptor, metadata, iSecurityLevel, publicKey.getEncoded());
         } else {
             throw new ProviderException("Unsupported Android Keystore public key algorithm: "
                     + jcaKeyAlgorithm);
         }
     }
 
-    /** @hide **/
+    @Hide
     @NonNull
     public static AndroidKeyStorePublicKey loadAndroidKeyStorePublicKeyFromKeystore(
             @NonNull KeyStore2 keyStore, @NonNull String privateKeyAlias, int namespace)
@@ -272,7 +302,7 @@ public class AndroidKeyStoreProvider extends Provider {
         }
     }
 
-    /** @hide **/
+    @Hide
     @NonNull
     public static KeyPair loadAndroidKeyStoreKeyPairFromKeystore(
             @NonNull KeyStore2 keyStore, @NonNull KeyDescriptor descriptor)
@@ -287,7 +317,7 @@ public class AndroidKeyStoreProvider extends Provider {
         }
     }
 
-    /** @hide **/
+    @Hide
     @NonNull
     public static AndroidKeyStorePrivateKey loadAndroidKeyStorePrivateKeyFromKeystore(
             @NonNull KeyStore2 keyStore, @NonNull String privateKeyAlias, int namespace)
@@ -301,7 +331,7 @@ public class AndroidKeyStoreProvider extends Provider {
         }
     }
 
-    /** @hide **/
+    @Hide
     @NonNull
     public static SecretKey loadAndroidKeyStoreSecretKeyFromKeystore(
             @NonNull KeyStore2 keyStore, @NonNull KeyDescriptor descriptor)
@@ -346,8 +376,8 @@ public class AndroidKeyStoreProvider extends Provider {
      *         set this parameter to -1 to indicate their application specific namespace.
      *         See <a href="https://source.android.com/security/keystore#access-control">
      *             Keystore 2.0 access control</a>
-     * @hide
-     **/
+     */
+    @Hide
     @NonNull
     public static AndroidKeyStoreKey loadAndroidKeyStoreKeyFromKeystore(
             @NonNull KeyStore2 keyStore, @NonNull String alias, int namespace)
@@ -378,8 +408,8 @@ public class AndroidKeyStoreProvider extends Provider {
      *             Keystore 2.0 access control</a>
      * @param domain The Keystore domain
      * @return an AndroidKeyStoreKey corresponding to the provided values for the KeyDescriptor
-     * @hide
      */
+    @Hide
     public static AndroidKeyStoreKey loadAndroidKeyStoreKeyFromKeystore(@NonNull KeyStore2 keyStore,
             @Nullable String alias, long namespace, int domain)
             throws UnrecoverableKeyException, KeyPermanentlyInvalidatedException {
@@ -445,8 +475,9 @@ public class AndroidKeyStoreProvider extends Provider {
                 keymasterAlgorithm == KeymasterDefs.KM_ALGORITHM_3DES) {
             return makeAndroidKeyStoreSecretKeyFromKeyEntryResponse(descriptor, response,
                     keymasterAlgorithm, keymasterDigest);
-        } else if (keymasterAlgorithm == KeymasterDefs.KM_ALGORITHM_RSA ||
-                keymasterAlgorithm == KeymasterDefs.KM_ALGORITHM_EC) {
+        } else if (keymasterAlgorithm == KeymasterDefs.KM_ALGORITHM_RSA
+                || keymasterAlgorithm == KeymasterDefs.KM_ALGORITHM_EC
+                || keymasterAlgorithm == KeymasterDefs.KM_ALGORITHM_ML_DSA) {
             return makeAndroidKeyStorePublicKeyFromKeyEntryResponse(descriptor, response.metadata,
                     new KeyStoreSecurityLevel(response.iSecurityLevel),
                     keymasterAlgorithm);

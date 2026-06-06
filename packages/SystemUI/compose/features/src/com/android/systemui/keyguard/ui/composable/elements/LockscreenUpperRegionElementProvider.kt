@@ -18,260 +18,517 @@ package com.android.systemui.keyguard.ui.composable.elements
 
 import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import com.android.compose.animation.Easings
 import com.android.compose.animation.scene.ContentScope
-import com.android.compose.windowsizeclass.LocalWindowSizeClass
+import com.android.compose.animation.scene.ElementContentScope
+import com.android.compose.animation.scene.PropertyTransformationBuilder
+import com.android.compose.animation.scene.TransitionBuilder
+import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.keyguard.shared.model.ClockSize
 import com.android.systemui.keyguard.ui.viewmodel.LockscreenUpperRegionViewModel
+import com.android.systemui.keyguard.ui.viewmodel.LockscreenUpperRegionViewModel.Decision
 import com.android.systemui.lifecycle.rememberViewModel
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.Logger
 import com.android.systemui.log.dagger.KeyguardBlueprintLog
+import com.android.systemui.plugins.keyguard.ui.composable.elements.BaseLockscreenElement.ElementSource
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElement
-import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementContext
-import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementFactory
-import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementFactory.Companion.lockscreenElement
-import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Clock
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.MediaCarousel
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Notifications
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Region
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementKeys.Smartspace
 import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenElementProvider
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenMovableParentKeys.UpperRegion.NarrowLayout as NarrowScenes
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenMovableParentKeys.UpperRegion.WideLayout as WideScenes
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope.Companion.LockscreenElement
+import com.android.systemui.plugins.keyguard.ui.composable.elements.LockscreenScope.Companion.NestedScenes
+import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
 import com.android.systemui.shade.shared.model.ShadeMode
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi
+import com.google.errorprone.annotations.CompileTimeConstant
 import javax.inject.Inject
-import kotlin.collections.List
 
-/** Provides a combined element for all lockscreen ui above the lock icon */
+@SysUISingleton
+/** Provides a combined element for all lockscreen ui above the lock icon. */
 class LockscreenUpperRegionElementProvider
 @Inject
 constructor(
-    @ShadeDisplayAware private val context: Context,
-    @KeyguardBlueprintLog private val blueprintLog: LogBuffer,
+    @param:ShadeDisplayAware private val context: Context,
+    @param:KeyguardBlueprintLog private val blueprintLog: LogBuffer,
     private val viewModelFactory: LockscreenUpperRegionViewModel.Factory,
 ) : LockscreenElementProvider {
     private val logger = Logger(blueprintLog, "LockscreenUpperRegionElementProvider")
     override val elements: List<LockscreenElement> by lazy { listOf(UpperRegionElement()) }
 
-    private val wideLayout = WideLayout()
-    private val narrowLayout = NarrowLayout()
-
     private inner class UpperRegionElement : LockscreenElement {
-        override val key = LockscreenElementKeys.Region.Upper
+        override val key = Region.Upper
         override val context = this@LockscreenUpperRegionElementProvider.context
+        override val source = ElementSource.STANDARD
 
         @Composable
-        override fun ContentScope.LockscreenElement(
-            factory: LockscreenElementFactory,
-            context: LockscreenElementContext,
-        ) {
+        override fun LockscreenScope<ElementContentScope>.LockscreenElement() {
             val viewModel = rememberViewModel("LockscreenUpperRegion") { viewModelFactory.create() }
-            when (getLayoutType()) {
-                LayoutType.WIDE -> with(wideLayout) { Layout(viewModel, factory, context) }
-                LayoutType.NARROW -> with(narrowLayout) { Layout(viewModel, factory, context) }
+            val layout =
+                if (viewModel.narrowLayout) NarrowLayout(viewModel) else WideLayout(viewModel)
+
+            with(layout) { Layout() }
+        }
+    }
+
+    abstract class RegionLayout(val viewModel: LockscreenUpperRegionViewModel) {
+        @Composable abstract fun LockscreenScope<ContentScope>.Layout(modifier: Modifier = Modifier)
+
+        @Composable
+        protected fun LockscreenScope<ContentScope>.Notifications(
+            aodAlignment: Alignment,
+            modifier: Modifier = Modifier,
+        ) {
+            Box(modifier = Modifier.shadeContentWidth().then(modifier)) {
+                AODNotifications(Modifier.align(aodAlignment))
+                // Make the Notification section overlap with the AOD icons, to avoid jumps while
+                // animating them in.
+                AnimatedVisibility(viewModel.isNotificationStackActive) {
+                    LockscreenElement(
+                        Notifications.Stack,
+                        modifier = Modifier.burnInAware(isClock = false),
+                    )
+                }
             }
+        }
+
+        @Composable
+        protected fun LockscreenScope<ContentScope>.MediaCarousel(modifier: Modifier = Modifier) {
+            val topPadding =
+                if (viewModel.shadeMode is ShadeMode.Dual && !viewModel.narrowLayout) {
+                    // Push the content down to match its vertical position in the shade.
+                    dimensionResource(R.dimen.notification_side_paddings_dual)
+                } else {
+                    0.dp
+                }
+            val bottomPadding =
+                dimensionResource(R.dimen.notification_section_divider_height_lockscreen)
+
+            LockscreenElement(
+                MediaCarousel,
+                modifier =
+                    Modifier.shadeContentWidth()
+                        .padding(top = topPadding, bottom = bottomPadding)
+                        .then(modifier),
+            )
+        }
+
+        @Composable
+        protected fun LockscreenScope<ContentScope>.AODNotifications(
+            modifier: Modifier = Modifier
+        ) {
+            Column(modifier) {
+                LockscreenElement(Notifications.AOD.Promoted, Modifier.padding(bottom = 4.dp))
+                LockscreenElement(Notifications.AOD.IconShelf)
+            }
+        }
+
+        @Composable
+        /** Applies the same width as the width of Notifications/Media in the shade. */
+        private fun Modifier.shadeContentWidth(): Modifier {
+            return if (viewModel.shadeMode is ShadeMode.Dual) {
+                width(
+                    dimensionResource(R.dimen.overlay_panel_width) -
+                        dimensionResource(R.dimen.notification_side_paddings_dual) * 2
+                )
+            } else {
+                fillMaxWidth()
+            }
+        }
+
+        protected fun TransitionBuilder.configureClockCenteringTransition() {
+            val duration =
+                if (viewModel.shouldSkipTransition) 1 else CLOCK_CENTERING_DURATION_MILLIS
+            spec = tween(duration, easing = Easings.Emphasized)
+        }
+
+        protected fun TransitionBuilder.configureClockSwitchTransition(
+            enter: PropertyTransformationBuilder.() -> Unit,
+            exit: PropertyTransformationBuilder.() -> Unit,
+        ) {
+            val duration = if (viewModel.shouldSkipTransition) 1 else 300
+            spec = tween(duration, easing = Easings.Emphasized)
+
+            // Since Smartspace cards are guaranteed to be shared between the small and large clock
+            // regions, it's convenient to anchor the movement of the small clock elements to it.
+            anchoredTranslate(Clock.Small, anchor = Smartspace.Cards)
+            anchoredTranslate(Smartspace.DWA.SmallClock.Row, anchor = Smartspace.Cards)
+            anchoredTranslate(Smartspace.DWA.SmallClock.Column, anchor = Smartspace.Cards)
+
+            if (!viewModel.shouldSkipTransition) {
+                timestampRange(endMillis = 133) { exit() }
+                timestampRange(startMillis = 133, endMillis = 300) { enter() }
+            }
+        }
+
+        protected fun PropertyTransformationBuilder.fadeLargeClock() {
+            fade(Clock.Large)
+            fade(Smartspace.DWA.LargeClock.Above)
+            fade(Smartspace.DWA.LargeClock.Below)
+        }
+
+        protected fun PropertyTransformationBuilder.fadeSmallClock() {
+            fade(Clock.Small)
+            fade(Smartspace.DWA.SmallClock.Row)
+            fade(Smartspace.DWA.SmallClock.Column)
         }
     }
 
     /** The Narrow Layouts are intended for phones */
-    private inner class NarrowLayout {
+    inner class NarrowLayout(viewModel: LockscreenUpperRegionViewModel) : RegionLayout(viewModel) {
         @Composable
-        fun Layout(
-            viewModel: LockscreenUpperRegionViewModel,
-            factory: LockscreenElementFactory,
-            context: LockscreenElementContext,
-            modifier: Modifier = Modifier,
-        ) {
-            when (viewModel.clockSize) {
-                ClockSize.LARGE -> LargeClock(viewModel, factory, context, modifier)
-                ClockSize.SMALL -> Content(viewModel, factory, context, modifier)
-            }
-        }
+        override fun LockscreenScope<ContentScope>.Layout(modifier: Modifier) {
+            val clockSize = logDecision("NarrowLayout: ClockSize") { viewModel.clockSize }
 
-        @Composable
-        private fun LargeClock(
-            viewModel: LockscreenUpperRegionViewModel,
-            factory: LockscreenElementFactory,
-            context: LockscreenElementContext,
-            modifier: Modifier = Modifier,
-        ) {
-            factory.lockscreenElement(Region.Clock.Large, context, modifier)
-        }
+            val narrowPadding =
+                dimensionResource(R.dimen.notification_side_paddings_single) +
+                    dimensionResource(R.dimen.notification_panel_margin_horizontal)
 
-        @Composable
-        private fun Content(
-            viewModel: LockscreenUpperRegionViewModel,
-            factory: LockscreenElementFactory,
-            context: LockscreenElementContext,
-            modifier: Modifier = Modifier,
-        ) {
-            Column(modifier = modifier) {
-                factory.lockscreenElement(Region.Clock.Small, context)
-                factory.lockscreenElement(MediaCarousel, context)
-                Notifications(viewModel, factory, context)
+            NestedScenes(
+                sceneKey =
+                    when (clockSize) {
+                        ClockSize.LARGE -> NarrowScenes.LargeClock
+                        ClockSize.SMALL -> NarrowScenes.SmallClock
+                    },
+                transitions = {
+                    from(from = NarrowScenes.SmallClock, to = NarrowScenes.LargeClock) {
+                        configureClockSwitchTransition(
+                            enter = { fadeLargeClock() },
+                            exit = { fadeSmallClock() },
+                        )
+                    }
+                    from(from = NarrowScenes.LargeClock, to = NarrowScenes.SmallClock) {
+                        configureClockSwitchTransition(
+                            enter = { fadeSmallClock() },
+                            exit = { fadeLargeClock() },
+                        )
+                    }
+                },
+                modifier = Modifier.padding(horizontal = narrowPadding).then(modifier),
+                debugName = "NarrowLayout - Clocks",
+            ) {
+                scene(NarrowScenes.LargeClock) { LockscreenElement(Region.Clock.Large) }
+                scene(NarrowScenes.SmallClock) {
+                    Column {
+                        LockscreenElement(Region.Clock.Small)
+                        MediaCarousel(Modifier.align(Alignment.Start))
+                        Notifications(aodAlignment = Alignment.TopStart)
+                    }
+                }
             }
         }
     }
 
     /** The wide layouts are intended for tablets / foldables */
-    private inner class WideLayout {
+    inner class WideLayout(viewModel: LockscreenUpperRegionViewModel) : RegionLayout(viewModel) {
         @Composable
-        fun Layout(
-            viewModel: LockscreenUpperRegionViewModel,
-            factory: LockscreenElementFactory,
-            context: LockscreenElementContext,
-            modifier: Modifier = Modifier,
-        ) {
-            val isTwoColumn =
-                viewModel.isNotificationsVisible ||
-                    viewModel.isMediaVisible ||
-                    viewModel.clockSize == ClockSize.SMALL
+        override fun LockscreenScope<ContentScope>.Layout(modifier: Modifier) {
+            val clockSize = logDecision("WideLayout: ClockSize") { viewModel.clockSize }
+            val isTwoColumn = logDecision("WideLayout: TwoColumn") { viewModel.isTwoColumn }
 
-            when {
-                !isTwoColumn -> LargeClockCentered(viewModel, factory, context, modifier)
-                viewModel.shadeMode == ShadeMode.Dual ->
-                    TwoColumnNotifStart(viewModel, factory, context, modifier)
-                viewModel.shadeMode == ShadeMode.Split ->
-                    TwoColumnNotifEnd(viewModel, factory, context, modifier)
-                else -> {
-                    logger.e("WideLayout state is invalid")
-                    LargeClockCentered(viewModel, factory, context, modifier)
+            val widePadding =
+                if (viewModel.shadeMode is ShadeMode.Dual) {
+                    max(
+                        dimensionResource(R.dimen.overlay_panel_margin_horizontal),
+                        WindowInsets.safeDrawing
+                            .asPaddingValues()
+                            .calculateStartPadding(LocalLayoutDirection.current),
+                    )
+                } else {
+                    dimensionResource(R.dimen.upper_region_wide_horizontal_padding)
+                }
+
+            NestedScenes(
+                sceneKey =
+                    when {
+                        !isTwoColumn -> WideScenes.CenteredClock
+                        clockSize == ClockSize.LARGE -> WideScenes.TwoColumn.LargeClock
+                        else -> WideScenes.TwoColumn.SmallClock
+                    },
+                transitions = {
+                    from(from = WideScenes.CenteredClock, to = WideScenes.TwoColumn.LargeClock) {
+                        configureClockCenteringTransition()
+                    }
+                    from(from = WideScenes.TwoColumn.LargeClock, to = WideScenes.CenteredClock) {
+                        configureClockCenteringTransition()
+                    }
+                    from(from = WideScenes.CenteredClock, to = WideScenes.TwoColumn.SmallClock) {
+                        configureClockSwitchTransition(
+                            enter = { fadeSmallClock() },
+                            exit = { fadeLargeClock() },
+                        )
+                    }
+                    from(from = WideScenes.TwoColumn.SmallClock, to = WideScenes.CenteredClock) {
+                        configureClockSwitchTransition(
+                            enter = { fadeLargeClock() },
+                            exit = { fadeSmallClock() },
+                        )
+                    }
+                    from(
+                        from = WideScenes.TwoColumn.LargeClock,
+                        to = WideScenes.TwoColumn.SmallClock,
+                    ) {
+                        configureClockSwitchTransition(
+                            enter = { fadeSmallClock() },
+                            exit = { fadeLargeClock() },
+                        )
+                    }
+                    from(
+                        from = WideScenes.TwoColumn.SmallClock,
+                        to = WideScenes.TwoColumn.LargeClock,
+                    ) {
+                        configureClockSwitchTransition(
+                            enter = { fadeLargeClock() },
+                            exit = { fadeSmallClock() },
+                        )
+                    }
+                },
+                modifier = Modifier.padding(horizontal = widePadding).then(modifier),
+                debugName = "WideLayout - Clocks",
+            ) {
+                scene(WideScenes.CenteredClock) {
+                    // Media is unsupported with centered large clock
+                    LargeClockCenter_NotifsAlign(
+                        notifAlignment =
+                            when (viewModel.notificationsHorizontalAlignment) {
+                                Alignment.Start -> Alignment.TopStart
+                                Alignment.End -> Alignment.TopEnd
+                                else -> {
+                                    logger.wtf("WideLayout state is invalid")
+                                    Alignment.TopCenter
+                                }
+                            }
+                    )
+                }
+                scene(WideScenes.TwoColumn.LargeClock) {
+                    when (viewModel.shadeMode) {
+                        ShadeMode.Dual -> {
+                            if (viewModel.notificationsHorizontalAlignment == Alignment.End) {
+                                LargeClockStart_NotifsEnd_MediaEnd()
+                            } else {
+                                LargeClockEnd_NotifsStart_MediaStart()
+                            }
+                        }
+                        // Media is unsupported with large clock in split shade mode
+                        ShadeMode.Split -> LargeClockStart_NotifsEnd()
+                        else -> logger.wtf("WideLayout state is invalid")
+                    }
+                }
+                scene(WideScenes.TwoColumn.SmallClock) {
+                    when (viewModel.shadeMode) {
+                        ShadeMode.Dual -> {
+                            if (viewModel.notificationsHorizontalAlignment == Alignment.End) {
+                                SmallClockStart_NotifsEnd_MediaEnd()
+                            } else {
+                                SmallClockEnd_NotifsStart_MediaStart()
+                            }
+                        }
+                        ShadeMode.Split -> SmallClockStart_NotifsEnd_MediaStart()
+                        else -> logger.wtf("WideLayout state is invalid")
+                    }
                 }
             }
         }
 
         @Composable
-        private fun LargeClockCentered(
-            viewModel: LockscreenUpperRegionViewModel,
-            factory: LockscreenElementFactory,
-            context: LockscreenElementContext,
+        private fun LockscreenScope<ContentScope>.LargeClockCenter_NotifsAlign(
+            notifAlignment: Alignment,
             modifier: Modifier = Modifier,
         ) {
-            factory.lockscreenElement(Region.Clock.Large, context, modifier)
+            // We overlap the notification stack with large clock region so that large clock is
+            // horizontally centered as expected. Since this layout should only be used when all
+            // the notifications are on the shelf, these elements won't overlap visually in
+            // practice outside of momentarily during certain transitions.
+            Box(
+                modifier = Modifier.fillMaxSize().then(modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                LockscreenElement(Region.Clock.Large)
+                Notifications(aodAlignment = notifAlignment)
+            }
         }
 
         @Composable
-        private fun TwoColumnNotifEnd(
-            viewModel: LockscreenUpperRegionViewModel,
-            factory: LockscreenElementFactory,
-            context: LockscreenElementContext,
-            modifier: Modifier = Modifier,
+        private fun LockscreenScope<ContentScope>.LargeClockEnd_NotifsStart_MediaStart(
+            modifier: Modifier = Modifier
         ) {
-            TwoColumn(
-                viewModel = viewModel,
-                modifier = modifier,
-                startContent = {
-                    Column {
-                        if (viewModel.clockSize == ClockSize.SMALL) {
-                            factory.lockscreenElement(Region.Clock.Small, context)
-                        }
-                        factory.lockscreenElement(MediaCarousel, context)
-                    }
-                    if (viewModel.clockSize == ClockSize.LARGE) {
-                        factory.lockscreenElement(Region.Clock.Large, context)
-                    }
-                },
-                endContent = { Notifications(viewModel, factory, context) },
-            )
+            TwoColumn(modifier) {
+                StartColumn {
+                    MediaCarousel(Modifier.align(Alignment.Start))
+                    Notifications(aodAlignment = Alignment.TopStart)
+                }
+                EndColumn(useLargeClockPadding = true) { LockscreenElement(Region.Clock.Large) }
+            }
         }
 
         @Composable
-        private fun TwoColumnNotifStart(
-            viewModel: LockscreenUpperRegionViewModel,
-            factory: LockscreenElementFactory,
-            context: LockscreenElementContext,
-            modifier: Modifier = Modifier,
+        private fun LockscreenScope<ContentScope>.SmallClockEnd_NotifsStart_MediaStart(
+            modifier: Modifier = Modifier
         ) {
-            TwoColumn(
-                viewModel = viewModel,
-                modifier = modifier,
-                startContent = {
-                    Column {
-                        if (viewModel.clockSize == ClockSize.SMALL) {
-                            factory.lockscreenElement(Region.Clock.Small, context)
-                        }
-                        factory.lockscreenElement(MediaCarousel, context)
-                        Notifications(viewModel, factory, context)
-                    }
-                },
-                endContent = {
-                    if (viewModel.clockSize == ClockSize.LARGE) {
-                        factory.lockscreenElement(Region.Clock.Large, context)
-                    }
-                },
-            )
+            TwoColumn(modifier) {
+                StartColumn {
+                    MediaCarousel(Modifier.align(Alignment.Start))
+                    Notifications(aodAlignment = Alignment.TopStart)
+                }
+                EndColumn { LockscreenElement(Region.Clock.Small) }
+            }
+        }
+
+        @Composable
+        private fun LockscreenScope<ContentScope>.LargeClockStart_NotifsEnd(
+            modifier: Modifier = Modifier
+        ) {
+            TwoColumn(modifier) {
+                StartColumn(useLargeClockPadding = true) { LockscreenElement(Region.Clock.Large) }
+                EndColumn { Notifications(aodAlignment = Alignment.TopEnd) }
+            }
+        }
+
+        @Composable
+        private fun LockscreenScope<ContentScope>.LargeClockStart_NotifsEnd_MediaEnd(
+            modifier: Modifier = Modifier
+        ) {
+            TwoColumn(modifier) {
+                StartColumn(useLargeClockPadding = true) { LockscreenElement(Region.Clock.Large) }
+                EndColumn {
+                    MediaCarousel(Modifier.align(Alignment.End))
+                    Notifications(aodAlignment = Alignment.TopEnd)
+                }
+            }
+        }
+
+        @Composable
+        private fun LockscreenScope<ContentScope>.SmallClockStart_NotifsEnd_MediaStart(
+            modifier: Modifier = Modifier
+        ) {
+            TwoColumn(modifier) {
+                StartColumn {
+                    LockscreenElement(Region.Clock.Small)
+                    MediaCarousel(Modifier.align(Alignment.Start))
+                }
+                EndColumn { Notifications(aodAlignment = Alignment.TopEnd) }
+            }
+        }
+
+        @Composable
+        private fun LockscreenScope<ContentScope>.SmallClockStart_NotifsEnd_MediaEnd(
+            modifier: Modifier = Modifier
+        ) {
+            TwoColumn(modifier) {
+                StartColumn { LockscreenElement(Region.Clock.Small) }
+                EndColumn {
+                    MediaCarousel(Modifier.align(Alignment.End))
+                    Notifications(aodAlignment = Alignment.TopEnd)
+                }
+            }
+        }
+
+        @Immutable
+        inner class TwoColumnScope(private val columnPadding: Dp) {
+            @Composable
+            fun StartColumn(
+                modifier: Modifier = Modifier,
+                useLargeClockPadding: Boolean = false,
+                content: @Composable ColumnScope.() -> Unit = {},
+            ) {
+                val paddingModifier =
+                    if (useLargeClockPadding) Modifier.padding(end = columnPadding)
+                    else Modifier.padding(horizontal = columnPadding)
+                Column(
+                    Modifier.fillMaxWidth(0.5f)
+                        .fillMaxHeight()
+                        .then(paddingModifier)
+                        .graphicsLayer { translationX = viewModel.unfoldTranslations.start }
+                        .then(modifier)
+                ) {
+                    content()
+                }
+            }
+
+            @Composable
+            fun EndColumn(
+                modifier: Modifier = Modifier,
+                useLargeClockPadding: Boolean = false,
+                content: @Composable ColumnScope.() -> Unit = {},
+            ) {
+                val paddingModifier =
+                    if (useLargeClockPadding) Modifier.padding(start = columnPadding)
+                    else Modifier.padding(horizontal = columnPadding)
+                Column(
+                    Modifier.fillMaxWidth(1f)
+                        .fillMaxHeight()
+                        .then(paddingModifier)
+                        .graphicsLayer { translationX = viewModel.unfoldTranslations.end }
+                        .then(modifier)
+                ) {
+                    content()
+                }
+            }
         }
 
         @Composable
         private fun TwoColumn(
-            viewModel: LockscreenUpperRegionViewModel,
-            startContent: @Composable BoxScope.() -> Unit,
-            endContent: @Composable BoxScope.() -> Unit,
             modifier: Modifier = Modifier,
+            content: @Composable TwoColumnScope.() -> Unit = {},
         ) {
-            Row(modifier = modifier) {
-                Box(
-                    content = startContent,
-                    modifier =
-                        Modifier.fillMaxWidth(0.5f).fillMaxHeight().graphicsLayer {
-                            translationX = viewModel.unfoldTranslations.start
-                        },
-                )
-                Box(
-                    content = endContent,
-                    modifier =
-                        Modifier.fillMaxWidth(1f).fillMaxHeight().graphicsLayer {
-                            translationX = viewModel.unfoldTranslations.end
-                        },
-                )
+            Row(modifier) {
+                val columnPadding =
+                    dimensionResource(
+                        if (viewModel.shadeMode is ShadeMode.Dual) {
+                            R.dimen.notification_side_paddings_dual
+                        } else {
+                            R.dimen.upper_region_wide_column_horizontal_padding
+                        }
+                    )
+                with(TwoColumnScope(columnPadding)) { content() }
             }
         }
     }
 
     @Composable
-    private fun Notifications(
-        viewModel: LockscreenUpperRegionViewModel,
-        factory: LockscreenElementFactory,
-        context: LockscreenElementContext,
-        modifier: Modifier = Modifier,
-    ) {
-        AnimatedVisibility(viewModel.isNotificationsVisible) {
-            Box(modifier = modifier.fillMaxHeight()) {
-                Column {
-                    if (PromotedNotificationUi.isEnabled) {
-                        factory.lockscreenElement(Notifications.AOD.Promoted, context)
-                    }
-                    factory.lockscreenElement(Notifications.AOD.IconShelf, context)
-                }
-                factory.lockscreenElement(Notifications.Stack, context)
-            }
+    fun <T> logDecision(
+        @CompileTimeConstant prefix: String,
+        func: @Composable () -> Decision<T>,
+    ): T {
+        val decision = func()
+        logger.i({ "$prefix: decision=$str1; reason=$str2" }) {
+            str1 = "${decision.choice}"
+            str2 = decision.reason
         }
+        return decision.choice
     }
 
     companion object {
-        enum class LayoutType {
-            WIDE,
-            NARROW,
-        }
-
-        @Composable
-        fun getLayoutType(): LayoutType {
-            val windowSizeClass = LocalWindowSizeClass.current
-            val isWindowLarge =
-                windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium &&
-                    windowSizeClass.heightSizeClass >= WindowHeightSizeClass.Medium
-            return if (isWindowLarge) LayoutType.WIDE else LayoutType.NARROW
-        }
+        const val CLOCK_CENTERING_DURATION_MILLIS = 1000
     }
 }

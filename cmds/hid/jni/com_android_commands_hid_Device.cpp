@@ -18,6 +18,8 @@
 
 #include "com_android_commands_hid_Device.h"
 
+#include <android-base/logging.h>
+#include <android-base/properties.h>
 #include <android-base/stringprintf.h>
 #include <android/looper.h>
 #include <fcntl.h>
@@ -35,12 +37,16 @@
 #include <cstring>
 #include <memory>
 
-// Log debug messages about the output.
-static constexpr bool DEBUG_OUTPUT = false;
-
 namespace android {
 namespace uhid {
 
+/**
+ * Log verbose report messages for HID devices, including report size, ID, and data.
+ * Enable this via "adb shell setprop log.tag.HidCommandDevice DEBUG"
+ * (Note: This takes effect when the hid command is re-run, no device reboot needed).
+ */
+static const bool DEBUG_HID_COMMAND =
+        android::base::ShouldLog(android::base::LogSeverity::DEBUG, "HidCommandDevice");
 static const char* UHID_PATH = "/dev/uhid";
 
 static struct {
@@ -220,6 +226,11 @@ void Device::sendReport(const std::vector<uint8_t>& report) const {
     ev.type = UHID_INPUT2;
     ev.u.input2.size = report.size();
     memcpy(&ev.u.input2.data, report.data(), report.size() * sizeof(ev.u.input2.data[0]));
+
+    LOG_IF(INFO, DEBUG_HID_COMMAND) << "sendReport: size=" << report.size()
+                                  << ", reportId=" << (report.empty() ? 0 : report[0])
+                                  << ", data=" << toString(report);
+
     writeEvent(mFd, ev, "UHID_INPUT2");
 }
 
@@ -261,6 +272,9 @@ int Device::handleEvents(int events) {
             break;
         }
         case UHID_GET_REPORT: {
+            LOG_IF(INFO, DEBUG_HID_COMMAND) << "Received UHID_GET_REPORT: id=" << ev.u.get_report.id
+                                          << " rnum=" << ev.u.get_report.rnum
+                                          << " rtype=" << ev.u.get_report.rtype;
             mDeviceCallback->onDeviceGetReport(ev.u.get_report.id, ev.u.get_report.rnum);
             break;
         }
@@ -272,19 +286,17 @@ int Device::handleEvents(int events) {
             }
 
             std::vector<uint8_t> data(set_report.data, set_report.data + set_report.size);
-            if (DEBUG_OUTPUT) {
-                ALOGD("Received SET_REPORT: id=%" PRIu32 " rnum=%" PRIu8 " data=%s", set_report.id,
-                      set_report.rnum, toString(data).c_str());
-            }
+            LOG_IF(INFO, DEBUG_HID_COMMAND) << "Received SET_REPORT: id=" << set_report.id
+                                          << " rnum=" << set_report.rnum
+                                          << " data=" << toString(data);
             mDeviceCallback->onDeviceSetReport(set_report.id, set_report.rtype, data);
             break;
         }
         case UHID_OUTPUT: {
             struct uhid_output_req& output = ev.u.output;
             std::vector<uint8_t> data(output.data, output.data + output.size);
-            if (DEBUG_OUTPUT) {
-                ALOGD("UHID_OUTPUT rtype=%" PRIu8 " data=%s", output.rtype, toString(data).c_str());
-            }
+            LOG_IF(INFO, DEBUG_HID_COMMAND) << "UHID_OUTPUT rtype=" << output.rtype
+                                          << " data=" << toString(data);
             mDeviceCallback->onDeviceOutput(output.rtype, data);
             break;
         }
@@ -358,6 +370,8 @@ static void sendGetFeatureReportReply(JNIEnv* env, jclass /* clazz */, jlong ptr
     uhid::Device* d = reinterpret_cast<uhid::Device*>(ptr);
     if (d) {
         std::vector<uint8_t> report = getData(env, rawReport);
+        LOG_IF(INFO, uhid::DEBUG_HID_COMMAND) << "sendGetFeatureReportReply: id=" << id
+                                            << ", data=" << uhid::toString(report);
         d->sendGetFeatureReportReply(id, report);
     } else {
         ALOGE("Could not send get feature report reply, Device* is null!");

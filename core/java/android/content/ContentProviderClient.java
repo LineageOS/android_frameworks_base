@@ -16,7 +16,12 @@
 
 package android.content;
 
+import static android.content.flags.Flags.FLAG_ENABLE_CONTENT_PROVIDER_CLIENT_ANR_ON_CANCEL;
+import static android.content.flags.Flags.enableContentProviderClientAnrOnCancel;
+
 import android.annotation.DurationMillisLong;
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -36,6 +41,8 @@ import android.os.ICancellationSignal;
 import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
+import android.text.format.DateUtils;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
@@ -68,10 +75,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * on the ContentProviderClient those calls are made from until you are finished
  * with the data they have returned.
  */
+@RavenwoodKeepWholeClass
 public class ContentProviderClient implements ContentInterface, AutoCloseable {
     private static final String TAG = "ContentProviderClient";
+    private static final long CALL_NOT_CANCELLED_TIMEOUT_MILLIS = 6 * DateUtils.HOUR_IN_MILLIS;
 
-    @GuardedBy("ContentProviderClient.class")
+    private static final Object sLock = new Object();
+
+    @GuardedBy("sLock")
     private static Handler sAnrHandler;
 
     private final ContentResolver mContentResolver;
@@ -87,10 +98,48 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
     private final AtomicBoolean mClosed = new AtomicBoolean();
     private final CloseGuard mCloseGuard = CloseGuard.get();
 
+    /**
+     * Fixed timeout (in ms) for remote {@link ContentProvider} calls. If the call does not finish
+     * in the specified time, the remote provider process is terminated with ANR.
+     */
     private long mAnrTimeout;
+
+    /**
+     * A Runnable that is executed after {@link #mAnrTimeout} passes, terminating the remote
+     * provider
+     * with ANR.
+     */
+    @Nullable
     private NotRespondingRunnable mAnrRunnable;
 
-    /** {@hide} */
+    /**
+     * Similar to mAnrTimeout, but the timeout starts when a {@link CancellationSignal} passed to
+     * the remote {@link ContentProvider} call is called. Only applies to calls that take a
+     * cancellation signal. If this variable is set to greater than 0, timeout on cancellation will
+     * be used instead of fixed timeout. Otherwise mAnrTimeout is used for all calls.
+     */
+    private long mAnrTimeoutOnCancel;
+
+    /**
+     * A Runnable that is executed after {@link #mAnrTimeoutOnCancel} passes, terminating the remote
+     * provider with ANR.
+     */
+    @Nullable
+    private NotRespondingRunnable mAnrRunnableOnCancel;
+
+    /**
+     * Time (im ms) before which a stalled {@link ContentProvider} call is expected to be cancelled.
+     * Reaching this timeout usually indicates a bug in the calling application.
+     */
+    private long mCallNotCancelledTimeoutMillis = CALL_NOT_CANCELLED_TIMEOUT_MILLIS;
+
+    /**
+     * A Runnable that is executed after {@link mCallNotCancelledTimeoutMillis} passes, logging an
+     * error.
+     */
+    @Nullable private CallNotCancelledRunnable mCallNotCancelledRunnable;
+
+    @Hide
     @VisibleForTesting
     public ContentProviderClient(ContentResolver contentResolver, IContentProvider contentProvider,
             boolean stable) {
@@ -98,7 +147,7 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
         this(contentResolver, contentProvider, "unknown", stable);
     }
 
-    /** {@hide} */
+    @Hide
     public ContentProviderClient(ContentResolver contentResolver, IContentProvider contentProvider,
             String authority, boolean stable) {
         mContentResolver = contentResolver;
@@ -113,19 +162,21 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
     }
 
     /**
-     * Configure this client to automatically detect and kill the remote
-     * provider when an "application not responding" event is detected.
+     * Configure this client to automatically detect and kill the remote provider when a provider
+     * call blocks longer than the specified amount of time.
      *
-     * @param timeoutMillis the duration for which a pending call is allowed
-     *            block before the remote provider is considered to be
-     *            unresponsive. Set to {@code 0} to allow pending calls to block
-     *            indefinitely with no action taken.
-     * @hide
+     * @param timeoutMillis the duration for which a pending call is allowed block before the remote
+     *     provider is considered to be unresponsive. Set to {@code 0} to allow pending calls to
+     *     block indefinitely with no action taken.
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.REMOVE_TASKS)
     public void setDetectNotResponding(@DurationMillisLong long timeoutMillis) {
-        synchronized (ContentProviderClient.class) {
+        if (enableContentProviderClientAnrOnCancel()) {
+            setDetectNotRespondingOnCancel(timeoutMillis, /* timeoutOnCancelMillis= */ 0);
+            return;
+        }
+        synchronized (sLock) {
             mAnrTimeout = timeoutMillis;
 
             if (timeoutMillis > 0) {
@@ -149,30 +200,158 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
         }
     }
 
+    /**
+     * Configure this client to automatically detect and kill the remote provider when a provider
+     * call blocks longer than the specified amount of time. This variant configures two timeout
+     * values: one for calls that take a {@link android.os.CancellationSignal} and one for calls
+     * that do not. For calls that support cancellation, the timeout starts after the cancellation
+     * signal is called. For calls that do not, the timeout starts once the call is made, as is with
+     * the {@link #setDetectNotResponding(long)}.
+     *
+     * @param timeoutFixedMillis the duration for which a pending call is allowed block before the
+     *     remote provider is considered to be unresponsive. Set to {@code 0} to allow pending calls
+     *     to block indefinitely with no action taken.
+     * @param timeoutOnCancelMillis the duration for which a pending call is allowed block after
+     *     cancellation before the remote provider is considered to be unresponsive. Only applies to
+     *     calls that take a {@link CancellationSignal}. If set to greater than {@code 0}, fixed
+     *     timeout will not apply to such calls. If set to {@code 0}, fixed timeout will be used for
+     *     all calls, regardless if they take a cancellation signal or not.
+     */
+    @SystemApi
+    @FlaggedApi(FLAG_ENABLE_CONTENT_PROVIDER_CLIENT_ANR_ON_CANCEL)
+    @RequiresPermission(android.Manifest.permission.REMOVE_TASKS)
+    public void setDetectNotRespondingOnCancel(
+            @DurationMillisLong long timeoutFixedMillis,
+            @DurationMillisLong long timeoutOnCancelMillis) {
+        synchronized (sLock) {
+            mAnrTimeout = timeoutFixedMillis;
+            mAnrTimeoutOnCancel = timeoutOnCancelMillis;
+
+            if (sAnrHandler == null) {
+                sAnrHandler = new Handler(Looper.getMainLooper(), null, /* async= */ true);
+            }
+
+            mAnrRunnable = timeoutFixedMillis > 0 ? new NotRespondingRunnable() : null;
+            mAnrRunnableOnCancel = timeoutOnCancelMillis > 0 ? new NotRespondingRunnable() : null;
+            mCallNotCancelledRunnable =
+                    timeoutOnCancelMillis > 0 ? new CallNotCancelledRunnable() : null;
+
+            if (timeoutFixedMillis > 0 || timeoutOnCancelMillis > 0) {
+                Binder.allowBlocking(mContentProvider.asBinder());
+            } else {
+                Binder.defaultBlocking(mContentProvider.asBinder());
+            }
+        }
+    }
+
+    @Hide
+    @VisibleForTesting
+    public void setCallNotCancelledTimeout(@DurationMillisLong long timeoutMillis) {
+        mCallNotCancelledTimeoutMillis = timeoutMillis;
+    }
+
+    /**
+     * Prepares for a remote call by scheduling an ANR detection runnable if a fixed
+     * timeout has been configured using {@link #setDetectNotResponding(long)}.
+     */
     private void beforeRemote() {
         if (mAnrRunnable != null) {
             sAnrHandler.postDelayed(mAnrRunnable, mAnrTimeout);
         }
     }
 
+    /**
+     * Prepares for a remote call that supports cancellation.
+     * <p>
+     * Schedules runnables to detect if the remote provider becomes unresponsive. If
+     * {@link android.content.flags.Flags#FLAG_ENABLE_CONTENT_PROVIDER_CLIENT_ANR_ON_CANCEL}
+     * is enabled, it schedules a runnable that triggers after a cancellation signal
+     * is received if a cancellation-specific timeout is set; otherwise, it falls
+     * back to the fixed timeout runnable.
+     *
+     * @param cancellationSignal The {@link CancellationSignal} for the remote call.
+     */
+    private void beforeRemote(CancellationSignal cancellationSignal) {
+        if (!enableContentProviderClientAnrOnCancel()) {
+            beforeRemote();
+            return;
+        }
+
+        if (mCallNotCancelledRunnable != null) {
+            sAnrHandler.postDelayed(mCallNotCancelledRunnable, mCallNotCancelledTimeoutMillis);
+        }
+
+        if (mAnrRunnable != null) {
+            // Apply fixed timeout to calls without cancellation signal, or calls
+            // with cancellation signal when timeout on cancel is not set.
+            if (cancellationSignal == null || mAnrRunnableOnCancel == null) {
+                sAnrHandler.postDelayed(mAnrRunnable, mAnrTimeout);
+            }
+        }
+    }
+
+    /**
+     * Cleans up state after a remote call has completed.
+     * <p>
+     * This method removes any scheduled ANR detection runnables from the handler
+     * to prevent them from triggering after the call has already finished.
+     */
     private void afterRemote() {
         if (mAnrRunnable != null) {
             sAnrHandler.removeCallbacks(mAnrRunnable);
         }
+        if (enableContentProviderClientAnrOnCancel()) {
+            if (mAnrRunnableOnCancel != null) {
+                sAnrHandler.removeCallbacks(mAnrRunnableOnCancel);
+            }
+            if (mCallNotCancelledRunnable != null) {
+                sAnrHandler.removeCallbacks(mCallNotCancelledRunnable);
+            }
+        }
+    }
+
+    /**
+     * Cleans up state after a remote call that supports cancellation has completed.
+     * <p>
+     * In addition to removing scheduled ANR runnables, this method clears any
+     * {@link CancellationSignal.OnCancelListener} that was set on the provided
+     * signal to ensure it does not trigger ANR detection after the call finishes.
+     *
+     * @param cancellationSignal The {@link CancellationSignal} for the remote call.
+     */
+    private void afterRemote(@Nullable CancellationSignal cancellationSignal) {
+        if (enableContentProviderClientAnrOnCancel() && cancellationSignal != null
+                && mAnrRunnableOnCancel != null) {
+            cancellationSignal.setOnCancelListener(null);
+        }
+        afterRemote();
+    }
+
+    private CancellationSignal maybeWrapNotRespondingSignal(CancellationSignal callerSignal) {
+        if (mAnrRunnableOnCancel == null) {
+            return callerSignal;
+        }
+        CancellationSignal innerSignal = new CancellationSignal();
+        callerSignal.setOnCancelListener(
+                () -> {
+                    innerSignal.cancel();
+                    sAnrHandler.postDelayed(mAnrRunnableOnCancel, mAnrTimeoutOnCancel);
+                });
+        return innerSignal;
     }
 
     /** See {@link ContentProvider#query ContentProvider.query} */
     public @Nullable Cursor query(@NonNull Uri url, @Nullable String[] projection,
             @Nullable String selection, @Nullable String[] selectionArgs,
             @Nullable String sortOrder) throws RemoteException {
-        return query(url, projection, selection,  selectionArgs, sortOrder, null);
+        return query(url, projection, selection, selectionArgs, sortOrder, null);
     }
 
     /** See {@link ContentProvider#query ContentProvider.query} */
     public @Nullable Cursor query(@NonNull Uri uri, @Nullable String[] projection,
             @Nullable String selection, @Nullable String[] selectionArgs,
             @Nullable String sortOrder, @Nullable CancellationSignal cancellationSignal)
-                    throws RemoteException {
+            throws RemoteException {
         Bundle queryArgs =
                 ContentResolver.createSqlQueryBundle(selection, selectionArgs, sortOrder);
         return query(uri, projection, queryArgs, cancellationSignal);
@@ -182,17 +361,9 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
     @Override
     public @Nullable Cursor query(@NonNull Uri uri, @Nullable String[] projection,
             Bundle queryArgs, @Nullable CancellationSignal cancellationSignal)
-                    throws RemoteException {
+            throws RemoteException {
         Objects.requireNonNull(uri, "url");
-
-        beforeRemote();
-        try {
-            ICancellationSignal remoteCancellationSignal = null;
-            if (cancellationSignal != null) {
-                cancellationSignal.throwIfCanceled();
-                remoteCancellationSignal = mContentProvider.createCancellationSignal();
-                cancellationSignal.setRemote(remoteCancellationSignal);
-            }
+        return execute(cancellationSignal, remoteCancellationSignal -> {
             final Cursor cursor = mContentProvider.query(
                     mAttributionSource, uri, projection, queryArgs,
                     remoteCancellationSignal);
@@ -200,32 +371,14 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
                 return null;
             }
             return new CursorWrapperInner(cursor);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        });
     }
 
     /** See {@link ContentProvider#getType ContentProvider.getType} */
     @Override
     public @Nullable String getType(@NonNull Uri url) throws RemoteException {
         Objects.requireNonNull(url, "url");
-
-        beforeRemote();
-        try {
-            return mContentProvider.getType(mAttributionSource, url);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return execute(() -> mContentProvider.getType(mAttributionSource, url));
     }
 
     /** See {@link ContentProvider#getStreamTypes ContentProvider.getStreamTypes} */
@@ -234,54 +387,22 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
             throws RemoteException {
         Objects.requireNonNull(url, "url");
         Objects.requireNonNull(mimeTypeFilter, "mimeTypeFilter");
-
-        beforeRemote();
-        try {
-            return mContentProvider.getStreamTypes(mAttributionSource, url, mimeTypeFilter);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return execute(
+                () -> mContentProvider.getStreamTypes(mAttributionSource, url, mimeTypeFilter));
     }
 
     /** See {@link ContentProvider#canonicalize} */
     @Override
     public final @Nullable Uri canonicalize(@NonNull Uri url) throws RemoteException {
         Objects.requireNonNull(url, "url");
-
-        beforeRemote();
-        try {
-            return mContentProvider.canonicalize(mAttributionSource, url);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return execute(() -> mContentProvider.canonicalize(mAttributionSource, url));
     }
 
     /** See {@link ContentProvider#uncanonicalize} */
     @Override
     public final @Nullable Uri uncanonicalize(@NonNull Uri url) throws RemoteException {
         Objects.requireNonNull(url, "url");
-
-        beforeRemote();
-        try {
-            return mContentProvider.uncanonicalize(mAttributionSource, url);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return execute(() -> mContentProvider.uncanonicalize(mAttributionSource, url));
     }
 
     /** See {@link ContentProvider#refresh} */
@@ -289,45 +410,18 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
     public boolean refresh(Uri url, @Nullable Bundle extras,
             @Nullable CancellationSignal cancellationSignal) throws RemoteException {
         Objects.requireNonNull(url, "url");
-
-        beforeRemote();
-        try {
-            ICancellationSignal remoteCancellationSignal = null;
-            if (cancellationSignal != null) {
-                cancellationSignal.throwIfCanceled();
-                remoteCancellationSignal = mContentProvider.createCancellationSignal();
-                cancellationSignal.setRemote(remoteCancellationSignal);
-            }
-            return mContentProvider.refresh(mAttributionSource, url, extras,
-                    remoteCancellationSignal);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return execute(cancellationSignal, (remoteCancellationSignal) ->
+                mContentProvider.refresh(mAttributionSource, url, extras, remoteCancellationSignal)
+        );
     }
 
-    /** {@hide} */
+    @Hide
     @Override
     public int checkUriPermission(@NonNull Uri uri, int uid, @Intent.AccessUriMode int modeFlags)
             throws RemoteException {
         Objects.requireNonNull(uri, "uri");
-
-        beforeRemote();
-        try {
-            return mContentProvider.checkUriPermission(mAttributionSource, uri, uid,
-                    modeFlags);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return execute(() -> mContentProvider.checkUriPermission(mAttributionSource, uri, uid,
+                modeFlags));
     }
 
     /** See {@link ContentProvider#insert ContentProvider.insert} */
@@ -341,19 +435,8 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
     public @Nullable Uri insert(@NonNull Uri url, @Nullable ContentValues initialValues,
             @Nullable Bundle extras) throws RemoteException {
         Objects.requireNonNull(url, "url");
-
-        beforeRemote();
-        try {
-            return mContentProvider.insert(mAttributionSource, url, initialValues,
-                    extras);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return execute(() -> mContentProvider.insert(mAttributionSource, url, initialValues,
+                extras));
     }
 
     /** See {@link ContentProvider#bulkInsert ContentProvider.bulkInsert} */
@@ -362,18 +445,7 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
             throws RemoteException {
         Objects.requireNonNull(url, "url");
         Objects.requireNonNull(initialValues, "initialValues");
-
-        beforeRemote();
-        try {
-            return mContentProvider.bulkInsert(mAttributionSource, url, initialValues);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return execute(() -> mContentProvider.bulkInsert(mAttributionSource, url, initialValues));
     }
 
     /** See {@link ContentProvider#delete ContentProvider.delete} */
@@ -386,18 +458,7 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
     @Override
     public int delete(@NonNull Uri url, @Nullable Bundle extras) throws RemoteException {
         Objects.requireNonNull(url, "url");
-
-        beforeRemote();
-        try {
-            return mContentProvider.delete(mAttributionSource, url, extras);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return execute(() -> mContentProvider.delete(mAttributionSource, url, extras));
     }
 
     /** See {@link ContentProvider#update ContentProvider.update} */
@@ -411,18 +472,7 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
     public int update(@NonNull Uri url, @Nullable ContentValues values, @Nullable Bundle extras)
             throws RemoteException {
         Objects.requireNonNull(url, "url");
-
-        beforeRemote();
-        try {
-            return mContentProvider.update(mAttributionSource, url, values, extras);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return execute(() -> mContentProvider.update(mAttributionSource, url, values, extras));
     }
 
     /**
@@ -449,24 +499,8 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
             @Nullable CancellationSignal signal) throws RemoteException, FileNotFoundException {
         Objects.requireNonNull(url, "url");
         Objects.requireNonNull(mode, "mode");
-
-        beforeRemote();
-        try {
-            ICancellationSignal remoteSignal = null;
-            if (signal != null) {
-                signal.throwIfCanceled();
-                remoteSignal = mContentProvider.createCancellationSignal();
-                signal.setRemote(remoteSignal);
-            }
-            return mContentProvider.openFile(mAttributionSource, url, mode, remoteSignal);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return executeWithFileNotFound(signal, (remoteSignal) ->
+                mContentProvider.openFile(mAttributionSource, url, mode, remoteSignal));
     }
 
     /**
@@ -493,38 +527,21 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
             @Nullable CancellationSignal signal) throws RemoteException, FileNotFoundException {
         Objects.requireNonNull(url, "url");
         Objects.requireNonNull(mode, "mode");
-
-        beforeRemote();
-        try {
-            ICancellationSignal remoteSignal = null;
-            if (signal != null) {
-                signal.throwIfCanceled();
-                remoteSignal = mContentProvider.createCancellationSignal();
-                signal.setRemote(remoteSignal);
-            }
-            return mContentProvider.openAssetFile(mAttributionSource, url, mode,
-                    remoteSignal);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return executeWithFileNotFound(signal, (remoteSignal) ->
+                mContentProvider.openAssetFile(mAttributionSource, url, mode, remoteSignal));
     }
 
     /** See {@link ContentProvider#openTypedAssetFile ContentProvider.openTypedAssetFile} */
     public final @Nullable AssetFileDescriptor openTypedAssetFileDescriptor(@NonNull Uri uri,
             @NonNull String mimeType, @Nullable Bundle opts)
-                    throws RemoteException, FileNotFoundException {
+            throws RemoteException, FileNotFoundException {
         return openTypedAssetFileDescriptor(uri, mimeType, opts, null);
     }
 
     /** See {@link ContentProvider#openTypedAssetFile ContentProvider.openTypedAssetFile} */
     public final @Nullable AssetFileDescriptor openTypedAssetFileDescriptor(@NonNull Uri uri,
             @NonNull String mimeType, @Nullable Bundle opts, @Nullable CancellationSignal signal)
-                    throws RemoteException, FileNotFoundException {
+            throws RemoteException, FileNotFoundException {
         return openTypedAssetFile(uri, mimeType, opts, signal);
     }
 
@@ -534,25 +551,9 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
             @Nullable CancellationSignal signal) throws RemoteException, FileNotFoundException {
         Objects.requireNonNull(uri, "uri");
         Objects.requireNonNull(mimeTypeFilter, "mimeTypeFilter");
-
-        beforeRemote();
-        try {
-            ICancellationSignal remoteSignal = null;
-            if (signal != null) {
-                signal.throwIfCanceled();
-                remoteSignal = mContentProvider.createCancellationSignal();
-                signal.setRemote(remoteSignal);
-            }
-            return mContentProvider.openTypedAssetFile(
-                    mAttributionSource, uri, mimeTypeFilter, opts, remoteSignal);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return executeWithFileNotFound(signal,
+                (remoteSignal) -> mContentProvider.openTypedAssetFile(
+                        mAttributionSource, uri, mimeTypeFilter, opts, remoteSignal));
     }
 
     /** See {@link ContentProvider#applyBatch ContentProvider.applyBatch} */
@@ -569,18 +570,9 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
             throws RemoteException, OperationApplicationException {
         Objects.requireNonNull(operations, "operations");
 
-        beforeRemote();
-        try {
-            return mContentProvider.applyBatch(mAttributionSource, authority,
-                    operations);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return executeWithOperationApplicationException(
+                () -> mContentProvider.applyBatch(mAttributionSource, authority,
+                        operations));
     }
 
     /** See {@link ContentProvider#call(String, String, Bundle)} */
@@ -595,19 +587,8 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
             @Nullable String arg, @Nullable Bundle extras) throws RemoteException {
         Objects.requireNonNull(authority, "authority");
         Objects.requireNonNull(method, "method");
-
-        beforeRemote();
-        try {
-            return mContentProvider.call(mAttributionSource, authority, method, arg,
-                    extras);
-        } catch (DeadObjectException e) {
-            if (!mStable) {
-                mContentResolver.unstableProviderDied(mContentProvider);
-            }
-            throw e;
-        } finally {
-            afterRemote();
-        }
+        return execute(() -> mContentProvider.call(mAttributionSource, authority, method, arg,
+                extras));
     }
 
     /**
@@ -670,13 +651,13 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
         return ContentProvider.coerceToLocalContentProvider(mContentProvider);
     }
 
-    /** {@hide} */
+    @Hide
     @Deprecated
     public static void closeQuietly(ContentProviderClient client) {
         IoUtils.closeQuietly(client);
     }
 
-    /** {@hide} */
+    @Hide
     @Deprecated
     public static void releaseQuietly(ContentProviderClient client) {
         IoUtils.closeQuietly(client);
@@ -690,7 +671,213 @@ public class ContentProviderClient implements ContentInterface, AutoCloseable {
         }
     }
 
-    private final class CursorWrapperInner extends CrossProcessCursorWrapper {
+    /**
+     * A functional interface for a remote apply that doesn't take a cancellation signal.
+     *
+     * @param <T> The return type of the remote apply.
+     */
+    @FunctionalInterface
+    private interface RemoteCall<T> {
+        /**
+         * Applies this function to the given arguments.
+         *
+         * @return the function result
+         */
+        T apply() throws RemoteException;
+    }
+
+    /**
+     * A functional interface for a remote apply that takes a cancellation signal.
+     *
+     * @param <T> The return type of the remote apply.
+     */
+    @FunctionalInterface
+    private interface CancellableRemoteCall<T> {
+        /**
+         * Applies this function to the given arguments.
+         *
+         * @param signal the cancellation signal
+         * @return the function result
+         */
+        T apply(@Nullable ICancellationSignal signal) throws RemoteException;
+    }
+
+    /**
+     * Prepares a remote cancellation signal for a cancellable remote operation.
+     *
+     * @param cancellationSignal The cancellation signal provided by the caller.
+     * @return The remote cancellation signal, or {@code null} if the provided signal was
+     * {@code null}.
+     * @throws RemoteException if the remote content provider is not available.
+     */
+    private @Nullable ICancellationSignal prepareRemoteCancellationSignal(
+            @Nullable CancellationSignal cancellationSignal) throws RemoteException {
+        if (cancellationSignal == null) {
+            return null;
+        }
+
+        cancellationSignal.throwIfCanceled();
+
+        CancellationSignal transport = cancellationSignal;
+        if (enableContentProviderClientAnrOnCancel()) {
+            transport = maybeWrapNotRespondingSignal(cancellationSignal);
+        }
+
+        final ICancellationSignal remote = mContentProvider.createCancellationSignal();
+        transport.setRemote(remote);
+        return remote;
+    }
+
+    /**
+     * Executes a remote apply and handles ANR and DeadObjectException.
+     *
+     * @param remoteCall The remote apply to execute.
+     * @param <T>        The return type of the remote apply.
+     * @return The result of the remote apply.
+     * @throws RemoteException if the remote apply fails.
+     */
+    private <T> T execute(RemoteCall<T> remoteCall) throws RemoteException {
+        beforeRemote(/* cancellationSignal= */ null);
+        try {
+            return remoteCall.apply();
+        } catch (DeadObjectException e) {
+            if (!mStable) {
+                mContentResolver.unstableProviderDied(mContentProvider);
+            }
+            throw e;
+        } finally {
+            afterRemote();
+        }
+    }
+
+    /**
+     * Executes a cancellable remote apply and handles ANR and DeadObjectException.
+     *
+     * @param cancellationSignal The cancellation signal for the remote apply.
+     * @param remoteCall         The remote apply to execute.
+     * @param <T>                The return type of the remote apply.
+     * @return The result of the remote apply.
+     * @throws RemoteException if the remote apply fails.
+     */
+    private <T> T execute(
+            @Nullable CancellationSignal cancellationSignal,
+            CancellableRemoteCall<T> remoteCall) throws RemoteException {
+        beforeRemote(cancellationSignal);
+        try {
+            final ICancellationSignal remoteCancellationSignal =
+                    prepareRemoteCancellationSignal(cancellationSignal);
+            return remoteCall.apply(remoteCancellationSignal);
+        } catch (DeadObjectException e) {
+            if (!mStable) {
+                mContentResolver.unstableProviderDied(mContentProvider);
+            }
+            throw e;
+        } finally {
+            afterRemote(cancellationSignal);
+        }
+    }
+
+    /**
+     * A remote operation that can be executed and may throw a {@link FileNotFoundException}.
+     *
+     * @param <T> The type of the result of the operation.
+     */
+    @FunctionalInterface
+    private interface RemoteCallWithFileNotFound<T> {
+        /**
+         * Applies this function to the given arguments.
+         *
+         * @return The result of the operation.
+         * @throws RemoteException       if a remote error occurs.
+         * @throws FileNotFoundException if the file is not found.
+         */
+        T apply(@Nullable ICancellationSignal signal) throws RemoteException, FileNotFoundException;
+    }
+
+    /**
+     * Executes a remote operation that may throw a {@link FileNotFoundException} and handles ANR
+     * and DeadObjectException.
+     *
+     * @param remoteCallable The remote operation to execute.
+     * @param <T>            The type of the result of the operation.
+     * @return The result of the operation.
+     * @throws RemoteException       if a remote error occurs.
+     * @throws FileNotFoundException if the file is not found.
+     */
+    private <T> T executeWithFileNotFound(@Nullable CancellationSignal cancellationSignal,
+            RemoteCallWithFileNotFound<T> remoteCallable)
+            throws RemoteException, FileNotFoundException {
+        beforeRemote(cancellationSignal);
+        try {
+            final ICancellationSignal remoteCancellationSignal =
+                    prepareRemoteCancellationSignal(cancellationSignal);
+            return remoteCallable.apply(remoteCancellationSignal);
+        } catch (DeadObjectException e) {
+            if (!mStable) {
+                mContentResolver.unstableProviderDied(mContentProvider);
+            }
+            throw e;
+        } finally {
+            afterRemote(cancellationSignal);
+        }
+    }
+
+    /**
+     * A remote operation that can be executed and may throw an
+     * {@link OperationApplicationException}.
+     *
+     * @param <T> The type of the result of the operation.
+     */
+    @FunctionalInterface
+    private interface RemoteCallWithOperationApplicationException<T> {
+        /**
+         * Applies this function to the given arguments.
+         *
+         * @return The result of the operation.
+         * @throws RemoteException               if a remote error occurs.
+         * @throws OperationApplicationException if the operation fails to apply.
+         */
+        T apply() throws RemoteException, OperationApplicationException;
+    }
+
+    /**
+     * Executes a remote operation that may throw an {@link OperationApplicationException} and
+     * handles ANR and DeadObjectException.
+     *
+     * @param remoteCallable The remote operation to execute.
+     * @param <T>            The type of the result of the operation.
+     * @return The result of the operation.
+     * @throws RemoteException               if a remote error occurs.
+     * @throws OperationApplicationException if the operation fails to apply.
+     */
+    private <T> T executeWithOperationApplicationException(
+            RemoteCallWithOperationApplicationException<T> remoteCallable)
+            throws RemoteException, OperationApplicationException {
+        beforeRemote(/* cancellationSignal= */ null);
+        try {
+            return remoteCallable.apply();
+        } catch (DeadObjectException e) {
+            if (!mStable) {
+                mContentResolver.unstableProviderDied(mContentProvider);
+            }
+            throw e;
+        } finally {
+            afterRemote();
+        }
+    }
+
+    private final class CallNotCancelledRunnable implements Runnable {
+        @Override
+        public void run() {
+            Log.wtf(TAG, "Provider call is not cancelled: " + mContentProvider);
+        }
+    }
+
+    /**
+     * A specialized {@link CrossProcessCursorWrapper} that adds a {@link CloseGuard} to detect
+     * unclosed cursors.
+     */
+    private static final class CursorWrapperInner extends CrossProcessCursorWrapper {
         private final CloseGuard mCloseGuard = CloseGuard.get();
 
         CursorWrapperInner(Cursor cursor) {

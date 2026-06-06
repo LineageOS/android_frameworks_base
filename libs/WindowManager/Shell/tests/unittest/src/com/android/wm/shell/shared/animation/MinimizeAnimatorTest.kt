@@ -21,6 +21,7 @@ import android.animation.AnimatorSet
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.Resources
+import android.graphics.PointF
 import android.os.Handler
 import android.util.DisplayMetrics
 import android.view.SurfaceControl
@@ -67,16 +68,28 @@ class MinimizeAnimatorTest {
     }
 
     @Test
-    fun create_returnsBoundsAndAlphaAnimators() {
+    fun create_nullTargetPosition_returnsBoundsAndAlphaAnimators() {
         val change = TransitionInfo.Change(mock<WindowContainerToken>(), leash)
 
-        val animator = createAnimator(change)
+        val animator = createAnimator(change, targetPosition = null)
 
         assertThat(animator).isInstanceOf(AnimatorSet::class.java)
         val animatorSet = animator as AnimatorSet
         assertThat(animatorSet.childAnimations).hasSize(2)
-        assertIsBoundsAnimator(animatorSet.childAnimations[0])
+        assertIsDefaultBoundsAnimator(animatorSet.childAnimations[0])
         assertIsAlphaAnimator(animatorSet.childAnimations[1])
+    }
+
+    @Test
+    fun create_targetPosition_returnsFullOpacityBoundsAnimator() {
+        val change = TransitionInfo.Change(mock<WindowContainerToken>(), leash)
+
+        val animator = createAnimator(change, targetPosition = PointF(1f, 2f))
+
+        assertThat(animator).isInstanceOf(AnimatorSet::class.java)
+        val animatorSet = animator as AnimatorSet
+        assertThat(animatorSet.childAnimations).hasSize(1)
+        assertIsFullOpacityBoundsAnimator(animatorSet.childAnimations[0])
     }
 
     @Test
@@ -85,8 +98,8 @@ class MinimizeAnimatorTest {
 
         createAnimator(change)
 
-        verify(interactionJankMonitor, never()).begin(
-            leash, context, animationHandler, CUJ_DESKTOP_MODE_MINIMIZE_WINDOW)
+        verify(interactionJankMonitor, never())
+            .begin(leash, context, animationHandler, CUJ_DESKTOP_MODE_MINIMIZE_WINDOW)
     }
 
     @Test
@@ -95,18 +108,47 @@ class MinimizeAnimatorTest {
 
         createAnimator(change).start()
 
-        verify(interactionJankMonitor).begin(
-            leash, context, animationHandler, CUJ_DESKTOP_MODE_MINIMIZE_WINDOW)
+        verify(interactionJankMonitor)
+            .begin(leash, context, animationHandler, CUJ_DESKTOP_MODE_MINIMIZE_WINDOW)
     }
 
-    private fun createAnimator(change: TransitionInfo.Change): Animator =
-        MinimizeAnimator.create(context, change, transaction, {}, interactionJankMonitor,
-            animationHandler)
+    @Test
+    fun create_customDuration_overridesBoundsAnimatorDuration() {
+        val change = TransitionInfo.Change(mock<WindowContainerToken>(), leash)
 
-    private fun assertIsBoundsAnimator(animator: Animator) {
+        val animator = createAnimator(change, durationMs = 500L)
+
+        assertThat(animator).isInstanceOf(AnimatorSet::class.java)
+        val animatorSet = animator as AnimatorSet
+        assertThat(animatorSet.childAnimations[0].duration).isEqualTo(500L)
+    }
+
+    private fun createAnimator(
+        change: TransitionInfo.Change,
+        targetPosition: PointF? = null,
+        durationMs: Long? = null,
+    ): Animator =
+        MinimizeAnimator.create(
+            context,
+            change,
+            transaction,
+            {},
+            interactionJankMonitor,
+            animationHandler,
+            targetPosition = targetPosition,
+            durationOverrideMs = durationMs,
+        )
+
+    private fun assertIsDefaultBoundsAnimator(animator: Animator) {
         assertThat(animator).isInstanceOf(ValueAnimator::class.java)
         assertThat(animator.duration).isEqualTo(200)
         assertThat(animator.interpolator).isEqualTo(Interpolators.STANDARD_ACCELERATE)
+    }
+
+    private fun assertIsFullOpacityBoundsAnimator(animator: Animator) {
+        assertThat(animator).isInstanceOf(ValueAnimator::class.java)
+        assertThat(animator.duration).isEqualTo(250)
+        assertThat(animator.interpolator).isEqualTo(Interpolators.EMPHASIZED_ACCELERATE)
     }
 
     private fun assertIsAlphaAnimator(animator: Animator) {
@@ -115,4 +157,3 @@ class MinimizeAnimatorTest {
         assertThat(animator.interpolator).isEqualTo(Interpolators.LINEAR)
     }
 }
-

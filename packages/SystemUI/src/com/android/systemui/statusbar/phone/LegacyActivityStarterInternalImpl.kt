@@ -18,7 +18,7 @@ package com.android.systemui.statusbar.phone
 
 import android.app.ActivityManager
 import android.app.ActivityOptions
-import android.app.ActivityTaskManager
+import android.app.IActivityTaskManager
 import android.app.PendingIntent
 import android.app.TaskStackBuilder
 import android.content.Context
@@ -32,10 +32,11 @@ import android.view.RemoteAnimationAdapter
 import android.view.View
 import android.view.WindowManager
 import android.window.RemoteTransition
+import com.android.app.displaylib.PerDisplayRepository
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.systemui.ActivityIntentHelper
 import com.android.systemui.animation.ActivityTransitionAnimator
-import com.android.systemui.animation.DelegateTransitionAnimatorController
+import com.android.systemui.animation.DelegateActivityTransitionController
 import com.android.systemui.assist.AssistManager
 import com.android.systemui.camera.CameraIntents
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
@@ -43,15 +44,17 @@ import com.android.systemui.communal.domain.interactor.CommunalSettingsInteracto
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
+import com.android.systemui.desktop.DesktopFirstRepository
 import com.android.systemui.keyguard.KeyguardViewMediator
 import com.android.systemui.keyguard.WakefulnessLifecycle
+import com.android.systemui.model.SysUiState
 import com.android.systemui.plugins.ActivityStartOptions
 import com.android.systemui.plugins.ActivityStarter
-import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.ShadeController
 import com.android.systemui.shade.domain.interactor.ShadeAnimationInteractor
 import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
+import com.android.systemui.shared.system.QuickStepContract.SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE
 import com.android.systemui.statusbar.CommandQueue
 import com.android.systemui.statusbar.NotificationLockscreenUserManager
 import com.android.systemui.statusbar.NotificationShadeWindowController
@@ -93,19 +96,35 @@ constructor(
     private val deviceProvisionedController: DeviceProvisionedController,
     private val userTracker: UserTracker,
     private val activityIntentHelper: ActivityIntentHelper,
+    private val activityTaskManager: IActivityTaskManager,
     @Main private val mainExecutor: DelayableExecutor,
     @Application private val applicationScope: CoroutineScope,
     private val communalSceneInteractor: CommunalSceneInteractor,
     private val communalSettingsInteractor: CommunalSettingsInteractor,
+    private val perDisplaySysUiStateRepository: PerDisplayRepository<SysUiState>,
+    private val desktopFirstRepository: DesktopFirstRepository,
 ) : ActivityStarterInternal {
     private val centralSurfaces: CentralSurfaces?
         get() = centralSurfacesOptLazy.get().getOrNull()
 
-    private val context: Context
+    private val currentShadeContext: Context
         get() = contextInteractor.context
 
-    private val displayId: Int
-        get() = context.displayId
+    private val currentShadeDisplayId: Int
+        get() = currentShadeContext.displayId
+
+    private val shadeSysUiState: Long
+        get() {
+            val sysUiState = perDisplaySysUiStateRepository[currentShadeDisplayId]
+            if (sysUiState == null) {
+                Log.w(TAG, "SysUiState is null for display $currentShadeDisplayId")
+                return 0L
+            }
+            return sysUiState.flags
+        }
+
+    private val isInDesktopModeOnCurrentShadeDisplay: Boolean
+        get() = (shadeSysUiState and SYSUI_STATE_FREEFORM_ACTIVE_IN_DESKTOP_MODE) != 0L
 
     override fun registerTransition(
         cookie: ActivityTransitionAnimator.TransitionCookie,
@@ -125,10 +144,14 @@ constructor(
                 ): ActivityTransitionAnimator.Controller {
                     val baseController = controllerFactory.createController(forLaunch)
                     val rootView = baseController.transitionContainer.rootView
-                    val controllerFromStatusBar: Optional<ActivityTransitionAnimator.Controller> =
-                        statusBarWindowControllerStore.defaultDisplay
-                            .wrapAnimationControllerIfInStatusBar(rootView, baseController)
-                    return if (controllerFromStatusBar.isPresent) {
+                    val statusBarWindowController =
+                        statusBarWindowControllerStore.forDisplay(rootView.context.displayId)
+                    val controllerFromStatusBar: Optional<ActivityTransitionAnimator.Controller>? =
+                        statusBarWindowController?.wrapAnimationControllerIfInStatusBar(
+                            rootView,
+                            baseController,
+                        )
+                    return if (controllerFromStatusBar?.isPresent == true) {
                         controllerFromStatusBar.get()
                     } else {
                         baseController
@@ -247,21 +270,20 @@ constructor(
                 intent.collectExtraIntentKeys()
                 try {
                     result[0] =
-                        ActivityTaskManager.getService()
-                            .startActivityAsUser(
-                                null,
-                                context.basePackageName,
-                                context.attributionTag,
-                                intent,
-                                intent.resolveTypeIfNeeded(context.contentResolver),
-                                null,
-                                null,
-                                0,
-                                Intent.FLAG_ACTIVITY_NEW_TASK,
-                                null,
-                                activityOptions.toBundle(),
-                                userHandle.identifier,
-                            )
+                        activityTaskManager.startActivityAsUser(
+                            null,
+                            currentShadeContext.basePackageName,
+                            currentShadeContext.attributionTag,
+                            intent,
+                            intent.resolveTypeIfNeeded(currentShadeContext.contentResolver),
+                            null,
+                            null,
+                            0,
+                            Intent.FLAG_ACTIVITY_NEW_TASK,
+                            null,
+                            activityOptions.toBundle(),
+                            userHandle.identifier,
+                        )
                 } catch (e: RemoteException) {
                     Log.w(TAG, "Unable to start activity", e)
                 }
@@ -277,7 +299,7 @@ constructor(
                 ) { transition: RemoteTransition? ->
                     startIntent(
                         createActivityOptions(
-                            displayId,
+                            currentShadeDisplayId,
                             transition,
                             controllerWithCookie?.transitionCookie,
                         )
@@ -289,7 +311,7 @@ constructor(
                     animate,
                     intent.getPackage(),
                 ) { adapter: RemoteAnimationAdapter? ->
-                    startIntent(CentralSurfaces.getActivityOptions(displayId, adapter))
+                    startIntent(createActivityOptions(currentShadeDisplayId, adapter))
                 }
             }
 
@@ -389,7 +411,7 @@ constructor(
                 )
 
                 intent.sendAndReturnResult(
-                    context,
+                    currentShadeContext,
                     0,
                     fillInIntent,
                     null,
@@ -414,7 +436,7 @@ constructor(
                                 ): Int {
                                     return startIntent(
                                         createActivityOptions(
-                                            displayId,
+                                            currentShadeDisplayId,
                                             transition,
                                             controllerWithCookie?.transitionCookie,
                                         )
@@ -433,7 +455,7 @@ constructor(
                                 animationAdapter: RemoteAnimationAdapter?
                             ): Int {
                                 return startIntent(
-                                    CentralSurfaces.getActivityOptions(displayId, animationAdapter)
+                                    createActivityOptions(currentShadeDisplayId, animationAdapter)
                                 )
                             }
                         },
@@ -530,11 +552,11 @@ constructor(
                 animate = animate,
                 showOverLockscreen = showOverLockscreenWhenLocked,
             ) { transition: RemoteTransition? ->
-                TaskStackBuilder.create(context)
+                TaskStackBuilder.create(currentShadeContext)
                     .addNextIntent(intent)
                     .startActivities(
                         createActivityOptions(
-                            displayId,
+                            currentShadeDisplayId,
                             transition,
                             controllerWithCookie?.transitionCookie,
                         ),
@@ -548,10 +570,10 @@ constructor(
                 intent.getPackage(),
                 showOverLockscreenWhenLocked,
             ) { adapter: RemoteAnimationAdapter? ->
-                TaskStackBuilder.create(context)
+                TaskStackBuilder.create(currentShadeContext)
                     .addNextIntent(intent)
                     .startActivities(
-                        CentralSurfaces.getActivityOptions(displayId, adapter),
+                        createActivityOptions(currentShadeDisplayId, adapter),
                         userHandle,
                     )
             }
@@ -577,7 +599,7 @@ constructor(
             // TODO (b/338578036): Factor this transition out of BiometricUnlockController.
             biometricUnlockControllerLazy
                 .get()
-                .startWakeAndUnlock(BiometricUnlockController.MODE_WAKE_AND_UNLOCK_PULSING, null)
+                .startWakeAndUnlock(BiometricUnlockController.MODE_WAKE_AND_DISMISS_PULSING, null)
         }
         if (keyguardStateController.isShowing) {
             statusBarKeyguardViewManagerLazy
@@ -661,12 +683,14 @@ constructor(
             return null
         }
         val rootView = animationController.transitionContainer.rootView
-        val controllerFromStatusBar: Optional<ActivityTransitionAnimator.Controller> =
-            statusBarWindowControllerStore.defaultDisplay.wrapAnimationControllerIfInStatusBar(
+        val statusBarWindowController =
+            statusBarWindowControllerStore.forDisplay(rootView.context.displayId)
+        val controllerFromStatusBar: Optional<ActivityTransitionAnimator.Controller>? =
+            statusBarWindowController?.wrapAnimationControllerIfInStatusBar(
                 rootView,
                 animationController,
             )
-        if (controllerFromStatusBar.isPresent) {
+        if (controllerFromStatusBar?.isPresent == true) {
             return controllerFromStatusBar.get()
         }
 
@@ -680,7 +704,7 @@ constructor(
                     shadeControllerLazy.get(),
                     notifShadeWindowControllerLazy.get(),
                     commandQueue,
-                    displayId,
+                    currentShadeDisplayId,
                     isLaunchForActivity,
                 )
             }
@@ -698,7 +722,7 @@ constructor(
         animationController: ActivityTransitionAnimator.Controller?,
     ): ActivityTransitionAnimator.Controller? {
         return animationController?.let {
-            object : DelegateTransitionAnimatorController(it) {
+            object : DelegateActivityTransitionController(it) {
                 override fun onIntentStarted(willAnimate: Boolean) {
                     delegate.onIntentStarted(willAnimate)
                     if (willAnimate) {
@@ -720,9 +744,7 @@ constructor(
                             !keyguardStateController.isKeyguardGoingAway
                     ) {
                         Log.d(TAG, "Setting occluded = true in #startActivity.")
-                        keyguardViewMediatorLazy
-                            .get()
-                            .setOccluded(true /* isOccluded */, true /* animate */)
+                        keyguardViewMediatorLazy.get().setOccluded(true /* isOccluded */)
                     }
                 }
 
@@ -738,9 +760,7 @@ constructor(
 
                 override fun onTransitionAnimationCancelled(newKeyguardOccludedState: Boolean?) {
                     if (newKeyguardOccludedState != null) {
-                        keyguardViewMediatorLazy
-                            .get()
-                            .setOccluded(newKeyguardOccludedState, false /* animate */)
+                        keyguardViewMediatorLazy.get().setOccluded(newKeyguardOccludedState)
                     }
 
                     // Set mIsLaunchingActivityOverLockscreen to false before actually
@@ -757,14 +777,11 @@ constructor(
 
     /** Retrieves the current user handle to start the Activity. */
     private fun getActivityUserHandle(intent: Intent): UserHandle {
-        val packages: Array<String> = context.resources.getStringArray(R.array.system_ui_packages)
-        for (pkg in packages) {
-            val componentName = intent.component ?: break
-            if (pkg == componentName.packageName) {
-                return UserHandle(UserHandle.myUserId())
-            }
+        return if (currentShadeContext.packageName == intent.component?.packageName) {
+            UserHandle(UserHandle.myUserId())
+        } else {
+            userTracker.userHandle
         }
-        return userTracker.userHandle
     }
 
     /**
@@ -778,13 +795,34 @@ constructor(
     ): Boolean {
         // TODO(b/294418322): always support launch animations when occluded.
         val ignoreOcclusion = showOverLockscreen || isCommunalWidgetLaunch()
+        val isDesktopMode = isInDesktopModeOnCurrentShadeDisplay
+        val isDesktopFirst = desktopFirstRepository.isDisplayDesktopFirst(currentShadeDisplayId)
+        val keyguardShowing = keyguardStateController.isShowing
+
+        Log.i(
+            TAG,
+            "shouldAnimateLaunch: " +
+                "isActivityIntent=$isActivityIntent, " +
+                "showOverLockscreen=$showOverLockscreen, " +
+                "ignoreOcclusion=$ignoreOcclusion, " +
+                "isInDesktopModeOnCurrentShadeDisplay=$isDesktopMode, " +
+                "isDisplayDesktopFirst=$isDesktopFirst, " +
+                "isKeyguardShowing=$keyguardShowing",
+        )
         if (keyguardStateController.isOccluded && !ignoreOcclusion) {
+            return false
+        }
+
+        if (
+            isInDesktopModeOnCurrentShadeDisplay ||
+                desktopFirstRepository.isDisplayDesktopFirst(currentShadeDisplayId)
+        ) {
             return false
         }
 
         // Always animate if we are not showing the keyguard or if we animate over the lockscreen
         // (without unlocking it).
-        if (showOverLockscreen || !keyguardStateController.isShowing) {
+        if (showOverLockscreen || !keyguardShowing) {
             return true
         }
 

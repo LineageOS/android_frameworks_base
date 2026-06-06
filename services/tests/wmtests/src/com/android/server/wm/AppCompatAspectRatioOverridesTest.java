@@ -18,6 +18,8 @@ package com.android.server.wm;
 
 import static android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 import static android.content.pm.PackageManager.USER_MIN_ASPECT_RATIO_3_2;
 import static android.content.pm.PackageManager.USER_MIN_ASPECT_RATIO_FULLSCREEN;
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -34,7 +36,7 @@ import static org.junit.Assert.assertNotEquals;
 
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.pm.ActivityInfo;
-import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.annotation.NonNull;
@@ -217,9 +219,98 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO})
     public void testShouldOverrideMinAspectRatio_overrideEnabled_returnsTrue() {
         runTestScenario((robot)-> {
-            robot.activity().createActivityWithComponent();
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
 
             robot.checkShouldOverrideMinAspectRatio(/* expected */ true);
+        });
+    }
+
+    @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN})
+    public void testShouldOverrideMinAspectRatio_onlyForLargeScreen_smallScreen_returnsFalse() {
+        runTestScenario((robot)-> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ false);
+        });
+    }
+
+    @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN})
+    public void testShouldOverrideMinAspectRatio_onlyForLargeScreen_largeScreen_returnsTrue() {
+        runTestScenario((robot)-> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+            robot.activity().makeDisplayLargeScreen();
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ true);
+        });
+    }
+
+    @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_FOR_ORIENTATION_MISMATCH})
+    public void testShouldOverrideMinAspectRatio_orientationMismatch_returnsTrue() {
+        runTestScenario((robot) -> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+            robot.applyOnActivity((a) -> {
+                a.configureUnresizableTopActivity(SCREEN_ORIENTATION_PORTRAIT);
+                a.rotateDisplayForTopActivity(ROTATION_90);
+            });
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ true);
+        });
+    }
+
+    @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_SMALL_SCREEN})
+    public void testShouldOverrideMinAspectRatio_onlyForSmallScreen_smallScreen_returnsTrue() {
+        runTestScenario((robot)-> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ true);
+        });
+    }
+
+    @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_FOR_ORIENTATION_MISMATCH})
+    public void testShouldOverrideMinAspectRatio_noOrientationMismatch_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+            robot.applyOnActivity((a) -> {
+                a.configureUnresizableTopActivity(SCREEN_ORIENTATION_PORTRAIT);
+            });
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ false);
+        });
+    }
+
+    @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.MIN_ASPECT_RATIO_ONLY_FOR_SMALL_SCREEN})
+    public void testShouldOverrideMinAspectRatio_onlyForSmallScreen_largeScreen_returnsFalse() {
+        runTestScenario((robot)-> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+            robot.activity().makeDisplayLargeScreen();
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ false);
+        });
+    }
+
+    @Test
+    @EnableCompatChanges({OVERRIDE_MIN_ASPECT_RATIO,
+            android.content.pm.ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_FOR_ORIENTATION_MISMATCH})
+    public void testShouldOverrideMinAspectRatio_noOrientationSpecified_returnsFalse() {
+        runTestScenario((robot) -> {
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
+            robot.applyOnActivity((a) -> {
+                a.configureUnresizableTopActivity(SCREEN_ORIENTATION_UNSPECIFIED);
+            });
+
+            robot.checkShouldOverrideMinAspectRatio(/* expected */ false);
         });
     }
 
@@ -228,7 +319,7 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     public void testShouldOverrideMinAspectRatio_propertyTrue_overrideEnabled_returnsTrue() {
         runTestScenario((robot)-> {
             robot.prop().enable(PROPERTY_COMPAT_ALLOW_MIN_ASPECT_RATIO_OVERRIDE);
-            robot.activity().createActivityWithComponent();
+            robot.activity().createActivityWithComponentInNewTaskAndDisplay();
 
             robot.checkShouldOverrideMinAspectRatio(/* expected */ true);
         });
@@ -278,11 +369,11 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_CAMERA_COMPAT_UNIFY_CAMERA_POLICIES)
     public void testGetFixedOrientationLetterboxAspectRatio_splitScreenAspectEnabled() {
         runTestScenario((robot)-> {
             robot.applyOnConf((c) -> {
                 c.enableCameraCompatForceRotateTreatment(/* enabled */ true);
-                c.enableCameraCompatForceRotateTreatmentAtBuildTime(/* enabled */ true);
                 c.enableCameraCompatSplitScreenAspectRatio(/* enabled */ true);
                 c.enableDisplayAspectRatioEnabledForFixedOrientationLetterbox(/* enabled */ false);
                 c.setFixedOrientationLetterboxAspectRatio(/* aspectRatio */ 1.5f);
@@ -297,7 +388,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testHasFullscreenOverride_displayIgnoreActivitySizeRestrictionsTrue() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {
@@ -310,7 +400,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testHasFullscreenOverride_displayIgnoreActivitySizeRestrictionsFalse() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {
@@ -323,7 +412,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testPropFalse_displayIgnoreActivitySizeRestrictionsTrue_notOverridden() {
         runTestScenario((robot) -> {
             robot.prop().disable(PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE);
@@ -337,7 +425,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testPropTrue_displayIgnoreActivitySizeRestrictionsFalse_notOverridden() {
         runTestScenario((robot) -> {
             robot.prop().enable(PROPERTY_COMPAT_ALLOW_ORIENTATION_OVERRIDE);
@@ -351,7 +438,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testNotInSizeCompatMode_displayIgnoreActivitySizeRestrictionsTrue() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {
@@ -367,7 +453,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_VDM_FORCE_APP_UNIVERSAL_RESIZABLE_API)
     public void testInSizeCompatMode_displayIgnoreActivitySizeRestrictionsFalse() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {
@@ -385,14 +470,13 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
 
 
     @Test
-    @EnableFlags(Flags.FLAG_LIMIT_SYSTEM_FULLSCREEN_OVERRIDE_TO_DEFAULT_DISPLAY)
     @EnableCompatChanges(ActivityInfo.OVERRIDE_ANY_ORIENTATION_TO_USER)
     public void testSystemFullscreenOverride_isDefaultDisplay_true() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {
                 a.setDisplayId(DEFAULT_DISPLAY);
+                a.setOnLargeScreen();
                 a.createActivityWithComponent();
-                a.setIgnoreOrientationRequest(true);
                 a.configureTopActivity(/* minAspect */ -1f, /* maxAspect */-1f,
                         SCREEN_ORIENTATION_LANDSCAPE, true);
             });
@@ -402,7 +486,6 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LIMIT_SYSTEM_FULLSCREEN_OVERRIDE_TO_DEFAULT_DISPLAY)
     @EnableCompatChanges(ActivityInfo.OVERRIDE_ANY_ORIENTATION_TO_USER)
     public void testSystemFullscreenOverride_notDefaultDisplay_false() {
         runTestScenario((robot) -> {
@@ -419,14 +502,13 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LIMIT_SYSTEM_FULLSCREEN_OVERRIDE_TO_DEFAULT_DISPLAY)
     @EnableCompatChanges(ActivityInfo.OVERRIDE_ANY_ORIENTATION_TO_USER)
     public void testSystemFullscreenOverride_movedOutOfDefaultDisplay_true() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {
                 a.setDisplayId(DEFAULT_DISPLAY);
+                a.setOnLargeScreen();
                 a.createActivityWithComponent();
-                a.setIgnoreOrientationRequest(true);
                 a.configureTopActivity(/* minAspect */ -1f, /* maxAspect */-1f,
                         SCREEN_ORIENTATION_LANDSCAPE, true);
 
@@ -439,16 +521,15 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_LIMIT_SYSTEM_FULLSCREEN_OVERRIDE_TO_DEFAULT_DISPLAY)
     @EnableCompatChanges(ActivityInfo.OVERRIDE_ANY_ORIENTATION_TO_USER)
     public void testSystemFullscreenOverride_activityRestartedInDefaultDisplay_true() {
         runTestScenario((robot) -> {
             robot.applyOnActivity((a) -> {
                 a.setDisplayId(DEFAULT_DISPLAY + 2);
+                a.setOnLargeScreen();
                 a.createActivityWithComponentInNewTask();
                 a.top().mVisibleRequested = true;
                 a.top().setSavedState(null);
-                a.setIgnoreOrientationRequest(true);
                 a.configureTopActivity(/* minAspect */ -1f, /* maxAspect */-1f,
                         SCREEN_ORIENTATION_LANDSCAPE, true);
 
@@ -466,6 +547,26 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
         });
     }
 
+    @Test
+    @EnableCompatChanges(ActivityInfo.OVERRIDE_ANY_ORIENTATION_TO_USER)
+    public void testSystemFullscreenOverride_movedToLargeScreen_scmCleared() {
+        runTestScenario((robot) -> {
+            robot.applyOnActivity((a) -> {
+                a.setDisplayId(DEFAULT_DISPLAY);
+                a.createActivityWithComponent();
+                a.configureTopActivity(/* minAspect */ -1f, /* maxAspect */-1f,
+                        SCREEN_ORIENTATION_LANDSCAPE, true);
+            });
+
+            robot.checkHasFullscreenOverride(false);
+            robot.checkHasCompatDisplayInsets(true);
+            robot.activity().makeDisplayLargeScreen();
+
+            robot.checkHasCompatDisplayInsets(false);
+            robot.checkHasFullscreenOverride(true);
+        });
+    }
+
     /**
      * Runs a test scenario providing a Robot.
      */
@@ -478,17 +579,19 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
 
         AspectRatioOverridesRobotTest(@NonNull WindowTestsBase windowTestBase) {
             super(windowTestBase);
+            // Make sure at least one camera policy is enabled.
+            dw().allowEnterDesktopMode(true);
+            reInitCameraPolicy();
+            spyOnCameraPolicies();
         }
 
-        @Override
-        void onPostDisplayContentCreation(@NonNull DisplayContent displayContent) {
-            super.onPostDisplayContentCreation(displayContent);
-            spyOn(displayContent.mAppCompatCameraPolicy);
-            if (displayContent.mAppCompatCameraPolicy.hasDisplayRotationPolicy()) {
-                spyOn(displayContent.mAppCompatCameraPolicy.mDisplayRotationPolicy);
+        void spyOnCameraPolicies() {
+            spyOn(testBase().mWm.mAppCompatCameraPolicy);
+            if (testBase().mWm.mAppCompatCameraPolicy.hasDisplayRotationPolicy()) {
+                spyOn(testBase().mWm.mAppCompatCameraPolicy.mDisplayRotationPolicy);
             }
-            if (displayContent.mAppCompatCameraPolicy.hasSimReqOrientationPolicy()) {
-                spyOn(displayContent.mAppCompatCameraPolicy.mSimReqOrientationPolicy);
+            if (testBase().mWm.mAppCompatCameraPolicy.hasSimReqOrientationPolicy()) {
+                spyOn(testBase().mWm.mAppCompatCameraPolicy.mSimReqOrientationPolicy);
             }
         }
 
@@ -496,6 +599,24 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
         void onPostActivityCreation(@NonNull ActivityRecord activity) {
             super.onPostActivityCreation(activity);
             spyOn(activity.mAppCompatController.getAspectRatioOverrides());
+        }
+
+        @Override
+        void applyOnConf(@NonNull Consumer<AppCompatConfigurationRobot> consumer) {
+            super.applyOnConf(consumer);
+            reInitCameraPolicy();
+            spyOnCameraPolicy();
+        }
+
+        private void spyOnCameraPolicy() {
+            final AppCompatCameraPolicy cameraPolicy = testBase().mWm.mAppCompatCameraPolicy;
+            spyOn(cameraPolicy);
+            if (cameraPolicy.hasDisplayRotationPolicy()) {
+                spyOn(cameraPolicy.mDisplayRotationPolicy);
+            }
+            if (cameraPolicy.hasSimReqOrientationPolicy()) {
+                spyOn(cameraPolicy.mSimReqOrientationPolicy);
+            }
         }
 
         void checkShouldApplyUserFullscreenOverride(boolean expected) {
@@ -550,9 +671,12 @@ public class AppCompatAspectRatioOverridesTest extends WindowTestsBase {
             assertEquals(expected, activity().top().getTask().isResizeable());
         }
 
+        void checkHasCompatDisplayInsets(boolean expected) {
+            assertEquals(expected, activity().top().getAppCompatDisplayInsets() != null);
+        }
+
         private AppCompatAspectRatioOverrides getTopActivityAppCompatAspectRatioOverrides() {
             return activity().top().mAppCompatController.getAspectRatioOverrides();
         }
     }
-
 }

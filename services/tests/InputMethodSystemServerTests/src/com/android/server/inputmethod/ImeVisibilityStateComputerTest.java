@@ -27,11 +27,10 @@ import static android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_UNCHANGED
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
 import static com.android.server.inputmethod.ImeVisibilityStateComputer.ImeTargetWindowState;
-import static com.android.server.inputmethod.InputMethodManagerService.FALLBACK_DISPLAY_ID;
-import static com.android.server.inputmethod.InputMethodManagerService.ImeDisplayValidator;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.notNull;
 
@@ -39,22 +38,25 @@ import android.annotation.UserIdInt;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.view.inputmethod.Flags;
 
 import androidx.annotation.NonNull;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.internal.annotations.GuardedBy;
-import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 
 /**
- * Test the behavior of {@link ImeVisibilityStateComputer} and {@link DefaultImeVisibilityApplier}
- * when requesting the IME visibility.
+ * Test the behavior of {@link ImeVisibilityStateComputer} when requesting the IME visibility.
  *
  * <p> Build/Install/Run:
  * atest FrameworksInputMethodSystemServerTests:ImeVisibilityStateComputerTest
@@ -63,24 +65,35 @@ import org.mockito.ArgumentCaptor;
 public class ImeVisibilityStateComputerTest extends InputMethodManagerServiceTestBase {
     private ImeVisibilityStateComputer mComputer;
     private int mImeDisplayPolicy = DISPLAY_IME_POLICY_LOCAL;
+    private int mImeFallbackDisplayId = DEFAULT_DISPLAY;
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() throws RemoteException {
         super.setUp();
-        ImeVisibilityStateComputer.Injector injector = new ImeVisibilityStateComputer.Injector() {
-            @Override
-            public UserManagerInternal getUserManagerService() {
-                return mMockUserManagerInternal;
-            }
-
+        final var injector = new ImeVisibilityStateComputer.Injector() {
+            @NonNull
             @Override
             public WindowManagerInternal getWmService() {
                 return mMockWindowManagerInternal;
             }
 
+            @NonNull
             @Override
-            public ImeDisplayValidator getImeValidator() {
-                return displayId -> mImeDisplayPolicy;
+            public InputMethodManagerService.ImeDisplayValidator getImeValidator() {
+                return new InputMethodManagerService.ImeDisplayValidator() {
+                    @Override
+                    public int getDisplayImePolicy(int displayId) {
+                        return mImeDisplayPolicy;
+                    }
+
+                    @Override
+                    public int getFallbackDisplayId(int displayId) {
+                        return mImeFallbackDisplayId;
+                    }
+                };
             }
 
             @UserIdInt
@@ -178,26 +191,28 @@ public class ImeVisibilityStateComputerTest extends InputMethodManagerServiceTes
     @Test
     public void testComputeImeDisplayId() {
         synchronized (ImfLock.class) {
-            final ImeTargetWindowState state = mComputer.getOrCreateWindowState(mWindowToken);
-
             mImeDisplayPolicy = DISPLAY_IME_POLICY_LOCAL;
-            mComputer.computeImeDisplayId(state, DEFAULT_DISPLAY);
+            int imeDisplayId = mComputer.computeImeDisplayId(DEFAULT_DISPLAY);
             assertThat(mComputer.getImePolicy().isImeHiddenByDisplayPolicy()).isFalse();
-            assertThat(state.getImeDisplayId()).isEqualTo(DEFAULT_DISPLAY);
+            assertThat(imeDisplayId).isEqualTo(DEFAULT_DISPLAY);
 
-            mComputer.computeImeDisplayId(state, 10 /* displayId */);
+            imeDisplayId = mComputer.computeImeDisplayId(10 /* displayId */);
             assertThat(mComputer.getImePolicy().isImeHiddenByDisplayPolicy()).isFalse();
-            assertThat(state.getImeDisplayId()).isEqualTo(10);
+            assertThat(imeDisplayId).isEqualTo(10);
 
             mImeDisplayPolicy = DISPLAY_IME_POLICY_HIDE;
-            mComputer.computeImeDisplayId(state, 10 /* displayId */);
+            imeDisplayId = mComputer.computeImeDisplayId(10 /* displayId */);
             assertThat(mComputer.getImePolicy().isImeHiddenByDisplayPolicy()).isTrue();
-            assertThat(state.getImeDisplayId()).isEqualTo(INVALID_DISPLAY);
+            assertThat(imeDisplayId).isEqualTo(INVALID_DISPLAY);
 
             mImeDisplayPolicy = DISPLAY_IME_POLICY_FALLBACK_DISPLAY;
-            mComputer.computeImeDisplayId(state, 10 /* displayId */);
+            imeDisplayId = mComputer.computeImeDisplayId(10 /* displayId */);
             assertThat(mComputer.getImePolicy().isImeHiddenByDisplayPolicy()).isFalse();
-            assertThat(state.getImeDisplayId()).isEqualTo(FALLBACK_DISPLAY_ID);
+            assertThat(imeDisplayId).isEqualTo(DEFAULT_DISPLAY);
+
+            mImeFallbackDisplayId = 20;
+            imeDisplayId = mComputer.computeImeDisplayId(10 /* displayId */);
+            assertThat(imeDisplayId).isEqualTo(20);
         }
     }
 
@@ -220,6 +235,56 @@ public class ImeVisibilityStateComputerTest extends InputMethodManagerServiceTes
                     true /* imeRequestedVisible */);
             assertThat(stateWithUnChangedFlag.isRequestedImeVisible()).isEqualTo(
                     lastState.isRequestedImeVisible());
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SOFT_INPUT_STATE_UNCHANGED_REQUESTED_IME_VISIBILITY_FIX)
+    public void testComputeState_withoutEditor_flagEnabled_resetsRequestedImeVisible() {
+        synchronized (ImfLock.class) {
+            assumeTrue(mInputMethodManagerService
+                    .mInputMethodDeviceConfigs.shouldHideImeWhenNoEditorFocus());
+            mComputer.setInputShown(false);
+
+            final IBinder lastImeTargetWindowToken = new Binder();
+            mComputer.setLastImeTargetWindow(lastImeTargetWindowToken);
+            mComputer.requestImeVisibility(lastImeTargetWindowToken, true);
+
+            final ImeTargetWindowState state = new ImeTargetWindowState(
+                    SOFT_INPUT_STATE_UNCHANGED,
+                    0 /* windowFlags */,
+                    true /* imeFocusChanged */,
+                    false /* hasFocusedEditor */,
+                    true /* isStartInputByWindowGainFocus */,
+                    TOOL_TYPE_UNKNOWN);
+            mComputer.computeState(state, true /* allowVisible */, false /* imeRequestedVisible */);
+
+            assertThat(state.isRequestedImeVisible()).isFalse();
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_SOFT_INPUT_STATE_UNCHANGED_REQUESTED_IME_VISIBILITY_FIX)
+    public void testComputeState_withoutEditor_flagDisabled_keepsRequestedImeVisible() {
+        synchronized (ImfLock.class) {
+            assumeTrue(mInputMethodManagerService
+                    .mInputMethodDeviceConfigs.shouldHideImeWhenNoEditorFocus());
+            mComputer.setInputShown(false);
+
+            final IBinder lastImeTargetWindowToken = new Binder();
+            mComputer.setLastImeTargetWindow(lastImeTargetWindowToken);
+            mComputer.requestImeVisibility(lastImeTargetWindowToken, true);
+
+            final ImeTargetWindowState state = new ImeTargetWindowState(
+                    SOFT_INPUT_STATE_UNCHANGED,
+                    0 /* windowFlags */,
+                    true /* imeFocusChanged */,
+                    false /* hasFocusedEditor */,
+                    true /* isStartInputByWindowGainFocus */,
+                    TOOL_TYPE_UNKNOWN);
+            mComputer.computeState(state, true /* allowVisible */, false /* imeRequestedVisible */);
+
+            assertThat(state.isRequestedImeVisible()).isTrue();
         }
     }
 

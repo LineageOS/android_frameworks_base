@@ -16,6 +16,7 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Binder;
@@ -31,9 +32,8 @@ import com.android.internal.annotations.GuardedBy;
 
 /**
  * Vibrator manager implementation that communicates with the input device vibrators.
- *
- * @hide
  */
+@Hide
 public class InputDeviceVibratorManager extends VibratorManager
         implements InputManager.InputDeviceListener {
     private static final String TAG = "InputDeviceVibratorManager";

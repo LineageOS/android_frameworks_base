@@ -20,6 +20,7 @@ import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIM
 
 import android.annotation.CheckResult;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -72,8 +73,6 @@ public final class DomainVerificationManager {
      * Extra field name for a {@link DomainVerificationRequest} for the requested packages. Passed
      * to an the domain verification agent that handles
      * {@link Intent#ACTION_DOMAINS_NEED_VERIFICATION}.
-     *
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_VERIFICATION_REQUEST =
@@ -81,8 +80,6 @@ public final class DomainVerificationManager {
 
     /**
      * Default return code for when a method has succeeded.
-     *
-     * @hide
      */
     @SystemApi
     public static final int STATUS_OK = 0;
@@ -93,8 +90,6 @@ public final class DomainVerificationManager {
      * means the work being processed by the verification agent is outdated and a new request
      * should be scheduled, which should already be in progress as part of the
      * {@link Intent#ACTION_DOMAINS_NEED_VERIFICATION} broadcast.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_DOMAIN_SET_ID_INVALID = 1;
@@ -104,8 +99,6 @@ public final class DomainVerificationManager {
      * usually means the work being processed by the verification agent is outdated and a new
      * request should be scheduled, which should already be in progress as part of the
      * {@link Intent#ACTION_DOMAINS_NEED_VERIFICATION} broadcast.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_UNKNOWN_DOMAIN = 2;
@@ -114,22 +107,17 @@ public final class DomainVerificationManager {
      * The system was unable to select the domain for approval. This indicates another application
      * has been granted a higher approval, usually through domain verification, and the target
      * package is unable to override it.
-     *
-     * @hide
      */
     @SystemApi
     public static final int ERROR_UNABLE_TO_APPROVE = 3;
 
     /**
      * Used to communicate through {@link ServiceSpecificException}. Should not be exposed as API.
-     *
-     * @hide
      */
+    @Hide
     public static final int INTERNAL_ERROR_NAME_NOT_FOUND = 1;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"ERROR_"}, value = {
             ERROR_DOMAIN_SET_ID_INVALID,
             ERROR_UNKNOWN_DOMAIN,
@@ -159,9 +147,8 @@ public final class DomainVerificationManager {
      * {@link #getDomainVerificationUserState(String)} and calling
      * {@link #setDomainVerificationUserSelection(UUID, Set, boolean)} and
      * {@link #setDomainVerificationLinkHandlingAllowed(String, boolean)}.
-     *
-     * @hide
      */
+    @Hide
     public DomainVerificationManager(Context context,
             IDomainVerificationManager domainVerificationManager) {
         mContext = context;
@@ -194,7 +181,6 @@ public final class DomainVerificationManager {
      *
      * @see UriRelativeFilterGroup
      * @see android.content.IntentFilter
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DOMAIN_VERIFICATION_AGENT)
@@ -222,7 +208,6 @@ public final class DomainVerificationManager {
      * @param packageName The name of the package.
      * @param domains List of domains for which to retrieve group matches.
      * @return A map of domains to the lists of {@link UriRelativeFilterGroup}s that apply to them.
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -258,7 +243,6 @@ public final class DomainVerificationManager {
      * usually a heavy workload and should be done infrequently.
      *
      * @return the current snapshot of package names with valid autoVerify URLs.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -277,11 +261,13 @@ public final class DomainVerificationManager {
      * @return the data for the package, or null if it does not declare any autoVerify domains
      * @throws NameNotFoundException If the package is unavailable. This is an unrecoverable error
      *                               and should not be re-tried except on a time scheduled basis.
-     * @hide
      */
     @SystemApi
     @Nullable
-    @RequiresPermission(android.Manifest.permission.DOMAIN_VERIFICATION_AGENT)
+    @RequiresPermission(anyOf={
+        android.Manifest.permission.DOMAIN_VERIFICATION_AGENT,
+        android.Manifest.permission.QUERY_DOMAIN_VERIFICATION
+    })
     public DomainVerificationInfo getDomainVerificationInfo(@NonNull String packageName)
             throws NameNotFoundException {
         try {
@@ -299,7 +285,7 @@ public final class DomainVerificationManager {
     }
 
     /**
-     * Change the verification status of the {@param domains} of the package associated with {@param
+     * Change the verification status of the {@code domains} of the package associated with {@code
      * domainSetId}.
      *
      * @param domainSetId See {@link DomainVerificationInfo#getIdentifier()}.
@@ -311,7 +297,6 @@ public final class DomainVerificationManager {
      *                               a volume that is no longer mounted. This error is
      *                               unrecoverable until the package is available again, and
      *                               should not be re-tried except on a time scheduled basis.
-     * @hide
      */
     @CheckResult
     @SystemApi
@@ -342,8 +327,6 @@ public final class DomainVerificationManager {
      * with this enabled is not guaranteed to be the sole link handler for its domains.
      * <p>
      * By default, all apps are allowed to open links. Users must disable them explicitly.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.UPDATE_DOMAIN_VERIFICATION_USER_SELECTION)
@@ -365,7 +348,7 @@ public final class DomainVerificationManager {
     }
 
     /**
-     * Update the recorded user selection for the given {@param domains} for the given {@param
+     * Update the recorded user selection for the given {@code domains} for the given {@code
      * domainSetId}. This state is recorded for the lifetime of a domain for a package on device,
      * and will never be reset by the system short of an app data clear.
      * <p>
@@ -393,7 +376,6 @@ public final class DomainVerificationManager {
      *                               a volume that is no longer mounted. This error is
      *                               unrecoverable until the package is available again, and
      *                               should not be re-tried except on a time scheduled basis.
-     * @hide
      */
     @CheckResult
     @SystemApi
@@ -451,17 +433,48 @@ public final class DomainVerificationManager {
      * The set will be ordered from lowest to highest priority.
      *
      * @param domain The host to query for. An invalid domain will result in an empty set.
-     *
-     * @hide
      */
     @SystemApi
     @NonNull
-    @RequiresPermission(android.Manifest.permission.UPDATE_DOMAIN_VERIFICATION_USER_SELECTION)
+    @RequiresPermission(anyOf={
+        android.Manifest.permission.UPDATE_DOMAIN_VERIFICATION_USER_SELECTION,
+        android.Manifest.permission.QUERY_DOMAIN_VERIFICATION
+    })
     public SortedSet<DomainOwner> getOwnersForDomain(@NonNull String domain) {
         try {
             Objects.requireNonNull(domain);
             final List<DomainOwner> orderedList = mDomainVerificationManager.getOwnersForDomain(
-                    domain, mContext.getUserId());
+                    domain, mContext.getUserId(), true /* =includeUnverifiedOwners */);
+            SortedSet<DomainOwner> set = new TreeSet<>(
+                    Comparator.comparingInt(orderedList::indexOf));
+            set.addAll(orderedList);
+            return set;
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * For the given domain, return all verified apps which are approved to open it.
+     *
+     * The set will be ordered from lowest to highest priority.
+     *
+     * Verified apps are those packages that have been auto-verified by the domain verification.
+     * If you desire to get a list of ALL owner packages, please use `getOwnersForDomain()` instead.
+     * Please refer to https://developer.android.com/training/app-links/verify-applinks for more
+     * information regarding various domain verification status.
+     *
+     * @param domain The host to query for. An invalid domain will result in an empty set.
+     */
+    @FlaggedApi(android.view.flags.Flags.FLAG_REDACT_WEB_OTP_SMS_API)
+    @SystemApi
+    @NonNull
+    @RequiresPermission(android.Manifest.permission.QUERY_DOMAIN_VERIFICATION)
+    public SortedSet<DomainOwner> getVerifiedOwnersForDomain(@NonNull String domain) {
+        try {
+            Objects.requireNonNull(domain);
+            final List<DomainOwner> orderedList = mDomainVerificationManager.getOwnersForDomain(
+                    domain, mContext.getUserId(), false /* =includeUnverifiedOwners */);
             SortedSet<DomainOwner> set = new TreeSet<>(
                     Comparator.comparingInt(orderedList::indexOf));
             set.addAll(orderedList);

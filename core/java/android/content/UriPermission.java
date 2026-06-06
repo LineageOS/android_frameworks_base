@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.net.Uri;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -38,14 +39,14 @@ public final class UriPermission implements Parcelable {
      */
     public static final long INVALID_TIME = Long.MIN_VALUE;
 
-    /** {@hide} */
+    @Hide
     public UriPermission(Uri uri, int modeFlags, long persistedTime) {
         mUri = uri;
         mModeFlags = modeFlags;
         mPersistedTime = persistedTime;
     }
 
-    /** {@hide} */
+    @Hide
     public UriPermission(Parcel in) {
         mUri = in.readParcelable(null, android.net.Uri.class);
         mModeFlags = in.readInt();

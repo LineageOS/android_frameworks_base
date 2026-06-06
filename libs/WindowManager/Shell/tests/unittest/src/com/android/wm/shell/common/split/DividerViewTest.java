@@ -19,18 +19,34 @@ import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 
 import static com.android.internal.config.sysui.SystemUiDeviceConfigFlags.CURSOR_HOVER_STATES_ENABLED;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyFloat;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.provider.DeviceConfig;
+import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.InsetsState;
 import android.view.MotionEvent;
+import android.view.SurfaceControlViewHost;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.widget.FrameLayout;
 
 import androidx.test.annotation.UiThreadTest;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -41,12 +57,14 @@ import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayImeController;
+import com.android.wm.shell.common.split.DividerSnapAlgorithm.SnapTarget;
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState;
 import com.android.wm.shell.splitscreen.SplitStatusBarHider;
 
 import com.google.android.msdl.domain.MSDLPlayer;
 
 import org.junit.Before;
+import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -65,6 +83,7 @@ public class DividerViewTest extends ShellTestCase {
     private @Mock Handler mHandler;
     private @Mock SplitStatusBarHider mStatusBarHider;
     private @Mock MSDLPlayer mMSDLPlayer;
+    private @Mock SnapTarget mSnapTarget;
     private FakeDesktopState mDesktopState;
     private SplitLayout mSplitLayout;
     private DividerView mDividerView;
@@ -84,6 +103,7 @@ public class DividerViewTest extends ShellTestCase {
         splitWindowManager.init(mSplitLayout, new InsetsState(), false /* isRestoring */,
                 mDesktopState);
         mDividerView = spy(splitWindowManager.getDividerView());
+        doReturn(mSnapTarget).when(mSplitLayout).findSnapTarget(anyInt(), anyFloat(), anyBoolean());
     }
 
     @Test
@@ -116,7 +136,111 @@ public class DividerViewTest extends ShellTestCase {
         verify(mSplitLayout, times(1)).onDoubleTappedDivider();
     }
 
+    @Test
+    @UiThreadTest
+    public void onTouch_moveWithoutDown_returnsFalse() {
+        // Simulate a move event without a preceding down event.
+        long eventTime = SystemClock.uptimeMillis();
+        MotionEvent moveEvent = getMotionEvent(eventTime, MotionEvent.ACTION_MOVE, 100, 100);
+
+        // The touch event should be ignored.
+        assertFalse(mDividerView.onTouch(mDividerView, moveEvent));
+
+        // Verify that no dragging operations were initiated.
+        verify(mSplitLayout, never()).onStartDragging();
+    }
+
+    @Test
+    @UiThreadTest
+    @Ignore("b/482156644")
+    public void onTouch_dragAndRelease_snapsToTarget() {
+        // Define touch coordinates.
+        final int startX = 100;
+        final int startY = 100;
+        final int touchSlop = ViewConfiguration.get(mContext).getScaledTouchSlop();
+        final int endX = startX + touchSlop + 50;
+
+        // Simulate a full drag gesture: DOWN -> MOVE -> UP.
+        long downTime = SystemClock.uptimeMillis();
+        MotionEvent downEvent = getMotionEvent(downTime, MotionEvent.ACTION_DOWN, startX, startY);
+        mDividerView.onTouch(mDividerView, downEvent);
+
+        // Verify dragging started, but the divider is not yet considered "moving".
+        verify(mSplitLayout).onStartDragging();
+        assertFalse(mDividerView.isMoving());
+
+        long moveTime = downTime + 10;
+        MotionEvent moveEvent = getMotionEvent(downTime, moveTime, MotionEvent.ACTION_MOVE, endX,
+                startY);
+        mDividerView.onTouch(mDividerView, moveEvent);
+
+        // Verify that after moving beyond the touch slop, the divider is "moving".
+        assertTrue(mDividerView.isMoving());
+
+        long upTime = moveTime + 10;
+        MotionEvent upEvent = getMotionEvent(downTime, upTime, MotionEvent.ACTION_UP, endX,
+                startY);
+        mDividerView.onTouch(mDividerView, upEvent);
+
+        // Verify that on release, the layout snaps to the calculated target.
+        verify(mSplitLayout).findSnapTarget(anyInt(), anyFloat(), anyBoolean());
+        verify(mSplitLayout).snapToTarget(anyInt(), any(SnapTarget.class));
+        // Verify dragging is finished.
+        assertFalse(mDividerView.isMoving());
+    }
+
+    @Test
+    @UiThreadTest
+    public void onTouch_tapWithoutMove_cancelsDragging() {
+        // Define touch coordinates.
+        final int startX = 100;
+        final int startY = 100;
+
+        // Simulate a tap gesture: DOWN -> UP, without a MOVE event.
+        long downTime = SystemClock.uptimeMillis();
+        MotionEvent downEvent = getMotionEvent(downTime, MotionEvent.ACTION_DOWN, startX, startY);
+        mDividerView.onTouch(mDividerView, downEvent);
+
+        long upTime = downTime + 10;
+        MotionEvent upEvent = getMotionEvent(downTime, upTime, MotionEvent.ACTION_UP, startX,
+                startY);
+        mDividerView.onTouch(mDividerView, upEvent);
+
+        // Verify that dragging was initiated but then cancelled because there was no move.
+        verify(mSplitLayout).onStartDragging();
+        verify(mSplitLayout).onDraggingCancelled();
+        // Verify that no snapping occurs for a simple tap.
+        verify(mSplitLayout, never()).findSnapTarget(anyInt(), anyFloat(), anyBoolean());
+        verify(mSplitLayout, never()).snapToTarget(anyInt(), any(SnapTarget.class));
+        // Verify dragging is finished.
+        assertFalse(mDividerView.isMoving());
+    }
+
+    @Test
+    @UiThreadTest
+    public void testDividerBarGravity() {
+        View dividerBar = mDividerView.findViewById(R.id.divider_bar);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) dividerBar.getLayoutParams();
+
+        // Vertical split (left-right split)
+        when(mSplitLayout.isLeftRightSplit()).thenReturn(true);
+        mDividerView.setup(mSplitLayout, mock(SplitWindowManager.class),
+                mock(SurfaceControlViewHost.class), new InsetsState(), mDesktopState);
+        assertEquals(Gravity.TOP, lp.gravity);
+
+        // Horizontal split (top-bottom split)
+        when(mSplitLayout.isLeftRightSplit()).thenReturn(false);
+        mDividerView.setup(mSplitLayout, mock(SplitWindowManager.class),
+                mock(SurfaceControlViewHost.class), new InsetsState(), mDesktopState);
+        assertEquals(Gravity.CENTER, lp.gravity);
+    }
+
     private static MotionEvent getMotionEvent(long eventTime, int action, float x, float y) {
+        return getMotionEvent(eventTime, eventTime, action, x, y);
+    }
+
+    private static MotionEvent getMotionEvent(long downTime, long eventTime, int action, float x,
+            float y) {
         MotionEvent.PointerProperties properties = new MotionEvent.PointerProperties();
         properties.id = 0;
         properties.toolType = MotionEvent.TOOL_TYPE_UNKNOWN;
@@ -127,7 +251,7 @@ public class DividerViewTest extends ShellTestCase {
         coords.x = x;
         coords.y = y;
 
-        return MotionEvent.obtain(eventTime, eventTime, action, 1,
+        return MotionEvent.obtain(downTime, eventTime, action, 1,
                 new MotionEvent.PointerProperties[]{properties},
                 new MotionEvent.PointerCoords[]{coords}, 0, 0, 1.0f, 1.0f, 0, 0,
                 InputDevice.SOURCE_TOUCHSCREEN, 0);

@@ -14,12 +14,14 @@
  * limitations under the License.
  */
 package com.android.server.usb.descriptors;
+import android.annotation.Hide;
+
 
 /**
- * @hide
  * A class for decoding information in Terminal Descriptors.
  * see termt10.pdf
  */
+@Hide
 public final class UsbTerminalTypes {
     private static final String TAG = "UsbTerminalTypes";
 

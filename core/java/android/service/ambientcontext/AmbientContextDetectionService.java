@@ -48,8 +48,6 @@ import java.util.function.Consumer;
  *          android:permission="android.permission.BIND_AMBIENT_CONTEXT_DETECTION_SERVICE">
  * </service>}
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public abstract class AmbientContextDetectionService extends Service {

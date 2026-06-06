@@ -26,6 +26,14 @@ flag {
 }
 
 flag {
+    name: "deprecate_old_query_events_api"
+    is_exported: true
+    namespace: "backstage_power"
+    description: "Feature flag to deprecate old event query API"
+    bug: "413479539"
+}
+
+flag {
     name: "get_app_bytes_by_data_type_api"
     is_exported: true
     namespace: "system_performance"
@@ -34,12 +42,21 @@ flag {
 }
 
 flag {
-    name: "get_app_art_managed_bytes"
-    namespace: "system_performance"
-    description: "Bug fixing flag for optional collection of app ART managed file stats"
-    bug: "395548922"
+    name: "add_report_event_metrics"
+    namespace: "backstage_power"
+    description: "Feature flag for newly added metrics for reportEvent API"
+    bug: "434247851"
     metadata {
-      purpose: PURPOSE_BUGFIX
+        purpose: PURPOSE_BUGFIX
     }
 }
 
+flag {
+    name: "enforce_caller_check_on_usage_reporting"
+    namespace: "backstage_power"
+    description: "Feature flag to enforce caller check on usage reporting APIs"
+    bug: "494770427"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

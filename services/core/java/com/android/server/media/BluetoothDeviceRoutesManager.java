@@ -18,9 +18,9 @@ package com.android.server.media;
 
 import static android.bluetooth.BluetoothAdapter.ACTIVE_DEVICE_AUDIO;
 
-import android.Manifest;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
 import android.bluetooth.BluetoothA2dp;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
@@ -37,15 +37,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.UserHandle;
 import android.text.TextUtils;
+import android.util.ArrayMap;
 import android.util.Log;
 import android.util.Slog;
 import android.util.SparseBooleanArray;
 
-import androidx.annotation.RequiresPermission;
-
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.media.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -53,9 +51,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * Maintains a list of connected {@link BluetoothDevice bluetooth devices} and allows their
@@ -63,12 +60,33 @@ import java.util.stream.Collectors;
  *
  * <p>This class also serves as ground truth for assigning {@link MediaRoute2Info#getId() route ids}
  * for bluetooth routes via {@link #getRouteIdForBluetoothAddress}.
+ *
+ * <p>Bluetooth devices have multiple possible states:
+ *
+ * <ul>
+ *   <li>Bonded devices are "paired" with this device. Bonding is a pre-requisite for connection.
+ *       Typically, the user needs to authorize bonding of new devices.
+ *   <li>Connected devices have an active connection with this device. Connection is a pre-requisite
+ *       for activation. Connection can happen automatically when a bonded bluetooth device becomes
+ *       visible to this device.
+ *   <li>Active bluetooth devices are visible to the audio framework and readily available for
+ *       routing. See {@link android.media.AudioManager#handleBluetoothActiveDeviceChanged}.
+ * </ul>
+ *
+ * <p>Note that a bluetooth device being active doesn't necessarily mean that the audio framework is
+ * routing audio to it, which is subject to routing policies.
  */
+@SuppressLint("MissingPermission") // We are in system_server.
 /* package */ class BluetoothDeviceRoutesManager {
     private static final String TAG = SystemMediaRoute2Provider.TAG;
 
     private static final String HEARING_AID_ROUTE_ID_PREFIX = "HEARING_AID_";
     private static final String LE_AUDIO_ROUTE_ID_PREFIX = "LE_AUDIO_";
+    private static final List<Integer> BT_DEVICE_TYPES =
+            List.of(
+                    MediaRoute2Info.TYPE_BLE_HEADSET,
+                    MediaRoute2Info.TYPE_HEARING_AID,
+                    MediaRoute2Info.TYPE_BLUETOOTH_A2DP);
 
     /** Interface for receiving events about Bluetooth routes changes. */
     interface BluetoothRoutesUpdatedListener {
@@ -84,6 +102,12 @@ import java.util.stream.Collectors;
         void onBroadcastSinkChanged();
     }
 
+    /**
+     * The lock is visible for tests to check that the lock is not held while calling the Bluetooth
+     * stack, which is known to cause deadlocks. See b/476306639.
+     */
+    @VisibleForTesting /* package */ final Object mLock = new Object();
+
     @NonNull
     private final AdapterStateChangedReceiver mAdapterStateChangedReceiver =
             new AdapterStateChangedReceiver();
@@ -92,8 +116,11 @@ import java.util.stream.Collectors;
     private final DeviceStateChangedReceiver mDeviceStateChangedReceiver =
             new DeviceStateChangedReceiver();
 
-    @NonNull private Map<String, BluetoothDevice> mAddressToBondedDevice = new HashMap<>();
-    @NonNull private final Map<String, BluetoothRouteInfo> mBluetoothRoutes = new HashMap<>();
+    @NonNull private Map<String, BluetoothDeviceHolder> mAddressToBondedDevice = new HashMap<>();
+
+    @NonNull
+    private final Map<String, BluetoothRouteInfo> mAddressToConnectedBluetoothRoutes =
+            new HashMap<>();
 
     @NonNull
     private final Context mContext;
@@ -159,64 +186,95 @@ import java.util.stream.Collectors;
     }
 
     /** Returns true if the given address corresponds to a currently-bonded Bluetooth device. */
-    public synchronized boolean containsBondedDeviceWithAddress(@Nullable String address) {
-        return mAddressToBondedDevice.containsKey(address);
-    }
-
-    @Nullable
-    public synchronized String getRouteIdForBluetoothAddress(@Nullable String address) {
-        BluetoothDevice bluetoothDevice = mAddressToBondedDevice.get(address);
-        return bluetoothDevice != null
-                ? getRouteIdForType(bluetoothDevice, getDeviceType(bluetoothDevice))
-                : null;
-    }
-
-    @Nullable
-    public synchronized String getNameForBluetoothAddress(@NonNull String address) {
-        BluetoothDevice bluetoothDevice = mAddressToBondedDevice.get(address);
-        return bluetoothDevice != null ? getDeviceName(bluetoothDevice) : null;
-    }
-
-    public synchronized void activateBluetoothDeviceWithAddress(String address) {
-        BluetoothRouteInfo btRouteInfo = mBluetoothRoutes.get(address);
-
-        if (btRouteInfo == null) {
-            Slog.w(TAG, "activateBluetoothDeviceWithAddress: Ignoring unknown address " + address);
-            return;
+    public boolean containsBondedDeviceWithAddress(@Nullable String address) {
+        synchronized (mLock) {
+            return mAddressToBondedDevice.containsKey(address);
         }
-        mBluetoothAdapter.setActiveDevice(btRouteInfo.mBtDevice, ACTIVE_DEVICE_AUDIO);
     }
 
-    public synchronized boolean isMediaOnlyRouteInBroadcast(@NonNull String routeId) {
-        for (BluetoothRouteInfo info : mBluetoothRoutes.values()) {
-            if (info.mRoute.getId().equals(routeId)) {
-                if (mBluetoothProfileMonitor.isMediaOnlyDeviceInBroadcast(info.mBtDevice)) {
-                    return true;
+    @Nullable
+    public String getRouteIdForBluetoothAddress(@Nullable String address) {
+        BluetoothDevice bluetoothDevice;
+        synchronized (mLock) {
+            var bluetoothDeviceHolder = mAddressToBondedDevice.get(address);
+            if (bluetoothDeviceHolder == null) {
+                return null;
+            }
+            bluetoothDevice = bluetoothDeviceHolder.mBluetoothDevice;
+        }
+        return getRouteIdForType(bluetoothDevice, getDeviceType(bluetoothDevice));
+    }
+
+    @Nullable
+    public String getNameForBluetoothAddress(@NonNull String address) {
+        synchronized (mLock) {
+            BluetoothDeviceHolder deviceHolder = mAddressToBondedDevice.get(address);
+            return deviceHolder != null ? deviceHolder.name : null;
+        }
+    }
+
+    public void activateBluetoothDeviceWithAddress(String address) {
+        BluetoothDevice btDevice;
+        synchronized (mLock) {
+            BluetoothRouteInfo btRouteInfo = mAddressToConnectedBluetoothRoutes.get(address);
+            if (btRouteInfo == null) {
+                Slog.w(
+                        TAG,
+                        "activateBluetoothDeviceWithAddress: Ignoring unknown address " + address);
+                return;
+            }
+            btDevice = btRouteInfo.mBtDevice;
+        }
+        mBluetoothAdapter.setActiveDevice(btDevice, ACTIVE_DEVICE_AUDIO);
+    }
+
+    public boolean isMediaOnlyRouteInBroadcast(@NonNull String routeId) {
+        BluetoothDevice btDevice = null;
+        synchronized (mLock) {
+            for (BluetoothRouteInfo info : mAddressToConnectedBluetoothRoutes.values()) {
+                if (info.mRoute.getId().equals(routeId)) {
+                    btDevice = info.mBtDevice;
+                    break;
                 }
             }
         }
-        return false;
+        return mBluetoothProfileMonitor.isMediaOnlyDeviceInBroadcast(btDevice);
     }
 
-    public synchronized boolean setRouteVolume(@NonNull String routeId, int volume) {
-        boolean volumeUpdated = false;
-        for (BluetoothRouteInfo info : mBluetoothRoutes.values()) {
-            if (info.mRoute.getId().equals(routeId)) {
-                // There could be multiple BT devices for the same route id, for example, LE Audio
-                // devices, hearing aids.
-                mBluetoothProfileMonitor.setDeviceVolume(
-                        info.mBtDevice, volume, /* isGroupOp= */ false);
-                volumeUpdated = true;
+    public boolean setRouteVolume(@NonNull String routeId, int volume) {
+        List<BluetoothDevice> btDevices = new ArrayList<>();
+        synchronized (mLock) {
+            for (BluetoothRouteInfo info : mAddressToConnectedBluetoothRoutes.values()) {
+                if (info.mRoute.getId().equals(routeId)) {
+                    btDevices.add(info.mBtDevice);
+                }
             }
         }
-        return volumeUpdated;
+        for (BluetoothDevice device : btDevices) {
+            // There could be multiple BT devices for the same route id, for example, LE Audio
+            // devices, hearing aids.
+            mBluetoothProfileMonitor.setDeviceVolume(device, volume, /* isGroupOp= */ false);
+        }
+        return !btDevices.isEmpty();
     }
 
     private void updateBluetoothRoutes() {
         Set<BluetoothDevice> bondedDevices = mBluetoothAdapter.getBondedDevices();
+        Map<String, BluetoothRouteInfo> newConnectedRoutes = new ArrayMap<>();
+        Map<String, BluetoothDeviceHolder> newBondedDevices = new ArrayMap<>();
+        for (BluetoothDevice device : Optional.ofNullable(bondedDevices).orElse(Set.of())) {
+            newBondedDevices.put(device.getAddress(), createHolderFor(device));
+            if (device.isConnected()) {
+                BluetoothRouteInfo newBtRoute =
+                        createBluetoothRoute(device, /* setVolume= */ false);
+                if (newBtRoute.mConnectedProfiles.size() > 0) {
+                    newConnectedRoutes.put(device.getAddress(), newBtRoute);
+                }
+            }
+        }
 
-        synchronized (this) {
-            mBluetoothRoutes.clear();
+        synchronized (mLock) {
+            mAddressToConnectedBluetoothRoutes.clear();
             if (bondedDevices == null) {
                 // Bonded devices is null upon running into a BluetoothAdapter error.
                 Log.w(TAG, "BluetoothAdapter.getBondedDevices returned null.");
@@ -225,20 +283,8 @@ import java.util.stream.Collectors;
             // We don't clear bonded devices if we receive a null getBondedDevices result, because
             // that probably means that the bluetooth stack ran into an issue. Not that all devices
             // have been unpaired.
-            mAddressToBondedDevice =
-                    bondedDevices.stream()
-                            .collect(
-                                    Collectors.toMap(
-                                            BluetoothDevice::getAddress, Function.identity()));
-            for (BluetoothDevice device : bondedDevices) {
-                if (device.isConnected()) {
-                    BluetoothRouteInfo newBtRoute =
-                            createBluetoothRoute(device, /* setVolume= */ false);
-                    if (newBtRoute.mConnectedProfiles.size() > 0) {
-                        mBluetoothRoutes.put(device.getAddress(), newBtRoute);
-                    }
-                }
-            }
+            mAddressToBondedDevice = newBondedDevices;
+            mAddressToConnectedBluetoothRoutes.putAll(newConnectedRoutes);
         }
     }
 
@@ -247,8 +293,8 @@ import java.util.stream.Collectors;
         List<MediaRoute2Info> routes = new ArrayList<>();
         Set<String> routeIds = new HashSet<>();
 
-        synchronized (this) {
-            for (BluetoothRouteInfo btRoute : mBluetoothRoutes.values()) {
+        synchronized (mLock) {
+            for (BluetoothRouteInfo btRoute : mAddressToConnectedBluetoothRoutes.values()) {
                 // See createBluetoothRoute for info on why we do this.
                 if (routeIds.add(btRoute.mRoute.getId())) {
                     routes.add(btRoute.mRoute);
@@ -274,7 +320,7 @@ import java.util.stream.Collectors;
         List<BluetoothDevice> deviceListForBroadcast = new ArrayList<>();
 
         // Check if routeInfo is in the target list, and prevent duplicated entries
-        for (BluetoothRouteInfo routeInfo : mBluetoothRoutes.values()) {
+        for (BluetoothRouteInfo routeInfo : mAddressToConnectedBluetoothRoutes.values()) {
             if (targetRouteIds.contains(routeInfo.mRoute.getId())
                     && !deviceListForBroadcast.contains(routeInfo.mBtDevice)) {
                 deviceListForBroadcast.add(routeInfo.mBtDevice);
@@ -301,12 +347,28 @@ import java.util.stream.Collectors;
         mBluetoothProfileMonitor.stopBroadcast();
     }
 
+    /** Returns whether {@link MediaRoute2Info} is info of Bluetooth route. */
+    protected boolean isBtRoute(@NonNull MediaRoute2Info mediaRoute2Info) {
+        return BT_DEVICE_TYPES.contains(mediaRoute2Info.getType());
+    }
+
     /**
      * Trigger {@link BluetoothProfileMonitor} to stop the broadcast, optionally making a new BT
      * device active.
+     *
+     * @param routeId id of the Bluetooth route to be set as active after broadcast stops.
      */
     protected void stopBroadcast(@Nullable String routeId) {
-        mBluetoothProfileMonitor.stopBroadcast(routeId);
+        Slog.d(TAG, "stopBroadcast: for route id " + routeId);
+        BluetoothDevice bluetoothDevice =
+                routeId == null
+                        ? null
+                        : mAddressToConnectedBluetoothRoutes.values().stream()
+                                .filter(routeInfo -> routeInfo.mRoute.getId().equals(routeId))
+                                .findFirst()
+                                .map(routeInfo -> routeInfo.mBtDevice)
+                                .orElse(null);
+        mBluetoothProfileMonitor.stopBroadcast(bluetoothDevice);
     }
 
     /**
@@ -314,11 +376,6 @@ import java.util.stream.Collectors;
      *
      * @return list of selected bluetooth route infos.
      */
-    @RequiresPermission(
-            allOf = {
-                Manifest.permission.BLUETOOTH_PRIVILEGED,
-                Manifest.permission.BLUETOOTH_CONNECT
-            })
     public List<MediaRoute2Info> getBroadcastingDeviceRoutes() {
         // Use HashSet to check and avoid duplicates devices with same routeId
         Set<String> routeIdSet = new HashSet<>();
@@ -397,10 +454,7 @@ import java.util.stream.Collectors;
     }
 
     private String getDeviceName(BluetoothDevice device) {
-        String deviceName =
-                Flags.enableUseOfBluetoothDeviceGetAliasForMr2infoGetName()
-                        ? device.getAlias()
-                        : device.getName();
+        String deviceName = device.getAlias();
         if (TextUtils.isEmpty(deviceName)) {
             deviceName = mContext.getResources().getText(R.string.unknownName).toString();
         }
@@ -451,16 +505,16 @@ import java.util.stream.Collectors;
 
     private void handleBluetoothAdapterStateChange(int state) {
         if (state == BluetoothAdapter.STATE_OFF || state == BluetoothAdapter.STATE_TURNING_OFF) {
-            synchronized (BluetoothDeviceRoutesManager.this) {
-                mBluetoothRoutes.clear();
+            synchronized (mLock) {
+                mAddressToConnectedBluetoothRoutes.clear();
             }
             notifyBluetoothRoutesUpdated();
         } else if (state == BluetoothAdapter.STATE_ON) {
             updateBluetoothRoutes();
 
             boolean shouldCallListener;
-            synchronized (BluetoothDeviceRoutesManager.this) {
-                shouldCallListener = !mBluetoothRoutes.isEmpty();
+            synchronized (mLock) {
+                shouldCallListener = !mAddressToConnectedBluetoothRoutes.isEmpty();
             }
 
             if (shouldCallListener) {
@@ -479,11 +533,7 @@ import java.util.stream.Collectors;
         @Override
         public void onReceive(Context context, Intent intent) {
             int state = intent.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1);
-            if (Flags.enableMr2ServiceNonMainBgThread()) {
-                mHandler.post(() -> handleBluetoothAdapterStateChange(state));
-            } else {
-                handleBluetoothAdapterStateChange(state);
-            }
+            mHandler.post(() -> handleBluetoothAdapterStateChange(state));
         }
     }
 
@@ -495,17 +545,20 @@ import java.util.stream.Collectors;
                 case BluetoothHearingAid.ACTION_CONNECTION_STATE_CHANGED:
                 case BluetoothLeAudio.ACTION_LE_AUDIO_CONNECTION_STATE_CHANGED:
                 case BluetoothDevice.ACTION_ALIAS_CHANGED:
-                    if (Flags.enableMr2ServiceNonMainBgThread()) {
-                        mHandler.post(
-                                () -> {
-                                    updateBluetoothRoutes();
-                                    notifyBluetoothRoutesUpdated();
-                                });
-                    } else {
-                        updateBluetoothRoutes();
-                        notifyBluetoothRoutesUpdated();
-                    }
+                    mHandler.post(
+                            () -> {
+                                updateBluetoothRoutes();
+                                notifyBluetoothRoutesUpdated();
+                            });
             }
         }
     }
+
+    private BluetoothDeviceHolder createHolderFor(BluetoothDevice bluetoothDevice) {
+        return new BluetoothDeviceHolder(
+                bluetoothDevice, getDeviceName(bluetoothDevice), bluetoothDevice.getAddress());
+    }
+
+    private record BluetoothDeviceHolder(
+            BluetoothDevice mBluetoothDevice, String name, String address) {}
 }

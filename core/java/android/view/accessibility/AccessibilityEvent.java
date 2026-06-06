@@ -17,6 +17,7 @@
 package android.view.accessibility;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -144,6 +145,7 @@ import java.util.List;
  *   <li>{@link #getFromIndex()} - The text change start index.</li>
  *   <li>{@link #getAddedCount()} - The number of added characters.</li>
  *   <li>{@link #getRemovedCount()} - The number of removed characters.</li>
+ *   <li>{@link #getTextChangeTypes()} - The type of text changes, if any.</li>
  * </ul>
  * </p>
  * <p>
@@ -434,7 +436,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
 
     private static final boolean DEBUG = Log.isLoggable(LOG_TAG, Log.DEBUG) && Build.IS_DEBUGGABLE;
 
-    /** @hide */
+    @Hide
     public static final boolean DEBUG_ORIGIN = false;
 
     /**
@@ -798,7 +800,6 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * @see AccessibilityNodeInfo#getChecked()
      * @see AccessibilityNodeInfo#setChecked(int)
      */
-    @FlaggedApi(Flags.FLAG_TRI_STATE_CHECKED)
     public static final int CONTENT_CHANGE_TYPE_CHECKED = 1 << 13;
 
     /**
@@ -938,7 +939,53 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      */
     public static final int WINDOWS_CHANGE_PIP = 1 << 10;
 
-    /** @hide */
+    /**
+     * Change type for {@link #TYPE_VIEW_TEXT_CHANGED} event indicating the type of the
+     * text change is not defined.
+     */
+    @FlaggedApi(Flags.FLAG_A11Y_TEXT_CHANGE_TYPES_API)
+    public static final int TEXT_CHANGE_TYPE_UNDEFINED = 0;
+
+    /**
+     * Change type for {@link #TYPE_VIEW_TEXT_CHANGED} event indicating that the text
+     * change occurred within an ongoing IME composition.
+     *
+     * <p>
+     * The text change occurred within an ongoing IME composition. This indicates
+     * the text is transient and not yet committed. For IMEs that predict text or
+     * requires multiple steps to compose a glyph or word, the TYPE_VIEW_TEXT_CHANGED
+     * event may appear as a replacement of the entire composing text rather than
+     * an incremental change. This flag helps services understand the nature of
+     * such intermediate text updates.
+     */
+    @FlaggedApi(Flags.FLAG_A11Y_TEXT_CHANGE_TYPES_API)
+    public static final int TEXT_CHANGE_TYPE_IN_COMPOSITION = 1 << 0;
+
+    /**
+     * Change type for {@link #TYPE_VIEW_TEXT_CHANGED} event indicating that the text
+     * change is the result of an IME committing its composing text.
+     *
+     * <p>
+     * The TYPE_VIEW_TEXT_CHANGED event may appear as a replacement of
+     * the text with an identical string, but this type can be a signal to
+     * accessibility services that this change represents text finalization.
+     */
+    @FlaggedApi(Flags.FLAG_A11Y_TEXT_CHANGE_TYPES_API)
+    public static final int TEXT_CHANGE_TYPE_COMMITTED_BY_IME = 1 << 1;
+
+    /**
+     * Change type for {@link #TYPE_VIEW_TEXT_CHANGED} event indicating that the text
+     * change was triggered by the user selecting a conversion suggestion from an IME.
+     *
+     * <p>
+     * This type provides a hint to accessibility services that the IME might also send
+     * a separate, more detailed event representing the selection itself. That event
+     * may provide more comprehensive information than this text change event.
+     */
+    @FlaggedApi(Flags.FLAG_A11Y_TEXT_CHANGE_TYPES_API)
+    public static final int TEXT_CHANGE_TYPE_CONVERSION_SUGGESTION_SELECTED_BY_IME = 1 << 2;
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "WINDOWS_CHANGE_" }, value = {
             WINDOWS_CHANGE_ADDED,
@@ -955,7 +1002,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
     })
     public @interface WindowsChangeTypes {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             flag = true,
@@ -978,10 +1025,11 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
                 CONTENT_CHANGE_TYPE_CHECKED,
                 CONTENT_CHANGE_TYPE_EXPANDED,
                 CONTENT_CHANGE_TYPE_SUPPLEMENTAL_DESCRIPTION,
+                CONTENT_CHANGE_TYPE_SORT_DIRECTION
             })
     public @interface ContentChangeTypes {}
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             flag = true,
@@ -994,7 +1042,21 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
             })
     public @interface SpeechStateChangeTypes {}
 
-    /** @hide */
+    @Hide
+    @FlaggedApi(Flags.FLAG_A11Y_TEXT_CHANGE_TYPES_API)
+    @Retention(RetentionPolicy.SOURCE)
+    @IntDef(
+            flag = true,
+            prefix = {"TEXT_CHANGE_TYPE_"},
+            value = {
+                TEXT_CHANGE_TYPE_UNDEFINED,
+                TEXT_CHANGE_TYPE_IN_COMPOSITION,
+                TEXT_CHANGE_TYPE_COMMITTED_BY_IME,
+                TEXT_CHANGE_TYPE_CONVERSION_SUGGESTION_SELECTED_BY_IME,
+            })
+    public @interface TextChangeTypes {}
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
             flag = true,
@@ -1074,6 +1136,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
     int mContentChangeTypes;
     int mWindowChangeTypes;
     int mSpeechStateChangeTypes;
+    int mTextChangeTypes;
 
     /**
      * The stack trace describing where this event originated from on the app side.
@@ -1081,9 +1144,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * Can be inspected(e.g. printed) from an
      * {@link android.accessibilityservice.AccessibilityService} to trace where particular events
      * are being dispatched from.
-     *
-     * @hide
      */
+    @Hide
     public StackTraceElement[] originStackTrace = null;
 
     private ArrayList<AccessibilityRecord> mRecords;
@@ -1129,6 +1191,9 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
         mContentChangeTypes = event.mContentChangeTypes;
         mSpeechStateChangeTypes = event.mSpeechStateChangeTypes;
         mWindowChangeTypes = event.mWindowChangeTypes;
+        if (Flags.a11yTextChangeTypesApi()) {
+            mTextChangeTypes = event.mTextChangeTypes;
+        }
         mEventTime = event.mEventTime;
         mPackageName = event.mPackageName;
         if (event.mRecords != null) {
@@ -1145,9 +1210,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * Sets if this instance is sealed.
      *
      * @param sealed Whether is sealed.
-     *
-     * @hide
      */
+    @Hide
     @Override
     public void setSealed(boolean sealed) {
         super.setSealed(sealed);
@@ -1171,7 +1235,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
     /**
      * Appends an {@link AccessibilityRecord} to the end of event records.
      *
-     * @param record The record to append.
+     * @param record The record to append. A null record is ignored.
      *
      * @throws IllegalStateException If called from an AccessibilityService.
      */
@@ -1179,6 +1243,9 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
         enforceNotSealed();
         if (mRecords == null) {
             mRecords = new ArrayList<AccessibilityRecord>();
+        }
+        if (record == null) {
+            return;
         }
         mRecords.add(record);
     }
@@ -1211,23 +1278,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * {@link #TYPE_WINDOW_CONTENT_CHANGED} event or {@link #TYPE_WINDOW_STATE_CHANGED}. A single
      * event may represent multiple change types.
      *
-     * @return The bit mask of change types. One or more of:
-     *         <ul>
-     *         <li>{@link #CONTENT_CHANGE_TYPE_CONTENT_DESCRIPTION}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_STATE_DESCRIPTION}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_SUBTREE}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_TEXT}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_PANE_TITLE}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_UNDEFINED}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_PANE_APPEARED}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_PANE_DISAPPEARED}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_DRAG_STARTED}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_DRAG_DROPPED}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_DRAG_CANCELLED}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_CONTENT_INVALID}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_ERROR}
-     *         <li>{@link #CONTENT_CHANGE_TYPE_ENABLED}
-     *         </ul>
+     * @return The bit mask of change types.
      */
     @ContentChangeTypes
     public int getContentChangeTypes() {
@@ -1258,12 +1309,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
                 return "CONTENT_CHANGE_TYPE_CONTENT_INVALID";
             case CONTENT_CHANGE_TYPE_ERROR: return "CONTENT_CHANGE_TYPE_ERROR";
             case CONTENT_CHANGE_TYPE_ENABLED: return "CONTENT_CHANGE_TYPE_ENABLED";
+            case CONTENT_CHANGE_TYPE_CHECKED: return "CONTENT_CHANGE_TYPE_CHECKED";
             default: {
-                if (Flags.triStateChecked()) {
-                    if (type == CONTENT_CHANGE_TYPE_CHECKED) {
-                        return "CONTENT_CHANGE_TYPE_CHECKED";
-                    }
-                }
                 if (Flags.a11yExpansionStateApi()) {
                     if (type == CONTENT_CHANGE_TYPE_EXPANDED) {
                         return "CONTENT_CHANGE_TYPE_EXPANDED";
@@ -1337,12 +1384,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * Gets the bit mask of the speech state signaled by a {@link #TYPE_SPEECH_STATE_CHANGE} event.
      *
      * @return The bit mask of speech change types.
-     *
-     * @see #SPEECH_STATE_SPEAKING_START
-     * @see #SPEECH_STATE_SPEAKING_END
-     * @see #SPEECH_STATE_LISTENING_START
-     * @see #SPEECH_STATE_LISTENING_END
      */
+    @SpeechStateChangeTypes
     public int getSpeechStateChangeTypes() {
         return mSpeechStateChangeTypes;
     }
@@ -1373,11 +1416,6 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * The sender is responsible for ensuring that  the state change types  make sense. For example,
      * the sender should not send
      * {@link #SPEECH_STATE_SPEAKING_START} and {@link #SPEECH_STATE_SPEAKING_END} together.
-     *
-     * @see #SPEECH_STATE_SPEAKING_START
-     * @see #SPEECH_STATE_SPEAKING_END
-     * @see #SPEECH_STATE_LISTENING_START
-     * @see #SPEECH_STATE_LISTENING_END
      */
     public void setSpeechStateChangeTypes(@SpeechStateChangeTypes int state) {
         enforceNotSealed();
@@ -1389,25 +1427,13 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * single event may represent multiple change types.
      *
      * @return The bit mask of change types.
-     *
-     * @see #WINDOWS_CHANGE_ADDED
-     * @see #WINDOWS_CHANGE_REMOVED
-     * @see #WINDOWS_CHANGE_TITLE
-     * @see #WINDOWS_CHANGE_BOUNDS
-     * @see #WINDOWS_CHANGE_LAYER
-     * @see #WINDOWS_CHANGE_ACTIVE
-     * @see #WINDOWS_CHANGE_FOCUSED
-     * @see #WINDOWS_CHANGE_ACCESSIBILITY_FOCUSED
-     * @see #WINDOWS_CHANGE_PARENT
-     * @see #WINDOWS_CHANGE_CHILDREN
-     * @see #WINDOWS_CHANGE_PIP
      */
     @WindowsChangeTypes
     public int getWindowChanges() {
         return mWindowChangeTypes;
     }
 
-    /** @hide  */
+    @Hide
     public void setWindowChanges(@WindowsChangeTypes int changes) {
         mWindowChangeTypes = changes;
     }
@@ -1432,6 +1458,47 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
             case WINDOWS_CHANGE_PIP: return "WINDOWS_CHANGE_PIP";
             default: return Integer.toHexString(type);
         }
+    }
+
+    /**
+     * Sets the bit mask of the text change types signaled by a
+     * {@link #TYPE_VIEW_TEXT_CHANGED} event.
+     * Providing these change types is optional. If it is not provided,
+     * it will default to {@link #TEXT_CHANGE_TYPE_UNDEFINED}.
+     */
+    @FlaggedApi(Flags.FLAG_A11Y_TEXT_CHANGE_TYPES_API)
+    public void setTextChangeTypes(@TextChangeTypes int types) {
+        enforceNotSealed();
+        mTextChangeTypes = types;
+    }
+
+    /**
+     * Gets the bit mask of the text change types signaled by a
+     * {@link #TYPE_VIEW_TEXT_CHANGED} event. A single event may represent
+     * multiple change types. Accessibility services can use these types
+     * to better understand the nature of text changes.
+     *
+     * @return The bit mask of change types.
+     */
+    @FlaggedApi(Flags.FLAG_A11Y_TEXT_CHANGE_TYPES_API)
+    @TextChangeTypes
+    public int getTextChangeTypes() {
+        return mTextChangeTypes;
+    }
+
+    private static String textChangeTypesToString(@TextChangeTypes int types) {
+        return BitUtils.flagsToString(types, AccessibilityEvent::singleTextChangeTypeToString);
+    }
+
+    private static String singleTextChangeTypeToString(int type) {
+        return switch (type) {
+            case TEXT_CHANGE_TYPE_UNDEFINED -> "TEXT_CHANGE_TYPE_UNDEFINED";
+            case TEXT_CHANGE_TYPE_IN_COMPOSITION -> "TEXT_CHANGE_TYPE_IN_COMPOSITION";
+            case TEXT_CHANGE_TYPE_COMMITTED_BY_IME -> "TEXT_CHANGE_TYPE_COMMITTED_BY_IME";
+            case TEXT_CHANGE_TYPE_CONVERSION_SUGGESTION_SELECTED_BY_IME ->
+                "TEXT_CHANGE_TYPE_CONVERSION_SUGGESTION_SELECTED_BY_IME";
+            default -> Integer.toHexString(type);
+        };
     }
 
     /**
@@ -1565,9 +1632,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
      * @param windowChangeTypes The changes to populate
      * @return An instance of a TYPE_WINDOWS_CHANGED, populated with the requested fields and with
      *         importantForAccessibility set to {@code true}.
-     *
-     * @hide
      */
+    @Hide
     public static AccessibilityEvent obtainWindowsChangedEvent(
             int displayId, int windowId, int windowChangeTypes) {
         final AccessibilityEvent event = new AccessibilityEvent(TYPE_WINDOWS_CHANGED);
@@ -1634,9 +1700,8 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
 
     /**
      * Clears the state of this instance.
-     *
-     * @hide
      */
+    @Hide
     @Override
     protected void clear() {
         super.clear();
@@ -1646,6 +1711,9 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
         mContentChangeTypes = 0;
         mWindowChangeTypes = 0;
         mSpeechStateChangeTypes = 0;
+        if (Flags.a11yTextChangeTypesApi()) {
+            mTextChangeTypes = 0;
+        }
         mPackageName = null;
         mEventTime = 0;
         if (mRecords != null) {
@@ -1669,6 +1737,9 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
         mContentChangeTypes = parcel.readInt();
         mWindowChangeTypes = parcel.readInt();
         mSpeechStateChangeTypes = parcel.readInt();
+        if (Flags.a11yTextChangeTypesApi()) {
+            mTextChangeTypes = parcel.readInt();
+        }
         mPackageName = TextUtils.CHAR_SEQUENCE_CREATOR.createFromParcel(parcel);
         mEventTime = parcel.readLong();
         mConnectionId = parcel.readInt();
@@ -1725,6 +1796,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
         record.mParcelableData = parcel.readParcelable(null);
         parcel.readList(record.mText, null, java.lang.CharSequence.class);
         record.mSourceWindowId = parcel.readInt();
+        record.mEmbeddingHostWindowId = parcel.readInt();
         record.mSourceNodeId = parcel.readLong();
         record.mSourceDisplayId = parcel.readInt();
         record.mSealed = (parcel.readInt() == 1);
@@ -1741,6 +1813,9 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
         parcel.writeInt(mContentChangeTypes);
         parcel.writeInt(mWindowChangeTypes);
         parcel.writeInt(mSpeechStateChangeTypes);
+        if (Flags.a11yTextChangeTypesApi()) {
+            parcel.writeInt(mTextChangeTypes);
+        }
         TextUtils.writeToParcel(mPackageName, parcel, 0);
         parcel.writeLong(mEventTime);
         parcel.writeInt(mConnectionId);
@@ -1793,6 +1868,7 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
         parcel.writeParcelable(record.mParcelableData, flags);
         parcel.writeList(record.mText);
         parcel.writeInt(record.mSourceWindowId);
+        parcel.writeInt(record.mEmbeddingHostWindowId);
         parcel.writeLong(record.mSourceNodeId);
         parcel.writeInt(record.mSourceDisplayId);
         parcel.writeInt(record.mSealed ? 1 : 0);
@@ -1825,6 +1901,13 @@ public final class AccessibilityEvent extends AccessibilityRecord implements Par
             builder.append("; WindowChangeTypes: ").append(
                     windowChangeTypesToString(mWindowChangeTypes));
         }
+        if (Flags.a11yTextChangeTypesApi()) {
+            if (!DEBUG_CONCISE_TOSTRING || mTextChangeTypes != 0) {
+                builder.append("; TextChangeTypes: ").append(
+                        textChangeTypesToString(mTextChangeTypes));
+            }
+        }
+
         super.appendTo(builder);
         if (DEBUG || DEBUG_CONCISE_TOSTRING) {
             if (!DEBUG_CONCISE_TOSTRING) {

@@ -16,11 +16,14 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
 import android.app.Instrumentation
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.MailAppHelper
+import com.android.wm.shell.Utils
 import org.junit.After
 import org.junit.Before
 import org.junit.Ignore
@@ -36,13 +39,18 @@ abstract class EnterDesktopViaMenuOfLiveOverviewTask : TestScenarioBase() {
 
     @Before
     fun setup() {
-        mailApp.open()
+        mailApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply {
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                },
+        )
     }
 
     @Test
     open fun desktopViaMenuOfLiveOverviewTask() {
-        tapl.getLaunchedAppState().switchToOverview()
-            .getCurrentTask().tapMenu().tapDesktopMenuItem()
+        Utils.switchToOverview(tapl, wmHelper).getCurrentTask().tapMenu().tapDesktopMenuItem()
     }
 
     @After

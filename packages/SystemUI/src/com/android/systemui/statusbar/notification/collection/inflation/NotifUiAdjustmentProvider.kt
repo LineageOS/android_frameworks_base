@@ -16,14 +16,14 @@
 
 package com.android.systemui.statusbar.notification.collection.inflation
 
-import android.app.NotificationChannel.SYSTEM_RESERVED_IDS
+import android.app.Notification
 import android.content.Context
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.HandlerExecutor
 import android.os.UserHandle
 import android.provider.Settings.Secure.SHOW_NOTIFICATION_SNOOZE
-import com.android.server.notification.Flags.screenshareNotificationHiding
+
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.settings.UserTracker
@@ -36,6 +36,7 @@ import com.android.systemui.statusbar.notification.collection.render.GroupMember
 import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionController
 import com.android.systemui.util.ListenerSet
 import com.android.systemui.util.settings.SecureSettings
+import com.android.systemui.util.time.SystemClock
 import javax.inject.Inject
 
 /**
@@ -53,6 +54,7 @@ constructor(
     private val sectionStyleProvider: SectionStyleProvider,
     private val userTracker: UserTracker,
     private val groupMembershipManager: GroupMembershipManager,
+    private val systemClock: SystemClock,
 ) {
     private val dirtyListeners = ListenerSet<Runnable>()
     private var isSnoozeSettingsEnabled = false
@@ -72,11 +74,9 @@ constructor(
     fun addDirtyListener(listener: Runnable) {
         if (dirtyListeners.isEmpty()) {
             lockscreenUserManager.addNotificationStateChangedListener(notifStateChangedListener)
-            if (screenshareNotificationHiding()) {
-                sensitiveNotifProtectionController.registerSensitiveStateListener(
-                    onSensitiveStateChangedListener
-                )
-            }
+            sensitiveNotifProtectionController.registerSensitiveStateListener(
+                onSensitiveStateChangedListener
+            )
             updateSnoozeEnabled()
             secureSettings.registerContentObserverForUserSync(
                 SHOW_NOTIFICATION_SNOOZE,
@@ -91,11 +91,9 @@ constructor(
         dirtyListeners.remove(listener)
         if (dirtyListeners.isEmpty()) {
             lockscreenUserManager.removeNotificationStateChangedListener(notifStateChangedListener)
-            if (screenshareNotificationHiding()) {
-                sensitiveNotifProtectionController.unregisterSensitiveStateListener(
-                    onSensitiveStateChangedListener
-                )
-            }
+            sensitiveNotifProtectionController.unregisterSensitiveStateListener(
+                onSensitiveStateChangedListener
+            )
             secureSettings.unregisterContentObserverSync(settingsObserver)
         }
     }
@@ -129,6 +127,13 @@ constructor(
         return isMinimizedSection && (isTopLevelEntry || isGroupSummary)
     }
 
+    private fun isPromotedNotifShowingFutureTime(notif: Notification): Boolean {
+        if (!notif.isPromotedOngoing) return false
+        if (notif.showsChronometer()) return false
+        if (!notif.showsTime()) return false
+        return notif.getWhen() > systemClock.currentTimeMillis()
+    }
+
     /**
      * Returns a adjustment object for the given entry. This can be compared to a previous instance
      * from the same notification using [NotifUiAdjustment.needReinflate] to determine if it should
@@ -143,17 +148,16 @@ constructor(
             isSnoozeEnabled = isSnoozeSettingsEnabled && !entry.isCanceled,
             isMinimized = isEntryMinimized(entry),
             redactionType =
-                if (
-                    screenshareNotificationHiding() &&
-                        sensitiveNotifProtectionController.shouldProtectNotification(entry)
-                ) {
+                if (sensitiveNotifProtectionController.shouldProtectNotification(entry)) {
                     REDACTION_TYPE_PUBLIC
                 } else {
                     lockscreenUserManager.getRedactionType(entry)
                 },
             isChildInGroup = entry.hasEverBeenGroupChild(),
             isGroupSummary = entry.hasEverBeenGroupSummary(),
-            summarization = entry.ranking.summarization,
-            isBundled = SYSTEM_RESERVED_IDS.contains(entry.ranking?.channel?.id),
+            summarization = entry.summarization,
+            isBundled = entry.isBundled,
+            isPromotedNotifShowingFutureTime =
+                isPromotedNotifShowingFutureTime(entry.sbn.notification),
         )
 }

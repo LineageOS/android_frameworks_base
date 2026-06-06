@@ -15,6 +15,8 @@
  */
 
 package android.media;
+import android.annotation.Hide;
+
 
 /**
  * Exception thrown when an operation on a MediaDrm object is attempted
@@ -25,9 +27,7 @@ public final class ResourceBusyException extends MediaDrmException {
         super(detailMessage);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ResourceBusyException(String message, int vendorError, int oemError, int context) {
         super(message, vendorError, oemError, context);
     }

@@ -31,49 +31,28 @@ android_library {
         "src/**/*.java",
         "src/**/*.kt",
     ],
-    exclude_srcs: [
-        "src/com/android/systemui/surfaceeffects/**/*.java",
-        "src/com/android/systemui/surfaceeffects/**/*.kt",
-    ],
 
     resource_dirs: [
         "res",
     ],
 
     static_libs: [
-        "androidx.core_core-animation",
-        "androidx.core_core-ktx",
-        "androidx.annotation_annotation",
-        "com_android_systemui_flags_lib",
-        "SystemUIShaderLib",
-        "WindowManager-Shell-shared",
         "//frameworks/libs/systemui:animationlib",
         "//frameworks/libs/systemui:com_android_systemui_shared_flags_lib",
-    ],
-
-    manifest: "AndroidManifest.xml",
-    kotlincflags: ["-Xjvm-default=all"],
-}
-
-android_library {
-    name: "SystemUIShaderLib",
-    use_resource_processor: true,
-
-    srcs: [
-        "src/com/android/systemui/surfaceeffects/**/*.java",
-        "src/com/android/systemui/surfaceeffects/**/*.kt",
-    ],
-
-    static_libs: [
+        "SurfaceEffectsViewLib",
+        "WindowManager-Shell-shared",
+        "WindowManager-Shell-shared-aidls",
+        "androidx.annotation_annotation",
+        "androidx.compose.runtime_runtime",
+        "androidx.core_core",
         "androidx.core_core-animation",
         "androidx.core_core-ktx",
-        "androidx.annotation_annotation",
+        "com.android.systemui.util.dimens_api",
+        "com_android_systemui_flags_lib",
+        "kotlinx_coroutines",
     ],
 
     manifest: "AndroidManifest.xml",
     kotlincflags: ["-Xjvm-default=all"],
-
-    // sdk_version must be specified, otherwise it compiles against private APIs.
-    min_sdk_version: "33",
-    sdk_version: "current",
+    strict_deps: "error",
 }

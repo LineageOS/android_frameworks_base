@@ -16,10 +16,10 @@
 
 package android.app.wallpaper;
 
-import static android.app.Flags.FLAG_LIVE_WALLPAPER_CONTENT_HANDLING;
-
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
+import android.app.Flags;
 import android.app.WallpaperInfo;
 import android.app.WallpaperManager;
 import android.app.WallpaperManager.ScreenOrientation;
@@ -40,6 +40,7 @@ import android.util.SparseArray;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import androidx.annotation.RequiresPermission;
 import com.android.modules.utils.TypedXmlPullParser;
 import com.android.modules.utils.TypedXmlSerializer;
 
@@ -65,7 +66,6 @@ import java.util.Objects;
  * component. Each {@link WallpaperDescription} can have distinct metadata.
  * </p>
  */
-@FlaggedApi(FLAG_LIVE_WALLPAPER_CONTENT_HANDLING)
 public final class WallpaperDescription implements Parcelable {
     private static final String TAG = "WallpaperDescription";
     private static final  String XML_TAG_CONTENT = "content";
@@ -152,7 +152,6 @@ public final class WallpaperDescription implements Parcelable {
     /**
      * @return the cropping for the current image as described in
      * {@link Builder#setCropHints(SparseArray)}
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -162,8 +161,8 @@ public final class WallpaperDescription implements Parcelable {
 
     /**
      * @return the subsamling size as described in {@link Builder#setSampleSize(float)}.
-     * @hide
      */
+    @Hide
     public float getSampleSize() {
         return mSampleSize;
     }
@@ -191,7 +190,7 @@ public final class WallpaperDescription implements Parcelable {
 
     ////// XML storage
 
-    /** @hide */
+    @Hide
     public void saveToXml(TypedXmlSerializer out) throws IOException, XmlPullParserException {
         if (mComponent != null) {
             out.attribute(null, "component", mComponent.flattenToShortString());
@@ -232,7 +231,7 @@ public final class WallpaperDescription implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static WallpaperDescription restoreFromXml(TypedXmlPullParser in) throws IOException,
             XmlPullParserException {
         final int outerDepth = in.getDepth();
@@ -405,13 +404,11 @@ public final class WallpaperDescription implements Parcelable {
         /**
          * Specify the component for this wallpaper.
          *
-         * <p>This method is hidden because only trusted apps should be able to specify the
-         * component, which names a wallpaper service to be started by the system.
-         * </p>
-         *
          * @param component component name, or {@code null} for static wallpaper
-         * @hide
          */
+        @SystemApi
+        @RequiresPermission(android.Manifest.permission.SET_WALLPAPER_COMPONENT)
+        @FlaggedApi(Flags.FLAG_ENABLE_WALLPAPER_DESCRIPTION_SET_COMPONENT)
         @NonNull
         public Builder setComponent(@Nullable ComponentName component) {
             mComponent = component;
@@ -515,7 +512,6 @@ public final class WallpaperDescription implements Parcelable {
          *                  parallax effect. If the map is empty or some entries are missing, the
          *                  system will apply a default strategy to position the wallpaper for
          *                  any unspecified screen dimensions.
-         * @hide
          */
         @NonNull
         @SystemApi
@@ -531,7 +527,6 @@ public final class WallpaperDescription implements Parcelable {
          *
          * @param cropHints map from {@link ScreenOrientation} to a sub-region of the image to
          *                  display for that screen orientation.
-         * @hide
          */
         @NonNull
         @SystemApi
@@ -546,8 +541,8 @@ public final class WallpaperDescription implements Parcelable {
          * height.
          *
          * @param sampleSize Sub-sampling value
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setSampleSize(float sampleSize) {
             mSampleSize = sampleSize;

@@ -16,6 +16,7 @@
 
 package android.media.audiofx;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -673,7 +674,6 @@ public class Visualizer {
     }
 
     /**
-     * @hide
      *
      * The OnServerDiedListener interface defines a method called by the Visualizer to indicate that
      * the connection to the native media server has been broken and that the Visualizer object will
@@ -681,9 +681,10 @@ public class Visualizer {
      * The client application can implement this interface and register the listener with the
      * {@link #setServerDiedListener(OnServerDiedListener)} method.
      */
+    @Hide
     public interface OnServerDiedListener  {
+
         /**
-         * @hide
          *
          * Method called when the native media server has died.
          * <p>If the native media server encounters a fatal error and needs to restart, the binder
@@ -692,16 +693,17 @@ public class Visualizer {
          * instance will fail with the error code {@link #DEAD_OBJECT}.  To restore functionality,
          * clients should {@link #release()} their old visualizer and create a new instance.
          */
+        @Hide
         void onServerDied();
     }
 
     /**
-     * @hide
      *
      * Registers an OnServerDiedListener interface.
      * <p>Call this method with a null listener to stop receiving server death notifications.
      * @return {@link #SUCCESS} in case of success,
      */
+    @Hide
     public int setServerDiedListener(@Nullable OnServerDiedListener listener) {
         synchronized (mListenerLock) {
             mServerDiedListener = listener;

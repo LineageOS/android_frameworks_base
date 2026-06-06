@@ -16,17 +16,24 @@
 
 package android.media.audiopolicy;
 
+import static android.Manifest.permission.RECORD_AUDIO;
+import static android.media.audio.Flags.FLAG_AUDIO_POLICY_BUILDERS_API;
+import static android.media.audio.Flags.audioPolicyBuildersApi;
 import static android.media.audiopolicy.Flags.FLAG_ENABLE_FADE_MANAGER_CONFIGURATION;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.companion.virtual.VirtualDeviceManager;
+import android.companion.virtual.VirtualDeviceParams;
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -63,7 +70,6 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * @hide
  * AudioPolicy provides access to the management of audio routing and audio focus.
  */
 @SystemApi
@@ -129,24 +135,29 @@ public class AudioPolicy {
 
     private final MediaProjection mProjection;
 
-    /** @hide */
+    @Hide
     public AudioPolicyConfig getConfig() { return mConfig; }
-    /** @hide */
+
+    @Hide
     public boolean hasFocusListener() { return mFocusListener != null; }
-    /** @hide */
+
+    @Hide
     public boolean isFocusPolicy() { return mIsFocusPolicy; }
-    /** @hide */
+
+    @Hide
     public boolean isTestFocusPolicy() {
         return mIsTestFocusPolicy;
     }
-    /** @hide */
+
+    @Hide
     public boolean isVolumeController() { return mVolCb != null; }
-    /** @hide */
+
+    @Hide
     public @Nullable MediaProjection getMediaProjection() {
         return mProjection;
     }
 
-    /** @hide */
+    @Hide
     public AttributionSource getAttributionSource() {
         return getAttributionSource(mContext);
     }
@@ -154,6 +165,29 @@ public class AudioPolicy {
     private static AttributionSource getAttributionSource(Context context) {
         return context == null
                 ? AttributionSource.myAttributionSource() : context.getAttributionSource();
+    }
+
+    /**
+     * Resolves the virtual deviceId owner for audio purposes.
+     *
+     * <p>Returns the {@code deviceId} if the virtual device has a custom audio policy,
+     * otherwise {@link Context#DEVICE_ID_DEFAULT}.
+     *
+     * @param context the Context to use for resolution
+     * @param deviceId the deviceId to resolve
+     * @return the resolved deviceId
+     */
+    @Hide
+    public static int resolveAudioOwnerVirtualDeviceId(@Nullable Context context, int deviceId) {
+        if (deviceId == Context.DEVICE_ID_DEFAULT || context == null) {
+            return Context.DEVICE_ID_DEFAULT;
+        }
+        VirtualDeviceManager vdm = context.getSystemService(VirtualDeviceManager.class);
+        if (vdm != null && vdm.getDevicePolicy(deviceId, VirtualDeviceParams.POLICY_TYPE_AUDIO)
+                == VirtualDeviceParams.DEVICE_POLICY_CUSTOM) {
+            return deviceId;
+        }
+        return Context.DEVICE_ID_DEFAULT;
     }
 
     /**
@@ -218,9 +252,8 @@ public class AudioPolicy {
             if (mix == null) {
                 throw new IllegalArgumentException("Illegal null AudioMix argument");
             }
-            if (android.permission.flags.Flags.deviceAwarePermissionApisEnabled()) {
-                mix.setVirtualDeviceId(getAttributionSource(mContext).getDeviceId());
-            }
+            mix.setVirtualDeviceId(resolveAudioOwnerVirtualDeviceId(
+                    mContext, getAttributionSource(mContext).getDeviceId()));
             mMixes.add(mix);
             return this;
         }
@@ -264,7 +297,6 @@ public class AudioPolicy {
         }
 
         /**
-         * @hide
          * Test method to declare whether this audio focus policy is for test purposes only.
          * Having a test policy registered will disable the current focus policy and replace it
          * with this test policy. When unregistered, the previous focus policy will be restored.
@@ -309,9 +341,8 @@ public class AudioPolicy {
          *
          * A MediaProjection that can project audio allows to register an audio
          * policy LOOPBACK|RENDER without the MODIFY_AUDIO_ROUTING permission.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setMediaProjection(@NonNull MediaProjection projection) {
             if (projection == null) {
@@ -367,13 +398,13 @@ public class AudioPolicy {
                 throw new IllegalStateException("Cannot alter unregistered AudioPolicy");
             }
             final ArrayList<AudioMix> zeMixes = new ArrayList<AudioMix>(mixes.size());
+            final int virtualDeviceId = resolveAudioOwnerVirtualDeviceId(
+                    mContext, getAttributionSource(mContext).getDeviceId());
             for (AudioMix mix : mixes) {
                 if (mix == null) {
                     throw new IllegalArgumentException("Illegal null AudioMix in attachMixes");
                 } else {
-                    if (android.permission.flags.Flags.deviceAwarePermissionApisEnabled()) {
-                        mix.setVirtualDeviceId(getAttributionSource(mContext).getDeviceId());
-                    }
+                    mix.setVirtualDeviceId(virtualDeviceId);
                     zeMixes.add(mix);
                 }
             }
@@ -412,13 +443,13 @@ public class AudioPolicy {
                 throw new IllegalStateException("Cannot alter unregistered AudioPolicy");
             }
             final ArrayList<AudioMix> zeMixes = new ArrayList<AudioMix>(mixes.size());
+            final int virtualDeviceId = resolveAudioOwnerVirtualDeviceId(
+                    mContext, getAttributionSource(mContext).getDeviceId());
             for (AudioMix mix : mixes) {
                 if (mix == null) {
                     throw new IllegalArgumentException("Illegal null AudioMix in detachMixes");
                 } else {
-                    if (android.permission.flags.Flags.deviceAwarePermissionApisEnabled()) {
-                        mix.setVirtualDeviceId(getAttributionSource(mContext).getDeviceId());
-                    }
+                    mix.setVirtualDeviceId(virtualDeviceId);
                     zeMixes.add(mix);
                 }
             }
@@ -471,7 +502,6 @@ public class AudioPolicy {
     }
 
     /**
-     * @hide
      * Configures the audio framework so that all audio streams originating from the given UID
      * can only come from a set of audio devices.
      * For this routing to be operational, a number of {@link AudioMix} instances must have been
@@ -519,7 +549,6 @@ public class AudioPolicy {
     }
 
     /**
-     * @hide
      * Removes audio device affinity previously set by
      * {@link #setUidDeviceAffinity(int, java.util.List)}.
      * @param uid UID of the application affected.
@@ -543,7 +572,6 @@ public class AudioPolicy {
     }
 
     /**
-     * @hide
      * Removes audio device affinity previously set by
      * {@link #setUserIdDeviceAffinity(int, java.util.List)}.
      * @param userId userId of the application affected, as obtained via
@@ -568,7 +596,6 @@ public class AudioPolicy {
     }
 
     /**
-     * @hide
      * Configures the audio framework so that all audio streams originating from the given user
      * can only come from a set of audio devices.
      * For this routing to be operational, a number of {@link AudioMix} instances must have been
@@ -615,14 +642,11 @@ public class AudioPolicy {
         }
     }
 
-    /** @hide */
+    @Hide
     public void reset() {
         setRegistration(null);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @NonNull
     public List<AudioMix> getMixes() {
@@ -645,7 +669,7 @@ public class AudioPolicy {
         sendMsg(MSG_POLICY_STATUS_CHANGE);
     }
 
-    /**@hide*/
+    @Hide
     public String getRegistration() {
         return mRegistrationId;
     }
@@ -658,7 +682,6 @@ public class AudioPolicy {
      * @return {@link AudioManager#SUCCESS} if the update was successful,
      *     {@link AudioManager#ERROR} otherwise
      * @throws IllegalStateException if the audio policy is not registered
-     * @hide
      */
     @FlaggedApi(FLAG_ENABLE_FADE_MANAGER_CONFIGURATION)
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
@@ -694,7 +717,6 @@ public class AudioPolicy {
      *     {@link AudioManager#ERROR} otherwise
      * @throws IllegalStateException if the audio policy is not registered
      * @see #setFadeManagerConfigurationForFocusLoss(FadeManagerConfiguration)
-     * @hide
      */
     @FlaggedApi(FLAG_ENABLE_FADE_MANAGER_CONFIGURATION)
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
@@ -726,7 +748,6 @@ public class AudioPolicy {
      * @throws IllegalStateException if the audio policy is not registered
      * @see #setFadeManagerConfigurationForFocusLoss(FadeManagerConfiguration)
      * @see #clearFadeManagerConfigurationForFocusLoss()
-     * @hide
      */
     @FlaggedApi(FLAG_ENABLE_FADE_MANAGER_CONFIGURATION)
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED)
@@ -921,7 +942,6 @@ public class AudioPolicy {
     }
 
     /**
-     * @hide
      * Causes the given audio focus owner to lose audio focus with
      * {@link android.media.AudioManager#AUDIOFOCUS_LOSS}, and be removed from the focus stack.
      * Unlike {@link #sendFocusLoss(AudioFocusInfo)}, the method causes the focus stack
@@ -933,6 +953,7 @@ public class AudioPolicy {
      * @see #getFocusStack()
      * @see #sendFocusLoss(AudioFocusInfo)
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
     public void sendFocusLossAndUpdate(@NonNull AudioFocusInfo focusLoser)
             throws IllegalStateException {
@@ -977,12 +998,46 @@ public class AudioPolicy {
      *     with {@link AudioManager#registerAudioPolicy(AudioPolicy)}.
      * @throws IllegalArgumentException
      */
+    @SuppressLint("AndroidFrameworkRequiresPermission")
     public AudioRecord createAudioRecordSink(AudioMix mix) throws IllegalArgumentException {
-        if (!policyReadyToUse()) {
-            Log.e(TAG, "Cannot create AudioRecord sink for AudioMix");
-            return null;
+        if (!audioPolicyBuildersApi()) {
+            if (!policyReadyToUse()) {
+                Log.e(TAG, "Cannot create AudioRecord sink for AudioMix");
+                return null;
+            }
+            checkMixReadyToUse(mix, false/*not for an AudioTrack*/);
+            // create an AudioFormat from the mix format compatible with recording, as the mix
+            // was defined for playback
+            AudioFormat mixFormat = new AudioFormat.Builder(mix.getFormat())
+                    .setChannelMask(AudioFormat.inChannelMaskFromOutChannelMask(
+                            mix.getFormat().getChannelMask()))
+                    .build();
+
+            AudioAttributes.Builder ab = new AudioAttributes.Builder()
+                    .setInternalCapturePreset(MediaRecorder.AudioSource.REMOTE_SUBMIX)
+                    .addTag(addressForTag(mix))
+                    .addTag(AudioRecord.SUBMIX_FIXED_VOLUME);
+            if (mix.isForCallRedirection()) {
+                ab.setForCallRedirection();
+            }
+
+            // create the AudioRecord, configured for loop back, using the same format as the mix
+            AudioRecord ar = new AudioRecord(ab.build(),
+                    mixFormat,
+                    // using stereo for buffer size to avoid the current poor support for masks
+                    AudioRecord.getMinBufferSize(mix.getFormat().getSampleRate(),
+                            AudioFormat.CHANNEL_IN_STEREO, mix.getFormat().getEncoding()),
+                    AudioManager.AUDIO_SESSION_ID_GENERATE
+            );
+            synchronized (mLock) {
+                if (mCaptors == null) {
+                    mCaptors = new ArrayList<>(1);
+                }
+                mCaptors.add(new WeakReference<AudioRecord>(ar));
+            }
+            return ar;
         }
-        checkMixReadyToUse(mix, false/*not for an AudioTrack*/);
+
         // create an AudioFormat from the mix format compatible with recording, as the mix
         // was defined for playback
         AudioFormat mixFormat = new AudioFormat.Builder(mix.getFormat())
@@ -990,28 +1045,17 @@ public class AudioPolicy {
                         mix.getFormat().getChannelMask()))
                 .build();
 
-        AudioAttributes.Builder ab = new AudioAttributes.Builder()
-                .setInternalCapturePreset(MediaRecorder.AudioSource.REMOTE_SUBMIX)
-                .addTag(addressForTag(mix))
-                .addTag(AudioRecord.SUBMIX_FIXED_VOLUME);
-        if (mix.isForCallRedirection()) {
-            ab.setForCallRedirection();
-        }
-        // create the AudioRecord, configured for loop back, using the same format as the mix
-        AudioRecord ar = new AudioRecord(ab.build(),
-                mixFormat,
-                AudioRecord.getMinBufferSize(mix.getFormat().getSampleRate(),
+        final AudioRecord.Builder audioRecordBuilder = new AudioRecord.Builder();
+        audioRecordBuilder
+                .setAudioAttributes(getRecordAudioAttributesForMix(mix, null))
+                .setAudioFormat(mixFormat)
+                .setBufferSizeInBytes(
                         // using stereo for buffer size to avoid the current poor support for masks
-                        AudioFormat.CHANNEL_IN_STEREO, mix.getFormat().getEncoding()),
-                AudioManager.AUDIO_SESSION_ID_GENERATE
-                );
-        synchronized (mLock) {
-            if (mCaptors == null) {
-                mCaptors = new ArrayList<>(1);
-            }
-            mCaptors.add(new WeakReference<AudioRecord>(ar));
-        }
-        return ar;
+                        AudioRecord.getMinBufferSize(mix.getFormat().getSampleRate(),
+                        AudioFormat.CHANNEL_IN_STEREO, mix.getFormat().getEncoding()))
+                .setSessionId(AudioManager.AUDIO_SESSION_ID_GENERATE);
+
+        return createAudioRecordSink(mix, audioRecordBuilder);
     }
 
     /**
@@ -1026,25 +1070,85 @@ public class AudioPolicy {
      * @throws IllegalArgumentException
      */
     public AudioTrack createAudioTrackSource(AudioMix mix) throws IllegalArgumentException {
+        if (!audioPolicyBuildersApi()) {
+            if (!policyReadyToUse()) {
+                Log.e(TAG, "Cannot create AudioTrack source for AudioMix");
+                return null;
+            }
+            checkMixReadyToUse(mix, true/*for an AudioTrack*/);
+
+            // create the AudioTrack, configured for loop back, using the same format as the mix
+            AudioTrack at = new AudioTrack(getTrackAudioAttributesForMix(mix, null),
+                    mix.getFormat(),
+                    AudioTrack.getMinBufferSize(mix.getFormat().getSampleRate(),
+                            mix.getFormat().getChannelMask(), mix.getFormat().getEncoding()),
+                    AudioTrack.MODE_STREAM,
+                    AudioManager.AUDIO_SESSION_ID_GENERATE
+            );
+            synchronized (mLock) {
+                if (mInjectors == null) {
+                    mInjectors = new ArrayList<>(1);
+                }
+                mInjectors.add(new WeakReference<AudioTrack>(at));
+            }
+            return at;
+        }
+
+        // keep legacy parameters for the builder
+        final AudioTrack.Builder audioTrackBuilder = new AudioTrack.Builder()
+                .setAudioAttributes(getTrackAudioAttributesForMix(mix, null))
+                .setAudioFormat(mix.getFormat())
+                .setBufferSizeInBytes(
+                        AudioTrack.getMinBufferSize(mix.getFormat().getSampleRate(),
+                                mix.getFormat().getChannelMask(), mix.getFormat().getEncoding()))
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .setSessionId(AudioManager.AUDIO_SESSION_ID_GENERATE)
+                .setEncapsulationMode(AudioTrack.ENCAPSULATION_MODE_NONE)
+                .setOffloadedPlayback(false);
+        return createAudioTrackSource(mix, audioTrackBuilder);
+    }
+
+    /**
+     * Create an {@link AudioTrack} instance that is associated with the given {@link AudioMix}.
+     * Audio buffers played through the created instance will be sent to the given mix to be
+     * recorded through the recording APIs.
+     *
+     * @param mix               a non-null {@link AudioMix} instance whose routing flags were
+     *                          defined with {@link AudioMix#ROUTE_FLAG_LOOP_BACK}, previously added
+     *                          to this policy.
+     * @param audioTrackBuilder a non-null {@link AudioTrack.Builder} to be used as the base
+     *                          configuration for the source {@link AudioTrack}.
+     * @return a new {@link AudioTrack} instance whose data format is the one defined in the
+     * {@link AudioMix}, or null if this policy was not successfully registered with
+     * {@link AudioManager#registerAudioPolicy(AudioPolicy)}.
+     * @throws IllegalArgumentException if the {@link AudioTrack} can't be created with the supplied
+     *                                  parameters.
+     */
+    @FlaggedApi(FLAG_AUDIO_POLICY_BUILDERS_API)
+    public @Nullable AudioTrack createAudioTrackSource(@NonNull AudioMix mix,
+            @NonNull AudioTrack.Builder audioTrackBuilder) {
+        Objects.requireNonNull(mix, "AudioMix cannot be null");
+        Objects.requireNonNull(audioTrackBuilder, "AudioTrack.Builder cannot be null");
+
         if (!policyReadyToUse()) {
             Log.e(TAG, "Cannot create AudioTrack source for AudioMix");
             return null;
         }
-        checkMixReadyToUse(mix, true/*for an AudioTrack*/);
-        // create the AudioTrack, configured for loop back, using the same format as the mix
-        AudioAttributes.Builder ab = new AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_VIRTUAL_SOURCE)
-                .addTag(addressForTag(mix));
-        if (mix.isForCallRedirection()) {
-            ab.setForCallRedirection();
+        checkMixReadyToUse(mix, true /* for an AudioTrack */);
+
+        audioTrackBuilder
+                .setAudioAttributes(
+                        getTrackAudioAttributesForMix(mix, audioTrackBuilder.getAudioAttributes()))
+                .setAudioFormat(mix.getFormat());
+
+        final AudioTrack at;
+        try {
+            at = audioTrackBuilder.build();
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to build AudioTrack source for AudioMix: " + e.getMessage());
+            throw new IllegalArgumentException("Failed to build AudioTrack.", e);
         }
-        AudioTrack at = new AudioTrack(ab.build(),
-                mix.getFormat(),
-                AudioTrack.getMinBufferSize(mix.getFormat().getSampleRate(),
-                        mix.getFormat().getChannelMask(), mix.getFormat().getEncoding()),
-                AudioTrack.MODE_STREAM,
-                AudioManager.AUDIO_SESSION_ID_GENERATE
-                );
+
         synchronized (mLock) {
             if (mInjectors == null) {
                 mInjectors = new ArrayList<>(1);
@@ -1055,8 +1159,103 @@ public class AudioPolicy {
     }
 
     /**
-     * @hide
+     * Create an {@link AudioRecord} instance that is associated with the given {@link AudioMix}.
+     * Audio buffers recorded through the created instance will contain the mix of the
+     * audio streams that fed the given mixer.
+     *
+     * @param mix               a non-null {@link AudioMix} instance whose routing flags were
+     *                          defined with {@link AudioMix#ROUTE_FLAG_LOOP_BACK}, previously
+     *                          added to this policy.
+     * @param audioRecordBuilder a non-null {@link AudioRecord.Builder} to be used as the base
+     *                          configuration for the sink {@link AudioRecord}.
+     * @return a new {@link AudioRecord} instance whose data format is the one defined in the
+     * {@link AudioMix}, or null if this policy was not successfully registered with
+     * {@link AudioManager#registerAudioPolicy(AudioPolicy)}.
+     * @throws IllegalArgumentException if the {@link AudioRecord} can't be created with the
+     *                                  supplied parameters.
      */
+    @FlaggedApi(FLAG_AUDIO_POLICY_BUILDERS_API)
+    @RequiresPermission(RECORD_AUDIO)
+    public @Nullable AudioRecord createAudioRecordSink(@NonNull AudioMix mix,
+            @NonNull AudioRecord.Builder audioRecordBuilder) {
+        Objects.requireNonNull(mix, "AudioMix cannot be null");
+        Objects.requireNonNull(audioRecordBuilder, "AudioRecord.Builder cannot be null");
+
+        if (!policyReadyToUse()) {
+            Log.e(TAG, "Cannot create AudioRecord sink for AudioMix");
+            return null;
+        }
+
+        checkMixReadyToUse(mix, false /* not for an AudioTrack */);
+
+        // create an AudioFormat from the mix format compatible with recording, as the mix
+        // was defined for playback
+        AudioFormat mixFormat = new AudioFormat.Builder(mix.getFormat())
+                .setChannelMask(AudioFormat.inChannelMaskFromOutChannelMask(
+                        mix.getFormat().getChannelMask()))
+                .build();
+
+        // create the AudioRecord, configured for loop back, using the same format as the mix
+        final AudioRecord ar;
+        try {
+            ar = audioRecordBuilder.setAudioAttributes(
+                    getRecordAudioAttributesForMix(mix, audioRecordBuilder.getAudioAttributes()))
+                    .setAudioFormat(mixFormat)
+                    .build();
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to build AudioRecord sink for AudioMix: " + e.getMessage());
+            throw new IllegalArgumentException("Failed to build AudioRecord.", e);
+        }
+
+        synchronized (mLock) {
+            if (mCaptors == null) {
+                mCaptors = new ArrayList<>(1);
+            }
+            mCaptors.add(new WeakReference<AudioRecord>(ar));
+        }
+        return ar;
+    }
+
+    private @NonNull AudioAttributes getTrackAudioAttributesForMix(@NonNull AudioMix mix,
+            @Nullable AudioAttributes presetAttributes) {
+        // reuse the existing AudioAttributes if already set
+        AudioAttributes.Builder ab;
+        if (presetAttributes == null) {
+            ab = new AudioAttributes.Builder();
+        } else {
+            ab = new AudioAttributes.Builder(presetAttributes);
+        }
+
+        // Set the mandatory AudioAttributes for injection: USAGE_VIRTUAL_SOURCE and routing tag
+        ab.setUsage(AudioAttributes.USAGE_VIRTUAL_SOURCE).addTag(addressForTag(mix));
+        if (mix.isForCallRedirection()) {
+            ab.setForCallRedirection();
+        }
+
+        return ab.build();
+    }
+
+    private @NonNull AudioAttributes getRecordAudioAttributesForMix(@NonNull AudioMix mix,
+            @Nullable AudioAttributes presetAttributes) {
+        // reuse the existing AudioAttributes if already set
+        AudioAttributes.Builder ab;
+        if (presetAttributes == null) {
+            ab = new AudioAttributes.Builder();
+        } else {
+            ab = new AudioAttributes.Builder(presetAttributes);
+        }
+
+        ab.setInternalCapturePreset(MediaRecorder.AudioSource.REMOTE_SUBMIX)
+                .addTag(addressForTag(mix))
+                .addTag(AudioRecord.SUBMIX_FIXED_VOLUME);
+        if (mix.isForCallRedirection()) {
+            ab.setForCallRedirection();
+        }
+
+        return ab.build();
+    }
+
+    @Hide
     public void invalidateCaptorsAndInjectors() {
         if (!policyReadyToUse()) {
             return;
@@ -1132,7 +1331,7 @@ public class AudioPolicy {
 
     /**
      * Callback class to receive volume change-related events.
-     * See {@link #Builder.setAudioPolicyVolumeCallback(AudioPolicyCallback)} to configure the
+     * See {@link Builder#setAudioPolicyVolumeCallback(AudioPolicyCallback)} to configure the
      * {@link AudioPolicy} to receive those events.
      *
      */
@@ -1154,7 +1353,7 @@ public class AudioPolicy {
     //==================================================
     // Callback interface
 
-    /** @hide */
+    @Hide
     public IAudioPolicyCallback cb() { return mPolicyCb; }
 
     private final IAudioPolicyCallback mPolicyCb = new IAudioPolicyCallback.Stub() {
@@ -1318,7 +1517,7 @@ public class AudioPolicy {
         return (textDump);
     }
 
-    /** @hide */
+    @Hide
     @IntDef({
         POLICY_STATUS_REGISTERED,
         POLICY_STATUS_UNREGISTERED

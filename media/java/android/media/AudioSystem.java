@@ -16,17 +16,18 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.TestApi;
 import android.bluetooth.BluetoothCodecConfig;
+import android.bluetooth.BluetoothCodecType;
 import android.bluetooth.BluetoothLeAudioCodecConfig;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.media.audio.Flags;
 import android.media.audio.common.AidlConversion;
 import android.media.audiofx.AudioEffect;
 import android.media.audiopolicy.AudioMix;
@@ -36,10 +37,14 @@ import android.os.Build;
 import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Vibrator;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
+import android.ravenwood.annotation.RavenwoodReplace;
 import android.telephony.TelephonyManager;
 import android.util.IntArray;
 import android.util.Log;
 import android.util.Pair;
+
 
 import com.android.internal.annotations.GuardedBy;
 
@@ -57,10 +62,9 @@ import java.util.Set;
  * THANK YOU FOR YOUR COOPERATION.
  */
 
-/**
- * @hide
- */
 @TestApi
+@RavenwoodKeepPartialClass
+@RavenwoodKeepStaticInitializer
 public class AudioSystem
 {
     private static final boolean DEBUG_VOLUME = false;
@@ -77,42 +81,93 @@ public class AudioSystem
      * If these are modified, please also update Settings.System.VOLUME_SETTINGS
      * and attrs.xml and AudioManager.java.
      */
-    /** @hide Used to identify the default audio stream volume */
+
+    /**
+     * Used to identify the default audio stream volume
+     */
     @TestApi
     public static final int STREAM_DEFAULT = -1;
-    /** @hide Used to identify the volume of audio streams for phone calls */
+
+    /**
+     * Used to identify the volume of audio streams for phone calls
+     */
+    @Hide
     public static final int STREAM_VOICE_CALL = 0;
-    /** @hide Used to identify the volume of audio streams for system sounds */
+
+    /**
+     * Used to identify the volume of audio streams for system sounds
+     */
+    @Hide
     public static final int STREAM_SYSTEM = 1;
-    /** @hide Used to identify the volume of audio streams for the phone ring and message alerts */
+
+    /**
+     * Used to identify the volume of audio streams for the phone ring and message alerts
+     */
+    @Hide
     public static final int STREAM_RING = 2;
-    /** @hide Used to identify the volume of audio streams for music playback */
+
+    /**
+     * Used to identify the volume of audio streams for music playback
+     */
+    @Hide
     public static final int STREAM_MUSIC = 3;
-    /** @hide Used to identify the volume of audio streams for alarms */
+
+    /**
+     * Used to identify the volume of audio streams for alarms
+     */
+    @Hide
     public static final int STREAM_ALARM = 4;
-    /** @hide Used to identify the volume of audio streams for notifications */
+
+    /**
+     * Used to identify the volume of audio streams for notifications
+     */
+    @Hide
     public static final int STREAM_NOTIFICATION = 5;
-    /** @hide
+
+    /**
      *  Used to identify the volume of audio streams for phone calls when connected on bluetooth
-     *  @deprecated use {@link #STREAM_VOICE_CALL} instead */
+     *  @deprecated use {@link #STREAM_VOICE_CALL} instead
+     */
+    @Hide
     public static final int STREAM_BLUETOOTH_SCO = 6;
-    /** @hide Used to identify the volume of audio streams for enforced system sounds in certain
-     * countries (e.g camera in Japan) */
+
+    /**
+     * Used to identify the volume of audio streams for enforced system sounds in certain
+     * countries (e.g camera in Japan)
+     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int STREAM_SYSTEM_ENFORCED = 7;
-    /** @hide Used to identify the volume of audio streams for DTMF tones */
-    public static final int STREAM_DTMF = 8;
-    /** @hide Used to identify the volume of audio streams exclusively transmitted through the
-     *  speaker (TTS) of the device */
-    public static final int STREAM_TTS = 9;
-    /** @hide Used to identify the volume of audio streams for accessibility prompts */
-    public static final int STREAM_ACCESSIBILITY = 10;
-    /** @hide Used to identify the volume of audio streams for virtual assistant */
-    public static final int STREAM_ASSISTANT = 11;
+
     /**
-     * @hide
+     * Used to identify the volume of audio streams for DTMF tones
+     */
+    @Hide
+    public static final int STREAM_DTMF = 8;
+
+    /**
+     * Used to identify the volume of audio streams exclusively transmitted through the
+     *  speaker (TTS) of the device
+     */
+    @Hide
+    public static final int STREAM_TTS = 9;
+
+    /**
+     * Used to identify the volume of audio streams for accessibility prompts
+     */
+    @Hide
+    public static final int STREAM_ACCESSIBILITY = 10;
+
+    /**
+     * Used to identify the volume of audio streams for virtual assistant
+     */
+    @Hide
+    public static final int STREAM_ASSISTANT = 11;
+
+    /**
      * @deprecated Use {@link #numStreamTypes()} instead
      */
+    @Hide
     public static final int NUM_STREAMS = 5;
 
     /*
@@ -123,39 +178,56 @@ public class AudioSystem
      * Do not un-hide or change to a numeric literal.
      */
 
-    /** Maximum value for AudioTrack channel count
-     * @hide
+    /**
+     * Maximum value for AudioTrack channel count
      */
+    @Hide
     public static final int OUT_CHANNEL_COUNT_MAX = native_getMaxChannelCount();
+
+    @RavenwoodReplace
     private static native int native_getMaxChannelCount();
+    private static int native_getMaxChannelCount$ravenwood() {
+        return 2;
+    }
 
-    /** Maximum value for sample rate, used by AudioFormat.
-     * @hide
+    /**
+     * Maximum value for sample rate, used by AudioFormat.
      */
+    @Hide
     public static final int SAMPLE_RATE_HZ_MAX = native_getMaxSampleRate();
+
+    @RavenwoodReplace
     private static native int native_getMaxSampleRate();
+    private static int native_getMaxSampleRate$ravenwood() {
+        return 48000;
+    }
 
-    /** Minimum value for sample rate, used by AudioFormat.
-     * @hide
+    /**
+     * Minimum value for sample rate, used by AudioFormat.
      */
+    @Hide
     public static final int SAMPLE_RATE_HZ_MIN = native_getMinSampleRate();
-    private static native int native_getMinSampleRate();
 
-    /** @hide */
+    @RavenwoodReplace
+    private static native int native_getMinSampleRate();
+    private static int native_getMinSampleRate$ravenwood() {
+        return 16000;
+    }
+
+    @Hide
     public static final int FCC_24 = 24; // fixed channel count 24; do not change.
 
     // Expose only the getter method publicly so we can change it in the future
     private static final int NUM_STREAM_TYPES = 12;
 
     /**
-     * @hide
      * @return total number of stream types
      */
     @UnsupportedAppUsage
     @TestApi
     public static final int getNumStreamTypes() { return NUM_STREAM_TYPES; }
 
-    /** @hide */
+    @Hide
     public static final String[] STREAM_NAMES = new String[] {
         "STREAM_VOICE_CALL",
         "STREAM_SYSTEM",
@@ -172,50 +244,62 @@ public class AudioSystem
     };
 
     /**
-     * @hide
      * Sets the microphone mute on or off.
      *
      * @param on set <var>true</var> to mute the microphone;
      *           <var>false</var> to turn mute off
      * @return command completion status see AUDIO_STATUS_OK, see AUDIO_STATUS_ERROR
      */
+    @Hide
     @UnsupportedAppUsage
     public static native int muteMicrophone(boolean on);
 
     /**
-     * @hide
      * Checks whether the microphone mute is on or off.
      *
      * @return true if microphone is muted, false if it's not
      */
+    @Hide
     @UnsupportedAppUsage
     public static native boolean isMicrophoneMuted();
 
     /* modes for setPhoneState, must match AudioSystem.h audio_mode */
-    /** @hide */
+
+    @Hide
     public static final int MODE_INVALID            = -2;
-    /** @hide */
+
+    @Hide
     public static final int MODE_CURRENT            = -1;
-    /** @hide */
+
+    @Hide
     public static final int MODE_NORMAL             = 0;
-    /** @hide */
+
+    @Hide
     public static final int MODE_RINGTONE           = 1;
-    /** @hide */
+
+    @Hide
     public static final int MODE_IN_CALL            = 2;
-    /** @hide */
+
+    @Hide
     public static final int MODE_IN_COMMUNICATION   = 3;
-    /** @hide */
+
+    @Hide
     public static final int MODE_CALL_SCREENING     = 4;
-    /** @hide */
+
+    @Hide
     public static final int MODE_CALL_REDIRECT     = 5;
-    /** @hide */
+
+    @Hide
     public static final int MODE_COMMUNICATION_REDIRECT  = 6;
-    /** @hide */
+
+    @Hide
     public static final int MODE_ASSISTANT_CONVERSATION  = 7;
-    /** @hide */
+
+    @Hide
     public static final int NUM_MODES               = 8;
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static String modeToString(int mode) {
         switch (mode) {
             case MODE_CURRENT: return "MODE_CURRENT";
@@ -233,45 +317,61 @@ public class AudioSystem
     }
 
     /* Formats for A2DP codecs, must match system/audio-base.h audio_format_t */
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_FORMAT_INVALID        = 0xFFFFFFFF;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_FORMAT_DEFAULT        = 0;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_FORMAT_AAC            = 0x04000000;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_FORMAT_SBC            = 0x1F000000;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_FORMAT_APTX           = 0x20000000;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_FORMAT_APTX_HD        = 0x21000000;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_FORMAT_LDAC           = 0x23000000;
-    /** @hide */
+
+    @Hide
+    public static final int AUDIO_FORMAT_LHDC           = 0x28000000;
+
+    @Hide
     public static final int AUDIO_FORMAT_LC3            = 0x2B000000;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_FORMAT_OPUS           = 0x08000000;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_FORMAT_OPUS_HI_RES    = 0x08000001;
 
-    /** @hide */
-    @IntDef(flag = false, prefix = "AUDIO_FORMAT_", value = {
-            AUDIO_FORMAT_INVALID,
-            AUDIO_FORMAT_DEFAULT,
-            AUDIO_FORMAT_AAC,
-            AUDIO_FORMAT_SBC,
-            AUDIO_FORMAT_APTX,
-            AUDIO_FORMAT_APTX_HD,
-            AUDIO_FORMAT_LDAC,
-            AUDIO_FORMAT_LC3,
-            AUDIO_FORMAT_OPUS,
-            AUDIO_FORMAT_OPUS_HI_RES,
-           }
-    )
+    @Hide
+    @IntDef(
+            flag = false,
+            prefix = "AUDIO_FORMAT_",
+            value = {
+                AUDIO_FORMAT_INVALID,
+                AUDIO_FORMAT_DEFAULT,
+                AUDIO_FORMAT_AAC,
+                AUDIO_FORMAT_SBC,
+                AUDIO_FORMAT_APTX,
+                AUDIO_FORMAT_APTX_HD,
+                AUDIO_FORMAT_LDAC,
+                AUDIO_FORMAT_LHDC,
+                AUDIO_FORMAT_LC3,
+                AUDIO_FORMAT_OPUS,
+                AUDIO_FORMAT_OPUS_HI_RES,
+            })
     @Retention(RetentionPolicy.SOURCE)
     public @interface AudioFormatNativeEnumForBtCodec {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "AUDIO_FORMAT_", value = {
         AUDIO_FORMAT_LC3,
         AUDIO_FORMAT_OPUS,
@@ -281,21 +381,27 @@ public class AudioSystem
     @Retention(RetentionPolicy.SOURCE)
     public @interface AudioFormatNativeEnumForBtLeAudioCodec {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "DEVICE_", value = {
             DEVICE_OUT_BLUETOOTH_A2DP,
             DEVICE_OUT_BLE_HEADSET,
-            DEVICE_OUT_BLE_BROADCAST}
+            DEVICE_OUT_BLE_BROADCAST,
+            DEVICE_OUT_BLE_HEARING_AID}
     )
     @Retention(RetentionPolicy.SOURCE)
     public @interface BtOffloadDeviceType {}
 
     //TODO b/396350294 : remove when BluetoothLeCodecConfig.SOURCE_CODEC_TYPE_OPUS_HI_RES is public
     private static final int BLUETOOTH_LE_AUDIO_CODEC_CONFIG_SOURCE_CODEC_TYPE_OPUS_HI_RES = 2;
+
+    //TODO b/415848542: replace with BluetoothCodecType.CODEC_ID_LHDC
+    //Remove with a2dpCreateCodecTypeFromIdApi flag
+    private static final int BLUETOOTH_CODEC_CONFIG_SOURCE_CODEC_TYPE_LHDC = 7;
+
     /**
-     * @hide
      * Convert audio format enum values to Bluetooth codec values
      */
+    @Hide
     public static int audioFormatToBluetoothSourceCodec(
             @AudioFormatNativeEnumForBtCodec int audioFormat) {
         switch (audioFormat) {
@@ -304,7 +410,7 @@ public class AudioSystem
             case AUDIO_FORMAT_APTX: return BluetoothCodecConfig.SOURCE_CODEC_TYPE_APTX;
             case AUDIO_FORMAT_APTX_HD: return BluetoothCodecConfig.SOURCE_CODEC_TYPE_APTX_HD;
             case AUDIO_FORMAT_LDAC: return BluetoothCodecConfig.SOURCE_CODEC_TYPE_LDAC;
-            case AUDIO_FORMAT_LC3: return BluetoothCodecConfig.SOURCE_CODEC_TYPE_LC3;
+            case AUDIO_FORMAT_LHDC: return BLUETOOTH_CODEC_CONFIG_SOURCE_CODEC_TYPE_LHDC;
             case AUDIO_FORMAT_OPUS: return BluetoothCodecConfig.SOURCE_CODEC_TYPE_OPUS;
             default:
                 Log.e(TAG, "Unknown audio format 0x" + Integer.toHexString(audioFormat)
@@ -314,9 +420,40 @@ public class AudioSystem
     }
 
     /**
-     * @hide
+     * @param audioFormat the audio format to convert to codec ID.
+     * @return the codec ID, or -1 if unknown
+     */
+    @Hide
+    public static long audioFormatToBluetoothA2dpSourceCodec(
+            @AudioFormatNativeEnumForBtCodec int audioFormat) {
+        return switch (audioFormat) {
+            case AUDIO_FORMAT_AAC -> BluetoothCodecType.CODEC_ID_AAC;
+            case AUDIO_FORMAT_SBC -> BluetoothCodecType.CODEC_ID_SBC;
+            case AUDIO_FORMAT_APTX -> BluetoothCodecType.CODEC_ID_APTX;
+            case AUDIO_FORMAT_APTX_HD -> BluetoothCodecType.CODEC_ID_APTX_HD;
+            case AUDIO_FORMAT_LDAC -> {
+                if (com.android.bluetooth.flags.Flags.a2dpLdacApi()) {
+                    yield BluetoothCodecType.CODEC_ID_SONY_LDAC;
+                }
+                yield BluetoothCodecType.CODEC_ID_LDAC;
+            }
+            case AUDIO_FORMAT_OPUS -> BluetoothCodecType.CODEC_ID_OPUS;
+            case AUDIO_FORMAT_LHDC -> BluetoothCodecType.CODEC_ID_LHDCV5;
+            default -> {
+                Log.e(
+                        TAG,
+                        "Unknown audio format 0x"
+                                + Integer.toHexString(audioFormat)
+                                + " for conversion to BT codec");
+                yield -1;
+            }
+        };
+    }
+
+    /**
      * Convert audio format enum values to Bluetooth LE audio codec values
      */
+    @Hide
     public static int audioFormatToBluetoothLeAudioSourceCodec(
             @AudioFormatNativeEnumForBtLeAudioCodec int audioFormat) {
         switch (audioFormat) {
@@ -332,42 +469,47 @@ public class AudioSystem
     }
 
     /**
-     * @hide
-     * Convert an A2DP Bluetooth codec to an audio format enum
-     * @param btCodec the codec to convert.
+     * @param codecId the codec to convert.
      * @return the audio format, or {@link #AUDIO_FORMAT_DEFAULT} if unknown
      */
+    @Hide
     public static @AudioFormatNativeEnumForBtCodec int bluetoothA2dpCodecToAudioFormat(
-            int btCodec) {
-        switch (btCodec) {
-            case BluetoothCodecConfig.SOURCE_CODEC_TYPE_SBC:
-                return AudioSystem.AUDIO_FORMAT_SBC;
-            case BluetoothCodecConfig.SOURCE_CODEC_TYPE_AAC:
-                return AudioSystem.AUDIO_FORMAT_AAC;
-            case BluetoothCodecConfig.SOURCE_CODEC_TYPE_APTX:
-                return AudioSystem.AUDIO_FORMAT_APTX;
-            case BluetoothCodecConfig.SOURCE_CODEC_TYPE_APTX_HD:
-                return AudioSystem.AUDIO_FORMAT_APTX_HD;
-            case BluetoothCodecConfig.SOURCE_CODEC_TYPE_LDAC:
-                return AudioSystem.AUDIO_FORMAT_LDAC;
-            case BluetoothCodecConfig.SOURCE_CODEC_TYPE_LC3:
-                return AudioSystem.AUDIO_FORMAT_LC3;
-            case BluetoothCodecConfig.SOURCE_CODEC_TYPE_OPUS:
-                return AudioSystem.AUDIO_FORMAT_OPUS;
-            default:
-                Log.e(TAG, "Unknown A2DP BT codec 0x" + Integer.toHexString(btCodec)
-                        + " for conversion to audio format");
-                // TODO returning DEFAULT is the current behavior, should this return INVALID?
-                return AudioSystem.AUDIO_FORMAT_DEFAULT;
+            long codecId) {
+        if (codecId == BluetoothCodecType.CODEC_ID_SBC) {
+            return AudioSystem.AUDIO_FORMAT_SBC;
         }
+        if (codecId == BluetoothCodecType.CODEC_ID_AAC) {
+            return AudioSystem.AUDIO_FORMAT_AAC;
+        }
+        if (codecId == BluetoothCodecType.CODEC_ID_APTX) {
+            return AudioSystem.AUDIO_FORMAT_APTX;
+        }
+        if (codecId == BluetoothCodecType.CODEC_ID_APTX_HD) {
+            return AudioSystem.AUDIO_FORMAT_APTX_HD;
+        }
+        if (com.android.bluetooth.flags.Flags.a2dpLdacApi()) {
+            if (codecId == BluetoothCodecType.CODEC_ID_SONY_LDAC) {
+                return AudioSystem.AUDIO_FORMAT_LDAC;
+            }
+        } else if (codecId == (BluetoothCodecType.CODEC_ID_LDAC & 0xFFFFFFFFL)) {
+            return AudioSystem.AUDIO_FORMAT_LDAC;
+        }
+        if (codecId == BluetoothCodecType.CODEC_ID_OPUS) {
+            return AudioSystem.AUDIO_FORMAT_OPUS;
+        }
+        if (codecId == BluetoothCodecType.CODEC_ID_LHDCV5) {
+            return AudioSystem.AUDIO_FORMAT_LHDC;
+        }
+        Log.e(TAG, "Unknown A2DP BT codec: " + codecId + " for conversion to audio format");
+        return AudioSystem.AUDIO_FORMAT_DEFAULT;
     }
 
     /**
-     * @hide
      * Convert a LE Audio Bluetooth codec to an audio format enum
      * @param btCodec the codec to convert.
      * @return the audio format, or {@link #AUDIO_FORMAT_DEFAULT} if unknown
      */
+    @Hide
     public static @AudioFormatNativeEnumForBtCodec int bluetoothLeCodecToAudioFormat(int btCodec) {
         switch (btCodec) {
             case BluetoothLeAudioCodecConfig.SOURCE_CODEC_TYPE_LC3:
@@ -385,9 +527,10 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Convert a native audio format integer constant to a string.
      */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static String audioFormatToString(int audioFormat) {
         switch (audioFormat) {
             case /* AUDIO_FORMAT_INVALID         */ 0xFFFFFFFF:
@@ -602,90 +745,126 @@ public class AudioSystem
                 return "AUDIO_FORMAT_IAMF_BASE_ENHANCED_FLAC";
             case /* AUDIO_FORMAT_IAMF_BASE_ENHANCED_PCM */  0x34040008:
                 return "AUDIO_FORMAT_IAMF_BASE_ENHANCED_PCM";
+            case /* AUDIO_FORMAT_APTX_ADAPTIVE_PLUS */ 0x35000000:
+                return "AUDIO_FORMAT_APTX_ADAPTIVE_PLUS";
             default:
                 return "AUDIO_FORMAT_(" + audioFormat + ")";
         }
     }
 
     /* Routing bits for the former setRouting/getRouting API */
-    /** @hide @deprecated */
+
+    /**
+     * @deprecated
+     */
+    @Hide
     @Deprecated public static final int ROUTE_EARPIECE          = (1 << 0);
-    /** @hide @deprecated */
+
+    /**
+     * @deprecated
+     */
+    @Hide
     @Deprecated public static final int ROUTE_SPEAKER           = (1 << 1);
-    /** @hide @deprecated use {@link #ROUTE_BLUETOOTH_SCO} */
+
+    /**
+     * @deprecated use {@link #ROUTE_BLUETOOTH_SCO}
+     */
+    @Hide
     @Deprecated public static final int ROUTE_BLUETOOTH = (1 << 2);
-    /** @hide @deprecated */
+
+    /**
+     * @deprecated
+     */
+    @Hide
     @Deprecated public static final int ROUTE_BLUETOOTH_SCO     = (1 << 2);
-    /** @hide @deprecated */
+
+    /**
+     * @deprecated
+     */
+    @Hide
     @Deprecated public static final int ROUTE_HEADSET           = (1 << 3);
-    /** @hide @deprecated */
+
+    /**
+     * @deprecated
+     */
+    @Hide
     @Deprecated public static final int ROUTE_BLUETOOTH_A2DP    = (1 << 4);
-    /** @hide @deprecated */
+
+    /**
+     * @deprecated
+     */
+    @Hide
     @Deprecated public static final int ROUTE_ALL               = 0xFFFFFFFF;
 
     // Keep in sync with system/media/audio/include/system/audio.h
-    /**  @hide */
+
+    @Hide
     public static final int AUDIO_SESSION_ALLOCATE = 0;
 
     /**
-     * @hide
      * Checks whether the specified stream type is active.
      *
      * return true if any track playing on this stream is active.
      */
+    @Hide
     @UnsupportedAppUsage
     public static native boolean isStreamActive(int stream, int inPastMs);
 
     /**
-     * @hide
      * Checks whether the specified stream type is active on a remotely connected device. The notion
      * of what constitutes a remote device is enforced by the audio policy manager of the platform.
      *
      * return true if any track playing on this stream is active on a remote device.
      */
+    @Hide
     public static native boolean isStreamActiveRemotely(int stream, int inPastMs);
 
     /**
-     * @hide
      * Checks whether the specified audio source is active.
      *
      * return true if any recorder using this source is currently recording
      */
+    @Hide
     @UnsupportedAppUsage
     public static native boolean isSourceActive(int source);
 
     /**
-     * @hide
      * Returns a new unused audio session ID
      */
+    @Hide
     public static native int newAudioSessionId();
 
     /**
-     * @hide
      * Returns a new unused audio player ID
      */
+    @Hide
     public static native int newAudioPlayerId();
 
     /**
-     * @hide
      * Returns a new unused audio recorder ID
      */
+    @Hide
     public static native int newAudioRecorderId();
 
 
     /**
-     * @hide
      * Sets a group generic audio configuration parameters. The use of these parameters
      * are platform dependent, see libaudio
      *
      * param keyValuePairs  list of parameters key value pairs in the form:
      *    key1=value1;key2=value2;...
      */
+    @Hide
     @UnsupportedAppUsage
+    @RavenwoodReplace(reason = "Updating audio HAL can be safely considered a noop on host")
     public static native int setParameters(String keyValuePairs);
 
+    @Hide
+    public static int setParameters$ravenwood(String keyValuePairs) {
+        return 0;
+    }
+
     /**
-     * @hide
      * Gets a group generic audio configuration parameters. The use of these parameters
      * are platform dependent, see libaudio
      *
@@ -693,23 +872,37 @@ public class AudioSystem
      * return value: list of parameters key value pairs in the form:
      *    key1=value1;key2=value2;...
      */
+    @Hide
     @UnsupportedAppUsage
     public static native String getParameters(String keys);
 
     // These match the enum AudioError in frameworks/base/core/jni/android_media_AudioSystem.cpp
-    /** @hide Command successful or Media server restarted. see ErrorCallback */
+
+    /**
+     * Command successful or Media server restarted. see ErrorCallback
+     */
+    @Hide
     public static final int AUDIO_STATUS_OK = 0;
-    /** @hide Command failed or unspecified audio error.  see ErrorCallback */
+
+    /**
+     * Command failed or unspecified audio error.  see ErrorCallback
+     */
+    @Hide
     public static final int AUDIO_STATUS_ERROR = 1;
-    /** @hide Media server died. see ErrorCallback */
+
+    /**
+     * Media server died. see ErrorCallback
+     */
+    @Hide
     public static final int AUDIO_STATUS_SERVER_DIED = 100;
 
     // all accesses must be synchronized (AudioSystem.class)
     private static ErrorCallback sErrorCallback;
 
-    /** @hide
+    /**
      * Handles the audio error callback.
      */
+    @Hide
     public interface ErrorCallback
     {
         /*
@@ -723,10 +916,10 @@ public class AudioSystem
     };
 
     /**
-     * @hide
      * Registers a callback to be invoked when an error occurs.
      * @param cb the callback to run
      */
+    @Hide
     @UnsupportedAppUsage
     public static void setErrorCallback(ErrorCallback cb)
     {
@@ -751,10 +944,10 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Handles events from the audio policy manager about dynamic audio policies
      * @see android.media.audiopolicy.AudioPolicy
      */
+    @Hide
     public interface DynamicPolicyCallback
     {
         void onDynamicPolicyMixStateUpdate(String regId, int state);
@@ -766,7 +959,7 @@ public class AudioSystem
     // all accesses must be synchronized (AudioSystem.class)
     private static DynamicPolicyCallback sDynPolicyCallback;
 
-    /** @hide */
+    @Hide
     public static void setDynamicPolicyCallback(DynamicPolicyCallback cb)
     {
         synchronized (AudioSystem.class) {
@@ -794,10 +987,10 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Handles events from the audio policy manager about recording events
      * @see android.media.AudioManager.AudioRecordingCallback
      */
+    @Hide
     public interface AudioRecordingCallback
     {
         /**
@@ -827,7 +1020,7 @@ public class AudioSystem
     // all accesses must be synchronized (AudioSystem.class)
     private static AudioRecordingCallback sRecordingCallback;
 
-    /** @hide */
+    @Hide
     public static void setRecordingCallback(AudioRecordingCallback cb) {
         synchronized (AudioSystem.class) {
             sRecordingCallback = cb;
@@ -880,7 +1073,7 @@ public class AudioSystem
                     // The cached audio patches in AudioManager is not up-to-date.
                     // Reset audio port generation to ensure callback side can
                     // get up-to-date audio port information.
-                    AudioManager.resetAudioPortGeneration();
+                    AudioManager.resetAudioPatchPortGeneration();
                 }
             }
             // TODO receive package name from native
@@ -890,9 +1083,9 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Handles events from the audio policy manager about routing events
      */
+    @Hide
     public interface RoutingUpdateCallback {
         /**
          * Callback to notify a routing update event occurred
@@ -903,7 +1096,7 @@ public class AudioSystem
     @GuardedBy("AudioSystem.class")
     private static RoutingUpdateCallback sRoutingUpdateCallback;
 
-    /** @hide */
+    @Hide
     public static void setRoutingCallback(RoutingUpdateCallback cb) {
         synchronized (AudioSystem.class) {
             sRoutingUpdateCallback = cb;
@@ -924,9 +1117,9 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Handles requests from the audio policy manager to (re-)initialize the volume ranges
      */
+    @Hide
     public interface VolumeRangeInitRequestCallback {
         /**
          * Callback to notify volume ranges need to be initialized
@@ -937,7 +1130,7 @@ public class AudioSystem
     @GuardedBy("AudioSystem.class")
     private static VolumeRangeInitRequestCallback sVolRangeInitReqCallback;
 
-    /** @hide */
+    @Hide
     public static void setVolumeRangeInitRequestCallback(VolumeRangeInitRequestCallback cb) {
         synchronized (AudioSystem.class) {
             sVolRangeInitReqCallback = cb;
@@ -961,24 +1154,32 @@ public class AudioSystem
      * Error codes used by public APIs (AudioTrack, AudioRecord, AudioManager ...)
      * Must be kept in sync with frameworks/base/core/jni/android_media_AudioErrors.h
      */
-    /** @hide */
+
+    @Hide
     public static final int SUCCESS            = 0;
-    /** @hide */
+
+    @Hide
     public static final int ERROR              = -1;
-    /** @hide */
+
+    @Hide
     public static final int BAD_VALUE          = -2;
-    /** @hide */
+
+    @Hide
     public static final int INVALID_OPERATION  = -3;
-    /** @hide */
+
+    @Hide
     public static final int PERMISSION_DENIED  = -4;
-    /** @hide */
+
+    @Hide
     public static final int NO_INIT            = -5;
-    /** @hide */
+
+    @Hide
     public static final int DEAD_OBJECT        = -6;
-    /** @hide */
+
+    @Hide
     public static final int WOULD_BLOCK        = -7;
 
-    /** @hide */
+    @Hide
     @IntDef({
             SUCCESS,
             ERROR,
@@ -993,13 +1194,14 @@ public class AudioSystem
     public @interface AudioSystemError {}
 
     /**
-     * @hide
      * Convert an int error value to its String value for readability.
      * Accepted error values are the java AudioSystem errors, matching android_media_AudioErrors.h,
      * which map onto the native status_t type.
      * @param error one of the java AudioSystem errors
      * @return a human-readable string
      */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static String audioSystemErrorToString(@AudioSystemError int error) {
         switch(error) {
             case SUCCESS:
@@ -1031,132 +1233,199 @@ public class AudioSystem
     // audio device definitions: must be kept in sync with values
     // in system/media/audio/include/system/audio-hal-enums.h
     //
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_NONE = 0x0;
     // reserved bits
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_BIT_IN = 0x80000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_BIT_DEFAULT = 0x40000000;
     // output devices, be sure to update AudioManager.java also
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_EARPIECE = 0x1;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_SPEAKER = 0x2;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_WIRED_HEADSET = 0x4;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_WIRED_HEADPHONE = 0x8;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_BLUETOOTH_SCO = 0x10;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_BLUETOOTH_SCO_HEADSET = 0x20;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_BLUETOOTH_SCO_CARKIT = 0x40;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_BLUETOOTH_A2DP = 0x80;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES = 0x100;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER = 0x200;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_AUX_DIGITAL = 0x400;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_HDMI = DEVICE_OUT_AUX_DIGITAL;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_ANLG_DOCK_HEADSET = 0x800;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_DGTL_DOCK_HEADSET = 0x1000;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_USB_ACCESSORY = 0x2000;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_USB_DEVICE = 0x4000;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_REMOTE_SUBMIX = 0x8000;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_TELEPHONY_TX = 0x10000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_LINE = 0x20000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_HDMI_ARC = 0x40000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_HDMI_EARC = 0x40001;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_SPDIF = 0x80000;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_FM = 0x100000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_AUX_LINE = 0x200000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_SPEAKER_SAFE = 0x400000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_IP = 0x800000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_MULTICHANNEL_GROUP = 0x800001;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_BUS = 0x1000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_PROXY = 0x2000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_USB_HEADSET = 0x4000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_HEARING_AID = 0x8000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_ECHO_CANCELLER = 0x10000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_BLE_HEADSET = 0x20000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_BLE_SPEAKER = 0x20000001;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_OUT_BLE_BROADCAST = 0x20000002;
 
-    /** @hide */
+    @Hide
+    public static final int DEVICE_OUT_BLE_HEARING_AID = 0x20000004;
+
+    @Hide
+    public static final int DEVICE_OUT_BLE_CENTRAL = 0x20000008;
+
+    @Hide
     public static final int DEVICE_OUT_DEFAULT = DEVICE_BIT_DEFAULT;
 
     // Deprecated in R because multiple device types are no longer accessed as a bit mask.
     // Removing this will get lint warning about changing hidden apis.
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_OUT_ALL_USB = (DEVICE_OUT_USB_ACCESSORY |
                                                   DEVICE_OUT_USB_DEVICE |
                                                   DEVICE_OUT_USB_HEADSET);
 
-    /** @hide */
+    @Hide
     public static final Set<Integer> DEVICE_OUT_ALL_SET;
-    /** @hide */
-    public static final Set<Integer> DEVICE_OUT_ALL_A2DP_SET;
-    /** @hide */
-    public static final Set<Integer> DEVICE_OUT_ALL_SCO_SET;
-    /** @hide */
-    public static final Set<Integer> DEVICE_OUT_ALL_USB_SET;
-    /** @hide */
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static final Set<Integer> DEVICE_OUT_ALL_A2DP_SET = Set.of(DEVICE_OUT_BLUETOOTH_A2DP,
+            DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES, DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER);
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static final Set<Integer> DEVICE_OUT_ALL_SCO_SET = Set.of(DEVICE_OUT_BLUETOOTH_SCO,
+            DEVICE_OUT_BLUETOOTH_SCO_HEADSET, DEVICE_OUT_BLUETOOTH_SCO_CARKIT);
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static final Set<Integer> DEVICE_OUT_ALL_USB_SET =
+            Set.of(DEVICE_OUT_USB_ACCESSORY, DEVICE_OUT_USB_DEVICE, DEVICE_OUT_USB_HEADSET);
+
+    @Hide
     public static final Set<Integer> DEVICE_OUT_ALL_HDMI_SYSTEM_AUDIO_SET;
-    /** @hide */
+
+    @Hide
     public static final Set<Integer> DEVICE_ALL_HDMI_SYSTEM_AUDIO_AND_SPEAKER_SET;
-    /** @hide */
-    public static final Set<Integer> DEVICE_OUT_ALL_BLE_SET;
-    /** @hide */
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static final Set<Integer> DEVICE_OUT_ALL_BLE_SET =
+            Set.of(DEVICE_OUT_BLE_HEADSET, DEVICE_OUT_BLE_SPEAKER, DEVICE_OUT_BLE_BROADCAST,
+                    DEVICE_OUT_BLE_HEARING_AID);
+
+    @Hide
     public static final Set<Integer> DEVICE_OUT_PICK_FOR_VOLUME_SET;
-    /** @hide */
+
+    @Hide
     public static final Set<Integer> DEVICE_OUT_ALL_BLE_UNICAST_SET;
+
+    @Hide
+    public static final Set<Integer> DEVICE_OUT_ALL_BLE_CENTRAL_SET =
+            Set.of(DEVICE_OUT_BLE_CENTRAL);
+
 
     static {
         DEVICE_OUT_ALL_SET = new HashSet<>();
@@ -1194,22 +1463,9 @@ public class AudioSystem
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_BLE_HEADSET);
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_BLE_SPEAKER);
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_BLE_BROADCAST);
+        DEVICE_OUT_ALL_SET.add(DEVICE_OUT_BLE_HEARING_AID);
+        DEVICE_OUT_ALL_SET.add(DEVICE_OUT_BLE_CENTRAL);
         DEVICE_OUT_ALL_SET.add(DEVICE_OUT_DEFAULT);
-
-        DEVICE_OUT_ALL_A2DP_SET = new HashSet<>();
-        DEVICE_OUT_ALL_A2DP_SET.add(DEVICE_OUT_BLUETOOTH_A2DP);
-        DEVICE_OUT_ALL_A2DP_SET.add(DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES);
-        DEVICE_OUT_ALL_A2DP_SET.add(DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER);
-
-        DEVICE_OUT_ALL_SCO_SET = new HashSet<>();
-        DEVICE_OUT_ALL_SCO_SET.add(DEVICE_OUT_BLUETOOTH_SCO);
-        DEVICE_OUT_ALL_SCO_SET.add(DEVICE_OUT_BLUETOOTH_SCO_HEADSET);
-        DEVICE_OUT_ALL_SCO_SET.add(DEVICE_OUT_BLUETOOTH_SCO_CARKIT);
-
-        DEVICE_OUT_ALL_USB_SET = new HashSet<>();
-        DEVICE_OUT_ALL_USB_SET.add(DEVICE_OUT_USB_ACCESSORY);
-        DEVICE_OUT_ALL_USB_SET.add(DEVICE_OUT_USB_DEVICE);
-        DEVICE_OUT_ALL_USB_SET.add(DEVICE_OUT_USB_HEADSET);
 
         DEVICE_OUT_ALL_HDMI_SYSTEM_AUDIO_SET = new HashSet<>();
         DEVICE_OUT_ALL_HDMI_SYSTEM_AUDIO_SET.add(DEVICE_OUT_AUX_LINE);
@@ -1221,14 +1477,10 @@ public class AudioSystem
         DEVICE_ALL_HDMI_SYSTEM_AUDIO_AND_SPEAKER_SET.addAll(DEVICE_OUT_ALL_HDMI_SYSTEM_AUDIO_SET);
         DEVICE_ALL_HDMI_SYSTEM_AUDIO_AND_SPEAKER_SET.add(DEVICE_OUT_SPEAKER);
 
-        DEVICE_OUT_ALL_BLE_SET = new HashSet<>();
-        DEVICE_OUT_ALL_BLE_SET.add(DEVICE_OUT_BLE_HEADSET);
-        DEVICE_OUT_ALL_BLE_SET.add(DEVICE_OUT_BLE_SPEAKER);
-        DEVICE_OUT_ALL_BLE_SET.add(DEVICE_OUT_BLE_BROADCAST);
-
         DEVICE_OUT_ALL_BLE_UNICAST_SET = new HashSet<>();
         DEVICE_OUT_ALL_BLE_UNICAST_SET.add(DEVICE_OUT_BLE_HEADSET);
         DEVICE_OUT_ALL_BLE_UNICAST_SET.add(DEVICE_OUT_BLE_SPEAKER);
+        DEVICE_OUT_ALL_BLE_UNICAST_SET.add(DEVICE_OUT_BLE_HEARING_AID);
 
         DEVICE_OUT_PICK_FOR_VOLUME_SET = new HashSet<>();
         DEVICE_OUT_PICK_FOR_VOLUME_SET.add(DEVICE_OUT_WIRED_HEADSET);
@@ -1245,95 +1497,157 @@ public class AudioSystem
         DEVICE_OUT_PICK_FOR_VOLUME_SET.add(DEVICE_OUT_BLE_HEADSET);
         DEVICE_OUT_PICK_FOR_VOLUME_SET.add(DEVICE_OUT_BLE_SPEAKER);
         DEVICE_OUT_PICK_FOR_VOLUME_SET.add(DEVICE_OUT_BLE_BROADCAST);
+        DEVICE_OUT_PICK_FOR_VOLUME_SET.add(DEVICE_OUT_BLE_HEARING_AID);
     }
 
     // input devices
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_COMMUNICATION = DEVICE_BIT_IN | 0x1;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_AMBIENT = DEVICE_BIT_IN | 0x2;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_BUILTIN_MIC = DEVICE_BIT_IN | 0x4;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_BLUETOOTH_SCO_HEADSET = DEVICE_BIT_IN | 0x8;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_WIRED_HEADSET = DEVICE_BIT_IN | 0x10;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_AUX_DIGITAL = DEVICE_BIT_IN | 0x20;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_HDMI = DEVICE_IN_AUX_DIGITAL;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_VOICE_CALL = DEVICE_BIT_IN | 0x40;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_TELEPHONY_RX = DEVICE_IN_VOICE_CALL;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_BACK_MIC = DEVICE_BIT_IN | 0x80;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_REMOTE_SUBMIX = DEVICE_BIT_IN | 0x100;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_ANLG_DOCK_HEADSET = DEVICE_BIT_IN | 0x200;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_DGTL_DOCK_HEADSET = DEVICE_BIT_IN | 0x400;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_USB_ACCESSORY = DEVICE_BIT_IN | 0x800;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_USB_DEVICE = DEVICE_BIT_IN | 0x1000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_FM_TUNER = DEVICE_BIT_IN | 0x2000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_TV_TUNER = DEVICE_BIT_IN | 0x4000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_LINE = DEVICE_BIT_IN | 0x8000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_SPDIF = DEVICE_BIT_IN | 0x10000;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_BLUETOOTH_A2DP = DEVICE_BIT_IN | 0x20000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_LOOPBACK = DEVICE_BIT_IN | 0x40000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_IP = DEVICE_BIT_IN | 0x80000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_BUS = DEVICE_BIT_IN | 0x100000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_PROXY = DEVICE_BIT_IN | 0x1000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_USB_HEADSET = DEVICE_BIT_IN | 0x2000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_BLUETOOTH_BLE = DEVICE_BIT_IN | 0x4000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_HDMI_ARC = DEVICE_BIT_IN | 0x8000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_HDMI_EARC = DEVICE_BIT_IN | 0x8000001;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_ECHO_REFERENCE = DEVICE_BIT_IN | 0x10000000;
-    /** @hide */
+
+    @Hide
     public static final int DEVICE_IN_BLE_HEADSET = DEVICE_BIT_IN | 0x20000000;
-    /** @hide */
+
+    @Hide
+    public static final int DEVICE_IN_BLE_HEARING_AID = DEVICE_BIT_IN | 0x20000001;
+
+    @Hide
+    public static final int DEVICE_IN_BLE_CENTRAL = DEVICE_BIT_IN | 0x20000002;
+
+    @Hide
+    public static final int DEVICE_IN_BLE_CENTRAL_BROADCAST = DEVICE_BIT_IN | 0x20000004;
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_IN_DEFAULT = DEVICE_BIT_IN | DEVICE_BIT_DEFAULT;
 
-    /** @hide */
+    @Hide
     public static final Set<Integer> DEVICE_IN_ALL_SET;
-    /** @hide */
-    public static final Set<Integer> DEVICE_IN_ALL_SCO_SET;
-    /** @hide */
-    public static final Set<Integer> DEVICE_IN_ALL_USB_SET;
-    /** @hide */
-    public static final Set<Integer> DEVICE_IN_ALL_BLE_SET;
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static final Set<Integer> DEVICE_IN_ALL_SCO_SET =
+            Set.of(DEVICE_IN_BLUETOOTH_SCO_HEADSET);
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static final Set<Integer> DEVICE_IN_ALL_USB_SET =
+            Set.of(DEVICE_IN_USB_ACCESSORY, DEVICE_IN_USB_DEVICE, DEVICE_IN_USB_HEADSET);
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static final Set<Integer> DEVICE_IN_ALL_BLE_SET = Set.of(DEVICE_IN_BLE_HEADSET,
+            DEVICE_IN_BLE_HEARING_AID);
+
+    @Hide
+    public static final Set<Integer> DEVICE_IN_ALL_BLE_CENTRAL_SET =
+            Set.of(DEVICE_IN_BLE_CENTRAL, DEVICE_IN_BLE_CENTRAL_BROADCAST);
+
+    @Hide
+    public static final Set<Integer> DEVICE_IN_ALL_BLE_CENTRAL_UNICAST_SET =
+            Set.of(DEVICE_IN_BLE_CENTRAL);
+
+    @Hide
+    public static final Set<Integer> DEVICE_IN_ALL_BLE_CENTRAL_BROADCAST_SET =
+            Set.of(DEVICE_IN_BLE_CENTRAL_BROADCAST);
 
     static {
         DEVICE_IN_ALL_SET = new HashSet<>();
@@ -1365,105 +1679,153 @@ public class AudioSystem
         DEVICE_IN_ALL_SET.add(DEVICE_IN_HDMI_EARC);
         DEVICE_IN_ALL_SET.add(DEVICE_IN_ECHO_REFERENCE);
         DEVICE_IN_ALL_SET.add(DEVICE_IN_BLE_HEADSET);
+        DEVICE_IN_ALL_SET.add(DEVICE_IN_BLE_HEARING_AID);
+        DEVICE_IN_ALL_SET.add(DEVICE_IN_BLE_CENTRAL);
+        DEVICE_IN_ALL_SET.add(DEVICE_IN_BLE_CENTRAL_BROADCAST);
         DEVICE_IN_ALL_SET.add(DEVICE_IN_DEFAULT);
-
-        DEVICE_IN_ALL_SCO_SET = new HashSet<>();
-        DEVICE_IN_ALL_SCO_SET.add(DEVICE_IN_BLUETOOTH_SCO_HEADSET);
-
-        DEVICE_IN_ALL_USB_SET = new HashSet<>();
-        DEVICE_IN_ALL_USB_SET.add(DEVICE_IN_USB_ACCESSORY);
-        DEVICE_IN_ALL_USB_SET.add(DEVICE_IN_USB_DEVICE);
-        DEVICE_IN_ALL_USB_SET.add(DEVICE_IN_USB_HEADSET);
-
-        DEVICE_IN_ALL_BLE_SET = new HashSet<>();
-        DEVICE_IN_ALL_BLE_SET.add(DEVICE_IN_BLE_HEADSET);
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isInputDevice(int deviceType) {
         return (deviceType & DEVICE_BIT_IN) == DEVICE_BIT_IN;
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isBluetoothDevice(int deviceType) {
         return isBluetoothA2dpOutDevice(deviceType)
                 || isBluetoothScoDevice(deviceType)
                 || isBluetoothLeDevice(deviceType);
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isBluetoothOutDevice(int deviceType) {
         return isBluetoothA2dpOutDevice(deviceType)
                 || isBluetoothScoOutDevice(deviceType)
                 || isBluetoothLeOutDevice(deviceType);
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isBluetoothInDevice(int deviceType) {
         return isBluetoothScoInDevice(deviceType)
                 || isBluetoothLeInDevice(deviceType);
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isBluetoothA2dpOutDevice(int deviceType) {
         return DEVICE_OUT_ALL_A2DP_SET.contains(deviceType);
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isBluetoothScoOutDevice(int deviceType) {
         return DEVICE_OUT_ALL_SCO_SET.contains(deviceType);
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isBluetoothScoInDevice(int deviceType) {
         return DEVICE_IN_ALL_SCO_SET.contains(deviceType);
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isBluetoothScoDevice(int deviceType) {
         return isBluetoothScoOutDevice(deviceType)
                 || isBluetoothScoInDevice(deviceType);
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isBluetoothLeOutDevice(int deviceType) {
         return DEVICE_OUT_ALL_BLE_SET.contains(deviceType);
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isBluetoothLeInDevice(int deviceType) {
         return DEVICE_IN_ALL_BLE_SET.contains(deviceType);
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isBluetoothLeDevice(int deviceType) {
         return isBluetoothLeOutDevice(deviceType)
                 || isBluetoothLeInDevice(deviceType);
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isBluetoothLeOutUnicastDevice(int deviceType) {
         return DEVICE_OUT_ALL_BLE_UNICAST_SET.contains(deviceType);
     }
 
-    /** @hide */
+    @Hide
+    public static final Set<Integer> DEVICE_ALL_BLE_HA_SET =
+            Set.of(DEVICE_OUT_BLE_HEARING_AID, DEVICE_IN_BLE_HEARING_AID);
+
+    @Hide
+    public static boolean isBluetoothLeHearingAidDevice(int deviceType) {
+        return DEVICE_ALL_BLE_HA_SET.contains(deviceType);
+    }
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static boolean isBluetoothLeOutCentralDevice(int deviceType) {
+        return DEVICE_OUT_ALL_BLE_CENTRAL_SET.contains(deviceType);
+    }
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static boolean isBluetoothLeInCentralDevice(int deviceType) {
+        return DEVICE_IN_ALL_BLE_CENTRAL_SET.contains(deviceType);
+    }
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static boolean isBluetoothLeCentralDevice(int deviceType) {
+        return isBluetoothLeOutCentralDevice(deviceType)
+                || isBluetoothLeInCentralDevice(deviceType);
+    }
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static boolean isBluetoothLeCentralBroadcastDevice(int deviceType) {
+        return DEVICE_IN_ALL_BLE_CENTRAL_BROADCAST_SET.contains(deviceType);
+    }
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
+    public static boolean isBluetoothLeInCentralUnicastDevice(int deviceType) {
+        return DEVICE_IN_ALL_BLE_CENTRAL_UNICAST_SET.contains(deviceType);
+    }
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static boolean isRemoteSubmixDevice(int deviceType) {
         return deviceType == DEVICE_IN_REMOTE_SUBMIX || deviceType == DEVICE_OUT_REMOTE_SUBMIX;
     }
 
-    /** @hide */
+    @Hide
     public static final String LEGACY_REMOTE_SUBMIX_ADDRESS = "0";
 
     // device states, must match AudioSystem::device_connection_state
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_STATE_UNAVAILABLE = 0;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int DEVICE_STATE_AVAILABLE = 1;
     private static final int NUM_DEVICE_STATES = 1;
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static String deviceStateToString(int state) {
         switch (state) {
             case DEVICE_STATE_UNAVAILABLE: return "DEVICE_STATE_UNAVAILABLE";
@@ -1472,75 +1834,148 @@ public class AudioSystem
         }
     }
 
-    /** @hide */ public static final String DEVICE_OUT_EARPIECE_NAME = "earpiece";
-    /** @hide */ public static final String DEVICE_OUT_SPEAKER_NAME = "speaker";
-    /** @hide */ public static final String DEVICE_OUT_WIRED_HEADSET_NAME = "headset";
-    /** @hide */ public static final String DEVICE_OUT_WIRED_HEADPHONE_NAME = "headphone";
-    /** @hide */ public static final String DEVICE_OUT_BLUETOOTH_SCO_NAME = "bt_sco";
-    /** @hide */ public static final String DEVICE_OUT_BLUETOOTH_SCO_HEADSET_NAME = "bt_sco_hs";
-    /** @hide */ public static final String DEVICE_OUT_BLUETOOTH_SCO_CARKIT_NAME = "bt_sco_carkit";
-    /** @hide */ public static final String DEVICE_OUT_BLUETOOTH_A2DP_NAME = "bt_a2dp";
-    /** @hide */
+    @Hide public static final String DEVICE_OUT_EARPIECE_NAME = "earpiece";
+
+    @Hide public static final String DEVICE_OUT_SPEAKER_NAME = "speaker";
+
+    @Hide public static final String DEVICE_OUT_WIRED_HEADSET_NAME = "headset";
+
+    @Hide public static final String DEVICE_OUT_WIRED_HEADPHONE_NAME = "headphone";
+
+    @Hide public static final String DEVICE_OUT_BLUETOOTH_SCO_NAME = "bt_sco";
+
+    @Hide public static final String DEVICE_OUT_BLUETOOTH_SCO_HEADSET_NAME = "bt_sco_hs";
+
+    @Hide public static final String DEVICE_OUT_BLUETOOTH_SCO_CARKIT_NAME = "bt_sco_carkit";
+
+    @Hide public static final String DEVICE_OUT_BLUETOOTH_A2DP_NAME = "bt_a2dp";
+
+    @Hide
     public static final String DEVICE_OUT_BLUETOOTH_A2DP_HEADPHONES_NAME = "bt_a2dp_hp";
-    /** @hide */ public static final String DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER_NAME = "bt_a2dp_spk";
-    /** @hide */ public static final String DEVICE_OUT_AUX_DIGITAL_NAME = "aux_digital";
-    /** @hide */ public static final String DEVICE_OUT_HDMI_NAME = "hdmi";
-    /** @hide */ public static final String DEVICE_OUT_ANLG_DOCK_HEADSET_NAME = "analog_dock";
-    /** @hide */ public static final String DEVICE_OUT_DGTL_DOCK_HEADSET_NAME = "digital_dock";
-    /** @hide */ public static final String DEVICE_OUT_USB_ACCESSORY_NAME = "usb_accessory";
-    /** @hide */ public static final String DEVICE_OUT_USB_DEVICE_NAME = "usb_device";
-    /** @hide */ public static final String DEVICE_OUT_REMOTE_SUBMIX_NAME = "remote_submix";
-    /** @hide */ public static final String DEVICE_OUT_TELEPHONY_TX_NAME = "telephony_tx";
-    /** @hide */ public static final String DEVICE_OUT_LINE_NAME = "line";
-    /** @hide */ public static final String DEVICE_OUT_HDMI_ARC_NAME = "hdmi_arc";
-    /** @hide */ public static final String DEVICE_OUT_HDMI_EARC_NAME = "hdmi_earc";
-    /** @hide */ public static final String DEVICE_OUT_SPDIF_NAME = "spdif";
-    /** @hide */ public static final String DEVICE_OUT_FM_NAME = "fm_transmitter";
-    /** @hide */ public static final String DEVICE_OUT_AUX_LINE_NAME = "aux_line";
-    /** @hide */ public static final String DEVICE_OUT_SPEAKER_SAFE_NAME = "speaker_safe";
-    /** @hide */ public static final String DEVICE_OUT_IP_NAME = "ip";
-    /** @hide */
+
+    @Hide public static final String DEVICE_OUT_BLUETOOTH_A2DP_SPEAKER_NAME = "bt_a2dp_spk";
+
+    @Hide public static final String DEVICE_OUT_AUX_DIGITAL_NAME = "aux_digital";
+
+    @Hide public static final String DEVICE_OUT_HDMI_NAME = "hdmi";
+
+    @Hide public static final String DEVICE_OUT_ANLG_DOCK_HEADSET_NAME = "analog_dock";
+
+    @Hide public static final String DEVICE_OUT_DGTL_DOCK_HEADSET_NAME = "digital_dock";
+
+    @Hide public static final String DEVICE_OUT_USB_ACCESSORY_NAME = "usb_accessory";
+
+    @Hide public static final String DEVICE_OUT_USB_DEVICE_NAME = "usb_device";
+
+    @Hide public static final String DEVICE_OUT_REMOTE_SUBMIX_NAME = "remote_submix";
+
+    @Hide public static final String DEVICE_OUT_TELEPHONY_TX_NAME = "telephony_tx";
+
+    @Hide public static final String DEVICE_OUT_LINE_NAME = "line";
+
+    @Hide public static final String DEVICE_OUT_HDMI_ARC_NAME = "hdmi_arc";
+
+    @Hide public static final String DEVICE_OUT_HDMI_EARC_NAME = "hdmi_earc";
+
+    @Hide public static final String DEVICE_OUT_SPDIF_NAME = "spdif";
+
+    @Hide public static final String DEVICE_OUT_FM_NAME = "fm_transmitter";
+
+    @Hide public static final String DEVICE_OUT_AUX_LINE_NAME = "aux_line";
+
+    @Hide public static final String DEVICE_OUT_SPEAKER_SAFE_NAME = "speaker_safe";
+
+    @Hide public static final String DEVICE_OUT_IP_NAME = "ip";
+
+    @Hide
     public static final String DEVICE_OUT_MULTICHANNEL_GROUP_NAME = "multichannel_group";
-    /** @hide */ public static final String DEVICE_OUT_BUS_NAME = "bus";
-    /** @hide */ public static final String DEVICE_OUT_PROXY_NAME = "proxy";
-    /** @hide */ public static final String DEVICE_OUT_USB_HEADSET_NAME = "usb_headset";
-    /** @hide */ public static final String DEVICE_OUT_HEARING_AID_NAME = "hearing_aid_out";
-    /** @hide */ public static final String DEVICE_OUT_ECHO_CANCELLER_NAME = "echo_canceller";
-    /** @hide */ public static final String DEVICE_OUT_BLE_HEADSET_NAME = "ble_headset";
-    /** @hide */ public static final String DEVICE_OUT_BLE_SPEAKER_NAME = "ble_speaker";
-    /** @hide */ public static final String DEVICE_OUT_BLE_BROADCAST_NAME = "ble_broadcast";
 
-    /** @hide */ public static final String DEVICE_IN_COMMUNICATION_NAME = "communication";
-    /** @hide */ public static final String DEVICE_IN_AMBIENT_NAME = "ambient";
-    /** @hide */ public static final String DEVICE_IN_BUILTIN_MIC_NAME = "mic";
-    /** @hide */ public static final String DEVICE_IN_BLUETOOTH_SCO_HEADSET_NAME = "bt_sco_hs";
-    /** @hide */ public static final String DEVICE_IN_WIRED_HEADSET_NAME = "headset";
-    /** @hide */ public static final String DEVICE_IN_AUX_DIGITAL_NAME = "aux_digital";
-    /** @hide */ public static final String DEVICE_IN_TELEPHONY_RX_NAME = "telephony_rx";
-    /** @hide */ public static final String DEVICE_IN_BACK_MIC_NAME = "back_mic";
-    /** @hide */ public static final String DEVICE_IN_REMOTE_SUBMIX_NAME = "remote_submix";
-    /** @hide */ public static final String DEVICE_IN_ANLG_DOCK_HEADSET_NAME = "analog_dock";
-    /** @hide */ public static final String DEVICE_IN_DGTL_DOCK_HEADSET_NAME = "digital_dock";
-    /** @hide */ public static final String DEVICE_IN_USB_ACCESSORY_NAME = "usb_accessory";
-    /** @hide */ public static final String DEVICE_IN_USB_DEVICE_NAME = "usb_device";
-    /** @hide */ public static final String DEVICE_IN_FM_TUNER_NAME = "fm_tuner";
-    /** @hide */ public static final String DEVICE_IN_TV_TUNER_NAME = "tv_tuner";
-    /** @hide */ public static final String DEVICE_IN_LINE_NAME = "line";
-    /** @hide */ public static final String DEVICE_IN_SPDIF_NAME = "spdif";
-    /** @hide */ public static final String DEVICE_IN_BLUETOOTH_A2DP_NAME = "bt_a2dp";
-    /** @hide */ public static final String DEVICE_IN_LOOPBACK_NAME = "loopback";
-    /** @hide */ public static final String DEVICE_IN_IP_NAME = "ip";
-    /** @hide */ public static final String DEVICE_IN_BUS_NAME = "bus";
-    /** @hide */ public static final String DEVICE_IN_PROXY_NAME = "proxy";
-    /** @hide */ public static final String DEVICE_IN_USB_HEADSET_NAME = "usb_headset";
-    /** @hide */ public static final String DEVICE_IN_BLUETOOTH_BLE_NAME = "bt_ble";
-    /** @hide */ public static final String DEVICE_IN_ECHO_REFERENCE_NAME = "echo_reference";
-    /** @hide */ public static final String DEVICE_IN_HDMI_ARC_NAME = "hdmi_arc";
-    /** @hide */ public static final String DEVICE_IN_HDMI_EARC_NAME = "hdmi_earc";
-    /** @hide */ public static final String DEVICE_IN_BLE_HEADSET_NAME = "ble_headset";
+    @Hide public static final String DEVICE_OUT_BUS_NAME = "bus";
 
-    /** @hide */
+    @Hide public static final String DEVICE_OUT_PROXY_NAME = "proxy";
+
+    @Hide public static final String DEVICE_OUT_USB_HEADSET_NAME = "usb_headset";
+
+    @Hide public static final String DEVICE_OUT_HEARING_AID_NAME = "hearing_aid_out";
+
+    @Hide public static final String DEVICE_OUT_ECHO_CANCELLER_NAME = "echo_canceller";
+
+    @Hide public static final String DEVICE_OUT_BLE_HEADSET_NAME = "ble_headset";
+
+    @Hide public static final String DEVICE_OUT_BLE_SPEAKER_NAME = "ble_speaker";
+
+    @Hide public static final String DEVICE_OUT_BLE_BROADCAST_NAME = "ble_broadcast";
+
+    @Hide public static final String DEVICE_OUT_BLE_HEARING_AID_NAME = "ble_hearing_aid";
+
+    @Hide public static final String DEVICE_OUT_BLE_CENTRAL_NAME = "ble_central";
+
+    @Hide public static final String DEVICE_IN_COMMUNICATION_NAME = "communication";
+
+    @Hide public static final String DEVICE_IN_AMBIENT_NAME = "ambient";
+
+    @Hide public static final String DEVICE_IN_BUILTIN_MIC_NAME = "mic";
+
+    @Hide public static final String DEVICE_IN_BLUETOOTH_SCO_HEADSET_NAME = "bt_sco_hs";
+
+    @Hide public static final String DEVICE_IN_WIRED_HEADSET_NAME = "headset";
+
+    @Hide public static final String DEVICE_IN_AUX_DIGITAL_NAME = "aux_digital";
+
+    @Hide public static final String DEVICE_IN_TELEPHONY_RX_NAME = "telephony_rx";
+
+    @Hide public static final String DEVICE_IN_BACK_MIC_NAME = "back_mic";
+
+    @Hide public static final String DEVICE_IN_REMOTE_SUBMIX_NAME = "remote_submix";
+
+    @Hide public static final String DEVICE_IN_ANLG_DOCK_HEADSET_NAME = "analog_dock";
+
+    @Hide public static final String DEVICE_IN_DGTL_DOCK_HEADSET_NAME = "digital_dock";
+
+    @Hide public static final String DEVICE_IN_USB_ACCESSORY_NAME = "usb_accessory";
+
+    @Hide public static final String DEVICE_IN_USB_DEVICE_NAME = "usb_device";
+
+    @Hide public static final String DEVICE_IN_FM_TUNER_NAME = "fm_tuner";
+
+    @Hide public static final String DEVICE_IN_TV_TUNER_NAME = "tv_tuner";
+
+    @Hide public static final String DEVICE_IN_LINE_NAME = "line";
+
+    @Hide public static final String DEVICE_IN_SPDIF_NAME = "spdif";
+
+    @Hide public static final String DEVICE_IN_BLUETOOTH_A2DP_NAME = "bt_a2dp";
+
+    @Hide public static final String DEVICE_IN_LOOPBACK_NAME = "loopback";
+
+    @Hide public static final String DEVICE_IN_IP_NAME = "ip";
+
+    @Hide public static final String DEVICE_IN_BUS_NAME = "bus";
+
+    @Hide public static final String DEVICE_IN_PROXY_NAME = "proxy";
+
+    @Hide public static final String DEVICE_IN_USB_HEADSET_NAME = "usb_headset";
+
+    @Hide public static final String DEVICE_IN_BLUETOOTH_BLE_NAME = "bt_ble";
+
+    @Hide public static final String DEVICE_IN_ECHO_REFERENCE_NAME = "echo_reference";
+
+    @Hide public static final String DEVICE_IN_HDMI_ARC_NAME = "hdmi_arc";
+
+    @Hide public static final String DEVICE_IN_HDMI_EARC_NAME = "hdmi_earc";
+
+    @Hide public static final String DEVICE_IN_BLE_HEADSET_NAME = "ble_headset";
+
+    @Hide public static final String DEVICE_IN_BLE_HEARING_AID_NAME = "ble_hearing_aid";
+
+    @Hide public static final String DEVICE_IN_BLE_CENTRAL_NAME = "ble_central";
+
+    @Hide public static final String DEVICE_IN_BLE_CENTRAL_BROADCAST_NAME =
+            "ble_central_broadcast";
+
+    @Hide
     @UnsupportedAppUsage
+    @android.ravenwood.annotation.RavenwoodKeep
     public static String getOutputDeviceName(int device)
     {
         switch(device) {
@@ -1612,13 +2047,18 @@ public class AudioSystem
             return DEVICE_OUT_BLE_SPEAKER_NAME;
         case DEVICE_OUT_BLE_BROADCAST:
             return DEVICE_OUT_BLE_BROADCAST_NAME;
+        case DEVICE_OUT_BLE_HEARING_AID:
+            return DEVICE_OUT_BLE_HEARING_AID_NAME;
+        case DEVICE_OUT_BLE_CENTRAL:
+            return DEVICE_OUT_BLE_CENTRAL_NAME;
         case DEVICE_OUT_DEFAULT:
         default:
             return "0x" + Integer.toHexString(device);
         }
     }
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static String getInputDeviceName(int device)
     {
         switch(device) {
@@ -1678,6 +2118,12 @@ public class AudioSystem
             return DEVICE_IN_HDMI_EARC_NAME;
         case DEVICE_IN_BLE_HEADSET:
             return DEVICE_IN_BLE_HEADSET_NAME;
+        case DEVICE_IN_BLE_HEARING_AID:
+            return DEVICE_IN_BLE_HEARING_AID_NAME;
+        case DEVICE_IN_BLE_CENTRAL:
+            return DEVICE_IN_BLE_CENTRAL_NAME;
+        case DEVICE_IN_BLE_CENTRAL_BROADCAST:
+             return DEVICE_IN_BLE_CENTRAL_BROADCAST_NAME;
         case DEVICE_IN_DEFAULT:
         default:
             return Integer.toString(device);
@@ -1685,11 +2131,12 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Returns a human readable name for a given device type
      * @param device a native device type, NOT an AudioDeviceInfo type
      * @return a string describing the device type
      */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static @NonNull String getDeviceName(int device) {
         if (isInputDevice(device)) {
             return getInputDeviceName(device);
@@ -1698,32 +2145,55 @@ public class AudioSystem
     }
 
     // phone state, match audio_mode???
-    /** @hide */ public static final int PHONE_STATE_OFFCALL = 0;
-    /** @hide */ public static final int PHONE_STATE_RINGING = 1;
-    /** @hide */ public static final int PHONE_STATE_INCALL = 2;
+
+    @Hide public static final int PHONE_STATE_OFFCALL = 0;
+
+    @Hide public static final int PHONE_STATE_RINGING = 1;
+
+    @Hide public static final int PHONE_STATE_INCALL = 2;
 
     // device categories config for setForceUse, must match audio_policy_forced_cfg_t
-    /** @hide */ @UnsupportedAppUsage public static final int FORCE_NONE = 0;
-    /** @hide */ public static final int FORCE_SPEAKER = 1;
-    /** @hide */ public static final int FORCE_HEADPHONES = 2;
-    /** @hide */ public static final int FORCE_BT_SCO = 3;
-    /** @hide */ public static final int FORCE_BT_A2DP = 4;
-    /** @hide */ public static final int FORCE_WIRED_ACCESSORY = 5;
-    /** @hide */ @UnsupportedAppUsage public static final int FORCE_BT_CAR_DOCK = 6;
-    /** @hide */ @UnsupportedAppUsage public static final int FORCE_BT_DESK_DOCK = 7;
-    /** @hide */ @UnsupportedAppUsage public static final int FORCE_ANALOG_DOCK = 8;
-    /** @hide */ @UnsupportedAppUsage public static final int FORCE_DIGITAL_DOCK = 9;
-    /** @hide */ public static final int FORCE_NO_BT_A2DP = 10;
-    /** @hide */ public static final int FORCE_SYSTEM_ENFORCED = 11;
-    /** @hide */ public static final int FORCE_HDMI_SYSTEM_AUDIO_ENFORCED = 12;
-    /** @hide */ public static final int FORCE_ENCODED_SURROUND_NEVER = 13;
-    /** @hide */ public static final int FORCE_ENCODED_SURROUND_ALWAYS = 14;
-    /** @hide */ public static final int FORCE_ENCODED_SURROUND_MANUAL = 15;
-    /** @hide */ public static final int FORCE_BT_BLE = 16;
-    /** @hide */ public static final int NUM_FORCE_CONFIG = 17;
-    /** @hide */ public static final int FORCE_DEFAULT = FORCE_NONE;
 
-    /** @hide */
+    @Hide @UnsupportedAppUsage public static final int FORCE_NONE = 0;
+
+    @Hide public static final int FORCE_SPEAKER = 1;
+
+    @Hide public static final int FORCE_HEADPHONES = 2;
+
+    @Hide public static final int FORCE_BT_SCO = 3;
+
+    @Hide public static final int FORCE_BT_A2DP = 4;
+
+    @Hide public static final int FORCE_WIRED_ACCESSORY = 5;
+
+    @Hide @UnsupportedAppUsage public static final int FORCE_BT_CAR_DOCK = 6;
+
+    @Hide @UnsupportedAppUsage public static final int FORCE_BT_DESK_DOCK = 7;
+
+    @Hide @UnsupportedAppUsage public static final int FORCE_ANALOG_DOCK = 8;
+
+    @Hide @UnsupportedAppUsage public static final int FORCE_DIGITAL_DOCK = 9;
+
+    @Hide public static final int FORCE_NO_BT_A2DP = 10;
+
+    @Hide public static final int FORCE_SYSTEM_ENFORCED = 11;
+
+    @Hide public static final int FORCE_HDMI_SYSTEM_AUDIO_ENFORCED = 12;
+
+    @Hide public static final int FORCE_ENCODED_SURROUND_NEVER = 13;
+
+    @Hide public static final int FORCE_ENCODED_SURROUND_ALWAYS = 14;
+
+    @Hide public static final int FORCE_ENCODED_SURROUND_MANUAL = 15;
+
+    @Hide public static final int FORCE_BT_BLE = 16;
+
+    @Hide public static final int NUM_FORCE_CONFIG = 17;
+
+    @Hide public static final int FORCE_DEFAULT = FORCE_NONE;
+
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static String forceUseConfigToString(int config) {
         switch (config) {
             case FORCE_NONE: return "FORCE_NONE";
@@ -1748,14 +2218,22 @@ public class AudioSystem
     }
 
     // usage for setForceUse, must match audio_policy_force_use_t
-    /** @hide */ public static final int FOR_COMMUNICATION = 0;
-    /** @hide */ public static final int FOR_MEDIA = 1;
-    /** @hide */ public static final int FOR_RECORD = 2;
-    /** @hide */ public static final int FOR_DOCK = 3;
-    /** @hide */ public static final int FOR_SYSTEM = 4;
-    /** @hide */ public static final int FOR_HDMI_SYSTEM_AUDIO = 5;
-    /** @hide */ public static final int FOR_ENCODED_SURROUND = 6;
-    /** @hide */ public static final int FOR_VIBRATE_RINGING = 7;
+
+    @Hide public static final int FOR_COMMUNICATION = 0;
+
+    @Hide public static final int FOR_MEDIA = 1;
+
+    @Hide public static final int FOR_RECORD = 2;
+
+    @Hide public static final int FOR_DOCK = 3;
+
+    @Hide public static final int FOR_SYSTEM = 4;
+
+    @Hide public static final int FOR_HDMI_SYSTEM_AUDIO = 5;
+
+    @Hide public static final int FOR_ENCODED_SURROUND = 6;
+
+    @Hide public static final int FOR_VIBRATE_RINGING = 7;
     private static final int NUM_FORCE_USE = 8;
 
     // Device role in audio policy
@@ -1763,7 +2241,8 @@ public class AudioSystem
     public static final int DEVICE_ROLE_PREFERRED = 1;
     public static final int DEVICE_ROLE_DISABLED = 2;
 
-    /** @hide */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodKeep
     public static String forceUseUsageToString(int usage) {
         switch (usage) {
             case FOR_COMMUNICATION: return "FOR_COMMUNICATION";
@@ -1778,7 +2257,10 @@ public class AudioSystem
         }
     }
 
-    /** @hide Wrapper for native methods called from AudioService */
+    /**
+     * Wrapper for native methods called from AudioService
+     */
+    @Hide
     public static int setStreamVolumeIndexAS(int stream, int index, boolean muted, int device) {
         if (DEBUG_VOLUME) {
             Log.i(TAG, "setStreamVolumeIndex: " + STREAM_NAMES[stream]
@@ -1788,27 +2270,30 @@ public class AudioSystem
     }
 
     // usage for AudioRecord.startRecordingSync(), must match AudioSystem::sync_event_t
-    /** @hide */ public static final int SYNC_EVENT_NONE = 0;
-    /** @hide */ public static final int SYNC_EVENT_PRESENTATION_COMPLETE = 1;
-    /** @hide
+
+    @Hide public static final int SYNC_EVENT_NONE = 0;
+
+    @Hide public static final int SYNC_EVENT_PRESENTATION_COMPLETE = 1;
+
+    /**
      *  Not used by native implementation.
-     *  See {@link AudioRecord.Builder#setSharedAudioEvent(MediaSyncEvent) */
+     *  See {@link AudioRecord.Builder#setSharedAudioEvent(MediaSyncEvent)
+     */
+    @Hide
     public static final int SYNC_EVENT_SHARE_AUDIO_HISTORY = 100;
 
     /**
-     * @hide
      * @return command completion status, one of {@link #AUDIO_STATUS_OK},
      *     {@link #AUDIO_STATUS_ERROR} or {@link #AUDIO_STATUS_SERVER_DIED}
      */
+    @Hide
     @UnsupportedAppUsage
     public static int setDeviceConnectionState(AudioDeviceAttributes attributes, int state,
             int codecFormat) {
         return setDeviceConnectionState(attributes, state, codecFormat, false /*deviceSwitch*/);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static int setDeviceConnectionState(AudioDeviceAttributes attributes, int state,
             int codecFormat, boolean deviceSwitch) {
         android.media.audio.common.AudioPort port =
@@ -1822,55 +2307,61 @@ public class AudioSystem
             parcel.recycle();
         }
     }
-    /**
-     * @hide
-     */
+
+    @Hide
     @UnsupportedAppUsage
     public static native int setDeviceConnectionState(int state, Parcel parcel, int codecFormat,
                                                       boolean deviceSwitch);
 
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static native int getDeviceConnectionState(int device, String device_address);
-    /** @hide */
+
+    @Hide
     public static native int handleDeviceConfigChange(int device,
                                                       String device_address,
                                                       String device_name,
                                                       int codecFormat);
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static int setPhoneState(int state) {
         Log.w(TAG, "Do not use this method! Use AudioManager.setMode() instead.");
         return 0;
     }
+
     /**
      * Send the current audio mode to audio policy manager and audio HAL.
      *
      * @param state the audio mode
      * @param uid the UID of the app owning the audio mode
      * @return command completion status.
-     *
-     * @hide
      */
+    @Hide
     public static native int setPhoneState(int state, int uid);
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static native int setForceUse(int usage, int config);
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static native int getForceUse(int usage);
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static native int setDeviceAbsoluteVolumeEnabled(int nativeDeviceType,
             @NonNull String address, boolean enabled, int streamToDriveAbs);
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static native int initStreamVolume(int stream, int indexMin, int indexMax);
     @UnsupportedAppUsage
     private static native int setStreamVolumeIndex(int stream, int index, boolean muted,
             int device);
-    /** @hide */
+
+    @Hide
     public static native int getStreamVolumeIndex(int stream, int device);
 
     /**
@@ -1881,53 +2372,52 @@ public class AudioSystem
      * @param index to be applied
      * @param device the volume device to be considered
      * @return command completion status.
-     *
-     * @hide
      */
+    @Hide
     public static native int setVolumeIndexForAttributes(@NonNull AudioAttributes attributes,
                                                          int index, boolean muted, int device);
+
    /**
     * get the volume index for the given {@link AudioAttributes}.
     *
     * @param attributes the {@link AudioAttributes} to be considered
     * @param device the volume device to be considered
     * @return volume index for the given {@link AudioAttributes} and volume device.
-    *
-    * @hide
     */
+   @Hide
     public static native int getVolumeIndexForAttributes(@NonNull AudioAttributes attributes,
                                                          int device);
+
     /**
      * get the minimum volume index for the given {@link AudioAttributes}.
      *
      * @param attributes the {@link AudioAttributes} to be considered
      * @return minimum volume index for the given {@link AudioAttributes}.
-     *
-     * @hide
      */
+    @Hide
     public static native int getMinVolumeIndexForAttributes(@NonNull AudioAttributes attributes);
+
     /**
      * get the maximum volume index for the given {@link AudioAttributes}.
      *
      * @param attributes the {@link AudioAttributes} to be considered
      * @return maximum volume index for the given {@link AudioAttributes}.
-     *
-     * @hide
      */
+    @Hide
     public static native int getMaxVolumeIndexForAttributes(@NonNull AudioAttributes attributes);
 
     /**
-     * Set a volume for the given group id and device type.
+     * Set a volume for the given group Id.
      *
      * @param groupId the {@link AudioVolumeGroup} id to be considered
+     * @param uid to be considered
      * @param index to be applied
      * @param muted state of the group
      * @param device the volume device to be considered
      * @return command completion status.
-     *
-     * @hide
      */
-    public static native int setVolumeIndexForGroup(int groupId, int index,
+    @Hide
+    public static native int setVolumeIndexForGroup(int groupId, int uid, int index,
             boolean muted, int device);
 
     /**
@@ -1936,9 +2426,8 @@ public class AudioSystem
      * @param groupId the {@link AudioVolumeGroup} id to be considered
      * @param device the volume device to be considered
      * @return volume index for the given volume group and volume device.
-     *
-     * @hide
      */
+    @Hide
     public static native int getVolumeIndexForGroup(int groupId, int device);
 
     /**
@@ -1946,9 +2435,8 @@ public class AudioSystem
      *
      * @param groupId the {@link AudioVolumeGroup} id to be considered
      * @return minimum volume index for the given volume group.
-     *
-     * @hide
      */
+    @Hide
     public static native int getMinVolumeIndexForGroup(int groupId);
 
     /**
@@ -1956,9 +2444,8 @@ public class AudioSystem
      *
      * @param groupId the {@link AudioVolumeGroup} id to be set
      * @return minimum volume index for the given volume group.
-     *
-     * @hide
      */
+    @Hide
     public static native int setMinVolumeIndexForGroup(int groupId, int index);
 
     /**
@@ -1966,9 +2453,8 @@ public class AudioSystem
      *
      * @param groupId the {@link AudioVolumeGroup} id to be considered
      * @return maximum volume index for the given volume group.
-     *
-     * @hide
      */
+    @Hide
     public static native int getMaxVolumeIndexForGroup(int groupId);
 
     /**
@@ -1976,37 +2462,41 @@ public class AudioSystem
      *
      * @param groupId the {@link AudioVolumeGroup} id to be set
      * @return maximum volume index for the given volume group.
-     *
-     * @hide
      */
+    @Hide
     public static native int setMaxVolumeIndexForGroup(int groupId, int index);
 
-    /** @hide */
+    @Hide
     public static native int setMasterVolume(float value);
-    /** @hide */
+
+    @Hide
     public static native float getMasterVolume();
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static native int setMasterMute(boolean mute);
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static native boolean getMasterMute();
-    /** @hide
+
+    /**
      * Only used (unsupported) for legacy apps.
      * @deprecated on {@link android.os.Build.VERSION_CODES#T} as new devices
      *             will have multi-bit device types.
      *             Use {@link AudioManager#getDevicesForAttributes(AudioAttributes)} instead.
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public static int getDevicesForStream(int stream) {
         final AudioAttributes attr =
                 AudioProductStrategy.getAudioAttributesForStrategyWithLegacyStreamType(stream);
         return getDeviceMaskFromSet(generateAudioDeviceTypesSet(
-                getDevicesForAttributes(attr, true /* forVolume */)));
+                getDevicesForAttributes(attr, /* uid */ 0, true /* forVolume */)));
     }
 
-    /** @hide
+    /**
      * Conversion from a device set to a bit mask.
      *
      * Legacy compatibility method (use a device list instead of a bit mask).
@@ -2015,6 +2505,7 @@ public class AudioSystem
      * compatibility reasons.  Legacy apps will not understand these new device types
      * and it will raise false matches with old device types.
      */
+    @Hide
     public static int getDeviceMaskFromSet(@NonNull Set<AudioDeviceAttributes> deviceSet) {
         int deviceMask = DEVICE_NONE; // zero.
         int deviceInChecksum = DEVICE_BIT_IN;
@@ -2035,8 +2526,9 @@ public class AudioSystem
         return deviceMask;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
+    @android.ravenwood.annotation.RavenwoodKeep
     public static String deviceSetToString(@NonNull Set<AudioDeviceAttributes> devices) {
         int n = 0;
         StringBuilder sb = new StringBuilder();
@@ -2051,22 +2543,37 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Do not use directly, see {@link AudioManager#getDevicesForAttributes(AudioAttributes)}
      * Get the audio devices that would be used for the routing of the given audio attributes.
      * @param attributes the {@link AudioAttributes} for which the routing is being queried
      * @return an empty list if there was an issue with the request, a list of audio devices
      *   otherwise (typically one device, except for duplicated paths).
      */
+    @Hide
     public static @NonNull ArrayList<AudioDeviceAttributes> getDevicesForAttributes(
             @NonNull AudioAttributes attributes, boolean forVolume) {
+        return new ArrayList<>(getDevicesForAttributes(attributes, /* uid= */ 0, forVolume));
+    }
+
+    /**
+     * Do not use directly, see {@link AudioManager#getDevicesForAttributes(AudioAttributes)}
+     * Get the audio devices that would be used for the routing of the given audio attributes.
+     * @param attributes the {@link AudioAttributes} for which the routing is being queried
+     * @param uid the uid that may initiate the routing.
+     * @param forVolume whether the routing is for volume or not.
+     * @return an empty list if there was an issue with the request, a list of audio devices
+     *   otherwise (typically one device, except for duplicated paths).
+     */
+    @Hide
+    public static @NonNull List<AudioDeviceAttributes> getDevicesForAttributes(
+            @NonNull AudioAttributes attributes, int uid, boolean forVolume) {
         Objects.requireNonNull(attributes);
         final AudioDeviceAttributes[] devices = new AudioDeviceAttributes[MAX_DEVICE_ROUTING];
-        final int res = getDevicesForAttributes(attributes, devices, forVolume);
+        final int res = getDevicesForAttributes(attributes, uid, forVolume, devices);
         final ArrayList<AudioDeviceAttributes> routeDevices = new ArrayList<>();
         if (res != SUCCESS) {
             Log.e(TAG, "error " + res + " in getDevicesForAttributes attributes: " + attributes
-                    + " forVolume: " + forVolume);
+                    + " uid " + uid  + " forVolume: " + forVolume);
             return routeDevices;
         }
 
@@ -2084,63 +2591,89 @@ public class AudioSystem
      */
     private static final int MAX_DEVICE_ROUTING = 4;
 
-    private static native int getDevicesForAttributes(@NonNull AudioAttributes aa,
-                                                      @NonNull AudioDeviceAttributes[] devices,
-                                                      boolean forVolume);
+    private static native int getDevicesForAttributes(@NonNull AudioAttributes aa, int uid,
+            boolean forVolume, @NonNull AudioDeviceAttributes[] devices);
 
-    /** @hide returns true if master mono is enabled. */
+    /**
+     * returns true if master mono is enabled.
+     */
+    @Hide
     public static native boolean getMasterMono();
-    /** @hide enables or disables the master mono mode. */
+
+    /**
+     * enables or disables the master mono mode.
+     */
+    @Hide
     public static native int setMasterMono(boolean mono);
-    /** @hide enables or disables the RTT mode. */
+
+    /**
+     * enables or disables the RTT mode.
+     */
+    @Hide
     public static native int setRttEnabled(boolean enabled);
 
-    /** @hide returns master balance value in range -1.f -> 1.f, where 0.f is dead center. */
+    /**
+     * returns master balance value in range -1.f -> 1.f, where 0.f is dead center.
+     */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS)
     public static native float getMasterBalance();
-    /** @hide Changes the audio balance of the device. */
+
+    /**
+     * Changes the audio balance of the device.
+     */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_SETTINGS)
     public static native int setMasterBalance(float balance);
 
     // helpers for android.media.AudioManager.getProperty(), see description there for meaning
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(trackingBug = 134049522)
     public static native int getPrimaryOutputSamplingRate();
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(trackingBug = 134049522)
     public static native int getPrimaryOutputFrameCount();
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static native int getOutputLatency(int stream);
 
-    /** @hide */
+    @Hide
     public static native int setLowRamDevice(boolean isLowRamDevice, long totalMemory);
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static native int checkAudioFlinger();
-    /** @hide */
+
+    @Hide
     public static native void setAudioFlingerBinder(IBinder audioFlinger);
 
-    /** @hide */
-    public static native int listAudioPorts(ArrayList<AudioPort> ports, int[] generation);
-    /** @hide */
+    @Hide
+    public static native int listAudioPorts(ArrayList<AudioPort> ports, int[] generation, int type);
+
+    @Hide
     public static native int getSupportedDeviceTypes(int flags, IntArray internalDeviceTypes);
-    /** @hide */
+
+    @Hide
     public static native int createAudioPatch(AudioPatch[] patch,
                                             AudioPortConfig[] sources, AudioPortConfig[] sinks);
-    /** @hide */
+
+    @Hide
     public static native int releaseAudioPatch(AudioPatch patch);
-    /** @hide */
+
+    @Hide
     public static native int listAudioPatches(ArrayList<AudioPatch> patches, int[] generation);
-    /** @hide */
+
+    @Hide
     public static native int setAudioPortConfig(AudioPortConfig config);
 
-    /** @hide */
+    @Hide
     public static native int startAudioSource(AudioPortConfig config,
                                               AudioAttributes audioAttributes);
-    /** @hide */
+
+    @Hide
     public static native int stopAudioSource(int handle);
 
     // declare this instance as having a dynamic policy callback handler
@@ -2153,74 +2686,86 @@ public class AudioSystem
     private static native void native_register_vol_range_init_req_callback();
 
     // must be kept in sync with value in include/system/audio.h
-    /** @hide */ public static final int AUDIO_HW_SYNC_INVALID = 0;
 
-    /** @hide */
+    @Hide public static final int AUDIO_HW_SYNC_INVALID = 0;
+
+    @Hide
     public static native int getAudioHwSyncForSession(int sessionId);
 
-    /** @hide */
+    @Hide
     public static native int registerPolicyMixes(ArrayList<AudioMix> mixes, boolean register);
 
-    /** @hide */
+    @Hide
     public static native int getRegisteredPolicyMixes(@NonNull List<AudioMix> devices);
 
-    /** @hide */
+    @Hide
     public static native int updatePolicyMixes(
             AudioMix[] mixes,
             AudioMixingRule[] updatedMixingRules);
 
-    /** @hide see AudioPolicy.setUidDeviceAffinities() */
+    /**
+     * see AudioPolicy.setUidDeviceAffinities()
+     */
+    @Hide
     public static native int setUidDeviceAffinities(int uid, @NonNull int[] types,
             @NonNull String[] addresses);
 
-    /** @hide see AudioPolicy.removeUidDeviceAffinities() */
+    /**
+     * see AudioPolicy.removeUidDeviceAffinities()
+     */
+    @Hide
     public static native int removeUidDeviceAffinities(int uid);
 
-    /** @hide see AudioPolicy.setUserIdDeviceAffinities() */
+    /**
+     * see AudioPolicy.setUserIdDeviceAffinities()
+     */
+    @Hide
     public static native int setUserIdDeviceAffinities(int userId, @NonNull int[] types,
             @NonNull String[] addresses);
 
-    /** @hide see AudioPolicy.removeUserIdDeviceAffinities() */
+    /**
+     * see AudioPolicy.removeUserIdDeviceAffinities()
+     */
+    @Hide
     public static native int removeUserIdDeviceAffinities(int userId);
 
-    /** @hide */
+    @Hide
     public static native int systemReady();
 
-    /** @hide */
+    @Hide
     public static native float getStreamVolumeDB(int stream, int index, int device);
 
     /**
-     * @hide
      * Communicate supported system usages to audio policy service.
      */
+    @Hide
     public static native int setSupportedSystemUsages(int[] systemUsages);
 
     /**
-     * @hide
      * @see AudioManager#setAllowedCapturePolicy()
      */
+    @Hide
     public static native int setAllowedCapturePolicy(int uid, int flags);
 
     /**
-     * @hide
      * Direct playback modes supported by audio HAL implementation.
      */
+    @Hide
     public static final int DIRECT_NOT_SUPPORTED = 0;
     public static final int DIRECT_OFFLOAD_SUPPORTED = 1;
     public static final int DIRECT_OFFLOAD_GAPLESS_SUPPORTED = 3;
     public static final int DIRECT_BITSTREAM_SUPPORTED = 4;
 
     /**
-     * @hide
      * Compressed audio offload decoding modes supported by audio HAL implementation.
      * Keep in sync with system/media/include/media/audio.h.
      */
+    @Hide
     public static final int OFFLOAD_NOT_SUPPORTED = DIRECT_NOT_SUPPORTED;
     public static final int OFFLOAD_SUPPORTED = DIRECT_OFFLOAD_SUPPORTED;
     public static final int OFFLOAD_GAPLESS_SUPPORTED = 2;
 
     /**
-     * @hide
      * Returns how direct playback of an audio format is currently available on the device.
      * @param format the audio format (codec, sample rate, channels) being checked.
      * @param attributes the {@link AudioAttributes} to be used for playback
@@ -2228,97 +2773,112 @@ public class AudioSystem
      *         of {@link #DIRECT_NOT_SUPPORTED}, {@link #DIRECT_OFFLOAD_SUPPORTED},
      *         {@link #DIRECT_OFFLOAD_GAPLESS_SUPPORTED} and {@link #DIRECT_BITSTREAM_SUPPORTED}.
      */
+    @Hide
+    public static int getDirectPlaybackSupport(
+            @NonNull AudioFormat format, @NonNull AudioAttributes attributes) {
+        return getDirectPlaybackSupport(format, attributes, /* uid= */ 0);
+    }
+
+    /**
+     * Returns how direct playback of an audio format is currently available on the device.
+     * @param format the audio format (codec, sample rate, channels) being checked.
+     * @param attributes the {@link AudioAttributes} to be used for playback
+     * @param uid the uid that may initiate the playback
+     * @return the direct playback mode available with given format and attributes. Any combination
+     *         of {@link #DIRECT_NOT_SUPPORTED}, {@link #DIRECT_OFFLOAD_SUPPORTED},
+     *         {@link #DIRECT_OFFLOAD_GAPLESS_SUPPORTED} and {@link #DIRECT_BITSTREAM_SUPPORTED}.
+     */
+    @Hide
     public static native int getDirectPlaybackSupport(
-            @NonNull AudioFormat format, @NonNull AudioAttributes attributes);
+            @NonNull AudioFormat format, @NonNull AudioAttributes attributes, int uid);
 
     static int getOffloadSupport(@NonNull AudioFormat format, @NonNull AudioAttributes attr) {
         return native_get_offload_support(format.getEncoding(), format.getSampleRate(),
-                format.getChannelMask(), format.getChannelIndexMask(),
-                attr.getVolumeControlStream());
+                format.getChannelMasks(), attr.getVolumeControlStream());
     }
 
     private static native int native_get_offload_support(int encoding, int sampleRate,
-            int channelMask, int channelIndexMask, int streamType);
+            Object /*AudioFormat.ChannelMasks*/ channelMasks, int streamType);
 
-    /** @hide */
+    @Hide
     public static native int getMicrophones(ArrayList<MicrophoneInfo> microphonesInfo);
 
-    /** @hide */
+    @Hide
     public static native int getSurroundFormats(Map<Integer, Boolean> surroundFormats);
 
-    /** @hide */
+    @Hide
     public static native int getReportedSurroundFormats(ArrayList<Integer> surroundFormats);
 
     /**
-     * @hide
      * Returns a list of audio formats (codec) supported on the A2DP and LE audio offload path.
      */
+    @Hide
     public static native int getHwOffloadFormatsSupportedForBluetoothMedia(
             @BtOffloadDeviceType int deviceType, ArrayList<Integer> formatList);
 
-    /** @hide */
+    @Hide
     public static native int setSurroundFormatEnabled(int audioFormat, boolean enabled);
 
     /**
-     * @hide
      * Communicate UIDs of the active assistant to audio policy service.
      */
+    @Hide
     public static native int setActiveAssistantServicesUids(int[] uids);
 
     /**
-     * @hide
      * Communicate UIDs of assistant to audio policy service.
      */
+    @Hide
     public static native int setAssistantServicesUids(int[] uids);
 
     /**
-     * @hide
      * Communicate UIDs of active accessibility services to audio policy service.
      */
+    @Hide
     public static native int setA11yServicesUids(int[] uids);
 
     /**
-     * @hide
      * Communicate UID of current InputMethodService to audio policy service.
      */
+    @Hide
     public static native int setCurrentImeUid(int uid);
 
 
     /**
-     * @hide
      * @see AudioManager#isHapticPlaybackSupported()
      */
+    @Hide
     public static native boolean isHapticPlaybackSupported();
 
     /**
-     * @hide
      * @see AudioManager#isUltrasoundSupported()
      */
+    @Hide
     public static native boolean isUltrasoundSupported();
 
     /**
-     * @hide
      * Send audio HAL server process pids to native audioserver process for use
      * when generating audio HAL servers tombstones
      */
+    @Hide
     public static native int setAudioHalPids(int[] pids);
 
     /**
-     * @hide
      * @see AudioManager#isCallScreeningModeSupported()
      */
+    @Hide
     public static native boolean isCallScreeningModeSupported();
 
     // use case routing by product strategy
 
     /**
-     * @hide
      * Set device as role for product strategy.
      * @param strategy the id of the strategy to configure
      * @param role the role of the devices
      * @param devices the list of devices to be set as role for the given strategy
      * @return {@link #SUCCESS} if successfully set
      */
+    @Hide
     public static int setDevicesRoleForStrategy(
             int strategy, int role, @NonNull List<AudioDeviceAttributes> devices) {
         if (devices.isEmpty()) {
@@ -2334,7 +2894,6 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Set device as role for product strategy.
      * @param strategy the id of the strategy to configure
      * @param role the role of the devices
@@ -2342,17 +2901,18 @@ public class AudioSystem
      * @param addresses all device addresses
      * @return {@link #SUCCESS} if successfully set
      */
+    @Hide
     private static native int setDevicesRoleForStrategy(
             int strategy, int role, @NonNull int[] types, @NonNull String[] addresses);
 
     /**
-     * @hide
      * Remove device as role for product strategy.
      * @param strategy the id of the strategy to configure
      * @param role the role of the devices
      * @param devices the list of devices to be removed as role for the given strategy
      * @return {@link #SUCCESS} if successfully set
      */
+    @Hide
     public static int removeDevicesRoleForStrategy(
             int strategy, int role, @NonNull List<AudioDeviceAttributes> devices) {
         if (devices.isEmpty()) {
@@ -2368,7 +2928,6 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Remove devices as role for the strategy
      * @param strategy the id of the strategy to configure
      * @param role the role of the devices
@@ -2376,20 +2935,20 @@ public class AudioSystem
      * @param addresses all device addresses
      * @return {@link #SUCCESS} if successfully removed
      */
+    @Hide
     public static native int removeDevicesRoleForStrategy(
             int strategy, int role, @NonNull int[] types, @NonNull String[] addresses);
 
     /**
-     * @hide
      * Remove all devices as role for the strategy
      * @param strategy the id of the strategy to configure
      * @param role the role of the devices
      * @return {@link #SUCCESS} if successfully removed
      */
+    @Hide
     public static native int clearDevicesRoleForStrategy(int strategy, int role);
 
     /**
-     * @hide
      * Query previously set devices as role for a strategy
      * @param strategy the id of the strategy to query for
      * @param role the role of the devices
@@ -2397,6 +2956,7 @@ public class AudioSystem
      * @return {@link #SUCCESS} if there is a preferred device and it was successfully retrieved
      *     and written to the array
      */
+    @Hide
     public static native int getDevicesForRoleAndStrategy(
             int strategy, int role, @NonNull List<AudioDeviceAttributes> devices);
 
@@ -2418,13 +2978,13 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Set devices as role for capture preset.
      * @param capturePreset the capture preset to configure
      * @param role the role of the devices
      * @param devices the list of devices to be set as role for the given capture preset
      * @return {@link #SUCCESS} if successfully set
      */
+    @Hide
     public static int setDevicesRoleForCapturePreset(
             int capturePreset, int role, @NonNull List<AudioDeviceAttributes> devices) {
         if (devices.isEmpty()) {
@@ -2436,7 +2996,6 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Set devices as role for capture preset.
      * @param capturePreset the capture preset to configure
      * @param role the role of the devices
@@ -2444,17 +3003,18 @@ public class AudioSystem
      * @param addresses all device addresses
      * @return {@link #SUCCESS} if successfully set
      */
+    @Hide
     private static native int setDevicesRoleForCapturePreset(
             int capturePreset, int role, @NonNull int[] types, @NonNull String[] addresses);
 
     /**
-     * @hide
      * Add devices as role for capture preset.
      * @param capturePreset the capture preset to configure
      * @param role the role of the devices
      * @param devices the list of devices to be added as role for the given capture preset
      * @return {@link #SUCCESS} if successfully add
      */
+    @Hide
     public static int addDevicesRoleForCapturePreset(
             int capturePreset, int role, @NonNull List<AudioDeviceAttributes> devices) {
         if (devices.isEmpty()) {
@@ -2466,7 +3026,6 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Add devices as role for capture preset.
      * @param capturePreset the capture preset to configure
      * @param role the role of the devices
@@ -2474,17 +3033,18 @@ public class AudioSystem
      * @param addresses all device addresses
      * @return {@link #SUCCESS} if successfully set
      */
+    @Hide
     private static native int addDevicesRoleForCapturePreset(
             int capturePreset, int role, @NonNull int[] types, @NonNull String[] addresses);
 
     /**
-     * @hide
      * Remove devices as role for the capture preset
      * @param capturePreset the capture preset to configure
      * @param role the role of the devices
      * @param devices the devices to be removed
      * @return {@link #SUCCESS} if successfully removed
      */
+    @Hide
     public static int removeDevicesRoleForCapturePreset(
             int capturePreset, int role, @NonNull List<AudioDeviceAttributes> devices) {
         if (devices.isEmpty()) {
@@ -2496,7 +3056,6 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Remove devices as role for capture preset.
      * @param capturePreset the capture preset to configure
      * @param role the role of the devices
@@ -2504,20 +3063,20 @@ public class AudioSystem
      * @param addresses all device addresses
      * @return {@link #SUCCESS} if successfully set
      */
+    @Hide
     private static native int removeDevicesRoleForCapturePreset(
             int capturePreset, int role, @NonNull int[] types, @NonNull String[] addresses);
 
     /**
-     * @hide
      * Remove all devices as role for the capture preset
      * @param capturePreset the capture preset to configure
      * @param role the role of the devices
      * @return {@link #SUCCESS} if successfully removed
      */
+    @Hide
     public static native int clearDevicesRoleForCapturePreset(int capturePreset, int role);
 
     /**
-     * @hide
      * Query previously set devices as role for a capture preset
      * @param capturePreset the capture preset to query for
      * @param role the role of the devices
@@ -2525,19 +3084,19 @@ public class AudioSystem
      * @return {@link #SUCCESS} if there is a preferred device and it was successfully retrieved
      *     and written to the array
      */
+    @Hide
     public static native int getDevicesForRoleAndCapturePreset(
             int capturePreset, int role, @NonNull List<AudioDeviceAttributes> devices);
 
     /**
-     * @hide
      * Set the vibrators' information. The value will be used to initialize HapticGenerator.
      * @param vibrators a list of all available vibrators
      * @return command completion status
      */
+    @Hide
     public static native int setVibratorInfos(@NonNull List<Vibrator> vibrators);
 
     /**
-     * @hide
      * If a spatializer effect is present on the platform, this will return an
      * ISpatializer interface to control this feature.
      * If no spatializer is present, a null interface is returned.
@@ -2550,6 +3109,7 @@ public class AudioSystem
      * @return the ISpatializer interface made available to control the
      *        platform spatializer
      */
+    @Hide
     @Nullable
     public static ISpatializer getSpatializer(INativeSpatializerCallback callback) {
         return ISpatializer.Stub.asInterface(nativeGetSpatializer(callback));
@@ -2557,7 +3117,6 @@ public class AudioSystem
     private static native IBinder nativeGetSpatializer(INativeSpatializerCallback callback);
 
     /**
-     * @hide
      * Queries if some kind of spatialization will be performed if the audio playback context
      * described by the provided arguments is present.
      * The context is made of:
@@ -2572,17 +3131,18 @@ public class AudioSystem
      * @param devices the sink audio device selected for playback
      * @return true if spatialization is enabled for this context, false otherwise.
      */
+    @Hide
     public static native boolean canBeSpatialized(AudioAttributes attributes,
                                               AudioFormat format,
                                               AudioDeviceAttributes[] devices);
 
     /**
-     * @hide
      * Register the sound dose callback with the audio server and returns the binder to the
      * ISoundDose interface.
      *
      * @return ISoundDose interface with registered callback.
      */
+    @Hide
     @Nullable
     public static ISoundDose getSoundDoseInterface(ISoundDoseCallback callback) {
         return ISoundDose.Stub.asInterface(nativeGetSoundDose(callback));
@@ -2591,37 +3151,38 @@ public class AudioSystem
     private static native IBinder nativeGetSoundDose(ISoundDoseCallback callback);
 
     /**
-     * @hide
      * @param attributes audio attributes describing the playback use case
+     * @param uid the uid that may initiate the playback
      * @param audioProfilesList the list of AudioProfiles that can be played as direct output
      * @return {@link #SUCCESS} if the list of AudioProfiles was successfully created (can be empty)
      */
+    @Hide
     public static native int getDirectProfilesForAttributes(@NonNull AudioAttributes attributes,
-            @NonNull ArrayList<AudioProfile> audioProfilesList);
+            int uid, @NonNull List<AudioProfile> audioProfilesList);
 
     // Items shared with audio service
 
     /**
-     * @hide
      * The delay before playing a sound. This small period exists so the user
      * can press another key (non-volume keys, too) to have it NOT be audible.
      * <p>
      * PhoneWindow will implement this part.
      */
+    @Hide
     public static final int PLAY_SOUND_DELAY = 300;
 
     /**
-     * @hide
      * Constant to identify a focus stack entry that is used to hold the focus while the phone
      * is ringing or during a call. Used by com.android.internal.telephony.CallManager when
      * entering and exiting calls.
      */
+    @Hide
     public final static String IN_VOICE_COMM_FOCUS_ID = "AudioFocus_For_Phone_Ring_And_Calls";
 
     /**
-     * @hide
      * @see AudioManager#setVibrateSetting(int, int)
      */
+    @Hide
     public static int getValueForVibrateSetting(int existingValue, int vibrateType,
             int vibrateSetting) {
 
@@ -2635,12 +3196,12 @@ public class AudioSystem
         return existingValue;
     }
 
-    /** @hide */
+    @Hide
     public static int getDefaultStreamVolume(int streamType) {
         return DEFAULT_STREAM_VOLUME[streamType];
     }
 
-    /** @hide */
+    @Hide
     public static int[] DEFAULT_STREAM_VOLUME = new int[] {
         4,  // STREAM_VOICE_CALL
         7,  // STREAM_SYSTEM
@@ -2656,7 +3217,6 @@ public class AudioSystem
         5, // STREAM_ASSISTANT
     };
 
-    /** @hide */
     @TestApi
     public static @NonNull String streamToString(int stream) {
         if (stream >= 0 && stream < STREAM_NAMES.length) return STREAM_NAMES[stream];
@@ -2664,19 +3224,37 @@ public class AudioSystem
         return "UNKNOWN_STREAM_" + stream;
     }
 
-    /** @hide The platform has no specific capabilities */
+    /**
+     * The platform has no specific capabilities
+     */
+    @Hide
     public static final int PLATFORM_DEFAULT = 0;
-    /** @hide The platform is voice call capable (a phone) */
+
+    /**
+     * The platform is voice call capable (a phone)
+     */
+    @Hide
     public static final int PLATFORM_VOICE = 1;
-    /** @hide The platform is a television or a set-top box */
+
+    /**
+     * The platform is a television or a set-top box
+     */
+    @Hide
     public static final int PLATFORM_TELEVISION = 2;
-    /** @hide The platform is automotive */
+
+    /**
+     * The platform is automotive
+     */
+    @Hide
     public static final int PLATFORM_AUTOMOTIVE = 3;
-    /** @hide The platform is pc */
+
+    /**
+     * The platform is pc
+     */
+    @Hide
     public static final int PLATFORM_PC = 4;
 
     /**
-     * @hide
      * Return the platform type that this is running on. One of:
      * <ul>
      * <li>{@link #PLATFORM_VOICE}</li>
@@ -2686,6 +3264,7 @@ public class AudioSystem
      * <li>{@link #PLATFORM_DEFAULT}</li>
      * </ul>
      */
+    @Hide
     public static int getPlatformType(Context context) {
         if (context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) {
             return PLATFORM_AUTOMOTIVE;
@@ -2693,8 +3272,7 @@ public class AudioSystem
             return PLATFORM_VOICE;
         } else if (context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
             return PLATFORM_TELEVISION;
-        } else if (Flags.enablePlatformPcType()
-                       && context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC)) {
+        } else if (context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_PC)) {
             return PLATFORM_PC;
         } else {
             return PLATFORM_DEFAULT;
@@ -2702,9 +3280,9 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * @return whether the system uses a single volume stream.
      */
+    @Hide
     public static boolean isSingleVolume(Context context) {
         boolean forceSingleVolume = context.getResources().getBoolean(
                 com.android.internal.R.bool.config_single_volume);
@@ -2712,10 +3290,10 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Return a set of audio device types from a list of audio device attributes, which may
      * represent multiple audio device types.
      */
+    @Hide
     @NonNull
     public static Set<AudioDeviceAttributes> generateAudioDeviceTypesSet(
             @NonNull List<AudioDeviceAttributes> deviceList) {
@@ -2723,9 +3301,9 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Return the intersection of two audio device attributes which match the device types.
      */
+    @Hide
     public static Set<AudioDeviceAttributes> intersectionAudioDeviceTypes(
             @NonNull Set<Integer> a, @NonNull Set<AudioDeviceAttributes> b) {
         Set<AudioDeviceAttributes> result = new HashSet<>();
@@ -2739,22 +3317,14 @@ public class AudioSystem
     }
 
     /**
-     * @hide
      * Return true if the audio device types collection only contains the given device type.
      */
+    @Hide
     public static boolean isSingleAudioDeviceType(@NonNull Set<Integer> types, int type) {
         return types.size() == 1 && types.contains(type);
     }
 
-    /**
-     * @hide
-     * Return true if the audio device type is a Bluetooth LE Audio device.
-     */
-    public static boolean isLeAudioDeviceType(int type) {
-        return DEVICE_OUT_ALL_BLE_SET.contains(type);
-    }
-
-    /** @hide */
+    @Hide
     public static final int DEFAULT_MUTE_STREAMS_AFFECTED =
             (1 << STREAM_MUSIC) |
             (1 << STREAM_RING) |
@@ -2764,25 +3334,25 @@ public class AudioSystem
             (1 << STREAM_BLUETOOTH_SCO);
 
     /**
-     * @hide
      * Event posted by AudioTrack and AudioRecord JNI (JNIDeviceCallback) when routing changes.
      * Keep in sync with core/jni/android_media_DeviceCallback.h.
      */
+    @Hide
     final static int NATIVE_EVENT_ROUTING_CHANGE = 1000;
 
     /**
-     * @hide
      * Query the mixer attributes that can be set as preferred mixer attributes for the given
      * device.
      */
+    @Hide
     public static native int getSupportedMixerAttributes(
             int deviceId, @NonNull List<AudioMixerAttributes> mixerAttrs);
 
     /**
-     * @hide
      * Set preferred mixer attributes for a given device when playing particular
      * audio attributes.
      */
+    @Hide
     public static native int setPreferredMixerAttributes(
             @NonNull AudioAttributes attributes,
             int portId,
@@ -2790,19 +3360,19 @@ public class AudioSystem
             @NonNull AudioMixerAttributes mixerAttributes);
 
     /**
-     * @hide
      * Get preferred mixer attributes that is previously set via
      * {link #setPreferredMixerAttributes}.
      */
+    @Hide
     public static native int getPreferredMixerAttributes(
-            @NonNull AudioAttributes attributes, int portId,
+            @NonNull AudioAttributes attributes, int portId, int uid,
             List<AudioMixerAttributes> mixerAttributesList);
 
     /**
-     * @hide
      * Clear preferred mixer attributes that is previously set via
      * {@link #setPreferredMixerAttributes}
      */
+    @Hide
     public static native int clearPreferredMixerAttributes(
             @NonNull AudioAttributes attributes, int portId, int uid);
 
@@ -2812,49 +3382,46 @@ public class AudioSystem
      * over the Bluetooth A2DP or LE Audio links.
      *
      * @return true if supported, false otherwise
-     *
-     * @hide
      */
+    @Hide
     public static native boolean supportsBluetoothVariableLatency();
 
     /**
      * Enables or disables the variable Bluetooth latency control mechanism in the
      * audio framework and the audio HAL. This does not apply to the latency mode control
      * on the spatializer output as this is a built-in feature.
-     *
-     * @hide
      */
+    @Hide
     public static native int setBluetoothVariableLatencyEnabled(boolean enabled);
 
     /**
      * Indicates if the variable Bluetooth latency control mechanism is enabled or disabled.
-     * @hide
      */
+    @Hide
     public static native boolean isBluetoothVariableLatencyEnabled();
 
     /**
      * Register a native listener for system property sysprop
      * @param callback the listener which fires when the property changes
      * @return a native handle for use in subsequent methods
-     * @hide
      */
+    @Hide
     public static native long listenForSystemPropertyChange(String sysprop, Runnable callback);
 
     /**
      * Trigger a sysprop listener update, if the property has been updated: synchronously validating
      * there are no pending sysprop changes.
      * @param handle the handle returned by {@link listenForSystemPropertyChange}
-     * @hide
      */
+    @Hide
     public static native void triggerSystemPropertyUpdate(long handle);
 
     /**
      * Registers the given {@link INativeAudioVolumeGroupCallback} to native audioserver.
      * @param callback to register
      * @return {@link #SUCCESS} if successfully registered.
-     *
-     * @hide
      */
+    @Hide
     public static native int registerAudioVolumeGroupCallback(
             INativeAudioVolumeGroupCallback callback);
 
@@ -2863,15 +3430,36 @@ public class AudioSystem
      * previously registered via {@link #registerAudioVolumeGroupCallback}.
      * @param callback to register
      * @return {@link #SUCCESS} if successfully registered.
-     *
-     * @hide
      */
+    @Hide
     public static native int unregisterAudioVolumeGroupCallback(
             INativeAudioVolumeGroupCallback callback);
 
     /**
      * Enable or disable device connection simulation at the HAL level.
-     * @hide
      */
+    @Hide
     public static native int setSimulateDeviceConnections(boolean enabled);
+
+    /**
+     * Maps a given zone id to a given user id, this will be use for routing and volume management
+     * when audio policy engine with audio zone id's are used.
+     *
+     * @param userId to consider
+     * @param zoneId to consider
+     * @return {@link #SUCCESS} if successfully mapped.
+     */
+    @Hide
+    public static native int setProductStrategiesZoneIdForUserId(int userId, int zoneId);
+
+    /**
+     * Resets the zone id to given user id mapping previously set via
+     * {@link #setProductStrategiesZoneIdForUserId(int, int)}
+     *
+     * @param userId
+     * @return {@link #SUCCESS} if successfully reset.
+     */
+    @Hide
+    public static native int resetProductStrategiesZoneIdForUserId(int userId);
+
 }

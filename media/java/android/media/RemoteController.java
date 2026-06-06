@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.app.ActivityManager;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
@@ -274,13 +275,13 @@ import java.util.List;
 
 
     /**
-     * @hide
      * @param wantBitmap
      * @param width
      * @param height
      * @return true if successful
      * @throws IllegalArgumentException
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean setArtworkConfiguration(boolean wantBitmap, int width, int height)
             throws IllegalArgumentException {
@@ -382,14 +383,11 @@ import java.util.List;
      * {@link RemoteControlClient} new values for keys that can be edited.
      */
     public class MetadataEditor extends MediaMetadataEditor {
-        /**
-         * @hide
-         */
+
+        @Hide
         protected MetadataEditor() { }
 
-        /**
-         * @hide
-         */
+        @Hide
         protected MetadataEditor(Bundle metadata, long editableKeys) {
             mEditorMetadata = metadata;
             mEditableKeys = editableKeys;
@@ -516,9 +514,7 @@ import java.util.List;
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void startListeningToSessions() {
         final ComponentName listenerComponent = new ComponentName(mContext,
                 mOnClientUpdateListener.getClass());
@@ -536,9 +532,7 @@ import java.util.List;
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     void stopListeningToSessions() {
         mSessionManager.removeOnActiveSessionsChangedListener(mSessionListener);
         if (DEBUG) {
@@ -675,10 +669,10 @@ import java.util.List;
     }
 
     /**
-     * @hide
      * Used by AudioManager to access user listener receiving the client update notifications
      * @return
      */
+    @Hide
     @UnsupportedAppUsage
     OnClientUpdateListener getUpdateListener() {
         return mOnClientUpdateListener;

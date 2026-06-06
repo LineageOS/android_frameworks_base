@@ -21,16 +21,16 @@ import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.SystemClock;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.view.InputEvent;
 
 /**
  * An event describing a mouse movement interaction originating from a remote device.
  *
  * See {@link android.view.MotionEvent}.
- *
- * @hide
  */
 @SystemApi
+@RavenwoodKeepWholeClass
 public final class VirtualMouseRelativeEvent implements Parcelable {
 
     private final float mRelativeX;

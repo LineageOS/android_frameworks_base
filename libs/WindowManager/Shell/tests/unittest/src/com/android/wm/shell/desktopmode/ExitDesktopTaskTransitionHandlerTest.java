@@ -24,7 +24,10 @@ import static com.android.wm.shell.desktopmode.DesktopModeTransitionTypes.TRANSI
 
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -36,6 +39,8 @@ import android.content.res.Resources;
 import android.graphics.Point;
 import android.os.Handler;
 import android.os.IBinder;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.util.DisplayMetrics;
@@ -52,6 +57,7 @@ import com.android.internal.jank.InteractionJankMonitor;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.ShellExecutor;
+import com.android.wm.shell.desktopmode.animation.DesktopModeAnimationConfig;
 import com.android.wm.shell.shared.desktopmode.DesktopModeTransitionSource;
 import com.android.wm.shell.transition.Transitions;
 
@@ -62,6 +68,7 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
+import java.util.function.BiConsumer;
 import java.util.function.Supplier;
 
 /** Tests of {@link com.android.wm.shell.desktopmode.ExitDesktopTaskTransitionHandler} */
@@ -115,7 +122,8 @@ public class ExitDesktopTaskTransitionHandlerTest extends ShellTestCase {
                 .thenReturn(getContext().getResources().getDisplayMetrics());
 
         mExitDesktopTaskTransitionHandler = new ExitDesktopTaskTransitionHandler(mTransitions,
-                mContext, mInteractionJankMonitor, mHandler, mDisplayController);
+                mContext, mInteractionJankMonitor, mHandler, mDisplayController,
+                new DesktopModeAnimationConfig(mContext, mDisplayController));
         mPoint = new Point(0, 0);
     }
 
@@ -125,8 +133,13 @@ public class ExitDesktopTaskTransitionHandlerTest extends ShellTestCase {
         doReturn(mToken).when(mTransitions)
                 .startTransition(TRANSITION_TYPE, wct, mExitDesktopTaskTransitionHandler);
 
-        mExitDesktopTaskTransitionHandler.startTransition(DesktopModeTransitionSource.UNKNOWN,
-                wct, mPoint, null);
+        mExitDesktopTaskTransitionHandler.startTransition(
+                DesktopModeTransitionSource.UNKNOWN,
+                wct,
+                mPoint,
+                /* onAnimationEndCallback= */ null,
+                /* onAnimationStartCallback= */ null
+        );
 
         TransitionInfo.Change change =
                 createChange(WindowManager.TRANSIT_CHANGE, /* displayId= */ 0);
@@ -142,25 +155,57 @@ public class ExitDesktopTaskTransitionHandlerTest extends ShellTestCase {
 
         assertTrue(animated);
     }
-
     @Test
-    public void exitDesktop_usesCorrectDisplay() {
-        final int displayId = 2;
-        doReturn(mContext).when(mDisplayController).getDisplayContext(displayId);
+    @EnableFlags(com.android.window.flags.Flags.FLAG_ENABLE_TASK_VISIBILITY_DURING_VEILED_RESIZE)
+    public void testTransitExitDesktopModeAnimation_callsOnAnimationStartCallback() {
         WindowContainerTransaction wct = new WindowContainerTransaction();
         doReturn(mToken).when(mTransitions)
                 .startTransition(TRANSITION_TYPE, wct, mExitDesktopTaskTransitionHandler);
+
+        BiConsumer<Integer, SurfaceControl.Transaction> mockCallback = mock(
+                BiConsumer.class);
         mExitDesktopTaskTransitionHandler.startTransition(DesktopModeTransitionSource.UNKNOWN,
-                wct, mPoint, null);
+                wct, mPoint, null, mockCallback);
+
         TransitionInfo.Change change =
-                createChange(WindowManager.TRANSIT_CHANGE, displayId);
+                createChange(WindowManager.TRANSIT_CHANGE, /* displayId= */ 0);
         TransitionInfo info = createTransitionInfo(TRANSITION_TYPE, change);
 
-        mExitDesktopTaskTransitionHandler.startAnimation(mToken, info,
-                new SurfaceControl.Transaction(), new SurfaceControl.Transaction(),
-                mTransitionFinishCallback);
+        SurfaceControl.Transaction startT = new SurfaceControl.Transaction();
+        final boolean animated = mExitDesktopTaskTransitionHandler
+                .startAnimation(mToken, info,
+                        startT,
+                        new SurfaceControl.Transaction(),
+                        mTransitionFinishCallback);
 
-        verify(mDisplayController).getDisplayContext(displayId);
+        assertTrue(animated);
+        verify(mockCallback).accept(eq(TASK_ID), eq(startT));
+    }
+
+    @Test
+    @DisableFlags(com.android.window.flags.Flags.FLAG_ENABLE_TASK_VISIBILITY_DURING_VEILED_RESIZE)
+    public void testTransitExitDesktopModeAnimation_flagDisabled_NoCallOnAnimationStartCallback() {
+        WindowContainerTransaction wct = new WindowContainerTransaction();
+        doReturn(mToken).when(mTransitions)
+                .startTransition(TRANSITION_TYPE, wct, mExitDesktopTaskTransitionHandler);
+
+        BiConsumer<Integer, SurfaceControl.Transaction> mockCallback = mock(BiConsumer.class);
+        mExitDesktopTaskTransitionHandler.startTransition(DesktopModeTransitionSource.UNKNOWN,
+                wct, mPoint, null, mockCallback);
+
+        TransitionInfo.Change change =
+                createChange(WindowManager.TRANSIT_CHANGE, /* displayId= */ 0);
+        TransitionInfo info = createTransitionInfo(TRANSITION_TYPE, change);
+
+        SurfaceControl.Transaction startT = new SurfaceControl.Transaction();
+        final boolean animated = mExitDesktopTaskTransitionHandler
+                .startAnimation(mToken, info,
+                        startT,
+                        new SurfaceControl.Transaction(),
+                        mTransitionFinishCallback);
+
+        assertTrue(animated);
+        verify(mockCallback, never()).accept(any(), any());
     }
 
     private TransitionInfo.Change createChange(

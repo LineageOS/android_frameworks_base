@@ -17,6 +17,7 @@
 package android.app;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.content.res.Configuration;
@@ -33,13 +34,12 @@ public final class PictureInPictureUiState implements Parcelable {
     private final boolean mIsStashed;
     private final boolean mIsTransitioningToPip;
 
-    /** {@hide} */
+    @Hide
     PictureInPictureUiState(Parcel in) {
         mIsStashed = in.readBoolean();
         mIsTransitioningToPip = in.readBoolean();
     }
 
-    /** {@hide} */
     @TestApi
     public PictureInPictureUiState(boolean isStashed) {
         this(isStashed, false /* isEnteringPip */);
@@ -133,8 +133,8 @@ public final class PictureInPictureUiState implements Parcelable {
 
     /**
      * Builder class for {@link PictureInPictureUiState}.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_ENABLE_PIP_UI_STATE_CALLBACK_ON_ENTERING)
     public static final class Builder {
         private boolean mIsStashed;

@@ -44,7 +44,7 @@ constructor(private val service: IMediaProjectionManager) {
         try {
             service.notifyPermissionRequestInitiated(
                 hostUid,
-                sessionCreationSource.toMetricsConstant()
+                sessionCreationSource.toMetricsConstant(),
             )
         } catch (e: RemoteException) {
             Log.e(TAG, "Error notifying server of projection initiated", e)
@@ -87,6 +87,14 @@ constructor(private val service: IMediaProjectionManager) {
             service.notifyAppSelectorDisplayed(hostUid)
         } catch (e: RemoteException) {
             Log.e(TAG, "Error notifying server of app selector displayed", e)
+        }
+    }
+
+    fun notifyShareScreenDisplaySelected(hostUid: Int) {
+        try {
+            service.notifyShareScreenDisplaySelected(hostUid)
+        } catch (e: RemoteException) {
+            Log.e(TAG, "Error notifying server of share screen display selected", e)
         }
     }
 

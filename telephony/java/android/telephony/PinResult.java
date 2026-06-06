@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,12 +37,11 @@ import java.util.Objects;
  * @see TelephonyManager#supplyIccLockPuk
  * @see TelephonyManager#setIccLockEnabled
  * @see TelephonyManager#changeIccLockPin
- *
- * @hide
  */
 @SystemApi
 public final class PinResult implements Parcelable {
-    /** @hide */
+
+    @Hide
     @IntDef({
             PIN_RESULT_TYPE_SUCCESS,
             PIN_RESULT_TYPE_INCORRECT,
@@ -103,9 +103,8 @@ public final class PinResult implements Parcelable {
      * Used to indicate a failed PIN attempt result.
      *
      * @return default PinResult for failure.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static PinResult getDefaultFailedResult() {
         return sFailedResult;
@@ -120,9 +119,8 @@ public final class PinResult implements Parcelable {
      * @see #PIN_RESULT_TYPE_FAILURE
      * @see #PIN_RESULT_TYPE_ABORTED
      * @param attemptsRemaining Number of pin attempts remaining.
-     *
-     * @hide
      */
+    @Hide
     public PinResult(@PinResultType int result, int attemptsRemaining) {
         mResult = result;
         mAttemptsRemaining = attemptsRemaining;
@@ -130,9 +128,8 @@ public final class PinResult implements Parcelable {
 
     /**
      * Construct a PinResult object from the given parcel.
-     *
-     * @hide
      */
+    @Hide
     private PinResult(Parcel in) {
         mResult = in.readInt();
         mAttemptsRemaining = in.readInt();

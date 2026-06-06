@@ -16,9 +16,7 @@
 
 package android.os.vibrator;
 
-import static android.os.vibrator.Flags.FLAG_VENDOR_VIBRATION_EFFECTS;
-
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -50,10 +48,9 @@ import java.util.Objects;
  * be canceled by the vibrator service when it needs to regain control of the system vibrators.
  *
  * @see Vibrator#startVendorSession
- * @hide
  */
-@FlaggedApi(FLAG_VENDOR_VIBRATION_EFFECTS)
 @SystemApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class VendorVibrationSession implements AutoCloseable {
     private static final String TAG = "VendorVibrationSession";
 
@@ -100,7 +97,7 @@ public final class VendorVibrationSession implements AutoCloseable {
      */
     public static final int STATUS_UNKNOWN_ERROR = IVibrationSession.STATUS_UNKNOWN_ERROR;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "STATUS_" }, value = {
             STATUS_SUCCESS,
             STATUS_IGNORED,
@@ -114,7 +111,7 @@ public final class VendorVibrationSession implements AutoCloseable {
 
     private final IVibrationSession mSession;
 
-    /** @hide */
+    @Hide
     public VendorVibrationSession(@NonNull IVibrationSession session) {
         Objects.requireNonNull(session);
         mSession = session;
@@ -188,7 +185,7 @@ public final class VendorVibrationSession implements AutoCloseable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String sessionStatusToString(@Status int status) {
         return switch (status) {
             case STATUS_SUCCESS -> "SUCCESS";

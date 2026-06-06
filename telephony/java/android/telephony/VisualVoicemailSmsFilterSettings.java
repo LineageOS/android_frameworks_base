@@ -15,6 +15,7 @@
  */
 package android.telephony;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.telephony.VisualVoicemailService.VisualVoicemailTask;
@@ -52,25 +53,19 @@ public final class VisualVoicemailSmsFilterSettings implements Parcelable {
      */
     public static final int DESTINATION_PORT_DATA_SMS = -2;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String DEFAULT_CLIENT_PREFIX = "//VVM";
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final List<String> DEFAULT_ORIGINATING_NUMBERS = Collections.emptyList();
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int DEFAULT_DESTINATION_PORT = DESTINATION_PORT_ANY;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int MAX_STRING_LENGTH = 256;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int MAX_LIST_SIZE = 100;
 
     /**
@@ -144,9 +139,8 @@ public final class VisualVoicemailSmsFilterSettings implements Parcelable {
 
         /**
          * The package that registered this filter.
-         *
-         * @hide
          */
+        @Hide
         public Builder setPackageName(String packageName) {
             mPackageName = packageName;
             return this;
@@ -174,9 +168,8 @@ public final class VisualVoicemailSmsFilterSettings implements Parcelable {
 
     /**
      * The package that registered this filter.
-     *
-     * @hide
      */
+    @Hide
     public final String packageName;
 
     /**

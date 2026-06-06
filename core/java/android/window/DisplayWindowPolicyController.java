@@ -19,6 +19,7 @@ package android.window;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.view.Display.INVALID_DISPLAY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -28,6 +29,7 @@ import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.ActivityInfo;
 import android.util.ArraySet;
+import android.util.Pair;
 
 import java.io.PrintWriter;
 import java.util.List;
@@ -37,9 +39,8 @@ import java.util.function.Supplier;
 /**
  * Abstract class to control the policies of the windows that can be displayed on the virtual
  * display.
- *
- * @hide
  */
+@Hide
 public abstract class DisplayWindowPolicyController {
     /**
      * The window flags that we are interested in.
@@ -93,7 +94,8 @@ public abstract class DisplayWindowPolicyController {
     public final boolean isWindowingModeSupported(
             @WindowConfiguration.WindowingMode int windowingMode) {
         synchronized (mSupportedWindowingModes) {
-            return mSupportedWindowingModes.contains(windowingMode);
+            return mSupportedWindowingModes.contains(windowingMode)
+                    || mSupportedWindowingModes.isEmpty();
         }
     }
 
@@ -178,8 +180,11 @@ public abstract class DisplayWindowPolicyController {
      * This is called when the apps that contains running activities on the display has changed.
      * The running activities refer to the non-finishing activities regardless of they are running
      * in a process.
+     *
+     * @param uidPackagePairs Set of pairs of UID and package name corresponding to all activities
+     *   currently present on the display.
      */
-    public void onRunningAppsChanged(ArraySet<Integer> runningUids) {}
+    public void onRunningAppsChanged(ArraySet<Pair<Integer, String>> uidPackagePairs) {}
 
     /**
      * This is called when an Activity is entering PIP.

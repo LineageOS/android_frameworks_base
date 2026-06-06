@@ -17,13 +17,12 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.os.AsyncTask;
 
 import android.util.Log;
 
-/**
- * @hide
- */
+@Hide
 public class AsyncRunner extends GraphRunner{
 
     private Class mSchedulerClass;

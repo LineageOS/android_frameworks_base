@@ -18,6 +18,7 @@ package android.media.tv;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -35,6 +36,8 @@ import android.graphics.RectF;
 import android.graphics.Region;
 import android.media.AudioPresentation;
 import android.media.PlaybackParams;
+import android.media.quality.MediaQualityManager;
+import android.media.quality.PictureProfileHandle;
 import android.media.tv.TvInputManager.Session;
 import android.media.tv.TvInputManager.Session.FinishedInputEventCallback;
 import android.media.tv.TvInputManager.SessionCallback;
@@ -98,6 +101,7 @@ public class TvView extends ViewGroup {
     private boolean mOverlayViewCreated;
     private Rect mOverlayViewFrame;
     private final TvInputManager mTvInputManager;
+    private final MediaQualityManager mMediaQualityManager;
     private MySessionCallback mSessionCallback;
     private TvInputCallback mCallback;
     private OnUnhandledInputEventListener mOnUnhandledInputEventListener;
@@ -194,6 +198,8 @@ public class TvView extends ViewGroup {
         mDefStyleAttr = defStyleAttr;
         resetSurfaceView();
         mTvInputManager = (TvInputManager) getContext().getSystemService(Context.TV_INPUT_SERVICE);
+        mMediaQualityManager = (MediaQualityManager) getContext().getApplicationContext()
+                .getSystemService(Context.MEDIA_QUALITY_SERVICE);
         mTvAppAttributionSource = getContext().getAttributionSource();
     }
 
@@ -212,13 +218,13 @@ public class TvView extends ViewGroup {
      * If handler is not set by this function, TvView will use its default handler.
      *
      * @param handler The handler to handle events.
-     * @hide
      */
+    @Hide
     public void setHandler(@NonNull Handler handler) {
         mHandler = handler;
     }
 
-    /** @hide */
+    @Hide
     public Session getInputSession() {
         return mSession;
     }
@@ -236,7 +242,6 @@ public class TvView extends ViewGroup {
      * <p>First tuned {@link TvView} becomes main automatically, and keeps to be main until either
      * {@link #reset} is called for the main {@link TvView} or {@code setMain()} is called for other
      * {@link TvView}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CHANGE_HDMI_CEC_ACTIVE_SOURCE)
@@ -391,6 +396,21 @@ public class TvView extends ViewGroup {
             // MySessionCallback.this is different from mSessionCallback, we know that this callback
             // is obsolete and should ignore it.
             mSessionCallback = new MySessionCallback(inputId, channelUri, params);
+            if (mSurfaceView != null && mMediaQualityManager != null) {
+                String idForProfile = inputId;
+                TvInputInfo tvInputInfo = mTvInputManager.getTvInputInfo(inputId);
+                if (tvInputInfo != null && tvInputInfo.getParentId() != null) {
+                    idForProfile = tvInputInfo.getParentId();
+                    if (DEBUG) {
+                        Log.d(TAG, "the parent of inputId received is " + idForProfile);
+                    }
+                }
+                long handle = mMediaQualityManager.getPictureProfileForTvInput(idForProfile);
+                if (handle > 0) {
+                    PictureProfileHandle pph = new PictureProfileHandle(handle);
+                    mSurfaceView.sendPictureProfileHandle(pph);
+                }
+            }
             if (mTvInputManager != null) {
                 mTvInputManager.createSession(
                         inputId, mTvAppAttributionSource, mSessionCallback, mHandler);
@@ -448,7 +468,6 @@ public class TvView extends ViewGroup {
      *
      * @param unblockedRating A TvContentRating to unblock.
      * @see TvInputService.Session#notifyContentBlocked(TvContentRating)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_PARENTAL_CONTROLS)
@@ -711,8 +730,6 @@ public class TvView extends ViewGroup {
 
     /**
      * Sends TV messages to the session for testing purposes
-     *
-     * @hide
      */
     @TestApi
     public void notifyTvMessage(@TvInputManager.TvMessageType int type,
@@ -1133,6 +1150,18 @@ public class TvView extends ViewGroup {
         }
 
         /**
+         * This is invoked when the channel of this TvView is changed by the underlying TV input
+         * without any {@link TvView#tune} request.
+         *
+         * @param inputId The ID of the TV input bound to this view.
+         * @param channelUri The URI of a channel.
+         * @param arg An optional bundle containing extra information.
+         */
+        @Hide
+        public void onChannelRetuned(String inputId, Uri channelUri, @Nullable Bundle arg) {
+        }
+
+        /**
          * This is called when the audio presentation information has been changed.
          *
          * @param inputId The ID of the TV input bound to this view.
@@ -1205,6 +1234,7 @@ public class TvView extends ViewGroup {
          * <li>{@link TvInputManager#VIDEO_UNAVAILABLE_REASON_WEAK_SIGNAL}
          * <li>{@link TvInputManager#VIDEO_UNAVAILABLE_REASON_BUFFERING}
          * <li>{@link TvInputManager#VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY}
+         * <li>{@link TvInputManager#VIDEO_UNAVAILABLE_REASON_NO_VIDEO_NO_AUDIO}
          * </ul>
          */
         public void onVideoUnavailable(
@@ -1234,9 +1264,9 @@ public class TvView extends ViewGroup {
          * This is invoked when a custom event from the bound TV input is sent to this view.
          *
          * @param inputId The ID of the TV input bound to this view.
-         * @param eventType The type of the event.
+         * @param eventType The type of the event, see {@link TvInputService.SessionEventType}
+         *                  as reference.
          * @param eventArgs Optional arguments of the event.
-         * @hide
          */
         @SystemApi
         public void onEvent(String inputId, String eventType, Bundle eventArgs) {
@@ -1456,7 +1486,6 @@ public class TvView extends ViewGroup {
             mOverlayViewCreated = false;
             mOverlayViewFrame = null;
             mSessionCallback = null;
-            mSession = null;
             if (mCallback != null) {
                 mCallback.onDisconnected(mInputId);
             }
@@ -1473,6 +1502,20 @@ public class TvView extends ViewGroup {
             }
             if (mCallback != null) {
                 mCallback.onChannelRetuned(mInputId, channelUri);
+            }
+        }
+
+        @Override
+        public void onChannelRetunedWithExtraInfo(Session session, Uri channelUri, Bundle arg) {
+            if (DEBUG) {
+                Log.d(TAG, "onChannelChangedByTvInput(" + channelUri + ") with extra info");
+            }
+            if (this != mSessionCallback) {
+                Log.w(TAG, "onChannelRetuned - session not created");
+                return;
+            }
+            if (mCallback != null) {
+                mCallback.onChannelRetuned(mInputId, channelUri, arg);
             }
         }
 

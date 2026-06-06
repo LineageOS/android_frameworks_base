@@ -18,7 +18,6 @@ package com.android.compose.gesture.effect
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.OverscrollEffect
-import androidx.compose.foundation.OverscrollFactory
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -30,9 +29,13 @@ import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.android.compose.gesture.DynamicFlingSpringFlag
+import com.android.compose.gesture.effect.ProgressConverter.Companion.linear
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 
@@ -40,11 +43,14 @@ import kotlinx.coroutines.CoroutineScope
 @Composable
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun rememberOffsetOverscrollEffect(
-    animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec()
+    animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec(),
+    options: ContentOverscrollEffectOptions = ContentOverscrollEffectOptions.Defaults,
 ): OffsetOverscrollEffect {
+    val overscrollDistanceConverter = rememberOverscrollDistanceConverter()
+
     val animationScope = rememberCoroutineScope()
-    return remember(animationScope, animationSpec) {
-        OffsetOverscrollEffect(animationScope, animationSpec)
+    return remember(animationScope, animationSpec, overscrollDistanceConverter, options) {
+        OffsetOverscrollEffect(animationScope, animationSpec, options, overscrollDistanceConverter)
     }
 }
 
@@ -52,28 +58,54 @@ fun rememberOffsetOverscrollEffect(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 fun rememberOffsetOverscrollEffectFactory(
     animationSpec: AnimationSpec<Float> = MaterialTheme.motionScheme.slowSpatialSpec()
-): OverscrollFactory {
+): ContentOverscrollFactory {
+    val overscrollDistanceConverter = rememberOverscrollDistanceConverter()
     val animationScope = rememberCoroutineScope()
-    return remember(animationScope, animationSpec) {
-        OffsetOverscrollEffectFactory(animationScope, animationSpec)
+    return remember(animationScope, animationSpec, overscrollDistanceConverter) {
+        OffsetOverscrollEffectFactory(animationScope, animationSpec, overscrollDistanceConverter)
     }
+}
+
+@Composable
+private fun rememberOverscrollDistanceConverter(): OverscrollDistanceConverter? {
+    if (!DynamicFlingSpringFlag.isEnabled) return null
+
+    val density = LocalDensity.current
+    return remember(density) { with(density) { TanhOverscrollDistanceConverter() } }
 }
 
 data class OffsetOverscrollEffectFactory(
     private val animationScope: CoroutineScope,
     private val animationSpec: AnimationSpec<Float>,
-) : OverscrollFactory {
-    override fun createOverscrollEffect(): OverscrollEffect {
+    private val distanceConverter: OverscrollDistanceConverter?,
+) : ContentOverscrollFactory {
+    override fun createContentOverscrollEffect(
+        options: ContentOverscrollEffectOptions
+    ): ContentOverscrollEffect {
         return OffsetOverscrollEffect(
             animationScope = animationScope,
             animationSpec = animationSpec,
+            distanceConverter = distanceConverter,
+            options = options,
         )
     }
 }
 
 /** An [OverscrollEffect] that offsets the content by the overscroll value. */
-class OffsetOverscrollEffect(animationScope: CoroutineScope, animationSpec: AnimationSpec<Float>) :
-    BaseContentOverscrollEffect(animationScope, animationSpec) {
+class OffsetOverscrollEffect(
+    animationScope: CoroutineScope,
+    animationSpec: AnimationSpec<Float>,
+    options: ContentOverscrollEffectOptions = ContentOverscrollEffectOptions.Defaults,
+    distanceConverter: OverscrollDistanceConverter? = null,
+) : BaseContentOverscrollEffect(animationScope, animationSpec, options, distanceConverter) {
+    private val useVisualDistance = distanceConverter != null
+
+    init {
+        if (useVisualDistance) {
+            DynamicFlingSpringFlag.assertInNewMode()
+        }
+    }
+
     override val node: DelegatableNode =
         object : Modifier.Node(), LayoutModifierNode {
             override fun MeasureScope.measure(
@@ -82,7 +114,17 @@ class OffsetOverscrollEffect(animationScope: CoroutineScope, animationSpec: Anim
             ): MeasureResult {
                 val placeable = measurable.measure(constraints)
                 return layout(placeable.width, placeable.height) {
-                    val offsetPx = computeOffset(density = this@measure, overscrollDistance)
+                    val offsetPx =
+                        if (useVisualDistance) {
+                            visualDistance.value.toInt()
+                        } else {
+                            computeOffset(
+                                density = this@measure,
+                                rawDistance.value,
+                                DefaultMaxDistance,
+                            )
+                        }
+
                     if (offsetPx != 0) {
                         placeable.placeWithLayer(
                             with(requireConverter()) { offsetPx.toIntOffset() }
@@ -95,10 +137,15 @@ class OffsetOverscrollEffect(animationScope: CoroutineScope, animationSpec: Anim
         }
 
     companion object {
-        private val MaxDistance = 400.dp
+        val DefaultMaxDistance = 400.dp
+        val ShortMaxDistance = 50.dp
 
-        fun computeOffset(density: Density, overscrollDistance: Float): Int {
-            val maxDistancePx = with(density) { MaxDistance.toPx() }
+        fun computeOffset(
+            density: Density,
+            overscrollDistance: Float,
+            maxDistance: Dp = DefaultMaxDistance,
+        ): Int {
+            val maxDistancePx = with(density) { maxDistance.toPx() }
             val progress = ProgressConverter.Default.convert(overscrollDistance / maxDistancePx)
             return (progress * maxDistancePx).roundToInt()
         }

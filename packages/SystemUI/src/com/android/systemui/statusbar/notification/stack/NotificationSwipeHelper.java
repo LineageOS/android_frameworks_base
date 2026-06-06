@@ -216,6 +216,7 @@ class NotificationSwipeHelper extends SwipeHelper implements NotificationSwipeAc
             if (isDismissGesture(ev)) {
                 dismiss(animView, velocity);
             } else {
+                mCallback.onSwipeNotDismissed(animView, getDismissGestureRejectionReason(ev));
                 snapClosed(animView, velocity);
                 menuRow.onSnapClosed();
             }
@@ -263,6 +264,7 @@ class NotificationSwipeHelper extends SwipeHelper implements NotificationSwipeAc
             dismiss(animView, velocity);
             menuRow.onDismiss();
         } else {
+            mCallback.onSwipeNotDismissed(animView, getDismissGestureRejectionReason(ev));
             snapClosed(animView, velocity);
             menuRow.onSnapClosed();
         }
@@ -284,6 +286,7 @@ class NotificationSwipeHelper extends SwipeHelper implements NotificationSwipeAc
             dismiss(animView, velocity);
             menuRow.onDismiss();
         } else {
+            mCallback.onSwipeNotDismissed(animView, getDismissGestureRejectionReason(ev));
             snapClosed(animView, velocity);
             menuRow.onSnapClosed();
         }

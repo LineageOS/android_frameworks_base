@@ -1,20 +1,25 @@
 package: "com.android.server.accessibility"
 container: "system"
 
-# NOTE: Keep alphabetized to help limit merge conflicts from multiple simultaneous editors.
-
+# go/keep-sorted start block=yes newline_separated=yes by_regex=name:\s*"([^"]+)"
 flag {
-    name: "cleanup_a11y_overlays"
+    name: "always_disable_magnification_on_drag_end"
     namespace: "accessibility"
-    description: "Removes all attached accessibility overlays when a service is removed."
-    bug: "271490102"
+    description: "Always disable magnification upon releasing a temporary zoom drag."
+    bug: "503466295"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
-    name: "enable_autoclick_indicator"
+    name: "bold_text_retained_from_suw_after_restore"
     namespace: "accessibility"
-    description: "Whether to show autoclick indicator when autoclick feature is enabled."
-    bug: "383901288"
+    description: "Restoring won't overwrite bold text if the user enabled it during SUW."
+    bug: "500619649"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -25,24 +30,41 @@ flag {
 }
 
 flag {
-    name: "enable_braille_suw_immediate_connections"
+    name: "enable_color_daltonizer_in_suw"
     namespace: "accessibility"
-    description: "Whether to allow Braille devices to connect automatically in the SUW."
-    bug: "400776305"
+    description: "Allows users to control color correction in the SetupWizard Accessibility settings page."
+    bug: "447326297"
 }
 
 flag {
-    name: "enable_low_vision_generic_feedback"
+    name: "enable_color_inversion_in_suw"
     namespace: "accessibility"
-    description: "Use generic feedback for low vision."
-    bug: "398736573"
+    description: "Allows users to control color inversion in the SetupWizard Vision settings page."
+    bug: "453531997"
 }
 
 flag {
-    name: "enable_low_vision_hats"
+    name: "enable_concurrent_ui_automation"
     namespace: "accessibility"
-    description: "Use HaTS for low vision feedback."
-    bug: "397794341"
+    description: "Controls whether to enable concurrent multi-user support for UiAutomation."
+    bug: "433826890"
+}
+
+flag {
+    name: "enable_key_gesture_shortcut_settings"
+    namespace: "accessibility"
+    description: "Adds the keyboard gesture to relevant accessibility shortcut settings pages"
+    bug: "453743837"
+}
+
+flag {
+    name: "enable_magnification_hide_settings_button_in_temporary_mode"
+    namespace: "accessibility"
+    description: "When enabled, hides the magnification settings button while the user is interacting in temporary magnification mode."
+    bug: "473710664"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -53,13 +75,6 @@ flag {
 }
 
 flag {
-    name: "enable_magnification_multiple_finger_multiple_tap_gesture"
-    namespace: "accessibility"
-    description: "Whether to enable multi-finger-multi-tap gesture for magnification"
-    bug: "257274411"
-}
-
-flag {
     name: "enable_magnification_one_finger_panning_gesture"
     namespace: "accessibility"
     description: "Whether to allow easy-mode (one finger panning gesture) for magnification"
@@ -67,17 +82,13 @@ flag {
 }
 
 flag {
-    name: "enable_magnification_follows_mouse_with_pointer_motion_filter"
+    name: "enable_magnification_skip_triple_tap_on_ime_and_panel"
     namespace: "accessibility"
-    description: "Whether to enable mouse following using pointer motion filter"
-    bug: "361817142"
-}
-
-flag {
-    name: "enable_magnification_magnify_nav_bar_and_ime"
-    namespace: "accessibility"
-    description: "Whether to enable magnify navigation bar and ime on full screen"
-    bug: "342509709"
+    description: "Whether to disable the triple-tap magnification shortcut when touches occur over the software keyboard or the magnification settings panel to reduce mistriggers."
+    bug: "481546809"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -88,20 +99,90 @@ flag {
 }
 
 flag {
+    name: "fix_a11y_service_connection_race"
+    namespace: "accessibility"
+    description: "Fix race conditions in AccessibilityServiceConnection during rapid toggling"
+    bug: "477137393"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_dragging_state_sync"
+    namespace: "accessibility"
+    description: "Fixes an issue where adding or removing pointers during a drag gesture causes the system to get stuck in a dragging state."
+    bug: "513040177"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_edge_swipe_touch_exploration"
+    namespace: "accessibility"
+    description: "Adjusts display bounds for insets and cutouts to improve edge swipe recognition."
+    bug: "511014566"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_full_screen_magnification_event_time_corruption"
+    namespace: "accessibility"
+    description: "Fixes a bug where Full Screen Magnification corrupts event time during delegation."
+    bug: "489793123"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_fullscreen_magnification_overscroll_delegation"
+    namespace: "accessibility"
+    description: "Synthesize down events when delegating overscroll."
+    bug: "500300162"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_motion_event_recycling_race"
+    namespace: "accessibility"
+    description: "Fixes a race condition where MotionEvents are recycled while still being dispatched to listeners in GestureMatcher."
+    bug: "513313895"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_stuck_pointers_on_reconfig"
+    namespace: "accessibility"
+    description: "Avoid dropping input events when device context clears mid-stream, preventing stuck pointers."
+    bug: "505149359"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "fix_touch_explorer_state_lockup_on_cancel"
+    namespace: "accessibility"
+    description: "Fix a state machine lockup where gesture detection stops working after the device is folded or a cancel event is received."
+    bug: "500760955"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
     name: "fullscreen_fling_gesture"
     namespace: "accessibility"
     description: "When true, adds a fling gesture animation for fullscreen magnification"
     bug: "319175022"
-}
-
-flag {
-    name: "handle_multi_device_input"
-    namespace: "accessibility"
-    description: "Select a single active device when a multi-device stream is received by AccessibilityInputFilter"
-    bug: "310014874"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {
@@ -115,55 +196,19 @@ flag {
 }
 
 flag {
-    name: "notify_qs_tile_changed_after_user_initialization"
+    name: "send_hover_exit_on_gesture_interruption"
     namespace: "accessibility"
-    description: "Pause SysUI notifying QuickSettings tiles changed until the user in AMS finishes initialization."
-    bug: "392560794"
+    description: "Sends a hover exit event when touch exploration is interrupted by a gesture or double tap."
+    bug: "483234296"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "pointer_up_motion_event_in_touch_exploration"
+    name: "type_speech_state_change_allowed"
     namespace: "accessibility"
-    description: "Allows POINTER_UP motionEvents to trigger during touch exploration."
-    bug: "374930391"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
+    description: "Allow global dispatch for TYPE_SPEECH_STATE_CHANGE"
+    bug: "444032233"
 }
-
-flag {
-    name: "send_a11y_events_based_on_state"
-    namespace: "accessibility"
-    description: "Sends accessibility events in TouchExplorer#onAccessibilityEvent based on internal state to keep it consistent. This reduces test flakiness."
-    bug: "295575684"
-}
-
-flag {
-    name: "enable_color_correction_saturation"
-    namespace: "accessibility"
-    description: "Feature allows users to change color correction saturation for daltonizer."
-    bug: "322829049"
-}
-
-flag {
-    name: "throttle_motion_events_for_ui_update"
-    namespace: "accessibility"
-    description: "Throttles motion events for requesting the System UI to update magnification UIs."
-    bug: "435498747"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "touch_explorer_a11y_events_include_display_id"
-    namespace: "accessibility"
-    description: "When sending an A11y event, TouchExplorer will include its displayId"
-    bug: "431092453"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
+# go/keep-sorted end

@@ -16,10 +16,17 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityManager;
+import android.app.ActivityThread;
 import android.app.AppOpsManager;
+import android.ravenwood.annotation.RavenwoodIgnore;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodKeepStaticInitializer;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Log;
 import android.util.SparseIntArray;
 
@@ -45,9 +52,10 @@ import java.util.concurrent.TimeUnit;
  * Java proxy for a native IBinder object.
  * Allocated and constructed by the native javaObjectforIBinder function. Never allocated
  * directly from Java code.
- *
- * @hide
  */
+@Hide
+@RavenwoodKeepPartialClass
+@RavenwoodKeepStaticInitializer
 public final class BinderProxy implements IBinder {
     // See android_util_Binder.cpp for the native half of this.
 
@@ -55,6 +63,10 @@ public final class BinderProxy implements IBinder {
     volatile boolean mWarnOnBlocking = Binder.sWarnOnBlocking;
 
     private static volatile Binder.ProxyTransactListener sTransactListener = null;
+
+    // Store in thread local storage to avoid hitting synchronize blocks.
+    private static final ThreadLocal<Boolean> sMainThreadCache =
+            ThreadLocal.withInitial(() -> Looper.getMainLooper() == Looper.myLooper());
 
     private static class BinderProxyMapSizeException extends AssertionError {
         BinderProxyMapSizeException(String s) {
@@ -78,6 +90,7 @@ public final class BinderProxy implements IBinder {
      * performance degrades as occupancy increases significantly past MAIN_INDEX_SIZE.
      * Not thread-safe. Client ensures there's a single access at a time.
      */
+    @RavenwoodKeepWholeClass
     private static final class ProxyMap {
         private static final int LOG_MAIN_INDEX_SIZE = 8;
         private static final int MAIN_INDEX_SIZE = 1 <<  LOG_MAIN_INDEX_SIZE;
@@ -237,13 +250,22 @@ public final class BinderProxy implements IBinder {
                     // about to crash.
                     final int totalUnclearedSize = unclearedSize();
                     if (totalUnclearedSize >= CRASH_AT_SIZE) {
-                        dumpProxyInterfaceCounts();
-                        dumpPerUidProxyCounts();
+                        // Clear identity since the binder proxy could be getting created from
+                        // an external call
+                        final long identity = Binder.clearCallingIdentity();
+                        try {
+                            dumpProxyInterfaceCounts();
+                        } finally {
+                            Binder.restoreCallingIdentity(identity);
+                        }
+                        // The dump returns the UID and count of the top offender
+                        final String proxyCounts = dumpPerUidProxyCounts();
                         Runtime.getRuntime().gc();
                         throw new BinderProxyMapSizeException(
                                 "Binder ProxyMap has too many entries: "
                                 + totalSize + " (total), " + totalUnclearedSize + " (uncleared), "
-                                + unclearedSize() + " (uncleared after GC). BinderProxy leak?");
+                                + unclearedSize() + " (uncleared after GC). BinderProxy leak? "
+                                + proxyCounts);
                     } else if (totalSize > 3 * totalUnclearedSize / 2) {
                         Log.v(Binder.TAG, "BinderProxy map has many cleared entries: "
                                 + (totalSize - totalUnclearedSize) + " of " + totalSize
@@ -353,17 +375,24 @@ public final class BinderProxy implements IBinder {
         }
 
         /**
-         * Dump per uid binder proxy counts to the logcat.
+         * Dump per uid binder proxy counts to the logcat and return a string with the top offender.
          */
-        private void dumpPerUidProxyCounts() {
+        private String dumpPerUidProxyCounts() {
             SparseIntArray counts = BinderInternal.nGetBinderProxyPerUidCounts();
-            if (counts.size() == 0) return;
+            if (counts.size() == 0) return "";
             Log.d(Binder.TAG, "Per Uid Binder Proxy Counts:");
+            int maxCount = -1;
+            int maxUid = -1;
             for (int i = 0; i < counts.size(); i++) {
                 final int uid = counts.keyAt(i);
                 final int binderCount = counts.valueAt(i);
                 Log.d(Binder.TAG, "UID : " + uid + "  count = " + binderCount);
+                if (binderCount > maxCount) {
+                    maxCount = binderCount;
+                    maxUid = uid;
+                }
             }
+            return "TOP UID " + maxUid + " count " + maxCount;
         }
 
         // Corresponding ArrayLists in the following two arrays always have the same size.
@@ -407,8 +436,8 @@ public final class BinderProxy implements IBinder {
      *
      * @param num maximum number of proxy interface counts to return. Use
      *            Integer.MAX_VALUE to retrieve all
-     * @hide
      */
+    @Hide
     public static InterfaceCount[] getSortedInterfaceCounts(int num) {
         return sProxyMap.getSortedInterfaceCounts(num);
     }
@@ -425,9 +454,8 @@ public final class BinderProxy implements IBinder {
 
     /**
      * Dump proxy debug information.
-     *
-     * @hide
      */
+    @Hide
     public static void dumpProxyDebugInfo() {
         if (Build.IS_DEBUGGABLE) {
             sProxyMap.dumpProxyInterfaceCounts();
@@ -446,6 +474,7 @@ public final class BinderProxy implements IBinder {
      * recycle nativeData.
      * @param iBinder C++ pointer to IBinder. Does not take ownership of referenced object.
      */
+    @RavenwoodKeep
     private static BinderProxy getInstance(long nativeData, long iBinder) {
         BinderProxy result;
         synchronized (sProxyMap) {
@@ -468,6 +497,7 @@ public final class BinderProxy implements IBinder {
         return result;
     }
 
+    @RavenwoodKeep
     private BinderProxy(long nativeData) {
         mNativeData = nativeData;
     }
@@ -482,15 +512,19 @@ public final class BinderProxy implements IBinder {
 
     // Use a Holder to allow static initialization of BinderProxy in the boot image, and
     // to avoid some initialization ordering issues.
+    @RavenwoodKeepWholeClass
     private static class NoImagePreloadHolder {
         public static final long sNativeFinalizer = getNativeFinalizer();
         public static final NativeAllocationRegistry sRegistry = new NativeAllocationRegistry(
                 BinderProxy.class.getClassLoader(), sNativeFinalizer, NATIVE_ALLOCATION_SIZE);
+        public static final boolean sUseExecutorForFrozenStateChangeCallback =
+                Flags.binderProxyUseExecutorMap();
     }
 
     /**
      * @return false if the hosting process is gone, otherwise whatever the remote returns
      */
+    @RavenwoodKeep
     public native boolean pingBinder();
 
     /**
@@ -501,18 +535,63 @@ public final class BinderProxy implements IBinder {
      *
      * @return false if the hosting process is gone
      */
+    @RavenwoodKeep
     public native boolean isBinderAlive();
 
     /**
      * Retrieve a local interface - always null in case of a proxy
      */
+    @RavenwoodKeep
     public IInterface queryLocalInterface(String descriptor) {
         return null;
     }
 
-    /** @hide */
+    @Hide
     @Override
+    @RavenwoodKeep
     public native @Nullable IBinder getExtension() throws RemoteException;
+
+    /**
+     *  Checks if the strict mode Thread policy Mask is up to date with the
+     *  current Proc States and updates if needed.
+     *  @hide
+     */
+    @RavenwoodIgnore
+    public void updateStrictModeBinderHintsIfNeeded() {
+        final ActivityThread at = ActivityThread.currentActivityThread();
+        final int procState =
+                (at != null) ? at.getProcessState() : ActivityManager.PROCESS_STATE_UNKNOWN;
+        final int oldMask = StrictMode.getThreadPolicyMask();
+        final boolean newIsMainThread = sMainThreadCache.get();
+        int expectedBinderHints = 0;
+        if (newIsMainThread) {
+            expectedBinderHints |= StrictMode.BINDER_HINT_BLOCKING_MAIN_THREAD;
+        }
+
+        if (ActivityManager.isProcStateCached(procState)) {
+            expectedBinderHints |= StrictMode.BINDER_HINT_PROC_STATE_CACHED;
+        } else if (ActivityManager.isProcStateJankPerceptible(procState)) {
+            expectedBinderHints |= StrictMode.BINDER_HINT_PROC_STATE_FOREGROUND;
+        } else if (procState == ActivityManager.PROCESS_STATE_PERSISTENT) {
+            expectedBinderHints |= StrictMode.BINDER_HINT_PROC_STATE_PERSISTENT;
+        } else if (procState == ActivityManager.PROCESS_STATE_BOUND_TOP
+                || procState == ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE
+                || (procState >= ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND
+                        && procState <= ActivityManager.PROCESS_STATE_LAST_ACTIVITY)) {
+            // BOUND_TOP and FOREGROUND_SERVICE are elevated background/service states but
+            // do not have UI, meaning they are not jank-perceptible.
+            // Therefore, they are considered background.
+            expectedBinderHints |= StrictMode.BINDER_HINT_PROC_STATE_BACKGROUND;
+        } else {
+            expectedBinderHints |= StrictMode.BINDER_HINT_PROC_STATE_UNKNOWN;
+        }
+
+        int currentBinderHints = oldMask & StrictMode.BINDER_HINT_ALL_MASK;
+        if (currentBinderHints != expectedBinderHints) {
+            int newMask = (oldMask & ~StrictMode.BINDER_HINT_ALL_MASK) | expectedBinderHints;
+            StrictMode.setThreadPolicyMask(newMask);
+        }
+    }
 
     /**
      * Perform a binder transaction on a proxy.
@@ -531,6 +610,7 @@ public final class BinderProxy implements IBinder {
      * @return
      * @throws RemoteException
      */
+    @RavenwoodKeep
     public boolean transact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
         Binder.checkParcel(this, code, data, "Unreasonably large binder buffer");
 
@@ -588,6 +668,8 @@ public final class BinderProxy implements IBinder {
             flags |= FLAG_COLLECT_NOTED_APP_OPS;
         }
 
+        updateStrictModeBinderHintsIfNeeded();
+
         try {
             final boolean result = transactNative(code, data, reply, flags);
 
@@ -614,11 +696,13 @@ public final class BinderProxy implements IBinder {
     /**
      *  See {@link IBinder#getInterfaceDescriptor()}
      */
+    @RavenwoodKeep
     public native String getInterfaceDescriptor() throws RemoteException;
 
     /**
      * Native implementation of transact() for proxies
      */
+    @RavenwoodKeep
     public native boolean transactNative(int code, Parcel data, Parcel reply,
             int flags) throws RemoteException;
 
@@ -632,6 +716,7 @@ public final class BinderProxy implements IBinder {
     /**
      * See {@link IBinder#linkToDeath(DeathRecipient, int)}
      */
+    @RavenwoodKeep
     public void linkToDeath(DeathRecipient recipient, int flags)
             throws RemoteException {
         linkToDeathNative(recipient, flags);
@@ -641,50 +726,111 @@ public final class BinderProxy implements IBinder {
     /**
      * See {@link IBinder#unlinkToDeath}
      */
+    @RavenwoodKeep
     public boolean unlinkToDeath(DeathRecipient recipient, int flags) {
         mDeathRecipients.remove(recipient);
         return unlinkToDeathNative(recipient, flags);
     }
 
+    @RavenwoodKeep
     private native void linkToDeathNative(DeathRecipient recipient, int flags)
             throws RemoteException;
 
+    @RavenwoodKeep
     private native boolean unlinkToDeathNative(DeathRecipient recipient, int flags);
 
     /**
      * This map is to hold strong reference to the frozen state callbacks.
      *
-     * The callbacks are only weakly referenced by JNI so the strong references here are needed to
-     * keep the callbacks around until the proxy is GC'ed.
+     * <p>The callbacks are only weakly referenced by JNI so the strong references here are needed
+     * to keep the callbacks around until the proxy is GC'ed.
      *
-     * The key is the original callback passed into {@link #addFrozenStateChangeCallback}. The value
-     * is the wrapped callback created in {@link #addFrozenStateChangeCallback} to dispatch the
-     * calls on the desired executor.
+     * <p>The key is the original callback passed into {@link #addFrozenStateChangeCallback}. The
+     * value is the wrapped callback created in {@link #addFrozenStateChangeCallback} to dispatch
+     * the calls on the desired executor.
      */
-    private Map<FrozenStateChangeCallback, FrozenStateChangeCallback> mFrozenStateChangeCallbacks =
-            Collections.synchronizedMap(new HashMap<>());
+    @GuardedBy("mFrozenStateChangeCallbacks")
+    private final Map<FrozenStateChangeCallback, FrozenStateChangeCallback>
+            mFrozenStateChangeCallbacks = new HashMap<>();
+
+    /**
+     * This map is to hold strong reference to the executors of frozen state callbacks.
+     *
+     * <p>The key is the original callback passed into {@link #addFrozenStateChangeCallback}. The
+     * value is the associated executor.
+     */
+    @GuardedBy("mFrozenStateChangeCallbacks")
+    private final Map<FrozenStateChangeCallback, Executor> mFrozenStateChangeCallbackExecutors =
+            new HashMap<>();
 
     /**
      * See {@link IBinder#addFrozenStateChangeCallback(FrozenStateChangeCallback)}
+     *
+     * <p>Note: This method is thread-safe for different callback instances. However, calling
+     * {@link #addFrozenStateChangeCallback} and {@link #removeFrozenStateChangeCallback}
+     * concurrently for the same callback instance is not supported and may result in
+     * inconsistent state where the callback is partially registered.
      */
     public void addFrozenStateChangeCallback(Executor executor, FrozenStateChangeCallback callback)
             throws RemoteException {
-        FrozenStateChangeCallback wrappedCallback = (who, state) ->
-                executor.execute(() -> callback.onFrozenStateChanged(who, state));
-        addFrozenStateChangeCallbackNative(wrappedCallback);
-        mFrozenStateChangeCallbacks.put(callback, wrappedCallback);
+        FrozenStateChangeCallback nativeCallback = null;
+        synchronized (mFrozenStateChangeCallbacks) {
+            if (NoImagePreloadHolder.sUseExecutorForFrozenStateChangeCallback) {
+                boolean alreadyRegistered =
+                        mFrozenStateChangeCallbackExecutors.containsKey(callback);
+                mFrozenStateChangeCallbackExecutors.put(callback, executor);
+                if (alreadyRegistered) {
+                    return;
+                }
+                nativeCallback = callback;
+            } else {
+                if (mFrozenStateChangeCallbacks.containsKey(callback)) {
+                    return;
+                }
+                FrozenStateChangeCallback wrappedCallback = (who, state) ->
+                        executor.execute(() -> callback.onFrozenStateChanged(who, state));
+                mFrozenStateChangeCallbacks.put(callback, wrappedCallback);
+                nativeCallback = wrappedCallback;
+            }
+        }
+
+        try {
+            addFrozenStateChangeCallbackNative(nativeCallback);
+        } catch (Throwable e) {
+            synchronized (mFrozenStateChangeCallbacks) {
+                mFrozenStateChangeCallbackExecutors.remove(callback);
+                mFrozenStateChangeCallbacks.remove(callback);
+            }
+            throw e;
+        }
     }
 
     /**
      * See {@link IBinder#removeFrozenStateChangeCallback}
+     *
+     * <p>Note: This method is thread-safe for different callback instances. However, calling
+     * {@link #addFrozenStateChangeCallback} and {@link #removeFrozenStateChangeCallback}
+     * concurrently for the same callback instance is not supported and may result in
+     * inconsistent state where the callback is partially registered.
      */
     public boolean removeFrozenStateChangeCallback(FrozenStateChangeCallback callback)
             throws IllegalArgumentException {
-        FrozenStateChangeCallback wrappedCallback = mFrozenStateChangeCallbacks.remove(callback);
-        if (wrappedCallback == null) {
-            throw new IllegalArgumentException("callback not found");
+        FrozenStateChangeCallback nativeCallback = null;
+        synchronized (mFrozenStateChangeCallbacks) {
+            if (NoImagePreloadHolder.sUseExecutorForFrozenStateChangeCallback) {
+                if (mFrozenStateChangeCallbackExecutors.containsKey(callback)) {
+                    nativeCallback = callback;
+                    mFrozenStateChangeCallbackExecutors.remove(callback);
+                }
+            } else {
+                nativeCallback = mFrozenStateChangeCallbacks.remove(callback);
+            }
+            if (nativeCallback == null) {
+                throw new IllegalArgumentException("callback not found");
+            }
         }
-        return removeFrozenStateChangeCallbackNative(wrappedCallback);
+
+        return removeFrozenStateChangeCallbackNative(nativeCallback);
     }
 
     public static boolean isFrozenStateChangeCallbackSupported() {
@@ -706,6 +852,7 @@ public final class BinderProxy implements IBinder {
      * @param args additional arguments to the dump request.
      * @throws RemoteException
      */
+    @RavenwoodKeep
     public void dump(FileDescriptor fd, String[] args) throws RemoteException {
         Parcel data = Parcel.obtain();
         Parcel reply = Parcel.obtain();
@@ -727,6 +874,7 @@ public final class BinderProxy implements IBinder {
      * @param args additional arguments to the dump request.
      * @throws RemoteException
      */
+    @RavenwoodKeep
     public void dumpAsync(FileDescriptor fd, String[] args) throws RemoteException {
         Parcel data = Parcel.obtain();
         Parcel reply = Parcel.obtain();
@@ -752,6 +900,7 @@ public final class BinderProxy implements IBinder {
      * @param resultReceiver Called when the command has finished executing, with the result code.
      * @throws RemoteException
      */
+    @RavenwoodKeep
     public void shellCommand(FileDescriptor in, FileDescriptor out, FileDescriptor err,
             String[] args, ShellCallback callback,
             ResultReceiver resultReceiver) throws RemoteException {
@@ -786,6 +935,23 @@ public final class BinderProxy implements IBinder {
 
     private static void invokeFrozenStateChangeCallback(
             FrozenStateChangeCallback callback, IBinder binderProxy, int stateIndex) {
+        if (binderProxy instanceof BinderProxy
+                && NoImagePreloadHolder.sUseExecutorForFrozenStateChangeCallback) {
+            final BinderProxy bp = (BinderProxy) binderProxy;
+            final Executor executor;
+            synchronized (bp.mFrozenStateChangeCallbacks) {
+                executor = bp.mFrozenStateChangeCallbackExecutors.get(callback);
+            }
+            if (executor != null) {
+                try {
+                    executor.execute(() -> callback.onFrozenStateChanged(binderProxy, stateIndex));
+                } catch (RuntimeException exc) {
+                    Log.w("BinderNative",
+                            "Uncaught exception from frozen state change callback", exc);
+                }
+            }
+            return;
+        }
         try {
             callback.onFrozenStateChanged(binderProxy, stateIndex);
         } catch (RuntimeException exc) {

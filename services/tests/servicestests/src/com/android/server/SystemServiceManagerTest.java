@@ -16,37 +16,47 @@
 
 package com.android.server;
 
+import static com.google.common.truth.Truth.assertWithMessage;
+
 import static org.junit.Assert.assertThrows;
 
-import android.test.AndroidTestCase;
+import android.content.Context;
+
+import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.Test;
 
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
-
 
 /**
  * Tests for {@link SystemServiceManager}.
  */
-public class SystemServiceManagerTest extends AndroidTestCase {
+public final class SystemServiceManagerTest {
 
     private static final String TAG = "SystemServiceManagerTest";
 
+    private static final String[] NO_DUMP_ARGS = null;
+
+    private static final Context sContext = ApplicationProvider.getApplicationContext();
+
     private final SystemServiceManager mSystemServiceManager =
-            new SystemServiceManager(getContext());
+            new SystemServiceManager(sContext);
 
     @Test
     public void testSealStartedServices() throws Exception {
         // must be effectively final, since it's changed from inner class below
         AtomicBoolean serviceStarted = new AtomicBoolean(false);
-        SystemService service1 = new SystemService(getContext()) {
+        SystemService service1 = new TestService() {
             @Override
             public void onStart() {
                 serviceStarted.set(true);
             }
         };
-        SystemService service2 = new SystemService(getContext()) {
+        SystemService service2 = new TestService() {
             @Override
             public void onStart() {
                 throw new IllegalStateException("Second service must not be called");
@@ -55,7 +65,7 @@ public class SystemServiceManagerTest extends AndroidTestCase {
 
         // started services have their #onStart methods called
         mSystemServiceManager.startService(service1);
-        assertTrue(serviceStarted.get());
+        assertWithMessage("service started").that(serviceStarted.get()).isTrue();
 
         // however, after locking started services, it is not possible to start a new service
         mSystemServiceManager.sealStartedServices();
@@ -66,7 +76,7 @@ public class SystemServiceManagerTest extends AndroidTestCase {
     @Test
     public void testDuplicateServices() throws Exception {
         AtomicInteger counter = new AtomicInteger(0);
-        SystemService service = new SystemService(getContext()) {
+        SystemService service = new TestService() {
             @Override
             public void onStart() {
                 counter.incrementAndGet();
@@ -74,11 +84,11 @@ public class SystemServiceManagerTest extends AndroidTestCase {
         };
 
         mSystemServiceManager.startService(service);
-        assertEquals(1, counter.get());
+        assertWithMessage("count after 1st start").that(counter.get()).isEqualTo(1);
 
         // manager does not start the same service twice
         mSystemServiceManager.startService(service);
-        assertEquals(1, counter.get());
+        assertWithMessage("count after 2nd start").that(counter.get()).isEqualTo(1);
     }
 
     @Test
@@ -87,4 +97,66 @@ public class SystemServiceManagerTest extends AndroidTestCase {
                 SystemService.UserCompletedEventType.EVENT_TYPE_USER_STARTING);
     }
 
+    @Test
+    public void testDump_containsStartedService_noServices() throws Exception {
+        String output = dump(NO_DUMP_ARGS);
+
+        String expected = """
+                No started services
+                """;
+        assertWithMessage("dump output").that(output).contains(expected);
+    }
+
+    @Test
+    public void testDump_containsStartedService_oneService() throws Exception {
+        TestService1 service = new TestService1();
+        mSystemServiceManager.startService(service);
+
+        String output = dump(NO_DUMP_ARGS);
+
+        String expected = """
+                1 started services:
+                  com.android.server.SystemServiceManagerTest.TestService1
+                """;
+        assertWithMessage("dump output").that(output).contains(expected);
+    }
+
+    @Test
+    public void testDump_containsStartedService_twoServices() throws Exception {
+        TestService1 service1 = new TestService1();
+        TestService2 service2 = new TestService2();
+        mSystemServiceManager.startService(service1);
+        mSystemServiceManager.startService(service2);
+
+        String output = dump(NO_DUMP_ARGS);
+
+        String expected = """
+                2 started services:
+                  com.android.server.SystemServiceManagerTest.TestService1
+                  com.android.server.SystemServiceManagerTest.TestService2
+                """;
+        assertWithMessage("dump output").that(output).contains(expected);
+    }
+
+    private String dump(String[] args) throws IOException {
+        try (StringWriter sw = new StringWriter(); PrintWriter pw = new PrintWriter(sw)) {
+            mSystemServiceManager.dump(pw, args);
+            return sw.toString();
+        }
+    }
+
+    private static class TestService extends SystemService {
+        TestService() {
+            super(sContext);
+        }
+
+        @Override
+        public void onStart() {}
+    }
+
+    private static final class TestService1 extends TestService {
+    }
+
+    private static final class TestService2 extends TestService {
+    }
 }

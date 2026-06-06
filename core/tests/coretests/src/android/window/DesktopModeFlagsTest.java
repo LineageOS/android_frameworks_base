@@ -25,7 +25,6 @@ import static android.window.DesktopModeFlags.ToggleOverride.fromSetting;
 import static com.android.server.display.feature.flags.Flags.FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
 import static com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE;
 import static com.android.window.flags.Flags.FLAG_SHOW_DESKTOP_EXPERIENCE_DEV_OPTION;
-import static com.android.window.flags.Flags.FLAG_SHOW_DESKTOP_WINDOWING_DEV_OPTION;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -81,8 +80,7 @@ public class DesktopModeFlagsTest {
 
     @Parameters(name = "{0}")
     public static List<FlagsParameterization> getParams() {
-        return FlagsParameterization.allCombinationsOf(FLAG_SHOW_DESKTOP_WINDOWING_DEV_OPTION,
-                FLAG_SHOW_DESKTOP_EXPERIENCE_DEV_OPTION,
+        return FlagsParameterization.allCombinationsOf(FLAG_SHOW_DESKTOP_EXPERIENCE_DEV_OPTION,
                 FLAG_ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT, FLAG_ENABLE_DESKTOP_WINDOWING_MODE);
     }
 
@@ -246,7 +244,6 @@ public class DesktopModeFlagsTest {
     @Test
     @DisableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void isTrue_overrideOnThenOff_featureFlagOff_returnsTrueAndTrue() throws Exception {
-        assumeTrue(showAnyDevOpts());
         setOverride(OVERRIDE_ON_SETTING);
 
         // For overridableFlag, follow override if they exist
@@ -505,7 +502,7 @@ public class DesktopModeFlagsTest {
     }
 
     private boolean showDesktopWindowingDevOpts() {
-        return Flags.showDesktopWindowingDevOption() && !Flags.showDesktopExperienceDevOption();
+        return !Flags.showDesktopExperienceDevOption();
     }
 
     private boolean showDesktopExperienceDevOpts() {
@@ -513,7 +510,7 @@ public class DesktopModeFlagsTest {
     }
 
     private boolean showAnyDevOpts() {
-        return Flags.showDesktopWindowingDevOption() || Flags.showDesktopExperienceDevOption();
+        return true;
     }
 
     private void setDesktopModeSupported(boolean isSupported) {

@@ -26,6 +26,7 @@ import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.UsesFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.testing.TestableLooper.RunWithLooper
+import android.view.Display
 import android.view.View
 import android.widget.FrameLayout
 import androidx.test.filters.SmallTest
@@ -34,6 +35,7 @@ import com.android.systemui.animation.AnimatorTestRule
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.privacy.OngoingPrivacyChip
 import com.android.systemui.privacy.PrivacyApplication
+import com.android.systemui.privacy.PrivacyConfig
 import com.android.systemui.privacy.PrivacyItem
 import com.android.systemui.privacy.PrivacyType
 import com.android.systemui.res.R
@@ -49,6 +51,8 @@ import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationSt
 import com.android.systemui.statusbar.layout.StatusBarContentInsetsProvider
 import com.android.systemui.statusbar.window.StatusBarWindowController
 import com.android.systemui.statusbar.window.StatusBarWindowControllerStore
+import com.android.systemui.util.DeviceConfigProxyFake
+import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.time.FakeSystemClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -99,6 +103,8 @@ class SystemStatusAnimationSchedulerImplTest(flags: FlagsParameterization) : Sys
     private lateinit var systemStatusAnimationScheduler: SystemStatusAnimationScheduler
 
     @get:Rule val animatorTestRule = AnimatorTestRule(this)
+
+    private val fakeExecutor = FakeExecutor(FakeSystemClock())
 
     companion object {
         @JvmStatic
@@ -608,25 +614,75 @@ class SystemStatusAnimationSchedulerImplTest(flags: FlagsParameterization) : Sys
 
         // create and schedule privacy event
         createAndScheduleFakePrivacyEvent()
+        fastForwardAnimationToState(RunningChipAnim)
+
         // request removal of persistent dot (sets forceVisible to false)
         systemStatusAnimationScheduler.removePersistentDot()
-        fastForwardAnimationToState(RunningChipAnim)
 
         // create and schedule a privacy event again (resets forceVisible to true)
         createAndScheduleFakePrivacyEvent()
 
-        // skip status chip display time
-        advanceTimeBy(DISPLAY_LENGTH + 1)
+        // The old animation was cancelled and should be animating out now
+        testScheduler.runCurrent()
         assertEquals(AnimatingOut, systemStatusAnimationScheduler.animationState.value)
         verify(listener, times(1)).onSystemEventAnimationFinish(anyBoolean())
 
         // skip disappear animation
         animatorTestRule.advanceTimeBy(DISAPPEAR_ANIMATION_DURATION)
+        testScheduler.runCurrent()
+
+        // After the first animation is cancelled, the new event is queued up
+        assertEquals(AnimationQueued, systemStatusAnimationScheduler.animationState.value)
+
+        // Advance time through the new event's full lifecycle to confirm it works.
+        // Including the coroutine TestScope for DEBOUNCE_DELAY and DISPLAY_LENGTH, and also the
+        // animation fade in/out.
+        // Both timelines should be advanced to simulate the full lifecycle.
+        advanceTimeBy(DEBOUNCE_DELAY + APPEAR_ANIMATION_DURATION + DISPLAY_LENGTH + 2)
+        animatorTestRule.advanceTimeBy(APPEAR_ANIMATION_DURATION + DISAPPEAR_ANIMATION_DURATION)
+        testScheduler.runCurrent()
 
         // verify that we reach ShowingPersistentDot and that listener callback is invoked
         assertEquals(ShowingPersistentDot, systemStatusAnimationScheduler.animationState.value)
         verify(listener, times(1))
             .onSystemStatusAnimationTransitionToPersistentDot(any(), anyOrNull())
+    }
+
+    @Test
+    fun testPrivacyDot_visible_whenRemovedAndRescheduledInDebounceWindow() = runTest {
+        initializeSystemStatusAnimationScheduler(testScope = this)
+        createAndScheduleFakePrivacyEvent()
+        assertEquals(AnimationQueued, systemStatusAnimationScheduler.animationState.value)
+
+        // The dot is removed and another privacy event is scheduled within the debounce window
+        advanceTimeBy(DEBOUNCE_DELAY / 2)
+        systemStatusAnimationScheduler.removePersistentDot()
+        createAndScheduleFakePrivacyEvent()
+
+        // Animation proceeds and ends up showing the persistent dot
+        fastForwardAnimationToState(ShowingPersistentDot)
+        assertEquals(ShowingPersistentDot, systemStatusAnimationScheduler.animationState.value)
+        verify(listener, times(1))
+            .onSystemStatusAnimationTransitionToPersistentDot(any(), anyOrNull())
+    }
+
+    @Test
+    fun testPrivacyDot_animationCancelled_whenRemovedInDebounceWindow() = runTest {
+        initializeSystemStatusAnimationScheduler(testScope = this)
+        createAndScheduleFakePrivacyEvent()
+        assertEquals(AnimationQueued, systemStatusAnimationScheduler.animationState.value)
+
+        // The dot is removed within the debounce window
+        advanceTimeBy(DEBOUNCE_DELAY / 2)
+        systemStatusAnimationScheduler.removePersistentDot()
+
+        // Animation should be cancelled, state Idle
+        assertEquals(Idle, systemStatusAnimationScheduler.animationState.value)
+
+        // Advance time past the debounce window, nothing should happen
+        advanceTimeBy(DEBOUNCE_DELAY)
+        assertEquals(Idle, systemStatusAnimationScheduler.animationState.value)
+        verify(listener, never()).onSystemEventAnimationBegin()
     }
 
     @Test
@@ -697,6 +753,51 @@ class SystemStatusAnimationSchedulerImplTest(flags: FlagsParameterization) : Sys
         assertEquals(Idle, systemStatusAnimationScheduler.animationState.value)
     }
 
+    @Test
+    fun init_defaultDisplayId_registersWithDefaultDumpableTag() = runTest {
+        initializeSystemStatusAnimationScheduler(displayId = Display.DEFAULT_DISPLAY)
+
+        verify(dumpManager)
+            .registerCriticalDumpable(
+                SystemStatusAnimationSchedulerImpl::class.java.simpleName,
+                systemStatusAnimationScheduler,
+            )
+    }
+
+    @Test
+    fun init_nonDefaultDisplayId_registersWithSuffixedDisplayId() = runTest {
+        val displayId = Display.DEFAULT_DISPLAY + 123
+
+        initializeSystemStatusAnimationScheduler(displayId = displayId)
+
+        verify(dumpManager)
+            .registerCriticalDumpable(
+                "${SystemStatusAnimationSchedulerImpl::class.java.simpleName}$displayId",
+                systemStatusAnimationScheduler,
+            )
+    }
+
+    @Test
+    fun stop_unregistersDumpableOnSameThread() = runTest {
+        initializeSystemStatusAnimationScheduler(displayId = Display.DEFAULT_DISPLAY)
+
+        systemStatusAnimationScheduler.stop()
+
+        verify(dumpManager)
+            .unregisterDumpable(SystemStatusAnimationSchedulerImpl::class.java.simpleName)
+    }
+
+    @Test
+    fun stop_stopsCoordinatorOnMainThread() = runTest {
+        initializeSystemStatusAnimationScheduler(displayId = Display.DEFAULT_DISPLAY)
+
+        systemStatusAnimationScheduler.stop()
+
+        verify(systemEventCoordinator, never()).stopObserving()
+        fakeExecutor.runAllReady()
+        verify(systemEventCoordinator).stopObserving()
+    }
+
     private fun TestScope.fastForwardAnimationToState(animationState: SystemEventAnimationState) {
         // this function should only be called directly after posting a status event
         assertEquals(AnimationQueued, systemStatusAnimationScheduler.animationState.value)
@@ -759,19 +860,27 @@ class SystemStatusAnimationSchedulerImplTest(flags: FlagsParameterization) : Sys
         return eventChip
     }
 
-    private fun initializeSystemStatusAnimationScheduler(
-        testScope: TestScope,
+    private fun TestScope.initializeSystemStatusAnimationScheduler(
+        testScope: TestScope = this,
         advancePastMinUptime: Boolean = true,
+        displayId: Int = Display.DEFAULT_DISPLAY,
     ) {
+        val coroutineScope = CoroutineScope(StandardTestDispatcher(testScope.testScheduler))
+        val deviceConfigProxy = DeviceConfigProxyFake()
+        val privacyConfig = PrivacyConfig(mContext, fakeExecutor, deviceConfigProxy, dumpManager)
         systemStatusAnimationScheduler =
             SystemStatusAnimationSchedulerImpl(
                 systemEventCoordinator,
                 chipAnimationController,
+                displayId,
                 statusBarWindowControllerStore,
                 dumpManager,
                 systemClock,
-                CoroutineScope(StandardTestDispatcher(testScope.testScheduler)),
+                coroutineScope,
                 logger,
+                coroutineScope.coroutineContext,
+                fakeExecutor,
+                privacyConfig,
             )
         // add a mock listener
         systemStatusAnimationScheduler.addCallback(listener)

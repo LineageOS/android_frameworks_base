@@ -18,6 +18,7 @@ package android.view.inputmethod;
 
 import android.annotation.BinderThread;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -61,34 +62,28 @@ public final class InlineSuggestion implements Parcelable {
     @NonNull
     private final InlineSuggestionInfo mInfo;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Nullable
     private final IInlineContentProvider mContentProvider;
 
     /**
      * Used to keep a strong reference to the callback so it doesn't get garbage collected.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.ParcelWith(InlineContentCallbackImplParceling.class)
     @Nullable
     private InlineContentCallbackImpl mInlineContentCallback;
 
     /**
      * Used to show up the inline suggestion tooltip.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     @DataClass.ParcelWith(InlineTooltipUiParceling.class)
     private InlineTooltipUi mInlineTooltipUi;
 
     /**
      * Creates a new {@link InlineSuggestion}, for testing purpose.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -99,9 +94,8 @@ public final class InlineSuggestion implements Parcelable {
 
     /**
      * Creates a new {@link InlineSuggestion}.
-     *
-     * @hide
      */
+    @Hide
     public InlineSuggestion(@NonNull InlineSuggestionInfo info,
             @Nullable IInlineContentProvider contentProvider) {
         this(info, contentProvider, /* inlineContentCallback */ null, /* inlineTooltipUi */ null);
@@ -511,8 +505,8 @@ public final class InlineSuggestion implements Parcelable {
      *   Used to keep a strong reference to the callback so it doesn't get garbage collected.
      * @param inlineTooltipUi
      *   Used to show up the inline suggestion tooltip.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public InlineSuggestion(
             @NonNull InlineSuggestionInfo info,
@@ -534,9 +528,7 @@ public final class InlineSuggestion implements Parcelable {
         return mInfo;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable IInlineContentProvider getContentProvider() {
         return mContentProvider;
@@ -544,9 +536,8 @@ public final class InlineSuggestion implements Parcelable {
 
     /**
      * Used to keep a strong reference to the callback so it doesn't get garbage collected.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable InlineContentCallbackImpl getInlineContentCallback() {
         return mInlineContentCallback;
@@ -554,9 +545,8 @@ public final class InlineSuggestion implements Parcelable {
 
     /**
      * Used to show up the inline suggestion tooltip.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable InlineTooltipUi getInlineTooltipUi() {
         return mInlineTooltipUi;
@@ -652,7 +642,7 @@ public final class InlineSuggestion implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ InlineSuggestion(@NonNull Parcel in) {

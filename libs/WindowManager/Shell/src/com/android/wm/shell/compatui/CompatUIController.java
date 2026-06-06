@@ -18,12 +18,12 @@ package com.android.wm.shell.compatui;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
-import static android.window.DesktopExperienceFlags.ENABLE_COMPAT_UI_DESKTOP_MODE_SYNCHRONIZATION_BUGFIX;
 
 import static com.android.wm.shell.compatui.impl.CompatUIRequestsKt.DISPLAY_COMPAT_SHOW_RESTART_DIALOG;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.ActivityOptions;
 import android.app.TaskInfo;
 import android.content.ComponentName;
 import android.content.Context;
@@ -40,10 +40,15 @@ import android.util.SparseArray;
 import android.view.Display;
 import android.view.InsetsSourceControl;
 import android.view.InsetsState;
+import android.view.View;
 import android.view.accessibility.AccessibilityManager;
-import android.window.DesktopModeFlags;
+import android.window.RemoteTransition;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.util.function.TriConsumer;
+import com.android.systemui.animation.ActivityTransitionAnimator;
+import com.android.systemui.animation.DelegateActivityTransitionController;
+import com.android.systemui.animation.RemoteAnimationRunnerCompat;
 import com.android.wm.shell.ShellTaskOrganizer;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener;
@@ -58,10 +63,13 @@ import com.android.wm.shell.compatui.api.CompatUIEvent;
 import com.android.wm.shell.compatui.api.CompatUIHandler;
 import com.android.wm.shell.compatui.api.CompatUIInfo;
 import com.android.wm.shell.compatui.api.CompatUIRequest;
+import com.android.wm.shell.compatui.api.CompatUITypeUtils;
 import com.android.wm.shell.compatui.impl.CompatUIEvents.SizeCompatRestartButtonClicked;
 import com.android.wm.shell.compatui.impl.CompatUIRequests;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.shared.desktopmode.DesktopState;
+import com.android.wm.shell.startingsurface.SplashscreenContentDrawer;
+import com.android.wm.shell.startingsurface.StartingWindowController;
 import com.android.wm.shell.sysui.KeyguardChangeListener;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
@@ -213,6 +221,13 @@ public class CompatUIController implements OnDisplaysChangedListener,
     @NonNull
     private final DesktopState mDesktopState;
 
+    @NonNull
+    private Lazy<ActivityTransitionAnimator> mActivityTransitionAnimatorLazy;
+
+    @NonNull
+    private Lazy<StartingWindowController> mStartingWindowController;
+
+
     public CompatUIController(@NonNull Context context,
             @NonNull ShellInit shellInit,
             @NonNull ShellController shellController,
@@ -228,7 +243,9 @@ public class CompatUIController implements OnDisplaysChangedListener,
             @NonNull AccessibilityManager accessibilityManager,
             @NonNull CompatUIStatusManager compatUIStatusManager,
             @NonNull Optional<DesktopUserRepositories> desktopUserRepositories,
-            @NonNull DesktopState desktopState) {
+            @NonNull DesktopState desktopState,
+            @NonNull Lazy<ActivityTransitionAnimator> activityTransitionAnimator,
+            @NonNull Lazy<StartingWindowController> startingWindowController) {
         mContext = context;
         mShellController = shellController;
         mDisplayController = displayController;
@@ -246,6 +263,8 @@ public class CompatUIController implements OnDisplaysChangedListener,
         mCompatUIStatusManager = compatUIStatusManager;
         mDesktopUserRepositories = desktopUserRepositories;
         mDesktopState = desktopState;
+        mActivityTransitionAnimatorLazy = activityTransitionAnimator;
+        mStartingWindowController = startingWindowController;
         shellInit.addInitCallback(this::onInit, this);
     }
 
@@ -254,6 +273,22 @@ public class CompatUIController implements OnDisplaysChangedListener,
         mDisplayController.addDisplayWindowListener(this);
         mImeController.addPositionProcessor(this);
         mCompatUIShellCommandHandler.onInit();
+        initActivityTransitionAnimator();
+    }
+
+    private void initActivityTransitionAnimator() {
+        mActivityTransitionAnimatorLazy.get().setCallback(
+                new ActivityTransitionAnimator.Callback() {
+                    @Override
+                    public int getBackgroundColor(@androidx.annotation.NonNull TaskInfo task) {
+                        if (mStartingWindowController.get() == null) {
+                            return SplashscreenContentDrawer.getSystemBGColor();
+                        }
+
+                        return mStartingWindowController.get().asStartingSurface()
+                                .getBackgroundColor(task);
+                    }
+                });
     }
 
     /** Sets the callback for UI interactions. */
@@ -264,9 +299,10 @@ public class CompatUIController implements OnDisplaysChangedListener,
 
     @Override
     public void sendCompatUIRequest(CompatUIRequest compatUIRequest) {
-        switch(compatUIRequest.getRequestId()) {
+        switch (compatUIRequest.getRequestId()) {
             case DISPLAY_COMPAT_SHOW_RESTART_DIALOG:
-                handleDisplayCompatShowRestartDialog(compatUIRequest.asType());
+                handleDisplayCompatShowRestartDialog(CompatUITypeUtils.asTypeJava(compatUIRequest,
+                        CompatUIRequests.DisplayCompatShowRestartDialog.class));
                 break;
             default:
         }
@@ -362,7 +398,7 @@ public class CompatUIController implements OnDisplaysChangedListener,
             // The user aspect ratio button should not be handled when a new TaskInfo is
             // sent because of a double tap or when in multi-window mode.
             if (taskInfo.getWindowingMode() != WINDOWING_MODE_FULLSCREEN) {
-                if (mUserAspectRatioSettingsLayout != null) {
+                if (doesUserAspectRatioSettingsLayoutExist()) {
                     mUserAspectRatioSettingsLayout.release();
                     mUserAspectRatioSettingsLayout = null;
                 }
@@ -714,10 +750,15 @@ public class CompatUIController implements OnDisplaysChangedListener,
         createOrUpdateUserAspectRatioSettingsLayout(taskInfo, taskListener);
     }
 
+    private boolean doesUserAspectRatioSettingsLayoutExist() {
+        return mUserAspectRatioSettingsLayout != null
+                && !mUserAspectRatioSettingsLayout.isAnimatingToHide();
+    }
+
     private void createOrUpdateUserAspectRatioSettingsLayout(@NonNull TaskInfo taskInfo,
             @Nullable ShellTaskOrganizer.TaskListener taskListener) {
         boolean overridesShowAppHandle = mDesktopState.overridesShowAppHandle();
-        if (mUserAspectRatioSettingsLayout != null) {
+        if (doesUserAspectRatioSettingsLayoutExist()) {
             if (mUserAspectRatioSettingsLayout.needsToBeRecreated(taskInfo, taskListener)
                     || mIsInDesktopMode || overridesShowAppHandle) {
                 mUserAspectRatioSettingsLayout.release();
@@ -757,19 +798,82 @@ public class CompatUIController implements OnDisplaysChangedListener,
             @Nullable ShellTaskOrganizer.TaskListener taskListener) {
         return new UserAspectRatioSettingsWindowManager(context, taskInfo, mSyncQueue,
                 taskListener, mDisplayController.getDisplayLayout(taskInfo.displayId),
-                mCompatUIHintsState, this::launchUserAspectRatioSettings, mMainExecutor,
+                mCompatUIHintsState,
+                new TriConsumer<>() {
+                    @Override
+                    public void accept(TaskInfo taskInfo,
+                            ShellTaskOrganizer.TaskListener taskListener, View view) {
+                        launchUserAspectRatioSettings(mContext, taskInfo, view);
+                    }
+                }, mMainExecutor,
                 mDisappearTimeSupplier, this::hasShownUserAspectRatioSettingsButton,
                 this::setHasShownUserAspectRatioSettingsButton);
     }
 
-    private void launchUserAspectRatioSettings(
-            @NonNull TaskInfo taskInfo, @NonNull ShellTaskOrganizer.TaskListener taskListener) {
-        launchUserAspectRatioSettings(mContext, taskInfo);
+    /** Launch the user aspect ratio settings for the package of the given task. */
+    void launchUserAspectRatioSettings(
+            @NonNull Context context, @NonNull TaskInfo taskInfo, @Nullable View launchableView) {
+        final ActivityTransitionAnimator.Controller delegate =
+                ActivityTransitionAnimator.Controller.fromView(
+                        launchableView, /* cujType */ null);
+        if (delegate == null) {
+            launchUserAspectRatioSettingsNoAnimation(context, taskInfo);
+            return;
+        }
+        final ActivityTransitionAnimator.Controller controller =
+                new DelegateActivityTransitionController(delegate) {
+                    @Override
+                    public void onTransitionAnimationEnd(boolean isExpandingFullyAbove) {
+                        if (mUserAspectRatioSettingsLayout != null) {
+                            mUserAspectRatioSettingsLayout.setIsAnimatingToHide(false);
+                            mUserAspectRatioSettingsLayout.release();
+                            mUserAspectRatioSettingsLayout = null;
+                        }
+                    }
+
+                    @Override
+                    public void onTransitionAnimationCancelled(Boolean newKeyguardOccludedState) {
+                        if (mUserAspectRatioSettingsLayout != null) {
+                            mUserAspectRatioSettingsLayout.setIsAnimatingToHide(false);
+                            mUserAspectRatioSettingsLayout.release();
+                            mUserAspectRatioSettingsLayout = null;
+                        }
+                    }
+
+                };
+
+        mUserAspectRatioSettingsLayout.setIsAnimatingToHide(true);
+
+        mActivityTransitionAnimatorLazy.get().startIntentWithAnimation(
+                controller,
+                true /* animate */,
+                null /* packageName */,
+                false /* showOverLockscreen */,
+                (animationAdapter) -> {
+                    ActivityOptions options = null;
+                    if (animationAdapter != null) {
+                        options = ActivityOptions.makeRemoteTransition(
+                                new RemoteTransition(
+                                        RemoteAnimationRunnerCompat
+                                                .wrap(animationAdapter.getRunner()),
+                                        animationAdapter.getCallingApplication(), "SysUILaunch"));
+                    }
+                    return launchUserAspectRatioSettingsNoAnimation(mContext, taskInfo, options);
+                }
+        );
     }
 
-    /** Launch the user aspect ratio settings for the package of the given task. */
-    public static void launchUserAspectRatioSettings(
-            @NonNull Context context, @NonNull TaskInfo taskInfo) {
+    /**
+     * Launches the User Aspect Ratio Settings page from a source different from the button in
+     * Compat UI.
+     */
+    public static int launchUserAspectRatioSettingsNoAnimation(@NonNull Context context,
+            @NonNull TaskInfo taskInfo) {
+        return launchUserAspectRatioSettingsNoAnimation(context, taskInfo, null /* options */);
+    }
+
+    private static int launchUserAspectRatioSettingsNoAnimation(@NonNull Context context,
+            @NonNull TaskInfo taskInfo, @Nullable ActivityOptions options) {
         final Intent intent = new Intent(Settings.ACTION_MANAGE_USER_ASPECT_RATIO_SETTINGS);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -779,7 +883,11 @@ public class CompatUIController implements OnDisplaysChangedListener,
             intent.setData(packageUri);
         }
         final UserHandle userHandle = UserHandle.of(taskInfo.userId);
-        context.startActivityAsUser(intent, userHandle);
+        if (options == null) {
+            options = ActivityOptions.makeBasic();
+        }
+        final Intent[] intents = {intent};
+        return context.startActivitiesAsUser(intents, options.toBundle(), userHandle);
     }
 
     @VisibleForTesting
@@ -805,7 +913,7 @@ public class CompatUIController implements OnDisplaysChangedListener,
             mActiveReachabilityEduLayout = null;
         }
 
-        if (mUserAspectRatioSettingsLayout != null
+        if (doesUserAspectRatioSettingsLayoutExist()
                 && mUserAspectRatioSettingsLayout.getTaskId() == taskId) {
             mUserAspectRatioSettingsLayout.release();
             mUserAspectRatioSettingsLayout = null;
@@ -931,19 +1039,10 @@ public class CompatUIController implements OnDisplaysChangedListener,
         if (taskInfo == null) {
             return false;
         }
-        final boolean isDesktopModeShowing;
-        if (ENABLE_COMPAT_UI_DESKTOP_MODE_SYNCHRONIZATION_BUGFIX.isTrue()) {
-            // CompatUI is based on TaskListener and may not be synchronized with shell
-            // transitions. Checking the windowing mode in addition to desktop eligibility
-            // provides a more reliable state.
-            isDesktopModeShowing = taskInfo.getWindowingMode() == WINDOWING_MODE_FREEFORM
-                    && mDesktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId);
-        } else {
-            isDesktopModeShowing = mDesktopUserRepositories.isPresent()
-                    && mDesktopUserRepositories.get().getCurrent()
-                    .isAnyDeskActive(taskInfo.displayId);
-        }
-        return DesktopModeFlags.ENABLE_DESKTOP_SKIP_COMPAT_UI_EDUCATION_IN_DESKTOP_MODE_BUGFIX
-                .isTrue() && isDesktopModeShowing;
+        // CompatUI is based on TaskListener and may not be synchronized with shell transitions.
+        // Checking the windowing mode in addition to desktop eligibility provides a more reliable
+        // state.
+        return taskInfo.getWindowingMode() == WINDOWING_MODE_FREEFORM
+                && mDesktopState.isDesktopModeSupportedOnDisplay(taskInfo.displayId);
     }
 }

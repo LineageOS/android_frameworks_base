@@ -16,9 +16,11 @@
 
 package com.android.settingslib;
 
+import static android.app.admin.DevicePolicyIdentifiers.getIdentifierForUserRestriction;
 import static android.app.admin.DevicePolicyManager.KEYGUARD_DISABLE_FEATURES_NONE;
 import static android.app.admin.DevicePolicyManager.MTE_NOT_CONTROLLED_BY_POLICY;
 import static android.app.admin.DevicePolicyManager.PROFILE_KEYGUARD_FEATURES_AFFECT_OWNER;
+import static android.app.admin.DpcAuthority.DPC_AUTHORITY;
 import static android.app.role.RoleManager.ROLE_FINANCED_DEVICE_KIOSK;
 
 import static com.android.settingslib.Utils.getColorAttrDefaultColor;
@@ -26,9 +28,11 @@ import static com.android.settingslib.Utils.getColorAttrDefaultColor;
 import android.annotation.UserIdInt;
 import android.app.AppGlobals;
 import android.app.AppOpsManager;
+import android.app.admin.DevicePolicyIdentifiers;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.EnforcingAdmin;
 import android.app.admin.PackagePolicy;
+import android.app.admin.PolicyEnforcementInfo;
 import android.app.admin.SystemAuthority;
 import android.app.ecm.EnhancedConfirmationManager;
 import android.app.role.RoleManager;
@@ -40,6 +44,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
+import android.os.Binder;
 import android.os.Build;
 import android.os.RemoteException;
 import android.os.UserHandle;
@@ -61,8 +66,11 @@ import androidx.annotation.VisibleForTesting;
 
 import com.android.internal.widget.LockPatternUtils;
 
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Utility class to host methods usable in adding a restricted padlock icon and showing admin
@@ -172,13 +180,28 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
      * or {@code null} If the restriction is not set. If the restriction is set by both device owner
      * and profile owner, then the admin component will be set to {@code null} and userId to
      * {@link UserHandle#USER_NULL}.
+     * @deprecated Use {@link DevicePolicyManager#getEnforcingAdminsForPolicy} instead.
      */
+    @Deprecated
     public static EnforcedAdmin checkIfRestrictionEnforced(Context context,
             String userRestriction, int userId) {
         final DevicePolicyManager dpm = (DevicePolicyManager) context.getSystemService(
                 Context.DEVICE_POLICY_SERVICE);
         if (dpm == null) {
             return null;
+        }
+
+        if (android.app.admin.flags.Flags.policyTransparencyRefactorEnabled()) {
+            PolicyEnforcementInfo policyEnforcementInfo = dpm.getEnforcingAdminsForPolicy(
+                    DevicePolicyIdentifiers.getIdentifierForUserRestriction(userRestriction),
+                    userId);
+            if (policyEnforcementInfo.getAllAdmins().isEmpty()
+                    || policyEnforcementInfo.isOnlyEnforcedBySystem()) {
+                return null;
+            }
+            EnforcingAdmin admin = policyEnforcementInfo.getMostImportantEnforcingAdmin();
+            return new EnforcedAdmin(admin.getComponentName(), userRestriction,
+                    admin.getUserHandle());
         }
 
         final UserManager um = UserManager.get(context);
@@ -209,18 +232,16 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
             return null;
         }
 
-        if (android.security.Flags.aapmApi()) {
-            EnforcingAdmin admin = dpm.getEnforcingAdmin(userId, userRestriction);
-            if (admin != null) {
-                return new EnforcedAdmin(admin.getComponentName(), userRestriction,
-                        admin.getUserHandle());
-            }
+        EnforcingAdmin enforcingAdmin = dpm.getEnforcingAdmin(userId, userRestriction);
+        if (enforcingAdmin != null) {
+            return new EnforcedAdmin(enforcingAdmin.getComponentName(), userRestriction,
+                    enforcingAdmin.getUserHandle());
         }
 
-        final EnforcedAdmin admin =
+        final EnforcedAdmin enforcedAdmin =
                 getProfileOrDeviceOwner(context, userRestriction, enforcingUser.getUserHandle());
-        if (admin != null) {
-            return admin;
+        if (enforcedAdmin != null) {
+            return enforcedAdmin;
         }
         return EnforcedAdmin.createDefaultEnforcedAdminWithRestriction(userRestriction);
     }
@@ -273,6 +294,53 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
     }
 
     /**
+     * Checks whether keyguard features are disabled by policy and returns the admin information.
+     *
+     * @param context          {@link Context} for the calling user.
+     * @param keyguardFeatures Any one of keyguard features that can be disabled by {@link
+     *                         android.app.admin.DevicePolicyManager#setKeyguardDisabledFeatures}.
+     * @param userId           User to check keyguard features for.
+     * @return PolicyEnforcementInfo Object containing the enforcing admin information. null if
+     * keyguard features are not disabled.
+     * @throws IllegalStateException if
+     * {@link android.app.admin.flags.Flags#setKeyguardDisabledFeaturesCoexistence} is not enabled.
+     * When the flag is disabled, please use {@link #checkIfKeyguardFeaturesDisabled} instead.
+     */
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    public static PolicyEnforcementInfo getEnforcingAdminsForKeyguardFeatures(Context context,
+            int keyguardFeatures, @UserIdInt int userId) {
+        // TODO(b/359186276): Remove this check once the flag is ready for clean-up.
+        if (!android.app.admin.flags.Flags.setKeyguardDisabledFeaturesCoexistence()) {
+            throw new IllegalStateException(
+                    "setKeyguardDisabledFeaturesCoexistence is not enabled. Use "
+                            + "checkIfKeyguardFeaturesDisabled instead.");
+        }
+
+        DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
+        if (dpm == null) {
+            Log.w(LOG_TAG, "DevicePolicyManager is null");
+            return null;
+        }
+
+        if (!isKeyguardFeaturesDisabled(dpm, keyguardFeatures, userId)) {
+            return null;
+        }
+
+        // We don't need to check separately for managed profile or parent profile policies as
+        // the policy application is handled by DPM in {@link android.app.admin
+        // .DevicePolicyManager#setKeyguardDisabledFeatures} already.
+        return dpm.getEnforcingAdminsForPolicy(
+                DevicePolicyIdentifiers.KEYGUARD_DISABLED_FEATURES_POLICY, userId);
+    }
+
+    private static boolean isKeyguardFeaturesDisabled(DevicePolicyManager dpm, int keyguardFeatures,
+            int userId) {
+        // Set admin as null to check for all admins who has set policy.
+        int disabledFeatures = dpm.getKeyguardDisabledFeatures(/*admin=*/null, userId);
+        return (disabledFeatures & keyguardFeatures) != KEYGUARD_DISABLE_FEATURES_NONE;
+    }
+
+    /**
      * @return the UserHandle for a userId. Return null for USER_NULL
      */
     private static UserHandle getUserHandleOf(@UserIdInt int userId) {
@@ -292,7 +360,7 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
      * @param userId user to create the resultant {@link EnforcedAdmin} as.
      * @param check filter predicate.
      *
-     * @return {@code null} if none of the {@param admins} match.
+     * @return {@code null} if none of the {@code admins} match.
      *         An {@link EnforcedAdmin} if exactly one of the admins matches.
      *         Otherwise, {@link EnforcedAdmin#MULTIPLE_ENFORCED_ADMIN} for multiple matches.
      */
@@ -337,6 +405,78 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
             }
         } catch (RemoteException e) {
             // Nothing to do
+        }
+        return null;
+    }
+
+    /**
+     * Checks for the user restrictions set on the app either by device admin or system
+     * components. Returns {@link PolicyEnforcementInfo} if the restriction is set with
+     * EnforcingAdmin and empty admin list otherwise.
+     * The {@link PolicyEnforcementInfo} that's returned will contain the information if it's
+     * blocked by admin or the system.
+     */
+    @NonNull
+    public static PolicyEnforcementInfo checkIfUninstallBlockedByAdminOrSystem(Context context,
+            String packageName, int userId) {
+        DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
+        if (dpm == null) {
+            return new PolicyEnforcementInfo(Collections.emptyList());
+        }
+
+        PolicyEnforcementInfo appsControlAdminEnforcement = dpm.getEnforcingAdminsForPolicy(
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(
+                        UserManager.DISALLOW_APPS_CONTROL), userId);
+        if (!appsControlAdminEnforcement.getAllAdmins().isEmpty()) {
+            return appsControlAdminEnforcement;
+        }
+
+        PolicyEnforcementInfo uninstallAppsAdminEnforcement = dpm.getEnforcingAdminsForPolicy(
+                DevicePolicyIdentifiers.getIdentifierForUserRestriction(
+                        UserManager.DISALLOW_UNINSTALL_APPS), userId);
+        if (!uninstallAppsAdminEnforcement.getAllAdmins().isEmpty()) {
+            return uninstallAppsAdminEnforcement;
+        }
+
+        IPackageManager ipm = AppGlobals.getPackageManager();
+        try {
+            if (ipm.getBlockUninstallForUser(packageName, userId)) {
+                EnforcingAdmin admin = getProfileOrDeviceOwnerAdmin(context,
+                        getUserHandleOf(userId));
+                if (admin == null) {
+                    Log.w(LOG_TAG, "Uninstall blocked for " + packageName + " but no admin found.");
+                    return new PolicyEnforcementInfo(Collections.emptyList());
+                }
+                return new PolicyEnforcementInfo(List.of(admin));
+            }
+        } catch (RemoteException e) {
+            // Nothing to do
+        }
+        return new PolicyEnforcementInfo(Collections.emptyList());
+    }
+
+    // TODO(b/441922977): PO/DO assumption is not correct in context of policy transparency. This is
+    //  an intermediate step to get around that until the legacy policies are migrated to support
+    //  coexistence. This method needs to be removed when those policies are migrated.
+    private static @Nullable EnforcingAdmin getProfileOrDeviceOwnerAdmin(Context context,
+            UserHandle user) {
+        DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
+
+        if (dpm == null) {
+            return null;
+        }
+
+        ComponentName adminComponent = dpm.getProfileOwnerAsUser(user);
+        if (adminComponent != null) {
+            return new EnforcingAdmin(adminComponent.getPackageName(), DPC_AUTHORITY, user,
+                    adminComponent);
+        }
+        if (Objects.equals(dpm.getDeviceOwnerUser(), user)) {
+            adminComponent = dpm.getDeviceOwnerComponentOnAnyUser();
+            if (adminComponent != null) {
+                return new EnforcingAdmin(adminComponent.getPackageName(), DPC_AUTHORITY, user,
+                        adminComponent);
+            }
         }
         return null;
     }
@@ -423,6 +563,10 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
         return null;
     }
 
+    // LINT.IfChange
+    /**
+     * Disables accessibility service that are not permitted.
+     */
     public static EnforcedAdmin checkIfAccessibilityServiceDisallowed(Context context,
             String packageName, int userId) {
         DevicePolicyManager dpm = (DevicePolicyManager) context.getSystemService(
@@ -451,9 +595,27 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
         } else if (!permittedByProfileAdmin) {
             return profileAdmin;
         }
-        return null;
-    }
 
+        String userRestriction = UserManager.DISALLOW_NON_TOOL_ACCESSIBILITY_SERVICE;
+        PolicyEnforcementInfo policyEnforcementInfo;
+        final long identity = Binder.clearCallingIdentity();
+        try {
+            policyEnforcementInfo = dpm.getEnforcingAdminsForPolicy(
+                    getIdentifierForUserRestriction(userRestriction), userId);
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+        if (policyEnforcementInfo.getAllAdmins().isEmpty()) {
+            return null;
+        }
+        EnforcingAdmin aapmEnforcingAdmin = policyEnforcementInfo.getMostImportantEnforcingAdmin();
+        EnforcedAdmin aapmEnforcedAdmin = new EnforcedAdmin(aapmEnforcingAdmin.getComponentName(),
+                userRestriction,
+                aapmEnforcingAdmin.getUserHandle());
+        return aapmEnforcedAdmin;
+    }
+    // LINT.ThenChange(frameworks/base/services/accessibility/java/com/android/server
+    // /accessibility/RestrictedLockUtilsInternal.java)
     /**
      * Retrieves the user ID of a managed profile associated with a specific user.
      *
@@ -507,6 +669,33 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
             return null;
         }
         return getProfileOrDeviceOwner(context, getUserHandleOf(userId));
+    }
+
+    /**
+     * Check if account management for a specific type of account is disabled by admin.
+     * Only a profile or device owner can disable account management. So, we check if account
+     * management is disabled and return profile or device owner on the calling user.
+     *
+     * @return EnforcingAdmin Object containing the enforcing admin component and admin user
+     * details or {@code null} if the account management is not disabled.
+     */
+    public static @Nullable EnforcingAdmin checkIfAccountManagementDisabledByAdmin(Context context,
+            String accountType, int userId) {
+        if (accountType == null) {
+            return null;
+        }
+        DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
+        PackageManager pm = context.getPackageManager();
+        if (!pm.hasSystemFeature(PackageManager.FEATURE_DEVICE_ADMIN) || dpm == null) {
+            return null;
+        }
+        String[] disabledTypes = dpm.getAccountTypesWithManagementDisabledAsUser(userId);
+        boolean isAccountTypeDisabled = disabledTypes != null && Arrays.asList(
+                disabledTypes).contains(accountType);
+        if (!isAccountTypeDisabled) {
+            return null;
+        }
+        return getProfileOrDeviceOwnerAdmin(context, getUserHandleOf(userId));
     }
 
     /**
@@ -654,7 +843,7 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
      * Checks whether any of the user's profiles enforce the lock setting. A managed profile is only
      * included if it does not have a separate challenge.
      *
-     * The user identified by {@param userId} is always included.
+     * The user identified by {@code userId} is always included.
      */
     private static EnforcedAdmin checkForLockSetting(
             Context context, @UserIdInt int userId, LockSettingCheck check) {
@@ -779,6 +968,39 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
         item.setTitle(sb);
     }
 
+    /**
+     * Set the menu item as disabled by admin by adding a restricted padlock at the end of the
+     * text and set the click listener which will send an intent to show the admin support details
+     * dialog. If the admin is null, remove the padlock and disabled color span. When the admin is
+     * null, we also set the OnMenuItemClickListener to null, so if you want to set a custom
+     * OnMenuItemClickListener, set it after calling this method.
+     */
+    public static void setMenuItemAsDisabledByAdmin(final Context context,
+            final MenuItem item, final EnforcingAdmin admin, final String restriction) {
+        SpannableStringBuilder sb = new SpannableStringBuilder(item.getTitle());
+        removeExistingRestrictedSpans(sb);
+
+        if (admin != null) {
+            final int disabledColor = getColorAttrDefaultColor(context,
+                    android.R.attr.textColorHint);
+            sb.setSpan(new ForegroundColorSpan(disabledColor), 0, sb.length(),
+                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ImageSpan image = new RestrictedLockImageSpan(context);
+            sb.append(" ", image, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+            item.setOnMenuItemClickListener(new MenuItem.OnMenuItemClickListener() {
+                @Override
+                public boolean onMenuItemClick(MenuItem item) {
+                    sendShowAdminSupportDetailsIntent(context, admin, restriction);
+                    return true;
+                }
+            });
+        } else {
+            item.setOnMenuItemClickListener(null);
+        }
+        item.setTitle(sb);
+    }
+
     private static void removeExistingRestrictedSpans(SpannableStringBuilder sb) {
         final int length = sb.length();
         RestrictedLockImageSpan[] imageSpans = sb.getSpans(length - 1, length,
@@ -866,7 +1088,6 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     public static boolean isPolicyEnforcedByAdvancedProtection(Context context, String identifier,
             int userId) {
-        if (!android.security.Flags.aapmApi()) return false;
         if (identifier == null) return false;
         EnforcingAdmin admin = context.getSystemService(DevicePolicyManager.class)
                 .getEnforcingAdmin(userId, identifier);
@@ -880,7 +1101,7 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
      * Check if there are restrictions on an application from being a Credential Manager provider.
      *
      * @return EnforcedAdmin Object containing the enforced admin component and admin user details,
-     * or {@code null} if the setting is not managed.
+     *     or {@code null} if the setting is not managed.
      */
     public static @Nullable EnforcedAdmin checkIfApplicationCanBeCredentialManagerProvider(
             @NonNull Context context, @NonNull String packageName) {
@@ -891,12 +1112,53 @@ public class RestrictedLockUtilsInternal extends RestrictedLockUtils {
             return null;
         }
 
-        EnforcedAdmin admin = RestrictedLockUtilsInternal.getDeviceOwner(context);
+        // 1. Check if the current user has a Profile Owner (Handles DO, BYOD, COPE, and MUM UC)
+        EnforcedAdmin admin =
+                RestrictedLockUtils.getProfileOrDeviceOwner(
+                        context, UserHandle.of(context.getUserId()));
         if (admin != null) {
             return admin;
         }
+
+        // 2. If running on the parent profile, check if the managed profile is enforcing it
         int profileId = getManagedProfileId(context, context.getUserId());
-        return RestrictedLockUtils.getProfileOrDeviceOwner(context, UserHandle.of(profileId));
+        if (profileId != UserHandle.USER_NULL) {
+            return RestrictedLockUtils.getProfileOrDeviceOwner(context, UserHandle.of(profileId));
+        }
+
+        return null;
+    }
+
+    /**
+     * Check if there are restrictions on an application from being a Credential Manager provider.
+     *
+     * @return PolicyEnforcementInfo Object containing the enforced admin component and admin user
+     *     details or {@code null} if the setting is not managed.
+     */
+    public static @NonNull PolicyEnforcementInfo checkIfApplicationCanBeCredentialManagerProvider(
+            @NonNull Context context, @NonNull String packageName, int userId) {
+        final DevicePolicyManager dpm = context.getSystemService(DevicePolicyManager.class);
+        final PackagePolicy pp = dpm.getCredentialManagerPolicy();
+        // TODO : b/454240717 - check if packageName is system app and provide a list of system
+        //  apps to query if package is allowed correctly.
+        if (pp == null || pp.isPackageAllowed(packageName, new HashSet<>())) {
+            return new PolicyEnforcementInfo(Collections.emptyList());
+        }
+
+        EnforcingAdmin admin = getProfileOrDeviceOwnerAdmin(context, UserHandle.of(userId));
+        if (admin != null) {
+            return new PolicyEnforcementInfo(List.of(admin));
+        }
+
+        int profileId = getManagedProfileId(context, userId);
+        if (profileId != UserHandle.USER_NULL) {
+            admin = getProfileOrDeviceOwnerAdmin(context, UserHandle.of(profileId));
+        }
+        if (admin == null) {
+            return new PolicyEnforcementInfo(Collections.emptyList());
+        }
+
+        return new PolicyEnforcementInfo(List.of(admin));
     }
 
     /**

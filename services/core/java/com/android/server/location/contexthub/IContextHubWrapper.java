@@ -15,6 +15,7 @@
  */
 package com.android.server.location.contexthub;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.chre.flags.Flags;
@@ -45,6 +46,7 @@ import android.os.ServiceManager;
 import android.os.ServiceSpecificException;
 import android.util.Log;
 import android.util.Pair;
+import android.util.SparseArray;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -58,9 +60,7 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-/**
- * @hide
- */
+@Hide
 public abstract class IContextHubWrapper {
     private static final boolean DEBUG = false;
     private static final String TAG = "IContextHubWrapper";
@@ -102,6 +102,12 @@ public abstract class IContextHubWrapper {
          */
         void handleNanoappMessage(short hostEndpointId, NanoAppMessage message,
                 List<String> nanoappPermissions, List<String> messagePermissions);
+
+        /**
+         * Handles the HAL service death.
+         */
+        void handleServiceDied();
+
 
         /**
          * Handles a restart of the service.
@@ -451,6 +457,7 @@ public abstract class IContextHubWrapper {
         private final Map<Integer, ContextHubAidlCallback> mAidlCallbackMap =
                     new HashMap<>();
 
+        private Runnable mHandleServiceDeathCallback = null;
         private Runnable mHandleServiceRestartCallback = null;
 
         // Use this thread in case where the execution requires to be on a service thread.
@@ -464,6 +471,10 @@ public abstract class IContextHubWrapper {
 
         // The test mode manager that manages behaviors during test mode
         private final ContextHubTestModeManager mTestModeManager = new ContextHubTestModeManager();
+
+        // Cache for preloaded nanoapp IDs per context hub ID. This is used to avoid multiple calls
+        // to the getPreloadedNanoappIds() HAL API, which is guaranteed to return the same result.
+        private final SparseArray<long[]> mPreloadedNanoappIdsCache = new SparseArray<>();
 
         private class ContextHubAidlCallback extends
                 android.hardware.contexthub.IContextHubCallback.Stub {
@@ -559,6 +570,11 @@ public abstract class IContextHubWrapper {
         @Override
         public void binderDied() {
             Log.i(TAG, "Context Hub AIDL HAL died");
+            if (mHandleServiceDeathCallback != null) {
+                mHandleServiceDeathCallback.run();
+            } else {
+                Log.e(TAG, "mHandleServiceDeathCallback is not set");
+            }
 
             setHub(maybeConnectToAidlGetProxy());
             if (getHub() == null) {
@@ -607,16 +623,23 @@ public abstract class IContextHubWrapper {
             for (android.hardware.contexthub.HubInfo halHub : halHubs) {
                 /* HAL -> API Type conversion */
                 final HubInfo hubInfo;
+                boolean dataFlowsSupported = false;
+                if (Flags.fmcqImplementation()) {
+                    android.hardware.contexthub.SharedDataCapabilities capabilities =
+                            halHub.sharedDataCapabilities;
+                    dataFlowsSupported =
+                            capabilities != null ? capabilities.dataFlowsSupported : false;
+                }
                 switch (halHub.hubDetails.getTag()) {
                     case android.hardware.contexthub.HubInfo.HubDetails.contextHubInfo:
                         ContextHubInfo contextHubInfo =
                                 new ContextHubInfo(halHub.hubDetails.getContextHubInfo());
-                        hubInfo = new HubInfo(halHub.hubId, contextHubInfo);
+                        hubInfo = new HubInfo(halHub.hubId, contextHubInfo, dataFlowsSupported);
                         break;
                     case android.hardware.contexthub.HubInfo.HubDetails.vendorHubInfo:
                         VendorHubInfo vendorHubInfo =
                                 new VendorHubInfo(halHub.hubDetails.getVendorHubInfo());
-                        hubInfo = new HubInfo(halHub.hubId, vendorHubInfo);
+                        hubInfo = new HubInfo(halHub.hubId, vendorHubInfo, dataFlowsSupported);
                         break;
                     default:
                         Log.w(TAG, "getHubs: invalid hub: " + halHub);
@@ -903,13 +926,23 @@ public abstract class IContextHubWrapper {
         }
 
         public long[] getPreloadedNanoappIds(int contextHubId) {
+            synchronized (mPreloadedNanoappIdsCache) {
+                if (mPreloadedNanoappIdsCache.contains(contextHubId)) {
+                    return mPreloadedNanoappIdsCache.get(contextHubId);
+                }
+            }
+
             android.hardware.contexthub.IContextHub hub = getHub();
             if (hub == null) {
                 return null;
             }
 
             try {
-                return hub.getPreloadedNanoappIds(contextHubId);
+                long[] nanoappIds = hub.getPreloadedNanoappIds(contextHubId);
+                synchronized (mPreloadedNanoappIdsCache) {
+                    mPreloadedNanoappIdsCache.put(contextHubId, nanoappIds);
+                }
+                return nanoappIds;
             } catch (RemoteException e) {
                 Log.e(TAG, "Exception while getting preloaded nanoapp IDs: " + e.getMessage());
                 return null;
@@ -942,6 +975,7 @@ public abstract class IContextHubWrapper {
                 return;
             }
 
+            mHandleServiceDeathCallback = callback::handleServiceDied;
             mHandleServiceRestartCallback = callback::handleServiceRestart;
             mAidlCallbackMap.put(contextHubId, new ContextHubAidlCallback(contextHubId, callback));
             registerExistingCallback(contextHubId);

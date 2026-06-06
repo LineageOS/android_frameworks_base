@@ -66,7 +66,7 @@ import java.util.Map;
  * the activity manager by an application  when it starts up, for the activity
  * manager to tell the application about things it needs to do.
  *
- * {@hide}
+ * @hide
  */
 @JavaDelegator
 oneway interface IApplicationThread {
@@ -94,6 +94,7 @@ oneway interface IApplicationThread {
             in CompatibilityInfo compatInfo, in Map services,
             in Bundle coreSettings, in String buildSerial, in AutofillOptions autofillOptions,
             in ContentCaptureOptions contentCaptureOptions, in long[] disabledCompatChanges,
+            in long[] enabledCompatChanges,
             in long[] loggableCompatChanges, in boolean logChangeChecksToStatsD,
             in SharedMemory serializedSystemFontMap, in FileDescriptor applicationSharedMemoryFd,
             long startRequestedElapsedTime, long startRequestedUptime);

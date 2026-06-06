@@ -16,13 +16,19 @@
 
 package com.android.server.input
 
+import android.hardware.input.ButtonCustomizationTrigger
+import android.hardware.input.CustomizationAction
+import android.hardware.input.CustomizationTrigger
 import android.hardware.input.InputGestureData
 import android.hardware.input.InputManager
 import android.hardware.input.KeyGestureEvent
+import android.hardware.input.SimpleCustomizationAction
 import android.platform.test.annotations.Presubmit
 import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -186,5 +192,59 @@ class InputGestureManagerTests {
             listOf<InputGestureData>(),
             inputGestureManager.getCustomInputGestures(USER_ID, /* filter= */ null),
         )
+    }
+
+    @Test
+    fun testSetAndGetPeripheralCustomization() {
+        val deviceId = 10
+        val button = MotionEvent.BUTTON_BACK
+        val trigger = ButtonCustomizationTrigger(button)
+        val action = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)
+
+        inputGestureManager.setPeripheralCustomization(USER_ID, deviceId, trigger, action)
+        assertEquals(
+            action,
+            inputGestureManager.getActionForPeripheralButton(USER_ID, deviceId, button),
+        )
+    }
+
+    @Test
+    fun testClearPeripheralCustomization() {
+        val deviceId = 10
+        val button = MotionEvent.BUTTON_BACK
+        val trigger = ButtonCustomizationTrigger(button)
+        val action = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)
+
+        inputGestureManager.setPeripheralCustomization(USER_ID, deviceId, trigger, action)
+        inputGestureManager.clearPeripheralCustomization(USER_ID, deviceId, trigger)
+        assertNull(inputGestureManager.getActionForPeripheralButton(USER_ID, deviceId, button))
+    }
+
+    @Test
+    fun testSetPeripheralCustomizations_batch() {
+        val deviceId = 10
+        val button = MotionEvent.BUTTON_BACK
+        val trigger = ButtonCustomizationTrigger(button)
+        val action = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)
+        val customizations: Map<CustomizationTrigger, CustomizationAction> =
+            mapOf(trigger to action)
+
+        inputGestureManager.setPeripheralCustomizations(USER_ID, deviceId, customizations)
+        assertEquals(
+            action,
+            inputGestureManager.getActionForPeripheralButton(USER_ID, deviceId, button),
+        )
+    }
+
+    @Test
+    fun testClearPeripheralCustomizations_allForDevice() {
+        val deviceId = 10
+        val button = MotionEvent.BUTTON_BACK
+        val trigger = ButtonCustomizationTrigger(button)
+        val action = SimpleCustomizationAction(SimpleCustomizationAction.TYPE_BACK)
+
+        inputGestureManager.setPeripheralCustomization(USER_ID, deviceId, trigger, action)
+        inputGestureManager.clearPeripheralCustomizations(USER_ID, deviceId)
+        assertNull(inputGestureManager.getActionForPeripheralButton(USER_ID, deviceId, button))
     }
 }

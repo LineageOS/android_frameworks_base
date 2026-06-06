@@ -17,19 +17,11 @@
 package com.android.server.inputmethod;
 
 import static android.content.Context.DEVICE_ID_DEFAULT;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.BACK_DISPOSITION;
 import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.BOUND_TO_METHOD;
 import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CONCURRENT_MULTI_USER_MODE_ENABLED;
 import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_ATTRIBUTE;
 import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_CLIENT;
 import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_FOCUSED_WINDOW_SOFT_INPUT_MODE;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_ID;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_METHOD_ID;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_SEQ;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_TOKEN;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.CUR_TOKEN_DISPLAY_ID;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.HAVE_CONNECTION;
-import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.IME_WINDOW_VISIBILITY;
 import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.IN_FULLSCREEN_MODE;
 import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.IS_INTERACTIVE;
 import static android.internal.perfetto.protos.Inputmethodmanagerservice.InputMethodManagerServiceProto.LAST_IME_TARGET_WINDOW_NAME;
@@ -39,7 +31,6 @@ import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_CRITICAL;
 import static android.os.IServiceManager.DUMP_FLAG_PRIORITY_NORMAL;
 import static android.os.IServiceManager.DUMP_FLAG_PROTO;
 import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
-import static android.os.UserManager.USER_TYPE_SYSTEM_HEADLESS;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 import static android.view.WindowManager.DISPLAY_IME_POLICY_HIDE;
@@ -51,9 +42,8 @@ import static android.view.inputmethod.ImeTracker.DEBUG_IME_VISIBILITY;
 import static com.android.server.EventLogTags.IMF_HIDE_IME;
 import static com.android.server.EventLogTags.IMF_SHOW_IME;
 import static com.android.server.inputmethod.ImeProtoLogGroup.IMMS_DEBUG;
+import static com.android.server.inputmethod.ImeProtoLogGroup.IMMS_WITH_LOGCAT;
 import static com.android.server.inputmethod.ImeVisibilityStateComputer.ImeTargetWindowState;
-import static com.android.server.inputmethod.ImeVisibilityStateComputer.ImeVisibilityResult;
-import static com.android.server.inputmethod.InputMethodBindingController.TIME_TO_RECONNECT;
 import static com.android.server.inputmethod.InputMethodSettings.INVALID_SUBTYPE_HASHCODE;
 import static com.android.server.inputmethod.InputMethodSubtypeSwitchingController.MODE_AUTO;
 import static com.android.server.inputmethod.InputMethodUtils.NOT_A_SUBTYPE_INDEX;
@@ -66,19 +56,21 @@ import android.annotation.AnyThread;
 import android.annotation.BinderThread;
 import android.annotation.DrawableRes;
 import android.annotation.DurationMillisLong;
-import android.annotation.IntDef;
+import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresNoPermission;
+import android.annotation.SpecialUsers.CanBeALL;
+import android.annotation.SpecialUsers.CanBeCURRENT;
 import android.annotation.UiThread;
 import android.annotation.UserIdInt;
 import android.annotation.WorkerThread;
 import android.app.ActivityManagerInternal;
-import android.content.BroadcastReceiver;
+import android.app.admin.DevicePolicyManagerInternal;
 import android.content.ComponentName;
 import android.content.ContentProvider;
 import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -92,6 +84,7 @@ import android.hardware.input.InputManager;
 import android.inputmethodservice.InputMethodService;
 import android.inputmethodservice.InputMethodService.BackDispositionMode;
 import android.inputmethodservice.InputMethodService.ImeWindowVisibility;
+import android.internal.perfetto.protos.Inputmethodeditor.InputMethodManagerServiceTraceFileProto;
 import android.internal.perfetto.protos.Inputmethodeditor.InputMethodManagerServiceTraceProto;
 import android.media.AudioManagerInternal;
 import android.net.Uri;
@@ -116,7 +109,6 @@ import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.EventLog;
-import android.util.IndentingPrintWriter;
 import android.util.IntArray;
 import android.util.Pair;
 import android.util.PrintWriterPrinter;
@@ -138,11 +130,10 @@ import android.view.inputmethod.Flags;
 import android.view.inputmethod.ImeTracker;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethod;
-import android.view.inputmethod.InputMethodEditorTraceProto.InputMethodManagerServiceTraceFileProto;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodManager;
+import android.view.inputmethod.InputMethodManager.IMPickerEntryPoint;
 import android.view.inputmethod.InputMethodSubtype;
-import android.window.ImeOnBackInvokedDispatcher;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
@@ -152,6 +143,8 @@ import com.android.internal.inputmethod.DirectBootAwareness;
 import com.android.internal.inputmethod.IAccessibilityInputMethodSession;
 import com.android.internal.inputmethod.IBooleanListener;
 import com.android.internal.inputmethod.IConnectionlessHandwritingCallback;
+import com.android.internal.inputmethod.IImeSwitcherMenu;
+import com.android.internal.inputmethod.IImeSwitcherMenuListener;
 import com.android.internal.inputmethod.IImeTracker;
 import com.android.internal.inputmethod.IInputContentUriToken;
 import com.android.internal.inputmethod.IInputMethod;
@@ -160,7 +153,9 @@ import com.android.internal.inputmethod.IInputMethodPrivilegedOperations;
 import com.android.internal.inputmethod.IInputMethodSession;
 import com.android.internal.inputmethod.IInputMethodSessionCallback;
 import com.android.internal.inputmethod.IRemoteAccessibilityInputConnection;
+import com.android.internal.inputmethod.IRemoteComputerControlInputConnection;
 import com.android.internal.inputmethod.IRemoteInputConnection;
+import com.android.internal.inputmethod.ImeSwitcherMenuItemSafeList;
 import com.android.internal.inputmethod.ImeTracing;
 import com.android.internal.inputmethod.InlineSuggestionsRequestCallback;
 import com.android.internal.inputmethod.InlineSuggestionsRequestInfo;
@@ -168,7 +163,7 @@ import com.android.internal.inputmethod.InputBindResult;
 import com.android.internal.inputmethod.InputMethodDebug;
 import com.android.internal.inputmethod.InputMethodInfoSafeList;
 import com.android.internal.inputmethod.InputMethodNavButtonFlags;
-import com.android.internal.inputmethod.InputMethodSubtypeHandle;
+import com.android.internal.inputmethod.InputMethodSubtypeSafeList;
 import com.android.internal.inputmethod.SoftInputShowHideReason;
 import com.android.internal.inputmethod.StartInputFlags;
 import com.android.internal.inputmethod.StartInputReason;
@@ -180,7 +175,6 @@ import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.DumpUtils;
 import com.android.internal.util.Preconditions;
 import com.android.server.AccessibilityManagerInternal;
-import com.android.server.EventLogTags;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
 import com.android.server.SystemService;
@@ -206,6 +200,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
@@ -229,13 +224,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      */
     @DurationMillisLong
     private static final long SYSTEM_READY_USER_INIT_TIMEOUT = 3000;
-
-    @Retention(SOURCE)
-    @IntDef({ShellCommandResult.SUCCESS, ShellCommandResult.FAILURE})
-    private @interface ShellCommandResult {
-        int SUCCESS = 0;
-        int FAILURE = -1;
-    }
+    @Nullable
+    private ArrayList<InputMethodInfo> mAllowedImesByPolicyForTest;
 
     /**
      * Indicates that the annotated field is shared by all the users.
@@ -295,8 +285,16 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      * {@link #mPreventImeStartupUnlessTextEditor}.
      */
     @SharedByAllUsersField
-    @NonNull
+    @Nullable
     private final String[] mNonPreemptibleInputMethods;
+
+     /**
+     * These apps are exempt from the IME startup prevention behaviour that is enabled by
+     * {@link #mPreventImeStartupUnlessTextEditor}.
+     */
+    @SharedByAllUsersField
+    @Nullable
+    private String[] mPreventImeStartupBypassedApps;
 
     /**
      * See {@link #shouldEnableConcurrentMultiUserMode(Context)} about when set to be {@code true}.
@@ -316,8 +314,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     static boolean shouldEnableConcurrentMultiUserMode(@NonNull Context context) {
         return context.getPackageManager().hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
                 && UserManager.isVisibleBackgroundUsersEnabled()
-                && context.getResources().getBoolean(android.R.bool.config_perDisplayFocusEnabled)
-                && Flags.concurrentInputMethods();
+                && context.getResources().getBoolean(android.R.bool.config_perDisplayFocusEnabled);
     }
 
     /**
@@ -386,7 +383,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @MultiUserUnawareField
     @UserIdInt
     @GuardedBy("ImfLock.class")
-    private int mCurrentImeUserId;
+    int mCurrentImeUserId;
 
     /** Holds all user related data */
     @SharedByAllUsersField
@@ -400,9 +397,59 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @SharedByAllUsersField
     final InputMethodDeviceConfigs mInputMethodDeviceConfigs;
 
-    private final UserManagerInternal mUserManagerInternal;
-    @MultiUserUnawareField
-    private final InputMethodMenuController mMenuController;
+    final UserManagerInternal mUserManagerInternal;
+
+    /**
+     * The interface to send calls to the IME Switcher Menu controller. This is set only after the
+     * IME Switcher Menu is fully initialized in SystemUI.
+     */
+    @Nullable
+    @GuardedBy("ImfLock.class")
+    private IImeSwitcherMenu mImeSwitcherMenu;
+
+    /** The interface to receive callbacks from the IME Switcher Menu controller. */
+    @NonNull
+    @SharedByAllUsersField
+    private final IImeSwitcherMenuListener mImeSwitcherMenuListener =
+            new IImeSwitcherMenuListener.Stub() {
+
+                @RequiresNoPermission
+                @Override
+                public void onVisibilityChanged(boolean visible, int displayId,
+                        @UserIdInt int userId) {
+                    final long ident = Binder.clearCallingIdentity();
+                    try {
+                        synchronized (ImfLock.class) {
+                            final var userData = getUserData(userId);
+                            userData.mImeSwitcherMenuVisible = visible;
+                            updateSystemUiLocked(userId);
+                            sendOnNavButtonFlagsChangedLocked(userData);
+                        }
+                    } finally {
+                        Binder.restoreCallingIdentity(ident);
+                    }
+                }
+
+                @RequiresNoPermission
+                @Override
+                public void onImeAndSubtypeSelected(@NonNull String imeId,
+                        @IntRange(from = NOT_A_SUBTYPE_INDEX) int subtypeIndex,
+                        @UserIdInt int userId) {
+                    final long ident = Binder.clearCallingIdentity();
+                    try {
+                        synchronized (ImfLock.class) {
+                            switchToInputMethodLocked(imeId, subtypeIndex, userId);
+                        }
+                    } finally {
+                        Binder.restoreCallingIdentity(ident);
+                    }
+                }
+            };
+
+    /** The recipient of death for the {@link #mImeSwitcherMenu}. */
+    @NonNull
+    @SharedByAllUsersField
+    private final IBinder.DeathRecipient mImeSwitcherMenuDeathRecipient;
 
     /**
      * Cache the result of {@code LocalServices.getService(AudioManagerInternal.class)}.
@@ -446,7 +493,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         @NonNull
         final ClientState mClient;
         @NonNull
-        final IInputMethodInvoker mMethod;
+        final IInputMethodInvoker mIme;
 
         @Nullable
         IInputMethodSession mSession;
@@ -459,19 +506,19 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         @Override
         public String toString() {
             return "SessionState{uid=" + mClient.mUid + " pid=" + mClient.mPid
-                    + " method=" + Integer.toHexString(
-                    IInputMethodInvoker.getBinderIdentityHashCode(mMethod))
+                    + " ime="
+                    + Integer.toHexString(IInputMethodInvoker.getBinderIdentityHashCode(mIme))
                     + " session=" + Integer.toHexString(System.identityHashCode(mSession))
                     + " channel=" + mChannel
                     + " userId=" + mUserId
                     + "}";
         }
 
-        SessionState(@NonNull ClientState client, @NonNull IInputMethodInvoker method,
+        SessionState(@NonNull ClientState client, @NonNull IInputMethodInvoker ime,
                 @Nullable IInputMethodSession session, @NonNull InputChannel channel,
                 @UserIdInt int userId) {
             mClient = client;
-            mMethod = method;
+            mIme = ime;
             mSession = session;
             mChannel = channel;
             mUserId = userId;
@@ -514,6 +561,16 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @NonNull
     private final ClientController mClientController;
 
+    @GuardedBy("ImfLock.class")
+    @SharedByAllUsersField
+    @Nullable
+    private ImeShellCommandController mShellCommandController;
+
+    @GuardedBy("ImfLock.class")
+    @SharedByAllUsersField
+    @Nullable
+    private EnabledInputMethodsController mEnabledInputMethodsController;
+
     /**
      * Set once the system is ready to run third party code.
      */
@@ -532,6 +589,24 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         return getUserData(userId).mBindingController;
     }
 
+    @GuardedBy("ImfLock.class")
+    @NonNull
+    private ImeShellCommandController getImeShellCommandControllerLocked() {
+        if (mShellCommandController == null) {
+            mShellCommandController = new ImeShellCommandController(this);
+        }
+        return mShellCommandController;
+    }
+
+    @GuardedBy("ImfLock.class")
+    @NonNull
+    EnabledInputMethodsController getEnabledInputMethodsControllerLocked() {
+        if (mEnabledInputMethodsController == null) {
+            mEnabledInputMethodsController = new EnabledInputMethodsController(this);
+        }
+        return mEnabledInputMethodsController;
+    }
+
     /**
      * Map of window perceptible states indexed by their associated window tokens.
      *
@@ -541,22 +616,6 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @GuardedBy("ImfLock.class")
     @SharedByAllUsersField
     private final WeakHashMap<IBinder, Boolean> mFocusedWindowPerceptible = new WeakHashMap<>();
-
-    /**
-     * The display ID of the input method indicates the fallback display which returned by
-     * {@link #computeImeDisplayIdForTarget}.
-     */
-    static final int FALLBACK_DISPLAY_ID = DEFAULT_DISPLAY;
-
-    /**
-     * If non-null, this is the input method service we are currently connected
-     * to.
-     */
-    @GuardedBy("ImfLock.class")
-    @Nullable
-    IInputMethodInvoker getCurMethodLocked() {
-        return getInputMethodBindingController(mCurrentImeUserId).getCurMethod();
-    }
 
     /**
      * True if the device is currently interactive with user.  The value is true initially.
@@ -645,34 +704,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 updateInputMethodsFromSettingsLocked(enabledChanged, userId);
                 break;
             }
-        }
-    }
-
-    /**
-     * {@link BroadcastReceiver} that is intended to listen to broadcasts sent to all the users.
-     */
-    private final class ImmsBroadcastReceiverForAllUsers extends BroadcastReceiver {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            final String action = intent.getAction();
-            if (Intent.ACTION_CLOSE_SYSTEM_DIALOGS.equals(action)) {
-                final PendingResult pendingResult = getPendingResult();
-                if (pendingResult == null) {
-                    return;
-                }
-                // sender userId can be a real user ID or USER_ALL.
-                final int senderUserId = pendingResult.getSendingUserId();
-                synchronized (ImfLock.class) {
-                    if (senderUserId != UserHandle.USER_ALL && senderUserId != mCurrentImeUserId) {
-                        // A background user is trying to hide the dialog. Ignore.
-                        return;
-                    }
-                    final int userId = mCurrentImeUserId;
-                    final var bindingController = getInputMethodBindingController(userId);
-                    mMenuController.hide(bindingController.getCurTokenDisplayId(), userId);
-                }
-            } else {
-                Slog.w(TAG, "Unexpected intent " + intent);
+            case Settings.Secure.IME_SWITCHER_BUTTON_IN_NAVBAR_ENABLED: {
+                final var userData = getUserData(userId);
+                updateSystemUiLocked(userId);
+                sendOnNavButtonFlagsChangedLocked(userData);
+                break;
             }
         }
     }
@@ -696,7 +732,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 {
                     final var userData = getUserData(userId);
                     final var additionalSubtypeMap = AdditionalSubtypeMapRepository.get(userId);
-                    final var rawMethodMap = queryRawInputMethodServiceMap(mContext, userId);
+                    final var rawMethodMap = queryRawInputMethodServiceMap(mContext, userId,
+                            mIsSafeMode);
                     userData.mRawInputMethodMap.set(rawMethodMap);
                     final var methodMap = rawMethodMap.toInputMethodMap(additionalSubtypeMap,
                             DirectBootAwareness.AUTO,
@@ -730,13 +767,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             synchronized (ImfLock.class) {
                 final int userId = getChangingUserId();
                 final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
-                String curInputMethodId = settings.getSelectedInputMethod();
+                final String selectedImeId = settings.getSelectedInputMethod();
                 final List<InputMethodInfo> methodList = settings.getMethodList();
                 final int numImes = methodList.size();
-                if (curInputMethodId != null) {
+                if (selectedImeId != null) {
                     for (int i = 0; i < numImes; i++) {
                         InputMethodInfo imi = methodList.get(i);
-                        if (imi.getId().equals(curInputMethodId)) {
+                        if (imi.getId().equals(selectedImeId)) {
                             for (String pkg : packages) {
                                 if (imi.getPackageName().equals(pkg)) {
                                     if (!doit) {
@@ -779,12 +816,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             final int userId = getChangingUserId();
             final var userData = getUserData(userId);
 
-            userData.mRawInputMethodMap.set(queryRawInputMethodServiceMap(mContext, userId));
+            userData.mRawInputMethodMap.set(
+                    queryRawInputMethodServiceMap(mContext, userId, mIsSafeMode));
 
             final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
 
-            InputMethodInfo curIm = null;
-            String curInputMethodId = settings.getSelectedInputMethod();
+            InputMethodInfo selectedImi = null;
+            final String selectedImeId = settings.getSelectedInputMethod();
             final List<InputMethodInfo> methodList = settings.getMethodList();
 
             final ArrayList<String> imesToClearAdditionalSubtypes = new ArrayList<>();
@@ -793,8 +831,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             for (int i = 0; i < numImes; i++) {
                 InputMethodInfo imi = methodList.get(i);
                 final String imiId = imi.getId();
-                if (imiId.equals(curInputMethodId)) {
-                    curIm = imi;
+                if (imiId.equals(selectedImeId)) {
+                    selectedImi = imi;
                 }
                 if (mDataClearedPackages.contains(imi.getPackageName())) {
                     imesToClearAdditionalSubtypes.add(imiId);
@@ -847,28 +885,28 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
                 boolean changed = false;
 
-                if (curIm != null) {
-                    int change = isPackageDisappearing(curIm.getPackageName());
+                if (selectedImi != null) {
+                    int change = isPackageDisappearing(selectedImi.getPackageName());
                     if (change == PACKAGE_TEMPORARY_CHANGE
                             || change == PACKAGE_PERMANENT_CHANGE) {
                         final PackageManager userAwarePackageManager =
                                 getPackageManagerForUser(mContext, userId);
                         ServiceInfo si = null;
                         try {
-                            si = userAwarePackageManager.getServiceInfo(curIm.getComponent(),
+                            si = userAwarePackageManager.getServiceInfo(selectedImi.getComponent(),
                                     PackageManager.ComponentInfoFlags.of(0));
                         } catch (PackageManager.NameNotFoundException ignored) {
                         }
                         if (si == null) {
                             // Uh oh, current input method is no longer around!
                             // Pick another one...
-                            Slog.i(TAG, "Current input method removed: " + curInputMethodId);
+                            Slog.i(TAG, "Current input method removed: " + selectedImeId);
                             final var bindingController = getInputMethodBindingController(userId);
                             updateSystemUiLocked(0 /* vis */,
                                     bindingController.getBackDisposition(), userId);
                             if (!chooseNewDefaultIMELocked(userId)) {
                                 changed = true;
-                                curIm = null;
+                                selectedImi = null;
                                 Slog.i(TAG, "Unsetting current input method");
                                 resetSelectedInputMethodAndSubtypeLocked("", userId);
                             }
@@ -876,11 +914,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     }
                 }
 
-                if (curIm == null) {
+                if (selectedImi == null) {
                     // We currently don't have a default input method... is
                     // one now available?
                     changed = chooseNewDefaultIMELocked(userId);
-                } else if (!changed && isPackageModified(curIm.getPackageName())) {
+                } else if (!changed && isPackageModified(selectedImi.getPackageName())) {
                     // Even if the current input method is still available, current subtype could
                     // be obsolete when the package is modified in practice.
                     changed = true;
@@ -894,18 +932,26 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     }
 
     private static final class UserSwitchHandlerTask implements Runnable {
-        final InputMethodManagerService mService;
 
+        @NonNull
+        private final InputMethodManagerService mService;
+
+        /** The ID of the user to switch to. */
         @UserIdInt
-        final int mToUserId;
+        final int mNewUserId;
 
+        /** Whether this is a switch between user profiles or full users. */
+        final boolean mProfileSwitch;
+
+        /** The IME client for which to reset the input connection, at the end of the switch. */
         @Nullable
         IInputMethodClientInvoker mClientToBeReset;
 
-        UserSwitchHandlerTask(InputMethodManagerService service, @UserIdInt int toUserId,
-                @Nullable IInputMethodClientInvoker clientToBeReset) {
+        UserSwitchHandlerTask(@NonNull InputMethodManagerService service, @UserIdInt int newUserId,
+                boolean profileSwitch, @Nullable IInputMethodClientInvoker clientToBeReset) {
             mService = service;
-            mToUserId = toUserId;
+            mNewUserId = newUserId;
+            mProfileSwitch = profileSwitch;
             mClientToBeReset = clientToBeReset;
         }
 
@@ -916,8 +962,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     // This task was already canceled before it is handled here. So do nothing.
                     return;
                 }
-                mService.switchUserOnHandlerLocked(mService.mUserSwitchHandlerTask.mToUserId,
-                        mClientToBeReset);
+                mService.switchUserOnHandlerLocked(mNewUserId, mProfileSwitch, mClientToBeReset);
                 mService.mUserSwitchHandlerTask = null;
             }
         }
@@ -933,6 +978,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     private UserSwitchHandlerTask mUserSwitchHandlerTask;
 
     /**
+     * Whether the device was booted into safe mode. This is set once during system
+     * initialization and remains constant for the uptime of the device.
+     */
+    private final boolean mIsSafeMode;
+
+    /**
      * {@link SystemService} used to publish and manage the lifecycle of
      * {@link InputMethodManagerService}.
      */
@@ -940,8 +991,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             implements UserManagerInternal.UserLifecycleListener {
         private final InputMethodManagerService mService;
 
-        public Lifecycle(Context context) {
-            this(context, createServiceForProduction(context));
+        public Lifecycle(Context context, boolean isSafeMode) {
+            this(context, createServiceForProduction(context, isSafeMode));
 
             // For production code, hook up user lifecycle
             mService.mUserManagerInternal.addUserLifecycleListener(this);
@@ -973,7 +1024,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
          */
         @NonNull
         private static InputMethodManagerService createServiceForProduction(
-                @NonNull Context context) {
+                @NonNull Context context, boolean isSafeMode) {
             final ServiceThread thread = new ServiceThread(HANDLER_THREAD_NAME,
                     Process.THREAD_PRIORITY_FOREGROUND, false /* allowIo */);
             thread.start();
@@ -984,7 +1035,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
             SecureSettingsWrapper.setContentResolver(context.getContentResolver());
 
-            return new InputMethodManagerService(context,
+            return new InputMethodManagerService(context, isSafeMode,
                     shouldEnableConcurrentMultiUserMode(context), thread.getLooper(),
                     Handler.createAsync(ioThread.getLooper()),
                     null /* bindingControllerForTesting */);
@@ -1011,7 +1062,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     return;
                 }
                 mService.scheduleSwitchUserTaskLocked(to.getUserIdentifier(),
-                        /* clientToBeReset= */ null);
+                        false /* profileSwitch */, null /* clientToBeReset */);
             }
         }
 
@@ -1040,16 +1091,27 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             AdditionalSubtypeMapRepository.remove(userId);
             InputMethodSettingsRepository.remove(userId);
             mService.mUserDataRepository.remove(userId);
+            if (mService.mConcurrentMultiUserModeEnabled) {
+                // In concurrent multi-user mode, we in general do not rely on the concept of
+                // current user.
+                return;
+            }
             synchronized (ImfLock.class) {
                 final int nextOrCurrentUser = mService.mUserSwitchHandlerTask != null
-                        ? mService.mUserSwitchHandlerTask.mToUserId : mService.mCurrentImeUserId;
-                if (!mService.mConcurrentMultiUserModeEnabled && userId == nextOrCurrentUser) {
-                    // The current user was removed without an ongoing switch, or the user targeted
-                    // by the ongoing switch was removed. Switch to the current non-profile user
-                    // to allow starting input on it or one of its profile users later.
-                    // Note: non-profile users cannot be removed while they are the current user.
-                    final int currentUserId = mService.mActivityManagerInternal.getCurrentUserId();
-                    mService.scheduleSwitchUserTaskLocked(currentUserId,
+                        ? mService.mUserSwitchHandlerTask.mNewUserId : mService.mCurrentImeUserId;
+                if (userId == nextOrCurrentUser) {
+                    // The current user was removed without a pending user switch, or the user
+                    // of the pending user switch was removed. Switch to the current full user from
+                    // ActivityManager to allow starting input on it or one of its profiles later.
+                    // Note: full users cannot be removed while they are the current user, as they
+                    // require a user switch beforehand.
+                    final int amUserId = mService.mActivityManagerInternal.getCurrentUserId();
+                    // For the pending switch case, we cannot determine whether this would lead to
+                    // a profile switch between the current IMMS and ActivityManager users, fallback
+                    // to non-profile switch.
+                    final boolean profileSwitch = mService.mUserSwitchHandlerTask == null
+                            && user.isProfile() && user.profileGroupId == amUserId;
+                    mService.scheduleSwitchUserTaskLocked(amUserId, profileSwitch,
                             null /* clientToBeReset */);
                 }
             }
@@ -1110,7 +1172,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
                     AdditionalSubtypeMapRepository.initializeIfNecessary(userId);
                     final var additionalSubtypeMap = AdditionalSubtypeMapRepository.get(userId);
-                    final var rawMethodMap = queryRawInputMethodServiceMap(context, userId);
+                    final var rawMethodMap = queryRawInputMethodServiceMap(context, userId,
+                            mService.mIsSafeMode);
                     userData.mRawInputMethodMap.set(rawMethodMap);
 
                     final boolean unlocked = userManagerInternal.isUserUnlockingOrUnlocked(userId);
@@ -1153,36 +1216,65 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
     }
 
+    /**
+     * Schedules a switch to the given user. If there is a pending switch to the given user, this
+     * only updates the {@code clientToBeReset}. Otherwise, any pending switch is cancelled. If
+     * the switch is requested on the {@link #mCurrentImeUserId}, this is a no-op.
+     *
+     * @param newUserId       the ID of the user to switch to.
+     * @param profileSwitch   whether this is switch between user profiles or full users.
+     * @param clientToBeReset the IME client for which to reset the input connection, at the end of
+     *                        the switch.
+     *
+     * @return whether there is a pending user switch (either pre-exiting or new).
+     */
     @GuardedBy("ImfLock.class")
-    void scheduleSwitchUserTaskLocked(@UserIdInt int userId,
+    private boolean scheduleSwitchUserTaskLocked(@UserIdInt int newUserId, boolean profileSwitch,
             @Nullable IInputMethodClientInvoker clientToBeReset) {
         if (mUserSwitchHandlerTask != null) {
-            if (mUserSwitchHandlerTask.mToUserId == userId) {
+            // Already have a pending user switch.
+            if (newUserId == mUserSwitchHandlerTask.mNewUserId) {
+                // Pending user switch for the given user, update client only.
                 mUserSwitchHandlerTask.mClientToBeReset = clientToBeReset;
-                return;
+                return true;
             }
+            // Pending user switch for a different user, cancel it.
+            ProtoLog.i(IMMS_WITH_LOGCAT, "Removing scheduled user switch to userId=%d",
+                    mUserSwitchHandlerTask.mNewUserId);
             mIoHandler.removeCallbacks(mUserSwitchHandlerTask);
+            mUserSwitchHandlerTask = null;
         }
-        // Hide soft input before user switch task since switch task may block main handler a while
-        // and delayed the hideCurrentInputLocked().
-        final var userData = getUserData(userId);
+        if (newUserId == mCurrentImeUserId) {
+            // Switching to the current user, this is a no-op.
+            return false;
+        }
+        // Hide IME before user switch task as it may block main handler a while and delay any
+        // subsequent hide request.
+        final var userData = getUserData(mCurrentImeUserId);
         final var statsToken = createStatsTokenForFocusedClient(false /* show */,
-                SoftInputShowHideReason.HIDE_SWITCH_USER, userId);
-        setImeVisibilityOnFocusedWindowClient(false, userData, statsToken);
-        final UserSwitchHandlerTask task = new UserSwitchHandlerTask(this, userId,
-                clientToBeReset);
+                SoftInputShowHideReason.HIDE_SWITCH_USER, mCurrentImeUserId);
+        hideCurrentInputLocked(userData.mImeBindingState.mFocusedWindow,
+                false /* updateTargetWindow */, statsToken,
+                SoftInputShowHideReason.HIDE_SWITCH_USER, mCurrentImeUserId);
+        final var task = new UserSwitchHandlerTask(this, newUserId, profileSwitch, clientToBeReset);
         mUserSwitchHandlerTask = task;
+        ProtoLog.i(IMMS_WITH_LOGCAT,
+                "Scheduling user switch newUserId=%d currentUserId=%d profileSwitch=%b",
+                newUserId, mCurrentImeUserId, profileSwitch);
         mIoHandler.post(task);
+        return true;
     }
 
     @VisibleForTesting
     InputMethodManagerService(
             Context context,
+            boolean isSafeMode,
             boolean concurrentMultiUserModeEnabled,
             @NonNull Looper uiLooper,
             @NonNull Handler ioHandler,
             @Nullable IntFunction<InputMethodBindingController> bindingControllerForTesting) {
         synchronized (ImfLock.class) {
+            mIsSafeMode = isSafeMode;
             mConcurrentMultiUserModeEnabled = concurrentMultiUserModeEnabled;
             mContext = context;
             mRes = context.getResources();
@@ -1198,31 +1290,39 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             mImePlatformCompatUtils = new ImePlatformCompatUtils();
             mInputMethodDeviceConfigs = new InputMethodDeviceConfigs();
             mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
-
             mSlotIme = mContext.getString(com.android.internal.R.string.status_bar_ime);
 
             ProtoLog.init(ImeProtoLogGroup.values());
 
             mCurrentImeUserId = mActivityManagerInternal.getCurrentUserId();
-            final IntFunction<InputMethodBindingController>
-                    bindingControllerFactory = userId -> new InputMethodBindingController(userId,
-                    InputMethodManagerService.this);
-            final IntFunction<ImeVisibilityStateComputer> visibilityStateComputerFactory =
-                    userId -> new ImeVisibilityStateComputer(InputMethodManagerService.this,
-                            userId);
+            final IntFunction<InputMethodBindingController> bindingControllerFactory = userId ->
+                    new InputMethodBindingController(userId, this);
+            final IntFunction<ImeVisibilityStateComputer> visibilityStateComputerFactory = userId ->
+                    new ImeVisibilityStateComputer(this, userId);
             mUserDataRepository = new UserDataRepository(
                     bindingControllerForTesting != null ? bindingControllerForTesting
                             : bindingControllerFactory, visibilityStateComputerFactory);
 
-            mMenuController = new InputMethodMenuController();
+            mImeSwitcherMenuDeathRecipient = () -> {
+                synchronized (ImfLock.class) {
+                    mUserDataRepository.forAllUserData((u -> u.mImeSwitcherMenuVisible = false));
+                    mImeSwitcherMenu = null;
+                }
+            };
 
             mClientController = new ClientController(mPackageManagerInternal);
             mClientController.addClientControllerCallback(this::onClientRemoved);
 
             mPreventImeStartupUnlessTextEditor = mRes.getBoolean(
                     com.android.internal.R.bool.config_preventImeStartupUnlessTextEditor);
-            mNonPreemptibleInputMethods = mRes.getStringArray(
-                    com.android.internal.R.array.config_nonPreemptibleInputMethods);
+            if (mPreventImeStartupUnlessTextEditor) {
+                mPreventImeStartupBypassedApps = mRes.getStringArray(
+                        com.android.internal.R.array.config_preventImeStartupBypassedApps);
+                mNonPreemptibleInputMethods = mRes.getStringArray(
+                        com.android.internal.R.array.config_nonPreemptibleInputMethods);
+            } else {
+                mNonPreemptibleInputMethods = null;
+            }
             Runnable discardDelegationTextRunnable = this::discardHandwritingDelegationText;
             mHwController = new HandwritingModeController(mContext, uiLooper,
                     new InkWindowInitializer(), discardDelegationTextRunnable);
@@ -1234,9 +1334,10 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     private final class InkWindowInitializer implements Runnable {
         public void run() {
             synchronized (ImfLock.class) {
-                IInputMethodInvoker curMethod = getCurMethodLocked();
-                if (curMethod != null) {
-                    curMethod.initInkWindow();
+                final IInputMethodInvoker curIme = getInputMethodBindingController(
+                        mCurrentImeUserId).getCurIme();
+                if (curIme != null) {
+                    curIme.initInkWindow();
                 }
             }
         }
@@ -1245,17 +1346,18 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @GuardedBy("ImfLock.class")
     private void onUpdateEditorToolTypeLocked(@MotionEvent.ToolType int toolType,
             @UserIdInt int userId) {
-        final var curMethod = getInputMethodBindingController(userId).getCurMethod();
-        if (curMethod != null) {
-            curMethod.updateEditorToolType(toolType);
+        final IInputMethodInvoker curIme = getInputMethodBindingController(userId).getCurIme();
+        if (curIme != null) {
+            curIme.updateEditorToolType(toolType);
         }
     }
 
     private void discardHandwritingDelegationText() {
         synchronized (ImfLock.class) {
-            IInputMethodInvoker curMethod = getCurMethodLocked();
-            if (curMethod != null) {
-                curMethod.discardHandwritingDelegationText();
+            final IInputMethodInvoker curIme = getInputMethodBindingController(mCurrentImeUserId)
+                    .getCurIme();
+            if (curIme != null) {
+                curIme.discardHandwritingDelegationText();
             }
         }
     }
@@ -1264,9 +1366,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     private void resetDefaultImeLocked(Context context, @UserIdInt int userId) {
         final var bindingController = getInputMethodBindingController(userId);
         // Do not reset the default (current) IME when it is a 3rd-party IME
-        String selectedMethodId = bindingController.getSelectedMethodId();
+        final String selectedImeId = bindingController.getSelectedImeId();
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
-        final InputMethodInfo selectedImi = settings.getMethodMap().get(selectedMethodId);
+        final InputMethodInfo selectedImi = settings.getMethodMap().get(selectedImeId);
         if (selectedImi != null && !selectedImi.isSystem()) {
             return;
         }
@@ -1282,7 +1384,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     }
 
     @NonNull
-    private static PackageManager getPackageManagerForUser(@NonNull Context context,
+    static PackageManager getPackageManagerForUser(@NonNull Context context,
             @UserIdInt int userId) {
         return context.getUserId() == userId
                 ? context.getPackageManager()
@@ -1290,19 +1392,39 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                         .getPackageManager();
     }
 
+    /**
+     * Handles switching to the given user.
+     *
+     * @param newUserId       the ID of the user to switch to.
+     * @param profileSwitch   whether this is a switch between user profiles or full users.
+     * @param clientToBeReset the IME client for which to reset the input connection, at the end of
+     *                        the switch.
+     */
     @GuardedBy("ImfLock.class")
-    private void switchUserOnHandlerLocked(@UserIdInt int newUserId,
-            IInputMethodClientInvoker clientToBeReset) {
+    private void switchUserOnHandlerLocked(@UserIdInt int newUserId, boolean profileSwitch,
+            @Nullable IInputMethodClientInvoker clientToBeReset) {
         final int prevUserId = mCurrentImeUserId;
-        ProtoLog.v(IMMS_DEBUG, "Switching user stage 1/3. newUserId=%s prevUserId=%s", newUserId,
-                prevUserId);
+        ProtoLog.i(IMMS_WITH_LOGCAT, "Switching user stage 1/3. newUserId=%d prevUserId=%d",
+                newUserId, prevUserId);
 
         // Clean up stuff for mCurrentImeUserId, which soon becomes the previous user.
 
         // Note that in b/197848765 we want to see if we can keep the binding alive for better
         // profile switching.
         final var bindingController = getInputMethodBindingController(prevUserId);
-        bindingController.unbindCurrentMethod();
+        if (Flags.warmWorkProfileIme() && profileSwitch && !mPreventImeStartupUnlessTextEditor) {
+            bindingController.setInactive();
+        } else if (Flags.warmWorkProfileIme() && !mPreventImeStartupUnlessTextEditor) {
+            // Unbind the IMEs of all profiles of the previous user, if still bound,
+            // and restores the default active state.
+            for (final int profileId : getProfileIds(prevUserId)) {
+                final var controller = getInputMethodBindingController(profileId);
+                controller.unbindIme();
+                controller.setActive();
+            }
+        } else {
+            bindingController.unbindIme();
+        }
 
         unbindCurrentClientLocked(UnbindReason.SWITCH_USER, prevUserId);
 
@@ -1317,8 +1439,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final String defaultImiId = SecureSettingsWrapper.getString(
                 Settings.Secure.DEFAULT_INPUT_METHOD, null, newUserId);
 
-        ProtoLog.v(IMMS_DEBUG, "Switching user stage 2/3. newUserId=%s defaultImiId=%s", newUserId,
-                defaultImiId);
+        ProtoLog.i(IMMS_WITH_LOGCAT, "Switching user stage 2/3. newUserId=%d defaultImiId=%s",
+                newUserId, defaultImiId);
 
         // For secondary users, the list of enabled IMEs may not have been updated since the
         // callbacks to PackageMonitor are ignored for the secondary user. Here, defaultImiId may
@@ -1330,7 +1452,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final InputMethodSettings newSettings = InputMethodSettingsRepository.get(newUserId);
         postInputMethodSettingUpdatedLocked(initialUserSwitch /* resetDefaultEnabledIme */,
                 newUserId);
-        if (TextUtils.isEmpty(newSettings.getSelectedInputMethod())) {
+        final String newSelectedImeId = newSettings.getSelectedInputMethod();
+        if (TextUtils.isEmpty(newSelectedImeId)) {
             // This is the first time of the user switch and
             // set the current ime to the proper one.
             resetDefaultImeLocked(mContext, newUserId);
@@ -1343,9 +1466,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         // of "current IME user" at b/350386877.
         // TODO(b/356879517): Come up with a way to avoid this special handling.
         if (newUserData.mSubtypeForKeyboardLayoutMapping != null) {
-            final var subtypeHandleAndSubtype = newUserData.mSubtypeForKeyboardLayoutMapping;
+            final var imiAndSubtype = newUserData.mSubtypeForKeyboardLayoutMapping;
             mInputManagerInternal.onInputMethodSubtypeChangedForKeyboardLayoutMapping(
-                    newUserId, subtypeHandleAndSubtype.first, subtypeHandleAndSubtype.second);
+                    newUserId, imiAndSubtype.first, imiAndSubtype.second);
         }
 
         if (initialUserSwitch) {
@@ -1354,16 +1477,18 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     newSettings.getEnabledInputMethodList());
         }
 
-        ProtoLog.v(IMMS_DEBUG, "Switching user stage 3/3. newUserId=%s selectedIme=%s", newUserId,
-                newSettings.getSelectedInputMethod());
+        ProtoLog.i(IMMS_WITH_LOGCAT, "Switching user stage 3/3. newUserId=%d selectedImeId=%s",
+                newUserId, newSelectedImeId);
 
         if (mIsInteractive && clientToBeReset != null) {
             final ClientState cs = mClientController.getClient(clientToBeReset.asBinder());
-            if (cs == null) {
-                // The client is already gone.
-                return;
+            if (cs != null) {
+                cs.mClient.scheduleStartInputIfNecessary(newUserData.mInFullscreenMode);
             }
-            cs.mClient.scheduleStartInputIfNecessary(newUserData.mInFullscreenMode);
+        }
+
+        if (Flags.warmWorkProfileIme()) {
+            newUserData.mBindingController.setActive();
         }
     }
 
@@ -1407,13 +1532,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             ProtoLog.v(IMMS_DEBUG, "--- systemReady");
             if (!mSystemReady) {
                 mSystemReady = true;
-                final int currentImeUserId = mCurrentImeUserId;
                 mStatusBarManagerInternal =
                         LocalServices.getService(StatusBarManagerInternal.class);
-                hideStatusBarIconLocked(currentImeUserId);
-                final var bindingController = getInputMethodBindingController(currentImeUserId);
+                hideStatusBarIconLocked(mCurrentImeUserId);
+                final var bindingController = getInputMethodBindingController(mCurrentImeUserId);
                 updateSystemUiLocked(bindingController.getImeWindowVis(),
-                        bindingController.getBackDisposition(), currentImeUserId);
+                        bindingController.getBackDisposition(), mCurrentImeUserId);
 
                 mMyPackageMonitor.register(mContext, UserHandle.ALL, mIoHandler);
                 SecureSettingsChangeCallback.register(mHandler, mContext.getContentResolver(),
@@ -1423,17 +1547,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                                 Settings.Secure.ENABLED_INPUT_METHODS,
                                 Settings.Secure.SELECTED_INPUT_METHOD_SUBTYPE,
                                 Settings.Secure.STYLUS_HANDWRITING_ENABLED,
+                                Settings.Secure.IME_SWITCHER_BUTTON_IN_NAVBAR_ENABLED,
                         }, (key, flags, userId) -> {
                             synchronized (ImfLock.class) {
                                 onSecureSettingsChangedLocked(key, userId);
                             }
                         });
-
-                final IntentFilter broadcastFilterForAllUsers = new IntentFilter();
-                broadcastFilterForAllUsers.addAction(Intent.ACTION_CLOSE_SYSTEM_DIALOGS);
-                mContext.registerReceiverAsUser(new ImmsBroadcastReceiverForAllUsers(),
-                        UserHandle.ALL, broadcastFilterForAllUsers, null, null,
-                        Context.RECEIVER_EXPORTED);
 
                 AdditionalSubtypeMapRepository.startWriterThread();
 
@@ -1464,10 +1583,26 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     void registerImeRequestedChangedListener() {
         mWindowManagerInternal.setOnImeRequestedChangedListener(
                 (windowToken, imeVisible, statsToken) -> {
-                    if (imeVisible) {
-                        showCurrentInputInternal(windowToken, statsToken);
+                    if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()) {
+                        mHandler.post(() -> {
+                            if (imeVisible) {
+                                showCurrentInputInternal(
+                                        windowToken,
+                                        statsToken,
+                                        false /* forceShow */);
+                            } else {
+                                hideCurrentInputInternal(windowToken, statsToken);
+                            }
+                        });
                     } else {
-                        hideCurrentInputInternal(windowToken, statsToken);
+                        if (imeVisible) {
+                            showCurrentInputInternal(
+                                    windowToken,
+                                    statsToken,
+                                    false /* forceShow */);
+                        } else {
+                            hideCurrentInputInternal(windowToken, statsToken);
+                        }
                     }
                 });
     }
@@ -1480,17 +1615,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             mContext.enforceCallingOrSelfPermission(
                     Manifest.permission.INTERACT_ACROSS_USERS_FULL, null);
         }
-        final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
+        final var bindingController = getInputMethodBindingController(userId);
         final String selectedImeId;
-        if (Flags.consistentGetCurrentInputMethodInfo()) {
-            final var bindingController = getInputMethodBindingController(userId);
-            synchronized (ImfLock.class) {
-                selectedImeId = bindingController.getSelectedMethodId();
-            }
-        } else {
-            selectedImeId = settings.getSelectedInputMethod();
+        synchronized (ImfLock.class) {
+            selectedImeId = bindingController.getSelectedImeId();
         }
-        return settings.getMethodMap().get(selectedImeId);
+        return InputMethodSettingsRepository.get(userId).getMethodMap().get(selectedImeId);
     }
 
     @BinderThread
@@ -1503,7 +1633,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     Manifest.permission.INTERACT_ACROSS_USERS_FULL, null);
         }
         if (!mUserManagerInternal.exists(userId)) {
-            return InputMethodInfoSafeList.empty();
+            return InputMethodInfoSafeList.create(null);
         }
         final int callingUid = Binder.getCallingUid();
         final long ident = Binder.clearCallingIdentity();
@@ -1524,54 +1654,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     Manifest.permission.INTERACT_ACROSS_USERS_FULL, null);
         }
         if (!mUserManagerInternal.exists(userId)) {
-            return InputMethodInfoSafeList.empty();
+            return InputMethodInfoSafeList.create(null);
         }
         final int callingUid = Binder.getCallingUid();
         final long ident = Binder.clearCallingIdentity();
         try {
             return InputMethodInfoSafeList.create(
                     getEnabledInputMethodListInternal(userId, callingUid));
-        } finally {
-            Binder.restoreCallingIdentity(ident);
-        }
-    }
-
-    @BinderThread
-    @NonNull
-    @Override
-    public List<InputMethodInfo> getInputMethodListLegacy(@UserIdInt int userId,
-            @DirectBootAwareness int directBootAwareness) {
-        if (UserHandle.getCallingUserId() != userId) {
-            mContext.enforceCallingOrSelfPermission(
-                    Manifest.permission.INTERACT_ACROSS_USERS_FULL, null);
-        }
-        if (!mUserManagerInternal.exists(userId)) {
-            return Collections.emptyList();
-        }
-        final int callingUid = Binder.getCallingUid();
-        final long ident = Binder.clearCallingIdentity();
-        try {
-            return getInputMethodListInternal(userId, directBootAwareness, callingUid);
-        } finally {
-            Binder.restoreCallingIdentity(ident);
-        }
-    }
-
-    @BinderThread
-    @NonNull
-    @Override
-    public List<InputMethodInfo> getEnabledInputMethodListLegacy(@UserIdInt int userId) {
-        if (UserHandle.getCallingUserId() != userId) {
-            mContext.enforceCallingOrSelfPermission(
-                    Manifest.permission.INTERACT_ACROSS_USERS_FULL, null);
-        }
-        if (!mUserManagerInternal.exists(userId)) {
-            return Collections.emptyList();
-        }
-        final int callingUid = Binder.getCallingUid();
-        final long ident = Binder.clearCallingIdentity();
-        try {
-            return getEnabledInputMethodListInternal(userId, callingUid);
         } finally {
             Binder.restoreCallingIdentity(ident);
         }
@@ -1593,15 +1682,15 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             // Check if selected IME of current user supports handwriting.
             if (userId == mCurrentImeUserId) {
                 final var bindingController = getInputMethodBindingController(userId);
-                return bindingController.supportsStylusHandwriting()
+                return bindingController.getSupportsStylusHandwriting()
                         && (!connectionless
-                        || bindingController.supportsConnectionlessStylusHandwriting());
+                        || bindingController.getSupportsConnectionlessStylusHandwriting());
             }
             final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
-            final InputMethodInfo imi = settings.getMethodMap().get(
+            final InputMethodInfo selectedImi = settings.getMethodMap().get(
                     settings.getSelectedInputMethod());
-            return imi != null && imi.supportsStylusHandwriting()
-                    && (!connectionless || imi.supportsConnectionlessStylusHandwriting());
+            return selectedImi != null && selectedImi.supportsStylusHandwriting()
+                    && (!connectionless || selectedImi.supportsConnectionlessStylusHandwriting());
         }
     }
 
@@ -1614,7 +1703,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 Settings.Secure.STYLUS_HANDWRITING_DEFAULT_VALUE, profileParentUserId) != 0;
     }
 
-    private List<InputMethodInfo> getInputMethodListInternal(@UserIdInt int userId,
+    List<InputMethodInfo> getInputMethodListInternal(@UserIdInt int userId,
             @DirectBootAwareness int directBootAwareness, int callingUid) {
         final var userData = getUserData(userId);
         final var methodMap = userData.mRawInputMethodMap.get().toInputMethodMap(
@@ -1629,7 +1718,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         return methodList;
     }
 
-    private List<InputMethodInfo> getEnabledInputMethodListInternal(@UserIdInt int userId,
+    List<InputMethodInfo> getEnabledInputMethodListInternal(@UserIdInt int userId,
             int callingUid) {
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
         final ArrayList<InputMethodInfo> methodList = settings.getEnabledInputMethodList();
@@ -1648,8 +1737,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      *                                        subtypes
      * @param userId                          the user ID to be queried about
      */
+    @NonNull
     @Override
-    public List<InputMethodSubtype> getEnabledInputMethodSubtypeList(String imiId,
+    public InputMethodSubtypeSafeList getEnabledInputMethodSubtypeList(String imiId,
             boolean allowsImplicitlyEnabledSubtypes, @UserIdInt int userId) {
         if (UserHandle.getCallingUserId() != userId) {
             mContext.enforceCallingOrSelfPermission(
@@ -1659,8 +1749,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final int callingUid = Binder.getCallingUid();
         final long ident = Binder.clearCallingIdentity();
         try {
-            return getEnabledInputMethodSubtypeListInternal(imiId,
-                    allowsImplicitlyEnabledSubtypes, userId, callingUid);
+            return InputMethodSubtypeSafeList.create(
+                    getEnabledInputMethodSubtypeListInternal(imiId,
+                        allowsImplicitlyEnabledSubtypes, userId, callingUid));
         } finally {
             Binder.restoreCallingIdentity(ident);
         }
@@ -1717,6 +1808,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
     }
 
+    /**
+     * Called when the given IME client (application) was removed (e.g. its process was killed).
+     *
+     * @param client the client that was removed.
+     */
     @GuardedBy("ImfLock.class")
     private void onClientRemoved(@NonNull ClientState client) {
         clearClientSessionLocked(client);
@@ -1728,24 +1824,32 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     }
 
     /**
-     * Hide the IME if the removed user is the current user.
+     * Called when the given IME client (application) was removed (e.g. its process was killed).
+     * This will hide the IME, notify it that its client was unbound ({@code unbindInput}), and
+     * clear the user data related to this client.
+     *
+     * <p>Only takes effect if the client is the {@link UserData#mCurClient} of the given user.
+     *
+     * @param client   the client that was removed.
+     * @param userData the data of the user to check for client removal.
      */
-    // TODO(b/325515685): Move this method to InputMethodBindingController
     @GuardedBy("ImfLock.class")
     private void onClientRemovedInternalLocked(@NonNull ClientState client,
             @NonNull UserData userData) {
         final int userId = userData.mUserId;
         if (userData.mCurClient == client) {
+            final var statsToken = createStatsTokenForFocusedClient(false /* show */,
+                    SoftInputShowHideReason.HIDE_REMOVE_CLIENT, userId);
             hideCurrentInputLocked(userData.mImeBindingState.mFocusedWindow,
+                    true /* updateTargetWindow */, statsToken,
                     SoftInputShowHideReason.HIDE_REMOVE_CLIENT, userId);
             if (userData.mBoundToMethod) {
                 userData.mBoundToMethod = false;
-                final var userBindingController = userData.mBindingController;
-                IInputMethodInvoker curMethod = userBindingController.getCurMethod();
-                if (curMethod != null) {
+                final IInputMethodInvoker curIme = userData.mBindingController.getCurIme();
+                if (curIme != null) {
                     // When we unbind input, we are unbinding the client, so we always
                     // unbind ime and a11y together.
-                    curMethod.unbindInput();
+                    curIme.unbindInput();
                     AccessibilityManagerInternal.get().unbindInput();
                 }
             }
@@ -1755,6 +1859,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 userData.mImeBindingState = ImeBindingState.newEmptyState();
             }
         }
+        userData.mComputerControlInputConnectionMap.remove(client.mSelfReportedDisplayId);
     }
 
     @VisibleForTesting
@@ -1764,18 +1869,25 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         return mClientController.getClient(client.asBinder());
     }
 
+    /**
+     * Unbinds the current IME client (application) of the given user. This will notify the IME that
+     * its client was unbound, and also notify the client that it is no longer bound to the IME.
+     *
+     * @param reason the reason for unbinding the client.
+     * @param userId the ID of the user whose client to unbind.
+     */
     @GuardedBy("ImfLock.class")
-    void unbindCurrentClientLocked(@UnbindReason int unbindClientReason, @UserIdInt int userId) {
+    void unbindCurrentClientLocked(@UnbindReason int reason, @UserIdInt int userId) {
         final var userData = getUserData(userId);
         if (userData.mCurClient != null) {
-            ProtoLog.v(IMMS_DEBUG, "unbindCurrentInputLocked: client=%s",
+            ProtoLog.v(IMMS_DEBUG, "unbindCurrentClientLocked: client=%s",
                     userData.mCurClient.mClient.asBinder());
             final var bindingController = userData.mBindingController;
             if (userData.mBoundToMethod) {
                 userData.mBoundToMethod = false;
-                IInputMethodInvoker curMethod = bindingController.getCurMethod();
-                if (curMethod != null) {
-                    curMethod.unbindInput();
+                final IInputMethodInvoker curIme = bindingController.getCurIme();
+                if (curIme != null) {
+                    curIme.unbindInput();
                 }
             }
             userData.mBoundToAccessibility = false;
@@ -1786,15 +1898,14 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             userData.mCurClient.mClient.setActive(false /* active */, false /* fullscreen */);
 
             userData.mCurClient.mClient.onUnbindMethod(bindingController.getSequenceNumber(),
-                    unbindClientReason);
+                    reason);
             userData.mCurClient.mSessionRequested = false;
             userData.mCurClient.mSessionRequestedForAccessibility = false;
             userData.mCurClient = null;
             ImeTracker.forLogging().onFailed(userData.mCurStatsToken,
                     ImeTracker.PHASE_SERVER_WAIT_IME);
             userData.mCurStatsToken = null;
-            // TODO: Make mMenuController multi-user aware
-            mMenuController.hide(bindingController.getCurTokenDisplayId(), userId);
+            hideInputMethodPickerLocked(userId);
         }
     }
 
@@ -1814,7 +1925,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final var userData = getUserData(userId);
         final var bindingController = userData.mBindingController;
         if (!userData.mBoundToMethod) {
-            bindingController.getCurMethod().bindInput(userData.mCurClient.mBinding);
+            bindingController.getCurIme().bindInput(userData.mCurClient.mBinding);
             userData.mBoundToMethod = true;
         }
 
@@ -1823,8 +1934,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         mImeTargetWindowMap.put(startInputToken, focusedWindow);
         final boolean restarting = !initial;
         final StartInputInfo info = new StartInputInfo(userId,
-                bindingController.getCurToken(), bindingController.getCurTokenDisplayId(),
-                bindingController.getCurId(), startInputReason,
+                bindingController.getCurToken(), bindingController.getCurDisplayId(),
+                bindingController.getCurImeId(), startInputReason,
                 restarting, UserHandle.getUserId(userData.mCurClient.mUid),
                 userData.mCurClient.mSelfReportedDisplayId,
                 focusedWindow, userData.mCurEditorInfo,
@@ -1839,7 +1950,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         // INTERACT_ACROSS_USERS(_FULL) permissions, which is actually almost always the case.
         if (userId == UserHandle.getUserId(userData.mCurClient.mUid)) {
             mPackageManagerInternal.grantImplicitAccess(userId, null /* intent */,
-                    UserHandle.getAppId(bindingController.getCurMethodUid()),
+                    UserHandle.getAppId(bindingController.getCurImeUid()),
                     userData.mCurClient.mUid, true /* direct */);
         }
 
@@ -1847,8 +1958,25 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 getInputMethodNavButtonFlagsLocked(userData);
         final SessionState session = userData.mCurClient.mCurSession;
         setEnabledSessionLocked(session, userData);
-        session.mMethod.startInput(startInputToken, userData.mCurInputConnection,
-                userData.mCurEditorInfo, restarting, navButtonFlags, userData.mCurImeDispatcher);
+        if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches()
+                && (userData.mCurEditorInfo == null || userData.mCurEditorInfo.inputType == 0)) {
+            mHandler.post(() -> {
+                synchronized (ImfLock.class) {
+                    session.mIme.startInput(startInputToken, userData.mCurInputConnection,
+                            userData.mCurEditorInfo, restarting, navButtonFlags,
+                            userData.mCurImeBackCallbackReceiver);
+                }
+            });
+        } else {
+            session.mIme.startInput(startInputToken, userData.mCurInputConnection,
+                    userData.mCurEditorInfo, restarting, navButtonFlags,
+                    userData.mCurImeBackCallbackReceiver);
+        }
+        // Calculating imeTargetStale can be done as a part of updateImeTargetWindow(), but it's
+        // only when optimizeImeInputTargetUpdate is enabled. For now, we perform separate calls.
+        final boolean imeTargetStale = Flags.forceHideForStaleWindow()
+                && focusedWindow != null
+                && mWindowManagerInternal.isImeInputTargetStaleForUpdate(focusedWindow);
         if (Flags.optimizeImeInputTargetUpdate()) {
             if (focusedWindow != null) {
                 mWindowManagerInternal.updateImeTargetWindow(focusedWindow);
@@ -1862,24 +1990,39 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     : createStatsTokenForFocusedClient(true /* show */,
                             SoftInputShowHideReason.ATTACH_NEW_INPUT, userId);
             userData.mCurStatsToken = null;
-            showCurrentInputInternal(focusedWindow, statsToken);
+            // If the screen was turned off and configuration change (device was previously in
+            // landscape) happened, the IME was not redrawn. Therefore, we need to dispatch
+            // another show request. As the IME is still visible from IMMS's perspective, we
+            // need to enforce it, otherwise it would early return.
+            final boolean imeBound = userData.mBindingController.getCurIme() != null;
+            showCurrentInputInternal(focusedWindow, statsToken, imeBound /* forceShow */);
+        } else if (imeTargetStale) {
+            // TODO(b/429304155): come back to this and properly address the underlying issue.
+            // When attaching to a new input target that doesn't want the IME, we explicitly
+            // hide any currently showing IME. This prevents a stale IME surface from a previous
+            // target from remaining visible.
+            ProtoLog.d(IMMS_WITH_LOGCAT, "Attach new input but force hide");
+            // TODO(b/429304155): Use another ShowHideReason for this statsToken.
+            final var statsToken = createStatsTokenForFocusedClient(false /* show */,
+                    SoftInputShowHideReason.HIDE_SOFT_INPUT, userId);
+            hideCurrentInputLocked(focusedWindow, false /* updateTargetWindow */, statsToken,
+                    SoftInputShowHideReason.HIDE_SOFT_INPUT, userId);
         }
 
-        final var curId = bindingController.getCurId();
-        final InputMethodInfo curInputMethodInfo = InputMethodSettingsRepository.get(userId)
-                .getMethodMap().get(curId);
-        final boolean suppressesSpellChecker =
-                curInputMethodInfo != null && curInputMethodInfo.suppressesSpellChecker();
+        final var curImeId = bindingController.getCurImeId();
+        final InputMethodInfo curImi = InputMethodSettingsRepository.get(userId).getMethodMap()
+                .get(curImeId);
+        final boolean suppressesSpellChecker = curImi != null && curImi.suppressesSpellChecker();
         final SparseArray<IAccessibilityInputMethodSession> accessibilityInputMethodSessions =
                 createAccessibilityInputMethodSessions(
                         userData.mCurClient.mAccessibilitySessions);
-        if (bindingController.supportsStylusHandwriting() && hasSupportedStylusLocked()) {
+        if (bindingController.getSupportsStylusHandwriting() && hasSupportedStylusLocked()) {
             mHwController.setInkWindowInitializer(new InkWindowInitializer());
         }
         return new InputBindResult(InputBindResult.ResultCode.SUCCESS_WITH_IME_SESSION,
                 session.mSession, accessibilityInputMethodSessions,
                 (session.mChannel != null ? session.mChannel.dup() : null),
-                curId, bindingController.getSequenceNumber(), suppressesSpellChecker);
+                curImeId, bindingController.getSequenceNumber(), suppressesSpellChecker);
     }
 
     @GuardedBy("ImfLock.class")
@@ -1929,12 +2072,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @GuardedBy("ImfLock.class")
     @NonNull
     private InputBindResult startInputUncheckedLocked(@NonNull ClientState cs,
-            IRemoteInputConnection inputConnection,
+            @Nullable IRemoteInputConnection inputConnection,
             @Nullable IRemoteAccessibilityInputConnection remoteAccessibilityInputConnection,
             @NonNull EditorInfo editorInfo, @StartInputFlags int startInputFlags,
             @StartInputReason int startInputReason,
             int unverifiedTargetSdkVersion,
-            @NonNull ImeOnBackInvokedDispatcher imeDispatcher,
+            @NonNull ResultReceiver imeBackCallbackReceiver,
             @NonNull InputMethodBindingController bindingController) {
 
         final int userId = bindingController.getUserId();
@@ -1943,37 +2086,43 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
         // Compute the final shown display ID with validated cs.selfReportedDisplayId for this
         // session & other conditions.
-        final ImeTargetWindowState targetWindowState = visibilityStateComputer.getWindowStateOrNull(
-                userData.mImeBindingState.mFocusedWindow);
-        if (targetWindowState == null) {
-            return InputBindResult.NOT_IME_TARGET_WINDOW;
-        }
-        final int csDisplayId = cs.mSelfReportedDisplayId;
-        bindingController.setDisplayIdToShowIme(
-                visibilityStateComputer.computeImeDisplayId(targetWindowState, csDisplayId));
+        final int imeDisplayId =
+                visibilityStateComputer.computeImeDisplayId(cs.mSelfReportedDisplayId);
+        bindingController.setSelectedDisplayId(imeDisplayId);
 
         // Potentially override the selected input method if the new display belongs to a virtual
         // device with a custom IME.
-        String selectedMethodId = bindingController.getSelectedMethodId();
-        final String deviceMethodId = computeCurrentDeviceMethodIdLocked(
-                bindingController.getUserId(), selectedMethodId);
-        if (deviceMethodId == null) {
+        String selectedImeId = bindingController.getSelectedImeId();
+        final String deviceImeId = computeCurrentDeviceImeIdLocked(selectedImeId, userId);
+        if (deviceImeId == null) {
             visibilityStateComputer.getImePolicy().setImeHiddenByDisplayPolicy(true);
-        } else if (!Objects.equals(deviceMethodId, selectedMethodId)) {
-            setInputMethodLocked(deviceMethodId, NOT_A_SUBTYPE_INDEX,
-                    bindingController.getDeviceIdToShowIme(), userId);
-            selectedMethodId = deviceMethodId;
+        } else if (!Objects.equals(deviceImeId, selectedImeId)) {
+            setInputMethodLocked(deviceImeId, NOT_A_SUBTYPE_INDEX, bindingController.getDeviceId(),
+                    userId);
+            selectedImeId = deviceImeId;
         }
 
         if (visibilityStateComputer.getImePolicy().isImeHiddenByDisplayPolicy()) {
+            final var statsToken = createStatsTokenForFocusedClient(false /* show */,
+                    SoftInputShowHideReason.HIDE_DISPLAY_IME_POLICY_HIDE, userId);
             hideCurrentInputLocked(userData.mImeBindingState.mFocusedWindow,
+                    true /* updateTargetWindow */, statsToken,
                     SoftInputShowHideReason.HIDE_DISPLAY_IME_POLICY_HIDE, userId);
             return InputBindResult.NO_IME;
         }
 
         // If no method is currently selected, do nothing.
-        if (selectedMethodId == null) {
+        if (selectedImeId == null) {
             return InputBindResult.NO_IME;
+        }
+
+        // If configured, we want to avoid starting up the IME if it is not supposed to be showing
+        if (shouldPreventImeStartupLocked(selectedImeId, startInputFlags,
+                unverifiedTargetSdkVersion, userId, editorInfo)) {
+            ProtoLog.v(IMMS_DEBUG, "Avoiding IME startup and unbinding current input method.");
+            bindingController.unbindIme();
+            unbindCurrentClientLocked(UnbindReason.DISCONNECT_IME, userId);
+            return InputBindResult.NO_EDITOR;
         }
 
         if (userData.mCurClient != cs) {
@@ -1988,7 +2137,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         userData.mCurClient = cs;
         userData.mCurInputConnection = inputConnection;
         userData.mCurRemoteAccessibilityInputConnection = remoteAccessibilityInputConnection;
-        userData.mCurImeDispatcher = imeDispatcher;
+        userData.mCurImeBackCallbackReceiver = imeBackCallbackReceiver;
         // Override the locale hints if the app is running on a virtual device.
         if (mVdmInternal == null) {
             mVdmInternal = LocalServices.getService(VirtualDeviceManagerInternal.class);
@@ -2007,22 +2156,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             mInputManagerInternal.notifyInputMethodConnectionActive(connectionIsActive);
         }
 
-        // If configured, we want to avoid starting up the IME if it is not supposed to be showing
-        if (shouldPreventImeStartupLocked(selectedMethodId, startInputFlags,
-                unverifiedTargetSdkVersion, userId)) {
-            ProtoLog.v(IMMS_DEBUG, "Avoiding IME startup and unbinding current input method.");
-            bindingController.invalidateAutofillSession();
-            bindingController.unbindCurrentMethod();
-            return InputBindResult.NO_EDITOR;
-        }
-
         // Check if the input method is changing.
         // We expect the caller has already verified that the client is allowed to access this
         // display ID.
-        final String curId = bindingController.getCurId();
-        final int displayIdToShowIme = bindingController.getDisplayIdToShowIme();
-        if (curId != null && curId.equals(bindingController.getSelectedMethodId())
-                && displayIdToShowIme == bindingController.getCurTokenDisplayId()) {
+        final String curImeId = bindingController.getCurImeId();
+        final int curDisplayId = bindingController.getCurDisplayId();
+        if (curImeId != null && curImeId.equals(bindingController.getSelectedImeId())
+                && curDisplayId == bindingController.getSelectedDisplayId()) {
             if (cs.mCurSession != null) {
                 // Fast case: if we are already connected to the input method,
                 // then just return it.
@@ -2041,14 +2181,14 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                         (startInputFlags & StartInputFlags.INITIAL_CONNECTION) != 0, userId);
             }
 
-            final var bindResult = tryReuseConnectionLocked(bindingController);
+            final var bindResult = bindingController.tryReuseConnection();
             if (bindResult != null) {
                 return bindResult;
             }
         }
 
-        bindingController.unbindCurrentMethod();
-        return bindingController.bindCurrentMethod();
+        bindingController.unbindIme();
+        return bindingController.bindIme();
     }
 
     /**
@@ -2061,72 +2201,70 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      * <p>3. If the device changes to default, restore the default device IME.</p>
      * <p>4. Otherwise keep the current imeId.</p>
      */
+    @Nullable
     @GuardedBy("ImfLock.class")
-    private String computeCurrentDeviceMethodIdLocked(@UserIdInt int userId,
-            String currentMethodId) {
+    private String computeCurrentDeviceImeIdLocked(@Nullable String selectedImeId,
+            @UserIdInt int userId) {
         if (mVdmInternal == null) {
             mVdmInternal = LocalServices.getService(VirtualDeviceManagerInternal.class);
         }
         if (mVdmInternal == null) {
-            return currentMethodId;
+            return selectedImeId;
         }
 
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
         final var bindingController = getInputMethodBindingController(userId);
-        final int oldDeviceId = bindingController.getDeviceIdToShowIme();
-        final int displayIdToShowIme = bindingController.getDisplayIdToShowIme();
-        int newDeviceId = mVdmInternal.getDeviceIdForDisplayId(displayIdToShowIme);
+        final int oldDeviceId = bindingController.getDeviceId();
+        final int selectedDisplayId = bindingController.getSelectedDisplayId();
+        int newDeviceId = mVdmInternal.getDeviceIdForDisplayId(selectedDisplayId);
         if (newDeviceId != DEVICE_ID_DEFAULT) {
             // Only show custom IME on trusted displays.
             if (mDisplayManagerInternal == null) {
                 mDisplayManagerInternal = LocalServices.getService(DisplayManagerInternal.class);
             }
-            int displayFlags = mDisplayManagerInternal.getDisplayInfo(displayIdToShowIme).flags;
+            int displayFlags = mDisplayManagerInternal.getDisplayInfo(selectedDisplayId).flags;
             if ((displayFlags & Display.FLAG_TRUSTED) != Display.FLAG_TRUSTED) {
                 // If the display is not trusted, fallback to the default device IME.
                 newDeviceId = DEVICE_ID_DEFAULT;
             }
         }
-        bindingController.setDeviceIdToShowIme(newDeviceId);
+        bindingController.setDeviceId(newDeviceId);
         if (newDeviceId == DEVICE_ID_DEFAULT) {
             if (oldDeviceId == DEVICE_ID_DEFAULT) {
-                return currentMethodId;
+                return selectedImeId;
             }
-            final String defaultDeviceMethodId = settings.getSelectedDefaultDeviceInputMethod();
-            ProtoLog.v(IMMS_DEBUG, "Restoring default device input method: %s",
-                    defaultDeviceMethodId);
+            final String defaultDeviceImeId = settings.getSelectedDefaultDeviceInputMethod();
+            ProtoLog.v(IMMS_DEBUG, "Restoring default device input method: %s", defaultDeviceImeId);
             settings.putSelectedDefaultDeviceInputMethod(null);
-            return defaultDeviceMethodId;
+            return defaultDeviceImeId;
         }
 
-        final String deviceMethodId = mVirtualDeviceMethodMap.get(newDeviceId, currentMethodId);
-        if (Objects.equals(deviceMethodId, currentMethodId)) {
-            return currentMethodId;
-        } else if (!settings.getMethodMap().containsKey(deviceMethodId)) {
-            ProtoLog.v(IMMS_DEBUG,
-                    "Disabling IME on virtual device with id %s because its custom input method "
-                            + "is not available: %s",
-                    newDeviceId, deviceMethodId);
+        final String deviceImeId = mVirtualDeviceMethodMap.get(newDeviceId, selectedImeId);
+        if (Objects.equals(deviceImeId, selectedImeId)) {
+            return selectedImeId;
+        } else if (!settings.getMethodMap().containsKey(deviceImeId)) {
+            ProtoLog.v(IMMS_DEBUG, "Disabling IME on virtual device with id %s because its custom"
+                            + " input method is not available: %s", newDeviceId, deviceImeId);
             return null;
         }
 
         if (oldDeviceId == DEVICE_ID_DEFAULT) {
-            ProtoLog.v(IMMS_DEBUG, "Storing default device input method %s", currentMethodId);
-            settings.putSelectedDefaultDeviceInputMethod(currentMethodId);
+            ProtoLog.v(IMMS_DEBUG, "Storing default device input method %s", selectedImeId);
+            settings.putSelectedDefaultDeviceInputMethod(selectedImeId);
         }
-        ProtoLog.v(IMMS_DEBUG,
-                "Switching current input method from %s to device-specific one %s because the "
-                        + "current display %s belongs to device with id %s",
-                currentMethodId, deviceMethodId, displayIdToShowIme, newDeviceId);
-        return deviceMethodId;
+        ProtoLog.v(IMMS_DEBUG, "Switching current input method from %s to device-specific one %s"
+                        + " because the current display %s belongs to device with id %s",
+                selectedImeId, deviceImeId, selectedDisplayId, newDeviceId);
+        return deviceImeId;
     }
 
     @GuardedBy("ImfLock.class")
     private boolean shouldPreventImeStartupLocked(
-            @NonNull String selectedMethodId,
+            @NonNull String selectedImeId,
             @StartInputFlags int startInputFlags,
             int unverifiedTargetSdkVersion,
-            @UserIdInt int userId) {
+            @UserIdInt int userId,
+            @NonNull EditorInfo editorInfo) {
         // Fast-path for the majority of cases
         if (!mPreventImeStartupUnlessTextEditor) {
             return false;
@@ -2137,12 +2275,27 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         if (isSoftInputModeStateVisibleAllowed(unverifiedTargetSdkVersion, startInputFlags)) {
             return false;
         }
-        final InputMethodInfo imi = InputMethodSettingsRepository.get(userId)
-                .getMethodMap().get(selectedMethodId);
-        if (imi == null) {
+        if (Flags.preventImeStartupBypassedApps() && ArrayUtils.contains(
+                mPreventImeStartupBypassedApps, editorInfo.packageName)) {
             return false;
         }
-        return !ArrayUtils.contains(mNonPreemptibleInputMethods, imi.getPackageName());
+        final InputMethodInfo selectedImi = InputMethodSettingsRepository.get(userId).getMethodMap()
+                .get(selectedImeId);
+        if (selectedImi == null) {
+            return false;
+        }
+        return !ArrayUtils.contains(mNonPreemptibleInputMethods, selectedImi.getPackageName());
+    }
+
+    @Override
+    @IInputMethodManagerImpl.PermissionVerified(Manifest.permission.TEST_INPUT_METHOD)
+    public void setPreventImeStartupBypassedAppsForTest(@Nullable List<String> allowedPackages) {
+        if (allowedPackages == null) {
+            mPreventImeStartupBypassedApps = mContext.getResources().getStringArray(
+                    com.android.internal.R.array.config_preventImeStartupBypassedApps);
+        } else {
+            mPreventImeStartupBypassedApps = allowedPackages.toArray(new String[0]);
+        }
     }
 
     @GuardedBy("ImfLock.class")
@@ -2156,46 +2309,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
     }
 
-    @GuardedBy("ImfLock.class")
-    @Nullable
-    private static InputBindResult tryReuseConnectionLocked(
-            @NonNull InputMethodBindingController bindingController) {
-        if (bindingController.hasMainConnection()) {
-            if (bindingController.getCurMethod() != null) {
-                return new InputBindResult(
-                        InputBindResult.ResultCode.SUCCESS_WAITING_IME_SESSION,
-                        null, null, null,
-                        bindingController.getCurId(),
-                        bindingController.getSequenceNumber(), false);
-            } else {
-                final long lastBindTime = bindingController.getLastBindTime();
-                long bindingDuration = SystemClock.uptimeMillis() - lastBindTime;
-                if (bindingDuration < TIME_TO_RECONNECT) {
-                    // In this case we have connected to the service, but
-                    // don't yet have its interface.  If it hasn't been too
-                    // long since we did the connection, we'll return to
-                    // the client and wait to get the service interface so
-                    // we can report back.  If it has been too long, we want
-                    // to fall through so we can try a disconnect/reconnect
-                    // to see if we can get back in touch with the service.
-                    return new InputBindResult(
-                            InputBindResult.ResultCode.SUCCESS_WAITING_IME_BINDING,
-                            null, null, null,
-                            bindingController.getCurId(),
-                            bindingController.getSequenceNumber(), false);
-                } else {
-                    EventLog.writeEvent(EventLogTags.IMF_FORCE_RECONNECT_IME,
-                            bindingController.getSelectedMethodId(), bindingDuration, 0);
-                }
-            }
-        }
-        return null;
-    }
-
-    @FunctionalInterface
     interface ImeDisplayValidator {
         @DisplayImePolicy
         int getDisplayImePolicy(int displayId);
+
+        int getFallbackDisplayId(int displayId);
     }
 
     /**
@@ -2209,53 +2327,42 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      * {@link WindowManager#DISPLAY_IME_POLICY_HIDE}
      */
     static int computeImeDisplayIdForTarget(int displayId, @NonNull ImeDisplayValidator checker) {
-        return computeImeDisplayIdForTargetInner(displayId, checker, FALLBACK_DISPLAY_ID);
-    }
-
-    /**
-     * Find the display where the IME should be shown for a visible background user.
-     *
-     * @param displayId the ID of the display where the IME client target is
-     * @param userId the ID of the user who own the IME
-     * @param checker   instance of {@link ImeDisplayValidator} which is used for
-     *                  checking display config to adjust the final target display
-     * @return the ID of the display where the IME should be shown or
-     * {@link android.view.Display#INVALID_DISPLAY} if the display has an ImePolicy of
-     * {@link WindowManager#DISPLAY_IME_POLICY_HIDE}
-     */
-    int computeImeDisplayIdForVisibleBackgroundUserOnAutomotive(
-            int displayId, @UserIdInt int userId, @NonNull ImeDisplayValidator checker) {
-        // Visible background user can be assigned to a secondary display, not the default display.
-        // The main display assigned to the user will be used as the fallback display.
-        final int mainDisplayId = mUserManagerInternal.getMainDisplayAssignedToUser(userId);
-        return computeImeDisplayIdForTargetInner(displayId, checker, mainDisplayId);
+        if (displayId == DEFAULT_DISPLAY || displayId == INVALID_DISPLAY) {
+            return DEFAULT_DISPLAY;
+        }
+        return computeImeDisplayIdForTargetInner(displayId, checker.getDisplayImePolicy(displayId),
+                checker.getFallbackDisplayId(displayId));
     }
 
     private static int computeImeDisplayIdForTargetInner(
-            int displayId, @NonNull ImeDisplayValidator checker, int fallbackDisplayId) {
+            int displayId, @DisplayImePolicy int imePolicy, int fallbackDisplayId) {
         if (displayId == fallbackDisplayId || displayId == INVALID_DISPLAY) {
             return fallbackDisplayId;
         }
 
         // Show IME window on fallback display when the display doesn't support system decorations
         // or the display is virtual and isn't owned by system for security concern.
-        final int result = checker.getDisplayImePolicy(displayId);
-        if (result == DISPLAY_IME_POLICY_LOCAL) {
+        if (imePolicy == DISPLAY_IME_POLICY_LOCAL) {
             return displayId;
-        } else if (result == DISPLAY_IME_POLICY_HIDE) {
+        } else if (imePolicy == DISPLAY_IME_POLICY_HIDE) {
             return INVALID_DISPLAY;
         }
         return fallbackDisplayId;
     }
 
+    /**
+     * Initializes the given IME, sending the token, privileged operations and navigation button
+     * flags.
+     *
+     * @param ime    the interface used to make calls on the IME to initialize.
+     * @param token  the token used to uniquely identify the IME and the WindowToken created for it.
+     * @param userId the ID of the user whose IME to initialize.
+     */
     @GuardedBy("ImfLock.class")
-    void initializeImeLocked(@NonNull IInputMethodInvoker inputMethod, @NonNull IBinder token,
-            @NonNull InputMethodBindingController bindingController) {
-        ProtoLog.v(IMMS_DEBUG, "Sending attach of token: %s for display: %s", token,
-                bindingController.getCurTokenDisplayId());
-        final int userId = bindingController.getUserId();
+    void initializeImeLocked(@NonNull IInputMethodInvoker ime, @NonNull IBinder token,
+            @UserIdInt int userId) {
         final var userData = getUserData(userId);
-        inputMethod.initializeInternal(token,
+        ime.initializeInternal(token,
                 new InputMethodPrivilegedOperationsImpl(this, token, userData),
                 getInputMethodNavButtonFlagsLocked(userData));
     }
@@ -2279,14 +2386,22 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     }
 
     @AnyThread
-    void scheduleNotifyImeUidToAudioService(int uid) {
+    private void scheduleNotifyImeUidToAudioService(int uid) {
         mHandler.removeMessages(MSG_NOTIFY_IME_UID_TO_AUDIO_SERVICE);
         mHandler.obtainMessage(MSG_NOTIFY_IME_UID_TO_AUDIO_SERVICE, uid, 0 /* unused */)
                 .sendToTarget();
     }
 
+    /**
+     * Called when an IME session is created.
+     *
+     * @param ime     the IME that created the IME session.
+     * @param session the created IME session.
+     * @param channel the input channel.
+     * @param userId  the ID of the user for which the IME session was created.
+     */
     @BinderThread
-    void onSessionCreated(IInputMethodInvoker method, @Nullable IInputMethodSession session,
+    void onSessionCreated(IInputMethodInvoker ime, @Nullable IInputMethodSession session,
             @NonNull InputChannel channel, @UserIdInt int userId) {
         Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "IMMS.onSessionCreated");
         try {
@@ -2298,14 +2413,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     return;
                 }
                 final var userData = getUserData(userId);
-                final var bindingController = userData.mBindingController;
-                IInputMethodInvoker curMethod = bindingController.getCurMethod();
-                if (curMethod != null && method != null
-                        && curMethod.asBinder() == method.asBinder()) {
+                final IInputMethodInvoker curIme = userData.mBindingController.getCurIme();
+                if (curIme != null && ime != null && curIme.asBinder() == ime.asBinder()) {
                     if (userData.mCurClient != null) {
                         clearClientSessionLocked(userData.mCurClient);
-                        userData.mCurClient.mCurSession = new SessionState(
-                                userData.mCurClient, method, session, channel, userId);
+                        userData.mCurClient.mCurSession = new SessionState(userData.mCurClient, ime,
+                                session, channel, userId);
                         InputBindResult res = attachNewInputLocked(
                                 StartInputReason.SESSION_CREATED_BY_IME, true, userId);
                         attachNewAccessibilityLocked(StartInputReason.SESSION_CREATED_BY_IME, true,
@@ -2325,79 +2438,66 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
     }
 
+    /**
+     * Resets the IME and IME client of the given user. This sets no IME as selected, and unbinds
+     * the current IME and the current IME client of the user.
+     *
+     * @param reason the reason for unbinding the client.
+     * @param userId the ID of the user whose IME and IME client to reset.
+     */
     @GuardedBy("ImfLock.class")
-    void resetSystemUiLocked(InputMethodBindingController bindingController) {
-        // Set IME window status as invisible when unbinding current method.
-        final int imeWindowVis = 0;
-        final int backDisposition = InputMethodService.BACK_DISPOSITION_DEFAULT;
-        bindingController.setImeWindowVis(imeWindowVis);
-        bindingController.setBackDisposition(backDisposition);
-        updateSystemUiLocked(imeWindowVis, backDisposition, bindingController.getUserId());
-    }
-
-    @GuardedBy("ImfLock.class")
-    void resetCurrentMethodAndClientLocked(@UnbindReason int unbindClientReason,
-            @UserIdInt int userId) {
+    void resetCurrentMethodAndClientLocked(@UnbindReason int reason, @UserIdInt int userId) {
         final var bindingController = getInputMethodBindingController(userId);
-        bindingController.setSelectedMethodId(null);
+        bindingController.setSelectedImeId(null /* imeId */);
 
         // Callback before clean-up binding states.
-        bindingController.unbindCurrentMethod();
-        unbindCurrentClientLocked(unbindClientReason, userId);
+        bindingController.unbindIme();
+        unbindCurrentClientLocked(reason, userId);
     }
 
+    /**
+     * Requests an IME session for the given IME client. This will send a call to the IME process,
+     * with a callback to be invoked when the session is created.
+     *
+     * @param cs     the IME client to request an IME session for.
+     * @param userId the ID of the user to request an IME session for.
+     */
     @GuardedBy("ImfLock.class")
-    void reRequestCurrentClientSessionLocked(@UserIdInt int userId) {
-        final var userData = getUserData(userId);
-        if (userData.mCurClient != null) {
-            clearClientSessionLocked(userData.mCurClient);
-            clearClientSessionForAccessibilityLocked(userData.mCurClient);
-            requestClientSessionLocked(userData.mCurClient, userId);
-            requestClientSessionForAccessibilityLocked(userData.mCurClient);
-        }
-    }
-
-    @GuardedBy("ImfLock.class")
-    void requestClientSessionLocked(ClientState cs, @UserIdInt int userId) {
+    void requestClientSessionLocked(@NonNull ClientState cs, @UserIdInt int userId) {
         if (!cs.mSessionRequested) {
             ProtoLog.v(IMMS_DEBUG, "Creating new session for client %s", cs);
-            final InputChannel serverChannel;
-            final InputChannel clientChannel;
             final InputChannel[] channels = InputChannel.openInputChannelPair(cs.toString());
-            serverChannel = channels[0];
-            clientChannel = channels[1];
+            final InputChannel serverChannel = channels[0];
+            final InputChannel clientChannel = channels[1];
 
             cs.mSessionRequested = true;
 
             final var bindingController = getInputMethodBindingController(userId);
-            final IInputMethodInvoker curMethod = bindingController.getCurMethod();
-            final IInputMethodSessionCallback.Stub callback =
-                    new IInputMethodSessionCallback.Stub() {
-                        @Override
-                        public void sessionCreated(@Nullable IInputMethodSession session) {
-                            final long ident = Binder.clearCallingIdentity();
-                            try {
-                                onSessionCreated(curMethod, session, serverChannel, userId);
-                            } finally {
-                                Binder.restoreCallingIdentity(ident);
-                            }
-                        }
-                    };
-
-            try {
-                curMethod.createSession(clientChannel, callback);
-            } finally {
-                // Dispose the channel because the remote proxy will get its own copy when
-                // unparceled.
-                if (clientChannel != null) {
-                    clientChannel.dispose();
+            final IInputMethodInvoker curIme = bindingController.getCurIme();
+            final var callback = new IInputMethodSessionCallback.Stub() {
+                @Override
+                public void sessionCreated(@Nullable IInputMethodSession session) {
+                    final long ident = Binder.clearCallingIdentity();
+                    try {
+                        onSessionCreated(curIme, session, serverChannel, userId);
+                    } finally {
+                        Binder.restoreCallingIdentity(ident);
+                    }
                 }
-            }
+            };
+
+            curIme.createSession(clientChannel, callback);
         }
     }
 
+    /**
+     * Requests an IME session for all accessibility services of the given IME client, if they don't
+     * already have a session.
+     *
+     * @param cs the IME client whose accessibility services to request IME sessions for.
+     */
     @GuardedBy("ImfLock.class")
-    void requestClientSessionForAccessibilityLocked(ClientState cs) {
+    void requestClientSessionForAccessibilityLocked(@NonNull ClientState cs) {
         if (!cs.mSessionRequestedForAccessibility) {
             ProtoLog.v(IMMS_DEBUG, "Creating new accessibility sessions for client %s", cs);
             cs.mSessionRequestedForAccessibility = true;
@@ -2409,6 +2509,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
     }
 
+    /**
+     * Finishes and clears the current IME session of the given IME client.
+     *
+     * @param cs the client whose current IME session to finish and clear.
+     */
     @GuardedBy("ImfLock.class")
     void clearClientSessionLocked(@NonNull ClientState cs) {
         finishSessionLocked(cs.mCurSession);
@@ -2416,6 +2521,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         cs.mSessionRequested = false;
     }
 
+    /**
+     * Finishes and clears all the accessibility IME sessions of the given IME client.
+     *
+     * @param cs the client whose accessibility IME sessions to finish and clear.
+     */
     @GuardedBy("ImfLock.class")
     void clearClientSessionForAccessibilityLocked(@NonNull ClientState cs) {
         for (int i = 0; i < cs.mAccessibilitySessions.size(); i++) {
@@ -2425,6 +2535,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         cs.mSessionRequestedForAccessibility = false;
     }
 
+    /**
+     * Finishes and clears the accessibility session with the given ID of the given IME client.
+     *
+     * @param cs the client whose accessibility session to finish and clear.
+     * @param id the ID of the accessibility session to finish and clear.
+     */
     @GuardedBy("ImfLock.class")
     void clearClientSessionForAccessibilityLocked(@NonNull ClientState cs, int id) {
         AccessibilitySessionState session = cs.mAccessibilitySessions.get(id);
@@ -2434,6 +2550,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
     }
 
+    /**
+     * Finishes the IME session and input channel of the given session state.
+     *
+     * @param sessionState the session state whose IME session and input channel to finish.
+     */
     @GuardedBy("ImfLock.class")
     private void finishSessionLocked(@Nullable SessionState sessionState) {
         if (sessionState != null) {
@@ -2456,8 +2577,14 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
     }
 
+    /**
+     * Finishes the IME session of the given accessibility session state.
+     *
+     * @param sessionState the accessibility session state whose IME session to finish.
+     */
     @GuardedBy("ImfLock.class")
-    private void finishSessionForAccessibilityLocked(AccessibilitySessionState sessionState) {
+    private void finishSessionForAccessibilityLocked(
+            @Nullable AccessibilitySessionState sessionState) {
         if (sessionState != null) {
             if (sessionState.mSession != null) {
                 try {
@@ -2470,35 +2597,88 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
     }
 
+    /**
+     * Called when the IME of the given user has connected.
+     *
+     * <p>This will first finish and clear any existing IME sessions on the current IME client of
+     * the given user. Then it will re-request IME sessions on the client, for the newly connected
+     * IME.
+     *
+     * @param imeId  the ID of the IME that has connected.
+     * @param imeUid the UID of the IME that has connected.
+     * @param userId the ID of the user whose IME has connected.
+     */
     @GuardedBy("ImfLock.class")
-    void clearClientSessionsLocked(@NonNull InputMethodBindingController bindingController) {
-        final int userId = bindingController.getUserId();
+    void onImeConnected(@NonNull String imeId, int imeUid, @UserIdInt int userId) {
         final var userData = getUserData(userId);
-        if (bindingController.getCurMethod() != null) {
-            // TODO(b/324907325): Remove the suppress warnings once b/324907325 is fixed.
-            @SuppressWarnings("GuardedBy") Consumer<ClientState> clearClientSession = c -> {
-                // TODO(b/305849394): Figure out what we should do for single user IME mode.
-                final boolean shouldClearClientSession =
-                        !mConcurrentMultiUserModeEnabled
-                                || UserHandle.getUserId(c.mUid) == userId;
-                if (shouldClearClientSession) {
-                    clearClientSessionLocked(c);
-                    clearClientSessionForAccessibilityLocked(c);
-                }
-            };
-            mClientController.forAllClients(clearClientSession);
-
-            finishSessionLocked(userData.mEnabledSession);
-            for (int i = 0; i < userData.mEnabledAccessibilitySessions.size(); i++) {
-                finishSessionForAccessibilityLocked(
-                        userData.mEnabledAccessibilitySessions.valueAt(i));
-            }
-            userData.mEnabledSession = null;
-            userData.mEnabledAccessibilitySessions.clear();
-            scheduleNotifyImeUidToAudioService(Process.INVALID_UID);
+        if (userData.mCurClient != null) {
+            clearClientSessionLocked(userData.mCurClient);
+            clearClientSessionForAccessibilityLocked(userData.mCurClient);
+            requestClientSessionLocked(userData.mCurClient, userId);
+            requestClientSessionForAccessibilityLocked(userData.mCurClient);
         }
+
+        scheduleNotifyImeUidToAudioService(imeUid);
+        final var bindingController = getInputMethodBindingController(userId);
+        final InputMethodInfo imi = InputMethodSettingsRepository.get(userId).getMethodMap()
+                .get(imeId);
+        if (imi != null && bindingController.getSupportsStylusHandwriting()
+                != imi.supportsStylusHandwriting()) {
+            bindingController.setSupportsStylusHandwriting(imi.supportsStylusHandwriting());
+            InputMethodManager.invalidateLocalStylusHandwritingAvailabilityCaches();
+        }
+        if (imi != null && bindingController.getSupportsConnectionlessStylusHandwriting()
+                != imi.supportsConnectionlessStylusHandwriting()) {
+            bindingController.setSupportsConnectionlessStylusHandwriting(
+                    imi.supportsConnectionlessStylusHandwriting());
+            InputMethodManager.invalidateLocalConnectionlessStylusHandwritingAvailabilityCaches();
+        }
+        // Reset Handwriting event receiver. Always call this as it handles changes in the newly
+        // connected IME supporting Stylus Handwriting. If unchanged, this is a no-op.
+        scheduleResetStylusHandwriting();
+    }
+
+    /**
+     * Called when the IME of the given user has disconnected, either due to a service
+     * disconnection, or due to an explicit IME unbind.
+     *
+     * <p>This will first finish and clear the current IME session and all the accessibility IME
+     * sessions for all the IME clients. Then it will finish and clear the enabled IME session and
+     * all the enabled accessibility IME sessions for the given user. Lastly, it will notify the
+     * system the IME is no longer visible (even if it is currently hidden) to reset all the state.
+     *
+     * @param userId the ID of the user whose IME has disconnected.
+     */
+    @GuardedBy("ImfLock.class")
+    void onImeDisconnected(@UserIdInt int userId) {
+        // TODO(b/324907325): Remove the suppress warnings once b/324907325 is fixed.
+        @SuppressWarnings("GuardedBy") Consumer<ClientState> clearClientSession = c -> {
+            // TODO(b/305849394): Figure out what we should do for single user IME mode.
+            final boolean shouldClearClientSession =
+                    !mConcurrentMultiUserModeEnabled || UserHandle.getUserId(c.mUid) == userId;
+            if (shouldClearClientSession) {
+                clearClientSessionLocked(c);
+                clearClientSessionForAccessibilityLocked(c);
+            }
+        };
+        mClientController.forAllClients(clearClientSession);
+
+        final var userData = getUserData(userId);
+        finishSessionLocked(userData.mEnabledSession);
+        userData.mEnabledSession = null;
+        for (int i = 0; i < userData.mEnabledAccessibilitySessions.size(); i++) {
+            finishSessionForAccessibilityLocked(userData.mEnabledAccessibilitySessions.valueAt(i));
+        }
+        userData.mEnabledAccessibilitySessions.clear();
+
+        scheduleNotifyImeUidToAudioService(Process.INVALID_UID);
         hideStatusBarIconLocked(userId);
-        getUserData(userId).mInFullscreenMode = false;
+        userData.mInFullscreenMode = false;
+        userData.mVisibilityStateComputer.setInputShown(false);
+        // Reset IME window status when unbinding.
+        userData.mBindingController.setImeWindowVis(0 /* vis */);
+        userData.mBindingController.setBackDisposition(InputMethodService.BACK_DISPOSITION_DEFAULT);
+        updateSystemUiLocked(userId);
         mWindowManagerInternal.setDismissImeOnBackKeyPressed(false);
         scheduleResetStylusHandwriting();
     }
@@ -2554,41 +2734,44 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @InputMethodNavButtonFlags
     private int getInputMethodNavButtonFlagsLocked(@NonNull UserData userData) {
         final int userId = userData.mUserId;
-        final var bindingController = userData.mBindingController;
         // Whether the current display has a navigation bar. When this is false (e.g. emulator),
         // the IME should not draw the IME navigation bar.
-        final int tokenDisplayId = bindingController.getCurTokenDisplayId();
+        final int curDisplayId = userData.mBindingController.getCurDisplayId();
         final boolean hasNavigationBar = mWindowManagerInternal
-                .hasNavigationBar(tokenDisplayId != INVALID_DISPLAY
-                        ? tokenDisplayId : DEFAULT_DISPLAY);
-        final boolean canImeDrawsImeNavBar = userData.mImeDrawsNavBar.get() && hasNavigationBar;
-        final boolean shouldShowImeSwitcherWhenImeIsShown = shouldShowImeSwitcherLocked(
-                InputMethodService.IME_ACTIVE | InputMethodService.IME_VISIBLE, userId);
-        return (canImeDrawsImeNavBar ? InputMethodNavButtonFlags.IME_DRAWS_IME_NAV_BAR : 0)
-                | (shouldShowImeSwitcherWhenImeIsShown
-                ? InputMethodNavButtonFlags.SHOW_IME_SWITCHER_WHEN_IME_IS_SHOWN : 0);
+                .hasNavigationBar(curDisplayId != INVALID_DISPLAY ? curDisplayId : DEFAULT_DISPLAY);
+        final boolean imeDrawsImeNavBar = userData.mImeDrawsNavBar.get() && hasNavigationBar;
+        final boolean showImeSwitcherButton = shouldShowImeSwitcherButtonLocked(userId);
+        final boolean isImeSwitcherButtonInNavbarEnabled =
+                !Flags.imeSwitcherButtonInNavbarSetting() || InputMethodSettingsRepository.get(
+                        userId).isImeSwitcherButtonInNavBarEnabled();
+        return (imeDrawsImeNavBar ? InputMethodNavButtonFlags.IME_DRAWS_IME_NAV_BAR : 0)
+                | (showImeSwitcherButton ? InputMethodNavButtonFlags.SHOW_IME_SWITCHER_BUTTON : 0)
+                | (isImeSwitcherButtonInNavbarEnabled
+                ? InputMethodNavButtonFlags.IME_SWITCHER_BUTTON_ENABLED
+                : 0);
     }
 
+    /**
+     * Whether the IME Switcher Button should be shown when the IME is shown, for the given user.
+     * Note, the caller is responsible for checking the provided IME visibility.
+     *
+     * @param userId the ID of the user to check.
+     */
     @GuardedBy("ImfLock.class")
-    private boolean shouldShowImeSwitcherLocked(@ImeWindowVisibility int visibility,
-            @UserIdInt int userId) {
-        // When the IME switcher dialog is shown, the IME switcher button should be hidden.
-        // TODO(b/305849394): Make mMenuController multi-user aware.
-        if (mMenuController.isShowing()) {
+    private boolean shouldShowImeSwitcherButtonLocked(@UserIdInt int userId) {
+        // When the IME Switcher Menu is shown, the IME Switcher button should be hidden.
+        final var userData = getUserData(userId);
+        if (userData.mImeSwitcherMenuVisible) {
             return false;
         }
-        // When we are switching IMEs, the IME switcher button should be hidden.
-        final var bindingController = getInputMethodBindingController(userId);
-        if (!Objects.equals(bindingController.getCurId(),
-                bindingController.getSelectedMethodId())) {
+        // When we are switching IMEs, the IME Switcher button should be hidden.
+        final var bindingController = userData.mBindingController;
+        if (!Objects.equals(bindingController.getCurImeId(),
+                bindingController.getSelectedImeId())) {
             return false;
         }
         if (mWindowManagerInternal.isKeyguardShowingAndNotOccluded()
                 && mWindowManagerInternal.isKeyguardSecure(userId)) {
-            return false;
-        }
-        if ((visibility & InputMethodService.IME_ACTIVE) == 0
-                || (visibility & InputMethodService.IME_VISIBLE) == 0) {
             return false;
         }
 
@@ -2658,19 +2841,20 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             @BackDispositionMode int backDisposition, @NonNull UserData userData) {
         final int topFocusedDisplayId = mWindowManagerInternal.getTopFocusedDisplayId();
 
-        final int userId = userData.mUserId;
-        final var bindingController = userData.mBindingController;
         // Skip update IME status when current token display is not same as focused display.
         // Note that we still need to update IME status when focusing external display
         // that does not support system decoration and fallback to show IME on default
         // display since it is intentional behavior.
-        final int tokenDisplayId = bindingController.getCurTokenDisplayId();
-        if (tokenDisplayId != topFocusedDisplayId && tokenDisplayId != FALLBACK_DISPLAY_ID) {
+        final var bindingController = userData.mBindingController;
+        final int curDisplayId = bindingController.getCurDisplayId();
+        if (curDisplayId != topFocusedDisplayId
+                && curDisplayId != mWindowManagerInternal.getImeFallbackDisplayId(
+                        topFocusedDisplayId)) {
             return;
         }
         bindingController.setImeWindowVis(vis);
         bindingController.setBackDisposition(backDisposition);
-        updateSystemUiLocked(vis, backDisposition, userId);
+        updateSystemUiLocked(vis, backDisposition, userData.mUserId);
 
         final boolean dismissImeOnBackKeyPressed;
         switch (backDisposition) {
@@ -2714,7 +2898,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
     // Caution! This method is called in this class. Handle multi-user carefully
     @GuardedBy("ImfLock.class")
-    void updateSystemUiLocked(@UserIdInt int userId) {
+    private void updateSystemUiLocked(@UserIdInt int userId) {
         final var bindingController = getInputMethodBindingController(userId);
         updateSystemUiLocked(bindingController.getImeWindowVis(),
                 bindingController.getBackDisposition(), userId);
@@ -2730,14 +2914,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
         final var userData = getUserData(userId);
         final var bindingController = userData.mBindingController;
-        final var curToken = bindingController.getCurToken();
-        if (curToken == null) {
+        if (bindingController.getCurToken() == null) {
             return;
         }
-        final int curTokenDisplayId = bindingController.getCurTokenDisplayId();
-        ProtoLog.v(IMMS_DEBUG, "IME window vis: %s active: %s visible: %s displayId: %s", vis,
+        final int curDisplayId = bindingController.getCurDisplayId();
+        ProtoLog.v(IMMS_DEBUG, "IME window vis: %d active: %d visible: %d displayId: %d", vis,
                 (vis & InputMethodService.IME_ACTIVE), (vis & InputMethodService.IME_VISIBLE),
-                curTokenDisplayId);
+                curDisplayId);
         final IBinder focusedWindowToken = userData.mImeBindingState.mFocusedWindow;
         final Boolean windowPerceptible = focusedWindowToken != null
                 ? mFocusedWindowPerceptible.get(focusedWindowToken) : null;
@@ -2749,17 +2932,20 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             if (windowPerceptible != null && !windowPerceptible) {
                 vis &= ~InputMethodService.IME_VISIBLE;
             }
-            // TODO(b/305849394): Make mMenuController multi-user aware.
-            if (mMenuController.isShowing() || !Objects.equals(bindingController.getCurId(),
-                    bindingController.getSelectedMethodId())) {
-                // When the IME switcher dialog is shown, or we are switching IMEs,
+            if (userData.mImeSwitcherMenuVisible || !Objects.equals(bindingController.getCurImeId(),
+                    bindingController.getSelectedImeId())) {
+                // When the IME Switcher Menu is shown, or we are switching IMEs,
                 // the back button should be in the default state (as if the IME is not shown).
                 backDisposition = InputMethodService.BACK_DISPOSITION_ADJUST_NOTHING;
             }
-            final boolean needsToShowImeSwitcher = shouldShowImeSwitcherLocked(vis, userId);
+
+            final boolean isImeSwitcherButtonInNavbarEnabled =
+                    !Flags.imeSwitcherButtonInNavbarSetting() || InputMethodSettingsRepository.get(
+                            userId).isImeSwitcherButtonInNavBarEnabled();
+            final boolean showImeSwitcherButton = shouldShowImeSwitcherButtonLocked(userId);
             if (mStatusBarManagerInternal != null) {
-                mStatusBarManagerInternal.setImeWindowStatus(curTokenDisplayId, vis,
-                        backDisposition, needsToShowImeSwitcher);
+                mStatusBarManagerInternal.setImeWindowStatus(curDisplayId, vis, backDisposition,
+                        showImeSwitcherButton && isImeSwitcherButtonInNavbarEnabled);
             }
         } finally {
             Binder.restoreCallingIdentity(ident);
@@ -2797,8 +2983,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
 
         final var userData = getUserData(userId);
-        final var bindingController = userData.mBindingController;
-        if (bindingController.getDeviceIdToShowIme() == DEVICE_ID_DEFAULT) {
+        if (userData.mBindingController.getDeviceId() == DEVICE_ID_DEFAULT) {
             String ime = SecureSettingsWrapper.getString(
                     Settings.Secure.DEFAULT_INPUT_METHOD, null, userId);
             String defaultDeviceIme = SecureSettingsWrapper.getString(
@@ -2806,7 +2991,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             if (defaultDeviceIme != null && !Objects.equals(ime, defaultDeviceIme)) {
                 ProtoLog.v(IMMS_DEBUG,
                         "Current input method %s differs from the stored default device input "
-                                + "method for user %s - restoring %s",
+                                + "method for user %d - restoring %s",
                         ime, userId, defaultDeviceIme);
                 SecureSettingsWrapper.putString(
                         Settings.Secure.DEFAULT_INPUT_METHOD, defaultDeviceIme, userId);
@@ -2819,16 +3004,17 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         // ENABLED_INPUT_METHODS is taking care of keeping them correctly in
         // sync, so we will never have a DEFAULT_INPUT_METHOD that is not
         // enabled.
-        String id = settings.getSelectedInputMethod();
+        String selectedImeId = settings.getSelectedInputMethod();
         // There is no input method selected, try to choose new applicable input method.
-        if (TextUtils.isEmpty(id) && chooseNewDefaultIMELocked(userId)) {
-            id = settings.getSelectedInputMethod();
+        if (TextUtils.isEmpty(selectedImeId) && chooseNewDefaultIMELocked(userId)) {
+            selectedImeId = settings.getSelectedInputMethod();
         }
-        if (!TextUtils.isEmpty(id)) {
+        if (!TextUtils.isEmpty(selectedImeId)) {
             try {
-                setInputMethodLocked(id, settings.getSelectedInputMethodSubtypeIndex(id), userId);
+                setInputMethodLocked(selectedImeId,
+                        settings.getSelectedInputMethodSubtypeIndex(selectedImeId), userId);
             } catch (IllegalArgumentException e) {
-                Slog.w(TAG, "Unknown input method from prefs: " + id, e);
+                Slog.w(TAG, "Unknown input method from prefs: " + selectedImeId, e);
                 resetCurrentMethodAndClientLocked(UnbindReason.SWITCH_IME_FAILED, userId);
             }
         } else {
@@ -2846,21 +3032,19 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final InputMethodSubtype normalizedSubtype =
                 subtype != null && subtype.isSuitableForPhysicalKeyboardLayoutMapping()
                         ? subtype : null;
-        final InputMethodSubtypeHandle newSubtypeHandle = normalizedSubtype != null
-                ? InputMethodSubtypeHandle.of(imi, normalizedSubtype) : null;
+        final InputMethodInfo normalizedImi = subtype != null ? imi : null;
 
         final var userData = getUserData(userId);
 
         // A workaround for b/356879517. KeyboardLayoutManager has relied on an implementation
         // detail that IMMS triggers this callback only for the current IME user.
         // TODO(b/357663774): Figure out how to better handle this scenario.
-        userData.mSubtypeForKeyboardLayoutMapping =
-                Pair.create(newSubtypeHandle, normalizedSubtype);
+        userData.mSubtypeForKeyboardLayoutMapping = Pair.create(normalizedImi, normalizedSubtype);
         if (userId != mCurrentImeUserId) {
             return;
         }
-        mInputManagerInternal.onInputMethodSubtypeChangedForKeyboardLayoutMapping(
-                userId, newSubtypeHandle, normalizedSubtype);
+        mInputManagerInternal.onInputMethodSubtypeChangedForKeyboardLayoutMapping(userId,
+                normalizedImi, normalizedSubtype);
     }
 
     @GuardedBy("ImfLock.class")
@@ -2871,23 +3055,23 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @GuardedBy("ImfLock.class")
     void setInputMethodLocked(String id, int subtypeIndex, int deviceId, @UserIdInt int userId) {
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
-        InputMethodInfo info = settings.getMethodMap().get(id);
-        if (info == null) {
+        final InputMethodInfo imi = settings.getMethodMap().get(id);
+        if (imi == null) {
             throw getExceptionForUnknownImeId(id);
         }
 
         final var bindingController = getInputMethodBindingController(userId);
         // See if we need to notify a subtype change within the same IME.
-        if (id.equals(bindingController.getSelectedMethodId())) {
-            final int subtypeCount = info.getSubtypeCount();
+        if (id.equals(bindingController.getSelectedImeId())) {
+            final int subtypeCount = imi.getSubtypeCount();
             if (subtypeCount <= 0) {
-                notifyInputMethodSubtypeChangedLocked(userId, info, null);
+                notifyInputMethodSubtypeChangedLocked(userId, imi, null);
                 return;
             }
             final InputMethodSubtype oldSubtype = bindingController.getCurrentSubtype();
             final InputMethodSubtype newSubtype;
             if (subtypeIndex >= 0 && subtypeIndex < subtypeCount) {
-                newSubtype = info.getSubtypeAt(subtypeIndex);
+                newSubtype = imi.getSubtypeAt(subtypeIndex);
             } else {
                 // If subtype is null, try to find the most applicable one from
                 // getCurrentInputMethodSubtype.
@@ -2896,7 +3080,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 newSubtype = bindingController.getCurrentInputMethodSubtype();
                 if (newSubtype != null) {
                     for (int i = 0; i < subtypeCount; ++i) {
-                        if (Objects.equals(newSubtype, info.getSubtypeAt(i))) {
+                        if (Objects.equals(newSubtype, imi.getSubtypeAt(i))) {
                             subtypeIndex = i;
                             break;
                         }
@@ -2904,20 +3088,19 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 }
             }
             if (!Objects.equals(newSubtype, oldSubtype)) {
-                setSelectedInputMethodAndSubtypeLocked(info, subtypeIndex, true, userId);
-                IInputMethodInvoker curMethod = bindingController.getCurMethod();
-                if (curMethod != null) {
+                setSelectedInputMethodAndSubtypeLocked(imi, subtypeIndex, true, userId);
+                final IInputMethodInvoker curIme = bindingController.getCurIme();
+                if (curIme != null) {
                     updateSystemUiLocked(bindingController.getImeWindowVis(),
                             bindingController.getBackDisposition(), userId);
-                    curMethod.changeInputMethodSubtype(newSubtype);
+                    curIme.changeInputMethodSubtype(newSubtype);
                 }
             }
             return;
         }
 
         // Changing to a different IME.
-        if (bindingController.getDeviceIdToShowIme() != DEVICE_ID_DEFAULT
-                && deviceId == DEVICE_ID_DEFAULT) {
+        if (bindingController.getDeviceId() != DEVICE_ID_DEFAULT && deviceId == DEVICE_ID_DEFAULT) {
             // This change should only be applicable to the default device but the current input
             // method is a custom one specific to a virtual device. So only update the settings
             // entry used to restore the default device input method once we want to show the IME
@@ -2925,17 +3108,16 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             settings.putSelectedDefaultDeviceInputMethod(id);
             return;
         }
-        IInputMethodInvoker curMethod = bindingController.getCurMethod();
-        if (curMethod != null) {
-            curMethod.removeStylusHandwritingWindow();
+        final IInputMethodInvoker curIme = bindingController.getCurIme();
+        if (curIme != null) {
+            curIme.removeStylusHandwritingWindow();
         }
         final long ident = Binder.clearCallingIdentity();
         try {
-            setSelectedInputMethodAndSubtypeLocked(info, subtypeIndex, false, userId);
-            // mCurMethodId should be updated after setSelectedInputMethodAndSubtypeLocked()
-            // because mCurMethodId is stored as a history in
-            // setSelectedInputMethodAndSubtypeLocked().
-            bindingController.setSelectedMethodId(id);
+            setSelectedInputMethodAndSubtypeLocked(imi, subtypeIndex, false, userId);
+            // setSelectedInputMethodAndSubtypeLocked saves the selectedImeId in the history, so it
+            // must be updated after the call.
+            bindingController.setSelectedImeId(id);
 
             if (mActivityManagerInternal.isSystemReady()) {
                 Intent intent = new Intent(Intent.ACTION_INPUT_METHOD_CHANGED);
@@ -2943,15 +3125,25 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 intent.putExtra("input_method_id", id);
                 mContext.sendBroadcastAsUser(intent, UserHandle.CURRENT);
             }
-            bindingController.unbindCurrentMethod();
+            bindingController.unbindIme();
             unbindCurrentClientLocked(UnbindReason.SWITCH_IME, userId);
         } finally {
             Binder.restoreCallingIdentity(ident);
         }
     }
 
+    /**
+     * Shows the current bound IME on the current IME client of the user of the given windowToken.
+     *
+     * @param windowToken the token of the IME client window.
+     * @param statsToken  the token tracking the current IME request.
+     * @param forceShow   whether to send a show request even if
+     * {@link ImeVisibilityStateComputer#isInputShown} is {@code true}.
+     * @return            {@code true} if the request was sent to the IME, {@code false} otherwise.
+     */
     // TODO(b/353463205) check callers to see if we can make statsToken @NonNull
-    boolean showCurrentInputInternal(IBinder windowToken, @NonNull ImeTracker.Token statsToken) {
+    boolean showCurrentInputInternal(IBinder windowToken, @NonNull ImeTracker.Token statsToken,
+            boolean forceShow) {
         Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "IMMS.showCurrentInputInternal");
         ImeTracing.getInstance().triggerManagerServiceDump(
                 "InputMethodManagerService#showSoftInput", mDumper);
@@ -2961,7 +3153,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             try {
                 ProtoLog.v(IMMS_DEBUG, "Client requesting input be shown");
                 return showCurrentInputLocked(windowToken, statsToken,
-                        SoftInputShowHideReason.SHOW_SOFT_INPUT, userId);
+                        SoftInputShowHideReason.SHOW_SOFT_INPUT, userId, forceShow);
             } finally {
                 Binder.restoreCallingIdentity(ident);
                 Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
@@ -2979,8 +3171,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             final long ident = Binder.clearCallingIdentity();
             try {
                 ProtoLog.v(IMMS_DEBUG, "Client requesting input be hidden");
-                return hideCurrentInputLocked(windowToken, statsToken,
-                        SoftInputShowHideReason.HIDE_SOFT_INPUT, userId);
+                return hideCurrentInputLocked(windowToken, true /* updateTargetWindow */,
+                        statsToken, SoftInputShowHideReason.HIDE_SOFT_INPUT, userId);
             } finally {
                 Binder.restoreCallingIdentity(ident);
                 Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
@@ -3002,7 +3194,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             @NonNull IConnectionlessHandwritingCallback callback) {
         synchronized (ImfLock.class) {
             final var bindingController = getInputMethodBindingController(userId);
-            if (!bindingController.supportsConnectionlessStylusHandwriting()) {
+            if (!bindingController.getSupportsConnectionlessStylusHandwriting()) {
                 Slog.w(TAG, "Connectionless stylus handwriting mode unsupported by IME.");
                 try {
                     callback.onError(CONNECTIONLESS_HANDWRITING_ERROR_UNSUPPORTED);
@@ -3088,7 +3280,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 final long ident = Binder.clearCallingIdentity();
                 try {
                     final var bindingController = getInputMethodBindingController(userId);
-                    if (!bindingController.supportsStylusHandwriting()) {
+                    if (!bindingController.getSupportsStylusHandwriting()) {
                         Slog.w(TAG,
                                 "Stylus HW unsupported by IME. Ignoring startStylusHandwriting()");
                         return false;
@@ -3112,9 +3304,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                         return false;
                     }
                     ProtoLog.v(IMMS_DEBUG, "Client requesting Stylus Handwriting to be started");
-                    final IInputMethodInvoker curMethod = bindingController.getCurMethod();
-                    if (curMethod != null) {
-                        curMethod.canStartStylusHandwriting(requestId.getAsInt(),
+                    final IInputMethodInvoker curIme = bindingController.getCurIme();
+                    if (curIme != null) {
+                        curIme.canStartStylusHandwriting(requestId.getAsInt(),
                                 connectionlessCallback, cursorAnchorInfo,
                                 isConnectionlessForDelegation);
                         return true;
@@ -3186,11 +3378,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         synchronized (ImfLock.class) {
             final var bindingController = getInputMethodBindingController(userId);
             if (mHwController.isDelegationUsingConnectionlessFlow()) {
-                final IInputMethodInvoker curMethod = bindingController.getCurMethod();
-                if (curMethod == null) {
+                final IInputMethodInvoker curIme = bindingController.getCurIme();
+                if (curIme == null) {
                     return false;
                 }
-                curMethod.commitHandwritingDelegationTextIfAvailable();
+                curIme.commitHandwritingDelegationTextIfAvailable();
                 mHwController.clearPendingHandwritingDelegation();
             } else {
                 startStylusHandwriting(client, true /* acceptingDelegation */);
@@ -3248,10 +3440,21 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         });
     }
 
+    /**
+     * Shows the currently bound IME on the current IME client of the given user.
+     *
+     * @param windowToken the token of the IME client window.
+     * @param statsToken  the token tracking the current IME request.
+     * @param reason      the reason for requesting to show the IME.
+     * @param userId      the ID of the user to show the IME for.
+     * @param forceShow   whether to send a show request even if
+     * {@link ImeVisibilityStateComputer#isInputShown} is {@code true}.
+     * @return            {@code true} if the request was sent to the IME, {@code false} otherwise.
+     */
     @GuardedBy("ImfLock.class")
     private boolean showCurrentInputLocked(IBinder windowToken,
             @NonNull ImeTracker.Token statsToken, @SoftInputShowHideReason int reason,
-            @UserIdInt int userId) {
+            @UserIdInt int userId, boolean forceShow) {
         final var userData = getUserData(userId);
         final var visibilityStateComputer = userData.mVisibilityStateComputer;
         if (!visibilityStateComputer.isAllowedByAccessibilityAndDisplayPolicy()) {
@@ -3265,7 +3468,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
         ImeTracker.forLogging().onProgress(statsToken, ImeTracker.PHASE_SERVER_SYSTEM_READY);
 
-        if (Flags.reportAnimatingInsetsTypes() && visibilityStateComputer.isInputShown()) {
+        if (visibilityStateComputer.isInputShown() && !forceShow) {
             // We already called showSoftInput on the IME, no need to dispatch a new show request.
             ImeTracker.forLogging().onCancelled(statsToken,
                     ImeTracker.PHASE_SERVER_ALREADY_VISIBLE);
@@ -3276,18 +3479,18 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
         // Ensure binding the connection when IME is going to show.
         final var bindingController = userData.mBindingController;
-        bindingController.setCurrentMethodVisible();
-        final IInputMethodInvoker curMethod = bindingController.getCurMethod();
+        bindingController.setImeVisibleOrReconnect();
+        final IInputMethodInvoker curIme = bindingController.getCurIme();
         ImeTracker.forLogging().onCancelled(userData.mCurStatsToken,
                 ImeTracker.PHASE_SERVER_WAIT_IME);
-        final boolean readyToDispatchToIme = curMethod != null && userData.mCurClient != null
+        final boolean readyToDispatchToIme = curIme != null && userData.mCurClient != null
                 && userData.mCurClient.mCurSession != null;
         if (readyToDispatchToIme) {
             ImeTracker.forLogging().onProgress(statsToken, ImeTracker.PHASE_SERVER_HAS_IME);
             userData.mCurStatsToken = null;
 
             maybeReportToolType(userId);
-            performShowIme(windowToken, statsToken, reason, userData);
+            performShowIme(curIme, windowToken, statsToken, reason, userData);
             visibilityStateComputer.setInputShown(true);
             return true;
         } else {
@@ -3300,34 +3503,31 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     /**
      * Performs showing IME on top of the given window.
      *
+     * @param ime            the interface used to make calls on the IME to be shown.
      * @param showInputToken a token that represents the requester to show IME
      * @param statsToken     the token tracking the current IME request
      * @param reason         the reason for requesting to show IME
      * @param userData       the data of the target user when performing show IME
      */
     @GuardedBy("ImfLock.class")
-    void performShowIme(IBinder showInputToken, @NonNull ImeTracker.Token statsToken,
-            @SoftInputShowHideReason int reason, UserData userData) {
-        final var bindingController = userData.mBindingController;
-        final IInputMethodInvoker curMethod = bindingController.getCurMethod();
-        if (curMethod != null) {
-            ProtoLog.v(IMMS_DEBUG,
-                    "Calling %s.showSoftInput(%s) for reason: %s", curMethod,
-                    showInputToken, InputMethodDebug.softInputDisplayReasonToString(reason));
-            // TODO(b/192412909): Check if we can always call onShowHideSoftInputRequested() or not.
-            if (curMethod.showSoftInput(statsToken)) {
-                if (DEBUG_IME_VISIBILITY) {
-                    EventLog.writeEvent(IMF_SHOW_IME,
-                            statsToken.getTag(),
-                            Objects.toString(userData.mImeBindingState.mFocusedWindow),
-                            InputMethodDebug.softInputDisplayReasonToString(reason),
-                            InputMethodDebug.softInputModeToString(
-                                    userData.mImeBindingState.mFocusedWindowSoftInputMode));
-                }
-                // TODO(b/419459695): Check if we still need to pass the input token
-                onShowHideSoftInputRequested(true /* show */, showInputToken, reason,
-                        statsToken, userData.mUserId);
+    void performShowIme(@NonNull IInputMethodInvoker ime, IBinder showInputToken,
+            @NonNull ImeTracker.Token statsToken, @SoftInputShowHideReason int reason,
+            @NonNull UserData userData) {
+        ProtoLog.v(IMMS_DEBUG, "Calling %s.showSoftInput(%s) for reason: %s", ime,
+                showInputToken, InputMethodDebug.softInputDisplayReasonToString(reason));
+        // TODO(b/192412909): Check if we can always call onShowHideSoftInputRequested() or not.
+        if (ime.showSoftInput(statsToken)) {
+            if (DEBUG_IME_VISIBILITY) {
+                EventLog.writeEvent(IMF_SHOW_IME,
+                        statsToken.getTag(),
+                        Objects.toString(userData.mImeBindingState.mFocusedWindow),
+                        InputMethodDebug.softInputDisplayReasonToString(reason),
+                        InputMethodDebug.softInputModeToString(
+                                userData.mImeBindingState.mFocusedWindowSoftInputMode));
             }
+            // TODO(b/419459695): Check if we still need to pass the input token
+            onShowHideSoftInputRequested(true /* show */, showInputToken, reason, statsToken,
+                    userData.mUserId);
         }
     }
 
@@ -3362,20 +3562,31 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         synchronized (ImfLock.class) {
             final int userId = resolveImeUserIdLocked(callingUserId);
             final var userData = getUserData(userId);
+            final var statsToken = createStatsTokenForFocusedClient(false /* show */,
+                    SoftInputShowHideReason.HIDE_SOFT_INPUT, userId);
             hideCurrentInputLocked(userData.mImeBindingState.mFocusedWindow,
+                    true /* updateTargetWindow */, statsToken,
                     SoftInputShowHideReason.HIDE_SOFT_INPUT, userId);
         }
     }
 
+    /**
+     * Hides the IME for the given focused window and user.
+     *
+     * <p>This will also update the {@link ImeTargetWindowState} through
+     * {@link ImeVisibilityStateComputer#requestImeVisibility} if {@code updateTargetWindow} is set.
+     * Otherwise, this will only send the hide signal to the IME without updating the target window
+     * state, such that the requested visibility can be later restored when this window gains focus.
+     *
+     * @param windowToken        the token of the current focused window.
+     * @param updateTargetWindow whether to update the {@link ImeTargetWindowState}.
+     * @param statsToken         the token tracking the IME hide request.
+     * @param reason             the reason for requesting to hide the IME.
+     * @param userId             the ID of the user to hide the IME for.
+     * @return whether the hide request was sent to the IME or not.
+     */
     @GuardedBy("ImfLock.class")
-    private boolean hideCurrentInputLocked(IBinder windowToken, @SoftInputShowHideReason int reason,
-            @UserIdInt int userId) {
-        final var statsToken = createStatsTokenForFocusedClient(false /* show */, reason, userId);
-        return hideCurrentInputLocked(windowToken, statsToken, reason, userId);
-    }
-
-    @GuardedBy("ImfLock.class")
-    private boolean hideCurrentInputLocked(IBinder windowToken,
+    private boolean hideCurrentInputLocked(IBinder windowToken, boolean updateTargetWindow,
             @NonNull ImeTracker.Token statsToken, @SoftInputShowHideReason int reason,
             @UserIdInt int userId) {
         final var userData = getUserData(userId);
@@ -3383,30 +3594,31 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final var visibilityStateComputer = userData.mVisibilityStateComputer;
 
         // There is a chance that IMM#hideSoftInput() is called in a transient state where
-        // IMMS#InputShown is already updated to be true whereas the user's ImeWindowVis is still
-        // waiting to be updated with the new value sent from IME process.  Even in such a transient
-        // state historically we have accepted an incoming call of IMM#hideSoftInput() from the
-        // application process as a valid request, and have even promised such a behavior with CTS
-        // since Android Eclair.  That's why we need to accept IMM#hideSoftInput() even when only
-        // IMMS#InputShown indicates that the software keyboard is shown.
-        // TODO(b/246309664): Clean up IMMS#mImeWindowVis
-        IInputMethodInvoker curMethod = bindingController.getCurMethod();
-        final boolean shouldHideSoftInput = curMethod != null
+        // ImeVisibilityStateComputer#mInputShown is already updated to be true whereas the user's
+        // ImeWindowVis is still waiting to be updated with the new value sent from IME process.
+        // Even in such a transient state historically we have accepted an incoming call of
+        // IMM#hideSoftInput() from the application process as a valid request, and have even
+        // promised such a behavior with CTS since Android Eclair. That's why we need to accept
+        // IMM#hideSoftInput() even when only ImeVisibilityStateComputer#mInputShown indicates that
+        // the software keyboard is shown.
+        final IInputMethodInvoker curIme = bindingController.getCurIme();
+        final boolean shouldHideSoftInput = curIme != null
                 && (visibilityStateComputer.isInputShown()
                 || (bindingController.getImeWindowVis() & InputMethodService.IME_ACTIVE) != 0);
 
-        visibilityStateComputer.requestImeVisibility(windowToken, false);
+        if (updateTargetWindow) {
+            visibilityStateComputer.requestImeVisibility(windowToken, false);
+        }
         if (shouldHideSoftInput) {
-            // The IME will report its visible state again after the following message finally
-            // delivered to the IME process as an IPC.  Hence the inconsistency between
-            // IMMS#mInputShown and the user's ImeWindowVis should be resolved spontaneously in
-            // the final state.
+            // The IME will report its visible state again after the call reaches the IME process as
+            // an IPC. Hence the inconsistency between ImeVisibilityStateComputer#mInputShown and
+            // the user's ImeWindowVis should be resolved spontaneously in the final state.
             ImeTracker.forLogging().onProgress(statsToken, ImeTracker.PHASE_SERVER_SHOULD_HIDE);
-            performHideIme(windowToken, statsToken, reason, userData);
+            performHideIme(curIme, windowToken, statsToken, reason, userData);
         } else {
             ImeTracker.forLogging().onCancelled(statsToken, ImeTracker.PHASE_SERVER_SHOULD_HIDE);
         }
-        bindingController.setCurrentMethodNotVisible();
+        bindingController.unbindVisibleConnection();
         visibilityStateComputer.setInputShown(false);
         // Cancel existing statsToken for show IME as we got a hide request.
         ImeTracker.forLogging().onCancelled(userData.mCurStatsToken,
@@ -3418,38 +3630,31 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     /**
      * Performs hiding IME to the given window
      *
+     * @param ime            the interface used to make calls on the IME to hide.
      * @param hideInputToken a token that represents the requester to hide IME
      * @param statsToken     the token tracking the current IME request
      * @param reason         the reason for requesting to hide IME
      * @param userData       the data of the target user when performing show IME
      */
     @GuardedBy("ImfLock.class")
-    void performHideIme(IBinder hideInputToken, @NonNull ImeTracker.Token statsToken,
-            @SoftInputShowHideReason int reason, UserData userData) {
-        final var bindingController = userData.mBindingController;
-        final IInputMethodInvoker curMethod = bindingController.getCurMethod();
-        if (curMethod != null) {
-            // The IME will report its visible state again after the following message finally
-            // delivered to the IME process as an IPC.  Hence the inconsistency between
-            // IMMS#mInputShown and IMMS#mImeWindowVis should be resolved spontaneously in
-            // the final state.
-            ProtoLog.v(IMMS_DEBUG,
-                    "Calling %s.hideSoftInput(%s) for reason: %s", curMethod, hideInputToken,
-                    InputMethodDebug.softInputDisplayReasonToString(reason));
-            // TODO(b/192412909): Check if we can always call onShowHideSoftInputRequested() or not.
-            if (curMethod.hideSoftInput(statsToken)) {
-                if (DEBUG_IME_VISIBILITY) {
-                    EventLog.writeEvent(IMF_HIDE_IME,
-                            statsToken.getTag(),
-                            Objects.toString(userData.mImeBindingState.mFocusedWindow),
-                            InputMethodDebug.softInputDisplayReasonToString(reason),
-                            InputMethodDebug.softInputModeToString(
-                                    userData.mImeBindingState.mFocusedWindowSoftInputMode));
-                }
-                // TODO(b/419459695): Check if we still need to pass the input token
-                onShowHideSoftInputRequested(false /* show */, hideInputToken, reason,
-                        statsToken, userData.mUserId);
+    void performHideIme(@NonNull IInputMethodInvoker ime, IBinder hideInputToken,
+            @NonNull ImeTracker.Token statsToken, @SoftInputShowHideReason int reason,
+            @NonNull UserData userData) {
+        ProtoLog.v(IMMS_DEBUG, "Calling %s.hideSoftInput(%s) for reason: %s", ime,
+                hideInputToken, InputMethodDebug.softInputDisplayReasonToString(reason));
+        // TODO(b/192412909): Check if we can always call onShowHideSoftInputRequested() or not.
+        if (ime.hideSoftInput(statsToken)) {
+            if (DEBUG_IME_VISIBILITY) {
+                EventLog.writeEvent(IMF_HIDE_IME,
+                        statsToken.getTag(),
+                        Objects.toString(userData.mImeBindingState.mFocusedWindow),
+                        InputMethodDebug.softInputDisplayReasonToString(reason),
+                        InputMethodDebug.softInputModeToString(
+                                userData.mImeBindingState.mFocusedWindowSoftInputMode));
             }
+            // TODO(b/419459695): Check if we still need to pass the input token
+            onShowHideSoftInputRequested(false /* show */, hideInputToken, reason, statsToken,
+                    userData.mUserId);
         }
     }
 
@@ -3473,13 +3678,15 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             @WindowManager.LayoutParams.Flags int windowFlags, @Nullable EditorInfo editorInfo,
             @Nullable IRemoteInputConnection inputConnection,
             @Nullable IRemoteAccessibilityInputConnection remoteAccessibilityInputConnection,
+            @Nullable IRemoteComputerControlInputConnection remoteComputerControlInputConnection,
             int unverifiedTargetSdkVersion, @UserIdInt int userId,
-            @NonNull ImeOnBackInvokedDispatcher imeDispatcher, boolean imeRequestedVisible,
+            @NonNull ResultReceiver imeBackCallbackReceiver, boolean imeRequestedVisible,
             int startInputSeq) {
         final var res = startInputOrWindowGainedFocusWithResult(startInputReason, client,
                 windowToken, startInputFlags, softInputMode, windowFlags, editorInfo,
-                inputConnection, remoteAccessibilityInputConnection, unverifiedTargetSdkVersion,
-                userId, imeDispatcher, imeRequestedVisible);
+                inputConnection, remoteAccessibilityInputConnection,
+                remoteComputerControlInputConnection, unverifiedTargetSdkVersion, userId,
+                imeBackCallbackReceiver, imeRequestedVisible);
         synchronized (ImfLock.class) {
             final ClientState cs = mClientController.getClient(client.asBinder());
             if (cs != null) {
@@ -3504,11 +3711,18 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             @StartInputReason int startInputReason, IInputMethodClient client, IBinder windowToken,
             @StartInputFlags int startInputFlags, @SoftInputModeFlags int softInputMode,
             @WindowManager.LayoutParams.Flags int windowFlags, @Nullable EditorInfo editorInfo,
-            IRemoteInputConnection inputConnection,
-            IRemoteAccessibilityInputConnection remoteAccessibilityInputConnection,
+            @Nullable IRemoteInputConnection inputConnection,
+            @Nullable IRemoteAccessibilityInputConnection remoteAccessibilityInputConnection,
+            @Nullable IRemoteComputerControlInputConnection remoteComputerControlInputConnection,
             int unverifiedTargetSdkVersion, @UserIdInt int userId,
-            @NonNull ImeOnBackInvokedDispatcher imeDispatcher, boolean imeRequestedVisible) {
+            @NonNull ResultReceiver imeBackCallbackReceiver, boolean imeRequestedVisible) {
+        ProtoLog.v(IMMS_DEBUG,
+                "startInputOrWindowGainedFocus: userId=%d callingUserId=%d editorInfo=%s",
+                userId, UserHandle.getCallingUserId(), editorInfo);
         if (UserHandle.getCallingUserId() != userId) {
+            ProtoLog.v(IMMS_DEBUG,
+                    "startInputOrWindowGainedFocus callingUserId != userid (%d != %d)",
+                    UserHandle.getCallingUserId(), userId);
             mContext.enforceCallingOrSelfPermission(
                     Manifest.permission.INTERACT_ACROSS_USERS_FULL, null);
 
@@ -3542,10 +3756,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 final var bindingController = userData.mBindingController;
                 // If the system is not yet ready, we shouldn't be running third party code.
                 if (!mSystemReady) {
-                    return new InputBindResult(
-                            InputBindResult.ResultCode.ERROR_SYSTEM_NOT_READY,
+                    return new InputBindResult(InputBindResult.ResultCode.ERROR_SYSTEM_NOT_READY,
                             null /* method */, null /* accessibilitySessions */, null /* channel */,
-                            bindingController.getSelectedMethodId(),
+                            bindingController.getSelectedImeId(),
                             bindingController.getSequenceNumber(),
                             false /* isInputMethodSuppressingSpellChecker */);
                 }
@@ -3553,26 +3766,22 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 if (cs == null) {
                     throw new IllegalArgumentException("Unknown client " + client.asBinder());
                 }
+                // Keep track on computer control input connection that was last provided by the
+                // client on a particular display.
+                if (mVdmInternal == null) {
+                    mVdmInternal = LocalServices.getService(VirtualDeviceManagerInternal.class);
+                }
+                if (remoteComputerControlInputConnection != null && mVdmInternal != null
+                        && mVdmInternal.isComputerControlDisplay(cs.mSelfReportedDisplayId)) {
+                    userData.mComputerControlInputConnectionMap.put(cs.mSelfReportedDisplayId,
+                            new InputMethodManagerInternal.ComputerControlInputConnectionData(
+                                    remoteComputerControlInputConnection, editorInfo));
+                } else {
+                    userData.mComputerControlInputConnectionMap.remove(
+                            cs.mSelfReportedDisplayId);
+                }
                 final long ident = Binder.clearCallingIdentity();
                 try {
-                    // Verify if IMMS is in the process of switching user.
-                    if (!mConcurrentMultiUserModeEnabled && mUserSwitchHandlerTask != null) {
-                        // There is already an on-going pending user switch task.
-                        final int nextUserId = mUserSwitchHandlerTask.mToUserId;
-                        if (userId == nextUserId) {
-                            scheduleSwitchUserTaskLocked(userId, cs.mClient);
-                            return InputBindResult.USER_SWITCHING;
-                        }
-                        final int[] profileIdsWithDisabled = getProfileIds(mCurrentImeUserId);
-                        for (int profileId : profileIdsWithDisabled) {
-                            if (profileId == userId) {
-                                scheduleSwitchUserTaskLocked(userId, cs.mClient);
-                                return InputBindResult.USER_SWITCHING;
-                            }
-                        }
-                        return InputBindResult.INVALID_USER;
-                    }
-
                     // Ensure that caller's focused window and display parameters are allowed to
                     // display input method.
                     final int imeClientFocus = mWindowManagerInternal.hasInputMethodClientFocus(
@@ -3589,28 +3798,47 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                             // next client receiving focus that has any interest in input will
                             // be calling through here after that change happens.
                             ProtoLog.v(IMMS_DEBUG,
-                                    "Focus gain on non-focused client %s (uid=%s pid=%s)",
+                                    "Focus gain on non-focused client %s (uid=%d pid=%d)",
                                     cs.mClient, cs.mUid, cs.mPid);
                             return InputBindResult.NOT_IME_TARGET_WINDOW;
                         case WindowManagerInternal.ImeClientFocusResult.INVALID_DISPLAY_ID:
                             return InputBindResult.INVALID_DISPLAY_ID;
                     }
 
-                    // Verify if caller is a background user.
-                    if (!mConcurrentMultiUserModeEnabled && userId != mCurrentImeUserId) {
-                        if (ArrayUtils.contains(getProfileIds(mCurrentImeUserId), userId)) {
-                            // cross-profile access is always allowed here to allow
-                            // profile-switching.
-                            scheduleSwitchUserTaskLocked(userId, cs.mClient);
+                    if (!mConcurrentMultiUserModeEnabled) {
+                        // The target user is that of the pending user switch if there is any,
+                        // otherwise it is the current user
+                        final int targetUserId = mUserSwitchHandlerTask != null
+                                ? mUserSwitchHandlerTask.mNewUserId : mCurrentImeUserId;
+                        // Allow this user (potentially requiring a switch) if:
+                        //  * it is the target user OR
+                        //  * it is a profile of the target user.
+                        // If there is a pending user switch to a different full user, and this user
+                        // is a profile of the current full user, then deny it.
+                        final boolean isAllowed = userId == targetUserId
+                                || ArrayUtils.contains(getProfileIds(targetUserId), userId);
+                        if (!isAllowed) {
+                            Slog.w(TAG, "A background user " + userId + " is requesting window."
+                                    + " Hiding IME.");
+                            Slog.w(TAG, "If you need to impersonate a foreground user/profile from"
+                                    + " a background user, use EditorInfo.targetInputMethodUser"
+                                    + " with INTERACT_ACROSS_USERS_FULL permission.");
+                            final var statsToken = createStatsTokenForFocusedClient(
+                                    false /* show */, SoftInputShowHideReason.HIDE_INVALID_USER,
+                                    userId);
+                            hideCurrentInputLocked(userData.mImeBindingState.mFocusedWindow,
+                                    true /* updateTargetWindow */, statsToken,
+                                    SoftInputShowHideReason.HIDE_INVALID_USER, userId);
+                            return InputBindResult.INVALID_USER;
+                        }
+                        // Schedule a pending user switch, and cancel any ongoing one. If we do
+                        // schedule a new one, it must be a profile switch.
+                        if (scheduleSwitchUserTaskLocked(userId, true /* profileSwitch */,
+                                cs.mClient)) {
+                            // Pending user switch scheduled, signal the client to wait.
                             return InputBindResult.USER_SWITCHING;
                         }
-                        Slog.w(TAG, "A background user is requesting window. Hiding IME.");
-                        Slog.w(TAG, "If you need to impersonate a foreground user/profile from"
-                                + " a background user, use EditorInfo.targetInputMethodUser with"
-                                + " INTERACT_ACROSS_USERS_FULL permission.");
-                        hideCurrentInputLocked(userData.mImeBindingState.mFocusedWindow,
-                                SoftInputShowHideReason.HIDE_INVALID_USER, userId);
-                        return InputBindResult.INVALID_USER;
+                        // No pending user switch, already in the right user.
                     }
 
                     if (editorInfo != null && !InputMethodUtils.checkIfPackageBelongsToUid(
@@ -3623,8 +3851,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     result = startInputOrWindowGainedFocusInternalLocked(startInputReason,
                             client, windowToken, startInputFlags, softInputMode, windowFlags,
                             editorInfo, inputConnection, remoteAccessibilityInputConnection,
-                            unverifiedTargetSdkVersion, bindingController, imeDispatcher, cs,
-                            imeRequestedVisible);
+                            unverifiedTargetSdkVersion, bindingController, imeBackCallbackReceiver,
+                            cs, imeRequestedVisible);
                 } finally {
                     Binder.restoreCallingIdentity(ident);
                 }
@@ -3644,6 +3872,80 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
     }
 
+    /**
+     * Returns List of {@link InputMethodInfo} that are allowed for the user
+     * {@link EditorInfo#targetDevicePolicyUser}, {@code null} means all are allowed.
+     * @param editorInfo {@link EditorInfo} of the editor user is interacting with.
+     */
+    @Nullable
+    @GuardedBy("ImfLock.class")
+    private List<InputMethodInfo> getAllowedImesByPolicyLocked(@Nullable EditorInfo editorInfo) {
+        if (!Flags.enforceDevicePolicyIme()) {
+            return null;
+        }
+        if (editorInfo == null || editorInfo.targetDevicePolicyUser == null) {
+            return null;
+        }
+        int dpUserId = editorInfo.targetDevicePolicyUser.getIdentifier();
+        Set<String> allowedImePackages =
+                LocalServices.getService(DevicePolicyManagerInternal.class)
+                        .getPermittedInputMethodPackages(dpUserId);
+        List<InputMethodInfo> allowedImes = getAllowedImesForPackages(allowedImePackages, dpUserId);
+        // The getPermittedInputMethods() method returns null if no DPM restrictions are set for the
+        // user. In this test-only scenario, we proceed with the test-specific IMEs only when we
+        // can confirm no real policy is active. This prevents adb shell commands from circumventing
+        // an otherwise active DPM policy.
+        if (mAllowedImesByPolicyForTest != null && !mAllowedImesByPolicyForTest.isEmpty()
+                && allowedImePackages == null) {
+            mAllowedImesByPolicyForTest.forEach(imi ->
+                    ProtoLog.d(IMMS_DEBUG, "Test-only allowed IME: " + imi.getPackageName())
+            );
+            return mAllowedImesByPolicyForTest;
+        }
+
+        ProtoLog.v(IMMS_DEBUG,
+                "startInputOrWindowGainedFocus editorInfo.targetDevicePolicyUser: %d",
+                editorInfo.targetDevicePolicyUser.getIdentifier());
+        StringBuilder allowedImesLog = new StringBuilder("allowedImes: ");
+        if (allowedImes != null) {
+            allowedImes.forEach(allowedIme ->
+                    allowedImesLog.append(allowedIme.getId()).append(", "));
+        } else {
+            allowedImesLog.append("null");
+        }
+        ProtoLog.d(IMMS_DEBUG, allowedImesLog.toString());
+        return allowedImes;
+    }
+
+    private List<InputMethodInfo> getAllowedImesForPackages(
+            @Nullable Set<String> allowedImePackages, @UserIdInt int dpUserId) {
+        if (allowedImePackages == null) {
+            return null;
+        }
+        mContext.enforceCallingOrSelfPermission(
+                Manifest.permission.INTERACT_ACROSS_USERS_FULL, null);
+        mContext.enforceCallingOrSelfPermission(
+                Manifest.permission.MANAGE_USERS, null);
+        List<InputMethodInfo> allowedImes = null;
+        UserInfo parentUserInfo = UserManager.get(mContext).getProfileParent(dpUserId);
+        List<InputMethodInfo> imes = InputMethodManagerInternal
+                .get().getInputMethodListAsUser(parentUserInfo.id);
+        if (imes == null) {
+            return null;
+        }
+        allowedImes = new ArrayList<>();
+        for (InputMethodInfo ime : imes) {
+            if (ime.isAuxiliaryIme()) {
+                continue;
+            }
+            if (ime.isSystem() || allowedImePackages.contains(ime.getPackageName())) {
+                ProtoLog.d(IMMS_DEBUG, "getAllowedImesForPackages: add " + ime.getPackageName());
+                allowedImes.add(ime);
+            }
+        }
+        return allowedImes;
+    }
+
     @GuardedBy("ImfLock.class")
     @NonNull
     private InputBindResult startInputOrWindowGainedFocusInternalLocked(
@@ -3651,10 +3953,10 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             @NonNull IBinder windowToken, @StartInputFlags int startInputFlags,
             @SoftInputModeFlags int softInputMode,
             @WindowManager.LayoutParams.Flags int windowFlags, EditorInfo editorInfo,
-            IRemoteInputConnection inputContext,
+            @Nullable IRemoteInputConnection inputContext,
             @Nullable IRemoteAccessibilityInputConnection remoteAccessibilityInputConnection,
             int unverifiedTargetSdkVersion, @NonNull InputMethodBindingController bindingController,
-            @NonNull ImeOnBackInvokedDispatcher imeDispatcher, @NonNull ClientState cs,
+            @NonNull ResultReceiver imeBackCallbackReceiver, @NonNull ClientState cs,
             boolean imeRequestedVisible) {
         ProtoLog.v(IMMS_DEBUG, "startInputOrWindowGainedFocusInternalLocked: reason=%s"
                     + " client=%s"
@@ -3663,19 +3965,21 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     + " startInputFlags=%s"
                     + " softInputMode=%s"
                     + " windowFlags=#%s"
-                    + " unverifiedTargetSdkVersion=%s"
+                    + " unverifiedTargetSdkVersion=%d"
                     + " bindingController=%s"
-                    + " imeDispatcher=%s"
+                    + " imeBackCallbackReceiver=%s"
                     + " cs=%s"
-                    + " imeRequestedVisible=%s",
+                    + " imeRequestedVisible=%b",
                 InputMethodDebug.startInputReasonToString(startInputReason), client.asBinder(),
                 inputContext, editorInfo, InputMethodDebug.startInputFlagsToString(startInputFlags),
                 InputMethodDebug.softInputModeToString(softInputMode),
                 Integer.toHexString(windowFlags), unverifiedTargetSdkVersion, bindingController,
-                imeDispatcher, cs, imeRequestedVisible);
+                imeBackCallbackReceiver, cs, imeRequestedVisible);
 
         final int userId = bindingController.getUserId();
         final var userData = getUserData(userId);
+        enforceDevicePolicyLocked(userId, bindingController, editorInfo);
+
         final boolean sameWindowFocused = userData.mImeBindingState.mFocusedWindow == windowToken;
         final boolean isTextEditor = (startInputFlags & StartInputFlags.IS_TEXT_EDITOR) != 0;
         final boolean isStartInputByWindowGainFocus =
@@ -3691,6 +3995,10 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final var visibilityStateComputer = userData.mVisibilityStateComputer;
         visibilityStateComputer.setWindowState(windowToken, targetWindowState);
 
+        if (Flags.delayStartInputWhenWindowWithUnfocusedEditorLaunches() && !sameWindowFocused) {
+            mWindowManagerInternal.updateImeTargetWindow(windowToken);
+        }
+
         if (sameWindowFocused && isTextEditor) {
             ProtoLog.v(IMMS_DEBUG,
                     "Window already focused, ignoring focus gain of: %s editorInfo=%s, token=%s, "
@@ -3700,7 +4008,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             if (editorInfo != null) {
                 return startInputUncheckedLocked(cs, inputContext,
                         remoteAccessibilityInputConnection, editorInfo, startInputFlags,
-                        startInputReason, unverifiedTargetSdkVersion, imeDispatcher,
+                        startInputReason, unverifiedTargetSdkVersion, imeBackCallbackReceiver,
                         bindingController);
             }
             return new InputBindResult(
@@ -3708,8 +4016,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     null, null, null, null, -1, false);
         }
 
-        userData.mImeBindingState = new ImeBindingState(bindingController.getUserId(),
-                windowToken /* focusedWindow */, softInputMode, cs, editorInfo);
+        userData.mImeBindingState = new ImeBindingState(userId, windowToken /* focusedWindow */,
+                softInputMode, cs, editorInfo);
         mFocusedWindowPerceptible.put(windowToken, true);
 
         // We want to start input before showing the IME, but after closing
@@ -3719,51 +4027,62 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         boolean didStart = false;
         InputBindResult res = null;
 
-        final ImeVisibilityResult imeVisRes = visibilityStateComputer.computeState(
-                targetWindowState,
-                isSoftInputModeStateVisibleAllowed(unverifiedTargetSdkVersion, startInputFlags),
-                imeRequestedVisible);
-        if (imeVisRes != null) {
-            final boolean isShow;
-            switch (imeVisRes.getReason()) {
-                case SoftInputShowHideReason.SHOW_RESTORE_IME_VISIBILITY:
-                case SoftInputShowHideReason.SHOW_AUTO_EDITOR_FORWARD_NAV:
-                case SoftInputShowHideReason.SHOW_STATE_VISIBLE_FORWARD_NAV:
-                case SoftInputShowHideReason.SHOW_STATE_ALWAYS_VISIBLE:
-                    isShow = true;
-
-                    if (editorInfo != null) {
-                        res = startInputUncheckedLocked(cs, inputContext,
-                                remoteAccessibilityInputConnection, editorInfo, startInputFlags,
-                                startInputReason, unverifiedTargetSdkVersion,
-                                imeDispatcher, bindingController);
-                        didStart = true;
-                    }
-                    break;
-                default:
-                    isShow = false;
-                    break;
+        @SoftInputShowHideReason
+        final int computedVisibility =
+                visibilityStateComputer.computeState(
+                        targetWindowState,
+                        isSoftInputModeStateVisibleAllowed(
+                                unverifiedTargetSdkVersion, startInputFlags),
+                        imeRequestedVisible);
+        switch (computedVisibility) {
+            case SoftInputShowHideReason.SHOW_RESTORE_IME_VISIBILITY,
+                    SoftInputShowHideReason.SHOW_AUTO_EDITOR_FORWARD_NAV,
+                    SoftInputShowHideReason.SHOW_STATE_VISIBLE_FORWARD_NAV,
+                    SoftInputShowHideReason.SHOW_STATE_ALWAYS_VISIBLE -> {
+                if (editorInfo != null) {
+                    res =
+                            startInputUncheckedLocked(
+                                    cs,
+                                    inputContext,
+                                    remoteAccessibilityInputConnection,
+                                    editorInfo,
+                                    startInputFlags,
+                                    startInputReason,
+                                    unverifiedTargetSdkVersion,
+                                    imeBackCallbackReceiver,
+                                    bindingController);
+                    didStart = true;
+                }
+                final var statsToken =
+                        createStatsTokenForFocusedClient(true, computedVisibility, userId);
+                setImeVisibilityOnFocusedWindowClient(true, userData, statsToken);
             }
-            final var statsToken = createStatsTokenForFocusedClient(isShow, imeVisRes.getReason(),
-                    userId);
-            setImeVisibilityOnFocusedWindowClient(imeVisRes.isVisible(), userData, statsToken);
-            if (imeVisRes.getReason() == SoftInputShowHideReason.HIDE_UNSPECIFIED_WINDOW) {
-                // If focused display changed, we should unbind current method
-                // to make app window in previous display relayout after Ime
-                // window token removed.
-                // Note that we can trust client's display ID as long as it matches
-                // to the display ID obtained from the window.
-                if (cs.mSelfReportedDisplayId != bindingController.getCurTokenDisplayId()) {
-                    bindingController.unbindCurrentMethod();
+            case SoftInputShowHideReason.HIDE_UNSPECIFIED_WINDOW,
+                    SoftInputShowHideReason.HIDE_SAME_WINDOW_FOCUSED_WITHOUT_EDITOR,
+                    SoftInputShowHideReason.HIDE_WINDOW_GAINED_FOCUS_WITHOUT_EDITOR -> {
+                final var statsToken =
+                        createStatsTokenForFocusedClient(false, computedVisibility, userId);
+                setImeVisibilityOnFocusedWindowClient(false, userData, statsToken);
+                if (computedVisibility == SoftInputShowHideReason.HIDE_UNSPECIFIED_WINDOW) {
+                    // If focused display changed, we should unbind the IME
+                    // to make app window in previous display relayout after Ime
+                    // window token removed.
+                    // Note that we can trust client's display ID as long as it matches
+                    // to the display ID obtained from the window.
+                    if (cs.mSelfReportedDisplayId != bindingController.getCurDisplayId()) {
+                        bindingController.unbindIme();
+                    }
                 }
             }
+            case SoftInputShowHideReason.NOT_SET -> {}
+            default -> Slog.wtf(TAG, "Unexpected computed visibility: " + computedVisibility);
         }
         if (!didStart) {
             if (editorInfo != null) {
                 res = startInputUncheckedLocked(cs, inputContext,
                         remoteAccessibilityInputConnection, editorInfo, startInputFlags,
                         startInputReason, unverifiedTargetSdkVersion,
-                        imeDispatcher, bindingController);
+                        imeBackCallbackReceiver, bindingController);
             } else {
                 res = InputBindResult.NULL_EDITOR_INFO;
             }
@@ -3771,13 +4090,78 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         return res;
     }
 
+    /**
+     * Only allow IMEs allowed by DevicePolicy to unlock work profile.
+     */
+    @GuardedBy("ImfLock.class")
+    private void enforceDevicePolicyLocked(
+            @UserIdInt int userId, @NonNull InputMethodBindingController bindingController,
+            @Nullable EditorInfo editorInfo) {
+        if (!Flags.enforceDevicePolicyIme()) {
+            return;
+        }
+
+        final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
+        final String prevSelectedImeId = settings.getSelectedInputMethod();
+        ProtoLog.d(IMMS_DEBUG, "enforceDevicePolicy prevSelectedImeId %s",
+                prevSelectedImeId);
+        // When allowedImes are provided, DevicePolicy must be enforced for selecting IME.
+        // If current IME is not in allowedImes, reselect a new IME based on DevicePolicy.
+        List<InputMethodInfo> allowedImes = getAllowedImesByPolicyLocked(editorInfo);
+        boolean reselectIme = editorInfo != null && allowedImes != null && !allowedImes.isEmpty();
+        if (reselectIme) {
+            for (InputMethodInfo ime : allowedImes) {
+                String imeId = ime.getId();
+                if (prevSelectedImeId.equals(imeId)) {
+                    // current IME is approved. Do nothing.
+                    reselectIme = false;
+                    break;
+                }
+            }
+        }
+
+        if (reselectIme && editorInfo.targetDevicePolicyUser != null) {
+            final int policyUserId = editorInfo.targetDevicePolicyUser.getIdentifier();
+            ProtoLog.d(IMMS_DEBUG, "enforceDevicePolicy for policyUserId " + policyUserId);
+            final InputMethodSettings policyUserSettings =
+                    InputMethodSettingsRepository.get(policyUserId);
+            // first try selecting a system-default IME from allowedImes list.
+            if (!chooseNewDefaultIMELocked(allowedImes, policyUserId)) {
+                ProtoLog.d(IMMS_DEBUG, "enforceDevicePolicy chooseNewDefaultIMELocked"
+                                + " didn't find any active IME, calling enableAllowedIme");
+                // If unable to choose find allowedIme from defaults, enable the first allowed IME.
+                final InputMethodInfo imi = allowedImes.get(0);
+                enableAllowedImeLocked(imi, policyUserSettings);
+                chooseNewIMELocked(imi, policyUserId);
+            }
+            final String newSelectedImeId = policyUserSettings.getSelectedInputMethod();
+            bindingController.setImeIdToRestoreOnNextSession(prevSelectedImeId);
+            ProtoLog.d(IMMS_DEBUG, "enforceDevicePolicy found IME to"
+                    + " enable for policy id: %s and will enabled it for userId: %d",
+                    newSelectedImeId,
+                    userId);
+            setInputMethodLocked(
+                    newSelectedImeId,
+                    policyUserSettings.getSelectedInputMethodSubtypeIndex(newSelectedImeId),
+                    userId);
+        } else if (allowedImes == null
+                && bindingController.getImeIdToRestoreOnNextSession() != null) {
+            // restore user IME when no longer enforced by DevicePolicy.
+            String imeId = bindingController.getImeIdToRestoreOnNextSession();
+            setInputMethodLocked(
+                    imeId,
+                    settings.getSelectedInputMethodSubtypeIndex(imeId),
+                    userId);
+            ProtoLog.d(IMMS_DEBUG, "enforceDevicePolicy restore IME %s",
+                    imeId);
+            bindingController.setImeIdToRestoreOnNextSession(null /* imeId */);
+        }
+    }
+
     @NonNull
     private int[] getProfileIds(@UserIdInt int userId) {
-        if (android.multiuser.Flags.allowSupervisingProfile()) {
-            return mUserManagerInternal.getProfileIds(userId, /* enabledOnly */ false,
-                    /* includeAlwaysVisible */ true);
-        }
-        return mUserManagerInternal.getProfileIds(userId, /* enabledOnly */ false);
+        return mUserManagerInternal.getProfileIds(userId, /* enabledOnly */ false,
+                /* includeAlwaysVisible */ true);
     }
 
     @GuardedBy("ImfLock.class")
@@ -3817,9 +4201,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         if (userId != UserHandle.getUserId(uid)) {
             return false;
         }
-        final var curIntent = getInputMethodBindingController(userId).getCurIntent();
-        if (curIntent != null && InputMethodUtils.checkIfPackageBelongsToUid(
-                mPackageManagerInternal, uid, curIntent.getComponent().getPackageName())) {
+        final var curImeIntent = getInputMethodBindingController(userId).getCurImeIntent();
+        if (curImeIntent != null && InputMethodUtils.checkIfPackageBelongsToUid(
+                mPackageManagerInternal, uid, curImeIntent.getComponent().getPackageName())) {
             return true;
         }
         return false;
@@ -3847,7 +4231,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     ? userData.mCurClient.mSelfReportedDisplayId : DEFAULT_DISPLAY;
             mHandler.post(() -> {
                 synchronized (ImfLock.class) {
-                    showInputMethodPickerLocked(auxiliarySubtypeMode, displayId, userId);
+                    showInputMethodPickerLocked(auxiliarySubtypeMode,
+                            InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT, displayId, userId);
                 }
             });
         }
@@ -3857,23 +4242,53 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             Manifest.permission.INTERACT_ACROSS_USERS_FULL,
             Manifest.permission.WRITE_SECURE_SETTINGS})
     @Override
-    public void showInputMethodPickerFromSystem(int auxiliarySubtypeMode, int displayId) {
-        // Always call subtype picker, because subtype picker is a superset of input method
-        // picker.
+    public void showInputMethodPickerFromSystem(
+            int auxiliarySubtypeMode, @IMPickerEntryPoint int entryPoint, int displayId) {
         mHandler.post(() -> {
             synchronized (ImfLock.class) {
                 final int userId = resolveImeUserIdFromDisplayIdLocked(displayId);
-                showInputMethodPickerLocked(auxiliarySubtypeMode, displayId, userId);
+                showInputMethodPickerLocked(auxiliarySubtypeMode, entryPoint, displayId, userId);
+            }
+        });
+    }
+
+    @IInputMethodManagerImpl.PermissionVerified(allOf = {
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+            Manifest.permission.WRITE_SECURE_SETTINGS})
+    @Override
+    public void toggleInputMethodPickerFromSystem(
+            int auxiliarySubtypeMode, @IMPickerEntryPoint int entryPoint, int displayId) {
+        mHandler.post(() -> {
+            synchronized (ImfLock.class) {
+                final int userId = resolveImeUserIdFromDisplayIdLocked(displayId);
+                toggleInputMethodPickerLocked(auxiliarySubtypeMode, entryPoint, displayId, userId);
+            }
+        });
+    }
+
+    @IInputMethodManagerImpl.PermissionVerified(allOf = {
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+            Manifest.permission.WRITE_SECURE_SETTINGS})
+    @Override
+    public void hideInputMethodPickerFromSystem(int displayId) {
+        mHandler.post(() -> {
+            synchronized (ImfLock.class) {
+                final int userId = resolveImeUserIdFromDisplayIdLocked(displayId);
+                hideInputMethodPickerLocked(userId);
             }
         });
     }
 
     /**
-     * A test API for CTS to make sure that the input method menu is showing.
+     * A test API for CTS to make sure that the input method menu is showing for the given user.
+     *
+     * @param userId the ID of the user to check the menu visibility for.
      */
     @IInputMethodManagerImpl.PermissionVerified(Manifest.permission.TEST_INPUT_METHOD)
-    public boolean isInputMethodPickerShownForTest() {
-        return mMenuController.isShowing();
+    public boolean isInputMethodPickerShownForTest(@UserIdInt int userId) {
+        synchronized (ImfLock.class) {
+            return getUserData(userId).mImeSwitcherMenuVisible;
+        }
     }
 
     @IInputMethodManagerImpl.PermissionVerified(allOf = {
@@ -3904,7 +4319,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             switchToNextInputMethodLocked(false /* onlyCurrentIme */, userData);
         } else {
             showInputMethodPickerFromSystem(
-                    InputMethodManager.SHOW_IM_PICKER_MODE_INCLUDE_AUXILIARY_SUBTYPES, displayId);
+                    InputMethodManager.SHOW_IM_PICKER_MODE_INCLUDE_AUXILIARY_SUBTYPES,
+                    InputMethodManager.IM_PICKER_ENTRY_POINT_DEFAULT, displayId);
         }
     }
 
@@ -3917,8 +4333,37 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final int callingUserId = UserHandle.getCallingUserId();
         synchronized (ImfLock.class) {
             final int userId = resolveImeUserIdLocked(callingUserId);
-            return shouldShowImeSwitcherLocked(
-                    InputMethodService.IME_ACTIVE | InputMethodService.IME_VISIBLE, userId);
+            return shouldShowImeSwitcherButtonLocked(userId);
+        }
+    }
+
+    @IInputMethodManagerImpl.PermissionVerified(allOf = {
+            Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL,
+            Manifest.permission.STATUS_BAR_SERVICE,
+    })
+    @Override
+    public void registerImeSwitcherMenu(@NonNull IImeSwitcherMenu imeSwitcherMenu) {
+        Objects.requireNonNull(imeSwitcherMenu, "imeSwitcherMenu must not be null");
+        final int callingUserId = UserHandle.getCallingUserId();
+        if (callingUserId != UserHandle.USER_SYSTEM && mConcurrentMultiUserModeEnabled) {
+            // Skip registration for non-system user since multi-registration is not supported.
+            // TODO(b/477290989): remove skip logic with support of menu for concurrent multi-user.
+            Slog.w(TAG, "Attempting to register IME Switcher Menu for non-system user");
+            return;
+        }
+        synchronized (ImfLock.class) {
+            if (mImeSwitcherMenu != null) {
+                throw new IllegalArgumentException("IME Switcher Menu already registered");
+            }
+            mImeSwitcherMenu = imeSwitcherMenu;
+            try {
+                imeSwitcherMenu.registerListener(mImeSwitcherMenuListener);
+                imeSwitcherMenu.asBinder().linkToDeath(mImeSwitcherMenuDeathRecipient,
+                        0 /* flags */);
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Failed to register IME Switcher Menu listener", e);
+            }
         }
     }
 
@@ -3950,7 +4395,6 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @GuardedBy("ImfLock.class")
     private boolean switchToPreviousInputMethodLocked(@NonNull UserData userData) {
         final int userId = userData.mUserId;
-        final var bindingController = userData.mBindingController;
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
         final Pair<String, String> lastIme = settings.getLastInputMethodAndSubtype();
         final InputMethodInfo lastImi;
@@ -3959,18 +4403,18 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         } else {
             lastImi = null;
         }
+        final var bindingController = userData.mBindingController;
         final var currentSubtype = bindingController.getCurrentSubtype();
         String targetLastImiId = null;
         int subtypeIndex = NOT_A_SUBTYPE_INDEX;
         if (lastIme != null && lastImi != null) {
-            final boolean imiIdIsSame = lastImi.getId().equals(
-                    bindingController.getSelectedMethodId());
+            final boolean sameIme = lastImi.getId().equals(bindingController.getSelectedImeId());
             final int lastSubtypeHash = Integer.parseInt(lastIme.second);
             final int currentSubtypeHash = currentSubtype == null ? NOT_A_SUBTYPE_INDEX
                     : currentSubtype.hashCode();
             // If the last IME is the same as the current IME and the last subtype is not
             // defined, there is no need to switch to the last IME.
-            if (!imiIdIsSame || lastSubtypeHash != currentSubtypeHash) {
+            if (!sameIme || lastSubtypeHash != currentSubtypeHash) {
                 targetLastImiId = lastIme.first;
                 subtypeIndex = SubtypeUtils.getSubtypeIndexFromHashCode(lastImi, lastSubtypeHash);
             }
@@ -4010,8 +4454,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
 
         if (!TextUtils.isEmpty(targetLastImiId)) {
-            ProtoLog.v(IMMS_DEBUG, "Switch to: %s, %s, from: %s, %s", lastImi.getId(),
-                    lastIme.second, bindingController.getSelectedMethodId(), subtypeIndex);
+            ProtoLog.v(IMMS_DEBUG, "Switch to: %s, %s, from: %s, %d", lastImi.getId(),
+                    lastIme.second, bindingController.getSelectedImeId(), subtypeIndex);
             setInputMethodWithSubtypeIndexLocked(targetLastImiId, subtypeIndex, userId);
             return true;
         } else {
@@ -4024,11 +4468,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     private boolean switchToNextInputMethodLocked(boolean onlyCurrentIme,
             @NonNull UserData userData) {
         final var bindingController = userData.mBindingController;
-        final var currentImi = bindingController.getSelectedMethod();
-        if (currentImi == null) {
+        final InputMethodSettings settings = InputMethodSettingsRepository.get(userData.mUserId);
+        final var selectedImi = settings.getMethodMap().get(bindingController.getSelectedImeId());
+        if (selectedImi == null) {
             return false;
         }
-        final ImeSubtypeListItem nextSubtype = userData.mSwitchingController.getNext(currentImi,
+        final ImeSubtypeListItem nextSubtype = userData.mSwitchingController.getNext(selectedImi,
                 bindingController.getCurrentSubtype(), onlyCurrentIme, false /* forHardware */,
                 MODE_AUTO, true /* forward */);
         if (nextSubtype == null) {
@@ -4043,11 +4488,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @GuardedBy("ImfLock.class")
     private boolean shouldOfferSwitchingToNextInputMethodLocked(@NonNull UserData userData) {
         final var bindingController = userData.mBindingController;
-        final var currentImi = bindingController.getSelectedMethod();
-        if (currentImi == null) {
+        final InputMethodSettings settings = InputMethodSettingsRepository.get(userData.mUserId);
+        final var selectedImi = settings.getMethodMap().get(bindingController.getSelectedImeId());
+        if (selectedImi == null) {
             return false;
         }
-        final ImeSubtypeListItem nextSubtype = userData.mSwitchingController.getNext(currentImi,
+        final ImeSubtypeListItem nextSubtype = userData.mSwitchingController.getNext(selectedImi,
                 bindingController.getCurrentSubtype(), false /* onlyCurrentIme */,
                 false /* forHardware */, MODE_AUTO, true /* forward */);
         return nextSubtype != null;
@@ -4161,7 +4607,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final int callingUid = Binder.getCallingUid();
         final int callingUserId = UserHandle.getCallingUserId();
         return Binder.withCleanCallingIdentity(() -> {
-            final int curTokenDisplayId;
+            final int curDisplayId;
             synchronized (ImfLock.class) {
                 final int userId = resolveImeUserIdLocked(callingUserId);
                 if (!canInteractWithImeLocked(callingUid, client,
@@ -4171,9 +4617,9 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 final var bindingController = getInputMethodBindingController(userId);
                 // This should probably use the caller's display id, but because this is unsupported
                 // and maintained only for compatibility, there's no point in fixing it.
-                curTokenDisplayId = bindingController.getCurTokenDisplayId();
+                curDisplayId = bindingController.getCurDisplayId();
             }
-            return mWindowManagerInternal.getInputMethodWindowVisibleHeight(curTokenDisplayId);
+            return mWindowManagerInternal.getInputMethodWindowVisibleHeight(curDisplayId);
         });
     }
 
@@ -4247,7 +4693,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         // handwriting initialized, lets do it now.
         final var bindingController = getInputMethodBindingController(mCurrentImeUserId);
         if (mHwController.getCurrentRequestId().isEmpty()
-                && bindingController.supportsStylusHandwriting()) {
+                && bindingController.getSupportsStylusHandwriting()) {
             scheduleResetStylusHandwriting();
         }
     }
@@ -4330,7 +4776,107 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             final long ident = Binder.clearCallingIdentity();
             try {
                 ProtoLog.v(IMMS_DEBUG, "Setting stylus window idle timeout");
-                getCurMethodLocked().setStylusWindowIdleTimeoutForTest(timeout);
+                final IInputMethodInvoker curIme = getInputMethodBindingController(
+                        mCurrentImeUserId).getCurIme();
+                if (curIme != null) {
+                    curIme.setStylusWindowIdleTimeoutForTest(timeout);
+                }
+            } finally {
+                Binder.restoreCallingIdentity(ident);
+            }
+        }
+    }
+
+    @Override
+    @IInputMethodManagerImpl.PermissionVerified(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.TEST_INPUT_METHOD,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL})
+    public boolean enableInputMethodForTesting(@NonNull String imeId,
+            @CanBeALL @CanBeCURRENT @UserIdInt int userId) {
+        synchronized (ImfLock.class) {
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                return getEnabledInputMethodsControllerLocked().
+                        enableInputMethodForTesting(imeId, userId);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+    }
+
+    @Override
+    @IInputMethodManagerImpl.PermissionVerified(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.TEST_INPUT_METHOD,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL})
+    public boolean disableInputMethodForTesting(@NonNull String imeId,
+            @CanBeALL @CanBeCURRENT @UserIdInt int userId) {
+        synchronized (ImfLock.class) {
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                return getEnabledInputMethodsControllerLocked()
+                        .disableInputMethodForTesting(imeId, userId);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+    }
+
+    @Override
+    @IInputMethodManagerImpl.PermissionVerified(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.TEST_INPUT_METHOD,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL})
+    public boolean setInputMethodForTesting(@NonNull String imeId,
+            @CanBeALL @CanBeCURRENT @UserIdInt int userId) {
+        synchronized (ImfLock.class) {
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                return getEnabledInputMethodsControllerLocked()
+                        .setInputMethodForTesting(imeId, userId);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+    }
+
+    @Override
+    @IInputMethodManagerImpl.PermissionVerified(allOf = {Manifest.permission.WRITE_SECURE_SETTINGS,
+            Manifest.permission.TEST_INPUT_METHOD,
+            Manifest.permission.INTERACT_ACROSS_USERS_FULL})
+    public void resetInputMethodsForTesting(@CanBeALL @CanBeCURRENT @UserIdInt int userId) {
+        synchronized (ImfLock.class) {
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                getEnabledInputMethodsControllerLocked().resetInputMethodsForTesting(userId);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+        }
+    }
+
+    @BinderThread
+    @IInputMethodManagerImpl.PermissionVerified(Manifest.permission.TEST_INPUT_METHOD)
+    @Override
+    public void setAllowedImesByPolicyForTest(
+            @NonNull IInputMethodClient client, @Nullable List<String> allowedPackages) {
+        final int uid = Binder.getCallingUid();
+        final int callingUserId = UserHandle.getUserId(uid);
+        synchronized (ImfLock.class) {
+            final int userId = resolveImeUserIdLocked(callingUserId);
+            final long ident = Binder.clearCallingIdentity();
+            try {
+                ProtoLog.v(IMMS_DEBUG, "Setting mAllowedImesByPolicyForTest");
+                if (allowedPackages == null) {
+                    mAllowedImesByPolicyForTest = null;
+                    return;
+                }
+                List<InputMethodInfo> imes = InputMethodManagerInternal
+                        .get().getInputMethodListAsUser(userId);
+                mAllowedImesByPolicyForTest = new ArrayList<>(allowedPackages.size());
+                for (InputMethodInfo ime : imes) {
+                    if (allowedPackages.contains(ime.getPackageName())) {
+                        mAllowedImesByPolicyForTest.add(ime);
+                    }
+                }
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }
@@ -4385,11 +4931,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         synchronized (ImfLock.class) {
             final int userId = mCurrentImeUserId;
             final var userData = getUserData(userId);
-            final var bindingController = userData.mBindingController;
             final var visibilityStateComputer = userData.mVisibilityStateComputer;
             final long token = proto.start(fieldId);
-            proto.write(CUR_METHOD_ID, bindingController.getSelectedMethodId());
-            proto.write(CUR_SEQ, bindingController.getSequenceNumber());
             proto.write(CUR_CLIENT, Objects.toString(userData.mCurClient));
             userData.mImeBindingState.dumpDebug(proto, mWindowManagerInternal);
             proto.write(LAST_IME_TARGET_WINDOW_NAME, mWindowManagerInternal.getWindowName(
@@ -4399,17 +4942,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             if (userData.mCurEditorInfo != null) {
                 userData.mCurEditorInfo.dumpDebug(proto, CUR_ATTRIBUTE);
             }
-            proto.write(CUR_ID, bindingController.getCurId());
             visibilityStateComputer.dumpDebug(proto, fieldId);
+            userData.mBindingController.dumpDebug(proto);
             proto.write(IN_FULLSCREEN_MODE, userData.mInFullscreenMode);
-            proto.write(CUR_TOKEN, Objects.toString(bindingController.getCurToken()));
-            proto.write(CUR_TOKEN_DISPLAY_ID, bindingController.getCurTokenDisplayId());
             proto.write(SYSTEM_READY, mSystemReady);
-            proto.write(HAVE_CONNECTION, bindingController.hasMainConnection());
             proto.write(BOUND_TO_METHOD, userData.mBoundToMethod);
             proto.write(IS_INTERACTIVE, mIsInteractive);
-            proto.write(BACK_DISPOSITION, bindingController.getBackDisposition());
-            proto.write(IME_WINDOW_VISIBILITY, bindingController.getImeWindowVis());
             proto.write(CONCURRENT_MULTI_USER_MODE_ENABLED, mConcurrentMultiUserModeEnabled);
             proto.write(PREVENT_IME_STARTUP_UNLESS_TEXT_EDITOR, mPreventImeStartupUnlessTextEditor);
             proto.end(token);
@@ -4421,9 +4959,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     private void notifyUserActionLocked(@NonNull UserData userData) {
         ProtoLog.v(IMMS_DEBUG, "Got the notification of a user action.");
         final var bindingController = userData.mBindingController;
-        final InputMethodInfo imi = bindingController.getSelectedMethod();
-        if (imi != null) {
-            userData.mSwitchingController.onUserAction(imi, bindingController.getCurrentSubtype());
+        final InputMethodSettings settings = InputMethodSettingsRepository.get(userData.mUserId);
+        final var selectedImi = settings.getMethodMap().get(bindingController.getSelectedImeId());
+        if (selectedImi != null) {
+            userData.mSwitchingController.onUserAction(selectedImi,
+                    bindingController.getCurrentSubtype());
         }
     }
 
@@ -4464,101 +5004,125 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             @SoftInputShowHideReason int reason, @Nullable ImeTracker.Token statsToken,
             @UserIdInt int userId) {
         final var userData = getUserData(userId);
-        final var visibilityStateComputer = userData.mVisibilityStateComputer;
-        final IBinder requestToken = visibilityStateComputer.getWindowTokenFrom(requestImeToken,
-                userId);
-        final var bindingController = userData.mBindingController;
+        final IBinder requestToken = userData.mVisibilityStateComputer
+                .getWindowTokenFrom(requestImeToken, userId);
         final WindowManagerInternal.ImeTargetInfo info =
                 mWindowManagerInternal.onToggleImeRequested(
                         show, userData.mImeBindingState.mFocusedWindow, requestToken,
-                        bindingController.getCurTokenDisplayId());
+                        userData.mBindingController.getCurDisplayId());
         mSoftInputShowHideHistory.addEntry(new SoftInputShowHideHistory.Entry(
                 userData.mImeBindingState.mFocusedWindowClient,
                 userData.mImeBindingState.mFocusedWindowEditorInfo, info.mFocusedWindowName,
                 userData.mImeBindingState.mFocusedWindowSoftInputMode, reason,
                 userData.mInFullscreenMode, info.mRequestWindowName, info.mImeLayeringTargetName,
-                info.mImeInputTargetName, info.mImeControlTargetName, info.mImeSurfaceParentName,
-                userId));
+                info.mImeInputTargetName, info.mImeControlTargetName, info.mImeParentName, userId));
 
         if (statsToken != null) {
             mImeTrackerService.onImmsUpdate(statsToken, info.mRequestWindowName);
         }
     }
 
+    @VisibleForTesting
     @BinderThread
     @GuardedBy("ImfLock.class")
-    private void hideMySoftInputLocked(@NonNull ImeTracker.Token statsToken,
-            @NonNull UserData userData) {
-        userData.mCurClient.mClient.setImeVisibility(false, statsToken);
-        // TODO(b/322992891) we will loose the flags here: Deprecate IMM.HideFlags
-        setImeVisibilityOnFocusedWindowClient(false, userData, statsToken);
+    void setMyImeVisibilityLocked(
+            boolean visible, @NonNull ImeTracker.Token statsToken, @NonNull UserData userData) {
+        if (userData.mImeBindingState.mFocusedWindowClient != null
+                && userData.mImeBindingState.mFocusedWindowClient != userData.mCurClient) {
+            Slog.e(
+                    TAG,
+                    "Clients differ in setMyImeVisibilityLocked; visible: "
+                            + visible
+                            + ", mCurClient: "
+                            + userData.mCurClient
+                            + ", mFocusedWindowClient: "
+                            + userData.mImeBindingState.mFocusedWindowClient);
+        }
+
+        if (Flags.setSelfVisibilityOnlyOnce()) {
+            setImeVisibilityOnFocusedWindowClient(visible, userData, statsToken);
+            return;
+        }
+
+        if (userData.mCurClient != null) {
+            userData.mCurClient.mClient.setImeVisibility(visible, statsToken);
+            setImeVisibilityOnFocusedWindowClient(visible, userData, statsToken);
+        } else {
+            ImeTracker.forLogging()
+                    .onFailed(statsToken, ImeTracker.PHASE_SERVER_SET_VISIBILITY_ON_FOCUSED_WINDOW);
+        }
     }
 
-    @BinderThread
     @GuardedBy("ImfLock.class")
-    private void showMySoftInputLocked(@NonNull ImeTracker.Token statsToken,
-            @NonNull UserData userData) {
-        userData.mCurClient.mClient.setImeVisibility(true, statsToken);
-        // TODO(b/322992891) we will loose the flags here: Deprecate IMM.ShowFlags
-        setImeVisibilityOnFocusedWindowClient(true, userData, statsToken);
-    }
-
-    @GuardedBy("ImfLock.class")
-    void setEnabledSessionLocked(SessionState session, @NonNull UserData userData) {
+    private void setEnabledSessionLocked(SessionState session, @NonNull UserData userData) {
         if (userData.mEnabledSession != session) {
             if (userData.mEnabledSession != null && userData.mEnabledSession.mSession != null) {
                 ProtoLog.v(IMMS_DEBUG, "Disabling: " + userData.mEnabledSession);
-                userData.mEnabledSession.mMethod.setSessionEnabled(
-                        userData.mEnabledSession.mSession, false);
+                userData.mEnabledSession.mIme.setSessionEnabled(userData.mEnabledSession.mSession,
+                        false /* enabled */);
             }
             userData.mEnabledSession = session;
             if (userData.mEnabledSession != null && userData.mEnabledSession.mSession != null) {
                 ProtoLog.v(IMMS_DEBUG, "Enabling: " + userData.mEnabledSession);
-                userData.mEnabledSession.mMethod.setSessionEnabled(
-                        userData.mEnabledSession.mSession, true);
+                userData.mEnabledSession.mIme.setSessionEnabled(userData.mEnabledSession.mSession,
+                        true /* enabled */);
             }
         }
     }
 
     @GuardedBy("ImfLock.class")
-    void setEnabledSessionForAccessibilityLocked(
+    private void setEnabledSessionForAccessibilityLocked(
             @NonNull SparseArray<AccessibilitySessionState> accessibilitySessions,
             @NonNull UserData userData) {
-        // mEnabledAccessibilitySessions could the same object as accessibilitySessions.
-        SparseArray<IAccessibilityInputMethodSession> disabledSessions = new SparseArray<>();
-        for (int i = 0; i < userData.mEnabledAccessibilitySessions.size(); i++) {
-            if (!accessibilitySessions.contains(userData.mEnabledAccessibilitySessions.keyAt(i))) {
-                AccessibilitySessionState sessionState =
-                        userData.mEnabledAccessibilitySessions.valueAt(i);
-                if (sessionState != null) {
-                    disabledSessions.append(userData.mEnabledAccessibilitySessions.keyAt(i),
-                            sessionState.mSession);
-                }
-            }
+        if (accessibilitySessions.contentEquals(userData.mEnabledAccessibilitySessions)) {
+            return;
         }
-        if (disabledSessions.size() > 0) {
-            AccessibilityManagerInternal.get().setImeSessionEnabled(disabledSessions,
-                    false);
-        }
-        SparseArray<IAccessibilityInputMethodSession> enabledSessions = new SparseArray<>();
+
+        setEnabledSessionForAccessibilityInternalLocked(
+                /* sessionsToUpdate= */ userData.mEnabledAccessibilitySessions,
+                /* sessionsExcluded= */ accessibilitySessions,
+                /* enabled= */ false);
+        setEnabledSessionForAccessibilityInternalLocked(
+                /* sessionsToUpdate= */ accessibilitySessions,
+                /* sessionsExcluded= */ userData.mEnabledAccessibilitySessions,
+                /* enabled= */ true);
+
+        userData.mEnabledAccessibilitySessions.clear();
         for (int i = 0; i < accessibilitySessions.size(); i++) {
-            if (!userData.mEnabledAccessibilitySessions.contains(accessibilitySessions.keyAt(i))) {
-                AccessibilitySessionState sessionState = accessibilitySessions.valueAt(i);
-                if (sessionState != null) {
-                    enabledSessions.append(accessibilitySessions.keyAt(i), sessionState.mSession);
-                }
-            }
+            userData.mEnabledAccessibilitySessions.put(
+                    accessibilitySessions.keyAt(i), accessibilitySessions.valueAt(i));
         }
-        if (enabledSessions.size() > 0) {
-            AccessibilityManagerInternal.get().setImeSessionEnabled(enabledSessions,
-                    true);
-        }
-        userData.mEnabledAccessibilitySessions = accessibilitySessions;
     }
 
     @GuardedBy("ImfLock.class")
-    private void showInputMethodPickerLocked(int auxiliarySubtypeMode, int displayId,
-            @UserIdInt int userId) {
+    private void setEnabledSessionForAccessibilityInternalLocked(
+            @NonNull SparseArray<AccessibilitySessionState> sessionsToUpdate,
+            @NonNull SparseArray<AccessibilitySessionState> sessionsExcluded,
+            boolean enabled) {
+        final int size = sessionsToUpdate.size();
+        final var sessionsToNotify = new SparseArray<IAccessibilityInputMethodSession>(size);
+        for (int i = 0; i < size; i++) {
+            final AccessibilitySessionState sessionState = sessionsToUpdate.valueAt(i);
+            if (sessionState == null) {
+                continue;
+            }
+            final int a11yServiceId = sessionsToUpdate.keyAt(i);
+            if (sessionsExcluded.get(a11yServiceId) != sessionState) {
+                sessionsToNotify.append(a11yServiceId, sessionState.mSession);
+            }
+        }
+        if (sessionsToNotify.size() > 0) {
+            AccessibilityManagerInternal.get().setImeSessionEnabled(sessionsToNotify, enabled);
+        }
+    }
+
+    @GuardedBy("ImfLock.class")
+    private void showInputMethodPickerLocked(int auxiliarySubtypeMode,
+            @IMPickerEntryPoint int entryPoint, int displayId, @UserIdInt int userId) {
+        if (mImeSwitcherMenu == null) {
+            Slog.w(TAG, "Show IME switcher menu failed, no SystemUI connection.");
+            return;
+        }
         final var userData = getUserData(userId);
         final boolean showAuxSubtypes;
         switch (auxiliarySubtypeMode) {
@@ -4582,11 +5146,6 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         if (DEBUG && isScreenLocked && showAuxSubtypes) {
             Slog.w(TAG, "Auxiliary subtypes are not allowed to be shown in lock screen.");
         }
-        final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
-        final String lastInputMethodId = settings.getSelectedInputMethod();
-        final int lastInputMethodSubtypeIndex =
-                settings.getSelectedInputMethodSubtypeIndex(lastInputMethodId);
-
         final List<ImeSubtypeListItem> items = userData.mSwitchingController
                 .getItems(true /* forMenu */, includeAuxiliary);
         if (items.isEmpty()) {
@@ -4597,25 +5156,72 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             return;
         }
 
-        ProtoLog.v(IMMS_DEBUG, "Show IME switcher menu, showAuxSubtypes=%s displayId=%s"
-                        + " preferredInputMethodId=%s preferredInputMethodSubtypeIndex=%s",
-                showAuxSubtypes, displayId, lastInputMethodId, lastInputMethodSubtypeIndex);
+        final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
+        final String selectedImeId = settings.getSelectedInputMethod();
+        int selectedSubtypeIndex = settings.getSelectedInputMethodSubtypeIndex(selectedImeId);
+        ProtoLog.v(IMMS_DEBUG, "Show IME switcher menu, showAuxSubtypes=%b displayId=%d"
+                        + " selectedImeId=%s selectedSubtypeIndex=%d", showAuxSubtypes, displayId,
+                selectedImeId, selectedSubtypeIndex);
 
-        int selectedSubtypeIndex = lastInputMethodSubtypeIndex;
         if (selectedSubtypeIndex == NOT_A_SUBTYPE_INDEX) {
             // TODO(b/351124299): Check if this fallback logic is still necessary.
             final var bindingController = getInputMethodBindingController(userId);
             final var curSubtype = bindingController.getCurrentInputMethodSubtype();
             if (curSubtype != null) {
-                final var curMethodId = bindingController.getSelectedMethodId();
-                final var curImi = settings.getMethodMap().get(curMethodId);
-                selectedSubtypeIndex = SubtypeUtils.getSubtypeIndexFromHashCode(
-                        curImi, curSubtype.hashCode());
+                final var selectedImi = settings.getMethodMap()
+                        .get(bindingController.getSelectedImeId());
+                selectedSubtypeIndex = SubtypeUtils.getSubtypeIndexFromHashCode(selectedImi,
+                        curSubtype.hashCode());
             }
         }
 
-        mMenuController.show(items, lastInputMethodId, selectedSubtypeIndex, isScreenLocked,
-                displayId, userId);
+        final var menuItems = new ArrayList<IImeSwitcherMenu.Item>();
+        for (int i = 0; i < items.size(); i++) {
+            final var item = items.get(i);
+            final var menuItem = new IImeSwitcherMenu.Item();
+            menuItem.imeName = item.mImeName;
+            menuItem.subtypeName = item.mSubtypeName;
+            menuItem.subtypeShortLabel = item.mSubtypeShortLabel;
+            menuItem.subtypeIconResId = item.mSubtypeIconResId;
+            menuItem.layoutName = item.mLayoutName;
+            menuItem.imeId = item.mImi.getId();
+            menuItem.imePackageName = item.mImi.getPackageName();
+            menuItem.subtypeIndex = item.mSubtypeIndex;
+            menuItems.add(menuItem);
+        }
+
+        final var selectedImi = settings.getMethodMap().get(selectedImeId);
+        final var selectedImeSettingsIntent = selectedImi != null
+                ? selectedImi.createImeLanguageSettingsActivityIntent() : null;
+        try {
+            mImeSwitcherMenu.show(ImeSwitcherMenuItemSafeList.create(menuItems),
+                    selectedImeId, selectedSubtypeIndex, selectedImeSettingsIntent,
+                    isScreenLocked, entryPoint, displayId, userId);
+        } catch (RemoteException e) {
+            Slog.w(TAG, "Failed show IME Switcher Menu for user: " + userId
+                    + " on display: " + displayId, e);
+        }
+    }
+
+    @GuardedBy("ImfLock.class")
+    private void toggleInputMethodPickerLocked(int auxiliarySubtypeMode,
+            @IMPickerEntryPoint int entryPoint, int displayId, @UserIdInt int userId) {
+        if (getUserData(userId).mImeSwitcherMenuVisible) {
+            hideInputMethodPickerLocked(userId);
+        } else {
+            showInputMethodPickerLocked(auxiliarySubtypeMode, entryPoint, displayId, userId);
+        }
+    }
+
+    @GuardedBy("ImfLock.class")
+    private void hideInputMethodPickerLocked(@UserIdInt int userId) {
+        if (mImeSwitcherMenu != null) {
+            try {
+                mImeSwitcherMenu.hide(userId);
+            }  catch (RemoteException e) {
+                Slog.w(TAG, "Failed to hide IME Switcher Menu for user: " + userId, e);
+            }
+        }
     }
 
     @SuppressWarnings("unchecked")
@@ -4698,12 +5304,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 synchronized (ImfLock.class) {
                     final var bindingController =
                             getInputMethodBindingController(mCurrentImeUserId);
-                    if (bindingController.supportsStylusHandwriting()
-                            && bindingController.getCurMethod() != null
+                    if (bindingController.getSupportsStylusHandwriting()
+                            && bindingController.getCurIme() != null
                             && hasSupportedStylusLocked()) {
                         Slog.d(TAG, "Initializing Handwriting Spy");
-                        mHwController.initializeHandwritingSpy(
-                                bindingController.getCurTokenDisplayId());
+                        mHwController.initializeHandwritingSpy(bindingController.getCurDisplayId());
                     } else {
                         mHwController.reset();
                     }
@@ -4725,15 +5330,15 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 synchronized (ImfLock.class) {
                     final var userData = handwritingRequest.userData;
                     final var bindingController = userData.mBindingController;
-                    IInputMethodInvoker curMethod = bindingController.getCurMethod();
-                    if (curMethod == null || userData.mImeBindingState.mFocusedWindow == null) {
+                    final IInputMethodInvoker curIme = bindingController.getCurIme();
+                    if (curIme == null || userData.mImeBindingState.mFocusedWindow == null) {
                         return true;
                     }
                     final HandwritingModeController.HandwritingSession session =
                             mHwController.startHandwritingSession(
                                     handwritingRequest.requestId,
                                     handwritingRequest.pid,
-                                    bindingController.getCurMethodUid(),
+                                    bindingController.getCurImeUid(),
                                     userData.mImeBindingState.mFocusedWindow);
                     if (session == null) {
                         Slog.e(TAG,
@@ -4741,7 +5346,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                         return true;
                     }
 
-                    if (!curMethod.startStylusHandwriting(session.getRequestId(),
+                    if (!curIme.startStylusHandwriting(session.getRequestId(),
                             session.getHandwritingChannel(), session.getRecordedEvents())) {
                         // When failed to issue IPCs, re-initialize handwriting state.
                         Slog.w(TAG, "Resetting handwriting mode.");
@@ -4751,17 +5356,19 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 return true;
             case MSG_FINISH_HANDWRITING:
                 synchronized (ImfLock.class) {
-                    IInputMethodInvoker curMethod = getCurMethodLocked();
-                    if (curMethod != null && mHwController.getCurrentRequestId().isPresent()) {
-                        curMethod.finishStylusHandwriting();
+                    final IInputMethodInvoker curIme = getInputMethodBindingController(
+                            mCurrentImeUserId).getCurIme();
+                    if (curIme != null && mHwController.getCurrentRequestId().isPresent()) {
+                        curIme.finishStylusHandwriting();
                     }
                 }
                 return true;
             case MSG_REMOVE_HANDWRITING_WINDOW:
                 synchronized (ImfLock.class) {
-                    IInputMethodInvoker curMethod = getCurMethodLocked();
-                    if (curMethod != null) {
-                        curMethod.removeStylusHandwritingWindow();
+                    final IInputMethodInvoker curIme = getInputMethodBindingController(
+                            mCurrentImeUserId).getCurIme();
+                    if (curIme != null) {
+                        curIme.removeStylusHandwritingWindow();
                     }
                 }
                 return true;
@@ -4794,7 +5401,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 return;
             }
             if (mImePlatformCompatUtils.shouldUseSetInteractiveProtocol(
-                    bindingController.getCurMethodUid())) {
+                    bindingController.getCurImeUid())) {
                 // Apply IME screenshot visibility before notifying the client, as it could dismiss
                 // the IME.
                 final var visibilityStateComputer = userData.mVisibilityStateComputer;
@@ -4815,7 +5422,27 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     }
 
     @GuardedBy("ImfLock.class")
-    private boolean chooseNewDefaultIMELocked(@UserIdInt int userId) {
+    private boolean chooseNewDefaultIMELocked(
+            @Nullable List<InputMethodInfo> allowedImes, @UserIdInt int userId) {
+        final InputMethodInfo imi = InputMethodInfoUtils.getMostApplicableDefaultIME(allowedImes);
+        if (imi != null) {
+            ProtoLog.v(IMMS_DEBUG, "New default IME was selected: %s", imi.getId());
+            resetSelectedInputMethodAndSubtypeLocked(imi.getId(), userId);
+            return true;
+        }
+
+        return false;
+    }
+
+    @GuardedBy("ImfLock.class")
+    private void chooseNewIMELocked(
+            @NonNull InputMethodInfo imi, @UserIdInt int userId) {
+        ProtoLog.v(IMMS_DEBUG, "New DP-allowed IME was selected: %s", imi.getId());
+        resetSelectedInputMethodAndSubtypeLocked(imi.getId(), userId);
+    }
+
+    @GuardedBy("ImfLock.class")
+    boolean chooseNewDefaultIMELocked(@UserIdInt int userId) {
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
         final InputMethodInfo imi = InputMethodInfoUtils.getMostApplicableDefaultIME(
                 settings.getEnabledInputMethodList());
@@ -4829,7 +5456,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     }
 
     @NonNull
-    static RawInputMethodMap queryRawInputMethodServiceMap(Context context, @UserIdInt int userId) {
+    static RawInputMethodMap queryRawInputMethodServiceMap(Context context, @UserIdInt int userId,
+            boolean isSafeMode) {
         final Context userAwareContext = context.getUserId() == userId
                 ? context
                 : context.createContextAsUser(UserHandle.of(userId), 0 /* flags */);
@@ -4853,49 +5481,61 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final List<String> enabledInputMethodList =
                 InputMethodUtils.getEnabledInputMethodIdsForFiltering(context, userId);
 
-        return filterInputMethodServices(enabledInputMethodList, userAwareContext, services);
+        return filterInputMethodServices(enabledInputMethodList, userAwareContext, services,
+                isSafeMode);
     }
 
     @NonNull
     static RawInputMethodMap filterInputMethodServices(
             List<String> enabledInputMethodList, Context userAwareContext,
-            List<ResolveInfo> services) {
+            List<ResolveInfo> services, boolean isSafeMode) {
         final ArrayMap<String, Integer> imiPackageCount = new ArrayMap<>();
         final ArrayMap<String, InputMethodInfo> methodMap = new ArrayMap<>(services.size());
+
+        ProtoLog.v(IMMS_DEBUG, "Filtering input methods for userId %d",
+                userAwareContext.getUserId());
 
         for (int i = 0; i < services.size(); ++i) {
             ResolveInfo ri = services.get(i);
             ServiceInfo si = ri.serviceInfo;
             final String imeId = InputMethodInfo.computeId(ri);
+
             if (!android.Manifest.permission.BIND_INPUT_METHOD.equals(si.permission)) {
-                Slog.w(TAG, "Skipping input method " + imeId
+                Slog.w(TAG, "Skipping an input method " + imeId
                         + ": it does not require the permission "
                         + android.Manifest.permission.BIND_INPUT_METHOD);
                 continue;
             }
 
-            ProtoLog.v(IMMS_DEBUG, "Checking %s", imeId);
+            // When in safe mode, non system IMEs will be disabled.
+            if (isSafeMode && !si.applicationInfo.isSystemApp()) {
+                Slog.w(TAG, "Skipping an input method " + imeId
+                        + ": it is not a system app and the system is in safe mode.");
+                continue;
+            }
+
+            // The number of service is at most MAX_IMES_PER_PACKAGE for each package unless
+            // it's a system app or it's explicitly enabled.
+            final String packageName = si.packageName;
+            final int imiCountInPkg = imiPackageCount.getOrDefault(packageName, 0);
+            if (!si.applicationInfo.isSystemApp() && !enabledInputMethodList.contains(imeId)
+                    && imiCountInPkg >= InputMethodInfo.MAX_IMES_PER_PACKAGE) {
+                Slog.w(TAG,
+                        "Skipping an input method " + imeId + ": too many services in a package.");
+                continue;
+            }
 
             try {
                 final InputMethodInfo imi = new InputMethodInfo(userAwareContext, ri,
                         Collections.emptyList());
                 if (imi.isVrOnly()) {
-                    continue;  // Skip VR-only IME, which isn't supported for now.
+                    // Skip VR-only IME, which isn't supported for now.
+                    Slog.w(TAG, "Skipping an input method " + imeId + ": it is VR-only.");
+                    continue;
                 }
-                final String packageName = si.packageName;
-                // only include IMEs which are from the system, enabled, or below the threshold
-                if (si.applicationInfo.isSystemApp() || enabledInputMethodList.contains(imi.getId())
-                        || imiPackageCount.getOrDefault(packageName, 0)
-                        < InputMethodInfo.MAX_IMES_PER_PACKAGE) {
-                    imiPackageCount.put(packageName,
-                            1 + imiPackageCount.getOrDefault(packageName, 0));
-
-                    methodMap.put(imi.getId(), imi);
-                    ProtoLog.v(IMMS_DEBUG, "Found an input method %s", imi);
-                } else {
-                    ProtoLog.v(IMMS_DEBUG, "Found an input method, but ignored due threshold: %s",
-                            imi);
-                }
+                methodMap.put(imi.getId(), imi);
+                imiPackageCount.put(packageName, imiCountInPkg + 1);
+                ProtoLog.v(IMMS_DEBUG, "Found an input method %s", imi);
             } catch (Exception e) {
                 Slog.wtf(TAG, "Unable to load input method " + imeId, e);
             }
@@ -4906,8 +5546,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     @GuardedBy("ImfLock.class")
     void postInputMethodSettingUpdatedLocked(boolean resetDefaultEnabledIme,
             @UserIdInt int userId) {
-        ProtoLog.v(IMMS_DEBUG, "--- re-buildInputMethodList reset = %s"
-                    + " \n ------ caller=%s", resetDefaultEnabledIme, Debug.getCallers(10));
+        ProtoLog.v(IMMS_DEBUG, "--- re-buildInputMethodList reset = %b"
+                + " \n ------ caller=%s", resetDefaultEnabledIme, Debug.getCallers(10));
         if (!mSystemReady) {
             Slog.e(TAG, "buildInputMethodListLocked is not allowed until system is ready");
             return;
@@ -4944,27 +5584,19 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
 
         if (resetDefaultEnabledIme || reenableMinimumNonAuxSystemImes) {
-            final ArrayList<InputMethodInfo> defaultEnabledIme =
-                    InputMethodInfoUtils.getDefaultEnabledImes(mContext, settings.getMethodList(),
-                            reenableMinimumNonAuxSystemImes);
-            final int numImes = defaultEnabledIme.size();
-            for (int i = 0; i < numImes; ++i) {
-                final InputMethodInfo imi = defaultEnabledIme.get(i);
-                ProtoLog.v(IMMS_DEBUG, "--- enable ime = %s", imi);
-                setInputMethodEnabledLocked(imi.getId(), true, userId);
-            }
+            reenableImesLocked(reenableMinimumNonAuxSystemImes, settings);
         }
 
-        final String defaultImiId = settings.getSelectedInputMethod();
-        if (!TextUtils.isEmpty(defaultImiId)) {
-            if (!settings.getMethodMap().containsKey(defaultImiId)) {
-                Slog.w(TAG, "Default IME is uninstalled. Choose new default IME.");
+        final String selectedImeId = settings.getSelectedInputMethod();
+        if (!TextUtils.isEmpty(selectedImeId)) {
+            if (!settings.getMethodMap().containsKey(selectedImeId)) {
+                Slog.w(TAG, "Selected IME is uninstalled. Choose new default IME.");
                 if (chooseNewDefaultIMELocked(userId)) {
                     updateInputMethodsFromSettingsLocked(true, userId);
                 }
             } else {
                 // Double check that the default IME is certainly enabled.
-                setInputMethodEnabledLocked(defaultImiId, true, userId);
+                setInputMethodEnabledLocked(selectedImeId, true, userId);
             }
         }
 
@@ -4982,21 +5614,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     }
 
     @GuardedBy("ImfLock.class")
-    void sendOnNavButtonFlagsChangedToAllImesLocked() {
-        for (int userId : mUserManagerInternal.getUserIds()) {
-            sendOnNavButtonFlagsChangedLocked(getUserData(userId));
-        }
-    }
-
-    @GuardedBy("ImfLock.class")
     void sendOnNavButtonFlagsChangedLocked(@NonNull UserData userData) {
-        final var bindingController = userData.mBindingController;
-        final IInputMethodInvoker curMethod = bindingController.getCurMethod();
-        if (curMethod == null) {
-            // No need to send the data if the IME is not yet bound.
-            return;
+        final IInputMethodInvoker curIme = userData.mBindingController.getCurIme();
+        if (curIme != null) {
+            curIme.onNavButtonFlagsChanged(getInputMethodNavButtonFlagsLocked(userData));
         }
-        curMethod.onNavButtonFlagsChanged(getInputMethodNavButtonFlagsLocked(userData));
     }
 
     @WorkerThread
@@ -5039,13 +5661,31 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         if (TextUtils.equals(currentDefaultVoiceImeId, newSystemVoiceIme.getId())) {
             return;
         }
-        ProtoLog.v(IMMS_DEBUG, "Enabling the default Voice IME: %s userId: %s", newSystemVoiceIme,
+        ProtoLog.v(IMMS_DEBUG, "Enabling the default Voice IME: %s userId: %d", newSystemVoiceIme,
                 userId);
         setInputMethodEnabledLocked(newSystemVoiceIme.getId(), true, userId);
         settings.putDefaultVoiceInputMethod(newSystemVoiceIme.getId());
     }
 
-    // ----------------------------------------------------------------------
+    private void reenableImesLocked(
+            boolean reenableMinimumNonAuxSystemImesOnly, @NonNull InputMethodSettings settings) {
+        final ArrayList<InputMethodInfo> defaultEnabledImes =
+                InputMethodInfoUtils.getDefaultEnabledImes(mContext, settings.getMethodList(),
+                        reenableMinimumNonAuxSystemImesOnly);
+        final int numImes = defaultEnabledImes.size();
+        for (int i = 0; i < numImes; ++i) {
+            final InputMethodInfo imi = defaultEnabledImes.get(i);
+            ProtoLog.v(IMMS_DEBUG, "--- enable ime = %s", imi);
+            setInputMethodEnabledLocked(imi.getId(), true, settings.getUserId());
+        }
+    }
+
+    @GuardedBy("ImfLock.class")
+    private void enableAllowedImeLocked(
+            @NonNull InputMethodInfo allowedIme, @NonNull InputMethodSettings settings) {
+        ProtoLog.v(IMMS_DEBUG, "--- enable DP-allowed ime = %s", allowedIme);
+        setInputMethodEnabledLocked(allowedIme.getId(), true /* enabled */, settings.getUserId());
+    }
 
     /**
      * Enable or disable the given IME by updating {@link Settings.Secure#ENABLED_INPUT_METHODS}.
@@ -5057,7 +5697,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      * @return {@code true} if the IME was previously enabled
      */
     @GuardedBy("ImfLock.class")
-    private boolean setInputMethodEnabledLocked(String id, boolean enabled, @UserIdInt int userId) {
+    boolean setInputMethodEnabledLocked(
+            @NonNull String id, boolean enabled, @UserIdInt int userId) {
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
         if (enabled) {
             final String enabledImeIdsStr = settings.getEnabledInputMethodsStr();
@@ -5078,10 +5719,10 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             if (settings.buildAndPutEnabledInputMethodsStrRemovingId(
                     builder, enabledInputMethodsList, id)) {
                 final var bindingController = getInputMethodBindingController(userId);
-                if (bindingController.getDeviceIdToShowIme() == DEVICE_ID_DEFAULT) {
+                if (bindingController.getDeviceId() == DEVICE_ID_DEFAULT) {
                     // Disabled input method is currently selected, switch to another one.
-                    final String selId = settings.getSelectedInputMethod();
-                    if (id.equals(selId) && !chooseNewDefaultIMELocked(userId)) {
+                    final String selectedImeId = settings.getSelectedInputMethod();
+                    if (id.equals(selectedImeId) && !chooseNewDefaultIMELocked(userId)) {
                         Slog.i(TAG, "Can't find new IME, unsetting the current input method.");
                         resetSelectedInputMethodAndSubtypeLocked("", userId);
                     }
@@ -5109,7 +5750,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             boolean setSubtypeOnly, @UserIdInt int userId) {
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
         final var bindingController = getInputMethodBindingController(userId);
-        settings.saveCurrentInputMethodAndSubtypeToHistory(bindingController.getSelectedMethodId(),
+        settings.saveCurrentInputMethodAndSubtypeToHistory(bindingController.getSelectedImeId(),
                 bindingController.getCurrentSubtype());
 
         // Set Subtype here
@@ -5141,14 +5782,29 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
 
         getUserData(userId).mSwitchingController.onInputMethodSubtypeChanged();
+        if (mImeSwitcherMenu != null) {
+            final var imeId = imi != null ? imi.getId() : null;
+            final int newSubtypeIndex = newSubtype != null
+                    ? SubtypeUtils.getSubtypeIndexFromHashCode(imi, newSubtype.hashCode())
+                    : NOT_A_SUBTYPE_INDEX;
+            final var settingsIntent = imi != null
+                    ? imi.createImeLanguageSettingsActivityIntent() : null;
+            try {
+                mImeSwitcherMenu.notifyImeAndSubtypeChanged(imeId, newSubtypeIndex, settingsIntent,
+                        userId);
+            } catch (RemoteException e) {
+                Slog.w(TAG, "Failed to notify IME Switcher Menu of new selected IME: " + imeId
+                        + " and subtype index: " + newSubtypeIndex + " for user: " + userId, e);
+            }
+        }
     }
 
     @GuardedBy("ImfLock.class")
-    private void resetSelectedInputMethodAndSubtypeLocked(String newDefaultIme,
+    void resetSelectedInputMethodAndSubtypeLocked(String newDefaultIme,
             @UserIdInt int userId) {
         final var bindingController = getInputMethodBindingController(userId);
-        bindingController.setDisplayIdToShowIme(INVALID_DISPLAY);
-        bindingController.setDeviceIdToShowIme(DEVICE_ID_DEFAULT);
+        bindingController.setSelectedDisplayId(INVALID_DISPLAY);
+        bindingController.setDeviceId(DEVICE_ID_DEFAULT);
 
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
         settings.putSelectedDefaultDeviceInputMethod(null);
@@ -5191,7 +5847,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     }
 
     @GuardedBy("ImfLock.class")
-    private boolean switchToInputMethodLocked(@NonNull String imeId, int subtypeIndex,
+    boolean switchToInputMethodLocked(@NonNull String imeId, int subtypeIndex,
             @UserIdInt int userId) {
         final var settings = InputMethodSettingsRepository.get(userId);
         final var enabledImes = settings.getEnabledInputMethodList();
@@ -5214,11 +5870,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      */
     private boolean canCallerAccessInputMethod(@NonNull String targetPkgName, int callingUid,
             @UserIdInt int userId, @NonNull InputMethodSettings settings) {
-        final String methodId = settings.getSelectedInputMethod();
-        final ComponentName selectedInputMethod = methodId != null
-                ? InputMethodUtils.convertIdToComponentName(methodId) : null;
-        if (selectedInputMethod != null
-                && selectedInputMethod.getPackageName().equals(targetPkgName)) {
+        final String selectedImeId = settings.getSelectedInputMethod();
+        final ComponentName selectedImeComponent = selectedImeId != null
+                ? InputMethodUtils.convertIdToComponentName(selectedImeId) : null;
+        if (selectedImeComponent != null
+                && selectedImeComponent.getPackageName().equals(targetPkgName)) {
             return true;
         }
         final boolean canAccess = !mPackageManagerInternal.filterAppAccess(
@@ -5236,13 +5892,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
 
         final var bindingController = userData.mBindingController;
-        final InputMethodInfo currentImi = settings.getMethodMap().get(
-                bindingController.getSelectedMethodId());
-        if (currentImi == null) {
+        final InputMethodInfo selectedImi = settings.getMethodMap()
+                .get(bindingController.getSelectedImeId());
+        if (selectedImi == null) {
             return;
         }
         final var currentSubtype = bindingController.getCurrentSubtype();
-        final var nextItem = userData.mSwitchingController.getNext(currentImi, currentSubtype,
+        final var nextItem = userData.mSwitchingController.getNext(selectedImi, currentSubtype,
                 false /* onlyCurrentIme */, true /* forHardware */, MODE_AUTO,
                 direction > 0 /* forward */);
         if (nextItem == null) {
@@ -5253,27 +5909,37 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
         final var nextSubtype = nextItem.mSubtypeIndex > NOT_A_SUBTYPE_INDEX
                 ? nextItem.mImi.getSubtypeAt(nextItem.mSubtypeIndex) : null;
-        final var nextSubtypeHandle = InputMethodSubtypeHandle.of(nextItem.mImi, nextSubtype);
-        final InputMethodInfo nextImi = settings.getMethodMap().get(nextSubtypeHandle.getImeId());
+
+        // TODO(b/476928567): nextImi should be equivalent to nextItem.mImi in most cases, but this
+        //  is not guaranteed.
+        final InputMethodInfo nextImi = settings.getMethodMap().get(nextItem.mImi.getId());
         if (nextImi == null) {
+            Slog.e(TAG, "Switching controller's next IMI " + nextItem.mImi.getId()
+                    + " not found in settings");
             return;
         }
 
         final int subtypeCount = nextImi.getSubtypeCount();
         if (subtypeCount == 0) {
-            if (nextSubtypeHandle.equals(InputMethodSubtypeHandle.of(nextImi, null))) {
+            if (nextSubtype == null) {
                 setInputMethodLocked(nextImi.getId(), NOT_A_SUBTYPE_INDEX, userId);
+            } else {
+                Slog.e(TAG, "Switching controller's next IMI " + nextItem.mImi.getId()
+                        + " has 0 subtypes, but expected subtype " + nextSubtype);
             }
             return;
         }
 
         for (int i = 0; i < subtypeCount; ++i) {
-            if (nextSubtypeHandle.equals(
-                    InputMethodSubtypeHandle.of(nextImi, nextImi.getSubtypeAt(i)))) {
+            final var subtype = nextImi.getSubtypeAt(i);
+            if (Objects.equals(nextSubtype, subtype)) {
                 setInputMethodLocked(nextImi.getId(), i, userId);
                 return;
             }
         }
+
+        Slog.e(TAG, "Switching controller's next IMI " + nextItem.mImi.getId()
+                + " does not contain subtype " + nextSubtype);
     }
 
 
@@ -5286,9 +5952,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      */
     @GuardedBy("ImfLock.class")
     void applyImeScreenshotVisibility(IBinder imeTarget, boolean show, @UserIdInt int userId) {
-        final var userData = getUserData(userId);
-        final var bindingController = userData.mBindingController;
-        final int displayId = bindingController.getDisplayIdToShowIme();
+        final int displayId = getInputMethodBindingController(userId).getSelectedDisplayId();
         if (show) {
             showImeScreenshot(imeTarget, displayId, userId);
         } else {
@@ -5377,7 +6041,8 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
 
         @Override
         public void onCreateInlineSuggestionsRequest(@UserIdInt int userId,
-                InlineSuggestionsRequestInfo requestInfo, InlineSuggestionsRequestCallback cb) {
+                @NonNull InlineSuggestionsRequestInfo requestInfo,
+                @NonNull InlineSuggestionsRequestCallback cb) {
             // Get the device global touch exploration state before lock to avoid deadlock.
             final boolean touchExplorationEnabled = AccessibilityManagerInternal.get()
                     .isTouchExplorationEnabled(userId);
@@ -5439,7 +6104,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             final IBinder curHostInputToken;
             synchronized (ImfLock.class) {
                 final var bindingController = getInputMethodBindingController(userId);
-                if (displayId != bindingController.getCurTokenDisplayId()) {
+                if (displayId != bindingController.getCurDisplayId()) {
                     return false;
                 }
                 curHostInputToken = bindingController.getCurHostInputToken();
@@ -5459,8 +6124,6 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 if (userData.mImeBindingState.mFocusedWindow != windowToken) {
                     // A perceptible value was set for the focused window, but it is no longer in
                     // control, so we reset the perceptible for the window passed as argument.
-                    // TODO(b/314149476): Investigate whether this logic is still relevant, if not
-                    //     then consider removing using concurrent_input_methods feature flag.
                     mFocusedWindowPerceptible.put(windowToken, true);
                 }
             }
@@ -5469,16 +6132,18 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         @Override
         public void onImeParentChanged(int displayId) {
             synchronized (ImfLock.class) {
+                if (mImeSwitcherMenu == null) {
+                    return;
+                }
                 final int userId = resolveImeUserIdFromDisplayIdLocked(displayId);
                 final var userData = getUserData(userId);
-                // Hide the IME method menu only when the IME surface parent is changed by the
+                // Hide the IME method menu only when the IME parent is changed by the
                 // input target changed, in case seeing the dialog dismiss flickering during
                 // the next focused window starting the input connection.
                 final var visibilityStateComputer = userData.mVisibilityStateComputer;
                 if (visibilityStateComputer.getLastImeTargetWindow()
                         != userData.mImeBindingState.mFocusedWindow) {
-                    final var bindingController = getInputMethodBindingController(userId);
-                    mMenuController.hide(bindingController.getCurTokenDisplayId(), userId);
+                    hideInputMethodPickerLocked(userId);
                 }
             }
         }
@@ -5519,20 +6184,10 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
 
         @Override
-        public void updateShouldShowImeSwitcher(int displayId, @UserIdInt int userId) {
-            synchronized (ImfLock.class) {
-                updateSystemUiLocked(userId);
-                final var userData = getUserData(userId);
-                sendOnNavButtonFlagsChangedLocked(userData);
-            }
-        }
-
-        @Override
         public void onSessionForAccessibilityCreated(int accessibilityConnectionId,
                 @NonNull IAccessibilityInputMethodSession session, @UserIdInt int userId) {
             synchronized (ImfLock.class) {
                 final var userData = getUserData(userId);
-                final var bindingController = userData.mBindingController;
                 // TODO(b/305829876): Implement user ID verification
                 if (userData.mCurClient != null) {
                     clearClientSessionForAccessibilityLocked(userData.mCurClient,
@@ -5553,12 +6208,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                             accessibilityInputMethodSessions =
                             createAccessibilityInputMethodSessions(
                                     userData.mCurClient.mAccessibilitySessions);
+                    final var bindingController = userData.mBindingController;
                     final InputBindResult res = new InputBindResult(
                             InputBindResult.ResultCode.SUCCESS_WITH_ACCESSIBILITY_SESSION,
-                            imeSession, accessibilityInputMethodSessions, /* channel= */ null,
-                            bindingController.getCurId(),
-                            bindingController.getSequenceNumber(),
-                            /* isInputMethodSuppressingSpellChecker= */ false);
+                            imeSession, accessibilityInputMethodSessions, /* channel */ null,
+                            bindingController.getCurImeId(), bindingController.getSequenceNumber(),
+                            /* isInputMethodSuppressingSpellChecker */ false);
                     userData.mCurClient.mClient.onBindAccessibilityService(res,
                             accessibilityConnectionId);
                 }
@@ -5583,7 +6238,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 }
                 // We only have sessions when we bound to an input method. Remove this session
                 // from all clients.
-                if (bindingController.getCurMethod() != null) {
+                if (bindingController.getCurIme() != null) {
                     // TODO(b/324907325): Remove the suppress warnings once b/324907325 is fixed.
                     @SuppressWarnings("GuardedBy") Consumer<ClientState> clearClientSession = c ->
                             clearClientSessionForAccessibilityLocked(c, accessibilityConnectionId);
@@ -5614,6 +6269,16 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 switchKeyboardLayoutLocked(direction, getUserData(userId));
             }
         }
+
+        @Nullable
+        @Override
+        public ComputerControlInputConnectionData getComputerControlInputConnectionData(
+                @UserIdInt int userId, int displayId) {
+            synchronized (ImfLock.class) {
+                final UserData userData = getUserData(userId);
+                return userData.mComputerControlInputConnectionMap.get(displayId);
+            }
+        }
     }
 
     @BinderThread
@@ -5629,8 +6294,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
 
         final int uid = Binder.getCallingUid();
-        final var bindingController = userData.mBindingController;
-        if (bindingController.getSelectedMethodId() == null) {
+        if (userData.mBindingController.getSelectedImeId() == null) {
             return null;
         }
         // We cannot simply distinguish a bad IME that reports an arbitrary package name from
@@ -5763,9 +6427,6 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             p.println("  mStylusIds=" + (mStylusIds != null
                     ? Arrays.toString(mStylusIds.toArray()) : ""));
         }
-        // TODO(b/305849394): Make mMenuController multi-user aware.
-        p.println("  mMenuController:");
-        mMenuController.dump(p, "    ");
         dumpClientController(p);
         dumpUserRepository(p);
 
@@ -5805,13 +6466,13 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     private void dumpAsStringNoCheckForUser(@NonNull UserData userData, @NonNull FileDescriptor fd,
             @NonNull PrintWriter pw, @NonNull String[] args, boolean isCritical) {
         final Printer p = new PrintWriterPrinter(pw);
-        ClientState client;
-        IInputMethodInvoker method;
+        final ClientState client;
+        final IInputMethodInvoker ime;
         p.println("  UserId=" + userData.mUserId);
         synchronized (ImfLock.class) {
             final var bindingController = userData.mBindingController;
             client = userData.mCurClient;
-            method = bindingController.getCurMethod();
+            ime = bindingController.getCurIme();
             p.println("    mBindingController:");
             bindingController.dump(pw, "      ");
             p.println("    mCurClient=" + client);
@@ -5823,15 +6484,16 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             p.println("    mVisibilityStateComputer:");
             userData.mVisibilityStateComputer.dump(pw, "      ");
             p.println("    mInFullscreenMode=" + userData.mInFullscreenMode);
+            p.println("    mEnabledA11ySessions=" + userData.mEnabledAccessibilitySessions);
 
             final var settings = InputMethodSettingsRepository.get(userData.mUserId);
             final List<InputMethodInfo> methodList = settings.getMethodList();
             final int numImes = methodList.size();
             p.println("    Input Methods:");
             for (int i = 0; i < numImes; i++) {
-                final InputMethodInfo info = methodList.get(i);
+                final InputMethodInfo imi = methodList.get(i);
                 p.println("      InputMethod #" + i + ":");
-                info.dump(p, "        ");
+                imi.dump(p, "        ");
             }
         }
 
@@ -5869,10 +6531,10 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         }
 
         p.println("");
-        if (method != null) {
+        if (ime != null) {
             pw.flush();
             try {
-                TransferPipe.dumpAsync(method.asBinder(), fd, args);
+                TransferPipe.dumpAsync(ime.asBinder(), fd, args);
             } catch (IOException | RemoteException e) {
                 p.println("Failed to dump input method service: " + e);
             }
@@ -5907,8 +6569,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
         @SuppressWarnings("GuardedBy") Consumer<UserData> userDataDump = u -> {
             p.println("    userId=" + u.mUserId);
             p.println("      unlocked=" + u.mIsUnlockingOrUnlocked.get());
+            if (Flags.warmWorkProfileIme()) {
+                p.println("      hasBackgroundConnection="
+                        + u.mBindingController.hasBackgroundConnection());
+            }
             p.println("      hasMainConnection=" + u.mBindingController.hasMainConnection());
-            p.println("      isVisibleBound=" + u.mBindingController.isVisibleBound());
+            p.println("      hasVisibleConnection=" + u.mBindingController.hasVisibleConnection());
             p.println("      boundToMethod=" + u.mBoundToMethod);
             p.println("      curClient=" + u.mCurClient);
             if (u.mCurEditorInfo != null) {
@@ -5922,9 +6588,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             p.println("      enabledSession=" + u.mEnabledSession);
             p.println("      inFullscreenMode=" + u.mInFullscreenMode);
             p.println("      imeDrawsNavBar=" + u.mImeDrawsNavBar.get());
+            p.println("      imeSwitcherMenuVisible=" + u.mImeSwitcherMenuVisible);
             p.println("      switchingController:");
             u.mSwitchingController.dump(p, "        ");
             p.println("      mLastEnabledInputMethodsStr=" + u.mLastEnabledInputMethodsStr);
+            p.println("      active computer control input connections on display ids:"
+                    + u.mComputerControlInputConnectionMap.keySet());
         };
         synchronized (ImfLock.class) {
             mUserDataRepository.forAllUserData(userDataDump);
@@ -5944,7 +6613,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             // returned from this method, hence there is no need to close those FDs.
             // "resultReceiver" is the only thing that needs to be taken care of here.
             if (resultReceiver != null) {
-                resultReceiver.send(ShellCommandResult.FAILURE, null);
+                resultReceiver.send(ImeShellCommandController.ShellCommandResult.FAILURE, null);
             }
             final String errorMsg = "InputMethodManagerService does not support shell commands from"
                     + " non-shell users. callingUid=" + callingUid
@@ -5956,431 +6625,23 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
             }
             throw new SecurityException(errorMsg);
         }
-        new ShellCommandImpl(this).exec(
-                self, in, out, err, args, callback, resultReceiver);
-    }
-
-    private static final class ShellCommandImpl extends ShellCommand {
-        @NonNull
-        final InputMethodManagerService mService;
-
-        ShellCommandImpl(@NonNull InputMethodManagerService service) {
-            mService = service;
+        final ImeShellCommandController controller;
+        synchronized (ImfLock.class) {
+            controller = getImeShellCommandControllerLocked();
         }
-
-        @BinderThread
-        @ShellCommandResult
-        @Override
-        public int onCommand(@Nullable String cmd) {
-            final long identity = Binder.clearCallingIdentity();
-            try {
-                return onCommandWithSystemIdentity(cmd);
-            } finally {
-                Binder.restoreCallingIdentity(identity);
-            }
-        }
-
-        @BinderThread
-        @ShellCommandResult
-        private int onCommandWithSystemIdentity(@Nullable String cmd) {
-            switch (TextUtils.emptyIfNull(cmd)) {
-                case "tracing":
-                    return mService.handleShellCommandTraceInputMethod(this);
-                case "ime": {  // For "adb shell ime <command>".
-                    final String imeCommand = TextUtils.emptyIfNull(getNextArg());
-                    switch (imeCommand) {
-                        case "":
-                        case "-h":
-                        case "help":
-                            return onImeCommandHelp();
-                        case "list":
-                            return mService.handleShellCommandListInputMethods(this);
-                        case "enable":
-                            return mService.handleShellCommandEnableDisableInputMethod(this, true);
-                        case "disable":
-                            return mService.handleShellCommandEnableDisableInputMethod(this, false);
-                        case "set":
-                            return mService.handleShellCommandSetInputMethod(this);
-                        case "reset":
-                            return mService.handleShellCommandResetInputMethod(this);
-                        case "tracing":  // TODO(b/180765389): Unsupport "adb shell ime tracing"
-                            return mService.handleShellCommandTraceInputMethod(this);
-                        default:
-                            getOutPrintWriter().println("Unknown command: " + imeCommand);
-                            return ShellCommandResult.FAILURE;
-                    }
-                }
-                default:
-                    return handleDefaultCommands(cmd);
-            }
-        }
-
-        @BinderThread
-        @Override
-        public void onHelp() {
-            try (PrintWriter pw = getOutPrintWriter()) {
-                pw.println("InputMethodManagerService commands:");
-                pw.println("  help");
-                pw.println("    Prints this help text.");
-                pw.println("  dump [options]");
-                pw.println("    Synonym of dumpsys.");
-                pw.println("  ime <command> [options]");
-                pw.println("    Manipulate IMEs.  Run \"ime help\" for details.");
-                pw.println("  tracing <command>");
-                pw.println("    start: Start tracing.");
-                pw.println("    stop : Stop tracing.");
-                pw.println("    help : Show help.");
-            }
-        }
-
-        @BinderThread
-        @ShellCommandResult
-        private int onImeCommandHelp() {
-            try (IndentingPrintWriter pw =
-                         new IndentingPrintWriter(getOutPrintWriter(), "  ", 100)) {
-                pw.println("ime <command>:");
-                pw.increaseIndent();
-
-                pw.println("list [-a] [-s]");
-                pw.increaseIndent();
-                pw.println("prints all enabled input methods.");
-                pw.increaseIndent();
-                pw.println("-a: see all input methods");
-                pw.println("-s: only a single summary line of each");
-                pw.decreaseIndent();
-                pw.decreaseIndent();
-
-                pw.println("enable [--user <USER_ID>] <ID>");
-                pw.increaseIndent();
-                pw.println("allows the given input method ID to be used.");
-                pw.increaseIndent();
-                pw.print("--user <USER_ID>: Specify which user to enable.");
-                pw.println(" Assumes the current user if not specified.");
-                pw.decreaseIndent();
-                pw.decreaseIndent();
-
-                pw.println("disable [--user <USER_ID>] <ID>");
-                pw.increaseIndent();
-                pw.println("disallows the given input method ID to be used.");
-                pw.increaseIndent();
-                pw.print("--user <USER_ID>: Specify which user to disable.");
-                pw.println(" Assumes the current user if not specified.");
-                pw.decreaseIndent();
-                pw.decreaseIndent();
-
-                pw.println("set [--user <USER_ID>] <ID>");
-                pw.increaseIndent();
-                pw.println("switches to the given input method ID.");
-                pw.increaseIndent();
-                pw.print("--user <USER_ID>: Specify which user to enable.");
-                pw.println(" Assumes the current user if not specified.");
-                pw.decreaseIndent();
-                pw.decreaseIndent();
-
-                pw.println("reset [--user <USER_ID>]");
-                pw.increaseIndent();
-                pw.println("reset currently selected/enabled IMEs to the default ones as if "
-                        + "the device is initially booted with the current locale.");
-                pw.increaseIndent();
-                pw.print("--user <USER_ID>: Specify which user to reset.");
-                pw.println(" Assumes the current user if not specified.");
-                pw.decreaseIndent();
-
-                pw.decreaseIndent();
-
-                pw.decreaseIndent();
-            }
-            return ShellCommandResult.SUCCESS;
-        }
+        controller.exec(self, in, out, err, args, callback, resultReceiver);
     }
 
     // ----------------------------------------------------------------------
     // Shell command handlers:
 
-    /**
-     * Handles {@code adb shell ime list}.
-     *
-     * @param shellCommand {@link ShellCommand} object that is handling this command
-     * @return exit code of the command
-     */
-    @BinderThread
-    @ShellCommandResult
-    private int handleShellCommandListInputMethods(@NonNull ShellCommand shellCommand) {
-        boolean all = false;
-        boolean brief = false;
-        int userIdToBeResolved = UserHandle.USER_CURRENT;
-        while (true) {
-            final String nextOption = shellCommand.getNextOption();
-            if (nextOption == null) {
-                break;
-            }
-            switch (nextOption) {
-                case "-a":
-                    all = true;
-                    break;
-                case "-s":
-                    brief = true;
-                    break;
-                case "-u":
-                case "--user":
-                    userIdToBeResolved = UserHandle.parseUserArg(shellCommand.getNextArgRequired());
-                    break;
-            }
-        }
-        final int[] userIds;
+    void handleShellCommandTraceInputMethod() {
+        boolean isImeTraceEnabled = ImeTracing.getInstance().isEnabled();
         synchronized (ImfLock.class) {
-            userIds = InputMethodUtils.resolveUserId(userIdToBeResolved, mCurrentImeUserId,
-                    shellCommand.getErrPrintWriter());
+            @SuppressWarnings("GuardedBy")
+            Consumer<ClientState> consumer = c -> c.mClient.setImeTraceEnabled(isImeTraceEnabled);
+            mClientController.forAllClients(consumer);
         }
-        try (PrintWriter pr = shellCommand.getOutPrintWriter()) {
-            for (int userId : userIds) {
-                final List<InputMethodInfo> methods = all
-                        ? getInputMethodListInternal(
-                                userId, DirectBootAwareness.AUTO, Process.SHELL_UID)
-                        : getEnabledInputMethodListInternal(userId, Process.SHELL_UID);
-                if (userIds.length > 1) {
-                    pr.print("User #");
-                    pr.print(userId);
-                    pr.println(":");
-                }
-                for (InputMethodInfo info : methods) {
-                    if (brief) {
-                        pr.println(info.getId());
-                    } else {
-                        pr.print(info.getId());
-                        pr.println(":");
-                        info.dump(pr::println, "  ");
-                    }
-                }
-            }
-        }
-        return ShellCommandResult.SUCCESS;
-    }
-
-    /**
-     * Handles {@code adb shell ime enable} and {@code adb shell ime disable}.
-     *
-     * @param shellCommand {@link ShellCommand} object that is handling this command
-     * @param enabled      {@code true} if the command was {@code adb shell ime enable}
-     * @return exit code of the command
-     */
-    @BinderThread
-    @ShellCommandResult
-    private int handleShellCommandEnableDisableInputMethod(
-            @NonNull ShellCommand shellCommand, boolean enabled) {
-        final int userIdToBeResolved = handleOptionsForCommandsThatOnlyHaveUserOption(shellCommand);
-        final String imeId = shellCommand.getNextArgRequired();
-        boolean hasFailed = false;
-        try (PrintWriter out = shellCommand.getOutPrintWriter();
-             PrintWriter error = shellCommand.getErrPrintWriter()) {
-            synchronized (ImfLock.class) {
-                final int[] userIds = InputMethodUtils.resolveUserId(userIdToBeResolved,
-                        mCurrentImeUserId, shellCommand.getErrPrintWriter());
-                for (int userId : userIds) {
-                    if (!userHasDebugPriv(userId, shellCommand)) {
-                        continue;
-                    }
-                    hasFailed |= !handleShellCommandEnableDisableInputMethodInternalLocked(
-                            userId, imeId, enabled, out, error);
-                }
-            }
-        }
-        return hasFailed ? ShellCommandResult.FAILURE : ShellCommandResult.SUCCESS;
-    }
-
-    /**
-     * A special helper method for commands that only have {@code -u} and {@code --user} options.
-     *
-     * <p>You cannot use this helper method if the command has other options.</p>
-     *
-     * <p>CAVEAT: This method must be called only once before any other
-     * {@link ShellCommand#getNextArg()} and {@link ShellCommand#getNextArgRequired()} for the
-     * main arguments.</p>
-     *
-     * @param shellCommand {@link ShellCommand} from which options should be obtained
-     * @return user ID to be resolved. {@link UserHandle#CURRENT} if not specified
-     */
-    @BinderThread
-    @UserIdInt
-    private static int handleOptionsForCommandsThatOnlyHaveUserOption(ShellCommand shellCommand) {
-        while (true) {
-            final String nextOption = shellCommand.getNextOption();
-            if (nextOption == null) {
-                break;
-            }
-            switch (nextOption) {
-                case "-u":
-                case "--user":
-                    return UserHandle.parseUserArg(shellCommand.getNextArgRequired());
-            }
-        }
-        return UserHandle.USER_CURRENT;
-    }
-
-    /**
-     * Handles core logic of {@code adb shell ime enable} and {@code adb shell ime disable}.
-     *
-     * @param userId  user ID specified to the command (pseudo user IDs are not supported)
-     * @param imeId   IME ID specified to the command
-     * @param enabled {@code true} for {@code adb shell ime enable}
-     * @param out     {@link PrintWriter} to output standard messages
-     * @param error   {@link PrintWriter} to output error messages
-     * @return {@code false} if it fails to enable the IME
-     */
-    @BinderThread
-    @GuardedBy("ImfLock.class")
-    private boolean handleShellCommandEnableDisableInputMethodInternalLocked(
-            @UserIdInt int userId, String imeId, boolean enabled, PrintWriter out,
-            PrintWriter error) {
-        final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
-        if (enabled && !settings.getMethodMap().containsKey(imeId)) {
-            error.print("Unknown input method ");
-            error.print(imeId);
-            error.println(" cannot be enabled for user #" + userId);
-            // Also print this failure into logcat for better debuggability.
-            Slog.e(TAG, "\"ime enable " + imeId + "\" for user #" + userId
-                    + " failed due to its unrecognized IME ID.");
-            return false;
-        }
-
-        final boolean previouslyEnabled = setInputMethodEnabledLocked(imeId, enabled, userId);
-        out.print("Input method ");
-        out.print(imeId);
-        out.print(": ");
-        out.print((enabled == previouslyEnabled) ? "already " : "now ");
-        out.print(enabled ? "enabled" : "disabled");
-        out.print(" for user #");
-        out.println(userId);
-        return true;
-    }
-
-    /**
-     * Handles {@code adb shell ime set}.
-     *
-     * @param shellCommand {@link ShellCommand} object that is handling this command
-     * @return Exit code of the command.
-     */
-    @BinderThread
-    @ShellCommandResult
-    private int handleShellCommandSetInputMethod(@NonNull ShellCommand shellCommand) {
-        final int userIdToBeResolved = handleOptionsForCommandsThatOnlyHaveUserOption(shellCommand);
-        final String imeId = shellCommand.getNextArgRequired();
-        boolean hasFailed = false;
-        try (PrintWriter out = shellCommand.getOutPrintWriter();
-             PrintWriter error = shellCommand.getErrPrintWriter()) {
-            synchronized (ImfLock.class) {
-                final int[] userIds = InputMethodUtils.resolveUserId(userIdToBeResolved,
-                        mCurrentImeUserId, shellCommand.getErrPrintWriter());
-                for (int userId : userIds) {
-                    if (!userHasDebugPriv(userId, shellCommand)) {
-                        continue;
-                    }
-                    boolean failedToSelectUnknownIme = !switchToInputMethodLocked(imeId,
-                            NOT_A_SUBTYPE_INDEX, userId);
-                    if (failedToSelectUnknownIme) {
-                        error.print("Unknown input method ");
-                        error.print(imeId);
-                        error.print(" cannot be selected for user #");
-                        error.println(userId);
-                        // Also print this failure into logcat for better debuggability.
-                        Slog.e(TAG, "\"ime set " + imeId + "\" for user #" + userId
-                                + " failed due to its unrecognized IME ID.");
-                    } else {
-                        out.print("Input method ");
-                        out.print(imeId);
-                        out.print(" selected for user #");
-                        out.println(userId);
-
-                        // Workaround for b/354782333.
-                        final InputMethodSettings settings =
-                                InputMethodSettingsRepository.get(userId);
-                        final var bindingController = getInputMethodBindingController(userId);
-                        final int deviceId = bindingController.getDeviceIdToShowIme();
-                        final String settingsValue;
-                        if (deviceId == DEVICE_ID_DEFAULT) {
-                            settingsValue = settings.getSelectedInputMethod();
-                        } else {
-                            settingsValue = settings.getSelectedDefaultDeviceInputMethod();
-                        }
-                        if (!TextUtils.equals(settingsValue, imeId)) {
-                            Slog.w(TAG, "DEFAULT_INPUT_METHOD=" + settingsValue
-                                    + " is not updated. Fixing it up to " + imeId
-                                    + " See b/354782333.");
-                            if (deviceId == DEVICE_ID_DEFAULT) {
-                                settings.putSelectedInputMethod(imeId);
-                            } else {
-                                settings.putSelectedDefaultDeviceInputMethod(imeId);
-                            }
-                        }
-                    }
-                    hasFailed |= failedToSelectUnknownIme;
-                }
-            }
-        }
-        return hasFailed ? ShellCommandResult.FAILURE : ShellCommandResult.SUCCESS;
-    }
-
-    /**
-     * Handles {@code adb shell ime reset-ime}.
-     *
-     * @param shellCommand {@link ShellCommand} object that is handling this command
-     * @return Exit code of the command.
-     */
-    @BinderThread
-    @ShellCommandResult
-    private int handleShellCommandResetInputMethod(@NonNull ShellCommand shellCommand) {
-        final int userIdToBeResolved = handleOptionsForCommandsThatOnlyHaveUserOption(shellCommand);
-        synchronized (ImfLock.class) {
-            try (PrintWriter out = shellCommand.getOutPrintWriter()) {
-                final int[] userIds = InputMethodUtils.resolveUserId(userIdToBeResolved,
-                        mCurrentImeUserId, shellCommand.getErrPrintWriter());
-                for (int userId : userIds) {
-                    if (!userHasDebugPriv(userId, shellCommand)) {
-                        continue;
-                    }
-                    // Skip on headless user
-                    final var userInfo = mUserManagerInternal.getUserInfo(userId);
-                    if (userInfo != null && USER_TYPE_SYSTEM_HEADLESS.equals(userInfo.userType)) {
-                        continue;
-                    }
-                    final String nextIme;
-                    final List<InputMethodInfo> nextEnabledImes;
-                    final InputMethodSettings settings = InputMethodSettingsRepository.get(userId);
-                    final var userData = getUserData(userId);
-                    final var statsToken = createStatsTokenForFocusedClient(false /* show */,
-                            SoftInputShowHideReason.HIDE_RESET_SHELL_COMMAND, userId);
-                    setImeVisibilityOnFocusedWindowClient(false, userData, statsToken);
-                    final var bindingController = userData.mBindingController;
-                    bindingController.unbindCurrentMethod();
-
-                    // Enable default IMEs, disable others
-                    var toDisable = settings.getEnabledInputMethodList();
-                    var defaultEnabled = InputMethodInfoUtils.getDefaultEnabledImes(
-                            mContext, settings.getMethodList());
-                    toDisable.removeAll(defaultEnabled);
-                    for (InputMethodInfo info : toDisable) {
-                        setInputMethodEnabledLocked(info.getId(), false, userId);
-                    }
-                    for (InputMethodInfo info : defaultEnabled) {
-                        setInputMethodEnabledLocked(info.getId(), true, userId);
-                    }
-                    // Choose new default IME, reset to none if no IME available.
-                    if (!chooseNewDefaultIMELocked(userId)) {
-                        resetSelectedInputMethodAndSubtypeLocked(null, userId);
-                    }
-                    updateInputMethodsFromSettingsLocked(true /* enabledMayChange */, userId);
-                    InputMethodUtils.setNonSelectedSystemImesDisabledUntilUsed(
-                            getPackageManagerForUser(mContext, settings.getUserId()),
-                            settings.getEnabledInputMethodList());
-                    nextIme = settings.getSelectedInputMethod();
-                    nextEnabledImes = settings.getEnabledInputMethodList();
-                    out.println("Reset current and enabled IMEs for user #" + userId);
-                    out.println("  Selected: " + nextIme);
-                    nextEnabledImes.forEach(ime -> out.println("   Enabled: " + ime.getId()));
-                }
-            }
-        }
-        return ShellCommandResult.SUCCESS;
     }
 
     @GuardedBy("ImfLock.class")
@@ -6397,58 +6658,12 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
     }
 
     /**
-     * Handles {@code adb shell cmd input_method tracing start/stop/save-for-bugreport}.
-     *
-     * @param shellCommand {@link ShellCommand} object that is handling this command
-     * @return Exit code of the command.
-     */
-    @BinderThread
-    @ShellCommandResult
-    private int handleShellCommandTraceInputMethod(@NonNull ShellCommand shellCommand) {
-        final String cmd = shellCommand.getNextArgRequired();
-        try (PrintWriter pw = shellCommand.getOutPrintWriter()) {
-            switch (cmd) {
-                case "start":
-                    ImeTracing.getInstance().startTrace(pw);
-                    break;  // proceed to the next step to update the IME client processes.
-                case "stop":
-                    ImeTracing.getInstance().stopTrace(pw);
-                    break;  // proceed to the next step to update the IME client processes.
-                case "save-for-bugreport":
-                    ImeTracing.getInstance().saveForBugreport(pw);
-                    // no need to update the IME client processes.
-                    return ShellCommandResult.SUCCESS;
-                default:
-                    pw.println("Unknown command: " + cmd);
-                    pw.println("Input method trace options:");
-                    pw.println("  start: Start tracing");
-                    pw.println("  stop: Stop tracing");
-                    // no need to update the IME client processes.
-                    return ShellCommandResult.FAILURE;
-            }
-        }
-        boolean isImeTraceEnabled = ImeTracing.getInstance().isEnabled();
-        synchronized (ImfLock.class) {
-            // TODO(b/322816970): Replace this with lambda.
-            mClientController.forAllClients(new Consumer<>() {
-
-                @GuardedBy("ImfLock.class")
-                @Override
-                public void accept(ClientState c) {
-                    c.mClient.setImeTraceEnabled(isImeTraceEnabled);
-                }
-            });
-        }
-        return ShellCommandResult.SUCCESS;
-    }
-
-    /**
      * @param userId the actual user handle obtained by {@link UserHandle#getIdentifier()}
      *               and *not* pseudo ids like {@link UserHandle#USER_ALL etc}
      * @return {@code true} if userId has debugging privileges
      * i.e. {@link UserManager#DISALLOW_DEBUGGING_FEATURES} is {@code false}
      */
-    private boolean userHasDebugPriv(@UserIdInt int userId, ShellCommand shellCommand) {
+    boolean userHasDebugPriv(@UserIdInt int userId, ShellCommand shellCommand) {
         if (mUserManagerInternal.hasUserRestriction(
                 UserManager.DISALLOW_DEBUGGING_FEATURES, userId)) {
             shellCommand.getErrPrintWriter().println("User #" + userId
@@ -6471,19 +6686,18 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
      */
     @NonNull
     @GuardedBy("ImfLock.class")
-    private ImeTracker.Token createStatsTokenForFocusedClient(boolean show,
+    ImeTracker.Token createStatsTokenForFocusedClient(boolean show,
             @SoftInputShowHideReason int reason, @UserIdInt int userId) {
         final var userData = getUserData(userId);
-        final int uid = userData.mImeBindingState.mFocusedWindowClient != null
-                ? userData.mImeBindingState.mFocusedWindowClient.mUid
-                : -1;
+        final var client = userData.mImeBindingState.mFocusedWindowClient;
+        final int uid = client != null ? client.mUid : -1;
         final var packageName = userData.mImeBindingState.mFocusedWindowEditorInfo != null
                 ? userData.mImeBindingState.mFocusedWindowEditorInfo.packageName
                 : "uid(" + uid + ")";
-
         return ImeTracker.forLogging().onStart(packageName, uid,
                 show ? ImeTracker.TYPE_SHOW : ImeTracker.TYPE_HIDE, ImeTracker.ORIGIN_SERVER,
-                reason, false /* fromUser */);
+                reason, false /* fromUser */, userId,
+                client != null ? client.mSelfReportedDisplayId : INVALID_DISPLAY);
     }
 
     private static final class InputMethodPrivilegedOperationsImpl
@@ -6629,7 +6843,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "IMMS.hideMySoftInput");
                     final long ident = Binder.clearCallingIdentity();
                     try {
-                        mImms.hideMySoftInputLocked(statsToken, mUserData);
+                        mImms.setMyImeVisibilityLocked(false, statsToken, mUserData);
                         typedFuture.complete(null);
                     } finally {
                         Binder.restoreCallingIdentity(ident);
@@ -6659,7 +6873,7 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                     Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "IMMS.showMySoftInput");
                     final long ident = Binder.clearCallingIdentity();
                     try {
-                        mImms.showMySoftInputLocked(statsToken, mUserData);
+                        mImms.setMyImeVisibilityLocked(true, statsToken, mUserData);
                         typedFuture.complete(null);
                     } finally {
                         Binder.restoreCallingIdentity(ident);
@@ -6813,6 +7027,11 @@ public final class InputMethodManagerService implements IInputMethodManagerImpl.
                 @NonNull UserData userData) {
             Objects.requireNonNull(token, "token must not be null");
             final var bindingController = userData.mBindingController;
+            if (!bindingController.isActive()) {
+                Slog.e(TAG, "Ignoring " + Debug.getCaller() + " due to inactive binding controller."
+                        + " uid: " + Binder.getCallingUid() + " token: " + token);
+                return false;
+            }
             if (token != bindingController.getCurToken()) {
                 Slog.e(TAG, "Ignoring " + Debug.getCaller() + " due to an invalid token."
                         + " uid:" + Binder.getCallingUid() + " token:" + token);

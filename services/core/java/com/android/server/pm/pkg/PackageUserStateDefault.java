@@ -16,6 +16,7 @@
 
 package com.android.server.pm.pkg;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -31,7 +32,7 @@ import com.android.server.utils.WatchedArraySet;
 import java.util.Collections;
 import java.util.Map;
 
-/** @hide */
+@Hide
 class PackageUserStateDefault implements PackageUserStateInternal {
 
     @Override
@@ -79,6 +80,16 @@ class PackageUserStateDefault implements PackageUserStateInternal {
 
     @Override
     public long getDeDataInode() {
+        return 0;
+    }
+
+    @Override
+    public long getPccCeDataInode() {
+        return 0;
+    }
+
+    @Override
+    public long getPccDeDataInode() {
         return 0;
     }
 
@@ -131,6 +142,11 @@ class PackageUserStateDefault implements PackageUserStateInternal {
     }
 
     @Override
+    public boolean isAppLockEnabled() {
+        return false;
+    }
+
+    @Override
     public boolean isVirtualPreload() {
         return false;
     }
@@ -149,6 +165,16 @@ class PackageUserStateDefault implements PackageUserStateInternal {
     @Override
     public @PackageManager.UserMinAspectRatio int getMinAspectRatio() {
         return PackageManager.USER_MIN_ASPECT_RATIO_UNSET;
+    }
+
+    @Override
+    public @PackageManager.VirtualGamepadUserOption int getVirtualGamepadUserOption() {
+        return PackageManager.VIRTUAL_GAMEPAD_USER_OPTION_UNSET;
+    }
+
+    @Override
+    public @PackageManager.PersonalContextMode int getPersonalContextMode() {
+        return PackageManager.PERSONAL_CONTEXT_MODE_UNSET;
     }
 
     @Override

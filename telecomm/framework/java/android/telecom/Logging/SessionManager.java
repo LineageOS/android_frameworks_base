@@ -16,7 +16,9 @@
 
 package android.telecom.Logging;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
+import android.annotation.SuppressLint;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.os.Handler;
@@ -44,8 +46,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * the log is not synchronized because we should not clean up a session chain while printing from
  * another Thread. Either the Session chain is still active and can not be cleaned up yet, or the
  * Session chain has ended and we are cleaning up.
- * @hide
  */
+@Hide
 public class SessionManager {
 
     // Currently using 3 letters, So don't exceed 64^3
@@ -460,10 +462,10 @@ public class SessionManager {
      * Returns the amount of time after a Logging session has been started that Telecom is set to
      * perform a sweep to check and make sure that the session is still not incomplete (stale).
      */
+    @SuppressLint("NonUserGetterCalled")
     private long getCleanupTimeout(Context context) {
         final ContentResolver cr = context.getContentResolver();
-        return Settings.Secure.getLongForUser(cr, TIMEOUTS_PREFIX
-                        + "stale_session_cleanup_timeout_millis", DEFAULT_SESSION_TIMEOUT_MS,
-                cr.getUserId());
+        return Settings.Secure.getLong(cr, TIMEOUTS_PREFIX
+                        + "stale_session_cleanup_timeout_millis", DEFAULT_SESSION_TIMEOUT_MS);
     }
 }

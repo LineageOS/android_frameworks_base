@@ -17,6 +17,7 @@
 package android.telephony;
 
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -40,27 +41,32 @@ public class SignalStrength implements Parcelable {
     private static final String LOG_TAG = "SignalStrength";
     private static final boolean DBG = false;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static final int SIGNAL_STRENGTH_NONE_OR_UNKNOWN =
             CellSignalStrength.SIGNAL_STRENGTH_NONE_OR_UNKNOWN; // = 0
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static final int SIGNAL_STRENGTH_POOR =
             CellSignalStrength.SIGNAL_STRENGTH_POOR; // = 1
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static final int SIGNAL_STRENGTH_MODERATE =
             CellSignalStrength.SIGNAL_STRENGTH_MODERATE; // = 2
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static final int SIGNAL_STRENGTH_GOOD =
             CellSignalStrength.SIGNAL_STRENGTH_GOOD; // = 3
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public static final int SIGNAL_STRENGTH_GREAT =
             CellSignalStrength.SIGNAL_STRENGTH_GREAT; // = 4
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final int NUM_SIGNAL_STRENGTH_BINS = 5;
 
@@ -87,9 +93,8 @@ public class SignalStrength implements Parcelable {
     /**
      * This constructor is used to create SignalStrength with default
      * values.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public SignalStrength() {
         this(new CellSignalStrengthCdma(), new CellSignalStrengthGsm(),
@@ -99,9 +104,8 @@ public class SignalStrength implements Parcelable {
 
     /**
      * Constructor with all fields present
-     *
-     * @hide
      */
+    @Hide
     public SignalStrength(
             @NonNull CellSignalStrengthCdma cdma,
             @NonNull CellSignalStrengthGsm gsm,
@@ -203,8 +207,14 @@ public class SignalStrength implements Parcelable {
         return cssList;
     }
 
-    /** @hide */
+    @Hide
     public void updateLevel(PersistableBundle cc, ServiceState ss) {
+        updateLevel(cc, ss, false);
+    }
+
+    @Hide
+    public void updateLevel(PersistableBundle cc, ServiceState ss,
+            boolean isInNtnCarrierRoamingMode) {
         if (cc != null) {
             mLteAsPrimaryInNrNsa = cc.getBoolean(
                     CarrierConfigManager.KEY_SIGNAL_STRENGTH_NR_NSA_USE_LTE_AS_PRIMARY_BOOL, true);
@@ -213,8 +223,8 @@ public class SignalStrength implements Parcelable {
         mGsm.updateLevel(cc, ss);
         mWcdma.updateLevel(cc, ss);
         mTdscdma.updateLevel(cc, ss);
-        mLte.updateLevel(cc, ss);
-        mNr.updateLevel(cc, ss);
+        mLte.updateLevel(cc, ss, isInNtnCarrierRoamingMode);
+        mNr.updateLevel(cc, ss, isInNtnCarrierRoamingMode);
     }
 
     /**
@@ -226,9 +236,7 @@ public class SignalStrength implements Parcelable {
         copyFrom(s);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     protected void copyFrom(SignalStrength s) {
         mCdma = new CellSignalStrengthCdma(s.mCdma);
@@ -242,9 +250,8 @@ public class SignalStrength implements Parcelable {
 
     /**
      * Construct a SignalStrength object from the given parcel.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public SignalStrength(Parcel in) {
         if (DBG) log("Size of signalstrength parcel:" + in.dataSize());
@@ -414,8 +421,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthLte
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getLteSignalStrength() {
@@ -428,8 +435,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthLte
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getLteRsrp() {
@@ -442,8 +449,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthLte
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getLteRsrq() {
@@ -456,8 +463,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthLte
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getLteRssnr() {
@@ -470,8 +477,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthLte
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getLteCqi() {
@@ -503,8 +510,8 @@ public class SignalStrength implements Parcelable {
      *             this method is misleading and should not be used.
      * @see android.telephony.CellSignalStrength
      * @see android.telephony.SignalStrength#getCellSignalStrengths
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getAsuLevel() {
@@ -519,8 +526,8 @@ public class SignalStrength implements Parcelable {
      *             this method is misleading and should not be used.
      * @see android.telephony.CellSignalStrength
      * @see android.telephony.SignalStrength#getCellSignalStrengths
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getDbm() {
@@ -535,8 +542,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthGsm
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getGsmDbm() {
@@ -551,8 +558,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthGsm
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getGsmLevel() {
@@ -567,8 +574,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthGsm
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getGsmAsuLevel() {
@@ -583,8 +590,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthCdma
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getCdmaLevel() {
@@ -601,8 +608,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthCdma
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getCdmaAsuLevel() {
@@ -617,8 +624,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthCdma
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getEvdoLevel() {
@@ -635,8 +642,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthCdma
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getEvdoAsuLevel() {
@@ -651,8 +658,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthLte
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getLteDbm() {
@@ -667,8 +674,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthLte
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getLteLevel() {
@@ -684,8 +691,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthLte
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getLteAsuLevel() {
@@ -715,8 +722,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthTdscdma
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getTdScdmaDbm() {
@@ -734,8 +741,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthTdscdma
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getTdScdmaLevel() {
@@ -750,8 +757,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthTdscdma
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public int getTdScdmaAsuLevel() {
@@ -766,8 +773,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthWcdma
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     public int getWcdmaRscp() {
         return mWcdma.getRscp();
@@ -781,8 +788,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthWcdma
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     public int getWcdmaAsuLevel() {
         /*
@@ -804,8 +811,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthWcdma
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     public int getWcdmaDbm() {
         return mWcdma.getDbm();
@@ -819,8 +826,8 @@ public class SignalStrength implements Parcelable {
      *
      * @see android.telephony.CellSignalStrengthWcdma
      * @see android.telephony.SignalStrength#getCellSignalStrengths()
-     * @hide
      */
+    @Hide
     @Deprecated
     public int getWcdmaLevel() {
         return mWcdma.getLevel();
@@ -875,8 +882,8 @@ public class SignalStrength implements Parcelable {
      *
      * @deprecated this method relies on non-stable implementation details, and full access to
      *             internal storage is available via {@link #getCellSignalStrengths()}.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
     public void fillInNotifierBundle(Bundle m) {

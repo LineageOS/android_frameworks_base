@@ -16,6 +16,7 @@
 
 package android.telephony.ims.aidl;
 
+import android.annotation.Hide;
 import android.os.RemoteException;
 import android.telephony.ims.ImsException;
 import android.telephony.ims.stub.RcsCapabilityExchangeImplBase.OptionsResponseCallback;
@@ -25,8 +26,8 @@ import java.util.List;
 /**
  * Implementation of the callback OptionsResponseCallback by wrapping the internal AIDL from
  * telephony.
- * @hide
  */
+@Hide
 public class RcsOptionsResponseAidlWrapper implements OptionsResponseCallback {
 
     private final IOptionsResponseCallback mResponseBinder;

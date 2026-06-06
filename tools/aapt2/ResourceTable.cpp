@@ -79,6 +79,19 @@ bool less_than_struct_with_name_and_id(const T& lhs,
 
 template <typename T, typename Func, typename Elements>
 T* FindElementsRunAction(android::StringPiece name, Elements& entries, Func action) {
+  // Fast path to skip the binary search if the new item is lexigraphically
+  // greater than the last item.
+  if (!entries.empty()) {
+    int cmp = name.compare(entries.back()->name);
+    if (cmp > 0) {
+      auto end_iter = entries.end();
+      return action(false, end_iter);
+    } else if (cmp == 0) {
+      auto last_iter = entries.end() - 1;
+      return action(true, last_iter);
+    }
+  }
+
   const auto iter =
       std::lower_bound(entries.begin(), entries.end(), name, less_than_struct_with_name<T>);
   const bool found = iter != entries.end() && name == (*iter)->name;
@@ -257,7 +270,10 @@ ResourceConfigValue* ResourceEntry::FindOrCreateFlagDisabledValue(
 ResourceConfigValue* ResourceEntry::FindOrCreateReadWriteFlagValue(
     const FeatureFlagAttribute& flag, const android::ConfigDescription& config,
     android::StringPiece product) {
-  return FindOrPossiblyCreateFlaggedValue(readwrite_flag_values, flag, config, product, true);
+  auto* value =
+      FindOrPossiblyCreateFlaggedValue(readwrite_flag_values, flag, config, product, true);
+  value->uses_readwrite_feature_flags = true;
+  return value;
 }
 
 ResourceConfigValue* ResourceEntry::FindFlagDisabledValue(const FeatureFlagAttribute& flag,
@@ -274,7 +290,14 @@ ResourceConfigValue* ResourceEntry::FindReadWriteFlagValue(const aapt::FeatureFl
 
 bool ResourceEntry::HasDefaultValue() const {
   // The default config should be at the top of the list, since the list is sorted.
-  return !values.empty() && values.front()->config == ConfigDescription::DefaultConfig();
+  if (!values.empty() && values.front()->config == ConfigDescription::DefaultConfig()) {
+    return true;
+  }
+  if (!readwrite_flag_values.empty() &&
+      readwrite_flag_values.front()->config == ConfigDescription::DefaultConfig()) {
+    return true;
+  }
+  return false;
 }
 
 ResourceTable::CollisionResult ResourceTable::ResolveFlagCollision(FlagStatus existing,
@@ -426,6 +449,18 @@ struct SortedVectorInserter : public Comparer {
   }
 
   T* Insert(std::vector<T>& el, T&& value) {
+    // Fast path: ResourceTable iteration is already sorted alphabetically. If
+    // the new element is greater than the last element, we can append in O(1)
+    // and skip the binary search.
+    if (!el.empty()) {
+      if (Comparer::operator()(el.back(), value)) {
+        el.push_back(std::move(value));
+        return &el.back();
+      }
+      if (!Comparer::operator()(value, el.back())) {
+        return &el.back();
+      }
+    }
     auto [found, it] = LowerBound(el, value);
     if (found) {
       return &*it;
@@ -752,13 +787,14 @@ bool ResourceTable::AddResource(NewResource&& res, android::IDiagnostics* diag) 
       config_value->value = std::move(res.value);
       config_value->uses_readwrite_feature_flags = res.uses_readwrite_feature_flags;
     } else {
-      // When validation is enabled, ensure that a resource cannot have multiple values defined for
-      // the same configuration unless protected by flags.
-      auto result = validate ? ResolveFlagCollision(config_value->value->GetFlagStatus(),
-                                                    res.value->GetFlagStatus())
-                             : CollisionResult::kKeepBoth;
+      // Always resolve flag collisions, even when validation is disabled, to ensure the correct
+      // value is selected based on flag status.
+      auto result =
+          ResolveFlagCollision(config_value->value->GetFlagStatus(), res.value->GetFlagStatus());
       if (result == CollisionResult::kConflict) {
-        result = ResolveValueCollision(config_value->value.get(), res.value.get());
+        // If there's still a conflict, resolve value collisions only when validation is enabled.
+        result = validate ? ResolveValueCollision(config_value->value.get(), res.value.get())
+                          : CollisionResult::kKeepBoth;
       }
       switch (result) {
         case CollisionResult::kKeepBoth: {

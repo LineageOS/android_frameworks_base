@@ -17,6 +17,7 @@
 package android.app.wallpapereffectsgeneration;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemApi;
@@ -40,8 +41,6 @@ import java.util.concurrent.Executor;
  *              // proceed cinematic effect response.
  *          });
  * }</pre>
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.WALLPAPER_EFFECTS_GENERATION_SERVICE)
@@ -62,7 +61,7 @@ public final class WallpaperEffectsGenerationManager {
 
     private final IWallpaperEffectsGenerationManager mService;
 
-    /** @hide */
+    @Hide
     public WallpaperEffectsGenerationManager(
             @NonNull IWallpaperEffectsGenerationManager service) {
         mService = service;
@@ -78,7 +77,6 @@ public final class WallpaperEffectsGenerationManager {
      * @param request  request to generate cinematic effect.
      * @param executor where the listener is invoked.
      * @param listener listener invoked when the cinematic effect response is available.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MANAGE_WALLPAPER_EFFECTS_GENERATION)

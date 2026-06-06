@@ -20,6 +20,8 @@ import static java.util.Collections.emptyList;
 import static java.util.Collections.emptyMap;
 import static java.util.Collections.emptySet;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -30,6 +32,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.ConfigurationInfo;
 import android.content.pm.FeatureGroupInfo;
 import android.content.pm.FeatureInfo;
+import android.content.pm.MemoryBudget;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningDetails;
@@ -56,6 +59,8 @@ import com.android.internal.pm.pkg.SEInfoUtil;
 import com.android.internal.pm.pkg.component.ComponentMutateUtils;
 import com.android.internal.pm.pkg.component.ParsedActivity;
 import com.android.internal.pm.pkg.component.ParsedActivityImpl;
+import com.android.internal.pm.pkg.component.ParsedAllowComponentAccessPolicy;
+import com.android.internal.pm.pkg.component.ParsedAllowComponentAccessPolicyImpl;
 import com.android.internal.pm.pkg.component.ParsedApexSystemService;
 import com.android.internal.pm.pkg.component.ParsedApexSystemServiceImpl;
 import com.android.internal.pm.pkg.component.ParsedAttribution;
@@ -105,9 +110,8 @@ import java.util.UUID;
 /**
  * Extensions to {@link PackageImpl} including fields/state contained in the system server
  * and not exposed to the core SDK.
- *
- * @hide
  */
+@Hide
 public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         AndroidPackageHidden, ParsingPackage, ParsingPackageHidden, Parcelable {
 
@@ -324,6 +328,8 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     @Nullable
     @DataClass.ParcelWith(ForInternedString.class)
     private String backupAgentName;
+    @ApplicationInfo.BackupAgentProcess private int mBackupAgentProcess =
+            ApplicationInfo.BACKUP_AGENT_PROCESS_MAIN;
     private int banner;
     private int category = ApplicationInfo.CATEGORY_UNDEFINED;
     @Nullable
@@ -371,6 +377,12 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     @Nullable
     @DataClass.ParcelWith(ForInternedString.class)
     private String zygotePreloadName;
+    @Nullable
+    @DataClass.ParcelWith(ForInternedString.class)
+    private String mZygotePreloadNativeLib;
+    @Nullable
+    @DataClass.ParcelWith(ForInternedString.class)
+    private String mZygotePreloadNativeFunc;
     /**
      * @see AndroidPackage#getResizeableActivity()
      */
@@ -392,6 +404,8 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     @DataClass.ParcelWith(Parcelling.BuiltIn.ForBoolean.class)
     private Boolean requestRawExternalStorageAccess;
     @NonNull
+    private final List<MemoryBudget> memoryBudgets = new ArrayList<>();
+    @NonNull
     @DataClass.ParcelWith(Parcelling.BuiltIn.ForInternedStringSet.class)
     private Set<String> mimeGroups = emptySet();
     // Usually there's code to set enabled to true during parsing, but it's possible to install
@@ -405,11 +419,6 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     private long mLongVersionCode;
     private int mLocaleConfigRes;
     private boolean mAllowCrossUidActivitySwitchFromBelow;
-
-    @Nullable
-    private int[] mAlternateLauncherIconResIds;
-    @Nullable
-    private int[] mAlternateLauncherLabelResIds;
 
     private List<AndroidPackageSplit> mSplits;
 
@@ -425,6 +434,9 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     private Map<String, Boolean> mFeatureFlagState = new ArrayMap<>();
 
     private int mIntentMatchingFlags;
+
+    @Nullable
+    private ParsedAllowComponentAccessPolicy mParsedAllowComponentAccessPolicy;
 
     @NonNull
     public static PackageImpl forParsing(@NonNull String packageName, @NonNull String baseCodePath,
@@ -495,10 +507,42 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     // during ApplicationInfo generation.
     private boolean nativeLibraryRootRequiresIsa;
 
+    @NonNull
+    private ArrayMap<String, SparseArray<ArraySet<ParsedMainComponent>>>
+            mProcessToComponentMapping = new ArrayMap<>();
+
+    @NonNull
+    @Override
+    public ArrayMap<String, SparseArray<ArraySet<ParsedMainComponent>>>
+            getProcessToComponentMapping() {
+        return mProcessToComponentMapping;
+    }
+
+    private void addComponentToProcessMapping(ParsedMainComponent component, int componentType) {
+        final String processName = component.getProcessName();
+        if (processName == null) {
+            return;
+        }
+
+        SparseArray<ArraySet<ParsedMainComponent>> components =
+                mProcessToComponentMapping.get(processName);
+        if (components == null) {
+            components = new SparseArray<>();
+            mProcessToComponentMapping.put(processName, components);
+        }
+        ArraySet<ParsedMainComponent> typeComponents = components.get(componentType);
+        if (typeComponents == null) {
+            typeComponents = new ArraySet<>();
+            components.put(componentType, typeComponents);
+        }
+        typeComponents.add(component);
+    }
+
     @Override
     public PackageImpl addActivity(ParsedActivity parsedActivity) {
         this.activities = CollectionUtils.add(this.activities, parsedActivity);
         addMimeGroupsFromComponent(parsedActivity);
+        addComponentToProcessMapping(parsedActivity, PackageManager.TYPE_ACTIVITY);
         return this;
     }
 
@@ -539,7 +583,11 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     public PackageImpl addImplicitPermission(String permission) {
         addUsesPermission(
                 new ParsedUsesPermissionImpl(
-                        permission, /* usesPermissionFlags= */ 0, /* purposes= */ emptySet()));
+                        permission,
+                        /* usesPermissionFlags= */ 0,
+                        /* purposeStringResource= */ 0,
+                        /* purposes= */ emptySet(),
+                        /* generalPurposes= */ emptySet()));
         this.implicitPermissions = CollectionUtils.add(this.implicitPermissions,
                 TextUtils.safeIntern(permission));
         return this;
@@ -636,6 +684,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     public PackageImpl addProvider(ParsedProvider parsedProvider) {
         this.providers = CollectionUtils.add(this.providers, parsedProvider);
         addMimeGroupsFromComponent(parsedProvider);
+        addComponentToProcessMapping(parsedProvider, PackageManager.TYPE_PROVIDER);
         return this;
     }
 
@@ -662,6 +711,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     public PackageImpl addReceiver(ParsedActivity parsedReceiver) {
         this.receivers = CollectionUtils.add(this.receivers, parsedReceiver);
         addMimeGroupsFromComponent(parsedReceiver);
+        addComponentToProcessMapping(parsedReceiver, PackageManager.TYPE_RECEIVER);
         return this;
     }
 
@@ -675,6 +725,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     public PackageImpl addService(ParsedService parsedService) {
         this.services = CollectionUtils.add(this.services, parsedService);
         addMimeGroupsFromComponent(parsedService);
+        addComponentToProcessMapping(parsedService, PackageManager.TYPE_SERVICE);
         return this;
     }
 
@@ -875,18 +926,6 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         return adoptPermissions;
     }
 
-    @Nullable
-    @Override
-    public int[] getAlternateLauncherIconResIds() {
-        return mAlternateLauncherIconResIds;
-    }
-
-    @Nullable
-    @Override
-    public int[] getAlternateLauncherLabelResIds() {
-        return mAlternateLauncherLabelResIds;
-    }
-
     @NonNull
     @Override
     public List<ParsedApexSystemService> getApexSystemServices() {
@@ -914,6 +953,12 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     @Override
     public String getBackupAgentName() {
         return backupAgentName;
+    }
+
+    @ApplicationInfo.BackupAgentProcess
+    @Override
+    public int getBackupAgentProcess() {
+        return mBackupAgentProcess;
     }
 
     @Override
@@ -1562,6 +1607,18 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         return zygotePreloadName;
     }
 
+    @Nullable
+    @Override
+    public String getZygotePreloadNativeFunc() {
+        return mZygotePreloadNativeFunc;
+    }
+
+    @Nullable
+    @Override
+    public String getZygotePreloadNativeLib() {
+        return mZygotePreloadNativeLib;
+    }
+
     @Override
     public boolean isAllowCrossUidActivitySwitchFromBelow() {
         return mAllowCrossUidActivitySwitchFromBelow;
@@ -1852,6 +1909,14 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         return getBoolean(Booleans.USE_EMBEDDED_DEX);
     }
 
+    /**
+     * @deprecated This API will be deprecated in the future and will always return false for
+     * newer platform versions.
+     * The future-proof mechanism to opt-in to cleartext traffic is to specify a
+     * <a href="{@docRoot}privacy-and-security/security-config#CleartextTrafficOptIn">Network
+     * Security Configuration file</a> in addition to android:usesCleartextTraffic in the
+     * manifest.
+     */
     @Override
     public boolean isCleartextTrafficAllowed() {
         return getBoolean(Booleans.USES_CLEARTEXT_TRAFFIC);
@@ -1870,6 +1935,11 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     @Override
     public boolean isVmSafeMode() {
         return getBoolean(Booleans.VM_SAFE_MODE);
+    }
+
+    @Override
+    public boolean hasPccComponents() {
+        return getBoolean2(Booleans2.HAS_PCC_COMPONENTS);
     }
 
     @Override public PackageImpl removeUsesOptionalNativeLibrary(String libraryName) {
@@ -1901,19 +1971,6 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     @Override
     public PackageImpl setAllowNativeHeapPointerTagging(boolean value) {
         return setBoolean(Booleans.ALLOW_NATIVE_HEAP_POINTER_TAGGING, value);
-    }
-
-    @Override
-    public PackageImpl setAlternateLauncherIconResIds(@Nullable int[] alternateLauncherIconResIds) {
-        this.mAlternateLauncherIconResIds = alternateLauncherIconResIds;
-        return this;
-    }
-
-    @Override
-    public PackageImpl setAlternateLauncherLabelResIds(
-            @Nullable int[] alternateLauncherLabelResIds) {
-        this.mAlternateLauncherLabelResIds = alternateLauncherLabelResIds;
-        return this;
     }
 
     @Override
@@ -1952,6 +2009,13 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     @Override
     public PackageImpl setBackupAgentName(@Nullable String backupAgentName) {
         this.backupAgentName = backupAgentName;
+        return this;
+    }
+
+    @Override
+    public PackageImpl setBackupAgentProcess(
+            @ApplicationInfo.BackupAgentProcess int backupAgentProcess) {
+        this.mBackupAgentProcess = backupAgentProcess;
         return this;
     }
 
@@ -2563,7 +2627,14 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         return setBoolean(Booleans.USE_EMBEDDED_DEX, value);
     }
 
+    /**
+     * @deprecated This API will be deprecated in the future and will have no effect.
+     * Specify a <a href="{@docRoot}privacy-and-security/security-config#CleartextTrafficOptIn">
+     * Network Security Configuration file</a> in addition to this API to prevent future breakage.
+     */
+    @Deprecated
     @Override
+    @FlaggedApi(android.security.Flags.FLAG_DEPRECATE_USES_CLEARTEXT_TRAFFIC2)
     public PackageImpl setCleartextTrafficAllowed(boolean value) {
         return setBoolean(Booleans.USES_CLEARTEXT_TRAFFIC, value);
     }
@@ -2602,6 +2673,18 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     }
 
     @Override
+    public PackageImpl setZygotePreloadNativeLib(@Nullable String zygotePreloadNativeLib) {
+        this.mZygotePreloadNativeLib = zygotePreloadNativeLib;
+        return this;
+    }
+
+    @Override
+    public PackageImpl setZygotePreloadNativeFunc(@Nullable String zygotePreloadNativeFunc) {
+        this.mZygotePreloadNativeFunc = zygotePreloadNativeFunc;
+        return this;
+    }
+
+    @Override
     public PackageImpl sortActivities() {
         Collections.sort(this.activities, ORDER_COMPARATOR);
         return this;
@@ -2627,6 +2710,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         // separate these.
         appInfo.appComponentFactory = appComponentFactory;
         appInfo.backupAgentName = backupAgentName;
+        appInfo.backupAgentProcess = mBackupAgentProcess;
         appInfo.banner = banner;
         appInfo.category = category;
         appInfo.classLoaderName = classLoaderName;
@@ -2656,6 +2740,8 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         appInfo.logo = logo;
         appInfo.manageSpaceActivityName = manageSpaceActivityName;
         appInfo.maxAspectRatio = maxAspectRatio;
+        appInfo.memoryBudgets.clear();
+        appInfo.memoryBudgets.addAll(memoryBudgets);
         appInfo.metaData = metaData;
         appInfo.minAspectRatio = minAspectRatio;
         appInfo.minSdkVersion = minSdkVersion;
@@ -2691,6 +2777,8 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         appInfo.uiOptions = uiOptions;
         appInfo.volumeUuid = volumeUuid;
         appInfo.zygotePreloadName = zygotePreloadName;
+        appInfo.zygotePreloadNativeLib = mZygotePreloadNativeLib;
+        appInfo.zygotePreloadNativeFunc = mZygotePreloadNativeFunc;
         appInfo.setGwpAsanMode(gwpAsanMode);
         appInfo.setMemtagMode(memtagMode);
         appInfo.setNativeHeapZeroInitialized(nativeHeapZeroInitialized);
@@ -3248,6 +3336,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         sForInternedStringSet.parcel(this.queriesProviders, dest, flags);
         dest.writeString(this.appComponentFactory);
         dest.writeString(this.backupAgentName);
+        dest.writeInt(this.mBackupAgentProcess);
         dest.writeInt(this.banner);
         dest.writeInt(this.category);
         dest.writeString(this.classLoaderName);
@@ -3278,6 +3367,8 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         dest.writeInt(this.theme);
         dest.writeInt(this.uiOptions);
         dest.writeString(this.zygotePreloadName);
+        dest.writeString(this.mZygotePreloadNativeLib);
+        dest.writeString(this.mZygotePreloadNativeFunc);
         dest.writeStringArray(this.splitClassLoaderNames);
         dest.writeStringArray(this.splitCodePaths);
         dest.writeSparseArray(this.splitDependencies);
@@ -3307,9 +3398,10 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         dest.writeLong(this.mBooleans2);
         dest.writeBoolean(this.mAllowCrossUidActivitySwitchFromBelow);
         dest.writeInt(this.mIntentMatchingFlags);
-        dest.writeIntArray(this.mAlternateLauncherIconResIds);
-        dest.writeIntArray(this.mAlternateLauncherLabelResIds);
         dest.writeInt(this.mPageSizeAppCompatFlags);
+        dest.writeTypedObject(
+                (ParsedAllowComponentAccessPolicyImpl) mParsedAllowComponentAccessPolicy, flags);
+        dest.writeTypedList(this.memoryBudgets);
     }
 
     private void writeUsesPermissionMapping(@NonNull Parcel dest) {
@@ -3449,6 +3541,7 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         this.queriesProviders = sForInternedStringSet.unparcel(in);
         this.appComponentFactory = in.readString();
         this.backupAgentName = in.readString();
+        this.mBackupAgentProcess = in.readInt();
         this.banner = in.readInt();
         this.category = in.readInt();
         this.classLoaderName = in.readString();
@@ -3479,6 +3572,8 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         this.theme = in.readInt();
         this.uiOptions = in.readInt();
         this.zygotePreloadName = in.readString();
+        this.mZygotePreloadNativeLib = in.readString();
+        this.mZygotePreloadNativeFunc = in.readString();
         this.splitClassLoaderNames = in.createStringArray();
         this.splitCodePaths = in.createStringArray();
         this.splitDependencies = in.readSparseArray(boot);
@@ -3509,10 +3604,10 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
         this.mBooleans2 = in.readLong();
         this.mAllowCrossUidActivitySwitchFromBelow = in.readBoolean();
         this.mIntentMatchingFlags = in.readInt();
-        this.mAlternateLauncherIconResIds = in.createIntArray();
-        this.mAlternateLauncherLabelResIds = in.createIntArray();
         this.mPageSizeAppCompatFlags = in.readInt();
-
+        this.mParsedAllowComponentAccessPolicy = in.readTypedObject(
+                ParsedAllowComponentAccessPolicyImpl.CREATOR);
+        in.readTypedList(this.memoryBudgets, MemoryBudget.CREATOR);
         assignDerivedFields();
         assignDerivedFields2();
 
@@ -3768,8 +3863,38 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
     }
 
     @Override
+    public ParsingPackage setHasPccComponents(boolean hasPccComponents) {
+        setBoolean2(Booleans2.HAS_PCC_COMPONENTS, hasPccComponents);
+        return this;
+    }
+
+    @Override
     public int getIntentMatchingFlags() {
         return mIntentMatchingFlags;
+    }
+
+    @Override
+    public PackageImpl addMemoryBudget(MemoryBudget budget) {
+        // This method will throw if the incoming budget is incompatible with the budgets that are
+        // already in the list.
+        MemoryBudget.addBudget(memoryBudgets, budget);
+        return this;
+    }
+
+    @NonNull
+    @Override
+    public List<MemoryBudget> getMemoryBudgets() {
+        return Collections.unmodifiableList(memoryBudgets);
+    }
+
+    @Override
+    public boolean hasProcessMemoryBudget() {
+        for (ParsedProcess p : processes.values()) {
+            if (!p.getMemoryBudgets().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // The following methods are explicitly not inside any interface. These are hidden under
@@ -3793,6 +3918,24 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
 
     public Map<String, Boolean> getFeatureFlagState() {
         return mFeatureFlagState;
+    }
+
+    /**
+     * Sets the policy parsed from the allow-component-access manifest tag.
+     */
+    public PackageImpl setParsedAllowComponentAccessPolicy(
+            ParsedAllowComponentAccessPolicy policy) {
+        this.mParsedAllowComponentAccessPolicy = policy;
+        return this;
+    }
+
+    /**
+     * Gets the policy parsed from the allow-component-access manifest tag.
+     */
+    @Nullable
+    @Override
+    public ParsedAllowComponentAccessPolicy getParsedAllowComponentAccessPolicy() {
+        return mParsedAllowComponentAccessPolicy;
     }
 
     /**
@@ -3936,11 +4079,13 @@ public class PackageImpl implements ParsedPackage, AndroidPackageInternal,
                 STUB,
                 APEX,
                 UPDATABLE_SYSTEM,
+                HAS_PCC_COMPONENTS,
         })
         public @interface Flags {}
 
         private static final long STUB = 1L;
         private static final long APEX = 1L << 1;
         private static final long UPDATABLE_SYSTEM = 1L << 2;
+        private static final long HAS_PCC_COMPONENTS = 1L << 3;
     }
 }

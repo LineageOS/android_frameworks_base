@@ -16,6 +16,11 @@
 
 package com.android.externalstorage;
 
+
+import static android.provider.Flags.enableDocumentsTrashApi;
+import static android.provider.Flags.enableDocumentsproviderSearchByDocumentApi;
+import static android.provider.Flags.enableOnVolumeRecordChangedListener;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.usage.StorageStatsManager;
@@ -26,9 +31,12 @@ import android.content.UriPermission;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.database.MatrixCursor.RowBuilder;
+import android.icu.lang.UCharacter;
+import android.icu.lang.UProperty;
 import android.net.Uri;
 import android.os.Binder;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.Environment;
 import android.os.UserHandle;
 import android.os.UserManager;
@@ -36,10 +44,12 @@ import android.os.storage.DiskInfo;
 import android.os.storage.StorageEventListener;
 import android.os.storage.StorageManager;
 import android.os.storage.VolumeInfo;
+import android.os.storage.VolumeRecord;
 import android.provider.DocumentsContract;
 import android.provider.DocumentsContract.Document;
 import android.provider.DocumentsContract.Path;
 import android.provider.DocumentsContract.Root;
+import android.provider.MediaStore;
 import android.provider.Settings;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -53,6 +63,7 @@ import android.util.Pair;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.FileSystemProvider;
+import com.android.internal.content.storage.flags.Flags;
 import com.android.internal.util.IndentingPrintWriter;
 
 import java.io.File;
@@ -62,6 +73,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -105,6 +117,24 @@ public class ExternalStorageProvider extends FileSystemProvider {
             Document.COLUMN_LAST_MODIFIED, Document.COLUMN_FLAGS, Document.COLUMN_SIZE,
     };
 
+    // Note: If you change this list, you may also need to change
+    // packages/providers/MediaProvider/src/com/android/providers/media/util/FileUtils.java
+    private static final List<String> DEFAULT_TOP_LEVEL_DIRECTORIES = Arrays.asList(
+            Environment.DIRECTORY_MUSIC,
+            Environment.DIRECTORY_PODCASTS,
+            Environment.DIRECTORY_RINGTONES,
+            Environment.DIRECTORY_ALARMS,
+            Environment.DIRECTORY_NOTIFICATIONS,
+            Environment.DIRECTORY_PICTURES,
+            Environment.DIRECTORY_MOVIES,
+            Environment.DIRECTORY_DOWNLOADS,
+            Environment.DIRECTORY_DCIM,
+            Environment.DIRECTORY_DOCUMENTS,
+            Environment.DIRECTORY_AUDIOBOOKS,
+            Environment.DIRECTORY_RECORDINGS,
+            Environment.DIR_ANDROID,
+            DIRECTORY_TRASH_STORAGE);
+
     private static class RootInfo {
         public String rootId;
         public String volumeId;
@@ -116,6 +146,7 @@ public class ExternalStorageProvider extends FileSystemProvider {
         public File path;
         // TODO (b/157033915): Make getFreeBytes() faster
         public boolean reportAvailableBytes = false;
+        public String volumeName;
     }
 
     private static final String ROOT_ID_PRIMARY_EMULATED =
@@ -123,6 +154,9 @@ public class ExternalStorageProvider extends FileSystemProvider {
 
     private static final String GET_DOCUMENT_URI_CALL = "get_document_uri";
     private static final String GET_MEDIA_URI_CALL = "get_media_uri";
+    private static final String REVOKE_URI_PERMISSION_CALL = "revoke_uri_permission";
+    private static final String EXTRA_OLD_PATH = "old_path";
+
 
     private StorageManager mStorageManager;
     private UserManager mUserManager;
@@ -141,12 +175,27 @@ public class ExternalStorageProvider extends FileSystemProvider {
 
         updateVolumes();
 
-        mStorageManager.registerListener(new StorageEventListener() {
-                @Override
-                public void onVolumeStateChanged(VolumeInfo vol, int oldState, int newState) {
-                    updateVolumes();
-                }
-            });
+        if (enableOnVolumeRecordChangedListener()) {
+            mStorageManager.registerListener(new StorageEventListener() {
+                    @Override
+                    public void onVolumeStateChanged(VolumeInfo vol, int oldState, int newState) {
+                        updateVolumes();
+                    }
+
+                    // Update volumes when metadata such as volume nickname changes
+                    @Override
+                    public void onVolumeRecordChanged(VolumeRecord rec) {
+                        updateVolumes();
+                    }
+                });
+        } else {
+            mStorageManager.registerListener(new StorageEventListener() {
+                    @Override
+                    public void onVolumeStateChanged(VolumeInfo vol, int oldState, int newState) {
+                        updateVolumes();
+                    }
+                });
+        }
 
         return true;
     }
@@ -191,11 +240,13 @@ public class ExternalStorageProvider extends FileSystemProvider {
             final String rootId;
             final String title;
             final UUID storageUuid;
+            final String volumeName;
             if (volume.getType() == VolumeInfo.TYPE_EMULATED) {
                 // We currently only support a single emulated volume per user mounted at
                 // a time, and it's always considered the primary
                 if (DEBUG) Log.d(TAG, "Found primary volume: " + volume);
                 rootId = ROOT_ID_PRIMARY_EMULATED;
+                volumeName = MediaStore.VOLUME_EXTERNAL_PRIMARY;
 
                 if (volume.isPrimaryEmulatedForUser(userId)) {
                     // This is basically the user's primary device storage.
@@ -221,6 +272,7 @@ public class ExternalStorageProvider extends FileSystemProvider {
             } else if (volume.getType() == VolumeInfo.TYPE_PUBLIC
                     || volume.getType() == VolumeInfo.TYPE_STUB) {
                 rootId = volume.getFsUuid();
+                volumeName = volume.getFsUuid();
                 title = mStorageManager.getBestVolumeDescription(volume);
                 storageUuid = null;
             } else {
@@ -242,6 +294,7 @@ public class ExternalStorageProvider extends FileSystemProvider {
 
             root.rootId = rootId;
             root.volumeId = volume.id;
+            root.volumeName = volumeName;
             root.storageUuid = storageUuid;
             root.flags = Root.FLAG_LOCAL_ONLY
                     | Root.FLAG_SUPPORTS_SEARCH
@@ -273,6 +326,11 @@ public class ExternalStorageProvider extends FileSystemProvider {
             }
             if (volume.isVisibleForUser(userId)) {
                 root.visiblePath = volume.getPathForUser(userId);
+
+                // Enable trash support only for volumes visible to the user.
+                if (enableDocumentsTrashApi()) {
+                    root.flags |= Root.FLAG_SUPPORTS_QUERY_TRASH;
+                }
             } else {
                 root.visiblePath = null;
             }
@@ -329,6 +387,12 @@ public class ExternalStorageProvider extends FileSystemProvider {
             return true;
         }
 
+        if (Flags.espPerformanceOptimizations()) {
+            final String normalizedPath =
+                    normalizeAndFilterDefaultIgnorableCodepoints(canonicalPath);
+            return isRestrictedPathFast(normalizedPath);
+        }
+
         final String rootPath;
         if (rootId.equalsIgnoreCase(ROOT_ID_PRIMARY_EMULATED)) {
             // Creates "/storage/emulated/<user-id>"
@@ -370,6 +434,38 @@ public class ExternalStorageProvider extends FileSystemProvider {
         return isRestricted;
     }
 
+    /**
+     * Checks if the given normalized path is restricted under scoped storage policies.
+     *
+     * <p>Enforces restrictions on Android/data, Android/obb, and Android/sandbox using fast
+     * string-based matching.
+     *
+     * @param normalizedPath the canonicalized and normalized path to check
+     * @return true if the path is restricted
+     */
+    private boolean isRestrictedPathFast(String normalizedPath) {
+        return matchesRestrictedPathCaseInsensitive(normalizedPath, "Android/data")
+                || matchesRestrictedPathCaseInsensitive(normalizedPath, "Android/obb")
+                || matchesRestrictedPathCaseInsensitive(normalizedPath, "Android/sandbox");
+    }
+
+    /**
+     * Checks if the given path matches a restricted path prefix.
+     *
+     * <p>Matches either the restricted path exactly or as a parent directory of the given path.
+     * Performs case-insensitive matching to ensure consistency with the underlying filesystem.
+     *
+     * @param path the normalized path to check
+     * @param restrictedPath the prefix path to match against (e.g., "Android/data")
+     * @return true if the path matches the restricted prefix
+     */
+    private boolean matchesRestrictedPathCaseInsensitive(String path, String restrictedPath) {
+        // Case-insensitive check because some volumes might be case-insensitive
+        final String lowerPath = path.toLowerCase(Locale.ROOT);
+        final String lowerRestrictedPath = restrictedPath.toLowerCase(Locale.ROOT);
+        return lowerPath.equals(lowerRestrictedPath)
+                || lowerPath.startsWith(lowerRestrictedPath + "/");
+    }
 
     /**
      * Check that the directory is the root of storage or blocked file from tree.
@@ -400,14 +496,15 @@ public class ExternalStorageProvider extends FileSystemProvider {
         // This the root's path will be just an empty string.
         final String path = getPathFromDocId(documentId);
 
+        final String normalizedPath = normalizeAndFilterDefaultIgnorableCodepoints(path);
         // Block the root of the storage
-        if (path.isEmpty()) {
+        if (normalizedPath.isEmpty()) {
             return true;
         }
 
         // Block /Download/ and /Android/ folders from the tree.
-        if (equalIgnoringCase(path, Environment.DIRECTORY_DOWNLOADS) ||
-                equalIgnoringCase(path, Environment.DIRECTORY_ANDROID)) {
+        if (equalIgnoringCase(normalizedPath, Environment.DIRECTORY_DOWNLOADS)
+                || equalIgnoringCase(normalizedPath, Environment.DIRECTORY_ANDROID)) {
             return true;
         }
 
@@ -442,7 +539,25 @@ public class ExternalStorageProvider extends FileSystemProvider {
     private String getDocIdForFileMaybeCreate(@NonNull File file, boolean createNewDir)
             throws FileNotFoundException {
         String path = file.getAbsolutePath();
+        final Pair<RootInfo, String> rootAndPath = getRootAndRelativePath(path);
+        final RootInfo root = rootAndPath.first;
+        final String relativePathFromRoot = rootAndPath.second;
 
+        if (!file.exists() && createNewDir) {
+            Log.i(TAG, "Creating new directory " + file);
+            if (!file.mkdir()) {
+                Log.e(TAG, "Could not create directory " + file);
+            }
+        }
+
+        return root.rootId + ':' + relativePathFromRoot;
+    }
+
+    /**
+     * @return a pair of the root and the relative path of the file from the root.
+     */
+    private Pair<RootInfo, String> getRootAndRelativePath(@NonNull String path)
+            throws FileNotFoundException {
         // Find the most-specific root path
         boolean visiblePath = false;
         RootInfo mostSpecificRoot = getMostSpecificRootForPath(path, false);
@@ -461,22 +576,16 @@ public class ExternalStorageProvider extends FileSystemProvider {
         final String rootPath = visiblePath
                 ? mostSpecificRoot.visiblePath.getAbsolutePath()
                 : mostSpecificRoot.path.getAbsolutePath();
+
+        String relativePath;
         if (rootPath.equals(path)) {
-            path = "";
+            relativePath = "";
         } else if (rootPath.endsWith("/")) {
-            path = path.substring(rootPath.length());
+            relativePath = path.substring(rootPath.length());
         } else {
-            path = path.substring(rootPath.length() + 1);
+            relativePath = path.substring(rootPath.length() + 1);
         }
-
-        if (!file.exists() && createNewDir) {
-            Log.i(TAG, "Creating new directory " + file);
-            if (!file.mkdir()) {
-                Log.e(TAG, "Could not create directory " + file);
-            }
-        }
-
-        return mostSpecificRoot.rootId + ':' + path;
+        return Pair.create(mostSpecificRoot, relativePath);
     }
 
     private RootInfo getMostSpecificRootForPath(String path, boolean visible) {
@@ -583,6 +692,21 @@ public class ExternalStorageProvider extends FileSystemProvider {
         return DocumentsContract.buildChildDocumentsUri(AUTHORITY, docId);
     }
 
+    @Nullable
+    @Override
+    protected Uri buildTrashNotificationUri(@NonNull String docId) {
+        if (!enableDocumentsTrashApi()) {
+            return null;
+        }
+
+        try {
+            RootInfo root = getRootFromDocId(docId);
+            return DocumentsContract.buildTrashDocumentsUri(AUTHORITY, root.rootId);
+        } catch (FileNotFoundException e) {
+            return null;
+        }
+    }
+
     @Override
     protected void onDocIdChanged(String docId) {
         try {
@@ -636,6 +760,74 @@ public class ExternalStorageProvider extends FileSystemProvider {
             }
         }
         return result;
+    }
+
+    @Override
+    protected boolean isTrashSupported(@NonNull File file) {
+        if (!enableDocumentsTrashApi()) {
+            return false;
+        }
+
+        try {
+            String documentId = getDocIdForFile(file);
+            // Trash not supported on USB devices.
+            if (isOnRemovableUsbStorage(documentId)) {
+                return false;
+            }
+
+            final RootInfo root = getRootFromDocId(documentId);
+            // If the root doesn't support query trash then trash is not supported.
+            if ((root.flags & Root.FLAG_SUPPORTS_QUERY_TRASH) == 0) {
+                return false;
+            }
+
+            // Top level default directories cannot be trashed.
+            if (isTopLevelDefaultDir(file)) {
+                return false;
+            }
+
+            // Trash operation not supported for the files present in trash location.
+            if (isFileExistInTrashLocation(root, file)) {
+                return false;
+            }
+
+            final String canonicalPath = getPathFromDocId(documentId);
+            return !isRestrictedPath(root.rootId, canonicalPath);
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to determine isTrashSupported for file " + file, e);
+            return false;
+        }
+    }
+
+    /** Conditionally support subtree search if the API flag is enabled. */
+    @Override
+    protected boolean isSubtreeSearchSupported() {
+        return enableDocumentsproviderSearchByDocumentApi();
+    }
+
+    @Override
+    protected String getRelativePathFromRoot(@NonNull String path)
+            throws FileNotFoundException {
+        final Pair<RootInfo, String> rootAndPath = getRootAndRelativePath(path);
+        return rootAndPath.second;
+    }
+
+    @Nullable
+    @Override
+    public Cursor queryTrashDocuments(@NonNull String rootId, @Nullable String[] projection,
+            @Nullable Bundle queryArgs, @Nullable CancellationSignal signal)
+            throws FileNotFoundException {
+        if (!mRoots.containsKey(rootId)) {
+            return null;
+        }
+
+        RootInfo rootInfo = mRoots.get(rootId);
+        if (rootInfo == null || rootInfo.visiblePath == null || rootInfo.volumeName == null) {
+            return null;
+        }
+
+        File trashDir = new File(rootInfo.visiblePath, DIRECTORY_TRASH_STORAGE);
+        return queryTrashDocuments(trashDir, rootInfo.volumeName, projection);
     }
 
     @Override
@@ -706,8 +898,8 @@ public class ExternalStorageProvider extends FileSystemProvider {
             return docUriPermission.getUri();
         }
 
-        throw new SecurityException("The app is not given any access to the document under path " +
-                path + " with permissions granted in " + accessUriPermissions);
+        // No persisted permissions matched, fall back to single-document URI.
+        return DocumentsContract.buildDocumentUri(AUTHORITY, docId);
     }
 
     private static boolean allowsBothReadAndWrite(UriPermission permission) {
@@ -727,6 +919,17 @@ public class ExternalStorageProvider extends FileSystemProvider {
                 : root.path;
         }
 
+        return querySearchDocuments(parent, projection, Collections.emptySet(), queryArgs);
+    }
+
+    @Override
+    public Cursor querySearchDocuments(
+            String parentDocumentId,
+            String[] projection,
+            Bundle queryArgs,
+            CancellationSignal signal)
+            throws FileNotFoundException {
+        final File parent = getFileForDocId(parentDocumentId);
         return querySearchDocuments(parent, projection, Collections.emptySet(), queryArgs);
     }
 
@@ -829,6 +1032,23 @@ public class ExternalStorageProvider extends FileSystemProvider {
                         throw new IllegalStateException(e);
                     }
                 }
+                case REVOKE_URI_PERMISSION_CALL:
+                    // All callers must go through MediaProvider
+                    getContext().enforceCallingPermission(
+                            android.Manifest.permission.WRITE_MEDIA_STORAGE, TAG);
+
+                    if (extras == null) {
+                        throw new IllegalArgumentException(
+                                "extras cannot be null for revoke_uri_permission");
+                    }
+
+                    final String oldPath = extras.getString(EXTRA_OLD_PATH);
+                    if (TextUtils.isEmpty(oldPath)) {
+                        throw new IllegalArgumentException(
+                                "oldPath cannot be null or empty for revoke_uri_permission");
+                    }
+                    revokeDocumentByPath(oldPath);
+                    break;
                 default:
                     Log.w(TAG, "unknown method passed to call(): " + method);
             }
@@ -836,7 +1056,100 @@ public class ExternalStorageProvider extends FileSystemProvider {
         return bundle;
     }
 
+    private void revokeDocumentByPath(String oldPath) {
+        final File file = new File(oldPath);
+        final String docId;
+        try {
+            docId = getDocIdForFile(file);
+        } catch (FileNotFoundException e) {
+            Log.w(TAG, "Failed to get docId for path " + oldPath + " during revoke", e);
+            return;
+        }
+
+        final Uri uri = DocumentsContract.buildDocumentUri(AUTHORITY, docId);
+        final Uri treeUri = DocumentsContract.buildTreeDocumentUri(AUTHORITY, docId);
+        final long token = Binder.clearCallingIdentity();
+        try {
+            getContext().revokeUriPermission(uri, ~0);
+            getContext().revokeUriPermission(treeUri, ~0);
+        } finally {
+            Binder.restoreCallingIdentity(token);
+        }
+    }
+
     private static boolean equalIgnoringCase(@NonNull String a, @NonNull String b) {
         return TextUtils.equals(a.toLowerCase(Locale.ROOT), b.toLowerCase(Locale.ROOT));
+    }
+
+    private boolean isTopLevelDefaultDir(File file) {
+        if (!file.isDirectory()) {
+            return false;
+        }
+
+        try {
+            final String relativePath = getRelativePathFromRoot(file.getAbsolutePath());
+            final String[] relativePathSegments = relativePath.split("/");
+            if (relativePathSegments.length == 1) {
+                final String dirName = file.getName();
+                for (String defaultDir : DEFAULT_TOP_LEVEL_DIRECTORIES) {
+                    if (dirName.equalsIgnoreCase(defaultDir)) {
+                        return true;
+                    }
+                }
+            }
+        } catch (IOException e) {
+            // If we can't get the relative path, we can't determine if it is a top-level
+            // directory.
+            return false;
+        }
+        return false;
+    }
+
+    private boolean isFileExistInTrashLocation(@NonNull RootInfo rootInfo, @NonNull File file) {
+        File trashDir = new File(rootInfo.visiblePath, DIRECTORY_TRASH_STORAGE);
+        return file.getAbsolutePath().startsWith(trashDir.getAbsolutePath());
+    }
+
+    /**
+     * Normalizes the given path to NFD form and removes all default ignorable Unicode characters.
+     * These include characters (e.g., invisible zero-width spaces) that are ignored by the lower
+     * file system, but can be exploited by malicious apps to bypass path-based regex checks.
+     *
+     * <p>Wholesale copied from MediaProvider at the path:
+     * //packages/providers/MediaProvider/src/com/android/providers/media/util/FileUtils.java
+     *
+     * @param path the input file path, possibly containing invisible Unicode characters
+     * @return a normalized path string with ignorable characters removed
+     */
+    @VisibleForTesting
+    static String normalizeAndFilterDefaultIgnorableCodepoints(String path) {
+        // Nothing to normalize.
+        if (path == null || path.isEmpty()) {
+            return path;
+        }
+
+        path = Normalizer.normalize(path, Normalizer.Form.NFD);
+        final int[] codePoints = path.codePoints().toArray();
+
+        boolean hasIgnorableCodepoints = false;
+        for (int codePoint : codePoints) {
+            if (UCharacter.hasBinaryProperty(codePoint, UProperty.DEFAULT_IGNORABLE_CODE_POINT)) {
+                hasIgnorableCodepoints = true;
+                break;
+            }
+        }
+        // Input is already normalized.
+        if (!hasIgnorableCodepoints) {
+            return path;
+        }
+
+        // Remove default ignorable code points.
+        StringBuilder normalizedPath = new StringBuilder(codePoints.length);
+        for (int codePoint : codePoints) {
+            if (!UCharacter.hasBinaryProperty(codePoint, UProperty.DEFAULT_IGNORABLE_CODE_POINT)) {
+                normalizedPath.appendCodePoint(codePoint);
+            }
+        }
+        return normalizedPath.toString();
     }
 }

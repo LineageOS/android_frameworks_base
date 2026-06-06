@@ -18,11 +18,15 @@ package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
 import android.content.Context
+import android.content.pm.ActivityInfo.CONFIG_ASSETS_PATHS
+import android.content.pm.ActivityInfo.CONFIG_FONT_WEIGHT_ADJUSTMENT
+import android.content.pm.ActivityInfo.CONFIG_UI_MODE
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.Region
+import android.graphics.drawable.ColorDrawable
 import android.gui.BorderSettings
 import android.gui.BoxShadowSettings
 import android.os.Handler
@@ -34,20 +38,28 @@ import android.view.SurfaceControl
 import android.view.SurfaceControlViewHost
 import android.view.View
 import android.view.WindowInsets
-import android.view.WindowManager.LayoutParams
+import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowlessWindowManager
 import android.window.DesktopExperienceFlags
 import android.window.TaskConstants
 import android.window.WindowContainerTransaction
+import androidx.core.content.res.use
 import com.android.app.tracing.traceSection
+import com.android.internal.annotations.VisibleForTesting
+import com.android.window.flags.Flags
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.BoxShadowHelper
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayController.OnDisplaysChangedListener
+import com.android.wm.shell.shared.animation.Interpolators
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.transition.Transitions
 import com.android.wm.shell.windowdecor.caption.CaptionController
+import com.android.wm.shell.windowdecor.dragresize.TaskDragResizer
 import com.android.wm.shell.windowdecor.extension.getDimensionPixelSize
 import com.android.wm.shell.windowdecor.extension.isVisible
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 
 /**
  * Manages a container surface and a windowless window to show window decorations. Responsible to
@@ -66,12 +78,14 @@ import com.android.wm.shell.windowdecor.extension.isVisible
  */
 abstract class WindowDecoration2<T>(
     var taskInfo: RunningTaskInfo,
-    private val context: Context,
+    context: Context?,
     private val displayController: DisplayController,
-    taskSurface: SurfaceControl,
+    origTaskSurface: SurfaceControl,
     private val surfaceControlSupplier: () -> SurfaceControl,
     private val taskOrganizer: ShellTaskOrganizer,
     @ShellMainThread private val handler: Handler,
+    @ShellMainThread private val mainScope: CoroutineScope,
+    private val transitions: Transitions,
     private val surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
         SurfaceControl.Builder()
     },
@@ -81,9 +95,9 @@ abstract class WindowDecoration2<T>(
     private val windowContainerTransactionSupplier: () -> WindowContainerTransaction = {
         WindowContainerTransaction()
     },
-) : AutoCloseable where T : View, T : TaskFocusStateConsumer {
+) : TaskLayerPropertyHandoverTarget, AutoCloseable where T : View, T : TaskFocusStateConsumer {
 
-    protected var captionController: CaptionController<T>? = null
+    @VisibleForTesting var captionController: CaptionController<T>? = null
     /** Returns the display associated with the task. */
     var display: Display? = displayController.getDisplay(taskInfo.displayId)
     private var windowDecorConfig: Configuration? = null
@@ -93,6 +107,24 @@ abstract class WindowDecoration2<T>(
     var hasGlobalFocus = false
     /** The exclusion region of the task's display. */
     val exclusionRegion = Region.obtain()
+    /** The last calculated valid drag area of the task. */
+    var lastValidDragArea: Rect? = null
+
+    private val updateDecorWindowContext = updateDecor@{ newConfig: Configuration ->
+        val displayContext =
+            if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
+                displayController.getDisplayContext(taskInfo.displayId) ?: return@updateDecor
+            } else {
+                checkNotNull(context) {
+                    "Expected non-null context when add window decoration for all tasks flag is" +
+                        " disabled"
+                }
+            }
+        decorWindowContext =
+            displayContext.createConfigurationContext(newConfig).apply {
+                setTheme(displayContext.themeResId)
+            }
+    }
 
     private val onDisplaysChangedListener: OnDisplaysChangedListener =
         object : OnDisplaysChangedListener {
@@ -105,7 +137,7 @@ abstract class WindowDecoration2<T>(
             }
         }
     /** The surface control of the task that owns this decoration. */
-    var taskSurface = cloneSurfaceControl(taskSurface, surfaceControlSupplier)
+    var taskSurface = cloneSurfaceControl(origTaskSurface, surfaceControlSupplier)
         private set
 
     protected var decorationContainerSurface: SurfaceControl? = null
@@ -118,6 +150,25 @@ abstract class WindowDecoration2<T>(
             .getInsetsState(taskInfo.displayId)
             ?.isVisible(WindowInsets.Type.statusBars()) ?: false
 
+    val taskLayerPropertyHandoverTarget: TaskLayerPropertyHandoverTarget?
+        get() =
+            if (Flags.enableRectMaximizedWindows()) {
+                this
+            } else {
+                null
+            }
+
+    private val cornerRadiusPropertyAnimator =
+        TaskSurfacePropertyAnimator.ofFloat(
+            taskInfo.taskId,
+            CORNER_RADIUS_PROPERTY,
+            Interpolators.EMPHASIZED,
+        ) { t, value ->
+            t.setCornerRadius(taskSurface, value)
+        }
+    override val targetCornerRadius
+        get() = cornerRadiusPropertyAnimator.targetValue
+
     /**
      * Used by the [DragPositioningCallback] associated with the implementing class to enforce drags
      * ending in a valid position. Returns null if task cannot be dragged.
@@ -129,17 +180,78 @@ abstract class WindowDecoration2<T>(
         captionType: CaptionController.CaptionType
     ): CaptionController<T>?
 
-    /**
-     * Updates the window decorations when limited information is available.
-     *
-     * TODO(b/437224867): Remove forceReinflation
-     */
+    /** Updates the window decorations when limited information is available. */
     abstract fun relayout(
-        taskInfo: RunningTaskInfo,
+        targetTaskInfo: RunningTaskInfo,
         hasGlobalFocus: Boolean,
         displayExclusionRegion: Region,
-        forceReinflation: Boolean = false,
     )
+
+    /**
+     * Returns a [SurfaceControlPropertyValuesHolder] that contains any animation of the task
+     * surface properties. Callers are responsible to run it synchronously with the pending
+     * animation, a task resize animation in most cases.
+     */
+    fun createPropertyValuesHolderForAnimation(): SurfaceControlPropertyValuesHolder? =
+        if (Flags.enableRectMaximizedWindows()) {
+            cornerRadiusPropertyAnimator.createPropertyValuesHolder()
+        } else {
+            null
+        }
+
+    /**
+     * Sets the latest target corner radius to the given transaction.
+     *
+     * <p>This method is only suitable to set the correct value at the end of a transition from
+     * window states where window decorations don't manage task corner radius
+     */
+    override fun setTaskCornerRadiusAndHandOver(t: SurfaceControl.Transaction) {
+        commitTaskCornerRadius(t, onlyCommitWhenChanged = false, cornerRadius = null)
+    }
+
+    /**
+     * Sets the latest target corner radius to the given transaction. If [cornerRadius] is given,
+     * update the target corner radius to it before sets the given transaction.
+     *
+     * <p>This method is only suitable to 1) set the correct value at the end of a transition from
+     * window states where window decorations don't manage task corner radius; and 2) perform jump
+     * cut for task resizing. In an ideal world we'd like to leverage window decoration to manage
+     * task corner radius, and eliminate the first use.
+     */
+    fun commitTaskCornerRadius(
+        t: SurfaceControl.Transaction,
+        onlyCommitWhenChanged: Boolean,
+        cornerRadius: Float? = null,
+    ) {
+        if (!Flags.enableRectMaximizedWindows()) {
+            return
+        }
+
+        if (cornerRadius != null) {
+            cornerRadiusPropertyAnimator.targetValue = cornerRadius
+        }
+        cornerRadiusPropertyAnimator.commitToTransaction(
+            t,
+            onlyCommitWhenChanged = onlyCommitWhenChanged,
+            skipAnimation = true,
+        )
+    }
+
+    /** Adds a listener to listen for changes on [targetCornerRadius]. */
+    fun addOnTaskCornerRadiusChangeListener(listener: OnTaskCornerRadiusChangeListener) {
+        if (!Flags.enableRectMaximizedWindows()) {
+            return
+        }
+        cornerRadiusPropertyAnimator.addOnTargetValueChangeListener(listener)
+    }
+
+    /** Removes a listener added to listen for changes on [targetCornerRadius]. */
+    fun removeOnTaskCornerRadiusChangeListener(listener: OnTaskCornerRadiusChangeListener) {
+        if (!Flags.enableRectMaximizedWindows()) {
+            return
+        }
+        cornerRadiusPropertyAnimator.removeTargetValueChangeListener(listener)
+    }
 
     /**
      * Updates the task's window decorations given a change to the task (i.e. task visibility
@@ -163,6 +275,13 @@ abstract class WindowDecoration2<T>(
             traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
             name = "WindowDecoration2#relayout",
         ) {
+            logD(
+                TAG,
+                "relayout(task=%d) startT=%d finishT=%d",
+                taskInfo.taskId,
+                startT.id,
+                finishT.id,
+            )
             taskInfo = params.runningTaskInfo
             hasGlobalFocus = params.hasGlobalFocus
             exclusionRegion.set(params.displayExclusionRegion)
@@ -186,6 +305,8 @@ abstract class WindowDecoration2<T>(
                 if (params.setTaskVisibilityPositionAndCrop) {
                     finishT.hide(taskSurface)
                 }
+                lastValidDragArea = captionController?.calculateValidDragArea()
+                logD(TAG, "relayout(task=%d) invisible task, skipping", taskInfo.taskId)
                 return null
             }
 
@@ -193,12 +314,14 @@ abstract class WindowDecoration2<T>(
 
             // If display has not yet appeared, return. Relayout will run again once display is
             // registered
-            display ?: return null
+            if (display == null) {
+                logD(TAG, "relayout(task=%d) null display, skipping", taskInfo.taskId)
+                return null
+            }
 
             val taskBounds = taskInfo.getConfiguration().windowConfiguration.bounds
             val taskWidth = taskBounds.width()
             val taskHeight = taskBounds.height()
-
             val borderSettings =
                 if (params.borderSettingsId != Resources.ID_NULL) {
                     BoxShadowHelper.getBorderSettings(decorWindowContext, params.borderSettingsId)
@@ -213,26 +336,27 @@ abstract class WindowDecoration2<T>(
                 } else null
 
             val cornerRadius =
-                if (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue) {
-                    context.resources.getDimensionPixelSize(
-                        params.cornerRadiusId,
-                        INVALID_CORNER_RADIUS,
-                    )
-                } else INVALID_CORNER_RADIUS
+                decorWindowContext.resources.getDimensionPixelSize(
+                    params.cornerRadiusId,
+                    INVALID_CORNER_RADIUS,
+                )
 
             val shadowRadius =
-                if (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue) {
-                    context.resources.getDimensionPixelSize(
-                        params.shadowRadiusId,
-                        INVALID_SHADOW_RADIUS,
-                    )
-                } else INVALID_SHADOW_RADIUS
+                decorWindowContext.resources.getDimensionPixelSize(
+                    params.shadowRadiusId,
+                    INVALID_SHADOW_RADIUS,
+                )
 
             traceSection(
                 traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
                 name = "WindowDecoration2#relayout-updateSurfacesAndInsets",
             ) {
-                updateDecorationContainerSurface(startT, taskWidth, taskHeight)
+                updateDecorationContainerSurface(
+                    startT,
+                    taskWidth,
+                    taskHeight,
+                    params.isDecorationSurfaceNeeded,
+                )
                 updateTaskSurface(
                     params,
                     startT,
@@ -246,7 +370,11 @@ abstract class WindowDecoration2<T>(
                 )
             }
 
-            val controller = getOrCreateCaptionController(params.captionType) ?: return null
+            val controller = getOrCreateCaptionController(params.captionType, wct, startT)
+            if (controller == null) {
+                logD(TAG, "relayout(task=%d) null caption controller, skipping", taskInfo.taskId)
+                return null
+            }
             val captionResult =
                 controller.relayout(
                     params = params,
@@ -261,6 +389,8 @@ abstract class WindowDecoration2<T>(
                     wct = wct,
                 )
 
+            lastValidDragArea = captionController?.calculateValidDragArea()
+
             return RelayoutResult(
                 captionResult = captionResult,
                 taskWidth = taskBounds.width(),
@@ -273,23 +403,51 @@ abstract class WindowDecoration2<T>(
         }
 
     private fun getOrCreateCaptionController(
-        captionType: CaptionController.CaptionType
+        captionType: CaptionController.CaptionType,
+        wct: WindowContainerTransaction? = null,
+        startT: SurfaceControl.Transaction? = null,
     ): CaptionController<T>? {
         if (captionController == null) {
             captionController = createCaptionController(captionType)
         } else if (captionController?.captionType != captionType) {
-            releaseCaptionController()
+            releaseCaptionController(wct, startT)
             captionController = createCaptionController(captionType)
         }
         return captionController
     }
 
-    private fun releaseCaptionController() {
-        val wct = windowContainerTransactionSupplier()
-        val t = surfaceControlTransactionSupplier()
-        captionController?.releaseViews(wct, t)
+    /**
+     * Releases current caption controller. When [wct] and [startT] are not-null then a caller is
+     * expected to apply both of them, otherwise a new change transition is started and a [startT]
+     * is applied. Returns `true` when the controller and its view is release, otherwise `false`.
+     */
+    private fun releaseCaptionController(
+        wct: WindowContainerTransaction? = null,
+        startT: SurfaceControl.Transaction? = null,
+    ): Boolean {
+        val shouldApplyTransactions =
+            when {
+                wct != null && startT != null -> false // Let the upper layer apply them.
+                wct == null && startT == null -> true
+                else -> error("Unsupported null and non-null transactions")
+            }
+        val finalWct = wct ?: windowContainerTransactionSupplier()
+        val t = startT ?: surfaceControlTransactionSupplier()
+
+        val released = captionController?.close(finalWct, t) == true
+        captionController = null
+
+        if (!shouldApplyTransactions) {
+            return released
+        }
+
         t.apply()
-        taskOrganizer.applyTransaction(wct)
+        if (!finalWct.isEmpty) {
+            mainScope.launch {
+                transitions.startTransition(TRANSIT_CHANGE, finalWct, /* handler= */ null)
+            }
+        }
+        return released
     }
 
     private fun updateTaskSurface(
@@ -316,8 +474,14 @@ abstract class WindowDecoration2<T>(
         }
 
         if (params.shouldSetBackground) {
-            // TODO: b/437011322 - Use taskDescription backgroundColor for free resizing
-            val backgroundColorInt = Color.BLACK
+            val backgroundColorInt =
+                when {
+                    DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue ||
+                        Flags.useTaskDescriptionBackgroundColorBugfix() ->
+                        params.runningTaskInfo.taskDescription?.backgroundColor?.takeIf { it != 0 }
+                            ?: getBackgroundColor(decorWindowContext)
+                    else -> getBackgroundColor(decorWindowContext)
+                }
             val tmpColor =
                 floatArrayOf(
                     Color.red(backgroundColorInt).toFloat() / 255f,
@@ -340,6 +504,24 @@ abstract class WindowDecoration2<T>(
         )
     }
 
+    private fun getBackgroundColor(context: Context): Int {
+        return context
+            .obtainStyledAttributes(
+                intArrayOf(android.R.attr.windowBackground, android.R.attr.windowBackgroundFallback)
+            )
+            .use { typedArray ->
+                val windowBackground = typedArray.getDrawable(0)
+                val windowBackgroundFallback = typedArray.getDrawable(1)
+                when {
+                    windowBackground is ColorDrawable && windowBackground.color != 0 ->
+                        windowBackground.color
+                    windowBackgroundFallback is ColorDrawable &&
+                        windowBackgroundFallback.color != 0 -> windowBackgroundFallback.color
+                    else -> Color.BLACK
+                }
+            }
+    }
+
     private fun updateTaskSurfaceOutline(
         params: RelayoutParams,
         startT: SurfaceControl.Transaction,
@@ -349,11 +531,7 @@ abstract class WindowDecoration2<T>(
         shadowRadius: Int,
         cornerRadius: Int,
     ) {
-        if (
-            (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue ||
-                DesktopExperienceFlags.ENABLE_FREEFORM_BOX_SHADOWS.isTrue) &&
-                !params.inSyncWithTransition
-        ) {
+        if (!params.inSyncWithTransition) {
             // Update these outline properties only when the relayout is driven by Transition
             // callbacks because they must be updated together with some of other properties (e.g.,
             // position) which is set by transition handler although the outline properties are
@@ -361,63 +539,100 @@ abstract class WindowDecoration2<T>(
             return
         }
 
+        if (Flags.enableRectMaximizedWindows() && cornerRadius != INVALID_CORNER_RADIUS) {
+            cornerRadiusPropertyAnimator.targetValue = cornerRadius.toFloat()
+
+            // Always commit to the finish transaction to ensure the target value is committed
+            // even if the caller doesn't run the animation properly.
+            cornerRadiusPropertyAnimator.commitToTransaction(finishT, onlyCommitWhenChanged = false)
+        }
+
+        if (
+            DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
+                !params.shouldUpdateTaskSurfaceOutline
+        ) {
+            return
+        }
+
         if (borderSettings != null && borderSettings.strokeWidth > 0) {
             startT.setBorderSettings(taskSurface, borderSettings)
             finishT.setBorderSettings(taskSurface, borderSettings)
+        } else {
+            startT.setBorderSettings(taskSurface, BorderSettings())
+            finishT.setBorderSettings(taskSurface, BorderSettings())
         }
 
         if (boxShadowSettings != null && boxShadowSettings.boxShadows.isNotEmpty()) {
             startT.setBoxShadowSettings(taskSurface, boxShadowSettings)
             finishT.setBoxShadowSettings(taskSurface, boxShadowSettings)
+        } else {
+            startT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
+            finishT.setBoxShadowSettings(taskSurface, BoxShadowSettings())
         }
 
-        if (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue) {
-            if (shadowRadius != INVALID_SHADOW_RADIUS) {
-                startT.setShadowRadius(taskSurface, shadowRadius.toFloat())
-                finishT.setShadowRadius(taskSurface, shadowRadius.toFloat())
-            }
+        if (shadowRadius != INVALID_SHADOW_RADIUS) {
+            startT.setShadowRadius(taskSurface, shadowRadius.toFloat())
+            finishT.setShadowRadius(taskSurface, shadowRadius.toFloat())
+        }
 
-            if (cornerRadius != INVALID_CORNER_RADIUS) {
-                startT.setCornerRadius(taskSurface, cornerRadius.toFloat())
-                finishT.setCornerRadius(taskSurface, cornerRadius.toFloat())
-            }
-        } else {
-            if (params.shadowRadius != INVALID_SHADOW_RADIUS) {
-                startT.setShadowRadius(taskSurface, params.shadowRadius.toFloat())
-                finishT.setShadowRadius(taskSurface, params.shadowRadius.toFloat())
-            }
-            if (params.cornerRadius != INVALID_CORNER_RADIUS) {
-                startT.setCornerRadius(taskSurface, params.cornerRadius.toFloat())
-                finishT.setCornerRadius(taskSurface, params.cornerRadius.toFloat())
-            }
+        if (!Flags.enableRectMaximizedWindows() && cornerRadius != INVALID_CORNER_RADIUS) {
+            startT.setCornerRadius(taskSurface, cornerRadius.toFloat())
+            finishT.setCornerRadius(taskSurface, cornerRadius.toFloat())
         }
     }
 
+    /**
+     * Returns the [decorationContainerSurface] if not null. Otherwise, creates and returns a new
+     * surface.
+     */
+    private fun getOrCreateDecorationSurface(
+        taskInfo: RunningTaskInfo,
+        t: SurfaceControl.Transaction,
+    ): SurfaceControl {
+        if (decorationContainerSurface != null) {
+            return checkNotNull(decorationContainerSurface) {
+                "expected non-null decoration container surface"
+            }
+        }
+        logD(TAG, "Creating new decoration container surface for taskId=%d", taskInfo.taskId)
+        val builder = surfaceControlBuilderSupplier()
+        val containerSurface =
+            builder
+                .setName("Decor container of Task=" + taskInfo.taskId)
+                .setContainerLayer()
+                .setParent(taskSurface)
+                .setCallsite("WindowDecoration2.getOrCreateDecorationSurface")
+                .build()
+
+        t.setTrustedOverlay(containerSurface, true)
+            .setLayer(containerSurface, TaskConstants.TASK_CHILD_LAYER_WINDOW_DECORATIONS)
+        decorationContainerSurface = containerSurface
+        return containerSurface
+    }
+
+    /** Updates an existing decoration container surface. */
     private fun updateDecorationContainerSurface(
         startT: SurfaceControl.Transaction,
         taskWidth: Int,
         taskHeight: Int,
+        isDecorationContainerSurfaceUsed: Boolean,
     ) {
-        if (decorationContainerSurface == null) {
-            val builder = surfaceControlBuilderSupplier()
-            val containerSurface =
-                builder
-                    .setName("Decor container of Task=" + taskInfo.taskId)
-                    .setContainerLayer()
-                    .setParent(taskSurface)
-                    .setCallsite("WindowDecoration2.updateDecorationContainerSurface")
-                    .build()
-
-            startT
-                .setTrustedOverlay(containerSurface, true)
-                .setLayer(containerSurface, TaskConstants.TASK_CHILD_LAYER_WINDOW_DECORATIONS)
-            decorationContainerSurface = containerSurface
-        }
-        val containerSurface =
-            checkNotNull(decorationContainerSurface) {
-                "expected non-null decoration container surface"
+        if (
+            DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
+                !isDecorationContainerSurfaceUsed
+        ) {
+            // If decoration container surface is not needed, destroy it if it exists
+            decorationContainerSurface?.let {
+                logD(TAG, "Destroying decoration container surface for taskId=%d", taskInfo.taskId)
+                startT.remove(it)
+                decorationContainerSurface = null
             }
-        startT.setWindowCrop(containerSurface, taskWidth, taskHeight).show(containerSurface)
+            return
+        }
+
+        getOrCreateDecorationSurface(taskInfo, startT).let {
+            startT.setWindowCrop(it, taskWidth, taskHeight).show(it)
+        }
     }
 
     private fun releaseViewsIfNeeded(params: RelayoutParams, wct: WindowContainerTransaction) =
@@ -426,36 +641,35 @@ abstract class WindowDecoration2<T>(
             name = "WindowDecoration2#relayout-releaseViewsIfNeeded",
         ) {
             val windowDecorConfigInitialized = windowDecorConfig != null
-            val fontScaleChanged = windowDecorConfig?.fontScale != taskInfo.configuration.fontScale
-            val localeListChanged =
-                windowDecorConfig?.locales != taskInfo.getConfiguration().locales
-            val oldDensityDpi = windowDecorConfig?.densityDpi ?: Configuration.DENSITY_DPI_UNDEFINED
-            val oldNightMode =
-                windowDecorConfig?.let { it.uiMode and Configuration.UI_MODE_NIGHT_MASK }
-                    ?: Configuration.UI_MODE_NIGHT_UNDEFINED
-            windowDecorConfig = params.windowDecorConfig ?: taskInfo.getConfiguration()
-            val config =
-                checkNotNull(windowDecorConfig) {
-                    "Expected Non-null Configuration for Window Decoration"
-                }
-            val newDensityDpi = config.densityDpi
-            val newNightMode = config.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            val oldConfig = windowDecorConfig ?: taskInfo.configuration
+            val newConfig = params.windowDecorConfig ?: taskInfo.configuration
+            checkNotNull(newConfig) { "Expected Non-null Configuration for Window Decoration" }
+            val fontScaleChanged = oldConfig.fontScale != taskInfo.configuration.fontScale
+            val localeListChanged = oldConfig.locales != taskInfo.configuration.locales
+            val densityDpiChanged = oldConfig.densityDpi != newConfig.densityDpi
+            val oldNightMode = oldConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            val newNightMode = newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK
+            val diff = newConfig.diff(oldConfig)
+            val themeChanged = (diff and CONFIG_ASSETS_PATHS) != 0 || (diff and CONFIG_UI_MODE) != 0
+            val fontWeightChanged = (diff and CONFIG_FONT_WEIGHT_ADJUSTMENT) != 0
+            windowDecorConfig = newConfig
 
             if (
-                oldDensityDpi != newDensityDpi ||
+                densityDpiChanged ||
                     display == null ||
                     display?.displayId != taskInfo.displayId ||
                     oldNightMode != newNightMode ||
                     !windowDecorConfigInitialized ||
                     fontScaleChanged ||
-                    localeListChanged
+                    localeListChanged ||
+                    themeChanged ||
+                    fontWeightChanged
             ) {
                 releaseViews(wct)
                 if (!obtainDisplayOrRegisterListener()) {
                     return
                 }
-                decorWindowContext = context.createConfigurationContext(config)
-                decorWindowContext.setTheme(context.themeResId)
+                updateDecorWindowContext(newConfig)
             }
         }
 
@@ -480,15 +694,19 @@ abstract class WindowDecoration2<T>(
         }
     }
 
-    /** TODO(b/437224867): Remove this workaround for "Wallpaper & Style" bug in Settings */
-    fun onThemeChanged() {
-        relayout(taskInfo, hasGlobalFocus, exclusionRegion, forceReinflation = true)
-    }
-
     /** Updates the window decorations when exclusion region changes. */
     open fun onExclusionRegionChanged(exclusionRegion: Region) {
         relayout(taskInfo, hasGlobalFocus, exclusionRegion)
     }
+
+    /** Updates the window decoration on status bar hover changes. */
+    open fun onStatusBarHoverChanged(hovered: Boolean, x: Float, y: Float) {}
+
+    /** Updates the window decoration on swipe-from-top gesture. */
+    open fun onSwipeFromTop() {}
+
+    /** Updates the window decoration on caption hover changes. */
+    open fun onCaptionHoveredChanged() {}
 
     /**
      * Obtains the [Display] instance for the display ID in [taskInfo] if it exists or registers
@@ -509,22 +727,28 @@ abstract class WindowDecoration2<T>(
     }
 
     /** Releases all window decoration views. */
-    private fun releaseViews(wct: WindowContainerTransaction) =
+    private fun releaseViews(wct: WindowContainerTransaction, isFromClose: Boolean = false) =
         traceSection(
             traceTag = Trace.TRACE_TAG_WINDOW_MANAGER,
             name = "WindowDecoration2#releaseViews",
         ) {
             val t = surfaceControlTransactionSupplier()
+
             var released = false
 
             decorationContainerSurface?.let {
+                when {
+                    isFromClose &&
+                        !DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
+                        Flags.useTaskDescriptionBackgroundColorBugfix() &&
+                        taskSurface.isValid -> t.unsetColor(taskSurface)
+                }
                 t.remove(it)
                 decorationContainerSurface = null
                 released = true
             }
 
-            released = released or (captionController?.releaseViews(wct, t) == true)
-
+            released = released or releaseCaptionController(wct, t)
             if (released) {
                 t.apply()
             }
@@ -534,10 +758,13 @@ abstract class WindowDecoration2<T>(
         traceSection(traceTag = Trace.TRACE_TAG_WINDOW_MANAGER, name = "WindowDecoration2#close") {
             displayController.removeDisplayWindowListener(onDisplaysChangedListener)
             taskDragResizer?.close()
-            captionController?.close()
             val wct = windowContainerTransactionSupplier()
-            releaseViews(wct)
-            taskOrganizer.applyTransaction(wct)
+            releaseViews(wct, isFromClose = true)
+            if (!wct.isEmpty) {
+                mainScope.launch {
+                    transitions.startTransition(TRANSIT_CHANGE, wct, /* handler= */ null)
+                }
+            }
             taskSurface.release()
         }
 
@@ -546,11 +773,7 @@ abstract class WindowDecoration2<T>(
         surfaceControlSupplier: () -> SurfaceControl,
     ) = surfaceControlSupplier().apply { copyFrom(sc, TAG) }
 
-    /**
-     * Holds the data required to update the window decorations.
-     *
-     * TODO(b/437224867): Remove forceReinflation
-     */
+    /** Holds the data required to update the window decorations. */
     data class RelayoutParams(
         val runningTaskInfo: RunningTaskInfo,
         val captionType: CaptionController.CaptionType,
@@ -558,12 +781,11 @@ abstract class WindowDecoration2<T>(
         val isInsetSource: Boolean = true,
         @InsetsSource.Flags val insetSourceFlags: Int = 0,
         val displayExclusionRegion: Region = Region.obtain(),
-        @Deprecated("") val shadowRadius: Int = INVALID_SHADOW_RADIUS,
-        @Deprecated("") val cornerRadius: Int = INVALID_CORNER_RADIUS,
         val shadowRadiusId: Int = Resources.ID_NULL,
         val cornerRadiusId: Int = Resources.ID_NULL,
         val borderSettingsId: Int = Resources.ID_NULL,
         val boxShadowSettingsIds: IntArray? = null,
+        @Deprecated("Use CaptionController#shouldShowCaption")
         val isCaptionVisible: Boolean = false,
         val windowDecorConfig: Configuration? = null,
         val asyncViewHost: Boolean = false,
@@ -572,15 +794,13 @@ abstract class WindowDecoration2<T>(
         val hasGlobalFocus: Boolean = false,
         val shouldSetAppBounds: Boolean = false,
         val shouldSetBackground: Boolean = false,
+        val shouldUpdateTaskSurfaceOutline: Boolean = true,
         val inSyncWithTransition: Boolean = false,
-        val forceReinflation: Boolean = false,
-    ) {
-
-        /** Returns true if caption input should fall through to the app. */
-        fun hasInputFeatureSpy(): Boolean {
-            return (inputFeatures and LayoutParams.INPUT_FEATURE_SPY) != 0
-        }
-    }
+        val isDecorationSurfaceNeeded: Boolean = true,
+        val shouldUpdateCaptionView: Boolean = true,
+        // If true, caption controllers must show captions, regardless of state
+        val shouldForceShowCaption: Boolean = false,
+    )
 
     /** Data calculated and retrieved during a [relayout] call. */
     data class RelayoutResult<T>(
@@ -607,6 +827,8 @@ abstract class WindowDecoration2<T>(
 
     companion object {
         private const val TAG = "WindowDecoration2"
+
+        private const val CORNER_RADIUS_PROPERTY = "window_decor_corner_radius"
 
         /**
          * The Z-order of the task input sink in [DragPositioningCallback].

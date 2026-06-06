@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings.recoverablekeystore.storage;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ContentValues;
@@ -54,9 +55,8 @@ import java.util.StringJoiner;
 
 /**
  * Database of recoverable key information.
- *
- * @hide
  */
+@Hide
 public class RecoverableKeyStoreDb {
     private static final String TAG = "RecoverableKeyStoreDb";
     private static final int IDLE_TIMEOUT_SECONDS = 30;
@@ -68,9 +68,8 @@ public class RecoverableKeyStoreDb {
 
     /**
      * A new instance, storing the database in the user directory of {@code context}.
-     *
-     * @hide
      */
+    @Hide
     public static RecoverableKeyStoreDb newInstance(Context context) {
         RecoverableKeyStoreDbHelper helper = new RecoverableKeyStoreDbHelper(context);
         helper.setWriteAheadLoggingEnabled(true);
@@ -91,9 +90,8 @@ public class RecoverableKeyStoreDb {
      * @param alias The alias of the key in the AndroidKeyStore.
      * @param wrappedKey The wrapped key.
      * @return The primary key of the inserted row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
     public long insertKey(int userId, int uid, String alias, WrappedKey wrappedKey) {
         SQLiteDatabase db = mKeyStoreDbHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -116,9 +114,8 @@ public class RecoverableKeyStoreDb {
 
     /**
      * Gets the key with {@code alias} for the app with {@code uid}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable public WrappedKey getKey(int uid, String alias) {
         SQLiteDatabase db = mKeyStoreDbHelper.getReadableDatabase();
         String[] projection = {
@@ -196,9 +193,8 @@ public class RecoverableKeyStoreDb {
      * @param uid of the application
      *
      * @return Map from Aliases to status.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull Map<String, Integer> getStatusForAllKeys(int uid) {
         SQLiteDatabase db = mKeyStoreDbHelper.getReadableDatabase();
         String[] projection = {
@@ -237,8 +233,8 @@ public class RecoverableKeyStoreDb {
      * @param alias of the key
      * @param status - new status
      * @return number of updated entries.
-     * @hide
-     **/
+     */
+    @Hide
     public int setRecoveryStatus(int uid, String alias, int status) {
         SQLiteDatabase db = mKeyStoreDbHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -259,9 +255,8 @@ public class RecoverableKeyStoreDb {
      * @param platformKeyGenerationId The generation ID of the platform key that wrapped these keys.
      *     (i.e., this should be the most recent generation ID, as older platform keys are not
      *     usable.)
-     *
-     * @hide
      */
+    @Hide
     public @NonNull Map<String, WrappedKey> getAllKeys(int userId, int recoveryAgentUid,
             int platformKeyGenerationId) {
         SQLiteDatabase db = mKeyStoreDbHelper.getReadableDatabase();
@@ -553,9 +548,8 @@ public class RecoverableKeyStoreDb {
      * @param uid The uid of the application to whom the key belongs.
      * @param publicKey The public key of the recovery service.
      * @return The primary key of the inserted row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
     public long setRecoveryServicePublicKey(int userId, int uid, PublicKey publicKey) {
         return setBytes(userId, uid, RecoveryServiceMetadataEntry.COLUMN_NAME_PUBLIC_KEY,
                 publicKey.getEncoded());
@@ -568,9 +562,8 @@ public class RecoverableKeyStoreDb {
      * @param uid The uid of the application who initializes the local recovery components.
      * @param rootAlias The root of trust alias.
      * @return The value that were previously set, or null if there's none.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Long getRecoveryServiceCertSerial(int userId, int uid, @NonNull String rootAlias) {
         return getLong(userId, uid, rootAlias, RootOfTrustEntry.COLUMN_NAME_CERT_SERIAL);
@@ -584,9 +577,8 @@ public class RecoverableKeyStoreDb {
      * @param rootAlias The root of trust alias.
      * @param serial The serial number contained in the XML file for recovery service certificates.
      * @return The primary key of the inserted row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
     public long setRecoveryServiceCertSerial(int userId, int uid, @NonNull String rootAlias,
             long serial) {
         return setLong(userId, uid, rootAlias, RootOfTrustEntry.COLUMN_NAME_CERT_SERIAL,
@@ -600,9 +592,8 @@ public class RecoverableKeyStoreDb {
      * @param uid The uid of the application who initializes the local recovery components.
      * @param rootAlias The root of trust alias.
      * @return The value that were previously set, or null if there's none.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public CertPath getRecoveryServiceCertPath(int userId, int uid, @NonNull String rootAlias) {
         byte[] bytes = getBytes(userId, uid, rootAlias, RootOfTrustEntry.COLUMN_NAME_CERT_PATH);
@@ -629,8 +620,8 @@ public class RecoverableKeyStoreDb {
      * @param rootAlias The root of trust alias.
      * @param certPath The certificate path of the recovery service.
      * @return The primary key of the inserted row, or -1 if failed.
-     * @hide
      */
+    @Hide
     public long setRecoveryServiceCertPath(int userId, int uid, @NonNull String rootAlias,
             CertPath certPath) throws CertificateEncodingException {
         if (certPath.getCertificates().size() == 0) {
@@ -644,8 +635,8 @@ public class RecoverableKeyStoreDb {
      * Returns the list of recovery agents initialized for given {@code userId}
      * @param userId The userId of the profile the application is running under.
      * @return The list of recovery agents
-     * @hide
      */
+    @Hide
     public @NonNull List<Integer> getRecoveryAgents(int userId) {
         SQLiteDatabase db = mKeyStoreDbHelper.getReadableDatabase();
 
@@ -679,9 +670,8 @@ public class RecoverableKeyStoreDb {
      *
      * @param userId The userId of the profile the application is running under.
      * @param uid The uid of the application who initializes the local recovery components.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public PublicKey getRecoveryServicePublicKey(int userId, int uid) {
         byte[] keyBytes =
@@ -710,9 +700,8 @@ public class RecoverableKeyStoreDb {
      * @param uid The uid of the application.
      * @param secretTypes list of secret types
      * @return The primary key of the updated row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
     public long setRecoverySecretTypes(int userId, int uid, int[] secretTypes) {
         SQLiteDatabase db = mKeyStoreDbHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -734,9 +723,8 @@ public class RecoverableKeyStoreDb {
      * @param userId The userId of the profile the application is running under.
      * @param uid The uid of the application who initialized the local recovery components.
      * @return Secret types or empty array, if types were not set.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull int[] getRecoverySecretTypes(int userId, int uid) {
         SQLiteDatabase db = mKeyStoreDbHelper.getReadableDatabase();
 
@@ -801,9 +789,8 @@ public class RecoverableKeyStoreDb {
      * @param uid The uid of the application.
      * @param rootAlias The root of trust alias.
      * @return The primary key of the updated row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
     public long setActiveRootOfTrust(int userId, int uid, @Nullable String rootAlias) {
         SQLiteDatabase db = mKeyStoreDbHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -822,9 +809,8 @@ public class RecoverableKeyStoreDb {
      * @param userId The userId of the profile the application is running under.
      * @param uid The uid of the application who initialized the local recovery components.
      * @return Active root of trust alias of null if it was not set
-     *
-     * @hide
      */
+    @Hide
     public @Nullable String getActiveRootOfTrust(int userId, int uid) {
         SQLiteDatabase db = mKeyStoreDbHelper.getReadableDatabase();
 
@@ -880,9 +866,8 @@ public class RecoverableKeyStoreDb {
      * @param uid The uid of the application.
      * @param counterId The counterId.
      * @return The primary key of the inserted row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
     public long setCounterId(int userId, int uid, long counterId) {
         return setLong(userId, uid,
                 RecoveryServiceMetadataEntry.COLUMN_NAME_COUNTER_ID, counterId);
@@ -894,9 +879,8 @@ public class RecoverableKeyStoreDb {
      * @param userId The userId of the profile the application is running under.
      * @param uid The uid of the application who initialized the local recovery components.
      * @return The counter id
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Long getCounterId(int userId, int uid) {
         return getLong(userId, uid, RecoveryServiceMetadataEntry.COLUMN_NAME_COUNTER_ID);
@@ -910,9 +894,8 @@ public class RecoverableKeyStoreDb {
      * @param uid The uid of the application.
      * @param serverParams The server parameters.
      * @return The primary key of the inserted row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
     public long setServerParams(int userId, int uid, byte[] serverParams) {
         return setBytes(userId, uid,
                 RecoveryServiceMetadataEntry.COLUMN_NAME_SERVER_PARAMS, serverParams);
@@ -925,9 +908,8 @@ public class RecoverableKeyStoreDb {
      * @param userId The userId of the profile the application is running under.
      * @param uid The uid of the application who initialized the local recovery components.
      * @return The server parameters that were previously set, or null if there's none.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public byte[] getServerParams(int userId, int uid) {
         return getBytes(userId, uid, RecoveryServiceMetadataEntry.COLUMN_NAME_SERVER_PARAMS);
@@ -940,9 +922,8 @@ public class RecoverableKeyStoreDb {
      * @param uid The uid of the application.
      * @param snapshotVersion The snapshot version
      * @return The primary key of the inserted row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
     public long setSnapshotVersion(int userId, int uid, long snapshotVersion) {
         return setLong(userId, uid,
                 RecoveryServiceMetadataEntry.COLUMN_NAME_SNAPSHOT_VERSION, snapshotVersion);
@@ -954,9 +935,8 @@ public class RecoverableKeyStoreDb {
      * @param userId The userId of the profile the application is running under.
      * @param uid The uid of the application who initialized the local recovery components.
      * @return The server parameters that were previously set, or null if there's none.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public Long getSnapshotVersion(int userId, int uid) {
         return getLong(userId, uid,
@@ -979,9 +959,8 @@ public class RecoverableKeyStoreDb {
      * @param uid The uid of the application.
      * @param pending Should create snapshot flag.
      * @return The primary key of the inserted row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
     public long setShouldCreateSnapshot(int userId, int uid, boolean pending) {
         return setLong(userId, uid,
                 RecoveryServiceMetadataEntry.COLUMN_NAME_SHOULD_CREATE_SNAPSHOT, pending ? 1 : 0);
@@ -994,9 +973,8 @@ public class RecoverableKeyStoreDb {
      * @param userId The userId of the profile the application is running under.
      * @param uid The uid of the application who initialized the local recovery components.
      * @return should create snapshot flag
-     *
-     * @hide
      */
+    @Hide
     public boolean getShouldCreateSnapshot(int userId, int uid) {
         Long res = getLong(userId, uid,
                 RecoveryServiceMetadataEntry.COLUMN_NAME_SHOULD_CREATE_SNAPSHOT);
@@ -1011,9 +989,8 @@ public class RecoverableKeyStoreDb {
      * @param uid The uid of the application who initialized the local recovery components.
      * @param key from {@code RecoveryServiceMetadataEntry}
      * @return The value that were previously set, or null if there's none.
-     *
-     * @hide
      */
+    @Hide
     private Long getLong(int userId, int uid, String key) {
         SQLiteDatabase db = mKeyStoreDbHelper.getReadableDatabase();
 
@@ -1066,9 +1043,8 @@ public class RecoverableKeyStoreDb {
      * @param key defined in {@code RecoveryServiceMetadataEntry}
      * @param value new value.
      * @return The primary key of the inserted row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
 
     private long setLong(int userId, int uid, String key, long value) {
         SQLiteDatabase db = mKeyStoreDbHelper.getWritableDatabase();
@@ -1091,9 +1067,8 @@ public class RecoverableKeyStoreDb {
      * @param uid The uid of the application who initialized the local recovery components.
      * @param key from {@code RecoveryServiceMetadataEntry}
      * @return The value that were previously set, or null if there's none.
-     *
-     * @hide
      */
+    @Hide
     private byte[] getBytes(int userId, int uid, String key) {
         SQLiteDatabase db = mKeyStoreDbHelper.getReadableDatabase();
 
@@ -1146,9 +1121,8 @@ public class RecoverableKeyStoreDb {
      * @param key defined in {@code RecoveryServiceMetadataEntry}
      * @param value new value.
      * @return The primary key of the inserted row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
     private long setBytes(int userId, int uid, String key, byte[] value) {
         SQLiteDatabase db = mKeyStoreDbHelper.getWritableDatabase();
         ContentValues values = new ContentValues();
@@ -1171,9 +1145,8 @@ public class RecoverableKeyStoreDb {
      * @param rootAlias The root of trust alias.
      * @param key from {@code RootOfTrustEntry}
      * @return The value that were previously set, or null if there's none.
-     *
-     * @hide
      */
+    @Hide
     private byte[] getBytes(int userId, int uid, String rootAlias, String key) {
         rootAlias = mTestOnlyInsecureCertificateHelper.getDefaultCertificateAliasIfEmpty(rootAlias);
         SQLiteDatabase db = mKeyStoreDbHelper.getReadableDatabase();
@@ -1230,9 +1203,8 @@ public class RecoverableKeyStoreDb {
      * @param key defined in {@code RootOfTrustEntry}
      * @param value new value.
      * @return The primary key of the inserted row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
     private long setBytes(int userId, int uid, String rootAlias, String key, byte[] value) {
         rootAlias = mTestOnlyInsecureCertificateHelper.getDefaultCertificateAliasIfEmpty(rootAlias);
         SQLiteDatabase db = mKeyStoreDbHelper.getWritableDatabase();
@@ -1257,9 +1229,8 @@ public class RecoverableKeyStoreDb {
      * @param rootAlias The root of trust alias.
      * @param key from {@code RootOfTrustEntry}
      * @return The value that were previously set, or null if there's none.
-     *
-     * @hide
      */
+    @Hide
     private Long getLong(int userId, int uid, String rootAlias, String key) {
         rootAlias = mTestOnlyInsecureCertificateHelper.getDefaultCertificateAliasIfEmpty(rootAlias);
         SQLiteDatabase db = mKeyStoreDbHelper.getReadableDatabase();
@@ -1316,9 +1287,8 @@ public class RecoverableKeyStoreDb {
      * @param key defined in {@code RootOfTrustEntry}
      * @param value new value.
      * @return The primary key of the inserted row, or -1 if failed.
-     *
-     * @hide
      */
+    @Hide
 
     private long setLong(int userId, int uid, String rootAlias, String key, long value) {
         rootAlias = mTestOnlyInsecureCertificateHelper.getDefaultCertificateAliasIfEmpty(rootAlias);

@@ -15,7 +15,7 @@
     limitations under the License.
   -->
 
-<resources>
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
     <style name="Theme.SettingsBase.Expressive">
         <!-- Set up background color -->
         <item name="android:colorBackground">@color/settingslib_materialColorSurfaceContainer</item>
@@ -45,6 +45,32 @@
 
         <!-- For Expressive Switch -->
         <item name="expressiveSwitchStyle">@style/SettingslibSwitchStyle.Expressive</item>
+
+        <!-- Focus Rings attributes. -->
+        <item name="focusRingsEnabled" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">true</item>
+        <item name="focusRingsOuterStrokeColor">@color/settingslib_materialColorSecondary</item>
+        <item name="focusRingsInnerStrokeColor">@color/settingslib_materialColorOnSecondary</item>
+        <item name="focusRingsOuterStrokeWidth">@dimen/mtrl_focus_ring_outer_stroke_width</item>
+        <item name="focusRingsInnerStrokeWidth">@dimen/mtrl_focus_ring_inner_stroke_width</item>
+        <item name="focusRingsInnerStrokeInset">@dimen/mtrl_focus_ring_inner_stroke_inset</item>
+        <item name="android:selectableItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background</item>
+        <item name="selectableItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background</item>
+        <item name="android:selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
+        <item name="selectableItemBackgroundBorderless" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_item_background_borderless</item>
+        <item name="android:actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_action_bar_item_background</item>
+        <item name="actionBarItemBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_action_bar_item_background</item>
+        <item name="controlBackground" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_control_background</item>
+        <item name="android:listChoiceBackgroundIndicator" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_list_selector_background</item>
+        <item name="listChoiceBackgroundIndicator" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@drawable/m3_focus_ring_list_selector_background</item>
+        <item name="android:buttonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.FocusRing</item>
+        <item name="buttonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.FocusRing</item>
+        <item name="android:buttonStyleSmall" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.Small.FocusRing</item>
+        <item name="buttonStyleSmall" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.Small.FocusRing</item>
+        <item name="android:borderlessButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.Button.Borderless.FocusRing</item>
+        <item name="android:imageButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.ImageButton.FocusRing</item>
+        <item name="imageButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.ImageButton.FocusRing</item>
+        <item name="android:checkboxStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.CompoundButton.CheckBox.FocusRing</item>
+        <item name="android:radioButtonStyle" android:featureFlag="com.android.settingslib.flags.enable_focus_rings_read_only">@style/Widget.Material.CompoundButton.RadioButton.FocusRing</item>
     </style>
 
     <!-- Using in SubSettings page including injected settings page -->
@@ -87,4 +113,9 @@
     </style>
 
     <style name="Theme.DeviceDefault.Dialog.Alert.DayNight" parent="@android:style/Theme.DeviceDefault.Light.Dialog.Alert" />
+
+    <style name="Theme.Settings.MaterialComponents.DayNight.FocusRings" parent="@style/Theme.MaterialComponents.DayNight.FocusRings">
+        <item name="focusRingsOuterStrokeColor">@color/settingslib_materialColorSecondary</item>
+        <item name="focusRingsInnerStrokeColor">@color/settingslib_materialColorOnSecondary</item>
+    </style>
 </resources>

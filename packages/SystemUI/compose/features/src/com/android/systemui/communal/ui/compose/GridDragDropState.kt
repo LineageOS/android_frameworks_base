@@ -24,7 +24,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
@@ -47,9 +46,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.toOffset
-import androidx.compose.ui.unit.toSize
-import com.android.systemui.Flags.communalWidgetResizing
-import com.android.systemui.Flags.glanceableHubV2
 import com.android.systemui.communal.domain.model.CommunalContentModel
 import com.android.systemui.communal.shared.model.CommunalContentSize
 import com.android.systemui.communal.ui.compose.extensions.firstItemAtOffset
@@ -97,68 +93,11 @@ fun rememberGridDragDropState(
  */
 class GridDragDropState(
     val gridState: LazyGridState,
-    contentListState: ContentListState,
-    coroutineScope: CoroutineScope,
-    autoScrollThreshold: Float,
+    private val contentListState: ContentListState,
+    private val coroutineScope: CoroutineScope,
+    private val autoScrollThreshold: Float,
     private val updateDragPositionForRemove: (draggingBoundingBox: IntRect) -> Boolean,
 ) {
-    private val dragDropState: GridDragDropStateInternal =
-        if (glanceableHubV2()) {
-            GridDragDropStateV2(
-                gridState = gridState,
-                contentListState = contentListState,
-                scope = coroutineScope,
-                autoScrollThreshold = autoScrollThreshold,
-                updateDragPositionForRemove = updateDragPositionForRemove,
-            )
-        } else {
-            GridDragDropStateV1(
-                gridState = gridState,
-                contentListState = contentListState,
-                scope = coroutineScope,
-                updateDragPositionForRemove = updateDragPositionForRemove,
-            )
-        }
-
-    val draggingItemKey: String?
-        get() = dragDropState.draggingItemKey
-
-    val isDraggingToRemove: Boolean
-        get() = dragDropState.isDraggingToRemove
-
-    val draggingItemOffset: Offset
-        get() = dragDropState.draggingItemOffset
-
-    /**
-     * Called when dragging is initiated.
-     *
-     * @return {@code True} if dragging a grid item, {@code False} otherwise.
-     */
-    fun onDragStart(
-        offset: Offset,
-        screenWidth: Int,
-        layoutDirection: LayoutDirection,
-        contentOffset: Offset,
-    ): Boolean = dragDropState.onDragStart(offset, screenWidth, layoutDirection, contentOffset)
-
-    fun onDragInterrupted() = dragDropState.onDragInterrupted()
-
-    fun onDrag(offset: Offset, layoutDirection: LayoutDirection) =
-        dragDropState.onDrag(offset, layoutDirection)
-
-    suspend fun processScrollRequests(coroutineScope: CoroutineScope) =
-        dragDropState.processScrollRequests(coroutineScope)
-}
-
-/**
- * A private base class defining the API for handling drag-and-drop operations. There will be two
- * implementations of this class: V1 for devices that do not have the glanceable_hub_v2 flag
- * enabled, and V2 for devices that do have that flag enabled.
- *
- * TODO(b/400789179): Remove this class and the V1 implementation once glanceable_hub_v2 has
- *   shipped.
- */
-private open class GridDragDropStateInternal(protected val state: LazyGridState) {
     var draggingItemKey by mutableStateOf<String?>(null)
         protected set
 
@@ -175,219 +114,7 @@ private open class GridDragDropStateInternal(protected val state: LazyGridState)
             } ?: Offset.Zero
 
     val draggingItemLayoutInfo: LazyGridItemInfo?
-        get() = state.layoutInfo.visibleItemsInfo.firstOrNull { it.key == draggingItemKey }
-
-    /**
-     * Called when dragging is initiated.
-     *
-     * @return {@code True} if dragging a grid item, {@code False} otherwise.
-     */
-    open fun onDragStart(
-        offset: Offset,
-        screenWidth: Int,
-        layoutDirection: LayoutDirection,
-        contentOffset: Offset,
-    ): Boolean = false
-
-    open fun onDragInterrupted() = Unit
-
-    open fun onDrag(offset: Offset, layoutDirection: LayoutDirection) = Unit
-
-    open suspend fun processScrollRequests(coroutineScope: CoroutineScope) = Unit
-}
-
-/**
- * The V1 implementation of GridDragDropStateInternal to be used when the glanceable_hub_v2 flag is
- * disabled.
- */
-private class GridDragDropStateV1(
-    val gridState: LazyGridState,
-    private val contentListState: ContentListState,
-    private val scope: CoroutineScope,
-    private val updateDragPositionForRemove: (draggingBoundingBox: IntRect) -> Boolean,
-) : GridDragDropStateInternal(gridState) {
-    private val scrollChannel = Channel<Float>()
-
-    private val spacer =
-        CommunalContentModel.Spacer(CommunalContentSize.fixedThirdOrResponsiveSize())
-
-    private var previousTargetItemKey: Any? = null
-
-    override suspend fun processScrollRequests(coroutineScope: CoroutineScope) {
-        while (true) {
-            val diff = scrollChannel.receive()
-            state.scrollBy(diff)
-        }
-    }
-
-    override fun onDragStart(
-        offset: Offset,
-        screenWidth: Int,
-        layoutDirection: LayoutDirection,
-        contentOffset: Offset,
-    ): Boolean {
-        val normalizedOffset =
-            Offset(
-                if (layoutDirection == LayoutDirection.Ltr) offset.x else screenWidth - offset.x,
-                offset.y,
-            )
-        state.layoutInfo.visibleItemsInfo
-            .filter { item -> contentListState.isItemEditable(item.key) }
-            // grid item offset is based off grid content container so we need to deduct
-            // before content padding from the initial pointer position
-            .firstItemAtOffset(normalizedOffset - contentOffset)
-            ?.apply {
-                draggingItemKey = key as String
-                draggingItemInitialOffset = this.offset.toOffset()
-                // Add a spacer after the last widget if it is larger than the dragging widget.
-                // This allows overscrolling, enabling the dragging widget to be placed beyond it.
-                val lastWidget = contentListState.list.lastOrNull { it.isWidgetContent() }
-                if (
-                    lastWidget != null &&
-                        draggingItemLayoutInfo != null &&
-                        lastWidget.size.span > draggingItemLayoutInfo!!.span
-                ) {
-                    contentListState.list.add(spacer)
-                }
-                return true
-            }
-
-        return false
-    }
-
-    override fun onDragInterrupted() {
-        draggingItemKey?.let {
-            if (isDraggingToRemove) {
-                contentListState.onRemove(
-                    contentListState.list.indexOfFirst { it.key == draggingItemKey }
-                )
-                isDraggingToRemove = false
-                updateDragPositionForRemove(IntRect.Zero)
-            }
-            // persist list editing changes on dragging ends
-            contentListState.onSaveList()
-            draggingItemKey = null
-        }
-        previousTargetItemKey = null
-        draggingItemDraggedDelta = Offset.Zero
-        draggingItemInitialOffset = Offset.Zero
-        // Remove spacer, if one is added at the end, when a drag gesture finishes.
-        if (
-            contentListState.list.isNotEmpty() &&
-                contentListState.list.last() is CommunalContentModel.Spacer
-        ) {
-            contentListState.list.removeLast()
-        }
-    }
-
-    override fun onDrag(offset: Offset, layoutDirection: LayoutDirection) {
-        // Adjust offset to match the layout direction
-        draggingItemDraggedDelta +=
-            Offset(offset.x.directional(LayoutDirection.Ltr, layoutDirection), offset.y)
-
-        val draggingItem = draggingItemLayoutInfo ?: return
-        val startOffset = draggingItem.offset.toOffset() + draggingItemOffset
-        val endOffset = startOffset + draggingItem.size.toSize()
-        val middleOffset = startOffset + (endOffset - startOffset) / 2f
-        val draggingBoundingBox =
-            IntRect(draggingItem.offset + draggingItemOffset.round(), draggingItem.size)
-
-        val targetItem =
-            if (communalWidgetResizing()) {
-                state.layoutInfo.visibleItemsInfo.findLast { item ->
-                    val lastVisibleItemIndex = state.layoutInfo.visibleItemsInfo.last().index
-                    val itemBoundingBox = IntRect(item.offset, item.size)
-                    draggingItemKey != item.key &&
-                        contentListState.isItemEditable(item.key) &&
-                        (draggingBoundingBox.contains(itemBoundingBox.center) ||
-                            itemBoundingBox.contains(draggingBoundingBox.center)) &&
-                        // If we swap with the last visible item, and that item doesn't fit
-                        // in the gap created by moving the current item, then the current item
-                        // will get placed after the last visible item. In this case, it gets
-                        // placed outside of the viewport. We avoid this here, so the user
-                        // has to scroll first before the swap can happen.
-                        (item.index != lastVisibleItemIndex || item.span <= draggingItem.span)
-                }
-            } else {
-                state.layoutInfo.visibleItemsInfo
-                    .asSequence()
-                    .filter { item -> contentListState.isItemEditable(item.key) }
-                    .filter { item -> draggingItem.index != item.index }
-                    .firstItemAtOffset(middleOffset)
-            }
-
-        if (
-            targetItem != null &&
-                (!communalWidgetResizing() || targetItem.key != previousTargetItemKey)
-        ) {
-            val scrollToIndex =
-                if (targetItem.index == state.firstVisibleItemIndex) {
-                    draggingItem.index
-                } else if (draggingItem.index == state.firstVisibleItemIndex) {
-                    targetItem.index
-                } else {
-                    null
-                }
-            if (communalWidgetResizing()) {
-                // Keep track of the previous target item, to avoid rapidly oscillating between
-                // items if the target item doesn't visually move as a result of the index change.
-                // In this case, even after the index changes, we'd still be colliding with the
-                // element, so it would be selected as the target item the next time this function
-                // runs again, which would trigger us to revert the index change we recently made.
-                previousTargetItemKey = targetItem.key
-            }
-            if (scrollToIndex != null) {
-                scope.launch {
-                    // this is needed to neutralize automatic keeping the first item first.
-                    state.scrollToItem(scrollToIndex, state.firstVisibleItemScrollOffset)
-                    contentListState.onMove(draggingItem.index, targetItem.index)
-                }
-            } else {
-                contentListState.onMove(draggingItem.index, targetItem.index)
-            }
-            isDraggingToRemove = false
-        } else if (targetItem == null) {
-            val overscroll = checkForOverscroll(startOffset, endOffset)
-            if (overscroll != 0f) {
-                scrollChannel.trySend(overscroll)
-            }
-            isDraggingToRemove = checkForRemove(draggingBoundingBox)
-            previousTargetItemKey = null
-        }
-    }
-
-    /** Calculate the amount dragged out of bound on both sides. Returns 0f if not overscrolled */
-    private fun checkForOverscroll(startOffset: Offset, endOffset: Offset): Float {
-        return when {
-            draggingItemDraggedDelta.x > 0 ->
-                (endOffset.x - state.layoutInfo.viewportEndOffset).coerceAtLeast(0f)
-            draggingItemDraggedDelta.x < 0 ->
-                (startOffset.x - state.layoutInfo.viewportStartOffset).coerceAtMost(0f)
-            else -> 0f
-        }
-    }
-
-    /** Calls the callback with the updated drag position and returns whether to remove the item. */
-    private fun checkForRemove(draggingItemBoundingBox: IntRect): Boolean {
-        return if (draggingItemDraggedDelta.y < 0) {
-            updateDragPositionForRemove(draggingItemBoundingBox)
-        } else {
-            false
-        }
-    }
-}
-
-/**
- * The V2 implementation of GridDragDropStateInternal to be used when the glanceable_hub_v2 flag is
- * enabled.
- */
-private class GridDragDropStateV2(
-    val gridState: LazyGridState,
-    private val contentListState: ContentListState,
-    private val scope: CoroutineScope,
-    private val autoScrollThreshold: Float,
-    private val updateDragPositionForRemove: (draggingBoundingBox: IntRect) -> Boolean,
-) : GridDragDropStateInternal(gridState) {
+        get() = gridState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == draggingItemKey }
 
     private val scrollChannel = Channel<Float>(Channel.UNLIMITED)
 
@@ -408,11 +135,11 @@ private class GridDragDropStateV2(
     // The width of one column in the grid (needed in order to auto-scroll one column at a time).
     private var columnWidth = 0
 
-    override suspend fun processScrollRequests(coroutineScope: CoroutineScope) {
+    suspend fun processScrollRequests(coroutineScope: CoroutineScope) {
         while (true) {
             val amount = scrollChannel.receive()
 
-            if (state.isScrollInProgress) {
+            if (gridState.isScrollInProgress) {
                 // Ignore overscrolling if a scroll is already in progress (but we still want to
                 // consume the scroll event so that we don't end up processing a bunch of old
                 // events after scrolling has finished).
@@ -423,7 +150,10 @@ private class GridDragDropStateV2(
             // if there will be no scrolling).
             if (amount != 0f) {
                 coroutineScope.launch {
-                    state.animateScrollBy(amount, tween(delayMillis = 250, durationMillis = 1000))
+                    gridState.animateScrollBy(
+                        amount,
+                        tween(delayMillis = 250, durationMillis = 1000),
+                    )
                     performDragAction()
                 }
             } else {
@@ -432,7 +162,7 @@ private class GridDragDropStateV2(
         }
     }
 
-    override fun onDragStart(
+    fun onDragStart(
         offset: Offset,
         screenWidth: Int,
         layoutDirection: LayoutDirection,
@@ -447,7 +177,7 @@ private class GridDragDropStateV2(
         currentDragPositionOnScreen = normalizedOffset
         this.contentOffset = contentOffset
 
-        state.layoutInfo.visibleItemsInfo
+        gridState.layoutInfo.visibleItemsInfo
             .filter { item -> contentListState.isItemEditable(item.key) }
             // grid item offset is based off grid content container so we need to deduct
             // before content padding from the initial pointer position
@@ -458,8 +188,8 @@ private class GridDragDropStateV2(
                 draggingItemInitialOffset = this.offset.toOffset()
                 columnWidth =
                     this.size.width +
-                        state.layoutInfo.beforeContentPadding +
-                        state.layoutInfo.afterContentPadding
+                        gridState.layoutInfo.beforeContentPadding +
+                        gridState.layoutInfo.afterContentPadding
                 // Add a spacer after the last widget if it is larger than the dragging widget.
                 // This allows overscrolling, enabling the dragging widget to be placed beyond it.
                 val lastWidget = contentListState.list.lastOrNull { it.isWidgetContent() }
@@ -476,7 +206,7 @@ private class GridDragDropStateV2(
         return false
     }
 
-    override fun onDragInterrupted() {
+    fun onDragInterrupted() {
         draggingItemKey?.let {
             if (isDraggingToRemove) {
                 contentListState.onRemove(
@@ -503,7 +233,7 @@ private class GridDragDropStateV2(
         }
     }
 
-    override fun onDrag(offset: Offset, layoutDirection: LayoutDirection) {
+    fun onDrag(offset: Offset, layoutDirection: LayoutDirection) {
         // Adjust offset to match the layout direction
         val delta = Offset(offset.x.directional(LayoutDirection.Ltr, layoutDirection), offset.y)
         draggingItemDraggedDelta += delta
@@ -522,55 +252,42 @@ private class GridDragDropStateV2(
             IntRect(draggingItem.offset + draggingItemOffset.round(), draggingItem.size)
         val curDragPositionInGrid = (currentDragPositionOnScreen - contentOffset)
 
+        val lastVisibleItemIndex = gridState.layoutInfo.visibleItemsInfo.last().index
         val targetItem =
-            if (communalWidgetResizing()) {
-                val lastVisibleItemIndex = state.layoutInfo.visibleItemsInfo.last().index
-                state.layoutInfo.visibleItemsInfo.findLast(
-                    fun(item): Boolean {
-                        val itemBoundingBox = IntRect(item.offset, item.size)
-                        return draggingItemKey != item.key &&
-                            contentListState.isItemEditable(item.key) &&
-                            itemBoundingBox.contains(curDragPositionInGrid.round()) &&
-                            // If we swap with the last visible item, and that item doesn't fit
-                            // in the gap created by moving the current item, then the current item
-                            // will get placed after the last visible item. In this case, it gets
-                            // placed outside of the viewport. We avoid this here, so the user
-                            // has to scroll first before the swap can happen.
-                            (item.index != lastVisibleItemIndex || item.span <= draggingItem.span)
-                    }
-                )
-            } else {
-                state.layoutInfo.visibleItemsInfo
-                    .asSequence()
-                    .filter { item -> contentListState.isItemEditable(item.key) }
-                    .filter { item -> draggingItem.index != item.index }
-                    .firstItemAtOffset(curDragPositionInGrid)
-            }
+            gridState.layoutInfo.visibleItemsInfo.findLast(
+                fun(item): Boolean {
+                    val itemBoundingBox = IntRect(item.offset, item.size)
+                    return draggingItemKey != item.key &&
+                        contentListState.isItemEditable(item.key) &&
+                        itemBoundingBox.contains(curDragPositionInGrid.round()) &&
+                        // If we swap with the last visible item, and that item doesn't fit
+                        // in the gap created by moving the current item, then the current item
+                        // will get placed after the last visible item. In this case, it gets
+                        // placed outside of the viewport. We avoid this here, so the user
+                        // has to scroll first before the swap can happen.
+                        (item.index != lastVisibleItemIndex || item.span <= draggingItem.span)
+                }
+            )
 
-        if (
-            targetItem != null &&
-                (!communalWidgetResizing() || targetItem.key != previousTargetItemKey)
-        ) {
+        if (targetItem != null && targetItem.key != previousTargetItemKey) {
             val scrollToIndex =
-                if (targetItem.index == state.firstVisibleItemIndex) {
+                if (targetItem.index == gridState.firstVisibleItemIndex) {
                     draggingItem.index
-                } else if (draggingItem.index == state.firstVisibleItemIndex) {
+                } else if (draggingItem.index == gridState.firstVisibleItemIndex) {
                     targetItem.index
                 } else {
                     null
                 }
-            if (communalWidgetResizing()) {
-                // Keep track of the previous target item, to avoid rapidly oscillating between
-                // items if the target item doesn't visually move as a result of the index change.
-                // In this case, even after the index changes, we'd still be colliding with the
-                // element, so it would be selected as the target item the next time this function
-                // runs again, which would trigger us to revert the index change we recently made.
-                previousTargetItemKey = targetItem.key
-            }
+            // Keep track of the previous target item, to avoid rapidly oscillating between
+            // items if the target item doesn't visually move as a result of the index change.
+            // In this case, even after the index changes, we'd still be colliding with the
+            // element, so it would be selected as the target item the next time this function
+            // runs again, which would trigger us to revert the index change we recently made.
+            previousTargetItemKey = targetItem.key
             if (scrollToIndex != null) {
-                scope.launch {
+                coroutineScope.launch {
                     // this is needed to neutralize automatic keeping the first item first.
-                    state.scrollToItem(scrollToIndex, state.firstVisibleItemScrollOffset)
+                    gridState.scrollToItem(scrollToIndex, gridState.firstVisibleItemScrollOffset)
                     contentListState.swapItems(draggingItem.index, targetItem.index)
                 }
             } else {
@@ -586,7 +303,7 @@ private class GridDragDropStateV2(
 
     /** Calculate the amount dragged out of bound on both sides. Returns 0f if not overscrolled. */
     private fun computeAutoscroll(dragOffset: Offset): Float {
-        val orientation = state.layoutInfo.orientation
+        val orientation = gridState.layoutInfo.orientation
         val distanceFromStart =
             if (orientation == Orientation.Horizontal) {
                 dragOffset.x
@@ -595,17 +312,17 @@ private class GridDragDropStateV2(
             }
         val distanceFromEnd =
             if (orientation == Orientation.Horizontal) {
-                state.layoutInfo.viewportEndOffset - dragOffset.x
+                gridState.layoutInfo.viewportEndOffset - dragOffset.x
             } else {
-                state.layoutInfo.viewportEndOffset - dragOffset.y
+                gridState.layoutInfo.viewportEndOffset - dragOffset.y
             }
 
         return when {
             distanceFromEnd < autoScrollThreshold -> {
-                (columnWidth - state.layoutInfo.beforeContentPadding).toFloat()
+                (columnWidth - gridState.layoutInfo.beforeContentPadding).toFloat()
             }
             distanceFromStart < autoScrollThreshold -> {
-                -(columnWidth - state.layoutInfo.afterContentPadding).toFloat()
+                -(columnWidth - gridState.layoutInfo.afterContentPadding).toFloat()
             }
             else -> 0f
         }
@@ -698,11 +415,10 @@ fun LazyGridItemScope.DraggableItem(
 
     // Animate the highlight alpha manually as alpha modifier (and AnimatedVisibility) clips the
     // widget to bounds, which cuts off the highlight as we are drawing outside the widget bounds.
-    val highlightSelected = !communalWidgetResizing() && selected
     val alpha by
         animateFloatAsState(
             targetValue =
-                if ((dragging || highlightSelected) && !dragDropState.isDraggingToRemove) {
+                if (dragging && !dragDropState.isDraggingToRemove) {
                     1f
                 } else {
                     0f

@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -39,9 +40,8 @@ import android.os.Parcelable;
  */
 @Deprecated
 public final class WindowAnimationFrameStats extends FrameStats implements Parcelable {
-    /**
-     * @hide
-     */
+
+    @Hide
     public WindowAnimationFrameStats() {
         /* do nothing */
     }
@@ -51,9 +51,8 @@ public final class WindowAnimationFrameStats extends FrameStats implements Parce
      *
      * @param refreshPeriodNano The display refresh period.
      * @param framesPresentedTimeNano The presented frame times.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void init(long refreshPeriodNano, long[] framesPresentedTimeNano) {
         mRefreshPeriodNano = refreshPeriodNano;

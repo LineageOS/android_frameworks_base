@@ -16,9 +16,7 @@
 
 package android.view;
 
-import static android.view.accessibility.Flags.FLAG_REQUEST_RECTANGLE_WITH_SOURCE;
-
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Matrix;
@@ -342,6 +340,12 @@ public interface ViewParent {
      * @param immediate True to forbid animated or delayed scrolling,
      *        false otherwise
      * @return Whether the group scrolled to handle the operation
+     * @see #requestChildRectangleOnScreen(View, Rect, boolean, int)
+     * <p><b>WARNING:</b> Use of this API is discouraged because it does not support
+     * user-configurable options related to display magnification behaviors. Instead, use
+     * {@link #requestChildRectangleOnScreen(View, Rect, boolean, int)} to include a request source.
+     * A request source of {@link View#RECTANGLE_ON_SCREEN_REQUEST_SOURCE_UNDEFINED}
+     * will be inferred from invocations of this original API.
      */
     public boolean requestChildRectangleOnScreen(@NonNull View child, Rect rectangle,
             boolean immediate);
@@ -370,7 +374,6 @@ public interface ViewParent {
      * @param source The parameter for the source of this request.
      * @return Whether the group scrolled to handle the operation
      */
-    @FlaggedApi(FLAG_REQUEST_RECTANGLE_WITH_SOURCE)
     default boolean requestChildRectangleOnScreen(@NonNull View child, @NonNull Rect rectangle,
             boolean immediate, @View.RectangleOnScreenRequestSource int source) {
         return requestChildRectangleOnScreen(child, rectangle, immediate);
@@ -714,8 +717,8 @@ public interface ViewParent {
      * @param touchableRegion The touchable region we want to modify.
      * @param view A child view of this ViewGroup which indicates the z-order of the touchable
      *             region.
-     * @hide
      */
+    @Hide
     default void subtractObscuredTouchableRegion(Region touchableRegion, View view) {
     }
 
@@ -741,8 +744,8 @@ public interface ViewParent {
      * @param isHover if true it will return the hover events' hit region, otherwise it will
      *               return the touch events' hit region.
      * @return true if the returned region is not empty.
-     * @hide
      */
+    @Hide
     default boolean getChildLocalHitRegion(@NonNull View child, @NonNull Region region,
             @NonNull Matrix matrix, boolean isHover) {
         region.setEmpty();
@@ -755,8 +758,8 @@ public interface ViewParent {
      * request unbuffered dispatch.
      *
      * @see View#requestUnbufferedDispatch(int)
-     * @hide
      */
+    @Hide
     default void onDescendantUnbufferedRequested() {
         if (getParent() != null) {
             getParent().onDescendantUnbufferedRequested();

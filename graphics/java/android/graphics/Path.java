@@ -18,6 +18,7 @@ package android.graphics;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.Size;
@@ -45,9 +46,7 @@ public class Path {
                         Path.class.getClassLoader(), nGetFinalizer());
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final long mNativePath;
 
     /**
@@ -73,11 +72,7 @@ public class Path {
      * This does NOT change the fill-type setting.
      */
     public void reset() {
-        // We promised not to change this, so preserve it around the native
-        // call, which does now reset fill type.
-        final FillType fillType = getFillType();
         nReset(mNativePath);
-        setFillType(fillType);
     }
 
     /**
@@ -772,7 +767,7 @@ public class Path {
         nTransform(mNativePath, matrix.ni());
     }
 
-    /** @hide */
+    @Hide
     public final long readOnlyNI() {
         return mNativePath;
     }
@@ -838,8 +833,8 @@ public class Path {
      * two paths match exactly, as discussed in {@link #isInterpolatable(Path)}.
      *
      * @param otherPath The other <code>Path</code> being interpolated to.
-     * @param t The interpolation parameter. A value of 0 results in a <code>Path</code>
-     *          equivalent to this path, a value of 1 results in one equivalent to
+     * @param t The interpolation parameter. A value of 1 results in a <code>Path</code>
+     *          equivalent to this path, a value of 0 results in one equivalent to
      *          <code>otherPath</code>.
      * @param interpolatedPath The interpolated results.
      */

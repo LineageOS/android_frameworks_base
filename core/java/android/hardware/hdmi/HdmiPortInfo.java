@@ -15,6 +15,7 @@
  */
 package android.hardware.hdmi;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -30,8 +31,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * Encapsulates HDMI port information. Contains the capability of the ports such as
  * HDMI-CEC, MHL, ARC(Audio Return Channel), eARC and physical address assigned to each port.
- *
- * @hide
  */
 @SystemApi
 public final class HdmiPortInfo implements Parcelable {
@@ -42,10 +41,10 @@ public final class HdmiPortInfo implements Parcelable {
     public static final int PORT_OUTPUT = 1;
 
     /**
-     * @hide
      *
      * @see HdmiPortInfo#getType()
      */
+    @Hide
     @IntDef(prefix = { "PORT_" }, value = {
             PORT_INPUT,
             PORT_OUTPUT
@@ -87,9 +86,8 @@ public final class HdmiPortInfo implements Parcelable {
 
     /**
      * Converts an instance to a builder
-     *
-     * @hide
      */
+    @Hide
     public Builder toBuilder() {
         return new Builder(this);
     }
@@ -199,7 +197,6 @@ public final class HdmiPortInfo implements Parcelable {
      * @param dest The Parcel in which the object should be written.
      * @param flags Additional flags about how the object should be written.
      *        May be 0 or {@link Parcelable#PARCELABLE_WRITE_RETURN_VALUE}.
-     * @hide
      */
     @SystemApi
     @Override

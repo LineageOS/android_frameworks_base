@@ -23,9 +23,13 @@
 #include <android-base/logging.h>
 #include <android-base/stringprintf.h>
 #include <android_runtime/AndroidRuntime.h>
+#include <com_android_graphics_libgui_flags.h>
+#include <com_android_input_flags.h>
 #include <ftl/enum.h>
+#include <gui/TraceUtils.h>
 #include <input/BlockingQueue.h>
 #include <input/InputConsumer.h>
+#include <input/InputConsumerNoResampling.h>
 #include <input/InputTransport.h>
 #include <input/PrintTools.h>
 #include <inttypes.h>
@@ -35,6 +39,10 @@
 #include <utils/Looper.h>
 
 #include <cinttypes>
+#include <expected>
+#include <format>
+#include <optional>
+#include <sstream>
 #include <variant>
 #include <vector>
 
@@ -46,6 +54,8 @@
 #include "android_view_KeyEvent.h"
 #include "android_view_MotionEvent.h"
 #include "core_jni_helpers.h"
+
+using android::base::StringPrintf;
 
 namespace android {
 
@@ -66,11 +76,11 @@ struct {
     jclass clazz;
 
     jmethodID dispatchInputEvent;
-    jmethodID onFocusEvent;
-    jmethodID onPointerCaptureEvent;
-    jmethodID onDragEvent;
-    jmethodID onBatchedInputEventPending;
-    jmethodID onTouchModeChanged;
+    jmethodID dispatchFocusEvent;
+    jmethodID dispatchPointerCaptureEvent;
+    jmethodID dispatchDragEvent;
+    jmethodID dispatchBatchedInputEventPending;
+    jmethodID dispatchTouchModeChanged;
 } gInputEventReceiverClassInfo;
 
 // Add prefix to the beginning of each line in 'str'
@@ -88,6 +98,94 @@ std::string addPrefix(std::string str, std::string_view prefix) {
     }
     return str;
 }
+
+std::string getDispatchInputEventTraceDescription(const InputEvent& inputEvent) {
+    // For KEY and MOTION events, only print an abbreviated description. For other event types, fall
+    // back to the standard description (useful for debugging, but shouldn't happen in practice).
+    switch (inputEvent.getType()) {
+        case InputEventType::KEY: {
+            const KeyEvent& keyEvent = static_cast<const KeyEvent&>(inputEvent);
+            return StringPrintf("dispatchInputEvent KeyEvent %s deviceId=%d id=%d",
+                                KeyEvent::actionToString(keyEvent.getAction()),
+                                keyEvent.getDeviceId(), keyEvent.getId());
+        }
+        case InputEventType::MOTION: {
+            const MotionEvent& motionEvent = static_cast<const MotionEvent&>(inputEvent);
+            return StringPrintf("dispatchInputEvent MotionEvent %s deviceId=%d "
+                                "source=0x%" PRIx32 ", historySize=%zu id=%d",
+                                MotionEvent::actionToString(motionEvent.getAction()).c_str(),
+                                motionEvent.getDeviceId(), motionEvent.getSource(),
+                                motionEvent.getHistorySize(), motionEvent.getId());
+        }
+        default: {
+            std::ostringstream description;
+            description << "dispatchInputEvent " << inputEvent;
+            return description.str();
+        }
+    }
+}
+
+class ScopedGlobalRef {
+public:
+    ScopedGlobalRef(JNIEnv* env, jobject object) : mObject(env->NewGlobalRef(object)) {}
+    jobject get() {
+        return mObject;
+    }
+    ~ScopedGlobalRef() {
+        JNIEnv* env = AndroidRuntime::getJNIEnv();
+        env->DeleteGlobalRef(mObject);
+    }
+
+private:
+    jobject mObject;
+};
+
+struct ValidatedFrameMetrics {
+    int32_t inputEventId;
+    int64_t gpuCompletedTime;
+    int64_t presentTime;
+};
+
+std::optional<ValidatedFrameMetrics> validateAndExtractMetrics(
+        const uirenderer::FrameInfoBuffer& buffer) {
+    const int32_t inputEventId = static_cast<int32_t>(
+            buffer[static_cast<size_t>(uirenderer::FrameInfoIndex::InputEventId)]);
+    if (inputEventId == android::os::IInputConstants::INVALID_INPUT_EVENT_ID) {
+        return std::nullopt;
+    }
+    if (IdGenerator::getSource(inputEventId) != IdGenerator::Source::INPUT_READER) {
+        return std::nullopt;
+    }
+
+    const int64_t presentTime =
+            buffer[static_cast<size_t>(uirenderer::FrameInfoIndex::DisplayPresentTime)];
+    if (presentTime <= 0) {
+        return std::nullopt;
+    }
+    const int64_t gpuCompletedTime =
+            buffer[static_cast<size_t>(uirenderer::FrameInfoIndex::GpuCompleted)];
+    const int64_t vsyncId =
+            buffer[static_cast<size_t>(uirenderer::FrameInfoIndex::FrameTimelineVsyncId)];
+    if (com::android::graphics::libgui::flags::debug_gpu_present_times()) {
+        ATRACE_FORMAT_INSTANT("450351988: %s: vsyncId=%" PRId64 " inputEventId=%" PRId32
+                              " gpuCompleted=%" PRId64 " presentTime=%" PRId64,
+                              __func__, vsyncId, inputEventId, gpuCompletedTime, presentTime);
+    }
+
+    if (gpuCompletedTime >= presentTime) {
+        const double discrepancy = (gpuCompletedTime - presentTime) * 1E-6;
+        if (com::android::graphics::libgui::flags::debug_gpu_present_times()) {
+            ATRACE_FORMAT_INSTANT("%s: b/450351988 DETECTED: discrepancy=%.2f ms", __func__,
+                                  discrepancy);
+        }
+        LOG(ERROR) << "Not reporting timeline because gpuCompletedTime is " << discrepancy
+                   << "ms ahead of presentTime. FRAME_TIMELINE_VSYNC_ID=" << vsyncId
+                   << ", INPUT_EVENT_ID=" << inputEventId;
+        return std::nullopt;
+    }
+    return ValidatedFrameMetrics{inputEventId, gpuCompletedTime, presentTime};
+}
+
 } // namespace
 
 class NativeInputEventReceiver;
@@ -128,10 +226,9 @@ enum class ReceiverMessageType : decltype(Message::what) {
 class NativeInputEventReceiver final : public LooperCallback, public MessageHandler {
 public:
     NativeInputEventReceiver(JNIEnv* env, jobject receiverWeak,
-                             const std::shared_ptr<InputChannel>& inputChannel,
+                             std::unique_ptr<InputChannel> inputChannel,
                              const sp<MessageQueue>& messageQueue);
 
-    status_t initialize();
     /**
      * Dispose the receiver. This is roughly equivalent to destroying the receiver. The reason we
      * can't just destroy the receiver is that there are other entities owning refs to this
@@ -140,6 +237,7 @@ public:
     void dispose();
     status_t finishInputEvent(uint32_t seq, bool handled);
     bool probablyHasInput() const;
+    bool consumeBatchedInputEvents(std::optional<nsecs_t> frameTime);
     /**
      * Add a timeline message to the outbound queue to be sent out on the looper thread at some
      * point later. This function may be called on any thread.
@@ -159,7 +257,7 @@ public:
     std::string dump(const char* prefix) const;
 
 protected:
-    ~NativeInputEventReceiver() override;
+    void onFirstRef() override;
 
 private:
     struct Finish {
@@ -173,7 +271,7 @@ private:
     };
     typedef std::variant<Finish, Timeline> OutboundEvent;
 
-    jobject mReceiverWeakGlobal;
+    ScopedGlobalRef mReceiverWeakGlobal;
 
     // The consumer is created in the constructor, and set to null when the receiver is disposed.
     // This provides the guarantee to the users of receiver that when the receiver is disposed,
@@ -194,16 +292,34 @@ private:
     int handleEvent(int receiveFd, int events, void* data) override;
     // From 'MessageHandler'
     void handleMessage(const Message& message) override;
+
+    template <typename... Args>
+    bool CallStaticMethodWithWeakReceiver(jmethodID methodID, Args... args);
 };
 
-NativeInputEventReceiver::NativeInputEventReceiver(
-        JNIEnv* env, jobject receiverWeak, const std::shared_ptr<InputChannel>& inputChannel,
-        const sp<MessageQueue>& messageQueue)
-      : mReceiverWeakGlobal(env->NewGlobalRef(receiverWeak)),
-        mInputConsumer(std::make_unique<InputConsumer>(inputChannel)),
+template <typename... Args>
+bool NativeInputEventReceiver::CallStaticMethodWithWeakReceiver(jmethodID methodID, Args... args) {
+    JNIEnv* env = AndroidRuntime::getJNIEnv();
+    const bool success = env->CallStaticBooleanMethod(gInputEventReceiverClassInfo.clazz, methodID,
+                                                      mReceiverWeakGlobal.get(), args...);
+    if (env->ExceptionCheck()) {
+        return false;
+    }
+    if (!success) {
+        LOG(WARNING) << "Weak receiver is null for " << mName;
+        return false;
+    }
+    return true;
+}
+
+NativeInputEventReceiver::NativeInputEventReceiver(JNIEnv* env, jobject receiverWeak,
+                                                   std::unique_ptr<InputChannel> inputChannel,
+                                                   const sp<MessageQueue>& messageQueue)
+      : mReceiverWeakGlobal(env, receiverWeak),
+        mInputConsumer(std::make_unique<InputConsumer>(std::move(inputChannel))),
         mMessageQueue(messageQueue),
         mBatchedInputEventPending(false),
-        mName(mInputConsumer->getChannel()->getName()),
+        mName(mInputConsumer->getName()),
         mFdEvents(0) {
     traceBoolVariable("mBatchedInputEventPending", mBatchedInputEventPending);
     if (kDebugDispatchCycle) {
@@ -211,14 +327,8 @@ NativeInputEventReceiver::NativeInputEventReceiver(
     }
 }
 
-NativeInputEventReceiver::~NativeInputEventReceiver() {
-    JNIEnv* env = AndroidRuntime::getJNIEnv();
-    env->DeleteGlobalRef(mReceiverWeakGlobal);
-}
-
-status_t NativeInputEventReceiver::initialize() {
+void NativeInputEventReceiver::onFirstRef() {
     setFdEvents(ALOOPER_EVENT_INPUT);
-    return OK;
 }
 
 void NativeInputEventReceiver::dispose() {
@@ -260,6 +370,32 @@ bool NativeInputEventReceiver::probablyHasInput() const {
     return mInputConsumer->probablyHasInput();
 }
 
+/**
+ * Consumes pending batched input events up to the specified frame time.
+ *
+ * This forces the consumption of batched events (like ACTION_MOVE) that have been
+ * accumulated. If a frame time is specified, only events up to that time are consumed.
+ * If it is std::nullopt, all available events in the batch are consumed.
+ *
+ * @param frameTime The presentation time of the frame.
+ * @return true if any events were actually consumed and delivered.
+ */
+bool NativeInputEventReceiver::consumeBatchedInputEvents(std::optional<nsecs_t> frameTime) {
+    bool consumedBatch;
+    nsecs_t ft = frameTime.value_or(-1);
+    JNIEnv* env = AndroidRuntime::getJNIEnv();
+    status_t status = consumeEvents(env, /*consumeBatches=*/true, ft, &consumedBatch);
+    if (status && status != DEAD_OBJECT && !env->ExceptionCheck()) {
+        jniThrowRuntimeException(env,
+                                 std::format("Failed to consume batched input event. "
+                                             "status={}({})",
+                                             statusToString(status), status)
+                                         .c_str());
+        return false;
+    }
+    return consumedBatch;
+}
+
 void NativeInputEventReceiver::enqueueTimeline(int32_t inputEventId, nsecs_t gpuCompletedTime,
                                                nsecs_t presentTime) {
     if (kDebugDispatchCycle) {
@@ -295,7 +431,7 @@ void NativeInputEventReceiver::setFdEvents(int events) {
     if (events == mFdEvents) {
         return;
     }
-    const int fd = mInputConsumer->getChannel()->getFd();
+    const int fd = mInputConsumer->getInputChannelFd();
     int res = 0;
     if (events) {
         res = mMessageQueue->getLooper()->addFd(fd, 0, events, this, nullptr);
@@ -436,7 +572,6 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
         *outConsumedBatch = false;
     }
 
-    ScopedLocalRef<jobject> receiverObj(env, nullptr);
     bool skipCallbacks = false;
     for (;;) {
         // Invoking callbacks may cause the consumer to become null (the user may call "dispose"
@@ -447,8 +582,24 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
         uint32_t seq;
         InputEvent* inputEvent;
 
-        status_t status = mInputConsumer->consume(&mInputEventFactory, consumeBatches, frameTime,
-                                                  &seq, &inputEvent);
+        const auto& [result, unfinishedInputMessages] =
+                mInputConsumer->consume(&mInputEventFactory, consumeBatches, frameTime, &seq,
+                                        &inputEvent);
+        status_t status;
+        if (result.has_value()) {
+            status = OK;
+        } else {
+            status = result.error();
+        }
+
+        for (const InputMessage& msg : unfinishedInputMessages) {
+            // We ignore the result here as we are concerned with the status of the
+            // socket read in our function, whereas this result is related to the
+            // socket write status. On failure, processOutboundEvents will keep retrying
+            // until the finish is sent from the outbound queue.
+            finishInputEvent(msg.header.seq, /*handled=*/false);
+        }
+
         if (status != OK && status != WOULD_BLOCK) {
             ALOGE("channel '%s' ~ Failed to consume input event.  status=%s(%d)", mName.c_str(),
                   statusToString(status).c_str(), status);
@@ -458,16 +609,6 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
         if (status == WOULD_BLOCK) {
             if (!skipCallbacks && !mBatchedInputEventPending && mInputConsumer->hasPendingBatch()) {
                 // There is a pending batch.  Come back later.
-                if (!receiverObj.get()) {
-                    receiverObj.reset(GetReferent(env, mReceiverWeakGlobal));
-                    if (!receiverObj.get()) {
-                        ALOGW("channel '%s' ~ Receiver object was finalized "
-                              "without being disposed.",
-                              mName.c_str());
-                        return DEAD_OBJECT;
-                    }
-                }
-
                 mBatchedInputEventPending = true;
                 traceBoolVariable("mBatchedInputEventPending", mBatchedInputEventPending);
                 if (kDebugDispatchCycle) {
@@ -475,10 +616,9 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                           mName.c_str());
                 }
 
-                env->CallVoidMethod(receiverObj.get(),
-                                    gInputEventReceiverClassInfo.onBatchedInputEventPending,
-                                    mInputConsumer->getPendingBatchSource());
-                if (env->ExceptionCheck()) {
+                if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
+                                                              .dispatchBatchedInputEventPending,
+                                                      mInputConsumer->getPendingBatchSource())) {
                     LOG(ERROR) << "Exception dispatching batched input events for " << mName;
                     mBatchedInputEventPending = false; // try again later
                     traceBoolVariable("mBatchedInputEventPending", mBatchedInputEventPending);
@@ -489,16 +629,6 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
         assert(inputEvent);
 
         if (!skipCallbacks) {
-            if (!receiverObj.get()) {
-                receiverObj.reset(GetReferent(env, mReceiverWeakGlobal));
-                if (!receiverObj.get()) {
-                    ALOGW("channel '%s' ~ Receiver object was finalized "
-                          "without being disposed.",
-                          mName.c_str());
-                    return DEAD_OBJECT;
-                }
-            }
-
             ScopedLocalRef<jobject> inputEventObj(env);
             switch (inputEvent->getType()) {
                 case InputEventType::KEY:
@@ -527,10 +657,9 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                         ALOGD("channel '%s' ~ Received focus event: hasFocus=%s.", mName.c_str(),
                               toString(focusEvent->getHasFocus()));
                     }
-                    env->CallVoidMethod(receiverObj.get(),
-                                        gInputEventReceiverClassInfo.onFocusEvent,
-                                        jboolean(focusEvent->getHasFocus()));
-                    finishInputEvent(seq, /*handled=*/true);
+                    CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
+                                                             .dispatchFocusEvent,
+                                                     seq, jboolean(focusEvent->getHasFocus()));
                     continue;
                 }
                 case InputEventType::CAPTURE: {
@@ -539,10 +668,12 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                         ALOGD("channel '%s' ~ Received capture event: pointerCaptureEnabled=%s",
                               mName.c_str(), toString(captureEvent->getPointerCaptureEnabled()));
                     }
-                    env->CallVoidMethod(receiverObj.get(),
-                                        gInputEventReceiverClassInfo.onPointerCaptureEvent,
-                                        jboolean(captureEvent->getPointerCaptureEnabled()));
-                    finishInputEvent(seq, /*handled=*/true);
+                    CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
+                                                             .dispatchPointerCaptureEvent,
+                                                     seq,
+                                                     jboolean(
+                                                             captureEvent
+                                                                     ->getPointerCaptureEnabled()));
                     continue;
                 }
                 case InputEventType::DRAG: {
@@ -551,11 +682,13 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                         ALOGD("channel '%s' ~ Received drag event: isExiting=%s", mName.c_str(),
                               toString(dragEvent->isExiting()));
                     }
-                    env->CallVoidMethod(receiverObj.get(), gInputEventReceiverClassInfo.onDragEvent,
-                                        jboolean(dragEvent->isExiting()), dragEvent->getX(),
-                                        dragEvent->getY(),
-                                        static_cast<jint>(dragEvent->getDisplayId().val()));
-                    finishInputEvent(seq, /*handled=*/true);
+                    CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchDragEvent,
+                                                     seq, jboolean(dragEvent->isExiting()),
+                                                     dragEvent->getX(), dragEvent->getY(),
+                                                     static_cast<jint>(
+                                                             dragEvent->getDisplayId().val()),
+                                                     static_cast<jint>(dragEvent->getSource()),
+                                                     static_cast<jint>(dragEvent->getMetaState()));
                     continue;
                 }
                 case InputEventType::TOUCH_MODE: {
@@ -564,10 +697,10 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                         ALOGD("channel '%s' ~ Received touch mode event: isInTouchMode=%s",
                               mName.c_str(), toString(touchModeEvent->isInTouchMode()));
                     }
-                    env->CallVoidMethod(receiverObj.get(),
-                                        gInputEventReceiverClassInfo.onTouchModeChanged,
-                                        jboolean(touchModeEvent->isInTouchMode()));
-                    finishInputEvent(seq, /*handled=*/true);
+                    CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
+                                                             .dispatchTouchModeChanged,
+                                                     seq,
+                                                     jboolean(touchModeEvent->isInTouchMode()));
                     continue;
                 }
 
@@ -579,13 +712,16 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
                 if (kDebugDispatchCycle) {
                     ALOGD("channel '%s' ~ Dispatching input event.", mName.c_str());
                 }
-                env->CallVoidMethod(receiverObj.get(),
-                                    gInputEventReceiverClassInfo.dispatchInputEvent, seq,
-                                    inputEventObj.get());
-                if (env->ExceptionCheck()) {
-                    ALOGE("Exception dispatching input event.");
+                if (ATRACE_ENABLED()) {
+                    std::string description = getDispatchInputEventTraceDescription(*inputEvent);
+                    ATRACE_BEGIN(description.c_str());
+                }
+                if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
+                                                              .dispatchInputEvent,
+                                                      seq, inputEventObj.get())) {
                     skipCallbacks = true;
                 }
+                ATRACE_END();
             } else {
                 ALOGW("channel '%s' ~ Failed to obtain event object.", mName.c_str());
                 skipCallbacks = true;
@@ -595,7 +731,7 @@ status_t NativeInputEventReceiver::consumeEvents(JNIEnv* env,
 }
 
 sp<IBinder> NativeInputEventReceiver::getInputChannelToken() const {
-    return mInputConsumer->getChannel()->getConnectionToken();
+    return mInputConsumer->getInputChannelToken();
 }
 
 void NativeInputEventReceiver::handleMessage(const Message& message) {
@@ -645,46 +781,406 @@ std::string NativeInputEventReceiver::dump(const char* prefix) const {
 }
 
 void InputFrameMetricsObserver::notify(const uirenderer::FrameInfoBuffer& buffer) {
-    const int64_t inputEventId =
-            buffer[static_cast<size_t>(uirenderer::FrameInfoIndex::InputEventId)];
-    if (inputEventId == android::os::IInputConstants::INVALID_INPUT_EVENT_ID) {
+    auto metrics = validateAndExtractMetrics(buffer);
+    if (!metrics.has_value()) {
         return;
     }
-    if (IdGenerator::getSource(inputEventId) != IdGenerator::Source::INPUT_READER) {
-        // skip this event, it did not originate from hardware
-        return;
-    }
-
-    const int64_t presentTime =
-            buffer[static_cast<size_t>(uirenderer::FrameInfoIndex::DisplayPresentTime)];
-    if (presentTime <= 0) {
-        // Present time is not available for this frame. If the present time is not
-        // available, we cannot compute end-to-end input latency metrics.
-        return;
-    }
-    const int64_t gpuCompletedTime =
-            buffer[static_cast<size_t>(uirenderer::FrameInfoIndex::GpuCompleted)];
-    if (gpuCompletedTime >= presentTime) {
-        const int64_t discrepancy = (gpuCompletedTime - presentTime);
-        const int64_t vsyncId =
-                buffer[static_cast<size_t>(uirenderer::FrameInfoIndex::FrameTimelineVsyncId)];
-        LOG(ERROR) << "Not reporting timeline because gpuCompletedTime is " << discrepancy * 1E-6
-                   << "ms ahead of presentTime. FRAME_TIMELINE_VSYNC_ID=" << vsyncId
-                   << ", INPUT_EVENT_ID=" << inputEventId;
-        return;
-    }
-
     sp<NativeInputEventReceiver> receiver = mReceiver.promote();
     if (receiver == nullptr) {
         return;
     }
-    receiver->enqueueTimeline(inputEventId, gpuCompletedTime, presentTime);
+    receiver->enqueueTimeline(metrics->inputEventId, metrics->gpuCompletedTime,
+                              metrics->presentTime);
 }
 
-static jlong nativeInit(JNIEnv* env, jclass clazz, jobject receiverWeak,
-        jobject inputChannelObj, jobject messageQueueObj) {
-    std::shared_ptr<InputChannel> inputChannel =
-            android_view_InputChannel_getInputChannel(env, inputChannelObj);
+class NativeInputEventReceiver2;
+
+class InputFrameMetricsObserver2 : public uirenderer::FrameMetricsObserver {
+public:
+    InputFrameMetricsObserver2(wp<InputConsumerNoResampling::TimelinePublisher> publisher)
+          : FrameMetricsObserver(/*waitForPresentTime=*/true), mPublisher(std::move(publisher)) {}
+    void notify(const uirenderer::FrameInfoBuffer& buffer) override;
+
+private:
+    wp<InputConsumerNoResampling::TimelinePublisher> mPublisher;
+};
+
+/**
+ * The interaction with NativeInputEventReceiver2 should be done on the main (looper from the
+ * provided 'messageQueue') thread. However, there is one exception - the "enqueueTimeline"
+ * function, which may be called on any thread.
+ */
+class NativeInputEventReceiver2 final : public InputConsumerCallbacks {
+public:
+    NativeInputEventReceiver2(JNIEnv* env, jobject receiverWeak,
+                              std::unique_ptr<InputChannel> inputChannel,
+                              const sp<MessageQueue>& messageQueue);
+    void dispose();
+    void finishInputEvent(uint32_t seq, bool handled);
+    bool probablyHasInput() const;
+    bool consumeBatchedInputEvents(std::optional<nsecs_t> frameTime);
+    sp<IBinder> getInputChannelToken() const;
+    uirenderer::FrameMetricsObserver* getFrameMetricsObserver();
+    std::string dump(const char* prefix) const;
+
+protected:
+    ~NativeInputEventReceiver2() override;
+
+private:
+    ScopedGlobalRef mReceiverWeakGlobal;
+    std::unique_ptr<InputConsumerNoResampling> mInputConsumer;
+
+    sp<uirenderer::FrameMetricsObserver> mFrameMetricsObserver;
+
+    std::string getInputChannelName() const {
+        return mInputConsumer != nullptr ? mInputConsumer->getName() : "<null>";
+    }
+
+    template <typename... Args>
+    bool CallStaticMethodWithWeakReceiver(jmethodID methodID, Args... args);
+
+    // InputConsumerCallbacks interface
+    std::expected<void, status_t> onKeyEvent(std::unique_ptr<KeyEvent> event,
+                                             uint32_t seq) override;
+    std::expected<void, status_t> onMotionEvent(std::unique_ptr<MotionEvent> event,
+                                                uint32_t seq) override;
+    std::expected<void, status_t> onBatchedInputEventPending(int32_t pendingBatchSource) override;
+    std::expected<void, status_t> onFocusEvent(std::unique_ptr<FocusEvent> event,
+                                               uint32_t seq) override;
+    std::expected<void, status_t> onCaptureEvent(std::unique_ptr<CaptureEvent> event,
+                                                 uint32_t seq) override;
+    std::expected<void, status_t> onDragEvent(std::unique_ptr<DragEvent> event,
+                                              uint32_t seq) override;
+    std::expected<void, status_t> onTouchModeEvent(std::unique_ptr<TouchModeEvent> event,
+                                                   uint32_t seq) override;
+};
+
+class InputEventReceiverWrapper : public RefBase {
+public:
+    InputEventReceiverWrapper(JNIEnv* env, jobject receiverWeak,
+                              std::unique_ptr<InputChannel> inputChannel,
+                              const sp<MessageQueue>& messageQueue);
+    void dispose();
+    void finishInputEvent(uint32_t seq, bool handled);
+    bool probablyHasInput() const;
+    bool consumeBatchedInputEvents(std::optional<nsecs_t> frameTime);
+    uirenderer::FrameMetricsObserver* getFrameMetricsObserver();
+    sp<IBinder> getInputChannelToken() const;
+    std::string dump(const char* prefix) const;
+
+private:
+    std::variant<sp<NativeInputEventReceiver>, sp<NativeInputEventReceiver2>> mReceiver;
+};
+
+template <typename... Args>
+bool NativeInputEventReceiver2::CallStaticMethodWithWeakReceiver(jmethodID methodID, Args... args) {
+    JNIEnv* env = AndroidRuntime::getJNIEnv();
+    const bool success = env->CallStaticBooleanMethod(gInputEventReceiverClassInfo.clazz, methodID,
+                                                      mReceiverWeakGlobal.get(), args...);
+    if (env->ExceptionCheck()) {
+        LOG(ERROR) << "Exception in NativeInputEventReceiver callbacks";
+        return false;
+    }
+    if (!success) {
+        LOG(WARNING) << "Weak receiver is null for " << getInputChannelName();
+        return false;
+    }
+    return true;
+}
+
+NativeInputEventReceiver2::NativeInputEventReceiver2(JNIEnv* env, jobject receiverWeak,
+                                                     std::unique_ptr<InputChannel> inputChannel,
+                                                     const sp<MessageQueue>& messageQueue)
+      : mReceiverWeakGlobal(env, receiverWeak),
+        mInputConsumer(std::make_unique<
+                       InputConsumerNoResampling>(std::move(inputChannel),
+                                                  messageQueue->getLooper(),
+                                                  /*callbacks=*/this,
+                                                  [](const InputMessage& initialMsg) {
+                                                      return std::make_unique<LegacyResampler>(
+                                                              initialMsg);
+                                                  })) {
+    if (kDebugDispatchCycle) {
+        LOG(DEBUG) << "channel '" << getInputChannelName()
+                   << "' ~ Initializing input event receiver.";
+    }
+}
+
+NativeInputEventReceiver2::~NativeInputEventReceiver2() {}
+
+void NativeInputEventReceiver2::dispose() {
+    if (mInputConsumer) {
+        // We don't explicitly reset the consumer's unique_ptr here because dispose may be called
+        // whilst there are pending callbacks (e.g. the application might call dispose()
+        // synchronously from within the input event callback itself). If we were to delete the
+        // consumer here while it is still in the middle of processing an event on the call stack,
+        // it would cause a Use-After-Free when control returns to the consumer's read loop.
+        // Instead, we just call stopProcessing() to remove it from the Looper, and rely on the
+        // receiver's lifetime (which is protected during the callback by a strong pointer) to
+        // safely keep the consumer alive until it's done.
+        mInputConsumer->stopProcessing();
+    }
+}
+
+std::expected<void, status_t> NativeInputEventReceiver2::onKeyEvent(std::unique_ptr<KeyEvent> event,
+                                                                    uint32_t seq) {
+    JNIEnv* env = AndroidRuntime::getJNIEnv();
+    ScopedLocalRef<jobject> inputEventObj = android_view_KeyEvent_obtainAsCopy(env, *event);
+    if (inputEventObj.get()) {
+        if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchInputEvent, seq,
+                                              inputEventObj.get())) {
+            LOG(ERROR) << "Failed to dispatch key event to Java";
+            return std::unexpected(UNKNOWN_ERROR);
+        }
+    } else {
+        LOG(WARNING) << "channel '" << getInputChannelName()
+                     << "' ~ Failed to obtain event object.";
+        return {/* OK */};
+    }
+    return {/* OK */};
+}
+
+std::expected<void, status_t> NativeInputEventReceiver2::onMotionEvent(
+        std::unique_ptr<MotionEvent> event, uint32_t seq) {
+    JNIEnv* env = AndroidRuntime::getJNIEnv();
+
+    ScopedLocalRef<jobject> inputEventObj =
+            android_view_MotionEvent_obtainFromNative(env, std::move(event));
+    if (inputEventObj.get()) {
+        if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchInputEvent, seq,
+                                              inputEventObj.get())) {
+            LOG(ERROR) << "Failed to dispatch motion event to Java";
+            return std::unexpected(UNKNOWN_ERROR);
+        }
+    } else {
+        LOG(WARNING) << "channel '" << getInputChannelName()
+                     << "' ~ Failed to obtain event object.";
+        return {/* OK */};
+    }
+    return {/* OK */};
+}
+
+std::expected<void, status_t> NativeInputEventReceiver2::onBatchedInputEventPending(
+        int32_t pendingBatchSource) {
+    if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo
+                                                  .dispatchBatchedInputEventPending,
+                                          pendingBatchSource)) {
+        LOG(ERROR) << "Failed to dispatch batched input event pending to Java";
+        return std::unexpected(UNKNOWN_ERROR);
+    }
+    return {/* OK */};
+}
+
+std::expected<void, status_t> NativeInputEventReceiver2::onFocusEvent(
+        std::unique_ptr<FocusEvent> event, uint32_t seq) {
+    if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchFocusEvent, seq,
+                                          jboolean(event->getHasFocus()))) {
+        LOG(ERROR) << "Failed to dispatch focus event to Java";
+        return std::unexpected(UNKNOWN_ERROR);
+    }
+    return {/* OK */};
+}
+
+std::expected<void, status_t> NativeInputEventReceiver2::onCaptureEvent(
+        std::unique_ptr<CaptureEvent> event, uint32_t seq) {
+    if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchPointerCaptureEvent,
+                                          seq, jboolean(event->getPointerCaptureEnabled()))) {
+        LOG(ERROR) << "Failed to dispatch capture event to Java";
+        return std::unexpected(UNKNOWN_ERROR);
+    }
+    return {/* OK */};
+}
+
+std::expected<void, status_t> NativeInputEventReceiver2::onDragEvent(
+        std::unique_ptr<DragEvent> event, uint32_t seq) {
+    if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchDragEvent, seq,
+                                          jboolean(event->isExiting()), event->getX(),
+                                          event->getY(),
+                                          static_cast<jint>(event->getDisplayId().val()),
+                                          static_cast<jint>(event->getSource()),
+                                          event->getMetaState())) {
+        LOG(ERROR) << "Failed to dispatch drag event to Java";
+        return std::unexpected(UNKNOWN_ERROR);
+    }
+    return {/* OK */};
+}
+
+std::expected<void, status_t> NativeInputEventReceiver2::onTouchModeEvent(
+        std::unique_ptr<TouchModeEvent> event, uint32_t seq) {
+    if (!CallStaticMethodWithWeakReceiver(gInputEventReceiverClassInfo.dispatchTouchModeChanged,
+                                          seq, jboolean(event->isInTouchMode()))) {
+        LOG(ERROR) << "Failed to dispatch touch mode event to Java";
+        return std::unexpected(UNKNOWN_ERROR);
+    }
+    return {/* OK */};
+}
+
+void NativeInputEventReceiver2::finishInputEvent(uint32_t seq, bool handled) {
+    if (mInputConsumer) mInputConsumer->finishInputEvent(seq, handled);
+}
+
+bool NativeInputEventReceiver2::probablyHasInput() const {
+    if (mInputConsumer == nullptr) {
+        return false;
+    }
+    return mInputConsumer->probablyHasInput();
+}
+
+bool NativeInputEventReceiver2::consumeBatchedInputEvents(std::optional<nsecs_t> frameTime) {
+    if (mInputConsumer) {
+        std::optional<nsecs_t> requestedFrameTime =
+                (frameTime && *frameTime >= 0) ? frameTime : std::nullopt;
+        std::expected<bool, status_t> result =
+                mInputConsumer->consumeBatchedInputEvents(requestedFrameTime);
+        if (result.has_value()) {
+            return *result;
+        } else {
+            ALOGE("Failed to consume batched input events: %d", result.error());
+            return false;
+        }
+    }
+    return false;
+}
+
+sp<IBinder> NativeInputEventReceiver2::getInputChannelToken() const {
+    if (mInputConsumer == nullptr) {
+        return nullptr;
+    }
+    return mInputConsumer->getInputChannelToken();
+}
+
+uirenderer::FrameMetricsObserver* NativeInputEventReceiver2::getFrameMetricsObserver() {
+    if (mInputConsumer == nullptr) {
+        return nullptr;
+    }
+    // Lazy initialization, in case the user does not want to register the observer
+    if (mFrameMetricsObserver == nullptr) {
+        mFrameMetricsObserver =
+                sp<InputFrameMetricsObserver2>::make(mInputConsumer->getTimelinePublisher());
+    }
+    return mFrameMetricsObserver.get();
+}
+
+std::string NativeInputEventReceiver2::dump(const char* prefix) const {
+    std::string consumerDump =
+            addPrefix(mInputConsumer != nullptr ? mInputConsumer->dump() : "<null>", "  ");
+    return addPrefix(consumerDump, prefix);
+}
+
+void InputFrameMetricsObserver2::notify(const uirenderer::FrameInfoBuffer& buffer) {
+    auto metrics = validateAndExtractMetrics(buffer);
+    if (!metrics.has_value()) {
+        return;
+    }
+    sp<InputConsumerNoResampling::TimelinePublisher> publisher = mPublisher.promote();
+    if (publisher == nullptr) {
+        return;
+    }
+    publisher->enqueueTimeline(metrics->inputEventId, metrics->gpuCompletedTime,
+                               metrics->presentTime);
+}
+
+InputEventReceiverWrapper::InputEventReceiverWrapper(JNIEnv* env, jobject receiverWeak,
+                                                     std::unique_ptr<InputChannel> inputChannel,
+                                                     const sp<MessageQueue>& messageQueue) {
+    const bool useLegacy = !com::android::input::flags::migrate_to_new_input_consumer();
+    if (useLegacy) {
+        mReceiver = sp<NativeInputEventReceiver>(
+                new NativeInputEventReceiver(env, receiverWeak, std::move(inputChannel),
+                                             messageQueue));
+    } else {
+        mReceiver = sp<NativeInputEventReceiver2>(
+                new NativeInputEventReceiver2(env, receiverWeak, std::move(inputChannel),
+                                              messageQueue));
+    }
+}
+
+void InputEventReceiverWrapper::dispose() {
+    std::visit(
+            [](auto& receiver) {
+                if (receiver) {
+                    receiver->dispose();
+                }
+            },
+            mReceiver);
+}
+
+void InputEventReceiverWrapper::finishInputEvent(uint32_t seq, bool handled) {
+    if (std::holds_alternative<sp<NativeInputEventReceiver>>(mReceiver)) {
+        sp<NativeInputEventReceiver> receiver = std::get<sp<NativeInputEventReceiver>>(mReceiver);
+        status_t status = receiver->finishInputEvent(seq, handled);
+        if (status != OK && status != WOULD_BLOCK && status != DEAD_OBJECT) {
+            JNIEnv* env = AndroidRuntime::getJNIEnv();
+            jniThrowRuntimeException(env,
+                                     std::format("Failed to finish input event. status={}({})",
+                                                 statusToString(status), status)
+                                             .c_str());
+        }
+    } else { // NativeInputEventReceiver2
+        sp<NativeInputEventReceiver2> receiver = std::get<sp<NativeInputEventReceiver2>>(mReceiver);
+        receiver->finishInputEvent(seq, handled);
+    }
+}
+
+bool InputEventReceiverWrapper::probablyHasInput() const {
+    return std::visit(
+            [](const auto& receiver) -> bool {
+                if (receiver) {
+                    return receiver->probablyHasInput();
+                }
+                return false;
+            },
+            mReceiver);
+}
+
+bool InputEventReceiverWrapper::consumeBatchedInputEvents(std::optional<nsecs_t> frameTime) {
+    return std::visit(
+            [frameTime](auto& receiver) -> bool {
+                if (receiver) {
+                    return receiver->consumeBatchedInputEvents(frameTime);
+                }
+                return false;
+            },
+            mReceiver);
+}
+
+uirenderer::FrameMetricsObserver* InputEventReceiverWrapper::getFrameMetricsObserver() {
+    return std::visit(
+            [](auto& receiver) -> uirenderer::FrameMetricsObserver* {
+                if (receiver) {
+                    return receiver->getFrameMetricsObserver();
+                }
+                return nullptr;
+            },
+            mReceiver);
+}
+
+sp<IBinder> InputEventReceiverWrapper::getInputChannelToken() const {
+    return std::visit(
+            [](const auto& receiver) -> sp<IBinder> {
+                if (receiver) {
+                    return receiver->getInputChannelToken();
+                }
+                return nullptr;
+            },
+            mReceiver);
+}
+
+std::string InputEventReceiverWrapper::dump(const char* prefix) const {
+    return std::visit(
+            [prefix](const auto& receiver) -> std::string {
+                if (receiver) {
+                    return receiver->dump(prefix);
+                }
+                return "<null>";
+            },
+            mReceiver);
+}
+
+static jlong nativeInit(JNIEnv* env, jclass clazz, jobject receiverWeak, jobject inputChannelObj,
+                        jobject messageQueueObj) {
+    std::unique_ptr<InputChannel> inputChannel =
+            android_view_InputChannel_extractInputChannel(env, inputChannelObj);
     if (inputChannel == nullptr) {
         jniThrowRuntimeException(env, "InputChannel is not initialized.");
         return 0;
@@ -696,82 +1192,58 @@ static jlong nativeInit(JNIEnv* env, jclass clazz, jobject receiverWeak,
         return 0;
     }
 
-    sp<NativeInputEventReceiver> receiver =
-            sp<NativeInputEventReceiver>::make(env, receiverWeak, inputChannel, messageQueue);
-    status_t status = receiver->initialize();
-    if (status) {
-        std::string message = android::base::
-                StringPrintf("Failed to initialize input event receiver.  status=%s(%d)",
-                             statusToString(status).c_str(), status);
-        jniThrowRuntimeException(env, message.c_str());
-        return 0;
-    }
+    sp<InputEventReceiverWrapper> receiver =
+            sp<InputEventReceiverWrapper>::make(env, receiverWeak, std::move(inputChannel),
+                                                messageQueue);
 
     receiver->incStrong(gInputEventReceiverClassInfo.clazz); // retain a reference for the object
     return reinterpret_cast<jlong>(receiver.get());
 }
 
-static void nativeDispose(JNIEnv* env, jclass clazz, jlong receiverPtr) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
+static void nativeDispose(JNIEnv* env, jclass clazz, jlong receiverPtr, jboolean finalized) {
+    LOG_ALWAYS_FATAL_IF(finalized && com::android::input::flags::enforce_dispose_before_finalize(),
+                        "InputEventReceiver was finalized without being disposed");
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     receiver->dispose();
     receiver->decStrong(gInputEventReceiverClassInfo.clazz); // drop reference held by the object
 }
 
-static void nativeFinishInputEvent(JNIEnv* env, jclass clazz, jlong receiverPtr,
-        jint seq, jboolean handled) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
-    status_t status = receiver->finishInputEvent(seq, handled);
-    if (status == OK || status == WOULD_BLOCK) {
-        return; // normal operation
-    }
-    if (status != DEAD_OBJECT) {
-        std::string message =
-                android::base::StringPrintf("Failed to finish input event.  status=%s(%d)",
-                                            statusToString(status).c_str(), status);
-        jniThrowRuntimeException(env, message.c_str());
-    }
+static void nativeFinishInputEvent(JNIEnv* env, jclass clazz, jlong receiverPtr, jint seq,
+                                   jboolean handled) {
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
+    receiver->finishInputEvent(seq, handled);
 }
 
 static bool nativeProbablyHasInput(JNIEnv* env, jclass clazz, jlong receiverPtr) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     return receiver->probablyHasInput();
 }
 
 static jboolean nativeConsumeBatchedInputEvents(JNIEnv* env, jclass clazz, jlong receiverPtr,
-        jlong frameTimeNanos) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
-    bool consumedBatch;
-    status_t status =
-            receiver->consumeEvents(env, /*consumeBatches=*/true, frameTimeNanos, &consumedBatch);
-    if (status && status != DEAD_OBJECT && !env->ExceptionCheck()) {
-        std::string message =
-                android::base::StringPrintf("Failed to consume batched input event.  status=%s(%d)",
-                                            statusToString(status).c_str(), status);
-        jniThrowRuntimeException(env, message.c_str());
-        return JNI_FALSE;
-    }
-    return consumedBatch ? JNI_TRUE : JNI_FALSE;
+                                                jlong frameTimeNanos) {
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
+    return receiver->consumeBatchedInputEvents(frameTimeNanos);
 }
 
 static jobject nativeGetToken(JNIEnv* env, jclass clazz, jlong receiverPtr) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     return javaObjectForIBinder(env, receiver->getInputChannelToken());
 }
 
 static jlong nativeGetFrameMetricsObserver(JNIEnv* env, jclass clazz, jlong receiverPtr) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     return reinterpret_cast<jlong>(receiver->getFrameMetricsObserver());
 }
 
 static jstring nativeDump(JNIEnv* env, jclass clazz, jlong receiverPtr, jstring prefix) {
-    sp<NativeInputEventReceiver> receiver =
-            reinterpret_cast<NativeInputEventReceiver*>(receiverPtr);
+    sp<InputEventReceiverWrapper> receiver =
+            reinterpret_cast<InputEventReceiverWrapper*>(receiverPtr);
     ScopedUtfChars prefixChars(env, prefix);
     return env->NewStringUTF(receiver->dump(prefixChars.c_str()).c_str());
 }
@@ -781,7 +1253,7 @@ static const JNINativeMethod gMethods[] = {
         {"nativeInit",
          "(Ljava/lang/ref/WeakReference;Landroid/view/InputChannel;Landroid/os/MessageQueue;)J",
          (void*)nativeInit},
-        {"nativeDispose", "(J)V", (void*)nativeDispose},
+        {"nativeDispose", "(JZ)V", (void*)nativeDispose},
         {"nativeFinishInputEvent", "(JIZ)V", (void*)nativeFinishInputEvent},
         {"nativeProbablyHasInput", "(J)Z", (void*)nativeProbablyHasInput},
         {"nativeConsumeBatchedInputEvents", "(JJ)Z", (void*)nativeConsumeBatchedInputEvents},
@@ -797,21 +1269,27 @@ int register_android_view_InputEventReceiver(JNIEnv* env) {
     jclass clazz = FindClassOrDie(env, "android/view/InputEventReceiver");
     gInputEventReceiverClassInfo.clazz = MakeGlobalRefOrDie(env, clazz);
 
-    gInputEventReceiverClassInfo.dispatchInputEvent = GetMethodIDOrDie(env,
-            gInputEventReceiverClassInfo.clazz,
-            "dispatchInputEvent", "(ILandroid/view/InputEvent;)V");
-    gInputEventReceiverClassInfo.onFocusEvent =
-            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onFocusEvent", "(Z)V");
-    gInputEventReceiverClassInfo.onPointerCaptureEvent =
-            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onPointerCaptureEvent",
-                             "(Z)V");
-    gInputEventReceiverClassInfo.onDragEvent =
-            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onDragEvent", "(ZFFI)V");
-    gInputEventReceiverClassInfo.onTouchModeChanged =
-            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onTouchModeChanged", "(Z)V");
-    gInputEventReceiverClassInfo.onBatchedInputEventPending =
-            GetMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "onBatchedInputEventPending",
-                             "(I)V");
+    gInputEventReceiverClassInfo.dispatchInputEvent =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "dispatchInputEvent",
+                                   "(Ljava/lang/ref/WeakReference;ILandroid/view/InputEvent;)Z");
+    gInputEventReceiverClassInfo.dispatchFocusEvent =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "dispatchFocusEvent",
+                                   "(Ljava/lang/ref/WeakReference;IZ)Z");
+    gInputEventReceiverClassInfo.dispatchPointerCaptureEvent =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz,
+                                   "dispatchPointerCaptureEvent",
+                                   "(Ljava/lang/ref/WeakReference;IZ)Z");
+    gInputEventReceiverClassInfo.dispatchDragEvent =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz, "dispatchDragEvent",
+                                   "(Ljava/lang/ref/WeakReference;IZFFIII)Z");
+    gInputEventReceiverClassInfo.dispatchTouchModeChanged =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz,
+                                   "dispatchTouchModeChanged",
+                                   "(Ljava/lang/ref/WeakReference;IZ)Z");
+    gInputEventReceiverClassInfo.dispatchBatchedInputEventPending =
+            GetStaticMethodIDOrDie(env, gInputEventReceiverClassInfo.clazz,
+                                   "dispatchBatchedInputEventPending",
+                                   "(Ljava/lang/ref/WeakReference;I)Z");
 
     return res;
 }

@@ -17,6 +17,7 @@
 package android.media.tv;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -69,8 +70,8 @@ public final class TvContract {
     /**
      * Permission to read TV listings. This is required to read all the TV channel and program
      * information available on the system.
-     * @hide
      */
+    @Hide
     public static final String PERMISSION_READ_TV_LISTINGS = "android.permission.READ_TV_LISTINGS";
 
     private static final String PATH_CHANNEL = "channel";
@@ -91,7 +92,6 @@ public final class TvContract {
      *     integer.</li>
      *     <li>{@link #EXTRA_PACKAGE_NAME}: the package name of the requesting application.</li>
      * </ul>
-     * @hide
      */
     @SystemApi
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
@@ -183,7 +183,6 @@ public final class TvContract {
 
     /**
      * The key for a bundle parameter containing a package name as a string.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_PACKAGE_NAME = "android.media.tv.extra.PACKAGE_NAME";
@@ -202,28 +201,24 @@ public final class TvContract {
      * @see #RESULT_OK
      * @see #RESULT_ERROR_IO
      * @see #RESULT_ERROR_INVALID_ARGUMENT
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_RESULT_CODE = "android.media.tv.extra.RESULT_CODE";
 
     /**
      * The result code for a successful execution without error.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_OK = 0;
 
     /**
      * The result code for a failure from I/O operation.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_ERROR_IO = 1;
 
     /**
      * The result code for a failure from invalid argument.
-     * @hide
      */
     @SystemApi
     public static final int RESULT_ERROR_INVALID_ARGUMENT = 2;
@@ -241,7 +236,6 @@ public final class TvContract {
      *
      * @see ContentResolver#call(Uri, String, String, Bundle)
      * @see #EXTRA_EXISTING_COLUMN_NAMES
-     * @hide
      */
     @SystemApi
     public static final String METHOD_GET_COLUMNS = "get_columns";
@@ -271,7 +265,6 @@ public final class TvContract {
      * @see #EXTRA_DATA_TYPE
      * @see #EXTRA_DEFAULT_VALUE
      * @see #EXTRA_EXISTING_COLUMN_NAMES
-     * @hide
      */
     @SystemApi
     public static final String METHOD_ADD_COLUMN = "add_column";
@@ -290,7 +283,6 @@ public final class TvContract {
      * @see #EXTRA_BLOCKED_PACKAGES
      * @see #METHOD_BLOCK_PACKAGE
      * @see #METHOD_UNBLOCK_PACKAGE
-     * @hide
      */
     @SystemApi
     public static final String METHOD_GET_BLOCKED_PACKAGES = "get_blocked_packages";
@@ -316,7 +308,6 @@ public final class TvContract {
      * @see #EXTRA_RESULT_CODE
      * @see #METHOD_GET_BLOCKED_PACKAGES
      * @see #METHOD_UNBLOCK_PACKAGE
-     * @hide
      */
     @SystemApi
     public static final String METHOD_BLOCK_PACKAGE = "block_package";
@@ -343,7 +334,6 @@ public final class TvContract {
      * @see #EXTRA_RESULT_CODE
      * @see #METHOD_GET_BLOCKED_PACKAGES
      * @see #METHOD_BLOCK_PACKAGE
-     * @hide
      */
     @SystemApi
     public static final String METHOD_UNBLOCK_PACKAGE = "unblock_package";
@@ -354,7 +344,6 @@ public final class TvContract {
      *
      * @see #METHOD_GET_COLUMNS
      * @see #METHOD_ADD_COLUMN
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_EXISTING_COLUMN_NAMES =
@@ -365,7 +354,6 @@ public final class TvContract {
      * given table as a non-empty {@link CharSequence}.
      *
      * @see #METHOD_ADD_COLUMN
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_COLUMN_NAME = "android.media.tv.extra.COLUMN_NAME";
@@ -376,7 +364,6 @@ public final class TvContract {
      * values: {@code "TEXT"}, {@code "INTEGER"}, {@code "REAL"}, or {@code "BLOB"}.
      *
      * @see #METHOD_ADD_COLUMN
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_DATA_TYPE = "android.media.tv.extra.DATA_TYPE";
@@ -387,7 +374,6 @@ public final class TvContract {
      * according to the data type provided with {@link #EXTRA_DATA_TYPE}.
      *
      * @see #METHOD_ADD_COLUMN
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_DEFAULT_VALUE = "android.media.tv.extra.DEFAULT_VALUE";
@@ -397,7 +383,6 @@ public final class TvContract {
      * {@link ArrayList} of {@link String}.
      *
      * @see #METHOD_GET_BLOCKED_PACKAGES
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_BLOCKED_PACKAGES = "android.media.tv.extra.BLOCKED_PACKAGES";
@@ -405,59 +390,59 @@ public final class TvContract {
     /**
      * An optional query, update or delete URI parameter that allows the caller to specify TV input
      * ID to filter channels.
-     * @hide
      */
+    @Hide
     public static final String PARAM_INPUT = "input";
 
     /**
      * An optional query, update or delete URI parameter that allows the caller to specify channel
      * ID to filter programs.
-     * @hide
      */
+    @Hide
     public static final String PARAM_CHANNEL = "channel";
 
     /**
      * An optional query, update or delete URI parameter that allows the caller to specify start
      * time (in milliseconds since the epoch) to filter programs.
-     * @hide
      */
+    @Hide
     public static final String PARAM_START_TIME = "start_time";
 
     /**
      * An optional query, update or delete URI parameter that allows the caller to specify end time
      * (in milliseconds since the epoch) to filter programs.
-     * @hide
      */
+    @Hide
     public static final String PARAM_END_TIME = "end_time";
 
     /**
      * A query, update or delete URI parameter that allows the caller to operate on all or
      * browsable-only channels. If set to "true", the rows that contain non-browsable channels are
      * not affected.
-     * @hide
      */
+    @Hide
     public static final String PARAM_BROWSABLE_ONLY = "browsable_only";
 
     /**
      * An optional query, update or delete URI parameter that allows the caller to specify canonical
      * genre to filter programs.
-     * @hide
      */
+    @Hide
     public static final String PARAM_CANONICAL_GENRE = "canonical_genre";
 
     /**
      * A query, update or delete URI parameter that allows the caller to operate only on preview or
      * non-preview channels. If set to "true", the operation affects the rows for preview channels
      * only. If set to "false", the operation affects the rows for non-preview channels only.
-     * @hide
      */
+    @Hide
     public static final String PARAM_PREVIEW = "preview";
 
     /**
      * An optional query, update or delete URI parameter that allows the caller to specify package
      * name to filter channels.
-     * @hide
      */
+    @Hide
     public static final String PARAM_PACKAGE = "package";
 
     /**
@@ -529,7 +514,6 @@ public final class TvContract {
      * @param browsableOnly If set to {@code true} the URI points to only browsable channels. If set
      *            to {@code false} the URI points to all channels regardless of whether they are
      *            browsable or not.
-     * @hide
      */
     @SystemApi
     public static Uri buildChannelsUriForInput(@Nullable String inputId,
@@ -552,7 +536,6 @@ public final class TvContract {
      * @param browsableOnly If set to {@code true} the URI points to only browsable channels. If set
      *            to {@code false} the URI points to all channels regardless of whether they are
      *            browsable or not.
-     * @hide
      */
     @SystemApi
     public static Uri buildChannelsUriForInput(@Nullable String inputId,
@@ -688,8 +671,8 @@ public final class TvContract {
      * Builds a URI that points to a specific program the user watched.
      *
      * @param watchedProgramId The ID of the watched program to point to.
-     * @hide
      */
+    @Hide
     public static Uri buildWatchedProgramUri(long watchedProgramId) {
         return ContentUris.withAppendedId(WatchedPrograms.CONTENT_URI, watchedProgramId);
     }
@@ -778,10 +761,11 @@ public final class TvContract {
 
     /**
      * Common columns for the tables of TV programs.
-     * @hide
      */
+    @Hide
     interface ProgramColumns {
-        /** @hide */
+
+        @Hide
         @IntDef({
                 REVIEW_RATING_STYLE_STARS,
                 REVIEW_RATING_STYLE_THUMBS_UP_DOWN,
@@ -1023,6 +1007,27 @@ public final class TvContract {
         String COLUMN_INTERNAL_PROVIDER_DATA = "internal_provider_data";
 
         /**
+         * Key for the RRT5 (Region Rating Table 5) dimension.
+         * <p>
+         * Represents the specific rating dimension defined in the ATSC A/65 standard.
+         * </p>
+         * <b>Expected Type:</b> {@code String}
+         */
+        @Hide
+        String INTERNAL_PROVIDER_DATA_KEY_RRT5_DIMENSION = "rrt5_dimension";
+
+        /**
+         * Key for the RRT5 (Region Rating Table 5) dimension value.
+         * <p>
+         * Represents the specific level or value within the defined RRT5 dimension.
+         * </p>
+         * <b>Expected Type:</b> {@code String}
+         */
+        @Hide
+        String INTERNAL_PROVIDER_DATA_KEY_RRT5_DIMENSION_VALUE =
+                "rrt5_dimension_value";
+
+        /**
          * Internal integer flag used by individual TV input services.
          *
          * <p>This is internal to the provider that inserted it, and should not be decoded by other
@@ -1133,11 +1138,11 @@ public final class TvContract {
 
     /**
      * Common columns for the tables of preview programs.
-     * @hide
      */
+    @Hide
     interface PreviewProgramColumns {
 
-        /** @hide */
+        @Hide
         @IntDef({
                 TYPE_MOVIE,
                 TYPE_TV_SERIES,
@@ -1239,7 +1244,7 @@ public final class TvContract {
          */
         int TYPE_STATION = 11;
 
-        /** @hide */
+        @Hide
         @IntDef({
                 ASPECT_RATIO_16_9,
                 ASPECT_RATIO_3_2,
@@ -1290,7 +1295,7 @@ public final class TvContract {
          */
         int ASPECT_RATIO_2_3 = 4;
 
-        /** @hide */
+        @Hide
         @IntDef({
                 AVAILABILITY_AVAILABLE,
                 AVAILABILITY_FREE_WITH_SUBSCRIPTION,
@@ -1321,7 +1326,7 @@ public final class TvContract {
          */
         int AVAILABILITY_PAID_CONTENT = 2;
 
-        /** @hide */
+        @Hide
         @IntDef({
                 INTERACTION_TYPE_VIEWS,
                 INTERACTION_TYPE_LISTENS,
@@ -1699,7 +1704,7 @@ public final class TvContract {
         /** The MIME type of a single TV channel. */
         public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/channel";
 
-        /** @hide */
+        @Hide
         @StringDef(prefix = { "TYPE_" }, value = {
                 TYPE_OTHER,
                 TYPE_NTSC,
@@ -1928,7 +1933,7 @@ public final class TvContract {
          */
         public static final String TYPE_PREVIEW = "TYPE_PREVIEW";
 
-        /** @hide */
+        @Hide
         @StringDef(prefix = { "SERVICE_TYPE_" }, value = {
                 SERVICE_TYPE_OTHER,
                 SERVICE_TYPE_AUDIO_VIDEO,
@@ -1946,7 +1951,7 @@ public final class TvContract {
         /** The service type for radio channels that have audio only. */
         public static final String SERVICE_TYPE_AUDIO = "SERVICE_TYPE_AUDIO";
 
-        /** @hide */
+        @Hide
         @StringDef(prefix = { "VIDEO_FORMAT_" }, value = {
                 VIDEO_FORMAT_240P,
                 VIDEO_FORMAT_360P,
@@ -1995,7 +2000,7 @@ public final class TvContract {
         /** The video format for 4320p. */
         public static final String VIDEO_FORMAT_4320P = "VIDEO_FORMAT_4320P";
 
-        /** @hide */
+        @Hide
         @StringDef(prefix = { "VIDEO_RESOLUTION_" }, value = {
                 VIDEO_RESOLUTION_SD,
                 VIDEO_RESOLUTION_ED,
@@ -2391,6 +2396,58 @@ public final class TvContract {
         public static final String COLUMN_INTERNAL_PROVIDER_DATA = "internal_provider_data";
 
         /**
+         * Column for the direct tune frequency.
+         * <p>
+         * This holds the physical frequency required for the tuner to lock onto the direct tune
+         * channel.
+         * </p>
+         */
+        @Hide
+        public static final String COLUMN_DIRECT_TUNE_FREQUENCY = "direct_tune_frequency";
+
+        /**
+         * Column for the direct tune index number.
+         * <p>
+         * This represents the specific index of the direct tune channel in the db.
+         * </p>
+         */
+        @Hide
+        public static final String COLUMN_DIRECT_TUNE_NUM = "direct_tune_num";
+
+        /**
+         * Key for the TKGS category mask.
+         * <p>
+         * This integer bitmask defines the category of the channel (e.g., News, Sports, HD)
+         * according to the Turkish satellite update standard. It is used for automatic grouping.
+         * </p>
+         */
+        @Hide
+        public static final String INTERNAL_PROVIDER_DATA_KEY_TKGS_CATEGORY_MASK = "category_mask";
+
+        /**
+         * Key for the channel operation status.
+         * <p>
+         * Indicates the lifecycle state of the channel row without deleting it from the database.
+         * Useful for handling "soft deletes" or temporary unavailability during a rescan.
+         * (e.g., 0=Active, 1=Deleted/Inactive)
+         * </p>
+         */
+        @Hide
+        public static final String INTERNAL_PROVIDER_DATA_KEY_CHANNEL_OPERATION_STATUS =
+                "channel_operation_status";
+
+        /**
+         * Key for the future event rating (EIT).
+         * <p>
+         * Stores the parental rating information for upcoming events extracted from the
+         * DVB Event Information Table (EIT). Used to preview ratings in the channel list UI.
+         * </p>
+         */
+        @Hide
+        public static final String INTERNAL_PROVIDER_DATA_KEY_CHANNEL_FUTURE_RATING =
+                "channel_future_rating";
+
+        /**
          * Internal integer flag used by individual TV input services.
          *
          * <p>This is internal to the provider that inserted it, and should not be decoded by other
@@ -2559,7 +2616,7 @@ public final class TvContract {
         @FlaggedApi(Flags.FLAG_BROADCAST_VISIBILITY_TYPES)
         public static final String COLUMN_BROADCAST_VISIBILITY_TYPE = "broadcast_visibility_type";
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "BROADCAST_VISIBILITY_TYPE_" }, value = {
                 BROADCAST_VISIBILITY_TYPE_VISIBLE,
                 BROADCAST_VISIBILITY_TYPE_NUMERIC_SELECTABLE_ONLY,
@@ -2823,7 +2880,8 @@ public final class TvContract {
 
         /** Canonical genres for TV programs. */
         public static final class Genres {
-            /** @hide */
+
+            @Hide
             @StringDef({
                     FAMILY_KIDS,
                     SPORTS,
@@ -3253,7 +3311,7 @@ public final class TvContract {
         /** The MIME type of a single preview TV program. */
         public static final String CONTENT_ITEM_TYPE = "vnd.android.cursor.item/watch_next_program";
 
-        /** @hide */
+        @Hide
         @IntDef({
                 WATCH_NEXT_TYPE_CONTINUE,
                 WATCH_NEXT_TYPE_NEXT,
@@ -3346,7 +3404,6 @@ public final class TvContract {
      *
      * <p>By default, the query results will be sorted by
      * {@link WatchedPrograms#COLUMN_WATCH_START_TIME_UTC_MILLIS} in descending order.
-     * @hide
      */
     @SystemApi
     public static final class WatchedPrograms implements BaseTvColumns {

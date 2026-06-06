@@ -17,6 +17,7 @@
 package android.security.keystore;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -89,9 +90,7 @@ public class KeyInfo implements KeySpec {
     private final @KeyProperties.SecurityLevelEnum int mSecurityLevel;
     private final int mRemainingUsageCount;
 
-    /**
-     * @hide
-     */
+    @Hide
     public KeyInfo(String keystoreKeyAlias,
             boolean insideSecureHardware,
             @KeyProperties.OriginEnum int origin,
@@ -171,6 +170,8 @@ public class KeyInfo implements KeySpec {
 
     /**
      * Gets the size of the key in bits.
+     *
+     * @return {@code -1} for ML-DSA keys, otherwise the key size in bits.
      */
     public int getKeySize() {
         return mKeySize;

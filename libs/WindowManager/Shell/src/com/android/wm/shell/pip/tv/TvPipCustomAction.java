@@ -51,7 +51,8 @@ public class TvPipCustomAction extends TvPipAction {
         mRemoteAction = remoteAction;
     }
 
-    void populateButton(@NonNull TvWindowMenuActionButton button, Handler mainHandler) {
+    @Override
+    public void populateButton(@NonNull TvWindowMenuActionButton button, Handler mainHandler) {
         if (button == null || mainHandler == null) return;
         if (mRemoteAction.getContentDescription().length() > 0) {
             button.setTextAndDescription(mRemoteAction.getContentDescription());
@@ -67,7 +68,8 @@ public class TvPipCustomAction extends TvPipAction {
         return mRemoteAction.getActionIntent();
     }
 
-    void executeAction() {
+    @Override
+    public void executeAction() {
         super.executeAction();
         try {
             mRemoteAction.getActionIntent().send();

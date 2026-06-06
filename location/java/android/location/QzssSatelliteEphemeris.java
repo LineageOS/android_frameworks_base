@@ -33,8 +33,6 @@ import com.android.internal.util.Preconditions;
  * A class contains ephemeris parameters specific to QZSS satellites.
  *
  * <p>This is defined in IS-QZSS-PNT section 4.1.2.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

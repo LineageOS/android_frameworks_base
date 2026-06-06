@@ -16,7 +16,6 @@
 
 package android.content.pm;
 
-import static android.content.pm.ActivityInfo.FLAG_ALWAYS_FOCUSABLE;
 import static android.content.pm.ActivityInfo.FLAG_SUPPORTS_PICTURE_IN_PICTURE;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_FORCE_RESIZABLE_LANDSCAPE_ONLY;
 import static android.content.pm.ActivityInfo.RESIZE_MODE_FORCE_RESIZABLE_PORTRAIT_ONLY;
@@ -43,6 +42,9 @@ import static android.os.Build.VERSION_CODES.O;
 import static android.os.Trace.TRACE_TAG_PACKAGE_MANAGER;
 import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_UNSPECIFIED;
 
+import static com.android.internal.pm.pkg.component.ParsedActivityUtils.RECREATE_ON_CONFIG_CHANGES_MASK;
+
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -155,9 +157,8 @@ import java.util.UUID;
  * ParsingPackageUtils and related parsing v2 infrastructure in
  * the core/services parsing subpackages. Or for a quick parse of a provided APK, use
  * {@link PackageManager#getPackageArchiveInfo(String, int)}.
- *
- * @hide
  */
+@Hide
 @Deprecated
 public class PackageParser {
 
@@ -223,13 +224,6 @@ public class PackageParser {
     public static final String METADATA_ACTIVITY_WINDOW_LAYOUT_AFFINITY =
             "android.activity_window_layout_affinity";
 
-    /**
-     * Bit mask of all the valid bits that can be set in recreateOnConfigChanges.
-     * @hide
-     */
-    private static final int RECREATE_ON_CONFIG_CHANGES_MASK =
-            ActivityInfo.CONFIG_MCC | ActivityInfo.CONFIG_MNC;
-
     // These are the tags supported by child packages
     public static final Set<String> CHILD_PACKAGE_TAGS = new ArraySet<>();
     static {
@@ -257,12 +251,13 @@ public class PackageParser {
         SAFE_BROADCASTS.add(Intent.ACTION_BOOT_COMPLETED);
     }
 
-    /** @hide */
+    @Hide
     public static final String APK_FILE_EXTENSION = ".apk";
-    /** @hide */
+
+    @Hide
     public static final String APEX_FILE_EXTENSION = ".apex";
 
-    /** @hide */
+    @Hide
     public static class NewPermissionInfo {
         @UnsupportedAppUsage
         public final String name;
@@ -284,8 +279,8 @@ public class PackageParser {
      * If sdkVersion is 0, then this is not a permission that we want to
      * automatically add to older apps, but we do want to allow it to be
      * granted during a platform update.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final PackageParser.NewPermissionInfo NEW_PERMISSIONS[] =
         new PackageParser.NewPermissionInfo[] {
@@ -347,7 +342,7 @@ public class PackageParser {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public static class ParseComponentArgs extends ParsePackageItemArgs {
         final String[] sepProcesses;
@@ -2438,7 +2433,7 @@ public class PackageParser {
         List<SplitPermissionInfoParcelable> splitPermissionParcelables;
         try {
             splitPermissionParcelables = ActivityThread.getPermissionManager()
-                    .getSplitPermissions();
+                    .getSplitPermissions(false);
         } catch (RemoteException e) {
             splitPermissionParcelables = Collections.emptyList();
         }
@@ -2452,7 +2447,9 @@ public class PackageParser {
             splitPermissions.add(new PermissionManager.SplitPermissionInfo(
                     splitPermissionParcelable.getSplitPermission(),
                     splitPermissionParcelable.getNewPermissions(),
-                    splitPermissionParcelable.getTargetSdk()
+                    splitPermissionParcelable.getTargetSdk(),
+                    splitPermissionParcelable.getFeatureFlag(),
+                    splitPermissionParcelable.isFeatureFlagNegated()
             ));
         }
 
@@ -2612,8 +2609,8 @@ public class PackageParser {
      * @param outError output array to populate with error, if applicable
      * @return the targetSdkVersion to use at runtime, or -1 if the package is
      *         not compatible with this platform
-     * @hide Exposed for unit testing only.
      */
+    @Hide
     public static int computeTargetSdkVersion(@IntRange(from = 0) int targetVers,
             @Nullable String targetCode, @NonNull String[] platformSdkCodenames,
             @NonNull String[] outError) {
@@ -2628,15 +2625,15 @@ public class PackageParser {
             return Build.VERSION_CODES.CUR_DEVELOPMENT;
         }
 
-        // Otherwise, we're looking at an incompatible pre-release SDK.
-        if (platformSdkCodenames.length > 0) {
-            outError[0] = "Requires development platform " + targetCode
-                    + " (current platform is any of "
-                    + Arrays.toString(platformSdkCodenames) + ")";
-        } else {
-            outError[0] = "Requires development platform " + targetCode
-                    + " but this is a release platform.";
+        if (platformSdkCodenames.length == 0) {
+            Slog.w(TAG, "Package requires development platform " + targetCode
+                    + " but this is a release platform. Allowing anyway.");
+            return Build.VERSION.SDK_INT;
         }
+
+        // Otherwise, we're looking at an incompatible pre-release SDK.
+        outError[0] = "Requires development platform " + targetCode
+                + ", incompatible with current development platform.";
         return -1;
     }
 
@@ -2676,8 +2673,8 @@ public class PackageParser {
      * @param outError output array to populate with error, if applicable
      * @return the minSdkVersion to use at runtime, or -1 if the package is not
      *         compatible with this platform
-     * @hide Exposed for unit testing only.
      */
+    @Hide
     public static int computeMinSdkVersion(@IntRange(from = 1) int minVers,
             @Nullable String minCode, @IntRange(from = 1) int platformSdkVersion,
             @NonNull String[] platformSdkCodenames, @NonNull String[] outError) {
@@ -2699,15 +2696,15 @@ public class PackageParser {
             return Build.VERSION_CODES.CUR_DEVELOPMENT;
         }
 
-        // Otherwise, we're looking at an incompatible pre-release SDK.
-        if (platformSdkCodenames.length > 0) {
-            outError[0] = "Requires development platform " + minCode
-                    + " (current platform is any of "
-                    + Arrays.toString(platformSdkCodenames) + ")";
-        } else {
-            outError[0] = "Requires development platform " + minCode
-                    + " but this is a release platform.";
+        if (platformSdkCodenames.length == 0) {
+            Slog.w(TAG, "Package requires min development platform " + minCode
+                    + " but this is a release platform. Allowing anyway.");
+            return Build.VERSION.SDK_INT;
         }
+
+        // Otherwise, we're looking at an incompatible pre-release SDK.
+        outError[0] = "Requires development platform " + minCode
+                + ", incompatible with current development platform.";
         return -1;
     }
 
@@ -4465,10 +4462,6 @@ public class PackageParser {
                 a.info.flags |= FLAG_SUPPORTS_PICTURE_IN_PICTURE;
             }
 
-            if (sa.getBoolean(R.styleable.AndroidManifestActivity_alwaysFocusable, false)) {
-                a.info.flags |= FLAG_ALWAYS_FOCUSABLE;
-            }
-
             if (sa.hasValue(R.styleable.AndroidManifestActivity_maxAspectRatio)
                     && sa.getType(R.styleable.AndroidManifestActivity_maxAspectRatio)
                     == TypedValue.TYPE_FLOAT) {
@@ -4783,8 +4776,8 @@ public class PackageParser {
      * @param configChanges The bit mask of configChanges fetched from AndroidManifest.xml.
      * @param recreateOnConfigChanges The bit mask recreateOnConfigChanges fetched from
      *                                AndroidManifest.xml.
-     * @hide Exposed for unit testing only.
      */
+    @Hide
     public static int getActivityConfigChanges(int configChanges, int recreateOnConfigChanges) {
         return configChanges | ((~recreateOnConfigChanges) & RECREATE_ON_CONFIG_CHANGES_MASK);
     }
@@ -4792,9 +4785,9 @@ public class PackageParser {
     private void parseLayout(Resources res, AttributeSet attrs, Activity a) {
         TypedArray sw = res.obtainAttributes(attrs,
                 com.android.internal.R.styleable.AndroidManifestLayout);
-        int width = -1;
+        int complexWidth = -1;
         float widthFraction = -1f;
-        int height = -1;
+        int complexHeight = -1;
         float heightFraction = -1f;
         final int widthType = sw.getType(
                 com.android.internal.R.styleable.AndroidManifestLayout_defaultWidth);
@@ -4803,9 +4796,10 @@ public class PackageParser {
                     com.android.internal.R.styleable.AndroidManifestLayout_defaultWidth,
                     1, 1, -1);
         } else if (widthType == TypedValue.TYPE_DIMENSION) {
-            width = sw.getDimensionPixelSize(
-                    com.android.internal.R.styleable.AndroidManifestLayout_defaultWidth,
-                    -1);
+            final TypedValue vOut = sw.peekValue(R.styleable.AndroidManifestLayout_defaultWidth);
+            if (vOut != null) {
+                complexWidth = vOut.data;
+            }
         }
         final int heightType = sw.getType(
                 com.android.internal.R.styleable.AndroidManifestLayout_defaultHeight);
@@ -4814,22 +4808,35 @@ public class PackageParser {
                     com.android.internal.R.styleable.AndroidManifestLayout_defaultHeight,
                     1, 1, -1);
         } else if (heightType == TypedValue.TYPE_DIMENSION) {
-            height = sw.getDimensionPixelSize(
-                    com.android.internal.R.styleable.AndroidManifestLayout_defaultHeight,
-                    -1);
+            final TypedValue vOut = sw.peekValue(R.styleable.AndroidManifestLayout_defaultHeight);
+            if (vOut != null) {
+                complexHeight = vOut.data;
+            }
         }
         int gravity = sw.getInt(
                 com.android.internal.R.styleable.AndroidManifestLayout_gravity,
                 Gravity.CENTER);
-        int minWidth = sw.getDimensionPixelSize(
-                com.android.internal.R.styleable.AndroidManifestLayout_minWidth,
-                -1);
-        int minHeight = sw.getDimensionPixelSize(
-                com.android.internal.R.styleable.AndroidManifestLayout_minHeight,
-                -1);
+        int complexMinWidth = -1;
+        final int minWidthType = sw.getType(R.styleable.AndroidManifestLayout_minWidth);
+        if (minWidthType == TypedValue.TYPE_DIMENSION) {
+            final TypedValue vOut = sw.peekValue(R.styleable.AndroidManifestLayout_minWidth);
+            if (vOut != null) {
+                complexMinWidth = vOut.data;
+            }
+        }
+
+        int complexMinHeight = -1;
+        final int minHeightType = sw.getType(R.styleable.AndroidManifestLayout_minHeight);
+        if (minHeightType == TypedValue.TYPE_DIMENSION) {
+            final TypedValue vOut = sw.peekValue(R.styleable.AndroidManifestLayout_minHeight);
+            if (vOut != null) {
+                complexMinHeight = vOut.data;
+            }
+        }
         sw.recycle();
-        a.info.windowLayout = new ActivityInfo.WindowLayout(width, widthFraction,
-                height, heightFraction, gravity, minWidth, minHeight);
+        a.info.windowLayout = new ActivityInfo.WindowLayout(complexWidth, widthFraction,
+                complexHeight, heightFraction, gravity, complexMinWidth, complexMinHeight,
+                null /* windowLayoutAffinity */, res.getDisplayMetrics());
     }
 
     /**
@@ -4854,9 +4861,10 @@ public class PackageParser {
         String windowLayoutAffinity = activity.metaData.getString(
                 METADATA_ACTIVITY_WINDOW_LAYOUT_AFFINITY);
         if (aInfo.windowLayout == null) {
-            aInfo.windowLayout = new ActivityInfo.WindowLayout(-1 /* width */,
-                    -1 /* widthFraction */, -1 /* height */, -1 /* heightFraction */,
-                    Gravity.NO_GRAVITY, -1 /* minWidth */, -1 /* minHeight */);
+            aInfo.windowLayout = new ActivityInfo.WindowLayout(-1 /* complexWidth */,
+                    -1 /* widthFraction */, -1 /* complexHeight */, -1 /* heightFraction */,
+                    Gravity.NO_GRAVITY, -1 /* complexMinWidth */, -1 /* complexMinHeight */,
+                    windowLayoutAffinity, null);
         }
         aInfo.windowLayout.windowLayoutAffinity = windowLayoutAffinity;
     }
@@ -4951,6 +4959,7 @@ public class PackageParser {
         info.requestedVrComponent = target.info.requestedVrComponent;
 
         info.directBootAware = target.info.directBootAware;
+        info.persistableMode = target.info.persistableMode;
 
         Activity a = new Activity(cachedArgs.mActivityAliasArgs, info);
         if (outError[0] != null) {
@@ -5748,6 +5757,17 @@ public class PackageParser {
             // Not a DSA public key.
         }
 
+        /* Now try it as an ML-DSA key. */
+        try {
+            final KeyFactory keyFactory = KeyFactory.getInstance("ML-DSA");
+            return keyFactory.generatePublic(keySpec);
+        } catch (NoSuchAlgorithmException e) {
+            Slog.wtf(TAG,
+                    "Cound not parse public key: ML-DSA KeyFactory not included in build");
+        } catch (InvalidKeySpecException e) {
+            // Not an ML-DSA public key.
+        }
+
         /* Not a supported key type */
         return null;
     }
@@ -5948,8 +5968,8 @@ public class PackageParser {
 
     /**
      *  A container for signing-related data of an application package.
-     * @hide
      */
+    @Hide
     public static final class SigningDetails implements Parcelable {
 
         @IntDef({SigningDetails.SignatureSchemeVersion.UNKNOWN,
@@ -6796,9 +6816,8 @@ public class PackageParser {
 
         /**
          * Private flags of any split APKs; ordered by parsed splitName.
-         *
-         * {@hide}
          */
+        @Hide
         public int[] splitPrivateFlags;
 
         public boolean baseHardwareAccelerated;
@@ -7220,52 +7239,52 @@ public class PackageParser {
             return false;
         }
 
-        /** @hide */
+        @Hide
         public boolean isExternal() {
             return applicationInfo.isExternal();
         }
 
-        /** @hide */
+        @Hide
         public boolean isForwardLocked() {
             return false;
         }
 
-        /** @hide */
+        @Hide
         public boolean isOem() {
             return applicationInfo.isOem();
         }
 
-        /** @hide */
+        @Hide
         public boolean isVendor() {
             return applicationInfo.isVendor();
         }
 
-        /** @hide */
+        @Hide
         public boolean isProduct() {
             return applicationInfo.isProduct();
         }
 
-        /** @hide */
+        @Hide
         public boolean isSystemExt() {
             return applicationInfo.isSystemExt();
         }
 
-        /** @hide */
+        @Hide
         public boolean isOdm() {
             return applicationInfo.isOdm();
         }
 
-        /** @hide */
+        @Hide
         public boolean isPrivileged() {
             return applicationInfo.isPrivilegedApp();
         }
 
-        /** @hide */
+        @Hide
         public boolean isSystem() {
             return applicationInfo.isSystemApp();
         }
 
-        /** @hide */
+        @Hide
         public boolean isUpdatedSystemApp() {
             return applicationInfo.isUpdatedSystemApp();
         }
@@ -7771,9 +7790,7 @@ public class PackageParser {
         @UnsupportedAppUsage
         public PermissionGroup group;
 
-        /**
-         * @hide
-         */
+        @Hide
         public Permission(Package owner, @Nullable String backgroundPermission) {
             super(owner);
             info = new PermissionInfo(backgroundPermission);
@@ -7809,7 +7826,7 @@ public class PackageParser {
             dest.writeParcelable(group, flags);
         }
 
-        /** @hide */
+        @Hide
         public boolean isAppOp() {
             return info.isAppOp();
         }
@@ -8623,17 +8640,13 @@ public class PackageParser {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public static void setCompatibilityModeEnabled(boolean compatibilityModeEnabled) {
         sCompatibilityModeEnabled = compatibilityModeEnabled;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void readConfigUseRoundIcon(Resources r) {
         if (r != null) {
             sUseRoundIcon = r.getBoolean(com.android.internal.R.bool.config_useRoundIcon);
@@ -8688,11 +8701,10 @@ public class PackageParser {
     /**
      * Simple interface for loading base Assets and Splits. Used by PackageParser when parsing
      * split APKs.
-     *
-     * @hide
      * @deprecated Do not use. New changes should use
      * {@link android.content.pm.split.SplitAssetLoader} instead.
      */
+    @Hide
     @Deprecated
     private interface SplitAssetLoader extends AutoCloseable {
         AssetManager getBaseAssetManager() throws PackageParserException;
@@ -8710,11 +8722,10 @@ public class PackageParser {
      * needed to make use of it.
      *
      * All inputs and outputs are assumed to be indices into an array of splits.
-     *
-     * @hide
      * @deprecated Do not use. New changes should use
      * {@link android.content.pm.split.SplitDependencyLoader} instead.
      */
+    @Hide
     @Deprecated
     private abstract static class SplitDependencyLoader<E extends Exception> {
         private final @NonNull SparseArray<int[]> mDependencies;
@@ -8927,10 +8938,10 @@ public class PackageParser {
 
     /**
      * Loads the base and split APKs into a single AssetManager.
-     * @hide
      * @deprecated Do not use. New changes should use
      * {@link android.content.pm.split.DefaultSplitAssetLoader} instead.
      */
+    @Hide
     @Deprecated
     private static class DefaultSplitAssetLoader implements SplitAssetLoader {
         private final String mBaseCodePath;
@@ -9011,10 +9022,10 @@ public class PackageParser {
     /**
      * Loads AssetManagers for splits and their dependencies. This SplitAssetLoader implementation
      * is to be used when an application opts-in to isolated split loading.
-     * @hide
      * @deprecated Do not use. New changes should use
      * {@link android.content.pm.split.SplitAssetDependencyLoader} instead.
      */
+    @Hide
     @Deprecated
     private static class SplitAssetDependencyLoader extends
             SplitDependencyLoader<PackageParserException> implements SplitAssetLoader {

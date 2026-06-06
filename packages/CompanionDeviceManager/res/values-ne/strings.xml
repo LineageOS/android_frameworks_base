@@ -18,22 +18,27 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"सहयोगी डिभाइसको प्रबन्धक"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; एपलाई &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; प्रयोग गर्ने अनुमति दिने हो?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"यो <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>को <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> अन गरिएको छ भन्ने कुरा सुनिश्चित गर्नुहोस् अनि आफ्नो <xliff:g id="PROFILE_NAME">%3$s</xliff:g> नजिकै राख्नुहोस्।"</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"यो <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> मा <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> अन गरिएको छ भन्ने कुरा सुनिश्चित गर्नुहोस् अनि आफ्नो <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g> नजिकै राख्नुहोस्।"</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"कुनै पनि डिभाइस भेटिएन। कृपया पछि फेरि प्रयास गर्नुहोस्।"</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"ब्लुटुथ"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"ब्लुटुथ तथा Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"स्मार्ट वाच"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"एउटा स्मार्ट वाच"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"तपाईंको स्मार्ट वाच"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"आफूले &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; प्रयोग गरी व्यवस्थापन गर्न चाहेको डिभाइस चयन गर्नुहोस्"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"सेट अप गर्नका लागि <xliff:g id="PROFILE_NAME">%1$s</xliff:g> छनौट गर्नुहोस्"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> खोजिँदै छ"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"सेटअप गर्न <xliff:g id="PROFILE_NAME">%1$s</xliff:g> छनौट गर्नुहोस्"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> खोजिँदै छ"</string>
     <string name="summary_watch" msgid="8134580124808507407">"तपाईंको <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>मा यो एपलाई कल गर्ने व्यक्तिको नाम जस्ता जानकारी सिंक गर्ने र निम्न कुरासँग सम्बन्धित अनुमतिहरू दिइने छ"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"एउटा फिटनेस ट्र्याकर"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"तपाईंको फिटनेस ट्र्याकर"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; लाई &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; व्यवस्थापन गर्ने अनुमति दिने हो?"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"डिभाइस"</string>
-    <string name="summary_glasses" msgid="5469208629679579157">"तपाईंको <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> मा यो एपलाई निम्न अनुमति दिइने छ:"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"चस्मा"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"तपाईंको स्मार्ट चस्मा"</string>
+    <string name="summary_glasses" msgid="5469208629679579157">"तपाईंको <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>मा यो एपलाई निम्न अनुमति दिइने छ:"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"एउटा चिकित्सकीय उपकरण"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"तपाईंको चिकित्सकीय उपकरण"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; लाई तपाईंको <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> र &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; का बिचमा एप र सिस्टमका सुविधाहरू स्ट्रिम गर्ने अनुमति दिने हो?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> लाई निम्न अनुमतिहरू दिइने छन्:"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> ले तपाईंको <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> मा देखिने वा प्ले गरिने अडियो, फोटो, भुक्तानीसम्बन्धी जानकारी, पासवर्ड र म्यासेजलगायतका सबै कुरा एक्सेस गर्न सक्ने छ।&lt;br/&gt;&lt;br/&gt;तपाईंले यो अनुमति रद्द नगरेसम्म <xliff:g id="APP_NAME_1">%1$s</xliff:g> ले एपहरू <xliff:g id="DEVICE_NAME">%3$s</xliff:g> मा स्ट्रिम गर्न पाइराख्ने छ।"</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> ले डिभाइस <xliff:g id="DEVICE_NAME">%2$s</xliff:g> को तर्फबाट तपाईंका डिभाइसहरूका बिचमा एप र सिस्टमका सुविधाहरू स्ट्रिम गर्ने अनुमति माग्दै छ"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
@@ -41,12 +46,14 @@
     <string name="helper_summary_computer" msgid="2298803016482139668">"<xliff:g id="APP_NAME">%1$s</xliff:g> तपाईंको डिभाइस <xliff:g id="DEVICE_NAME">%2$s</xliff:g> को तर्फबाट तपाईंको <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> मा भएका फोटो, मिडिया र सूचनाहरू एक्सेस गर्ने अनुमति माग्दै छ"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; लाई तपाईंको <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> र &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; का बिचमा एप र सिस्टमका सुविधाहरू स्ट्रिम गर्ने अनुमति दिने हो?"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> लाई निम्न अनुमतिहरू दिइने छन्:"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> ले <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g> मा देखिने वा प्ले गरिने अडियो, फोटो, भुक्तानीसम्बन्धी जानकारी, पासवर्ड र म्यासेजलगायतका सबै कुरा एक्सेस गर्न सक्ने छ।&lt;br/&gt;&lt;br/&gt;तपाईंले यो अनुमति रद्द नगरेसम्म <xliff:g id="APP_NAME_2">%1$s</xliff:g> ले एपहरू <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> मा स्ट्रिम गर्न पाइराख्ने छ।"</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g> को तर्फबाट तपाईंको <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> बाट एपहरू स्ट्रिम गर्ने अनुमति माग्दै छ"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; लाई तपाईंको <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> र &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; का बिचमा अडियो र सिस्टमका सुविधाहरू स्ट्रिम गर्ने अनुमति दिने हो?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> लाई निम्न अनुमतिहरू दिइने छन्:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"डिभाइस"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"एउटा डिभाइस"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"तपाईंको डिभाइस"</string>
     <string name="summary_generic" msgid="1761976003668044801">"यो एपले तपाईंको फोन र छनौट गरिएको डिभाइसका बिचमा कल गर्ने व्यक्तिको नाम जस्ता जानकारी सिंक गर्न सक्ने छ"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; लाई कलरसम्बन्धी जानकारी जस्ता जानकारी सिंक गर्ने र तपाईंको <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> बाट स्मार्ट कारबाहीहरू गर्ने अनुमति दिनुहोस्"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; लाई कल गर्ने व्यक्तिसम्बन्धी जानकारी जस्ता जानकारी सिंक गर्ने र तपाईंको <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> बाट स्मार्ट कारबाहीहरू गर्ने अनुमति दिनुहोस्"</string>
     <string name="consent_yes" msgid="8344487259618762872">"अनुमति दिनुहोस्"</string>
     <string name="consent_no" msgid="2640796915611404382">"अनुमति नदिनुहोस्"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"रद्द गर्नुहोस्"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"मिडिया आउटपुट बदल्ने"</string>
     <string name="permission_storage" msgid="6831099350839392343">"फोटो र मिडिया"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"नोटिफिकेसनहरू"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"स्क्रिन मिरर गर्ने र एपहरू स्ट्रिम गर्ने"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"तपाईंको <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> को डेटा स्ट्रिम गर्ने"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"तपाईंको स्क्रिन मिरर गर्ने"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"एपहरू स्ट्रिम गर्ने"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"अलार्म र रिमाइन्डरहरू सेट गर्ने"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"Do Not Disturb का सेटिङ बाइपास गर्ने"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"फोन कल गर्ने र व्यवस्थापन गर्ने"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"फोन कलको लग रिड र राइट गर्ने"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"SMS म्यासेज पठाउने र हेर्ने"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"अडियो रेकर्ड गर्ने"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"नजिकैका डिभाइसहरू भेट्टाउने, ती डिभाइससँग कनेक्ट गर्ने र तिनको सापेक्ष स्थिति निर्धारण गर्ने"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"कन्ट्याक्ट, म्यासेज र फोटो जस्ता जानकारीलगायतका सबै सूचनाहरू रिड गर्ने"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• कन्ट्याक्ट, म्यासेज र फोटो जस्ता जानकारीलगायतका सबै नोटिफिकेसनहरू रिड गर्ने&lt;br/&gt;• तपाईंलाई नोटिफिकेसनहरू पठाउने&lt;br/&gt;&lt;br/&gt;तपाईं जुनसुकै बेला \"सेटिङ &gt; नोटिफिकेसनहरू\" मा गई यो एपलाई नोटिफिकेसनहरू रिड गर्न र पठाउन दिने कि नदिने भन्ने कुरा व्यवस्थापन गर्न सक्नुहुन्छ।"</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• कन्ट्याक्ट, म्यासेज र फोटो जस्ता जानकारीलगायतका सबै नोटिफिकेसनहरू रिड गर्ने&lt;br/&gt;• तपाईंलाई नोटिफिकेसनहरू पठाउने&lt;br/&gt;&lt;br/&gt;तपाईं जुनसुकै बेला \"सेटिङ › नोटिफिकेसनहरू\" मा गई यो एपलाई नोटिफिकेसनहरू रिड गर्न र पठाउन दिने कि नदिने भन्ने कुरा व्यवस्थापन गर्न सक्नुहुन्छ।"</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"तपाईंको फोनमा भएका फोटो तथा मिडिया तपाईंका अन्य डिभाइसहरूसँग सेयर गर्ने।"</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"तपाईंलाई नोटिफिकेसनहरू पठाउने"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"तपाईंको फोनको स्क्रिन (एपहरूसहित) तपाईंका डिभाइसहरूसँग सेयर गर्ने। तपाईंका डिभाइसहरूले तपाईंको फोन लक भएका बेलामा पनि तपाईंको फोनको स्क्रिनमा देखिने अडियो, फोटो, भुक्तानीसम्बन्धी जानकारी, पासवर्ड र म्यासेजलगायतका सबै कुरा एक्सेस गर्न सक्ने छन्।&lt;br/&gt;&lt;br/&gt;तपाईंका डिभाइसहरूमा भएका माइक्रोफोन, क्यामेरा र अन्य सेन्सरसम्बन्धी डेटा तपाईंको फोनमा उपलब्ध गराउने। यसमा टच जेस्चर र माउस क्लिक जस्ता अन्तर्क्रियाहरू पनि समावेश हुन्छन्।"</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; बाट तपाईंको <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> मा माइक्रोफोन, क्यामेरा र सेन्सरसम्बन्धी अन्य डेटा स्ट्रिम गर्ने।"</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; मा तपाईंको <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> को स्क्रिन रेकर्ड, कास्ट वा सेयर गर्ने।&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> सँग अडियो, फोटो, भुक्तानीसम्बन्धी जानकारी, पासवर्ड र म्यासेजलगायतका तपाईंको <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g> मा देखिने वा प्ले गरिने सबै कुराको एक्सेस हुने छ।"</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"&lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt; मा तपाईंको <xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> का एपहरू स्ट्रिम गर्ने।&lt;br/&gt;&lt;br/&gt;तपाईंको <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> लक भएका बेलामा पनि <xliff:g id="APP_NAME">%1$s</xliff:g> सँग अडियो, फोटो, भुक्तानीसम्बन्धी जानकारी, पासवर्ड र म्यासेजलगायतका तपाईंको <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g> मा देखिने वा प्ले गरिने सबै कुराको एक्सेस हुने छ।"</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"उपलब्ध डिभाइसहरूको सूची एक्सेस गर्नुहोस् र अन्य एपका अडियो वा भिडियो कुन डिभाइसबाट कास्ट गर्ने भन्ने कुरा नियन्त्रण गर्नुहोस्"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"तपाईंलाई अलर्टहरू पठाउने"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"Do Not Disturb मोड अन भएका बेला पनि तपाईंलाई अलर्टहरू पठाउने"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"फोन"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"ट्याब्लेट"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"टिभी"</string>

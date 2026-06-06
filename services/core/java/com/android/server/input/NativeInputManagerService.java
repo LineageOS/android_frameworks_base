@@ -18,6 +18,7 @@ package com.android.server.input;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.content.Context;
 import android.hardware.display.DisplayTopologyGraph;
 import android.hardware.display.DisplayViewport;
 import android.hardware.input.InputSensorInfo;
@@ -30,6 +31,10 @@ import android.view.InputChannel;
 import android.view.InputEvent;
 import android.view.PointerIcon;
 import android.view.VerifiedInputEvent;
+import android.view.WindowManagerPolicyConstants.PolicyFlag;
+
+import com.android.server.attention.AttentionManagerService;
+import com.android.server.attention.InteractionProviderInternal;
 
 import java.util.List;
 
@@ -53,7 +58,17 @@ interface NativeInputManagerService {
 
     void setKeyRemapping(int[] fromKeyCodes, int[] toKeyCodes);
 
+    void setKeyRemappingForDevice(int deviceId, int[] fromKeyCodes, int[] toKeyCodes);
+
+    void setKeyToAxisRemappingForDevice(int deviceId, int[] fromKeyCodes, int[] toAxisIds);
+
+    void setAxisRemappingForDevice(int deviceId, int[] fromAxisIds, int[] toAxisIds);
+
+    void requestPolicyInterceptionForButtons(int deviceId, int buttonMask);
+
     boolean hasKeys(int deviceId, int sourceMask, int[] keyCodes, boolean[] keyExists);
+
+    int getSupportedButtons(int deviceId, int sourceMask);
 
     int getKeyCodeForKeyLocation(int deviceId, int locationKeyCode);
 
@@ -95,7 +110,7 @@ interface NativeInputManagerService {
      * @return {@link android.os.InputEventInjectionResult}
      */
     int injectInputEvent(InputEvent event, boolean injectIntoUid, int uid, int syncMode,
-            int timeoutMillis, int policyFlags);
+            int timeoutMillis, @PolicyFlag int policyFlags);
 
     VerifiedInputEvent verifyInputEvent(InputEvent event);
 
@@ -125,6 +140,13 @@ interface NativeInputManagerService {
      */
     @Deprecated
     boolean transferTouch(IBinder destChannelToken, int displayId);
+
+    /**
+     * Block until the InputDispatcher is aware of the provided window, or timeout occurs.
+     *
+     * @return true if the window is known, false if timed out.
+     */
+    boolean waitForWindow(IBinder windowToken, long timeoutMillis);
 
     int getMousePointerSpeed();
 
@@ -162,7 +184,9 @@ interface NativeInputManagerService {
 
     void setTouchpadsEnabled(boolean enabled);
 
-    void setShowTouches(boolean enabled);
+    void setShowTouchesEnabled(boolean enabled);
+
+    void setForceShowTouchesOnDisplay(int displayId, boolean enabled);
 
     void setNonInteractiveDisplays(int[] displayIds);
 
@@ -227,7 +251,7 @@ interface NativeInputManagerService {
 
     void changeUniqueIdAssociation();
 
-    void changeTypeAssociation();
+    void changeConfigurationOverrides();
 
     void changeKeyboardLayoutAssociation();
 
@@ -252,9 +276,6 @@ interface NativeInputManagerService {
     void disableSensor(int deviceId, int sensorType);
 
     void cancelCurrentTouch();
-
-    /** Set the displayId on which the mouse cursor should be shown. */
-    void setPointerDisplayId(int displayId);
 
     /** Get the bluetooth address of an input device if known, otherwise return null. */
     String getBluetoothAddress(int deviceId);
@@ -336,6 +357,11 @@ interface NativeInputManagerService {
     boolean setKernelWakeEnabled(int deviceId, boolean enabled);
 
     /**
+     * Returns the kernel wakeup event count for the given device.
+     */
+    long getKernelWakeupEventCount(int deviceId);
+
+    /**
      * Set whether the accessibility pointer motion filter is enabled.
      * <p>
      * Once enabled, {@link InputManagerService#filterPointerMotion} is called for evety motion
@@ -345,17 +371,29 @@ interface NativeInputManagerService {
      */
     void setAccessibilityPointerMotionFilterEnabled(boolean enabled);
 
+    /**
+     * Get the physical location path of the input device, if known. This is also known as the
+     * "phys" identifier.
+     */
+    @Nullable
+    String getPhysicalLocationPath(int deviceId);
+
+    void setInteractionProviderService(InteractionProviderInternal service);
+
     /** The native implementation of InputManagerService methods. */
     class NativeImpl implements NativeInputManagerService {
         /** Pointer to native input manager service object, used by native code. */
         @SuppressWarnings({"unused", "FieldCanBeLocal"})
         private final long mPtr;
 
-        NativeImpl(InputManagerService service, MessageQueue messageQueue) {
-            mPtr = init(service, messageQueue);
+        NativeImpl(InputManagerService service, MessageQueue messageQueue, Context context) {
+            mPtr = init(service, messageQueue,
+                    AttentionManagerService.isInteractionProviderServiceEnabled(context));
         }
 
-        private native long init(InputManagerService service, MessageQueue messageQueue);
+        private native long init(InputManagerService service,
+                MessageQueue messageQueue,
+                boolean createInteractionReporter);
 
         @Override
         public native void start();
@@ -379,8 +417,26 @@ interface NativeInputManagerService {
         public native void setKeyRemapping(int[] fromKeyCodes, int[] toKeyCodes);
 
         @Override
+        public native void setKeyRemappingForDevice(int deviceId, int[] fromKeyCodes,
+                int[] toKeyCodes);
+
+        @Override
+        public native void setKeyToAxisRemappingForDevice(
+                int deviceId, int[] fromKeyCodes, int[] toAxisIds);
+
+        @Override
+        public native void setAxisRemappingForDevice(int deviceId, int[] fromAxisIds,
+                int[] toAxisIds);
+
+        @Override
+        public native void requestPolicyInterceptionForButtons(int deviceId, int buttonMask);
+
+        @Override
         public native boolean hasKeys(int deviceId, int sourceMask, int[] keyCodes,
                 boolean[] keyExists);
+
+        @Override
+        public native int getSupportedButtons(int deviceId, int sourceMask);
 
         @Override
         public native int getKeyCodeForKeyLocation(int deviceId, int locationKeyCode);
@@ -409,7 +465,7 @@ interface NativeInputManagerService {
 
         @Override
         public native int injectInputEvent(InputEvent event, boolean injectIntoUid, int uid,
-                int syncMode, int timeoutMillis, int policyFlags);
+                int syncMode, int timeoutMillis, @PolicyFlag int policyFlags);
 
         @Override
         public native VerifiedInputEvent verifyInputEvent(InputEvent event);
@@ -445,6 +501,9 @@ interface NativeInputManagerService {
         @Override
         @Deprecated
         public native boolean transferTouch(IBinder destChannelToken, int displayId);
+
+        @Override
+        public native boolean waitForWindow(IBinder windowToken, long timeoutMillis);
 
         @Override
         public native int getMousePointerSpeed();
@@ -501,7 +560,10 @@ interface NativeInputManagerService {
         public native void setTouchpadsEnabled(boolean enabled);
 
         @Override
-        public native void setShowTouches(boolean enabled);
+        public native void setShowTouchesEnabled(boolean enabled);
+
+        @Override
+        public native void setForceShowTouchesOnDisplay(int displayId, boolean enabled);
 
         @Override
         public native void setNonInteractiveDisplays(int[] displayIds);
@@ -573,8 +635,8 @@ interface NativeInputManagerService {
         public native void reloadPointerIcons();
 
         @Override
-        public native boolean setPointerIcon(PointerIcon icon, int displayId, int deviceId,
-                int pointerId, IBinder inputToken);
+        public native boolean setPointerIcon(@NonNull PointerIcon icon, int displayId, int deviceId,
+                int pointerId, @NonNull IBinder inputToken);
 
         @Override
         public native void setPointerIconVisibility(int displayId, boolean visible);
@@ -592,7 +654,7 @@ interface NativeInputManagerService {
         public native void changeUniqueIdAssociation();
 
         @Override
-        public native void changeTypeAssociation();
+        public native void changeConfigurationOverrides();
 
         @Override
         public native void changeKeyboardLayoutAssociation();
@@ -628,9 +690,6 @@ interface NativeInputManagerService {
 
         @Override
         public native void cancelCurrentTouch();
-
-        @Override
-        public native void setPointerDisplayId(int displayId);
 
         @Override
         public native String getBluetoothAddress(int deviceId);
@@ -672,6 +731,15 @@ interface NativeInputManagerService {
         public native boolean setKernelWakeEnabled(int deviceId, boolean enabled);
 
         @Override
+        public native long getKernelWakeupEventCount(int deviceId);
+
+        @Override
         public native void setAccessibilityPointerMotionFilterEnabled(boolean enabled);
+
+        @Override
+        public native String getPhysicalLocationPath(int deviceId);
+
+        @Override
+        public native void setInteractionProviderService(InteractionProviderInternal service);
     }
 }

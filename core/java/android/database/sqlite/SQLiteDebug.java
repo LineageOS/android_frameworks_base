@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -24,22 +25,21 @@ import android.os.Process;
 import android.os.SystemProperties;
 import android.util.Log;
 import android.util.Printer;
+
 import java.util.ArrayList;
 
 /**
  * Provides debugging info about all SQLite databases running in the current process.
- *
- * {@hide}
  */
 @TestApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteDebug {
     private static native void nativeGetPagerStats(PagerStats stats);
 
     /**
      * Inner class to avoid getting the value frozen in zygote.
-     *
-     * {@hide}
      */
+    @Hide
     public static final class NoPreloadHolder {
         /**
          * Controls the printing of informational SQL log messages.
@@ -109,8 +109,8 @@ public final class SQLiteDebug {
      * This value can be changed dynamically while the system is running.
      * For example, "adb shell setprop db.log.slow_query_threshold 200" will
      * log all queries that take 200ms or longer to run.
-     * @hide
      */
+    @Hide
     public static boolean shouldLogSlowQuery(long elapsedTimeMillis) {
         final int slowQueryMillis = Math.min(
                 SystemProperties.getInt(NoPreloadHolder.SLOW_QUERY_THRESHOLD_PROP,
@@ -181,12 +181,14 @@ public final class SQLiteDebug {
         @UnsupportedAppUsage
         public int lookaside;
 
-        /** @hide */
-        final public int cacheHits;
-        /** @hide */
-        final public int cacheMisses;
-        /** @hide */
-        final public int cacheSize;
+        @Hide
+        public int cacheHits;
+
+        @Hide
+        public int cacheMisses;
+
+        @Hide
+        public int cacheSize;
 
         /** true if connection specific stats or whole connection pool if false */
         public final boolean arePoolStats;
@@ -201,6 +203,12 @@ public final class SQLiteDebug {
             this.cacheMisses = misses;
             this.cacheSize = cachesize;
             this.arePoolStats = arePoolStats;
+        }
+
+        void addCacheStatsFrom(SQLiteConnection connection) {
+            cacheHits += connection.getPreparedStatementCacheHitCount();
+            cacheMisses += connection.getPreparedStatementCacheMissCount();
+            cacheSize += connection.getPreparedStatementCacheSize();
         }
     }
 
@@ -225,7 +233,7 @@ public final class SQLiteDebug {
         dump(printer, args, false);
     }
 
-    /** @hide */
+    @Hide
     public static void dump(Printer printer, String[] args, boolean isSystem) {
         boolean verbose = false;
         for (String arg : args) {

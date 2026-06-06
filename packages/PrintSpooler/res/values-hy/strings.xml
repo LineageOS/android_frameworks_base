@@ -21,8 +21,8 @@
     <string name="label_destination" msgid="9132510997381599275">"Նպատակակետ"</string>
     <string name="label_copies" msgid="3634531042822968308">"Պատճեններ"</string>
     <string name="label_copies_summary" msgid="3861966063536529540">"Պատճեններ՝"</string>
-    <string name="label_paper_size" msgid="908654383827777759">"Թղթի չափը"</string>
-    <string name="label_paper_size_summary" msgid="5668204981332138168">"Թղթի չափը՝"</string>
+    <string name="label_paper_size" msgid="908654383827777759">"Թղթի չափսը"</string>
+    <string name="label_paper_size_summary" msgid="5668204981332138168">"Թղթի չափսը՝"</string>
     <string name="label_color" msgid="1108690305218188969">"Գույնը"</string>
     <string name="label_duplex" msgid="5370037254347072243">"Երկկողմանի"</string>
     <string name="label_orientation" msgid="2853142581990496477">"Դիրքավորում"</string>
@@ -40,10 +40,11 @@
     <string name="print_dialog" msgid="32628687461331979">"Տպելու երկխոսության պատուհան"</string>
     <string name="current_page_template" msgid="5145005201131935302">"<xliff:g id="CURRENT_PAGE">%1$d</xliff:g>/<xliff:g id="PAGE_COUNT">%2$d</xliff:g>"</string>
     <string name="page_description_template" msgid="6831239682256197161">"Էջ <xliff:g id="CURRENT_PAGE">%1$d</xliff:g>՝ <xliff:g id="PAGE_COUNT">%2$d</xliff:g>-ից"</string>
-    <string name="summary_template" msgid="8899734908625669193">"Ամփոփում, պատճենները՝ <xliff:g id="COPIES">%1$s</xliff:g> , թղթի չափը՝ <xliff:g id="PAPER_SIZE">%2$s</xliff:g>"</string>
+    <string name="summary_template" msgid="8899734908625669193">"Ամփոփում, պատճենները՝ <xliff:g id="COPIES">%1$s</xliff:g> , թղթի չափսը՝ <xliff:g id="PAPER_SIZE">%2$s</xliff:g>"</string>
     <string name="expand_handle" msgid="7282974448109280522">"Ընդարձակման կարգավորում"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Կոծկման կարգավորում"</string>
     <string name="print_button" msgid="645164566271246268">"Տպել"</string>
+    <string name="setup_button" msgid="323390526074568450">"Կարգավորել"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"Պահել որպես PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Տպելու կարգավորումները կոծկված են"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Տպելու կարգավորումներն ընդարձակված են"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"Չհաջողվեց: Նորից փորձեք:"</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Կրկնել"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Տպիչն այս պահին հասանելի չէ:"</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Այս տպիչը հնարավոր չէ օգտագործել, մինչև չավարտվի դրա կարգավորումը։"</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Նախադիտումը հնարավոր չէ"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Նախադիտումը պատրաստվում է…"</string>
 </resources>

@@ -16,6 +16,7 @@
 
 package android.security.keymaster;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.IBinder;
@@ -25,8 +26,8 @@ import android.os.Parcelable;
 /**
  * Class for handling the parceling of return values from keymaster crypto operations
  * (begin/update/finish).
- * @hide
  */
+@Hide
 public class OperationResult implements Parcelable {
     public final int resultCode;
     public final IBinder token;

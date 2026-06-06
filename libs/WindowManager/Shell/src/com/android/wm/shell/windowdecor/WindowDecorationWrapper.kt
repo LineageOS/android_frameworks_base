@@ -29,12 +29,14 @@ import android.view.SurfaceControl
 import android.view.View.OnClickListener
 import android.view.View.OnGenericMotionListener
 import android.view.View.OnLongClickListener
-import android.view.View.OnTouchListener
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
-import com.android.wm.shell.windowdecor.DragPositioningCallbackUtility.DragEventListener
-import com.android.wm.shell.windowdecor.DragResizeWindowGeometry.DisabledEdge
+import com.android.window.flags.Flags
+import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
 import com.android.wm.shell.windowdecor.common.ExclusionRegionListener
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility.DragEventListener
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.DisabledEdge
+import com.android.wm.shell.windowdecor.dragresize.TaskPositioner
 
 /**
  * Temporary class that acts as an interface between three captions:
@@ -130,16 +132,6 @@ private constructor(
                 else -> error("Expected Non-null window decoration")
             }
 
-    /** Returns the system's [Context]. */
-    val context: Context
-        get() =
-            when {
-                defaultWindowDecor != null -> requireDefaultWindowDecor().context
-                desktopWindowDecor != null -> requireDesktopWindowDecor().mContext
-                captionWindowDecoration != null -> requireCaptionWindowDecor().mContext
-                else -> error("Expected Non-null default or desktop window decoration")
-            }
-
     /** Returns if the task associated with the window decor is focused. */
     val isFocused: Boolean
         get() =
@@ -150,10 +142,10 @@ private constructor(
                 else -> error("Expected Non-null default or desktop window decoration")
             }
 
-    val maximizeMenuController: MaximizeMenuController?
+    val layoutMenuController: LayoutMenuController?
         get() =
             when {
-                defaultWindowDecor != null -> requireDefaultWindowDecor().maximizeMenuController
+                defaultWindowDecor != null -> requireDefaultWindowDecor().layoutMenuController
                 desktopWindowDecor != null -> requireDesktopWindowDecor()
                 else -> error("Expected Non-null default or desktop window decoration")
             }
@@ -175,14 +167,34 @@ private constructor(
                 else -> error("Expected Non-null default or desktop window decoration")
             }
 
+    val pinnedLayerController: PinnedLayerController?
+        get() =
+            when {
+                defaultWindowDecor != null -> requireDefaultWindowDecor().pinnedLayerController
+                desktopWindowDecor != null -> null // Unsupported in this context
+                captionWindowDecoration != null -> null // Unsupported in this context
+                else -> error("Expected Non-null default or desktop window decoration")
+            }
+
+    val taskLayerPropertyHandoverTarget: TaskLayerPropertyHandoverTarget?
+        get() =
+            when {
+                defaultWindowDecor != null -> {
+                    requireDefaultWindowDecor().taskLayerPropertyHandoverTarget
+                }
+                desktopWindowDecor != null -> null // Unsupported in this context
+                captionWindowDecoration != null -> null // Unsupported in this context
+                else -> error("Expected a non-null window decoration")
+            }
+
     /**
      * Returns the valid drag area for this task associated with the window decor if the task can be
      * dragged. Otherwise, returns null.
      */
-    fun calculateValidDragArea() =
+    fun getValidDragArea() =
         when {
-            defaultWindowDecor != null -> requireDefaultWindowDecor().calculateValidDragArea()
-            desktopWindowDecor != null -> requireDesktopWindowDecor().calculateValidDragArea()
+            defaultWindowDecor != null -> requireDefaultWindowDecor().lastValidDragArea
+            desktopWindowDecor != null -> requireDesktopWindowDecor().lastValidDragArea
             captionWindowDecoration != null -> requireCaptionWindowDecor().calculateValidDragArea()
             else -> error("Expected Non-null window decoration")
         }
@@ -202,25 +214,6 @@ private constructor(
                 requireCaptionWindowDecor().relayout(taskInfo, isFocused, exclusionRegion)
             }
 
-            else -> error("Expected Non-null window decoration")
-        }
-
-    /**
-     * To be called when theme is changed to allow the window decor to be updated accordingly.
-     *
-     * TODO(b/437224867): Remove this workaround for "Wallpaper & Style" bug in Settings
-     */
-    fun onThemeChanged() =
-        when {
-            defaultWindowDecor != null -> {
-                requireDefaultWindowDecor().onThemeChanged()
-            }
-            desktopWindowDecor != null -> {
-                requireDesktopWindowDecor().onThemeChanged()
-            }
-            captionWindowDecoration != null -> {
-                requireCaptionWindowDecor().onThemeChanged()
-            }
             else -> error("Expected Non-null window decoration")
         }
 
@@ -263,7 +256,6 @@ private constructor(
                         hasGlobalFocus,
                         displayExclusionRegion,
                         inSyncWithTransition,
-                        /* forceReinflation= */ false,
                         taskSurface,
                     )
             }
@@ -279,10 +271,70 @@ private constructor(
                         hasGlobalFocus,
                         displayExclusionRegion,
                         inSyncWithTransition,
-                        /* forceReinflation= */ false,
                     )
             }
 
+            else -> error("Expected Non-null window decoration")
+        }
+
+    /**
+     * Returns a [SurfaceControlPropertyValuesHolder] that contains any animation of the task
+     * surface properties. Callers are responsible to run it synchronously with the pending
+     * animation, a task resize animation in most cases.
+     */
+    fun createPropertyValuesHolderForAnimation(): SurfaceControlPropertyValuesHolder? =
+        when {
+            defaultWindowDecor != null -> {
+                requireDefaultWindowDecor().createPropertyValuesHolderForAnimation()
+            }
+            else -> null
+        }
+
+    /**
+     * Sets the latest target corner radius to the given transaction. If [taskBounds] is given,
+     * update the target corner radius according to [taskBounds] and [displayId] before sets the
+     * given transaction. If [cornerRadius] is given, update the target corner radius to it before
+     * sets the given transaction.
+     *
+     * <p>This method is only suitable to 1) set the correct value at the end of a transition from
+     * window states where window decorations don't manage task corner radius; and 2) perform jump
+     * cut for task resizing. In an ideal world we'd like to leverage window decoration to manage
+     * task corner radius, and eliminate the first use.
+     */
+    fun commitTaskCornerRadius(
+        t: SurfaceControl.Transaction,
+        onlyCommitWhenChanged: Boolean,
+        displayId: Int? = null,
+        taskBounds: Rect? = null,
+        cornerRadius: Float? = null,
+    ) =
+        when {
+            defaultWindowDecor != null -> {
+                requireDefaultWindowDecor()
+                    .commitTaskCornerRadius(
+                        t,
+                        onlyCommitWhenChanged,
+                        displayId,
+                        taskBounds,
+                        cornerRadius,
+                    )
+            }
+            else -> error("Expected Non-null window decoration")
+        }
+
+    fun addOnTargetCornerRadiusChangedListener(listener: OnTaskCornerRadiusChangeListener) =
+        when {
+            defaultWindowDecor != null -> {
+                requireDefaultWindowDecor().addOnTaskCornerRadiusChangeListener(listener)
+            }
+            else -> error("Expected Non-null window decoration")
+        }
+
+    fun removeOnTargetCornerRadiusChangedListener(listener: OnTaskCornerRadiusChangeListener) =
+        when {
+            defaultWindowDecor != null -> {
+                requireDefaultWindowDecor().removeOnTaskCornerRadiusChangeListener(listener)
+            }
             else -> error("Expected Non-null window decoration")
         }
 
@@ -305,20 +357,6 @@ private constructor(
             }
 
             else -> error("Expected Non-null window decoration")
-        }
-
-    /** Declares whether a Recents transition is currently active. */
-    fun setIsRecentsTransitionRunning(isRecentsRunning: Boolean) =
-        when {
-            defaultWindowDecor != null -> {
-                requireDefaultWindowDecor().isRecentsTransitionRunning = isRecentsRunning
-            }
-
-            desktopWindowDecor != null -> {
-                requireDesktopWindowDecor().setIsRecentsTransitionRunning(isRecentsRunning)
-            }
-
-            else -> error("Expected Non-null default or desktop window decoration")
         }
 
     /** Closes the window decoration. */
@@ -409,6 +447,20 @@ private constructor(
 
             desktopWindowDecor != null -> {
                 requireDesktopWindowDecor().setIsDragging(dragging)
+            }
+
+            else -> error("Expected Non-null default or desktop window decoration")
+        }
+
+    /** Returns whether the task is being dragged. */
+    fun getIsDragging(): Boolean =
+        when {
+            defaultWindowDecor != null -> {
+                requireDefaultWindowDecor().isDragging
+            }
+
+            desktopWindowDecor != null -> {
+                requireDesktopWindowDecor().isDragging
             }
 
             else -> error("Expected Non-null default or desktop window decoration")
@@ -542,6 +594,23 @@ private constructor(
             else -> error("Expected Non-null default or desktop window decoration")
         }
 
+    /** Updates the window decoration on status bar hover changed. */
+    fun onStatusBarHoverChanged(hovered: Boolean, x: Float, y: Float) {
+        defaultWindowDecor?.onStatusBarHoverChanged(hovered, x, y)
+    }
+
+    /** Updates the window decoration on swipe-from-top gesture. */
+    fun onSwipeFromTop() {
+        if (Flags.enableSwipeDownToShowFullscreenHeader()) {
+            defaultWindowDecor?.onSwipeFromTop()
+        }
+    }
+
+    /** Updates the window decoration on caption hover changes. */
+    fun onCaptionHoveredChanged() {
+        defaultWindowDecor?.onCaptionHoveredChanged()
+    }
+
     /**
      * Check a passed MotionEvent if it has occurred on any button related to this decor. Note this
      * should only be called when a regular onClick is not possible (i.e. the button was clicked
@@ -640,7 +709,7 @@ private constructor(
     /** Set the listeners for the decorations. */
     fun setCaptionListeners(
         onClickListener: OnClickListener,
-        onTouchListener: OnTouchListener,
+        gestureInterceptor: WindowDecorLinearLayout.GestureInterceptor,
         onLongClickListener: OnLongClickListener?,
         onGenericMotionListener: OnGenericMotionListener?,
     ) =
@@ -648,8 +717,7 @@ private constructor(
             defaultWindowDecor != null -> {
                 requireDefaultWindowDecor()
                     .setListeners(
-                        onClickListener,
-                        onTouchListener,
+                        gestureInterceptor,
                         checkNotNull(onLongClickListener) {
                             "Expected non-null long click listener"
                         },
@@ -662,8 +730,7 @@ private constructor(
             desktopWindowDecor != null -> {
                 requireDesktopWindowDecor()
                     .setCaptionListeners(
-                        onClickListener,
-                        onTouchListener,
+                        gestureInterceptor,
                         checkNotNull(onLongClickListener) {
                             "Expected non-null long click listener"
                         },
@@ -674,7 +741,7 @@ private constructor(
             }
 
             captionWindowDecoration != null -> {
-                requireCaptionWindowDecor().setCaptionListeners(onClickListener, onTouchListener)
+                requireCaptionWindowDecor().setCaptionListeners(onClickListener, gestureInterceptor)
             }
 
             else -> error("Expected Non-null window decoration")
@@ -715,12 +782,33 @@ private constructor(
             else -> error("Expected Non-null window decoration")
         }
 
-    /** Announces that the app window is now being focused for accessibility. */
-    fun a11yAnnounceNewFocusedWindow() =
+    /**
+     * Updates last App-to-Web education request timestamp. Returns true if new request to show
+     * education has been received.
+     */
+    fun updateAppToWebEducationRequestTimestamp(
+        latestOpenInBrowserEducationTimestamp: Long
+    ): Boolean =
         when {
-            defaultWindowDecor != null -> requireDefaultWindowDecor().a11yAnnounceNewFocusedWindow()
-            desktopWindowDecor != null -> requireDesktopWindowDecor().a11yAnnounceNewFocusedWindow()
-            else -> error("Expected Non-null default or desktop window decoration")
+            desktopWindowDecor != null -> {
+                requireDesktopWindowDecor()
+                    .updateAppToWebEducationRequestTimestamp(latestOpenInBrowserEducationTimestamp)
+            }
+            else -> false
+        }
+
+    /** Returns [true] if browser session is available to switch from App-to-Web. */
+    fun isBrowserSessionAvailable() =
+        when {
+            desktopWindowDecor != null -> requireDesktopWindowDecor().isBrowserSessionAvailable()
+            else -> false
+        }
+
+    /** Returns [true] if captured link is available. */
+    fun isCapturedLinkAvailable() =
+        when {
+            desktopWindowDecor != null -> requireDesktopWindowDecor().isCapturedLinkAvailable
+            else -> false
         }
 
     /** Factory for [WindowDecorationWrapper]. */

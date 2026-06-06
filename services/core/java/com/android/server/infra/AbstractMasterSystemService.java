@@ -15,6 +15,7 @@
  */
 package com.android.server.infra;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -76,9 +77,8 @@ import java.util.Objects;
  *
  * @param <M> "main" service class.
  * @param <S> "real" service class.
- *
- * @hide
  */
+@Hide
 // TODO(b/117779333): improve javadoc above instead of using Autofill as an example
 public abstract class AbstractMasterSystemService<M extends AbstractMasterSystemService<M, S>,
         S extends AbstractPerUserSystemService<S, M>> extends SystemService {
@@ -1279,8 +1279,9 @@ public abstract class AbstractMasterSystemService<M extends AbstractMasterSystem
         visitServicesLocked((s) -> {
             ComponentName serviceComponentName = s
                     .getServiceComponentName();
-            if (serviceComponentName != null && serviceComponentName
-                    .getPackageName().equals(packageName)) {
+            int serviceUserId = s.getUserId();
+            if (serviceComponentName != null && serviceUserId == userId
+                    && serviceComponentName.getPackageName().equals(packageName)) {
                 if (!serviceInValidServiceList(serviceComponentName,
                         validServices)) {
                     handleServiceRemovedMultiModeLocked(

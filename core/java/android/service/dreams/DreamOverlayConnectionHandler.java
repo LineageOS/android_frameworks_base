@@ -16,6 +16,7 @@
 
 package android.service.dreams;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.content.Intent;
@@ -35,9 +36,8 @@ import java.util.function.Consumer;
 
 /**
  * Handles the service connection to {@link IDreamOverlay}
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public final class DreamOverlayConnectionHandler {
     private static final String TAG = "DreamOverlayConnection";

@@ -1,0 +1,646 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.wm.shell.windowdecor.caption.fullscreenheader
+
+import android.app.ActivityManager.RunningTaskInfo
+import android.app.assist.AssistContent
+import android.graphics.Insets
+import android.graphics.Point
+import android.graphics.Rect
+import android.os.Looper
+import android.platform.test.annotations.EnableFlags
+import android.testing.AndroidTestingRunner
+import android.testing.TestableLooper
+import android.view.Display
+import android.view.InsetsState
+import android.view.SurfaceControl
+import android.window.WindowContainerTransaction
+import com.android.testing.wm.util.StubTransaction
+import com.android.window.flags.Flags
+import com.android.wm.shell.ShellTaskOrganizer
+import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.TestHandler
+import com.android.wm.shell.TestShellExecutor
+import com.android.wm.shell.apptoweb.AppToWebRepositoryImpl
+import com.android.wm.shell.apptoweb.AssistContentRequester
+import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.DisplayLayout
+import com.android.wm.shell.common.MultiInstanceHelper
+import com.android.wm.shell.desktopmode.DesktopTestHelpers.createFullscreenTask
+import com.android.wm.shell.desktopmode.DesktopUserRepositories
+import com.android.wm.shell.shared.desktopmode.FakeDesktopConfig
+import com.android.wm.shell.shared.desktopmode.FakeDesktopState
+import com.android.wm.shell.splitscreen.SplitScreenController
+import com.android.wm.shell.sysui.ShellInit
+import com.android.wm.shell.transition.Transitions
+import com.android.wm.shell.windowdecor.HandleMenu
+import com.android.wm.shell.windowdecor.LayoutMenu
+import com.android.wm.shell.windowdecor.LayoutMenuFactory
+import com.android.wm.shell.windowdecor.WindowDecoration2.RelayoutParams
+import com.android.wm.shell.windowdecor.WindowDecorationActions
+import com.android.wm.shell.windowdecor.WindowDecorationTestHelper.TestWindowDecorTaskResourceLoader
+import com.android.wm.shell.windowdecor.WindowManagerWrapper
+import com.android.wm.shell.windowdecor.caption.CaptionController.CaptionType
+import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderController.Companion.HEADER_GESTURE_DELAY_MS
+import com.android.wm.shell.windowdecor.caption.verifyHandleMenuCreated
+import com.android.wm.shell.windowdecor.common.DecorThemeUtil
+import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
+import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
+import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.Mockito.atLeastOnce
+import org.mockito.Mockito.clearInvocations
+import org.mockito.Mockito.never
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+
+/**
+ * Tests for [FullscreenHeaderController].
+ *
+ * Build/Install/Run: atest WMShellUnitTests:FullscreenHeaderControllerTests
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidTestingRunner::class)
+@TestableLooper.RunWithLooper(setAsMainLooper = true)
+class FullscreenHeaderControllerTests : ShellTestCase() {
+    private val mockSplitScreenController = mock<SplitScreenController>()
+    private val mockDisplayController = mock<DisplayController>()
+    private val mockWindowDecorationActions = mock<WindowDecorationActions>()
+    private val mockTransitions = mock<Transitions>()
+    private val mockTaskOrganizer = mock<ShellTaskOrganizer>()
+    private val mockWindowManagerWrapper = mock<WindowManagerWrapper>()
+    private val mockMultiInstanceHelper = mock<MultiInstanceHelper>()
+    private val mockHandleMenuFactory = spy(HandleMenu.HandleMenuFactory)
+    private val mockLayoutMenuFactory = mock<LayoutMenuFactory>()
+    private val mockDisplay = mock<Display>()
+    private val mockViewHost = mock<WindowDecorViewHost>()
+    private val mockViewHostSupplier = mock<WindowDecorViewHostSupplier<WindowDecorViewHost>>()
+    private val mockAssistContentRequester = mock<AssistContentRequester>()
+    private val mockAssistContent = mock<AssistContent>()
+    private val mockInsetsState = mock<InsetsState>()
+    private val mockDisplayLayout = mock<DisplayLayout>()
+
+    private val testDispatcher = StandardTestDispatcher(TestCoroutineScheduler())
+    private val testHandler = TestHandler(Looper.getMainLooper())
+    private val testExecutor = TestShellExecutor()
+    private val testScope = TestScope(testDispatcher)
+    private val desktopState = FakeDesktopState()
+    private val desktopConfig = FakeDesktopConfig()
+    private val testTaskResourceLoader = TestWindowDecorTaskResourceLoader()
+    private val shellInit = ShellInit(testExecutor)
+    private val taskSurface = SurfaceControl()
+    private val decorationSurface = SurfaceControl()
+
+    private lateinit var userRepositories: DesktopUserRepositories
+    private lateinit var appToWebRepository: AppToWebRepositoryImpl
+    private lateinit var fullscreenHeaderController: FullscreenHeaderController
+
+    private val mockViewHolder = mock<FullscreenHeaderViewHolder>()
+    private val mockViewHolderFactory = mock<FullscreenHeaderViewHolder.Factory>()
+
+    @Before
+    fun setup() {
+        Dispatchers.setMain(testDispatcher)
+        whenever(
+                mockViewHolderFactory.create(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenReturn(mockViewHolder)
+        whenever(mockViewHolder.rootView).thenReturn(mock())
+        userRepositories =
+            DesktopUserRepositories(
+                shellInit,
+                mock(),
+                mock(),
+                mock(),
+                testScope.backgroundScope,
+                testScope.backgroundScope,
+                mock(),
+                desktopState,
+                desktopConfig,
+            )
+        appToWebRepository =
+            AppToWebRepositoryImpl(
+                context = context,
+                assistContentRequester = mockAssistContentRequester,
+                genericLinksParser = mock(),
+                appToWebDatastoreRepository = mock(),
+                mainCoroutineScope = testScope,
+                bgCoroutineScope = testScope.backgroundScope,
+                shellTaskOrganizer = mockTaskOrganizer,
+                launcherApps = mock(),
+                shellInit = shellInit,
+                shellController = mock(),
+                shellCommandHandler = mock(),
+            )
+        whenever(mockAssistContentRequester.requestAssistContent(anyInt(), any())).thenAnswer {
+            invocation ->
+            val callback = invocation.arguments[1] as AssistContentRequester.Callback
+            callback.onAssistContentAvailable(mockAssistContent)
+        }
+        whenever(mockDisplayController.getDisplay(anyInt())).thenReturn(mockDisplay)
+        whenever(mockDisplayController.getDisplayLayout(anyInt())).thenReturn(mockDisplayLayout)
+        whenever(mockDisplayLayout.width()).thenReturn(1000)
+        whenever(mockDisplayLayout.height()).thenReturn(800)
+        whenever(mockDisplayController.getInsetsState(anyInt())).thenReturn(mockInsetsState)
+        whenever(mockInsetsState.calculateInsets(any<Rect>(), any<Rect>(), anyInt(), anyBoolean()))
+            .thenReturn(Insets.NONE)
+        whenever(mockViewHostSupplier.acquire(any(), any())).thenReturn(mockViewHost)
+        shellInit.init()
+
+        val taskInfo = createFullscreenTask()
+        fullscreenHeaderController =
+            createFullscreenHeaderController(taskInfo).apply { relayout(taskInfo) }
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+        testScope.cancel()
+        testExecutor.flushAll()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DECORATION_REFACTOR)
+    fun createHandleMenu_notCreatedWhenHandleMenuJobCreationActive() = runTest {
+        fullscreenHeaderController.createHandleMenu(minimumInstancesFound = true)
+        fullscreenHeaderController.createHandleMenu(minimumInstancesFound = true)
+        testScope.advanceUntilIdle()
+
+        // Verify menu was only created once
+        mockHandleMenuFactory.verifyHandleMenuCreated()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DECORATION_REFACTOR)
+    fun createLayoutMenu_showsWithoutMaximizeAndResize() = runTest {
+        val mockLayoutMenu = mock<LayoutMenu>()
+        whenever(
+                mockLayoutMenuFactory.create(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenReturn(mockLayoutMenu)
+
+        fullscreenHeaderController.createLayoutMenu()
+
+        verify(mockLayoutMenu)
+            .show(
+                isTaskInImmersiveMode = eq(false),
+                showImmersiveOption = eq(false),
+                showSnapOptions = eq(false),
+                showSizeToggleOption = eq(false),
+                onHoverListener = any(),
+                onOutsideTouchListener = any(),
+                onLayoutMenuClickedListener = any(),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun shouldShowCaption_reflectsStatusBarHover() = runTest {
+        val taskInfo = createFullscreenTask()
+        var statusBarHovered = false
+        var onCaptionVisibilityChangedCalled = false
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                statusBarHoverResolver = { statusBarHovered },
+                onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
+            )
+
+        assertFalse(controller.shouldShowCaption())
+        assertFalse(onCaptionVisibilityChangedCalled)
+
+        // Test that caption becomes visible when status bar is hovered
+        statusBarHovered = true
+        controller.onStatusBarHoverChanged()
+        // Immediately after, caption is not yet visible
+        assertFalse(controller.shouldShowCaption())
+        assertFalse(onCaptionVisibilityChangedCalled)
+
+        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is visible
+        assertTrue(controller.shouldShowCaption())
+        assertTrue(onCaptionVisibilityChangedCalled)
+
+        onCaptionVisibilityChangedCalled = false
+
+        // Test that caption becomes hidden when status bar is not hovered
+        statusBarHovered = false
+        controller.onStatusBarHoverChanged()
+
+        // Immediately after, caption is still visible
+        assertTrue(controller.shouldShowCaption())
+        assertFalse(onCaptionVisibilityChangedCalled)
+
+        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is hidden
+        assertFalse(controller.shouldShowCaption())
+        assertTrue(onCaptionVisibilityChangedCalled)
+    }
+
+    @Test
+    fun createCaptionView_usesMainScopeImmediate() = runTest {
+        val immediateDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val immediateScope = TestScope(immediateDispatcher)
+
+        val taskInfo = createFullscreenTask()
+        val mockLoader = mock<WindowDecorTaskResourceLoader>()
+        whenever(mockLoader.getNameAndHeaderIcon(taskInfo)).thenReturn(Pair("Test", mock()))
+
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                taskResourceLoader = mockLoader,
+                mainScopeImmediate = immediateScope,
+            )
+
+        // Trigger relayout which launches a coroutine to fetch the name and icon
+        controller.relayout(taskInfo)
+
+        // Because we use UnconfinedTestDispatcher for mainScopeImmediate, the coroutine
+        // should start immediately and call getNameAndHeaderIcon without waiting for the
+        // main test scheduler to advance.
+        verify(mockLoader, atLeastOnce()).getNameAndHeaderIcon(taskInfo)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_WINDOW_DECORATION_REFACTOR)
+    fun createHandleMenu_usesMainScopeImmediate() = runTest {
+        val immediateDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val immediateScope = TestScope(immediateDispatcher)
+        val taskInfo = createFullscreenTask()
+
+        desktopState.overrideDesktopModeSupportPerDisplay[taskInfo.displayId] = false
+
+        val controller =
+            createFullscreenHeaderController(taskInfo, mainScopeImmediate = immediateScope)
+        controller.relayout(taskInfo)
+
+        controller.createHandleMenu(minimumInstancesFound = true)
+
+        // Because we use UnconfinedTestDispatcher for mainScopeImmediate, the coroutine
+        // should start immediately and create the handle menu without waiting for the
+        // main test scheduler to advance.
+        mockHandleMenuFactory.verifyHandleMenuCreated(
+            appToWebData = { it != null && it.openInAppOrBrowserIntent == null }
+        )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun instantiation_doesNotTriggerCaptionVisibilityListener() = runTest {
+        val taskInfo = createFullscreenTask()
+        val mockOnCaptionVisibilityChangedListener = mock<() -> Unit>()
+        createFullscreenHeaderController(
+            taskInfo,
+            onCaptionVisibilityChangedListener = mockOnCaptionVisibilityChangedListener,
+        )
+
+        testScheduler.advanceUntilIdle()
+        verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun shouldShowCaption_reflectsCaptionHover() = runTest {
+        val taskInfo = createFullscreenTask()
+        val mockOnCaptionVisibilityChangedListener = mock<() -> Unit>()
+        val controller =
+            spy(
+                createFullscreenHeaderController(
+                    taskInfo,
+                    onCaptionVisibilityChangedListener = mockOnCaptionVisibilityChangedListener,
+                )
+            )
+
+        assertFalse(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
+
+        // Test that caption becomes visible when caption is hovered
+        whenever(controller.isHovered()).thenReturn(true)
+        controller.onCaptionHoverChanged()
+        // Immediately after, caption is not yet visible
+        assertFalse(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
+
+        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is visible
+        assertTrue(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, atLeastOnce()).invoke()
+
+        clearInvocations(mockOnCaptionVisibilityChangedListener)
+
+        // Test that caption becomes hidden when caption is not hovered
+        whenever(controller.isHovered()).thenReturn(false)
+        controller.onCaptionHoverChanged()
+
+        // Immediately after, caption is still visible
+        assertTrue(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, never()).invoke()
+
+        testScheduler.advanceTimeBy(FullscreenHeaderController.HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is hidden
+        assertFalse(controller.shouldShowCaption())
+        verify(mockOnCaptionVisibilityChangedListener, atLeastOnce()).invoke()
+    }
+
+    @Test
+    @EnableFlags(
+        Flags.FLAG_ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS,
+        Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS,
+        Flags.FLAG_ENABLE_SWIPE_DOWN_TO_SHOW_FULLSCREEN_HEADER,
+    )
+    fun shouldShowCaption_onSwipeDown_returnsTrueWithTimeout() = runTest {
+        val taskInfo = createFullscreenTask()
+        val controller =
+            createFullscreenHeaderController(taskInfo, statusBarHoverResolver = { false })
+
+        // Ensure flow collectors are started before emitting events
+        testScope.testScheduler.runCurrent()
+
+        // Initially hidden
+        assertFalse(controller.shouldShowCaption())
+
+        // Swipe from top
+        controller.onSwipeFromTop()
+        testScope.testScheduler.advanceTimeBy(FullscreenHeaderController.AUTO_HIDE_TIMEOUT_MS - 50)
+        testScope.testScheduler.runCurrent()
+
+        // Visible after swipe
+        assertTrue(controller.shouldShowCaption())
+
+        // Advance time by the timeout + 50ms buffer
+        testScope.testScheduler.advanceTimeBy(100)
+        testScope.testScheduler.runCurrent()
+        assertFalse(controller.shouldShowCaption())
+    }
+
+    @Test
+    fun createLayoutMenu_verifyPositionSupplier() = runTest {
+        val taskBounds = Rect(100, 200, 500, 600)
+        val taskInfo =
+            createFullscreenTask().apply {
+                configuration.windowConfiguration.bounds.set(taskBounds)
+                positionInParent.set(
+                    0,
+                    0,
+                ) // Simulate actual split-screen where positionInParent is (0,0)
+            }
+        val controller = createFullscreenHeaderController(taskInfo)
+        controller.relayout(taskInfo)
+
+        val mockLayoutMenu = mock<LayoutMenu>()
+        var positionSupplier: ((Int, Int) -> Point)? = null
+        whenever(
+                mockLayoutMenuFactory.create(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    /* positionSupplier = */ any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenAnswer { invocation ->
+                @Suppress("UNCHECKED_CAST")
+                positionSupplier = invocation.getArgument(6)
+                mockLayoutMenu
+            }
+
+        // Mock button position within the caption window
+        val buttonX = 50
+        val buttonY = 10
+        val buttonWidth = 40
+        whenever(mockViewHolder.getExitFullscreenButtonPosition())
+            .thenReturn(intArrayOf(buttonX, buttonY))
+        whenever(mockViewHolder.exitFullscreenButtonWidth).thenReturn(buttonWidth)
+
+        controller.createLayoutMenu()
+
+        val menuWidth = 200
+        val menuHeight = 150
+        val position = positionSupplier!!.invoke(menuWidth, menuHeight)
+
+        // Expected X = taskBounds.left + captionX (0) + buttonX - (menuWidth - buttonWidth) / 2
+        // Expected X = 100 + 0 + 50 - (200 - 40) / 2 = 150 - 80 = 70
+        // Expected Y = taskBounds.top + captionY (0) + captionHeight
+        val expectedX = taskBounds.left + buttonX - (menuWidth - buttonWidth) / 2
+        val expectedY = taskBounds.top + controller.getCaptionHeight()
+
+        // Before the fix, it will be expectedX - 100 and expectedY - 200
+        assertEquals("Menu X", expectedX, position.x)
+        assertEquals("Menu Y", expectedY, position.y)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_FULLSCREEN_WINDOW_CONTROLS)
+    fun shouldShowCaption_staysVisibleWhileMenuOpen() = runTest {
+        val taskInfo = createFullscreenTask()
+        var statusBarHovered = false
+        var onCaptionVisibilityChangedCalled = false
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo,
+                statusBarHoverResolver = { statusBarHovered },
+                onCaptionVisibilityChangedListener = { onCaptionVisibilityChangedCalled = true },
+            )
+
+        // 1. Hover to make it visible
+        statusBarHovered = true
+        controller.onStatusBarHoverChanged()
+        testScheduler.advanceTimeBy(HEADER_GESTURE_DELAY_MS + 50)
+        assertTrue(controller.shouldShowCaption())
+        assertTrue(onCaptionVisibilityChangedCalled)
+
+        onCaptionVisibilityChangedCalled = false
+
+        // 2. Open menu
+        val mockLayoutMenu = mock<LayoutMenu>()
+        whenever(
+                mockLayoutMenuFactory.create(
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                    any(),
+                )
+            )
+            .thenReturn(mockLayoutMenu)
+        controller.createLayoutMenu()
+        testScope.advanceUntilIdle()
+
+        // 3. Stop hovering (simulate mouse moving to menu)
+        statusBarHovered = false
+        controller.onStatusBarHoverChanged()
+
+        // Advance time by more than debounce delay
+        testScheduler.advanceTimeBy(HEADER_GESTURE_DELAY_MS + 50)
+
+        // Verify it STAYS visible because menu is open
+        assertTrue(controller.shouldShowCaption())
+        assertFalse(onCaptionVisibilityChangedCalled) // Visibility didn't change
+
+        // 4. Close menu
+        controller.closeLayoutMenu()
+        testScope.testScheduler.runCurrent()
+
+        // Immediately after close, still visible (due to debounce)
+        assertTrue(controller.shouldShowCaption())
+
+        testScheduler.advanceTimeBy(HEADER_GESTURE_DELAY_MS + 50)
+        // After delay, caption is finally hidden
+        assertFalse(controller.shouldShowCaption())
+        assertTrue(onCaptionVisibilityChangedCalled)
+    }
+
+    @Test
+    fun relayout_withImmediateDispatcher_doesNotCrashOnCacheHit() = runTest {
+        val unconfinedDispatcher = UnconfinedTestDispatcher(testScheduler)
+        val unconfinedScope = TestScope(unconfinedDispatcher)
+        val mockLoader = mock<WindowDecorTaskResourceLoader>()
+        whenever(mockLoader.getNameAndHeaderIcon(any())).thenReturn(Pair("Test", mock()))
+
+        val taskInfo = createFullscreenTask()
+        val controller =
+            createFullscreenHeaderController(
+                taskInfo = taskInfo,
+                mainScope = unconfinedScope,
+                taskResourceLoader = mockLoader,
+            )
+
+        // This should not crash (viewHolder should be initialized before coroutine runs)
+        controller.relayout(taskInfo)
+    }
+
+    private fun createFullscreenHeaderController(
+        taskInfo: RunningTaskInfo,
+        statusBarHoverResolver: (Int) -> Boolean = { false },
+        onCaptionVisibilityChangedListener: () -> Unit = {},
+        mainScope: CoroutineScope = testScope,
+        mainScopeImmediate: CoroutineScope = testScope,
+        taskResourceLoader: WindowDecorTaskResourceLoader = testTaskResourceLoader,
+        initialShowCaption: Boolean = statusBarHoverResolver(taskInfo.displayId),
+    ) =
+        FullscreenHeaderController(
+            taskInfo = taskInfo,
+            windowDecorViewHostSupplier = mockViewHostSupplier,
+            userContext = context,
+            transitions = mockTransitions,
+            displayController = mockDisplayController,
+            taskResourceLoader = taskResourceLoader,
+            splitScreenController = mockSplitScreenController,
+            desktopUserRepositories = userRepositories,
+            taskOrganizer = mockTaskOrganizer,
+            taskSurface = taskSurface,
+            decorationSurface = decorationSurface,
+            mainHandler = testHandler,
+            mainDispatcher = mock(),
+            mainScope = mainScope,
+            mainScopeImmediate = mainScopeImmediate,
+            bgScope = testScope,
+            windowManagerWrapper = mockWindowManagerWrapper,
+            multiInstanceHelper = mockMultiInstanceHelper,
+            desktopModeUiEventLogger = mock(),
+            desktopState = desktopState,
+            windowDecorationActions = mockWindowDecorationActions,
+            decorWindowContext = context,
+            gestureInterceptor = mock(),
+            appToWebRepository = appToWebRepository,
+            focusTransitionObserver = mock(),
+            statusBarHoverResolver = statusBarHoverResolver,
+            onCaptionVisibilityChangedListener = onCaptionVisibilityChangedListener,
+            initialShowCaption = initialShowCaption,
+            layoutMenuFactory = mockLayoutMenuFactory,
+            handleMenuFactory = mockHandleMenuFactory,
+            decorThemeUtilFactory = DecorThemeUtil.Factory(),
+            fullscreenHeaderViewHolderFactory = mockViewHolderFactory,
+            rootTaskDisplayAreaOrganizer = mock(),
+            windowDecorCaptionRepository = mock(),
+            onLongClickListener = mock(),
+            onCaptionGenericMotionListener = mock(),
+            syncQueue = mock(),
+        )
+
+    private fun FullscreenHeaderController.relayout(taskInfo: RunningTaskInfo) {
+        relayout(
+            params = RelayoutParams(taskInfo, CaptionType.APP_HEADER),
+            parentContainer = decorationSurface,
+            display = mock(),
+            decorWindowContext = context,
+            startT = StubTransaction(),
+            finishT = StubTransaction(),
+            wct = WindowContainerTransaction(),
+        )
+    }
+}

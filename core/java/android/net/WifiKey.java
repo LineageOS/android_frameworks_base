@@ -30,7 +30,6 @@ import java.util.regex.Pattern;
  * @see NetworkKey
  *
  * @deprecated as part of the {@link NetworkScoreManager} deprecation.
- * @hide
  */
 @Deprecated
 @SystemApi

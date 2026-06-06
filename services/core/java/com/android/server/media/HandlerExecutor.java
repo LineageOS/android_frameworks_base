@@ -16,6 +16,7 @@
 
 package com.android.server.media;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Handler;
 
@@ -26,9 +27,8 @@ import java.util.concurrent.RejectedExecutionException;
 /**
  * An adapter {@link Executor} that posts all executed tasks onto the given
  * {@link Handler}.
- *
- * @hide
  */
+@Hide
 public class HandlerExecutor implements Executor {
     private final Handler mHandler;
 

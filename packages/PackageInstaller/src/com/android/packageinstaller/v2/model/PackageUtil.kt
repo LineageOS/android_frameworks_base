@@ -489,14 +489,30 @@ object PackageUtil {
     }
 
     /**
+     * Utility method to get the application label from the package name
+     */
+    @JvmStatic
+    fun getApplicationLabel(context: Context, packageName: String): CharSequence? {
+        return try {
+            val appInfo = packageName.let {
+                context.packageManager.getApplicationInfo(
+                    it, PackageManager.ApplicationInfoFlags.of(0)
+                )
+            }
+            appInfo.let { context.packageManager.getApplicationLabel(it) }
+        } catch (e: PackageManager.NameNotFoundException) {
+            null
+        }
+    }
+
+    /**
      * @return If the device supports the material design in the package installer
      */
     @JvmStatic
     fun isMaterialDesignEnabled(context: Context): Boolean {
         var result: Boolean
         try {
-            result = android.content.pm.Flags.usePiaV2()
-                    && context.resources.getBoolean(
+            result = context.resources.getBoolean(
                 android.R.bool.config_enableMaterialDesignInPackageInstaller
             )
         } catch (_: Resources.NotFoundException) {

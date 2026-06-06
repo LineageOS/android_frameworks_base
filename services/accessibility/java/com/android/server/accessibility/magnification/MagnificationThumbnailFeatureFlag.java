@@ -16,13 +16,13 @@
 
 package com.android.server.accessibility.magnification;
 
+import android.annotation.Hide;
 import android.provider.DeviceConfig;
 
 /**
  * Encapsulates the feature flags for magnification thumbnail. {@see DeviceConfig}
- *
- * @hide
  */
+@Hide
 public class MagnificationThumbnailFeatureFlag extends MagnificationFeatureFlagBase {
 
     private static final String NAMESPACE = DeviceConfig.NAMESPACE_ACCESSIBILITY;

@@ -15,5 +15,6 @@
   limitations under the License.
 -->
 <resources>
-    <style name="SettingsLibTheme.CollapsingToolbar.Expressive" parent="@style/Theme.MaterialComponents.DayNight"/>
+    <style name="SettingsLibTheme.CollapsingToolbar.Expressive" parent="@style/Theme.Settings.MaterialComponents.DayNight.FocusRings">
+    </style>
 </resources>

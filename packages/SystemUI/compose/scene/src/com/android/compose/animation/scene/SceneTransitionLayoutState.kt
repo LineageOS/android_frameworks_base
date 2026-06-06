@@ -19,23 +19,31 @@
 package com.android.compose.animation.scene
 
 import android.util.Log
+import android.view.ViewRootImpl
 import androidx.annotation.VisibleForTesting
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateMap
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.util.fastAll
-import androidx.compose.ui.util.fastAny
 import androidx.compose.ui.util.fastForEach
+import com.android.compose.animation.scene.content.state.ContentState
+import com.android.compose.animation.scene.content.state.PhaseSafeStlState
 import com.android.compose.animation.scene.content.state.TransitionState
-import com.android.compose.animation.scene.transformation.SharedElementTransformation
+import com.android.compose.animation.scene.util.ImmutableArraySet
+import com.android.compose.animation.scene.util.ImmutableArraySet.Companion.emptyImmutableArraySet
+import com.android.compose.animation.scene.util.StlFlags
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -62,7 +70,7 @@ sealed interface SceneTransitionLayoutState {
      * @see MutableSceneTransitionLayoutState.hideOverlay
      * @see MutableSceneTransitionLayoutState.replaceOverlay
      */
-    val currentOverlays: Set<OverlayKey>
+    val currentOverlays: ImmutableArraySet<OverlayKey>
 
     /**
      * The current [TransitionState]. All values read here are backed by the Snapshot system.
@@ -86,9 +94,6 @@ sealed interface SceneTransitionLayoutState {
      * are idle.
      */
     val currentTransitions: List<TransitionState.Transition>
-
-    /** The [SceneTransitions] used when animating this state. */
-    val transitions: SceneTransitions
 
     /**
      * Whether we are idle. If [content] isn't `null`, return `true` if idle and current content
@@ -128,13 +133,50 @@ sealed interface SceneTransitionLayoutState {
      * [content], if it is not null).
      */
     fun isTransitioningFromOrTo(content: ContentKey): Boolean
+
+    /**
+     * Whether [content] is the current Scene.
+     *
+     * If this is the state of a [ContentScope.NestedSceneTransitionLayout], then this will also
+     * consider ancestors and return `true` if *any* ancestor's current scene is [content].
+     */
+    fun isCurrentScene(content: SceneKey): Boolean
+
+    /**
+     * Whether the [content] is in the current Overlays.
+     *
+     * If this is the state of a [ContentScope.NestedSceneTransitionLayout], then this will also
+     * consider ancestors and return `true` if *any* ancestor has [content] as an Overlay.
+     */
+    fun isInCurrentOverlays(content: OverlayKey): Boolean
 }
 
-/** A [SceneTransitionLayoutState] whose target scene can be imperatively set. */
-sealed interface MutableSceneTransitionLayoutState : SceneTransitionLayoutState {
-    /** The [SceneTransitions] used when animating this state. */
-    override var transitions: SceneTransitions
+/**
+ * The base interface for a [SceneTransitionLayoutState] whose current scene and overlays can be
+ * set.
+ *
+ * This interface doesn't contain the mutation operations that require the state to be bound to a
+ * UI/STL. These ones are in [MutableSceneTransitionLayoutState].
+ */
+sealed interface BaseMutableSceneTransitionLayoutState : SceneTransitionLayoutState {
+    /**
+     * Immediately snap to the given [scene] and/or [overlays], instantly interrupting all ongoing
+     * transitions and settling to a [TransitionState.Idle] state.
+     */
+    fun snapTo(
+        scene: SceneKey = transitionState.currentScene,
+        overlays: Set<OverlayKey> = transitionState.currentOverlays,
+    )
+}
 
+/**
+ * A [SceneTransitionLayoutState] whose current scene and overlays can be set.
+ *
+ * This interface contains all the mutation operations that animate and require the state to be
+ * bound to a UI/STL because they need access to UI values like [MotionScheme], [SceneTransitions],
+ * etc.
+ */
+sealed interface MutableSceneTransitionLayoutState : BaseMutableSceneTransitionLayoutState {
     /**
      * Set the target scene of this state to [targetScene].
      *
@@ -161,18 +203,9 @@ sealed interface MutableSceneTransitionLayoutState : SceneTransitionLayoutState 
      */
     fun setTargetScene(
         targetScene: SceneKey,
-        animationScope: CoroutineScope,
+        animationScope: CoroutineScope? = null,
         transitionKey: TransitionKey? = null,
     ): Pair<TransitionState.Transition, Job>?
-
-    /**
-     * Immediately snap to the given [scene] and/or [overlays], instantly interrupting all ongoing
-     * transitions and settling to a [TransitionState.Idle] state.
-     */
-    fun snapTo(
-        scene: SceneKey = transitionState.currentScene,
-        overlays: Set<OverlayKey> = transitionState.currentOverlays,
-    )
 
     /**
      * Request to show [overlay] so that it animates in from [currentScene] and ends up being
@@ -183,7 +216,7 @@ sealed interface MutableSceneTransitionLayoutState : SceneTransitionLayoutState 
      */
     fun showOverlay(
         overlay: OverlayKey,
-        animationScope: CoroutineScope,
+        animationScope: CoroutineScope? = null,
         transitionKey: TransitionKey? = null,
     )
 
@@ -196,7 +229,7 @@ sealed interface MutableSceneTransitionLayoutState : SceneTransitionLayoutState 
      */
     fun hideOverlay(
         overlay: OverlayKey,
-        animationScope: CoroutineScope,
+        animationScope: CoroutineScope? = null,
         transitionKey: TransitionKey? = null,
     )
 
@@ -210,7 +243,7 @@ sealed interface MutableSceneTransitionLayoutState : SceneTransitionLayoutState 
     fun replaceOverlay(
         from: OverlayKey,
         to: OverlayKey,
-        animationScope: CoroutineScope,
+        animationScope: CoroutineScope? = null,
         transitionKey: TransitionKey? = null,
     )
 
@@ -224,6 +257,21 @@ sealed interface MutableSceneTransitionLayoutState : SceneTransitionLayoutState 
      */
     fun startTransitionImmediately(
         animationScope: CoroutineScope,
+        transition: TransitionState.Transition,
+        chain: Boolean = true,
+    ): Job
+
+    /**
+     * Instantly start a [transition].
+     *
+     * This call returns immediately and [transition] will be the [currentTransition] of this
+     * [MutableSceneTransitionLayoutState].
+     *
+     * The transition will run in the [CoroutineScope] associated to this STL state.
+     *
+     * @see startTransition
+     */
+    fun startTransitionImmediately(
         transition: TransitionState.Transition,
         chain: Boolean = true,
     ): Job
@@ -244,11 +292,41 @@ sealed interface MutableSceneTransitionLayoutState : SceneTransitionLayoutState 
     suspend fun startTransition(transition: TransitionState.Transition, chain: Boolean = true)
 }
 
+/** A hoisted [SceneTransitionLayoutState] that can be instantiated outside of UI code. */
+sealed interface HoistedSceneTransitionLayoutState : BaseMutableSceneTransitionLayoutState {
+    /**
+     * Return a mirror of this state that is a [MutableSceneTransitionLayoutState] and allows to
+     * animate the current scenes and overlays, or `null` if this state is not
+     * [bound to][rememberUiBoundState] any UI/STL yet.
+     */
+    val uiBoundState: MutableSceneTransitionLayoutState?
+
+    /**
+     * Bind this [HoistedSceneTransitionLayoutState] to [transitions] and the current
+     * UI/composition.
+     *
+     * Important: This method can only be called maximum once per
+     * [HoistedSceneTransitionLayoutState], as a state can be bound only to one UI/composition.
+     *
+     * Note that you usually don't need to call this method yourself as this will be done
+     * automatically by [SceneTransitionLayout]. It can still be called manually if you want this
+     * state to be used by multiple different STLs.
+     *
+     * @return a mirror of this state that is a [MutableSceneTransitionLayoutState].
+     */
+    @Composable
+    fun rememberUiBoundState(transitions: SceneTransitions): MutableSceneTransitionLayoutState
+}
+
 /**
- * Return a [MutableSceneTransitionLayoutState] initially idle at [initialScene].
+ * Return a [HoistedSceneTransitionLayoutState] initially idle at [initialScene].
+ *
+ * This can be used instead of [rememberMutableSceneTransitionLayoutState] to instantiate a
+ * [SceneTransitionLayoutState] outside of UI code. However, the resulting set of
+ * [mutation operations][BaseMutableSceneTransitionLayoutState] is therefore limited given that most
+ * mutations will animate the UI.
  *
  * @param initialScene the initial scene to which this state is initialized.
- * @param transitions the [SceneTransitions] used when this state is transitioning between scenes.
  * @param canChangeScene whether we can transition to the given scene. This is called when the user
  *   commits a transition to a new scene because of a [UserAction]. If [canChangeScene] returns
  *   `true`, then the gesture will be committed and we will animate to the other scene. Otherwise,
@@ -259,17 +337,16 @@ sealed interface MutableSceneTransitionLayoutState : SceneTransitionLayoutState 
  *   overlay.
  * @param canReplaceOverlay whether we should commit a user action that will result in replacing
  *   `from` overlay by `to` overlay.
- * @param stateLinks the [StateLink] connecting this [SceneTransitionLayoutState] to other
- *   [SceneTransitionLayoutState]s.
+ * @param onTransitionStart callback called right when a transition is started.
+ * @param onTransitionEnd callback called right when a transition has ended.
+ * @param onSnap callback called right when a snap happens.
  * @param deferTransitionProgress whether we should wait for the first composition to be done before
  *   changing the progress of a transition. This can help reduce perceivable jank at the start of a
  *   transition in case the first composition of a content takes a lot of time and we are going to
  *   miss that first frame.
  */
-fun MutableSceneTransitionLayoutState(
+fun HoistedSceneTransitionLayoutState(
     initialScene: SceneKey,
-    motionScheme: MotionScheme,
-    transitions: SceneTransitions = SceneTransitions.Empty,
     initialOverlays: Set<OverlayKey> = emptySet(),
     canChangeScene: (SceneKey) -> Boolean = { true },
     canShowOverlay: (OverlayKey) -> Boolean = { true },
@@ -277,14 +354,13 @@ fun MutableSceneTransitionLayoutState(
     canReplaceOverlay: (from: OverlayKey, to: OverlayKey) -> Boolean = { _, _ -> true },
     onTransitionStart: (TransitionState.Transition) -> Unit = {},
     onTransitionEnd: (TransitionState.Transition) -> Unit = {},
+    onSnap: (TransitionState.Idle) -> Unit = {},
 
     // TODO(b/400688335): Turn on by default and remove this flag before flexiglass is released.
     deferTransitionProgress: Boolean = false,
-): MutableSceneTransitionLayoutState {
-    return MutableSceneTransitionLayoutStateImpl(
+): HoistedSceneTransitionLayoutState {
+    return HoistedSceneTransitionLayoutStateImpl(
         initialScene,
-        motionScheme,
-        transitions,
         initialOverlays,
         canChangeScene,
         canShowOverlay,
@@ -292,7 +368,83 @@ fun MutableSceneTransitionLayoutState(
         canReplaceOverlay,
         onTransitionStart,
         onTransitionEnd,
+        onSnap,
         deferTransitionProgress,
+    )
+}
+
+/**
+ * Return a [MutableSceneTransitionLayoutState] initially idle at [initialScene].
+ *
+ * @param initialScene the initial scene to which this state is initialized.
+ * @param transitions the [SceneTransitions] used when this state is transitioning between scenes.
+ * @param motionScheme the Material [MotionScheme] to use when animating and building the transition
+ *   specs.
+ * @param canChangeScene whether we can transition to the given scene. This is called when the user
+ *   commits a transition to a new scene because of a [UserAction]. If [canChangeScene] returns
+ *   `true`, then the gesture will be committed and we will animate to the other scene. Otherwise,
+ *   the gesture will be cancelled and we will animate back to the current scene.
+ * @param canShowOverlay whether we should commit a user action that will result in showing the
+ *   given overlay.
+ * @param canHideOverlay whether we should commit a user action that will result in hiding the given
+ *   overlay.
+ * @param canReplaceOverlay whether we should commit a user action that will result in replacing
+ *   `from` overlay by `to` overlay.
+ * @param onTransitionStart callback called right when a transition is started.
+ * @param onTransitionEnd callback called right when a transition has ended.
+ * @param deferTransitionProgress whether we should wait for the first composition to be done before
+ *   changing the progress of a transition. This can help reduce perceivable jank at the start of a
+ *   transition in case the first composition of a content takes a lot of time and we are going to
+ *   miss that first frame.
+ */
+// TODO(b/450236706): Remove this factory.
+@Deprecated(
+    "Use HoistedSceneTransitionLayoutState() instead",
+    replaceWith = ReplaceWith("HoistedSceneTransitionLayoutState()"),
+)
+fun MutableSceneTransitionLayoutState(
+    initialScene: SceneKey,
+    motionScheme: MotionScheme,
+    transitions: SceneTransitions = SceneTransitions.Empty,
+    initialOverlays: Set<OverlayKey> = emptyImmutableArraySet(),
+    canChangeScene: (SceneKey) -> Boolean = { true },
+    canShowOverlay: (OverlayKey) -> Boolean = { true },
+    canHideOverlay: (OverlayKey) -> Boolean = { true },
+    canReplaceOverlay: (from: OverlayKey, to: OverlayKey) -> Boolean = { _, _ -> true },
+    onTransitionStart: (TransitionState.Transition) -> Unit = {},
+    onTransitionEnd: (TransitionState.Transition) -> Unit = {},
+    onSnap: (TransitionState.Idle) -> Unit = {},
+
+    // TODO(b/400688335): Turn on by default and remove this flag before flexiglass is released.
+    deferTransitionProgress: Boolean = false,
+): MutableSceneTransitionLayoutState {
+    val uiDelegate =
+        object : MutableSceneTransitionLayoutStateImpl.UiDelegate {
+            // TODO(b/493511007): Remove this deprecated factory entirely.
+            override val coroutineScope: CoroutineScope
+                get() =
+                    error(
+                        "animationScope must be provided when using the deprecated " +
+                            "MutableSceneTransitionLayoutState factory"
+                    )
+
+            override var transitions: SceneTransitions = transitions
+            override val motionScheme: MotionScheme = motionScheme
+            override val viewRootImpl: ViewRootImpl? = null
+        }
+
+    return MutableSceneTransitionLayoutStateImpl(
+        initialScene,
+        initialOverlays,
+        canChangeScene,
+        canShowOverlay,
+        canHideOverlay,
+        canReplaceOverlay,
+        onTransitionStart,
+        onTransitionEnd,
+        onSnap,
+        deferTransitionProgress,
+        { uiDelegate },
     )
 }
 
@@ -307,38 +459,54 @@ fun rememberMutableSceneTransitionLayoutState(
     canReplaceOverlay: (from: OverlayKey, to: OverlayKey) -> Boolean = { _, _ -> true },
     onTransitionStart: (TransitionState.Transition) -> Unit = {},
     onTransitionEnd: (TransitionState.Transition) -> Unit = {},
+    onSnap: (TransitionState.Idle) -> Unit = {},
 
     // TODO(b/400688335): Turn on by default and remove this flag before flexiglass is released.
     deferTransitionProgress: Boolean = false,
 ): MutableSceneTransitionLayoutState {
     val motionScheme = MaterialTheme.motionScheme
+    val localView = LocalView.current
+    val coroutineScope = rememberCoroutineScope()
+    val uiDelegate = remember {
+        object : MutableSceneTransitionLayoutStateImpl.UiDelegate {
+            override val coroutineScope: CoroutineScope = coroutineScope
+            override var transitions = transitions
+            override var motionScheme: MotionScheme = motionScheme
+            override val viewRootImpl: ViewRootImpl? = localView.viewRootImpl
+            val localView = localView
+        }
+    }
+    check(localView == uiDelegate.localView) { "The LocalView of a STL is not expected to change" }
+
     val layoutState = remember {
         MutableSceneTransitionLayoutStateImpl(
-            initialScene = initialScene,
-            motionScheme = motionScheme,
-            transitions = transitions,
-            initialOverlays = initialOverlays,
-            canChangeScene = canChangeScene,
-            canShowOverlay = canShowOverlay,
-            canHideOverlay = canHideOverlay,
-            canReplaceOverlay = canReplaceOverlay,
-            onTransitionStart = onTransitionStart,
-            onTransitionEnd = onTransitionEnd,
-            deferTransitionProgress = deferTransitionProgress,
+            initialScene,
+            initialOverlays,
+            canChangeScene,
+            canShowOverlay,
+            canHideOverlay,
+            canReplaceOverlay,
+            onTransitionStart,
+            onTransitionEnd,
+            onSnap,
+            deferTransitionProgress,
+            { uiDelegate },
         )
     }
 
     SideEffect {
-        layoutState.transitions = transitions
-        layoutState.motionScheme = motionScheme
+        uiDelegate.transitions = transitions
+        uiDelegate.motionScheme = motionScheme
         layoutState.canChangeScene = canChangeScene
         layoutState.canShowOverlay = canShowOverlay
         layoutState.canHideOverlay = canHideOverlay
         layoutState.canReplaceOverlay = canReplaceOverlay
         layoutState.onTransitionStart = onTransitionStart
         layoutState.onTransitionEnd = onTransitionEnd
+        layoutState.onSnap = onSnap
         layoutState.deferTransitionProgress = deferTransitionProgress
     }
+
     return layoutState
 }
 
@@ -346,21 +514,36 @@ fun rememberMutableSceneTransitionLayoutState(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal class MutableSceneTransitionLayoutStateImpl(
     initialScene: SceneKey,
-    internal var motionScheme: MotionScheme,
-    override var transitions: SceneTransitions = transitions {},
-    initialOverlays: Set<OverlayKey> = emptySet(),
-    internal var canChangeScene: (SceneKey) -> Boolean = { true },
-    internal var canShowOverlay: (OverlayKey) -> Boolean = { true },
-    internal var canHideOverlay: (OverlayKey) -> Boolean = { true },
-    internal var canReplaceOverlay: (from: OverlayKey, to: OverlayKey) -> Boolean = { _, _ ->
-        true
-    },
-    internal var onTransitionStart: (TransitionState.Transition) -> Unit = {},
-    internal var onTransitionEnd: (TransitionState.Transition) -> Unit = {},
+    initialOverlays: Set<OverlayKey> = emptyImmutableArraySet(),
+    internal var canChangeScene: (SceneKey) -> Boolean,
+    internal var canShowOverlay: (OverlayKey) -> Boolean,
+    internal var canHideOverlay: (OverlayKey) -> Boolean,
+    internal var canReplaceOverlay: (from: OverlayKey, to: OverlayKey) -> Boolean,
+    internal var onTransitionStart: (TransitionState.Transition) -> Unit,
+    internal var onTransitionEnd: (TransitionState.Transition) -> Unit,
+    internal var onSnap: (TransitionState.Idle) -> Unit,
     // TODO(b/400688335): Turn on by default and remove this flag before flexiglass is released.
-    internal var deferTransitionProgress: Boolean = false,
-) : MutableSceneTransitionLayoutState {
+    internal var deferTransitionProgress: Boolean,
+    private val uiDelegate: () -> UiDelegate,
+) : MutableSceneTransitionLayoutState, PhaseSafeStlState {
+    interface UiDelegate {
+        val coroutineScope: CoroutineScope
+
+        // TODO(b/450236706): Make this a `val`.
+        var transitions: SceneTransitions
+        val motionScheme: MotionScheme
+
+        // TODO(b/450236706): Make this non nullable
+        val viewRootImpl: ViewRootImpl?
+    }
+
     private val creationThread: Thread = Thread.currentThread()
+
+    /**
+     * A state can be bound to multiple STL. This debugName currently reflects the last STL it was
+     * bound to.
+     */
+    override var debugName: String = "UnboundState"
 
     /**
      * The current [TransitionState]. This list will either be:
@@ -371,19 +554,10 @@ internal class MutableSceneTransitionLayoutStateImpl(
         mutableStateOf(listOf(TransitionState.Idle(initialScene, initialOverlays)))
         private set
 
-    /**
-     * The flattened list of [SharedElementTransformation.Factory] within all the transitions in
-     * [transitionStates].
-     */
-    private val transformationFactoriesWithElevation:
-        List<SharedElementTransformation.Factory> by derivedStateOf {
-        transformationFactoriesWithElevation(transitionStates)
-    }
-
     override val currentScene: SceneKey
         get() = transitionState.currentScene
 
-    override val currentOverlays: Set<OverlayKey>
+    override val currentOverlays: ImmutableArraySet<OverlayKey>
         get() = transitionState.currentOverlays
 
     override val transitionState: TransitionState
@@ -400,8 +574,54 @@ internal class MutableSceneTransitionLayoutStateImpl(
             }
         }
 
+    /** A map between the content and its state */
+    val contentState: SnapshotStateMap<ContentKey, ContentState> = SnapshotStateMap()
+
+    override var phaseSafeTransitionStates: List<TransitionState> by
+        mutableStateOf(transitionStates)
+
+    private var _version: Int? = null
+    override var version: Int
+        get() {
+            StlFlags.cacheElementState.assertInNewMode()
+            return _version
+                ?: error("Version is not initialized. Probably trying to read nestedStl version.")
+        }
+        set(value) {
+            _version = value
+        }
+
+    override fun getNestedState(
+        parentContent: ContentKey,
+        childContent: ContentKey,
+    ): PhaseSafeStlState? {
+        return contentState[parentContent]?.nestedContentToState?.get(childContent)
+    }
+
+    override fun getNestedState(
+        parentContent: ContentKey,
+        elementKey: ElementKey,
+    ): PhaseSafeStlState? {
+        return contentState[parentContent]?.nestedElementToState?.get(elementKey)
+    }
+
+    override val idleRepresentation: TransitionState.Idle by derivedStateOf {
+        StlFlags.redesignElementState.assertInNewMode()
+        val state = phaseSafeTransitionStates.last()
+        TransitionState.Idle(state.currentScene, state.currentOverlays)
+    }
+
     /** The transitions that are finished, i.e. for which [finishTransition] was called. */
     @VisibleForTesting internal val finishedTransitions = mutableSetOf<TransitionState.Transition>()
+
+    var transitions: SceneTransitions
+        get() = uiDelegate().transitions
+        set(value) {
+            uiDelegate().transitions = value
+        }
+
+    val motionScheme: MotionScheme
+        get() = uiDelegate().motionScheme
 
     internal fun checkThread() {
         val current = Thread.currentThread()
@@ -436,18 +656,34 @@ internal class MutableSceneTransitionLayoutStateImpl(
         return transition.isTransitioningFromOrTo(content)
     }
 
+    override fun isCurrentScene(content: SceneKey): Boolean {
+        return transitionState.currentScene == content
+    }
+
+    override fun isInCurrentOverlays(content: OverlayKey): Boolean {
+        return transitionState.currentOverlays.contains(content)
+    }
+
     override fun setTargetScene(
         targetScene: SceneKey,
-        animationScope: CoroutineScope,
+        animationScope: CoroutineScope?,
         transitionKey: TransitionKey?,
     ): Pair<TransitionState.Transition.ChangeScene, Job>? {
         checkThread()
 
+        val animationScope = animationScope ?: uiDelegate().coroutineScope
         return animationScope.animateToScene(
             layoutState = this@MutableSceneTransitionLayoutStateImpl,
             target = targetScene,
             transitionKey = transitionKey,
         )
+    }
+
+    override fun startTransitionImmediately(
+        transition: TransitionState.Transition,
+        chain: Boolean,
+    ): Job {
+        return startTransitionImmediately(uiDelegate().coroutineScope, transition, chain)
     }
 
     override fun startTransitionImmediately(
@@ -466,6 +702,9 @@ internal class MutableSceneTransitionLayoutStateImpl(
         Log.i(TAG, "startTransition(transition=$transition, chain=$chain)")
         checkThread()
 
+        // Notify to VRI that the next frame is going to be expensive.
+        uiDelegate().viewRootImpl?.notifyRendererOfExpensiveFrame("startTransition($transition)")
+
         // Prepare the transition before starting it. This is outside of the try/finally block on
         // purpose because preparing a transition might throw an exception (e.g. if we find multiple
         // specs matching this transition), in which case we want to throw that exception here
@@ -473,12 +712,12 @@ internal class MutableSceneTransitionLayoutStateImpl(
         prepareTransitionBeforeStarting(transition)
 
         try {
-            // Start the transition.
-            startTransitionInternal(transition, chain)
+            // Add the transition to the list of [transitionStates].
+            addTransitionToTransitionStates(transition, chain)
 
             // Run the transition until it is finished.
-            onTransitionStart(transition)
-            transition.runInternal()
+            // We call onTransitionStart() only when the transition is ready.
+            transition.runInternal(onTransitionReady = { onTransitionStart(transition) })
         } finally {
             finishTransition(transition)
             onTransitionEnd(transition)
@@ -495,14 +734,14 @@ internal class MutableSceneTransitionLayoutStateImpl(
         val fromContent = transition.fromContent
         val toContent = transition.toContent
 
-        // Update the transition specs.
-        val spec = transitions.transitionSpec(fromContent, toContent, key = transition.key)
-        transition._cuj = spec.cuj
-        transition.transformationSpec = spec.transformationSpec(transition)
-        transition.previewTransformationSpec = spec.previewTransformationSpec(transition)
+        // Prepare the transition.
+        transition.prepare(transitions.transitionSpec(fromContent, toContent, key = transition.key))
     }
 
-    private fun startTransitionInternal(transition: TransitionState.Transition, chain: Boolean) {
+    private fun addTransitionToTransitionStates(
+        transition: TransitionState.Transition,
+        chain: Boolean,
+    ) {
         when (val currentState = transitionStates.last()) {
             is TransitionState.Idle -> {
                 // Replace [Idle] by [transition].
@@ -612,12 +851,14 @@ internal class MutableSceneTransitionLayoutStateImpl(
 
         check(transitionStates.size == 1)
         check(currentTransitions.isEmpty())
-        transitionStates = listOf(TransitionState.Idle(scene, overlays))
+        val idle = TransitionState.Idle(scene, overlays)
+        transitionStates = listOf(idle)
+        onSnap(idle)
     }
 
     override fun showOverlay(
         overlay: OverlayKey,
-        animationScope: CoroutineScope,
+        animationScope: CoroutineScope?,
         transitionKey: TransitionKey?,
     ) {
         checkThread()
@@ -633,6 +874,7 @@ internal class MutableSceneTransitionLayoutStateImpl(
             replacedTransition: TransitionState.Transition.ShowOrHideOverlay? = null,
             reversed: Boolean = false,
         ) {
+            val animationScope = animationScope ?: uiDelegate().coroutineScope
             animationScope.showOrHideOverlay(
                 layoutState = this@MutableSceneTransitionLayoutStateImpl,
                 overlay = overlay,
@@ -660,7 +902,7 @@ internal class MutableSceneTransitionLayoutStateImpl(
 
     override fun hideOverlay(
         overlay: OverlayKey,
-        animationScope: CoroutineScope,
+        animationScope: CoroutineScope?,
         transitionKey: TransitionKey?,
     ) {
         checkThread()
@@ -676,6 +918,7 @@ internal class MutableSceneTransitionLayoutStateImpl(
             replacedTransition: TransitionState.Transition.ShowOrHideOverlay? = null,
             reversed: Boolean = false,
         ) {
+            val animationScope = animationScope ?: uiDelegate().coroutineScope
             animationScope.showOrHideOverlay(
                 layoutState = this@MutableSceneTransitionLayoutStateImpl,
                 overlay = overlay,
@@ -701,7 +944,7 @@ internal class MutableSceneTransitionLayoutStateImpl(
     override fun replaceOverlay(
         from: OverlayKey,
         to: OverlayKey,
-        animationScope: CoroutineScope,
+        animationScope: CoroutineScope?,
         transitionKey: TransitionKey?,
     ) {
         checkThread()
@@ -721,6 +964,7 @@ internal class MutableSceneTransitionLayoutStateImpl(
             replacedTransition: TransitionState.Transition.ReplaceOverlay? = null,
             reversed: Boolean = false,
         ) {
+            val animationScope = animationScope ?: uiDelegate().coroutineScope
             animationScope.replaceOverlay(
                 layoutState = this@MutableSceneTransitionLayoutStateImpl,
                 fromOverlay = if (reversed) to else from,
@@ -746,42 +990,173 @@ internal class MutableSceneTransitionLayoutStateImpl(
         animate()
     }
 
-    private fun transformationFactoriesWithElevation(
-        transitionStates: List<TransitionState>
-    ): List<SharedElementTransformation.Factory> {
-        return buildList {
-            transitionStates.fastForEach { state ->
-                if (state !is TransitionState.Transition) {
-                    return@fastForEach
-                }
+    override fun toString(): String {
+        return buildString { buildStringTree(sb = this, depth = 0) }
+    }
 
-                state.transformationSpec.transformationMatchers.fastForEach { transformationMatcher
-                    ->
-                    val factory = transformationMatcher.factory
-                    if (
-                        factory is SharedElementTransformation.Factory &&
-                            factory.elevateInContent != null
-                    ) {
-                        add(factory)
+    private fun buildStringTree(sb: StringBuilder, depth: Int) {
+        sb.append("  ".repeat(depth))
+        sb.append("$debugName(currentScene=${currentScene.debugName}")
+        sb.append(", currentOverlays=${currentOverlays.map { it.debugName + ", " }}")
+        sb.append(", transitionStates=$transitionStates)")
+
+        contentState.forEach { (content, state) ->
+            sb.appendLine()
+            sb.append("  ".repeat(depth))
+            sb.append("└─ In content: ${content.debugName}")
+
+            val printedStates = mutableSetOf<PhaseSafeStlState>()
+            state.nestedContentToState.forEach { (_, childState) ->
+                if (printedStates.add(childState)) {
+                    sb.appendLine()
+                    childState.buildStringTree(sb, depth + 2)
+                    sb.appendLine()
+                    sb.append("  ".repeat(depth + 2))
+                    sb.append("Child has content: ")
+                    state.nestedContentToState.forEach { (key, value) ->
+                        if (childState === value) {
+                            sb.append(key.debugName)
+                            sb.append(", ")
+                        }
                     }
+                    sb.setLength(sb.length - 2)
                 }
             }
         }
     }
+}
 
+/**
+ * A [MutableSceneTransitionLayoutState] that can be created outside of UI code and later bound to a
+ * UI.
+ */
+internal class HoistedSceneTransitionLayoutStateImpl(
+    initialScene: SceneKey,
+    initialOverlays: Set<OverlayKey> = emptySet(),
+    canChangeScene: (SceneKey) -> Boolean,
+    canShowOverlay: (OverlayKey) -> Boolean,
+    canHideOverlay: (OverlayKey) -> Boolean,
+    canReplaceOverlay: (from: OverlayKey, to: OverlayKey) -> Boolean,
+    onTransitionStart: (TransitionState.Transition) -> Unit,
+    onTransitionEnd: (TransitionState.Transition) -> Unit,
+    onSnap: (TransitionState.Idle) -> Unit,
+    deferTransitionProgress: Boolean,
+) : HoistedSceneTransitionLayoutState {
     /**
-     * Return whether we might need to elevate [element] (or any element if [element] is `null`) in
-     * [content].
-     *
-     * This is used to compose `Modifier.container()` and `Modifier.drawInContainer()` only when
-     * necessary, for performance.
+     * A [MutableSceneTransitionLayoutState] whose mutation methods should be used only when bound
+     * to a UI, i.e. only when [_uiDelegate] is not `null`.
      */
-    internal fun isElevationPossible(content: ContentKey, element: ElementKey?): Boolean {
-        if (transformationFactoriesWithElevation.isEmpty()) return false
-        return transformationFactoriesWithElevation.fastAny { factory ->
-            factory.elevateInContent == content &&
-                (element == null || factory.matcher.matches(element, content))
+    private val mutableDelegate =
+        MutableSceneTransitionLayoutStateImpl(
+            initialScene,
+            initialOverlays,
+            canChangeScene,
+            canShowOverlay,
+            canHideOverlay,
+            canReplaceOverlay,
+            onTransitionStart,
+            onTransitionEnd,
+            onSnap,
+            deferTransitionProgress,
+            { uiDelegate },
+        )
+
+    private var _uiDelegate: MutableSceneTransitionLayoutStateImpl.UiDelegate? by
+        mutableStateOf(null)
+    private val uiDelegate: MutableSceneTransitionLayoutStateImpl.UiDelegate
+        get() =
+            checkNotNull(_uiDelegate) {
+                "HoistedSceneTransitionLayoutState.uiDelegate was accessed before it was set. " +
+                    "This means that the state was animated before it was bound to a UI."
+            }
+
+    override val uiBoundState: MutableSceneTransitionLayoutState?
+        get() = if (_uiDelegate != null) mutableDelegate else null
+
+    @Composable
+    override fun rememberUiBoundState(
+        transitions: SceneTransitions
+    ): MutableSceneTransitionLayoutStateImpl {
+        val motionScheme = MaterialTheme.motionScheme
+        val localView = LocalView.current
+        val coroutineScope = rememberCoroutineScope()
+        val delegate = remember {
+            object : MutableSceneTransitionLayoutStateImpl.UiDelegate {
+                override val coroutineScope: CoroutineScope = coroutineScope
+                override var transitions: SceneTransitions = transitions
+                override var motionScheme: MotionScheme = motionScheme
+                override val viewRootImpl: ViewRootImpl? = localView.viewRootImpl
+                val localView = localView
+            }
         }
+
+        check(localView == delegate.localView) {
+            "The LocalView of a STL is not expected to change"
+        }
+
+        DisposableEffect(Unit) {
+            check(_uiDelegate == null) {
+                "HoistedSceneTransitionLayoutState.rememberUiBoundState() can be called only once" +
+                    " at a time. If you need to use HoistedSceneTransitionLayoutState with " +
+                    "multiple different STLs, you need to call rememberUiBoundState() once " +
+                    "yourself and pass the returned state to these STLs."
+            }
+            _uiDelegate = delegate
+            onDispose { _uiDelegate = null }
+        }
+
+        SideEffect {
+            delegate.transitions = transitions
+            delegate.motionScheme = motionScheme
+        }
+
+        return mutableDelegate
+    }
+
+    // Note: We have to manually delegate here and we can't use `by` delegation because
+    // [mutableDelegate] is created inside this class.
+    override val currentScene: SceneKey
+        get() = mutableDelegate.currentScene
+
+    override val currentOverlays: ImmutableArraySet<OverlayKey>
+        get() = mutableDelegate.currentOverlays
+
+    override val transitionState: TransitionState
+        get() = mutableDelegate.transitionState
+
+    override val currentTransitions: List<TransitionState.Transition>
+        get() = mutableDelegate.currentTransitions
+
+    override fun isIdle(content: ContentKey?): Boolean {
+        return mutableDelegate.isIdle()
+    }
+
+    override fun isTransitioning(from: ContentKey?, to: ContentKey?): Boolean {
+        return mutableDelegate.isTransitioning()
+    }
+
+    override fun isTransitioningBetween(content: ContentKey, other: ContentKey): Boolean {
+        return mutableDelegate.isTransitioningBetween(content, other)
+    }
+
+    override fun isTransitioningFromOrTo(content: ContentKey): Boolean {
+        return mutableDelegate.isTransitioningFromOrTo(content)
+    }
+
+    override fun isCurrentScene(content: SceneKey): Boolean {
+        return mutableDelegate.isCurrentScene(content)
+    }
+
+    override fun isInCurrentOverlays(content: OverlayKey): Boolean {
+        return mutableDelegate.isInCurrentOverlays(content)
+    }
+
+    override fun snapTo(scene: SceneKey, overlays: Set<OverlayKey>) {
+        return mutableDelegate.snapTo(scene, overlays)
+    }
+
+    override fun toString(): String {
+        return "HoistedSceneTransitionLayoutState(delegate=$mutableDelegate)"
     }
 }
 

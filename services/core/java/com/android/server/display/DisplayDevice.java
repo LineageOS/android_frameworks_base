@@ -19,6 +19,7 @@ package com.android.server.display;
 import static android.view.Surface.ROTATION_270;
 import static android.view.Surface.ROTATION_90;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.graphics.Point;
@@ -34,6 +35,7 @@ import android.view.Surface;
 import android.view.SurfaceControl;
 
 import com.android.server.display.mode.DisplayModeDirector;
+import com.android.server.display.utils.DebugTransactionDetails;
 
 import java.io.PrintWriter;
 import java.util.Arrays;
@@ -45,7 +47,7 @@ import java.util.Arrays;
  * Display devices are guarded by the {@link DisplayManagerService.SyncRoot} lock.
  * </p>
  */
-abstract class DisplayDevice {
+public abstract class DisplayDevice {
     /**
      * Maximum acceptable anisotropy for the output image.
      *
@@ -67,6 +69,7 @@ abstract class DisplayDevice {
     // the display manager service.  The display device shouldn't really be looking at these.
     private int mCurrentLayerStack = -1;
     private int mCurrentFlags = 0;
+    private int mDisplayExclusionMask = 0;
     private int mCurrentOrientation = -1;
     private int mLastDisplayWidth;
     private int mLastDisplayHeight;
@@ -81,16 +84,30 @@ abstract class DisplayDevice {
     // DEBUG STATE: Last device info which was written to the log, or null if none.
     // Do not use for any other purpose.
     DisplayDeviceInfo mDebugLastLoggedDeviceInfo;
-
-    private boolean mIsAnisotropyCorrectionEnabled;
-
-    DisplayDevice(DisplayAdapter displayAdapter, IBinder displayToken, String uniqueId,
+    public DisplayDevice(DisplayAdapter displayAdapter, IBinder displayToken, String uniqueId,
             Context context) {
         mDisplayAdapter = displayAdapter;
         mDisplayToken = displayToken;
         mUniqueId = uniqueId;
         mDisplayDeviceConfig = null;
         mContext = context;
+    }
+
+    static int findUserPreferredModeIdLocked(
+            @Nullable Display.Mode userPreferredMode,
+            Display.Mode[] supportedModes
+    ) {
+        if (userPreferredMode != null) {
+            for (int i = 0; i < supportedModes.length; i++) {
+                Display.Mode supportedMode = supportedModes[i];
+                if (userPreferredMode.matches(supportedMode.getPhysicalWidth(),
+                        supportedMode.getPhysicalHeight(),
+                        supportedMode.getRefreshRate())) {
+                    return supportedMode.getModeId();
+                }
+            }
+        }
+        return Display.Mode.INVALID_MODE_ID;
     }
 
     /**
@@ -158,13 +175,10 @@ abstract class DisplayDevice {
         DisplayDeviceInfo displayDeviceInfo = getDisplayDeviceInfoLocked();
         var width = displayDeviceInfo.width;
         var height = displayDeviceInfo.height;
-        if (mIsAnisotropyCorrectionEnabled && displayDeviceInfo.type == Display.TYPE_EXTERNAL
-                    && displayDeviceInfo.yDpi > 0 && displayDeviceInfo.xDpi > 0) {
-            if (displayDeviceInfo.xDpi > displayDeviceInfo.yDpi * MAX_ANISOTROPY) {
-                height = (int) (height * displayDeviceInfo.xDpi / displayDeviceInfo.yDpi + 0.5);
-            } else if (displayDeviceInfo.xDpi * MAX_ANISOTROPY < displayDeviceInfo.yDpi) {
-                width = (int) (width * displayDeviceInfo.yDpi / displayDeviceInfo.xDpi  + 0.5);
-            }
+        Display.Mode sizeOverrideMode = displayDeviceInfo.getDisplayModeForSizeOverride();
+        if (sizeOverrideMode != null) {
+            width = sizeOverrideMode.getPhysicalWidth();
+            height = sizeOverrideMode.getPhysicalHeight();
         }
         return isRotatedLocked() ? new Point(height, width) : new Point(width, height);
     }
@@ -247,9 +261,20 @@ abstract class DisplayDevice {
     /**
      * Sets the user preferred display mode. Removes the user preferred display mode and sets
      * default display mode as the mode chosen by HAL, if 'mode' is null
-     * Returns true if the mode set by user is supported by the display.
+     * Returns true if the mode set by user is a valid supported mode by the device, and it
+     * changes the current display mode.
      */
-    public void setUserPreferredDisplayModeLocked(Display.Mode mode) { }
+    public boolean setUserPreferredDisplayModeLocked(Display.Mode mode) {
+        return false;
+    }
+
+    /**
+     * Sets the downgraded display mode for external display.
+     * This might happen if userPreferred mode set failed.
+     */
+    public boolean setDowngradedPreferredModeLocked(Display.Mode mode) {
+        return false;
+    }
 
     /**
      * Returns the user preferred display mode.
@@ -268,8 +293,8 @@ abstract class DisplayDevice {
     /**
      * Returns the display mode that was being used when this display was first found by
      * display manager.
-     * @hide
      */
+    @Hide
     public Display.Mode getActiveDisplayModeAtStartLocked() {
         return EMPTY_DISPLAY_MODE;
     }
@@ -344,6 +369,16 @@ abstract class DisplayDevice {
     }
 
     /**
+     * Sets the display exclusion mask while in a transaction.
+     */
+    public final void setDisplayExclusionMaskLocked(SurfaceControl.Transaction t, int mask) {
+        if (mDisplayExclusionMask != mask) {
+            mDisplayExclusionMask = mask;
+            t.setDisplayExclusionMask(mDisplayToken, mask);
+        }
+    }
+
+    /**
      * Sets the display projection while in a transaction.
      *
      * @param orientation defines the display's orientation
@@ -352,10 +387,17 @@ abstract class DisplayDevice {
      * @param displayRect defines where on the display will layerStackRect be
      *            mapped to. displayRect is specified post-orientation, that is
      *            it uses the orientation seen by the end-user
+     * @param debugTransactionDetails optional object to populate filled transaction details to
+     * @param forceProjectionUpdate if true, forces updating the display projection regardless of
+     *                              the local orientation and viewport cache state
      */
     public final void setProjectionLocked(SurfaceControl.Transaction t, int orientation,
-            Rect layerStackRect, Rect displayRect) {
-        if (mCurrentOrientation != orientation
+            Rect layerStackRect, Rect displayRect,
+            @Nullable DebugTransactionDetails debugTransactionDetails,
+            boolean forceProjectionUpdate) {
+        final DisplayDeviceInfo info = getDisplayDeviceInfoLocked();
+        if (forceProjectionUpdate
+                || mCurrentOrientation != orientation
                 || mCurrentLayerStackRect == null
                 || !mCurrentLayerStackRect.equals(layerStackRect)
                 || mCurrentDisplayRect == null
@@ -374,29 +416,39 @@ abstract class DisplayDevice {
 
             t.setDisplayProjection(mDisplayToken,
                     orientation, layerStackRect, displayRect);
+
+            if (debugTransactionDetails != null) {
+                debugTransactionDetails.setProjection(orientation, layerStackRect, displayRect);
+            }
         }
     }
 
     /**
      * Configure transaction with the display size.
      */
-    public void configureDisplaySizeLocked(SurfaceControl.Transaction t) {
+    public void configureDisplaySizeLocked(SurfaceControl.Transaction t,
+            DebugTransactionDetails debugTransactionDetails) {
         DisplayDeviceInfo info = getDisplayDeviceInfoLocked();
         boolean isInstalledRotated = info.installOrientation == ROTATION_90
                 || info.installOrientation == ROTATION_270;
         int displayWidth = isInstalledRotated ? info.height : info.width;
         int displayHeight = isInstalledRotated ? info.width : info.height;
-        setDisplaySizeLocked(t, displayWidth, displayHeight);
+        setDisplaySizeLocked(t, displayWidth, displayHeight, debugTransactionDetails);
     }
 
     /**
      * Sets display size while in a transaction.
      */
-    public final void setDisplaySizeLocked(SurfaceControl.Transaction t, int width, int height) {
+    public final void setDisplaySizeLocked(SurfaceControl.Transaction t, int width, int height,
+            DebugTransactionDetails debugTransactionDetails) {
         if (width != mLastDisplayWidth || height != mLastDisplayHeight) {
             mLastDisplayWidth = width;
             mLastDisplayHeight = height;
             t.setDisplaySize(mDisplayToken, width, height);
+
+            if (debugTransactionDetails != null) {
+                debugTransactionDetails.setDisplaySize(width, height);
+            }
         }
     }
 
@@ -406,7 +458,14 @@ abstract class DisplayDevice {
     public final void setSurfaceLocked(SurfaceControl.Transaction t, Surface surface) {
         if (mCurrentSurface != surface) {
             mCurrentSurface = surface;
-            t.setDisplaySurface(mDisplayToken, surface);
+            try {
+                t.setDisplaySurface(mDisplayToken, surface);
+            } catch (IllegalArgumentException e) {
+                // The native call failed, likely because the buffer producer is no longer valid.
+                // This can happen if the app owning the Surface has died. Prevents DMS crashes.
+                Slog.e(TAG, "Failed to set display surface for " + mUniqueId + ": "
+                        + e.getMessage());
+            }
         }
     }
 
@@ -436,11 +495,9 @@ abstract class DisplayDevice {
 
         viewport.uniqueId = info.uniqueId;
 
-        if (info.address instanceof DisplayAddress.Physical) {
-            viewport.physicalPort = ((DisplayAddress.Physical) info.address).getPort();
-        } else {
-            viewport.physicalPort = null;
-        }
+        final int port = info.address != null ? info.address.getPort()
+                : DisplayAddress.INVALID_PORT;
+        viewport.physicalPort = port != DisplayAddress.INVALID_PORT ? port : null;
     }
 
     /**
@@ -457,11 +514,6 @@ abstract class DisplayDevice {
         pw.println("mCurrentLayerStackRect=" + mCurrentLayerStackRect);
         pw.println("mCurrentDisplayRect=" + mCurrentDisplayRect);
         pw.println("mCurrentSurface=" + mCurrentSurface);
-        pw.println("mIsAnisotropyCorrectionEnabled=" + mIsAnisotropyCorrectionEnabled);
-    }
-
-    void setAnisotropyCorrectionEnabled(boolean enabled) {
-        mIsAnisotropyCorrectionEnabled = enabled;
     }
 
     /**

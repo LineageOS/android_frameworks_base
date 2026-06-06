@@ -27,22 +27,14 @@ class ViewerConfigProtoBuilderTest {
         private val TAG1 = "WM_TEST"
         private val TAG2 = "WM_DEBUG"
 
-        private val TEST1 = ViewerConfigParser.ConfigEntry("test1", LogLevel.INFO.name,
-            TAG1
-        )
-        private val TEST2 = ViewerConfigParser.ConfigEntry("test2", LogLevel.DEBUG.name,
-            TAG2
-        )
+        private val TEST1 = ViewerConfigParser.ConfigEntry("test1", LogLevel.INFO.name, TAG1)
+        private val TEST2 = ViewerConfigParser.ConfigEntry("test2", LogLevel.DEBUG.name, TAG2)
 
         private val GROUP1 = LogGroup("TEST_GROUP", true, true, TAG1, 1)
         private val GROUP2 = LogGroup("DEBUG_GROUP", true, true, TAG2, 2)
         private val GROUP3 = LogGroup("UNUSED_GROUP", true, true, TAG1, 3)
 
-        private val GROUPS = listOf(
-            GROUP1,
-            GROUP2,
-            GROUP3
-        )
+        private val GROUPS = listOf(GROUP1, GROUP2, GROUP3)
 
         private const val PATH = "/tmp/test.java"
     }
@@ -54,10 +46,14 @@ class ViewerConfigProtoBuilderTest {
         val configBuilder = ViewerConfigProtoBuilder()
 
         val logCallRegistry = ProtoLogTool.LogCallRegistry()
-        logCallRegistry.addLogCalls(listOf(
-            LogCall(TEST1.messageString, LogLevel.INFO, GROUP1, PATH, 123),
-            LogCall(TEST2.messageString, LogLevel.INFO, GROUP2, PATH, 456),
-        ))
+        val groupsMap = GROUPS.associateBy { it.name }
+        logCallRegistry.addLogCalls(
+            listOf(
+                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 123),
+                LogCall(TEST2.messageString, LogLevel.INFO, GROUP2.name, PATH, 456),
+            ),
+            groupsMap,
+        )
 
         val rawProto = configBuilder.build(GROUPS, logCallRegistry.getStatements())
 
@@ -71,10 +67,14 @@ class ViewerConfigProtoBuilderTest {
         val configBuilder = ViewerConfigProtoBuilder()
 
         val logCallRegistry = ProtoLogTool.LogCallRegistry()
-        logCallRegistry.addLogCalls(listOf(
-            LogCall(TEST1.messageString, LogLevel.INFO, GROUP1, PATH, 123),
-            LogCall(TEST2.messageString, LogLevel.INFO, GROUP2, PATH, 456),
-        ))
+        val groupsMap = GROUPS.associateBy { it.name }
+        logCallRegistry.addLogCalls(
+            listOf(
+                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 123),
+                LogCall(TEST2.messageString, LogLevel.INFO, GROUP2.name, PATH, 456),
+            ),
+            groupsMap,
+        )
 
         val rawProto = configBuilder.build(GROUPS, logCallRegistry.getStatements())
 

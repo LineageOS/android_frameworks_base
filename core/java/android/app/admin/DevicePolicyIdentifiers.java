@@ -19,6 +19,7 @@ package android.app.admin;
 import static android.app.admin.flags.Flags.FLAG_CROSS_PROFILE_WIDGET_PROVIDER_BULK_APIS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -54,8 +55,6 @@ public final class DevicePolicyIdentifiers {
 
     /**
      * String identifier for {@link DevicePolicyManager#setAuditLogEnabled}.
-     *
-     * @hide
      */
     @SystemApi
     public static final String AUDIT_LOGGING_POLICY = "auditLogging";
@@ -134,40 +133,32 @@ public final class DevicePolicyIdentifiers {
 
     /**
      * String identifier for {@link DevicePolicyManager#setPermittedInputMethods}.
-     *
-     * @hide
      */
     @TestApi
     public static final String PERMITTED_INPUT_METHODS_POLICY = "permittedInputMethods";
 
     /**
      * String identifier for {@link DevicePolicyManager#setPersonalAppsSuspended}.
-     *
-     * @hide
      */
     @TestApi
     public static final String PERSONAL_APPS_SUSPENDED_POLICY = "personalAppsSuspended";
 
     /**
      * String identifier for {@link DevicePolicyManager#setScreenCaptureDisabled}.
-     *
-     * @hide
      */
     @TestApi
     public static final String SCREEN_CAPTURE_DISABLED_POLICY = "screenCaptureDisabled";
 
     /**
      * String identifier for {@link DevicePolicyManager#setTrustAgentConfiguration}.
-     *
-     * @hide
      */
+    @Hide
     public static final String TRUST_AGENT_CONFIGURATION_POLICY = "trustAgentConfiguration";
 
     /**
      * String identifier for {@link DevicePolicyManager#addCrossProfileIntentFilter}.
-     *
-     * @hide
      */
+    @Hide
     public static final String CROSS_PROFILE_INTENT_FILTER_POLICY = "crossProfileIntentFilter";
 
     /**
@@ -206,30 +197,37 @@ public final class DevicePolicyIdentifiers {
 
     /**
      * String identifier for {@link DevicePolicyManager#setManagedProfileContactsAccessPolicy}.
-     *
-     * @hide
      */
+    @Hide
     public static final String MANAGED_PROFILE_CONTACTS_ACCESS_POLICY =
             "managedProfileContactsAccess";
 
     /**
      * String identifier for {@link DevicePolicyManager#setManagedProfileCallerIdAccessPolicy}.
-     *
-     * @hide
      */
+    @Hide
     public static final String MANAGED_PROFILE_CALLER_ID_ACCESS_POLICY =
             "managedProfileCallerIdAccess";
 
     /**
      * String identifier for {@link DevicePolicyManager#setMaximumTimeToLock}.
-     * @hide
      */
+    @Hide
     public static final String MAX_TIME_TO_LOCK_POLICY = "maxTimeToLock";
 
+    /**
+     * String identifier for {@link DevicePolicyManager#setPasswordQuality}.
+     */
+    @Hide
+    public static final String PASSWORD_QUALITY_POLICY = "passwordQuality";
 
     /**
-     * @hide
+     * String identifier for {@link DevicePolicyManager#setCommonCriteriaModeEnabled}
      */
+    @FlaggedApi(android.app.admin.flags.Flags.FLAG_COMMON_CRITERIA_MODE_COEXISTENCE)
+    public static final String COMMON_CRITERIA_MODE_POLICY = "commonCriteriaMode";
+
+    @Hide
     public static final String USER_RESTRICTION_PREFIX = "userRestriction_";
 
     /**

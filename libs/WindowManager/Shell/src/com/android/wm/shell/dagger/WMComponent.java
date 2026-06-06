@@ -16,113 +16,29 @@
 
 package com.android.wm.shell.dagger;
 
-import android.os.HandlerThread;
-
-import androidx.annotation.Nullable;
-
-import com.android.wm.shell.appzoomout.AppZoomOut;
-import com.android.wm.shell.back.BackAnimation;
-import com.android.wm.shell.bubbles.Bubbles;
 import com.android.wm.shell.bubbles.bar.BubbleBarExpandedView;
-import com.android.wm.shell.desktopmode.DesktopMode;
-import com.android.wm.shell.displayareahelper.DisplayAreaHelper;
-import com.android.wm.shell.keyguard.KeyguardTransitions;
-import com.android.wm.shell.onehanded.OneHanded;
-import com.android.wm.shell.pip.Pip;
-import com.android.wm.shell.recents.RecentTasks;
-import com.android.wm.shell.shared.ShellTransitions;
-import com.android.wm.shell.shared.annotations.ShellMainThread;
-import com.android.wm.shell.splitscreen.SplitScreen;
-import com.android.wm.shell.startingsurface.StartingSurface;
-import com.android.wm.shell.sysui.ShellInterface;
-import com.android.wm.shell.taskview.TaskViewFactory;
-import com.android.wm.shell.windowdecor.viewholder.AppHandles;
 
-import java.util.Optional;
-
-import dagger.BindsInstance;
 import dagger.Subcomponent;
 
 /**
- * Dagger Subcomponent for WindowManager.  This class explicitly describes the interfaces exported
- * from the WM component into the SysUI component, and references the specific dependencies
- * provided by its particular device/form-factor SystemUI implementation.
+ * Dagger Subcomponent for WindowManager to be used by handheld form factors, e.g. phone and tablet.
  *
- * <p> ie. {@link WMComponent} includes {@link WMShellModule} and {@code TvWMComponent} includes
- * {@link TvWMShellModule}
+ * <p> This subcomponent may only install modules as well as declare provision and injector methods
+ * that are specific to handheld for factors.
  */
 @WMSingleton
 @Subcomponent(modules = {WMShellModule.class})
-public interface WMComponent {
+public interface WMComponent extends BaseWMComponent {
 
     /**
      * Builder for a WMComponent.
      */
     @Subcomponent.Builder
-    interface Builder {
+    interface Builder extends BaseWMComponent.Builder {
 
-        @BindsInstance
-        Builder setShellMainThread(@Nullable @ShellMainThread HandlerThread t);
-
+        @Override
         WMComponent build();
     }
-
-    /**
-     * Initializes all the WMShell components before starting any of the SystemUI components.
-     */
-    default void init() {
-        getShell().onInit();
-    }
-
-    // Interfaces provided to SysUI
-
-    @WMSingleton
-    ShellInterface getShell();
-
-    @WMSingleton
-    Optional<OneHanded> getOneHanded();
-
-    @WMSingleton
-    Optional<Pip> getPip();
-
-    @WMSingleton
-    Optional<SplitScreen> getSplitScreen();
-
-    @WMSingleton
-    Optional<Bubbles> getBubbles();
-
-    @WMSingleton
-    Optional<TaskViewFactory> getTaskViewFactory();
-
-    @WMSingleton
-    ShellTransitions getShellTransitions();
-
-    @WMSingleton
-    KeyguardTransitions getKeyguardTransitions();
-
-    @WMSingleton
-    Optional<StartingSurface> getStartingSurface();
-
-    @WMSingleton
-    Optional<DisplayAreaHelper> getDisplayAreaHelper();
-
-    @WMSingleton
-    Optional<RecentTasks> getRecentTasks();
-
-    @WMSingleton
-    Optional<BackAnimation> getBackAnimation();
-
-    /**
-     * Optional {@link DesktopMode} component for interacting with desktop mode.
-     */
-    @WMSingleton
-    Optional<DesktopMode> getDesktopMode();
-
-    @WMSingleton
-    Optional<AppZoomOut> getAppZoomOut();
-
-    @WMSingleton
-    Optional<AppHandles> getAppHandles();
 
     // Injector methods to support field injection
 

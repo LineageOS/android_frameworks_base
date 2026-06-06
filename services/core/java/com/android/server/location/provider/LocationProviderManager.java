@@ -48,7 +48,6 @@ import static com.android.server.location.eventlog.LocationEventLog.EVENT_LOG;
 import static java.lang.Math.max;
 import static java.lang.Math.min;
 
-import android.annotation.FlaggedApi;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -456,10 +455,10 @@ public class LocationProviderManager extends
 
             // initialization order is important as there are ordering dependencies
             onLocationPermissionsChanged();
-            if (Flags.updateIsInEmergencyBeforeOnRegister()) {
+            if (!Flags.skipEmergencyCheckWithoutBypass()
+                    || mContext.checkPermission(LOCATION_BYPASS, getIdentity().getPid(),
+                    getIdentity().getUid()) == PERMISSION_GRANTED) {
                 onBypassLocationPermissionsChanged(mIsInEmergency);
-            } else {
-                onBypassLocationPermissionsChanged(mEmergencyHelper.isInEmergency(0));
             }
             mForeground = mAppForegroundHelper.isAppForeground(getIdentity().getUid());
             mProviderLocationRequest = calculateProviderLocationRequest();
@@ -609,7 +608,7 @@ public class LocationProviderManager extends
         boolean onBypassLocationPermissionsChanged(boolean isInEmergency) {
             synchronized (mMultiplexerLock) {
                 boolean bypassPermitted =
-                        Flags.enableLocationBypass() && isInEmergency
+                        isInEmergency
                                 && mContext.checkPermission(
                                 LOCATION_BYPASS, mIdentity.getPid(), mIdentity.getUid())
                                 == PERMISSION_GRANTED;
@@ -1013,7 +1012,7 @@ public class LocationProviderManager extends
 
             // note app ops
             int op =
-                    Flags.enableLocationBypass() && isOnlyBypassPermitted()
+                    isOnlyBypassPermitted()
                             ? AppOpsManager.OP_EMERGENCY_LOCATION
                             : LocationPermissions.asAppOp(getPermissionLevel());
             if (!mAppOpsHelper.noteOpNoThrow(op, getIdentity())) {
@@ -1368,7 +1367,7 @@ public class LocationProviderManager extends
             // lastly - note app ops
             if (fineLocationResult != null) {
                 int op =
-                        Flags.enableLocationBypass() && isOnlyBypassPermitted()
+                        isOnlyBypassPermitted()
                                 ? AppOpsManager.OP_EMERGENCY_LOCATION
                                 : LocationPermissions.asAppOp(getPermissionLevel());
                 if (!mAppOpsHelper.noteOpNoThrow(op, getIdentity())) {
@@ -1694,12 +1693,7 @@ public class LocationProviderManager extends
     /**
      * Provides the optional {@link LocationFudgerCache} for coarsening based on population density.
      */
-    @FlaggedApi(Flags.FLAG_DENSITY_BASED_COARSE_LOCATIONS)
     public void setLocationFudgerCache(LocationFudgerCache cache) {
-        if (!Flags.densityBasedCoarseLocations()) {
-            return;
-        }
-
         mLocationFudger.setLocationFudgerCache(cache);
     }
 
@@ -1852,14 +1846,16 @@ public class LocationProviderManager extends
 
         if (location != null) {
             // lastly - note app ops
-            int op =
-                    (Flags.enableLocationBypass()
-                            && !mLocationPermissionsHelper.hasLocationPermissions(
-                                    permissionLevel, identity)
-                            && mEmergencyHelper.isInEmergency(0)
-                            && mContext.checkPermission(
-                                    LOCATION_BYPASS, identity.getPid(), identity.getUid())
-                            == PERMISSION_GRANTED)
+            int op;
+            op =
+                    (!mLocationPermissionsHelper.hasLocationPermissions(
+                                            permissionLevel, identity)
+                                    && mContext.checkPermission(
+                                                    LOCATION_BYPASS,
+                                                    identity.getPid(),
+                                                    identity.getUid())
+                                            == PERMISSION_GRANTED
+                                    && mEmergencyHelper.isInEmergency(0))
                             ? AppOpsManager.OP_EMERGENCY_LOCATION
                             : LocationPermissions.asAppOp(permissionLevel);
             if (!mAppOpsHelper.noteOpNoThrow(op, identity)) {
@@ -2016,7 +2012,13 @@ public class LocationProviderManager extends
                         identity,
                         new GetCurrentLocationTransport(callback),
                         permissionLevel);
-        registerAndHandleIdentity(callback.asBinder(), registration, () -> {
+        boolean checkEmergency = true;
+        if (Flags.skipEmergencyCheckWithoutBypass()) {
+            checkEmergency = mContext.checkPermission(
+                    LOCATION_BYPASS, identity.getPid(), identity.getUid())
+                    == PERMISSION_GRANTED;
+        }
+        registerAndHandleIdentity(callback.asBinder(), registration, checkEmergency, () -> {
             if (!registration.isActive()) {
                 // if the registration never activated, fail it immediately
                 registration.deliverNull();
@@ -2055,6 +2057,7 @@ public class LocationProviderManager extends
         }
     }
 
+    /** Register a location request with a listener */
     public void registerLocationRequest(LocationRequest request, CallerIdentity identity,
             @PermissionLevel int permissionLevel, ILocationListener listener) {
         LocationListenerRegistration registration = new LocationListenerRegistration(
@@ -2062,22 +2065,36 @@ public class LocationProviderManager extends
                 identity,
                 new LocationListenerTransport(listener),
                 permissionLevel);
-        registerAndHandleIdentity(listener.asBinder(), registration, () -> {});
+        boolean checkEmergency = true;
+        if (Flags.skipEmergencyCheckWithoutBypass()) {
+            checkEmergency = mContext.checkPermission(
+                    LOCATION_BYPASS, identity.getPid(), identity.getUid())
+                    == PERMISSION_GRANTED;
+        }
+        registerAndHandleIdentity(listener.asBinder(), registration, checkEmergency, () -> {});
     }
 
-    public void registerLocationRequest(LocationRequest request, CallerIdentity callerIdentity,
+    /** Register a location request with a PendingIntent */
+    public void registerLocationRequest(LocationRequest request, CallerIdentity identity,
             @PermissionLevel int permissionLevel, PendingIntent pendingIntent) {
         LocationPendingIntentRegistration registration = new LocationPendingIntentRegistration(
                 request,
-                callerIdentity,
+                identity,
                 new LocationPendingIntentTransport(mContext, pendingIntent),
                 permissionLevel);
-        registerAndHandleIdentity(pendingIntent, registration, () -> {});
+        boolean checkEmergency = true;
+        if (Flags.skipEmergencyCheckWithoutBypass()) {
+            checkEmergency = mContext.checkPermission(
+                    LOCATION_BYPASS, identity.getPid(), identity.getUid())
+                    == PERMISSION_GRANTED;
+        }
+        registerAndHandleIdentity(pendingIntent, registration, checkEmergency, () -> {});
     }
 
     private <T> void registerAndHandleIdentity(T key, Registration registration,
+                                               boolean checkEmergency,
                                                Runnable postRegistrationRunnable) {
-        if (Flags.updateIsInEmergencyBeforeOnRegister()) {
+        if (checkEmergency) {
             registration.updateIsInEmergency();
         }
 
@@ -2165,9 +2182,7 @@ public class LocationProviderManager extends
         mAppForegroundHelper.addListener(mAppForegroundChangedListener);
         mLocationPowerSaveModeHelper.addListener(mLocationPowerSaveModeChangedListener);
         mScreenInteractiveHelper.addListener(mScreenInteractiveChangedListener);
-        if (Flags.enableLocationBypass()) {
-            mEmergencyHelper.addOnEmergencyStateChangedListener(mEmergencyStateChangedListener);
-        }
+        mEmergencyHelper.addOnEmergencyStateChangedListener(mEmergencyStateChangedListener);
         mPackageResetHelper.register(mPackageResetResponder);
     }
 
@@ -2187,9 +2202,7 @@ public class LocationProviderManager extends
         mAppForegroundHelper.removeListener(mAppForegroundChangedListener);
         mLocationPowerSaveModeHelper.removeListener(mLocationPowerSaveModeChangedListener);
         mScreenInteractiveHelper.removeListener(mScreenInteractiveChangedListener);
-        if (Flags.enableLocationBypass()) {
-            mEmergencyHelper.removeOnEmergencyStateChangedListener(mEmergencyStateChangedListener);
-        }
+        mEmergencyHelper.removeOnEmergencyStateChangedListener(mEmergencyStateChangedListener);
         mPackageResetHelper.unregister(mPackageResetResponder);
     }
 

@@ -16,6 +16,7 @@
 
 package android.util.apk;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 import java.nio.ByteBuffer;
@@ -23,8 +24,8 @@ import java.nio.ByteBuffer;
 /**
  * APK Signature Scheme v2 block and additional information relevant to verifying the signatures
  * contained in the block against the file.
- * @hide
  */
+@Hide
 public class SignatureInfo {
     /** Contents of APK Signature Scheme v2 block. */
     public final @NonNull ByteBuffer signatureBlock;

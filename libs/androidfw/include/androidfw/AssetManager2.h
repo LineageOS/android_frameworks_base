@@ -14,8 +14,7 @@
  * limitations under the License.
  */
 
-#ifndef ANDROIDFW_ASSETMANAGER2_H_
-#define ANDROIDFW_ASSETMANAGER2_H_
+#pragma once
 
 #include <utils/RefBase.h>
 
@@ -43,6 +42,10 @@ using ApkAssetsCookie = int32_t;
 enum : ApkAssetsCookie {
   kInvalidCookie = -1,
 };
+
+// Right now we have to load the whole XML file into memory, and only then parse the whole thing.
+// Let's limit the maximum allowed file size here to minimize the chances of running out of memory.
+constexpr auto kMaxXmlAssetSize = 1024 * 1024 * 1024;
 
 // Holds a bag that has been merged with its parent, if one exists.
 struct ResolvedBag {
@@ -210,13 +213,14 @@ class AssetManager2 {
   //
   // NOTE: The loaded APKs are searched in reverse order.
   std::unique_ptr<Asset> OpenNonAsset(const std::string& filename, Asset::AccessMode mode,
-                                      ApkAssetsCookie* out_cookie = nullptr) const;
+                                      ApkAssetsCookie* out_cookie = nullptr,
+                                      int64_t max_size = -1) const;
 
   // Opens a file in the APK specified by `cookie`. `mode` controls how the file is opened.
   // This is typically used to open a specific AndroidManifest.xml, or a binary XML file
   // referenced by a resource lookup with GetResource().
   std::unique_ptr<Asset> OpenNonAsset(const std::string& filename, ApkAssetsCookie cookie,
-                                      Asset::AccessMode mode) const;
+                                      Asset::AccessMode mode, int64_t max_size = -1) const;
 
   // Returns the resource id of parent style of the specified theme.
   //
@@ -409,7 +413,12 @@ class AssetManager2 {
       std::vector<ConfiguredOverlay> overlays_;
 
       // A library reference table that contains build-package ID to runtime-package ID mappings.
-      std::shared_ptr<DynamicRefTable> dynamic_ref_table = std::make_shared<DynamicRefTable>();
+      std::shared_ptr<DynamicRefTable> dynamic_ref_table;
+
+      explicit PackageGroup(std::shared_ptr<DynamicRefTable> ref_table = {})
+          : dynamic_ref_table(ref_table ? std::move(ref_table)
+                                        : std::make_shared<DynamicRefTable>()) {
+      }
   };
 
   // Finds the best entry for `resid` from the set of ApkAssets. The entry can be a simple
@@ -449,13 +458,38 @@ class AssetManager2 {
   // This should always be called when mutating the AssetManager's configuration or ApkAssets set.
   void RebuildFilterList();
 
+  using AssetsSet = std::set<ApkAssetsPtr>;
+
   // Retrieves the APK paths of overlays that overlay non-system packages.
-  std::set<ApkAssetsPtr> GetNonSystemOverlays() const;
+  AssetsSet GetNonSystemOverlays() const;
+
+  // Checks if the package is a system-only package (a system package itself, or and overlay
+  // that only targets resources in system packages).
+  bool IsSystemPackage(const ConfiguredPackage& package, ApkAssetsCookie cookie,
+                       const AssetsSet& non_system_overlays) const;
+
+  struct EnabledBagEntry {
+    ResTable_map map;
+
+    // Even though this struct is only for entries that are enabled, it is important to know
+    // if the entry was flagged so they override unflagged values.
+    bool has_flag;
+  };
+
+  base::expected<std::vector<EnabledBagEntry>, NullOrIOError> GetEnabledBagEntries(
+      const FindEntryResult& entry, incfs::verified_map_ptr<ResTable_map_entry> map) const;
+
+  bool IsEnabled(const ResTable_flagged_map& flagged_entry, ApkAssetsCookie cookie) const;
 
   // AssetManager2::GetBag(resid) wraps this function to track which resource ids have already
   // been seen while traversing bag parents.
   base::expected<const ResolvedBag*, NullOrIOError> GetBag(
       uint32_t resid, std::vector<uint32_t>& child_resids) const;
+
+
+
+  base::expected<ResolvedBag::Entry, NullOrIOError> ResolveBagEntry(
+      const FindEntryResult& entry, uint32_t resid, const ResTable_map* child_map) const;
 
   // Finish an operation that was running with the current asset manager, and clean up the
   // promoted apk assets when the last operation ends.
@@ -634,5 +668,3 @@ inline const ResolvedBag::Entry* end(const ResolvedBag* bag) {
 }
 
 }  // namespace android
-
-#endif /* ANDROIDFW_ASSETMANAGER2_H_ */

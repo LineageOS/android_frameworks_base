@@ -17,14 +17,13 @@
 
 package android.filterfw.format;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.filterfw.core.FrameFormat;
 import android.filterfw.core.MutableFrameFormat;
 import android.graphics.Bitmap;
 
-/**
- * @hide
- */
+@Hide
 public class ImageFormat {
 
     public static final String COLORSPACE_KEY = "colorspace";

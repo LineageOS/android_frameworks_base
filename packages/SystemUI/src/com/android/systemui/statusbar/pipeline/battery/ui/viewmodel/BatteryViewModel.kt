@@ -17,26 +17,26 @@
 package com.android.systemui.statusbar.pipeline.battery.ui.viewmodel
 
 import android.content.Context
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.text.TextStyle
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.core.StatusBarConnectedDisplays
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.Charging
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.Defend
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.PowerSave
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.Unknown
 import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryInteractor
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryColors
-import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryFrame
 import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
-import java.text.NumberFormat
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -49,36 +49,13 @@ sealed class BatteryViewModel(
     val interactor: BatteryInteractor,
     shouldShowPercent: Flow<Boolean>,
     @Application context: Context,
-) : ExclusiveActivatable() {
-    protected val hydrator: Hydrator = Hydrator("BatteryViewModel.hydrator")
+) : HydratedActivatable() {
 
-    val batteryFrame = BatteryFrame.pathSpec
-    val innerWidth = BatteryFrame.innerWidth
-    val innerHeight = BatteryFrame.innerHeight
+    val level by interactor.level.hydratedStateOf(initialValue = 0)
 
-    val level by
-        hydrator.hydratedStateOf(traceName = "level", initialValue = 0, source = interactor.level)
+    val isFull by interactor.isFull.hydratedStateOf(initialValue = false)
 
-    val isFull by
-        hydrator.hydratedStateOf(
-            traceName = "isFull",
-            initialValue = false,
-            source = interactor.isFull,
-        )
-
-    val isCharging: Boolean by
-        hydrator.hydratedStateOf(
-            traceName = "isCharging",
-            initialValue = false,
-            source = interactor.isCharging,
-        )
-
-    val isBatteryPercentSettingEnabled: Boolean by
-        hydrator.hydratedStateOf(
-            traceName = "isBatteryPercentSettingEnabled",
-            initialValue = interactor.isBatteryPercentSettingEnabled.value,
-            source = interactor.isBatteryPercentSettingEnabled,
-        )
+    val isCharging: Boolean by interactor.isCharging.hydratedStateOf(initialValue = false)
 
     /** A [List<BatteryGlyph>] representation of the current [level] */
     private val levelGlyphs: Flow<List<BatteryGlyph>> =
@@ -97,12 +74,7 @@ sealed class BatteryViewModel(
      * For everything except the BatteryNextToPercentViewModel, this is the glyphs of the battery
      * percent
      */
-    open val glyphList: List<BatteryGlyph> by
-        hydrator.hydratedStateOf(
-            traceName = "glyphList",
-            initialValue = emptyList(),
-            source = _glyphList,
-        )
+    open val glyphList: List<BatteryGlyph> by _glyphList.hydratedStateOf(initialValue = emptyList())
 
     /** The current attribution, if any */
     protected val attributionGlyph: Flow<BatteryGlyph?> =
@@ -120,12 +92,7 @@ sealed class BatteryViewModel(
             }
         }
 
-    val attribution: BatteryGlyph? by
-        hydrator.hydratedStateOf(
-            traceName = "attribution",
-            initialValue = null,
-            source = attributionGlyph,
-        )
+    val attribution: BatteryGlyph? by attributionGlyph.hydratedStateOf(initialValue = null)
 
     private val _colorProfile: Flow<ColorProfile> =
         combine(interactor.batteryAttributionType, interactor.isCritical) { attr, isCritical ->
@@ -160,79 +127,62 @@ sealed class BatteryViewModel(
 
     /** For the current battery state, what is the relevant color profile to use */
     val colorProfile: ColorProfile by
-        hydrator.hydratedStateOf(
-            traceName = "colorProfile",
+        _colorProfile.hydratedStateOf(
             initialValue =
                 ColorProfile(
                     dark = BatteryColors.DarkTheme.Default,
                     light = BatteryColors.LightTheme.Default,
-                ),
-            source = _colorProfile,
+                )
         )
 
     val contentDescription: ContentDescription by
-        hydrator.hydratedStateOf(
-            traceName = "contentDescription",
-            initialValue = ContentDescription.Loaded(null),
-            source =
-                combine(interactor.batteryAttributionType, interactor.level) { attr, level ->
-                    when (attr) {
-                        Defend -> {
-                            val descr =
-                                context.getString(
-                                    R.string.accessibility_battery_level_charging_paused,
-                                    level,
-                                )
+        combine(interactor.batteryAttributionType, interactor.level) { attr, level ->
+                when (attr) {
+                    Defend -> {
+                        val descr =
+                            context.getString(
+                                R.string.accessibility_battery_level_charging_paused,
+                                level,
+                            )
 
-                            ContentDescription.Loaded(descr)
-                        }
-                        Charging -> {
-                            val descr =
-                                context.getString(
-                                    R.string.accessibility_battery_level_charging,
-                                    level,
-                                )
-                            ContentDescription.Loaded(descr)
-                        }
-                        PowerSave -> {
-                            val descr =
-                                context.getString(
-                                    R.string.accessibility_battery_level_battery_saver_with_percent,
-                                    level,
-                                )
-                            ContentDescription.Loaded(descr)
-                        }
-                        Unknown -> {
-                            val descr = context.getString(R.string.accessibility_battery_unknown)
-                            ContentDescription.Loaded(descr)
-                        }
-                        else -> {
-                            val descr =
-                                context.getString(R.string.accessibility_battery_level, level)
-                            ContentDescription.Loaded(descr)
-                        }
+                        ContentDescription.Loaded(descr)
                     }
-                },
-        )
+                    Charging -> {
+                        val descr =
+                            context.getString(R.string.accessibility_battery_level_charging, level)
+                        ContentDescription.Loaded(descr)
+                    }
+                    PowerSave -> {
+                        val descr =
+                            context.getString(
+                                R.string.accessibility_battery_level_battery_saver_with_percent,
+                                level,
+                            )
+                        ContentDescription.Loaded(descr)
+                    }
+                    Unknown -> {
+                        val descr = context.getString(R.string.accessibility_battery_unknown)
+                        ContentDescription.Loaded(descr)
+                    }
+                    else -> {
+                        val descr = context.getString(R.string.accessibility_battery_level, level)
+                        ContentDescription.Loaded(descr)
+                    }
+                }
+            }
+            .hydratedStateOf(initialValue = ContentDescription.Loaded(null))
 
     /** For use in the shade, where we might need to show an estimate */
     val batteryTimeRemainingEstimate: String? by
-        hydrator.hydratedStateOf(
-            traceName = "timeRemainingEstimate",
-            initialValue = null,
-            source =
-                interactor.isCharging.flatMapLatest { charging ->
-                    if (charging) {
-                        flowOf(null)
-                    } else {
-                        interactor.batteryTimeRemainingEstimate
-                    }
-                },
-        )
-
-    override suspend fun onActivated(): Nothing {
-        hydrator.activate()
-    }
+        interactor.isCharging
+            .flatMapLatest { charging ->
+                if (charging) {
+                    flowOf(null)
+                } else {
+                    interactor.batteryTimeRemainingEstimate
+                }
+            }
+            .hydratedStateOf(traceName = "timeRemainingEstimate", initialValue = null)
 
     /** Base factory class so implementations can take any kind of view model */
     interface Factory {
@@ -297,19 +247,16 @@ sealed class BatteryViewModel(
 
     companion object {
         /**
-         * Status bar battery height, based on a 26.5x13 base canvas. Defined in [sp] so that the
-         * icon properly scales when the font size changes (consistent with other status bar icons)
+         * [TextStyle] for status bar battery text [Composable]s. The size of this text will scale
+         * consistent with display size changes
          */
-        fun getStatusBarBatteryHeight(context: Context): TextUnit {
-            return if (StatusBarConnectedDisplays.isEnabled) {
-                (13 * getScaleFactor(context)).sp
-            } else {
-                13.sp
-            }
-        }
-
-        private fun getScaleFactor(context: Context): Float {
-            return context.resources.getFloat(R.dimen.status_bar_icon_scale_factor)
+        @OptIn(ExperimentalMaterial3ExpressiveApi::class) // Required for bodyMediumEmphasized style
+        @Composable
+        fun getStatusBarBatteryTextStyle(): TextStyle {
+            val scaleFactor =
+                LocalContext.current.resources.getFloat(R.dimen.status_bar_icon_scale_factor)
+            val baseStyle = MaterialTheme.typography.bodyMediumEmphasized
+            return baseStyle.copy(fontSize = baseStyle.fontSize * scaleFactor)
         }
 
         /** Resource id used to identify battery composable view in SysUI tests */
@@ -331,45 +278,6 @@ sealed class BatteryViewModel(
                 '9' -> BatteryGlyph.Nine
                 else -> throw IllegalArgumentException("cannot make glyph from char ($this)")
             }
-    }
-}
-
-/**
- * BatteryViewModel that only exposes the attribution as a glyph. The percentage is expected to be
- * displayed next to it in a text view
- */
-class BatteryNextToPercentViewModel
-@AssistedInject
-constructor(interactor: BatteryInteractor, @Application context: Context) :
-    BatteryViewModel(interactor = interactor, shouldShowPercent = flowOf(true), context = context) {
-
-    val batteryPercent: String? by
-        hydrator.hydratedStateOf(
-            traceName = "batteryPercent",
-            initialValue = null,
-            source =
-                interactor.level.map { level ->
-                    if (level == null) {
-                        null
-                    } else {
-                        NumberFormat.getPercentInstance().format(level / 100f)
-                    }
-                },
-        )
-
-    private val _attributionAsList: Flow<List<BatteryGlyph>> =
-        attributionGlyph.map { it?.let { listOf(it) } ?: emptyList() }
-
-    override val glyphList: List<BatteryGlyph> by
-        hydrator.hydratedStateOf(
-            traceName = "glyphList",
-            initialValue = emptyList(),
-            source = _attributionAsList,
-        )
-
-    @AssistedFactory
-    interface Factory : BatteryViewModel.Factory {
-        override fun create(): BatteryNextToPercentViewModel
     }
 }
 

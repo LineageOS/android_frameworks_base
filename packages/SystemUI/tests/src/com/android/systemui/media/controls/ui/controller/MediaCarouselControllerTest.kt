@@ -21,6 +21,7 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.database.ContentObserver
 import android.os.LocaleList
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.provider.Settings
 import android.security.Flags.FLAG_SECURE_LOCK_DEVICE
@@ -29,21 +30,16 @@ import android.util.MathUtils.abs
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
-import com.android.compose.animation.scene.ObservableTransitionState
-import com.android.compose.animation.scene.SceneKey
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
 import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
+import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.flags.DisableSceneContainer
-import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.keyguard.data.repository.fakeDeviceEntryFingerprintAuthRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.keyguard.shared.model.KeyguardState
-import com.android.systemui.keyguard.shared.model.SuccessFingerprintAuthenticationStatus
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
@@ -54,22 +50,16 @@ import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.controls.ui.controller.MediaHierarchyManager.Companion.LOCATION_QS
 import com.android.systemui.media.controls.ui.view.MediaHostState
 import com.android.systemui.media.controls.ui.view.MediaScrollView
-import com.android.systemui.media.controls.ui.viewmodel.mediaCarouselViewModel
 import com.android.systemui.media.controls.util.MediaUiEventLogger
+import com.android.systemui.media.remedia.shared.flag.MediaControlsInComposeFlag
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.qs.PageIndicator
 import com.android.systemui.res.R
-import com.android.systemui.scene.data.repository.Idle
-import com.android.systemui.scene.data.repository.setSceneTransition
-import com.android.systemui.scene.domain.interactor.sceneInteractor
-import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.securelockdevice.data.repository.fakeSecureLockDeviceRepository
 import com.android.systemui.securelockdevice.domain.interactor.secureLockDeviceInteractor
-import com.android.systemui.statusbar.featurepods.media.domain.interactor.mediaControlChipInteractor
-import com.android.systemui.statusbar.notification.collection.provider.OnReorderingAllowedListener
-import com.android.systemui.statusbar.notification.collection.provider.VisualStabilityProvider
 import com.android.systemui.statusbar.policy.ConfigurationController
+import com.android.systemui.statusbar.quickactions.media.domain.interactor.mediaControlChipInteractor
 import com.android.systemui.testKosmos
 import com.android.systemui.util.concurrency.FakeExecutor
 import com.android.systemui.util.settings.GlobalSettings
@@ -80,8 +70,6 @@ import java.util.Locale
 import javax.inject.Provider
 import junit.framework.Assert.assertEquals
 import junit.framework.Assert.assertTrue
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -93,6 +81,7 @@ import org.mockito.Captor
 import org.mockito.Mock
 import org.mockito.Mockito.anyLong
 import org.mockito.Mockito.atLeast
+import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.floatThat
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
@@ -113,15 +102,16 @@ private const val PLAYING_LOCAL = "playing local"
 @SmallTest
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 @RunWith(AndroidJUnit4::class)
+@DisableSceneContainer
+@DisableFlags(Flags.FLAG_MEDIA_CONTROLS_IN_COMPOSE)
 class MediaCarouselControllerTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val testDispatcher = kosmos.testDispatcher
     private val secureSettings = kosmos.fakeSettings
 
     @Mock lateinit var mediaControlPanelFactory: Provider<MediaControlPanel>
-    @Mock lateinit var mediaViewControllerFactory: Provider<MediaViewController>
     @Mock lateinit var panel: MediaControlPanel
-    @Mock lateinit var visualStabilityProvider: VisualStabilityProvider
+    @Mock lateinit var mediaReorderController: MediaReorderController
     @Mock lateinit var mediaHostStatesManager: MediaHostStatesManager
     @Mock lateinit var mediaHostState: MediaHostState
     @Mock lateinit var activityStarter: ActivityStarter
@@ -140,7 +130,7 @@ class MediaCarouselControllerTest : SysuiTestCase() {
     @Captor lateinit var listener: ArgumentCaptor<MediaDataManager.Listener>
     @Captor
     lateinit var configListener: ArgumentCaptor<ConfigurationController.ConfigurationListener>
-    @Captor lateinit var visualStabilityCallback: ArgumentCaptor<OnReorderingAllowedListener>
+    @Captor lateinit var reorderCallback: ArgumentCaptor<() -> Unit>
     @Captor lateinit var keyguardCallback: ArgumentCaptor<KeyguardUpdateMonitorCallback>
     @Captor lateinit var hostStateCallback: ArgumentCaptor<MediaHostStatesManager.Callback>
     @Captor lateinit var settingsObserverCaptor: ArgumentCaptor<ContentObserver>
@@ -165,11 +155,10 @@ class MediaCarouselControllerTest : SysuiTestCase() {
                 applicationScope = kosmos.applicationCoroutineScope,
                 context = context,
                 mediaControlPanelFactory = mediaControlPanelFactory,
-                visualStabilityProvider = visualStabilityProvider,
+                mediaReorderController = mediaReorderController,
                 mediaHostStatesManager = mediaHostStatesManager,
                 activityStarter = activityStarter,
                 systemClock = clock,
-                mainDispatcher = kosmos.testDispatcher,
                 uiExecutor = uiExecutor,
                 bgExecutor = bgExecutor,
                 backgroundDispatcher = testDispatcher,
@@ -183,15 +172,14 @@ class MediaCarouselControllerTest : SysuiTestCase() {
                 keyguardTransitionInteractor = kosmos.keyguardTransitionInteractor,
                 globalSettings = globalSettings,
                 secureSettings = secureSettings,
-                mediaCarouselViewModel = kosmos.mediaCarouselViewModel,
-                mediaViewControllerFactory = mediaViewControllerFactory,
-                deviceEntryInteractor = kosmos.deviceEntryInteractor,
                 mediaControlChipInteractor = kosmos.mediaControlChipInteractor,
                 secureLockDeviceInteractor = { kosmos.secureLockDeviceInteractor },
+                bgScope = kosmos.applicationCoroutineScope,
             )
         verify(configurationController).addCallback(capture(configListener))
-        verify(visualStabilityProvider)
-            .addPersistentReorderingAllowedListener(capture(visualStabilityCallback))
+        if (!MediaControlsInComposeFlag.isEnabled) {
+            verify(mediaReorderController).setCallback(capture(reorderCallback))
+        }
         verify(keyguardUpdateMonitor).registerCallback(capture(keyguardCallback))
         verify(mediaHostStatesManager).addCallback(capture(hostStateCallback))
         whenever(mediaControlPanelFactory.get()).thenReturn(panel)
@@ -357,15 +345,14 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         }
 
         for ((index, key) in MediaPlayerData.playerKeys().withIndex()) {
-            assertEquals(expected.get(index).first, key.data.notificationKey)
+            assertEquals(expected[index].first, key.data.notificationKey)
         }
 
         for ((index, key) in MediaPlayerData.visiblePlayerKeys().withIndex()) {
-            assertEquals(expected.get(index).first, key.data.notificationKey)
+            assertEquals(expected[index].first, key.data.notificationKey)
         }
     }
 
-    @DisableSceneContainer
     @Test
     fun testPlayingExistingMediaPlayerFromCarousel_visibleMediaPlayersNotUpdated() {
         verify(mediaDataManager).addListener(capture(listener))
@@ -406,7 +393,75 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         )
     }
 
-    @DisableSceneContainer
+    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_UI)
+    @Test
+    fun testChangingPlayerKeys_visibleMediaPlayersUpdated() {
+        verify(mediaDataManager).addListener(capture(listener))
+
+        val key1 = "key1"
+        val key2 = "key2"
+        val key3 = "key3"
+        val newKey = "newKey"
+
+        MediaPlayerData.addMediaPlayer(
+            key1,
+            DATA.copy(
+                active = true,
+                isPlaying = true,
+                playbackLocation = MediaData.PLAYBACK_LOCAL,
+                resumption = false,
+                notificationKey = key1,
+            ),
+            panel,
+            clock,
+        )
+
+        MediaPlayerData.addMediaPlayer(
+            key2,
+            DATA.copy(
+                active = true,
+                isPlaying = false,
+                playbackLocation = MediaData.PLAYBACK_LOCAL,
+                resumption = true,
+                notificationKey = key2,
+            ),
+            panel,
+            clock,
+        )
+
+        MediaPlayerData.addMediaPlayer(
+            key3,
+            DATA.copy(
+                active = true,
+                isPlaying = false,
+                playbackLocation = MediaData.PLAYBACK_LOCAL,
+                resumption = true,
+                notificationKey = key1,
+            ),
+            panel,
+            clock,
+        )
+
+        assertEquals(listOf(key1, key2, key3), MediaPlayerData.visiblePlayerKeys().map { it.key })
+
+        // Replacing key2 with newKey.
+        listener.value.onMediaDataLoaded(
+            key = newKey,
+            oldKey = key2,
+            data =
+                DATA.copy(
+                    active = true,
+                    isPlaying = false,
+                    playbackLocation = MediaData.PLAYBACK_LOCAL,
+                    resumption = false,
+                ),
+        )
+        runAllReady()
+
+        // newKey has the same position as key2 used to have.
+        assertEquals(listOf(key1, newKey, key3), MediaPlayerData.visiblePlayerKeys().map { it.key })
+    }
+
     @Test
     fun testSwipeDismiss_logged() {
         mediaCarouselController.mediaCarouselScrollHandler.dismissCallback.invoke()
@@ -452,17 +507,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         )
         bgExecutor.runAllReady()
         verify(logger).logCarouselPosition(MediaHierarchyManager.LOCATION_LOCKSCREEN)
-    }
-
-    @Test
-    fun testLocationChangeDream_logged() {
-        mediaCarouselController.onDesiredLocationChanged(
-            MediaHierarchyManager.LOCATION_DREAM_OVERLAY,
-            mediaHostState,
-            animate = false,
-        )
-        bgExecutor.runAllReady()
-        verify(logger).logCarouselPosition(MediaHierarchyManager.LOCATION_DREAM_OVERLAY)
     }
 
     @Test
@@ -529,13 +573,11 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         verify(pageIndicator).alpha = floatThat { abs(it - 1.0F) < delta }
     }
 
-    @DisableSceneContainer
     @Test
     fun testOnConfigChanged_playersAreAddedBack() {
         testConfigurationChange { configListener.value.onConfigChanged(Configuration()) }
     }
 
-    @DisableSceneContainer
     @Test
     fun testOnUiModeChanged_playersAreAddedBack() {
         testConfigurationChange(configListener.value::onUiModeChanged)
@@ -545,7 +587,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         verify(pageIndicator, times(2)).setNumPages(any())
     }
 
-    @DisableSceneContainer
     @Test
     fun testOnDensityOrFontScaleChanged_playersAreAddedBack() {
         testConfigurationChange(configListener.value::onDensityOrFontScaleChanged)
@@ -556,7 +597,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         verify(pageIndicator, times(4)).setNumPages(any())
     }
 
-    @DisableSceneContainer
     @Test
     fun testOnThemeChanged_playersAreAddedBack() {
         testConfigurationChange(configListener.value::onThemeChanged)
@@ -566,7 +606,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         verify(pageIndicator, times(2)).setNumPages(any())
     }
 
-    @DisableSceneContainer
     @Test
     fun testOnLocaleListChanged_playersAreAddedBack() {
         context.resources.configuration.setLocales(LocaleList(Locale.US, Locale.UK, Locale.CANADA))
@@ -607,28 +646,41 @@ class MediaCarouselControllerTest : SysuiTestCase() {
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
     @Test
-    fun testOnSecureLockDeviceMode_hideMediaCarousel() {
-        kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
-        mediaCarouselController.mediaCarousel = mediaCarousel
+    fun testOnSecureLockDeviceMode_hideMediaCarousel() =
+        kosmos.testScope.runTest {
+            val isSecureLockDeviceEnabled by
+                collectLastValue(kosmos.secureLockDeviceInteractor.isSecureLockDeviceEnabled)
 
-        keyguardCallback.value.onStrongAuthStateChanged(context.userId)
+            kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceEnabled()
+            runCurrent()
 
-        verify(mediaCarousel).visibility = View.GONE
-    }
+            assertThat(isSecureLockDeviceEnabled).isTrue()
+
+            mediaCarouselController.mediaCarousel = mediaCarousel
+            keyguardCallback.value.onStrongAuthStateChanged(context.userId)
+
+            verify(mediaCarousel).visibility = View.GONE
+        }
 
     @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
     @Test
-    fun testOnSecureLockDeviceModeOff_showMediaCarousel() {
-        kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceDisabled()
-        whenever(keyguardUpdateMonitor.isUserUnlocked(context.userId)).thenReturn(true)
-        mediaCarouselController.mediaCarousel = mediaCarousel
+    fun testOnSecureLockDeviceModeOff_showMediaCarousel() =
+        kosmos.testScope.runTest {
+            val isSecureLockDeviceEnabled by
+                collectLastValue(kosmos.secureLockDeviceInteractor.isSecureLockDeviceEnabled)
 
-        keyguardCallback.value.onStrongAuthStateChanged(context.userId)
+            kosmos.fakeSecureLockDeviceRepository.onSecureLockDeviceDisabled()
+            runCurrent()
 
-        verify(mediaCarousel).visibility = View.VISIBLE
-    }
+            assertThat(isSecureLockDeviceEnabled).isFalse()
 
-    @DisableSceneContainer
+            whenever(keyguardUpdateMonitor.isUserUnlocked(context.userId)).thenReturn(true)
+            mediaCarouselController.mediaCarousel = mediaCarousel
+            keyguardCallback.value.onStrongAuthStateChanged(context.userId)
+
+            verify(mediaCarousel).visibility = View.VISIBLE
+        }
+
     @Test
     fun testKeyguardGone_showMediaCarousel() =
         kosmos.testScope.runTest {
@@ -646,30 +698,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
             verify(mediaCarousel, atLeast(1)).visibility = View.VISIBLE
             assertEquals(true, updatedVisibility)
             assertEquals(false, mediaCarouselController.isLockedAndHidden())
-
-            job.cancel()
-        }
-
-    @EnableSceneContainer
-    @Test
-    fun testKeyguardGone_showMediaCarousel_scene_container() =
-        kosmos.testScope.runTest {
-            var updatedVisibility = false
-            mediaCarouselController.updateHostVisibility = { updatedVisibility = true }
-            mediaCarouselController.mediaCarousel = mediaCarousel
-            kosmos.sceneInteractor.snapToScene(Scenes.Lockscreen, "")
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setAuthenticationStatus(
-                SuccessFingerprintAuthenticationStatus(0, true)
-            )
-            runCurrent()
-
-            val job = mediaCarouselController.listenForAnyStateToGoneKeyguardTransition(this)
-
-            kosmos.sceneInteractor.changeScene(Scenes.Gone, "")
-            kosmos.setSceneTransition(Idle(Scenes.Gone))
-
-            verify(mediaCarousel, atLeast(1)).visibility = View.VISIBLE
-            assertEquals(true, updatedVisibility)
 
             job.cancel()
         }
@@ -758,75 +786,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         }
     }
 
-    @EnableSceneContainer
-    @Test
-    fun deviceEntered_mediaAllowed_notLockedAndHidden() {
-        kosmos.testScope.runTest {
-            val settingsJob =
-                mediaCarouselController.listenForLockscreenSettingChanges(
-                    kosmos.applicationCoroutineScope
-                )
-            secureSettings.putBool(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, true)
-            setDeviceEntered(true)
-
-            assertEquals(false, mediaCarouselController.isLockedAndHidden())
-
-            settingsJob.cancel()
-        }
-    }
-
-    @EnableSceneContainer
-    @Test
-    fun deviceEntered_mediaNotAllowed_notLockedAndHidden() {
-        kosmos.testScope.runTest {
-            val settingsJob =
-                mediaCarouselController.listenForLockscreenSettingChanges(
-                    kosmos.applicationCoroutineScope
-                )
-            secureSettings.putBool(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, false)
-            setDeviceEntered(true)
-
-            assertEquals(false, mediaCarouselController.isLockedAndHidden())
-
-            settingsJob.cancel()
-        }
-    }
-
-    @EnableSceneContainer
-    @Test
-    fun deviceNotEntered_mediaAllowed_notLockedAndHidden() {
-        kosmos.testScope.runTest {
-            val settingsJob =
-                mediaCarouselController.listenForLockscreenSettingChanges(
-                    kosmos.applicationCoroutineScope
-                )
-            secureSettings.putBool(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, true)
-            setDeviceEntered(false)
-
-            assertEquals(false, mediaCarouselController.isLockedAndHidden())
-
-            settingsJob.cancel()
-        }
-    }
-
-    @EnableSceneContainer
-    @Test
-    fun deviceNotEntered_mediaNotAllowed_lockedAndHidden() {
-        kosmos.testScope.runTest {
-            val settingsJob =
-                mediaCarouselController.listenForLockscreenSettingChanges(
-                    kosmos.applicationCoroutineScope
-                )
-            secureSettings.putBool(Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN, false)
-            setDeviceEntered(false)
-
-            assertEquals(true, mediaCarouselController.isLockedAndHidden())
-
-            settingsJob.cancel()
-        }
-    }
-
-    @DisableSceneContainer
     @Test
     fun testInvisibleToUserAndExpanded_playersNotListening() {
         // Add players to carousel.
@@ -848,7 +807,67 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         verify(panel, times(MediaPlayerData.players().size)).listening = false
     }
 
-    @DisableSceneContainer
+    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_UI)
+    @Test
+    fun testOnCarouselBecomesVisible_requestsSuggestion() {
+        mediaCarouselController.mediaCarouselScrollHandler.visibleToUser = true
+        addPlayer(playerId = "player1")
+        addPlayer(playerId = "player2")
+
+        mediaCarouselController.mediaCarouselScrollHandler.visibleMediaIndex = 0
+        mediaCarouselController.onCarouselVisibleToUser()
+
+        verify(panel).onPanelFullyVisible()
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_UI)
+    @Test
+    fun testUpdateVisibility_samePlayerVisible_doNothing() {
+        mediaCarouselController.mediaCarouselScrollHandler.visibleToUser = true
+        addPlayer(playerId = "player1")
+        addPlayer(playerId = "player2")
+
+        mediaCarouselController.mediaCarouselScrollHandler.visibleMediaIndex = 0
+        mediaCarouselController.onVisibleCardChanged()
+
+        verify(panel).onPanelFullyVisible()
+        clearInvocations(panel)
+
+        mediaCarouselController.mediaCarouselScrollHandler.visibleMediaIndex = 0
+        mediaCarouselController.onVisibleCardChanged()
+
+        verify(panel, never()).onPanelFullyVisible()
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_UI)
+    @Test
+    fun testUpdateVisibility_noPlayerAvailable_doNothing() {
+        mediaCarouselController.mediaCarouselScrollHandler.visibleToUser = true
+        mediaCarouselController.mediaCarouselScrollHandler.visibleMediaIndex = 0
+        mediaCarouselController.onVisibleCardChanged()
+
+        verify(panel, never()).onPanelFullyVisible()
+    }
+
+    @EnableFlags(Flags.FLAG_ENABLE_SUGGESTED_DEVICE_UI)
+    @Test
+    fun testUpdateVisibility_activePlayerChanged_requestsSuggestion() {
+        mediaCarouselController.mediaCarouselScrollHandler.visibleToUser = true
+        addPlayer(playerId = "player1")
+        addPlayer(playerId = "player2")
+
+        mediaCarouselController.mediaCarouselScrollHandler.visibleMediaIndex = 0
+        mediaCarouselController.onVisibleCardChanged()
+
+        verify(panel).onPanelFullyVisible()
+        clearInvocations(panel)
+
+        mediaCarouselController.mediaCarouselScrollHandler.visibleMediaIndex = 1
+        mediaCarouselController.onVisibleCardChanged()
+
+        verify(panel).onPanelFullyVisible()
+    }
+
     @Test
     fun testVisibleToUserAndExpanded_playersListening() {
         // Add players to carousel.
@@ -863,7 +882,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         verify(panel, times(MediaPlayerData.players().size)).listening = true
     }
 
-    @DisableSceneContainer
     @Test
     fun testUMOCollapsed_playersNotListening() {
         // Add players to carousel.
@@ -896,7 +914,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         assertTrue(stateUpdated)
     }
 
-    @DisableSceneContainer
     @Test
     fun testAnimationScaleChanged_mediaControlPanelsNotified() {
         MediaPlayerData.addMediaPlayer("key", DATA, panel, clock)
@@ -906,7 +923,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         verify(panel).updateAnimatorDurationScale()
     }
 
-    @DisableSceneContainer
     @Test
     fun swipeToDismiss_pausedAndResumeOff_userInitiated() =
         kosmos.testScope.runTest {
@@ -929,7 +945,7 @@ class MediaCarouselControllerTest : SysuiTestCase() {
             mediaCarouselController.onSwipeToDismiss()
 
             // When it can be removed immediately on update
-            whenever(visualStabilityProvider.isReorderingAllowed).thenReturn(true)
+            whenever(mediaReorderController.isReorderingAllowed()).thenReturn(true)
             val inactiveMedia = pausedMedia.copy(active = false)
             listener.value.onMediaDataLoaded(PAUSED_LOCAL, PAUSED_LOCAL, inactiveMedia)
             runAllReady()
@@ -939,7 +955,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
             verify(mediaDataManager).dismissMediaData(eq(PAUSED_LOCAL), anyLong(), eq(true))
         }
 
-    @DisableSceneContainer
     @Test
     fun swipeToDismiss_pausedAndResumeOff_delayed_userInitiated() {
         verify(mediaDataManager).addListener(capture(listener))
@@ -954,18 +969,16 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         mediaCarouselController.onSwipeToDismiss()
 
         // When it can't be removed immediately on update
-        whenever(visualStabilityProvider.isReorderingAllowed).thenReturn(false)
+        whenever(mediaReorderController.isReorderingAllowed()).thenReturn(false)
         val inactiveMedia = pausedMedia.copy(active = false)
         listener.value.onMediaDataLoaded(PAUSED_LOCAL, PAUSED_LOCAL, inactiveMedia)
         runAllReady()
-        visualStabilityCallback.value.onReorderingAllowed()
+        reorderCallback.value.invoke()
 
         // This is processed as a user-initiated dismissal
         verify(mediaDataManager).dismissMediaData(eq(PAUSED_LOCAL), anyLong(), eq(true))
     }
 
-    @EnableFlags(Flags.FLAG_MEDIA_CAROUSEL_ARROWS)
-    @DisableSceneContainer
     @Test
     fun singleMediaPlayer_disablePageArrows() {
         verify(mediaDataManager).addListener(capture(listener))
@@ -985,8 +998,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
         verify(player).setPageArrowsVisible(eq(false))
     }
 
-    @EnableFlags(Flags.FLAG_MEDIA_CAROUSEL_ARROWS)
-    @DisableSceneContainer
     @Test
     fun multipleMediaPlayers_enablePageArrows() {
         verify(mediaDataManager).addListener(capture(listener))
@@ -1023,6 +1034,61 @@ class MediaCarouselControllerTest : SysuiTestCase() {
                 verify(mediaPlayer).setPageRightEnabled(eq(false))
             }
         }
+    }
+
+    @DisableSceneContainer
+    @Test
+    fun multipleMediaPlayers_disableScrolling_noPageArrows() {
+        verify(mediaDataManager).addListener(capture(listener))
+
+        // Set carousel host to disable scrolling
+        whenever(mediaHostStatesManager.mediaHostStates)
+            .thenReturn(mutableMapOf(LOCATION_QS to mediaHostState))
+        whenever(mediaHostState.disableScrolling).thenReturn(true)
+        mediaCarouselController.currentEndLocation = LOCATION_QS
+        mediaCarouselController.setCurrentState(LOCATION_QS, LOCATION_QS, 1.0f, true)
+
+        listener.value.onMediaDataLoaded(
+            PLAYING_LOCAL,
+            null,
+            DATA.copy(
+                active = true,
+                isPlaying = true,
+                playbackLocation = MediaData.PLAYBACK_LOCAL,
+                resumption = false,
+            ),
+        )
+        listener.value.onMediaDataLoaded(
+            PAUSED_LOCAL,
+            null,
+            DATA.copy(
+                active = true,
+                isPlaying = false,
+                playbackLocation = MediaData.PLAYBACK_LOCAL,
+                resumption = false,
+            ),
+        )
+        runAllReady()
+
+        assertEquals(2, MediaPlayerData.players().size)
+        MediaPlayerData.players().forEachIndexed { index, mediaPlayer ->
+            verify(mediaPlayer, atLeast(1)).setPageArrowsVisible(eq(false))
+            verify(mediaPlayer, never()).setPageArrowsVisible(eq(true))
+        }
+    }
+
+    private fun addPlayer(playerId: String) {
+        clock.setCurrentTimeMillis(1000L)
+        MediaPlayerData.addMediaPlayer(
+            key = playerId,
+            data =
+                DATA.copy(
+                    clickIntent = mock(PendingIntent::class.java),
+                    notificationKey = playerId,
+                ),
+            player = panel,
+            clock = clock,
+        )
     }
 
     /**
@@ -1065,32 +1131,6 @@ class MediaCarouselControllerTest : SysuiTestCase() {
             MediaPlayerData.getMediaPlayerIndex(PLAYING_LOCAL),
             mediaCarouselController.mediaCarouselScrollHandler.visibleMediaIndex,
         )
-    }
-
-    private fun TestScope.setDeviceEntered(isEntered: Boolean) {
-        if (isEntered) {
-            // Unlock the device, marking the device as entered
-            kosmos.fakeDeviceEntryFingerprintAuthRepository.setAuthenticationStatus(
-                SuccessFingerprintAuthenticationStatus(0, true)
-            )
-            runCurrent()
-        }
-        setScene(
-            if (isEntered) {
-                Scenes.Gone
-            } else {
-                Scenes.Lockscreen
-            }
-        )
-        assertThat(kosmos.deviceEntryInteractor.isDeviceEntered.value).isEqualTo(isEntered)
-    }
-
-    private fun TestScope.setScene(key: SceneKey) {
-        kosmos.sceneInteractor.changeScene(key, "test")
-        kosmos.sceneInteractor.setTransitionState(
-            MutableStateFlow<ObservableTransitionState>(ObservableTransitionState.Idle(key))
-        )
-        runCurrent()
     }
 
     private fun runAllReady() {

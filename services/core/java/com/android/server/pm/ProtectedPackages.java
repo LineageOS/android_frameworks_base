@@ -20,7 +20,6 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.role.RoleManager;
 import android.app.supervision.SupervisionManager;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.Flags;
 import android.os.Binder;
@@ -63,11 +62,11 @@ public class ProtectedPackages {
 
     @Nullable
     @GuardedBy("this")
-    private final String mDeviceProvisioningPackage;
+    private SparseArray<String> mDevicePolicyControllerPackages;
 
     @Nullable
     @GuardedBy("this")
-    private String mDeveloperVerificationServiceProviderPackage;
+    private final String mDeviceProvisioningPackage;
 
     @Nullable
     @GuardedBy("this")
@@ -92,7 +91,16 @@ public class ProtectedPackages {
                 : profileOwnerPackages.clone();
     }
 
-    /** Sets packages protected by a device or profile owner. */
+    /**
+     * Sets the DPC packages. A DPC can be device owner, profile owner or device controller.
+     */
+    public synchronized void setDevicePolicyControllerPackages(
+            @Nullable SparseArray<String> devicePolicyControllerPackages) {
+        mDevicePolicyControllerPackages = (devicePolicyControllerPackages == null) ? null
+                : devicePolicyControllerPackages.clone();
+    }
+
+    /** Sets packages protected by a device or profile owner or an admin. */
     public synchronized void setOwnerProtectedPackages(
             @UserIdInt int userId, @Nullable List<String> packageNames) {
         if (packageNames == null) {
@@ -102,13 +110,27 @@ public class ProtectedPackages {
         }
     }
 
-    /** Sets developer verification service provider package which should be protected. */
-    public synchronized void setDeveloperVerificationServiceProviderPackage(
-            @Nullable ComponentName verificationServiceProvider) {
-        if (verificationServiceProvider == null) {
-            return;
+    private synchronized boolean isDevicePolicyManagementPackage(int userId, String packageName) {
+        if (packageName == null) {
+            return false;
         }
-        mDeveloperVerificationServiceProviderPackage = verificationServiceProvider.getPackageName();
+        if (mDevicePolicyControllerPackages == null) {
+            return false;
+        }
+        return packageName.equals(getDevicePolicyControllerPackage(userId));
+    }
+
+    /**
+     * Returns the DPC package name for the given user if it exists, otherwise returns null. A
+     * DPC can be profile owner, device owner, device controller. For a given user, there can only
+     * one DPC package exist.
+     */
+    @Nullable
+    public synchronized String getDevicePolicyControllerPackage(int userId) {
+        if (mDevicePolicyControllerPackages == null) {
+            return null;
+        }
+        return mDevicePolicyControllerPackages.get(userId);
     }
 
     private synchronized boolean hasDeviceOwnerOrProfileOwner(int userId, String packageName) {
@@ -149,14 +171,17 @@ public class ProtectedPackages {
         if (packageName == null) {
             return false;
         }
+        if (isDevicePolicyManagementPackage(userId, packageName)) {
+            return true;
+        }
         if (packageName.equals(mDeviceProvisioningPackage)
                 || isOwnerProtectedPackage(userId, packageName)) {
             return true;
         }
-        if (Flags.protectSupervisionPackages() && isSupervisionPackage(userId, packageName)) {
+        if (isSupervisionPackage(userId, packageName)) {
             return true;
         }
-        if (packageName.equals(mDeveloperVerificationServiceProviderPackage)) {
+        if (Flags.protectEmergencyPackages() && isEmergencyPackage(userId, packageName)) {
             return true;
         }
         return false;
@@ -237,6 +262,21 @@ public class ProtectedPackages {
                                     RoleManager.ROLE_SUPERVISION, UserHandle.of(userId));
                     return systemSupervisionHolders.contains(packageName)
                             || supervisionHolders.contains(packageName);
+                });
+    }
+
+    private boolean isEmergencyPackage(@UserIdInt int userId, String packageName) {
+        final RoleManager roleManager = mContext.getSystemService(RoleManager.class);
+        if (roleManager == null) {
+            Slog.w(TAG, "Failed to get RoleManager. Assuming package isn't role holder.");
+            return false;
+        }
+        return Binder.withCleanCallingIdentity(
+                () -> {
+                    List<String> roleHolders =
+                            roleManager.getRoleHoldersAsUser(
+                                    RoleManager.ROLE_EMERGENCY, UserHandle.of(userId));
+                    return roleHolders != null && roleHolders.contains(packageName);
                 });
     }
 }

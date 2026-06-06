@@ -16,6 +16,7 @@
 
 package android.view.textclassifier;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -46,7 +47,7 @@ public abstract class TextClassifierEvent implements Parcelable {
     private static final int PARCEL_TOKEN_CONVERSATION_ACTION_EVENT = 3;
     private static final int PARCEL_TOKEN_LANGUAGE_DETECTION_EVENT = 4;
 
-    /** @hide **/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({CATEGORY_SELECTION, CATEGORY_LINKIFY,
             CATEGORY_CONVERSATION_ACTIONS, CATEGORY_LANGUAGE_DETECTION})
@@ -79,7 +80,7 @@ public abstract class TextClassifierEvent implements Parcelable {
      */
     public static final int CATEGORY_LANGUAGE_DETECTION = 4;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TYPE_SELECTION_STARTED, TYPE_SELECTION_MODIFIED,
             TYPE_SMART_SELECTION_SINGLE, TYPE_SMART_SELECTION_MULTI, TYPE_AUTO_SELECTION,
@@ -136,12 +137,12 @@ public abstract class TextClassifierEvent implements Parcelable {
     public static final int TYPE_ACTIONS_GENERATED = 20;
     /** Some text links were generated.*/
     public static final int TYPE_LINKS_GENERATED = 21;
+
     /**
      * Read a clipboard.
      * TODO: Make this public.
-     *
-     * @hide
      */
+    @Hide
     public static final int TYPE_READ_CLIPBOARD = 22;
 
     @Category
@@ -165,8 +166,8 @@ public abstract class TextClassifierEvent implements Parcelable {
 
     /**
      * Session id holder to help with converting this event to the legacy SelectionEvent.
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     @Nullable
     public TextClassificationSessionId mHiddenTempSessionId;
@@ -401,8 +402,8 @@ public abstract class TextClassifierEvent implements Parcelable {
     /**
      * Returns a {@link SelectionEvent} equivalent of this event; or {@code null} if it can not be
      * converted to a {@link SelectionEvent}.
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     @Nullable
     public final SelectionEvent toSelectionEvent() {

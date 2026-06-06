@@ -15,12 +15,14 @@
  */
 
 package android.service.notification;
+import android.annotation.Hide;
+
 
 /**
  * Responsible for making any service calls needed to apply the set of {@link ZenDeviceEffects} that
  * make sense for the current platform.
- * @hide
  */
+@Hide
 public interface DeviceEffectsApplier {
     /**
      * Applies the {@link ZenDeviceEffects} to the device.

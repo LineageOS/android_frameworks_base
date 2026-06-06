@@ -25,6 +25,7 @@ import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.ambient.touch.TouchHandler.TouchSession
 import com.android.systemui.ambient.touch.dagger.ShadeModule
+import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSettingsInteractor
 import com.android.systemui.communal.ui.viewmodel.CommunalViewModel
 import com.android.systemui.scene.domain.interactor.SceneInteractor
@@ -52,6 +53,7 @@ constructor(
     private val dreamManager: DreamManager,
     private val communalViewModel: CommunalViewModel,
     private val communalSettingsInteractor: CommunalSettingsInteractor,
+    private val communalSceneInteractor: CommunalSceneInteractor,
     private val sceneInteractor: SceneInteractor,
     private val windowRootViewProvider: Optional<Provider<WindowRootView>>,
     @param:Named(ShadeModule.NOTIFICATION_SHADE_GESTURE_INITIATION_HEIGHT)
@@ -88,7 +90,16 @@ constructor(
             if (ev is MotionEvent) {
                 if (capture == true) {
                     sendTouchEvent(ev)
+                } else if (
+                    SceneContainerFlag.isEnabled &&
+                        (ev.action == MotionEvent.ACTION_UP ||
+                            ev.action == MotionEvent.ACTION_CANCEL)
+                ) {
+                    // When the scene container is enabled, we want to ensure the final touch
+                    // event is passed to the window so it can reset its own state.
+                    sendTouchEvent(ev)
                 }
+
                 if (ev.action == MotionEvent.ACTION_UP || ev.action == MotionEvent.ACTION_CANCEL) {
                     if (capture == true) {
                         communalViewModel.onResetTouchState()
@@ -147,7 +158,9 @@ constructor(
             // Send touches to central surfaces only when on the glanceable hub while not dreaming.
             // While sending touches where while dreaming will open the shade, the shade
             // while closing if opened then closed in the same gesture.
-            surfaces.get().handleExternalShadeWindowTouch(event)
+            if (communalSceneInteractor.isIdleOnCommunal.value) {
+                surfaces.get().handleExternalShadeWindowTouch(event)
+            }
         } else {
             // Send touches to the shade view when dreaming.
             shadeViewController.handleExternalTouch(event)

@@ -18,7 +18,6 @@ package com.android.systemui.volume.dialog.settings.ui.viewmodel
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.ColorFilter
 import android.graphics.drawable.Drawable
@@ -36,91 +35,52 @@ import com.android.internal.logging.UiEventLogger
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.UiBackground
 import com.android.systemui.lottie.await
+import com.android.systemui.qs.panels.ui.viewmodel.DetailsViewModel
+import com.android.systemui.qs.tiles.dialog.AudioDetailsViewModel
 import com.android.systemui.res.R
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialog
 import com.android.systemui.volume.dialog.settings.domain.VolumeDialogSettingsButtonInteractor
 import com.android.systemui.volume.dialog.ui.VolumeDialogUiEvent
-import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaDeviceSessionInteractor
 import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaOutputInteractor
-import com.android.systemui.volume.panel.shared.model.filterData
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.resume
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.runningFold
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transform
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 
 class VolumeDialogSettingsButtonViewModel
 @Inject
 constructor(
-    @Application private val context: Context,
-    @UiBackground private val uiBgCoroutineContext: CoroutineContext,
-    @VolumeDialog private val coroutineScope: CoroutineScope,
+    @param:Application private val context: Context,
+    @param:UiBackground private val uiBgCoroutineContext: CoroutineContext,
+    @param:VolumeDialog private val coroutineScope: CoroutineScope,
     mediaOutputInteractor: MediaOutputInteractor,
-    private val mediaDeviceSessionInteractor: MediaDeviceSessionInteractor,
     private val interactor: VolumeDialogSettingsButtonInteractor,
+    private val detailsViewModel: DetailsViewModel,
+    private val audioDetailsViewModelFactory: AudioDetailsViewModel.Factory,
     private val uiEventLogger: UiEventLogger,
 ) {
 
-    @SuppressLint("UseCompatLoadingForDrawables")
-    private val drawables: Flow<Drawables> =
-        flow {
-                val color = context.getColor(internalR.color.materialColorPrimary)
-                emit(
-                    Drawables(
-                        start =
-                            LottieCompositionFactory.fromRawRes(context, R.raw.audio_bars_in)
-                                .await()
-                                .toDrawable { setColor(color) },
-                        playing =
-                            LottieCompositionFactory.fromRawRes(context, R.raw.audio_bars_playing)
-                                .await()
-                                .toDrawable {
-                                    repeatCount = LottieDrawable.INFINITE
-                                    repeatMode = LottieDrawable.RESTART
-                                    setColor(color)
-                                },
-                        stop =
-                            LottieCompositionFactory.fromRawRes(context, R.raw.audio_bars_out)
-                                .await()
-                                .toDrawable { setColor(color) },
-                        idle = context.getDrawable(R.drawable.audio_bars_idle)!!,
-                    )
-                )
-            }
-            .buffer()
-            .flowOn(uiBgCoroutineContext)
-            .stateIn(coroutineScope, SharingStarted.Eagerly, null)
-            .filterNotNull()
-
-    val isVisible = interactor.isVisible
+    val isVisible: StateFlow<Boolean> = interactor.isVisible
     val icon: Flow<Drawable> =
-        mediaOutputInteractor.defaultActiveMediaSession
-            .filterData()
-            .flatMapLatest { session ->
-                if (session == null) {
-                    flowOf(null)
-                } else {
-                    mediaDeviceSessionInteractor.playbackState(session)
-                }
-            }
+        mediaOutputInteractor.activeMediaDeviceSessions
+            .map { it.default?.playbackState }
             .runningFold(null) { playbackStates: PlaybackStates?, playbackState: PlaybackState? ->
-                val isCurrentActive = playbackState?.isActive ?: false
-                if (playbackStates != null && isCurrentActive == playbackState?.isActive) {
+                val isCurrentActive: Boolean = playbackState?.isActive ?: false
+                if (isCurrentActive == playbackStates?.isCurrentActive) {
                     return@runningFold playbackStates
                 }
                 playbackStates?.copy(
@@ -142,9 +102,14 @@ constructor(
                 current
             }
             .filterNotNull()
+    private val drawables: CompletableDeferred<Drawables> = CompletableDeferred()
+
+    init {
+        coroutineScope.launch { drawables.complete(loadDrawables()) }
+    }
 
     private suspend fun FlowCollector<Drawable>.emitDrawables(playbackStates: PlaybackStates) {
-        val animations = drawables.first()
+        val animations = drawables.await()
         val stateChanged =
             playbackStates.isPreviousActive != null &&
                 playbackStates.isPreviousActive != playbackStates.isCurrentActive
@@ -163,8 +128,35 @@ constructor(
 
     fun onButtonClicked() {
         interactor.onButtonClicked()
+        if (interactor.isExpandedAudioTileDetailsEnabled()) {
+            detailsViewModel.onVolumeSettingsButtonClicked(audioDetailsViewModelFactory.create())
+        }
         uiEventLogger.log(VolumeDialogUiEvent.VOLUME_DIALOG_SETTINGS_CLICK)
     }
+
+    private suspend fun loadDrawables(): Drawables =
+        withContext(uiBgCoroutineContext) {
+            val color = context.getColor(internalR.color.materialColorPrimary)
+            Drawables(
+                start =
+                    LottieCompositionFactory.fromRawRes(context, R.raw.audio_bars_in)
+                        .await()
+                        .toDrawable { setColor(color) },
+                playing =
+                    LottieCompositionFactory.fromRawRes(context, R.raw.audio_bars_playing)
+                        .await()
+                        .toDrawable {
+                            repeatCount = LottieDrawable.INFINITE
+                            repeatMode = LottieDrawable.RESTART
+                            setColor(color)
+                        },
+                stop =
+                    LottieCompositionFactory.fromRawRes(context, R.raw.audio_bars_out)
+                        .await()
+                        .toDrawable { setColor(color) },
+                idle = context.getDrawable(R.drawable.ic_tuner)!!,
+            )
+        }
 
     private data class PlaybackStates(val isPreviousActive: Boolean?, val isCurrentActive: Boolean)
 

@@ -19,12 +19,14 @@ package com.android.server.wm;
 import static android.Manifest.permission.CONTROL_KEYGUARD;
 import static android.Manifest.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS;
 import static android.Manifest.permission.MANAGE_ACTIVITY_TASKS;
+import static android.Manifest.permission.REPOSITION_SELF_WINDOWS;
 import static android.Manifest.permission.START_TASKS_FROM_RECENTS;
 import static android.Manifest.permission.STATUS_BAR_SERVICE;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_ASSISTANT;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_UNDEFINED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
+import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 import static android.app.WindowConfiguration.activityTypeToString;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -34,6 +36,7 @@ import static android.window.DisplayAreaOrganizer.FEATURE_UNDEFINED;
 
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_ATM;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.TAG_WITH_CLASS_NAME;
+import static com.android.window.flags.Flags.protectSetLaunchWindowingModeApi;
 
 import android.annotation.Nullable;
 import android.app.ActivityOptions;
@@ -385,6 +388,11 @@ public class SafeActivityOptions {
             throw new SecurityException(msg);
         }
 
+        if (protectSetLaunchWindowingModeApi()) {
+            checkPermissionForLaunchWindowingMode(intent, callerApp, options, callingPid,
+                    callingUid);
+        }
+
         final int activityType = options.getLaunchActivityType();
         if (activityType != ACTIVITY_TYPE_UNDEFINED
                 && !isSystemOrSystemUI(callingPid, callingUid)) {
@@ -403,6 +411,41 @@ public class SafeActivityOptions {
                 Slog.w(TAG, msg);
                 throw new SecurityException(msg);
             }
+        }
+
+        // Check if the caller is allowed to require a movable task.
+        final boolean movableTaskRequired = options.isMovableTaskRequired();
+        if (aInfo != null && movableTaskRequired) {
+            final int repositionSelfWindowsPerm = ActivityTaskManagerService.checkPermission(
+                    REPOSITION_SELF_WINDOWS, callingPid, callingUid);
+            if (repositionSelfWindowsPerm != PERMISSION_GRANTED) {
+                final String msg = "Permission Denial: starting " + getIntentString(intent)
+                        + " from " + callerApp + " (pid=" + callingPid
+                        + ", uid=" + callingUid + ") with movableTaskRequired=true";
+                Slog.w(TAG, msg);
+                throw new SecurityException(msg);
+            }
+        }
+    }
+
+    private void checkPermissionForLaunchWindowingMode(@Nullable Intent intent,
+            @Nullable WindowProcessController callerApp, ActivityOptions options, int callingPid,
+            int callingUid) {
+        if (options.getLaunchWindowingMode() == WINDOWING_MODE_UNDEFINED
+                || (callerApp != null && callerApp.isInstrumenting())) {
+            // setting launch windowing mode is @TestApi and is used by many tests. Instead of
+            // requesting the permission in all of them, let's allow this flag for instrumentation
+            return;
+        }
+        final int setLaunchWindowingModePerm = ActivityTaskManagerService.checkPermission(
+                MANAGE_ACTIVITY_TASKS, callingPid, callingUid);
+        if (setLaunchWindowingModePerm != PERMISSION_GRANTED) {
+            final String msg = "Permission Denial: starting " + getIntentString(intent)
+                    + " from " + callerApp + " (pid=" + callingPid
+                    + ", uid=" + callingUid + ") with"
+                    + " setLaunchWindowingMode=" + options.getLaunchWindowingMode();
+            Slog.w(TAG, msg);
+            throw new SecurityException(msg);
         }
     }
 
@@ -446,7 +489,7 @@ public class SafeActivityOptions {
             final int uid = AppGlobals.getPackageManager().getPackageUid(assistantPackage,
                     PackageManager.MATCH_DIRECT_BOOT_AUTO,
                     UserHandle.getUserId(callingUid));
-            if (uid == callingUid) {
+            if (UserHandle.isSameAppIdWithPcc(callingUid, uid)) {
                 return true;
             }
         } catch (RemoteException e) {

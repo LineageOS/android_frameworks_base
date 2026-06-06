@@ -26,6 +26,7 @@ import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.LOGI
 import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.NAME;
 import static android.internal.perfetto.protos.Displayinfo.DisplayInfoProto.TYPE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.WindowConfiguration;
@@ -46,13 +47,16 @@ import android.util.proto.ProtoOutputStream;
 import com.android.internal.display.BrightnessSynchronizer;
 import com.android.server.display.feature.flags.Flags;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumSet;
+import java.util.List;
 import java.util.Objects;
 
 /**
  * Describes the characteristics of a particular logical display.
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class DisplayInfo implements Parcelable {
     /**
@@ -161,9 +165,8 @@ public final class DisplayInfo implements Parcelable {
 
     /**
      * The {@link DisplayCutout} if present, otherwise {@code null}.
-     *
-     * @hide
      */
+    @Hide
     // Remark on @UnsupportedAppUsage: Display.getCutout should be used instead
     @Nullable
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P)
@@ -216,6 +219,11 @@ public final class DisplayInfo implements Parcelable {
     public float[] supportedRefreshRates = new float[0];
 
     /**
+     * Frame rate / velocity mapping
+     */
+    public List<FrameRateVelocityPoint> frameRateVelocityMapping;
+
+    /**
      * The default display mode.
      */
     public int defaultModeId;
@@ -229,12 +237,6 @@ public final class DisplayInfo implements Parcelable {
      * The supported modes of this display.
      */
     public Display.Mode[] supportedModes = Display.Mode.EMPTY_ARRAY;
-
-    /**
-     * The supported modes that will be exposed externally.
-     * Might have different set of modes than supportedModes for VRR displays
-     */
-    public Display.Mode[] appsSupportedModes = Display.Mode.EMPTY_ARRAY;
 
     /** The active color mode. */
     public int colorMode;
@@ -331,34 +333,34 @@ public final class DisplayInfo implements Parcelable {
     public float refreshRateOverride;
 
     /**
-     * @hide
      * Get current remove mode of the display - what actions should be performed with the display's
      * content when it is removed.
      *
      * @see Display#getRemoveMode()
      */
+    @Hide
     // TODO (b/114338689): Remove the flag and use IWindowManager#getRemoveContentMode
     public int removeMode = Display.REMOVE_MODE_MOVE_CONTENT_TO_PRIMARY;
 
     /**
-     * @hide
      * The current minimum brightness constraint of the display. Value between 0.0 and 1.0,
      * derived from the config constraints of the display device of this logical display.
      */
+    @Hide
     public float brightnessMinimum;
 
     /**
-     * @hide
      * The current maximum brightness constraint of the display. Value between 0.0 and 1.0,
      * derived from the config constraints of the display device of this logical display.
      */
+    @Hide
     public float brightnessMaximum;
 
     /**
-     * @hide
      * The current default brightness of the display. Value between 0.0 and 1.0,
      * derived from the configuration of the display device of this logical display.
      */
+    @Hide
     public float brightnessDefault;
 
     /**
@@ -413,12 +415,11 @@ public final class DisplayInfo implements Parcelable {
      * Indicates whether the display is eligible for hosting tasks.
      *
      * For example, if the display is used for mirroring, this will be {@code false}.
-     *
-     * @hide
      */
+    @Hide
     public boolean canHostTasks;
 
-    public static final @android.annotation.NonNull Creator<DisplayInfo> CREATOR = new Creator<DisplayInfo>() {
+    public static final @android.annotation.NonNull Creator<DisplayInfo> CREATOR = new Creator<>() {
         @Override
         public DisplayInfo createFromParcel(Parcel source) {
             return new DisplayInfo(source);
@@ -458,73 +459,24 @@ public final class DisplayInfo implements Parcelable {
      *                               could lead to an emission of
      *                    {@link android.hardware.display.DisplayManager.EVENT_TYPE_DISPLAY_CHANGED}
      *                                event
-     * @return
+     * @return {@code true} if the two DisplayInfo objects are equal, {@code false} otherwise
      */
     public boolean equals(DisplayInfo other, boolean compareOnlyBasicChanges) {
         boolean isEqualWithOnlyBasicChanges =  other != null
-                && layerStack == other.layerStack
-                && flags == other.flags
-                && type == other.type
-                && displayId == other.displayId
-                && displayGroupId == other.displayGroupId
-                && Objects.equals(address, other.address)
-                && Objects.equals(deviceProductInfo, other.deviceProductInfo)
-                && Objects.equals(uniqueId, other.uniqueId)
-                && appWidth == other.appWidth
-                && appHeight == other.appHeight
-                && smallestNominalAppWidth == other.smallestNominalAppWidth
-                && smallestNominalAppHeight == other.smallestNominalAppHeight
-                && largestNominalAppWidth == other.largestNominalAppWidth
-                && largestNominalAppHeight == other.largestNominalAppHeight
-                && logicalWidth == other.logicalWidth
-                && logicalHeight == other.logicalHeight
-                && isDisplayModeSizeEqual(other)
-                && Objects.equals(displayCutout, other.displayCutout)
-                && rotation == other.rotation
-                && hasArrSupport == other.hasArrSupport
-                && Objects.equals(frameRateCategoryRate, other.frameRateCategoryRate)
-                && Arrays.equals(supportedRefreshRates, other.supportedRefreshRates)
-                && defaultModeId == other.defaultModeId
-                && userPreferredModeId == other.userPreferredModeId
-                && Arrays.equals(supportedModes, other.supportedModes)
-                && Arrays.equals(appsSupportedModes, other.appsSupportedModes)
-                && colorMode == other.colorMode
-                && Arrays.equals(supportedColorModes, other.supportedColorModes)
-                && Objects.equals(hdrCapabilities, other.hdrCapabilities)
-                && isForceSdr == other.isForceSdr
-                && Arrays.equals(userDisabledHdrTypes, other.userDisabledHdrTypes)
-                && minimalPostProcessingSupported == other.minimalPostProcessingSupported
-                && logicalDensityDpi == other.logicalDensityDpi
-                && physicalXDpi == other.physicalXDpi
-                && physicalYDpi == other.physicalYDpi
-                && state == other.state
-                && ownerUid == other.ownerUid
-                && Objects.equals(ownerPackageName, other.ownerPackageName)
-                && removeMode == other.removeMode
-                && brightnessMinimum == other.brightnessMinimum
-                && brightnessMaximum == other.brightnessMaximum
-                && brightnessDefault == other.brightnessDefault
-                && brightnessDim == other.brightnessDim
-                && Objects.equals(roundedCorners, other.roundedCorners)
-                && installOrientation == other.installOrientation
-                && Objects.equals(displayShape, other.displayShape)
-                && Objects.equals(layoutLimitedRefreshRate, other.layoutLimitedRefreshRate)
-                && BrightnessSynchronizer.floatEquals(hdrSdrRatio, other.hdrSdrRatio)
-                && thermalRefreshRateThrottling.contentEquals(other.thermalRefreshRateThrottling)
-                && Objects.equals(
-                thermalBrightnessThrottlingDataId, other.thermalBrightnessThrottlingDataId)
-                && canHostTasks == other.canHostTasks;
+                && !hasDisplayInfoGroupChanged(DisplayInfoGroup.BASIC_PROPERTIES, other)
+                && !hasDisplayInfoGroupChanged(DisplayInfoGroup.DIMENSIONS_AND_SHAPES, other)
+                && !hasDisplayInfoGroupChanged(DisplayInfoGroup.ORIENTATION_AND_ROTATION, other)
+                && !hasDisplayInfoGroupChanged(DisplayInfoGroup.REFRESH_RATE_AND_MODE, other)
+                && !hasDisplayInfoGroupChanged(DisplayInfoGroup.COLOR_AND_BRIGHTNESS, other)
+                && !hasDisplayInfoGroupChanged(DisplayInfoGroup.STATE, other);
 
-        if (!Flags.committedStateSeparateEvent()) {
-            isEqualWithOnlyBasicChanges = isEqualWithOnlyBasicChanges
-                    && (committedState == other.committedState);
-        }
         if (!compareOnlyBasicChanges) {
             return isEqualWithOnlyBasicChanges
                     && (getRefreshRate() == other.getRefreshRate())
                     && appVsyncOffsetNanos == other.appVsyncOffsetNanos
                     && presentationDeadlineNanos == other.presentationDeadlineNanos
                     && (modeId == other.modeId)
+                    && Arrays.equals(supportedRefreshRates, other.supportedRefreshRates)
                     && (committedState == other.committedState);
         }
         return isEqualWithOnlyBasicChanges;
@@ -561,11 +513,11 @@ public final class DisplayInfo implements Parcelable {
         frameRateCategoryRate = other.frameRateCategoryRate;
         supportedRefreshRates = Arrays.copyOf(
                 other.supportedRefreshRates, other.supportedRefreshRates.length);
+        frameRateVelocityMapping = other.frameRateVelocityMapping != null
+                ? new ArrayList<>(other.frameRateVelocityMapping) : null;
         defaultModeId = other.defaultModeId;
         userPreferredModeId = other.userPreferredModeId;
         supportedModes = Arrays.copyOf(other.supportedModes, other.supportedModes.length);
-        appsSupportedModes = Arrays.copyOf(
-                other.appsSupportedModes, other.appsSupportedModes.length);
         colorMode = other.colorMode;
         supportedColorModes = Arrays.copyOf(
                 other.supportedColorModes, other.supportedColorModes.length);
@@ -627,17 +579,13 @@ public final class DisplayInfo implements Parcelable {
         for (int i = 0; i < numOfSupportedRefreshRates; i++) {
             supportedRefreshRates[i] = source.readFloat();
         }
+        frameRateVelocityMapping = source.createTypedArrayList(FrameRateVelocityPoint.CREATOR);
         defaultModeId = source.readInt();
         userPreferredModeId = source.readInt();
         int nModes = source.readInt();
         supportedModes = new Display.Mode[nModes];
         for (int i = 0; i < nModes; i++) {
             supportedModes[i] = Display.Mode.CREATOR.createFromParcel(source);
-        }
-        int nAppModes = source.readInt();
-        appsSupportedModes = new Display.Mode[nAppModes];
-        for (int i = 0; i < nAppModes; i++) {
-            appsSupportedModes[i] = Display.Mode.CREATOR.createFromParcel(source);
         }
         colorMode = source.readInt();
         int nColorModes = source.readInt();
@@ -708,15 +656,12 @@ public final class DisplayInfo implements Parcelable {
         for (float supportedRefreshRate : supportedRefreshRates) {
             dest.writeFloat(supportedRefreshRate);
         }
+        dest.writeTypedList(frameRateVelocityMapping);
         dest.writeInt(defaultModeId);
         dest.writeInt(userPreferredModeId);
         dest.writeInt(supportedModes.length);
         for (int i = 0; i < supportedModes.length; i++) {
             supportedModes[i].writeToParcel(dest, flags);
-        }
-        dest.writeInt(appsSupportedModes.length);
-        for (int i = 0; i < appsSupportedModes.length; i++) {
-            appsSupportedModes[i].writeToParcel(dest, flags);
         }
         dest.writeInt(colorMode);
         dest.writeInt(supportedColorModes.length);
@@ -810,7 +755,7 @@ public final class DisplayInfo implements Parcelable {
      */
     @Nullable
     public Display.Mode findDefaultModeByRefreshRate(float refreshRate) {
-        Display.Mode[] modes = appsSupportedModes;
+        Display.Mode[] modes = supportedModes;
         Display.Mode defaultMode = getDefaultMode();
         for (int i = 0; i < modes.length; i++) {
             if (modes[i].matches(
@@ -835,7 +780,7 @@ public final class DisplayInfo implements Parcelable {
      * Returns the list of supported refresh rates in the default mode.
      */
     public float[] getDefaultRefreshRatesLegacy() {
-        Display.Mode[] modes = appsSupportedModes;
+        Display.Mode[] modes = supportedModes;
         ArraySet<Float> rates = new ArraySet<>();
         Display.Mode defaultMode = getDefaultMode();
         for (int i = 0; i < modes.length; i++) {
@@ -903,6 +848,9 @@ public final class DisplayInfo implements Parcelable {
     }
 
     public boolean isHdr() {
+        if (isForceSdr) {
+            return false;
+        }
         int[] types = hdrCapabilities != null ? hdrCapabilities.getSupportedHdrTypes() : null;
         return types != null && types.length > 0;
     }
@@ -959,7 +907,10 @@ public final class DisplayInfo implements Parcelable {
         outMetrics.densityDpi = outMetrics.noncompatDensityDpi = logicalDensityDpi;
         outMetrics.density = outMetrics.noncompatDensity =
                 logicalDensityDpi * DisplayMetrics.DENSITY_DEFAULT_SCALE;
-        outMetrics.scaledDensity = outMetrics.noncompatScaledDensity = outMetrics.density;
+        final float fontScale = (configuration != null && configuration.fontScale != 0)
+                ? configuration.fontScale : 1.0f;
+        outMetrics.scaledDensity = outMetrics.noncompatScaledDensity =
+                outMetrics.density * fontScale;
         outMetrics.xdpi = outMetrics.noncompatXdpi = physicalXDpi;
         outMetrics.ydpi = outMetrics.noncompatYdpi = physicalYDpi;
 
@@ -974,6 +925,187 @@ public final class DisplayInfo implements Parcelable {
         // Apply to size if the configuration is EMPTY because the size is from real display info.
         final boolean applyToSize = configuration != null && appBounds == null;
         compatInfo.applyDisplayMetricsIfNeeded(outMetrics, applyToSize);
+    }
+
+    /**
+     * The source of a change in the display info object.
+     */
+    public enum DisplayInfoChangeSource {
+        DISPLAY_SWAP,
+        DISPLAY_MANAGER,
+        WINDOW_MANAGER,
+        OTHER
+    }
+
+    /**
+     * Groups of related fields within a {@link DisplayInfo} object.
+     * Used to categorize changes between two instances.
+     * Any changes to which fields belong to which groups need to update:
+     * {@link com.android.server.wm.utils.DisplayInfoOverrides#WM_OVERRIDE_GROUPS}.
+     */
+    public enum DisplayInfoGroup {
+        /** Basic properties like IDs, flags, type, and ownership. */
+        BASIC_PROPERTIES(1),
+        /** Properties related to size, shape, and density. */
+        DIMENSIONS_AND_SHAPES(1 << 1),
+        /** Properties related to screen orientation. */
+        ORIENTATION_AND_ROTATION(1 << 2),
+        /** Properties related to refresh rate and display modes. */
+        REFRESH_RATE_AND_MODE(1 << 3),
+        /** Properties related to color and brightness. */
+        COLOR_AND_BRIGHTNESS(1 << 4),
+        /** Properties related to the display's power state. */
+        STATE(1 << 5);
+
+        /** Use mMask instead of 1 << #ordinal(),
+         * see <a href="https://errorprone.info/bugpattern/EnumOrdinal">...</a>.
+         */
+        private final int mMask;
+
+        DisplayInfoGroup(int mask) {
+            mMask = mask;
+        }
+
+        public int getMask() {
+            return mMask;
+        }
+
+        /** Convert bitmask to a string of group names. */
+        public static String displayInfoGroupsToString(int changedGroups) {
+            StringBuilder sb = new StringBuilder();
+            for (DisplayInfo.DisplayInfoGroup group : DisplayInfo.DisplayInfoGroup.values()) {
+                if ((changedGroups & group.getMask()) != 0) {
+                    if (sb.length() > 0) {
+                        sb.append(", ");
+                    }
+                    sb.append(group);
+                }
+            }
+            return sb.length() == 0 ? "NONE" : sb.toString();
+        }
+    }
+
+    /**
+     * Same as {@link #getBasicChangedGroups(DisplayInfo)} except here we only compare
+     * the specified groups i.e. if changes happen to other groups they will not be identified.
+     */
+    public int getBasicChangedGroups(@Nullable DisplayInfo other,
+            EnumSet<DisplayInfoGroup> groupsToCompare) {
+        int changedGroups = 0;
+
+        for (DisplayInfoGroup group : groupsToCompare) {
+            if (hasDisplayInfoGroupChanged(group, other)) {
+                changedGroups |= group.getMask();
+            }
+        }
+
+        return changedGroups;
+    }
+
+    /**
+     * Compares this {@link DisplayInfo} with another for "basic" changes
+     * (i.e. when a {@link android.hardware.display.DisplayManager.EVENT_TYPE_DISPLAY_CHANGED}
+     * has been emitted) and returns a set of {@link DisplayInfoGroup}s that have changed.
+     *
+     * This method's logic is aligned with {@link #equals(DisplayInfo, boolean)} when called with
+     * {@code compareOnlyBasicChanges = true}, providing a breakdown of the changes that
+     * would trigger a display update event.
+     * @return An integer bitmask where each bit corresponds to a {@link DisplayInfoGroup} that has
+     * changed. If none have changed, the bitmask will be 0.
+     */
+    public int getBasicChangedGroups(@Nullable DisplayInfo other) {
+        return getBasicChangedGroups(other, EnumSet.allOf(DisplayInfoGroup.class));
+    }
+
+    /**
+     * Checks whether the specified {@link DisplayInfoGroup} has changed.
+     */
+    private boolean hasDisplayInfoGroupChanged(DisplayInfoGroup group,
+            @Nullable DisplayInfo other) {
+        if (other == null) {
+            return true;
+        }
+        return switch (group) {
+            case BASIC_PROPERTIES -> haveBasicPropertiesChanged(other);
+            case DIMENSIONS_AND_SHAPES -> haveDimensionsAndShapesChanged(other);
+            case ORIENTATION_AND_ROTATION -> haveOrientationAndRotationChanged(other);
+            case REFRESH_RATE_AND_MODE -> haveRefreshRateAndModeChanged(other);
+            case COLOR_AND_BRIGHTNESS -> haveColorAndBrightnessChanged(other);
+            case STATE -> hasStateChanged(other);
+        };
+    }
+
+    private boolean haveBasicPropertiesChanged(@NonNull DisplayInfo other) {
+        return layerStack != other.layerStack
+                || flags != other.flags
+                || type != other.type
+                || displayId != other.displayId
+                || displayGroupId != other.displayGroupId
+                || defaultModeId != other.defaultModeId
+                || !Objects.equals(address, other.address)
+                || !Objects.equals(deviceProductInfo, other.deviceProductInfo)
+                || !Objects.equals(uniqueId, other.uniqueId)
+                || removeMode != other.removeMode
+                || canHostTasks != other.canHostTasks
+                || ownerUid != other.ownerUid
+                || !Objects.equals(ownerPackageName, other.ownerPackageName);
+    }
+
+    private boolean haveDimensionsAndShapesChanged(@NonNull DisplayInfo other) {
+        return appWidth != other.appWidth
+                || appHeight != other.appHeight
+                || smallestNominalAppWidth != other.smallestNominalAppWidth
+                || smallestNominalAppHeight != other.smallestNominalAppHeight
+                || largestNominalAppWidth != other.largestNominalAppWidth
+                || largestNominalAppHeight != other.largestNominalAppHeight
+                || logicalWidth != other.logicalWidth
+                || logicalHeight != other.logicalHeight
+                || !Objects.equals(displayCutout, other.displayCutout)
+                || !Objects.equals(roundedCorners, other.roundedCorners)
+                || !Objects.equals(displayShape, other.displayShape)
+                || logicalDensityDpi != other.logicalDensityDpi
+                || physicalXDpi != other.physicalXDpi
+                || physicalYDpi != other.physicalYDpi;
+    }
+
+    private boolean haveOrientationAndRotationChanged(@NonNull DisplayInfo other) {
+        return rotation != other.rotation
+                || installOrientation != other.installOrientation;
+    }
+
+    private boolean haveRefreshRateAndModeChanged(@NonNull DisplayInfo other) {
+        return !isDisplayModeSizeEqual(other)
+                || hasArrSupport != other.hasArrSupport
+                || !Objects.equals(frameRateCategoryRate, other.frameRateCategoryRate)
+                || !Objects.equals(frameRateVelocityMapping, other.frameRateVelocityMapping)
+                || !Objects.equals(layoutLimitedRefreshRate, other.layoutLimitedRefreshRate)
+                || !thermalRefreshRateThrottling.contentEquals(other.thermalRefreshRateThrottling)
+                || userPreferredModeId != other.userPreferredModeId
+                || !Arrays.equals(supportedModes, other.supportedModes)
+                || minimalPostProcessingSupported != other.minimalPostProcessingSupported;
+    }
+
+    private boolean haveColorAndBrightnessChanged(@NonNull DisplayInfo other) {
+        return colorMode != other.colorMode
+                || !Arrays.equals(supportedColorModes, other.supportedColorModes)
+                || !Objects.equals(hdrCapabilities, other.hdrCapabilities)
+                || !Arrays.equals(userDisabledHdrTypes, other.userDisabledHdrTypes)
+                || isForceSdr != other.isForceSdr
+                || brightnessMinimum != other.brightnessMinimum
+                || brightnessMaximum != other.brightnessMaximum
+                || brightnessDefault != other.brightnessDefault
+                || brightnessDim != other.brightnessDim
+                || !BrightnessSynchronizer.floatEquals(hdrSdrRatio, other.hdrSdrRatio)
+                || !Objects.equals(thermalBrightnessThrottlingDataId,
+                other.thermalBrightnessThrottlingDataId);
+    }
+
+    private boolean hasStateChanged(@NonNull DisplayInfo other) {
+        boolean stateChanged = state != other.state;
+        if (!Flags.committedStateSeparateEvent()) {
+            stateChanged |= (committedState != other.committedState);
+        }
+        return stateChanged;
     }
 
     // For debugging purposes
@@ -1013,14 +1145,14 @@ public final class DisplayInfo implements Parcelable {
         sb.append(frameRateCategoryRate);
         sb.append(", supportedRefreshRates ");
         sb.append(Arrays.toString(supportedRefreshRates));
+        sb.append(", frameRateVelocityMapping ");
+        sb.append(frameRateVelocityMapping);
         sb.append(", defaultMode ");
         sb.append(defaultModeId);
         sb.append(", userPreferredModeId ");
         sb.append(userPreferredModeId);
         sb.append(", supportedModes ");
         sb.append(Arrays.toString(supportedModes));
-        sb.append(", appsSupportedModes ");
-        sb.append(Arrays.toString(appsSupportedModes));
         sb.append(", hdrCapabilities ");
         sb.append(hdrCapabilities);
         sb.append(", isForceSdr ");

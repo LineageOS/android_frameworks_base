@@ -18,6 +18,7 @@ package android.service.voice;
 
 import static android.Manifest.permission.RECORD_AUDIO;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.hardware.soundtrigger.SoundTrigger;
@@ -46,9 +47,8 @@ import java.util.concurrent.Executor;
  *
  * <p>On devices where DSP is available it's strongly recommended to use
  * {@link AlwaysOnHotwordDetector}.
- *
- * @hide
- **/
+ */
+@Hide
 class SoftwareHotwordDetector extends AbstractDetector {
     private static final String TAG = SoftwareHotwordDetector.class.getSimpleName();
     private static final boolean DEBUG = false;
@@ -140,9 +140,7 @@ class SoftwareHotwordDetector extends AbstractDetector {
         super.destroy();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean isUsingSandboxedDetectionService() {
         return true;
@@ -317,7 +315,7 @@ class SoftwareHotwordDetector extends AbstractDetector {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void dump(String prefix, PrintWriter pw) {
         // TODO: implement this

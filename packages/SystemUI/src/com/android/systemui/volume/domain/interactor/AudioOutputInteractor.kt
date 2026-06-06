@@ -32,6 +32,7 @@ import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.volume.domain.model.AudioOutputDevice
 import com.android.systemui.volume.panel.component.mediaoutput.domain.interactor.MediaOutputInteractor
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
+import com.android.systemui.volume.shared.VolumeLogger
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +58,7 @@ constructor(
     private val deviceIconInteractor: DeviceIconInteractor,
     private val mediaOutputInteractor: MediaOutputInteractor,
     private val audioSharingInteractor: AudioSharingInteractor,
+    private val logger: VolumeLogger,
 ) {
 
     val currentAudioDevice: StateFlow<AudioOutputDevice> =
@@ -64,15 +66,29 @@ constructor(
             .flatMapLatest { isOngoingCall ->
                 if (isOngoingCall) {
                     audioRepository.communicationDevice.map { communicationDevice ->
-                        communicationDevice?.toAudioOutputDevice()
+                        communicationDevice?.toAudioOutputDevice().also {
+                            logger.onCurrentAudioDeviceChanged(
+                                audioOutputDevice = it,
+                                audioInfo = communicationDevice,
+                            )
+                        }
                     }
                 } else {
                     audioSharingInteractor.isInAudioSharing.flatMapLatest { inAudioSharing ->
                         if (inAudioSharing) {
-                            audioSharingInteractor.primaryDevice.map { it?.toAudioOutputDevice() }
+                            audioSharingInteractor.primaryDevice.map { primaryDevice ->
+                                primaryDevice?.toAudioOutputDevice().also {
+                                    logger.onCurrentAudioDeviceChanged(it)
+                                }
+                            }
                         } else {
                             mediaOutputInteractor.currentConnectedDevice.map { mediaDevice ->
-                                mediaDevice?.toAudioOutputDevice()
+                                mediaDevice?.toAudioOutputDevice().also {
+                                    logger.onCurrentAudioDeviceChanged(
+                                        audioOutputDevice = it,
+                                        mediaDevice = mediaDevice,
+                                    )
+                                }
                             }
                         }
                     }

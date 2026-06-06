@@ -16,6 +16,8 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
+
 
 /**
  * Class for exposing the native RenderScript byte4 type back to the Android system.
@@ -40,7 +42,8 @@ public class Byte4 {
         z = initZ;
         w = initW;
     }
-    /** @hide */
+
+    @Hide
     public Byte4(Byte4 source) {
         this.x = source.x;
         this.y = source.y;
@@ -48,11 +51,12 @@ public class Byte4 {
         this.w = source.w;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      */
+    @Hide
     public void add(Byte4 a) {
         this.x += a.x;
         this.y += a.y;
@@ -60,13 +64,14 @@ public class Byte4 {
         this.w += a.w;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Byte4 add(Byte4 a, Byte4 b) {
         Byte4 result = new Byte4();
         result.x = (byte)(a.x + b.x);
@@ -77,11 +82,12 @@ public class Byte4 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param value
      */
+    @Hide
     public void add(byte value) {
         x += value;
         y += value;
@@ -89,13 +95,14 @@ public class Byte4 {
         w += value;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Byte4 add(Byte4 a, byte b) {
         Byte4 result = new Byte4();
         result.x = (byte)(a.x + b);
@@ -106,11 +113,12 @@ public class Byte4 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      */
+    @Hide
     public void sub(Byte4 a) {
         this.x -= a.x;
         this.y -= a.y;
@@ -118,13 +126,14 @@ public class Byte4 {
         this.w -= a.w;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Byte4 sub(Byte4 a, Byte4 b) {
         Byte4 result = new Byte4();
         result.x = (byte)(a.x - b.x);
@@ -135,11 +144,12 @@ public class Byte4 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param value
      */
+    @Hide
     public void sub(byte value) {
         x -= value;
         y -= value;
@@ -147,13 +157,14 @@ public class Byte4 {
         w -= value;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Byte4 sub(Byte4 a, byte b) {
         Byte4 result = new Byte4();
         result.x = (byte)(a.x - b);
@@ -164,11 +175,12 @@ public class Byte4 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      */
+    @Hide
     public void mul(Byte4 a) {
         this.x *= a.x;
         this.y *= a.y;
@@ -176,13 +188,14 @@ public class Byte4 {
         this.w *= a.w;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Byte4 mul(Byte4 a, Byte4 b) {
         Byte4 result = new Byte4();
         result.x = (byte)(a.x * b.x);
@@ -193,11 +206,12 @@ public class Byte4 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param value
      */
+    @Hide
     public void mul(byte value) {
         x *= value;
         y *= value;
@@ -205,13 +219,14 @@ public class Byte4 {
         w *= value;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Byte4 mul(Byte4 a, byte b) {
         Byte4 result = new Byte4();
         result.x = (byte)(a.x * b);
@@ -222,11 +237,12 @@ public class Byte4 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      */
+    @Hide
     public void div(Byte4 a) {
         this.x /= a.x;
         this.y /= a.y;
@@ -234,13 +250,14 @@ public class Byte4 {
         this.w /= a.w;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Byte4 div(Byte4 a, Byte4 b) {
         Byte4 result = new Byte4();
         result.x = (byte)(a.x / b.x);
@@ -251,11 +268,12 @@ public class Byte4 {
         return result;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param value
      */
+    @Hide
     public void div(byte value) {
         x /= value;
         y /= value;
@@ -263,13 +281,14 @@ public class Byte4 {
         w /= value;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Byte4 div(Byte4 a, byte b) {
         Byte4 result = new Byte4();
         result.x = (byte)(a.x / b);
@@ -280,18 +299,20 @@ public class Byte4 {
         return result;
     }
 
-    /** @hide
+    /**
      * get vector length
      *
      * @return
      */
+    @Hide
     public byte length() {
         return 4;
     }
 
-    /** @hide
+    /**
      * set vector negate
      */
+    @Hide
     public void negate() {
         this.x = (byte)(-x);
         this.y = (byte)(-y);
@@ -299,33 +320,36 @@ public class Byte4 {
         this.w = (byte)(-w);
     }
 
-    /** @hide
+    /**
      * Vector dot Product
      *
      * @param a
      * @return
      */
+    @Hide
     public byte dotProduct(Byte4 a) {
         return (byte)((x * a.x) + (y * a.y) + (z * a.z) + (w * a.w));
     }
 
-    /** @hide
+    /**
      * Vector dot Product
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static byte dotProduct(Byte4 a, Byte4 b) {
         return (byte)((b.x * a.x) + (b.y * a.y) + (b.z * a.z) + (b.w * a.w));
     }
 
-    /** @hide
+    /**
      * Vector add Multiple
      *
      * @param a
      * @param factor
      */
+    @Hide
     public void addMultiple(Byte4 a, byte factor) {
         x += a.x * factor;
         y += a.y * factor;
@@ -333,11 +357,12 @@ public class Byte4 {
         w += a.w * factor;
     }
 
-    /** @hide
+    /**
      * set vector value by Byte4
      *
      * @param a
      */
+    @Hide
     public void set(Byte4 a) {
         this.x = a.x;
         this.y = a.y;
@@ -345,7 +370,7 @@ public class Byte4 {
         this.w = a.w;
     }
 
-    /** @hide
+    /**
      * set the vector field values
      *
      * @param a
@@ -353,6 +378,7 @@ public class Byte4 {
      * @param c
      * @param d
      */
+    @Hide
     public void setValues(byte a, byte b, byte c, byte d) {
         this.x = a;
         this.y = b;
@@ -360,21 +386,23 @@ public class Byte4 {
         this.w = d;
     }
 
-    /** @hide
+    /**
      * return the element sum of vector
      *
      * @return
      */
+    @Hide
     public byte elementSum() {
         return (byte)(x + y + z + w);
     }
 
-    /** @hide
+    /**
      * get the vector field value by index
      *
      * @param i
      * @return
      */
+    @Hide
     public byte get(int i) {
         switch (i) {
         case 0:
@@ -390,12 +418,13 @@ public class Byte4 {
         }
     }
 
-    /** @hide
+    /**
      * set the vector field value by index
      *
      * @param i
      * @param value
      */
+    @Hide
     public void setAt(int i, byte value) {
         switch (i) {
         case 0:
@@ -415,12 +444,13 @@ public class Byte4 {
         }
     }
 
-    /** @hide
+    /**
      * add the vector field value by index
      *
      * @param i
      * @param value
      */
+    @Hide
     public void addAt(int i, byte value) {
         switch (i) {
         case 0:
@@ -440,12 +470,13 @@ public class Byte4 {
         }
     }
 
-    /** @hide
+    /**
      * copy the vector to Char array
      *
      * @param data
      * @param offset
      */
+    @Hide
     public void copyTo(byte[] data, int offset) {
         data[offset] = x;
         data[offset + 1] = y;

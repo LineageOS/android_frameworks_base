@@ -16,6 +16,8 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
+
 /**
  * <p>A Type describes the {@link android.renderscript.Element} and dimensions used for an {@link
  * android.renderscript.Allocation} or a parallel operation. Types are created through {@link
@@ -155,12 +157,12 @@ public class Type extends BaseObj {
     }
 
     /**
-     * @hide
       * Return the dimension of the specified array.
       *
       * @param arrayNum  The array dimension to query
       * @return int
       */
+    @Hide
     public int getArray(int arrayNum) {
         if ((arrayNum < 0) || (arrayNum >= mMaxArrays)) {
             throw new RSIllegalArgumentException("Array dimension out of range.");
@@ -175,11 +177,11 @@ public class Type extends BaseObj {
     }
 
     /**
-     * @hide
       * Return the number of array dimensions.
       *
       * @return int
       */
+    @Hide
     public int getArrayCount() {
         if (mArrays != null) return mArrays.length;
         return 0;
@@ -389,7 +391,6 @@ public class Type extends BaseObj {
         }
 
         /**
-         * @hide
          * Adds an array dimension to the builder
          *
          * @param dim
@@ -397,6 +398,7 @@ public class Type extends BaseObj {
          *
          * @return Builder
          */
+        @Hide
         public Builder setArray(int dim, int value) {
             if(dim < 0 || dim >= mMaxArrays) {
                 throw new RSIllegalArgumentException("Array dimension out of range.");

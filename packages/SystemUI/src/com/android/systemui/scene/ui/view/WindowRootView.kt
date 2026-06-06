@@ -18,6 +18,7 @@ package com.android.systemui.scene.ui.view
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Rect
 import android.util.AttributeSet
 import android.util.Pair
 import android.view.DisplayCutout
@@ -26,8 +27,11 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import androidx.core.view.updateMargins
+import com.android.systemui.Flags
 import com.android.systemui.compose.ComposeInitializer
 import com.android.systemui.res.R
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /** A view that can serve as the root of the main SysUI window. */
 open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(context, attrs) {
@@ -39,6 +43,8 @@ open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(
     private var previousInsets: WindowInsets? = null
     private lateinit var windowRootViewKeyEventHandler: WindowRootViewKeyEventHandler
 
+    protected open val composeCoroutineContext: CoroutineContext = EmptyCoroutineContext
+
     fun setWindowRootViewKeyEventHandler(wrvkeh: WindowRootViewKeyEventHandler) {
         windowRootViewKeyEventHandler = wrvkeh
     }
@@ -47,7 +53,11 @@ open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(
         super.onAttachedToWindow()
 
         if (isRoot()) {
-            ComposeInitializer.onAttachedToWindow(this)
+            ComposeInitializer.onAttachedToWindow(
+                this,
+                useSeparateThreadUnsafe = false,
+                coroutineContext = composeCoroutineContext,
+            )
         }
     }
 
@@ -138,7 +148,31 @@ open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(
         return parent.let { it !is View || it.id == android.R.id.content }
     }
 
+    /**
+     * A guard flag to distinguish between automatic framework-initiated focus requests (e.g. on
+     * screen lock, wake up, or window focus change in non-touch mode) and intentional
+     * user-initiated keyboard navigation requests.
+     *
+     * By default, this flag is `false`, which blocks the framework from automatically focusing the
+     * first available view. When an active key event (like a Tab key press) is processed, the flag
+     * is temporarily set to `true` in [dispatchKeyEvent] to permit focus restoration, and is reset
+     * to `false` asynchronously afterwards.
+     */
+    private var allowFocusRestoration = false
+    private var resetFocusRestorationRunnable: Runnable? = null
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (Flags.blockAutomaticKeyguardAutofocus()) {
+            allowFocusRestoration = true
+            if (resetFocusRestorationRunnable == null) {
+                resetFocusRestorationRunnable = Runnable { allowFocusRestoration = false }
+            }
+            // Reset the flag asynchronously on the next message loop iteration by calling [post].
+            // This ensures the flag remains true during any synchronous focus navigation
+            // (restoreDefaultFocus) triggered by this event in ViewRootImpl after this method
+            // returns.
+            post(resetFocusRestorationRunnable)
+        }
         windowRootViewKeyEventHandler.collectKeyEvent(event)
 
         if (windowRootViewKeyEventHandler.interceptMediaKey(event)) {
@@ -154,6 +188,41 @@ open class WindowRootView(context: Context, attrs: AttributeSet?) : FrameLayout(
 
     override fun dispatchKeyEventPreIme(event: KeyEvent): Boolean {
         return windowRootViewKeyEventHandler.dispatchKeyEventPreIme(event) ?: false
+    }
+
+    override fun restoreDefaultFocus(): Boolean {
+        if (Flags.blockAutomaticKeyguardAutofocus() && !allowFocusRestoration) {
+            return false
+        }
+        return super.restoreDefaultFocus()
+    }
+
+    override fun requestFocus(direction: Int, previouslyFocusedRect: Rect?): Boolean {
+        if (Flags.blockAutomaticKeyguardAutofocus() && !allowFocusRestoration) {
+            return false
+        }
+        return super.requestFocus(direction, previouslyFocusedRect)
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        // Reset the token when the window loses focus (e.g., locking the screen,
+        // screen going black, or unlocking to launcher). This ensures that any
+        // unconsumed key events do not stale-leak and inadvertently enable
+        // autofocus during the next lockscreen session.
+        if (Flags.blockAutomaticKeyguardAutofocus() && !hasWindowFocus) {
+            allowFocusRestoration = false
+        }
+    }
+
+    override fun focusableViewAvailable(v: View?) {
+        if (Flags.blockAutomaticKeyguardAutofocus()) {
+            // Do not propagate focusableViewAvailable to parent to prevent the framework from
+            // automatically focusing the first available view when lockscreen elements or
+            // notifications become visible.
+            return
+        }
+        super.focusableViewAvailable(v)
     }
 
     /** Controller responsible for calculating insets for the shade window. */

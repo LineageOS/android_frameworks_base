@@ -21,6 +21,8 @@ import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED
 import android.app.WindowConfiguration.windowingModeToString
 import android.content.Context
+import android.hardware.devicestate.DeviceState
+import android.hardware.devicestate.DeviceStateManager
 import android.hardware.input.InputManager
 import android.os.Handler
 import android.os.SystemProperties
@@ -31,19 +33,27 @@ import android.view.Display.DEFAULT_DISPLAY
 import android.view.IWindowManager
 import android.view.InputDevice
 import android.view.WindowManager.TRANSIT_CHANGE
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED
+import android.view.accessibility.AccessibilityManager
+import android.widget.Toast
 import android.window.DesktopExperienceFlags
 import android.window.WindowContainerTransaction
 import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.protolog.ProtoLog
+import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
 import com.android.wm.shell.common.DisplayController
+import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.desktopmode.desktopwallpaperactivity.DesktopWallpaperActivityTokenProvider
 import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.annotations.ShellMainThread
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.sysui.ShellCommandHandler
+import com.android.wm.shell.sysui.ShellController
 import com.android.wm.shell.sysui.ShellInit
+import com.android.wm.shell.sysui.UserChangeListener
 import com.android.wm.shell.transition.Transitions
 import java.io.PrintWriter
 
@@ -51,16 +61,20 @@ import java.io.PrintWriter
 class DesktopDisplayModeController(
     private val context: Context,
     shellInit: ShellInit,
-    shellCommandHandler: ShellCommandHandler,
+    private val shellCommandHandler: ShellCommandHandler,
+    private val shellController: ShellController,
     private val transitions: Transitions,
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     private val windowManager: IWindowManager,
+    private val accessibilityManager: AccessibilityManager,
     private val shellTaskOrganizer: ShellTaskOrganizer,
     private val desktopWallpaperActivityTokenProvider: DesktopWallpaperActivityTokenProvider,
     private val inputManager: InputManager,
     private val displayController: DisplayController,
     @ShellMainThread private val mainHandler: Handler,
+    @ShellMainThread private val mainExecutor: ShellExecutor,
     private val desktopState: DesktopState,
+    private val deviceStateManager: DeviceStateManager,
 ) {
 
     /**
@@ -88,11 +102,81 @@ class DesktopDisplayModeController(
             }
         }
 
-    init {
-        shellInit.addInitCallback({ shellCommandHandler.addDumpCallback(this::dump, this) }, this)
-        if (DesktopExperienceFlags.FORM_FACTOR_BASED_DESKTOP_FIRST_SWITCH.isTrue) {
-            inputManager.registerInputDeviceListener(inputDeviceListener, mainHandler)
+    private val tabletModeChangeListener =
+        InputManager.OnTabletModeChangedListener { _, inTabletMode ->
+            if (!accessibilityManager.isEnabled) return@OnTabletModeChangedListener
+            val eventTextId =
+                if (inTabletMode) {
+                    R.string.enter_tablet_mode_text
+                } else {
+                    R.string.exit_tablet_mode_text
+                }
+
+            val event =
+                AccessibilityEvent(TYPE_NOTIFICATION_STATE_CHANGED).apply {
+                    className = Toast::class.java.name
+                    packageName = context.opPackageName
+                    text.add(context.getString(eventTextId))
+                }
+            accessibilityManager.sendAccessibilityEvent(event)
         }
+
+    // True if the last notified device state is eligible for desktop-first.
+    private var isDesktopFirstDeviceState = false
+
+    private val deviceStateCallback =
+        object : DeviceStateManager.DeviceStateCallback {
+            override fun onDeviceStateChanged(state: DeviceState) {
+                val newIsDesktopFirstDeviceState =
+                    // When the lid is fully closed (i.e., LID_CLOSED or DOCKED), usually touchpad
+                    // or keyboard are disabled but we want to keep desktop-first mode.
+                    state.hasProperty(
+                        DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_CLOSED
+                    ) ||
+                        state.hasProperty(
+                            DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED
+                        ) ||
+                        // When the lid is opened, the keyboard and touchpad get activated so in
+                        // theory we don't need to override the desktop-first state by this OPEN
+                        // state. But because the activation of input devices may have a slight
+                        // delay which causes glitches, we here include this OPEN state in the list.
+                        state.hasProperty(
+                            DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_OPEN
+                        )
+                if (newIsDesktopFirstDeviceState == isDesktopFirstDeviceState) {
+                    return
+                }
+                isDesktopFirstDeviceState = newIsDesktopFirstDeviceState
+                updateDefaultDisplayWindowingMode()
+            }
+        }
+
+    init {
+        shellInit.addInitCallback({ onInit() }, this)
+        inputManager.registerInputDeviceListener(inputDeviceListener, mainHandler)
+        inputManager.registerOnTabletModeChangedListener(tabletModeChangeListener, mainHandler)
+        deviceStateManager.registerCallback(mainExecutor, deviceStateCallback)
+    }
+
+    private fun onInit() {
+        shellCommandHandler.addDumpCallback(this::dump, this)
+        shellController.addUserChangeListener(
+            object : UserChangeListener {
+                override fun onUserChanged(newUserId: Int, userContext: Context) {
+                    val displayIds = rootTaskDisplayAreaOrganizer.displayIds.toSet()
+                    logV("onUserChanged newUserId=%d displays=%s", newUserId, displayIds)
+                    // Changing a user results in reconfiguring a display so we here ensure the
+                    // windowing mode.
+                    displayIds.forEach { displayId ->
+                        if (displayId == DEFAULT_DISPLAY) {
+                            updateDefaultDisplayWindowingMode()
+                        } else {
+                            updateExternalDisplayWindowingMode(displayId)
+                        }
+                    }
+                }
+            }
+        )
     }
 
     fun updateExternalDisplayWindowingMode(displayId: Int) {
@@ -106,8 +190,6 @@ class DesktopDisplayModeController(
     }
 
     fun updateDefaultDisplayWindowingMode() {
-        if (!DesktopExperienceFlags.ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING.isTrue) return
-
         updateDisplayWindowingMode(DEFAULT_DISPLAY, getTargetWindowingModeForDefaultDisplay())
     }
 
@@ -123,8 +205,17 @@ class DesktopDisplayModeController(
             )
             return
         }
+        val taskMoveAllowed = targetDisplayWindowingMode == DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
         val currentDisplayWindowingMode = tdaInfo.configuration.windowConfiguration.windowingMode
         if (currentDisplayWindowingMode == targetDisplayWindowingMode) {
+            // If the windowing mode is already as needed, just make sure that the task move allowed
+            // bit is set correctly.
+            // LINT.IfChange(setIsTaskMoveAllowed)
+            val wct = WindowContainerTransaction()
+            wct.setIsTaskMoveAllowed(tdaInfo.token, taskMoveAllowed)
+            shellTaskOrganizer.applyTransaction(wct)
+            // LINT.ThenChange(/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/multidesks/RootTaskDesksOrganizer.kt:updateTaskMoveAllowed)
+
             // Already in the target mode.
             return
         }
@@ -138,29 +229,19 @@ class DesktopDisplayModeController(
 
         val wct = WindowContainerTransaction()
         wct.setWindowingMode(tdaInfo.token, targetDisplayWindowingMode)
+        wct.setIsTaskMoveAllowed(tdaInfo.token, taskMoveAllowed)
         shellTaskOrganizer
             .getRunningTasks(displayId)
             .filter { it.activityType == ACTIVITY_TYPE_STANDARD }
             .forEach {
-                if (DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) {
-                    // With multi-desks, display windowing mode doesn't affect the windowing
-                    // mode of freeform tasks but fullscreen tasks which are the direct children
-                    // of TDA.
-                    if (it.windowingMode == WINDOWING_MODE_FULLSCREEN) {
-                        if (targetDisplayWindowingMode == DESKTOP_FIRST_DISPLAY_WINDOWING_MODE) {
-                            wct.setWindowingMode(it.token, WINDOWING_MODE_FULLSCREEN)
-                        } else {
-                            wct.setWindowingMode(it.token, WINDOWING_MODE_UNDEFINED)
-                        }
-                    }
-                } else {
-                    when (it.windowingMode) {
-                        currentDisplayWindowingMode -> {
-                            wct.setWindowingMode(it.token, currentDisplayWindowingMode)
-                        }
-                        targetDisplayWindowingMode -> {
-                            wct.setWindowingMode(it.token, WINDOWING_MODE_UNDEFINED)
-                        }
+                // With multi-desks, display windowing mode doesn't affect the windowing
+                // mode of freeform tasks but fullscreen tasks which are the direct children
+                // of TDA.
+                if (it.windowingMode == WINDOWING_MODE_FULLSCREEN) {
+                    if (targetDisplayWindowingMode == DESKTOP_FIRST_DISPLAY_WINDOWING_MODE) {
+                        wct.setWindowingMode(it.token, WINDOWING_MODE_FULLSCREEN)
+                    } else {
+                        wct.setWindowingMode(it.token, WINDOWING_MODE_UNDEFINED)
                     }
                 }
             }
@@ -186,33 +267,38 @@ class DesktopDisplayModeController(
 
         val isDefaultDisplayDesktopEligible = isDefaultDisplayDesktopEligible()
         logV(
-            "canDesktopFirstModeBeEnabledOnDefaultDisplay: isDefaultDisplayDesktopEligible=%s",
+            "canDesktopFirstModeBeEnabledOnDefaultDisplay: isDefaultDisplayDesktopEligible=%b",
             isDefaultDisplayDesktopEligible,
         )
         if (isDefaultDisplayDesktopEligible) {
             val isExtendedDisplayEnabled = isExtendedDisplayEnabled()
             val hasExternalDisplay = hasExternalDisplay()
             logV(
-                "canDesktopFirstModeBeEnabledOnDefaultDisplay: isExtendedDisplayEnabled=%s" +
-                    " hasExternalDisplay=%s",
+                "canDesktopFirstModeBeEnabledOnDefaultDisplay: isExtendedDisplayEnabled=%b" +
+                    " hasExternalDisplay=%b",
                 isExtendedDisplayEnabled,
                 hasExternalDisplay,
             )
             if (isExtendedDisplayEnabled && hasExternalDisplay) {
                 return true
             }
-            if (DesktopExperienceFlags.FORM_FACTOR_BASED_DESKTOP_FIRST_SWITCH.isTrue) {
-                val hasAnyTouchpadDevice = hasAnyTouchpadDevice()
-                val hasAnyPhysicalKeyboardDevice = hasAnyPhysicalKeyboardDevice()
-                logV(
-                    "canDesktopFirstModeBeEnabledOnDefaultDisplay: hasAnyTouchpadDevice=%s" +
-                        " hasAnyPhysicalKeyboardDevice=%s",
-                    hasAnyTouchpadDevice,
-                    hasAnyPhysicalKeyboardDevice,
-                )
-                if (hasAnyTouchpadDevice && hasAnyPhysicalKeyboardDevice) {
-                    return true
-                }
+            val hasAnyTouchpadDevice = hasAnyTouchpadDevice()
+            val hasAnyPhysicalKeyboardDevice = hasAnyPhysicalKeyboardDevice()
+            logV(
+                "canDesktopFirstModeBeEnabledOnDefaultDisplay: hasAnyTouchpadDevice=%b" +
+                    " hasAnyPhysicalKeyboardDevice=%b",
+                hasAnyTouchpadDevice,
+                hasAnyPhysicalKeyboardDevice,
+            )
+            if (hasAnyTouchpadDevice && hasAnyPhysicalKeyboardDevice) {
+                return true
+            }
+            logV(
+                "canDesktopFirstModeBeEnabledOnDefaultDisplay: isDesktopFirstDeviceState=%b",
+                isDesktopFirstDeviceState,
+            )
+            if (isDesktopFirstDeviceState) {
+                return true
             }
         }
         return false
@@ -226,14 +312,7 @@ class DesktopDisplayModeController(
             return DESKTOP_FIRST_DISPLAY_WINDOWING_MODE
         }
 
-        return if (DesktopExperienceFlags.FORM_FACTOR_BASED_DESKTOP_FIRST_SWITCH.isTrue) {
-            TOUCH_FIRST_DISPLAY_WINDOWING_MODE
-        } else {
-            // If form factor-based desktop first switch is disabled, use the default display
-            // windowing mode here to keep the freeform mode for some form factors (e.g.,
-            // FEATURE_PC).
-            windowManager.getWindowingMode(DEFAULT_DISPLAY)
-        }
+        return TOUCH_FIRST_DISPLAY_WINDOWING_MODE
     }
 
     private fun isExtendedDisplayEnabled(): Boolean {
@@ -273,17 +352,21 @@ class DesktopDisplayModeController(
         return desktopState.isDesktopModeSupportedOnDisplay(DEFAULT_DISPLAY)
     }
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logV(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
+    // TODO(b/478792808): Remove suppression
+    @SuppressWarnings("ProtoLogNonConstantFormat")
     private fun logW(msg: String, vararg arguments: Any?) {
+        // protolog:skip-transform
         ProtoLog.w(WM_SHELL_DESKTOP_MODE, "%s: $msg", TAG, *arguments)
     }
 
     private fun dump(originalWriter: PrintWriter, prefix: String) {
-        if (!DesktopExperienceFlags.ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING.isTrue) return
-
         val pw = IndentingPrintWriter(originalWriter, "  ", prefix)
 
         pw.println(TAG)
@@ -301,10 +384,9 @@ class DesktopDisplayModeController(
         pw.println(
             "FORCE_DESKTOP_FIRST_ON_DEFAULT_DISPLAY=" + FORCE_DESKTOP_FIRST_ON_DEFAULT_DISPLAY
         )
-        if (DesktopExperienceFlags.FORM_FACTOR_BASED_DESKTOP_FIRST_SWITCH.isTrue) {
-            pw.println("hasAnyTouchpadDevice=" + hasAnyTouchpadDevice())
-            pw.println("hasAnyPhysicalKeyboardDevice=" + hasAnyPhysicalKeyboardDevice())
-        }
+        pw.println("hasAnyTouchpadDevice=" + hasAnyTouchpadDevice())
+        pw.println("hasAnyPhysicalKeyboardDevice=" + hasAnyPhysicalKeyboardDevice())
+        pw.println("isDesktopFirstDeviceState=" + isDesktopFirstDeviceState)
 
         pw.println("Current Desktop Display Modes:")
         pw.increaseIndent()

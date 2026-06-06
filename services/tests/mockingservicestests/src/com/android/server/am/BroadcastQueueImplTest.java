@@ -29,10 +29,12 @@ import static com.android.server.am.BroadcastProcessQueue.REASON_CONTAINS_FOREGR
 import static com.android.server.am.BroadcastProcessQueue.REASON_CONTAINS_INTERACTIVE;
 import static com.android.server.am.BroadcastProcessQueue.REASON_CONTAINS_MANIFEST;
 import static com.android.server.am.BroadcastProcessQueue.REASON_CONTAINS_ORDERED;
-import static com.android.server.am.BroadcastProcessQueue.REASON_CONTAINS_PRIORITIZED;
 import static com.android.server.am.BroadcastProcessQueue.insertIntoRunnableList;
 import static com.android.server.am.BroadcastProcessQueue.removeFromRunnableList;
 import static com.android.server.am.BroadcastRecord.isReceiverEquals;
+import static com.android.server.am.psc.Constants.SCHED_GROUP_BACKGROUND;
+import static com.android.server.am.psc.Constants.SCHED_GROUP_DEFAULT;
+import static com.android.server.am.psc.Constants.SCHED_GROUP_UNDEFINED;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -47,7 +49,6 @@ import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doAnswer;
@@ -73,8 +74,6 @@ import android.os.DropBoxManager;
 import android.os.Process;
 import android.os.SystemClock;
 import android.os.UserHandle;
-import android.platform.test.annotations.DisableFlags;
-import android.platform.test.annotations.EnableFlags;
 import android.util.IndentingPrintWriter;
 import android.util.Pair;
 
@@ -121,6 +120,7 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
         mConstants.DELAY_URGENT_MILLIS = -120_000;
         mConstants.DELAY_NORMAL_MILLIS = 10_000;
         mConstants.DELAY_CACHED_MILLIS = 120_000;
+        mConstants.MAX_PENDING_BROADCASTS_PER_SENDER_UID = 10;
 
         mImpl = new BroadcastQueueImpl(mAms, mHandlerThread.getThreadHandler(),
                 mConstants, mConstants, mSkipPolicy, mEmptyHistory);
@@ -149,11 +149,15 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
      * Un-pause our handler to process pending events, wait for our queue to go
      * idle, and then re-pause the handler.
      */
+    @SuppressWarnings("GuardedBy")
     private void waitForIdle() throws Exception {
-        mLooper.release();
-        mImpl.waitForIdle(LOG_WRITER_INFO);
-        mLooper = Objects.requireNonNull(InstrumentationRegistry.getInstrumentation()
-                .acquireLooperManager(mHandlerThread.getLooper()));
+        releaseLooper();
+        try {
+            mImpl.waitForIdle(LOG_WRITER_INFO);
+        } finally {
+            mLooper = Objects.requireNonNull(InstrumentationRegistry.getInstrumentation()
+                    .acquireLooperManager(mHandlerThread.getLooper()));
+        }
     }
 
     private static void assertOrphan(BroadcastProcessQueue queue) {
@@ -360,7 +364,7 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
                 PACKAGE_GREEN, getUidForPackage(PACKAGE_GREEN));
         assertFalse(queue.isRunnable());
         assertEquals(Long.MAX_VALUE, queue.getRunnableAt());
-        assertEquals(ProcessList.SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
+        assertEquals(SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
     }
 
     /**
@@ -388,7 +392,7 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
         assertEquals(BroadcastProcessQueue.REASON_CACHED_INFINITE_DEFER,
                 queue.getRunnableAtReason());
         assertTrue(queue.shouldBeDeferred());
-        assertEquals(ProcessList.SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
+        assertEquals(SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
     }
 
     /**
@@ -415,7 +419,7 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
         assertTrue(queue.isRunnable());
         assertEquals(BroadcastProcessQueue.REASON_CACHED, queue.getRunnableAtReason());
         assertTrue(queue.shouldBeDeferred());
-        assertEquals(ProcessList.SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
+        assertEquals(SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
     }
 
     /**
@@ -443,13 +447,13 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
         queue.setProcessAndUidState(null, false, false);
         assertTrue(queue.isRunnable());
         assertThat(queue.getRunnableAt()).isAtMost(airplaneRecord.enqueueClockTime);
-        assertEquals(ProcessList.SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
+        assertEquals(SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
         assertEquals(queue.peekNextBroadcastRecord(), airplaneRecord);
 
         queue.setProcessAndUidState(null, false, true);
         assertTrue(queue.isRunnable());
         assertThat(queue.getRunnableAt()).isAtMost(airplaneRecord.enqueueClockTime);
-        assertEquals(ProcessList.SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
+        assertEquals(SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
         assertEquals(queue.peekNextBroadcastRecord(), airplaneRecord);
     }
 
@@ -473,7 +477,7 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
 
         // Bumping past barrier makes us now runnable
         airplaneRecord.setDeliveryState(0, BroadcastRecord.DELIVERY_DELIVERED,
-                "testRunnableAt_Ordered");
+                "testRunnableAt_Ordered", queue.runningIndex);
         queue.invalidateRunnableAt();
         assertTrue(queue.isRunnable());
         assertNotEquals(BroadcastProcessQueue.REASON_BLOCKED, queue.getRunnableAtReason());
@@ -705,20 +709,6 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
                 receivers, mock(IIntentReceiver.class), true), REASON_CONTAINS_ORDERED);
     }
 
-    @Test
-    public void testRunnableAt_Cached_Prioritized_NonDeferrable_changeIdDisabled() {
-        doReturn(false).when(mPlatformCompat).isChangeEnabledInternalNoLogging(
-                eq(BroadcastRecord.LIMIT_PRIORITY_SCOPE),
-                argThat(appInfoEquals(getUidForPackage(PACKAGE_GREEN))));
-        final List receivers = List.of(
-                withPriority(makeManifestReceiver(PACKAGE_RED, PACKAGE_RED), 10),
-                withPriority(makeManifestReceiver(PACKAGE_GREEN, PACKAGE_GREEN), -10));
-        final BroadcastOptions options = BroadcastOptions.makeBasic()
-                .setDeferralPolicy(BroadcastOptions.DEFERRAL_POLICY_NONE);
-        doRunnableAt_Cached(makeBroadcastRecord(makeMockIntent(), options,
-                receivers, null, false), REASON_CONTAINS_PRIORITIZED);
-    }
-
     /**
      * Confirm that we always prefer running pending items marked as "urgent",
      * then "normal", then "offload", dispatching by the relative ordering
@@ -751,7 +741,8 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
 
         // To maximize test coverage, dump current state; we're not worried
         // about the actual output, just that we don't crash
-        queue.getActive().setDeliveryState(0, BroadcastRecord.DELIVERY_SCHEDULED, "Test-driven");
+        queue.getActive().setDeliveryState(0, BroadcastRecord.DELIVERY_SCHEDULED, "Test-driven",
+                queue.runningIndex);
         queue.dumpLocked(SystemClock.uptimeMillis(),
                 new IndentingPrintWriter(new PrintWriter(Writer.nullWriter())));
 
@@ -1156,7 +1147,7 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
         final BroadcastRecord screenOffRecord = makeBroadcastRecord(screenOff, screenOnOffOptions,
                 List.of(greenReceiver, redReceiver, blueReceiver), resultTo, false);
         screenOffRecord.setDeliveryState(2, BroadcastRecord.DELIVERY_DEFERRED,
-                "testDeliveryGroupPolicy_resultTo_diffReceivers");
+                "testDeliveryGroupPolicy_resultTo_diffReceivers", blueQueue.runningIndex);
         mImpl.enqueueBroadcastLocked(screenOffRecord);
         mImpl.enqueueBroadcastLocked(makeBroadcastRecord(screenOn, screenOnOffOptions,
                 List.of(greenReceiver, blueReceiver), resultTo, false));
@@ -1210,69 +1201,11 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
         final BroadcastRecord screenOffRecord = makeBroadcastRecord(screenOff, screenOnOffOptions,
                 List.of(greenReceiver, redReceiver, blueReceiver), false);
         screenOffRecord.setDeliveryState(2, BroadcastRecord.DELIVERY_DEFERRED,
-                "testDeliveryGroupPolicy_prioritized_diffReceivers");
+                "testDeliveryGroupPolicy_prioritized_diffReceivers", blueQueue.runningIndex);
         mImpl.enqueueBroadcastLocked(screenOffRecord);
         mImpl.enqueueBroadcastLocked(makeBroadcastRecord(screenOn, screenOnOffOptions,
                 List.of(greenReceiver, blueReceiver), false));
         verifyPendingRecords(greenQueue, List.of(screenOn));
-        verifyPendingRecords(redQueue, List.of(screenOff));
-        verifyPendingRecords(blueQueue, List.of(screenOn));
-    }
-
-    @SuppressWarnings("GuardedBy")
-    @Test
-    public void testDeliveryGroupPolicy_prioritized_diffReceivers_changeIdDisabled() {
-        doReturn(false).when(mPlatformCompat).isChangeEnabledInternalNoLogging(
-                eq(BroadcastRecord.LIMIT_PRIORITY_SCOPE),
-                argThat(appInfoEquals(getUidForPackage(PACKAGE_GREEN))));
-
-        final Intent screenOn = new Intent(Intent.ACTION_SCREEN_ON);
-        final Intent screenOff = new Intent(Intent.ACTION_SCREEN_OFF);
-        final BroadcastOptions screenOnOffOptions = BroadcastOptions.makeBasic()
-                .setDeliveryGroupPolicy(BroadcastOptions.DELIVERY_GROUP_POLICY_MOST_RECENT)
-                .setDeliveryGroupMatchingKey("screenOnOff", Intent.ACTION_SCREEN_ON);
-
-        final Object greenReceiver = withPriority(
-                makeManifestReceiver(PACKAGE_GREEN, CLASS_GREEN), 10);
-        final Object redReceiver = withPriority(
-                makeManifestReceiver(PACKAGE_RED, CLASS_RED), 5);
-        final Object blueReceiver = withPriority(
-                makeManifestReceiver(PACKAGE_BLUE, CLASS_BLUE), 0);
-
-        mImpl.enqueueBroadcastLocked(makeBroadcastRecord(screenOn, screenOnOffOptions,
-                List.of(greenReceiver, blueReceiver), false));
-        mImpl.enqueueBroadcastLocked(makeBroadcastRecord(screenOff, screenOnOffOptions,
-                List.of(greenReceiver, redReceiver, blueReceiver), false));
-        final BroadcastProcessQueue greenQueue = mImpl.getProcessQueue(PACKAGE_GREEN,
-                getUidForPackage(PACKAGE_GREEN));
-        final BroadcastProcessQueue redQueue = mImpl.getProcessQueue(PACKAGE_RED,
-                getUidForPackage(PACKAGE_RED));
-        final BroadcastProcessQueue blueQueue = mImpl.getProcessQueue(PACKAGE_BLUE,
-                getUidForPackage(PACKAGE_BLUE));
-        verifyPendingRecords(greenQueue, List.of(screenOff));
-        verifyPendingRecords(redQueue, List.of(screenOff));
-        verifyPendingRecords(blueQueue, List.of(screenOff));
-
-        assertTrue(greenQueue.isEmpty());
-        assertTrue(redQueue.isEmpty());
-        assertTrue(blueQueue.isEmpty());
-
-        mImpl.enqueueBroadcastLocked(makeBroadcastRecord(screenOff, screenOnOffOptions,
-                List.of(greenReceiver, redReceiver, blueReceiver), false));
-        mImpl.enqueueBroadcastLocked(makeBroadcastRecord(screenOn, screenOnOffOptions,
-                List.of(greenReceiver, blueReceiver), false));
-        verifyPendingRecords(greenQueue, List.of(screenOff, screenOn));
-        verifyPendingRecords(redQueue, List.of(screenOff));
-        verifyPendingRecords(blueQueue, List.of(screenOff, screenOn));
-
-        final BroadcastRecord screenOffRecord = makeBroadcastRecord(screenOff, screenOnOffOptions,
-                List.of(greenReceiver, redReceiver, blueReceiver), false);
-        screenOffRecord.setDeliveryState(2, BroadcastRecord.DELIVERY_DEFERRED,
-                "testDeliveryGroupPolicy_prioritized_diffReceivers");
-        mImpl.enqueueBroadcastLocked(screenOffRecord);
-        mImpl.enqueueBroadcastLocked(makeBroadcastRecord(screenOn, screenOnOffOptions,
-                List.of(greenReceiver, blueReceiver), false));
-        verifyPendingRecords(greenQueue, List.of(screenOff, screenOn));
         verifyPendingRecords(redQueue, List.of(screenOff));
         verifyPendingRecords(blueQueue, List.of(screenOn));
     }
@@ -1694,7 +1627,7 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
                 eq(BROADCAST_DELIVERY_EVENT_REPORTED__PROC_START_TYPE__PROCESS_START_TYPE_COLD),
                 anyLong(), anyLong(), anyLong(), anyInt(), nullable(String.class),
                 anyString(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt(),
-                anyBoolean(), anyLong()),
+                anyBoolean(), anyLong(), eq(PACKAGE_GREEN), eq(PACKAGE_ORANGE)),
                 times(1));
     }
 
@@ -1730,20 +1663,20 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
         final BroadcastProcessQueue queue = new BroadcastProcessQueue(mConstants,
                 PACKAGE_GREEN, getUidForPackage(PACKAGE_GREEN));
 
-        assertEquals(ProcessList.SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
+        assertEquals(SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
 
         final Intent timeTick = new Intent(Intent.ACTION_TIME_TICK)
                 .addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
         enqueueOrReplaceBroadcast(queue, makeBroadcastRecord(timeTick,
                 List.of(makeMockRegisteredReceiver())), 0);
-        assertEquals(ProcessList.SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
+        assertEquals(SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
 
         // Make the foreground broadcast as active.
         queue.makeActiveNextPending();
-        assertEquals(ProcessList.SCHED_GROUP_DEFAULT, queue.getPreferredSchedulingGroupLocked());
+        assertEquals(SCHED_GROUP_DEFAULT, queue.getPreferredSchedulingGroupLocked());
 
         queue.makeActiveIdle();
-        assertEquals(ProcessList.SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
+        assertEquals(SCHED_GROUP_UNDEFINED, queue.getPreferredSchedulingGroupLocked());
 
         final Intent airplane = new Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED);
         enqueueOrReplaceBroadcast(queue, makeBroadcastRecord(airplane,
@@ -1751,13 +1684,13 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
 
         // Make the background broadcast as active.
         queue.makeActiveNextPending();
-        assertEquals(ProcessList.SCHED_GROUP_BACKGROUND, queue.getPreferredSchedulingGroupLocked());
+        assertEquals(SCHED_GROUP_BACKGROUND, queue.getPreferredSchedulingGroupLocked());
 
         enqueueOrReplaceBroadcast(queue, makeBroadcastRecord(timeTick,
                 List.of(makeMockRegisteredReceiver())), 0);
         // Even though the active broadcast is not a foreground one, scheduling group will be
         // DEFAULT since there is a foreground broadcast waiting to be delivered.
-        assertEquals(ProcessList.SCHED_GROUP_DEFAULT, queue.getPreferredSchedulingGroupLocked());
+        assertEquals(SCHED_GROUP_DEFAULT, queue.getPreferredSchedulingGroupLocked());
     }
 
     @SuppressWarnings("GuardedBy")
@@ -1795,211 +1728,6 @@ public final class BroadcastQueueImplTest extends BaseBroadcastQueueTest {
         final BroadcastProcessQueue redQueue = mImpl.getProcessQueue(PACKAGE_RED,
                 getUidForPackage(PACKAGE_RED));
         verifyPendingRecords(redQueue, List.of(userPresent, timeTick));
-    }
-
-    @SuppressWarnings("GuardedBy")
-    @Test
-    public void testDeliveryDeferredForCached_changeIdDisabled() throws Exception {
-        doReturn(false).when(mPlatformCompat).isChangeEnabledInternalNoLogging(
-                eq(BroadcastRecord.LIMIT_PRIORITY_SCOPE),
-                argThat(appInfoEquals(getUidForPackage(PACKAGE_GREEN))));
-
-        final ProcessRecord greenProcess = makeProcessRecord(makeApplicationInfo(PACKAGE_GREEN));
-        final ProcessRecord redProcess = makeProcessRecord(makeApplicationInfo(PACKAGE_RED));
-
-        final Intent timeTick = new Intent(Intent.ACTION_TIME_TICK);
-        final BroadcastRecord timeTickRecord = makeBroadcastRecord(timeTick,
-                List.of(makeRegisteredReceiver(greenProcess, 0)));
-
-        final Intent batteryChanged = new Intent(Intent.ACTION_BATTERY_CHANGED);
-        final BroadcastOptions optionsBatteryChanged =
-                BroadcastOptions.makeWithDeferUntilActive(true);
-        final BroadcastRecord batteryChangedRecord = makeBroadcastRecord(batteryChanged,
-                optionsBatteryChanged,
-                List.of(makeRegisteredReceiver(greenProcess, 10),
-                        makeRegisteredReceiver(redProcess, 0)),
-                false /* ordered */);
-
-        mImpl.enqueueBroadcastLocked(timeTickRecord);
-        mImpl.enqueueBroadcastLocked(batteryChangedRecord);
-
-        final BroadcastProcessQueue greenQueue = mImpl.getProcessQueue(PACKAGE_GREEN,
-                getUidForPackage(PACKAGE_GREEN));
-        final BroadcastProcessQueue redQueue = mImpl.getProcessQueue(PACKAGE_RED,
-                getUidForPackage(PACKAGE_RED));
-        assertEquals(BroadcastProcessQueue.REASON_NORMAL, greenQueue.getRunnableAtReason());
-        assertFalse(greenQueue.shouldBeDeferred());
-        assertEquals(BroadcastProcessQueue.REASON_BLOCKED, redQueue.getRunnableAtReason());
-        assertFalse(redQueue.shouldBeDeferred());
-
-        // Simulate process state change
-        greenQueue.setProcessAndUidState(greenProcess, false /* uidForeground */,
-                true /* processFreezable */);
-        greenQueue.updateDeferredStates(mImpl.mBroadcastConsumerDeferApply,
-                mImpl.mBroadcastConsumerDeferClear);
-
-        assertEquals(BroadcastProcessQueue.REASON_CACHED, greenQueue.getRunnableAtReason());
-        assertTrue(greenQueue.shouldBeDeferred());
-        // Once the broadcasts to green process are deferred, broadcasts to red process
-        // shouldn't be blocked anymore.
-        assertEquals(BroadcastProcessQueue.REASON_NORMAL, redQueue.getRunnableAtReason());
-        assertFalse(redQueue.shouldBeDeferred());
-
-        // All broadcasts to green process should be deferred.
-        greenQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_DEFERRED, r.getDeliveryState(i));
-        }, false /* andRemove */);
-        redQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_PENDING, r.getDeliveryState(i));
-        }, false /* andRemove */);
-
-        final Intent packageChanged = new Intent(Intent.ACTION_PACKAGE_CHANGED);
-        final BroadcastRecord packageChangedRecord = makeBroadcastRecord(packageChanged,
-                List.of(makeRegisteredReceiver(greenProcess, 0)));
-        mImpl.enqueueBroadcastLocked(packageChangedRecord);
-
-        assertEquals(BroadcastProcessQueue.REASON_CACHED, greenQueue.getRunnableAtReason());
-        assertTrue(greenQueue.shouldBeDeferred());
-        assertEquals(BroadcastProcessQueue.REASON_NORMAL, redQueue.getRunnableAtReason());
-        assertFalse(redQueue.shouldBeDeferred());
-
-        // All broadcasts to the green process, including the newly enqueued one, should be
-        // deferred.
-        greenQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_DEFERRED, r.getDeliveryState(i));
-        }, false /* andRemove */);
-        redQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_PENDING, r.getDeliveryState(i));
-        }, false /* andRemove */);
-
-        // Simulate process state change
-        greenQueue.setProcessAndUidState(greenProcess, false /* uidForeground */,
-                false /* processFreezable */);
-        greenQueue.updateDeferredStates(mImpl.mBroadcastConsumerDeferApply,
-                mImpl.mBroadcastConsumerDeferClear);
-
-        assertEquals(BroadcastProcessQueue.REASON_NORMAL, greenQueue.getRunnableAtReason());
-        assertFalse(greenQueue.shouldBeDeferred());
-        assertEquals(BroadcastProcessQueue.REASON_NORMAL, redQueue.getRunnableAtReason());
-        assertFalse(redQueue.shouldBeDeferred());
-
-        greenQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_PENDING, r.getDeliveryState(i));
-        }, false /* andRemove */);
-        redQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_PENDING, r.getDeliveryState(i));
-        }, false /* andRemove */);
-    }
-
-    @Test
-    public void testDeliveryDeferredForCached_withInfiniteDeferred_changeIdDisabled()
-            throws Exception {
-        doReturn(false).when(mPlatformCompat).isChangeEnabledInternalNoLogging(
-                eq(BroadcastRecord.LIMIT_PRIORITY_SCOPE),
-                argThat(appInfoEquals(getUidForPackage(PACKAGE_GREEN))));
-        final ProcessRecord greenProcess = makeProcessRecord(makeApplicationInfo(PACKAGE_GREEN));
-        final ProcessRecord redProcess = makeProcessRecord(makeApplicationInfo(PACKAGE_RED));
-
-        final Intent timeTick = new Intent(Intent.ACTION_TIME_TICK);
-        final BroadcastOptions optionsTimeTick = BroadcastOptions.makeWithDeferUntilActive(true);
-        final BroadcastRecord timeTickRecord = makeBroadcastRecord(timeTick, optionsTimeTick,
-                List.of(makeRegisteredReceiver(greenProcess, 0)), false /* ordered */);
-
-        final Intent batteryChanged = new Intent(Intent.ACTION_BATTERY_CHANGED);
-        final BroadcastOptions optionsBatteryChanged =
-                BroadcastOptions.makeWithDeferUntilActive(true);
-        final BroadcastRecord batteryChangedRecord = makeBroadcastRecord(batteryChanged,
-                optionsBatteryChanged,
-                List.of(makeRegisteredReceiver(greenProcess, 10),
-                        makeRegisteredReceiver(redProcess, 0)),
-                false /* ordered */);
-
-        mImpl.enqueueBroadcastLocked(timeTickRecord);
-        mImpl.enqueueBroadcastLocked(batteryChangedRecord);
-
-        final BroadcastProcessQueue greenQueue = mImpl.getProcessQueue(PACKAGE_GREEN,
-                getUidForPackage(PACKAGE_GREEN));
-        final BroadcastProcessQueue redQueue = mImpl.getProcessQueue(PACKAGE_RED,
-                getUidForPackage(PACKAGE_RED));
-        assertEquals(BroadcastProcessQueue.REASON_NORMAL, greenQueue.getRunnableAtReason());
-        assertFalse(greenQueue.shouldBeDeferred());
-        assertEquals(BroadcastProcessQueue.REASON_BLOCKED, redQueue.getRunnableAtReason());
-        assertFalse(redQueue.shouldBeDeferred());
-
-        // Simulate process state change
-        greenQueue.setProcessAndUidState(greenProcess, false /* uidForeground */,
-                true /* processFreezable */);
-        greenQueue.updateDeferredStates(mImpl.mBroadcastConsumerDeferApply,
-                mImpl.mBroadcastConsumerDeferClear);
-
-        assertEquals(BroadcastProcessQueue.REASON_CACHED_INFINITE_DEFER,
-                greenQueue.getRunnableAtReason());
-        assertTrue(greenQueue.shouldBeDeferred());
-        // Once the broadcasts to green process are deferred, broadcasts to red process
-        // shouldn't be blocked anymore.
-        assertEquals(BroadcastProcessQueue.REASON_NORMAL, redQueue.getRunnableAtReason());
-        assertFalse(redQueue.shouldBeDeferred());
-
-        // All broadcasts to green process should be deferred.
-        greenQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_DEFERRED, r.getDeliveryState(i));
-        }, false /* andRemove */);
-        redQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_PENDING, r.getDeliveryState(i));
-        }, false /* andRemove */);
-
-        final Intent packageChanged = new Intent(Intent.ACTION_PACKAGE_CHANGED);
-        final BroadcastOptions optionsPackageChanged =
-                BroadcastOptions.makeWithDeferUntilActive(true);
-        final BroadcastRecord packageChangedRecord = makeBroadcastRecord(packageChanged,
-                optionsPackageChanged,
-                List.of(makeRegisteredReceiver(greenProcess, 0)), false /* ordered */);
-        mImpl.enqueueBroadcastLocked(packageChangedRecord);
-
-        assertEquals(BroadcastProcessQueue.REASON_CACHED_INFINITE_DEFER,
-                greenQueue.getRunnableAtReason());
-        assertTrue(greenQueue.shouldBeDeferred());
-        assertEquals(BroadcastProcessQueue.REASON_NORMAL, redQueue.getRunnableAtReason());
-        assertFalse(redQueue.shouldBeDeferred());
-
-        // All broadcasts to the green process, including the newly enqueued one, should be
-        // deferred.
-        greenQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_DEFERRED, r.getDeliveryState(i));
-        }, false /* andRemove */);
-        redQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_PENDING, r.getDeliveryState(i));
-        }, false /* andRemove */);
-
-        // Simulate process state change
-        greenQueue.setProcessAndUidState(greenProcess, false /* uidForeground */,
-                false /* processFreezable */);
-        greenQueue.updateDeferredStates(mImpl.mBroadcastConsumerDeferApply,
-                mImpl.mBroadcastConsumerDeferClear);
-
-        assertEquals(BroadcastProcessQueue.REASON_NORMAL, greenQueue.getRunnableAtReason());
-        assertFalse(greenQueue.shouldBeDeferred());
-        assertEquals(BroadcastProcessQueue.REASON_NORMAL, redQueue.getRunnableAtReason());
-        assertFalse(redQueue.shouldBeDeferred());
-
-        greenQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_PENDING, r.getDeliveryState(i));
-        }, false /* andRemove */);
-        redQueue.forEachMatchingBroadcast(BROADCAST_PREDICATE_ANY, (r, i) -> {
-            assertEquals("Unexpected state for " + r,
-                    BroadcastRecord.DELIVERY_PENDING, r.getDeliveryState(i));
-        }, false /* andRemove */);
     }
 
     @Test

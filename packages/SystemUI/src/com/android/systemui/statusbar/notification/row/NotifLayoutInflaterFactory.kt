@@ -21,6 +21,8 @@ import android.util.AttributeSet
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import com.android.systemui.Flags
 import com.android.systemui.statusbar.notification.row.NotificationRowContentBinder.InflationFlag
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -35,19 +37,23 @@ class NotifLayoutInflaterFactory
 constructor(
     @Assisted private val row: ExpandableNotificationRow,
     @Assisted @InflationFlag val layoutType: Int,
-    private val notifRemoteViewsFactoryContainer: NotifRemoteViewsFactoryContainer
+    private val notifRemoteViewsFactoryContainer: NotifRemoteViewsFactoryContainer,
 ) : LayoutInflater.Factory2 {
 
     override fun onCreateView(
         parent: View?,
         name: String,
         context: Context,
-        attrs: AttributeSet
+        attrs: AttributeSet,
     ): View? {
         var handledFactory: NotifRemoteViewsFactory? = null
         var result: View? = null
         for (layoutFactory in notifRemoteViewsFactoryContainer.factories) {
             layoutFactory.instantiate(row, layoutType, parent, name, context, attrs)?.run {
+                if (Flags.preventClippingSmartActionButtons()) {
+                    (parent as? ViewGroup)?.clipChildren = false
+                    (parent as? ViewGroup)?.clipToPadding = false
+                }
                 check(handledFactory == null) {
                     "$layoutFactory tries to produce name:$name with type:$layoutType. " +
                         "However, $handledFactory produced view for $name before."
@@ -66,7 +72,7 @@ constructor(
     private fun logOnCreateView(
         name: String,
         replacedView: View?,
-        factory: NotifRemoteViewsFactory?
+        factory: NotifRemoteViewsFactory?,
     ) {
         if (SPEW && replacedView != null && factory != null) {
             Log.d(TAG, "$factory produced $replacedView for name:$name with type:$layoutType")
@@ -82,7 +88,7 @@ constructor(
     interface Provider {
         fun provide(
             row: ExpandableNotificationRow,
-            @InflationFlag layoutType: Int
+            @InflationFlag layoutType: Int,
         ): NotifLayoutInflaterFactory
     }
 }

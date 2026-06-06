@@ -15,6 +15,8 @@
  */
 
 package android.text;
+import android.annotation.Hide;
+
 
 
 /**
@@ -27,11 +29,12 @@ public final class SpannedString
 extends SpannableStringInternal
 implements CharSequence, GetChars, Spanned
 {
+
     /**
      * @param source source object to copy from
      * @param ignoreNoCopySpan whether to copy NoCopySpans in the {@code source}
-     * @hide
      */
+    @Hide
     public SpannedString(CharSequence source, boolean ignoreNoCopySpan) {
         super(source, 0, source.length(), ignoreNoCopySpan);
     }

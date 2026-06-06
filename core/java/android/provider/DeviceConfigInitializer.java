@@ -25,8 +25,6 @@ import java.util.Objects;
 /**
  * Class that will hold an instance of {@link DeviceConfigServiceManager}
  * which is used by {@link DeviceConfig} to retrieve an instance of the service.
- *
- * @hide
  */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
 public class DeviceConfigInitializer {

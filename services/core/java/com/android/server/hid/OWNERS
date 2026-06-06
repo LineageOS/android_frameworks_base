@@ -1,0 +1,5 @@
+# Bug component: 1612658
+# Send CLs to lt-platform-inputs+review@ or
+# android-framework-input+reviews@.
+
+include platform/frameworks/native:/services/hidservice/OWNERS

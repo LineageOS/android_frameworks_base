@@ -16,6 +16,7 @@
 
 package android.accessibilityservice.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
@@ -33,9 +34,8 @@ import java.util.regex.Pattern;
 
 /**
  * Collection of utilities for accessibility service.
- *
- * @hide
  */
+@Hide
 public final class AccessibilityUtils {
     private AccessibilityUtils() {}
 

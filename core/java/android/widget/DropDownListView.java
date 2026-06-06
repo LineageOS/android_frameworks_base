@@ -17,6 +17,7 @@
 package android.widget;
 
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.view.MotionEvent;
@@ -29,9 +30,8 @@ import com.android.internal.widget.AutoScrollHelper.AbsListViewAutoScroller;
  * make sure the list uses the appropriate drawables and states when
  * displayed on screen within a drop down. The focus is never actually
  * passed to the drop down in this mode; the list only looks focused.
- *
- * @hide
  */
+@Hide
 public class DropDownListView extends ListView {
     /*
      * WARNING: This is a workaround for a touch mode issue.

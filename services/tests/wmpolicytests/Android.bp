@@ -1,0 +1,147 @@
+// Copyright (C) 2026 The Android Open Source Project
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+//########################################################################
+// Build WmPolicyTests package
+//########################################################################
+
+package {
+    // See: http://go/android-license-faq
+    default_applicable_licenses: ["frameworks_base_license"],
+    default_team: "trendy_team_window_manager_other",
+}
+
+android_test {
+    name: "WmPolicyTests",
+
+    team: "trendy_team_window_manager_other",
+
+    srcs: [
+        "src/**/*.java",
+    ],
+
+    static_libs: [
+        "CtsSurfaceValidatorLib",
+        "android.view.inputmethod.flags-aconfig-java",
+        "androidx.test.rules",
+        "androidx.test.runner",
+        "com.android.window.flags.window-aconfig-java",
+        "com.android.server.flags.services-aconfig-java",
+        "flag-junit",
+        "flickerlib",
+        "frameworks-base-testutils",
+        "hamcrest-library",
+        "junit-params",
+        "mockito-kotlin2",
+        "mockito-target-extended-minus-junit4",
+        "platform-compat-test-rules",
+        "platform-test-annotations",
+        "service-permission.stubs.system_server",
+        "services.core",
+        "servicestests-utils",
+        "testables",
+        "testng",
+        "truth",
+    ],
+
+    libs: [
+        "android.hardware.power-V1-java",
+        "android.test.base.stubs.system",
+        "android.test.mock.stubs.system",
+        "android.test.runner.stubs.system",
+    ],
+
+    defaults: [
+        "modules-utils-testable-device-config-defaults",
+    ],
+
+    jni_libs: [
+        "libdexmakerjvmtiagent",
+        "libstaticjvmtiagent",
+    ],
+
+    platform_apis: true,
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+
+    certificate: "platform",
+
+    dxflags: ["--multi-dex"],
+
+    optimize: {
+        enabled: false,
+    },
+
+    data: [
+        ":OverlayTestApp",
+    ],
+}
+
+test_module_config {
+    name: "WmPolicyTests-policy-DeferredKeyActionExecutorTests",
+    base: "WmPolicyTests",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.policy.DeferredKeyActionExecutorTests"],
+}
+
+test_module_config {
+    name: "WmPolicyTests-policy-KeyGestureEventTests",
+    base: "WmPolicyTests",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.policy.KeyGestureEventTests"],
+}
+
+test_module_config {
+    name: "WmPolicyTests-policy-KeyGestureEventTvTests",
+    base: "WmPolicyTests",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.policy.KeyGestureEventTvTests"],
+}
+
+test_module_config {
+    name: "WmPolicyTests-policy-PhoneWindowManagerTests",
+    base: "WmPolicyTests",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.policy.PhoneWindowManagerTests"],
+}
+
+test_module_config {
+    name: "WmPolicyTests-policy-PowerKeyGestureTests",
+    base: "WmPolicyTests",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.policy.PowerKeyGestureTests"],
+}
+
+test_module_config {
+    name: "WmPolicyTests-policy-SingleKeyGestureTests",
+    base: "WmPolicyTests",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.policy.SingleKeyGestureTests"],
+}
+
+test_module_config {
+    name: "WmPolicyTests-policy-StemKeyGestureTests",
+    base: "WmPolicyTests",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.policy.StemKeyGestureTests"],
+}
+
+test_module_config {
+    name: "WmPolicyTests-policy-WindowWakeUpPolicyTests",
+    base: "WmPolicyTests",
+    test_suites: ["device-tests"],
+    include_filters: ["com.android.server.policy.WindowWakeUpPolicyTests"],
+}

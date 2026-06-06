@@ -21,6 +21,7 @@ import android.graphics.Color
 import android.graphics.drawable.Drawable
 import com.android.internal.util.ContrastColorUtil
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.notifications.shared.ImageModelProvider
 import com.android.systemui.shade.ShadeDisplayAware
 import javax.inject.Inject
 

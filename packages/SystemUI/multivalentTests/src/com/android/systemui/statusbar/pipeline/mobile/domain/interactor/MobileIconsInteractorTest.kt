@@ -17,17 +17,17 @@
 package com.android.systemui.statusbar.pipeline.mobile.domain.interactor
 
 import android.os.ParcelUuid
+import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.telephony.SubscriptionManager.INVALID_SUBSCRIPTION_ID
 import android.telephony.SubscriptionManager.PROFILE_CLASS_PROVISIONING
 import android.telephony.SubscriptionManager.PROFILE_CLASS_UNSET
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.telephony.flags.Flags
 import com.android.settingslib.mobile.MobileMappings
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.Kosmos.Fixture
 import com.android.systemui.kosmos.collectLastValue
@@ -35,7 +35,7 @@ import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.statusbar.core.NewStatusBarIcons
-import com.android.systemui.statusbar.core.StatusBarRootModernization
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.FakeMobileConnectionRepository
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.fake
@@ -68,7 +68,6 @@ class MobileIconsInteractorTest : MobileIconsInteractorTestBase() {
             FakeUserSetupRepository(),
             testScope.backgroundScope,
             context,
-            featureFlagsClassic,
         )
 
     @Test
@@ -82,6 +81,27 @@ class MobileIconsInteractorTest : MobileIconsInteractorTestBase() {
 
             assertThat(interactor1).isNotNull()
             assertThat(interactor1).isSameInstanceAs(interactor2)
+        }
+
+    @Test
+    fun defaultDataIconInteractor_tracksDefaultDataSubId() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.defaultDataIconInteractor)
+
+            connectionsRepository.setDefaultDataSubId(SUB_1_ID)
+            runCurrent()
+
+            assertThat(latest?.subscriptionId).isEqualTo(SUB_1_ID)
+
+            connectionsRepository.setDefaultDataSubId(SUB_2_ID)
+            runCurrent()
+
+            assertThat(latest?.subscriptionId).isEqualTo(SUB_2_ID)
+
+            connectionsRepository.setDefaultDataSubId(INVALID_SUBSCRIPTION_ID)
+            runCurrent()
+
+            assertThat(latest).isNull()
         }
 }
 
@@ -100,7 +120,6 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
                 )
                 setActiveMobileDataSubscriptionId(SUB_1_ID)
             }
-            featureFlagsClassic.fake.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
         }
     }
 
@@ -212,6 +231,86 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
+    fun filteredSubscriptions_opportunistic_grouped_nonActive_flagEnabled_filtersOut() =
+        kosmos.runTest {
+            val (sub3, sub4) =
+                createSubscriptionPair(
+                    subscriptionIds = Pair(SUB_3_ID, SUB_4_ID),
+                    opportunistic = Pair(true, true),
+                    grouped = true,
+                )
+            connectionsRepository.setSubscriptions(listOf(sub3, sub4))
+            // GIVEN active data is SUB_3_ID (sub4 is non-active)
+            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
+
+            val latest by collectLastValue(underTest.filteredSubscriptions)
+
+            // THEN sub4 (non-active opportunistic) is filtered out
+            assertThat(latest).isEqualTo(listOf(sub3))
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
+    fun filteredSubscriptions_opportunistic_grouped_nonActive_flagDisabled_doesNotFilter() =
+        kosmos.runTest {
+            val (sub3, sub4) =
+                createSubscriptionPair(
+                    subscriptionIds = Pair(SUB_3_ID, SUB_4_ID),
+                    opportunistic = Pair(true, true),
+                    grouped = true,
+                )
+            connectionsRepository.setSubscriptions(listOf(sub3, sub4))
+            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_3_ID)
+            whenever(carrierConfigTracker.alwaysShowPrimarySignalBarInOpportunisticNetworkDefault)
+                .thenReturn(false)
+
+            val latest by collectLastValue(underTest.filteredSubscriptions)
+
+            // THEN both are kept (since config is false, and we fallback to legacy active sub showing)
+            assertThat(latest).isEqualTo(listOf(sub3))
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
+    fun filteredSubscriptions_opportunistic_standalone_nonActive_flagEnabled_filtersOut() =
+        kosmos.runTest {
+            val (sub1, sub2) =
+                createSubscriptionPair(
+                    subscriptionIds = Pair(SUB_1_ID, SUB_2_ID),
+                    opportunistic = Pair(true, true),
+                    grouped = false,
+                )
+            connectionsRepository.setSubscriptions(listOf(sub1, sub2))
+            // GIVEN active data is SUB_1_ID
+            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_1_ID)
+
+            val latest by collectLastValue(underTest.filteredSubscriptions)
+
+            // THEN sub2 (non-active opportunistic) is filtered out even if not grouped!
+            assertThat(latest).isEqualTo(listOf(sub1))
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_HIDE_NON_ACTIVE_OPPORTUNISTIC_SUBSCRIPTIONS)
+    fun filteredSubscriptions_opportunistic_standalone_nonActive_flagDisabled_doesNotFilter() =
+        kosmos.runTest {
+            val (sub1, sub2) =
+                createSubscriptionPair(
+                    subscriptionIds = Pair(SUB_1_ID, SUB_2_ID),
+                    opportunistic = Pair(true, true),
+                    grouped = false,
+                )
+            connectionsRepository.setSubscriptions(listOf(sub1, sub2))
+            connectionsRepository.setActiveMobileDataSubscriptionId(SUB_1_ID)
+
+            val latest by collectLastValue(underTest.filteredSubscriptions)
+
+            // THEN both are kept because flag is disabled (legacy non-grouped behavior)
+            assertThat(latest).isEqualTo(listOf(sub1, sub2))
+        }
+
+    @Test
     fun filteredSubscriptions_oneOpportunistic_grouped_configTrue_showsPrimary_active_1() =
         kosmos.runTest {
             val (sub1, sub3) =
@@ -290,30 +389,6 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
 
             val latest by collectLastValue(underTest.filteredSubscriptions)
 
-            assertThat(latest).isEqualTo(listOf(sub1))
-        }
-
-    @Test
-    fun filteredSubscriptions_doesNotFilterProvisioningWhenFlagIsFalse() =
-        kosmos.runTest {
-            // GIVEN the flag is false
-            featureFlagsClassic.fake.set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, false)
-
-            // GIVEN 1 sub that is in PROFILE_CLASS_PROVISIONING
-            val sub1 =
-                SubscriptionModel(
-                    subscriptionId = SUB_1_ID,
-                    isOpportunistic = false,
-                    carrierName = "Carrier 1",
-                    profileClass = PROFILE_CLASS_PROVISIONING,
-                )
-
-            connectionsRepository.setSubscriptions(listOf(sub1))
-
-            // WHEN filtering is applied
-            val latest by collectLastValue(underTest.filteredSubscriptions)
-
-            // THEN the provisioning sub is still present (unfiltered)
             assertThat(latest).isEqualTo(listOf(sub1))
         }
 
@@ -942,7 +1017,7 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NewStatusBarIcons.FLAG_NAME, StatusBarRootModernization.FLAG_NAME)
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME)
     fun isStackable_tracksNumberOfSubscriptions() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.isStackable)
@@ -959,7 +1034,7 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
 
     /** Regression test for b/431929674 */
     @Test
-    @EnableFlags(NewStatusBarIcons.FLAG_NAME, StatusBarRootModernization.FLAG_NAME)
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME)
     fun isStackable_removeAllSubscriptions() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.isStackable)
@@ -972,7 +1047,8 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NewStatusBarIcons.FLAG_NAME, StatusBarRootModernization.FLAG_NAME)
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME)
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
     fun isStackable_checksForTerrestrialConnections() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.isStackable)
@@ -991,7 +1067,7 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(NewStatusBarIcons.FLAG_NAME, StatusBarRootModernization.FLAG_NAME)
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME)
     fun isStackable_checksForNumberOfBars() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.isStackable)
@@ -1059,7 +1135,7 @@ abstract class MobileIconsInteractorTestBase : SysuiTestCase() {
                 profileClass = PROFILE_CLASS_UNSET,
             )
 
-        private const val SUB_2_ID = 2
+        const val SUB_2_ID = 2
         private val SUB_2 =
             SubscriptionModel(
                 subscriptionId = SUB_2_ID,

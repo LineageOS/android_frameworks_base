@@ -50,6 +50,7 @@ import com.android.internal.statusbar.NotificationVisibility;
 import com.android.systemui.CoreStartable;
 import com.android.systemui.Dumpable;
 import com.android.systemui.dagger.SysUISingleton;
+import com.android.systemui.dump.util.DumpUtilsKt;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
 import com.android.systemui.res.R;
@@ -57,19 +58,15 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.shade.ShadeDisplayAware;
 import com.android.systemui.shade.domain.interactor.ShadeInteractor;
 import com.android.systemui.statusbar.dagger.CentralSurfacesDependenciesModule;
-import com.android.systemui.statusbar.notification.NotifPipelineFlags;
 import com.android.systemui.statusbar.notification.RemoteInputControllerLogger;
 import com.android.systemui.statusbar.notification.collection.EntryAdapter;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.collection.NotificationEntry.EditedSuggestionInfo;
 import com.android.systemui.statusbar.notification.collection.render.NotificationVisibilityProvider;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi;
 import com.android.systemui.statusbar.notification.stack.shared.NotificationLocationHelperKt;
-import com.android.systemui.statusbar.phone.ExpandHeadsUpOnInlineReply;
 import com.android.systemui.statusbar.policy.RemoteInputUriController;
 import com.android.systemui.statusbar.policy.RemoteInputView;
-import com.android.systemui.util.DumpUtilsKt;
 import com.android.systemui.util.ListenerSet;
 import com.android.systemui.util.kotlin.JavaAdapter;
 
@@ -107,7 +104,6 @@ public class NotificationRemoteInputManager implements CoreStartable {
     private final JavaAdapter mJavaAdapter;
     private final ShadeInteractor mShadeInteractor;
     protected final Context mContext;
-    protected final NotifPipelineFlags mNotifPipelineFlags;
     private final UserManager mUserManager;
     private final KeyguardManager mKeyguardManager;
     private final StatusBarStateController mStatusBarStateController;
@@ -121,8 +117,6 @@ public class NotificationRemoteInputManager implements CoreStartable {
     protected Callback mCallback;
 
     private final List<RemoteInputController.Callback> mControllerCallbacks = new ArrayList<>();
-    private final ListenerSet<Consumer<NotificationEntry>> mActionPressListeners =
-            new ListenerSet<>();
 
     private final InteractionHandler mInteractionHandler = new InteractionHandler() {
 
@@ -166,11 +160,7 @@ public class NotificationRemoteInputManager implements CoreStartable {
                              row.getLoggingKey(), pendingIntent, actionIndex);
                     boolean started = RemoteViews.startPendingIntent(view, pendingIntent, options);
                     if (started) {
-                        if (NotificationBundleUi.isEnabled()) {
-                            releaseNotificationIfKeptForRemoteInputHistory(row.getEntryAdapter());
-                        } else {
-                            releaseNotificationIfKeptForRemoteInputHistory(row.getEntryLegacy());
-                        }
+                        releaseNotificationIfKeptForRemoteInputHistory(row.getEntryAdapter());
                     }
                     return started;
             });
@@ -184,15 +174,10 @@ public class NotificationRemoteInputManager implements CoreStartable {
                 return null;
             }
             StatusBarNotification statusBarNotification = null;
-            if (NotificationBundleUi.isEnabled()) {
-                if (row.getEntryAdapter() != null) {
-                    statusBarNotification = row.getEntryAdapter().getSbn();
-                }
-            } else {
-                if (row.getEntryLegacy() != null) {
-                    statusBarNotification = row.getEntryLegacy().getSbn();
-                }
+            if (row.getEntryAdapter() != null) {
+                statusBarNotification = row.getEntryAdapter().getSbn();
             }
+
             if (statusBarNotification == null) {
                 Log.w(TAG, "Couldn't determine notification for click.");
                 return null;
@@ -281,7 +266,6 @@ public class NotificationRemoteInputManager implements CoreStartable {
     @Inject
     public NotificationRemoteInputManager(
             @ShadeDisplayAware Context context,
-            NotifPipelineFlags notifPipelineFlags,
             NotificationLockscreenUserManager lockscreenUserManager,
             SmartReplyController smartReplyController,
             NotificationVisibilityProvider visibilityProvider,
@@ -294,7 +278,6 @@ public class NotificationRemoteInputManager implements CoreStartable {
             JavaAdapter javaAdapter,
             ShadeInteractor shadeInteractor) {
         mContext = context;
-        mNotifPipelineFlags = notifPipelineFlags;
         mLockscreenUserManager = lockscreenUserManager;
         mSmartReplyController = smartReplyController;
         mVisibilityProvider = visibilityProvider;
@@ -400,24 +383,6 @@ public class NotificationRemoteInputManager implements CoreStartable {
     }
 
     /**
-     * Use {@link com.android.systemui.statusbar.notification.row.NotificationActionClickManager}
-     * instead
-     */
-    public void addActionPressListener(Consumer<NotificationEntry> listener) {
-        NotificationBundleUi.assertInLegacyMode();
-        mActionPressListeners.addIfAbsent(listener);
-    }
-
-    /**
-     * Use {@link com.android.systemui.statusbar.notification.row.NotificationActionClickManager}
-     * instead
-     */
-    public void removeActionPressListener(Consumer<NotificationEntry> listener) {
-        NotificationBundleUi.assertInLegacyMode();
-        mActionPressListeners.remove(listener);
-    }
-
-    /**
      * Activates a given {@link RemoteInput}
      *
      * @param view The view of the action button or suggestion chip that was tapped.
@@ -452,81 +417,9 @@ public class NotificationRemoteInputManager implements CoreStartable {
             PendingIntent pendingIntent, @Nullable EditedSuggestionInfo editedSuggestionInfo,
             @Nullable String userMessageContent,
             @Nullable AuthBypassPredicate authBypassCheck) {
-        if (ExpandHeadsUpOnInlineReply.isEnabled()) {
-            return activateRemoteInputOnExpanded(view, inputs, input, pendingIntent,
-                    editedSuggestionInfo, userMessageContent,
-                    authBypassCheck);
-        }
-
-        ViewParent p = view.getParent();
-        RemoteInputView riv = null;
-        ExpandableNotificationRow row = null;
-        while (p != null) {
-            if (p instanceof View) {
-                View pv = (View) p;
-                if (pv.getId() == com.android.internal.R.id.status_bar_latest_event_content) {
-                    riv = findRemoteInputView(pv);
-                    row = (ExpandableNotificationRow) pv.getTag(R.id.row_tag_for_content_view);
-                    break;
-                }
-            }
-            p = p.getParent();
-        }
-
-        if (row == null) {
-            return false;
-        }
-
-        row.setUserExpanded(true);
-
-        final boolean deferBouncer = authBypassCheck != null;
-        if (!deferBouncer && showBouncerForRemoteInput(view, pendingIntent, row)) {
-            return true;
-        }
-
-        if (riv != null && !riv.isAttachedToWindow()) {
-            // the remoteInput isn't attached to the window anymore :/ Let's focus on the expanded
-            // one instead if it's available
-            riv = null;
-        }
-        if (riv == null) {
-            riv = findRemoteInputView(row.getPrivateLayout().getExpandedChild());
-            if (riv == null) {
-                return false;
-            }
-        }
-        if (riv == row.getPrivateLayout().getExpandedRemoteInput()
-                && !row.getPrivateLayout().getExpandedChild().isShown()) {
-            // The expanded layout is selected, but it's not shown yet, let's wait on it to
-            // show before we do the animation.
-            mCallback.onMakeExpandedVisibleForRemoteInput(row, view, deferBouncer, () -> {
-                activateRemoteInput(view, inputs, input, pendingIntent, editedSuggestionInfo,
-                        userMessageContent, authBypassCheck);
-            });
-            return true;
-        }
-
-        if (!riv.isAttachedToWindow()) {
-            // if we still didn't find a view that is attached, let's abort.
-            return false;
-        }
-
-        riv.getController().setPendingIntent(pendingIntent);
-        riv.getController().setRemoteInput(input);
-        riv.getController().setRemoteInputs(inputs);
-        riv.getController().setEditedSuggestionInfo(editedSuggestionInfo);
-        riv.focusAnimated();
-        if (userMessageContent != null) {
-            riv.setEditTextContent(userMessageContent);
-        }
-        if (deferBouncer) {
-            final ExpandableNotificationRow finalRow = row;
-            riv.getController().setBouncerChecker(() ->
-                    !authBypassCheck.canSendRemoteInputWithoutBouncer()
-                            && showBouncerForRemoteInput(view, pendingIntent, finalRow));
-        }
-
-        return true;
+        return activateRemoteInputOnExpanded(view, inputs, input, pendingIntent,
+                editedSuggestionInfo, userMessageContent,
+                authBypassCheck);
     }
 
     /**
@@ -676,12 +569,6 @@ public class NotificationRemoteInputManager implements CoreStartable {
         }
     }
 
-    /** Returns whether the given notification is lifetime extended because of remote input */
-    public boolean isNotificationKeptForRemoteInputHistory(String key) {
-        return mRemoteInputListener != null
-                && mRemoteInputListener.isNotificationKeptForRemoteInputHistory(key);
-    }
-
     /** Returns whether the notification should be lifetime extended for remote input history */
     public boolean shouldKeepForRemoteInputHistory(NotificationEntry entry) {
         if (!FORCE_REMOTE_INPUT_HISTORY) {
@@ -705,25 +592,6 @@ public class NotificationRemoteInputManager implements CoreStartable {
                     entryAdapter.getKey());
         }
         entryAdapter.onNotificationActionClicked();
-    }
-
-    /**
-     * Checks if the notification is being kept due to the user sending an inline reply, and if
-     * so, releases that hold.  This is called anytime an action on the notification is dispatched
-     * (after unlock, if applicable), and will then wait a short time to allow the app to update the
-     * notification in response to the action.
-     */
-    private void releaseNotificationIfKeptForRemoteInputHistory(NotificationEntry entry) {
-        NotificationBundleUi.assertInLegacyMode();
-        if (entry == null) {
-            return;
-        }
-        if (mRemoteInputListener != null) {
-            mRemoteInputListener.releaseNotificationIfKeptForRemoteInputHistory(entry.getKey());
-        }
-        for (Consumer<NotificationEntry> listener : mActionPressListeners) {
-            listener.accept(entry);
-        }
     }
 
     /** Returns whether the notification should be lifetime extended for smart reply history */
@@ -894,9 +762,6 @@ public class NotificationRemoteInputManager implements CoreStartable {
 
         /** Called when the notification shade becomes fully closed */
         void onPanelCollapsed();
-
-        /** @return whether lifetime of a notification is being extended by the listener */
-        boolean isNotificationKeptForRemoteInputHistory(@NonNull String key);
 
         /** Called on user interaction to end lifetime extension for history */
         void releaseNotificationIfKeptForRemoteInputHistory(@NonNull String entryKey);

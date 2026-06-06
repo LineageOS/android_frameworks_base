@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues
+    type="baseline"
+    client=""
+    dependencies="true"
+    name=""
+    variant=""
+    version="">
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="        ProtoLog.w(WM_SHELL_APP_COMPAT, &quot;$TAG: Task not found for taskId: %d&quot;, taskId)"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/compatui/letterbox/lifecycle/ActivityLetterboxLifecycleEventFactory.kt"
+            line="72"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="            logD("
+        errorLine2="            ^">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/windowdecor/caption/CaptionController.kt"
+            line="168"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="                &quot;$TAG: unregister() invoked with uninitialized deskChangeListener&quot;,"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopRemoteListener.kt"
+            line="71"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="            &quot;$TAG: onEnterDesktopModeTransitionStarted transitionTime=%d remoteListener running=%b&quot;,"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopRemoteListener.kt"
+            line="86"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="            &quot;$TAG: onExitDesktopModeTransitionStarted &quot; +"
+        errorLine2="            ^">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopRemoteListener.kt"
+            line="103"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="            &quot;$TAG: onTaskbarCornerRoundingUpdate doesAnyTaskRequireTaskbarRounding=%b, displayId=%d&quot;,"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopRemoteListener.kt"
+            line="121"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="                    &quot;$TAG: onDeskAdded display=%d deskId=%d&quot;,"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopRemoteListener.kt"
+            line="138"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="                    &quot;$TAG: onDeskRemoved display=%d deskId=%d&quot;,"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopRemoteListener.kt"
+            line="148"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="                    &quot;$TAG: onActiveDeskChanged display=%d new=%d old=%d&quot;,"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopRemoteListener.kt"
+            line="162"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="                    &quot;$TAG: onCanCreateDesksChanged canCreateDesks=%b&quot;,"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopRemoteListener.kt"
+            line="175"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="                    &quot;$TAG: onTaskAppearingInDesk taskId=%d displayId=%d deskId=%d&quot;,"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopRemoteListener.kt"
+            line="186"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="                    &quot;$TAG: onVisibilityChanged display=%d visible=%d&quot;,"
+        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/desktopmode/DesktopRemoteListener.kt"
+            line="202"
+            column="21"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="        ProtoLog.v(WM_SHELL_APP_COMPAT, &quot;$TAG: Initializing...&quot;)"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/compatui/letterbox/animations/LetterboxAnimationHandler.kt"
+            line="70"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="        ProtoLog.v(WM_SHELL_APP_COMPAT, &quot;$TAG: Initializing LetterboxCommandHandler&quot;)"
+        errorLine2="                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/compatui/letterbox/LetterboxCommandHandler.kt"
+            line="51"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="        ProtoLog.v(WM_SHELL_APP_COMPAT, &quot;$TAG: %s&quot;, inputDetectorMap.keys)"
+        errorLine2="                                        ~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/compatui/letterbox/LetterboxInputController.kt"
+            line="117"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="                ProtoLog.v(WM_SHELL_APP_COMPAT, &quot;$TAG not started for %s on %s&quot;, source, key)"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/compatui/letterbox/LetterboxInputDetector.kt"
+            line="70"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="        ProtoLog.v(WM_SHELL_APP_COMPAT, &quot;$TAG: %s&quot;, letterboxMap.keys)"
+        errorLine2="                                        ~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/compatui/letterbox/MultiSurfaceLetterboxController.kt"
+            line="102"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="        ProtoLog.v(WM_SHELL_APP_COMPAT, &quot;$TAG: %s&quot;, roundedCornersMap)"
+        errorLine2="                                        ~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/compatui/letterbox/roundedcorners/RoundedCornersLetterboxController.kt"
+            line="104"
+            column="41"/>
+    </issue>
+
+    <issue
+        id="ProtoLogNonConstantFormat"
+        message="ProtoLog format string should be a compile-time constant."
+        errorLine1="        ProtoLog.v(WM_SHELL_APP_COMPAT, &quot;$TAG: %s&quot;, letterboxMap.keys)"
+        errorLine2="                                        ~~~~~~~~~~">
+        <location
+            file="frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/compatui/letterbox/SingleSurfaceLetterboxController.kt"
+            line="98"
+            column="41"/>
+    </issue>
+
+</issues>

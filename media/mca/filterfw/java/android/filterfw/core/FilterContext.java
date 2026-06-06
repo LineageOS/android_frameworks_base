@@ -17,15 +17,14 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Set;
 
-/**
- * @hide
- */
+@Hide
 public class FilterContext {
 
     private FrameManager mFrameManager;

@@ -16,6 +16,7 @@
 
 package android.test.suitebuilder;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.test.AndroidTestRunner;
 import android.test.TestCaseUtil;
@@ -71,7 +72,10 @@ public class TestSuiteBuilder {
         addRequirements(REJECT_SUPPRESSED);
     }
 
-    /** @hide pending API Council approval */
+    /**
+     * pending API Council approval
+     */
+    @Hide
     public TestSuiteBuilder addTestClassByName(String testClassName, String testMethodName,
             Context context) {
 
@@ -83,7 +87,10 @@ public class TestSuiteBuilder {
         return this;
     }
 
-    /** @hide pending API Council approval */
+    /**
+     * pending API Council approval
+     */
+    @Hide
     public TestSuiteBuilder addTestSuite(TestSuite testSuite) {
         for (TestCase testCase : (List<TestCase>) TestCaseUtil.getTests(testSuite, true)) {
             this.testCases.add(testCase);
@@ -119,8 +126,8 @@ public class TestSuiteBuilder {
      *
      * @param predicates Predicates to add to the list of requirements.
      * @return The builder for method chaining.
-     * @hide
      */
+    @Hide
     public TestSuiteBuilder addRequirements(List<Predicate<TestMethod>> predicates) {
         this.predicates.addAll(predicates);
         return this;
@@ -216,8 +223,8 @@ public class TestSuiteBuilder {
      *
      * @param predicates Predicates to add to the list of requirements.
      * @return The builder for method chaining.
-     * @hide
      */
+    @Hide
     public final TestSuiteBuilder addRequirements(Predicate<TestMethod>... predicates) {
         ArrayList<Predicate<TestMethod>> list = new ArrayList<Predicate<TestMethod>>();
         Collections.addAll(list, predicates);

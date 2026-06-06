@@ -17,6 +17,7 @@
 
 package android.filterpacks.base;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -27,9 +28,7 @@ import android.os.Looper;
 
 import java.lang.Runnable;
 
-/**
- * @hide
- */
+@Hide
 public class CallbackFilter extends Filter {
 
     @GenerateFieldPort(name = "listener", hasDefault = true)

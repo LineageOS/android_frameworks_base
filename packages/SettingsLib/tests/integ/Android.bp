@@ -59,7 +59,6 @@ android_test {
         "kotlinx_coroutines_test",
         "mockito-target-extended-minus-junit4",
         "platform-test-annotations",
-        "settingslib_media_flags_lib",
         "truth",
     ],
 

@@ -23,23 +23,24 @@ import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_INVALI
 import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_CAMERA;
 import static android.content.Context.DEVICE_ID_DEFAULT;
 import static android.content.Context.DEVICE_ID_INVALID;
-import static android.view.Surface.ROTATION_270;
+import static android.hardware.devicestate.feature.flags.Flags.deviceStatePropertyMigration;
+import static android.view.Surface.ROTATION_0;
 import static android.view.Surface.ROTATION_90;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
-import android.app.ActivityManager;
-import android.app.CameraCompatTaskInfo;
-import android.app.TaskInfo;
 import android.app.compat.CompatChanges;
 import android.companion.virtual.VirtualDeviceManager;
 import android.compat.annotation.ChangeId;
+import android.compat.annotation.Disabled;
 import android.compat.annotation.EnabledSince;
 import android.compat.annotation.Overridable;
 import android.content.AttributionSource;
@@ -48,11 +49,11 @@ import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.CameraCompatibilityInfo;
 import android.content.res.CompatibilityInfo;
-import android.graphics.Point;
 import android.hardware.CameraExtensionSessionStats;
 import android.hardware.CameraStatus;
 import android.hardware.ICameraService;
 import android.hardware.ICameraServiceListener;
+import android.hardware.TorchStatus;
 import android.hardware.camera2.CameraDevice.StateCallback;
 import android.hardware.camera2.impl.CameraDeviceImpl;
 import android.hardware.camera2.impl.CameraDeviceSetupImpl;
@@ -66,15 +67,12 @@ import android.hardware.camera2.utils.ConcurrentCameraIdCombination;
 import android.hardware.camera2.utils.ExceptionUtils;
 import android.hardware.devicestate.DeviceState;
 import android.hardware.devicestate.DeviceStateManager;
-import android.hardware.devicestate.feature.flags.FeatureFlags;
-import android.hardware.devicestate.feature.flags.FeatureFlagsImpl;
 import android.hardware.display.DisplayManager;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.HandlerThread;
 import android.os.IBinder;
-import android.os.Process;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.ServiceSpecificException;
@@ -86,15 +84,16 @@ import android.util.Log;
 import android.util.Pair;
 import android.util.Size;
 import android.view.Display;
-import android.view.Surface;
 
 import com.android.internal.camera.flags.Flags;
 import com.android.internal.util.ArrayUtils;
+import com.android.internal.R;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -165,14 +164,12 @@ public final class CameraManager {
 
     private static final String CAMERA_OPEN_CLOSE_LISTENER_PERMISSION =
             "android.permission.CAMERA_OPEN_CLOSE_LISTENER";
-    private final boolean mHasOpenCloseListenerPermission;
 
     private VirtualDeviceManager mVirtualDeviceManager;
 
     /**
      * Force camera output to be rotated to portrait orientation on landscape cameras.
      * Many apps do not handle this situation and display stretched images otherwise.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -181,52 +178,23 @@ public final class CameraManager {
     public static final long OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT = 250678880L;
 
     /**
+     * Override the lens facing of front camera to back camera.
+     *
+     * <p>Some devices only have a single front camera, which does not sit well with apps that
+     * expect to find a back camera.</p>
+     */
+    @Hide
+    @ChangeId
+    @Overridable
+    @Disabled
+    public static final long OVERRIDE_CAMERA_LENS_FACING_FRONT = 490021436L;
+
+    /**
      * System property for allowing the above
-     * @hide
      */
     @TestApi
     public static final String LANDSCAPE_TO_PORTRAIT_PROP =
             "camera.enable_landscape_to_portrait";
-
-    /**
-     * Does not override landscape feed to portrait.
-     *
-     * @hide
-     */
-    @TestApi
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_CAMERA_COMPAT_FOR_DESKTOP_WINDOWING)
-    public static final int ROTATION_OVERRIDE_NONE = ICameraService.ROTATION_OVERRIDE_NONE;
-
-    /**
-     * Crops and rotates landscape camera feed to portrait, and changes sensor orientation to
-     * portrait.
-     *
-     * @hide
-     */
-    @TestApi
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_CAMERA_COMPAT_FOR_DESKTOP_WINDOWING)
-    public static final int ROTATION_OVERRIDE_OVERRIDE_TO_PORTRAIT =
-            ICameraService.ROTATION_OVERRIDE_OVERRIDE_TO_PORTRAIT;
-
-    /**
-     * Crops and rotates landscape camera feed to portrait, but doesn't change sensor orientation.
-     *
-     * @hide
-     */
-    @TestApi
-    @FlaggedApi(com.android.window.flags.Flags.FLAG_ENABLE_CAMERA_COMPAT_FOR_DESKTOP_WINDOWING)
-    public static final int ROTATION_OVERRIDE_ROTATION_ONLY =
-            ICameraService.ROTATION_OVERRIDE_ROTATION_ONLY;
-
-    /**
-     * Crops and rotates landscape camera feed to portrait counterclockwise, but doesn't change
-     * sensor orientation.
-     *
-     * @hide
-     */
-    // TODO(b/414347702): Revisit data structure.
-    static final int ROTATION_OVERRIDE_ROTATION_ONLY_REVERSE =
-            ICameraService.ROTATION_OVERRIDE_ROTATION_ONLY_REVERSE;
 
     /**
      * Enable physical camera availability callbacks when the logical camera is unavailable
@@ -248,21 +216,14 @@ public final class CameraManager {
     private static final long ENABLE_PHYSICAL_CAMERA_CALLBACK_FOR_UNAVAILABLE_LOGICAL_CAMERA =
             244358506L;
 
-    /**
-     * @hide
-     */
+    @Hide
     public CameraManager(Context context) {
         synchronized(mLock) {
             mContext = context;
-            mHasOpenCloseListenerPermission =
-                    mContext.checkSelfPermission(CAMERA_OPEN_CLOSE_LISTENER_PERMISSION) ==
-                    PackageManager.PERMISSION_GRANTED;
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public interface DeviceStateListener {
         void onDeviceStateChanged(boolean folded);
     }
@@ -273,17 +234,15 @@ public final class CameraManager {
         private ArrayList<WeakReference<DeviceStateListener>> mDeviceStateListeners =
                 new ArrayList<>();
         private boolean mFoldedDeviceState;
-        private final FeatureFlags mDeviceStateManagerFlags;
 
         public FoldStateListener(Context context) {
             mFoldedDeviceStates = context.getResources().getIntArray(
                     com.android.internal.R.array.config_foldedDeviceStates);
-            mDeviceStateManagerFlags = new FeatureFlagsImpl();
         }
 
         private synchronized void handleStateChange(DeviceState state) {
             final boolean folded;
-            if (mDeviceStateManagerFlags.deviceStatePropertyMigration()) {
+            if (deviceStatePropertyMigration()) {
                 folded = state.hasProperty(
                         DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY);
             } else {
@@ -319,9 +278,8 @@ public final class CameraManager {
      * Register a {@link CameraCharacteristics} device state listener
      *
      * @param chars Camera characteristics that need to receive device state updates
-     *
-     * @hide
      */
+    @Hide
     public void registerDeviceStateListener(@NonNull CameraCharacteristics chars) {
         CameraManagerGlobal.get().registerDeviceStateListener(chars, mContext);
     }
@@ -353,13 +311,25 @@ public final class CameraManager {
      * adopt(drop)ShellPermissionIdentity() and effectively change their permissions). This call
      * affects the camera ids returned by getCameraIdList() as well. Tests which do adopt shell
      * permission identity should not mix getCameraIdList() and getCameraListNoLazyCalls().
-     *
-     * @hide
      */
     @TestApi
     public String[] getCameraIdListNoLazy() throws CameraAccessException {
         return CameraManagerGlobal.get().getCameraIdListNoLazy(mContext.getDeviceId(),
                 getDevicePolicyFromContext(mContext));
+    }
+
+    /**
+     * Returns whether the default app social media parity is enabled for the given device.
+     *
+     * <p>When enabled, the default app image captures will be in parity with social media apps
+     * capture as per the requirements listed in section 7.5.4 of the CDD.
+     * These checks are only applicable for primary cameras only i.e.
+     * first rear facing or front facing camera returned by getCameraIdList.</p>
+     */
+    @TestApi
+    @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
+    public boolean isDefaultAppSocialMediaParityEnabled() throws CameraAccessException {
+        return CameraManagerGlobal.get().isDefaultAppSocialMediaParityEnabled();
     }
 
     /**
@@ -401,7 +371,7 @@ public final class CameraManager {
      * part of a logical multi-camera device.</p>
      *
      * <p> If a new camera id becomes available through
-     * {@link AvailabilityCallback#onCameraUnavailable(String)}, clients can call
+     * {@link AvailabilityCallback#onCameraAvailable(String)}, clients can call
      * this method to check if new combinations of camera ids which can stream concurrently are
      * available.
      *
@@ -490,7 +460,8 @@ public final class CameraManager {
     public void registerAvailabilityCallback(@NonNull AvailabilityCallback callback,
             @Nullable Handler handler) {
         CameraManagerGlobal.get().registerAvailabilityCallback(callback,
-                CameraDeviceImpl.checkAndWrapHandler(handler), mHasOpenCloseListenerPermission,
+                CameraDeviceImpl.checkAndWrapHandler(handler),
+                hasOpenCloseListenerPermission(mContext),
                 mContext.getDeviceId(), getDevicePolicyFromContext(mContext));
     }
 
@@ -530,8 +501,13 @@ public final class CameraManager {
             throw new IllegalArgumentException("executor was null");
         }
         CameraManagerGlobal.get().registerAvailabilityCallback(callback, executor,
-                mHasOpenCloseListenerPermission, mContext.getDeviceId(),
+                hasOpenCloseListenerPermission(mContext), mContext.getDeviceId(),
                 getDevicePolicyFromContext(mContext));
+    }
+
+    private boolean hasOpenCloseListenerPermission(@NonNull Context context) {
+        return context.checkSelfPermission(CAMERA_OPEN_CLOSE_LISTENER_PERMISSION)
+                == PackageManager.PERMISSION_GRANTED;
     }
 
     /**
@@ -608,7 +584,7 @@ public final class CameraManager {
         CameraManagerGlobal.get().unregisterTorchCallback(callback);
     }
 
-    /** @hide */
+    @Hide
     public int getDevicePolicyFromContext(@NonNull Context context) {
         if (context.getDeviceId() == DEVICE_ID_DEFAULT) {
             return DEVICE_POLICY_DEFAULT;
@@ -622,33 +598,27 @@ public final class CameraManager {
                 : mVirtualDeviceManager.getDevicePolicy(context.getDeviceId(), POLICY_TYPE_CAMERA);
     }
 
-    // TODO(b/147726300): Investigate how to support foldables/multi-display devices.
     private Size getDisplaySize() {
         Size ret = new Size(0, 0);
+        DisplayManager displayManager = mContext.getSystemService(DisplayManager.class);
 
-        try {
-            DisplayManager displayManager =
-                    (DisplayManager) mContext.getSystemService(Context.DISPLAY_SERVICE);
-            Display display = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
-            if (display != null) {
-                Point sz = new Point();
-                display.getRealSize(sz);
-                int width = sz.x;
-                int height = sz.y;
-
+        Display[] builtinDisplays = displayManager.getDisplays(
+                DisplayManager.DISPLAY_CATEGORY_BUILT_IN_DISPLAYS);
+        for (Display display : builtinDisplays) {
+            Display.Mode[] supportedModes = display.getSupportedModes();
+            for (Display.Mode mode : supportedModes) {
+                int width = mode.getPhysicalWidth();
+                int height = mode.getPhysicalHeight();
                 if (height > width) {
-                    height = width;
-                    width = sz.y;
+                    width = height;
+                    height = mode.getPhysicalWidth();
                 }
-
-                ret = new Size(width, height);
-            } else {
-                Log.e(TAG, "Invalid default display!");
+                if (width * height
+                                > ret.getWidth() * ret.getHeight()) {
+                    ret = new Size(width, height);
+                }
             }
-        } catch (Exception e) {
-            Log.e(TAG, "getDisplaySize Failed. " + e);
         }
-
         return ret;
     }
 
@@ -702,7 +672,7 @@ public final class CameraManager {
                         cameraService.getCameraCharacteristics(
                                 physicalCameraId,
                                 mContext.getApplicationInfo().targetSdkVersion,
-                                /*rotationOverride*/ ICameraService.ROTATION_OVERRIDE_NONE,
+                                new CameraCompatibilityInfo.Builder().build(),
                                 clientAttribution,
                                 DEVICE_POLICY_DEFAULT);
                 StreamConfiguration[] configs = physicalCameraInfo.get(
@@ -750,26 +720,24 @@ public final class CameraManager {
     @NonNull
     public CameraCharacteristics getCameraCharacteristics(@NonNull String cameraId)
             throws CameraAccessException {
-        return getCameraCharacteristics(cameraId, getRotationOverride(mContext));
+        return getCameraCharacteristics(cameraId, getCameraCompatibilityInfo(mContext));
     }
 
     /**
      * <p>Query the capabilities of a camera device. These capabilities are
      * immutable for a given camera.</p>
      *
-     * <p>The value of {@link CameraCharacteristics.SENSOR_ORIENTATION} will change for landscape
+     * <p>The value of {@link CameraCharacteristics#SENSOR_ORIENTATION} will change for landscape
      * cameras depending on whether overrideToPortrait is enabled. If enabled, these cameras will
      * appear to be portrait orientation instead, provided that the override is supported by the
      * camera device. Only devices that can be opened by {@link #openCamera} will report a changed
-     * {@link CameraCharacteristics.SENSOR_ORIENTATION}.</p>
+     * {@link CameraCharacteristics#SENSOR_ORIENTATION}.</p>
      *
      * @param cameraId The id of the camera device to query. This could be either a standalone
      * camera ID which can be directly opened by {@link #openCamera}, or a physical camera ID that
      * can only used as part of a logical multi-camera.
      * @param overrideToPortrait Whether to apply the landscape to portrait override.
      * @return The properties of the given camera
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -781,7 +749,7 @@ public final class CameraManager {
 
     @NonNull
     private CameraCharacteristics getCameraCharacteristics(@NonNull String cameraId,
-            int rotationOverride) throws CameraAccessException {
+            CameraCompatibilityInfo compatInfo) throws CameraAccessException {
         CameraCharacteristics characteristics = null;
         if (CameraManagerGlobal.sCameraServiceDisabled) {
             throw new IllegalArgumentException("No cameras available on device");
@@ -797,7 +765,7 @@ public final class CameraManager {
                         cameraService.getCameraCharacteristics(
                                 cameraId,
                                 mContext.getApplicationInfo().targetSdkVersion,
-                                rotationOverride,
+                                compatInfo,
                                 getClientAttribution(),
                                 getDevicePolicyFromContext(mContext));
                 characteristics = prepareCameraCharacteristics(cameraId, info, cameraService);
@@ -824,8 +792,8 @@ public final class CameraManager {
      * @param cameraService remote cameraservice instance to be used if binder calls need
      *                      to be made.
      * @return A CameraCharacteristics object that can be used by the apps.
-     * @hide
      */
+    @Hide
     @NonNull
     public CameraCharacteristics prepareCameraCharacteristics(
             @NonNull String cameraId, CameraMetadataNative metadata, ICameraService cameraService)
@@ -880,9 +848,7 @@ public final class CameraManager {
         return new CameraExtensionCharacteristics(mContext, cameraId, characteristicsMap);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Map<String, CameraCharacteristics> getPhysicalIdToCharsMap(
             CameraCharacteristics chars) throws CameraAccessException {
         HashMap<String, CameraCharacteristics> physicalIdsToChars =
@@ -1006,9 +972,7 @@ public final class CameraManager {
      * @throws CameraAccessException    if the camera device has been disconnected.
      *
      * @see #getCameraIdList()
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_CAMERA_MULTI_CLIENT)
     @SystemApi
     public boolean isCameraDeviceSharingSupported(@NonNull String cameraId)
             throws CameraAccessException {
@@ -1036,9 +1000,8 @@ public final class CameraManager {
      *   DEVICE_ID_INVALID
      * @param useContextAttributionSource Whether to return the full attribution source provided by
      *   the Context.
-     *
-     * @hide
      */
+    @Hide
     public AttributionSourceState getClientAttribution(int deviceIdOverride,
             boolean useContextAttributionSource) {
         AttributionSource contextAttributionSource = mContext.getAttributionSource();
@@ -1068,18 +1031,16 @@ public final class CameraManager {
      *
      * @param useContextAttributionSource Whether to return the full attribution source provided by
      *   the Context.
-     *
-     * @hide
      */
+    @Hide
     public AttributionSourceState getClientAttribution(boolean useContextAttributionSource) {
         return getClientAttribution(DEVICE_ID_INVALID, useContextAttributionSource);
     }
 
     /**
      * Retrieves the AttributionSourceState to pass to the CameraService.
-     *
-     * @hide
      */
+    @Hide
     public AttributionSourceState getClientAttribution() {
         return getClientAttribution(DEVICE_ID_INVALID, /* useContextAttributionSource= */ false);
     }
@@ -1091,7 +1052,7 @@ public final class CameraManager {
      * @param callback The callback for the camera. Must not be null.
      * @param executor The executor to invoke the callback with. Must not be null.
      * @param oomScoreOffset The minimum oom score that cameraservice must see for this client.
-     * @param rotationOverride The type of rotation override.
+     * @param compatInfo The type of rotation and sensor orientation override.
      * @param sharedMode Parameter specifying if the camera should be opened in shared mode.
      *
      * @throws CameraAccessException if the camera is disabled by device policy,
@@ -1108,7 +1069,7 @@ public final class CameraManager {
      */
     private CameraDevice openCameraDeviceUserAsync(String cameraId,
             CameraDevice.StateCallback callback, Executor executor,
-            final int oomScoreOffset, int rotationOverride, boolean sharedMode)
+            final int oomScoreOffset, CameraCompatibilityInfo compatInfo, boolean sharedMode)
             throws CameraAccessException {
         CameraCharacteristics characteristics = getCameraCharacteristics(cameraId);
         CameraDevice device = null;
@@ -1146,7 +1107,7 @@ public final class CameraManager {
                                 cameraId,
                                 oomScoreOffset,
                                 mContext.getApplicationInfo().targetSdkVersion,
-                                rotationOverride,
+                                compatInfo,
                                 clientAttribution,
                                 getDevicePolicyFromContext(mContext), sharedMode);
             } catch (ServiceSpecificException e) {
@@ -1276,7 +1237,7 @@ public final class CameraManager {
             throws CameraAccessException {
 
         openCameraImpl(cameraId, callback, CameraDeviceImpl.checkAndWrapHandler(handler),
-                /*oomScoreOffset*/0, getRotationOverride(mContext), /*sharedMode*/false);
+                /*oomScoreOffset*/0, getCameraCompatibilityInfo(mContext), /*sharedMode*/false);
     }
 
     /**
@@ -1304,8 +1265,6 @@ public final class CameraManager {
      *
      * @see #getCameraIdList
      * @see android.app.admin.DevicePolicyManager#setCameraDisabled
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.CAMERA)
@@ -1361,7 +1320,7 @@ public final class CameraManager {
             throw new IllegalArgumentException("executor was null");
         }
         openCameraImpl(cameraId, callback, executor, /*oomScoreOffset*/0,
-                getRotationOverride(mContext), /*sharedMode*/false);
+                getCameraCompatibilityInfo(mContext), /*sharedMode*/false);
     }
 
     /**
@@ -1392,15 +1351,12 @@ public final class CameraManager {
      *
      * @see #getCameraIdList
      * @see android.app.admin.DevicePolicyManager#setCameraDisabled
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
             android.Manifest.permission.SYSTEM_CAMERA,
             android.Manifest.permission.CAMERA,
     })
-    @FlaggedApi(Flags.FLAG_CAMERA_MULTI_CLIENT)
     public void openSharedCamera(@NonNull String cameraId,
             @NonNull @CallbackExecutor Executor executor,
             @NonNull final CameraDevice.StateCallback callback)
@@ -1413,7 +1369,7 @@ public final class CameraManager {
                     "CameraDevice sharing is not supported for Camera ID: " + cameraId);
         }
         openCameraImpl(cameraId, callback, executor, /*oomScoreOffset*/0,
-                getRotationOverride(mContext), /*sharedMode*/true);
+                getCameraCompatibilityInfo(mContext), /*sharedMode*/true);
     }
 
 
@@ -1463,11 +1419,8 @@ public final class CameraManager {
      *
      * @see #getCameraIdList
      * @see android.app.admin.DevicePolicyManager#setCameraDisabled
-     *
-     * @hide
      */
     @SystemApi
-    @TestApi
     @RequiresPermission(allOf = {
             android.Manifest.permission.SYSTEM_CAMERA,
             android.Manifest.permission.CAMERA,
@@ -1483,7 +1436,7 @@ public final class CameraManager {
                     "oomScoreOffset < 0, cannot increase priority of camera client");
         }
         openCameraImpl(cameraId, callback, executor, oomScoreOffset,
-                getRotationOverride(mContext), /*sharedMode*/false);
+                getCameraCompatibilityInfo(mContext), /*sharedMode*/false);
     }
 
     /**
@@ -1497,21 +1450,20 @@ public final class CameraManager {
      *             The executor which will be used when invoking the callback.
      * @param oomScoreOffset
      *             The minimum oom score that cameraservice must see for this client.
-     * @param rotationOverride
-     *             The type of rotation override (none, override_to_portrait, rotation_only)
-     *             that should be followed for this camera id connection
+     * @param compatInfo
+     *             The rotate-and-crop and sensor orientation override that should be applied for
+     *             this camera id connection.
      * @param sharedMode
      *             Parameter specifying if the camera should be opened in shared mode.
      *
      * @throws CameraAccessException if the camera is disabled by device policy,
      * has been disconnected, or is being used by a higher-priority camera API client in
      * non shared mode.
-     *
-     * @hide
      */
+    @Hide
     public void openCameraImpl(@NonNull String cameraId,
             @NonNull final CameraDevice.StateCallback callback, @NonNull Executor executor,
-            int oomScoreOffset, int rotationOverride, boolean sharedMode)
+            int oomScoreOffset, CameraCompatibilityInfo compatInfo, boolean sharedMode)
             throws CameraAccessException {
 
         if (cameraId == null) {
@@ -1523,8 +1475,8 @@ public final class CameraManager {
             throw new IllegalArgumentException("No cameras available on device");
         }
 
-        openCameraDeviceUserAsync(cameraId, callback, executor, oomScoreOffset,
-                rotationOverride, sharedMode);
+        openCameraDeviceUserAsync(cameraId, callback, executor, oomScoreOffset, compatInfo,
+                sharedMode);
     }
 
     /**
@@ -1677,10 +1629,8 @@ public final class CameraManager {
                         getDevicePolicyFromContext(mContext));
     }
 
-    /**
-     * @hide
-     */
-    public static int getRotationOverride(@Nullable Context context) {
+    @Hide
+    public static CameraCompatibilityInfo getCameraCompatibilityInfo(@Nullable Context context) {
         PackageManager packageManager = null;
         String packageName = null;
 
@@ -1692,127 +1642,124 @@ public final class CameraManager {
         return getRotationOverride(context, packageManager, packageName);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
-    public static int getRotationOverride(@Nullable Context context,
+    public static CameraCompatibilityInfo getRotationOverride(@Nullable Context context,
             @Nullable PackageManager packageManager, @Nullable String packageName) {
-        if (!CameraManagerGlobal.sLandscapeToPortrait) {
-            return ICameraService.ROTATION_OVERRIDE_NONE;
+
+        // Disabled by default
+        boolean lensFacingFrontToBackOverride = shouldOverrideLensFacingFrontToBack(
+                context, packageManager, packageName);
+        if (isCameraCompatibilityInfoRequested()) {
+            // Keep the WindowManagers requested camera compatibility info intact.
+            return getRequestedCameraCompatibilityInfo(
+                    CompatibilityInfo.getCameraCompatibilityInfo(),
+                    lensFacingFrontToBackOverride);
         }
 
-        if (com.android.window.flags.Flags
-                .enableCameraCompatCompatibilityInfoRotateAndCropBugfix()) {
-            if (isCameraCompatModeRequested()) {
-                return getRotationOverrideForCompatFreeform(CompatibilityInfo
-                        .getCameraCompatibilityInfo().getRotateAndCropRotation());
-            }
-        } else {
-            // Isolated process does not have access to ActivityTaskManager service, which is used
-            // indirectly in `ActivityManager.getAppTasks()`.
-            if (context != null && !Process.isIsolated()) {
-                final ActivityManager activityManager = context.getSystemService(
-                        ActivityManager.class);
-                if (activityManager != null) {
-                    for (ActivityManager.AppTask appTask : activityManager.getAppTasks()) {
-                        final TaskInfo taskInfo = appTask.getTaskInfo();
-                        final int cameraCompatMode = taskInfo.appCompatTaskInfo.cameraCompatTaskInfo
-                                .cameraCompatMode;
-                        if (isInCameraCompatMode(cameraCompatMode)
-                                && taskInfo.topActivity != null
-                                && taskInfo.topActivity.getPackageName().equals(packageName)) {
-                            // WindowManager has requested rotation override.
-                            return getRotationOverrideForCompatFreeform(cameraCompatMode,
-                                    taskInfo.appCompatTaskInfo.cameraCompatTaskInfo
-                                            .displayRotation);
-                        }
-                    }
-                }
-            }
+        if (!CameraManagerGlobal.sLandscapeToPortrait) {
+            // No override and crop, and no change to sensor orientation.
+            return getCameraCompatibilityInfo(/*shouldOverrideRotation= */false,
+                    lensFacingFrontToBackOverride);
         }
 
         if (packageManager != null && packageName != null) {
             try {
-                return getLandscapeToPortraitOverride(packageManager.getProperty(
+                return getCameraCompatibilityInfo(packageManager.getProperty(
                         PackageManager.PROPERTY_COMPAT_OVERRIDE_LANDSCAPE_TO_PORTRAIT, packageName)
-                        .getBoolean());
+                        .getBoolean(), lensFacingFrontToBackOverride);
             } catch (PackageManager.NameNotFoundException e) {
                 // No such property
             }
         }
+        boolean landscapeToPortraitOverride = CompatChanges.isChangeEnabled(
+                OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT);
 
-        return getLandscapeToPortraitOverride(CompatChanges.isChangeEnabled(
-                OVERRIDE_CAMERA_LANDSCAPE_TO_PORTRAIT));
+        return getCameraCompatibilityInfo(landscapeToPortraitOverride,
+                lensFacingFrontToBackOverride);
     }
 
-    private static int getLandscapeToPortraitOverride(boolean shouldOverride) {
-        return shouldOverride ? ICameraService.ROTATION_OVERRIDE_OVERRIDE_TO_PORTRAIT
-                : ICameraService.ROTATION_OVERRIDE_NONE;
-    }
+    private static CameraCompatibilityInfo getRequestedCameraCompatibilityInfo(
+            @NonNull CameraCompatibilityInfo compatInfo,
+            boolean shouldOverrideLensFacingFrontToBack) {
+        CameraCompatibilityInfo.Builder builder = new CameraCompatibilityInfo.Builder()
+                .setRotateAndCropRotation(compatInfo.getRotateAndCropRotation())
+                .setShouldOverrideSensorOrientation(compatInfo.shouldOverrideSensorOrientation())
+                .setShouldLetterboxForCameraCompat(compatInfo.shouldLetterboxForCameraCompat())
+                .setDisplayRotationSandbox(compatInfo.getDisplayRotationSandbox())
+                .setShouldAllowTransformInverseDisplay(
+                        compatInfo.shouldAllowTransformInverseDisplay());
 
-    private static boolean isCameraCompatModeRequested() {
-        final CameraCompatibilityInfo compatInfo = CompatibilityInfo.getCameraCompatibilityInfo();
-        return compatInfo.getRotateAndCropRotation() != ROTATION_UNDEFINED
-                || compatInfo.shouldOverrideSensorOrientation();
-    }
-
-    private static boolean isInCameraCompatMode(@CameraCompatTaskInfo.CameraCompatMode int
-            cameraCompatMode) {
-        return (cameraCompatMode != CameraCompatTaskInfo.CAMERA_COMPAT_UNSPECIFIED)
-                && (cameraCompatMode != CameraCompatTaskInfo.CAMERA_COMPAT_NONE);
-    }
-
-    private static int getRotationOverrideForCompatFreeform(
-            @Surface.Rotation int requestedRotation) {
-        if (requestedRotation == ROTATION_90) {
-            return ICameraService.ROTATION_OVERRIDE_ROTATION_ONLY;
-        } else if (requestedRotation == ROTATION_270) {
-            return ICameraService.ROTATION_OVERRIDE_ROTATION_ONLY_REVERSE;
-        } else {
-            return ICameraService.ROTATION_OVERRIDE_NONE;
+        if (com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment()) {
+            builder.setShouldOverrideLensFacingFrontToBack(shouldOverrideLensFacingFrontToBack);
         }
+        return builder.build();
     }
 
-    private static int getRotationOverrideForCompatFreeform(
-            @CameraCompatTaskInfo.CameraCompatMode int freeformCameraCompatMode,
-            @Surface.Rotation int displayRotation) {
-        // Only rotate-and-crop if the app and device orientations do not match.
-        if (freeformCameraCompatMode
-                == CameraCompatTaskInfo.CAMERA_COMPAT_LANDSCAPE_DEVICE_IN_PORTRAIT
-                || freeformCameraCompatMode
-                    == CameraCompatTaskInfo.CAMERA_COMPAT_PORTRAIT_DEVICE_IN_LANDSCAPE) {
-            // Rotate-and-crop compensates for changes in camera preview calculations (sandboxing).
-            // Recommended calculation of camera preview is:
-            // rotation = (sensorOrientationDegrees - deviceOrientationDegrees * sign + 360) % 360
-            // (camera-facing - sign - is accounted for later).
-            // If any of the parameters above are changed, rotate-and-crop should be applied to
-            // equal the changed amount.
-            // For example, with real display rotation 90 sandboxed to 0, rotate-and-crop by 270
-            // degrees (-90) for back camera, and 90 for front camera.
-            // Use `displayRotation` param, sent by WindowManager, as the display rotation in the
-            // app process might be sandboxed.
-            if (displayRotation == ROTATION_90 && com.android.window.flags.Flags
-                    .enableCameraCompatCheckDeviceRotationBugfix()) {
-                // back camera: 270 degrees, front camera: 90 degrees
-                return ICameraService.ROTATION_OVERRIDE_ROTATION_ONLY_REVERSE;
-            } else if (displayRotation == ROTATION_270) {
-                // back camera: 90 degrees, front camera: 270 degrees
-                return ICameraService.ROTATION_OVERRIDE_ROTATION_ONLY;
-            } else {
-                // TODO(b/390183440): differentiate between LANDSCAPE and REVERSE_LANDSCAPE
-                //  requested orientation for landscape apps. 'displayRotation` is 0 or 180 (rare)
-                //  in either case.
-                return ICameraService.ROTATION_OVERRIDE_ROTATION_ONLY;
+    private CameraCompatibilityInfo getLandscapeToPortraitOverride(
+            boolean shouldOverrideRotation) {
+        PackageManager packageManager = null;
+        String packageName = null;
+        if (mContext != null) {
+            packageManager = mContext.getPackageManager();
+            packageName = mContext.getOpPackageName();
+        }
+
+        boolean shouldOverrideLensFacingFrontToBack = shouldOverrideLensFacingFrontToBack(
+                mContext, packageManager, packageName);
+        return getCameraCompatibilityInfo(
+                shouldOverrideRotation,
+                shouldOverrideLensFacingFrontToBack);
+    }
+
+    private static boolean shouldOverrideLensFacingFrontToBack(
+            @Nullable Context context, @Nullable PackageManager packageManager,
+            @Nullable String packageName) {
+        if (!com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment()) {
+            return false;
+        }
+
+        if (context != null && !context.getResources().getBoolean(
+                        R.bool.config_isCameraCompatOverrideLensFacingTreatmentEnabled)) {
+            return false;
+        }
+
+        if (!CompatChanges.isChangeEnabled(OVERRIDE_CAMERA_LENS_FACING_FRONT)) {
+            return false;
+        }
+        if (packageManager != null && packageName != null) {
+            try {
+                return packageManager.getProperty(
+                        PackageManager.PROPERTY_COMPAT_OVERRIDE_LENS_FACING_FRONT, packageName)
+                        .getBoolean();
+            } catch (PackageManager.NameNotFoundException e) {
+                // No such property, default to true because override is enabled
             }
-        } else {
-            return ICameraService.ROTATION_OVERRIDE_NONE;
         }
+        return true;
     }
 
-    /**
-     * @hide
-     */
+    private static CameraCompatibilityInfo getCameraCompatibilityInfo(
+            boolean shouldOverrideRotation,
+            boolean shouldOverrideLensFacingFrontToBack) {
+        CameraCompatibilityInfo.Builder builder =  new CameraCompatibilityInfo.Builder()
+                .setRotateAndCropRotation(shouldOverrideRotation ? ROTATION_90 : ROTATION_UNDEFINED)
+                .setShouldOverrideSensorOrientation(shouldOverrideRotation);
+
+        if (com.android.window.flags.Flags.cameraCompatSingleFrontCameraTreatment()) {
+            builder.setShouldOverrideLensFacingFrontToBack(shouldOverrideLensFacingFrontToBack);
+        }
+        return builder.build();
+    }
+
+    private static boolean isCameraCompatibilityInfoRequested() {
+        final CameraCompatibilityInfo compatInfo = CompatibilityInfo.getCameraCompatibilityInfo();
+        return (compatInfo.getRotateAndCropRotation() != ROTATION_UNDEFINED
+                && compatInfo.getRotateAndCropRotation() != ROTATION_0)
+                || compatInfo.shouldOverrideSensorOrientation()
+                || !compatInfo.shouldAllowTransformInverseDisplay();
+    }
+
+    @Hide
     public static boolean physicalCallbacksAreEnabledForUnavailableCamera() {
         return CompatChanges.isChangeEnabled(
                 ENABLE_PHYSICAL_CAMERA_CALLBACK_FOR_UNAVAILABLE_LOGICAL_CAMERA);
@@ -2027,10 +1974,8 @@ public final class CameraManager {
          * @param packageId The package Id of the application opening the camera.
          *
          * @see #onCameraClosed
-         * @hide
          */
         @SystemApi
-        @TestApi
         @RequiresPermission(android.Manifest.permission.CAMERA_OPEN_CLOSE_LISTENER)
         public void onCameraOpened(@NonNull String cameraId, @NonNull String packageId) {
             // default empty implementation
@@ -2043,12 +1988,32 @@ public final class CameraManager {
          *    android.Manifest.permission.CAMERA_OPEN_CLOSE_LISTENER is required to receive this
          *    callback.
          * @param cameraId The unique identifier of the closed camera.
-         * @hide
          */
         @SystemApi
-        @TestApi
         @RequiresPermission(android.Manifest.permission.CAMERA_OPEN_CLOSE_LISTENER)
         public void onCameraClosed(@NonNull String cameraId) {
+            // default empty implementation
+        }
+
+        /**
+         * A camera device has been physically removed or is no longer available to the system.
+         *
+         * <p>This callback is invoked when a previously available camera, such as a removable
+         * external camera, is disconnected. The camera ID will no longer be included in the list
+         * returned by {@link CameraManager#getCameraIdList()} and any attempt to open it will
+         * result in an {@link IllegalArgumentException}.</p>
+         *
+         * <p>If an application has an active {@link CameraDevice} instance for the removed camera
+         * that the client did not {@link CameraDevice#close() close}, then the application will
+         * receive a {@link CameraDevice.StateCallback#onDisconnected disconnection error}.</p>
+         *
+         * <p>When a camera is removed, {@link #onCameraUnavailable(String)} will be invoked
+         * for the given {@code cameraId} before this callback is triggered.</p>
+         *
+         * @param cameraId The unique identifier of the camera that has been removed.
+         */
+        @FlaggedApi(Flags.FLAG_DEVICE_REMOVED_CALLBACK)
+        public void onCameraRemoved(@NonNull String cameraId) {
             // default empty implementation
         }
     }
@@ -2141,9 +2106,8 @@ public final class CameraManager {
      *
      * @param cameraId a non-{@code null} camera identifier
      * @return {@code true} if cameraId is a hidden physical camera device
-     *
-     * @hide
      */
+    @Hide
     public static boolean isHiddenPhysicalCamera(String cameraId) {
         try {
             ICameraService cameraService = CameraManagerGlobal.get().getCameraService();
@@ -2181,8 +2145,8 @@ public final class CameraManager {
      *                                  available camera device or some camera functions might not
      *                                  work properly or the injection camera runs into a fatal
      *                                  error.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CAMERA_INJECT_EXTERNAL_CAMERA)
     public void injectCamera(@NonNull String packageName, @NonNull String internalCamId,
             @NonNull String externalCamId, @NonNull @CallbackExecutor Executor executor,
@@ -2218,6 +2182,33 @@ public final class CameraManager {
         }
     }
 
+
+    /**
+     * Send a hint to the camera sub-system to warm up the given camera id in expectation
+     * of an imminent {@link CameraManager#openCamera} call.
+     *
+     * This call is only legal to call from a client with the android.permission.CAMERA_WARMUP
+     * permission
+     *
+     * @param cameraId       The camera id of client to inject session params into.
+     *                       If no such client exists for cameraId, no warm up hint is sent.
+     *
+     * @throws CameraAccessException    {@link CameraAccessException#CAMERA_DISCONNECTED} will be
+     *                                  thrown if camera service is not available. Further, if
+     *                                  if no such client exists for cameraId,
+     *                                  {@link CameraAccessException#CAMERA_ERROR} will be thrown.
+     * @throws SecurityException        If the caller does not have permission to send
+     *                                  the warm up hint.
+     */
+    @Hide
+    @RequiresPermission(android.Manifest.permission.WARM_UP_CAMERA)
+    public void warmUp(@NonNull String cameraId)
+            throws CameraAccessException, SecurityException {
+        CameraManagerGlobal.get().warmUp(cameraId,
+                getClientAttribution(),
+                getDevicePolicyFromContext(mContext));
+    }
+
     /**
      * Injects session params into existing clients in the CameraService.
      *
@@ -2233,8 +2224,8 @@ public final class CameraManager {
      *                                  {@link CameraAccessException#CAMERA_ERROR} will be thrown.
      * @throws SecurityException        If the caller does not have permission to inject session
      *                                  params
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.CAMERA_INJECT_EXTERNAL_CAMERA)
     public void injectSessionParams(@NonNull String cameraId, @NonNull CaptureRequest sessionParams)
             throws CameraAccessException, SecurityException {
@@ -2243,8 +2234,8 @@ public final class CameraManager {
 
     /**
      * Returns the current CameraService instance connected to Global
-     * @hide
      */
+    @Hide
     public ICameraService getCameraService() {
         return CameraManagerGlobal.get().getCameraService();
     }
@@ -2252,8 +2243,8 @@ public final class CameraManager {
     /**
      * Returns true if cameraservice is currently disabled. If true, {@link #getCameraService()}
      * will definitely return null.
-     * @hide
      */
+    @Hide
     public boolean isCameraServiceDisabled() {
         return CameraManagerGlobal.sCameraServiceDisabled;
     }
@@ -2266,8 +2257,8 @@ public final class CameraManager {
      *
      * @return the key to be used with the next call.
      *         See {@link ICameraService#reportExtensionSessionStats}.
-     * @hide
      */
+    @Hide
     public static String reportExtensionSessionStats(CameraExtensionSessionStats extStats) {
         ICameraService cameraService = CameraManagerGlobal.get().getCameraService();
         if (cameraService == null) {
@@ -2405,15 +2396,39 @@ public final class CameraManager {
             }
         }
 
+        private void connectCameraServiceLocked() {
+            connectCameraServiceLocked(false /*resetListener*/);
+        }
+
         /**
          * Connect to the camera service if it's available, and set up listeners.
-         * If the service is already connected, do nothing.
+         *
+         * <p>If the service is already connected, do nothing if resetListener is false, reset self
+         * as the listener if resetListener is true.</p>
          *
          * <p>Sets mCameraService to a valid pointer or null if the connection does not succeed.</p>
          */
-        private void connectCameraServiceLocked() {
+
+        private void connectCameraServiceLocked(boolean resetListener) {
             // Only reconnect if necessary
-            if (mCameraService != null || sCameraServiceDisabled) return;
+            if (mCameraService != null) {
+                if (resetListener) {
+                    try {
+                        // Re-registering the listener forces the camera service to re-evaluate
+                        // permissions for onCameraOpened/onCameraClosed callbacks.
+                        mCameraService.removeListener(this);
+                        mCameraService.addListener(this);
+                    } catch (ServiceSpecificException e) {
+                        // Unexpected failure
+                        throw new IllegalStateException(
+                                "Failed to re-register a camera service listener", e);
+                    } catch (RemoteException e) {
+                        // Camera service is now down, leave mCameraService as null
+                    }
+                }
+                return;
+            }
+            if (sCameraServiceDisabled) return;
 
             Log.i(TAG, "Connecting to camera service");
 
@@ -2441,28 +2456,8 @@ public final class CameraManager {
                 addDeviceStatusHistoryLocked(TextUtils.formatSimple(
                         "connectCameraServiceLocked(E): tid(%d): mDeviceStatus size %d",
                         Thread.currentThread().getId(), mDeviceStatus.size()));
-
                 CameraStatus[] cameraStatuses = cameraService.addListener(this);
-                for (CameraStatus cameraStatus : cameraStatuses) {
-                    DeviceCameraInfo info = new DeviceCameraInfo(cameraStatus.cameraId,
-                            cameraStatus.deviceId);
-                    onStatusChangedLocked(cameraStatus.status, info);
-
-                    if (cameraStatus.unavailablePhysicalCameras != null) {
-                        for (String unavailablePhysicalCamera :
-                                cameraStatus.unavailablePhysicalCameras) {
-                            onPhysicalCameraStatusChangedLocked(
-                                    ICameraServiceListener.STATUS_NOT_PRESENT,
-                                    info, unavailablePhysicalCamera);
-                        }
-                    }
-
-                    if (mHasOpenCloseListenerPermission
-                            && cameraStatus.status == ICameraServiceListener.STATUS_NOT_AVAILABLE
-                            && !cameraStatus.clientPackage.isEmpty()) {
-                        onCameraOpenedLocked(info, cameraStatus.clientPackage);
-                    }
-                }
+                updateAllCameraStatusLocked(cameraStatuses);
                 mCameraService = cameraService;
 
                 addDeviceStatusHistoryLocked(TextUtils.formatSimple(
@@ -2493,6 +2488,33 @@ public final class CameraManager {
                         e);
             } catch (RemoteException e) {
                 // Camera service died in all probability
+            }
+        }
+
+        /** Sends notification to warm up camera pipelines for cameraId. */
+        public void warmUp(@NonNull String cameraId,
+                AttributionSourceState clientAttribution,
+                int devicePolicy)
+                throws CameraAccessException, SecurityException {
+            synchronized (mLock) {
+                ICameraService cameraService = getCameraService();
+                if (cameraService == null) {
+                    throw new CameraAccessException(
+                            CameraAccessException.CAMERA_DISCONNECTED,
+                            "Camera service is currently unavailable.");
+                }
+
+                try {
+                    // Virtual camera warm ups not allowed, cameraserver verifies
+                    // for cameraId -> default device id mapping
+                    cameraService.warmUp(cameraId, clientAttribution, devicePolicy);
+                } catch (ServiceSpecificException e) {
+                    throw ExceptionUtils.throwAsPublicException(e);
+                } catch (RemoteException e) {
+                    throw new CameraAccessException(
+                            CameraAccessException.CAMERA_DISCONNECTED,
+                            "Camera service is currently unavailable.");
+                }
             }
         }
 
@@ -2631,6 +2653,11 @@ public final class CameraManager {
             return false;
         }
 
+        public boolean isDefaultAppSocialMediaParityEnabled() {
+            return SystemProperties.getBoolean("ro.camera.default_app_social_media_parity_enabled",
+                    false);
+        }
+
         public String[] getCameraIdListNoLazy(int deviceId, int devicePolicy) {
             if (sCameraServiceDisabled) {
                 return new String[] {};
@@ -2666,7 +2693,12 @@ public final class CameraManager {
                 @Override
                 public void onCameraOpenedInSharedMode(String id, String clientPackageId,
                         int deviceId, boolean primaryClient) {
-                }};
+                }
+                @Override
+                public void onStatusChangedBatched(CameraStatus[] cameraStatuses,
+                        TorchStatus[] torchStatuses) {
+                }
+            };
 
             String[] cameraIds;
             synchronized (mLock) {
@@ -3036,6 +3068,18 @@ public final class CameraManager {
                     Binder.restoreCallingIdentity(ident);
                 }
             }
+            if (Flags.deviceRemovedCallback() && (physicalId == null) &&
+                    (status == STATUS_NOT_PRESENT)) {
+                final long ident = Binder.clearCallingIdentity();
+                try {
+                    executor.execute(
+                            () -> {
+                                callback.onCameraRemoved(id);
+                            });
+                } finally {
+                    Binder.restoreCallingIdentity(ident);
+                }
+            }
         }
 
         private void postSingleTorchUpdate(final TorchCallback callback, final Executor executor,
@@ -3111,6 +3155,11 @@ public final class CameraManager {
         }
 
         private void onStatusChangedLocked(int status, DeviceCameraInfo info) {
+            onStatusChangedLocked(status, info, false);
+        }
+
+        private void onStatusChangedLocked(int status, DeviceCameraInfo info,
+                boolean isStatusChangeBatched) {
             if (DEBUG) {
                 Log.v(TAG,
                         String.format("Camera id %s has status changed to 0x%x for device %d",
@@ -3156,7 +3205,15 @@ public final class CameraManager {
             // Translate all the statuses to either 'available' or 'not available'
             //  available -> available         => no new update
             //  not available -> not available => no new update
-            if (oldStatus != null && isAvailable(status) == isAvailable(oldStatus)) {
+            boolean minimizeNotPresent = true;
+            if (Flags.deviceRemovedCallback() && (status == STATUS_NOT_PRESENT)) {
+                // STATUS_NOT_PRESENT is relatively uncommon compared to STATUS_NOT_AVAILABLE
+                // and we may not want to always group it together with STATUS_NOT_AVAILABLE
+                // when minimizing state transition notifications.
+                minimizeNotPresent = false;
+            }
+            if (oldStatus != null && isAvailable(status) == isAvailable(oldStatus) &&
+                    minimizeNotPresent) {
                 if (DEBUG) {
                     Log.v(TAG,
                             String.format(
@@ -3179,7 +3236,8 @@ public final class CameraManager {
                 postSingleUpdate(callback, executor, info.mCameraId, null /* physicalId */, status);
 
                 // Send the NOT_PRESENT state for unavailable physical cameras
-                if (isAvailable(status) && mUnavailablePhysicalDevices.containsKey(info)) {
+                if (!isStatusChangeBatched && isAvailable(status)
+                        && mUnavailablePhysicalDevices.containsKey(info)) {
                     List<String> unavailableIds = mUnavailablePhysicalDevices.get(info);
                     for (String unavailableId : unavailableIds) {
                         postSingleUpdate(callback, executor, info.mCameraId, unavailableId,
@@ -3333,10 +3391,15 @@ public final class CameraManager {
         public void registerAvailabilityCallback(AvailabilityCallback callback, Executor executor,
                 boolean hasOpenCloseListenerPermission, int deviceId, int devicePolicy) {
             synchronized (mLock) {
-                // In practice, this permission doesn't change. So we don't need one flag for each
-                // callback object.
-                mHasOpenCloseListenerPermission = hasOpenCloseListenerPermission;
-                connectCameraServiceLocked();
+                // The CAMERA_OPEN_CLOSE_LISTENER permission can change dynamically for a process
+                // during testing (e.g. when adopting shell permissions). A listener reset is
+                // needed for the service to pick up the new permission state.
+                boolean listenerPermissionChanged = false;
+                if (hasOpenCloseListenerPermission != mHasOpenCloseListenerPermission) {
+                    listenerPermissionChanged = true;
+                    mHasOpenCloseListenerPermission = hasOpenCloseListenerPermission;
+                }
+                connectCameraServiceLocked(listenerPermissionChanged);
 
                 callback.mDeviceId = deviceId;
                 callback.mDevicePolicy = devicePolicy;
@@ -3513,6 +3576,93 @@ public final class CameraManager {
             }
         }
 
+        @Override
+        public void onStatusChangedBatched(
+                CameraStatus[] cameraStatuses, TorchStatus[] torchStatuses) {
+            synchronized (mLock) {
+                addDeviceStatusHistoryLocked(TextUtils.formatSimple(
+                        "onStatusChangedBatched(E): tid(%d): mDeviceStatus size %d",
+                        Thread.currentThread().getId(), mDeviceStatus.size()));
+                // first check if there are DeviceCameraInfo missing, which means camera devices
+                // removed.
+                for (DeviceCameraInfo key :  mDeviceStatus.keySet()) {
+                    boolean keyFound = false;
+                    for (int i = 0; i < cameraStatuses.length; i++) {
+                        if (key.mCameraId.equals(cameraStatuses[i].cameraId)
+                                && key.mDeviceId == cameraStatuses[i].deviceId) {
+                            keyFound = true;
+                            break;
+                        }
+                    }
+                    if (!keyFound) {
+                        onStatusChangedLocked(ICameraServiceListener.STATUS_NOT_PRESENT, key);
+                    }
+                }
+
+                updateAllCameraStatusLocked(cameraStatuses);
+                for (int i = 0; i < torchStatuses.length; i++) {
+                    DeviceCameraInfo info = new DeviceCameraInfo(torchStatuses[i].cameraId,
+                            torchStatuses[i].deviceId);
+                    onTorchStatusChangedLocked(torchStatuses[i].status, info);
+                }
+                addDeviceStatusHistoryLocked(TextUtils.formatSimple(
+                        "onStatusChangedBatched(X): tid(%d): mDeviceStatus size %d",
+                        Thread.currentThread().getId(), mDeviceStatus.size()));
+            }
+
+        }
+
+        private void updateAllCameraStatusLocked(CameraStatus[] cameraStatuses) {
+            for (CameraStatus cameraStatus : cameraStatuses) {
+                DeviceCameraInfo info = new DeviceCameraInfo(cameraStatus.cameraId,
+                        cameraStatus.deviceId);
+                // update camera status
+                onStatusChangedLocked(cameraStatus.status, info, true);
+
+                // Update physical camera availability in the batch update case.
+                List<String> formerUnavailablePhysicalDevices =
+                        mUnavailablePhysicalDevices.get(info) == null ? Collections.emptyList()
+                                : mUnavailablePhysicalDevices.get(info);
+                List<String> currentUnavailablePhysicalDevices =
+                        (cameraStatus.unavailablePhysicalCameras == null) ? Collections.emptyList()
+                                : Arrays.stream(cameraStatus.unavailablePhysicalCameras).toList();
+
+                for (String formerUnavailablePhysicalCamera :
+                        formerUnavailablePhysicalDevices) {
+                    if (!currentUnavailablePhysicalDevices.contains(
+                            formerUnavailablePhysicalCamera)) {
+                        onPhysicalCameraStatusChangedLocked(
+                                ICameraServiceListener.STATUS_PRESENT,
+                                info, formerUnavailablePhysicalCamera);
+                    }
+                }
+                for (String unavailablePhysicalCamera :
+                        currentUnavailablePhysicalDevices) {
+                    onPhysicalCameraStatusChangedLocked(
+                            ICameraServiceListener.STATUS_NOT_PRESENT,
+                            info, unavailablePhysicalCamera);
+                }
+
+                // update camera open close status
+                if (mHasOpenCloseListenerPermission) {
+                    if (cameraStatus.status == ICameraServiceListener.STATUS_NOT_AVAILABLE
+                            && !cameraStatus.clientPackage.isEmpty()) {
+                        if (!mOpenedDevices.containsKey(info)) {
+                            onCameraOpenedLocked(info, cameraStatus.clientPackage);
+                        } else if (!Objects.equals(mOpenedDevices.get(info),
+                                cameraStatus.clientPackage)) {
+                            onCameraClosedLocked(info);
+                            onCameraOpenedLocked(info, cameraStatus.clientPackage);
+                        }
+                    } else if (cameraStatus.status == ICameraServiceListener.STATUS_PRESENT) {
+                        if (mOpenedDevices.containsKey(info)) {
+                            onCameraClosedLocked(info);
+                        }
+                    }
+                }
+            }
+        }
+
         /**
          * Try to connect to camera service after some delay if any client registered camera
          * availability callback or torch status callback.
@@ -3626,6 +3776,5 @@ public final class CameraManager {
             }
             mDeviceStatusHistory.addLast(log);
         }
-
     } // CameraManagerGlobal
 } // CameraManager

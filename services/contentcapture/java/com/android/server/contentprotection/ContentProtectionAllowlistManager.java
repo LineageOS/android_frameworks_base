@@ -16,6 +16,7 @@
 
 package com.android.server.contentprotection;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
@@ -35,9 +36,8 @@ import java.util.stream.Collectors;
 
 /**
  * Manages whether the content protection is enabled for an app using a allowlist.
- *
- * @hide
  */
+@Hide
 public class ContentProtectionAllowlistManager {
 
     private static final String TAG = "ContentProtectionAllowlistManager";
@@ -112,9 +112,26 @@ public class ContentProtectionAllowlistManager {
         return allowedPackages.contains(packageName);
     }
 
-    private void handleUpdateAllowlistResponse(@NonNull List<String> packages) {
+    /** Returns the packages which were either added or removed from the current allowlist. */
+    @NonNull
+    public Set<String> setContentProtectionAllowlist(@NonNull List<String> packages) {
+        Set<String> oldSet;
+        Set<String> newSet = packages.stream().collect(Collectors.toUnmodifiableSet());
         synchronized (mLock) {
-            mAllowedPackages = packages.stream().collect(Collectors.toUnmodifiableSet());
+            oldSet = mAllowedPackages;
+            mAllowedPackages = newSet;
+        }
+        Set<String> diffSet =
+                oldSet.stream().filter(it -> !newSet.contains(it)).collect(Collectors.toSet());
+        diffSet.addAll(
+                newSet.stream().filter(it -> !oldSet.contains(it)).collect(Collectors.toSet()));
+        return diffSet;
+    }
+
+    private void handleUpdateAllowlistResponse(@NonNull List<String> packages) {
+        Set<String> newSet = packages.stream().collect(Collectors.toUnmodifiableSet());
+        synchronized (mLock) {
+            mAllowedPackages = newSet;
         }
         mUpdatePendingUntil = null;
     }
@@ -137,8 +154,9 @@ public class ContentProtectionAllowlistManager {
             return;
         }
 
+        int userId = UserHandle.getCallingUserId();
         RemoteContentProtectionService remoteContentProtectionService =
-                mContentCaptureManagerService.createRemoteContentProtectionService();
+                mContentCaptureManagerService.createRemoteContentProtectionService(userId);
         if (remoteContentProtectionService == null) {
             return;
         }
@@ -154,14 +172,14 @@ public class ContentProtectionAllowlistManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     protected PackageMonitor createPackageMonitor() {
         return new ContentProtectionPackageMonitor();
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     protected IContentProtectionAllowlistCallback createAllowlistCallback() {

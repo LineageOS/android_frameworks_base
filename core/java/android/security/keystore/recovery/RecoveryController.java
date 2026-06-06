@@ -16,6 +16,7 @@
 
 package android.security.keystore.recovery;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -171,8 +172,6 @@ import java.util.Map;
  * imports them into its own KeyStore. The Recovery Agent's app may then access these keys by
  * calling {@link #getKey(String)}. Only this app's {@code uid} may access the keys that have been
  * recovered.
- *
- * @hide
  */
 @SystemApi
 public class RecoveryController {
@@ -187,32 +186,28 @@ public class RecoveryController {
 
     /**
      * Failed because no snapshot is yet pending to be synced for the user.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_NO_SNAPSHOT_PENDING = 21;
 
     /**
      * Failed due to an error internal to the recovery service. This is unexpected and indicates
      * either a problem with the logic in the service, or a problem with a dependency of the
      * service (such as AndroidKeyStore).
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_SERVICE_INTERNAL_ERROR = 22;
 
     /**
      * Failed because the user does not have a lock screen set.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_INSECURE_USER = 23;
 
     /**
      * Error thrown when attempting to use a recovery session that has since been closed.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_SESSION_EXPIRED = 24;
 
     /**
@@ -221,25 +216,22 @@ public class RecoveryController {
      *
      * <p>Note that this is different from {@link #ERROR_INVALID_CERTIFICATE}, which implies the
      * certificate has a correct format but cannot be validated.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_BAD_CERTIFICATE_FORMAT = 25;
 
     /**
      * Error thrown if decryption failed. This might be because the tag is wrong, the key is wrong,
      * the data has become corrupted, the data has been tampered with, etc.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_DECRYPTION_FAILED = 26;
 
     /**
      * Error thrown if the format of a given key is invalid. This might be because the key has a
      * wrong length, invalid content, etc.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_INVALID_KEY_FORMAT = 27;
 
     /**
@@ -248,9 +240,8 @@ public class RecoveryController {
      *
      * <p>Note that this is different from {@link #ERROR_BAD_CERTIFICATE_FORMAT}, which denotes
      * incorrect certificate formats, e.g., due to wrong encoding or structure.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_INVALID_CERTIFICATE = 28;
 
 
@@ -258,16 +249,14 @@ public class RecoveryController {
      * Failed because the provided certificate contained serial version which is lower that the
      * version device is already initialized with. It is not possible to downgrade serial version of
      * the provided certificate.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_DOWNGRADE_CERTIFICATE = 29;
 
     /**
      * Requested key is not available in AndroidKeyStore.
-     *
-     * @hide
      */
+    @Hide
     public static final int ERROR_KEY_NOT_FOUND = 30;
 
     private final ILockSettings mBinder;
@@ -278,9 +267,8 @@ public class RecoveryController {
 
     /**
      * Internal method used by {@code RecoverySession}.
-     *
-     * @hide
      */
+    @Hide
     ILockSettings getBinder() {
         return mBinder;
     }

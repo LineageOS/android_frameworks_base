@@ -23,6 +23,7 @@ import static android.view.View.AUTOFILL_TYPE_TOGGLE;
 import static android.view.autofill.Helper.sDebug;
 import static android.view.autofill.Helper.sVerbose;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Looper;
@@ -143,9 +144,8 @@ public final class AutofillValue implements Parcelable {
      * Used to define whether a field is empty so it's not sent to service on save.
      *
      * <p>Only applies to some types, like text.
-     *
-     * @hide
      */
+    @Hide
     public boolean isEmpty() {
         return isText() && ((CharSequence) mValue).length() == 0;
     }

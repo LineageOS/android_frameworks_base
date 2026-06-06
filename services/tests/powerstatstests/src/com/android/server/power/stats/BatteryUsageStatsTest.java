@@ -714,4 +714,136 @@ public class BatteryUsageStatsTest {
         assertThat(appsBatteryConsumer.getCustomPowerComponentName(
                 BatteryConsumer.FIRST_CUSTOM_POWER_COMPONENT_ID)).isEqualTo("FOO");
     }
+
+    @Test
+    public void testSetConsumedPower_negativeValueSkipped() {
+        BatteryUsageStats.Builder builder = new BatteryUsageStats.Builder(new String[0]);
+        AggregateBatteryConsumer.Builder aggBuilder =
+                builder.getAggregateBatteryConsumerBuilder(
+                        BatteryUsageStats.AGGREGATE_BATTERY_CONSUMER_SCOPE_DEVICE);
+
+        aggBuilder.setConsumedPower(10.0);
+        aggBuilder.setConsumedPower(-5.0);
+
+        AggregateBatteryConsumer consumer = aggBuilder.build();
+        assertThat(consumer.getConsumedPower()).isEqualTo(10.0);
+    }
+
+    @Test
+    public void testAddConsumedPower_negativeValueAddsZero() {
+        BatteryUsageStats.Builder builder = new BatteryUsageStats.Builder(new String[0]);
+        AggregateBatteryConsumer.Builder aggBuilder =
+                builder.getAggregateBatteryConsumerBuilder(
+                        BatteryUsageStats.AGGREGATE_BATTERY_CONSUMER_SCOPE_DEVICE);
+
+        aggBuilder.setConsumedPower(10.0);
+        aggBuilder.addConsumedPower(-5.0);
+
+        AggregateBatteryConsumer consumer = aggBuilder.build();
+        assertThat(consumer.getConsumedPower()).isEqualTo(10.0);
+    }
+
+    @Test
+    public void testSetComponentPower_negativeValueSkipped() {
+        BatteryUsageStats.Builder builder = new BatteryUsageStats.Builder(new String[0]);
+        AggregateBatteryConsumer.Builder aggBuilder =
+                builder.getAggregateBatteryConsumerBuilder(
+                        BatteryUsageStats.AGGREGATE_BATTERY_CONSUMER_SCOPE_DEVICE);
+
+        aggBuilder.setConsumedPower(BatteryConsumer.POWER_COMPONENT_CPU, 10.0);
+        aggBuilder.setConsumedPower(BatteryConsumer.POWER_COMPONENT_CPU, -5.0);
+
+        AggregateBatteryConsumer consumer = aggBuilder.build();
+        assertThat(consumer.getConsumedPower(BatteryConsumer.POWER_COMPONENT_CPU)).isEqualTo(10.0);
+    }
+
+    @Test
+    public void testAddComponentPower_negativeValueAddsZero() {
+        BatteryUsageStats.Builder builder = new BatteryUsageStats.Builder(new String[0]);
+        AggregateBatteryConsumer.Builder aggBuilder =
+                builder.getAggregateBatteryConsumerBuilder(
+                        BatteryUsageStats.AGGREGATE_BATTERY_CONSUMER_SCOPE_DEVICE);
+
+        aggBuilder.addConsumedPower(BatteryConsumer.POWER_COMPONENT_CPU, 10.0);
+        aggBuilder.addConsumedPower(BatteryConsumer.POWER_COMPONENT_CPU, -5.0);
+
+        AggregateBatteryConsumer consumer = aggBuilder.build();
+        assertThat(consumer.getConsumedPower(BatteryConsumer.POWER_COMPONENT_CPU)).isEqualTo(10.0);
+    }
+
+    @Test
+    public void testSetComponentDuration_negativeValueSkipped() {
+        BatteryUsageStats.Builder builder = new BatteryUsageStats.Builder(new String[0]);
+        AggregateBatteryConsumer.Builder aggBuilder =
+                builder.getAggregateBatteryConsumerBuilder(
+                        BatteryUsageStats.AGGREGATE_BATTERY_CONSUMER_SCOPE_DEVICE);
+
+        aggBuilder.setUsageDurationMillis(BatteryConsumer.POWER_COMPONENT_CPU, 1000);
+        aggBuilder.setUsageDurationMillis(BatteryConsumer.POWER_COMPONENT_CPU, -500);
+
+        AggregateBatteryConsumer consumer = aggBuilder.build();
+        assertThat(consumer.getUsageDurationMillis(BatteryConsumer.POWER_COMPONENT_CPU))
+                .isEqualTo(1000);
+    }
+
+    @Test
+    public void testAddComponentDuration_negativeValueAddsZero() {
+        BatteryUsageStats.Builder builder = new BatteryUsageStats.Builder(new String[0]);
+        AggregateBatteryConsumer.Builder aggBuilder =
+                builder.getAggregateBatteryConsumerBuilder(
+                        BatteryUsageStats.AGGREGATE_BATTERY_CONSUMER_SCOPE_DEVICE);
+
+        aggBuilder.addUsageDurationMillis(BatteryConsumer.POWER_COMPONENT_CPU, 1000);
+        aggBuilder.addUsageDurationMillis(BatteryConsumer.POWER_COMPONENT_CPU, -500);
+
+        AggregateBatteryConsumer consumer = aggBuilder.build();
+        assertThat(consumer.getUsageDurationMillis(BatteryConsumer.POWER_COMPONENT_CPU))
+                .isEqualTo(1000);
+    }
+
+    @Test
+    public void testAddDischargePercentage_negativeValueAddsZero() {
+        BatteryUsageStats.Builder builder = new BatteryUsageStats.Builder(new String[0]);
+
+        builder.addDischargePercentage(10);
+        builder.addDischargePercentage(-5);
+
+        BatteryUsageStats stats = builder.build();
+        assertThat(stats.getDischargePercentage()).isEqualTo(10);
+    }
+
+    @Test
+    public void testAddDischargedPowerRange_negativeValueSkipped() {
+        BatteryUsageStats.Builder builder = new BatteryUsageStats.Builder(new String[0]);
+
+        builder.addDischargedPowerRange(10.0, 20.0);
+        builder.addDischargedPowerRange(-5.0, -5.0);
+
+        BatteryUsageStats stats = builder.build();
+        assertThat(stats.getDischargedPowerRange().getLower()).isEqualTo(10.0);
+        assertThat(stats.getDischargedPowerRange().getUpper()).isEqualTo(20.0);
+    }
+
+    @Test
+    public void testAddDischargedPowerRange_partialNegativeValueSkipped() {
+        BatteryUsageStats.Builder builder = new BatteryUsageStats.Builder(new String[0]);
+
+        builder.addDischargedPowerRange(10.0, 20.0);
+        builder.addDischargedPowerRange(-5.0, 5.0); // One negative
+
+        BatteryUsageStats stats = builder.build();
+        assertThat(stats.getDischargedPowerRange().getLower()).isEqualTo(10.0);
+        assertThat(stats.getDischargedPowerRange().getUpper()).isEqualTo(20.0);
+    }
+
+    @Test
+    public void testAddDischargeDurationMs_negativeValueSkipped() {
+        BatteryUsageStats.Builder builder = new BatteryUsageStats.Builder(new String[0]);
+
+        builder.addDischargeDurationMs(1000);
+        builder.addDischargeDurationMs(-500);
+
+        BatteryUsageStats stats = builder.build();
+        assertThat(stats.getDischargeDurationMs()).isEqualTo(1000);
+    }
 }

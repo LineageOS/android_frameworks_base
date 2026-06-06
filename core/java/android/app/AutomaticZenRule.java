@@ -19,6 +19,8 @@ package android.app;
 import static com.android.internal.util.Preconditions.checkArgument;
 
 import android.annotation.DrawableRes;
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -93,19 +95,25 @@ public final class AutomaticZenRule implements Parcelable {
      * <p>Only a 'Device Owner' app may own rules of this type.
      */
     public static final int TYPE_MANAGED = 7;
+    /**
+     * The type for rules triggered during the user's transiting, in public transportation such
+     * as trains and subways, etc.
+     */
+    @FlaggedApi(Flags.FLAG_MODES_UI_TRANSIT)
+    public static final int TYPE_TRANSIT = 8;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_UNKNOWN, TYPE_OTHER, TYPE_SCHEDULE_TIME, TYPE_SCHEDULE_CALENDAR, TYPE_BEDTIME,
-            TYPE_DRIVING, TYPE_IMMERSIVE, TYPE_THEATER, TYPE_MANAGED
+            TYPE_DRIVING, TYPE_IMMERSIVE, TYPE_THEATER, TYPE_MANAGED, TYPE_TRANSIT
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Type {}
 
     /**
      * Enum for the user-modifiable fields in this object.
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "FIELD_" }, value = {
             FIELD_NAME,
             FIELD_INTERRUPTION_FILTER,
@@ -114,17 +122,13 @@ public final class AutomaticZenRule implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ModifiableField {}
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int FIELD_NAME = 1 << 0;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_INTERRUPTION_FILTER = 1 << 1;
-    /**
-     * @hide
-     */
+
+    @Hide
     public static final int FIELD_ICON = 1 << 2;
 
     private boolean enabled;
@@ -145,14 +149,14 @@ public final class AutomaticZenRule implements Parcelable {
     /**
      * The maximum string length for any string contained in this automatic zen rule. This pertains
      * both to fields in the rule itself (such as its name) and items with sub-fields.
-     * @hide
      */
+    @Hide
     public static final int MAX_STRING_LENGTH = 500;
 
     /**
      * The maximum string length for the trigger description rule, given UI constraints.
-     * @hide
      */
+    @Hide
     public static final int MAX_DESC_LENGTH = 150;
 
     /**
@@ -368,41 +372,46 @@ public final class AutomaticZenRule implements Parcelable {
      * deprecated in favor of using {@link NotificationManager#setAutomaticZenRuleState} to
      * notify the system about the state of your rule).
      *
-     * <p>This is exclusive with {@link #setConfigurationActivity}; rules where a configuration
-     * activity is set will not use the component set here to determine whether the rule
-     * should be active.
+     * <p>Although both are optional, <em>at least one</em> of {@link #setOwner(ComponentName)}
+     * or {@link #setConfigurationActivity(ComponentName)} must be provided. If both are set,
+     * {@link #setConfigurationActivity(ComponentName)} supersedes this one, and the owner
+     * will not be used to determine whether the rule should be active.
      *
-     * @hide
+     * <p>The system will validate that the provider {@link ComponentName} points to a valid
+     * and enabled {@link android.service.notification.ConditionProviderService} when calling
+     * {@link NotificationManager#addAutomaticZenRule(AutomaticZenRule)} or
+     * {@link NotificationManager#updateAutomaticZenRule(String, AutomaticZenRule)}.
      */
+    @Hide
     public void setOwner(@Nullable ComponentName owner) {
         this.owner = owner;
     }
 
     /**
      * Sets the configuration activity - an activity that handles
-     * {@link NotificationManager#ACTION_AUTOMATIC_ZEN_RULE} that shows the user more information
-     * about this rule and/or allows them to configure it. This is required to be non-null for rules
-     * that are not backed by a {@link android.service.notification.ConditionProviderService}.
+     * {@link NotificationManager#ACTION_AUTOMATIC_ZEN_RULE} and shows more information about
+     * this rule and/or allows the user to configure it.
      *
-     * <p>This is exclusive with the {@code owner} supplied in the constructor; rules where a
-     * configuration activity is set will not use the
-     * {@link android.service.notification.ConditionProviderService} supplied there to determine
-     * whether the rule should be active.
+     * <p>Although both are optional, <em>at least one</em> of {@link #getOwner()} or
+     * {@link #getConfigurationActivity()} must be provided. If both are set,
+     * {@link #getConfigurationActivity()} supersedes {@link #getOwner()}, and the owner will not
+     * be used to determine whether the rule should be active.
+     *
+     * <p>The system will validate that the provider {@link ComponentName} points to a valid
+     * and enabled Activity when calling
+     * {@link NotificationManager#addAutomaticZenRule(AutomaticZenRule)} or
+     * {@link NotificationManager#updateAutomaticZenRule(String, AutomaticZenRule)}.
      */
     public void setConfigurationActivity(@Nullable ComponentName componentName) {
         this.configurationActivity = getTrimmedComponentName(componentName);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setPackageName(String pkgName) {
         mPkg = pkgName;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public String getPackageName() {
         return mPkg;
     }
@@ -416,8 +425,8 @@ public final class AutomaticZenRule implements Parcelable {
 
     /**
      * Sets the type of the rule.
-     * @hide
      */
+    @Hide
     public void setType(@Type int type) {
         mType = checkValidType(type);
     }
@@ -436,8 +445,8 @@ public final class AutomaticZenRule implements Parcelable {
      *
      * A description should be a (localized) string like "Mon-Fri, 9pm-7am" or
      * "When connected to [Car Name]".
-     * @hide
      */
+    @Hide
     public void setTriggerDescription(@Nullable String triggerDescription) {
         mTriggerDescription = triggerDescription;
     }
@@ -451,8 +460,8 @@ public final class AutomaticZenRule implements Parcelable {
 
     /**
      * Sets a resource id of a tintable vector drawable representing the rule in image form.
-     * @hide
      */
+    @Hide
     public void setIconResId(int iconResId) {
         mIconResId = iconResId;
     }
@@ -468,13 +477,13 @@ public final class AutomaticZenRule implements Parcelable {
     /**
      * Sets whether this rule can be manually activated by the user even when the triggering
      * condition for the rule is not met.
-     * @hide
      */
+    @Hide
     public void setManualInvocationAllowed(boolean allowManualInvocation) {
         mAllowManualInvocation = allowManualInvocation;
     }
 
-    /** @hide */
+    @Hide
     public void validate() {
         checkValidType(mType);
         if (mDeviceEffects != null) {
@@ -484,10 +493,10 @@ public final class AutomaticZenRule implements Parcelable {
 
     @Type
     private static int checkValidType(@Type int type) {
-        checkArgument(type >= TYPE_UNKNOWN && type <= TYPE_MANAGED,
+        checkArgument(type >= TYPE_UNKNOWN && type <= TYPE_TRANSIT,
                 "Rule type must be one of TYPE_UNKNOWN, TYPE_OTHER, TYPE_SCHEDULE_TIME, "
                         + "TYPE_SCHEDULE_CALENDAR, TYPE_BEDTIME, TYPE_DRIVING, TYPE_IMMERSIVE, "
-                        + "TYPE_THEATER, or TYPE_MANAGED");
+                        + "TYPE_THEATER, TYPE_MANAGED, or TYPE_TRANSIT");
         return type;
     }
 
@@ -541,7 +550,7 @@ public final class AutomaticZenRule implements Parcelable {
                 .toString();
     }
 
-    /** @hide */
+    @Hide
     public static String fieldsToString(@ModifiableField int bitmask) {
         ArrayList<String> modified = new ArrayList<>();
         if ((bitmask & FIELD_NAME) != 0) {
@@ -684,9 +693,15 @@ public final class AutomaticZenRule implements Parcelable {
          * deprecated in favor of using {@link NotificationManager#setAutomaticZenRuleState} to
          * notify the system about the state of your rule).
          *
-         * <p>This is exclusive with {@link #setConfigurationActivity}; rules where a configuration
-         * activity is set will not use the component set here to determine whether the rule
-         * should be active.
+         * <p>Although both are optional, <em>at least one</em> of {@link #setOwner(ComponentName)}
+         * or {@link #setConfigurationActivity(ComponentName)} must be provided. If both are set,
+         * {@link #setConfigurationActivity(ComponentName)} supersedes this one, and the owner
+         * will not be used to determine whether the rule should be active.
+         *
+         * <p>The system will validate that the provider {@link ComponentName} points to a valid
+         * and enabled {@link android.service.notification.ConditionProviderService} when calling
+         * {@link NotificationManager#addAutomaticZenRule(AutomaticZenRule)} or
+         * {@link NotificationManager#updateAutomaticZenRule(String, AutomaticZenRule)}.
          */
         public @NonNull Builder setOwner(@Nullable ComponentName owner) {
             mOwner = owner;
@@ -720,15 +735,19 @@ public final class AutomaticZenRule implements Parcelable {
 
         /**
          * Sets the configuration activity - an activity that handles
-         * {@link NotificationManager#ACTION_AUTOMATIC_ZEN_RULE} that shows the user more
-         * information about this rule and/or allows them to configure it. This is required to be
-         * non-null for rules that are not backed by a
-         * {@link android.service.notification.ConditionProviderService}.
+         * {@link NotificationManager#ACTION_AUTOMATIC_ZEN_RULE} and shows more information about
+         * this rule and/or allows the user to configure it.
          *
-         * <p>This is exclusive with {@link #setOwner}; rules where a configuration
-         * activity is set will not use the
-         * {@link android.service.notification.ConditionProviderService} supplied there to determine
-         * whether the rule should be active.
+         * <p>Although both are optional, <em>at least one</em> of {@link #setOwner(ComponentName)}
+         * or {@link #setConfigurationActivity(ComponentName)} must be provided. If both are set,
+         * {@link #setConfigurationActivity(ComponentName)} supersedes
+         * {@link #setOwner(ComponentName)}, and the owner will not be used to determine whether
+         * the rule should be active.
+         *
+         * <p>The system will validate that the provider {@link ComponentName} points to a valid
+         * and enabled Activity when calling
+         * {@link NotificationManager#addAutomaticZenRule(AutomaticZenRule)} or
+         * {@link NotificationManager#updateAutomaticZenRule(String, AutomaticZenRule)}.
          */
         public @NonNull Builder setConfigurationActivity(
                 @Nullable ComponentName configurationActivity) {
@@ -800,8 +819,8 @@ public final class AutomaticZenRule implements Parcelable {
 
         /**
          * Sets the time at which this rule was created, in milliseconds since epoch
-         * @hide
          */
+        @Hide
         public @NonNull Builder setCreationTime(long creationTime) {
             mCreationTime = creationTime;
             return this;
@@ -809,8 +828,8 @@ public final class AutomaticZenRule implements Parcelable {
 
         /**
          * Sets the package that owns this rule
-         * @hide
          */
+        @Hide
         public @NonNull Builder setPackage(@NonNull String pkg) {
             mPkg = pkg;
             return this;
@@ -831,7 +850,7 @@ public final class AutomaticZenRule implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static final class AzrWithId implements Parcelable {
         public final String mId;
         public final AutomaticZenRule mRule;

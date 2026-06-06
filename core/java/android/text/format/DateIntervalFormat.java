@@ -21,6 +21,7 @@ import static android.text.format.DateUtils.FORMAT_UTC;
 
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PACKAGE;
 
+import android.annotation.Hide;
 import android.icu.util.Calendar;
 import android.icu.util.ULocale;
 import android.util.LruCache;
@@ -33,9 +34,8 @@ import java.util.TimeZone;
 
 /**
  * A wrapper of {@link android.icu.text.DateIntervalFormat} used by {@link DateUtilsBridge}.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = PACKAGE)
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class DateIntervalFormat {

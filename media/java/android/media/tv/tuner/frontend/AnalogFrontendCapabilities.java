@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * Capabilities for analog tuners.
- *
- * @hide
  */
 @SystemApi
 public class AnalogFrontendCapabilities extends FrontendCapabilities {

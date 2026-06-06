@@ -16,14 +16,17 @@
 
 package com.android.systemui.statusbar.systemstatusicons.connecteddisplay.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.display.domain.interactor.connectedDisplayInteractor
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 
-val Kosmos.connectedDisplayIconViewModelFactory: ConnectedDisplayIconViewModel.Factory by
+val Kosmos.connectedDisplayIconViewModel: ConnectedDisplayIconViewModel by
     Kosmos.Fixture {
-        object : ConnectedDisplayIconViewModel.Factory {
-            override fun create(context: Context): ConnectedDisplayIconViewModel =
-                ConnectedDisplayIconViewModel(context, connectedDisplayInteractor)
-        }
+        ConnectedDisplayIconViewModel(
+                context = testableContext,
+                interactor = connectedDisplayInteractor,
+            )
+            .apply { activateIn(testScope) }
     }

@@ -17,9 +17,9 @@
 package com.android.systemui.keyguard.ui.viewmodel
 
 import android.content.Context
+import android.graphics.Rect
 import com.android.settingslib.Utils
 import com.android.systemui.accessibility.domain.interactor.AccessibilityInteractor
-import com.android.systemui.biometrics.domain.interactor.FingerprintPropertyInteractor
 import com.android.systemui.biometrics.domain.interactor.UdfpsOverlayInteractor
 import com.android.systemui.common.ui.domain.interactor.ConfigurationInteractor
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryUdfpsInteractor
@@ -31,6 +31,7 @@ import com.android.systemui.statusbar.phone.StatusBarKeyguardViewManager
 import javax.inject.Inject
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -45,18 +46,26 @@ constructor(
     @ShadeDisplayAware configurationInteractor: ConfigurationInteractor,
     deviceEntryUdfpsInteractor: DeviceEntryUdfpsInteractor,
     deviceEntryBackgroundViewModel: DeviceEntryBackgroundViewModel,
-    fingerprintPropertyInteractor: FingerprintPropertyInteractor,
     udfpsOverlayInteractor: UdfpsOverlayInteractor,
-    alternateBouncerViewModel: AlternateBouncerViewModel,
+    alternateBouncerViewModel: AlternateBouncerViewModel.Factory,
     private val statusBarKeyguardViewManager: StatusBarKeyguardViewManager,
     private val accessibilityInteractor: AccessibilityInteractor,
 ) {
     private val isSupported: Flow<Boolean> = deviceEntryUdfpsInteractor.isUdfpsSupported
     val alpha: Flow<Float> =
-        alternateBouncerViewModel.transitionToAlternateBouncerProgress.map {
+        alternateBouncerViewModel.create().transitionToAlternateBouncerProgress.map {
             SceneContainerFlag.assertInLegacyMode()
             clamp(it * 2f, 0f, 1f)
         }
+
+    /**
+     * Sensor location for the:
+     * - current physical display
+     * - current screen resolution
+     * - device's current orientation
+     */
+    val udfpsSensorBounds: Flow<Rect> =
+        udfpsOverlayInteractor.udfpsOverlayParams.map { it.sensorBounds }.distinctUntilChanged()
 
     /**
      * UDFPS icon location in pixels for the current display and screen resolution, in natural
@@ -65,7 +74,7 @@ constructor(
     val iconLocation: Flow<IconLocation> =
         isSupported.flatMapLatest { supportsUI ->
             if (supportsUI) {
-                fingerprintPropertyInteractor.udfpsSensorBounds.map { bounds ->
+                udfpsSensorBounds.map { bounds ->
                     IconLocation(
                         left = bounds.left,
                         top = bounds.top,
@@ -81,7 +90,7 @@ constructor(
         accessibilityInteractor.isEnabled.flatMapLatest { touchExplorationEnabled ->
             flowOf(
                 if (touchExplorationEnabled) {
-                    DeviceEntryIconView.AccessibilityHintType.BOUNCER
+                    DeviceEntryIconView.AccessibilityHintType.ENTER_SCREEN_LOCK
                 } else {
                     DeviceEntryIconView.AccessibilityHintType.NONE
                 }

@@ -25,7 +25,7 @@ import com.android.systemui.media.controls.shared.model.MediaDeviceData
 import javax.inject.Inject
 
 /** A [LogBuffer] for media device changes */
-class MediaDeviceLogger @Inject constructor(@MediaDeviceLog private val buffer: LogBuffer) {
+class MediaDeviceLogger @Inject constructor(@param:MediaDeviceLog private val buffer: LogBuffer) {
 
     fun logBroadcastEvent(event: String, reason: Int, broadcastId: Int) {
         buffer.log(
@@ -36,7 +36,7 @@ class MediaDeviceLogger @Inject constructor(@MediaDeviceLog private val buffer: 
                 int1 = reason
                 int2 = broadcastId
             },
-            { "$str1, reason = $int1, broadcastId = $int2" }
+            { "$str1, reason = $int1, broadcastId = $int2" },
         )
     }
 
@@ -48,7 +48,7 @@ class MediaDeviceLogger @Inject constructor(@MediaDeviceLog private val buffer: 
                 str1 = event
                 int1 = reason
             },
-            { "$str1, reason = $int1" }
+            { "$str1, reason = $int1" },
         )
     }
 
@@ -60,7 +60,7 @@ class MediaDeviceLogger @Inject constructor(@MediaDeviceLog private val buffer: 
                 int1 = broadcastId
                 str1 = metadata
             },
-            { "onBroadcastMetadataChanged, broadcastId = $int1, metadata = $str1" }
+            { "onBroadcastMetadataChanged, broadcastId = $int1, metadata = $str1" },
         )
     }
 
@@ -93,7 +93,7 @@ class MediaDeviceLogger @Inject constructor(@MediaDeviceLog private val buffer: 
                 str1 = routingSessionName?.toString()
                 str2 = connectedDevice?.name?.toString()
             },
-            { "Remote device: $str1 or $str2 or unknown" }
+            { "Remote device: $str1 or $str2 or unknown" },
         )
     }
 
@@ -101,7 +101,7 @@ class MediaDeviceLogger @Inject constructor(@MediaDeviceLog private val buffer: 
         device: MediaDevice?,
         controller: MediaController?,
         routingSessionName: CharSequence?,
-        selectedRouteName: CharSequence?
+        selectedRouteName: CharSequence?,
     ) {
         buffer.log(
             TAG,
@@ -111,7 +111,38 @@ class MediaDeviceLogger @Inject constructor(@MediaDeviceLog private val buffer: 
                 str2 = routingSessionName?.toString()
                 str3 = selectedRouteName?.toString()
             },
-            { "$str1, routingSession $str2 or selected route $str3" }
+            { "$str1, routingSession $str2 or selected route $str3" },
+        )
+    }
+
+    fun logMediaNotificationEnteredDeviceManager(packageName: String, title: CharSequence?) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                str1 = packageName
+                str2 = title.toString()
+            },
+            { "media notification entered MediaDeviceManager, packageName: $str1, title: $str2" },
+        )
+    }
+
+    fun logMediaDeviceUpdate(
+        key: String,
+        mediaDeviceData: MediaDeviceData?,
+        isMediaAvailable: Boolean = true,
+    ) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                str1 = key
+                str2 = mediaDeviceData?.name?.toString()
+                bool1 = isMediaAvailable
+            },
+            {
+                "media device is updated, key: $str1, isMediaDataAvailable: $bool1, deviceName: $str2"
+            },
         )
     }
 

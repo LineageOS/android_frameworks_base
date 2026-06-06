@@ -16,6 +16,7 @@
 
 package android.text.method;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.icu.lang.UCharacter;
@@ -303,9 +304,8 @@ public class DigitsKeyListener extends NumberKeyListener
     /**
      * Returns a DigitsKeyListener based on an the settings of a existing DigitsKeyListener, with
      * the locale modified.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static DigitsKeyListener getInstance(
             @Nullable Locale locale,

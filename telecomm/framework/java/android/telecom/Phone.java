@@ -17,6 +17,7 @@
 package android.telecom;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.bluetooth.BluetoothDevice;
@@ -37,8 +38,6 @@ import java.util.concurrent.Executor;
 
 /**
  * A unified virtual device providing a means of voice (and other) communication on a device.
- *
- * @hide
  * @deprecated Use {@link InCallService} directly instead of using this class.
  */
 @SystemApi
@@ -117,7 +116,8 @@ public final class Phone {
     }
 
     // TODO: replace all usages of this with the actual R constant from Build.VERSION_CODES
-    /** @hide */
+
+    @Hide
     public static final int SDK_VERSION_R = 30;
 
     // A Map allows us to track each Call by its Telecom-specified call ID
@@ -391,8 +391,8 @@ public final class Phone {
      * @param endpoint The call endpoint to use.
      * @param executor The executor of where the callback will execute.
      * @param callback The callback to notify the result of the endpoint change.
-     * @hide
      */
+    @Hide
     public void requestCallEndpointChange(@NonNull CallEndpoint endpoint,
             @NonNull @CallbackExecutor Executor executor,
             @NonNull OutcomeReceiver<Void, CallEndpointException> callback) {
@@ -407,8 +407,8 @@ public final class Phone {
      * <p>
      * This API does not actually turn on the proximity sensor; apps should do this on their own if
      * required.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 127403196)
     public final void setProximitySensorOn() {
         mInCallAdapter.turnProximitySensorOn();
@@ -425,8 +425,8 @@ public final class Phone {
      * <p>
      * This API does not actually turn of the proximity sensor; apps should do this on their own if
      * required.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 127403196)
     public final void setProximitySensorOff(boolean screenOnImmediately) {
         mInCallAdapter.turnProximitySensorOff(screenOnImmediately);

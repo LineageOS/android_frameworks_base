@@ -15,14 +15,15 @@
  */
 
 package android.flags;
+import android.annotation.Hide;
+
 
 /**
  * A flag representing a true or false value.
  *
  * The value may be different from one read to the next.
- *
- * @hide
  */
+@Hide
 public class DynamicBooleanFlag extends BooleanFlagBase implements DynamicFlag<Boolean> {
 
     private final boolean mDefault;

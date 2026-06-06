@@ -16,17 +16,23 @@
 
 package android.hardware.input;
 
+import static com.android.hardware.input.Flags.enableNotesRoleBookmarksKbShortcut;
+
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.app.role.RoleManager;
+import android.hardware.input.KeyGestureEvent.KeyGestureType;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 
 import java.util.Objects;
 
 /**
  * Provides data for launching an application.
- *
- * @hide
  */
+@Hide
+@RavenwoodKeepWholeClass
 public interface AppLaunchData {
 
     /** Creates AppLaunchData for the provided category */
@@ -36,8 +42,17 @@ public interface AppLaunchData {
     }
 
     /** Creates AppLaunchData for the provided role */
-    @NonNull
+    @Nullable
     static AppLaunchData createLaunchDataForRole(@NonNull String role) {
+        if (RoleManager.ROLE_NOTES.equals(role)) {
+            if (!enableNotesRoleBookmarksKbShortcut()) {
+                // When enableNotesRoleBookmarksKbShortcut is false, the Notes role
+                // gesture is created in the InputGestureManager#initSystemShortcuts.
+                return null;
+            } else {
+                return createLaunchDataForNotes();
+            }
+        }
         return new RoleData(role);
     }
 
@@ -48,6 +63,12 @@ public interface AppLaunchData {
         return new ComponentData(packageName, className);
     }
 
+    /** Creates AppLaunchData for opening notes */
+    @NonNull
+    static AppLaunchData createLaunchDataForNotes() {
+        return new NotesLaunchData();
+    }
+
     @Nullable
     static AppLaunchData createLaunchData(@Nullable String category, @Nullable String role,
             @Nullable String packageName, @Nullable String className) {
@@ -55,12 +76,18 @@ public interface AppLaunchData {
             return new CategoryData(category);
         }
         if (!TextUtils.isEmpty(role)) {
-            return new RoleData(role);
+            return createLaunchDataForRole(role);
         }
         if (!TextUtils.isEmpty(packageName) && !TextUtils.isEmpty(className)) {
             return new ComponentData(packageName, className);
         }
         return null;
+    }
+
+    /** Returns the key gesture type associated with this launch data. */
+    @KeyGestureType
+    default int getKeyGestureType() {
+        return KeyGestureEvent.KEY_GESTURE_TYPE_LAUNCH_APPLICATION;
     }
 
     /** Intent category based app launch data */
@@ -171,6 +198,34 @@ public interface AppLaunchData {
                     "mPackageName='" + mPackageName + '\'' +
                     ", mClassName='" + mClassName + '\'' +
                     '}';
+        }
+    }
+
+    /** Default Notes role launch data */
+    class NotesLaunchData implements AppLaunchData {
+        public NotesLaunchData() {
+        }
+
+        @Override
+        @KeyGestureType
+        public int getKeyGestureType() {
+            return KeyGestureEvent.KEY_GESTURE_TYPE_OPEN_NOTES;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            return o instanceof NotesLaunchData;
+        }
+
+        @Override
+        public int hashCode() {
+            return NotesLaunchData.class.hashCode();
+        }
+
+        @Override
+        public String toString() {
+            return "NotesLaunchData{}";
         }
     }
 }

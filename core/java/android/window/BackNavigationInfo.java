@@ -20,6 +20,7 @@ import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 
 import android.annotation.AnimRes;
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,8 +37,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Information to be sent to SysUI about a back event.
- *
- * @hide
  */
 @TestApi
 public final class BackNavigationInfo implements Parcelable {
@@ -76,37 +75,44 @@ public final class BackNavigationInfo implements Parcelable {
     /**
      * A {@link OnBackInvokedCallback} is not available due to a transition is happening.
      * <p>
-     * @hide
      */
+    @Hide
     public static final int TYPE_IN_TRANSITION = 5;
+
+    /**
+     * Back navigation on the root task will be intercepted by the TaskOrganizer.
+     * <p>
+     */
+    @Hide
+    public static final int TYPE_TASK_ROOT_INTERCEPTION = 6;
 
     /**
      * Key to access the boolean value passed in {#mOnBackNavigationDone} result bundle
      * that represents if back navigation has been triggered.
-     * @hide
      */
+    @Hide
     public static final String KEY_NAVIGATION_FINISHED = "NavigationFinished";
 
     /**
      * Touch gestured has transferred to embedded window, Shell should pilfer pointers so the
      * embedded won't receive motion events.
-     * @hide
      */
+    @Hide
     public static final String KEY_TOUCH_GESTURE_TRANSFERRED = "TouchGestureTransferred";
 
     /**
      * Key to access the displayId passed in result bundle that represents on which display
      * the back gesture has been triggered.
-     * @hide
      */
+    @Hide
     public static final String KEY_DISPLAY_ID = "DisplayId";
 
 
     /**
      * Defines the type of back destinations a back even can lead to. This is used to define the
      * type of animation that need to be run on SystemUI.
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "TYPE_", value = {
             TYPE_UNDEFINED,
             TYPE_DIALOG_CLOSE,
@@ -114,7 +120,8 @@ public final class BackNavigationInfo implements Parcelable {
             TYPE_CROSS_ACTIVITY,
             TYPE_CROSS_TASK,
             TYPE_CALLBACK,
-            TYPE_IN_TRANSITION
+            TYPE_IN_TRANSITION,
+            TYPE_TASK_ROOT_INTERCEPTION
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface BackTargetType {
@@ -180,7 +187,7 @@ public final class BackNavigationInfo implements Parcelable {
         mFocusedTaskId = in.readInt();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeInt(mType);
@@ -197,9 +204,9 @@ public final class BackNavigationInfo implements Parcelable {
 
     /**
      * Returns the type of back navigation that is about to happen.
-     * @hide
      * @see BackTargetType
      */
+    @Hide
     public @BackTargetType int getType() {
         return mType;
     }
@@ -209,10 +216,10 @@ public final class BackNavigationInfo implements Parcelable {
      * the client didn't register a callback.
      * <p>
      * This is never null when {@link #getType} returns {@link #TYPE_CALLBACK}.
-     * @hide
      * @see OnBackInvokedCallback
      * @see OnBackInvokedDispatcher
      */
+    @Hide
     @Nullable
     public IOnBackInvokedCallback getOnBackInvokedCallback() {
         return mOnBackInvokedCallback;
@@ -220,32 +227,32 @@ public final class BackNavigationInfo implements Parcelable {
 
     /**
      * Return true if the core is preparing a back gesture animation.
-     * @hide
      */
+    @Hide
     public boolean isPrepareRemoteAnimation() {
         return mPrepareRemoteAnimation;
     }
 
     /**
      * Return true if the callback is {@link OnBackAnimationCallback}.
-     * @hide
      */
+    @Hide
     public boolean isAnimationCallback() {
         return mAnimationCallback;
     }
 
     /**
      * @return Letterbox color
-     * @hide
      */
+    @Hide
     public int getLetterboxColor() {
         return mLetterboxColor;
     }
 
     /**
      * @return The app window region where the client can handle touch event.
-     * @hide
      */
+    @Hide
     @NonNull
     public Rect getTouchableRegion() {
         return mTouchableRegion;
@@ -253,24 +260,24 @@ public final class BackNavigationInfo implements Parcelable {
 
     /**
      * @return The client side view is able to intercept back progress event.
-     * @hide
      */
+    @Hide
     public boolean isAppProgressGenerationAllowed() {
         return mAppProgressGenerationAllowed;
     }
 
     /**
      * @return The focused task id when back gesture start.
-     * @hide
      */
+    @Hide
     public int getFocusedTaskId() {
         return mFocusedTaskId;
     }
 
     /**
      * Force disable app to intercept back progress event.
-     * @hide
      */
+    @Hide
     public void disableAppProgressGenerationAllowed() {
         mAppProgressGenerationAllowed = false;
     }
@@ -278,9 +285,9 @@ public final class BackNavigationInfo implements Parcelable {
     /**
      * Callback to be called when the back preview is finished in order to notify the server that
      * it can clean up the resources created for the animation.
-     * @hide
      * @param triggerBack Boolean indicating if back navigation has been triggered.
      */
+    @Hide
     public void onBackNavigationFinished(boolean triggerBack) {
         if (mOnBackNavigationDone != null) {
             Bundle result = new Bundle();
@@ -291,14 +298,14 @@ public final class BackNavigationInfo implements Parcelable {
 
     /**
      * Get customize animation info.
-     * @hide
      */
+    @Hide
     @Nullable
     public CustomAnimationInfo getCustomAnimationInfo() {
         return mCustomAnimationInfo;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;
@@ -349,14 +356,16 @@ public final class BackNavigationInfo implements Parcelable {
                 return "TYPE_CALLBACK";
             case TYPE_IN_TRANSITION:
                 return "TYPE_IN_TRANSITION";
+            case TYPE_TASK_ROOT_INTERCEPTION:
+                return "TYPE_TASK_ROOT_INTERCEPTION";
         }
         return String.valueOf(type);
     }
 
     /**
      * Information for customize back animation.
-     * @hide
      */
+    @Hide
     public static final class CustomAnimationInfo implements Parcelable {
         private final String mPackageName;
         private int mWindowAnimations;
@@ -444,9 +453,8 @@ public final class BackNavigationInfo implements Parcelable {
             }
         };
     }
-    /**
-     * @hide
-     */
+
+    @Hide
     @SuppressWarnings("UnusedReturnValue") // Builder pattern
     public static class Builder {
         private int mType = TYPE_UNDEFINED;

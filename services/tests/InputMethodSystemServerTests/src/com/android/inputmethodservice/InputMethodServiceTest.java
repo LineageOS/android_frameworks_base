@@ -28,7 +28,7 @@ import static com.android.apps.inputmethod.simpleime.ims.InputMethodServiceWrapp
 import static com.android.compatibility.common.util.SystemUtil.eventually;
 import static com.android.cts.input.injectinputinprocess.InjectInputInProcessKt.clickOnViewCenter;
 import static com.android.internal.inputmethod.InputMethodNavButtonFlags.IME_DRAWS_IME_NAV_BAR;
-import static com.android.internal.inputmethod.InputMethodNavButtonFlags.SHOW_IME_SWITCHER_WHEN_IME_IS_SHOWN;
+import static com.android.internal.inputmethod.InputMethodNavButtonFlags.SHOW_IME_SWITCHER_BUTTON;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -108,6 +108,8 @@ public class InputMethodServiceTest {
             "android:id/input_method_nav_back";
     private static final String INPUT_METHOD_NAV_IME_SWITCHER_ID =
             "android:id/input_method_nav_ime_switcher";
+    private static final String IME_SWITCHER_MENU_CONTAINER_ID = "container";
+    private static final String IME_SWITCHER_MENU_SETTINGS_BUTTON_ID = "settings_button";
 
     /** Timeout until the uiObject should be found. */
     private static final long TIMEOUT_MS = 5000L * Build.HW_TIMEOUT_MULTIPLIER;
@@ -828,7 +830,7 @@ public class InputMethodServiceTest {
 
         verifyInputViewStatusOnMainSync(
                 () -> {
-                    setDrawsImeNavBarAndSwitcherButton(true /* enable */);
+                    setDrawsImeNavBarAndImeSwitcherButton(true /* enable */);
                     mActivity.showImeWithWindowInsetsController();
                 },
                 EVENT_SHOW, true /* eventExpected */, true /* shown */, "IME is shown");
@@ -860,7 +862,7 @@ public class InputMethodServiceTest {
 
         verifyInputViewStatusOnMainSync(
                 () -> {
-                    setDrawsImeNavBarAndSwitcherButton(false /* enable */);
+                    setDrawsImeNavBarAndImeSwitcherButton(false /* enable */);
                     mActivity.showImeWithWindowInsetsController();
                 },
                 EVENT_SHOW, true /* eventExpected */, true /* shown */, "IME is shown");
@@ -956,7 +958,7 @@ public class InputMethodServiceTest {
         try (var ignored = mGestureNavSwitchHelper.withGestureNavigationMode()) {
             verifyInputViewStatusOnMainSync(
                     () -> {
-                        setDrawsImeNavBarAndSwitcherButton(true /* enable */);
+                        setDrawsImeNavBarAndImeSwitcherButton(true /* enable */);
                         mActivity.showImeWithWindowInsetsController();
                     },
                     EVENT_SHOW, true /* eventExpected */, true /* shown */, "IME is shown");
@@ -997,7 +999,7 @@ public class InputMethodServiceTest {
         try (var ignored = mGestureNavSwitchHelper.withGestureNavigationMode()) {
             verifyInputViewStatusOnMainSync(
                     () -> {
-                        setDrawsImeNavBarAndSwitcherButton(true /* enable */);
+                        setDrawsImeNavBarAndImeSwitcherButton(true /* enable */);
                         mActivity.showImeWithWindowInsetsController();
                     },
                     EVENT_SHOW, true /* eventExpected */, true /* shown */, "IME is shown");
@@ -1032,14 +1034,15 @@ public class InputMethodServiceTest {
             final var info = mImm.getCurrentInputMethodInfo();
             assertEquals(mInputMethodId, info != null ? info.getId() : null);
 
-            final var container = mUiDevice.wait(Until.findObject(By.res("android:id/container")),
-                    TIMEOUT_MS);
+
+            final var container = mUiDevice.wait(Until.findObject(
+                    By.res(IME_SWITCHER_MENU_CONTAINER_ID)), TIMEOUT_MS);
             assertNotNull("Container view should be found.", container);
 
             // Make sure the container starts at the top.
             container.scroll(Direction.UP, SCROLL_TOP_PERCENT);
             final var languageSettingsButtonUiObject = container.scrollUntil(Direction.DOWN,
-                    Until.findObject(By.res("android:id/button1")));
+                    Until.findObject(By.res(IME_SWITCHER_MENU_SETTINGS_BUTTON_ID)));
             assertNotNull("Language settings button should be found",
                     languageSettingsButtonUiObject);
 
@@ -1088,14 +1091,14 @@ public class InputMethodServiceTest {
 
             showImeSwitcherMenu(true /* showWhenLocked */);
 
-            final var container = mUiDevice.wait(Until.findObject(By.res("android:id/container")),
-                    TIMEOUT_MS);
+            final var container = mUiDevice.wait(Until.findObject(
+                    By.res(IME_SWITCHER_MENU_CONTAINER_ID)), TIMEOUT_MS);
             assertNotNull("Container view should be found.", container);
 
             // Make sure the container starts at the top.
             container.scroll(Direction.UP, SCROLL_TOP_PERCENT);
             final boolean hasButton = container.scrollUntil(Direction.DOWN,
-                    Until.hasObject(By.res("android:id/button1")));
+                    Until.hasObject(By.res(IME_SWITCHER_MENU_SETTINGS_BUTTON_ID)));
             assertFalse("Language settings button should not be found", hasButton);
 
             context.sendBroadcast(
@@ -1126,14 +1129,14 @@ public class InputMethodServiceTest {
         try (var ignored = withDeviceProvisioned(context, false /* provisioned */)) {
             showImeSwitcherMenu(false /* showWhenLocked */);
 
-            final var container = mUiDevice.wait(Until.findObject(By.res("android:id/container")),
-                    TIMEOUT_MS);
+            final var container = mUiDevice.wait(Until.findObject(
+                    By.res(IME_SWITCHER_MENU_CONTAINER_ID)), TIMEOUT_MS);
             assertNotNull("Container view should be found.", container);
 
             // Make sure the container starts at the top.
             container.scroll(Direction.UP, SCROLL_TOP_PERCENT);
             final boolean hasButton = container.scrollUntil(Direction.DOWN,
-                    Until.hasObject(By.res("android:id/button1")));
+                    Until.hasObject(By.res(IME_SWITCHER_MENU_SETTINGS_BUTTON_ID)));
             assertFalse("Language settings button should not be found", hasButton);
 
             context.sendBroadcast(
@@ -1179,6 +1182,25 @@ public class InputMethodServiceTest {
                 "Input Method Dialog window should be focused on top of test activity");
         assertWithMessage("Input Method Switcher Menu should be shown")
                 .that(isInputMethodPickerShown(mImm)).isTrue();
+    }
+
+    /**
+     * Verifies that the IME Switcher menu can be shown and hidden via
+     * InputMethodManager#showInputMethodPickerFromSystem() and
+     * InputMethodManager#hideInputMethodPickerFromSystem().
+     */
+    @Test
+    public void testImeSwitcherMenu_showAndHideFromSystem() throws Exception {
+        // TODO: b/500268275 - Add test coverage.
+    }
+
+    /**
+     * Verifies that the IME Switcher menu can be toggled via
+     * InputMethodManager#toggleInputMethodPickerFromSystem().
+     */
+    @Test
+    public void testImeSwitcherMenu_toggleFromSystem() throws Exception {
+        // TODO: b/500268275 - Add test coverage.
     }
 
     static void setDeviceProvisioned(@NonNull Context context, boolean provisioned) {
@@ -1479,8 +1501,8 @@ public class InputMethodServiceTest {
      *
      * @param enable whether the IME nav bar and IME Switcher button are drawn.
      */
-    private void setDrawsImeNavBarAndSwitcherButton(boolean enable) {
-        final int flags = enable ? IME_DRAWS_IME_NAV_BAR | SHOW_IME_SWITCHER_WHEN_IME_IS_SHOWN : 0;
+    private void setDrawsImeNavBarAndImeSwitcherButton(boolean enable) {
+        final int flags = enable ? IME_DRAWS_IME_NAV_BAR | SHOW_IME_SWITCHER_BUTTON : 0;
         mInputMethodService.getInputMethodInternal().onNavButtonFlagsChanged(flags);
     }
 

@@ -19,12 +19,16 @@ package com.android.server.am;
 import static android.app.ActivityManager.PROCESS_CAPABILITY_NONE;
 import static android.app.ActivityManager.PROCESS_STATE_CACHED_ACTIVITY;
 import static android.app.ActivityManager.PROCESS_STATE_NONEXISTENT;
+import static android.app.ActivityManager.procStateToString;
+import static android.app.ActivityManager.processStateAmToProto;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_PROCESS_END;
 import static android.app.ActivityManagerInternal.OOM_ADJ_REASON_RESTRICTION_CHANGE;
 import static android.app.ActivityThread.PROC_START_SEQ_IDENT;
 import static android.app.ApplicationExitInfo.subreasonToString;
+import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.content.pm.Flags.appCompatOption16kb;
 import static android.content.pm.PackageManager.MATCH_DIRECT_BOOT_AUTO;
+import static android.content.res.Flags.updateAmsServiceAppinfo;
 import static android.net.NetworkPolicyManager.isProcStateAllowedWhileIdleOrPowerSaveMode;
 import static android.net.NetworkPolicyManager.isProcStateAllowedWhileOnRestrictBackground;
 import static android.os.MessageQueue.OnFileDescriptorEventListener.EVENT_INPUT;
@@ -63,19 +67,43 @@ import static com.android.server.am.ActivityManagerService.TAG_LRU;
 import static com.android.server.am.ActivityManagerService.TAG_NETWORK;
 import static com.android.server.am.ActivityManagerService.TAG_PROCESSES;
 import static com.android.server.am.ActivityManagerService.TAG_UID_OBSERVERS;
+import static com.android.server.am.psc.Constants.BACKUP_APP_ADJ;
+import static com.android.server.am.psc.Constants.CACHED_APP_LMK_FIRST_ADJ;
+import static com.android.server.am.psc.Constants.CACHED_APP_MAX_ADJ;
+import static com.android.server.am.psc.Constants.CACHED_APP_MIN_ADJ;
+import static com.android.server.am.psc.Constants.FOREGROUND_APP_ADJ;
+import static com.android.server.am.psc.Constants.HEAVY_WEIGHT_APP_ADJ;
+import static com.android.server.am.psc.Constants.HOME_APP_ADJ;
+import static com.android.server.am.psc.Constants.NATIVE_ADJ;
+import static com.android.server.am.psc.Constants.PERCEPTIBLE_APP_ADJ;
+import static com.android.server.am.psc.Constants.PERCEPTIBLE_LOW_APP_ADJ;
+import static com.android.server.am.psc.Constants.PERCEPTIBLE_MEDIUM_APP_ADJ;
+import static com.android.server.am.psc.Constants.PERSISTENT_PROC_ADJ;
+import static com.android.server.am.psc.Constants.PERSISTENT_SERVICE_ADJ;
+import static com.android.server.am.psc.Constants.PREVIOUS_APP_ADJ;
+import static com.android.server.am.psc.Constants.SCHED_GROUP_BACKGROUND;
+import static com.android.server.am.psc.Constants.SCHED_GROUP_DEFAULT;
+import static com.android.server.am.psc.Constants.SCHED_GROUP_RESTRICTED;
+import static com.android.server.am.psc.Constants.SCHED_GROUP_TOP_APP;
+import static com.android.server.am.psc.Constants.SCHED_GROUP_TOP_APP_BOUND;
+import static com.android.server.am.psc.Constants.SERVICE_ADJ;
+import static com.android.server.am.psc.Constants.SERVICE_B_ADJ;
+import static com.android.server.am.psc.Constants.SYSTEM_ADJ;
+import static com.android.server.am.psc.Constants.UNKNOWN_ADJ;
+import static com.android.server.am.psc.Constants.VISIBLE_APP_ADJ;
 import static com.android.server.wm.WindowProcessController.STOPPED_STATE_FIRST_LAUNCH;
 import static com.android.server.wm.WindowProcessController.STOPPED_STATE_FORCE_STOPPED;
 
-import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeALL;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityManager.ProcessCapability;
+import android.app.ActivityManager.ProcessState;
 import android.app.ActivityThread;
 import android.app.AppGlobals;
-import android.app.AppProtoEnums;
 import android.app.ApplicationExitInfo;
 import android.app.ApplicationExitInfo.Reason;
 import android.app.ApplicationExitInfo.SubReason;
@@ -94,6 +122,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.IPackageManager;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
+import android.content.pm.ProcessInfo;
 import android.content.res.Resources;
 import android.graphics.Point;
 import android.net.LocalSocket;
@@ -103,6 +132,7 @@ import android.os.Binder;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.DropBoxManager;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -125,6 +155,7 @@ import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.DebugUtils;
 import android.util.EventLog;
+import android.util.IndentingPrintWriter;
 import android.util.LongSparseArray;
 import android.util.Pair;
 import android.util.Slog;
@@ -147,13 +178,16 @@ import com.android.server.ServiceThread;
 import com.android.server.StorageManagerInternal;
 import com.android.server.SystemConfig;
 import com.android.server.Watchdog;
-import com.android.server.am.ActivityManagerService.ProcessChangeItem;
+import com.android.server.am.psc.ActiveUidsInternal;
 import com.android.server.am.psc.PlatformCompatCache;
+import com.android.server.am.psc.ProcessListInternal;
 import com.android.server.am.psc.ProcessRecordInternal;
+import com.android.server.am.psc.ProcessStateController;
 import com.android.server.am.psc.UidRecordInternal;
 import com.android.server.compat.PlatformCompat;
 import com.android.server.pm.pkg.AndroidPackage;
 import com.android.server.pm.pkg.PackageStateInternal;
+import com.android.server.privatecompute.PccSandboxManagerInternal;
 import com.android.server.wm.ActivityServiceConnectionsHolder;
 import com.android.server.wm.WindowManagerService;
 import com.android.server.wm.WindowProcessController;
@@ -182,7 +216,8 @@ import java.util.function.Function;
 /**
  * Activity manager code dealing with processes.
  */
-public final class ProcessList implements ProcessStateController.ProcessLruUpdater {
+public final class ProcessList extends ProcessListInternal
+        implements ProcessStateController.ProcessLruUpdater {
     static final String TAG = TAG_WITH_CLASS_NAME ? "ProcessList" : TAG_AM;
 
     static final String TAG_PROCESS_OBSERVERS = TAG + POSTFIX_PROCESS_OBSERVERS;
@@ -198,126 +233,13 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     private static final String APPLY_SDK_SANDBOX_AUDIT_RESTRICTIONS = ":isSdkSandboxAudit";
     private static final String APPLY_SDK_SANDBOX_NEXT_RESTRICTIONS = ":isSdkSandboxNext";
 
-    // OOM adjustments for processes in various states:
-
-    // Uninitialized value for any major or minor adj fields
-    public static final int INVALID_ADJ = -10000;
-
-    // Adjustment used in certain places where we don't know it yet.
-    // (Generally this is something that is going to be cached, but we
-    // don't know the exact value in the cached range to assign yet.)
-    public static final int UNKNOWN_ADJ = 1001;
-
-    // This is a process only hosting activities that are not visible,
-    // so it can be killed without any disruption.
-    public static final int CACHED_APP_MAX_ADJ = 999;
-    public static final int CACHED_APP_MIN_ADJ = 900;
-
-    // This is the oom_adj level that we allow to die first. This cannot be equal to
-    // CACHED_APP_MAX_ADJ unless processes are actively being assigned an oom_score_adj of
-    // CACHED_APP_MAX_ADJ.
-    public static final int CACHED_APP_LMK_FIRST_ADJ = 950;
-
-    // Number of levels we have available for different service connection group importance
-    // levels.
-    public static final int CACHED_APP_IMPORTANCE_LEVELS = 5;
-
-    // The B list of SERVICE_ADJ -- these are the old and decrepit
-    // services that aren't as shiny and interesting as the ones in the A list.
-    public static final int SERVICE_B_ADJ = 800;
-
-    // This is the process of the previous application that the user was in.
-    // This process is kept above other things, because it is very common to
-    // switch back to the previous app.  This is important both for recent
-    // task switch (toggling between the two top recent apps) as well as normal
-    // UI flow such as clicking on a URI in the e-mail app to view in the browser,
-    // and then pressing back to return to e-mail.
-    public static final int PREVIOUS_APP_ADJ = 700;
-    public static final int PREVIOUS_APP_MAX_ADJ = Flags.oomadjusterPrevLaddering() ? 799 : 700;
-
-    // This is a process holding the home application -- we want to try
-    // avoiding killing it, even if it would normally be in the background,
-    // because the user interacts with it so much.
-    public static final int HOME_APP_ADJ = 600;
-
-    // This is a process holding an application service -- killing it will not
-    // have much of an impact as far as the user is concerned.
-    public static final int SERVICE_ADJ = 500;
-
-    // This is a process with a heavy-weight application.  It is in the
-    // background, but we want to try to avoid killing it.  Value set in
-    // system/rootdir/init.rc on startup.
-    public static final int HEAVY_WEIGHT_APP_ADJ = 400;
-
-    // This is a process currently hosting a backup operation.  Killing it
-    // is not entirely fatal but is generally a bad idea.
-    public static final int BACKUP_APP_ADJ = 300;
-
-    // This is a process bound by the system (or other app) that's more important than services but
-    // not so perceptible that it affects the user immediately if killed.
-    public static final int PERCEPTIBLE_LOW_APP_ADJ = 250;
-
-    // This is a process hosting services that are not perceptible to the user but the
-    // client (system) binding to it requested to treat it as if it is perceptible and avoid killing
-    // it if possible.
-    public static final int PERCEPTIBLE_MEDIUM_APP_ADJ = 225;
-
-    // This is a process only hosting components that are perceptible to the
-    // user, and we really want to avoid killing them, but they are not
-    // immediately visible. An example is background music playback.
-    public static final int PERCEPTIBLE_APP_ADJ = 200;
-
-    // This is a process only hosting activities that are visible to the
-    // user, so we'd prefer they don't disappear.
-    public static final int VISIBLE_APP_ADJ = 100;
-    public static final int VISIBLE_APP_MAX_ADJ = Flags.oomadjusterVisLaddering()
-            && Flags.removeLruSpamPrevention() ? 199 : 100;
-
-    static final int VISIBLE_APP_LAYER_MAX = PERCEPTIBLE_APP_ADJ - VISIBLE_APP_ADJ - 1;
-
-    // This is a process that was recently TOP and moved to FGS. Continue to treat it almost
-    // like a foreground app for a while.
-    // @see TOP_TO_FGS_GRACE_PERIOD
-    public static final int PERCEPTIBLE_RECENT_FOREGROUND_APP_ADJ = 50;
-
-    // This is the process running the current foreground app.  We'd really
-    // rather not kill it!
-    public static final int FOREGROUND_APP_ADJ = 0;
-
-    // This is a process that the system or a persistent process has bound to,
-    // and indicated it is important.
-    public static final int PERSISTENT_SERVICE_ADJ = -700;
-
-    // This is a system persistent process, such as telephony.  Definitely
-    // don't want to kill it, but doing so is not completely fatal.
-    public static final int PERSISTENT_PROC_ADJ = -800;
-
-    // The system process runs at the default adjustment.
-    public static final int SYSTEM_ADJ = -900;
-
-    // Special code for native processes that are not being managed by the system (so
-    // don't have an oom adj assigned by the system).
-    public static final int NATIVE_ADJ = -1000;
+    // Number of bytes in a Kilobyte.
+    private static final int BYTES_IN_KB = 1024;
+    // Divisor used to calculate the cached restore threshold from the kernel cache reserve.
+    private static final int CACHED_RESTORE_THRESHOLD_DIVISOR = 3;
 
     // Memory page size.
     static final int PAGE_SIZE = (int) Os.sysconf(OsConstants._SC_PAGESIZE);
-
-    // Activity manager's version of an undefined schedule group
-    public static final int SCHED_GROUP_UNDEFINED = Integer.MIN_VALUE;
-    // Activity manager's version of Process.THREAD_GROUP_BACKGROUND
-    public static final int SCHED_GROUP_BACKGROUND = 0;
-      // Activity manager's version of Process.THREAD_GROUP_RESTRICTED
-    static final int SCHED_GROUP_RESTRICTED = 1;
-    // Activity manager's version of Process.THREAD_GROUP_DEFAULT
-    static final int SCHED_GROUP_DEFAULT = 2;
-    // Activity manager's version of Process.THREAD_GROUP_TOP_APP
-    public static final int SCHED_GROUP_TOP_APP = 3;
-    // Activity manager's version of Process.THREAD_GROUP_TOP_APP
-    // Disambiguate between actual top app and processes bound to the top app
-    static final int SCHED_GROUP_TOP_APP_BOUND = 4;
-    // Activity manager's version of Process.THREAD_GROUP_FOREGROUND_WINDOW
-    // The priority is like between default and top-app.
-    static final int SCHED_GROUP_FOREGROUND_WINDOW = 5;
 
     // The minimum number of cached apps we want to be able to keep around,
     // without empty apps being able to push them out of memory.
@@ -354,6 +276,11 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     // The socket path for zygote to send unsolicited msg.
     // Must keep sync with com_android_internal_os_Zygote.cpp.
     private static final String UNSOL_ZYGOTE_MSG_SOCKET_PATH = "/data/system/unsolzygotesocket";
+
+    // The suffix of the key of mAppZygotes for Native Zygote processes
+    private static final String NATIVE_ZYGOTE_SUFFIX = "_zygote_native";
+    // The suffix of the key of mAppZygotes for Managed Zygote processes
+    private static final String MANAGED_ZYGOTE_SUFFIX = "_zygote";
 
     // Low Memory Killer Daemon command codes.
     // These must be kept in sync with lmk_cmd definitions in lmkd.h
@@ -430,8 +357,6 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
 
     private final long mTotalMemMb;
 
-    private long mCachedRestoreLevel;
-
     private boolean mHaveDisplaySize;
 
     private static LmkdConnection sLmkdConnection = null;
@@ -451,16 +376,6 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
      */
     @GuardedBy("mService")
     final StringBuilder mStringBuilder = new StringBuilder(256);
-
-    /**
-     * A global counter for generating sequence numbers.
-     * This value will be used when incrementing sequence numbers in individual uidRecords.
-     *
-     * Having a global counter ensures that seq numbers are monotonically increasing for a
-     * particular uid even when the uidRecord is re-created.
-     */
-    @VisibleForTesting
-    volatile long mProcStateSeqCounter = 0;
 
     /**
      * A global counter for generating sequence numbers to uniquely identify pending process starts.
@@ -496,14 +411,35 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     @CompositeRWLock({"mService", "mProcLock"})
     private int mLruProcessServiceStart = 0;
 
-    /**
-     * Current sequence id for process LRU updating.
-     */
-    @CompositeRWLock({"mService", "mProcLock"})
-    private int mLruSeq = 0;
-
     @CompositeRWLock({"mService", "mProcLock"})
     ActiveUids mActiveUids;
+
+    private UidTransitionPolicy mUidTransitionPolicy;
+    // Only attempt to initialize the policy once. If init fails,
+    // behavior will fallback to the existing per-app range behavior.
+    private boolean mAttemptedUidPolicyInit = false;
+
+    @GuardedBy("mService")
+    public UidTransitionPolicy getUidTransitionPolicy() {
+        if (!Flags.useSafesetidUidPolicy2()) {
+            return null;
+        }
+
+        if (!mAttemptedUidPolicyInit && mUidTransitionPolicy == null) {
+            mAttemptedUidPolicyInit = true;
+            mUidTransitionPolicy = new UidTransitionPolicy();
+
+            try {
+                mUidTransitionPolicy.clear();
+            } catch (UidTransitionPolicy.UidTransitionPolicyUpdateException e) {
+                Slog.wtf(TAG, "Failed to clear UID policy.");
+                mUidTransitionPolicy = null;
+                return null;
+            }
+        }
+
+        return mUidTransitionPolicy;
+    }
 
     /**
      * The currently running isolated processes.
@@ -781,12 +717,23 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
 
     /**
      * An allocator for isolated UID ranges for apps that use an application zygote.
+     *
+     * Only used when safesetid is not used to manage UID transitions.
+     * TODO(b/414893665) Remove this range once safesetid is the default behavior.
      */
     @VisibleForTesting
     @GuardedBy("mService")
     IsolatedUidRangeAllocator mAppIsolatedUidRangeAllocator =
             new IsolatedUidRangeAllocator(Process.FIRST_APP_ZYGOTE_ISOLATED_UID,
                     Process.LAST_APP_ZYGOTE_ISOLATED_UID, Process.NUM_UIDS_PER_APP_ZYGOTE);
+
+    /**
+     * The available isolated UIDs for processes that are spawned from an
+     * application zygote when managed by SafeSetID.
+     */
+    @VisibleForTesting
+    @GuardedBy("mService")
+    IsolatedUidRange mGlobalAppIsolatedUids;
 
     /**
      * Processes that are being forcibly torn down.
@@ -884,17 +831,31 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
      */
     ImperceptibleKillRunner mImperceptibleKillRunner;
 
+    private PccSandboxManagerInternal mPccSandboxManagerInternal;
+
+    private PccSandboxManagerInternal getPccSandboxManagerInternal() {
+        synchronized (mService) {
+            if (mPccSandboxManagerInternal == null && enablePccFrameworkSupport()) {
+                mPccSandboxManagerInternal = LocalServices.getService(
+                        PccSandboxManagerInternal.class);
+            }
+            return mPccSandboxManagerInternal;
+        }
+    }
+
     ////////////////////  END FIELDS  ////////////////////
 
     ProcessList() {
         MemInfoReader minfo = new MemInfoReader();
         minfo.readMemInfo();
-        mTotalMemMb = minfo.getTotalSize()/(1024*1024);
+        mTotalMemMb = minfo.getTotalSize() / (BYTES_IN_KB * BYTES_IN_KB);
         updateOomLevels(0, 0, false);
     }
 
     void init(ActivityManagerService service, ActiveUids activeUids,
             PlatformCompat platformCompat) {
+        super.init(service, service.mProcLock);
+
         mService = service;
         mActiveUids = activeUids;
         mPlatformCompat = platformCompat;
@@ -907,6 +868,11 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 ANDROID_VOLD_APP_DATA_ISOLATION_ENABLED_PROPERTY, false);
         mAppDataIsolationAllowlistedApps = new ArrayList<>(
                 SystemConfig.getInstance().getAppDataIsolationWhitelistedApps());
+
+        if (Flags.useSafesetidUidPolicy2()) {
+            mGlobalAppIsolatedUids = new IsolatedUidRange(Process.FIRST_APP_ZYGOTE_ISOLATED_UID,
+                    Process.LAST_APP_ZYGOTE_ISOLATED_UID);
+        }
 
         if (sKillHandler == null) {
             sKillThread = new ServiceThread(TAG + ":kill",
@@ -1112,11 +1078,12 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         // The maximum size we will restore a process from cached to background, when under
         // memory duress, is 1/3 the size we have reserved for kernel caches and other overhead
         // before killing background processes.
-        mCachedRestoreLevel = (getMemLevel(ProcessList.CACHED_APP_MAX_ADJ) / 1024) / 3;
+        setCachedRestoreThresholdKb((getMemLevel(CACHED_APP_MAX_ADJ) / BYTES_IN_KB)
+                / CACHED_RESTORE_THRESHOLD_DIVISOR);
 
         // Ask the kernel to try to keep enough memory free to allocate 3 full
         // screen 32bpp buffers without entering direct reclaim.
-        int reserve = displayWidth * displayHeight * 4 * 3 / 1024;
+        int reserve = displayWidth * displayHeight * 4 * 3 / BYTES_IN_KB;
         int reserve_adj = Resources.getSystem().getInteger(
                 com.android.internal.R.integer.config_extraFreeKbytesAdjust);
         int reserve_abs = Resources.getSystem().getInteger(
@@ -1137,7 +1104,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             ByteBuffer buf = ByteBuffer.allocate(4 * (2 * mOomAdj.length + 1));
             buf.putInt(LMK_TARGET);
             for (int i = 0; i < mOomAdj.length; i++) {
-                buf.putInt((mOomMinFree[i] * 1024)/PAGE_SIZE);
+                buf.putInt((mOomMinFree[i] * BYTES_IN_KB) / PAGE_SIZE);
                 buf.putInt(mOomAdj[i]);
             }
 
@@ -1177,122 +1144,40 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     }
 
     public static String makeOomAdjString(int setAdj, boolean compact) {
-        if (setAdj >= ProcessList.CACHED_APP_MIN_ADJ) {
-            return buildOomTag("cch", "cch", setAdj,
-                    ProcessList.CACHED_APP_MIN_ADJ, compact);
-        } else if (setAdj >= ProcessList.SERVICE_B_ADJ) {
-            return buildOomTag("svcb", "svcb", setAdj,
-                    ProcessList.SERVICE_B_ADJ, compact);
-        } else if (setAdj >= ProcessList.PREVIOUS_APP_ADJ) {
-            return buildOomTag("prev", "prev", setAdj,
-                    ProcessList.PREVIOUS_APP_ADJ, compact);
-        } else if (setAdj >= ProcessList.HOME_APP_ADJ) {
-            return buildOomTag("home", "home", setAdj,
-                    ProcessList.HOME_APP_ADJ, compact);
-        } else if (setAdj >= ProcessList.SERVICE_ADJ) {
-            return buildOomTag("svc", "svc", setAdj,
-                    ProcessList.SERVICE_ADJ, compact);
-        } else if (setAdj >= ProcessList.HEAVY_WEIGHT_APP_ADJ) {
-            return buildOomTag("hvy", "hvy", setAdj,
-                    ProcessList.HEAVY_WEIGHT_APP_ADJ, compact);
-        } else if (setAdj >= ProcessList.BACKUP_APP_ADJ) {
-            return buildOomTag("bkup", "bkup", setAdj,
-                    ProcessList.BACKUP_APP_ADJ, compact);
-        } else if (setAdj >= ProcessList.PERCEPTIBLE_LOW_APP_ADJ) {
-            return buildOomTag("prcl", "prcl", setAdj,
-                    ProcessList.PERCEPTIBLE_LOW_APP_ADJ, compact);
-        } else if (setAdj >= ProcessList.PERCEPTIBLE_MEDIUM_APP_ADJ) {
-            return buildOomTag("prcm", "prcm", setAdj,
-                    ProcessList.PERCEPTIBLE_MEDIUM_APP_ADJ, compact);
-        } else if (setAdj >= ProcessList.PERCEPTIBLE_APP_ADJ) {
-            return buildOomTag("prcp", "prcp", setAdj,
-                    ProcessList.PERCEPTIBLE_APP_ADJ, compact);
-        } else if (setAdj >= ProcessList.VISIBLE_APP_ADJ) {
-            return buildOomTag("vis", "vis", setAdj,
-                    ProcessList.VISIBLE_APP_ADJ, compact);
-        } else if (setAdj >= ProcessList.FOREGROUND_APP_ADJ) {
-            return buildOomTag("fg", "fg ", setAdj,
-                    ProcessList.FOREGROUND_APP_ADJ, compact);
-        } else if (setAdj >= ProcessList.PERSISTENT_SERVICE_ADJ) {
-            return buildOomTag("psvc", "psvc", setAdj,
-                    ProcessList.PERSISTENT_SERVICE_ADJ, compact);
-        } else if (setAdj >= ProcessList.PERSISTENT_PROC_ADJ) {
-            return buildOomTag("pers", "pers", setAdj,
-                    ProcessList.PERSISTENT_PROC_ADJ, compact);
-        } else if (setAdj >= ProcessList.SYSTEM_ADJ) {
-            return buildOomTag("sys", "sys", setAdj,
-                    ProcessList.SYSTEM_ADJ, compact);
-        } else if (setAdj >= ProcessList.NATIVE_ADJ) {
-            return buildOomTag("ntv", "ntv", setAdj,
-                    ProcessList.NATIVE_ADJ, compact);
+        if (setAdj >= CACHED_APP_MIN_ADJ) {
+            return buildOomTag("cch", "cch", setAdj, CACHED_APP_MIN_ADJ, compact);
+        } else if (setAdj >= SERVICE_B_ADJ) {
+            return buildOomTag("svcb", "svcb", setAdj, SERVICE_B_ADJ, compact);
+        } else if (setAdj >= PREVIOUS_APP_ADJ) {
+            return buildOomTag("prev", "prev", setAdj, PREVIOUS_APP_ADJ, compact);
+        } else if (setAdj >= HOME_APP_ADJ) {
+            return buildOomTag("home", "home", setAdj, HOME_APP_ADJ, compact);
+        } else if (setAdj >= SERVICE_ADJ) {
+            return buildOomTag("svc", "svc", setAdj, SERVICE_ADJ, compact);
+        } else if (setAdj >= HEAVY_WEIGHT_APP_ADJ) {
+            return buildOomTag("hvy", "hvy", setAdj, HEAVY_WEIGHT_APP_ADJ, compact);
+        } else if (setAdj >= BACKUP_APP_ADJ) {
+            return buildOomTag("bkup", "bkup", setAdj, BACKUP_APP_ADJ, compact);
+        } else if (setAdj >= PERCEPTIBLE_LOW_APP_ADJ) {
+            return buildOomTag("prcl", "prcl", setAdj, PERCEPTIBLE_LOW_APP_ADJ, compact);
+        } else if (setAdj >= PERCEPTIBLE_MEDIUM_APP_ADJ) {
+            return buildOomTag("prcm", "prcm", setAdj, PERCEPTIBLE_MEDIUM_APP_ADJ, compact);
+        } else if (setAdj >= PERCEPTIBLE_APP_ADJ) {
+            return buildOomTag("prcp", "prcp", setAdj, PERCEPTIBLE_APP_ADJ, compact);
+        } else if (setAdj >= VISIBLE_APP_ADJ) {
+            return buildOomTag("vis", "vis", setAdj, VISIBLE_APP_ADJ, compact);
+        } else if (setAdj >= FOREGROUND_APP_ADJ) {
+            return buildOomTag("fg", "fg ", setAdj, FOREGROUND_APP_ADJ, compact);
+        } else if (setAdj >= PERSISTENT_SERVICE_ADJ) {
+            return buildOomTag("psvc", "psvc", setAdj, PERSISTENT_SERVICE_ADJ, compact);
+        } else if (setAdj >= PERSISTENT_PROC_ADJ) {
+            return buildOomTag("pers", "pers", setAdj, PERSISTENT_PROC_ADJ, compact);
+        } else if (setAdj >= SYSTEM_ADJ) {
+            return buildOomTag("sys", "sys", setAdj, SYSTEM_ADJ, compact);
+        } else if (setAdj >= NATIVE_ADJ) {
+            return buildOomTag("ntv", "ntv", setAdj, NATIVE_ADJ, compact);
         } else {
             return Integer.toString(setAdj);
-        }
-    }
-
-    public static String makeProcStateString(int curProcState) {
-        return ActivityManager.procStateToString(curProcState);
-    }
-
-    public static int makeProcStateProtoEnum(int curProcState) {
-        switch (curProcState) {
-            case ActivityManager.PROCESS_STATE_PERSISTENT:
-                return AppProtoEnums.PROCESS_STATE_PERSISTENT;
-            case ActivityManager.PROCESS_STATE_PERSISTENT_UI:
-                return AppProtoEnums.PROCESS_STATE_PERSISTENT_UI;
-            case ActivityManager.PROCESS_STATE_TOP:
-                return AppProtoEnums.PROCESS_STATE_TOP;
-            case ActivityManager.PROCESS_STATE_BOUND_TOP:
-                return AppProtoEnums.PROCESS_STATE_BOUND_TOP;
-            case ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE:
-                return AppProtoEnums.PROCESS_STATE_FOREGROUND_SERVICE;
-            case ActivityManager.PROCESS_STATE_BOUND_FOREGROUND_SERVICE:
-                return AppProtoEnums.PROCESS_STATE_BOUND_FOREGROUND_SERVICE;
-            case ActivityManager.PROCESS_STATE_TOP_SLEEPING:
-                return AppProtoEnums.PROCESS_STATE_TOP_SLEEPING;
-            case ActivityManager.PROCESS_STATE_IMPORTANT_FOREGROUND:
-                return AppProtoEnums.PROCESS_STATE_IMPORTANT_FOREGROUND;
-            case ActivityManager.PROCESS_STATE_IMPORTANT_BACKGROUND:
-                return AppProtoEnums.PROCESS_STATE_IMPORTANT_BACKGROUND;
-            case ActivityManager.PROCESS_STATE_TRANSIENT_BACKGROUND:
-                return AppProtoEnums.PROCESS_STATE_TRANSIENT_BACKGROUND;
-            case ActivityManager.PROCESS_STATE_BACKUP:
-                return AppProtoEnums.PROCESS_STATE_BACKUP;
-            case ActivityManager.PROCESS_STATE_HEAVY_WEIGHT:
-                return AppProtoEnums.PROCESS_STATE_HEAVY_WEIGHT;
-            case ActivityManager.PROCESS_STATE_SERVICE:
-                return AppProtoEnums.PROCESS_STATE_SERVICE;
-            case ActivityManager.PROCESS_STATE_RECEIVER:
-                return AppProtoEnums.PROCESS_STATE_RECEIVER;
-            case ActivityManager.PROCESS_STATE_HOME:
-                return AppProtoEnums.PROCESS_STATE_HOME;
-            case ActivityManager.PROCESS_STATE_LAST_ACTIVITY:
-                return AppProtoEnums.PROCESS_STATE_LAST_ACTIVITY;
-            case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY:
-                return AppProtoEnums.PROCESS_STATE_CACHED_ACTIVITY;
-            case ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT:
-                return AppProtoEnums.PROCESS_STATE_CACHED_ACTIVITY_CLIENT;
-            case ActivityManager.PROCESS_STATE_CACHED_RECENT:
-                return AppProtoEnums.PROCESS_STATE_CACHED_RECENT;
-            case ActivityManager.PROCESS_STATE_CACHED_EMPTY:
-                return AppProtoEnums.PROCESS_STATE_CACHED_EMPTY;
-            case ActivityManager.PROCESS_STATE_NONEXISTENT:
-                return AppProtoEnums.PROCESS_STATE_NONEXISTENT;
-            case ActivityManager.PROCESS_STATE_UNKNOWN:
-                return AppProtoEnums.PROCESS_STATE_UNKNOWN;
-            default:
-                return AppProtoEnums.PROCESS_STATE_UNKNOWN_TO_PROTO;
-        }
-    }
-
-    // write a process capabilities to the proto
-    private static void writeProcessCapabilitiesListToProto(ProtoOutputStream proto, int cap) {
-        for (int i = 0; i < 32; i++) {
-            final int capability = 1 << i;
-            if ((cap & capability) != 0) {
-                final int protoCapability = ActivityManager.processCapabilityAmToProto(capability);
-                proto.write(ProcessOomProto.Detail.CAPABILITY_FLAGS, protoCapability);
-            }
         }
     }
 
@@ -1378,7 +1263,8 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     public static final int PROC_MEM_CACHED = 4;
     public static final int PROC_MEM_NUM = 5;
 
-    // Map large set of system process states to
+    // Map large set of system process states to memory.
+    // LINT.IfChange(process_state_to_memory)
     private static final int[] sProcStateToProcMem = new int[] {
         PROC_MEM_PERSISTENT,            // ActivityManager.PROCESS_STATE_PERSISTENT
         PROC_MEM_PERSISTENT,            // ActivityManager.PROCESS_STATE_PERSISTENT_UI
@@ -1400,6 +1286,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         PROC_MEM_CACHED,                // ActivityManager.PROCESS_STATE_CACHED_ACTIVITY_CLIENT
         PROC_MEM_CACHED,                // ActivityManager.PROCESS_STATE_CACHED_RECENT
         PROC_MEM_CACHED,                // ActivityManager.PROCESS_STATE_CACHED_EMPTY
+        PROC_MEM_CACHED,                // ActivityManager.PROCESS_STATE_NONEXISTENT
     };
 
     private static final long[] sFirstAwakePssTimes = new long[] {
@@ -1449,6 +1336,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         PSS_TEST_SAME_BACKGROUND_INTERVAL,  // PROC_MEM_SERVICE
         PSS_TEST_SAME_BACKGROUND_INTERVAL,  // PROC_MEM_CACHED
     };
+    // LINT.ThenChange()
 
     public static final class ProcStateMemTracker {
         final int[] mHighestMem = new int[PROC_MEM_NUM];
@@ -1467,7 +1355,8 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             mPendingMemState = -1;
         }
 
-        public void dumpLine(PrintWriter pw) {
+        /** Dumps the current tracking information of the tracker to the given printer. */
+        public void dumpLine(@NonNull PrintWriter pw) {
             pw.print("best=");
             pw.print(mTotalHighestMem);
             pw.print(" (");
@@ -1501,7 +1390,9 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         }
     }
 
-    public static boolean procStatesDifferForMem(int procState1, int procState2) {
+    /** Returns true if the two process states represent different memory buckets. */
+    public static boolean procStatesDifferForMem(@ProcessState int procState1,
+            @ProcessState int procState2) {
         return sProcStateToProcMem[procState1] != sProcStateToProcMem[procState2];
     }
 
@@ -1509,8 +1400,9 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         return test ? PSS_TEST_MIN_TIME_FROM_STATE_CHANGE : PSS_MIN_TIME_FROM_STATE_CHANGE;
     }
 
-    public static long computeNextPssTime(int procState, ProcStateMemTracker tracker, boolean test,
-            boolean sleeping, long now, long earliest) {
+    /** Computes the next scheduled time to perform a PSS memory sample for a process. */
+    public static long computeNextPssTime(@ProcessState int procState, ProcStateMemTracker tracker,
+            boolean test, boolean sleeping, long now, long earliest) {
         boolean first;
         float scalingFactor;
         final int memState = sProcStateToProcMem[procState];
@@ -1547,18 +1439,10 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     long getMemLevel(int adjustment) {
         for (int i = 0; i < mOomAdj.length; i++) {
             if (adjustment <= mOomAdj[i]) {
-                return mOomMinFree[i] * 1024;
+                return mOomMinFree[i] * BYTES_IN_KB;
             }
         }
-        return mOomMinFree[mOomAdj.length - 1] * 1024;
-    }
-
-    /**
-     * Return the maximum pss size in kb that we consider a process acceptable to
-     * restore from its cached state for running in the background when RAM is low.
-     */
-    long getCachedRestoreThresholdKb() {
-        return mCachedRestoreLevel;
+        return mOomMinFree[mOomAdj.length - 1] * BYTES_IN_KB;
     }
 
     AppStartInfoTracker getAppStartInfoTracker() {
@@ -1572,10 +1456,13 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
      * @param pid The process identifier to set.
      * @param uid The uid of the app
      * @param amt Adjustment value -- lmkd allows -1000 to +1000
-     *
-     * {@hide}
      */
+    @Hide
     public static void setOomAdj(int pid, int uid, int amt) {
+        setOomAdj(pid, uid, amt, false);
+    }
+
+    public static void setOomAdj(int pid, int uid, int amt, boolean forLmkdOnly) {
         // This indicates that the process is not started yet and so no need to proceed further.
         if (pid <= 0) {
             return;
@@ -1584,11 +1471,13 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             return;
 
         long start = SystemClock.elapsedRealtime();
-        ByteBuffer buf = ByteBuffer.allocate(4 * 4);
+        ByteBuffer buf = ByteBuffer.allocate(4 * 6);
         buf.putInt(LMK_PROCPRIO);
         buf.putInt(pid);
         buf.putInt(uid);
         buf.putInt(amt);
+        buf.putInt(0); // PROC_TYPE_APP
+        buf.putInt(forLmkdOnly ? 1 : 0);
         writeLmkd(buf, null);
         long now = SystemClock.elapsedRealtime();
         if ((now-start) > 250) {
@@ -1601,17 +1490,16 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     // The max size for PROCS_PRIO cmd in LMKD
     private static final int MAX_PROCS_PRIO_PACKET_SIZE = 3;
 
-    // (4 bytes per field * 4 fields * 3 processes per batch) + 4 bytes for the LMKD cmd
-    private static final int MAX_OOM_ADJ_BATCH_LENGTH = ((4 * 4) * MAX_PROCS_PRIO_PACKET_SIZE) + 4;
+    // (4 bytes per field * 5 fields * 3 processes per batch) + 4 bytes for the LMKD cmd
+    private static final int MAX_OOM_ADJ_BATCH_LENGTH = ((4 * 5) * MAX_PROCS_PRIO_PACKET_SIZE) + 4;
 
     /**
      * Set the out-of-memory badness adjustment for a list of processes.
      *
      * @param apps App list to adjust their respective oom score.
-     *
-     * {@hide}
      */
-    public static void batchSetOomAdj(ArrayList<ProcessRecord> apps) {
+    @Hide
+    public static void batchSetOomAdj(ArrayList<ProcessRecordInternal> apps) {
         final int totalApps = apps.size();
         if (totalApps == 0) {
             return;
@@ -1622,7 +1510,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         buf.putInt(LMK_PROCS_PRIO);
         for (int i = 0; i < totalApps; i++) {
             final int pid = apps.get(i).getPid();
-            final int amt = apps.get(i).getCurAdj();
+            final int amt = apps.get(i).getOomAdj();
             final int uid = apps.get(i).uid;
             if (pid <= 0 || amt == UNKNOWN_ADJ) continue;
             if (total_procs_in_buf >= MAX_PROCS_PRIO_PACKET_SIZE) {
@@ -1636,13 +1524,15 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             buf.putInt(uid);
             buf.putInt(amt);
             buf.putInt(0);  // Default proc type to PROC_TYPE_APP
+            // for_lmkd_only is not supported in batch updates.
+            buf.putInt(0);
             total_procs_in_buf++;
         }
         writeLmkd(buf, null);
     }
 
     /*
-     * {@hide}
+     * @hide
      */
     public static final void remove(int pid) {
         // This indicates that the process is not started yet and so no need to proceed further.
@@ -1656,7 +1546,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     }
 
     /*
-     * {@hide}
+     * @hide
      */
     public static final Integer getLmkdKillCount(int min_oom_adj, int max_oom_adj) {
         ByteBuffer buf = ByteBuffer.allocate(4 * 3);
@@ -1684,7 +1574,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 buf = ByteBuffer.allocate(4 * (2 * mOomAdj.length + 1));
                 buf.putInt(LMK_TARGET);
                 for (int i = 0; i < mOomAdj.length; i++) {
-                    buf.putInt((mOomMinFree[i] * 1024)/PAGE_SIZE);
+                    buf.putInt((mOomMinFree[i] * BYTES_IN_KB) / PAGE_SIZE);
                     buf.putInt(mOomAdj[i]);
                 }
                 ostream.write(buf.array(), 0, buf.position());
@@ -1706,9 +1596,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         return true;
     }
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public static void startPsiMonitoringAfterBoot() {
         ByteBuffer buf = ByteBuffer.allocate(4);
         buf.putInt(LMK_START_MONITORING);
@@ -1728,6 +1616,17 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         }
 
         return sLmkdConnection.exchange(buf, repl);
+    }
+
+    /**
+     * An Application can have both Managed and Native App Zygote by declaring service entries for
+     * both variants, so construct different strings for each of them, which will be used as the key
+     * of mAppZygotes in ProcessList.
+     */
+    private static String makeAppZygoteName(ProcessRecord app) {
+        final boolean isNativeService = app.getHostingRecord().isNativeService();
+        final String suffix = isNativeService ? NATIVE_ZYGOTE_SUFFIX : MANAGED_ZYGOTE_SUFFIX;
+        return (app.info.processName + suffix).intern();
     }
 
     static void killProcessGroup(int uid, int pid, String reason) {
@@ -1926,13 +1825,6 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                             app.info.packageName);
                     externalStorageAccess = storageManagerInternal.hasExternalStorageAccess(uid,
                             app.info.packageName);
-                    if (mService.isAppFreezerExemptInstPkg()
-                            && pm.checkPermission(Manifest.permission.INSTALL_PACKAGES,
-                            app.info.packageName, userId)
-                            == PackageManager.PERMISSION_GRANTED) {
-                        Slog.i(TAG, app.info.packageName + " is exempt from freezer");
-                        app.mOptRecord.setFreezeExempt(true);
-                    }
                 } catch (RemoteException e) {
                     throw e.rethrowAsRuntimeException();
                 }
@@ -2113,6 +2005,10 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             runtimeFlags |= Zygote.getMemorySafetyRuntimeFlags(
                     definingAppInfo, app.processInfo, instructionSet, mPlatformCompat);
 
+            if (isOutgoingTransactionsAuditable(definingAppInfo.uid)) {
+                runtimeFlags |= Zygote.AUDIT_OUTGOING_TRANSACTIONS;
+            }
+
             // the per-user SELinux context must be set
             if (TextUtils.isEmpty(app.info.seInfoUser)) {
                 Slog.wtf(ActivityManagerService.TAG, "SELinux tag not defined",
@@ -2169,6 +2065,23 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         }
     }
 
+    /**
+     * Returns true if the process should have its binder transactions auditable, false otherwise.
+     */
+    boolean isOutgoingTransactionsAuditable(int processUid) {
+        if (!enablePccFrameworkSupport()) {
+            return false;
+        }
+        if (Process.isPrivateComputeCoreUid(processUid)) {
+            return true;
+        }
+        PccSandboxManagerInternal manager = getPccSandboxManagerInternal();
+        if (manager != null) {
+            return manager.isPrivateComputeServicesUid(processUid);
+        }
+        return false;
+    }
+
     @GuardedBy("mService")
     boolean startProcessLocked(HostingRecord hostingRecord, String entryPoint, ProcessRecord app,
             int uid, int[] gids, int runtimeFlags, int zygotePolicyFlags, int mountExternal,
@@ -2177,8 +2090,8 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         app.setPendingStart(true);
         app.setRemoved(false);
         synchronized (mProcLock) {
-            app.setKilledByAm(false);
-            app.setKilled(false);
+            mService.mProcessStateController.setKilledByAm(app, false);
+            mService.mProcessStateController.setKilled(app, false);
         }
         if (app.getStartSeq() != 0) {
             Slog.wtf(TAG, "startProcessLocked processName:" + app.processName
@@ -2189,9 +2102,11 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                     + " with non-zero pid:" + app.getPid());
         }
         app.setDisabledCompatChanges(null);
+        app.setEnabledCompatChanges(null);
         app.setLoggableCompatChanges(null);
         if (mPlatformCompat != null) {
             app.setDisabledCompatChanges(mPlatformCompat.getDisabledChanges(app.info));
+            app.setEnabledCompatChanges(mPlatformCompat.getEnabledChanges(app.info));
             app.setLoggableCompatChanges(mPlatformCompat.getLoggableChanges(app.info));
             app.setLogChangeChecksToStatsD(mPlatformCompat.isLogChangeChecksToStatsd());
         }
@@ -2337,7 +2252,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         ArrayList<ProcessRecord> zygoteProcesses = mAppZygoteProcesses.get(appZygote);
         if (zygoteProcesses != null && (force || zygoteProcesses.size() == 0)) {
             // Only remove if no longer in use now, or forced kill
-            mAppZygotes.remove(appInfo.processName, appInfo.uid);
+            mAppZygotes.remove(appZygote.getProcessName(), appInfo.uid);
             mAppZygoteProcesses.remove(appZygote);
             mAppIsolatedUidRangeAllocator.freeUidRangeLocked(appInfo);
             appZygote.stopZygote();
@@ -2347,6 +2262,27 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     @GuardedBy("mService")
     private void removeProcessFromAppZygoteLocked(final ProcessRecord app) {
         // Free the isolated uid for this process
+        if (Flags.useSafesetidUidPolicy2()
+                && UidTransitionPolicy.isEnabled()
+                && getUidTransitionPolicy() != null) {
+            // TODO(b/467504571) Create tests for this interaction between
+            // ProcessList and UidTransitionPolicy
+            mGlobalAppIsolatedUids.freeIsolatedUidLocked(app.uid);
+
+            // In the case that the isolated process failed to fully start,
+            // we might not have cleaned up the transition rule for this UID.
+            // If the rule for this UID was removed earlier (after successful start),
+            // this call will have no effect.
+            //
+            // In the case of this call failing to apply the policy, allow the exception to go
+            // uncaught.
+            // If the rule is not removed from the policy, it could result in a potential
+            // vulnerability.
+            //
+            // TODO(b/468898907) Monitor system server crashes due to failures at this call site.
+            getUidTransitionPolicy().purgeFromPolicy(app.uid);
+        }
+
         final IsolatedUidRange appUidRange =
                 mAppIsolatedUidRangeAllocator.getIsolatedUidRangeLocked(app.info.processName,
                         app.getHostingRecord().getDefiningUid());
@@ -2354,7 +2290,8 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             appUidRange.freeIsolatedUidLocked(app.uid);
         }
 
-        final AppZygote appZygote = mAppZygotes.get(app.info.processName,
+        final String appZygoteName = makeAppZygoteName(app);
+        final AppZygote appZygote = mAppZygotes.get(appZygoteName,
                 app.getHostingRecord().getDefiningUid());
         if (appZygote != null) {
             ArrayList<ProcessRecord> zygoteProcesses = mAppZygoteProcesses.get(appZygote);
@@ -2374,25 +2311,55 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         }
     }
 
-    private AppZygote createAppZygoteForProcessIfNeeded(final ProcessRecord app) {
+    @VisibleForTesting
+    AppZygote createAppZygoteForProcessIfNeeded(final ProcessRecord app) {
         synchronized (mService) {
             // The UID for the app zygote should be the UID of the application hosting
             // the service.
             final int uid = app.getHostingRecord().getDefiningUid();
-            AppZygote appZygote = mAppZygotes.get(app.info.processName, uid);
+            final String appZygoteName = makeAppZygoteName(app);
+            AppZygote appZygote = mAppZygotes.get(appZygoteName, uid);
             final ArrayList<ProcessRecord> zygoteProcessList;
             if (appZygote == null) {
                 if (DEBUG_PROCESSES) {
                     Slog.d(TAG_PROCESSES, "Creating new app zygote.");
                 }
-                final IsolatedUidRange uidRange =
+
+                final int firstUid;
+                final int lastUid;
+
+                final int userId = UserHandle.getUserId(uid);
+
+                if (Flags.useSafesetidUidPolicy2()
+                        && UidTransitionPolicy.isEnabled()
+                        && getUidTransitionPolicy() != null) {
+                    // TODO(b/467504571) Create tests for this interaction between
+                    // ProcessList and UidTransitionPolicy
+
+                    // When safesetid is active, the allowed UID range for an app zygote is the
+                    // entire isolated app UID space (instead of an app specific range allocated
+                    // from the global range).
+                    // Select the first and last value of the global range.
+                    firstUid = UserHandle.getUid(userId, mGlobalAppIsolatedUids.mFirstUid);
+                    lastUid = UserHandle.getUid(userId, mGlobalAppIsolatedUids.mLastUid);
+
+                    // Since the safesetid policy allows all UID transitions by default, explicitly
+                    // block all UID transitions from the app zygote UID since the app zygote will
+                    // soon be executing untrusted code.
+                    //
+                    // TODO(b/468898907) Monitor system server crashes due to failures at this call
+                    // site.
+                    getUidTransitionPolicy().disallowAllUidTransitionsFrom(uid);
+                } else {
+                    final IsolatedUidRange uidRange =
                         mAppIsolatedUidRangeAllocator.getIsolatedUidRangeLocked(
                                 app.info.processName, app.getHostingRecord().getDefiningUid());
-                final int userId = UserHandle.getUserId(uid);
-                // Create the app-zygote and provide it with the UID-range it's allowed
-                // to setresuid/setresgid to.
-                final int firstUid = UserHandle.getUid(userId, uidRange.mFirstUid);
-                final int lastUid = UserHandle.getUid(userId, uidRange.mLastUid);
+                    // Create the app-zygote and provide it with the UID-range it's allowed
+                    // to setresuid/setresgid to.
+                    firstUid = UserHandle.getUid(userId, uidRange.mFirstUid);
+                    lastUid = UserHandle.getUid(userId, uidRange.mLastUid);
+                }
+
                 ApplicationInfo appInfo = new ApplicationInfo(app.info);
                 // If this was an external service, the package name and uid in the passed in
                 // ApplicationInfo have been changed to match those of the calling package;
@@ -2402,8 +2369,10 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 // not the calling one.
                 appInfo.packageName = app.getHostingRecord().getDefiningPackageName();
                 appInfo.uid = uid;
-                appZygote = new AppZygote(appInfo, app.processInfo, uid, firstUid, lastUid);
-                mAppZygotes.put(app.info.processName, uid, appZygote);
+                appZygote = newAppZygote(appInfo, app.processInfo, uid, firstUid, lastUid,
+                                          app.getHostingRecord().isNativeService(),
+                                          appZygoteName);
+                mAppZygotes.put(appZygoteName, uid, appZygote);
                 zygoteProcessList = new ArrayList<ProcessRecord>();
                 mAppZygoteProcesses.put(appZygote, zygoteProcessList);
             } else {
@@ -2423,10 +2392,20 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         }
     }
 
+    @VisibleForTesting
+    AppZygote newAppZygote(ApplicationInfo appInfo, ProcessInfo processInfo, int uid,
+            int uidGidMin, int uidGidMax, boolean isNativeService, String processName) {
+        return new AppZygote(appInfo, processInfo, uid, uidGidMin, uidGidMax, isNativeService,
+                processName);
+    }
+
     private Map<String, Pair<String, Long>> getPackageAppDataInfoMap(PackageManagerInternal pmInt,
-            String[] packages, int uid) {
+            String[] packages, int uid, boolean areAllowlistedPackages) {
         Map<String, Pair<String, Long>> result = new ArrayMap<>(packages.length);
         int userId = UserHandle.getUserId(uid);
+        final boolean isPcc = enablePccFrameworkSupport()
+                && Process.isPrivateComputeCoreUid(uid)
+                && !areAllowlistedPackages;
         for (String packageName : packages) {
             final PackageStateInternal packageState = pmInt.getPackageStateInternal(packageName);
             if (packageState == null) {
@@ -2434,12 +2413,20 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 continue;
             }
             String volumeUuid = packageState.getVolumeUuid();
-            long inode = packageState.getUserStateOrDefault(userId).getCeDataInode();
+            final long inode;
+            final String keyName;
+            if (isPcc) {
+                inode = packageState.getUserStateOrDefault(userId).getPccCeDataInode();
+                keyName = packageName + Environment.PCC_DATA_DIRECTORY_SUFFIX;
+            } else {
+                inode = packageState.getUserStateOrDefault(userId).getCeDataInode();
+                keyName = packageName;
+            }
             if (inode <= 0) {
-                Slog.w(TAG, packageName + " inode == 0 or app uninstalled with keep-data");
+                Slog.w(TAG, keyName + " inode == 0 or app uninstalled with keep-data");
                 return null;
             }
-            result.put(packageName, Pair.create(volumeUuid, inode));
+            result.put(keyName, Pair.create(volumeUuid, inode));
         }
 
         return result;
@@ -2471,7 +2458,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 // Use has-foreground-activities as a temporary hint so the current scheduling
                 // group won't be lost when the process is attaching. The actual state will be
                 // refreshed when computing oom-adj.
-                app.setHasForegroundActivities(true);
+                mService.mProcessStateController.setHasForegroundActivities(app, true);
             }
 
             Map<String, Pair<String, Long>> pkgDataInfoMap;
@@ -2479,7 +2466,8 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             boolean bindMountAppStorageDirs = false;
             boolean bindMountAppsData = mAppDataIsolationEnabled
                     && (UserHandle.isApp(app.uid) || UserHandle.isIsolated(app.uid)
-                        || app.isSdkSandbox)
+                        || app.isSdkSandbox
+                        || (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)))
                     && mPlatformCompat.isChangeEnabled(APP_DATA_DIRECTORY_ISOLATION, app.info);
 
             // Get all packages belongs to the same shared uid. sharedPackages is empty array
@@ -2500,7 +2488,8 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
 
             final boolean hasAppStorage = hasAppStorage(pmInt, app.info.packageName);
 
-            pkgDataInfoMap = getPackageAppDataInfoMap(pmInt, targetPackagesList, uid);
+            pkgDataInfoMap = getPackageAppDataInfoMap(
+                    pmInt, targetPackagesList, uid, /* areAllowlistedPackages= */ false);
             if (pkgDataInfoMap == null) {
                 // TODO(b/152760674): Handle inode == 0 case properly, now we just give it a
                 // tmp free pass.
@@ -2514,8 +2503,11 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 allowlistedApps.remove(pkg);
             }
 
-            allowlistedAppDataInfoMap = getPackageAppDataInfoMap(pmInt,
-                    allowlistedApps.toArray(new String[0]), uid);
+            allowlistedAppDataInfoMap = getPackageAppDataInfoMap(
+                    pmInt,
+                    allowlistedApps.toArray(new String[0]),
+                    uid,
+                    /* areAllowlistedPackages= */ true);
             if (allowlistedAppDataInfoMap == null) {
                 // TODO(b/152760674): Handle inode == 0 case properly, now we just give it a
                 // tmp free pass.
@@ -2552,14 +2544,16 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             }
 
             boolean bindOverrideSysprops = false;
-            String[] syspropOverridePkgNames = DeviceConfig.getString(
-                    DeviceConfig.NAMESPACE_APP_COMPAT,
-                            "appcompat_sysprop_override_pkgs", "").split(",");
-            String[] pkgs = app.getPackageList();
-            for (int i = 0; i < pkgs.length; i++) {
-                if (ArrayUtils.contains(syspropOverridePkgNames, pkgs[i])) {
-                    bindOverrideSysprops = true;
-                    break;
+            if (Build.IS_USERDEBUG || Build.IS_ENG) {
+                final String[] syspropOverridePkgNames = DeviceConfig.getString(
+                        DeviceConfig.NAMESPACE_APP_COMPAT,
+                                "appcompat_sysprop_override_pkgs", "").split(",");
+                final String[] pkgs = app.getProcessPackageNames();
+                for (int i = 0; i < pkgs.length; i++) {
+                    if (ArrayUtils.contains(syspropOverridePkgNames, pkgs[i])) {
+                        bindOverrideSysprops = true;
+                        break;
+                    }
                 }
             }
 
@@ -2567,12 +2561,12 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             if (ast != null) {
                 final boolean inBgRestricted = ast.isAppBackgroundRestricted(
                         app.info.uid, app.info.packageName);
-                if (inBgRestricted) {
-                    synchronized (mService) {
+                synchronized (mService) {
+                    if (inBgRestricted) {
                         mAppsInBackgroundRestricted.add(app);
                     }
+                    mService.mProcessStateController.setBackgroundRestricted(app, inBgRestricted);
                 }
-                app.setBackgroundRestricted(inBgRestricted);
             }
 
             final Process.ProcessStartResult startResult;
@@ -2580,23 +2574,37 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             app.mProcessGroupCreated = false;
             app.mSkipProcessGroupCreation = false;
             long forkTimeNs = SystemClock.uptimeNanos();
+            final boolean useDeliQueue = mPlatformCompat.getUseDeliQueue(app.info);
             if (hostingRecord.usesWebviewZygote()) {
                 startResult = startWebView(entryPoint,
                         app.processName, uid, uid, gids, runtimeFlags, mountExternal,
                         app.info.targetSdkVersion, seInfo, requiredAbi, instructionSet,
                         app.info.dataDir, null, app.info.packageName,
-                        app.getDisabledCompatChanges(),
+                        app.getDisabledCompatChanges(), app.getEnabledCompatChanges(),
+                        useDeliQueue, app.getStartSeq(),
                         new String[]{PROC_START_SEQ_IDENT + app.getStartSeq()});
             } else if (hostingRecord.usesAppZygote()) {
                 final AppZygote appZygote = createAppZygoteForProcessIfNeeded(app);
+
+                if (Flags.useSafesetidUidPolicy2()
+                        && UidTransitionPolicy.isEnabled()
+                        && getUidTransitionPolicy() != null) {
+                    // TODO(b/467504571) Create tests for this interaction between
+                    // ProcessList and UidTransitionPolicy
+                    //
+                    // TODO(b/468898907) Monitor system server crashes due to failures at this call
+                    // site.
+                    getUidTransitionPolicy().allowUidTransition(appZygote.getZygoteUid(), uid);
+                }
 
                 // We can't isolate app data and storage data as parent zygote already did that.
                 startResult = appZygote.startProcess(entryPoint,
                         app.processName, uid, gids, runtimeFlags, mountExternal,
                         app.info.targetSdkVersion, seInfo, requiredAbi, instructionSet,
                         app.info.dataDir, app.info.packageName, isTopApp,
-                        app.getDisabledCompatChanges(), pkgDataInfoMap,
-                        allowlistedAppDataInfoMap,
+                        app.getDisabledCompatChanges(), app.getEnabledCompatChanges(),
+                        useDeliQueue, pkgDataInfoMap,
+                        allowlistedAppDataInfoMap, app.getStartSeq(),
                         new String[]{PROC_START_SEQ_IDENT + app.getStartSeq()});
             } else {
                 regularZygote = true;
@@ -2604,9 +2612,10 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                         app.processName, uid, uid, gids, runtimeFlags, mountExternal,
                         app.info.targetSdkVersion, seInfo, requiredAbi, instructionSet,
                         app.info.dataDir, invokeWith, app.info.packageName, zygotePolicyFlags,
-                        isTopApp, app.getDisabledCompatChanges(), pkgDataInfoMap,
+                        isTopApp, app.getDisabledCompatChanges(), app.getEnabledCompatChanges(),
+                        useDeliQueue, pkgDataInfoMap,
                         allowlistedAppDataInfoMap, bindMountAppsData, bindMountAppStorageDirs,
-                        bindOverrideSysprops,
+                        bindOverrideSysprops, app.getStartSeq(),
                         new String[]{PROC_START_SEQ_IDENT + app.getStartSeq()});
                 // By now the process group should have been created by zygote.
                 app.mProcessGroupCreated = true;
@@ -2622,13 +2631,13 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                         // If we're not told to skip the process group creation, go create it.
                         final int res = Process.createProcessGroup(uid, startResult.pid);
                         if (res < 0) {
+                            String errorStr = "Unable to create process group for "
+                                + app.processName + " (uid: " + uid + ", pid: " + startResult.pid
+                                + "), errno: " + res;
                             if (res == -OsConstants.ESRCH) {
-                                Slog.e(ActivityManagerService.TAG,
-                                        "Unable to create process group for "
-                                        + app.processName + " (" + startResult.pid + ")");
+                                Slog.e(ActivityManagerService.TAG, errorStr);
                             } else {
-                                throw new AssertionError("Unable to create process group for "
-                                    + app.processName + " (" + startResult.pid + ")");
+                                throw new AssertionError(errorStr);
                             }
                         } else {
                             app.mProcessGroupCreated = true;
@@ -2684,15 +2693,31 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         long startTime = SystemClock.uptimeMillis();
         final long startTimeNs = SystemClock.elapsedRealtimeNanos();
         ProcessRecord app;
+        final int uid = hostingRecord.isPcc() ? info.pccUid : info.uid;
+        if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(uid)) {
+            PccSandboxManagerInternal pccSandboxManager = getPccSandboxManagerInternal();
+            if (pccSandboxManager == null) {
+                Slog.wtf(TAG, "PccSandboxManagerInternal is null but PCC framework support"
+                        + " is enabled");
+                return null;
+            }
+            if (!pccSandboxManager.isPccAllowedPackage(info.packageName,
+                    UserHandle.getUserId(uid))) {
+                Slog.w(TAG, "Denying process start for " + info.packageName
+                        + " with PCC UID " + uid + " as it is not an allowed package");
+                return null;
+            }
+        }
+
         if (!isolated) {
-            app = getProcessRecordLocked(processName, info.uid);
+            app = getProcessRecordLocked(processName, uid);
             checkSlow(startTime, "startProcess: after getProcessRecord");
 
             if ((intentFlags & Intent.FLAG_FROM_BACKGROUND) != 0) {
                 // If we are in the background, then check to see if this process
                 // is bad.  If so, we will just silently fail.
-                if (mService.mAppErrors.isBadProcess(processName, info.uid)) {
-                    if (DEBUG_PROCESSES) Slog.v(TAG, "Bad process: " + info.uid
+                if (mService.mAppErrors.isBadProcess(processName, uid)) {
+                    if (DEBUG_PROCESSES) Slog.v(TAG, "Bad process: " + uid
                             + "/" + processName);
                     return null;
                 }
@@ -2701,14 +2726,14 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 // crash count so that we won't make it bad until they see at
                 // least one crash dialog again, and make the process good again
                 // if it had been bad.
-                if (DEBUG_PROCESSES) Slog.v(TAG, "Clearing bad process: " + info.uid
+                if (DEBUG_PROCESSES) Slog.v(TAG, "Clearing bad process: " + uid
                         + "/" + processName);
-                mService.mAppErrors.resetProcessCrashTime(processName, info.uid);
-                if (mService.mAppErrors.isBadProcess(processName, info.uid)) {
+                mService.mAppErrors.resetProcessCrashTime(processName, uid);
+                if (mService.mAppErrors.isBadProcess(processName, uid)) {
                     EventLog.writeEvent(EventLogTags.AM_PROC_GOOD,
-                            UserHandle.getUserId(info.uid), info.uid,
+                            UserHandle.getUserId(uid), uid,
                             info.processName);
-                    mService.mAppErrors.clearBadProcess(processName, info.uid);
+                    mService.mAppErrors.clearBadProcess(processName, uid);
                     if (app != null) {
                         app.mErrorState.setBad(false);
                     }
@@ -2761,7 +2786,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         } else if (!isolated) {
             // This app may have been removed from process name maps, probably because we killed it
             // and did the cleanup before the actual death notification. Check the dying processes.
-            predecessor = mDyingProcesses.get(processName, info.uid);
+            predecessor = mDyingProcesses.get(processName, uid);
             if (predecessor != null) {
                 // The process record could have existed but its pid is set to 0. In this case,
                 // the 'app' and 'predecessor' could end up pointing to the same instance;
@@ -2783,11 +2808,11 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                     sdkSandboxUid, sdkSandboxClientAppPackage, hostingRecord);
             if (app == null) {
                 Slog.w(TAG, "Failed making new process record for "
-                        + processName + "/" + info.uid + " isolated=" + isolated);
+                        + processName + "/" + uid + " isolated=" + isolated);
                 return null;
             }
             app.mErrorState.setCrashHandler(crashHandler);
-            app.setIsolatedEntryPoint(entryPoint);
+            mService.mProcessStateController.setIsolatedEntryPoint(app, entryPoint);
             app.setIsolatedEntryPointArgs(entryPointArgs);
             if (predecessor != null) {
                 app.mPredecessor = predecessor;
@@ -2966,7 +2991,8 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
 
     @GuardedBy("mService")
     @Override
-    public void removeLruProcessLocked(ProcessRecord app) {
+    public void removeLruProcessLocked(ProcessRecordInternal appInternal) {
+        final ProcessRecord app = (ProcessRecord) appInternal;
         int lrui = mLruProcesses.lastIndexOf(app);
         if (lrui >= 0) {
             synchronized (mProcLock) {
@@ -3095,6 +3121,14 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         final PackageManagerInternal pm = mService.getPackageManagerInternal();
         final ArrayList<Pair<ProcessRecord, Boolean>> procs = new ArrayList<>();
 
+        int pccAppId = Process.INVALID_UID;
+        if (enablePccFrameworkSupport() && packageName != null) {
+            final PackageStateInternal ps = pm.getPackageStateInternal(packageName);
+            if (ps != null) {
+                pccAppId = ps.getPccId();
+            }
+        }
+
         // Remove all processes this package may have touched: all with the
         // same UID (except for the system or root user), and all whose name
         // matches the package name.
@@ -3138,13 +3172,18 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
 
                 boolean shouldAllowRestart = false;
 
+                final int processAppId = UserHandle.getAppId(app.uid);
+                final boolean isAppIdMatch = (processAppId == appId);
+                final boolean isPccMatch =
+                        (pccAppId != Process.INVALID_UID && processAppId == pccAppId);
+
                 // If no package is specified, we call all processes under the
                 // given user id.
                 if (packageName == null) {
                     if (userId != UserHandle.USER_ALL && app.userId != userId) {
                         continue;
                     }
-                    if (appId >= 0 && UserHandle.getAppId(app.uid) != appId) {
+                    if (appId >= 0 && processAppId != appId) {
                         continue;
                     }
                     // Package has been specified, we want to hit all processes
@@ -3153,7 +3192,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 } else {
                     final boolean isDep = app.getPkgDeps() != null
                             && app.getPkgDeps().contains(packageName);
-                    if (!isDep && UserHandle.getAppId(app.uid) != appId) {
+                    if (!isDep && !isAppIdMatch && !isPccMatch) {
                         continue;
                     }
                     if (userId != UserHandle.USER_ALL && app.userId != userId) {
@@ -3178,14 +3217,17 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 if (setRemoved) {
                     app.setRemoved(true);
                 }
+
                 procs.add(new Pair<>(app, shouldAllowRestart));
             }
         }
 
         final boolean killingUserApp = appId >= Process.FIRST_APPLICATION_UID
                                     && appId <= Process.LAST_APPLICATION_UID;
+        final boolean killingPccApp = pccAppId >= Process.FIRST_PCC_UID
+                && pccAppId <= Process.LAST_PCC_UID;
 
-        if (killingUserApp) {
+        if (killingUserApp || killingPccApp) {
             procs.sort((o1, o2) -> Integer.compare(o1.first.uid, o2.first.uid));
         }
 
@@ -3193,10 +3235,12 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         while (idx < procs.size()) {
             final List<Pair<ProcessRecord, Boolean>> uidProcs = getUIDSublist(procs, idx);
             final int packageUID = uidProcs.get(0).first.uid;
+            final int packageAppId = UserHandle.getAppId(packageUID);
 
             // Do not freeze for system apps or for dependencies of the targeted package, but
             // make sure to freeze the targeted package for all users if called with USER_ALL.
-            final boolean doFreeze = killingUserApp && UserHandle.getAppId(packageUID) == appId;
+            final boolean doFreeze = (killingUserApp && packageAppId == appId)
+                    || (killingPccApp && packageAppId == pccAppId);
 
             if (doFreeze) freezeBinderAndPackageCgroup(uidProcs, packageUID);
 
@@ -3319,8 +3363,8 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 if (Arrays.binarySearch(mService.mDeviceIdleTempAllowlist,
                             UserHandle.getAppId(proc.uid)) >= 0
                         || mService.mPendingTempAllowlist.indexOfKey(proc.uid) >= 0) {
-                    uidRec.setCurAllowListed(true);
-                    uidRec.setSetAllowListed(true);
+                    mService.mProcessStateController.setUidCurAllowListed(uidRec, true);
+                    mService.mProcessStateController.setUidSetAllowListed(uidRec, true);
                 }
                 uidRec.updateHasInternetPermission();
                 mActiveUids.put(proc.uid, uidRec);
@@ -3333,7 +3377,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             uidRec.addProcess(proc);
 
             // Reset render thread tid if it was already set, so new process can set it again.
-            proc.setRenderThreadTid(0);
+            mService.mProcessStateController.setRenderThreadTid(proc, 0);
             mProcessNames.put(proc.processName, proc.uid, proc);
         }
         if (proc.isolated) {
@@ -3355,16 +3399,27 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         if (hostingRecord == null || !hostingRecord.usesAppZygote()) {
             // Allocate an isolated UID from the global range
             return mGlobalIsolatedUids;
+        } else if (Flags.useSafesetidUidPolicy2() && UidTransitionPolicy.isEnabled()) {
+            return mGlobalAppIsolatedUids;
         } else {
             return mAppIsolatedUidRangeAllocator.getOrCreateIsolatedUidRangeLocked(
                     info.processName, hostingRecord.getDefiningUid());
         }
     }
 
+    /**
+     * Returns a {@link ProcessRecord} for a shared isolated process matching the given criteria.
+     * Processes that have been already killed are not returned.
+     *
+     * @param processName The name of the process.
+     * @param uid The UID of the process.
+     * @param packageName The package name associated with the process.
+     * @return The matching {@link ProcessRecord}, or {@code null} if not found.
+     */
     ProcessRecord getSharedIsolatedProcess(String processName, int uid, String packageName) {
         for (int i = 0, size = mIsolatedProcesses.size(); i < size; i++) {
             final ProcessRecord app = mIsolatedProcesses.valueAt(i);
-            if (app.info.uid == uid && app.info.packageName.equals(packageName)
+            if (!app.isKilled() && app.info.uid == uid && app.info.packageName.equals(packageName)
                     && app.processName.equals(processName)) {
                 return app;
             }
@@ -3394,9 +3449,10 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
      *
      * @param uid UID to return sansdbox processes for
      */
+    @Override
     @Nullable
     @GuardedBy("mService")
-    List<ProcessRecord> getSdkSandboxProcessesForAppLocked(int uid) {
+    public List<ProcessRecord> getSdkSandboxProcessesForAppLocked(int uid) {
         return mSdkSandboxes.get(uid);
     }
 
@@ -3406,7 +3462,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             String sdkSandboxClientAppPackage, HostingRecord hostingRecord) {
         String proc = customProcess != null ? customProcess : info.processName;
         final int userId = UserHandle.getUserId(info.uid);
-        int uid = info.uid;
+        int uid = hostingRecord.isPcc() ? info.pccUid : info.uid;
         if (isSdkSandbox) {
             uid = sdkSandboxUid;
         }
@@ -3444,6 +3500,16 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 sdkSandboxClientAppPackage,
                 hostingRecord.getDefiningUid(), hostingRecord.getDefiningProcessName());
         final ProcessRecordInternal state = r;
+
+        if (android.app.Flags.logAppRestartOccurred()) {
+            // Let WM know about the last exit info for the app process.
+            if (proc.equals(info.packageName)) {
+                r.getWindowProcessController()
+                        .initLastExitInfo(
+                                mAppExitInfoTracker.getLastExitInfoForUiProcess(
+                                        info.packageName, uid, proc));
+            }
+        }
 
         final boolean wasStopped = info.isStopped();
         // Check if we should mark the processrecord for first launch after force-stopping
@@ -3484,15 +3550,15 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 && (info.flags & PERSISTENT_MASK) == PERSISTENT_MASK
                 && (TextUtils.equals(proc, info.processName))) {
             // The system process is initialized to SCHED_GROUP_DEFAULT in init.rc.
-            state.setCurrentSchedulingGroup(ProcessList.SCHED_GROUP_DEFAULT);
-            state.setSetSchedGroup(ProcessList.SCHED_GROUP_DEFAULT);
+            mService.mProcessStateController.setCurrentSchedulingGroup(state, SCHED_GROUP_DEFAULT);
+            mService.mProcessStateController.setSetSchedGroup(state, SCHED_GROUP_DEFAULT);
             r.setPersistent(true);
-            mService.mProcessStateController.setMaxAdj(r, ProcessList.PERSISTENT_PROC_ADJ);
+            mService.mProcessStateController.setMaxAdj(r, PERSISTENT_PROC_ADJ);
         }
         if (isolated && isolatedUid != 0) {
             // Special case for startIsolatedProcess (internal only) - assume the process
             // is required by the system server to prevent it being killed.
-            mService.mProcessStateController.setMaxAdj(r, ProcessList.PERSISTENT_SERVICE_ADJ);
+            mService.mProcessStateController.setMaxAdj(r, PERSISTENT_SERVICE_ADJ);
         }
         addProcessNameLocked(r);
         return r;
@@ -3560,7 +3626,14 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         return old;
     }
 
-    /** Call setCoreSettings on all LRU processes, with the new settings. */
+    /**
+     * Updates the core settings for all running processes.
+     * <p>This method is used when the {@code core_settings_multi_user} feature flag is
+     * <strong>disabled</strong>. It sends a single bundle of settings to every process,
+     * regardless of the user.
+     *
+     * @param settings A {@link Bundle} containing the core settings to be applied.
+     */
     @GuardedBy(anyOf = {"mService", "mProcLock"})
     void updateCoreSettingsLOSP(Bundle settings) {
         for (int i = mLruProcesses.size() - 1; i >= 0; i--) {
@@ -3577,13 +3650,43 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     }
 
     /**
+     * Updates the core settings for all running processes on a per-user basis.
+     * <p>This method is used when the {@code core_settings_multi_user} feature flag is
+     * <strong>enabled</strong>. It dispatches user-specific settings to each process based on its
+     * user ID.
+     *
+     * @param settingsPerUser A {@link SparseArray} mapping user IDs to their corresponding
+     *                        core settings {@link Bundle}.
+     */
+    @GuardedBy(anyOf = {"mService", "mProcLock"})
+    void updateCoreSettingsLOSP(SparseArray<Bundle> settingsPerUser) {
+        for (int i = mLruProcesses.size() - 1; i >= 0; i--) {
+            ProcessRecord processRecord = mLruProcesses.get(i);
+            final Bundle userSettings = settingsPerUser.get(processRecord.userId);
+            final IApplicationThread thread = processRecord.getThread();
+            try {
+                // It's possible for userSettings to be null here if a process has already started
+                // for a new user after CoreSettingsObserver retrieves the list of running
+                // users. In that situation, CoreSettingsObserver will receive another
+                // onUserStarted() call for that user and call onCoreSettingsChange() again, so we
+                // can skip setCoreSettings() if userSettings is null.
+                if (thread != null && userSettings != null) {
+                    thread.setCoreSettings(userSettings);
+                }
+            } catch (RemoteException re) {
+                /* ignore */
+            }
+        }
+    }
+
+    /**
      * Kill all background processes except for ones with targetSdk lower than minTargetSdk and
      * procstate lower than maxProcState.
      * @param minTargetSdk
      * @param maxProcState
      */
     @GuardedBy({"mService", "mProcLock"})
-    void killAllBackgroundProcessesExceptLSP(int minTargetSdk, int maxProcState) {
+    void killAllBackgroundProcessesExceptLSP(int minTargetSdk, @ProcessState int maxProcState) {
         final ArrayList<ProcessRecord> procs = new ArrayList<>();
         final int NP = mProcessNames.getMap().size();
         for (int ip = 0; ip < NP; ip++) {
@@ -3682,7 +3785,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     @GuardedBy({"mService", "mProcLock"})
     private int offerLruProcessInternalLSP(ProcessRecord app, long now, String what, Object obj,
             ProcessRecord srcApp) {
-        app.setLastActivityTime(now);
+        mService.mProcessStateController.setLastActivityTime(app, now);
 
         if (app.hasActivitiesOrRecentTasks()) {
             // Don't want to touch dependent processes that are hosting activities.
@@ -3734,7 +3837,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             if (DEBUG_LRU) Slog.d(TAG_LRU, "Moving dep from " + lrui + " to " + index
                     + " in LRU list: " + app);
             mLruProcesses.add(index, app);
-            app.setLruSeq(mLruSeq);
+            app.setLruSeq(getLruSeqLOSP());
 
             if (isActivity) {
                 nextActivityIndex = index;
@@ -3950,8 +4053,10 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
 
     @GuardedBy("mService")
     @Override
-    public void updateLruProcessLocked(ProcessRecord app, boolean activityChange,
-            ProcessRecord client) {
+    public void updateLruProcessLocked(ProcessRecordInternal appInternal, boolean activityChange,
+            ProcessRecordInternal clientInternal) {
+        final ProcessRecord app = (ProcessRecord) appInternal;
+        final ProcessRecord client = (ProcessRecord) clientInternal;
         final ProcessServiceRecord psr = app.mServices;
         final boolean hasActivity = app.hasActivitiesOrRecentTasks() || psr.hasClientActivities()
                 || psr.isTreatLikeActivity();
@@ -3977,10 +4082,10 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     @GuardedBy({"mService", "mProcLock"})
     private void updateLruProcessLSP(ProcessRecord app, ProcessRecord client,
             boolean hasActivity, boolean hasService) {
-        mLruSeq++;
+        incrementLruSeq();
         final long now = SystemClock.uptimeMillis();
         final ProcessServiceRecord psr = app.mServices;
-        app.setLastActivityTime(now);
+        mService.mProcessStateController.setLastActivityTime(app, now);
 
         // First a quick reject: if the app is already at the position we will
         // put it, then there is nothing to do.
@@ -4142,7 +4247,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             }
         }
 
-        app.setLruSeq(mLruSeq);
+        app.setLruSeq(getLruSeqLOSP());
 
         // Key of the indices array holds the current index of the process in the LRU list and the
         // value is a boolean indicating whether the process is an activity process or not.
@@ -4158,27 +4263,28 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         for (int j = psr.numberOfConnections() - 1; j >= 0; j--) {
             ConnectionRecord cr = psr.getConnectionAt(j);
             if (cr.binding != null && !cr.serviceDead && cr.binding.service != null
-                    && cr.binding.service.app != null
-                    && cr.binding.service.app.getLruSeq() != mLruSeq
+                    && cr.binding.service.getHostProcess() != null
+                    && cr.binding.service.getHostProcess().getLruSeq() != getLruSeqLOSP()
                     && cr.notHasFlag(Context.BIND_REDUCTION_FLAGS)
-                    && !cr.binding.service.app.isPersistent()) {
-                if (cr.binding.service.app.mServices.hasClientActivities()) {
+                    && !cr.binding.service.getHostProcess().isPersistent()) {
+                if (cr.binding.service.getHostProcess().mServices.hasClientActivities()) {
                     if (nextActivityIndex >= 0) {
-                        indices.append(offerLruProcessInternalLSP(cr.binding.service.app, now,
+                        indices.append(offerLruProcessInternalLSP(
+                                cr.binding.service.getHostProcess(), now,
                                 "service connection", cr, app), true);
                     }
                 } else {
-                    indices.append(offerLruProcessInternalLSP(cr.binding.service.app, now,
-                            "service connection", cr, app), false);
+                    indices.append(offerLruProcessInternalLSP(cr.binding.service.getHostProcess(),
+                            now, "service connection", cr, app), false);
                 }
             }
         }
         final ProcessProviderRecord ppr = app.getProviders();
         for (int j = ppr.numberOfProviderConnections() - 1; j >= 0; j--) {
             ContentProviderRecord cpr = ppr.getProviderConnectionAt(j).provider;
-            if (cpr.proc != null && cpr.proc.getLruSeq() != mLruSeq
-                    && !cpr.proc.isPersistent()) {
-                indices.append(offerLruProcessInternalLSP(cpr.proc, now,
+            if (cpr.mProc != null && cpr.mProc.getLruSeq() != getLruSeqLOSP()
+                    && !cpr.mProc.isPersistent()) {
+                indices.append(offerLruProcessInternalLSP(cpr.mProc, now,
                         "provider reference", cpr, app), false);
             }
         }
@@ -4237,11 +4343,11 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         }
         outInfo.lastTrimLevel = app.mProfile.getTrimMemoryLevel();
         final ProcessRecordInternal state = app;
-        final int procState = state.getCurProcState();
+        final @ProcessState int procState = state.getProcState();
         outInfo.importance = ActivityManager.RunningAppProcessInfo
                                 .procStateToImportanceForTargetSdk(procState, clientTargetSdk);
         if (outInfo.importance == ActivityManager.RunningAppProcessInfo.IMPORTANCE_BACKGROUND) {
-            outInfo.lru = state.getCurAdj();
+            outInfo.lru = state.getOomAdj();
         } else {
             outInfo.lru = 0;
         }
@@ -4272,7 +4378,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 // Generate process state info for running application
                 ActivityManager.RunningAppProcessInfo currApp =
                         new ActivityManager.RunningAppProcessInfo(app.processName,
-                                app.getPid(), app.getPackageList());
+                                app.getPid(), app.getProcessPackageNames());
                 if (app.getPkgDeps() != null) {
                     final int size = app.getPkgDeps().size();
                     currApp.pkgDeps = app.getPkgDeps().toArray(new String[size]);
@@ -4313,8 +4419,9 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     /**
      * Return the reference to the LRU list, call this function for read-only access
      */
+    @Override
     @GuardedBy(anyOf = {"mService", "mProcLock"})
-    ArrayList<ProcessRecord> getLruProcessesLOSP() {
+    public ArrayList<ProcessRecord> getLruProcessesLOSP() {
         return mLruProcesses;
     }
 
@@ -4324,20 +4431,6 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     @GuardedBy({"mService", "mProcLock"})
     ArrayList<ProcessRecord> getLruProcessesLSP() {
         return mLruProcesses;
-    }
-
-    /**
-     * For test only
-     */
-    @VisibleForTesting
-    @GuardedBy({"mService", "mProcLock"})
-    void setLruProcessServiceStartLSP(int pos) {
-        mLruProcessServiceStart = pos;
-    }
-
-    @GuardedBy(anyOf = {"mService", "mProcLock"})
-    int getLruProcessServiceStartLOSP() {
-        return mLruProcessServiceStart;
     }
 
     /**
@@ -4400,18 +4493,13 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     }
 
     @GuardedBy(anyOf = {"mService", "mProcLock"})
-    int getLruSeqLOSP() {
-        return mLruSeq;
-    }
-
-    @GuardedBy(anyOf = {"mService", "mProcLock"})
     MyProcessMap getProcessNamesLOSP() {
         return mProcessNames;
     }
 
     @GuardedBy("mService")
-    void dumpLruListHeaderLocked(PrintWriter pw) {
-        pw.print("  Process LRU list (sorted by oom_adj, "); pw.print(mLruProcesses.size());
+    private void dumpLruListHeaderLocked(@NonNull IndentingPrintWriter pw) {
+        pw.print("Process LRU list (sorted by oom_adj, "); pw.print(mLruProcesses.size());
         pw.print(" total, non-act at ");
         pw.print(mLruProcesses.size() - mLruProcessActivityStart);
         pw.print(", non-svc at ");
@@ -4420,8 +4508,11 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     }
 
     @GuardedBy("mService")
-    private void dumpLruEntryLocked(PrintWriter pw, int index, ProcessRecord proc, String prefix) {
-        pw.print(prefix);
+    /**
+     * Dumps a single LRU process entry with formatted output.
+     */
+    private void dumpLruEntryLocked(@NonNull IndentingPrintWriter pw, int index,
+            ProcessRecord proc) {
         pw.print('#');
         if (index < 10) {
             pw.print(' ');
@@ -4430,7 +4521,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         pw.print(": ");
         pw.print(makeOomAdjString(proc.getSetAdj(), false));
         pw.print(' ');
-        pw.print(makeProcStateString(proc.getCurProcState()));
+        pw.print(procStateToString(proc.getProcState()));
         pw.print(' ');
         ActivityManager.printCapabilitiesSummary(pw, proc.getCurCapability());
         pw.print(' ');
@@ -4468,30 +4559,36 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         pw.println();
     }
 
+    /**
+     * Returns true if there is any LRU process that needs to be dumped.
+     *
+     * @param dumpPackage The package name to filter by, or null to dump all.
+     */
     @GuardedBy("mService")
-    boolean dumpLruLocked(PrintWriter pw, String dumpPackage, String prefix) {
-        final int lruSize = mLruProcesses.size();
-        final String innerPrefix;
-        if (prefix == null) {
-            pw.println("ACTIVITY MANAGER LRU PROCESSES (dumpsys activity lru)");
-            innerPrefix = "  ";
-        } else {
-            boolean haveAny = false;
-            for (int i = lruSize - 1; i >= 0; i--) {
-                final ProcessRecord r = mLruProcesses.get(i);
-                if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
-                    continue;
-                }
-                haveAny = true;
-                break;
-            }
-            if (!haveAny) {
-                return false;
-            }
-            pw.print(prefix);
-            pw.println("Raw LRU list (dumpsys activity lru):");
-            innerPrefix = prefix + "  ";
+    private boolean needDumpLruLocked(@Nullable String dumpPackage) {
+        if (mLruProcesses.isEmpty()) {
+            return false;
         }
+
+        if (dumpPackage == null) {
+            return true;
+        }
+        for (int i = mLruProcesses.size() - 1; i >= 0; i--) {
+            final ProcessRecord r = mLruProcesses.get(i);
+            if (r.getPkgList().containsKey(dumpPackage)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Dumps the LRU process list, categorized into Activities, Services, and Other.
+     */
+    @GuardedBy("mService")
+    void dumpLruLocked(@NonNull IndentingPrintWriter pw, String dumpPackage) {
+        final int lruSize = mLruProcesses.size();
         int i;
         boolean first = true;
         for (i = lruSize - 1; i >= mLruProcessActivityStart; i--) {
@@ -4500,11 +4597,10 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 continue;
             }
             if (first) {
-                pw.print(innerPrefix);
                 pw.println("Activities:");
                 first = false;
             }
-            dumpLruEntryLocked(pw, i, r, innerPrefix);
+            dumpLruEntryLocked(pw, i, r);
         }
         first = true;
         for (; i >= mLruProcessServiceStart; i--) {
@@ -4513,11 +4609,10 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 continue;
             }
             if (first) {
-                pw.print(innerPrefix);
                 pw.println("Services:");
                 first = false;
             }
-            dumpLruEntryLocked(pw, i, r, innerPrefix);
+            dumpLruEntryLocked(pw, i, r);
         }
         first = true;
         for (; i >= 0; i--) {
@@ -4526,102 +4621,157 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                 continue;
             }
             if (first) {
-                pw.print(innerPrefix);
                 pw.println("Other:");
                 first = false;
             }
-            dumpLruEntryLocked(pw, i, r, innerPrefix);
+            dumpLruEntryLocked(pw, i, r);
         }
-        return true;
     }
 
     @GuardedBy({"mService", "mProcLock"})
     void dumpProcessesLSP(FileDescriptor fd, PrintWriter pw, String[] args,
             int opti, boolean dumpAll, String dumpPackage, int dumpAppId) {
+        final IndentingPrintWriter ipw = (pw instanceof IndentingPrintWriter)
+                ? (IndentingPrintWriter) pw : new IndentingPrintWriter(pw, "  ");
         boolean needSep = false;
         int numPers = 0;
 
-        pw.println("ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)");
+        ipw.println("ACTIVITY MANAGER RUNNING PROCESSES (dumpsys activity processes)");
 
         if (dumpAll || dumpPackage != null) {
             final int numOfNames = mProcessNames.getMap().size();
-            for (int ip = 0; ip < numOfNames; ip++) {
-                SparseArray<ProcessRecord> procs = mProcessNames.getMap().valueAt(ip);
-                for (int ia = 0, size = procs.size(); ia < size; ia++) {
-                    ProcessRecord r = procs.valueAt(ia);
-                    if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
-                        continue;
-                    }
-                    if (!needSep) {
-                        pw.println("  All known processes:");
-                        needSep = true;
-                    }
-                    pw.print(r.isPersistent() ? "  *PERS*" : "  *APP*");
-                    pw.print(" UID "); pw.print(procs.keyAt(ia));
-                    pw.print(" "); pw.println(r);
-                    r.dump(pw, "    ");
-                    if (r.isPersistent()) {
-                        numPers++;
+            ipw.increaseIndent();
+            try {
+                for (int ip = 0; ip < numOfNames; ip++) {
+                    SparseArray<ProcessRecord> procs = mProcessNames.getMap().valueAt(ip);
+                    for (int ia = 0, size = procs.size(); ia < size; ia++) {
+                        ProcessRecord r = procs.valueAt(ia);
+                        if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
+                            continue;
+                        }
+                        if (!needSep) {
+                            ipw.println("All known processes:");
+                            needSep = true;
+                        }
+                        ipw.print(r.isPersistent() ? "*PERS*" : "*APP*");
+                        ipw.print(" UID ");
+                        ipw.print(procs.keyAt(ia));
+                        ipw.print(" ");
+                        ipw.println(r);
+
+                        ipw.increaseIndent();
+                        try {
+                            r.dump(ipw);
+                        } finally {
+                            ipw.decreaseIndent();
+                        }
+                        if (r.isPersistent()) {
+                            numPers++;
+                        }
                     }
                 }
+            } finally {
+                ipw.decreaseIndent();
             }
         }
 
         if (mIsolatedProcesses.size() > 0) {
             boolean printed = false;
-            for (int i = 0, size = mIsolatedProcesses.size(); i < size; i++) {
-                ProcessRecord r = mIsolatedProcesses.valueAt(i);
-                if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
-                    continue;
-                }
-                if (!printed) {
-                    if (needSep) {
-                        pw.println();
+            ipw.increaseIndent();
+            try {
+                for (int i = 0, size = mIsolatedProcesses.size(); i < size; i++) {
+                    ProcessRecord r = mIsolatedProcesses.valueAt(i);
+                    if (dumpPackage != null && !r.getPkgList().containsKey(dumpPackage)) {
+                        continue;
                     }
-                    pw.println("  Isolated process list (sorted by uid):");
-                    printed = true;
-                    needSep = true;
+                    if (!printed) {
+                        if (needSep) {
+                            ipw.println();
+                        }
+                        ipw.println("Isolated process list (sorted by uid):");
+                        printed = true;
+                        needSep = true;
+                    }
+
+                    ipw.increaseIndent();
+                    try {
+                        ipw.print("Isolated #");
+                        ipw.print(i);
+                        ipw.print(": ");
+                        ipw.println(r);
+                    } finally {
+                        ipw.decreaseIndent();
+                    }
                 }
-                pw.print("    Isolated #"); pw.print(i); pw.print(": ");
-                pw.println(r);
+            } finally {
+                ipw.decreaseIndent();
             }
         }
 
-        needSep = mService.dumpActiveInstruments(pw, dumpPackage, needSep);
+        ipw.increaseIndent();
+        needSep = mService.dumpActiveInstruments(ipw, dumpPackage, needSep);
+        ipw.decreaseIndent();
 
-        if (dumpOomLocked(fd, pw, needSep, args, opti, dumpAll, dumpPackage, false)) {
-            needSep = true;
+        ipw.increaseIndent();
+        try {
+            if (dumpOomLocked(ipw, needSep, dumpPackage)) {
+                needSep = true;
+            }
+        } finally {
+            ipw.decreaseIndent();
         }
 
         if (mActiveUids.size() > 0) {
-            needSep |= mActiveUids.dump(pw, dumpPackage, dumpAppId,
-                    "UID states:", needSep);
+            ipw.increaseIndent();
+            needSep |= mActiveUids.dump(ipw, dumpPackage, dumpAppId, needSep);
+            ipw.decreaseIndent();
         }
 
         if (dumpAll) {
-            needSep |= mService.mUidObserverController.dumpValidateUids(pw,
+            ipw.increaseIndent();
+            needSep |= mService.mUidObserverController.dumpValidateUids(ipw,
                     dumpPackage, dumpAppId, "UID validation:", needSep);
+            ipw.decreaseIndent();
         }
 
         if (needSep) {
-            pw.println();
+            ipw.println();
         }
-        if (dumpLruLocked(pw, dumpPackage, "  ")) {
+        if (needDumpLruLocked(dumpPackage)) {
+            ipw.increaseIndent();
+            ipw.println("Raw LRU list (dumpsys activity lru):");
+            ipw.increaseIndent();
+            dumpLruLocked(ipw, dumpPackage);
+            ipw.decreaseIndent();
+            ipw.decreaseIndent();
             needSep = true;
         }
 
         if (getLruSizeLOSP() > 0) {
             if (needSep) {
-                pw.println();
+                ipw.println();
             }
-            dumpLruListHeaderLocked(pw);
-            dumpProcessOomList(pw, mService, mLruProcesses, "    ", "Proc", "PERS", false,
-                    dumpPackage);
+
+            ipw.increaseIndent();
+            try {
+                dumpLruListHeaderLocked(ipw);
+                ipw.increaseIndent();
+                try {
+                    dumpProcessOomList(ipw, mService, mLruProcesses, "Proc", "PERS", false,
+                            dumpPackage);
+                } finally {
+                    ipw.decreaseIndent();
+                }
+            } finally {
+                ipw.decreaseIndent();
+            }
             needSep = true;
         }
 
-        mService.dumpOtherProcessesInfoLSP(fd, pw, dumpAll, dumpPackage, dumpAppId, numPers,
+        ipw.increaseIndent();
+        mService.dumpOtherProcessesInfoLSP(fd, ipw, dumpAll, dumpPackage, dumpAppId, numPers,
                 needSep);
+        ipw.decreaseIndent();
     }
 
     @GuardedBy({"mService", "mProcLock"})
@@ -4697,7 +4847,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                         if (adj != 0) {
                             return adj;
                         }
-                        final int procState = object2.first.getSetProcState()
+                        final @ProcessState int procState = object2.first.getSetProcState()
                                 - object1.first.getSetProcState();
                         if (procState != 0) {
                             return procState;
@@ -4754,8 +4904,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             } else if (psr.hasForegroundServices()) {
                 proto.write(ProcessOomProto.SERVICES, true);
             }
-            proto.write(ProcessOomProto.STATE,
-                    makeProcStateProtoEnum(state.getCurProcState()));
+            proto.write(ProcessOomProto.STATE, processStateAmToProto(state.getProcState()));
             proto.write(ProcessOomProto.TRIM_MEMORY_LEVEL, r.mProfile.getTrimMemoryLevel());
             r.dumpDebug(proto, ProcessOomProto.PROC);
             proto.write(ProcessOomProto.ADJ_TYPE, state.getAdjType());
@@ -4775,27 +4924,16 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             }
             if (inclDetails) {
                 long detailToken = proto.start(ProcessOomProto.DETAIL);
-                proto.write(ProcessOomProto.Detail.MAX_ADJ, state.getMaxAdj());
-                proto.write(ProcessOomProto.Detail.CUR_RAW_ADJ, state.getCurRawAdj());
-                proto.write(ProcessOomProto.Detail.SET_RAW_ADJ, state.getSetRawAdj());
-                proto.write(ProcessOomProto.Detail.CUR_ADJ, state.getCurAdj());
-                proto.write(ProcessOomProto.Detail.SET_ADJ, state.getSetAdj());
-                proto.write(ProcessOomProto.Detail.CURRENT_STATE,
-                        makeProcStateProtoEnum(state.getCurProcState()));
-                proto.write(ProcessOomProto.Detail.SET_STATE,
-                        makeProcStateProtoEnum(state.getSetProcState()));
-                writeProcessCapabilitiesListToProto(proto, state.getCurCapability());
+                state.writeDetailToProto(proto);
+
                 proto.write(ProcessOomProto.Detail.LAST_PSS, DebugUtils.sizeValueToString(
-                        r.mProfile.getLastPss() * 1024, new StringBuilder()));
+                        r.mProfile.getLastPss() * BYTES_IN_KB, new StringBuilder()));
                 proto.write(ProcessOomProto.Detail.LAST_SWAP_PSS, DebugUtils.sizeValueToString(
-                        r.mProfile.getLastSwapPss() * 1024, new StringBuilder()));
+                        r.mProfile.getLastSwapPss() * BYTES_IN_KB, new StringBuilder()));
                 // TODO(b/296454553): This proto field should be replaced with last cached RSS once
                 // AppProfiler is no longer collecting PSS.
                 proto.write(ProcessOomProto.Detail.LAST_CACHED_PSS, DebugUtils.sizeValueToString(
-                        r.mProfile.getLastCachedPss() * 1024, new StringBuilder()));
-                proto.write(ProcessOomProto.Detail.CACHED, state.isCached());
-                proto.write(ProcessOomProto.Detail.EMPTY, state.isEmpty());
-                proto.write(ProcessOomProto.Detail.HAS_ABOVE_CLIENT, psr.isHasAboveClient());
+                        r.mProfile.getLastCachedPss() * BYTES_IN_KB, new StringBuilder()));
 
                 if (state.getSetProcState() >= ActivityManager.PROCESS_STATE_SERVICE) {
                     long lastCpuTime = r.mProfile.mLastCpuTime.get();
@@ -4818,9 +4956,9 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         return true;
     }
 
-    private static boolean dumpProcessOomList(PrintWriter pw,
+    private static boolean dumpProcessOomList(@NonNull IndentingPrintWriter pw,
             ActivityManagerService service, List<ProcessRecord> origList,
-            String prefix, String normalLabel, String persistentLabel,
+            String normalLabel, String persistentLabel,
             boolean inclDetails, String dumpPackage) {
 
         ArrayList<Pair<ProcessRecord, Integer>> list = sortProcessOomList(origList, dumpPackage);
@@ -4863,8 +5001,6 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             } else {
                 foreground = ' ';
             }
-            String procState = makeProcStateString(state.getCurProcState());
-            pw.print(prefix);
             pw.print(r.isPersistent() ? persistentLabel : normalLabel);
             pw.print(" #");
             int num = (origList.size() - 1) - list.get(i).second;
@@ -4879,7 +5015,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             pw.print('/');
             pw.print(foreground);
             pw.print('/');
-            pw.print(procState);
+            pw.print(procStateToString(state.getProcState()));
             pw.print(' ');
             ActivityManager.printCapabilitiesSummary(pw, state.getCurCapability());
             pw.print(' ');
@@ -4891,82 +5027,76 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             pw.print(" (");
             pw.print(state.getAdjType());
             pw.println(')');
-            if (state.getAdjSource() != null || state.getAdjTarget() != null) {
-                pw.print(prefix);
-                pw.print("    ");
-                if (state.getAdjTarget() instanceof ComponentName) {
-                    pw.print(((ComponentName) state.getAdjTarget()).flattenToShortString());
-                } else if (state.getAdjTarget() != null) {
-                    pw.print(state.getAdjTarget().toString());
-                } else {
-                    pw.print("{null}");
-                }
-                pw.print("<=");
-                if (state.getAdjSource() instanceof ProcessRecord) {
-                    pw.print("Proc{");
-                    pw.print(((ProcessRecord) state.getAdjSource()).toShortString());
-                    pw.println("}");
-                } else if (state.getAdjSource() != null) {
-                    pw.println(state.getAdjSource().toString());
-                } else {
-                    pw.println("{null}");
-                }
-            }
-            if (inclDetails) {
-                pw.print(prefix);
-                pw.print("    ");
-                pw.print("oom: max="); pw.print(state.getMaxAdj());
-                pw.print(" curRaw="); pw.print(state.getCurRawAdj());
-                pw.print(" setRaw="); pw.print(state.getSetRawAdj());
-                pw.print(" cur="); pw.print(state.getCurAdj());
-                pw.print(" set="); pw.println(state.getSetAdj());
-                pw.print(prefix);
-                pw.print("    ");
-                pw.print("state: cur="); pw.print(makeProcStateString(state.getCurProcState()));
-                pw.print(" set="); pw.print(makeProcStateString(state.getSetProcState()));
-                // These values won't be collected if the flag is enabled.
-                if (service.mAppProfiler.isProfilingPss()) {
-                    pw.print(" lastPss=");
-                    DebugUtils.printSizeValue(pw, r.mProfile.getLastPss() * 1024);
-                    pw.print(" lastSwapPss=");
-                    DebugUtils.printSizeValue(pw, r.mProfile.getLastSwapPss() * 1024);
-                    pw.print(" lastCachedPss=");
-                    DebugUtils.printSizeValue(pw, r.mProfile.getLastCachedPss() * 1024);
-                } else {
-                    pw.print(" lastRss=");
-                    DebugUtils.printSizeValue(pw, r.mProfile.getLastRss() * 1024);
-                    pw.print(" lastCachedRss=");
-                    DebugUtils.printSizeValue(pw, r.mProfile.getLastCachedRss() * 1024);
-                }
-                pw.println();
-                pw.print(prefix);
-                pw.print("    ");
-                pw.print("cached="); pw.print(state.isCached());
-                pw.print(" empty="); pw.print(state.isEmpty());
-                pw.print(" hasAboveClient="); pw.println(psr.isHasAboveClient());
 
-                if (state.getSetProcState() >= ActivityManager.PROCESS_STATE_SERVICE) {
-                    long lastCpuTime = r.mProfile.mLastCpuTime.get();
-                    if (lastCpuTime != 0 && uptimeSince > 0) {
-                        long timeUsed = r.mProfile.mCurCpuTime.get() - lastCpuTime;
-                        pw.print(prefix);
-                        pw.print("    ");
-                        pw.print("run cpu over ");
-                        TimeUtils.formatDuration(uptimeSince, pw);
-                        pw.print(" used ");
-                        TimeUtils.formatDuration(timeUsed, pw);
-                        pw.print(" (");
-                        pw.print((timeUsed * 100) / uptimeSince);
-                        pw.println("%)");
+            pw.increaseIndent();
+            pw.increaseIndent();
+            try {
+                if (state.getAdjSource() != null || state.getAdjTarget() != null) {
+                    if (state.getAdjTarget() instanceof ComponentName) {
+                        pw.print(((ComponentName) state.getAdjTarget()).flattenToShortString());
+                    } else if (state.getAdjTarget() != null) {
+                        pw.print(state.getAdjTarget().toString());
+                    } else {
+                        pw.print("{null}");
+                    }
+                    pw.print("<=");
+                    if (state.getAdjSource() instanceof ProcessRecord) {
+                        pw.print("Proc{");
+                        pw.print(((ProcessRecord) state.getAdjSource()).toShortString());
+                        pw.println("}");
+                    } else if (state.getAdjSource() != null) {
+                        pw.println(state.getAdjSource().toString());
+                    } else {
+                        pw.println("{null}");
                     }
                 }
+                if (inclDetails) {
+                    state.dumpDetailedAdj(pw);
+                    pw.print("state: ");
+                    pw.print("cur", procStateToString(state.getProcState()));
+                    pw.print("set", procStateToString(state.getSetProcState()));
+                    // These values won't be collected if the flag is enabled.
+                    if (service.mAppProfiler.isProfilingPss()) {
+                        pw.print(" lastPss=");
+                        DebugUtils.printSizeValue(pw, r.mProfile.getLastPss() * BYTES_IN_KB);
+                        pw.print(" lastSwapPss=");
+                        DebugUtils.printSizeValue(pw, r.mProfile.getLastSwapPss() * BYTES_IN_KB);
+                        pw.print(" lastCachedPss=");
+                        DebugUtils.printSizeValue(pw, r.mProfile.getLastCachedPss() * BYTES_IN_KB);
+                    } else {
+                        pw.print(" lastRss=");
+                        DebugUtils.printSizeValue(pw, r.mProfile.getLastRss() * BYTES_IN_KB);
+                        pw.print(" lastCachedRss=");
+                        DebugUtils.printSizeValue(pw, r.mProfile.getLastCachedRss() * BYTES_IN_KB);
+                    }
+                    pw.println();
+                    pw.print("cached", state.isCached());
+                    pw.print("empty", state.isEmpty());
+                    pw.print("hasAboveClient", psr.hasBindAboveClient()).println();
+
+                    if (state.getSetProcState() >= ActivityManager.PROCESS_STATE_SERVICE) {
+                        long lastCpuTime = r.mProfile.mLastCpuTime.get();
+                        if (lastCpuTime != 0 && uptimeSince > 0) {
+                            long timeUsed = r.mProfile.mCurCpuTime.get() - lastCpuTime;
+                            pw.print("run cpu over ");
+                            TimeUtils.formatDuration(uptimeSince, pw);
+                            pw.print(" used ");
+                            TimeUtils.formatDuration(timeUsed, pw);
+                            pw.print(" (");
+                            pw.print((timeUsed * 100) / uptimeSince);
+                            pw.println("%)");
+                        }
+                    }
+                }
+            } finally {
+                pw.decreaseIndent();
+                pw.decreaseIndent();
             }
         }
         return true;
     }
 
-    private void printOomLevel(PrintWriter pw, String name, int adj) {
-        pw.print("    ");
+    private void printOomLevel(@NonNull IndentingPrintWriter pw, String name, int adj) {
         if (adj >= 0) {
             pw.print(' ');
             if (adj < 10) pw.print(' ');
@@ -4977,43 +5107,51 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
         pw.print(": ");
         pw.print(name);
         pw.print(" (");
-        pw.print(ActivityManagerService.stringifySize(getMemLevel(adj), 1024));
+        pw.print(ActivityManagerService.stringifySize(getMemLevel(adj), BYTES_IN_KB));
         pw.println(")");
     }
 
     @GuardedBy("mService")
-    boolean dumpOomLocked(FileDescriptor fd, PrintWriter pw, boolean needSep, String[] args,
-            int opti, boolean dumpAll, String dumpPackage, boolean inclGc) {
+    boolean dumpOomLocked(@NonNull IndentingPrintWriter pw, boolean needSep, String dumpPackage) {
         if (getLruSizeLOSP() > 0) {
             if (needSep) pw.println();
             needSep = true;
-            pw.println("  OOM levels:");
-            printOomLevel(pw, "SYSTEM_ADJ", SYSTEM_ADJ);
-            printOomLevel(pw, "PERSISTENT_PROC_ADJ", PERSISTENT_PROC_ADJ);
-            printOomLevel(pw, "PERSISTENT_SERVICE_ADJ", PERSISTENT_SERVICE_ADJ);
-            printOomLevel(pw, "FOREGROUND_APP_ADJ", FOREGROUND_APP_ADJ);
-            printOomLevel(pw, "VISIBLE_APP_ADJ", VISIBLE_APP_ADJ);
-            printOomLevel(pw, "PERCEPTIBLE_APP_ADJ", PERCEPTIBLE_APP_ADJ);
-            printOomLevel(pw, "PERCEPTIBLE_MEDIUM_APP_ADJ", PERCEPTIBLE_MEDIUM_APP_ADJ);
-            printOomLevel(pw, "PERCEPTIBLE_LOW_APP_ADJ", PERCEPTIBLE_LOW_APP_ADJ);
-            printOomLevel(pw, "BACKUP_APP_ADJ", BACKUP_APP_ADJ);
-            printOomLevel(pw, "HEAVY_WEIGHT_APP_ADJ", HEAVY_WEIGHT_APP_ADJ);
-            printOomLevel(pw, "SERVICE_ADJ", SERVICE_ADJ);
-            printOomLevel(pw, "HOME_APP_ADJ", HOME_APP_ADJ);
-            printOomLevel(pw, "PREVIOUS_APP_ADJ", PREVIOUS_APP_ADJ);
-            printOomLevel(pw, "SERVICE_B_ADJ", SERVICE_B_ADJ);
-            printOomLevel(pw, "CACHED_APP_MIN_ADJ", CACHED_APP_MIN_ADJ);
-            printOomLevel(pw, "CACHED_APP_MAX_ADJ", CACHED_APP_MAX_ADJ);
+            pw.println("OOM levels:");
+            pw.increaseIndent();
+            try {
+                printOomLevel(pw, "SYSTEM_ADJ", SYSTEM_ADJ);
+                printOomLevel(pw, "PERSISTENT_PROC_ADJ", PERSISTENT_PROC_ADJ);
+                printOomLevel(pw, "PERSISTENT_SERVICE_ADJ", PERSISTENT_SERVICE_ADJ);
+                printOomLevel(pw, "FOREGROUND_APP_ADJ", FOREGROUND_APP_ADJ);
+                printOomLevel(pw, "VISIBLE_APP_ADJ", VISIBLE_APP_ADJ);
+                printOomLevel(pw, "PERCEPTIBLE_APP_ADJ", PERCEPTIBLE_APP_ADJ);
+                printOomLevel(pw, "PERCEPTIBLE_MEDIUM_APP_ADJ", PERCEPTIBLE_MEDIUM_APP_ADJ);
+                printOomLevel(pw, "PERCEPTIBLE_LOW_APP_ADJ", PERCEPTIBLE_LOW_APP_ADJ);
+                printOomLevel(pw, "BACKUP_APP_ADJ", BACKUP_APP_ADJ);
+                printOomLevel(pw, "HEAVY_WEIGHT_APP_ADJ", HEAVY_WEIGHT_APP_ADJ);
+                printOomLevel(pw, "SERVICE_ADJ", SERVICE_ADJ);
+                printOomLevel(pw, "HOME_APP_ADJ", HOME_APP_ADJ);
+                printOomLevel(pw, "PREVIOUS_APP_ADJ", PREVIOUS_APP_ADJ);
+                printOomLevel(pw, "SERVICE_B_ADJ", SERVICE_B_ADJ);
+                printOomLevel(pw, "CACHED_APP_MIN_ADJ", CACHED_APP_MIN_ADJ);
+                printOomLevel(pw, "CACHED_APP_MAX_ADJ", CACHED_APP_MAX_ADJ);
+            } finally {
+                pw.decreaseIndent();
+            }
 
             if (needSep) pw.println();
-            pw.print("  Process OOM control ("); pw.print(getLruSizeLOSP());
+            pw.print("Process OOM control ("); pw.print(getLruSizeLOSP());
             pw.print(" total, non-act at ");
             pw.print(getLruSizeLOSP() - mLruProcessActivityStart);
             pw.print(", non-svc at ");
             pw.print(getLruSizeLOSP() - mLruProcessServiceStart);
             pw.println("):");
-            dumpProcessOomList(pw, mService, mLruProcesses,
-                    "    ", "Proc", "PERS", true, dumpPackage);
+            pw.increaseIndent();
+            try {
+                dumpProcessOomList(pw, mService, mLruProcesses, "Proc", "PERS", true, dumpPackage);
+            } finally {
+                pw.decreaseIndent();
+            }
             needSep = true;
         }
 
@@ -5119,7 +5257,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     @GuardedBy({"mService", "mProcessChangeLock"})
     private ProcessChangeItem enqueueProcessChangeItemLocked(int pid, int uid) {
         int i = mPendingProcessChanges.size() - 1;
-        ActivityManagerService.ProcessChangeItem item = null;
+        ProcessChangeItem item = null;
         while (i >= 0) {
             item = mPendingProcessChanges.get(i);
             if (item.pid == pid) {
@@ -5140,7 +5278,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                     Slog.i(TAG_PROCESS_OBSERVERS, "Retrieving available item: " + item);
                 }
             } else {
-                item = new ActivityManagerService.ProcessChangeItem();
+                item = new ProcessChangeItem();
                 if (DEBUG_PROCESS_OBSERVERS) {
                     Slog.i(TAG_PROCESS_OBSERVERS, "Allocating new item: " + item);
                 }
@@ -5177,10 +5315,6 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     }
 
     void dispatchProcessStarted(ProcessRecord app, int pid) {
-        if (!android.app.Flags.enableProcessObserverBroadcastOnProcessStarted()) {
-            Slog.i(TAG, "ProcessObserver broadcast disabled");
-            return;
-        }
         synchronized (mProcessObservers) {
             int i = mProcessObservers.beginBroadcast();
             while (i > 0) {
@@ -5283,6 +5417,19 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                                 PlatformCompatCache.getInstance()
                                         .onApplicationInfoChanged(ai);
                             }
+                            // Service fields rarely matter, but if we're restarting an app's
+                            // service when it has no running activities, we're using these cached
+                            // ones, and they have to be up to date.
+                            if (updateAmsServiceAppinfo()) {
+                                for (int j = app.mServices.numberOfRunningServices() - 1; j >= 0;
+                                        j--) {
+                                    final ServiceRecord sr = app.mServices.getRunningServiceAt(j);
+                                    if (ai.packageName.equals(sr.appInfo.packageName)) {
+                                        sr.appInfo = ai;
+                                        sr.serviceInfo.applicationInfo = ai;
+                                    }
+                                }
+                            }
                             app.getThread().scheduleApplicationInfoChanged(ai);
                             targetProcesses.add(app.getWindowProcessController());
                         }
@@ -5329,7 +5476,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
      * if not running
      */
     @GuardedBy(anyOf = {"mService", "mProcLock"})
-    int getUidProcStateLOSP(int uid) {
+    @ProcessState int getUidProcStateLOSP(int uid) {
         UidRecordInternal uidRec = mActiveUids.get(uid);
         return uidRec == null ? PROCESS_STATE_NONEXISTENT : uidRec.getCurProcState();
     }
@@ -5409,24 +5556,24 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     }
 
     /**
-     * Increments the {@link UidRecord#curProcStateSeq} for all uids using global seq counter
-     * {@link ProcessList#mProcStateSeqCounter} and checks if any uid is coming
-     * from background to foreground or vice versa and if so, notifies the app if it needs to block.
+     * Notifies applications about potential network access changes after the process state
+     * sequence has been incremented.
+     * <p>This method checks if any UID is transitioning between background and foreground states
+     * and, if so, notifies the corresponding application if network access might be blocked.
+     * This logic is triggered via a callback from the
+     * {@link com.android.server.am.psc.OomAdjuster}.
+     *
+     * @param activeUids The set of UIDs whose proc state sequence was just incremented.
      */
-    @VisibleForTesting
     @GuardedBy(anyOf = {"mService", "mProcLock"})
-    void incrementProcStateSeqAndNotifyAppsLOSP(ActiveUids activeUids) {
-        for (int i = activeUids.size() - 1; i >= 0; --i) {
-            final UidRecord uidRec = activeUids.valueAt(i);
-            uidRec.curProcStateSeq = getNextProcStateSeq();
-        }
+    void notifyProcStateChangedForNetworkLOSP(ActiveUidsInternal activeUids) {
         if (mService.mConstants.mNetworkAccessTimeoutMs <= 0) {
             return;
         }
         // Used for identifying which uids need to block for network.
         ArrayList<Integer> blockingUids = null;
         for (int i = activeUids.size() - 1; i >= 0; --i) {
-            final UidRecord uidRec = activeUids.valueAt(i);
+            final UidRecord uidRec = (UidRecord) activeUids.valueAt(i);
             // If the network is not restricted for uid, then nothing to do here.
             if (!mService.mInjector.isNetworkRestrictedForUid(uidRec.getUid())) {
                 continue;
@@ -5482,16 +5629,12 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
                                 + uidRec);
                     }
                     if (uidRec != null) {
-                        thread.setNetworkBlockSeq(uidRec.curProcStateSeq);
+                        thread.setNetworkBlockSeq(uidRec.getCurProcStateSeq());
                     }
                 } catch (RemoteException ignored) {
                 }
             }
         }
-    }
-
-    long getNextProcStateSeq() {
-        return ++mProcStateSeqCounter;
     }
 
     /**
@@ -5610,7 +5753,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             final long nowElapsed = SystemClock.elapsedRealtime();
             uidRec.forEachProcess(app -> {
                 if (TextUtils.equals(app.info.packageName, packageName)) {
-                    app.setBackgroundRestricted(restricted);
+                    app.mService.mProcessStateController.setBackgroundRestricted(app, restricted);
                     if (restricted) {
                         mAppsInBackgroundRestricted.add(app);
                         final long future = killAppIfBgRestrictedAndCachedIdleLocked(
@@ -5641,11 +5784,11 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
      * be killed or it has been killed.
      */
     @GuardedBy("mService")
-    long killAppIfBgRestrictedAndCachedIdleLocked(ProcessRecord app, long nowElapsed) {
+    long killAppIfBgRestrictedAndCachedIdleLocked(ProcessRecordInternal app, long nowElapsed) {
         final UidRecordInternal uidRec = app.getUidRecord();
         final long lastCachedTime = app.getLastCachedTime();
         if (!mService.mConstants.mKillBgRestrictedAndCachedIdle
-                || app.isKilled() || app.getThread() == null || uidRec == null || !uidRec.isIdle()
+                || app.isKilled() || !app.isProcessRunning() || uidRec == null || !uidRec.isIdle()
                 || !app.isCached() || !app.isBackgroundRestricted()
                 || lastCachedTime == 0) {
             return 0;
@@ -5704,11 +5847,28 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
     }
 
     /**
-     * Called by ActivityManagerService when it decides to kill an application process.
+     * Called by ActivityManagerService when it decides to kill an application process except ANR.
      */
     @GuardedBy("mService")
-    void noteAppKill(final ProcessRecord app, final @Reason int reason,
-            final @SubReason int subReason, final String msg) {
+    void noteAppKill(
+            final ProcessRecord app,
+            final @Reason int reason,
+            final @SubReason int subReason,
+            final String msg) {
+        noteAppKill(app, reason, subReason, msg, /* anrInfo= */ null);
+    }
+
+    /**
+     * Called by ActivityManagerService when it decides to kill an application process if reason is
+     * ANR.
+     */
+    @GuardedBy("mService")
+    void noteAppKill(
+            final ProcessRecord app,
+            final @Reason int reason,
+            final @SubReason int subReason,
+            final String msg,
+            @Nullable ApplicationExitInfo.AnrInfo anrInfo) {
         if (DEBUG_PROCESSES) {
             Slog.i(TAG, "note: " + app + " is being killed, reason: "
                     + ApplicationExitInfo.reasonCodeToString(reason) + ", sub-reason: "
@@ -5719,7 +5879,7 @@ public final class ProcessList implements ProcessStateController.ProcessLruUpdat
             mDyingProcesses.put(app.processName, app.uid, app);
             app.setDyingPid(app.getPid());
         }
-        mAppExitInfoTracker.scheduleNoteAppKill(app, reason, subReason, msg);
+        mAppExitInfoTracker.scheduleNoteAppKill(app, reason, subReason, msg, anrInfo);
     }
 
     @GuardedBy("mService")

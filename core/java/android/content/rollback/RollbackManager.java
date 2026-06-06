@@ -16,6 +16,7 @@
 
 package android.content.rollback;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -40,7 +41,6 @@ import java.util.List;
  * upgrade.
  *
  * @see PackageInstaller.SessionParams#setEnableRollback(boolean)
- * @hide
  */
 @SystemApi
 @SystemService(Context.ROLLBACK_SERVICE)
@@ -59,14 +59,12 @@ public final class RollbackManager {
      *
      * Flag type: {@code long}
      * Namespace: NAMESPACE_ROLLBACK_BOOT
-     *
-     * @hide
      */
     @TestApi
     public static final String PROPERTY_ROLLBACK_LIFETIME_MILLIS =
             "rollback_lifetime_in_millis";
 
-    /** {@hide} */
+    @Hide
     public RollbackManager(Context context, IRollbackManager binder) {
         mCallerPackageName = context.getPackageName();
         mBinder = binder;
@@ -139,9 +137,8 @@ public final class RollbackManager {
 
     /**
      * Status result of committing a rollback.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "STATUS_", value = {
             STATUS_SUCCESS,
             STATUS_FAILURE,
@@ -220,8 +217,6 @@ public final class RollbackManager {
      * in the middle of the install process.
      *
      * @throws SecurityException if the caller does not have appropriate permissions.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.TEST_MANAGE_ROLLBACKS)
     @TestApi
@@ -241,8 +236,6 @@ public final class RollbackManager {
      *
      * @param packageName the name of the package to expire data for.
      * @throws SecurityException if the caller does not have appropriate permissions.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.TEST_MANAGE_ROLLBACKS)
     @TestApi
@@ -262,8 +255,6 @@ public final class RollbackManager {
      *
      * @param millis number of milliseconds to block the RollbackManager for
      * @throws SecurityException if the caller does not have appropriate permissions.
-     *
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.TEST_MANAGE_ROLLBACKS)
     @TestApi

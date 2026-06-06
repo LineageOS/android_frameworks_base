@@ -17,12 +17,11 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.filterfw.core.Frame;
 import android.filterfw.core.Program;
 
-/**
- * @hide
- */
+@Hide
 public class NativeProgram extends Program {
 
     private int nativeProgramId;

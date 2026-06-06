@@ -15,6 +15,7 @@
  */
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemService;
@@ -36,9 +37,7 @@ public class HardwarePropertiesManager {
 
     private final IHardwarePropertiesManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "DEVICE_TEMPERATURE_" }, value = {
             DEVICE_TEMPERATURE_CPU,
@@ -48,9 +47,7 @@ public class HardwarePropertiesManager {
     })
     public @interface DeviceTemperatureType {}
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "TEMPERATURE_" }, value = {
             TEMPERATURE_CURRENT,
@@ -98,7 +95,7 @@ public class HardwarePropertiesManager {
     /** Calling app context. */
     private final Context mContext;
 
-    /** @hide */
+    @Hide
     public HardwarePropertiesManager(Context context, IHardwarePropertiesManager service) {
         mContext = context;
         mService = service;

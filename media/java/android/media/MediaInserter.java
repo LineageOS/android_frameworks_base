@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentProviderClient;
 import android.content.ContentValues;
@@ -30,8 +31,8 @@ import java.util.List;
  * A MediaScanner helper class which enables us to do lazy insertion on the
  * given provider. This class manages buffers internally and flushes when they
  * are full. Note that you should call flushAll() after using this class.
- * {@hide}
  */
+@Hide
 public class MediaInserter {
     private final HashMap<Uri, List<ContentValues>> mRowMap =
             new HashMap<Uri, List<ContentValues>>();

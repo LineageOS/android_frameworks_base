@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"展開控點"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"收合控點"</string>
     <string name="print_button" msgid="645164566271246268">"列印"</string>
+    <string name="setup_button" msgid="323390526074568450">"設定"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"儲存為 PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"列印選項已展開"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"列印選項已收合"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"很抱歉，無法執行這項操作。請再試一次。"</string>
     <string name="print_error_retry" msgid="1426421728784259538">"重試"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"這台印表機目前無法使用。"</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"必須完成設定，才能使用這部印表機。"</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"無法顯示預覽畫面"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"正在準備預覽…"</string>
 </resources>

@@ -31,7 +31,9 @@ import kotlinx.coroutines.flow.filterNotNull
 
 @SysUISingleton
 class FakeDeviceEntryFaceAuthRepository @Inject constructor() : DeviceEntryFaceAuthRepository {
-    override val isAuthenticated = MutableStateFlow(false)
+    private val listeners: MutableList<DeviceEntryFaceAuthRepository.FaceAuthRepositoryListener> =
+        mutableListOf()
+    override val isCurrentUserAuthenticated = MutableStateFlow(false)
     override val canRunFaceAuth = MutableStateFlow(false)
     private val _authenticationStatus = MutableStateFlow<FaceAuthenticationStatus?>(null)
     override val authenticationStatus: Flow<FaceAuthenticationStatus> =
@@ -39,6 +41,7 @@ class FakeDeviceEntryFaceAuthRepository @Inject constructor() : DeviceEntryFaceA
 
     fun setAuthenticationStatus(status: FaceAuthenticationStatus) {
         _authenticationStatus.value = status
+        listeners.forEach { it.onAuthenticationStatusChanged(status) }
     }
 
     private val _detectionStatus = MutableStateFlow<FaceDetectionStatus?>(null)
@@ -47,6 +50,7 @@ class FakeDeviceEntryFaceAuthRepository @Inject constructor() : DeviceEntryFaceA
 
     fun setDetectionStatus(status: FaceDetectionStatus) {
         _detectionStatus.value = status
+        listeners.forEach { it.onDetectionStatusChanged(status) }
     }
 
     private val _isLockedOut = MutableStateFlow(false)
@@ -73,6 +77,18 @@ class FakeDeviceEntryFaceAuthRepository @Inject constructor() : DeviceEntryFaceA
     override fun cancel() {
         _isAuthRunning.value = false
         runningAuthRequest.value = null
+    }
+
+    override fun registerListener(
+        listener: DeviceEntryFaceAuthRepository.FaceAuthRepositoryListener
+    ) {
+        listeners.add(listener)
+    }
+
+    override fun unregisterListener(
+        listener: DeviceEntryFaceAuthRepository.FaceAuthRepositoryListener
+    ) {
+        listeners.remove(listener)
     }
 }
 

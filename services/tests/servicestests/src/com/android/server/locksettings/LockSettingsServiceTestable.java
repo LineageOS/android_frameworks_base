@@ -19,49 +19,64 @@ package com.android.server.locksettings;
 import static org.mockito.Mockito.mock;
 
 import android.app.IActivityManager;
-import android.app.admin.DeviceStateCache;
+import android.app.admin.DevicePolicyManagerInternal;
+import android.app.supervision.SupervisionManagerInternal;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.UserInfo;
 import android.hardware.authsecret.IAuthSecret;
 import android.os.Handler;
-import android.os.Parcel;
 import android.os.Process;
-import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.storage.IStorageManager;
-import android.security.keystore.KeyPermanentlyInvalidatedException;
 import android.service.gatekeeper.IGateKeeperService;
 
-import com.android.internal.widget.LockscreenCredential;
 import com.android.server.ServiceThread;
 import com.android.server.StorageManagerInternal;
 import com.android.server.locksettings.SyntheticPasswordManager.SyntheticPassword;
 import com.android.server.locksettings.recoverablekeystore.RecoverableKeyStoreManager;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.security.authenticationpolicy.SecureLockDeviceServiceInternal;
 
-import java.io.FileNotFoundException;
 import java.security.KeyStore;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 
 public class LockSettingsServiceTestable extends LockSettingsService {
-    private Intent mSavedFrpNotificationIntent = null;
-    private UserHandle mSavedFrpNotificationUserHandle = null;
-    private String mSavedFrpNotificationPermission = null;
+
+    private static class BroadcastRecord {
+        public final Intent intent;
+        public final UserHandle userHandle;
+        public final String permission;
+
+        BroadcastRecord(Intent intent, UserHandle userHandle, String permission) {
+            this.intent = intent;
+            this.userHandle = userHandle;
+            this.permission = permission;
+        }
+    }
+
+    private final List<BroadcastRecord> mBroadcastRecords = new ArrayList<>();
 
     public static class MockInjector extends LockSettingsService.Injector {
 
         private LockSettingsStorage mLockSettingsStorage;
         private final LockSettingsStrongAuth mStrongAuth;
+        private final SynchronizedStrongAuthTracker mStrongAuthTracker;
         private IActivityManager mActivityManager;
         private IStorageManager mStorageManager;
         private StorageManagerInternal mStorageManagerInternal;
         private SyntheticPasswordManager mSpManager;
+        private SupervisionManagerInternal mSupervisionManagerInternal;
         private FakeGsiService mGsiService;
         private RecoverableKeyStoreManager mRecoverableKeyStoreManager;
+        private SecureLockDeviceServiceInternal mSecureLockDeviceServiceInternal;
         private UserManagerInternal mUserManagerInternal;
-        private DeviceStateCache mDeviceStateCache;
+        private DevicePolicyManagerInternal mDevicePolicyManagerInternal;
         private Duration mTimeSinceBoot;
+        private KeyStore mKeyStore;
+        Runnable mInvalidateLockoutEndTimeCacheMock;
 
         public boolean mIsHeadlessSystemUserMode = false;
 
@@ -69,25 +84,35 @@ public class LockSettingsServiceTestable extends LockSettingsService {
                 Context context,
                 LockSettingsStorage storage,
                 LockSettingsStrongAuth strongAuth,
+                SynchronizedStrongAuthTracker strongAuthTracker,
                 IActivityManager activityManager,
                 IStorageManager storageManager,
                 StorageManagerInternal storageManagerInternal,
                 SyntheticPasswordManager spManager,
+                SupervisionManagerInternal supervisionManagerInternal,
                 FakeGsiService gsiService,
                 RecoverableKeyStoreManager recoverableKeyStoreManager,
                 UserManagerInternal userManagerInternal,
-                DeviceStateCache deviceStateCache) {
+                DevicePolicyManagerInternal devicePolicyManagerInternal,
+                SecureLockDeviceServiceInternal secureLockDeviceServiceInternal,
+                KeyStore keyStore,
+                Runnable invalidateLockoutEndTimeCacheMock) {
             super(context);
             mLockSettingsStorage = storage;
             mStrongAuth = strongAuth;
+            mStrongAuthTracker = strongAuthTracker;
             mActivityManager = activityManager;
             mStorageManager = storageManager;
             mStorageManagerInternal = storageManagerInternal;
             mSpManager = spManager;
+            mSupervisionManagerInternal = supervisionManagerInternal;
             mGsiService = gsiService;
             mRecoverableKeyStoreManager = recoverableKeyStoreManager;
             mUserManagerInternal = userManagerInternal;
-            mDeviceStateCache = deviceStateCache;
+            mDevicePolicyManagerInternal = devicePolicyManagerInternal;
+            mSecureLockDeviceServiceInternal = secureLockDeviceServiceInternal;
+            mKeyStore = keyStore;
+            mInvalidateLockoutEndTimeCacheMock = invalidateLockoutEndTimeCacheMock;
         }
 
         @Override
@@ -107,7 +132,7 @@ public class LockSettingsServiceTestable extends LockSettingsService {
 
         @Override
         public SynchronizedStrongAuthTracker getStrongAuthTracker() {
-            return mock(SynchronizedStrongAuthTracker.class);
+            return mStrongAuthTracker;
         }
 
         @Override
@@ -116,8 +141,8 @@ public class LockSettingsServiceTestable extends LockSettingsService {
         }
 
         @Override
-        public DeviceStateCache getDeviceStateCache() {
-            return mDeviceStateCache;
+        public DevicePolicyManagerInternal getDevicePolicyManagerInternal() {
+            return mDevicePolicyManagerInternal;
         }
 
         @Override
@@ -131,8 +156,14 @@ public class LockSettingsServiceTestable extends LockSettingsService {
         }
 
         @Override
-        public SyntheticPasswordManager getSyntheticPasswordManager(LockSettingsStorage storage) {
+        public SyntheticPasswordManager getSyntheticPasswordManager(
+                LockSettingsStorage storage, KeyStore keyStore) {
             return mSpManager;
+        }
+
+        @Override
+        public SecureLockDeviceServiceInternal getSecureLockDeviceServiceInternal() {
+            return mSecureLockDeviceServiceInternal;
         }
 
         @Override
@@ -165,6 +196,11 @@ public class LockSettingsServiceTestable extends LockSettingsService {
             return mIsHeadlessSystemUserMode;
         }
 
+        @Override
+        public KeyStore getKeyStore() {
+            return mKeyStore;
+        }
+
         void setTimeSinceBoot(Duration time) {
             mTimeSinceBoot = time;
         }
@@ -176,6 +212,16 @@ public class LockSettingsServiceTestable extends LockSettingsService {
             }
             return super.getTimeSinceBoot();
         }
+
+        @Override
+        public void invalidateLockoutEndTimeCache() {
+            mInvalidateLockoutEndTimeCacheMock.run();
+        }
+
+        @Override
+        public SupervisionManagerInternal getSupervisionManagerInternal() {
+            return mSupervisionManagerInternal;
+        }
     }
 
     protected LockSettingsServiceTestable(
@@ -185,39 +231,6 @@ public class LockSettingsServiceTestable extends LockSettingsService {
         super(injector);
         mGateKeeperService = gatekeeper;
         mAuthSecretService = authSecretService;
-    }
-
-    @Override
-    protected void tieProfileLockToParent(int profileUserId, int parentUserId,
-            LockscreenCredential password) {
-        Parcel parcel = Parcel.obtain();
-        parcel.writeParcelable(password, 0);
-        mStorage.writeChildProfileLock(profileUserId, parcel.marshall());
-        parcel.recycle();
-    }
-
-    @Override
-    protected LockscreenCredential getDecryptedPasswordForTiedProfile(int userId)
-            throws FileNotFoundException, KeyPermanentlyInvalidatedException {
-        byte[] storedData = mStorage.readChildProfileLock(userId);
-        if (storedData == null) {
-            throw new FileNotFoundException("Child profile lock file not found");
-        }
-        try {
-            if (mGateKeeperService.getSecureUserId(userId) == 0) {
-                throw new KeyPermanentlyInvalidatedException();
-            }
-        } catch (RemoteException e) {
-            // shouldn't happen.
-        }
-        Parcel parcel = Parcel.obtain();
-        try {
-            parcel.unmarshall(storedData, 0, storedData.length);
-            parcel.setDataPosition(0);
-            return (LockscreenCredential) parcel.readParcelable(null);
-        } finally {
-            parcel.recycle();
-        }
     }
 
     @Override
@@ -238,26 +251,63 @@ public class LockSettingsServiceTestable extends LockSettingsService {
 
     @Override
     void sendBroadcast(Intent intent, UserHandle userHandle, String permission) {
-        mSavedFrpNotificationIntent = intent;
-        mSavedFrpNotificationUserHandle = userHandle;
-        mSavedFrpNotificationPermission = permission;
+        mBroadcastRecords.add(new BroadcastRecord(intent, userHandle, permission));
     }
 
+    private BroadcastRecord getLastBroadcast(String action) {
+        for (int i = mBroadcastRecords.size() - 1; i >= 0; i--) {
+            BroadcastRecord record = mBroadcastRecords.get(i);
+            if (action.equals(record.intent.getAction())) {
+                return record;
+            }
+        }
+        return null;
+    }
+
+
     String getSavedFrpNotificationPermission() {
-        return mSavedFrpNotificationPermission;
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.permission : null;
     }
 
     UserHandle getSavedFrpNotificationUserHandle() {
-        return mSavedFrpNotificationUserHandle;
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.userHandle : null;
     }
 
     Intent getSavedFrpNotificationIntent() {
-        return mSavedFrpNotificationIntent;
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_MAIN_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.intent : null;
     }
 
     void clearRecordedFrpNotificationData() {
-        mSavedFrpNotificationIntent = null;
-        mSavedFrpNotificationPermission = null;
-        mSavedFrpNotificationUserHandle = null;
+        // Clear all broadcasts for simplicity in testing.
+        mBroadcastRecords.clear();
+    }
+
+    String getSavedUserLockscreenKnowledgeFactorChangedPermission() {
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.permission : null;
+    }
+
+    UserHandle getSavedUserLockscreenKnowledgeFactorChangedUserHandle() {
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.userHandle : null;
+    }
+
+    Intent getSavedUserLockscreenKnowledgeFactorChangedIntent() {
+        BroadcastRecord record = getLastBroadcast(
+                Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED);
+        return record != null ? record.intent : null;
+    }
+
+    void clearRecordedLockCredentialChangedData() {
+        // Clear all broadcasts for simplicity in testing.
+        mBroadcastRecords.clear();
     }
 }

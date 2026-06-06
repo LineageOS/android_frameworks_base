@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.os.Build;
@@ -54,7 +55,7 @@ public final class SystemUpdateInfo implements Parcelable {
      */
     public static final int SECURITY_PATCH_STATE_TRUE = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "SECURITY_PATCH_STATE_" }, value = {
             SECURITY_PATCH_STATE_FALSE,
@@ -82,14 +83,14 @@ public final class SystemUpdateInfo implements Parcelable {
         mSecurityPatchState = in.readInt();
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public static SystemUpdateInfo of(long receivedTime) {
         return receivedTime == -1
                 ? null : new SystemUpdateInfo(receivedTime, SECURITY_PATCH_STATE_UNKNOWN);
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public static SystemUpdateInfo of(long receivedTime, boolean isSecurityPatch) {
         return receivedTime == -1 ? null : new SystemUpdateInfo(receivedTime,
@@ -128,7 +129,7 @@ public final class SystemUpdateInfo implements Parcelable {
                 }
             };
 
-    /** @hide */
+    @Hide
     public void writeToXml(TypedXmlSerializer out, String tag) throws IOException {
         out.startTag(null, tag);
         out.attributeLong(null, ATTR_RECEIVED_TIME, mReceivedTime);
@@ -137,7 +138,7 @@ public final class SystemUpdateInfo implements Parcelable {
         out.endTag(null, tag);
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public static SystemUpdateInfo readFromXml(TypedXmlPullParser parser) {
         // If an OTA has been applied (build fingerprint has changed), discard stale info.

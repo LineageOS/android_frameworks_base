@@ -18,6 +18,7 @@ package android.widget;
 
 import static com.android.internal.util.Preconditions.checkState;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.INotificationManager;
 import android.app.ITransientNotificationCallback;
@@ -28,6 +29,7 @@ import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.os.UserHandle;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -45,9 +47,8 @@ import java.lang.ref.WeakReference;
 
 /**
  * Class responsible for toast presentation inside app's process and in system UI.
- *
- * @hide
  */
+@Hide
 public class ToastPresenter {
     private static final String TAG = "ToastPresenter";
     private static final String WINDOW_TITLE = "Toast";
@@ -320,8 +321,11 @@ public class ToastPresenter {
         //   2. getInstance() caches the instance for the process even if we pass a different
         //      context to it. This is problematic for multi-user because callers can pass a context
         //      created via Context.createContextAsUser().
-        final AccessibilityManager accessibilityManager = new AccessibilityManager(context,
-                    mAccessibilityManagerService, context.getUserId());
+        final AccessibilityManager accessibilityManager = new AccessibilityManager(
+                context,
+                mAccessibilityManagerService,
+                context.createContextAsUser(UserHandle.CURRENT, 0).getUserId()
+        );
 
         if (!accessibilityManager.isEnabled()) {
             accessibilityManager.removeClient();

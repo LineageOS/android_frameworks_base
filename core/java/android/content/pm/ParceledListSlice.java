@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -29,16 +30,15 @@ import java.util.List;
  * multiple transactions if needed.
  *
  * @see BaseParceledListSlice
- *
- * @hide
  */
+@Hide
 public class ParceledListSlice<T extends Parcelable> extends BaseParceledListSlice<T> {
     @UnsupportedAppUsage
     public ParceledListSlice(List<T> list) {
         super(list);
     }
 
-    private ParceledListSlice(Parcel in, ClassLoader loader) {
+    protected ParceledListSlice(Parcel in, ClassLoader loader) {
         super(in, loader);
     }
 

@@ -18,10 +18,10 @@ package com.android.wm.shell.flicker.splitscreen
 
 import android.platform.test.annotations.Presubmit
 import android.tools.NavBar
-import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
+import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import androidx.test.filters.FlakyTest
 import androidx.test.filters.RequiresDevice
 import com.android.wm.shell.flicker.splitscreen.benchmark.SwitchBackToSplitFromAnotherAppBenchmark
@@ -69,8 +69,8 @@ class SwitchBackToSplitFromAnotherAppTest(override val flicker: FlickerTest) :
     fun primaryAppBoundsIsVisibleAtEnd() =
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             primaryApp,
-            landscapePosLeft = tapl.isTablet,
-            portraitPosTop = false
+            landscapePosLeft = tapl.launcherProcessInfo.isLargeScreen,
+            portraitPosTop = false,
         )
 
     @Presubmit
@@ -78,8 +78,8 @@ class SwitchBackToSplitFromAnotherAppTest(override val flicker: FlickerTest) :
     fun secondaryAppBoundsIsVisibleAtEnd() =
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             secondaryApp,
-            landscapePosLeft = !tapl.isTablet,
-            portraitPosTop = true
+            landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
+            portraitPosTop = true,
         )
 
     @Presubmit

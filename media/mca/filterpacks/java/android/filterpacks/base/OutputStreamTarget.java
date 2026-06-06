@@ -17,6 +17,7 @@
 
 package android.filterpacks.base;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -26,9 +27,7 @@ import java.io.OutputStream;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 
-/**
- * @hide
- */
+@Hide
 public class OutputStreamTarget extends Filter {
 
     @GenerateFieldPort(name = "stream")

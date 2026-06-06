@@ -16,6 +16,8 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
+
 import java.io.FilterInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -26,9 +28,8 @@ import javax.crypto.Mac;
  * An input stream filter that applies a MAC to the data passing through it. At
  * the end of the data that should be authenticated, the tag can be calculated.
  * After that, the stream should not be used.
- *
- * @hide
  */
+@Hide
 public class MacAuthenticatedInputStream extends FilterInputStream {
     private final Mac mMac;
 

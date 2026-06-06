@@ -17,23 +17,21 @@
 package com.android.systemui.qs.panels.domain.interactor
 
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.plugins.qs.QSFactory
 import com.android.systemui.qs.pipeline.shared.QSPipelineFlagsRepository
 import com.android.systemui.qs.pipeline.shared.TileSpec
-import kotlinx.coroutines.flow.first
+import com.android.systemui.qs.tileimpl.LegacyQSFactoryImpl
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 
-/**
- * Given a list of tiles, it determines which of those are unavailable.
- */
+/** Given a list of tiles, it determines which of those are unavailable. */
 @SysUISingleton
 class TilesAvailabilityInteractor
 @Inject
 constructor(
-        private val newTilesAvailabilityInteractor: NewTilesAvailabilityInteractor,
-        private val qsFactoryImpl: QSFactory,
-        private val qsPipelineFlagsRepository: QSPipelineFlagsRepository,
-){
+    private val newTilesAvailabilityInteractor: NewTilesAvailabilityInteractor,
+    private val qsFactoryImpl: LegacyQSFactoryImpl,
+    private val qsPipelineFlagsRepository: QSPipelineFlagsRepository,
+) {
     /**
      * Checks a list of tiles and returns which are unavailable. If there's no availability
      * interactor (or the new tiles flag is off), it will construct an instance of the tile to check
@@ -42,16 +40,16 @@ constructor(
      */
     suspend fun getUnavailableTiles(platformTilesToCheck: Iterable<TileSpec>): Set<TileSpec> {
         check(platformTilesToCheck.all { it is TileSpec.PlatformTileSpec })
-        val newTilesAvailability = if (qsPipelineFlagsRepository.tilesEnabled) {
-            newTilesAvailabilityInteractor.newTilesAvailable.first()
-        } else {
-            emptyMap()
-        }
-        return (platformTilesToCheck.minus(newTilesAvailability.keys).filterNot {
-            val tile = qsFactoryImpl.createTile(it.spec)
-            (tile?.isAvailable ?: false).also {
-                tile?.destroy()
+        val newTilesAvailability =
+            if (qsPipelineFlagsRepository.tilesEnabled) {
+                newTilesAvailabilityInteractor.newTilesAvailable.first()
+            } else {
+                emptyMap()
             }
-        } + newTilesAvailability.filterNot { it.value }.keys).toSet()
+        return (platformTilesToCheck.minus(newTilesAvailability.keys).filterNot {
+                val tile = qsFactoryImpl.createTile(it.spec)
+                (tile?.isAvailable ?: false).also { tile?.destroy() }
+            } + newTilesAvailability.filterNot { it.value }.keys)
+            .toSet()
     }
 }

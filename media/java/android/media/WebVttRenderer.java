@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.text.Layout.Alignment;
@@ -39,7 +40,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Vector;
 
-/** @hide */
+@Hide
 public class WebVttRenderer extends SubtitleController.Renderer {
     private final Context mContext;
 
@@ -68,7 +69,7 @@ public class WebVttRenderer extends SubtitleController.Renderer {
     }
 }
 
-/** @hide */
+@Hide
 class TextTrackCueSpan {
     long mTimestampMs;
     boolean mEnabled;
@@ -92,10 +93,10 @@ class TextTrackCueSpan {
 }
 
 /**
- * @hide
  *
  * Extract all text without style, but with timestamp spans.
  */
+@Hide
 class UnstyledTextExtractor implements Tokenizer.OnTokenListener {
     StringBuilder mLine = new StringBuilder();
     Vector<TextTrackCueSpan[]> mLines = new Vector<TextTrackCueSpan[]>();
@@ -163,10 +164,10 @@ class UnstyledTextExtractor implements Tokenizer.OnTokenListener {
 }
 
 /**
- * @hide
  *
  * Tokenizer tokenizes the WebVTT Cue Text into tags and data
  */
+@Hide
 class Tokenizer {
     private static final String TAG = "Tokenizer";
     private TokenizerPhase mPhase;
@@ -245,7 +246,7 @@ class Tokenizer {
                 mHandledLen++;
             if (mHandledLen < mLine.length()) {
                 String[] parts;
-                /**
+                /*
                  * Collect annotations and end-tags to closing >.  Collect tag
                  * name to closing bracket or next white-space.
                  */
@@ -338,7 +339,7 @@ class Tokenizer {
     }
 }
 
-/** @hide */
+@Hide
 class TextTrackRegion {
     final static int SCROLL_VALUE_NONE      = 300;
     final static int SCROLL_VALUE_SCROLL_UP = 301;
@@ -376,7 +377,7 @@ class TextTrackRegion {
     }
 }
 
-/** @hide */
+@Hide
 class TextTrackCue extends SubtitleTrack.Cue {
     final static int WRITING_DIRECTION_HORIZONTAL  = 100;
     final static int WRITING_DIRECTION_VERTICAL_RL = 101;
@@ -564,9 +565,8 @@ class TextTrackCue extends SubtitleTrack.Cue {
 
 /**
  *  Supporting July 10 2013 draft version
- *
- *  @hide
  */
+@Hide
 class WebVttParser {
     private static final String TAG = "WebVttParser";
     private Phase mPhase;
@@ -972,13 +972,13 @@ class WebVttParser {
     }
 }
 
-/** @hide */
+@Hide
 interface WebVttCueListener {
     void onCueParsed(TextTrackCue cue);
     void onRegionParsed(TextTrackRegion region);
 }
 
-/** @hide */
+@Hide
 class WebVttTrack extends SubtitleTrack implements WebVttCueListener {
     private static final String TAG = "WebVttTrack";
 
@@ -1110,9 +1110,8 @@ class WebVttTrack extends SubtitleTrack implements WebVttCueListener {
 
 /**
  * Widget capable of rendering WebVTT captions.
- *
- * @hide
  */
+@Hide
 class WebVttRenderingWidget extends ViewGroup implements SubtitleTrack.RenderingWidget {
     private static final boolean DEBUG = false;
 

@@ -28,12 +28,14 @@ import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneTransitionLayoutImpl
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
+import com.android.compose.animation.scene.content.state.TransitionState
 
 /** An overlay defined in a [SceneTransitionLayout]. */
 @Stable
 internal class Overlay(
     override val key: OverlayKey,
     layoutImpl: SceneTransitionLayoutImpl,
+    currentTransitionStates: () -> List<List<TransitionState>>,
     content: @Composable InternalContentScope.() -> Unit,
     actions: Map<UserAction.Resolved, UserActionResult>,
     zIndex: Float,
@@ -42,7 +44,18 @@ internal class Overlay(
     isModal: Boolean,
     effectFactory: OverscrollFactory,
     alwaysCompose: Boolean,
-) : Content(key, layoutImpl, content, actions, zIndex, globalZIndex, effectFactory, alwaysCompose) {
+) :
+    Content(
+        key,
+        layoutImpl,
+        currentTransitionStates,
+        content,
+        actions,
+        zIndex,
+        globalZIndex,
+        effectFactory,
+        alwaysCompose,
+    ) {
     var alignment by mutableStateOf(alignment)
     var isModal by mutableStateOf(isModal)
 

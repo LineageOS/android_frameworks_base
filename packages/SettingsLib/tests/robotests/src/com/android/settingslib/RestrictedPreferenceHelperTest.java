@@ -22,6 +22,9 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.atMostOnce;
 import static org.mockito.Mockito.doReturn;
@@ -30,6 +33,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.app.Activity;
 import android.app.admin.Authority;
 import android.app.admin.DeviceAdminAuthority;
 import android.app.admin.DevicePolicyIdentifiers;
@@ -42,6 +46,7 @@ import android.app.admin.RoleAuthority;
 import android.app.admin.SystemAuthority;
 import android.app.admin.UnknownAuthority;
 import android.app.admin.flags.Flags;
+import android.app.supervision.SupervisionManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -49,12 +54,9 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
-import android.platform.test.annotations.RequiresFlagsDisabled;
-import android.platform.test.annotations.RequiresFlagsEnabled;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.platform.test.flag.junit.FlagsParameterization;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.provider.Settings;
 import android.view.View;
 import android.widget.TextView;
 
@@ -81,9 +83,6 @@ public class RestrictedPreferenceHelperTest {
     }
 
     @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
-
-    @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock
@@ -96,11 +95,17 @@ public class RestrictedPreferenceHelperTest {
     private DevicePolicyResourcesManager mDevicePolicyResourcesManager;
     @Mock
     private RestrictedTopLevelPreference mRestrictedTopLevelPreference;
+    @Mock
+    private UserManager mUserManager;
 
     private final String mPackage = "test.pkg";
     private final ComponentName mAdmin = new ComponentName("admin", "adminclass");
     private final Authority mAdvancedProtectionAuthority = new SystemAuthority(
             ADVANCED_PROTECTION_SYSTEM_ENTITY);
+
+    private final EnforcingAdmin mSupervisionAdmin = new EnforcingAdmin("package.test",
+            new SystemAuthority(SupervisionManager.SUPERVISION_SYSTEM_ENTITY),
+            UserHandle.of(UserHandle.myUserId()), mAdmin);
 
     private PreferenceViewHolder mViewHolder;
     private RestrictedPreferenceHelper mHelper;
@@ -116,26 +121,13 @@ public class RestrictedPreferenceHelperTest {
                 .getResources();
         doReturn(mDevicePolicyManager).when(mContext)
                 .getSystemService(DevicePolicyManager.class);
+        doReturn(mUserManager).when(mContext).getSystemService(Context.USER_SERVICE);
+        SupervisionManager mockSupervisionManager = mock(SupervisionManager.class);
+        doReturn(mockSupervisionManager).when(mContext).getSystemService(SupervisionManager.class);
+        when(mockSupervisionManager.isSupervisionEnabled()).thenReturn(true);
+        when(mUserManager.hasBaseUserRestriction(anyString(), any())).thenReturn(false);
         mViewHolder = PreferenceViewHolder.createInstanceForTests(mock(View.class));
         mHelper = new RestrictedPreferenceHelper(mContext, mPreference, null);
-    }
-
-    @RequiresFlagsDisabled(android.security.Flags.FLAG_AAPM_API)
-    @Test
-    public void bindPreference_disabled_shouldDisplayDisabledSummary() {
-        final TextView summaryView = mock(TextView.class, RETURNS_DEEP_STUBS);
-        when(mViewHolder.itemView.findViewById(android.R.id.summary))
-                .thenReturn(summaryView);
-        when(summaryView.getContext().getText(R.string.disabled_by_admin_summary_text))
-                .thenReturn("test");
-        when(mDevicePolicyResourcesManager.getString(any(), any())).thenReturn("test");
-
-        mHelper.useAdminDisabledSummary(true);
-        mHelper.setDisabledByAdmin(new RestrictedLockUtils.EnforcedAdmin());
-        mHelper.onBindViewHolder(mViewHolder);
-
-        verify(summaryView).setText("test");
-        verify(summaryView, never()).setVisibility(View.GONE);
     }
 
     @Test
@@ -151,7 +143,6 @@ public class RestrictedPreferenceHelperTest {
         verify(summaryView, never()).setVisibility(View.GONE);
     }
 
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_AAPM_API)
     @Test
     public void bindPreference_disabled_byAdvancedProtection_shouldKeepExistingSummary() {
         final TextView summaryView = mock(TextView.class, RETURNS_DEEP_STUBS);
@@ -176,7 +167,52 @@ public class RestrictedPreferenceHelperTest {
         verify(summaryView, never()).setVisibility(View.VISIBLE);
     }
 
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_AAPM_API)
+    @Test
+    @EnableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void bindPreference_disabled_bySupervision_shouldKeepExistingSummary() {
+        final TextView summaryView = mock(TextView.class, RETURNS_DEEP_STUBS);
+        final String userRestriction = UserManager.DISALLOW_UNINSTALL_APPS;
+
+        when(mViewHolder.itemView.findViewById(android.R.id.summary))
+                .thenReturn(summaryView);
+
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                .thenReturn(mockInfo);
+
+        summaryView.setText("existing summary");
+        mHelper.useAdminDisabledSummary(true);
+        mHelper.setUserRestriction(userRestriction);
+        mHelper.setDisabledByEnforcingAdmin(mSupervisionAdmin);
+        mHelper.onBindViewHolder(mViewHolder);
+
+        verify(summaryView, atMostOnce()).setText(any()); // To set it to existing summary
+        verify(summaryView, never()).setVisibility(View.VISIBLE);
+    }
+
+    @Test
+    @DisableFlags(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void bindPreference_disabled_bySupervision_flagDisabled_shouldDisplayDisabledSummary() {
+        final TextView summaryView = mock(TextView.class, RETURNS_DEEP_STUBS);
+        final String userRestriction = UserManager.DISALLOW_UNINSTALL_APPS;
+
+        when(mViewHolder.itemView.findViewById(android.R.id.summary))
+                .thenReturn(summaryView);
+        when(mContext.getString(R.string.disabled_by_admin_summary_text))
+                .thenReturn("test");
+        when(mDevicePolicyResourcesManager.getString(any(), any())).thenReturn("test");
+
+        summaryView.setText("existing summary");
+        mHelper.useAdminDisabledSummary(true);
+        mHelper.setUserRestriction(userRestriction);
+        mHelper.setDisabledByEnforcingAdmin(mSupervisionAdmin);
+        mHelper.onBindViewHolder(mViewHolder);
+
+        verify(summaryView).setText("test");
+        verify(summaryView, never()).setVisibility(View.GONE);
+    }
+
     @Test
     public void bindPreference_disabled_byAdmin_shouldDisplayDisabledSummary() {
         final TextView summaryView = mock(TextView.class, RETURNS_DEEP_STUBS);
@@ -226,6 +262,27 @@ public class RestrictedPreferenceHelperTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    public void setDisabledByAdmin_nullRestriction_restrictionNotUpdated() {
+        mHelper.setDisabledByAdmin(new RestrictedLockUtils.EnforcedAdmin());
+
+        assertThat(mHelper.mRestriction).isNull();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    public void setDisabledByAdmin_updatesRestriction() {
+        final String restriction = "some_restriction";
+        RestrictedLockUtils.EnforcedAdmin enforcedAdmin =
+                new RestrictedLockUtils.EnforcedAdmin(/* component */ null, restriction,
+                        /* userHandle */ null);
+        mHelper.setDisabledByAdmin(enforcedAdmin);
+
+        assertThat(mHelper.mRestriction.isUserRestriction()).isTrue();
+        assertThat(mHelper.mRestriction.getRestriction()).isEqualTo(restriction);
+    }
+
+    @Test
     public void setDisabledByAdmin_TopLevelRestrictedPreference_shouldNotDisablePreference() {
         mHelper = new RestrictedPreferenceHelper(mContext,
                 mRestrictedTopLevelPreference, /* attrs= */ null);
@@ -257,7 +314,6 @@ public class RestrictedPreferenceHelperTest {
         assertThat(mHelper.isDisabledByAdmin()).isTrue();
     }
 
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_AAPM_API)
     @Test
     public void setDisabledByAdmin_previousAndCurrentAdminsAreTheSame_returnsFalse() {
         RestrictedLockUtils.EnforcedAdmin enforcedAdmin =
@@ -269,7 +325,6 @@ public class RestrictedPreferenceHelperTest {
         assertThat(mHelper.setDisabledByAdmin(enforcedAdmin)).isFalse();
     }
 
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_AAPM_API)
     @Test
     public void setDisabledByAdmin_previousAndCurrentAdminsAreDifferent_returnsTrue() {
         RestrictedLockUtils.EnforcedAdmin enforcedAdmin1 =
@@ -295,7 +350,6 @@ public class RestrictedPreferenceHelperTest {
         verify(mPreference).setEnabled(false);
     }
 
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_AAPM_API)
     @Test
     public void isRestrictionEnforcedByAdvancedProtection_notEnforced_returnsFalse() {
         final Authority[] allNonAdvancedProtectionAuthorities = new Authority[] {
@@ -322,7 +376,6 @@ public class RestrictedPreferenceHelperTest {
         }
     }
 
-    @RequiresFlagsEnabled(android.security.Flags.FLAG_AAPM_API)
     @Test
     public void isRestrictionEnforcedByAdvancedProtection_enforced_returnsTrue() {
         final EnforcingAdmin advancedProtectionEnforcingAdmin = new EnforcingAdmin(mPackage,
@@ -393,6 +446,20 @@ public class RestrictedPreferenceHelperTest {
 
     @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
     @Test
+    public void checkAdminRestrictionEnforced_userRestriction_disabledBySupervision() {
+        final String restriction = "restriction";
+        final PolicyEnforcementInfo policyEnforcementInfo = new PolicyEnforcementInfo(
+                List.of(mSupervisionAdmin));
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(restriction,
+                UserHandle.myUserId())).thenReturn(policyEnforcementInfo);
+        mHelper.setAdminPolicyRestriction(restriction);
+
+        assertThat(mHelper.checkAdminRestrictionEnforced()).isEqualTo(mSupervisionAdmin);
+        assertThat(mHelper.isDisabledByAdmin()).isTrue();
+    }
+
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @Test
     public void checkRestrictionEnforced_userRestriction_disabledByAdmin() {
         final String restriction = "restriction";
         final EnforcingAdmin admin = new EnforcingAdmin(mPackage, DpcAuthority.DPC_AUTHORITY,
@@ -444,5 +511,134 @@ public class RestrictedPreferenceHelperTest {
         mHelper.checkPolicyAndSetDisabled(restriction, UserHandle.myUserId());
 
         assertThat(mHelper.isDisabledByAdmin()).isTrue();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @EnableFlags(android.app.supervision.flags.Flags
+            .FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void setDisabledByAdmin_bySupervision_prefEnabled_beforeRefactor() {
+        ComponentName supervisionComponent = new ComponentName(
+                "com.google.android.gms.supervision",
+                "com.google.android.gms.kids.account.receiver.ProfileOwnerReceiver");
+        final RestrictedLockUtils.EnforcedAdmin enforcedAdmin =
+                new RestrictedLockUtils.EnforcedAdmin(
+                        supervisionComponent, "restriction", UserHandle.of(UserHandle.myUserId()));
+
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                .thenReturn(mockInfo);
+
+        mHelper.setUserRestriction("restriction");
+        mHelper.setDisabledByAdmin(enforcedAdmin);
+
+        verify(mPreference).setEnabled(true);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_POLICY_TRANSPARENCY_REFACTOR_ENABLED)
+    @EnableFlags(android.app.supervision.flags.Flags
+            .FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void setDisabledByAdmin_bySupervision_prefEnabled_afterRefactor() {
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                .thenReturn(mockInfo);
+
+        mHelper.setUserRestriction("restriction");
+        mHelper.setDisabledByEnforcingAdmin(mSupervisionAdmin);
+
+        verify(mPreference).setEnabled(true);
+    }
+
+    @Test
+    @EnableFlags(
+            android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void performClick_isOverridableBySupervision_startsActivity() {
+        Activity mockActivity = mock(Activity.class);
+        when(mockActivity.canStartActivityForResult()).thenReturn(true);
+        doReturn(mDevicePolicyManager)
+                .when(mockActivity)
+                .getSystemService(DevicePolicyManager.class);
+        doReturn(mUserManager).when(mockActivity).getSystemService(Context.USER_SERVICE);
+        SupervisionManager mockSupervisionManager = mock(SupervisionManager.class);
+        doReturn(mockSupervisionManager)
+                .when(mockActivity)
+                .getSystemService(SupervisionManager.class);
+        when(mockSupervisionManager.isSupervisionEnabled())
+                .thenReturn(true);
+
+        RestrictedPreferenceHelper localHelper =
+                new RestrictedPreferenceHelper(mockActivity, mPreference, null);
+
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                .thenReturn(mockInfo);
+
+        when(mPreference.getKey()).thenReturn("test_key");
+        localHelper.setUserRestriction("restriction");
+
+        boolean result = localHelper.performClick();
+
+        assertThat(result).isTrue();
+        org.mockito.ArgumentCaptor<Intent> intentCaptor =
+                org.mockito.ArgumentCaptor.forClass(Intent.class);
+        verify(mockActivity)
+                .startActivityForResult(
+                        (String) org.mockito.ArgumentMatchers.isNull(),
+                        intentCaptor.capture(),
+                        eq(RestrictedPreferenceHelper.REQUEST_BYPASS_SUPERVISION_RESTRICTION),
+                        (android.os.Bundle) org.mockito.ArgumentMatchers.isNull());
+        Intent intent = intentCaptor.getValue();
+        assertThat(intent.getAction()).isEqualTo(Settings.ACTION_BYPASS_SUPERVISION_RESTRICTION);
+        assertThat(intent.getStringExtra(Settings.EXTRA_SUPERVISION_RESTRICTION))
+                .isEqualTo("restriction");
+        assertThat(intent.getStringExtra(Settings.EXTRA_SUPERVISION_PREFERENCE_KEY))
+                .isEqualTo("test_key");
+    }
+
+    @Test
+    @EnableFlags(
+            android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_SETTINGS_SESSION_UPDATES)
+    public void performClick_isOverridableBySupervision_enforcedOnOtherUser_showsAdminDialog() {
+        Activity mockActivity = mock(Activity.class);
+        when(mockActivity.canStartActivityForResult()).thenReturn(true);
+        doReturn(mDevicePolicyManager)
+                .when(mockActivity)
+                .getSystemService(DevicePolicyManager.class);
+        doReturn(mUserManager).when(mockActivity).getSystemService(Context.USER_SERVICE);
+        SupervisionManager mockSupervisionManager = mock(SupervisionManager.class);
+        doReturn(mockSupervisionManager)
+                .when(mockActivity)
+                .getSystemService(SupervisionManager.class);
+        when(mockSupervisionManager.isSupervisionEnabled()).thenReturn(false);
+
+        RestrictedPreferenceHelper localHelper =
+                new RestrictedPreferenceHelper(mockActivity, mPreference, null);
+
+        PolicyEnforcementInfo mockInfo = mock(PolicyEnforcementInfo.class);
+        when(mockInfo.isOnlyEnforcedBySupervisionSystemEntity()).thenReturn(true);
+        when(mockInfo.isOnlyEnforcedBySupervision()).thenReturn(true);
+        when(mDevicePolicyManager.getEnforcingAdminsForPolicy(any(), anyInt()))
+                .thenReturn(mockInfo);
+
+        when(mPreference.getKey()).thenReturn("test_key");
+        localHelper.setUserRestriction("restriction");
+
+        boolean result = localHelper.performClick();
+
+        assertThat(result).isFalse();
+        verify(mockActivity, never())
+                .startActivityForResult(
+                        (String) any(),
+                        any(),
+                        anyInt(),
+                        (android.os.Bundle) any());
+        verify(mockActivity, never()).startActivity(any(Intent.class));
     }
 }

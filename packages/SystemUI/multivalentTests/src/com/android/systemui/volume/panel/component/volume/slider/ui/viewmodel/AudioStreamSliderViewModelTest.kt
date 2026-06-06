@@ -17,6 +17,7 @@
 package com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel
 
 import android.app.NotificationManager.INTERRUPTION_FILTER_NONE
+import android.content.pm.PackageManager
 import android.graphics.drawable.TestStubDrawable
 import android.media.AudioManager
 import android.platform.test.annotations.EnableFlags
@@ -149,7 +150,6 @@ class AudioStreamSliderViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(com.android.systemui.Flags.FLAG_SHOW_AUDIO_SHARING_SLIDER_IN_VOLUME_PANEL)
     fun slider_media_inAudioSharing() =
         kosmos.runTest {
             val mediaSlider by
@@ -169,7 +169,26 @@ class AudioStreamSliderViewModelTest : SysuiTestCase() {
                 .isEqualTo(
                     Icon.Loaded(
                         drawable = TestStubDrawable(),
-                        res = R.drawable.ic_volume_media_bt,
+                        resId = R.drawable.ic_volume_media_bt,
+                        contentDescription = null,
+                    )
+                )
+        }
+
+    @Test
+    fun slider_media_onDesktop_hasSpeakerIcon() =
+        kosmos.runTest {
+            overrideResource(R.bool.config_enableDesktopAudioUiCustomizations, true)
+
+            val mediaSlider by
+                collectLastValue(kosmos.audioStreamSliderViewModel(AudioManager.STREAM_MUSIC).slider)
+            runCurrent()
+
+            assertThat(mediaSlider!!.icon)
+                .isEqualTo(
+                    Icon.Loaded(
+                        drawable = TestStubDrawable(),
+                        resId = R.drawable.ic_volume_on,
                         contentDescription = null,
                     )
                 )

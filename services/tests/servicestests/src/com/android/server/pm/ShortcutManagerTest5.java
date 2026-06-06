@@ -17,6 +17,14 @@ package com.android.server.pm;
 
 import static com.android.server.pm.shortcutmanagertest.ShortcutManagerTestUtils.set;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.pm.ActivityInfo;
@@ -28,11 +36,15 @@ import android.os.Looper;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.test.filters.SmallTest;
+import androidx.test.runner.AndroidJUnit4;
 
 import com.android.server.LocalServices;
 
 import java.util.List;
 import java.util.Set;
+
+import org.junit.runner.RunWith;
+import org.junit.Test;
 
 /**
  * Unit tests for all the IPackageManager related methods in {@link ShortcutService}.
@@ -42,6 +54,7 @@ import java.util.Set;
  */
 @Presubmit
 @SmallTest
+@RunWith(AndroidJUnit4.class)
 public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
     private ShortcutService mShortcutService;
 
@@ -55,7 +68,7 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
     }
 
     @Override
-    protected void setUp() throws Exception {
+    public void setUp() throws Exception {
         super.setUp();
 
         LocalServices.removeServiceForTest(ShortcutServiceInternal.class);
@@ -66,7 +79,8 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
         mMyUserId = android.os.Process.myUserHandle().getIdentifier();
     }
 
-    public void disabled_testGetPackageUid() {
+    @Test
+    public void testGetPackageUid() {
         assertTrue(mShortcutService.injectGetPackageUid(
                 mMyPackage, mMyUserId) != 0);
 
@@ -74,7 +88,8 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
                 "no.such.package", mMyUserId));
     }
 
-    public void disabled_testGetPackageInfo() {
+    @Test
+    public void testGetPackageInfo() {
         PackageInfo pi = mShortcutService.getPackageInfo(
                 mMyPackage, mMyUserId, /*signature*/ false);
         assertEquals(mMyPackage, pi.packageName);
@@ -92,6 +107,7 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
         assertNull(pi);
     }
 
+    @Test
     public void testGetApplicationInfo() {
         ApplicationInfo ai = mShortcutService.getApplicationInfo(
                 mMyPackage, mMyUserId);
@@ -102,6 +118,7 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
         assertNull(ai);
     }
 
+    @Test
     public void testGetActivityInfoWithMetadata() {
         // Disabled activity
         ActivityInfo ai = mShortcutService.getActivityInfoWithMetadata(
@@ -132,7 +149,8 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
         meta.close();
     }
 
-    public void disabled_testGetInstalledPackages() {
+    @Test
+    public void testGetInstalledPackages() {
         List<PackageInfo> apks = mShortcutService.getInstalledPackages(mMyUserId);
 
         Set<String> expectedPackages = set("com.android.settings", mMyPackage);
@@ -142,6 +160,7 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
         assertEquals(set(), expectedPackages);
     }
 
+    @Test
     public void testGetDefaultMainActivity() {
         ComponentName cn = mShortcutService.injectGetDefaultMainActivity(
                 "com.android.settings", mMyUserId);
@@ -159,6 +178,7 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
                 "no.such.package", mMyUserId));
     }
 
+    @Test
     public void testIsMainActivity() {
         assertTrue(mShortcutService.injectIsMainActivity(
                 ComponentName.unflattenFromString("com.android.settings/.Settings"), mMyUserId));
@@ -174,6 +194,7 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
 
     }
 
+    @Test
     public void testGetMainActivities() {
         assertEquals(1, mShortcutService.injectGetMainActivities(
                 "com.android.settings", mMyUserId).size());
@@ -183,6 +204,7 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
                 mMyPackage, mMyUserId).size());
     }
 
+    @Test
     public void testIsActivityEnabledAndExported() {
         assertTrue(mShortcutService.injectIsActivityEnabledAndExported(
                 ComponentName.unflattenFromString("com.android.settings/.Settings"), mMyUserId));
@@ -202,6 +224,32 @@ public class ShortcutManagerTest5 extends BaseShortcutManagerTest {
                 new ComponentName(mMyPackage, "a.ShortcutDisabled"), mMyUserId));
         assertFalse(mShortcutService.injectIsActivityEnabledAndExported(
                 new ComponentName(mMyPackage, "a.ShortcutUnexported"), mMyUserId));
+    }
 
+    @Test
+    public void testIsEnabled() {
+        ActivityInfo ai = mShortcutService.getActivityInfoWithMetadata(
+            new ComponentName(mMyPackage, "a.Shortcut1"), mMyUserId);
+
+        // Should return true for an existing and enabled activity.
+        assertTrue(mShortcutService.isEnabled(ai, mMyUserId));
+
+        // Should return false for an existing and disabled activity.
+        ai = mShortcutService.getActivityInfoWithMetadata(
+            new ComponentName(mMyPackage, "a.ShortcutDisabled"), mMyUserId);
+        assertFalse(mShortcutService.isEnabled(ai, mMyUserId));
+
+        // Should return false (not throw) for a nonexistent or null activity.
+        ai = mock(ActivityInfo.class);
+        when(ai.getComponentName()).thenReturn(
+                ComponentName.unflattenFromString("com.android.settings/.xxx"));
+        assertFalse(mShortcutService.isEnabled(ai, mMyUserId));
+
+        ai = mock(ActivityInfo.class);
+        when(ai.getComponentName()).thenReturn(
+                ComponentName.unflattenFromString("no.such.package/.xxx"));
+        assertFalse(mShortcutService.isEnabled(ai, mMyUserId));
+
+        assertFalse(mShortcutService.isEnabled(null, mMyUserId));
     }
 }

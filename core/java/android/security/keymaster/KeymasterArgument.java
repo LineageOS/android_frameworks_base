@@ -16,6 +16,7 @@
 
 package android.security.keymaster;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.ParcelFormatException;
@@ -25,8 +26,8 @@ import android.os.ParcelFormatException;
  * <p>
  * Serialization code for this and subclasses must be kept in sync with system/security/keystore
  * and with hardware/libhardware/include/hardware/keymaster_defs.h
- * @hide
  */
+@Hide
 abstract class KeymasterArgument implements Parcelable {
     public final int tag;
 

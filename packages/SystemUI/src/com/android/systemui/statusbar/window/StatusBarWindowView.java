@@ -30,9 +30,11 @@ import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.android.systemui.Flags;
 import com.android.systemui.compose.ComposeInitializer;
-import com.android.systemui.statusbar.core.StatusBarRootModernization;
 import com.android.systemui.statusbar.data.repository.StatusBarConfigurationController;
+
+import java.util.function.Consumer;
 
 /**
  * Status bar view
@@ -47,9 +49,9 @@ public class StatusBarWindowView extends FrameLayout {
     private int mRightInset = 0;
     private int mTopInset = 0;
 
-    private float mTouchDownY = 0;
-
     @Nullable private StatusBarConfigurationController mConfigurationController;
+
+    private Consumer<Boolean> mOnHoverChangeListener;
 
     public StatusBarWindowView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -60,18 +62,14 @@ public class StatusBarWindowView extends FrameLayout {
     public void onAttachedToWindow() {
         super.onAttachedToWindow();
 
-        if (StatusBarRootModernization.isEnabled()) {
-            ComposeInitializer.INSTANCE.onAttachedToWindow(this);
-        }
+        ComposeInitializer.INSTANCE.onAttachedToWindow(this);
     }
 
     @Override
     public void onDetachedFromWindow() {
         super.onDetachedFromWindow();
 
-        if (StatusBarRootModernization.isEnabled()) {
-            ComposeInitializer.INSTANCE.onDetachedFromWindow(this);
-        }
+        ComposeInitializer.INSTANCE.onDetachedFromWindow(this);
     }
 
     /**
@@ -121,4 +119,18 @@ public class StatusBarWindowView extends FrameLayout {
             }
         }
     }
+
+    @Override
+    public boolean restoreDefaultFocus() {
+        if (Flags.disableStatusBarFocusRestoration()) {
+            // Exiting touch mode will restore focus to the first focusable view in this window.
+            // Returning false prevents this focus restoration, which avoids showing focus
+            // outlines on status bar views (like the compose date/time chip) when typing in
+            // other windows. (see b/516390099)
+            return false;
+        }
+
+        return super.restoreDefaultFocus();
+    }
 }
+

@@ -16,6 +16,7 @@
 
 package android.app.search;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.Context;
@@ -30,17 +31,13 @@ import java.util.Objects;
  *    mSearchSession.createSearchSession(searchContext)
  *
  * }</pre>
- *
- * @hide
  */
 @SystemApi
 public final class SearchUiManager {
 
     private final Context mContext;
 
-    /**
-     * @hide
-     */
+    @Hide
     public SearchUiManager(Context context) {
         mContext = Objects.requireNonNull(context);
     }

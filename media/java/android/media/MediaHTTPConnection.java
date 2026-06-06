@@ -18,6 +18,7 @@ package android.media;
 
 import static android.media.MediaPlayer.MEDIA_ERROR_UNSUPPORTED;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.net.InetAddresses;
 import android.os.IBinder;
@@ -41,13 +42,16 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/** @hide */
+@Hide
 public class MediaHTTPConnection extends IMediaHTTPConnection.Stub {
     private static final String TAG = "MediaHTTPConnection";
     private static final boolean VERBOSE = false;
 
     // connection timeout - 30 sec
     private static final int CONNECT_TIMEOUT_MS = 30 * 1000;
+
+    // read timeout - 6 sec
+    private static final int READ_TIMEOUT_MS = 6 * 1000;
 
     @GuardedBy("this")
     @UnsupportedAppUsage
@@ -266,6 +270,7 @@ public class MediaHTTPConnection extends IMediaHTTPConnection.Stub {
                 // instance will cause our read from/write to that connection instance below
                 // to encounter an instanceof IOException.
                 mConnection.setConnectTimeout(CONNECT_TIMEOUT_MS);
+                mConnection.setReadTimeout(READ_TIMEOUT_MS);
 
                 // handle redirects ourselves if we do not allow cross-domain redirect
                 mConnection.setInstanceFollowRedirects(mAllowCrossDomainRedirect);

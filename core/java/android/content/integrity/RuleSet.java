@@ -26,8 +26,6 @@ import java.util.Objects;
 
 /**
  * Immutable data class encapsulating all parameters of a rule set.
- *
- * @hide
  */
 @SystemApi
 public class RuleSet {
@@ -39,13 +37,13 @@ public class RuleSet {
         mRules = Collections.unmodifiableList(rules);
     }
 
-    /** @see Builder#setVersion(String). */
+    /** @see Builder#setVersion(String) */
     @NonNull
     public String getVersion() {
         return mVersion;
     }
 
-    /** @see Builder#addRules(List). */
+    /** @see Builder#addRules(List) */
     @NonNull
     public List<Rule> getRules() {
         return mRules;

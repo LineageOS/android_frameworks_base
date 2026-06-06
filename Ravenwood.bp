@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-// "framework-minus-apex" and "all-updatable-modules-system-stubs" are not
+// "framework-minus-apex" and "all-framework-module-impl" are not
 // visible publicly. We re-export them to Ravenwood in this file.
 
 java_library {
@@ -22,18 +22,13 @@ java_library {
     visibility: ["//frameworks/base/ravenwood"],
 }
 
+// More info in "framework-modules-for-host"
 java_library {
-    name: "all-updatable-modules-system-stubs-for-host",
+    name: "all-modules-for-host",
     installable: false,
-    stem: "all-updatable-modules-system-stubs",
-    static_libs: ["all-updatable-modules-system-stubs"],
-    visibility: ["//frameworks/base/ravenwood"],
-}
-
-java_library {
-    name: "framework-updatable-stubs-module_libs_api-for-host",
-    installable: false,
-    stem: "framework-updatable-stubs-module_libs_api",
-    static_libs: ["framework-updatable-stubs-module_libs_api"],
+    static_libs: [
+        "all-framework-module-impl",
+        "core-libart-for-host",
+    ],
     visibility: ["//frameworks/base/ravenwood"],
 }

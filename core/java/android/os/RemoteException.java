@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.AndroidException;
 
@@ -38,13 +39,13 @@ public class RemoteException extends AndroidException {
         super(message);
     }
 
-    /** @hide */
+    @Hide
     public RemoteException(String message, Throwable cause, boolean enableSuppression,
             boolean writableStackTrace) {
         super(message, cause, enableSuppression, writableStackTrace);
     }
 
-    /** @hide */
+    @Hide
     public RemoteException(Throwable cause) {
         this(cause.getMessage(), cause, true, false);
     }

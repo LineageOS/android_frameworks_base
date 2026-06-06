@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import static android.view.ViewTreeObserver.InternalInsetsInfo.TOUCHABLE_INSETS_REGION;
 import static android.view.WindowManager.LayoutParams.ROTATION_ANIMATION_SEAMLESS;
 import static android.view.WindowManager.LayoutParams.TYPE_NAVIGATION_BAR;
 
@@ -23,6 +24,7 @@ import static com.android.server.wm.SurfaceAnimator.ANIMATION_TYPE_TOKEN_TRANSFO
 
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.graphics.Rect;
 import android.os.HandlerExecutor;
 import android.util.ArrayMap;
 import android.util.Slog;
@@ -172,25 +174,100 @@ class AsyncRotationController extends FadeAnimationController implements Consume
                 // Do not animate movable navigation bar (e.g. 3-buttons mode).
                 if (navigationBarCanMove) return;
             } else if (navigationBarCanMove || mTransitionOp == OP_CHANGE_MAY_SEAMLESS
-                    || mDisplayContent.mTransitionController.mNavigationBarAttachedToApp) {
+                    || mDisplayContent.mTransitionController.mNavigationBarAttachedToAppTarget
+                    != null) {
                 action = Operation.ACTION_SEAMLESS;
             }
             mTargetWindowTokens.put(w.mToken, new Operation(action));
             return;
         }
 
-        final int action = mTransitionOp == OP_CHANGE_MAY_SEAMLESS || w.mForceSeamlesslyRotate
-                ? Operation.ACTION_SEAMLESS : Operation.ACTION_FADE;
+        final int action;
+        if (Transition.extendedSeamlessRotation()) {
+            action = getRotationAction(w);
+        } else {
+            action = mTransitionOp == OP_CHANGE_MAY_SEAMLESS || w.mForceSeamlesslyRotate
+                    ? Operation.ACTION_SEAMLESS : Operation.ACTION_FADE;
+        }
         mTargetWindowTokens.put(w.mToken, new Operation(action));
+    }
+
+    private int getRotationAction(@NonNull WindowState w) {
+        if (w.mForceSeamlesslyRotate) {
+            // Screen decoration.
+            return Operation.ACTION_SEAMLESS;
+        } else if (mTransitionOp == OP_CHANGE_MAY_SEAMLESS) {
+            final InsetsSourceProvider insetProvider = w.getControllableInsetProvider();
+            if ((insetProvider != null && !insetProvider.isClientVisible())) {
+                // No fade animation is needed for system bars that are visually invisible.
+                return Operation.ACTION_SEAMLESS;
+            }
+            return Operation.ACTION_SEAMLESS | Operation.ACTION_FADE;
+        }
+        return Operation.ACTION_FADE;
     }
 
     /** Returns {@code true} if the window token can update rotation independently. */
     static boolean canBeAsync(WindowToken token) {
         final int type = token.windowType;
+        if (Transition.extendedSeamlessRotation()) {
+            if (type <= WindowManager.LayoutParams.LAST_APPLICATION_WINDOW
+                    || type == WindowManager.LayoutParams.TYPE_INPUT_METHOD
+                    || type == WindowManager.LayoutParams.TYPE_WALLPAPER) {
+                return false;
+            }
+            if (type == WindowManager.LayoutParams.TYPE_STATUS_BAR
+                    || type == TYPE_NAVIGATION_BAR
+                    || token.mRoundedCornerOverlay) {
+                return true;
+            }
+            for (int i = token.getChildCount() - 1; i >= 0; i--) {
+                if (mayBeSignificantOnScreen(token.getChildAt(i))) {
+                    return false;
+                }
+            }
+            return true;
+        }
         return type > WindowManager.LayoutParams.LAST_APPLICATION_WINDOW
                 && type != WindowManager.LayoutParams.TYPE_INPUT_METHOD
                 && type != WindowManager.LayoutParams.TYPE_WALLPAPER
                 && type != WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE;
+    }
+
+    /** Returns {@code true} if the window occupies significant space on screen (at least 1/3). */
+    private static boolean mayBeSignificantOnScreen(@NonNull WindowState w) {
+        if ((w.mAttrs.flags & WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) != 0) {
+            // Ignore non-interactable overlay, e.g. PointerLocationView.
+            return false;
+        }
+        if (!w.mWinAnimator.getShown()) {
+            return false;
+        }
+        final Rect displayBounds = w.mDisplayContent.getBounds();
+        final Rect frame = w.getFrame();
+        final Rect intersect = w.mTmpRect;
+        intersect.set(frame);
+        // If the window frame does not intersect with the display or its area is less than 1/3
+        // of the display, then it does not occupy significant space.
+        if (!exceedsOneThirdOfDisplayBounds(intersect, displayBounds)) {
+            return false;
+        }
+        // When TOUCHABLE_INSETS_REGION is used, the window's effective interactive area could be
+        // significantly smaller than its layout frame (e.g., a fullscreen window containing only
+        // a small floating bar).
+        if (w.mTouchableInsets == TOUCHABLE_INSETS_REGION) {
+            intersect.set(w.mGivenTouchableRegion.getBounds());
+            intersect.offset(frame.left, frame.top);
+            return exceedsOneThirdOfDisplayBounds(intersect, displayBounds);
+        }
+        // The frame is large and not a region-limited window.
+        return true;
+    }
+
+    private static boolean exceedsOneThirdOfDisplayBounds(@NonNull Rect inOutRect,
+            @NonNull Rect displayBounds) {
+        return inOutRect.intersect(displayBounds) && inOutRect.width() * inOutRect.height()
+                > displayBounds.width() * displayBounds.height() / 3;
     }
 
     /**
@@ -339,7 +416,7 @@ class AsyncRotationController extends FadeAnimationController implements Consume
             }
             return false;
         }
-        if (mTransitionOp == OP_APP_SWITCH && token.mTransitionController.inTransition()) {
+        if (mTransitionOp == OP_APP_SWITCH && mDisplayContent.inTransition()) {
             final Operation op = mTargetWindowTokens.get(token);
             if (op != null && op.mActions == Operation.ACTION_FADE) {
                 // Defer showing to onTransitionFinished().
@@ -449,11 +526,18 @@ class AsyncRotationController extends FadeAnimationController implements Consume
 
     /** Hides the IME window immediately until it is drawn in new rotation. */
     void hideImeImmediately() {
-        if (mDisplayContent.mInputMethodWindow == null) return;
-        final WindowToken imeWindowToken = mDisplayContent.mInputMethodWindow.mToken;
-        if (isTargetToken(imeWindowToken)) return;
+        final WindowState imeWindow = mDisplayContent.getImeWindow();
+        if (imeWindow == null) {
+            return;
+        }
+        final WindowToken imeWindowToken = imeWindow.mToken;
+        if (isTargetToken(imeWindowToken)) {
+            return;
+        }
         hideImmediately(imeWindowToken, Operation.ACTION_TOGGLE_IME);
-        if (DEBUG) Slog.d(TAG, "hideImeImmediately " + imeWindowToken.getTopChild());
+        if (DEBUG) {
+            Slog.d(TAG, "hideImeImmediately " + imeWindowToken.getTopChild());
+        }
     }
 
     private void hideImmediately(@NonNull WindowToken token, @Operation.Action int action) {

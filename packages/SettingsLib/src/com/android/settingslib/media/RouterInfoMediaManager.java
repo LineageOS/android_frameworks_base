@@ -46,6 +46,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -58,7 +59,7 @@ public final class RouterInfoMediaManager extends InfoMediaManager {
 
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
-    private final MediaRouter2 mRouter;
+    @NonNull private final MediaRouter2 mRouter;
     @VisibleForTesting
     MediaRouter2Manager mRouterManager;
 
@@ -76,7 +77,6 @@ public final class RouterInfoMediaManager extends InfoMediaManager {
                             "onRouteListingPreferenceUpdated(), hasRLP: " + (preference != null));
                 }
                 notifyRouteListingPreferenceUpdated(preference);
-                refreshDevices();
             };
 
     private final DeviceSuggestionsUpdatesCallback mDeviceSuggestionsUpdatesCallback =
@@ -100,7 +100,7 @@ public final class RouterInfoMediaManager extends InfoMediaManager {
                 public void onSuggestionsRequested() {} // no-op
             };
 
-    @GuardedBy("InfoMediaManager.this.fieldName")
+    @GuardedBy("mLock")
     @Nullable
     private MediaRouter2.ScanToken mScanToken;
 
@@ -109,28 +109,19 @@ public final class RouterInfoMediaManager extends InfoMediaManager {
             Context context,
             @NonNull String packageName,
             @NonNull UserHandle userHandle,
-            LocalBluetoothManager localBluetoothManager,
+            @Nullable LocalBluetoothManager localBluetoothManager,
             @Nullable MediaController mediaController)
             throws PackageNotAvailableException {
         super(context, packageName, userHandle, localBluetoothManager, mediaController);
 
-        MediaRouter2 router = null;
-
-        if (Flags.enableCrossUserRoutingInMediaRouter2()) {
-            try {
-                router = MediaRouter2.getInstance(context, packageName, userHandle);
-            } catch (IllegalArgumentException ex) {
-                // Do nothing
-            }
-        } else {
-            router = MediaRouter2.getInstance(context, packageName);
-        }
-        if (router == null) {
+        try {
+            mRouter = MediaRouter2.getInstance(context, packageName, userHandle);
+        } catch (IllegalArgumentException ex) {
             throw new PackageNotAvailableException(
-                    "Package name " + packageName + " does not exist.");
+                    "Couldn't create MediaRouter2 for " + packageName + "/" + userHandle
+                            + ". Does package exist?",
+                    ex);
         }
-        // We have to defer initialization because mRouter is final.
-        mRouter = router;
 
         mRouterManager = MediaRouter2Manager.getInstance(context);
     }
@@ -140,9 +131,9 @@ public final class RouterInfoMediaManager extends InfoMediaManager {
             Context context,
             @NonNull String packageName,
             @NonNull UserHandle userHandle,
-            LocalBluetoothManager localBluetoothManager,
+            @Nullable LocalBluetoothManager localBluetoothManager,
             @Nullable MediaController mediaController,
-            MediaRouter2 mediaRouter2,
+            @NonNull MediaRouter2 mediaRouter2,
             MediaRouter2Manager mediaRouter2Manager) {
         super(context, packageName, userHandle, localBluetoothManager, mediaController);
         mRouter = mediaRouter2;
@@ -151,16 +142,12 @@ public final class RouterInfoMediaManager extends InfoMediaManager {
 
     @Override
     protected void startScanOnRouter() {
-        if (Flags.enableScreenOffScanning()) {
-            synchronized (super.mLock) {
-                if (mScanToken == null) {
-                    MediaRouter2.ScanRequest request =
-                            new MediaRouter2.ScanRequest.Builder().build();
-                    mScanToken = mRouter.requestScan(request);
-                }
+        synchronized (mLock) {
+            if (mScanToken == null) {
+                MediaRouter2.ScanRequest request =
+                        new MediaRouter2.ScanRequest.Builder().build();
+                mScanToken = mRouter.requestScan(request);
             }
-        } else {
-            mRouter.startScan();
         }
     }
 
@@ -183,15 +170,11 @@ public final class RouterInfoMediaManager extends InfoMediaManager {
 
     @Override
     protected void stopScanOnRouter() {
-        if (Flags.enableScreenOffScanning()) {
-            synchronized (super.mLock) {
-                if (mScanToken != null) {
-                    mRouter.cancelScanRequest(mScanToken);
-                    mScanToken = null;
-                }
+        synchronized (mLock) {
+            if (mScanToken != null) {
+                mRouter.cancelScanRequest(mScanToken);
+                mScanToken = null;
             }
-        } else {
-            mRouter.stopScan();
         }
     }
 
@@ -211,18 +194,24 @@ public final class RouterInfoMediaManager extends InfoMediaManager {
     }
 
     @Override
-    protected void selectRoute(@NonNull MediaRoute2Info route, @NonNull RoutingSessionInfo info) {
+    protected void selectRoute(
+            @NonNull MediaRoute2Info route,
+            @NonNull RoutingSessionInfo info,
+            @NonNull RoutingChangeInfo routingChangeInfo) {
         RoutingController controller = getControllerForSession(info);
         if (controller != null) {
-            controller.selectRoute(route);
+            controller.selectRoute(route, routingChangeInfo);
         }
     }
 
     @Override
-    protected void deselectRoute(@NonNull MediaRoute2Info route, @NonNull RoutingSessionInfo info) {
+    protected void deselectRoute(
+            @NonNull MediaRoute2Info route,
+            @NonNull RoutingSessionInfo info,
+            @NonNull RoutingChangeInfo routingChangeInfo) {
         RoutingController controller = getControllerForSession(info);
         if (controller != null) {
-            controller.deselectRoute(route);
+            controller.deselectRoute(route, routingChangeInfo);
         }
     }
 
@@ -335,6 +324,12 @@ public final class RouterInfoMediaManager extends InfoMediaManager {
 
     @NonNull
     @Override
+    protected Set<String> getMissingPermissions() {
+        return mRouter.getMissingPermissions();
+    }
+
+    @NonNull
+    @Override
     protected List<MediaRoute2Info> getTransferableRoutes(@NonNull String packageName) {
         List<RoutingController> controllers = mRouter.getControllers();
         RoutingController activeController = controllers.get(controllers.size() - 1);
@@ -391,6 +386,15 @@ public final class RouterInfoMediaManager extends InfoMediaManager {
             Log.i(TAG, "onPreferredFeaturesChanged(): [" + TextUtils.join(",", preferredFeatures)
                     + "]");
             refreshDevices();
+        }
+
+        @Override
+        public void onMissingPermissionsUpdated(@NonNull Set<String> missingPermissions) {
+            if (DEBUG) {
+                Log.d(TAG, "onMissingPermissionsUpdated(): ["
+                        + TextUtils.join(",", missingPermissions) + "]");
+            }
+            notifyMissingPermissionsUpdated(missingPermissions);
         }
     }
 

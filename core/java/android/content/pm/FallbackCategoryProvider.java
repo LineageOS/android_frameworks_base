@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.content.res.AssetManager;
 import android.content.res.Resources;
 import android.os.SystemProperties;
@@ -28,9 +29,8 @@ import java.io.InputStreamReader;
 
 /**
  * Class that provides fallback values for {@link ApplicationInfo#category}.
- *
- * @hide
  */
+@Hide
 public class FallbackCategoryProvider {
     private static final String TAG = "FallbackCategoryProvider";
 

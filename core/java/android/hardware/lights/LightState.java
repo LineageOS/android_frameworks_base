@@ -17,6 +17,7 @@
 package android.hardware.lights;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -44,7 +45,6 @@ public final class LightState implements Parcelable {
      *
      * @param color the desired color and intensity in ARGB format.
      * @deprecated this has been replaced with {@link android.hardware.lights.LightState.Builder }
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -58,8 +58,8 @@ public final class LightState implements Parcelable {
      * {@link android.hardware.lights.Light#LIGHT_TYPE_PLAYER_ID}
      *
      * @param color the desired color and intensity in ARGB format.
-     * @hide
      */
+    @Hide
     public LightState(@ColorInt int color, int playerId) {
         mColor = color;
         mPlayerId = playerId;

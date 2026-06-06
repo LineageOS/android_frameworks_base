@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -48,8 +49,6 @@ import java.util.HashMap;
  * auto-generated methods. For more information, see <a href=
  * "https://source.android.com/devices/architecture/sysprops-apis">Implementing
  * System Properties as APIs</a>.</p>
- *
- * {@hide}
  */
 @SystemApi
 @RavenwoodKeepWholeClass
@@ -60,12 +59,12 @@ public class SystemProperties {
     /**
      * Android O removed the property name length limit, but com.amazon.kindle 7.8.1.5
      * uses reflection to read this whenever text is selected (http://b/36095274).
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(trackingBug = 172649311)
     public static final int PROP_NAME_MAX = Integer.MAX_VALUE;
 
-    /** @hide */
+    @Hide
     public static final int PROP_VALUE_MAX = 91;
 
     @UnsupportedAppUsage
@@ -142,7 +141,6 @@ public class SystemProperties {
      *
      * @param key the key to lookup
      * @return an empty string if the {@code key} isn't found
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -158,7 +156,6 @@ public class SystemProperties {
      * @param def the default value in case the property is not set or empty
      * @return if the {@code key} isn't found, return {@code def} if it isn't null, or an empty
      * string otherwise
-     * @hide
      */
     @NonNull
     @SystemApi
@@ -174,7 +171,6 @@ public class SystemProperties {
      * @param def a default value to return
      * @return the key parsed as an integer, or def if the key isn't found or
      *         cannot be parsed
-     * @hide
      */
     @SystemApi
     public static int getInt(@NonNull String key, int def) {
@@ -189,7 +185,6 @@ public class SystemProperties {
      * @param def a default value to return
      * @return the key parsed as a long, or def if the key isn't found or
      *         cannot be parsed
-     * @hide
      */
     @SystemApi
     public static long getLong(@NonNull String key, long def) {
@@ -209,7 +204,6 @@ public class SystemProperties {
      * @param def a default value to return
      * @return the key parsed as a boolean, or def if the key isn't found or is
      *         not able to be parsed as a boolean.
-     * @hide
      */
     @SystemApi
     public static boolean getBoolean(@NonNull String key, boolean def) {
@@ -224,8 +218,8 @@ public class SystemProperties {
      * 91 characters
      * @throws RuntimeException if the property cannot be set, for example, if it was blocked by
      * SELinux. libc will log the underlying reason.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void set(@NonNull String key, @Nullable String val) {
         if (val != null && !key.startsWith("ro.") && val.getBytes(StandardCharsets.UTF_8).length
@@ -242,8 +236,8 @@ public class SystemProperties {
      *
      * @param callback The {@link Runnable} that should be executed when a system property
      * changes.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void addChangeCallback(@NonNull Runnable callback) {
         synchronized (sChangeCallbacks) {
@@ -258,8 +252,8 @@ public class SystemProperties {
      * Remove the target callback.
      *
      * @param callback The {@link Runnable} that should be removed.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static void removeChangeCallback(@NonNull Runnable callback) {
         synchronized (sChangeCallbacks) {
@@ -297,8 +291,8 @@ public class SystemProperties {
 
     /**
      * Clear all callback changes.
-     * @hide
      */
+    @Hide
     public static void clearChangeCallbacksForTest() {
         synchronized (sChangeCallbacks) {
             sChangeCallbacks.clear();
@@ -307,8 +301,8 @@ public class SystemProperties {
 
     /**
      * Notifies listeners that a system property has changed
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void reportSyspropChanged() {
         native_report_sysprop_change();
@@ -318,9 +312,8 @@ public class SystemProperties {
      * Return a {@code SHA-1} digest of the given keys and their values as a
      * hex-encoded string. The ordering of the incoming keys doesn't change the
      * digest result.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull String digestOf(@NonNull String... keys) {
         Arrays.sort(keys);
         try {
@@ -343,8 +336,8 @@ public class SystemProperties {
      * Look up a property location by name.
      * @name name of the property
      * @return property handle or {@code null} if property isn't set
-     * @hide
      */
+    @Hide
     @Nullable public static Handle find(@NonNull String name) {
         long nativeHandle = native_find(name);
         if (nativeHandle == 0) {
@@ -356,8 +349,8 @@ public class SystemProperties {
     /**
      * Handle to a pre-located property. Looking up a property handle in advance allows
      * for optimal repeated lookup of a single property.
-     * @hide
      */
+    @Hide
     public static final class Handle {
 
         private final long mNativeHandle;

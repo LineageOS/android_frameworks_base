@@ -14,12 +14,13 @@
  * limitations under the License.
  */
 package com.android.server.pm.parsing.library;
+import android.annotation.Hide;
+
 
 /**
  * A set of shared library names
- *
- * @hide
  */
+@Hide
 public class SharedLibraryNames {
 
     static final String ANDROID_HIDL_BASE = "android.hidl.base-V1.0-java";

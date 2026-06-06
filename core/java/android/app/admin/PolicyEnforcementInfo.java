@@ -16,29 +16,33 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.role.RoleManager;
+import android.app.supervision.SupervisionManager;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
 
 /**
  * Class that contains information about the admins that are enforcing a specific policy.
- *
- * @hide
  */
+@Hide
 public class PolicyEnforcementInfo {
     // Contains all admins who has enforced the policy. The admins will be ordered as
     // supervision, DPC admin then any other admin if they exist in the list.
+    @NonNull
     private final List<EnforcingAdmin> mAllAdmins;
 
-    /**
-     * @hide
-     */
-    public PolicyEnforcementInfo(List<EnforcingAdmin> enforcingAdmins) {
+    @Hide
+    public PolicyEnforcementInfo(@NonNull List<EnforcingAdmin> enforcingAdmins) {
+        Objects.requireNonNull(enforcingAdmins);
         mAllAdmins = enforcingAdmins.stream().sorted(Comparator.comparingInt(admin -> {
-            if (isSupervisionRole(admin)) {
-                return 0; // Supervision role holders have the highest priority.
+            if (isSupervisionAdmin(admin)) {
+                return 0; // Supervision admin have the highest priority.
             }
             if (isDpcAdmin(admin)) {
                 return 1; // DPC are next.
@@ -47,19 +51,54 @@ public class PolicyEnforcementInfo {
         })).toList();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public List<EnforcingAdmin> getAllAdmins() {
         return mAllAdmins;
     }
 
 
     /**
-     * @hide
+     * Returns true if the policy is only enforced by system authorities.
      */
+    @Hide
     public boolean isOnlyEnforcedBySystem() {
-        return mAllAdmins.stream().allMatch(PolicyEnforcementInfo::isSystemAuthority);
+        return !mAllAdmins.isEmpty() && mAllAdmins.stream().allMatch(
+                PolicyEnforcementInfo::isSystemAuthority);
+    }
+
+    /**
+     * Returns true if the policy is enforced by system authorities.
+     */
+    @Hide
+    public boolean isEnforcedBySystem() {
+        return mAllAdmins.stream().anyMatch(PolicyEnforcementInfo::isSystemAuthority);
+    }
+
+    /**
+     * Returns true if the policy is only enforced by a supervision admin.
+     * This encompasses restrictions natively enforced by the platform via the
+     * supervision system entity as well as restrictions enforced by a supervision
+     * role authority.
+     */
+    @Hide
+    public boolean isOnlyEnforcedBySupervision() {
+        return mAllAdmins.size() == 1 && isSupervisionAdmin(mAllAdmins.get(0));
+    }
+
+    /**
+     * Returns true if the policy is only enforced by the supervision system entity.
+     */
+    @Hide
+    public boolean isOnlyEnforcedBySupervisionSystemEntity() {
+        return mAllAdmins.size() == 1 && isSupervisionSystemEntity(mAllAdmins.get(0));
+    }
+
+    /**
+     * Returns true if the policy is enforced by any admin, including system authorities.
+     */
+    @Hide
+    public boolean isEnforced() {
+        return !mAllAdmins.isEmpty();
     }
 
     /**
@@ -67,25 +106,49 @@ public class PolicyEnforcementInfo {
      * supervision admin, returns that admin as supervision admins have higher priority due to
      * regulations (b/392057517). If there are no admins enforcing the particular policy on device,
      * will return null.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public EnforcingAdmin getMostImportantEnforcingAdmin() {
         // Returns the first admin if the list is not empty.
         return mAllAdmins.isEmpty() ? null : mAllAdmins.getFirst();
     }
 
+    /**
+     * Returns true if UI should be shown to the user to explain the setting is restricted by the
+     * admin. If the policy is enforced by system authorities (except supervision), it won't be
+     * shown as disabled by admin.
+     */
+    @Hide
+    public boolean shouldShowEnforcingAdminDetails() {
+        return isEnforced()
+                && (!isOnlyEnforcedBySystem()
+                    || isSupervisionAdmin(getMostImportantEnforcingAdmin()));
+    }
+
     private static boolean isSystemAuthority(EnforcingAdmin enforcingAdmin) {
         return enforcingAdmin.getAuthority() instanceof SystemAuthority;
+    }
+
+    private static boolean isSupervisionAdmin(EnforcingAdmin admin) {
+        return isSupervisionRole(admin) || isSupervisionSystemEntity(admin);
     }
 
     private static boolean isSupervisionRole(EnforcingAdmin enforcingAdmin) {
         if (!(enforcingAdmin.getAuthority() instanceof RoleAuthority)) {
             return false;
         }
-        return ((RoleAuthority) enforcingAdmin.getAuthority()).getRoles().contains(
-                RoleManager.ROLE_SYSTEM_SUPERVISION);
+        Set<String> adminRoles = ((RoleAuthority) enforcingAdmin.getAuthority()).getRoles();
+        return adminRoles.contains(RoleManager.ROLE_SYSTEM_SUPERVISION)
+                || adminRoles.contains(RoleManager.ROLE_SUPERVISION);
+    }
+
+    private static boolean isSupervisionSystemEntity(EnforcingAdmin admin) {
+        if (!(admin.getAuthority() instanceof SystemAuthority)) {
+            return false;
+        }
+        return ((SystemAuthority) admin.getAuthority()).getSystemEntity().contains(
+                SupervisionManager.SUPERVISION_SYSTEM_ENTITY);
     }
 
     private static boolean isDpcAdmin(EnforcingAdmin enforcingAdmin) {

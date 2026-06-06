@@ -15,6 +15,7 @@
  */
 package android.graphics.drawable;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -226,9 +227,7 @@ public class ColorStateListDrawable extends Drawable implements Drawable.Callbac
         return this;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void clearMutated() {
         super.clearMutated();

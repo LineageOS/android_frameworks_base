@@ -18,22 +18,20 @@ package com.android.systemui.statusbar.pipeline.battery.data.repository
 
 import android.content.Context
 import android.provider.Settings
-import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.shared.settings.data.repository.SystemSettingsRepository
+import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 import com.android.systemui.statusbar.pipeline.dagger.BatteryTableLog
 import com.android.systemui.statusbar.policy.BatteryController
-import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -102,18 +100,10 @@ constructor(
     settingsRepository: SystemSettingsRepository,
     @BatteryTableLog tableLog: TableLogBuffer,
 ) : BatteryRepository {
-    private fun <T> flaggedCallbackFlow(block: suspend ProducerScope<T>.() -> Unit): Flow<T> {
-        if (Flags.statusBarBatteryNoConflation()) {
-            return callbackFlow(block)
-        } else {
-            return conflatedCallbackFlow(block)
-        }
-    }
-
     private val batteryState: StateFlow<BatteryCallbackState> =
         // Never use conflatedCallbackFlow here because that could cause us to drop events.
         // See b/433239990.
-        flaggedCallbackFlow<(BatteryCallbackState) -> BatteryCallbackState> {
+        callbackFlow<(BatteryCallbackState) -> BatteryCallbackState> {
                 val callback =
                     object : BatteryController.BatteryStateChangeCallback {
                         override fun onBatteryLevelChanged(
@@ -121,7 +111,12 @@ constructor(
                             pluggedIn: Boolean,
                             charging: Boolean,
                         ) {
-                            trySend { prev -> prev.copy(level = level, isPluggedIn = pluggedIn) }
+                            trySend { prev ->
+                                prev.copy(
+                                    level = level.coerceIn(0, BATTERY_FULL),
+                                    isPluggedIn = pluggedIn,
+                                )
+                            }
                         }
 
                         override fun onPowerSaveChanged(isPowerSave: Boolean) {
@@ -293,8 +288,9 @@ constructor(
             .stateIn(scope, SharingStarted.WhileSubscribed(), null)
 
     private suspend fun fetchEstimate() = suspendCancellableCoroutine { continuation ->
-        val callback =
-            BatteryController.EstimateFetchCompletion { estimate -> continuation.resume(estimate) }
+        val callback = BatteryController.EstimateFetchCompletion { estimate ->
+            continuation.resume(estimate)
+        }
 
         controller.getEstimatedTimeRemainingString(callback)
     }

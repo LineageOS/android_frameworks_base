@@ -68,6 +68,12 @@ public class Task {
         public long lastActiveTime;
 
         /**
+         * The last time the task was focused by the user.
+         */
+        @ViewDebug.ExportedProperty(category = "recents")
+        public long lastFocusedTime;
+
+        /**
          * The id of the task was running from which display.
          */
         @ViewDebug.ExportedProperty(category = "recents")
@@ -95,6 +101,11 @@ public class Task {
          * The type of the top most activity.
          */
         public @WindowConfiguration.ActivityType int topActivityType;
+        /**
+         * Whether the top activity fillsParent() is false. This is used to determine if the
+         * activity is translucent.
+         */
+        public boolean isTopActivityTransparent;
 
         // The source component name which started this task
         public final ComponentName sourceComponent;
@@ -102,6 +113,9 @@ public class Task {
         private int mHashCode;
 
         public TaskKey(TaskInfo t) {
+            this(t, t.displayId);
+        }
+        public TaskKey(TaskInfo t, int displayIdOverride) {
             ComponentName sourceComponent = t.origActivity != null
                     // Activity alias if there is one
                     ? t.origActivity
@@ -113,44 +127,51 @@ public class Task {
             this.sourceComponent = sourceComponent;
             this.userId = t.userId;
             this.lastActiveTime = t.lastActiveTime;
-            this.displayId = t.displayId;
+            this.displayId = displayIdOverride;
             this.baseActivity = t.baseActivity;
             this.numActivities = t.numActivities;
             this.isTopActivityNoDisplay = t.isTopActivityNoDisplay;
             this.isActivityStackTransparent = t.isActivityStackTransparent;
             this.topActivityType = t.topActivityType;
+            this.isTopActivityTransparent = t.isTopActivityTransparent;
             updateHashCode();
         }
 
         public TaskKey(int id, int windowingMode, @NonNull Intent intent,
-                ComponentName sourceComponent, int userId, long lastActiveTime) {
+                ComponentName sourceComponent, int userId, long lastActiveTime,
+                long lastFocusedTime) {
             this.id = id;
             this.windowingMode = windowingMode;
             this.baseIntent = intent;
             this.sourceComponent = sourceComponent;
             this.userId = userId;
             this.lastActiveTime = lastActiveTime;
+            this.lastFocusedTime = lastFocusedTime;
             this.displayId = DEFAULT_DISPLAY;
             updateHashCode();
         }
 
         public TaskKey(int id, int windowingMode, @NonNull Intent intent,
-                ComponentName sourceComponent, int userId, long lastActiveTime, int displayId,
+                ComponentName sourceComponent, int userId, long lastActiveTime,
+                long lastFocusedTime, int displayId,
                 @Nullable ComponentName baseActivity, int numActivities,
                 boolean isTopActivityNoDisplay, boolean isActivityStackTransparent,
-                @WindowConfiguration.ActivityType int topActivityType) {
+                @WindowConfiguration.ActivityType int topActivityType,
+                boolean isTopActivityTransparent) {
             this.id = id;
             this.windowingMode = windowingMode;
             this.baseIntent = intent;
             this.sourceComponent = sourceComponent;
             this.userId = userId;
             this.lastActiveTime = lastActiveTime;
+            this.lastFocusedTime = lastFocusedTime;
             this.displayId = displayId;
             this.baseActivity = baseActivity;
             this.numActivities = numActivities;
             this.isTopActivityNoDisplay = isTopActivityNoDisplay;
             this.isActivityStackTransparent = isActivityStackTransparent;
             this.topActivityType = topActivityType;
+            this.isTopActivityTransparent = isTopActivityTransparent;
             updateHashCode();
         }
 
@@ -193,7 +214,7 @@ public class Task {
         @Override
         public String toString() {
             return "id=" + id + " windowingMode=" + windowingMode + " user=" + userId
-                    + " lastActiveTime=" + lastActiveTime;
+                    + " lastActiveTime=" + lastActiveTime + " lastFocusedTime=" + lastFocusedTime;
         }
 
         private void updateHashCode() {
@@ -220,6 +241,7 @@ public class Task {
             parcel.writeTypedObject(baseIntent, flags);
             parcel.writeInt(userId);
             parcel.writeLong(lastActiveTime);
+            parcel.writeLong(lastFocusedTime);
             parcel.writeInt(displayId);
             parcel.writeTypedObject(sourceComponent, flags);
             parcel.writeTypedObject(baseActivity, flags);
@@ -227,6 +249,7 @@ public class Task {
             parcel.writeBoolean(isTopActivityNoDisplay);
             parcel.writeBoolean(isActivityStackTransparent);
             parcel.writeInt(topActivityType);
+            parcel.writeBoolean(isTopActivityTransparent);
         }
 
         private static TaskKey readFromParcel(Parcel parcel) {
@@ -235,6 +258,7 @@ public class Task {
             Intent baseIntent = parcel.readTypedObject(Intent.CREATOR);
             int userId = parcel.readInt();
             long lastActiveTime = parcel.readLong();
+            long lastFocusedTime = parcel.readLong();
             int displayId = parcel.readInt();
             ComponentName sourceComponent = parcel.readTypedObject(ComponentName.CREATOR);
             ComponentName baseActivity = parcel.readTypedObject(ComponentName.CREATOR);
@@ -242,10 +266,11 @@ public class Task {
             boolean isTopActivityNoDisplay = parcel.readBoolean();
             boolean isActivityStackTransparent = parcel.readBoolean();
             int topActivityType = parcel.readInt();
-
+            boolean isTopActivityTransparent = parcel.readBoolean();
             return new TaskKey(id, windowingMode, baseIntent, sourceComponent, userId,
-                    lastActiveTime, displayId, baseActivity, numActivities, isTopActivityNoDisplay,
-                    isActivityStackTransparent, topActivityType);
+                    lastActiveTime, lastFocusedTime, displayId, baseActivity, numActivities,
+                    isTopActivityNoDisplay, isActivityStackTransparent, topActivityType,
+                    isTopActivityTransparent);
         }
 
         @Override
@@ -287,6 +312,11 @@ public class Task {
     @ViewDebug.ExportedProperty(category="recents")
     public boolean isLocked;
 
+    // TODO(b/464299436): Consider using the App Lock locked state instead of the App Lock enabled
+    //  state for recents.
+    @ViewDebug.ExportedProperty(category = "recents")
+    public boolean isAppLockEnabled;
+
     public Point positionInParent;
 
     public Rect appBounds;
@@ -296,6 +326,9 @@ public class Task {
 
     @ViewDebug.ExportedProperty(category = "recents")
     public boolean isMinimized;
+
+    @ViewDebug.ExportedProperty(category = "recents")
+    public float cornerRadius;
 
     public Task() {
         // Do nothing
@@ -308,15 +341,18 @@ public class Task {
         ActivityManager.TaskDescription td = taskInfo.taskDescription;
         // Also consider undefined activity type to include tasks in overview right after rebooting
         // the device.
-        final boolean isDockable = taskInfo.supportsMultiWindow
+        final boolean isDockable = taskInfo.supportsMultiWindowWithoutConstraints
                 && ArrayUtils.contains(
                         CONTROLLED_WINDOWING_MODES_WHEN_ACTIVE, taskInfo.getWindowingMode())
                 && (taskInfo.getActivityType() == ACTIVITY_TYPE_UNDEFINED
                 || ArrayUtils.contains(CONTROLLED_ACTIVITY_TYPES, taskInfo.getActivityType()));
-        return new Task(taskKey,
+        Task result = new Task(taskKey,
                 td != null ? td.getPrimaryColor() : 0,
                 td != null ? td.getBackgroundColor() : 0, isDockable , isLocked, td,
                 taskInfo.topActivity);
+        result.appBounds = taskInfo.configuration.windowConfiguration.getAppBounds();
+        result.isAppLockEnabled = taskInfo.isRealActivityAppLockEnabled;
+        return result;
     }
 
     /**
@@ -338,6 +374,8 @@ public class Task {
         appBounds = other.appBounds;
         isVisible = other.isVisible;
         isMinimized = other.isMinimized;
+        cornerRadius = other.cornerRadius;
+        isAppLockEnabled = other.isAppLockEnabled;
     }
 
     /**
@@ -401,6 +439,9 @@ public class Task {
         }
         if (isLocked) {
             writer.print(" locked=Y");
+        }
+        if (isAppLockEnabled) {
+            writer.print(" appLockEnabled=Y");
         }
         writer.print(" "); writer.print(title);
         writer.println();

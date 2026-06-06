@@ -31,17 +31,17 @@ import android.util.Pair;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.compat.IPlatformCompat;
-import com.android.server.compat.CompatChange;
-import com.android.server.compat.PlatformCompat;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.ref.WeakReference;
+import java.util.function.Consumer;
 
 /**
  * Local platform compat cache.
- * TODO(b/425766486): Remove the public modifier after moving all the usage into this package.
+ * TODO: b/512616024 - This class is excessively complex and needs to be simplified or removed.
  */
 public final class PlatformCompatCache {
     private static final String TAG = "PlatformCompatCache";
@@ -99,25 +99,23 @@ public final class PlatformCompatCache {
         USE_SHORT_FGS_USAGE_INTERACTION_TIME,
     };
 
-    private final PlatformCompat mPlatformCompat;
+    private final PlatformCompatInjector mPlatformCompat;
     private final IPlatformCompat mIPlatformCompatProxy;
     private final LongSparseArray<CacheItem> mCaches = new LongSparseArray<>();
     private final boolean mCacheEnabled;
 
-    private static PlatformCompatCache sPlatformCompatCache;
+    private static volatile PlatformCompatCache sPlatformCompatCache;
 
-    private PlatformCompatCache(long[] compatChanges) {
-        IBinder b = ServiceManager.getService(Context.PLATFORM_COMPAT_SERVICE);
-        if (b instanceof PlatformCompat) {
-            mPlatformCompat = (PlatformCompat) ServiceManager.getService(
-                    Context.PLATFORM_COMPAT_SERVICE);
+    private PlatformCompatCache(PlatformCompatInjector platformCompat, long[] compatChanges) {
+        if (platformCompat != null) {
+            mPlatformCompat = platformCompat;
             for (long changeId: compatChanges) {
                 mCaches.put(changeId, new CacheItem(mPlatformCompat, changeId));
             }
             mIPlatformCompatProxy = null;
             mCacheEnabled = true;
         } else {
-            // we are in UT where the platform_compat is not running within the same process
+            IBinder b = ServiceManager.getService(Context.PLATFORM_COMPAT_SERVICE);
             mIPlatformCompatProxy = IPlatformCompat.Stub.asInterface(b);
             mPlatformCompat = null;
             mCacheEnabled = false;
@@ -125,11 +123,35 @@ public final class PlatformCompatCache {
     }
 
     /**
+     * Initialize the singleton instance of the {@link PlatformCompatCache} with injection.
+     */
+    public static void initialize(PlatformCompatInjector platformCompat) {
+        if (sPlatformCompatCache != null) {
+            Slog.w(TAG, "PlatformCompatCache already initialized");
+            return;
+        }
+        sPlatformCompatCache = new PlatformCompatCache(platformCompat, new long[] {
+            PROCESS_CAPABILITY_CHANGE_ID,
+            CAMERA_MICROPHONE_CAPABILITY_CHANGE_ID,
+            USE_SHORT_FGS_USAGE_INTERACTION_TIME,
+        });
+    }
+
+    /**
+     * Reset the singleton instance for testing.
+     */
+    @VisibleForTesting
+    public static void resetForTesting() {
+        sPlatformCompatCache = null;
+    }
+
+    /**
      * @return the singleton instance of the {@link PlatformCompatCache}.
      */
     public static PlatformCompatCache getInstance() {
         if (sPlatformCompatCache == null) {
-            sPlatformCompatCache = new PlatformCompatCache(new long[] {
+            // Fallback lazy initialization without injection for testing paths.
+            sPlatformCompatCache = new PlatformCompatCache(null, new long[] {
                 PROCESS_CAPABILITY_CHANGE_ID,
                 CAMERA_MICROPHONE_CAPABILITY_CHANGE_ID,
                 USE_SHORT_FGS_USAGE_INTERACTION_TIME,
@@ -160,9 +182,9 @@ public final class PlatformCompatCache {
     /**
      * Invalidate the cache for the given app.
      */
-    public void invalidate(ApplicationInfo app) {
+    public void invalidate(String packageName) {
         for (int i = mCaches.size() - 1; i >= 0; i--) {
-            mCaches.valueAt(i).invalidate(app);
+            mCaches.valueAt(i).invalidate(packageName);
         }
     }
 
@@ -175,15 +197,15 @@ public final class PlatformCompatCache {
         }
     }
 
-    static class CacheItem implements CompatChange.ChangeListener {
-        private final PlatformCompat mPlatformCompat;
+    static class CacheItem implements Consumer<String> {
+        private final PlatformCompatInjector mPlatformCompat;
         private final long mChangeId;
         private final Object mLock = new Object();
 
         private final ArrayMap<String, Pair<Boolean, WeakReference<ApplicationInfo>>> mCache =
                 new ArrayMap<>();
 
-        CacheItem(PlatformCompat platformCompat, long changeId) {
+        CacheItem(PlatformCompatInjector platformCompat, long changeId) {
             mPlatformCompat = platformCompat;
             mChangeId = changeId;
             mPlatformCompat.registerListener(changeId, this);
@@ -205,9 +227,9 @@ public final class PlatformCompatCache {
             }
         }
 
-        void invalidate(ApplicationInfo app) {
+        void invalidate(String packageName) {
             synchronized (mLock) {
-                mCache.remove(app.packageName);
+                mCache.remove(packageName);
             }
         }
 
@@ -234,7 +256,7 @@ public final class PlatformCompatCache {
         }
 
         @Override
-        public void onCompatChange(String packageName) {
+        public void accept(String packageName) {
             synchronized (mLock) {
                 final int index = mCache.indexOfKey(packageName);
                 if (index >= 0) {
@@ -247,5 +269,17 @@ public final class PlatformCompatCache {
                 }
             }
         }
+    }
+
+    /**
+     * Interface to abstract PlatformCompat interactions, avoiding direct
+     * compile-time dependencies on core services.jar compat classes.
+     */
+    public interface PlatformCompatInjector {
+        /** Check if a change is enabled for an app bypassing logging/binder overhead. */
+        boolean isChangeEnabledInternalNoLogging(long changeId, ApplicationInfo app);
+
+        /** Register a listener for compatibility change events. */
+        void registerListener(long changeId, Consumer<String> listener);
     }
 }

@@ -19,8 +19,11 @@ package com.android.systemui.controls.panels
 
 import android.content.SharedPreferences
 import android.content.pm.UserInfo
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testScope
@@ -36,10 +39,16 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
-@RunWith(AndroidJUnit4::class)
+@RunWith(ParameterizedAndroidJunit4::class)
 @SmallTest
-class AuthorizedPanelsRepositoryImplTest : SysuiTestCase() {
+class AuthorizedPanelsRepositoryImplTest(flags: FlagsParameterization) : SysuiTestCase() {
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
+
     val kosmos = testKosmos()
     val testScope = kosmos.testScope
 
@@ -49,16 +58,17 @@ class AuthorizedPanelsRepositoryImplTest : SysuiTestCase() {
     fun setUp() {
         mContext.orCreateTestableResources.addOverride(
             R.array.config_controlsPreferredPackages,
-            arrayOf<String>()
+            arrayOf<String>(),
         )
         userTracker = kosmos.fakeUserTracker.apply { set(listOf(PRIMARY_USER, SECONDARY_USER), 0) }
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
     fun testPreApprovedPackagesAreSeededIfNoSavedPreferences() {
         mContext.orCreateTestableResources.addOverride(
             R.array.config_controlsPreferredPackages,
-            arrayOf(TEST_PACKAGE)
+            arrayOf(TEST_PACKAGE),
         )
         val sharedPrefs = FakeSharedPreferences()
         val fileManager = FakeUserFileManager(mapOf(0 to sharedPrefs))
@@ -69,10 +79,24 @@ class AuthorizedPanelsRepositoryImplTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testPreApprovedPackagesAreNotSeededIfNoSavedPreferences() {
+        mContext.orCreateTestableResources.addOverride(
+            R.array.config_controlsPreferredPackages,
+            arrayOf(TEST_PACKAGE),
+        )
+        val sharedPrefs = FakeSharedPreferences()
+        val fileManager = FakeUserFileManager(mapOf(0 to sharedPrefs))
+        val repository = createRepository(fileManager)
+
+        assertThat(repository.getAuthorizedPanels()).isEmpty()
+    }
+
+    @Test
     fun testPreApprovedPackagesNotSeededIfEmptySavedPreferences() {
         mContext.orCreateTestableResources.addOverride(
             R.array.config_controlsPreferredPackages,
-            arrayOf(TEST_PACKAGE)
+            arrayOf(TEST_PACKAGE),
         )
         val sharedPrefs = FakeSharedPreferences()
         sharedPrefs.edit().putStringSet(KEY, emptySet()).apply()
@@ -83,10 +107,11 @@ class AuthorizedPanelsRepositoryImplTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
     fun testPreApprovedPackagesOnlySetForUserThatDoesntHaveThem() {
         mContext.orCreateTestableResources.addOverride(
             R.array.config_controlsPreferredPackages,
-            arrayOf(TEST_PACKAGE)
+            arrayOf(TEST_PACKAGE),
         )
         val sharedPrefs_0 = FakeSharedPreferences()
         val sharedPrefs_1 = FakeSharedPreferences()
@@ -97,6 +122,70 @@ class AuthorizedPanelsRepositoryImplTest : SysuiTestCase() {
         assertThat(repository.getAuthorizedPanels()).containsExactly(TEST_PACKAGE)
         userTracker.set(listOf(SECONDARY_USER), 0)
         assertThat(repository.getAuthorizedPanels()).isEmpty()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testPreApprovedPackagesNotSetForAnyUser() {
+        mContext.orCreateTestableResources.addOverride(
+            R.array.config_controlsPreferredPackages,
+            arrayOf(TEST_PACKAGE),
+        )
+        val sharedPrefs_0 = FakeSharedPreferences()
+        val sharedPrefs_1 = FakeSharedPreferences()
+        sharedPrefs_1.edit().putStringSet(KEY, emptySet()).apply()
+        val fileManager = FakeUserFileManager(mapOf(0 to sharedPrefs_0, 1 to sharedPrefs_1))
+        val repository = createRepository(fileManager)
+
+        assertThat(repository.getAuthorizedPanels()).isEmpty()
+        userTracker.set(listOf(SECONDARY_USER), 0)
+        assertThat(repository.getAuthorizedPanels()).isEmpty()
+    }
+
+    @Test
+    fun testCanPackageBeAutomaticallyAuthorized_notAddedOrRemoved_true() {
+        val sharedPrefs = FakeSharedPreferences()
+        val fileManager = FakeUserFileManager(mapOf(0 to sharedPrefs))
+        val repository = createRepository(fileManager)
+
+        assertThat(repository.canPackageBeAutomaticallyAuthorized(TEST_PACKAGE)).isTrue()
+    }
+
+    @Test
+    fun testCanPackageBeAutomaticallyAuthorized_alreadyAdded_false() {
+        val sharedPrefs = FakeSharedPreferences()
+        val fileManager = FakeUserFileManager(mapOf(0 to sharedPrefs))
+        val repository = createRepository(fileManager)
+
+        repository.addAuthorizedPanels(setOf(TEST_PACKAGE))
+
+        assertThat(repository.canPackageBeAutomaticallyAuthorized(TEST_PACKAGE)).isFalse()
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testCanPackageBeAutomaticallyAuthorized_alreadyAddedAndRemoved_flagEnabled_false() {
+        val sharedPrefs = FakeSharedPreferences()
+        val fileManager = FakeUserFileManager(mapOf(0 to sharedPrefs))
+        val repository = createRepository(fileManager)
+
+        repository.addAuthorizedPanels(setOf(TEST_PACKAGE))
+        repository.removeAuthorizedPanels(setOf(TEST_PACKAGE))
+
+        assertThat(repository.canPackageBeAutomaticallyAuthorized(TEST_PACKAGE)).isFalse()
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testCanPackageBeAutomaticallyAuthorized_alreadyAddedAndRemoved_flagDisabled_true() {
+        val sharedPrefs = FakeSharedPreferences()
+        val fileManager = FakeUserFileManager(mapOf(0 to sharedPrefs))
+        val repository = createRepository(fileManager)
+
+        repository.addAuthorizedPanels(setOf(TEST_PACKAGE))
+        repository.removeAuthorizedPanels(setOf(TEST_PACKAGE))
+
+        assertThat(repository.canPackageBeAutomaticallyAuthorized(TEST_PACKAGE)).isTrue()
     }
 
     @Test
@@ -154,10 +243,7 @@ class AuthorizedPanelsRepositoryImplTest : SysuiTestCase() {
         testScope.runTest {
             val fileManager =
                 FakeUserFileManager(
-                    mapOf(
-                        0 to FakeSharedPreferences(),
-                        1 to FakeSharedPreferences(),
-                    )
+                    mapOf(0 to FakeSharedPreferences(), 1 to FakeSharedPreferences())
                 )
             val repository = createRepository(fileManager)
 
@@ -189,7 +275,7 @@ class AuthorizedPanelsRepositoryImplTest : SysuiTestCase() {
         override fun getSharedPreferences(
             fileName: String,
             mode: Int,
-            userId: Int
+            userId: Int,
         ): SharedPreferences {
             if (fileName != FILE_NAME) {
                 throw IllegalArgumentException("Preference files must be $FILE_NAME")
@@ -206,5 +292,13 @@ class AuthorizedPanelsRepositoryImplTest : SysuiTestCase() {
             UserInfo(/* id= */ 0, /* name= */ "primary user", /* flags= */ UserInfo.FLAG_MAIN)
         private val SECONDARY_USER =
             UserInfo(/* id= */ 1, /* name= */ "secondary user", /* flags= */ 0)
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES
+            )
+        }
     }
 }

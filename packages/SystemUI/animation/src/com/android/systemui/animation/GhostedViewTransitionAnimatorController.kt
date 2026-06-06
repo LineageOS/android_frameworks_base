@@ -16,7 +16,6 @@
 
 package com.android.systemui.animation
 
-import android.content.ComponentName
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Insets
@@ -36,7 +35,6 @@ import android.view.ViewGroupOverlay
 import android.widget.FrameLayout
 import com.android.internal.jank.Cuj.CujType
 import com.android.internal.jank.InteractionJankMonitor
-import com.android.systemui.Flags
 import java.util.LinkedList
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -44,16 +42,13 @@ import kotlin.math.roundToInt
 private const val TAG = "GhostedViewTransitionAnimatorController"
 
 /**
- * A base implementation of [ActivityTransitionAnimator.Controller] which creates a
- * [ghost][GhostView] of [ghostedView] as well as an expandable background view, which are drawn and
- * animated instead of the ghosted view.
+ * A base implementation of [TransitionAnimator.Controller] which creates a [GhostView] of
+ * [ghostedView] as well as an expandable background view, which are drawn and animated instead of
+ * the ghosted view.
  *
  * Important: [ghostedView] must be attached to a [ViewGroup] when calling this function and during
  * the animation. It must also implement [LaunchableView], otherwise an exception will be thrown
  * during this controller instantiation.
- *
- * Note: Avoid instantiating this directly and call [ActivityTransitionAnimator.Controller.fromView]
- * whenever possible instead.
  */
 open class GhostedViewTransitionAnimatorController
 @JvmOverloads
@@ -63,28 +58,12 @@ constructor(
 
     /** The [CujType] associated to this launch animation. */
     private val launchCujType: Int? = null,
-    override val transitionCookie: ActivityTransitionAnimator.TransitionCookie? = null,
-    override val component: ComponentName? = null,
 
     /** The [CujType] associated to this return animation. */
     private val returnCujType: Int? = null,
-
-    /**
-     * Whether this controller should be invalidated after its first use, and whenever [ghostedView]
-     * is detached.
-     */
-    private val isEphemeral: Boolean = false,
     private var interactionJankMonitor: InteractionJankMonitor =
         InteractionJankMonitor.getInstance(),
-
-    /** [ViewTransitionRegistryImpl] to store the mapping of transitioning view and its token */
-    private val transitionRegistry: ViewTransitionRegistry? =
-        if (Flags.decoupleViewControllerInAnimlib()) {
-            ViewTransitionRegistryImpl.instance
-        } else {
-            null
-        },
-) : ActivityTransitionAnimator.Controller {
+) : TransitionAnimator.Controller {
     override val isLaunching: Boolean = true
 
     /** The container to which we will add the ghost view and expanding background. */
@@ -139,42 +118,8 @@ constructor(
                 returnCujType
             }
 
-    /**
-     * Used to automatically clean up the internal state once [ghostedView] is detached from the
-     * hierarchy.
-     */
-    private val detachListener =
-        object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {}
-
-            override fun onViewDetachedFromWindow(v: View) {
-                onDispose()
-            }
-        }
-
-    /** [ViewTransitionToken] to be used for storing transitioning view in [transitionRegistry] */
-    private val transitionToken =
-        if (Flags.decoupleViewControllerInAnimlib()) {
-            transitionRegistry?.register(transitioningView)
-        } else {
-            null
-        }
-
     /** The view that will be ghosted and from which the background will be extracted */
-    private val ghostedView: View
-        get() =
-            if (Flags.decoupleViewControllerInAnimlib()) {
-                transitionToken?.let { token -> transitionRegistry?.getView(token) }
-            } else {
-                _ghostedView
-            }!!
-
-    private val _ghostedView =
-        if (Flags.decoupleViewControllerInAnimlib()) {
-            null
-        } else {
-            transitioningView
-        }
+    protected val ghostedView = transitioningView
 
     init {
         // Make sure the View we launch from implements LaunchableView to avoid visibility issues.
@@ -212,13 +157,6 @@ constructor(
         }
 
         background = findBackground(ghostedView)
-
-        if (isEphemeral) ghostedView.addOnAttachStateChangeListener(detachListener)
-    }
-
-    override fun onDispose() {
-        ghostedView.removeOnAttachStateChangeListener(detachListener)
-        transitionToken?.let { token -> transitionRegistry?.unregister(token) }
     }
 
     /**
@@ -440,10 +378,6 @@ constructor(
             ghostedView.visibility = View.VISIBLE
             ghostedView.invalidate()
         }
-
-        if (isEphemeral || Flags.decoupleViewControllerInAnimlib()) {
-            onDispose()
-        }
     }
 
     companion object {
@@ -489,6 +423,10 @@ constructor(
         private var previousCornerRadii = FloatArray(8)
 
         override fun draw(canvas: Canvas) {
+            // With empty bounds, nothing is drawn. In this case, avoid updating the wrapped
+            // drawable, so the ghost view still draws its background if needed.
+            if (bounds.isEmpty) return
+
             val wrapped = this.wrapped ?: return
 
             wrapped.copyBounds(previousBounds)

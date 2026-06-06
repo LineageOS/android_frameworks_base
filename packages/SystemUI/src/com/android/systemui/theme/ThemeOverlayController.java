@@ -48,6 +48,7 @@ import android.content.om.OverlayIdentifier;
 import android.content.pm.UserInfo;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.content.theming.ThemeStyle;
 import android.database.ContentObserver;
 import android.graphics.Color;
 import android.net.Uri;
@@ -81,10 +82,10 @@ import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInterac
 import com.android.systemui.keyguard.shared.model.KeyguardState;
 import com.android.systemui.monet.ColorScheme;
 import com.android.systemui.monet.DynamicColors;
-import com.android.systemui.monet.Style;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.statusbar.policy.DeviceProvisionedController;
 import com.android.systemui.statusbar.policy.DeviceProvisionedController.DeviceProvisionedListener;
+import com.android.systemui.user.utils.UserScopedService;
 import com.android.systemui.util.kotlin.JavaAdapter;
 import com.android.systemui.util.settings.SecureSettings;
 
@@ -126,6 +127,11 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     protected static final String TAG = "ThemeOverlayController";
     private static final boolean DEBUG = false;
 
+    private static final String KEY_COLOR_PALETTE_VERSION = "global_color_palette_version";
+
+    // The wallpaper colors source is always the home wallpaper.
+    private static final int WALLPAPER_COLORS_SOURCE = WallpaperManager.FLAG_SYSTEM;
+
     private final ThemeOverlayApplier mThemeManager;
     private final UserManager mUserManager;
     private final BroadcastDispatcher mBroadcastDispatcher;
@@ -154,8 +160,8 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     private double mContrast = 0.0;
     // Theme variant: Vibrant, Tonal, Expressive, etc
     @VisibleForTesting
-    @Style.Type
-    protected int mThemeStyle = Style.TONAL_SPOT;
+    @ThemeStyle.Type
+    protected int mThemeStyle = ThemeStyle.TONAL_SPOT;
     // Accent colors overlay
     private FabricatedOverlay mAccentOverlay;
     // Neutral system colors overlay
@@ -173,6 +179,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     private final KeyguardTransitionInteractor mKeyguardTransitionInteractor;
     private final StateFlow<Boolean> mIsKeyguardOnAsleepState;
     private final UiModeManager mUiModeManager;
+    private final UserScopedService<UiModeManager> mUiModeManagerProvider;
     private ColorScheme mDarkColorScheme;
     private ColorScheme mLightColorScheme;
 
@@ -206,6 +213,9 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
 
         @Override
         public void onColorsChanged(WallpaperColors wallpaperColors, int which, int userId) {
+            if (!wallpaperColorsNeedUpdate(which)) {
+                return;
+            }
             WallpaperColors currentColors = mCurrentColors.get(userId);
             if (wallpaperColors != null && wallpaperColors.equals(currentColors)) {
                 return;
@@ -237,28 +247,47 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     private final UserTracker.Callback mUserTrackerCallback = new UserTracker.Callback() {
         @Override
         public void onUserChanged(int newUser, @NonNull Context userContext) {
+            UiModeManager uiModeManager = mUiModeManagerProvider.forUser(
+                    UserHandle.of(newUser));
+            uiModeManager.removeContrastChangeListener(mContrastChangeListener);
+            uiModeManager.addContrastChangeListener(mMainExecutor, mContrastChangeListener);
+            mContrast = uiModeManager.getContrast();
+
             boolean isManagedProfile = mUserManager.isManagedProfile(newUser);
             if (!mDeviceProvisionedController.isCurrentUserSetup() && isManagedProfile) {
                 Log.i(TAG, "User setup not finished when new user event was received. "
                         + "Deferring... Managed profile? " + isManagedProfile);
                 return;
             }
+
             if (DEBUG) Log.d(TAG, "Updating overlays for user switch / profile added.");
             reevaluateSystemTheme(true /* forceReload */);
         }
     };
 
-    private int getDefaultWallpaperColorsSource(int userId) {
-        if (com.android.systemui.shared.Flags.newCustomizationPickerUi()) {
-            // The wallpaper colors source is always the home wallpaper.
-            return WallpaperManager.FLAG_SYSTEM;
-        } else {
-            // The wallpaper colors source is based on the last set wallpaper.
-            return mWallpaperManager.getWallpaperIdForUser(WallpaperManager.FLAG_LOCK, userId)
-                    > mWallpaperManager.getWallpaperIdForUser(WallpaperManager.FLAG_SYSTEM, userId)
-                    ? WallpaperManager.FLAG_LOCK : WallpaperManager.FLAG_SYSTEM;
+    private boolean shouldForceReloadForVersion() {
+        String storedVersion = Settings.Global.getString(mContext.getContentResolver(),
+                KEY_COLOR_PALETTE_VERSION);
+        String currentVersion = mSystemPropertiesHelper.get("ro.build.date.utc", null);
+
+        if (TextUtils.isEmpty(currentVersion)) {
+            Log.i(TAG, "Palette version missing. Refreshing overlays");
+            return true;
         }
+
+        if (storedVersion != null && Objects.equals(storedVersion, currentVersion)) return false;
+
+        Log.i(TAG, "Palette version bumped from " + storedVersion + " to " + currentVersion);
+        Settings.Global.putString(mContext.getContentResolver(), KEY_COLOR_PALETTE_VERSION,
+                currentVersion);
+        return true;
     }
+
+    private final UiModeManager.ContrastChangeListener mContrastChangeListener = contrast -> {
+        mContrast = contrast;
+        // Force reload so that we update even when the main color has not changed
+        reevaluateSystemTheme(true /* forceReload */);
+    };
 
     private boolean isSeedColorSet(JSONObject jsonObject, WallpaperColors newWallpaperColors) {
         if (newWallpaperColors == null) {
@@ -291,8 +320,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     private void handleWallpaperColors(WallpaperColors wallpaperColors, int flags, int userId) {
         final int currentUser = mUserTracker.getUserId();
         final boolean hadWallpaperColors = mCurrentColors.get(userId) != null;
-        int wallpaperColorsSource = getDefaultWallpaperColorsSource(userId);
-        boolean wallpaperColorsNeedUpdate = (flags & wallpaperColorsSource) != 0;
+        boolean wallpaperColorsNeedUpdate = wallpaperColorsNeedUpdate(flags);
         if (wallpaperColorsNeedUpdate) {
             mCurrentColors.put(userId, wallpaperColors);
             if (DEBUG) Log.d(TAG, "got new colors: " + wallpaperColors + " where: " + flags);
@@ -383,13 +411,11 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                         mUserManager.isManagedProfile(newUserHandle.getIdentifier());
                 if (!mDeviceProvisionedController.isUserSetup(newUserHandle.getIdentifier())
                         && isManagedProfile) {
-                    Log.i(TAG, "User setup not finished when " + intent.getAction()
+                    Log.i(TAG, "User setup not finished when " + intent.getAction() 
                             + " was received. Deferring... Managed profile? " + isManagedProfile);
                     return;
                 }
-                if (android.os.Flags.allowPrivateProfile()
-                        && android.multiuser.Flags.enablePrivateSpaceFeatures()
-                        && isPrivateProfile(newUserHandle)) {
+                if (isPrivateProfile(newUserHandle)) {
                     mDeferredThemeEvaluation = true;
                     Log.i(TAG, "Deferring theme for private profile till user setup is complete");
                     return;
@@ -427,7 +453,8 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
             WakefulnessLifecycle wakefulnessLifecycle,
             JavaAdapter javaAdapter,
             KeyguardTransitionInteractor keyguardTransitionInteractor,
-            UiModeManager uiModeManager,
+            UiModeManager uiModeManager, // TODO(b/362682063) legacy argument, remove
+            UserScopedService<UiModeManager> uiModeManagerProvider,
             ActivityManager activityManager,
             SystemPropertiesHelper systemPropertiesHelper
     ) {
@@ -448,12 +475,14 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         mJavaAdapter = javaAdapter;
         mKeyguardTransitionInteractor = keyguardTransitionInteractor;
         mUiModeManager = uiModeManager;
+        mUiModeManagerProvider = uiModeManagerProvider;
         mActivityManager = activityManager;
         mSystemPropertiesHelper = systemPropertiesHelper;
         dumpManager.registerDumpable(TAG, this);
 
         Flow<Boolean> isFinishedInAsleepStateFlow = mKeyguardTransitionInteractor
-                .isFinishedInStateWhere(KeyguardState.Companion::deviceIsAsleepInState);
+                .isFinishedInStateWhereWithScene(KeyguardState.Companion::deviceIsAsleepInState);
+
         mIsKeyguardOnAsleepState = mJavaAdapter.stateInApp(isFinishedInAsleepStateFlow, false);
     }
 
@@ -490,12 +519,10 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                     }
                 },
                 UserHandle.USER_ALL);
-        mContrast = mUiModeManager.getContrast();
-        mUiModeManager.addContrastChangeListener(mMainExecutor, contrast -> {
-            mContrast = contrast;
-            // Force reload so that we update even when the main color has not changed
-            reevaluateSystemTheme(true /* forceReload */);
-        });
+        int userId = mUserTracker.getUserId();
+        UiModeManager uiModeManager = mUiModeManagerProvider.forUser(UserHandle.of(userId));
+        uiModeManager.addContrastChangeListener(mMainExecutor, mContrastChangeListener);
+        mContrast = uiModeManager.getContrast();
 
         // All wallpaper color and keyguard logic only applies when Monet is enabled.
         if (!mIsMonetEnabled) {
@@ -522,11 +549,10 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
             );
 
             /* We update the json in THEME_CUSTOMIZATION_OVERLAY_PACKAGES to reflect the preset. */
-            final int currentUser = mUserTracker.getUserId();
             final String overlayPackageJson = Objects.requireNonNullElse(
                     mSecureSettings.getStringForUser(
                             Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES,
-                            currentUser),
+                            userId),
                     "{}"
             );
 
@@ -539,7 +565,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                     object.put(OVERLAY_CATEGORY_ACCENT_COLOR, seedColorStr);
                 }
                 object.put(OVERLAY_COLOR_SOURCE, defaultSettings.colorSource);
-                object.put(OVERLAY_CATEGORY_THEME_STYLE, Style.toString(mThemeStyle));
+                object.put(OVERLAY_CATEGORY_THEME_STYLE, ThemeStyle.toString(mThemeStyle));
 
                 mSecureSettings.putStringForUser(
                         Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES, object.toString(),
@@ -549,21 +575,20 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
 
             } catch (JSONException e) {
                 Log.d(TAG, "Failed to store hardware color defaults in "
-                    + "THEME_CUSTOMIZATION_OVERLAY_PACKAGES.", e);
+                        + "THEME_CUSTOMIZATION_OVERLAY_PACKAGES.", e);
             }
 
             // now we have to update
 
         } else {
-            systemColor = mWallpaperManager.getWallpaperColors(
-                    getDefaultWallpaperColorsSource(mUserTracker.getUserId()));
+            systemColor = getWallpaperColors();
         }
 
         // Upon boot, make sure we have the most up to date colors
         Runnable updateColors = () -> {
             if (DEBUG) Log.d(TAG, "Boot colors: " + systemColor);
             mCurrentColors.put(mUserTracker.getUserId(), systemColor);
-            reevaluateSystemTheme(false /* forceReload */);
+            reevaluateSystemTheme(shouldForceReloadForVersion());
         };
 
         // Whenever we're going directly to setup wizard, we need to process colors synchronously,
@@ -578,7 +603,6 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
                 UserHandle.USER_ALL);
 
         Runnable whenAsleepHandler = () -> {
-            final int userId = mUserTracker.getUserId();
             final WallpaperColors colors = mDeferredWallpaperColors.get(userId);
             if (colors != null) {
                 int flags = mDeferredWallpaperColorsFlags.get(userId);
@@ -630,7 +654,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
             }
         }
 
-        updateThemeOverlays();
+        updateThemeOverlays(forceReload);
     }
 
     /**
@@ -667,35 +691,27 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         mColorScheme = isNightMode() ? mDarkColorScheme : mLightColorScheme;
 
         mAccentOverlay = newFabricatedOverlay("accent");
-        assignColorsToOverlay(mAccentOverlay, DynamicColors.getAllAccentPalette(), false);
+        assignColorsToOverlay(mAccentOverlay, DynamicColors.getAllAccentPalette());
 
         mNeutralOverlay = newFabricatedOverlay("neutral");
-        assignColorsToOverlay(mNeutralOverlay, DynamicColors.getAllNeutralPalette(), false);
+        assignColorsToOverlay(mNeutralOverlay, DynamicColors.getAllNeutralPalette());
 
         mDynamicOverlay = newFabricatedOverlay("dynamic");
-        // Themed Colors
-        assignColorsToOverlay(mDynamicOverlay, DynamicColors.getAllDynamicColorsMapped(), false);
-        // Fixed Colors
-        assignColorsToOverlay(mDynamicOverlay, DynamicColors.getFixedColorsMapped(), true);
-        // Custom Colors
-        assignColorsToOverlay(mDynamicOverlay, DynamicColors.getCustomColorsMapped(), false);
+        Map<String, DynamicColor> dynamicColors = new java.util.LinkedHashMap<>();
+        dynamicColors.putAll(DynamicColors.getAllDynamicColorsMapped());
+        dynamicColors.putAll(DynamicColors.getCustomColorsMapped());
+        assignColorsToOverlay(mDynamicOverlay, dynamicColors);
     }
 
     private void assignColorsToOverlay(FabricatedOverlay overlay,
-            List<Pair<String, DynamicColor>> colors, Boolean isFixed) {
-        colors.forEach(p -> {
-            String prefix = "android:color/system_" + p.first;
-
-            if (isFixed) {
-                overlay.setResourceValue(prefix, TYPE_INT_COLOR_ARGB8,
-                        p.second.getArgb(mLightColorScheme.getMaterialScheme()), null);
-                return;
-            }
+            Map<String, DynamicColor> colors) {
+        colors.forEach((name, color) -> {
+            String prefix = "android:color/system_" + name;
 
             overlay.setResourceValue(prefix + "_light", TYPE_INT_COLOR_ARGB8,
-                    p.second.getArgb(mLightColorScheme.getMaterialScheme()), null);
+                    color.getArgb(mLightColorScheme.getMaterialScheme()), null);
             overlay.setResourceValue(prefix + "_dark", TYPE_INT_COLOR_ARGB8,
-                    p.second.getArgb(mDarkColorScheme.getMaterialScheme()), null);
+                    color.getArgb(mDarkColorScheme.getMaterialScheme()), null);
         });
     }
 
@@ -742,7 +758,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
     }
 
     @SuppressWarnings("StringCaseLocaleUsage") // Package name is not localized
-    private void updateThemeOverlays() {
+    private void updateThemeOverlays(boolean forceUpdate) {
         final int currentUser = mUserTracker.getUserId();
         final String overlayPackageJson = mSecureSettings.getStringForUser(
                 Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES,
@@ -823,7 +839,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
             mActivityManager.setThemeOverlayReady(currentUser);
         };
 
-        if (colorSchemeIsApplied(managedProfiles)) {
+        if (!forceUpdate && colorSchemeIsApplied(managedProfiles)) {
             Log.d(TAG, "Skipping overlay creation. Theme was already: " + mColorScheme);
             onCompleteCallback.run();
             return;
@@ -849,30 +865,32 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
 
     }
 
-    @Style.Type
+    @ThemeStyle.Type
     private int fetchThemeStyleFromSetting() {
         // Allow-list of Style objects that can be created from a setting string, i.e. can be
         // used as a system-wide theme.
         // - Content intentionally excluded, intended for media player, not system-wide
-        @Style.Type List<Integer> validStyles = new ArrayList<>(Arrays.asList(Style.EXPRESSIVE,
-                Style.SPRITZ, Style.TONAL_SPOT, Style.FRUIT_SALAD, Style.RAINBOW, Style.VIBRANT,
-                Style.MONOCHROMATIC));
+        @ThemeStyle.Type List<Integer> validStyles = new ArrayList<>(
+                Arrays.asList(ThemeStyle.EXPRESSIVE,
+                        ThemeStyle.SPRITZ, ThemeStyle.TONAL_SPOT, ThemeStyle.FRUIT_SALAD,
+                        ThemeStyle.RAINBOW, ThemeStyle.VIBRANT,
+                        ThemeStyle.MONOCHROMATIC));
 
-        @Style.Type int style = mThemeStyle;
+        @ThemeStyle.Type int style = mThemeStyle;
         final String overlayPackageJson = mSecureSettings.getStringForUser(
                 Settings.Secure.THEME_CUSTOMIZATION_OVERLAY_PACKAGES,
                 mUserTracker.getUserId());
         if (!TextUtils.isEmpty(overlayPackageJson)) {
             try {
                 JSONObject object = new JSONObject(overlayPackageJson);
-                style = Style.valueOf(
+                style = ThemeStyle.valueOf(
                         object.getString(OVERLAY_CATEGORY_THEME_STYLE));
                 if (!validStyles.contains(style)) {
-                    style = Style.TONAL_SPOT;
+                    style = ThemeStyle.TONAL_SPOT;
                 }
             } catch (JSONException | IllegalArgumentException e) {
                 Log.i(TAG, "Failed to parse THEME_CUSTOMIZATION_OVERLAY_PACKAGES.", e);
-                style = Style.TONAL_SPOT;
+                style = ThemeStyle.TONAL_SPOT;
             }
         }
         return style;
@@ -892,13 +910,13 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
             String[] themeComponents = themeEntry.split("\\|");
             if (themeComponents.length != 3) continue;
             themeMap.put(themeComponents[0],
-                    new Pair<>(Style.valueOf(themeComponents[1]), themeComponents[2]));
+                    new Pair<>(ThemeStyle.valueOf(themeComponents[1]), themeComponents[2]));
         }
 
         Pair<Integer, String> fallbackTheme = themeMap.get("*");
         if (fallbackTheme == null) {
             Log.d(TAG, "Theming wildcard not found. Fallback to TONAL_SPOT|" + COLOR_SOURCE_HOME);
-            fallbackTheme = new Pair<>(Style.TONAL_SPOT, COLOR_SOURCE_HOME);
+            fallbackTheme = new Pair<>(ThemeStyle.TONAL_SPOT, COLOR_SOURCE_HOME);
         }
 
         String deviceColorPropertyValue = mSystemPropertiesHelper.get(deviceColorProperty);
@@ -912,7 +930,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         return styleAndSource;
     }
 
-    record HardwareDefaultSetting(Color seedColor, @Style.Type int style, String colorSource) {
+    record HardwareDefaultSetting(Color seedColor, @ThemeStyle.Type int style, String colorSource) {
     }
 
     @VisibleForTesting
@@ -927,8 +945,7 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
         boolean isWallpaper = styleAndSource.second.equals(COLOR_SOURCE_HOME);
 
         if (isWallpaper) {
-            WallpaperColors wallpaperColors = mWallpaperManager.getWallpaperColors(
-                    getDefaultWallpaperColorsSource(mUserTracker.getUserId()));
+            WallpaperColors wallpaperColors = getWallpaperColors();
 
             if (wallpaperColors != null) {
                 defaultSeedColor = wallpaperColors.getPrimaryColor();
@@ -949,6 +966,21 @@ public class ThemeOverlayController implements CoreStartable, Dumpable {
 
         return new HardwareDefaultSetting(defaultSeedColor, styleAndSource.first,
                 isWallpaper ? COLOR_SOURCE_HOME : COLOR_SOURCE_PRESET);
+    }
+
+    /**
+     * Returns whether the cached wallpaper colors need to be updated based on which screen was
+     * updated. Wallpaper colors only need update if the home wallpaper changes.
+     *
+     * @param which {@link WallpaperManager} flag representing which screen is updated
+     * @return true if the system's cached wallpaper colors need to be updated
+     */
+    private boolean wallpaperColorsNeedUpdate(int which) {
+        return (which & WALLPAPER_COLORS_SOURCE) != 0;
+    }
+
+    private WallpaperColors getWallpaperColors() {
+        return mWallpaperManager.getWallpaperColors(WALLPAPER_COLORS_SOURCE);
     }
 
     @Override

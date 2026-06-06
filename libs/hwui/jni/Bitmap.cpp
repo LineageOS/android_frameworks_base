@@ -2,9 +2,7 @@
 #include "Bitmap.h"
 
 #include <android-base/unique_fd.h>
-#ifdef __linux__
 #include <com_android_graphics_hwui_flags.h>
-#endif
 #include <fcntl.h>
 #include <hwui/Bitmap.h>
 #include <hwui/Paint.h>
@@ -29,6 +27,7 @@
 #include "SkColor.h"
 #include "SkColorSpace.h"
 #include "SkData.h"
+#include "SkImage.h"
 #include "SkImageInfo.h"
 #include "SkPaint.h"
 #include "SkPixmap.h"
@@ -38,6 +37,7 @@
 #include "SkTypes.h"
 #ifdef __linux__  // Only Linux support parcel
 #include "android/binder_parcel.h"
+#include <cutils/ashmem.h>
 #endif
 #include "android_nio_utils.h"
 #include "perfetto/public/abi/track_event_abi.h"
@@ -46,7 +46,7 @@
 #include "perfetto/public/te_category_macros.h"
 #include "perfetto/public/te_macros.h"
 #include "perfetto/public/track_event.h"
-#include "tracing_perfetto.h"
+#include "trace_categories.h"
 
 #define DEBUG_PARCEL 0
 
@@ -198,15 +198,10 @@ static void traceSliceBeginWithGlobalFlow(const char* name, uint64_t bitmap_id, 
                                           int32_t width, int32_t height, int32_t density,
                                           int32_t config, bool is_mutable,
                                           int32_t pixel_storage_type, uint64_t parcel_id) {
-    struct PerfettoTeCategory* perfettoTeCategory =
-            tracing_perfetto::getPerfettoCategory(ATRACE_TAG_GRAPHICS);
-
-    if (perfettoTeCategory) {
-        PERFETTO_TE(*perfettoTeCategory, PERFETTO_TE_SLICE_BEGIN(name),
-                    PROTO_FIELDS(size, width, height, density, config, is_mutable,
-                                 pixel_storage_type, bitmap_id),
-                    PERFETTO_TE_FLOW(PerfettoTeGlobalFlow(parcel_id)));
-    }
+    PERFETTO_TE(tracing_perfetto::track_event_categories::bitmap, PERFETTO_TE_SLICE_BEGIN(name),
+                PROTO_FIELDS(size, width, height, density, config, is_mutable,
+                                pixel_storage_type, bitmap_id),
+                PERFETTO_TE_FLOW(PerfettoTeGlobalFlow(parcel_id)));
 }
 
 static void traceSliceBeginWithGlobalTerminatingFlow(const char* name, uint64_t bitmap_id,
@@ -214,37 +209,22 @@ static void traceSliceBeginWithGlobalTerminatingFlow(const char* name, uint64_t 
                                                      int32_t density, int32_t config,
                                                      bool is_mutable, int32_t pixel_storage_type,
                                                      uint64_t parcel_id) {
-    struct PerfettoTeCategory* perfettoTeCategory =
-            tracing_perfetto::getPerfettoCategory(ATRACE_TAG_GRAPHICS);
-
-    if (perfettoTeCategory) {
-        PERFETTO_TE(*perfettoTeCategory, PERFETTO_TE_SLICE_BEGIN(name),
-                    PROTO_FIELDS(size, width, height, density, config, is_mutable,
-                                 pixel_storage_type, bitmap_id),
-                    PERFETTO_TE_TERMINATING_FLOW(PerfettoTeGlobalFlow(parcel_id)));
-    }
+    PERFETTO_TE(tracing_perfetto::track_event_categories::bitmap, PERFETTO_TE_SLICE_BEGIN(name),
+                PROTO_FIELDS(size, width, height, density, config, is_mutable,
+                                pixel_storage_type, bitmap_id),
+                PERFETTO_TE_TERMINATING_FLOW(PerfettoTeGlobalFlow(parcel_id)));
 }
 
 static void traceSliceBegin(const char* name, uint64_t bitmap_id, int64_t size, int32_t width,
                             int32_t height, int32_t density, int32_t config, bool is_mutable,
                             int32_t pixel_storage_type) {
-    struct PerfettoTeCategory* perfettoTeCategory =
-            tracing_perfetto::getPerfettoCategory(ATRACE_TAG_GRAPHICS);
-
-    if (perfettoTeCategory) {
-        PERFETTO_TE(*perfettoTeCategory, PERFETTO_TE_SLICE_BEGIN(name),
-                    PROTO_FIELDS(size, width, height, density, config, is_mutable,
-                                 pixel_storage_type, bitmap_id));
-    }
+    PERFETTO_TE(tracing_perfetto::track_event_categories::bitmap, PERFETTO_TE_SLICE_BEGIN(name),
+                PROTO_FIELDS(size, width, height, density, config, is_mutable,
+                                pixel_storage_type, bitmap_id));
 }
 
 static void traceSliceEnd(void) {
-    struct PerfettoTeCategory* perfettoTeCategory =
-            tracing_perfetto::getPerfettoCategory(ATRACE_TAG_GRAPHICS);
-
-    if (perfettoTeCategory) {
-        PERFETTO_TE(*perfettoTeCategory, PERFETTO_TE_SLICE_END());
-    }
+    PERFETTO_TE(tracing_perfetto::track_event_categories::bitmap, PERFETTO_TE_SLICE_END());
 }
 
 // Assert that bitmap's SkAlphaType is consistent with isPremultiplied.
@@ -517,7 +497,9 @@ static Bitmap* Bitmap_copyAshmemImpl(JNIEnv* env, SkBitmap& src, SkColorType& ds
         return NULL;
     }
     auto bitmap = allocator.getStorageObjAndReset();
-    bitmap->setImmutable();
+    if (bitmap) {
+        bitmap->setImmutable();
+    }
     return bitmap;
 }
 
@@ -528,21 +510,49 @@ static jobject Bitmap_copyAshmem(JNIEnv* env, jobject, jlong srcHandle) {
     Bitmap& original = wrapper->bitmap();
 
     SkColorType dstCT = src.colorType();
-    traceSliceBegin("Bitmap_copyAshmemConfig", original.getId(), src.computeByteSize(), src.width(),
+    traceSliceBegin("Bitmap_copyAshmem", original.getId(), src.computeByteSize(), src.width(),
                     src.height(), 0, -1, !src.isImmutable(), (int32_t)original.pixelStorageType());
     auto bitmap = Bitmap_copyAshmemImpl(env, src, dstCT);
-    jobject ret = createBitmap(env, bitmap, getPremulBitmapCreateFlags(false));
+    jobject ret = NULL;
+    if (bitmap) {
+        ret = createBitmap(env, bitmap, getPremulBitmapCreateFlags(false));
+    }
     traceSliceEnd();
     return ret;
 }
 
-static jobject Bitmap_copyAshmemConfig(JNIEnv* env, jobject, jlong srcHandle, jint dstConfigHandle) {
-    SkBitmap src;
-    reinterpret_cast<BitmapWrapper*>(srcHandle)->getSkBitmap(&src);
-    SkColorType dstCT = GraphicsJNI::legacyBitmapConfigToColorType(dstConfigHandle);
-    auto bitmap = Bitmap_copyAshmemImpl(env, src, dstCT);
-    jobject ret = createBitmap(env, bitmap, getPremulBitmapCreateFlags(false));
-    return ret;
+static jobject Bitmap_createEmptyAshmemBitmap(JNIEnv* env, jobject, jint width, jint height,
+                                              jint configHandle, jlong colorSpacePtr) {
+    SkColorType colorType = GraphicsJNI::legacyBitmapConfigToColorType(configHandle);
+    if (colorType == kARGB_4444_SkColorType) {
+        colorType = kN32_SkColorType;
+    }
+
+    sk_sp<SkColorSpace> colorSpace;
+    if (colorType == kAlpha_8_SkColorType) {
+        colorSpace = nullptr;
+    } else {
+        colorSpace = GraphicsJNI::getNativeColorSpace(colorSpacePtr);
+    }
+
+    SkImageInfo info = SkImageInfo::Make(width, height, colorType, kPremul_SkAlphaType, colorSpace);
+
+    SkBitmap result;
+    AshmemPixelAllocator allocator(env);
+    if (!result.setInfo(info) || !result.tryAllocPixels(&allocator)) {
+        ALOGE("OOM allocating Ashmem Bitmap with dimensions %i x %i", width, height);
+        doThrowOOME(env);
+        return NULL;
+    }
+
+    auto bitmap = allocator.getStorageObjAndReset();
+    if (!bitmap) {
+        ALOGE("OOM allocating Ashmem Bitmap with dimensions %i x %i", width, height);
+        doThrowOOME(env);
+        return NULL;
+    }
+
+    return createBitmap(env, bitmap, getPremulBitmapCreateFlags(true));
 }
 
 static jint Bitmap_getAshmemFd(JNIEnv* env, jobject, jlong bitmapHandle) {
@@ -561,6 +571,13 @@ static jlong Bitmap_getNativeFinalizer(JNIEnv*, jobject) {
 static void Bitmap_recycle(JNIEnv* env, jobject, jlong bitmapHandle) {
     LocalScopedBitmap bitmap(bitmapHandle);
     bitmap->freePixels();
+}
+
+static void Bitmap_noop(BitmapWrapper* bitmap) {
+}
+
+static jlong Bitmap_getNativeNoop(JNIEnv*, jobject) {
+    return static_cast<jlong>(reinterpret_cast<uintptr_t>(&Bitmap_noop));
 }
 
 static void Bitmap_reconfigure(JNIEnv* env, jobject clazz, jlong bitmapHandle,
@@ -745,7 +762,10 @@ static binder_status_t readBlob(AParcel* parcel, T inPlaceCallback, U ashmemCall
     }
 }
 
+// LINT.IfChange(blob_inplace_limit)
 static constexpr size_t BLOB_INPLACE_LIMIT = 12 * 1024;
+// LINT.ThenChange(/graphics/java/android/graphics/Bitmap.java:blob_inplace_limit)
+
 // Fail fast if we can't use ashmem and the size exceeds this limit - the binder transaction
 // wouldn't go through, anyway
 // TODO: Can we get this from somewhere?
@@ -777,48 +797,27 @@ static binder_status_t writeBlob(AParcel* parcel, uint64_t bitmapId, const SkBit
                                             bitmap.width(), bitmap.height(), size);
         base::unique_fd fd;
 
-        if (com::android::graphics::hwui::flags::bitmap_use_memfd()) {
-            fd.reset(syscall(__NR_memfd_create, ashmemId.c_str(), MFD_CLOEXEC | MFD_ALLOW_SEALING));
-            if (fd.get() < 0) {
-                return STATUS_NO_MEMORY;
-            }
+        fd.reset(syscall(__NR_memfd_create, ashmemId.c_str(), MFD_CLOEXEC | MFD_ALLOW_SEALING));
+        if (fd.get() < 0) {
+            return STATUS_NO_MEMORY;
+        }
 
-            ssize_t written = write(fd.get(), data, size);
-            if (written != size) {
-                return STATUS_NO_MEMORY;
-            }
+        ssize_t written = write(fd.get(), data, size);
+        if (written != size) {
+            return STATUS_NO_MEMORY;
+        }
 
-            if (fcntl(fd, F_ADD_SEALS,
-                      // Disallow growing / shrinking.
-                      F_SEAL_GROW | F_SEAL_SHRINK
-                      // If immutable, disallow writing.
-                      // Use F_SEAL_FUTURE_WRITE instead of F_SEAL_WRITE to work around a bug in
-                      // pre-6.7 kernels.
-                      // There are no writable mappings made prior to this, so both seals are
-                      // functionally equivalent.
-                      // See: b/409846908#comment39
-                      | (immutable ? F_SEAL_FUTURE_WRITE : 0))) {
-                return STATUS_UNKNOWN_ERROR;
-            }
-
-        } else {
-            fd.reset(ashmem_create_region(ashmemId.c_str(), size));
-            if (fd.get() < 0) {
-                return STATUS_NO_MEMORY;
-            }
-
-            {
-                void* dest = mmap(NULL, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd.get(), 0);
-                if (dest == MAP_FAILED) {
-                    return STATUS_NO_MEMORY;
-                }
-                memcpy(dest, data, size);
-                munmap(dest, size);
-            }
-
-            if (immutable && ashmem_set_prot_region(fd.get(), PROT_READ) < 0) {
-                return STATUS_UNKNOWN_ERROR;
-            }
+        if (fcntl(fd, F_ADD_SEALS,
+                    // Disallow growing / shrinking.
+                    F_SEAL_GROW | F_SEAL_SHRINK
+                    // If immutable, disallow writing.
+                    // Use F_SEAL_FUTURE_WRITE instead of F_SEAL_WRITE to work around a bug in
+                    // pre-6.7 kernels.
+                    // There are no writable mappings made prior to this, so both seals are
+                    // functionally equivalent.
+                    // See: b/409846908#comment39
+                    | (immutable ? F_SEAL_FUTURE_WRITE : 0))) {
+            return STATUS_UNKNOWN_ERROR;
         }
 
         // Workaround b/149851140 in AParcel_writeParcelFileDescriptor
@@ -853,7 +852,7 @@ static bool validateImageInfo(const SkImageInfo& info, int32_t rowBytes) {
     return SkBitmap().setInfo(info, rowBytes);
 }
 
-static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel) {
+static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel, jlong sourceId) {
 #ifdef __linux__ // Only Linux support parcel
     if (parcel == NULL) {
         jniThrowNullPointerException(env, "parcel cannot be null");
@@ -881,7 +880,6 @@ static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel) {
     const int32_t height = p.readInt32();
     const int32_t rowBytes = p.readInt32();
     const int32_t density = p.readInt32();
-    const int64_t sourceId = p.readInt64();
     const int64_t parcel_id = p.readInt64();
 
     if (sourceId != UNDEFINED_BITMAP_ID) {
@@ -896,7 +894,8 @@ static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel) {
             kRGBA_F16_SkColorType != colorType &&
             kRGB_565_SkColorType != colorType &&
             kARGB_4444_SkColorType != colorType &&
-            kAlpha_8_SkColorType != colorType) {
+            kAlpha_8_SkColorType != colorType &&
+            kRGBA_1010102_SkColorType != colorType) {
         jniThrowExceptionFmt(env, BadParcelableException,
                              "Bitmap_createFromParcel unknown colortype: %d\n", colorType);
         return NULL;
@@ -932,7 +931,18 @@ static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel) {
             },
             // Ashmem callback
             [&](android::base::unique_fd fd, int32_t size) {
-                if (allocationSize > size) {
+                if (!ashmem_valid(fd.get())) {
+                    return STATUS_BAD_VALUE;
+                }
+                int32_t trueSize = ashmem_get_size_region(fd.get());
+                if (trueSize < 0) {
+                    return STATUS_BAD_VALUE;
+                }
+                if (size < 0 || size > trueSize) {
+                    android_errorWriteLog(0x534e4554, "213169612");
+                    return STATUS_BAD_VALUE;
+                }
+                if (allocationSize > static_cast<size_t>(size)) {
                     android_errorWriteLog(0x534e4554, "213169612");
                     return STATUS_BAD_VALUE;
                 }
@@ -962,7 +972,6 @@ static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel) {
         return nullptr;
     }
 
-    nativeBitmap->setSourceId(sourceId);
     traceSliceEnd();
     return createBitmap(env, nativeBitmap.release(), getPremulBitmapCreateFlags(isMutable), nullptr,
                         nullptr, density);
@@ -978,10 +987,6 @@ static bool shouldParcelAsMutable(SkBitmap& bitmap, AParcel* parcel) {
     // If the bitmap is immutable, then parcel as immutable.
     if (bitmap.isImmutable()) {
         return false;
-    }
-
-    if (!com::android::graphics::hwui::flags::bitmap_parcel_ashmem_as_immutable()) {
-        return true;
     }
 
     // If we're going to copy the bitmap to ashmem and write that to the parcel,
@@ -1028,7 +1033,6 @@ static jboolean Bitmap_writeToParcel(JNIEnv* env, jobject, jlong bitmapHandle, j
     p.writeInt32(bitmap.height());
     p.writeInt32(bitmap.rowBytes());
     p.writeInt32(density);
-    p.writeInt64(id);
     const uint64_t parcel_id = getParcelId();
     p.writeInt64(parcel_id);
 
@@ -1398,27 +1402,17 @@ static void Bitmap_setGainmap(JNIEnv*, jobject, jlong bitmapHandle, jlong gainma
     bitmapHolder->bitmap().setGainmap(sp<uirenderer::Gainmap>::fromExisting(gainmap));
 }
 
-static jlong Bitmap_getSourceId(JNIEnv*, jobject, jlong bitmapHandle) {
-    LocalScopedBitmap bitmapHolder(bitmapHandle);
-    return bitmapHolder.valid() ? bitmapHolder->bitmap().getSourceId() : UNDEFINED_BITMAP_ID;
-}
-
-static void Bitmap_setSourceId(JNIEnv*, jobject, jlong bitmapHandle, jlong sourceId) {
-    LocalScopedBitmap bitmapHolder(bitmapHandle);
-    if (bitmapHolder.valid()) {
-        bitmapHolder->bitmap().setSourceId(sourceId);
-    }
-}
-
 ///////////////////////////////////////////////////////////////////////////////
 
 static const JNINativeMethod gBitmapMethods[] = {
         {"nativeCreate", "([IIIIIIZJ)Landroid/graphics/Bitmap;", (void*)Bitmap_creator},
         {"nativeCopy", "(JIZ)Landroid/graphics/Bitmap;", (void*)Bitmap_copy},
+        {"nativeCreateEmptyAshmemBitmap", "(IIIJ)Landroid/graphics/Bitmap;",
+         (void*)Bitmap_createEmptyAshmemBitmap},
         {"nativeCopyAshmem", "(J)Landroid/graphics/Bitmap;", (void*)Bitmap_copyAshmem},
-        {"nativeCopyAshmemConfig", "(JI)Landroid/graphics/Bitmap;", (void*)Bitmap_copyAshmemConfig},
         {"nativeGetAshmemFD", "(J)I", (void*)Bitmap_getAshmemFd},
         {"nativeGetNativeFinalizer", "()J", (void*)Bitmap_getNativeFinalizer},
+        {"nativeGetNativeNoop", "()J", (void*)Bitmap_getNativeNoop},
         {"nativeRecycle", "(J)V", (void*)Bitmap_recycle},
         {"nativeReconfigure", "(JIIIZ)V", (void*)Bitmap_reconfigure},
         {"nativeCompress", "(JIILjava/io/OutputStream;[B)Z", (void*)Bitmap_compress},
@@ -1432,7 +1426,7 @@ static const JNINativeMethod gBitmapMethods[] = {
         {"nativeSetPremultiplied", "(JZ)V", (void*)Bitmap_setPremultiplied},
         {"nativeHasMipMap", "(J)Z", (void*)Bitmap_hasMipMap},
         {"nativeSetHasMipMap", "(JZ)V", (void*)Bitmap_setHasMipMap},
-        {"nativeCreateFromParcel", "(Landroid/os/Parcel;)Landroid/graphics/Bitmap;",
+        {"nativeCreateFromParcel", "(Landroid/os/Parcel;J)Landroid/graphics/Bitmap;",
          (void*)Bitmap_createFromParcel},
         {"nativeWriteToParcel", "(JILandroid/os/Parcel;)Z", (void*)Bitmap_writeToParcel},
         {"nativeExtractAlpha", "(JJ[I)Landroid/graphics/Bitmap;", (void*)Bitmap_extractAlpha},
@@ -1462,8 +1456,6 @@ static const JNINativeMethod gBitmapMethods[] = {
         {"nativeSetImmutable", "(J)V", (void*)Bitmap_setImmutable},
         {"nativeExtractGainmap", "(J)Landroid/graphics/Gainmap;", (void*)Bitmap_extractGainmap},
         {"nativeSetGainmap", "(JJ)V", (void*)Bitmap_setGainmap},
-        {"nativeGetSourceId", "(J)J", (void*)Bitmap_getSourceId},
-        {"nativeSetSourceId", "(JJ)V", (void*)Bitmap_setSourceId},
 
         // ------------ @CriticalNative ----------------
         {"nativeIsImmutable", "(J)Z", (void*)Bitmap_isImmutable},

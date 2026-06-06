@@ -16,12 +16,14 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -31,7 +33,6 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * @hide
  * Class to represent the attributes of an audio device: its type (speaker, headset...), address
  * (if known) and role (input, output).
  * <p>Unlike {@link AudioDeviceInfo}, the device
@@ -43,6 +44,7 @@ import java.util.Objects;
  * permission, APIs using one rely on MODIFY_AUDIO_ROUTING.
  */
 @SystemApi
+@RavenwoodKeepWholeClass
 public final class AudioDeviceAttributes implements Parcelable {
 
     /**
@@ -54,7 +56,7 @@ public final class AudioDeviceAttributes implements Parcelable {
      */
     public static final int ROLE_OUTPUT = AudioPort.ROLE_SINK;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "ROLE_", value = {
             ROLE_INPUT, ROLE_OUTPUT }
     )
@@ -92,7 +94,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     private final @NonNull List<AudioDescriptor> mAudioDescriptors;
 
     /**
-     * @hide
      * Constructor from a valid {@link AudioDeviceInfo}
      * @param deviceInfo the connected audio device from which to obtain the device-identifying
      *                   type and address.
@@ -110,7 +111,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Constructor from role, device type and address
      * @param role indicates input or output role
      * @param type the device type, as defined in {@link AudioDeviceInfo}
@@ -123,7 +123,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Constructor with specification of all attributes
      * @param role indicates input or output role
      * @param type the device type, as defined in {@link AudioDeviceInfo}
@@ -136,20 +135,76 @@ public final class AudioDeviceAttributes implements Parcelable {
     public AudioDeviceAttributes(@Role int role, @AudioDeviceInfo.AudioDeviceType int type,
             @NonNull String address, @NonNull String name, @NonNull List<AudioProfile> profiles,
             @NonNull List<AudioDescriptor> descriptors) {
+        this(role,
+                type,
+                role == ROLE_OUTPUT ? AudioDeviceInfo.convertDeviceTypeToInternalDevice(type)
+                         : AudioDeviceInfo.convertDeviceTypeToInternalInputDevice(type, address),
+                address,
+                name,
+                profiles,
+                descriptors);
+    }
+
+    /**
+     * Constructor with specification of all attributes
+     * @param role indicates input or output role
+     * @param nativeType the native device type
+     * @param address the address of the device, or an empty string for devices without one
+     * @param name the name of the device, or an empty string for devices without one
+     * @param profiles the list of AudioProfiles supported by the device
+     * @param descriptors the list of AudioDescriptors supported by the device
+     */
+    @Hide
+    public AudioDeviceAttributes(@Role int role, @NonNull String address,
+                                 int nativeType, @NonNull String name,
+                                 @NonNull List<AudioProfile> profiles,
+                                 @NonNull List<AudioDescriptor> descriptors) {
+        this(role,
+                AudioDeviceInfo.convertInternalDeviceToDeviceType(nativeType),
+                nativeType,
+                address,
+                name,
+                profiles,
+                descriptors);
+    }
+
+    /**
+     * Constructor with specification of all attributes
+     * @param role indicates input or output role
+     * @param type the device type, as defined in {@link AudioDeviceInfo}
+     * @param nativeType the native device type
+     * @param address the address of the device, or an empty string for devices without one
+     * @param name the name of the device, or an empty string for devices without one
+     * @param profiles the list of AudioProfiles supported by the device
+     * @param descriptors the list of AudioDescriptors supported by the device
+     */
+    private AudioDeviceAttributes(@Role int role, @AudioDeviceInfo.AudioDeviceType int type,
+                                  int nativeType, @NonNull String address,
+                                  @NonNull String name, @NonNull List<AudioProfile> profiles,
+                                  @NonNull List<AudioDescriptor> descriptors) {
         Objects.requireNonNull(address);
         if (role != ROLE_OUTPUT && role != ROLE_INPUT) {
             throw new IllegalArgumentException("Invalid role " + role);
         }
         if (role == ROLE_OUTPUT) {
             AudioDeviceInfo.enforceValidAudioDeviceTypeOut(type);
-            mNativeType = AudioDeviceInfo.convertDeviceTypeToInternalDevice(type);
-        } else if (role == ROLE_INPUT) {
-            AudioDeviceInfo.enforceValidAudioDeviceTypeIn(type);
-            mNativeType = AudioDeviceInfo.convertDeviceTypeToInternalInputDevice(type, address);
+            int externalType = AudioDeviceInfo.convertInternalDeviceToDeviceType(nativeType);
+            if (externalType != type) {
+                throw new IllegalArgumentException(
+                        "Native type(" + nativeType + ") and external type(" + type
+                                + ") do not match ");
+            }
         } else {
-            mNativeType = AudioSystem.DEVICE_NONE;
+            AudioDeviceInfo.enforceValidAudioDeviceTypeIn(type);
+            int externalType = AudioDeviceInfo.convertInternalDeviceToDeviceType(nativeType);
+            if (externalType != type) {
+                throw new IllegalArgumentException(
+                        "Native type(" + nativeType + ") and external type(" + type
+                                + ") do not match ");
+            }
         }
 
+        mNativeType = nativeType;
         mRole = role;
         mType = type;
         mAddress = address;
@@ -159,23 +214,23 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Constructor called from AudioSystem JNI when creating an AudioDeviceAttributes from a native
      * AudioDeviceTypeAddr instance.
      * @param nativeType the internal device type, as defined in {@link AudioSystem}
      * @param address the address of the device, or an empty string for devices without one
      */
+    @Hide
     public AudioDeviceAttributes(int nativeType, @NonNull String address) {
         this(nativeType, address, "");
     }
 
     /**
-     * @hide
      * Constructor called from BtHelper to connect or disconnect a Bluetooth device.
      * @param nativeType the internal device type, as defined in {@link AudioSystem}
      * @param address the address of the device, or an empty string for devices without one
      * @param name the name of the device, or an empty string for devices without one
      */
+    @Hide
     public AudioDeviceAttributes(int nativeType, @NonNull String address, @NonNull String name) {
         mRole = AudioSystem.isInputDevice(nativeType) ? ROLE_INPUT : ROLE_OUTPUT;
         mType = AudioDeviceInfo.convertInternalDeviceToDeviceType(nativeType);
@@ -187,10 +242,10 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Copy Constructor.
      * @param ada the copied AudioDeviceAttributes
      */
+    @Hide
     public AudioDeviceAttributes(AudioDeviceAttributes ada) {
         mRole = ada.getRole();
         mType = ada.getType();
@@ -202,7 +257,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the role of a device
      * @return the role
      */
@@ -212,7 +266,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the audio device type of a device
      * @return the type, as defined in {@link AudioDeviceInfo}
      */
@@ -222,7 +275,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the address of the audio device, or an empty string for devices without one
      * @return the device address
      */
@@ -232,16 +284,15 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Sets the device address. Only used by audio service.
      */
+    @Hide
     public void setAddress(@NonNull String address) {
         Objects.requireNonNull(address);
         mAddress = address;
     }
 
     /**
-     * @hide
      * Returns the name of the audio device, or an empty string for devices without one
      * @return the device name
      */
@@ -251,16 +302,15 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the internal device type of a device
      * @return the internal device type
      */
+    @Hide
     public int getInternalType() {
         return mNativeType;
     }
 
     /**
-     * @hide
      * Returns the list of AudioProfiles supported by the device
      * @return the list of AudioProfiles
      */
@@ -270,7 +320,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the list of AudioDescriptors supported by the device
      * @return the list of AudioDescriptors
      */
@@ -314,7 +363,7 @@ public final class AudioDeviceAttributes implements Parcelable {
                 && mAddress.equals(that.mAddress));
     }
 
-    /** @hide */
+    @Hide
     public static String roleToString(@Role int role) {
         return (role == ROLE_OUTPUT ? "output" : "input");
     }
@@ -332,7 +381,6 @@ public final class AudioDeviceAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Creates a copy of an AudioDeviceAttributes that only stores the device type, role and
      * address.
      *
@@ -341,6 +389,7 @@ public final class AudioDeviceAttributes implements Parcelable {
      * ignoring any other fields such as audio descriptors and profiles.
      * @return a new AudioDeviceAttributes from type and address of the original one
      */
+    @Hide
     public AudioDeviceAttributes createFromTypeAndAddress() {
         return new AudioDeviceAttributes(mNativeType, mAddress);
     }

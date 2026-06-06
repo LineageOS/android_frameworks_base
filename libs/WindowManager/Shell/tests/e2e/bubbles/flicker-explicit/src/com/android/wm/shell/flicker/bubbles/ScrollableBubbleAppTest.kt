@@ -17,34 +17,39 @@
 package com.android.wm.shell.flicker.bubbles
 
 import android.platform.test.annotations.Presubmit
+import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.tools.NavBar
 import androidx.test.filters.FlakyTest
 import androidx.test.filters.RequiresDevice
 import com.android.server.wm.flicker.helpers.ScrollToFinishHelper
 import com.android.wm.shell.Flags
-import com.android.wm.shell.Utils
+import com.android.wm.shell.Flags.FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING
+import com.android.wm.shell.Flags.FLAG_ENABLE_BUBBLE_PINNING
+import com.android.wm.shell.Utils.testSetupRule
 import com.android.wm.shell.flicker.bubbles.testcase.DismissSingleExpandedBubbleTestCases
-import com.android.wm.shell.flicker.bubbles.utils.ApplyPerParameterRule
 import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.launchBubbleViaBubbleMenu
 import com.android.wm.shell.flicker.bubbles.utils.BubbleFlickerTestHelper.waitAndVerifyBubbleGone
 import com.android.wm.shell.flicker.bubbles.utils.RecordTraceWithTransitionRule
+import com.android.wm.shell.flicker.bubbles.utils.RunOncePerParameterRule
 import org.junit.FixMethodOrder
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import org.junit.runners.Parameterized
+import org.junit.runners.Parameterized.Parameters
 
 /**
- * Verifies that the content within a bubble can be scrolled and that its UI elements can be clicked.
+ * Verifies that the content within a bubble can be scrolled and that its UI elements can be
+ * clicked.
  *
  * This test validates user interaction by launching a bubble that displays an activity with a
- * [android.widget.ScrollView]. The scrollable content is intentionally long enough to not be
- * fully visible, with a "finish" button located at the very bottom.
+ * [android.widget.ScrollView]. The scrollable content is intentionally long enough to not be fully
+ * visible, with a "finish" button located at the very bottom.
  *
- * The test succeeds if it can programmatically scroll to the button and click it, which in
- * turn dismisses the bubble app. This confirms that both scrolling and touch events are
- * processed correctly within the bubble app.
+ * The test succeeds if it can programmatically scroll to the button and click it, which in turn
+ * dismisses the bubble app. This confirms that both scrolling and touch events are processed
+ * correctly within the bubble app.
  *
  * To run this test: `atest WMShellExplicitFlickerTestsBubbles:ScrollableBubbleAppTest`
  *
@@ -58,41 +63,47 @@ import org.junit.runners.Parameterized
  *     Scroll the [testApp] until find the finish button
  *     Click the finish button to finish the bubble app
  * ```
+ *
  * Verified tests:
  * - [BubbleFlickerTestBase]
  * - [DismissSingleExpandedBubbleTestCases]
  */
-@FlakyTest(bugId = 433241651)
+@FlakyTest(bugId = 468919756)
+// TODO(b/479182156) Remove FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING when bubbling is
+//  supported in desktop mode.
+// TODO(b/502625345) Migrate tests to execute with pinning enabled.
+@RequiresFlagsDisabled(FLAG_DISABLE_BUBBLE_ANYTHING_DESKTOP_WINDOWING, FLAG_ENABLE_BUBBLE_PINNING)
 @RequiresFlagsEnabled(Flags.FLAG_ENABLE_CREATE_ANY_BUBBLE)
 @RequiresDevice
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 @Presubmit
 @RunWith(Parameterized::class)
-class ScrollableBubbleAppTest(navBar: NavBar) : BubbleFlickerTestBase(),
-    DismissSingleExpandedBubbleTestCases {
+class ScrollableBubbleAppTest(navBar: NavBar) :
+    BubbleFlickerTestBase(), DismissSingleExpandedBubbleTestCases {
 
     companion object {
         private val testApp = ScrollToFinishHelper(instrumentation)
 
-        private val recordTraceWithTransitionRule = RecordTraceWithTransitionRule(
-            setUpBeforeTransition = { launchBubbleViaBubbleMenu(testApp, tapl, wmHelper) },
-            transition = {
-                testApp.scrollToFinish()
-                waitAndVerifyBubbleGone(wmHelper)
-            },
-            tearDownAfterTransition = { testApp.exit() }
-        )
+        private val recordTraceWithTransitionRule =
+            RecordTraceWithTransitionRule(
+                setUpBeforeTransition = { launchBubbleViaBubbleMenu(testApp, tapl, wmHelper) },
+                transition = {
+                    testApp.scrollToFinish()
+                    waitAndVerifyBubbleGone(wmHelper)
+                },
+                tearDownAfterTransition = { testApp.exit() },
+            )
 
-        @Parameterized.Parameters(name = "{0}")
-        @JvmStatic
-        fun data(): List<NavBar> = listOf(NavBar.MODE_GESTURAL, NavBar.MODE_3BUTTON)
+        @Parameters(name = "{0}") @JvmStatic fun data(): List<NavBar> = NavBar.entries
     }
 
-    @get:Rule
-    val setUpRule = ApplyPerParameterRule(
-        Utils.testSetupRule(navBar).around(recordTraceWithTransitionRule),
-        params = arrayOf(navBar),
-    )
+    @get:Rule(order = 1)
+    val setUpRule =
+        RunOncePerParameterRule(
+            testClass = this::class,
+            wrappedRule = testSetupRule(navBar).around(recordTraceWithTransitionRule),
+            params = arrayOf(navBar),
+        )
 
     // This is necessary or the test will use the default testApp from BubbleFlickerTestBase.
     override val testApp = Companion.testApp

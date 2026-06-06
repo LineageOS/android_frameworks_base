@@ -18,6 +18,7 @@ package android.media;
 
 import static android.annotation.SystemApi.Client.MODULE_LIBRARIES;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -969,7 +970,6 @@ public class MediaMetadataRetriever implements AutoCloseable {
     }
 
     /**
-     * @hide
      *
      * This method retrieves the thumbnail image for a still image if it's available.
      * It should only be called after {@link #setDataSource}.
@@ -984,6 +984,7 @@ public class MediaMetadataRetriever implements AutoCloseable {
      *                  should be used.
      * @return the retrieved thumbnail, or null if no suitable thumbnail is available.
      */
+    @Hide
     public native @Nullable Bitmap getThumbnailImageAtIndex(
             int imageIndex, @NonNull BitmapParams params, int targetSize, int maxPixels);
 
@@ -1154,7 +1155,7 @@ public class MediaMetadataRetriever implements AutoCloseable {
      */
     public static final int OPTION_CLOSEST          = 0x03;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = { "OPTION_" }, value = {
             OPTION_PREVIOUS_SYNC,
             OPTION_NEXT_SYNC,
@@ -1266,17 +1267,19 @@ public class MediaMetadataRetriever implements AutoCloseable {
      * This key retrieves the average bitrate (in bits/sec), if available.
      */
     public static final int METADATA_KEY_BITRATE         = 20;
+
     /**
      * This key retrieves the language code of text tracks, if available.
      * If multiple text tracks present, the return value will look like:
      * "eng:chi"
-     * @hide
      */
+    @Hide
     public static final int METADATA_KEY_TIMED_TEXT_LANGUAGES      = 21;
+
     /**
      * If this key exists the media is drm-protected.
-     * @hide
      */
+    @Hide
     public static final int METADATA_KEY_IS_DRM          = 22;
     /**
      * This key retrieves the location information, if available.
@@ -1386,7 +1389,6 @@ public class MediaMetadataRetriever implements AutoCloseable {
 
     /**
      * This key retrieves the video codec mimetype if available.
-     * @hide
      */
     @SystemApi(client = MODULE_LIBRARIES)
     public static final int METADATA_KEY_VIDEO_CODEC_MIME_TYPE = 40;

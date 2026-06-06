@@ -70,7 +70,7 @@ Result<ResourceId> WARN_UNUSED ParseResReference(const AssetManager2& am, const 
   }
 
   // next, try to parse as a package:type/name string
-  if (auto resid = am.GetResourceId(res, "", fallback_package); resid.ok()) {
+  if (auto resid = am.GetResourceId(res, "", fallback_package); resid.has_value()) {
     return *resid;
   }
 
@@ -93,7 +93,7 @@ void PrintValue(AssetManager2* const am, const AssetManager2::SelectedValue& val
     case Res_value::TYPE_STRING: {
       const ResStringPool* pool = am->GetStringPoolForCookie(value.cookie);
       out->append("\"");
-      if (auto str = pool->string8ObjectAt(value.data); str.ok()) {
+      if (auto str = pool->string8ObjectAt(value.data); str.has_value()) {
         out->append(str->c_str());
       }
     } break;
@@ -211,7 +211,7 @@ Result<Unit> Lookup(const std::vector<std::string>& args) {
                    target_path.c_str(), idmap_path.c_str(), idmap_header->GetTargetPath().c_str());
     }
 
-    auto overlay_apk = ApkAssets::LoadOverlay(idmap_path);
+    auto overlay_apk = ApkAssets::LoadOverlay(idmap_path, nullptr);
     if (!overlay_apk) {
       return Error("failed to read overlay apk from %s", idmap_header->GetOverlayPath().c_str());
     }

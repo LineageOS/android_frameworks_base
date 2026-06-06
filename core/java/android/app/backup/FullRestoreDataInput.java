@@ -18,6 +18,7 @@ package android.app.backup;
 
 import android.annotation.CurrentTimeSecondsLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.backup.BackupAgent.BackupFileSystemObjectType;
 import android.app.backup.BackupAgent.BackupTransportFlags;
@@ -43,7 +44,7 @@ public class FullRestoreDataInput {
     private final int mTransportFlags;
     private final String mContentVersion;
 
-    /** @hide */
+    @Hide
     public FullRestoreDataInput(
             ParcelFileDescriptor data,
             long size,

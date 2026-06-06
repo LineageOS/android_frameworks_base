@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.UserHandle;
 
@@ -40,9 +41,8 @@ public final class DevicePolicyResources {
 
     /**
      * Class containing the identifiers used to update device management-related system drawable.
-     *
-     * @hide
      */
+    @Hide
     public static final class Drawables {
 
         private Drawables() {
@@ -141,8 +141,6 @@ public final class DevicePolicyResources {
 
     /**
      * Class containing the identifiers used to update device management-related system strings.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Strings {
@@ -153,9 +151,8 @@ public final class DevicePolicyResources {
         /**
          * Class containing the identifiers used to update device management-related system strings
          * in the Settings package
-         *
-         * @hide
          */
+        @Hide
         public static final class Settings {
 
             private Settings() {
@@ -1285,9 +1282,8 @@ public final class DevicePolicyResources {
         /**
          * Class containing the identifiers used to update device management-related system strings
          * in the SystemUi package.
-         *
-         * @hide
          */
+        @Hide
         public static final class SystemUi {
 
             private SystemUi() {
@@ -1567,9 +1563,8 @@ public final class DevicePolicyResources {
         /**
          * Class containing the identifiers used to update device management-related system strings
          * in the android core package.
-         *
-         * @hide
          */
+        @Hide
         public static final class Core {
 
             private Core() {
@@ -1944,9 +1939,8 @@ public final class DevicePolicyResources {
         /**
          * Class containing the identifiers used to update device management-related system strings
          * in the Dialer app.
-         *
-         * @hide
          */
+        @Hide
         public static final class Telecomm {
 
             private Telecomm() {

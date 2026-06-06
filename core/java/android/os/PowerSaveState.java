@@ -14,15 +14,16 @@
 */
 
 package android.os;
+import android.annotation.Hide;
+
 
 /**
  * Data class for battery saver state. It contains the data
  * <p>
  * 1. Whether battery saver mode is enabled
  * 2. Specific parameters to use in battery saver mode (i.e. screen brightness, location mode)
- *
- * @hide
  */
+@Hide
 public class PowerSaveState implements Parcelable {
     /**
      * Whether we should enable battery saver for this service.

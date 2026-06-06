@@ -99,8 +99,10 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.internal.R;
 import com.android.server.FgThread;
+import com.android.server.IoThread;
 import com.android.server.LocalServices;
 import com.android.server.location.fudger.LocationFudgerCache;
+import com.android.server.location.injector.FakeEmergencyHelper;
 import com.android.server.location.injector.FakeUserInfoHelper;
 import com.android.server.location.injector.TestInjector;
 import com.android.server.location.provider.proxy.ProxyPopulationDensityProvider;
@@ -170,6 +172,7 @@ public class LocationProviderManagerTest {
     private PowerManager mPowerManager;
     @Mock
     private PowerManager.WakeLock mWakeLock;
+    private FakeEmergencyHelper mEmergencyHelper;
 
     private TestInjector mInjector;
     private PassiveLocationProviderManager mPassive;
@@ -199,10 +202,13 @@ public class LocationProviderManagerTest {
                 .when(mContext)
                 .checkCallingOrSelfPermission(MISSING_PERMISSION);
 
-        mInjector = new TestInjector(mContext);
+        mInjector = spy(new TestInjector(mContext));
         mInjector.getUserInfoHelper().setUserVisible(CURRENT_USER, true);
         mInjector.getUserInfoHelper().startUser(OTHER_USER);
         mInjector.getUserInfoHelper().setUserVisible(OTHER_USER, true);
+
+        mEmergencyHelper = spy(new FakeEmergencyHelper());
+        doReturn(mEmergencyHelper).when(mInjector).getEmergencyHelper();
 
         mPassive = new PassiveLocationProviderManager(mContext, mInjector);
         mPassive.startManager(null);
@@ -241,6 +247,12 @@ public class LocationProviderManagerTest {
         while (++count < 10 && !latch.await(10, TimeUnit.MILLISECONDS)) {
             FgThread.get().getLooper().getThread().interrupt();
         }
+    }
+
+    private void waitForIoThread() throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        IoThread.getExecutor().execute(latch::countDown);
+        assertThat(latch.await(5, TimeUnit.SECONDS)).isTrue();
     }
 
     @Test
@@ -1178,8 +1190,6 @@ public class LocationProviderManagerTest {
 
     @Test
     public void testProviderRequest_IgnoreLocationSettings_LocationBypass() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_LOCATION_BYPASS);
-
         doReturn(PackageManager.PERMISSION_GRANTED)
                 .when(mContext)
                 .checkPermission(LOCATION_BYPASS, IDENTITY.getPid(), IDENTITY.getUid());
@@ -1205,8 +1215,6 @@ public class LocationProviderManagerTest {
 
     @Test
     public void testProviderRequest_IgnoreLocationSettings_LocationBypass_EmergencyCall() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_LOCATION_BYPASS);
-
         doReturn(PackageManager.PERMISSION_GRANTED)
                 .when(mContext)
                 .checkPermission(LOCATION_BYPASS, IDENTITY.getPid(), IDENTITY.getUid());
@@ -1215,6 +1223,7 @@ public class LocationProviderManagerTest {
         mInjector.getLocationPermissionsHelper()
                 .revokePermission(IDENTITY.getPackageName(), ACCESS_COARSE_LOCATION);
         mInjector.getEmergencyHelper().setInEmergency(true);
+
         mInjector
                 .getSettingsHelper()
                 .setIgnoreSettingsAllowlist(
@@ -1231,6 +1240,46 @@ public class LocationProviderManagerTest {
         assertThat(mProvider.getRequest().isActive()).isTrue();
         assertThat(mProvider.getRequest().getIntervalMillis()).isEqualTo(1);
         assertThat(mProvider.getRequest().isLocationSettingsIgnored()).isTrue();
+    }
+
+    @Test
+    public void testRegisterLocationRequest_WithBypass_isInEmergencyCalled() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_SKIP_EMERGENCY_CHECK_WITHOUT_BYPASS);
+
+        // With Bypass
+        doReturn(PackageManager.PERMISSION_GRANTED)
+                .when(mContext)
+                .checkPermission(LOCATION_BYPASS, IDENTITY.getPid(), IDENTITY.getUid());
+
+        ILocationListener listener = createMockLocationListener();
+        LocationRequest request =
+                new LocationRequest.Builder(1)
+                        .setWorkSource(WORK_SOURCE)
+                        .build();
+        mManager.registerLocationRequest(request, IDENTITY, PERMISSION_FINE, listener);
+
+        // isInEmergency called
+        verify(mEmergencyHelper).isInEmergency(anyLong());
+    }
+
+    @Test
+    public void testRegisterLocationRequest_RegistrationWithoutBypass_isInEmergencyNotCalled() {
+        mSetFlagsRule.enableFlags(Flags.FLAG_SKIP_EMERGENCY_CHECK_WITHOUT_BYPASS);
+
+        // Without Bypass
+        doReturn(PackageManager.PERMISSION_DENIED)
+                .when(mContext)
+                .checkPermission(LOCATION_BYPASS, IDENTITY.getPid(), IDENTITY.getUid());
+
+        ILocationListener listener = createMockLocationListener();
+        LocationRequest request =
+                new LocationRequest.Builder(1)
+                        .setWorkSource(WORK_SOURCE)
+                        .build();
+        mManager.registerLocationRequest(request, IDENTITY, PERMISSION_FINE, listener);
+
+        // isInEmergency not called
+        verify(mEmergencyHelper, never()).isInEmergency(anyLong());
     }
 
     @Test
@@ -1436,24 +1485,8 @@ public class LocationProviderManagerTest {
     }
 
     @Test
-    public void testLocationFudger_withFlagDisabled_cacheIsNotSetAndOldAlgoIsUsed() {
-        mSetFlagsRule.disableFlags(Flags.FLAG_DENSITY_BASED_COARSE_LOCATIONS);
-        createManager("some-name");
-        ProxyPopulationDensityProvider provider = mock(ProxyPopulationDensityProvider.class);
-        LocationFudgerCache cache = new LocationFudgerCache(provider);
-
-        mManager.setLocationFudgerCache(cache);
-
-        Location test = new Location("any-provider");
-        mManager.getPermittedLocation(test, PERMISSION_COARSE);
-
-        verify(provider, never()).getCoarsenedS2Cells(anyDouble(), anyDouble(), anyInt(), any());
-    }
-
-    @Test
-    public void testLocationFudger_withFlagEnabledButNoDefaults_oldAlgoIsUsed()
+    public void testLocationFudger_noDefaults_oldAlgoIsUsed()
             throws RemoteException {
-        mSetFlagsRule.enableFlags(Flags.FLAG_DENSITY_BASED_COARSE_LOCATIONS);
         createManager("some-other-name");
         ProxyPopulationDensityProvider provider = mock(ProxyPopulationDensityProvider.class);
         LocationFudgerCache cache = new LocationFudgerCache(provider);
@@ -1475,9 +1508,8 @@ public class LocationProviderManagerTest {
     }
 
     @Test
-    public void testLocationFudger_withFlagEnabled_cacheIsSetAndNewAlgoIsUsed()
+    public void testLocationFudger_cacheIsSetAndNewAlgoIsUsed()
             throws RemoteException {
-        mSetFlagsRule.enableFlags(Flags.FLAG_DENSITY_BASED_COARSE_LOCATIONS);
         createManager("some-other-name");
         ProxyPopulationDensityProvider provider = mock(ProxyPopulationDensityProvider.class);
         LocationFudgerCache cache = new LocationFudgerCache(provider);
@@ -1512,7 +1544,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1539,7 +1571,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location with no vertical accuracy to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1567,7 +1599,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location with no altitude to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1595,7 +1627,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location with invalid altitude to capture.
         ILocationListener listener = createMockLocationListener();
@@ -1623,7 +1655,7 @@ public class LocationProviderManagerTest {
         loc.setAltitude(mRandom.nextDouble());
         loc.setVerticalAccuracyMeters(mRandom.nextFloat());
         mProvider.setProviderLocation(LocationResult.wrap(loc));
-        Thread.sleep(1000);
+        waitForIoThread();
 
         // Register listener and reset provider location to capture.
         ILocationListener listener = createMockLocationListener();

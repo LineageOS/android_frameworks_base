@@ -17,6 +17,7 @@
 package android.view.translation;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -95,38 +96,36 @@ public final class UiTranslationManager {
     /**
      * The tag which uses for enabling debug log dump. To enable it, we can use command "adb shell
      * setprop log.tag.UiTranslation DEBUG".
-     *
-     * @hide
      */
+    @Hide
     public static final String LOG_TAG = "UiTranslation";
 
     /**
      * The state the caller requests to enable UI translation.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_UI_TRANSLATION_STARTED = 0;
+
     /**
      * The state caller requests to pause UI translation. It will switch back to the original text.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_UI_TRANSLATION_PAUSED = 1;
+
     /**
      * The state caller requests to resume the paused UI translation. It will show the translated
      * text again if the text had been translated.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_UI_TRANSLATION_RESUMED = 2;
+
     /**
      * The state caller requests to disable UI translation when it no longer needs translation.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_UI_TRANSLATION_FINISHED = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"STATE__TRANSLATION"}, value = {
             STATE_UI_TRANSLATION_STARTED,
             STATE_UI_TRANSLATION_PAUSED,
@@ -138,13 +137,17 @@ public final class UiTranslationManager {
     }
 
     // Keys for the data transmitted in the internal UI Translation state callback.
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_STATE = "state";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_SOURCE_LOCALE = "source_locale";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_TARGET_LOCALE = "target_locale";
-    /** @hide */
+
+    @Hide
     public static final String EXTRA_PACKAGE_NAME = "package_name";
 
     @NonNull
@@ -152,9 +155,7 @@ public final class UiTranslationManager {
 
     private final ITranslationManager mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public UiTranslationManager(@NonNull Context context, ITranslationManager service) {
         mContext = Objects.requireNonNull(context);
         mService = service;
@@ -163,7 +164,6 @@ public final class UiTranslationManager {
     /**
      * @removed Use {@link #startTranslation(TranslationSpec, TranslationSpec, List, ActivityId,
      * UiTranslationSpec)} instead.
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_UI_TRANSLATION)
     @Deprecated
@@ -186,14 +186,12 @@ public final class UiTranslationManager {
      * @param activityId        the identifier for the Activity which needs ui translation
      * @param uiTranslationSpec configuration for translation of the specified views
      * @throws IllegalArgumentException if the no {@link View}'s {@link AutofillId} in the list
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_UI_TRANSLATION)
     @SystemApi
     public void startTranslation(@NonNull TranslationSpec sourceSpec,
             @NonNull TranslationSpec targetSpec, @NonNull List<AutofillId> viewIds,
             @NonNull ActivityId activityId, @NonNull UiTranslationSpec uiTranslationSpec) {
-        // TODO(b/177789967): Return result code or find a way to notify the status.
         Objects.requireNonNull(sourceSpec);
         Objects.requireNonNull(targetSpec);
         Objects.requireNonNull(viewIds);
@@ -220,7 +218,6 @@ public final class UiTranslationManager {
      * @param activityId the identifier for the Activity which needs ui translation
      * @throws NullPointerException the activityId or
      *                              {@link android.app.assist.ActivityId#getToken()} is {@code null}
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_UI_TRANSLATION)
     @SystemApi
@@ -244,7 +241,6 @@ public final class UiTranslationManager {
      * @param activityId the identifier for the Activity which needs ui translation
      * @throws NullPointerException the activityId or
      *                              {@link android.app.assist.ActivityId#getToken()} is {@code null}
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_UI_TRANSLATION)
     @SystemApi
@@ -268,7 +264,6 @@ public final class UiTranslationManager {
      * @param activityId the identifier for the Activity which needs ui translation
      * @throws NullPointerException the activityId or
      *                              {@link android.app.assist.ActivityId#getToken()} is {@code null}
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.MANAGE_UI_TRANSLATION)
     @SystemApi
@@ -362,8 +357,8 @@ public final class UiTranslationManager {
      * @param activityDestroyed if the ui translation is finished because of activity destroyed.
      * @param activityId        the identifier for the Activity which needs ui translation
      * @param componentName     the ui translated Activity componentName.
-     * @hide
      */
+    @Hide
     public void onTranslationFinished(boolean activityDestroyed, ActivityId activityId,
             ComponentName componentName) {
         try {

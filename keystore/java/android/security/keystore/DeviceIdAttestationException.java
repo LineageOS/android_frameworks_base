@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * Thrown when {@link AttestationUtils} is unable to attest the given device ids.
- *
- * @hide
  */
 @SystemApi
 public class DeviceIdAttestationException extends Exception {

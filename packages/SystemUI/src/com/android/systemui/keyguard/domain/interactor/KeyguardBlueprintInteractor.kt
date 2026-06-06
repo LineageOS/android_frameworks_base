@@ -62,7 +62,7 @@ constructor(
 
     /** Current BlueprintId */
     val blueprintId =
-        shadeModeInteractor.shadeMode.map { shadeMode ->
+        shadeModeInteractor.shadeModeFlow.map { shadeMode ->
             when {
                 shadeMode is ShadeMode.Split && !SceneContainerFlag.isEnabled ->
                     SplitShadeKeyguardBlueprint.ID

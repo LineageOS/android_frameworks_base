@@ -19,13 +19,12 @@ package com.android.wm.shell.scenarios
 import android.app.Instrumentation
 import android.tools.Rotation
 import android.tools.traces.parsers.WindowManagerStateHelper
-import android.window.DesktopExperienceFlags
+import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
 import com.android.wm.shell.ExtendedDisplaySettingsSession
 import org.junit.After
-import org.junit.Assume
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Rule
@@ -50,14 +49,13 @@ constructor(private val rotation: Rotation = Rotation.ROTATION_0) : TestScenario
 
     @Before
     fun setup() {
-        Assume.assumeTrue(DesktopExperienceFlags.ENABLE_DISPLAY_WINDOWING_MODE_SWITCHING.isTrue)
         extendedDisplaySettingsSession.open()
         connectedDisplayRule.setupTestDisplay()
     }
 
     @Test
     open fun openAppWithExternalDisplayConnected() {
-        testApp.launchViaIntent(wmHelper)
+        testApp.launchViaIntentOnDisplay(wmHelper, DEFAULT_DISPLAY)
     }
 
     @After

@@ -22,6 +22,7 @@ import static android.os.UserManager.USER_TYPE_FULL_RESTRICTED;
 import static android.os.UserManager.USER_TYPE_FULL_SECONDARY;
 import static android.os.UserManager.USER_TYPE_PROFILE_MANAGED;
 import static android.os.UserManager.USER_TYPE_PROFILE_PRIVATE;
+import static android.os.UserManager.USER_TYPE_PROFILE_TEST;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -34,7 +35,10 @@ import static org.testng.Assert.assertThrows;
 
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.pm.UserInfo;
 import android.content.pm.UserProperties;
@@ -45,8 +49,12 @@ import android.os.IpcDataCache;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Postsubmit;
+import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.Settings;
 import android.util.ArraySet;
 import android.util.Slog;
@@ -63,12 +71,14 @@ import com.google.common.collect.Range;
 
 import org.junit.After;
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -83,6 +93,9 @@ import java.util.stream.Collectors;
 @Postsubmit
 @RunWith(AndroidJUnit4.class)
 public final class UserManagerTest {
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
     // Taken from UserManagerService
     private static final long EPOCH_PLUS_30_YEARS = 30L * 365 * 24 * 60 * 60 * 1000L; // 30 years
 
@@ -91,8 +104,8 @@ public final class UserManagerTest {
 
     // Packages which are used during tests.
     private static final String[] PACKAGES = new String[] {
-            "com.android.egg",
-            "com.google.android.webview"
+            "com.android.inputdevices",
+            "com.android.keychain"
     };
     private static final String TAG = UserManagerTest.class.getSimpleName();
 
@@ -147,12 +160,17 @@ public final class UserManagerTest {
         List<UserInfo> list = mUserManager.getUsers();
         for (UserInfo user : list) {
             // Keep system and current user
-            if (user.id != UserHandle.USER_SYSTEM &&
-                    user.id != currentUser &&
-                    user.id != communalProfileId &&
-                    !user.isMain()) {
-                removeUser(user.id);
+            if (user.id == UserHandle.USER_SYSTEM
+                    || user.id == currentUser
+                    || user.id == communalProfileId
+                    || user.isMain()) {
+                continue;
             }
+            if (mUserManager.getUserRemovability(user.id)
+                    != UserManager.REMOVE_RESULT_USER_IS_REMOVABLE) {
+                continue;
+            }
+            removeUser(user.id);
         }
     }
 
@@ -182,7 +200,7 @@ public final class UserManagerTest {
 
     @Test
     public void testCloneUser() throws Exception {
-        assumeCloneEnabled();
+        assumeCloneSupported();
         UserHandle mainUser = mUserManager.getMainUser();
         assumeTrue("Main user is null", mainUser != null);
         // Get the default properties for clone user type.
@@ -258,7 +276,7 @@ public final class UserManagerTest {
     @Test
     public void testCommunalProfile() throws Exception {
         assumeTrue("Device doesn't support communal profiles ",
-                mUserManager.isUserTypeEnabled(UserManager.USER_TYPE_PROFILE_COMMUNAL));
+                mUserManager.isUserTypeSupported(UserManager.USER_TYPE_PROFILE_COMMUNAL));
 
         // Create communal profile if needed
         if (mUserManager.getCommunalProfile() == null) {
@@ -398,7 +416,7 @@ public final class UserManagerTest {
     @Test
     public void testSupervisingProfile() throws Exception {
         assumeTrue("Device doesn't support supervising profiles ",
-                mUserManager.isUserTypeEnabled(UserManager.USER_TYPE_PROFILE_SUPERVISING));
+                mUserManager.isUserTypeSupported(UserManager.USER_TYPE_PROFILE_SUPERVISING));
 
         final UserTypeDetails userTypeDetails =
                 UserTypeFactory.getUserTypes().get(UserManager.USER_TYPE_PROFILE_SUPERVISING);
@@ -445,6 +463,87 @@ public final class UserManagerTest {
 
     @MediumTest
     @Test
+    @RequiresFlagsEnabled(android.multiuser.Flags.FLAG_USER_ADMIN_STATUS_CHANGED_BROADCAST)
+    public void testSetUserAdmin_sendsBroadcast() throws Exception {
+        assumeTrue("Test requires QUERY_USERS permission",
+                PackageManager.PERMISSION_GRANTED == mContext.checkCallingOrSelfPermission(
+                        android.Manifest.permission.QUERY_USERS));
+
+        UserInfo user = createUser("User 1", /* flags= */ 0);
+        assertThat(user).isNotNull();
+        assertThat(user.isAdmin()).isFalse();
+
+        final CountDownLatch latch = new CountDownLatch(1);
+        final AtomicInteger receivedUserId = new AtomicInteger(-1);
+        BroadcastReceiver receiver = registerAdminStatusReceiver(user.id, latch, receivedUserId);
+
+        try {
+            mUserManager.setUserAdmin(user.id);
+            assertTrue("Broadcast not received", latch.await(10, TimeUnit.SECONDS));
+            assertEquals(user.id, receivedUserId.get());
+        } finally {
+            mContext.unregisterReceiver(receiver);
+        }
+    }
+
+    @MediumTest
+    @Test
+    @RequiresFlagsEnabled(android.multiuser.Flags.FLAG_USER_ADMIN_STATUS_CHANGED_BROADCAST)
+    public void testRevokeUserAdmin_sendsBroadcast() throws Exception {
+        assumeTrue("Test requires QUERY_USERS permission",
+                PackageManager.PERMISSION_GRANTED == mContext.checkCallingOrSelfPermission(
+                        android.Manifest.permission.QUERY_USERS));
+
+        UserInfo user = createUser("User 1", /* flags= */ UserInfo.FLAG_ADMIN);
+        assertThat(user).isNotNull();
+        assertThat(user.isAdmin()).isTrue();
+
+        final CountDownLatch latch = new CountDownLatch(1);
+        final AtomicInteger receivedUserId = new AtomicInteger(-1);
+        BroadcastReceiver receiver = registerAdminStatusReceiver(user.id, latch, receivedUserId);
+
+        try {
+            mUserManager.revokeUserAdmin(user.id);
+            assertTrue("Broadcast not received", latch.await(10, TimeUnit.SECONDS));
+            assertEquals(user.id, receivedUserId.get());
+        } finally {
+            mContext.unregisterReceiver(receiver);
+        }
+    }
+
+    /**
+     * Helper method to register a BroadcastReceiver that listens for the
+     * {@link UserManager#ACTION_USER_ADMIN_STATUS_CHANGED} broadcast.
+     *
+     * When the broadcast is received for the {@code expectedUserId}, it captures
+     * the user ID from the intent into {@code receivedUserId} and counts down the
+     * {@code latch} to unblock the waiting test.
+     */
+    private BroadcastReceiver registerAdminStatusReceiver(
+            int expectedUserId, CountDownLatch latch,
+            AtomicInteger receivedUserId) {
+        BroadcastReceiver receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                if (UserManager.ACTION_USER_ADMIN_STATUS_CHANGED.equals(intent.getAction())) {
+                    UserHandle userHandle = intent.getParcelableExtra(Intent.EXTRA_USER,
+                            UserHandle.class);
+                    if (userHandle != null && userHandle.getIdentifier() == expectedUserId) {
+                        receivedUserId.set(userHandle.getIdentifier());
+                        latch.countDown();
+                    }
+                }
+            }
+        };
+
+        mContext.registerReceiver(receiver,
+                new IntentFilter(UserManager.ACTION_USER_ADMIN_STATUS_CHANGED),
+                Context.RECEIVER_EXPORTED);
+        return receiver;
+    }
+
+    @MediumTest
+    @Test
     public void testAdd2Users() throws Exception {
         UserInfo user1 = createUser("Guest 1", UserInfo.FLAG_GUEST);
         UserInfo user2 = createUser("User 2", UserInfo.FLAG_ADMIN);
@@ -459,51 +558,48 @@ public final class UserManagerTest {
 
     @MediumTest
     @Test
-    public void testAddTooManyUsers_Secondary() {
+    public void testAddTooManyUsers_Secondary() throws Exception {
         testAddTooManyUsers(USER_TYPE_FULL_SECONDARY);
     }
 
     @MediumTest
     @Test
-    public void testAddTooManyUsers_Guest() {
+    public void testAddTooManyUsers_Guest() throws Exception {
         testAddTooManyUsers(USER_TYPE_FULL_GUEST);
     }
 
     @MediumTest
     @Test
-    @RequiresFlagsEnabled(android.multiuser.Flags.FLAG_CONSISTENT_MAX_USERS)
-    public void testAddTooManyUsers_Demo() {
-        // RequiresFlagsEnabled doesn't seem to work, so we need this assumption.
-        assumeTrue("ConsistentMaxUsers flag not set", android.multiuser.Flags.consistentMaxUsers());
-
+    public void testAddTooManyUsers_Demo() throws Exception {
         testAddTooManyUsers(USER_TYPE_FULL_DEMO);
     }
 
     @MediumTest
     @Test
-    public void testAddTooManyUsers_Restricted() {
-        assumeTrue("ConsistentMaxUsers flag off", android.multiuser.Flags.consistentMaxUsers());
-        assumeTrue("Decoupling flag off", android.multiuser.Flags.decoupleMaxUsersFromProfiles());
-
+    public void testAddTooManyUsers_Restricted() throws Exception {
         testAddTooManyUsers(USER_TYPE_FULL_RESTRICTED);
     }
 
     @MediumTest
     @Test
-    public void testAddTooManyUsers_ManagedProfile() {
-        assumeTrue("ConsistentMaxUsers flag off", android.multiuser.Flags.consistentMaxUsers());
-        assumeTrue("Decoupling flag off", android.multiuser.Flags.decoupleMaxUsersFromProfiles());
-
+    public void testAddTooManyUsers_ManagedProfile() throws Exception {
         testAddTooManyUsers(USER_TYPE_PROFILE_MANAGED);
     }
 
     @MediumTest
     @Test
-    public void testAddTooManyUsers_PrivateProfile() {
-        assumeTrue("ConsistentMaxUsers flag off", android.multiuser.Flags.consistentMaxUsers());
-        assumeTrue("Decoupling flag off", android.multiuser.Flags.decoupleMaxUsersFromProfiles());
-
+    public void testAddTooManyUsers_PrivateProfile() throws Exception {
         testAddTooManyUsers(USER_TYPE_PROFILE_PRIVATE);
+    }
+
+    /**
+     * Tests the Test Profile because it may have some unique limits and we want to make sure that
+     * those work too, in case real profiles adopt similar limits in the wild.
+     */
+    @MediumTest
+    @Test
+    public void testAddTooManyUsers_TestProfile() throws Exception {
+        testAddTooManyUsers(USER_TYPE_PROFILE_TEST);
     }
 
     /**
@@ -518,22 +614,17 @@ public final class UserManagerTest {
      * It also ensures that the given userType obeys the limits as expected, and interacts with
      * other user type limits as expected.
      */
-    private void testAddTooManyUsers(String userType) {
+    private void testAddTooManyUsers(String userType) throws Exception {
         final UserTypeDetails userTypeDetails = UserTypeFactory.getUserTypes().get(userType);
 
-        final int maxUsersForType =
-                !android.multiuser.Flags.decoupleMaxUsersFromProfiles()
-                        && userTypeDetails.getMaxAllowed()
-                        == UserTypeDetails.getLegacyUnlimitedNumberOfUsersValue()
-                        ? Integer.MAX_VALUE : userTypeDetails.getMaxAllowed();
+        final int maxUsersForType = userTypeDetails.getMaxAllowed();
         final int maxSwitchableUsers = UserManager.getMaxSwitchableUsers();
 
         int currentUsersOfType = 0;
         int currentSwitchable = 0;
         final List<UserInfo> userList = mUserManager.getAliveUsers();
         for (UserInfo user : userList) {
-            if (!android.multiuser.Flags.decoupleMaxUsersFromProfiles() ||
-                    user.supportsSwitchTo() && !user.isGuest() && !user.isDemo()) {
+            if (user.supportsSwitchTo() && !user.isGuest() && !user.isDemo()) {
                 currentSwitchable++;
             }
             if (userType.equals(user.userType)) {
@@ -543,25 +634,37 @@ public final class UserManagerTest {
 
         final int remainingUserType = maxUsersForType - currentUsersOfType;
         final int remainingSwitchable = maxSwitchableUsers - currentSwitchable;
-        final boolean isSwitchable = !android.multiuser.Flags.decoupleMaxUsersFromProfiles() ||
-                userTypeDetails.supportsSwitchTo()
+        final boolean isSwitchable = userTypeDetails.supportsSwitchTo()
                 && !userTypeDetails.isGuest()
                 && !userTypeDetails.isDemo();
-        final int remaining = isSwitchable ?
+        final int remainingForDevice = isSwitchable ?
                 Math.min(remainingUserType, remainingSwitchable) : remainingUserType;
-        final int maxAllowedInPractice = currentUsersOfType + remaining;
+        final int maxAllowedInPracticeForDevice = currentUsersOfType + remainingForDevice;
+
+        // Profiles (if applicable) have an additional parent-based limit.
+        final boolean needsProfileParent = userTypeDetails.isProfileParentRequired();
+        final int parentUserId = needsProfileParent ?
+                mUserManager.getMainUser().getIdentifier() : UserHandle.USER_NULL;
+        final UserManager parentUm = needsProfileParent ?
+                UserManager.get(mContext.createPackageContextAsUser(
+                        "android", 0, UserHandle.of(parentUserId))) : null;
+        final int maxUsersForTypePerParent = userTypeDetails.getMaxAllowedPerParent();
+
+        final int remaining = needsProfileParent ?
+                Math.min(remainingForDevice, maxUsersForTypePerParent) : remainingForDevice;
 
         Slog.v(TAG, "maxUsersForType=" + maxUsersForType
                 + ", currentUsersOfType=" + currentUsersOfType
                 + ", isSwitchable=" + isSwitchable
                 + ", maxSwitchableUsers=" + maxSwitchableUsers
                 + ", currentSwitchable=" + currentSwitchable
+                + ", remainingForDevice=" + remainingForDevice
+                + ", needsProfileParent=" + needsProfileParent
+                + ", maxUsersForTypePerParent=" + maxUsersForTypePerParent
                 + ", remaining=" + remaining);
 
-        if (android.multiuser.Flags.consistentMaxUsers()) {
-            assertThat(mUserManager.getCurrentAllowedNumberOfUsers(userType))
-                    .isEqualTo(maxAllowedInPractice);
-        }
+        assertThat(mUserManager.getCurrentAllowedNumberOfUsers(userType))
+                .isEqualTo(maxAllowedInPracticeForDevice);
 
         if (remaining >= 20) {
             Slog.w(TAG, "Device claims to support a very high number of users of type "
@@ -573,7 +676,11 @@ public final class UserManagerTest {
             Slog.v(TAG, "Adding user " + usersAdded);
             assertThat(mUserManager.canAddMoreUsers(userType)).isTrue();
             assertThat(mUserManager.getRemainingCreatableUserCount(userType))
-                    .isEqualTo(remaining - usersAdded);
+                    .isEqualTo(remainingForDevice - usersAdded);
+            if (needsProfileParent) {
+                assertThat(parentUm.getRemainingCreatableProfileCount(userType))
+                        .isEqualTo(remaining - usersAdded);
+            }
 
             final UserInfo user = testCreatingUser(userType, true);
             assertThat(hasUser(user.id)).isTrue();
@@ -583,30 +690,8 @@ public final class UserManagerTest {
         // Make sure no more users of that type can be added.
         testCreatingUser(userType, false);
 
-        if (android.multiuser.Flags.consistentMaxUsers()) {
-            assertThat(mUserManager.getCurrentAllowedNumberOfUsers(userType))
-                    .isEqualTo(maxAllowedInPractice);
-        }
-
-        if (!android.multiuser.Flags.decoupleMaxUsersFromProfiles()) {
-            // We've maxed out this usertype. Can we add a user of a different type now?
-            final String otherType = !userType.equals(USER_TYPE_FULL_GUEST) ?
-                    USER_TYPE_FULL_GUEST : USER_TYPE_FULL_SECONDARY;
-            if (remainingSwitchable > usersAdded) {
-                Slog.v(TAG, "Expecting to be able to add a user of a different type.");
-                assertThat(mUserManager.canAddMoreUsers(otherType)).isTrue();
-                assertThat(mUserManager.getRemainingCreatableUserCount(otherType)).isGreaterThan(0);
-                assertThat(createUser("Other beyond", otherType, 0)).isNotNull();
-            } else {
-                if (!UserManager.isUserTypeGuest(otherType)) {
-                    Slog.v(TAG, "Expecting not to be able to add a user of a different type.");
-                    assertThat(mUserManager.canAddMoreUsers(otherType)).isFalse();
-                    assertThat(mUserManager.getRemainingCreatableUserCount(otherType)).isEqualTo(0);
-                    assertThat(createUser("Other beyond", otherType, 0)).isNull();
-                }
-            }
-            return; // The remaining tests require that decoupleMaxUsersFromProfiles be false.
-        }
+        assertThat(mUserManager.getCurrentAllowedNumberOfUsers(userType))
+                .isEqualTo(maxAllowedInPracticeForDevice);
 
         // We've maxed out this usertype. Can we still add a users of various other types now?
         final boolean canAddMoreSwitchables = remainingSwitchable > (isSwitchable ? usersAdded : 0);
@@ -627,26 +712,45 @@ public final class UserManagerTest {
     }
 
     /** Verifies that the given user type can (or cannot) be added, and attempts to create it. */
-    private UserInfo testCreatingUser(String userType, boolean expectedToBeAddable) {
+    private UserInfo testCreatingUser(String userType, boolean expectedToBeAddable)
+            throws Exception {
+
+        // Some constants to handle the profile case where applicable.
+        final int parentUserId = mUserManager.getMainUser().getIdentifier();
+        final boolean needsProfileParent
+                = UserTypeFactory.getUserTypes().get(userType).isProfileParentRequired();
+        final UserManager parentUm = needsProfileParent ?
+                UserManager.get(mContext.createPackageContextAsUser(
+                        "android", 0, UserHandle.of(parentUserId))) : null;
+
         // First, check that we are (or are not) allowed to create the user.
         if (expectedToBeAddable) {
             Slog.v(TAG, "Expecting to be able to add a " + userType);
             assertThat(mUserManager.canAddMoreUsers(userType)).isTrue();
             assertThat(mUserManager.getRemainingCreatableUserCount(userType)).isGreaterThan(0);
+            if (needsProfileParent) {
+                assertThat(mUserManager.canAddMoreProfilesToUser(userType, parentUserId)).isTrue();
+                assertThat(parentUm.getRemainingCreatableProfileCount(userType)).isGreaterThan(0);
+            }
         } else {
             Slog.v(TAG, "Expecting NOT to be able to add a " + userType);
-            assertThat(mUserManager.canAddMoreUsers(userType)).isFalse();
-            assertThat(mUserManager.getRemainingCreatableUserCount(userType)).isEqualTo(0);
+            if (needsProfileParent) {
+                assertThat(mUserManager.canAddMoreUsers(userType))
+                        .isEqualTo(mUserManager.getRemainingCreatableUserCount(userType) > 0);
+                assertThat(mUserManager.canAddMoreProfilesToUser(userType, parentUserId)).isFalse();
+                assertThat(parentUm.getRemainingCreatableProfileCount(userType)).isEqualTo(0);
+            } else {
+                assertThat(mUserManager.canAddMoreUsers(userType)).isFalse();
+                assertThat(mUserManager.getRemainingCreatableUserCount(userType)).isEqualTo(0);
+            }
         }
 
         // Now, try to create the user and confirm that it does (or does not) work.
-        boolean needsParent = UserTypeFactory.getUserTypes().get(userType).isProfileParentRequired()
-                || UserManager.isUserTypeRestricted(userType);
+        boolean needsParent = needsProfileParent || UserManager.isUserTypeRestricted(userType);
         // Since this is just a test, we can be a little hacky. createProfileForUser does work
         // for a Restricted Profile, even though it isn't actually a profile. Not for real life.
         final UserInfo user = needsParent ?
-                createProfileForUser("User " + userType, userType,
-                        mUserManager.getMainUser().getIdentifier()) :
+                createProfileForUser("User " + userType, userType, parentUserId) :
                 createUser("User " + userType, userType, 0);
 
         if (expectedToBeAddable) {
@@ -982,7 +1086,7 @@ public final class UserManagerTest {
     @Test
     public void testRemoveUserWhenPossible_withProfiles() throws Exception {
         assumeHeadlessModeEnabled();
-        assumeCloneEnabled();
+        assumeCloneSupported();
         final List<String> profileTypesToCreate = Arrays.asList(
                 UserManager.USER_TYPE_PROFILE_CLONE,
                 USER_TYPE_PROFILE_MANAGED
@@ -1406,7 +1510,6 @@ public final class UserManagerTest {
     // Make sure createUser for ADMIN would fail if we have DISALLOW_GRANT_ADMIN.
     @MediumTest
     @Test
-    @RequiresFlagsEnabled(android.multiuser.Flags.FLAG_UNICORN_MODE_REFACTORING_FOR_HSUM_READ_ONLY)
     public void testCreateAdminUser_disallowGrantAdmin() throws Exception {
         final int creatorId = ActivityManager.getCurrentUser();
         final UserHandle creatorHandle = asHandle(creatorId);
@@ -1435,6 +1538,76 @@ public final class UserManagerTest {
         } finally {
             mUserManager.setUserRestriction(UserManager.DISALLOW_ADD_CLONE_PROFILE, false,
                     mainUserHandle);
+        }
+    }
+
+    // Make sure createUser would fail if we have DISALLOW_ADD_GUEST or DISALLOW_ADD_USER
+    // user restrictions enabled.
+    @MediumTest
+    @Test
+    @RequiresFlagsEnabled(android.os.Flags.FLAG_DISALLOW_ADD_GUEST)
+    public void testCreateUser_disallowAddGuest() throws Exception {
+        final int creatorId = ActivityManager.getCurrentUser();
+        final UserHandle creatorHandle = asHandle(creatorId);
+
+        // Setting either DISALLOW_ADD_USER or DISALLOW_ADD_GUEST to true, guest
+        // creation should fail.
+        testCreateGuestWithRestrictions(/*disallowAddUser=*/ false, /*disallowAddGuest=*/ true,
+                                        /*expectedGuestCreationFail=*/ true, creatorHandle);
+        testCreateGuestWithRestrictions(/*disallowAddUser=*/ true, /*disallowAddGuest=*/ false,
+                                        /*expectedGuestCreationFail=*/ true, creatorHandle);
+        testCreateGuestWithRestrictions(/*disallowAddUser=*/ true, /*disallowAddGuest=*/ true,
+                                        /*expectedGuestCreationFail=*/ true, creatorHandle);
+
+        // Setting both DISALLOW_ADD_USER and DISALLOW_ADD_GUEST to false, guest
+        // creation should succeed
+        testCreateGuestWithRestrictions(/*disallowAddUser=*/ false, /*disallowAddGuest=*/ false,
+                                        /*expectedGuestCreationFail=*/ false, creatorHandle);
+    }
+
+    @MediumTest
+    @Test
+    @RequiresFlagsDisabled(android.os.Flags.FLAG_DISALLOW_ADD_GUEST)
+    public void testCreateUser_disallowAddGuestFlagDisabled() throws Exception {
+        final int creatorId = ActivityManager.getCurrentUser();
+        final UserHandle creatorHandle = asHandle(creatorId);
+
+        // Only enabling DISALLOW_ADD_USER should cause guest creation to fail.
+        testCreateGuestWithRestrictions(/*disallowAddUser=*/ false, /*disallowAddGuest=*/ false,
+                                        /*expectedGuestCreationFail*/ false, creatorHandle);
+        // Guest creation still succeeds since DISALLOW_ADD_GUEST is ignored when
+        // FLAG_DISALLOW_ADD_GUEST is disabled.
+        testCreateGuestWithRestrictions(/*disallowAddUser=*/ false, /*disallowAddGuest=*/ true,
+                                        /*expectedGuestCreationFail=*/ false, creatorHandle);
+        testCreateGuestWithRestrictions(/*disallowAddUser=*/ true, /*disallowAddGuest=*/ false,
+                                        /*expectedGuestCreationFail=*/ true, creatorHandle);
+        testCreateGuestWithRestrictions(/*disallowAddUser=*/ true, /*disallowAddGuest=*/ true,
+                                        /*expectedGuestCreationFail=*/ true, creatorHandle);
+    }
+
+    /**
+     * Tests that UserManager restricts guest creation based on DISALLOW_ADD_USER and
+     * DISALLOW_ADD_GUEST user restrictions
+     */
+    private void testCreateGuestWithRestrictions(boolean disallowAddUser, boolean disallowAddGuest,
+            boolean expectedGuestCreationFail, UserHandle creatorHandle) throws Exception {
+        mUserManager.setUserRestriction(UserManager.DISALLOW_ADD_USER,
+                                        disallowAddUser, creatorHandle);
+        mUserManager.setUserRestriction(UserManager.DISALLOW_ADD_GUEST,
+                                        disallowAddGuest, creatorHandle);
+        try {
+            UserInfo createdInfo = createUser("GuestUser", /*flags=*/ UserInfo.FLAG_GUEST);
+            if (expectedGuestCreationFail) {
+                assertThat(createdInfo).isNull();
+            } else {
+                assertThat(createdInfo).isNotNull();
+                removeUser(createdInfo.id);
+            }
+        } finally {
+            mUserManager.setUserRestriction(UserManager.DISALLOW_ADD_USER, false,
+                    creatorHandle);
+            mUserManager.setUserRestriction(UserManager.DISALLOW_ADD_GUEST, false,
+                    creatorHandle);
         }
     }
 
@@ -1580,6 +1753,34 @@ public final class UserManagerTest {
 
         assertWithMessage("Newly created profile should be associated with the current user")
                 .that(mUserManager.hasRestrictedProfiles()).isTrue();
+    }
+
+    /**
+     * Tests that the headless system user explicitly has location denied, since it is currently
+     * believed that it should always have it.
+     * (We don't just check whatever the UserTypeDetails records, since we want to check that those
+     * values themselves were not changed.)
+     */
+    @SmallTest
+    @Test
+    @EnableFlags(android.multiuser.Flags.FLAG_HSU_DENIED_LOCATION)
+    public void testHeadlessSystemUserLocationDenied() {
+        assumeTrue("Test is only applicable to Headless System User Mode devices",
+                UserManager.isHeadlessSystemUserMode());
+
+        final Bundle restrictions = mUserManager.getUserRestrictions(UserHandle.SYSTEM);
+        assertWithMessage("Headless system user should have DISALLOW_SHARE_LOCATION restriction")
+                .that(restrictions.getBoolean(UserManager.DISALLOW_SHARE_LOCATION))
+                .isTrue();
+
+        final int locationMode = Settings.Secure.getIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.LOCATION_MODE,
+                Settings.Secure.LOCATION_MODE_HIGH_ACCURACY,
+                UserHandle.USER_SYSTEM);
+        assertWithMessage("Headless system user should have LOCATION_MODE set to OFF")
+                .that(locationMode)
+                .isEqualTo(Settings.Secure.LOCATION_MODE_OFF);
     }
 
     @MediumTest
@@ -2235,10 +2436,9 @@ public final class UserManagerTest {
                 UserManager.isHeadlessSystemUserMode());
     }
 
-    private void assumeCloneEnabled() {
-        // assume clone profile is supported on the device
+    private void assumeCloneSupported() {
         assumeTrue("Device doesn't support clone profiles ",
-                mUserManager.isUserTypeEnabled(UserManager.USER_TYPE_PROFILE_CLONE));
+                mUserManager.isUserTypeSupported(UserManager.USER_TYPE_PROFILE_CLONE));
     }
 
     private boolean isAutomotive() {

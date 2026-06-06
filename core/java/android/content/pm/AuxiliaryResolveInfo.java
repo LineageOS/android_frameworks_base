@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -33,8 +34,8 @@ import java.util.List;
  * This happens resolving instant apps that haven't been installed yet or if
  * the application consists of multiple feature splits and the needed split
  * hasn't been installed.
- * @hide
  */
+@Hide
 public final class AuxiliaryResolveInfo {
     /** The activity to launch if there's an installation failure. */
     public final ComponentName installFailureActivity;
@@ -83,7 +84,7 @@ public final class AuxiliaryResolveInfo {
                 new AuxiliaryResolveInfo.AuxiliaryFilter(packageName, versionCode, splitName)));
     }
 
-    /** @hide */
+    @Hide
     public static final class AuxiliaryFilter extends IntentFilter {
         /** Resolved information returned from the external instant resolver */
         public final InstantAppResolveInfo resolveInfo;

@@ -890,6 +890,23 @@ void Style::Print(std::ostream* out) const {
   *out << " [" << util::Joiner(entries, ", ") << "]";
 }
 
+bool Style::HasFlaggedElements() const {
+  for (auto& e : entries) {
+    if (e.value->GetFlag() && e.value->GetFlagStatus() == FlagStatus::RWFlag) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void Style::GetElementFlagNames(std::set<std::string>& flag_names) const {
+  for (auto& e : entries) {
+    if (e.value->GetFlag() && e.value->GetFlagStatus() == FlagStatus::RWFlag) {
+      flag_names.insert(e.value->GetFlag()->name);
+    }
+  }
+}
+
 Style::Entry CloneEntry(const Style::Entry& entry, android::StringPool* pool) {
   Style::Entry cloned_entry{entry.key};
   if (entry.value != nullptr) {
@@ -979,6 +996,23 @@ void Array::RemoveFlagDisabledElements() {
       });
 
   elements.erase(remove_iter, end_iter);
+}
+
+bool Array::HasFlaggedElements() const {
+  for (auto& e : elements) {
+    if (e->GetFlag() && e->GetFlagStatus() == FlagStatus::RWFlag) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void Array::GetElementFlagNames(std::set<std::string>& flag_names) const {
+  for (auto& e : elements) {
+    if (e->GetFlag() && e->GetFlagStatus() == FlagStatus::RWFlag) {
+      flag_names.insert(e->GetFlag()->name);
+    }
+  }
 }
 
 bool Plural::Equals(const Value* value) const {

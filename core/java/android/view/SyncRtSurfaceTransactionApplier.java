@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.SuppressLint;
 import android.graphics.Matrix;
 import android.graphics.Rect;
@@ -28,8 +29,8 @@ import java.util.function.Consumer;
 
 /**
  * Helper class to apply surface transactions in sync with RenderThread.
- * @hide
  */
+@Hide
 public class SyncRtSurfaceTransactionApplier {
 
     public static final int FLAG_ALL = 0xffffffff;

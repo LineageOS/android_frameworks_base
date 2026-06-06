@@ -31,16 +31,13 @@ import static android.internal.perfetto.protos.Windowmanagerservice.RootWindowCo
 import static android.os.Trace.TRACE_TAG_WINDOW_MANAGER;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
-import static android.view.WindowManager.LayoutParams.PRIVATE_FLAG_SUSTAINED_PERFORMANCE_MODE;
+import static android.view.WindowManager.LayoutParams.RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE;
 import static android.view.WindowManager.LayoutParams.TYPE_KEYGUARD_DIALOG;
 import static android.view.WindowManager.LayoutParams.TYPE_NOTIFICATION_SHADE;
 import static android.view.WindowManager.TRANSIT_CLOSE;
 import static android.view.WindowManager.TRANSIT_FLAG_DISPLAY_LEVEL_TRANSITION;
-import static android.view.WindowManager.TRANSIT_FLAG_KEYGUARD_OCCLUDING;
-import static android.view.WindowManager.TRANSIT_NONE;
 import static android.view.WindowManager.TRANSIT_PIP;
 import static android.view.WindowManager.TRANSIT_SLEEP;
-import static android.view.WindowManager.TRANSIT_WAKE;
 import static android.window.DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT;
 
 import static com.android.internal.protolog.WmProtoLogGroups.WM_DEBUG_FOCUS_LIGHT;
@@ -56,6 +53,7 @@ import static com.android.server.wm.ActivityRecord.State.PAUSED;
 import static com.android.server.wm.ActivityRecord.State.RESUMED;
 import static com.android.server.wm.ActivityRecord.State.STOPPED;
 import static com.android.server.wm.ActivityRecord.State.STOPPING;
+import static com.android.server.wm.ActivityStarter.Request.DEFAULT_REAL_CALLING_UID;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.DEBUG_RECENTS;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.DEBUG_ROOT_TASK;
 import static com.android.server.wm.ActivityTaskManagerDebugConfig.DEBUG_SWITCH;
@@ -82,6 +80,7 @@ import static com.android.server.wm.WindowManagerService.UPDATE_FOCUS_WILL_PLACE
 
 import static java.lang.Integer.MAX_VALUE;
 
+import android.annotation.CallSuper;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -96,6 +95,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.UserProperties;
 import android.content.res.Configuration;
@@ -112,16 +112,17 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
-import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.Trace;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.os.storage.StorageManager;
 import android.provider.Settings;
 import android.service.voice.IVoiceInteractionSession;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.IndentingPrintWriter;
 import android.util.IntArray;
 import android.util.Pair;
 import android.util.Slog;
@@ -133,8 +134,8 @@ import android.view.Display;
 import android.view.DisplayInfo;
 import android.view.SurfaceControl;
 import android.view.WindowManager;
+import android.view.WindowManagerPolicyConstants;
 import android.window.DesktopExperienceFlags;
-import android.window.DesktopModeFlags;
 import android.window.TaskFragmentAnimationParams;
 import android.window.TransitionRequestInfo;
 import android.window.WindowContainerToken;
@@ -142,18 +143,15 @@ import android.window.WindowContainerToken;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.ResolverActivity;
 import com.android.internal.protolog.ProtoLog;
-import com.android.internal.util.function.pooled.PooledLambda;
-import com.android.internal.util.function.pooled.PooledPredicate;
 import com.android.server.LocalServices;
 import com.android.server.am.ActivityManagerService;
 import com.android.server.am.AppTimeTracker;
 import com.android.server.am.UserState;
+import com.android.server.companion.virtual.VirtualDeviceManagerInternal;
 import com.android.server.pm.UserManagerInternal;
 import com.android.server.policy.PermissionPolicyInternal;
-import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.utils.Slogf;
 import com.android.server.wm.utils.RegionUtils;
-import com.android.window.flags.Flags;
 
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
@@ -175,6 +173,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     private static final int SET_SCREEN_BRIGHTNESS_OVERRIDE = 1;
     private static final int SET_USER_ACTIVITY_TIMEOUT = 2;
     private static final int MSG_SEND_SLEEP_TRANSITION = 3;
+    private static final int MSG_TOP_FOCUSED_DISPLAY_CHANGED = 4;
     private static final int PINNED_TASK_ABORT_TIMEOUT = 1000;
 
     static final String TAG_TASKS = TAG + POSTFIX_TASKS;
@@ -230,7 +229,11 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     ActivityTaskSupervisor mTaskSupervisor;
     WindowManagerService mWindowManager;
     DisplayManager mDisplayManager;
-    private DisplayManagerInternal mDisplayManagerInternal;
+    DisplayManagerInternal mDisplayManagerInternal;
+    @Nullable
+    DisplayUpdater mDisplayUpdater;
+    @Nullable
+    DisplayUnblocker mDisplayUnblocker;
     @NonNull
     private final DeviceStateController mDeviceStateController;
     @NonNull
@@ -246,12 +249,21 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     int mCurrentUser;
     /** Root task id of the front root task when user switched, indexed by userId. */
     SparseIntArray mUserRootTaskInFront = new SparseIntArray(2);
+    /** Root task ids of the visible root tasks when user switched, indexed by userId. */
+    // TODO(b/502084379): remove it along with the restore_task_state_per_display flag removal.
     SparseArray<IntArray> mUserVisibleRootTasks = new SparseArray<>();
+
+    /**
+     * Root task ids of the visible root tasks when user switched, indexed by userId and displayId.
+     */
+    @VisibleForTesting
+    final SparseArray<SparseArray<IntArray>> mUserVisibleRootTasksPerDisplay =
+            new SparseArray<>();
     @Nullable
     DeviceStateAutoRotateSettingController mDeviceStateAutoRotateSettingController;
 
-    // Whether tasks have moved and we need to rank the tasks before next OOM scoring
-    private boolean mTaskLayersChanged = true;
+    /** If tasks are moved, then the layer rank needs to be updated before next OOM scoring. */
+    boolean mTaskLayersChanged = true;
     private int mTmpTaskLayerRank;
     private final RankTaskLayersRunnable mRankTaskLayersRunnable = new RankTaskLayersRunnable();
     private Region mTmpOccludingRegion;
@@ -325,7 +337,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             if (mInfo.targetActivity != null) {
                 cls = new ComponentName(mInfo.packageName, mInfo.targetActivity);
             }
-            userId = UserHandle.getUserId(mInfo.applicationInfo.uid);
+            userId = UserHandle.getUserId(mInfo.getUid());
             isDocument = mIntent != null & mIntent.isDocument();
             // If documentData is non-null then it must match the existing task data.
             documentData = isDocument ? mIntent.getData() : null;
@@ -423,7 +435,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     }
 
     private final Consumer<WindowState> mCloseSystemDialogsConsumer = w -> {
-        if (w.mHasSurface) {
+        if (w.isVisible()) {
             try {
                 w.mClient.closeSystemDialogs(mCloseSystemDialogsReason);
             } catch (RemoteException e) {
@@ -454,6 +466,9 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         // Go through the children in z-order starting at the top-most
         for (int i = mChildren.size() - 1; i >= 0; --i) {
             final DisplayContent dc = mChildren.get(i);
+            if ((dc.isRemovedOrInvalid() || dc.isRemoving())) {
+                continue;
+            }
             changed |= dc.updateFocusedWindowLocked(mode, updateInputWindows, topFocusedDisplayId);
             final WindowState newFocus = dc.mCurrentFocus;
             if (newFocus != null) {
@@ -479,6 +494,9 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             mWmService.mInputManager.setFocusedDisplay(topFocusedDisplayId);
             mWmService.mPolicy.setTopFocusedDisplay(topFocusedDisplayId);
             mWmService.mAccessibilityController.setFocusedDisplay(topFocusedDisplayId);
+            mHandler.removeMessages(MSG_TOP_FOCUSED_DISPLAY_CHANGED);
+            mHandler.obtainMessage(MSG_TOP_FOCUSED_DISPLAY_CHANGED, topFocusedDisplayId, 0)
+                    .sendToTarget();
             ProtoLog.d(WM_DEBUG_FOCUS_LIGHT, "New topFocusedDisplayId=%d", topFocusedDisplayId);
         }
         return changed;
@@ -802,8 +820,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                 WindowState win = mWmService.mDestroySurface.get(i);
                 win.mDestroying = false;
                 final DisplayContent displayContent = win.getDisplayContent();
-                if (displayContent.mInputMethodWindow == win) {
-                    displayContent.setInputMethodWindowLocked(null);
+                if (displayContent.getImeWindow() == win) {
+                    displayContent.setImeWindow(null /* win */);
                 }
                 if (displayContent.mWallpaperController.isWallpaperTarget(win)) {
                     displayContent.pendingLayoutChanges |= FINISH_LAYOUT_REDO_WALLPAPER;
@@ -937,12 +955,13 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
         if (w.isDrawn() || (w.mActivityRecord != null && w.mActivityRecord.firstWindowDrawn
                 && w.mActivityRecord.isVisibleRequested())) {
-            if (!syswin && w.mAttrs.screenBrightness >= PowerManager.BRIGHTNESS_MIN
-                    && w.mAttrs.screenBrightness <= PowerManager.BRIGHTNESS_MAX
+            if (!syswin
+                    && DisplayManagerInternal.isValidBrightnessValue(
+                            w.mAttrs.screenBrightness,
+                            w.mAttrs.screenBrightnessUnit)
                     && !mDisplayBrightnessOverrides.contains(w.getDisplayId())) {
-                var brightnessOverride = new DisplayBrightnessOverrideRequest();
-                brightnessOverride.brightness = w.mAttrs.screenBrightness;
-                brightnessOverride.tag = w.getWindowTag();
+                var brightnessOverride = new DisplayBrightnessOverrideRequest(
+                        w.mAttrs.screenBrightness, w.getWindowTag(), w.mAttrs.screenBrightnessUnit);
                 mDisplayBrightnessOverrides.put(w.getDisplayId(), brightnessOverride);
             }
 
@@ -965,7 +984,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                 // keyguard if this display is always unlocked.
                 displayHasContent = true;
             }
-            if ((w.mAttrs.privateFlags & PRIVATE_FLAG_SUSTAINED_PERFORMANCE_MODE) != 0) {
+            if ((w.mAttrs.renderingHints & RENDERING_HINT_SUSTAINED_PERFORMANCE_MODE) != 0) {
                 mSustainedPerformanceModeCurrent = true;
             }
         }
@@ -1004,7 +1023,14 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                     break;
                 case MSG_SEND_SLEEP_TRANSITION:
                     synchronized (mService.mGlobalLock) {
-                        sendSleepTransition((DisplayContent) msg.obj);
+                        sendSleepTransition();
+                    }
+                    break;
+                case MSG_TOP_FOCUSED_DISPLAY_CHANGED:
+                    VirtualDeviceManagerInternal vdm =
+                            mTaskSupervisor.getVirtualDeviceManagerInternal();
+                    if (vdm != null) {
+                        vdm.onTopFocusedDisplayChanged(msg.arg1);
                     }
                     break;
                 default:
@@ -1064,9 +1090,11 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
     }
 
+    @CallSuper
     @Override
     public void dumpDebug(ProtoOutputStream proto, long fieldId,
             @WindowTracingLogLevel int logLevel) {
+        // Critical log level logs only visible elements to mitigate performance overheard
         if (logLevel == WindowTracingLogLevel.CRITICAL && !isVisible()) {
             return;
         }
@@ -1076,7 +1104,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
         mTaskSupervisor.getKeyguardController().dumpDebug(proto, KEYGUARD_CONTROLLER);
         proto.write(IS_HOME_RECENTS_COMPONENT,
-                mTaskSupervisor.mRecentTasks.isRecentsComponentHomeActivity(mCurrentUser));
+                mTaskSupervisor.mRecentTasks.isRecentsComponentHomeActivity());
         proto.end(token);
     }
 
@@ -1115,11 +1143,13 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
      * Get current topmost focused IME window in system.
      * Will look on all displays in current Z-order.
      */
-    WindowState getCurrentInputMethodWindow() {
+    @Nullable
+    WindowState getCurrentImeWindow() {
         for (int i = mChildren.size() - 1; i >= 0; --i) {
             final DisplayContent displayContent = mChildren.get(i);
-            if (displayContent.mInputMethodWindow != null) {
-                return displayContent.mInputMethodWindow;
+            final WindowState imeWindow = displayContent.getImeWindow();
+            if (imeWindow != null) {
+                return imeWindow;
             }
         }
         return null;
@@ -1147,8 +1177,14 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     void setWindowManager(WindowManagerService wm) {
         mWindowManager = wm;
         mDisplayManager = mService.mContext.getSystemService(DisplayManager.class);
-        mDisplayManager.registerDisplayListener(this, mService.mUiHandler);
         mDisplayManagerInternal = LocalServices.getService(DisplayManagerInternal.class);
+
+        if (com.android.graphics.surfaceflinger.flags.Flags.modesetMultiDisplay()) {
+            mDisplayUnblocker = new DisplayUnblocker(this);
+            mDisplayUpdater = new DisplayUpdater(this, mDisplayUnblocker);
+        } else {
+            mDisplayManager.registerDisplayListener(this, mService.mUiHandler);
+        }
 
         final Display[] displays = mDisplayManager.getDisplays();
         for (int displayNdx = 0; displayNdx < displays.length; ++displayNdx) {
@@ -1265,15 +1301,105 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
         return homeStarted;
     }
+    @Nullable
+    private Pair<ActivityInfo, Intent> getHomeIntentAndInfoForTaskDisplayArea(
+            @NonNull TaskDisplayArea taskDisplayArea, int userId) {
+        Intent homeIntent;
+        ActivityInfo aInfo;
+        if (taskDisplayArea == getDefaultTaskDisplayArea()
+                || mWmService.shouldPlacePrimaryHomeOnDisplay(
+                taskDisplayArea.getDisplayId(), userId)) {
+            homeIntent = mService.getHomeIntent();
+            aInfo = resolveHomeActivity(userId, homeIntent);
+        } else if (shouldPlaceSecondaryHomeOnDisplayArea(taskDisplayArea)) {
+            Pair<ActivityInfo, Intent> info = resolveSecondaryHomeActivity(userId, taskDisplayArea);
+            aInfo = info.first;
+            homeIntent = info.second;
+        } else {
+            return null;
+        }
+        return (aInfo == null) ? null : Pair.create(aInfo, homeIntent);
+    }
 
-    void startHomeOnEmptyDisplays(String reason) {
+    /**
+     * Checks if the home is required in the given {@link TaskDisplayArea} for the specified user.
+     *
+     * @param userId          The ID of the user.
+     * @param taskDisplayArea The {@link TaskDisplayArea} to check.
+     * @return {@code true} if there is no home present in the given {@link TaskDisplayArea} or if
+     * the home package names are different; {@code false} otherwise.
+     */
+    boolean needsHomeLaunchOnDisplay(int userId, TaskDisplayArea taskDisplayArea) {
+        if (!taskDisplayArea.canHostHomeTask()) {
+            return false;
+        }
+        final ActivityRecord existingHomeForUserOnDisplay =
+                taskDisplayArea.getHomeActivityForUser(userId);
+        if (existingHomeForUserOnDisplay == null) {
+            // Even when no home activity for the given userId is on this display, a home activity
+            // for a different user might still be present. This code does not explicitly finish
+            // the old home activity; instead, relies on other system mechanisms for cleanup.
+            return true;
+        }
+
+        // Even if a home activity for the given userId is present, it could be a different
+        // package and thereby requiring launch of the correctly resolved home activity.
+        final Pair<ActivityInfo, Intent> resolvedHomeActivityIntentPair =
+                getHomeIntentAndInfoForTaskDisplayArea(taskDisplayArea, userId);
+        final ActivityInfo resolvedHomePackage = resolvedHomeActivityIntentPair == null ? null
+                : resolvedHomeActivityIntentPair.first;
+        if (resolvedHomePackage == null) {
+            return false;
+        }
+        return !Objects.equals(resolvedHomePackage.packageName,
+                existingHomeForUserOnDisplay.packageName);
+    }
+
+    void startHomeOnDisplaysIfNeeded(String reason) {
         forAllTaskDisplayAreas(taskDisplayArea -> {
-            if (taskDisplayArea.topRunningActivity() == null) {
-                int userId = mWmService.getUserAssignedToDisplay(taskDisplayArea.getDisplayId());
+            final int userId = mWmService.getUserAssignedToDisplay(taskDisplayArea.getDisplayId());
+            final Pair<ActivityInfo, Intent> homeActivityIntentPair =
+                    getHomeIntentAndInfoForTaskDisplayArea(taskDisplayArea, userId);
+
+            if (homeActivityIntentPair == null) {
+                return;
+            }
+
+            boolean allowHomeAlwaysPresent = isHomeAlwaysPresentAllowed(
+                    homeActivityIntentPair.first, userId);
+            if (homeActivityIntentPair.first.applicationInfo.isPrivilegedApp()
+                    && allowHomeAlwaysPresent) {
+                if (needsHomeLaunchOnDisplay(userId, taskDisplayArea)) {
+                    // Launch home not on top as this path ensures the correct home activity is
+                    // running in the background without disrupting the current foreground activity.
+                    startHomeOnTaskDisplayArea(userId, reason, taskDisplayArea,
+                            false /* allowInstrumenting */, false /* fromHomeKey */,
+                            false /* onTop */);
+                }
+            } else if (taskDisplayArea.topRunningActivity() == null) {
                 startHomeOnTaskDisplayArea(userId, reason, taskDisplayArea,
-                        false /* allowInstrumenting */, false /* fromHomeKey */);
+                        false /* allowInstrumenting */, false /* fromHomeKey */,
+                        true /* onTop */);
             }
         });
+    }
+
+    boolean isHomeAlwaysPresentAllowed(ActivityInfo aInfo, int userId) {
+        boolean allowHomeAlwaysPresent = false;
+        try {
+            final PackageManager pm = mService.mContext.getPackageManager();
+            final PackageManager.Property prop = pm.getPropertyAsUser(
+                    WindowManager.ALLOW_HOME_ACTIVITY_ALWAYS_PRESENT,
+                    aInfo.packageName,
+                    aInfo.name,
+                    userId);
+            if (prop != null) {
+                allowHomeAlwaysPresent = prop.getBoolean();
+            }
+        } catch (PackageManager.NameNotFoundException e) {
+            // Property not found or package not found, default to false.
+        }
+        return allowHomeAlwaysPresent;
     }
 
     boolean startHomeOnDisplay(int userId, String reason, int displayId) {
@@ -1292,7 +1418,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         final DisplayContent display = getDisplayContentOrCreate(displayId);
         return display.reduceOnAllTaskDisplayAreas((taskDisplayArea, result) ->
                         result | startHomeOnTaskDisplayArea(userId, reason, taskDisplayArea,
-                                allowInstrumenting, fromHomeKey),
+                                allowInstrumenting, fromHomeKey, true /* onTop */),
                 false /* initValue */);
     }
 
@@ -1308,7 +1434,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
      * - Use the secondary home defined in the config.
      */
     boolean startHomeOnTaskDisplayArea(int userId, String reason, TaskDisplayArea taskDisplayArea,
-            boolean allowInstrumenting, boolean fromHomeKey) {
+            boolean allowInstrumenting, boolean fromHomeKey, boolean onTop) {
         // Fallback to top focused display area if the provided one is invalid.
         if (taskDisplayArea == null) {
             final Task rootTask = getTopDisplayFocusedRootTask();
@@ -1324,18 +1450,15 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             taskDisplayArea.setShouldKeepNoTask(false);
         }
 
-        Intent homeIntent = null;
-        ActivityInfo aInfo = null;
-        if (taskDisplayArea == getDefaultTaskDisplayArea()
-                || mWmService.shouldPlacePrimaryHomeOnDisplay(
-                        taskDisplayArea.getDisplayId(), userId)) {
-            homeIntent = mService.getHomeIntent();
-            aInfo = resolveHomeActivity(userId, homeIntent);
-        } else if (shouldPlaceSecondaryHomeOnDisplayArea(taskDisplayArea)) {
-            Pair<ActivityInfo, Intent> info = resolveSecondaryHomeActivity(userId, taskDisplayArea);
-            aInfo = info.first;
-            homeIntent = info.second;
+        final Pair<ActivityInfo, Intent> homeActivityIntentPair =
+                getHomeIntentAndInfoForTaskDisplayArea(taskDisplayArea, userId);
+
+        if (homeActivityIntentPair == null) {
+            return false;
         }
+
+        final ActivityInfo aInfo = homeActivityIntentPair.first;
+        final Intent homeIntent = homeActivityIntentPair.second;
 
         if (aInfo == null || homeIntent == null) {
             return false;
@@ -1355,16 +1478,16 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         homeIntent.setFlags(homeIntent.getFlags() | FLAG_ACTIVITY_NEW_TASK);
         // Updates the extra information of the intent.
         if (fromHomeKey) {
-            homeIntent.putExtra(WindowManagerPolicy.EXTRA_FROM_HOME_KEY, true);
+            homeIntent.putExtra(WindowManagerPolicyConstants.EXTRA_FROM_HOME_KEY, true);
         }
-        homeIntent.putExtra(WindowManagerPolicy.EXTRA_START_REASON, reason);
+        homeIntent.putExtra(WindowManagerPolicyConstants.EXTRA_START_REASON, reason);
 
         // Update the reason for ANR debugging to verify if the user activity is the one that
         // actually launched.
         final String myReason = reason + ":" + userId + ":" + UserHandle.getUserId(
-                aInfo.applicationInfo.uid) + ":" + taskDisplayArea.getDisplayId();
+                aInfo.getUid()) + ":" + taskDisplayArea.getDisplayId();
         mService.getActivityStartController().startHomeActivity(homeIntent, aInfo, myReason,
-                taskDisplayArea);
+                taskDisplayArea, onTop);
         return true;
     }
 
@@ -1518,7 +1641,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
         int userId = mWmService.getUserAssignedToDisplay(taskDisplayArea.getDisplayId());
         return startHomeOnTaskDisplayArea(userId, myReason, taskDisplayArea,
-                false /* allowInstrumenting */, false /* fromHomeKey */);
+                false /* allowInstrumenting */, false /* fromHomeKey */, true /* onTop */);
     }
 
     /**
@@ -1572,9 +1695,16 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
 
         final DisplayContent display = taskDisplayArea.getDisplayContent();
-        if (display == null || display.isRemoved() || !display.isHomeSupported()) {
+        if (display == null || display.isRemovedOrInvalid() || !display.isHomeSupported()) {
             // Can't launch home on display that doesn't support home.
             return false;
+        }
+
+        if (DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()) {
+            if (!display.mDisplay.canHostTasks()) {
+                // Can't launch home on display that cannot host tasks.
+                return false;
+            }
         }
 
         return true;
@@ -1599,7 +1729,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
 
         final WindowProcessController app =
-                mService.getProcessController(homeInfo.processName, homeInfo.applicationInfo.uid);
+                mService.getProcessController(homeInfo.processName, homeInfo.getUid());
         if (!allowInstrumenting && app != null && app.isInstrumenting()) {
             // Don't do this if the home app is currently being instrumented.
             return false;
@@ -1649,12 +1779,6 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         // to send to the client now.
         final Configuration config =
                 displayContent.updateOrientationAndComputeConfig(true /* forceUpdate */);
-        // Visibilities may change so let the starting activity have a chance to report. Can't do it
-        // when visibility is changed in each AppWindowToken because it may trigger wrong
-        // configuration push because the visibility of some activities may not be updated yet.
-        if (starting != null) {
-            starting.reportDescendantOrientationChangeIfNeeded();
-        }
 
         // Update the configuration of the activities on the display.
         displayContent.updateDisplayOverrideConfigurationLocked(config, starting, deferResume);
@@ -1662,82 +1786,62 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
     /**
      * @return a list of {@link ActivityAssistInfo} of the visible activities in the given display.
+     *
+     * <p>NOTE: This includes all visible activities, even if one is paused, which means it is
+     * behind a translucent container.
+     */
+    List<ActivityAssistInfo> getTopVisibleActivityAssistInfos(int displayId) {
+        final List<ActivityAssistInfo> topVisibleActivityAssistInfos = new ArrayList<>();
+        final List<ActivityRecord> topVisibleActivities = getTopVisibleActivities(displayId);
+        for (int i = 0; i < topVisibleActivities.size(); i++) {
+            topVisibleActivityAssistInfos.add(new ActivityAssistInfo(topVisibleActivities.get(i)));
+        }
+        return topVisibleActivityAssistInfos;
+    }
+
+    /**
+     * @return a list of {@link ActivityRecord} of the visible activities in the given display.
      * Visible activities in the focused root Task are at the front of the list.
      *
      * <p>NOTE: This includes all visible activities, even if one is paused, which means it is
      * behind a translucent container.
      */
-    List<ActivityAssistInfo> getTopVisibleActivities(int displayId) {
-        final ArrayList<ActivityAssistInfo> topVisibleActivities = new ArrayList<>();
+    List<ActivityRecord> getTopVisibleActivities(int displayId) {
+        final ArrayList<ActivityRecord> topVisibleActivities = new ArrayList<>();
         final DisplayContent dc =
                 displayId != INVALID_DISPLAY ? getDisplayContent(displayId) : null;
         final Task topFocusedRootTask =
                 dc != null ? dc.getFocusedRootTask() : getTopDisplayFocusedRootTask();
 
-        if (Flags.returnAllVisibleActivitiesForVis()) {
-            final ArrayList<ActivityAssistInfo> visibleActivitiesInFocusedRoot = new ArrayList<>();
-            final Consumer<ActivityRecord> collectFromFocusedRoot = activity -> {
-                if (activity.isVisibleRequested()) {
-                    visibleActivitiesInFocusedRoot.add(new ActivityAssistInfo(activity));
-                }
-            };
-            final Consumer<ActivityRecord> collectFromNonFocusedRoot = activity -> {
-                if (activity.isVisibleRequested()) {
-                    topVisibleActivities.add(new ActivityAssistInfo(activity));
-                }
-            };
-            final Consumer<Task> collectFromDisplay = leafTaskFragment -> {
-                if (!leafTaskFragment.isVisibleRequested()) {
-                    return;
-                }
-                if (leafTaskFragment.getRootTask() == topFocusedRootTask) {
-                    leafTaskFragment.forAllActivities(collectFromFocusedRoot);
-                } else {
-                    leafTaskFragment.forAllActivities(collectFromNonFocusedRoot);
-                }
-            };
-
-            if (dc != null) {
-                dc.forAllRootTasks(collectFromDisplay);
-            } else {
-                // Traverse all displays.
-                forAllRootTasks(collectFromDisplay);
+        final ArrayList<ActivityRecord> visibleActivitiesInFocusedRoot = new ArrayList<>();
+        final Consumer<ActivityRecord> collectFromFocusedRoot = activity -> {
+            if (activity.isVisibleRequested()) {
+                visibleActivitiesInFocusedRoot.add(activity);
             }
-            topVisibleActivities.addAll(0, visibleActivitiesInFocusedRoot);
+        };
+        final Consumer<ActivityRecord> collectFromNonFocusedRoot = activity -> {
+            if (activity.isVisibleRequested()) {
+                topVisibleActivities.add(activity);
+            }
+        };
+        final Consumer<Task> collectFromDisplay = rootTask -> {
+            if (!rootTask.isVisibleRequested()) {
+                return;
+            }
+            if (rootTask == topFocusedRootTask) {
+                rootTask.forAllActivities(collectFromFocusedRoot);
+            } else {
+                rootTask.forAllActivities(collectFromNonFocusedRoot);
+            }
+        };
+
+        if (dc != null) {
+            dc.forAllRootTasks(collectFromDisplay);
         } else {
-            final ArrayList<ActivityAssistInfo> activityAssistInfos = new ArrayList<>();
-            final Consumer<Task> collectVisibleActivities = rootTask -> {
-                // Get top activity from a visible root task and add it to the list.
-                if (rootTask.shouldBeVisible(null /* starting */)) {
-                    final ActivityRecord top = rootTask.getTopNonFinishingActivity();
-                    if (top != null) {
-                        activityAssistInfos.clear();
-                        activityAssistInfos.add(new ActivityAssistInfo(top));
-                        // Check if the activity on the split screen.
-                        top.getTask().forOtherAdjacentTasks(task -> {
-                            final ActivityRecord adjacentActivityRecord =
-                                    task.getTopNonFinishingActivity();
-                            if (adjacentActivityRecord != null) {
-                                activityAssistInfos.add(
-                                        new ActivityAssistInfo(adjacentActivityRecord));
-                            }
-                        });
-                        if (rootTask == topFocusedRootTask) {
-                            topVisibleActivities.addAll(0, activityAssistInfos);
-                        } else {
-                            topVisibleActivities.addAll(activityAssistInfos);
-                        }
-                    }
-                }
-            };
-
-            if (dc != null) {
-                dc.forAllRootTasks(collectVisibleActivities);
-            } else {
-                // Traverse all displays.
-                forAllRootTasks(collectVisibleActivities);
-            }
+            // Traverse all displays.
+            forAllRootTasks(collectFromDisplay);
         }
+        topVisibleActivities.addAll(0, visibleActivitiesInFocusedRoot);
 
         return topVisibleActivities;
     }
@@ -1787,7 +1891,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         boolean hasActivityStarted = false;
         for (int i = activities.size() - 1; i >= 0; i--) {
             final ActivityRecord r = activities.get(i);
-            if (app.mUid != r.info.applicationInfo.uid || !app.mName.equals(r.processName)) {
+            if (app.mUid != r.getUid() || !app.mName.equals(r.processName)) {
                 // The attaching process does not match the starting activity.
                 continue;
             }
@@ -1862,59 +1966,122 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         // appropriate.
         removeRootTasksInWindowingModes(WINDOWING_MODE_PINNED);
 
-        if (DesktopModeFlags.ENABLE_TOP_VISIBLE_ROOT_TASK_PER_USER_TRACKING.isTrue()) {
+        if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
+            final SparseArray<IntArray> visibleRootTasksPerDisplay = new SparseArray<>();
+            forAllDisplays(displayContent -> {
+                // Only capture state for displays the outgoing user is allowed to see.
+                // We cannot use mWmService.mUmInternal.isUserVisible here because the system-wide
+                // current user in UserManager may have already transitioned to the new user.
+                // Using RootWindowContainer's mCurrentUser with isUserVisible would yield
+                // incorrect results during this transitional phase.
+                if (!isDisplayVisibleToCurrentUser(displayContent.mDisplayId)) {
+                    return;
+                }
+                final IntArray visibleRootTasks = new IntArray();
+                displayContent.forAllRootTasks(rootTask -> {
+                    // Only track visible root tasks for the current user or their profiles.
+                    // This intentionally excludes background visible users (e.g. passengers in
+                    // Automotive) to ensure their restoration state remains isolated.
+                    // We use the top leaf task's userId to ensure that container root tasks
+                    // (e.g. Split screen) are correctly attributed to the user whose app is
+                    // actually visible, rather than defaulting to User 0.
+                    if (rootTask.isVisible()
+                            && isCurrentUserOrProfile(rootTask.getTopLeafTask().mUserId)) {
+                        visibleRootTasks.add(rootTask.getRootTaskId());
+                    }
+                }, /* traverseTopToBottom */ false);
+                if (visibleRootTasks.size() > 0) {
+                    visibleRootTasksPerDisplay.put(displayContent.mDisplayId, visibleRootTasks);
+                }
+            });
+            mUserVisibleRootTasksPerDisplay.put(mCurrentUser, visibleRootTasksPerDisplay);
+        } else {
             final IntArray visibleRootTasks = new IntArray();
             forAllRootTasks(rootTask -> {
-                final boolean restoreTask;
-                if (DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue()) {
-                    // If the task is visible, it should have activities that are visible to
-                    // the current user, so don't check for task's user id since it is
-                    // redundant and might accidentally exclude a non-leaf tasks that
-                    // aren't associated with one particular user.
-                    restoreTask = rootTask.isVisible();
-                } else {
-                    restoreTask = (mCurrentUser == rootTask.mUserId || rootTask.showForAllUsers())
-                            && rootTask.isVisible();
-                }
-                if (restoreTask) {
+                // If the task is visible, it should have activities that are visible to
+                // the current user, so don't check for task's user id since it is
+                // redundant and might accidentally exclude a non-leaf tasks that
+                // aren't associated with one particular user.
+                final boolean restoreTask = rootTask.isVisible();
+                // Only preserve the rootTask that is on the home display
+                if (restoreTask && rootTask.isOnHomeDisplay()) {
                     visibleRootTasks.add(rootTask.getRootTaskId());
                 }
             }, /* traverseTopToBottom */ false);
             mUserVisibleRootTasks.put(mCurrentUser, visibleRootTasks);
-        } else {
-            mUserRootTaskInFront.put(mCurrentUser, focusRootTaskId);
         }
 
         mCurrentUser = userId;
 
-        mTaskSupervisor.mStartingUsers.add(uss);
+        if (!mTaskSupervisor.mStartingUsers.contains(uss)) {
+            mTaskSupervisor.mStartingUsers.add(uss);
+        }
         forAllRootTasks(rootTask -> {
             rootTask.switchUser(userId);
         });
-
 
         if (topFocusedRootTask != null && isAlwaysVisibleUser(topFocusedRootTask.mUserId)) {
             Slog.i(TAG, "Persisting top task because it belongs to an always-visible user");
             // For a normal user-switch, we will restore the new user's task. But if the pre-switch
             // top task is an always-visible (Communal) one, keep it even after the switch.
-            if (Flags.enableTopVisibleRootTaskPerUserTracking()) {
-                final IntArray rootTasks = mUserVisibleRootTasks.get(mCurrentUser);
+            if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
+                final int displayId = topFocusedRootTask.getDisplayId();
+                final SparseArray<IntArray> userTasks =
+                        getPreviousUserVisibleRootTasks(mCurrentUser);
+                final IntArray rootTasks = userTasks.get(displayId, new IntArray());
                 rootTasks.add(focusRootTaskId);
-                mUserVisibleRootTasks.put(mCurrentUser, rootTasks);
+                userTasks.put(displayId, rootTasks);
             } else {
-                mUserRootTaskInFront.put(mCurrentUser, focusRootTaskId);
+                if (topFocusedRootTask.isOnHomeDisplay()) {
+                    final IntArray rootTasks =
+                            mUserVisibleRootTasks.get(mCurrentUser, new IntArray());
+                    rootTasks.add(focusRootTaskId);
+                    mUserVisibleRootTasks.put(mCurrentUser, rootTasks);
+                }
             }
-
         }
 
-        final int restoreRootTaskId = mUserRootTaskInFront.get(userId);
-        final IntArray rootTaskIdsToRestore = mUserVisibleRootTasks.get(userId);
         boolean homeInFront = false;
-        if (Flags.enableTopVisibleRootTaskPerUserTracking()) {
+        if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
+            final SparseArray<IntArray> userTasks = mUserVisibleRootTasksPerDisplay.get(userId);
+            forAllDisplays(display -> {
+                // Only restore state to displays the incoming user is allowed to see.
+                // At this point, the system-wide state should have caught up, so we can use
+                // isUserVisible for the target user.
+                if (!mWmService.mUmInternal.isUserVisible(userId, display.mDisplayId)) {
+                    return;
+                }
+                boolean restored = false;
+                if (userTasks != null) {
+                    final IntArray rootTaskIdsToRestore = userTasks.get(display.mDisplayId);
+                    if (rootTaskIdsToRestore != null) {
+                        for (int j = 0; j < rootTaskIdsToRestore.size(); j++) {
+                            if (restoreRootTaskOnDisplay(rootTaskIdsToRestore.get(j),
+                                    display.mDisplayId)) {
+                                restored = true;
+                            }
+                        }
+                    }
+                }
+
+                // If the display HAD saved tasks but none could be restored or not saved tasks,
+                // launch home as a fallback if the display supports it.
+                if (!restored && display.getDefaultTaskDisplayArea().canHostHomeTask()) {
+                    resumeHomeActivity(/* prev */ null, "switchUserOnDisplay",
+                            display.getDefaultTaskDisplayArea());
+                }
+            });
+            final Task topFocusedTask = getTopDisplayFocusedRootTask();
+            // Check if the top task is type home
+            homeInFront = topFocusedTask != null && topFocusedTask.isActivityTypeHome();
+            // Clear the stored state after it has been restored.
+            mUserVisibleRootTasksPerDisplay.remove(userId);
+        } else {
+            final IntArray rootTaskIdsToRestore = mUserVisibleRootTasks.get(userId);
             if (rootTaskIdsToRestore == null || rootTaskIdsToRestore.size() == 0) {
                 // If there are no root tasks saved, try restore id 0 which should create and launch
                 // the home task.
-                handleRootTaskLaunchOnUserSwitch(/* restoreRootTaskId */INVALID_TASK_ID);
+                handleRootTaskLaunchOnUserSwitch(/* restoreRootTaskId */ INVALID_TASK_ID);
                 homeInFront = true;
             } else {
                 for (int i = 0; i < rootTaskIdsToRestore.size(); i++) {
@@ -1924,10 +2091,6 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                 final int topRootTaskId = rootTaskIdsToRestore.get(rootTaskIdsToRestore.size() - 1);
                 homeInFront = isHomeTask(topRootTaskId);
             }
-        } else {
-            handleRootTaskLaunchOnUserSwitch(restoreRootTaskId);
-            // Check if the top task is type home
-            homeInFront = isHomeTask(restoreRootTaskId);
         }
         return homeInFront;
     }
@@ -1950,6 +2113,18 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
     }
 
+    private boolean restoreRootTaskOnDisplay(int restoreRootTaskId, int displayId) {
+        final Task rootTask = getRootTask(restoreRootTaskId);
+
+        if (rootTask != null && isCurrentUserOrProfile(rootTask.getTopLeafTask().mUserId)
+                && rootTask.getDisplayArea() != null
+                && rootTask.getDisplayId() == displayId) {
+            rootTask.moveToFront("switchUserOnDisplay");
+            return true;
+        }
+        return false;
+    }
+
     /** Returns whether the given user is to be always-visible (e.g. a communal profile). */
     private boolean isAlwaysVisibleUser(@UserIdInt int userId) {
         final UserManagerInternal umi = LocalServices.getService(UserManagerInternal.class);
@@ -1957,11 +2132,108 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         return properties != null && properties.getAlwaysVisible();
     }
 
+    /**
+     * Returns whether the given display is visible to the current user.
+     * This check is optimized for the state-saving phase of a user switch.
+     */
+    private boolean isDisplayVisibleToCurrentUser(int displayId) {
+        // The current user is always visible on the default display.
+        if (displayId == DEFAULT_DISPLAY) {
+            return true;
+        }
+        // If visible background users (MUMD) are NOT enabled, then all secondary displays
+        // also belong to the current user.
+        if (!UserManager.isVisibleBackgroundUsersEnabled()) {
+            return true;
+        }
+        // On MUMD devices, we check if the user assigned to the display is a visible full
+        // background user.
+        final int assignedUserId = mWmService.mUmInternal.getUserAssignedToDisplay(displayId);
+        return !mWmService.mUmInternal.isVisibleBackgroundFullUser(assignedUserId);
+    }
+
+    /**
+     * Returns whether the given {@code userId} is the current user or a profile of the
+     * current user.
+     */
+    boolean isCurrentUserOrProfile(@UserIdInt int userId) {
+        return getProfileParentId(userId) == mCurrentUser;
+    }
+
+    private int getProfileParentId(@UserIdInt int userId) {
+        return mWindowManager.mUmInternal.getProfileParentId(userId);
+    }
+
     void removeUser(int userId) {
-        if (Flags.enableTopVisibleRootTaskPerUserTracking()) {
-            mUserVisibleRootTasks.delete(userId);
-        } else {
-            mUserRootTaskInFront.delete(userId);
+        mUserVisibleRootTasks.delete(userId);
+        mUserVisibleRootTasksPerDisplay.delete(userId);
+    }
+
+    /**
+     * Returns whether the given {@code userId} and {@code displayId} should be tracked for
+     * per-display task visibility restoration.
+     */
+    boolean shouldTrackBgUserVisibleTasks(int userId, int displayId) {
+        if (displayId == INVALID_DISPLAY) {
+            return false;
+        }
+        final int parentId = getProfileParentId(userId);
+        // Since the system user cannot transition into a visible background full user, we
+        // only handle the restoration of background users that switch in coordination with
+        // the system user.
+        return parentId != mCurrentUser
+                && !mWmService.mUmInternal.isVisibleBackgroundFullUser(parentId);
+    }
+
+    /**
+     * Adds a root task to the per-display visible root task list for a background user.
+     * Please use {@link #shouldTrackBgUserVisibleTasks(int, int)} to make sure the root task
+     * should be traced first.
+     *
+     * @see #shouldTrackBgUserVisibleTasks(int, int)
+     */
+    void addBgUserVisibleRootTask(int userId, int displayId, int rootTaskId) {
+        final int parentId = getProfileParentId(userId);
+        final SparseArray<IntArray> userTasks = getPreviousUserVisibleRootTasks(parentId);
+        final IntArray tasks = userTasks.get(displayId, new IntArray());
+
+        // Ensure the task is added to the top (end) of the list.
+        final int index = tasks.indexOf(rootTaskId);
+        if (index != -1) {
+            tasks.remove(index);
+        }
+        tasks.add(rootTaskId);
+        userTasks.put(displayId, tasks);
+    }
+
+    /**
+     * Removes a root task from the per-display visible root task list for a background user.
+     * Please use {@link #shouldTrackBgUserVisibleTasks(int, int)} to make sure the root task
+     * should be traced first.
+     *
+     * @see #shouldTrackBgUserVisibleTasks(int, int)
+     */
+    void removeBgUserVisibleRootTask(int userId, int displayId, int rootTaskId) {
+        final int parentId = getProfileParentId(userId);
+        final SparseArray<IntArray> userTasks = mUserVisibleRootTasksPerDisplay.get(parentId);
+        if (userTasks == null) {
+            return;
+        }
+
+        final IntArray tasks = userTasks.get(displayId);
+        if (tasks != null) {
+            final int index = tasks.indexOf(rootTaskId);
+            if (index != -1) {
+                tasks.remove(index);
+                // Remove the display entry if it no longer has any tracked tasks.
+                if (tasks.size() == 0) {
+                    userTasks.remove(displayId);
+                    // Also remove the user entry if they no longer have tasks on any display.
+                    if (userTasks.size() == 0) {
+                        mUserVisibleRootTasksPerDisplay.remove(parentId);
+                    }
+                }
+            }
         }
     }
 
@@ -1970,24 +2242,44 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
      * used root task is the focused root task)
      */
     void updateUserRootTask(int userId, Task rootTask) {
+        if (com.android.window.flags.Flags.restoreTaskStatePerDisplay()) {
+            // Background user visible root tasks are now tracked reactively via
+            // Task#onParentChanged and TaskDisplayArea#onChildPositionChanged.
+            return;
+        }
+
         if (userId != mCurrentUser) {
             if (rootTask == null) {
                 rootTask = getDefaultTaskDisplayArea().getOrCreateRootHomeTask();
             }
 
-            if (Flags.enableTopVisibleRootTaskPerUserTracking()) {
-                final IntArray rootTasks = mUserVisibleRootTasks.get(userId, new IntArray());
-                // If root task already exists in the list, move it to the top instead.
-                final int rootTaskIndex = rootTasks.indexOf(rootTask.getRootTaskId());
-                if (rootTaskIndex != -1) {
-                    rootTasks.remove(rootTaskIndex);
-                }
-                rootTasks.add(rootTask.getRootTaskId());
-                mUserVisibleRootTasks.put(userId, rootTasks);
-            } else {
-                mUserRootTaskInFront.put(userId, rootTask.getRootTaskId());
+            // Only update it when the rootTask that is on the home display
+            if (!rootTask.isOnHomeDisplay()) {
+                return;
             }
+
+            final IntArray rootTasks = mUserVisibleRootTasks.get(userId, new IntArray());
+            // If root task already exists in the list, move it to the top instead.
+            final int rootTaskIndex = rootTasks.indexOf(rootTask.getRootTaskId());
+            if (rootTaskIndex != -1) {
+                rootTasks.remove(rootTaskIndex);
+            }
+            rootTasks.add(rootTask.getRootTaskId());
+            mUserVisibleRootTasks.put(userId, rootTasks);
         }
+    }
+
+    /**
+     * Gets the visible root tasks for a user from {@link #mUserVisibleRootTasksPerDisplay}.
+     * Creates a new entry if it doesn't exist.
+     */
+    private SparseArray<IntArray> getPreviousUserVisibleRootTasks(int userId) {
+        SparseArray<IntArray> userTasks = mUserVisibleRootTasksPerDisplay.get(userId);
+        if (userTasks == null) {
+            userTasks = new SparseArray<>();
+            mUserVisibleRootTasksPerDisplay.put(userId, userTasks);
+        }
+        return userTasks;
     }
 
     /**
@@ -2085,9 +2377,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
         final TransitionController transitionController = task.mTransitionController;
 
-        transitionController.deferTransitionReady();
         final Transition.ReadyCondition pipChangesApplied =
-                new Transition.ReadyCondition("movedToPip", !Flags.migrateBasicLegacyReady());
+                new Transition.ReadyCondition("movedToPip", false);
         transitionController.waitFor(pipChangesApplied);
         mService.deferWindowLayout();
         boolean localVisibilityDeferred = false;
@@ -2126,9 +2417,6 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             final boolean singleActivity = task.getNonFinishingActivityCount() == 1;
             if (singleActivity) {
                 rootTask = task;
-
-                // Apply the last recents animation leash transform to the task entering PIP
-                rootTask.maybeApplyLastRecentsAnimationTransaction();
 
                 if (rootTask.getParent() != taskDisplayArea) {
                     // root task is nested, but pinned tasks need to be direct children of their
@@ -2194,17 +2482,6 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                 // automatically removed from the recents list.
                 rootTask.autoRemoveRecents = true;
 
-                // Move the last recents animation transaction from original task to the new one.
-                if (task.mLastRecentsAnimationTransaction != null) {
-                    rootTask.setLastRecentsAnimationTransaction(
-                            task.mLastRecentsAnimationTransaction,
-                            task.mLastRecentsAnimationOverlay);
-                    task.clearLastRecentsAnimationTransaction(false /* forceRemoveOverlay */);
-                } else {
-                    // Reset the original task surface
-                    task.resetSurfaceControlTransforms();
-                }
-
                 // The organized TaskFragment is becoming empty because this activity is reparented
                 // to a new PIP Task. In this case, we should notify the organizer about why the
                 // TaskFragment becomes empty.
@@ -2236,9 +2513,6 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                 // up-to-dated root pinned task information on this newly created root task.
                 r.reparent(rootTask, MAX_VALUE, reason);
                 rootTask.setFocusable(true);
-
-                // Ensure the leash of new task is in sync with its current bounds after reparent.
-                rootTask.maybeApplyLastRecentsAnimationTransaction();
 
                 boolean isLastParentTransientHide = mTransitionController
                         .getTransientHideTransitionForContainer(task) != null;
@@ -2298,7 +2572,6 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                     ensureActivitiesVisible();
                 }
             } finally {
-                transitionController.continueTransitionReady();
                 pipChangesApplied.meet();
             }
         }
@@ -2382,7 +2655,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     /**
      * Notifies when an activity enters or leaves PIP mode.
      *
-     * @param task the task of {@param r}
+     * @param task the task of {@code r}
      * @param r indicates the activity currently in PIP, can be null to indicate no activity is
      *          currently in PIP mode.
      */
@@ -2392,13 +2665,14 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             mService.getTaskChangeNotificationController().notifyActivityPinned(r);
         } else {
             mService.getTaskChangeNotificationController().notifyActivityUnpinned();
+            // Revoke the TRUSTED_OVERLAY here as a blanket policy.
+            if (task.getSurfaceControl() != null) {
+                mWmService.mTransactionFactory.get()
+                        .setTrustedOverlay(task.getSurfaceControl(), false)
+                        .apply();
+            }
         }
         mWindowManager.mPolicy.setPipVisibilityLw(inPip);
-        if (task.getSurfaceControl() != null) {
-            mWmService.mTransactionFactory.get()
-                    .setTrustedOverlay(task.getSurfaceControl(), inPip)
-                    .apply();
-        }
     }
 
     void executeAppTransitionForAllDisplay() {
@@ -2519,6 +2793,24 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
         for (int displayNdx = getChildCount() - 1; displayNdx >= 0; --displayNdx) {
             final DisplayContent display = getChildAt(displayNdx);
+
+            // Don't resume the activities on the display:
+            // 1. The system is removing the display
+            // 2. The display is removed or invalid
+            if (display.isRemoving() || display.isRemovedOrInvalid()) {
+                Slog.i(TAG, " Skipping resume: display id=" + display.mDisplayId
+                        + " is removing, removed or invalid");
+                continue;
+            }
+
+            if (DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()) {
+                if (!display.mDisplay.canHostTasks()) {
+                    Slog.w(TAG, "Activity launch is not allowed on a display id="
+                            + display.mDisplayId + " that cannot host tasks");
+                    continue;
+                }
+            }
+
             final boolean curResult = result;
             boolean[] resumedOnDisplay = new boolean[1];
             final ActivityRecord topOfDisplay = display.topRunningActivity();
@@ -2563,119 +2855,41 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         return result;
     }
 
-    void sendSleepTransition(final DisplayContent display) {
+    void sendSleepTransition() {
         // We don't actually care about collecting anything here. We really just want
         // this as a signal to the transition-player.
         final Transition transition = new Transition(TRANSIT_SLEEP, 0 /* flags */,
-                display.mTransitionController, mWmService.mSyncEngine);
+                mTransitionController, mWmService.mSyncEngine);
         final TransitionController.OnStartCollect sendSleepTransition = (deferred) -> {
-            if (deferred && !display.shouldSleep()) {
+            if (deferred && !mService.isSleepingOrShuttingDownLocked()) {
                 transition.abort();
             } else {
-                mService.mChainTracker.start("enterPip1", transition);
-                display.mTransitionController.requestStartTransition(transition,
+                mService.mChainTracker.start("deferredSleep", transition);
+                mTransitionController.requestStartTransition(transition,
                         null /* trigger */, null /* remote */, null /* display */);
                 mService.mChainTracker.end();
                 // Force playing immediately so that unrelated ops can't be collected.
                 transition.playNow();
             }
         };
-        if (!display.mTransitionController.isCollecting()) {
+        if (!mTransitionController.isCollecting()) {
             // Since this bypasses sync, submit directly ignoring whether sync-engine
             // is active.
             if (mWindowManager.mSyncEngine.hasActiveSync()) {
                 Slog.w(TAG, "Ongoing sync outside of a transition.");
             }
-            display.mTransitionController.moveToCollecting(transition);
+            mTransitionController.moveToCollecting(transition);
             sendSleepTransition.onCollectStarted(false /* deferred */);
         } else {
-            display.mTransitionController.startCollectOrQueue(transition,
-                    sendSleepTransition);
+            mTransitionController.startCollectOrQueue(transition, sendSleepTransition);
         }
     }
 
-    void applySleepTokens(boolean applyToRootTasks) {
-        boolean scheduledSleepTransition = false;
-
-        for (int displayNdx = getChildCount() - 1; displayNdx >= 0; --displayNdx) {
-            // Set the sleeping state of the display.
-            final DisplayContent display = getChildAt(displayNdx);
-            final boolean displayShouldSleep = display.shouldSleep();
-            if (displayShouldSleep == display.isSleeping()) {
-                continue;
-            }
-            final boolean wasSleeping = display.isSleeping();
-            display.setIsSleeping(displayShouldSleep);
-
-            if (display.mTransitionController.isShellTransitionsEnabled()
-                    && !scheduledSleepTransition
-                    // Only care if there are actual sleep states.
-                    && displayShouldSleep && display.isScreenSleeping()) {
-                scheduledSleepTransition = true;
-
-                if (!mHandler.hasMessages(MSG_SEND_SLEEP_TRANSITION)) {
-                    mHandler.sendMessageDelayed(
-                            mHandler.obtainMessage(MSG_SEND_SLEEP_TRANSITION, display),
-                            SLEEP_TRANSITION_WAIT_MILLIS);
-                }
-            }
-
-            if (!applyToRootTasks) {
-                continue;
-            }
-
-            final ActionChain chain = mService.mChainTracker.startTransit("sleepTokens");
-            // Prepare transition before resume top activity, so it can be collected.
-            if (!displayShouldSleep && display.mTransitionController.isShellTransitionsEnabled()
-                    && !chain.isCollecting()) {
-                // Use NONE if keyguard is not showing.
-                int transit = TRANSIT_NONE;
-                Task startTask = null;
-                int flags = 0;
-                if (display.isKeyguardOccluded()) {
-                    startTask = display.getTaskOccludingKeyguard();
-                    flags = TRANSIT_FLAG_KEYGUARD_OCCLUDING;
-                    transit = WindowManager.TRANSIT_KEYGUARD_OCCLUDE;
-                }
-                if (wasSleeping) {
-                    transit = TRANSIT_WAKE;
-                }
-                chain.attachTransition(
-                        display.mTransitionController.createTransition(transit, flags));
-                display.mTransitionController.requestStartTransition(chain.getTransition(),
-                        startTask, null /* remoteTransition */, null /* displayChange */);
-            }
-            // Set the sleeping state of the root tasks on the display.
-            display.forAllRootTasks(rootTask -> {
-                if (displayShouldSleep) {
-                    rootTask.goToSleepIfPossible(false /* shuttingDown */);
-                } else {
-                    rootTask.forAllLeafTasksAndLeafTaskFragments(
-                            taskFragment -> taskFragment.awakeFromSleeping(),
-                            true /* traverseTopToBottom */);
-                    if (rootTask.isFocusedRootTaskOnDisplay()
-                            && !mTaskSupervisor.getKeyguardController()
-                            .isKeyguardOrAodShowing(display.mDisplayId)) {
-                        // If the keyguard is unlocked - resume immediately.
-                        // It is possible that the display will not be awake at the time we
-                        // process the keyguard going away, which can happen before the sleep
-                        // token is released. As a result, it is important we resume the
-                        // activity here.
-                        rootTask.resumeTopActivityUncheckedLocked();
-                    }
-                    // The visibility update must not be called before resuming the top, so the
-                    // display orientation can be updated first if needed. Otherwise there may
-                    // have redundant configuration changes due to apply outdated display
-                    // orientation (from keyguard) to activity.
-                    rootTask.ensureActivitiesVisible(null /* starting */);
-                }
-            });
-            mService.mChainTracker.endPartial();
-        }
-
-        if (!scheduledSleepTransition) {
-            mHandler.removeMessages(MSG_SEND_SLEEP_TRANSITION);
-        }
+    void scheduleSleepTransition() {
+        if (!mService.getTransitionController().isShellTransitionsEnabled()) return;
+        if (mHandler.hasMessages(MSG_SEND_SLEEP_TRANSITION)) return;
+        mHandler.sendMessageDelayed(mHandler.obtainMessage(MSG_SEND_SLEEP_TRANSITION),
+                SLEEP_TRANSITION_WAIT_MILLIS);
     }
 
     protected Task getRootTask(int rooTaskId) {
@@ -2813,7 +3027,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
     }
 
-    private void setShouldShowSystemDecorationsForNewDisplay(DisplayContent displayContent) {
+    void setShouldShowSystemDecorationsForNewDisplay(DisplayContent displayContent) {
         if (ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()) {
             displayContent.updateShouldShowSystemDecorations();
             final boolean inTopology = mWindowManager.mDisplayWindowSettings
@@ -2847,21 +3061,27 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             if (displayContent == null) {
                 return;
             }
-            if (DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue()) {
+            if (DesktopExperienceFlags.ENABLE_DISPLAY_DISCONNECT_INTERACTION.isTrue()
+                    && !displayContent.shouldDestroyContentOnRemove()) {
                 final Transition transition = new Transition(TRANSIT_CLOSE,
                         TRANSIT_FLAG_DISPLAY_LEVEL_TRANSITION, mTransitionController,
                         mWmService.mSyncEngine);
+                final int userDefaultDisplay =
+                        mWindowManager.mUmInternal.getMainDisplayAssignedToUser(mCurrentUser);
+                final int disconnectReparentDisplay = userDefaultDisplay == INVALID_DISPLAY
+                        ? DEFAULT_DISPLAY : userDefaultDisplay;
+                transition.addDisconnectReparentDisplay(displayId, disconnectReparentDisplay);
                 mTransitionController.startCollectOrQueue(transition, (deferred) -> {
                     transition.collectExistenceChange(displayContent);
                     transition.setAllReady();
                     TransitionRequestInfo.DisplayChange displayChange =
                             new TransitionRequestInfo.DisplayChange(displayId);
-                    displayChange.setDisconnectReparentDisplay(
-                            mWindowManager.mUmInternal.getMainDisplayAssignedToUser(mCurrentUser)
-                    );
-
+                    displayChange.setDisconnectReparentDisplay(disconnectReparentDisplay);
+                    final List<TransitionRequestInfo.DisplayChange> displayChanges =
+                            new ArrayList<>();
+                    displayChanges.add(displayChange);
                     mTransitionController.requestStartTransition(transition, null /* startTask */,
-                            null /* remoteTransition */, displayChange);
+                            null /* remoteTransition */, displayChanges);
                     mTransitionController.mStateValidators.add(() -> {
                         // Ensure the display content is removed even if the transition does not
                         // successfully finish.
@@ -2874,7 +3094,11 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         }
     }
 
-    private void removeDisplayContent(DisplayContent displayContent) {
+    /**
+     * Remove the DisplayContent; to be used when the Display is disconnected, hence why
+     * we ignore the DisplayContent validity.
+     */
+    void removeDisplayContent(DisplayContent displayContent) {
         if (displayContent.isRemoving() || displayContent.isRemoved()) {
             Slog.e(TAG, "DisplayContent already removed or removing.");
             return;
@@ -2892,16 +3116,21 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             if (displayContent != null) {
                 displayContent.requestDisplayUpdate(
                         () -> {
+                            final Transition collectingTransition =
+                                    mTransitionController.getCollectingTransition();
+                            final boolean displayContentInReparentTransition =
+                                    collectingTransition != null
+                                        && (collectingTransition
+                                            .isDisconnectDisplaySource(displayId)
+                                            || collectingTransition
+                                                .isDestinationForDisconnectDisplay(displayId));
                             clearDisplayInfoCaches(displayId);
                             if (ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()) {
-                                if (Trace.isTagEnabled(TRACE_TAG_WINDOW_MANAGER)) {
-                                    Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER,
-                                            "onDisplayInfoChangeApplied, displayId=" + displayId);
-                                }
-                                try {
-                                    displayContent.onDisplayInfoChangeApplied();
-                                } finally {
-                                    Trace.traceEnd(TRACE_TAG_WINDOW_MANAGER);
+                                // If the display content is in a transition, make the
+                                // transition responsible for calling this. Otherwise,
+                                // do it now.
+                                if (!displayContentInReparentTransition) {
+                                    displayContent.updateContentMode();
                                 }
                             }
                         });
@@ -2920,8 +3149,14 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
     void updateDisplayImePolicyCache() {
         ArrayMap<Integer, Integer> displayImePolicyMap = new ArrayMap<>();
-        forAllDisplays(dc -> displayImePolicyMap.put(dc.getDisplayId(), dc.getImePolicy()));
+        ArrayMap<Integer, Integer> displayImeFallbackDisplayMap = new ArrayMap<>();
+        forAllDisplays(dc -> {
+            displayImePolicyMap.put(dc.getDisplayId(), dc.getImePolicy());
+            displayImeFallbackDisplayMap.put(dc.getDisplayId(), dc.getImeFallbackDisplayId());
+        });
         mWmService.mDisplayImePolicyCache = Collections.unmodifiableMap(displayImePolicyMap);
+        mWmService.mDisplayImeFallbackDisplayCache =
+                Collections.unmodifiableMap(displayImeFallbackDisplayMap);
     }
 
     /** Update lists of UIDs that are present on displays and have access to them. */
@@ -2964,7 +3199,9 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     void invalidateTaskLayers() {
         if (!mTaskLayersChanged) {
             mTaskLayersChanged = true;
-            mService.mH.post(mRankTaskLayersRunnable);
+            if (!mWindowManager.mWindowPlacerLocked.isLayoutDeferred()) {
+                mService.mH.post(mRankTaskLayersRunnable);
+            }
         }
     }
 
@@ -3058,31 +3295,30 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
 
     // Tries to put all activity tasks to sleep. Returns true if all tasks were
     // successfully put to sleep.
-    boolean putTasksToSleep(boolean allowDelay, boolean shuttingDown) {
+    boolean putTasksToSleep(boolean shuttingDown) {
         final boolean[] result = {true};
         forAllRootTasks(task -> {
-            if (allowDelay) {
-                result[0] &= task.goToSleepIfPossible(shuttingDown);
-            } else {
-                task.ensureActivitiesVisible(null /* starting */);
-            }
+            result[0] &= task.goToSleepIfPossible(shuttingDown);
         });
         return result[0];
     }
 
+    void putTasksToSleepNow() {
+        forAllRootTasks(task -> {
+            task.ensureActivitiesVisible(null /* starting */);
+        });
+    }
+
     ActivityRecord findActivity(Intent intent, ActivityInfo info, boolean compareIntentFilters) {
-        ComponentName cls = intent.getComponent();
+        final ComponentName cls;
         if (info.targetActivity != null) {
             cls = new ComponentName(info.packageName, info.targetActivity);
+        } else {
+            cls = intent.getComponent();
         }
-        final int userId = UserHandle.getUserId(info.applicationInfo.uid);
+        final int userId = UserHandle.getUserId(info.getUid());
 
-        final PooledPredicate p = PooledLambda.obtainPredicate(
-                RootWindowContainer::matchesActivity, PooledLambda.__(ActivityRecord.class),
-                userId, compareIntentFilters, intent, cls);
-        final ActivityRecord r = getActivity(p);
-        p.recycle();
-        return r;
+        return getActivity(r -> matchesActivity(r, userId, compareIntentFilters, intent, cls));
     }
 
     private static boolean matchesActivity(ActivityRecord r, int userId,
@@ -3116,7 +3352,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     Task getOrCreateRootTask(@Nullable ActivityRecord r, @Nullable ActivityOptions options,
             @Nullable Task candidateTask, boolean onTop) {
         return getOrCreateRootTask(r, options, candidateTask, null /* sourceTask */, onTop,
-                null /* launchParams */, 0 /* launchFlags */);
+                null /* launchParams */, 0 /* launchFlags */,
+                DEFAULT_REAL_CALLING_UID /* originalCallerUid */);
     }
 
     /**
@@ -3128,20 +3365,25 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
      * @param sourceTask     The task requesting to start activity. Can be null.
      * @param launchParams   The resolved launch params to use.
      * @param launchFlags    The launch flags for this launch.
-     * @param realCallingPid The pid from {@link ActivityStarter#setRealCallingPid}
-     * @param realCallingUid The uid from {@link ActivityStarter#setRealCallingUid}
+     * @param originalCallerUid The original caller for this launch.
      * @return The root task to use for the launch.
      */
     Task getOrCreateRootTask(@Nullable ActivityRecord r,
             @Nullable ActivityOptions options, @Nullable Task candidateTask,
             @Nullable Task sourceTask, boolean onTop,
-            @Nullable LaunchParamsController.LaunchParams launchParams, int launchFlags) {
+            @Nullable LaunchParamsController.LaunchParams launchParams, int launchFlags,
+            int originalCallerUid) {
         // First preference goes to the launch root task set in the activity options.
         if (options != null) {
             final Task candidateRoot = Task.fromWindowContainerToken(options.getLaunchRootTask());
             if (candidateRoot != null && canLaunchOnDisplay(r, candidateRoot)) {
                 return candidateRoot;
             }
+        }
+
+        final Task candidateRoot = launchParams != null ? launchParams.mPreferredRootTask : null;
+        if (candidateRoot != null && canLaunchOnDisplay(r, candidateRoot)) {
+            return candidateRoot;
         }
 
         // Next preference goes to the task id set in the activity options.
@@ -3183,7 +3425,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         if (taskDisplayArea != null) {
             if (canLaunchOnDisplay(r, taskDisplayArea.getDisplayId())) {
                 return taskDisplayArea.getOrCreateRootTask(r, options, candidateTask,
-                        sourceTask, launchParams, launchFlags, activityType, onTop);
+                        sourceTask, launchParams, launchFlags, activityType, onTop,
+                        originalCallerUid);
             } else {
                 taskDisplayArea = null;
             }
@@ -3225,7 +3468,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             taskDisplayArea = getDefaultTaskDisplayArea();
         }
         return taskDisplayArea.getOrCreateRootTask(r, options, candidateTask, sourceTask,
-                launchParams, launchFlags, activityType, onTop);
+                launchParams, launchFlags, activityType, onTop, originalCallerUid);
     }
 
     private boolean canLaunchOnDisplay(ActivityRecord r, Task task) {
@@ -3239,11 +3482,9 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             return false;
         }
 
-        if (DesktopExperienceFlags.ENABLE_MIRROR_DISPLAY_NO_ACTIVITY.isTrue()) {
-            if (task.getTaskDisplayArea().shouldKeepNoTask()) {
-                Slog.w(TAG, "canLaunchOnDisplay(), Task display area should keep no task: " + task);
-                return false;
-            }
+        if (task.getTaskDisplayArea().shouldKeepNoTask()) {
+            Slog.w(TAG, "canLaunchOnDisplay(), Task display area should keep no task: " + task);
+            return false;
         }
 
         return canLaunchOnDisplay(r, task.getTaskDisplayArea().getDisplayId());
@@ -3285,7 +3526,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
      * through all displays and root tasks in last-focused order.
      *
      * @param currentFocus  The root task that previously had focus.
-     * @param ignoreCurrent If we should ignore {@param currentFocus} when searching for next
+     * @param ignoreCurrent If we should ignore {@code currentFocus} when searching for next
      *                      candidate.
      * @return Next focusable {@link Task}, {@code null} if not found.
      */
@@ -3351,11 +3592,11 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
         // TYPE_NOTIFICATION_SHADE). Usually, it should always be there, but if for some reason
         // it isn't, we should better be on the safe side and return false for this.
         return forAllWindows(w -> {
-            if (w.mOwnerUid == uid && w.isVisible()) {
+            if (w.getUid() == uid && w.isVisible()) {
                 visibleWindowFound[0] = true;
             }
             if (w.mAttrs.type == TYPE_NOTIFICATION_SHADE) {
-                return visibleWindowFound[0] && w.mOwnerUid != uid;
+                return visibleWindowFound[0] && w.getUid() != uid;
             }
             return false;
         }, true /* traverseTopToBottom */);
@@ -3617,7 +3858,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     }
 
     /**
-     * Find all tasks containing {@param userId} and intercept them with an activity
+     * Find all tasks containing {@code userId} and intercept them with an activity
      * to block out the contents and possibly start a credential-confirming intent.
      *
      * @param userId user handle for the locked managed profile.
@@ -3665,10 +3906,7 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
                     + " lookup");
         }
 
-        final PooledPredicate p = PooledLambda.obtainPredicate(
-                Task::isTaskId, PooledLambda.__(Task.class), id);
-        Task task = getTask(p);
-        p.recycle();
+        Task task = getTask(t -> t.isTaskId(id));
 
         if (task != null) {
             if (aOptions != null) {
@@ -3813,8 +4051,8 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
     }
 
     /**
-     * Dumps the activities matching the given {@param name} in the either the focused root task
-     * or all visible root tasks if {@param dumpVisibleRootTasksOnly} is true.
+     * Dumps the activities matching the given {@code name} in the either the focused root task
+     * or all visible root tasks if {@code dumpVisibleRootTasksOnly} is true.
      */
     ArrayList<ActivityRecord> getDumpActivities(String name, boolean dumpVisibleRootTasksOnly,
             boolean dumpFocusedRootTaskOnly, @UserIdInt int userId) {
@@ -3851,25 +4089,25 @@ class RootWindowContainer extends WindowContainer<DisplayContent>
             final DisplayContent display = getChildAt(i);
             display.dump(pw, prefix, dumpAll);
         }
+        if (mDeviceStateAutoRotateSettingController != null) {
+            mDeviceStateAutoRotateSettingController.dump(prefix, pw);
+        }
     }
 
     /**
      * Dump all connected displays' configurations.
-     *
-     * @param prefix Prefix to apply to each line of the dump.
      */
-    void dumpDisplayConfigs(PrintWriter pw, String prefix) {
-        pw.print(prefix);
+    void dumpDisplayConfigs(@NonNull IndentingPrintWriter pw) {
         pw.println("Display override configurations:");
         final int displayCount = getChildCount();
+        pw.increaseIndent();
         for (int i = 0; i < displayCount; i++) {
             final DisplayContent displayContent = getChildAt(i);
-            pw.print(prefix);
-            pw.print("  ");
             pw.print(displayContent.mDisplayId);
             pw.print(": ");
             pw.println(displayContent.getRequestedOverrideConfiguration());
         }
+        pw.decreaseIndent();
     }
 
     boolean dumpActivities(FileDescriptor fd, PrintWriter pw, boolean dumpAll, boolean dumpClient,

@@ -24,6 +24,7 @@ android_library {
         "androidx.compose.animation_animation-core",
         "androidx.compose.foundation_foundation",
         "androidx.compose.material3_material3",
+        "androidx.compose.material_material",
         "androidx.compose.material_material-icons-core",
         "androidx.compose.material_material-icons-extended",
         "androidx.compose.runtime_runtime",
@@ -49,6 +50,7 @@ android_app {
         profile_guided: true,
         //TODO: b/312357299 - Update baseline profile
         profile: "profile.txt.prof",
+        enable_profile_rewriting: true,
     },
 
     // Do not add new dependencies here. Add to CredentialManager-handheld instead.
@@ -62,6 +64,8 @@ android_app {
     kotlincflags: ["-Xjvm-default=all"],
 
     optimize: {
-        proguard_compatibility: false,
+        enabled: true,
+        optimize: true,
+        shrink_resources: true,
     },
 }

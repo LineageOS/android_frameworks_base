@@ -16,6 +16,7 @@
 
 package com.android.systemui.display.data.repository
 
+import android.util.Log
 import android.view.IWindowManager
 import android.window.DesktopExperienceFlags.ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT
 import com.android.app.displaylib.DisplaysWithDecorationsRepository
@@ -29,9 +30,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 
@@ -50,15 +50,23 @@ constructor(
             object : CommandQueue.Callbacks {
                 override fun onDisplayAddSystemDecorations(displayId: Int) {
                     if (ENABLE_DISPLAY_CONTENT_MODE_MANAGEMENT.isTrue()) {
+                        Log.i(TAG, "onDisplayAddSystemDecorations: displayId=$displayId")
                         trySend(Event.Add(displayId))
                     } else {
                         if (windowManager.shouldShowSystemDecors(displayId)) {
+                            Log.i(TAG, "onDisplayAddSystemDecorations: displayId=$displayId")
                             trySend(Event.Add(displayId))
+                        } else {
+                            Log.i(
+                                TAG,
+                                "onDisplayAddSystemDecorations: displayId=$displayId. Not propagating event as decor should not be shown.",
+                            )
                         }
                     }
                 }
 
                 override fun onDisplayRemoveSystemDecorations(displayId: Int) {
+                    Log.i(TAG, "onDisplayRemoveSystemDecorations: displayId=$displayId")
                     trySend(Event.Remove(displayId))
                 }
             }
@@ -71,24 +79,33 @@ constructor(
             .filter { windowManager.shouldShowSystemDecors(it) }
             .toSet()
 
+    private val _displayIdsWithSystemDecorations: Flow<Set<Int>> =
+        decorationEvents.scan(initialDisplayIdsWithDecorations) { displayIds: Set<Int>, event: Event
+            ->
+            when (event) {
+                is Event.Add -> displayIds + event.displayId
+                is Event.Remove -> displayIds - event.displayId
+            }
+        }
+
     /**
      * A [StateFlow] that maintains a set of display IDs that should have system decorations.
      *
-     * Updates to the set are triggered by:
-     * - Adding displays via [CommandQueue.Callbacks.onDisplayAddSystemDecorations].
-     * - Removing displays via [CommandQueue.Callbacks.onDisplayRemoveSystemDecorations].
-     * - Removing displays via [displayRemovalEvent] emissions.
+     * Only displays that are currently recognized as available by [DisplayRepository] are included
+     * in this set. This prevents race conditions where decorations might be requested for a display
+     * before it is fully registered in the system.
      *
      * The set is initialized with displays that qualify for system decorations based on
      * [WindowManager.shouldShowSystemDecors].
      */
     override val displayIdsWithSystemDecorations: StateFlow<Set<Int>> =
-        merge(decorationEvents, displayRepository.displayRemovalEvent.map { Event.Remove(it) })
-            .scan(initialDisplayIdsWithDecorations) { displayIds: Set<Int>, event: Event ->
-                when (event) {
-                    is Event.Add -> displayIds + event.displayId
-                    is Event.Remove -> displayIds - event.displayId
-                }
+        combine(_displayIdsWithSystemDecorations, displayRepository.displayIds) { decors, available
+                ->
+                Log.i(
+                    TAG,
+                    "Displays with decorations or displays changed. Displays with decorations: $decors, All available displays: $available",
+                )
+                decors.intersect(available)
             }
             .distinctUntilChanged()
             .stateIn(
@@ -101,5 +118,9 @@ constructor(
         class Add(displayId: Int) : Event(displayId)
 
         class Remove(displayId: Int) : Event(displayId)
+    }
+
+    private companion object {
+        const val TAG = "DisplaysWithDecorRepo"
     }
 }

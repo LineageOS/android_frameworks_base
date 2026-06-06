@@ -47,6 +47,8 @@ import android.telephony.TelephonyManager;
 import android.util.Log;
 import android.util.SparseArray;
 
+import com.android.internal.telephony.flags.Flags;
+
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -61,7 +63,7 @@ import java.util.stream.Collectors;
 /**
  * Class for managing the primary application that we will deliver SMS/MMS messages to
  *
- * {@hide}
+ * @hide
  */
 public final class SmsApplication {
     static final String LOG_TAG = "SmsApplication";
@@ -88,6 +90,8 @@ public final class SmsApplication {
     private static SmsPackageMonitor sSmsPackageMonitor = null;
 
     private static SmsRoleListener sSmsRoleListener = null;
+
+    private static MessagingReadRestrictionAllowlistMonitor sAllowlistMonitor = null;
 
     public static class SmsApplicationData {
         /**
@@ -281,7 +285,7 @@ public final class SmsApplication {
             final String packageName = activityInfo.packageName;
             if (!receivers.containsKey(packageName)) {
                 final SmsApplicationData smsApplicationData = new SmsApplicationData(packageName,
-                        activityInfo.applicationInfo.uid);
+                        activityInfo.getUid());
                 smsApplicationData.mSmsReceiverClass = activityInfo.name;
                 receivers.put(packageName, smsApplicationData);
             }
@@ -563,9 +567,12 @@ public final class SmsApplication {
                 MMS_SERVICE_PACKAGE_NAME, true);
         assignExclusiveSmsPermissionsToSystemApp(context, packageManager, appOps,
                 TELEPHONY_PROVIDER_PACKAGE_NAME, true);
+        final String cbrPackageName =
+                CellBroadcastUtils.getDefaultCellBroadcastReceiverPackageName(context);
         // CellbroadcastReceiver is a mainline module thus skip signature match.
         assignExclusiveSmsPermissionsToSystemApp(context, packageManager, appOps,
-                CellBroadcastUtils.getDefaultCellBroadcastReceiverPackageName(context), false);
+                cbrPackageName, false);
+        assignReadRestrictedAppOpToSystemApp(packageManager, appOps, cbrPackageName);
 
         // Give AppOps permission to UID 1001 which contains multiple
         // apps, all of them should be able to write to telephony provider.
@@ -761,6 +768,27 @@ public final class SmsApplication {
     }
 
     /**
+     * Assign READ_RESTRICTED_MESSAGES app op to a system package.
+     *
+     * @param context The context
+     * @param packageManager The package manager instance
+     * @param appOps The AppOps manager instance
+     * @param packageName The package name of the system app
+     */
+    private static void assignReadRestrictedAppOpToSystemApp(PackageManager packageManager,
+            AppOpsManager appOps, String packageName) {
+        if (Flags.secureAccessToRestrictedRcsMessages() && packageName != null) {
+            try {
+                PackageInfo info = packageManager.getPackageInfo(packageName, 0);
+                appOps.setUidMode(AppOpsManager.OPSTR_READ_RESTRICTED_MESSAGES,
+                        info.applicationInfo.uid, AppOpsManager.MODE_ALLOWED);
+            } catch (PackageManager.NameNotFoundException e) {
+                Log.e(LOG_TAG, "Package not found: " + packageName);
+            }
+        }
+    }
+
+    /**
      * Assign WRITE_SMS AppOps permission to some special system apps.
      *
      * @param context The context
@@ -910,6 +938,11 @@ public final class SmsApplication {
         sSmsPackageMonitor = new SmsPackageMonitor(context);
         sSmsPackageMonitor.register(context, context.getMainLooper(), UserHandle.ALL);
         sSmsRoleListener = new SmsRoleListener(context);
+        if (Flags.secureAccessToRestrictedRcsMessages()) {
+            sAllowlistMonitor =
+                    new MessagingReadRestrictionAllowlistMonitor(context);
+            sAllowlistMonitor.initialize();
+        }
     }
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)

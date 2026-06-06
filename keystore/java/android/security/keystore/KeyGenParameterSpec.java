@@ -17,6 +17,7 @@
 package android.security.keystore;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -283,6 +284,74 @@ import javax.security.auth.x500.X500Principal;
  * byte[] associatedData = {};
  * return key.decrypt(ciphertext, associatedData);
  * }</pre>
+ *
+ * <p><h3>Example: ML-DSA key pair for signing</h3>
+ * This example illustrates how to generate an ML-DSA key pair in the Android KeyStore system under
+ * alias {@code key1} authorized to be used only for signing. The use of the public key is
+ * unrestricted.
+ * <p>The generated key pair will use the ML-DSA-65 parameter set if the {@code KeyPairGenerator} is
+ * instantiated with the family name {@code "ML-DSA"} or the parameter set name {@code "ML-DSA-65"}.
+ * On the other hand, the key pair will use the ML-DSA-87 parameter set only if the
+ * {@code KeyPairGenerator} is instantiated with the parameter set name {@code "ML-DSA-87"}.
+ * <p> In both cases, it is not required to set the {@code AlgorithmParameterSpec} or digest in the
+ * {@code KeyGenParameterSpec}. If the {@code AlgorithmParameterSpec} is set to a non-null value,
+ * then the value must match the algorithm name used to instantiate the {@code KeyPairGenerator}.
+ * Specifically, the algorithm name must be {@code "ML-DSA"} or {@code "ML-DSA-65"} if
+ * {@link java.security.spec.NamedParameterSpec#ML_DSA_65} is specified, or {@code "ML-DSA-87"} if
+ * {@link java.security.spec.NamedParameterSpec#ML_DSA_87} is specified.
+ *
+ * <p><b>Note:</b> ML-DSA support is only available on devices with a Trusted Execution Environment
+ * running KeyMint version >= 5. Support can be determined by checking that
+ * {@link android.content.pm.PackageManager#FEATURE_HARDWARE_KEYSTORE} has a value {@code >= 500}.
+ *
+ * <p><h4>Case 1: ML-DSA-65</h4>
+ * <pre> {@code
+ * // KeyProperties.KEY_ALGORITHM_ML_DSA_65 can also be used here.
+ * KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance(
+ *         KeyProperties.KEY_ALGORITHM_ML_DSA, "AndroidKeyStore");
+ * keyPairGenerator.initialize(
+ *         new KeyGenParameterSpec.Builder("key1", KeyProperties.PURPOSE_SIGN).build());
+ * // NamedParameterSpec.ML_DSA_65 and KeyProperties.DIGEST_NONE can optionally be specified:
+ * // keyPairGenerator.initialize(
+ * //         new KeyGenParameterSpec.Builder("key1", KeyProperties.PURPOSE_SIGN)
+ * //                 .setAlgorithmParameterSpec(NamedParameterSpec.ML_DSA_65)
+ * //                 .setDigests(KeyProperties.DIGEST_NONE)
+ * //                 .build());
+ * KeyPair keyPair = keyPairGenerator.generateKeyPair();
+ * Signature signature = Signature.getInstance("ML-DSA");  // Or "ML-DSA-65"
+ * signature.initSign(keyPair.getPrivate());
+ * ...
+ *
+ * // The key pair can also be obtained from the Android Keystore any time as follows:
+ * KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+ * keyStore.load(null);
+ * PrivateKey privateKey = (PrivateKey) keyStore.getKey("key1", null);
+ * PublicKey publicKey = keyStore.getCertificate("key1").getPublicKey();
+ * }</pre>
+ *
+ * <p><h4>Case 2: ML-DSA-87</h4>
+ * <pre> {@code
+ * KeyPairGenerator keyPairGenerator = KeyPairGenerator.getInstance(
+ *         KeyProperties.KEY_ALGORITHM_ML_DSA_87, "AndroidKeyStore");
+ * keyPairGenerator.initialize(
+ *         new KeyGenParameterSpec.Builder("key1", KeyProperties.PURPOSE_SIGN).build());
+ * // NamedParameterSpec.ML_DSA_87 and KeyProperties.DIGEST_NONE can optionally be specified:
+ * // keyPairGenerator.initialize(
+ * //         new KeyGenParameterSpec.Builder("key1", KeyProperties.PURPOSE_SIGN)
+ * //                 .setAlgorithmParameterSpec(NamedParameterSpec.ML_DSA_87)
+ * //                 .setDigests(KeyProperties.DIGEST_NONE)
+ * //                 .build());
+ * KeyPair keyPair = keyPairGenerator.generateKeyPair();
+ * Signature signature = Signature.getInstance("ML-DSA");  // Or "ML-DSA-87"
+ * signature.initSign(keyPair.getPrivate());
+ * ...
+ *
+ * // The key pair can also be obtained from the Android Keystore any time as follows:
+ * KeyStore keyStore = KeyStore.getInstance("AndroidKeyStore");
+ * keyStore.load(null);
+ * PrivateKey privateKey = (PrivateKey) keyStore.getKey("key1", null);
+ * PublicKey publicKey = keyStore.getCertificate("key1").getPublicKey();
+ * }</pre>
  */
 public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAuthArgs {
     private static final X500Principal DEFAULT_ATTESTATION_CERT_SUBJECT =
@@ -336,8 +405,9 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
      */
 
     /**
-     * @hide should be built with Builder
+     * should be built with Builder
      */
+    @Hide
     public KeyGenParameterSpec(
             String keyStoreAlias,
             @KeyProperties.Namespace int namespace,
@@ -455,9 +525,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
      * @deprecated See deprecation message on {@link KeyGenParameterSpec.Builder#setUid(int)}.
      *             Known namespaces will be translated to their legacy UIDs. Unknown
      *             Namespaces will yield {@link IllegalStateException}.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     @Deprecated
     public int getUid() {
@@ -477,7 +546,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
      *         SEPolicy.
      *         See <a href="https://source.android.com/security/keystore#access-control">
      *             Keystore 2.0 access control</a>
-     * @hide
      */
     @SystemApi
     public @KeyProperties.Namespace int getNamespace() {
@@ -815,7 +883,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
     }
 
     /**
-     * @hide
      * Allows the caller to specify device IDs to be attested to in the certificate for the
      * generated key pair. These values are the enums specified in
      * {@link android.security.keystore.AttestationUtils}
@@ -833,10 +900,10 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
     }
 
     /**
-     * @hide This is a system-only API
      *
      * Returns {@code true} if the attestation certificate will contain a unique ID field.
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean isUniqueIdIncluded() {
         return mUniqueIdIncluded;
@@ -898,9 +965,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
      * the specified secure user id, overriding the logic above.
      *
      * This is only applicable when {@link #isUserAuthenticationRequired} is {@code true}
-     *
-     * @hide
      */
+    @Hide
     public long getBoundToSpecificSecureUserId() {
         return mBoundToSecureUserId;
     }
@@ -909,8 +975,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
      * Returns whether this key is critical to the device encryption flow.
      *
      * @see Builder#setCriticalToDeviceEncryption(boolean)
-     * @hide
      */
+    @Hide
     public boolean isCriticalToDeviceEncryption() {
         return mCriticalToDeviceEncryption;
     }
@@ -1004,8 +1070,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
         /**
          * A Builder constructor taking in an already-built KeyGenParameterSpec, useful for
          * changing values of the KeyGenParameterSpec quickly.
-         * @hide Should be used internally only.
          */
+        @Hide
         public Builder(@NonNull KeyGenParameterSpec sourceSpec) {
             this(sourceSpec.getKeystoreAlias(), sourceSpec.getPurposes());
             mNamespace = sourceSpec.getNamespace();
@@ -1064,8 +1130,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
          * the keystore2_key_contexts files. The functionality of this method will be supported
          * by mapping knows special UIDs, such as WIFI, to the newly configured SELinux based
          * namespaces. Unknown UIDs will yield {@link IllegalArgumentException}.
-         *
-         * @hide
          */
         @SystemApi
         @NonNull
@@ -1088,8 +1152,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
          *         See <a href="https://source.android.com/security/keystore#access-control">
          *             Keystore 2.0 access control</a>
          * @return this Builder object.
-         *
-         * @hide
          */
         @SystemApi
         @NonNull
@@ -1101,7 +1163,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
         /**
          * Sets the size (in bits) of the key to be generated. For instance, for RSA keys this sets
          * the modulus size, for EC keys this selects a curve with a matching field size, and for
-         * symmetric keys this sets the size of the bitstring which is their key material.
+         * symmetric keys this sets the size of the bitstring which is their key material. For
+         * ML-DSA keys, the key size is ignored.
          *
          * <p>The default key size is specific to each key algorithm. If key size is not set
          * via this method, it should be looked up from the algorithm-specific parameters (if any)
@@ -1252,11 +1315,22 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
          * the key can be used. Attempts to use the key with any other digest algorithm will be
          * rejected.
          *
-         * <p>This must be specified for signing/verification keys and RSA encryption/decryption
-         * keys used with RSA OAEP padding scheme because these operations involve a digest. For
-         * HMAC keys, the default is the digest associated with the key algorithm (e.g.,
-         * {@code SHA-256} for key algorithm {@code HmacSHA256}). HMAC keys cannot be authorized
-         * for more than one digest.
+         * <p>Digests must be specified for:
+         *
+         * <ul>
+         *   <li>RSA and EC signing/verification keys
+         *   <li>RSA encryption/decryption keys used with the RSA OAEP padding scheme
+         * </ul>
+         *
+         * <p>Digests can optionally be specified for:
+         *
+         * <ul>
+         *   <li>HMAC keys. If specified, there must be exactly one digest it must match the digest
+         *       associated with the key algorithm (e.g., {@code SHA-256} for key algorithm
+         *       {@code HmacSHA256}).
+         *   <li>ML-DSA signing/verification keys. If specified, there must be exactly one digest
+         *       and it must be {@link KeyProperties#DIGEST_NONE}.
+         * </ul>
          *
          * <p>For private keys used for TLS/SSL client or server authentication it is usually
          * necessary to authorize the use of no digest ({@link KeyProperties#DIGEST_NONE}). This is
@@ -1634,7 +1708,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
         }
 
         /**
-         * @hide
          * Sets which IDs to attest in the attestation certificate for the key. The acceptable
          * values in this integer array are the enums specified in
          * {@link android.security.keystore.AttestationUtils}
@@ -1654,7 +1727,6 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
         }
 
         /**
-         * @hide Only system apps can use this method.
          *
          * Sets whether to include a temporary unique ID field in the attestation certificate.
          */
@@ -1780,9 +1852,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
          * is part of the device encryption flow. Setting this flag causes the key to not
          * be cryptographically bound to the LSKF even if the key is otherwise authentication
          * bound.
-         *
-         * @hide
          */
+        @Hide
         public Builder setCriticalToDeviceEncryption(boolean critical) {
             mCriticalToDeviceEncryption = critical;
             return this;
@@ -1864,8 +1935,8 @@ public final class KeyGenParameterSpec implements AlgorithmParameterSpec, UserAu
          * {@code true}
          *
          * @see KeyGenParameterSpec#getBoundToSpecificSecureUserId()
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder setBoundToSpecificSecureUserId(long secureUserId) {
             mBoundToSecureUserId = secureUserId;

@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -26,12 +27,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * A class contains the Frontend Status Readiness of a given type.
- *
- * @hide
  */
 @SystemApi
 public final class FrontendStatusReadiness {
-    /** @hide */
+
+    @Hide
     @IntDef({FRONTEND_STATUS_READINESS_UNDEFINED, FRONTEND_STATUS_READINESS_UNAVAILABLE,
             FRONTEND_STATUS_READINESS_UNSTABLE, FRONTEND_STATUS_READINESS_STABLE,
             FRONTEND_STATUS_READINESS_UNSUPPORTED})

@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StringRes;
@@ -29,8 +30,6 @@ import java.util.Objects;
 /**
  * Used to pass in the required information for updating an enterprise string resource using
  * {@link DevicePolicyResourcesManager#setStrings}.
- *
- * @hide
  */
 @SystemApi
 public final class DevicePolicyStringResource implements Parcelable {
@@ -90,9 +89,8 @@ public final class DevicePolicyStringResource implements Parcelable {
 
     /**
      * Returns the {@link ParcelableResource} of the string.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public ParcelableResource getResource() {
         return mResource;

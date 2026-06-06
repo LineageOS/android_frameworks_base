@@ -20,12 +20,12 @@ package com.android.server.accessibility.magnification;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.app.Instrumentation;
 import android.content.Context;
+import android.os.SystemClock;
 import android.view.Display;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
@@ -92,7 +92,7 @@ public class MagnificationGesturesObserverTest {
 
         mObserver.onMotionEvent(downEvent, downEvent, 0);
 
-        verify(mCallback).onGestureCancelled(eq(0L),
+        verify(mCallback).onGestureCancelled(eq(downEvent.getDownTime()),
                 mEventInfoArgumentCaptor.capture(), argThat(new MotionEventMatcher(downEvent)));
         verifyCacheMotionEvents(mEventInfoArgumentCaptor.getValue(), downEvent);
     }
@@ -102,11 +102,14 @@ public class MagnificationGesturesObserverTest {
         final MotionEvent downEvent = TouchEventGenerator.downEvent(Display.DEFAULT_DISPLAY,
                 DEFAULT_X, DEFAULT_Y);
         final int timeoutMillis = MagnificationGestureMatcher.getMagnificationMultiTapTimeout(
-                mContext) + 100;
+                mContext);
 
         mObserver.onMotionEvent(downEvent, downEvent, 0);
 
-        verify(mCallback, timeout(timeoutMillis)).onGestureCancelled(eq(downEvent.getDownTime()),
+        SystemClock.sleep(timeoutMillis + 100);
+        mInstrumentation.waitForIdleSync();
+
+        verify(mCallback).onGestureCancelled(eq(downEvent.getDownTime()),
                 mEventInfoArgumentCaptor.capture(), argThat(new MotionEventMatcher(downEvent)));
         verifyCacheMotionEvents(mEventInfoArgumentCaptor.getValue(), downEvent);
     }

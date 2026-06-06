@@ -17,6 +17,7 @@
 
 package android.filterfw.io;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.filterfw.core.FilterGraph;
 import android.filterfw.core.KeyValueMap;
@@ -27,9 +28,7 @@ import java.io.InputStreamReader;
 import java.io.IOException;
 import java.io.StringWriter;
 
-/**
- * @hide
- */
+@Hide
 public abstract class GraphReader {
 
     protected KeyValueMap mReferences = new KeyValueMap();

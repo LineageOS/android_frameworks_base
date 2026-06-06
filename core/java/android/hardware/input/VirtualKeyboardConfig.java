@@ -27,8 +27,6 @@ import java.util.Objects;
 
 /**
  * Configurations to create virtual keyboard.
- *
- * @hide
  */
 @SystemApi
 public final class VirtualKeyboardConfig extends VirtualInputDeviceConfig implements Parcelable {
@@ -72,7 +70,7 @@ public final class VirtualKeyboardConfig extends VirtualInputDeviceConfig implem
     }
 
     /**
-     * @see Builder#setLanguageTag().
+     * @see Builder#setLanguageTag()
      */
     @NonNull
     public String getLanguageTag() {
@@ -80,7 +78,7 @@ public final class VirtualKeyboardConfig extends VirtualInputDeviceConfig implem
     }
 
     /**
-     * @see Builder#setLayoutType().
+     * @see Builder#setLayoutType()
      */
     @NonNull
     public String getLayoutType() {

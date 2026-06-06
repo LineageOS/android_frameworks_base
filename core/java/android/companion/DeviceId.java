@@ -17,6 +17,7 @@
 package android.companion;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.net.MacAddress;
@@ -42,17 +43,14 @@ public final class DeviceId implements Parcelable {
     private final String mCustomId;
     private final MacAddress mMacAddress;
 
-    /**
-     * @hide
-     */
-    public DeviceId(@Nullable String customId, @Nullable MacAddress macAddress,
-            @Nullable byte[] key) {
-        mCustomId = customId;
-        mMacAddress = macAddress;
-        mKey = key;
+    @Hide
+    private DeviceId(Builder builder) {
+        mCustomId = builder.mCustomId;
+        mMacAddress = builder.mMacAddress;
+        mKey = builder.mKey;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getMacAddressAsString() {
         return mMacAddress != null ? mMacAddress.toString().toUpperCase(Locale.US) : null;
@@ -79,8 +77,8 @@ public final class DeviceId implements Parcelable {
      *
      * To assign a 128-bit key to this device id, you must call
      * {@link CompanionDeviceManager#setDeviceId(int, DeviceId)}.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_ASSOCIATION_VERIFICATION)
     @Nullable
     public byte[] getKey() {
@@ -173,6 +171,7 @@ public final class DeviceId implements Parcelable {
     public static final class Builder {
         private String mCustomId;
         private MacAddress mMacAddress;
+        private byte[] mKey;
 
         public Builder() {}
 
@@ -191,7 +190,7 @@ public final class DeviceId implements Parcelable {
                 throw new IllegalArgumentException("Length of the custom id must be at most "
                         + CUSTOM_ID_LENGTH_LIMIT + " characters");
             }
-            this.mCustomId = customId;
+            mCustomId = customId;
             return this;
         }
 
@@ -209,13 +208,20 @@ public final class DeviceId implements Parcelable {
             return this;
         }
 
+        @Hide
+        @NonNull
+        public Builder setKey(@Nullable byte[] key) {
+            mKey = key;
+            return this;
+        }
+
         @NonNull
         public DeviceId build() {
             if (mCustomId == null && mMacAddress == null) {
-                throw new IllegalArgumentException("At least one device id property must be"
+                throw new IllegalArgumentException("At least one device id property must be "
                         + "non-null to build a DeviceId.");
             }
-            return new DeviceId(mCustomId, mMacAddress, null);
+            return new DeviceId(this);
         }
     }
 }

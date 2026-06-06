@@ -44,7 +44,8 @@
     <string name="expand_handle" msgid="7282974448109280522">"Кеңейту таңбалауышы"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Тасалау таңбалауышы"</string>
     <string name="print_button" msgid="645164566271246268">"Басып шығару"</string>
-    <string name="savetopdf_button" msgid="2976186791686924743">"PDF пішімінде сақтау"</string>
+    <string name="setup_button" msgid="323390526074568450">"Реттеу"</string>
+    <string name="savetopdf_button" msgid="2976186791686924743">"PDF форматында сақтау"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Басып шығару опциялары кеңейтілді"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Басып шығару опциялары тасаланды"</string>
     <string name="search" msgid="5421724265322228497">"Іздеу"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"Кешіріңіз, бұл нәтиже бермеді. Әрекетті қайталаңыз."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Қайталау"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Бұл принтер дәл қазір қол жетімді емес."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Орнату аяқталмайынша, бұл принтерді пайдалану мүмкін емес."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Бетті алдын ала көру мүмкін емес"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Алдын ала көру дайындалуда…"</string>
 </resources>

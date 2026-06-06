@@ -18,16 +18,37 @@ package com.android.systemui.screencapture.record.domain.interactor
 
 import com.android.systemui.Flags
 import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.screencapture.data.repository.ScreenCaptureDeviceStateRepository
+import javax.inject.Inject
 
 @SysUISingleton
-object ScreenCaptureRecordFeaturesInteractor {
+class ScreenCaptureRecordFeaturesInteractor
+@Inject
+constructor(private val screenCaptureDeviceStateRepository: ScreenCaptureDeviceStateRepository) {
 
-    val isNewScreenRecordToolbarEnabled: Boolean
-        get() = Flags.newScreenRecordToolbar()
+    private val isLargeScreen: Boolean
+        get() = screenCaptureDeviceStateRepository.isLargeScreen.value
+
+    val isSmallScreenRecordingEnabled: Boolean
+        get() = Flags.newScreenRecordToolbar() && !isLargeScreen
+
+    val isScreenReactionsEduEnabled: Boolean = Flags.screenReactionsNewEdu()
+
+    fun isLargeScreenRecordingEnabled(isLargeScreen: Boolean): Boolean =
+        Flags.largeScreenScreencapture() && isLargeScreen && Flags.largeScreenRecording()
+
+    val isLargeScreenRecordingEnabled: Boolean
+        get() = isLargeScreenRecordingEnabled(isLargeScreen)
 
     val isLargeScreenScreencaptureEnabled: Boolean
-        get() = Flags.largeScreenScreencapture()
+        get() = Flags.largeScreenScreencapture() && isLargeScreen
 
-    val shouldShowNewToolbar: Boolean
-        get() = isNewScreenRecordToolbarEnabled || isLargeScreenScreencaptureEnabled
+    val shouldShowNewRecordingToolbar: Boolean
+        get() = isSmallScreenRecordingEnabled || isLargeScreenRecordingEnabled
+
+    val isMarkupAvailable: Boolean
+        get() = Flags.newScreenRecordToolbarMarkup() && isScreenReactionsEduEnabled
+
+    val isSelfieAvailable: Boolean
+        get() = Flags.newScreenRecordToolbarSelfie()
 }

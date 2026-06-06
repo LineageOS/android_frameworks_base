@@ -97,6 +97,20 @@ class DesktopTilingDividerWindowManagerTest : ShellTestCase() {
 
     @Test
     @UiThreadTest
+    fun testWindowManager_releasesPreviousViewHost() {
+        val mockViewHost = mock<android.view.SurfaceControlViewHost>()
+        val viewHostField =
+            DesktopTilingDividerWindowManager::class.java.getDeclaredField("viewHost")
+        viewHostField.isAccessible = true
+        viewHostField.set(desktopTilingWindowManager, mockViewHost)
+
+        desktopTilingWindowManager.generateViewHost(surfaceControl)
+
+        verify(mockViewHost).release()
+    }
+
+    @Test
+    @UiThreadTest
     fun dividerMove_beginsAndEndsJankMonitoring() {
         desktopTilingWindowManager.generateViewHost(surfaceControl)
         desktopTilingWindowManager.onDividerMoveStart(-1, mock())

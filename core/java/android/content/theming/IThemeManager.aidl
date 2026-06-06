@@ -16,24 +16,41 @@
 
 package android.content.theming;
 
+import android.os.FabricatedOverlayInternal;
+import android.content.theming.IThemeChangedCallback;
+import android.content.theming.ThemeInfo;
 import android.content.theming.ThemeSettings;
 import android.content.theming.IThemeSettingsCallback;
-
-/** {@hide} */
+/** @hide */
 interface IThemeManager {
-    /** {@hide} */
+    /** @hide */
+    FabricatedOverlayInternal generateDynamicColorOverlay(in ThemeInfo options);
+    /** @hide */
+    @nullable
+    ThemeInfo getUserThemeInfo();
+
+    /** @hide */
     boolean registerThemeSettingsCallback(in IThemeSettingsCallback callback);
-    /** {@hide} */
+
+    /** @hide */
     boolean unregisterThemeSettingsCallback(in IThemeSettingsCallback callback);
 
-    /** {@hide} */
+    /** @hide */
+    boolean registerThemeChangedCallback(in IThemeChangedCallback callback);
+
+    /** @hide */
+    boolean unregisterThemeChangedCallback(in IThemeChangedCallback callback);
+
+    /** @hide */
     @EnforcePermission("UPDATE_THEME_SETTINGS")
     @JavaPassthrough(annotation="@android.annotation.RequiresPermission(android.Manifest.permission.UPDATE_THEME_SETTINGS)")
     boolean updateThemeSettings(in ThemeSettings newSettings);
 
-    /** {@hide} */
+    /** @hide */
+    @nullable
     ThemeSettings getThemeSettings();
 
-    /** {@hide} */
+    /** @hide */
+    @nullable
     ThemeSettings getThemeSettingsOrDefault();
 }

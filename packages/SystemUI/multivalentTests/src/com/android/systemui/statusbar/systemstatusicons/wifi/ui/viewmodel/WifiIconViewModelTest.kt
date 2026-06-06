@@ -16,41 +16,30 @@
 
 package com.android.systemui.statusbar.systemstatusicons.wifi.ui.viewmodel
 
-import android.content.testableContext
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
-import com.android.systemui.statusbar.core.NewStatusBarIcons
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot
 import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.fake
 import com.android.systemui.statusbar.pipeline.wifi.data.repository.fakeWifiRepository
 import com.android.systemui.statusbar.pipeline.wifi.shared.model.WifiNetworkModel
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiIcon as PipelineWifiIcon
-import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
+import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-@EnableFlags(SystemStatusIconsInCompose.FLAG_NAME, NewStatusBarIcons.FLAG_NAME)
+@EnableSystemStatusIconsInCompose
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class WifiIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val underTest = kosmos.wifiIconViewModelFactory.create(kosmos.testableContext)
-
-    @Before
-    fun setUp() {
-        underTest.activateIn(kosmos.testScope)
-    }
+    private val underTest = kosmos.wifiIconViewModel
 
     @Test
     fun visible_isFalse_byDefault() = kosmos.runTest { assertThat(underTest.visible).isFalse() }
@@ -132,8 +121,7 @@ class WifiIconViewModelTest : SysuiTestCase() {
     fun icon_visible_isCorrect() =
         kosmos.runTest {
             fakeWifiRepository.setIsWifiEnabled(true)
-            val testNetwork =
-                WifiNetworkModel.Active.of(isValidated = true, level = 4, ssid = "TestWifi")
+            val testNetwork = WifiNetworkModel.Active.of(level = 4, ssid = "TestWifi")
             fakeWifiRepository.setWifiNetwork(testNetwork)
             connectivityRepository.fake.setWifiConnected()
 

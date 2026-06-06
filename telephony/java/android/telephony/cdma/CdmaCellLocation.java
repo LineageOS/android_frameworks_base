@@ -16,6 +16,7 @@
 
 package android.telephony.cdma;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Bundle;
@@ -34,9 +35,7 @@ public class CdmaCellLocation extends CellLocation {
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     private int mBaseStationId = -1;
 
-    /**
-     * @hide
-     */
+    @Hide
     public final static int INVALID_LAT_LONG = Integer.MAX_VALUE;
 
     /**
@@ -231,9 +230,7 @@ public class CdmaCellLocation extends CellLocation {
         bundleToFill.putInt("networkId", this.mNetworkId);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isEmpty() {
         return (this.mBaseStationId == -1 &&
                 this.mBaseStationLatitude == INVALID_LAT_LONG &&

@@ -22,7 +22,7 @@ android:layout_height="match_parent">
         android:id="@+id/auth_screen"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:constraint_referenced_ids="button_bar, scrollView, indicator"/>
+        app:constraint_referenced_ids="button_bar, scrollView, indicator, close_button"/>
 
     <View
         android:id="@+id/panel"
@@ -31,7 +31,7 @@ android:layout_height="match_parent">
         android:layout_height="0dp"
         android:paddingHorizontal="16dp"
         android:paddingVertical="16dp"
-        android:visibility="visible"
+        android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintRight_toLeftOf="@+id/rightGuideline"
         app:layout_constraintLeft_toLeftOf="@+id/leftGuideline"
@@ -39,6 +39,20 @@ android:layout_height="match_parent">
 
     <androidx.compose.ui.platform.ComposeView
         android:id="@+id/fallback_view"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        android:fillViewport="true"
+        app:layout_constrainedHeight="true"
+        app:layout_constrainedWidth="true"
+        app:layout_constraintBottom_toTopOf="@id/bottomGuideline"
+        app:layout_constraintEnd_toEndOf="@id/panel"
+        app:layout_constraintStart_toStartOf="@id/panel"
+        app:layout_constraintTop_toTopOf="@+id/topGuideline"
+        app:layout_constraintVertical_bias="1.0" />
+
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/compose_credential_view"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:visibility="gone"
@@ -61,13 +75,11 @@ android:layout_height="match_parent">
         app:layout_constraintStart_toStartOf="@id/panel"
         app:layout_constraintEnd_toEndOf="@id/panel" />
 
-    <com.android.systemui.deviceentry.ui.view.UdfpsAccessibilityOverlay
+    <ViewStub
         android:id="@+id/biometric_prompt_udfps_accessibility_overlay"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:accessibilityLiveRegion="assertive"
-        android:importantForAccessibility="no"
-        android:clickable="false"
+        android:layout="@layout/biometric_prompt_udfps_accessibility_overlay"
         app:layout_constraintBottom_toBottomOf="@id/panel"
         app:layout_constraintEnd_toEndOf="@id/panel"
         app:layout_constraintStart_toStartOf="@id/panel"
@@ -132,6 +144,7 @@ android:layout_height="match_parent">
                 style="@style/TextAppearance.AuthCredential.Title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
                 android:gravity="@integer/biometric_dialog_text_gravity"
                 android:paddingHorizontal="0dp"
                 android:textAlignment="viewStart"
@@ -237,6 +250,16 @@ android:layout_height="match_parent">
         app:layout_constraintStart_toStartOf="@id/scrollView"
         app:layout_constraintTop_toBottomOf="@id/scrollView" />
 
+    <ImageButton
+        android:id="@+id/close_button"
+        style="@style/AuthCredentialCloseButton"
+        android:layout_marginTop="24dp"
+        android:layout_marginEnd="24dp"
+        android:src="@drawable/ic_close"
+        android:contentDescription="@string/cancel"
+        app:layout_constraintTop_toTopOf="@id/scrollView"
+        app:layout_constraintEnd_toEndOf="@id/scrollView" />
+
     <!-- Guidelines for setting panel border -->
     <androidx.constraintlayout.widget.Barrier
         android:id="@+id/topBarrier"
@@ -244,7 +267,7 @@ android:layout_height="match_parent">
         android:layout_height="wrap_content"
         app:barrierAllowsGoneWidgets="false"
         app:barrierDirection="top"
-        app:constraint_referenced_ids="scrollView, fallback_view" />
+        app:constraint_referenced_ids="scrollView, fallback_view, compose_credential_view" />
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/leftGuideline"

@@ -17,6 +17,7 @@
 package android.app.supervision;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -36,11 +37,9 @@ import java.util.Objects;
  * Contains the information needed for recovering the device-wide supervision credentials.
  *
  * <p>This is typically returned as an {@link android.content.Intent} extra from the supervision
- * credentials recovery activity. This activity is hosted by the holder of the
- * {@code android.app.role.RoleManager#ROLE_SYSTEM_SUPERVISION} role and is generally launched to
- * set up a recovery method or to reset the supervision credentials.
- *
- * @hide
+ * credentials recovery activity. This activity is hosted by the holder of the {@code
+ * android.app.role.RoleManager#ROLE_SYSTEM_SUPERVISION} role and is generally launched to set up a
+ * recovery method or to reset the supervision credentials.
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SUPERVISION_MANAGER_APIS)
@@ -82,9 +81,8 @@ public final class SupervisionRecoveryInfo implements Parcelable {
 
     /**
      * An IntDef which describes the various states of the recovery information.
-     *
-     * @hide
      */
+    @Hide
     @Keep
     @IntDef({STATE_PENDING, STATE_VERIFIED})
     @Retention(RetentionPolicy.SOURCE)

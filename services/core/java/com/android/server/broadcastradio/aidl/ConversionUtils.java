@@ -90,14 +90,16 @@ final class ConversionUtils {
         throw new UnsupportedOperationException("ConversionUtils class is noninstantiable");
     }
 
-    @SuppressLint("AndroidFrameworkRequiresPermission")
-    static boolean isAtLeastU(int uid) {
-        return CompatChanges.isChangeEnabled(RADIO_U_VERSION_REQUIRED, uid);
-    }
+    static final class RadioVersionWrapper {
+        @SuppressLint("AndroidFrameworkRequiresPermission")
+        static boolean isAtLeastU(int uid) {
+            return CompatChanges.isChangeEnabled(RADIO_U_VERSION_REQUIRED, uid);
+        }
 
-    @SuppressLint("AndroidFrameworkRequiresPermission")
-    static boolean isAtLeastV(int uid) {
-        return CompatChanges.isChangeEnabled(RADIO_V_VERSION_REQUIRED, uid);
+        @SuppressLint("AndroidFrameworkRequiresPermission")
+        static boolean isAtLeastV(int uid) {
+            return CompatChanges.isChangeEnabled(RADIO_V_VERSION_REQUIRED, uid);
+        }
     }
 
     static RuntimeException throwOnError(RuntimeException halException, String action) {
@@ -347,6 +349,8 @@ final class ConversionUtils {
         ProgramIdentifier hwId = new ProgramIdentifier();
         if (id.getType() == ProgramSelector.IDENTIFIER_TYPE_DAB_DMB_SID_EXT) {
             hwId.type = IdentifierType.DAB_SID_EXT;
+        } else if (id.getType() == ProgramSelector.IDENTIFIER_TYPE_HD_STATION_NAME) {
+            hwId.type = IdentifierType.HD_STATION_NAME;
         } else if (id.getType() == ProgramSelector.IDENTIFIER_TYPE_HD_STATION_LOCATION) {
             hwId.type = IdentifierType.HD_STATION_LOCATION;
         } else {
@@ -734,12 +738,12 @@ final class ConversionUtils {
 
     private static boolean identifierMeetsSdkVersionRequirement(ProgramSelector.Identifier id,
             int uid) {
-        if (!isAtLeastV(uid)) {
+        if (!RadioVersionWrapper.isAtLeastV(uid)) {
             if (id.getType() == ProgramSelector.IDENTIFIER_TYPE_HD_STATION_LOCATION) {
                 return false;
             }
         }
-        if (!isAtLeastU(uid)) {
+        if (!RadioVersionWrapper.isAtLeastU(uid)) {
             return id.getType() != ProgramSelector.IDENTIFIER_TYPE_DAB_DMB_SID_EXT;
         }
         return true;
@@ -798,7 +802,7 @@ final class ConversionUtils {
     }
 
     static boolean configFlagMeetsSdkVersionRequirement(int configFlag, int uid) {
-        if (!isAtLeastV(uid)) {
+        if (!RadioVersionWrapper.isAtLeastV(uid)) {
             return configFlag != ConfigFlag.FORCE_ANALOG_AM
                     && configFlag != ConfigFlag.FORCE_ANALOG_FM;
         }

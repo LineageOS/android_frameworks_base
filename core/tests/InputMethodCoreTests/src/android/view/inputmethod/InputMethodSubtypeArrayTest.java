@@ -20,6 +20,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
 import android.os.BadParcelableException;
 import android.os.Parcel;
@@ -33,6 +34,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 @SmallTest
 @RunWith(AndroidJUnit4.class)
@@ -93,6 +96,29 @@ public class InputMethodSubtypeArrayTest {
         assertWithMessage("Didn't read all data that was previously written")
                 .that(p.dataPosition())
                 .isEqualTo(p.dataSize());
+    }
+
+    @Test
+    public void testCountLimitExceeded() {
+        final var largeList = new ArrayList<InputMethodSubtype>();
+        for (int i = 0; i < InputMethodInfo.MAX_SUBTYPES_PER_IME + 10; ++i) {
+            largeList.add(createDummySubtype(i, "en_US"));
+        }
+        // Tests with unmodifiable list to verify the framework doesn't change the input.
+        final List<InputMethodSubtype> immutableList = Collections.unmodifiableList(largeList);
+
+        final InputMethodSubtypeArray array = new InputMethodSubtypeArray(immutableList);
+        assertEquals(InputMethodInfo.MAX_SUBTYPES_PER_IME, array.getCount());
+    }
+
+    @Test
+    public void testCountLimitExceededViaParcel() {
+        final var p = Parcel.obtain();
+        p.writeInt(InputMethodInfo.MAX_SUBTYPES_PER_IME + 1);
+        p.setDataPosition(0);
+        assertThrows(BadParcelableException.class, () -> {
+            new InputMethodSubtypeArray(p);
+        });
     }
 
     InputMethodSubtypeArray cloneViaParcel(final InputMethodSubtypeArray original) {

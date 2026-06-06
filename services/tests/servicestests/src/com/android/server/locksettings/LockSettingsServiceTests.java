@@ -16,12 +16,21 @@
 
 package com.android.server.locksettings;
 
+import static android.Manifest.permission.ACCESS_KEYGUARD_SECURE_STORAGE;
 import static android.Manifest.permission.CONFIGURE_FACTORY_RESET_PROTECTION;
+import static android.os.UserHandle.USER_SYSTEM;
+import static android.security.Flags.FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING;
+import static android.security.Flags.FLAG_SECURE_LOCK_DEVICE;
+
+import static androidx.test.ext.truth.os.ParcelableSubject.assertThat;
 
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_NONE;
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PASSWORD;
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PATTERN;
 import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_PIN;
+import static com.android.internal.widget.LockPatternUtils.CREDENTIAL_TYPE_UNKNOWN;
+
+import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -36,6 +45,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -54,6 +64,7 @@ import android.text.TextUtils;
 import androidx.test.filters.SmallTest;
 import androidx.test.runner.AndroidJUnit4;
 
+import com.android.internal.widget.ICheckCredentialProgressCallback;
 import com.android.internal.widget.LockPatternUtils;
 import com.android.internal.widget.LockscreenCredential;
 import com.android.internal.widget.VerifyCredentialResponse;
@@ -63,15 +74,31 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.IOException;
+import java.security.InvalidAlgorithmParameterException;
+import java.security.InvalidKeyException;
+import java.security.KeyStoreException;
+import java.security.NoSuchAlgorithmException;
+import java.security.UnrecoverableKeyException;
+import java.security.cert.CertificateException;
 import java.time.Duration;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.Supplier;
 
-/**
- * atest FrameworksServicesTests:LockSettingsServiceTests
- */
+import javax.crypto.BadPaddingException;
+import javax.crypto.IllegalBlockSizeException;
+import javax.crypto.NoSuchPaddingException;
+
+/** atest FrameworksServicesTests:LockSettingsServiceTests */
 @SmallTest
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
+    private static final Duration TEN_YEARS = Duration.ofDays(10 * 365);
+    private static final Duration MAX_LENGTH_DURATION =
+            Duration.ofSeconds(Long.MAX_VALUE, 999999999L);
+
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Rule
     public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
@@ -83,7 +110,18 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
+    @EnableFlags({
+        android.security.Flags.FLAG_APP_LOCK_APIS,
+    })
     public void testSetPasswordPrimaryUser() throws RemoteException {
+        setAndVerifyCredential(PRIMARY_USER_ID, newPassword("password"));
+    }
+
+    @Test
+    @DisableFlags({
+        android.security.Flags.FLAG_APP_LOCK_APIS,
+    })
+    public void testSetPasswordPrimaryUser_flagsOff() throws RemoteException {
         setAndVerifyCredential(PRIMARY_USER_ID, newPassword("password"));
     }
 
@@ -152,8 +190,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
 
         final LockscreenCredential firstUnifiedPassword = newPassword("pwd-1");
         final LockscreenCredential secondUnifiedPassword = newPassword("pwd-2");
-        setCredential(PRIMARY_USER_ID, firstUnifiedPassword);
-        mService.setSeparateProfileChallengeEnabled(MANAGED_PROFILE_USER_ID, false, null);
+        setUpUnifiedPassword(firstUnifiedPassword);
         final long primarySid = mGateKeeperService.getSecureUserId(PRIMARY_USER_ID);
         final long profileSid = mGateKeeperService.getSecureUserId(MANAGED_PROFILE_USER_ID);
         final long turnedOffProfileSid =
@@ -190,6 +227,23 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         assertEquals(0, mGateKeeperService.getSecureUserId(PRIMARY_USER_ID));
         assertEquals(0, mGateKeeperService.getSecureUserId(MANAGED_PROFILE_USER_ID));
         assertEquals(0, mGateKeeperService.getSecureUserId(TURNED_OFF_PROFILE_USER_ID));
+    }
+
+    @Test
+    public void testManagedProfileUnifiedChallenge_useSpProtectorPasswordAfterMigration()
+            throws Exception {
+        final LockscreenCredential unifiedPassword = newPassword("pwd-1");
+        setUpUnifiedPassword(unifiedPassword, /* isLegacy= */ true);
+        assertTrue(mStorage.hasChildProfileLock(MANAGED_PROFILE_USER_ID));
+        assertFalse(hasSpProtectorPassword(MANAGED_PROFILE_USER_ID));
+
+        VerifyCredentialResponse response =
+                mService.verifyTiedProfileChallenge(
+                        unifiedPassword, MANAGED_PROFILE_USER_ID, 0 /* flags */);
+
+        assertFalse(mStorage.hasChildProfileLock(MANAGED_PROFILE_USER_ID));
+        assertTrue(hasSpProtectorPassword(MANAGED_PROFILE_USER_ID));
+        assertTrue(response.isMatched());
     }
 
     @Test
@@ -253,10 +307,97 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
+    @EnableFlags(android.security.Flags.FLAG_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED_BROADCAST)
+    public void testSetLockCredential_sendsLockCredentialChangedBroadcast() throws Exception {
+        setCredential(PRIMARY_USER_ID, newPassword("password"));
+
+        Intent intent = mService.getSavedUserLockscreenKnowledgeFactorChangedIntent();
+        assertNotNull(intent);
+        assertEquals(Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED, intent.getAction());
+        assertEquals(UserHandle.of(PRIMARY_USER_ID),
+                mService.getSavedUserLockscreenKnowledgeFactorChangedUserHandle());
+        assertEquals(ACCESS_KEYGUARD_SECURE_STORAGE,
+                mService.getSavedUserLockscreenKnowledgeFactorChangedPermission());
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED_BROADCAST)
+    public void testClearLockCredential_sendsLockCredentialChangedBroadcast() throws Exception {
+        setCredential(PRIMARY_USER_ID, newPassword("password"));
+        mService.clearRecordedLockCredentialChangedData();
+
+        clearCredential(PRIMARY_USER_ID, newPassword("password"));
+
+        Intent intent = mService.getSavedUserLockscreenKnowledgeFactorChangedIntent();
+        assertNotNull(intent);
+        assertEquals(Intent.ACTION_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED, intent.getAction());
+        assertEquals(UserHandle.of(PRIMARY_USER_ID),
+                mService.getSavedUserLockscreenKnowledgeFactorChangedUserHandle());
+        assertEquals(ACCESS_KEYGUARD_SECURE_STORAGE,
+                mService.getSavedUserLockscreenKnowledgeFactorChangedPermission());
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED_BROADCAST)
+    public void testSetLockCredential_doesNotSendLockCredentialChangedBroadcast() throws Exception {
+        setCredential(PRIMARY_USER_ID, newPassword("password"));
+
+        assertNull(mService.getSavedUserLockscreenKnowledgeFactorChangedIntent());
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_USER_LOCKSCREEN_KNOWLEDGE_FACTOR_CHANGED_BROADCAST)
+    public void testClearLockCredential_doesNotSendLockCredentialChangedBroadcast()
+            throws Exception {
+        setCredential(PRIMARY_USER_ID, newPassword("password"));
+        mService.clearRecordedLockCredentialChangedData();
+
+        clearCredential(PRIMARY_USER_ID, newPassword("password"));
+
+        assertNull(mService.getSavedUserLockscreenKnowledgeFactorChangedIntent());
+    }
+
+    @Test
     public void testSetLockCredential_forPrimaryUser_sendsCredentials() throws Exception {
         LockscreenCredential password = newPassword("password");
         setCredential(PRIMARY_USER_ID, password);
         verify(mRecoverableKeyStoreManager).lockScreenSecretChanged(password, PRIMARY_USER_ID);
+    }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    public void testUnlockNotReportedToStrongAuth_onCredentialVerified_inSecureLockDevice()
+            throws RemoteException {
+        when(mSecureLockDeviceServiceInternal.isSecureLockDeviceEnabled()).thenReturn(true);
+        LockscreenCredential password = newPassword("password");
+        setCredential(PRIMARY_USER_ID, password);
+
+        reset(mStrongAuth);
+        mService.checkCredential(password, PRIMARY_USER_ID,
+                mock(ICheckCredentialProgressCallback.class));
+
+        verify(mStrongAuth, never()).reportUnlock(anyInt());
+        verify(mStrongAuth, never()).reportSuccessfulStrongAuthUnlock(anyInt());
+    }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    public void testStrongAuthNotified_onDisableSecureLockDevice() {
+        when(mSecureLockDeviceServiceInternal.isSecureLockDeviceEnabled()).thenReturn(true);
+        reset(mStrongAuth);
+        mLocalService.disableSecureLockDevice(PRIMARY_USER_ID, /* authenticationComplete=*/ true);
+
+        verify(mStrongAuth).disableSecureLockDevice(eq(PRIMARY_USER_ID), eq(true));
+    }
+
+    @EnableFlags(FLAG_SECURE_LOCK_DEVICE)
+    @Test
+    public void testStrongAuthNotified_afterSecureLockDeviceDisabledWithoutAuth()
+            throws RemoteException {
+        when(mSecureLockDeviceServiceInternal.isSecureLockDeviceEnabled()).thenReturn(true);
+        mLocalService.disableSecureLockDevice(PRIMARY_USER_ID, /* authenticationComplete=*/ false);
+
+        verify(mStrongAuth).disableSecureLockDevice(eq(PRIMARY_USER_ID), eq(false));
     }
 
     @Test
@@ -323,8 +464,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
                     throws Exception {
         final LockscreenCredential oldCredential = newPassword("oldPassword");
         final LockscreenCredential newCredential = newPassword("newPassword");
-        setCredential(PRIMARY_USER_ID, oldCredential);
-        mService.setSeparateProfileChallengeEnabled(MANAGED_PROFILE_USER_ID, false, null);
+        setUpUnifiedPassword(oldCredential);
         setCredential(PRIMARY_USER_ID, newCredential, oldCredential);
 
         verify(mRecoverableKeyStoreManager).lockScreenSecretChanged(newCredential, PRIMARY_USER_ID);
@@ -338,8 +478,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
             throws Exception {
         final LockscreenCredential oldCredential = newPassword("oldPassword");
         final LockscreenCredential newCredential = newPassword("newPassword");
-        setCredential(PRIMARY_USER_ID, oldCredential);
-        mService.setSeparateProfileChallengeEnabled(MANAGED_PROFILE_USER_ID, false, null);
+        setUpUnifiedPassword(oldCredential);
         reset(mStrongAuth);
 
         setCredential(PRIMARY_USER_ID, newCredential, oldCredential);
@@ -351,8 +490,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     public void setLockCredential_primaryWithUnifiedProfile_clearsStrongAuthForBoth()
             throws Exception {
         final LockscreenCredential credential = newPassword("oldPassword");
-        setCredential(PRIMARY_USER_ID, credential);
-        mService.setSeparateProfileChallengeEnabled(MANAGED_PROFILE_USER_ID, false, null);
+        setUpUnifiedPassword(credential);
         clearCredential(PRIMARY_USER_ID, credential);
         reset(mStrongAuth);
 
@@ -367,8 +505,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
             throws Exception {
         final LockscreenCredential oldCredential = newPassword("oldPassword");
         final LockscreenCredential newCredential = newPassword("newPassword");
-        setCredential(PRIMARY_USER_ID, oldCredential);
-        mService.setSeparateProfileChallengeEnabled(MANAGED_PROFILE_USER_ID, false, null);
+        setUpUnifiedPassword(oldCredential);
         reset(mStrongAuth);
 
         setCredential(PRIMARY_USER_ID, newCredential, oldCredential);
@@ -381,8 +518,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
             testSetLockCredential_forPrimaryUserWithUnifiedChallengeProfile_removesBothCredentials()
                     throws Exception {
         LockscreenCredential noneCredential = nonePassword();
-        setCredential(PRIMARY_USER_ID, newPassword("oldPassword"));
-        mService.setSeparateProfileChallengeEnabled(MANAGED_PROFILE_USER_ID, false, null);
+        setUpUnifiedPassword(newPassword("oldPassword"));
         clearCredential(PRIMARY_USER_ID, newPassword("oldPassword"));
 
         verify(mRecoverableKeyStoreManager)
@@ -393,8 +529,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
 
     @Test
     public void testClearLockCredential_removesBiometrics() throws RemoteException {
-        setCredential(PRIMARY_USER_ID, newPattern("123654"));
-        mService.setSeparateProfileChallengeEnabled(MANAGED_PROFILE_USER_ID, false, null);
+        setUpUnifiedPassword(newPattern("123654"));
         clearCredential(PRIMARY_USER_ID, newPattern("123654"));
 
         // Verify fingerprint is removed
@@ -417,8 +552,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     @Test
     public void clearLockCredential_primaryWithUnifiedProfile_leavesStrongAuthForBoth()
             throws Exception {
-        setCredential(PRIMARY_USER_ID, newPassword("password"));
-        mService.setSeparateProfileChallengeEnabled(MANAGED_PROFILE_USER_ID, false, null);
+        setUpUnifiedPassword(newPassword("password"));
         reset(mStrongAuth);
 
         clearCredential(PRIMARY_USER_ID, newPassword("password"));
@@ -431,8 +565,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
             throws Exception {
         final LockscreenCredential parentPassword = newPassword("parentPassword");
         final LockscreenCredential profilePassword = newPassword("profilePassword");
-        setCredential(PRIMARY_USER_ID, parentPassword);
-        mService.setSeparateProfileChallengeEnabled(MANAGED_PROFILE_USER_ID, false, null);
+        setUpUnifiedPassword(parentPassword);
         setCredential(MANAGED_PROFILE_USER_ID, profilePassword);
         verify(mRecoverableKeyStoreManager)
                 .lockScreenSecretChanged(profilePassword, MANAGED_PROFILE_USER_ID);
@@ -456,6 +589,92 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         // unification.
         verify(mRecoverableKeyStoreManager)
                 .lockScreenSecretChanged(any(), eq(MANAGED_PROFILE_USER_ID));
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_locksStorageWhenUserIsNotRunning()
+            throws Exception {
+        mockIsUserRunning(SECONDARY_USER_ID, false);
+
+        setInitialPasswordOnSecondaryUser("4815162342");
+
+        verifyCeStorageLocked(SECONDARY_USER_ID);
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_doesntlocksStorageWhenUserIsNotRunningButHadCredentials()
+            throws Exception {
+        mockIsUserRunning(SECONDARY_USER_ID, false);
+
+        // Set initial password
+        var oldPassword = setInitialPasswordOnSecondaryUser("4815162342");
+        verifyCeStorageLocked(SECONDARY_USER_ID);
+
+        // "Real" test - should not unlock user now...
+        setCredential(SECONDARY_USER_ID, newPassword("Shazam!"), oldPassword);
+        // ...so ideally call below should be verifyCeStorageNotLocked(), but it was called once
+        // above - resetting the mock would cause other issues. Notice that if it was called again,
+        // that check would fail anyways (as verify() without times() checks for exactly 1 call).
+        verifyCeStorageLocked(SECONDARY_USER_ID);
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_doesntLocksStorageWhenUserIsSystem()
+            throws Exception {
+        // System user is always running, so service shouldn't check
+        mockExceptionOnIsUserRunning(USER_SYSTEM);
+
+        setCredential(USER_SYSTEM, newPassword("4815162342"));
+
+        verifyCeStorageNotLocked(USER_SYSTEM);
+    }
+
+    @Test
+    @EnableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_doesntLocksStorageWhenUserIsRunning()
+            throws Exception {
+        mockIsUserRunning(SECONDARY_USER_ID, true);
+
+        setInitialPasswordOnSecondaryUser("4815162342");
+
+        verifyCeStorageNotLocked(SECONDARY_USER_ID);
+    }
+
+    @Test
+    @DisableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_flagDisabled_doesntLocksStorageWhenUserIsSystem()
+            throws Exception {
+        // System user is always running, so service shouldn't check
+        mockExceptionOnIsUserRunning(USER_SYSTEM);
+
+        setCredential(USER_SYSTEM, newPassword("4815162342"));
+
+        verifyCeStorageNotLocked(USER_SYSTEM);
+    }
+
+    @Test
+    @DisableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_flagDisabled_doesntLocksStorageWhenUserIsNotRunning()
+            throws Exception {
+        mockIsUserRunning(SECONDARY_USER_ID, false);
+
+        setInitialPasswordOnSecondaryUser("4815162342");
+
+        verifyCeStorageNotLocked(SECONDARY_USER_ID);
+    }
+
+    @Test
+    @DisableFlags(FLAG_LOCK_CE_STORAGE_WHEN_USER_NOT_RUNNING)
+    public void testSetLockCredential_flagDisabled_doesntLocksStorageWhenUserIsRunning()
+            throws Exception {
+        mockIsUserRunning(SECONDARY_USER_ID, true);
+
+        setInitialPasswordOnSecondaryUser("4815162342");
+
+        verifyCeStorageNotLocked(SECONDARY_USER_ID);
     }
 
     @Test
@@ -486,8 +705,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     public void verifyCredential_forPrimaryUserWithUnifiedChallengeProfile_sendsCredentialsForBoth()
                     throws Exception {
         final LockscreenCredential pattern = newPattern("12345");
-        setCredential(PRIMARY_USER_ID, pattern);
-        mService.setSeparateProfileChallengeEnabled(MANAGED_PROFILE_USER_ID, false, null);
+        setUpUnifiedPassword(pattern);
         reset(mRecoverableKeyStoreManager);
 
         mService.verifyCredential(pattern, PRIMARY_USER_ID, 0 /* flags */);
@@ -613,7 +831,6 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
     public void testDuplicateWrongGuessesAreNotCounted() throws Exception {
         final int userId = PRIMARY_USER_ID;
         final LockscreenCredential pin = newPin("1234");
@@ -636,7 +853,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
             assertFalse(response.isMatched());
             assertTrue(response.isCredCertainlyIncorrect());
             assertEquals(i != 0, response.isCredAlreadyTried());
-            assertEquals(0, response.getTimeout());
+            assertTrue(response.getTimeoutAsDuration().isZero());
         }
         // The software and hardware counters should now be 1, for 1 unique guess.
         assertEquals(1, mSpManager.readFailureCounter(lskfId));
@@ -644,38 +861,6 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    @DisableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
-    public void testSoftwareRateLimiterFlagDisabled() throws Exception {
-        final int userId = PRIMARY_USER_ID;
-        final LockscreenCredential pin = newPin("1234");
-        final LockscreenCredential wrongPin = newPin("1111");
-        final int numGuesses = 100;
-
-        mSpManager.enableWeaver();
-        setCredential(userId, pin);
-        final long protectorId = mService.getCurrentLskfBasedProtectorId(userId);
-        final LskfIdentifier lskfId = new LskfIdentifier(userId, protectorId);
-
-        // The software and hardware counters start at 0.
-        assertEquals(0, mSpManager.readFailureCounter(lskfId));
-        assertEquals(0, mSpManager.getSumOfWeaverFailureCounters());
-
-        // Try the same wrong PIN repeatedly.
-        for (int i = 0; i < numGuesses; i++) {
-            VerifyCredentialResponse response =
-                    mService.verifyCredential(wrongPin, userId, 0 /* flags */);
-            assertFalse(response.isMatched());
-            assertTrue(response.isOtherError());
-        }
-        // The software counter should still be 0, since the software rate-limiter is fully disabled
-        // and thus it should have never been told about the guesses at all. The hardware counter
-        // should now be numGuesses, as all the (duplicate) guesses should have been sent to it.
-        assertEquals(0, mSpManager.readFailureCounter(lskfId));
-        assertEquals(numGuesses, mSpManager.getSumOfWeaverFailureCounters());
-    }
-
-    @Test
-    @EnableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
     public void testVerifyCredentialTooShort() throws Exception {
         final int userId = PRIMARY_USER_ID;
         setCredential(userId, newPassword("password"));
@@ -684,21 +869,10 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         assertTrue(response.isCredTooShort());
     }
 
-    @Test
-    @DisableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
-    public void testVerifyCredentialTooShort_softwareRateLimiterFlagDisabled() throws Exception {
-        final int userId = PRIMARY_USER_ID;
-        setCredential(userId, newPassword("password"));
-        VerifyCredentialResponse response =
-                mService.verifyCredential(newPassword("a"), userId, /* flags= */ 0);
-        assertTrue(response.isOtherError());
-    }
-
     // Tests that if verifyCredential is passed a wrong guess and Weaver reports INCORRECT_KEY with
     // zero timeout (which indicates a certainly wrong guess), then LockSettingsService saves that
     // guess as a recent wrong guess and rejects a repeat of it as a duplicate.
     @Test
-    @EnableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
     public void testRepeatOfWrongGuessRejectedAsDuplicate_afterWeaverIncorrectKeyWithoutTimeout()
             throws Exception {
         final int userId = PRIMARY_USER_ID;
@@ -722,7 +896,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    @EnableFlags(com.android.server.flags.Flags.FLAG_KEYSTORE_IN_MEMORY_CLEANUP)
+    @EnableFlags(com.android.server.flags.Flags.FLAG_FIX_KEYSTORE_MEMORY_CLEANUP)
     public void testLockUser_locksCeStorageAndKeystore() throws Exception {
         final int userId = PRIMARY_USER_ID;
         final LockscreenCredential password = newPassword("password");
@@ -735,13 +909,14 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
 
     // Same as preceding test case, but uses a nonzero timeout.
     @Test
-    @EnableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
     public void testRepeatOfWrongGuessRejectedAsDuplicate_afterWeaverIncorrectKeyWithTimeout()
             throws Exception {
         final int userId = PRIMARY_USER_ID;
         final LockscreenCredential credential = newPassword("password");
         final LockscreenCredential wrongGuess = newPassword("wrong");
         final Duration timeout = Duration.ofSeconds(60);
+        final Duration start = Duration.ofSeconds(10);
+        mInjector.setTimeSinceBoot(start);
 
         mSpManager.enableWeaver();
         setCredential(userId, credential);
@@ -753,21 +928,53 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         assertFalse(response.isCredAlreadyTried());
         assertTrue(response.hasTimeout());
         assertEquals(timeout, response.getTimeoutAsDuration());
+        mInjector.setTimeSinceBoot(start.plus(timeout).plusSeconds(1));
 
         response = mService.verifyCredential(wrongGuess, userId, /* flags= */ 0);
         assertTrue(response.isCredAlreadyTried());
         assertEquals(Duration.ZERO, response.getTimeoutAsDuration());
     }
 
+    // Both software and hardware timeouts should preempt duplicate detection.
+    @Test
+    public void testRepeatOfWrongGuessThrottled_afterWeaverIncorrectKeyWithTimeoutButWithinTimeout()
+            throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        final LockscreenCredential credential = newPassword("password");
+        final LockscreenCredential wrongGuess = newPassword("wrong");
+        final Duration timeout = Duration.ofSeconds(60);
+        final Duration start = Duration.ofSeconds(10);
+        mInjector.setTimeSinceBoot(start);
+        final Duration timeoutRemaining = Duration.ofSeconds(1);
+
+        mSpManager.enableWeaver();
+        setCredential(userId, credential);
+
+        mSpManager.injectWeaverReadResponse(WeaverReadStatus.INCORRECT_KEY, timeout);
+        VerifyCredentialResponse response =
+                mService.verifyCredential(wrongGuess, userId, /* flags= */ 0);
+        assertTrue(response.isCredCertainlyIncorrect());
+        assertFalse(response.isCredAlreadyTried());
+        assertTrue(response.hasTimeout());
+        assertEquals(timeout, response.getTimeoutAsDuration());
+        mInjector.setTimeSinceBoot(start.plus(timeout).minus(timeoutRemaining));
+
+        response = mService.verifyCredential(wrongGuess, userId, /* flags= */ 0);
+        assertFalse(response.isCredCertainlyIncorrect());
+        assertTrue(response.hasTimeout());
+        assertEquals(timeoutRemaining, response.getTimeoutAsDuration());
+    }
+
     // Tests that if verifyCredential is passed a correct guess but it fails due to Weaver reporting
     // a status of THROTTLE (which is the expected status when there is a remaining rate-limiting
-    // delay in Weaver), then LockSettingsService does not block the same guess from being
+    // timeout in Weaver), then LockSettingsService does not block the same guess from being
     // re-attempted and in particular does not reject it as a duplicate wrong guess.
     @Test
-    @EnableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
     public void testRepeatOfCorrectGuessAllowed_afterWeaverThrottle() throws Exception {
         final int userId = PRIMARY_USER_ID;
         final LockscreenCredential credential = newPassword("password");
+        final Duration start = Duration.ofSeconds(10);
+        mInjector.setTimeSinceBoot(start);
         final Duration timeout = Duration.ofSeconds(60);
 
         mSpManager.enableWeaver();
@@ -779,6 +986,7 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         assertTrue(response.hasTimeout());
         assertEquals(timeout, response.getTimeoutAsDuration());
 
+        mInjector.setTimeSinceBoot(start.plus(timeout));
         response = mService.verifyCredential(credential, userId, /* flags= */ 0);
         assertTrue(response.isMatched());
     }
@@ -788,7 +996,6 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     // the guess), then LockSettingsService does not block the same guess from being re-attempted
     // and in particular does not reject it as a duplicate wrong guess.
     @Test
-    @EnableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
     public void testRepeatOfCorrectGuessAllowed_afterWeaverFailed() throws Exception {
         final int userId = PRIMARY_USER_ID;
         final LockscreenCredential credential = newPassword("password");
@@ -807,65 +1014,113 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
     public void test20UniqueGuessesAllowed() throws Exception {
         final int userId = PRIMARY_USER_ID;
         final LockscreenCredential credential = newPassword("password");
-        final Duration tenYears = Duration.ofDays(10 * 365);
-        Duration now = Duration.ZERO;
         VerifyCredentialResponse response;
 
-        mInjector.setTimeSinceBoot(now);
+        mInjector.setTimeSinceBoot(Duration.ZERO);
         setCredential(userId, credential);
-        for (int i = 0; i < 19; i++) {
-            response = mService.verifyCredential(newPassword("wrong" + i), userId, /* flags= */ 0);
-            assertFalse(response.isMatched());
-            now = now.plus(tenYears); // Advance 10 years to get past rate-limiting
-            mInjector.setTimeSinceBoot(now);
-        }
+        guessWrongCredential(userId, 19, TEN_YEARS);
         response = mService.verifyCredential(credential, userId, /* flags= */ 0);
         assertTrue(response.isMatched());
     }
 
     @Test
-    @EnableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
     public void testMoreThan20UniqueGuessesNotAllowed() throws Exception {
         final int userId = PRIMARY_USER_ID;
         final LockscreenCredential credential = newPassword("password");
-        final Duration tenYears = Duration.ofDays(10 * 365);
-        Duration now = Duration.ZERO;
         VerifyCredentialResponse response;
 
-        mInjector.setTimeSinceBoot(now);
+        mInjector.setTimeSinceBoot(Duration.ZERO);
         setCredential(userId, credential);
-        for (int i = 0; i < 20; i++) {
-            response = mService.verifyCredential(newPassword("wrong" + i), userId, /* flags= */ 0);
-            assertFalse(response.isMatched());
-            now = now.plus(tenYears); // Advance 10 years to get past rate-limiting
-            mInjector.setTimeSinceBoot(now);
-        }
+        guessWrongCredential(userId, 20, TEN_YEARS);
         response = mService.verifyCredential(credential, userId, /* flags= */ 0);
         assertFalse(response.isMatched());
     }
 
     @Test
-    @DisableFlags(android.security.Flags.FLAG_SOFTWARE_RATELIMITER)
-    public void testMoreThan20UniqueGuessesAllowed_softwareRateLimiterFlagDisabled()
-            throws Exception {
-        final int userId = PRIMARY_USER_ID;
-        final LockscreenCredential credential = newPassword("password");
-        VerifyCredentialResponse response;
+    public void testVerifyCredentialResponseEqualsAndHashCode() {
+        testEqualsAndHashCode(() -> new VerifyCredentialResponse.Builder().build());
+        testEqualsAndHashCode(
+                () ->
+                        new VerifyCredentialResponse.Builder()
+                                .setGatekeeperHAT(new byte[] {0, 1, 2, 3})
+                                .setGatekeeperPasswordHandle(1L)
+                                .build());
+        Arrays.asList(Duration.ZERO, TEN_YEARS, MAX_LENGTH_DURATION).forEach(timeout -> {
+            testEqualsAndHashCode(() -> VerifyCredentialResponse.credIncorrect(timeout));
+            testEqualsAndHashCode(() -> VerifyCredentialResponse.fromTimeout(timeout));
+        });
+        testEqualsAndHashCode(VerifyCredentialResponse::credAlreadyTried);
+        testEqualsAndHashCode(VerifyCredentialResponse::credTooShort);
+        testEqualsAndHashCode(VerifyCredentialResponse::fromError);
+    }
 
-        setCredential(userId, credential);
-        for (int i = 0; i < 20; i++) {
-            response = mService.verifyCredential(newPassword("wrong" + i), userId, /* flags= */ 0);
-            assertFalse(response.isMatched());
-        }
-        response = mService.verifyCredential(credential, userId, /* flags= */ 0);
-        assertTrue(response.isMatched());
+    private void testEqualsAndHashCode(Supplier<VerifyCredentialResponse> responseFactory) {
+        VerifyCredentialResponse first = responseFactory.get();
+        VerifyCredentialResponse second = responseFactory.get();
+        assertThat(first).isEqualTo(second);
+        assertThat(first.hashCode()).isEqualTo(second.hashCode());
     }
 
     @Test
+    public void testVerifyCredentialResponseNotEqual() {
+        VerifyCredentialResponse okResponse = new VerifyCredentialResponse.Builder().build();
+        VerifyCredentialResponse okResponseWithHat = new VerifyCredentialResponse.Builder()
+                .setGatekeeperPasswordHandle(1234L)
+                .setGatekeeperHAT(new byte[] { 1 })
+                .build();
+        VerifyCredentialResponse incorrectResponse = VerifyCredentialResponse.credIncorrect();
+        VerifyCredentialResponse incorrectResponseWithTimeout =
+                VerifyCredentialResponse.credIncorrect(Duration.ofMillis(1000));
+        VerifyCredentialResponse incorrectResponseWithTimeout2 =
+                VerifyCredentialResponse.credIncorrect(Duration.ofMillis(2000));
+        VerifyCredentialResponse timeoutResponse =
+                VerifyCredentialResponse.fromTimeout(Duration.ofMillis(1000));
+        VerifyCredentialResponse timeoutResponse2 =
+                VerifyCredentialResponse.fromTimeout(Duration.ofMillis(2000));
+        VerifyCredentialResponse tooShortResponse =
+                VerifyCredentialResponse.credTooShort();
+        VerifyCredentialResponse alreadyTriedResponse = VerifyCredentialResponse.credAlreadyTried();
+        VerifyCredentialResponse errorResponse = VerifyCredentialResponse.fromError();
+
+        List<VerifyCredentialResponse> responses = Arrays.asList(okResponse, okResponseWithHat,
+                incorrectResponse, incorrectResponseWithTimeout, incorrectResponseWithTimeout2,
+                timeoutResponse, timeoutResponse2, tooShortResponse, alreadyTriedResponse,
+                errorResponse);
+
+        // All responses are distinct and should not be equal.
+        for (int i = 0; i < responses.size() - 1; i++) {
+            for (int j = i + 1; j < responses.size(); j++) {
+                assertThat(responses.get(i)).isNotEqualTo(responses.get(j));
+            }
+        }
+    }
+
+    @Test
+    public void testVerifyCredentialResponseRecreatesEqual() {
+        testRecreatesEqual(new VerifyCredentialResponse.Builder().build());
+        testRecreatesEqual(
+                new VerifyCredentialResponse.Builder()
+                        .setGatekeeperHAT(new byte[] {0, 1, 2, 3})
+                        .setGatekeeperPasswordHandle(1L)
+                        .build());
+        Arrays.asList(Duration.ZERO, TEN_YEARS, MAX_LENGTH_DURATION).forEach(timeout -> {
+            testRecreatesEqual(VerifyCredentialResponse.credIncorrect(timeout));
+            testRecreatesEqual(VerifyCredentialResponse.fromTimeout(timeout));
+        });
+        testRecreatesEqual(VerifyCredentialResponse.credAlreadyTried());
+        testRecreatesEqual(VerifyCredentialResponse.credTooShort());
+        testRecreatesEqual(VerifyCredentialResponse.fromError());
+    }
+
+    private void testRecreatesEqual(VerifyCredentialResponse response) {
+        assertThat(response).recreatesEqual(VerifyCredentialResponse.CREATOR);
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_ENABLE_UNCLAMPED_LOCKOUTS)
     public void testVerifyCredentialResponseTimeoutClamping() {
         testTimeoutClamping(Duration.ofMillis(Long.MIN_VALUE), Integer.MAX_VALUE);
         testTimeoutClamping(Duration.ofMillis(Integer.MIN_VALUE), Integer.MAX_VALUE);
@@ -882,9 +1137,228 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         testTimeoutClamping(Duration.ofMillis(Long.MAX_VALUE), Integer.MAX_VALUE);
     }
 
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_ENABLE_UNCLAMPED_LOCKOUTS)
+    public void testVerifyCredentialResponseNoTimeoutClamping() {
+        testNoTimeoutClamping(Duration.ofMillis(Long.MIN_VALUE));
+        testNoTimeoutClamping(Duration.ofMillis(Integer.MIN_VALUE));
+        testNoTimeoutClamping(Duration.ofMillis(-100));
+        testNoTimeoutClamping(Duration.ofMillis(-1));
+        testNoTimeoutClamping(Duration.ofNanos(-1));
+        testNoTimeoutClamping(Duration.ZERO);
+        testNoTimeoutClamping(Duration.ofNanos(1));
+        testNoTimeoutClamping(Duration.ofMillis(1));
+        testNoTimeoutClamping(Duration.ofSeconds(1));
+        testNoTimeoutClamping(Duration.ofSeconds(1000000));
+        testNoTimeoutClamping(Duration.ofMillis(Integer.MAX_VALUE));
+        testNoTimeoutClamping(Duration.ofMillis((long) Integer.MAX_VALUE + 1));
+        testNoTimeoutClamping(Duration.ofMillis(Long.MAX_VALUE));
+    }
+
+    @Test
+    public void testGetLockoutEndTime_initialState() {
+        final int userId = PRIMARY_USER_ID;
+
+        reset(mInvalidateLockoutEndTimeCacheMock);
+        Duration lockoutEndTime = mService.getLockoutEndTime(userId).getDuration();
+
+        assertEquals(Duration.ZERO, lockoutEndTime);
+        verify(mInvalidateLockoutEndTimeCacheMock, never()).run();
+    }
+
+    @Test
+    public void testGetLockoutEndTime_nonZeroAfterTimedOutAttempt() throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        final LockscreenCredential credential = newPassword("password");
+        final Duration now = Duration.ofSeconds(1);
+        mInjector.setTimeSinceBoot(now);
+        setCredential(userId, credential);
+        reset(mInvalidateLockoutEndTimeCacheMock);
+        guessWrongCredential(userId, /* times= */ 5);
+
+        final Duration lockoutEndTime = mService.getLockoutEndTime(userId).getDuration();
+
+        final Duration expectedEndTime = now.plusSeconds(60);
+        assertEquals(expectedEndTime, lockoutEndTime);
+        verify(mInvalidateLockoutEndTimeCacheMock).run();
+    }
+
+    @Test
+    public void testGetLockoutEndTime_zeroAfterVerificationPostLockout() throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        final LockscreenCredential credential = newPassword("password");
+        final Duration now = Duration.ofSeconds(1);
+        mInjector.setTimeSinceBoot(now);
+        setCredential(userId, credential);
+        reset(mInvalidateLockoutEndTimeCacheMock);
+        guessWrongCredential(userId, /* times= */ 5);
+        mInjector.setTimeSinceBoot(now.plusSeconds(61)); // Advance past lockout
+        VerifyCredentialResponse response =
+                mService.verifyCredential(credential, userId, /* flags= */ 0);
+        assertTrue(response.isMatched());
+
+        final Duration lockoutEndTime = mService.getLockoutEndTime(userId).getDuration();
+
+        assertEquals(Duration.ZERO, lockoutEndTime);
+        // invalidate 2 times:
+        // * upon the timeout after 5th failed attempt
+        // * upon verifying the credential for the primary user
+        verify(mInvalidateLockoutEndTimeCacheMock, times(2)).run();
+    }
+
+    @Test
+    public void testGetLockoutEndTime_zeroAfterEndTime() throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        final LockscreenCredential credential = newPassword("password");
+        final Duration now = Duration.ofSeconds(1);
+        mInjector.setTimeSinceBoot(now);
+        setCredential(userId, credential);
+        reset(mInvalidateLockoutEndTimeCacheMock);
+        guessWrongCredential(userId, /* times= */ 5);
+        mInjector.setTimeSinceBoot(now.plusSeconds(61)); // Advance past lockout
+
+        final Duration lockoutEndTime = mService.getLockoutEndTime(userId).getDuration();
+
+        assertEquals(Duration.ZERO, lockoutEndTime);
+        // invalidate 2 times:
+        // * upon the timeout after 5th failed attempt
+        // * upon getting the timeout after the boot clock has passed it
+        verify(mInvalidateLockoutEndTimeCacheMock, times(2)).run();
+    }
+
+    @Test
+    public void testGetLockoutEndTime_zeroAfterCredentialResetWithToken() throws Exception {
+        byte[] token = "some-high-entropy-secure-token".getBytes();
+        EscrowTokenStateChangeCallback mockActivateListener =
+                mock(EscrowTokenStateChangeCallback.class);
+        final int userId = PRIMARY_USER_ID;
+        final LockscreenCredential credential = newPassword("password");
+        final Duration now = Duration.ofSeconds(1);
+        mInjector.setTimeSinceBoot(now);
+        setCredential(userId, credential);
+        long handle = mLocalService.addEscrowToken(token, userId, mockActivateListener);
+        // Activate token
+        assertTrue(mService.verifyCredential(credential, userId, /* flags= */ 0).isMatched());
+        guessWrongCredential(userId, /* times= */ 5);
+        final LockscreenCredential credential2 = newPassword("password2");
+        reset(mInvalidateLockoutEndTimeCacheMock);
+        mLocalService.setLockCredentialWithToken(credential2, handle, token, userId);
+
+        final Duration lockoutEndTime = mService.getLockoutEndTime(userId).getDuration();
+
+        assertEquals(Duration.ZERO, lockoutEndTime);
+        // should invalidate upon setting the lock credential
+        verify(mInvalidateLockoutEndTimeCacheMock).run();
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_ENABLE_WEAVER_GET_TIMEOUT)
+    public void testGetLockoutEndTime_doesNotAccountForWeaverTimeoutWhenFlagDisabled()
+            throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        final LockscreenCredential credential = newPassword("password");
+        final Duration now = Duration.ZERO;
+        final Duration hwTimeout = Duration.ofMinutes(5);
+
+        mInjector.setTimeSinceBoot(now);
+        mSpManager.enableWeaver();
+        mSpManager.injectWeaverTimeout(hwTimeout);
+        setCredential(userId, credential);
+        assertEquals(Duration.ZERO, mService.getLockoutEndTime(userId).getDuration());
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_ENABLE_WEAVER_GET_TIMEOUT)
+    public void testGetLockoutEndTime_accountsForWeaverTimeout() throws Exception {
+        final int userId = PRIMARY_USER_ID;
+        final LockscreenCredential credential = newPassword("password");
+        final Duration now = Duration.ZERO;
+        final Duration hwTimeout = Duration.ofMinutes(5);
+
+        mInjector.setTimeSinceBoot(now);
+        mSpManager.enableWeaver();
+        mSpManager.injectWeaverTimeout(hwTimeout);
+        setCredential(userId, credential);
+        assertEquals(hwTimeout, mService.getLockoutEndTime(userId).getDuration());
+    }
+
+    @Test
+    @EnableFlags(android.security.Flags.FLAG_ENABLE_SERVICE_SIDE_CREDENTIAL_TYPE_CACHE)
+    public void testUserCredentialCache() throws Exception {
+        final int userId = PRIMARY_USER_ID;
+
+        // The initial getCredentialType() should return NONE and set the cache entry.
+        assertEquals(CREDENTIAL_TYPE_UNKNOWN, mService.queryServiceSideCredentialTypeCache(userId));
+        assertEquals(CREDENTIAL_TYPE_NONE, mService.getCredentialType(userId));
+        assertEquals(CREDENTIAL_TYPE_NONE, mService.queryServiceSideCredentialTypeCache(userId));
+
+        // Set a PIN.
+        assertTrue(mService.setLockCredential(newPin("1234"), nonePassword(), userId));
+
+        // setLockCredential() should have updated the cache entry to PIN. (Actually it removes the
+        // cache entry and then re-adds it, but the effect is the same.)
+        assertEquals(CREDENTIAL_TYPE_PIN, mService.queryServiceSideCredentialTypeCache(userId));
+
+        // getCredentialType() should return PIN, and the cache entry should remain set.
+        assertEquals(CREDENTIAL_TYPE_PIN, mService.getCredentialType(userId));
+        assertEquals(CREDENTIAL_TYPE_PIN, mService.queryServiceSideCredentialTypeCache(userId));
+    }
+
+    @Test
+    @DisableFlags(android.security.Flags.FLAG_ENABLE_SERVICE_SIDE_CREDENTIAL_TYPE_CACHE)
+    public void testUserCredentialCache_disabled() throws Exception {
+        final int userId = PRIMARY_USER_ID;
+
+        assertEquals(CREDENTIAL_TYPE_UNKNOWN, mService.queryServiceSideCredentialTypeCache(userId));
+        assertEquals(CREDENTIAL_TYPE_NONE, mService.getCredentialType(userId));
+        assertEquals(CREDENTIAL_TYPE_UNKNOWN, mService.queryServiceSideCredentialTypeCache(userId));
+        assertTrue(mService.setLockCredential(newPin("1234"), nonePassword(), userId));
+        assertEquals(CREDENTIAL_TYPE_UNKNOWN, mService.queryServiceSideCredentialTypeCache(userId));
+        assertEquals(CREDENTIAL_TYPE_PIN, mService.getCredentialType(userId));
+        assertEquals(CREDENTIAL_TYPE_UNKNOWN, mService.queryServiceSideCredentialTypeCache(userId));
+    }
+
+    // Test that the 0000000000000000.handle file being missing isn't considered a fatal error when
+    // verifying the LSKF.
+    @Test
+    public void testVerifyCredentialWithMissingGatekeeperPasswordHandle() {
+        final int userId = PRIMARY_USER_ID;
+        final LockscreenCredential pin = newPin("1234");
+
+        // Set a PIN.
+        assertTrue(mService.setLockCredential(pin, nonePassword(), userId));
+
+        // Delete the 0000000000000000.handle file.
+        assertTrue(mSpManager.hasSidForUser(userId));
+        mSpManager.clearSidForUser(userId);
+        assertFalse(mSpManager.hasSidForUser(userId));
+
+        // Verifying the PIN should still succeed.
+        VerifyCredentialResponse response = mService.verifyCredential(pin, userId, 0);
+        assertTrue(response.isMatched());
+    }
+
+    private void guessWrongCredential(int userId, int times) {
+        guessWrongCredential(userId, times, Duration.ZERO);
+    }
+
+    private void guessWrongCredential(int userId, int times, Duration timeBetweenGuesses) {
+        for (int i = 0; i < times; i++) {
+            VerifyCredentialResponse response =
+                    mService.verifyCredential(newPassword("wrong" + i), userId, /* flags= */ 0);
+            assertFalse(response.isMatched());
+            mInjector.setTimeSinceBoot(mInjector.getTimeSinceBoot().plus(timeBetweenGuesses));
+        }
+    }
+
     private void testTimeoutClamping(Duration originalTimeout, int expectedClampedTimeout) {
         VerifyCredentialResponse response = VerifyCredentialResponse.fromTimeout(originalTimeout);
-        assertEquals(expectedClampedTimeout, response.getTimeout());
+        assertEquals(Duration.ofMillis(expectedClampedTimeout), response.getTimeout());
+    }
+
+    private void testNoTimeoutClamping(Duration originalTimeout) {
+        VerifyCredentialResponse response = VerifyCredentialResponse.fromTimeout(originalTimeout);
+        assertEquals(originalTimeout, response.getTimeout());
     }
 
     private void checkRecordedFrpNotificationIntent() {
@@ -949,6 +1423,37 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
         assertTrue(mService.verifyCredential(badCredential, userId, 0 /* flags */).isOtherError());
     }
 
+    private void setUpUnifiedPassword(LockscreenCredential unifiedPassword) throws RemoteException {
+        setUpUnifiedPassword(unifiedPassword, /* isLegacy= */ false);
+    }
+
+    private void setUpUnifiedPassword(LockscreenCredential unifiedPassword, boolean isLegacy)
+            throws RemoteException {
+        setCredential(PRIMARY_USER_ID, unifiedPassword);
+        mService.setSeparateProfileChallengeEnabled(MANAGED_PROFILE_USER_ID, false, null);
+        LockscreenCredential unifiedProfilePassword = null;
+        try {
+            unifiedProfilePassword =
+                    mService.getDecryptedPasswordForUnifiedProfile(MANAGED_PROFILE_USER_ID);
+        } catch (KeyStoreException
+                | UnrecoverableKeyException
+                | NoSuchAlgorithmException
+                | NoSuchPaddingException
+                | InvalidKeyException
+                | InvalidAlgorithmParameterException
+                | IllegalBlockSizeException
+                | BadPaddingException
+                | CertificateException
+                | IOException e) {
+            throw new IllegalStateException("Unexpected failure to get profile password", e);
+        }
+        assertTrue(unifiedProfilePassword.isUnifiedProfilePassword());
+        setUpChildProfileLockFileIfNeeded(
+                /* hasChildProfileLockBefore= */ isLegacy, unifiedProfilePassword);
+        setUpSpProtectorPasswordIfNeeded(
+                /* hasSpProtectorPasswordBefore= */ !isLegacy, unifiedProfilePassword);
+    }
+
     private void setAndVerifyCredential(int userId, LockscreenCredential newCredential)
             throws RemoteException {
         setCredential(userId, newCredential);
@@ -967,12 +1472,26 @@ public class LockSettingsServiceTests extends BaseLockSettingsServiceTests {
 
     private void setCredential(int userId, LockscreenCredential newCredential,
             LockscreenCredential oldCredential) throws RemoteException {
+        reset(mMockWindowManager, mMockPackageManagerInternal);
         assertTrue(mService.setLockCredential(newCredential, oldCredential, userId));
+        flushHandlerTasks();
+        verify(mMockWindowManager).reportPasswordChanged(userId);
+        if (android.security.Flags.appLockApis()) {
+            verify(mMockPackageManagerInternal).reportLockCredentialChanged(userId);
+        }
         assertEquals(newCredential.getType(), mService.getCredentialType(userId));
         if (newCredential.isNone()) {
             assertEquals(0, mGateKeeperService.getSecureUserId(userId));
         } else {
             assertNotEquals(0, mGateKeeperService.getSecureUserId(userId));
         }
+    }
+
+    private LockscreenCredential setInitialPasswordOnSecondaryUser(String password)
+            throws RemoteException {
+        mService.initializeSyntheticPassword(SECONDARY_USER_ID);
+        LockscreenCredential newPassword = newPassword(password);
+        setCredential(SECONDARY_USER_ID, newPassword, nonePassword());
+        return newPassword;
     }
 }

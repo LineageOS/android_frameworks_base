@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * Frontend capabilities.
- *
- * @hide
  */
 @SystemApi
 public abstract class FrontendCapabilities {

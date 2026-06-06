@@ -13,15 +13,61 @@ filegroup {
         "java/com/android/server/am/**/*.java",
         "java/com/android/server/wm/**/*.java",
     ],
+    exclude_srcs: [
+        ":services.core.psc-sources",
+    ],
     path: "java",
     visibility: ["//frameworks/base/services"],
+}
+
+// Sources that undergo ProtoLog transformation (Optimized).
+filegroup {
+    name: "services.core-sources-wm",
+    srcs: [
+        "java/com/android/server/wm/**/*.java",
+    ],
+    path: "java",
+    visibility: ["//frameworks/base/services"],
+}
+
+// Conditional inputs based on the release flag
+filegroup {
+    name: "services.core.protolog-inputs",
+    srcs: select(release_flag("RELEASE_PROTOLOG_OPTIMIZE_INPUTS"), {
+        true: [":services.core-sources-wm"], // Optimized: only WM wildcard (No AM)
+        default: [":services.core-sources-am-wm"], // Legacy: WM + AM wildcards
+    }),
+    visibility: [
+        "//frameworks/base/services",
+        "//frameworks/base/core/java/com/android/internal/protolog",
+    ],
+}
+
+filegroup {
+    name: "services.core-wm-activity-state-flags-sources",
+    srcs: [
+        "java/com/android/server/wm/ActivityStateFlags.java",
+    ],
+    path: "java",
+    visibility: ["//frameworks/base/services/core:__subpackages__"],
+}
+
+// Static library definition at java/com/android/server/am/psc/Android.bp
+filegroup {
+    name: "services.core.psc-sources",
+    srcs: ["java/com/android/server/am/psc/**/*.java"],
+    path: "java", // for droidstubs to see the correct package structure.
+    visibility: [
+        "//frameworks/base/services:__subpackages__",
+    ],
 }
 
 filegroup {
     name: "services.core-sources",
     srcs: ["java/**/*.java"],
     exclude_srcs: [
-        ":services.core-sources-am-wm",
+        ":services.core.protolog-inputs",
+        ":services.core.psc-sources",
     ],
     path: "java",
     visibility: [
@@ -56,16 +102,18 @@ java_genrule {
     srcs: [
         ":protolog-impl",
         ":protolog-groups",
-        ":services.core-sources-am-wm",
+        ":services.core.protolog-inputs",
     ],
-    tools: ["protologtool"],
+    tools: [
+        "protologtool",
+    ],
     cmd: "$(location protologtool) transform-protolog-calls " +
         "--protolog-class com.android.internal.protolog.ProtoLog " +
         "--loggroups-class com.android.internal.protolog.WmProtoLogGroups " +
         "--loggroups-jar $(location :protolog-groups) " +
         "--viewer-config-file-path /etc/core.protolog.pb " +
         "--output-srcjar $(out) " +
-        "$(locations :services.core-sources-am-wm)",
+        "$(locations :services.core.protolog-inputs)",
     out: ["services.core.protolog.srcjar"],
 }
 
@@ -73,16 +121,25 @@ java_genrule {
     name: "gen-core.protolog.pb",
     srcs: [
         ":protolog-groups",
-        ":services.core-sources-am-wm",
+        ":services.core.protolog-inputs",
     ],
-    tools: ["protologtool"],
+    tools: [
+        "protologtool",
+    ],
     cmd: "$(location protologtool) generate-viewer-config " +
         "--protolog-class com.android.internal.protolog.ProtoLog " +
         "--loggroups-class com.android.internal.protolog.WmProtoLogGroups " +
         "--loggroups-jar $(location :protolog-groups) " +
         "--viewer-config $(out) " +
-        "$(locations :services.core-sources-am-wm)",
+        "$(locations :services.core.protolog-inputs)",
     out: ["core.protolog.pb"],
+}
+
+genrule {
+    name: "statslog-privatecompute-java-gen",
+    tools: ["stats-log-api-gen"],
+    cmd: "$(location stats-log-api-gen) --java $(out) --module privatecompute --javaPackage com.android.os.privatecompute --javaClass PrivateComputeAtomsLog",
+    out: ["com/android/os/privatecompute/PrivateComputeAtomsLog.java"],
 }
 
 genrule {
@@ -114,17 +171,20 @@ java_library_static {
         "platform_service_defaults",
         "android.hardware.power-java_shared",
         "latest_android_hardware_broadcastradio_java_static",
-        "services_crashrecovery_stubs_conditionally",
         "ondeviceintelligence_conditionally",
     ],
     srcs: [
         ":android.hardware.audio.effect-V1-java-source",
         ":android.hardware.tv.hdmi.connection-V1-java-source",
         ":android.hardware.tv.hdmi.earc-V1-java-source",
-        ":android.hardware.tv.mediaquality-V1-java-source",
+        ":android.hardware.tv.mediaquality-V3-java-source",
+        ":android.security.authorization-java-source",
+        ":android.security.metrics-java-source",
         ":statslog-art-java-gen",
         ":statslog-contexthub-java-gen",
+        ":statslog-crashrecovery-java-gen",
         ":statslog-mediarouter-java-gen",
+        ":statslog-privatecompute-java-gen",
         ":services.core-aidl-sources",
         ":services.core-sources",
         ":services.core.protologsrc",
@@ -133,28 +193,22 @@ java_library_static {
         ":display-device-config",
         ":display-layout-config",
         ":display-topology",
+        ":supplemental_security_patches_xsd",
+        ":advanced-protection-config",
         ":device-state-config",
+        ":memory-limiter-config",
+        ":services-sources-telecom",
         "java/com/android/server/EventLogTags.logtags",
         "java/com/android/server/am/EventLogTags.logtags",
         "java/com/android/server/wm/EventLogTags.logtags",
         "java/com/android/server/policy/EventLogTags.logtags",
-
-        // Java/AIDL sources to be moved out to CrashRecovery module
-        ":services-crashrecovery-sources",
-
-        // Telecom sources to move out to Telecom module
-        ":service-telecom-sources",
-
-        // Indicate whether VCN is in platform or mainline
-        ":vcn-location-sources",
     ],
 
     libs: [
         "android.frameworks.location.altitude-V2-java",
         "android.hardware.common-V2-java",
         "android.hardware.gnss-V2-java",
-        "android.hardware.light-V2.0-java",
-        "android.hardware.vibrator-V3-java",
+        "android.hardware.vibrator-V5-java",
         "androidx.annotation_annotation",
         "app-compat-annotations",
         "device_policy_aconfig_flags_lib",
@@ -164,15 +218,18 @@ java_library_static {
         "monet",
         "power_hint_flags_lib",
         "service-art.stubs.system_server",
+        "service-crashrecovery.stubs.system_server",
         "service-permission.stubs.system_server",
         "service-rkp.stubs.system_server",
         "service-sdksandbox.stubs.system_server",
+        "service-telecom.stubs.system_server",
         "services.net",
     ],
     plugins: ["ImmutabilityAnnotationProcessor"],
 
     required: [
         "default_television.xml",
+        "advanced-protection-config.xml",
         "gps_debug.conf",
         "core.protolog.pb",
     ],
@@ -190,9 +247,9 @@ java_library_static {
         "android.hardware.health-V1.0-java", // HIDL
         "android.hardware.health-V2.0-java", // HIDL
         "android.hardware.health-V2.1-java", // HIDL
-        "android.hardware.health-V4-java", // AIDL
+        "android.hardware.health-V5-java", // AIDL
         "android.hardware.health-translate-java",
-        "android.hardware.light-V1-java",
+        "android.hardware.light-V3-java", // AIDL
         "android.hardware.security.authgraph-V1-java",
         "android.hardware.security.rkp-V3-java",
         "android.hardware.security.secretkeeper-V1-java",
@@ -200,33 +257,37 @@ java_library_static {
         "android.hardware.tv.hdmi.cec-V1-java",
         "android.hardware.tv.hdmi.connection-V1-java",
         "android.hardware.tv.hdmi.earc-V1-java",
-        "android.hardware.weaver-V1.0-java",
-        "android.hardware.weaver-V2-java",
+        "android.hardware.weaver-V1.0-java", // HIDL
+        "android.hardware.weaver-V3-java", // AIDL
         "android.hardware.biometrics.face-V1.0-java",
         "android.hardware.biometrics.fingerprint-V2.3-java",
         "android.hardware.oemlock-V1.0-java",
         "android.hardware.oemlock-V1-java",
-        "android.hardware.configstore-V1.1-java",
         "android.hardware.ir-V1-java",
         "android.hardware.rebootescrow-V1-java",
         "android.hardware.power.stats-V2-java",
         "android.hidl.manager-V1.2-java",
+        "android.media.audiopolicy-aconfig-java",
         "cbor-java",
         "com.android.media.audio-aconfig-java",
+        "statsd_audio_java_gen",
         "icu4j_calendar_astronomer",
         "android.security.aaid_aidl-java",
         "netd-client",
         "overlayable_policy_aidl-java",
+        "SettingsLibDisplayUtils",
         "SettingsLibDeviceStateRotationLock",
         "SurfaceFlingerProperties",
         "com.android.sysprop.watchdog",
         "securebox",
         "apache-commons-math",
         "apache-commons-compress",
+        "adb_flags_lib",
         "battery_saver_flag_lib",
         "notification_flags_lib",
         "power_hint_flags_lib",
         "thermal_flags_lib",
+        "timezone_flags_core_java_lib",
         "biometrics_flags_lib",
         "aconfig_settings_flags_lib",
         "am_flags_lib",
@@ -241,15 +302,25 @@ java_library_static {
         "stats_flags_lib",
         "core_os_flags_lib",
         "connectivity_flags_lib",
+        "com_android_crossdevicesync_flags_lib",
         "device_config_service_flags_java",
         "aconfig_new_storage_flags_lib",
         "MmdProperties",
         "mmd_flags_lib",
         "profiling_flags_lib",
         "android.adpf.sessionmanager_aidl-java",
-        "uprobestats_flags_java_lib",
         "clipboard_flags_lib",
-        "signal_collector_flags_lib",
+        "aconfig_adbdauth_flags_java_lib",
+        "AvfBuildFlags",
+        "textclassifier_flags_lib",
+        "lights_flags_lib",
+        "android.bpfprogs.flags-aconfig-java",
+        "android.os.binder.flags-aconfig-java",
+        "services.signal-collector-manager-internal",
+        "services.core.psc",
+        "android.content.flags-aconfig-java",
+        "trust_token",
+        "ambientcontext_flags_lib",
     ],
     javac_shard_size: 50,
     javacflags: [
@@ -276,14 +347,15 @@ filegroup {
 
 java_genrule {
     name: "services.core.priorityboosted",
-    srcs: [":services.core.unboosted"],
+    srcs: [
+        ":services.core.unboosted",
+        "services.core.priorityboosted.cfg",
+    ],
     tools: ["lockedregioncodeinjection"],
     cmd: "$(location lockedregioncodeinjection) " +
-        "  --targets \"Lcom/android/server/am/ActivityManagerService;,Lcom/android/server/am/ActivityManagerGlobalLock;,Lcom/android/server/wm/WindowManagerGlobalLock;,Lcom/android/server/pm/PackageManagerTracedLock;\" " +
-        "  --pre \"com/android/server/am/ActivityManagerService.boostPriorityForLockedSection,com/android/server/am/ActivityManagerService.boostPriorityForProcLockedSection,com/android/server/wm/WindowManagerService.boostPriorityForLockedSection,com/android/server/pm/PackageManagerService.boostPriorityForPackageManagerTracedLockedSection\" " +
-        "  --post \"com/android/server/am/ActivityManagerService.resetPriorityAfterLockedSection,com/android/server/am/ActivityManagerService.resetPriorityAfterProcLockedSection,com/android/server/wm/WindowManagerService.resetPriorityAfterLockedSection,com/android/server/pm/PackageManagerService.resetPriorityAfterPackageManagerTracedLockedSection\" " +
-        "  -o $(out) " +
-        "  -i $(in)",
+        " --config $(location services.core.priorityboosted.cfg) " +
+        " -o $(out) " +
+        " -i $(location :services.core.unboosted)",
     out: ["services.core.priorityboosted.jar"],
 }
 
@@ -314,4 +386,28 @@ prebuilt_etc {
 prebuilt_etc {
     name: "core.protolog.pb",
     src: ":gen-core.protolog.pb",
+}
+
+cc_library {
+    name: "libmediametrics_allowlist",
+    srcs: [
+        // java/com/android/server/media/metrics/Allowlist.java is #included
+        // into mediametrics_allowlist.cpp and the dependency is discovered automatically.
+        "mediametrics_allowlist.cpp",
+    ],
+    local_include_dirs: [
+        "include",
+    ],
+    export_include_dirs: [
+        "include",
+    ],
+    cflags: [
+        // The polyglot approach relies on multi-line // comments
+        "-Wno-comment",
+    ],
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.media",
+    ],
+    min_sdk_version: "29",
 }

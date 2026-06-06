@@ -35,6 +35,7 @@ public:
     MOCK_METHOD(void, setTransformationMatrix, (const SpriteTransformationMatrix&), (override));
     MOCK_METHOD(void, setDisplayId, (ui::LogicalDisplayId), (override));
     MOCK_METHOD(void, setSkipScreenshot, (bool), (override));
+    MOCK_METHOD(void, setSkipOnUnsecureMirroredDisplay, (bool), (override));
 };
 
 }  // namespace android

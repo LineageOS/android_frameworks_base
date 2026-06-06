@@ -19,6 +19,7 @@ package android.credentials.selection;
 import static android.credentials.flags.Flags.FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -32,8 +33,6 @@ import java.util.List;
 
 /**
  * Per-provider metadata and entries for the create-credential flow.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)
@@ -53,9 +52,8 @@ public final class CreateCredentialProviderData extends ProviderData implements 
 
     /**
      * Converts the instance to a {@link CreateCredentialProviderInfo}.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public CreateCredentialProviderInfo toCreateCredentialProviderInfo() {
         return new CreateCredentialProviderInfo(
@@ -112,8 +110,6 @@ public final class CreateCredentialProviderData extends ProviderData implements 
 
     /**
      * Builder for {@link CreateCredentialProviderData}.
-     *
-     * @hide
      */
     @TestApi
     @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

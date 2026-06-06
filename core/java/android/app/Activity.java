@@ -35,6 +35,7 @@ import android.annotation.CallbackExecutor;
 import android.annotation.ColorInt;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.IntDef;
 import android.annotation.LayoutRes;
@@ -166,6 +167,8 @@ import android.view.translation.UiTranslationSpec;
 import android.widget.AdapterView;
 import android.widget.Toast;
 import android.widget.Toolbar;
+import android.window.BackEvent;
+import android.window.ObserverOnBackAnimationCallback;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import android.window.SplashScreen;
@@ -195,7 +198,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
-
 
 /**
  * An activity is a single, focused thing that the user can do.  Almost all
@@ -784,17 +786,24 @@ public class Activity extends ContextThemeWrapper
     /** Start of user-defined activity results. */
     public static final int RESULT_FIRST_USER   = 1;
 
-    /** @hide Task isn't finished when activity is finished */
-    public static final int DONT_FINISH_TASK_WITH_ACTIVITY = 0;
     /**
-     * @hide Task is finished if the finishing activity is the root of the task. To preserve the
+     * Task isn't finished when activity is finished
+     */
+    @Hide
+    public static final int DONT_FINISH_TASK_WITH_ACTIVITY = 0;
+
+    /**
+     * Task is finished if the finishing activity is the root of the task. To preserve the
      * past behavior the task is also removed from recents.
      */
+    @Hide
     public static final int FINISH_TASK_WITH_ROOT_ACTIVITY = 1;
+
     /**
-     * @hide Task is finished along with the finishing activity, but it is not removed from
+     * Task is finished along with the finishing activity, but it is not removed from
      * recents.
      */
+    @Hide
     public static final int FINISH_TASK_WITH_ACTIVITY = 2;
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
@@ -822,6 +831,7 @@ public class Activity extends ContextThemeWrapper
     private static final int LOG_AM_ON_TOP_RESUMED_GAINED_CALLED = 30064;
     private static final int LOG_AM_ON_TOP_RESUMED_LOST_CALLED = 30065;
     private OnBackInvokedCallback mDefaultBackCallback;
+    private ObserverOnBackAnimationCallback mObserverBackCallback;
 
     /**
      * After {@link Build.VERSION_CODES#TIRAMISU},
@@ -838,11 +848,13 @@ public class Activity extends ContextThemeWrapper
         Bundle mArgs;
     }
 
-    /** @hide */ public static final String DUMP_ARG_AUTOFILL = "--autofill";
-    /** @hide */ public static final String DUMP_ARG_CONTENT_CAPTURE = "--contentcapture";
-    /** @hide */ public static final String DUMP_ARG_TRANSLATION = "--translation";
-    /** @hide */ @TestApi public static final String DUMP_ARG_LIST_DUMPABLES = "--list-dumpables";
-    /** @hide */ @TestApi public static final String DUMP_ARG_DUMP_DUMPABLE = "--dump-dumpable";
+    @Hide public static final String DUMP_ARG_AUTOFILL = "--autofill";
+
+    @Hide public static final String DUMP_ARG_CONTENT_CAPTURE = "--contentcapture";
+
+    @Hide public static final String DUMP_ARG_TRANSLATION = "--translation";
+    @TestApi public static final String DUMP_ARG_LIST_DUMPABLES = "--list-dumpables";
+    @TestApi public static final String DUMP_ARG_DUMP_DUMPABLE = "--dump-dumpable";
 
     private SparseArray<ManagedDialog> mManagedDialogs;
 
@@ -912,6 +924,7 @@ public class Activity extends ContextThemeWrapper
     private boolean mDestroyed;
     private boolean mDoReportFullyDrawn = true;
     private boolean mRestoredFromBundle;
+    private boolean mIsHandoffEnabled;
 
     /** {@code true} if the activity lifecycle is in a state which supports picture-in-picture.
      * This only affects the client-side exception, the actual state check still happens in AMS. */
@@ -1032,10 +1045,11 @@ public class Activity extends ContextThemeWrapper
     private AutofillClientController mAutofillClientController;
 
     private boolean mIsInMultiWindowMode;
-    /** @hide */
+
+    @Hide
     boolean mIsInPictureInPictureMode;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "FULLSCREEN_REQUEST_" }, value = {
             FULLSCREEN_MODE_REQUEST_EXIT,
             FULLSCREEN_MODE_REQUEST_ENTER
@@ -1052,7 +1066,7 @@ public class Activity extends ContextThemeWrapper
      */
     public static final int FULLSCREEN_MODE_REQUEST_ENTER = 1;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "OVERRIDE_TRANSITION_" }, value = {
             OVERRIDE_TRANSITION_OPEN,
             OVERRIDE_TRANSITION_CLOSE
@@ -1088,12 +1102,12 @@ public class Activity extends ContextThemeWrapper
 
     private final WindowControllerCallback mWindowControllerCallback =
             new WindowControllerCallback() {
+
         /**
          * Moves the activity between {@link WindowConfiguration#WINDOWING_MODE_FREEFORM} windowing
          * mode and {@link WindowConfiguration#WINDOWING_MODE_FULLSCREEN}.
-         *
-         * @hide
          */
+        @Hide
         @Override
         public void toggleFreeformWindowingMode() {
             ActivityClient.getInstance().toggleFreeformWindowingMode(mToken);
@@ -1102,8 +1116,8 @@ public class Activity extends ContextThemeWrapper
         /**
          * Puts the activity in picture-in-picture mode if the activity supports.
          * @see android.R.attr#supportsPictureInPicture
-         * @hide
          */
+        @Hide
         @Override
         public void enterPictureInPictureModeIfPossible() {
             if (mActivityInfo.supportsPictureInPicture()) {
@@ -1119,8 +1133,8 @@ public class Activity extends ContextThemeWrapper
 
         /**
          * Update the forced status bar color.
-         * @hide
          */
+        @Hide
         @Override
         public void updateStatusBarColor(int color) {
             mTaskDescription.setStatusBarColor(color);
@@ -1129,8 +1143,8 @@ public class Activity extends ContextThemeWrapper
 
         /**
          * Update the forced status bar appearance.
-         * @hide
          */
+        @Hide
         @Override
         public void updateSystemBarsAppearance(int appearance) {
             mTaskDescription.setSystemBarsAppearance(appearance);
@@ -1139,8 +1153,8 @@ public class Activity extends ContextThemeWrapper
 
         /**
          * Update the forced navigation bar color.
-         * @hide
          */
+        @Hide
         @Override
         public void updateNavigationBarColor(int color) {
             mTaskDescription.setNavigationBarColor(color);
@@ -1390,12 +1404,15 @@ public class Activity extends ContextThemeWrapper
         return mContentCaptureManager;
     }
 
-    /** @hide */ private static final int CONTENT_CAPTURE_START = 1;
-    /** @hide */ private static final int CONTENT_CAPTURE_RESUME = 2;
-    /** @hide */ private static final int CONTENT_CAPTURE_PAUSE = 3;
-    /** @hide */ private static final int CONTENT_CAPTURE_STOP = 4;
+    @Hide private static final int CONTENT_CAPTURE_START = 1;
 
-    /** @hide */
+    @Hide private static final int CONTENT_CAPTURE_RESUME = 2;
+
+    @Hide private static final int CONTENT_CAPTURE_PAUSE = 3;
+
+    @Hide private static final int CONTENT_CAPTURE_STOP = 4;
+
+    @Hide
     @IntDef(prefix = { "CONTENT_CAPTURE_" }, value = {
             CONTENT_CAPTURE_START,
             CONTENT_CAPTURE_RESUME,
@@ -1479,7 +1496,7 @@ public class Activity extends ContextThemeWrapper
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final AutofillClient getAutofillClient() {
         return getAutofillClientController();
@@ -1492,7 +1509,7 @@ public class Activity extends ContextThemeWrapper
         return mAutofillClientController;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final ContentCaptureClient getContentCaptureClient() {
         return this;
@@ -1923,6 +1940,25 @@ public class Activity extends ContextThemeWrapper
             mDefaultBackCallback = this::onBackInvoked;
             getOnBackInvokedDispatcher().registerSystemOnBackInvokedCallback(mDefaultBackCallback);
         }
+        mObserverBackCallback = new ObserverOnBackAnimationCallback() {
+                @Override
+                public void onBackStarted(@NonNull BackEvent backEvent) {
+                    onUserInteraction();
+                }
+
+                @Override
+                public void onBackInvoked() {
+                    onUserInteraction();
+                }
+
+                @Override
+                public void onBackCancelled() {}
+            };
+        // Register a ObserverOnBackAnimationCallback with PRIORITY_SYSTEM_NAVIGATION_OBSERVER
+        // to get notified on every back navigation so that onUserInteraction can be called.
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_SYSTEM_NAVIGATION_OBSERVER,
+                mObserverBackCallback);
     }
 
     /**
@@ -1952,8 +1988,11 @@ public class Activity extends ContextThemeWrapper
      *     recently supplied in {@link #onSaveInstanceState}.
      *     <b><i>Note: Otherwise it is null.</i></b>
      * @param persistentState if the activity is being re-initialized after
-     *     previously being shut down or powered off then this Bundle contains the data it most
-     *     recently supplied to outPersistentState in {@link #onSaveInstanceState}.
+     *     previously being shut down{@if (flag
+     *     (com.android.window.flags.Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE))
+     *     {, powered off or updated to a new version} else { or powered off}} then this Bundle
+     *     contains the data it most recently supplied to outPersistentState in
+     *     {@link #onSaveInstanceState}.
      *     <b><i>Note: Otherwise it is null.</i></b>
      *
      * @see #onCreate(android.os.Bundle)
@@ -2356,11 +2395,10 @@ public class Activity extends ContextThemeWrapper
      *
      * <p>All IDs will be bigger than {@link View#LAST_APP_AUTOFILL_ID}. All IDs returned
      * will be unique.
-     *
-     * {@hide}
      */
+    @Hide
     @Override
-    public int getNextAutofillId() {
+    public final int getNextAutofillId() {
         return getAutofillClientController().getNextAutofillId();
     }
 
@@ -2601,10 +2639,13 @@ public class Activity extends ContextThemeWrapper
      * created with the attribute {@link android.R.attr#persistableMode} set to
      * <code>persistAcrossReboots</code>. The {@link android.os.PersistableBundle} passed
      * in will be saved and presented in {@link #onCreate(Bundle, PersistableBundle)}
-     * the first time that this activity is restarted following the next device reboot.
+     * the first time that this activity is restarted following the next device reboot{@if
+     * (flag(com.android.window.flags.Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)){ or after an
+     * update}}.
      *
      * @param outState Bundle in which to place your saved state.
-     * @param outPersistentState State which will be saved across reboots.
+     * @param outPersistentState State which will be saved across reboots{@if (
+ flag(com.android.window.flags.Flags.FLAG_ENABLE_APP_RESTART_AFTER_UPDATE)){ and updates}}.
      *
      * @see #onSaveInstanceState(Bundle)
      * @see #onCreate
@@ -3010,6 +3051,10 @@ public class Activity extends ContextThemeWrapper
             getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(mDefaultBackCallback);
             mDefaultBackCallback = null;
         }
+        if (mObserverBackCallback != null) {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(mObserverBackCallback);
+            mObserverBackCallback = null;
+        }
 
         if (mCallbacksController != null) {
             mCallbacksController.clearCallbacks();
@@ -3061,7 +3106,7 @@ public class Activity extends ContextThemeWrapper
      *
      * @param isInMultiWindowMode True if the activity is in multi-window mode.
      * @param newConfig The new configuration of the activity with the state
-     *                  {@param isInMultiWindowMode}.
+     *                  {@code isInMultiWindowMode}.
      */
     public void onMultiWindowModeChanged(boolean isInMultiWindowMode, Configuration newConfig) {
         // Left deliberately empty. There should be no side effects if a direct
@@ -3087,6 +3132,11 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * Returns true if the activity is currently in multi-window mode.
+     *
+     * <p>See <a href="{@docRoot}develop/ui/compose/layouts/adaptive/support-multi-window-mode">
+     * Support multi-window mode</a> for recommendations on how to handle different multi-window
+     * scenarios such as split-screen.</p>
+     *
      * @see android.R.attr#resizeableActivity
      *
      * @return True if the activity is in multi-window mode.
@@ -3104,7 +3154,7 @@ public class Activity extends ContextThemeWrapper
      *
      * @param isInPictureInPictureMode True if the activity is in picture-in-picture mode.
      * @param newConfig The new configuration of the activity with the state
-     *                  {@param isInPictureInPictureMode}.
+     *                  {@code isInPictureInPictureMode}.
      */
     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode,
             Configuration newConfig) {
@@ -3176,14 +3226,14 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * Puts the activity in picture-in-picture mode if possible in the current system state. The
-     * set parameters in {@param params} will be combined with the parameters from prior calls to
+     * set parameters in {@code params} will be combined with the parameters from prior calls to
      * {@link #setPictureInPictureParams(PictureInPictureParams)}.
      *
      * The system may disallow entering picture-in-picture in various cases, including when the
      * activity is not visible, if the screen is locked or if the user has an activity pinned.
      *
      * <p>By default, system calculates the dimension of picture-in-picture window based on the
-     * given {@param params}.
+     * given {@code params}.
      * See <a href="{@docRoot}guide/topics/ui/picture-in-picture">Picture-in-picture Support</a>
      * on how to override this behavior.</p>
      *
@@ -3305,14 +3355,16 @@ public class Activity extends ContextThemeWrapper
      * @param approvalCallback Optional callback, use {@code null} when not necessary. When the
      *                         request is approved or rejected, the callback will be triggered. This
      *                         will happen before any configuration change. The callback will be
-     *                         dispatched on the main thread. If the request is rejected, the
-     *                         Throwable provided will be an {@link IllegalStateException} with a
-     *                         detailed message can be retrieved by {@link Throwable#getMessage()}.
+     *                         dispatched on the main thread except on devices with API level 36.1
+     *                         or lower, where the behavior is undefined. If the request is
+     *                         rejected, the Throwable provided will be an
+     *                         {@link IllegalStateException} with a detailed message can be
+     *                         retrieved by {@link Throwable#getMessage()}.
      */
     public void requestFullscreenMode(@FullscreenModeRequest int request,
             @Nullable OutcomeReceiver<Void, Throwable> approvalCallback) {
-        FullscreenRequestHandler.requestFullscreenMode(
-                request, approvalCallback, mCurrentConfig, getActivityToken());
+        FullscreenRequestHandler.getInstance().requestFullscreenMode(
+                request, approvalCallback, getActivityToken(), getMainExecutor());
     }
 
     /**
@@ -3375,7 +3427,6 @@ public class Activity extends ContextThemeWrapper
      *
      * @see #onConfigurationChanged(Configuration)
      * @see View#onMovedToDisplay(int, Configuration)
-     * @hide
      */
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @TestApi
@@ -3657,10 +3708,10 @@ public class Activity extends ContextThemeWrapper
      *
      * @see ContentResolver#query(android.net.Uri , String[], String, String[], String)
      * @see #startManagingCursor
-     * @hide
      *
      * @deprecated Use {@link CursorLoader} instead.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final Cursor managedQuery(Uri uri, String[] projection, String selection,
@@ -3780,11 +3831,11 @@ public class Activity extends ContextThemeWrapper
     /**
      * @deprecated As of {@link android.os.Build.VERSION_CODES#GINGERBREAD}
      * this is a no-op.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage
-    public void setPersistent(boolean isPersistent) {
+    public final void setPersistent(boolean isPersistent) {
     }
 
     /**
@@ -4015,7 +4066,7 @@ public class Activity extends ContextThemeWrapper
         mWindow.setCloseOnTouchOutside(finish);
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "DEFAULT_KEYS_" }, value = {
             DEFAULT_KEYS_DISABLE,
             DEFAULT_KEYS_DIALER,
@@ -4558,8 +4609,8 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * Called when the main window associated with the activity has been dismissed.
-     * @hide
      */
+    @Hide
     @Override
     public void onWindowDismissed(boolean finishTask, boolean suppressWindowTransition) {
         finish(finishTask ? FINISH_TASK_WITH_ACTIVITY : DONT_FINISH_TASK_WITH_ACTIVITY);
@@ -5937,12 +5988,15 @@ public class Activity extends ContextThemeWrapper
      *
      * @param permission A permission your app wants to request.
      * @return Whether you should show permission rationale UI.
-     *
      * @see #checkSelfPermission
      * @see #requestPermissions
      * @see #onRequestPermissionsResult
      */
+    @Override
     public boolean shouldShowRequestPermissionRationale(@NonNull String permission) {
+        if (Flags.shouldShowPermissionRationaleInContextEnabled()) {
+            return super.shouldShowRequestPermissionRationale(permission);
+        }
         return getPackageManager().shouldShowRequestPermissionRationale(permission);
     }
 
@@ -6122,7 +6176,6 @@ public class Activity extends ContextThemeWrapper
      *                    onActivityResult() when the activity exits;
      *                    If < 0, no result will return when the activity exits.
      * @param user        The user to start the intent as.
-     * @hide Implement to provide correct calling token.
      */
     @SystemApi
     @RequiresPermission(anyOf = {INTERACT_ACROSS_USERS, INTERACT_ACROSS_USERS_FULL})
@@ -6161,7 +6214,6 @@ public class Activity extends ContextThemeWrapper
      * @param options     Additional options for how the Activity should be started. See {@link
      *                    android.content.Context#startActivity(Intent, Bundle)} for more details.
      * @param user        The user to start the intent as.
-     * @hide Implement to provide correct calling token.
      */
     @SystemApi
     @RequiresPermission(anyOf = {INTERACT_ACROSS_USERS, INTERACT_ACROSS_USERS_FULL})
@@ -6200,7 +6252,6 @@ public class Activity extends ContextThemeWrapper
      * @param options     Additional options for how the Activity should be started. See {@link
      *                    android.content.Context#startActivity(Intent, Bundle)} for more details.
      * @param user        The user to start the intent as.
-     * @hide Implement to provide correct calling token.
      */
     @SystemApi
     @RequiresPermission(anyOf = {INTERACT_ACROSS_USERS, INTERACT_ACROSS_USERS_FULL})
@@ -6233,8 +6284,9 @@ public class Activity extends ContextThemeWrapper
     }
 
     /**
-     * @hide Implement to provide correct calling token.
+     * Implement to provide correct calling token.
      */
+    @Hide
     @Override
     public void startActivityAsUser(Intent intent, @CanBeCURRENT UserHandle user) {
         startActivityAsUser(intent, null, user);
@@ -6252,8 +6304,8 @@ public class Activity extends ContextThemeWrapper
      *          for how to build the Bundle supplied here; there are no supported definitions
      *          for building it manually.
      * @throws ActivityNotFoundException &nbsp;
-     * @hide
      */
+    @Hide
     @RequiresPermission(anyOf = {INTERACT_ACROSS_USERS, INTERACT_ACROSS_USERS_FULL})
     public void startActivityAsUser(@NonNull Intent intent,
             @Nullable Bundle options, @NonNull @CanBeCURRENT UserHandle user) {
@@ -6286,8 +6338,8 @@ public class Activity extends ContextThemeWrapper
      * If you set this to true, you must set an explicit component in the Intent and do any
      * appropriate security checks yourself.
      * @param userId The user the new activity should run as.
-     * @hide
      */
+    @Hide
     public void startActivityAsCaller(Intent intent, @Nullable Bundle options,
             boolean ignoreTargetSecurity, int userId) {
         startActivityAsCaller(intent, options, ignoreTargetSecurity, userId, -1);
@@ -6297,8 +6349,8 @@ public class Activity extends ContextThemeWrapper
      * @see #startActivityAsCaller(Intent, Bundle, boolean, int)
      * @param requestCode The request code used for returning a result or -1 if no result should be
      *                    returned.
-     * @hide
      */
+    @Hide
     public void startActivityAsCaller(Intent intent, @Nullable Bundle options,
             boolean ignoreTargetSecurity, int userId, int requestCode) {
         if (mParent != null) {
@@ -6341,9 +6393,8 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * Like {@link #startIntentSenderForResult} but taking {@code who} as an additional identifier.
-     *
-     * @hide
      */
+    @Hide
     public void startIntentSenderForResult(IntentSender intent, String who, int requestCode,
             Intent fillInIntent, int flagsMask, int flagsValues, Bundle options)
             throws IntentSender.SendIntentException {
@@ -6394,9 +6445,7 @@ public class Activity extends ContextThemeWrapper
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void startIntentSenderForResultInner(IntentSender intent, String who, int requestCode,
             Intent fillInIntent, int flagsMask, int flagsValues,
             @Nullable Bundle options)
@@ -6707,6 +6756,11 @@ public class Activity extends ContextThemeWrapper
      * to the next Activity that can handle it.  You typically call this in
      * {@link #onCreate} with the Intent returned by {@link #getIntent}.
      *
+     * Note: For security reasons, the caller identity propagated to the next activity
+     * will reflect this intermediary app's identity unless it shares the same UID
+     * as the original caller. The receiving activity should validate the immediate
+     * caller rather than assuming the original intent sender is preserved.
+     *
      * @param intent The intent to dispatch to the next activity.  For
      * correct behavior, this must be the same as the Intent that started
      * your own activity; the only changes you can make are to the extras
@@ -6853,9 +6907,7 @@ public class Activity extends ContextThemeWrapper
         startActivityForResultAsUser(intent, fragment.mWho, requestCode, options, user);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void startActivityForResult(
@@ -6877,9 +6929,7 @@ public class Activity extends ContextThemeWrapper
         cancelInputsAndStartExitTransition(options);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean canStartActivityForResult() {
         return true;
@@ -7147,9 +7197,8 @@ public class Activity extends ContextThemeWrapper
      *
      * <p>Should be invoked alongside {@link #setResult(int, Intent)}, so the provided results are
      * in place before finishing. Must only be invoked during MediaProjection setup.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
     public final void setForceSendResultForMediaProjection() {
         ActivityClient.getInstance().setForceSendResultForMediaProjection(mToken);
@@ -7291,14 +7340,22 @@ public class Activity extends ContextThemeWrapper
      *     <li>The launched activity is running in a package that is signed with the same key
      *     used to sign the platform (typically only system packages such as Settings will
      *     meet this requirement).
+     *     <li>Starting in {@link Build.VERSION_CODES#CINNAMON_BUN}, the activity was launched
+     *     directly with {@link Activity#startActivityForResult(Intent, int)}.
      * </ul>.
      * These are the same requirements for {@link #getLaunchedFromPackage()}; if any of these are
      * met, then these methods can be used to obtain the uid and package name of the launching
      * app. If none are met, then {@link Process#INVALID_UID} is returned.
      *
-     * <p>Note, even if the above conditions are not met, the launching app's identity may
-     * still be available from {@link #getCallingPackage()} if this activity was started with
-     * {@code Activity#startActivityForResult} to allow validation of the result's recipient.
+     * <p>Note, if an activity is launched via {@link #startActivityForResult(Intent, int)} but the
+     * launch is intercepted and forwarded by an intermediate app using {@link
+     * Intent#FLAG_ACTIVITY_FORWARD_RESULT}, the identity of the intermediate app will not be
+     * implicitly shared. In this forwarding scenario, the intermediate app must explicitly
+     * opt-in using {@link ActivityOptions#setShareIdentityEnabled(boolean)}.
+     *
+     * <p>Prior to {@link android.os.Build.VERSION_CODES#CINNAMON_BUN}, the launching app's identity
+     * was not implicitly shared for any result-based launches and could only be retrieved via
+     * {@link #getCallingPackage()}
      *
      * @return the uid of the launching app or {@link Process#INVALID_UID} if the current
      * activity cannot access the identity of the launching app
@@ -7323,14 +7380,22 @@ public class Activity extends ContextThemeWrapper
      *     <li>The launched activity is running in a package that is signed with the same key
      *     used to sign the platform (typically only system packages such as Settings will
      *     meet this requirement).
+     *     <li>Starting in {@link Build.VERSION_CODES#CINNAMON_BUN}, the activity was launched
+     *     directly with {@link Activity#startActivityForResult(Intent, int)}.
      * </ul>.
      * These are the same requirements for {@link #getLaunchedFromUid()}; if any of these are
      * met, then these methods can be used to obtain the uid and package name of the launching
      * app. If none are met, then {@code null} is returned.
      *
-     * <p>Note, even if the above conditions are not met, the launching app's identity may
-     * still be available from {@link #getCallingPackage()} if this activity was started with
-     * {@code Activity#startActivityForResult} to allow validation of the result's recipient.
+     * <p>Note, if an activity is launched via {@link #startActivityForResult(Intent, int)} but the
+     * launch is intercepted and forwarded by an intermediate app using {@link
+     * Intent#FLAG_ACTIVITY_FORWARD_RESULT}, the identity of the intermediate app will not be
+     * implicitly shared. In this forwarding scenario, the intermediate app must explicitly
+     * opt-in using {@link ActivityOptions#setShareIdentityEnabled(boolean)}.
+     *
+     * <p>Prior to {@link android.os.Build.VERSION_CODES#CINNAMON_BUN}, the launching app's identity
+     * was not implicitly shared for any result-based launches and could only be retrieved via
+     * {@link #getCallingPackage()}
      *
      * @return the package name of the launching app or null if the current activity
      * cannot access the identity of the launching app
@@ -7704,27 +7769,9 @@ public class Activity extends ContextThemeWrapper
      *
      * @return Whether Handoff is enabled for the Activity
      */
-    @FlaggedApi(android.companion.Flags.FLAG_ENABLE_TASK_CONTINUITY)
+    @FlaggedApi(android.companion.Flags.FLAG_TASK_CONTINUITY)
     public final boolean isHandoffEnabled() {
-        return ActivityClient.getInstance().isHandoffEnabled(mToken);
-    }
-
-    /**
-     * Returns {@code true} if handing off this activity should also hand off
-     * all activities in the task of this activity. If this is {@code false} for
-     * any activity in the task, only the topmost activity in the task will be
-     * handed off.
-     *
-     * This method will return {@code false} if {@link #isHandoffEnabled}
-     * is {@code false}.
-     *
-     * @return if full task recreation is allowed
-     */
-    @FlaggedApi(android.companion.Flags.FLAG_ENABLE_TASK_CONTINUITY)
-    public final boolean isHandoffFullTaskRecreationAllowed() {
-        return ActivityClient
-            .getInstance()
-            .isHandoffFullTaskRecreationAllowed(mToken);
+        return mIsHandoffEnabled;
     }
 
     /**
@@ -7732,19 +7779,21 @@ public class Activity extends ContextThemeWrapper
      * {@link #isHandoffEnabled} to get if Handoff is currently enabled on this
      * Activity.
      *
-     * Note: if Handoff is disabled for the topmost Activity in a task, it will
-     * be disabled for all Activities in the task.
+     * If Handoff is enabled, this Activity will only be eligible to be handed off to other devices
+     * if it is the topmost Activity in its Task.
      *
-     * @param handoffEnabled Whether Handoff should be enabled for this Activity.
-     * @param allowFullTaskRecreation Whether activities below this one in the
-     *                                task should be handed off as well.
+     * Callers may specify optional parameters to specify when Handoff is appropriate for the
+     * current activity. See {@link HandoffActivityParams} for more details.
+     *
+     * @param handoffActivityParams Configuration parameters for Handoff.
      */
-    @FlaggedApi(android.companion.Flags.FLAG_ENABLE_TASK_CONTINUITY)
+    @FlaggedApi(android.companion.Flags.FLAG_TASK_CONTINUITY)
     public final void setHandoffEnabled(
-            boolean handoffEnabled,
-            boolean allowFullTaskRecreation) {
+        boolean handoffEnabled,
+        @Nullable HandoffActivityParams handoffActivityParams) {
         ActivityClient.getInstance().setHandoffEnabled(
-                mToken, handoffEnabled, allowFullTaskRecreation);
+                mToken, handoffEnabled, handoffActivityParams);
+        mIsHandoffEnabled = handoffEnabled;
     }
 
     /**
@@ -7948,7 +7997,7 @@ public class Activity extends ContextThemeWrapper
         return mComponent;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final ComponentName contentCaptureClientGetComponentName() {
         return getComponentName();
@@ -7979,6 +8028,11 @@ public class Activity extends ContextThemeWrapper
      * normal activity and the bubbled activity. For example, if you normally cancel the
      * notification associated with the activity when you open the activity, you might not want to
      * do that when you're bubbled as that would remove the bubble.
+     *
+     * <aside class="note"><b>Note:</b> This method will return {@code false} for app
+     * Bubbles. See https://developer.android.com/develop/ui/compose/layouts/adaptive/support-bubbles
+     * and only applicable to chat bubbles.
+     * </aside>
      *
      * @return {@code true} if the activity is launched from a bubble.
      *
@@ -8105,6 +8159,18 @@ public class Activity extends ContextThemeWrapper
                 final Bitmap icon = Bitmap.createScaledBitmap(taskDescription.getIcon(), size, size,
                         true);
                 mTaskDescription.setIcon(Icon.createWithBitmap(icon));
+            }
+            // Scale the badge down to something reasonable if it is provided
+            final Icon badge = taskDescription.getBadge();
+            if (badge != null) {
+                if (badge.getType() == Icon.TYPE_BITMAP) {
+                    final int size = ActivityManager.getLauncherLargeIconSizeInner(this);
+                    final Bitmap bitmap =
+                            Bitmap.createScaledBitmap(badge.getBitmap(), size, size, true);
+                    mTaskDescription.setBadge(Icon.createWithBitmap(bitmap));
+                } else {
+                    mTaskDescription.setBadge(badge);
+                }
             }
         }
         if (mLastTaskDescriptionHashCode == mTaskDescription.hashCode()) {
@@ -8345,8 +8411,6 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * See {@link android.util.DumpableContainer#addDumpable(Dumpable)}.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @TestApi
@@ -8360,8 +8424,6 @@ public class Activity extends ContextThemeWrapper
     /**
      * This is the real method called by {@code ActivityThread}, but it's also exposed so
      * CTS can test for the special args cases.
-     *
-     * @hide
      */
     @TestApi
     @VisibleForTesting
@@ -8539,8 +8601,6 @@ public class Activity extends ContextThemeWrapper
      * @see #convertToTranslucent(android.app.Activity.TranslucentConversionListener,
      * ActivityOptions)
      * @see TranslucentConversionListener
-     *
-     * @hide
      */
     @SystemApi
     public void convertFromTranslucent() {
@@ -8576,8 +8636,6 @@ public class Activity extends ContextThemeWrapper
      *
      * @see #convertFromTranslucent()
      * @see TranslucentConversionListener
-     *
-     * @hide
      */
     @SystemApi
     public boolean convertToTranslucent(TranslucentConversionListener callback,
@@ -8594,7 +8652,7 @@ public class Activity extends ContextThemeWrapper
         return mChangeCanvasToTranslucent;
     }
 
-    /** @hide */
+    @Hide
     void onTranslucentConversionComplete(boolean drawComplete) {
         if (mTranslucentCallback != null) {
             mTranslucentCallback.onTranslucentConversionComplete(drawComplete);
@@ -8605,7 +8663,7 @@ public class Activity extends ContextThemeWrapper
         }
     }
 
-    /** @hide */
+    @Hide
     public void onNewSceneTransitionInfo(ActivityOptions.SceneTransitionInfo info) {
         mActivityTransitionState.setEnterSceneTransitionInfo(this, info);
         if (!mStopped) {
@@ -8620,8 +8678,8 @@ public class Activity extends ContextThemeWrapper
      *
      * @return The {@link SceneTransitionInfo} which based on the ActivityOptions that originally
      *         passed to {@link #convertToTranslucent}.
-     * @hide
      */
+    @Hide
     SceneTransitionInfo getSceneTransitionInfo() {
         final SceneTransitionInfo sceneTransitionInfo = mSceneTransitionInfo;
         // The info only applies once.
@@ -8705,7 +8763,6 @@ public class Activity extends ContextThemeWrapper
      * @see #requestVisibleBehind(boolean)
      * @see #onVisibleBehindCanceled()
      * @see #onBackgroundVisibleBehindChanged(boolean)
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -8727,7 +8784,6 @@ public class Activity extends ContextThemeWrapper
      *
      * @see #requestVisibleBehind(boolean)
      * @see #onVisibleBehindCanceled()
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -8742,10 +8798,8 @@ public class Activity extends ContextThemeWrapper
     public void onEnterAnimationComplete() {
     }
 
-    /**
-     * @hide
-     */
-    public void dispatchEnterAnimationComplete() {
+    @Hide
+    public final void dispatchEnterAnimationComplete() {
         onEnterAnimationComplete();
         if (getWindow() != null && getWindow().getDecorView() != null) {
             View decorView = getWindow().getDecorView();
@@ -9223,29 +9277,29 @@ public class Activity extends ContextThemeWrapper
         }
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public final IBinder getActivityToken() {
         return mParent != null ? mParent.getActivityToken() : mToken;
     }
 
-    /** @hide */
+    @Hide
     public final IBinder getAssistToken() {
         return mParent != null ? mParent.getAssistToken() : mAssistToken;
     }
 
-    /** @hide */
+    @Hide
     public final IBinder getShareableActivityToken() {
         return mParent != null ? mParent.getShareableActivityToken() : mShareableActivityToken;
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public final ActivityThread getActivityThread() {
         return mMainThread;
     }
 
-    /** @hide */
+    @Hide
     public final ActivityInfo getActivityInfo() {
         return mActivityInfo;
     }
@@ -9633,9 +9687,6 @@ public class Activity extends ContextThemeWrapper
         onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
     }
 
-    /**
-     * @hide
-     */
     @UnsupportedAppUsage
     @FlaggedApi(android.nfc.Flags.FLAG_ENABLE_NFC_MAINLINE)
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -9780,9 +9831,9 @@ public class Activity extends ContextThemeWrapper
      * @return True if caption is displayed on content, false if it pushes the content down.
      *
      * @see #setOverlayWithDecorCaptionEnabled(boolean)
-     * @hide
      */
-    public boolean isOverlayWithDecorCaptionEnabled() {
+    @Hide
+    public final boolean isOverlayWithDecorCaptionEnabled() {
         return mWindow.isOverlayWithDecorCaptionEnabled();
     }
 
@@ -9792,9 +9843,9 @@ public class Activity extends ContextThemeWrapper
      * This affects only freeform windows since they display the caption and only the main
      * window of the activity. The caption is used to drag the window around and also shows
      * maximize and close action buttons.
-     * @hide
      */
-    public void setOverlayWithDecorCaptionEnabled(boolean enabled) {
+    @Hide
+    public final void setOverlayWithDecorCaptionEnabled(boolean enabled) {
         mWindow.setOverlayWithDecorCaptionEnabled(enabled);
     }
 
@@ -9805,8 +9856,6 @@ public class Activity extends ContextThemeWrapper
      * translucent again following a call to {@link
      * Activity#convertToTranslucent(android.app.Activity.TranslucentConversionListener,
      * ActivityOptions)}
-     *
-     * @hide
      */
     @SystemApi
     public interface TranslucentConversionListener {
@@ -9847,16 +9896,12 @@ public class Activity extends ContextThemeWrapper
         fragment.onRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final boolean isVisibleForAutofill() {
         return !mStopped;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.S,
             publicAlternatives = "Use {@link #setRecentsScreenshotEnabled(boolean)} instead.")
     public void setDisablePreviewScreenshots(boolean disable) {
@@ -9968,8 +10013,8 @@ public class Activity extends ContextThemeWrapper
      *
      * @param definition The remote animation definition that defines which transition would run
      *                   which remote animation.
-     * @hide
      */
+    @Hide
     @RequiresPermission(CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS)
     public void registerRemoteAnimations(RemoteAnimationDefinition definition) {
         ActivityClient.getInstance().registerRemoteAnimations(mToken, definition);
@@ -9977,9 +10022,8 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * Unregisters all remote animations for this activity.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS)
     public void unregisterRemoteAnimations() {
         ActivityClient.getInstance().unregisterRemoteAnimations(mToken);
@@ -9987,8 +10031,8 @@ public class Activity extends ContextThemeWrapper
 
     /**
      * Notify {@link UiTranslationController} the ui translation state is changed.
-     * @hide
      */
+    @Hide
     public void updateUiTranslationState(int state, TranslationSpec sourceSpec,
             TranslationSpec targetSpec, List<AutofillId> viewIds,
             UiTranslationSpec uiTranslationSpec) {
@@ -10011,19 +10055,18 @@ public class Activity extends ContextThemeWrapper
      * activity embedding feature</a> will align the locale with root activity automatically, but
      * it doesn't land on the phone yet. If activity embedding land on the phone in the future,
      * please consider adapting activity embedding directly.</p>
-     *
-     * @hide
      */
-    public void enableTaskLocaleOverride() {
+    @Hide
+    public final void enableTaskLocaleOverride() {
         ActivityClient.getInstance().enableTaskLocaleOverride(mToken);
     }
 
     /**
      * Request ActivityRecordInputSink to enable or disable blocking input events.
-     * @hide
      */
+    @Hide
     @RequiresPermission(INTERNAL_SYSTEM_WINDOW)
-    public void setActivityRecordInputSinkEnabled(boolean enabled) {
+    public final void setActivityRecordInputSinkEnabled(boolean enabled) {
         ActivityClient.getInstance().setActivityRecordInputSinkEnabled(mToken, enabled);
     }
 
@@ -10171,7 +10214,7 @@ public class Activity extends ContextThemeWrapper
      * @param requestInfo the request info for the activity data.
      * @return the activity data for handoff.
      */
-    @FlaggedApi(android.companion.Flags.FLAG_ENABLE_TASK_CONTINUITY)
+    @FlaggedApi(android.companion.Flags.FLAG_TASK_CONTINUITY)
     @Nullable
     public HandoffActivityData onHandoffActivityDataRequested(
         @NonNull HandoffActivityDataRequestInfo requestInfo) {
@@ -10217,17 +10260,11 @@ public class Activity extends ContextThemeWrapper
         }
     }
 
-    /**
-     * Enabling jank tracking for this activity but only if certain conditions are met. The
-     * application must have an app category other than undefined and a visible view.
-     */
     private void startAppJankTracking() {
-        if (!android.app.jank.Flags.detailedAppJankMetricsLoggingEnabled()) {
+        if (!shouldStartAppJankTracking()) {
             return;
         }
-        if (mApplication.getApplicationInfo().category == ApplicationInfo.CATEGORY_UNDEFINED) {
-            return;
-        }
+
         if (getWindow() != null && getWindow().peekDecorView() != null) {
             DecorView decorView = (DecorView) getWindow().peekDecorView();
             if (decorView.getVisibility() == View.VISIBLE) {
@@ -10250,6 +10287,30 @@ public class Activity extends ContextThemeWrapper
                 mJankTracker.enableAppJankTracking();
             }
         }
+    }
+
+    /**
+     * Determines if jank tracking for this activity should be enabled. Jank tracking will be
+     * enabled if the following criteria are met:
+     *   1. The apps category is not undefined. {@link ApplicationInfo#category}. We are currently
+     *      limiting metric collection for apps categorized as undefined, which includes sensitive
+     *      categories like health and finance.
+     *   2. The device is currently reporting jank metrics. Jank tracking configuration is checked
+     *      to avoid unnecessary work on devices that won't report the metric (only 1% of devices
+     *      will report metrics).
+     */
+    private boolean shouldStartAppJankTracking() {
+        if (mApplication.getApplicationInfo().category == ApplicationInfo.CATEGORY_UNDEFINED) {
+            return false;
+        }
+
+        // Android feature flag, will be removed when feature rolled out.
+        if (!android.app.jank.Flags.detailedAppJankMetricsLoggingEnabled()) {
+            return false;
+        }
+
+        // Configuration flag, limits work only to devices reporting metrics.
+        return JankTracker.isJankTrackingSupported();
     }
 
     /**
@@ -10283,5 +10344,16 @@ public class Activity extends ContextThemeWrapper
                         }
                     }
                 });
+    }
+
+    @Hide
+    public static String fullscreenModeRequestToString(@FullscreenModeRequest int request) {
+        switch (request) {
+            case FULLSCREEN_MODE_REQUEST_ENTER:
+                return "FULLSCREEN_MODE_REQUEST_ENTER";
+            case FULLSCREEN_MODE_REQUEST_EXIT:
+                return "FULLSCREEN_MODE_REQUEST_EXIT";
+            default: return String.valueOf(request);
+        }
     }
 }

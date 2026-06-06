@@ -45,6 +45,8 @@
     <string name="keyguard_accessibility_password" msgid="3524161948484801450">"Heslo zariadenia"</string>
     <string name="keyguard_accessibility_sim_pin_area" msgid="6272116591533888062">"Oblasť kódu PIN SIM karty"</string>
     <string name="keyguard_accessibility_sim_puk_area" msgid="5537294043180237374">"Oblasť kódu PUK SIM karty"</string>
+    <string name="keyguard_accessibility_pin_delete_click" msgid="5386736766627245892">"Odstrániť poslednú číslicu"</string>
+    <string name="keyguard_accessibility_pin_delete_long_click" msgid="1844820199574548644">"Dlhým stlačením odstránite všetko"</string>
     <string name="keyboardview_keycode_delete" msgid="8489719929424895174">"Odstrániť"</string>
     <string name="disable_carrier_button_text" msgid="7153361131709275746">"Zakázať eSIM kartu"</string>
     <string name="error_disable_esim_title" msgid="3802652622784813119">"eSIM karta sa nedá deaktivovať"</string>
@@ -85,9 +87,20 @@
     <string name="kg_fp_locked_out" msgid="6228277682396768830">"Nedá sa odomknúť odtlačkom prsta. Priveľa pokusov."</string>
     <string name="kg_trust_agent_disabled" msgid="5400691179958727891">"Agent dôvery nie je k dispozícii"</string>
     <string name="kg_primary_auth_locked_out_pin" msgid="5492230176361601475">"Priveľa pokusov s nesprávnym kódom PIN"</string>
+    <string name="kg_primary_auth_duplicate_guess_pin" msgid="5834891656916692329">"Tento PIN ste už vyskúšali. Skúste iný."</string>
+    <string name="kg_primary_auth_duplicate_guess_pattern" msgid="3827593245962385968">"Tento vzor ste už vyskúšali. Skúste iný."</string>
+    <string name="kg_primary_auth_duplicate_guess_password" msgid="3153406042812407458">"Toto heslo ste už vyskúšali. Skúste iné."</string>
     <string name="kg_primary_auth_locked_out_pattern" msgid="8266214607346180952">"Priveľa pokusov s nesprávnym vzorom"</string>
     <string name="kg_primary_auth_locked_out_password" msgid="6170245108400198659">"Priveľa pokusov s nesprávnym heslom"</string>
+    <string name="kg_primary_auth_locked_out_pin_shortlink" msgid="1294871994741389848">"Priveľa pokusov s nesprávnym kódom PIN.\nViac sa dozviete na <xliff:g id="SHORTLINK">{shortlink}</xliff:g>."</string>
+    <string name="kg_primary_auth_locked_out_pattern_shortlink" msgid="5998598232858156495">"Priveľa pokusov s nesprávnym vzorom.\nViac sa dozviete na <xliff:g id="SHORTLINK">{shortlink}</xliff:g>."</string>
+    <string name="kg_primary_auth_locked_out_password_shortlink" msgid="7035847891707609104">"Priveľa pokusov s nesprávnym heslom.\nViac sa dozviete na <xliff:g id="SHORTLINK">{shortlink}</xliff:g>."</string>
     <string name="kg_too_many_failed_attempts_countdown" msgid="2038195171919795529">"{count,plural, =1{Skúste to znova o # sekundu}few{Skúste to znova o # sekundy}many{Skúste to znova o # sekundy}other{Skúste to znova o # sekúnd}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_seconds" msgid="5869847493314053274">"{count,plural, =1{Skúste to o # sekundu}few{Skúste to o # sekundy}many{Skúste to o # sekundy}other{Skúste to o # sekúnd}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_minutes" msgid="6688071439818994316">"{count,plural, =1{Skúste to znova o # minútu}few{Skúste to znova o # minúty}many{Skúste to znova o # minúty}other{Skúste to znova o # minút}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_hours" msgid="4895375498917738857">"{count,plural, =1{Skúste to o # hodinu}few{Skúste to o # hodiny}many{Skúste to o # hodiny}other{Skúste to o # hodín}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_days" msgid="5427787465019979593">"{count,plural, =1{Skúste to o # deň}few{Skúste to o # dni}many{Skúste to o # dňa}other{Skúste to o # dní}}"</string>
+    <string name="kg_too_many_failed_attempts_countdown_years" msgid="7115333753941425268">"{count,plural, =1{Skúste to znova o # rok}few{Skúste to znova o # roky}many{Skúste to znova o # roka}other{Skúste to znova o # rokov}}"</string>
     <string name="kg_sim_pin_instructions" msgid="1942424305184242951">"Zadajte PIN pre SIM kartu"</string>
     <string name="kg_sim_pin_instructions_multi" msgid="3639863309953109649">"Zadajte kód PIN pre SIM kartu operátora <xliff:g id="CARRIER">%1$s</xliff:g>."</string>
     <string name="kg_sim_lock_esim_instructions" msgid="5577169988158738030">"<xliff:g id="PREVIOUS_MSG">%1$s</xliff:g> Zakážte eSIM kartu a používajte zariadenie bez mobilnej služby."</string>
@@ -112,6 +125,9 @@
     <string name="kg_prompt_reason_restart_pattern" msgid="3321211830602827742">"Po reštarte zariadenia sa vyžaduje vzor"</string>
     <string name="kg_prompt_reason_restart_pin" msgid="2672166323886110512">"Po reštarte zariadenia sa vyžaduje kód PIN"</string>
     <string name="kg_prompt_reason_restart_password" msgid="3967993994418885887">"Po reštarte zariadenia sa vyžaduje heslo"</string>
+    <string name="kg_prompt_reason_signin_pattern" msgid="1650886553162854395">"Na prihlásenie sa vyžaduje vzor"</string>
+    <string name="kg_prompt_reason_signin_pin" msgid="636031498838532631">"Na prihlásenie sa vyžaduje kód PIN"</string>
+    <string name="kg_prompt_reason_signin_password" msgid="1020939174735616114">"Na prihlásenie sa vyžaduje heslo"</string>
     <string name="kg_prompt_reason_timeout_pattern" msgid="5514969660010197363">"Z bezpečnostných dôvodov použite radšej vzor"</string>
     <string name="kg_prompt_reason_timeout_pin" msgid="4227962059353859376">"V rámci zvýšenia zabezpečenia použite radšej PIN"</string>
     <string name="kg_prompt_reason_timeout_password" msgid="8810879144143933690">"V rámci zvýšenia zabezpečenia použite radšej heslo"</string>

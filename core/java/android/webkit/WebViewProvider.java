@@ -16,6 +16,7 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -73,8 +74,6 @@ import java.util.function.Consumer;
  * the runtime behavior of that WebView.
  *
  * All methods must behave as per their namesake in {@link WebView}, unless otherwise noted.
- *
- * @hide Not part of the public API; only required by system implementors.
  */
 @SystemApi
 public interface WebViewProvider {
@@ -482,8 +481,6 @@ public interface WebViewProvider {
         }
 
         /**
-         * @see View#onApplyWindowInsets(WindowInsets).
-         *
          * <p>This is the entry point for the WebView implementation to override. It returns
          * {@code null} when the WebView implementation hasn't implemented the WindowInsets support
          * on S yet. In this case, the {@link View#onApplyWindowInsets()} super method will be
@@ -491,6 +488,7 @@ public interface WebViewProvider {
          *
          * @param insets Insets to apply
          * @return The supplied insets with any applied insets consumed.
+         * @see View#onApplyWindowInsets(WindowInsets)
          */
         @SuppressWarnings("unused")
         @Nullable
@@ -499,8 +497,9 @@ public interface WebViewProvider {
         }
 
         /**
-         * @hide Only used by WebView.
+         * Only used by WebView.
          */
+        @Hide
         @SuppressWarnings("unused")
         @Nullable
         default PointerIcon onResolvePointerIcon(@NonNull MotionEvent event, int pointerIndex) {

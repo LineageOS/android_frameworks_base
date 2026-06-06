@@ -94,6 +94,23 @@ class DozingToLockscreenTransitionViewModelTest : SysuiTestCase() {
             backgroundViewAlpha.forEach { assertThat(it).isEqualTo(1f) }
         }
 
+    @Test
+    fun clockDozeAmount() =
+        testScope.runTest {
+            val clockDozeAmount by collectValues(underTest.clockDozeAmount)
+            repository.sendTransitionStep(step(0f, TransitionState.STARTED))
+            assertThat(clockDozeAmount[0]).isEqualTo(1f)
+
+            repository.sendTransitionStep(step(0.2f))
+            assertThat(clockDozeAmount[1]).isEqualTo(0.8f)
+
+            repository.sendTransitionStep(step(0.5f))
+            assertThat(clockDozeAmount[2]).isEqualTo(0.5f)
+
+            repository.sendTransitionStep(step(1f))
+            assertThat(clockDozeAmount[3]).isEqualTo(0f)
+        }
+
     private fun step(
         value: Float,
         state: TransitionState = TransitionState.RUNNING,

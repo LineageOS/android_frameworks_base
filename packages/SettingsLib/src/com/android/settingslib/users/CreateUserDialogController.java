@@ -19,7 +19,9 @@ package com.android.settingslib.users;
 import android.annotation.IntDef;
 import android.app.Activity;
 import android.app.Dialog;
+import android.app.settings.SettingsEnums;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -40,6 +42,7 @@ import com.android.internal.util.UserIcons;
 import com.android.settingslib.R;
 import com.android.settingslib.RestrictedLockUtils;
 import com.android.settingslib.RestrictedLockUtilsInternal;
+import com.android.settingslib.core.instrumentation.MetricsFeatureProvider;
 import com.android.settingslib.drawable.CircleFramedDrawable;
 import com.android.settingslib.utils.CustomDialogHelper;
 import com.android.settingslib.utils.ThreadUtils;
@@ -98,11 +101,20 @@ public class CreateUserDialogController {
     private boolean mWaitingForActivityResult;
     private NewUserData mSuccessCallback;
     private Runnable mCancelCallback;
+    private boolean mCanCreateAdminUser;
+    private boolean mCanEditUserInfo;
+    private MetricsFeatureProvider mMetricsFeatureProvider;
 
     private final String mFileAuthority;
 
     public CreateUserDialogController(String fileAuthority) {
         mFileAuthority = fileAuthority;
+        mMetricsFeatureProvider = new MetricsFeatureProvider();
+    }
+
+    @VisibleForTesting
+    void setMetricsFeatureProvider(MetricsFeatureProvider metricsFeatureProvider) {
+        mMetricsFeatureProvider = metricsFeatureProvider;
     }
 
     /**
@@ -125,6 +137,8 @@ public class CreateUserDialogController {
         mCancelCallback = null;
         mCachedDrawablePath = null;
         mCurrentState = INITIAL_DIALOG;
+        mCanCreateAdminUser = false;
+        mCanEditUserInfo = true;
     }
 
     /**
@@ -180,15 +194,21 @@ public class CreateUserDialogController {
      * Creates an add user dialog with option to set the user's name and photo and choose their
      * admin status.
      */
-    public Dialog createDialog(Activity activity,
-            @NonNull ActivityStarter activityStarter, boolean canCreateAdminUser,
-            NewUserData successCallback, Runnable cancelCallback) {
+    public Dialog createDialog(
+            Activity activity,
+            @NonNull ActivityStarter activityStarter,
+            boolean canCreateAdminUser,
+            boolean canEditUserInfo,
+            NewUserData successCallback,
+            Runnable cancelCallback) {
         mActivity = activity;
         mCustomDialogHelper = new CustomDialogHelper(activity);
         mSuccessCallback = successCallback;
         mCancelCallback = cancelCallback;
         mActivityStarter = activityStarter;
-        addCustomViews(canCreateAdminUser);
+        mCanCreateAdminUser = canCreateAdminUser;
+        mCanEditUserInfo = canEditUserInfo;
+        addCustomViews();
         mUserCreationDialog = mCustomDialogHelper.getDialog();
         updateLayout();
         mUserCreationDialog.setOnDismissListener(view -> finish());
@@ -197,23 +217,33 @@ public class CreateUserDialogController {
         return mUserCreationDialog;
     }
 
-    private void addCustomViews(boolean canCreateAdminUser) {
+    private void addCustomViews() {
         addGrantAdminView();
         addUserInfoEditView();
-        mCustomDialogHelper.setPositiveButton(R.string.next, view -> {
-            mCurrentState++;
-            if (mCurrentState == GRANT_ADMIN_DIALOG && !canCreateAdminUser) {
-                mCurrentState++;
-            }
-            updateLayout();
-        });
-        mCustomDialogHelper.setNegativeButton(R.string.back, view -> {
-            mCurrentState--;
-            if (mCurrentState == GRANT_ADMIN_DIALOG && !canCreateAdminUser) {
-                mCurrentState--;
-            }
-            updateLayout();
-        });
+        mCustomDialogHelper.setPositiveButton(
+                R.string.next,
+                view -> {
+                    mCurrentState++;
+                    if (mCurrentState == GRANT_ADMIN_DIALOG && !mCanCreateAdminUser) {
+                        mCurrentState++;
+                    }
+                    if (mCurrentState == EDIT_NAME_DIALOG && !mCanEditUserInfo) {
+                        mCurrentState++;
+                    }
+                    updateLayout();
+                });
+        mCustomDialogHelper.setNegativeButton(
+                R.string.back,
+                view -> {
+                    mCurrentState--;
+                    if (mCurrentState == EDIT_NAME_DIALOG && !mCanEditUserInfo) {
+                        mCurrentState--;
+                    }
+                    if (mCurrentState == GRANT_ADMIN_DIALOG && !mCanCreateAdminUser) {
+                        mCurrentState--;
+                    }
+                    updateLayout();
+                });
     }
 
     private void updateLayout() {
@@ -233,6 +263,8 @@ public class CreateUserDialogController {
                             KEY_ADD_USER_LONG_MESSAGE_DISPLAYED,
                             true).apply();
                 }
+                final int initialButtonResId =
+                        !mCanCreateAdminUser && !mCanEditUserInfo ? R.string.done : R.string.next;
                 Drawable icon = mActivity.getDrawable(R.drawable.ic_person_add);
                 mCustomDialogHelper.setVisibility(mCustomDialogHelper.ICON, true)
                         .setVisibility(mCustomDialogHelper.MESSAGE, true)
@@ -241,12 +273,13 @@ public class CreateUserDialogController {
                         .setTitle(R.string.user_add_user_title)
                         .setMessage(messageResId)
                         .setNegativeButtonText(R.string.cancel)
-                        .setPositiveButtonText(R.string.next);
+                        .setPositiveButtonText(initialButtonResId);
                 focus();
                 break;
             case GRANT_ADMIN_DIALOG:
                 mEditUserInfoView.setVisibility(View.GONE);
                 mGrantAdminView.setVisibility(View.VISIBLE);
+                final int grantAdminButtonResId = !mCanEditUserInfo ? R.string.done : R.string.next;
                 mCustomDialogHelper
                         .setVisibility(mCustomDialogHelper.ICON, true)
                         .setVisibility(mCustomDialogHelper.MESSAGE, true)
@@ -254,7 +287,7 @@ public class CreateUserDialogController {
                         .setTitle(R.string.user_grant_admin_title)
                         .setMessage(R.string.user_grant_admin_message)
                         .setNegativeButtonText(R.string.back)
-                        .setPositiveButtonText(R.string.next);
+                        .setPositiveButtonText(grantAdminButtonResId);
                 focus();
                 if (mIsAdmin == null) {
                     mCustomDialogHelper.setButtonEnabled(false);
@@ -361,6 +394,9 @@ public class CreateUserDialogController {
         radioGroup.setOnCheckedChangeListener((group, checkedId) -> {
                     mCustomDialogHelper.setButtonEnabled(true);
                     mIsAdmin = checkedId == R.id.grant_admin_yes;
+                    mMetricsFeatureProvider.action(mActivity, mIsAdmin
+                            ? SettingsEnums.ACTION_GRANT_ADMIN_FROM_SETTINGS_CREATION_DIALOG
+                            : SettingsEnums.ACTION_NOT_GRANT_ADMIN_FROM_SETTINGS_CREATION_DIALOG);
                 }
         );
         if (Boolean.TRUE.equals(mIsAdmin)) {
@@ -392,6 +428,13 @@ public class CreateUserDialogController {
 
     public boolean isActive() {
         return mCustomDialogHelper != null && mCustomDialogHelper.getDialog() != null;
+    }
+
+    /**
+     * Checks if the provided dialog is the one managed by this controller.
+     */
+    public boolean isThisDialog(DialogInterface dialog) {
+        return mUserCreationDialog != null && mUserCreationDialog == dialog;
     }
 
     void focus() {

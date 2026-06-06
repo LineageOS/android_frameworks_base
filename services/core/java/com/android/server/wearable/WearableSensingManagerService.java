@@ -16,6 +16,7 @@
 
 package com.android.server.wearable;
 
+import static android.app.privatecompute.flags.Flags.enablePccWearableSensingService;
 import static android.provider.DeviceConfig.NAMESPACE_WEARABLE_SENSING;
 
 import android.Manifest;
@@ -47,6 +48,7 @@ import android.text.TextUtils;
 import android.util.Slog;
 
 import com.android.internal.R;
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.DumpUtils;
 import com.android.server.SystemService;
@@ -178,9 +180,16 @@ public class WearableSensingManagerService
         Slog.d(TAG, "onServicePackageRestartedLocked.");
     }
 
+    @GuardedBy("mLock")
     @Override
     protected void onServicePackageUpdatedLocked(@UserIdInt int userId) {
         Slog.d(TAG, "onServicePackageUpdatedLocked.");
+        if (enablePccWearableSensingService()) {
+            WearableSensingManagerPerUserService service = getServiceForUserLocked(userId);
+            if (service != null) {
+                service.onPackageUpdated();
+            }
+        }
     }
 
     @Override
@@ -299,6 +308,29 @@ public class WearableSensingManagerService
                                 WearableSensingDataRequest.getRateLimit(),
                                 WearableSensingDataRequest.getRateLimitWindowSize())
                         .build();
+    }
+
+    void setMinimumRequiredUptimeMs(@UserIdInt int userId, long minimumRequiredUptimeMs) {
+        synchronized (mLock) {
+            final WearableSensingManagerPerUserService mService = getServiceForUserLocked(userId);
+            if (mService != null) {
+                mService.setMinimumRequiredUptimeMs(minimumRequiredUptimeMs);
+            } else {
+                Slog.w(TAG, "Service not available.");
+            }
+        }
+    }
+
+    void resetMinimumRequiredUptimeMs(@UserIdInt int userId) {
+        synchronized (mLock) {
+            final WearableSensingManagerPerUserService mService = getServiceForUserLocked(userId);
+            if (mService != null) {
+                mService.setMinimumRequiredUptimeMs(
+                        RemoteWearableSensingService.DEFAULT_MINIMUM_REQUIRED_UPTIME_MS);
+            } else {
+                Slog.w(TAG, "Service not available.");
+            }
+        }
     }
 
     private DataRequestObserverContext getDataRequestObserverContext(
@@ -686,10 +718,6 @@ public class WearableSensingManagerService
 
         @Override
         protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
-            if (!Flags.enableWearableSensingManagerServiceDump()) {
-                return;
-            }
-
             if (!DumpUtils.checkDumpPermission(mContext, TAG, pw)) {
                 return;
             }

@@ -21,6 +21,7 @@ import static android.Manifest.permission.READ_DROPBOX_DATA;
 
 import android.annotation.BytesLong;
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -62,7 +63,7 @@ public class DropBoxManager {
     @UnsupportedAppUsage
     private final IDropBoxManagerService mService;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "IS_" }, value = { IS_EMPTY, IS_TEXT, IS_GZIPPED })
     @Retention(RetentionPolicy.SOURCE)
     public @interface Flags {}
@@ -301,7 +302,7 @@ public class DropBoxManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     public DropBoxManager(Context context, IDropBoxManagerService service) {
         mContext = context;
         mService = service;
@@ -381,6 +382,27 @@ public class DropBoxManager {
     public boolean isTagEnabled(String tag) {
         try {
             return mService.isTagEnabled(tag);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Checks any denylists (set in system settings) to see whether a certain
+     * tag and exception type is allowed.  Entries with disabled tags and/or exception types will be
+     * dropped immediately, so you can save the work of actually constructing and sending the data.
+     *
+     * @param tag that would be used in {@link #addText} or {@link #addFile}
+     * @param exceptionClassName an optional exception class name corresponding to any possible
+     *     {@link ApplicationErrorReport$CrashInfo#exceptionClassName}) association for an entry
+     * @return whether events with that tag would be accepted
+     * <p class="note">This is intended only for internal use as a way of selectively allowing an
+     * explicit subset of error types that may normally be disabled by default.
+     */
+    @Hide
+    public boolean isTagEnabled(String tag, @Nullable String exceptionClassName) {
+        try {
+            return mService.isTagEnabledWithException(tag, exceptionClassName);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

@@ -21,6 +21,8 @@ import static android.app.StatusBarManager.DISABLE_NONE;
 import static android.inputmethodservice.InputMethodService.BACK_DISPOSITION_DEFAULT;
 import static android.view.Display.INVALID_DISPLAY;
 
+import android.agenticon.AgentTaskUpdate;
+import com.android.internal.statusbar.IAgentTaskCallback;
 import android.annotation.Nullable;
 import android.app.ITransientNotificationCallback;
 import android.app.StatusBarManager;
@@ -28,6 +30,7 @@ import android.app.StatusBarManager.Disable2Flags;
 import android.app.StatusBarManager.DisableFlags;
 import android.app.StatusBarManager.WindowType;
 import android.app.StatusBarManager.WindowVisibleState;
+import android.app.motioncues.MotionCuesSettings;
 import android.content.ComponentName;
 import android.content.Context;
 import android.graphics.drawable.Icon;
@@ -115,7 +118,7 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_EXPAND_SETTINGS                   = 5 << MSG_SHIFT;
     private static final int MSG_SYSTEM_BAR_CHANGED                = 6 << MSG_SHIFT;
     private static final int MSG_DISPLAY_ADD_SYSTEM_DECORATIONS    = 7 << MSG_SHIFT;
-    private static final int MSG_SHOW_IME_BUTTON                   = 8 << MSG_SHIFT;
+    private static final int MSG_SET_IME_WINDOW_STATUS             = 8 << MSG_SHIFT;
     private static final int MSG_TOGGLE_RECENT_APPS                = 9 << MSG_SHIFT;
     private static final int MSG_PRELOAD_RECENT_APPS               = 10 << MSG_SHIFT;
     private static final int MSG_CANCEL_PRELOAD_RECENT_APPS        = 11 << MSG_SHIFT;
@@ -138,7 +141,7 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_APP_TRANSITION_FINISHED           = 31 << MSG_SHIFT;
     private static final int MSG_DISMISS_KEYBOARD_SHORTCUTS        = 32 << MSG_SHIFT;
     private static final int MSG_HANDLE_SYSTEM_KEY                 = 33 << MSG_SHIFT;
-    private static final int MSG_SHOW_GLOBAL_ACTIONS               = 34 << MSG_SHIFT;
+    private static final int MSG_SHOW_OR_HIDE_GLOBAL_ACTIONS       = 34 << MSG_SHIFT;
     private static final int MSG_TOGGLE_NOTIFICATION_PANEL         = 35 << MSG_SHIFT;
     private static final int MSG_SHOW_SHUTDOWN_UI                  = 36 << MSG_SHIFT;
     private static final int MSG_SET_TOP_APP_HIDES_STATUS_BAR      = 37 << MSG_SHIFT;
@@ -189,6 +192,12 @@ public class CommandQueue extends IStatusBar.Stub implements
     private static final int MSG_WALLET_ACTION_LAUNCH_GESTURE = 83 << MSG_SHIFT;
     private static final int MSG_DISPLAY_REMOVE_SYSTEM_DECORATIONS = 85 << MSG_SHIFT;
     private static final int MSG_DISABLE_ALL  = 86 << MSG_SHIFT;
+    private static final int MSG_SHOW_GLOBAL_ACTIONS = 87 << MSG_SHIFT;
+    private static final int MSG_START_MOTION_CUES = 88 << MSG_SHIFT;
+    private static final int MSG_END_MOTION_CUES = 89 << MSG_SHIFT;
+    private static final int MSG_ON_DISPLAY_INFO_CHANGED = 90 << MSG_SHIFT;
+    private static final int MSG_ON_CONFIGURATION_CHANGED = 91 << MSG_SHIFT;
+    private static final int MSG_SET_AGENT_TASK = 92 << MSG_SHIFT;
 
     public static final int FLAG_EXCLUDE_NONE = 0;
     public static final int FLAG_EXCLUDE_SEARCH_PANEL = 1 << 0;
@@ -279,13 +288,14 @@ public class CommandQueue extends IStatusBar.Stub implements
         /**
          * Sets the new IME window status.
          *
-         * @param displayId The id of the display to which the IME is bound.
-         * @param vis The IME window visibility.
-         * @param backDisposition The IME back disposition mode.
-         * @param showImeSwitcher Whether the IME Switcher button should be shown.
+         * @param displayId             The ID of the display where the IME should be shown.
+         * @param vis                   The IME window visibility.
+         * @param backDisposition       The IME back disposition mode.
+         * @param showImeSwitcherButton Whether the IME Switcher button should be shown when the IME
+         *                              is shown.
          */
         default void setImeWindowStatus(int displayId, @ImeWindowVisibility int vis,
-                @BackDispositionMode int backDisposition, boolean showImeSwitcher) { }
+                @BackDispositionMode int backDisposition, boolean showImeSwitcherButton) { }
         default void showRecentApps(boolean triggeredFromAltTab) { }
         default void hideRecentApps(boolean triggeredFromAltTab, boolean triggeredFromHomeKey) { }
         default void toggleTaskbar() { }
@@ -378,6 +388,7 @@ public class CommandQueue extends IStatusBar.Stub implements
         default void showPinningEnterExitToast(boolean entering) { }
         default void showPinningEscapeToast() { }
         default void handleShowGlobalActionsMenu() { }
+        default void handleShowOrHideGlobalActionsMenu() { }
         default void handleShowShutdownUi(boolean isReboot, String reason) { }
 
         default void showWirelessChargingAnimation(int batteryLevel) {  }
@@ -439,7 +450,7 @@ public class CommandQueue extends IStatusBar.Stub implements
         /**
          * @see IStatusBar#onRecentsAnimationStateChanged(boolean)
          */
-        default void onRecentsAnimationStateChanged(boolean running) { }
+        default void onRecentsAnimationStateChanged(int displayId, boolean running) { }
 
         /**
          * @see IStatusBar#onSystemBarAttributesChanged
@@ -576,8 +587,8 @@ public class CommandQueue extends IStatusBar.Stub implements
         /**
          * @see IStatusBar#showMediaOutputSwitcher
          */
-        default void showMediaOutputSwitcher(String packageName, UserHandle userHandle,
-                @Nullable MediaSession.Token sessionToken) {}
+        default void showMediaOutputSwitcher(@NonNull String packageName,
+                @NonNull UserHandle userHandle, @Nullable MediaSession.Token sessionToken) {}
 
         /**
          * @see IStatusBar#confirmImmersivePrompt
@@ -594,6 +605,33 @@ public class CommandQueue extends IStatusBar.Stub implements
          * @see IStatusBar#moveFocusedTaskToDesktop(int)
          */
         default void moveFocusedTaskToDesktop(int displayId) {}
+
+        /**
+         * @see IStatusBar#startMotionCuesSession(ComponentName, int, MotionCuesSettings)
+         */
+        default void startMotionCuesSession(
+                ComponentName componentName, int userId, MotionCuesSettings motionCuesSettings) {}
+
+        /**
+         * @see IStatusBar#endMotionCuesSession()
+         */
+        default void endMotionCuesSession() {}
+
+        /**
+         * @see IStatusBar#onDisplayInfoChanged()
+         */
+        default void onDisplayInfoChanged() {}
+
+        /**
+         * @see IStatusBar#onConfigurationChanged()
+         */
+        default void onConfigurationChanged() {}
+
+        /**
+         * @see IStatusBar#setAgentTask(AgentTaskUpdate, IAgentTaskCallback, String, int)
+         */
+        default void setAgentTask(AgentTaskUpdate request, IAgentTaskCallback callback,
+                String packageName, int userId) {}
     }
 
     @VisibleForTesting
@@ -792,16 +830,15 @@ public class CommandQueue extends IStatusBar.Stub implements
 
     @Override
     public void setImeWindowStatus(int displayId, @ImeWindowVisibility int vis,
-            @BackDispositionMode int backDisposition, boolean showImeSwitcher) {
+            @BackDispositionMode int backDisposition, boolean showImeSwitcherButton) {
         synchronized (mLock) {
-            mHandler.removeMessages(MSG_SHOW_IME_BUTTON);
-            SomeArgs args = SomeArgs.obtain();
+            mHandler.removeMessages(MSG_SET_IME_WINDOW_STATUS);
+            final SomeArgs args = SomeArgs.obtain();
             args.argi1 = displayId;
             args.argi2 = vis;
             args.argi3 = backDisposition;
-            args.argi4 = showImeSwitcher ? 1 : 0;
-            Message m = mHandler.obtainMessage(MSG_SHOW_IME_BUTTON, args);
-            m.sendToTarget();
+            args.argi4 = showImeSwitcherButton ? 1 : 0;
+            mHandler.obtainMessage(MSG_SET_IME_WINDOW_STATUS, args).sendToTarget();
         }
     }
 
@@ -1081,9 +1118,20 @@ public class CommandQueue extends IStatusBar.Stub implements
 
     @Override
     public void showGlobalActionsMenu() {
+        if (!android.app.Flags.statusbarApiShowPowerMenu()) {
+            return;
+        }
         synchronized (mLock) {
             mHandler.removeMessages(MSG_SHOW_GLOBAL_ACTIONS);
             mHandler.obtainMessage(MSG_SHOW_GLOBAL_ACTIONS).sendToTarget();
+        }
+    }
+
+    @Override
+    public void showOrHideGlobalActionsMenu() {
+        synchronized (mLock) {
+            mHandler.removeMessages(MSG_SHOW_OR_HIDE_GLOBAL_ACTIONS);
+            mHandler.obtainMessage(MSG_SHOW_OR_HIDE_GLOBAL_ACTIONS).sendToTarget();
         }
     }
 
@@ -1236,9 +1284,10 @@ public class CommandQueue extends IStatusBar.Stub implements
     }
 
     // This was previously called from WM, but is now called from WMShell
-    public void onRecentsAnimationStateChanged(boolean running) {
+    public void onRecentsAnimationStateChanged(int displayId, boolean running) {
         synchronized (mLock) {
-            mHandler.obtainMessage(MSG_RECENTS_ANIMATION_STATE_CHANGED, running ? 1 : 0, 0)
+            mHandler.obtainMessage(
+                            MSG_RECENTS_ANIMATION_STATE_CHANGED, displayId, running ? 1 : 0, 0)
                     .sendToTarget();
         }
     }
@@ -1267,13 +1316,12 @@ public class CommandQueue extends IStatusBar.Stub implements
         }
     }
 
-    private void handleShowImeButton(int displayId, @ImeWindowVisibility int vis,
-            @BackDispositionMode int backDisposition, boolean showImeSwitcher) {
+    private void handleSetImeWindowStatus(int displayId, @ImeWindowVisibility int vis,
+            @BackDispositionMode int backDisposition, boolean showImeSwitcherButton) {
         if (displayId == INVALID_DISPLAY) return;
 
         boolean isConcurrentMultiUserModeEnabled = UserManager.isVisibleBackgroundUsersEnabled()
-                && mContext.getResources().getBoolean(android.R.bool.config_perDisplayFocusEnabled)
-                && android.view.inputmethod.Flags.concurrentInputMethods();
+                && mContext.getResources().getBoolean(android.R.bool.config_perDisplayFocusEnabled);
 
         if (!isConcurrentMultiUserModeEnabled
                 && mLastUpdatedImeDisplayId != displayId
@@ -1283,7 +1331,7 @@ public class CommandQueue extends IStatusBar.Stub implements
             sendImeNotVisibleStatusForPrevNavBar();
         }
         for (Callbacks callback : mCallbacks) {
-            callback.setImeWindowStatus(displayId, vis, backDisposition, showImeSwitcher);
+            callback.setImeWindowStatus(displayId, vis, backDisposition, showImeSwitcherButton);
         }
         mLastUpdatedImeDisplayId = displayId;
     }
@@ -1291,7 +1339,7 @@ public class CommandQueue extends IStatusBar.Stub implements
     private void sendImeNotVisibleStatusForPrevNavBar() {
         for (Callbacks callback : mCallbacks) {
             callback.setImeWindowStatus(mLastUpdatedImeDisplayId, 0 /* vis */,
-                    BACK_DISPOSITION_DEFAULT, false /* showImeSwitcher */);
+                    BACK_DISPOSITION_DEFAULT, false /* showImeSwitcherButton */);
         }
     }
 
@@ -1458,7 +1506,7 @@ public class CommandQueue extends IStatusBar.Stub implements
         }
     }
     @Override
-    public void showMediaOutputSwitcher(String packageName, UserHandle userHandle,
+    public void showMediaOutputSwitcher(@NonNull String packageName, @NonNull UserHandle userHandle,
             @Nullable MediaSession.Token sessionToken) {
         int callingUid = Binder.getCallingUid();
         if (callingUid != 0 && callingUid != Process.SYSTEM_UID) {
@@ -1550,6 +1598,44 @@ public class CommandQueue extends IStatusBar.Stub implements
         mHandler.obtainMessage(MSG_ENTER_DESKTOP, args).sendToTarget();
     }
 
+    @Override
+    public void startMotionCuesSession(
+            ComponentName componentName, int userId, MotionCuesSettings motionCuesSettings)
+            throws RemoteException {
+        SomeArgs args = SomeArgs.obtain();
+        args.arg1 = componentName;
+        args.arg2 = userId;
+        args.arg3 = motionCuesSettings;
+        mHandler.obtainMessage(MSG_START_MOTION_CUES, args).sendToTarget();
+    }
+
+    @Override
+    public void endMotionCuesSession() throws RemoteException {
+        mHandler.obtainMessage(MSG_END_MOTION_CUES).sendToTarget();
+    }
+
+    @Override
+    public void onDisplayInfoChanged() throws RemoteException {
+        mHandler.obtainMessage(MSG_ON_DISPLAY_INFO_CHANGED).sendToTarget();
+    }
+
+    @Override
+    public void onConfigurationChanged() throws RemoteException {
+        mHandler.obtainMessage(MSG_ON_CONFIGURATION_CHANGED).sendToTarget();
+    }
+
+    @Override
+    public void setAgentTask(AgentTaskUpdate request, IAgentTaskCallback callback,
+            String packageName, int userId) {
+        synchronized (mLock) {
+            final SomeArgs args = SomeArgs.obtain();
+            args.arg1 = request;
+            args.arg2 = callback;
+            args.arg3 = packageName;
+            args.argi1 = userId;
+            mHandler.obtainMessage(MSG_SET_AGENT_TASK, args).sendToTarget();
+        }
+    }
 
     private final class H extends Handler {
         private H(Looper l) {
@@ -1622,11 +1708,12 @@ public class CommandQueue extends IStatusBar.Stub implements
                         callback.toggleQuickSettingsPanel();
                     }
                     break;
-                case MSG_SHOW_IME_BUTTON:
+                case MSG_SET_IME_WINDOW_STATUS:
                     args = (SomeArgs) msg.obj;
-                    handleShowImeButton(args.argi1 /* displayId */,
+                    handleSetImeWindowStatus(args.argi1 /* displayId */,
                             args.argi2 /* vis */, args.argi3 /* backDisposition */,
-                            args.argi4 != 0 /* showImeSwitcher */);
+                            args.argi4 != 0 /* showImeSwitcherButton */);
+                    args.recycle();
                     break;
                 case MSG_SHOW_RECENT_APPS:
                     for (Callbacks callback : mCallbacks) {
@@ -1769,6 +1856,11 @@ public class CommandQueue extends IStatusBar.Stub implements
                         callback.handleShowGlobalActionsMenu();
                     }
                     break;
+                case MSG_SHOW_OR_HIDE_GLOBAL_ACTIONS:
+                    for (Callbacks callback : mCallbacks) {
+                        callback.handleShowOrHideGlobalActionsMenu();
+                    }
+                    break;
                 case MSG_SHOW_SHUTDOWN_UI:
                     for (Callbacks callback : mCallbacks) {
                         callback.handleShowShutdownUi(msg.arg1 != 0, (String) msg.obj);
@@ -1881,7 +1973,7 @@ public class CommandQueue extends IStatusBar.Stub implements
                     break;
                 case MSG_RECENTS_ANIMATION_STATE_CHANGED:
                     for (Callbacks callback : mCallbacks) {
-                        callback.onRecentsAnimationStateChanged(msg.arg1 > 0);
+                        callback.onRecentsAnimationStateChanged(msg.arg1, msg.arg2 > 0);
                     }
                     break;
                 case MSG_SYSTEM_BAR_CHANGED:
@@ -2091,6 +2183,43 @@ public class CommandQueue extends IStatusBar.Stub implements
                     for (Callbacks callback : mCallbacks) {
                         callback.moveFocusedTaskToDesktop(displayId);
                     }
+                    break;
+                }
+                case MSG_START_MOTION_CUES:
+                    args = (SomeArgs) msg.obj;
+                    ComponentName motionCuesComponentName = (ComponentName) args.arg1;
+                    int userId = (int) args.arg2;
+                    MotionCuesSettings motionCuesSettings = (MotionCuesSettings) args.arg3;
+                    for (Callbacks callback : mCallbacks) {
+                        callback.startMotionCuesSession(
+                                motionCuesComponentName, userId, motionCuesSettings);
+                    }
+                    break;
+                case MSG_END_MOTION_CUES:
+                    for (Callbacks callback : mCallbacks) {
+                        callback.endMotionCuesSession();
+                    }
+                    break;
+                case MSG_ON_DISPLAY_INFO_CHANGED:
+                    for (Callbacks callback : mCallbacks) {
+                        callback.onDisplayInfoChanged();
+                    }
+                    break;
+                case MSG_ON_CONFIGURATION_CHANGED:
+                    for (Callbacks callback : mCallbacks) {
+                        callback.onConfigurationChanged();
+                    }
+                    break;
+                case MSG_SET_AGENT_TASK: {
+                    args = (SomeArgs) msg.obj;
+                    AgentTaskUpdate request = (AgentTaskUpdate) args.arg1;
+                    IAgentTaskCallback callback = (IAgentTaskCallback) args.arg2;
+                    String agentPackageName = (String) args.arg3;
+                    int agentUserId = args.argi1;
+                    for (Callbacks cb : mCallbacks) {
+                        cb.setAgentTask(request, callback, agentPackageName, agentUserId);
+                    }
+                    args.recycle();
                     break;
                 }
             }

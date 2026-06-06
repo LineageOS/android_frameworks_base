@@ -16,6 +16,7 @@
 
 package android.service.controls.actions;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -67,8 +68,8 @@ public final class ModeAction extends ControlAction {
 
     /**
      * @param b
-     * @hide
      */
+    @Hide
     ModeAction(Bundle b) {
         super(b);
         mNewMode = b.getInt(KEY_MODE);
@@ -76,8 +77,8 @@ public final class ModeAction extends ControlAction {
 
     /**
      * @return
-     * @hide
      */
+    @Hide
     @Override
     @NonNull
     Bundle getDataBundle() {

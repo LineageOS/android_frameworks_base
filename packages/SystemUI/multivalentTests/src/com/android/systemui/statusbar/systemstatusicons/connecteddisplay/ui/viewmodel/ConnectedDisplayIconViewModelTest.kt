@@ -16,8 +16,6 @@
 
 package com.android.systemui.statusbar.systemstatusicons.connecteddisplay.ui.viewmodel
 
-import android.content.testableContext
-import android.platform.test.annotations.EnableFlags
 import android.view.Display
 import android.view.Display.FLAG_SECURE
 import android.view.Display.TYPE_EXTERNAL
@@ -29,11 +27,9 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.display.data.repository.display
 import com.android.systemui.display.data.repository.displayRepository
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
+import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
@@ -43,15 +39,12 @@ import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(SystemStatusIconsInCompose.FLAG_NAME)
+@EnableSystemStatusIconsInCompose
 class ConnectedDisplayIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
-    private val underTest =
-        kosmos.connectedDisplayIconViewModelFactory.create(kosmos.testableContext).apply {
-            activateIn(kosmos.testScope)
-        }
+    private val underTest = kosmos.connectedDisplayIconViewModel
 
     @Before
     fun setUp() = runBlocking { kosmos.displayRepository.removeDisplay(Display.DEFAULT_DISPLAY) }
@@ -100,7 +93,7 @@ class ConnectedDisplayIconViewModelTest : SysuiTestCase() {
     companion object {
         private val expectedConnectedDisplayIcon =
             Icon.Resource(
-                res = R.drawable.stat_sys_connected_display,
+                resId = R.drawable.stat_sys_connected_display,
                 contentDescription =
                     ContentDescription.Resource(R.string.connected_display_icon_desc),
             )

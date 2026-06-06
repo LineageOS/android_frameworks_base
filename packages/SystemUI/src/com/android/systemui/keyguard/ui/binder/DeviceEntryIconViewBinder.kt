@@ -19,16 +19,18 @@ package com.android.systemui.keyguard.ui.binder
 
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
-import android.util.Log
 import android.util.StateSet
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.core.view.doOnDetach
 import androidx.core.view.isInvisible
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.internal.graphics.drawable.BackgroundBlurDrawable
+import com.android.keyguard.logging.DeviceEntryIconLogger
 import com.android.systemui.Flags
 import com.android.systemui.common.ui.view.TouchHandlingView
 import com.android.systemui.keyguard.ui.view.DeviceEntryIconView
@@ -38,10 +40,13 @@ import com.android.systemui.keyguard.ui.viewmodel.DeviceEntryIconViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.plugins.FalsingManager
 import com.android.systemui.res.R
+import com.android.systemui.shared.system.BlurUtils.isLockscreenBlurEnabled
 import com.android.systemui.statusbar.VibratorHelper
 import com.android.systemui.util.kotlin.DisposableHandles
+import com.android.systemui.window.domain.interactor.WindowRootViewBlurInteractor
 import com.google.android.msdl.data.model.MSDLToken
 import com.google.android.msdl.domain.MSDLPlayer
+import kotlin.math.min
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DisposableHandle
@@ -61,6 +66,7 @@ object DeviceEntryIconViewBinder {
     fun bind(
         applicationScope: CoroutineScope,
         mainImmediateDispatcher: CoroutineDispatcher,
+        windowRootViewBlurInteractor: WindowRootViewBlurInteractor,
         view: DeviceEntryIconView,
         viewModel: DeviceEntryIconViewModel,
         fgViewModel: DeviceEntryForegroundViewModel,
@@ -68,6 +74,7 @@ object DeviceEntryIconViewBinder {
         falsingManager: FalsingManager,
         vibratorHelper: VibratorHelper,
         msdlPlayer: MSDLPlayer,
+        logger: DeviceEntryIconLogger,
         overrideColor: Color? = null,
     ): DisposableHandle {
         val disposables = DisposableHandles()
@@ -76,19 +83,11 @@ object DeviceEntryIconViewBinder {
         val bgView = view.bgView
         touchHandlingView.listener =
             object : TouchHandlingView.Listener {
-                override fun onLongPressDetected(
-                    view: View,
-                    x: Int,
-                    y: Int,
-                    isA11yAction: Boolean,
-                ) {
-                    if (
-                        !isA11yAction && falsingManager.isFalseLongTap(FalsingManager.LOW_PENALTY)
-                    ) {
-                        Log.d(
-                            TAG,
-                            "Long press rejected because it is not a11yAction " +
-                                "and it is a falseLongTap",
+                override fun onLongPressDetected(view: View, x: Int, y: Int) {
+                    if (falsingManager.isFalseLongTap(FalsingManager.LOW_PENALTY)) {
+                        logger.d(
+                            "Long press rejected because it is not a11yAction and it is" +
+                                "a falseLongTap"
                         )
                         return
                     }
@@ -99,6 +98,31 @@ object DeviceEntryIconViewBinder {
                         view.clearFocus()
                         view.clearAccessibilityFocus()
                         viewModel.onUserInteraction()
+                    }
+                }
+            }
+        val layoutChangeListener =
+            View.OnLayoutChangeListener {
+                v,
+                left,
+                top,
+                right,
+                bottom,
+                oldLeft,
+                oldTop,
+                oldRight,
+                oldBottom ->
+                val width = right - left
+                val height = bottom - top
+                if (height <= 0 || width <= 0) {
+                    return@OnLayoutChangeListener
+                }
+                if (height == oldBottom - oldTop && width == oldLeft - oldRight) {
+                    return@OnLayoutChangeListener
+                }
+                v?.background?.let {
+                    if (it is BackgroundBlurDrawable) {
+                        it.setCornerRadius(min(height, width).toFloat() / 2f)
                     }
                 }
             }
@@ -137,12 +161,14 @@ object DeviceEntryIconViewBinder {
                 repeatOnLifecycle(Lifecycle.State.CREATED) {
                     launch("$TAG#viewModel.isVisible") {
                         viewModel.isVisible.collect { isVisible ->
+                            logger.logDeviceEntryIconIsClickable(isVisible)
                             touchHandlingView.isInvisible = !isVisible
                             view.isClickable = isVisible
                         }
                     }
                     launch("$TAG#viewModel.isLongPressEnabled") {
                         viewModel.isLongPressEnabled.collect { isEnabled ->
+                            logger.logDeviceEntryIconIsLongPressEnabled(isEnabled)
                             touchHandlingView.setLongPressHandlingEnabled(isEnabled)
                         }
                     }
@@ -216,11 +242,11 @@ object DeviceEntryIconViewBinder {
             fgIconView.repeatWhenAttached {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
                     // Start with an empty state
-                    Log.d(TAG, "Initializing device entry fgIconView")
+                    logger.d("Initializing device entry fgIconView")
                     fgIconView.setImageState(StateSet.NOTHING, /* merge */ false)
                     launch("$TAG#fpIconView.viewModel") {
                         fgViewModel.viewModel.collect { viewModel ->
-                            Log.d(TAG, "Updating device entry icon image state $viewModel")
+                            logger.logUpdateDeviceEntryIconImageState(viewModel)
                             if (viewModel.type.contentDescriptionResId != -1) {
                                 fgIconView.contentDescription =
                                     fgIconView.resources.getString(
@@ -254,9 +280,62 @@ object DeviceEntryIconViewBinder {
                     launch("$TAG#bgViewModel.alpha") {
                         bgViewModel.alpha.collect { alpha -> bgView.alpha = alpha }
                     }
+
                     launch("$TAG#bgViewModel.color") {
                         bgViewModel.color.collect { color ->
                             bgView.imageTintList = ColorStateList.valueOf(color)
+                        }
+                    }
+
+                    if (isLockscreenBlurEnabled()) {
+                        bgView.background =
+                            bgView.viewRootImpl.createBackgroundBlurDrawable().apply {
+                                setBlurRadius(
+                                    bgView.context.resources.getDimensionPixelOffset(
+                                        R.dimen.fingerprint_icon_blur_radius
+                                    )
+                                )
+                                // Alpha blending doesn't work correctly with the default.
+                                // Seems like the default mode is revealing content behind
+                                // and without a fully opaque blur surface, it's not fading
+                                // out blur correctly transitioning to for example bouncer.
+                                setXfermode(null)
+                                setVisible(false, false)
+                            }
+                        bgView.addOnLayoutChangeListener(layoutChangeListener)
+                        bgView.doOnDetach {
+                            bgView.removeOnLayoutChangeListener(layoutChangeListener)
+                        }
+
+                        launch("$TAG#windowRootViewBlurInteractor.isBlurCurrentlySupported") {
+                            windowRootViewBlurInteractor.isBlurCurrentlySupported.collect {
+                                isSupported ->
+                                bgView.background?.setVisible(isSupported, false)
+                            }
+                        }
+
+                        launch("$TAG#bgViewModel.blurDrawableAlpha") {
+                            bgViewModel.blurDrawableAlpha.collect { blurDrawableAlpha ->
+                                val needsToRefresh =
+                                    blurDrawableAlpha > 0 && bgView.background?.alpha == 0
+                                bgView.background?.alpha = (255 * blurDrawableAlpha).toInt()
+                                if (needsToRefresh) {
+                                    // Force setting bounds so that BackgroundBlurDrawable to
+                                    // retrieve the view position and triggers its internal
+                                    // position update listener to get the render node bounds
+                                    // to send to SF. Without this, the position update
+                                    // listener stops listening when alpha is set to 0.
+                                    // Without any redraw that involves a position update,
+                                    // (view.invalidate() doesn't work), the internal bounds
+                                    // don't get updated.
+                                    bgView.background?.setBounds(
+                                        0,
+                                        0,
+                                        bgView.width,
+                                        bgView.height,
+                                    )
+                                }
+                            }
                         }
                     }
                 }

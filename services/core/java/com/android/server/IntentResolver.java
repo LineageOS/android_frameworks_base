@@ -18,6 +18,7 @@ package com.android.server;
 
 import static android.permission.flags.Flags.ignoreProcessText;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -48,9 +49,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
-/**
- * {@hide}
- */
+@Hide
 public abstract class IntentResolver<F, R extends Object> {
     final private static String TAG = "IntentResolver";
     final private static boolean DEBUG = false;
@@ -923,7 +922,7 @@ public abstract class IntentResolver<F, R extends Object> {
     /**
      * Rather than refactoring the entire class, this allows the input {@link F} to be a type
      * other than {@link IntentFilter}, transforming it whenever necessary. It is valid to use
-     * {@link IntentFilter} directly as {@link F} and just return {@param input}.
+     * {@link IntentFilter} directly as {@link F} and just return {@code input}.
      */
     protected abstract IntentFilter getIntentFilter(@NonNull F input);
 }

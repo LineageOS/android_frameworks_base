@@ -16,6 +16,7 @@
 
 package com.android.server.locksettings.recoverablekeystore;
 
+import android.annotation.Hide;
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.os.RemoteException;
@@ -62,9 +63,8 @@ import javax.crypto.spec.GCMParameterSpec;
  * </ul>
  *
  * <p>Both entries are enabled only for AES/GCM/NoPadding Cipher algorithm.
- *
- * @hide
  */
+@Hide
 public class PlatformKeyManager {
     static final int MIN_GENERATION_ID_FOR_UNLOCKED_DEVICE_REQUIRED = 1001000;
 
@@ -92,9 +92,8 @@ public class PlatformKeyManager {
      * @throws KeyStoreException if failed to initialize AndroidKeyStore.
      * @throws NoSuchAlgorithmException if AES is unavailable - should never happen.
      * @throws SecurityException if the caller does not have permission to write to /data/system.
-     *
-     * @hide
      */
+    @Hide
     public static PlatformKeyManager getInstance(Context context, RecoverableKeyStoreDb database)
             throws KeyStoreException, NoSuchAlgorithmException {
         return new PlatformKeyManager(
@@ -119,9 +118,8 @@ public class PlatformKeyManager {
      * screen). Returns -1 if no key has been generated yet.
      *
      * @param userId The ID of the user to whose lock screen the platform key must be bound.
-     *
-     * @hide
      */
+    @Hide
     public int getGenerationId(int userId) {
         return mDatabase.getPlatformKeyGenerationId(userId);
     }
@@ -131,9 +129,8 @@ public class PlatformKeyManager {
      * device is locked.
      *
      * @param userId The ID of the user to whose lock screen the platform key must be bound.
-     *
-     * @hide
      */
+    @Hide
     public boolean isDeviceLocked(int userId) {
         return mContext.getSystemService(KeyguardManager.class).isDeviceLocked(userId);
     }
@@ -144,9 +141,8 @@ public class PlatformKeyManager {
      *
      * @param userId The ID of the user to whose lock screen the platform key must be bound.
      * @param generationId Generation id.
-     *
-     * @hide
      */
+    @Hide
     public void invalidatePlatformKey(int userId, int generationId) {
         if (generationId != -1) {
             try {
@@ -169,9 +165,8 @@ public class PlatformKeyManager {
      * @throws InsecureUserException if the user does not have a lock screen set.
      * @throws IOException if there was an issue with local database update.
      * @throws RemoteException if there was an issue communicating with {@link IGateKeeperService}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     void regenerate(int userId)
             throws NoSuchAlgorithmException, KeyStoreException, IOException,
@@ -198,9 +193,8 @@ public class PlatformKeyManager {
      * @throws IOException if there was an issue with local database update.
      * @throws InsecureUserException if the user does not have a lock screen set.
      * @throws RemoteException if there was an issue communicating with {@link IGateKeeperService}.
-     *
-     * @hide
      */
+    @Hide
     public PlatformEncryptionKey getEncryptKey(int userId)
             throws KeyStoreException, UnrecoverableKeyException, NoSuchAlgorithmException,
                     IOException, RemoteException, InsecureUserException {
@@ -226,9 +220,8 @@ public class PlatformKeyManager {
      * @throws KeyStoreException if there was an AndroidKeyStore error.
      * @throws UnrecoverableKeyException if the key could not be recovered.
      * @throws NoSuchAlgorithmException if AES is unavailable - should never occur.
-     *
-     * @hide
      */
+    @Hide
     private PlatformEncryptionKey getEncryptKeyInternal(int userId) throws KeyStoreException,
             UnrecoverableKeyException, NoSuchAlgorithmException {
         int generationId = getGenerationId(userId);
@@ -251,9 +244,8 @@ public class PlatformKeyManager {
      * @throws NoSuchAlgorithmException if AES is unavailable - should never occur.
      * @throws IOException if there was an issue with local database update.
      * @throws RemoteException if there was an issue communicating with {@link IGateKeeperService}.
-     *
-     * @hide
      */
+    @Hide
     public PlatformDecryptionKey getDecryptKey(int userId)
             throws KeyStoreException, UnrecoverableKeyException, NoSuchAlgorithmException,
                     IOException, InsecureUserException, RemoteException {
@@ -278,9 +270,8 @@ public class PlatformKeyManager {
      * @throws KeyStoreException if there was an AndroidKeyStore error.
      * @throws UnrecoverableKeyException if the key could not be recovered.
      * @throws NoSuchAlgorithmException if AES is unavailable - should never occur.
-     *
-     * @hide
      */
+    @Hide
     private PlatformDecryptionKey getDecryptKeyInternal(int userId) throws KeyStoreException,
             UnrecoverableKeyException, NoSuchAlgorithmException {
         int generationId = getGenerationId(userId);
@@ -325,9 +316,8 @@ public class PlatformKeyManager {
      * @throws NoSuchAlgorithmException if AES is unavailable - should never happen.
      * @throws IOException if there was an issue with local database update.
      * @throws RemoteException if there was an issue communicating with {@link IGateKeeperService}.
-     *
-     * @hide
      */
+    @Hide
     void init(int userId)
             throws KeyStoreException, NoSuchAlgorithmException, IOException,
                     RemoteException, InsecureUserException {

@@ -1,15 +1,37 @@
 {
   "presubmit": [
     {
+      "name": "FrameworksCoreTests",
+      "options": [
+        {
+          "include-filter": "android.view.AccessibilityInteractionControllerTest"
+        }
+      ],
+      "file_patterns": ["(/|^)AccessibilityInteractionController.java"]
+    },
+    {
       "name": "CtsAccelerationTestCases"
     },
     {
       "name": "CtsOsTestCases_cts_strictmodetest_Presubmit",
-      "file_patterns": ["(/|^)ViewConfiguration.java", "(/|^)GestureDetector.java"]
+      "file_patterns": [
+        "(/|^)ViewConfiguration.java",
+        "(/|^)GestureDetector.java"
+      ]
     },
     {
       "name": "CtsViewReceiveContentTestCases_Presubmit",
-      "file_patterns": ["ContentInfo\\.java", "OnReceiveContentListener\\.java", "View\\.java"]
+      "file_patterns": [
+        "ContentInfo\\.java",
+        "OnReceiveContentListener\\.java",
+        "View\\.java"
+      ]
+    }
+  ],
+  // v2/sysui/suite/test-mapping-sysui-screenshot-test
+  "sysui-screenshot-test": [
+    {
+      "name": "SystemUIGoogleScreenshotTests_Presubmit"
     }
   ],
   "imports": [

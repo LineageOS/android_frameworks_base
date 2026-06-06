@@ -17,10 +17,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.android.frameworks.wmtests">
 
-    <!-- Uses API introduced in S (31). Using SDK 31+ avoids Google Play Protect popups. -->
+    <!-- Uses API introduced in U (34). Using SDK 34+ avoids Google Play Protect popups. -->
     <uses-sdk
         android:minSdkVersion="1"
-        android:targetSdkVersion="31" />
+        android:targetSdkVersion="34" />
 
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS_FULL" />
@@ -70,11 +70,6 @@
         <activity android:name="com.android.server.wm.TaskStackChangedListenerTest$ActivityTaskDescriptionChange" />
         <activity android:name="com.android.server.wm.TaskStackChangedListenerTest$ActivityInVirtualDisplay"
                   android:resizeableActivity="true" />
-        <activity android:name="com.android.server.wm.TaskStackChangedListenerTest$LandscapeActivity"
-                  android:configChanges="screenLayout|screenSize|smallestScreenSize|orientation"
-                  android:screenOrientation="sensorLandscape"
-                  android:showWhenLocked="true"
-                  android:turnScreenOn="true" />
         <activity android:name="com.android.server.wm.TaskStackChangedListenerTest$ResumeWhilePausingActivity"
                   android:resumeWhilePausing="true"/>
         <activity android:name="com.android.server.wm.ActivityLeakTests$DetectLeakActivity" />
@@ -96,6 +91,9 @@
                   android:turnScreenOn="true"
                   android:showWhenLocked="true"/>
         <activity android:name="android.view.cts.surfacevalidator.CapturedActivity"/>
+        <activity android:name="com.android.server.wm.WindowLayoutObserverTests$TestActivity"
+                  android:screenOrientation="locked"
+                  android:configChanges="resourcesUnused" />
 
         <activity android:name="com.android.server.wm.SurfaceSyncGroupTests$TestActivity"
             android:screenOrientation="locked"

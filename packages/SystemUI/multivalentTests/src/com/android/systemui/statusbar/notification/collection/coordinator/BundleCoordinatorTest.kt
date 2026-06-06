@@ -17,13 +17,8 @@
 package com.android.systemui.statusbar.notification.collection.coordinator
 
 import android.app.NotificationChannel
-import android.app.NotificationChannel.NEWS_ID
 import android.app.NotificationChannel.PROMOTIONS_ID
-import android.app.NotificationChannel.RECS_ID
-import android.app.NotificationChannel.SOCIAL_MEDIA_ID
 import android.os.UserHandle
-import android.platform.test.annotations.EnableFlags
-import android.testing.TestableLooper
 import android.util.Pair
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MotionScheme
@@ -31,27 +26,37 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.compose.animation.scene.MutableSceneTransitionLayoutState
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.currentValue
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.notifications.intelligence.rules.data.repository.fakeNotificationRulesRepository
+import com.android.systemui.notifications.intelligence.rules.domain.interactor.notificationRulesInteractor
+import com.android.systemui.notifications.intelligence.rules.shared.DisableNotificationRulesUi
+import com.android.systemui.notifications.intelligence.rules.shared.EnableNotificationRulesUi
+import com.android.systemui.notifications.intelligence.rules.shared.model.ActionModel
+import com.android.systemui.notifications.intelligence.rules.shared.model.RuleModel
 import com.android.systemui.notifications.ui.composable.row.BundleHeader
 import com.android.systemui.statusbar.notification.OnboardingAffordanceManager
 import com.android.systemui.statusbar.notification.collection.BundleEntry
+import com.android.systemui.statusbar.notification.collection.BundleIcon
+import com.android.systemui.statusbar.notification.collection.BundleSpec
+import com.android.systemui.statusbar.notification.collection.BundleTitle
 import com.android.systemui.statusbar.notification.collection.GroupEntry
 import com.android.systemui.statusbar.notification.collection.InternalNotificationsApi
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.NotificationEntryBuilder
 import com.android.systemui.statusbar.notification.collection.provider.SectionHeaderVisibilityProvider
 import com.android.systemui.statusbar.notification.collection.render.BundleBarn
-import com.android.systemui.statusbar.notification.collection.render.NodeController
 import com.android.systemui.statusbar.notification.row.data.model.AppData
 import com.android.systemui.statusbar.notification.row.data.repository.TEST_BUNDLE_SPEC
 import com.android.systemui.statusbar.notification.row.data.repository.TEST_BUNDLE_SPEC_2
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi
+import com.android.systemui.testKosmosNew
+import com.android.systemui.util.compose.state.snapshotFlowBuilder
 import com.android.systemui.util.time.SystemClock
+import com.google.common.truth.Correspondence
 import com.google.common.truth.Truth.assertThat
 import kotlin.test.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -67,12 +72,8 @@ import org.mockito.MockitoAnnotations
 )
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@TestableLooper.RunWithLooper
 class BundleCoordinatorTest : SysuiTestCase() {
-    @Mock private lateinit var newsController: NodeController
-    @Mock private lateinit var socialController: NodeController
-    @Mock private lateinit var recsController: NodeController
-    @Mock private lateinit var promoController: NodeController
+    private val kosmos = testKosmosNew()
     @Mock private lateinit var bundleBarn: BundleBarn
     @Mock private lateinit var systemClock: SystemClock
     @Mock private lateinit var sectionHeaderVisProvider: SectionHeaderVisibilityProvider
@@ -92,46 +93,18 @@ class BundleCoordinatorTest : SysuiTestCase() {
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
-        coordinator =
-            BundleCoordinator(
-                newsController,
-                socialController,
-                recsController,
-                promoController,
-                bundleBarn,
-                systemClock,
-                TestScope(UnconfinedTestDispatcher()),
-                onboardingMgr,
-            )
+        coordinator = createBundleCoordinator()
     }
 
-    @Test
-    fun newsSectioner() {
-        assertThat(coordinator.newsSectioner.isInSection(makeEntryOfChannelType(NEWS_ID))).isTrue()
-        assertThat(coordinator.newsSectioner.isInSection(makeEntryOfChannelType("news"))).isFalse()
-    }
-
-    @Test
-    fun socialSectioner() {
-        assertThat(coordinator.socialSectioner.isInSection(makeEntryOfChannelType(SOCIAL_MEDIA_ID)))
-            .isTrue()
-        assertThat(coordinator.socialSectioner.isInSection(makeEntryOfChannelType("social")))
-            .isFalse()
-    }
-
-    @Test
-    fun recsSectioner() {
-        assertThat(coordinator.recsSectioner.isInSection(makeEntryOfChannelType(RECS_ID))).isTrue()
-        assertThat(coordinator.recsSectioner.isInSection(makeEntryOfChannelType("recommendations")))
-            .isFalse()
-    }
-
-    @Test
-    fun promoSectioner() {
-        assertThat(coordinator.promoSectioner.isInSection(makeEntryOfChannelType(PROMOTIONS_ID)))
-            .isTrue()
-        assertThat(coordinator.promoSectioner.isInSection(makeEntryOfChannelType("promo")))
-            .isFalse()
+    private fun createBundleCoordinator(): BundleCoordinator {
+        return BundleCoordinator(
+            bundleBarn,
+            systemClock,
+            kosmos.backgroundScope,
+            onboardingMgr,
+            kosmos.notificationRulesInteractor,
+            kosmos.snapshotFlowBuilder,
+        )
     }
 
     @Test
@@ -146,7 +119,6 @@ class BundleCoordinatorTest : SysuiTestCase() {
         assertEquals(coordinator.bundler.getBundleIdOrNull(unclassifiedEntry), null)
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun membershipUpdater_notif_setKeyAndTime() {
         val testTime = 1000L
@@ -162,7 +134,6 @@ class BundleCoordinatorTest : SysuiTestCase() {
         assertThat(notifEntry.timeAddedToBundle.second).isEqualTo(testTime)
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun membershipUpdater_group_setKeyAndTime() {
         val testTime = 2000L
@@ -193,7 +164,6 @@ class BundleCoordinatorTest : SysuiTestCase() {
         assertThat(groupChild.timeAddedToBundle.second).isEqualTo(testTime)
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun membershipUpdater_notifStaysInSameBundle_nonZeroTimeNotUpdated() {
         val initialTime = 100L
@@ -212,7 +182,6 @@ class BundleCoordinatorTest : SysuiTestCase() {
         assertThat(notif.timeAddedToBundle.second).isEqualTo(initialTime)
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun membershipUpdater_notifStaysInSameBundle_zeroTimeUpdated() {
         val currentTime = 200L
@@ -230,7 +199,6 @@ class BundleCoordinatorTest : SysuiTestCase() {
         assertThat(notif.timeAddedToBundle.second).isEqualTo(currentTime)
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun membershipUpdater_entryMovesToNewBundle_updatesKeyAndTime() {
         val time1 = 100L
@@ -250,7 +218,6 @@ class BundleCoordinatorTest : SysuiTestCase() {
         assertThat(notif.timeAddedToBundle.second).isEqualTo(time2)
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun appDataUpdater_emptyChildren_setsEmptyAppListWhenCollapsed() = runTest {
         val bundle = BundleEntry(TEST_BUNDLE_SPEC)
@@ -265,7 +232,6 @@ class BundleCoordinatorTest : SysuiTestCase() {
         assertThat(currentValue(bundle.bundleRepository.appDataList)).isEmpty()
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun appDataUpdater_emptyChildren_setsEmptyAppListWhenExpanded() {
         val bundle = BundleEntry(TEST_BUNDLE_SPEC)
@@ -277,7 +243,6 @@ class BundleCoordinatorTest : SysuiTestCase() {
         assertThat(bundle.bundleRepository.appDataList.value).isEmpty()
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun appDataUpdater_twoNotifs_whileCollapsed() = runTest {
         val bundle = BundleEntry(TEST_BUNDLE_SPEC)
@@ -304,7 +269,6 @@ class BundleCoordinatorTest : SysuiTestCase() {
             .containsExactly(AppData(pkg1, user1, time1), AppData(pkg2, user2, time2))
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun appDataUpdater_notifAndGroup_whileCollapsed() = runTest {
         val bundle = BundleEntry(TEST_BUNDLE_SPEC)
@@ -341,7 +305,6 @@ class BundleCoordinatorTest : SysuiTestCase() {
             .containsExactly(AppData(pkg1, user1, time1), AppData(pkg2, user2, time2))
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun appDataUpdater_notifAndGroup_usesMaxTimeFromSummaryOrChildren() {
         val bundle = BundleEntry(TEST_BUNDLE_SPEC)
@@ -389,9 +352,8 @@ class BundleCoordinatorTest : SysuiTestCase() {
             )
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
-    fun appDataUpdater_twoNotifsWhileCollapsed_emptyAfterExpand() {
+    fun appDataUpdater_twoNotifsWhileExpanded_updatedWhenRemoved() = runTest {
         val bundle = BundleEntry(TEST_BUNDLE_SPEC)
         bundle.bundleRepository.state =
             MutableSceneTransitionLayoutState(BundleHeader.Scenes.Expanded, MotionScheme.standard())
@@ -408,13 +370,18 @@ class BundleCoordinatorTest : SysuiTestCase() {
         bundle.addChild(notif1)
         bundle.addChild(notif2)
 
-        bundle.bundleRepository.appDataList.value = listOf(AppData(pkg1, user1, time1))
+        coordinator.bundleAppDataUpdater.onBeforeRenderList(listOf(bundle))
+
+        assertThat(currentValue(bundle.bundleRepository.appDataList))
+            .containsExactly(AppData(pkg1, user1, time1), AppData(pkg2, user2, time2))
+
+        bundle.removeChild(notif1)
 
         coordinator.bundleAppDataUpdater.onBeforeRenderList(listOf(bundle))
-        assertThat(bundle.bundleRepository.appDataList.value).isEmpty()
+        assertThat(currentValue(bundle.bundleRepository.appDataList))
+            .containsExactly(AppData(pkg2, user2, time2))
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun appDataUpdater_closedBundle_usesMaxTimeAddedToBundleForSameAppUser() {
         val bundle = BundleEntry(TEST_BUNDLE_SPEC)
@@ -460,7 +427,6 @@ class BundleCoordinatorTest : SysuiTestCase() {
             .containsExactly(AppData(pkg1, user1, time2), AppData(pkg2, user2, time1))
     }
 
-    @EnableFlags(NotificationBundleUi.FLAG_NAME)
     @Test
     fun appDataUpdater_filtersOutZeroTimeAddedToBundleInFinalList() {
         val bundle = BundleEntry(TEST_BUNDLE_SPEC)
@@ -596,6 +562,239 @@ class BundleCoordinatorTest : SysuiTestCase() {
         coordinator.bundleCountUpdater.onBeforeFinalizeFilter(listOf(bundle))
         assertThat(bundle.bundleRepository.numberOfChildren).isEqualTo(0)
     }
+
+    @Test
+    @DisableNotificationRulesUi
+    fun bundleSpecs_rulesFlagOff_onlyHasSystemBundles() =
+        kosmos.runTest {
+            val bundleRule1 =
+                RuleModel(
+                    id = 101,
+                    action = ActionModel.Bundle(name = "Bundle #1", emojiIcon = "\uD83D\uDCE6"),
+                    filter = null,
+                    isSystemRule = false,
+                )
+            val bundleRule2 =
+                RuleModel(
+                    id = 102,
+                    action = ActionModel.Bundle(name = "Bundle #2", emojiIcon = "\uD83C\uDF81"),
+                    filter = null,
+                    isSystemRule = false,
+                )
+            fakeNotificationRulesRepository.rules.addAll(listOf(bundleRule1, bundleRule2))
+
+            val newCoordinator = createBundleCoordinator()
+
+            // Because the flag is off, there should be 4 system bundles and NO rule bundles
+            assertThat(newCoordinator.bundler.bundleSpecs)
+                .comparingElementsUsing<BundleSpec, Int>(
+                    Correspondence.transforming({ it?.bundleType }, "bundleType")
+                )
+                .containsExactly(1, 2, 3, 4)
+        }
+
+    @Test
+    @EnableNotificationRulesUi
+    fun bundleSpecs_hasSystemBundlesAndInitialRuleBundles() =
+        kosmos.runTest {
+            val bundleRule1 =
+                RuleModel(
+                    id = 101,
+                    action = ActionModel.Bundle(name = "Bundle #1", emojiIcon = "\uD83D\uDCE6"),
+                    filter = null,
+                    isSystemRule = false,
+                )
+            val bundleRule2 =
+                RuleModel(
+                    id = 102,
+                    action = ActionModel.Bundle(name = "Bundle #2", emojiIcon = "\uD83C\uDF81"),
+                    filter = null,
+                    isSystemRule = false,
+                )
+            fakeNotificationRulesRepository.rules.addAll(listOf(bundleRule1, bundleRule2))
+
+            // WHEN a new coordinator is created
+            val newCoordinator = createBundleCoordinator()
+
+            // THEN it immediately has 4 system bundles and 2 rule bundles
+            assertThat(newCoordinator.bundler.bundleSpecs)
+                .comparingElementsUsing<BundleSpec, Int>(
+                    Correspondence.transforming({ it?.bundleType }, "bundleType")
+                )
+                .containsExactly(1, 2, 3, 4, 101, 102)
+
+            assertThat(newCoordinator.bundler.bundleSpecs[4].titleText)
+                .isEqualTo(BundleTitle.LoadedString("Bundle #1"))
+            assertThat(newCoordinator.bundler.bundleSpecs[4].icon)
+                .isEqualTo(BundleIcon.Emoji("\uD83D\uDCE6"))
+
+            assertThat(newCoordinator.bundler.bundleSpecs[5].titleText)
+                .isEqualTo(BundleTitle.LoadedString("Bundle #2"))
+            assertThat(newCoordinator.bundler.bundleSpecs[5].icon)
+                .isEqualTo(BundleIcon.Emoji("\uD83C\uDF81"))
+        }
+
+    @Test
+    @EnableNotificationRulesUi
+    fun bundleSpecs_addBundleRule() =
+        kosmos.runTest {
+            // Verify we start with 4 static bundles
+            assertThat(coordinator.bundler.bundleSpecs)
+                .comparingElementsUsing<BundleSpec, Int>(
+                    Correspondence.transforming({ it?.bundleType }, "bundleType")
+                )
+                .containsExactly(1, 2, 3, 4)
+
+            // WHEN a new rule is added to the repo
+            val bundleRule1 =
+                RuleModel(
+                    id = 101,
+                    action = ActionModel.Bundle(name = "Bundle #1", emojiIcon = "\uD83D\uDCE6"),
+                    filter = null,
+                    isSystemRule = false,
+                )
+            fakeNotificationRulesRepository.rules.addAll(listOf(bundleRule1))
+
+            // THEN the coordinator is updated with 4 static bundles and 1 new rule bundle
+            assertThat(coordinator.bundler.bundleSpecs)
+                .comparingElementsUsing<BundleSpec, Int>(
+                    Correspondence.transforming({ it?.bundleType }, "bundleType")
+                )
+                .containsExactly(1, 2, 3, 4, 101)
+
+            assertThat(coordinator.bundler.bundleSpecs[4].titleText)
+                .isEqualTo(BundleTitle.LoadedString("Bundle #1"))
+            assertThat(coordinator.bundler.bundleSpecs[4].icon)
+                .isEqualTo(BundleIcon.Emoji("\uD83D\uDCE6"))
+        }
+
+    @Test
+    @EnableNotificationRulesUi
+    fun bundleSpecs_addBundleRule_ignoresSystemRules() =
+        kosmos.runTest {
+            // Verify we start with 4 static bundles
+            assertThat(coordinator.bundler.bundleSpecs)
+                .comparingElementsUsing<BundleSpec, Int>(
+                    Correspondence.transforming({ it?.bundleType }, "bundleType")
+                )
+                .containsExactly(1, 2, 3, 4)
+
+            // WHEN a new rule is added to the repo, but it's a system rule
+            val bundleRule1 =
+                RuleModel(
+                    id = 101,
+                    action = ActionModel.Bundle(name = "Bundle #1", emojiIcon = "\uD83D\uDCE6"),
+                    filter = null,
+                    isSystemRule = true,
+                )
+            fakeNotificationRulesRepository.rules.addAll(listOf(bundleRule1))
+
+            // THEN the coordinator does not process the new system rule
+            assertThat(coordinator.bundler.bundleSpecs)
+                .comparingElementsUsing<BundleSpec, Int>(
+                    Correspondence.transforming({ it?.bundleType }, "bundleType")
+                )
+                .containsExactly(1, 2, 3, 4)
+        }
+
+    @Test
+    @EnableNotificationRulesUi
+    fun bundleSpecs_addBundleRule_ignoresNonBundleRules() =
+        kosmos.runTest {
+            // Verify we start with 4 static bundles
+            assertThat(coordinator.bundler.bundleSpecs)
+                .comparingElementsUsing<BundleSpec, Int>(
+                    Correspondence.transforming({ it?.bundleType }, "bundleType")
+                )
+                .containsExactly(1, 2, 3, 4)
+
+            // WHEN a new rule is added to the repo, but it's a not a bundle rule
+            val bundleRule1 =
+                RuleModel(
+                    id = 101,
+                    action = ActionModel.Highlight,
+                    filter = null,
+                    isSystemRule = false,
+                )
+            fakeNotificationRulesRepository.rules.addAll(listOf(bundleRule1))
+
+            // THEN the coordinator does not process the new rule
+            assertThat(coordinator.bundler.bundleSpecs)
+                .comparingElementsUsing<BundleSpec, Int>(
+                    Correspondence.transforming({ it?.bundleType }, "bundleType")
+                )
+                .containsExactly(1, 2, 3, 4)
+        }
+
+    @Test
+    @EnableNotificationRulesUi
+    fun bundleSpecs_addBundleRule_ruleBundleNameAndEmojiNull() =
+        kosmos.runTest {
+            // Verify we start with 4 static bundles
+            assertThat(coordinator.bundler.bundleSpecs)
+                .comparingElementsUsing<BundleSpec, Int>(
+                    Correspondence.transforming({ it?.bundleType }, "bundleType")
+                )
+                .containsExactly(1, 2, 3, 4)
+
+            // WHEN a new bundle rule is added to the repo with null name & emoji
+            val bundleRule1 =
+                RuleModel(
+                    id = 101,
+                    action = ActionModel.Bundle(name = null, emojiIcon = null),
+                    filter = null,
+                    isSystemRule = false,
+                )
+            fakeNotificationRulesRepository.rules.addAll(listOf(bundleRule1))
+
+            // THEN the coordinator is updated with 4 static bundles and 1 new rule bundle
+            assertThat(coordinator.bundler.bundleSpecs)
+                .comparingElementsUsing<BundleSpec, Int>(
+                    Correspondence.transforming({ it?.bundleType }, "bundleType")
+                )
+                .containsExactly(1, 2, 3, 4, 101)
+
+            // AND some sort of title and icon is automatically filled in
+            assertThat(coordinator.bundler.bundleSpecs[4].titleText).isNotNull()
+            assertThat(coordinator.bundler.bundleSpecs[4].icon).isNotNull()
+        }
+
+    @Test
+    @EnableNotificationRulesUi
+    fun bundleSpecs_removeBundleRule() =
+        kosmos.runTest {
+            val bundleRule1 =
+                RuleModel(
+                    id = 101,
+                    action = ActionModel.Bundle(name = "Bundle #1", emojiIcon = "\uD83D\uDCE6"),
+                    filter = null,
+                    isSystemRule = false,
+                )
+            val bundleRule2 =
+                RuleModel(
+                    id = 102,
+                    action = ActionModel.Bundle(name = "Bundle #2", emojiIcon = "\uD83C\uDF81"),
+                    filter = null,
+                    isSystemRule = false,
+                )
+            fakeNotificationRulesRepository.rules.addAll(listOf(bundleRule1, bundleRule2))
+
+            val newCoordinator = createBundleCoordinator()
+
+            // 4 system bundles and 2 rule bundles
+            assertThat(newCoordinator.bundler.bundleSpecs).hasSize(6)
+
+            // WHEN a rule is removed
+            fakeNotificationRulesRepository.rules.remove(bundleRule1)
+
+            // THEN the coordinator is updated
+            assertThat(newCoordinator.bundler.bundleSpecs).hasSize(5)
+            assertThat(coordinator.bundler.bundleSpecs)
+                .comparingElementsUsing<BundleSpec, Int>(
+                    Correspondence.transforming({ it?.bundleType }, "bundleType")
+                )
+                .containsExactly(1, 2, 3, 4, 102)
+        }
 
     private fun makeEntryOfChannelType(
         type: String,

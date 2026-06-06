@@ -29,7 +29,7 @@ import com.android.internal.telecom.IInCallAdapter;
  *
  * @see android.telecom.InCallService
  *
- * {@hide}
+ * @hide
  */
 oneway interface IInCallService {
     void setInCallAdapter(in IInCallAdapter inCallAdapter);
@@ -45,6 +45,8 @@ oneway interface IInCallService {
     void onCallAudioStateChanged(in CallAudioState callAudioState);
 
     void onCallEndpointChanged(in CallEndpoint callEndpoint);
+
+    void onCallEndpointRequested(in CallEndpoint callEndpoint);
 
     void onAvailableCallEndpointsChanged(in List<CallEndpoint> availableCallEndpoints);
 

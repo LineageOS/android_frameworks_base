@@ -26,14 +26,15 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.os.Debug;
 import android.os.Handler;
-import android.os.RemoteException;
 import android.util.Size;
+import android.util.SparseArray;
+import android.view.InsetsState;
 import android.view.MotionEvent;
 import android.view.SurfaceControl;
 import android.view.View;
 import android.view.ViewRootImpl;
-import android.view.WindowManagerGlobal;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.protolog.ProtoLog;
 import com.android.wm.shell.common.DisplayController;
 import com.android.wm.shell.common.DisplayInsetsController;
@@ -44,10 +45,11 @@ import com.android.wm.shell.common.pip.PipBoundsState;
 import com.android.wm.shell.common.pip.PipDisplayLayoutState;
 import com.android.wm.shell.common.pip.PipMediaController;
 import com.android.wm.shell.common.pip.PipMediaController.ActionListener;
+import com.android.wm.shell.common.pip.PipMediaController.MetadataListener;
+import com.android.wm.shell.common.pip.PipMediaController.PlaybackStateListener;
 import com.android.wm.shell.common.pip.PipMenuController;
 import com.android.wm.shell.common.pip.PipUiEventLogger;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
-import com.android.wm.shell.shared.pip.PipFlags;
 
 import java.io.PrintWriter;
 import java.util.ArrayList;
@@ -115,11 +117,26 @@ public class PhonePipMenuController implements PipMenuController,
 
     private List<RemoteAction> mAppActions;
     private RemoteAction mCloseAction;
+    private RemoteAction mPrimaryAction;
     private List<RemoteAction> mMediaActions;
 
-    private int mMenuState;
-
     private PipMenuView mPipMenuView;
+
+    private final MetadataListener mMediaMetadataListener =
+            metadata -> {
+                if (mPipMenuView != null) {
+                    mPipMenuView.onMediaMetadataChanged(metadata);
+                }
+            };
+
+    private final PlaybackStateListener mMediaPlaybackStateListener =
+            state -> {
+                if (mPipMenuView != null) {
+                    mPipMenuView.onPlaybackStateChanged(state);
+                }
+            };
+
+    private int mMenuState;
 
     private final PipTaskListener mPipTaskListener;
 
@@ -128,6 +145,12 @@ public class PhonePipMenuController implements PipMenuController,
 
     @NonNull
     private final PipDisplayLayoutState mPipDisplayLayoutState;
+
+    @NonNull
+    private final DisplayController mDisplayController;
+
+    @VisibleForTesting
+    final SparseArray<ImeListener> mImeListenersPerDisplay = new SparseArray<>();
 
     private SurfaceControl mLeash;
 
@@ -156,6 +179,7 @@ public class PhonePipMenuController implements PipMenuController,
         mPipTaskListener = pipTaskListener;
         mPipTransitionState = pipTransitionState;
         mPipDisplayLayoutState = pipDisplayLayoutState;
+        mDisplayController = displayController;
         mMainExecutor = mainExecutor;
         mMainHandler = mainHandler;
         mPipUiEventLogger = pipUiEventLogger;
@@ -166,18 +190,45 @@ public class PhonePipMenuController implements PipMenuController,
         mPipBoundsState.addOnPipComponentChangedListener(((oldPipComponent, newPipComponent) -> {
             if (mAppActions != null) mAppActions.clear();
             mCloseAction = null;
+            mPrimaryAction = null;
         }));
         mPipTaskListener.addParamsChangedListener(new PipTaskListener.PipParamsChangedCallback() {
             @Override
-            public void onActionsChanged(List<RemoteAction> actions, RemoteAction closeAction) {
-                setAppActions(actions, closeAction);
+            public void onActionsChanged(List<RemoteAction> actions, RemoteAction closeAction,
+                    RemoteAction primaryAction) {
+                setAppActions(actions, closeAction, primaryAction);
             }
         });
-        displayInsetsController.addInsetsChangedListener(mPipDisplayLayoutState.getDisplayId(),
-                new ImeListener(displayController, mPipDisplayLayoutState.getDisplayId()) {
+        displayInsetsController.addGlobalInsetsChangedListener(
+                new DisplayInsetsController.OnInsetsChangedListener() {
                     @Override
-                    protected void onImeVisibilityChanged(boolean imeVisible, int imeHeight) {
-                        mIsImeVisible = imeVisible;
+                    public void insetsChanged(int displayId, InsetsState insetsState) {
+                        // ImeListener has to be registered per-display, so we keep track of the
+                        // listeners and dispatch insetsChanged to the appropriate IME listener
+                        if (mImeListenersPerDisplay.contains(displayId)) {
+                            mImeListenersPerDisplay.get(displayId).insetsChanged(insetsState);
+                        } else {
+                            final ImeListener listener = new ImeListener(mDisplayController,
+                                    displayId) {
+                                @Override
+                                protected void onImeVisibilityChanged(boolean imeVisible,
+                                        int imeHeight) {
+                                    if (displayId == mPipDisplayLayoutState.getDisplayId()) {
+                                        mIsImeVisible = imeVisible;
+                                    }
+                                }
+                            };
+                            mImeListenersPerDisplay.put(displayId, listener);
+                            listener.insetsChanged(insetsState);
+                        }
+                    }
+                }
+        );
+        mDisplayController.addDisplayWindowListener(
+                new DisplayController.OnDisplaysChangedListener() {
+                    @Override
+                    public void onDisplayRemoved(int displayId) {
+                        mImeListenersPerDisplay.remove(displayId);
                     }
                 });
     }
@@ -211,8 +262,13 @@ public class PhonePipMenuController implements PipMenuController,
             detachPipMenuView();
         }
         final Context uiContext = mPipDisplayLayoutState.getCurrentUiContext();
-        mPipMenuView = new PipMenuView(uiContext, this, mMainExecutor, mMainHandler,
-                mPipUiEventLogger);
+        if (android.app.Flags.enablePipUmoExperience() && mPrimaryAction != null) {
+            mPipMenuView = new PipUmoMenuView(uiContext, this, mMainExecutor, mMainHandler,
+                    mPipUiEventLogger);
+        } else {
+            mPipMenuView = new StandardPipMenuView(uiContext, this, mMainExecutor, mMainHandler,
+                    mPipUiEventLogger);
+        }
         mPipMenuView.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override
             public void onViewAttachedToWindow(View v) {
@@ -267,6 +323,7 @@ public class PhonePipMenuController implements PipMenuController,
      */
     @Override
     public void updateMenuBounds(Rect destinationBounds) {
+        if (mPipMenuView == null) return;
         mSystemWindows.updateViewLayout(mPipMenuView,
                 getPipMenuLayoutParams(mContext, MENU_WINDOW_TITLE, destinationBounds.width(),
                         destinationBounds.height()));
@@ -296,6 +353,13 @@ public class PhonePipMenuController implements PipMenuController,
     }
 
     /**
+     * @return the {@link PipMediaController} associated with this controller.
+     */
+    public PipMediaController getMediaController() {
+        return mMediaController;
+    }
+
+    /**
      * When other components requests the menu controller directly to show the menu, we must
      * first fire off the request to the other listeners who will then propagate the call
      * back to the controller with the right parameters.
@@ -306,41 +370,40 @@ public class PhonePipMenuController implements PipMenuController,
     }
 
     /**
-     * Similar to {@link #showMenu(int, Rect, boolean, boolean, boolean)} but only show the menu
+     * Similar to {@link #showMenu(int, Rect, boolean, boolean)} but only show the menu
      * upon PiP window transition is finished.
      */
-    public void showMenuWithPossibleDelay(int menuState, Rect stackBounds, boolean allowMenuTimeout,
-            boolean willResizeMenu, boolean showResizeHandle) {
+    public void showMenuWithPossibleDelay(int menuState, Rect bounds, boolean allowMenuTimeout,
+            boolean willResizeMenu) {
         if (willResizeMenu) {
             // hide all visible controls including close button and etc. first, this is to ensure
             // menu is totally invisible during the transition to eliminate unpleasant artifacts
             fadeOutMenu();
         }
-        showMenuInternal(menuState, stackBounds, allowMenuTimeout, willResizeMenu,
-                willResizeMenu /* withDelay=willResizeMenu here */, showResizeHandle);
+        showMenuInternal(menuState, bounds, allowMenuTimeout, willResizeMenu,
+                willResizeMenu /* withDelay=willResizeMenu here */);
     }
 
     /**
      * Shows the menu activity immediately.
      */
-    public void showMenu(int menuState, Rect stackBounds, boolean allowMenuTimeout,
-            boolean willResizeMenu, boolean showResizeHandle) {
-        showMenuInternal(menuState, stackBounds, allowMenuTimeout, willResizeMenu,
-                false /* withDelay */, showResizeHandle);
+    public void showMenu(int menuState, Rect bounds, boolean allowMenuTimeout,
+            boolean willResizeMenu) {
+        showMenuInternal(menuState, bounds, allowMenuTimeout, willResizeMenu,
+                false /* withDelay */);
     }
 
-    private void showMenuInternal(int menuState, Rect stackBounds, boolean allowMenuTimeout,
-            boolean willResizeMenu, boolean withDelay, boolean showResizeHandle) {
+    private void showMenuInternal(int menuState, Rect bounds, boolean allowMenuTimeout,
+            boolean willResizeMenu, boolean withDelay) {
         if (DEBUG) {
             ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
-                    "%s: showMenu() state=%s"
-                            + " isMenuVisible=%s"
-                            + " allowMenuTimeout=%s"
-                            + " willResizeMenu=%s"
-                            + " withDelay=%s"
-                            + " showResizeHandle=%s"
+                    "%s: showMenu() state=%d"
+                            + " isMenuVisible=%b"
+                            + " allowMenuTimeout=%b"
+                            + " willResizeMenu=%b"
+                            + " withDelay=%b"
                             + " callers=\n%s", TAG, menuState, isMenuVisible(), allowMenuTimeout,
-                    willResizeMenu, withDelay, showResizeHandle, Debug.getCallers(5, "    "));
+                    willResizeMenu, withDelay, Debug.getCallers(5, "    "));
         }
 
         if (!checkPipMenuState()) {
@@ -348,12 +411,11 @@ public class PhonePipMenuController implements PipMenuController,
         }
 
         // Sync the menu bounds before showing it in case it is out of sync.
-        movePipMenu(null /* pipLeash */, null /* transaction */, stackBounds,
+        movePipMenu(null /* pipLeash */, null /* transaction */, bounds,
                 PipMenuController.ALPHA_NO_CHANGE);
-        updateMenuBounds(stackBounds);
+        updateMenuBounds(bounds);
 
-        mPipMenuView.showMenu(menuState, stackBounds, allowMenuTimeout, willResizeMenu, withDelay,
-                showResizeHandle);
+        mPipMenuView.showMenu(menuState, bounds, allowMenuTimeout, willResizeMenu, withDelay);
     }
 
     /**
@@ -453,16 +515,16 @@ public class PhonePipMenuController implements PipMenuController,
         final boolean isMenuVisible = isMenuVisible();
         if (DEBUG) {
             ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
-                    "%s: hideMenu() state=%s"
-                            + " isMenuVisible=%s"
-                            + " animationType=%s"
-                            + " resize=%s"
+                    "%s: hideMenu() state=%d"
+                            + " isMenuVisible=%b"
+                            + " animationType=%d"
+                            + " resize=%b"
                             + " callers=\n%s", TAG, mMenuState, isMenuVisible,
                     animationType, resize,
                     Debug.getCallers(5, "    "));
         }
         if (isMenuVisible) {
-            mPipMenuView.hideMenu(resize, animationType);
+            mPipMenuView.hideMenu(null, true, resize, animationType);
         }
     }
 
@@ -483,10 +545,19 @@ public class PhonePipMenuController implements PipMenuController,
     /**
      * Sets the menu actions to the actions provided by the current PiP menu.
      */
-    @Override
     public void setAppActions(List<RemoteAction> appActions, RemoteAction closeAction) {
+        setAppActions(appActions, closeAction, null);
+    }
+
+    /**
+     * Sets the menu actions to the actions provided by the current PiP menu.
+     */
+    @Override
+    public void setAppActions(List<RemoteAction> appActions, RemoteAction closeAction,
+            RemoteAction primaryAction) {
         mAppActions = appActions;
         mCloseAction = closeAction;
+        mPrimaryAction = primaryAction;
         updateMenuActions();
     }
 
@@ -502,12 +573,6 @@ public class PhonePipMenuController implements PipMenuController,
      * @return the best set of actions to show in the PiP menu.
      */
     private List<RemoteAction> resolveMenuActions() {
-        // If UMO Experience is enabled, default to MediaSession actions if present.
-        // Note that mMediaActions can be pulled asynchronously, we use the active media session
-        // check here instead.
-        if (PipFlags.isPipUmoExperienceEnabled() && mMediaController.hasActiveMediaSession()) {
-            return mMediaActions;
-        }
         if (isValidActions(mAppActions)) {
             return mAppActions;
         }
@@ -519,8 +584,16 @@ public class PhonePipMenuController implements PipMenuController,
      */
     private void updateMenuActions() {
         if (mPipMenuView != null) {
-            mPipMenuView.setActions(mPipBoundsState.getBounds(), resolveMenuActions(),
-                    mCloseAction);
+            boolean useUmo = android.app.Flags.enablePipUmoExperience()
+                    && mPrimaryAction != null;
+            if (useUmo != (mPipMenuView instanceof PipUmoMenuView)) {
+                // attachPipMenuView will handle detaching the current view and creating the
+                // new one.
+                attachPipMenuView();
+                return;
+            }
+            mPipMenuView.setActions(mPipBoundsState.getBounds(),
+                    resolveMenuActions(), mCloseAction, mPrimaryAction);
         }
     }
 
@@ -537,8 +610,8 @@ public class PhonePipMenuController implements PipMenuController,
     void onMenuStateChangeStart(int menuState, boolean resize, Runnable callback) {
         if (DEBUG) {
             ProtoLog.d(ShellProtoLogGroup.WM_SHELL_PICTURE_IN_PICTURE,
-                    "%s: onMenuStateChangeStart() mMenuState=%s"
-                            + " menuState=%s resize=%s"
+                    "%s: onMenuStateChangeStart() mMenuState=%d"
+                            + " menuState=%d resize=%b"
                             + " callers=\n%s", TAG, mMenuState, menuState, resize,
                     Debug.getCallers(5, "    "));
         }
@@ -549,10 +622,14 @@ public class PhonePipMenuController implements PipMenuController,
                 // Once visible, start listening for media action changes. This call will trigger
                 // the menu actions to be updated again.
                 mMediaController.addActionListener(mMediaActionListener);
+                mMediaController.addMetadataListener(mMediaMetadataListener);
+                mMediaController.addPlaybackStateListener(mMediaPlaybackStateListener);
             } else {
                 // Once hidden, stop listening for media action changes. This call will trigger
                 // the menu actions to be updated again.
                 mMediaController.removeActionListener(mMediaActionListener);
+                mMediaController.removeMetadataListener(mMediaMetadataListener);
+                mMediaController.removePlaybackStateListener(mMediaPlaybackStateListener);
             }
 
             // Do not grant focus if IME is visible, which can cause the focus being granted

@@ -16,6 +16,7 @@
 
 package android.telephony.gba;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.Uri;
 import android.os.Parcel;
@@ -28,8 +29,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * GBA authentication request
- * {@hide}
  */
+@Hide
 public final class GbaAuthRequest implements Parcelable {
     private int mToken;
     private int mSubId;

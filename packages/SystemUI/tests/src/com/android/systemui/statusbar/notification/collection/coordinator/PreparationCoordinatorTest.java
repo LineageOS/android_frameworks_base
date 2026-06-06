@@ -16,6 +16,8 @@
 
 package com.android.systemui.statusbar.notification.collection.coordinator;
 
+import static android.app.NotificationManager.IMPORTANCE_LOW;
+import static android.app.NotificationManager.IMPORTANCE_MIN;
 import static android.provider.Settings.Secure.SHOW_NOTIFICATION_SNOOZE;
 
 import static com.android.systemui.log.LogBufferHelperKt.logcatLogBuffer;
@@ -39,12 +41,11 @@ import static org.mockito.Mockito.when;
 
 import static java.util.Objects.requireNonNull;
 
-import android.app.Flags;
+import android.app.NotificationChannel;
 import android.database.ContentObserver;
 import android.graphics.Bitmap;
 import android.os.Handler;
 import android.os.RemoteException;
-import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
 import android.widget.RemoteViews;
 
@@ -54,6 +55,8 @@ import androidx.test.filters.SmallTest;
 
 import com.android.internal.statusbar.IStatusBarService;
 import com.android.systemui.SysuiTestCase;
+import com.android.systemui.notifications.content.icon.AppIconProvider;
+import com.android.systemui.notifications.content.icon.NotificationIconStyleProvider;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.statusbar.NotificationLockscreenUserManager;
 import com.android.systemui.statusbar.RankingBuilder;
@@ -78,10 +81,9 @@ import com.android.systemui.statusbar.notification.collection.provider.SectionSt
 import com.android.systemui.statusbar.notification.collection.render.GroupMembershipManager;
 import com.android.systemui.statusbar.notification.collection.render.NotifViewBarn;
 import com.android.systemui.statusbar.notification.row.NotifInflationErrorManager;
-import com.android.systemui.statusbar.notification.row.icon.AppIconProvider;
-import com.android.systemui.statusbar.notification.row.icon.NotificationIconStyleProvider;
 import com.android.systemui.statusbar.policy.SensitiveNotificationProtectionController;
 import com.android.systemui.util.settings.SecureSettings;
+import com.android.systemui.util.time.FakeSystemClock;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -160,9 +162,13 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
                 mSensitiveNotifProtectionController,
                 mSectionStyleProvider,
                 mUserTracker,
-                mGroupMembershipManager
+                mGroupMembershipManager,
+                new FakeSystemClock()
         );
-        mEntry = getNotificationEntryBuilder().setParent(ROOT_ENTRY).build();
+        mEntry = getNotificationEntryBuilder()
+                .setParent(ROOT_ENTRY)
+                .setChannel(new NotificationChannel("id", "Name", IMPORTANCE_LOW))
+                .build();
         mInflationError = new Exception(TEST_MESSAGE);
         mErrorManager = new NotifInflationErrorManager();
         when(mNotifSection.getSectioner()).thenReturn(mNotifSectioner);
@@ -188,14 +194,9 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
         mInflationErrorFilter = filters.get(0);
         mUninflatedFilter = filters.get(1);
 
-        if (android.app.Flags.notificationsRedesignAppIcons()) {
-            verify(mNotifPipeline).addOnBeforeTransformGroupsListener(
-                    mBeforeTransformGroupsListenerCaptor.capture());
-            mBeforeTransformGroupsListener = mBeforeTransformGroupsListenerCaptor.getValue();
-        } else {
-            verify(mNotifPipeline, never()).addOnBeforeTransformGroupsListener(
-                    mBeforeTransformGroupsListenerCaptor.capture());
-        }
+        verify(mNotifPipeline).addOnBeforeTransformGroupsListener(
+                mBeforeTransformGroupsListenerCaptor.capture());
+        mBeforeTransformGroupsListener = mBeforeTransformGroupsListenerCaptor.getValue();
 
         verify(mNotifPipeline).addCollectionListener(mCollectionListenerCaptor.capture());
         mCollectionListener = mCollectionListenerCaptor.getValue();
@@ -235,6 +236,7 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
     @Test
     public void testMemorySizeExceeded_reinflatesStandardTemplate() {
         NotificationEntryBuilder eb = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
                 .setParent(ROOT_ENTRY);
         eb.modifyNotification(mContext)
                 .setLargeIcon(Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888))
@@ -269,6 +271,7 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
     public void testMemorySizeExceeded_dontReinflateNotificationsWithoutCustomViews()
             throws RemoteException {
         NotificationEntryBuilder eb = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
                 .setParent(ROOT_ENTRY);
         eb.modifyNotification(mContext)
                 .setLargeIcon(Bitmap.createBitmap(20, 20, Bitmap.Config.ARGB_8888))
@@ -294,13 +297,20 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NOTIFICATIONS_REDESIGN_APP_ICONS)
     public void testPurgesAppIconProviderCache() {
         // GIVEN a notification list
-        NotificationEntry entry1 = getNotificationEntryBuilder().setPkg("1").build();
-        NotificationEntry entry2 = getNotificationEntryBuilder().setPkg("2").build();
-        NotificationEntry entry2bis = getNotificationEntryBuilder().setPkg("2").build();
-        NotificationEntry entry3 = getNotificationEntryBuilder().setPkg("3").build();
+        NotificationEntry entry1 = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setPkg("1").build();
+        NotificationEntry entry2 = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setPkg("2").build();
+        NotificationEntry entry2bis = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setPkg("2").build();
+        NotificationEntry entry3 = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setPkg("3").build();
 
         String groupKey1 = "group1";
         NotificationEntry summary =
@@ -309,9 +319,13 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
                         .setGroup(mContext, groupKey1)
                         .setGroupSummary(mContext, true)
                         .build();
-        NotificationEntry child1 = getNotificationEntryBuilder().setGroup(mContext, groupKey1)
+        NotificationEntry child1 = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setGroup(mContext, groupKey1)
                 .setPkg(groupKey1).build();
-        NotificationEntry child2 = getNotificationEntryBuilder().setGroup(mContext, groupKey1)
+        NotificationEntry child2 = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setGroup(mContext, groupKey1)
                 .setPkg(groupKey1).build();
         GroupEntry groupWithSummaryAndChildren = getGroupEntryBuilder().setKey(groupKey1)
                 .setSummary(summary).addChild(child1).addChild(child2).build();
@@ -320,6 +334,7 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
         NotificationEntry summary2 =
                 getNotificationEntryBuilder()
                         .setPkg(groupKey2)
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
                         .setGroup(mContext, groupKey2)
                         .setGroupSummary(mContext, true)
                         .build();
@@ -341,24 +356,36 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_NOTIFICATIONS_REDESIGN_APP_ICONS)
     public void testPurgesNotificationIconStyleProviderCache() {
         // GIVEN a notification list
-        NotificationEntry entry1 = getNotificationEntryBuilder().setPkg("1").build();
-        NotificationEntry entry2 = getNotificationEntryBuilder().setPkg("2").build();
-        NotificationEntry entry2bis = getNotificationEntryBuilder().setPkg("2").build();
-        NotificationEntry entry3 = getNotificationEntryBuilder().setPkg("3").build();
+        NotificationEntry entry1 = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setPkg("1").build();
+        NotificationEntry entry2 = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setPkg("2").build();
+        NotificationEntry entry2bis = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setPkg("2").build();
+        NotificationEntry entry3 = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setPkg("3").build();
 
         String groupKey1 = "group1";
         NotificationEntry summary =
                 getNotificationEntryBuilder()
                         .setPkg(groupKey1)
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
                         .setGroup(mContext, groupKey1)
                         .setGroupSummary(mContext, true)
                         .build();
-        NotificationEntry child1 = getNotificationEntryBuilder().setGroup(mContext, groupKey1)
+        NotificationEntry child1 = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setGroup(mContext, groupKey1)
                 .setPkg(groupKey1).build();
-        NotificationEntry child2 = getNotificationEntryBuilder().setGroup(mContext, groupKey1)
+        NotificationEntry child2 = getNotificationEntryBuilder()
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                .setGroup(mContext, groupKey1)
                 .setPkg(groupKey1).build();
         GroupEntry groupWithSummaryAndChildren = getGroupEntryBuilder().setKey(groupKey1)
                 .setSummary(summary).addChild(child1).addChild(child2).build();
@@ -367,6 +394,7 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
         NotificationEntry summary2 =
                 getNotificationEntryBuilder()
                         .setPkg(groupKey2)
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
                         .setGroup(mContext, groupKey2)
                         .setGroupSummary(mContext, true)
                         .build();
@@ -554,12 +582,14 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
         int id = 0;
         NotificationEntry summary = getNotificationEntryBuilder()
                 .setOverrideGroupKey(TEST_GROUP_KEY)
+                .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
                 .setId(id++)
                 .build();
         List<NotificationEntry> children = new ArrayList<>();
         for (int i = 0; i < TEST_CHILD_BIND_CUTOFF + 1; i++) {
             NotificationEntry child = getNotificationEntryBuilder()
                     .setOverrideGroupKey(TEST_GROUP_KEY)
+                    .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
                     .setId(id++)
                     .build();
             children.add(child);
@@ -597,9 +627,15 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
         // GIVEN a newly-posted group with a summary and two children
         final GroupEntry group = new GroupEntryBuilder()
                 .setCreationTime(400)
-                .setSummary(getNotificationEntryBuilder().setId(1).build())
-                .addChild(getNotificationEntryBuilder().setId(2).build())
-                .addChild(getNotificationEntryBuilder().setId(3).build())
+                .setSummary(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(1).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(2).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(3).build())
                 .build();
         fireAddEvents(List.of(group));
         final NotificationEntry child0 = group.getChildren().get(0);
@@ -617,9 +653,15 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
         // GIVEN a newly-posted group with a summary and two children
         final GroupEntry group = new GroupEntryBuilder()
                 .setCreationTime(400)
-                .setSummary(getNotificationEntryBuilder().setId(1).build())
-                .addChild(getNotificationEntryBuilder().setId(2).build())
-                .addChild(getNotificationEntryBuilder().setId(3).build())
+                .setSummary(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(1).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(2).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(3).build())
                 .build();
         fireAddEvents(List.of(group));
         final NotificationEntry summary = group.getSummary();
@@ -642,9 +684,15 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
         // GIVEN a newly-posted group with a summary and two children
         final GroupEntry group = new GroupEntryBuilder()
                 .setCreationTime(400)
-                .setSummary(getNotificationEntryBuilder().setId(1).build())
-                .addChild(getNotificationEntryBuilder().setId(2).build())
-                .addChild(getNotificationEntryBuilder().setId(3).build())
+                .setSummary(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(1).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(2).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(3).build())
                 .build();
         fireAddEvents(List.of(group));
         final NotificationEntry child0 = group.getChildren().get(0);
@@ -675,9 +723,15 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
         final GroupEntry group = new GroupEntryBuilder()
                 .setKey(groupKey)
                 .setCreationTime(400)
-                .setSummary(getNotificationEntryBuilder().setId(summaryId).setImportance(1).build())
-                .addChild(getNotificationEntryBuilder().setId(2).build())
-                .addChild(getNotificationEntryBuilder().setId(3).build())
+                .setSummary(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_MIN))
+                        .setId(summaryId).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(2).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(3).build())
                 .build();
         fireAddEvents(List.of(group));
         final NotificationEntry summary = group.getSummary();
@@ -706,9 +760,15 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
         // GIVEN a newly-posted group with a summary and two children
         final GroupEntry group = new GroupEntryBuilder()
                 .setCreationTime(400)
-                .setSummary(getNotificationEntryBuilder().setId(1).build())
-                .addChild(getNotificationEntryBuilder().setId(2).build())
-                .addChild(getNotificationEntryBuilder().setId(3).build())
+                .setSummary(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(1).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(2).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(3).build())
                 .build();
         fireAddEvents(List.of(group));
         final NotificationEntry summary = group.getSummary();
@@ -740,9 +800,15 @@ public class PreparationCoordinatorTest extends SysuiTestCase {
         // GIVEN a newly-posted group with a summary and two children
         final GroupEntry group = new GroupEntryBuilder()
                 .setCreationTime(400)
-                .setSummary(getNotificationEntryBuilder().setId(1).build())
-                .addChild(getNotificationEntryBuilder().setId(2).build())
-                .addChild(getNotificationEntryBuilder().setId(3).build())
+                .setSummary(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(1).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(2).build())
+                .addChild(getNotificationEntryBuilder()
+                        .setChannel(new NotificationChannel("id", "name", IMPORTANCE_LOW))
+                        .setId(3).build())
                 .build();
         fireAddEvents(List.of(group));
         final NotificationEntry child0 = group.getChildren().get(0);

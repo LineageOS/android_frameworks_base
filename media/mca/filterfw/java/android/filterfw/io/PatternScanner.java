@@ -17,12 +17,12 @@
 
 package android.filterfw.io;
 
+import android.annotation.Hide;
+
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * @hide
- */
+@Hide
 public class PatternScanner {
 
     private String mInput;

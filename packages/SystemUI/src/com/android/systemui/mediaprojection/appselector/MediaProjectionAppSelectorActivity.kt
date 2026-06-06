@@ -18,6 +18,7 @@ package com.android.systemui.mediaprojection.appselector
 import android.app.ActivityOptions
 import android.app.ActivityOptions.LaunchCookie
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.media.projection.IMediaProjection
@@ -43,6 +44,8 @@ import com.android.internal.annotations.VisibleForTesting
 import com.android.internal.app.AbstractMultiProfilePagerAdapter.EmptyStateProvider
 import com.android.internal.app.AbstractMultiProfilePagerAdapter.MyUserIdProvider
 import com.android.internal.app.ChooserActivity
+import com.android.internal.app.NoOpResolverComparator
+import com.android.internal.app.ResolverActivity
 import com.android.internal.app.ResolverListController
 import com.android.internal.app.chooser.NotSelectableTargetInfo
 import com.android.internal.app.chooser.TargetInfo
@@ -161,8 +164,40 @@ class MediaProjectionAppSelectorActivity(
     override fun createBlockerEmptyStateProvider(): EmptyStateProvider =
         component.emptyStateProvider
 
-    override fun createListController(userHandle: UserHandle): ResolverListController =
-        listControllerFactory?.invoke(userHandle) ?: super.createListController(userHandle)
+    override fun createListController(userHandle: UserHandle): ResolverListController {
+        // Only apply the fix on Automotive devices because AAOS Settings sets its priority to 1,
+        // causing other apps to be filtered out.
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) {
+            return listControllerFactory?.invoke(userHandle)
+                ?: super.createListController(userHandle)
+        }
+
+        val queryIntentsUser = getQueryIntentsUser(userHandle)
+        val resolverComparator =
+            NoOpResolverComparator(
+                this,
+                getTargetIntent(),
+                getResolverRankerServiceUserHandleList(userHandle),
+            )
+        return object :
+            ResolverListController(
+                this,
+                packageManager,
+                getTargetIntent(),
+                referrerPackageName,
+                launchedFromUid,
+                userHandle,
+                resolverComparator,
+                queryIntentsUser,
+            ) {
+            override fun filterLowPriority(
+                inputList: MutableList<ResolverActivity.ResolvedComponentInfo>,
+                returnCopyOfOriginalListIfModified: Boolean,
+            ): ArrayList<ResolverActivity.ResolvedComponentInfo>? {
+                return null
+            }
+        }
+    }
 
     override fun startSelected(which: Int, always: Boolean, filtered: Boolean) {
         val currentListAdapter = mChooserMultiProfilePagerAdapter.activeListAdapter
@@ -174,6 +209,7 @@ class MediaProjectionAppSelectorActivity(
         val launchCookie = LaunchCookie("media_projection_launch_token")
         val activityOptions = ActivityOptions.makeBasic()
         activityOptions.setLaunchCookie(launchCookie)
+        activityOptions.setLaunchDisplayId(displayId)
 
         val userHandle = mMultiProfilePagerAdapter.activeListAdapter.userHandle
 

@@ -16,6 +16,7 @@
 
 package android.app.servertransaction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ClientTransactionHandler;
@@ -30,13 +31,14 @@ import android.view.WindowRelayoutResult;
 import android.window.ActivityWindowInfo;
 import android.window.ClientWindowFrames;
 
+import com.android.internal.view.WindowClientTransactionHandler;
+
 import java.util.Objects;
 
 /**
  * Message to deliver window resize info.
- *
- * @hide
  */
+@Hide
 public class WindowStateResizeItem extends WindowStateTransactionItem {
 
     private static final String TAG = "WindowStateResizeItem";
@@ -74,6 +76,19 @@ public class WindowStateResizeItem extends WindowStateTransactionItem {
     }
 
     @Override
+    public void preExecute(@NonNull WindowClientTransactionHandler client) {
+        client.updatePendingResize(mLayout, mReportDraw, mForceLayout, mDisplayId, mSyncWithBuffers,
+                mDragResizing);
+    }
+
+    @Override
+    public void execute(@NonNull WindowClientTransactionHandler client) {
+        Trace.traceBegin(Trace.TRACE_TAG_WINDOW_MANAGER, "windowResized");
+        client.handleResized();
+        Trace.traceEnd(Trace.TRACE_TAG_WINDOW_MANAGER);
+    }
+
+    @Override
     public void execute(@NonNull ClientTransactionHandler client, @NonNull IWindow window,
             @NonNull PendingTransactionActions pendingActions) {
         Trace.traceBegin(Trace.TRACE_TAG_WINDOW_MANAGER, "windowResized");
@@ -87,6 +102,10 @@ public class WindowStateResizeItem extends WindowStateTransactionItem {
             Log.w(TAG, "The original window no longer exists in the new process", e);
         }
         Trace.traceEnd(Trace.TRACE_TAG_WINDOW_MANAGER);
+    }
+
+    public boolean getSyncWithBuffersForTest() {
+        return mSyncWithBuffers;
     }
 
     // Parcelable implementation

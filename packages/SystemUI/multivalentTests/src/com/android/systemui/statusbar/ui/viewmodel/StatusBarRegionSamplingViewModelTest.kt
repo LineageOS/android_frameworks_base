@@ -17,10 +17,9 @@
 package com.android.systemui.statusbar.ui.viewmodel
 
 import android.graphics.Rect
-import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.view.View
 import android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.internal.view.AppearanceRegion
 import com.android.systemui.SysuiTestCase
@@ -29,7 +28,7 @@ import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
-import com.android.systemui.statusbar.StatusBarRegionSampling
+import com.android.systemui.statusbar.StatusBarAlwaysUseRegionSampling
 import com.android.systemui.statusbar.domain.interactor.fakeStatusBarRegionSamplingInteractor
 import com.android.systemui.statusbar.ui.viewmodel.StatusBarRegionSamplingViewModel.RegionSamplingHelperFactory.Purpose
 import com.android.systemui.testKosmos
@@ -50,11 +49,16 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-@EnableFlags(StatusBarRegionSampling.FLAG_NAME)
-class StatusBarRegionSamplingViewModelTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class StatusBarRegionSamplingViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
+
     private val activationJob = Job()
 
     private val startContainerBounds = Rect(0, 20, 500, 100)
@@ -248,5 +252,15 @@ class StatusBarRegionSamplingViewModelTest : SysuiTestCase() {
             .that(result)
             .hasSize(1)
         return result[0]!!
+    }
+
+    companion object {
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                StatusBarAlwaysUseRegionSampling.FLAG_NAME
+            )
+        }
     }
 }

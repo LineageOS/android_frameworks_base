@@ -19,14 +19,16 @@ package com.android.server.devicepolicy;
 import static android.app.admin.DevicePolicyManager.DEVICE_OWNER_TYPE_DEFAULT;
 import static android.app.admin.DevicePolicyManager.DEVICE_OWNER_TYPE_FINANCED;
 
-import static com.android.server.devicepolicy.DeviceStateCacheImpl.NO_DEVICE_OWNER;
+import static com.android.server.devicepolicy.DeviceStateCache.NO_DEVICE_OWNER;
 
 import android.annotation.Nullable;
 import android.app.ActivityManagerInternal;
 import android.app.AppOpsManagerInternal;
 import android.app.admin.DevicePolicyManager.DeviceOwnerType;
+import android.app.admin.DevicePolicyManager.MultiuserManagedDeviceProvisioningState;
 import android.app.admin.SystemUpdateInfo;
 import android.app.admin.SystemUpdatePolicy;
+import android.app.admin.flags.Flags;
 import android.content.ComponentName;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManagerInternal;
@@ -45,6 +47,8 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.devicepolicy.OwnersData.OwnerInfo;
+import com.android.server.pm.UserManagerInternal;
+import com.android.server.utils.Slogf;
 import com.android.server.wm.ActivityTaskManagerInternal;
 
 import java.io.File;
@@ -66,7 +70,8 @@ class Owners {
     private final PackageManagerInternal mPackageManagerInternal;
     private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
     private final ActivityManagerInternal mActivityManagerInternal;
-    private final DeviceStateCacheImpl mDeviceStateCache;
+    private final UserManagerInternal mUserManagerInternal;
+    private final DeviceStateCache mDeviceStateCache;
 
     @GuardedBy("mData")
     private final OwnersData mData;
@@ -78,12 +83,14 @@ class Owners {
             PackageManagerInternal packageManagerInternal,
             ActivityTaskManagerInternal activityTaskManagerInternal,
             ActivityManagerInternal activityManagerInternal,
-            DeviceStateCacheImpl deviceStateCache,
+            UserManagerInternal userManagerInternal,
+            DeviceStateCache deviceStateCache,
             PolicyPathProvider pathProvider) {
         mUserManager = userManager;
         mPackageManagerInternal = packageManagerInternal;
         mActivityTaskManagerInternal = activityTaskManagerInternal;
         mActivityManagerInternal = activityManagerInternal;
+        mUserManagerInternal = userManagerInternal;
         mDeviceStateCache = deviceStateCache;
         mData = new OwnersData(pathProvider);
     }
@@ -97,7 +104,8 @@ class Owners {
                     mUserManager.getAliveUsers().stream().mapToInt(u -> u.id).toArray();
             mData.load(usersIds);
 
-            if (hasDeviceOwner()) {
+            boolean hasDeviceOwner = hasDeviceOwner();
+            if (hasDeviceOwner) {
                 int deviceOwnerType = mData.mDeviceOwnerTypes.getOrDefault(
                         mData.mDeviceOwner.packageName,
                         /* defaultValue= */ DEVICE_OWNER_TYPE_DEFAULT);
@@ -108,6 +116,11 @@ class Owners {
             for (int userId : usersIds) {
                 mDeviceStateCache.setHasProfileOwner(userId, hasProfileOwner(userId));
             }
+            // TODO(b/451607072): Mark existing corporate-owned devices with a managed profile as
+            // managed as well.
+            mDeviceStateCache.setDeviceManaged(mData.mDeviceManaged || hasDeviceOwner);
+            mDeviceStateCache.setMultiuserManagedDeviceProvisioningState(
+                    mData.mMultiuserManagedDeviceProvisioningState);
 
             notifyChangeLocked();
             pushDeviceOwnerUidToActivityTaskManagerLocked();
@@ -119,9 +132,11 @@ class Owners {
     // ActivityTaskManager.
     @GuardedBy("mData")
     private void notifyChangeLocked() {
+        Slogf.d(TAG, "notifyChangeLocked()");
         pushToDevicePolicyManager();
         pushToPackageManagerLocked();
         pushToActivityManagerLocked();
+        pushToUserManagerLocked();
         pushToAppOpsLocked();
     }
 
@@ -137,9 +152,27 @@ class Owners {
         for (int i = mData.mProfileOwners.size() - 1; i >= 0; i--) {
             po.put(mData.mProfileOwners.keyAt(i), mData.mProfileOwners.valueAt(i).packageName);
         }
-        final String doPackage = mData.mDeviceOwner != null ? mData.mDeviceOwner.packageName : null;
-        mPackageManagerInternal.setDeviceAndProfileOwnerPackages(
-                mData.mDeviceOwnerUserId, doPackage, po);
+        if (android.app.admin.flags.Flags.pushDpcPackagesToSystemServices()) {
+            // TODO(b/481619042): Rename po to dpcPackages during flag clean-up.
+            final SparseArray<String> dpcPackages = po;
+            if (mData.mDeviceOwner != null) {
+                dpcPackages.put(mData.mDeviceOwnerUserId, mData.mDeviceOwner.packageName);
+            }
+            if (Flags.multiUserManagementDeviceProvisioning()) {
+                String deviceControllerPackage = getDeviceControllerPackage();
+                if (deviceControllerPackage != null) {
+                    dpcPackages.put(UserHandle.USER_SYSTEM, deviceControllerPackage);
+                }
+            }
+            mPackageManagerInternal.setDevicePolicyControllerPackages(dpcPackages);
+        } else {
+            final String doPackage =
+                    mData.mDeviceOwner != null ? mData.mDeviceOwner.packageName : null;
+            // TODO(b/481619042): Remove PackageManagerInternal.setDeviceAndProfileOwnerPackages
+            //  during flag clean-up. This is the only usage of the method.
+            mPackageManagerInternal.setDeviceAndProfileOwnerPackages(mData.mDeviceOwnerUserId,
+                    doPackage, po);
+        }
     }
 
     @GuardedBy("mData")
@@ -154,7 +187,7 @@ class Owners {
 
     @GuardedBy("mData")
     private void pushToActivityManagerLocked() {
-        mActivityManagerInternal.setDeviceOwnerUid(getDeviceOwnerUidLocked());
+        pushDeviceDpcUidToActivityManagerLocked();
 
         final ArraySet<Integer> profileOwners = new ArraySet<>();
         for (int poi = mData.mProfileOwners.size() - 1; poi >= 0; poi--) {
@@ -168,6 +201,31 @@ class Owners {
             }
         }
         mActivityManagerInternal.setProfileOwnerUid(profileOwners);
+    }
+
+    /**
+     * Pushes the UID of the device-level DPC (Device Owner or Device Controller) to
+     * ActivityManagerInternal.
+     */
+    @GuardedBy("mData")
+    private void pushDeviceDpcUidToActivityManagerLocked() {
+        int deviceDpcUid = getDeviceOwnerUidLocked();
+        if (Flags.multiUserManagementDeviceProvisioning()) {
+            final int deviceControllerUid = getDeviceControllerPackageUid();
+            if (deviceDpcUid != Process.INVALID_UID && deviceControllerUid != Process.INVALID_UID) {
+                Slog.e(TAG, "Found both device owner (uid=" + deviceDpcUid
+                        + ") and device controller (uid=" + deviceControllerUid + ")");
+            }
+            if (deviceControllerUid != Process.INVALID_UID) {
+                deviceDpcUid = deviceControllerUid;
+            }
+        }
+        mActivityManagerInternal.setDeviceDpcUid(deviceDpcUid);
+    }
+
+    @GuardedBy("mData")
+    private void pushToUserManagerLocked() {
+        mUserManagerInternal.setDeviceOwnerUserId(getDeviceOwnerUserId());
     }
 
     @GuardedBy("mData")
@@ -252,6 +310,7 @@ class Owners {
                     mData.mDeviceOwner.packageName,
                     /* defaultValue= */ DEVICE_OWNER_TYPE_DEFAULT);
             mDeviceStateCache.setDeviceOwnerType(deviceOwnerType);
+            mDeviceStateCache.setDeviceManaged(true);
 
             notifyChangeLocked();
             pushDeviceOwnerUidToActivityTaskManagerLocked();
@@ -265,6 +324,7 @@ class Owners {
             mData.mDeviceOwnerUserId = UserHandle.USER_NULL;
 
             mDeviceStateCache.setDeviceOwnerType(NO_DEVICE_OWNER);
+            mDeviceStateCache.setDeviceManaged(false);
             notifyChangeLocked();
             pushDeviceOwnerUidToActivityTaskManagerLocked();
         }
@@ -408,6 +468,42 @@ class Owners {
         }
     }
 
+    boolean isDeviceManaged() {
+        synchronized (mData) {
+            return mData.mDeviceManaged;
+        }
+    }
+
+    void setDeviceManaged(boolean deviceManaged) {
+        synchronized (mData) {
+            mData.mDeviceManaged = deviceManaged;
+            mDeviceStateCache.setDeviceManaged(deviceManaged);
+            notifyChangeLocked();
+        }
+    }
+
+    @MultiuserManagedDeviceProvisioningState int getMultiuserManagedDeviceProvisioningState() {
+        synchronized (mData) {
+            return mData.mMultiuserManagedDeviceProvisioningState;
+        }
+    }
+
+    void setMultiuserManagedDeviceProvisioningState(
+            @MultiuserManagedDeviceProvisioningState int state) {
+        synchronized (mData) {
+            mData.mMultiuserManagedDeviceProvisioningState = state;
+            mDeviceStateCache.setMultiuserManagedDeviceProvisioningState(state);
+            writeDeviceOwner();
+        }
+    }
+
+    void setDeviceControllerPackageName(@Nullable String packageName) {
+        synchronized (mData) {
+            mData.mDeviceControllerPackage = packageName;
+            writeDeviceOwner();
+        }
+    }
+
     boolean isDeviceOwnerUserId(int userId) {
         synchronized (mData) {
             return mData.mDeviceOwner != null && mData.mDeviceOwnerUserId == userId;
@@ -508,6 +604,33 @@ class Owners {
         synchronized (mData) {
             pushToDevicePolicyManager();
             mData.writeProfileOwner(userId);
+        }
+    }
+
+    /**
+     * Returns the package name of the device controller, if it exists.
+     */
+    @Nullable
+    String getDeviceControllerPackage() {
+        if (!Flags.multiUserManagementDeviceProvisioning()) {
+            return null;
+        }
+        synchronized (mData) {
+            return mData.mDeviceControllerPackage;
+        }
+    }
+
+    private int getDeviceControllerPackageUid() {
+        if (!Flags.multiUserManagementDeviceProvisioning()) {
+            return Process.INVALID_UID;
+        }
+        String deviceControllerPackage = getDeviceControllerPackage();
+        if (deviceControllerPackage != null) {
+            return mPackageManagerInternal.getPackageUid(deviceControllerPackage,
+                    PackageManager.MATCH_ALL | PackageManager.MATCH_KNOWN_PACKAGES,
+                    UserHandle.USER_SYSTEM);
+        } else {
+            return Process.INVALID_UID;
         }
     }
 
@@ -681,6 +804,32 @@ class Owners {
         }
     }
 
+    void markCommonCriteriaModeMigrated() {
+        synchronized (mData) {
+            mData.mCommonCriteriaModeMigrated = true;
+            mData.writeDeviceOwner();
+        }
+    }
+
+    boolean isCommonCriteriaModeMigrated() {
+        synchronized (mData) {
+            return mData.mCommonCriteriaModeMigrated;
+        }
+    }
+
+    void markLockScreenInfoMigrated() {
+        synchronized (mData) {
+            mData.mLockScreenInfoMigrated = true;
+            mData.writeDeviceOwner();
+        }
+    }
+
+    boolean isLockScreenInfoMigrated() {
+        synchronized (mData) {
+            return mData.mLockScreenInfoMigrated;
+        }
+    }
+
     @GuardedBy("mData")
     void pushToAppOpsLocked() {
         if (!mSystemReady) {
@@ -719,6 +868,7 @@ class Owners {
         synchronized (mData) {
             mSystemReady = true;
             pushToActivityManagerLocked();
+            pushToUserManagerLocked();
             pushToAppOpsLocked();
         }
     }

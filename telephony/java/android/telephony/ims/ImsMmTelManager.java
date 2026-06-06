@@ -20,6 +20,7 @@ package android.telephony.ims;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresFeature;
@@ -69,9 +70,7 @@ import java.util.function.Consumer;
 public class ImsMmTelManager implements RegistrationManager {
     private static final String TAG = "ImsMmTelManager";
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "WIFI_MODE_", value = {
             WIFI_MODE_UNKNOWN,
@@ -83,8 +82,8 @@ public class ImsMmTelManager implements RegistrationManager {
 
     /**
      * Wifi calling mode is unknown. This is for initialization only.
-     * @hide
      */
+    @Hide
     public static final int WIFI_MODE_UNKNOWN = -1;
 
     /**
@@ -108,7 +107,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * @see #registerImsRegistrationCallback(Executor, RegistrationCallback) (RegistrationCallback)
      * @see #unregisterImsRegistrationCallback(RegistrationCallback)
      * @deprecated Use {@link RegistrationManager.RegistrationCallback} instead.
-     * @hide
      */
     // Do not add to this class, add to RegistrationManager.RegistrationCallback instead.
     @Deprecated
@@ -215,12 +213,12 @@ public class ImsMmTelManager implements RegistrationManager {
                 @NonNull MmTelFeature.MmTelCapabilities capabilities) {
         }
 
-        /**@hide*/
+        @Hide
         public final IImsCapabilityCallback getBinder() {
             return mBinder;
         }
 
-        /**@hide*/
+        @Hide
         // Only exposed as public method for compatibility with deprecated ImsManager APIs.
         // TODO: clean up dependencies and change back to private visibility.
         public final void setExecutor(Executor executor) {
@@ -249,7 +247,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * @throws IllegalArgumentException if the subscription is invalid.
      * @deprecated Use {@link android.telephony.ims.ImsManager#getImsMmTelManager(int)} to get an
      * instance of this class.
-     * @hide
      */
     @SystemApi
     @Deprecated
@@ -269,8 +266,8 @@ public class ImsMmTelManager implements RegistrationManager {
 
     /**
      * Only visible for testing, use {@link ImsManager#getImsMmTelManager(int)} instead.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public ImsMmTelManager(int subId, BinderCacheManager<ITelephony> binderCache) {
         this(null, subId, binderCache);
@@ -278,8 +275,8 @@ public class ImsMmTelManager implements RegistrationManager {
 
     /**
      * Only visible for testing, use {@link ImsManager#getImsMmTelManager(int)} instead.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public ImsMmTelManager(Context context, int subId, BinderCacheManager<ITelephony> binderCache) {
         mContext = context;
@@ -308,7 +305,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * reason.
      * @deprecated Use {@link RegistrationManager#registerImsRegistrationCallback(Executor,
      * RegistrationManager.RegistrationCallback)} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -394,7 +390,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * @see #registerImsRegistrationCallback(Executor, RegistrationCallback)
      * @deprecated Use {@link #unregisterImsRegistrationCallback(
      * RegistrationManager.RegistrationCallback)}.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -478,10 +473,8 @@ public class ImsMmTelManager implements RegistrationManager {
      * the {@link ImsService} associated with the subscription is not available. This can happen if
      * the service crashed, for example. See {@link ImsException#getCode()} for a more detailed
      * reason.
-     * @hide
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_EMERGENCY_REGISTRATION_STATE)
     public void registerImsEmergencyRegistrationCallback(
             @NonNull @CallbackExecutor Executor executor,
             @NonNull RegistrationManager.RegistrationCallback c) throws ImsException {
@@ -533,10 +526,8 @@ public class ImsMmTelManager implements RegistrationManager {
      * @see android.telephony.SubscriptionManager.OnSubscriptionsChangedListener
      * @see #registerImsEmergencyRegistrationCallback(Executor,
      *                                 RegistrationManager.RegistrationCallback)
-     * @hide
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_EMERGENCY_REGISTRATION_STATE)
     public void unregisterImsEmergencyRegistrationCallback(
             @NonNull RegistrationManager.RegistrationCallback c) {
         if (c == null) {
@@ -558,7 +549,6 @@ public class ImsMmTelManager implements RegistrationManager {
 
     /**
      * {@inheritDoc}
-     * @hide
      */
     @Override
     @SystemApi
@@ -831,7 +821,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * active (SIM is not inserted, ESIM inactive) or invalid.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
     @SystemApi
@@ -871,7 +860,6 @@ public class ImsMmTelManager implements RegistrationManager {
      *         otherwise.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     @SystemApi
@@ -901,7 +889,6 @@ public class ImsMmTelManager implements RegistrationManager {
      *         otherwise.
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -933,7 +920,6 @@ public class ImsMmTelManager implements RegistrationManager {
      *                 capability is supported on this carrier network for the transport specified.
      * @throws ImsException if the subscription is no longer valid or the IMS service is not
      * available.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -1030,7 +1016,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
      * @see #isVtSettingEnabled()
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -1108,7 +1093,6 @@ public class ImsMmTelManager implements RegistrationManager {
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
      * @param isEnabled true if the user's setting for Voice over WiFi is enabled, false otherwise=
      * @see #isVoWiFiSettingEnabled()
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -1215,7 +1199,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * @param isEnabled true if the user's setting for Voice over Cross SIM is enabled,
      *                 false otherwise
      * @see #isCrossSimCallingEnabled()
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -1292,7 +1275,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
      * @see #isVoWiFiRoamingSettingEnabled()
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -1331,7 +1313,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
      * @see #setVoWiFiSettingEnabled(boolean)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -1417,7 +1398,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
      * @see #getVoWiFiModeSetting()
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -1455,7 +1435,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
      * @see #setVoWiFiRoamingSettingEnabled(boolean)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -1493,7 +1472,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
      * @see #getVoWiFiRoamingModeSetting()
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -1529,7 +1507,6 @@ public class ImsMmTelManager implements RegistrationManager {
      * @throws UnsupportedOperationException If the device does not have
      *          {@link PackageManager#FEATURE_TELEPHONY_IMS}.
      * @param isEnabled if true RTT should be enabled during calls made on this subscription.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MODIFY_PHONE_STATE)
@@ -1610,7 +1587,6 @@ public class ImsMmTelManager implements RegistrationManager {
      *                 specified when the service state has been retrieved from the IMS service.
      * @throws ImsException if the IMS service associated with this subscription is not available or
      * the IMS service is not available.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
@@ -1734,9 +1710,8 @@ public class ImsMmTelManager implements RegistrationManager {
      *
      * @param mode Wi-Fi calling mode.
      * @return The Wi-Fi calling mode in string format.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static String wifiCallingModeToString(@ImsMmTelManager.WiFiCallingMode int mode) {
         switch (mode) {

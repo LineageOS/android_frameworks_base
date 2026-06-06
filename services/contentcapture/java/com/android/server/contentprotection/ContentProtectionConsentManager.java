@@ -18,6 +18,7 @@ package com.android.server.contentprotection;
 
 import static android.view.contentprotection.flags.Flags.manageDevicePolicyEnabled;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -37,9 +38,8 @@ import com.android.server.LocalServices;
 
 /**
  * Manages consent for content protection.
- *
- * @hide
  */
+@Hide
 public class ContentProtectionConsentManager {
 
     private static final String TAG = "ContentProtectionConsentManager";

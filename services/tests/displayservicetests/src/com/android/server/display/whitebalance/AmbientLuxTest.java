@@ -17,148 +17,148 @@
 package com.android.server.display.whitebalance;
 
 import static com.android.server.display.TestUtilsKt.createSensor;
+import static com.android.server.display.config.DisplayDeviceConfigTestUtilsKt.createSensorData;
 import static com.android.server.display.utils.TestUtilsKt.createLastValueAmbientFilter;
 
 import static org.junit.Assert.assertEquals;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import android.content.ContextWrapper;
-import android.content.res.Resources;
 import android.content.res.TypedArray;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.os.Handler;
 import android.os.Looper;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.testing.TestableContext;
+import android.testing.TestableResources;
 import android.util.TypedValue;
-
-import androidx.test.InstrumentationRegistry;
 
 import com.android.internal.R;
 import com.android.internal.util.test.LocalServiceKeeperRule;
+import com.android.server.display.DisplayDeviceConfig;
 import com.android.server.display.color.ColorDisplayService;
+import com.android.server.display.config.SensorData;
+import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.utils.AmbientFilter;
-
-import com.google.common.collect.ImmutableList;
 
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.junit.runners.JUnit4;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
-import org.mockito.stubbing.Answer;
 
 import java.util.List;
 
 @RunWith(JUnit4.class)
 public final class AmbientLuxTest {
-
     private static final float ALLOWED_ERROR_DELTA = 0.001f;
     private static final int AMBIENT_COLOR_TYPE = 20705;
-    private static final String AMBIENT_COLOR_TYPE_STR = "colorSensoryDensoryDoc";
+    private static final String AMBIENT_COLOR_TYPE_STR = "colorSensor";
+    private static final String LIGHT_TYPE_STR = "lightSensor";
     private static final float LOW_LIGHT_AMBIENT_COLOR_TEMPERATURE = 5432.1f;
     private static final float LOW_LIGHT_AMBIENT_COLOR_TEMPERATURE_STRONG = 5555.5f;
     private static final float HIGH_LIGHT_AMBIENT_COLOR_TEMPERATURE = 3456.7f;
     private static final float HIGH_LIGHT_AMBIENT_COLOR_TEMPERATURE_STRONG = 3333.3f;
 
     private Handler mHandler = new Handler(Looper.getMainLooper());
-    private Sensor mLightSensor;
-    private Sensor mAmbientColorSensor;
-    private ContextWrapper mContextSpy;
-    private Resources mResourcesSpy;
+    private SensorData mLightSensorData = createSensorData(LIGHT_TYPE_STR);
+    private SensorData mColorSensorData = createSensorData(AMBIENT_COLOR_TYPE_STR);
+    private Sensor mLightSensor = createSensor(Sensor.TYPE_LIGHT, LIGHT_TYPE_STR);
+    private Sensor mColorSensor = createSensor(AMBIENT_COLOR_TYPE, AMBIENT_COLOR_TYPE_STR);
 
-    @Mock private SensorManager mSensorManagerMock;
-
-    @Mock private TypedArray mBrightnesses;
-    @Mock private TypedArray mBiases;
-    @Mock private TypedArray mHighLightBrightnesses;
-    @Mock private TypedArray mHighLightBiases;
-    @Mock private TypedArray mBrightnessesStrong;
-    @Mock private TypedArray mBiasesStrong;
-    @Mock private TypedArray mHighLightBrightnessesStrong;
-    @Mock private TypedArray mHighLightBiasesStrong;
-    @Mock private TypedArray mAmbientColorTemperatures;
-    @Mock private TypedArray mDisplayColorTemperatures;
-    @Mock private TypedArray mStrongAmbientColorTemperatures;
-    @Mock private TypedArray mStrongDisplayColorTemperatures;
-    @Mock private ColorDisplayService.ColorDisplayServiceInternal mColorDisplayServiceInternalMock;
+    private SensorManager mSensorManagerMock = mock(SensorManager.class);
+    private DisplayDeviceConfig mDisplayDeviceConfigMock = mock(DisplayDeviceConfig.class);
+    private TypedArray mBrightnesses = mock(TypedArray.class);
+    private TypedArray mBiases = mock(TypedArray.class);
+    private TypedArray mHighLightBrightnesses = mock(TypedArray.class);
+    private TypedArray mHighLightBiases = mock(TypedArray.class);
+    private TypedArray mBrightnessesStrong = mock(TypedArray.class);
+    private TypedArray mBiasesStrong = mock(TypedArray.class);
+    private TypedArray mHighLightBrightnessesStrong = mock(TypedArray.class);
+    private TypedArray mHighLightBiasesStrong = mock(TypedArray.class);
+    private TypedArray mAmbientColorTemperatures = mock(TypedArray.class);
+    private TypedArray mDisplayColorTemperatures = mock(TypedArray.class);
+    private TypedArray mStrongAmbientColorTemperatures = mock(TypedArray.class);
+    private TypedArray mStrongDisplayColorTemperatures = mock(TypedArray.class);
+    private ColorDisplayService.ColorDisplayServiceInternal mColorDisplayServiceInternalMock = mock(
+            ColorDisplayService.ColorDisplayServiceInternal.class);
 
     @Rule
     public LocalServiceKeeperRule mLocalServiceKeeperRule = new LocalServiceKeeperRule();
 
+    @Rule
+    public TestableContext mTestableContext = new TestableContext(
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().getContext());
+
+    @Rule
+    public SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Before
     public void setUp() throws Exception {
-        MockitoAnnotations.initMocks(this);
-        mLightSensor = createSensor(Sensor.TYPE_LIGHT);
-        mAmbientColorSensor = createSensor(AMBIENT_COLOR_TYPE, AMBIENT_COLOR_TYPE_STR);
-        mContextSpy = spy(new ContextWrapper(InstrumentationRegistry.getContext()));
-        mResourcesSpy = spy(mContextSpy.getResources());
-        when(mContextSpy.getResources()).thenReturn(mResourcesSpy);
-        when(mSensorManagerMock.getDefaultSensor(Sensor.TYPE_LIGHT)).thenReturn(mLightSensor);
-        final List<Sensor> sensorList = ImmutableList.of(mLightSensor, mAmbientColorSensor);
-        when(mSensorManagerMock.getSensorList(Sensor.TYPE_ALL)).thenReturn(sensorList);
-        when(mResourcesSpy.getString(
-                R.string.config_displayWhiteBalanceColorTemperatureSensorName))
-                .thenReturn(AMBIENT_COLOR_TYPE_STR);
-        when(mResourcesSpy.getInteger(
-                R.integer.config_displayWhiteBalanceDecreaseDebounce))
-                .thenReturn(0);
-        when(mResourcesSpy.getInteger(
-                R.integer.config_displayWhiteBalanceIncreaseDebounce))
-                .thenReturn(0);
-        mockResourcesFloat(R.dimen.config_displayWhiteBalanceLowLightAmbientColorTemperature,
-                LOW_LIGHT_AMBIENT_COLOR_TEMPERATURE);
-        mockResourcesFloat(R.dimen.config_displayWhiteBalanceHighLightAmbientColorTemperature,
-                HIGH_LIGHT_AMBIENT_COLOR_TEMPERATURE);
-        mockResourcesFloat(R.dimen.config_displayWhiteBalanceLowLightAmbientColorTemperatureStrong,
-                LOW_LIGHT_AMBIENT_COLOR_TEMPERATURE_STRONG);
-        mockResourcesFloat(R.dimen.config_displayWhiteBalanceHighLightAmbientColorTemperatureStrong,
-                HIGH_LIGHT_AMBIENT_COLOR_TEMPERATURE_STRONG);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceAmbientColorTemperatures))
-                .thenReturn(mAmbientColorTemperatures);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceDisplayColorTemperatures))
-                .thenReturn(mDisplayColorTemperatures);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceStrongAmbientColorTemperatures))
-                .thenReturn(mStrongAmbientColorTemperatures);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceStrongDisplayColorTemperatures))
-                .thenReturn(mStrongDisplayColorTemperatures);
+        when(mSensorManagerMock.getSensorList(Sensor.TYPE_ALL)).thenReturn(
+                List.of(mLightSensor, mColorSensor));
+        when(mDisplayDeviceConfigMock.getColorSensor()).thenReturn(mColorSensorData);
+        when(mDisplayDeviceConfigMock.getAmbientLightSensor()).thenReturn(mLightSensorData);
 
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceLowLightAmbientBrightnesses))
-                .thenReturn(mBrightnesses);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceLowLightAmbientBiases))
-                .thenReturn(mBiases);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceHighLightAmbientBrightnesses))
-                .thenReturn(mHighLightBrightnesses);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceHighLightAmbientBiases))
-                .thenReturn(mHighLightBiases);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceLowLightAmbientBrightnessesStrong))
-                .thenReturn(mBrightnessesStrong);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceLowLightAmbientBiasesStrong))
-                .thenReturn(mBiasesStrong);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceHighLightAmbientBrightnessesStrong))
-                .thenReturn(mHighLightBrightnessesStrong);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceHighLightAmbientBiasesStrong))
-                .thenReturn(mHighLightBiasesStrong);
-        mockThrottler();
+        TestableResources testableResources = mTestableContext.getOrCreateTestableResources();
+        testableResources.addOverride(
+                R.integer.config_displayWhiteBalanceDecreaseDebounce, 0);
+        testableResources.addOverride(
+                R.integer.config_displayWhiteBalanceIncreaseDebounce, 0);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceAmbientColorTemperatures,
+                mAmbientColorTemperatures);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceDisplayColorTemperatures,
+                mDisplayColorTemperatures);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceStrongAmbientColorTemperatures,
+                mStrongAmbientColorTemperatures);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceStrongDisplayColorTemperatures,
+                mStrongDisplayColorTemperatures);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceLowLightAmbientBrightnesses,
+                mBrightnesses);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceLowLightAmbientBiases, mBiases);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceHighLightAmbientBrightnesses,
+                mHighLightBrightnesses);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceHighLightAmbientBiases,
+                mHighLightBiases);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceLowLightAmbientBrightnessesStrong,
+                mBrightnessesStrong);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceLowLightAmbientBiasesStrong,
+                mBiasesStrong);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceHighLightAmbientBrightnessesStrong,
+                mHighLightBrightnessesStrong);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceHighLightAmbientBiasesStrong,
+                mHighLightBiasesStrong);
+        testableResources.addOverride(
+                R.dimen.config_displayWhiteBalanceLowLightAmbientColorTemperature,
+                getFloatTypedValue(LOW_LIGHT_AMBIENT_COLOR_TEMPERATURE));
+        testableResources.addOverride(
+                R.dimen.config_displayWhiteBalanceHighLightAmbientColorTemperature,
+                getFloatTypedValue(HIGH_LIGHT_AMBIENT_COLOR_TEMPERATURE));
+        testableResources.addOverride(
+                R.dimen.config_displayWhiteBalanceLowLightAmbientColorTemperatureStrong,
+                getFloatTypedValue(LOW_LIGHT_AMBIENT_COLOR_TEMPERATURE_STRONG));
+        testableResources.addOverride(
+                R.dimen.config_displayWhiteBalanceHighLightAmbientColorTemperatureStrong,
+                getFloatTypedValue(HIGH_LIGHT_AMBIENT_COLOR_TEMPERATURE_STRONG));
+
+        mockThrottler(testableResources);
 
         mLocalServiceKeeperRule.overrideLocalService(
                 ColorDisplayService.ColorDisplayServiceInternal.class,
@@ -169,7 +169,8 @@ public final class AmbientLuxTest {
     public void testCalculateAdjustedBrightnessNits() {
         doReturn(0.9f).when(mColorDisplayServiceInternalMock).getDisplayWhiteBalanceLuminance();
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         final float adjustedNits = controller.calculateAdjustedBrightnessNits(500f);
         assertEquals(/* expected= */ 550f, adjustedNits, /* delta= */ 0.001);
     }
@@ -180,7 +181,8 @@ public final class AmbientLuxTest {
         setBiases();
 
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         final float ambientColorTemperature = 8000.0f;
         setEstimatedColorTemperature(controller, ambientColorTemperature);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
@@ -200,7 +202,8 @@ public final class AmbientLuxTest {
         setBiases(0.0f, 1.0f);
 
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         final float ambientColorTemperature = 8000.0f;
         setEstimatedColorTemperature(controller, ambientColorTemperature);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
@@ -232,7 +235,8 @@ public final class AmbientLuxTest {
         setBiases(bias0, bias1, bias2);
 
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         final float ambientColorTemperature = 8000.0f;
         setEstimatedColorTemperature(controller, ambientColorTemperature);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
@@ -269,7 +273,8 @@ public final class AmbientLuxTest {
         setBiases(0.0f, 1.0f);
 
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         final float ambientColorTemperature = 8000.0f;
         setEstimatedColorTemperature(controller, ambientColorTemperature);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
@@ -288,7 +293,8 @@ public final class AmbientLuxTest {
         setBiases(0.0f, 2.0f);
 
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         final float ambientColorTemperature = 8000.0f;
         setEstimatedColorTemperature(controller, ambientColorTemperature);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
@@ -306,7 +312,8 @@ public final class AmbientLuxTest {
         setBiases(0.1f, 1.0f);
 
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         final float ambientColorTemperature = 8000.0f;
         setEstimatedColorTemperature(controller, ambientColorTemperature);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
@@ -326,7 +333,8 @@ public final class AmbientLuxTest {
         setHighLightBiases(0.0f, 1.0f);
 
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         final float ambientColorTemperature = 8000.0f;
         setEstimatedColorTemperature(controller, ambientColorTemperature);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
@@ -359,7 +367,8 @@ public final class AmbientLuxTest {
         setHighLightBiases(bias0, bias1, bias2);
 
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         final float ambientColorTemperature = 6000.0f;
         setEstimatedColorTemperature(controller, ambientColorTemperature);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
@@ -391,6 +400,52 @@ public final class AmbientLuxTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_WHITE_BALANCE_CONTROLLER_HIGHLIGHT_DISABLED)
+    public void testHighLightAmbientDisabled() throws Exception {
+        TestableResources testableResources = mTestableContext.getOrCreateTestableResources();
+        final float lowerBrightness = 10000.0f;
+        final float upperBrightness = 20000.0f;
+        setHighLightBrightnesses(lowerBrightness, upperBrightness);
+        setHighLightBiases(0.0f, 1.0f);
+
+        testableResources.addOverride(
+                R.bool.config_displayWhiteBalanceHighLightAmbientDisabled, false);
+        {
+            DisplayWhiteBalanceController controller =
+                    DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                            mTestableContext.getResources(), mDisplayDeviceConfigMock);
+            setEstimatedColorTemperature(controller, 8000.0f);
+            controller.mBrightnessFilter = createLastValueAmbientFilter();
+
+            setEstimatedBrightnessAndUpdate(controller, 25000.0f);
+            verify(mColorDisplayServiceInternalMock, org.mockito.Mockito.never())
+                    .setDisplayWhiteBalanceAllowed(false);
+        }
+
+        org.mockito.Mockito.clearInvocations(mColorDisplayServiceInternalMock);
+
+        testableResources.addOverride(
+                R.bool.config_displayWhiteBalanceHighLightAmbientDisabled, true);
+        {
+            DisplayWhiteBalanceController controller =
+                    DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                            mTestableContext.getResources(), mDisplayDeviceConfigMock);
+
+            setEstimatedColorTemperature(controller, 8000.0f);
+            controller.mBrightnessFilter = createLastValueAmbientFilter();
+
+            setEstimatedBrightnessAndUpdate(controller, 25000.0f);
+            verify(mColorDisplayServiceInternalMock, times(1)).setDisplayWhiteBalanceAllowed(false);
+
+            setEstimatedBrightnessAndUpdate(controller, 30000.0f);
+            verify(mColorDisplayServiceInternalMock, times(1)).setDisplayWhiteBalanceAllowed(false);
+
+            setEstimatedBrightnessAndUpdate(controller, 5000.0f);
+            verify(mColorDisplayServiceInternalMock, times(1)).setDisplayWhiteBalanceAllowed(true);
+        }
+    }
+
+    @Test
     public void testSpline_InvalidCombinations() throws Exception {
         setBrightnesses(100.0f, 200.0f);
         setBiases(0.0f, 1.0f);
@@ -398,7 +453,8 @@ public final class AmbientLuxTest {
         setHighLightBiases(0.0f, 1.0f);
 
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         final float ambientColorTemperature = 8000.0f;
         setEstimatedColorTemperature(controller, ambientColorTemperature);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
@@ -424,7 +480,8 @@ public final class AmbientLuxTest {
         setStrongDisplayColorTemperatures(displayColorTempLow, displayColorTempHigh);
 
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         controller.setStrongModeEnabled(true);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
 
@@ -455,7 +512,8 @@ public final class AmbientLuxTest {
         setBiases(0.0f, 1.0f);
 
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         final float ambientColorTemperature = -1.0f;
         setEstimatedColorTemperature(controller, ambientColorTemperature);
         controller.mBrightnessFilter = createLastValueAmbientFilter();
@@ -479,45 +537,21 @@ public final class AmbientLuxTest {
         setAmbientColorTemperatures(5300.0f, 6000.0f, 7000.0f, 8000.0f);
         setDisplayColorTemperatures(6300.0f, 6400.0f, 6850.0f, 7450.0f);
         DisplayWhiteBalanceController controller =
-                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock, mResourcesSpy);
+                DisplayWhiteBalanceFactory.create(mHandler, mSensorManagerMock,
+                        mTestableContext.getResources(), mDisplayDeviceConfigMock);
         controller.updateAmbientColorTemperature();
         assertEquals(-1.0f, controller.mPendingAmbientColorTemperature, 0);
     }
 
-    private void mockThrottler() {
-        when(mResourcesSpy.getInteger(
-                R.integer.config_displayWhiteBalanceDecreaseDebounce)).thenReturn(0);
-        when(mResourcesSpy.getInteger(
-                R.integer.config_displayWhiteBalanceIncreaseDebounce)).thenReturn(0);
-        TypedArray base = mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceBaseThresholds);
-        TypedArray inc = mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceIncreaseThresholds);
-        TypedArray dec = mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceDecreaseThresholds);
-        base = spy(base);
-        inc = spy(inc);
-        dec = spy(dec);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceBaseThresholds)).thenReturn(base);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceIncreaseThresholds)).thenReturn(inc);
-        when(mResourcesSpy.obtainTypedArray(
-                R.array.config_displayWhiteBalanceDecreaseThresholds)).thenReturn(dec);
-        setFloatArrayResource(base, new float[]{0.0f});
-        setFloatArrayResource(inc, new float[]{0.0f});
-        setFloatArrayResource(dec, new float[]{0.0f});
-    }
-
-    private void mockResourcesFloat(int id, float floatValue) {
-        doAnswer((Answer<Void>) invocation -> {
-            TypedValue value = (TypedValue) invocation.getArgument(1);
-            value.type = TypedValue.TYPE_FLOAT;
-            value.data = Float.floatToIntBits(floatValue);
-            return null;
-        }).when(mResourcesSpy).getValue(
-                eq(id),
-                any(TypedValue.class), eq(true));
+    private void mockThrottler(TestableResources testableResources) {
+        TypedArray mockTypedArray = mock(TypedArray.class);
+        setFloatArrayResource(mockTypedArray, new float[]{0.0f});
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceBaseThresholds, mockTypedArray);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceIncreaseThresholds, mockTypedArray);
+        testableResources.addOverride(
+                R.array.config_displayWhiteBalanceDecreaseThresholds, mockTypedArray);
     }
 
     private void setEstimatedColorTemperature(DisplayWhiteBalanceController controller,
@@ -580,10 +614,13 @@ public final class AmbientLuxTest {
         }
     }
 
-    private TypedArray createTypedArray() throws Exception {
-        TypedArray mockArray = mock(TypedArray.class);
-        return mockArray;
+    private TypedValue getFloatTypedValue(float value) {
+        TypedValue typedValue = new TypedValue();
+        typedValue.type = TypedValue.TYPE_FLOAT;
+        typedValue.data = Float.floatToIntBits(value);
+        return typedValue;
     }
+
 
     private static float mix(float a, float b, float t) {
         return (1.0f - t) * a + t * b;

@@ -18,6 +18,7 @@ package android.widget;
 
 import android.animation.ValueAnimator;
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -62,11 +63,11 @@ import java.lang.annotation.RetentionPolicy;
  * {@link #draw(Canvas)} method.</p>
  */
 public class EdgeEffect {
+
     /**
      * This sets the edge effect to use stretch instead of glow.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.BASE)
     public static final long USE_STRETCH_EDGE_EFFECT_BY_DEFAULT = 171228096L;
@@ -135,7 +136,7 @@ public class EdgeEffect {
      */
     private static final float ON_ABSORB_VELOCITY_ADJUSTMENT = 13f;
 
-    /** @hide */
+    @Hide
     @IntDef({TYPE_NONE, TYPE_GLOW, TYPE_STRETCH})
     @Retention(RetentionPolicy.SOURCE)
     public @interface EdgeEffectType {

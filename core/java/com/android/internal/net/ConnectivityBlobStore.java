@@ -16,6 +16,7 @@
 
 package com.android.internal.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ContentValues;
 import android.database.Cursor;
@@ -33,8 +34,8 @@ import java.util.List;
 
 /**
  * Database for storing blobs with a key of name strings.
- * @hide
  */
+@Hide
 public class ConnectivityBlobStore {
     private static final String TAG = ConnectivityBlobStore.class.getSimpleName();
     private static final String TABLENAME = "blob_table";
@@ -83,8 +84,8 @@ public class ConnectivityBlobStore {
      * @param name The name of the blob
      * @param blob The blob.
      * @return true if the blob was successfully added. False otherwise.
-     * @hide
      */
+    @Hide
     public boolean put(@NonNull String name, @NonNull byte[] blob) {
         final int ownerUid = getCallingUidMockable();
         final ContentValues values = new ContentValues();
@@ -106,8 +107,8 @@ public class ConnectivityBlobStore {
      * @return The unstructured blob, that is the blob that was stored using
      *         {@link com.android.internal.net.ConnectivityBlobStore#put}.
      *         Returns null if no blob was found.
-     * @hide
      */
+    @Hide
     public byte[] get(@NonNull String name) {
         final int ownerUid = getCallingUidMockable();
         try (Cursor cursor = mDb.query(TABLENAME,
@@ -132,8 +133,8 @@ public class ConnectivityBlobStore {
      *
      * @param name Name of the blob to be removed.
      * @return True if a blob was removed. False if no such name was found.
-     * @hide
      */
+    @Hide
     public boolean remove(@NonNull String name) {
         final int ownerUid = getCallingUidMockable();
         try {
@@ -151,8 +152,8 @@ public class ConnectivityBlobStore {
      * Remove all blobs that are stored in the database.
      *
      * @return True if the operation was successful, false otherwise.
-     * @hide
      */
+    @Hide
     public boolean removeAll() {
         final int ownerUid = getCallingUidMockable();
         try {
@@ -175,8 +176,8 @@ public class ConnectivityBlobStore {
      * @return An array of strings representing the name suffixes stored in the database
      *         matching the given prefix, sorted in ascending order.
      *         The return value may be empty but never null.
-     * @hide
      */
+    @Hide
     public String[] list(@NonNull String prefix) {
         final int ownerUid = getCallingUidMockable();
         final List<String> names = new ArrayList<String>();

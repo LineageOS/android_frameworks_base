@@ -25,11 +25,11 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dump.DumpManager
 import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.qs.external.TileServiceRequestController
-import com.android.systemui.qs.flags.QsInCompose
 import com.android.systemui.qs.pipeline.data.repository.TileSpecRepository.Companion.POSITION_AT_END
 import com.android.systemui.qs.pipeline.domain.interactor.CurrentTilesInteractor
 import com.android.systemui.qs.pipeline.shared.QSPipelineFlagsRepository
 import com.android.systemui.qs.pipeline.shared.TileSpec
+import com.android.systemui.qs.tileimpl.domain.interactor.TileLockedInteractor
 import com.android.systemui.shade.ShadeDisplayAware
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -50,6 +50,7 @@ class QSHostAdapter
 @Inject
 constructor(
     private val interactor: CurrentTilesInteractor,
+    private val tileLockedInteractor: TileLockedInteractor,
     @ShadeDisplayAware private val context: Context,
     private val tileServiceRequestControllerBuilder: TileServiceRequestController.Builder,
     @Application private val scope: CoroutineScope,
@@ -121,6 +122,10 @@ constructor(
         return interactor.userId.value
     }
 
+    override fun isCurrentUserHeadlessSystemUser(): Boolean {
+        return interactor.isCurrentUserHeadlessSystemUser.value
+    }
+
     override fun createTile(tileSpec: String): QSTile? {
         return interactor.createTileSync(TileSpec.create(tileSpec))
     }
@@ -138,10 +143,11 @@ constructor(
     }
 
     override fun clickTile(tile: ComponentName) {
-        if (QsInCompose.isUnexpectedlyInLegacyMode()) {
-            return
-        }
         val spec = TileSpec.create(tile)
         interactor.currentTiles.value.firstOrNull { it.spec == spec }?.tile?.click(null)
+    }
+
+    override fun isTileClickDisallowed(user: Int, tile: TileSpec): Boolean {
+        return tileLockedInteractor.isTileClickDisallowed(user, tile)
     }
 }

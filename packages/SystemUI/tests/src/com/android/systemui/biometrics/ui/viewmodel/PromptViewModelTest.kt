@@ -29,8 +29,6 @@ import android.graphics.drawable.BitmapDrawable
 import android.hardware.biometrics.BiometricFingerprintConstants
 import android.hardware.biometrics.BiometricPrompt
 import android.hardware.biometrics.FallbackOption
-import android.hardware.biometrics.Flags.FLAG_BP_FALLBACK_OPTIONS
-import android.hardware.biometrics.Flags.bpFallbackOptions
 import android.hardware.biometrics.PromptContentItemBulletedText
 import android.hardware.biometrics.PromptContentView
 import android.hardware.biometrics.PromptContentViewWithMoreOptionsButton
@@ -81,6 +79,7 @@ import com.android.systemui.display.data.repository.displayStateRepository
 import com.android.systemui.display.shared.model.DisplayRotation
 import com.android.systemui.keyguard.shared.model.AcquiredFingerprintAuthenticationStatus
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.withArgCaptor
@@ -89,6 +88,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
@@ -127,7 +127,8 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     @Mock private lateinit var activityInfo: ActivityInfo
     @Mock private lateinit var runningTaskInfo: RunningTaskInfo
 
-    private val defaultLogoIconFromAppInfo = context.getDrawable(R.drawable.ic_android)
+    private val defaultLogoIcon = context.getDrawable(R.drawable.ic_android)
+    private val defaultLogoIconFromAppInfo = context.getDrawable(R.drawable.ic_gift)
     private val defaultLogoIconFromActivityInfo = context.getDrawable(R.drawable.ic_add)
     private val defaultLogoIconWithBadge = context.getDrawable(R.drawable.ic_alarm)
     private val logoResFromApp = R.drawable.ic_cake
@@ -152,10 +153,6 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     private val udfpsHorizontalShorterGuidelinePadding =
         context.resources.getDimensionPixelSize(
             R.dimen.biometric_prompt_two_pane_udfps_shorter_horizontal_guideline_padding
-        )
-    private val mediumTopGuidelinePadding =
-        context.resources.getDimensionPixelSize(
-            R.dimen.biometric_prompt_one_pane_medium_top_guideline_padding
         )
     private val mediumHorizontalGuidelinePadding =
         context.resources.getDimensionPixelSize(
@@ -197,6 +194,8 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         PromptContentViewWithMoreOptionsButton
 
     private val kosmos = testKosmos()
+
+    private lateinit var underTest: PromptViewModel
 
     @Before
     fun setup() {
@@ -243,6 +242,8 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
                 .setDescription("test")
                 .setMoreOptionsButtonListener(kosmos.fakeExecutor) { _, _ -> }
                 .build()
+        underTest = kosmos.promptViewModel
+        underTest.iconViewModel.internal.activateIn(kosmos.testScope)
     }
 
     private fun setupLogo() {
@@ -295,7 +296,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
             )
             .thenReturn(applicationInfoNoIconOrDescription)
         whenever(kosmos.packageManager.getApplicationIcon(applicationInfoNoIconOrDescription))
-            .thenReturn(null)
+            .thenReturn(defaultLogoIcon)
         whenever(kosmos.packageManager.getApplicationLabel(applicationInfoNoIconOrDescription))
             .thenReturn("")
 
@@ -321,11 +322,14 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
             val authenticating by collectLastValue(kosmos.promptViewModel.isAuthenticating)
             val authenticated by collectLastValue(kosmos.promptViewModel.isAuthenticated)
             val modalities by collectLastValue(kosmos.promptViewModel.modalities)
-            val iconAsset by collectLastValue(kosmos.promptViewModel.iconViewModel.iconAsset)
+            val iconAsset by
+                collectLastValue(kosmos.promptViewModel.iconViewModel.internal.iconAsset)
             val shouldAnimateIconView by
-                collectLastValue(kosmos.promptViewModel.iconViewModel.shouldAnimateIconView)
+                collectLastValue(
+                    flow = kosmos.promptViewModel.iconViewModel.internal.shouldAnimateIconView
+                )
             val iconContentDescriptionId by
-                collectLastValue(kosmos.promptViewModel.iconViewModel.contentDescriptionId)
+                collectLastValue(kosmos.promptViewModel.iconViewModel.internal.contentDescriptionId)
             val message by collectLastValue(kosmos.promptViewModel.message)
             val size by collectLastValue(kosmos.promptViewModel.size)
 
@@ -382,21 +386,19 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
             assertThat(authenticating).isTrue()
             assertThat(authenticated?.isNotAuthenticated).isTrue()
             assertThat(size).isEqualTo(expectedPromptSize)
-            if (bpFallbackOptions()) {
-                assertButtonsVisible(cancel = expectedPromptSize != PromptSize.SMALL)
-            } else {
-                assertButtonsVisible(negative = expectedPromptSize != PromptSize.SMALL)
-            }
+            assertButtonsVisible(cancel = expectedPromptSize != PromptSize.SMALL)
         }
 
     @Test
     fun start_authenticating_show_and_clear_error() = runGenericTest {
-        val iconAsset by collectLastValue(kosmos.promptViewModel.iconViewModel.iconAsset)
+        val iconAsset by collectLastValue(kosmos.promptViewModel.iconViewModel.internal.iconAsset)
         val iconContentDescriptionId by
-            collectLastValue(kosmos.promptViewModel.iconViewModel.contentDescriptionId)
+            collectLastValue(kosmos.promptViewModel.iconViewModel.internal.contentDescriptionId)
         val shouldAnimateIconView by
-            collectLastValue(kosmos.promptViewModel.iconViewModel.shouldAnimateIconView)
+            collectLastValue(kosmos.promptViewModel.iconViewModel.internal.shouldAnimateIconView)
         val message by collectLastValue(kosmos.promptViewModel.message)
+        val previousIconWasError by
+            collectLastValue(kosmos.promptViewModel.iconViewModel.internal.previousIconWasError)
 
         var forceExplicitFlow =
             testCase.isCoex && testCase.confirmationRequested || testCase.authenticatedByFingerprint
@@ -413,7 +415,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
             )
             forceExplicitFlow = true
             // Usually done by binder
-            kosmos.promptViewModel.iconViewModel.setPreviousIconWasError(true)
+            kosmos.promptViewModel.iconViewModel.internal.setPreviousIconWasError(true)
         }
 
         assertThat(message?.isError).isEqualTo(true)
@@ -468,11 +470,16 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
             runGenericTest {
                 // Distinct asset for error -> success only applicable for fingerprint-only /
                 // explicit co-ex auth
-                val iconAsset by collectLastValue(kosmos.promptViewModel.iconViewModel.iconAsset)
+                val iconAsset by
+                    collectLastValue(kosmos.promptViewModel.iconViewModel.internal.iconAsset)
                 val iconContentDescriptionId by
-                    collectLastValue(kosmos.promptViewModel.iconViewModel.contentDescriptionId)
+                    collectLastValue(
+                        kosmos.promptViewModel.iconViewModel.internal.contentDescriptionId
+                    )
                 val shouldAnimateIconView by
-                    collectLastValue(kosmos.promptViewModel.iconViewModel.shouldAnimateIconView)
+                    collectLastValue(
+                        kosmos.promptViewModel.iconViewModel.internal.shouldAnimateIconView
+                    )
 
                 var forceExplicitFlow =
                     testCase.isCoex && testCase.confirmationRequested ||
@@ -483,7 +490,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
                 verifyIconSize(forceExplicitFlow)
 
                 kosmos.promptViewModel.ensureFingerprintHasStarted(isDelayed = true)
-                kosmos.promptViewModel.iconViewModel.setPreviousIconWasError(true)
+                kosmos.promptViewModel.iconViewModel.internal.setPreviousIconWasError(true)
 
                 kosmos.promptViewModel.showAuthenticated(
                     modality = testCase.authenticatedModality,
@@ -543,11 +550,16 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     fun shows_authenticated_no_errors_no_confirmation_required() {
         if (!testCase.confirmationRequested) {
             runGenericTest {
-                val iconAsset by collectLastValue(kosmos.promptViewModel.iconViewModel.iconAsset)
+                val iconAsset by
+                    collectLastValue(kosmos.promptViewModel.iconViewModel.internal.iconAsset)
                 val iconContentDescriptionId by
-                    collectLastValue(kosmos.promptViewModel.iconViewModel.contentDescriptionId)
+                    collectLastValue(
+                        kosmos.promptViewModel.iconViewModel.internal.contentDescriptionId
+                    )
                 val shouldAnimateIconView by
-                    collectLastValue(kosmos.promptViewModel.iconViewModel.shouldAnimateIconView)
+                    collectLastValue(
+                        kosmos.promptViewModel.iconViewModel.internal.shouldAnimateIconView
+                    )
                 val message by collectLastValue(kosmos.promptViewModel.message)
                 verifyIconSize()
 
@@ -585,11 +597,16 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     fun shows_pending_confirmation() {
         if (testCase.authenticatedByFace && testCase.confirmationRequested) {
             runGenericTest {
-                val iconAsset by collectLastValue(kosmos.promptViewModel.iconViewModel.iconAsset)
+                val iconAsset by
+                    collectLastValue(kosmos.promptViewModel.iconViewModel.internal.iconAsset)
                 val iconContentDescriptionId by
-                    collectLastValue(kosmos.promptViewModel.iconViewModel.contentDescriptionId)
+                    collectLastValue(
+                        kosmos.promptViewModel.iconViewModel.internal.contentDescriptionId
+                    )
                 val shouldAnimateIconView by
-                    collectLastValue(kosmos.promptViewModel.iconViewModel.shouldAnimateIconView)
+                    collectLastValue(
+                        kosmos.promptViewModel.iconViewModel.internal.shouldAnimateIconView
+                    )
 
                 val forceExplicitFlow = testCase.isCoex && testCase.confirmationRequested
                 verifyIconSize(forceExplicitFlow = forceExplicitFlow)
@@ -624,11 +641,16 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     fun shows_authenticated_explicitly_confirmed() {
         if (testCase.authenticatedByFace && testCase.confirmationRequested) {
             runGenericTest {
-                val iconAsset by collectLastValue(kosmos.promptViewModel.iconViewModel.iconAsset)
+                val iconAsset by
+                    collectLastValue(kosmos.promptViewModel.iconViewModel.internal.iconAsset)
                 val iconContentDescriptionId by
-                    collectLastValue(kosmos.promptViewModel.iconViewModel.contentDescriptionId)
+                    collectLastValue(
+                        kosmos.promptViewModel.iconViewModel.internal.contentDescriptionId
+                    )
                 val shouldAnimateIconView by
-                    collectLastValue(kosmos.promptViewModel.iconViewModel.shouldAnimateIconView)
+                    collectLastValue(
+                        kosmos.promptViewModel.iconViewModel.internal.shouldAnimateIconView
+                    )
                 val forceExplicitFlow = testCase.isCoex && testCase.confirmationRequested
                 verifyIconSize(forceExplicitFlow = forceExplicitFlow)
 
@@ -719,7 +741,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
 
     // Verifies expected icon sizes for all modalities
     private fun TestScope.verifyIconSize(forceExplicitFlow: Boolean = false) {
-        val iconSize by collectLastValue(kosmos.promptViewModel.iconSize)
+        val iconSize by collectLastValue(kosmos.promptViewModel.iconViewModel.internal.iconSize)
         if ((testCase.isCoex && !forceExplicitFlow) || testCase.isFaceOnly) {
             // Face-only or implicit co-ex auth
             assertThat(iconSize).isEqualTo(Pair(mockFaceIconSize, mockFaceIconSize))
@@ -864,7 +886,8 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     fun sfpsAuthenticatedIconUpdates_onRotation() {
         if (testCase.sensorType == FingerprintSensorProperties.TYPE_POWER_BUTTON) {
             runGenericTest {
-                val currentIcon by collectLastValue(kosmos.promptViewModel.iconViewModel.iconAsset)
+                val currentIcon by
+                    collectLastValue(kosmos.promptViewModel.iconViewModel.internal.iconAsset)
 
                 kosmos.promptViewModel.showAuthenticated(
                     modality = testCase.authenticatedModality,
@@ -897,7 +920,8 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     fun sfpsIconUpdates_onRearDisplayMode() {
         if (testCase.sensorType == FingerprintSensorProperties.TYPE_POWER_BUTTON) {
             runGenericTest {
-                val currentIcon by collectLastValue(kosmos.promptViewModel.iconViewModel.iconAsset)
+                val currentIcon by
+                    collectLastValue(kosmos.promptViewModel.iconViewModel.internal.iconAsset)
 
                 kosmos.displayStateRepository.setIsInRearDisplayMode(false)
                 val iconNotRearDisplayMode = currentIcon
@@ -925,11 +949,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         assertThat(authenticating).isTrue()
         assertThat(authenticated?.isNotAuthenticated).isTrue()
         assertThat(size).isEqualTo(if (authWithSmallPrompt) PromptSize.SMALL else PromptSize.MEDIUM)
-        if (bpFallbackOptions()) {
-            assertButtonsVisible(cancel = !authWithSmallPrompt)
-        } else {
-            assertButtonsVisible(negative = !authWithSmallPrompt)
-        }
+        assertButtonsVisible(cancel = !authWithSmallPrompt)
 
         kosmos.promptViewModel.showAuthenticated(authenticatedModality, DELAY)
 
@@ -950,13 +970,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
 
     @Test
     fun shows_temporary_errors() = runGenericTest {
-        val checkAtEnd = suspend {
-            if (bpFallbackOptions()) {
-                assertButtonsVisible(cancel = true)
-            } else {
-                assertButtonsVisible(negative = true)
-            }
-        }
+        val checkAtEnd = suspend { assertButtonsVisible(cancel = true) }
 
         showTemporaryErrors(restart = false) { checkAtEnd() }
         showTemporaryErrors(restart = false, helpAfterError = "foo") { checkAtEnd() }
@@ -1453,11 +1467,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         assertThat(message).isEqualTo(PromptMessage.Error(errorMessage))
         assertThat(messageVisible).isTrue()
         assertThat(canTryAgain).isEqualTo(testCase.authenticatedByFace)
-        if (bpFallbackOptions()) {
-            assertButtonsVisible(cancel = true, tryAgain = expectTryAgainButton)
-        } else {
-            assertButtonsVisible(negative = true, tryAgain = expectTryAgainButton)
-        }
+        assertButtonsVisible(cancel = true, tryAgain = expectTryAgainButton)
 
         errorJob.join()
 
@@ -1466,11 +1476,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         assertThat(message).isEqualTo(PromptMessage.Help(helpMessage))
         assertThat(messageVisible).isTrue()
         assertThat(canTryAgain).isEqualTo(testCase.authenticatedByFace)
-        if (bpFallbackOptions()) {
-            assertButtonsVisible(cancel = true, tryAgain = expectTryAgainButton)
-        } else {
-            assertButtonsVisible(negative = true, tryAgain = expectTryAgainButton)
-        }
+        assertButtonsVisible(cancel = true, tryAgain = expectTryAgainButton)
 
         val helpMessage2 = "foo"
         kosmos.promptViewModel.showAuthenticating(helpMessage2, isRetry = true)
@@ -1478,11 +1484,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         assertThat(authenticated?.isAuthenticated).isFalse()
         assertThat(message).isEqualTo(PromptMessage.Help(helpMessage2))
         assertThat(messageVisible).isTrue()
-        if (bpFallbackOptions()) {
-            assertButtonsVisible(cancel = true)
-        } else {
-            assertButtonsVisible(negative = true)
-        }
+        assertButtonsVisible(cancel = true)
     }
 
     @Test
@@ -1492,7 +1494,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         // TODO(b/251476085): remove Spaghetti, migrate logic, and update this test
         kosmos.promptViewModel.onSwitchToCredential()
 
-        assertThat(size).isEqualTo(PromptSize.LARGE)
+        assertThat(size).isEqualTo(PromptSize.MEDIUM)
     }
 
     @Test
@@ -1538,11 +1540,11 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         }
 
     @Test
-    fun logo_defaultIsNull() =
+    fun logo_defaultIsDefault() =
         runGenericTest(packageName = OP_PACKAGE_NAME_NO_LOGO_INFO) {
             val logoInfo by collectLastValue(kosmos.promptViewModel.logoInfo)
             assertThat(logoInfo).isNotNull()
-            assertThat(logoInfo!!.first).isNull()
+            assertThat(logoInfo!!.first).isEqualTo(defaultLogoIcon)
             assertThat(logoInfo!!.second).isEqualTo("")
         }
 
@@ -1614,19 +1616,23 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     } // TODO(b/335278136): Add test for no sensor landscape
 
     @Test
-    fun position_bottom_forceLarge() = runGenericTest {
-        kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_270)
-        kosmos.promptViewModel.onSwitchToCredential()
-        val position by collectLastValue(kosmos.promptViewModel.position)
-        assertThat(position).isEqualTo(PromptPosition.Bottom)
-    }
-
-    @Test
     fun position_bottom_largeScreen() = runGenericTest {
         kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_270)
         kosmos.displayStateRepository.setIsLargeScreen(true)
         val position by collectLastValue(kosmos.promptViewModel.position)
         assertThat(position).isEqualTo(PromptPosition.Bottom)
+    }
+
+    @Test
+    fun position_center_extraLargeScreen() = runGenericTest {
+        kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_0)
+        kosmos.displayStateRepository.setIsExtraLargeScreen(true)
+        val position by collectLastValue(kosmos.promptViewModel.position)
+        if (testCase.modalities.hasUdfps) {
+            assertThat(position).isEqualTo(PromptPosition.Bottom)
+        } else {
+            assertThat(position).isEqualTo(PromptPosition.Center)
+        }
     }
 
     @Test
@@ -1658,7 +1664,7 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     fun guideline_bottom() = runGenericTest {
         kosmos.displayStateRepository.setCurrentRotation(DisplayRotation.ROTATION_0)
         val guidelineBounds by collectLastValue(kosmos.promptViewModel.guidelineBounds)
-        assertThat(guidelineBounds).isEqualTo(Rect(0, mediumTopGuidelinePadding, 0, 0))
+        assertThat(guidelineBounds).isEqualTo(Rect(0, 0, 0, 0))
     } // TODO(b/335278136): Add test for no sensor landscape
 
     @Test
@@ -1742,7 +1748,6 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
     }
 
     @Test
-    @EnableFlags(FLAG_BP_FALLBACK_OPTIONS)
     fun show_single_fallback_button() =
         runGenericTest(fallbackOptions = listOf(FallbackOption("Fallback", 0))) {
             if (!testCase.shouldStartAsImplicitFlow) {
@@ -1753,7 +1758,6 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         }
 
     @Test
-    @EnableFlags(FLAG_BP_FALLBACK_OPTIONS)
     fun show_fallback_options_button() =
         runGenericTest(
             fallbackOptions = listOf(FallbackOption("Fallback1", 0), FallbackOption("Fallback2", 0))
@@ -1776,36 +1780,27 @@ internal class PromptViewModelTest(private val testCase: TestCase) : SysuiTestCa
         fallbackOptions: Boolean = false,
     ) {
         runCurrent()
-        if (bpFallbackOptions()) {
-            val expectedPositiveState =
-                when {
-                    tryAgain -> PositiveButtonState.TryAgain::class
-                    confirm -> PositiveButtonState.Confirm::class
-                    else -> PositiveButtonState.Gone::class
-                }
+        val expectedPositiveState =
+            when {
+                tryAgain -> PositiveButtonState.TryAgain::class
+                confirm -> PositiveButtonState.Confirm::class
+                else -> PositiveButtonState.Gone::class
+            }
 
-            val expectedNegativeState =
-                when {
-                    cancel -> NegativeButtonState.Cancel::class
-                    negative -> NegativeButtonState.SetNegative::class
-                    credential -> NegativeButtonState.UseCredential::class
-                    fallbackOptions -> NegativeButtonState.FallbackOptions::class
-                    singleFallback -> NegativeButtonState.SingleFallback::class
-                    else -> NegativeButtonState.Gone::class
-                }
+        val expectedNegativeState =
+            when {
+                cancel -> NegativeButtonState.Cancel::class
+                negative -> NegativeButtonState.SetNegative::class
+                credential -> NegativeButtonState.UseCredential::class
+                fallbackOptions -> NegativeButtonState.FallbackOptions::class
+                singleFallback -> NegativeButtonState.SingleFallback::class
+                else -> NegativeButtonState.Gone::class
+            }
 
-            assertThat(kosmos.promptViewModel.positiveButtonState.first())
-                .isInstanceOf(expectedPositiveState.java)
-            assertThat(kosmos.promptViewModel.negativeButtonState.first())
-                .isInstanceOf(expectedNegativeState.java)
-        } else {
-            assertThat(kosmos.promptViewModel.isTryAgainButtonVisible.first()).isEqualTo(tryAgain)
-            assertThat(kosmos.promptViewModel.isConfirmButtonVisible.first()).isEqualTo(confirm)
-            assertThat(kosmos.promptViewModel.isCancelButtonVisible.first()).isEqualTo(cancel)
-            assertThat(kosmos.promptViewModel.isNegativeButtonVisible.first()).isEqualTo(negative)
-            assertThat(kosmos.promptViewModel.isCredentialButtonVisible.first())
-                .isEqualTo(credential)
-        }
+        assertThat(kosmos.promptViewModel.positiveButtonState.first())
+            .isInstanceOf(expectedPositiveState.java)
+        assertThat(kosmos.promptViewModel.negativeButtonState.first())
+            .isInstanceOf(expectedNegativeState.java)
     }
 
     private fun runGenericTest(

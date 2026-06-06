@@ -20,22 +20,20 @@ import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.FloatRange
 import androidx.annotation.StringRes
-import androidx.compose.runtime.getValue
+import com.android.systemui.brightness.domain.interactor.BrightnessMirrorShowingInteractor
 import com.android.systemui.brightness.domain.interactor.BrightnessPolicyEnforcementInteractor
 import com.android.systemui.brightness.domain.interactor.ScreenBrightnessInteractor
-import com.android.systemui.brightness.shared.model.GammaBrightness
+import com.android.systemui.brightness.domain.model.GammaBrightness
 import com.android.systemui.classifier.Classifier
 import com.android.systemui.classifier.domain.interactor.FalsingInteractor
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
-import com.android.systemui.settings.brightness.domain.interactor.BrightnessMirrorShowingInteractor
 import com.android.systemui.settings.brightness.ui.BrightnessWarningToast
-import com.android.systemui.utils.PolicyRestriction
+import com.android.systemui.util.policy.PolicyRestriction
 import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -60,10 +58,10 @@ constructor(
     val hapticsViewModelFactory: SliderHapticsViewModel.Factory,
     private val brightnessMirrorShowingInteractorLazy: Lazy<BrightnessMirrorShowingInteractor>,
     private val falsingInteractor: FalsingInteractor,
-    @Assisted private val supportsMirroring: Boolean,
+    @Assisted val supportsMirroring: Boolean,
     private val brightnessWarningToast: BrightnessWarningToast,
     private val imageLoader: ImageLoader,
-) : ExclusiveActivatable() {
+) : HydratedActivatable() {
 
     init {
         if (supportsMirroring) {
@@ -72,14 +70,8 @@ constructor(
         }
     }
 
-    private val hydrator = Hydrator("BrightnessSliderViewModel.hydrator")
-
     val currentBrightness by
-        hydrator.hydratedStateOf(
-            "currentBrightness",
-            initialValue,
-            screenBrightnessInteractor.gammaBrightness,
-        )
+        screenBrightnessInteractor.gammaBrightness.hydratedStateOf(initialValue)
 
     val maxBrightness = screenBrightnessInteractor.maxGammaBrightness
     val minBrightness = screenBrightnessInteractor.minGammaBrightness
@@ -108,6 +100,7 @@ constructor(
             imageLoader
                 .loadDrawable(
                     android.graphics.drawable.Icon.createWithResource(context, resId),
+                    context = context,
                     maxHeight = 200,
                     maxWidth = 200,
                 )
@@ -132,18 +125,12 @@ constructor(
     }
 
     val showMirror by
-        hydrator.hydratedStateOf(
-            "showMirror",
-            if (supportsMirroring) {
+        if (supportsMirroring) {
                 brightnessMirrorShowingInteractorLazy.get().isShowing
             } else {
                 MutableStateFlow(false)
-            },
-        )
-
-    override suspend fun onActivated(): Nothing {
-        hydrator.activate()
-    }
+            }
+            .hydratedStateOf()
 
     @AssistedFactory
     interface Factory {
@@ -153,19 +140,12 @@ constructor(
     companion object {
         val initialValue = GammaBrightness(-1)
 
-        private val icons =
-            BrightnessIcons(
-                brightnessLow = R.drawable.ic_brightness_low,
-                brightnessMid = R.drawable.ic_brightness_medium,
-                brightnessHigh = R.drawable.ic_brightness_full,
-            )
-
         @DrawableRes
         fun getIconForPercentage(@FloatRange(0.0, 100.0) percentage: Float): Int {
             return when {
-                percentage <= 20f -> icons.brightnessLow
-                percentage >= 80f -> icons.brightnessHigh
-                else -> icons.brightnessMid
+                percentage <= 20f -> R.drawable.ic_brightness_low
+                percentage >= 80f -> R.drawable.ic_brightness_full
+                else -> R.drawable.ic_brightness_medium
             }
         }
     }
@@ -181,9 +161,3 @@ sealed interface Drag {
 
     @JvmInline value class Stopped(override val brightness: GammaBrightness) : Drag
 }
-
-private data class BrightnessIcons(
-    @DrawableRes val brightnessLow: Int,
-    @DrawableRes val brightnessMid: Int,
-    @DrawableRes val brightnessHigh: Int,
-)

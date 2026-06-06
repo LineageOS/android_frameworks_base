@@ -77,6 +77,16 @@ final class VibrationThread extends Thread {
          * all of its cleanup tasks, and the vibrators can now be used for another vibration.
          */
         void onVibrationThreadReleased(long vibrationId);
+
+        /**
+         * Sets the vibration metadata for the vibrator manager.
+         */
+        boolean setVibrationMetadata(android.hardware.vibrator.VibrationMetadata[] metadata);
+
+        /**
+         * Checks if the vibrator manager has a specific capability.
+         */
+        boolean hasManagerCapability(long capability);
     }
 
     private final PowerManager.WakeLock mWakeLock;
@@ -194,6 +204,18 @@ final class VibrationThread extends Thread {
                 }
                 now = SystemClock.elapsedRealtime();
             }
+        }
+    }
+
+    // Only for testing: checks if the VibrationThread has any pending work to do.
+    // Note that mRequestedActiveConductor (guarded by mLock) is only cleared after the vibration
+    // thread has finished both the vibration playback and all associated cleanup tasks (like
+    // calling onVibrationThreadReleased), ensuring that isIdle() truly means the thread is ready
+    // for new work.
+    @VisibleForTesting
+    boolean isIdle() {
+        synchronized (mLock) {
+            return mRequestedActiveConductor == null;
         }
     }
 

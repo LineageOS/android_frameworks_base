@@ -79,6 +79,8 @@ public class UptimePreferenceControllerTest {
 
         uptimePreferenceController.onStart();
 
+        ShadowLooper.idleMainLooper();
+
         verify(mPreference, times(2)).setSummary(any(CharSequence.class));
 
         ShadowLooper.runUiThreadTasksIncludingDelayedTasks();

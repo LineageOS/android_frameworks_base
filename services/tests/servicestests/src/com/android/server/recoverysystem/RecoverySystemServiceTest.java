@@ -20,6 +20,7 @@ import static android.os.RecoverySystem.RESUME_ON_REBOOT_REBOOT_ERROR_INVALID_PA
 import static android.os.RecoverySystem.RESUME_ON_REBOOT_REBOOT_ERROR_LSKF_NOT_CAPTURED;
 import static android.os.RecoverySystem.RESUME_ON_REBOOT_REBOOT_ERROR_PROVIDER_PREPARATION_FAILURE;
 import static android.os.RecoverySystem.RESUME_ON_REBOOT_REBOOT_ERROR_SLOT_MISMATCH;
+import static android.security.Flags.FLAG_IMPROVE_ROR_DEBUGABILITY;
 
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertEquals;
@@ -53,6 +54,9 @@ import android.os.IRecoverySystemProgressListener;
 import android.os.IThermalService;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.filters.SmallTest;
@@ -61,6 +65,7 @@ import androidx.test.runner.AndroidJUnit4;
 import com.android.server.locksettings.LockSettingsInternal;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -72,6 +77,10 @@ import java.io.FileWriter;
 @SmallTest
 @RunWith(AndroidJUnit4.class)
 public class RecoverySystemServiceTest {
+
+    @Rule
+    public final SetFlagsRule setFlagsRule = new SetFlagsRule();
+
     private RecoverySystemService mRecoverySystemService;
     private RecoverySystemServiceTestable.FakeSystemProperties mSystemProperties;
     private RecoverySystemService.UncryptSocket mUncryptSocket;
@@ -345,12 +354,20 @@ public class RecoverySystemServiceTest {
     }
 
     @Test
-    public void clearLskf_callerNotRequested_Success() throws Exception {
+    @DisableFlags(FLAG_IMPROVE_ROR_DEBUGABILITY)
+    public void clearLskf_callerNotRequested_SuccessWhenFlagDisabled() throws Exception {
         IntentSender intentSender = mock(IntentSender.class);
         assertThat(mRecoverySystemService.requestLskf(FAKE_OTA_PACKAGE_NAME, intentSender),
                 is(true));
         assertThat(mRecoverySystemService.clearLskf(FAKE_OTHER_PACKAGE_NAME), is(true));
         verify(mLockSettingsInternal, never()).clearRebootEscrow();
+    }
+
+    @Test
+    @EnableFlags(FLAG_IMPROVE_ROR_DEBUGABILITY)
+    public void clearLskf_callerNotRequested_Failure() throws Exception {
+        // Should have same behavior as the initial change was reverted
+        clearLskf_callerNotRequested_SuccessWhenFlagDisabled();
     }
 
     @Test

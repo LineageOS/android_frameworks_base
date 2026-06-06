@@ -17,6 +17,7 @@
 package android.view.textservice;
 
 import android.annotation.BinderThread;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -39,6 +40,7 @@ import com.android.internal.textservice.ITextServicesSessionListener;
 
 import dalvik.system.CloseGuard;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayDeque;
 import java.util.Locale;
 import java.util.Queue;
@@ -101,9 +103,6 @@ public class SpellCheckerSession {
      **/
     public static final String SERVICE_META_DATA = "android.view.textservice.scs";
 
-    private static final int MSG_ON_GET_SUGGESTION_MULTIPLE = 1;
-    private static final int MSG_ON_GET_SUGGESTION_MULTIPLE_FOR_SENTENCE = 2;
-
     private final InternalListener mInternalListener;
     private final TextServicesManager mTextServicesManager;
     private final SpellCheckerInfo mSpellCheckerInfo;
@@ -116,8 +115,8 @@ public class SpellCheckerSession {
 
     /**
      * Constructor
-     * @hide
      */
+    @Hide
     public SpellCheckerSession(
             SpellCheckerInfo info, TextServicesManager tsm, SpellCheckerSessionListener listener,
             Executor executor) {
@@ -247,7 +246,7 @@ public class SpellCheckerSession {
 
         private final Queue<SpellCheckerParams> mPendingTasks = new ArrayDeque<>();
         @GuardedBy("SpellCheckerSessionListenerImpl.this")
-        private SpellCheckerSession mSpellCheckerSession;
+        private final WeakReference<SpellCheckerSession> mSpellCheckerSession;
 
         private static final int STATE_WAIT_CONNECTION = 0;
         private static final int STATE_CONNECTED = 1;
@@ -269,7 +268,7 @@ public class SpellCheckerSession {
         private Handler mAsyncHandler;
 
         SpellCheckerSessionListenerImpl(SpellCheckerSession spellCheckerSession) {
-            mSpellCheckerSession = spellCheckerSession;
+            mSpellCheckerSession = new WeakReference<>(spellCheckerSession);
         }
 
         private static class SpellCheckerParams {
@@ -357,7 +356,7 @@ public class SpellCheckerSession {
             if (mThread != null) {
                 mThread.quit();
             }
-            mSpellCheckerSession = null;
+            mSpellCheckerSession.clear();
             mPendingTasks.clear();
             mThread = null;
             mAsyncHandler = null;
@@ -524,7 +523,7 @@ public class SpellCheckerSession {
         @Nullable
         private SpellCheckerSession getSpellCheckerSession() {
             synchronized (SpellCheckerSessionListenerImpl.this) {
-                return mSpellCheckerSession;
+                return mSpellCheckerSession.get();
             }
         }
     }
@@ -732,16 +731,12 @@ public class SpellCheckerSession {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ITextServicesSessionListener getTextServicesSessionListener() {
         return mInternalListener;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public ISpellCheckerSessionListener getSpellCheckerSessionListener() {
         return mSpellCheckerSessionListenerImpl;
     }

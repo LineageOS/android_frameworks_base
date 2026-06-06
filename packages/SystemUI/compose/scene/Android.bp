@@ -30,14 +30,39 @@ android_library {
         "src/**/*.kt",
     ],
 
+    resource_dirs: [
+        "res",
+    ],
     static_libs: [
-        // Private APIs
-        "PlatformComposeCore",
-
-        // Public APIs
         "//frameworks/libs/systemui/mechanics:mechanics",
-        "androidx.compose.runtime_runtime",
+        "PlatformComposeCore",
+        "SystemUI-compile-constants",
+        "androidx.activity_activity",
+        "androidx.activity_activity-compose",
+        "androidx.annotation_annotation",
+        "androidx.collection_collection",
+        "androidx.compose.animation_animation",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
         "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.runtime_runtime-annotation",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.compose.ui_ui-util",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-runtime",
+        "androidx.lifecycle_lifecycle-runtime-compose",
+        "com_android_scenetransitionlayout_flags_lib",
+        "com_android_systemui_flags_lib",
+        "kotlinx_coroutines",
+    ],
+    libs: [
+        "SceneTransitionLayoutDelicateApiLib",
     ],
 
     kotlincflags: [
@@ -45,4 +70,5 @@ android_library {
         "-P plugin:androidx.compose.compiler.plugins.kotlin:sourceInformation=true",
     ],
     use_resource_processor: true,
+    strict_deps: "error",
 }

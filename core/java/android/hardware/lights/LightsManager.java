@@ -16,14 +16,19 @@
 
 package android.hardware.lights;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.content.Context;
 import android.os.Binder;
 import android.os.IBinder;
+
+import com.android.server.lights.feature.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -40,15 +45,16 @@ public abstract class LightsManager {
     // These enum values copy the values from {@link com.android.server.lights.LightsManager}
     // and the light HAL. Since 0-7 are lights reserved for system use, only the microphone light
     // and following types are available through this API.
-    /** Type for lights that indicate microphone usage
+
+    /**
+     * Type for lights that indicate microphone usage
      * @deprecated this has been moved to {@link android.hardware.lights.Light }
-     * @hide
      */
     @Deprecated
     @SystemApi
     public static final int LIGHT_TYPE_MICROPHONE = 8;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"LIGHT_TYPE_"},
         value = {
@@ -57,8 +63,9 @@ public abstract class LightsManager {
     public @interface LightType {}
 
     /**
-     * @hide to prevent subclassing from outside of the framework
+     * to prevent subclassing from outside of the framework
      */
+    @Hide
     public LightsManager() {}
 
     /**
@@ -75,6 +82,15 @@ public abstract class LightsManager {
     public abstract @NonNull LightState getLightState(@NonNull Light light);
 
     /**
+     * Returns the color sequence for a given light if the light is part of an effect.
+     *
+     * @return the color sequence the light is playing or null if the light has a permanent state.
+     */
+    @FlaggedApi(Flags.FLAG_ENABLE_LIGHT_ANIMATIONS)
+    @TestApi
+    public abstract @Nullable ColorSequence getLightSequence(@NonNull Light light);
+
+    /**
      * Creates a new LightsSession that can be used to control the device lights.
      */
     public abstract @NonNull LightsSession openSession();
@@ -85,8 +101,6 @@ public abstract class LightsManager {
      *
      * @param priority the larger this number, the higher the priority of this session when multiple
      *                 light state requests arrive simultaneously.
-     *
-     * @hide
      */
     @TestApi
     public abstract @NonNull LightsSession openSession(int priority);
@@ -108,8 +122,9 @@ public abstract class LightsManager {
         private final IBinder mToken = new Binder();
 
         /**
-         * @hide to prevent subclassing from outside of the framework
+         * to prevent subclassing from outside of the framework
          */
+        @Hide
         public LightsSession() {
         }
 
@@ -127,8 +142,8 @@ public abstract class LightsManager {
          * Get the token of a light session.
          *
          * @return Binder token of the light session.
-         * @hide
          */
+        @Hide
         public @NonNull IBinder getToken() {
             return mToken;
         }

@@ -16,6 +16,7 @@
 
 package android.widget;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -68,7 +69,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @RemoteView
 public class GridView extends AbsListView {
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = { "NO_STRETCH", "STRETCH_" }, value = {
             NO_STRETCH,
             STRETCH_SPACING,
@@ -186,16 +188,6 @@ public class GridView extends AbsListView {
     @Override
     public ListAdapter getAdapter() {
         return mAdapter;
-    }
-
-    /**
-     * Sets up this AbsListView to use a remote views adapter which connects to a RemoteViewsService
-     * through the specified intent.
-     * @param intent the intent used to identify the RemoteViewsService for the adapter to connect to.
-     */
-    @android.view.RemotableViewMethod(asyncImpl="setRemoteViewsAdapterAsync")
-    public void setRemoteViewsAdapter(Intent intent) {
-        super.setRemoteViewsAdapter(intent);
     }
 
     /**
@@ -335,7 +327,6 @@ public class GridView extends AbsListView {
             pos += mNumColumns;
         }
 
-        setVisibleRangeHint(mFirstPosition, mFirstPosition + getChildCount() - 1);
         return selectedView;
     }
 
@@ -440,7 +431,6 @@ public class GridView extends AbsListView {
             mFirstPosition = Math.max(0, pos + 1);
         }
 
-        setVisibleRangeHint(mFirstPosition, mFirstPosition + getChildCount() - 1);
         return selectedView;
     }
 
@@ -2383,7 +2373,7 @@ public class GridView extends AbsListView {
         return GridView.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
@@ -2400,7 +2390,7 @@ public class GridView extends AbsListView {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean performAccessibilityActionInternal(int action, Bundle arguments) {
         if (super.performAccessibilityActionInternal(action, arguments)) {
@@ -2455,7 +2445,7 @@ public class GridView extends AbsListView {
         info.setCollectionItemInfo(itemInfo);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder encoder) {
         super.encodeProperties(encoder);

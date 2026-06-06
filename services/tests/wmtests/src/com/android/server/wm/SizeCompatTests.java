@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import static android.app.ApplicationExitInfo.SUBREASON_RESTART_ACTIVITY_PROCESS_TIMEOUT;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
@@ -33,7 +34,6 @@ import static android.content.pm.PackageManager.USER_MIN_ASPECT_RATIO_FULLSCREEN
 import static android.content.pm.PackageManager.USER_MIN_ASPECT_RATIO_SPLIT_SCREEN;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
-import static android.provider.DeviceConfig.NAMESPACE_CONSTRAIN_DISPLAY_APIS;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.TYPE_EXTERNAL;
 import static android.view.Display.TYPE_INTERNAL;
@@ -55,6 +55,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.doReturn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.doThrow;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.eq;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.mock;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.mockitoSession;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.never;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
@@ -84,21 +85,21 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.isNull;
-import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.times;
 
 import android.annotation.NonNull;
-import android.annotation.Nullable;
 import android.app.ActivityManager;
 import android.app.ActivityManagerInternal;
+import android.app.ApplicationExitInfo;
 import android.app.WindowConfiguration;
 import android.compat.testing.PlatformCompatChangeRule;
 import android.content.ComponentName;
 import android.content.pm.ActivityInfo;
 import android.content.pm.ActivityInfo.ScreenOrientation;
+import android.content.pm.ConstrainDisplayApisConfig;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Insets;
@@ -108,8 +109,6 @@ import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
-import android.provider.DeviceConfig;
-import android.provider.DeviceConfig.Properties;
 import android.view.DisplayCutout;
 import android.view.DisplayInfo;
 import android.view.InputDevice;
@@ -131,13 +130,13 @@ import com.android.window.flags.Flags;
 import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
 import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.MockitoSession;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -153,14 +152,9 @@ import java.util.function.Function;
 @Presubmit
 @RunWith(WindowTestRunner.class)
 public class SizeCompatTests extends WindowTestsBase {
-    private static final String CONFIG_NEVER_CONSTRAIN_DISPLAY_APIS =
-            "never_constrain_display_apis";
-    private static final String CONFIG_ALWAYS_CONSTRAIN_DISPLAY_APIS =
-            "always_constrain_display_apis";
-    private static final String CONFIG_NEVER_CONSTRAIN_DISPLAY_APIS_ALL_PACKAGES =
-            "never_constrain_display_apis_all_packages";
-
     private static final float DELTA_ASPECT_RATIO_TOLERANCE = 0.005f;
+
+    private static final double DELTA_COMPAT_SCALE_TOLERANCE = 1e7;
 
     @Rule
     public TestRule compatChangeRule = new PlatformCompatChangeRule();
@@ -168,24 +162,12 @@ public class SizeCompatTests extends WindowTestsBase {
     private Task mTask;
     private ActivityRecord mActivity;
     private ActivityMetricsLogger mActivityMetricsLogger;
-    private Properties mInitialConstrainDisplayApisFlags;
 
     @Before
     public void setUp() throws Exception {
         mActivityMetricsLogger = mock(ActivityMetricsLogger.class);
         clearInvocations(mActivityMetricsLogger);
         doReturn(mActivityMetricsLogger).when(mAtm.mTaskSupervisor).getActivityMetricsLogger();
-        mInitialConstrainDisplayApisFlags = DeviceConfig.getProperties(
-                NAMESPACE_CONSTRAIN_DISPLAY_APIS);
-        // Provide empty default values for the configs.
-        setNeverConstrainDisplayApisFlag("", true);
-        setNeverConstrainDisplayApisAllPackagesFlag(false, true);
-        setAlwaysConstrainDisplayApisFlag("", true);
-    }
-
-    @After
-    public void tearDown() throws Exception {
-        DeviceConfig.setProperties(mInitialConstrainDisplayApisFlags);
     }
 
     private ActivityRecord setUpApp(DisplayContent display) {
@@ -198,6 +180,8 @@ public class SizeCompatTests extends WindowTestsBase {
 
     private ActivityRecord setUpApp(DisplayContent display, ActivityBuilder aBuilder,
             TaskBuilder tBuilder) {
+        // Skip WAKE transition when adding a task to the empty display.
+        display.setIsSleeping(false);
         // Use the real package name (com.android.frameworks.wmtests) so that
         // EnableCompatChanges/DisableCompatChanges can take effect.
         // Otherwise the fake WindowTestsBase.DEFAULT_COMPONENT_PACKAGE_NAME will make
@@ -244,12 +228,8 @@ public class SizeCompatTests extends WindowTestsBase {
         doNothing().when(display).updateDisplayInfo(any());
         resizeDisplay(display, displayInfo.logicalWidth, displayInfo.logicalHeight);
         assertTrue(display.isLargeScreen());
-        if (com.android.window.flags.Flags.universalResizableByDefault()) {
-            assertTrue("Large screen must ignore orientation request",
-                    display.getIgnoreOrientationRequest());
-        } else {
-            display.setIgnoreOrientationRequest(true);
-        }
+        assertTrue("Large screen must ignore orientation request",
+                display.getIgnoreOrientationRequest());
         setUpApp(display, null /* appBuilder */);
         spyOn(display.getDisplayRotation());
     }
@@ -260,6 +240,14 @@ public class SizeCompatTests extends WindowTestsBase {
 
     private void setUpPortraitLargeScreenDisplayWithApp() {
         setUpLargeScreenDisplayWithApp(/* dw */ 1400, /* dh */ 2800);
+    }
+
+    private void setUseOverrideInsetsForConfig(@NonNull ActivityRecord activity,
+            boolean useOverrideInsets) {
+        final AppCompatSandboxingPolicy.ConfigOverrideHint overrideHint =
+                activity.mAppCompatController.getSandboxingPolicy().getResolveConfigHint();
+        spyOn(overrideHint);
+        doReturn(useOverrideInsets).when(overrideHint).shouldUseOverrideInsetsForConfig();
     }
 
     @Test
@@ -479,12 +467,40 @@ public class SizeCompatTests extends WindowTestsBase {
         // Even if the state is changed (e.g. a floating activity on top is finished and make it
         // resume), the restart procedure should recover the state and continue to kill the process.
         mActivity.setState(RESUMED, "anyStateChange");
+        mAtm.mAmInternal = mock(ActivityManagerInternal.class);
         doReturn(true).when(mSupervisor).hasScheduledRestartTimeouts(mActivity);
         mAtm.mActivityClientController.activityStopped(mActivity.token, null /* icicle */,
                 null /* persistentState */, null /* handoffActivityData */,
                 null /* description */);
         assertEquals(RESTARTING_PROCESS, mActivity.getState());
         verify(mSupervisor).removeRestartTimeouts(mActivity);
+        verify(mAtm.mAmInternal).killProcess(eq(mActivity.app.mName), eq(mActivity.app.mUid),
+                anyString(), eq(SUBREASON_RESTART_ACTIVITY_PROCESS_TIMEOUT));
+    }
+
+    @Test
+    public void testRestartTaskProcessIfVisible() {
+        setUpDisplaySizeWithApp(1000, 2000);
+        doNothing().when(mSupervisor).scheduleRestartTimeout(mActivity);
+        mActivity.setState(RESUMED, "testRestart");
+        prepareUnresizable(mActivity, -1.f, SCREEN_ORIENTATION_PORTRAIT);
+
+        final ActivityRecord activity2 = new ActivityBuilder(mAtm).setTask(mTask).build();
+        activity2.setState(RESUMED, "testRestart");
+        prepareUnresizable(activity2, -1.f, SCREEN_ORIENTATION_PORTRAIT);
+
+        // Resize the display so that the activity exercises size-compat mode.
+        resizeDisplay(mTask.mDisplayContent, 1000, 2500);
+
+        assertTrue(mActivity.inSizeCompatMode());
+        assertTrue(activity2.inSizeCompatMode());
+
+        mAtm.mTaskOrganizerController.restartTaskProcessIfVisible(
+                mTask.mRemoteToken.toWindowContainerToken());
+
+        assertFalse(mActivity.inSizeCompatMode());
+        assertFalse(activity2.inSizeCompatMode());
+        assertEquals(RESTARTING_PROCESS, activity2.getState());
     }
 
     @Test
@@ -566,7 +582,6 @@ public class SizeCompatTests extends WindowTestsBase {
         assertDownScaled();
     }
 
-    @EnableFlags(Flags.FLAG_ENABLE_SIZE_COMPAT_MODE_IMPROVEMENTS_FOR_CONNECTED_DISPLAYS)
     @Test
     public void testFixedMiscConfigurationWhenMovingToDisplay() {
         setUpDisplaySizeWithApp(1000, 2500);
@@ -768,7 +783,7 @@ public class SizeCompatTests extends WindowTestsBase {
         setUpApp(display);
 
         // Simulate inset override for legacy app bound behaviour.
-        mActivity.mResolveConfigHint.mUseOverrideInsetsForConfig = true;
+        setUseOverrideInsetsForConfig(mActivity, true);
 
         // Set up activity task to be in app bubble.
         mTask.mLaunchNextToBubble = true;
@@ -780,6 +795,30 @@ public class SizeCompatTests extends WindowTestsBase {
         // App bounds should not include insets and should match bounds.
         assertEquals(new Rect(0, 0, 1000, 2800), appBounds);
         assertEquals(new Rect(0, 0, 1000, 2800), bounds);
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_APP_COMPAT_PROPERTIES_CACHING)
+    public void testDumpDebug_usesCachedMinAspectRatioValue() {
+        setUpDisplaySizeWithApp(1000, 2000);
+        mActivity.info.setMinAspectRatio(2.0f);
+        prepareUnresizable(mActivity, SCREEN_ORIENTATION_UNSPECIFIED);
+
+        // Call getMinAspectRatio to cache the value of 2.0f
+        mActivity.mAppCompatController.getAspectRatioPolicy().getMinAspectRatio();
+
+        // Change the underlying info, but don't call getMinAspectRatio() or reset()
+        mActivity.info.setMinAspectRatio(3.0f);
+
+        final android.util.proto.ProtoOutputStream proto =
+                mock(android.util.proto.ProtoOutputStream.class);
+        mActivity.mAppCompatController.getAspectRatioPolicy().dumpDebug(proto);
+
+        // Verify that the cached value (2.0f) was written to the proto, not the new value (3.0f)
+        verify(proto).write(
+                eq(android.internal.perfetto.protos.Windowmanagerservice.ActivityRecordProto
+                        .MIN_ASPECT_RATIO),
+                eq(2.0f));
     }
 
     @Test
@@ -806,7 +845,7 @@ public class SizeCompatTests extends WindowTestsBase {
     @Test
     public void testMoveToDifferentOrientationDisplay() {
         setUpDisplaySizeWithApp(1000, 2500);
-        mActivity.mResolveConfigHint.mUseOverrideInsetsForConfig = true;
+        setUseOverrideInsetsForConfig(mActivity, true);
         prepareUnresizable(mActivity, -1.f /* maxAspect */, SCREEN_ORIENTATION_PORTRAIT);
         assertFitted();
 
@@ -858,7 +897,7 @@ public class SizeCompatTests extends WindowTestsBase {
         final int width = 1000;
         setUpApp(new TestDisplayContent.Builder(mAtm, width, 2500)
                 .setNotch(notchHeight).build());
-        mActivity.mResolveConfigHint.mUseOverrideInsetsForConfig = true;
+        setUseOverrideInsetsForConfig(mActivity, true);
         // Bounds=[0, 0 - 1000, 1400], AppBounds=[0, 60 - 1000, 1460].
         final float maxAspect = 1.4f;
         prepareUnresizable(mActivity, 1.4f /* maxAspect */, SCREEN_ORIENTATION_PORTRAIT);
@@ -994,7 +1033,8 @@ public class SizeCompatTests extends WindowTestsBase {
         verify(mActivity).restartProcessIfVisible();
         waitHandlerIdle(mAtm.mH);
         verify(mAtm.mAmInternal).killProcess(
-                eq(mActivity.app.mName), eq(mActivity.app.mUid), anyString());
+                eq(mActivity.app.mName), eq(mActivity.app.mUid), anyString(),
+                eq(ApplicationExitInfo.SUBREASON_CONFIG_RESET_RESTART));
     }
 
     /**
@@ -1283,17 +1323,16 @@ public class SizeCompatTests extends WindowTestsBase {
     @Test
     public void testNeverConstrainDisplayApisDeviceConfig_allPackagesFlagTrue_sandboxNotApplied() {
         setUpDisplaySizeWithApp(1000, 1200);
-
-        setNeverConstrainDisplayApisAllPackagesFlag(true, false);
-        // Setting 'never_constrain_display_apis' as well to make sure it is ignored.
-        setNeverConstrainDisplayApisFlag("com.android.other::,com.android.other2::", false);
-
         // Make the task root resizable.
         mActivity.info.resizeMode = RESIZE_MODE_RESIZEABLE;
 
         // Create an activity with a max aspect ratio on the same task.
         final ActivityRecord activity = buildActivityRecord(/* supportsSizeChanges= */false,
                 RESIZE_MODE_UNRESIZEABLE, ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+
+        final ConstrainDisplayApisConfig mockConfig = mock(ConstrainDisplayApisConfig.class);
+        doReturn(mockConfig).when(activity).getConstrainDisplayApisConfig();
+        doReturn(true).when(mockConfig).getNeverConstrainDisplayApis(any());
         activity.mDisplayContent.setIgnoreOrientationRequest(true /* ignoreOrientationRequest */);
         prepareUnresizable(activity, /* maxAspect=*/ 1.5f, SCREEN_ORIENTATION_LANDSCAPE);
 
@@ -1305,12 +1344,8 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
-    public void testNeverConstrainDisplayApisDeviceConfig_packageInRange_sandboxingNotApplied() {
+    public void testNeverConstrainDisplayApisDeviceConfig_allPackagesFlagFalse_sandboxingApplied() {
         setUpDisplaySizeWithApp(1000, 1200);
-
-        setNeverConstrainDisplayApisFlag(
-                "com.android.frameworks.wmtests:20:,com.android.other::,"
-                        + "com.android.frameworks.wmtests:0:10", false);
 
         // Make the task root resizable.
         mActivity.info.resizeMode = RESIZE_MODE_RESIZEABLE;
@@ -1318,48 +1353,9 @@ public class SizeCompatTests extends WindowTestsBase {
         // Create an activity with a max aspect ratio on the same task.
         final ActivityRecord activity = buildActivityRecord(/* supportsSizeChanges= */false,
                 RESIZE_MODE_UNRESIZEABLE, ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-        activity.mDisplayContent.setIgnoreOrientationRequest(true /* ignoreOrientationRequest */);
-        prepareUnresizable(activity, /* maxAspect=*/ 1.5f, SCREEN_ORIENTATION_LANDSCAPE);
-
-        // Activity max bounds should not be sandboxed, even though it is letterboxed.
-        assertTrue(activity.mAppCompatController.getAspectRatioPolicy()
-                .isLetterboxedForFixedOrientationAndAspectRatio());
-        assertThat(activity.getConfiguration().windowConfiguration.getMaxBounds())
-                .isEqualTo(activity.getDisplayArea().getBounds());
-    }
-
-    @Test
-    public void testNeverConstrainDisplayApisDeviceConfig_packageOutsideRange_sandboxingApplied() {
-        setUpDisplaySizeWithApp(1000, 1200);
-
-        setNeverConstrainDisplayApisFlag("com.android.other::,com.android.frameworks.wmtests:1:5",
-                false);
-
-        // Make the task root resizable.
-        mActivity.info.resizeMode = RESIZE_MODE_RESIZEABLE;
-
-        // Create an activity with a max aspect ratio on the same task.
-        final ActivityRecord activity = buildActivityRecord(/* supportsSizeChanges= */false,
-                RESIZE_MODE_UNRESIZEABLE, ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
-        activity.mDisplayContent.setIgnoreOrientationRequest(true /* ignoreOrientationRequest */);
-        prepareUnresizable(activity, /* maxAspect=*/ 1.5f, SCREEN_ORIENTATION_LANDSCAPE);
-
-        // Activity max bounds should be sandboxed due to letterboxed and the mismatch with flag.
-        assertActivityMaxBoundsSandboxed(activity);
-    }
-
-    @Test
-    public void testNeverConstrainDisplayApisDeviceConfig_packageNotInFlag_sandboxingApplied() {
-        setUpDisplaySizeWithApp(1000, 1200);
-
-        setNeverConstrainDisplayApisFlag("com.android.other::,com.android.other2::", false);
-
-        // Make the task root resizable.
-        mActivity.info.resizeMode = RESIZE_MODE_RESIZEABLE;
-
-        // Create an activity with a max aspect ratio on the same task.
-        final ActivityRecord activity = buildActivityRecord(/* supportsSizeChanges= */false,
-                RESIZE_MODE_UNRESIZEABLE, ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        final ConstrainDisplayApisConfig mockConfig = mock(ConstrainDisplayApisConfig.class);
+        doReturn(mockConfig).when(activity).getConstrainDisplayApisConfig();
+        doReturn(false).when(mockConfig).getNeverConstrainDisplayApis(any());
         activity.mDisplayContent.setIgnoreOrientationRequest(true /* ignoreOrientationRequest */);
         prepareUnresizable(activity, /* maxAspect=*/ 1.5f, SCREEN_ORIENTATION_LANDSCAPE);
 
@@ -1429,12 +1425,8 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
-    public void testAlwaysConstrainDisplayApisDeviceConfig_packageInRange_sandboxingApplied() {
+    public void testAlwaysConstrainDisplayApisDeviceConfig_configEnabled_sandboxingApplied() {
         setUpDisplaySizeWithApp(1000, 1200);
-
-        setAlwaysConstrainDisplayApisFlag(
-                "com.android.frameworks.wmtests:20:,com.android.other::,"
-                        + "com.android.frameworks.wmtests:0:10", false);
 
         // Make the task root resizable.
         mActivity.info.resizeMode = RESIZE_MODE_RESIZEABLE;
@@ -1442,6 +1434,9 @@ public class SizeCompatTests extends WindowTestsBase {
         // Create an activity with a max aspect ratio on the same task.
         final ActivityRecord activity = buildActivityRecord(/* supportsSizeChanges= */false,
                 RESIZE_MODE_UNRESIZEABLE, ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        final ConstrainDisplayApisConfig mockConfig = mock(ConstrainDisplayApisConfig.class);
+        doReturn(mockConfig).when(activity).getConstrainDisplayApisConfig();
+        doReturn(true).when(mockConfig).getAlwaysConstrainDisplayApis(any());
         activity.mDisplayContent.setIgnoreOrientationRequest(true /* ignoreOrientationRequest */);
         prepareUnresizable(activity, /* maxAspect=*/ 1.5f, SCREEN_ORIENTATION_LANDSCAPE);
 
@@ -1872,7 +1867,7 @@ public class SizeCompatTests extends WindowTestsBase {
         final int dh = 2500;
         final int notchHeight = 200;
         setUpApp(new TestDisplayContent.Builder(mAtm, dw, dh).setNotch(notchHeight).build());
-        mActivity.mResolveConfigHint.mUseOverrideInsetsForConfig = true;
+        setUseOverrideInsetsForConfig(mActivity, true);
         // The test assumes the notch will be at left side when the orientation is landscape.
         if (mContext.getResources().getBoolean(
                 com.android.internal.R.bool.config_reverseDefaultRotation)) {
@@ -2221,6 +2216,7 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FIX_SPLIT_SCREEN_ASPECT_RATIO_DIVIDER)
     public void testSplitAspectRatioForUnresizablePortraitApps() {
         // Set up a display in landscape and ignoring orientation request.
         int screenWidth = 1600;
@@ -2756,6 +2752,7 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_FIX_SPLIT_SCREEN_ASPECT_RATIO_DIVIDER)
     public void testSplitAspectRatioForUnresizableLandscapeApps() {
         // Set up a display in portrait and ignoring orientation request.
         setUpLargeScreenDisplayWithApp(1400, 2400);
@@ -2997,10 +2994,6 @@ public class SizeCompatTests extends WindowTestsBase {
                 .setTask(mTask)
                 .build();
 
-        // Update with new activity requested orientation and recompute bounds with no previous
-        // size compat cache.
-        verify(mTask).onDescendantOrientationChanged(same(newActivity));
-
         final Rect displayBounds = new Rect(display.getBounds());
         final Rect taskBounds = new Rect(mTask.getBounds());
         final Rect newActivityBounds = new Rect(newActivity.getBounds());
@@ -3062,10 +3055,6 @@ public class SizeCompatTests extends WindowTestsBase {
                 .setScreenOrientation(SCREEN_ORIENTATION_PORTRAIT)
                 .setTask(mTask)
                 .build();
-
-        // Update with new activity requested orientation and recompute bounds with no previous
-        // size compat cache.
-        verify(mTask).onDescendantOrientationChanged(same(newActivity));
 
         final Rect displayBounds = new Rect(display.getBounds());
         final Rect taskBounds = new Rect(mTask.getBounds());
@@ -3789,7 +3778,7 @@ public class SizeCompatTests extends WindowTestsBase {
                 .setNotch(100)
                 .build();
         setUpApp(display);
-        mActivity.mResolveConfigHint.mUseOverrideInsetsForConfig = true;
+        setUseOverrideInsetsForConfig(mActivity, true);
         TestWindowState statusBar = addStatusBar(mActivity.mDisplayContent);
         spyOn(statusBar);
         doReturn(new Rect(0, 0, statusBar.mRequestedWidth, statusBar.mRequestedHeight))
@@ -3987,13 +3976,6 @@ public class SizeCompatTests extends WindowTestsBase {
                 .setCanRotate(true)
                 .build();
         display.setIgnoreOrientationRequest(true);
-        final DisplayPolicy policy = display.getDisplayPolicy();
-        DisplayPolicy.DecorInsets.Info decorInfo = policy.getDecorInsetsInfo(ROTATION_90,
-                display.mBaseDisplayHeight, display.mBaseDisplayWidth);
-        decorInfo.mNonDecorInsets.set(130, 0, 60, 0);
-        spyOn(policy);
-        doReturn(decorInfo).when(policy).getDecorInsetsInfo(ROTATION_90,
-                display.mBaseDisplayHeight, display.mBaseDisplayWidth);
         mWm.mAppCompatConfiguration.setLetterboxVerticalPositionMultiplier(0.5f);
 
         setUpApp(display);
@@ -4182,7 +4164,7 @@ public class SizeCompatTests extends WindowTestsBase {
                 .build();
 
         setUpApp(display);
-        mActivity.mResolveConfigHint.mUseOverrideInsetsForConfig = true;
+        setUseOverrideInsetsForConfig(mActivity, true);
         prepareUnresizable(mActivity, 2.1f, SCREEN_ORIENTATION_UNSPECIFIED);
         // The activity height is 2100 and the display's app bounds height is 2250, so the activity
         // can be aligned inside parentAppBounds
@@ -4291,13 +4273,6 @@ public class SizeCompatTests extends WindowTestsBase {
                 .setCanRotate(true)
                 .build();
         display.setIgnoreOrientationRequest(true);
-        final DisplayPolicy policy = display.getDisplayPolicy();
-        DisplayPolicy.DecorInsets.Info decorInfo = policy.getDecorInsetsInfo(ROTATION_90,
-                display.mBaseDisplayHeight, display.mBaseDisplayWidth);
-        decorInfo.mNonDecorInsets.set(0, 130, 0, 60);
-        spyOn(policy);
-        doReturn(decorInfo).when(policy).getDecorInsetsInfo(ROTATION_90,
-                display.mBaseDisplayHeight, display.mBaseDisplayWidth);
         mWm.mAppCompatConfiguration.setLetterboxVerticalPositionMultiplier(0.5f);
 
         setUpApp(display);
@@ -4520,7 +4495,7 @@ public class SizeCompatTests extends WindowTestsBase {
                 .build();
         setUpApp(display);
 
-        mActivity.mResolveConfigHint.mUseOverrideInsetsForConfig = true;
+        setUseOverrideInsetsForConfig(mActivity, true);
         // Prepare unresizable activity with max aspect ratio
         prepareUnresizable(mActivity, 1.1f, SCREEN_ORIENTATION_UNSPECIFIED);
 
@@ -4542,7 +4517,7 @@ public class SizeCompatTests extends WindowTestsBase {
         setUpApp(display);
 
         // Simulate inset override for legacy app bound behaviour
-        mActivity.mResolveConfigHint.mUseOverrideInsetsForConfig = true;
+        setUseOverrideInsetsForConfig(mActivity, true);
         // Set task as freeform
         mTask.setWindowingMode(WindowConfiguration.WINDOWING_MODE_FREEFORM);
         prepareUnresizable(mActivity, SCREEN_ORIENTATION_PORTRAIT);
@@ -4555,7 +4530,6 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_EXCLUDE_CAPTION_FROM_APP_BOUNDS)
     @DisableCompatChanges({ActivityInfo.INSETS_DECOUPLED_CONFIGURATION_ENFORCED})
     public void testInFreeform_boundsSandboxedToAppBounds() {
         allowDesktopMode();
@@ -4571,7 +4545,7 @@ public class SizeCompatTests extends WindowTestsBase {
         mTask.mDisplayContent.getDefaultTaskDisplayArea()
                 .setWindowingMode(WindowConfiguration.WINDOWING_MODE_FREEFORM);
         mTask.setWindowingMode(WINDOWING_MODE_FREEFORM);
-        Rect appBounds = new Rect(0, 0, 1000, 500);
+        Rect appBounds = new Rect(0, 100, 1000, 600);
         Rect bounds = new Rect(0, 0, 1000, 600);
         mTask.getWindowConfiguration().setAppBounds(appBounds);
         mTask.getWindowConfiguration().setBounds(bounds);
@@ -4597,7 +4571,6 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_UPSCALING_SIZE_COMPAT_ON_EXITING_DESKTOP_BUGFIX)
     public void testUpscaling_boundsUpscaledWithWindowingModeChange() {
         allowDesktopMode();
 
@@ -4611,8 +4584,6 @@ public class SizeCompatTests extends WindowTestsBase {
         displayInfo.logicalWidth = dw;
         displayInfo.logicalHeight = dh;
         final DisplayContent display = new TestDisplayContent.Builder(mAtm, displayInfo).build();
-        display.getDefaultTaskDisplayArea()
-                .setWindowingMode(WindowConfiguration.WINDOWING_MODE_FREEFORM);
         final TaskBuilder taskBuilder =
                 new TaskBuilder(mSupervisor).setWindowingMode(WINDOWING_MODE_FREEFORM);
         setUpApp(display, null /* appBuilder */, taskBuilder);
@@ -4642,17 +4613,49 @@ public class SizeCompatTests extends WindowTestsBase {
         internalDisplay.setIgnoreOrientationRequest(true);
         mActivity.onConfigurationChanged(mTask.getConfiguration());
         assertTrue(mActivity.inSizeCompatMode());
-        assertEquals(1f, mActivity.getCompatScale(), 1e7);
+        assertEquals(1f, mActivity.getCompatScale(), DELTA_COMPAT_SCALE_TOLERANCE);
 
         // Make the display not ignore-orientation-request.
         internalDisplay.setIgnoreOrientationRequest(false);
         mActivity.onConfigurationChanged(mTask.getConfiguration());
         assertUpScaled();
+
+        // Make the display ignore-orientation-request again.
+        internalDisplay.setIgnoreOrientationRequest(true);
+        mActivity.onConfigurationChanged(mTask.getConfiguration());
+        assertEquals(1f, mActivity.getCompatScale(), DELTA_COMPAT_SCALE_TOLERANCE);
+
+        // Make the display desktop-first.
+        mActivity.onConfigurationChanged(mTask.getConfiguration());
+        display.getDefaultTaskDisplayArea()
+                .setWindowingMode(WindowConfiguration.WINDOWING_MODE_FREEFORM);
+        assertUpScaled();
     }
 
+    @Test
+    public void testUpscaling_boundsUpscaledWithDisplayMove() {
+        final int dw = 1000;
+        final int dh = 600;
+        final DisplayContent display = new TestDisplayContent.Builder(mAtm, dw, dh).build();
+        setUpApp(display);
+        prepareUnresizable(mActivity, SCREEN_ORIENTATION_PORTRAIT);
+        assertEquals(WindowConfiguration.WINDOWING_MODE_FULLSCREEN, mTask.getWindowingMode());
+        assertFitted();
+
+        final DisplayInfo displayInfo = new DisplayInfo();
+        displayInfo.copyFrom(mDisplayInfo);
+        displayInfo.type = TYPE_EXTERNAL;
+        displayInfo.logicalWidth = dw * 2;
+        displayInfo.logicalHeight = dh * 2;
+        final DisplayContent biggerExternalDisplay =
+                new TestDisplayContent.Builder(mAtm, displayInfo).build();
+        mActivity.mRootWindowContainer.moveRootTaskToDisplay(mTask.mTaskId,
+                biggerExternalDisplay.mDisplayId, true /* onTop */);
+        mActivity.onConfigurationChanged(mTask.getConfiguration());
+        assertUpScaled();
+    }
 
     @Test
-    @EnableFlags(Flags.FLAG_IGNORE_ASPECT_RATIO_RESTRICTIONS_FOR_RESIZEABLE_FREEFORM_ACTIVITIES)
     public void testUserAspectRatioOverridesNotAppliedToResizeableFreeformActivity() {
         final TaskBuilder taskBuilder =
                 new TaskBuilder(mSupervisor).setWindowingMode(WINDOWING_MODE_FREEFORM);
@@ -4675,7 +4678,6 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_IGNORE_ASPECT_RATIO_RESTRICTIONS_FOR_RESIZEABLE_FREEFORM_ACTIVITIES)
     public void testUserAspectRatioOverridesAppliedToNonResizeableFreeformActivity() {
         final TaskBuilder taskBuilder =
                 new TaskBuilder(mSupervisor).setWindowingMode(WINDOWING_MODE_FREEFORM);
@@ -4700,7 +4702,6 @@ public class SizeCompatTests extends WindowTestsBase {
     @Test
     @EnableCompatChanges({ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO,
             ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_LARGE})
-    @EnableFlags(Flags.FLAG_IGNORE_ASPECT_RATIO_RESTRICTIONS_FOR_RESIZEABLE_FREEFORM_ACTIVITIES)
     public void testSystemAspectRatioOverridesNotAppliedToResizeableFreeformActivity() {
         final TaskBuilder taskBuilder =
                 new TaskBuilder(mSupervisor).setWindowingMode(WINDOWING_MODE_FREEFORM);
@@ -4713,7 +4714,6 @@ public class SizeCompatTests extends WindowTestsBase {
     @Test
     @EnableCompatChanges({ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO,
             ActivityInfo.OVERRIDE_MIN_ASPECT_RATIO_LARGE})
-    @EnableFlags(Flags.FLAG_IGNORE_ASPECT_RATIO_RESTRICTIONS_FOR_RESIZEABLE_FREEFORM_ACTIVITIES)
     public void testSystemAspectRatioOverridesAppliedToNonResizeableFreeformActivity() {
         final TaskBuilder taskBuilder =
                 new TaskBuilder(mSupervisor).setWindowingMode(WINDOWING_MODE_FREEFORM);
@@ -5056,6 +5056,19 @@ public class SizeCompatTests extends WindowTestsBase {
         assertTrue(safeRegionBounds.contains(mActivity.getBounds()));
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_SAFE_REGION_LETTERBOXING_V1)
+    public void testIsLetterboxedForSafeRegionOnlyAllowed_parentBoundsSmaller_returnFalse() {
+        setUpPortraitLargeScreenDisplayWithApp();
+
+        // Parent bounds are 1400x2800. Make safe region larger.
+        setupSafeRegionBoundsParameters(/* dw */ 1500, /* dh */ 2900);
+
+        assertFalse(
+                mActivity.mAppCompatController.getSafeRegionPolicy()
+                        .isLetterboxedForSafeRegionOnlyAllowed());
+    }
+
     private Rect setupSafeRegionBoundsParameters(int dw, int dh) {
         final AppCompatController appCompatController = mActivity.mAppCompatController;
         final AppCompatSafeRegionPolicy safeRegionPolicy =
@@ -5325,8 +5338,6 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_IGNORE_ASPECT_RATIO_RESTRICTIONS_FOR_RESIZEABLE_FREEFORM_ACTIVITIES,
-            Flags.FLAG_ENABLE_CAMERA_COMPAT_FOR_DESKTOP_WINDOWING})
     public void testCameraCompatAspectRatioAppliedForFixedOrientationCameraActivities() {
         // Needed to create camera compat policy in DisplayContent.
         allowDesktopMode();
@@ -5352,8 +5363,6 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_IGNORE_ASPECT_RATIO_RESTRICTIONS_FOR_RESIZEABLE_FREEFORM_ACTIVITIES,
-            Flags.FLAG_ENABLE_CAMERA_COMPAT_FOR_DESKTOP_WINDOWING})
     public void testCameraCompatAspectRatioForFixedOrientationCameraActivitiesPortraitWindow() {
         // Needed to create camera compat policy in DisplayContent.
         allowDesktopMode();
@@ -5379,8 +5388,6 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_IGNORE_ASPECT_RATIO_RESTRICTIONS_FOR_RESIZEABLE_FREEFORM_ACTIVITIES,
-            Flags.FLAG_ENABLE_CAMERA_COMPAT_FOR_DESKTOP_WINDOWING})
     public void testCameraCompatAspectRatioAppliedInsteadOfDefaultAspectRatio() {
         // Needed to create camera compat policy in DisplayContent.
         allowDesktopMode();
@@ -5410,8 +5417,6 @@ public class SizeCompatTests extends WindowTestsBase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_IGNORE_ASPECT_RATIO_RESTRICTIONS_FOR_RESIZEABLE_FREEFORM_ACTIVITIES,
-            Flags.FLAG_ENABLE_CAMERA_COMPAT_FOR_DESKTOP_WINDOWING})
     public void testCameraCompatAspectRatio_defaultAspectRatioAppliedWhenGreater() {
         // Needed to create camera compat policy in DisplayContent.
         allowDesktopMode();
@@ -5449,6 +5454,7 @@ public class SizeCompatTests extends WindowTestsBase {
         final float minAspect = 1.5f;
         prepareLimitedBounds(mActivity, maxAspect, minAspect,
                 ActivityInfo.SCREEN_ORIENTATION_NOSENSOR, true /* isUnresizable */);
+        clearInvocations(mActivity);
 
         assertTrue(ActivityRecord.canBeUniversalResizeable(mActivity.info.applicationInfo,
                 mWm, true /* isLargeScreen */, false /* forActivity */));
@@ -5456,6 +5462,12 @@ public class SizeCompatTests extends WindowTestsBase {
         assertTrue(mActivity.isResizeable());
         assertFalse(mActivity.shouldCreateAppCompatDisplayInsets());
         assertEquals(SCREEN_ORIENTATION_UNSPECIFIED, mActivity.getOverrideOrientation());
+        // Same request should be no-op even if the override orientation is different.
+        assertEquals(SCREEN_ORIENTATION_UNSPECIFIED, mActivity.setOrientation(
+                ActivityInfo.SCREEN_ORIENTATION_NOSENSOR, null /* requesting */));
+        verify(mActivity, never()).onConfigurationChanged(any());
+        verify(mActivity, never()).onDescendantOrientationChanged(any());
+
         assertEquals(mActivity.getTask().getBounds(), mActivity.getBounds());
         final AppCompatAspectRatioPolicy aspectRatioPolicy = mActivity.mAppCompatController
                 .getAspectRatioPolicy();
@@ -5476,7 +5488,17 @@ public class SizeCompatTests extends WindowTestsBase {
         assertEquals(maxAspect, aspectRatioPolicy.getMaxAspectRatio(), 0 /* delta */);
         assertNotEquals(SCREEN_ORIENTATION_UNSPECIFIED, mActivity.getOverrideOrientation());
 
-        // Activity can opt-out the resizability by component level property.
+        declareOptOutUniversalResizeable();
+        final ActivityRecord optOutAppActivity = new ActivityBuilder(mAtm)
+                .setComponent(getUniqueComponentName(mContext.getPackageName()))
+                .setTask(mTask).build();
+        assertFalse(optOutAppActivity.isUniversalResizeable());
+        assertFalse(ActivityRecord.canBeUniversalResizeable(mActivity.info.applicationInfo,
+                mWm, true /* isLargeScreen */, false /* forActivity */));
+    }
+
+    private void declareOptOutUniversalResizeable() {
+        // Activity can opt out the resizability by component level property.
         final ComponentName name = getUniqueComponentName(mContext.getPackageName());
         final PackageManager pm = mContext.getPackageManager();
         spyOn(pm);
@@ -5502,19 +5524,11 @@ public class SizeCompatTests extends WindowTestsBase {
         } catch (PackageManager.NameNotFoundException e) {
             throw new RuntimeException(e);
         }
-        final ActivityRecord optOutAppActivity = new ActivityBuilder(mAtm)
-                .setComponent(getUniqueComponentName(mContext.getPackageName()))
-                .setTask(mTask).build();
-        assertFalse(optOutAppActivity.isUniversalResizeable());
-        assertFalse(ActivityRecord.canBeUniversalResizeable(mActivity.info.applicationInfo,
-                mWm, true /* isLargeScreen */, false /* forActivity */));
     }
-
 
     @Test
     @EnableCompatChanges({ActivityInfo.UNIVERSAL_RESIZABLE_BY_DEFAULT})
     public void testUniversalResizeableByDefault() {
-        mSetFlagsRule.enableFlags(Flags.FLAG_UNIVERSAL_RESIZABLE_BY_DEFAULT);
         mDisplayContent.setIgnoreOrientationRequest(false);
         setUpApp(mDisplayContent, new ActivityBuilder(mAtm)
                 .setResizeMode(RESIZE_MODE_UNRESIZEABLE)
@@ -5537,10 +5551,70 @@ public class SizeCompatTests extends WindowTestsBase {
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_LOCKED, mActivity.getOverrideOrientation());
         assertEquals("Must not be a specific orientation", Configuration.ORIENTATION_UNDEFINED,
                 mActivity.getRequestedConfigurationOrientation());
+        // If FORCE_NON_RESIZE_APP is not set, size compat mode is ignored by default.
         final Rect resizeBounds = new Rect(mActivity.getTask().getBounds());
         resizeBounds.scale(0.8f);
-        mActivity.getTask().setBounds(resizeBounds);
+        mActivity.getDisplayArea().setBounds(resizeBounds);
         assertFitted();
+
+        // If FORCE_NON_RESIZE_APP is enabled, size compat mode should take effect.
+        final AppCompatResizeOverrides resizeOverrides =
+                mActivity.mAppCompatController.getResizeOverrides();
+        spyOn(resizeOverrides);
+        doReturn(true).when(resizeOverrides).shouldOverrideForceNonResizeApp();
+        mActivity.mAppCompatController.getSizeCompatModePolicy().updateAppCompatDisplayInsets();
+        resizeBounds.scale(1.2f);
+        mActivity.getDisplayArea().setBounds(resizeBounds);
+        assertUpScaled();
+    }
+
+    @Test
+    @EnableCompatChanges({ActivityInfo.UNIVERSAL_RESIZABLE_BY_DEFAULT,
+            AppCompatResizeOverrides.DISABLE_OPT_OUT_UNIVERSAL_RESIZABLE_BY_DEFAULT})
+    public void testDisableOptOutUniversalResizeableByDefault() {
+        makeDisplayLargeScreen(mDisplayContent);
+        declareOptOutUniversalResizeable();
+        final ActivityRecord optOutApp = new ActivityBuilder(mAtm).setCreateTask(true)
+                .setComponent(getUniqueComponentName(mContext.getPackageName())).build();
+
+        assertTrue(optOutApp.isUniversalResizeable());
+        assertTrue(ActivityRecord.canBeUniversalResizeable(optOutApp.info.applicationInfo,
+                mWm, true /* isLargeScreen */, false /* forActivity */));
+    }
+
+    @Test
+    @EnableCompatChanges({ActivityInfo.UNIVERSAL_RESIZABLE_BY_DEFAULT})
+    public void testRestrictedResizabilityOptOutNotOverrideToUser() {
+        mDisplayContent.setIgnoreOrientationRequest(true);
+        makeDisplayLargeScreen(mDisplayContent);
+        setUpApp(mDisplayContent, new ActivityBuilder(mAtm)
+                .setResizeMode(RESIZE_MODE_UNRESIZEABLE)
+                .setScreenOrientation(SCREEN_ORIENTATION_PORTRAIT));
+
+        assertEquals(SCREEN_ORIENTATION_UNSPECIFIED, mActivity.getOverrideOrientation());
+
+        final AppCompatAspectRatioOverrides overrides =
+                mActivity.mAppCompatController.getAspectRatioOverrides();
+        final MockitoSession session = mockitoSession().spyStatic(AppCompatUtils.class)
+                .strictness(org.mockito.quality.Strictness.LENIENT).startMocking();
+        try {
+            doReturn(true).when(() -> AppCompatUtils.isChangeEnabled(
+                    eq(mActivity), eq(ActivityInfo.OVERRIDE_ANY_ORIENTATION_TO_USER)));
+            overrides.resetSystemFullscreenOverrideCache();
+
+            assertTrue(overrides.isSystemOverrideToFullscreenEnabled());
+
+            final AppCompatResizeOverrides resizeOverrides =
+                    mActivity.mAppCompatController.getResizeOverrides();
+            spyOn(resizeOverrides);
+            doReturn(true).when(resizeOverrides).allowRestrictedResizability();
+            overrides.resetSystemFullscreenOverrideCache();
+
+            assertFalse(overrides.isSystemOverrideToFullscreenEnabled());
+            assertEquals(SCREEN_ORIENTATION_PORTRAIT, mActivity.getOverrideOrientation());
+        } finally {
+            session.finishMocking();
+        }
     }
 
     @Test
@@ -5574,12 +5648,13 @@ public class SizeCompatTests extends WindowTestsBase {
      */
     private void allowDesktopMode() {
         doReturn(true).when(() -> DesktopModeHelper.canEnterDesktopMode(any()));
+        mWm.mAppCompatCameraPolicy.reInit();
     }
 
     private void setupCameraCompatAspectRatio(float cameraCompatAspectRatio,
             @NonNull DisplayContent display) {
-        AppCompatCameraSimReqOrientationPolicy cameraPolicy = display.mAppCompatCameraPolicy
-                .mSimReqOrientationPolicy;
+        AppCompatCameraSimReqOrientationPolicy cameraPolicy = display.mWmService
+                .mAppCompatCameraPolicy.mSimReqOrientationPolicy;
         spyOn(cameraPolicy);
         doReturn(true).when(cameraPolicy).shouldCameraCompatControlAspectRatio(any());
         doReturn(cameraCompatAspectRatio).when(cameraPolicy).getCameraCompatAspectRatio(any());
@@ -5823,24 +5898,5 @@ public class SizeCompatTests extends WindowTestsBase {
         display.computeScreenConfiguration(c);
         display.onRequestedOverrideConfigurationChanged(c);
         return c;
-    }
-
-    private static void setNeverConstrainDisplayApisFlag(@Nullable String value,
-            boolean makeDefault) {
-        DeviceConfig.setProperty(NAMESPACE_CONSTRAIN_DISPLAY_APIS,
-                CONFIG_NEVER_CONSTRAIN_DISPLAY_APIS, value, makeDefault);
-    }
-
-    private static void setNeverConstrainDisplayApisAllPackagesFlag(boolean value,
-            boolean makeDefault) {
-        DeviceConfig.setProperty(NAMESPACE_CONSTRAIN_DISPLAY_APIS,
-                CONFIG_NEVER_CONSTRAIN_DISPLAY_APIS_ALL_PACKAGES, String.valueOf(value),
-                makeDefault);
-    }
-
-    private static void setAlwaysConstrainDisplayApisFlag(@Nullable String value,
-            boolean makeDefault) {
-        DeviceConfig.setProperty(NAMESPACE_CONSTRAIN_DISPLAY_APIS,
-                CONFIG_ALWAYS_CONSTRAIN_DISPLAY_APIS, value, makeDefault);
     }
 }

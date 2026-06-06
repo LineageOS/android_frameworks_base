@@ -16,6 +16,7 @@
 
 package android.hardware.devicestate;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -30,9 +31,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Information about the state of the device.
- *
- * @hide
  */
+@Hide
 public final class DeviceStateInfo implements Parcelable {
     /** Bit that indicates the {@link #supportedStates} field has changed. */
     public static final int CHANGED_SUPPORTED_STATES = 1 << 0;

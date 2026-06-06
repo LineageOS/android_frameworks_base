@@ -17,6 +17,7 @@
 package android.view.textclassifier;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -30,9 +31,8 @@ import java.util.Objects;
 
 /**
  * Helper object for setting and getting entity scores for classified text.
- *
- * @hide
  */
+@Hide
 final class EntityConfidence implements Parcelable {
 
     private final ArrayMap<String, Float> mEntityConfidence = new ArrayMap<>();

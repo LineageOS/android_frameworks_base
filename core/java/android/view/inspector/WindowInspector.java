@@ -16,7 +16,6 @@
 
 package android.view.inspector;
 
-import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.view.View;
 import android.view.WindowManagerGlobal;
@@ -49,7 +48,6 @@ public final class WindowInspector {
      * If this {@link Consumer} is already registered, then this method is a no op.
      * @see #getGlobalWindowViews()
      */
-    @FlaggedApi(android.view.flags.Flags.FLAG_ROOT_VIEW_CHANGED_LISTENER)
     public static void addGlobalWindowViewsListener(@NonNull Executor executor,
             @NonNull Consumer<List<View>> consumer) {
         WindowManagerGlobal.getInstance().addWindowViewsListener(executor, consumer);
@@ -60,7 +58,6 @@ public final class WindowInspector {
      * {@link Consumer} is not registered this method is a no op.
      * @see #addGlobalWindowViewsListener(Executor, Consumer)
      */
-    @FlaggedApi(android.view.flags.Flags.FLAG_ROOT_VIEW_CHANGED_LISTENER)
     public static void removeGlobalWindowViewsListener(@NonNull Consumer<List<View>> consumer) {
         WindowManagerGlobal.getInstance().removeWindowViewsListener(consumer);
     }

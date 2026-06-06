@@ -22,8 +22,7 @@ import com.android.systemui.flags.FlagToken
 /**
  * Helper for reading or using the status bar always use region sampling flag state.
  *
- * This flag enables region sampling for *all* users, regardless of accessibility settings. See
- * also: [StatusBarRegionSampling].
+ * This flag enables region sampling for *all* users, regardless of accessibility settings.
  */
 @Suppress("NOTHING_TO_INLINE")
 object StatusBarAlwaysUseRegionSampling {
@@ -38,8 +37,4 @@ object StatusBarAlwaysUseRegionSampling {
     @JvmStatic
     inline val isEnabled
         get() = Flags.statusBarAlwaysUseRegionSampling()
-
-    /** Returns true if any kind of region sampling is enabled. */
-    inline val isAnyRegionSamplingEnabled
-        get() = isEnabled || StatusBarRegionSampling.isEnabled
 }

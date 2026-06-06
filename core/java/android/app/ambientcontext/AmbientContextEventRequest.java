@@ -31,8 +31,6 @@ import java.util.Set;
 
 /**
  * Represents the request for ambient event detection.
- *
- * @hide
  */
 @SystemApi
 public final class AmbientContextEventRequest implements Parcelable {

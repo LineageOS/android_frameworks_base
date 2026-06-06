@@ -43,8 +43,6 @@ public abstract class NetworkSpecifier {
     /**
      * Returns true if a request with this {@link NetworkSpecifier} is satisfied by a network
      * with the given NetworkSpecifier.
-     *
-     * @hide
      */
     @SystemApi
     public boolean canBeSatisfiedBy(@Nullable NetworkSpecifier other) {
@@ -65,10 +63,11 @@ public abstract class NetworkSpecifier {
      * with apps - those should not be redacted.
      * <p>
      * The default implementation redacts no information.
+     * <p>
+     * New NetworkSpecifier subclasses should not override this method, and should instead override
+     * {@link #getApplicableRedactions()} and {@link #redact(long)}.
      *
      * @return A NetworkSpecifier object to be passed along to the requesting app.
-     *
-     * @hide
      */
     @SystemApi
     @Nullable
@@ -102,7 +101,9 @@ public abstract class NetworkSpecifier {
      * The default implementation will do nothing and return {@code this}.
      * <p>
      * Instead of overriding {@link #redact()}, a new subclass should override this method and
-     * {@link #getApplicableRedactions()}.
+     * {@link #getApplicableRedactions()}. And this method may be called with redactions that were
+     * not returned by {@link #getApplicableRedactions()}. Such redactions should be silently
+     * ignored.
      *
      * @param redactions see {@link NetworkCapabilities#REDACT_} for available redactions. For
      * example, if the bit {@link NetworkCapabilities#REDACT_FOR_ACCESS_FINE_LOCATION} is set in
@@ -110,7 +111,6 @@ public abstract class NetworkSpecifier {
      * shared with apps that do not hold the ACCESS_FINE_LOCATION permission.
      * @return a NetworkSpecifier object to be passed along to the requesting app
      * @see #getApplicableRedactions()
-     * @hide
      */
     @FlaggedApi(FLAG_THREAD_MOBILE_ENABLED)
     @SystemApi(client = PRIVILEGED_APPS)
@@ -132,7 +132,6 @@ public abstract class NetworkSpecifier {
      * permission and the WHATEVER permission, it should return {@code
      * REDACT_FOR_ACCESS_FINE_LOCATION|REDACT_FOR_WHATEVER}.
      * @see #redact(long)
-     * @hide
      */
     @FlaggedApi(FLAG_THREAD_MOBILE_ENABLED)
     @SystemApi(client = PRIVILEGED_APPS)

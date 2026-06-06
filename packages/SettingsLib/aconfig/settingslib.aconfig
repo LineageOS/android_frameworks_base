@@ -30,13 +30,6 @@ flag {
 }
 
 flag {
-    name: "enable_le_audio_qr_code_private_broadcast_sharing"
-    namespace: "pixel_cross_device_control"
-    description: "Gates whether to enable LE audio private broadcast sharing via QR code"
-    bug: "388674074"
-}
-
-flag {
     name: "enable_determining_advanced_details_header_with_metadata"
     namespace: "pixel_cross_device_control"
     description: "Use metadata instead of device type to determine whether a bluetooth device should use advanced details header."
@@ -51,16 +44,6 @@ flag {
     namespace: "cross_device_experiences"
     description: "Use bluetooth profile connection policy to determine spatial audio attributes"
     bug: "341005211"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "volume_dialog_audio_sharing_fix"
-    namespace: "cross_device_experiences"
-    description: "Gates whether to show separate volume bars during audio sharing"
-    bug: "336716411"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
@@ -82,7 +65,13 @@ flag {
     description: "Settings catalyst project migration"
     is_exported: true
     bug: "323791114"
-    is_exported: true
+}
+
+flag {
+  name: "metadata_refactor"
+  namespace: "android_settings"
+  description: "Flag for refactoring the infrastructure for a clearer separation between get, device state and metadata"
+  bug: "447037228"
 }
 
 flag {
@@ -92,17 +81,6 @@ flag {
     description: "Enable WRITE_SYSTEM_PREFERENCE permission and appop"
     is_exported: true
     bug: "375193223"
-    is_exported: true
-}
-
-flag {
-    name: "asha_profile_access_profile_enabled_true"
-    namespace: "accessibility"
-    description: "Changes the return value of HearingAidProfile.accessProfileEnabled() to true"
-    bug: "356530795"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {
@@ -146,10 +124,10 @@ flag {
 }
 
 flag {
-    name: "hearing_devices_ambient_volume_control"
+    name: "hearing_devices_separated_preset_control"
     namespace: "accessibility"
-    description: "Enable the ambient volume control in device details and hearing devices dialog."
-    bug: "357878944"
+    description: "Enable the separated preset control in device details and hearing devices dialog."
+    bug: "417628947"
 }
 
 flag {
@@ -214,26 +192,6 @@ flag {
 }
 
 flag {
-    name: "promote_audio_sharing_for_second_auto_connected_lea_device"
-    namespace: "cross_device_experiences"
-    description: "Show audio sharing promote notification or dialog when the second lea device is auto connected"
-    bug: "395786392"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "audio_stream_media_service_by_receive_state"
-    namespace: "cross_device_experiences"
-    description: "Start or update audio stream media service by receive state"
-    bug: "398700619"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "audio_stream_play_pause_by_modify_source"
     namespace: "cross_device_experiences"
     description: "Play pause the audio stream by modify source"
@@ -254,16 +212,6 @@ flag {
 }
 
 flag {
-    name: "fix_battery_level_in_connection_summary"
-    namespace: "cross_device_experiences"
-    description: "Fix battery level in connection summary"
-    bug: "396543491"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "audio_stream_scan_with_filter"
     namespace: "cross_device_experiences"
     description: "Add ability to start scanning with filter"
@@ -274,8 +222,56 @@ flag {
 }
 
 flag {
+    name: "qs_global_lock"
+    namespace: "systemui"
+    description: "Provide a global lock for clicking quick settings when device is locked"
+    bug: "488411963"
+}
+
+flag {
     name: "enable_bluetooth_diagnosis"
     namespace: "cross_device_experiences"
     description: "Enable Bluetooth problem detection and diagnosis"
     bug: "411309851"
+}
+
+flag {
+    name: "enable_limited_app_info_metadata_for_apex"
+    namespace: "modularization"
+    description: "Enable APKs-in-APEX to opt out of limited AppInfo UI behavior"
+    bug: "449011063"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+flag {
+    name: "hearing_devices_granular_output_routing"
+    namespace: "accessibility"
+    description: "Enables separate routing controls for Notifications and Ringtones & Alarms"
+    bug: "417319636"
+}
+
+flag {
+    name: "enable_focus_rings"
+    namespace: "android_settings"
+    description: "Enables showing focus rings around UI elements in Settings"
+    bug: "501483881"
+}
+
+flag {
+    name: "enable_focus_rings_read_only"
+    namespace: "android_settings"
+    description: "Enables showing focus rings around UI elements in Settings. This flag is read only and should only be used for resource XML changes."
+    bug: "501483881"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "skip_bond_none_for_repairing"
+    namespace: "bluetooth"
+    description: "Do not unpair devices on BOND_NONE for REPAIRING context"
+    bug: "519015464"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }

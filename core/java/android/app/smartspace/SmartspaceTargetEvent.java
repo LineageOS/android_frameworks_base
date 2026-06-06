@@ -15,10 +15,13 @@
  */
 package android.app.smartspace;
 
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
+import android.app.smartspace.flags.Flags;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -27,8 +30,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * A representation of a smartspace event.
- *
- * @hide
  */
 @SystemApi
 public final class SmartspaceTargetEvent implements Parcelable {
@@ -62,6 +63,11 @@ public final class SmartspaceTargetEvent implements Parcelable {
      * The Ui surface went out of view.
      */
     public static final int EVENT_UI_SURFACE_HIDDEN = 7;
+    /**
+     * Smartspace target received.
+     */
+    @FlaggedApi(Flags.FLAG_EVENT_TARGET_RECEIVED)
+    public static final int EVENT_TARGET_RECEIVED = 8;
 
     /**
      * @see Parcelable.Creator
@@ -147,9 +153,7 @@ public final class SmartspaceTargetEvent implements Parcelable {
                 + '}';
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = {"EVENT_"}, value = {
             EVENT_TARGET_INTERACTION,
             EVENT_TARGET_SHOWN,
@@ -157,7 +161,8 @@ public final class SmartspaceTargetEvent implements Parcelable {
             EVENT_TARGET_DISMISS,
             EVENT_TARGET_BLOCK,
             EVENT_UI_SURFACE_SHOWN,
-            EVENT_UI_SURFACE_HIDDEN
+            EVENT_UI_SURFACE_HIDDEN,
+            EVENT_TARGET_RECEIVED
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface EventType {
@@ -165,8 +170,6 @@ public final class SmartspaceTargetEvent implements Parcelable {
 
     /**
      * A builder for {@link SmartspaceTargetEvent}.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

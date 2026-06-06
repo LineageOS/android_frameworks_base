@@ -19,6 +19,11 @@ cc_aconfig_library {
     aconfig_declarations: "bootanimation_flags",
 }
 
+java_aconfig_library {
+    name: "bootanimation_flags_java_lib",
+    aconfig_declarations: "bootanimation_flags",
+}
+
 cc_defaults {
     name: "bootanimation_defaults",
 
@@ -33,6 +38,7 @@ cc_defaults {
     ],
 
     shared_libs: [
+        "libaconfig_storage_read_api_cc",
         "libandroidfw",
         "libbase",
         "libbinder",
@@ -57,7 +63,7 @@ cc_binary {
 
     shared_libs: [
         "libOpenSLES",
-        "libbootanimation",
+        "libbootanimation_preapex",
     ],
 
     srcs: [
@@ -78,14 +84,14 @@ cc_binary {
 // ===========================================================
 
 cc_library_shared {
-    name: "libbootanimation",
+    name: "libbootanimation_preapex",
     defaults: ["bootanimation_defaults"],
 
     srcs: ["BootAnimation.cpp"],
 
     shared_libs: [
         "libui",
-        "libjnigraphics",
+        "libjnigraphics_preapex",
         "libEGL",
         "libGLESv2",
         "libgui",

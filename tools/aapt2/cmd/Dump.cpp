@@ -32,6 +32,7 @@
 #include "format/binary/BinaryResourceParser.h"
 #include "format/binary/XmlFlattener.h"
 #include "format/proto/ProtoDeserialize.h"
+#include "google/protobuf/io/zero_copy_stream_impl.h"
 #include "io/ZipArchive.h"
 #include "process/IResourceTableConsumer.h"
 #include "text/Printer.h"
@@ -245,7 +246,7 @@ int DumpAPCCommand::Action(const std::vector<std::string>& args) {
 }
 
 int DumpBadgerCommand::Action(const std::vector<std::string>& args) {
-  printer_->Print(StringPrintf("%s", kBadgerData));
+  printer_->Print(kBadgerData);
   printer_->Print("Did you mean \"aapt2 dump badging\"?\n");
   return 1;
 }

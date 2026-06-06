@@ -21,12 +21,14 @@ import android.app.TaskInfo
 import android.app.WallpaperColors
 import android.app.WallpaperManager
 import android.content.ComponentName
+import android.content.Intent
 import android.content.res.Configuration
 import android.hardware.display.DisplayManager
 import android.os.Bundle
 import android.util.Log
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.WindowManager
-import android.window.DesktopExperienceFlags
 import androidx.activity.addCallback
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -75,9 +77,13 @@ class DesktopWallpaperActivity : FragmentActivity() {
             }
 
             override fun onDisplayChanged(displayId: Int) {
-                // No-op
+                // If the display can no longer host tasks, remove this to ensure
+                // core does not move it to the front of another display.
+                if (displayId == initialDisplayId && !display.canHostTasks()) finish()
             }
         }
+
+    private lateinit var gestureDetector: GestureDetector
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,12 +98,7 @@ class DesktopWallpaperActivity : FragmentActivity() {
         // it to be focusable).
         updateFocusableFlag(focusable = false)
 
-        if (
-            DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue &&
-                DesktopExperienceFlags.ENABLE_EMPTY_DESK_ON_MINIMIZE.isTrue
-        ) {
-            onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
-        }
+        onBackPressedDispatcher.addCallback(this) { moveTaskToBack(true) }
 
         // Handle wallpaper color changes
         wallpaperManager = getSystemService(WallpaperManager::class.java)
@@ -112,6 +113,15 @@ class DesktopWallpaperActivity : FragmentActivity() {
             wallpaperManager?.getWallpaperColors(WallpaperManager.FLAG_SYSTEM, currentUser)
         )
         initialDisplayId = displayId
+        gestureDetector = createWallpaperTouchGestureDetector()
+    }
+
+    override fun onResume() {
+        super.onResume()
+    }
+
+    override fun onPause() {
+        super.onPause()
     }
 
     override fun onDestroy() {
@@ -124,8 +134,36 @@ class DesktopWallpaperActivity : FragmentActivity() {
         finish()
     }
 
+    override fun onTouchEvent(event: MotionEvent): Boolean =
+        gestureDetector.onTouchEvent(event) || super.onTouchEvent(event)
+
+    private fun createWallpaperTouchGestureDetector() =
+        GestureDetector(
+            this,
+            object : GestureDetector.SimpleOnGestureListener() {
+                override fun onDown(event: MotionEvent): Boolean {
+                    Log.d(TAG, "onDown: $event")
+                    processTouch(isSingleTap = false)
+                    return true
+                }
+
+                override fun onSingleTapUp(event: MotionEvent): Boolean {
+                    Log.d(TAG, "onSingleTapUp: $event")
+                    processTouch(isSingleTap = true)
+                    return true
+                }
+
+                private fun processTouch(isSingleTap: Boolean) {
+                    val intent = Intent(ACTION_WALLPAPER_TOUCH)
+                    intent.putExtra(WALLPAPER_TOUCH_EXTRA_DISPLAY_ID, displayId)
+                    intent.putExtra(WALLPAPER_TOUCH_EXTRA_IS_SINGLE_TAP, isSingleTap)
+                    intent.setPackage(packageName)
+                    sendBroadcast(intent)
+                }
+            },
+        )
+
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
-        if (!DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue) return
         Log.d(TAG, "onTopResumedActivityChanged: $isTopResumedActivity")
         // Let the activity be focusable when it is top-resumed (e.g. empty desk), otherwise input
         // events will result in an ANR because the focused app would have no focusable window.
@@ -154,6 +192,11 @@ class DesktopWallpaperActivity : FragmentActivity() {
     companion object {
         private const val TAG = "DesktopWallpaperActivity"
         private const val SYSTEM_UI_PACKAGE_NAME = "com.android.systemui"
+
+        /** Action for the broadcast intent sent when the wallpaper is touched. */
+        const val ACTION_WALLPAPER_TOUCH = "com.android.wm.shell.desktop.action.WALLPAPER_TOUCH"
+        const val WALLPAPER_TOUCH_EXTRA_DISPLAY_ID = "display_id"
+        const val WALLPAPER_TOUCH_EXTRA_IS_SINGLE_TAP = "is_single_tap"
 
         @JvmStatic
         val wallpaperActivityComponent =

@@ -16,6 +16,8 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
+
 /**
  * Vector version of the basic double type.
  * Provides three double fields packed.
@@ -32,7 +34,8 @@ public class Double3 {
 
     public Double3() {
     }
-    /** @hide */
+
+    @Hide
     public Double3(Double3 data) {
         this.x = data.x;
         this.y = data.y;
@@ -45,13 +48,14 @@ public class Double3 {
         this.z = z;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double3 add(Double3 a, Double3 b) {
         Double3 res = new Double3();
         res.x = a.x + b.x;
@@ -61,35 +65,38 @@ public class Double3 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param value
      */
+    @Hide
     public void add(Double3 value) {
         x += value.x;
         y += value.y;
         z += value.z;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param value
      */
+    @Hide
     public void add(double value) {
         x += value;
         y += value;
         z += value;
     }
 
-    /** @hide
+    /**
      * Vector add
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double3 add(Double3 a, double b) {
         Double3 res = new Double3();
         res.x = a.x + b;
@@ -99,24 +106,26 @@ public class Double3 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param value
      */
+    @Hide
     public void sub(Double3 value) {
         x -= value.x;
         y -= value.y;
         z -= value.z;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double3 sub(Double3 a, Double3 b) {
         Double3 res = new Double3();
         res.x = a.x - b.x;
@@ -126,24 +135,26 @@ public class Double3 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param value
      */
+    @Hide
     public void sub(double value) {
         x -= value;
         y -= value;
         z -= value;
     }
 
-    /** @hide
+    /**
      * Vector subtraction
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double3 sub(Double3 a, double b) {
         Double3 res = new Double3();
         res.x = a.x - b;
@@ -153,24 +164,26 @@ public class Double3 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param value
      */
+    @Hide
     public void mul(Double3 value) {
         x *= value.x;
         y *= value.y;
         z *= value.z;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double3 mul(Double3 a, Double3 b) {
         Double3 res = new Double3();
         res.x = a.x * b.x;
@@ -180,24 +193,26 @@ public class Double3 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param value
      */
+    @Hide
     public void mul(double value) {
         x *= value;
         y *= value;
         z *= value;
     }
 
-    /** @hide
+    /**
      * Vector multiplication
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double3 mul(Double3 a, double b) {
         Double3 res = new Double3();
         res.x = a.x * b;
@@ -207,24 +222,26 @@ public class Double3 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param value
      */
+    @Hide
     public void div(Double3 value) {
         x /= value.x;
         y /= value.y;
         z /= value.z;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double3 div(Double3 a, Double3 b) {
         Double3 res = new Double3();
         res.x = a.x / b.x;
@@ -234,24 +251,26 @@ public class Double3 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param value
      */
+    @Hide
     public void div(double value) {
         x /= value;
         y /= value;
         z /= value;
     }
 
-    /** @hide
+    /**
      * Vector division
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static Double3 div(Double3 a, double b) {
         Double3 res = new Double3();
         res.x = a.x / b;
@@ -261,83 +280,91 @@ public class Double3 {
         return res;
     }
 
-    /** @hide
+    /**
      * Vector dot Product
      *
      * @param a
      * @return
      */
+    @Hide
     public double dotProduct(Double3 a) {
         return (x * a.x) + (y * a.y) + (z * a.z);
     }
 
-    /** @hide
+    /**
      * Vector dot Product
      *
      * @param a
      * @param b
      * @return
      */
+    @Hide
     public static double dotProduct(Double3 a, Double3 b) {
         return (b.x * a.x) + (b.y * a.y) + (b.z * a.z);
     }
 
-    /** @hide
+    /**
      * Vector add Multiple
      *
      * @param a
      * @param factor
      */
+    @Hide
     public void addMultiple(Double3 a, double factor) {
         x += a.x * factor;
         y += a.y * factor;
         z += a.z * factor;
     }
 
-    /** @hide
+    /**
      * Set vector value by double3
      *
      * @param a
      */
+    @Hide
     public void set(Double3 a) {
         this.x = a.x;
         this.y = a.y;
         this.z = a.z;
     }
 
-    /** @hide
+    /**
      * Set vector negate
      */
+    @Hide
     public void negate() {
         x = -x;
         y = -y;
         z = -z;
     }
 
-    /** @hide
+    /**
      * Get vector length
      *
      * @return
      */
+    @Hide
     public int length() {
         return 3;
     }
 
-    /** @hide
+    /**
      * Return the element sum of vector
      *
      * @return
      */
+    @Hide
     public double elementSum() {
         return x + y + z;
     }
 
-    /** @hide
+    /**
      * Get the vector field value by index
      *
      * @param i
      * @return
      */
+    @Hide
     public double get(int i) {
         switch (i) {
         case 0:
@@ -351,12 +378,13 @@ public class Double3 {
         }
     }
 
-    /** @hide
+    /**
      * Set the vector field value by index
      *
      * @param i
      * @param value
      */
+    @Hide
     public void setAt(int i, double value) {
         switch (i) {
         case 0:
@@ -373,12 +401,13 @@ public class Double3 {
         }
     }
 
-    /** @hide
+    /**
      * Add the vector field value by index
      *
      * @param i
      * @param value
      */
+    @Hide
     public void addAt(int i, double value) {
         switch (i) {
         case 0:
@@ -395,25 +424,27 @@ public class Double3 {
         }
     }
 
-    /** @hide
+    /**
      * Set the vector field value
      *
      * @param x
      * @param y
      * @param z
      */
+    @Hide
     public void setValues(double x, double y, double z) {
         this.x = x;
         this.y = y;
         this.z = z;
     }
 
-    /** @hide
+    /**
      * Copy the vector to double array
      *
      * @param data
      * @param offset
      */
+    @Hide
     public void copyTo(double[] data, int offset) {
         data[offset] = x;
         data[offset + 1] = y;

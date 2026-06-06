@@ -16,6 +16,7 @@
 
 package android.telephony.ims.stub;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.RemoteException;
@@ -38,8 +39,6 @@ import java.util.concurrent.Executor;
  *
  * DO NOT remove or change the existing APIs, only add new ones to this Base implementation or you
  * will break other implementations of ImsEcbm maintained by other ImsServices.
- *
- * @hide
  */
 @SystemApi
 public class ImsEcbmImplBase {
@@ -93,7 +92,7 @@ public class ImsEcbmImplBase {
         }
     };
 
-    /** @hide */
+    @Hide
     public IImsEcbm getImsEcbm() {
         return mImsEcbm;
     }
@@ -150,8 +149,8 @@ public class ImsEcbmImplBase {
      * Set default Executor from MmTelFeature.
      * @param executor The default executor for the framework to use when executing the methods
      * overridden by the implementation of ImsEcbm.
-     * @hide
      */
+    @Hide
     public final void setDefaultExecutor(@NonNull Executor executor) {
         mExecutor = executor;
     }

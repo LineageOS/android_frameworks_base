@@ -23,8 +23,6 @@ import com.android.internal.telephony.flags.Flags;
 
 /**
  * A callback class for selected satellite subscription changed events.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)

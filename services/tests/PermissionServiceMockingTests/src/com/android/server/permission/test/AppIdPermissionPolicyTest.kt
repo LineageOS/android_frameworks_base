@@ -19,9 +19,9 @@ package com.android.server.permission.test
 import android.content.pm.PermissionGroupInfo
 import android.content.pm.PermissionInfo
 import android.os.Build
+import android.permission.flags.Flags
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
-import android.permission.flags.Flags
 import com.android.internal.pm.pkg.component.ParsedPermission
 import com.android.internal.pm.pkg.component.ParsedValidPurpose
 import com.android.server.permission.access.GetStateScope
@@ -29,6 +29,7 @@ import com.android.server.permission.access.immutable.* // ktlint-disable no-wil
 import com.android.server.permission.access.permission.AppIdPermissionPolicy
 import com.android.server.permission.access.permission.Permission
 import com.android.server.permission.access.permission.PermissionFlags
+import com.android.server.permission.access.util.hasBits
 import com.android.server.pm.pkg.PackageState
 import com.android.server.testutils.mock
 import com.google.common.truth.Truth.assertThat
@@ -72,7 +73,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithNoPurpose_permissionRevoked() {
         testOnPackageAddedForPurposeDeclaration(purposes = emptySet())
 
@@ -91,7 +92,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @DisableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithNoPurposeAndFlagDisabled_permissionGranted() {
         testOnPackageAddedForPurposeDeclaration(purposes = emptySet())
 
@@ -110,7 +111,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithInvalidPurpose_permissionRevoked() {
         testOnPackageAddedForPurposeDeclaration(purposes = setOf(INVALID_PURPOSE))
 
@@ -129,7 +130,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithValidAndInvalidPurpose_permissionGranted() {
         testOnPackageAddedForPurposeDeclaration(
             // At least one valid purpose is sufficient for the permission to be granted.
@@ -152,7 +153,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithValidPurpose_permissionGranted() {
         testOnPackageAddedForPurposeDeclaration(
             purposes = setOf(VALID_PURPOSE_0),
@@ -174,7 +175,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithNoPurposeTargetingOldSdk_permissionGranted() {
         testOnPackageAddedForPurposeDeclaration(
             purposes = emptySet(),
@@ -196,7 +197,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithValidPurposeInAnotherPackage_permissionGranted() {
         // Set package1 with valid purpose, so it should be sufficient for any other package
         // sharing the same UID to pass the purpose validation check.
@@ -222,7 +223,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithNoPurposeAndAnotherPackageTargetingOldSdk_permissionGranted() {
         // Set package1 targeting old SDK, so it should be sufficient for any other package
         // sharing the same UID to pass the purpose validation check.
@@ -251,7 +252,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithDeprecatedPurposeOnLastValidSdk_permissionGranted() {
         testOnPackageAddedForPurposeDeclaration(purposes = setOf(VALID_PURPOSE_1))
 
@@ -271,7 +272,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithNoPurposeTargetSdkLowerThanRequiresPurposeSdk_permissionGranted() {
         testOnPackageAddedForPurposeDeclaration(
             purposes = emptySet(),
@@ -294,7 +295,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithDeprecatedPurpose_permissionRevoked() {
         testOnPackageAddedForPurposeDeclaration(
             purposes = setOf(VALID_PURPOSE_1), // This purpose is deprecated as of Android C.
@@ -316,7 +317,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageAdded_requestsPermissionWithDeprecatedAndValidPurpose_permissionGranted() {
         testOnPackageAddedForPurposeDeclaration(
             purposes = setOf(VALID_PURPOSE_1, VALID_PURPOSE_0),
@@ -338,7 +339,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageRemoved_removeLastSharedUidPackageWithValidPurpose_permissionRevoked() {
         testSharedUidOnPackageRemovedForPurposeDeclaration(
             purposesForRemovedPackage = setOf(VALID_PURPOSE_0),
@@ -362,7 +363,7 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_PURPOSE_DECLARATION_ENABLED)
+    @EnableFlags(Flags.FLAG_PPD_INSTALL_TIME_ENABLED)
     fun testOnPackageRemoved_removeSharedUidPackageWithValidPurpose_permissionStillGranted() {
         testSharedUidOnPackageRemovedForPurposeDeclaration(
             purposesForRemovedPackage = setOf(VALID_PURPOSE_0),
@@ -823,5 +824,93 @@ class AppIdPermissionPolicyTest : BasePermissionPolicyTest() {
         }
 
         assertThat(actualFlags).isEqualTo(flags)
+    }
+
+    @Test
+    fun testEvaluatePermissionState_bluetoothPermissionNoLongerImplicit_retainedIfBgLocationGranted() {
+        testEvaluatePermissionStateForNearbyDevices(
+            android.Manifest.permission.BLUETOOTH_SCAN,
+            isAccessBackgroundLocationGranted = true
+        )
+
+        val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, android.Manifest.permission.BLUETOOTH_SCAN)
+
+        assertWithMessage("BLUETOOTH_SCAN should be retained as RUNTIME_GRANTED when background location is granted")
+            .that(actualFlags.hasBits(PermissionFlags.RUNTIME_GRANTED)).isTrue()
+        assertWithMessage("BLUETOOTH_SCAN should no longer be IMPLICIT")
+            .that(actualFlags.hasBits(PermissionFlags.IMPLICIT)).isFalse()
+    }
+
+    @Test
+    fun testEvaluatePermissionState_nearbyWifiPermissionNoLongerImplicit_notRetained() {
+        testEvaluatePermissionStateForNearbyDevices(
+            android.Manifest.permission.NEARBY_WIFI_DEVICES,
+            isAccessBackgroundLocationGranted = true
+        )
+
+        val actualFlags = getPermissionFlags(APP_ID_0, USER_ID_0, android.Manifest.permission.NEARBY_WIFI_DEVICES)
+
+        assertWithMessage("NEARBY_WIFI_DEVICES should NOT be retained as RUNTIME_GRANTED even if background location is granted")
+            .that(actualFlags.hasBits(PermissionFlags.RUNTIME_GRANTED)).isFalse()
+        assertWithMessage("NEARBY_WIFI_DEVICES should no longer be IMPLICIT")
+            .that(actualFlags.hasBits(PermissionFlags.IMPLICIT)).isFalse()
+    }
+
+    private fun testEvaluatePermissionStateForNearbyDevices(
+        nearbyDevicesPermissionName: String,
+        isAccessBackgroundLocationGranted: Boolean
+    ) {
+        val nearbyDevicePermission = mockParsedPermission(
+            nearbyDevicesPermissionName,
+            PLATFORM_PACKAGE_NAME,
+            protectionLevel = PermissionInfo.PROTECTION_DANGEROUS
+        )
+        val accessBackgroundLocationPermission = mockParsedPermission(
+            android.Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+            PLATFORM_PACKAGE_NAME,
+            protectionLevel = PermissionInfo.PROTECTION_DANGEROUS
+        )
+        val platformPackage = mockPackageState(
+            PLATFORM_APP_ID,
+            mockAndroidPackage(
+                PLATFORM_PACKAGE_NAME,
+                permissions = listOf(
+                    nearbyDevicePermission,
+                    accessBackgroundLocationPermission
+                )
+            )
+        )
+        val appPackage = mockPackageState(
+            APP_ID_0,
+            mockAndroidPackage(
+                PACKAGE_NAME_0,
+                requestedPermissions = setOf(
+                    nearbyDevicesPermissionName,
+                    android.Manifest.permission.ACCESS_BACKGROUND_LOCATION
+                ),
+                targetSdkVersion = Build.VERSION_CODES.S
+            )
+        )
+
+        addPackageState(platformPackage)
+        addPackageState(appPackage)
+        addPermission(nearbyDevicePermission)
+        addPermission(accessBackgroundLocationPermission)
+
+        setPermissionFlags(
+            APP_ID_0, USER_ID_0, nearbyDevicesPermissionName,
+            PermissionFlags.IMPLICIT or PermissionFlags.IMPLICIT_GRANTED
+        )
+
+        setPermissionFlags(
+            APP_ID_0, USER_ID_0, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+            if (isAccessBackgroundLocationGranted) PermissionFlags.RUNTIME_GRANTED else 0
+        )
+
+        mutateState {
+            with(appIdPermissionPolicy) {
+                onPackageAdded(appPackage)
+            }
+        }
     }
 }

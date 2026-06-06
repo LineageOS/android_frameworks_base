@@ -28,6 +28,9 @@ object TestScenes {
     val SceneC = SceneKey("SceneC")
     val SceneD = SceneKey("SceneD")
     val SceneE = SceneKey("SceneE")
+    val SceneF = SceneKey("SceneF")
+    val SceneG = SceneKey("SceneG")
+    val SceneH = SceneKey("SceneH")
 }
 
 /** Overlay keys that can be reused by tests. */

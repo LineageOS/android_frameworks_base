@@ -16,6 +16,8 @@
 
 package android.tracing.perfetto;
 
+import android.annotation.Hide;
+import android.annotation.Nullable;
 import android.util.proto.ProtoOutputStream;
 
 import java.util.ArrayList;
@@ -27,9 +29,8 @@ import java.util.List;
  * @param <DataSourceInstanceType> The type of the datasource this tracing context is for.
  * @param <TlsStateType> The type of the custom TLS state, if any is used.
  * @param <IncrementalStateType> The type of the custom incremental state, if any is used.
- *
- * @hide
  */
+@Hide
 public class TracingContext<DataSourceInstanceType extends DataSourceInstance, TlsStateType,
         IncrementalStateType> {
 
@@ -132,8 +133,10 @@ public class TracingContext<DataSourceInstanceType extends DataSourceInstance, T
      * Gets the datasource instance for this state with a lock.
      * releaseDataSourceInstanceLocked must be called before this can be called again.
      * @return The data source instance for this state.
-     *         Null if the datasource instance no longer exists.
+     *         Null if the datasource instance no longer exists or if we failed to allocate the
+     *         instance.
      */
+    @Nullable
     public DataSourceInstanceType getDataSourceInstanceLocked() {
         return mDataSource.getDataSourceInstanceLocked(mInstanceIndex);
     }

@@ -186,7 +186,7 @@ public interface Parcelling<T> {
             @Override
             public Set<String> unparcel(Parcel source) {
                 final int size = source.readInt();
-                if (size < 0) {
+                if (size <= 0) {
                     return emptySet();
                 }
                 Set<String> set = new ArraySet<>();
@@ -213,7 +213,7 @@ public interface Parcelling<T> {
             @Override
             public Set<String> unparcel(Parcel source) {
                 final int size = source.readInt();
-                if (size < 0) {
+                if (size <= 0) {
                     return emptySet();
                 }
                 Set<String> set = new ArraySet<>();

@@ -19,6 +19,7 @@ package android.security.attestationverification;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.CheckResult;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -44,9 +45,8 @@ import java.util.function.BiConsumer;
 /**
  * Provides methods for verifying that attestations from remote compute environments meet minimum
  * security requirements specified by attestation profiles.
- *
- * @hide
  */
+@Hide
 @SystemService(Context.ATTESTATION_VERIFICATION_SERVICE)
 public class AttestationVerificationManager {
 
@@ -185,7 +185,7 @@ public class AttestationVerificationManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public AttestationVerificationManager(
             @NonNull Context context,
             @NonNull IAttestationVerificationManagerService service) {
@@ -193,7 +193,7 @@ public class AttestationVerificationManager {
         this.mService = service;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"PROFILE_"},
             value = {
@@ -231,7 +231,7 @@ public class AttestationVerificationManager {
      */
     public static final int PROFILE_PEER_DEVICE = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"TYPE_"},
             value = {
@@ -295,9 +295,8 @@ public class AttestationVerificationManager {
      * </ol>
      *
      * Note: The reason of the failure must be not be provided to the remote device.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = {"FLAG_FAILURE_"},
     value = {
             FLAG_FAILURE_UNKNOWN,
@@ -360,7 +359,7 @@ public class AttestationVerificationManager {
     public static final String PARAM_MAX_PATCH_LEVEL_DIFF_MONTHS =
             "param_max_patch_level_diff_months";
 
-    /** @hide */
+    @Hide
     public static String localBindingTypeToString(@LocalBindingType int localBindingType) {
         final String text;
         switch (localBindingType) {

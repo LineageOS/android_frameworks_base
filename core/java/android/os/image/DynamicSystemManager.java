@@ -16,6 +16,7 @@
 
 package android.os.image;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemService;
@@ -40,16 +41,15 @@ import android.util.Pair;
  * reboot will change its state to running. Note one instance of DynamicSystem can exist on a given
  * device thus the {@link #startInstallation} will fail if the device is currently running a
  * DynamicSystem.
- *
- * @hide
  */
+@Hide
 @SystemService(Context.DYNAMIC_SYSTEM_SERVICE)
 public class DynamicSystemManager {
     private static final String TAG = "DynamicSystemManager";
 
     private final IDynamicSystemService mService;
 
-    /** {@hide} */
+    @Hide
     public DynamicSystemManager(IDynamicSystemService service) {
         mService = service;
     }

@@ -17,13 +17,15 @@
 package com.android.systemui.keyboard.shortcut
 
 import android.app.role.mockRoleManager
+import android.app.role.roleManager
+import android.content.Context
 import android.content.applicationContext
 import android.content.res.mainResources
 import android.hardware.input.fakeInputManager
-import android.os.fakeExecutorHandler
+import android.view.Display
 import android.view.windowManager
+import com.android.systemui.apps.data.repository.realUserVisibleAppsRepository
 import com.android.systemui.broadcast.broadcastDispatcher
-import com.android.systemui.concurrency.fakeExecutor
 import com.android.systemui.keyboard.shortcut.data.repository.AppLaunchDataRepository
 import com.android.systemui.keyboard.shortcut.data.repository.AppsShortcutCategoryRepository
 import com.android.systemui.keyboard.shortcut.data.repository.CustomInputGesturesRepository
@@ -38,7 +40,6 @@ import com.android.systemui.keyboard.shortcut.data.repository.ShortcutHelperCust
 import com.android.systemui.keyboard.shortcut.data.repository.ShortcutHelperInputDeviceRepository
 import com.android.systemui.keyboard.shortcut.data.repository.ShortcutHelperStateRepository
 import com.android.systemui.keyboard.shortcut.data.repository.ShortcutHelperTestHelper
-import com.android.systemui.keyboard.shortcut.data.repository.UserVisibleAppsRepository
 import com.android.systemui.keyboard.shortcut.data.source.AccessibilityShortcutsSource
 import com.android.systemui.keyboard.shortcut.data.source.AppCategoriesShortcutsSource
 import com.android.systemui.keyboard.shortcut.data.source.CurrentAppShortcutsSource
@@ -66,6 +67,7 @@ import com.android.systemui.model.sysUiState
 import com.android.systemui.plugins.activityStarter
 import com.android.systemui.settings.displayTracker
 import com.android.systemui.settings.userTracker
+import com.android.systemui.shade.data.repository.fakeFocusedDisplayRepository
 import com.android.systemui.statusbar.phone.systemUIDialogFactory
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState
 
@@ -73,13 +75,21 @@ var Kosmos.shortcutHelperAppCategoriesShortcutsSource: KeyboardShortcutGroupsSou
     Kosmos.Fixture { AppCategoriesShortcutsSource(windowManager, testDispatcher) }
 
 var Kosmos.shortcutHelperSystemShortcutsSource: KeyboardShortcutGroupsSource by
-    Kosmos.Fixture { SystemShortcutsSource(mainResources, fakeInputManager.inputManager) }
+    Kosmos.Fixture {
+        SystemShortcutsSource(mainResources, fakeInputManager.inputManager, roleManager)
+    }
 
 var Kosmos.shortcutHelperMultiTaskingShortcutsSource: KeyboardShortcutGroupsSource by
     Kosmos.Fixture { MultitaskingShortcutsSource(mainResources, applicationContext, desktopState) }
 
 val Kosmos.shortcutHelperStateRepository by
-    Kosmos.Fixture { ShortcutHelperStateRepository(fakeInputManager.inputManager, testDispatcher) }
+    Kosmos.Fixture {
+        ShortcutHelperStateRepository(
+            fakeInputManager.inputManager,
+            testDispatcher,
+            fakeFocusedDisplayRepository,
+        )
+    }
 
 var Kosmos.shortcutHelperInputShortcutsSource: KeyboardShortcutGroupsSource by
     Kosmos.Fixture {
@@ -199,7 +209,7 @@ val Kosmos.shortcutHelperStateInteractor by
 var Kosmos.appsShortcutCategoryRepository: ShortcutCategoriesRepository by
     Kosmos.Fixture {
         AppsShortcutCategoryRepository(
-            userVisibleAppsRepository,
+            realUserVisibleAppsRepository,
             applicationContext,
             shortcutHelperStateRepository,
         )
@@ -210,7 +220,7 @@ val Kosmos.shortcutHelperCategoriesInteractor by
         ShortcutHelperCategoriesInteractor(
             context = applicationContext,
             defaultShortcutCategoriesRepository,
-            customCategoriesRepositoryLazy = { customShortcutCategoriesRepository },
+            customCategoriesRepository = customShortcutCategoriesRepository,
             appsShortcutCategoryRepositoryLazy = { appsShortcutCategoryRepository },
             customizationModeInteractor = shortcutHelperCustomizationModeInteractor,
         )
@@ -237,16 +247,18 @@ val Kosmos.shortcutHelperViewModel by
             shortcutHelperStateInteractor,
             shortcutHelperCategoriesInteractor,
             shortcutHelperCustomizationModeInteractor,
+            displayId = Display.DEFAULT_DISPLAY,
         )
     }
 
 val Kosmos.shortcutCustomizationDialogStarterFactory by
     Kosmos.Fixture {
         object : ShortcutCustomizationDialogStarter.Factory {
-            override fun create(): ShortcutCustomizationDialogStarter {
+            override fun create(displayContext: Context): ShortcutCustomizationDialogStarter {
                 return ShortcutCustomizationDialogStarter(
                     shortcutCustomizationViewModelFactory,
                     systemUIDialogFactory,
+                    displayContext,
                     mainResources,
                 )
             }
@@ -276,16 +288,6 @@ val Kosmos.shortcutCustomizationViewModelFactory by
 val Kosmos.fakeLauncherApps by Kosmos.Fixture { FakeLauncherApps() }
 
 val Kosmos.desktopState by Kosmos.Fixture { FakeDesktopState() }
-
-val Kosmos.userVisibleAppsRepository by
-    Kosmos.Fixture {
-        UserVisibleAppsRepository(
-            userTracker,
-            fakeExecutor,
-            fakeExecutorHandler,
-            fakeLauncherApps.launcherApps,
-        )
-    }
 
 val Kosmos.fakeDefaultShortcutCategoriesRepository by
     Kosmos.Fixture { FakeShortcutCategoriesRepository(shortcutHelperStateRepository) }

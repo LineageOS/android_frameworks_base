@@ -16,6 +16,7 @@
 
 package com.android.server.accessibility;
 
+import static android.Manifest.permission.ACCESSIBILITY_MOTION_EVENT_OBSERVING;
 import static android.accessibilityservice.AccessibilityService.ERROR_TAKE_SCREENSHOT_INVALID_DISPLAY;
 import static android.accessibilityservice.AccessibilityService.ERROR_TAKE_SCREENSHOT_NO_ACCESSIBILITY_ACCESS;
 import static android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME;
@@ -73,12 +74,14 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.accessibilityservice.AccessibilityTrace;
 import android.accessibilityservice.IAccessibilityServiceClient;
 import android.accessibilityservice.MagnificationConfig;
+import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.graphics.Rect;
 import android.graphics.Region;
 import android.hardware.display.DisplayManager;
 import android.os.Build;
@@ -91,9 +94,12 @@ import android.os.Process;
 import android.os.RemoteCallback;
 import android.os.RemoteException;
 import android.os.test.FakePermissionEnforcer;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Pair;
 import android.view.Display;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MagnificationSpec;
 import android.view.SurfaceControl;
@@ -330,6 +336,23 @@ public class AbstractAccessibilityServiceConnectionTest {
 
         // isAccessibilityTool should not be dynamically updatable
         assertFalse(mSpyServiceInfo.isAccessibilityTool());
+    }
+
+    @Test
+    public void setServiceInfo_deniedObserverPermission_clearsGenericMotionEvents() {
+        final AccessibilityServiceInfo serviceInfo = new AccessibilityServiceInfo();
+        updateServiceInfo(serviceInfo, 0, 0, A11Y_SERVICE_FLAG, null, 0);
+        serviceInfo.setMotionEventSources(InputDevice.SOURCE_TOUCHSCREEN);
+        serviceInfo.setObservedMotionEventSources(InputDevice.SOURCE_TOUCHSCREEN);
+
+        when(mMockContext.checkCallingPermission(ACCESSIBILITY_MOTION_EVENT_OBSERVING))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+
+        mServiceConnection.setServiceInfo(serviceInfo);
+
+        assertThat(mServiceConnection.getServiceInfo().getObservedMotionEventSources())
+                .isEqualTo(0);
+        assertThat(mServiceConnection.getServiceInfo().getMotionEventSources()).isEqualTo(0);
     }
 
     @Test
@@ -824,11 +847,48 @@ public class AbstractAccessibilityServiceConnectionTest {
     }
 
     @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_FIX_TAKE_SCREENSHOT_OF_WINDOW_BOUNDS)
+    public void takeScreenshotOfWindow_flagOn_withBounds_setsSourceCrop() throws Exception {
+        Rect bounds = new Rect(10, 20, 30, 40);
+
+        takeScreenshotOfWindow(0, bounds);
+
+        final ArgumentCaptor<ScreenCaptureInternal.LayerCaptureArgs> layerArgsCaptor =
+                ArgumentCaptor.forClass(ScreenCaptureInternal.LayerCaptureArgs.class);
+        verify(mMockSystemSupport).performScreenCapture(layerArgsCaptor.capture(), any());
+        assertThat(layerArgsCaptor.getValue().mSourceCrop).isEqualTo(bounds);
+    }
+
+    @Test
+    @DisableFlags(android.view.accessibility.Flags.FLAG_FIX_TAKE_SCREENSHOT_OF_WINDOW_BOUNDS)
+    public void takeScreenshotOfWindow_flagOff_withBounds_doesNotSetSourceCrop() throws Exception {
+        Rect bounds = new Rect(10, 20, 30, 40);
+
+        takeScreenshotOfWindow(0, bounds);
+
+        final ArgumentCaptor<ScreenCaptureInternal.LayerCaptureArgs> layerArgsCaptor =
+                ArgumentCaptor.forClass(ScreenCaptureInternal.LayerCaptureArgs.class);
+        verify(mMockSystemSupport).performScreenCapture(layerArgsCaptor.capture(), any());
+        assertThat(layerArgsCaptor.getValue().mSourceCrop.isEmpty()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_FIX_TAKE_SCREENSHOT_OF_WINDOW_BOUNDS)
+    public void takeScreenshotOfWindow_flagOn_noBounds_doesNotSetSourceCrop() throws Exception {
+        takeScreenshotOfWindow(0, new Rect());
+
+        final ArgumentCaptor<ScreenCaptureInternal.LayerCaptureArgs> layerArgsCaptor =
+                ArgumentCaptor.forClass(ScreenCaptureInternal.LayerCaptureArgs.class);
+        verify(mMockSystemSupport).performScreenCapture(layerArgsCaptor.capture(), any());
+        assertThat(layerArgsCaptor.getValue().mSourceCrop.isEmpty()).isTrue();
+    }
+
+    @Test
     public void takeScreenshotOfWindow_standardWindow_standardService_cannotCaptureSecureLayers()
             throws Exception {
         setPreinstalledA11yTool(false);
 
-        takeScreenshotOfWindow(/*windowFlags=*/0);
+        takeScreenshotOfWindow(/*windowFlags=*/0, new Rect());
 
         // Screenshot was allowed
         final ArgumentCaptor<ScreenCaptureInternal.LayerCaptureArgs> layerArgsCaptor =
@@ -846,7 +906,7 @@ public class AbstractAccessibilityServiceConnectionTest {
             throws Exception {
         setPreinstalledA11yTool(true);
 
-        takeScreenshotOfWindow(/*windowFlags=*/0);
+        takeScreenshotOfWindow(/*windowFlags=*/0, new Rect());
 
         // Screenshot was allowed
         final ArgumentCaptor<ScreenCaptureInternal.LayerCaptureArgs> layerArgsCaptor =
@@ -864,7 +924,7 @@ public class AbstractAccessibilityServiceConnectionTest {
             throws Exception {
         setPreinstalledA11yTool(false);
 
-        takeScreenshotOfWindow(WindowManager.LayoutParams.FLAG_SECURE);
+        takeScreenshotOfWindow(WindowManager.LayoutParams.FLAG_SECURE, new Rect());
 
         // Screenshot was not allowed
         verify(mMockSystemSupport, never()).performScreenCapture(any(), any());
@@ -878,7 +938,7 @@ public class AbstractAccessibilityServiceConnectionTest {
             throws Exception {
         setPreinstalledA11yTool(true);
 
-        takeScreenshotOfWindow(WindowManager.LayoutParams.FLAG_SECURE);
+        takeScreenshotOfWindow(WindowManager.LayoutParams.FLAG_SECURE, new Rect());
 
         // Screenshot was allowed
         final ArgumentCaptor<ScreenCaptureInternal.LayerCaptureArgs> layerArgsCaptor =
@@ -891,7 +951,10 @@ public class AbstractAccessibilityServiceConnectionTest {
         verifyNoMoreInteractions(mMockCallback);
     }
 
-    private void takeScreenshotOfWindow(int windowFlags) throws Exception {
+    // TODO: When FLAG_FIX_TAKE_SCREENSHOT_OF_WINDOW_BOUNDS is fully rolled out,
+    // delete the test cases that verify the flag-off behavior.
+    private void takeScreenshotOfWindow(int windowFlags, @NonNull Rect boundsInSurface)
+            throws Exception {
         when(mMockSecurityPolicy.canTakeScreenshotLocked(mServiceConnection)).thenReturn(true);
         when(mMockSecurityPolicy.checkAccessibilityAccess(mServiceConnection)).thenReturn(true);
 
@@ -901,8 +964,13 @@ public class AbstractAccessibilityServiceConnectionTest {
                 ArgumentCaptor.forClass(IWindowSurfaceInfoCallback.class);
         verify(mMockIA11yInteractionConnection).getWindowSurfaceInfo(
                 windowSurfaceCallbackCaptor.capture());
-        windowSurfaceCallbackCaptor.getValue().provideWindowSurfaceInfo(
-                windowFlags, /*appUid=*/0, new SurfaceControl());
+        if (boundsInSurface != null) {
+            windowSurfaceCallbackCaptor.getValue().provideWindowSurfaceInfoWithBounds(
+                    windowFlags, /*appUid=*/0, new SurfaceControl(), boundsInSurface);
+        } else {
+            windowSurfaceCallbackCaptor.getValue().provideWindowSurfaceInfo(
+                    windowFlags, /*appUid=*/0, new SurfaceControl());
+        }
     }
 
     private void updateServiceInfo(AccessibilityServiceInfo serviceInfo, int eventType,

@@ -29,6 +29,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
 import android.view.accessibility.AccessibilityNodeProvider;
 
+import com.android.internal.widget.flags.Flags;
+
 /**
  * ExploreByTouchHelper is a utility class for implementing accessibility
  * support in custom {@link android.view.View}s that represent a collection of View-like
@@ -439,6 +441,9 @@ public abstract class ExploreByTouchHelper extends View.AccessibilityDelegate {
         node.setEnabled(true);
         node.setClassName(DEFAULT_CLASS_NAME);
         node.setBoundsInParent(INVALID_PARENT_BOUNDS);
+        if (Flags.exploreByTouchStopOverwritingClientParent()) {
+            node.setParent(mView);
+        }
 
         // Allow the client to populate the node.
         onPopulateNodeForVirtualView(virtualViewId, node);
@@ -468,7 +473,9 @@ public abstract class ExploreByTouchHelper extends View.AccessibilityDelegate {
         // Don't allow the client to override these properties.
         node.setPackageName(mView.getContext().getPackageName());
         node.setSource(mView, virtualViewId);
-        node.setParent(mView);
+        if (!Flags.exploreByTouchStopOverwritingClientParent()) {
+            node.setParent(mView);
+        }
 
         // Manage internal accessibility focus state.
         if (mFocusedVirtualViewId == virtualViewId) {
@@ -735,6 +742,8 @@ public abstract class ExploreByTouchHelper extends View.AccessibilityDelegate {
      * <li>item class name, identical to the class name set by
      * {@link #onPopulateEventForVirtualView}, see
      * {@link AccessibilityNodeInfo#setClassName}
+     * <li>parent view, set to the host view, see
+     * {@link AccessibilityNodeInfo#setParent(View)}
      * </ul>
      * <p>
      * The following required fields are automatically populated by the
@@ -746,8 +755,6 @@ public abstract class ExploreByTouchHelper extends View.AccessibilityDelegate {
      * <li>node source, identical to the event source set in
      * {@link #onPopulateEventForVirtualView}, see
      * {@link AccessibilityNodeInfo#setSource(View, int)}
-     * <li>parent view, set to the host view, see
-     * {@link AccessibilityNodeInfo#setParent(View)}
      * <li>visibility, computed based on parent-relative bounds, see
      * {@link AccessibilityNodeInfo#setVisibleToUser}
      * <li>accessibility focus, computed based on internal helper state, see

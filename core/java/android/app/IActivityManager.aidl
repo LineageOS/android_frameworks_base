@@ -27,6 +27,7 @@ import android.app.GrantedUriPermission;
 import android.app.IApplicationStartInfoCompleteListener;
 import android.app.IApplicationThread;
 import android.app.IActivityController;
+import android.app.IAnrWarningCallback;
 import android.app.IAppTask;
 import android.app.IForegroundServiceObserver;
 import android.app.IInstrumentationWatcher;
@@ -80,14 +81,13 @@ import android.view.RemoteAnimationAdapter;
 import com.android.internal.app.IVoiceInteractor;
 import com.android.internal.os.IResultReceiver;
 import com.android.internal.policy.IKeyguardDismissCallback;
-
 import java.util.List;
 
 /**
  * System private API for talking with the activity manager service.  This
  * provides calls from the application back to the activity manager.
  *
- * {@hide}
+ * @hide
  */
 interface IActivityManager {
     // WARNING: when these transactions are updated, check if they are any callers on the native
@@ -207,6 +207,7 @@ interface IActivityManager {
     oneway void finishReceiver(in IBinder who, int resultCode, in String resultData, in Bundle map,
             boolean abortBroadcast, int flags);
     void attachApplication(in IApplicationThread app, long startSeq);
+    void attachNativeApplication(in IBinder nativeThread, long startSeq);
     void finishAttachApplication(long startSeq, long timestampApplicationOnCreateNs);
     List<ActivityManager.RunningTaskInfo> getTasks(int maxNum);
     @UnsupportedAppUsage
@@ -333,7 +334,7 @@ interface IActivityManager {
     @UnsupportedAppUsage
     void setRequestedOrientation(in IBinder token, int requestedOrientation);
     void unbindFinished(in IBinder token, in IBinder bindToken);
-    @UnsupportedAppUsage
+    @UnsupportedAppUsage(maxTargetSdk = 36, publicAlternatives = "Use {@code ActivityManagerInternal#setIsToastActive} instead")
     void setProcessImportant(in IBinder token, int pid, boolean isForeground, String reason);
     void setServiceForeground(in ComponentName className, in IBinder token,
             int id, in Notification notification, int flags, int foregroundServiceType);
@@ -344,6 +345,8 @@ interface IActivityManager {
     void getMemoryInfo(out ActivityManager.MemoryInfo outInfo);
     List<ActivityManager.ProcessErrorStateInfo> getProcessesInErrorState();
     boolean clearApplicationUserData(in String packageName, boolean keepState,
+            in IPackageDataObserver observer, int userId);
+    boolean clearApplicationUserDataWithoutPermissionReset(in String packageName, boolean keepState,
             in IPackageDataObserver observer, int userId);
     void stopAppForUser(in String packageName, int userId);
     /** Returns {@code false} if the callback could not be registered, {@true} otherwise. */
@@ -374,7 +377,7 @@ interface IActivityManager {
             boolean requireFull, in String name, in String callerPackage);
     void addPackageDependency(in String packageName);
     void killApplication(in String pkg, int appId, int userId, in String reason,
-            int exitInfoReason);
+            int exitInfoReason, int exitInfoSubReason);
     @UnsupportedAppUsage
     void closeSystemDialogs(in String reason);
     @UnsupportedAppUsage
@@ -1053,4 +1056,14 @@ interface IActivityManager {
      */
     oneway void reportOptimizationInfo(in IBinder app, in String compilerFilter,
             in String compilationReason);
+
+    /**
+     * Registers a listener to notify about the potential ANR.
+     */
+    void registerAnrWarningListener(in IAnrWarningCallback callback);
+
+    /**
+     * Unregisters the listener previously registered for ANR warning.
+     */
+    void unregisterAnrWarningListener(in IAnrWarningCallback callback);
 }

@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 package android.os.strictmode;
+import android.annotation.Hide;
+
 
 public final class ResourceMismatchViolation extends Violation {
-    /** @hide */
+
+    @Hide
     public ResourceMismatchViolation(Object tag) {
         super(tag.toString());
     }

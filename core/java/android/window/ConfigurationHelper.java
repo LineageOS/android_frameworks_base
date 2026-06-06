@@ -18,6 +18,7 @@ package android.window;
 
 import static android.view.Display.INVALID_DISPLAY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ResourcesManager;
@@ -34,9 +35,8 @@ import android.view.WindowManager;
 /**
  * A helper class to maintain {@link android.content.res.Configuration} related methods used both
  * in {@link android.app.Activity} and {@link WindowContext}.
- *
- * @hide
  */
+@Hide
 public class ConfigurationHelper {
     private ConfigurationHelper() {}
 

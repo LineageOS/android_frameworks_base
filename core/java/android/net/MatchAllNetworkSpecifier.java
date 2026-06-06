@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -27,12 +28,11 @@ import android.os.Parcelable;
  * that they accept (match) any network specifier in requests.
  *
  * The class must never be used as part of a network request (those semantics aren't specified).
- *
- * @hide
  */
 @SystemApi
 public final class MatchAllNetworkSpecifier extends NetworkSpecifier implements Parcelable {
-    /** @hide */
+
+    @Hide
     @Override
     public boolean canBeSatisfiedBy(NetworkSpecifier other) {
         /*

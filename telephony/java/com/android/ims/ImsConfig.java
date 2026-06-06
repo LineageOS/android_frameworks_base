@@ -16,6 +16,7 @@
 
 package com.android.ims;
 
+import android.annotation.Hide;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.RemoteException;
@@ -36,8 +37,8 @@ import java.util.concurrent.Executor;
  * 2) Items configured by user. Mainly service feature class.
  *
  * @deprecated Use {@link  ProvisioningManager} to change these configurations in the ImsService.
- * @hide
  */
+@Hide
 @Deprecated
 public class ImsConfig {
     private static final String TAG = "ImsConfig";
@@ -46,34 +47,31 @@ public class ImsConfig {
 
     /**
      * Broadcast action: the feature enable status was changed
-     *
-     * @hide
      */
+    @Hide
     public static final String ACTION_IMS_FEATURE_CHANGED =
             "com.android.intent.action.IMS_FEATURE_CHANGED";
 
     /**
      * Broadcast action: the configuration was changed
      * @deprecated Use {@link android.telephony.ims.ProvisioningManager.Callback} instead.
-     * @hide
      */
+    @Hide
     public static final String ACTION_IMS_CONFIG_CHANGED =
             "com.android.intent.action.IMS_CONFIG_CHANGED";
 
     /**
      * Extra parameter "item" of intent ACTION_IMS_FEATURE_CHANGED and ACTION_IMS_CONFIG_CHANGED.
      * It is the value of FeatureConstants or ConfigConstants.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_CHANGED_ITEM = "item";
 
     /**
      * Extra parameter "value" of intent ACTION_IMS_FEATURE_CHANGED and ACTION_IMS_CONFIG_CHANGED.
      * It is the new value of "item".
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_NEW_VALUE = "value";
 
     /**

@@ -30,20 +30,29 @@ import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.power.data.model.PowerButtonLaunchEvent
 import com.android.systemui.power.shared.model.DozeScreenStateModel
 import com.android.systemui.power.shared.model.ScreenPowerState
 import com.android.systemui.power.shared.model.WakeSleepReason
 import com.android.systemui.power.shared.model.WakefulnessModel
 import com.android.systemui.power.shared.model.WakefulnessState
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.util.time.SystemClock
 import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 
 /** Defines interface for classes that act as source of truth for power-related data. */
@@ -52,12 +61,36 @@ interface PowerRepository {
     val isInteractive: StateFlow<Boolean>
 
     /**
+     * SharedFlow that is guaranteed to emit each wakefulness update. This has a buffer size of 4,
+     * so we'll eventually always receive two pairs of STARTED/FINISHED GOING_TO_SLEEP/WAKING.
+     *
+     * This flow has poor performance characteristics. If possible, use [wakefulness], which will
+     * always end up with the current wakefulness state even if intermediate states are dropped.
+     */
+    val wakefulnessEvents: SharedFlow<WakefulnessModel>
+
+    /**
      * Whether the device is awake or asleep. [WakefulnessState.AWAKE] means the screen is fully
      * powered on, and the user can interact with the device. [WakefulnessState.ASLEEP] means the
      * screen is either off, or in low-power always-on-display mode - in either case, the user
      * cannot interact with the device and will need to wake it up somehow if they wish to do so.
+     *
+     * As this is a StateFlow, this will represent the most recent wakefulness state of the device,
+     * but intermediate states may be dropped (for example, if the user quickly turns the screen off
+     * and back on, this may never emit STARTED_GOING_TO_SLEEP prior to emitting
+     * FINISHED_WAKING_UP).
+     *
+     * If you absolutely need to be able to count on receiving all events, use [wakefulnessEvents].
+     * However, avoid this if possible as that is a SharedFlow with poor performance
+     * characteristics.
      */
     val wakefulness: StateFlow<WakefulnessModel>
+
+    /**
+     * Emits when a double tap power button launch is detected, with information about the entry
+     * status of the device when the gesture was initiated.
+     */
+    val powerButtonLaunchEvents: Flow<PowerButtonLaunchEvent>
 
     /**
      * The physical on/off state of the display. [ScreenPowerState.SCREEN_OFF] means the display is
@@ -74,6 +107,11 @@ interface PowerRepository {
     /** More granular display states, mainly for use in dozing. */
     val dozeScreenState: MutableStateFlow<DozeScreenStateModel>
 
+    /**
+     * Timestamp of the last user touch in uptimeMillis. Sourced from [SystemClock.uptimeMillis].
+     */
+    val lastUserTouchTime: StateFlow<Long>
+
     /** Wakes up the device. */
     fun wakeUp(why: String, @PowerManager.WakeReason wakeReason: Int)
 
@@ -89,24 +127,60 @@ interface PowerRepository {
 
     /** Updates the wakefulness state, keeping previous values by default. */
     fun updateWakefulness(
-        rawState: WakefulnessState = wakefulness.value.internalWakefulnessState,
-        lastWakeReason: WakeSleepReason = wakefulness.value.lastWakeReason,
-        lastSleepReason: WakeSleepReason = wakefulness.value.lastSleepReason,
+        rawState: WakefulnessState =
+            if (Flags.wakefulnessEventsSharedFlow() && SceneContainerFlag.isEnabled) {
+                wakefulnessEvents.replayCache.first().internalWakefulnessState
+            } else {
+                wakefulness.value.internalWakefulnessState
+            },
+        lastWakeReason: WakeSleepReason =
+            if (Flags.wakefulnessEventsSharedFlow() && SceneContainerFlag.isEnabled) {
+                wakefulnessEvents.replayCache.first().lastWakeReason
+            } else {
+                wakefulness.value.lastWakeReason
+            },
+        lastSleepReason: WakeSleepReason =
+            if (Flags.wakefulnessEventsSharedFlow() && SceneContainerFlag.isEnabled) {
+                wakefulnessEvents.replayCache.first().lastSleepReason
+            } else {
+                wakefulness.value.lastSleepReason
+            },
         powerButtonLaunchGestureTriggered: Boolean =
-            wakefulness.value.powerButtonLaunchGestureTriggered,
+            if (Flags.wakefulnessEventsSharedFlow() && SceneContainerFlag.isEnabled) {
+                wakefulnessEvents.replayCache.first().powerButtonLaunchGestureTriggered
+            } else {
+                wakefulness.value.powerButtonLaunchGestureTriggered
+            },
+        asleepOrWakingFromPreviouslyEnteredDevice: Boolean =
+            if (SceneContainerFlag.isEnabled) {
+                if (Flags.wakefulnessEventsSharedFlow()) {
+                    wakefulnessEvents.replayCache
+                        .first()
+                        .asleepOrWakingFromPreviouslyEnteredDevice()
+                } else {
+                    wakefulness.value.asleepOrWakingFromPreviouslyEnteredDevice()
+                }
+            } else {
+                false
+            },
     )
 
     /** Updates the screen power state. */
     fun setScreenPowerState(state: ScreenPowerState)
+
+    /** Notifies the repository that a double tap power button launch gesture has been detected. */
+    fun onPowerButtonLaunchEvent(event: PowerButtonLaunchEvent)
 }
 
+@SuppressLint("SharedFlowCreation")
 @SysUISingleton
 class PowerRepositoryImpl
 @Inject
 constructor(
     private val manager: PowerManager,
     @Application private val applicationContext: Context,
-    @Application private val scope: CoroutineScope,
+    @Application private val applicationScope: CoroutineScope,
+    @Background private val backgroundScope: CoroutineScope,
     private val systemClock: SystemClock,
     dispatcher: BroadcastDispatcher,
     private val userActivityNotifier: UserActivityNotifier,
@@ -114,48 +188,90 @@ constructor(
 
     override val dozeScreenState = MutableStateFlow(DozeScreenStateModel.UNKNOWN)
 
-    override val isInteractive: StateFlow<Boolean> =
-        conflatedCallbackFlow {
-                fun send() {
-                    trySendWithFailureLogging(manager.isInteractive, TAG)
-                }
+    private val _lastUserTouchTime = MutableStateFlow(0L)
+    override val lastUserTouchTime = _lastUserTouchTime.asStateFlow()
 
-                val receiver =
-                    object : BroadcastReceiver() {
-                        override fun onReceive(context: Context?, intent: Intent?) {
-                            send()
-                        }
+    override val isInteractive: StateFlow<Boolean> =
+        if (SceneContainerFlag.isEnabled) {
+            dispatcher
+                .broadcastFlow(intentFilter) { _, _ -> manager.isInteractive }
+                .onStart { emit(manager.isInteractive) }
+                .stateIn(backgroundScope, SharingStarted.Eagerly, false)
+        } else {
+            conflatedCallbackFlow {
+                    fun send() {
+                        trySendWithFailureLogging(manager.isInteractive, TAG)
                     }
 
-                dispatcher.registerReceiver(
-                    receiver,
-                    IntentFilter().apply {
-                        addAction(Intent.ACTION_SCREEN_ON)
-                        addAction(Intent.ACTION_SCREEN_OFF)
-                    },
-                )
-                send()
+                    val receiver =
+                        object : BroadcastReceiver() {
+                            override fun onReceive(context: Context?, intent: Intent?) {
+                                send()
+                            }
+                        }
 
-                awaitClose { dispatcher.unregisterReceiver(receiver) }
-            }
-            .stateIn(scope, SharingStarted.Eagerly, false)
+                    dispatcher.registerReceiver(receiver, intentFilter)
+                    send()
 
-    private val _wakefulness = MutableStateFlow(WakefulnessModel()).traceAs("wakefulness")
-    override val wakefulness = _wakefulness.asStateFlow()
+                    awaitClose { dispatcher.unregisterReceiver(receiver) }
+                }
+                .stateIn(applicationScope, SharingStarted.Eagerly, false)
+        }
+
+    private val _wakefulnessEvents by lazy {
+        MutableSharedFlow<WakefulnessModel>(
+                replay = 1,
+                extraBufferCapacity =
+                    3, // Covers a full STARTED/FINISHED WAKING/GOING_TO_SLEEP cycle.
+                onBufferOverflow = BufferOverflow.DROP_OLDEST,
+            )
+            .traceAs("wakefulness")
+            .also { it.tryEmit(WakefulnessModel()) }
+    }
+    override val wakefulnessEvents by lazy { _wakefulnessEvents.asSharedFlow() }
+
+    private val _wakefulness by lazy { MutableStateFlow(WakefulnessModel()).traceAs("wakefulness") }
+    override val wakefulness =
+        if (SceneContainerFlag.isEnabled && Flags.wakefulnessEventsSharedFlow()) {
+            _wakefulnessEvents.stateIn(backgroundScope, SharingStarted.Eagerly, WakefulnessModel())
+        } else {
+            _wakefulness.asStateFlow()
+        }
+
+    @SuppressLint("SharedFlowCreation")
+    override val powerButtonLaunchEvents =
+        MutableSharedFlow<PowerButtonLaunchEvent>(
+            replay = 1,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
 
     override fun updateWakefulness(
         rawState: WakefulnessState,
         lastWakeReason: WakeSleepReason,
         lastSleepReason: WakeSleepReason,
         powerButtonLaunchGestureTriggered: Boolean,
+        asleepOrWakingFromPreviouslyEnteredDevice: Boolean,
     ) {
-        _wakefulness.value =
-            WakefulnessModel(
-                rawState,
-                lastWakeReason,
-                lastSleepReason,
-                powerButtonLaunchGestureTriggered,
+        if (Flags.wakefulnessEventsSharedFlow() && SceneContainerFlag.isEnabled) {
+            _wakefulnessEvents.tryEmit(
+                WakefulnessModel(
+                    rawState,
+                    lastWakeReason,
+                    lastSleepReason,
+                    powerButtonLaunchGestureTriggered,
+                    asleepOrWakingFromPreviouslyEnteredDevice,
+                )
             )
+        } else {
+            _wakefulness.value =
+                WakefulnessModel(
+                    rawState,
+                    lastWakeReason,
+                    lastSleepReason,
+                    powerButtonLaunchGestureTriggered,
+                    asleepOrWakingFromPreviouslyEnteredDevice,
+                )
+        }
     }
 
     private val _screenPowerState =
@@ -164,6 +280,10 @@ constructor(
 
     override fun setScreenPowerState(state: ScreenPowerState) {
         _screenPowerState.value = state
+    }
+
+    override fun onPowerButtonLaunchEvent(event: PowerButtonLaunchEvent) {
+        powerButtonLaunchEvents.tryEmit(event)
     }
 
     override fun wakeUp(why: String, wakeReason: Int) {
@@ -176,23 +296,26 @@ constructor(
 
     @SuppressLint("MissingPermission")
     override fun userTouch(noChangeLights: Boolean) {
+        val now = systemClock.uptimeMillis()
+        _lastUserTouchTime.value = now
         val pmFlags = if (noChangeLights) PowerManager.USER_ACTIVITY_FLAG_NO_CHANGE_LIGHTS else 0
         if (Flags.bouncerUiRevamp()) {
             userActivityNotifier.notifyUserActivity(
-                timeOfActivity = systemClock.uptimeMillis(),
+                timeOfActivity = now,
                 event = PowerManager.USER_ACTIVITY_EVENT_TOUCH,
                 flags = pmFlags,
             )
         } else {
-            manager.userActivity(
-                systemClock.uptimeMillis(),
-                PowerManager.USER_ACTIVITY_EVENT_TOUCH,
-                pmFlags,
-            )
+            manager.userActivity(now, PowerManager.USER_ACTIVITY_EVENT_TOUCH, pmFlags)
         }
     }
 
     companion object {
         private const val TAG = "PowerRepository"
+        private val intentFilter =
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_SCREEN_OFF)
+            }
     }
 }

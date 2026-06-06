@@ -102,6 +102,9 @@
     <!-- Description for the print button - spoken to the user. [CHAR LIMIT=none] -->
     <string name="print_button">Print</string>
 
+    <!-- Description for the setup button - spoken to the user. [CHAR LIMIT=none] -->
+    <string name="setup_button">Set up</string>
+
     <!-- Description for the save to PDF button - spoken to the user. [CHAR LIMIT=none] -->
     <string name="savetopdf_button">Save to PDF</string>
 
@@ -278,6 +281,9 @@
 
     <!-- Message for the currently selected printer being unavailable. [CHAR LIMIT=100] -->
     <string name="print_error_printer_unavailable">This printer isn\'t available right now.</string>
+
+    <!-- Message for the currently selected printer requiring setup. [CHAR LIMIT=100] -->
+    <string name="print_error_printer_needs_setup">This printer can\'t be used until its setup is completed.</string>
 
     <!-- Message for the case when a preview of a page cannot be loaded because the printing app
          provided a broken print preview rendering for this page. [CHAR LIMIT=50] -->

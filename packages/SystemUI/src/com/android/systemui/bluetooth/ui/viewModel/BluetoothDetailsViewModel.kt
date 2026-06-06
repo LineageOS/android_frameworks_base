@@ -16,6 +16,7 @@
 
 package com.android.systemui.bluetooth.ui.viewModel
 
+import com.android.internal.jank.Cuj
 import com.android.systemui.plugins.qs.TileDetailsViewModel
 
 class BluetoothDetailsViewModel(
@@ -31,4 +32,8 @@ class BluetoothDetailsViewModel(
 
     override val subTitle: String
         get() = detailsContentViewModel.subTitle
+
+    override val requiresAsyncLoading: Boolean = true
+
+    override val openCuj: Int = Cuj.CUJ_SHADE_BLUETOOTH_DETAILS_OPEN
 }

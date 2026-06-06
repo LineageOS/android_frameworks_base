@@ -22,12 +22,16 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.session.MediaSession
+import android.os.UserHandle
 import android.provider.Settings
 import android.util.Log
+import com.android.compose.animation.scene.ContentKey
+import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.jank.Cuj
 import com.android.internal.logging.InstanceId
 import com.android.settingslib.media.LocalMediaManager.MediaDeviceState
 import com.android.systemui.ActivityIntentHelper
+import com.android.systemui.Flags
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
@@ -36,6 +40,13 @@ import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.asIcon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
+import com.android.systemui.keyguard.domain.interactor.KeyguardTransitionInteractor
+import com.android.systemui.keyguard.shared.model.Edge
+import com.android.systemui.keyguard.shared.model.KeyguardState.DOZING
+import com.android.systemui.keyguard.shared.model.KeyguardState.GLANCEABLE_HUB
+import com.android.systemui.keyguard.shared.model.KeyguardState.GONE
 import com.android.systemui.media.controls.domain.pipeline.MediaDataProcessor
 import com.android.systemui.media.controls.domain.pipeline.getNotificationActions
 import com.android.systemui.media.controls.shared.model.MediaAction
@@ -51,9 +62,24 @@ import com.android.systemui.media.remedia.shared.model.MediaColorScheme
 import com.android.systemui.media.remedia.shared.model.MediaSessionState
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
+import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import com.android.systemui.scene.shared.model.Overlays
+import com.android.systemui.scene.shared.model.Scenes
+import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.NotificationLockscreenUserManager
 import com.android.systemui.statusbar.policy.KeyguardStateController
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 /**
  * Defines interface for classes that can provide business logic in the domain of the media controls
@@ -70,11 +96,25 @@ interface MediaInteractor {
     /** Whether media carousel should show first media session. */
     val shouldScrollToFirst: Boolean
 
+    /** Whether guts state should show on carousel. */
+    val isGutsVisible: Boolean
+
+    /** Are there any media notifications active? */
+    val hasActiveMedia: Boolean
+
+    /** Are there any media entries, including inactive ones? */
+    val hasAnyMedia: Boolean
+
+    val allowMediaOnLockscreen: Boolean
+
+    /** Is the device on lockscreen? */
+    val isOnLockscreen: Flow<Boolean>
+
     /** Seek to [to], in milliseconds on the media session with the given [sessionKey]. */
-    fun seek(sessionKey: Any, to: Long)
+    fun seek(sessionKey: InstanceId, to: Long)
 
     /** Hide the representation of the media session with the given [sessionKey]. */
-    fun hide(sessionKey: Any, delayMs: Long)
+    fun hide(sessionKey: InstanceId, delayMs: Long, userInitiated: Boolean)
 
     /** Open media settings. */
     fun openMediaSettings()
@@ -84,13 +124,17 @@ interface MediaInteractor {
     fun storeCurrentCarouselIndex(index: Int)
 
     fun resetScrollToFirst()
+
+    fun setIsGutsVisible(isGutsVisible: Boolean)
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @SysUISingleton
 class MediaInteractorImpl
 @Inject
 constructor(
     @Application val applicationContext: Context,
+    @Application val applicationScope: CoroutineScope,
     val repository: MediaRepository,
     val mediaDataProcessor: MediaDataProcessor,
     private val keyguardStateController: KeyguardStateController,
@@ -98,10 +142,23 @@ constructor(
     private val activityIntentHelper: ActivityIntentHelper,
     private val lockscreenUserManager: NotificationLockscreenUserManager,
     private val mediaOutputDialogManager: MediaOutputDialogManager,
+    deviceEntryInteractor: DeviceEntryInteractor,
+    keyguardTransitionInteractor: KeyguardTransitionInteractor,
+    keyguardInteractor: KeyguardInteractor,
+    shadeInteractor: ShadeInteractor,
+    sceneInteractor: LegacySceneInteractor,
 ) : MediaInteractor {
 
     override val sessions: List<MediaSessionModel>
-        get() = repository.currentMedia.map { toMediaSessionModel(it) }
+        get() =
+            repository.currentMedia.mapNotNull {
+                if (it.needsImmediateRemoval) {
+                    hide(it.instanceId, 0, repository.isSwipedAway)
+                    null
+                } else {
+                    toMediaSessionModel(it)
+                }
+            }
 
     override val currentCarouselIndex: Int
         get() = repository.currentCarouselIndex
@@ -109,12 +166,120 @@ constructor(
     override val shouldScrollToFirst: Boolean
         get() = repository.shouldScrollToFirst
 
-    override fun seek(sessionKey: Any, to: Long) {
-        repository.seek(sessionKey as InstanceId, to)
+    override val isGutsVisible: Boolean
+        get() = repository.isGutsVisible
+
+    /** Are there any media notifications active? */
+    override val hasActiveMedia: Boolean
+        get() = repository.currentMedia.any { dataModel -> dataModel.isActive }
+
+    /** Are there any media entries, including inactive ones? */
+    override val hasAnyMedia: Boolean
+        get() = repository.currentMedia.isNotEmpty()
+
+    override val allowMediaOnLockscreen: Boolean
+        get() = repository.allowMediaOnLockscreen
+
+    override val isOnLockscreen: Flow<Boolean> =
+        combine(
+            @Suppress("DEPRECATION") keyguardTransitionInteractor.isFinishedIn(Scenes.Gone, GONE),
+            keyguardTransitionInteractor.isInTransition(Edge.create(to = DOZING)),
+            deviceEntryInteractor.isDeviceEntered,
+        ) { isGone, isGoingToDozing, deviceEntered ->
+            if (SceneContainerFlag.isEnabled) {
+                !deviceEntered
+            } else {
+                !isGone || isGoingToDozing
+            }
+        }
+
+    private val isOnGlanceableHub: Flow<Boolean> =
+        combine(
+            @Suppress("DEPRECATION")
+            keyguardTransitionInteractor.isFinishedIn(Scenes.Communal, GLANCEABLE_HUB),
+            keyguardInteractor.primaryBouncerShowing,
+            shadeInteractor.isAnyFullyExpanded,
+        ) { isCommunalTransitionFinished, isBouncerShowing, isShadeFullyExpanded ->
+            isCommunalTransitionFinished && !isBouncerShowing && !isShadeFullyExpanded
+        }
+
+    init {
+        if (Flags.mediaControlsInCompose()) {
+            // Media is available on Lockscreen, but it is not available on AOD.
+            val isFullyDozing =
+                keyguardInteractor.dozeAmount.map { it == 1.0f }.distinctUntilChanged()
+            if (SceneContainerFlag.isEnabled) {
+                sceneInteractor.transitionStateFlow
+                    .flatMapLatest { state ->
+                        when (state) {
+                            is ObservableTransitionState.Idle -> {
+                                if (
+                                    state.currentScene in MEDIA_SCENES ||
+                                        state.currentOverlays.any { it in MEDIA_OVERLAYS }
+                                ) {
+                                    isFullyDozing
+                                } else {
+                                    flowOf(true)
+                                }
+                            }
+                            is ObservableTransitionState.Transition -> {
+                                flowOf(
+                                    !(state.fromContent in MEDIA_SCENES ||
+                                        state.fromContent in MEDIA_OVERLAYS)
+                                )
+                            }
+                        }
+                    }
+                    .distinctUntilChanged()
+                    .onEach {
+                        repository.setReorderingAllowed(it)
+                        resetState()
+                    }
+                    .launchIn(applicationScope)
+            } else {
+                // Cover locations that can include media.
+                combine(
+                        shadeInteractor.isAnyExpansionGreaterThanZero,
+                        isOnGlanceableHub,
+                        isOnLockscreen,
+                    ) { isExpanded, isOnGlanceableHub, isOnLockscreen ->
+                        isExpanded || isOnGlanceableHub || isOnLockscreen
+                    }
+                    .flatMapLatest {
+                        if (it) {
+                            isFullyDozing
+                        } else {
+                            flowOf(true)
+                        }
+                    }
+                    .distinctUntilChanged()
+                    .onEach {
+                        repository.setReorderingAllowed(it)
+                        resetState()
+                    }
+                    .launchIn(applicationScope)
+            }
+        }
     }
 
-    override fun hide(sessionKey: Any, delayMs: Long) {
-        mediaDataProcessor.dismissMediaData(sessionKey as InstanceId, delayMs, userInitiated = true)
+    /**
+     * Clear players that are due for removal and reset the carousel state. This method is intended
+     * to happen off screen.
+     */
+    private fun resetState() {
+        repository.keysNeedRemoval.forEach { key ->
+            hide(key, delayMs = 0, repository.isUserInitiatedRemovalQueued)
+        }
+        repository.cleanKeysNeedRemoval()
+        reorderMedia()
+    }
+
+    override fun seek(sessionKey: InstanceId, to: Long) {
+        repository.seek(sessionKey, to)
+    }
+
+    override fun hide(sessionKey: InstanceId, delayMs: Long, userInitiated: Boolean) {
+        mediaDataProcessor.dismissMediaData(sessionKey, delayMs, userInitiated)
     }
 
     override fun openMediaSettings() {
@@ -133,16 +298,29 @@ constructor(
         repository.resetScrollToFirst()
     }
 
+    override fun setIsGutsVisible(isGutsVisible: Boolean) {
+        repository.storeIsGutsVisible(isGutsVisible)
+    }
+
     private fun toMediaSessionModel(dataModel: MediaDataModel): MediaSessionModel {
         return object : MediaSessionModel {
             override val key
                 get() = dataModel.instanceId
+
+            override val uid: Int
+                get() = dataModel.appUid
+
+            override val packageName: String
+                get() = dataModel.packageName
 
             override val appName
                 get() = dataModel.appName
 
             override val appIcon: Icon
                 get() = dataModel.appIcon
+
+            override val shouldTintAppIcon: Boolean
+                get() = !dataModel.isResume
 
             override val background: Icon?
                 get() = dataModel.background
@@ -156,7 +334,10 @@ constructor(
             override val subtitle: String
                 get() = dataModel.subtitle
 
-            override val onClick: (Expandable) -> Unit
+            override val isExplicit: Boolean
+                get() = dataModel.isExplicit
+
+            override val onClick: (Expandable?) -> Unit
                 get() = { expandable ->
                     dataModel.clickIntent?.let { startClickIntent(expandable, it) }
                 }
@@ -166,6 +347,9 @@ constructor(
 
             override val canBeHidden: Boolean
                 get() = dataModel.canBeDismissed
+
+            override val canShowSeekbar: Boolean
+                get() = dataModel.canShowSeekbar
 
             override val canBeScrubbed: Boolean
                 get() = dataModel.canBeScrubbed
@@ -179,11 +363,14 @@ constructor(
             override val durationMs: Long
                 get() = dataModel.durationMs
 
+            override val seekbarContentDescription: String
+                get() = dataModel.seekbarContentDescription
+
             override val outputDevice: MediaOutputDeviceModel
                 get() =
                     with(dataModel.outputDevice) {
                         MediaOutputDeviceModel(
-                            name = this?.name.toString(),
+                            name = this?.name,
                             // Set home devices icon as default.
                             icon =
                                 this?.icon?.let { Icon.Loaded(it, contentDescription = null) }
@@ -192,9 +379,14 @@ constructor(
                                         contentDescription = null,
                                     ),
                             isInProgress = false,
-                            onClick = { expandable ->
-                                startOutputSwitcherClick(dataModel, expandable)
-                            },
+                            onClick =
+                                if (this?.enabled == true) {
+                                    { expandable ->
+                                        startOutputSwitcherClick(dataModel, expandable)
+                                    }
+                                } else {
+                                    null
+                                },
                         )
                     }
 
@@ -205,17 +397,21 @@ constructor(
                 get() =
                     dataModel.playbackStateActions?.let {
                         MediaCardActionButtonLayout.WithPlayPause
-                    } ?: MediaCardActionButtonLayout.SecondaryActionsOnly
+                    }
+                        ?: MediaCardActionButtonLayout.SecondaryActionsOnly(
+                            dataModel.notificationActionsCompressed
+                        )
 
             override val playPauseAction: MediaActionModel
                 get() =
-                    dataModel.playbackStateActions?.playOrPause?.getMediaActionModel()
-                        ?: MediaActionModel.None
+                    dataModel.playbackStateActions
+                        ?.playOrPause
+                        ?.getMediaActionModel(R.id.actionPlayPause) ?: MediaActionModel.None
 
             override val leftAction: MediaActionModel
                 get() =
                     dataModel.playbackStateActions?.let {
-                        it.prevOrCustom?.getMediaActionModel()
+                        it.prevOrCustom?.getMediaActionModel(R.id.actionPrev)
                             ?: if (it.reservePrev) {
                                 MediaActionModel.ReserveSpace
                             } else {
@@ -226,7 +422,7 @@ constructor(
             override val rightAction: MediaActionModel
                 get() =
                     dataModel.playbackStateActions?.let {
-                        it.nextOrCustom?.getMediaActionModel()
+                        it.nextOrCustom?.getMediaActionModel(R.id.actionNext)
                             ?: if (it.reserveNext) {
                                 MediaActionModel.ReserveSpace
                             } else {
@@ -238,20 +434,30 @@ constructor(
                 get() =
                     dataModel.playbackStateActions?.let { playbackActions ->
                         listOfNotNull(
-                            playbackActions.custom0?.getMediaActionModel()
+                            playbackActions.custom0?.getMediaActionModel(R.id.action0)
                                 as? MediaActionModel.Action,
-                            playbackActions.custom1?.getMediaActionModel()
+                            playbackActions.custom1?.getMediaActionModel(R.id.action1)
                                 as? MediaActionModel.Action,
                         )
                     }
                         ?: getNotificationActions(dataModel.notificationActions, activityStarter)
                             .mapNotNull { it.getMediaActionModel() as? MediaActionModel.Action }
+
+            override val onSessionVisible: (areDeviceChipsVisible: Boolean) -> Unit
+                get() = { areDeviceChipsVisible ->
+                    // The device suggestion chip is not show in the resumption player or when the
+                    // presentation mode is compact or thumbnail.
+                    if (!dataModel.isResume && areDeviceChipsVisible) {
+                        dataModel.suggestionData?.onSuggestionSpaceVisible?.run()
+                    }
+                }
         }
     }
 
-    private fun MediaAction.getMediaActionModel(): MediaActionModel {
+    private fun MediaAction.getMediaActionModel(id: Int? = null): MediaActionModel {
         return icon?.let { drawable ->
             MediaActionModel.Action(
+                id = id ?: -1,
                 icon =
                     Icon.Loaded(
                         drawable = drawable,
@@ -264,22 +470,23 @@ constructor(
     }
 
     private fun SuggestionData.toDeviceModel(): MediaOutputDeviceModel? {
-        if (suggestedMediaDeviceData == null) {
+        val deviceData = suggestedMediaDeviceData
+        if (deviceData == null) {
             return null
         }
         return MediaOutputDeviceModel(
-            suggestedMediaDeviceData.name,
-            suggestedMediaDeviceData.icon.asIcon(),
-            suggestedMediaDeviceData.connectionState == MediaDeviceState.STATE_CONNECTING,
-            onClick = { suggestedMediaDeviceData.connect() },
+            deviceData.name,
+            deviceData.icon.asIcon(),
+            deviceData.connectionState == MediaDeviceState.STATE_CONNECTING,
+            onClick = { deviceData.connect() },
         )
     }
 
-    fun startClickIntent(expandable: Expandable, clickIntent: PendingIntent) {
+    fun startClickIntent(expandable: Expandable?, clickIntent: PendingIntent) {
         if (!launchOverLockscreen(expandable, clickIntent)) {
             activityStarter.postStartActivityDismissingKeyguard(
                 clickIntent,
-                expandable.activityTransitionController(Cuj.CUJ_SHADE_APP_LAUNCH_FROM_MEDIA_PLAYER),
+                expandable?.activityTransitionController(Cuj.CUJ_SHADE_APP_LAUNCH_FROM_MEDIA_PLAYER),
             )
         }
     }
@@ -319,20 +526,27 @@ constructor(
         return false
     }
 
-    private fun startOutputSwitcherClick(dataModel: MediaDataModel, expandable: Expandable) {
+    private fun startOutputSwitcherClick(dataModel: MediaDataModel, expandable: Expandable?) {
         dataModel.outputDevice?.intent?.let { startDeviceIntent(dataModel.instanceId, it) }
-            ?: startMediaOutputDialog(expandable, dataModel.packageName, dataModel.token)
+            ?: startMediaOutputDialog(
+                expandable,
+                dataModel.packageName,
+                dataModel.appUid,
+                dataModel.token,
+            )
     }
 
     private fun startMediaOutputDialog(
-        expandable: Expandable,
+        expandable: Expandable?,
         packageName: String,
+        appUid: Int,
         token: MediaSession.Token? = null,
     ) {
         mediaOutputDialogManager.createAndShowWithController(
+            userHandle = UserHandle.getUserHandleForUid(appUid),
             packageName,
-            true,
-            expandable.dialogController(),
+            aboveStatusBar = true,
+            expandable?.dialogController(),
             token = token,
         )
     }
@@ -357,5 +571,9 @@ constructor(
     companion object {
         private const val TAG = "MediaInteractor"
         private val settingsIntent: Intent = Intent(Settings.ACTION_MEDIA_CONTROLS_SETTINGS)
+        private val MEDIA_SCENES: Set<ContentKey> =
+            setOf(Scenes.Shade, Scenes.QuickSettings, Scenes.Lockscreen, Scenes.Communal)
+        private val MEDIA_OVERLAYS: Set<ContentKey> =
+            setOf(Overlays.NotificationsShade, Overlays.QuickSettingsShade, Overlays.QuickActions)
     }
 }

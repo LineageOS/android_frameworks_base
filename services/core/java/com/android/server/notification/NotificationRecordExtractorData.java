@@ -15,6 +15,8 @@
  */
 package com.android.server.notification;
 
+import static android.app.NotificationManager.IMPORTANCE_MAX;
+
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.service.notification.SnoozeCriterion;
@@ -41,13 +43,37 @@ public final class NotificationRecordExtractorData {
     private final ArrayList<Notification.Action> mSystemSmartActions;
     private final ArrayList<CharSequence> mSmartReplies;
     private final int mImportance;
+    private final int mProposedImportance;
+    private final int mHighestPriorityMatchingRule;
 
     // These fields may not trigger a reranking but diffs here may be logged.
     private final float mRankingScore;
     private final boolean mIsConversation;
-    private final int mProposedImportance;
     private final boolean mSensitiveContent;
     private final String mSummarization;
+
+    NotificationRecordExtractorData(int position, NotificationRecord r) {
+        this(position,
+                r.getPackageVisibilityOverride(),
+                r.canShowBadge(),
+                r.canBubble(),
+                r.getNotification().isBubbleNotification(),
+                r.getChannel(),
+                r.getGroupKey(),
+                r.getPeopleOverride(),
+                r.getSnoozeCriteria(),
+                r.getUserSentiment(),
+                r.getSuppressedVisualEffects(),
+                r.getSystemGeneratedSmartActions(),
+                r.getSmartReplies(),
+                r.getImportance(),
+                r.getRankingScore(),
+                r.isConversation(),
+                r.getProposedImportance(),
+                r.hasSensitiveContent(),
+                r.getSummarization(),
+                r.getHighestPriorityMatchingRule());
+    }
 
     NotificationRecordExtractorData(int position, int visibility, boolean showBadge,
             boolean allowBubble, boolean isBubble, NotificationChannel channel, String groupKey,
@@ -56,7 +82,7 @@ public final class NotificationRecordExtractorData {
             ArrayList<Notification.Action> systemSmartActions,
             ArrayList<CharSequence> smartReplies, int importance, float rankingScore,
             boolean isConversation, int proposedImportance, boolean sensitiveContent,
-            String summarization) {
+            String summarization, int highestPriorityMatchingRule) {
         mPosition = position;
         mVisibility = visibility;
         mShowBadge = showBadge;
@@ -76,6 +102,7 @@ public final class NotificationRecordExtractorData {
         mProposedImportance = proposedImportance;
         mSensitiveContent = sensitiveContent;
         mSummarization = summarization;
+        mHighestPriorityMatchingRule = highestPriorityMatchingRule;
     }
 
     // Returns whether the provided NotificationRecord differs from the cached data in any way.
@@ -97,7 +124,8 @@ public final class NotificationRecordExtractorData {
                 || mImportance != r.getImportance()
                 || mProposedImportance != r.getProposedImportance()
                 || mSensitiveContent != r.hasSensitiveContent()
-                || !Objects.equals(mSummarization, r.getSummarization());
+                || !Objects.equals(mSummarization, r.getSummarization())
+                || mHighestPriorityMatchingRule != r.getHighestPriorityMatchingRule();
     }
 
     // Returns whether the NotificationRecord has a change from this data for which we should
@@ -122,6 +150,20 @@ public final class NotificationRecordExtractorData {
                 || mIsConversation != r.isConversation()
                 || mProposedImportance != r.getProposedImportance()
                 || mSensitiveContent != r.hasSensitiveContent()
-                || !Objects.equals(mSummarization, r.getSummarization());
+                || !Objects.equals(mSummarization, r.getSummarization())
+                || mHighestPriorityMatchingRule != r.getHighestPriorityMatchingRule();
+    }
+
+    boolean shouldRemoveAdjustmentAutogrouping(NotificationRecord r) {
+        return (mChannel.isBundleChannel() && !r.getChannel().isBundleChannel())
+                || (mImportance == IMPORTANCE_MAX
+                && r.getImportance() != IMPORTANCE_MAX);
+    }
+
+    boolean shouldAddAdjustmentAutogrouping(NotificationRecord r) {
+        return (r.getChannel().isBundleChannel()
+                && !Objects.equals(mChannel.getId(), r.getChannel().getId()))
+                || (r.getImportance() == IMPORTANCE_MAX
+                && mImportance != IMPORTANCE_MAX);
     }
 }

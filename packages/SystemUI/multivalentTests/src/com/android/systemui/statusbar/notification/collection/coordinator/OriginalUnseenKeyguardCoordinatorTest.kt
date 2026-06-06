@@ -49,6 +49,7 @@ import com.android.systemui.statusbar.notification.collection.notifcollection.Up
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.lockScreenShowOnlyUnseenNotificationsSetting
 import com.android.systemui.statusbar.notification.domain.interactor.seenNotificationsInteractor
+import com.android.systemui.statusbar.notification.headsup.FakeAlertModel
 import com.android.systemui.statusbar.notification.headsup.OnHeadsUpChangedListener
 import com.android.systemui.statusbar.notification.headsup.mockHeadsUpManager
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow
@@ -156,6 +157,7 @@ class OriginalUnseenKeyguardCoordinatorTest(flags: FlagsParameterization) : Sysu
             kosmos.setTransition(
                 sceneTransition = Idle(Scenes.Gone),
                 stateTransition = TransitionStep(KeyguardState.LOCKSCREEN, KeyguardState.GONE),
+                skipChangeScene = true,
             )
 
             // WHEN: A notification is posted
@@ -163,7 +165,10 @@ class OriginalUnseenKeyguardCoordinatorTest(flags: FlagsParameterization) : Sysu
             collectionListener.onEntryAdded(fakeEntry)
 
             // WHEN: That notification is heads up
-            onHeadsUpChangedListener.onHeadsUpStateChanged(fakeEntry, /* isHeadsUp= */ true)
+            onHeadsUpChangedListener.onHeadsUpStateChanged(
+                FakeAlertModel(fakeEntry),
+                /* isHeadsUp= */ true,
+            )
             testScheduler.runCurrent()
 
             // WHEN: The keyguard is now showing
@@ -181,6 +186,7 @@ class OriginalUnseenKeyguardCoordinatorTest(flags: FlagsParameterization) : Sysu
             kosmos.setTransition(
                 sceneTransition = Idle(Scenes.Gone),
                 stateTransition = TransitionStep(KeyguardState.AOD, KeyguardState.GONE),
+                skipChangeScene = true,
             )
 
             // THEN: The notification is shown regardless
@@ -217,10 +223,7 @@ class OriginalUnseenKeyguardCoordinatorTest(flags: FlagsParameterization) : Sysu
         runKeyguardCoordinatorTest {
             val fakeEntry =
                 NotificationEntryBuilder().build().apply {
-                    row =
-                        mock<ExpandableNotificationRow>().apply {
-                            whenever(isMediaRow).thenReturn(true)
-                        }
+                    row = mock<ExpandableNotificationRow>()
                     sbn =
                         SbnBuilder()
                             .setNotification(
@@ -373,6 +376,7 @@ class OriginalUnseenKeyguardCoordinatorTest(flags: FlagsParameterization) : Sysu
             kosmos.setTransition(
                 sceneTransition = Idle(Scenes.Gone),
                 stateTransition = TransitionStep(KeyguardState.LOCKSCREEN, KeyguardState.GONE),
+                skipChangeScene = true,
             )
 
             // WHEN: Keyguard is shown again
@@ -449,6 +453,7 @@ class OriginalUnseenKeyguardCoordinatorTest(flags: FlagsParameterization) : Sysu
             kosmos.setTransition(
                 sceneTransition = Idle(Scenes.Gone),
                 stateTransition = TransitionStep(KeyguardState.LOCKSCREEN, KeyguardState.GONE),
+                skipChangeScene = true,
             )
 
             // WHEN: Keyguard is shown again
@@ -657,6 +662,7 @@ class OriginalUnseenKeyguardCoordinatorTest(flags: FlagsParameterization) : Sysu
             kosmos.setTransition(
                 sceneTransition = Idle(Scenes.Gone),
                 stateTransition = TransitionStep(KeyguardState.LOCKSCREEN, KeyguardState.GONE),
+                skipChangeScene = true,
             )
 
             // WHEN: the notification is updated by the Server
@@ -699,6 +705,7 @@ class OriginalUnseenKeyguardCoordinatorTest(flags: FlagsParameterization) : Sysu
             kosmos.setTransition(
                 sceneTransition = Idle(Scenes.Gone),
                 stateTransition = TransitionStep(KeyguardState.LOCKSCREEN, KeyguardState.GONE),
+                skipChangeScene = true,
             )
 
             // WHEN: the notification is updated by the SystemUi
@@ -741,6 +748,7 @@ class OriginalUnseenKeyguardCoordinatorTest(flags: FlagsParameterization) : Sysu
             kosmos.setTransition(
                 sceneTransition = Idle(Scenes.Gone),
                 stateTransition = TransitionStep(KeyguardState.LOCKSCREEN, KeyguardState.GONE),
+                skipChangeScene = true,
             )
 
             // WHEN: the notification is updated by the App

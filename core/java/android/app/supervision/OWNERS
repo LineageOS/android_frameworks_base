@@ -1,2 +1,4 @@
-jparks@google.com
-yvonnejiang@google.com
+# Bug component: 1867019
+
+include /SUPERVISION_OWNERS
+paniago@google.com

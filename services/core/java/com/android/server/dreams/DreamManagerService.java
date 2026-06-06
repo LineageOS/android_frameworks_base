@@ -16,23 +16,33 @@
 
 package com.android.server.dreams;
 
-import static android.Manifest.permission.BIND_DREAM_SERVICE;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_ASSISTANT;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_DREAM;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_HOME;
 import static android.os.BatteryManager.EXTRA_CHARGING_STATUS;
-import static android.service.dreams.Flags.allowDreamWhenPostured;
 import static android.service.dreams.Flags.allowDreamWithChargeLimit;
-import static android.service.dreams.Flags.cleanupDreamSettingsOnUninstall;
-import static android.service.dreams.Flags.disallowDreamOnAutoProjection;
-import static android.service.dreams.Flags.dreamHandlesBeingObscured;
+import static android.service.dreams.Flags.dreamPolicyEnabled;
+import static android.service.dreams.Flags.dreamsSwitcher;
 import static android.service.dreams.Flags.dreamsV2;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_PLAYLIST_CHANGED;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_SYSTEM_COMPONENT_SET;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED;
+import static android.service.dreams.DreamManagerInternal.DREAM_START_REASON_TEST_REQUESTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_ACTIVITY_STARTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_DREAM_FINISHED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_SHELL_REQUESTED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_START_ACTIVITY_FAILED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_USER_SWITCHED;
+import static android.service.dreams.DreamManagerInternal.DREAM_STOP_REASON_WAKE_UP_REQUESTED;
 
 import static com.android.server.wm.ActivityInterceptorCallback.DREAM_MANAGER_ORDERED_ID;
 
+import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.IAppTask;
 import android.app.TaskInfo;
@@ -45,9 +55,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
-import android.content.pm.PackageManager.NameNotFoundException;
 import android.content.pm.PackageManagerInternal;
-import android.content.pm.ServiceInfo;
 import android.database.ContentObserver;
 import android.hardware.display.AmbientDisplayConfiguration;
 import android.hardware.health.BatteryChargingState;
@@ -59,6 +67,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PermissionEnforcer;
 import android.os.PowerManager;
 import android.os.PowerManagerInternal;
 import android.os.RemoteException;
@@ -69,9 +78,17 @@ import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.provider.Settings;
+import android.service.dreams.DreamItem;
 import android.service.dreams.DreamManagerInternal;
+import android.service.dreams.DreamManagerInternal.DreamManagerPolicyListener;
+import android.service.dreams.DreamManagerInternal.DreamManagerStateListener;
+import android.service.dreams.DreamManagerInternal.DreamStartReason;
+import android.service.dreams.DreamManagerInternal.DreamStopReason;
+import android.service.dreams.DreamPolicy;
+import android.service.dreams.DreamPlaylist;
 import android.service.dreams.DreamService;
 import android.service.dreams.IDreamManager;
+import android.service.dreams.IDreamManagerListener;
 import android.text.TextUtils;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -96,34 +113,21 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Objects;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
 /**
  * Service api for managing dreams.
- *
- * @hide
  */
+@Hide
 public final class DreamManagerService extends SystemService {
     private static final boolean DEBUG = false;
     private static final String TAG = "DreamManagerService";
 
     private static final String DOZE_WAKE_LOCK_TAG = "dream:doze";
     private static final String DREAM_WAKE_LOCK_TAG = "dream:dream";
-
-    /** Constants for the when to activate dreams. */
-    @Retention(RetentionPolicy.SOURCE)
-    @IntDef({DREAM_DISABLED, DREAM_ON_DOCK, DREAM_ON_CHARGE, DREAM_ON_POSTURED})
-    public @interface WhenToDream {}
-
-    private static final int DREAM_DISABLED = 0;
-    private static final int DREAM_ON_DOCK = 1 << 0;
-    private static final int DREAM_ON_CHARGE = 1 << 1;
-    private static final int DREAM_ON_POSTURED = 1 << 2;
 
     /**
      * Battery percentage at which the device stops charging when the charge limit feature is
@@ -137,6 +141,8 @@ public final class DreamManagerService extends SystemService {
     private final Context mContext;
     private final Handler mHandler;
     private final DreamController mController;
+    private final SparseArray<DreamUserData> mUserData = new SparseArray<>();
+    private final Injector mInjector;
     private final PowerManager mPowerManager;
     private final UiModeManager mUiModeManager;
     private final PowerManagerInternal mPowerManagerInternal;
@@ -150,37 +156,35 @@ public final class DreamManagerService extends SystemService {
     private final ComponentName mAmbientDisplayComponent;
     private final boolean mDismissDreamOnActivityStart;
     private final boolean mDreamsOnlyEnabledForDockUser;
-    private final boolean mDreamsEnabledByDefaultConfig;
-    private final boolean mDreamsActivatedOnChargeByDefault;
-    private final boolean mDreamsActivatedOnDockByDefault;
-    private final boolean mDreamsActivatedOnPosturedByDefault;
-    private final boolean mOnlyDreamOnWirelessChargingDefault;
-    private final boolean mKeepDreamingWhenUnpluggingDefault;
-    private final boolean mDreamsDisabledByAmbientModeSuppressionConfig;
 
-    private final CopyOnWriteArrayList<DreamManagerInternal.DreamManagerStateListener>
+    private final CopyOnWriteArrayList<DreamManagerStateListener>
             mDreamManagerStateListeners = new CopyOnWriteArrayList<>();
+    private final CopyOnWriteArrayList<DreamManagerPolicyListener>
+            mDreamManagerPolicyListeners = new CopyOnWriteArrayList<>();
+
+    private final DreamPlaylistUpdater mDreamPlaylistUpdater;
+
+    @GuardedBy("mLock")
+    private final DreamPolicyState mPolicyState;
 
     @GuardedBy("mLock")
     private DreamRecord mCurrentDream;
 
     private boolean mForceAmbientDisplayEnabled;
     private SettingsObserver mSettingsObserver;
-    private boolean mDreamsEnabledSetting;
-    @WhenToDream private int mWhenToDream;
 
-    /**
-     * If true, the user has enabled the setting to only dream when charging wirelessly.
-     */
-    private boolean mOnlyDreamOnWirelessChargingSetting;
-    private boolean mIsDocked;
-    private boolean mIsCharging;
-    private boolean mIsWirelessCharging;
-    private boolean mIsPostured;
+    private int mDeviceAngleDegrees = DreamUiEventLogger.INVALID_ANGLE;
 
     // A temporary dream component that, when present, takes precedence over user configured dream
     // component.
+    @GuardedBy("mLock")
     private ComponentName mSystemDreamComponent;
+
+    @GuardedBy("mLock")
+    private IBinder mSystemDreamComponentToken;
+
+    @GuardedBy("mLock")
+    private IBinder.DeathRecipient mSystemDreamComponentDeathRecipient;
 
     private ComponentName mDreamOverlayServiceName;
 
@@ -193,28 +197,37 @@ public final class DreamManagerService extends SystemService {
             new ActivityInterceptorCallback() {
                 @Nullable
                 @Override
-                public ActivityInterceptResult onInterceptActivityLaunch(@NonNull
-                        ActivityInterceptorInfo info) {
+                public ActivityInterceptResult onInterceptActivityLaunch(
+                        @NonNull ActivityInterceptorInfo info) {
                     return null;
                 }
 
                 @Override
-                public void onActivityLaunched(TaskInfo taskInfo, ActivityInfo activityInfo,
+                public void onActivityLaunched(
+                        TaskInfo taskInfo,
+                        ActivityInfo activityInfo,
                         ActivityInterceptorInfo info) {
                     final int activityType = taskInfo.getActivityType();
-                    final boolean activityAllowed = activityType == ACTIVITY_TYPE_HOME
-                            || activityType == ACTIVITY_TYPE_DREAM
-                            || activityType == ACTIVITY_TYPE_ASSISTANT;
+                    final boolean activityAllowed =
+                            activityType == ACTIVITY_TYPE_HOME
+                                    || activityType == ACTIVITY_TYPE_DREAM
+                                    || activityType == ACTIVITY_TYPE_ASSISTANT;
 
                     boolean shouldRequestAwaken;
                     synchronized (mLock) {
-                        shouldRequestAwaken = mCurrentDream != null && !mCurrentDream.isWaking
-                                && !mCurrentDream.isDozing && !activityAllowed;
+                        shouldRequestAwaken =
+                                mCurrentDream != null
+                                        && !mCurrentDream.isWaking
+                                        && !mCurrentDream.isDozing
+                                        && !activityAllowed;
                     }
 
                     if (shouldRequestAwaken) {
-                        requestAwakenInternal(
-                                "stopping dream due to activity start: " + activityInfo.name);
+                        if (DEBUG) {
+                            Slog.d(TAG, "requesting awaken due to activity start: "
+                                    + activityInfo.name);
+                        }
+                        requestAwakenInternal(DREAM_STOP_REASON_ACTIVITY_STARTED);
                     }
                 }
             };
@@ -228,9 +241,13 @@ public final class DreamManagerService extends SystemService {
             if (allowDreamWithChargeLimit()) {
                 updateChargingStatus(batteryChangedIntent);
             } else {
-                mIsCharging = mBatteryManagerInternal.isPowered(BatteryManager.BATTERY_PLUGGED_ANY);
-                mIsWirelessCharging = mBatteryManagerInternal.isPowered(
+                boolean isCharging = mBatteryManagerInternal.isPowered(
+                        BatteryManager.BATTERY_PLUGGED_ANY);
+                boolean isWirelessCharging = mBatteryManagerInternal.isPowered(
                         BatteryManager.BATTERY_PLUGGED_WIRELESS);
+                synchronized (mLock) {
+                    mPolicyState.updateBatteryStatus(isCharging, isWirelessCharging);
+                }
             }
         }
     };
@@ -241,10 +258,26 @@ public final class DreamManagerService extends SystemService {
             if (Intent.ACTION_DOCK_EVENT.equals(intent.getAction())) {
                 int dockState = intent.getIntExtra(Intent.EXTRA_DOCK_STATE,
                         Intent.EXTRA_DOCK_STATE_UNDOCKED);
-                mIsDocked = dockState != Intent.EXTRA_DOCK_STATE_UNDOCKED;
+                synchronized (mLock) {
+                    mPolicyState.updateDockStatus(dockState != Intent.EXTRA_DOCK_STATE_UNDOCKED);
+                }
             }
         }
     };
+
+    private final BroadcastReceiver mLocaleChangedReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    final int userId = mInjector.getCurrentUser();
+                    final DreamUserData userData = getOrCreateUserData(userId);
+                    if (userData != null) {
+                        userData.mMetadataProvider.invalidateCache();
+                        userData.mResolver.invalidate();
+                    }
+                    notifyPlaylistChanged(userId);
+                }
+            };
 
     private final class SettingsObserver extends ContentObserver {
         SettingsObserver(Handler handler) {
@@ -252,8 +285,27 @@ public final class DreamManagerService extends SystemService {
         }
 
         @Override
-        public void onChange(boolean selfChange, Uri uri) {
-            updateWhenToDreamSettings();
+        public void onChange(boolean selfChange, Uri uri, int userId) {
+            refreshSettings(userId, uri);
+        }
+    }
+
+    @VisibleForTesting
+    void refreshSettings(int userId, @Nullable Uri uri) {
+        updateWhenToDreamSettings();
+        if (dreamsSwitcher()) {
+            if (uri == null
+                    || Settings.Secure.getUriFor(Settings.Secure.SCREENSAVER_COMPONENTS).equals(uri)
+                    || Settings.Secure.getUriFor(Settings.Secure.SCREENSAVER_ACTIVE_COMPONENT)
+                            .equals(uri)
+                    || Settings.Secure.getUriFor(Settings.Secure.SCREENSAVER_DEFAULT_COMPONENT)
+                            .equals(uri)) {
+                final DreamUserData userData = getOrCreateUserData(userId);
+                if (userData != null) {
+                    userData.mResolver.invalidate();
+                }
+                notifyPlaylistChanged(userId);
+            }
         }
     }
 
@@ -263,60 +315,171 @@ public final class DreamManagerService extends SystemService {
             super.onPackageRemoved(packageName, uid);
             final int userId = getChangingUserId();
             updateDreamOnPackageRemoved(packageName, userId);
+            invalidateAndNotify(packageName);
+        }
+
+        @Override
+        public void onPackageAdded(String packageName, int uid) {
+            super.onPackageAdded(packageName, uid);
+            invalidateAndNotify(packageName);
+        }
+
+        @Override
+        public void onPackageModified(String packageName) {
+            super.onPackageModified(packageName);
+            invalidateAndNotify(packageName);
+        }
+
+        @Override
+        public void onPackagesSuspended(String[] packages) {
+            super.onPackagesSuspended(packages);
+            invalidateAndNotify(packages);
+        }
+
+        @Override
+        public void onPackagesUnsuspended(String[] packages) {
+            super.onPackagesUnsuspended(packages);
+            invalidateAndNotify(packages);
+        }
+
+        @Override
+        public void onPackageAppeared(String packageName, int reason) {
+            super.onPackageAppeared(packageName, reason);
+            invalidateAndNotify(packageName);
+        }
+
+        @Override
+        public void onPackageDisappeared(String packageName, int reason) {
+            super.onPackageDisappeared(packageName, reason);
+            invalidateAndNotify(packageName);
+        }
+
+        private void invalidateAndNotify(String... packages) {
+            if (dreamsSwitcher()) {
+                final int userId = getChangingUserId();
+                final DreamUserData userData = getOrCreateUserData(userId);
+                if (userData != null) {
+                    for (String pkg : packages) {
+                        userData.mMetadataProvider.invalidatePackage(pkg);
+                        userData.mResolver.onPackageChanged(pkg);
+                    }
+                }
+                notifyPlaylistChanged(userId);
+            }
         }
     }
 
     public DreamManagerService(Context context) {
-        this(context, new DreamHandler(FgThread.get().getLooper()));
+        this(new DefaultInjector(context, new DreamHandler(FgThread.get().getLooper())));
     }
 
     @VisibleForTesting
-    DreamManagerService(Context context, Handler handler) {
-        super(context);
-        mContext = context;
-        mHandler = handler;
-        mController = new DreamController(context, mHandler, mControllerListener);
+    DreamManagerService(Injector injector) {
+        super(injector.getContext());
+        mContext = injector.getContext();
+        mHandler = injector.getHandler();
+        mController = injector.getDreamController(mControllerListener);
+        mPolicyState = new DreamPolicyState(mContext.getResources(),
+                this::reportDreamPolicyChanged);
+        mInjector = injector;
 
-        mPowerManager = (PowerManager)context.getSystemService(Context.POWER_SERVICE);
+        mPowerManager = mContext.getSystemService(PowerManager.class);
         mPowerManagerInternal = getLocalService(PowerManagerInternal.class);
-        mUiModeManager = (UiModeManager) context.getSystemService(Context.UI_MODE_SERVICE);
+        mUiModeManager = mContext.getSystemService(UiModeManager.class);
         mAtmInternal = getLocalService(ActivityTaskManagerInternal.class);
         mPmInternal = getLocalService(PackageManagerInternal.class);
-        mUserManager = context.getSystemService(UserManager.class);
+        mUserManager = mContext.getSystemService(UserManager.class);
         mDozeWakeLock = mPowerManager.newWakeLock(PowerManager.DOZE_WAKE_LOCK, DOZE_WAKE_LOCK_TAG);
-        mDozeConfig = new AmbientDisplayConfiguration(mContext);
-        mUiEventLogger = new UiEventLoggerImpl();
-        mDreamUiEventLogger = new DreamUiEventLoggerImpl(
-                mContext.getResources().getStringArray(R.array.config_loggable_dream_prefixes));
-        AmbientDisplayConfiguration adc = new AmbientDisplayConfiguration(mContext);
-        mAmbientDisplayComponent = ComponentName.unflattenFromString(adc.ambientDisplayComponent());
+        mDozeConfig = injector.getDozeConfig();
+        mUiEventLogger = injector.getUiEventLogger();
+        mDreamUiEventLogger = injector.getDreamUiEventLogger();
+        mAmbientDisplayComponent =
+                ComponentName.unflattenFromString(mDozeConfig.ambientDisplayComponent());
         mDreamsOnlyEnabledForDockUser =
                 mContext.getResources().getBoolean(R.bool.config_dreamsOnlyEnabledForDockUser);
         mDismissDreamOnActivityStart = mContext.getResources().getBoolean(
                 R.bool.config_dismissDreamOnActivityStart);
 
-        mDreamsEnabledByDefaultConfig = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_dreamsEnabledByDefault);
-        mDreamsActivatedOnChargeByDefault = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnSleepByDefault);
-        mDreamsActivatedOnDockByDefault = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnDockByDefault);
-        mDreamsActivatedOnPosturedByDefault = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_dreamsActivatedOnPosturedByDefault);
-        mOnlyDreamOnWirelessChargingDefault = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_onlyDreamWhenWirelessChargingDefault);
         mSettingsObserver = new SettingsObserver(mHandler);
-        mKeepDreamingWhenUnpluggingDefault = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_keepDreamingWhenUnplugging);
-        mDreamsDisabledByAmbientModeSuppressionConfig = mContext.getResources().getBoolean(
-                com.android.internal.R.bool.config_dreamsDisabledByAmbientModeSuppressionConfig);
 
         mBatteryManagerInternal = getLocalService(BatteryManagerInternal.class);
+        mSystemDreamComponentDeathRecipient = new SystemDreamComponentDeathRecipient();
+        mDreamPlaylistUpdater = new DreamPlaylistUpdater(this::getOrCreateResolver, mHandler,
+                this::onDreamPlaylistChanged);
+    }
+
+    private DreamComponentsResolver getOrCreateResolver(int userId) {
+        final DreamUserData userData = getOrCreateUserData(userId);
+        return userData != null ? userData.mResolver : null;
+    }
+
+    private DreamUserData getOrCreateUserData(int userId) {
+        DreamUserData userData;
+        synchronized (mLock) {
+            userData = mUserData.get(userId);
+        }
+        if (userData != null) {
+            return userData;
+        }
+
+        Context userContext = null;
+        try {
+            userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to create context for user " + userId, e);
+            return null;
+        }
+        DreamMetadataProvider metadataProvider = new DreamMetadataProvider(userContext);
+        DreamRepository repository = new DreamRepositoryImpl(userContext, metadataProvider);
+        DreamValidator dreamValidator = new DreamValidator(userContext);
+        DreamComponentsResolver resolver =
+                mInjector.getDreamComponentsResolver(
+                        dreamValidator,
+                        userId,
+                        mDozeConfig,
+                        LocalServices.getService(UserManagerInternal.class),
+                        mDreamsOnlyEnabledForDockUser,
+                        repository);
+        DreamUserData newUserData = new DreamUserData(userContext, resolver, repository,
+                metadataProvider);
+
+        synchronized (mLock) {
+            userData = mUserData.get(userId);
+            if (userData == null) {
+                userData = newUserData;
+                mUserData.put(userId, userData);
+            }
+        }
+        return userData;
+    }
+
+    @VisibleForTesting
+    void onDreamPlaylistChanged(int userId, DreamPlaylist playlist) {
+        if (userId == mInjector.getCurrentUser()) {
+            synchronized (mLock) {
+                final DreamItem activeDreamItem = playlist.getActiveDream();
+                final ComponentName activeDream = activeDreamItem != null
+                        ? activeDreamItem.componentName : null;
+                if (activeDream != null
+                        && isDreamingInternal()
+                        && !currentDreamCanDozeLocked()
+                        && mCurrentDream.userId == userId
+                        && !Objects.equals(mCurrentDream.name, activeDream)) {
+                    startDreamLocked(activeDream, false /*isPreviewMode*/, false /*canDoze*/,
+                            userId, DREAM_START_REASON_PLAYLIST_CHANGED);
+                }
+            }
+        }
     }
 
     @Override
     public void onStart() {
-        publishBinderService(DreamService.DREAM_SERVICE, new BinderService());
+        publishBinderService(DreamService.DREAM_SERVICE, new BinderService(mContext));
+        publishLocalService();
+    }
+
+    @VisibleForTesting
+    void publishLocalService() {
         publishLocalService(DreamManagerInternal.class, new LocalService());
     }
 
@@ -341,6 +504,11 @@ public final class DreamManagerService extends SystemService {
             mContext.registerReceiver(
                     mDockStateReceiver, new IntentFilter(Intent.ACTION_DOCK_EVENT));
 
+            if (dreamsSwitcher()) {
+                mContext.registerReceiver(
+                        mLocaleChangedReceiver, new IntentFilter(Intent.ACTION_LOCALE_CHANGED));
+            }
+
             // Broadcast is sticky so we don't need to query state directly.
             IntentFilter batteryChangedIntentFilter = new IntentFilter();
             batteryChangedIntentFilter.addAction(Intent.ACTION_BATTERY_CHANGED);
@@ -363,13 +531,23 @@ public final class DreamManagerService extends SystemService {
             mContext.getContentResolver().registerContentObserver(Settings.Secure.getUriFor(
                             Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING),
                     false, mSettingsObserver, UserHandle.USER_ALL);
+            mContext.getContentResolver().registerContentObserver(Settings.Secure.getUriFor(
+                            Settings.Secure.SCREENSAVER_COMPONENTS),
+                    false, mSettingsObserver, UserHandle.USER_ALL);
+            mContext.getContentResolver().registerContentObserver(Settings.Secure.getUriFor(
+                            Settings.Secure.SCREENSAVER_ACTIVE_COMPONENT),
+                    false, mSettingsObserver, UserHandle.USER_ALL);
 
             if (!allowDreamWithChargeLimit()) {
                 // We don't get an initial broadcast for the battery state, so we have to initialize
                 // directly from BatteryManager.
-                mIsCharging = mBatteryManagerInternal.isPowered(BatteryManager.BATTERY_PLUGGED_ANY);
-                mIsWirelessCharging = mBatteryManagerInternal.isPowered(
+                boolean isCharging = mBatteryManagerInternal.isPowered(
+                        BatteryManager.BATTERY_PLUGGED_ANY);
+                boolean isWirelessCharging = mBatteryManagerInternal.isPowered(
                         BatteryManager.BATTERY_PLUGGED_WIRELESS);
+                synchronized (mLock) {
+                    mPolicyState.updateBatteryStatus(isCharging, isWirelessCharging);
+                }
             }
 
             updateWhenToDreamSettings();
@@ -383,7 +561,7 @@ public final class DreamManagerService extends SystemService {
         mHandler.post(() -> {
             writePulseGestureEnabled();
             synchronized (mLock) {
-                stopDreamLocked(false /*immediate*/, "user switched");
+                stopDreamLocked(false /*immediate*/, DREAM_STOP_REASON_USER_SWITCHED);
             }
         });
     }
@@ -391,31 +569,48 @@ public final class DreamManagerService extends SystemService {
     @Override
     public void onUserStarting(@NonNull TargetUser user) {
         super.onUserStarting(user);
-        if (cleanupDreamSettingsOnUninstall()) {
-            mHandler.post(() -> {
-                final int userId = user.getUserIdentifier();
-                if (!mPackageMonitors.contains(userId)) {
-                    final PackageMonitor monitor = new PerUserPackageMonitor();
-                    monitor.register(mContext, UserHandle.of(userId), mHandler);
-                    mPackageMonitors.put(userId, monitor);
-                } else {
-                    Slog.w(TAG, "Package monitor already registered for " + userId);
-                }
-            });
-        }
+        mHandler.post(() -> {
+            final int userId = user.getUserIdentifier();
+            if (!mPackageMonitors.contains(userId)) {
+                final PackageMonitor monitor = new PerUserPackageMonitor();
+                monitor.register(mContext, UserHandle.of(userId), mHandler);
+                mPackageMonitors.put(userId, monitor);
+            } else {
+                Slog.w(TAG, "Package monitor already registered for " + userId);
+            }
+        });
     }
 
     @Override
     public void onUserStopping(@NonNull TargetUser user) {
         super.onUserStopping(user);
-        if (cleanupDreamSettingsOnUninstall()) {
-            mHandler.post(() -> {
-                final PackageMonitor monitor = mPackageMonitors.removeReturnOld(
-                        user.getUserIdentifier());
-                if (monitor != null) {
-                    monitor.unregister();
-                }
-            });
+        final int userId = user.getUserIdentifier();
+        synchronized (mLock) {
+            mUserData.remove(userId);
+        }
+        mDreamPlaylistUpdater.clearCache(userId);
+        mHandler.post(() -> {
+            final PackageMonitor monitor = mPackageMonitors.removeReturnOld(userId);
+            if (monitor != null) {
+                monitor.unregister();
+            }
+        });
+    }
+
+    @Override
+    public void onUserUnlocked(@NonNull TargetUser user) {
+        super.onUserUnlocked(user);
+        if (dreamsSwitcher()) {
+            final int userId = user.getUserIdentifier();
+            mHandler.post(
+                    () -> {
+                        final DreamUserData userData = getOrCreateUserData(userId);
+                        if (userData != null) {
+                            userData.mMetadataProvider.invalidateCache();
+                            userData.mResolver.invalidate();
+                        }
+                        notifyPlaylistChanged(userId, true /* immediate */);
+                    });
         }
     }
 
@@ -426,34 +621,32 @@ public final class DreamManagerService extends SystemService {
             pw.println("mCurrentDream=" + mCurrentDream);
             pw.println("mForceAmbientDisplayEnabled=" + mForceAmbientDisplayEnabled);
             pw.println("mDreamsOnlyEnabledForDockUser=" + mDreamsOnlyEnabledForDockUser);
-            pw.println("mDreamsEnabledSetting=" + mDreamsEnabledSetting);
-            pw.println("mDreamsActivatedOnDockByDefault=" + mDreamsActivatedOnDockByDefault);
-            pw.println("mDreamsActivatedOnChargeByDefault=" + mDreamsActivatedOnChargeByDefault);
-            pw.println("mDreamsActivatedOnPosturedByDefault="
-                    + mDreamsActivatedOnPosturedByDefault);
-            pw.println("mOnlyDreamOnWirelessChargingSetting="
-                    + mOnlyDreamOnWirelessChargingSetting);
-            pw.println("mOnlyDreamOnWirelessChargingDefault="
-                    + mOnlyDreamOnWirelessChargingDefault);
-            pw.println("mIsDocked=" + mIsDocked);
-            pw.println("mIsCharging=" + mIsCharging);
-            pw.println("mWhenToDream=" + mWhenToDream);
-            pw.println("mKeepDreamingWhenUnpluggingDefault=" + mKeepDreamingWhenUnpluggingDefault);
             pw.println("getDozeComponent()=" + getDozeComponent());
             pw.println("mDreamOverlayServiceName="
                     + ComponentName.flattenToShortString(mDreamOverlayServiceName));
             pw.println();
+            mPolicyState.dump(pw);
+            pw.println();
+
+            if (dreamsSwitcher()) {
+                mDreamPlaylistUpdater.dump(pw);
+                for (int i = 0; i < mUserData.size(); i++) {
+                    mUserData.valueAt(i).mResolver.dump(pw);
+                    mUserData.valueAt(i).mMetadataProvider.dump(pw);
+                }
+            }
 
             DumpUtils.dumpAsync(mHandler, (pw1, prefix) -> mController.dump(pw1), pw, "", 200);
         }
     }
 
     private void updateChargingStatus(Intent batteryChangedIntent) {
-        mIsWirelessCharging = mBatteryManagerInternal.isPowered(
+        boolean isWirelessCharging = mBatteryManagerInternal.isPowered(
                 BatteryManager.BATTERY_PLUGGED_WIRELESS);
 
+        boolean isCharging;
         if (mBatteryManagerInternal.isPowered(BatteryManager.BATTERY_PLUGGED_ANY)) {
-            mIsCharging = true;
+            isCharging = true;
         } else {
             // When charge limit is enabled and the device is at the charge limit battery %, the
             // device stops charging entirely and the plug type is reported as BATTERY_PLUGGED_NONE.
@@ -471,66 +664,46 @@ public final class DreamManagerService extends SystemService {
                     mBatteryManagerInternal.getBatteryLevel() >= CHARGE_LIMIT_PERCENTAGE
                             && chargingStatus == BatteryChargingState.LONG_LIFE;
 
-            mIsCharging = isChargeLimitEnabled && isChargeLimitActive;
+            isCharging = isChargeLimitEnabled && isChargeLimitActive;
+        }
+        synchronized (mLock) {
+            mPolicyState.updateBatteryStatus(isCharging, isWirelessCharging);
         }
     }
 
     private void updateWhenToDreamSettings() {
         synchronized (mLock) {
-            final ContentResolver resolver = mContext.getContentResolver();
-
-            mOnlyDreamOnWirelessChargingSetting = Settings.Secure.getIntForUser(resolver,
-                    Settings.Secure.SCREENSAVER_RESTRICT_TO_WIRELESS_CHARGING,
-                    mOnlyDreamOnWirelessChargingDefault ? 1 : 0, UserHandle.USER_CURRENT) != 0;
-
-            mWhenToDream = DREAM_DISABLED;
-
-            if (Settings.Secure.getIntForUser(resolver,
-                    Settings.Secure.SCREENSAVER_ACTIVATE_ON_SLEEP,
-                    mDreamsActivatedOnChargeByDefault ? 1 : 0,
-                    UserHandle.USER_CURRENT) != 0) {
-                mWhenToDream |= DREAM_ON_CHARGE;
-            }
-
-            if (Settings.Secure.getIntForUser(resolver,
-                    Settings.Secure.SCREENSAVER_ACTIVATE_ON_DOCK,
-                    mDreamsActivatedOnDockByDefault ? 1 : 0,
-                    UserHandle.USER_CURRENT) != 0) {
-                mWhenToDream |= DREAM_ON_DOCK;
-            }
-
-            if (Settings.Secure.getIntForUser(resolver,
-                    Settings.Secure.SCREENSAVER_ACTIVATE_ON_POSTURED,
-                    mDreamsActivatedOnPosturedByDefault ? 1 : 0,
-                    UserHandle.USER_CURRENT) != 0) {
-                mWhenToDream |= DREAM_ON_POSTURED;
-            }
-
-            mDreamsEnabledSetting = (Settings.Secure.getIntForUser(resolver,
-                    Settings.Secure.SCREENSAVER_ENABLED,
-                    mDreamsEnabledByDefaultConfig ? 1 : 0,
-                    UserHandle.USER_CURRENT) != 0);
+            mPolicyState.updateSettings(mContext.getContentResolver());
         }
     }
 
     private void reportKeepDreamingWhenUnpluggingChanged(boolean keepDreaming) {
-        notifyDreamStateListeners(
-                listener -> listener.onKeepDreamingWhenUnpluggingChanged(keepDreaming));
+        notifyDreamListeners(
+                listener -> listener.onKeepDreamingWhenUnpluggingChanged(keepDreaming),
+                mDreamManagerPolicyListeners);
+    }
+
+    private void reportDreamPolicyChanged(DreamPolicy newPolicy) {
+        if (dreamPolicyEnabled()) {
+            notifyDreamListeners(
+                    listener -> listener.onDreamPolicyChanged(newPolicy),
+                    mDreamManagerPolicyListeners);
+        }
     }
 
     private void reportDreamingStarted() {
-        notifyDreamStateListeners(listener -> listener.onDreamingStarted());
+        notifyDreamListeners(listener -> listener.onDreamingStarted(), mDreamManagerStateListeners);
     }
 
-    private void reportDreamingStopped() {
-        notifyDreamStateListeners(listener -> listener.onDreamingStopped());
+    private void reportDreamingStopped(@DreamStopReason int reason) {
+        notifyDreamListeners(
+                listener -> listener.onDreamingStopped(reason),
+                mDreamManagerStateListeners);
     }
 
-    private void notifyDreamStateListeners(
-            Consumer<DreamManagerInternal.DreamManagerStateListener> notifier) {
+    private <T> void notifyDreamListeners(Consumer<T> notifier, CopyOnWriteArrayList<T> listeners) {
         mHandler.post(() -> {
-            for (DreamManagerInternal.DreamManagerStateListener listener
-                    : mDreamManagerStateListeners) {
+            for (T listener : listeners) {
                 notifier.accept(listener);
             }
         });
@@ -560,7 +733,7 @@ public final class DreamManagerService extends SystemService {
 
     @GuardedBy("mLock")
     private boolean currentDreamCanDozeLocked() {
-      return mCurrentDream != null && mCurrentDream.canDoze;
+        return mCurrentDream != null && mCurrentDream.canDoze;
     }
 
     @VisibleForTesting
@@ -570,34 +743,19 @@ public final class DreamManagerService extends SystemService {
         }
     }
 
+    @GuardedBy("mLock")
     private boolean dreamConditionActiveInternalLocked() {
-        if ((mWhenToDream & DREAM_ON_CHARGE) == DREAM_ON_CHARGE) {
-            if (dreamsV2() && mOnlyDreamOnWirelessChargingSetting) {
-                return mIsWirelessCharging;
-            } else {
-                return mIsCharging;
-            }
+        if (dreamPolicyEnabled()) {
+            return mPolicyState.isDreamConditionActive();
         }
-
-        if ((mWhenToDream & DREAM_ON_DOCK) == DREAM_ON_DOCK) {
-            // Don't check wireless charging on dock as wireless charging is mutually exclusive with
-            // docking.
-            return mIsDocked;
-        }
-
-        if ((mWhenToDream & DREAM_ON_POSTURED) == DREAM_ON_POSTURED) {
-            if (dreamsV2() && mOnlyDreamOnWirelessChargingSetting && !mIsWirelessCharging) {
-                return false;
-            }
-            return mIsPostured;
-        }
-
-        return false;
+        return mPolicyState.isDreamConditionActiveLegacy();
     }
 
     @VisibleForTesting
     boolean dreamsEnabled() {
-        return mDreamsEnabledSetting;
+        synchronized (mLock) {
+            return mPolicyState.areDreamsEnabled();
+        }
     }
 
     /** Whether dreaming can start given user settings and the current dock/charge state. */
@@ -611,29 +769,31 @@ public final class DreamManagerService extends SystemService {
                 return false;
             }
 
-            if (disallowDreamOnAutoProjection()
-                    && (mUiModeManager.getActiveProjectionTypes()
-                        & UiModeManager.PROJECTION_TYPE_AUTOMOTIVE) != 0) {
+            if ((mUiModeManager.getActiveProjectionTypes()
+                    & UiModeManager.PROJECTION_TYPE_AUTOMOTIVE) != 0) {
                 // Don't dream when connected to Android Auto unit as dreams can't start anyways.
                 return false;
             }
 
-            if (!mDreamsEnabledSetting) {
+            if (!mPolicyState.areDreamsEnabled()) {
                 return false;
             }
 
-            if (!dreamsEnabledForUser(ActivityManager.getCurrentUser())) {
+            final int userId = mInjector.getCurrentUser();
+
+            if (!mUserManager.isUserUnlocked(userId)) {
                 return false;
             }
 
-            if (!mUserManager.isUserUnlocked()) {
-                return false;
-            }
-
-            if (mDreamsDisabledByAmbientModeSuppressionConfig
+            if (mPolicyState.areDreamsDisabledByAmbientModeSuppression()
                     && mPowerManagerInternal.isAmbientDisplaySuppressed()) {
                 // Don't dream if Bedtime (or something else) is suppressing ambient.
                 Slog.i(TAG, "Can't start dreaming because ambient is suppressed.");
+                return false;
+            }
+
+            if (chooseDreamForUser(false /*doze*/, userId) == null) {
+                Slog.i(TAG, "Can't start dreaming because no dream is configured.");
                 return false;
             }
 
@@ -644,9 +804,7 @@ public final class DreamManagerService extends SystemService {
     }
 
     private boolean dreamIsFrontmost() {
-        // Dreams were always considered frontmost before they began tracking whether they are
-        // obscured.
-        return !dreamHandlesBeingObscured() || mController.dreamIsFrontmost();
+        return mController.dreamIsFrontmost();
     }
 
     protected void requestStartDreamFromShell() {
@@ -667,7 +825,7 @@ public final class DreamManagerService extends SystemService {
         mPowerManagerInternal.nap(time, /* allowWake= */ true);
     }
 
-    private void requestAwakenInternal(String reason) {
+    private void requestAwakenInternal(@DreamStopReason int reason) {
         // Treat an explicit request to awaken as user activity so that the
         // device doesn't immediately go to sleep if the timeout expired,
         // for example when being undocked.
@@ -690,7 +848,7 @@ public final class DreamManagerService extends SystemService {
         // device may simply go to sleep.
         synchronized (mLock) {
             if (mCurrentDream != null && mCurrentDream.token == token) {
-                stopDreamLocked(immediate, "finished self");
+                stopDreamLocked(immediate, DREAM_STOP_REASON_DREAM_FINISHED);
             }
         }
     }
@@ -698,12 +856,13 @@ public final class DreamManagerService extends SystemService {
     private void testDreamInternal(ComponentName dream, int userId) {
         synchronized (mLock) {
             startDreamLocked(dream, true /*isPreviewMode*/, false /*canDoze*/, userId,
-                    "test dream" /*reason*/);
+                    DREAM_START_REASON_TEST_REQUESTED);
         }
     }
 
-    private void startDreamInternal(boolean doze, String reason) {
-        final int userId = ActivityManager.getCurrentUser();
+    @VisibleForTesting
+    void startDreamInternal(boolean doze, @DreamStartReason int reason) {
+        final int userId = mInjector.getCurrentUser();
         final ComponentName dream = chooseDreamForUser(doze, userId);
         if (dream != null) {
             synchronized (mLock) {
@@ -713,16 +872,77 @@ public final class DreamManagerService extends SystemService {
     }
 
     protected void requestStopDreamFromShell() {
-        stopDreamInternal(false, "stopping dream from shell");
+        stopDreamInternal(false, DREAM_STOP_REASON_SHELL_REQUESTED);
     }
 
-    private void stopDreamInternal(boolean immediate, String reason) {
+    void requestGetDreamPlaylistFromShell(PrintWriter pw) {
+        if (!dreamsSwitcher()) {
+            pw.println("Dream switcher feature not enabled");
+            return;
+        }
+        final int userId = mInjector.getCurrentUser();
+        final DreamPlaylist playlist = getDreamPlaylistInternal(userId);
+        pw.println("Dream Playlist for user " + userId + ":");
+        pw.println(playlist);
+    }
+
+    void requestNextDreamFromShell(PrintWriter pw) {
+        if (!dreamsSwitcher()) {
+            pw.println("Dream switcher feature not enabled");
+            return;
+        }
+        final int userId = mInjector.getCurrentUser();
+        final DreamPlaylist playlist = getDreamPlaylistInternal(userId);
+        if (playlist == null || playlist.getDreams().isEmpty()) {
+            pw.println("No dreams in playlist");
+            return;
+        }
+        final DreamItem nextDreamItem = playlist.getNextDream();
+        if (nextDreamItem == null) {
+            pw.println("No next dream");
+            return;
+        }
+        final ComponentName nextDream = nextDreamItem.componentName;
+        if (setActiveDreamInternal(nextDream, userId)) {
+            pw.println("Set active dream to: " + nextDream.flattenToShortString());
+        } else {
+            pw.println("Failed to set active dream to: " + nextDream.flattenToShortString());
+        }
+    }
+
+    void requestPreviousDreamFromShell(PrintWriter pw) {
+        if (!dreamsSwitcher()) {
+            pw.println("Dream switcher feature not enabled");
+            return;
+        }
+        final int userId = mInjector.getCurrentUser();
+        final DreamPlaylist playlist = getDreamPlaylistInternal(userId);
+        if (playlist == null || playlist.getDreams().isEmpty()) {
+            pw.println("No dreams in playlist");
+            return;
+        }
+        final DreamItem prevDreamItem = playlist.getPreviousDream();
+        if (prevDreamItem == null) {
+            pw.println("No previous dream");
+            return;
+        }
+        final ComponentName prevDream = prevDreamItem.componentName;
+        if (setActiveDreamInternal(prevDream, userId)) {
+            pw.println("Set active dream to: " + prevDream.flattenToShortString());
+        } else {
+            pw.println("Failed to set active dream to: " + prevDream.flattenToShortString());
+        }
+    }
+
+    @VisibleForTesting
+    void stopDreamInternal(boolean immediate, @DreamStopReason int reason) {
         synchronized (mLock) {
             stopDreamLocked(immediate, reason);
         }
     }
 
-    private void startDozingInternal(IBinder token, int screenState,
+    @VisibleForTesting
+    void startDozingInternal(IBinder token, int screenState,
             @Display.StateReason int reason, float screenBrightness,
             boolean useNormalBrightnessForDoze) {
         Slog.d(TAG, "Dream requested to start dozing: " + token
@@ -774,95 +994,45 @@ public final class DreamManagerService extends SystemService {
     }
 
     @VisibleForTesting
-    void setDevicePosturedInternal(boolean isPostured) {
-        Slog.d(TAG, "Device postured: " + isPostured);
+    void setDevicePosturedInternal(boolean isPostured, int deviceAngle) {
+        Slog.d(TAG, "Device postured: " + isPostured + ", angle: " + deviceAngle);
         synchronized (mLock) {
-            mIsPostured = isPostured;
+            mPolicyState.updatePosturedStatus(isPostured);
+            mDeviceAngleDegrees = isPostured ? deviceAngle : DreamUiEventLogger.INVALID_ANGLE;
             mHandler.post(() -> mPowerManagerInternal.setDevicePostured(isPostured));
         }
     }
 
     /**
-     * If doze is true, returns the doze component for the user.
-     * Otherwise, returns the system dream component, if present.
-     * Otherwise, returns the first valid user configured dream component.
+     * If doze is true, returns the doze component for the user. Otherwise, returns the system dream
+     * component, if present. Otherwise, returns the first valid user configured dream component.
      */
     private ComponentName chooseDreamForUser(boolean doze, int userId) {
-        if (doze) {
-            ComponentName dozeComponent = getDozeComponent(userId);
-            return validateDream(dozeComponent, userId) ? dozeComponent : null;
-        }
-
-        if (mSystemDreamComponent != null) {
-            return mSystemDreamComponent;
-        }
-
-        ComponentName[] dreams = getDreamComponentsForUser(userId);
-        return dreams != null && dreams.length != 0 ? dreams[0] : null;
-    }
-
-    private boolean validateDream(ComponentName component, int userId) {
-        if (component == null) return false;
-        final ServiceInfo serviceInfo = getServiceInfo(component, userId);
-        if (serviceInfo == null) {
-            Slog.w(TAG, "Dream " + component + " does not exist on user " + userId);
-            return false;
-        } else if (serviceInfo.applicationInfo.targetSdkVersion >= Build.VERSION_CODES.LOLLIPOP
-                && !BIND_DREAM_SERVICE.equals(serviceInfo.permission)) {
-            Slog.w(TAG, "Dream " + component
-                    + " is not available because its manifest is missing the " + BIND_DREAM_SERVICE
-                    + " permission on the dream service declaration.");
-            return false;
-        }
-        return true;
+        final DreamComponentsResolver resolver = getOrCreateResolver(userId);
+        return resolver != null ? resolver.resolve(doze, mForceAmbientDisplayEnabled,
+                mSystemDreamComponent) : null;
     }
 
     private ComponentName[] getDreamComponentsForUser(int userId) {
-        if (!dreamsEnabledForUser(userId)) {
-            // Don't return any dream components if the user is not allowed to dream.
-            return null;
-        }
-
-        String names = Settings.Secure.getStringForUser(mContext.getContentResolver(),
-                Settings.Secure.SCREENSAVER_COMPONENTS,
-                userId);
-        ComponentName[] components = componentsFromString(names);
-
-        // first, ensure components point to valid services
-        List<ComponentName> validComponents = new ArrayList<>();
-        if (components != null) {
-            for (ComponentName component : components) {
-                if (validateDream(component, userId)) {
-                    validComponents.add(component);
-                }
-            }
-        }
-
-        // fallback to the default dream component if necessary
-        if (validComponents.isEmpty()) {
-            ComponentName defaultDream = getDefaultDreamComponentForUser(userId);
-            if (defaultDream != null) {
-                Slog.w(TAG, "Falling back to default dream " + defaultDream);
-                validComponents.add(defaultDream);
-            }
-        }
-        return validComponents.toArray(new ComponentName[validComponents.size()]);
+        final DreamComponentsResolver resolver = getOrCreateResolver(userId);
+        return resolver != null ? resolver.getDreamComponents() : new ComponentName[0];
     }
 
     private void updateDreamOnPackageRemoved(String packageName, int userId) {
-        final ComponentName[] componentNames = componentsFromString(
-                Settings.Secure.getStringForUser(mContext.getContentResolver(),
-                        Settings.Secure.SCREENSAVER_COMPONENTS,
-                        userId));
-        if (componentNames != null) {
-            // Filter out any components in the removed package.
-            final ComponentName[] filteredComponents =
-                    Arrays.stream(componentNames)
-                            .filter((componentName -> !isSamePackage(packageName, componentName)))
-                            .toArray(ComponentName[]::new);
-            if (filteredComponents.length != componentNames.length) {
-                setDreamComponentsForUser(userId, filteredComponents);
-            }
+        final String names = Settings.Secure.getStringForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.SCREENSAVER_COMPONENTS,
+                userId);
+        final ComponentName[] componentNames =
+                DreamComponentNameUtils.fromCommaSeparatedString(names);
+
+        // Filter out any components in the removed package.
+        final ComponentName[] filteredComponents =
+                Arrays.stream(componentNames)
+                        .filter((componentName -> !isSamePackage(packageName, componentName)))
+                        .toArray(ComponentName[]::new);
+        if (filteredComponents.length != componentNames.length) {
+            setDreamComponentsForUser(userId, filteredComponents);
         }
     }
 
@@ -873,74 +1043,149 @@ public final class DreamManagerService extends SystemService {
         return TextUtils.equals(componentName.getPackageName(), packageName);
     }
 
-    private void setDreamComponentsForUser(int userId, ComponentName[] componentNames) {
+    @VisibleForTesting
+    void setDreamComponentsForUser(int userId, ComponentName[] componentNames) {
         Settings.Secure.putStringForUser(mContext.getContentResolver(),
                 Settings.Secure.SCREENSAVER_COMPONENTS,
-                componentsToString(componentNames),
+                DreamComponentNameUtils.toCommaSeparatedString(componentNames),
+                userId);
+
+        // Fallback: If the last active screensaver package is uninstalled or cleared by a device
+        // policy, we disable the screensaver master toggle so the device doesn't enter an invalid
+        // state.
+        if (dreamsSwitcher() && (componentNames == null || componentNames.length == 0)) {
+            Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                    Settings.Secure.SCREENSAVER_ENABLED, 0, userId);
+            mPowerManagerInternal.updateSettings();
+        }
+    }
+
+    @VisibleForTesting
+    boolean setActiveDreamInternal(ComponentName componentName, int userId) {
+        if (componentName != null) {
+            final DreamUserData userData = getOrCreateUserData(userId);
+            final DreamPlaylist playlist = userData != null
+                    ? userData.mResolver.getDreamPlaylist(mSystemDreamComponent) : null;
+            if (playlist == null || !playlist.contains(componentName)) {
+                Slog.w(
+                        TAG,
+                        "Attempted to set active dream component that is not in the playlist: "
+                                + componentName
+                                + " (playlist="
+                                + playlist
+                                + ", userId="
+                                + userId
+                                + ")");
+                return false;
+            }
+        }
+
+        return Settings.Secure.putStringForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.SCREENSAVER_ACTIVE_COMPONENT,
+                componentName != null ? componentName.flattenToString() : null,
                 userId);
     }
 
-    private void setSystemDreamComponentInternal(ComponentName componentName) {
+    @VisibleForTesting
+    void setSystemDreamComponentInternal(ComponentName component, IBinder token) {
+        if (component != null && token == null) {
+            throw new IllegalArgumentException("System dream component requires a non-null token.");
+        }
+
         synchronized (mLock) {
-            if (Objects.equals(mSystemDreamComponent, componentName)) {
+            if (Objects.equals(mSystemDreamComponent, component)
+                    && Objects.equals(mSystemDreamComponentToken, token)) {
                 return;
             }
 
-            mSystemDreamComponent = componentName;
-            reportKeepDreamingWhenUnpluggingChanged(shouldKeepDreamingWhenUnplugging());
-            // Switch dream if currently dreaming and not dozing.
-            if (isDreamingInternal() && !currentDreamCanDozeLocked()) {
-                startDreamInternal(false /*doze*/, (mSystemDreamComponent == null ? "clear" : "set")
-                        + " system dream component" /*reason*/);
+            releaseSystemDreamTokenLocked();
+            if (token != null && !attachSystemDreamDeathRecipientLocked(token)) {
+                Slog.w(TAG, "System dream component client died before linkToDeath. Clearing.");
+                component = null;
+                token = null;
+            }
+
+            final ComponentName previousComponent = mSystemDreamComponent;
+            mSystemDreamComponent = component;
+            mSystemDreamComponentToken = token;
+
+            if (!Objects.equals(previousComponent, mSystemDreamComponent)) {
+                handleSystemDreamChangedLocked();
             }
         }
     }
 
-    private boolean shouldKeepDreamingWhenUnplugging() {
-        return mKeepDreamingWhenUnpluggingDefault && mSystemDreamComponent == null;
+    /**
+     * Helper to release the lifecycle token for the system dream component. This must be called
+     * while holding mLock.
+     */
+    @GuardedBy("mLock")
+    private void releaseSystemDreamTokenLocked() {
+        if (mSystemDreamComponentToken != null) {
+            mSystemDreamComponentToken.unlinkToDeath(mSystemDreamComponentDeathRecipient, 0);
+            mSystemDreamComponentToken = null;
+        }
+    }
+
+    /**
+     * Attempts to link the death recipient. Returns false if the binder is already dead.
+     */
+    @GuardedBy("mLock")
+    private boolean attachSystemDreamDeathRecipientLocked(IBinder token) {
+        try {
+            token.linkToDeath(mSystemDreamComponentDeathRecipient, 0);
+            return true;
+        } catch (RemoteException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Handles side effects of the system dream component changing. This must be called while
+     * holding mLock.
+     */
+    @GuardedBy("mLock")
+    private void handleSystemDreamChangedLocked() {
+        mPolicyState.updateSystemComponentStatus(mSystemDreamComponent != null);
+        reportKeepDreamingWhenUnpluggingChanged(mPolicyState.shouldKeepDreamingWhenUnplugging());
+
+        if (dreamsSwitcher()) {
+            final int userId = mInjector.getCurrentUser();
+            final DreamUserData userData = mUserData.get(userId);
+            if (userData != null) {
+                userData.mResolver.invalidate();
+            }
+            mHandler.post(() -> notifyPlaylistChanged(userId, true /* immediate */));
+        } else {
+            // Switch dream if currently dreaming and not dozing.
+            if (isDreamingInternal() && !currentDreamCanDozeLocked()) {
+                startDreamInternal(false /*doze*/,
+                        mSystemDreamComponent == null
+                            ? DREAM_START_REASON_SYSTEM_COMPONENT_CLEARED
+                            : DREAM_START_REASON_SYSTEM_COMPONENT_SET);
+            }
+        }
     }
 
     private ComponentName getDefaultDreamComponentForUser(int userId) {
-        String name = Settings.Secure.getStringForUser(mContext.getContentResolver(),
-                Settings.Secure.SCREENSAVER_DEFAULT_COMPONENT,
-                userId);
-        return name == null ? null : ComponentName.unflattenFromString(name);
+        final DreamUserData userData = getOrCreateUserData(userId);
+        return userData != null ? userData.mResolver.getDefaultDreamComponent() : null;
     }
 
     private ComponentName getDozeComponent() {
-        return getDozeComponent(ActivityManager.getCurrentUser());
+        return getDozeComponent(mInjector.getCurrentUser());
     }
 
     private ComponentName getDozeComponent(int userId) {
-        if (mForceAmbientDisplayEnabled || mDozeConfig.enabled(userId)) {
-            return ComponentName.unflattenFromString(mDozeConfig.ambientDisplayComponent());
-        } else {
-            return null;
-        }
-
-    }
-
-    private boolean dreamsEnabledForUser(int userId) {
-        if (!mDreamsOnlyEnabledForDockUser) return true;
-        if (userId < 0) return false;
-        final int mainUserId = LocalServices.getService(UserManagerInternal.class).getMainUserId();
-        return userId == mainUserId;
-    }
-
-    private ServiceInfo getServiceInfo(ComponentName name, int userId) {
-        final Context userContext = mContext.createContextAsUser(UserHandle.of(userId), 0);
-        try {
-            return name != null ? userContext.getPackageManager().getServiceInfo(name,
-                    PackageManager.MATCH_DEBUG_TRIAGED_MISSING) : null;
-        } catch (NameNotFoundException e) {
-            return null;
-        }
+        final DreamComponentsResolver resolver = getOrCreateResolver(userId);
+        return resolver != null ? resolver.getDozeComponent(mForceAmbientDisplayEnabled) : null;
     }
 
     @GuardedBy("mLock")
     private void startDreamLocked(final ComponentName name,
             final boolean isPreviewMode, final boolean canDoze, final int userId,
-            final String reason) {
+            final @DreamStartReason int reason) {
         if (mCurrentDream != null
                 && !mCurrentDream.isWaking
                 && Objects.equals(mCurrentDream.name, name)
@@ -962,8 +1207,10 @@ public final class DreamManagerService extends SystemService {
         if (!mCurrentDream.name.equals(mAmbientDisplayComponent)) {
             // TODO(b/213906448): Remove when metrics based on new atom are fully rolled out.
             mUiEventLogger.log(DreamUiEventLogger.DreamUiEventEnum.DREAM_START);
-            mDreamUiEventLogger.log(DreamUiEventLogger.DreamUiEventEnum.DREAM_START,
-                    mCurrentDream.name.flattenToString());
+            mDreamUiEventLogger.log(
+                    DreamUiEventLogger.DreamUiEventEnum.DREAM_START,
+                    mCurrentDream.name.flattenToString(),
+                    mDeviceAngleDegrees);
         }
 
         PowerManager.WakeLock wakeLock = mPowerManager
@@ -977,7 +1224,7 @@ public final class DreamManagerService extends SystemService {
     }
 
     @GuardedBy("mLock")
-    private void stopDreamLocked(final boolean immediate, String reason) {
+    private void stopDreamLocked(final boolean immediate, @DreamStopReason int reason) {
         if (mCurrentDream != null) {
             if (immediate) {
                 Slog.i(TAG, "Leaving dreamland.");
@@ -1004,10 +1251,16 @@ public final class DreamManagerService extends SystemService {
         if (!mCurrentDream.name.equals(mAmbientDisplayComponent)) {
             // TODO(b/213906448): Remove when metrics based on new atom are fully rolled out.
             mUiEventLogger.log(DreamUiEventLogger.DreamUiEventEnum.DREAM_STOP);
-            mDreamUiEventLogger.log(DreamUiEventLogger.DreamUiEventEnum.DREAM_STOP,
-                    mCurrentDream.name.flattenToString());
+            mDreamUiEventLogger.log(
+                    DreamUiEventLogger.DreamUiEventEnum.DREAM_STOP,
+                    mCurrentDream.name.flattenToString(),
+                    DreamUiEventLogger.INVALID_ANGLE);
         }
         if (mCurrentDream.isDozing) {
+            mPowerManager.wakeUp(
+                    SystemClock.uptimeMillis(),
+                    PowerManager.WAKE_REASON_DOZE_STOPPED,
+                    "android.server.dreams:requestAwaken");
             mDozeWakeLock.release();
         }
         mCurrentDream = null;
@@ -1023,37 +1276,10 @@ public final class DreamManagerService extends SystemService {
 
     private void writePulseGestureEnabled() {
         ComponentName name = getDozeComponent();
-        boolean dozeEnabled = validateDream(name, ActivityManager.getCurrentUser());
+        final int userId = mInjector.getCurrentUser();
+        final DreamComponentsResolver resolver = getOrCreateResolver(userId);
+        boolean dozeEnabled = resolver != null && resolver.isValid(name);
         LocalServices.getService(InputManagerInternal.class).setPulseGestureEnabled(dozeEnabled);
-    }
-
-    private static String componentsToString(ComponentName[] componentNames) {
-        if (componentNames == null) {
-            return null;
-        }
-        StringBuilder names = new StringBuilder();
-        for (ComponentName componentName : componentNames) {
-            if (componentName == null) {
-                continue;
-            }
-            if (!names.isEmpty()) {
-                names.append(',');
-            }
-            names.append(componentName.flattenToString());
-        }
-        return names.toString();
-    }
-
-    private static ComponentName[] componentsFromString(String names) {
-        if (names == null) {
-            return null;
-        }
-        String[] namesArray = names.split(",");
-        ComponentName[] componentNames = new ComponentName[namesArray.length];
-        for (int i = 0; i < namesArray.length; i++) {
-            componentNames[i] = ComponentName.unflattenFromString(namesArray[i]);
-        }
-        return componentNames;
     }
 
     private final DreamController.Listener mControllerListener = new DreamController.Listener() {
@@ -1067,14 +1293,14 @@ public final class DreamManagerService extends SystemService {
         }
 
         @Override
-        public void onDreamStopped(Binder token) {
+        public void onDreamStopped(Binder token, @DreamStopReason int stopReason) {
             synchronized (mLock) {
                 if (mCurrentDream != null && mCurrentDream.token == token) {
                     cleanupDreamLocked();
                 }
             }
 
-            reportDreamingStopped();
+            reportDreamingStopped(stopReason);
         }
     };
 
@@ -1086,6 +1312,110 @@ public final class DreamManagerService extends SystemService {
     };
 
     /**
+     * A helper interface to inject dependencies into {@link DreamManagerService}.
+     */
+    @Hide
+    @VisibleForTesting
+    interface Injector {
+        Context getContext();
+        Handler getHandler();
+        AmbientDisplayConfiguration getDozeConfig();
+        DreamController getDreamController(DreamController.Listener controllerListener);
+
+        DreamComponentsResolver getDreamComponentsResolver(
+                DreamValidator dreamValidator,
+                int userId,
+                AmbientDisplayConfiguration dozeConfig,
+                UserManagerInternal userManagerInternal,
+                boolean dreamsOnlyEnabledForDockUser,
+                DreamRepository dreamRepository);
+
+        @UserIdInt int getCurrentUser();
+
+        DreamUiEventLogger getDreamUiEventLogger();
+
+        UiEventLogger getUiEventLogger();
+    }
+
+    private static final class DefaultInjector implements Injector {
+        private final Context mContext;
+        private final Handler mHandler;
+
+        DefaultInjector(Context context, Handler handler) {
+            mContext = context;
+            mHandler = handler;
+        }
+
+        @Override
+        public Context getContext() {
+            return mContext;
+        }
+
+        @Override
+        public Handler getHandler() {
+            return mHandler;
+        }
+
+        @Override
+        public AmbientDisplayConfiguration getDozeConfig() {
+            return new AmbientDisplayConfiguration(mContext);
+        }
+
+        @Override
+        public DreamController getDreamController(DreamController.Listener controllerListener) {
+            return new DreamController(mContext, mHandler, controllerListener);
+        }
+
+        @Override
+        public DreamComponentsResolver getDreamComponentsResolver(
+                DreamValidator dreamValidator,
+                int userId,
+                AmbientDisplayConfiguration dozeConfig,
+                UserManagerInternal userManagerInternal,
+                boolean dreamsOnlyEnabledForDockUser,
+                DreamRepository dreamRepository) {
+            return new DreamComponentsResolver(
+                    userId,
+                    dozeConfig,
+                    userManagerInternal,
+                    dreamsOnlyEnabledForDockUser,
+                    dreamRepository,
+                    dreamValidator);
+        }
+
+        @Override
+        public @UserIdInt int getCurrentUser() {
+            return ActivityManager.getCurrentUser();
+        }
+
+        @Override
+        public DreamUiEventLogger getDreamUiEventLogger() {
+            return new DreamUiEventLoggerImpl(
+                    mContext.getResources().getStringArray(R.array.config_loggable_dream_prefixes));
+        }
+
+        @Override
+        public UiEventLogger getUiEventLogger() {
+            return new UiEventLoggerImpl();
+        }
+    }
+
+    private static final class DreamUserData {
+        final Context mContext;
+        final DreamMetadataProvider mMetadataProvider;
+        final DreamRepository mRepository;
+        final DreamComponentsResolver mResolver;
+
+        DreamUserData(Context context, DreamComponentsResolver resolver, DreamRepository repository,
+                DreamMetadataProvider metadataProvider) {
+            mContext = context;
+            mResolver = resolver;
+            mRepository = repository;
+            mMetadataProvider = metadataProvider;
+        }
+    }
+
+    /**
      * Handler for asynchronous operations performed by the dream manager.
      * Ensures operations to {@link DreamController} are single-threaded.
      */
@@ -1095,7 +1425,21 @@ public final class DreamManagerService extends SystemService {
         }
     }
 
+    private DreamPlaylist getDreamPlaylistInternal(int userId) {
+        ComponentName systemDreamComponent;
+        synchronized (mLock) {
+            systemDreamComponent = mSystemDreamComponent;
+        }
+        final DreamComponentsResolver resolver = getOrCreateResolver(userId);
+        return resolver != null ? resolver.getDreamPlaylist(systemDreamComponent) : null;
+    }
+
     private final class BinderService extends IDreamManager.Stub {
+
+        BinderService(Context context) {
+            super(PermissionEnforcer.fromContext(context));
+        }
+
         @Override // Binder call
         protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
             if (!DumpUtils.checkDumpPermission(mContext, TAG, pw)) return;
@@ -1156,18 +1500,38 @@ public final class DreamManagerService extends SystemService {
             final long ident = Binder.clearCallingIdentity();
             try {
                 DreamManagerService.this.setDreamComponentsForUser(userId, componentNames);
+                if (dreamsSwitcher()) {
+                    // Also clear the active dream if one exists, to force the dream to fallback to
+                    // the first available dream in the playlist.
+                    DreamManagerService.this.setActiveDreamInternal(null, userId);
+                }
+            } finally {
+                Binder.restoreCallingIdentity(ident);
+            }
+        }
+
+        @EnforcePermission(android.Manifest.permission.WRITE_DREAM_STATE)
+        @Override // Binder call
+        public boolean setActiveDream(ComponentName componentName, int userId) {
+            setActiveDream_enforcePermission();
+            userId = ActivityManager.handleIncomingUser(Binder.getCallingPid(),
+                    Binder.getCallingUid(), userId, false, true, "setActiveDream", null);
+
+            final long ident = Binder.clearCallingIdentity();
+            try {
+                return DreamManagerService.this.setActiveDreamInternal(componentName, userId);
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }
         }
 
         @Override // Binder call
-        public void setSystemDreamComponent(ComponentName componentName) {
+        public void setSystemDreamComponent(ComponentName componentName, IBinder token) {
             checkPermission(android.Manifest.permission.WRITE_DREAM_STATE);
 
             final long ident = Binder.clearCallingIdentity();
             try {
-                DreamManagerService.this.setSystemDreamComponentInternal(componentName);
+                DreamManagerService.this.setSystemDreamComponentInternal(componentName, token);
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }
@@ -1254,7 +1618,7 @@ public final class DreamManagerService extends SystemService {
             userId = ActivityManager.handleIncomingUser(Binder.getCallingPid(),
                     Binder.getCallingUid(), userId, false, true, "testDream", null);
 
-            final int currentUserId = ActivityManager.getCurrentUser();
+            final int currentUserId = mInjector.getCurrentUser();
             if (userId != currentUserId) {
                 // This check is inherently prone to races but at least it's something.
                 Slog.w(TAG, "Aborted attempt to start a test dream while a different "
@@ -1276,7 +1640,7 @@ public final class DreamManagerService extends SystemService {
 
             final long ident = Binder.clearCallingIdentity();
             try {
-                requestAwakenInternal("request awaken");
+                requestAwakenInternal(DREAM_STOP_REASON_WAKE_UP_REQUESTED);
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }
@@ -1381,42 +1745,45 @@ public final class DreamManagerService extends SystemService {
             final int callingPid = Binder.getCallingPid();
             // We post here, because startDreamActivity and setDreamAppTask have to run
             // synchronously and DreamController#setDreamAppTask has to run on mHandler.
-            mHandler.post(() -> {
-                final Binder dreamToken;
-                final String dreamPackageName;
-                synchronized (mLock) {
-                    if (mCurrentDream == null) {
-                        Slog.e(TAG, "Attempt to start DreamActivity, but the device is not "
-                                + "dreaming. Aborting without starting the DreamActivity.");
-                        return;
-                    }
-                    dreamToken = mCurrentDream.token;
-                    dreamPackageName = mCurrentDream.name.getPackageName();
-                }
+            mHandler.post(
+                    () -> {
+                        final Binder dreamToken;
+                        final String dreamPackageName;
+                        synchronized (mLock) {
+                            if (mCurrentDream == null) {
+                                Slog.e(
+                                        TAG,
+                                        "Attempt to start DreamActivity, but the device is not"
+                                                + " dreaming. Aborting without starting the"
+                                                + " DreamActivity.");
+                                return;
+                            }
+                            dreamToken = mCurrentDream.token;
+                            dreamPackageName = mCurrentDream.name.getPackageName();
+                        }
 
-                if (!canLaunchDreamActivity(dreamPackageName, intent.getPackage(),
-                            callingUid)) {
-                    Slog.e(TAG, "The dream activity can be started only when the device is dreaming"
-                            + " and only by the active dream package.");
-                    return;
-                }
+                        if (!canLaunchDreamActivity(
+                                dreamPackageName, intent.getPackage(), callingUid)) {
+                            Slog.e(
+                                    TAG,
+                                    "The dream activity can be started only when the device is"
+                                            + " dreaming and only by the active dream package.");
+                            return;
+                        }
 
-                final IAppTask appTask = mAtmInternal.startDreamActivity(intent, callingUid,
-                        callingPid);
-                if (appTask == null) {
-                    Slog.e(TAG, "Could not start dream activity.");
-                    stopDreamInternal(true, "DreamActivity not started");
-                    return;
-                }
-                mController.setDreamAppTask(dreamToken, appTask);
-            });
+                        final IAppTask appTask =
+                                mAtmInternal.startDreamActivity(intent, callingUid, callingPid);
+                        if (appTask == null) {
+                            Slog.e(TAG, "Could not start dream activity.");
+                            stopDreamInternal(true, DREAM_STOP_REASON_START_ACTIVITY_FAILED);
+                            return;
+                        }
+                        mController.setDreamAppTask(dreamToken, appTask);
+                    });
         }
 
         @Override
         public void setDreamIsObscured(boolean isObscured) {
-            if (!dreamHandlesBeingObscured()) {
-                return;
-            }
 
             checkPermission(android.Manifest.permission.WRITE_DREAM_STATE);
 
@@ -1429,16 +1796,12 @@ public final class DreamManagerService extends SystemService {
         }
 
         @Override
-        public void setDevicePostured(boolean isPostured) {
-            if (!allowDreamWhenPostured()) {
-                return;
-            }
-
+        public void setDevicePostured(boolean isPostured, int deviceAngle) {
             checkPermission(android.Manifest.permission.WRITE_DREAM_STATE);
 
             final long ident = Binder.clearCallingIdentity();
             try {
-                setDevicePosturedInternal(isPostured);
+                setDevicePosturedInternal(isPostured, deviceAngle);
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }
@@ -1454,6 +1817,92 @@ public final class DreamManagerService extends SystemService {
                         Settings.Secure.SCREENSAVER_ENABLED, enabled ? 1 : 0,
                         userHandle.getIdentifier());
                 mPowerManagerInternal.updateSettings();
+            } finally {
+                Binder.restoreCallingIdentity(ident);
+            }
+        }
+
+        @EnforcePermission(android.Manifest.permission.READ_DREAM_STATE)
+        @Override // Binder call
+        public void registerListener(IDreamManagerListener listener, int userId) {
+            registerListener_enforcePermission();
+
+            if (!dreamsSwitcher()) {
+                Slog.e(TAG, "Dreams switcher flag is not enabled, ignoring register request.");
+                return;
+            }
+
+            // Validate the incoming user id, also checks if the caller has permission to
+            // query this user id.
+            userId =
+                    ActivityManager.handleIncomingUser(
+                            Binder.getCallingPid(),
+                            Binder.getCallingUid(),
+                            userId,
+                            /* allowAll= */ false,
+                            /* requireFull= */ false,
+                            /* name= */ "registerListener",
+                            /* callerPackage= */ null);
+
+            final long ident = Binder.clearCallingIdentity();
+            try {
+                DreamManagerService.this.registerListener(listener, userId);
+            } finally {
+                Binder.restoreCallingIdentity(ident);
+            }
+        }
+
+        @EnforcePermission(android.Manifest.permission.READ_DREAM_STATE)
+        @Override // Binder call
+        public void unregisterListener(IDreamManagerListener listener, int userId) {
+            unregisterListener_enforcePermission();
+
+            if (!dreamsSwitcher()) {
+                Slog.e(TAG, "Dreams switcher flag is not enabled, ignoring unregister request.");
+                return;
+            }
+
+            userId =
+                    ActivityManager.handleIncomingUser(
+                            Binder.getCallingPid(),
+                            Binder.getCallingUid(),
+                            userId,
+                            /* allowAll= */ false,
+                            /* requireFull= */ false,
+                            /* name= */ "unregisterListener",
+                            /* callerPackage= */ null);
+
+            final long ident = Binder.clearCallingIdentity();
+            try {
+                DreamManagerService.this.unregisterListener(listener, userId);
+            } finally {
+                Binder.restoreCallingIdentity(ident);
+            }
+        }
+
+        @EnforcePermission(android.Manifest.permission.READ_DREAM_STATE)
+        @Override // Binder call
+        public DreamPlaylist getDreamPlaylist(int userId) {
+            getDreamPlaylist_enforcePermission();
+
+            if (!dreamsSwitcher()) {
+                Slog.e(TAG, "Dreams switcher flag is not enabled, ignoring playlist request.");
+                return null;
+            }
+
+            userId =
+                    ActivityManager.handleIncomingUser(
+                            Binder.getCallingPid(),
+                            Binder.getCallingUid(),
+                            userId,
+                            /* allowAll= */ false,
+                            /* requireFull= */ false,
+                            /* name= */ "getDreamPlaylist",
+                            /* callerPackage= */ null);
+
+            final long ident = Binder.clearCallingIdentity();
+            try {
+                return getDreamPlaylistInternal(userId);
             } finally {
                 Binder.restoreCallingIdentity(ident);
             }
@@ -1483,12 +1932,12 @@ public final class DreamManagerService extends SystemService {
 
     private final class LocalService extends DreamManagerInternal {
         @Override
-        public void startDream(boolean doze, String reason) {
+        public void startDream(boolean doze, @DreamStartReason int reason) {
             startDreamInternal(doze, reason);
         }
 
         @Override
-        public void stopDream(boolean immediate, String reason) {
+        public void stopDream(boolean immediate, @DreamStopReason int reason) {
             stopDreamInternal(immediate, reason);
         }
 
@@ -1515,13 +1964,32 @@ public final class DreamManagerService extends SystemService {
         @Override
         public void registerDreamManagerStateListener(DreamManagerStateListener listener) {
             mDreamManagerStateListeners.add(listener);
-            // Initialize the listener's state.
-            listener.onKeepDreamingWhenUnpluggingChanged(shouldKeepDreamingWhenUnplugging());
         }
 
         @Override
         public void unregisterDreamManagerStateListener(DreamManagerStateListener listener) {
             mDreamManagerStateListeners.remove(listener);
+        }
+
+        @Override
+        public void registerDreamManagerPolicyListener(DreamManagerPolicyListener listener) {
+            mDreamManagerPolicyListeners.add(listener);
+            // Initialize the listener's state.
+            DreamPolicy dreamPolicy;
+            boolean shouldKeepDreaming;
+            synchronized (mLock) {
+                shouldKeepDreaming = mPolicyState.shouldKeepDreamingWhenUnplugging();
+                dreamPolicy = dreamPolicyEnabled() ? mPolicyState.getDreamPolicy() : null;
+            }
+            listener.onKeepDreamingWhenUnpluggingChanged(shouldKeepDreaming);
+            if (dreamPolicyEnabled()) {
+                listener.onDreamPolicyChanged(dreamPolicy);
+            }
+        }
+
+        @Override
+        public void unregisterDreamManagerPolicyListener(DreamManagerPolicyListener listener) {
+            mDreamManagerPolicyListeners.remove(listener);
         }
     }
 
@@ -1573,4 +2041,36 @@ public final class DreamManagerService extends SystemService {
             }
         }
     };
+
+    private final class SystemDreamComponentDeathRecipient implements IBinder.DeathRecipient {
+        @Override
+        public void binderDied() {
+            Slog.w(TAG, "System dream component client died. Clearing system dream.");
+            setSystemDreamComponentInternal(null, null);
+        }
+    }
+
+    void registerListener(IDreamManagerListener listener, int userId) {
+        mDreamPlaylistUpdater.registerListener(listener, userId);
+    }
+
+    void unregisterListener(IDreamManagerListener listener, int userId) {
+        mDreamPlaylistUpdater.unregisterListener(listener, userId);
+    }
+
+    private void notifyPlaylistChanged(int userId) {
+        notifyPlaylistChanged(userId, false /* immediate */);
+    }
+
+    private void notifyPlaylistChanged(int userId, boolean immediate) {
+        ComponentName systemDreamComponent;
+        synchronized (mLock) {
+            systemDreamComponent = mSystemDreamComponent;
+        }
+        if (immediate) {
+            mDreamPlaylistUpdater.refreshImmediately(userId, systemDreamComponent);
+        } else {
+            mDreamPlaylistUpdater.refresh(userId, systemDreamComponent);
+        }
+    }
 }

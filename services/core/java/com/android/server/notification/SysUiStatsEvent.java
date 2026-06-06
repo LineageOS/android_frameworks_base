@@ -23,7 +23,7 @@ import android.util.StatsEvent;
  */
 public class SysUiStatsEvent {
 
-    static class Builder {
+    public static class Builder {
         private final StatsEvent.Builder mBuilder;
 
         protected Builder(StatsEvent.Builder builder) {

@@ -17,6 +17,7 @@
 package android.telephony.data;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.app.Service;
@@ -38,8 +39,6 @@ import android.util.SparseArray;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.telephony.IIntegerConsumer;
-import com.android.internal.telephony.flags.FeatureFlags;
-import com.android.internal.telephony.flags.FeatureFlagsImpl;
 import com.android.internal.util.FunctionalUtils;
 import com.android.telephony.Rlog;
 
@@ -65,7 +64,6 @@ import java.util.function.Consumer;
  *         <action android:name="android.telephony.data.QualifiedNetworksService" />
  *     </intent-filter>
  * </service>
- * @hide
  */
 @SystemApi
 public abstract class QualifiedNetworksService extends Service {
@@ -83,16 +81,13 @@ public abstract class QualifiedNetworksService extends Service {
     private static final int QNS_REQUEST_NETWORK_VALIDATION                         = 7;
     private static final int QNS_RECONNECT_QUALIFIED_NETWORK                        = 8;
 
-    /** Feature flags */
-    private static final FeatureFlags sFeatureFlag = new FeatureFlagsImpl();
-
     private final HandlerThread mHandlerThread;
 
     private final QualifiedNetworksServiceHandler mHandler;
 
     private final SparseArray<NetworkAvailabilityProvider> mProviders = new SparseArray<>();
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public final IQualifiedNetworksServiceWrapper mBinder = new IQualifiedNetworksServiceWrapper();
 
@@ -211,9 +206,8 @@ public abstract class QualifiedNetworksService extends Service {
          *
          * <p> If one of the element is invalid, for example, {@link AccessNetworkType#UNKNOWN},
          * then this operation becomes a no-op.
-         *
-         * @hide
          */
+        @Hide
         public final void reconnectQualifiedNetworkType(@ApnType int apnTypes,
                 @AccessNetworkConstants.RadioAccessNetworkType int qualifiedNetworkType) {
             mHandler.obtainMessage(QNS_RECONNECT_QUALIFIED_NETWORK, mSlotIndex, apnTypes,
@@ -434,7 +428,7 @@ public abstract class QualifiedNetworksService extends Service {
     @NonNull
     public abstract NetworkAvailabilityProvider onCreateNetworkAvailabilityProvider(int slotIndex);
 
-    /** @hide */
+    @Hide
     @Override
     public IBinder onBind(Intent intent) {
         if (intent == null || !QUALIFIED_NETWORKS_SERVICE_INTERFACE.equals(intent.getAction())) {
@@ -444,14 +438,14 @@ public abstract class QualifiedNetworksService extends Service {
         return mBinder;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean onUnbind(Intent intent) {
         mHandler.obtainMessage(QNS_REMOVE_ALL_NETWORK_AVAILABILITY_PROVIDERS).sendToTarget();
         return false;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onDestroy() {
         mHandlerThread.quit();

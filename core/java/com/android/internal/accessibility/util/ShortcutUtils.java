@@ -21,7 +21,12 @@ import static android.provider.Settings.Secure.ACCESSIBILITY_BUTTON_MODE_FLOATIN
 import static android.provider.Settings.Secure.ACCESSIBILITY_BUTTON_MODE_GESTURE;
 import static android.provider.Settings.Secure.ACCESSIBILITY_BUTTON_MODE_NAVIGATION_BAR;
 
+import static com.android.internal.accessibility.AccessibilityShortcutController.BOUNCE_KEYS_COMPONENT_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.COLOR_INVERSION_COMPONENT_NAME;
 import static com.android.internal.accessibility.AccessibilityShortcutController.MAGNIFICATION_CONTROLLER_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.MOUSE_KEYS_COMPONENT_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.STICKY_KEYS_COMPONENT_NAME;
+import static com.android.internal.accessibility.AccessibilityShortcutController.SLOW_KEYS_COMPONENT_NAME;
 import static com.android.internal.accessibility.common.ShortcutConstants.AccessibilityFragmentType.INVISIBLE_TOGGLE;
 import static com.android.internal.accessibility.common.ShortcutConstants.SERVICES_SEPARATOR;
 import static com.android.internal.accessibility.common.ShortcutConstants.USER_SHORTCUT_TYPES;
@@ -29,10 +34,12 @@ import static com.android.internal.accessibility.common.ShortcutConstants.UserSh
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.GESTURE;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.HARDWARE;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.KEY_GESTURE;
+import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.QUICK_ACCESS;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.QUICK_SETTINGS;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.SOFTWARE;
+import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.TOP_ROW_KEY;
 import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.TRIPLETAP;
-import static com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType.TWOFINGER_DOUBLETAP;
+import static com.android.hardware.input.Flags.enableKeyboardA11yConfirmationDialogs;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.annotation.NonNull;
@@ -40,16 +47,21 @@ import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
 import android.content.ComponentName;
 import android.content.Context;
+import android.hardware.input.KeyGestureEvent;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.ArraySet;
 import android.util.Slog;
+import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityManager;
 
+import com.android.internal.R;
 import com.android.internal.accessibility.common.ShortcutConstants.UserShortcutType;
 
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.StringJoiner;
 
@@ -209,12 +221,12 @@ public final class ShortcutUtils {
             case GESTURE -> Settings.Secure.ACCESSIBILITY_GESTURE_TARGETS;
             case HARDWARE -> Settings.Secure.ACCESSIBILITY_SHORTCUT_TARGET_SERVICE;
             case TRIPLETAP -> Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_ENABLED;
-            case TWOFINGER_DOUBLETAP ->
-                    Settings.Secure.ACCESSIBILITY_MAGNIFICATION_TWO_FINGER_TRIPLE_TAP_ENABLED;
             case QUICK_SETTINGS -> Settings.Secure.ACCESSIBILITY_QS_TARGETS;
             case KEY_GESTURE -> Settings.Secure.ACCESSIBILITY_KEY_GESTURE_TARGETS;
-            default -> throw new IllegalArgumentException(
-                    "Unsupported user shortcut type: " + type);
+            case TOP_ROW_KEY -> Settings.Secure.ACCESSIBILITY_TOP_ROW_KEY_TARGETS;
+            case QUICK_ACCESS -> Settings.Secure.ACCESSIBILITY_QUICK_ACCESS_TARGETS;
+            default ->
+                    throw new IllegalArgumentException("Unsupported user shortcut type: " + type);
         };
     }
 
@@ -231,13 +243,32 @@ public final class ShortcutUtils {
             case Settings.Secure.ACCESSIBILITY_GESTURE_TARGETS -> GESTURE;
             case Settings.Secure.ACCESSIBILITY_QS_TARGETS -> QUICK_SETTINGS;
             case Settings.Secure.ACCESSIBILITY_SHORTCUT_TARGET_SERVICE -> HARDWARE;
-            case Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_ENABLED ->
-                    TRIPLETAP;
-            case Settings.Secure.ACCESSIBILITY_MAGNIFICATION_TWO_FINGER_TRIPLE_TAP_ENABLED ->
-                    TWOFINGER_DOUBLETAP;
+            case Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_ENABLED -> TRIPLETAP;
             case Settings.Secure.ACCESSIBILITY_KEY_GESTURE_TARGETS -> KEY_GESTURE;
-            default -> throw new IllegalArgumentException(
-                    "Unsupported user shortcut key: " + key);
+            case Settings.Secure.ACCESSIBILITY_TOP_ROW_KEY_TARGETS -> TOP_ROW_KEY;
+            case Settings.Secure.ACCESSIBILITY_QUICK_ACCESS_TARGETS -> QUICK_ACCESS;
+            default -> throw new IllegalArgumentException("Unsupported user shortcut key: " + key);
+        };
+    }
+
+    /**
+     * Returns a string resource to label the given {@link UserShortcutType}.
+     *
+     * @param type The shortcut type.
+     * @return An appropriate string resource for the type.
+     */
+    @SuppressLint("SwitchIntDef")
+    public static int typeToString(@UserShortcutType int type) {
+        return switch (type) {
+            case SOFTWARE -> R.string.accessibility_shortcut_label_button;
+            case GESTURE -> R.string.accessibility_shortcut_label_gesture;
+            case HARDWARE -> R.string.accessibility_shortcut_label_volume_keys;
+            case QUICK_SETTINGS -> R.string.accessibility_shortcut_label_quick_settings;
+            case TRIPLETAP -> R.string.accessibility_shortcut_label_triple_tap;
+            // TWOFINGER_DOUBLETAP is currently unsupported.
+            // KEY_GESTURE is not user-facing, so it has no label.
+            case TOP_ROW_KEY -> R.string.accessibility_shortcut_label_top_row_key;
+            default -> throw new IllegalStateException("Unsupported user shortcut type " + type);
         };
     }
 
@@ -308,9 +339,7 @@ public final class ShortcutUtils {
     public static Set<String> getShortcutTargetsFromSettings(
             Context context, @UserShortcutType int shortcutType, int userId) {
         final String targetKey = convertToKey(shortcutType);
-        if (Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_ENABLED.equals(targetKey)
-                || Settings.Secure.ACCESSIBILITY_MAGNIFICATION_TWO_FINGER_TRIPLE_TAP_ENABLED
-                .equals(targetKey)) {
+        if (Settings.Secure.ACCESSIBILITY_DISPLAY_MAGNIFICATION_ENABLED.equals(targetKey)) {
             boolean magnificationEnabled = Settings.Secure.getIntForUser(
                     context.getContentResolver(), targetKey, /* def= */ 0, userId) == 1;
             return magnificationEnabled ? Set.of(MAGNIFICATION_CONTROLLER_NAME)
@@ -369,5 +398,174 @@ public final class ShortcutUtils {
         }
         return Settings.Secure.putIntForUser(
                 context.getContentResolver(), ACCESSIBILITY_BUTTON_MODE, mode, userId);
+    }
+
+    /**
+     * Returns the target name for the default screen reader service.
+     * @param context Context
+     * @return the screen reader target name
+     */
+    public static String getScreenReaderTargetName(Context context) {
+        return context.getString(R.string.config_defaultAccessibilityService);
+    }
+
+    /**
+     * Returns the target name for the default select to speak service.
+     * @param context Context
+     * @return the select to speak target name
+     */
+    public static String getSelectToSpeakTargetName(Context context) {
+        return context.getString(R.string.config_defaultSelectToSpeakService);
+    }
+
+    /**
+     * Returns the target name for the default voice access service.
+     * @param context Context
+     * @return the voice access target name
+     */
+    public static String getVoiceAccessTargetName(Context context) {
+        return context.getString(R.string.config_defaultVoiceAccessService);
+    }
+
+    /**
+     * Returns the string label for the given key code. The key code must be for the single key
+     * for one of the keyboard shortcuts that toggles an assistive technology, i.e.
+     * one of: Magnification, Screen reader, Select to Speak, or Voice Access.
+     * @param context Context
+     * @param keyCode integer key code for a keyboard shortcut to toggle an assistive technology
+     * @return the string label for the key code
+     */
+    public static String getLabelFromKeyCode(Context context, int keyCode) {
+        String language =
+            context.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        if (enableKeyboardA11yConfirmationDialogs()) {
+            if (keyCode == KeyEvent.KEYCODE_3) {
+                return "3";
+            } else if (keyCode == KeyEvent.KEYCODE_4) {
+                return "4";
+            } else if (keyCode == KeyEvent.KEYCODE_5) {
+                return "5";
+            } else if (keyCode == KeyEvent.KEYCODE_6) {
+                return "6";
+            }
+        }
+        return switch (keyCode) {
+            case KeyEvent.KEYCODE_I -> "tr".equals(language) ? "\u0130" : "I";
+            case KeyEvent.KEYCODE_M -> "M";
+            case KeyEvent.KEYCODE_S -> "S";
+            case KeyEvent.KEYCODE_T -> "T";
+            case KeyEvent.KEYCODE_V -> "V";
+            default -> null;
+        };
+    }
+
+    /**
+     * Return the string key code label for the keyboard shortcut to toggle the assistive
+     * technology as denoted by the target name.
+     * @param context Context
+     * @param targetName the target name for the assistive technology
+     * @return the key code label as a string
+     */
+    public static String getKeyCodeLabelFromTarget(Context context, String targetName) {
+        return getLabelFromKeyCode(context, getKeyCodeFromTarget(context, targetName));
+    }
+
+    /**
+     * Get the target name as a string from a key gesture event associated with toggling an
+     * assistive technology.
+     * @param context Context
+     * @param event the key gesture event for toggling an assistive technology.
+     * @return the target name of the assistive technology associated with the key gesture event
+     */
+    public static String getTargetFromKeyGestureEvent(Context context, KeyGestureEvent event) {
+        // For the supported key gesture types, there is one and only one keyCode.
+        int[] keyCodes = event.getKeycodes();
+        if (keyCodes.length != 1) {
+            return null;
+        }
+        return getTargetFromKeyCode(context, keyCodes[0]);
+    }
+
+
+    private static int getKeyCodeFromTarget(Context context, String targetName) {
+        // Magnification uses the package name rather than a component name.
+        if (targetName.equals(COLOR_INVERSION_COMPONENT_NAME.flattenToString())) {
+            return KeyEvent.KEYCODE_I;
+        } else if (targetName.equals(MAGNIFICATION_CONTROLLER_NAME)) {
+            return KeyEvent.KEYCODE_M;
+        }
+
+        if (enableKeyboardA11yConfirmationDialogs()) {
+            if (targetName.equals(BOUNCE_KEYS_COMPONENT_NAME.flattenToString())) {
+                return KeyEvent.KEYCODE_3;
+            } else if (targetName.equals(MOUSE_KEYS_COMPONENT_NAME.flattenToString())) {
+                return KeyEvent.KEYCODE_4;
+            } else if (targetName.equals(STICKY_KEYS_COMPONENT_NAME.flattenToString())) {
+                return KeyEvent.KEYCODE_5;
+            } else if (targetName.equals(SLOW_KEYS_COMPONENT_NAME.flattenToString())) {
+                return KeyEvent.KEYCODE_6;
+            }
+        }
+
+        final Map<String, Integer> serviceToKeyCodeMap = new LinkedHashMap<>();
+        serviceToKeyCodeMap.put(getSelectToSpeakTargetName(context), KeyEvent.KEYCODE_S);
+        serviceToKeyCodeMap.put(getScreenReaderTargetName(context), KeyEvent.KEYCODE_T);
+        serviceToKeyCodeMap.put(getVoiceAccessTargetName(context), KeyEvent.KEYCODE_V);
+
+        for (Map.Entry<String, Integer> entry : serviceToKeyCodeMap.entrySet()) {
+            final String serviceName = entry.getKey();
+            final int keyCode = entry.getValue();
+
+            // Check if the input targetName directly matches the service name.
+            if (targetName.equals(serviceName)) {
+                return keyCode;
+            }
+
+            // If not, try to unflatten the service name and compare its flattened form
+            // with the input targetName.
+            if (!TextUtils.isEmpty(serviceName)) {
+                final ComponentName componentName = ComponentName.unflattenFromString(serviceName);
+                if (componentName != null && targetName.equals(componentName.flattenToString())) {
+                    return keyCode;
+                }
+            }
+        }
+
+        return KeyEvent.KEYCODE_UNKNOWN;
+    }
+
+    private static String getTargetFromKeyCode(Context context, int keyCode) {
+        // Magnification uses the package name rather than a component name.
+        if (keyCode == KeyEvent.KEYCODE_I) {
+            return COLOR_INVERSION_COMPONENT_NAME.flattenToString();
+        } else if (keyCode == KeyEvent.KEYCODE_M) {
+            return MAGNIFICATION_CONTROLLER_NAME;
+        }
+
+        if (enableKeyboardA11yConfirmationDialogs()) {
+            if (keyCode == KeyEvent.KEYCODE_3) {
+                return BOUNCE_KEYS_COMPONENT_NAME.flattenToString();
+            } else if (keyCode == KeyEvent.KEYCODE_4) {
+                return MOUSE_KEYS_COMPONENT_NAME.flattenToString();
+            } else if (keyCode == KeyEvent.KEYCODE_5) {
+                return STICKY_KEYS_COMPONENT_NAME.flattenToString();
+            } else if (keyCode == KeyEvent.KEYCODE_6) {
+                return SLOW_KEYS_COMPONENT_NAME.flattenToString();
+            }
+        }
+
+        String feature = switch (keyCode) {
+            case KeyEvent.KEYCODE_S ->
+                    ShortcutUtils.getSelectToSpeakTargetName(context);
+            case KeyEvent.KEYCODE_T ->
+                    ShortcutUtils.getScreenReaderTargetName(context);
+            case KeyEvent.KEYCODE_V ->
+                    ShortcutUtils.getVoiceAccessTargetName(context);
+            default -> "";
+        };
+
+        ComponentName componentName = TextUtils.isEmpty(feature)
+                ? null : ComponentName.unflattenFromString(feature);
+        return componentName != null ? componentName.flattenToString() : feature;
     }
 }

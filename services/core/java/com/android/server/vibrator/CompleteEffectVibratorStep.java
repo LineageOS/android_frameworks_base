@@ -17,7 +17,6 @@
 package com.android.server.vibrator;
 
 import android.annotation.NonNull;
-import android.os.SystemClock;
 import android.os.Trace;
 import android.os.VibrationEffect;
 import android.util.Slog;
@@ -32,11 +31,13 @@ import java.util.List;
  * vibrators count. This can turn off the vibrator or slowly ramp it down to zero amplitude.
  */
 final class CompleteEffectVibratorStep extends AbstractVibratorStep {
+    private static final int STEP_DURATION_IN_MILLIS = 5;
     private final boolean mCancelled;
 
     CompleteEffectVibratorStep(VibrationStepConductor conductor, long startTime, boolean cancelled,
             HalVibrator vibrator, long pendingVibratorOffDeadline) {
-        super(conductor, startTime, vibrator, pendingVibratorOffDeadline);
+        super(conductor, startTime, /* intendedStartTime= */ 0, vibrator,
+                pendingVibratorOffDeadline);
         mCancelled = cancelled;
     }
 
@@ -52,7 +53,7 @@ final class CompleteEffectVibratorStep extends AbstractVibratorStep {
     public List<Step> cancel() {
         if (mCancelled) {
             // Double cancelling will just turn off the vibrator right away.
-            return Arrays.asList(new TurnOffVibratorStep(conductor, SystemClock.uptimeMillis(),
+            return Arrays.asList(new TurnOffVibratorStep(conductor, conductor.clock.uptimeMillis(),
                     vibrator, /* isCleanUp= */ true));
         }
         return super.cancel();
@@ -75,7 +76,7 @@ final class CompleteEffectVibratorStep extends AbstractVibratorStep {
                 return VibrationStepConductor.EMPTY_STEP_LIST;
             }
 
-            long now = SystemClock.uptimeMillis();
+            long now = conductor.clock.uptimeMillis();
             float currentAmplitude = vibrator.getCurrentAmplitude();
             long remainingOnDuration =
                     mPendingVibratorOffDeadline - now
@@ -83,9 +84,9 @@ final class CompleteEffectVibratorStep extends AbstractVibratorStep {
             long rampDownDuration =
                     Math.min(remainingOnDuration,
                             conductor.vibrationSettings.getRampDownDuration());
-            long stepDownDuration = conductor.vibrationSettings.getRampStepDuration();
+
             if (currentAmplitude < VibrationStepConductor.RAMP_OFF_AMPLITUDE_MIN
-                    || rampDownDuration <= stepDownDuration) {
+                    || rampDownDuration <= STEP_DURATION_IN_MILLIS) {
                 // No need to ramp down the amplitude, just wait to turn it off.
                 if (mCancelled) {
                     // Vibration is completing because it was cancelled, turn off right away.
@@ -112,11 +113,12 @@ final class CompleteEffectVibratorStep extends AbstractVibratorStep {
             // turn off step will wait for the vibration completion callback and end gracefully.
             long rampOffVibratorOffDeadline =
                     mCancelled ? (now + rampDownDuration) : mPendingVibratorOffDeadline;
-            float amplitudeDelta = currentAmplitude / (rampDownDuration / stepDownDuration);
+            float amplitudeDelta =
+                    currentAmplitude / (rampDownDuration / ((float) STEP_DURATION_IN_MILLIS));
             float amplitudeTarget = currentAmplitude - amplitudeDelta;
             return Arrays.asList(
-                    new RampOffVibratorStep(conductor, startTime, amplitudeTarget, amplitudeDelta,
-                            vibrator, rampOffVibratorOffDeadline));
+                    new RampOffVibratorStep(conductor, getStartTime(), amplitudeTarget,
+                            amplitudeDelta, vibrator, rampOffVibratorOffDeadline));
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_VIBRATOR);
         }

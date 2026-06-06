@@ -659,6 +659,9 @@ void FilterClientCallbackImpl::getMediaEvent(const jobjectArray& arr, const int 
                     presentationsJObj.get());
             break;
         }
+        case DemuxFilterMediaEventExtraMetaData::Tag::noinit: {
+            break;
+        }
         default: {
             ALOGE("FilterClientCallbackImpl::getMediaEvent: unknown extraMetaData");
             break;
@@ -706,7 +709,7 @@ void FilterClientCallbackImpl::getMediaEvent(const jobjectArray& arr, const int 
     }
     uint64_t avSharedMemSize = mFilterClient->getAvSharedHandleInfo().size;
     if (mediaEvent.avMemory.fds.size() > 0 || mediaEvent.avDataId != 0 ||
-        (dataLength > 0 && (dataLength + offset) < avSharedMemSize)) {
+        (dataLength > 0 && (dataLength + offset) <= avSharedMemSize)) {
         sp<MediaEvent> mediaEventSp =
                 new MediaEvent(mFilterClient, dupFromAidl(mediaEvent.avMemory),
                                mediaEvent.avDataId, dataLength + offset, obj.get());
@@ -1410,11 +1413,12 @@ jweak JTuner::getObject() {
 }
 
 JTuner::~JTuner() {
-    if (mFeClient != nullptr) {
-        mFeClient->close();
-    }
+    // Close Demux first to implicitly detach
     if (mDemuxClient != nullptr) {
         mDemuxClient->close();
+    }
+    if (mFeClient != nullptr) {
+        mFeClient->close();
     }
     JNIEnv *env = AndroidRuntime::getJNIEnv();
 
@@ -1989,19 +1993,20 @@ Result JTuner::openDemux(jlong handle) {
 jint JTuner::close() {
     Result res = Result::SUCCESS;
 
-    if (mFeClient != nullptr) {
-        res = mFeClient->close();
-        if (res != Result::SUCCESS) {
-            return (jint)res;
-        }
-        mFeClient = nullptr;
-    }
+    // Close Demux first to implicitly detach
     if (mDemuxClient != nullptr) {
         res = mDemuxClient->close();
         if (res != Result::SUCCESS) {
             return (jint)res;
         }
         mDemuxClient = nullptr;
+    }
+    if (mFeClient != nullptr) {
+        res = mFeClient->close();
+        if (res != Result::SUCCESS) {
+            return (jint)res;
+        }
+        mFeClient = nullptr;
     }
 
     mSharedFeId = (int)Constant::INVALID_FRONTEND_ID;
@@ -2991,6 +2996,9 @@ jint JTuner::closeFrontend() {
     Result r = Result::SUCCESS;
 
     if (mFeClient != nullptr) {
+        if (mDemuxClient != nullptr) {
+            mDemuxClient->setFrontendDataSource(nullptr);
+        }
         r = mFeClient->close();
     }
     if (r == Result::SUCCESS) {
@@ -4127,8 +4135,7 @@ static DemuxFilterRecordSettings getFilterRecordSettings(JNIEnv *env, const jobj
     jint scIndexMask = env->GetIntField(settings, env->GetFieldID(clazz, "mScIndexMask", "I"));
 
     // Backward compatibility for S- apps.
-    if (scIndexType == DemuxRecordScIndexType::SC &&
-        scIndexMask > static_cast<int32_t>(DemuxScIndex::SEQUENCE)) {
+    if (scIndexType == DemuxRecordScIndexType::SC && scIndexMask >= (1 << 4)) {
         scIndexType = DemuxRecordScIndexType::SC_AVC;
     }
     DemuxFilterRecordSettings filterRecordSettings {

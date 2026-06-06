@@ -21,8 +21,8 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4811759950673118541">"Rendszer UI"</string>
     <string name="battery_low_title" msgid="5319680173344341779">"Bekapcsolja az Akkumulátorkímélő módot?"</string>
-    <string name="battery_low_description" msgid="3282977755476423966">"Az akkumulátor töltöttségi szintje <xliff:g id="PERCENTAGE">%s</xliff:g>. Az Akkumulátorkímélő mód bekapcsolja a Sötét témát, korlátozza a háttérbeli tevékenységeket, és késlelteti az értesítéseket."</string>
-    <string name="battery_low_intro" msgid="5148725009653088790">"Az Akkumulátorkímélő mód bekapcsolja a Sötét témát, korlátozza a háttérbeli tevékenységeket, és késlelteti az értesítéseket."</string>
+    <string name="battery_low_description" msgid="7848989602036547056">"Az akkumulátor töltöttségi szintje <xliff:g id="PERCENTAGE">%s</xliff:g>. Az Akkumulátorkímélő mód bekapcsolja a Sötét témát, korlátozza a háttérbeli tevékenységeket, és késlelteti az értesítéseket."</string>
+    <string name="battery_low_intro" msgid="8033783734931200690">"Az Akkumulátorkímélő mód bekapcsolja a Sötét témát, korlátozza a háttérbeli tevékenységeket, és késlelteti az értesítéseket."</string>
     <string name="battery_low_percent_format" msgid="4276661262843170964">"<xliff:g id="PERCENTAGE">%s</xliff:g> maradt"</string>
     <string name="invalid_charger_title" msgid="938685362320735167">"Nem tölthető USB-n keresztül"</string>
     <string name="invalid_charger_text" msgid="2339310107232691577">"Használja az eszközhöz kapott eredeti töltőt"</string>
@@ -36,8 +36,8 @@
     <string name="status_bar_settings_auto_rotation" msgid="8329080442278431708">"Képernyő automatikus forgatása"</string>
     <string name="usb_device_permission_prompt" msgid="4414719028369181772">"Engedélyezi a(z) <xliff:g id="APPLICATION">%1$s</xliff:g> számára, hogy hozzáférjen a következőhöz: <xliff:g id="USB_DEVICE">%2$s</xliff:g>?"</string>
     <string name="usb_device_permission_prompt_warn" msgid="2309129784984063656">"Lehetővé teszi a(z) <xliff:g id="APPLICATION">%1$s</xliff:g> alkalmazásnak, hogy hozzáférjen a következőhöz: <xliff:g id="USB_DEVICE">%2$s</xliff:g>?\nEz az alkalmazás nem rendelkezik rögzítési engedéllyel, de ezzel az USB-eszközzel képes a hangfelvételre."</string>
-    <string name="usb_audio_device_permission_prompt_title" msgid="4221351137250093451">"A(z) <xliff:g id="APPLICATION">%1$s</xliff:g> hozzáférhet ehhez: <xliff:g id="USB_DEVICE">%2$s</xliff:g>?"</string>
-    <string name="usb_audio_device_confirm_prompt_title" msgid="8828406516732985696">"Megnyitja a(z) <xliff:g id="APPLICATION">%1$s</xliff:g> appot a(z) <xliff:g id="USB_DEVICE">%2$s</xliff:g> kezeléséhez?"</string>
+    <string name="usb_audio_device_permission_prompt_title" msgid="6812876813400484157">"Engedélyezi a(z) &lt;b&gt;<xliff:g id="APPLICATION">%1$s</xliff:g>&lt;/b&gt; számára, hogy hozzáférjen a következőhöz: &lt;b&gt;<xliff:g id="USB_DEVICE">%2$s</xliff:g>’s&lt;/b&gt;?"</string>
+    <string name="usb_audio_device_confirm_prompt_title" msgid="7623364019381948073">"Megnyitja a(z) &lt;b&gt;<xliff:g id="APPLICATION">%1$s</xliff:g>&lt;/b&gt; alkalmazást a(z) &lt;b&gt;<xliff:g id="USB_DEVICE">%2$s</xliff:g>&lt;/b&gt; kezeléséhez?"</string>
     <string name="usb_audio_device_prompt_warn" msgid="2504972133361130335">"Ez az alkalmazás nem rendelkezik rögzítési engedéllyel, de ezzel az USB-eszközzel képes a hangfelvételre. Ha a(z) <xliff:g id="APPLICATION">%1$s</xliff:g> alkalmazást használja ezzel az eszközzel, előfordulhat, hogy nem hallja meg a hívásokat, értesítéseket és riasztásokat."</string>
     <string name="usb_audio_device_prompt" msgid="7944987408206252949">"Ha a(z) <xliff:g id="APPLICATION">%1$s</xliff:g> alkalmazást használja ezzel az eszközzel, előfordulhat, hogy nem hallja meg a hívásokat, értesítéseket és riasztásokat."</string>
     <string name="usb_accessory_permission_prompt" msgid="717963550388312123">"Engedélyezi a(z) <xliff:g id="APPLICATION">%1$s</xliff:g> számára, hogy hozzáférjen a következőhöz: <xliff:g id="USB_ACCESSORY">%2$s</xliff:g>?"</string>
@@ -46,6 +46,11 @@
     <string name="usb_accessory_confirm_prompt" msgid="5728408382798643421">"Megnyitja a(z) <xliff:g id="APPLICATION">%1$s</xliff:g> appot a(z) <xliff:g id="USB_ACCESSORY">%2$s</xliff:g> kezeléséhez?"</string>
     <string name="usb_accessory_uri_prompt" msgid="6756649383432542382">"A telepített alkalmazások nem működnek ezzel az USB-kiegészítővel. Bővebben: <xliff:g id="URL">%1$s</xliff:g>"</string>
     <string name="title_usb_accessory" msgid="1236358027511638648">"USB-kellék"</string>
+    <string name="usb_device_dialog_always_allow_button" msgid="7426535342650638393">"Engedélyezés mindig"</string>
+    <string name="usb_device_dialog_allow_only_this_time_button" msgid="3653881633944232491">"Csak most"</string>
+    <string name="usb_device_dialog_cancel_button" msgid="9050554648474787233">"Mégse"</string>
+    <string name="usb_device_name_unknown_with_manufacturer_name" msgid="6217499089650554523">"Ismeretlen eszköz a következőtől: <xliff:g id="MANUFACTURER_NAME">%1$s</xliff:g>"</string>
+    <string name="usb_device_name_unknown_with_vendor_id_and_product_id" msgid="7020244994973618665">"Ismeretlen eszköz [<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>]"</string>
     <string name="label_view" msgid="6815442985276363364">"Megtekintés"</string>
     <string name="always_use_device" msgid="210535878779644679">"Mindig a(z) <xliff:g id="APPLICATION">%1$s</xliff:g> nyíljon meg, ha a(z) <xliff:g id="USB_DEVICE">%2$s</xliff:g> csatlakozik"</string>
     <string name="always_use_accessory" msgid="1977225429341838444">"Mindig a(z) <xliff:g id="APPLICATION">%1$s</xliff:g> nyíljon meg, ha a(z) <xliff:g id="USB_ACCESSORY">%2$s</xliff:g> csatlakozik"</string>
@@ -55,6 +60,20 @@
     <string name="usb_debugging_allow" msgid="1722643858015321328">"Engedélyezés"</string>
     <string name="usb_debugging_secondary_user_title" msgid="7843050591380107998">"Az USB hibakeresése nem engedélyezett"</string>
     <string name="usb_debugging_secondary_user_message" msgid="1888835696965417845">"Az eszközre jelenleg bejelentkezett felhasználó nem engedélyezheti az USB-hibakeresést. A funkció használatához váltson adminisztrátor felhasználóra."</string>
+    <string name="usb_authorization_title" msgid="3332796080113535331">"Engedélyezi az USB-eszköz csatlakoztatását?"</string>
+    <string name="usb_authorization_title_multi" msgid="1966181648363433366">"Engedélyezi az USB-eszközök csatlakoztatását?"</string>
+    <string name="usb_authorization_message" msgid="1107567912094941105">"A következő eszköz csatlakozott a(z) <xliff:g id="NAME">%1$s</xliff:g> eszközéhez:"</string>
+    <string name="usb_authorization_message_multi" msgid="4867596373922923637">"A következő eszközök csatlakoztak a(z) <xliff:g id="NAME">%1$s</xliff:g> eszközéhez:"</string>
+    <string name="usb_authorization_message_untrusted" msgid="4407977362840907960">"A következő eszköz csatlakozott a(z) <xliff:g id="NAME">%1$s</xliff:g> eszközéhez. Ez az eszköz csak a bejelentkezés után lesz megbízható."</string>
+    <string name="usb_authorization_message_multi_untrusted" msgid="85055448435495205">"A következő eszközök csatlakoztak a(z) <xliff:g id="NAME">%1$s</xliff:g> eszközéhez. Ezek az eszközök csak a bejelentkezés után lesznek megbízhatók."</string>
+    <string name="usb_authorization_unknown_device" msgid="1107933381080189970">"Ismeretlen termék (<xliff:g id="VENDOR_ID">%1$04X</xliff:g>:<xliff:g id="PRODUCT_ID">%2$04X</xliff:g>)"</string>
+    <string name="usb_authorization_allow" msgid="5517449937301874244">"Engedélyezés"</string>
+    <string name="usb_authorization_deny" msgid="8156333001876101456">"Tiltás"</string>
+    <string name="hid_permission_dialog_title" msgid="2664231493894747045">"Engedélyezi a(z) <xliff:g id="APP_NAME">%1$s</xliff:g> számára a humán interfészeszközhöz (HID) való hozzáférést?"</string>
+    <string name="hid_permission_dialog_message" msgid="5712410833213763837">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> közvetlen hozzáférést igényel a következő HID-hez. Győződjön meg arról, hogy megbízik ebben az alkalmazásban. Ne feledje, hogy egyszerre csak egy app férhet hozzá a HID-hez."</string>
+    <string name="hid_permission_dialog_deny" msgid="6343428946430584059">"Elutasítás"</string>
+    <string name="hid_permission_dialog_only_this_time" msgid="3385646393434879665">"Csak most"</string>
+    <string name="hid_permission_dialog_always_allow" msgid="1379749020775636064">"Engedélyezés mindig"</string>
     <string name="hdmi_cec_set_menu_language_title" msgid="1259765420091503742">"Kívánja <xliff:g id="LANGUAGE">%1$s</xliff:g> nyelvre módosítani a rendszer nyelvét?"</string>
     <string name="hdmi_cec_set_menu_language_description" msgid="8176716678074126619">"Egy másik eszköz a rendszer nyelvének módosítását kéri"</string>
     <string name="hdmi_cec_set_menu_language_accept" msgid="2513689457281009578">"Nyelvmódosítás"</string>
@@ -67,7 +86,6 @@
     <string name="wifi_debugging_allow" msgid="4573224609684957886">"Engedélyezés"</string>
     <string name="wifi_debugging_secondary_user_title" msgid="2493201475880517725">"A vezeték nélküli hibakeresés nem engedélyezett"</string>
     <string name="wifi_debugging_secondary_user_message" msgid="9085779370142222881">"Az eszközre jelenleg bejelentkezett felhasználó nem engedélyezheti a vezeték nélküli hibakeresést. A funkció használatához váltson adminisztrátor felhasználóra."</string>
-    <string name="change_connected_wifi_text" msgid="6346095920396568246">"Ezt a beállítást a bejelentkezés után módosíthatja"</string>
     <string name="usb_contaminant_title" msgid="894052515034594113">"USB-port letiltva"</string>
     <string name="usb_contaminant_message" msgid="7730476585174719805">"Az eszköz folyadéktól és szennyeződésektől való megóvása érdekében az USB-portot letiltottuk, így az nem észleli a kiegészítőket.\n\nÉrtesítést küldünk, amikor ismét rendben használhatja az USB-portot."</string>
     <string name="usb_port_enabled" msgid="531823867664717018">"Az USB-csatlakozó számára engedélyezve van a töltők és más tartozékok észlelése"</string>
@@ -81,12 +99,18 @@
     <string name="screenshot_saving_private_profile" msgid="8934706048497093297">"Képernyőkép mentése a privát területre"</string>
     <string name="screenshot_saved_title" msgid="8893267638659083153">"A képernyőkép mentése sikerült"</string>
     <string name="screenshot_failed_title" msgid="3259148215671936891">"Nem sikerült a képernyőkép mentése"</string>
+    <string name="screenshot_save_to" msgid="3294574417295882864">"Mentés ide:"</string>
+    <string name="screenshot_select_folder" msgid="4770537414396025502">"Mappa kijelölése"</string>
+    <string name="screenshot_custom_uri_save_fail_title" msgid="1584124511048051054">"Mentve a következő mappába: %1$s"</string>
+    <string name="screenshot_custom_uri_save_fail_message" msgid="8548656555271518389">"Hiba történt. Nem lehet menteni a(z) „%1$s” mappába."</string>
     <string name="screenshot_failed_external_display_indication" msgid="6555673132061101936">"Külső kijelző"</string>
     <string name="screenshot_failed_to_save_user_locked_text" msgid="6156607948256936920">"Az eszközt fel kell oldani a képernyőkép mentése előtt"</string>
     <string name="screenshot_failed_to_save_unknown_text" msgid="1506621600548684129">"Próbálja meg újra elkészíteni a képernyőképet"</string>
     <string name="screenshot_failed_to_save_text" msgid="7232739948999195960">"Nem lehetséges a képernyőkép mentése"</string>
     <string name="screenshot_failed_to_capture_text" msgid="7818288545874407451">"Az alkalmazás vagy az Ön szervezete nem engedélyezi képernyőkép készítését"</string>
     <string name="screenshot_blocked_by_admin" msgid="5486757604822795797">"A képernyőkép készítésének lehetőségét a rendszergazda letiltotta"</string>
+    <string name="screenshot_copy_label" msgid="3551237076438128722">"Másolás"</string>
+    <string name="screenshot_copy_description" msgid="2857172429942249976">"Képernyőkép másolása a vágólapra"</string>
     <string name="screenshot_edit_label" msgid="8754981973544133050">"Szerkesztés"</string>
     <string name="screenshot_edit_description" msgid="3333092254706788906">"Képernyőkép szerkesztése"</string>
     <string name="screenshot_share_label" msgid="1653061117238861559">"Megosztás"</string>
@@ -94,6 +118,8 @@
     <string name="screenshot_scroll_label" msgid="2930198809899329367">"Több rögzítése"</string>
     <string name="screenshot_dismiss_description" msgid="4702341245899508786">"Képernyőkép elvetése"</string>
     <string name="screenshot_dismiss_work_profile" msgid="3101530842987697045">"Munkaprofil üzenetének elvetése"</string>
+    <string name="screenshot_open_in_folder_label" msgid="7030308792263959983">"Megtekintés"</string>
+    <string name="screenshot_open_in_folder_description" msgid="6414208224523034449">"Képernyőkép megtekintése a Files alkalmazásban"</string>
     <string name="screenshot_preview_description" msgid="7606510140714080474">"Képernyőkép előnézete"</string>
     <string name="screenshot_top_boundary_pct" msgid="2520148599096479332">"Felső rész <xliff:g id="PERCENT">%1$d</xliff:g> százaléka"</string>
     <string name="screenshot_bottom_boundary_pct" msgid="3880821519814946478">"Alsó rész <xliff:g id="PERCENT">%1$d</xliff:g> százaléka"</string>
@@ -129,6 +155,8 @@
     <string name="screenrecord_ongoing_screen_and_audio" msgid="5351133763125180920">"Kép és hang rögzítése folyamatban"</string>
     <string name="screenrecord_taps_label" msgid="1595690528298857649">"A képernyőn végzett érintések mutatása"</string>
     <string name="screenrecord_stop_label" msgid="72699670052087989">"Leállítás"</string>
+    <string name="screenrecord_stop_description" msgid="4656717003438764637">"Felvétel leállítása"</string>
+    <string name="screenrecord_start_description" msgid="8173864933793754995">"Felvétel indítása"</string>
     <string name="screenrecord_share_label" msgid="5025590804030086930">"Megosztás"</string>
     <string name="screenrecord_save_title" msgid="1886652605520893850">"Képernyőfelvétel elmentve"</string>
     <string name="screenrecord_save_text" msgid="3008973099800840163">"Koppintson a megtekintéshez"</string>
@@ -138,20 +166,92 @@
     <string name="screenrecord_stop_dialog_message" msgid="6262768207331626817">"Jelenleg a teljes képernyőről felvételt készít"</string>
     <string name="screenrecord_stop_dialog_message_specific_app" msgid="5995770227684523244">"Jelenleg a következőről készít felvételt: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="screenrecord_stop_dialog_button" msgid="2883812564938194350">"Felvétel leállítása"</string>
-    <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Eszköz hangjának rögzítése"</string>
-    <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Mikrofon általi hangrögzítés"</string>
+    <string name="screen_record_entire_screen" msgid="66944996337928170">"Teljes képernyő"</string>
+    <string name="screen_record_single_app" msgid="7355880948574569290">"Egyetlen alkalmazás"</string>
+    <string name="screen_record_single_app_hint" msgid="8404332826093639170">"Rögzíteni kívánt alkalmazás"</string>
+    <string name="screen_record_single_app_no_recents" msgid="1023249803854209330">"Egyetlen app (a választáshoz nyisson meg egy appot)"</string>
+    <string name="screen_record_record_device_audio_label" msgid="5363057443124085198">"Eszközhang rögzítése"</string>
+    <string name="screen_record_record_microphone_label" msgid="4685753707185662381">"Mikrofonos hangrögzítés"</string>
+    <string name="screen_record_record_audio_during_recording_warning" msgid="1240590393919102946">"Felvétel közben nem módosíthatók a hangbeállítások"</string>
+    <string name="screen_record_should_show_camera_label" msgid="159628971484931357">"Szelfikamera megjelenítése"</string>
     <string name="screen_record_should_show_touches_label" msgid="2203962566795833783">"Érintések megjelenítése"</string>
-    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Válassza ki a felvenni kívánt alkalmazást"</string>
+    <string name="screen_record_capture_target_choose_app" msgid="3524481083640900931">"Válassza ki a rögzíteni kívánt alkalmazást"</string>
+    <string name="screen_record_accessibility_label_show_next" msgid="6733148530962728100">"Következő mutatása"</string>
+    <string name="screen_record_accessibility_label_show_previous" msgid="5202414285722078012">"Előző mutatása"</string>
+    <string name="screen_record_settings" msgid="2377267679200139285">"Képernyőrögzítés beállításai"</string>
+    <string name="screen_record_markup" msgid="5583986085046693669">"Jelölés"</string>
+    <string name="screen_record_color_picker" msgid="6732567862106107021">"Színválasztó"</string>
     <string name="screen_record_video_saved" msgid="1345283626390232282">"Videó mentve"</string>
-    <string name="screen_record_retake" msgid="3846643688365398450">"Új felvétel"</string>
+    <string name="screen_record_video_deleted" msgid="30786214839944540">"Videó törölve"</string>
+    <string name="screen_record_undo" msgid="7942716736019800870">"Visszavonás"</string>
+    <string name="screen_record_take_another" msgid="5877933424208100617">"Új"</string>
     <string name="screen_record_edit" msgid="8733014191240769309">"Szerkesztés"</string>
-    <string name="screen_record_delete" msgid="1023421937978254537">"Törlés"</string>
+    <string name="screen_record_delete_dialog_title" msgid="5868561491974057044">"Törli ezt a felvételt?"</string>
+    <string name="screen_record_delete_dialog_content" msgid="2610040845214024496">"A felvétel törlésével véglegesen törli a videofájlt az eszközről."</string>
+    <string name="screen_record_play" msgid="4732544724679889445">"Lejátszás"</string>
+    <string name="screen_record_pause" msgid="1715012292444967776">"Szüneteltetés"</string>
+    <string name="screen_record_mute" msgid="8111682249858638168">"Némítás"</string>
+    <string name="screen_record_unmute" msgid="2207912659365156472">"Némítás feloldása"</string>
+    <string name="screen_record_video_preview_elapsed_time_a11y_template" formatted="false" msgid="969599623785875798">"<xliff:g id="ELAPSED_TIME">%1$s</xliff:g> ennyiből: <xliff:g id="DURATION">%2$s</xliff:g>."</string>
+    <string name="screen_record_selfie_hint" msgid="7176948583444196453">"A szelfi módosításához csippentsen, húzza és koppintson"</string>
+    <string name="screen_capture_blocked_by_admin" msgid="1751756953683506644">"A képernyőfelvételt letiltotta a rendszergazda"</string>
     <string name="screen_capture_fullscreen_screenshot_button" msgid="3173749413928507877">"Képernyőkép készítése a teljes képernyőről"</string>
+    <string name="screen_capture_fullscreen_record_button" msgid="5697594296042198690">"Teljes képernyő rögzítése"</string>
     <string name="screen_capture_region_selection_button" msgid="515608875142444130">"Képernyőkép készítése a kijelölt területről"</string>
+    <string name="screen_capture_record_region_selection_button" msgid="3699353194755563053">"Kijelölt terület rögzítése"</string>
     <string name="screen_capture_toolbar_screenshot_button" msgid="5676585348709494125">"Képernyőkép"</string>
     <string name="screen_capture_toolbar_record_button" msgid="7533814143351870339">"Rögzítés"</string>
+    <string name="screen_capture_region_box_top_left_handle_description" msgid="3619310281612042126">"Bal felső fogópont – átméretezheti a nyílbillentyűkkel"</string>
+    <string name="screen_capture_region_box_top_right_handle_description" msgid="7732373569053287436">"Jobb felső fogópont – átméretezheti a nyílbillentyűkkel"</string>
+    <string name="screen_capture_region_box_bottom_right_handle_description" msgid="5444943380877006881">"Jobb alsó fogópont – átméretezheti a nyílbillentyűkkel"</string>
+    <string name="screen_capture_region_box_bottom_left_handle_description" msgid="6095764656409143184">"Bal alsó fogópont – átméretezheti a nyílbillentyűkkel"</string>
     <string name="screen_share_toolbar_share_button" msgid="9182050596136815833">"Megosztás"</string>
+    <string name="screen_share_no_select_app_thumbnail" msgid="1886183147809224215">"Válassza ki a megosztandó appablakot"</string>
+    <string name="screen_share_no_select_tab_thumbnail" msgid="677801966729809584">"Válassza ki a megosztandó lapot"</string>
+    <string name="screen_share_no_select_display_thumbnail" msgid="4351422134286332559">"Válassza ki a megosztandó kijelzőt"</string>
+    <string name="screen_share_audio_sharing_text" msgid="7829391478284315787">"Hang megosztása"</string>
+    <string name="screen_share_app_window_sharing_title" msgid="2063554880747318383">"Alkalmazásablak megosztása"</string>
+    <string name="screen_share_app_window_sharing_title_with_hint" msgid="1247855540622401923">"Alkalmazásablak megosztása a következővel: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="screen_share_tab_sharing_title" msgid="1178046793832072728">"Lap megosztása"</string>
+    <string name="screen_share_tab_sharing_title_with_hint" msgid="2360537125593420651">"Lap megosztása a következővel: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="screen_share_entire_screen_sharing_title" msgid="9093580141248337998">"A teljes képernyő megosztása"</string>
+    <string name="screen_share_entire_screen_sharing_title_with_hint" msgid="5299475821206029589">"A teljes képernyő megosztása a következővel: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="screen_share_disclaimer_app_sharing" msgid="1839029004749224549">"Alkalmazás megosztása közben az adott appban megjelenített vagy lejátszott minden tartalom látható a(z) <xliff:g id="APP_NAME">%1$s</xliff:g> számára. Legyen elővigyázatos a bizalmas információkkal."</string>
+    <string name="screen_share_disclaimer_tab_sharing" msgid="3811486274577713101">"Lap megosztása közben a lapon lévő összes tartalom látható a(z) <xliff:g id="APP_NAME">%1$s</xliff:g> számára. Legyen elővigyázatos a bizalmas információkkal."</string>
+    <string name="screen_share_disclaimer_full_screen_sharing" msgid="5173795016606926338">"A teljes képernyő megosztása közben a képernyő teljes tartalma látható lesz a(z) <xliff:g id="APP_NAME">%1$s</xliff:g> számára. Legyen elővigyázatos a bizalmas információkkal."</string>
+    <string name="screen_share_a11y_announcement" msgid="8938007210094494367">"Válassza ki a megosztani kívánt tartalmat. Válasszon lapot, alkalmazást vagy teljes képernyőt. Ezután nyomja meg a Megosztás gombot."</string>
+    <string name="screen_share_cancel_announcement" msgid="5940879227647436383">"A képernyőmegosztás kezdeményezése befejeződött. A képernyő nincs megosztva senkivel."</string>
+    <string name="screen_share_a11y_sharing_app" msgid="3445421300603336524">"Most megosztott alkalmazás: <xliff:g id="APP_NAME">%1$s</xliff:g>. A megosztás leállításához használja az adatvédelmi jelzőt."</string>
+    <string name="screen_share_a11y_sharing_tab" msgid="2963542572740628746">"Most megosztott lap: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. A megosztás leállításához használja az adatvédelmi jelzőt."</string>
+    <string name="screen_share_a11y_sharing_display" msgid="5919924998949424031">"Most megosztott kijelző: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. A megosztás leállításához használja az adatvédelmi jelzőt."</string>
+    <string name="screen_share_a11y_stopped_sharing_app" msgid="6928492106881188404">"Az alkalmazás megosztása leállítva: <xliff:g id="APP_NAME">%1$s</xliff:g>. A képernyő nincs megosztva senkivel."</string>
+    <string name="screen_share_a11y_stopped_sharing_tab" msgid="5929089339684027985">"A lap megosztása leállítva: <xliff:g id="TAB_TITLE">%1$s</xliff:g>. A képernyő nincs megosztva senkivel."</string>
+    <string name="screen_share_a11y_stopped_sharing_display" msgid="121502117308433983">"A kijelző megosztása leállítva: <xliff:g id="DISPLAY_NAME">%1$s</xliff:g>. A képernyő nincs megosztva senkivel."</string>
+    <string name="screen_capture_toolbar_app_window_button_screenshot_a11y" msgid="1357560392667941303">"Képernyőkép készítése az ablakról"</string>
+    <string name="screen_capture_toolbar_app_window_button_record_a11y" msgid="8984966592912823394">"Felvétel készítése az ablakról"</string>
+    <string name="screen_capture_toolbar_region_button_screenshot_a11y" msgid="2102262602357521192">"Képernyőkép készítése a kijelölt területről"</string>
+    <string name="screen_capture_toolbar_region_button_record_a11y" msgid="6829009792885846867">"Kijelölt terület rögzítése"</string>
+    <string name="screen_capture_toolbar_fullscreen_button_screenshot_a11y" msgid="8699983355979869210">"Képernyőkép készítése a teljes képernyőről"</string>
+    <string name="screen_capture_toolbar_fullscreen_button_record_a11y" msgid="852148867883959158">"Teljes képernyő rögzítése"</string>
+    <string name="screen_capture_toolbar_settings_button_a11y" msgid="8014446956996739704">"Képernyőfelvétel beállításai"</string>
+    <string name="screen_capture_post_recording_shelf_share_button_a11y" msgid="2907313384921655711">"Képernyőfelvétel megosztása"</string>
+    <string name="screen_capture_post_recording_shelf_folder_button_a11y" msgid="4217075254383938093">"Képernyőfelvétel megnyitása a fájlkezelőben"</string>
+    <string name="screen_capture_post_recording_shelf_delete_button_a11y" msgid="8519897681775354217">"Képernyőfelvétel törlése"</string>
+    <string name="screen_capture_post_recording_shelf_thumbnail_a11y" msgid="4764732838982357845">"Képernyőrögzítés megnyitása a megtekintő alkalmazásban"</string>
+    <string name="screenshot_delete_description" msgid="6845188997168251451">"Képernyőkép törlése"</string>
+    <string name="screenshot_delete_dialog_title" msgid="1188666525283994612">"Törli ezt a képernyőképet?"</string>
+    <string name="screenshot_delete_dialog_content" msgid="280984635646204060">"A képernyőkép törlésével véglegesen törli a képfájlt az eszközről."</string>
+    <string name="screenshot_deleted" msgid="1965217053242827255">"Képernyőkép törölve"</string>
+    <string name="screen_capture_show_clicks_and_keys" msgid="2151690554364148717">"Kattintások és billentyűparancsok mutatása"</string>
+    <string name="screen_capture_device_audio" msgid="1537290197773737349">"Eszköz hangja"</string>
+    <string name="screen_capture_microphone_audio" msgid="1698835678818747741">"Mikrofon"</string>
+    <string name="screen_capture_front_camera" msgid="1214647538302639358">"Előlapi kamera"</string>
     <string name="screen_capture_region_dimensions" msgid="2317064050253056256">"<xliff:g id="WIDTH">%1$d</xliff:g> × <xliff:g id="HEIGHT">%2$d</xliff:g>"</string>
+    <string name="screen_capture_a11y_toolbar_radio_button_action" msgid="978101981178584140">"kiválasztás"</string>
+    <string name="screen_capture_a11y_settings_menu_expanded" msgid="3063066229912137755">"Menü kibontva"</string>
+    <string name="screen_capture_a11y_settings_menu_collapsed" msgid="3669791857195646127">"Menü összecsukva"</string>
+    <string name="screen_share_privacy_indicator_stop_sharing" msgid="2297045039651417274">"Megosztás leállítása"</string>
+    <string name="share_screen_privacy_indicator_accessibility_label" msgid="8748931450480306816">"A képernyőmegosztás be van kapcsolva. A megosztás leállításához használja az adatvédelmi jelzőt."</string>
     <string name="share_to_app_chip_accessibility_label" msgid="4210256229976947065">"Képernyő megosztása…"</string>
     <string name="share_to_app_chip_accessibility_label_generic" msgid="5517431657924536133">"Tartalom megosztása…"</string>
     <string name="share_to_app_stop_dialog_title" msgid="9212915050910250438">"Leállítja a képernyőmegosztást?"</string>
@@ -176,12 +276,16 @@
     <string name="issuerecord_title" msgid="286627115110121849">"Problémafelvevő"</string>
     <string name="issuerecord_background_processing_label" msgid="1666840264959336876">"Problémafelvétel feldolgozása…"</string>
     <string name="issuerecord_channel_description" msgid="6142326363431474632">"Folyamatban lévő értesítés egy problémagyűjtési munkamenethez"</string>
+    <string name="issuerecord_channel_name" msgid="7830269103125537238">"Probléma rögzítése"</string>
     <string name="issuerecord_ongoing_screen_only" msgid="6248206059935015722">"Probléma rögzítése folyamatban…"</string>
     <string name="issuerecord_share_label" msgid="3992657993619876199">"Megosztás"</string>
+    <string name="issuerecord_stop_label" msgid="4593361841524698365">"Leállítás"</string>
     <string name="issuerecord_save_title" msgid="4161043023696751591">"Problémafelvétel mentve"</string>
     <string name="issuerecord_save_text" msgid="1205985304551521495">"Koppintson a megtekintéshez"</string>
     <string name="issuerecord_save_error" msgid="6913040083446722726">"Hiba történt a problémafelvétel mentésekor"</string>
     <string name="issuerecord_start_error" msgid="3402782952722871190">"Hiba történt a problémafelvétel elindításakor"</string>
+    <string name="issuerecord_trace_only_title" msgid="1003179172530595027">"Rendszerkövetés rögzítése folyamatban"</string>
+    <string name="issuerecord_trace_only_text" msgid="7313083086564747669">"Probléma rögzítése folyamatban"</string>
     <string name="immersive_cling_title" msgid="8372056499315585941">"Megtekintése teljes képernyőn"</string>
     <string name="immersive_cling_description" msgid="2717426731830851921">"A kilépéshez csúsztasson gyorsan lefelé a képernyő tetejéről."</string>
     <string name="immersive_cling_positive" msgid="3076681691468978568">"Értem"</string>
@@ -199,10 +303,10 @@
     <string name="accessibility_unlock_button" msgid="3613812140816244310">"Feloldva"</string>
     <string name="accessibility_lock_icon" msgid="661492842417875775">"Az eszköz zárolva van"</string>
     <string name="accessibility_confirm_biometric_auth_to_unlock" msgid="1600162805010332470">"Megerősítés és eszközfeloldás"</string>
-    <string name="accessibility_retry_face_auth" msgid="3018310877303150273">"Arcalapú feloldás újra"</string>
     <string name="accessibility_scanning_face" msgid="3093828357921541387">"Arc keresése"</string>
     <string name="accessibility_send_smart_reply" msgid="8885032190442015141">"Küldés"</string>
     <string name="cancel" msgid="1089011503403416730">"Mégse"</string>
+    <string name="delete" msgid="935459247708791140">"Törlés"</string>
     <string name="biometric_dialog_logo" msgid="7681107853070774595">"Alkalmazás emblémája"</string>
     <string name="biometric_dialog_confirm" msgid="2005978443007344895">"Megerősítés"</string>
     <string name="biometric_dialog_try_again" msgid="8575345628117768844">"Újrapróbálkozás"</string>
@@ -212,24 +316,17 @@
     <string name="biometric_dialog_face_icon_description_authenticated" msgid="2242167416140740920">"Arc hitelesítve"</string>
     <string name="biometric_dialog_face_icon_description_confirmed" msgid="7918067993953940778">"Megerősítve"</string>
     <string name="biometric_dialog_tap_confirm" msgid="9166350738859143358">"Koppintson a Megerősítés lehetőségre"</string>
-    <string name="biometric_dialog_tap_confirm_with_face" msgid="2378151312221818694">"Zárolás arccal feloldva"</string>
-    <string name="biometric_dialog_tap_confirm_with_face_alt_1" msgid="439152621640507113">"Zárolás arccal feloldva. Koppintson a folytatáshoz."</string>
     <string name="biometric_dialog_tap_confirm_with_face_alt_2" msgid="8586608186457385108">"Arc felismerve. Koppintson a folytatáshoz."</string>
     <string name="biometric_dialog_tap_confirm_with_face_alt_3" msgid="2192670471930606539">"Arc felismerve. A folytatáshoz koppintson a Feloldásra."</string>
-    <string name="biometric_dialog_tap_confirm_with_face_sfps" msgid="2499213248903257928">"Zárolás arccal feloldva. Koppintson a folytatáshoz."</string>
     <string name="biometric_dialog_authenticated" msgid="7337147327545272484">"Hitelesítve"</string>
     <string name="biometric_dialog_cancel_authentication" msgid="981316588773442637">"Hitelesítés megszakítása"</string>
     <string name="biometric_dialog_content_view_more_options_button" msgid="2663810393874865475">"További lehetőségek"</string>
-    <!-- no translation found for biometric_dialog_fallback_title (2337887849267443214) -->
-    <skip />
+    <string name="biometric_dialog_fallback_title" msgid="2337887849267443214">"Igazolás más módon"</string>
     <string name="biometric_dialog_fallback_button" msgid="7808939083554391449">"Igazolás más módon"</string>
     <string name="biometric_dialog_manage_identity_check" msgid="6283423571297422689">"Személyazonosság-ellenőrzés kezelése"</string>
-    <!-- no translation found for biometric_dialog_identity_check_footer_link_text (5445804502968287214) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_identity_check_footer (4176895548458429932) -->
-    <skip />
-    <!-- no translation found for biometric_dialog_identity_check_watch_ranging (2994378079915744485) -->
-    <skip />
+    <string name="biometric_dialog_identity_check_footer_link_text" msgid="5445804502968287214">"További információ a Személyazonosság-ellenőrzésről"</string>
+    <string name="biometric_dialog_identity_check_footer" msgid="4176895548458429932">"A Személyazonosság-ellenőrzés be van kapcsolva, ezért csak ujjlenyomatával vagy arcával tudja igazolni a személyazonosságát. %1$s"</string>
+    <string name="biometric_dialog_identity_check_watch_ranging" msgid="2994378079915744485">"Kockázat felmérése…"</string>
     <string name="biometric_dialog_unavailable" msgid="8242160331783709764">"Nem áll rendelkezésre"</string>
     <string name="biometric_dialog_use_pin" msgid="8385294115283000709">"PIN-kód használata"</string>
     <string name="biometric_dialog_use_pattern" msgid="2315593393167211194">"Minta használata"</string>
@@ -265,11 +362,6 @@
     <string name="fingerprint_re_enroll_dialog_content" msgid="4866561176695984879">"A Feloldás ujjlenyomattal funkció újbóli beállításához a rendszer törli majd jelenlegi ujjlenyomatképeit és -modelljeit.\n\nTörlésüket követően újból be kell állítania a Feloldás ujjlenyomattal funkciót ahhoz, hogy ujjlenyomatával oldhassa fel telefonja zárolását, illetve igazolhassa személyazonosságát."</string>
     <string name="fingerprint_re_enroll_dialog_content_singular" msgid="3083663339787381218">"A Feloldás ujjlenyomattal funkció újbóli beállításához a rendszer törli majd jelenlegi ujjlenyomatképeit és -modelljeit.\n\nTörlésüket követően újból be kell állítania a Feloldás ujjlenyomattal funkciót ahhoz, hogy ujjlenyomatával oldhassa fel telefonja zárolását, illetve igazolhassa személyazonosságát."</string>
     <string name="fingerprint_reenroll_failure_dialog_content" msgid="4733768492747300666">"Nem sikerült beállítani a Feloldás ujjlenyomattal funkciót. Próbálkozzon újra a Beállításokban."</string>
-    <string name="face_re_enroll_notification_title" msgid="1850838867718410520">"Állítsa be újra az Arcalapú feloldást"</string>
-    <string name="face_re_enroll_notification_name" msgid="7384545252206120659">"Arcalapú feloldás"</string>
-    <string name="face_re_enroll_dialog_title" msgid="6392173708176069994">"Az Arcalapú feloldás beállítása"</string>
-    <string name="face_re_enroll_dialog_content" msgid="7353502359464038511">"Az Arcalapú feloldás újbóli beállításához a rendszer törli majd arcmodelljét.\n\nA funkciót újból be kell állítania ahhoz, hogy arca segítségével tudja feloldani telefonja zárolását."</string>
-    <string name="face_reenroll_failure_dialog_content" msgid="7073947334397236935">"Nem sikerült beállítani az arcalapú feloldást. Próbálkozzon újra a Beállításokban."</string>
     <string name="fingerprint_dialog_touch_sensor" msgid="2817887108047658975">"Érintse meg az ujjlenyomat-érzékelőt"</string>
     <string name="fingerprint_dialog_authenticated_confirmation" msgid="1603899612957562862">"A folytatáshoz koppintson a Feloldás ikonra"</string>
     <string name="fingerprint_dialog_use_fingerprint_instead" msgid="5542430577183894219">"Sikertelen arcfelismerés. Használjon ujjlenyomatot."</string>
@@ -277,7 +369,6 @@
     <skip />
     <string name="keyguard_face_failed" msgid="2346762871330729634">"Sikertelen arcfelismerés"</string>
     <string name="keyguard_suggest_fingerprint" msgid="8742015961962702960">"Használjon ujjlenyomatot"</string>
-    <string name="keyguard_face_unlock_unavailable" msgid="1581949044193418736">"Nem áll rendelkezésre az Arcalapú feloldás"</string>
     <string name="accessibility_bluetooth_connected" msgid="4745196874551115205">"Bluetooth csatlakoztatva."</string>
     <string name="accessibility_bluetooth_device_icon" msgid="9163840051642587982">"Bluetooth-eszköz ikon"</string>
     <string name="accessibility_bluetooth_device_settings_gear" msgid="3314916468105272540">"Kattintson az eszköz beállításainak megadásához"</string>
@@ -291,8 +382,6 @@
     <string name="accessibility_cast_name" msgid="7344437925388773685">"Csatlakozva a következőhöz: <xliff:g id="CAST">%s</xliff:g>."</string>
     <string name="accessibility_expand_group" msgid="521237935987978624">"Csoport kibontása."</string>
     <string name="accessibility_collapse_group" msgid="1842704016768329517">"Csoport összecsukása."</string>
-    <string name="accessibility_add_device_to_group" msgid="5446422960697860806">"Eszköz hozzáadása csoporthoz."</string>
-    <string name="accessibility_remove_device_from_group" msgid="3114694270949142228">"Eszköz eltávolítása csoportból."</string>
     <string name="accessibility_add_device_to_group_with_name" msgid="1042306202917036858">"<xliff:g id="DEVICE_NAME">%s</xliff:g> hozzáadása a csoporthoz."</string>
     <string name="accessibility_remove_device_from_group_with_name" msgid="5582015497111561027">"<xliff:g id="DEVICE_NAME">%s</xliff:g> eltávolítása a csoportból."</string>
     <string name="accessibility_open_application" msgid="1749126077501259712">"Alkalmazás megnyitása."</string>
@@ -333,6 +422,9 @@
     <string name="accessibility_camera_in_use" msgid="1090160655874262911">"A kamera használatban van"</string>
     <string name="accessibility_microphone_in_use" msgid="1921058214238108340">"A mikrofon használatban van"</string>
     <string name="accessibility_camera_and_microphone_in_use" msgid="1250516397875447442">"A kamera és a mikrofon használatban van"</string>
+    <string name="accessibility_camera_and_screen_sharing_in_use" msgid="3687871954619380131">"A kamera használatban van. A képernyőmegosztás be van kapcsolva."</string>
+    <string name="accessibility_microphone_and_screen_sharing_in_use" msgid="199347125954793363">"A mikrofon használatban van. A képernyőmegosztás be van kapcsolva."</string>
+    <string name="accessibility_camera_microphone_and_screen_sharing_in_use" msgid="8195583347121834595">"A kamera és a mikrofon használatban van. A képernyőmegosztás be van kapcsolva."</string>
     <string name="data_usage_disabled_dialog_mobile_title" msgid="2286843518689837719">"Mobiladatok szüneteltetve"</string>
     <string name="data_usage_disabled_dialog_title" msgid="9131615296036724838">"Az adatforgalom szünetel"</string>
     <string name="data_usage_disabled_dialog" msgid="7933201635215099780">"Elérte a beállított adatkorlátot. A továbbiakban nem használ mobiladat-forgalmat.\n\nHa a folytatást választja, szolgáltatója adathasználati díjat számíthat fel."</string>
@@ -340,6 +432,15 @@
     <string name="accessibility_location_active" msgid="2845747916764660369">"Aktív helylekérések"</string>
     <string name="accessibility_sensors_off_active" msgid="2619725434618911551">"Az Érzékelők kikapcsolva kártya aktív"</string>
     <string name="accessibility_clear_all" msgid="970525598287244592">"Minden értesítés törlése"</string>
+    <string name="accessibility_notification_bell" msgid="7149451526721220526">"Értesítések"</string>
+    <string name="accessibility_status_bar_assistant_icon" msgid="1174898709836451013">"Segéd"</string>
+    <string name="accessibility_status_bar_input_method_indicator" msgid="4911669064186093506">"Billentyűzet"</string>
+    <string name="select_input_method" msgid="1137838146207658135">"Beviteli mód kiválasztása"</string>
+    <string name="input_method_switcher_title_large_screen" msgid="8490419050265486980">"Billentyűzet"</string>
+    <string name="input_method_switcher_settings_button" msgid="3914735499665986147">"Beállítások"</string>
+    <string name="input_method_language_settings" msgid="2531170493765267496">"Nyelvi beállítások"</string>
+    <string name="input_method_switcher_select_item" msgid="5370389660346295303">"kiválasztás"</string>
+    <string name="input_method_switcher_dismiss" msgid="6026386403345712616">"elvetés"</string>
     <string name="notification_group_overflow_indicator" msgid="7605120293801012648">"+ <xliff:g id="NUMBER">%s</xliff:g>"</string>
     <string name="notification_group_overflow_description" msgid="7176322877233433278">"{count,plural, =1{# további értesítés a csoportban.}other{# további értesítés a csoportban.}}"</string>
     <string name="accessibility_rotation_lock_on_landscape" msgid="936972553861524360">"A képernyő zárolva van fekvő tájolásban."</string>
@@ -377,11 +478,9 @@
     <string name="quick_settings_bluetooth_secondary_label_input" msgid="3887552721233148132">"Bevitel"</string>
     <string name="quick_settings_bluetooth_secondary_label_hearing_aids" msgid="5553051568867097111">"Hallókészülék"</string>
     <string name="quick_settings_bluetooth_secondary_label_transient" msgid="3882884317600669650">"Bekapcsolás…"</string>
-    <string name="quick_settings_brightness_unable_adjust_msg" msgid="4124028416057617517">"Nem lehet módosítani a fényerőt, mert a felső alkalmazás vezérli"</string>
     <string name="quick_settings_rotation_unlocked_label" msgid="2359922767950346112">"Automatikus elforgatás"</string>
     <string name="accessibility_quick_settings_rotation" msgid="4800050198392260738">"Automatikus képernyőforgatás"</string>
     <string name="quick_settings_location_label" msgid="2621868789013389163">"Tartózkodási hely"</string>
-    <string name="quick_settings_screensaver_label" msgid="1495003469366524120">"Képernyőkímélő"</string>
     <string name="quick_settings_camera_label" msgid="5612076679385269339">"Hozzáférés a kamerához"</string>
     <string name="quick_settings_mic_label" msgid="8392773746295266375">"Mikrofonelérés"</string>
     <string name="quick_settings_camera_mic_available" msgid="1453719768420394314">"Rendelkezésre áll"</string>
@@ -398,10 +497,19 @@
     <string name="quick_settings_casting" msgid="1435880708719268055">"Átküldés"</string>
     <string name="quick_settings_cast_device_default_name" msgid="6988469571141331700">"Név nélküli eszköz"</string>
     <string name="quick_settings_cast_detail_empty_text" msgid="2846282280014617785">"Nem áll rendelkezésre eszköz"</string>
+    <string name="quick_settings_cast_detail_title" msgid="8212426967651562547">"Képernyő átküldése eszközre"</string>
+    <string name="quick_settings_cast_detail_subtitle" msgid="6406833630052788623">"Eszközkeresés…"</string>
     <string name="quick_settings_cast_no_network" msgid="3863016850468559522">"Nincs Wi‑Fi- vagy Ethernet-kapcsolat"</string>
-    <!-- no translation found for quick_settings_cast_disconnect (4836025217838730930) -->
+    <string name="quick_settings_cast_disconnect" msgid="4836025217838730930">"Leválasztás"</string>
+    <!-- no translation found for quick_settings_audio_tile_detail_title (6372896496645656134) -->
     <skip />
+    <string name="quick_settings_audio_current_input" msgid="8219735427828862612">"A jelenlegi mikrofon:"</string>
+    <string name="quick_settings_audio_output_section_title" msgid="3448300919285193209">"Kimenet"</string>
+    <string name="quick_settings_audio_input_section_title" msgid="9203723659866975215">"Bevitel"</string>
+    <string name="quick_settings_audio_input_disclaimer_text" msgid="442891508001590727">"A mikrofon hangerejét automatikusan módosítja a rendszer"</string>
+    <string name="quick_settings_audio_effects_section_title" msgid="6770520531879816578">"Effektusok"</string>
     <string name="quick_settings_brightness_dialog_title" msgid="4980669966716685588">"Fényerő"</string>
+    <string name="brightness_dialog_title" msgid="4825333776724111824">"Fényerő párbeszédpanel"</string>
     <string name="quick_settings_inversion_label" msgid="3501527749494755688">"Színek invertálása"</string>
     <string name="quick_settings_color_correction_label" msgid="5636617913560474664">"Színkorrekció"</string>
     <string name="quick_settings_font_scaling_label" msgid="5289001009876936768">"Betűméret"</string>
@@ -410,13 +518,12 @@
     <string name="quick_settings_close_user_panel" msgid="5599724542275896849">"Bezárás"</string>
     <string name="quick_settings_connected" msgid="3873605509184830379">"Csatlakoztatva"</string>
     <string name="quick_settings_connecting" msgid="2381969772953268809">"Csatlakozás…"</string>
-    <!-- no translation found for quick_settings_scanning_for_wifi (5875402701266073463) -->
-    <skip />
+    <string name="quick_settings_scanning_for_wifi" msgid="5875402701266073463">"Wi‑Fi keresése…"</string>
     <string name="quick_settings_hotspot_label" msgid="1199196300038363424">"Hotspot"</string>
     <string name="quick_settings_hotspot_secondary_label_transient" msgid="7585604088079160564">"Bekapcsolás…"</string>
     <string name="quick_settings_hotspot_secondary_label_data_saver_enabled" msgid="1280433136266439372">"Aktív adatcsökkentés"</string>
     <string name="quick_settings_hotspot_secondary_label_num_devices" msgid="7536823087501239457">"{count,plural, =1{# eszköz}other{# eszköz}}"</string>
-    <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"Zseblámpa"</string>
+    <string name="quick_settings_flashlight_label" msgid="4904634272006284185">"Zseblám­pa"</string>
     <string name="quick_settings_flashlight_camera_in_use" msgid="4820591564526512571">"A kamera használatban van"</string>
     <string name="flashlight_dialog_title" msgid="4232742718579701241">"Zseblámpa erőssége"</string>
     <string name="quick_settings_flashlight_tile_level_percentage" msgid="2071942013174794819">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
@@ -447,6 +554,7 @@
     <string name="quick_settings_nfc_off" msgid="3465000058515424663">"Az NFC ki van kapcsolva"</string>
     <string name="quick_settings_nfc_on" msgid="1004976611203202230">"Az NFC be van kapcsolva"</string>
     <string name="quick_settings_screen_record_label" msgid="8650355346742003694">"Képernyőrögzítés"</string>
+    <string name="quick_settings_screen_capture_label" msgid="4400625606618045690">"Képernyőfelvétel"</string>
     <string name="quick_settings_screen_record_start" msgid="1574725369331638985">"Indítás"</string>
     <string name="quick_settings_screen_record_stop" msgid="8087348522976412119">"Leállítás"</string>
     <string name="qs_record_issue_label" msgid="8166290137285529059">"Probléma rögzítése"</string>
@@ -471,12 +579,13 @@
     <string name="accessibility_hearing_device_pair_new_device" msgid="8440082580186130090">"Kattintson új eszköz párosításához"</string>
     <string name="hearing_devices_presets_error" msgid="350363093458408536">"Nem sikerült frissíteni a beállításkészletet"</string>
     <string name="hearing_devices_preset_label" msgid="7878267405046232358">"Beállításkészlet"</string>
+    <string name="hearing_devices_preset_label_left" msgid="7427947566560179945">"Bal oldali beállításkészlet"</string>
+    <string name="hearing_devices_preset_label_right" msgid="1847206329436268522">"Jobb oldali beállításkészlet"</string>
     <string name="hearing_devices_input_routing_label" msgid="730396728151232306">"Alapértelmezett mikrofon a hívásokhoz"</string>
   <string-array name="hearing_device_input_routing_options">
     <item msgid="4582190415045337003">"Hallókészülék mikrofonja"</item>
     <item msgid="8501466270452446450">"A telefon mikrofonja"</item>
   </string-array>
-    <string name="hearing_devices_spinner_item_selected" msgid="3137083889662762383">"Kiválasztva"</string>
     <string name="hearing_devices_ambient_label" msgid="629440938614895797">"Környezet"</string>
     <string name="hearing_devices_ambient_control_left" msgid="3586965448230412600">"Bal"</string>
     <string name="hearing_devices_ambient_control_right" msgid="6192137602448918383">"Jobb"</string>
@@ -490,7 +599,8 @@
     <string name="hearing_devices_tools_label" msgid="1929081464316074476">"Eszközök"</string>
     <string name="quick_settings_hearing_devices_live_caption_title" msgid="1054814050932225451">"Élő feliratozás"</string>
     <string name="hearing_devices_settings_button" msgid="999474385481812222">"Beállítások"</string>
-    <string name="quick_settings_notes_label" msgid="1028004078001002623">"Megjegyzés"</string>
+    <string name="quick_settings_notes_label" msgid="7813807932395565827">"Jegyzetelés"</string>
+    <string name="quick_settings_keyboard_label" msgid="3559130909503363329">"Billentyűzet"</string>
     <string name="sensor_privacy_start_use_mic_dialog_title" msgid="563796653825944944">"Feloldja az eszköz mikrofonjának letiltását?"</string>
     <string name="sensor_privacy_start_use_camera_dialog_title" msgid="8807639852654305227">"Feloldja az eszköz kamerájának letiltását?"</string>
     <string name="sensor_privacy_start_use_mic_camera_dialog_title" msgid="4316471859905020023">"Feloldja az eszköz kamerájának és mikrofonjának letiltását?"</string>
@@ -530,7 +640,7 @@
     <string name="zen_mode_set_up" msgid="8231201163894922821">"Nincs beállítva"</string>
     <string name="zen_mode_no_manual_invocation" msgid="1769975741344633672">"A Beállítások között kezelheti"</string>
     <string name="zen_mode_active_modes" msgid="1625850411578488856">"{count,plural, =0{Nincs aktív mód}=1{{mode} aktív}other{# mód aktív}}"</string>
-    <string name="zen_modes_multiple_on_title" msgid="4918235362988982304">"<xliff:g id="NUMBER">%s</xliff:g> mód"</string>
+    <string name="zen_modes_multiple_on_title" msgid="4918235362988982304">"<xliff:g id="NUMBER">%d</xliff:g> mód"</string>
     <string name="zen_modes_multiple_on_status" msgid="8120633422509269588">"Be"</string>
     <string name="zen_priority_introduction" msgid="3159291973383796646">"Az Ön által meghatározott ébresztéseken, emlékeztetőkön, eseményeken és hívókon kívül nem fogja Önt más hang vagy rezgés megzavarni. Továbbra is lesz hangjuk azoknak a tartalmaknak, amelyeket Ön elindít, például zenék, videók és játékok."</string>
     <string name="zen_alarms_introduction" msgid="3987266042682300470">"Az ébresztéseken kívül nem fogja Önt más hang és rezgés megzavarni. Továbbra is lesz hangjuk azoknak a tartalmaknak, amelyeket Ön elindít, például zenék, videók és játékok."</string>
@@ -541,16 +651,10 @@
     <string name="tap_again" msgid="1315420114387908655">"Koppintson újra"</string>
     <string name="keyguard_unlock" msgid="8031975796351361601">"Csúsztasson felfelé a megnyitáshoz"</string>
     <string name="keyguard_unlock_press" msgid="9140109453735019209">"Az eszköz használatához nyomja meg a feloldás ikonját"</string>
-    <string name="keyguard_face_successful_unlock_swipe" msgid="6180997591385846073">"Zárolás arccal feloldva. Csúsztasson felfelé a megnyitáshoz."</string>
-    <string name="keyguard_face_successful_unlock_confirm_button" msgid="3862344771780817393">"Zárolás arccal feloldva. Nyomja meg a megerősítés gombot."</string>
-    <string name="keyguard_face_successful_unlock_press" msgid="25520941264602588">"Arccal feloldva. A megnyitáshoz nyomja meg a feloldás ikont."</string>
-    <string name="keyguard_face_successful_unlock_press_alt_1" msgid="5715461103913071474">"Zárolás arccal feloldva. Koppintson az eszköz használatához."</string>
     <string name="keyguard_face_successful_unlock_press_alt_2" msgid="8310787946357120406">"Arc felismerve. Koppintson az eszköz használatához."</string>
     <string name="keyguard_face_successful_unlock_press_alt_3" msgid="7219030481255573962">"Arc felismerve. Eszköz használata: Feloldás ikon."</string>
-    <string name="keyguard_face_successful_unlock" msgid="4203999851465708287">"Zárolás arccal feloldva"</string>
     <string name="keyguard_face_successful_unlock_alt1" msgid="5853906076353839628">"Arc felismerve"</string>
     <string name="keyguard_retry" msgid="886802522584053523">"Az újrapróbálkozáshoz csúsztassa felfelé az ujját"</string>
-    <string name="accesssibility_keyguard_retry" msgid="8880238862712870676">"Felfelé csúsztatással próbálja újra az arcalapú feloldást"</string>
     <string name="require_unlock_for_nfc" msgid="1305686454823018831">"Az NFC használatához oldja fel a képernyőzárat"</string>
     <string name="do_disclosure_generic" msgid="4896482821974707167">"Ez az eszköz az Ön szervezetének tulajdonában van"</string>
     <string name="do_disclosure_with_name" msgid="2091641464065004091">"Ez az eszköz a(z) <xliff:g id="ORGANIZATION_NAME">%s</xliff:g> tulajdonában van"</string>
@@ -571,6 +675,7 @@
     <string name="keyguard_indication_charging_time_slowly" msgid="301936949731705417">"<xliff:g id="PERCENTAGE">%2$s</xliff:g> • Lassú töltés • A teljes töltöttségig: <xliff:g id="CHARGING_TIME_LEFT">%1$s</xliff:g>"</string>
     <string name="keyguard_indication_charging_time_dock" msgid="3149328898931741271">"<xliff:g id="PERCENTAGE">%2$s</xliff:g> • Töltés • A teljes töltöttségig: <xliff:g id="CHARGING_TIME_LEFT">%1$s</xliff:g>"</string>
     <string name="accessibility_action_open_communal_hub" msgid="3081702792413787849">"Modulok a lezárási képernyőn"</string>
+    <string name="accessibility_action_customize_lock_screen" msgid="1998560311105362696">"Lezárási képernyő személyre szabása"</string>
     <string name="accessibility_announcement_communal_widget_added" msgid="6911593106099328271">"<xliff:g id="WIDGET_NAME">%1$s</xliff:g> modul felvéve a lezárási képernyőre"</string>
     <string name="communal_tutorial_indicator_text" msgid="4503010353591430123">"Csúsztasson gyorsan balra a közösségi útmutató elindításához"</string>
     <string name="cta_tile_button_to_open_widget_editor" msgid="3871562362382963878">"Személyre szabás"</string>
@@ -598,11 +703,16 @@
     <string name="accessibility_action_label_select_widget" msgid="8897281501387398191">"modul kiválasztása"</string>
     <string name="accessibility_action_label_remove_widget" msgid="3373779447448758070">"modul törlése"</string>
     <string name="accessibility_action_label_place_widget" msgid="1914197458644168978">"kijelölt modul áthelyezése"</string>
+    <string name="communal_floating_edit_menu_move_previous" msgid="2339935675302047879">"Modul áthelyezése az előző helyre"</string>
+    <string name="communal_floating_edit_menu_move_next" msgid="3527518858333573393">"Modul áthelyezése a következő helyre"</string>
     <string name="communal_widget_picker_title" msgid="1953369090475731663">"A lezárási képernyő moduljai"</string>
     <string name="communal_widget_picker_description" msgid="6927728582371632782">"Bárki megtekintheti a modulokat az Ön lezárási képernyőjén, még ha az eszköze zárolva is van."</string>
     <string name="accessibility_action_label_unselect_widget" msgid="1041811747619468698">"modul kijelölésének megszüntetése"</string>
+    <string name="accessibility_action_label_resize_widget" msgid="639756010934310745">"Modul átméretezése"</string>
     <string name="accessibility_action_label_shrink_widget" msgid="8259511040536438771">"Magasság csökkentése"</string>
     <string name="accessibility_action_label_expand_widget" msgid="9190524260912211759">"Magasság növelése"</string>
+    <string name="accessibility_announcement_expand_widget" msgid="1123324821904704150">"Magasság megnövelve"</string>
+    <string name="accessibility_announcement_shrink_widget" msgid="2720176058287945622">"Magasság csökkentve"</string>
     <string name="accessibility_action_label_umo_show_next" msgid="8033581654789193281">"Következő mutatása"</string>
     <string name="accessibility_action_label_umo_show_previous" msgid="5935831384525173810">"Előző mutatása"</string>
     <string name="communal_widgets_disclaimer_title" msgid="1150954395585308868">"A lezárási képernyő moduljai"</string>
@@ -613,6 +723,11 @@
     <string name="hub_onboarding_bottom_sheet_text" msgid="8589816797970240544">"Töltés közben hozzáférhet kedvenc moduljaihoz és képernyőkímélőihez."</string>
     <string name="hub_onboarding_bottom_sheet_action_button" msgid="6161983690157872829">"Kezdés"</string>
     <string name="glanceable_hub_to_dream_button_tooltip" msgid="9018287673822335829">"Kedvenc képernyőkímélők megjelenítése töltés közben"</string>
+    <string name="dream_switcher_choose_screensaver" msgid="5619350468982740772">"Képernyőkímélő kiválasztása"</string>
+    <string name="dream_switcher_edit_button_text" msgid="2152516873780618659">"<xliff:g id="DREAM_NAME">%1$s</xliff:g> szerkesztése"</string>
+    <string name="dream_switcher_go_to_app_button_text" msgid="6043693674135654080">"Ugrás ide: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="dream_switcher_more_screensavers" msgid="7010250121178116609">"További képernyőkímélők"</string>
+    <string name="dreams_switcher_accessibility_action" msgid="8974522217487019772">"A képernyőkímélő-választó menüjének megnyitása"</string>
     <string name="accessibility_multi_user_switch_switcher" msgid="5330448341251092660">"Felhasználóváltás"</string>
     <string name="accessibility_multi_user_list_switcher" msgid="8574105376229857407">"lehúzható menü"</string>
     <string name="guest_exit_guest_dialog_message" msgid="8183450985628495709">"A munkamenetben található összes alkalmazás és adat törlődni fog."</string>
@@ -669,16 +784,18 @@
     <string name="clear_all_notifications_text" msgid="348312370303046130">"Az összes törlése"</string>
     <string name="manage_notifications_text" msgid="6885645344647733116">"Kezelés"</string>
     <string name="manage_notifications_history_text" msgid="57055985396576230">"Előzmények"</string>
+    <string name="notification_dismiss_button_text" msgid="2443352751894142153">"Bezárás"</string>
     <string name="notification_settings_button_description" msgid="2441994740884163889">"Értesítési beállítások"</string>
     <string name="notification_history_button_description" msgid="1578657591405033383">"Értesítéselőzmények"</string>
     <string name="notification_section_header_incoming" msgid="850925217908095197">"Új"</string>
     <string name="notification_section_header_gentle" msgid="6804099527336337197">"Néma"</string>
     <string name="notification_section_header_alerting" msgid="5581175033680477651">"Értesítések"</string>
     <string name="notification_section_header_conversations" msgid="821834744538345661">"Beszélgetések"</string>
+    <string name="notification_section_header_highlights" msgid="1671475076192152483">"Kiemelések"</string>
     <string name="accessibility_notification_section_header_gentle_clear_all" msgid="6490207897764933919">"Az összes néma értesítés törlése"</string>
     <string name="accessibility_notification_section_header_open_settings" msgid="6235202417954844004">"Értesítési beállítások megnyitása"</string>
-    <string name="dnd_suppressing_shade_text" msgid="5588252250634464042">"Ne zavarjanak funkcióval szüneteltetett értesítések"</string>
     <string name="modes_suppressing_shade_text" msgid="6037581130837903239">"{count,plural,offset:1 =0{Nincs értesítés}=1{A(z) {mode} szüneteltette az értesítéseket}=2{A(z) {mode} és egy másik mód szüneteltette az értesítéseket}other{A(z) {mode} és # másik mód szüneteltette az értesítéseket}}"</string>
+    <string name="caught_up_shade_text" msgid="8166221989384139659">"Mindennel naprakész"</string>
     <string name="media_projection_action_text" msgid="3634906766918186440">"Indítás most"</string>
     <string name="empty_shade_text" msgid="8935967157319717412">"Nincs értesítés"</string>
     <string name="no_unseen_notif_text" msgid="395512586119868682">"Nincsenek új értesítések"</string>
@@ -686,7 +803,8 @@
     <string name="adaptive_notification_edu_hun_text" msgid="7743367744129536610">"Az eszköz hangerejét és értesítéseit a rendszer automatikusan legfeljebb két percig csökkenti, ha egyszerre túl sok értesítést kap."</string>
     <string name="go_to_adaptive_notification_settings" msgid="2423690125178298479">"Igen"</string>
     <string name="unlock_to_see_notif_text" msgid="7439033907167561227">"A régebbiek feloldás után láthatók"</string>
-    <string name="quick_settings_disclosure_parental_controls" msgid="2114102871438223600">"Az eszközt a szülőd felügyeli"</string>
+    <string name="quick_settings_disclosure_parental_controls" msgid="9196246842317344981">"A szülői felügyelet aktív"</string>
+    <string name="quick_settings_disclosure_parental_controls_legacy" msgid="4116797775361496057">"Az eszközt a szülőd felügyeli"</string>
     <string name="quick_settings_disclosure_pin_protection" msgid="9219481515114868267">"Egyes eszközbeállítások PIN-kóddal védettek."</string>
     <string name="quick_settings_disclosure_management_monitoring" msgid="8231336875820702180">"Az eszköz az Ön szervezetének tulajdonában van, és lehetséges, hogy a hálózati forgalmat is figyelik"</string>
     <string name="quick_settings_disclosure_named_management_monitoring" msgid="2831423806103479812">"Az eszköz a(z) <xliff:g id="ORGANIZATION_NAME">%1$s</xliff:g> tulajdonában van, és lehetséges, hogy a hálózati forgalmat is figyelik"</string>
@@ -727,8 +845,9 @@
     <string name="monitoring_description_personal_profile_named_vpn" msgid="5083909710727365452">"Személyes alkalmazásai a következőn keresztül csatlakoznak az internethez: <xliff:g id="VPN_APP">%1$s</xliff:g>. Hálózati tevékenységei (pl. az e-mailek és a böngészési adatok) láthatók a VPN-szolgáltatója számára."</string>
     <string name="monitoring_description_vpn_settings_separator" msgid="8292589617720435430">" "</string>
     <string name="monitoring_description_vpn_settings" msgid="5264167033247632071">"VPN-beállítások megnyitása"</string>
-    <string name="monitoring_description_parental_controls" msgid="8184693528917051626">"Az eszközt a szülőd felügyeli. A szülőd megtekintheti és kezelheti például a használt alkalmazásokra, a tartózkodási helyre és a képernyőidőre vonatkozó adatokat."</string>
+    <string name="monitoring_description_parental_controls_legacy" msgid="3331029441820725897">"Az eszközt a szülőd felügyeli. A szülőd megtekintheti és kezelheti például a használt alkalmazásokra, a tartózkodási helyre és a képernyőidőre vonatkozó adatokat."</string>
     <string name="monitoring_description_pin_protection" msgid="1983580207046670355">"Az eszköz egyes vezérlői, például a napi korlátok és a pihenőidő csak PIN-kóddal módosíthatók."</string>
+    <string name="monitoring_description_parental_controls" msgid="4255592993669461543">"Egyes vezérlőket csak a szülőd módosíthat"</string>
     <string name="legacy_vpn_name" msgid="4174223520162559145">"VPN"</string>
     <string name="keyguard_indication_trust_unlocked" msgid="7395154975733744547">"Feloldva tartva TrustAgent által"</string>
     <string name="kg_prompt_after_adaptive_auth_lock" msgid="6065186971000690782">"A képernyő le van zárva. Túl sok hitelesítési kísérlet."</string>
@@ -744,6 +863,7 @@
     <string name="volume_odi_captions_hint_disable" msgid="2518846326748183407">"letiltás"</string>
     <string name="sound_settings" msgid="8874581353127418308">"Hang és rezgés"</string>
     <string name="volume_panel_dialog_settings_button" msgid="2513228491513390310">"Beállítások"</string>
+    <string name="volume_settings" msgid="827026192222493520">"A hangerő beállításai"</string>
     <string name="volume_panel_captioning_title" msgid="5984936949147684357">"Élő feliratozás"</string>
     <string name="csd_lowered_title" product="default" msgid="2464112924151691129">"Hangerő biztonságos szintre csökkentve"</string>
     <string name="csd_system_lowered_text" product="default" msgid="1250251883692996888">"A fejhallgató hangereje az ajánlottnál hosszabb ideig volt nagy"</string>
@@ -790,6 +910,7 @@
     <string name="volume_stream_content_description_vibrate_a11y" msgid="2742330052979397471">"%1$s. Koppintson a rezgés beállításához."</string>
     <string name="volume_stream_content_description_mute_a11y" msgid="5743548478357238156">"%1$s. Koppintson a némításhoz."</string>
     <string name="volume_panel_noise_control_title" msgid="7413949943872304474">"Zajszabályozás"</string>
+    <string name="volume_panel_mic_noise_cancellation_title" msgid="2324838199042895036">"Mikrofon zajszűrése"</string>
     <string name="volume_panel_spatial_audio_title" msgid="3367048857932040660">"Térbeli hangzás"</string>
     <string name="volume_panel_spatial_audio_off" msgid="4177490084606772989">"Ki"</string>
     <string name="volume_panel_spatial_audio_fixed" msgid="3136080137827746046">"Rögzített"</string>
@@ -811,7 +932,7 @@
     <string name="volume_panel_hint_muted" msgid="1124844870181285320">"elnémítva"</string>
     <string name="volume_panel_hint_vibrate" msgid="4136223145435914132">"rezgés"</string>
     <string name="media_output_label_title" msgid="872824698593182505">"<xliff:g id="LABEL">%s</xliff:g> lejátszása itt:"</string>
-    <string name="media_output_title_without_playing" msgid="3825663683169305013">"Hang lejátszása itt:"</string>
+    <string name="media_output_title_without_playing" msgid="4106955540804904707">"Médialejátszás itt:"</string>
     <string name="media_output_title_ongoing_call" msgid="208426888064112006">"Hívás folyamatban itt:"</string>
     <string name="system_ui_tuner" msgid="1471348823289954729">"Kezelőfelület-hangoló"</string>
     <string name="status_bar" msgid="4357390266055077437">"Állapotsor"</string>
@@ -829,7 +950,7 @@
     <string name="wallet_secondary_label_device_locked" msgid="5175862019125370506">"Oldja fel a használathoz"</string>
     <string name="wallet_error_generic" msgid="257704570182963611">"Probléma merült fel a kártyák lekérésekor, próbálja újra később"</string>
     <string name="wallet_lockscreen_settings_label" msgid="3539105300870383570">"Lezárási képernyő beállításai"</string>
-    <string name="qr_code_scanner_title" msgid="1938155688725760702">"QR-kód-szkennelő"</string>
+    <string name="qr_code_scanner_title" msgid="1938155688725760702">"QR-kód-​szkennelő"</string>
     <string name="qr_code_scanner_updating_secondary_label" msgid="8344598017007876352">"Frissítés…"</string>
     <string name="status_bar_work" msgid="5238641949837091056">"Munkahelyi profil"</string>
     <string name="status_bar_airplane" msgid="4848702508684541009">"Repülős üzemmód"</string>
@@ -843,6 +964,7 @@
     <string name="accessibility_status_bar_satellite_poor_connection" msgid="5231478574952724160">"Műhold, gyenge kapcsolat"</string>
     <string name="accessibility_status_bar_satellite_good_connection" msgid="308079391708578704">"Műhold, jó kapcsolat"</string>
     <string name="accessibility_status_bar_satellite_available" msgid="6514855015496916829">"Műhold, van rendelkezésre álló kapcsolat"</string>
+    <string name="accessibility_status_bar_satellite_symbol" msgid="3840194796890095832">"Műhold"</string>
     <string name="satellite_connected_carrier_text" msgid="118524195198532589">"Műholdas SOS"</string>
     <string name="satellite_emergency_only_carrier_text" msgid="9103913890116841786">"Csak segélyhívás vagy SOS"</string>
     <string name="satellite_network_title_text" msgid="1483004114819442028">"Műholdas hálózatok"</string>
@@ -861,6 +983,7 @@
     <string name="tuner_toast" msgid="3812684836514766951">"Gratulálunk! A Kezelőfelület-hangolót hozzáadtuk a Beállításokhoz"</string>
     <string name="remove_from_settings" msgid="633775561782209994">"Eltávolítás a Beállítások közül"</string>
     <string name="remove_from_settings_prompt" msgid="551565437265615426">"Eltávolítja a Kezelőfelület-hangolót a Beállításokból, és nem használja tovább egyik funkcióját sem?"</string>
+    <string name="qs_customize_remove" msgid="1840904349092819026">"Eltávolítás"</string>
     <string name="enable_bluetooth_title" msgid="866883307336662596">"Engedélyezi a Bluetooth-kapcsolatot?"</string>
     <string name="enable_bluetooth_message" msgid="6740938333772779717">"Ha a billentyűzetet csatlakoztatni szeretné táblagépéhez, először engedélyeznie kell a Bluetooth-kapcsolatot."</string>
     <string name="enable_bluetooth_confirmation_ok" msgid="2866408183324184876">"Bekapcsolás"</string>
@@ -872,23 +995,28 @@
     <string name="notification_guts_news_summary" msgid="638697931043407835">"Népszerű történetek, vezércikkek és egyebek"</string>
     <string name="notification_guts_social_summary" msgid="3749147631983977040">"Lájkok, bejegyzések és egyebek"</string>
     <string name="notification_guts_recs_summary" msgid="8391881843238947007">"Hírlevelek, ajánlott médiatartalmak és egyebek"</string>
-    <string name="notification_onboarding_summaries_turn_on" msgid="5050003857531272655">"Bekapcsolás"</string>
+    <string name="notification_onboarding_summaries_turn_on" msgid="3831339570984683297">"Bekapcsolás a Beállításokban"</string>
     <string name="notification_onboarding_summaries_message" msgid="6061524903176459064">"Mostantól kérheti a hosszabb beszélgetések összefoglalását, hogy gyors áttekintést kaphasson"</string>
+    <string name="notification_onboarding_summaries_message_with_apps" msgid="5320980333818238465">"Eszköze és alkalmazásai mostantól összefoglalhatják a hosszabb beszélgetéseket, hogy gyors áttekintést kaphasson"</string>
     <string name="notification_onboarding_bundles_message" msgid="4612908213178622912">"Az értesítésszervező összevonja és elnémítja az alacsonyabb prioritású értesítéseket. További kategóriákat a Beállításokban adhat hozzá."</string>
     <string name="notification_bundle_header_counter" msgid="5515532701569242265">"{count,plural, =1{# értesítés}other{# értesítés}}"</string>
     <string name="notification_bundle_header_joined_description" msgid="4517556837418088139">"<xliff:g id="NAME">%1$s</xliff:g>, <xliff:g id="NUM_NOTIFICATIONS">%2$s</xliff:g>"</string>
     <string name="inline_done_button" msgid="6043094985588909584">"Kész"</string>
     <string name="inline_ok_button" msgid="603075490581280343">"Alkalmaz"</string>
     <string name="inline_turn_off_notifications" msgid="2653064779176881329">"Kikapcsolás"</string>
+    <string name="bridged_source_device" msgid="3547318634370157430">"Telefon"</string>
+    <string name="inline_bridged_open_associated_device_settings" msgid="2178741293323882868">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> beállításai"</string>
     <string name="notification_silence_title" msgid="8608090968400832335">"Néma"</string>
     <string name="notification_alert_title" msgid="3656229781017543655">"Alapértelmezett"</string>
     <string name="notification_automatic_title" msgid="3745465364578762652">"Automatikus"</string>
+    <string name="notification_bridged_title" msgid="4213554380230273828">"Ez az értesítés a következő eszközéről érkezett: <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>"</string>
     <string name="notification_channel_summary_low" msgid="4860617986908931158">"Nincs hang és rezgés"</string>
     <string name="notification_conversation_summary_low" msgid="3855696451919728790">"Nincs hang és rezgés, de továbbra is megjelenik a beszélgetések szakaszában"</string>
     <string name="notification_channel_summary_default" msgid="777294388712200605">"Az eszközbeállítások alapján csöröghet és rezeghet"</string>
     <string name="notification_channel_summary_default_with_bubbles" msgid="3482483084451555344">"Az eszközbeállítások alapján csöröghet és rezeghet. A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> alkalmazásban lévő beszélgetések alapértelmezés szerint buborékban jelennek meg."</string>
     <string name="notification_channel_summary_automatic" msgid="5813109268050235275">"A rendszer határozza meg, hogy ez az értesítés adjon-e ki hangot, illetve rezegjen-e"</string>
     <string name="notification_channel_summary_automatic_alerted" msgid="954166812246932240">"&lt;b&gt;Állapot:&lt;/b&gt; alapértelmezettre állítva"</string>
+    <string name="notification_channel_summary_bridged" msgid="6837698421232117637">"A szinkronizált értesítési prioritás és beállítások a következő eszközén módosíthatók: <xliff:g id="DEVICE_NAME">%1$s</xliff:g>"</string>
     <string name="notification_channel_summary_automatic_silenced" msgid="7403004439649872047">"&lt;b&gt;Állapot:&lt;/b&gt; némára állítva"</string>
     <string name="notification_channel_summary_automatic_promoted" msgid="1301710305149590426">"&lt;b&gt;Állapot:&lt;/b&gt; előrébb sorolva"</string>
     <string name="notification_channel_summary_automatic_demoted" msgid="1831303964660807700">"&lt;b&gt;Állapot:&lt;/b&gt; hátrébb sorolva"</string>
@@ -908,6 +1036,7 @@
     <string name="notification_unblockable_call_desc" msgid="5907328164696532169">"A hívásértesítéseket nem lehet módosítani."</string>
     <string name="notification_multichannel_desc" msgid="7414593090056236179">"Az értesítések jelen csoportját itt nem lehet beállítani"</string>
     <string name="notification_delegate_header" msgid="1264510071031479920">"Továbbított értesítés"</string>
+    <string name="notification_summarization_header" msgid="511445254923268688">"Az összefoglalót készítette: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="notification_channel_dialog_title" msgid="6856514143093200019">"Az összes <xliff:g id="APP_NAME">%1$s</xliff:g>-értesítés"</string>
     <string name="see_more_title" msgid="7409317011708185729">"Továbbiak"</string>
     <string name="feedback_alerted" msgid="5192459808484271208">"Ezt az értesítést automatikusan &lt;b&gt;alapértelmezettre állította&lt;/b&gt; a rendszer."</string>
@@ -931,6 +1060,7 @@
     <string name="snoozeHourOptions" msgid="2332819756222425558">"{count,plural, =1{# óra}=2{# óra}other{# óra}}"</string>
     <string name="snoozeMinuteOptions" msgid="2222082405822030979">"{count,plural, =1{# perc}other{# perc}}"</string>
     <string name="notification_promoted_ongoing_long_click" msgid="7199288520206554592">"a Lefokozás menü megnyitásához"</string>
+    <string name="notification_system_highlight_rule_app_summary" msgid="5339566386702910253">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> időérzékeny értesítéseinek kiemelése"</string>
     <string name="battery_detail_switch_title" msgid="6940976502957380405">"Akkumulátorkímélő mód"</string>
     <string name="keyboard_key_button_template" msgid="8005673627272051429">"<xliff:g id="NAME">%1$s</xliff:g> gomb"</string>
     <string name="keyboard_key_home" msgid="3734400625170020657">"Kezdőképernyő"</string>
@@ -978,6 +1108,7 @@
     <string name="group_system_access_notification_shade" msgid="1619028907006553677">"Értesítések megtekintése"</string>
     <string name="group_system_access_quick_settings_panel" msgid="1844771096582064926">"Gyorsbeállítások megtekintése"</string>
     <string name="group_system_full_screenshot" msgid="5742204844232667785">"Képernyőkép készítése"</string>
+    <string name="group_system_partial_screenshot" msgid="2114314797127648010">"Részleges képernyőkép készítése"</string>
     <string name="group_system_access_system_app_shortcuts" msgid="8562482996626694026">"Parancsikonok megjelenítése"</string>
     <string name="group_system_go_back" msgid="2730322046244918816">"Vissza"</string>
     <string name="group_system_access_home_screen" msgid="4130366993484706483">"Ugrás a kezdőképernyőre"</string>
@@ -987,9 +1118,11 @@
     <string name="group_system_access_all_apps_search" msgid="1553588630154197469">"Alkalmazáslista megnyitása"</string>
     <string name="group_system_access_system_settings" msgid="8731721963449070017">"Beállítások megnyitása"</string>
     <string name="group_system_access_google_assistant" msgid="3769929488906534254">"Digitális asszisztens megnyitása"</string>
+    <string name="group_system_access_contextual_search" msgid="525635757621336007">"Kontextusfüggő keresés"</string>
+    <!-- no translation found for group_system_access_contextual_cursor (1326407815108422772) -->
+    <skip />
     <string name="group_system_lock_screen" msgid="7391191300363416543">"Lezárási képernyő"</string>
     <string name="group_system_quick_memo" msgid="3764560265935722903">"Jegyzetelés"</string>
-    <string name="group_system_close_window" msgid="1506354809787837043">"Jelenlegi ablak bezárása"</string>
     <string name="keyboard_shortcut_group_system_multitasking" msgid="6967816258924795558">"Multitasking"</string>
     <string name="system_multitasking_rhs" msgid="8779289852395243004">"Osztott képernyő használata, az alkalmazás a jobb oldalon van"</string>
     <string name="system_multitasking_lhs" msgid="7348595296208696452">"Osztott képernyő használata, az alkalmazás a bal oldalon van"</string>
@@ -1003,7 +1136,10 @@
     <string name="system_desktop_mode_snap_right_window" msgid="2162560187639411929">"Ablak jobbra mozgatása"</string>
     <string name="system_desktop_mode_toggle_maximize_window" msgid="4084100093691768239">"Ablak teljes méretre állítása"</string>
     <string name="system_desktop_mode_minimize_window" msgid="1248714536732927092">"Ablak kis méretre állítása"</string>
+    <string name="system_desktop_mode_close_window" msgid="3072490692608682536">"Jelenlegi ablak bezárása"</string>
+    <string name="system_desktop_mode_toggle_peek" msgid="5839068563595760279">"Bepillantás az asztalra/visszatérés az előző nézethez"</string>
     <string name="system_multiple_desktop_mode_switch_between_desks" msgid="6093884593003003708">"Váltás az asztalok között"</string>
+    <string name="system_multiple_desktop_mode_move_window_between_desks" msgid="6010887016872041396">"Aktív ablak áthelyezése asztalok között"</string>
     <string name="keyboard_shortcut_group_input" msgid="6888282716546625610">"Bevitel"</string>
     <string name="input_switch_input_language_next" msgid="3782155659868227855">"Váltás a következő nyelvre"</string>
     <string name="input_switch_input_language_previous" msgid="6043341362202336623">"Váltás az előző nyelvre"</string>
@@ -1065,17 +1201,17 @@
     <string name="right_keycode" msgid="2480715509844798438">"Jobb oldali billentyűkód"</string>
     <string name="left_icon" msgid="5036278531966897006">"Bal oldali ikon"</string>
     <string name="right_icon" msgid="1103955040645237425">"Jobb oldali ikon"</string>
-    <string name="drag_to_add_tiles" msgid="8933270127508303672">"Tartsa lenyomva, és húzza a mozaikok hozzáadásához"</string>
-    <string name="drag_to_rearrange_tiles" msgid="2143204300089638620">"Tartsa lenyomva, és húzza a mozaikok átrendezéséhez"</string>
     <string name="select_to_rearrange_tiles" msgid="6166153534235179148">"Válassza ki az átrendezni és átméretezni kívánt mozaikokat"</string>
-    <string name="tap_to_remove_tiles" msgid="76564688376603718">"Koppintson a mozaikok eltávolításához"</string>
-    <string name="resize_and_reorder_tiles" msgid="5530933353774871231">"Elrendezés átméretezése és átrendezése"</string>
+    <string name="drag_to_reorder" msgid="7513498847205344152">"Húzással átrendezheti az elrendezést"</string>
     <string name="qs_edit_edit_tab" msgid="467315123555871860">"Szerkesztés"</string>
     <string name="qs_edit_layout_tab" msgid="1935366846617681520">"Elrendezés"</string>
+    <string name="qs_layout_media_player" msgid="4124860926864492767">"Médialejátszó"</string>
+    <!-- no translation found for qs_layout_tiles_grid (7184365388752998376) -->
+    <skip />
+    <!-- no translation found for qs_layout_brightness (3700981025322140301) -->
+    <skip />
     <string name="tap_to_position_tile" msgid="6282815817773342757">"Koppintson a mozaik pozíciójának beállításához"</string>
-    <string name="drag_to_remove_tiles" msgid="4682194717573850385">"Húzza ide az eltávolításhoz"</string>
-    <string name="drag_to_remove_disabled" msgid="933046987838658850">"Legalább <xliff:g id="MIN_NUM_TILES">%1$d</xliff:g> kártya szükséges"</string>
-    <string name="qs_edit" msgid="5583565172803472437">"Szerkesztés"</string>
+    <string name="tap_to_position_component" msgid="713673021513203550">"Koppintson az összetevő pozíciójának beállításához"</string>
     <string name="qs_edit_tiles" msgid="2105215324060865035">"Mozaikok szerkesztése"</string>
     <string name="qs_edit_mode_tooltip" msgid="4164112885539479781">"Gyorsbeállítások mozaik átméretezése"</string>
     <string name="qs_edit_settings" msgid="3243175290660574156">"Beállítások"</string>
@@ -1093,19 +1229,15 @@
   </string-array>
     <string name="tuner_low_priority" msgid="8412666814123009820">"Alacsony prioritású értesítési ikonok mutatása"</string>
     <string name="other" msgid="429768510980739978">"Egyéb"</string>
-    <string name="accessibility_qs_edit_toggle_tile_size_action" msgid="1485194410119733586">"a mozaik méretének módosítása"</string>
+    <string name="accessibility_qs_edit_increase_tile_size_action" msgid="6369950263719147485">"a mozaik méretének növelése"</string>
+    <string name="accessibility_qs_edit_decrease_tile_size_action" msgid="2882728356557798443">"a mozaik méretének csökkentése"</string>
     <string name="accessibility_qs_edit_remove_tile_action" msgid="4811778796933958616">"Mozaik eltávolítása"</string>
     <string name="accessibility_qs_edit_place_tile_action" msgid="7073332873378207231">"Mozaik elhelyezése"</string>
-    <string name="accessibility_qs_edit_toggle_placement_mode" msgid="3870429389210569610">"elhelyezési mód be- vagy kikapcsolása"</string>
-    <string name="accessibility_qs_edit_toggle_selection" msgid="2201248304072372239">"kiválasztás be- vagy kikapcsolása"</string>
-    <string name="accessibility_qs_edit_tile_add_action" msgid="7188303979684400620">"Mozaik hozzáadása az utolsó pozícióhoz"</string>
+    <string name="accessibility_qs_edit_enable_placement_mode" msgid="7162728850745918891">"elhelyezési mód bekapcsolása"</string>
+    <string name="accessibility_qs_edit_disable_placement_mode" msgid="2454554223022746972">"elhelyezési mód kikapcsolása"</string>
+    <string name="accessibility_qs_edit_select" msgid="2916639572606867094">"kiválasztás"</string>
+    <string name="accessibility_qs_edit_unselect" msgid="4830444825484475432">"kijelölés megszüntetése"</string>
     <string name="accessibility_qs_edit_named_tile_add_action" msgid="7929752125913967625">"A következő hozzáadása az utolsó pozícióhoz: <xliff:g id="NAME">%1$s</xliff:g>"</string>
-    <string name="accessibility_qs_edit_tile_start_move" msgid="2009373939914517817">"Mozaik áthelyezése"</string>
-    <string name="accessibility_qs_edit_tile_start_add" msgid="8141710006899065161">"Mozaik hozzáadása a kívánt pozícióhoz"</string>
-    <string name="accessibility_qs_edit_tile_move_to_position" msgid="5198161544045930556">"Áthelyezés ide: <xliff:g id="POSITION">%1$d</xliff:g>"</string>
-    <string name="accessibility_qs_edit_tile_add_to_position" msgid="9029163095148274690">"Hozzáadás a következő pozícióhoz: <xliff:g id="POSITION">%1$d</xliff:g>"</string>
-    <string name="accessibilit_qs_edit_tile_add_move_invalid_position" msgid="2858467994472624487">"Érvénytelen pozíció."</string>
-    <string name="accessibility_qs_edit_position" msgid="4509277359815711830">"<xliff:g id="POSITION">%1$d</xliff:g>. hely"</string>
     <string name="accessibility_qs_edit_tile_already_added" msgid="5900071201690226752">"A kártya már hozzá van adva"</string>
     <string name="accessibility_qs_edit_tile_added" msgid="9067146040380836334">"Kártya hozzáadva"</string>
     <string name="accessibility_qs_edit_tile_removed" msgid="1175925632436612036">"Kártya eltávolítva"</string>
@@ -1120,13 +1252,48 @@
     <string name="accessibility_quick_settings_open_settings" msgid="536838345505030893">"A(z) <xliff:g id="ID_1">%s</xliff:g> beállításainak megnyitása."</string>
     <string name="accessibility_quick_settings_edit" msgid="6544873823850165">"A Gyorsbeállítások mozaiksorrendjének szerkesztése."</string>
     <string name="accessibility_quick_settings_power_menu" msgid="6820426108301758412">"Bekapcsológombhoz tartozó menü"</string>
+    <string name="accessibility_quick_settings_power_menu_expanded" msgid="4665161431290201722">"Kibontva"</string>
+    <string name="accessibility_quick_settings_power_menu_collapsed" msgid="5800930916550853776">"Összecsukva"</string>
     <string name="accessibility_quick_settings_page" msgid="7506322631645550961">"<xliff:g id="ID_1">%1$d</xliff:g>. oldal, összesen: <xliff:g id="ID_2">%2$d</xliff:g>"</string>
     <string name="accessibility_key_gesture_dialog_title" msgid="7614965716626605518">"Bekapcsolja a következőt: <xliff:g id="ID_1">%1$s</xliff:g>?"</string>
-    <string name="accessibility_key_gesture_dialog_content" msgid="4519838108423437794">"A(z) <xliff:g id="ID_3">^3</xliff:g> a következő billentyűparanccsal használható: Művelet "<annotation id="action_key_icon">"ikon"</annotation>" + <xliff:g id="ID_1">^1</xliff:g> + <xliff:g id="ID_2">^2</xliff:g>. <xliff:g id="ID_4">^4</xliff:g>"</string>
-    <string name="accessibility_key_gesture_dialog_magnifier_intro" msgid="627023269951856071">"Ez lehetővé teszi, hogy gyorsan nagyíthasson a képernyőn a tartalom felnagyítása érdekében."</string>
-    <string name="accessibility_key_gesture_dialog_talkback_intro" msgid="1617808784388544741">"A <xliff:g id="ID_1">%1$s</xliff:g> egy képernyőolvasó, amely lehetővé teszi a hangosan felolvasott elemek meghallgatását. Olyan felhasználók számára lehet hasznos, akik nem látják jól a képernyőt."</string>
-    <string name="accessibility_key_gesture_dialog_va_intro" msgid="4709198503441288289">"A(z) <xliff:g id="ID_1">%1$s</xliff:g> segítségével szabadkezes módon vezérelheti eszközét."</string>
-    <string name="accessibility_key_gesture_dialog_positive_button_text" msgid="3670746017523589293">"Bekapcsolás"</string>
+    <string name="accessibility_key_gesture_dialog_content" msgid="2409946187069273612">"A(z) <xliff:g id="ID_4">^4</xliff:g> a következő billentyűparanccsal használható: <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. <xliff:g id="ID_5">^5</xliff:g>"</string>
+    <string name="accessibility_key_gesture_dialog_screen_reader_tts" msgid="6466269887128043486">"A(z) <xliff:g id="ID_4">%4$s</xliff:g> engedélyezéséhez nyomja le újra a(z) <xliff:g id="ID_1">%1$s</xliff:g> + <xliff:g id="ID_2">%2$s</xliff:g> + <xliff:g id="ID_3">%3$s</xliff:g> billentyűkombinációt"</string>
+    <string name="accessibility_key_gesture_shortcut_not_yet_enabled_dialog_title" msgid="5331043821287212071">"Bekapcsolja a(z) <xliff:g id="ID_1">%1$s</xliff:g> billentyűparancsát?"</string>
+    <string name="accessibility_key_gesture_shortcut_not_yet_enabled_negative_button_text" msgid="6711239406914231612">"Nem kapcsolom be"</string>
+    <string name="accessibility_key_gesture_shortcut_not_yet_enabled_positive_button_text" msgid="7748487028569821131">"Billentyűparancs bekapcsolása"</string>
+    <string name="accessibility_key_gesture_color_inversion_dialog_content" msgid="8831745570619953566">"A(z) <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> billentyűparanccsal használhatja a színek invertálását. A színek invertálása sötétebbé teszi a világos képernyőket. Emellett világosabbá teszi a sötét képernyőket."</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_title" msgid="6314878740633331319">"Bekapcsolja a billentyűblokkolás billentyűparancsát?"</string>
+    <string name="accessibility_key_gesture_bounce_keys_dialog_content" msgid="3498858106659924491">"A billentyűblokkolás használatának a billentyűparancsa a következő: <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"icon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. Ezzel beállíthatja, hogy az eszköz figyelmen kívül hagyja ugyanannak a billentyűnek a gyorsan ismétlődő lenyomásait."</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_title" msgid="3734761081171883978">"Bekapcsolja az egérgombok billentyűparancsát?"</string>
+    <string name="accessibility_key_gesture_mouse_keys_dialog_content" msgid="188026797657205192">"Az egérgombok a következő billentyűparanccsal használhatók: <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. E billentyűparancs segítségével a billentyűzetet használva vezérelheti az egeret."</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_title" msgid="1488513678205948291">"Bekapcsolja a beragadó billentyűk billentyűparancsát?"</string>
+    <string name="accessibility_key_gesture_sticky_keys_dialog_content" msgid="7107944831326234201">"A beragadó billentyűk a következő billentyűparanccsal használhatók: <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. Ezzel a beállítással egyszerre egy billentyű lenyomásával használhat billentyűparancsokat több billentyű egyszeri lenyomva tartása helyett."</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_title" msgid="3725197302349066499">"Bekapcsolja a lassú billentyűk billentyűparancsát?"</string>
+    <string name="accessibility_key_gesture_slow_keys_dialog_content" msgid="5173667066960930243">"A lassú billentyűk a következő billentyűparanccsal használhatók: <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. Ez lehetővé teszi annak módosítását, hogy mennyi ideig kelljen lenyomva tartani egy billentyűt ahhoz, hogy a rendszer regisztrálja."</string>
+    <string name="accessibility_key_gesture_magnification_dialog_title" msgid="5770691510738701250">"A(z) <xliff:g id="ID_1">%1$s</xliff:g> billentyűparancs bekapcsolva"</string>
+    <string name="accessibility_key_gesture_magnification_dialog_content" msgid="1647246652170256645">"A(z) <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> billentyűparanccsal használhatja a(z) <xliff:g id="ID_4">^4</xliff:g> kisegítő lehetőséget. Ez lehetővé teszi, hogy gyorsan nagyíthasson a képernyőn a tartalom felnagyítása érdekében. A nagyítás bekapcsolása után a nagyítást a(z) <xliff:g id="ID_5">^1</xliff:g> "<annotation id="action_key_icon">"ikon"</annotation>" + <xliff:g id="ID_6">^2</xliff:g> és a „+” vagy „-” billentyűparanccsal módosíthatja."</string>
+    <string name="accessibility_key_gesture_magnification_dialog_negative_button_text" msgid="8393469413785600834">"Billentyűparancs kikapcsolása"</string>
+    <string name="accessibility_key_gesture_magnification_dialog_positive_button_text" msgid="895076240681888057">"Megtartás"</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_content" msgid="2322728522389883751">"A(z) <xliff:g id="ID_4">^4</xliff:g> a következő billentyűparanccsal használható: <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. A <xliff:g id="ID_5">^4</xliff:g> egy képernyőolvasó, amely lehetővé teszi a hangosan felolvasott elemek meghallgatását. Olyan felhasználók számára lehet hasznos, akik nem látják jól a képernyőt. Ez hatással lehet az eszköz működésére."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_heading" msgid="5958960812509429136">"A billentyűparancs bekapcsolásával teljes körű vezérlést biztosít a TalkBack számára az eszköze felett."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_message" msgid="2026368922103788492">"A teljes körű vezérlés indokolt olyan alkalmazásoknál, amelyek kisegítő lehetőségeket nyújtanak, a legtöbb alkalmazásnál azonban nem."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_heading" msgid="5346128898440400425">"Képernyő megtekintése és kezelése"</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_view_control_screen_message" msgid="5810348116536082139">"Elolvashatja a képernyő tartalmát, és tartalmakat jeleníthet meg más alkalmazások felett."</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_heading" msgid="6032379987970298008">"Műveletek megtekintése és elvégzése"</string>
+    <string name="accessibility_key_gesture_screen_reader_dialog_warning_perform_actions_message" msgid="4565304881759944542">"Követheti az alkalmazásokkal és hardveres érzékelőkkel való interakcióit, és műveleteket végezhet az alkalmazásokkal az Ön nevében."</string>
+    <string name="accessibility_key_gesture_select_to_speak_dialog_content" msgid="2241403419620826861">"A(z) <xliff:g id="ID_4">^4</xliff:g> a következő billentyűparanccsal használható: <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g>. Ez lehetővé teszi a betűtípus és a szóközök személyre szabását, valamint a szövegfelolvasást közvetlenül az eszközön."</string>
+    <string name="accessibility_key_gesture_voice_access_dialog_content" msgid="8539054865187379687">"A(z) <xliff:g id="ID_1">^1</xliff:g> "<annotation id="action_key_icon">"ikon"</annotation>" + <xliff:g id="ID_2">^2</xliff:g> + <xliff:g id="ID_3">^3</xliff:g> billentyűparancs megnyomásával bekapcsolhatja a(z) <xliff:g id="ID_4">^4</xliff:g> kisegítő lehetőséget. Így szabadkezes módon vezérelheti eszközét."</string>
+    <string name="accessibility_shortcutchooser_toprow_tutorial_dialog_title" msgid="4659318395231105188">"Kisegítő lehetőségek billentyű"</string>
+    <string name="accessibility_shortcutchooser_toprow_tutorial_dialog_content" msgid="7058726404278534674">"A kisegítő lehetőségek használatának megkezdéséhez nyomja meg a kisegítő lehetőségek billentyűt."</string>
+    <string name="accessibility_shortcutchooser_toprow_tutorial_dialog_positive_button_text" msgid="7095579813773247709">"Funkciók hozzáadása"</string>
+    <string name="accessibility_shortcutchooser_toprow_editor_dialog_title" msgid="1898531469029411168">"Kisegítő lehetőségek gombjának beállítása"</string>
+    <string name="accessibility_shortcutchooser_editor_dialog_title" msgid="7881631878787325869">"A(z) <xliff:g id="ID_1">%1$s</xliff:g> beállítása"</string>
+    <string name="accessibility_shortcutchooser_done_button" msgid="5288975589451082156">"Kész"</string>
+    <string name="accessibility_shortcutchooser_picker_dialog_title" msgid="6067291073174568750">"Funkció kiválasztása"</string>
+    <string name="accessibility_shortcutchooser_edit_button" msgid="1924449663239985111">"Szerkesztés"</string>
+    <string name="accessibility_nav_bar_more_options_title" msgid="2549386798738178479">"Funkció kiválasztása"</string>
+    <string name="accessibility_nav_bar_more_options_subtitle" msgid="4336832036115080533">"Ez a funkció a Kisegítő lehetőségek gomb következő kiválasztásakor lesz megnyitva"</string>
+    <string name="accessibility_quick_access_dialog_title" msgid="8792322423145117379">"Kisegítő lehetőségek"</string>
     <string name="tuner_lock_screen" msgid="2267383813241144544">"Lezárási képernyő"</string>
     <string name="shutdown_progress" msgid="5464239146561542178">"Leállítás…"</string>
     <string name="thermal_shutdown_dialog_help_text" msgid="6413474593462902901">"Olvassa el a kímélő használat lépéseit"</string>
@@ -1175,12 +1342,9 @@
     <string name="running_foreground_services_title" msgid="5137313173431186685">"A háttérben még futnak alkalmazások"</string>
     <string name="running_foreground_services_msg" msgid="3009459259222695385">"Koppintson az akkumulátor- és adathasználat részleteinek megtekintéséhez"</string>
     <string name="mobile_data_disable_title" msgid="5366476131671617790">"Kikapcsolja a mobiladatokat?"</string>
-    <!-- no translation found for mobile_data_enable_title (8259903353761259200) -->
-    <skip />
-    <!-- no translation found for mobile_data_enable_message (2013861580086078913) -->
-    <skip />
-    <!-- no translation found for mobile_data_enable_turn_on (5577732543207882533) -->
-    <skip />
+    <string name="mobile_data_enable_title" msgid="8259903353761259200">"Bekapcsolja a Mobiladatok beállítást?"</string>
+    <string name="mobile_data_enable_message" msgid="2013861580086078913">"A mobiladat-forgalom használata az Ön mobil-előfizetésétől függően díjköteles lehet."</string>
+    <string name="mobile_data_enable_turn_on" msgid="5577732543207882533">"Bekapcsolás"</string>
     <string name="mobile_data_disable_message" msgid="8604966027899770415">"Nem lesz adat-, illetve internet-hozzáférése a <xliff:g id="CARRIER">%s</xliff:g> szolgáltatón keresztül. Az internethez csak Wi-Fi-n keresztül csatlakozhat."</string>
     <string name="mobile_data_disable_message_default_carrier" msgid="6496033312431658238">"saját mobilszolgáltató"</string>
     <string name="auto_data_switch_disable_title" msgid="5146527155665190652">"Átvált a következőre: <xliff:g id="CARRIER">%s</xliff:g>?"</string>
@@ -1212,6 +1376,7 @@
     <string name="privacy_type_location" msgid="7991481648444066703">"helyadatok"</string>
     <string name="privacy_type_microphone" msgid="9136763906797732428">"mikrofon"</string>
     <string name="privacy_type_media_projection" msgid="8136723828804251547">"képernyőrögzítés"</string>
+    <string name="privacy_chip_container_leading_title" msgid="4911201935798986077">"Adatvédelem"</string>
     <string name="music_controls_no_title" msgid="4166497066552290938">"Nincs cím"</string>
     <string name="inattentive_sleep_warning_title" msgid="3891371591713990373">"Készenléti mód"</string>
     <string name="font_scaling_dialog_title" msgid="6273107303850248375">"Betűméret"</string>
@@ -1272,7 +1437,7 @@
     <string name="accessibility_floating_button_action_remove_menu" msgid="6730432848162552135">"Eltávolítás"</string>
     <string name="accessibility_floating_button_action_double_tap_to_toggle" msgid="7976492639670692037">"váltás"</string>
     <string name="accessibility_floating_button_action_edit" msgid="1688227814600463987">"Szerkesztés"</string>
-    <string name="quick_controls_title" msgid="6839108006171302273">"Eszközvezérlők"</string>
+    <string name="quick_controls_title" msgid="6839108006171302273">"Eszközve­zérlők"</string>
     <string name="controls_providers_title" msgid="6879775889857085056">"Válasszon alkalmazást a vezérlők hozzáadásához"</string>
     <string name="controls_number_of_favorites" msgid="4481806788981836355">"{count,plural, =1{# vezérlő hozzáadva.}other{# vezérlő hozzáadva.}}"</string>
     <string name="controls_removed" msgid="3731789252222856959">"Eltávolítva"</string>
@@ -1321,7 +1486,8 @@
     <string name="controls_media_close_session" msgid="4780485355795635052">"Elrejti ezt a(z) <xliff:g id="APP_NAME">%1$s</xliff:g>-médiavezérlőt?"</string>
     <string name="controls_media_active_session" msgid="3146882316024153337">"Az aktuális média-munkamenet nem rejthető el."</string>
     <string name="controls_media_dismiss_button" msgid="4485675693008031646">"Elrejtés"</string>
-    <string name="controls_media_settings_button" msgid="5815790345117172504">"Beállítások"</string>
+    <!-- no translation found for controls_media_settings_button (2655026936750090374) -->
+    <skip />
     <string name="controls_media_playing_item_description" msgid="4531853311504359098">"<xliff:g id="ARTIST_NAME">%2$s</xliff:g> <xliff:g id="SONG_NAME">%1$s</xliff:g> című száma hallható itt: <xliff:g id="APP_LABEL">%3$s</xliff:g>"</string>
     <string name="controls_media_seekbar_description" msgid="4389621713616214611">"<xliff:g id="TOTAL_TIME">%2$s</xliff:g>/<xliff:g id="ELAPSED_TIME">%1$s</xliff:g>"</string>
     <string name="controls_media_empty_title" msgid="8296102892421573325">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> jelenleg fut"</string>
@@ -1330,6 +1496,7 @@
     <string name="controls_media_button_prev" msgid="8126822360056482970">"Előző szám"</string>
     <string name="controls_media_button_next" msgid="6662636627525947610">"Következő szám"</string>
     <string name="controls_media_button_connecting" msgid="3138354625847598095">"Csatlakozás"</string>
+    <string name="controls_media_output_chip" msgid="324952606619594635">"Kimeneti beállítások megnyitása"</string>
     <string name="media_transfer_undo" msgid="1895606387620728736">"Visszavonás"</string>
     <string name="media_move_closer_to_start_cast" msgid="2673104707465013176">"Menjen közelebb, ha itt szeretné lejátszani: <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
     <string name="media_move_closer_to_end_cast" msgid="7302555909119374738">"Ha szeretné itt lejátszani, helyezkedjen közelebb a következőhöz: <xliff:g id="DEVICENAME">%1$s</xliff:g>"</string>
@@ -1350,32 +1517,26 @@
     <string name="controls_menu_edit" msgid="890623986951347062">"Vezérlők szerkesztése"</string>
     <string name="controls_menu_add_another_app" msgid="8661172304650786705">"Alkalmazás hozzáadása"</string>
     <string name="controls_menu_remove" msgid="3006525275966023468">"Alkalmazás eltávolítása"</string>
-    <string name="media_output_dialog_add_output" msgid="5642703238877329518">"Kimenetek hozzáadása"</string>
     <string name="media_output_dialog_group" msgid="5571251347877452212">"Csoport"</string>
-    <string name="media_output_dialog_single_device" msgid="3102758980643351058">"1 eszköz kiválasztva"</string>
-    <string name="media_output_dialog_multiple_devices" msgid="1093771040315422350">"<xliff:g id="COUNT">%1$d</xliff:g> eszköz kiválasztva"</string>
     <string name="media_output_item_connected_state" msgid="297439499870755458">"Csatlakozva"</string>
     <string name="media_output_dialog_connect_failed" msgid="3080972621975339387">"A váltás nem sikerült. Próbálja újra."</string>
-    <string name="media_output_dialog_pairing_new" msgid="5098212763195577270">"Eszköz csatlakoztatása"</string>
-    <string name="media_output_dialog_button_connect_device" msgid="2819038239946643550">"Eszköz csatlakoztatása"</string>
+    <string name="media_output_dialog_button_connect_device" msgid="3653730007129332485">"Eszköz csatlakoztatása"</string>
     <string name="media_output_dialog_unknown_launch_app_name" msgid="1084899329829371336">"Ismeretlen alkalmazás"</string>
     <string name="media_output_dialog_button_stop_casting" msgid="6581379537930199189">"Átküldés leállítása"</string>
     <string name="media_output_dialog_accessibility_title" msgid="4681741064190167888">"Rendelkezésre álló eszközök a hangkimenethez."</string>
     <string name="media_output_dialog_accessibility_seekbar" msgid="5332843993805568978">"Hangerő"</string>
     <string name="media_output_dialog_volume_percentage" msgid="1613984910585111798">"<xliff:g id="PERCENTAGE">%1$d</xliff:g>%%"</string>
+    <string name="media_output_dialog_missing_permissions_warning" msgid="4312830846174995199">"Ha több eszközt szeretne látni, előfordulhat, hogy engedélyeket kell adnia a következőnek: <xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g>"</string>
+    <string name="media_output_dialog_warning_button_fix" msgid="3650735180540135181">"<xliff:g id="MEDIA_APP_NAME">%1$s</xliff:g> megnyitása"</string>
     <string name="media_output_group_title_connected_speakers" msgid="3413876972919684479">"Csatlakoztatott hangfalak"</string>
     <string name="media_output_group_title_speakers_and_displays" msgid="7169712332365659820">"Hangfalak és kijelzők"</string>
     <string name="media_output_group_title_suggested" msgid="5097061363820410332">"Javasolt"</string>
-    <string name="media_output_group_title_suggested_device" msgid="4157186235837903826">"Javasolt eszközök"</string>
     <string name="media_input_group_title" msgid="2057057473860783021">"Bemenet"</string>
     <string name="media_output_group_title" msgid="6789001895863332576">"Kimenet"</string>
-    <string name="media_output_end_session_dialog_summary" msgid="5954520685989877347">"Állítsa le a megosztott munkamenetet, ha át szeretné helyezni a médiát egy másik eszközre"</string>
-    <string name="media_output_end_session_dialog_stop" msgid="208189434474624412">"Leállítás"</string>
     <string name="media_output_dialog_button_stop_sharing" msgid="5043482739689716185">"Megosztás leállítása"</string>
-    <string name="media_output_dialog_button_sharing_audio" msgid="8312910741492835648">"Hang megosztása…"</string>
+    <string name="media_output_dialog_button_sharing_audio" msgid="8312910741492835648">"Hang megosztva"</string>
     <string name="media_output_dialog_button_share_audio" msgid="827604934548421520">"Hang megosztása"</string>
     <string name="build_number_clip_data_label" msgid="3623176728412560914">"Buildszám"</string>
-    <string name="build_number_copy_toast" msgid="877720921605503046">"Buildszám a vágólapra másolva."</string>
     <string name="copy_to_clipboard_a11y_action" msgid="4312789069718446749">"Másolás a vágólapra."</string>
     <string name="basic_status" msgid="2315371112182658176">"Beszélgetés megnyitása"</string>
     <string name="select_conversation_title" msgid="6716364118095089519">"Beszélgetési modulok"</string>
@@ -1417,6 +1578,9 @@
     <string name="battery_state_unknown_notification_text" msgid="13720937839460899">"Koppintással további információkat érhet el."</string>
     <string name="qs_alarm_tile_no_alarm" msgid="4826472008616807923">"Nincs ébresztés"</string>
     <string name="accessibility_bouncer" msgid="5896923685673320070">"képernyőzár megadása"</string>
+    <string name="accessibility_keyguard_enter_pin" msgid="3796294539450879766">"PIN-kód megadása"</string>
+    <string name="accessibility_keyguard_enter_password" msgid="8116290189185963440">"jelszó megadása"</string>
+    <string name="accessibility_keyguard_enter_pattern" msgid="7640644466858596869">"minta megadása"</string>
     <string name="accessibility_side_fingerprint_indicator_label" msgid="1673807833352363712">"Érintse meg az ujjlenyomat-érzékelőt. Ez a rövidebb gomb a telefon oldalán."</string>
     <string name="accessibility_fingerprint_label" msgid="5255731221854153660">"Ujjlenyomat-érzékelő"</string>
     <string name="accessibility_authenticate_hint" msgid="798914151813205721">"a hitelesítéshez"</string>
@@ -1448,8 +1612,12 @@
     <string name="wifi_scan_notify_message" msgid="3753839537448621794">"Az eszközhasználati élmény javítása érdekében az alkalmazások és a szolgáltatások továbbra is bármikor kereshetnek Wi-Fi-hálózatokat, még akkor is, ha a Wi-Fi ki van kapcsolva. A funkciót a Wi-Fi-keresési beállításoknál módosíthatja. "<annotation id="link">"Módosítás"</annotation></string>
     <string name="turn_off_airplane_mode" msgid="8425587763226548579">"Repülős üzemmód kikapcsolása"</string>
     <string name="qs_tile_request_dialog_text" msgid="3501359944139877694">"A(z) <xliff:g id="APPNAME">%1$s</xliff:g> a következő mozaikot szeretné hozzáadni a Gyorsbeállításokhoz"</string>
+    <string name="qs_tile_request_dialog_text_with_size" msgid="732578771040573291">"A(z) <xliff:g id="APPNAME">%1$s</xliff:g> mozaikot szeretne hozzáadni a Gyorsbeállításokhoz. A folytatáshoz válasszon mozaikméretet."</string>
     <string name="qs_tile_request_dialog_add" msgid="4888460910694986304">"Mozaik hozzáadása"</string>
-    <string name="qs_tile_request_dialog_not_add" msgid="4168716573114067296">"Ne legyen hozzáadva"</string>
+    <string name="qs_tile_request_dialog_not_add" msgid="8375425041428574394">"Ne legyen mozaik"</string>
+    <string name="qs_tile_request_dialog_title" msgid="5654666862347548966">"Gyorsbeállítások-mozaik hozzáadása"</string>
+    <string name="qs_tile_request_dialog_small_format_content_description" msgid="5429197059724172135">"Kis formátum"</string>
+    <string name="qs_tile_request_dialog_large_format_content_description" msgid="67983044110405787">"Nagy formátum"</string>
     <string name="qs_user_switch_dialog_title" msgid="3045189293587781366">"Felhasználóválasztás"</string>
     <string name="fgs_manager_footer_label" msgid="8276763570622288231">"{count,plural, =1{# alkalmazás aktív}other{# alkalmazás aktív}}"</string>
     <string name="fgs_dot_content_description" msgid="2865071539464777240">"Új információ"</string>
@@ -1460,7 +1628,6 @@
     <string name="clipboard_edit_text_done" msgid="4551887727694022409">"Kész"</string>
     <string name="clipboard_overlay_text_copied" msgid="1872624400464891363">"Másolva"</string>
     <string name="clipboard_edit_source" msgid="9156488177277788029">"Forrás: <xliff:g id="APPNAME">%1$s</xliff:g>"</string>
-    <string name="clipboard_dismiss_description" msgid="3335990369850165486">"Vágólapra másolt szöveg elvetése"</string>
     <string name="clipboard_edit_text_description" msgid="805254383912962103">"Vágólapra másolt szöveg szerkesztése"</string>
     <string name="clipboard_edit_image_description" msgid="8904857948976041306">"Vágólapra másolt kép szerkesztése"</string>
     <string name="clipboard_send_nearby_description" msgid="4629769637846717650">"Küldés közeli eszközre"</string>
@@ -1473,6 +1640,7 @@
     <string name="clipboard_image_preview" msgid="2156475174343538128">"Kép előnézete"</string>
     <string name="clipboard_edit" msgid="4500155216174011640">"szerkesztés"</string>
     <string name="add" msgid="81036585205287996">"Hozzáadás"</string>
+    <string name="remove" msgid="7031760447233505700">"Eltávolítás"</string>
     <string name="manage_users" msgid="1823875311934643849">"Felhasználók kezelése"</string>
     <string name="drag_split_not_supported" msgid="7173481676120546121">"Az értesítés nem támogatja az osztott képernyőre való áthúzást."</string>
     <string name="dream_overlay_location_active" msgid="6484763493158166618">"A helyinformáció aktív"</string>
@@ -1501,6 +1669,9 @@
     <string name="home_quick_affordance_unavailable_configure_the_app" msgid="604424593994493281">"• Legalább egy eszköz vagy eszközpanel rendelkezésre áll"</string>
     <string name="notes_app_quick_affordance_unavailable_explanation" msgid="4796955161600178530">"Válassza ki az alapértelmezett jegyzetkészítő alkalmazást, amelyet a jegyzetelési gyorsparancshoz szeretne használni"</string>
     <string name="keyguard_affordance_enablement_dialog_notes_app_action" msgid="6821710209675089470">"Alkalmazás kiválasztása"</string>
+    <string name="notes_lockscreen_shortcut_consent_description" msgid="2787449229722485041">"A telepített jegyzetalkalmazások lehetővé tehetik a meglévő jegyzeteihez való hozzáférést a lezárási képernyőn."</string>
+    <string name="notes_lockscreen_shortcut_consent_action" msgid="299991920014656447">"OK"</string>
+    <string name="notes_lockscreen_shortcut_consent_title" msgid="7066012441247561816">"Jegyzetek a lezárási képernyőn"</string>
     <string name="keyguard_affordance_press_too_short" msgid="8145437175134998864">"Tartsa nyomva a parancsikont"</string>
     <string name="rear_display_bottom_sheet_cancel" msgid="3461468855493357248">"Mégse"</string>
     <string name="rear_display_bottom_sheet_confirm" msgid="1507591562761552899">"Váltson képernyőt most"</string>
@@ -1518,7 +1689,7 @@
     <string name="stylus_battery_low_percentage" msgid="2564243323894629626">"Érintőceruza töltöttségi szintje: <xliff:g id="PERCENTAGE">%s</xliff:g>"</string>
     <string name="stylus_battery_low_subtitle" msgid="3583843128908823273">"Tegye töltőre az érintőceruzát"</string>
     <string name="stylus_battery_low" msgid="7134370101603167096">"Az érintőceruza töltöttsége alacsony"</string>
-    <string name="video_camera" msgid="7654002575156149298">"Videokamera"</string>
+    <string name="video_camera" msgid="7654002575156149298">"Video­kamera"</string>
     <string name="call_from_work_profile_title" msgid="5418253516453177114">"Személyes alkalmazásokból nem lehet hívást indítani"</string>
     <string name="call_from_work_profile_text" msgid="2856337395968118274">"Szervezete csak munkahelyi alkalmazásokból engedélyezi a hívásindítást"</string>
     <string name="call_from_work_profile_action" msgid="2937701298133010724">"Váltás munkaprofilra"</string>
@@ -1528,6 +1699,8 @@
     <string name="keyguard_unlock_to_customize_ls" msgid="2068542308086253819">"Oldja fel a zárolást a lezárási képernyő testreszabásához"</string>
     <string name="wifi_unavailable_dream_overlay_content_description" msgid="2024166212194640100">"Nem áll rendelkezésre Wi-Fi"</string>
     <string name="location_active_dream_overlay_content_description" msgid="6208885541020673916">"A helyinformáció aktív"</string>
+    <string name="camera_privacy_dream_overlay_content_description" msgid="4503818441101346249">"A kamera aktív"</string>
+    <string name="mic_privacy_dream_overlay_content_description" msgid="1164197684411086751">"A mikrofon aktív"</string>
     <string name="camera_blocked_dream_overlay_content_description" msgid="4074759493559418130">"Kamera letiltva"</string>
     <string name="camera_and_microphone_blocked_dream_overlay_content_description" msgid="7891078093416249764">"Kamera és mikrofon letiltva"</string>
     <string name="microphone_blocked_dream_overlay_content_description" msgid="5466897982130007033">"Mikrofon letiltva"</string>
@@ -1545,7 +1718,8 @@
     <string name="start_desktop_mode" msgid="5459815912537830841">"Asztali"</string>
     <string name="start_mirroring" msgid="3611044878130481882">"Tükör"</string>
     <string name="connected_display_icon_desc" msgid="6373560639989971997">"Kijelző csatlakoztatva"</string>
-    <string name="connected_display_extended_mode_text" msgid="2457269692913653696">"Csatlakoztatva külső kijelzőhöz"</string>
+    <string name="connected_display_connection_text" msgid="6787771675124372815">"Csatlakoztatva külső kijelzőhöz"</string>
+    <string name="connected_display_removal_text" msgid="8270253839172935318">"Külső kijelző leválasztva"</string>
     <string name="privacy_dialog_title" msgid="5201413527644766025">"Mikrofon, kamera és hely"</string>
     <string name="privacy_dialog_summary" msgid="2458769652125995409">"Legutóbbi alkalmazáshasználat"</string>
     <string name="privacy_dialog_more_button" msgid="7610604080293562345">"Legutóbbi hozzáférés"</string>
@@ -1553,7 +1727,7 @@
     <string name="privacy_dialog_expand_action" msgid="9129262348628331377">"Kibontás és lehetőségek megjelenítése"</string>
     <string name="privacy_dialog_collapse_action" msgid="277419962019466347">"Összecsukás"</string>
     <string name="privacy_dialog_close_app_button" msgid="8006250171305878606">"Az alkalmazás bezárása"</string>
-    <string name="privacy_dialog_close_app_message" msgid="1316408652526310985">"<xliff:g id="APP_NAME">%1$s</xliff:g> lezárva"</string>
+    <string name="privacy_dialog_close_app_message" msgid="1316408652526310985">"<xliff:g id="APP_NAME">%1$s</xliff:g> bezárva"</string>
     <string name="privacy_dialog_manage_service" msgid="8320590856621823604">"Szolgáltatás kezelése"</string>
     <string name="privacy_dialog_manage_permissions" msgid="2543451567190470413">"Hozzáférés kezelése"</string>
     <string name="privacy_dialog_active_call_usage" msgid="7858746847946397562">"Telefonhívás által használatban"</string>
@@ -1593,6 +1767,10 @@
     <string name="shortcut_helper_key_combinations_or_separator" msgid="7082902112102125540">"vagy"</string>
     <string name="shortcut_helper_key_combinations_and_conjunction" msgid="6138186504075880224">"plusz"</string>
     <string name="shortcut_helper_key_combinations_forward_slash" msgid="1238652537199346970">"törtvonal"</string>
+    <string name="shortcut_helper_key_combinations_left_square_bracket" msgid="5311293681198181564">"bal oldali szögletes zárójel"</string>
+    <string name="shortcut_helper_key_combinations_right_square_bracket" msgid="374260657416135537">"jobb oldali szögletes zárójel"</string>
+    <string name="shortcut_helper_key_combinations_period" msgid="4814427998273785901">"pont"</string>
+    <string name="shortcut_helper_key_combinations_minus" msgid="9052886009386758045">"mínusz"</string>
     <string name="shortcut_helper_content_description_drag_handle" msgid="5092426406009848110">"Fogópont"</string>
     <string name="shortcut_helper_keyboard_settings_buttons_label" msgid="6720967595915985259">"Billentyűzetbeállítások"</string>
     <string name="shortcut_helper_customize_dialog_set_shortcut_button_label" msgid="4754492225010429382">"Billentyűparancs beállítása"</string>
@@ -1600,6 +1778,7 @@
     <string name="shortcut_helper_customize_dialog_reset_button_label" msgid="7645535254306312685">"Igen, visszaállítom"</string>
     <string name="shortcut_helper_customize_dialog_cancel_button_label" msgid="5595546460431741178">"Mégse"</string>
     <string name="shortcut_helper_add_shortcut_dialog_placeholder" msgid="9154297849458741995">"Nyomja le a billentyűt"</string>
+    <string name="shortcut_helper_customizer_action_key_text" msgid="3979063901857046887">"Művelet"</string>
     <string name="shortcut_customizer_key_combination_in_use_error_message" msgid="3325858369539848162">"A billentyűkombináció már használatban van. Próbálkozzon másik kombinációval."</string>
     <string name="shortcut_customizer_generic_error_message" msgid="3128454624049722741">"Nem lehet beállítani a billentyűparancsot."</string>
     <string name="shortcut_helper_plus_symbol" msgid="4534843157353732011">"+"</string>
@@ -1619,22 +1798,27 @@
     <string name="touchpad_tutorial_switch_apps_gesture_button" msgid="7768255095423767779">"Váltás az alkalmazások között"</string>
     <string name="touchpad_tutorial_done_button" msgid="176168488821755503">"Kész"</string>
     <string name="touchpad_tutorial_next_button" msgid="9169718126626806688">"Következő"</string>
-    <string name="gesture_error_title" msgid="469064941635578511">"Próbálja újra"</string>
+    <string name="gesture_error_title" msgid="6041718460759544782">"Újra"</string>
     <string name="touchpad_back_gesture_action_title" msgid="7199067250654332735">"Vissza"</string>
     <string name="touchpad_back_gesture_guidance" msgid="5352221087725906542">"Csúsztassa gyorsan három ujját balra vagy jobbra az érintőpadon."</string>
     <string name="touchpad_back_gesture_success_title" msgid="7370719098633023496">"Remek!"</string>
     <string name="touchpad_back_gesture_success_body" msgid="2324724953720741719">"Megtanulta a visszalépési kézmozdulatot."</string>
-    <string name="touchpad_back_gesture_error_body" msgid="7112668207481458792">"Ha az érintőpadot használva szeretne visszalépni, csúsztasson gyorsan három ujjal balra vagy jobbra."</string>
+    <string name="touchpad_back_gesture_error_body" msgid="7112668207481458792">"Ha az érintőpadot használva szeretne visszalépni, csúsztasson három ujjal balra vagy jobbra."</string>
     <string name="touchpad_home_gesture_action_title" msgid="8885107349719257882">"Ugrás a főoldalra"</string>
     <string name="touchpad_home_gesture_guidance" msgid="4178219118381915899">"Csúsztasson gyorsan felfelé három ujjával az érintőpadon."</string>
+    <string name="touchpad_home_gesture_updated_guidance" msgid="606317296917583468">"Először csúsztasson felfelé három ujjal a legutóbbi alkalmazások megtekintéséhez"</string>
     <string name="touchpad_home_gesture_success_title" msgid="3648264553645798470">"Kiváló!"</string>
     <string name="touchpad_home_gesture_success_body" msgid="2590690589194027059">"Megtanulta a kezdőképernyőre lépés kézmozdulatát."</string>
-    <string name="touchpad_home_gesture_error_body" msgid="3810674109999513073">"A kezdőképernyőre való ugráshoz csúsztasson gyorsan három ujjal felfelé az érintőpadon."</string>
+    <string name="touchpad_home_gesture_error_body" msgid="3810674109999513073">"A kezdőképernyőre való ugráshoz csúsztasson három ujjal felfelé az érintőpadon."</string>
+    <string name="touchpad_home_gesture_partial_success_title" msgid="5618869261676484908">"Már majdnem kész!"</string>
+    <string name="touchpad_home_gesture_partial_success_body" msgid="8133100850302405630">"Ezután csúsztasson gyorsan felfelé három ujjal a kezdőképernyőre való ugráshoz"</string>
     <string name="touchpad_recent_apps_gesture_action_title" msgid="934906836867137906">"Legutóbbi alkalmazások megtekintése"</string>
     <string name="touchpad_recent_apps_gesture_guidance" msgid="6304446013842271822">"Csúsztasson gyorsan felfelé három ujjal az érintőpadon, és tartsa rajta lenyomva az ujjait."</string>
+    <string name="touchpad_recent_apps_updated_gesture_guidance" msgid="828804493094219998">"Csúsztasson gyorsan felfelé három ujjával az érintőpadon."</string>
     <string name="touchpad_recent_apps_gesture_success_title" msgid="8481920554139332593">"Kiváló!"</string>
-    <string name="touchpad_recent_apps_gesture_success_body" msgid="4334263906697493273">"Teljesítette a legutóbbi alkalmazások megtekintésének kézmozdulatát."</string>
-    <string name="touchpad_recent_gesture_error_body" msgid="8695535720378462022">"A legutóbbi appokért csúsztasson gyorsan három ujjal felfelé az érintőpadon, és tartsa lenyomva ujjait."</string>
+    <string name="touchpad_recent_apps_gesture_success_body" msgid="6217687180479342625">"Teljesítette a legutóbbi alkalmazások megtekintésének kézmozdulatát"</string>
+    <string name="touchpad_recent_gesture_error_body" msgid="8695535720378462022">"A legutóbbi appokért csúsztasson három ujjal felfelé az érintőpadon, és tartsa lenyomva ujjait."</string>
+    <string name="touchpad_recent_updated_gesture_error_body" msgid="3310047209458414383">"A legutóbbi alkalmazások képernyőjére való ugráshoz csúsztasson felfelé három ujjal az érintőpadon"</string>
     <string name="touchpad_switch_apps_gesture_action_title" msgid="6835222344612924512">"Váltás az alkalmazások között"</string>
     <string name="touchpad_switch_apps_gesture_guidance" msgid="2554844933805502538">"Csúsztasson gyorsan négy ujjal jobbra az érintőpadon"</string>
     <string name="touchpad_switch_apps_gesture_success_title" msgid="4894947244328032458">"Kiváló!"</string>
@@ -1648,7 +1832,7 @@
     <string name="tutorial_animation_content_description" msgid="2698816574982370184">"Útmutató animáció. Kattintson a szüneteltetéshez és a lejátszás folytatásához."</string>
     <string name="keyboard_backlight_dialog_title" msgid="8273102932345564724">"A billentyűzet háttérvilágítása"</string>
     <string name="keyboard_backlight_value" msgid="7336398765584393538">"Fényerő: %2$d/%1$d"</string>
-    <string name="home_controls_dream_label" msgid="6567105701292324257">"Otthon vezérlése"</string>
+    <string name="home_controls_dream_label" msgid="6567105701292324257">"Otthonvezérlők"</string>
     <string name="home_controls_dream_description" msgid="4644150952104035789">"Gyorsan vezérelheti otthonát képernyőkímélővel"</string>
     <string name="volume_undo_action" msgid="5815519725211877114">"Visszavonás"</string>
     <string name="back_edu_toast_content" msgid="4530314597378982956">"A visszalépéshez csúsztasson három ujjal balra vagy a jobbra az érintőpadon."</string>
@@ -1691,9 +1875,84 @@
     <string name="ambient_cue_icon_content_description" msgid="1403264595520777373">"Ambient mód javaslatainak ikonja"</string>
     <string name="dual_shade_educational_tooltip_notifs" msgid="7666159428113013319">"Az értesítések megnyitásához csúsztasson lefelé a bal felső saroktól"</string>
     <string name="dual_shade_educational_tooltip_qs" msgid="3842355853737057332">"A Gyorsbeállítások megnyitásához csúsztasson lefelé a jobb felső saroktól"</string>
+    <string name="bouncer_username_fallback" msgid="7823159498553611743">"(felhasználónév)"</string>
     <string name="back_button_on_bouncer" msgid="809134628434396761">"Vissza"</string>
+    <string name="sign_in_button_on_bouncer" msgid="3595960142516902559">"Bejelentkezés"</string>
+    <string name="accessibility_button_on_bouncer_description" msgid="9186344135931507168">"Kisegítő lehetőségek"</string>
     <string name="pager_dots_previous_content_description" msgid="26963508904918908">"Előző"</string>
     <string name="pager_dots_next_content_description" msgid="613943992626163120">"Következő"</string>
+    <string name="accessibility_pager_dots_navigate_to_next_page_action" msgid="7662720613169169465">"navigálás a következő oldalra"</string>
+    <string name="accessibility_close_overlay_action" msgid="3581095146209387670">"vissza"</string>
     <string name="ambient_cue_autofill_action" msgid="9213025887835308128">"automatikus kitöltés"</string>
     <string name="ambient_cue_expand_action" msgid="6803711089932959312">"kibontás"</string>
+    <string name="location_button_text_precise_location" msgid="4441259889842542799">"Pontos hely"</string>
+    <string name="location_button_text_use_precise_location" msgid="3499475231656390476">"Pontos hely használata"</string>
+    <string name="location_button_text_share_precise_location" msgid="5341882050169860712">"Pontos hely megosztása"</string>
+    <string name="location_button_text_near_my_precise_location" msgid="7590342799002942963">"A pontos helyem közelében"</string>
+    <string name="location_button_text_near_your_precise_location" msgid="3792598666253599055">"A pontos helye közelében"</string>
+    <string name="privacy_chip_use_string" msgid="979159484631969073">"<xliff:g id="SENSOR">%1$s</xliff:g> használatban"</string>
+    <string name="privacy_chip_use_string_with_app" msgid="6807216002072346877">"<xliff:g id="SENSOR">%1$s</xliff:g> használatban a következő által: <xliff:g id="APP">%2$s</xliff:g>"</string>
+    <string name="privacy_chip_camera_and_mic_text" msgid="6254449489859255607">"Kamera és mikrofon"</string>
+    <string name="av_panel_title" msgid="455230832870768515">"Adatvédelem"</string>
+    <string name="sensor_activity_header" msgid="2145727448786698035">"Megtekintheti azokat az alkalmazásokat, amelyek aktívan vagy a közelmúltban használták ezeket az engedélyeket."</string>
+    <string name="sensor_activity_see_all_access_button" msgid="8005330122289549048">"Az összes hozzáférés megtekintése"</string>
+    <string name="sensor_activity_camera_label" msgid="4260675418606211259">"Kamera"</string>
+    <string name="sensor_activity_microphone_label" msgid="4012136402420177411">"Mikrofon"</string>
+    <string name="sensor_activity_manage_access_button" msgid="1275701280501357102">"Hozzáférés kezelése"</string>
+    <string name="sensor_activity_close_app_button" msgid="6907314738150753330">"Alkalmazás bezárása"</string>
+    <string name="sensor_activity_back_button_cd" msgid="6894532284650291222">"Vissza"</string>
+    <string name="privacy_chip_apps_using_sensor_suffix" msgid="527247786536767096">"+<xliff:g id="COUNT">%1$d</xliff:g> további"</string>
+    <string name="privacy_chip_camera_in_use" msgid="5163494654848590528">"A kamera használatban van"</string>
+    <string name="privacy_chip_mic_in_use" msgid="1586091297556363367">"A mikrofon használatban van"</string>
+    <string name="privacy_chip_camera_mic_in_use" msgid="5179267787210197484">"A kamera és a mikrofon használatban van"</string>
+    <string name="privacy_chip_screen_in_use" msgid="1014950582087177837">"Képernyő megosztva"</string>
+    <string name="privacy_chip_camera_screen_in_use" msgid="1499162705276057446">"A kamera használatban van, a képernyő megosztása folyamatban van"</string>
+    <string name="privacy_chip_mic_screen_in_use" msgid="5396462996100512505">"A mikrofon használatban van, a képernyő megosztása folyamatban van"</string>
+    <string name="privacy_chip_camera_mic_screen_in_use" msgid="5167448954675085263">"A kamera és a mikrofon használatban van, a képernyő megosztása folyamatban van"</string>
+    <string name="av_camera_portrait_touch_up" msgid="5191856296212427203">"Portré retusálása"</string>
+    <string name="av_mic_label" msgid="5427348054144789879">"Mikrofon"</string>
+    <string name="av_camera_label" msgid="7719772172590702343">"Kamera"</string>
+    <string name="av_camera_blur_drill_in_title" msgid="3392789469292685354">"Háttér homályosítása"</string>
+    <string name="av_camera_blur_off" msgid="3170334995799202022">"Ki"</string>
+    <string name="av_camera_blur_light" msgid="5105255788203563538">"Enyhe homályosítás"</string>
+    <string name="av_camera_blur_full" msgid="6493497965254048479">"Erős homályosítás"</string>
+    <string name="av_camera_improve_lighting" msgid="1540549414296669133">"Megvilágítás javítása"</string>
+    <string name="av_camera_face_retouch" msgid="45890971969486224">"Portré retusálása"</string>
+    <string name="av_camera_framing" msgid="2948988841290208034">"Keretezés"</string>
+    <string name="av_studio_mic" msgid="1815195630183143501">"Stúdiómikrofon"</string>
+    <string name="av_noise_cancellation" msgid="4893760405892140510">"Zajszűrés"</string>
+    <string name="av_studio_quality_mic" msgid="3498380026463145924">"Stúdiószintű mikrofon"</string>
+    <!-- no translation found for av_directional_audio_isolation (7848846108565298373) -->
+    <skip />
+    <string name="av_studio_look" msgid="631085505786989852">"Stúdiószintű látvány"</string>
+    <string name="av_studio_look_effects" msgid="4105109585851068415">"%d effekt"</string>
+    <string name="av_blur" msgid="405131343487260171">"Homályosítás"</string>
+    <string name="av_live_captions" msgid="802763867449401889">"Élő feliratozás"</string>
+    <!-- no translation found for av_effects_mic_warning (2976735276728015527) -->
+    <skip />
+    <string name="av_drill_in_return_to_main" msgid="5273814393426741827">"Vissza"</string>
+    <!-- no translation found for accessibility_hearing_device_battery_level (3111506684177133652) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_right_battery_level (4680522439388463991) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_left_battery_level (5244011098706226930) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_right_battery_level (2150014011257932339) -->
+    <skip />
+    <!-- no translation found for accessibility_hearing_device_notification_channel_name (5647645780274414478) -->
+    <skip />
+    <string name="more_options_edit" msgid="6337988646114341329">"Szerkesztés"</string>
+    <string name="more_options_move" msgid="2226159413422979066">"Áthelyezés"</string>
+    <string name="more_options_remove_all" msgid="194855000797536179">"Az összes eltávolítása"</string>
+    <string name="floating_menu_more_options_label" msgid="7859269790323628599">"További lehetőségek"</string>
+    <string name="dream_setup_title" msgid="7996530071414508238">"Képernyőkímélő beállítása"</string>
+    <string name="dream_setup_button_not_now" msgid="8028385323668620805">"Most nem"</string>
+    <string name="dream_setup_button_setup" msgid="4755361016017554826">"Beállítás"</string>
+    <string name="ace_attribution_dialog_settings_label" msgid="8898211593287114433">"Beállítások"</string>
+    <string name="ace_attribution_dialog_title" msgid="5236154464063969824">"Varázsjelzés-javaslatok"</string>
+    <string name="ace_attribution_dialog_description" msgid="1431906058759687758">"A javaslatban figyelembe vett elemek"</string>
+    <string name="ace_attribution_header_icon_accessibility_description" msgid="7385840112370423581">"Az Android Device Intelligence ikonja"</string>
+    <string name="ace_attribution_settings_button_accessibility_description" msgid="8426163772933746374">"Beállítások gomb"</string>
+    <string name="ace_attribution_thumbs_up_button_accessibility_description" msgid="3561722934830934360">"„Tetszik” visszajelzés gombja"</string>
+    <string name="ace_attribution_thumbs_down_button_accessibility_description" msgid="5471283747650437662">"„Nem tetszik” visszajelzés gombja"</string>
 </resources>

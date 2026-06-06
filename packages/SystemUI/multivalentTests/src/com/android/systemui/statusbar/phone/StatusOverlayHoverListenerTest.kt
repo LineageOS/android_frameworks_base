@@ -35,12 +35,12 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.display.data.repository.displaySubcomponentPerDisplayRepository
 import com.android.systemui.plugins.fakeDarkIconDispatcher
 import com.android.systemui.res.R
-import com.android.systemui.statusbar.data.repository.statusBarConfigurationControllerStore
 import com.android.systemui.statusbar.policy.FakeConfigurationController
 import com.android.systemui.testKosmos
 import com.android.systemui.util.mockito.argumentCaptor
 import com.android.systemui.util.mockito.mock
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.DisposableHandle
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,7 +61,6 @@ class StatusOverlayHoverListenerTest : SysuiTestCase() {
             context.resources,
             FakeConfigurationController(),
             kosmos.displaySubcomponentPerDisplayRepository,
-            kosmos.statusBarConfigurationControllerStore,
         )
     private val view = TestableStatusContainer(context, viewOverlay)
 
@@ -74,80 +73,142 @@ class StatusOverlayHoverListenerTest : SysuiTestCase() {
 
     @Test
     fun onHoverStarted_addsOverlay() {
-        view.setUpHoverListener()
+        val disposable = view.setUpHoverListener()
 
         view.hoverStarted()
 
         assertThat(overlayDrawable).isNotNull()
+        disposable.dispose()
     }
 
     @Test
     fun onHoverEnded_removesOverlay() {
-        view.setUpHoverListener()
+        val disposable = view.setUpHoverListener()
 
         view.hoverStarted() // stopped callback will be called only if hover has started
         view.hoverStopped()
 
         verify(viewOverlay).clear()
+        disposable.dispose()
     }
 
     @Test
     fun onHoverStarted_overlayHasLightColor() {
-        view.setUpHoverListener()
+        val disposable = view.setUpHoverListener()
 
         view.hoverStarted()
 
         assertThat(overlayColor)
             .isEqualTo(context.resources.getColor(R.color.status_bar_icons_hover_color_light))
+        disposable.dispose()
     }
 
     @Test
     fun onDarkAwareHoverStarted_withBlackIcons_overlayHasDarkColor() {
-        view.setUpDarkAwareHoverListener()
+        val disposable = view.setUpDarkAwareHoverListener()
         setIconsTint(Color.BLACK)
 
         view.hoverStarted()
 
         assertThat(overlayColor)
             .isEqualTo(context.resources.getColor(R.color.status_bar_icons_hover_color_dark))
+        disposable.dispose()
     }
 
     @Test
     fun onHoverStarted_withBlackIcons_overlayHasLightColor() {
-        view.setUpHoverListener()
+        val disposable = view.setUpHoverListener()
         setIconsTint(Color.BLACK)
 
         view.hoverStarted()
 
         assertThat(overlayColor)
             .isEqualTo(context.resources.getColor(R.color.status_bar_icons_hover_color_light))
+        disposable.dispose()
     }
 
     @Test
     fun onDarkAwareHoverStarted_withWhiteIcons_overlayHasLightColor() {
-        view.setUpDarkAwareHoverListener()
+        val disposable = view.setUpDarkAwareHoverListener()
         setIconsTint(Color.WHITE)
 
         view.hoverStarted()
 
         assertThat(overlayColor)
             .isEqualTo(context.resources.getColor(R.color.status_bar_icons_hover_color_light))
+        disposable.dispose()
     }
 
-    private fun View.setUpHoverListener() {
-        setOnHoverListener(factory.createListener(view))
-        attachView(view)
+    @Test
+    fun onHover_customHeightNull_overlayHeightIsViewHeight() {
+        val disposable = view.setUpDarkAwareHoverListener(customHeightPx = null)
+
+        view.hoverStarted()
+
+        assertThat(overlayDrawable.bounds.height()).isEqualTo(view.height)
+        disposable.dispose()
     }
 
-    private fun View.setUpDarkAwareHoverListener() {
-        setOnHoverListener(factory.createDarkAwareListener(view))
+    @Test
+    fun onHover_customHeightNegative_overlayHeightIsViewHeight() {
+        val disposable = view.setUpDarkAwareHoverListener(customHeightPx = -3)
+
+        view.hoverStarted()
+
+        assertThat(overlayDrawable.bounds.height()).isEqualTo(view.height)
+        disposable.dispose()
+    }
+
+    @Test
+    fun onHover_customHeightLargerThanViewHeight_overlayHeightIsViewHeight() {
         attachView(view)
+        val listener = factory.createDarkAwareListener(view, view.height + 3)
+        val disposable = listener?.start()
+        view.setOnHoverListener(listener)
+
+        view.hoverStarted()
+
+        assertThat(overlayDrawable.bounds.height()).isEqualTo(view.height)
+        disposable?.dispose()
+    }
+
+    @Test
+    fun onHover_customHeightSmallerThanViewHeight_usesCustomHeight() {
+        attachView(view)
+        val customHeightPx = view.height - 10
+        val listener = factory.createDarkAwareListener(view, customHeightPx)
+        val disposable = listener?.start()
+        view.setOnHoverListener(listener)
+        view.hoverStarted()
+
+        assertThat(overlayDrawable.bounds.height()).isLessThan(view.height)
+        // Height adjustment split equally between top and bottom
+        assertThat(overlayDrawable.bounds.top).isEqualTo(5)
+        assertThat(overlayDrawable.bounds.bottom).isEqualTo(view.height - 5)
+        disposable?.dispose()
+    }
+
+    private fun View.setUpHoverListener(): DisposableHandle {
+        val listener = factory.createListener(view)
+        val disposable = listener.start()
+        setOnHoverListener(listener)
+        attachView(view)
+        return disposable
+    }
+
+    private fun View.setUpDarkAwareHoverListener(customHeightPx: Int? = null): DisposableHandle {
+        val listener = factory.createDarkAwareListener(view, customHeightPx)
+        val disposable = listener?.start()
+        setOnHoverListener(listener)
+        attachView(view)
+        return disposable ?: DisposableHandle {}
     }
 
     private fun attachView(view: View) {
         ViewUtils.attachView(view)
         // attaching is async so processAllMessages is required for view.repeatWhenAttached to run
         looper.processAllMessages()
+        view.layout(0, 0, 200, 100)
     }
 
     private val overlayDrawable: Drawable
@@ -161,6 +222,7 @@ class StatusOverlayHoverListenerTest : SysuiTestCase() {
 
     private fun setIconsTint(@ColorInt color: Int) {
         darkDispatcher.setIconsTint(color)
+        looper.processAllMessages()
     }
 
     private fun TestableStatusContainer.hoverStarted() {

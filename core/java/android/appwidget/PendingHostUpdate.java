@@ -16,25 +16,22 @@
 
 package android.appwidget;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.widget.RemoteViews;
 
-/**
- * @hide
- */
+@Hide
 public class PendingHostUpdate implements Parcelable {
 
     static final int TYPE_VIEWS_UPDATE = 0;
     static final int TYPE_PROVIDER_CHANGED = 1;
-    static final int TYPE_VIEW_DATA_CHANGED = 2;
-    static final int TYPE_APP_WIDGET_REMOVED = 3;
+    static final int TYPE_APP_WIDGET_REMOVED = 2;
 
     final int appWidgetId;
     final int type;
     RemoteViews views;
     AppWidgetProviderInfo widgetInfo;
-    int viewId;
 
     public static PendingHostUpdate updateAppWidget(int appWidgetId, RemoteViews views) {
         PendingHostUpdate update = new PendingHostUpdate(appWidgetId, TYPE_VIEWS_UPDATE);
@@ -45,12 +42,6 @@ public class PendingHostUpdate implements Parcelable {
     public static PendingHostUpdate providerChanged(int appWidgetId, AppWidgetProviderInfo info) {
         PendingHostUpdate update = new PendingHostUpdate(appWidgetId, TYPE_PROVIDER_CHANGED);
         update.widgetInfo = info;
-        return update;
-    }
-
-    public static PendingHostUpdate viewDataChanged(int appWidgetId, int viewId) {
-        PendingHostUpdate update = new PendingHostUpdate(appWidgetId, TYPE_VIEW_DATA_CHANGED);
-        update.viewId = viewId;
         return update;
     }
 
@@ -81,8 +72,6 @@ public class PendingHostUpdate implements Parcelable {
                     widgetInfo = new AppWidgetProviderInfo(in);
                 }
                 break;
-            case TYPE_VIEW_DATA_CHANGED:
-                viewId = in.readInt();
         }
     }
 
@@ -101,9 +90,6 @@ public class PendingHostUpdate implements Parcelable {
                 break;
             case TYPE_PROVIDER_CHANGED:
                 writeNullParcelable(widgetInfo, dest, flags);
-                break;
-            case TYPE_VIEW_DATA_CHANGED:
-                dest.writeInt(viewId);
                 break;
         }
     }

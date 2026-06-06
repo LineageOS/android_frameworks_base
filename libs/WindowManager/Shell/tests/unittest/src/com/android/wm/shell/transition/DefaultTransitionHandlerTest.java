@@ -19,6 +19,8 @@ package com.android.wm.shell.transition;
 import static android.app.WindowConfiguration.ACTIVITY_TYPE_STANDARD;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+import static android.view.WindowManager.TRANSIT_CHANGE;
+import static android.view.WindowManager.TRANSIT_FLAG_KEYGUARD_APPEARING;
 import static android.view.WindowManager.TRANSIT_OPEN;
 import static android.view.WindowManager.TRANSIT_SLEEP;
 import static android.view.WindowManager.TRANSIT_TO_BACK;
@@ -29,18 +31,27 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyFloat;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atMostOnce;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
-import android.animation.Animator;
 import android.animation.ValueAnimator;
 import android.app.ActivityManager.RunningTaskInfo;
 import android.content.Context;
+import android.graphics.Point;
+import android.graphics.PointF;
 import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.util.Log;
 import android.view.SurfaceControl;
 import android.view.animation.AlphaAnimation;
@@ -52,6 +63,8 @@ import androidx.test.filters.SmallTest;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.internal.jank.InteractionJankMonitor;
+import com.android.testing.wm.util.ChangeBuilder;
+import com.android.testing.wm.util.TransitionInfoBuilder;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTestCase;
 import com.android.wm.shell.TestShellExecutor;
@@ -64,8 +77,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
-
-import java.util.ArrayList;
 
 /**
  * Tests for the default animation handler that is used if no other special-purpose handler picks
@@ -121,14 +132,14 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         }, 1000L);
     }
 
+    // The flag is only used to verify the initial transformation.
+    @EnableFlags(com.android.window.flags.Flags.FLAG_INIT_TRANSFORM_OF_DEFAULT_START_TX)
     @Test
     public void testAnimationBackgroundCreatedForTaskTransition() {
-        final TransitionInfo.Change openTask = new ChangeBuilder(TRANSIT_OPEN)
-                .setTask(createTaskInfo(1))
+        final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1), TRANSIT_OPEN)
                 .build();
-        final TransitionInfo.Change closeTask = new ChangeBuilder(TRANSIT_TO_BACK)
-                .setTask(createTaskInfo(2))
-                .build();
+        final TransitionInfo.Change closeTask =
+                new ChangeBuilder(createTaskInfo(2), TRANSIT_TO_BACK).build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -141,6 +152,10 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
         mTransitionHandler.startAnimation(token, info, startT, finishT,
                 mock(Transitions.TransitionFinishCallback.class));
 
+        // DefaultSurfaceAnimator#buildWindowAnimation initialized the transformation.
+        verify(startT).setAlpha(eq(openTask.getLeash()), anyFloat());
+        verify(startT).setMatrix(eq(openTask.getLeash()), any(), any());
+
         mergeSync(mTransitionHandler, token);
         flushHandlers();
 
@@ -148,15 +163,39 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
     }
 
     @Test
+    public void testNoAnimationBackgroundForSingleChangeTransition() {
+        // This test verifies that a background color layer is not created when there is only
+        // a single change in the transition, even if it's an opaque task. This prevents the
+        // background from incorrectly occluding other UI elements.
+        final TransitionInfo.Change closeTask = new ChangeBuilder(createTaskInfo(1),
+                TRANSIT_TO_BACK).build();
+
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_TO_BACK)
+                .addChange(closeTask)
+                .build();
+        final SurfaceControl.Transaction startT = MockTransactionPool.create();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+
+        mTransitionHandler.startAnimation(token, info, startT, finishT,
+                mock(Transitions.TransitionFinishCallback.class));
+
+        mergeSync(mTransitionHandler, token);
+        flushHandlers();
+
+        // Verify that no background color is set because there's only one change.
+        verify(startT, never()).setColor(any(), any());
+    }
+
+    @Test
     public void testNoAnimationBackgroundForTranslucentTasks() {
-        final TransitionInfo.Change openTask = new ChangeBuilder(TRANSIT_OPEN)
-                .setTask(createTaskInfo(1))
+        final TransitionInfo.Change openTask = new ChangeBuilder(createTaskInfo(1), TRANSIT_OPEN)
                 .setFlags(FLAG_TRANSLUCENT)
                 .build();
-        final TransitionInfo.Change closeTask = new ChangeBuilder(TRANSIT_TO_BACK)
-                .setTask(createTaskInfo(2))
-                .setFlags(FLAG_TRANSLUCENT)
-                .build();
+        final TransitionInfo.Change closeTask =
+                new ChangeBuilder(createTaskInfo(2), TRANSIT_TO_BACK)
+                        .setFlags(FLAG_TRANSLUCENT)
+                        .build();
 
         final IBinder token = new Binder();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
@@ -203,14 +242,14 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
     @Test
     public void testBuildSurfaceAnimation() {
-        final ArrayList<Animator> animators = new ArrayList<>();
         final AlphaAnimation animation = new AlphaAnimation(0, 1);
         final long durationMs = 500;
         animation.setDuration(durationMs);
         final long[] lastCurrentPlayTime = new long[1];
         final int[] finishCount = new int[1];
         final Runnable finishCallback = () -> finishCount[0]++;
-        DefaultSurfaceAnimator.buildSurfaceAnimation(animators, animation, finishCallback,
+        final ValueAnimator animator = DefaultSurfaceAnimator.buildSurfaceAnimation(
+                animation, finishCallback,
                 mTransactionPool, mMainExecutor,
                 new DefaultSurfaceAnimator.AnimationAdapter(mock(SurfaceControl.class)) {
                     @Override
@@ -218,7 +257,6 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
                         lastCurrentPlayTime[0] = currentPlayTime;
                     }
                 });
-        final ValueAnimator animator = (ValueAnimator) animators.get(0);
         mAnimExecutor.execute(() -> {
             animator.start();
             animator.end();
@@ -231,9 +269,8 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
     @Test
     public void startAnimation_freeformOpenChange_doesntReparentTask() {
-        final TransitionInfo.Change openChange = new ChangeBuilder(TRANSIT_OPEN)
-                .setTask(createTaskInfo(
-                        /* taskId= */ 1, /* windowingMode= */ WINDOWING_MODE_FULLSCREEN))
+        final TransitionInfo.Change openChange = new ChangeBuilder(createTaskInfo(
+                /* taskId= */ 1, /* windowingMode= */ WINDOWING_MODE_FULLSCREEN), TRANSIT_OPEN)
                 .build();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(openChange)
@@ -250,13 +287,11 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
     @Test
     public void startAnimation_freeformMinimizeChange_underFullscreenChange_doesntReparentTask() {
-        final TransitionInfo.Change openChange = new ChangeBuilder(TRANSIT_OPEN)
-                .setTask(createTaskInfo(
-                        /* taskId= */ 1, /* windowingMode= */ WINDOWING_MODE_FULLSCREEN))
-                .build();
-        final TransitionInfo.Change toBackChange = new ChangeBuilder(TRANSIT_TO_BACK)
-                .setTask(createTaskInfo(
-                        /* taskId= */ 2, /* windowingMode= */ WINDOWING_MODE_FREEFORM))
+        final TransitionInfo.Change openChange = new ChangeBuilder(createTaskInfo(
+                /* taskId= */ 1, /* windowingMode= */ WINDOWING_MODE_FULLSCREEN),
+                TRANSIT_OPEN).build();
+        final TransitionInfo.Change toBackChange = new ChangeBuilder(createTaskInfo(
+                /* taskId= */ 2, /* windowingMode= */ WINDOWING_MODE_FREEFORM), TRANSIT_TO_BACK)
                 .build();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(openChange)
@@ -318,13 +353,11 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
 
     @Test
     public void startAnimation_freeform_minimizeAnimation_reparentsTask() {
-        final TransitionInfo.Change openChange = new ChangeBuilder(TRANSIT_OPEN)
-                .setTask(createTaskInfo(
-                        /* taskId= */ 1, /* windowingMode= */ WINDOWING_MODE_FREEFORM))
+        final TransitionInfo.Change openChange = new ChangeBuilder(createTaskInfo(
+                /* taskId= */ 1, /* windowingMode= */ WINDOWING_MODE_FREEFORM), TRANSIT_OPEN)
                 .build();
-        final TransitionInfo.Change toBackChange = new ChangeBuilder(TRANSIT_TO_BACK)
-                .setTask(createTaskInfo(
-                        /* taskId= */ 2, /* windowingMode= */ WINDOWING_MODE_FREEFORM))
+        final TransitionInfo.Change toBackChange = new ChangeBuilder(createTaskInfo(
+                /* taskId= */ 2, /* windowingMode= */ WINDOWING_MODE_FREEFORM), TRANSIT_TO_BACK)
                 .build();
         final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
                 .addChange(openChange)
@@ -338,6 +371,209 @@ public class DefaultTransitionHandlerTest extends ShellTestCase {
                 mock(Transitions.TransitionFinishCallback.class));
 
         verify(startT).reparent(any(), any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_ENABLE_MERGE_ANIMATIONS)
+    public void testMergeAnimation_allowedFlag_mergesAnimation() {
+        final RunningTaskInfo taskInfo = createTaskInfo(1);
+        final TransitionInfo.Change openTask = new ChangeBuilder(taskInfo, TRANSIT_OPEN)
+                .build();
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(openTask)
+                .build();
+        final SurfaceControl.Transaction startT = MockTransactionPool.create();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+        final Transitions.TransitionFinishCallback finishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+
+        mTransitionHandler.startAnimation(token, info, startT, finishT, finishCallback);
+
+        final IBinder mergeToken = new Binder();
+        final TransitionInfo mergeInfo = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(new ChangeBuilder(taskInfo, TRANSIT_OPEN).build())
+                .build();
+        final Transitions.TransitionFinishCallback mergeFinishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+
+        mTransitionHandler.mergeAnimation(mergeToken, mergeInfo, MockTransactionPool.create(),
+                MockTransactionPool.create(), token, mergeFinishCallback);
+
+        verify(mergeFinishCallback).onTransitionFinished(any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_ENABLE_MERGE_ANIMATIONS)
+    public void testMergeAnimation_disallowedFlag_doesNotMerge() {
+        final RunningTaskInfo taskInfo = createTaskInfo(1);
+        final TransitionInfo.Change openTask = new ChangeBuilder(taskInfo, TRANSIT_OPEN)
+                .build();
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_OPEN)
+                .addChange(openTask)
+                .build();
+        final SurfaceControl.Transaction startT = MockTransactionPool.create();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+        final Transitions.TransitionFinishCallback finishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+
+        mTransitionHandler.startAnimation(token, info, startT, finishT, finishCallback);
+
+        // Should NOT merge for specific transition flags eg. TRANSIT_FLAG_KEYGUARD_APPEARING
+        final IBinder mergeToken = new Binder();
+        final TransitionInfo mergeInfo = new TransitionInfoBuilder(TRANSIT_OPEN,
+                TRANSIT_FLAG_KEYGUARD_APPEARING)
+                .addChange(new ChangeBuilder(taskInfo, TRANSIT_OPEN).build())
+                .build();
+        final Transitions.TransitionFinishCallback mergeFinishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+
+        mTransitionHandler.mergeAnimation(mergeToken, mergeInfo, MockTransactionPool.create(),
+                MockTransactionPool.create(), token, mergeFinishCallback);
+
+        verify(mergeFinishCallback, never()).onTransitionFinished(any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_CROSS_DISPLAY_TRANSITION_V2)
+    public void startAnimation_crossDisplayMoveAnimation() {
+        final int startDisplayId = 0;
+        final int endDisplayId = 1;
+
+        final TransitionInfo.Change change = new ChangeBuilder(
+                createTaskInfo(1, WINDOWING_MODE_FULLSCREEN), TRANSIT_CHANGE).build();
+        change.setDisplayId(startDisplayId, endDisplayId);
+        final SurfaceControl mockSnapshot = mock(SurfaceControl.class);
+        change.setSnapshot(mockSnapshot, 0);
+        change.setParent(null);
+
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(change)
+                .build();
+        info.addRootLeash(startDisplayId, mock(SurfaceControl.class), 0, 0);
+
+        final SurfaceControl.Transaction startT = MockTransactionPool.create();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+        final Transitions.TransitionFinishCallback finishCallback =
+                mock(Transitions.TransitionFinishCallback.class);
+
+        when(mDisplayController.getRelativeTranslationDp(anyInt(), anyInt(), any(), any(),
+                anyFloat())).thenReturn(new PointF(1, 0));
+        when(mDisplayController.convertDpVectorToPxVector(anyInt(), any()))
+                .thenReturn(new PointF(1, 0));
+
+        mTransitionHandler.startAnimation(token, info, startT, finishT, finishCallback);
+        flushHandlers();
+
+        verify(startT).setAlpha(change.getLeash(), 0f);
+        verify(startT).reparent(eq(mockSnapshot), any());
+        verify(startT, times(2)).reparent(any(), any());
+        verify(startT).show(mockSnapshot);
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_CROSS_DISPLAY_TRANSITION_V2)
+    public void startAnimation_crossDisplayMoveWithoutSnapshot() {
+        final int startDisplayId = 0;
+        final int endDisplayId = 1;
+
+        final TransitionInfo.Change change = new ChangeBuilder(
+                createTaskInfo(1, WINDOWING_MODE_FULLSCREEN), TRANSIT_CHANGE).build();
+        change.setDisplayId(startDisplayId, endDisplayId);
+        change.setParent(null);
+
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(change)
+                .build();
+        info.addRootLeash(startDisplayId, mock(SurfaceControl.class), 0, 0);
+
+        final SurfaceControl.Transaction startT = MockTransactionPool.create();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+
+        when(mDisplayController.getRelativeTranslationDp(anyInt(), anyInt(), any(), any(),
+                anyFloat())).thenReturn(new PointF(1, 0));
+        when(mDisplayController.convertDpVectorToPxVector(anyInt(), any()))
+                .thenReturn(new PointF(1, 0));
+
+        mTransitionHandler.startAnimation(token, info, startT, finishT,
+                mock(Transitions.TransitionFinishCallback.class));
+        flushHandlers();
+
+        verify(startT).setAlpha(change.getLeash(), 0f);
+        verify(startT, atMostOnce()).reparent(any(), any());
+        verify(startT, never()).show(any());
+    }
+
+    @Test
+    @RequiresFlagsEnabled(com.android.window.flags.Flags.FLAG_CROSS_DISPLAY_TRANSITION_V2)
+    public void startAnimation_childTask() {
+        // 1. Cross-display move
+        final int startDisplayId = 0;
+        final int endDisplayId = 1;
+
+        final RunningTaskInfo parentTaskInfo = createTaskInfo(1, WINDOWING_MODE_FREEFORM);
+        final TransitionInfo.Change parentChange = new ChangeBuilder(parentTaskInfo, TRANSIT_CHANGE)
+                .build();
+
+        final RunningTaskInfo childTaskInfo = createTaskInfo(2, WINDOWING_MODE_FREEFORM);
+        childTaskInfo.positionInParent = new Point(100, 100);
+        final TransitionInfo.Change childChange = new ChangeBuilder(childTaskInfo, TRANSIT_CHANGE)
+                .build();
+        childChange.setDisplayId(startDisplayId, endDisplayId);
+        childChange.setParent(parentChange.getContainer());
+        final SurfaceControl mockSnapshot = mock(SurfaceControl.class);
+        childChange.setSnapshot(mockSnapshot, 0);
+
+        final IBinder token = new Binder();
+        final TransitionInfo info = new TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(parentChange)
+                .addChange(childChange)
+                .build();
+        info.addRootLeash(startDisplayId, mock(SurfaceControl.class), 0, 0);
+
+        final SurfaceControl.Transaction startT = MockTransactionPool.create();
+        final SurfaceControl.Transaction finishT = MockTransactionPool.create();
+
+        when(mDisplayController.getRelativeTranslationDp(anyInt(), anyInt(), any(), any(),
+                anyFloat())).thenReturn(new PointF(1, 0));
+        when(mDisplayController.convertDpVectorToPxVector(anyInt(), any()))
+                .thenReturn(new PointF(1, 0));
+
+        mTransitionHandler.startAnimation(token, info, startT, finishT,
+                mock(Transitions.TransitionFinishCallback.class));
+        flushHandlers();
+
+        // Should follow display move path: set alpha to 0 and reparent snapshot
+        verify(startT).setAlpha(eq(childChange.getLeash()), eq(0f));
+        verify(startT).reparent(eq(mockSnapshot), any());
+
+        // 2. Non-cross-display move
+        final int sameDisplayId = 0;
+        final RunningTaskInfo childTaskInfo2 = createTaskInfo(3, WINDOWING_MODE_FREEFORM);
+        final Point positionInParent = new Point(200, 200);
+        childTaskInfo2.positionInParent = positionInParent;
+        final TransitionInfo.Change childChange2 = new ChangeBuilder(childTaskInfo2, TRANSIT_CHANGE)
+                .build();
+        childChange2.setDisplayId(sameDisplayId, sameDisplayId);
+        childChange2.setParent(parentChange.getContainer());
+
+        final IBinder token2 = new Binder();
+        final TransitionInfo info2 = new TransitionInfoBuilder(TRANSIT_CHANGE)
+                .addChange(parentChange)
+                .addChange(childChange2)
+                .build();
+
+        final SurfaceControl.Transaction startT2 = MockTransactionPool.create();
+        mTransitionHandler.startAnimation(token2, info2, startT2, MockTransactionPool.create(),
+                mock(Transitions.TransitionFinishCallback.class));
+        flushHandlers();
+
+        // Should NOT follow display move path
+        verify(startT2, never()).setAlpha(eq(childChange2.getLeash()), anyFloat());
+        verify(startT2, never()).reparent(any(), any());
     }
 
     private static void mergeSync(Transitions.TransitionHandler handler, IBinder token) {

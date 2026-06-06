@@ -1,0 +1,19 @@
+package: "android.app"
+container: "system"
+
+flag {
+    name: "fix_user_id_usage_on_context_impl"
+    namespace: "multiuser"
+    description: "Gets userId from context - not process - on ContextImpl."
+    bug: "494669374"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "improve_message_on_invalid_context_storage_access"
+    namespace: "multiuser"
+    description: "Calls UserManager to report user-related issues on Context (for example, access to CE Storage when user is still locked)."
+    bug: "494608516"
+}

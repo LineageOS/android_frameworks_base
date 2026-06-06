@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.TestApi;
 import android.content.Context;
 import android.os.SystemProperties;
@@ -29,8 +30,6 @@ import java.util.Set;
 
 /**
  * Util class to get feature flag information.
- *
- * @hide
  */
 @TestApi
 public class FeatureFlagUtils {
@@ -40,39 +39,39 @@ public class FeatureFlagUtils {
     public static final String PERSIST_PREFIX = "persist." + FFLAG_OVERRIDE_PREFIX;
     public static final String HEARING_AID_SETTINGS = "settings_bluetooth_hearing_aid";
     public static final String SETTINGS_WIFITRACKER2 = "settings_wifitracker2";
-    /** @hide */
+
+    @Hide
     public static final String SETTINGS_DO_NOT_RESTORE_PRESERVED =
             "settings_do_not_restore_preserved";
-    /** @hide */
-    public static final String SETTINGS_USE_NEW_BACKUP_ELIGIBILITY_RULES
-            = "settings_use_new_backup_eligibility_rules";
-    /** @hide */
+
+    @Hide
     public static final String SETTINGS_ENABLE_SECURITY_HUB = "settings_enable_security_hub";
-    /** @hide */
+
+    @Hide
     public static final String SETTINGS_SUPPORT_LARGE_SCREEN = "settings_support_large_screen";
 
     /**
      * Support locale opt-out and opt-in switch for per app's language.
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_APP_LOCALE_OPT_IN_ENABLED =
             "settings_app_locale_opt_in_enabled";
 
     /**
      * Launch the Volume panel in SystemUI.
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_VOLUME_PANEL_IN_SYSTEMUI =
             "settings_volume_panel_in_systemui";
 
-    /** @hide */
+    @Hide
     public static final String SETTINGS_ENABLE_MONITOR_PHANTOM_PROCS =
             "settings_enable_monitor_phantom_procs";
 
     /**
      * Support dark theme activation at Bedtime.
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_APP_ALLOW_DARK_THEME_ACTIVATION_AT_BEDTIME =
             "settings_app_allow_dark_theme_activation_at_bedtime";
 
@@ -81,97 +80,100 @@ public class FeatureFlagUtils {
      * If the flag is true, the broadcast feature will be enabled when the phone
      * is connected to the BLE device.
      * If the flag is false, it is not necessary to connect the BLE device.
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_NEED_CONNECTED_BLE_DEVICE_FOR_BROADCAST =
             "settings_need_connected_ble_device_for_broadcast";
 
     /**
      * Enable new modifier key settings UI
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_NEW_KEYBOARD_MODIFIER_KEY =
             "settings_new_keyboard_modifier_key";
 
     /**
      * Enable new trackpad settings UI
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_NEW_KEYBOARD_TRACKPAD = "settings_new_keyboard_trackpad";
 
     /**
      * Enable the new pages which is implemented with SPA.
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_ENABLE_SPA = "settings_enable_spa";
 
     /**
      * Enable new pages implemented with SPA besides the SPA pages controlled by the {@code
      * settings_enable_spa} flag.
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_ENABLE_SPA_PHASE2 = "settings_enable_spa_phase2";
 
     /**
      * Enable the SPA metrics writing.
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_ENABLE_SPA_METRICS = "settings_enable_spa_metrics";
 
-    /** Flag to enable/disable adb log metrics
-     *  @hide
+    /**
+     * Flag to enable/disable adb log metrics
      */
+    @Hide
     public static final String SETTINGS_ADB_METRICS_WRITER = "settings_adb_metrics_writer";
 
     /**
      * Flag to show stylus-specific preferences in Connected Devices
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_SHOW_STYLUS_PREFERENCES =
             "settings_show_stylus_preferences";
 
     /**
      * Flag to enable/disable FingerprintSettings v2
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_BIOMETRICS2_FINGERPRINT_SETTINGS =
             "settings_biometrics2_fingerprint";
 
     /**
      * Flag to enable/disable remote auth enrollment and settings
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_REMOTEAUTH_ENROLLMENT_SETTINGS =
             "settings_remoteauth_enrollment";
 
     /**
      * Flag to enable/disable preferring the AccessibilityMenu service in the system.
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_PREFER_ACCESSIBILITY_MENU_IN_SYSTEM =
             "settings_prefer_accessibility_menu_in_system";
 
-    /** Flag to enable/disable audio routing change
-     *  @hide
+    /**
+     * Flag to enable/disable audio routing change
      */
+    @Hide
     public static final String SETTINGS_AUDIO_ROUTING = "settings_audio_routing";
 
-    /** Flag to enable/disable flash notifications
-     *  @hide
+    /**
+     * Flag to enable/disable flash notifications
      */
+    @Hide
     public static final String SETTINGS_FLASH_NOTIFICATIONS = "settings_flash_notifications";
 
     /**
      * Flag to enable lock screen credentials transfer API in Android U.
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_ENABLE_LOCKSCREEN_TRANSFER_API =
             "settings_enable_lockscreen_transfer_api";
 
     /**
      * Flag to enable remote device credential validation
-     * @hide
      */
+    @Hide
     public static final String SETTINGS_REMOTE_DEVICE_CREDENTIAL_VALIDATION =
             "settings_remote_device_credential_validation";
 
@@ -193,7 +195,6 @@ public class FeatureFlagUtils {
 
         DEFAULT_FLAGS.put("settings_tether_all_in_one", "false");
         DEFAULT_FLAGS.put("settings_contextual_home", "false");
-        DEFAULT_FLAGS.put(SETTINGS_USE_NEW_BACKUP_ELIGIBILITY_RULES, "true");
         DEFAULT_FLAGS.put(SETTINGS_ENABLE_SECURITY_HUB, "true");
         DEFAULT_FLAGS.put(SETTINGS_SUPPORT_LARGE_SCREEN, "true");
         DEFAULT_FLAGS.put("settings_search_always_expand", "true");
@@ -202,7 +203,6 @@ public class FeatureFlagUtils {
         DEFAULT_FLAGS.put(SETTINGS_ENABLE_MONITOR_PHANTOM_PROCS, "true");
         DEFAULT_FLAGS.put(SETTINGS_APP_ALLOW_DARK_THEME_ACTIVATION_AT_BEDTIME, "true");
         DEFAULT_FLAGS.put(SETTINGS_NEED_CONNECTED_BLE_DEVICE_FOR_BROADCAST, "true");
-        DEFAULT_FLAGS.put(SETTINGS_NEW_KEYBOARD_MODIFIER_KEY, "true");
         DEFAULT_FLAGS.put(SETTINGS_NEW_KEYBOARD_TRACKPAD, "true");
         DEFAULT_FLAGS.put(SETTINGS_ENABLE_SPA, "true");
         DEFAULT_FLAGS.put(SETTINGS_ENABLE_SPA_PHASE2, "false");
@@ -227,7 +227,6 @@ public class FeatureFlagUtils {
         PERSISTENT_FLAGS.add(SETTINGS_SUPPORT_LARGE_SCREEN);
         PERSISTENT_FLAGS.add(SETTINGS_ENABLE_MONITOR_PHANTOM_PROCS);
         PERSISTENT_FLAGS.add(SETTINGS_APP_ALLOW_DARK_THEME_ACTIVATION_AT_BEDTIME);
-        PERSISTENT_FLAGS.add(SETTINGS_NEW_KEYBOARD_MODIFIER_KEY);
         PERSISTENT_FLAGS.add(SETTINGS_NEW_KEYBOARD_TRACKPAD);
         PERSISTENT_FLAGS.add(SETTINGS_ENABLE_SPA);
         PERSISTENT_FLAGS.add(SETTINGS_ENABLE_SPA_PHASE2);

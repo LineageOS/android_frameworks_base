@@ -5,174 +5,22 @@
       "path": "frameworks/base/libs/WindowManager/Shell/tests/e2e/desktopmode/flicker-service"
     }
   ],
-  "wm": [
+  "desktop-presubmit": [
+    // LINT.IfChange(desktop_presubmit)
     {
-      "name": "FunctionalTestsDesktopMode-CatchAll"
+      "name": "FunctionalTestsDesktopMode-drag-DragAppWindowMultiWindowAndPipTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-ChromeNewTabAtWindowLimitTest"
+      "name": "FunctionalTestsDesktopMode-drag-DragAppWindowSingleWindowTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-CloseAllAppsWithAppHeaderExitTest"
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopWithDragTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-DisableDisplayMirroringSwitchTest"
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenAppFromTaskbarTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-DragMoveWindowToNextDisplayTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-EnableDisplayMirroringSwitchTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-EnterDesktopViaMenuOfLiveOverviewTaskTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-EnterDesktopViaMenuOfStaticOverviewTaskTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-EnterDesktopViaStaticDesktopOverviewTaskTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-EnterDesktopWithDragExistingWindowsTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-EnterDesktopWithDragWindowsLimitTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-FocusAppFromAllAppsTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-FocusAppFromTaskbarTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-FocusAppFromTaskbarOverflowTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-MoveToNextDisplayTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-MoveToNextDisplayProjectedTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-OpenTrampolineAppInDesktopModeTaskLimitTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-TabTearingDesktopWindowingLimitTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-TabTearingTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-UnmaximizeAppWindowTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-UnminimizeAppFromAllAppsTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-UnminimizeAppFromTaskbarTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-exit-ExitDesktopToFullScreenWithAppHeaderMenuTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-exit-ExitDesktopToSplitScreenWithAppHeaderMenuTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-exit-ExitDesktopWithDragToTopDragZoneTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-externaldisplay-MaximizeAppWindowWithDragToTopDragZoneInDesktopFirstTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-externaldisplay-OpenAppWithExternalDisplayConnectedTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-CloseAllAppsViaAppHeaderExitTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-CloseAllAppsWithBackNavigationTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-DragAppWindowMultiWindowAndPipTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-DragAppWindowSingleWindowTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-EnterDesktopFromSplitScreenWithAppHandleMenuTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-EnterDesktopWithAppHandleMenuExistingWindowsTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-EnterDesktopWithAppHandleMenuTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-EnterDesktopWithDragTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-EnterSplitScreenWithAppHandleMenuTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-EnterSplitScreenWithDragTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-OpenAppFromAllAppsTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-OpenAppFromTaskbarTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-OpenAppsInDesktopModeTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-OpenUnlimitedAppsTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-QuickSwitchBetweenDesktopAndFullscreenTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-SwitchFocusBetweenAppsTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-SwitchToDesktopFromOverviewTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-SwitchToHomeFromDesktopTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-SwitchToOverviewFromDesktopTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-TaskbarInDesktopModeTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-focus-ClickAndFocusTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-focus-CloseThenMoveFocusTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-focus-DragAndKeepFocusTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-focus-MoveToNextDisplayAndFocusTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-fundamentals-focus-OpenAndFocusTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-immersive-EnterImmersiveViaHeaderMenuTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchInDesktopModeTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchOutDesktopModeTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchToUnminimizeInDesktopModeFlickerTest"
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-CloseTaskViaKeyboardShortcutTest"
     },
     {
       "name": "FunctionalTestsDesktopMode-keyboardshortcuts-EnterDesktopFromKeyboardShortcutTest"
@@ -181,16 +29,242 @@
       "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ExitDesktopFromKeyboardShortcutTest"
     },
     {
+      "name": "FunctionalTestsDesktopMode-maximize-MaximizeAppWindowTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-maximize-MaximizeUnfocusedAppWindowTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-minimize-MinimizeAppWindowsTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-minimize-MinimizeAutoPipAppWindowTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-resizing-ResizeAppWithCornerResizeTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-close-CloseAllAppsWithAppHeaderExitTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopWithAppHandleMenuTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-exit-ExitDesktopToFullScreenWithAppHeaderMenuTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViaOverviewTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchToOverviewFromDesktopTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ActionTabSwitchToDesktopAppTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchInDesktopModeTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-CloseFullscreenTaskViaKeyboardShortcutTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-OpenBrowserWithKeyboardShortcutTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-minimize-MinimizeWindowOnAppOpenTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-minimize-MinimizeWindowOnAppOpenViaIntentTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-ClearOpenAppsFromOverviewTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-EnterDesktopViaMenuOfLiveOverviewTaskTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-EnterDesktopViaMenuOfStaticOverviewTaskTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-EnterDesktopViaStaticDesktopOverviewTaskTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-resizing-ResizeAppWithEdgeResizeTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-resizing-SnapResizeAppWindowWithDragTest"
+    }
+    // LINT.ThenChange(:desktop_wm)
+  ],
+  "desktop-postsubmit": [
+    // LINT.IfChange(desktop_postsubmit)
+    {
+      "name": "FunctionalTestsDesktopMode-CatchAll"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-homescreen-DesktopVisibleHomeTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-appcompat-DialogStaysInsideDesktopAppTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-appcompat-ResizeActivityEmbeddedAppToMinimumWindowTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-appcompat-RestartSizeCompatAppInDesktopMode"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-appcompat-ShowAppDialogInDesktopModeTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-apptoweb-AppToWebFirstRunDialogTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-clientfullscreenrequest-FullscreenModeRequestFromDesktopAndBackTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-desktopfirst-DesktopFirstPolicyTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-drag-DragAppWindowMultiWindowTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-DragMoveWindowToNextDisplayTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-MaximizeAppWindowWithDragToTopDragZoneInDesktopFirstTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-MoveToNextDisplayProjectedTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-ProjectedModeStayOnDeviceTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-MoveToNextDisplayTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-OpenAppWithExternalDisplayConnectedTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-ScaleDensityForExternalDisplayTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-SettingsToggleMirroringSwitchTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-SettingsUpdateRotationTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-SettingsUpdateResolutionRefreshRateTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-ClickAndFocusTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-CloseAndKeepFocusTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-DragAndKeepFocusTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-MoveToNextDisplayAndFocusTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-OpenAndFocusTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-close-CloseAllAppsWithBackNavigationTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopFromSplitScreenWithAppHandleMenuTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopWithAppHandleMenuExistingWindowsTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopWithDragExistingWindowsTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopWithDragWindowsLimitTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterSplitScreenWithAppHandleMenuTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterSplitScreenWithDragTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-exit-ExitDesktopToSplitScreenWithAppHeaderMenuTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-exit-ExitDesktopWithDragToTopDragZoneTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-focus-FocusAppByDragResizeTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-focus-FocusAppFromAllAppsTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-focus-FocusAppFromTaskbarOverflowTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-focus-FocusAppFromTaskbarTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenAppFromAllAppsTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenAppInBrowserTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenAppsInDesktopModeTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenTrampolineAppInDesktopModeTaskLimitTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenUnlimitedAppsTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchFocusBetweenAppsTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViewViaQuickSwitchTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchToHomeFromDesktopTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-immersive-EnterImmersiveViaHeaderMenuTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-ime-AppMovesAboveImeTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchOutDesktopModeTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchToUnminimizeInDesktopModeTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-CloseSplitScreenTaskViaKeyboardShortcutTest"
+    },
+    {
       "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ExitImmersiveToDesktopWithKeyboardShortcutTest"
     },
     {
       "name": "FunctionalTestsDesktopMode-keyboardshortcuts-OpenAppFromAllAppsUsingKeyboardTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-OpenBrowserWithKeyboardShortcutTest"
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ToggleFullscreenViaFullscreenKeyTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-maximize-MaximizeAppWindowTest"
+      "name": "FunctionalTestsDesktopMode-launchbounds-RememberedBoundsTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-maximize-UnmaximizeAppWindowTest"
     },
     {
       "name": "FunctionalTestsDesktopMode-mediaprojection-StartAppMediaProjectionResizeAndDragTest"
@@ -202,16 +276,34 @@
       "name": "FunctionalTestsDesktopMode-mediaprojection-StartScreenMediaProjectionWithMaxDesktopWindowsTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-minimize-MinimizeAppWindowsTest"
+      "name": "FunctionalTestsDesktopMode-mediaprojection-StartScreenRecordingAppSelectorFromQSTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-minimize-MinimizeAutoPipAppWindowTest"
+      "name": "FunctionalTestsDesktopMode-minimize-UnminimizeAppFromAllAppsTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-minimize-MinimizeWindowOnAppOpenTest"
+      "name": "FunctionalTestsDesktopMode-minimize-UnminimizeAppFromTaskbarTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-minimize-MinimizeWindowOnAppOpenViaIntentTest"
+      "name": "FunctionalTestsDesktopMode-multidesks-CreateDesksUntilLimitTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-multidesks-SwitchDeskViaKeyboardShortcutTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-multiinstance-LaunchNewInstanceFromAppWindowMenuTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-multiinstance-ManageOpenInstancesTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-CloseAppsViaOverviewThumbnailTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-SwitchBetweenDesktopAndSplitScreenTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-pip-PipInDesktopWindowingTest"
     },
     {
       "name": "FunctionalTestsDesktopMode-resizing-ResizeAppCornerMultiWindowAndPipTest"
@@ -220,28 +312,486 @@
       "name": "FunctionalTestsDesktopMode-resizing-ResizeAppCornerMultiWindowTest"
     },
     {
-      "name": "FunctionalTestsDesktopMode-resizing-ResizeAppWithCornerResizeTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-resizing-ResizeAppWithEdgeResizeTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-resizing-RestartSizeCompatAppInDesktopMode"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-resizing-ScaleDensityForExternalDisplayTest"
-    },
-    {
       "name": "FunctionalTestsDesktopMode-resizing-SnapResizeAppWindowWithButtonTest"
-    },
-    {
-      "name": "FunctionalTestsDesktopMode-resizing-SnapResizeAppWindowWithDragTest"
     },
     {
       "name": "FunctionalTestsDesktopMode-resizing-SnapResizeAppWindowWithKeyboardTest"
     },
     {
+      "name": "FunctionalTestsDesktopMode-tabtearing-TabTearingDesktopWindowingLimitTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-tabtearing-TabTearingTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-taskbar-ChromeNewTabAtWindowLimitTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-taskbar-LaunchNewInstanceFromTaskbarMenuTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-taskbar-TaskbarInDesktopModeTest"
+    },
+    {
       "name": "FunctionalTestsDesktopMode-tiling-TilingTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-unlock-UnlockIntoDesktopFromLockScreenTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-homescreenpeek-DesktopHomeScreenPeekTest"
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-homescreenpeek-DesktopHomeScreenUnpeekTest"
+    }
+    // LINT.ThenChange(:desktop_wm)
+  ],
+  "wm": [
+    // LINT.IfChange(desktop_wm)
+    {
+      "name": "FunctionalTestsDesktopMode-CatchAll",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-appcompat-DialogStaysInsideDesktopAppTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-appcompat-ResizeActivityEmbeddedAppToMinimumWindowTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-appcompat-RestartSizeCompatAppInDesktopMode",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-appcompat-ShowAppDialogInDesktopModeTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-apptoweb-AppToWebFirstRunDialogTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-clientfullscreenrequest-FullscreenModeRequestFromDesktopAndBackTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-desktopfirst-DesktopFirstPolicyTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-drag-DragAppWindowMultiWindowAndPipTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-drag-DragAppWindowMultiWindowTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-drag-DragAppWindowSingleWindowTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-DragMoveWindowToNextDisplayTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-MaximizeAppWindowWithDragToTopDragZoneInDesktopFirstTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-MoveToNextDisplayProjectedTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-MoveToNextDisplayTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-OpenAppWithExternalDisplayConnectedTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-ProjectedModeStayOnDeviceTest",
+      "keywords": ["device"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-ScaleDensityForExternalDisplayTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-SettingsToggleMirroringSwitchTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-SettingsUpdateResolutionRefreshRateTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-SettingsUpdateRotationTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-ClickAndFocusTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-CloseAndKeepFocusTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-DragAndKeepFocusTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-MoveToNextDisplayAndFocusTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-externaldisplay-focus-OpenAndFocusTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-close-CloseAllAppsWithAppHeaderExitTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-close-CloseAllAppsWithBackNavigationTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopFromSplitScreenWithAppHandleMenuTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopWithAppHandleMenuExistingWindowsTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopWithAppHandleMenuTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopWithDragExistingWindowsTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopWithDragTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterDesktopWithDragWindowsLimitTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterSplitScreenWithAppHandleMenuTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-enter-EnterSplitScreenWithDragTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-exit-ExitDesktopToFullScreenWithAppHeaderMenuTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-exit-ExitDesktopToSplitScreenWithAppHeaderMenuTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-exit-ExitDesktopWithDragToTopDragZoneTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-focus-FocusAppByDragResizeTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-focus-FocusAppFromAllAppsTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-focus-FocusAppFromTaskbarOverflowTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-focus-FocusAppFromTaskbarTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenAppFromAllAppsTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenAppFromTaskbarTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenAppInBrowserTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenAppsInDesktopModeTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenTrampolineAppInDesktopModeTaskLimitTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-open-OpenUnlimitedAppsTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViaOverviewTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchBetweenDesktopAndFullScreenViewViaQuickSwitchTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchFocusBetweenAppsTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchToHomeFromDesktopTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-fundamentals-switching-SwitchToOverviewFromDesktopTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-homescreen-DesktopVisibleHomeTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-homescreenpeek-DesktopHomeScreenPeekTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-homescreenpeek-DesktopHomeScreenUnpeekTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-ime-AppMovesAboveImeTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-immersive-EnterImmersiveViaHeaderMenuTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ActionTabSwitchToDesktopAppTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchInDesktopModeTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchOutDesktopModeTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-AltTabSwitchToUnminimizeInDesktopModeTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-CloseFullscreenTaskViaKeyboardShortcutTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-CloseSplitScreenTaskViaKeyboardShortcutTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-CloseTaskViaKeyboardShortcutTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-EnterDesktopFromKeyboardShortcutTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ExitDesktopFromKeyboardShortcutTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ExitImmersiveToDesktopWithKeyboardShortcutTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-OpenAppFromAllAppsUsingKeyboardTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-ToggleFullscreenViaFullscreenKeyTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-keyboardshortcuts-OpenBrowserWithKeyboardShortcutTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-launchbounds-RememberedBoundsTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-maximize-MaximizeAppWindowTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-maximize-MaximizeUnfocusedAppWindowTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-maximize-UnmaximizeAppWindowTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-mediaprojection-StartAppMediaProjectionResizeAndDragTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-mediaprojection-StartAppMediaProjectionWithMaxDesktopWindowsTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-mediaprojection-StartScreenMediaProjectionWithMaxDesktopWindowsTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-mediaprojection-StartScreenRecordingAppSelectorFromQSTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-minimize-MinimizeAppWindowsTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-minimize-MinimizeAutoPipAppWindowTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-minimize-MinimizeWindowOnAppOpenTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-minimize-MinimizeWindowOnAppOpenViaIntentTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-minimize-UnminimizeAppFromAllAppsTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-minimize-UnminimizeAppFromTaskbarTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-multidesks-CreateDesksUntilLimitTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-multidesks-SwitchDeskViaKeyboardShortcutTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-multiinstance-LaunchNewInstanceFromAppWindowMenuTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-multiinstance-ManageOpenInstancesTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-ClearOpenAppsFromOverviewTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-CloseAppsViaOverviewThumbnailTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-EnterDesktopViaMenuOfLiveOverviewTaskTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-EnterDesktopViaMenuOfStaticOverviewTaskTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-EnterDesktopViaStaticDesktopOverviewTaskTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-overview-SwitchBetweenDesktopAndSplitScreenTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-pip-PipInDesktopWindowingTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-resizing-ResizeAppCornerMultiWindowAndPipTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-resizing-ResizeAppCornerMultiWindowTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-resizing-ResizeAppWithCornerResizeTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-resizing-ResizeAppWithEdgeResizeTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-resizing-SnapResizeAppWindowWithButtonTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-resizing-SnapResizeAppWindowWithDragTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-resizing-SnapResizeAppWindowWithKeyboardTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-tabtearing-TabTearingDesktopWindowingLimitTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-tabtearing-TabTearingTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-taskbar-ChromeNewTabAtWindowLimitTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-taskbar-LaunchNewInstanceFromTaskbarMenuTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-taskbar-TaskbarInDesktopModeTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-tiling-TilingTest",
+      "keywords": ["desktop"]
+    },
+    {
+      "name": "FunctionalTestsDesktopMode-unlock-UnlockIntoDesktopFromLockScreenTest",
+      "keywords": ["desktop"]
     }
   ]
+    // LINT.ThenChange(:desktop_presubmit, :desktop_postsubmit)
 }

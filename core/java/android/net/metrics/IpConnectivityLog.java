@@ -16,6 +16,7 @@
 
 package android.net.metrics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -34,7 +35,6 @@ import com.android.internal.util.BitUtils;
 
 /**
  * Class for logging IpConnectvity events with IpConnectivityMetrics
- * {@hide}
  * @deprecated The event may not be sent in Android S and above. The events
  * are logged by a single caller in the system using signature permissions
  * and that caller is migrating to statsd.
@@ -45,7 +45,7 @@ public class IpConnectivityLog {
     private static final String TAG = IpConnectivityLog.class.getSimpleName();
     private static final boolean DBG = false;
 
-    /** @hide */
+    @Hide
     public static final String SERVICE_NAME = "connmetrics";
     @NonNull
     private IIpConnectivityMetrics mService;
@@ -55,12 +55,11 @@ public class IpConnectivityLog {
      */
     public interface Event extends Parcelable {}
 
-    /** @hide */
     @SystemApi
     public IpConnectivityLog() {
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public IpConnectivityLog(@NonNull IIpConnectivityMetrics service) {
         mService = service;
@@ -89,8 +88,8 @@ public class IpConnectivityLog {
      * @param ev the event to log. If the event timestamp is 0,
      * the timestamp is set to the current time in milliseconds.
      * @return true if the event was successfully logged.
-     * @hide
      */
+    @Hide
     public boolean log(@NonNull ConnectivityMetricsEvent ev) {
         if (!checkLoggerService()) {
             return false;
@@ -173,8 +172,8 @@ public class IpConnectivityLog {
      * @param valid whether the current default network was validated (i.e., whether it had
      *              {@link NetworkCapabilities.NET_CAPABILITY_VALIDATED}
      * @return true if the event was successfully logged.
-     * @hide
      */
+    @Hide
     public boolean logDefaultNetworkValidity(boolean valid) {
         if (!checkLoggerService()) {
             return false;
@@ -200,8 +199,8 @@ public class IpConnectivityLog {
      * @param previousLp the {@link LinkProperties} of {@code previousDefaultNetwork}
      * @param previousNc the {@link NetworkCapabilities} of {@code previousDefaultNetwork}
      * @return true if the event was successfully logged.
-     * @hide
      */
+    @Hide
     public boolean logDefaultNetworkEvent(@Nullable Network defaultNetwork, int score,
             boolean validated, @Nullable LinkProperties lp, @Nullable NetworkCapabilities nc,
             @Nullable Network previousDefaultNetwork, int previousScore,

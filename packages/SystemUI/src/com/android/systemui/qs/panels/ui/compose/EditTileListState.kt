@@ -16,6 +16,7 @@
 
 package com.android.systemui.qs.panels.ui.compose
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -28,6 +29,7 @@ import com.android.systemui.qs.panels.ui.compose.selection.PlacementEvent
 import com.android.systemui.qs.panels.ui.model.GridCell
 import com.android.systemui.qs.panels.ui.model.TileGridCell
 import com.android.systemui.qs.panels.ui.model.toGridCells
+import com.android.systemui.qs.panels.ui.viewmodel.EditModeHapticsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
 import com.android.systemui.qs.pipeline.shared.TileSpec
 
@@ -40,6 +42,7 @@ class EditTileListState(
     initialLargeTiles: Set<TileSpec>,
     val columns: Int,
     val largeTilesSpan: Int,
+    private val hapticsViewModel: EditModeHapticsViewModel?,
 ) : DragAndDropState {
     override var draggedCell by mutableStateOf<SizedTile<EditTileViewModel>?>(null)
         private set
@@ -65,6 +68,8 @@ class EditTileListState(
     var largeTilesSpecs: Set<TileSpec> = initialLargeTiles
         private set
 
+    val tilesCount: Int by derivedStateOf { tiles.count { it is TileGridCell } }
+
     /** Update the grid with this new list of tiles and new set of large tileSpecs. */
     fun updateTiles(tiles: List<EditTileViewModel>, largeTiles: Set<TileSpec>) {
         largeTilesSpecs = largeTiles
@@ -80,6 +85,32 @@ class EditTileListState(
         return _tiles.filterIsInstance<TileGridCell>().map { it.tile.tileSpec }
     }
 
+    /**
+     * Finds the closest tile to the given tileSpec.
+     *
+     * If the given tileSpec is found in the list of tileSpecs, this function returns the next tile
+     * in the list. If the given tileSpec is the last tile in the list, this function returns the
+     * previous tile in the list. If the given tileSpec is not found in the list of tileSpecs, this
+     * function returns null.
+     *
+     * @param tileSpec The tileSpec to find the closest tile to.
+     * @return The closest tile to the given tileSpec, or null if the given tileSpec is not found.
+     */
+    fun findNeighboringTile(tileSpec: TileSpec): TileSpec? {
+        val specs = tileSpecs()
+        return when (val index = specs.indexOf(tileSpec)) {
+            -1 -> null
+            specs.size - 1 -> { // Last element
+                if (specs.size > 1) {
+                    specs[index - 1]
+                } else {
+                    null
+                }
+            }
+            else -> specs[index + 1] // Return next element
+        }
+    }
+
     private fun indexOf(tileSpec: TileSpec): Int {
         return _tiles.indexOfFirst { it is TileGridCell && it.tile.tileSpec == tileSpec }
     }
@@ -92,6 +123,7 @@ class EditTileListState(
 
             if (cell.isIcon == toIcon) return
 
+            hapticsViewModel?.onResize()
             _tiles[fromIndex] = cell.copy(width = if (toIcon) 1 else largeTilesSpan)
             regenerateGrid(fromIndex)
         }
@@ -102,6 +134,7 @@ class EditTileListState(
     }
 
     override fun onStarted(cell: SizedTile<EditTileViewModel>, dragType: DragType) {
+        hapticsViewModel?.onLongPress()
         draggedCell = cell
         this.dragType = dragType
     }
@@ -115,6 +148,7 @@ class EditTileListState(
         }
 
         val insertionIndex = if (insertAfter) target + 1 else target
+        val oldTiles = tileSpecs()
         if (fromIndex != INVALID_INDEX) {
             val cell = _tiles.removeAt(fromIndex)
             regenerateGrid()
@@ -123,6 +157,10 @@ class EditTileListState(
             // Add the tile with a temporary row/col which will get reassigned when
             // regenerating spacers
             _tiles.add(insertionIndex.coerceIn(0, _tiles.size), TileGridCell(draggedTile, 0, 0))
+        }
+
+        if (oldTiles != tileSpecs()) {
+            hapticsViewModel?.onReorder()
         }
 
         regenerateGrid()

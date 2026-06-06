@@ -26,8 +26,6 @@ import java.util.List;
 
 /**
  * A callback class for monitoring satellite provision state change events.
- *
- * @hide
  */
 @SystemApi
 public interface SatelliteProvisionStateCallback {

@@ -16,72 +16,50 @@
 
 package com.android.systemui.volume.panel.shared
 
-import android.media.session.MediaSession
 import android.media.session.MediaSession.Token
-import com.android.settingslib.volume.shared.model.AudioStream
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
 import com.android.systemui.log.dagger.VolumeLog
-import com.android.systemui.volume.panel.shared.model.VolumePanelComponentKey
+import com.android.systemui.volume.panel.domain.model.ComponentModel
 import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalState
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource
 import com.android.systemui.volume.panel.ui.viewmodel.VolumePanelState
 import javax.inject.Inject
 
 private const val TAG = "SysUI_VolumePanel"
 
 /** Logs events related to the Volume Panel. */
-class VolumePanelLogger @Inject constructor(@VolumeLog private val logBuffer: LogBuffer) {
+class VolumePanelLogger @Inject constructor(@param:VolumeLog private val logBuffer: LogBuffer) {
 
     fun onVolumePanelStateChanged(state: VolumePanelState) {
         logBuffer.log(TAG, LogLevel.DEBUG, { str1 = state.toString() }, { "State changed: $str1" })
     }
 
-    fun onComponentAvailabilityChanged(key: VolumePanelComponentKey, isAvailable: Boolean) {
+    fun onComponentsChanged(components: List<ComponentModel>) {
+        logBuffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            { str1 = components.joinToString(" ") { "${it.key}:${it.isAvailable}" } },
+            { "Components $str1" },
+        )
+    }
+
+    fun onVolumePanelGlobalStateChanged(
+        globalState: VolumePanelGlobalState,
+        source: VolumePanelGlobalStateChangedSource,
+    ) {
         logBuffer.log(
             TAG,
             LogLevel.DEBUG,
             {
-                str1 = key
-                bool1 = isAvailable
+                bool1 = globalState.isVisible
+                str1 = source.name
             },
-            { "$str1 isAvailable=$bool1" },
+            { "Global state changed ($str1): isVisible=$bool1" },
         )
     }
 
-    fun onVolumePanelGlobalStateChanged(globalState: VolumePanelGlobalState) {
-        logBuffer.log(
-            TAG,
-            LogLevel.DEBUG,
-            { bool1 = globalState.isVisible },
-            { "Global state changed: isVisible=$bool1" },
-        )
-    }
-
-    fun onSetVolumeRequested(audioStream: AudioStream, volume: Int) {
-        logBuffer.log(
-            TAG,
-            LogLevel.DEBUG,
-            {
-                str1 = audioStream.toString()
-                int1 = volume
-            },
-            { "Set volume: stream=$str1 volume=$int1" },
-        )
-    }
-
-    fun onVolumeUpdateReceived(audioStream: AudioStream, volume: Int) {
-        logBuffer.log(
-            TAG,
-            LogLevel.DEBUG,
-            {
-                str1 = audioStream.toString()
-                int1 = volume
-            },
-            { "Volume update received: stream=$str1 volume=$int1" },
-        )
-    }
-
-    fun onSetVolumeRequested(sessionToken: MediaSession.Token, volume: Int) {
+    fun onSetVolumeRequested(sessionToken: Token, volume: Int) {
         logBuffer.log(
             TAG,
             LogLevel.DEBUG,
@@ -121,5 +99,9 @@ class VolumePanelLogger @Inject constructor(@VolumeLog private val logBuffer: Lo
             { int1 = volume },
             { "Volume update received: audio-sharing volume=$int1" },
         )
+    }
+
+    fun receivedUnsupportedDeviceSetting(name: String?) {
+        logBuffer.log(TAG, LogLevel.DEBUG, { str1 = name }, { "Unsupported device setting: $str1" })
     }
 }

@@ -21,18 +21,11 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.testng.Assert.assertThrows;
 
 import android.compat.testing.PlatformCompatChangeRule;
-import android.content.ComponentName;
 import android.graphics.Insets;
-import android.graphics.Rect;
-import android.os.IBinder;
-import android.util.SparseArray;
+import androidx.test.platform.app.InstrumentationRegistry;
 import android.view.View;
 import android.view.ViewStructure;
 import android.view.autofill.AutofillId;
-import android.view.contentcapture.ViewNode.ViewStructureImpl;
-
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 
 import com.google.common.collect.ImmutableMap;
 
@@ -48,6 +41,7 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -61,12 +55,9 @@ public class ContentCaptureSessionTest {
     @Rule
     public TestRule compatChangeRule = new PlatformCompatChangeRule();
 
-    private ContentCaptureSession mSession1 = new MyContentCaptureSession(111);
+    private ContentCaptureSession mSession1 = new FakeContentCaptureSession(111);
 
-    private ContentCaptureSession mSession2 = new MyContentCaptureSession(2222);
-
-    @Mock
-    private View mMockView;
+    private ContentCaptureSession mSession2 = new FakeContentCaptureSession(2222);
 
     @DisableCompatChanges({ContentCaptureSession.NOTIFY_NODES_DISAPPEAR_NOW_SENDS_TREE_EVENTS})
     @Test
@@ -108,10 +99,11 @@ public class ContentCaptureSessionTest {
 
     @Test
     public void testNewViewStructure() {
-        assertThat(mMockView.getAutofillId()).isNotNull(); // validity check
-        final ViewStructure structure = mSession1.newViewStructure(mMockView);
+        View view = new View(InstrumentationRegistry.getInstrumentation().getTargetContext());
+        assertThat(view.getAutofillId()).isNotNull(); // validity check
+        final ViewStructure structure = mSession1.newViewStructure(view);
         assertThat(structure).isNotNull();
-        assertThat(structure.getAutofillId()).isEqualTo(mMockView.getAutofillId());
+        assertThat(structure.getAutofillId()).isEqualTo(view.getAutofillId());
     }
 
     @Test
@@ -142,7 +134,7 @@ public class ContentCaptureSessionTest {
     @Ignore("b/286134492")
     @Test
     public void testNotifyViewsDisappeared_noSendTreeEventBeforeU() {
-        MyContentCaptureSession session = new MyContentCaptureSession(121);
+        FakeContentCaptureSession session = new FakeContentCaptureSession(121);
         session.notifyViewsDisappeared(new AutofillId(42), new long[] {42});
 
         assertThat(session.mInternalNotifyViewTreeEventStartedCount).isEqualTo(0);
@@ -153,7 +145,7 @@ public class ContentCaptureSessionTest {
     @EnableCompatChanges({ContentCaptureSession.NOTIFY_NODES_DISAPPEAR_NOW_SENDS_TREE_EVENTS})
     @Test
     public void testNotifyViewsDisappeared_sendTreeEventSinceU() {
-        MyContentCaptureSession session = new MyContentCaptureSession(122);
+        FakeContentCaptureSession session = new FakeContentCaptureSession(122);
         session.notifyViewsDisappeared(new AutofillId(42), new long[] {42});
 
         assertThat(session.mInternalNotifyViewTreeEventStartedCount).isEqualTo(1);
@@ -187,124 +179,183 @@ public class ContentCaptureSessionTest {
                         assertThat(ContentCaptureSession.getFlushReasonAsString(reason))
                                 .isEqualTo(expected));
     }
+    @Test
+    public void testNotifyViewAppeared_version1Disabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_2;
+        AutofillId id = new AutofillId(1);
+        ViewStructure node = session.newVirtualViewStructure(id, 1L);
 
-    // Cannot use @Spy because we need to pass the session id on constructor
-    private class MyContentCaptureSession extends ContentCaptureSession {
-        int mInternalNotifyViewTreeEventStartedCount = 0;
-        int mInternalNotifyViewTreeEventFinishedCount = 0;
+        session.notifyViewAppeared(node);
 
-        private MyContentCaptureSession(int id) {
-            super(id);
-        }
-
-        @Override
-        ContentCaptureSession getMainCaptureSession() {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        void start(@NonNull IBinder token, @NonNull IBinder shareableActivityToken,
-                @NonNull ComponentName component, int flags) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        boolean isDisabled() {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        boolean setDisabled(boolean disabled) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        ContentCaptureSession newChild(ContentCaptureContext context) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        void flush(int reason) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        void onDestroy() {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        void internalNotifyViewAppeared(final int sessionId, ViewStructureImpl node) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        void internalNotifyViewDisappeared(final int sessionId, AutofillId id) {}
-
-        @Override
-        void internalNotifyViewTextChanged(final int sessionId, AutofillId id, CharSequence text) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        public void internalNotifyViewTreeEvent(final int sessionId, boolean started) {
-            if (started) {
-                mInternalNotifyViewTreeEventStartedCount += 1;
-            } else {
-                mInternalNotifyViewTreeEventFinishedCount += 1;
-            }
-        }
-
-        @Override
-        void internalNotifySessionResumed() {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        void internalNotifySessionPaused() {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        void internalNotifySessionFlushEvent(int sessionId) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        void internalNotifyChildSessionStarted(int parentSessionId, int childSessionId,
-                @NonNull ContentCaptureContext clientContext) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        void internalNotifyChildSessionFinished(int parentSessionId, int childSessionId) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        void internalNotifyContextUpdated(int sessionId, @Nullable ContentCaptureContext context) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        public void notifyWindowBoundsChanged(int sessionId, @NonNull Rect bounds) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        public void notifyContentCaptureEvents(
-                @NonNull SparseArray<ArrayList<Object>> contentCaptureEvents) {
-
-        }
-
-        @Override
-        void internalNotifyViewInsetsChanged(final int sessionId, Insets viewInsets) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
-
-        @Override
-        public void updateContentCaptureContext(ContentCaptureContext context) {
-            throw new UnsupportedOperationException("should not have been called");
-        }
+        assertThat(session.mInternalNotifyViewAppearedCount).isEqualTo(0);
     }
+    @Test
+    public void testNotifyViewAppeared_version1Enabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_1;
+        AutofillId id = new AutofillId(1);
+        ViewStructure node = session.newVirtualViewStructure(id, 1L);
+
+        session.notifyViewAppeared(node);
+
+        assertThat(session.mInternalNotifyViewAppearedCount).isEqualTo(1);
+    }
+    @Test
+    public void testNotifyViewDisappeared_version1Disabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_2;
+        AutofillId id = new AutofillId(1);
+
+        session.notifyViewDisappeared(id);
+
+        assertThat(session.mInternalNotifyViewDisappearedCount).isEqualTo(0);
+    }
+    @Test
+    public void testNotifyViewDisappeared_version1Enabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_1;
+        AutofillId id = new AutofillId(1);
+
+        session.notifyViewDisappeared(id);
+
+        assertThat(session.mInternalNotifyViewDisappearedCount).isEqualTo(1);
+    }
+    @Test
+    public void testNotifyViewsAppeared_version1Disabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_2;
+        List<ViewStructure> nodes = new ArrayList<>();
+        nodes.add(session.newVirtualViewStructure(new AutofillId(1), 1L));
+
+        session.notifyViewsAppeared(nodes);
+
+        assertThat(session.mInternalNotifyViewAppearedCount).isEqualTo(0);
+    }
+    @Test
+    public void testNotifyViewsAppeared_version1Enabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_1;
+        List<ViewStructure> nodes = new ArrayList<>();
+        nodes.add(session.newVirtualViewStructure(new AutofillId(1), 1L));
+
+        session.notifyViewsAppeared(nodes);
+
+        assertThat(session.mInternalNotifyViewAppearedCount).isEqualTo(1);
+    }
+    @Test
+    public void testNotifyViewsDisappeared_version1Disabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_2;
+        AutofillId hostId = new AutofillId(1);
+        long[] virtualIds = new long[] { 1L };
+
+        session.notifyViewsDisappeared(hostId, virtualIds);
+
+        assertThat(session.mInternalNotifyViewDisappearedCount).isEqualTo(0);
+    }
+    @Test
+    public void testNotifyViewsDisappeared_version1Enabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_1;
+        AutofillId hostId = new AutofillId(1);
+        long[] virtualIds = new long[] { 1L };
+
+        session.notifyViewsDisappeared(hostId, virtualIds);
+
+        assertThat(session.mInternalNotifyViewDisappearedCount).isEqualTo(1);
+    }
+    @Test
+    public void testNotifyViewTextChanged_version1Disabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_2;
+        AutofillId id = new AutofillId(1);
+
+        session.notifyViewTextChanged(id, "text");
+
+        assertThat(session.mInternalNotifyViewTextChangedCount).isEqualTo(0);
+    }
+    @Test
+    public void testNotifyViewTextChanged_version1Enabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_1;
+        AutofillId id = new AutofillId(1);
+
+        session.notifyViewTextChanged(id, "text");
+
+        assertThat(session.mInternalNotifyViewTextChangedCount).isEqualTo(1);
+    }
+    @Test
+    public void testNotifyViewInsetsChanged_version1Disabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_2;
+
+        session.notifyViewInsetsChanged(Insets.NONE);
+
+        assertThat(session.mInternalNotifyViewInsetsChangedCount).isEqualTo(0);
+    }
+    @Test
+    public void testNotifyViewInsetsChanged_version1Enabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_1;
+
+        session.notifyViewInsetsChanged(Insets.NONE);
+
+        assertThat(session.mInternalNotifyViewInsetsChangedCount).isEqualTo(1);
+    }
+    @Test
+    public void testFlush_version1Disabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_2;
+
+        session.flush();
+
+        assertThat(session.mInternalNotifySessionFlushEventCount).isEqualTo(0);
+    }
+    @Test
+    public void testFlush_version1Enabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_1;
+
+        session.flush();
+
+        assertThat(session.mInternalNotifySessionFlushEventCount).isEqualTo(1);
+    }
+    @Test
+    public void testNotifyContentInteractionEvent_version1Disabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_2;
+        AutofillId id = new AutofillId(1);
+
+        session.notifyContentInteractionEvent(id);
+
+        assertThat(session.mInternalNotifyContentInteractionEventCount).isEqualTo(0);
+    }
+    @Test
+    public void testNotifyContentInteractionEvent_version1Enabled() {
+        FakeContentCaptureSession session = new FakeContentCaptureSession(123);
+        session.mVersion = ContentCaptureSession.VERSION_1;
+        AutofillId id = new AutofillId(1);
+
+        session.notifyContentInteractionEvent(id);
+
+        assertThat(session.mInternalNotifyContentInteractionEventCount).isEqualTo(1);
+    }
+
+    @Test
+    public void testIsContentCaptureVersion1Enabled_ChildDelegatesToMain() {
+        FakeContentCaptureSession mainSession = new FakeContentCaptureSession(1);
+        mainSession.mVersion = ContentCaptureSession.VERSION_1;
+
+        ContentCaptureContext context =
+                new ContentCaptureContext.Builder(new android.content.LocusId("a")).build();
+        ContentCaptureSession childSession = mainSession.createContentCaptureSession(context);
+        assertThat(childSession.getContentCaptureVersion())
+                .isEqualTo(ContentCaptureSession.VERSION_1);
+
+        mainSession.mVersion = ContentCaptureSession.VERSION_2;
+        assertThat(childSession.getContentCaptureVersion())
+                .isEqualTo(ContentCaptureSession.VERSION_2);
+    }
+
 }

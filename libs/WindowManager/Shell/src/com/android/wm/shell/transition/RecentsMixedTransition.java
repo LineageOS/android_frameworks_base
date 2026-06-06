@@ -20,6 +20,9 @@ import static android.view.WindowManager.TRANSIT_FLAG_KEYGUARD_UNOCCLUDING;
 
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_UNDEFINED;
 import static com.android.wm.shell.transition.DefaultMixedHandler.handoverTransitionLeashes;
+import static com.android.window.flags.Flags.enableDesktopFirstPolicySourceAwareLaunchRootBugfix;
+import static com.android.window.flags.Flags.enablePreserveDesktopZOrderOnExit;
+import static com.android.window.flags.Flags.enableRecentsDuringBubblesMixedTransition;
 import static com.android.wm.shell.transition.MixedTransitionHelper.animateEnterPipFromSplit;
 import static com.android.wm.shell.transition.MixedTransitionHelper.animateKeyguard;
 
@@ -31,16 +34,25 @@ import android.window.TransitionInfo;
 import android.window.WindowContainerTransaction;
 
 import com.android.internal.protolog.ProtoLog;
+import com.android.wm.shell.bubbles.BubbleHelper;
+import com.android.wm.shell.bubbles.transitions.BubbleTransitions;
 import com.android.wm.shell.desktopmode.DesktopTasksController;
+import com.android.wm.shell.desktopmode.DisplayDisconnectTransitionHandler;
 import com.android.wm.shell.keyguard.KeyguardTransitionHandler;
+import com.android.wm.shell.pinnedlayer.phone.PinnedLayerHandler;
 import com.android.wm.shell.pip.PipTransitionController;
 import com.android.wm.shell.protolog.ShellProtoLogGroup;
 import com.android.wm.shell.recents.RecentsTransitionHandler;
+import com.android.wm.shell.shared.bubbles.BubbleFeatureConfig;
 import com.android.wm.shell.splitscreen.StageCoordinator;
+import com.android.wm.shell.taskview.TaskViewTransitions;
 
 class RecentsMixedTransition extends DefaultMixedHandler.MixedTransition {
     private final RecentsTransitionHandler mRecentsHandler;
     private final DesktopTasksController mDesktopTasksController;
+    private final TaskViewTransitions mTaskViewTransitions;
+    private final BubbleFeatureConfig mBubbleFeatureConfig;
+    private final int mDisplayId;
 
     /**
      * The id of the desk that was active when the transition started. Only set when {@link #mType}
@@ -49,18 +61,25 @@ class RecentsMixedTransition extends DefaultMixedHandler.MixedTransition {
     @Nullable
     private final Integer mActiveDeskIdOnStart;
 
-    RecentsMixedTransition(int type, IBinder transition, Transitions player,
+    RecentsMixedTransition(@MixedTransitionType int type, IBinder transition, Transitions player,
             MixedTransitionHandler mixedHandler, PipTransitionController pipHandler,
             StageCoordinator splitHandler, KeyguardTransitionHandler keyguardHandler,
-            RecentsTransitionHandler recentsHandler,
-            DesktopTasksController desktopTasksController,
-            int displayId) {
-        super(type, transition, player, mixedHandler, pipHandler, splitHandler, keyguardHandler);
+            RecentsTransitionHandler recentsHandler, DesktopTasksController desktopTasksController,
+            @Nullable DisplayDisconnectTransitionHandler displayDisconnectTransitionHandler,
+            BubbleTransitions bubbleTransitions, BubbleHelper bubbleHelper,
+            TaskViewTransitions taskViewTransitions, BubbleFeatureConfig bubbleFeatureConfig,
+            @Nullable PinnedLayerHandler pinnedLayerHandler, int displayId) {
+        super(type, transition, player, mixedHandler, pipHandler, splitHandler, keyguardHandler,
+                displayDisconnectTransitionHandler, bubbleTransitions, bubbleHelper,
+                pinnedLayerHandler);
         mRecentsHandler = recentsHandler;
         mDesktopTasksController = desktopTasksController;
+        mTaskViewTransitions = taskViewTransitions;
+        mBubbleFeatureConfig = bubbleFeatureConfig;
         mLeftoversHandler = mRecentsHandler;
         mActiveDeskIdOnStart = mType == TYPE_RECENTS_DURING_DESKTOP
                 ? mDesktopTasksController.getActiveDeskId(displayId) : null;
+        mDisplayId = displayId;
     }
 
     @Override
@@ -159,7 +178,7 @@ class RecentsMixedTransition extends DefaultMixedHandler.MixedTransition {
                     != SPLIT_POSITION_UNDEFINED) {
                 return animateEnterPipFromSplit(this, info, startTransaction, finishTransaction,
                         finishCallback, mPlayer, mMixedHandler, mPipHandler, mSplitHandler,
-                        /*replacingPip*/ false);
+                        mPinnedLayerHandler, /*replacingPip*/ false);
             }
         }
 
@@ -179,7 +198,7 @@ class RecentsMixedTransition extends DefaultMixedHandler.MixedTransition {
                 if (!splitNotifiedByRecents) {
                     mSplitHandler.onRecentsInSplitAnimationFinishing(
                             mSplitHandler.wctIsReorderingSplitToTop(wct),
-                            wct, finishTransaction);
+                            wct, finishTransaction, mInfo);
                 }
             } else {
                 // notify pair-to-pair recents animation finish
@@ -193,7 +212,7 @@ class RecentsMixedTransition extends DefaultMixedHandler.MixedTransition {
         final boolean handled = mLeftoversHandler.startAnimation(
                 mTransition, info, startTransaction, finishTransaction, finishCB);
         if (!handled) {
-            mSplitHandler.onRecentsInSplitAnimationCanceled();
+            mSplitHandler.onRecentsInSplitAnimationCanceled(mInfo);
         }
         return handled;
     }
@@ -205,7 +224,8 @@ class RecentsMixedTransition extends DefaultMixedHandler.MixedTransition {
             @NonNull WindowContainerTransaction finishWct,
             @NonNull SurfaceControl.Transaction finishT) {
         if (mAnimType != ANIM_TYPE_PAIR_TO_PAIR) {
-            mSplitHandler.onRecentsInSplitAnimationFinishing(returnToApp, finishWct, finishT);
+            mSplitHandler.onRecentsInSplitAnimationFinishing(
+                    returnToApp, finishWct, finishT, mInfo);
         }
     }
 
@@ -214,8 +234,12 @@ class RecentsMixedTransition extends DefaultMixedHandler.MixedTransition {
      */
     void onAnimateRecentsDuringDesktopFinishing(boolean returnToApp,
             @NonNull WindowContainerTransaction finishWct) {
+        // Keep desk behind split-screen tasks to maintain Back target.
+        boolean skipReorder = enablePreserveDesktopZOrderOnExit()
+                && !enableDesktopFirstPolicySourceAwareLaunchRootBugfix()
+                && !returnToApp && mSplitHandler.isPendingEnter(mTransition);
         mDesktopTasksController.onRecentsInDesktopAnimationFinishing(mTransition, finishWct,
-                returnToApp, mActiveDeskIdOnStart);
+                returnToApp, mActiveDeskIdOnStart, skipReorder);
     }
 
     @Override
@@ -226,8 +250,30 @@ class RecentsMixedTransition extends DefaultMixedHandler.MixedTransition {
             @NonNull Transitions.TransitionFinishCallback finishCallback) {
         switch (mType) {
             case TYPE_RECENTS_DURING_DESKTOP:
-                mLeftoversHandler.mergeAnimation(transition, info, startT, finishT, mergeTarget,
-                        finishCallback);
+                boolean isBubbleTransition = false;
+                if (enableRecentsDuringBubblesMixedTransition()
+                        && mBubbleFeatureConfig.isPinningEnabled(mDisplayId)) {
+                    for (TransitionInfo.Change change : info.getChanges()) {
+                        if (change.getTaskInfo() != null
+                                && mBubbleHelper.isBubbleTask(change.getTaskInfo())) {
+                            isBubbleTransition = true;
+                            break;
+                        }
+                    }
+                }
+                if (isBubbleTransition) {
+                    ProtoLog.v(ShellProtoLogGroup.WM_SHELL_TRANSITIONS,
+                            "RecentsMixedTransition.mergeAnimation: merging bubble transition");
+                    if (startSubAnimation(mTaskViewTransitions, info, startT, finishT)) {
+                        finishCallback.onTransitionFinished(null);
+                    } else {
+                        startT.apply();
+                        finishCallback.onTransitionFinished(null);
+                    }
+                } else {
+                    mLeftoversHandler.mergeAnimation(transition, info, startT, finishT, mergeTarget,
+                            finishCallback);
+                }
                 return;
             case TYPE_RECENTS_DURING_KEYGUARD:
                 if ((info.getFlags() & TRANSIT_FLAG_KEYGUARD_UNOCCLUDING) != 0) {

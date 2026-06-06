@@ -32,6 +32,7 @@ import static android.window.TaskFragmentOrganizer.KEY_ERROR_CALLBACK_THROWABLE;
 import static android.window.TaskFragmentOrganizer.TASK_FRAGMENT_TRANSIT_CLOSE;
 import static android.window.TaskFragmentOrganizer.TASK_FRAGMENT_TRANSIT_DRAG_RESIZE;
 import static android.window.TaskFragmentOrganizer.TASK_FRAGMENT_TRANSIT_OPEN;
+import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT;
 import static android.window.TaskFragmentTransaction.TYPE_ACTIVITY_REPARENTED_TO_TASK;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_APPEARED;
 import static android.window.TaskFragmentTransaction.TYPE_TASK_FRAGMENT_ERROR;
@@ -53,8 +54,6 @@ import static androidx.window.extensions.embedding.SplitPresenter.getMinDimensio
 import static androidx.window.extensions.embedding.SplitPresenter.sanitizeBounds;
 import static androidx.window.extensions.embedding.SplitPresenter.shouldShowSplit;
 import static androidx.window.extensions.embedding.TaskFragmentContainer.OverlayContainerRestoreParams;
-
-import static com.android.window.flags.Flags.activityEmbeddingDelayTaskFragmentFinishForActivityLaunch;
 
 import android.annotation.CallbackExecutor;
 import android.app.Activity;
@@ -78,6 +77,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.OperationCanceledException;
 import android.os.RemoteException;
+import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.util.ArrayMap;
 import android.util.ArraySet;
@@ -242,6 +242,12 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
         mActivityStartMonitor = new ActivityStartMonitor();
         instrumentation.addMonitor(mActivityStartMonitor);
         foldingFeatureProducer.addDataChangedCallback(new FoldingFeatureListener());
+
+        // Load override rules if applicable.
+        if (com.android.window.flags.Flags.virtualGamepadOverride()) {
+            AppCompatEmbeddingRuleController.init(application);
+            setEmbeddingRules(AppCompatEmbeddingRuleController.loadAppCompatRules(application));
+        }
 
         synchronized (mLock) {
             // Abort the restoration if any and the application already has running activities.
@@ -438,14 +444,6 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
     @Nullable
     Function<SplitAttributesCalculatorParams, SplitAttributes> getSplitAttributesCalculator() {
         return mSplitAttributesCalculator;
-    }
-
-    // TODO(b/295993745): remove after we migrate to the bundle approach.
-    @NonNull
-    public ActivityOptions setLaunchingActivityStack(@NonNull ActivityOptions options,
-            @NonNull IBinder token) {
-        options.setLaunchTaskFragmentToken(token);
-        return options;
     }
 
     @NonNull
@@ -720,13 +718,20 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
                         final IBinder candidateAssociatedActToken, lastOverlayToken;
                         candidateAssociatedActToken = change.getOtherActivityToken();
                         lastOverlayToken = change.getTaskFragmentToken();
+                        final boolean isSameProcess = change.isActivityInOrganizerProcess();
                         onActivityReparentedToTask(
                                 wct,
                                 taskId,
                                 change.getActivityIntent(),
                                 change.getActivityToken(),
                                 candidateAssociatedActToken,
-                                lastOverlayToken);
+                                lastOverlayToken,
+                                isSameProcess);
+                        break;
+                    case TYPE_ACTIVITY_REMOVED_FROM_TASK_FRAGMENT:
+                        final TaskFragmentContainer tf = getContainer(
+                                change.getTaskFragmentToken());
+                        onActivityRemovedFromTaskFragment(tf, change.getActivityToken());
                         break;
                     default:
                         throw new IllegalArgumentException(
@@ -817,8 +822,7 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
                         .setOriginType(TASK_FRAGMENT_TRANSIT_CLOSE);
                 mPresenter.cleanupContainer(wct, container, false /* shouldFinishDependent */);
             } else if (!container.isWaitingActivityAppear()) {
-                if (activityEmbeddingDelayTaskFragmentFinishForActivityLaunch()
-                        && container.hasActivityLaunchHint()) {
+                if (container.hasActivityLaunchHint()) {
                     // If we have recently attempted to launch a new activity into this
                     // TaskFragment, we schedule delayed cleanup. If the new activity appears in
                     // this TaskFragment, we no longer need to finish the TaskFragment.
@@ -983,12 +987,15 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
      *                       {@link WindowContainerTransaction} if needed.
      * @param candidateAssociatedActToken The token of the candidate associated-activity.
      * @param lastOverlayToken The last parent overlay container token.
+     * @param isActivityInOrganizerProcess Whether the {@code activityToken} belongs to this
+     *                                     organizer's process.
      */
     @VisibleForTesting
     @GuardedBy("mLock")
     void onActivityReparentedToTask(@NonNull WindowContainerTransaction wct,
             int taskId, @NonNull Intent activityIntent, @NonNull IBinder activityToken,
-            @Nullable IBinder candidateAssociatedActToken, @Nullable IBinder lastOverlayToken) {
+            @Nullable IBinder candidateAssociatedActToken, @Nullable IBinder lastOverlayToken,
+            boolean isActivityInOrganizerProcess) {
         // Reparent the activity to an overlay container if needed.
         final OverlayContainerRestoreParams params = getOverlayContainerRestoreParams(
                 candidateAssociatedActToken, lastOverlayToken);
@@ -997,6 +1004,9 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
             final TaskFragmentContainer targetContainer = createOrUpdateOverlayTaskFragmentIfNeeded(
                     wct, params.mOptions, params.mIntent, associatedActivity);
             if (targetContainer != null) {
+                if (isActivityInOrganizerProcess) {
+                    targetContainer.addPendingAppearedActivity(activityToken);
+                }
                 wct.reparentActivityToTaskFragment(targetContainer.getTaskFragmentToken(),
                         activityToken);
                 return;
@@ -1040,10 +1050,22 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
         if (targetContainer == null) {
             return;
         }
+        if (isActivityInOrganizerProcess) {
+            targetContainer.addPendingAppearedActivity(activityToken);
+        }
         wct.reparentActivityToTaskFragment(targetContainer.getTaskFragmentToken(),
                 activityToken);
         // Because the activity does not belong to the organizer process, we wait until
         // onTaskFragmentAppeared to trigger updateCallbackIfNecessary().
+    }
+
+    @GuardedBy("mLock")
+    private void onActivityRemovedFromTaskFragment(@Nullable TaskFragmentContainer container,
+            @NonNull IBinder activityToken) {
+        if (container == null) {
+            return;
+        }
+        container.removePendingAppearedActivity(activityToken);
     }
 
     /**
@@ -1121,8 +1143,9 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
                 }
 
                 // Update the latest taskFragmentInfo and perform necessary clean-up
-                container.setInfo(wct, taskFragmentInfo);
+                // Clear pending first, so that the #setInfo will evaluate for clean-up
                 container.clearPendingAppearedActivities();
+                container.setInfo(wct, taskFragmentInfo);
                 if (container.isEmpty()) {
                     mTransactionManager.getCurrentTransactionRecord()
                             .setOriginType(TASK_FRAGMENT_TRANSIT_CLOSE);
@@ -1599,8 +1622,7 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
     void onTaskFragmentAppearEmptyTimeout(@NonNull TaskFragmentContainer container) {
         final TransactionRecord transactionRecord = mTransactionManager.startNewTransaction();
         onTaskFragmentAppearEmptyTimeout(transactionRecord.getTransaction(), container);
-        // Can be applied independently as a timeout callback.
-        transactionRecord.apply(true /* shouldApplyIndependently */);
+        transactionRecord.apply(false /* shouldApplyIndependently */);
     }
 
     /**
@@ -2171,8 +2193,9 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
     /**
      * Returns the top active split container that has the provided container, if available.
      */
+    @VisibleForTesting
     @Nullable
-    private SplitContainer getActiveSplitForContainer(@Nullable TaskFragmentContainer container) {
+    SplitContainer getActiveSplitForContainer(@Nullable TaskFragmentContainer container) {
         if (container == null) {
             return null;
         }
@@ -2257,9 +2280,13 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
             return false;
         }
 
+        // Create a copy of the placeholder intent so that we can add special extras to it
+        Intent placeholderActivityIntent = new Intent(placeholderRule.getPlaceholderIntent());
+        placeholderActivityIntent.putExtra(Intent.EXTRA_START_TIME, SystemClock.elapsedRealtime());
+
         // TODO(b/190433398): Handle failed request
         final Bundle options = getPlaceholderOptions(activity, isOnCreated);
-        startActivityToSide(wct, activity, placeholderRule.getPlaceholderIntent(), options,
+        startActivityToSide(wct, activity, placeholderActivityIntent, options,
                 placeholderRule, splitAttributes, null /* failureCallback */,
                 true /* isPlaceholder */);
         return true;
@@ -2735,6 +2762,23 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
     }
 
     @GuardedBy("mLock")
+    @NonNull
+    private List<IBinder> getAllNonFinishingContainerTokens() {
+        final List<IBinder> tokens = new ArrayList<>();
+        for (int i = 0; i < mTaskContainers.size(); i++) {
+            final TaskContainer taskContainer = mTaskContainers.valueAt(i);
+            final List<IBinder> tokensPerTask = taskContainer
+                    .getTaskFragmentContainers()
+                    .stream()
+                    .filter(c -> !c.isFinished())
+                    .map(TaskFragmentContainer::getTaskFragmentToken)
+                    .toList();
+            tokens.addAll(tokensPerTask);
+        }
+        return tokens;
+    }
+
+    @GuardedBy("mLock")
     private boolean isAssociatedWithOverlay(@NonNull Activity activity) {
         final TaskContainer taskContainer = getTaskContainer(getTaskId(activity));
         if (taskContainer == null) {
@@ -3086,9 +3130,15 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
      */
     @VisibleForTesting
     class ActivityStartMonitor extends Instrumentation.ActivityMonitor {
+
+        /**
+         * Keeps track of the current starting activity Intent if it is also used to create a new
+         * TaskFragment as {@link TaskFragmentContainer#getPendingAppearedIntent()}.
+         */
         @VisibleForTesting
+        @Nullable
         @GuardedBy("mLock")
-        Intent mCurrentIntent;
+        Intent mCurrentPendingAppearedIntent;
 
         @Override
         public Instrumentation.ActivityResult onStartActivity(@NonNull Context who,
@@ -3106,12 +3156,7 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
             }
 
             // Early return if the launching taskfragment is already been set.
-            // TODO(b/295993745): Use KEY_LAUNCH_TASK_FRAGMENT_TOKEN after WM Jetpack migrates to
-            // bundle. This is still needed to support #setLaunchingActivityStack.
             if (options.getBinder(KEY_LAUNCH_TASK_FRAGMENT_TOKEN) != null) {
-                synchronized (mLock) {
-                    mCurrentIntent = intent;
-                }
                 return super.onStartActivity(who, intent, options);
             }
 
@@ -3142,6 +3187,10 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
                         .startNewTransaction();
                 transactionRecord.setOriginType(TASK_FRAGMENT_TRANSIT_OPEN);
                 final WindowContainerTransaction wct = transactionRecord.getTransaction();
+
+                // Track the existing TFs before the operation.
+                final List<IBinder> allExistingTFTokens = getAllNonFinishingContainerTokens();
+
                 final TaskFragmentContainer launchedInTaskFragment;
                 if (launchingActivity != null) {
                     final String overlayTag = options.getString(KEY_OVERLAY_TAG);
@@ -3170,13 +3219,22 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
                     transactionRecord.apply(false /* shouldApplyIndependently */);
                     // Amend the request to let the WM know that the activity should be placed in
                     // the dedicated container.
-                    // TODO(b/229680885): skip override launching TaskFragment token by split-rule
-                    options.putBinder(KEY_LAUNCH_TASK_FRAGMENT_TOKEN,
-                            launchedInTaskFragment.getTaskFragmentToken());
-                    if (activityEmbeddingDelayTaskFragmentFinishForActivityLaunch()) {
-                        launchedInTaskFragment.setActivityLaunchHint();
+                    final IBinder tfToken = launchedInTaskFragment.getTaskFragmentToken();
+                    options.putBinder(KEY_LAUNCH_TASK_FRAGMENT_TOKEN, tfToken);
+                    launchedInTaskFragment.setActivityLaunchHint();
+                    if (!allExistingTFTokens.contains(tfToken)) {
+                        // When we are creating a new TaskFragment for this Intent, keep track of it
+                        // in case the startActivity fails, so that we can cleanup early.
+                        // If the TF is an existing one, this Intent will not be kept as a pending
+                        // appeared Intent.
+                        mCurrentPendingAppearedIntent = intent;
+                    } else if (launchedInTaskFragment.isEmpty()
+                            && launchedInTaskFragment.getPendingAppearedIntent() == null) {
+                        // When this Intent is added to an empty TaskFragment, make sure to wait for
+                        // this Intent launch before consider cleanup.
+                        launchedInTaskFragment.setPendingAppearedIntent(intent);
+                        mCurrentPendingAppearedIntent = intent;
                     }
-                    mCurrentIntent = intent;
                 } else {
                     transactionRecord.abort();
                 }
@@ -3189,18 +3247,19 @@ public class SplitController implements JetpackTaskFragmentOrganizer.TaskFragmen
         public void onStartActivityResult(int result, @NonNull Bundle bOptions) {
             super.onStartActivityResult(result, bOptions);
             synchronized (mLock) {
-                if (mCurrentIntent != null && result != START_SUCCESS) {
+                if (mCurrentPendingAppearedIntent != null && result != START_SUCCESS) {
                     // Clear the pending appeared intent if the activity was not started
                     // successfully.
                     final IBinder token = bOptions.getBinder(KEY_LAUNCH_TASK_FRAGMENT_TOKEN);
                     if (token != null) {
                         final TaskFragmentContainer container = getContainer(token);
                         if (container != null) {
-                            container.clearPendingAppearedIntentIfNeeded(mCurrentIntent);
+                            container.clearPendingAppearedIntentIfNeeded(
+                                    mCurrentPendingAppearedIntent);
                         }
                     }
                 }
-                mCurrentIntent = null;
+                mCurrentPendingAppearedIntent = null;
             }
         }
     }

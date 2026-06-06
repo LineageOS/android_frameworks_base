@@ -19,6 +19,9 @@
 <resources>
     <bool name="def_dim_screen">true</bool>
     <integer name="def_screen_off_timeout">60000</integer>
+    <!-- TODO(b/513026723): Temporary fallback for the HSUM login screen timeout.
+         Remove once we resolve the framework race condition preventing system-user overlays. -->
+    <integer name="def_hsu_screen_off_timeout">60000</integer>
     <integer name="def_sleep_timeout">-1</integer>
     <bool name="def_airplane_mode_on">false</bool>
     <bool name="def_theater_mode_on">false</bool>
@@ -352,4 +355,7 @@
         devices without forcing it on other form factors.
     -->
     <bool name="def_text_show_password"></bool>
+
+    <!-- Default for Settings.Global.AIRPLANE_MODE_SYNC -->
+    <bool name="def_airplane_mode_sync_enabled">true</bool>
 </resources>

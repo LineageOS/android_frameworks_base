@@ -16,10 +16,12 @@
 
 package android.service.selectiontoolbar;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Service;
 import android.content.Intent;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.util.Log;
@@ -28,13 +30,12 @@ import android.view.selectiontoolbar.ISelectionToolbarCallback;
 import android.view.selectiontoolbar.ShowInfo;
 import android.view.selectiontoolbar.WidgetInfo;
 
-import com.android.internal.annotations.GuardedBy;
+import java.util.concurrent.Executor;
 
 /**
  * Service for rendering selection toolbar.
- *
- * @hide
  */
+@Hide
 public abstract class SelectionToolbarRenderService extends Service {
 
     private static final String TAG = "SelectionToolbarRenderService";
@@ -49,8 +50,16 @@ public abstract class SelectionToolbarRenderService extends Service {
     public static final String SERVICE_INTERFACE =
             "android.service.selectiontoolbar.SelectionToolbarRenderService";
 
-    private final Object mLock = new Object();
     private volatile ISelectionToolbarRenderServiceCallback mServiceCallback;
+
+    private final HandlerThread mThread =
+            new HandlerThread(SelectionToolbarRenderService.class.getSimpleName());
+    private final Executor mThreadExecutor;
+
+    public SelectionToolbarRenderService() {
+        mThread.start();
+        mThreadExecutor = mThread.getThreadExecutor();
+    }
 
     /**
      * Binder to receive calls from system server.
@@ -74,15 +83,15 @@ public abstract class SelectionToolbarRenderService extends Service {
                 @Override
                 public void onShow(int uid, ShowInfo showInfo,
                         ISelectionToolbarCallback callback) {
-                    synchronized (mLock) {
+                    mThreadExecutor.execute(() -> {
                         RemoteCallbackWrapper remoteCallbackWrapper = mCache.get(uid);
                         if (remoteCallbackWrapper == null) {
                             try {
                                 DeathRecipient deathRecipient = () -> {
-                                    synchronized (mLock) {
+                                    mThreadExecutor.execute(() -> {
                                         mCache.remove(uid);
-                                    }
-                                    onUidDied(uid);
+                                        onUidDied(uid);
+                                    });
                                 };
                                 callback.asBinder().linkToDeath(deathRecipient, 0);
                                 remoteCallbackWrapper = new RemoteCallbackWrapper(callback,
@@ -95,33 +104,30 @@ public abstract class SelectionToolbarRenderService extends Service {
                         }
                         SelectionToolbarRenderService.this.onShow(uid, showInfo,
                                 remoteCallbackWrapper);
-                    }
+                    });
                 }
 
                 @Override
                 public void onHide(int uid) {
-                    synchronized (mLock) {
-                        SelectionToolbarRenderService.this.onHide(uid);
-                    }
+                    mThreadExecutor.execute(() -> SelectionToolbarRenderService.this.onHide(uid));
                 }
 
                 @Override
                 public void onDismiss(int uid) {
-                    synchronized (mLock) {
+                    mThreadExecutor.execute(() -> {
                         SelectionToolbarRenderService.this.onDismiss(uid);
                         RemoteCallbackWrapper remoteCallbackWrapper =
                                 mCache.removeReturnOld(uid);
                         if (remoteCallbackWrapper != null) {
                             remoteCallbackWrapper.unlinkToDeath();
                         }
-                    }
+                    });
                 }
 
                 @Override
                 public void onUidDied(int uid) {
-                    synchronized (mLock) {
-                        SelectionToolbarRenderService.this.onUidDied(uid);
-                    }
+                    mThreadExecutor.execute(
+                            () -> SelectionToolbarRenderService.this.onUidDied(uid));
                 }
             };
 
@@ -133,19 +139,6 @@ public abstract class SelectionToolbarRenderService extends Service {
         }
         Log.w(TAG, "Tried to bind to wrong intent (should be " + SERVICE_INTERFACE + ": " + intent);
         return null;
-    }
-
-    protected void transferTouch(@NonNull IBinder source, @NonNull IBinder target) {
-        final ISelectionToolbarRenderServiceCallback callback = mServiceCallback;
-        if (callback == null) {
-            Log.e(TAG, "transferTouch(): no server callback");
-            return;
-        }
-        try {
-            callback.transferTouch(source, target);
-        } catch (RemoteException e) {
-            // no-op
-        }
     }
 
     protected void onPasteAction(int uid) {
@@ -164,32 +157,28 @@ public abstract class SelectionToolbarRenderService extends Service {
     /**
      * Called when showing the selection toolbar.
      */
-    @GuardedBy("mLock")
     public abstract void onShow(int uid, ShowInfo showInfo,
-            RemoteCallbackWrapper callbackWrapper);
+            SelectionToolbarRenderCallback callback);
 
     /**
      * Called when hiding the selection toolbar.
      */
-    @GuardedBy("mLock")
     public abstract void onHide(int uid);
 
     /**
      * Called when dismissing the selection toolbar.
      */
-    @GuardedBy("mLock")
     public abstract void onDismiss(int uid);
 
     /**
      * Called when the client process dies.
      */
-    @GuardedBy("mLock")
     public abstract void onUidDied(int uid);
 
     /**
      * Callback to notify the client toolbar events.
      */
-    public static final class RemoteCallbackWrapper implements SelectionToolbarRenderCallback {
+    public static class RemoteCallbackWrapper implements SelectionToolbarRenderCallback {
 
         private final ISelectionToolbarCallback mRemoteCallback;
 
@@ -216,9 +205,18 @@ public abstract class SelectionToolbarRenderService extends Service {
         }
 
         @Override
-        public void onWidgetUpdated(WidgetInfo widgetInfo) {
+        public void onInvisible() {
             try {
-                mRemoteCallback.onWidgetUpdated(widgetInfo);
+                mRemoteCallback.onInvisible();
+            } catch (RemoteException e) {
+                // no-op
+            }
+        }
+
+        @Override
+        public void onUpdated(WidgetInfo widgetInfo) {
+            try {
+                mRemoteCallback.onUpdated(widgetInfo);
             } catch (RemoteException e) {
                 // no-op
             }
@@ -232,25 +230,6 @@ public abstract class SelectionToolbarRenderService extends Service {
                 // no-op
             }
         }
-
-        @Override
-        public void onError(int errorCode, int sequenceNumber) {
-            try {
-                mRemoteCallback.onError(errorCode, sequenceNumber);
-            } catch (RemoteException e) {
-                // no-op
-            }
-        }
-    }
-
-    /**
-     * A listener to notify the service to the transfer touch focus.
-     */
-    public interface TransferTouchListener {
-        /**
-         * Notify the service to transfer the touch focus.
-         */
-        void onTransferTouch(IBinder source, IBinder target);
     }
 
     /**

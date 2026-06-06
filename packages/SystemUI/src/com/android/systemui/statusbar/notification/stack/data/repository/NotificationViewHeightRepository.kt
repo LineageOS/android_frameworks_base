@@ -16,8 +16,10 @@
 
 package com.android.systemui.statusbar.notification.stack.data.repository
 
+import android.annotation.SuppressLint
 import com.android.systemui.dagger.SysUISingleton
 import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
@@ -32,7 +34,11 @@ class NotificationViewHeightRepository @Inject constructor() {
      * should only happen when a notification expansion hits the bottom of the screen, so it is
      * necessary to scroll up to keep expanding the notification.
      */
-    val syntheticScroll = MutableStateFlow(0f)
+    // Note about SharedFlowCreation: Declared as an unconflated MutableSharedFlow rather than a
+    // MutableStateFlow because scroll deltas represent discrete scroll events rather than state
+    // changes, and consecutive identical deltas must not be conflated/swallowed.
+    @SuppressLint("SharedFlowCreation")
+    val syntheticScrollEvent = MutableSharedFlow<Float>(extraBufferCapacity = 64)
 
     /**
      * Whether the current gesture is expanding a Notification. If true, the NSSL has already

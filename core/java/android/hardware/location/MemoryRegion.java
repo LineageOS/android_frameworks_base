@@ -25,9 +25,6 @@ import android.os.Parcelable;
 
 import java.util.Objects;
 
-/**
- * @hide
- */
 @SystemApi
 public class MemoryRegion implements Parcelable{
 

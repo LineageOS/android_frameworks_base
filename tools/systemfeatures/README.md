@@ -6,19 +6,19 @@ System features exposed from `PackageManager` are defined and aggregated as
 `<feature>` xml attributes across various partitions, and are currently queried
 at runtime through the framework. This directory contains tooling that supports
 *build-time* queries of select system features, enabling optimizations
-like code stripping and conditionally dependencies when so configured.
+like code stripping and conditional dependencies when so configured.
 
 ### System Feature Codegen
 
 As not all system features can be fully specified or defined at build time (e.g.
-updatable partitisions and apex modules can change/remove such features), we
-use a conditional, build flag approach that allows a given device to customize
+updatable partitions and apex modules can change/remove such features), we
+use a conditional build flag approach that allows a given device to customize
 the subset of build-time defined system features that are immutable and cannot
 be updated.
 
 #### Build Flags
 
-System features that can be fixed at build-time are declared in a common
+System features that can be fixed at build-time may be declared in a common
 location, `build/release/flag_declarations/`. These have the form
 `RELEASE_SYSTEM_FEATURE_${X}`, where `${X}` corresponds to a feature defined in
 `PackageManager`, e.g., `TELEVISION` or `WATCH`.
@@ -42,72 +42,62 @@ value: {
 See also [SystemFeaturesGenerator](src/com/android/systemfeatures/SystemFeaturesGenerator.kt)
 for more details.
 
-#### Runtime Queries
+#### Unavailable Features
 
-Each declared build flag system feature is routed into codegen, generating a
-getter API in the internal class, `com.android.internal.pm.RoSystemFeatures`:
+In addition to hardcoded build flags for feature availability, we can also
+optimize features that are explicitly declared as unavailable via
+`<unavailable-feature />` elements. Such declarations always override any
+feature availability declarations, even those that might be updated.
+
+#### Build-time Optimizations
+
+When features are defined at build-time via flags or `<unavailable-feature />`
+elements, the tooling generates Proguard rules that allow the R8 compiler to optimize calls to
+`PackageManager.hasSystemFeature(...)` directly. These rules use the
+`-assumevalues` directive to provide the compiler with the fixed values for
+these queries, e.g., a feature configuration file `disable_watch.xml` that is
+bundled in the partition config, defined as
+```xml
+<permissions>
+  <unavailable-feature name="android.hardware.type.watch" />
+</permissions>
 ```
-class RoSystemFeatures {
-    ...
-    public static boolean hasFeatureX(Context context);
-    ...
+would yield implicit Proguard rules as follows:
+```
+-assumevalues class android.content.pm.PackageManager {
+  public boolean hasSystemFeature(
+    java.lang.String = android.content.pm.PackageManager.FEATURE_WATCH) return false;
 }
 ```
-By default, these queries simply fall back to the usual
-`PackageManager.hasSystemFeature(...)` runtime queries. However, if a device
-defines these features via build flags, the generated code will add annotations
-indicating fixed value for this query, and adjust the generated code to return
-the value directly. This in turn enables build-time stripping and optimization.
 
-> **_NOTE:_** Any build-time defined system features will also be implicitly
-used to accelerate calls to `PackageManager.hasSystemFeature(...)` for the
-feature, avoiding binder calls when possible.
+##### Targets and SDKs
 
-#### Lint
+These optimizations are automatically applied to targets that are built against
+`SdkPrivate` (e.g., those with `platform_apis: true`). This includes key system
+components like SystemUI and System Server. By building against the platform
+APIs, these targets can leverage the build-time constants defined for the
+specific device configuration, leading to reduced code size and improved
+performance through code stripping.
 
-A new `ErrorProne` rule is introduced to assist with migration and maintenance
-of codegen APIs for build-time defined system features. This is defined in the
-`systemfeatures-errorprone` build rule, which can be added to any Java target's
-`plugins` list.
+> *Note*: Updatable targets, e.g., mainline modules, cannot make any feature
+> availability assumptions, and lack the associated build-time optimizataions.
 
-// TODO(b/203143243): Add plugin to key system targets after initial migration.
+#### Runtime Accelerations
 
-1) Add the plugin dependency to a given `${TARGET}`:
-```
-java_library {
-    name: "${TARGET}",
-    plugins: ["systemfeatures-errorprone"],
+In addition to build-time stripping, the generated code also accelerates
+runtime queries. The internal class `com.android.internal.pm.RoSystemFeatures`
+provides a `maybeHasFeature` method that `ApplicationPackageManager` uses to
+short-circuit standard feature queries. This avoids unnecessary binder calls
+and lookups for features that are known to be fixed at build-time.
+
+```java
+// ApplicationPackageManager.java internal usage:
+Boolean maybeHasSystemFeature = RoSystemFeatures.maybeHasFeature(name, version);
+if (maybeHasSystemFeature != null) {
+    return maybeHasSystemFeature;
 }
-```
-2) Run locally:
-```
-RUN_ERROR_PRONE=true m ${TARGET}
-```
-3) (Optional) Update the target rule to generate in-place patch files:
-```
-java_library {
-    name: "${TARGET}",
-    plugins: ["systemfeatures-errorprone"],
-    // DO NOT SUBMIT: GENERATE IN-PLACE PATCH FILES
-    errorprone: {
-        javacflags: [
-            "-XepPatchChecks:RoSystemFeaturesChecker",
-            "-XepPatchLocation:IN_PLACE",
-        ],
-    }
-    ...
-}
-```
-```
-RUN_ERROR_PRONE=true m ${TARGET}
+// Fallback to standard runtime query...
 ```
 
-See also [RoSystemFeaturesChecker](errorprone/java/com/android/systemfeatures/errorprone/RoSystemFeaturesChecker.java)
-for more details.
-
-> **_NOTE:_** Not all system feature queries or targets need or should be
-migrated. Only system features that are explicitly declared with build flags,
-and only targets that are built with the platform (i.e., not updatable), are
-candidates for this linting and migration, e.g., SystemUI, System Server, etc...
-
-// TODO(b/203143243): Wrap the in-place lint updates with a simple script for convenience.
+See also [RoSystemFeatures](src/com/android/systemfeatures/SystemFeaturesGenerator.kt)
+for the generated API surface.

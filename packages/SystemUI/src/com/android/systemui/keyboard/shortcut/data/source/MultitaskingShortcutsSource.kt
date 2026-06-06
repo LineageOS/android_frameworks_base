@@ -27,15 +27,18 @@ import android.view.KeyEvent.KEYCODE_EQUALS
 import android.view.KeyEvent.KEYCODE_LEFT_BRACKET
 import android.view.KeyEvent.KEYCODE_MINUS
 import android.view.KeyEvent.KEYCODE_RIGHT_BRACKET
+import android.view.KeyEvent.KEYCODE_V
+import android.view.KeyEvent.KEYCODE_W
 import android.view.KeyEvent.META_CTRL_ON
 import android.view.KeyEvent.META_META_ON
+import android.view.KeyEvent.META_SHIFT_ON
 import android.view.KeyboardShortcutGroup
-import android.window.DesktopExperienceFlags
-import android.window.DesktopModeFlags
+import com.android.hardware.input.Flags.enableCloseWindowMetaWBugfix
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.keyboard.shortcut.data.model.shortcutInfo
 import com.android.systemui.res.R
+import com.android.window.flags.Flags.enableKeyboardShortcutMoveFocusedWindowToDesk
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import javax.inject.Inject
 
@@ -85,79 +88,107 @@ constructor(
                     command(META_META_ON or META_CTRL_ON, KEYCODE_DPAD_DOWN)
                 }
             )
-
-            if (DesktopExperienceFlags.ENABLE_MOVE_TO_NEXT_DISPLAY_SHORTCUT.isTrue()) {
-                // Move a window to the next display:
-                //  - Meta + Ctrl + D
+            // Move a window to the next display:
+            //  - Meta + Ctrl + D
+            add(
+                shortcutInfo(
+                    resources.getString(R.string.system_multitasking_move_to_next_display)
+                ) {
+                    command(META_META_ON or META_CTRL_ON, KEYCODE_D)
+                }
+            )
+            // Snap a freeform window to the left
+            //  - Meta + Left bracket
+            add(
+                shortcutInfo(resources.getString(R.string.system_desktop_mode_snap_left_window)) {
+                    command(META_META_ON, KEYCODE_LEFT_BRACKET)
+                }
+            )
+            // Snap a freeform window to the right
+            //  - Meta + Right bracket
+            add(
+                shortcutInfo(resources.getString(R.string.system_desktop_mode_snap_right_window)) {
+                    command(META_META_ON, KEYCODE_RIGHT_BRACKET)
+                }
+            )
+            // Toggle maximize a freeform window
+            //  - Meta + Equals
+            add(
+                shortcutInfo(
+                    resources.getString(R.string.system_desktop_mode_toggle_maximize_window)
+                ) {
+                    command(META_META_ON, KEYCODE_EQUALS)
+                }
+            )
+            // Minimize a freeform window
+            //  - Meta + Minus
+            add(
+                shortcutInfo(resources.getString(R.string.system_desktop_mode_minimize_window)) {
+                    command(META_META_ON, KEYCODE_MINUS)
+                }
+            )
+            // Toggle peeking the home screen:
+            //  - Meta + V
+            add(
+                shortcutInfo(resources.getString(R.string.system_desktop_mode_toggle_peek)) {
+                    command(META_META_ON, KEYCODE_V)
+                }
+            )
+            if (enableCloseWindowMetaWBugfix()) {
+                // Close focused task:
+                //  - Meta + W
                 add(
-                    shortcutInfo(
-                        resources.getString(R.string.system_multitasking_move_to_next_display)
-                    ) {
-                        command(META_META_ON or META_CTRL_ON, KEYCODE_D)
+                    shortcutInfo(resources.getString(R.string.system_desktop_mode_close_window)) {
+                        command(META_META_ON, KEYCODE_W)
+                    }
+                )
+            } else {
+                // Close focused task:
+                //  - Meta + Ctrl + W
+                add(
+                    shortcutInfo(resources.getString(R.string.system_desktop_mode_close_window)) {
+                        command(META_META_ON or META_CTRL_ON, KEYCODE_W)
                     }
                 )
             }
-            if (DesktopModeFlags.ENABLE_TASK_RESIZING_KEYBOARD_SHORTCUTS.isTrue) {
-                // Snap a freeform window to the left
-                //  - Meta + Left bracket
-                add(
-                    shortcutInfo(
-                        resources.getString(R.string.system_desktop_mode_snap_left_window)
-                    ) {
-                        command(META_META_ON, KEYCODE_LEFT_BRACKET)
-                    }
-                )
-                // Snap a freeform window to the right
-                //  - Meta + Right bracket
-                add(
-                    shortcutInfo(
-                        resources.getString(R.string.system_desktop_mode_snap_right_window)
-                    ) {
-                        command(META_META_ON, KEYCODE_RIGHT_BRACKET)
-                    }
-                )
-                // Toggle maximize a freeform window
-                //  - Meta + Equals
-                add(
-                    shortcutInfo(
-                        resources.getString(R.string.system_desktop_mode_toggle_maximize_window)
-                    ) {
-                        command(META_META_ON, KEYCODE_EQUALS)
-                    }
-                )
-                // Minimize a freeform window
-                //  - Meta + Minus
-                add(
-                    shortcutInfo(
-                        resources.getString(R.string.system_desktop_mode_minimize_window)
-                    ) {
-                        command(META_META_ON, KEYCODE_MINUS)
-                    }
-                )
-            }
-
-            if (DesktopExperienceFlags.ENABLE_KEYBOARD_SHORTCUTS_TO_SWITCH_DESKS.isTrue) {
-                // Move between desktops
-                //  - Meta + Ctrl + [ or ]
-                add(
-                    shortcutInfo(
-                        resources.getString(
-                            R.string.system_multiple_desktop_mode_switch_between_desks
-                        )
-                    ) {
-                        command(META_META_ON or META_CTRL_ON, KEYCODE_LEFT_BRACKET)
-                    }
-                )
-                add(
-                    shortcutInfo(
-                        resources.getString(
-                            R.string.system_multiple_desktop_mode_switch_between_desks
-                        )
-                    ) {
-                        command(META_META_ON or META_CTRL_ON, KEYCODE_RIGHT_BRACKET)
-                    }
-                )
-            }
+            // Move between desktops
+            //  - Meta + Ctrl + [ or ]
+            add(
+                shortcutInfo(
+                    resources.getString(R.string.system_multiple_desktop_mode_switch_between_desks)
+                ) {
+                    command(META_META_ON or META_CTRL_ON, KEYCODE_LEFT_BRACKET)
+                }
+            )
+            add(
+                shortcutInfo(
+                    resources.getString(R.string.system_multiple_desktop_mode_switch_between_desks)
+                ) {
+                    command(META_META_ON or META_CTRL_ON, KEYCODE_RIGHT_BRACKET)
+                }
+            )
+        }
+        if (enableKeyboardShortcutMoveFocusedWindowToDesk()) {
+            // Move active window between desktops
+            //  - Meta + Shift + [ or ]
+            add(
+                shortcutInfo(
+                    resources.getString(
+                        R.string.system_multiple_desktop_mode_move_window_between_desks
+                    )
+                ) {
+                    command(META_META_ON or META_SHIFT_ON, KEYCODE_LEFT_BRACKET)
+                }
+            )
+            add(
+                shortcutInfo(
+                    resources.getString(
+                        R.string.system_multiple_desktop_mode_move_window_between_desks
+                    )
+                ) {
+                    command(META_META_ON or META_SHIFT_ON, KEYCODE_RIGHT_BRACKET)
+                }
+            )
         }
     }
 }

@@ -179,6 +179,10 @@
     <string name="bluetooth_connected">Connected<xliff:g id="active_device">%1$s</xliff:g></string>
     <!--Bluetooth settings screen, summary text under individual Bluetooth devices when pairing -->
     <string name="bluetooth_pairing">Pairing\u2026</string>
+    <!-- Bluetooth settings. Message when the device having a pairing failure. [CHAR LIMIT=40] -->
+    <string name="bluetooth_pairing_failure">Can\'t pair</string>
+    <!-- Bluetooth settings. Message when the device having a connection failure. [CHAR LIMIT=40] -->
+    <string name="bluetooth_connection_failure">Can\'t connect</string>
 
     <!-- Bluetooth settings.  Message when connected to a device, except for phone audio. [CHAR LIMIT=40] -->
     <string name="bluetooth_connected_no_headset">Connected (no phone)<xliff:g id="active_device">%1$s</xliff:g></string>
@@ -240,8 +244,13 @@
     <string name="bluetooth_hearing_aid_right_active">Active (right only)</string>
     <!-- Connected device settings. Message when the left-side and right-side hearing aids device are active. [CHAR LIMIT=NONE] -->
     <string name="bluetooth_hearing_aid_left_and_right_active">Active (left and right)</string>
-    <!-- Connected device settings.: Message when changing remote ambient state failed. [CHAR LIMIT=NONE] -->
+    <!-- Connected device settings. Message when changing remote ambient state failed. [CHAR LIMIT=NONE] -->
     <string name="bluetooth_hearing_device_ambient_error">Couldn\u2019t update surroundings</string>
+    <!-- Connected device settings. Message when selecting hearing device preset failed. [CHAR LIMIT=NONE] -->
+    <string name="bluetooth_hearing_aids_presets_error">Couldn\u2019t update preset</string>
+    <!-- Content description for the icon in the spinner dropdown that indicates the item is selected [CHAR LIMIT=NONE] -->
+    <string name="hearing_device_spinner_item_selected">Selected</string>
+
 
     <!-- Connected devices settings. Message when Bluetooth is connected and active for media only, showing remote device status and battery level. [CHAR LIMIT=NONE] -->
     <string name="bluetooth_active_media_only_battery_level">Active (media only). <xliff:g id="battery_level_as_percentage">%1$s</xliff:g> battery.</string>
@@ -319,7 +328,7 @@
     <!-- Bluetooth settings.  The user-visible string that is used whenever referring to the Hearing aid profile. -->
     <string name="bluetooth_profile_hearing_aid">Hearing aids</string>
     <!-- Bluetooth settings.  The user-visible string that is used whenever referring to the LE audio profile. -->
-    <string name="bluetooth_profile_le_audio">LE Audio</string>
+    <string name="bluetooth_profile_le_audio">LE audio</string>
     <!-- Bluetooth settings.  Connection options screen.  The summary for the Hearing aid checkbox preference when hearing aid is connected. -->
     <string name="bluetooth_hearing_aid_profile_summary_connected">Connected to hearing aids</string>
     <!-- Bluetooth settings.  Connection options screen.  The summary for the LE audio checkbox preference when LE audio is connected. -->
@@ -365,7 +374,7 @@
     <!-- Bluetooth settings.  Connection options screen.  The summary for the Hearing aid checkbox preference that describes how checking it will set the hearing aid related profile as preferred. -->
     <string name="bluetooth_hearing_aid_profile_summary_use_for">Use for hearing aids</string>
     <!-- Bluetooth settings.  Connection options screen.  The summary for the LE_AUDIO checkbox preference that describes how checking it will set the LE_AUDIO profile as preferred. -->
-    <string name="bluetooth_le_audio_profile_summary_use_for">Use for LE_AUDIO</string>
+    <string name="bluetooth_le_audio_profile_summary_use_for">Use for LE audio</string>
 
     <!-- Button text for accepting an incoming pairing request. [CHAR LIMIT=20] -->
     <string name="bluetooth_pairing_accept">Pair</string>
@@ -425,6 +434,8 @@
     <string name="accessibility_wifi_signal_full">Wifi signal full.</string>
     <!-- Content description of the WIFI signal when the WIFI is connected using the signal from a different device owned by the user. For accessibility (not shown on the screen) [CHAR LIMIT=NONE] -->
     <string name="accessibility_wifi_other_device">Connected to your device.</string>
+    <!-- Content description when a Talkback user focuses on the Wi-Fi entry that has the shared network icon. [CHAR LIMIT=NONE] -->
+    <string name="accessibility_wifi_shared_network_icon_message">All users on this device can view and connect.</string>
 
     <!-- Content description of the Wi-Fi security type. This message indicates this is an open Wi-Fi (no password needed) [CHAR LIMIT=NONE] -->
     <string name="accessibility_wifi_security_type_none">Open network</string>
@@ -625,8 +636,8 @@
     <string name="enable_adb">USB debugging</string>
     <!-- Setting checkbox summary for Whether to enable USB debugging support on the phone -->
     <string name="enable_adb_summary">Debug mode when USB is connected</string>
-    <!-- Setting title to revoke secure USB debugging authorizations -->
-    <string name="clear_adb_keys">Revoke USB debugging authorizations</string>
+    <!-- Setting title to revoke adb secure debugging authorizations [BACKUP_MESSAGE_ID=3010148733140369917] -->
+    <string name="clear_adb_keys">Revoke adb debugging authorizations</string>
     <!-- [CHAR LIMIT=32] Setting title for ADB wireless switch -->
     <string name="enable_adb_wireless">Wireless debugging</string>
     <!-- [CHAR LIMIT=NONE] Setting checkbox summary for whether to enable Wireless debugging support on the phone -->
@@ -675,6 +686,26 @@
     <string name="adb_qrcode_pairing_device_failed_msg">Failed to pair the device. Either the QR code was incorrect, or the device is not connected to the same network.</string>
     <!-- [CHAR LIMIT=50] Adb Wireless ip address and port title -->
     <string name="adb_wireless_ip_addr_preference_title">IP address \u0026 Port</string>
+    <!-- Text displayed when Adb Wireless isn't available due to network not allowed -->
+    <string name="adb_wireless_unavailable_not_allowed">Unavailable (Not allowed)</string>
+    <!-- Text displayed when Adb Wireless isn't available due to no network connection-->
+    <string name="adb_wireless_unavailable_disconnected">Unavailable (Wi\u2011Fi Disconnected)</string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless device addresses title -->
+    <string name="adb_wireless_device_addresses_title">Device addresses &amp; Port</string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless device addresses summary with more count. The first parameter is the first address, and the second parameter is the number of additional addresses. -->
+    <string name="adb_wireless_device_addresses_summary_more">{count, plural,
+        =1    {<xliff:g id="first_address" example="Android_2IWP4ZB.local:34103">{first_address}</xliff:g> and # more}
+        other {<xliff:g id="first_address" example="Android_2IWP4ZB.local:34103">{first_address}</xliff:g> and # more}
+        }
+    </string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless additional device addresses title -->
+    <string name="adb_wireless_additional_device_addresses">Additional device addresses</string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless mDNS address type -->
+    <string name="adb_address_type_mdns" translatable="false">mDNS Hostname</string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless IPv4 address type -->
+    <string name="adb_address_type_ipv4" translatable="false">IPv4</string>
+    <!-- [CHAR LIMIT=NONE] Adb wireless IPv6 address type -->
+    <string name="adb_address_type_ipv6" translatable="false">IPv6</string>
     <!-- [CHAR LIMIT=NONE] Adb Wireless QR code pairing scanner title -->
     <string name="adb_wireless_qrcode_pairing_title">Scan QR code</string>
     <!-- [CHAR LIMIT=NONE] Adb Wireless QR code pairing description -->
@@ -728,8 +759,6 @@
     <string name="tethering_hardware_offload">Tethering hardware acceleration</string>
     <!-- Setting Checkbox title for showing Bluetooth devices without names -->
     <string name="bluetooth_show_devices_without_names">Show Bluetooth devices without names</string>
-    <!-- Setting Checkbox title for disabling Bluetooth absolute volume -->
-    <string name="bluetooth_disable_absolute_volume">Disable absolute volume</string>
     <!-- Setting Checkbox title for enabling Bluetooth Gabeldorsche. [CHAR LIMIT=40] -->
     <string name="bluetooth_enable_gabeldorsche">Enable Gabeldorsche</string>
 
@@ -796,7 +825,7 @@
     <!-- Label indicating network has been manually marked as unmetered -->
     <string name="wifi_unmetered_label">Unmetered</string>
     <!-- UI debug setting: limit size of Android logger buffers -->
-    <string name="select_logd_size_title">Logger buffer sizes</string>
+    <string name="select_logd_size_title">Logger buffer size</string>
     <!-- UI debug setting: limit size of Android logger buffers [CHAR LIMIT=59] -->
     <string name="select_logd_size_dialog_title">Select Logger sizes per log buffer</string>
     <!-- UI debug setting: store logs persistently -->
@@ -827,8 +856,8 @@
     <string name="adbwifi_warning_title">Allow wireless debugging?</string>
     <!-- Warning text to user about the implications of enabling USB debugging [CHAR LIMIT=NONE] -->
     <string name="adbwifi_warning_message">Wireless debugging is intended for development purposes only. Use it to copy data between your computer and your device, install apps on your device without notification, and read log data.</string>
-    <!-- Message of dialog confirming that user wants to revoke access to adb from all computers they have authorized -->
-    <string name="adb_keys_warning_message">Revoke access to USB debugging from all computers you\u2019ve previously authorized?</string>
+    <!-- Message of dialog confirming that user wants to revoke access to adb from all computers and networks they have authorized [BACKUP_MESSAGE_ID=2968555274488101220] -->
+    <string name="adb_keys_warning_message">Revoke access to adb debugging from all computers and networks you\u2019ve previously authorized?</string>
     <!-- Title of warning dialog about the implications of enabling developer settings -->
     <string name="dev_settings_warning_title">Allow development settings?</string>
     <!-- Warning text to user about the implications of enabling USB debugging -->
@@ -839,8 +868,6 @@
     <string name="verify_apps_over_usb_summary">Check apps installed via ADB/ADT for harmful behavior.</string>
     <!-- Summary of checkbox for showing Bluetooth devices without names -->
     <string name="bluetooth_show_devices_without_names_summary">Bluetooth devices without names (MAC addresses only) will be displayed</string>
-    <!-- Summary of checkbox for disabling Bluetooth absolute volume -->
-    <string name="bluetooth_disable_absolute_volume_summary">Disables the Bluetooth absolute volume feature in case of volume issues with remote devices such as unacceptably loud volume or lack of control.</string>
     <!-- Summary of checkbox for enabling Bluetooth Gabeldorche features [CHAR LIMIT=none] -->
     <string name="bluetooth_enable_gabeldorsche_summary">Enables the Bluetooth Gabeldorsche feature stack.</string>
 
@@ -1372,8 +1399,8 @@
         <xliff:g id="ime_application_name">%1$s</xliff:g>.
         Use this input method?</string>
 
-    <!-- [CHAR LIMIT=NONE] Dialog body explaining that the app just selected by the user will not work after a reboot until until after the user enters their credentials, such as a PIN or password. -->
-    <string name="direct_boot_unaware_dialog_message">Note: After a reboot, this app can\'t start until you unlock your phone</string>
+    <!-- [CHAR LIMIT=NONE] Dialog body explaining that the app just selected by the user will not work after a reboot until after the user enters their credentials, such as a PIN or password. -->
+    <string name="direct_boot_unaware_dialog_message">Note: After a reboot, this app can\'t start until you unlock your device</string>
 
     <!--Label of IMS registration header -->
     <string name="ims_reg_title">"IMS registration state"</string>
@@ -1478,7 +1505,7 @@
     <!-- Name of the tablet device. [CHAR LIMIT=30] -->
     <string name="media_transfer_this_device_name_tablet">This tablet</string>
     <!-- Name of the internal speaker and mic. [CHAR LIMIT=30] -->
-    <string name="media_transfer_this_device_name_desktop">This computer (internal)</string>
+    <string name="media_transfer_this_device_name_desktop">This device</string>
     <!-- Name of the default media output of the TV. [CHAR LIMIT=30] -->
     <string name="media_transfer_this_device_name_tv">This TV</string>
     <!-- Name of the dock device. [CHAR LIMIT=30] -->
@@ -1825,14 +1852,6 @@
 
     <!-- Content description of the no calling for accessibility (not shown on the screen). [CHAR LIMIT=NONE] -->
     <string name="accessibility_no_calling">No calling.</string>
-
-
-    <!-- Title for the 'physical keyboard' settings screen. [CHAR LIMIT=35] -->
-    <string name="physical_keyboard_title">Physical keyboard</string>
-    <!-- Title for the keyboard layout preference dialog. [CHAR LIMIT=35] -->
-    <string name="keyboard_layout_dialog_title">Choose keyboard layout</string>
-    <!-- Label of the default keyboard layout.  [CHAR LIMIT=35] -->
-    <string name="keyboard_layout_default_label">Default</string>
 
     <!-- Special access > Title for managing turn screen on settings. [CHAR LIMIT=50] -->
     <string name="turn_screen_on_title">Screen turn-on control</string>

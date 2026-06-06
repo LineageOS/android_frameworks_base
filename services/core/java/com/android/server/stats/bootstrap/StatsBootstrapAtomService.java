@@ -15,6 +15,7 @@
  */
 package com.android.server.stats.bootstrap;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.Binder;
 import android.os.IStatsBootstrapAtomService;
@@ -28,9 +29,8 @@ import com.android.server.SystemService;
 
 /**
  * Proxy service for logging pushed atoms to statsd
- *
- * @hide
  */
+@Hide
 public class StatsBootstrapAtomService extends IStatsBootstrapAtomService.Stub {
 
     private static final String TAG = "StatsBootstrapAtomService";

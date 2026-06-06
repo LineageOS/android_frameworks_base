@@ -37,6 +37,9 @@
     <!-- Whether to use deadzone with nav bar -->
     <bool name="config_useDeadZone">true</bool>
 
+    <!-- Whether to ignore mouse swipes/gestures in the scene container. -->
+    <bool name="config_ignoreMouseSwipeInSceneContainer">false</bool>
+
     <!-- decay duration (from size_max -> size), in ms -->
     <integer name="navigation_bar_deadzone_hold">333</integer>
     <integer name="navigation_bar_deadzone_decay">333</integer>
@@ -58,18 +61,6 @@
          prevent wasting cpu cycles on the dimming animation -->
     <bool name="config_navigation_bar_enable_auto_dim_no_visible_wallpaper">true</bool>
 
-    <!-- The maximum number of tiles in the QuickQSPanel -->
-    <integer name="quick_qs_panel_max_tiles">4</integer>
-
-    <!-- The maximum number of rows in the QuickQSPanel -->
-    <integer name="quick_qs_panel_max_rows">2</integer>
-
-    <!-- The number of columns in the QuickSettings -->
-    <integer name="quick_settings_num_columns">2</integer>
-
-    <!-- The number of rows in the QuickSettings -->
-    <integer name="quick_settings_max_rows">4</integer>
-
     <!-- The number of rows in the paginated grid QuickSettings -->
     <integer name="quick_settings_paginated_grid_num_rows">4</integer>
 
@@ -88,28 +79,27 @@
     <!-- The number of columns in the Split Shade QuickSettings -->
     <integer name="quick_settings_split_shade_num_columns">4</integer>
 
-    <!-- Override column number for quick settings.
-    For now, this value has effect only when flag lockscreen.enable_landscape is enabled.
-    TODO (b/293252410) - change this comment/resource when flag is enabled -->
-    <integer name="small_land_lockscreen_quick_settings_num_columns">2</integer>
-
-    <!-- Override row number for quick settings.
-    For now, this value has effect only when flag lockscreen.enable_landscape is enabled.
-    TODO (b/293252410) - change this comment/resource when flag is enabled -->
-    <integer name="small_land_lockscreen_quick_settings_max_rows">2</integer>
-
     <!-- The number of columns that the top level tiles span in the QuickSettings -->
 
-    <!-- The default tiles to display in QuickSettings -->
+    <!-- The default tiles to display in QuickSettings-->
     <string name="quick_settings_tiles_default" translatable="false">
-        internet,bt,flashlight,dnd,alarm,airplane,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,custom(com.android.permissioncontroller/.permission.service.v33.SafetyCenterQsTileService)
-    </string>
-
-    <!-- The default tiles to display in QuickSettings with the new UI -->
-    <string name="quick_settings_tiles_new_default" translatable="false">
         internet,bt,dnd,cast,flashlight,airplane,rotation,wallet,alarm,controls,screenrecord,battery
     </string>
 
+    <!-- The default tiles to display in QuickSettings after the internet tile split-->
+    <string name="quick_settings_tiles_default_split" translatable="false">
+        wifi,bt,cell,cast,dnd,wallet,airplane,rotation,flashlight,battery,alarm,controls,screenrecord
+    </string>
+
+    <!-- The default large tiles in Quick Settings after the internet tile split -->
+    <string-array name="quick_settings_large_tiles_default_split" translatable="false">
+        <item>wifi</item>
+        <item>bt</item>
+        <item>cell</item>
+        <item>cast</item>
+        <item>dnd</item>
+        <item>wallet</item>
+    </string-array>
     <!-- The class path of the Safety Quick Settings Tile -->
     <string name="safety_quick_settings_tile_class" translatable="false">
         com.android.permissioncontroller.permission.service.v33.SafetyCenterQsTileService
@@ -118,9 +108,9 @@
     <!-- The minimum number of tiles to display in QuickSettings -->
     <integer name="quick_settings_min_num_tiles">6</integer>
 
-    <!-- Tiles native to System UI. Order should match "quick_settings_tiles_default" -->
+    <!-- Tiles native to System UI -->
     <string name="quick_settings_tiles_stock" translatable="false">
-        internet,bt,flashlight,dnd,modes_dnd,alarm,airplane,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,location,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,dream,font_scaling,record_issue,hearing_devices,notes,desktopeffects
+        internet,wifi,bt,flashlight,dnd,modes_dnd,alarm,airplane,controls,wallet,rotation,battery,cast,screenrecord,mictoggle,cameratoggle,location,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,font_scaling,record_issue,hearing_devices,notes,desktopeffects,cell,battery_charging,ime
     </string>
 
     <!-- The tiles to display in QuickSettings -->
@@ -130,6 +120,9 @@
     <string name="quick_settings_tiles_retail_mode" translatable="false">
         night,dark,dnd,flashlight,rotation,location
     </string>
+
+    <!-- Whether to disable dual shade educational tooltips -->
+    <bool name="config_disableDualShadeEducationalTooltips">false</bool>
 
     <!-- Tiles to auto add to Quick Settings upon first change of a given secure setting.
          The syntax is setting-name:spec. If the tile is a TileService, the spec should be specified
@@ -299,6 +292,19 @@
          mechanism for noisy sensors. -->
     <item name="proximity_sensor_secondary_threshold_latch" translatable="false" format="float" type="dimen"></item>
 
+    <!-- Override value to use for the doze activity sensor.  -->
+    <string name="doze_activity_sensor_type" translatable="false"></string>
+
+    <!-- If using doze_activity_sensor_type, specifies a threshold value to distinguish active and
+         inactive break points. A sensor value less than this is considered "inactive". -->
+    <item name="doze_activity_sensor_threshold" translatable="false" format="float" type="dimen"></item>
+
+    <!-- If using doze_activity_sensor_type, specifies a threshold value to distinguish active and
+         inactive break points. A sensor value more than this is considered "active". If not set,
+         doze_activity_sensor_threshold is used. This allows one to implement a latching mechanism
+         for noisy sensors. -->
+    <item name="doze_activity_sensor_threshold_latch" translatable="false" format="float" type="dimen"></item>
+
     <!-- Doze: pulse parameter - how long does it take to fade in? -->
     <integer name="doze_pulse_duration_in">130</integer>
 
@@ -372,6 +378,9 @@
     <dimen name="config_qsTileStrokeWidthActive">-1dp</dimen>
     <dimen name="config_qsTileStrokeWidthInactive">-1dp</dimen>
 
+    <!-- Shows a Night Light button next to the brightness slider. -->
+    <bool name="config_qsShowNightLightButtonNextToBrightnessSlider">false</bool>
+
     <!-- SystemUI vender service, used in config_systemUIServiceComponents. -->
     <string name="config_systemUIVendorServiceComponent" translatable="false">com.android.systemui.VendorServices</string>
 
@@ -410,6 +419,9 @@
     <!-- Whether to show the opportunistic satellite icon. When true, an icon will show to indicate
          satellite capabilities when all other connections are out of service. -->
     <bool name="config_showOpportunisticSatelliteIcon">true</bool>
+
+    <!-- The delay in milliseconds after which low frequency mode is enabled for notification Chronometers on AOD. -->
+    <integer name="aod_notification_low_frequency_delay_ms">30000</integer>
 
     <!-- Whether or not to show the notification shelf that houses the icons of notifications that
      have been scrolled off-screen. -->
@@ -467,9 +479,6 @@
      vibrator is capable of subtle vibrations -->
     <bool name="config_vibrateOnIconAnimation">false</bool>
 
-    <!-- Notifications are sized to match the width of two (of 4) qs tiles in landscape. -->
-    <bool name="config_skinnyNotifsInLandscape">true</bool>
-
     <!-- Snooze: default notificaiton snooze time. -->
     <integer name="config_notification_snooze_time_default">60</integer>
 
@@ -481,12 +490,6 @@
         <item>120</item>
     </integer-array>
 
-    <!-- Smart replies in notifications: Whether smart replies in notifications are enabled. -->
-    <bool name="config_smart_replies_in_notifications_enabled">true</bool>
-
-    <!-- Smart replies in notifications: Whether we disable the feature unless the app targets P -->
-    <bool name="config_smart_replies_in_notifications_requires_targeting_p">true</bool>
-
     <!-- Smart replies in notifications: Maximum number of times SmartReplyView will try to find a
          better (narrower) line-break for a double-line smart reply button. -->
     <integer name="config_smart_replies_in_notifications_max_squeeze_remeasure_attempts">3</integer>
@@ -495,10 +498,6 @@
          edit the input before it is sent to the app. Developers can override this via
          RemoteInput.Builder.setEditChoicesBeforeSending. -->
     <bool name="config_smart_replies_in_notifications_edit_choices_before_sending">false</bool>
-
-    <!-- Smart replies in notifications: Whether smart suggestions in notifications are enabled in
-         heads-up notifications.  -->
-    <bool name="config_smart_replies_in_notifications_show_in_heads_up">true</bool>
 
     <!-- Smart replies in notifications: Minimum number of system generated smart replies that
          should be shown in a notification. If we cannot show at least this many replies we instead
@@ -541,6 +540,9 @@
          0: No UI recommendation. The note app should use its default mode
          1: Recommend a UI optimized for stylus input. -->
     <integer name="config_preferredNotesMode">1</integer>
+
+    <!-- Whether note taking on the lock screen is supported without user consent flow. -->
+    <bool name="config_supportLegacyUnconsentedLockScreenNoteTaking">true</bool>
 
     <!-- The component name of the screenshot editing activity that provides the App Clips flow.
          The App Clips flow includes taking a screenshot, showing user screenshot cropping activity
@@ -690,10 +692,6 @@
     <!-- TODO(b/411449027): This config is deprecated. Remove with the launch of SceneContainer. -->
     <bool name="force_config_use_split_notification_shade">false</bool>
 
-    <!-- Whether to disable split shade on this configuration, and use dual shade instead. -->
-    <!-- TODO(b/411449027): Remove this config once it is true on all configurations. -->
-    <bool name="config_disableSplitShade">false</bool>
-
     <!-- Whether we use large screen shade header which takes only one row compared to QS header -->
     <bool name="config_use_large_screen_shade_header">false</bool>
 
@@ -800,6 +798,7 @@
          Message ids correspond with the acquired ids in BiometricFaceConstants -->
     <integer-array name="config_face_help_msgs_when_fingerprint_enrolled">
         <item>3</item> <!-- TOO_DARK -->
+        <item>10</item> <!-- GAZE -->
         <item>25</item> <!-- DARK_GLASSES -->
         <item>26</item> <!-- MOUTH_COVERING_DETECTED -->
     </integer-array>
@@ -814,6 +813,7 @@
         <item>7</item> <!-- TOO_LOW -->
         <item>8</item> <!-- TOO_RIGHT -->
         <item>9</item> <!-- TOO_LEFT -->
+        <item>10</item> <!-- GAZE -->
         <item>25</item> <!-- DARK_GLASSES -->
         <item>26</item> <!-- MOUTH_COVERING_DETECTED -->
     </integer-array>
@@ -842,6 +842,14 @@
     -->
     <integer name="config_face_auth_supported_posture">0</integer>
 
+    <!-- The angle threshold that the device must pass in order for the posture detection algorithm
+         to consider it flat. -->
+    <integer name="config_postureDetectionFlatAngleThreshold">30</integer>
+
+    <!-- The angle threshold that the device must pass in order for the posture detection algorithm
+     to consider it upright. -->
+    <integer name="config_postureDetectionUprightAngleThreshold">60</integer>
+
     <!-- Components to allow running fingerprint listening if their activity is occluding the lock screen. -->
     <string-array name="config_fingerprint_listen_on_occluding_activity_packages" translatable="false">
     </string-array>
@@ -854,8 +862,11 @@
     <!-- Component names of allowed communal widgets -->
     <string-array name="config_communalWidgetAllowlist" translatable="false" />
 
-    <!-- Component name of communal source service -->
-    <string name="config_communalSourceComponent" translatable="false">@null</string>
+    <!-- Component name for the setup activity shown when the device is upright and charging. -->
+    <string name="config_communalUprightChargingSetupActivityComponent" translatable="false" />
+
+    <!-- Priority of the Upright Charging setup flow. Higher values are prioritized. -->
+    <integer name="config_communalUprightChargingPriority">1</integer>
 
     <!-- This value is used when calculating whether the device is in ambient light mode. It is
         light mode when the light sensor sample value exceeds above this value. -->
@@ -927,8 +938,14 @@
     <!-- Flag to enable privacy chip animation, it shall be true for normal case -->
     <bool name="config_enablePrivacyChipAnimation">true</bool>
 
-    <!-- Class for the communal source connector to be used -->
-    <string name="config_communalSourceConnector" translatable="false"></string>
+    <!-- Flag to enable battery chip, true by default -->
+    <bool name="config_isStatusBarBatteryChipEnabled">true</bool>
+
+    <!-- Flag to enable connected display chip, true by default -->
+    <bool name="config_isStatusBarConnectedDisplayChipEnabled">true</bool>
+
+    <!-- Flag to enable location indicator, true by default -->
+    <bool name="config_isLocationIndicatorEnabled">true</bool>
 
     <!-- How often in milliseconds to jitter the dream overlay in order to avoid burn-in. -->
     <integer name="config_dreamOverlayBurnInProtectionUpdateIntervalMillis">1000</integer>
@@ -969,12 +986,6 @@
         <item>@*android:string/status_bar_call_strength</item>
     </string-array>
 
-    <!-- Packages of SystemUI -->
-    <string-array name="system_ui_packages" translatable="false">
-        <item>com.android.keyguard</item>
-        <item>com.android.systemui</item>
-    </string-array>
-
     <!-- Whether the device should display hotspot UI. If true, UI will display only when tethering
          is available. If false, UI will never show regardless of tethering availability" -->
     <bool name="config_show_wifi_tethering">true</bool>
@@ -1011,46 +1022,6 @@
 
     <!-- Configuration to set Learn more in device logs as URL link -->
     <bool name="log_access_confirmation_learn_more_as_link">true</bool>
-
-    <!-- [START] MULTI SHADE -->
-    <!-- Whether the device should use dual shade. If false, the device uses single shade. -->
-    <bool name="dual_shade_enabled">true</bool>
-    <!--
-    When in dual shade, where should the horizontal split be on the screen to help determine whether
-    the user is pulling down the left shade or the right shade. Must be between 0.0 and 1.0,
-    inclusive. In other words: how much of the left-hand side of the screen, when pulled down on,
-    would reveal the left-hand side shade.
-
-    More concretely:
-    A value of 0.67 means that the left two-thirds of the screen are dedicated to the left-hand side
-    shade and the remaining one-third of the screen on the right is dedicated to the right-hand side
-    shade.
-    -->
-    <dimen name="dual_shade_split_fraction">0.67</dimen>
-    <!-- Width of the left-hand side shade. -->
-    <dimen name="left_shade_width">436dp</dimen>
-    <!-- Width of the right-hand side shade. -->
-    <dimen name="right_shade_width">436dp</dimen>
-    <!--
-    Opaque version of the scrim that shows up behind dual shades. The alpha channel is driven
-    programmatically.
-    -->
-    <color name="opaque_scrim">#D9D9D9</color>
-    <!-- Maximum opacity when the scrim that shows up behind the dual shades is fully visible. -->
-    <dimen name="dual_shade_scrim_alpha">0.1</dimen>
-    <!--
-    The amount that the user must swipe down when the shade is fully collapsed to automatically
-    expand once the user lets go of the shade. If the user swipes less than this amount, the shade
-    will automatically revert back to fully collapsed once the user stops swiping.
-    -->
-    <dimen name="shade_swipe_expand_threshold">0.5</dimen>
-    <!--
-    The amount that the user must swipe up when the shade is fully expanded to automatically
-    collapse once the user lets go of the shade. If the user swipes less than this amount, the shade
-    will automatically revert back to fully expanded once the user stops swiping.
-    -->
-    <dimen name="shade_swipe_collapse_threshold">0.5</dimen>
-    <!-- [END] MULTI SHADE -->
 
     <!-- Time (in ms) to delay the bouncer views from showing when passive auth may be used for
     device entry. -->
@@ -1121,18 +1092,61 @@
     <string-array name="config_useActivityLogoForBiometricPrompt" translatable="false"/>
 
     <!--
-    Whether to enable the desktop specific feature set.
+    Whether to use the desktop screen size in screenshot test.
 
-    Refrain from using this from code that needs to make decisions
-    regarding the size or density of the display.
-
-    Variant owners and OEMs should override this to true when they want to
-    enable the desktop specific features.
+    Note: this config is only used for testing. It is overridden to true by desktop.
     -->
-    <bool name="config_enableDesktopFeatureSet">false</bool>
+    <bool name="config_testDesktopScreenSize">false</bool>
+
+    <!--
+    Whether to enable showing the shade header feature.
+
+    By default, the Shade header is shown. This should be overridden to true by desktop.
+    -If true, always show status bar instead.
+    -If false (default), show the shade header when shade is.
+    -->
+    <bool name="config_useDesktopStatusBar">false</bool>
+
+    <!--
+    Whether to open IME Settings upon activating IME QuickSettings tile.
+
+    By default, open InputMethodPicker dialog.
+    -If true, open IME Settings upon activating IME QuickSettings tile.
+    -If false (default), open InputMethodPicker dialog upon activating IME QuickSettings tile.
+    -->
+    <bool name="config_openSettingsOnImeQuickSettingsTileActivation">false</bool>
+
+    <!--
+    Whether to draw the BrightnessDialog at the end of the screen
+
+    By default, the BrightnessDialog is drawn at the start
+    -If true, draw BrightnessDialog at the end
+    -If false (default), draw BrightnessDialog at the start
+    -->
+    <bool name="config_endSideBrightnessDialog">false</bool>
+
+    <!--
+    Whether this is a desktop device for purposes of falsing.
+
+    By default, Falsing is enabled. This should be overridden to true by desktop.
+    -If true, it means this is a desktop device for purposes of falsing, and falsing will be skipped
+    -If false (default), Falsing is enabled.
+    -->
+    <bool name="config_isDesktopForFalsingPurposes">false</bool>
+
+    <!--
+    Whether to enable heads up notifications expansion by default.
+    -->
+    <bool name="config_enableHUNExpansion">false</bool>
 
     <!-- The dream component used when the device is low light environment. -->
     <string translatable="false" name="config_lowLightDreamComponent"/>
+
+    <!-- The type of the light sensor used by the low light monitor. -->
+    <string name="config_lowLightMonitorLightSensorType" translatable="false"/>
+
+    <!-- The name of the light sensor used by the low light monitor. -->
+    <string name="config_lowLightMonitorLightSensorName" translatable="false"/>
 
     <!-- Determines whether low light should be allowed pre-unlock -->
     <bool translatable="false" name="config_allowLowLightBehaviorWhenLocked">false</bool>
@@ -1153,14 +1167,20 @@
     <!-- Whether to enable the desktop specific audio tile details view. -->
     <bool name="config_enableDesktopAudioTileDetailsView">false</bool>
 
+    <!-- Whether to enable audio input routing. -->
+    <bool name="config_enableInputRouting">false</bool>
+
     <!-- If AOD can show an ambient version of the wallpaper (-1 means ignore) -->
     <integer name="config_dozeSupportsAodWallpaperOverride">-1</integer>
 
-    <!-- Whether to enable large screen UI for screen capture. -->
-    <bool name="config_enableLargeScreenScreencapture">false</bool>
+    <!-- Whether to show the large screen privacy indicator. -->
+    <bool name="config_largeScreenPrivacyIndicator">false</bool>
 
     <!-- Whether to enable features improving large screen interaction -->
     <bool name="config_improveLargeScreenInteractionOnLockscreen">false</bool>
+
+    <!-- Show the accessibility button on the bouncer. -->
+    <bool name="config_showAccessibilityButtonOnBouncer">false</bool>
 
     <!-- Whether to enable "Sign out" button on keyguard's status bar  -->
     <bool name="config_enableSignOutButtonOnKeyguardStatusBar">false</bool>
@@ -1178,6 +1198,17 @@
     <!-- Indicates post recording flow to use flat bottom bar to save vertical space -->
     <bool name="screen_record_post_recording_flat_bottom_bar">false</bool>
 
+    <!--
+    Whether to enable use brightness mirror in the QuickSettings shade overlay.
+
+    By default, when a user interacts with the brightness slider, the rest of the
+    Quick Settings shade overlay fades out to reduce distraction.
+    -If true (default), the Quick Settings shade overlay will fade out when the brightness slider
+     is used.
+    -If false, the Quick Settings shade overlay will remain visible during brightness adjustments.
+    -->
+    <bool name="config_useBrightnessMirrorInOverlay">true</bool>
+
     <!-- List of allowed tiles for headless system user's quick settings.
 
          Some example values are 'alarm', 'internet', 'bt' (bluetooth),
@@ -1192,4 +1223,66 @@
 
     <!-- Whether to hide notifications shade when the user presses ALL_APPS key. -->
     <bool name="config_enableHideNotificationsShadeOnAllAppsKey">false</bool>
+
+    <!-- Indicates whether the tapping to open qs panel is supported -->
+    <bool name="config_statusBarTapToExpandShade">false</bool>
+
+    <!-- Enable 2 finger swipe down Dual Shade. -->
+    <bool name="config_enableTwoFingerSwipeDownShade">true</bool>
+
+    <!--
+    The package name of the assistant that can show an icon in the status bar.
+    When desktop status bar is enabled AND the primary assistant app package
+    name is this string, an icon is shown on the status bar for quick access.
+    -->
+    <string name="config_statusBarAssistantPackage" translatable="false" />
+
+    <!-- Enable/disable keyguard connected display presentation -->
+    <bool name="config_enableKeyguardOnConnectedDisplay">true</bool>
+
+    <!--
+    Indicates whether to use InfiniteGridLayout as the default grid layout for the Quick Settings
+    tiles.
+    -->
+    <bool name="config_useInfiniteGridLayoutAsDefault">false</bool>
+
+    <!-- Maximum number of times the dream setup flow can be dismissed before being permanently suppressed. -->
+    <integer name="config_dream_setup_max_dismiss_count">2</integer>
+
+    <!-- Duration in minutes for the dream setup snooze action. -->
+    <integer name="config_dream_setup_snooze_duration_minutes">20160</integer> <!-- 14 days -->
+
+    <!--
+    Indicates whether to include Scenes.QuickSettings and Scenes.Shade in the scene container flag.
+    -->
+    <bool name="config_includeQSAndShadeScenes">true</bool>
+
+    <!-- Whether to disable notification shelf on keyguard. -->
+    <bool name="config_disableNotificationShelfOnKeyguard">false</bool>
+
+    <!--
+    Indicates whether the standalone power menu background should be translucent,
+    revealing the blur underneath, or fully opaque.
+    -->
+    <bool name="config_translucentStandalonePowerMenu">true</bool>
+
+    <!-- The package and class name of the troubleshooting info provider app. -->
+    <string name="config_connectivity_troubleshooting_service_name" translatable="false"/>
+
+    <!--
+    Certain devices may not ever want to show lockscreen content, and should be directed
+    immediately to a bouncer.
+    -->
+    <bool name="config_alwaysShowBouncerWhenLocked">false</bool>
+
+    <!--
+    Indicates whether to use the Alerts channel for storage notifications.
+    -->
+    <bool name="config_storageNotificationsUseAlertsChannel">false</bool>
+
+    <!-- Whether to use a custom fade animation for SystemUI dialogs (e.g. volume dialog) -->
+    <bool name="config_dialogFadeAnimation">false</bool>
+
+    <!-- Whether to enable desktop-specific audio/media customizations. -->
+    <bool name="config_enableDesktopAudioUiCustomizations">false</bool>
 </resources>

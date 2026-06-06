@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.AppGlobals;
@@ -38,8 +39,8 @@ import java.util.ArrayList;
 
 /**
  * The ipc interface to talk to a content provider.
- * @hide
  */
+@Hide
 public interface IContentProvider extends IInterface {
     Cursor query(@NonNull AttributionSource attributionSource, Uri url,
             @Nullable String[] projection,

@@ -16,6 +16,7 @@
 
 package android.content.pm.verify.domain;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcelable;
@@ -25,9 +26,6 @@ import com.android.internal.util.DataClass;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * @hide
- */
 @SystemApi
 @DataClass(genParcelable = true, genEqualsHashCode = true, genAidl = true, genToString = true)
 public final class DomainOwner implements Parcelable {
@@ -155,7 +153,7 @@ public final class DomainOwner implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ DomainOwner(@NonNull android.os.Parcel in) {

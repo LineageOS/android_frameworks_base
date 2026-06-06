@@ -22,6 +22,7 @@ import static android.view.MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -39,7 +40,7 @@ import java.lang.annotation.Retention;
  *
  * Most applications do not need to use this class.
  *
- * {@see android.hardware.input.InputManager#verifyInputEvent}
+ * @see android.hardware.input.InputManager#verifyInputEvent
  */
 @DataClass(genHiddenConstructor = true, genEqualsHashCode = true)
 public final class VerifiedMotionEvent extends VerifiedInputEvent implements Parcelable {
@@ -57,7 +58,7 @@ public final class VerifiedMotionEvent extends VerifiedInputEvent implements Par
      */
     private float mRawY;
 
-    /** @hide */
+    @Hide
     @Retention(SOURCE)
     @IntDef({MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL,
             MotionEvent.ACTION_POINTER_UP, MotionEvent.ACTION_UP})
@@ -87,8 +88,8 @@ public final class VerifiedMotionEvent extends VerifiedInputEvent implements Par
      * @see MotionEvent#FLAG_IS_ACCESSIBILITY_EVENT
      * @see MotionEvent#FLAG_WINDOW_IS_OBSCURED
      * @see MotionEvent#FLAG_WINDOW_IS_PARTIALLY_OBSCURED
-     * @hide
      */
+    @Hide
     private int mFlags;
 
     /**
@@ -170,8 +171,8 @@ public final class VerifiedMotionEvent extends VerifiedInputEvent implements Par
      *   The state of any meta / modifier keys that were in effect when the event was generated.
      * @param buttonState
      *    The state of all buttons that are pressed such as a mouse or stylus button.
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public VerifiedMotionEvent(
             int deviceId, long eventTimeNanos, int source, int displayId,
@@ -241,8 +242,8 @@ public final class VerifiedMotionEvent extends VerifiedInputEvent implements Par
      * Returns the flags for this motion event.
      *
      * @see MotionEvent#getFlags()
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public int getFlags() {
         return mFlags;
@@ -329,7 +330,7 @@ public final class VerifiedMotionEvent extends VerifiedInputEvent implements Par
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ VerifiedMotionEvent(@android.annotation.NonNull Parcel in) {

@@ -20,11 +20,11 @@ import android.platform.test.annotations.Postsubmit
 import android.platform.test.annotations.Presubmit
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.tools.Rotation
-import android.tools.flicker.assertions.FlickerChecker
-import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
+import android.tools.flicker.assertions.FlickerChecker
+import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.helpers.WindowUtils
 import android.tools.traces.component.ComponentNameMatcher
 import android.view.WindowManagerGlobal
@@ -39,13 +39,13 @@ import com.android.wm.shell.Flags
 import com.android.wm.shell.flicker.pip.common.PipTransition
 import com.android.wm.shell.flicker.pip.common.PipTransition.BroadcastActionTrigger.Companion.ORIENTATION_LANDSCAPE
 import com.android.wm.shell.flicker.pip.common.PipTransition.BroadcastActionTrigger.Companion.ORIENTATION_PORTRAIT
+import java.lang.AssertionError
 import org.junit.Assume.assumeFalse
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.junit.runners.MethodSorters
 import org.junit.runners.Parameterized
-import java.lang.AssertionError
 
 /**
  * Test entering pip while changing orientation (from app in landscape to pip window in portrait)
@@ -77,15 +77,17 @@ import java.lang.AssertionError
 open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flicker) {
     override val pipApp: PipAppHelper = PipAppHelper(instrumentation)
     internal val testApp = FixedOrientationAppHelper(instrumentation)
-    internal val ignoreOrientationRequest = WindowManagerGlobal.getWindowManagerService()
-        ?.getIgnoreOrientationRequest(WindowUtils.defaultDisplayId)
-        ?: throw AssertionError("WMS must not be null.")
-    internal val startingBounds = if (ignoreOrientationRequest) {
-        // If the device chooses to ignore orientation request, use the current display bounds.
-        WindowUtils.getDisplayBounds(Rotation.ROTATION_0)
-    } else {
-        WindowUtils.getDisplayBounds(Rotation.ROTATION_90)
-    }
+    internal val ignoreOrientationRequest =
+        WindowManagerGlobal.getWindowManagerService()
+            ?.getIgnoreOrientationRequest(WindowUtils.defaultDisplayId)
+            ?: throw AssertionError("WMS must not be null.")
+    internal val startingBounds =
+        if (ignoreOrientationRequest) {
+            // If the device chooses to ignore orientation request, use the current display bounds.
+            WindowUtils.getDisplayBounds(Rotation.ROTATION_0)
+        } else {
+            WindowUtils.getDisplayBounds(Rotation.ROTATION_90)
+        }
     private val endingBounds = WindowUtils.getDisplayBounds(Rotation.ROTATION_0)
 
     override val thisTransition: FlickerBuilder.() -> Unit = {
@@ -111,23 +113,21 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
             // Launch a portrait only app on the fullscreen stack
             testApp.launchViaIntent(
                 wmHelper,
-                stringExtras = mapOf(EXTRA_FIXED_ORIENTATION to ORIENTATION_PORTRAIT.toString())
+                stringExtras = mapOf(EXTRA_FIXED_ORIENTATION to ORIENTATION_PORTRAIT.toString()),
             )
             // Launch the PiP activity fixed as landscape, but don't enter PiP
             pipApp.launchViaIntent(
                 wmHelper,
-                stringExtras = mapOf(EXTRA_FIXED_ORIENTATION to ORIENTATION_LANDSCAPE.toString())
+                stringExtras = mapOf(EXTRA_FIXED_ORIENTATION to ORIENTATION_LANDSCAPE.toString()),
             )
         }
     }
 
-    /**
-     * Checks that all parts of the screen are covered at the start and end of the transition
-     */
+    /** Checks that all parts of the screen are covered at the start and end of the transition */
     @Presubmit
     @Test
     fun entireScreenCoveredAtStartAndEnd() {
-        assumeFalse(tapl.isTablet)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.entireScreenCovered()
     }
 
@@ -135,7 +135,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     fun pipAppWindowIsAlwaysOnTop() {
-        assumeFalse(tapl.isTablet)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertWm { isAppWindowOnTop(pipApp) }
     }
 
@@ -150,7 +150,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     fun testAppWindowVisibleOnEnd() {
-        assumeFalse(tapl.isTablet)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertWmEnd { isAppWindowVisible(testApp) }
     }
 
@@ -158,7 +158,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     open fun testAppLayerInvisibleOnStart() {
-        assumeFalse(tapl.isTablet)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertLayersStart { isInvisible(testApp) }
     }
 
@@ -166,7 +166,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     fun testAppLayerVisibleOnEnd() {
-        assumeFalse(tapl.isTablet)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertLayersEnd { isVisible(testApp) }
     }
 
@@ -179,12 +179,13 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     open fun pipAppLayerCoversFullScreenOnStart() {
         flicker.assertLayersStart {
             visibleRegion(
-                if (ignoreOrientationRequest) {
-                    pipApp.or(ComponentNameMatcher.LETTERBOX)
-                } else {
-                    pipApp
-                }
-            ).coversExactly(startingBounds)
+                    if (ignoreOrientationRequest) {
+                        pipApp.or(ComponentNameMatcher.LETTERBOX)
+                    } else {
+                        pipApp
+                    }
+                )
+                .coversExactly(startingBounds)
         }
     }
 
@@ -195,7 +196,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     fun testAppPlusPipLayerCoversFullScreenOnEnd() {
-        assumeFalse(tapl.isTablet)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertLayersEnd {
             val pipRegion = visibleRegion(pipApp).region
             visibleRegion(testApp).plus(pipRegion).coversExactly(endingBounds)
@@ -205,7 +206,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Postsubmit
     @Test
     fun menuOverlayMatchesTaskSurface() {
-        assumeFalse(tapl.isTablet)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         flicker.assertLayersEnd {
             val pipAppRegion = visibleRegion(pipApp)
             val pipMenuRegion = visibleRegion(ComponentNameMatcher.PIP_MENU_OVERLAY)
@@ -216,7 +217,7 @@ open class EnterPipToOtherOrientation(flicker: FlickerTest) : PipTransition(flic
     @Presubmit
     @Test
     fun pipLayerRemainInsideVisibleBounds() {
-        assumeFalse(tapl.isTablet)
+        assumeFalse(tapl.launcherProcessInfo.isLargeScreen)
         // during the transition we assert the center point is within the display bounds, since it
         // might go outside of bounds as we resize from landscape fullscreen to destination bounds,
         // and once the animation is over we assert that it's fully within the display bounds, at

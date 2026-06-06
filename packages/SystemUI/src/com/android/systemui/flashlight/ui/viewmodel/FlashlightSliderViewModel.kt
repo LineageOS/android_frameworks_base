@@ -19,7 +19,6 @@ package com.android.systemui.flashlight.ui.viewmodel
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.FloatRange
-import androidx.compose.runtime.getValue
 import com.android.internal.logging.UiEventLogger
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.shared.model.asIcon
@@ -29,8 +28,7 @@ import com.android.systemui.flashlight.shared.logger.FlashlightUiEvent
 import com.android.systemui.flashlight.shared.model.FlashlightModel
 import com.android.systemui.graphics.ImageLoader
 import com.android.systemui.haptics.slider.compose.ui.SliderHapticsViewModel
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -46,32 +44,30 @@ constructor(
     private val logger: FlashlightLogger,
     private val uiEventLogger: UiEventLogger,
     private val imageLoader: ImageLoader,
-) : ExclusiveActivatable() {
-    private val hydrator = Hydrator("FlashlightSliderViewModel.hydrator")
+) : HydratedActivatable() {
 
     val currentFlashlightLevel: FlashlightModel.Available.Level? by
-        hydrator.hydratedStateOf(
-            "currentFlashlightLevel",
-            flashlightInteractor.state.value as? FlashlightModel.Available.Level,
-            flashlightInteractor.state.filterIsInstance(FlashlightModel.Available.Level::class),
-        )
+        flashlightInteractor.state
+            .filterIsInstance(FlashlightModel.Available.Level::class)
+            .hydratedStateOf(flashlightInteractor.state.value as? FlashlightModel.Available.Level)
 
     val isFlashlightAdjustable: Boolean by
-        hydrator.hydratedStateOf(
-            "isFlashlightAdjustable",
-            flashlightInteractor.state.value is FlashlightModel.Available.Level,
-            flashlightInteractor.state.map { it is FlashlightModel.Available.Level },
-        )
-
-    override suspend fun onActivated(): Nothing {
-        hydrator.activate()
-    }
+        flashlightInteractor.state
+            .map { it is FlashlightModel.Available.Level }
+            .hydratedStateOf(flashlightInteractor.state.value is FlashlightModel.Available.Level)
 
     fun setFlashlightLevel(value: Int) {
+        setFlashlightLevel(value, false)
+    }
+
+    fun setFlashlightLevelTemporary(value: Int) {
+        setFlashlightLevel(value, true)
+    }
+
+    private fun setFlashlightLevel(value: Int, temporary: Boolean) {
         if (!isFlashlightAdjustable) {
             logger.w(
-                "FlashlightSliderViewModel attempted to set level to $value when state was" +
-                    " not adjustable"
+                "FlashlightSliderViewModel attempted to set level to $value when state was not adjustable"
             )
             return
         }
@@ -82,7 +78,8 @@ constructor(
             flashlightInteractor.setEnabled(false)
         } else {
             try {
-                flashlightInteractor.setLevel(value)
+                if (temporary) flashlightInteractor.setTemporaryLevel(value)
+                else flashlightInteractor.setLevel(value)
             } catch (ex: IllegalArgumentException) {
                 logger.w("FlashlightSliderViewModel#setFlashlightLevel: $ex")
             }
@@ -93,6 +90,7 @@ constructor(
         return imageLoader
             .loadDrawable(
                 android.graphics.drawable.Icon.createWithResource(context, resId),
+                context = context,
                 maxHeight = 200,
                 maxWidth = 200,
             )!!

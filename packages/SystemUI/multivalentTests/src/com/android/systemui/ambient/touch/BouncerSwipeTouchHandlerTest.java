@@ -374,34 +374,6 @@ public class BouncerSwipeTouchHandlerTest extends SysuiTestCase {
                         1,
                         2)).isTrue();
     }
-
-    /**
-     * Makes sure swiping down doesn't change the expansion amount.
-     */
-    @Test
-    @DisableFlags(Flags.FLAG_DREAM_OVERLAY_BOUNCER_SWIPE_DIRECTION_FILTERING)
-    public void testSwipeDown_doesNotSetExpansion() {
-        mTouchHandler.onSessionStart(mTouchSession);
-        ArgumentCaptor<GestureDetector.OnGestureListener> gestureListenerCaptor =
-                ArgumentCaptor.forClass(GestureDetector.OnGestureListener.class);
-        verify(mTouchSession).registerGestureListener(gestureListenerCaptor.capture());
-
-        final OnGestureListener gestureListener = gestureListenerCaptor.getValue();
-
-        final float percent = .15f;
-        final float distanceY = SCREEN_HEIGHT_PX * percent;
-
-        // Swiping down near the bottom of the screen where the touch initiation region is.
-        final MotionEvent event1 = MotionEvent.obtain(0, 0, MotionEvent.ACTION_MOVE,
-                0, SCREEN_HEIGHT_PX - distanceY, 0);
-        final MotionEvent event2 = MotionEvent.obtain(0, 0, MotionEvent.ACTION_MOVE,
-                0, SCREEN_HEIGHT_PX, 0);
-
-        assertThat(gestureListener.onScroll(event1, event2, 0, -distanceY)).isTrue();
-
-        verify(mScrimController, never()).expand(any());
-    }
-
     /**
      * Ensures expansion does not happen for swipes when touch is not available.
      */
@@ -426,8 +398,7 @@ public class BouncerSwipeTouchHandlerTest extends SysuiTestCase {
      * Makes sure swiping down when bouncer initially hidden doesn't change the expansion amount.
      */
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_OVERLAY_BOUNCER_SWIPE_DIRECTION_FILTERING)
-    public void testSwipeDown_whenBouncerInitiallyHidden_doesNotSetExpansion_directionFiltering() {
+    public void testSwipeDown_whenBouncerInitiallyHidden_doesNotSetExpansion() {
         mTouchHandler.onSessionStart(mTouchSession);
         ArgumentCaptor<GestureDetector.OnGestureListener> gestureListenerCaptor =
                 ArgumentCaptor.forClass(GestureDetector.OnGestureListener.class);
@@ -808,6 +779,56 @@ public class BouncerSwipeTouchHandlerTest extends SysuiTestCase {
         when(upEvent.getAction()).thenReturn(MotionEvent.ACTION_CANCEL);
         inputListenerCaptor.getValue().onInputEvent(upEvent);
         verify(mCommunalViewModel).onResetTouchState();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER)
+    public void testUpEvent_sceneContainerEnabled_notCaptured_sentToWindowRootView() {
+        mTouchHandler.onSessionStart(mTouchSession);
+        ArgumentCaptor<GestureDetector.OnGestureListener> gestureListenerCaptor =
+                ArgumentCaptor.forClass(GestureDetector.OnGestureListener.class);
+        ArgumentCaptor<InputChannelCompat.InputEventListener> inputListenerCaptor =
+                ArgumentCaptor.forClass(InputChannelCompat.InputEventListener.class);
+        verify(mTouchSession).registerGestureListener(gestureListenerCaptor.capture());
+        verify(mTouchSession).registerInputListener(inputListenerCaptor.capture());
+
+        // Simulate a swipe down.
+        final float percent = .15f;
+        final float distanceY = SCREEN_HEIGHT_PX * percent;
+        final MotionEvent event1 = MotionEvent.obtain(0, 0, MotionEvent.ACTION_MOVE,
+                0, SCREEN_HEIGHT_PX - distanceY, 0);
+        final MotionEvent event2 = MotionEvent.obtain(0, 0, MotionEvent.ACTION_MOVE,
+                0, SCREEN_HEIGHT_PX, 0);
+
+        boolean captured = gestureListenerCaptor.getValue().onScroll(event1, event2, 0,
+                -distanceY);
+        assertThat(captured).isFalse();
+        verify(mWindowRootView, never()).dispatchTouchEvent(any());
+
+        // Simulate ACTION_UP
+        final MotionEvent upEvent = MotionEvent.obtain(0, 0, MotionEvent.ACTION_UP,
+                0, 0, 0);
+        inputListenerCaptor.getValue().onInputEvent(upEvent);
+
+        // Verify the ACTION_UP event was sent to the window root view
+        verify(mWindowRootView).dispatchTouchEvent(upEvent);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SCENE_CONTAINER)
+    public void testUpEvent_sceneContainerEnabled_captured_sentToWindowRootView() {
+        // Start a swipe up gesture that will open the bouncer.
+        final float swipeUpPercentage = .3f;
+        final float velocityY = -1;
+        swipeToPosition(swipeUpPercentage, velocityY);
+
+        ArgumentCaptor<MotionEvent> motionEventCaptor =
+                ArgumentCaptor.forClass(MotionEvent.class);
+        verify(mWindowRootView, Mockito.atLeast(1)).dispatchTouchEvent(
+                motionEventCaptor.capture());
+        List<MotionEvent> dispatchedEvents = motionEventCaptor.getAllValues();
+        MotionEvent lastEvent = dispatchedEvents.get(dispatchedEvents.size() - 1);
+        assertThat(lastEvent.getAction()).isEqualTo(MotionEvent.ACTION_UP);
     }
 
     private void swipeToPosition(float percent, float velocityY) {

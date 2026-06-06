@@ -19,6 +19,7 @@ package android.app.usage;
 import android.Manifest;
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -111,14 +112,13 @@ public final class UsageStatsManager {
     /**
      * The number of available intervals. Does not include {@link #INTERVAL_BEST}, since it
      * is a pseudo interval (it actually selects a real interval).
-     * {@hide}
      */
+    @Hide
     public static final int INTERVAL_COUNT = 4;
 
 
     /**
      * The app is exempted for some reason and the bucket cannot be changed.
-     * {@hide}
      */
     @SystemApi
     public static final int STANDBY_BUCKET_EXEMPTED = 5;
@@ -169,168 +169,198 @@ public final class UsageStatsManager {
 
     /**
      * The app has never been used.
-     * {@hide}
      */
     @SystemApi
     public static final int STANDBY_BUCKET_NEVER = 50;
 
-    /** @hide */
+    @Hide
     public static final int REASON_MAIN_MASK = 0xFF00;
-    /** @hide */
+
+    @Hide
     public static final int REASON_MAIN_DEFAULT =   0x0100;
+
     /**
      * The app spent sufficient time in the old bucket without any substantial event so it reached
      * the timeout threshold to have its bucket lowered.
-     * @hide
      */
+    @Hide
     public static final int REASON_MAIN_TIMEOUT =   0x0200;
+
     /**
      * The app was used in some way. Look at the REASON_SUB_USAGE_ reason for more details.
-     * @hide
      */
+    @Hide
     public static final int REASON_MAIN_USAGE =     0x0300;
+
     /**
      * Forced by the user/developer, either explicitly or implicitly through some action. If user
      * action was not involved and this is purely due to the system,
      * {@link #REASON_MAIN_FORCED_BY_SYSTEM} should be used instead.
-     * @hide
      */
+    @Hide
     public static final int REASON_MAIN_FORCED_BY_USER = 0x0400;
+
     /**
      * Set by a privileged system app. This may be overridden by
      * {@link #REASON_MAIN_FORCED_BY_SYSTEM} or user action.
-     * @hide
      */
+    @Hide
     public static final int REASON_MAIN_PREDICTED = 0x0500;
+
     /**
      * Forced by the system, independent of user action. If user action is involved,
      * {@link #REASON_MAIN_FORCED_BY_USER} should be used instead. When this is used, only
      * {@link #REASON_MAIN_FORCED_BY_SYSTEM} or user action can change the bucket.
-     * @hide
      */
+    @Hide
     public static final int REASON_MAIN_FORCED_BY_SYSTEM = 0x0600;
 
-    /** @hide */
+    @Hide
     public static final int REASON_SUB_MASK = 0x00FF;
+
     /**
      * The reason for using the default main reason is unknown or undefined.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_DEFAULT_UNDEFINED = 0x0000;
+
     /**
      * The app was updated.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_DEFAULT_APP_UPDATE = 0x0001;
+
     /**
      * The app was restored.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_DEFAULT_APP_RESTORED = 0x0002;
+
     /**
      * The app was interacted with in some way by the system.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_SYSTEM_INTERACTION = 0x0001;
+
     /**
      * A notification was viewed by the user. This does not mean the user interacted with the
      * notification.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_NOTIFICATION_SEEN  = 0x0002;
+
     /**
      * The app was interacted with in some way by the user. This includes interacting with
      * notification.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_USER_INTERACTION   = 0x0003;
+
     /**
      * An {@link android.app.Activity} moved to the foreground.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_MOVE_TO_FOREGROUND = 0x0004;
+
     /**
      * An {@link android.app.Activity} moved to the background.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_MOVE_TO_BACKGROUND = 0x0005;
+
     /**
      * There was a system update.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_SYSTEM_UPDATE      = 0x0006;
+
     /**
      * An app is in an elevated bucket because of an active timeout preventing it from being placed
      * in a lower bucket.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_ACTIVE_TIMEOUT     = 0x0007;
+
     /**
      * This system package's sync adapter has been used for another package's content provider.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_SYNC_ADAPTER       = 0x0008;
+
     /**
      * A slice was pinned by an app.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_SLICE_PINNED       = 0x0009;
-    /** /**
+
+    /**
+     * /**
      * A slice was pinned by the default launcher or the default assistant.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_SLICE_PINNED_PRIV  = 0x000A;
+
     /**
      * A sync operation that is exempt from app standby was scheduled when the device wasn't Dozing.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_EXEMPTED_SYNC_SCHEDULED_NON_DOZE = 0x000B;
+
     /**
      * A sync operation that is exempt from app standby was scheduled while the device was Dozing.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_EXEMPTED_SYNC_SCHEDULED_DOZE = 0x000C;
+
     /**
      * A sync operation that is exempt from app standby started.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_EXEMPTED_SYNC_START = 0x000D;
+
     /**
      * A sync operation that is not exempt from app standby was scheduled.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_UNEXEMPTED_SYNC_SCHEDULED = 0x000E;
+
     /**
      * A foreground service started.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_USAGE_FOREGROUND_SERVICE_START = 0x000F;
+
     /**
      * The predicted bucket was restored after the app's temporary elevation to the ACTIVE bucket
      * ended.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_PREDICTED_RESTORED       = 0x0001;
+
     /**
      * The reason the system forced the app into the bucket is unknown or undefined.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_FORCED_SYSTEM_FLAG_UNDEFINED = 0;
+
     /**
      * The app was unnecessarily using system resources (battery, memory, etc) in the background.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_FORCED_SYSTEM_FLAG_BACKGROUND_RESOURCE_USAGE = 1 << 0;
+
     /**
      * The app was deemed to be intentionally abusive.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_FORCED_SYSTEM_FLAG_ABUSE = 1 << 1;
+
     /**
      * The app was displaying buggy behavior.
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_FORCED_SYSTEM_FLAG_BUGGY = 1 << 2;
+
     /**
      * The app was moved to restricted bucket due to user interaction, i.e., toggling FAS.
      *
@@ -338,13 +368,12 @@ public final class UsageStatsManager {
      * Note: This should be coming from the more end-user facing UX, not from developer
      * options nor adb command.
      </p>
-     *
-     * @hide
      */
+    @Hide
     public static final int REASON_SUB_FORCED_USER_FLAG_INTERACTION = 1 << 1;
 
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = { "STANDBY_BUCKET_" }, value = {
             STANDBY_BUCKET_EXEMPTED,
             STANDBY_BUCKET_ACTIVE,
@@ -357,7 +386,7 @@ public final class UsageStatsManager {
     @Retention(RetentionPolicy.SOURCE)
     public @interface StandbyBuckets {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"REASON_SUB_FORCED_"}, value = {
             REASON_SUB_FORCED_SYSTEM_FLAG_UNDEFINED,
             REASON_SUB_FORCED_SYSTEM_FLAG_BACKGROUND_RESOURCE_USAGE,
@@ -372,7 +401,6 @@ public final class UsageStatsManager {
     /**
      * Observer id of the registered observer for the group of packages that reached the usage
      * time limit. Included as an extra in the PendingIntent that was registered.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_OBSERVER_ID = "android.app.usage.extra.OBSERVER_ID";
@@ -381,7 +409,6 @@ public final class UsageStatsManager {
      * Original time limit in milliseconds specified by the registered observer for the group of
      * packages that reached the usage time limit. Included as an extra in the PendingIntent that
      * was registered.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_TIME_LIMIT = "android.app.usage.extra.TIME_LIMIT";
@@ -389,7 +416,6 @@ public final class UsageStatsManager {
     /**
      * Actual usage time in milliseconds for the group of packages that reached the specified time
      * limit. Included as an extra in the PendingIntent that was registered.
-     * @hide
      */
     @SystemApi
     public static final String EXTRA_TIME_USED = "android.app.usage.extra.TIME_USED";
@@ -399,7 +425,6 @@ public final class UsageStatsManager {
      * the category of the user interaction associated with the event. The category cannot
      * be more than 127 characters, longer value will be truncated to 127 characters.
      */
-    @FlaggedApi(Flags.FLAG_USER_INTERACTION_TYPE_API)
     public static final String EXTRA_EVENT_CATEGORY =
             "android.app.usage.extra.EVENT_CATEGORY";
 
@@ -408,25 +433,22 @@ public final class UsageStatsManager {
      * the action of the user interaction associated with the event. The action cannot be
      * more than 127 characters, longer value will be truncated to 127 characters.
      */
-    @FlaggedApi(Flags.FLAG_USER_INTERACTION_TYPE_API)
     public static final String EXTRA_EVENT_ACTION =
             "android.app.usage.extra.EVENT_ACTION";
 
     /**
      * App usage observers will consider the task root package the source of usage.
-     * @hide
      */
     @SystemApi
     public static final int USAGE_SOURCE_TASK_ROOT_ACTIVITY = 1;
 
     /**
      * App usage observers will consider the visible activity's package the source of usage.
-     * @hide
      */
     @SystemApi
     public static final int USAGE_SOURCE_CURRENT_ACTIVITY = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "USAGE_SOURCE_" }, value = {
             USAGE_SOURCE_TASK_ROOT_ACTIVITY,
             USAGE_SOURCE_CURRENT_ACTIVITY,
@@ -442,9 +464,7 @@ public final class UsageStatsManager {
     @UnsupportedAppUsage
     private final IUsageStatsManager mService;
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public UsageStatsManager(Context context, IUsageStatsManager service) {
         mContext = context;
         mService = service;
@@ -587,7 +607,13 @@ public final class UsageStatsManager {
      * @param endTime The exclusive end of the range of events to include in the results. Defined
      *                in terms of "Unix time", see {@link java.lang.System#currentTimeMillis}.
      * @return A {@link UsageEvents}.
+     * @deprecated Use {@link #queryEvents(UsageEventsQuery)} instead because it allows a caller to
+     * filter the results by event types and packages they're interested in.
+     * Future Android versions may no longer support this API due to performance and memory
+     * concerns.
      */
+    @FlaggedApi(Flags.FLAG_DEPRECATE_OLD_QUERY_EVENTS_API)
+    @Deprecated
     @RequiresPermission(android.Manifest.permission.PACKAGE_USAGE_STATS)
     public UsageEvents queryEvents(long beginTime, long endTime) {
         try {
@@ -611,7 +637,6 @@ public final class UsageStatsManager {
      * @param query The query object used to specify the query parameters.
      * @return A {@link UsageEvents} which contains the events matching the query parameters.
      */
-    @FlaggedApi(Flags.FLAG_FILTER_BASED_EVENT_QUERY_API)
     @Nullable
     @RequiresPermission(android.Manifest.permission.PACKAGE_USAGE_STATS)
     public UsageEvents queryEvents(@NonNull UsageEventsQuery query) {
@@ -689,7 +714,6 @@ public final class UsageStatsManager {
 
     /**
      * Returns whether the app standby bucket feature is enabled.
-     * @hide
      */
     @TestApi
     public boolean isAppStandbyEnabled() {
@@ -722,9 +746,7 @@ public final class UsageStatsManager {
         return false;
     }
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public void setAppInactive(String packageName, boolean inactive) {
         try {
             mService.setAppInactive(packageName, inactive, mContext.getUserId());
@@ -763,7 +785,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * {@hide}
      * Returns the current standby bucket of the specified app.
      *
      * @param packageName the package for which to fetch the current standby bucket.
@@ -780,7 +801,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * {@hide}
      * Changes an app's standby bucket to the provided value. The caller can only set the standby
      * bucket for a different app than itself. The caller will not be able to change an app's
      * standby bucket if that app is in the {@link #STANDBY_BUCKET_RESTRICTED} bucket.
@@ -801,7 +821,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * {@hide}
      * Returns the current standby bucket of every app that has a bucket assigned to it. The key
      * of the returned Map is the package name and the value is the bucket assigned to the package.
      * @see #getAppStandbyBucket()
@@ -826,7 +845,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * {@hide}
      * Changes the app standby bucket for multiple apps at once. The Map is keyed by the package
      * name and the value is one of STANDBY_BUCKET_*. The caller will not be able to change an
      * app's standby bucket if that app is in the {@link #STANDBY_BUCKET_RESTRICTED} bucket.
@@ -854,8 +872,8 @@ public final class UsageStatsManager {
      * Return the lowest bucket this app can ever enter.
      *
      * @param packageName the package for which to fetch the minimum allowed standby bucket.
-     * {@hide}
      */
+    @Hide
     @StandbyBuckets
     @RequiresPermission(android.Manifest.permission.PACKAGE_USAGE_STATS)
     public int getAppMinStandbyBucket(String packageName) {
@@ -878,7 +896,6 @@ public final class UsageStatsManager {
      * @param estimatedLaunchTimeMillis The next time the app is expected to be launched. Units are
      *                                  in milliseconds since epoch (the same as
      *                                  {@link System#currentTimeMillis()}).
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CHANGE_APP_LAUNCH_TIME_ESTIMATE)
@@ -904,7 +921,6 @@ public final class UsageStatsManager {
      *
      * @param estimatedLaunchTimesMillis A map of package name to estimated launch time.
      * @see #setEstimatedLaunchTimeMillis(String, long)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.CHANGE_APP_LAUNCH_TIME_ESTIMATE)
@@ -936,7 +952,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * @hide
      * Register an app usage limit observer that receives a callback on the provided intent when
      * the sum of usages of apps and tokens in the {@code observed} array exceeds the
      * {@code timeLimit} specified. The structure of a token is a String with the reporting
@@ -973,7 +988,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * @hide
      * Unregister the app usage observer specified by the {@code observerId}. This will only apply
      * to any observer registered by this application. Unregistering an observer that was already
      * unregistered or never registered will have no effect.
@@ -1026,7 +1040,6 @@ public final class UsageStatsManager {
      *                                 #EXTRA_TIME_USED}. Can be null.
      * @throws SecurityException if the caller doesn't have the OBSERVE_APP_USAGE permission and
      *                           is not the profile owner of this user.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.OBSERVE_APP_USAGE)
@@ -1053,7 +1066,6 @@ public final class UsageStatsManager {
      * @param sessionObserverId The id of the observer that was previously registered.
      * @throws SecurityException if the caller doesn't have the OBSERVE_APP_USAGE permission and
      *                           is not the profile owner of this user.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.OBSERVE_APP_USAGE)
@@ -1105,7 +1117,6 @@ public final class UsageStatsManager {
      *                       {@code timeLimit}.
      * @throws SecurityException if the caller is neither the active supervision app nor does it
      *                           have both SUSPEND_APPS and OBSERVE_APP_USAGE permissions.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -1131,7 +1142,6 @@ public final class UsageStatsManager {
      * @param observerId The id of the observer that was previously registered.
      * @throws SecurityException if the caller is neither the active supervision app nor does it
      *                         have both SUSPEND_APPS and OBSERVE_APP_USAGE permissions.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -1149,9 +1159,8 @@ public final class UsageStatsManager {
      * Reports user interaction with a given package in the given user.
      *
      * <p><em>This method is only for use by the system</em>
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.REPORT_USAGE_STATS)
     public void reportUserInteraction(@NonNull String packageName, int userId) {
         try {
@@ -1180,9 +1189,8 @@ public final class UsageStatsManager {
      *               extra details for the user interaction event. The {@link PersistableBundle}
      *               must contain the extras {@link #EXTRA_EVENT_CATEGORY},
      *               {@link #EXTRA_EVENT_ACTION}. Cannot be empty.
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_USER_INTERACTION_TYPE_API)
+    @Hide
     @RequiresPermission(android.Manifest.permission.REPORT_USAGE_STATS)
     public void reportUserInteraction(@NonNull String packageName, @UserIdInt int userId,
             @NonNull PersistableBundle extras) {
@@ -1205,7 +1213,6 @@ public final class UsageStatsManager {
      *
      * @param activity The activity {@code token} is associated with.
      * @param token The token to report usage against.
-     * @hide
      */
     @SystemApi
     public void reportUsageStart(@NonNull Activity activity, @NonNull String token) {
@@ -1230,7 +1237,6 @@ public final class UsageStatsManager {
      * @param activity The activity {@code token} is associated with.
      * @param token The token to report usage against.
      * @param timeAgoMs How long ago the start of usage took place
-     * @hide
      */
     @SystemApi
     public void reportUsageStart(@NonNull Activity activity, @NonNull String token,
@@ -1248,7 +1254,6 @@ public final class UsageStatsManager {
      *
      * @param activity The activity {@code token} is associated with.
      * @param token The token to report usage against.
-     * @hide
      */
     @SystemApi
     public void reportUsageStop(@NonNull Activity activity, @NonNull String token) {
@@ -1268,7 +1273,6 @@ public final class UsageStatsManager {
      *
      * @throws SecurityException if the caller doesn't have the OBSERVE_APP_USAGE permission and
      *                           is not the profile owner of this user.
-     * @hide
      */
     @SystemApi
     public @UsageSource int getUsageSource() {
@@ -1281,7 +1285,6 @@ public final class UsageStatsManager {
 
     /**
      * Force the Usage Source be reread from global settings.
-     * @hide
      */
     @TestApi
     public void forceUsageSourceSettingRead() {
@@ -1292,12 +1295,12 @@ public final class UsageStatsManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public static int getMainReason(int standbyReason) {
         return (standbyReason & REASON_MAIN_MASK);
     }
 
-    /** @hide */
+    @Hide
     public static String reasonToString(int standbyReason) {
         final int subReason = standbyReason & REASON_SUB_MASK;
         StringBuilder sb = new StringBuilder();
@@ -1319,13 +1322,13 @@ public final class UsageStatsManager {
             case REASON_MAIN_FORCED_BY_SYSTEM:
                 sb.append("s");
                 if (subReason > 0) {
-                    sb.append("-").append(Integer.toBinaryString(subReason));
+                    sb.append("-").append(forcedSystemSubReasonToString(subReason));
                 }
                 break;
             case REASON_MAIN_FORCED_BY_USER:
                 sb.append("f");
                 if (subReason > 0) {
-                    sb.append("-").append(Integer.toBinaryString(subReason));
+                    sb.append("-").append(forcedUserSubReasonToString(subReason));
                 }
                 break;
             case REASON_MAIN_PREDICTED:
@@ -1393,7 +1396,25 @@ public final class UsageStatsManager {
         return sb.toString();
     }
 
-    /** @hide */
+    private static String forcedSystemSubReasonToString(int subReason) {
+        return switch (subReason) {
+            case REASON_SUB_FORCED_SYSTEM_FLAG_UNDEFINED -> "ud";
+            case REASON_SUB_FORCED_SYSTEM_FLAG_BACKGROUND_RESOURCE_USAGE -> "br";
+            case REASON_SUB_FORCED_SYSTEM_FLAG_ABUSE -> "ab";
+            case REASON_SUB_FORCED_SYSTEM_FLAG_BUGGY -> "bu";
+            default -> Integer.toBinaryString(subReason);
+        };
+    }
+
+    private static String forcedUserSubReasonToString(int subReason) {
+        return switch (subReason) {
+            case REASON_SUB_FORCED_SYSTEM_FLAG_UNDEFINED -> "ud";
+            case REASON_SUB_FORCED_USER_FLAG_INTERACTION -> "i";
+            default -> Integer.toBinaryString(subReason);
+        };
+    }
+
+    @Hide
     public static String usageSourceToString(int usageSource) {
         switch (usageSource) {
             case USAGE_SOURCE_TASK_ROOT_ACTIVITY:
@@ -1409,7 +1430,7 @@ public final class UsageStatsManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String standbyBucketToString(int standbyBucket) {
         switch (standbyBucket) {
             case STANDBY_BUCKET_EXEMPTED:
@@ -1432,7 +1453,6 @@ public final class UsageStatsManager {
     }
 
     /**
-     * {@hide}
      * Temporarily allowlist the specified app for a short duration. This is to allow an app
      * receiving a high priority message to be able to access the network and acquire wakelocks
      * even if the device is in power-save mode or the app is currently considered inactive.
@@ -1457,7 +1477,6 @@ public final class UsageStatsManager {
     /**
      * Inform usage stats that the carrier privileged apps access rules have changed.
      * <p> The caller must have {@link android.Manifest.permission#BIND_CARRIER_SERVICES} </p>
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.BIND_CARRIER_SERVICES)
@@ -1478,8 +1497,8 @@ public final class UsageStatsManager {
      * @param annotations The annotations of the content, e.g., Game, Selfie.
      * @param action The action type of Intent that invokes ChooserActivity.
      * {@link UsageEvents}
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.REPORT_USAGE_STATS)
     public void reportChooserSelection(String packageName, int userId, String contentType,
                                        String[] annotations, String action) {
@@ -1498,12 +1517,11 @@ public final class UsageStatsManager {
      * Also note that component usage is only reported for component bindings (e.g. broadcast
      * receiver, service, content provider) and only when such a binding would cause an app to leave
      * the stopped state.
-     * See {@link UsageEvents.Event.USER_INTERACTION}, {@link UsageEvents.Event.APP_COMPONENT_USED}.
+     * See {@link UsageEvents.Event#USER_INTERACTION}, {@link UsageEvents.Event#APP_COMPONENT_USED}.
      * </p>
      *
      * @param packageName The name of the package to be queried.
      * @return last time the queried package is used since the epoch.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -1550,7 +1568,6 @@ public final class UsageStatsManager {
      *         and {@code id}.
      *
      * @see #clearBroadcastResponseStats(String, long)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ACCESS_BROADCAST_RESPONSE_STATS)
@@ -1583,7 +1600,6 @@ public final class UsageStatsManager {
      *           {@link BroadcastOptions#recordResponseEventWhileInBackground(long)}.
      *
      * @see #queryBroadcastResponseStats(String, long)
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.ACCESS_BROADCAST_RESPONSE_STATS)
@@ -1600,9 +1616,8 @@ public final class UsageStatsManager {
 
     /**
      * Clears the broadcast events that were sent by the caller uid.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.ACCESS_BROADCAST_RESPONSE_STATS)
     @UserHandleAware
     public void clearBroadcastEvents() {
@@ -1615,9 +1630,8 @@ public final class UsageStatsManager {
 
     /**
      * Checks whether the given {@code packageName} is exempted from broadcast response tracking.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.DUMP)
     @UserHandleAware
     public boolean isPackageExemptedFromBroadcastResponseStats(@NonNull String packageName) {
@@ -1629,7 +1643,7 @@ public final class UsageStatsManager {
         }
     }
 
-    /** @hide */
+    @Hide
     @RequiresPermission(Manifest.permission.READ_DEVICE_CONFIG)
     @Nullable
     public String getAppStandbyConstant(@NonNull String key) {
@@ -1638,5 +1652,48 @@ public final class UsageStatsManager {
         } catch (RemoteException re) {
             throw re.rethrowFromSystemServer();
         }
+    }
+
+    /**
+     * Gets application usage stats for the given time range, aggregated by the specified interval.
+     *
+     * <p>The usage statistics are pre-aggregated internally into calendar-aligned boundaries (e.g.,
+     * for {@link #INTERVAL_DAILY}, a day is defined as midnight to midnight local time). The
+     * returned list will only contain apps that have been used in this time range.
+     *
+     * <p>The returned list will contain the app usage stats summed for the period of time between
+     * {@link AppUsageDurationQuery#getStartTimeMillis()} and {@link
+     * AppUsageDurationQuery#getEndTimeMillis()}, which may include the expanded interval periods as
+     * described above.
+     *
+     * @param query the {@link AppUsageDurationQuery} used to specify the query parameters
+     * @return a list of {@link AppUsageDuration} for each app used for the given time interval
+     * @throws SecurityException if the caller doesn't hold the {@link
+     *     android.Manifest.permission#QUERY_APP_USAGE} permission
+     * @see #INTERVAL_DAILY
+     * @see #INTERVAL_WEEKLY
+     * @see #INTERVAL_MONTHLY
+     * @see #INTERVAL_YEARLY
+     */
+    @FlaggedApi(android.app.supervision.flags.Flags.FLAG_ENABLE_SUPERVISION_PACKAGE_USAGE_APIS)
+    @RequiresPermission(android.Manifest.permission.QUERY_APP_USAGE)
+    @NonNull
+    public List<AppUsageDuration> queryAppUsageDuration(@NonNull AppUsageDurationQuery query) {
+        if (!android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis()) {
+            return Collections.emptyList();
+        }
+
+        try {
+            @SuppressWarnings("unchecked")
+            ParceledListSlice<AppUsageDuration> slicedResult =
+                    mService.queryAppUsageDuration(query, mContext.getUserId());
+            if (slicedResult != null) {
+                return slicedResult.getList();
+            }
+        } catch (RemoteException re) {
+            throw re.rethrowFromSystemServer();
+        }
+
+        return Collections.emptyList();
     }
 }

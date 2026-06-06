@@ -16,6 +16,7 @@
 
 package android.content.pm.parsing;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.pm.ApplicationInfo;
@@ -35,9 +36,8 @@ import java.util.Set;
 
 /**
  * Lightweight parsed details about a single APK file.
- *
- * @hide
  */
+@Hide
 @DataClass(genConstructor = false, genConstDefs = false)
 public class ApkLite {
     /** Name of the package as used to identify it in the system */

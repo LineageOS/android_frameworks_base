@@ -21,16 +21,14 @@ import com.android.settingslib.SignalIcon.MobileIconGroup
 import com.android.settingslib.graph.SignalDrawable
 import com.android.settingslib.mobile.MobileIconCarrierIdOverrides
 import com.android.settingslib.mobile.MobileIconCarrierIdOverridesImpl
-import com.android.systemui.KairosBuilder
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.flatMap
 import com.android.systemui.kairos.map
 import com.android.systemui.kairos.util.nameTag
-import com.android.systemui.kairosBuilder
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState.Connected
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.ResolvedNetworkType
@@ -42,8 +40,8 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.model.NetworkTypeIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.satellite.ui.model.SatelliteIconModel
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 
-@ExperimentalKairosApi
 interface MobileIconInteractorKairos {
     /** The table log created for this connection */
     val tableLogBuffer: TableLogBuffer
@@ -53,7 +51,10 @@ interface MobileIconInteractorKairos {
     /** The current mobile data activity */
     val activity: State<DataActivityModel>
 
-    /** See [MobileConnectionsRepository.mobileIsDefault]. */
+    /**
+     * See
+     * [MobileConnectionsRepositoryKairos.mobileIsDefault][com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionsRepositoryKairos.mobileIsDefault].
+     */
     val mobileIsDefault: State<Boolean>
 
     /**
@@ -91,20 +92,23 @@ interface MobileIconInteractorKairos {
     /**
      * Provider name for this network connection. The name can be one of 3 values:
      * 1. The default network name, if one is configured
-     * 2. A derived name based off of the intent [ACTION_SERVICE_PROVIDERS_UPDATED]
+     * 2. A derived name based off of the intent
+     *    [ACTION_SERVICE_PROVIDERS_UPDATED][android.telephony.TelephonyManager.ACTION_SERVICE_PROVIDERS_UPDATED]
      * 3. Or, in the case where the repository sends us the default network name, we check for an
-     *    override in [connectionInfo.operatorAlphaShort], a value that is derived from
-     *    [ServiceState]
+     *    override in [MobileConnectionRepositoryKairos.operatorAlphaShort], a value that is derived
+     *    from [ServiceState][android.telephony.ServiceState]
      */
     val networkName: State<NetworkNameModel>
 
     /**
      * Provider name for this network connection. The name can be one of 3 values:
      * 1. The default network name, if one is configured
-     * 2. A name provided by the [SubscriptionModel] of this network connection
+     * 2. A name provided by the
+     *    [SubscriptionModel][com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel]
+     *    of this network connection
      * 3. Or, in the case where the repository sends us the default network name, we check for an
-     *    override in [connectionInfo.operatorAlphaShort], a value that is derived from
-     *    [ServiceState]
+     *    override in [MobileConnectionRepositoryKairos.operatorAlphaShort], a value that is derived
+     *    from [ServiceState][android.telephony.ServiceState]
      *
      * TODO(b/296600321): De-duplicate this field with [networkName] after determining the data
      *   provided is identical
@@ -115,9 +119,10 @@ interface MobileIconInteractorKairos {
     val isSingleCarrier: State<Boolean>
 
     /**
-     * True if this connection is considered roaming. The roaming bit can come from [ServiceState],
-     * or directly from the telephony manager's CDMA ERI number value. Note that we don't consider a
-     * connection to be roaming while carrier network change is active
+     * True if this connection is considered roaming. The roaming bit can come from
+     * [ServiceState][android.telephony.ServiceState], or directly from the telephony manager's CDMA
+     * ERI number value. Note that we don't consider a connection to be roaming while carrier
+     * network change is active
      */
     val isRoaming: State<Boolean>
 
@@ -132,7 +137,6 @@ interface MobileIconInteractorKairos {
 }
 
 /** Interactor for a single mobile connection. This connection _should_ have one subscription ID */
-@ExperimentalKairosApi
 class MobileIconInteractorKairosImpl(
     defaultSubscriptionHasDataEnabled: State<Boolean>,
     override val alwaysShowDataRatIcon: State<Boolean>,
@@ -147,7 +151,12 @@ class MobileIconInteractorKairosImpl(
     private val context: Context,
     private val carrierIdOverrides: MobileIconCarrierIdOverrides =
         MobileIconCarrierIdOverridesImpl(),
-) : MobileIconInteractorKairos, KairosBuilder by kairosBuilder() {
+) :
+    MobileIconInteractorKairos,
+    BaseKairosActivatableWithBuilder(
+        name = { "MobileIconInteractorKairosImpl(subId=${connectionRepository.subId})" }
+    ) {
+
     override val subscriptionId: Int
         get() = connectionRepository.subId
 
@@ -218,7 +227,7 @@ class MobileIconInteractorKairosImpl(
                 }
             }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -277,7 +286,7 @@ class MobileIconInteractorKairosImpl(
         connectionRepository.dataConnectionState
             .map { it == Connected }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -321,18 +330,31 @@ class MobileIconInteractorKairosImpl(
             }
         }
 
+    private val satelliteShownLevelV2: State<Int> =
+        combine(
+            connectionRepository.satelliteLevel,
+            isInService,
+            connectionRepository.inflateSignalStrength,
+        ) { level, inService, inflate ->
+            if (inService) {
+                if (inflate) level + 1 else level
+            } else {
+                0
+            }
+        }
+
     // Satellite level is unaffected by the inflateSignalStrength property
     // See b/346904529 for details
     private val satelliteShownLevel: State<Int> = connectionRepository.satelliteLevel
 
-    private val cellularIcon: State<SignalIconModel.Cellular> =
+    private val cellularIcon: State<SignalIconModel.CellularTypeIconModel.Cellular> =
         combine(
             cellularShownLevel,
             numberOfLevels,
             showExclamationMark,
             carrierNetworkChangeActive,
         ) { cellularShownLevel, numberOfLevels, showExclamationMark, carrierNetworkChange ->
-            SignalIconModel.Cellular(
+            SignalIconModel.CellularTypeIconModel.Cellular(
                 cellularShownLevel,
                 numberOfLevels,
                 showExclamationMark,
@@ -350,17 +372,33 @@ class MobileIconInteractorKairosImpl(
             )
         }
 
+    private val satelliteIconV2: State<SignalIconModel.CellularTypeIconModel.SatelliteV2> =
+        combine(satelliteShownLevelV2, numberOfLevels, showExclamationMark) {
+            shownLevel,
+            numberOfLevels,
+            showExclamationMark ->
+            SignalIconModel.CellularTypeIconModel.SatelliteV2(
+                shownLevel,
+                numberOfLevels,
+                showExclamationMark,
+            )
+        }
+
     override val signalLevelIcon: State<SignalIconModel> =
         isNonTerrestrial
             .flatMap { ntn ->
                 if (ntn) {
-                    satelliteIcon
+                    if (NewSatelliteIcon.isEnabled) {
+                        satelliteIconV2
+                    } else {
+                        satelliteIcon
+                    }
                 } else {
                     cellularIcon
                 }
             }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {

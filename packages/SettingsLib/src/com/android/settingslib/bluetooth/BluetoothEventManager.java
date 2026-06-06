@@ -39,6 +39,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.collection.ArraySet;
 
 import com.android.settingslib.R;
+import com.android.settingslib.flags.Flags;
 import com.android.settingslib.utils.ThreadUtils;
 
 import java.util.Collection;
@@ -426,9 +427,18 @@ public class BluetoothEventManager {
             }
             int prevBondState = intent.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE,
                     BluetoothDevice.ERROR);
-            cachedDevice.onBondingStateChanged(bondState, prevBondState);
+            int pairingContext = intent.getIntExtra(BluetoothDevice.EXTRA_PAIRING_CONTEXT,
+                    BluetoothDevice.ERROR);
+            cachedDevice.onBondingStateChanged(bondState, prevBondState, pairingContext);
 
-            if (bondState == BluetoothDevice.BOND_NONE) {
+            boolean proceedUnpair = bondState == BluetoothDevice.BOND_NONE;
+            if (Flags.skipBondNoneForRepairing()) {
+                proceedUnpair =
+                        proceedUnpair
+                                && (pairingContext != BluetoothDevice.PAIRING_CONTEXT_REPAIRING);
+            }
+
+            if (proceedUnpair) {
                 // Check if we need to remove other Coordinated set member devices / Hearing Aid
                 // devices
                 if (DEBUG) {
@@ -441,10 +451,12 @@ public class BluetoothEventManager {
                     Log.d(TAG, "BondStateChangedHandler: Start onDeviceUnpaired");
                     mDeviceManager.onDeviceUnpaired(cachedDevice);
                 }
-                int reason = intent.getIntExtra(BluetoothDevice.EXTRA_UNBOND_REASON,
-                        BluetoothDevice.ERROR);
 
-                showUnbondMessage(context, cachedDevice.getName(), reason);
+                if (!BluetoothUtils.isBluetoothDiagnosisAvailable(context)) {
+                    int reason = intent.getIntExtra(BluetoothDevice.EXTRA_UNBOND_REASON,
+                            BluetoothDevice.ERROR);
+                    showUnbondMessage(context, cachedDevice.getName(), reason);
+                }
             }
         }
 
@@ -545,11 +557,6 @@ public class BluetoothEventManager {
         public void onReceive(Context context, Intent intent, BluetoothDevice device) {
             if (device == null) {
                 Log.w(TAG, "AclStateChangedHandler: device is null");
-                return;
-            }
-
-            // Avoid to notify Settings UI for Hearing Aid sub device.
-            if (mDeviceManager.isSubDevice(device)) {
                 return;
             }
 

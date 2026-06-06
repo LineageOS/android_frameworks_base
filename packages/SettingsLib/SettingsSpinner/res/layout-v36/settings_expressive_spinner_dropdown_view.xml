@@ -21,7 +21,7 @@
       android:layout_height="@dimen/settingslib_expressive_space_small3"
       android:importantForAccessibility="no"
       android:src="@drawable/settingslib_expressive_icon_check"
-      android:tint="@color/settingslib_spinner_dropdown_color"
+      android:tint="@color/settingslib_materialColorOnPrimaryContainer"
       android:layout_gravity="center_vertical"
       android:layout_marginEnd="@dimen/settingslib_expressive_space_extrasmall4"
       android:scaleType="centerInside"/>

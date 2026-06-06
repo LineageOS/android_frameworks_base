@@ -18,6 +18,7 @@ package android.view;
 
 import static com.android.internal.util.Preconditions.checkArgument;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -99,14 +100,14 @@ public class ViewDebug {
 
     /**
      * Enables detailed logging of drag/drop operations.
-     * @hide
      */
+    @Hide
     public static final boolean DEBUG_DRAG = false;
 
     /**
      * Enables detailed logging of task positioning operations.
-     * @hide
      */
+    @Hide
     public static final boolean DEBUG_POSITIONING = false;
 
     /**
@@ -317,8 +318,8 @@ public class ViewDebug {
     /**
      * Allows a View to inject custom children into HierarchyViewer. For example,
      * WebView uses this to add its internal layer tree as a child to itself
-     * @hide
      */
+    @Hide
     public interface HierarchyHandler {
         /**
          * Dumps custom children to hierarchy viewer.
@@ -424,10 +425,11 @@ public class ViewDebug {
     private static final String REMOTE_COMMAND_CAPTURE = "CAPTURE";
     private static final String REMOTE_COMMAND_DUMP = "DUMP";
     private static final String REMOTE_COMMAND_DUMP_THEME = "DUMP_THEME";
+
     /**
      * Similar to REMOTE_COMMAND_DUMP but uses ViewHierarchyEncoder instead of flat text
-     * @hide
      */
+    @Hide
     public static final String REMOTE_COMMAND_DUMP_ENCODED = "DUMP_ENCODED";
     private static final String REMOTE_COMMAND_INVALIDATE = "INVALIDATE";
     private static final String REMOTE_COMMAND_REQUEST_LAYOUT = "REQUEST_LAYOUT";
@@ -472,9 +474,8 @@ public class ViewDebug {
      * Returns the number of instanciated Views.
      *
      * @return The number of Views instanciated in the current process.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static long getViewInstanceCount() {
         return Debug.getInstanceCount(View.class);
@@ -484,9 +485,8 @@ public class ViewDebug {
      * Returns the number of instanciated ViewAncestors.
      *
      * @return The number of ViewAncestors instanciated in the current process.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static long getViewRootImplCount() {
         return Debug.getInstanceCount(ViewRootImpl.class);
@@ -571,7 +571,7 @@ public class ViewDebug {
         }
     }
 
-    /** @hide */
+    @Hide
     public static View findView(View root, String parameter) {
         // Look by type/hashcode
         if (parameter.indexOf('@') != -1) {
@@ -635,7 +635,7 @@ public class ViewDebug {
         }
     }
 
-    /** @hide */
+    @Hide
     public static void profileViewAndChildren(final View view, BufferedWriter out)
             throws IOException {
         RenderNode node = RenderNode.create("ViewDebug", null);
@@ -761,7 +761,7 @@ public class ViewDebug {
         return duration[0];
     }
 
-    /** @hide */
+    @Hide
     public static void captureLayers(View root, final DataOutputStream clientStream)
             throws IOException {
 
@@ -835,7 +835,7 @@ public class ViewDebug {
         view.getViewRootImpl().outputDisplayList(view);
     }
 
-    /** @hide */
+    @Hide
     public static void outputDisplayList(View root, View target) {
         root.getViewRootImpl().outputDisplayList(target);
     }
@@ -936,7 +936,6 @@ public class ViewDebug {
      * that the callback may continue to receive another frame or two depending on thread timings.
      * Returns null if the capture stream cannot be started, such as if there's no
      * HardwareRenderer for the given view tree.
-     * @hide
      * @deprecated use {@link #startRenderingCommandsCapture(View, Executor, Callable)} instead.
      */
     @TestApi
@@ -1074,7 +1073,6 @@ public class ViewDebug {
      * that the callback may continue to receive another frame or two depending on thread timings.
      * Returns null if the capture stream cannot be started, such as if there's no
      * HardwareRenderer for the given view tree.
-     * @hide
      */
     @TestApi
     @Nullable
@@ -1103,7 +1101,7 @@ public class ViewDebug {
         capture(root, clientStream, captureView);
     }
 
-    /** @hide */
+    @Hide
     public static void capture(View root, final OutputStream clientStream, View captureView)
             throws IOException {
         Bitmap b = performViewCapture(captureView, false);
@@ -1161,8 +1159,8 @@ public class ViewDebug {
     /**
      * Dumps the view hierarchy starting from the given view.
      * @deprecated See {@link #dumpv2(View, ByteArrayOutputStream)} below.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static void dump(View root, boolean skipChildren, boolean includeProperties,
@@ -1190,8 +1188,8 @@ public class ViewDebug {
     /**
      * Dumps the view hierarchy starting from the given view.
      * Rather than using reflection, it uses View's encode method to obtain all the properties.
-     * @hide
      */
+    @Hide
     public static void dumpv2(@NonNull final View view, @NonNull ByteArrayOutputStream out)
             throws InterruptedException {
         final ViewHierarchyEncoder encoder = new ViewHierarchyEncoder(out);
@@ -1226,8 +1224,8 @@ public class ViewDebug {
 
     /**
      * Dumps the theme attributes from the given View.
-     * @hide
      */
+    @Hide
     public static void dumpTheme(View view, OutputStream clientStream) throws IOException {
         BufferedWriter out = null;
         try {
@@ -1260,9 +1258,8 @@ public class ViewDebug {
      * @param theme Theme to dump.
      * @return a String array containing pairs of adjacent Theme attribute data: name followed by
      * its value.
-     *
-     * @hide
      */
+    @Hide
     private static String[] getStyleAttributesDump(Resources resources, Resources.Theme theme) {
         TypedValue outValue = new TypedValue();
         String nullString = "null";
@@ -1623,8 +1620,8 @@ public class ViewDebug {
      * @param field The field on which the {@link ExportedProperty} is defined on.
      * @param integer The value to convert.
      * @return The value converted into its string representation.
-     * @hide
      */
+    @Hide
     public static String intToString(Class<?> clazz, String field, int integer) {
         final IntToString[] mapping = getMapping(clazz, field);
         if (mapping == null) {
@@ -1648,8 +1645,8 @@ public class ViewDebug {
      * @param field The field on which the {@link ExportedProperty} is defined on.
      * @param flags The flags to convert.
      * @return The flags converted into their string representations.
-     * @hide
      */
+    @Hide
     public static String flagsToString(Class<?> clazz, String field, int flags) {
         final FlagToString[] mapping = getFlagMapping(clazz, field);
         if (mapping == null) {
@@ -1874,8 +1871,8 @@ public class ViewDebug {
      * invocation, null if the method is declared to return void
      * @param params all the method parameters encoded in a byteArray
      * @throws Exception if the method invocation caused any exception
-     * @hide
      */
+    @Hide
     public static byte[] invokeViewMethod(View targetView, String methodName, ByteBuffer params)
             throws ViewMethodInvocationSerializationException {
         Class<?>[] argTypes;
@@ -1917,9 +1914,7 @@ public class ViewDebug {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void setLayoutParameter(final View view, final String param, final int value)
             throws NoSuchFieldException, IllegalAccessException {
         final ViewGroup.LayoutParams p = view.getLayoutParams();
@@ -1939,9 +1934,7 @@ public class ViewDebug {
         });
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class SoftwareCanvasProvider implements CanvasProvider {
 
         private Canvas mCanvas;
@@ -1976,9 +1969,7 @@ public class ViewDebug {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class HardwareCanvasProvider implements CanvasProvider {
         private Picture mPicture;
 
@@ -1995,13 +1986,11 @@ public class ViewDebug {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public interface CanvasProvider {
 
         /**
-         * Returns a canvas which can be used to draw {@param view}
+         * Returns a canvas which can be used to draw {@code view}
          */
         Canvas getCanvas(View view, int width, int height);
 
@@ -2018,9 +2007,8 @@ public class ViewDebug {
      *
      * The length of {@code args} determines how many arguments are read. The {@code argTypes} must
      * be the same length, and will be set to the argument types of the data read.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static void deserializeMethodParameters(
             Object[] args, Class<?>[] argTypes, ByteBuffer in) throws
@@ -2106,8 +2094,8 @@ public class ViewDebug {
 
     /**
      * Serializes {@code value} to the wire protocol of VUOP_INVOKE_VIEW_METHOD.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static byte[] serializeReturnValue(Class<?> type, Object value)
             throws ViewMethodInvocationSerializationException, IOException {
@@ -2173,9 +2161,7 @@ public class ViewDebug {
     // Prefixes for some commonly used objects
     private static final char SIG_STRING = 'R';
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public static class ViewMethodInvocationSerializationException extends Exception {
         ViewMethodInvocationSerializationException(String message) {

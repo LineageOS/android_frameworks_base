@@ -19,7 +19,6 @@ package com.android.systemui.clipboardoverlay.dagger;
 import static android.view.WindowManager.LayoutParams.TYPE_SCREENSHOT;
 
 import static com.android.systemui.Flags.clipboardOverlayMultiuser;
-import static com.android.systemui.shared.Flags.usePreferredImageEditor;
 
 import static java.lang.annotation.RetentionPolicy.RUNTIME;
 
@@ -31,14 +30,12 @@ import android.view.WindowManager;
 
 import com.android.systemui.clipboardoverlay.ActionIntentCreator;
 import com.android.systemui.clipboardoverlay.ClipboardOverlayView;
-import com.android.systemui.clipboardoverlay.DefaultIntentCreator;
 import com.android.systemui.clipboardoverlay.IntentCreator;
+import com.android.systemui.display.data.repository.FocusedDisplayRepository;
 import com.android.systemui.res.R;
-import com.android.systemui.settings.DisplayTracker;
 import com.android.systemui.settings.UserTracker;
 import com.android.systemui.utils.windowmanager.WindowManagerProvider;
 
-import dagger.Lazy;
 import dagger.Module;
 import dagger.Provides;
 
@@ -56,9 +53,13 @@ public interface ClipboardOverlayModule {
      */
     @Provides
     @OverlayWindowContext
-    static Context provideWindowContext(DisplayManager displayManager,
-            DisplayTracker displayTracker, Context context, UserTracker userTracker) {
-        Display display = displayManager.getDisplay(displayTracker.getDefaultDisplayId());
+    static Context provideWindowContext(Context context, DisplayManager displayManager,
+            UserTracker userTracker, FocusedDisplayRepository focusedDisplayRepository) {
+        Display display = displayManager.getDisplay(
+                focusedDisplayRepository.getFocusedDisplayId().getValue());
+        if (display == null) {
+            display = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
+        }
         if (clipboardOverlayMultiuser()) {
             return userTracker.getUserContext().createWindowContext(display, TYPE_SCREENSHOT, null);
         } else {
@@ -93,13 +94,8 @@ public interface ClipboardOverlayModule {
 
     @Provides
     static IntentCreator provideIntentCreator(
-            Lazy<DefaultIntentCreator> defaultIntentCreator,
-            Lazy<ActionIntentCreator> actionIntentCreator) {
-        if (usePreferredImageEditor()) {
-            return actionIntentCreator.get();
-        } else {
-            return defaultIntentCreator.get();
-        }
+            ActionIntentCreator actionIntentCreator) {
+        return actionIntentCreator;
     }
 
     @Qualifier

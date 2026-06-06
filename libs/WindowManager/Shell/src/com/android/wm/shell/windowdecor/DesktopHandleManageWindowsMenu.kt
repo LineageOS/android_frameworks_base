@@ -45,16 +45,23 @@ class DesktopHandleManageWindowsMenu(
     context: Context,
     snapshotList: List<Pair<Int, TaskSnapshot?>>,
     onIconClickListener: ((Int) -> Unit),
-    onOutsideClickListener: (() -> Unit),
+    onCloseContainerRequested: (() -> Unit),
+    onCloseInstanceListener: ((Int) -> Unit),
+    decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) :
     ManageWindowsViewContainer(
         context,
-        DecorThemeUtil(context).getColorScheme(callerTaskInfo).background.toArgb(),
+        decorThemeUtilFactory.create(context).getColorScheme(callerTaskInfo).background.toArgb(),
     ) {
     private var menuViewContainer: AdditionalViewContainer? = null
 
     init {
-        createMenu(snapshotList, onIconClickListener, onOutsideClickListener)
+        createMenu(
+            snapshotList,
+            onIconClickListener,
+            onCloseContainerRequested,
+            onCloseInstanceListener,
+        )
         animateOpen()
     }
 
@@ -62,7 +69,6 @@ class DesktopHandleManageWindowsMenu(
         return calculateMenuPosition(
             splitScreenController,
             callerTaskInfo,
-            marginStart = 0,
             marginTop =
                 context.resources.getDimensionPixelSize(
                     R.dimen.desktop_mode_handle_menu_margin_top
@@ -72,6 +78,7 @@ class DesktopHandleManageWindowsMenu(
             captionWidth,
             menuView.menuWidth,
             context.isRtl(),
+            alignToStart = callerTaskInfo.isFreeform,
         )
     }
 

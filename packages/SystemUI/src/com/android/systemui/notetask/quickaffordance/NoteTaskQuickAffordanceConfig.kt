@@ -16,8 +16,6 @@
 
 package com.android.systemui.notetask.quickaffordance
 
-import android.app.role.OnRoleHoldersChangedListener
-import android.app.role.RoleManager
 import android.content.Context
 import android.content.Intent
 import android.hardware.input.InputSettings
@@ -27,9 +25,11 @@ import android.os.UserManager
 import android.util.Log
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
+import com.android.systemui.Flags
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.keyguard.data.quickaffordance.BuiltInKeyguardQuickAffordanceKeys
 import com.android.systemui.keyguard.data.quickaffordance.KeyguardQuickAffordanceConfig
@@ -38,21 +38,31 @@ import com.android.systemui.keyguard.data.quickaffordance.KeyguardQuickAffordanc
 import com.android.systemui.keyguard.data.quickaffordance.KeyguardQuickAffordanceConfig.PickerScreenState
 import com.android.systemui.keyguard.data.repository.KeyguardQuickAffordanceRepository
 import com.android.systemui.notetask.LaunchNotesRoleSettingsTrampolineActivity.Companion.ACTION_MANAGE_NOTES_ROLE_FROM_QUICK_AFFORDANCE
+import com.android.systemui.notetask.LockscreenNoteTakingAvailability
 import com.android.systemui.notetask.NoteTaskController
 import com.android.systemui.notetask.NoteTaskEnabledKey
 import com.android.systemui.notetask.NoteTaskEntryPoint.QUICK_AFFORDANCE
 import com.android.systemui.notetask.NoteTaskInfoResolver
+import com.android.systemui.notetask.NoteTaskSetConsentActivity
+import com.android.systemui.notetask.NoteTaskUserResolver
+import com.android.systemui.notetask.repository.NotesRoleChangedRepository
 import com.android.systemui.res.R
+import com.android.systemui.shared.customization.data.content.CustomizationProviderContract as Contract
 import com.android.systemui.stylus.StylusManager
 import dagger.Lazy
-import java.util.concurrent.Executor
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 class NoteTaskQuickAffordanceConfig
 @Inject
@@ -60,16 +70,42 @@ constructor(
     private val context: Context,
     private val controller: NoteTaskController,
     private val noteTaskInfoResolver: NoteTaskInfoResolver,
-    private val stylusManager: StylusManager,
-    private val roleManager: RoleManager,
+    private val stylusManager: Lazy<StylusManager>,
     private val keyguardMonitor: KeyguardUpdateMonitor,
     private val userManager: UserManager,
     private val lazyRepository: Lazy<KeyguardQuickAffordanceRepository>,
+    private val lockscreenNoteTakingAvailability: LockscreenNoteTakingAvailability,
+    private val userResolver: NoteTaskUserResolver,
     @NoteTaskEnabledKey private val isEnabled: Boolean,
-    @Background private val backgroundExecutor: Executor,
+    @Background private val backgroundDispatcher: CoroutineDispatcher,
+    @Application private val applicationScope: CoroutineScope,
+    private val notesRoleChangedRepository: NotesRoleChangedRepository,
 ) : KeyguardQuickAffordanceConfig {
 
     override val key = BuiltInKeyguardQuickAffordanceKeys.CREATE_NOTE
+
+    private val isDefaultNotesAppSetForQuickAffordanceFlow =
+        notesRoleChangedRepository.notesRoleHolderChangedForUserFlow
+            .onStart { emit(UserHandle.ALL) } // Force calculates initial state
+            .map {
+                val user = userResolver.getUserForHandlingNoteTaking(QUICK_AFFORDANCE)
+                noteTaskInfoResolver.resolveInfo(QUICK_AFFORDANCE, user = user) != null
+            }
+            .stateIn(applicationScope, SharingStarted.WhileSubscribed(), initialValue = false)
+
+    fun setupNoteShortcutAvailabilityRefresh() {
+        applicationScope.launch(backgroundDispatcher) {
+            isDefaultNotesAppSetForQuickAffordanceFlow.collect { _ ->
+                val user = userResolver.getUserForHandlingNoteTaking(QUICK_AFFORDANCE)
+                val targetUser = userResolver.resolveParentUserIfManaged(user) ?: user
+                val targetContext = context.createContextAsUser(targetUser, 0)
+                targetContext.contentResolver.notifyChange(
+                    Contract.LockScreenQuickAffordances.AffordanceTable.URI,
+                    /* observer= */ null,
+                )
+            }
+        }
+    }
 
     private val pickerNameResourceId = R.string.note_task_button_label
 
@@ -82,15 +118,14 @@ constructor(
     override val lockScreenState by lazy {
         val repository = lazyRepository.get()
         val configSelectedFlow = repository.createConfigSelectedFlow(key)
-        val stylusEverUsedFlow = stylusManager.createStylusEverUsedFlow(context)
+        val stylusEverUsedFlow = stylusManager.get().createStylusEverUsedFlow(context)
         val userUnlockedFlow = userManager.createUserUnlockedFlow(keyguardMonitor)
-        val defaultNotesAppFlow =
-            roleManager.createNotesRoleFlow(backgroundExecutor, controller, noteTaskInfoResolver)
-        combine(userUnlockedFlow, stylusEverUsedFlow, configSelectedFlow, defaultNotesAppFlow) {
-                isUserUnlocked,
-                isStylusEverUsed,
-                isConfigSelected,
-                isDefaultNotesAppSet ->
+        combine(
+                userUnlockedFlow,
+                stylusEverUsedFlow,
+                configSelectedFlow,
+                isDefaultNotesAppSetForQuickAffordanceFlow,
+            ) { isUserUnlocked, isStylusEverUsed, isConfigSelected, isDefaultNotesAppSet ->
                 logDebug { "lockScreenState:isUserUnlocked=$isUserUnlocked" }
                 logDebug { "lockScreenState:isStylusEverUsed=$isStylusEverUsed" }
                 logDebug { "lockScreenState:isConfigSelected=$isConfigSelected" }
@@ -116,7 +151,8 @@ constructor(
                     isEnabled &&
                         isUserUnlocked &&
                         isDefaultNotesAppSet &&
-                        isShortcutSelectedOrDefaultEnabled
+                        isShortcutSelectedOrDefaultEnabled &&
+                        lockscreenNoteTakingAvailability.isLockscreenNoteTakingEnabled()
                 ) {
                     val contentDescription = ContentDescription.Resource(pickerNameResourceId)
                     val icon = Icon.Resource(pickerIconResourceId, contentDescription)
@@ -129,30 +165,59 @@ constructor(
     }
 
     override suspend fun getPickerScreenState(): PickerScreenState {
+        val user = userResolver.getUserForHandlingNoteTaking(QUICK_AFFORDANCE)
         val isDefaultNotesAppSet =
-            noteTaskInfoResolver.resolveInfo(
-                QUICK_AFFORDANCE,
-                user = controller.getUserForHandlingNotesTaking(QUICK_AFFORDANCE),
-            ) != null
+            noteTaskInfoResolver.resolveInfo(QUICK_AFFORDANCE, user = user) != null
         return when {
-            isEnabled && isDefaultNotesAppSet -> PickerScreenState.Default()
-            isEnabled -> {
+            !isEnabled ||
+                !lockscreenNoteTakingAvailability.shouldShowNotesInLockscreenShortcutPicker() ->
+                PickerScreenState.UnavailableOnDevice
+
+            !isDefaultNotesAppSet ->
                 PickerScreenState.Disabled(
-                    explanation =
+                    enablementExplanation =
                         context.getString(
                             R.string.notes_app_quick_affordance_unavailable_explanation
                         ),
-                    actionText =
+                    enablementActionText =
                         context.getString(
                             R.string.keyguard_affordance_enablement_dialog_notes_app_action
                         ),
-                    actionIntent =
+                    enablementActionIntent =
                         Intent(ACTION_MANAGE_NOTES_ROLE_FROM_QUICK_AFFORDANCE).apply {
                             setPackage(context.packageName)
                         },
                 )
+
+            Flags.enabledNotesLockscreenConsentFlow() &&
+                !lockscreenNoteTakingAvailability.isLockscreenNoteTakingEnabled() -> {
+                PickerScreenState.Disabled(
+                    enablementTitle =
+                        context.getString(R.string.notes_lockscreen_shortcut_consent_title),
+                    enablementExplanation =
+                        context.getString(R.string.notes_lockscreen_shortcut_consent_description),
+                    enablementActionText =
+                        context.getString(R.string.notes_lockscreen_shortcut_consent_action),
+                    enablementActionIntent =
+                        Intent(context, NoteTaskSetConsentActivity::class.java).apply {
+                            setPackage(context.packageName)
+                            putExtra(
+                                NoteTaskSetConsentActivity.EXTRA_CONSENT_RESULT,
+                                NoteTaskSetConsentActivity.ConsentResult.ACCEPTED.name,
+                            )
+                        },
+                    enablementCancelIntent =
+                        Intent(context, NoteTaskSetConsentActivity::class.java).apply {
+                            setPackage(context.packageName)
+                            putExtra(
+                                NoteTaskSetConsentActivity.EXTRA_CONSENT_RESULT,
+                                NoteTaskSetConsentActivity.ConsentResult.CANCELED.name,
+                            )
+                        },
+                )
             }
-            else -> PickerScreenState.UnavailableOnDevice
+
+            else -> PickerScreenState.Default()
         }
     }
 
@@ -184,27 +249,6 @@ private fun StylusManager.createStylusEverUsedFlow(context: Context) = callbackF
         }
     registerCallback(callback)
     awaitClose { unregisterCallback(callback) }
-}
-
-private fun RoleManager.createNotesRoleFlow(
-    executor: Executor,
-    noteTaskController: NoteTaskController,
-    noteTaskInfoResolver: NoteTaskInfoResolver,
-) = callbackFlow {
-    fun isDefaultNotesAppSetForUser() =
-        noteTaskInfoResolver.resolveInfo(
-            QUICK_AFFORDANCE,
-            user = noteTaskController.getUserForHandlingNotesTaking(QUICK_AFFORDANCE),
-        ) != null
-
-    trySendBlocking(isDefaultNotesAppSetForUser())
-    val callback = OnRoleHoldersChangedListener { roleName, _ ->
-        if (roleName == RoleManager.ROLE_NOTES) {
-            trySendBlocking(isDefaultNotesAppSetForUser())
-        }
-    }
-    addOnRoleHoldersChangedListenerAsUser(executor, callback, UserHandle.ALL)
-    awaitClose { removeOnRoleHoldersChangedListenerAsUser(callback, UserHandle.ALL) }
 }
 
 private fun KeyguardQuickAffordanceRepository.createConfigSelectedFlow(key: String) =

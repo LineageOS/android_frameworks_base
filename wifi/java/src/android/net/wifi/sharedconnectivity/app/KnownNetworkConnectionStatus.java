@@ -16,6 +16,7 @@
 
 package android.net.wifi.sharedconnectivity.app;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -30,8 +31,6 @@ import java.util.Objects;
 /**
  * The status of a connection to a known network after the client called
  * {@link SharedConnectivityManager#connectKnownNetwork}.
- *
- * @hide
  */
 @SystemApi
 public final class KnownNetworkConnectionStatus implements Parcelable {
@@ -51,9 +50,7 @@ public final class KnownNetworkConnectionStatus implements Parcelable {
      */
     public static final int CONNECTION_STATUS_SAVE_FAILED = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             CONNECTION_STATUS_UNKNOWN,
@@ -192,9 +189,8 @@ public final class KnownNetworkConnectionStatus implements Parcelable {
 
     /**
      * Creates a {@link KnownNetworkConnectionStatus} object from a parcel.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static KnownNetworkConnectionStatus readFromParcel(@NonNull Parcel in) {
         return new KnownNetworkConnectionStatus(in.readInt(),

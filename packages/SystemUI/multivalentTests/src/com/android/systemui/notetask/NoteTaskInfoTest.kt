@@ -16,11 +16,14 @@
 package com.android.systemui.notetask
 
 import android.os.UserHandle
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.notetask.NoteTaskEntryPoint.QS_NOTES_TILE
-import com.android.systemui.notetask.NoteTaskEntryPoint.WIDGET_PICKER_SHORTCUT_IN_MULTI_WINDOW_MODE
+import com.android.systemui.notetask.NoteTaskEntryPoint.WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -39,7 +42,7 @@ internal class NoteTaskInfoTest : SysuiTestCase() {
 
     @Test
     fun launchMode_multiWindowMode_launchModeActivity() {
-        val underTest = DEFAULT_INFO.copy(entryPoint = WIDGET_PICKER_SHORTCUT_IN_MULTI_WINDOW_MODE)
+        val underTest = DEFAULT_INFO.copy(entryPoint = WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY)
 
         assertThat(underTest.launchMode).isEqualTo(NoteTaskLaunchMode.Activity)
     }
@@ -60,13 +63,31 @@ internal class NoteTaskInfoTest : SysuiTestCase() {
             .isEqualTo(NoteTaskLaunchMode.AppBubble(NoteTaskBubbleExpandBehavior.KEEP_IF_EXPANDED))
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
+    fun launchMode_freeformEnabled_keyguardUnlocked_launchModeActivity() {
+        val underTest = DEFAULT_INFO.copy(isKeyguardLocked = false)
+
+        assertThat(underTest.launchMode).isEqualTo(NoteTaskLaunchMode.Activity)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_LAUNCH_DEFAULT_NOTES_APP_IN_ACTIVITY)
+    fun launchMode_freeformDisabled_keyguardUnlocked_launchModeAppBubble() {
+        val underTest = DEFAULT_INFO.copy(isKeyguardLocked = false)
+
+        assertThat(underTest.launchMode)
+            .isEqualTo(NoteTaskLaunchMode.AppBubble(NoteTaskBubbleExpandBehavior.DEFAULT))
+    }
+
     private companion object {
 
-        val DEFAULT_INFO =
-            NoteTaskInfo(
-                packageName = "com.android.note.app",
-                uid = 123456,
-                user = UserHandle.of(0),
-            )
+        val DEFAULT_INFO: NoteTaskInfo
+            get() =
+                NoteTaskInfo(
+                    packageName = "com.android.note.app",
+                    uid = 123456,
+                    user = UserHandle.of(0),
+                )
     }
 }

@@ -19,6 +19,10 @@
     *** Companion;
 }
 
+-keep class androidx.compose.runtime.ComposerKt {
+    *** traceEvent*(...);
+}
+
 -keep class androidx.compose.runtime.ScopeUpdateScope {
     *** updateScope(...);
 }
@@ -59,6 +63,10 @@
 
 -keep class androidx.compose.foundation.layout.PaddingKt {
     *** padding*(...);
+}
+
+-keep class androidx.compose.foundation.layout.AspectRatioKt {
+    *** aspectRatio(...);
 }
 
 -keep class androidx.compose.foundation.layout.Arrangement {
@@ -110,17 +118,58 @@
     *** getSetResolvedCompositionLocals(...);
     *** getSetCompositeKeyHash(...);
     *** getSetModifier(...);
+    *** getApplyOnDeactivatedNodeAssertion(...);
 }
 
 -keep class com.android.compose.animation.scene.ElementKey {
     *** *init*(...);
 }
 
+-keep class com.android.compose.animation.scene.MovableElementKey {
+    *** *init*(...);
+}
+
+-keep class com.android.compose.animation.scene.MovableElementContentScope { *; }
+
+-keep class com.android.compose.animation.scene.ElementScope { *; }
+
 -keep class androidx.compose.runtime.internal.ComposableLambdaKt {
     *** rememberComposableLambda(...);
+    *** composableLambdaInstance(...);
 }
 
 -keep class androidx.compose.foundation.layout.IntrinsicKt {
     *** height(...);
     *** width(...);
+}
+
+-keep class androidx.compose.ui.layout.MeasureScope {
+    *** layout*$default(...);
+}
+
+-keep class androidx.compose.ui.layout.Placeable {
+    *** getWidth(...);
+    *** getHeight(...);
+}
+
+-keep class androidx.compose.ui.layout.Placeable$PlacementScope {
+    *** placeRelative*$default(...);
+    *** place-*$default(...);
+}
+
+-keep class androidx.compose.ui.unit.Constraints {
+    *** copy-*$default(...);
+    *** unbox-impl(...);
+}
+
+-keep class androidx.compose.runtime.SnapshotStateKt {
+    *** mutableStateOf*$default(...);
+}
+
+-keep class androidx.compose.ui.unit.IntOffset {
+    *** Companion;
+}
+
+-keep class androidx.compose.ui.unit.IntOffset$Companion {
+    *** getZero-*(...);
 }

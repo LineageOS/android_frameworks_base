@@ -19,9 +19,15 @@ import static android.media.MediaRoute2Info.TYPE_BLUETOOTH_A2DP;
 import static android.media.MediaRoute2Info.TYPE_BUILTIN_SPEAKER;
 import static android.media.MediaRoute2Info.TYPE_REMOTE_SPEAKER;
 import static android.media.MediaRoute2Info.TYPE_WIRED_HEADPHONES;
+import static android.media.RouteListingPreference.Item.FLAG_SUGGESTED;
 import static android.media.RouteListingPreference.Item.SELECTION_BEHAVIOR_GO_TO_APP;
 
 import static com.android.settingslib.media.LocalMediaManager.MediaDeviceState.STATE_SELECTED;
+import static com.android.settingslib.media.MediaDevice.SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP;
+import static com.android.settingslib.media.MediaDevice.SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER;
+import static com.android.settingslib.media.MediaDevice.SUGGESTION_PROVIDER_RLP;
+import static com.android.settingslib.media.MediaDevice.SUGGESTION_PROVIDER_UNSPECIFIED;
+import static com.android.settingslib.media.MediaDevice.SelectionBehavior.SELECTION_BEHAVIOR_NONE;
 import static com.android.settingslib.media.MediaDevice.SelectionBehavior.SELECTION_BEHAVIOR_TRANSFER;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -36,7 +42,11 @@ import android.media.MediaRoute2Info;
 import android.media.NearbyDevice;
 import android.media.RouteListingPreference;
 import android.os.Parcel;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 
+import com.android.media.flags.Flags;
 import com.android.settingslib.bluetooth.A2dpProfile;
 import com.android.settingslib.bluetooth.CachedBluetoothDevice;
 import com.android.settingslib.bluetooth.HearingAidProfile;
@@ -44,6 +54,7 @@ import com.android.settingslib.bluetooth.LocalBluetoothManager;
 import com.android.settingslib.bluetooth.LocalBluetoothProfileManager;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -73,6 +84,9 @@ public class MediaDeviceTest {
             createBtClass(BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES);
     private final BluetoothClass mCarkitClass =
             createBtClass(BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO);
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock
     private BluetoothDevice mDevice1;
@@ -387,8 +401,8 @@ public class MediaDeviceTest {
 
     @Test
     public void compareTo_suggestedDevice_comesBeforeNonSuggested() {
-        mInfoMediaDevice2.setIsSuggested(true);
-        mInfoMediaDevice1.setIsSuggested(false);
+        mInfoMediaDevice2.setIsSuggested(/* suggested= */ true, /* suggestedByApp= */ true);
+        mInfoMediaDevice1.setIsSuggested(/* suggested= */ false, /* suggestedByApp= */ true);
 
         mMediaDevices.add(mInfoMediaDevice1);
         mMediaDevices.add(mInfoMediaDevice2);
@@ -402,7 +416,7 @@ public class MediaDeviceTest {
 
     @Test
     public void compareTo_selectedAndSuggested_selectedIsFirst() {
-        mInfoMediaDevice1.setIsSuggested(true);
+        mInfoMediaDevice1.setIsSuggested(/* suggested= */ true, /* suggestedByApp= */ true);
         mInfoMediaDevice2.setState(STATE_SELECTED);
 
         mMediaDevices.add(mInfoMediaDevice1);
@@ -565,6 +579,7 @@ public class MediaDeviceTest {
         assertThat(castMediaDevice.getSelectionBehavior()).isEqualTo(SELECTION_BEHAVIOR_GO_TO_APP);
     }
 
+    @DisableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
     @Test
     public void getSelectionBehavior_withoutRouteListingPreferenceItem_returnTransfer() {
         MediaDevice castMediaDevice = new ComplexMediaDevice(mContext,
@@ -573,6 +588,40 @@ public class MediaDeviceTest {
 
         assertThat(castMediaDevice.hasRouteListingPreferenceItem()).isFalse();
         assertThat(castMediaDevice.getSelectionBehavior()).isEqualTo(SELECTION_BEHAVIOR_TRANSFER);
+    }
+
+    @EnableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
+    @Test
+    public void getSelectionBehavior_withoutRLPItem_isTransferableTrue_returnTransfer() {
+        DynamicRouteAttributes dynamicRouteAttributes = new DynamicRouteAttributes(
+                /* transferable= */ true,
+                /* selected= */ true,
+                /* selectable= */ true,
+                /* deselectable= */ true);
+        MediaDevice castMediaDevice = new ComplexMediaDevice(mContext,
+                mRouteInfo1,
+                /* dynamicRouteAttributes= */ dynamicRouteAttributes,
+                /* item= */ null);
+
+        assertThat(castMediaDevice.hasRouteListingPreferenceItem()).isFalse();
+        assertThat(castMediaDevice.getSelectionBehavior()).isEqualTo(SELECTION_BEHAVIOR_TRANSFER);
+    }
+
+    @EnableFlags(Flags.FLAG_MAKE_DEVICE_SELECTION_BEHAVIOUR_RESPECT_ROUTE_LISTING_PREFERENCE)
+    @Test
+    public void getSelectionBehavior_withoutRLPItem_isTransferableFalse_returnNone() {
+        DynamicRouteAttributes dynamicRouteAttributes = new DynamicRouteAttributes(
+                /* transferable= */ false,
+                /* selected= */ false,
+                /* selectable= */ true,
+                /* deselectable= */ true);
+        MediaDevice castMediaDevice = new ComplexMediaDevice(mContext,
+                mRouteInfo1,
+                /* dynamicRouteAttributes= */ dynamicRouteAttributes,
+                /* item= */ null);
+
+        assertThat(castMediaDevice.hasRouteListingPreferenceItem()).isFalse();
+        assertThat(castMediaDevice.getSelectionBehavior()).isEqualTo(SELECTION_BEHAVIOR_NONE);
     }
 
     @Test
@@ -607,5 +656,80 @@ public class MediaDeviceTest {
         assertThat(mediaDevice.isSelected()).isFalse();
         assertThat(mediaDevice.isSelectable()).isFalse();
         assertThat(mediaDevice.isDeselectable()).isFalse();
+    }
+
+    @Test
+    public void getSuggestionProvider_notSuggestedDevice_returnsSuggestionProviderUnspecified() {
+        MediaDevice device =
+                new PhoneMediaDevice(
+                        mContext,
+                        mRouteInfo1,
+                        /* dynamicRouteAttributes= */ null,
+                        /* item= */ null);
+        assertThat(device.getSuggestionProvider()).isEqualTo(SUGGESTION_PROVIDER_UNSPECIFIED);
+    }
+
+    @Test
+    public void getSuggestionProvider_rlpSuggestedDevice_returnsSuggestionProviderRlp() {
+        RouteListingPreference.Item item =
+                new RouteListingPreference.Item.Builder(DEVICE_ADDRESS_1)
+                        .setSelectionBehavior(SELECTION_BEHAVIOR_TRANSFER)
+                        .setFlags(FLAG_SUGGESTED)
+                        .build();
+        MediaDevice device =
+                new PhoneMediaDevice(
+                        mContext,
+                        mRouteInfo1,
+                        /* dynamicRouteAttributes= */ null,
+                        /* item= */ item);
+
+        assertThat(device.getSuggestionProvider()).isEqualTo(SUGGESTION_PROVIDER_RLP);
+    }
+
+    @Test
+    public void getSuggestionProvider_rlpAndDeviceSuggestion_returnsSuggestionProviderRlp() {
+        RouteListingPreference.Item item =
+                new RouteListingPreference.Item.Builder(DEVICE_ADDRESS_1)
+                        .setSelectionBehavior(SELECTION_BEHAVIOR_TRANSFER)
+                        .setFlags(FLAG_SUGGESTED)
+                        .build();
+
+        MediaDevice device =
+                new PhoneMediaDevice(
+                        mContext,
+                        mRouteInfo1,
+                        /* dynamicRouteAttributes= */ null,
+                        /* item= */ item);
+        device.setIsSuggested(/* suggested= */ true, /* suggestedByApp= */ true);
+
+        assertThat(device.getSuggestionProvider()).isEqualTo(SUGGESTION_PROVIDER_RLP);
+    }
+
+    @Test
+    public void getSuggestionProvider_suggestedDeviceNotByApp_returnsSuggestionProviderOther() {
+        MediaDevice device =
+                new PhoneMediaDevice(
+                        mContext,
+                        mRouteInfo1,
+                        /* dynamicRouteAttributes= */ null,
+                        /* item= */ null);
+        device.setIsSuggested(/* suggested= */ true, /* suggestedByApp= */ false);
+
+        assertThat(device.getSuggestionProvider())
+                .isEqualTo(SUGGESTION_PROVIDER_DEVICE_SUGGESTION_OTHER);
+    }
+
+    @Test
+    public void getSuggestionProvider_suggestedDeviceByApp_returnsSuggestionProviderApp() {
+        MediaDevice device =
+                new PhoneMediaDevice(
+                        mContext,
+                        mRouteInfo1,
+                        /* dynamicRouteAttributes= */ null,
+                        /* item= */ null);
+        device.setIsSuggested(/* suggested= */ true, /* suggestedByApp= */ true);
+
+        assertThat(device.getSuggestionProvider())
+                .isEqualTo(SUGGESTION_PROVIDER_DEVICE_SUGGESTION_APP);
     }
 }

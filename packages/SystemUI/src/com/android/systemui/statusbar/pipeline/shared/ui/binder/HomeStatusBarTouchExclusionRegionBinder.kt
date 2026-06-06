@@ -18,7 +18,6 @@ package com.android.systemui.statusbar.pipeline.shared.ui.binder
 
 import android.graphics.Rect
 import android.graphics.Region
-import android.window.DesktopExperienceFlags
 import com.android.systemui.common.ui.view.onLayoutChanged
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.lifecycle.setSnapshotBinding
@@ -35,16 +34,10 @@ object HomeStatusBarTouchExclusionRegionBinder {
      * exclusion region provided.
      */
     fun bind(view: PhoneStatusBarView, appHandlesViewModel: AppHandlesViewModel): DisposableHandle {
-        if (!DesktopExperienceFlags.ENABLE_REMOVE_STATUS_BAR_INPUT_LAYER.isTrue) {
-            return DisposableHandle {}
-        }
-
         // Update touchable regions when touchableExclusionRegion changes
         view.repeatWhenAttached {
             view.setSnapshotBinding {
-                view.updateTouchableRegion(
-                    calculateTouchableRegion(view, appHandlesViewModel.touchableExclusionRegion)
-                )
+                updateTouchableRegion(view, appHandlesViewModel.touchableExclusionRegion)
             }
             awaitCancellation()
         }
@@ -63,10 +56,14 @@ object HomeStatusBarTouchExclusionRegionBinder {
             if (top == oldTop && left == oldLeft && right == oldRight && bottom == oldBottom) {
                 return@onLayoutChanged
             }
-            view.updateTouchableRegion(
-                calculateTouchableRegion(view, appHandlesViewModel.touchableExclusionRegion)
-            )
+            updateTouchableRegion(view, appHandlesViewModel.touchableExclusionRegion)
         }
+    }
+
+    private fun updateTouchableRegion(view: PhoneStatusBarView, touchableExclusionRegion: Region) {
+        val touchableRegion = calculateTouchableRegion(view, touchableExclusionRegion)
+        view.updateTouchableRegion(touchableRegion)
+        touchableRegion.recycle()
     }
 
     private fun calculateTouchableRegion(

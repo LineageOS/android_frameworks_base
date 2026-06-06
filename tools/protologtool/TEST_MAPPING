@@ -1,7 +1,13 @@
 {
   "presubmit": [
     {
+      "name": "TracingTests"
+    },
+    {
       "name": "protologtool-tests"
+    },
+    {
+      "name": "ProtoLogLintCheckerTest"
     }
   ]
 }

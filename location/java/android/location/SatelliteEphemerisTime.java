@@ -32,8 +32,6 @@ import com.android.internal.util.Preconditions;
  * <p>For GPS, this is defined in IS-GPS-200, section 20.3.3.4.1.
  * <p>For Galileo, this is defined in Galileo-OS-SIS-ICD, section 5.1.2, 5.1.9.2.
  * <p>For QZSS, this is defined in IS-QZSS-200, section 4.1.2.4.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

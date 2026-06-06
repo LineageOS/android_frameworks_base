@@ -25,8 +25,6 @@ import android.os.Parcelable;
 /**
  * Represents the classification of a content suggestion. The result of a
  * {@link ClassificationsRequest} to {@link ContentSuggestionsManager}.
- *
- * @hide
  */
 @SystemApi
 public final class ContentClassification implements Parcelable {

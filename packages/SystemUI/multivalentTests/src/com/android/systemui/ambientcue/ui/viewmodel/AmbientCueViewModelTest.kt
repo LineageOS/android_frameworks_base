@@ -19,16 +19,17 @@ package com.android.systemui.ambientcue.ui.viewmodel
 import android.content.Context
 import android.content.applicationContext
 import android.graphics.Rect
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.compose.ui.graphics.toComposeRect
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.ambientcue.data.repository.ambientCueRepository
 import com.android.systemui.ambientcue.data.repository.fake
 import com.android.systemui.ambientcue.domain.interactor.ambientCueInteractor
 import com.android.systemui.ambientcue.shared.logger.ambientCueLogger
-import com.android.systemui.ambientcue.shared.model.ActionModel
-import com.android.systemui.ambientcue.shared.model.IconModel
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.advanceTimeBy
@@ -36,6 +37,8 @@ import com.android.systemui.kosmos.runCurrent
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.lifecycle.activateIn
+import com.android.systemui.plugins.cuebar.ActionModel
+import com.android.systemui.plugins.cuebar.IconModel
 import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.android.systemui.util.time.fakeSystemClock
@@ -108,20 +111,38 @@ class AmbientCueViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    fun isVisible_actionsIsEmpty_false() =
+        kosmos.runTest {
+            viewModel.activateIn(kosmos.testScope)
+            initializeIsVisible()
+            assertThat(viewModel.isVisible).isTrue()
+
+            ambientCueRepository.fake.setActions(emptyList())
+            runCurrent()
+
+            advanceTimeBy(AmbientCueViewModel.ACTIONS_DEBOUNCE_MS.milliseconds)
+            runCurrent()
+
+            assertThat(viewModel.isVisible).isFalse()
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_AMBIENT_CUE_WITH_IME_VISIBLE)
     fun isVisible_imeNotVisible_true() =
         kosmos.runTest {
             viewModel.activateIn(kosmos.testScope)
             ambientCueRepository.fake.setActions(testActions(applicationContext))
+            ambientCueRepository.fake.updateRootViewAttached()
             ambientCueInteractor.setDeactivated(false)
 
             ambientCueInteractor.setImeVisible(false)
-            ambientCueRepository.fake.updateRootViewAttached()
             runCurrent()
 
             assertThat(viewModel.isVisible).isTrue()
         }
 
     @Test
+    @DisableFlags(Flags.FLAG_ENABLE_AMBIENT_CUE_WITH_IME_VISIBLE)
     fun isVisible_imeVisible_false() =
         kosmos.runTest {
             viewModel.activateIn(kosmos.testScope)
@@ -129,10 +150,23 @@ class AmbientCueViewModelTest : SysuiTestCase() {
             assertThat(viewModel.isVisible).isTrue()
 
             ambientCueInteractor.setImeVisible(true)
-            ambientCueRepository.fake.updateRootViewAttached()
             runCurrent()
 
             assertThat(viewModel.isVisible).isFalse()
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_AMBIENT_CUE_WITH_IME_VISIBLE)
+    fun isVisible_imeVisible_ambientCueWithImeVisibleFlagEnabled_true() =
+        kosmos.runTest {
+            viewModel.activateIn(kosmos.testScope)
+            initializeIsVisible()
+            assertThat(viewModel.isVisible).isTrue()
+
+            ambientCueInteractor.setImeVisible(true)
+            runCurrent()
+
+            assertThat(viewModel.isVisible).isTrue()
         }
 
     @Test
@@ -216,15 +250,14 @@ class AmbientCueViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun pillStyle_gestureNavAndTaskBar_shortPillEndAligned() =
+    fun pillStyle_gestureNavAndTaskBar_notShowPill() =
         kosmos.runTest {
             viewModel.activateIn(kosmos.testScope)
             ambientCueRepository.fake.setIsGestureNav(true)
             ambientCueRepository.fake.setTaskBarVisible(true)
 
             runCurrent()
-            assertThat(viewModel.pillStyle)
-                .isInstanceOf(PillStyleViewModel.ShortPillStyle::class.java)
+            assertThat(viewModel.pillStyle).isInstanceOf(PillStyleViewModel.NoPillStyle::class.java)
         }
 
     @Test
@@ -306,29 +339,99 @@ class AmbientCueViewModelTest : SysuiTestCase() {
             verify(kosmos.ambientCueLogger).setClickedCloseButtonStatus()
         }
 
-    private fun testActions(applicationContext: Context) =
-        listOf(
-            ActionModel(
-                icon =
-                    IconModel(
-                        small =
-                            applicationContext.resources.getDrawable(
-                                R.drawable.ic_content_paste_spark,
-                                applicationContext.theme,
-                            ),
-                        large =
-                            applicationContext.resources.getDrawable(
-                                R.drawable.ic_content_paste_spark,
-                                applicationContext.theme,
-                            ),
-                        iconId = "test.icon",
-                    ),
-                label = "Sunday Morning",
-                attribution = null,
-                onPerformAction = {},
-                onPerformLongClick = {},
-            )
+    @Test
+    fun hide_dismissesGroupIds() =
+        kosmos.runTest {
+            // Sets up some default actions
+            viewModel.activateIn(kosmos.testScope)
+            initializeIsVisible()
+            // Set up actions with specific dismissalGroupIds
+            val actionsWithGroupIds =
+                listOf(
+                    testActionModel(applicationContext, dismissalGroupId = "group1"),
+                    testActionModel(applicationContext, dismissalGroupId = "group2"),
+                    testActionModel(applicationContext, dismissalGroupId = "group1"), // Duplicate
+                    testActionModel(applicationContext, dismissalGroupId = ""), // Empty
+                    testActionModel(applicationContext, dismissalGroupId = null), // Null
+                )
+            ambientCueRepository.fake.setActions(actionsWithGroupIds)
+            runCurrent()
+            advanceTimeBy(AmbientCueViewModel.ACTIONS_DEBOUNCE_MS.milliseconds) // Wait for debounce
+            runCurrent()
+
+            viewModel.hide()
+            runCurrent()
+
+            // Verify that deactivation is set
+            assertThat(ambientCueRepository.fake.isDeactivated.value).isTrue()
+            // Verify that dismissGroupIds was called with the correct set of IDs
+            val expectedIds = setOf("group1", "group2")
+            assertThat(ambientCueRepository.fake.dismissedGroups.value.keys)
+                .containsExactlyElementsIn(expectedIds)
+            // Verify logger was called
+            verify(kosmos.ambientCueLogger).setClickedCloseButtonStatus()
+        }
+
+    @Test
+    fun hide_noGroupIds_doesNotCallDismiss() =
+        kosmos.runTest {
+            viewModel.activateIn(kosmos.testScope)
+            initializeIsVisible()
+            // Set up actions without any dismissalGroupIds
+            val actionsWithoutGroupIds =
+                listOf(
+                    testActionModel(applicationContext, dismissalGroupId = null),
+                    testActionModel(applicationContext, dismissalGroupId = ""),
+                )
+            ambientCueRepository.fake.setActions(actionsWithoutGroupIds)
+            runCurrent()
+            advanceTimeBy(AmbientCueViewModel.ACTIONS_DEBOUNCE_MS.milliseconds) // Wait for debounce
+            runCurrent()
+            val initialDismissedIds = ambientCueRepository.fake.dismissedGroups.value
+
+            viewModel.hide()
+            runCurrent()
+
+            // Verify that deactivation is set
+            assertThat(ambientCueRepository.fake.isDeactivated.value).isTrue()
+            // Verify that dismissGroupIds was NOT called by checking the fake repo state
+            assertThat(ambientCueRepository.fake.dismissedGroups.value)
+                .isEqualTo(initialDismissedIds)
+            // Verify logger was called
+            verify(kosmos.ambientCueLogger).setClickedCloseButtonStatus()
+        }
+
+    // Helper function to create ActionModel instances for testing
+    private fun testActionModel(
+        context: Context,
+        label: String = "Test Action",
+        dismissalGroupId: String? = null,
+    ): ActionModel {
+        return ActionModel(
+            icon =
+                IconModel(
+                    small =
+                        context.resources.getDrawable(
+                            R.drawable.ic_content_paste_spark,
+                            context.theme,
+                        ),
+                    large =
+                        context.resources.getDrawable(
+                            R.drawable.ic_content_paste_spark,
+                            context.theme,
+                        ),
+                    iconId = "test.icon",
+                ),
+            label = label,
+            attribution = null,
+            onPerformAction = {},
+            onPerformLongClick = {},
+            dismissalGroupId = dismissalGroupId,
         )
+    }
+
+    private fun testActions(applicationContext: Context) =
+        listOf(testActionModel(applicationContext, "Sunday Morning"))
 
     private fun Kosmos.initializeIsVisible() {
         ambientCueRepository.fake.setActions(testActions(applicationContext))

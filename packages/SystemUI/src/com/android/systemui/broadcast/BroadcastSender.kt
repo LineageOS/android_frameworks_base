@@ -21,7 +21,7 @@ import javax.inject.Inject
 class BroadcastSender @Inject constructor(
     private val context: Context,
     private val wakeLockBuilder: WakeLock.Builder,
-    @Background private val bgExecutor: Executor
+    @param:Background private val bgExecutor: Executor
 ) {
 
     /**

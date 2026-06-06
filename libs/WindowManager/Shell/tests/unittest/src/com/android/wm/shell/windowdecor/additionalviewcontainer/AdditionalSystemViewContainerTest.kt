@@ -86,6 +86,38 @@ class AdditionalSystemViewContainerTest : ShellTestCase() {
         verify(mockWindowManager).removeViewImmediate(mockView)
     }
 
+    @Test
+    fun testCreate_setsSurfaceInsets() {
+        val flags =
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        whenever(mockView.z).thenReturn(10f)
+        viewContainer =
+            AdditionalSystemViewContainer(
+                mockContext,
+                WindowManagerWrapper(mockWindowManager),
+                TASK_ID,
+                X,
+                Y,
+                WIDTH,
+                HEIGHT,
+                flags,
+                R.layout.desktop_mode_window_decor_handle_menu,
+            )
+        verify(mockWindowManager)
+            .addView(
+                eq(mockView),
+                argThat { lp ->
+                    val wmlp = lp as WindowManager.LayoutParams
+                    val surfaceInsets = wmlp.surfaceInsets
+                    return@argThat surfaceInsets.left > 0 &&
+                        surfaceInsets.top > 0 &&
+                        surfaceInsets.left > 0 &&
+                        surfaceInsets.bottom > 0
+                },
+            )
+    }
+
     companion object {
         private const val X = 500
         private const val Y = 50

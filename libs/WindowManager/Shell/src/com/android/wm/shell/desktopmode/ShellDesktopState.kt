@@ -22,6 +22,11 @@ interface ShellDesktopState : DesktopState {
     /**
      * Determines if a display with [displayId] is an eligible drop target for a window in the
      * context of desktop mode.
+     *
+     * @param taskId the task id of the window being dropped.
      */
-    fun isEligibleWindowDropTarget(displayId: Int): Boolean
+    fun isEligibleWindowDropTarget(displayId: Int, taskId: Int): Boolean
+
+    /** Determines if a display has an interactive home or desktop wallpaper task. */
+    fun isHomeOrDesktopWallpaperInteractive(displayId: Int): Boolean
 }

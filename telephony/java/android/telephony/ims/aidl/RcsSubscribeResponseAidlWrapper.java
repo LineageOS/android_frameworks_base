@@ -16,6 +16,7 @@
 
 package android.telephony.ims.aidl;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.Uri;
 import android.os.RemoteException;
@@ -31,8 +32,8 @@ import java.util.List;
 /**
  * Implementation of the callback OptionsResponseCallback by wrapping the internal AIDL from
  * telephony.
- * @hide
  */
+@Hide
 public class RcsSubscribeResponseAidlWrapper implements SubscribeResponseCallback {
 
     private final ISubscribeResponseCallback mResponseBinder;

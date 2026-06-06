@@ -16,8 +16,6 @@
 
 package android.view;
 
-import static android.os.vibrator.Flags.FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED;
-import static android.view.flags.Flags.FLAG_DYNAMIC_VIEW_ROTARY_HAPTICS_CONFIGURATION;
 import static android.view.HapticFeedbackConstants.SCROLL_ITEM_FOCUS;
 import static android.view.HapticFeedbackConstants.SCROLL_LIMIT;
 import static android.view.HapticFeedbackConstants.SCROLL_TICK;
@@ -31,7 +29,6 @@ import static org.mockito.Mockito.when;
 import android.content.Context;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.view.flags.FeatureFlags;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -62,7 +59,6 @@ public final class HapticScrollFeedbackProviderTest {
     private TestView mView;
 
     @Mock ViewConfiguration mMockViewConfig;
-    @Mock FeatureFlags mMockFeatureFlags;
 
     private HapticScrollFeedbackProvider mProvider;
 
@@ -76,31 +72,10 @@ public final class HapticScrollFeedbackProviderTest {
         mView = new TestView(InstrumentationRegistry.getContext());
         mProvider = new HapticScrollFeedbackProvider(mView, mMockViewConfig,
                 /* isFromView= */ false);
-        mSetFlagsRule.disableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
-    }
-
-    @Test
-    public void testRotaryEncoder_noFeedbackWhenViewBasedFeedbackIsEnabled() {
-        mSetFlagsRule.disableFlags(FLAG_DYNAMIC_VIEW_ROTARY_HAPTICS_CONFIGURATION);
-        when(mMockViewConfig.isViewBasedRotaryEncoderHapticScrollFeedbackEnabled())
-                .thenReturn(true);
-        setHapticScrollTickInterval(5);
-
-        mProvider.onScrollProgress(
-                INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
-                /* deltaInPixels= */ 10);
-        mProvider.onSnapToItem(
-                INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL);
-        mProvider.onScrollLimit(
-                INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
-                /* isStart= */ true);
-
-        assertNoFeedback(mView);
     }
 
     @Test
     public void testRotaryEncoder_dynamicViewRotaryFeedback_enabledEvenWhenViewFeedbackIsEnabled() {
-        mSetFlagsRule.enableFlags(FLAG_DYNAMIC_VIEW_ROTARY_HAPTICS_CONFIGURATION);
         when(mMockViewConfig.isViewBasedRotaryEncoderHapticScrollFeedbackEnabled())
                 .thenReturn(true);
         setHapticScrollTickInterval(5);
@@ -112,27 +87,6 @@ public final class HapticScrollFeedbackProviderTest {
                 /* deltaInPixels= */ 10);
 
         assertFeedbackCount(mView, SCROLL_TICK, 1);
-    }
-
-    @Test
-    public void testRotaryEncoder_inputDeviceCustomized_noFeedbackWhenViewBasedFeedbackIsEnabled() {
-        mSetFlagsRule.disableFlags(FLAG_DYNAMIC_VIEW_ROTARY_HAPTICS_CONFIGURATION);
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
-
-        when(mMockViewConfig.isViewBasedRotaryEncoderHapticScrollFeedbackEnabled())
-                .thenReturn(true);
-        setHapticScrollTickInterval(5);
-
-        mProvider.onScrollProgress(
-                INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
-                /* deltaInPixels= */ 10);
-        mProvider.onSnapToItem(
-                INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL);
-        mProvider.onScrollLimit(
-                INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
-                /* isStart= */ true);
-
-        assertThat(mView.mHapticFeedbackRequests).hasSize(0);
     }
 
     @Test
@@ -159,7 +113,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testRotaryEncoder_inputDeviceCustomized_feedbackWhenDisregardingViewBasedScrollHaptics() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider = new HapticScrollFeedbackProvider(mView, mMockViewConfig,
@@ -183,7 +136,7 @@ public final class HapticScrollFeedbackProviderTest {
         requests.add(new HapticFeedbackRequest(
                 SCROLL_LIMIT, INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -211,8 +164,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testNoFeedbackWhenFeedbackIsDisabled_inputDeviceCustomized() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
-
         setHapticScrollFeedbackEnabled(false);
         // Call different types scroll feedback methods; non of them should produce feedback because
         // feedback has been disabled.
@@ -231,7 +182,8 @@ public final class HapticScrollFeedbackProviderTest {
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
                 /* deltaInPixels= */ -300);
 
-        assertThat(mView.mHapticFeedbackRequests).hasSize(0);
+        assertNoFeedback(mView);
+        assertThat(mView.mFeedbackForInputDevices).hasSize(0);
     }
 
     @Test
@@ -244,7 +196,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testSnapToItem_inputDeviceCustomized() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -258,7 +209,7 @@ public final class HapticScrollFeedbackProviderTest {
                 new HapticFeedbackRequest(
                         SCROLL_ITEM_FOCUS, INPUT_DEVICE_2, InputDevice.SOURCE_TOUCHSCREEN));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -275,7 +226,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollLimit_inputDeviceCustomized_start() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -288,7 +238,7 @@ public final class HapticScrollFeedbackProviderTest {
         requests.add(new HapticFeedbackRequest(
                 SCROLL_LIMIT, INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -305,7 +255,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollLimit_inputDeviceCustomized_stop() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -318,7 +267,7 @@ public final class HapticScrollFeedbackProviderTest {
         requests.add(new HapticFeedbackRequest(
                 SCROLL_LIMIT, INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -337,8 +286,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollProgress_inputDeviceCustomized_zeroTickInterval() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
-
         setHapticScrollTickInterval(0);
 
         mProvider.onScrollProgress(
@@ -348,7 +295,8 @@ public final class HapticScrollFeedbackProviderTest {
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
                 /* deltaInPixels= */ 20);
 
-        assertThat(mView.mHapticFeedbackRequests).hasSize(0);
+        assertNoFeedback(mView);
+        assertThat(mView.mFeedbackForInputDevices).hasSize(0);
     }
 
     @Test
@@ -375,7 +323,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollProgress_inputDeviceCustomized_progressEqualsOrExceedsPositiveThreshold() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
         setHapticScrollTickInterval(100);
 
@@ -383,7 +330,8 @@ public final class HapticScrollFeedbackProviderTest {
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
                 /* deltaInPixels= */ 20);
 
-        assertThat(mView.mHapticFeedbackRequests).hasSize(0);
+        assertNoFeedback(mView);
+        assertThat(mView.mFeedbackForInputDevices).hasSize(0);
 
         mProvider.onScrollProgress(
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
@@ -396,7 +344,7 @@ public final class HapticScrollFeedbackProviderTest {
         requests.add(new HapticFeedbackRequest(
                     SCROLL_TICK, INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -427,7 +375,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollProgress_inputDeviceCustomized_progressEqualsOrExceedsNegativeThreshold() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
         setHapticScrollTickInterval(100);
 
@@ -435,7 +382,8 @@ public final class HapticScrollFeedbackProviderTest {
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
                 /* deltaInPixels= */ -20);
 
-        assertThat(mView.mHapticFeedbackRequests).hasSize(0);
+        assertNoFeedback(mView);
+        assertThat(mView.mFeedbackForInputDevices).hasSize(0);
 
         mProvider.onScrollProgress(
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
@@ -451,7 +399,7 @@ public final class HapticScrollFeedbackProviderTest {
         requests.add(new HapticFeedbackRequest(
                     SCROLL_TICK, INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -494,7 +442,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollProgress_inputDeviceCustomized_positiveAndNegativeProgresses() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
         setHapticScrollTickInterval(100);
 
@@ -506,14 +453,16 @@ public final class HapticScrollFeedbackProviderTest {
                 /* deltaInPixels= */ -90);
 
         // total pixel abs = 70
-        assertThat(mView.mHapticFeedbackRequests).hasSize(0);
+        assertNoFeedback(mView);
+        assertThat(mView.mFeedbackForInputDevices).hasSize(0);
 
         mProvider.onScrollProgress(
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
                 /* deltaInPixels= */ 10);
 
         // total pixel abs = 60
-        assertThat(mView.mHapticFeedbackRequests).hasSize(0);
+        assertNoFeedback(mView);
+        assertThat(mView.mFeedbackForInputDevices).hasSize(0);
 
         mProvider.onScrollProgress(
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
@@ -522,7 +471,7 @@ public final class HapticScrollFeedbackProviderTest {
         requests.add(new HapticFeedbackRequest(
                     SCROLL_TICK, INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
 
         mProvider.onScrollProgress(
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
@@ -537,7 +486,7 @@ public final class HapticScrollFeedbackProviderTest {
         requests.add(new HapticFeedbackRequest(
                     SCROLL_TICK, INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -553,7 +502,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollProgress_inputDeviceCustomized_singleProgressExceedsThreshold() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
         setHapticScrollTickInterval(100);
 
@@ -563,7 +511,7 @@ public final class HapticScrollFeedbackProviderTest {
         requests.add(new HapticFeedbackRequest(
                     SCROLL_TICK, INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -583,7 +531,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollLimit_startAndEndLimit_inputDeviceCustomized_playsOnlyOneFeedback() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -601,7 +548,7 @@ public final class HapticScrollFeedbackProviderTest {
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
                 /* isStart= */ true);
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -621,7 +568,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollLimit_doubleStartLimit_inputDeviceCustomized_playsOnlyOneFeedback() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -639,7 +585,7 @@ public final class HapticScrollFeedbackProviderTest {
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
                 /* isStart= */ true);
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -659,7 +605,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollLimit_doubleEndLimit_inputDeviceCustomized_playsOnlyOneFeedback() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -677,7 +622,7 @@ public final class HapticScrollFeedbackProviderTest {
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
                 /* isStart= */ false);
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -703,7 +648,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollLimit_inputDeviceCustomized_notEnabledWithZeroProgress() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -728,7 +672,7 @@ public final class HapticScrollFeedbackProviderTest {
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
                 /* isStart= */ false);
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -751,7 +695,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollLimit_inputDeviceCustomized_enabledWithProgress() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -776,7 +719,7 @@ public final class HapticScrollFeedbackProviderTest {
         requests.add(new HapticFeedbackRequest(
                 SCROLL_LIMIT, INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -798,7 +741,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollLimit_inputDeviceCustomized_enabledWithSnap() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         // 1st enabled limit by snap
@@ -822,7 +764,7 @@ public final class HapticScrollFeedbackProviderTest {
         requests.add(new HapticFeedbackRequest(
                 SCROLL_LIMIT, INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -844,7 +786,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollLimit_inputDeviceCustomized_notEnabledWithDissimilarSnap() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -866,7 +807,7 @@ public final class HapticScrollFeedbackProviderTest {
                 INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
                 /* isStart= */ false);
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -889,7 +830,6 @@ public final class HapticScrollFeedbackProviderTest {
 
     @Test
     public void testScrollLimit_inputDeviceCustomized_enabledWithDissimilarProgress() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -912,7 +852,7 @@ public final class HapticScrollFeedbackProviderTest {
         requests.add(new HapticFeedbackRequest(
                 SCROLL_LIMIT, INPUT_DEVICE_1, InputDevice.SOURCE_ROTARY_ENCODER));
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
@@ -935,38 +875,7 @@ public final class HapticScrollFeedbackProviderTest {
     }
 
     @Test
-    public void testNonRotaryInputFeedbackNotBlockedByRotaryUnavailability() {
-        mSetFlagsRule.disableFlags(FLAG_DYNAMIC_VIEW_ROTARY_HAPTICS_CONFIGURATION);
-        when(mMockViewConfig.isViewBasedRotaryEncoderHapticScrollFeedbackEnabled())
-                .thenReturn(true);
-        setHapticScrollFeedbackEnabled(true);
-        setHapticScrollTickInterval(5);
-        mProvider = new HapticScrollFeedbackProvider(mView, mMockViewConfig,
-                /* isFromView= */ false);
-
-        // Expect one feedback here. Touch input should provide feedback since scroll feedback has
-        // been enabled via `setHapticScrollFeedbackEnabled(true)`.
-        mProvider.onScrollProgress(
-                INPUT_DEVICE_1, InputDevice.SOURCE_TOUCHSCREEN, MotionEvent.AXIS_Y,
-                /* deltaInPixels= */ 10);
-        // Because `isViewBasedRotaryEncoderHapticScrollFeedbackEnabled()` is true and
-        // `disabledIfViewPlaysScrollHaptics` is true, the scroll progress from rotary encoders will
-        // produce no feedback.
-        mProvider.onScrollProgress(
-                INPUT_DEVICE_2, InputDevice.SOURCE_ROTARY_ENCODER, MotionEvent.AXIS_SCROLL,
-                /* deltaInPixels= */ 20);
-        // This event from the touch screen should produce feedback. The rotary encoder event's
-        // inability to not play scroll feedback should not impact this touch input.
-        mProvider.onScrollProgress(
-                INPUT_DEVICE_1, InputDevice.SOURCE_TOUCHSCREEN, MotionEvent.AXIS_Y,
-                /* deltaInPixels= */ 30);
-
-        assertFeedbackCount(mView, HapticFeedbackConstants.SCROLL_TICK, 2);
-    }
-
-    @Test
     public void testScrollLimit_inputDeviceCustomized_doesNotEnabledWithMotionFromDifferentDeviceId() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -990,12 +899,11 @@ public final class HapticScrollFeedbackProviderTest {
                 MotionEvent.AXIS_SCROLL,
                 /* isStart= */ false);
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     @Test
     public void testScrollLimit_inputDeviceCustomized_doesNotEnabledWithMotionFromDifferentSource() {
-        mSetFlagsRule.enableFlags(FLAG_HAPTIC_FEEDBACK_INPUT_SOURCE_CUSTOMIZATION_ENABLED);
         List<HapticFeedbackRequest> requests = new ArrayList<>();
 
         mProvider.onSnapToItem(
@@ -1018,7 +926,7 @@ public final class HapticScrollFeedbackProviderTest {
                 MotionEvent.AXIS_SCROLL,
                 /* isStart= */ false);
 
-        assertThat(mView.mHapticFeedbackRequests).containsExactlyElementsIn(requests).inOrder();
+        assertThat(mView.mFeedbackForInputDevices).containsExactlyElementsIn(requests).inOrder();
     }
 
     private void assertNoFeedback(TestView view) {
@@ -1054,7 +962,7 @@ public final class HapticScrollFeedbackProviderTest {
 
     private static class TestView extends View {
         final Map<Integer, Integer> mFeedbackCount = new HashMap<>();
-        final List<HapticFeedbackRequest> mHapticFeedbackRequests = new ArrayList<>();
+        final List<HapticFeedbackRequest> mFeedbackForInputDevices = new ArrayList<>();
 
         TestView(Context context) {
             super(context);
@@ -1062,18 +970,23 @@ public final class HapticScrollFeedbackProviderTest {
 
         @Override
         public boolean performHapticFeedback(int feedback) {
-            if (!mFeedbackCount.containsKey(feedback)) {
-                mFeedbackCount.put(feedback, 0);
-            }
-            mFeedbackCount.put(feedback, mFeedbackCount.get(feedback) + 1);
+            incrementFeedbackCount(feedback);
             return true;
         }
 
         @Override
         public void performHapticFeedbackForInputDevice(int feedback, int inputDeviceId,
                 int inputSource, int flags) {
-            mHapticFeedbackRequests.add(
+            incrementFeedbackCount(feedback);
+            mFeedbackForInputDevices.add(
                     new HapticFeedbackRequest(feedback, inputDeviceId, inputSource));
+        }
+
+        private void incrementFeedbackCount(int feedback) {
+            if (!mFeedbackCount.containsKey(feedback)) {
+                mFeedbackCount.put(feedback, 0);
+            }
+            mFeedbackCount.put(feedback, mFeedbackCount.get(feedback) + 1);
         }
     }
 

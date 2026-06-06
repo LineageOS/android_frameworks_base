@@ -15,6 +15,7 @@
 */
 package android.content.res;
 
+import android.annotation.Hide;
 import android.content.pm.ActivityInfo.Config;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
@@ -28,8 +29,8 @@ import android.ravenwood.annotation.RavenwoodKeepWholeClass;
  * {@link android.animation.Animator} also provide a changing configuration method to include
  * their dependencies (e.g. An AnimatorSet's changing configuration is the union of the
  * changing configurations of each Animator in the set)
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 abstract public class ConstantState<T> {
 

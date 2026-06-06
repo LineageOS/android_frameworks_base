@@ -96,6 +96,11 @@ object CustomizationProviderContract {
                 /** Integer. `1` if the affordance is enabled or `0` if it disabled. */
                 const val IS_ENABLED = "is_enabled"
                 /**
+                 * String. Optional title for a dialog that can be shown to the user when they click
+                 * on the disabled affordance.
+                 */
+                const val ENABLEMENT_TITLE = "enablement_title"
+                /**
                  * String. Text to be shown to the user if the affordance is disabled and the user
                  * selects the affordance.
                  */
@@ -112,8 +117,14 @@ object CustomizationProviderContract {
                  */
                 const val ENABLEMENT_ACTION_INTENT = "enablement_action_intent"
                 /**
-                 * Byte array. Optional parcelled `Intent` to use to start an activity that can be
-                 * used to configure the affordance.
+                 * String. Optional URI-formatted `Intent` (formatted using
+                 * `Intent#toUri(Intent.URI_INTENT_SCHEME)` used to start an activity when the
+                 * enablement dialog is cancelled.
+                 */
+                const val ENABLEMENT_ACTION_CANCEL_INTENT = "enablement_action_cancel_intent"
+                /**
+                 * String. Optional parcelled `Intent` to use to start an activity that can be used
+                 * to configure the affordance.
                  */
                 const val CONFIGURE_INTENT = "configure_intent"
             }
@@ -169,9 +180,6 @@ object CustomizationProviderContract {
          */
         const val FLAG_NAME_CUSTOM_LOCK_SCREEN_QUICK_AFFORDANCES_ENABLED =
             "is_custom_lock_screen_quick_affordances_feature_enabled"
-
-        /** Flag denoting whether the customizable clocks feature is enabled. */
-        const val FLAG_NAME_CUSTOM_CLOCKS_ENABLED = "is_custom_clocks_feature_enabled"
 
         /** Flag denoting whether the Wallpaper preview should use the full screen UI. */
         const val FLAG_NAME_WALLPAPER_FULLSCREEN_PREVIEW = "wallpaper_fullscreen_preview"

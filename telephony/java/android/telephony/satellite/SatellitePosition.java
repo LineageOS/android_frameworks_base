@@ -17,6 +17,7 @@ package android.telephony.satellite;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -34,8 +35,6 @@ import java.util.Objects;
  * ranging from -180 to 180 degrees
  * Altitude is the distance from the center of the Earth to the satellite, measured in kilometers
  * Latitude is not added as only geo stationary satellite are handled for now.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)
@@ -55,8 +54,8 @@ public final class SatellitePosition implements Parcelable {
      * Constructor for {@link SatellitePosition} used to create an instance from a {@link Parcel}.
      *
      * @param in The {@link Parcel} to read the satellite position data from.
-     * @hide
      */
+    @Hide
     public SatellitePosition(Parcel in) {
         mLongitudeDegree = in.readDouble();
         mAltitudeKm = in.readDouble();

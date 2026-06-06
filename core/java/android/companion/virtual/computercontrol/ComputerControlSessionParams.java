@@ -16,50 +16,60 @@
 
 package android.companion.virtual.computercontrol;
 
-import android.annotation.IntRange;
+import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.app.AppInteractionAttribution;
+import android.app.Notification;
+import android.app.PendingIntent;
 import android.os.Parcel;
 import android.os.Parcelable;
-import android.view.Surface;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
  * Parameters for creating a {@link ComputerControlSession}.
- *
- * @hide
  */
+@Hide
 public final class ComputerControlSessionParams implements Parcelable {
 
+    public static final int MAX_TARGET_PACKAGES = 6;
+
+    public static final int MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17 = 5;
+
     private final String mName;
-    private final int mDisplayWidthPx;
-    private final int mDisplayHeightPx;
-    private final int mDisplayDpi;
-    private final Surface mDisplaySurface;
-    private final boolean mIsDisplayAlwaysUnlocked;
+    private final int mTargetComputerControlVersion;
+    private final List<String> mTargetPackageNames;
+    private final PendingIntent mPreviewIntent;
+    private final AppInteractionAttribution mAppInteractionAttribution;
+    @Nullable
+    private final NotificationParams mNotificationParams;
 
     private ComputerControlSessionParams(
             @NonNull String name,
-            int displayWidthPx,
-            int displayHeightPx,
-            int displayDpi,
-            @NonNull Surface displaySurface,
-            boolean isDisplayAlwaysUnlocked) {
+            int targetComputerControlVersion,
+            @NonNull List<String> targetPackageNames,
+            @Nullable PendingIntent previewIntent,
+            @Nullable AppInteractionAttribution appInteractionAttribution,
+            @Nullable NotificationParams notificationParams) {
         mName = name;
-        mDisplayWidthPx = displayWidthPx;
-        mDisplayHeightPx = displayHeightPx;
-        mDisplayDpi = displayDpi;
-        mDisplaySurface = displaySurface;
-        mIsDisplayAlwaysUnlocked = isDisplayAlwaysUnlocked;
+        mTargetComputerControlVersion = targetComputerControlVersion;
+        mTargetPackageNames = targetPackageNames;
+        mPreviewIntent = previewIntent;
+        mAppInteractionAttribution = appInteractionAttribution;
+        mNotificationParams = notificationParams;
     }
 
     private ComputerControlSessionParams(Parcel parcel) {
         mName = parcel.readString8();
-        mDisplayWidthPx = parcel.readInt();
-        mDisplayHeightPx = parcel.readInt();
-        mDisplayDpi = parcel.readInt();
-        mDisplaySurface = parcel.readTypedObject(Surface.CREATOR);
-        mIsDisplayAlwaysUnlocked = parcel.readBoolean();
+        mTargetPackageNames = new ArrayList<>();
+        parcel.readStringList(mTargetPackageNames);
+        mPreviewIntent = parcel.readTypedObject(PendingIntent.CREATOR);
+        mAppInteractionAttribution = parcel.readTypedObject(AppInteractionAttribution.CREATOR);
+        mTargetComputerControlVersion = parcel.readInt();
+        mNotificationParams = parcel.readTypedObject(NotificationParams.CREATOR);
     }
 
     /** Returns the name of this computer control session. */
@@ -68,30 +78,50 @@ public final class ComputerControlSessionParams implements Parcelable {
         return mName;
     }
 
-    /** Returns the width of the display, in pixels. */
-    public int getDisplayWidthPx() {
-        return mDisplayWidthPx;
+    /** Returns the target computer control version of the computer control session. */
+    public int getTargetComputerControlVersion() {
+        return mTargetComputerControlVersion;
     }
 
-    /** Returns the height of the display, in pixels. */
-    public int getDisplayHeightPx() {
-        return mDisplayHeightPx;
-    }
-
-    /** Returns the density of the display, in dpi. */
-    public int getDisplayDpi() {
-        return mDisplayDpi;
-    }
-
-    /** Returns the surface to which the display content should be rendered. */
+    /** Returns the package names of the applications that can be automated during this session. */
     @NonNull
-    public Surface getDisplaySurface() {
-        return mDisplaySurface;
+    public List<String> getTargetPackageNames() {
+        return mTargetPackageNames;
     }
 
-    /** Returns true if the display should be always unlocked. */
-    public boolean isDisplayAlwaysUnlocked() {
-        return mIsDisplayAlwaysUnlocked;
+    /**
+     * Returns the intent launched when the user wants to preview the automation, or null if none is
+     * set.
+     */
+    @Nullable
+    public PendingIntent getPreviewIntent() {
+        return mPreviewIntent;
+    }
+
+    /**
+     * Returns the attribution for the app interaction that triggered the creation of this session.
+     */
+    @Nullable
+    public AppInteractionAttribution getAppInteractionAttribution() {
+        return mAppInteractionAttribution;
+    }
+
+    /** Returns the notification parameters for this session. */
+    @Nullable
+    public NotificationParams getNotificationParams() {
+        return mNotificationParams;
+    }
+
+    @Override
+    public String toString() {
+        return "ComputerControlSessionParams{"
+                + "name='" + mName + '\''
+                + ", targetComputerControlVersion=" + mTargetComputerControlVersion
+                + ", targetPackageNames=" + mTargetPackageNames
+                + ", appInteractionAttribution=" + mAppInteractionAttribution
+                + ", hasPreviewIntent=" + (mPreviewIntent != null)
+                + ", hasNotificationParams=" + (mNotificationParams != null)
+                + '}';
     }
 
     @Override
@@ -102,36 +132,37 @@ public final class ComputerControlSessionParams implements Parcelable {
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString8(mName);
-        dest.writeInt(mDisplayWidthPx);
-        dest.writeInt(mDisplayHeightPx);
-        dest.writeInt(mDisplayDpi);
-        dest.writeTypedObject(mDisplaySurface, flags);
-        dest.writeBoolean(mIsDisplayAlwaysUnlocked);
+        dest.writeStringList(mTargetPackageNames);
+        dest.writeTypedObject(mPreviewIntent, flags);
+        dest.writeTypedObject(mAppInteractionAttribution, flags);
+        dest.writeInt(mTargetComputerControlVersion);
+        dest.writeTypedObject(mNotificationParams, flags);
     }
 
     @NonNull
-    public static final Creator<ComputerControlSessionParams> CREATOR = new Creator<>() {
-        @Override
-        @NonNull
-        public ComputerControlSessionParams createFromParcel(@NonNull Parcel in) {
-            return new ComputerControlSessionParams(in);
-        }
+    public static final Creator<ComputerControlSessionParams> CREATOR =
+            new Creator<>() {
+                @Override
+                @NonNull
+                public ComputerControlSessionParams createFromParcel(@NonNull Parcel in) {
+                    return new ComputerControlSessionParams(in);
+                }
 
-        @Override
-        @NonNull
-        public ComputerControlSessionParams[] newArray(int size) {
-            return new ComputerControlSessionParams[size];
-        }
-    };
+                @Override
+                @NonNull
+                public ComputerControlSessionParams[] newArray(int size) {
+                    return new ComputerControlSessionParams[size];
+                }
+            };
 
     /** Builder for {@link ComputerControlSessionParams}. */
     public static final class Builder {
         private String mName;
-        private int mDisplayWidthPx;
-        private int mDisplayHeightPx;
-        private int mDisplayDpi;
-        private Surface mDisplaySurface;
-        private boolean mIsDisplayAlwaysUnlocked;
+        private int mTargetComputerControlVersion = 0;
+        private List<String> mTargetPackageNames;
+        private PendingIntent mPreviewIntent;
+        private AppInteractionAttribution mAppInteractionAttribution;
+        private NotificationParams mNotificationParams = null;
 
         /**
          * Sets the name of this computer control session.
@@ -149,71 +180,80 @@ public final class ComputerControlSessionParams implements Parcelable {
         }
 
         /**
-         * Sets the width of the display, in pixels.
+         * Set the package names of all applications that may be automated during this session.
          *
-         * @param displayWidthPx The width of the display.
-         * @return This builder.
+         * <p>All package names specified in the list must meet the following requirements:
+         *
+         * <ol>
+         *   <li>The package name has a valid launcher Intent.
+         *   <li>The package name is not the device permission controller.
+         * </ol>
          */
         @NonNull
-        public Builder setDisplayWidthPx(@IntRange(from = 1) int displayWidthPx) {
-            if (displayWidthPx <= 0) {
-                throw new IllegalArgumentException("Display width must be positive");
+        public Builder setTargetPackageNames(@NonNull List<String> targetPackageNames) {
+            if (targetPackageNames == null || targetPackageNames.isEmpty()) {
+                throw new IllegalArgumentException("Target package names must not be empty");
             }
-            mDisplayWidthPx = displayWidthPx;
+            mTargetPackageNames = targetPackageNames;
             return this;
         }
 
         /**
-         * Sets the height of the display, in pixels.
+         * Sets the intent launched when the user wants to preview the automation, or null if none.
          *
-         * @param displayHeightPx The height of the display.
+         * @param previewIntent The intent to launch the preview UI.
          * @return This builder.
          */
         @NonNull
-        public Builder setDisplayHeightPx(@IntRange(from = 1) int displayHeightPx) {
-            if (displayHeightPx <= 0) {
-                throw new IllegalArgumentException("Display height must be positive");
-            }
-            mDisplayHeightPx = displayHeightPx;
+        public Builder setPreviewIntent(@Nullable PendingIntent previewIntent) {
+            mPreviewIntent = previewIntent;
             return this;
         }
 
         /**
-         * Sets the density of the display, in dpi.
+         * Sets the attribution for the app interaction that triggered the creation of this session.
          *
-         * @param displayDpi The density of the display.
+         * @param appInteractionAttribution The attribution for the app interaction.
          * @return This builder.
          */
         @NonNull
-        public Builder setDisplayDpi(@IntRange(from = 1) int displayDpi) {
-            if (displayDpi <= 0) {
-                throw new IllegalArgumentException("Display DPI must be positive");
-            }
-            mDisplayDpi = displayDpi;
+        public Builder setAppInteractionAttribution(
+                @Nullable AppInteractionAttribution appInteractionAttribution) {
+            mAppInteractionAttribution = appInteractionAttribution;
             return this;
         }
 
         /**
-         * Sets the surface to which the display content should be rendered.
+         * Sets the target computer control version of the computer control session.
          *
-         * @param displaySurface The surface for the display.
+         * @param targetComputerControlVersion The target computer control version.
          * @return This builder.
          */
         @NonNull
-        public Builder setDisplaySurface(@NonNull Surface displaySurface) {
-            mDisplaySurface = Objects.requireNonNull(displaySurface);
+        public Builder setTargetComputerControlVersion(int targetComputerControlVersion) {
+            mTargetComputerControlVersion = targetComputerControlVersion;
             return this;
         }
 
         /**
-         * Sets whether the display should be always unlocked.
+         * Sets the notification parameters for this session.
          *
-         * @param isDisplayAlwaysUnlocked true if the display should be always unlocked.
+         * <p>The notification gets posted when the session is created, and canceled when the
+         * session is closed. It cannot be dismissed by the user, or canceled by the caller.
+         * However, the caller can update the contents of the notification at any time,
+         * by using {@link android.app.NotificationManager#notify}. In fact, callers should re-use
+         * the same notification for their own foreground service (if any), to avoid any duplicate
+         * notifications.
+         *
+         * <p>{@link Notification#hasPromotableCharacteristics()} must return {@code true} for the
+         * notification that is passed, otherwise {@link IllegalArgumentException} is thrown.
+         *
+         * @param notificationParams The notification parameters.
          * @return This builder.
          */
         @NonNull
-        public Builder setDisplayAlwaysUnlocked(boolean isDisplayAlwaysUnlocked) {
-            mIsDisplayAlwaysUnlocked = isDisplayAlwaysUnlocked;
+        public Builder setNotificationParams(@Nullable NotificationParams notificationParams) {
+            mNotificationParams = notificationParams;
             return this;
         }
 
@@ -221,33 +261,156 @@ public final class ComputerControlSessionParams implements Parcelable {
          * Builds the {@link ComputerControlSessionParams} instance.
          *
          * @return The built {@link ComputerControlSessionParams}.
-         * @throws IllegalArgumentException if the name or surface are not set, or if the display
-         *     width, height, or dpi are not positive.
+         * @throws IllegalArgumentException if any of the required arguments are not set.
          */
         @NonNull
         public ComputerControlSessionParams build() {
             if (mName == null || mName.isEmpty()) {
                 throw new IllegalArgumentException("Name must be set");
             }
-            if (mDisplaySurface == null) {
-                throw new IllegalArgumentException("Surface must be set");
+            if (mTargetPackageNames == null || mTargetPackageNames.isEmpty()) {
+                throw new IllegalArgumentException("Target package names must be set");
             }
-            if (mDisplayWidthPx <= 0) {
-                throw new IllegalArgumentException("Display width must be positive");
+
+            if (mTargetComputerControlVersion >= MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17) {
+                if (android.app.appfunctions.flags.Flags.enableAppInteractionApi()
+                        && mAppInteractionAttribution == null) {
+                    throw new IllegalArgumentException(
+                            "App interaction attribution must be set");
+                }
+                if (mNotificationParams == null) {
+                    throw new IllegalArgumentException(
+                            "Notification parameters must be set");
+                }
+                if (mTargetPackageNames.size() > MAX_TARGET_PACKAGES) {
+                    throw new IllegalArgumentException(
+                            "Number of target package names must not exceed "
+                                    + MAX_TARGET_PACKAGES);
+                }
+                if (mPreviewIntent == null) {
+                    throw new IllegalArgumentException("Preview intent must be set");
+                }
             }
-            if (mDisplayHeightPx <= 0) {
-                throw new IllegalArgumentException("Display height must be positive");
-            }
-            if (mDisplayDpi <= 0) {
-                throw new IllegalArgumentException("Display DPI must be positive");
-            }
+
             return new ComputerControlSessionParams(
                     mName,
-                    mDisplayWidthPx,
-                    mDisplayHeightPx,
-                    mDisplayDpi,
-                    mDisplaySurface,
-                    mIsDisplayAlwaysUnlocked);
+                    mTargetComputerControlVersion,
+                    mTargetPackageNames,
+                    mPreviewIntent,
+                    mAppInteractionAttribution,
+                    mNotificationParams);
+        }
+    }
+
+    /**
+     * Parameters for the notification associated with this session.
+     */
+    public static final class NotificationParams implements Parcelable {
+        @NonNull
+        private final Notification mNotification;
+        private final int mNotificationId;
+        @Nullable
+        private final String mNotificationTag;
+
+        private NotificationParams(@NonNull Notification notification, int notificationId,
+                @Nullable String notificationTag) {
+            mNotification = notification;
+            mNotificationId = notificationId;
+            mNotificationTag = notificationTag;
+        }
+
+        private NotificationParams(Parcel in) {
+            mNotification = in.readTypedObject(Notification.CREATOR);
+            mNotificationId = in.readInt();
+            mNotificationTag = in.readString8();
+        }
+
+        /** Returns the notification to be posted. */
+        @NonNull
+        public Notification getNotification() {
+            return mNotification;
+        }
+
+        /** Returns the id of the notification. */
+        public int getNotificationId() {
+            return mNotificationId;
+        }
+
+        /** Returns the tag of the notification. */
+        @Nullable
+        public String getNotificationTag() {
+            return mNotificationTag;
+        }
+
+        @Override
+        public int describeContents() {
+            return 0;
+        }
+
+        @Override
+        public void writeToParcel(@NonNull Parcel dest, int flags) {
+            dest.writeTypedObject(mNotification, flags);
+            dest.writeInt(mNotificationId);
+            dest.writeString8(mNotificationTag);
+        }
+
+        @NonNull
+        public static final Creator<NotificationParams> CREATOR = new Creator<>() {
+            @Override
+            @NonNull
+            public NotificationParams createFromParcel(@NonNull Parcel in) {
+                return new NotificationParams(in);
+            }
+
+            @Override
+            @NonNull
+            public NotificationParams[] newArray(int size) {
+                return new NotificationParams[size];
+            }
+        };
+
+        /** Builder for {@link NotificationParams}. */
+        public static final class Builder {
+            @NonNull
+            private final Notification mNotification;
+            private final int mNotificationId;
+            @Nullable
+            private String mNotificationTag;
+
+            /**
+             * @param notification the {@link Notification} associated with this session
+             * @param notificationId the identifier for the notification, as per
+             * {@link android.app.NotificationManager#notify(String, int, Notification)}
+             */
+            public Builder(@NonNull Notification notification, int notificationId) {
+                Objects.requireNonNull(notification, "Notification must not be null");
+                if (!notification.hasPromotableCharacteristics()) {
+                    throw new IllegalArgumentException(
+                            "Notification must have promotable characteristics,"
+                                    + " i.e., notification.hasPromotableCharacteristics() must"
+                                    + " return true");
+                }
+                mNotification = notification;
+                mNotificationId = notificationId;
+            }
+
+            /**
+             * Sets the optional tag for the notification.
+             *
+             * @param notificationTag the tag for the notification, as per
+             * {@link android.app.NotificationManager#notify(String, int, Notification)}
+             */
+            @NonNull
+            public Builder setNotificationTag(@Nullable String notificationTag) {
+                mNotificationTag = notificationTag;
+                return this;
+            }
+
+            /** Builds the {@link NotificationParams} instance. */
+            @NonNull
+            public NotificationParams build() {
+                return new NotificationParams(mNotification, mNotificationId, mNotificationTag);
+            }
         }
     }
 }

@@ -38,10 +38,10 @@ import static android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_NAVIGATIO
 import static android.view.WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS;
 import static android.view.WindowManager.LayoutParams.TYPE_INPUT_METHOD;
 import static android.view.flags.Flags.customizableWindowHeaders;
-import static android.window.DesktopModeFlags.ENABLE_CAPTION_COMPAT_INSET_FORCE_CONSUMPTION;
-import static android.window.DesktopModeFlags.ENABLE_CAPTION_COMPAT_INSET_FORCE_CONSUMPTION_ALWAYS;
 
 import static com.android.internal.policy.PhoneWindow.FEATURE_OPTIONS_PANEL;
+
+import com.android.internal.policy.ActionModeController;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
@@ -121,7 +121,6 @@ import com.android.internal.view.menu.MenuHelper;
 import com.android.internal.widget.ActionBarContextView;
 import com.android.internal.widget.BackgroundFallback;
 import com.android.internal.widget.floatingtoolbar.FloatingToolbar;
-import com.android.window.flags.Flags;
 
 import java.util.List;
 import java.util.concurrent.Executor;
@@ -134,11 +133,6 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
     private static final boolean DEBUG_MEASURE = false;
 
     private static final boolean SWEEP_OPEN_MENU = false;
-
-    // The height of a window which has focus in DIP.
-    public static final int DECOR_SHADOW_FOCUSED_HEIGHT_IN_DIP = 20;
-    // The height of a window which has not in DIP.
-    public static final int DECOR_SHADOW_UNFOCUSED_HEIGHT_IN_DIP = 5;
 
     private static final int SCRIM_LIGHT = 0xe6ffffff; // 90% white
 
@@ -168,13 +162,6 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
         }
     };
 
-    // Cludge to address b/22668382: Set the shadow size to the maximum so that the layer
-    // size calculation takes the shadow size into account. We set the elevation currently
-    // to max until the first layout command has been executed.
-    private boolean mAllowUpdateElevation = false;
-
-    private boolean mElevationAdjustedForStack = false;
-
     // Keeps track of the picture-in-picture mode for the view shadow
     private boolean mIsInPictureInPictureMode;
 
@@ -200,25 +187,7 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
     private boolean mWatchingForMenu;
     private int mDownY;
 
-    ActionMode mPrimaryActionMode;
-    private ActionMode mFloatingActionMode;
-    private ActionBarContextView mPrimaryActionModeView;
-
-    // Paddings loaded from R.attr.actionModeStyle.
-    private int mActionModeViewInternalPaddingLeft;
-    private int mActionModeViewInternalPaddingTop;
-    private int mActionModeViewInternalPaddingRight;
-    private int mActionModeViewInternalPaddingBottom;
-
-    private PopupWindow mPrimaryActionModePopup;
-    private Runnable mShowPrimaryActionModePopup;
-    private ViewTreeObserver.OnPreDrawListener mFloatingToolbarPreDrawListener;
-    private View mFloatingActionModeOriginatingView;
-    private FloatingToolbar mFloatingToolbar;
-    private ObjectAnimator mFadeAnim;
-
-    // View added at runtime to draw under the status bar area
-    private View mStatusGuard;
+    private final ActionModeController mActionModeController;
 
     private final ColorViewState mStatusColorViewState =
             new ColorViewState(STATUS_BAR_COLOR_VIEW_ATTRIBUTES);
@@ -303,6 +272,8 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
     DecorView(Context context, int featureId, PhoneWindow window,
             WindowManager.LayoutParams params) {
         super(context);
+        mActionModeController = new ActionModeController(this, context, R.id.action_mode_bar_stub);
+
         mFeatureId = featureId;
         mShowInterpolator = AnimationUtils.loadInterpolator(context,
                 android.R.interpolator.linear_out_slow_in);
@@ -315,8 +286,8 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
                 R.bool.config_forceWindowDrawsStatusBarBackground)
                 && params.type != TYPE_INPUT_METHOD
                 && context.getApplicationInfo().targetSdkVersion >= N;
-        mSemiTransparentBarColor = context.getResources().getColor(
-                R.color.system_bar_background_semi_transparent, null /* theme */);
+        mSemiTransparentBarColor = context.getColor(
+                R.color.system_bar_background_semi_transparent);
 
         setWindow(window);
 
@@ -480,16 +451,8 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
     }
 
     public boolean superDispatchKeyEvent(KeyEvent event) {
-        // Give priority to closing action modes if applicable.
-        if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
-            final int action = event.getAction();
-            // Back cancels action modes first.
-            if (mPrimaryActionMode != null) {
-                if (action == KeyEvent.ACTION_UP) {
-                    mPrimaryActionMode.finish();
-                }
-                return true;
-            }
+        if (mActionModeController.dispatchKeyEvent(event)) {
+            return true;
         }
 
         if (super.dispatchKeyEvent(event)) {
@@ -806,11 +769,6 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
             offsetLeftAndRight(mFloatingInsets.left);
         }
 
-        // If the application changed its SystemUI metrics, we might also have to adapt
-        // our shadow elevation.
-        updateElevation();
-        mAllowUpdateElevation = true;
-
         if (changed && mDrawLegacyNavigationBarBackground) {
             getViewRootImpl().requestInvalidateRootRenderNode();
         }
@@ -881,7 +839,7 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
     @Override
     public ActionMode startActionModeForChild(
             View child, ActionMode.Callback callback, int type) {
-        return startActionMode(child, callback, type);
+        return mActionModeController.startActionMode(child, callback, type);
     }
 
     @Override
@@ -891,79 +849,11 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
 
     @Override
     public ActionMode startActionMode(ActionMode.Callback callback, int type) {
-        return startActionMode(this, callback, type);
+        return mActionModeController.startActionMode(this, callback, type);
     }
 
-    private ActionMode startActionMode(
-            View originatingView, ActionMode.Callback callback, int type) {
-        ActionMode.Callback2 wrappedCallback = new ActionModeCallback2Wrapper(callback);
-        ActionMode mode = null;
-        if (mWindow.getCallback() != null && !mWindow.isDestroyed()) {
-            try {
-                mode = mWindow.getCallback().onWindowStartingActionMode(wrappedCallback, type);
-            } catch (AbstractMethodError ame) {
-                // Older apps might not implement the typed version of this method.
-                if (type == ActionMode.TYPE_PRIMARY) {
-                    try {
-                        mode = mWindow.getCallback().onWindowStartingActionMode(
-                                wrappedCallback);
-                    } catch (AbstractMethodError ame2) {
-                        // Older apps might not implement this callback method at all.
-                    }
-                }
-            }
-        }
-        if (mode != null) {
-            if (mode.getType() == ActionMode.TYPE_PRIMARY) {
-                cleanupPrimaryActionMode();
-                mPrimaryActionMode = mode;
-            } else if (mode.getType() == ActionMode.TYPE_FLOATING) {
-                if (mFloatingActionMode != null) {
-                    mFloatingActionMode.finish();
-                }
-                mFloatingActionMode = mode;
-            }
-        } else {
-            mode = createActionMode(type, wrappedCallback, originatingView);
-            if (mode != null && wrappedCallback.onCreateActionMode(mode, mode.getMenu())) {
-                setHandledActionMode(mode);
-            } else {
-                mode = null;
-            }
-        }
-        if (mode != null && mWindow.getCallback() != null && !mWindow.isDestroyed()) {
-            try {
-                mWindow.getCallback().onActionModeStarted(mode);
-            } catch (AbstractMethodError ame) {
-                // Older apps might not implement this callback method.
-            }
-        }
-        return mode;
-    }
-
-    private void cleanupPrimaryActionMode() {
-        if (mPrimaryActionMode != null) {
-            mPrimaryActionMode.finish();
-            mPrimaryActionMode = null;
-        }
-        if (mPrimaryActionModeView != null) {
-            mPrimaryActionModeView.killMode();
-        }
-    }
-
-    private void cleanupFloatingActionModeViews() {
-        if (mFloatingToolbar != null) {
-            mFloatingToolbar.dismiss();
-            mFloatingToolbar = null;
-        }
-        if (mFloatingActionModeOriginatingView != null) {
-            if (mFloatingToolbarPreDrawListener != null) {
-                mFloatingActionModeOriginatingView.getViewTreeObserver()
-                    .removeOnPreDrawListener(mFloatingToolbarPreDrawListener);
-                mFloatingToolbarPreDrawListener = null;
-            }
-            mFloatingActionModeOriginatingView = null;
-        }
+    protected boolean hasPrimaryActionMode() {
+        return mActionModeController.hasPrimaryActionMode();
     }
 
     void startChanging() {
@@ -1028,11 +918,6 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
     @Override
     public void onWindowSystemUiVisibilityChanged(int visible) {
         updateColorViews(null /* insets */, true /* animate */);
-
-        if (!Flags.actionModeEdgeToEdge()
-                && mStatusGuard != null && mStatusGuard.getVisibility() == VISIBLE) {
-            updateStatusGuardColor();
-        }
     }
 
     @Override
@@ -1067,7 +952,7 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
         }
         mFrameOffsets.set(insets.getSystemWindowInsetsAsRect());
         insets = updateColorViews(insets, true /* animate */);
-        insets = updateActionModeInsets(insets);
+        insets = mActionModeController.updateActionModeInsets(insets);
         if (getForeground() != null) {
             drawableChanged();
         }
@@ -1191,8 +1076,7 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
                     viewRoot.requestInvalidateRootRenderNode();
                 }
             }
-            if (android.view.accessibility.Flags.forceInvertColor()
-                    && mNavigationColorViewState.view != null) {
+            if (mNavigationColorViewState.view != null) {
                 mNavigationColorViewState.view.setUsageHint(
                         RenderNode.USAGE_NAVIGATION_BAR_BACKGROUND);
             }
@@ -1265,16 +1149,13 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
         final boolean hideCaptionBar = fullscreen
                 || (requestedVisibleTypes & WindowInsets.Type.captionBar()) == 0;
         final boolean consumingCaptionBar =
-                ENABLE_CAPTION_COMPAT_INSET_FORCE_CONSUMPTION.isTrue()
-                        && ((mLastForceConsumingTypes & WindowInsets.Type.captionBar()) != 0
+                ((mLastForceConsumingTypes & WindowInsets.Type.captionBar()) != 0
                         && hideCaptionBar);
 
         final boolean isOpaqueCaptionBar = customizableWindowHeaders()
                 && (appearance & APPEARANCE_TRANSPARENT_CAPTION_BAR_BACKGROUND) == 0;
-        final boolean consumingOpaqueCaptionBar =
-                ENABLE_CAPTION_COMPAT_INSET_FORCE_CONSUMPTION_ALWAYS.isTrue()
-                        && mLastForceConsumingOpaqueCaptionBar
-                        && isOpaqueCaptionBar;
+        final boolean consumingOpaqueCaptionBar = mLastForceConsumingOpaqueCaptionBar
+                && isOpaqueCaptionBar;
 
         if (consumingCaptionBar || consumingOpaqueCaptionBar) {
             consumingTypes |= WindowInsets.Type.captionBar();
@@ -1624,134 +1505,7 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
         }
     }
 
-    private WindowInsets updateActionModeInsets(WindowInsets insets) {
-        boolean showStatusGuard = false;
-        // Show the status guard when the non-overlay contextual action bar is showing
-        if (mPrimaryActionModeView != null) {
-            if (mPrimaryActionModeView.getLayoutParams() instanceof MarginLayoutParams) {
-                // Insets are magic!
-                final MarginLayoutParams mlp = (MarginLayoutParams)
-                        mPrimaryActionModeView.getLayoutParams();
-                boolean mlpChanged = false;
-                if (mPrimaryActionModeView.isShown()) {
-                    if (mTempRect == null) {
-                        mTempRect = new Rect();
-                    }
-                    final Rect rect = mTempRect;
 
-                    // Apply the insets that have not been applied by the contentParent yet.
-                    final WindowInsets innerInsets =
-                            mWindow.mContentParent.computeSystemWindowInsets(insets, rect);
-                    final boolean consumesSystemWindowInsetsTop;
-                    if (Flags.actionModeEdgeToEdge()) {
-                        final Insets systemWindowInsets = innerInsets.getSystemWindowInsets();
-                        final Insets newMargin = innerInsets.getInsets(
-                                WindowInsets.Type.navigationBars());
-
-                        // Don't extend into navigation bar area so the width can align with status
-                        // bar color view.
-                        if (mlp.leftMargin != newMargin.left
-                                || mlp.rightMargin != newMargin.right) {
-                            mlpChanged = true;
-                            mlp.leftMargin = newMargin.left;
-                            mlp.rightMargin = newMargin.right;
-                        }
-
-                        mPrimaryActionModeView.setPadding(
-                                mActionModeViewInternalPaddingLeft + systemWindowInsets.left
-                                        - newMargin.left,
-                                mActionModeViewInternalPaddingTop + systemWindowInsets.top,
-                                mActionModeViewInternalPaddingRight + systemWindowInsets.right
-                                        - newMargin.right,
-                                mActionModeViewInternalPaddingBottom);
-                        consumesSystemWindowInsetsTop = systemWindowInsets.top > 0;
-                    } else {
-                        int newTopMargin = innerInsets.getSystemWindowInsetTop();
-                        int newLeftMargin = innerInsets.getSystemWindowInsetLeft();
-                        int newRightMargin = innerInsets.getSystemWindowInsetRight();
-
-                        // Must use root window insets for the guard, because the color views
-                        // consume the navigation bar inset if the window does not request
-                        // LAYOUT_HIDE_NAV - but the status guard is attached at the root.
-                        WindowInsets rootInsets = getRootWindowInsets();
-                        int newGuardLeftMargin = rootInsets.getSystemWindowInsetLeft();
-                        int newGuardRightMargin = rootInsets.getSystemWindowInsetRight();
-
-                        if (mlp.topMargin != newTopMargin || mlp.leftMargin != newLeftMargin
-                                || mlp.rightMargin != newRightMargin) {
-                            mlpChanged = true;
-                            mlp.topMargin = newTopMargin;
-                            mlp.leftMargin = newLeftMargin;
-                            mlp.rightMargin = newRightMargin;
-                        }
-
-                        if (newTopMargin > 0 && mStatusGuard == null) {
-                            mStatusGuard = new View(mContext);
-                            mStatusGuard.setVisibility(GONE);
-                            final LayoutParams lp = new LayoutParams(MATCH_PARENT,
-                                    mlp.topMargin, Gravity.LEFT | Gravity.TOP);
-                            lp.leftMargin = newGuardLeftMargin;
-                            lp.rightMargin = newGuardRightMargin;
-                            addView(mStatusGuard, indexOfChild(mStatusColorViewState.view), lp);
-                        } else if (mStatusGuard != null) {
-                            final LayoutParams lp = (LayoutParams)
-                                    mStatusGuard.getLayoutParams();
-                            if (lp.height != mlp.topMargin || lp.leftMargin != newGuardLeftMargin
-                                    || lp.rightMargin != newGuardRightMargin) {
-                                lp.height = mlp.topMargin;
-                                lp.leftMargin = newGuardLeftMargin;
-                                lp.rightMargin = newGuardRightMargin;
-                                mStatusGuard.setLayoutParams(lp);
-                            }
-                        }
-
-                        // The action mode's theme may differ from the app, so
-                        // always show the status guard above it if we have one.
-                        showStatusGuard = mStatusGuard != null;
-
-                        if (showStatusGuard && mStatusGuard.getVisibility() != VISIBLE) {
-                            // If it wasn't previously shown, the color may be stale
-                            updateStatusGuardColor();
-                        }
-                        consumesSystemWindowInsetsTop = showStatusGuard;
-                    }
-
-                    // We only need to consume the insets if the action
-                    // mode is overlaid on the app content (e.g. it's
-                    // sitting in a FrameLayout, see
-                    // screen_simple_overlay_action_mode.xml).
-                    final boolean nonOverlay = (mWindow.getLocalFeaturesPrivate()
-                            & (1 << Window.FEATURE_ACTION_MODE_OVERLAY)) == 0;
-                    if (nonOverlay && consumesSystemWindowInsetsTop) {
-                        insets = insets.inset(0, insets.getSystemWindowInsetTop(), 0, 0);
-                    }
-                } else {
-                    if (!Flags.actionModeEdgeToEdge()) {
-                        // reset top margin
-                        if (mlp.topMargin != 0 || mlp.leftMargin != 0 || mlp.rightMargin != 0) {
-                            mlpChanged = true;
-                            mlp.topMargin = 0;
-                        }
-                    }
-                }
-                if (mlpChanged) {
-                    mPrimaryActionModeView.setLayoutParams(mlp);
-                }
-            }
-        }
-        if (!Flags.actionModeEdgeToEdge() && mStatusGuard != null) {
-            mStatusGuard.setVisibility(showStatusGuard ? VISIBLE : GONE);
-        }
-        return insets;
-    }
-
-    private void updateStatusGuardColor() {
-        boolean lightStatusBar =
-                (getWindowSystemUiVisibility() & SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) != 0;
-        mStatusGuard.setBackgroundColor(lightStatusBar
-                ? mContext.getColor(R.color.decor_view_status_guard_light)
-                : mContext.getColor(R.color.decor_view_status_guard));
-    }
 
     /**
      * Overrides the view outline when the activity enters picture-in-picture to ensure that it has
@@ -1806,52 +1560,45 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
 
         int opacity = PixelFormat.OPAQUE;
         final WindowConfiguration winConfig = getResources().getConfiguration().windowConfiguration;
-        final boolean renderShadowsInCompositor = mWindow.mRenderShadowsInCompositor;
-        // If we draw shadows in the compositor we don't need to force the surface to be
-        // translucent.
-        if (winConfig.hasWindowShadow() && !renderShadowsInCompositor) {
-            // If the window has a shadow, it must be translucent.
-            opacity = PixelFormat.TRANSLUCENT;
-        } else{
-            // Note: If there is no background, we will assume opaque. The
-            // common case seems to be that an application sets there to be
-            // no background so it can draw everything itself. For that,
-            // we would like to assume OPAQUE and let the app force it to
-            // the slower TRANSLUCENT mode if that is really what it wants.
-            Drawable bg = getBackground();
-            Drawable fg = getForeground();
-            if (bg != null) {
-                if (fg == null) {
-                    opacity = bg.getOpacity();
-                } else if (framePadding.left <= 0 && framePadding.top <= 0
-                        && framePadding.right <= 0 && framePadding.bottom <= 0) {
-                    // If the frame padding is zero, then we can be opaque
-                    // if either the frame -or- the background is opaque.
-                    int fop = fg.getOpacity();
-                    int bop = bg.getOpacity();
-                    if (false)
-                        Log.v(mLogTag, "Background opacity: " + bop + ", Frame opacity: " + fop);
-                    if (fop == PixelFormat.OPAQUE || bop == PixelFormat.OPAQUE) {
-                        opacity = PixelFormat.OPAQUE;
-                    } else if (fop == PixelFormat.UNKNOWN) {
-                        opacity = bop;
-                    } else if (bop == PixelFormat.UNKNOWN) {
-                        opacity = fop;
-                    } else {
-                        opacity = Drawable.resolveOpacity(fop, bop);
-                    }
+
+        // Note: If there is no background, we will assume opaque. The
+        // common case seems to be that an application sets there to be
+        // no background so it can draw everything itself. For that,
+        // we would like to assume OPAQUE and let the app force it to
+        // the slower TRANSLUCENT mode if that is really what it wants.
+        Drawable bg = getBackground();
+        Drawable fg = getForeground();
+        if (bg != null) {
+            if (fg == null) {
+                opacity = bg.getOpacity();
+            } else if (framePadding.left <= 0 && framePadding.top <= 0
+                    && framePadding.right <= 0 && framePadding.bottom <= 0) {
+                // If the frame padding is zero, then we can be opaque
+                // if either the frame -or- the background is opaque.
+                int fop = fg.getOpacity();
+                int bop = bg.getOpacity();
+                if (false)
+                    Log.v(mLogTag, "Background opacity: " + bop + ", Frame opacity: " + fop);
+                if (fop == PixelFormat.OPAQUE || bop == PixelFormat.OPAQUE) {
+                    opacity = PixelFormat.OPAQUE;
+                } else if (fop == PixelFormat.UNKNOWN) {
+                    opacity = bop;
+                } else if (bop == PixelFormat.UNKNOWN) {
+                    opacity = fop;
                 } else {
-                    // For now we have to assume translucent if there is a
-                    // frame with padding... there is no way to tell if the
-                    // frame and background together will draw all pixels.
-                    if (false)
-                        Log.v(mLogTag, "Padding: " + mFramePadding);
-                    opacity = PixelFormat.TRANSLUCENT;
+                    opacity = Drawable.resolveOpacity(fop, bop);
                 }
+            } else {
+                // For now we have to assume translucent if there is a
+                // frame with padding... there is no way to tell if the
+                // frame and background together will draw all pixels.
+                if (false)
+                    Log.v(mLogTag, "Padding: " + mFramePadding);
+                opacity = PixelFormat.TRANSLUCENT;
             }
-            if (false)
-                Log.v(mLogTag, "Background: " + bg + ", Frame: " + fg);
         }
+        if (false)
+            Log.v(mLogTag, "Background: " + bg + ", Frame: " + fg);
 
         if (false)
             Log.v(mLogTag, "Selected default opacity: " + opacity);
@@ -1878,14 +1625,7 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
             cb.onWindowFocusChanged(hasWindowFocus);
         }
 
-        if (mPrimaryActionMode != null) {
-            mPrimaryActionMode.onWindowFocusChanged(hasWindowFocus);
-        }
-        if (mFloatingActionMode != null) {
-            mFloatingActionMode.onWindowFocusChanged(hasWindowFocus);
-        }
-
-        updateElevation();
+        mActionModeController.onWindowFocusChanged(hasWindowFocus);
     }
 
     @Override
@@ -1933,17 +1673,7 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
             mWindow.mDecorContentParent.dismissPopups();
         }
 
-        if (mPrimaryActionModePopup != null) {
-            removeCallbacks(mShowPrimaryActionModePopup);
-            if (mPrimaryActionModePopup.isShowing()) {
-                mPrimaryActionModePopup.dismiss();
-            }
-            mPrimaryActionModePopup = null;
-        }
-        if (mFloatingToolbar != null) {
-            mFloatingToolbar.dismiss();
-            mFloatingToolbar = null;
-        }
+        mActionModeController.onDetachedFromWindow();
 
         removeBackgroundBlurDrawable();
 
@@ -1999,197 +1729,11 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
         return mPendingInsetsController;
     }
 
-    private ActionMode createActionMode(
-            int type, ActionMode.Callback2 callback, View originatingView) {
-        switch (type) {
-            case ActionMode.TYPE_PRIMARY:
-            default:
-                return createStandaloneActionMode(callback);
-            case ActionMode.TYPE_FLOATING:
-                return createFloatingActionMode(originatingView, callback);
-        }
-    }
 
-    private void setHandledActionMode(ActionMode mode) {
-        if (mode.getType() == ActionMode.TYPE_PRIMARY) {
-            setHandledPrimaryActionMode(mode);
-        } else if (mode.getType() == ActionMode.TYPE_FLOATING) {
-            setHandledFloatingActionMode(mode);
-        }
-    }
-
-    private ActionMode createStandaloneActionMode(ActionMode.Callback callback) {
-        endOnGoingFadeAnimation();
-        cleanupPrimaryActionMode();
-        // We want to create new mPrimaryActionModeView in two cases: if there is no existing
-        // instance at all, or if there is one, but it is detached from window. The latter case
-        // might happen when app is resized in multi-window mode and decor view is preserved
-        // along with the main app window. Keeping mPrimaryActionModeView reference doesn't cause
-        // app memory leaks because killMode() is called when the dismiss animation ends and from
-        // cleanupPrimaryActionMode() invocation above.
-        if (mPrimaryActionModeView == null || !mPrimaryActionModeView.isAttachedToWindow()) {
-            if (mWindow.isFloating()) {
-                // Use the action bar theme.
-                final TypedValue outValue = new TypedValue();
-                final Resources.Theme baseTheme = mContext.getTheme();
-                baseTheme.resolveAttribute(R.attr.actionBarTheme, outValue, true);
-
-                final Context actionBarContext;
-                if (outValue.resourceId != 0) {
-                    final Resources.Theme actionBarTheme = mContext.getResources().newTheme();
-                    actionBarTheme.setTo(baseTheme);
-                    actionBarTheme.applyStyle(outValue.resourceId, true);
-
-                    actionBarContext = new ContextThemeWrapper(mContext, 0);
-                    actionBarContext.getTheme().setTo(actionBarTheme);
-                } else {
-                    actionBarContext = mContext;
-                }
-
-                mPrimaryActionModeView = new ActionBarContextView(actionBarContext);
-                initializeActionModeViewInternalPadding();
-                mPrimaryActionModePopup = new PopupWindow(actionBarContext, null,
-                        R.attr.actionModePopupWindowStyle);
-                mPrimaryActionModePopup.setWindowLayoutType(
-                        WindowManager.LayoutParams.TYPE_APPLICATION);
-                mPrimaryActionModePopup.setContentView(mPrimaryActionModeView);
-                mPrimaryActionModePopup.setWidth(MATCH_PARENT);
-
-                actionBarContext.getTheme().resolveAttribute(
-                        R.attr.actionBarSize, outValue, true);
-                final int height = TypedValue.complexToDimensionPixelSize(outValue.data,
-                        actionBarContext.getResources().getDisplayMetrics());
-                mPrimaryActionModeView.setContentHeight(height);
-                mPrimaryActionModePopup.setHeight(WRAP_CONTENT);
-                mShowPrimaryActionModePopup = new Runnable() {
-                    public void run() {
-                        mPrimaryActionModePopup.showAtLocation(
-                                mPrimaryActionModeView.getApplicationWindowToken(),
-                                Gravity.TOP | Gravity.FILL_HORIZONTAL, 0, 0);
-                        endOnGoingFadeAnimation();
-
-                        if (shouldAnimatePrimaryActionModeView()) {
-                            mFadeAnim = ObjectAnimator.ofFloat(mPrimaryActionModeView, View.ALPHA,
-                                    0f, 1f);
-                            mFadeAnim.addListener(new AnimatorListenerAdapter() {
-                                @Override
-                                public void onAnimationStart(Animator animation) {
-                                    mPrimaryActionModeView.setVisibility(VISIBLE);
-                                }
-
-                                @Override
-                                public void onAnimationEnd(Animator animation) {
-                                    mPrimaryActionModeView.setAlpha(1f);
-                                    mFadeAnim = null;
-                                }
-                            });
-                            mFadeAnim.start();
-                        } else {
-                            mPrimaryActionModeView.setAlpha(1f);
-                            mPrimaryActionModeView.setVisibility(VISIBLE);
-                        }
-                    }
-                };
-            } else {
-                ViewStub stub = findViewById(R.id.action_mode_bar_stub);
-                if (stub != null) {
-                    mPrimaryActionModeView = (ActionBarContextView) stub.inflate();
-                    initializeActionModeViewInternalPadding();
-                    mPrimaryActionModePopup = null;
-                }
-            }
-        }
-        if (mPrimaryActionModeView != null) {
-            mPrimaryActionModeView.killMode();
-            ActionMode mode = new StandaloneActionMode(
-                    mPrimaryActionModeView.getContext(), mPrimaryActionModeView,
-                    callback, mPrimaryActionModePopup == null);
-            return mode;
-        }
-        return null;
-    }
-
-    private void initializeActionModeViewInternalPadding() {
-        mActionModeViewInternalPaddingLeft = mPrimaryActionModeView.getPaddingLeft();
-        mActionModeViewInternalPaddingTop = mPrimaryActionModeView.getPaddingTop();
-        mActionModeViewInternalPaddingRight = mPrimaryActionModeView.getPaddingRight();
-        mActionModeViewInternalPaddingBottom = mPrimaryActionModeView.getPaddingBottom();
-    }
-
-    private void endOnGoingFadeAnimation() {
-        if (mFadeAnim != null) {
-            mFadeAnim.end();
-        }
-    }
-
-    private void setHandledPrimaryActionMode(ActionMode mode) {
-        endOnGoingFadeAnimation();
-        mPrimaryActionMode = mode;
-        mPrimaryActionMode.invalidate();
-        mPrimaryActionModeView.initForMode(mPrimaryActionMode);
-        if (mPrimaryActionModePopup != null) {
-            post(mShowPrimaryActionModePopup);
-        } else {
-            if (shouldAnimatePrimaryActionModeView()) {
-                mFadeAnim = ObjectAnimator.ofFloat(mPrimaryActionModeView, View.ALPHA, 0f, 1f);
-                mFadeAnim.addListener(new AnimatorListenerAdapter() {
-                    @Override
-                    public void onAnimationStart(Animator animation) {
-                        mPrimaryActionModeView.setVisibility(View.VISIBLE);
-                    }
-
-                    @Override
-                    public void onAnimationEnd(Animator animation) {
-                        mPrimaryActionModeView.setAlpha(1f);
-                        mFadeAnim = null;
-                    }
-                });
-                mFadeAnim.start();
-            } else {
-                mPrimaryActionModeView.setAlpha(1f);
-                mPrimaryActionModeView.setVisibility(View.VISIBLE);
-            }
-        }
-        mPrimaryActionModeView.sendAccessibilityEvent(
-                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
-    }
-
-    boolean shouldAnimatePrimaryActionModeView() {
-        // We only to animate the action mode in if the decor has already been laid out.
-        // If it hasn't been laid out, it hasn't been drawn to screen yet.
-        return isLaidOut();
-    }
-
-    private ActionMode createFloatingActionMode(
-            View originatingView, ActionMode.Callback2 callback) {
-        if (mFloatingActionMode != null) {
-            mFloatingActionMode.finish();
-        }
-        cleanupFloatingActionModeViews();
-        mFloatingToolbar = new FloatingToolbar(mWindow);
-        final FloatingActionMode mode =
-                new FloatingActionMode(mContext, callback, originatingView, mFloatingToolbar);
-        mFloatingActionModeOriginatingView = originatingView;
-        mFloatingToolbarPreDrawListener =
-            new ViewTreeObserver.OnPreDrawListener() {
-                @Override
-                public boolean onPreDraw() {
-                    mode.updateViewLocationInWindow();
-                    return true;
-                }
-            };
-        return mode;
-    }
-
-    private void setHandledFloatingActionMode(ActionMode mode) {
-        mFloatingActionMode = mode;
-        mFloatingActionMode.invalidate();  // Will show the floating toolbar if necessary.
-        mFloatingActionModeOriginatingView.getViewTreeObserver()
-            .addOnPreDrawListener(mFloatingToolbarPreDrawListener);
-    }
 
     void setWindow(PhoneWindow phoneWindow) {
         mWindow = phoneWindow;
+        mActionModeController.setWindow(phoneWindow);
         Context context = getContext();
         if (context instanceof DecorContext) {
             DecorContext decorContext = (DecorContext) context;
@@ -2212,8 +1756,6 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
     @Override
     protected void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-
-        initializeElevation();
 
         ViewRootImpl viewRootImpl = getViewRootImpl();
         if (viewRootImpl != null) {
@@ -2245,26 +1787,19 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
         // Put it below the color views.
         addView(root, 0, new ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT));
         mContentRoot = (ViewGroup) root;
-        initializeElevation();
     }
 
     void clearContentView() {
         for (int i = getChildCount() - 1; i >= 0; i--) {
             View v = getChildAt(i);
-            if (v != mStatusColorViewState.view && v != mNavigationColorViewState.view
-                    && (Flags.actionModeEdgeToEdge() || v != mStatusGuard)) {
+            if (v != mStatusColorViewState.view && v != mNavigationColorViewState.view) {
                 removeViewAt(i);
             }
         }
     }
 
     @Override
-    public void onWindowSizeIsChanging(Rect newBounds, boolean fullscreen, Rect systemInsets,
-            Rect stableInsets) {}
-
-    @Override
-    public void onWindowDragResizeStart(Rect initialBounds, boolean fullscreen, Rect systemInsets,
-            Rect stableInsets) {
+    public void onWindowDragResizeStart() {
         if (mWindow.isDestroyed()) {
             // If the owner's window is gone, we should not be able to come here anymore.
             return;
@@ -2309,52 +1844,6 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
         }
         canvas.drawRect(v.getLeft(), v.getTop(), v.getRight(), v.getBottom(),
                 mLegacyNavigationBarBackgroundPaint);
-    }
-
-    /**
-     * The elevation gets set for the first time and the framework needs to be informed that
-     * the surface layer gets created with the shadow size in mind.
-     */
-    private void initializeElevation() {
-        // TODO(skuhne): Call setMaxElevation here accordingly after b/22668382 got fixed.
-        mAllowUpdateElevation = false;
-        updateElevation();
-    }
-
-    private void updateElevation() {
-        final int windowingMode =
-                getResources().getConfiguration().windowConfiguration.getWindowingMode();
-        final boolean renderShadowsInCompositor = mWindow.mRenderShadowsInCompositor;
-        // If rendering shadows in the compositor, don't set an elevation on the view
-        if (renderShadowsInCompositor) {
-            return;
-        }
-        float elevation = 0;
-        final boolean wasAdjustedForStack = mElevationAdjustedForStack;
-        // Do not use a shadow when we are in resizing mode (mBackdropFrameRenderer not null)
-        // since the shadow is bound to the content size and not the target size.
-        if (windowingMode == WINDOWING_MODE_FREEFORM) {
-            elevation = hasWindowFocus() ?
-                    DECOR_SHADOW_FOCUSED_HEIGHT_IN_DIP : DECOR_SHADOW_UNFOCUSED_HEIGHT_IN_DIP;
-            // Add a maximum shadow height value to the top level view.
-            // Note that pinned stack doesn't have focus
-            // so maximum shadow height adjustment isn't needed.
-            // TODO(skuhne): Remove this if clause once b/22668382 got fixed.
-            if (!mAllowUpdateElevation) {
-                elevation = DECOR_SHADOW_FOCUSED_HEIGHT_IN_DIP;
-            }
-            // Convert the DP elevation into physical pixels.
-            elevation = dipToPx(elevation);
-            mElevationAdjustedForStack = true;
-        } else {
-            mElevationAdjustedForStack = false;
-        }
-
-        // Don't change the elevation if we didn't previously adjust it for the stack it was in
-        // or it didn't change.
-        if ((wasAdjustedForStack || mElevationAdjustedForStack) && getElevation() != elevation) {
-            mWindow.setElevation(elevation);
-        }
     }
 
     /**
@@ -2508,122 +1997,5 @@ public class DecorView extends FrameLayout implements RootViewSurfaceTaker, Wind
         }
     }
 
-    /**
-     * Clears out internal references when the action mode is destroyed.
-     */
-    private class ActionModeCallback2Wrapper extends ActionMode.Callback2 {
-        private final ActionMode.Callback mWrapped;
 
-        public ActionModeCallback2Wrapper(ActionMode.Callback wrapped) {
-            mWrapped = wrapped;
-        }
-
-        public boolean onCreateActionMode(ActionMode mode, Menu menu) {
-            return mWrapped.onCreateActionMode(mode, menu);
-        }
-
-        public boolean onPrepareActionMode(ActionMode mode, Menu menu) {
-            requestFitSystemWindows();
-            return mWrapped.onPrepareActionMode(mode, menu);
-        }
-
-        public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
-            return mWrapped.onActionItemClicked(mode, item);
-        }
-
-        public void onDestroyActionMode(ActionMode mode) {
-            mWrapped.onDestroyActionMode(mode);
-            final boolean isMncApp = mContext.getApplicationInfo().targetSdkVersion
-                    >= M;
-            final boolean isPrimary;
-            final boolean isFloating;
-            if (isMncApp) {
-                isPrimary = mode == mPrimaryActionMode;
-                isFloating = mode == mFloatingActionMode;
-                if (!isPrimary && mode.getType() == ActionMode.TYPE_PRIMARY) {
-                    Log.e(mLogTag, "Destroying unexpected ActionMode instance of TYPE_PRIMARY; "
-                            + mode + " was not the current primary action mode! Expected "
-                            + mPrimaryActionMode);
-                }
-                if (!isFloating && mode.getType() == ActionMode.TYPE_FLOATING) {
-                    Log.e(mLogTag, "Destroying unexpected ActionMode instance of TYPE_FLOATING; "
-                            + mode + " was not the current floating action mode! Expected "
-                            + mFloatingActionMode);
-                }
-            } else {
-                isPrimary = mode.getType() == ActionMode.TYPE_PRIMARY;
-                isFloating = mode.getType() == ActionMode.TYPE_FLOATING;
-            }
-            if (isPrimary) {
-                if (mPrimaryActionModePopup != null) {
-                    removeCallbacks(mShowPrimaryActionModePopup);
-                }
-                if (mPrimaryActionModeView != null) {
-                    endOnGoingFadeAnimation();
-                    // Store action mode view reference, so we can access it safely when animation
-                    // ends. mPrimaryActionModePopup is set together with mPrimaryActionModeView,
-                    // so no need to store reference to it in separate variable.
-                    final ActionBarContextView lastActionModeView = mPrimaryActionModeView;
-                    mFadeAnim = ObjectAnimator.ofFloat(mPrimaryActionModeView, View.ALPHA,
-                            1f, 0f);
-                    mFadeAnim.addListener(new Animator.AnimatorListener() {
-
-                                @Override
-                                public void onAnimationStart(Animator animation) {
-
-                                }
-
-                                @Override
-                                public void onAnimationEnd(Animator animation) {
-                                    // If mPrimaryActionModeView has changed - it means that we've
-                                    // cleared the content while preserving decor view. We don't
-                                    // want to change the state of new instances accidentally here.
-                                    if (lastActionModeView == mPrimaryActionModeView) {
-                                        lastActionModeView.setVisibility(GONE);
-                                        if (mPrimaryActionModePopup != null) {
-                                            mPrimaryActionModePopup.dismiss();
-                                        }
-                                        lastActionModeView.killMode();
-                                        mFadeAnim = null;
-                                        requestApplyInsets();
-                                    }
-                                }
-
-                                @Override
-                                public void onAnimationCancel(Animator animation) {
-
-                                }
-
-                                @Override
-                                public void onAnimationRepeat(Animator animation) {
-
-                                }
-                            });
-                    mFadeAnim.start();
-                }
-
-                mPrimaryActionMode = null;
-            } else if (isFloating) {
-                cleanupFloatingActionModeViews();
-                mFloatingActionMode = null;
-            }
-            if (mWindow.getCallback() != null && !mWindow.isDestroyed()) {
-                try {
-                    mWindow.getCallback().onActionModeFinished(mode);
-                } catch (AbstractMethodError ame) {
-                    // Older apps might not implement this callback method.
-                }
-            }
-            requestFitSystemWindows();
-        }
-
-        @Override
-        public void onGetContentRect(ActionMode mode, View view, Rect outRect) {
-            if (mWrapped instanceof ActionMode.Callback2) {
-                ((ActionMode.Callback2) mWrapped).onGetContentRect(mode, view, outRect);
-            } else {
-                super.onGetContentRect(mode, view, outRect);
-            }
-        }
-    }
 }

@@ -20,6 +20,7 @@ import static android.permission.flags.Flags.FLAG_SHOULD_REGISTER_ATTRIBUTION_SO
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -57,7 +58,7 @@ public final class ContextParams {
     private final @NonNull Set<String> mRenouncedPermissions;
     private final boolean mShouldRegisterAttributionSource;
 
-    /** {@hide} */
+    @Hide
     public static final ContextParams EMPTY = new ContextParams.Builder().build();
 
     private ContextParams(@Nullable String attributionTag,
@@ -81,7 +82,6 @@ public final class ContextParams {
 
     /**
      * @return The set of permissions to treat as renounced.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.RENOUNCE_PERMISSIONS)
@@ -89,7 +89,7 @@ public final class ContextParams {
         return mRenouncedPermissions;
     }
 
-    /** @hide */
+    @Hide
     public boolean isRenouncedPermission(@NonNull String permission) {
         return mRenouncedPermissions.contains(permission);
     }
@@ -213,7 +213,6 @@ public final class ContextParams {
          * @param renouncedPermissions The set of permissions to treat as
          *            renounced, which is as if not granted.
          * @return This builder.
-         * @hide
          */
         @SystemApi
         @RequiresPermission(android.Manifest.permission.RENOUNCE_PERMISSIONS)

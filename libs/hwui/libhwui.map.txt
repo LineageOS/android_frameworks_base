@@ -60,7 +60,7 @@ LIBHWUI_PLATFORM {
       android::ImageDecoder::*;
       android::uirenderer::DataSpaceToColorSpace*;
       android::uirenderer::ColorSpaceToADataSpace*;
-      getMimeType*;
+      android::getMimeType*;
       SkAndroidCodec::*;
       SkCodec::MakeFromStream*;
       SkColorInfo::*;
@@ -68,6 +68,7 @@ LIBHWUI_PLATFORM {
       SkImageInfo::*;
       SkMemoryStream::SkMemoryStream*;
       android::uirenderer::logBitmapDecode*;
+      android::MinikinFontSkiaFactory::init*;
     };
   local:
     *;

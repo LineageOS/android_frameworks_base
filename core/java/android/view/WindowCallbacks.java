@@ -16,44 +16,22 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.graphics.RecordingCanvas;
-import android.graphics.Rect;
 
 /**
  * These callbacks are used to communicate window configuration changes while the user is performing
  * window changes.
  * Note: Note that at the time of onWindowDragResizeStart the content size isn't known. A consumer
  * should therfore not draw anything before the additional onContentDraw call has arrived.
- * @hide
  */
+@Hide
 public interface WindowCallbacks {
 
     /**
-     * Called by the system when the window got changed by the user, before the layouter got called.
-     * It also gets called when the insets changed, or when the window switched between a fullscreen
-     * layout or a non-fullscreen layout. It can be used to perform a "quick and dirty" resize which
-     * should never take more then 4ms to complete.
-     *
-     * <p>At the time the layouting has not happened yet.
-     *
-     * @param newBounds The new window frame bounds.
-     * @param fullscreen Whether the window is currently drawing in fullscreen.
-     * @param systemInsets The current visible system insets for the window.
-     * @param stableInsets The stable insets for the window.
-     */
-    void onWindowSizeIsChanging(Rect newBounds, boolean fullscreen, Rect systemInsets,
-            Rect stableInsets);
-
-    /**
      * Called when a drag resize starts.
-     *
-     * @param initialBounds The initial bounds where the window will be.
-     * @param fullscreen Whether the window is currently drawing in fullscreen.
-     * @param systemInsets The current visible system insets for the window.
-     * @param stableInsets The stable insets for the window.
      */
-    void onWindowDragResizeStart(Rect initialBounds, boolean fullscreen, Rect systemInsets,
-            Rect stableInsets);
+    void onWindowDragResizeStart();
 
     /**
      * Called when a drag resize ends.

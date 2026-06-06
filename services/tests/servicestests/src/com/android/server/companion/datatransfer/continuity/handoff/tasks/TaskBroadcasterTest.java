@@ -1,0 +1,102 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.companion.datatransfer.continuity.handoff.tasks;
+
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import android.os.RemoteException;
+import android.platform.test.annotations.Presubmit;
+
+import com.android.server.companion.datatransfer.continuity.TaskContinuityTest;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.HandoffOptions;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.RemoteTaskInfo;
+import com.android.server.companion.datatransfer.continuity.handoff.messages.TaskStackBroadcastMessage;
+import com.android.server.companion.datatransfer.continuity.messages.TaskContinuityMessage;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.mockito.Mock;
+
+import java.util.List;
+
+@Presubmit
+public class TaskBroadcasterTest extends TaskContinuityTest {
+
+    private TaskBroadcaster mTaskBroadcaster;
+
+    @Mock private LocalTaskStore mMockLocalTaskStore;
+
+    @Before
+    public void setUp() {
+        mTaskBroadcaster = new TaskBroadcaster(mMockTaskContinuityMessenger, mMockLocalTaskStore);
+    }
+
+    @Test
+    public void testOnDeviceConnected_sendsMessageToDevice() throws RemoteException {
+        List<RemoteTaskInfo> tasks = List.of(
+                new RemoteTaskInfo(1, "com.example.app1", true, 100, new HandoffOptions(true, true)),
+                new RemoteTaskInfo(2, "com.example.app3", true, 100, new HandoffOptions(true, false))
+        );
+        when(mMockLocalTaskStore.getLocalTasks()).thenReturn(tasks);
+
+        mTaskBroadcaster.onDeviceConnected();
+
+        verify(mMockTaskContinuityMessenger, times(1))
+                .sendMessage(eq(createExpectedTaskContinuityMessage(tasks)));
+    }
+
+    @Test
+    public void testOnTaskStackChanged_sendsMessageToDevice() throws RemoteException {
+        List<RemoteTaskInfo> tasks = List.of(
+                new RemoteTaskInfo(1, "com.example.app1", true, 100, new HandoffOptions(true, true))
+        );
+        when(mMockLocalTaskStore.getLocalTasks()).thenReturn(tasks);
+
+        mTaskBroadcaster.onTaskStackChanged();
+
+        verify(mMockTaskContinuityMessenger, times(1))
+                .sendMessage(eq(createExpectedTaskContinuityMessage(tasks)));
+    }
+
+    @Test
+    public void testOnHandoffEnabledChanged_sendTaskStackBroadcastMessage() throws RemoteException {
+        List<RemoteTaskInfo> tasks = List.of(
+                new RemoteTaskInfo(1, "com.example.app1", true, 100, new HandoffOptions(true, true))
+        );
+        when(mMockLocalTaskStore.getLocalTasks()).thenReturn(tasks);
+
+        mTaskBroadcaster.onHandoffEnabledChanged(100, true);
+
+        verify(mMockTaskContinuityMessenger, times(1))
+                .sendMessage(eq(createExpectedTaskContinuityMessage(tasks)));
+    }
+
+    private TaskContinuityMessage createExpectedTaskContinuityMessage(List<RemoteTaskInfo> tasks) {
+        TaskStackBroadcastMessage.Builder taskStackBroadcastMessageBuilder =
+                new TaskStackBroadcastMessage.Builder();
+        for (RemoteTaskInfo task : tasks) {
+            taskStackBroadcastMessageBuilder.addRemoteTask(task);
+        }
+
+        return new TaskContinuityMessage.Builder()
+                .setTaskStackBroadcastMessage(taskStackBroadcastMessageBuilder.build())
+                .build();
+    }
+}

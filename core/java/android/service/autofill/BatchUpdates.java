@@ -18,6 +18,7 @@ package android.service.autofill;
 
 import static android.view.autofill.Helper.sDebug;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -55,13 +56,13 @@ public final class BatchUpdates implements Parcelable {
         mUpdates = builder.mUpdates;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public ArrayList<Pair<Integer, InternalTransformation>> getTransformations() {
         return mTransformations;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public RemoteViews getUpdates() {
         return mUpdates;

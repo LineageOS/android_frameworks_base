@@ -25,17 +25,26 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import com.android.settingslib.flags.Flags.enableFocusRingsReadOnly
 import com.android.settingslib.spa.framework.theme.SettingsRadius
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 import com.android.settingslib.spa.framework.theme.SettingsTheme
 import com.android.settingslib.spa.widget.preference.Preference
 import com.android.settingslib.spa.widget.preference.PreferenceModel
+
+/**
+ * CompositionLocal data container to pass down layout card corner shapes (top-rounded, bottom-rounded)
+ * to allow the native ripple indication engine to curve focus ring strokes smoothly.
+ */
+val LocalCategoryItemShape = compositionLocalOf<Shape?> { null }
 
 /**
  * A container that is used to group items with lazy loading.
@@ -103,7 +112,13 @@ fun LazyCategory(
             val bottomRadius = if (isLastInGroup) SettingsRadius.large2 else SettingsRadius.none
             val shape = RoundedCornerShape(topRadius, topRadius, bottomRadius, bottomRadius)
             Box(modifier = Modifier.clip(shape)) {
-                CompositionLocalProvider(LocalIsInCategory provides true) { content(index) }
+                val providers = buildList {
+                    add(LocalIsInCategory provides true)
+                    if (enableFocusRingsReadOnly()) {
+                        add(LocalCategoryItemShape provides shape)
+                    }
+                }
+                CompositionLocalProvider(*providers.toTypedArray()) { content(index) }
             }
         }
 

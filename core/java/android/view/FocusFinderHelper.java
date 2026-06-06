@@ -16,12 +16,13 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.graphics.Rect;
 
 /**
  * A helper class that allows unit tests to access FocusFinder methods.
- * @hide
  */
+@Hide
 public class FocusFinderHelper {
     
     private FocusFinder mFocusFinder;

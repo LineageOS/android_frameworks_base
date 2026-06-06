@@ -20,6 +20,7 @@ import static android.content.res.Resources.ID_NULL;
 import static android.system.OsConstants.EINVAL;
 
 import android.annotation.AnyRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -29,7 +30,6 @@ import android.util.TypedValue;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.pm.pkg.component.AconfigFlags;
-import com.android.internal.pm.pkg.parsing.ParsingPackageUtils;
 import com.android.internal.util.XmlUtils;
 
 import dalvik.annotation.optimization.CriticalNative;
@@ -43,9 +43,8 @@ import java.io.Reader;
 
 /**
  * Wrapper around a compiled XML file.
- *
- * {@hide}
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 @RavenwoodKeepWholeClass
 public final class XmlBlock implements AutoCloseable {
@@ -350,7 +349,7 @@ public final class XmlBlock implements AutoCloseable {
             if (Flags.layoutReadwriteFlags() && mUsesFeatureFlags && ev == START_TAG) {
                 FlagInfo flag = nativeGetFlagInfo(mParseState);
                 if (flag != null && flag.mNameIndex > 0) {
-                    AconfigFlags flags = ParsingPackageUtils.getAconfigFlags();
+                    AconfigFlags flags = AconfigFlags.getInstance();
                     String flagName = getSequenceString(mStrings.getSequence(flag.mNameIndex));
                     if (flags.skip(/* pkg= */ null, flagName, flag.mNegated)) {
                         int depth = 1;

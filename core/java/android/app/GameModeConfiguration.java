@@ -33,8 +33,6 @@ import com.android.internal.util.Preconditions;
  * <p>
  * Only the game modes that are enabled by OEMs will have an active configuration, whereas game
  * modes opted in by the game will not.
- *
- * @hide
  */
 @Immutable
 @SystemApi
@@ -57,8 +55,6 @@ public final class GameModeConfiguration implements Parcelable {
 
     /**
      * Builder for {@link GameModeConfiguration}.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

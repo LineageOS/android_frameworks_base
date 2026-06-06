@@ -16,10 +16,11 @@
 
 package com.android.systemui.dreams;
 
-import static android.service.dreams.Flags.dreamWakeRedirect;
+import static android.service.dreams.Flags.dreamsSwitcherEdgeSwipeEnabled;
+import static android.service.dreams.Flags.dreamsSwitcherLongPressEnabled;
+import static android.service.dreams.Flags.dreamsSwitcherRightClickEnabled;
 import static android.service.dreams.Flags.dreamsV2;
 
-import static com.android.systemui.Flags.dreamBiometricPromptFixes;
 import static com.android.systemui.Flags.glanceableHubAllowKeyguardWhenDreaming;
 import static com.android.systemui.ambient.touch.TouchSurfaceKt.SURFACE_DREAM;
 import static com.android.systemui.ambient.touch.scrim.dagger.ScrimModule.BOUNCER_SCRIM_CONTROLLER;
@@ -72,17 +73,24 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.dreams.complication.dagger.DreamComplicationComponent;
 import com.android.systemui.dreams.dagger.DreamModule;
 import com.android.systemui.dreams.dagger.DreamOverlayComponent;
+import com.android.systemui.dreams.domain.interactor.DreamInteractor;
+import com.android.systemui.dreams.domain.interactor.DreamOcclusionInteractor;
+import com.android.systemui.dreams.shared.DreamOcclusionRefactor;
+import com.android.systemui.dreams.shared.model.OcclusionReason;
 import com.android.systemui.dreams.touch.DismissTouchHandler;
+import com.android.systemui.dreams.ui.binder.DreamOverlayContainerViewBinder;
+import com.android.systemui.dreams.ui.viewmodel.DreamOverlayContainerViewModel;
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor;
 import com.android.systemui.navigationbar.gestural.domain.GestureInteractor;
 import com.android.systemui.navigationbar.gestural.domain.TaskMatcher;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
-import com.android.systemui.scene.domain.interactor.SceneInteractor;
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor;
 import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.scene.shared.model.Overlays;
 import com.android.systemui.scene.shared.model.Scenes;
 import com.android.systemui.shade.ShadeExpansionChangeEvent;
 import com.android.systemui.touch.TouchInsetManager;
+import com.android.systemui.util.Assert;
 import com.android.systemui.util.concurrency.DelayableExecutor;
 import com.android.systemui.util.kotlin.BooleanFlowOperators;
 
@@ -117,6 +125,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
     // The Executor ensures actions and ui updates happen on the same thread.
     private final DelayableExecutor mExecutor;
     private final PowerInteractor mPowerInteractor;
+    private final DreamOverlayContainerViewModel.Factory mDreamOverlayContainerViewModelFactory;
     // A controller for the dream overlay container view (which contains both the status bar and the
     // content area).
     private DreamOverlayContainerViewController mDreamOverlayContainerViewController;
@@ -134,8 +143,18 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
     // A reference to the {@link Window} used to hold the dream overlay.
     private Window mWindow;
 
-    // True if a dream has bound to the service and dream overlay service has started.
+    /**
+     * True if a dream has bound to the service and dream overlay service has started. Does not
+     * immediately flip to false in {@link #onEndDream()}, waits until the overlay service state is
+     * reset.
+     */
     private boolean mStarted = false;
+
+    /**
+     * True if the connected dream has been ended from {@link #onEndDream()} and has not fully
+     * started yet.
+     */
+    private boolean mEnded = false;
 
     // True if the service has been destroyed.
     private boolean mDestroyed = false;
@@ -162,6 +181,11 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
      * request authentication for a sensitive action.
      */
     private boolean mBiometricPromptShowing = false;
+
+    /**
+     * Whether the dream is occluded by other SystemUI components, such as the bouncer or dialogs.
+     */
+    private boolean mIsOccluded = false;
 
     private final DreamComplicationComponent.Factory mDreamComplicationComponentFactory;
     private final ComplicationComponent.Factory mComplicationComponentFactory;
@@ -190,7 +214,7 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
 
     private TouchMonitor mTouchMonitor;
 
-    private final SceneInteractor mSceneInteractor;
+    private final LegacySceneInteractor mLegacySceneInteractor;
     private final CommunalInteractor mCommunalInteractor;
     private final CommunalSettingsInteractor mCommunalSettingsInteractor;
 
@@ -256,6 +280,8 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
     private final Consumer<Boolean> mBiometricPromptShowingConsumer =
             showing -> dreamScopedExecute(() -> updateBiometricPromptShowingLocked(showing),
             "update biometric prompt showing");
+
+    private boolean mDreamSwitcherDialogShowing;
 
     /**
      * {@link ResetHandler} protects resetting {@link DreamOverlayService} by making sure reset
@@ -381,6 +407,8 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
     private final DreamOverlayStateController mStateController;
 
     private final GestureInteractor mGestureInteractor;
+    private final DreamInteractor mDreamInteractor;
+    private final DreamOcclusionInteractor mDreamOcclusionInteractor;
 
     @VisibleForTesting
     public enum DreamOverlayEvent implements UiEventLogger.UiEventEnum {
@@ -417,20 +445,23 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
             CommunalInteractor communalInteractor,
             PromptCredentialInteractor promptCredentialInteractor,
             CommunalSettingsInteractor communalSettingsInteractor,
-            SceneInteractor sceneInteractor,
+            LegacySceneInteractor sceneInteractor,
             SystemDialogsCloser systemDialogsCloser,
             UiEventLogger uiEventLogger,
             @Named(DREAM_TOUCH_INSET_MANAGER) TouchInsetManager touchInsetManager,
             @Nullable @Named(DreamModule.LOW_LIGHT_DREAM_SERVICE)
-            ComponentName lowLightDreamComponent,
+                    ComponentName lowLightDreamComponent,
             @Nullable @Named(HOME_CONTROL_PANEL_DREAM_COMPONENT)
-            ComponentName homeControlPanelDreamComponent,
+                    ComponentName homeControlPanelDreamComponent,
             DreamOverlayCallbackController dreamOverlayCallbackController,
             KeyguardInteractor keyguardInteractor,
             GestureInteractor gestureInteractor,
+            DreamInteractor dreamInteractor,
             WakeGestureMonitor wakeGestureMonitor,
             PowerInteractor powerInteractor,
-            @Named(DREAM_OVERLAY_WINDOW_TITLE) String windowTitle) {
+            @Named(DREAM_OVERLAY_WINDOW_TITLE) String windowTitle,
+            DreamOverlayContainerViewModel.Factory dreamOverlayContainerViewModelFactory,
+            DreamOcclusionInteractor dreamOcclusionInteractor) {
         super(executor);
         mContext = context;
         mExecutor = executor;
@@ -447,39 +478,59 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         mWindowTitle = windowTitle;
         mCommunalInteractor = communalInteractor;
         mCommunalSettingsInteractor = communalSettingsInteractor;
-        mSceneInteractor = sceneInteractor;
+        mLegacySceneInteractor = sceneInteractor;
         mSystemDialogsCloser = systemDialogsCloser;
         mGestureInteractor = gestureInteractor;
+        mDreamInteractor = dreamInteractor;
         mDreamOverlayComponentFactory = dreamOverlayComponentFactory;
+        mDreamOcclusionInteractor = dreamOcclusionInteractor;
         mAmbientTouchComponentFactory = ambientTouchComponentFactory;
         mTouchInsetManager = touchInsetManager;
         mLifecycleOwner = lifecycleOwner;
         mLifecycleRegistry = lifecycleOwner.getRegistry();
         mPowerInteractor = powerInteractor;
+        mDreamOverlayContainerViewModelFactory = dreamOverlayContainerViewModelFactory;
 
-        mExecutor.execute(() -> setLifecycleStateLocked(Lifecycle.State.CREATED));
+        setLifecycleStateLocked(Lifecycle.State.CREATED);
 
         mFlows.add(collectFlow(getLifecycle(), mCommunalInteractor.isCommunalAvailable(),
                 mIsCommunalAvailableCallback));
-        mFlows.add(collectFlow(getLifecycle(), communalInteractor.isCommunalVisible(),
-                mCommunalVisibleConsumer));
-        if (SceneContainerFlag.isEnabled()) {
-            mFlows.add(collectFlow(getLifecycle(), sceneInteractor.getCurrentOverlays(),
-                    mCurrentOverlaysConsumer));
-        } else {
-            mFlows.add(collectFlow(getLifecycle(), BooleanFlowOperators.anyOf(
-                    keyguardInteractor.primaryBouncerShowing,
-                    keyguardInteractor.getAlternateBouncerShowing()),
-                    mBouncerShowingConsumer));
+
+        if (!DreamOcclusionRefactor.isEnabled()) {
+            mFlows.add(
+                    collectFlow(
+                            getLifecycle(),
+                            communalInteractor.isCommunalVisible(),
+                            mCommunalVisibleConsumer));
+            if (SceneContainerFlag.isEnabled()) {
+                mFlows.add(
+                        collectFlow(
+                                getLifecycle(),
+                                sceneInteractor.getCurrentOverlays(),
+                                mCurrentOverlaysConsumer));
+            } else {
+                mFlows.add(
+                        collectFlow(
+                                getLifecycle(),
+                                BooleanFlowOperators.anyOf(
+                                        keyguardInteractor.primaryBouncerShowing,
+                                        keyguardInteractor.getAlternateBouncerShowing()),
+                                mBouncerShowingConsumer));
+            }
+
+            mFlows.add(
+                    collectFlow(
+                            getLifecycle(),
+                            promptCredentialInteractor.isShowing(),
+                            mBiometricPromptShowingConsumer));
         }
 
         if (dreamsV2()) {
-            mFlows.add(collectFlow(getLifecycle(), wakeGestureMonitor.getWakeUpDetected(),
-                    mPickupConsumer));
-        }
-        if (dreamBiometricPromptFixes()) {
-            mFlows.add(collectFlow(getLifecycle(), promptCredentialInteractor.isShowing(),
-                    mBiometricPromptShowingConsumer));
+            mFlows.add(
+                    collectFlow(
+                            getLifecycle(),
+                            wakeGestureMonitor.getWakeUpDetected(),
+                            mPickupConsumer));
         }
     }
 
@@ -508,11 +559,11 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         }
         mFlows.clear();
 
-        mExecutor.execute(() -> {
-            setLifecycleStateLocked(Lifecycle.State.DESTROYED);
-            mDestroyed = true;
-            mResetHandler.reset("destroying");
-        });
+        // onDestroy will run on the main thread so this call is safe.
+        Assert.isMainThread();
+        setLifecycleStateLocked(Lifecycle.State.DESTROYED);
+        mDestroyed = true;
+        mResetHandler.reset("destroying");
 
         mDispatcher.onServicePreSuperOnDestroy();
         super.onDestroy();
@@ -520,17 +571,30 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
 
     @Override
     public void onStartDream(@NonNull WindowManager.LayoutParams layoutParams) {
-        final ComplicationComponent complicationComponent = mComplicationComponentFactory.create(
-                mLifecycleOwner,
-                () -> mExecutor.execute(DreamOverlayService.this::requestExit),
-                new ViewModelStore(), mTouchInsetManager);
+        if (mDestroyed) {
+            Log.e(TAG, "Tried to start dream in destroyed state");
+            return;
+        }
+
+        final ComplicationComponent complicationComponent =
+                mComplicationComponentFactory.create(
+                        mLifecycleOwner,
+                        () ->
+                                dreamScopedExecute(
+                                        DreamOverlayService.this::requestExit,
+                                        "exiting dream from complications"),
+                        new ViewModelStore(),
+                        mTouchInsetManager);
         final DreamComplicationComponent dreamComplicationComponent =
                 mDreamComplicationComponentFactory.create(
                         complicationComponent.getVisibilityController(), mTouchInsetManager);
 
+        final DreamOverlayContainerViewModel viewModel =
+                mDreamOverlayContainerViewModelFactory.create();
+
         final DreamOverlayComponent dreamOverlayComponent = mDreamOverlayComponentFactory.create(
                 mLifecycleOwner, complicationComponent.getComplicationHostViewController(),
-                mTouchInsetManager);
+                mTouchInsetManager, viewModel, viewModel.getSwipeDelegate());
 
         final ArrayList<TouchHandler> touchHandlers = new ArrayList<>(
                 List.of(dreamComplicationComponent.getHideComplicationTouchHandler()));
@@ -543,9 +607,24 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
             touchHandlers.add(new DismissTouchHandler(new DismissTouchHandler.DismissCallback() {
                 @Override
                 public void onDismissed() {
-                    mExecutor.execute(DreamOverlayService.this::requestExit);
+                    dreamScopedExecute(DreamOverlayService.this::requestExit,
+                            "exiting dream from dismiss touch on preview");
                 }
             }));
+        }
+
+        final ComponentName dreamComponent = getDreamComponent();
+
+        if (shouldSupportDreamSwitcher(dreamComponent)) {
+            if (dreamsSwitcherLongPressEnabled()) {
+                touchHandlers.add(dreamOverlayComponent.getLongPressTouchHandler());
+            }
+            if (dreamsSwitcherRightClickEnabled()) {
+                touchHandlers.add(dreamOverlayComponent.getMouseRightClickTouchHandler());
+            }
+            if (dreamsSwitcherEdgeSwipeEnabled()) {
+                touchHandlers.add(dreamOverlayComponent.getEdgeSwipeTouchHandler());
+            }
         }
 
         final AmbientTouchComponent ambientTouchComponent = mAmbientTouchComponentFactory.create(
@@ -554,12 +633,6 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         setLifecycleStateLocked(Lifecycle.State.STARTED);
 
         mUiEventLogger.log(DreamOverlayEvent.DREAM_OVERLAY_ENTER_START);
-
-        if (mDestroyed) {
-            // The task could still be executed after the service has been destroyed. Bail if
-            // that is the case.
-            return;
-        }
 
         if (mStarted) {
             // Reset the current dream overlay before starting a new one. This can happen
@@ -574,6 +647,35 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         mDreamOverlayContainerViewController =
                 dreamOverlayComponent.getDreamOverlayContainerViewController();
 
+        final boolean shouldSupportDreamSwitcher = shouldSupportDreamSwitcher(dreamComponent);
+        if (shouldSupportDreamSwitcher || DreamOcclusionRefactor.isEnabled()) {
+            DreamOverlayContainerViewBinder.INSTANCE.bind(
+                    mDreamOverlayContainerViewController.getContainerView(),
+                    viewModel,
+                    shouldSupportDreamSwitcher);
+
+            if (DreamOcclusionRefactor.isEnabled()) {
+                mFlows.add(
+                        collectFlow(
+                                getLifecycle(),
+                                mDreamOcclusionInteractor.getOcclusionReasons(),
+                                reasons ->
+                                        dreamScopedExecute(
+                                                () -> onOccludedChangedLocked(reasons),
+                                                "occluded state changed")));
+            } else {
+                mFlows.add(
+                        collectFlow(
+                                getLifecycle(),
+                                mDreamOcclusionInteractor.getDreamSwitcherDialogShowing(),
+                                dialogShowing ->
+                                        dreamScopedExecute(
+                                                () ->
+                                                        updateDreamSwitcherDialogShowingLocked(
+                                                                dialogShowing),
+                                                "dialog showing changed")));
+            }
+        }
         // Touch monitor are also used with SceneContainer. See individual touch handlers for
         // handling of SceneContainer.
         mTouchMonitor = ambientTouchComponent.getTouchMonitor();
@@ -587,11 +689,8 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
             return;
         }
 
-        // Set lifecycle to resumed only if there's nothing covering the dream, ex. shade, bouncer,
-        // or hub. These updates can come in before onStartDream runs.
-        updateLifecycleStateLocked();
         mStateController.setOverlayActive(true);
-        final ComponentName dreamComponent = getDreamComponent();
+
         mStateController.setLowLightActive(
                 dreamComponent != null && dreamComponent.equals(mLowLightDreamComponent));
 
@@ -602,6 +701,11 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
 
         mDreamOverlayCallbackController.onStartDream();
         mStarted = true;
+        mEnded = false;
+
+        // Set lifecycle to resumed only if there's nothing covering the dream, ex. shade, bouncer,
+        // or hub. These updates can come in before onStartDream runs.
+        updateLifecycleStateLocked();
 
         mKeyguardUpdateMonitor.registerCallback(mKeyguardCallback);
 
@@ -609,8 +713,23 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         updateGestureBlockingLocked();
     }
 
+    private void onOccludedChangedLocked(Set<OcclusionReason> reasons) {
+        if (DreamOcclusionRefactor.isUnexpectedlyInLegacyMode()) {
+            return;
+        }
+
+        final boolean isOccluded = !reasons.isEmpty();
+
+        if (mIsOccluded == isOccluded) {
+            return;
+        }
+        mIsOccluded = isOccluded;
+        updateLifecycleStateLocked();
+        updateGestureBlockingLocked();
+    }
+
     private void updateRedirectWakeup() {
-        if (!mStarted || !dreamWakeRedirect()) {
+        if (!mStarted) {
             return;
         }
 
@@ -626,6 +745,8 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
 
     @Override
     public void onEndDream() {
+        mEnded = true;
+        updateLifecycleStateLocked();
         mResetHandler.reset("ending dream");
     }
 
@@ -634,8 +755,10 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         mUiEventLogger.log(CommunalUiEvent.DREAM_TO_COMMUNAL_HUB_DREAM_AWAKE_START);
         if (SceneContainerFlag.isEnabled()) {
             // Scene interactor can only be modified on main thread.
-            mExecutor.execute(() -> mSceneInteractor.changeScene(Scenes.Communal,
-                    "dream wake redirect to communal"));
+            mExecutor.execute(
+                    () ->
+                            mLegacySceneInteractor.changeScene(
+                                    Scenes.Communal, "dream wake redirect to communal"));
         } else {
             mCommunalInteractor.changeScene(CommunalScenes.Communal,
                     "dream wake requested",
@@ -644,9 +767,26 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         }
     }
 
+    /**
+     * Update the back gesture blocking state. Should only be called from
+     * {@link #dreamScopedExecute(Runnable, String)}.
+     */
     private void updateGestureBlockingLocked() {
-        final boolean shouldBlock = mStarted && !mShadeExpanded && !mBouncerShowing
-                && !isDreamInPreviewMode() && !mBiometricPromptShowing;
+        final boolean shouldBlock;
+        if (DreamOcclusionRefactor.isEnabled()) {
+            shouldBlock =
+                    getLifecycleStateLocked() == Lifecycle.State.RESUMED
+                            && !mIsOccluded
+                            && !isDreamInPreviewMode();
+        } else {
+            shouldBlock =
+                    getLifecycleStateLocked() == Lifecycle.State.RESUMED
+                            && !mShadeExpanded
+                            && !mBouncerShowing
+                            && !isDreamInPreviewMode()
+                            && !mBiometricPromptShowing
+                            && !mDreamSwitcherDialogShowing;
+        }
 
         if (shouldBlock) {
             mGestureInteractor.addGestureBlockedMatcher(DREAM_TYPE_MATCHER,
@@ -673,7 +813,14 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
 
         // If anything is on top of the dream, we should stop touch handling.
         boolean shouldPause =
-                mShadeExpanded || mCommunalVisible || mBouncerShowing || mBiometricPromptShowing;
+                DreamOcclusionRefactor.isEnabled()
+                        ? mIsOccluded || mEnded
+                        : mShadeExpanded
+                                || mCommunalVisible
+                                || mBouncerShowing
+                                || mBiometricPromptShowing
+                                || mEnded
+                                || mDreamSwitcherDialogShowing;
 
         setLifecycleStateLocked(
                 shouldPause ? Lifecycle.State.STARTED : Lifecycle.State.RESUMED);
@@ -689,29 +836,34 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
 
     @Override
     public void onComeToFront() {
-        // Make sure the bouncer is closed. Expanding the shade effectively contracts the bouncer
-        // an equal amount.
-        if (mDreamOverlayContainerViewController != null
-                && mDreamOverlayContainerViewController.isBouncerShowing()) {
-            mBouncerScrimController.expand(
-                    new ShadeExpansionChangeEvent(
-                            /* fraction= */ 1.f,
-                            /* expanded= */ false,
-                            /* tracking= */ true));
-        }
-
-        // closeSystemDialogs takes care of closing anything that responds to the
-        // {@link Intent.ACTION_CLOSE_SYSTEM_DIALOGS} broadcast (which includes the notification
-        // shade).
-        mSystemDialogsCloser.closeSystemDialogs();
-
-        // Hide glanceable hub (this is a nop if glanceable hub is not open).
-        if (SceneContainerFlag.isEnabled()) {
-            // Scene interactor can only be modified on main thread.
+        if (DreamOcclusionRefactor.isEnabled()) {
             mExecutor.execute(
-                    () -> mSceneInteractor.changeScene(Scenes.Dream, "closing hub to go to dream"));
+                    () -> mDreamOcclusionInteractor.unocclude("dream requested come to front"));
         } else {
-            mCommunalInteractor.changeScene(CommunalScenes.Blank, "dream come to front", null);
+            // Make sure the bouncer is closed. Expanding the shade effectively contracts the
+            // bouncer an equal amount.
+            if (mDreamOverlayContainerViewController != null
+                    && mDreamOverlayContainerViewController.isBouncerShowing()) {
+                mBouncerScrimController.expand(
+                        new ShadeExpansionChangeEvent(
+                                /* fraction= */ 1.f, /* expanded= */ false, /* tracking= */ true));
+            }
+
+            // closeSystemDialogs takes care of closing anything that responds to the
+            // {@link Intent.ACTION_CLOSE_SYSTEM_DIALOGS} broadcast (which includes the notification
+            // shade).
+            mSystemDialogsCloser.closeSystemDialogs();
+
+            // Hide glanceable hub (this is a nop if glanceable hub is not open).
+            if (SceneContainerFlag.isEnabled()) {
+                // Scene interactor can only be modified on main thread.
+                mExecutor.execute(
+                        () ->
+                                mLegacySceneInteractor.changeScene(
+                                        Scenes.Dream, "closing hub to go to dream"));
+            } else {
+                mCommunalInteractor.changeScene(CommunalScenes.Blank, "dream come to front", null);
+            }
         }
     }
 
@@ -807,14 +959,38 @@ public class DreamOverlayService extends android.service.dreams.DreamOverlayServ
         updateGestureBlockingLocked();
     }
 
+    private void updateDreamSwitcherDialogShowingLocked(boolean dialogShowing) {
+        if (mDreamSwitcherDialogShowing == dialogShowing) {
+            return;
+        }
+
+        mDreamSwitcherDialogShowing = dialogShowing;
+        updateLifecycleStateLocked();
+        updateGestureBlockingLocked();
+    }
+
     private void dreamScopedExecute(Runnable runnable, String description) {
         mExecutor.execute(() -> {
-            if (!mStarted) {
+            if (!mStarted || mEnded) {
                 Log.d(TAG, "could not execute when not dreaming:" + description);
                 return;
             }
 
             runnable.run();
         });
+    }
+
+    /**
+     * Checks if the Dream Switcher feature should be supported. Dream Switcher should be supported
+     * if the current dream is not the low-light dream, it is not in preview mode, and it is
+     * enabled based on DreamInteractor.
+     *
+     * @param dreamComponent The current dream component.
+     */
+    private boolean shouldSupportDreamSwitcher(ComponentName dreamComponent) {
+        return mDreamInteractor.isDreamSwitcherEnabled()
+                && !isDreamInPreviewMode()
+                && dreamComponent != null
+                && !dreamComponent.equals(mLowLightDreamComponent);
     }
 }

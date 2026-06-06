@@ -38,6 +38,7 @@ java_library {
     libs: [
         "androidx.annotation_annotation",
     ],
+    strict_deps: "error",
 }
 
 android_library {
@@ -47,61 +48,75 @@ android_library {
         "src/**/*.java",
         "src/**/*.kt",
         "src/**/*.aidl",
-        ":wm_shell-aidls",
-        ":wm_shell-shared-aidls",
     ],
     static_libs: [
-        "com.android.systemui.dagger-api",
-        "com.android.systemui.log.table-api",
+        "//frameworks/libs/systemui:com_android_systemui_shared_flags_lib",
+        "//frameworks/libs/systemui:msdl",
+        "//frameworks/libs/systemui:tracinglib-platform",
+        "//frameworks/libs/systemui:view_capture",
         "BiometricsSharedLib",
         "PlatformAnimationLib",
+        "PluginAnnotationLib",
         "PluginCoreLib",
+        "SystemUI-compile-constants",
+        "SystemUI-shared-utils",
+        "SystemUIFlagsLib",
+        "SystemUILogCoreLib",
+        "SystemUILogLib",
         "SystemUIPluginLib",
-        "SystemUIUnfoldLib",
         "SystemUISharedLib-Keyguard",
+        "SystemUIUnfoldLib",
+        "WindowManager-Shell-aidls",
         "WindowManager-Shell-shared",
-        "//frameworks/libs/systemui:tracinglib-platform",
-        "androidx.dynamicanimation_dynamicanimation",
+        "WindowManager-Shell-shared-aidls",
+        "am_flags_lib",
+        "androidx.annotation_annotation",
         "androidx.concurrent_concurrent-futures",
+        "androidx.core_core",
+        "androidx.dynamicanimation_dynamicanimation",
+        "androidx.lifecycle_lifecycle-common",
         "androidx.lifecycle_lifecycle-runtime-ktx",
         "androidx.lifecycle_lifecycle-viewmodel-ktx",
         "androidx.recyclerview_recyclerview",
-        "kotlinx_coroutines_android",
-        "kotlinx_coroutines",
+        "animationlib",
+        "com_android_systemui_flags_lib",
+        "com_android_wm_shell_flags_lib",
         "dagger2",
         "jsr330",
-        "//frameworks/libs/systemui:com_android_systemui_shared_flags_lib",
-        "//frameworks/libs/systemui:msdl",
-        "//frameworks/libs/systemui:view_capture",
-        "am_flags_lib",
+        "kotlinx_coroutines",
+        "kotlinx_coroutines_android",
     ],
     resource_dirs: [
         "res",
     ],
+    aidl: {
+        include_dirs: [
+            "frameworks/native/libs/gui",
+        ],
+    },
     min_sdk_version: "current",
     plugins: ["dagger2-compiler"],
     kotlincflags: ["-Xjvm-default=all"],
+    strict_deps: "error",
 }
 
 java_library {
     name: "SystemUI-flag-types",
-    srcs: [
-        "src/com/android/systemui/flags/Flag.kt",
-    ],
+    srcs: ["flag/types/src/**/*.kt"],
     include_srcs: true,
     static_kotlin_stdlib: false,
     java_version: "1.8",
     min_sdk_version: "current",
+    strict_deps: "error",
 }
 
 java_library {
     name: "SystemUIFlagsLib",
-    srcs: [
-        "src/com/android/systemui/flags/**/*.kt",
-    ],
+    srcs: ["flag/src/**/*.kt"],
     static_kotlin_stdlib: false,
     libs: [
         "androidx.concurrent_concurrent-futures",
+        "guava-listenablefuture-prebuilt-jar",
     ],
     static_libs: [
         "SystemUI-flag-types",
@@ -111,4 +126,5 @@ java_library {
     },
     java_version: "1.8",
     min_sdk_version: "current",
+    strict_deps: "error",
 }

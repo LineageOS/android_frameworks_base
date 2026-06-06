@@ -15,6 +15,7 @@
  */
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityOptions.SceneTransitionInfo;
@@ -43,9 +44,8 @@ import java.util.Map;
 /**
  * Defines operations that a {@link android.app.servertransaction.ClientTransaction} or its items
  * can perform on client.
- *
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public abstract class ClientTransactionHandler {
 
@@ -160,14 +160,35 @@ public abstract class ClientTransactionHandler {
      /** Report that activity was refreshed to server. */
     public abstract void reportRefresh(@NonNull ActivityClientRecord r);
 
-    /** Set pending activity configuration in case it will be updated by other transaction item. */
+    /**
+     * Set pending activity configuration in case it will be updated by other transaction item.
+     * This shouldn't be called once com.android.window.flags.improve_fluid_resizing_performance
+     * is enabled.
+     * @deprecated Use
+     * {@link #updatePendingActivityConfiguration(IBinder, Configuration, ActivityWindowInfo, int)}
+     * instead.
+     */
+    @Deprecated
     public abstract void updatePendingActivityConfiguration(@NonNull IBinder token,
             @NonNull Configuration overrideConfig);
 
-    /** Deliver activity (override) configuration change. */
+    /** Set pending activity configuration in case it will be updated by other transaction item. */
+    public abstract void updatePendingActivityConfiguration(@NonNull IBinder token,
+            @NonNull Configuration overrideConfig, ActivityWindowInfo info, int displayId);
+
+    /**
+     * Deliver activity (override) configuration change.
+     * This shouldn't be called once com.android.window.flags.improve_fluid_resizing_performance
+     * is enabled.
+     * @deprecated Use {@link #handleActivityConfigurationChanged(ActivityClientRecord)} instead.
+     */
+    @Deprecated
     public abstract void handleActivityConfigurationChanged(@NonNull ActivityClientRecord r,
             @NonNull Configuration overrideConfig, int displayId,
             @NonNull ActivityWindowInfo activityWindowInfo);
+
+    /** Handle activity (override) configuration change. */
+    public abstract void handleActivityConfigurationChanged(@NonNull ActivityClientRecord r);
 
     /** Deliver {@link android.window.WindowContextInfo} change. */
     public abstract void handleWindowContextInfoChanged(@NonNull IBinder clientToken,
@@ -230,6 +251,7 @@ public abstract class ClientTransactionHandler {
      * @param preserveWindow Whether the activity should try to reuse the window it created,
      *                        including the decor view after the relaunch.
      * @param activityWindowInfo Window information about the relaunched Activity.
+     * @param displayId The id of the display where the Activity is currently hosted.
      * @return An initialized instance of {@link ActivityThread.ActivityClientRecord} to use during
      *         relaunch, or {@code null} if relaunch cancelled.
      */
@@ -237,7 +259,7 @@ public abstract class ClientTransactionHandler {
             @Nullable List<ResultInfo> pendingResults,
             @Nullable List<ReferrerIntent> pendingNewIntents, int configChanges,
             @NonNull MergedConfiguration config, boolean preserveWindow,
-            @NonNull ActivityWindowInfo activityWindowInfo);
+            @NonNull ActivityWindowInfo activityWindowInfo, int displayId);
 
     /**
      * Perform activity relaunch.

@@ -21,6 +21,7 @@ import static android.util.TimeUtils.formatDuration;
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -67,8 +68,6 @@ import java.util.List;
 /**
  * A service used to augment the Autofill subsystem by potentially providing autofill data when the
  * "standard" workflow failed (for example, because the standard AutofillService didn't have data).
- *
- * @hide
  */
 @SystemApi
 public abstract class AugmentedAutofillService extends Service {
@@ -136,7 +135,7 @@ public abstract class AugmentedAutofillService extends Service {
         BaseBundle.setShouldDefuse(true);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         mServiceComponentName = intent.getComponent();
@@ -270,7 +269,6 @@ public abstract class AugmentedAutofillService extends Service {
                     cancellationSignal);
             mAutofillProxies.put(sessionId,  proxy);
         } else {
-            // TODO(b/123099468): figure out if it's ok to reuse the proxy; add logging
             if (sDebug) Log.d(TAG, "Reusing proxy for session " + sessionId);
             proxy.update(focusedId, focusedValue, callback, cancellationSignal);
         }
@@ -369,7 +367,7 @@ public abstract class AugmentedAutofillService extends Service {
      * replies to a
      * {@link #onFillRequest(FillRequest, CancellationSignal, FillController, FillCallback)}
      * by calling {@link FillCallback#onSuccess(FillResponse)}. Hence, the service should call
-     * {@link #getFillEventHistory() before finishing the {@link FillCallback}.
+     * {@link #getFillEventHistory()} before finishing the {@link FillCallback}.
      *
      * <p>Also note that the events from the dropdown suggestion UI is not stored in the history
      * since the service owns the UI.
@@ -386,7 +384,7 @@ public abstract class AugmentedAutofillService extends Service {
         }
     }
 
-    /** @hide */
+    @Hide
     static final class AutofillProxy {
 
         static final int REPORT_EVENT_NO_RESPONSE = 1;
@@ -457,7 +455,6 @@ public abstract class AugmentedAutofillService extends Service {
             mFocusedValue = focusedValue;
             mFirstRequestTime = requestTime;
             mCancellationSignal = cancellationSignal;
-            // TODO(b/123099468): linkToDeath
         }
 
         @NonNull

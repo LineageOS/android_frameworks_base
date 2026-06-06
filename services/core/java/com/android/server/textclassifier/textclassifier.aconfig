@@ -1,0 +1,12 @@
+package: "com.android.server.textclassifier"
+container: "system"
+
+flag {
+    name: "textclassifier_skip_redundant_icon_rewriting"
+    namespace: "textclassifier"
+    description: "Skips rewriting of icons in TextClassifier responses for callers with full package visibility."
+    bug: "360979035"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}

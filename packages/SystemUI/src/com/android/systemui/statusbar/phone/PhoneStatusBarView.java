@@ -28,23 +28,20 @@ import android.view.DisplayCutout;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewRootImpl;
 import android.view.WindowInsets;
 import android.view.accessibility.AccessibilityEvent;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.window.DesktopExperienceFlags;
 
 import androidx.annotation.NonNull;
 
 import com.android.internal.policy.SystemBarUtils;
-import com.android.systemui.Dependency;
+import com.android.systemui.Flags;
 import com.android.systemui.Gefingerpoken;
 import com.android.systemui.res.R;
-import com.android.systemui.shade.ShadeExpandsOnStatusBarLongPress;
-import com.android.systemui.shade.StatusBarLongPressGestureDetector;
-import com.android.systemui.statusbar.core.StatusBarConnectedDisplays;
+import com.android.systemui.statusbar.gesture.StatusBarLongPressGestureDetector;
 import com.android.systemui.statusbar.phone.userswitcher.StatusBarUserSwitcherContainer;
-import com.android.systemui.statusbar.window.StatusBarWindowControllerStore;
 import com.android.systemui.user.ui.binder.StatusBarUserChipViewBinder;
 import com.android.systemui.user.ui.viewmodel.StatusBarUserChipViewModel;
 import com.android.systemui.util.leak.RotationUtils;
@@ -54,7 +51,6 @@ import java.util.function.BooleanSupplier;
 
 public class PhoneStatusBarView extends FrameLayout {
     private static final String TAG = "PhoneStatusBarView";
-    private final StatusBarWindowControllerStore mStatusBarWindowControllerStore;
 
     private int mRotationOrientation = -1;
     @Nullable
@@ -84,14 +80,11 @@ public class PhoneStatusBarView extends FrameLayout {
 
     public PhoneStatusBarView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        mStatusBarWindowControllerStore = Dependency.get(StatusBarWindowControllerStore.class);
     }
 
     void setLongPressGestureDetector(
             StatusBarLongPressGestureDetector statusBarLongPressGestureDetector) {
-        if (ShadeExpandsOnStatusBarLongPress.isEnabled()) {
-            mStatusBarLongPressGestureDetector = statusBarLongPressGestureDetector;
-        }
+        mStatusBarLongPressGestureDetector = statusBarLongPressGestureDetector;
     }
 
     void setTouchEventHandler(Gefingerpoken handler) {
@@ -136,14 +129,22 @@ public class PhoneStatusBarView extends FrameLayout {
         super.onAttachedToWindow();
         if (updateDisplayParameters()) {
             updateLayoutForCutout();
-            updateWindowHeight();
         }
+        // See b/482405546: the status bar sometimes uses a light theme, e.g. when the user's
+        // wallpaper is light. The expanded dark theme feature inverts colors in light theme
+        // view hierarchies so it may incorrectly invert the status bar in this case. To avoid
+        // this we directly tell expanded dark theme to ignore this view hierarchy.
+        getViewRootImpl().setForceInvertAllowed(false);
     }
 
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         mDisplayCutout = null;
+        ViewRootImpl viewRootImpl = getViewRootImpl();
+        if (viewRootImpl != null) {
+            viewRootImpl.setTouchableRegion(null);
+        }
     }
 
     // Per b/300629388, we let the PhoneStatusBarView detect onConfigurationChanged to
@@ -159,7 +160,6 @@ public class PhoneStatusBarView extends FrameLayout {
             updateLayoutForCutout();
             requestLayout();
         }
-        updateWindowHeight();
     }
 
     @Override
@@ -253,17 +253,18 @@ public class PhoneStatusBarView extends FrameLayout {
         // the status bar to handle the event. ACTION_MOVE and ACTION_UP events outside the
         // touchable region should still be handled so that an open notification shade can be
         // correctly updated and closed.
-        if (DesktopExperienceFlags.ENABLE_REMOVE_STATUS_BAR_INPUT_LAYER.isTrue()
-                && event.getAction() == MotionEvent.ACTION_DOWN
-                && !mTouchableRegion.contains((int) event.getRawX(), (int) event.getRawY())) {
+        if (event.getAction() == MotionEvent.ACTION_DOWN
+                && !mTouchableRegion.contains((int) event.getX(), (int) event.getY())) {
             return false;
         }
 
-        if (ShadeExpandsOnStatusBarLongPress.isEnabled()
-                && mStatusBarLongPressGestureDetector != null) {
+        if (mStatusBarLongPressGestureDetector != null && !Flags.scrollToTopFeature()) {
             mStatusBarLongPressGestureDetector.handleTouch(event);
         }
         if (mTouchEventHandler == null) {
+            if (Flags.scrollToTopFeature()) {
+                return false;
+            }
             Log.w(
                     TAG,
                     String.format(
@@ -279,8 +280,11 @@ public class PhoneStatusBarView extends FrameLayout {
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent event) {
-        return mTouchEventHandler.onInterceptTouchEvent(event);
+        return mTouchEventHandler != null
+                ? mTouchEventHandler.onInterceptTouchEvent(event)
+                : super.onInterceptTouchEvent(event);
     }
+
     public void updateResources() {
         mCutoutSideNudge = getResources().getDimensionPixelSize(
                 R.dimen.display_cutout_margin_consumption);
@@ -303,7 +307,7 @@ public class PhoneStatusBarView extends FrameLayout {
         View systemIconsContainer = findViewById(R.id.system_icons);
         ViewGroup.LayoutParams layoutParams = systemIconsContainer.getLayoutParams();
         int newSystemIconsHeight =
-                getResources().getDimensionPixelSize(R.dimen.status_bar_system_icons_height);
+                getResources().getDimensionPixelSize(R.dimen.status_bar_icon_container_height);
         if (layoutParams.height != newSystemIconsHeight) {
             layoutParams.height = newSystemIconsHeight;
             systemIconsContainer.setLayoutParams(layoutParams);
@@ -373,20 +377,12 @@ public class PhoneStatusBarView extends FrameLayout {
             return;
         }
 
-        Insets insets  = mInsetsFetcher.fetchInsets();
+        Insets insets = mInsetsFetcher.fetchInsets();
         setPadding(
                 insets.left,
                 insets.top,
                 insets.right,
                 getPaddingBottom());
-    }
-
-    private void updateWindowHeight() {
-        if (StatusBarConnectedDisplays.isEnabled()) {
-            // Handled directly from StatusBarWindowControllerImpl (for each display)
-            return;
-        }
-        mStatusBarWindowControllerStore.getDefaultDisplay().refreshStatusBarHeight();
     }
 
     interface HasCornerCutoutFetcher {

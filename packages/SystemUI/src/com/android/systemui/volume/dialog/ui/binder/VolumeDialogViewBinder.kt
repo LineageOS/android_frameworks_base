@@ -21,10 +21,11 @@ import android.content.Context
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.view.accessibility.AccessibilityEvent
 import androidx.compose.ui.util.lerp
+import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.FloatValueHolder
@@ -38,9 +39,12 @@ import com.android.systemui.common.ui.view.updateMargin
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.res.R
 import com.android.systemui.util.kotlin.awaitCancellationThenDispose
+import com.android.systemui.util.view.listenToComputeInternalInsets
+import com.android.systemui.volume.dialog.VolumeDialog.Companion.NO_WINDOW_ANIMATION
 import com.android.systemui.volume.dialog.captions.ui.viewmodel.VolumeDialogCaptionsButtonViewModel
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialog
 import com.android.systemui.volume.dialog.dagger.scope.VolumeDialogScope
+import com.android.systemui.volume.dialog.settings.ui.viewmodel.VolumeDialogSettingsButtonViewModel
 import com.android.systemui.volume.dialog.shared.model.VolumeDialogVisibilityModel
 import com.android.systemui.volume.dialog.ui.utils.JankListenerFactory
 import com.android.systemui.volume.dialog.ui.utils.suspendAnimate
@@ -55,7 +59,6 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.scan
-import kotlinx.coroutines.suspendCancellableCoroutine
 
 private const val SPRING_STIFFNESS = 700f
 private const val SPRING_DAMPING_RATIO = 0.9f
@@ -73,6 +76,7 @@ constructor(
     @Application context: Context,
     private val viewModel: VolumeDialogViewModel,
     private val captionsButtonViewModel: VolumeDialogCaptionsButtonViewModel,
+    private val settingsButtonViewModel: VolumeDialogSettingsButtonViewModel,
     private val jankListenerFactory: JankListenerFactory,
     private val tracer: VolumeTracer,
     @VolumeDialog private val viewBinders: List<@JvmSuppressWildcards ViewBinder>,
@@ -83,14 +87,48 @@ constructor(
     private val mainSliderVerticalMargin: Int by lazy {
         context.resources.getDimensionPixelSize(R.dimen.volume_dialog_slider_vertical_margin)
     }
+    private val mainSliderHorizontalMargin: Int by lazy {
+        context.resources.getDimensionPixelSize(R.dimen.volume_dialog_slider_horizontal_margin)
+    }
 
     private val mainSliderWithCaptionsToggleVerticalMargin: Int by lazy {
         context.resources.getDimensionPixelSize(
             R.dimen.volume_dialog_slider_vertical_margin_with_captions_toggle
         )
     }
+    private val mainSliderWithCaptionsToggleHorizontalMargin: Int by lazy {
+        context.resources.getDimensionPixelSize(
+            R.dimen.volume_dialog_slider_horizontal_margin_with_captions_toggle
+        )
+    }
 
-    fun CoroutineScope.bind(dialog: Dialog, isVolumeDialogVertical: Boolean = true) {
+    private val mainSliderNoButtonsToggleHorizontalMargin: Int by lazy {
+        context.resources.getDimensionPixelSize(
+            R.dimen.volume_dialog_slider_horizontal_margin_no_buttons
+        )
+    }
+
+    private val mainSliderWidth: Int by lazy {
+        context.resources.getDimensionPixelSize(R.dimen.volume_dialog_horizontal_slider_width)
+    }
+
+    private val mainSliderWidthWithCaptions: Int by lazy {
+        context.resources.getDimensionPixelSize(
+            R.dimen.volume_dialog_horizontal_slider_width_with_captions
+        )
+    }
+
+    private val mainSliderWidthNoButtons: Int by lazy {
+        context.resources.getDimensionPixelSize(
+            R.dimen.volume_dialog_horizontal_slider_width_no_buttons
+        )
+    }
+
+    fun CoroutineScope.bind(
+        dialog: Dialog,
+        isVolumeDialogVertical: Boolean = true,
+        windowAnimation: Int = NO_WINDOW_ANIMATION,
+    ) {
         // Root view of the Volume Dialog.
         val root: ViewGroup = dialog.requireViewById(R.id.volume_dialog)
         val mainSliderContainer: View? = root.findViewById(R.id.volume_dialog_main_slider_container)
@@ -102,7 +140,12 @@ constructor(
             )
             true
         }
-        animateVisibility(root, dialog, viewModel.dialogVisibilityModel)
+        animateVisibility(
+            view = root,
+            dialog = dialog,
+            visibilityModel = viewModel.dialogVisibilityModel,
+            shouldAnimateVisibility = windowAnimation == NO_WINDOW_ANIMATION,
+        )
 
         viewModel.dialogTitle
             .filter { it.isNotEmpty() }
@@ -120,7 +163,9 @@ constructor(
             .launchInTraced("VDVB#isHalfOpened", this)
 
         launchTraced("VDVB#viewTreeObserver") {
-            root.viewTreeObserver.listenToComputeInternalInsets()
+            root.viewTreeObserver.listenToComputeInternalInsets {
+                viewModel.fillTouchableBounds(this)
+            }
         }
 
         launchTraced("VDVB#insets") {
@@ -145,9 +190,12 @@ constructor(
                         )
                     } else {
                         mainSliderContainer?.updateMargin(
-                            left = getSliderVerticalMargin() - view.paddingLeft,
-                            right = getSliderVerticalMargin() - view.paddingRight,
+                            left = getSliderHorizontalMargin() - view.paddingLeft,
+                            right = getSliderHorizontalMargin() - view.paddingRight,
                         )
+                        mainSliderContainer?.updateLayoutParams<ConstraintLayout.LayoutParams> {
+                            matchConstraintMaxWidth = getSliderWidth()
+                        }
                     }
                     WindowInsets.CONSUMED
                 }
@@ -163,8 +211,11 @@ constructor(
         view: View,
         dialog: Dialog,
         visibilityModel: Flow<VolumeDialogVisibilityModel>,
+        shouldAnimateVisibility: Boolean,
     ) {
-        view.applyAnimationProgress(FRACTION_HIDE)
+        if (shouldAnimateVisibility) {
+            view.applyAnimationProgress(FRACTION_HIDE)
+        }
         val animationValueHolder = FloatValueHolder(FRACTION_HIDE)
         val animation: SpringAnimation =
             SpringAnimation(animationValueHolder)
@@ -183,18 +234,25 @@ constructor(
                 when (it) {
                     is VolumeDialogVisibilityModel.Visible -> {
                         tracer.traceVisibilityEnd(it)
-                        junkListener?.let(animation::removeUpdateListener)
-                        junkListener =
-                            jankListenerFactory.show(view).also(animation::addUpdateListener)
-                        animation.suspendAnimate(FRACTION_SHOW)
+                        if (shouldAnimateVisibility) {
+                            junkListener?.let(animation::removeUpdateListener)
+                            junkListener =
+                                jankListenerFactory.show(view).also(animation::addUpdateListener)
+                            animation.suspendAnimate(FRACTION_SHOW)
+                        } else {
+                            view.alpha = 1f
+                            view.translationX = 0f
+                        }
                     }
 
                     is VolumeDialogVisibilityModel.Dismissed -> {
                         tracer.traceVisibilityEnd(it)
-                        junkListener?.let(animation::removeUpdateListener)
-                        junkListener =
-                            jankListenerFactory.dismiss(view).also(animation::addUpdateListener)
-                        animation.suspendAnimate(FRACTION_HIDE)
+                        if (shouldAnimateVisibility) {
+                            junkListener?.let(animation::removeUpdateListener)
+                            junkListener =
+                                jankListenerFactory.dismiss(view).also(animation::addUpdateListener)
+                            animation.suspendAnimate(FRACTION_HIDE)
+                        }
                         dialog.dismiss()
                     }
 
@@ -214,16 +272,6 @@ constructor(
         translationX = lerp(width, 0, fraction).toFloat()
     }
 
-    private suspend fun ViewTreeObserver.listenToComputeInternalInsets() =
-        suspendCancellableCoroutine<Unit> { continuation ->
-            val listener =
-                ViewTreeObserver.OnComputeInternalInsetsListener { inoutInfo ->
-                    viewModel.fillTouchableBounds(inoutInfo)
-                }
-            addOnComputeInternalInsetsListener(listener)
-            continuation.invokeOnCancellation { removeOnComputeInternalInsetsListener(listener) }
-        }
-
     private suspend fun View.applyVerticalOffset(offsetPx: Float, shouldAnimate: Boolean) {
         if (!shouldAnimate) {
             translationY = offsetPx
@@ -238,6 +286,49 @@ constructor(
         } else {
             mainSliderVerticalMargin
         }
+
+    private fun getSliderHorizontalMargin(): Int {
+        val isCaptionsButtonVisible =
+            Flags.captionsToggleInVolumeDialogV1() && captionsButtonViewModel.isVisible.value
+        val isSettingsButtonVisible = settingsButtonViewModel.isVisible.value
+
+        // Edge case where no buttons are shown
+        if (
+            Flags.volumeDialogHorizontalNoButtons() &&
+                !isCaptionsButtonVisible &&
+                !isSettingsButtonVisible
+        ) {
+            return mainSliderNoButtonsToggleHorizontalMargin
+        }
+
+        return if (isCaptionsButtonVisible) {
+            mainSliderWithCaptionsToggleHorizontalMargin
+        } else {
+            mainSliderHorizontalMargin
+        }
+    }
+
+    private fun getSliderWidth(): Int {
+
+        val isCaptionsButtonVisible =
+            Flags.captionsToggleInVolumeDialogV1() && captionsButtonViewModel.isVisible.value
+        val isSettingsButtonVisible = settingsButtonViewModel.isVisible.value
+
+        // Edge case where no buttons are shown
+        if (
+            Flags.volumeDialogHorizontalNoButtons() &&
+                !isCaptionsButtonVisible &&
+                !isSettingsButtonVisible
+        ) {
+            return mainSliderWidthNoButtons
+        }
+
+        return if (isCaptionsButtonVisible) {
+            mainSliderWidthWithCaptions
+        } else {
+            mainSliderWidth
+        }
+    }
 
     private class Accessibility(private val viewModel: VolumeDialogViewModel) :
         View.AccessibilityDelegate() {

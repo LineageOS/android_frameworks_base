@@ -21,6 +21,7 @@ import android.app.RemoteLockscreenValidationResult;
 import android.app.RemoteLockscreenValidationSession;
 import android.app.trust.IStrongAuthTracker;
 import android.os.Bundle;
+import android.os.ParcelDuration;
 import android.security.keystore.recovery.WrappedApplicationKey;
 import android.security.keystore.recovery.KeyChainSnapshot;
 import android.security.keystore.recovery.KeyChainProtectionParams;
@@ -33,7 +34,7 @@ import com.android.internal.widget.VerifyCredentialResponse;
 
 import java.util.Map;
 
-/** {@hide} */
+/** @hide */
 @SensitiveData
 interface ILockSettings {
     @UnsupportedAppUsage
@@ -50,6 +51,7 @@ interface ILockSettings {
     String getString(in String key, in String defaultValue, in int userId);
     boolean setLockCredential(in LockscreenCredential credential, in LockscreenCredential savedCredential, int userId);
     void resetKeyStore(int userId);
+    void prepareToVerifyCredential(int userId);
     VerifyCredentialResponse checkCredential(in LockscreenCredential credential, int userId,
             in ICheckCredentialProgressCallback progressCallback);
     VerifyCredentialResponse verifyCredential(in LockscreenCredential credential, int userId, int flags);
@@ -61,7 +63,7 @@ interface ILockSettings {
     boolean refreshStoredPinLength(int userId);
     byte[] getHashFactor(in LockscreenCredential currentCredential, int userId);
     void setSeparateProfileChallengeEnabled(int userId, boolean enabled, in LockscreenCredential managedUserPassword);
-    boolean getSeparateProfileChallengeEnabled(int userId);
+    boolean isUseOneLockSettingEnabled(int userId);
     void registerStrongAuthTracker(in IStrongAuthTracker tracker);
     void unregisterStrongAuthTracker(in IStrongAuthTracker tracker);
     void requireStrongAuth(int strongAuthReason, int userId);
@@ -71,6 +73,7 @@ interface ILockSettings {
     void userPresent(int userId);
     int getStrongAuthForUser(int userId);
     boolean hasPendingEscrowToken(int userId);
+    ParcelDuration getLockoutEndTime(int userId);
 
     // Keystore RecoveryController methods.
     // {@code ServiceSpecificException} may be thrown to signal an error, which caller can

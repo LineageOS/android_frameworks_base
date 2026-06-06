@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+  ~ Copyright (C) 2025 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+   -->
+
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_label" msgid="1092971641119916701">"Správca virtuálnych zariadení"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Chcete povoliť aplikácii &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; používať automatizáciu obrazovky s aplikáciou &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt;?"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"Aplikácia <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> bude môcť čítať obsah obrazovky tejto aplikácie a interagovať s ním, aby vám pomáhala dokončovať úlohy, a to aj vtedy, keď bude spustená na pozadí"</string>
+    <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Iba tentokrát"</string>
+    <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Nepovoliť"</string>
+    <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Vždy povoliť"</string>
+    <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> používa <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>"</string>
+    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"Ak aplikáciu <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> teraz zastavíte, môže prísť o postup v aplikácii <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>.<xliff:g id="EMPTY_LINE">
+
+</xliff:g>Úlohu môžete kedykoľvek reštartovať v aplikácii <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g>."</string>
+    <string name="automated_app_launch_warning_dialog_view_progress" msgid="3911769642556859032">"Zobraziť postup"</string>
+    <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Zastaviť úlohu a otvoriť aplikáciu"</string>
+    <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Zavrieť"</string>
+    <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"Vyžaduje sa akcia"</string>
+    <string name="automated_app_launch_action_needed_description" msgid="1885874380400451340">"Vaša úloha je pozastavená, pretože <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> od vás potrebuje ďalšie informácie."</string>
+    <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"Otvoriť <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>"</string>
+</resources>

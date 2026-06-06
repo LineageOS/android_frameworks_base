@@ -17,18 +17,22 @@
 package android.app;
 
 import android.Manifest;
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.SdkConstant;
 import android.annotation.SdkConstant.SdkConstantType;
+import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
 import android.compat.annotation.ChangeId;
 import android.compat.annotation.EnabledSince;
 import android.compat.annotation.UnsupportedAppUsage;
+import android.content.ContentProvider;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
@@ -100,7 +104,7 @@ public class AlarmManager {
      */
     private static final String GENERATED_TAG_PREFIX = "$android.alarm.generated";
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "RTC", "ELAPSED" }, value = {
             RTC_WAKEUP,
             RTC,
@@ -181,26 +185,27 @@ public class AlarmManager {
     public static final String ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED =
             "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED";
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static final long WINDOW_EXACT = 0;
-    /** @hide */
+
+    @Hide
     @UnsupportedAppUsage
     public static final long WINDOW_HEURISTIC = -1;
 
     /**
      * Flag for alarms: this is to be a stand-alone alarm, that should not be batched with
      * other alarms.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int FLAG_STANDALONE = 1<<0;
 
     /**
      * Flag for alarms: this alarm would like to wake the device even if it is idle.  This
      * is, for example, an alarm for an alarm clock.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int FLAG_WAKE_FROM_IDLE = 1<<1;
 
@@ -210,9 +215,8 @@ public class AlarmManager {
      * run.  Note that this means the actual time this alarm goes off can be inconsistent
      * with the time of non-allow-while-idle alarms (it could go earlier than the time
      * requested by another alarm).
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_ALLOW_WHILE_IDLE = 1<<2;
 
     /**
@@ -221,9 +225,8 @@ public class AlarmManager {
      * system alarms.
      *
      * <p>Note that alarms set with a {@link WorkSource} <b>do not</b> get this flag.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int FLAG_ALLOW_WHILE_IDLE_UNRESTRICTED = 1<<3;
 
@@ -232,16 +235,16 @@ public class AlarmManager {
      * mode.  It may be moved by the alarm manager to match the first wake-from-idle alarm.
      * Scheduling an alarm with this flag puts the alarm manager in to idle mode, where it
      * avoids scheduling any further alarms until the marker alarm is executed.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static final int FLAG_IDLE_UNTIL = 1<<4;
 
     /**
      * Flag for alarms: Used to provide backwards compatibility for apps with targetSdkVersion less
      * than {@link Build.VERSION_CODES#S}
-     * @hide
      */
+    @Hide
     public static final int FLAG_ALLOW_WHILE_IDLE_COMPAT = 1 << 5;
 
     /**
@@ -249,8 +252,8 @@ public class AlarmManager {
      * and can be sent separately from other alarms that may be already due at the time.
      * These alarms can be set via
      * {@link #setPrioritized(int, long, long, String, Executor, OnAlarmListener)}
-     * @hide
      */
+    @Hide
     public static final int FLAG_PRIORITIZE = 1 << 6;
 
     /**
@@ -258,9 +261,8 @@ public class AlarmManager {
      * e.g. {@link #setExact(int, long, PendingIntent)},
      * {@link #setAlarmClock(AlarmClockInfo, PendingIntent)} and others will require holding a new
      * permission {@link Manifest.permission#SCHEDULE_EXACT_ALARM}
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.S)
     public static final long REQUIRE_EXACT_ALARM_PERMISSION = 171306433L;
@@ -273,9 +275,8 @@ public class AlarmManager {
      * the corresponding APIs provided, like {@link #setExact(int, long, PendingIntent)}, et al.
      *
      * Inexact alarm with shorter windows specified will have their windows elongated by the system.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.S)
     public static final long ENFORCE_MINIMUM_WINDOW_ON_INEXACT_ALARMS = 185199076L;
@@ -283,9 +284,8 @@ public class AlarmManager {
     /**
      * For apps targeting {@link Build.VERSION_CODES#TIRAMISU} or above, certain kinds of apps can
      * use {@link Manifest.permission#USE_EXACT_ALARM} to schedule exact alarms.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long ENABLE_USE_EXACT_ALARM = 218533173L;
@@ -293,9 +293,8 @@ public class AlarmManager {
     /**
      * The permission {@link Manifest.permission#SCHEDULE_EXACT_ALARM} will be denied, unless the
      * user explicitly allows it from Settings.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.TIRAMISU)
     public static final long SCHEDULE_EXACT_ALARM_DENIED_BY_DEFAULT = 226439802L;
@@ -304,9 +303,8 @@ public class AlarmManager {
      * Holding the permission {@link Manifest.permission#SCHEDULE_EXACT_ALARM} will no longer pin
      * the standby-bucket of the app to
      * {@link android.app.usage.UsageStatsManager#STANDBY_BUCKET_WORKING_SET} or better.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     public static final long SCHEDULE_EXACT_ALARM_DOES_NOT_ELEVATE_BUCKET = 262645982L;
@@ -314,9 +312,8 @@ public class AlarmManager {
     /**
      * Exact alarms expecting a {@link OnAlarmListener} callback will be dropped when the calling
      * app goes into cached state.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     public static final long EXACT_LISTENER_ALARMS_DROPPED_ON_CACHED = 265195908L;
 
@@ -490,6 +487,16 @@ public class AlarmManager {
      * Direct callback version of {@link #set(int, long, PendingIntent)}.  Rather than
      * supplying a PendingIntent to be sent when the alarm time is reached, this variant
      * supplies an {@link OnAlarmListener} instance that will be invoked at that time.
+     *
+     * <p>
+     * Listener based alarms may be canceled by the Android system whenever the calling process
+     * no longer has any components running, such as {@link Activity}, {@link Service}, or
+     * {@link ContentProvider}, so only use these APIs when you do not need to receive alarms
+     * after the current component finishes, and also make sure to
+     * {@linkplain #cancel(OnAlarmListener)} them when it does. For example, if you use these
+     * APIs from an Activity, make sure to cancel the respective alarms when the activity
+     * finishes. If you need to receive the alarm even after that, use the PendingIntent based APIs.
+     *
      * <p>
      * The OnAlarmListener's {@link OnAlarmListener#onAlarm() onAlarm()} method will be
      * invoked via the specified target Handler, or on the application's main looper
@@ -639,6 +646,16 @@ public class AlarmManager {
      * Direct callback version of {@link #setWindow(int, long, long, PendingIntent)}.  Rather
      * than supplying a PendingIntent to be sent when the alarm time is reached, this variant
      * supplies an {@link OnAlarmListener} instance that will be invoked at that time.
+     *
+     * <p>
+     * Listener based alarms may be canceled by the Android system whenever the calling process
+     * no longer has any components running, such as {@link Activity}, {@link Service}, or
+     * {@link ContentProvider}, so only use these APIs when you do not need to receive alarms
+     * after the current component finishes, and also make sure to
+     * {@linkplain #cancel(OnAlarmListener)} them when it does. For example, if you use these
+     * APIs from an Activity, make sure to cancel the respective alarms when the activity
+     * finishes. If you need to receive the alarm even after that, use the PendingIntent based APIs.
+     *
      * <p>
      * The OnAlarmListener {@link OnAlarmListener#onAlarm() onAlarm()} method will be
      * invoked via the specified target Handler, or on the application's main looper
@@ -663,6 +680,16 @@ public class AlarmManager {
      * Direct callback version of {@link #setWindow(int, long, long, PendingIntent)}.  Rather
      * than supplying a PendingIntent to be sent when the alarm time is reached, this variant
      * supplies an {@link OnAlarmListener} instance that will be invoked at that time.
+     *
+     * <p>
+     * Listener based alarms may be canceled by the Android system whenever the calling process
+     * no longer has any components running, such as {@link Activity}, {@link Service}, or
+     * {@link ContentProvider}, so only use these APIs when you do not need to receive alarms
+     * after the current component finishes, and also make sure to
+     * {@linkplain #cancel(OnAlarmListener)} them when it does. For example, if you use these
+     * APIs from an Activity, make sure to cancel the respective alarms when the activity
+     * finishes. If you need to receive the alarm even after that, use the PendingIntent based APIs.
+     *
      * <p>
      * The OnAlarmListener {@link OnAlarmListener#onAlarm() onAlarm()} method will be
      * invoked via the specified target Executor.
@@ -685,6 +712,16 @@ public class AlarmManager {
      * Direct callback version of {@link #setWindow(int, long, long, PendingIntent)}.  Rather
      * than supplying a PendingIntent to be sent when the alarm time is reached, this variant
      * supplies an {@link OnAlarmListener} instance that will be invoked at that time.
+     *
+     * <p>
+     * Listener based alarms may be canceled by the Android system whenever the calling process
+     * no longer has any components running, such as {@link Activity}, {@link Service}, or
+     * {@link ContentProvider}, so only use these APIs when you do not need to receive alarms
+     * after the current component finishes, and also make sure to
+     * {@linkplain #cancel(OnAlarmListener)} them when it does. For example, if you use these
+     * APIs from an Activity, make sure to cancel the respective alarms when the activity
+     * finishes. If you need to receive the alarm even after that, use the PendingIntent based APIs.
+     *
      * <p>
      * The OnAlarmListener's {@link OnAlarmListener#onAlarm() onAlarm()} method will be
      * invoked via the specified target Executor.
@@ -696,8 +733,6 @@ public class AlarmManager {
      * expect any window smaller than 10 minutes to get elongated to 10 minutes.
      *
      * @see #setWindow(int, long, long, PendingIntent)
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.UPDATE_DEVICE_STATS)
@@ -725,6 +760,15 @@ public class AlarmManager {
      * {@link #setExactAndAllowWhileIdle(int, long, PendingIntent)}. So the caller should not
      * expect these to arrive in any relative order to its other alarms.
      *
+     * <p>
+     * Listener based alarms may be canceled by the Android system whenever the calling process
+     * no longer has any components running, such as {@link Activity}, {@link Service}, or
+     * {@link ContentProvider}, so only use these APIs when you do not need to receive alarms
+     * after the current component finishes, and also make sure to
+     * {@linkplain #cancel(OnAlarmListener)} them when it does. For example, if you use these
+     * APIs from an Activity, make sure to cancel the respective alarms when the activity
+     * finishes.
+     *
      * @param type type of alarm
      * @param windowStartMillis The earliest time, in milliseconds, that the alarm should
      *        be delivered, expressed in the appropriate clock's units (depending on the alarm
@@ -742,7 +786,6 @@ public class AlarmManager {
      *         can only be used with one alarm at a time.
      * @param executor {@link Executor} on which to execute the listener's onAlarm()
      *         callback.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.SCHEDULE_PRIORITIZED_ALARM)
@@ -813,17 +856,20 @@ public class AlarmManager {
      * Direct callback version of {@link #setExact(int, long, PendingIntent)}.  Rather
      * than supplying a PendingIntent to be sent when the alarm time is reached, this variant
      * supplies an {@link OnAlarmListener} instance that will be invoked at that time.
+     *
+     * <p>
+     * Listener based alarms may be canceled by the Android system whenever the calling process
+     * no longer has any components running, such as {@link Activity}, {@link Service}, or
+     * {@link ContentProvider}, so only use these APIs when you do not need to receive alarms
+     * after the current component finishes, and also make sure to
+     * {@linkplain #cancel(OnAlarmListener)} them when it does. For example, if you use these
+     * APIs from an Activity, make sure to cancel the respective alarms when the activity
+     * finishes. If you need to receive the alarm even after that, use the PendingIntent based APIs.
+     *
      * <p>
      * The OnAlarmListener's {@link OnAlarmListener#onAlarm() onAlarm()} method will be
      * invoked via the specified target Handler, or on the application's main looper
      * if {@code null} is passed as the {@code targetHandler} parameter.
-     * <p>
-     * This API should only be used to set alarms that are relevant in the context of the app's
-     * current lifecycle, as the {@link OnAlarmListener} instance supplied is only valid as long as
-     * the process is alive, and the system can clean up the app process as soon as it is out of
-     * lifecycle. To schedule alarms that fire reliably even after the current lifecycle completes,
-     * and wakes up the app if required, use any of the other scheduling APIs that accept a
-     * {@link PendingIntent} instance.
      *
      * <p>
      * On previous android versions {@link Build.VERSION_CODES#S} and
@@ -845,8 +891,16 @@ public class AlarmManager {
     /**
      * Schedule an idle-until alarm, which will keep the alarm manager idle until
      * the given time.
-     * @hide
+     * <p>
+     * Listener based alarms may be canceled by the Android system whenever the calling process
+     * no longer has any components running, such as {@link Activity}, {@link Service}, or
+     * {@link ContentProvider}, so only use these APIs when you do not need to receive alarms
+     * after the current component finishes, and also make sure to
+     * {@linkplain #cancel(OnAlarmListener)} them when it does. For example, if you use these
+     * APIs from an Activity, make sure to cancel the respective alarms when the activity
+     * finishes.
      */
+    @Hide
     public void setIdleUntil(@AlarmType int type, long triggerAtMillis, @Nullable String tag,
             @NonNull OnAlarmListener listener, @Nullable Handler targetHandler) {
         setImpl(type, triggerAtMillis, WINDOW_EXACT, 0, FLAG_IDLE_UNTIL, null,
@@ -913,7 +967,6 @@ public class AlarmManager {
                 null, null, (Handler) null, null, info);
     }
 
-    /** @hide */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.UPDATE_DEVICE_STATS)
     public void set(@AlarmType int type, long triggerAtMillis, long windowMillis,
@@ -927,12 +980,19 @@ public class AlarmManager {
      * Direct callback version of {@link #set(int, long, long, long, PendingIntent, WorkSource)}.
      * Note that repeating alarms must use the PendingIntent variant, not an OnAlarmListener.
      * <p>
+     * Listener based alarms may be canceled by the Android system whenever the calling process
+     * no longer has any components running, such as {@link Activity}, {@link Service}, or
+     * {@link ContentProvider}, so only use these APIs when you do not need to receive alarms
+     * after the current component finishes, and also make sure to
+     * {@linkplain #cancel(OnAlarmListener)} them when it does. For example, if you use these
+     * APIs from an Activity, make sure to cancel the respective alarms when the activity
+     * finishes. If you need to receive the alarm even after that, use the PendingIntent based APIs.
+     * <p>
      * The OnAlarmListener's {@link OnAlarmListener#onAlarm() onAlarm()} method will be
      * invoked via the specified target Handler, or on the application's main looper
      * if {@code null} is passed as the {@code targetHandler} parameter.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void set(@AlarmType int type, long triggerAtMillis, long windowMillis,
             long intervalMillis, @Nullable String tag, @NonNull OnAlarmListener listener,
@@ -976,8 +1036,6 @@ public class AlarmManager {
      *     <li>For alarms with {@code windowMillis = 0}, use
      *     {@link #setExact(int, long, String, Executor, WorkSource, OnAlarmListener)}</li>
      * </ul>
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -996,6 +1054,15 @@ public class AlarmManager {
      * One subtle difference is that this API requires {@code workSource} to be non-null. If you
      * don't want to attribute this alarm to another app for battery consumption, you should use
      * {@link #setExact(int, long, String, OnAlarmListener, Handler)} instead.
+     *
+     * <p>
+     * Listener based alarms may be canceled by the Android system whenever the calling process
+     * no longer has any components running, such as {@link Activity}, {@link Service}, or
+     * {@link ContentProvider}, so only use these APIs when you do not need to receive alarms
+     * after the current component finishes, and also make sure to
+     * {@linkplain #cancel(OnAlarmListener)} them when it does. For example, if you use these
+     * APIs from an Activity, make sure to cancel the respective alarms when the activity
+     * finishes. If you need to receive the alarm even after that, use the PendingIntent based APIs.
      *
      * <p>
      * Note that on previous Android versions {@link Build.VERSION_CODES#S} and
@@ -1021,7 +1088,6 @@ public class AlarmManager {
      *                        battery-attribution.
      * @param workSource      A {@link WorkSource} object to attribute this alarm to the app that
      *                        requested this work.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.UPDATE_DEVICE_STATS)
@@ -1317,7 +1383,14 @@ public class AlarmManager {
      * Like {@link #setExact(int, long, String, Executor, WorkSource, OnAlarmListener)}, but this
      * alarm will be allowed to execute even when the system is in low-power idle modes.
      *
-     * <p> See {@link #setExactAndAllowWhileIdle(int, long, PendingIntent)} for more details.
+     * <p>
+     * Listener based alarms may be canceled by the Android system whenever the calling process
+     * no longer has any components running, such as {@link Activity}, {@link Service}, or
+     * {@link ContentProvider}, so only use these APIs when you do not need to receive alarms
+     * after the current component finishes, and also make sure to
+     * {@linkplain #cancel(OnAlarmListener)} them when it does. For example, if you use these
+     * APIs from an Activity, make sure to cancel the respective alarms when the activity
+     * finishes. If you need to receive the alarm even after that, use the PendingIntent based APIs.
      *
      * <p class="note"><strong>Note:</strong>
      * Starting with android version {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE}, the system will
@@ -1336,7 +1409,6 @@ public class AlarmManager {
      *                        battery-attribution.
      * @param workSource      A {@link WorkSource} object to attribute this alarm to the app that
      *                        requested this work.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.UPDATE_DEVICE_STATS)
@@ -1347,6 +1419,41 @@ public class AlarmManager {
         Objects.requireNonNull(listener);
         setImpl(type, triggerAtMillis, WINDOW_EXACT, 0, FLAG_ALLOW_WHILE_IDLE, null, listener, tag,
                 executor, workSource, null);
+    }
+
+    /**
+     * Like {@link #setExact(int , long, String, OnAlarmListener, Handler)}, but this alarm will be
+     * allowed to execute even when the system is in low-power idle modes.
+     *
+     * <p>
+     * Listener based alarms may be canceled by the Android system whenever the calling process
+     * no longer has any components running, such as {@link Activity}, {@link Service}, or
+     * {@link ContentProvider}, so only use these APIs when you do not need to receive alarms
+     * after the current component finishes, and also make sure to
+     * {@linkplain #cancel(OnAlarmListener)} them when it does. For example, if you use these
+     * APIs from an Activity, make sure to cancel the respective alarms when the activity
+     * finishes. If you need to receive the alarm even after that, use the PendingIntent based APIs.
+     *
+     * @param type            type of alarm.
+     * @param triggerAtMillis The exact time in milliseconds, that the alarm should be delivered,
+     *                        expressed in the appropriate clock's units (depending on the alarm
+     *                        type).
+     * @param executor        The {@link Executor} on which to execute the listener's onAlarm()
+     *                        callback.
+     * @param tag             A string tag used to identify this alarm in logs and
+     *                        battery-attribution.
+     * @param listener        {@link OnAlarmListener} instance whose
+     *                        {@link OnAlarmListener#onAlarm() onAlarm()} method will be called when
+     *                        the alarm time is reached.
+     */
+    @FlaggedApi(Flags.FLAG_ALLOW_LISTENERS_WHILE_IDLE)
+    public void setExactAndAllowWhileIdle(@AlarmType int type, long triggerAtMillis,
+            @NonNull String tag, @NonNull Executor executor, @NonNull OnAlarmListener listener) {
+        Objects.requireNonNull(tag);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(listener);
+        setImpl(type, triggerAtMillis, WINDOW_EXACT, 0, FLAG_ALLOW_WHILE_IDLE, /* operation= */null,
+                listener, tag, executor, /* workSource= */null, /* alarmClock= */null);
     }
 
     /**
@@ -1467,7 +1574,7 @@ public class AlarmManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public long getNextWakeFromIdleTime() {
         try {
             return mService.getNextWakeFromIdleTime();
@@ -1510,13 +1617,25 @@ public class AlarmManager {
      * {@link Manifest.permission#SCHEDULE_EXACT_ALARM}.
      *
      * <p><em>Note: This is only for use by system components.</em>
-     *
-     * @hide
      */
     @TestApi
     public boolean hasScheduleExactAlarm(@NonNull String packageName, int userId) {
         try {
             return mService.hasScheduleExactAlarm(packageName, userId);
+        } catch (RemoteException re) {
+            throw re.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns the minimum delay between two slots that an app can get for their prioritized alarms,
+     * while the device is in doze.
+     */
+    @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
+    @TestApi
+    public long getPrioritizedAlarmDelay() {
+        try {
+            return mService.getPrioritizedAlarmDelay();
         } catch (RemoteException re) {
             throw re.rethrowFromSystemServer();
         }
@@ -1553,9 +1672,8 @@ public class AlarmManager {
      * @see #setAlarmClock
      * @see AlarmClockInfo
      * @see #ACTION_NEXT_ALARM_CLOCK_CHANGED
-     *
-     * @hide
      */
+    @Hide
     public AlarmClockInfo getNextAlarmClock(int userId) {
         try {
             return mService.getNextAlarmClock(userId);
@@ -1590,8 +1708,8 @@ public class AlarmManager {
 
         /**
          * Use the {@link #CREATOR}
-         * @hide
          */
+        @Hide
         @SuppressWarnings("UnsafeParcelApi")
         AlarmClockInfo(Parcel in) {
             mTriggerTime = in.readLong();
@@ -1645,7 +1763,7 @@ public class AlarmManager {
             }
         };
 
-        /** @hide */
+        @Hide
         public void dumpDebug(ProtoOutputStream proto, long fieldId) {
             final long token = proto.start(fieldId);
             proto.write(AlarmClockInfoProto.TRIGGER_TIME_MS, mTriggerTime);

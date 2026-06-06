@@ -17,8 +17,15 @@
 package com.android.wm.shell.windowdecor.tiling
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.content.res.Configuration
 import android.graphics.Rect
+import android.view.SurfaceControl
 import com.android.wm.shell.desktopmode.DesktopTasksController.SnapPosition
+
+/** Listener to be invoked when a snap transition animation starts. */
+fun interface OnAnimationStartListener : (Int, SurfaceControl.Transaction) -> Unit {
+    override fun invoke(taskId: Int, transaction: SurfaceControl.Transaction)
+}
 
 /** Interface for handling snap to half screen events. */
 interface SnapEventHandler {
@@ -27,6 +34,8 @@ interface SnapEventHandler {
         taskInfo: RunningTaskInfo,
         currentDragBounds: Rect,
         position: SnapPosition,
+        destinationDisplayId: Int,
+        onAnimationStart: OnAnimationStartListener? = null,
     ): Boolean
 
     /** Snaps an app to half the screen for tiling after a persistence trigger. */
@@ -71,4 +80,27 @@ interface SnapEventHandler {
 
     /** Notifies the snap event handler of a desk being removed. */
     fun onDeskRemoved(deskId: Int)
+
+    /** Notifies tiling of an exploded view reorder to prepare the tiling view for the event. */
+    fun notifyTilingOfExplodedViewReorder(deskId: Int, topTaskId: Int)
+
+    /** Gets the current divider bounds for a tiling session. */
+    fun getDividerBounds(deskId: Int): Rect
+
+    /** Notifies tiling of a stable bounds change. */
+    fun onDisplayLayoutChange(
+        displayId: Int,
+        config: Configuration?,
+        oldStableBounds: Rect,
+        newToOldDpiRatio: Double,
+    )
+
+    /** Notifies tiling handler that a task launch animation has started. */
+    fun onTaskLaunchStarted()
+
+    /** Notifies tiling handler that a desk switch animation has started. */
+    fun onDeskSwitchAnimationStarting(displayId: Int, fromDeskId: Int, toDeskId: Int)
+
+    /** Notifies tiling handler that a desk switch animation has ended. */
+    fun onDeskSwitchAnimationEnded(displayId: Int, deskId: Int)
 }

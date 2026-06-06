@@ -17,6 +17,7 @@
 package android.security.keystore;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemService;
@@ -71,9 +72,8 @@ public final class KeyStoreManager {
 
     /**
      * Returns the single instance of the {@code KeyStoreManager}.
-     *
-     * @hide
      */
+    @Hide
     public static KeyStoreManager getInstance() {
         synchronized (sInstanceLock) {
             if (sInstance == null) {
@@ -303,7 +303,7 @@ public final class KeyStoreManager {
         return Collections.emptyList();
     }
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {MODULE_HASH})
     public @interface SupplementaryAttestationInfoTagEnum {}

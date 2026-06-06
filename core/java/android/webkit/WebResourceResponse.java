@@ -230,7 +230,6 @@ public class WebResourceResponse {
 
     /**
      * The internal version of the constructor that doesn't perform arguments checks.
-     * @hide
      */
     @SystemApi
     public WebResourceResponse(boolean immutable, String mimeType, String encoding, int statusCode,

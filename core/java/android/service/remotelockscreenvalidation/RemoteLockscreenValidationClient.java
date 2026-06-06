@@ -16,6 +16,7 @@
 
 package android.service.remotelockscreenvalidation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -25,15 +26,15 @@ import java.util.concurrent.Executor;
 
 /**
  * Client for {@link RemoteLockscreenValidationService}
- * @hide
  */
+@Hide
 public interface RemoteLockscreenValidationClient {
 
     /**
      * Create a client for the {@link RemoteLockscreenValidationService} specified by the
      * {@link ComponentName}
-     * @hide
      */
+    @Hide
     @NonNull
     static RemoteLockscreenValidationClient create(@NonNull Context context,
             @NonNull ComponentName serviceComponent) {
@@ -48,8 +49,8 @@ public interface RemoteLockscreenValidationClient {
      * {@link ComponentName}
      * @param context Context.
      * @param bgExecutor A background {@link Executor} for service registration.
-     * @hide
      */
+    @Hide
     @NonNull
     static RemoteLockscreenValidationClient create(@NonNull Context context,
             @Nullable Executor bgExecutor, @NonNull ComponentName serviceComponent) {

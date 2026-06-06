@@ -16,6 +16,7 @@
 
 package com.android.server.wm.utils;
 
+import android.annotation.Hide;
 import android.graphics.Rect;
 import android.util.Size;
 import android.view.DisplayCutout;
@@ -43,8 +44,8 @@ public class WmDisplayCutout {
      * Compute the safe insets according to the given DisplayCutout and the display size.
      *
      * @return return a WmDisplayCutout with calculated safe insets.
-     * @hide
      */
+    @Hide
     public static WmDisplayCutout computeSafeInsets(
             DisplayCutout inner, int displayWidth, int displayHeight) {
         if (inner == DisplayCutout.NO_CUTOUT) {
@@ -59,8 +60,8 @@ public class WmDisplayCutout {
      * Calculates the safe insets relative to the given display size.
      *
      * @return a copy of this instance with the safe insets calculated
-     * @hide
      */
+    @Hide
     public WmDisplayCutout computeSafeInsets(int width, int height) {
         return computeSafeInsets(mInner, width, height);
     }

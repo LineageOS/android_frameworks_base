@@ -26,6 +26,7 @@ import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.LongDef;
 import android.annotation.NonNull;
@@ -49,6 +50,7 @@ import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.ServiceManager;
 import android.os.Trace;
@@ -58,17 +60,19 @@ import android.util.Log;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
+import android.util.SparseIntArray;
 import android.view.Display;
 import android.view.DisplayAdjustments;
 import android.view.DisplayInfo;
 import android.view.Surface;
-import android.window.DesktopExperienceFlags;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.LocalServices;
 import com.android.server.display.feature.flags.Flags;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
@@ -80,77 +84,81 @@ import java.util.function.Consumer;
 /**
  * Manager communication with the display manager service on behalf of
  * an application process.  You're probably looking for {@link DisplayManager}.
- *
- * @hide
  */
-@android.ravenwood.annotation.RavenwoodPartiallyAllowlisted
-@android.ravenwood.annotation.RavenwoodKeepPartialClass
+@Hide
 public final class DisplayManagerGlobal {
     private static final String TAG = "DisplayManager";
 
     private static final String EXTRA_LOGGING_PACKAGE_NAME =
             DisplayProperties.debug_vri_package().orElse(null);
     private static String sCurrentPackageName = ActivityThread.currentPackageName();
+    // To enable these logs, run:
+    // adb shell setprop persist.debug.vri_package <package_name>
     private static boolean sExtraDisplayListenerLogging = initExtraLogging();
 
     // To enable these logs, run:
     // 'adb shell setprop persist.log.tag.DisplayManager DEBUG && adb reboot'
     private static final boolean DEBUG = DisplayManager.DEBUG || sExtraDisplayListenerLogging;
 
+
     @IntDef(prefix = {"EVENT_DISPLAY_"}, flag = true, value = {
+            EVENT_DISPLAY_CONNECTED,
             EVENT_DISPLAY_ADDED,
             EVENT_DISPLAY_BASIC_CHANGED,
-            EVENT_DISPLAY_REMOVED,
-            EVENT_DISPLAY_BRIGHTNESS_CHANGED,
-            EVENT_DISPLAY_HDR_SDR_RATIO_CHANGED,
-            EVENT_DISPLAY_CONNECTED,
-            EVENT_DISPLAY_DISCONNECTED,
             EVENT_DISPLAY_REFRESH_RATE_CHANGED,
             EVENT_DISPLAY_STATE_CHANGED,
-            EVENT_DISPLAY_COMMITTED_STATE_CHANGED
+            EVENT_DISPLAY_COMMITTED_STATE_CHANGED,
+            EVENT_DISPLAY_HDR_SDR_RATIO_CHANGED,
+            EVENT_DISPLAY_BRIGHTNESS_CHANGED,
+            EVENT_DISPLAY_REMOVED,
+            EVENT_DISPLAY_DISCONNECTED
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface DisplayEvent {}
 
-    public static final int EVENT_DISPLAY_ADDED = 1;
-    public static final int EVENT_DISPLAY_BASIC_CHANGED = 2;
-
-    public static final int EVENT_DISPLAY_REMOVED = 3;
-    public static final int EVENT_DISPLAY_BRIGHTNESS_CHANGED = 4;
-    public static final int EVENT_DISPLAY_HDR_SDR_RATIO_CHANGED = 5;
-    public static final int EVENT_DISPLAY_CONNECTED = 6;
-    public static final int EVENT_DISPLAY_DISCONNECTED = 7;
-    public static final int EVENT_DISPLAY_REFRESH_RATE_CHANGED = 8;
-    public static final int EVENT_DISPLAY_STATE_CHANGED = 9;
-    public static final int EVENT_DISPLAY_COMMITTED_STATE_CHANGED = 10;
-
+    /**
+     * The order of the events here is important.
+     * It determines the order in which they will be handled.
+     * See {@link DisplayListenerDelegate#handleDisplayEventsInner}
+     */
+    public static final int EVENT_DISPLAY_CONNECTED = 1 << 0;
+    public static final int EVENT_DISPLAY_ADDED = 1 << 1;
+    public static final int EVENT_DISPLAY_BASIC_CHANGED = 1 << 2;
+    public static final int EVENT_DISPLAY_REFRESH_RATE_CHANGED = 1 << 3;
+    public static final int EVENT_DISPLAY_STATE_CHANGED = 1 << 4;
+    public static final int EVENT_DISPLAY_COMMITTED_STATE_CHANGED = 1 << 5;
+    public static final int EVENT_DISPLAY_HDR_SDR_RATIO_CHANGED = 1 << 6;
+    public static final int EVENT_DISPLAY_BRIGHTNESS_CHANGED = 1 << 7;
+    public static final int EVENT_DISPLAY_REMOVED = 1 << 8;
+    public static final int EVENT_DISPLAY_DISCONNECTED = 1 << 9;
 
     @LongDef(prefix = {"INTERNAL_EVENT_FLAG_"}, flag = true, value = {
+            INTERNAL_EVENT_FLAG_TOPOLOGY_UPDATED,
+            INTERNAL_EVENT_FLAG_DISPLAY_CONNECTION_CHANGED,
             INTERNAL_EVENT_FLAG_DISPLAY_ADDED,
             INTERNAL_EVENT_FLAG_DISPLAY_BASIC_CHANGED,
-            INTERNAL_EVENT_FLAG_DISPLAY_REMOVED,
-            INTERNAL_EVENT_FLAG_DISPLAY_BRIGHTNESS_CHANGED,
-            INTERNAL_EVENT_FLAG_DISPLAY_HDR_SDR_RATIO_CHANGED,
-            INTERNAL_EVENT_FLAG_DISPLAY_CONNECTION_CHANGED,
             INTERNAL_EVENT_FLAG_DISPLAY_REFRESH_RATE,
             INTERNAL_EVENT_FLAG_DISPLAY_STATE,
-            INTERNAL_EVENT_FLAG_TOPOLOGY_UPDATED,
-            INTERNAL_EVENT_FLAG_DISPLAY_COMMITTED_STATE_CHANGED
+            INTERNAL_EVENT_FLAG_DISPLAY_COMMITTED_STATE_CHANGED,
+            INTERNAL_EVENT_FLAG_DISPLAY_HDR_SDR_RATIO_CHANGED,
+            INTERNAL_EVENT_FLAG_DISPLAY_BRIGHTNESS_CHANGED,
+            INTERNAL_EVENT_FLAG_DISPLAY_REMOVED,
+            INTERNAL_EVENT_FLAG_DISPLAY_SNAPSHOT
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface InternalEventFlag {}
 
-    public static final long INTERNAL_EVENT_FLAG_DISPLAY_ADDED = 1L << 0;
-    public static final long INTERNAL_EVENT_FLAG_DISPLAY_BASIC_CHANGED = 1L << 1;
-    public static final long INTERNAL_EVENT_FLAG_DISPLAY_REMOVED = 1L << 2;
-    public static final long INTERNAL_EVENT_FLAG_DISPLAY_BRIGHTNESS_CHANGED = 1L << 3;
-    public static final long INTERNAL_EVENT_FLAG_DISPLAY_HDR_SDR_RATIO_CHANGED = 1L << 4;
-    public static final long INTERNAL_EVENT_FLAG_DISPLAY_CONNECTION_CHANGED = 1L << 5;
-    public static final long INTERNAL_EVENT_FLAG_DISPLAY_REFRESH_RATE = 1L << 6;
-    public static final long INTERNAL_EVENT_FLAG_DISPLAY_STATE = 1L << 7;
-    public static final long INTERNAL_EVENT_FLAG_TOPOLOGY_UPDATED = 1L << 8;
-    public static final long INTERNAL_EVENT_FLAG_DISPLAY_COMMITTED_STATE_CHANGED = 1L << 9;
-
+    public static final long INTERNAL_EVENT_FLAG_TOPOLOGY_UPDATED = 1L << 0;
+    public static final long INTERNAL_EVENT_FLAG_DISPLAY_CONNECTION_CHANGED = 1L << 1;
+    public static final long INTERNAL_EVENT_FLAG_DISPLAY_ADDED = 1L << 2;
+    public static final long INTERNAL_EVENT_FLAG_DISPLAY_BASIC_CHANGED = 1L << 3;
+    public static final long INTERNAL_EVENT_FLAG_DISPLAY_REFRESH_RATE = 1L << 4;
+    public static final long INTERNAL_EVENT_FLAG_DISPLAY_STATE = 1L << 5;
+    public static final long INTERNAL_EVENT_FLAG_DISPLAY_COMMITTED_STATE_CHANGED = 1L << 6;
+    public static final long INTERNAL_EVENT_FLAG_DISPLAY_HDR_SDR_RATIO_CHANGED = 1L << 7;
+    public static final long INTERNAL_EVENT_FLAG_DISPLAY_BRIGHTNESS_CHANGED = 1L << 8;
+    public static final long INTERNAL_EVENT_FLAG_DISPLAY_REMOVED = 1L << 9;
+    public static final long INTERNAL_EVENT_FLAG_DISPLAY_SNAPSHOT = 1L << 10;
 
     @UnsupportedAppUsage
     private static DisplayManagerGlobal sInstance;
@@ -162,8 +170,13 @@ public final class DisplayManagerGlobal {
 
     @UnsupportedAppUsage
     private final IDisplayManager mDm;
+    private final @Nullable DisplayManagerInternal mDmInternal;
 
-    private DisplayManagerCallback mCallback;
+    // This field is volatile to allow reading it without acquiring mLock. Since getDisplayInfo is
+    // called frequently, avoiding lock acquisition on the read path improves performance.
+    // The happens-before guarantee of volatile ensures that once mCallback is set, all subsequent
+    // reads will see the updated value.
+    private volatile DisplayManagerCallback mCallback;
     private @InternalEventFlag long mRegisteredInternalEventFlag = 0;
     private final CopyOnWriteArrayList<DisplayListenerDelegate> mDisplayListeners =
             new CopyOnWriteArrayList<>();
@@ -181,10 +194,28 @@ public final class DisplayManagerGlobal {
 
     // Guarded by mLock
     private boolean mShouldImplicitlyRegisterRrChanges = false;
+    // Guarded by mLock
+    private boolean mShouldImplicitlyRegisterAdded = false;
+    // Guarded by mLock
+    private boolean mShouldImplicitlyRegisterConnected = false;
+    // Guarded by mLock
+    private final DisplayIdsCache mDisplayIdsCache;
 
     @VisibleForTesting
     public DisplayManagerGlobal(IDisplayManager dm) {
+        if (Process.myUid() != Process.SYSTEM_UID // cache display IDs for non-system processes
+                && Flags.displayIdsCache()) {
+            mDisplayIdsCache = new DisplayIdsCache();
+        } else {
+            mDisplayIdsCache = null;
+        }
+
         mDm = dm;
+        if (Process.myUid() == Process.SYSTEM_UID) {
+            mDmInternal = LocalServices.getService(DisplayManagerInternal.class);
+        } else {
+            mDmInternal = null;
+        }
         initExtraLogging();
 
         try {
@@ -199,9 +230,13 @@ public final class DisplayManagerGlobal {
 
     private PropertyInvalidatedCache<Integer, DisplayInfo> mDisplayCache =
             new PropertyInvalidatedCache<>(
-                new PropertyInvalidatedCache.Args(MODULE_SYSTEM)
-                .maxEntries(8).api(CACHE_KEY_DISPLAY_INFO_API).isolateUids(false),
-                CACHE_KEY_DISPLAY_INFO_API, null) {
+                    new PropertyInvalidatedCache
+                            .Args(MODULE_SYSTEM)
+                            .maxEntries(8)
+                            .api(CACHE_KEY_DISPLAY_INFO_API)
+                            .isolateUids(false)
+                            .cacheNulls(true),
+                    CACHE_KEY_DISPLAY_INFO_API, null) {
 
                 @Override
                 public DisplayInfo recompute(Integer id) {
@@ -216,14 +251,10 @@ public final class DisplayManagerGlobal {
     /**
      * Gets an instance of the display manager global singleton.
      *
-     * This method is actually unsupported on Ravenwood, however to support
-     * {@link android.app.ResourcesManager} we make this method always return null.
-     *
      * @return The display manager instance, may be null early in system startup
      * before the display manager has been fully initialized.
      */
     @UnsupportedAppUsage
-    @android.ravenwood.annotation.RavenwoodIgnore
     public static DisplayManagerGlobal getInstance() {
         synchronized (DisplayManagerGlobal.class) {
             if (sInstance == null) {
@@ -244,22 +275,31 @@ public final class DisplayManagerGlobal {
      * This object belongs to an internal cache and should be treated as if it were immutable.
      */
     @UnsupportedAppUsage
+    @Nullable
     public DisplayInfo getDisplayInfo(int displayId) {
-        synchronized (mLock) {
-            return getDisplayInfoLocked(displayId);
+        if (mDmInternal != null) {
+            if (DEBUG) {
+                Log.d(TAG, "getDisplayInfo: displayId=" + displayId + ", using internal service");
+            }
+            return mDmInternal.getDisplayInfo(displayId);
         }
+        return getDisplayInfoInternal(displayId);
     }
 
     /**
      * Gets information about a particular logical display
-     * See {@link getDisplayInfo}, but assumes that {@link mLock} is held
+     * See {@link getDisplayInfo}
      */
-    private @Nullable DisplayInfo getDisplayInfoLocked(int displayId) {
+    private @Nullable DisplayInfo getDisplayInfoInternal(int displayId) {
         DisplayInfo info = null;
         if (mDisplayCache != null) {
             info = mDisplayCache.query(displayId);
         } else {
             try {
+                if (DEBUG) {
+                    Log.d(TAG, "getDisplayInfo: displayId=" + displayId
+                            + ", package=" + ActivityThread.currentPackageName());
+                }
                 info = mDm.getDisplayInfo(displayId);
             } catch (RemoteException ex) {
                 ex.rethrowFromSystemServer();
@@ -269,7 +309,7 @@ public final class DisplayManagerGlobal {
             return null;
         }
 
-        registerCallbackIfNeededLocked();
+        registerCallbackIfNeeded();
 
         if (DEBUG) {
             Log.d(TAG, "getDisplayInfo: displayId=" + displayId + ", info=" + info);
@@ -294,10 +334,51 @@ public final class DisplayManagerGlobal {
      * @return An array containing all display ids.
      */
     public int[] getDisplayIds(boolean includeDisabled) {
+        if (mDmInternal != null) {
+            if (DEBUG) {
+                Log.d(TAG, "getDisplayIds: includeDisabled=" + includeDisabled
+                        + ", using internal service");
+            }
+            return mDmInternal.getDisplayIds(includeDisabled);
+        }
         try {
             synchronized (mLock) {
+                if (mDisplayIdsCache != null) {
+                    // If caching is not enabled for the requested type of display IDs,
+                    // then implicitly register for the corresponding events.
+                    // This allows the cache to be enabled and populated when the first snapshot
+                    // arrives, even if no explicit display listener was registered for these
+                    // specific event types yet.
+                    if (!mDisplayIdsCache.isCachingEnabledLocked(includeDisabled)) {
+                        if (includeDisabled) {
+                            mShouldImplicitlyRegisterConnected = true;
+                        } else {
+                            mShouldImplicitlyRegisterAdded = true;
+                        }
+                        // updateCallbackIfNeededLocked will enable caching now.
+                        registerCallbackIfNeeded();
+                        updateCallbackIfNeededLocked();
+                    }
+                    // If the cache is valid - there is no reason to make getDisplayIds binder call.
+                    if (mDisplayIdsCache.isCacheValidLocked(includeDisabled)) {
+                        if (DEBUG) {
+                            Slog.d(TAG, "getDisplayIds from cache"
+                                    + " includeDisabled=" + includeDisabled
+                                    + " package=" + ActivityThread.currentPackageName());
+                        }
+                        if (includeDisabled) {
+                            return mDisplayIdsCache.getConnectedLocked();
+                        } else {
+                            return mDisplayIdsCache.getAddedLocked();
+                        }
+                    }
+                }
+                if (DEBUG) {
+                    Slog.d(TAG, "getDisplayIds from API includeDisabled=" + includeDisabled
+                            + " package=" + ActivityThread.currentPackageName());
+                }
                 int[] displayIds = mDm.getDisplayIds(includeDisabled);
-                registerCallbackIfNeededLocked();
+                registerCallbackIfNeeded();
                 return displayIds;
             }
         } catch (RemoteException ex) {
@@ -383,7 +464,7 @@ public final class DisplayManagerGlobal {
             @Nullable Handler handler, @InternalEventFlag long internalEventFlagsMask,
             String packageName, boolean isEventFilterExplicit) {
         Looper looper = getLooperForHandler(handler);
-        Handler springBoard = new Handler(looper);
+        Handler springBoard = Handler.createAsync(looper);
         registerDisplayListener(listener, new HandlerExecutor(springBoard), internalEventFlagsMask,
                 packageName, isEventFilterExplicit);
     }
@@ -435,12 +516,15 @@ public final class DisplayManagerGlobal {
 
         synchronized (mLock) {
             int index = findDisplayListenerLocked(listener);
+            DisplayListenerDelegate delegate;
             if (index < 0) {
-                mDisplayListeners.add(new DisplayListenerDelegate(listener, executor,
-                        internalEventFlagsMask, packageName, isEventFilterExplicit));
-                registerCallbackIfNeededLocked();
+                delegate = new DisplayListenerDelegate(listener, executor,
+                        internalEventFlagsMask, packageName, isEventFilterExplicit);
+                mDisplayListeners.add(delegate);
+                registerCallbackIfNeeded();
             } else {
-                mDisplayListeners.get(index).setEventsMask(internalEventFlagsMask);
+                delegate = mDisplayListeners.get(index);
+                delegate.setEventsMask(internalEventFlagsMask);
             }
             updateCallbackIfNeededLocked();
         }
@@ -519,7 +603,7 @@ public final class DisplayManagerGlobal {
         // There can be racing condition between DMS and WMS callbacks, so force triggering the
         // listener to make sure the client can get the onDisplayChanged callback even if
         // DisplayInfo is not changed (Display read from both DisplayInfo and WindowConfiguration).
-        handleDisplayEvent(displayId, EVENT_DISPLAY_BASIC_CHANGED, true /* forceUpdate */);
+        handleDisplayEvents(displayId, EVENT_DISPLAY_BASIC_CHANGED, true /* forceUpdate */);
     }
 
     private static Looper getLooperForHandler(@Nullable Handler handler) {
@@ -546,6 +630,12 @@ public final class DisplayManagerGlobal {
     @InternalEventFlag
     private long calculateEventsMaskLocked() {
         long mask = 0;
+        if (mShouldImplicitlyRegisterConnected) {
+            mask |= INTERNAL_EVENT_FLAG_DISPLAY_CONNECTION_CHANGED;
+        }
+        if (mShouldImplicitlyRegisterAdded) {
+            mask |= INTERNAL_EVENT_FLAG_DISPLAY_ADDED | INTERNAL_EVENT_FLAG_DISPLAY_REMOVED;
+        }
         final int numListeners = mDisplayListeners.size();
         for (int i = 0; i < numListeners; i++) {
             DisplayListenerDelegate displayListenerDelegate = mDisplayListeners.get(i);
@@ -578,19 +668,30 @@ public final class DisplayManagerGlobal {
         return null;
     }
 
-    private void registerCallbackIfNeededLocked() {
+    private void registerCallbackIfNeeded() {
         if (mCallback == null) {
             mCallback = new DisplayManagerCallback();
-            updateCallbackIfNeededLocked();
+            synchronized (mLock) {
+                updateCallbackIfNeededLocked();
+            }
         }
     }
 
     private void updateCallbackIfNeededLocked() {
         long mask = calculateEventsMaskLocked();
         if (DEBUG) {
-            Log.d(TAG, "Mask for listener: " + mask);
+            Log.d(TAG, "Mask for listener: " + mask
+                        + " package=" + ActivityThread.currentPackageName());
         }
         if (mask != mRegisteredInternalEventFlag) {
+            if (mDisplayIdsCache != null) {
+                // If any of the listeners are subscribed to these events, then we can have cache.
+                mDisplayIdsCache.setConnectedCachingEnabledLocked((
+                        mask & INTERNAL_EVENT_FLAG_DISPLAY_CONNECTION_CHANGED) != 0);
+                mDisplayIdsCache.setAddedCachingEnabledLocked(
+                        (mask & INTERNAL_EVENT_FLAG_DISPLAY_ADDED) != 0
+                        && (mask & INTERNAL_EVENT_FLAG_DISPLAY_REMOVED) != 0);
+            }
             try {
                 mDm.registerCallbackWithEventMask(mCallback, mask);
                 mRegisteredInternalEventFlag = mask;
@@ -600,38 +701,56 @@ public final class DisplayManagerGlobal {
         }
     }
 
-    private void handleDisplayEvent(int displayId, @DisplayEvent int event, boolean forceUpdate) {
+    private void handleDisplayEvents(int displayId, int eventMask, boolean forceUpdate) {
         final DisplayInfo info;
+        boolean shouldNotifyNativeListeners  = false;
         synchronized (mLock) {
-            info = getDisplayInfoLocked(displayId);
-            if ((event == EVENT_DISPLAY_BASIC_CHANGED
-                    || event == EVENT_DISPLAY_REFRESH_RATE_CHANGED) && mDispatchNativeCallbacks) {
+            info = getDisplayInfoInternal(displayId);
+            if ((((eventMask & EVENT_DISPLAY_BASIC_CHANGED) != 0)
+                    || (eventMask & EVENT_DISPLAY_REFRESH_RATE_CHANGED) != 0)
+                    && mDispatchNativeCallbacks) {
                 // Choreographer only supports a single display, so only dispatch refresh rate
                 // changes for the default display.
                 if (displayId == Display.DEFAULT_DISPLAY) {
-                    // We can likely save a binder hop if we attach the refresh rate onto the
-                    // listener.
-                    DisplayInfo display = getDisplayInfoLocked(displayId);
-                    if (display != null
-                            && mNativeCallbackReportedRefreshRate != display.getRefreshRate()) {
-                        mNativeCallbackReportedRefreshRate = display.getRefreshRate();
-                        // Signal native callbacks if we ever set a refresh rate.
-                        nSignalNativeCallbacks(mNativeCallbackReportedRefreshRate);
+                    if (info != null
+                            && mNativeCallbackReportedRefreshRate != info.getRefreshRate()) {
+                        mNativeCallbackReportedRefreshRate = info.getRefreshRate();
+                        shouldNotifyNativeListeners = true;
                     }
                 }
             }
+            if (mDisplayIdsCache != null) {
+                eventMask = mDisplayIdsCache.updateCacheLocked(displayId, eventMask);
+                if (eventMask == 0) {
+                    return;
+                }
+            }
+        }
+
+        if (shouldNotifyNativeListeners) {
+            // Signal native callbacks if we ever set a refresh rate.
+            nSignalNativeCallbacks(mNativeCallbackReportedRefreshRate);
         }
         // Accepting an Executor means the listener may be synchronously invoked, so we must
         // not be holding mLock when we do so
         for (DisplayListenerDelegate listener : mDisplayListeners) {
-            listener.sendDisplayEvent(displayId, event, info, forceUpdate);
+            listener.sendDisplayEvents(displayId, eventMask, info, forceUpdate);
+        }
+    }
+
+    private void handleDisplaySnapshot(int[] connected, int[] added) {
+        if (mDisplayIdsCache == null) {
+            return;
+        }
+        synchronized (mLock) {
+            mDisplayIdsCache.updateCacheLocked(connected, added);
         }
     }
 
     /**
      * Enable a connected display that is currently disabled.
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MANAGE_DISPLAYS")
     public void enableConnectedDisplay(int displayId) {
         try {
@@ -641,11 +760,10 @@ public final class DisplayManagerGlobal {
         }
     }
 
-
     /**
      * Disable a connected display that is currently enabled.
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MANAGE_DISPLAYS")
     public void disableConnectedDisplay(int displayId) {
         try {
@@ -656,13 +774,26 @@ public final class DisplayManagerGlobal {
     }
 
     /**
+     * Sets the app requested resolution switch to enabled or default for testing purposes.
+     * @param enabled true means always enabled, and false is default
+     */
+    @Hide
+    public void setAppRequestEnabledForTesting(boolean enabled) {
+        try {
+            mDm.setAppRequestEnabledForTesting(enabled);
+        } catch (RemoteException ex) {
+            Log.e(TAG, "Error trying to set app requested resolution enabled", ex);
+        }
+    }
+
+    /**
      * Request to power a display OFF or reset it to a power state it supposed to have.
      * @param displayId the id of the display
      * @param state one of {@link android.view.Display#STATE_UNKNOWN} (to reset the state to
      *  the one the display should have had now), {@link android.view.Display#STATE_OFF}.
      * @return true if successful, false otherwise
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MANAGE_DISPLAYS")
     public boolean requestDisplayPower(int displayId, int state) {
         try {
@@ -677,7 +808,7 @@ public final class DisplayManagerGlobal {
     public void startWifiDisplayScan() {
         synchronized (mLock) {
             if (mWifiDisplayScanNestCount++ == 0) {
-                registerCallbackIfNeededLocked();
+                registerCallbackIfNeeded();
                 try {
                     mDm.startWifiDisplayScan();
                 } catch (RemoteException ex) {
@@ -898,6 +1029,16 @@ public final class DisplayManagerGlobal {
             }
             return null;
         }
+        if (mDisplayIdsCache != null) {
+            synchronized (mLock) {
+                // This virtual display is created synchronously, so we assume that
+                // the display has already been created when we get here.
+                // It is important to add the display id in the cache even before we receive
+                // the onDisplayAdded callback, because some apps may expect the display to be
+                // available through {@link DisplayManager#getDisplays} immediately after creation.
+                mDisplayIdsCache.injectLocked(displayId);
+            }
+        }
         return new VirtualDisplay(this, display, callbackWrapper,
                 virtualDisplayConfig.getSurface());
     }
@@ -919,9 +1060,17 @@ public final class DisplayManagerGlobal {
         }
     }
 
-    public void releaseVirtualDisplay(IVirtualDisplayCallback token) {
+    /**
+     * Releases virtual display identified token and displayId.
+     */
+    public void releaseVirtualDisplay(IVirtualDisplayCallback token, int displayId) {
         try {
             mDm.releaseVirtualDisplay(token);
+            if (mDisplayIdsCache != null) {
+                synchronized (mLock) {
+                    mDisplayIdsCache.evictLocked(displayId);
+                }
+            }
         } catch (RemoteException ex) {
             throw ex.rethrowFromSystemServer();
         }
@@ -977,28 +1126,25 @@ public final class DisplayManagerGlobal {
      * Gets the preferred wide gamut color space for all displays.
      * The wide gamut color space is returned from composition pipeline
      * based on hardware capability.
-     *
-     * @hide
      */
+    @Hide
     public ColorSpace getPreferredWideGamutColorSpace() {
         return mWideColorSpace;
     }
 
     /**
      * Gets the overlay properties for all displays.
-     *
-     * @hide
      */
+    @Hide
     public OverlayProperties getOverlaySupport() {
         return mOverlayProperties;
     }
 
     /**
      * Sets the global brightness configuration for a given user.
-     *
-     * @hide
      */
-    public void setBrightnessConfigurationForUser(BrightnessConfiguration c, int userId,
+    @Hide
+    public void setBrightnessConfigurationForUser(@Nullable BrightnessConfiguration c, int userId,
             String packageName) {
         try {
             mDm.setBrightnessConfigurationForUser(c, userId, packageName);
@@ -1009,9 +1155,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Sets the brightness configuration for a given display.
-     *
-     * @hide
      */
+    @Hide
     public void setBrightnessConfigurationForDisplay(BrightnessConfiguration c,
             String uniqueDisplayId, int userId, String packageName) {
         try {
@@ -1023,9 +1168,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Gets the brightness configuration for a given display or null if one hasn't been set.
-     *
-     * @hide
      */
+    @Hide
     public BrightnessConfiguration getBrightnessConfigurationForDisplay(String uniqueDisplayId,
             int userId) {
         try {
@@ -1037,9 +1181,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Gets the global brightness configuration for a given user or null if one hasn't been set.
-     *
-     * @hide
      */
+    @Hide
     public BrightnessConfiguration getBrightnessConfigurationForUser(int userId) {
         try {
             return mDm.getBrightnessConfigurationForUser(userId);
@@ -1050,9 +1193,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Gets the default brightness configuration or null if one hasn't been configured.
-     *
-     * @hide
      */
+    @Hide
     public BrightnessConfiguration getDefaultBrightnessConfiguration() {
         try {
             return mDm.getDefaultBrightnessConfiguration();
@@ -1063,9 +1205,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Gets the last requested minimal post processing setting for the display with displayId.
-     *
-     * @hide
      */
+    @Hide
     public boolean isMinimalPostProcessingRequested(int displayId) {
         try {
             return mDm.isMinimalPostProcessingRequested(displayId);
@@ -1076,14 +1217,11 @@ public final class DisplayManagerGlobal {
 
     /**
      * Temporarily sets the brightness of the display.
-     * <p>
-     * Requires the {@link android.Manifest.permission#CONTROL_DISPLAY_BRIGHTNESS} permission.
-     * </p>
      *
      * @param brightness The brightness value from 0.0f to 1.0f.
-     *
-     * @hide Requires signature permission.
      */
+    @Hide
+    @RequiresPermission(Manifest.permission.CONTROL_DISPLAY_BRIGHTNESS)
     public void setTemporaryBrightness(int displayId, float brightness) {
         try {
             mDm.setTemporaryBrightness(displayId, brightness);
@@ -1092,14 +1230,31 @@ public final class DisplayManagerGlobal {
         }
     }
 
+    /**
+     * Sets the brightness mode of the display.
+     *
+     * @param displayId      the id of the display.
+     * @param brightnessMode The brightness mode:
+     *          - {@link android.provider.Settings.System#SCREEN_BRIGHTNESS_MODE_AUTOMATIC}
+     *          - {@link android.provider.Settings.System#SCREEN_BRIGHTNESS_MODE_MANUAL}
+     * @return whether the mode successfully changed.
+     */
+    @Hide
+    @RequiresPermission(Manifest.permission.CONFIGURE_DISPLAY_BRIGHTNESS)
+    public boolean setTemporaryBrightnessMode(int displayId, int brightnessMode) {
+        try {
+            return mDm.setTemporaryBrightnessMode(displayId, brightnessMode);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
 
     /**
      * Sets the brightness of the display.
      *
      * @param brightness The brightness value from 0.0f to 1.0f.
-     *
-     * @hide
      */
+    @Hide
     public void setBrightness(int displayId, float brightness) {
         try {
             mDm.setBrightness(displayId, brightness);
@@ -1125,9 +1280,8 @@ public final class DisplayManagerGlobal {
      * Report whether/how the display supports DISPLAY_DECORATION.
      *
      * @param displayId The display whose support is being queried.
-     *
-     * @hide
      */
+    @Hide
     public DisplayDecorationSupport getDisplayDecorationSupport(int displayId) {
         try {
             return mDm.getDisplayDecorationSupport(displayId);
@@ -1140,9 +1294,8 @@ public final class DisplayManagerGlobal {
      * Gets the brightness of the display.
      *
      * @param displayId The display from which to get the brightness
-     *
-     * @hide
      */
+    @Hide
     public float getBrightness(int displayId) {
         try {
             return mDm.getBrightness(displayId);
@@ -1169,9 +1322,8 @@ public final class DisplayManagerGlobal {
      * </p>
      *
      * @param adjustment The adjustment factor from -1.0 to 1.0.
-     *
-     * @hide Requires signature permission.
      */
+    @Hide
     public void setTemporaryAutoBrightnessAdjustment(float adjustment) {
         try {
             mDm.setTemporaryAutoBrightnessAdjustment(adjustment);
@@ -1216,8 +1368,8 @@ public final class DisplayManagerGlobal {
     /**
      * Sets the default display mode, according to the refresh rate and the resolution chosen by the
      * user. Persists selected mode.
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE")
     public void setUserPreferredDisplayMode(int displayId, Display.Mode mode) {
         setUserPreferredDisplayMode(displayId, mode, true);
@@ -1226,8 +1378,8 @@ public final class DisplayManagerGlobal {
     /**
      * Sets the default display mode, according to the refresh rate and the resolution chosen by the
      * user. Allows to set display mode without persisting.
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE")
     public void setUserPreferredDisplayMode(int displayId, Display.Mode mode, boolean storeMode) {
         try {
@@ -1239,8 +1391,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Resets the default display mode from persistence
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.MODIFY_USER_PREFERRED_DISPLAY_MODE")
     public void resetUserPreferredDisplayMode(int displayId) {
         try {
@@ -1346,9 +1498,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Sets the refresh rate switching type.
-     *
-     * @hide
      */
+    @Hide
     public void setRefreshRateSwitchingType(@DisplayManager.SwitchingType int newValue) {
         try {
             mDm.setRefreshRateSwitchingType(newValue);
@@ -1359,9 +1510,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Returns the refresh rate switching type.
-     *
-     * @hide
      */
+    @Hide
     @DisplayManager.SwitchingType
     public int getRefreshRateSwitchingType() {
         try {
@@ -1373,9 +1523,8 @@ public final class DisplayManagerGlobal {
 
     /**
      * Sets allowed display mode ids
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission("android.permission.RESTRICT_DISPLAY_MODES")
     public void requestDisplayModes(int displayId, @Nullable int[] modeIds) {
         try {
@@ -1449,6 +1598,32 @@ public final class DisplayManagerGlobal {
     }
 
     /**
+     * @see DisplayManager#setUserPreferredHdrMode(int, int)
+     */
+    @RequiresPermission(MANAGE_DISPLAYS)
+    public void setUserPreferredHdrMode(
+            int displayId, @DisplayManager.HdrPreference int hdrPreference) {
+        try {
+            mDm.setUserPreferredHdrMode(displayId, hdrPreference);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @see DisplayManager#getUserPreferredHdrMode(int)
+     */
+    @RequiresPermission(MANAGE_DISPLAYS)
+    @DisplayManager.HdrPreference
+    public int getUserPreferredHdrMode(int displayId) {
+        try {
+            return mDm.getUserPreferredHdrMode(displayId);
+        } catch (RemoteException ex) {
+            throw ex.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * @see DisplayManager#getDisplayTopology
      */
     @Nullable
@@ -1480,9 +1655,6 @@ public final class DisplayManagerGlobal {
      */
     public void registerTopologyListener(@NonNull @CallbackExecutor Executor executor,
             @NonNull Consumer<DisplayTopology> listener, String packageName) {
-        if (!DesktopExperienceFlags.DISPLAY_TOPOLOGY.isTrue()) {
-            return;
-        }
         if (listener == null) {
             throw new IllegalArgumentException("listener must not be null");
         }
@@ -1494,7 +1666,7 @@ public final class DisplayManagerGlobal {
             if (delegate == null) {
                 mTopologyListeners.add(new DisplayTopologyListenerDelegate(listener, executor,
                         packageName));
-                registerCallbackIfNeededLocked();
+                registerCallbackIfNeeded();
                 updateCallbackIfNeededLocked();
             }
         }
@@ -1505,9 +1677,6 @@ public final class DisplayManagerGlobal {
      * @see DisplayManager#unregisterTopologyListener
      */
     public void unregisterTopologyListener(@NonNull Consumer<DisplayTopology> listener) {
-        if (!DesktopExperienceFlags.DISPLAY_TOPOLOGY.isTrue()) {
-            return;
-        }
         if (listener == null) {
             throw new IllegalArgumentException("listener must not be null");
         }
@@ -1526,22 +1695,34 @@ public final class DisplayManagerGlobal {
 
     private final class DisplayManagerCallback extends IDisplayManagerCallback.Stub {
         @Override
-        public void onDisplayEvent(int displayId, @DisplayEvent int event) {
+        public void onDisplayEvent(int displayId, int eventMask) {
             if (DEBUG) {
                 Log.d(TAG, "onDisplayEvent: displayId=" + displayId + ", event="
-                        + eventToString(event));
+                        + eventsToString(eventMask)
+                        + " package=" + ActivityThread.currentPackageName());
             }
-            handleDisplayEvent(displayId, event, false /* forceUpdate */);
+            handleDisplayEvents(displayId, eventMask, false /* forceUpdate */);
         }
 
         @Override
         public void onTopologyChanged(DisplayTopology topology) {
             if (DEBUG) {
-                Log.d(TAG, "onTopologyChanged: " + topology);
+                Log.d(TAG, "onTopologyChanged: " + topology
+                        + " package=" + ActivityThread.currentPackageName());
             }
             for (DisplayTopologyListenerDelegate listener : mTopologyListeners) {
                 listener.onTopologyChanged(topology);
             }
+        }
+
+        @Override
+        public void onDisplaySnapshot(int[] connected, int[] added) {
+            if (DEBUG) {
+                Log.d(TAG, "onDisplaySnapshot: connected[" + Arrays.toString(connected) + "]"
+                        + " added[" + Arrays.toString(added) + "]"
+                        + " package=" + ActivityThread.currentPackageName());
+            }
+            handleDisplaySnapshot(connected, added);
         }
     }
 
@@ -1569,16 +1750,17 @@ public final class DisplayManagerGlobal {
             mIsEventFilterExplicit = isEventFilterExplicit;
         }
 
-        void sendDisplayEvent(int displayId, @DisplayEvent int event, @Nullable DisplayInfo info,
+        void sendDisplayEvents(int displayId, int eventMask, @Nullable DisplayInfo info,
                 boolean forceUpdate) {
             if (extraLogging()) {
-                Slog.i(TAG, "Sending Display Event: " + eventToString(event));
+                Slog.i(TAG, "Sending Display Events: " + eventsToString(eventMask));
             }
+
             long generationId = this.mGenerationId.get();
             mExecutor.execute(() -> {
                 // If the generation id's don't match we were canceled
                 if (generationId == this.mGenerationId.get()) {
-                    handleDisplayEventInner(displayId, event, info, forceUpdate);
+                    handleDisplayEventsInner(displayId, eventMask, info, forceUpdate);
                 }
             });
         }
@@ -1593,7 +1775,7 @@ public final class DisplayManagerGlobal {
         }
 
         void setEventsMask(@InternalEventFlag long newInternalEventFlagsMask) {
-            this.internalEventFlagsMask = newInternalEventFlagsMask;
+            internalEventFlagsMask = newInternalEventFlagsMask;
         }
 
         private void implicitlyRegisterForRRChanges() {
@@ -1607,15 +1789,27 @@ public final class DisplayManagerGlobal {
             }
         }
 
+        private void handleDisplayEventsInner(int displayId, int eventMask,
+                @Nullable DisplayInfo info, boolean forceUpdate) {
+            // For each display event do handleDisplayEventInner
+            int remainingEvents = eventMask;
+            while (remainingEvents != 0) {
+                // Isolate the lowest single event bit (e.g., 1, 2, 4, 8...)
+                int nextEvent = Integer.lowestOneBit(remainingEvents);
+                handleDisplayEventInner(displayId, nextEvent, info, forceUpdate);
+                // Remove the processed event from the mask
+                remainingEvents &= ~nextEvent;
+            }
+        }
+
         private void handleDisplayEventInner(int displayId, @DisplayEvent int event,
                 @Nullable DisplayInfo info, boolean forceUpdate) {
             if (extraLogging()) {
-                Slog.i(TAG, "DLD(" + eventToString(event)
-                        + ", display=" + displayId
-                        + ", mEventsMask=" + Long.toBinaryString(internalEventFlagsMask)
-                        + ", mPackageName=" + mPackageName
-                        + ", displayInfo=" + info
-                        + ", listener=" + mListener.getClass() + ")");
+                Slog.i(TAG,
+                        "DLD(" + eventToString(event) + ", display=" + displayId + ", mEventsMask="
+                                + Long.toBinaryString(internalEventFlagsMask) + ", mPackageName="
+                                + mPackageName + ", displayInfo=" + info + ", listener="
+                                + mListener.getClass() + ")");
             }
             if (DEBUG) {
                 Trace.beginSection(
@@ -1699,7 +1893,8 @@ public final class DisplayManagerGlobal {
 
         @Override
         public String toString() {
-            return "flag: {" + internalEventFlagsMask + "}, for " + mListener.getClass();
+            return "flag: {" + internalEventFlagsMask + "}, for " + mListener.getClass()
+                    + " - mPackageName: " + mPackageName;
         }
     }
 
@@ -1812,9 +2007,9 @@ public final class DisplayManagerGlobal {
                 }
                 mShouldImplicitlyRegisterRrChanges = true;
             }
-            registerCallbackIfNeededLocked();
+            registerCallbackIfNeeded();
             updateCallbackIfNeededLocked();
-            DisplayInfo display = getDisplayInfoLocked(Display.DEFAULT_DISPLAY);
+            DisplayInfo display = getDisplayInfoInternal(Display.DEFAULT_DISPLAY);
             if (display != null) {
                 // We need to tell AChoreographer instances the current refresh rate so that apps
                 // can get it for free once a callback first registers.
@@ -1835,6 +2030,25 @@ public final class DisplayManagerGlobal {
             mDispatchNativeCallbacks = false;
             updateCallbackIfNeededLocked();
         }
+    }
+
+    /** Converts an event mask to a string. */
+    public static String eventsToString(int eventMask) {
+        if (eventMask == 0) {
+            return "NONE";
+        }
+
+        StringBuilder sb = new StringBuilder();
+        int remainingEvents = eventMask;
+        while (remainingEvents != 0) {
+            int nextEvent = Integer.lowestOneBit(remainingEvents);
+            if (sb.length() > 0) {
+                sb.append(", ");
+            }
+            sb.append(eventToString(nextEvent));
+            remainingEvents &= ~nextEvent;
+        }
+        return sb.toString();
     }
 
     private static String eventToString(@DisplayEvent int event) {
@@ -1929,10 +2143,8 @@ public final class DisplayManagerGlobal {
             baseEventMask |= INTERNAL_EVENT_FLAG_DISPLAY_REFRESH_RATE;
         }
 
-        if (Flags.displayListenerPerformanceImprovements()) {
-            if ((eventFlags & DisplayManager.EVENT_TYPE_DISPLAY_STATE) != 0) {
-                baseEventMask |= INTERNAL_EVENT_FLAG_DISPLAY_STATE;
-            }
+        if ((eventFlags & DisplayManager.EVENT_TYPE_DISPLAY_STATE) != 0) {
+            baseEventMask |= INTERNAL_EVENT_FLAG_DISPLAY_STATE;
         }
 
         if ((eventFlags & DisplayManager.EVENT_TYPE_DISPLAY_BRIGHTNESS) != 0) {
@@ -1945,5 +2157,444 @@ public final class DisplayManagerGlobal {
     @VisibleForTesting
     public CopyOnWriteArrayList<DisplayListenerDelegate> getDisplayListeners() {
         return mDisplayListeners;
+    }
+
+    /**
+     * Cache of display ids: connected and added. The cache gets updated with
+     * {@link #EVENT_DISPLAY_CONNECTED}, {@link #EVENT_DISPLAY_ADDED},
+     * {@link #EVENT_DISPLAY_REMOVED}, {@link #EVENT_DISPLAY_DISCONNECTED}.
+     * The cache must be first initialized with {@link #updateCacheLocked}.
+     * The cache is possible to init only if it is enabled with
+     * {@link #setConnectedCachingEnabledLocked} or {@link #setAddedCachingEnabledLocked}.
+     */
+    @Hide
+    @VisibleForTesting
+    public static class DisplayIdsCache {
+        // Mark a display id as controlled by the current process, but not yet received via
+        // onDisplayAdded or onDisplayRemoved events from the system server. This is used to
+        // avoid throwing an exception when duplicate display events are
+        // received for these displays, but also prevent races when display id gets added
+        // and/or removed on this process much quicker than onDisplayAdded/Removed are
+        // received from the system server
+        private static final int FLAG_LOCALLY_CONTROLLED = 1;
+        // Mark a display id as CONNECTED
+        private static final int FLAG_CONNECTED = 1 << 1;
+        // Mark a display id as ADDED, must be set together with CONNECTED, because
+        // a display id is always ADDED after it is CONNECTED.
+        private static final int FLAG_ADDED = 1 << 2;
+
+        // Mask for locally added display ids, injected by the current process via injectLocked().
+        // This mask is used to optimize the processing of duplicate display events, and also to
+        // avoid races when display id gets added and/or removed by this process much quicker than
+        // onDisplayAdded/Removed are received from the system server.
+        private static final int LOCALLY_ADDED_MASK =
+                FLAG_LOCALLY_CONTROLLED | FLAG_CONNECTED | FLAG_ADDED;
+
+        // Mask for locally removed display ids, set by the current process via evictLocked().
+        private static final int LOCALLY_REMOVED_MASK = FLAG_LOCALLY_CONTROLLED;
+
+        private static final boolean mIsValidationEnabled = Flags.displayIdsCacheValidation();
+
+        private boolean mIsConnectedCachingEnabled;
+        private boolean mIsAddedCachingEnabled;
+        private boolean mIsConnectedCacheValid;
+        private boolean mIsAddedCacheValid;
+        private final SparseIntArray mIdsCache = new SparseIntArray();
+
+        @Nullable
+        private int[] mConnectedIdsCacheArray = null;
+        @Nullable
+        private int[] mAddedIdsCacheArray = null;
+
+        /**
+         * This is used to speed up the discovery of the displays controlled by the current process,
+         * so that current application could call getDisplays() and see these displays immediately.
+         */
+        @VisibleForTesting
+        public void injectLocked(int displayId) {
+            if (mIsAddedCachingEnabled || mIsConnectedCachingEnabled) {
+                if (DEBUG) {
+                    Log.d(TAG, "injectLocked"
+                            + " package=" + ActivityThread.currentPackageName()
+                            + " displayId=" + displayId);
+                }
+                // the cache is enabled, so add the display id to the cache.
+                mIdsCache.put(displayId, LOCALLY_ADDED_MASK);
+                invalidateArrayCaches();
+            }
+        }
+
+        /**
+         * This is used to speed up the removal of the displays controlled by the current process,
+         * so that current application could call getDisplays() and no longer see these displays
+         * immediately.
+         */
+        @VisibleForTesting
+        public void evictLocked(int displayId) {
+            if (mIsAddedCachingEnabled || mIsConnectedCachingEnabled) {
+                if (DEBUG) {
+                    Log.d(TAG, "evictLocked"
+                            + " package=" + ActivityThread.currentPackageName()
+                            + " displayId=" + displayId);
+                }
+                int index = mIdsCache.indexOfKey(displayId);
+                if (index < 0) {
+                    return;
+                }
+                // Cache is enabled, and id is present in the cache.
+                // Mark it as locally controlled only, so that it won't be returned by getDisplays
+                // but other methods of this class will still see it as already "removed"
+                // and "disconnected".
+                mIdsCache.setValueAt(index, LOCALLY_REMOVED_MASK);
+                invalidateArrayCaches();
+            }
+        }
+
+        /**
+         * Initialize the cache given the snapshot of connected and/or added displayIds.
+         */
+        @VisibleForTesting
+        public void updateCacheLocked(int[] connected, int[] added) {
+            if (DEBUG) {
+                Log.d(TAG, "updateCacheLocked"
+                        + " package=" + ActivityThread.currentPackageName()
+                        + " connectedCaching=" + mIsConnectedCachingEnabled
+                        + " addedCaching=" + mIsAddedCachingEnabled
+                        + " connectedCacheValid=" + mIsConnectedCacheValid
+                        + " addedCacheValid=" + mIsAddedCacheValid
+                        + " connected=" + Arrays.toString(connected)
+                        + " added=" + Arrays.toString(added));
+            }
+            if (mIsAddedCachingEnabled && added.length > 0) {
+                // Remove all ids which are not locally controlled and have only ADDED and
+                // CONNECTED flags. Then insert the ground-truth added ids received with snapshot.
+                // We only clear entries that exactly match FLAG_CONNECTED | FLAG_ADDED to avoid
+                // removing displays that are marked with FLAG_LOCALLY_CONTROLLED, as those
+                // are managed by the current process and should persist in the cache
+                // until explicitly removed.
+                clearIdsByFlags(FLAG_CONNECTED | FLAG_ADDED);
+                for (int i = 0; i < added.length; i++) {
+                    // this will potentially override the locally controlled flag, but that is ok,
+                    // because we received this id in the snapshot which means that it is
+                    // potentially not locally controlled anymore.
+                    mIdsCache.put(added[i], FLAG_CONNECTED | FLAG_ADDED);
+                }
+                mIsAddedCacheValid = true;
+            }
+            if (mIsConnectedCachingEnabled && connected.length > 0) {
+                // Remove all ids which are not locally controlled and have only CONNECTED flags.
+                // Then insert the ground-truth connected ids received with snapshot.
+                clearIdsByFlags(FLAG_CONNECTED);
+                for (int i = 0; i < connected.length; i++) {
+                    // If the display is not already present in the cache as ADDED, then add it with
+                    // CONNECTED flag only.
+                    if ((mIdsCache.get(connected[i], 0) & FLAG_ADDED) == 0) {
+                        // this will potentially override the locally controlled flag, but that is
+                        // ok, because we received this id in the snapshot which means that it is
+                        // potentially not locally controlled anymore.
+                        mIdsCache.put(connected[i], FLAG_CONNECTED);
+                    }
+                }
+                mIsConnectedCacheValid = true;
+            }
+            invalidateArrayCaches();
+        }
+
+        /**
+         * Sets whether caching is enabled.
+         */
+        @VisibleForTesting
+        public void setConnectedCachingEnabledLocked(boolean isCachingEnabled) {
+            mIsConnectedCachingEnabled = isCachingEnabled;
+            // If caching is no longer enabled, then the cache is no longer valid either.
+            if (DEBUG && mIsConnectedCacheValid && !isCachingEnabled) {
+                Log.d(TAG, "setConnectedCachingEnabledLocked disabling cache"
+                        + " package=" + ActivityThread.currentPackageName());
+            }
+            if (mIsConnectedCacheValid && !isCachingEnabled) {
+                // We only clear/update the cache if it was previously valid and is now being
+                // disabled. This prevents race conditions where the cache could be cleared
+                // unintentionally if this method is called multiple times with
+                // isCachingEnabled=false.
+                clearIdsByFlags(FLAG_CONNECTED);
+                mIsConnectedCacheValid = false;
+            }
+        }
+
+        /**
+         * Sets whether caching is enabled.
+         */
+        @VisibleForTesting
+        public void setAddedCachingEnabledLocked(boolean isCachingEnabled) {
+            mIsAddedCachingEnabled = isCachingEnabled;
+            // If caching is no longer enabled, then the cache is no longer valid either.
+            if (DEBUG && mIsAddedCacheValid && !isCachingEnabled) {
+                Log.d(TAG, "setAddedCachingEnabledLocked disabling cache"
+                        + " package=" + ActivityThread.currentPackageName());
+            }
+            if (mIsAddedCacheValid && !isCachingEnabled) {
+                // We only clear/update the cache if it was previously valid and is now being
+                // disabled. This prevents race conditions where the cache could be cleared
+                // unintentionally if this method is called multiple times with
+                // isCachingEnabled=false.
+
+                // Drop ADDED flag from non-locally-controlled displays in the cache, because it is
+                // stale if caching is disabled.
+                clearFlagsForNotControlledLocally(FLAG_ADDED);
+                if (!mIsConnectedCacheValid) {
+                    // If connected cache is not valid, it means that we can clear all display ids
+                    // which have only CONNECTED flag.
+                    // This will keep only locally controlled displays in the cache.
+                    clearIdsByFlags(FLAG_CONNECTED);
+                }
+                mIsAddedCacheValid = false;
+            }
+        }
+
+        /**
+         * Incrementally update the cache given displayId, and the event(s).
+         *
+         * System server sends REMOVED and DISCONNECTED events for all displays, even those to which
+         * this uid never had access to before.
+         * For example virtual displays which the current UID has no access to. System server
+         * may not have information about UIDs which have access to this display id by the time of
+         * sending these events, so will send these events anyway (b/458435043).
+         * This method uses currently cached display ids to avoid sending
+         * display events to the current process, in case it is not supposed to have access to
+         * the displayId.
+         *
+         * @return eventMask, with potentially skipped REMOVED and DISCONNECTED events.
+         */
+        @VisibleForTesting
+        public int updateCacheLocked(int displayId, int eventMask) {
+            if (!mIsConnectedCacheValid && !mIsAddedCacheValid) {
+                return eventMask;
+            }
+            int outEventMask = eventMask;
+            // Given that the cache is valid:
+            // This event can NOT be a duplicate of the snapshot which might have been
+            // recently received by the listener. This is because EVENT and SNAPSHOT message
+            // delivery is strongly ordered by the binder, but also that DisplayManagerService
+            // uses global lock while processing CONNECT/DISCONNECT, ADD/REMOVE displays, and
+            // SNAPSHOT uses the same global lock. So the client must receive the consistent state
+            // with or without the respective displays. It would be a regression if it does not!
+            // Local mDisplayIdsCache gets updated IN ORDER due to binder execution guarantees,
+            // which ensures that there is NO WAY of having a duplicated event, such as ADDED
+            // while it is already present in the cache (received in the snapshot a moment ago).
+            if (mIsAddedCacheValid && (eventMask & EVENT_DISPLAY_ADDED) != 0) {
+                int index = getIndexAndValidateNotAdded(displayId);
+                if (index < 0) {
+                    mIdsCache.put(displayId, FLAG_CONNECTED | FLAG_ADDED);
+                    invalidateArrayCaches();
+                } else {
+                    int value = mIdsCache.valueAt(index);
+                    if (value == LOCALLY_ADDED_MASK) {
+                        // The display was locally injected, so it's already marked as ADDED and
+                        // CONNECTED. We just need to clear the local control flag and forward the
+                        // event, since this is the first time the system is acknowledging it.
+                        endLocalControl(index);
+                    } else if (value == LOCALLY_REMOVED_MASK || (value & FLAG_ADDED) != 0) {
+                        /// The value is found, but it is not locally injected
+                        // (value != LOCALLY_ADDED_MASK), then it is either already removed display,
+                        // or it is a duplicated event. In either case we should not send these
+                        // events to the client.
+                        outEventMask &= ~(EVENT_DISPLAY_CONNECTED | EVENT_DISPLAY_ADDED);
+                        endLocalControl(index);
+                    } else {
+                        mIdsCache.setValueAt(index, FLAG_CONNECTED | FLAG_ADDED);
+                        invalidateArrayCaches();
+                    }
+                }
+            } else if (mIsConnectedCacheValid && (eventMask & EVENT_DISPLAY_CONNECTED) != 0) {
+                int index = getIndexAndValidateNotConnected(displayId);
+                if (index < 0) {
+                    // If the display is not present in the cache, then add it with CONNECTED flag
+                    // only.
+                    mIdsCache.put(displayId, FLAG_CONNECTED);
+                    invalidateArrayCaches();
+                } else {
+                    int value = mIdsCache.valueAt(index);
+                    if (value == LOCALLY_ADDED_MASK) {
+                        // The display is locally injected.
+                        // The event must be sent to the listener, because it was not sent before.
+                        // Don't end local control yet, because display is "ADDED" so we still need
+                        // to wait for the ADDED event to be sent from the system server.
+                    } else if (value == LOCALLY_REMOVED_MASK || (value & FLAG_CONNECTED) != 0) {
+                        // The value is found, but it is not locally injected
+                        // (value != LOCALLY_ADDED_MASK), then it is either already removed display,
+                        // or it is a duplicated event. In either case we should not send these
+                        // events to the client.
+                        outEventMask &= ~EVENT_DISPLAY_CONNECTED;
+                        endLocalControl(index);
+                    } else {
+                        mIdsCache.setValueAt(index, FLAG_CONNECTED);
+                        invalidateArrayCaches();
+                    }
+                }
+            }
+
+            if ((mIsConnectedCacheValid && (eventMask & EVENT_DISPLAY_DISCONNECTED) != 0)) {
+                int index = mIdsCache.indexOfKey(displayId);
+                if (index < 0) {
+                    // Unknown display id, don't send these events to the listener.
+                    outEventMask &= ~(EVENT_DISPLAY_DISCONNECTED | EVENT_DISPLAY_REMOVED);
+                } else {
+                    mIdsCache.removeAt(index);
+                    invalidateArrayCaches();
+                }
+            } else if ((mIsAddedCacheValid && (eventMask & EVENT_DISPLAY_REMOVED) != 0)) {
+                int index = mIdsCache.indexOfKey(displayId);
+                if (index < 0) {
+                    // Unknown display id, don't send these events to the listener.
+                    outEventMask &= ~EVENT_DISPLAY_REMOVED;
+                } else if (mIsConnectedCacheValid) {
+                    // A display can be REMOVED (e.g. disabled) but still CONNECTED.
+                    // If connected displays are being cached, we only drop the ADDED flag
+                    // here, so it remains in the connected list.
+                    mIdsCache.setValueAt(index, mIdsCache.valueAt(index) & (~FLAG_ADDED));
+                    endLocalControl(index);
+                    invalidateArrayCaches();
+                } else {
+                    // if connected cache is not valid, it means that the display can be safely
+                    // removed from the cache, because it has never received "connected" and will
+                    // never receive "disconnected" event.
+                    mIdsCache.removeAt(index);
+                    invalidateArrayCaches();
+                }
+            }
+
+            return outEventMask;
+        }
+
+        boolean isCachingEnabledLocked(boolean includeDisabled) {
+            return includeDisabled ? mIsConnectedCachingEnabled : mIsAddedCachingEnabled;
+        }
+
+        boolean isCacheValidLocked(boolean includeDisabled) {
+            return includeDisabled ? mIsConnectedCacheValid : mIsAddedCacheValid;
+        }
+
+        /**
+         * Returns current cache of connected display ids or null if cache is invalid.
+         */
+        @VisibleForTesting
+        @Nullable
+        public int[] getConnectedLocked() {
+            if (!mIsConnectedCacheValid) {
+                return null;
+            }
+            if (mConnectedIdsCacheArray == null) {
+                mConnectedIdsCacheArray = filterIdsMatchingFlag(FLAG_CONNECTED);
+            }
+            return mConnectedIdsCacheArray;
+        }
+
+        /**
+         * Returns current cache of added displays or null if cache is invalid.
+         */
+        @VisibleForTesting
+        @Nullable
+        public int[] getAddedLocked() {
+            if (!mIsAddedCacheValid) {
+                return null;
+            }
+            if (mAddedIdsCacheArray == null) {
+                mAddedIdsCacheArray = filterIdsMatchingFlag(FLAG_ADDED);
+            }
+            return mAddedIdsCacheArray;
+        }
+
+        /**
+         * Helper to invalidate the cached arrays on any write operation.
+         */
+        private void invalidateArrayCaches() {
+            mConnectedIdsCacheArray = null;
+            mAddedIdsCacheArray = null;
+        }
+
+        private int getIndexAndValidateNotConnected(int displayId) {
+            int index = mIdsCache.indexOfKey(displayId);
+            if (!mIsValidationEnabled || index < 0) {
+                return index;
+            }
+            int value = mIdsCache.valueAt(index);
+            if ((value & FLAG_LOCALLY_CONTROLLED) == 0 // Not controlled
+                    && (value & FLAG_CONNECTED) != 0) { // Already connected
+                throw new IllegalStateException("DisplayId " + displayId
+                        + " is already present in the connected ids!");
+            }
+            return index;
+        }
+
+        private int getIndexAndValidateNotAdded(int displayId) {
+            int index = mIdsCache.indexOfKey(displayId);
+            if (!mIsValidationEnabled || index < 0) {
+                return index;
+            }
+            int value = mIdsCache.valueAt(index);
+            if ((value & FLAG_LOCALLY_CONTROLLED) == 0 // Not controlled
+                    && (value & FLAG_ADDED) != 0) { // Already added
+                throw new IllegalStateException("DisplayId " + displayId
+                        + " is already present in the added ids!");
+            }
+            return index;
+        }
+
+        private void endLocalControl(int index) {
+            if (index < 0) {
+                return;
+            }
+            int value = mIdsCache.valueAt(index);
+            if (value == FLAG_LOCALLY_CONTROLLED) {
+                mIdsCache.removeAt(index);
+            } else if (value != 0) {
+                mIdsCache.setValueAt(index, value & (~FLAG_LOCALLY_CONTROLLED));
+            }
+        }
+
+        /**
+         * Removes the given flags from all cache entries that are not marked as locally controlled.
+         * This is used when a cache type is disabled to clear stale state without affecting
+         * displays managed by the current process.
+         * @param flags The flags to remove.
+         */
+        private void clearFlagsForNotControlledLocally(int flags) {
+            for (int i = mIdsCache.size() - 1; i >= 0; i--) {
+                int value = mIdsCache.valueAt(i);
+                if ((value & FLAG_LOCALLY_CONTROLLED) == 0) {
+                    mIdsCache.setValueAt(i, value & (~flags));
+                }
+            }
+            invalidateArrayCaches();
+        }
+
+        private void clearIdsByFlags(int flags) {
+            for (int i = mIdsCache.size() - 1; i >= 0; i--) {
+                // Only consider entries that contain precisely the flags being cleared
+                if (mIdsCache.valueAt(i) == flags) {
+                    mIdsCache.removeAt(i);
+                }
+            }
+            invalidateArrayCaches();
+        }
+
+        private int[] filterIdsMatchingFlag(int flag) {
+            int idsToReturn = 0;
+            for (int i = 0; i < mIdsCache.size(); i++) {
+                int value = mIdsCache.valueAt(i);
+                if ((value & flag) != 0) {
+                    idsToReturn++;
+                }
+            }
+            int[] res = new int[idsToReturn];
+            int j = 0;
+            for (int i = 0; i < mIdsCache.size(); i++) {
+                int value = mIdsCache.valueAt(i);
+                if ((value & flag) != 0) {
+                    res[j++] = mIdsCache.keyAt(i);
+                }
+            }
+            return res;
+        }
     }
 }

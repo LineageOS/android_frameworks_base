@@ -16,6 +16,7 @@
 
 package android.graphics;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -78,9 +79,8 @@ public final class Insets implements Parcelable {
 
     /**
      * Returns a Rect instance with the appropriate values.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull Rect toRect() {
         return new Rect(left, top, right, bottom);
     }
@@ -129,6 +129,26 @@ public final class Insets implements Parcelable {
     public static @NonNull Insets min(@NonNull Insets a, @NonNull Insets b) {
         return Insets.of(Math.min(a.left, b.left), Math.min(a.top, b.top),
                 Math.min(a.right, b.right), Math.min(a.bottom, b.bottom));
+    }
+
+    /**
+     * Returns an Insets instance of scaled values. The rounding logic exactly matches
+     * {@link Rect#scale(float)}.
+     *
+     * @param insets The given Insets.
+     * @param scale The given scale.
+     * @return a new instance of Insets if the scale is not 1, or the given insets is returned.
+     */
+    @Hide
+    public static @NonNull Insets scale(@NonNull Insets insets, float scale) {
+        if (scale == 1.0f) {
+            return insets;
+        }
+        return Insets.of(
+                (int) (insets.left * scale + 0.5f),
+                (int) (insets.top * scale + 0.5f),
+                (int) (insets.right * scale + 0.5f),
+                (int) (insets.bottom * scale + 0.5f));
     }
 
     /**
@@ -192,8 +212,8 @@ public final class Insets implements Parcelable {
      *
      * @param protoOutputStream Stream to write the Insets object to.
      * @param fieldId           Field Id of the Insets as defined in the parent message
-     * @hide
      */
+    @Hide
     public void dumpDebug(@NonNull ProtoOutputStream protoOutputStream, long fieldId) {
         final long token = protoOutputStream.start(fieldId);
         protoOutputStream.write(InsetsProto.LEFT, left);

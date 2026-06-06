@@ -80,6 +80,34 @@ public class NotificationHistoryProtoHelperTest extends UiServiceTestCase {
                 .build();
     }
 
+    private HistoricalNotification getPreOreoHistoricalNotification(String packageName,
+            int index) {
+        int expectedUid = 1123456 + index;
+        int expectedUserId = 11 + index;
+        long expectedPostTime = 987654321 + index;
+        String expectedTitle = "title" + index;
+        String expectedText = "text" + index;
+        Icon expectedIcon = Icon.createWithResource(InstrumentationRegistry.getContext(),
+                index);
+        String conversationId = null;
+        if (index % 2 == 0) {
+            conversationId = "convo" + index;
+        }
+
+        return new HistoricalNotification.Builder()
+                .setPackage(packageName)
+                .setChannelName(null)
+                .setChannelId(null)
+                .setUid(expectedUid)
+                .setUserId(expectedUserId)
+                .setPostedTimeMs(expectedPostTime)
+                .setTitle(expectedTitle)
+                .setText(expectedText)
+                .setIcon(expectedIcon)
+                .setConversationId(conversationId)
+                .build();
+    }
+
     @Test
     public void testReadWriteNotifications() throws Exception {
         NotificationHistory history = new NotificationHistory();
@@ -88,6 +116,33 @@ public class NotificationHistoryProtoHelperTest extends UiServiceTestCase {
         // loops backwards just to maintain the post time newest -> oldest expectation
         for (int i = 10; i >= 1; i--) {
             HistoricalNotification n = getHistoricalNotification(i);
+            expectedEntries.add(n);
+            history.addNotificationToWrite(n);
+        }
+        history.poolStringsFromNotifications();
+
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        NotificationHistoryProtoHelper.write(baos, history, 1);
+
+        NotificationHistory actualHistory = new NotificationHistory();
+        NotificationHistoryProtoHelper.read(
+                new BufferedInputStream(new ByteArrayInputStream(baos.toByteArray())),
+                actualHistory,
+                new NotificationHistoryFilter.Builder().build());
+
+        assertThat(actualHistory.getHistoryCount()).isEqualTo(history.getHistoryCount());
+        assertThat(actualHistory.getNotificationsToWrite())
+                .containsExactlyElementsIn(expectedEntries);
+    }
+
+    @Test
+    public void testReadWriteNotifications_nullChannel() throws Exception {
+        NotificationHistory history = new NotificationHistory();
+
+        List<HistoricalNotification> expectedEntries = new ArrayList<>();
+        // loops backwards just to maintain the post time newest -> oldest expectation
+        for (int i = 10; i >= 1; i--) {
+            HistoricalNotification n = getPreOreoHistoricalNotification("pkg", i);
             expectedEntries.add(n);
             history.addNotificationToWrite(n);
         }

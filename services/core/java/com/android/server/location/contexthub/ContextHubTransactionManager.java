@@ -16,7 +16,7 @@
 
 package com.android.server.location.contexthub;
 
-import android.chre.flags.Flags;
+import android.annotation.Hide;
 import android.hardware.contexthub.IEndpointCommunication;
 import android.hardware.contexthub.Message;
 import android.hardware.location.ContextHubTransaction;
@@ -45,6 +45,7 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
 
 /**
  * Manages transactions at the Context Hub Service.
@@ -53,9 +54,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * and executes them through the Context Hub. At any point in time, either the transaction queue is
  * empty, or there is a pending transaction that is waiting for an asynchronous response from the
  * hub. This class also handles synchronous errors and timeouts of each transaction.
- *
- * @hide
  */
+@Hide
 /* package */ class ContextHubTransactionManager {
     private static final String TAG = "ContextHubTransactionManager";
 
@@ -118,7 +118,8 @@ import java.util.concurrent.atomic.AtomicInteger;
             new ConcurrentLinkedEvictingDeque<>(NUM_TRANSACTION_RECORDS);
 
     /*
-     * Locks for synchronization of normal transactions separately from reliable message
+     * Locks for synchronization of normal transactions separately from reliable
+     * message
      * transactions.
      */
     private final Object mTransactionLock = new Object();
@@ -150,6 +151,11 @@ import java.util.concurrent.atomic.AtomicInteger;
          * Context Hub.
          */
         boolean acceptTransaction(ContextHubServiceTransaction transaction);
+    }
+
+    /** An interface for sending a message through a session. */
+    /* package */ interface SessionMessageSender {
+        void sendMessage(int sessionId, Message message) throws RemoteException;
     }
 
     /* package */ ContextHubTransactionManager(
@@ -432,18 +438,24 @@ import java.util.concurrent.atomic.AtomicInteger;
     /**
      * Creates a transaction to send a message through a session.
      *
-     * @param hubInterface Interface for interacting with other endpoint hubs.
+     * @param messageSender The function to send the message to the endpoint. This function is
+     *     passed the session ID and the message.
      * @param sessionId The ID of the endpoint session the message should be sent through.
      * @param message The message to send.
      * @param transactionCallback The callback of the transactions.
      * @return The generated transaction.
      */
     /* package */ ContextHubServiceTransaction createSessionMessageTransaction(
-            IEndpointCommunication hubInterface,
+            SessionMessageSender messageSender,
             int sessionId,
             Message message,
             String packageName,
             IContextHubTransactionCallback transactionCallback) {
+        if ((message.flags & Message.FLAG_REQUIRES_DELIVERY_STATUS) == 0) {
+            throw new IllegalArgumentException(
+                    "createSessionMessageTransaction called with a non-reliable message.");
+        }
+
         return new ContextHubServiceTransaction(
                 mNextAvailableId.getAndIncrement(),
                 ContextHubTransaction.TYPE_HUB_MESSAGE_REQUIRES_RESPONSE,
@@ -454,7 +466,7 @@ import java.util.concurrent.atomic.AtomicInteger;
             /* package */ int onTransact() {
                 try {
                     message.sequenceNumber = getMessageSequenceNumber();
-                    hubInterface.sendMessageToEndpoint(sessionId, message);
+                    messageSender.sendMessage(sessionId, message);
                     return ContextHubTransaction.RESULT_SUCCESS;
                 } catch (RemoteException e) {
                     Log.e(TAG, "RemoteException while trying to send a session message", e);
@@ -584,60 +596,40 @@ import java.util.concurrent.atomic.AtomicInteger;
      */
     /* package */
     void onTransactionResponse(int transactionId, boolean success) {
-        if (Flags.simplifyServiceTransactionLock()) {
-            synchronized (mTransactionLock) {
-                TransactionAcceptConditions conditions =
-                        transaction -> {
-                            if (transaction.getTransactionId() != transactionId) {
-                                Log.w(
-                                        TAG,
-                                        "Unexpected transaction: expected "
-                                                + transactionId
-                                                + ", received "
-                                                + transaction.getTransactionId());
-                                return false;
-                            }
-                            return true;
-                        };
-                ContextHubServiceTransaction transaction = getTransactionAndHandleNext(conditions);
-                if (transaction == null) {
-                    Log.w(TAG, "Received unexpected transaction response");
-                    return;
-                }
+        onTransactionResponseInternal(
+                transactionId,
+                success
+                        ? ContextHubTransaction.RESULT_SUCCESS
+                        : ContextHubTransaction.RESULT_FAILED_AT_HUB);
+    }
 
-                transaction.onTransactionComplete(
-                        success
-                                ? ContextHubTransaction.RESULT_SUCCESS
-                                : ContextHubTransaction.RESULT_FAILED_AT_HUB);
-                transaction.setComplete();
-            }
-        } else {
-            TransactionAcceptConditions conditions =
-                    transaction -> {
-                        if (transaction.getTransactionId() != transactionId) {
-                            Log.w(
-                                    TAG,
-                                    "Unexpected transaction: expected "
-                                            + transactionId
-                                            + ", received "
-                                            + transaction.getTransactionId());
-                            return false;
-                        }
-                        return true;
-                    };
-            ContextHubServiceTransaction transaction = getTransactionAndHandleNext(conditions);
-            if (transaction == null) {
-                Log.w(TAG, "Received unexpected transaction response");
-                return;
-            }
+    /**
+     * An internal version of {@link #onTransactionResponse(int, boolean)} that allows for the
+     * result to be specified directly.
+     */
+    private void onTransactionResponseInternal(
+            int transactionId, @ContextHubTransaction.Result int result) {
+        TransactionAcceptConditions conditions =
+                transaction -> {
+                    if (transaction.getTransactionId() != transactionId) {
+                        Log.w(
+                                TAG,
+                                "Unexpected transaction: expected "
+                                        + transactionId
+                                        + ", received "
+                                        + transaction.getTransactionId());
+                        return false;
+                    }
+                    return true;
+                };
+        ContextHubServiceTransaction transaction = getTransactionAndHandleNext(conditions);
+        if (transaction == null) {
+            Log.w(TAG, "Received unexpected transaction response");
+            return;
+        }
 
-            synchronized (transaction) {
-                transaction.onTransactionComplete(
-                        success
-                                ? ContextHubTransaction.RESULT_SUCCESS
-                                : ContextHubTransaction.RESULT_FAILED_AT_HUB);
-                transaction.setComplete();
-            }
+        if (!transaction.getAndSetComplete()) {
+            transaction.onTransactionComplete(result);
         }
     }
 
@@ -649,49 +641,27 @@ import java.util.concurrent.atomic.AtomicInteger;
      */
     /* package */
     void onMessageDeliveryResponse(int messageSequenceNumber, boolean success) {
-        if (Flags.simplifyServiceTransactionLock()) {
-            ContextHubServiceTransaction transaction = null;
-            synchronized (mReliableMessageLock) {
-                transaction = mReliableMessageTransactionMap.get(messageSequenceNumber);
-                if (transaction == null) {
-                    Log.w(
-                            TAG,
-                            "Could not find reliable message transaction with "
-                                    + "message sequence number = "
-                                    + messageSequenceNumber);
-                    return;
-                }
 
-                removeMessageTransaction(transaction);
-
-                completeMessageTransaction(
-                        transaction,
-                        success
-                                ? ContextHubTransaction.RESULT_SUCCESS
-                                : ContextHubTransaction.RESULT_FAILED_AT_HUB);
-            }
-        } else {
-            ContextHubServiceTransaction transaction = null;
-            synchronized (mReliableMessageLock) {
-                transaction = mReliableMessageTransactionMap.get(messageSequenceNumber);
-                if (transaction == null) {
-                    Log.w(
-                            TAG,
-                            "Could not find reliable message transaction with "
-                                    + "message sequence number = "
-                                    + messageSequenceNumber);
-                    return;
-                }
-
-                removeMessageTransaction(transaction);
+        ContextHubServiceTransaction transaction = null;
+        synchronized (mReliableMessageLock) {
+            transaction = mReliableMessageTransactionMap.get(messageSequenceNumber);
+            if (transaction == null) {
+                Log.w(
+                        TAG,
+                        "Could not find reliable message transaction with "
+                                + "message sequence number = "
+                                + messageSequenceNumber);
+                return;
             }
 
-            completeMessageTransaction(
-                    transaction,
-                    success
-                            ? ContextHubTransaction.RESULT_SUCCESS
-                            : ContextHubTransaction.RESULT_FAILED_AT_HUB);
+            removeMessageTransaction(transaction);
         }
+
+        completeMessageTransaction(
+                transaction,
+                success
+                        ? ContextHubTransaction.RESULT_SUCCESS
+                        : ContextHubTransaction.RESULT_FAILED_AT_HUB);
 
         mExecutor.execute(() -> processMessageTransactions());
     }
@@ -703,36 +673,18 @@ import java.util.concurrent.atomic.AtomicInteger;
      */
     /* package */
     void onQueryResponse(List<NanoAppState> nanoAppStateList) {
-        if (Flags.simplifyServiceTransactionLock()) {
-            synchronized (mTransactionLock) {
-                TransactionAcceptConditions conditions =
-                        transaction ->
-                                transaction.getTransactionType()
-                                        == ContextHubTransaction.TYPE_QUERY_NANOAPPS;
-                ContextHubServiceTransaction transaction = getTransactionAndHandleNext(conditions);
-                if (transaction == null) {
-                    Log.w(TAG, "Received unexpected query response");
-                    return;
-                }
+        TransactionAcceptConditions conditions =
+                transaction ->
+                        transaction.getTransactionType()
+                                == ContextHubTransaction.TYPE_QUERY_NANOAPPS;
+        ContextHubServiceTransaction transaction = getTransactionAndHandleNext(conditions);
+        if (transaction == null) {
+            Log.w(TAG, "Received unexpected query response");
+            return;
+        }
 
-                transaction.onQueryResponse(ContextHubTransaction.RESULT_SUCCESS, nanoAppStateList);
-                transaction.setComplete();
-            }
-        } else {
-            TransactionAcceptConditions conditions =
-                    transaction ->
-                            transaction.getTransactionType()
-                                    == ContextHubTransaction.TYPE_QUERY_NANOAPPS;
-            ContextHubServiceTransaction transaction = getTransactionAndHandleNext(conditions);
-            if (transaction == null) {
-                Log.w(TAG, "Received unexpected query response");
-                return;
-            }
-
-            synchronized (transaction) {
-                transaction.onQueryResponse(ContextHubTransaction.RESULT_SUCCESS, nanoAppStateList);
-                transaction.setComplete();
-            }
+        if (!transaction.getAndSetComplete()) {
+            transaction.onQueryResponse(ContextHubTransaction.RESULT_SUCCESS, nanoAppStateList);
         }
     }
 
@@ -787,9 +739,8 @@ import java.util.concurrent.atomic.AtomicInteger;
     /**
      * Pops the front transaction from the queue and starts the next pending transaction request.
      *
-     * <p>Removing elements from the transaction queue must only be done through this method. When a
-     * pending transaction is removed, the timeout timer is cancelled and the transaction is marked
-     * complete.
+     * <p>When a pending transaction is removed, the timeout timer is cancelled and the transaction
+     * is marked complete.
      *
      * <p>It is assumed that the transaction queue is non-empty when this method is invoked, and
      * that the caller has obtained mTransactionLock.
@@ -799,12 +750,8 @@ import java.util.concurrent.atomic.AtomicInteger;
         cancelTimeoutFuture();
 
         ContextHubServiceTransaction transaction = mTransactionQueue.remove();
-        if (Flags.simplifyServiceTransactionLock()) {
+        synchronized (transaction) {
             transaction.setComplete();
-        } else {
-            synchronized (transaction) {
-                transaction.setComplete();
-            }
         }
 
         if (!mTransactionQueue.isEmpty()) {
@@ -840,29 +787,17 @@ import java.util.concurrent.atomic.AtomicInteger;
             if (result == ContextHubTransaction.RESULT_SUCCESS) {
                 Runnable onTimeoutFunc =
                         () -> {
-                            if (Flags.simplifyServiceTransactionLock()) {
-                                synchronized (mTransactionLock) {
-                                    if (!transaction.isComplete()) {
-                                        Log.d(TAG, transaction + " timed out");
-                                        transaction.onTransactionComplete(
-                                                ContextHubTransaction.RESULT_FAILED_TIMEOUT);
-                                        transaction.setComplete();
-                                        removeTransactionAndStartNext();
-                                    }
-                                }
-                            } else {
-                                synchronized (transaction) {
-                                    if (!transaction.isComplete()) {
-                                        Log.d(TAG, transaction + " timed out");
-                                        transaction.onTransactionComplete(
-                                                ContextHubTransaction.RESULT_FAILED_TIMEOUT);
-                                        transaction.setComplete();
-                                    }
-                                }
-
-                                synchronized (mTransactionLock) {
-                                    removeTransactionAndStartNext();
-                                }
+                            int transactionId = transaction.getTransactionId();
+                            TransactionAcceptConditions conditions =
+                                    transactionToCheck -> {
+                                        return transactionToCheck.getTransactionId()
+                                                == transactionId;
+                                    };
+                            if (getTransactionAndHandleNext(conditions) != null
+                                    && !transaction.getAndSetComplete()) {
+                                Log.w(TAG, transaction + " timed out");
+                                transaction.onTransactionComplete(
+                                        ContextHubTransaction.RESULT_FAILED_TIMEOUT);
                             }
                         };
 
@@ -874,16 +809,9 @@ import java.util.concurrent.atomic.AtomicInteger;
                     Log.e(TAG, "Error when schedule a timer", e);
                 }
             } else {
-                if (Flags.simplifyServiceTransactionLock()) {
+                if (!transaction.getAndSetComplete()) {
                     transaction.onTransactionComplete(
                             ContextHubServiceUtil.toTransactionResult(result));
-                    transaction.setComplete();
-                } else {
-                    synchronized (transaction) {
-                        transaction.onTransactionComplete(
-                                ContextHubServiceUtil.toTransactionResult(result));
-                        transaction.setComplete();
-                    }
                 }
 
                 mTransactionQueue.remove();
@@ -969,14 +897,8 @@ import java.util.concurrent.atomic.AtomicInteger;
     @GuardedBy("mReliableMessageLock")
     private void completeMessageTransaction(
             ContextHubServiceTransaction transaction, @ContextHubTransaction.Result int result) {
-        if (Flags.simplifyServiceTransactionLock()) {
+        if (!transaction.getAndSetComplete()) {
             transaction.onTransactionComplete(result);
-            transaction.setComplete();
-        } else {
-            synchronized (transaction) {
-                transaction.onTransactionComplete(result);
-                transaction.setComplete();
-            }
         }
 
         Log.d(

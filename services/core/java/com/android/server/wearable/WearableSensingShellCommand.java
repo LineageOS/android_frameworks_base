@@ -93,6 +93,8 @@ final class WearableSensingShellCommand extends ShellCommand {
                 return setTemporaryService();
             case "set-data-request-rate-limit-window-size":
                 return setDataRequestRateLimitWindowSize();
+            case "set-minimum-required-uptime":
+                return setMinimumRequiredUptimeMs();
             default:
                 return handleDefaultCommands(cmd);
         }
@@ -122,6 +124,10 @@ final class WearableSensingShellCommand extends ShellCommand {
                 + " seconds.");
         pw.println("    positive WINDOW_SIZE smaller than 20 will be automatically set to 20.");
         pw.println("    To reset, call with 0 or a negative WINDOW_SIZE.");
+        pw.println("  set-minimum-required-uptime USER_ID [UPTIME_MS]");
+        pw.println("    Set the minimum required uptime for the WearableSensingService to be"
+                + " considered stable to UPTIME_MS. If UPTIME_MS is missing or negative, it will"
+                + " be reset to the default value.");
     }
 
     private int createDataStream() {
@@ -230,6 +236,23 @@ final class WearableSensingShellCommand extends ShellCommand {
                 windowSizeSeconds = 20;
             }
             mService.setDataRequestRateLimitWindowSize(Duration.ofSeconds(windowSizeSeconds));
+        }
+        return 0;
+    }
+
+    private int setMinimumRequiredUptimeMs() {
+        Slog.d(TAG, "setMinimumRequiredUptimeMs");
+        final int userId = Integer.parseInt(getNextArgRequired());
+        final String uptimeMsStr = getNextArg();
+        if (uptimeMsStr == null) {
+            mService.resetMinimumRequiredUptimeMs(userId);
+        } else {
+            final long uptimeMs = Long.parseLong(uptimeMsStr);
+            if (uptimeMs < 0) {
+                mService.resetMinimumRequiredUptimeMs(userId);
+            } else {
+                mService.setMinimumRequiredUptimeMs(userId, uptimeMs);
+            }
         }
         return 0;
     }

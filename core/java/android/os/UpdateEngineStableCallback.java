@@ -15,6 +15,8 @@
  */
 
 package android.os;
+import android.annotation.Hide;
+
 
 /**
  * Callback function for UpdateEngineStable. Used to keep the caller up to date with progress, so
@@ -23,24 +25,21 @@ package android.os;
  * <p>The APIs defined in this class and UpdateEngineStable class must be in sync with the ones in
  * system/update_engine/stable/android/os/IUpdateEngineStable.aidl and
  * system/update_engine/stable/android/os/IUpdateEngineStableCallback.aidl.
- *
- * <p>{@hide}
  */
+@Hide
 public abstract class UpdateEngineStableCallback {
 
     /**
      * Invoked when anything changes. The value of {@code status} will be one of the values from
      * {@link UpdateEngine.UpdateStatusConstants}, and {@code percent} will be valid
-     *
-     * @hide
      */
+    @Hide
     public abstract void onStatusUpdate(int status, float percent);
 
     /**
      * Invoked when the payload has been applied, whether successfully or unsuccessfully. The value
      * of {@code errorCode} will be one of the values from {@link UpdateEngine.ErrorCodeConstants}.
-     *
-     * @hide
      */
+    @Hide
     public abstract void onPayloadApplicationComplete(@UpdateEngineStable.ErrorCode int errorCode);
 }

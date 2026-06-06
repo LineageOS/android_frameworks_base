@@ -30,6 +30,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.UserInfo;
 import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
@@ -39,10 +40,12 @@ import android.graphics.drawable.LayerDrawable;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.wifi.WifiConfiguration;
 import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.UserHandle;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.telephony.AccessNetworkConstants;
 import android.telephony.NetworkRegistrationInfo;
@@ -90,17 +93,22 @@ import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.qs.flags.QsWifiConfig;
 import com.android.systemui.res.R;
 import com.android.systemui.shade.ShadeDisplayAware;
+import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor;
 import com.android.systemui.statusbar.connectivity.AccessPointController;
-import com.android.systemui.statusbar.pipeline.StatusBarInflateCarrierMerged;
+import com.android.systemui.statusbar.core.NewStatusBarIcons;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
 import com.android.systemui.statusbar.policy.LocationController;
 import com.android.systemui.toast.SystemUIToast;
 import com.android.systemui.toast.ToastFactory;
+import com.android.systemui.user.data.repository.UserRepository;
 import com.android.systemui.util.CarrierConfigTracker;
+import com.android.systemui.util.kotlin.JavaAdapterKt;
 import com.android.systemui.util.settings.GlobalSettings;
 import com.android.wifitrackerlib.HotspotNetworkEntry;
 import com.android.wifitrackerlib.MergedCarrierEntry;
 import com.android.wifitrackerlib.WifiEntry;
+
+import kotlinx.coroutines.CoroutineScope;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -175,6 +183,7 @@ public class InternetDetailsContentController implements AccessPointController.A
     @VisibleForTesting
     final Map<Integer, TelephonyCallback>
             mSubIdTelephonyCallbackMap = new HashMap<>();
+    private final ShadeDialogContextInteractor mShadeDialogContextInteractor;
 
     private WifiManager mWifiManager;
     @Nullable
@@ -209,6 +218,8 @@ public class InternetDetailsContentController implements AccessPointController.A
     private WifiStateWorker mWifiStateWorker;
     private boolean mHasActiveSubIdOnDds;
     private boolean mIsMobileDataEnabled = false;
+    private UserRepository mUserRepository;
+    private boolean mHasMultipleFullUsers = false;
 
     @VisibleForTesting
     Map<Integer, ServiceState> mSubIdServiceState = new HashMap<>();
@@ -250,6 +261,9 @@ public class InternetDetailsContentController implements AccessPointController.A
                                 SATELLITE_CONNECTED;
                         default -> SATELLITE_STARTED;
                     };
+                    if (mCallback != null) {
+                        mCallback.onSatelliteModemStateChanged(state);
+                    }
                 }
             };
 
@@ -270,7 +284,11 @@ public class InternetDetailsContentController implements AccessPointController.A
                 }
             };
 
-    protected List<SubscriptionInfo> getSubscriptionInfo() {
+    protected List<SubscriptionInfo> getActiveSubscriptionInfoList() {
+        return mSubscriptionManager.getActiveSubscriptionInfoList();
+    }
+
+    protected List<SubscriptionInfo> getFilteredSubscriptionInfo() {
         return mKeyguardUpdateMonitor.getFilteredSubscriptionInfo();
     }
 
@@ -287,7 +305,10 @@ public class InternetDetailsContentController implements AccessPointController.A
             @Background Handler workerHandler, CarrierConfigTracker carrierConfigTracker,
             LocationController locationController,
             DialogTransitionAnimator dialogTransitionAnimator, WifiStateWorker wifiStateWorker,
-            FeatureFlags featureFlags) {
+            FeatureFlags featureFlags,
+            ShadeDialogContextInteractor shadeDialogContextInteractor,
+            UserRepository userRepository
+        ) {
         if (DEBUG) {
             Log.d(TAG, "Init InternetDetailsContentController");
         }
@@ -322,9 +343,12 @@ public class InternetDetailsContentController implements AccessPointController.A
         mConnectedWifiInternetMonitor = new ConnectedWifiInternetMonitor();
         mWifiStateWorker = wifiStateWorker;
         mFeatureFlags = featureFlags;
+        mShadeDialogContextInteractor = shadeDialogContextInteractor;
+        mUserRepository = userRepository;
     }
 
-    void onStart(@NonNull InternetDialogCallback callback, boolean canConfigWifi) {
+    void onStart(@NonNull InternetDialogCallback callback,
+            boolean canConfigWifi, @NonNull CoroutineScope coroutineScope) {
         if (DEBUG) {
             Log.d(TAG, "onStart");
         }
@@ -359,6 +383,15 @@ public class InternetDetailsContentController implements AccessPointController.A
                 Log.w(TAG, "Unable to register callback for modem state changes : " + e);
             }
         }
+
+        JavaAdapterKt.collectFlow(
+                coroutineScope,
+                mUserRepository.getHasMultipleFullUsers(),
+                hasMultipleFullUsers -> {
+                    mHasMultipleFullUsers = hasMultipleFullUsers;
+                    scanWifiAccessPoints();
+                }
+        );
     }
 
     void onStop() {
@@ -456,11 +489,17 @@ public class InternetDetailsContentController implements AccessPointController.A
             return mContext.getText(SUBTITLE_TEXT_WIFI_IS_OFF);
         }
 
-        if (isDeviceLocked()) {
-            // When the device is locked.
-            //   Sub-Title: Unlock to view networks
+        boolean isLocked = isDeviceLocked();
+        boolean isHsu = isHeadlessSystemUser();
+        if (isLocked || isHsu) {
+            // When the device is locked or in login page.
+            // Sub-Title: Unlock to view networks
             if (DEBUG) {
-                Log.d(TAG, "The device is locked.");
+                if (isLocked) {
+                    Log.d(TAG, "The device is locked.");
+                } else {
+                    Log.d(TAG, "The device is on HSU.");
+                }
             }
             return mContext.getText(SUBTITLE_TEXT_UNLOCK_TO_VIEW_NETWORKS);
         }
@@ -593,8 +632,7 @@ public class InternetDetailsContentController implements AccessPointController.A
         if (isCarrierNetworkActive) {
             level = getCarrierNetworkLevel();
             numLevels = WifiEntry.WIFI_LEVEL_MAX + 1;
-            if (StatusBarInflateCarrierMerged.isEnabled()
-                    && mCarrierConfigTracker.getInflateSignalStrengthBool(subId)) {
+            if (mCarrierConfigTracker.getInflateSignalStrengthBool(subId)) {
                 level += 1;
                 numLevels += 1;
             }
@@ -632,7 +670,9 @@ public class InternetDetailsContentController implements AccessPointController.A
         icons.setLayerGravity(0 /* index of networkDrawable */, Gravity.TOP | Gravity.LEFT);
         // Set the signal strength icon at the bottom right
         icons.setLayerGravity(1 /* index of SignalDrawable */, Gravity.BOTTOM | Gravity.RIGHT);
-        icons.setLayerSize(1 /* index of SignalDrawable */, iconSize, iconSize);
+        if (!NewStatusBarIcons.isEnabled()) {
+            icons.setLayerSize(1 /* index of SignalDrawable */, iconSize, iconSize);
+        }
         icons.setTintList(Utils.getColorAttr(context, android.R.attr.textColorTertiary));
         return icons;
     }
@@ -643,7 +683,12 @@ public class InternetDetailsContentController implements AccessPointController.A
 
     private CharSequence getUniqueSubscriptionDisplayName(int subscriptionId, Context context) {
         final Map<Integer, CharSequence> displayNames = getUniqueSubscriptionDisplayNames(context);
-        return displayNames.getOrDefault(subscriptionId, "");
+        CharSequence displayName =  displayNames.getOrDefault(subscriptionId, "");
+        if (DEBUG) {
+            Log.d(TAG, "getUniqueSubscriptionDisplayName(), subscriptionId: " + subscriptionId
+                    + ", displayName:" + displayName);
+        }
+        return displayName;
     }
 
     private Map<Integer, CharSequence> getUniqueSubscriptionDisplayNames(Context context) {
@@ -660,7 +705,7 @@ public class InternetDetailsContentController implements AccessPointController.A
 
         // Map of SubscriptionId to DisplayName
         final Supplier<Stream<DisplayInfo>> originalInfos =
-                () -> getSubscriptionInfo().stream().filter(i -> {
+                () -> getActiveSubscriptionInfoList().stream().filter(i -> {
                     // Filter out null values.
                     return (i != null && i.getDisplayName() != null);
                 }).map(i -> new DisplayInfo(i, i.getDisplayName().toString().trim()));
@@ -730,8 +775,7 @@ public class InternetDetailsContentController implements AccessPointController.A
             return SubscriptionManager.INVALID_SUBSCRIPTION_ID;
         }
 
-        SubscriptionInfo subInfo = mSubscriptionManager.getActiveSubscriptionInfo(
-                SubscriptionManager.getActiveDataSubscriptionId());
+        SubscriptionInfo subInfo = mSubscriptionManager.getActiveSubscriptionInfo(activeDataSubId);
         if (subInfo != null && subInfo.getSubscriptionId() != mDefaultDataSubId
                 && !subInfo.isOpportunistic()) {
             int subId = subInfo.getSubscriptionId();
@@ -743,7 +787,40 @@ public class InternetDetailsContentController implements AccessPointController.A
             return subId;
         }
         return SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+    }
 
+    /**
+     * @return the subId of the visible ActiveDataSubId, otherwise
+     * return {@link SubscriptionManager#INVALID_SUBSCRIPTION_ID}.
+     */
+    int getActiveDataSubId() {
+        // TODO(b/440352380): refactor and reduce the times of API calls
+        int activeDataSubId = SubscriptionManager.getActiveDataSubscriptionId();
+        if (activeDataSubId == SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+            return SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+        }
+        SubscriptionInfo defaultDataSubInfo = mSubscriptionManager.getActiveSubscriptionInfo(
+                mDefaultDataSubId);
+        // get the visible Active SubscriptionInfo List from
+        // KeyguardUpdateMonitor.getFilteredSubscriptionInfo() which is controlled by
+        // CarrierConfigManager.KEY_ALWAYS_SHOW_PRIMARY_SIGNAL_BAR_IN_OPPORTUNISTIC_NETWORK_BOOLEAN.
+        SubscriptionInfo subInfo = getFilteredSubscriptionInfo().stream()
+                .filter(it -> it.getSubscriptionId() == activeDataSubId)
+                .findFirst().orElse(defaultDataSubInfo);
+        if (subInfo != null) {
+            if (DEBUG) {
+                Log.d(TAG, "getActiveDataSubId(), subInfo:" + subInfo);
+            }
+            // register the listen
+            int subId = subInfo.getSubscriptionId();
+            if (mSubIdTelephonyManagerMap.get(subId) == null) {
+                TelephonyManager secondaryTm = mTelephonyManager.createForSubscriptionId(subId);
+                registerInternetTelephonyCallback(secondaryTm, subId);
+                mSubIdTelephonyManagerMap.put(subId, secondaryTm);
+            }
+            return subId;
+        }
+        return SubscriptionManager.INVALID_SUBSCRIPTION_ID;
     }
 
     CharSequence getMobileNetworkTitle(int subId) {
@@ -751,8 +828,12 @@ public class InternetDetailsContentController implements AccessPointController.A
     }
 
     String getMobileNetworkSummary(int subId) {
-        String description = getNetworkTypeDescription(mContext, mConfig, subId);
-        return getMobileSummary(mContext, description, subId);
+        String networkTypeDescription = getNetworkTypeDescription(mContext, mConfig, subId);
+        if (DEBUG) {
+            Log.d(TAG,
+                    "getMobileNetworkSummary(), NetworkTypeDescription:" + networkTypeDescription);
+        }
+        return getMobileSummary(mContext, networkTypeDescription, subId);
     }
 
     /**
@@ -762,6 +843,10 @@ public class InternetDetailsContentController implements AccessPointController.A
             int subId) {
         TelephonyDisplayInfo telephonyDisplayInfo = mSubIdTelephonyDisplayInfoMap.getOrDefault(
                 subId, DEFAULT_TELEPHONY_DISPLAY_INFO);
+        if (DEBUG) {
+            Log.d(TAG, "getNetworkTypeDescription(), subId:" + subId
+                    + ",telephonyDisplayInfo:" + telephonyDisplayInfo);
+        }
         String iconKey = getIconKey(telephonyDisplayInfo);
 
         if (mapIconSets(config) == null || mapIconSets(config).get(iconKey) == null) {
@@ -786,20 +871,41 @@ public class InternetDetailsContentController implements AccessPointController.A
     }
 
     private String getMobileSummary(Context context, String networkTypeDescription, int subId) {
+        // SIM Display Logic for Dual SIM Scenarios
+        // There are three case of two SIMs:
+        // 1. Standard: Displays the Active Data SIM only (DDS SIM is the same as active
+        //    data SIM)
+        // 2. Automatic data switching Enabled & Non-DDS is active data:
+        //    Displays DDS SIM and non-DDS SIM.
+        //    - DDS SIM: Displays "Poor connection."
+        //    - Non-DDS SIM: Displays "Temporarily connected."
+        // 3. CBRS SIMs set (Non-DDS CBRS SIM is active data):
+        //    Displays the Active Data SIM only
+
         if (!isMobileDataEnabled()) {
             return context.getString(R.string.mobile_data_off_summary);
         }
         String summary = networkTypeDescription;
-        boolean isForDds = subId == mDefaultDataSubId;
-        int activeSubId = getActiveAutoSwitchNonDdsSubId();
-        boolean isOnNonDds = activeSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+        int activeDataSubId = getActiveDataSubId();
+        int activeAutoSwitchNonDdsSubId = getActiveAutoSwitchNonDdsSubId();
+        boolean isDds = subId == mDefaultDataSubId;
+        boolean isActiveData = subId == activeDataSubId;
+        boolean isOnNonDds =
+                activeAutoSwitchNonDdsSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID;
+        boolean isForVisibleDds = isDds || (isActiveData && !isOnNonDds);
+        if (DEBUG) {
+            Log.d(TAG, "getMobileSummary: [" + subId + "], isDds:" + isDds + ", isActiveData:"
+                    + isActiveData + ", isOnNonDds:" + isOnNonDds);
+        }
+
         // Set network description for the carrier network when connecting to the carrier network
         // under the airplane mode ON.
         if (activeNetworkIsCellular() || isCarrierNetworkActive()) {
             summary = context.getString(
                     com.android.settingslib.R.string.preference_summary_default_combination,
                     context.getString(
-                            isForDds // if nonDds is active, explains Dds status as poor connection
+                            isForVisibleDds
+                                    // if nonDds is active, explains Dds status as poor connection
                                     ? (isOnNonDds ? R.string.mobile_data_poor_connection
                                     : R.string.mobile_data_connection_active)
                                     : R.string.mobile_data_temp_connection_active),
@@ -825,19 +931,23 @@ public class InternetDetailsContentController implements AccessPointController.A
         mActivityStarter.startActivity(intent, false /* dismissShade */);
     }
 
-    // Closes the dialog first, as the WEP dialog is in a different process and can have weird
-    // interactions otherwise.
-    void startActivityForDialogDismissDialogFirst(Intent intent, View view) {
-        ActivityTransitionAnimator.Controller controller =
-                mDialogTransitionAnimator.createActivityTransitionController(view);
+    void launchNetworkSetting(View view) {
+        startActivity(getSettingsIntent(), view);
+    }
+
+    void launchSignIn(WifiEntry wifiEntry) {
+        if (wifiEntry == null) {
+            return;
+        }
         if (mCallback != null) {
             mCallback.dismissDialog();
         }
-        mActivityStarter.startActivity(intent, false /* dismissShade */, controller);
-    }
-
-    void launchNetworkSetting(View view) {
-        startActivity(getSettingsIntent(), view);
+        mActivityStarter.executeRunnableDismissingKeyguard(() -> {
+            if (wifiEntry.canSignIn()) {
+                wifiEntry.signIn(null);
+            }
+        }, null /* cancelAction */, true /* dismissShade */,
+                false /* afterKeyguardGone */, false /* deferred */);
     }
 
     void launchWifiDetailsSetting(String key, View view) {
@@ -1051,8 +1161,7 @@ public class InternetDetailsContentController implements AccessPointController.A
         mTelephonyManager.setDataEnabledForReason(TelephonyManager.DATA_ENABLED_REASON_USER,
                 enabled);
         if (disableOtherSubscriptions) {
-            final List<SubscriptionInfo> subInfoList =
-                    mSubscriptionManager.getActiveSubscriptionInfoList();
+            final List<SubscriptionInfo> subInfoList = getActiveSubscriptionInfoList();
             if (subInfoList != null) {
                 for (SubscriptionInfo subInfo : subInfoList) {
                     // We never disable mobile data for opportunistic subscriptions.
@@ -1503,11 +1612,13 @@ public class InternetDetailsContentController implements AccessPointController.A
     }
 
     void makeOverlayToast(int stringId) {
-        final Resources res = mContext.getResources();
+        final Context displaySpecificContext = mShadeDialogContextInteractor.getContext();
+        final Resources res = displaySpecificContext.getResources();
 
-        final SystemUIToast systemUIToast = mToastFactory.createToast(mContext, mContext,
-                res.getString(stringId), mContext.getPackageName(), UserHandle.myUserId(),
-                res.getConfiguration().orientation);
+        final SystemUIToast systemUIToast = mToastFactory.createToast(mContext,
+            displaySpecificContext,
+            res.getString(stringId), mContext.getPackageName(), UserHandle.myUserId(),
+            res.getConfiguration().orientation);
         if (systemUIToast == null) {
             return;
         }
@@ -1533,8 +1644,8 @@ public class InternetDetailsContentController implements AccessPointController.A
         if ((absGravity & Gravity.VERTICAL_GRAVITY_MASK) == Gravity.FILL_VERTICAL) {
             params.verticalWeight = TOAST_PARAMS_VERTICAL_WEIGHT;
         }
-
-        mWindowManager.addView(toastView, params);
+        WindowManager displayWm = displaySpecificContext.getSystemService(WindowManager.class);
+        displayWm.addView(toastView, params);
 
         Animator inAnimator = systemUIToast.getInAnimation();
         if (inAnimator != null) {
@@ -1558,6 +1669,30 @@ public class InternetDetailsContentController implements AccessPointController.A
         }, SHORT_DURATION_TIMEOUT);
     }
 
+    /** @return  true if the current user is at the login screen. */
+    @VisibleForTesting
+    boolean isHeadlessSystemUser() {
+        int userId = mUserRepository.getSelectedUserInfo().id;
+        return UserManager.isHeadlessSystemUserMode()
+                && userId == UserHandle.USER_SYSTEM;
+    }
+
+    /** @return  true if the current user is a guest. */
+    @VisibleForTesting
+    boolean isGuestUser() {
+        UserInfo userInfo = mUserRepository.getSelectedUserInfo();
+        return userInfo != null && userInfo.isGuest();
+    }
+
+    private boolean isNetworkOwner(@NonNull WifiConfiguration config) {
+        int currentUserId = mUserRepository.getSelectedUserInfo().id;
+        int creatorUserId = config.getCreatorUserId();
+
+        // Network is "owned" if it's a single-user device OR if the creator
+        // matches the current user
+        return !mHasMultipleFullUsers || (currentUserId == creatorUserId);
+    }
+
     Intent getConfiguratorQrCodeGeneratorIntentOrNull(WifiEntry wifiEntry) {
         if (!mFeatureFlags.isEnabled(Flags.SHARE_WIFI_QS_BUTTON) || wifiEntry == null
                 || mWifiManager == null || !wifiEntry.canShare()) {
@@ -1565,6 +1700,10 @@ public class InternetDetailsContentController implements AccessPointController.A
         }
         var wifiConfiguration = wifiEntry.getWifiConfiguration();
         if (wifiConfiguration == null) {
+            return null;
+        }
+        if (isGuestUser() || isHeadlessSystemUser()
+                || !isNetworkOwner(wifiConfiguration)) {
             return null;
         }
         Intent intent = new Intent();

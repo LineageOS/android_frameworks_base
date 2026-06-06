@@ -24,6 +24,7 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.media.controls.shared.model.MediaData
 import com.android.systemui.media.controls.ui.controller.MediaHierarchyManager
 import com.android.systemui.media.controls.ui.controller.MediaLocation
+import com.android.systemui.media.remedia.ui.compose.Media
 import com.android.systemui.res.R
 import java.lang.IllegalArgumentException
 import javax.inject.Inject
@@ -145,6 +146,7 @@ class MediaUiEventLogger @Inject constructor(private val logger: UiEventLogger) 
         logger.logWithInstanceId(MediaUiEvent.MEDIA_TAP_CONTENT_VIEW, uid, packageName, instanceId)
     }
 
+    @Deprecated(message = "Use logCarouselLocation for any new location to log")
     fun logCarouselPosition(@MediaLocation location: Int) {
         val event =
             when (location) {
@@ -152,13 +154,24 @@ class MediaUiEventLogger @Inject constructor(private val logger: UiEventLogger) 
                 MediaHierarchyManager.LOCATION_QS -> MediaUiEvent.MEDIA_CAROUSEL_LOCATION_QS
                 MediaHierarchyManager.LOCATION_LOCKSCREEN ->
                     MediaUiEvent.MEDIA_CAROUSEL_LOCATION_LOCKSCREEN
-                MediaHierarchyManager.LOCATION_DREAM_OVERLAY ->
-                    MediaUiEvent.MEDIA_CAROUSEL_LOCATION_DREAM
                 MediaHierarchyManager.LOCATION_COMMUNAL_HUB ->
                     MediaUiEvent.MEDIA_CAROUSEL_LOCATION_COMMUNAL
                 MediaHierarchyManager.LOCATION_STATUS_BAR_POPUP ->
                     MediaUiEvent.MEDIA_CAROUSEL_LOCATION_STATUS_BAR_POPUP
                 else -> throw IllegalArgumentException("Unknown media carousel location $location")
+            }
+        logger.log(event)
+    }
+
+    fun logCarouselLocation(location: Media.Location) {
+        val event =
+            when (location) {
+                Media.Location.SHADE -> MediaUiEvent.MEDIA_CAROUSEL_LOCATION_QQS
+                Media.Location.QS -> MediaUiEvent.MEDIA_CAROUSEL_LOCATION_QS
+                Media.Location.LOCKSCREEN -> MediaUiEvent.MEDIA_CAROUSEL_LOCATION_LOCKSCREEN
+                Media.Location.COMMUNAL_HUB -> MediaUiEvent.MEDIA_CAROUSEL_LOCATION_COMMUNAL
+                Media.Location.STATUS_BAR_POPUP ->
+                    MediaUiEvent.MEDIA_CAROUSEL_LOCATION_STATUS_BAR_POPUP
             }
         logger.log(event)
     }
@@ -184,6 +197,15 @@ class MediaUiEventLogger @Inject constructor(private val logger: UiEventLogger) 
     fun logMultipleMediaPlayersInCarousel(uid: Int, packageName: String, instanceId: InstanceId) {
         logger.logWithInstanceId(
             MediaUiEvent.MEDIA_CAROUSEL_MULTIPLE_PLAYERS,
+            uid,
+            packageName,
+            instanceId,
+        )
+    }
+
+    fun logTapDeviceSuggestionChip(uid: Int, packageName: String, instanceId: InstanceId) {
+        logger.logWithInstanceId(
+            MediaUiEvent.MEDIA_TAP_DEVICE_SUGGESTION_CHIP,
             uid,
             packageName,
             instanceId,
@@ -233,6 +255,7 @@ enum class MediaUiEvent(val metricId: Int) : UiEventLogger.UiEventEnum {
     @UiEvent(doc = "The media carousel moved to the lockscreen")
     MEDIA_CAROUSEL_LOCATION_LOCKSCREEN(1039),
     @UiEvent(doc = "The media carousel moved to the dream state")
+    @Deprecated("Location no longer exists")
     MEDIA_CAROUSEL_LOCATION_DREAM(1040),
     @UiEvent(doc = "The media carousel moved to the communal hub UI")
     MEDIA_CAROUSEL_LOCATION_COMMUNAL(1520),
@@ -253,7 +276,9 @@ enum class MediaUiEvent(val metricId: Int) : UiEventLogger.UiEventEnum {
     @UiEvent(doc = "The media carousel contains one media player card")
     MEDIA_CAROUSEL_SINGLE_PLAYER(1244),
     @UiEvent(doc = "The media carousel contains multiple media player cards")
-    MEDIA_CAROUSEL_MULTIPLE_PLAYERS(1245);
+    MEDIA_CAROUSEL_MULTIPLE_PLAYERS(1245),
+    @UiEvent(doc = "The user tapped on the device suggestion chip")
+    MEDIA_TAP_DEVICE_SUGGESTION_CHIP(2779);
 
     override fun getId() = metricId
 }

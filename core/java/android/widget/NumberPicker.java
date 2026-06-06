@@ -19,6 +19,7 @@ package android.widget;
 import android.annotation.CallSuper;
 import android.annotation.ColorInt;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.Px;
@@ -59,7 +60,6 @@ import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
-import android.widget.flags.Flags;
 
 import com.android.internal.R;
 
@@ -219,9 +219,7 @@ public class NumberPicker extends LinearLayout {
 
     private static final TwoDigitFormatter sTwoDigitFormatter = new TwoDigitFormatter();
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public static final Formatter getTwoDigitFormatter() {
         return sTwoDigitFormatter;
@@ -545,7 +543,8 @@ public class NumberPicker extends LinearLayout {
      * Interface to listen for the picker scroll state.
      */
     public interface OnScrollListener {
-        /** @hide */
+
+        @Hide
         @IntDef(prefix = { "SCROLL_STATE_" }, value = {
                 SCROLL_STATE_IDLE,
                 SCROLL_STATE_TOUCH_SCROLL,
@@ -798,11 +797,7 @@ public class NumberPicker extends LinearLayout {
         paint.setAntiAlias(true);
         paint.setTextAlign(Align.CENTER);
         paint.setTextSize(mTextSize);
-        if (Flags.fixUnboldedTypefaceForNumberpicker()) {
-            paint.setTypeface(mInputText.getPaint().getTypeface());
-        } else {
-            paint.setTypeface(mInputText.getTypeface());
-        }
+        paint.setTypeface(mInputText.getPaint().getTypeface());
         ColorStateList colors = mInputText.getTextColors();
         int color = colors.getColorForState(ENABLED_STATE_SET, Color.WHITE);
         paint.setColor(color);
@@ -1572,8 +1567,6 @@ public class NumberPicker extends LinearLayout {
 
     /**
      * Retrieves the displayed value for the current selection in this picker.
-     *
-     * @hide
      */
     @TestApi
     public CharSequence getDisplayedValueForCurrentSelection() {
@@ -1643,7 +1636,7 @@ public class NumberPicker extends LinearLayout {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onResolveDrawables(@ResolvedLayoutDir int layoutDirection) {
         super.onResolveDrawables(layoutDirection);
@@ -1712,7 +1705,7 @@ public class NumberPicker extends LinearLayout {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
         super.onInitializeAccessibilityEventInternal(event);
@@ -2449,9 +2442,7 @@ public class NumberPicker extends LinearLayout {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class CustomEditText extends EditText {
 
         public CustomEditText(Context context, AttributeSet attrs) {

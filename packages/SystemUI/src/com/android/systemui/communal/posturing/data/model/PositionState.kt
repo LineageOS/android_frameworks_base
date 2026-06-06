@@ -18,7 +18,27 @@ package com.android.systemui.communal.posturing.data.model
 
 import com.android.systemui.communal.posturing.shared.model.ConfidenceLevel
 
+@JvmInline
+value class DeviceAngle(val degrees: Int) {
+    companion object {
+        val UNKNOWN = DeviceAngle(-1)
+    }
+
+    val isValid: Boolean
+        get() = degrees in 0..360
+}
+
+/**
+ * Describes the current position and posture of the device.
+ *
+ * @property stationary confidence level that the device is stationary.
+ * @property postured confidence level that the device is in an upright position (eg. on a stand).
+ * @property angle The tilt angle of the device in degrees relative to the horizontal plane. 0
+ *   indicates lying flat face-up, 90 indicates perfectly upright on an edge, and 180 indicates
+ *   lying flat face-down.
+ */
 data class PositionState(
     val stationary: ConfidenceLevel = ConfidenceLevel.Unknown,
-    val orientation: ConfidenceLevel = ConfidenceLevel.Unknown,
+    val postured: ConfidenceLevel = ConfidenceLevel.Unknown,
+    val angle: DeviceAngle = DeviceAngle.UNKNOWN,
 )

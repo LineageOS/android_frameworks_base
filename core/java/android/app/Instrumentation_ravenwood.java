@@ -22,6 +22,7 @@ import android.annotation.Nullable;
 import android.annotation.UiThread;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Looper;
 import android.platform.test.ravenwood.RavenwoodUtils;
 import android.util.Log;
 
@@ -35,17 +36,36 @@ public class Instrumentation_ravenwood {
         RavenwoodUtils.getMainHandler().post(() -> {});
     }
 
+    /**
+     * Replaces {@link Instrumentation#startActivitySync}, which can't be called
+     * on the main thread.
+     */
     static Activity startActivitySync(@NonNull Instrumentation inst,
             @NonNull Intent intent,
             @Nullable Bundle options) {
         onExperimentalApiCalled(2);
-        return RavenwoodUtils.runOnMainThreadSync(
-                () -> startActivitySyncOnMain(inst, intent, options));
+
+        Instrumentation.validateNotAppThread();
+
+        return startActivitySyncInner(intent, options);
+    }
+
+    /**
+     * This is also used by ContextImpl_ravenwood, so it must be callable from any threads.
+     */
+    static Activity startActivitySyncInner(
+            @NonNull Intent intent,
+            @Nullable Bundle options) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            return startActivitySyncOnMain(intent, options);
+        } else {
+            return RavenwoodUtils.runOnMainThreadAsAsyncAndWait(
+                    () -> startActivitySyncOnMain(intent, options));
+        }
     }
 
     @UiThread
     private static Activity startActivitySyncOnMain(
-            @NonNull Instrumentation inst,
             @NonNull Intent intent,
             @Nullable Bundle options) {
         Log.logStackTrace(Log.LOG_ID_MAIN, Log.INFO, TAG,

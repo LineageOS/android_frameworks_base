@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.IBinder;
 import android.os.Parcel;
@@ -25,13 +26,13 @@ import android.os.Parcelable;
  * Represents a {@code KeySet} that has been declared in the AndroidManifest.xml
  * file for the application.  A {@code KeySet} can be used explicitly to
  * represent a trust relationship with other applications on the device.
- * @hide
  */
+@Hide
 public class KeySet implements Parcelable {
 
     private final IBinder token;
 
-    /** @hide */
+    @Hide
     public KeySet(IBinder token) {
         if (token == null) {
             throw new NullPointerException("null value for KeySet IBinder token");
@@ -39,12 +40,12 @@ public class KeySet implements Parcelable {
         this.token = token;
     }
 
-    /** @hide */
+    @Hide
     public IBinder getToken() {
         return token;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean equals(@Nullable Object o) {
         if (o instanceof KeySet) {
@@ -54,7 +55,7 @@ public class KeySet implements Parcelable {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int hashCode() {
         return token.hashCode();
@@ -62,8 +63,8 @@ public class KeySet implements Parcelable {
 
     /**
      * Implement Parcelable
-     * @hide
      */
+    @Hide
     public static final @android.annotation.NonNull Parcelable.Creator<KeySet> CREATOR
             = new Parcelable.Creator<KeySet>() {
 
@@ -84,25 +85,19 @@ public class KeySet implements Parcelable {
         }
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     private static KeySet readFromParcel(Parcel in) {
         IBinder token = in.readStrongBinder();
         return new KeySet(token);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void writeToParcel(Parcel out, int flags) {
         out.writeStrongBinder(token);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public int describeContents() {
         return 0;

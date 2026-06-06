@@ -17,11 +17,13 @@
 package android.os.vibrator;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.os.Parcel;
 import android.os.VibrationEffect;
 import android.os.VibratorInfo;
+import android.util.MathUtils;
 
 import com.android.internal.util.Preconditions;
 
@@ -35,11 +37,10 @@ import java.util.Objects;
  * <p>The intensity and sharpness are expressed by float values in the range [0, 1], where
  * intensity represents the user-perceived strength of the vibration, while sharpness represents
  * the crispness of the vibration.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class BasicPwleSegment extends VibrationEffectSegment {
     private final float mStartIntensity;
     private final float mEndIntensity;
@@ -48,13 +49,26 @@ public final class BasicPwleSegment extends VibrationEffectSegment {
     private final long mDuration;
 
     BasicPwleSegment(@NonNull Parcel in) {
-        this(in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readLong());
+        this(in.readFloat(), in.readFloat(), in.readFloat(), in.readFloat(), in.readLong(),
+             in.readLong());
     }
 
-    /** @hide */
-    @FlaggedApi(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
+    @Hide
     public BasicPwleSegment(float startIntensity, float endIntensity, float startSharpness,
             float endSharpness, long duration) {
+        this(startIntensity, endIntensity, startSharpness, endSharpness, duration, -1);
+    }
+
+    /**
+     * @param startTimeMillis The time in milliseconds at which this segment should start within the
+     *                        overall {@link VibrationEffect}. The default value is -1. When the
+     *                        value is negative, it means the segment is not the first segment of an
+     *                        atomic event, it is an intermediate segment.
+     */
+    @Hide
+    public BasicPwleSegment(float startIntensity, float endIntensity, float startSharpness,
+            float endSharpness, long duration, long startTimeMillis) {
+        super(startTimeMillis);
         mStartIntensity = startIntensity;
         mEndIntensity = endIntensity;
         mStartSharpness = startSharpness;
@@ -93,22 +107,23 @@ public final class BasicPwleSegment extends VibrationEffectSegment {
                 && Float.compare(mEndIntensity, other.mEndIntensity) == 0
                 && Float.compare(mStartSharpness, other.mStartSharpness) == 0
                 && Float.compare(mEndSharpness, other.mEndSharpness) == 0
-                && mDuration == other.mDuration;
+                && mDuration == other.mDuration
+                && getStartTimeMillis() == other.getStartTimeMillis();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean areVibrationFeaturesSupported(@NonNull VibratorInfo vibratorInfo) {
         return vibratorInfo.areEnvelopeEffectsSupported();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isHapticFeedbackCandidate() {
         return true;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void validate() {
         Preconditions.checkArgumentInRange(mStartSharpness, 0f, 1f, "startSharpness");
@@ -118,14 +133,14 @@ public final class BasicPwleSegment extends VibrationEffectSegment {
         Preconditions.checkArgumentPositive(mDuration, "Time must be greater than zero.");
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public BasicPwleSegment resolve(int defaultAmplitude) {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public BasicPwleSegment scale(float scaleFactor) {
@@ -137,35 +152,45 @@ public final class BasicPwleSegment extends VibrationEffectSegment {
         }
         return new BasicPwleSegment(newStartIntensity, newEndIntensity, mStartSharpness,
                 mEndSharpness,
-                mDuration);
+                mDuration,
+                getStartTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
-    public BasicPwleSegment scaleLinearly(float scaleFactor) {
-        float newStartIntensity = VibrationEffect.scaleLinearly(mStartIntensity, scaleFactor);
-        float newEndIntensity = VibrationEffect.scaleLinearly(mEndIntensity, scaleFactor);
+    public BasicPwleSegment applyAdaptiveScale(float scaleFactor) {
+        float newStartIntensity = MathUtils.constrain(mStartIntensity * scaleFactor, 0f, 1f);
+        float newEndIntensity = MathUtils.constrain(mEndIntensity * scaleFactor, 0f, 1f);
         if (Float.compare(mStartIntensity, newStartIntensity) == 0
                 && Float.compare(mEndIntensity, newEndIntensity) == 0) {
             return this;
         }
         return new BasicPwleSegment(newStartIntensity, newEndIntensity, mStartSharpness,
                 mEndSharpness,
-                mDuration);
+                mDuration,
+                getStartTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public BasicPwleSegment applyEffectStrength(int effectStrength) {
         return this;
     }
 
+    @Hide
+    @NonNull
+    @Override
+    public BasicPwleSegment applyStartTime(long startTimeMillis) {
+        return new BasicPwleSegment(mStartIntensity, mEndIntensity, mStartSharpness, mEndSharpness,
+                mDuration, startTimeMillis);
+    }
+
     @Override
     public int hashCode() {
         return Objects.hash(mStartIntensity, mEndIntensity, mStartSharpness, mEndSharpness,
-                mDuration);
+                mDuration, getStartTimeMillis());
     }
 
     @Override
@@ -175,18 +200,20 @@ public final class BasicPwleSegment extends VibrationEffectSegment {
                 + ", startSharpness=" + mStartSharpness
                 + ", endSharpness=" + mEndSharpness
                 + ", duration=" + mDuration
+                + (getStartTimeMillis() > 0 ? ", startTimeMillis=" + getStartTimeMillis() : "")
                 + "}";
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toDebugString() {
-        return String.format(Locale.US, "Pwle=%dms(intensity=%.2f @ %.2f to %.2f @ %.2f)",
+        return String.format(Locale.US, "BasicPwle=%dms(intensity=%.2f @ %.2f to %.2f @ %.2f%s)",
                 mDuration,
                 mStartIntensity,
                 mStartSharpness,
                 mEndIntensity,
-                mEndSharpness);
+                mEndSharpness,
+                ", startTime=" + getStartTimeMillis());
     }
 
     @Override
@@ -196,12 +223,13 @@ public final class BasicPwleSegment extends VibrationEffectSegment {
 
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
-        dest.writeInt(PARCEL_TOKEN_PWLE);
+        dest.writeInt(PARCEL_TOKEN_BASIC_PWLE);
         dest.writeFloat(mStartIntensity);
         dest.writeFloat(mEndIntensity);
         dest.writeFloat(mStartSharpness);
         dest.writeFloat(mEndSharpness);
         dest.writeLong(mDuration);
+        dest.writeLong(getStartTimeMillis());
     }
 
     @NonNull

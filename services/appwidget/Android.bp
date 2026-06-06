@@ -23,6 +23,7 @@ java_library_static {
     ],
     libs: [
         "androidx.annotation_annotation",
+        "app-compat-annotations",
         "services.core",
     ],
 }

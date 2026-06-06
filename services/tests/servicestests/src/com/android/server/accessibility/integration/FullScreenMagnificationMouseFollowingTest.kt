@@ -28,12 +28,12 @@ import android.app.WindowConfiguration
 import android.graphics.PointF
 import android.graphics.Rect
 import android.os.OutcomeReceiver
-import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.CheckFlagsRule
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.provider.Settings
 import android.testing.PollingCheck
 import android.util.Log
+import android.content.pm.PackageManager
 import android.view.Display
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -45,7 +45,6 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.compatibility.common.util.SettingsStateChangerRule
-import com.android.server.accessibility.Flags
 import com.google.common.truth.Truth.assertThat
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
@@ -53,11 +52,13 @@ import kotlin.math.abs
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import org.junit.After
+import org.junit.Assume.assumeFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import platform.test.desktop.DesktopMouseTestRule
+import platform.test.desktop.LogicalDisplayPointPx
 
 // Convenient extension functions.
 // Injecting mouse move is in integer in PX. Allowing at most 1px error.
@@ -66,7 +67,6 @@ private fun Float.nearEq(other: Float) = abs(this - other) < EPS
 
 /** End-to-end tests for full screen magnification following mouse cursor. */
 @RunWith(AndroidJUnit4::class)
-@RequiresFlagsEnabled(Flags.FLAG_ENABLE_MAGNIFICATION_FOLLOWS_MOUSE_WITH_POINTER_MOTION_FILTER)
 class FullScreenMagnificationMouseFollowingTest {
     private val TAG = FullScreenMagnificationMouseFollowingTest::class.java.simpleName
 
@@ -105,14 +105,14 @@ class FullScreenMagnificationMouseFollowingTest {
 
     @get:Rule(order = 5)
     val magnificationAccessibilityServiceRule =
-        InstrumentedAccessibilityServiceTestRule<TestMagnificationAccessibilityService>(
-            TestMagnificationAccessibilityService::class.java, false
+        InstrumentedAccessibilityServiceTestRule<MouseFollowingTestAccessibilityService>(
+            MouseFollowingTestAccessibilityService::class.java, false
         )
 
     @get:Rule(order = 6)
     val a11yDumpRule: AccessibilityDumpOnFailureRule = AccessibilityDumpOnFailureRule()
 
-    private lateinit var service: TestMagnificationAccessibilityService
+    private lateinit var service: MouseFollowingTestAccessibilityService
     private lateinit var controller: AccessibilityService.MagnificationController
     private val displayId = Display.DEFAULT_DISPLAY
     private var activityScenario: ActivityScenario<TestActivity>? = null
@@ -123,10 +123,22 @@ class FullScreenMagnificationMouseFollowingTest {
     private var centerX = 0f
     private var centerY = 0f
 
+    private val isAutomotive by lazy {
+        instrumentation.context.packageManager.hasSystemFeature(
+            PackageManager.FEATURE_AUTOMOTIVE
+        )
+    }
+
     @Before
     fun setUp() {
+        // Skip tests on Automotive OS (AAOS) because magnification features are unsupported.
         uiAutomation =
             instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES)
+
+        // Skip tests on Automotive OS (AAOS) because magnification features are unsupported.
+        // - System UI components for magnification are not started in CarSystemUI.
+        // - Programmatic fullscreen requests (Activity.requestFullscreenMode) are disabled.
+        assumeFalse(isAutomotive)
         uiAutomation.serviceInfo =
             uiAutomation.serviceInfo!!.apply {
                 flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
@@ -156,6 +168,8 @@ class FullScreenMagnificationMouseFollowingTest {
     @After
     fun cleanUp() {
         activityScenario?.close()
+
+        instrumentation.waitForIdleSync()
 
         uiAutomation
             .executeShellCommand("setprop debug.wm.disable_deprecated_target_sdk_dialog 0")
@@ -236,7 +250,7 @@ class FullScreenMagnificationMouseFollowingTest {
     }
 
     private fun ensureMouseAtCenter() {
-        desktopMouseRule.move(displayId, centerX.toInt(), centerY.toInt())
+        desktopMouseRule.move(LogicalDisplayPointPx(displayId, centerX.toInt(), centerY.toInt()))
     }
 
     private fun sendMouseMove(dx: Int, dy: Int) {
@@ -338,7 +352,7 @@ class FullScreenMagnificationMouseFollowingTest {
         )
     }
 
-    class TestMagnificationAccessibilityService : InstrumentedAccessibilityService() {
+    class MouseFollowingTestAccessibilityService : InstrumentedAccessibilityService() {
         private val lock = Any()
 
         var observingDisplayId = Display.INVALID_DISPLAY

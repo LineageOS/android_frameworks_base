@@ -9,17 +9,20 @@ flag {
 }
 
 flag {
-    name: "run_check_credential_with_higher_priority"
-    namespace: "wear_system_health"
-    description: "Feature flag for changing the priority of the check credential task"
-    bug: "407716215"
+    name: "enable_default_visibility_for_sensitive_inputs"
+    namespace: "systemui"
+    description: "Allows setting default value for visibility of sensitive inputs (passowrd, pin and pattern)."
+    bug: "339270220"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
-    name: "use_default_visibility_for_sensitive_inputs"
-    namespace: "input"
-    description: "Allows setting default value for visibility of sensitive inputs (passowrd, pin and pattern)."
-    bug: "339270220"
+    name: "explore_by_touch_stop_overwriting_client_parent"
+    namespace: "accessibility"
+    description: "Avoid overwriting a node parent set in onPopulateNodeForVirtualView()"
+    bug: "481585359"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

@@ -18,6 +18,7 @@ package com.android.server.wm;
 
 import static android.view.WindowManager.transitTypeToString;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -85,8 +86,8 @@ public class ActionChain {
 
     /**
      * Types of chain links (ie. how is this action associated with the chain it is linked to).
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_NORMAL,
             TYPE_DEFAULT,
@@ -210,7 +211,7 @@ public class ActionChain {
     void collectClose(@NonNull WindowContainer<?> wc) {
         if (!wc.mTransitionController.isShellTransitionsEnabled()) return;
         final Transition transition = expectCollecting();
-        if (wc.isVisibleRequested()) {
+        if (Transition.allowsInvisibleExistenceChange(wc) || wc.isVisibleRequested()) {
             transition.collectExistenceChange(wc);
         } else {
             // Removing a non-visible window doesn't require a transition, but if there is one

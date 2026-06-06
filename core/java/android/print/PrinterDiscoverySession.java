@@ -16,6 +16,7 @@
 
 package android.print;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -33,9 +34,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 public final class PrinterDiscoverySession {
 
     private static final String LOG_TAG ="PrinterDiscoverySession";

@@ -17,6 +17,7 @@
 package android.widget;
 
 import android.annotation.AttrRes;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.StyleRes;
@@ -313,9 +314,8 @@ public class ListPopupWindow implements ShowableListMenu {
      * Forces outside touches to be ignored. Normally if {@link #isDropDownAlwaysVisible()} is
      * false, we allow outside touch to dismiss the dropdown. If this is set to true, then we
      * ignore outside touch even when the drop down is not set to always visible.
-     *
-     * @hide Used only by AutoCompleteTextView to handle some internal special cases.
      */
+    @Hide
     @UnsupportedAppUsage
     public void setForceIgnoreOutsideTouch(boolean forceIgnoreOutsideTouch) {
         mForceIgnoreOutsideTouch = forceIgnoreOutsideTouch;
@@ -329,9 +329,8 @@ public class ListPopupWindow implements ShowableListMenu {
      * that is not used by the list.
      *
      * @param dropDownAlwaysVisible Whether to keep the drop-down visible.
-     *
-     * @hide Only used by AutoCompleteTextView under special conditions.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setDropDownAlwaysVisible(boolean dropDownAlwaysVisible) {
         mDropDownAlwaysVisible = dropDownAlwaysVisible;
@@ -339,9 +338,8 @@ public class ListPopupWindow implements ShowableListMenu {
 
     /**
      * @return Whether the drop-down is visible under special conditions.
-     *
-     * @hide Only used by AutoCompleteTextView under special conditions.
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public boolean isDropDownAlwaysVisible() {
         return mDropDownAlwaysVisible;
@@ -747,8 +745,8 @@ public class ListPopupWindow implements ShowableListMenu {
 
     /**
      * Remove existing exit transition from PopupWindow and force immediate dismissal.
-     * @hide
      */
+    @Hide
     public void dismissImmediate() {
         mPopup.setExitTransition(null);
         dismiss();
@@ -1139,7 +1137,7 @@ public class ListPopupWindow implements ShowableListMenu {
         if (mDropDownList == null) {
             Context context = mContext;
 
-            /**
+            /*
              * This Runnable exists for the sole purpose of checking if the view layout has got
              * completed and if so call showDropDown to display the drop down. This is used to show
              * the drop down as soon as possible after user opens up the search dialog, without
@@ -1306,9 +1304,7 @@ public class ListPopupWindow implements ShowableListMenu {
         return listContent + otherHeights;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setOverlapAnchor(boolean overlap) {
         mOverlapAnchorSet = true;
         mOverlapAnchor = overlap;

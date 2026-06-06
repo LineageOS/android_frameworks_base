@@ -16,7 +16,9 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
+import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.PersistableBundle;
 
@@ -41,17 +43,17 @@ public abstract class CellSignalStrength {
     public static final int SIGNAL_STRENGTH_GREAT =
             TelephonyProtoEnums.SIGNAL_STRENGTH_GREAT; // 4
 
-    /** @hide */
+    @Hide
     public static final int NUM_SIGNAL_STRENGTH_BINS = 5;
 
-    /** @hide */
+    @Hide
     protected static final int NUM_SIGNAL_STRENGTH_THRESHOLDS = NUM_SIGNAL_STRENGTH_BINS - 1;
 
-    /** @hide */
+    @Hide
     protected CellSignalStrength() {
     }
 
-    /** @hide */
+    @Hide
     public abstract void setDefaultValues();
 
     /**
@@ -80,8 +82,8 @@ public abstract class CellSignalStrength {
      * Copies the CellSignalStrength.
      *
      * @return A deep copy of this class.
-     * @hide
      */
+    @Hide
     public abstract CellSignalStrength copy();
 
     /**
@@ -89,9 +91,8 @@ public abstract class CellSignalStrength {
      *
      * Checks all the values in the subclass of CellSignalStrength and returns true if any of them
      * have been set to a value other than their default.
-     *
-     * @hide
      */
+    @Hide
     public abstract boolean isValid();
 
     @Override
@@ -102,53 +103,65 @@ public abstract class CellSignalStrength {
 
     /**
      * Calculate and set the carrier-influenced values such as the signal "Level".
-     *
-     * @hide
      */
+    @Hide
     public abstract void updateLevel(PersistableBundle cc, ServiceState ss);
 
+    /**
+     * Calculate and set the carrier-influenced values such as the signal "Level".
+     */
+    @Hide
+    public void updateLevel(@Nullable PersistableBundle cc, @Nullable ServiceState ss,
+            boolean isInNtnCarrierRoamingMode) {
+    }
+
     // Range for RSSI in ASU (0-31, 99) as defined in TS 27.007 8.69
-    /** @hide */
+
+    @Hide
     public static final int getRssiDbmFromAsu(int asu) {
         if (asu > 31 || asu < 0) return CellInfo.UNAVAILABLE;
         return -113 + (2 * asu);
     }
 
     // Range for RSSI in ASU (0-31, 99) as defined in TS 27.007 8.69
-    /** @hide */
+
+    @Hide
     protected static final int getAsuFromRssiDbm(int dbm) {
         if (dbm == CellInfo.UNAVAILABLE) return 99;
         return (dbm + 113) / 2;
     }
 
     // Range for RSCP in ASU (0-96, 255) as defined in TS 27.007 8.69
-    /** @hide */
+
+    @Hide
     public static final int getRscpDbmFromAsu(int asu) {
         if (asu > 96 || asu < 0) return CellInfo.UNAVAILABLE;
         return asu - 120;
     }
 
     // Range for RSCP in ASU (0-96, 255) as defined in TS 27.007 8.69
-    /** @hide */
+
+    @Hide
     protected static final int getAsuFromRscpDbm(int dbm) {
         if (dbm == CellInfo.UNAVAILABLE) return 255;
         return dbm + 120;
     }
 
     // Range for SNR in ASU (0-49, 255) as defined in TS 27.007 8.69
-    /** @hide */
+
+    @Hide
     public static final int getEcNoDbFromAsu(int asu) {
         if (asu > 49 || asu < 0) return CellInfo.UNAVAILABLE;
         return -24 + (asu / 2);
     }
 
-    /** @hide */
+    @Hide
     protected static final int inRangeOrUnavailable(int value, int rangeMin, int rangeMax) {
         if (value < rangeMin || value > rangeMax) return CellInfo.UNAVAILABLE;
         return value;
     }
 
-    /** @hide */
+    @Hide
     protected static final int inRangeOrUnavailable(
             int value, int rangeMin, int rangeMax, int special) {
         if ((value < rangeMin || value > rangeMax) && value != special) return CellInfo.UNAVAILABLE;
@@ -158,8 +171,6 @@ public abstract class CellSignalStrength {
     /**
      * Returns the number of signal strength levels.
      * @return Number of signal strength levels, currently defined in the HAL as 5.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     public static int getNumSignalStrengthLevels() {

@@ -24,12 +24,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Drawable;
+import android.os.Looper;
 import android.widget.EditText;
 import android.widget.ImageView;
 
@@ -143,6 +145,7 @@ public class EditUserInfoControllerTest {
                 successCallback, cancelCallback);
         dialog.show();
         dialog.cancel();
+        shadowOf(Looper.getMainLooper()).idle();
 
         verifyNoInteractions(successCallback);
         verify(cancelCallback, times(1))

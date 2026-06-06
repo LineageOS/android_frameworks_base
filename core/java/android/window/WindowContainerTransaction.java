@@ -16,6 +16,7 @@
 
 package android.window;
 
+import static android.app.FullscreenRequestHandler.REQUEST_ALLOW_MODE_INHERIT;
 import static android.app.Instrumentation.DEBUG_START_ACTIVITY;
 import static android.app.TaskInfo.SELF_MOVABLE_UNSET;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
@@ -30,11 +31,14 @@ import static android.window.TaskFragmentOperation.OP_TYPE_SET_COMPANION_TASK_FR
 import static android.window.TaskFragmentOperation.OP_TYPE_START_ACTIVITY_IN_TASK_FRAGMENT;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.TestApi;
+import android.app.FullscreenRequestHandler;
+import android.app.FullscreenRequestHandler.RequestAllowMode;
 import android.app.Instrumentation;
 import android.app.PendingIntent;
 import android.app.TaskInfo.SelfMovable;
@@ -51,7 +55,9 @@ import android.os.IBinder;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.ArrayMap;
+import android.util.DebugUtils;
 import android.util.Log;
+import android.view.InsetsBoundingRect;
 import android.view.InsetsFrameProvider;
 import android.view.InsetsSource;
 import android.view.SurfaceControl;
@@ -71,11 +77,13 @@ import java.util.Objects;
 /**
  * Represents a collection of operations on some WindowContainers that should be applied all at
  * once.
- *
- * @hide
  */
 @TestApi
 public final class WindowContainerTransaction implements Parcelable {
+
+    @Hide
+    public static final int FLAG_DROP_DURING_DISPLAY_CHANGE = 1;
+
     private final ArrayMap<IBinder, Change> mChanges = new ArrayMap<>();
 
     // Flat list because re-order operations are order-dependent
@@ -87,11 +95,22 @@ public final class WindowContainerTransaction implements Parcelable {
     @Nullable
     private ITaskFragmentOrganizer mTaskFragmentOrganizer;
 
+    @Hide
+    @IntDef(flag = true, prefix = { "FLAG_" }, value = {
+            FLAG_DROP_DURING_DISPLAY_CHANGE
+    })
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface WindowContainerTransactionFlags {}
+
+    @WindowContainerTransactionFlags
+    private int mFlags = 0;
+
     public WindowContainerTransaction() {}
 
     private WindowContainerTransaction(@NonNull Parcel in) {
         in.readMap(mChanges, null /* loader */);
         in.readTypedList(mHierarchyOps, HierarchyOp.CREATOR);
+        mFlags = in.readInt();
         mErrorCallbackToken = in.readStrongBinder();
         mTaskFragmentOrganizer = ITaskFragmentOrganizer.Stub.asInterface(in.readStrongBinder());
     }
@@ -109,12 +128,12 @@ public final class WindowContainerTransaction implements Parcelable {
     /**
      * Clear the transaction object.
      * This is equivalent to a new empty {@link WindowContainerTransaction} in content.
-     *
-     * @hide
      */
+    @Hide
     public void clear() {
         mChanges.clear();
         mHierarchyOps.clear();
+        mFlags = 0;
         mErrorCallbackToken = null;
         mTaskFragmentOrganizer = null;
     }
@@ -171,8 +190,8 @@ public final class WindowContainerTransaction implements Parcelable {
 
     /**
      * Sets the densityDpi value in the configuration for the given container.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setDensityDpi(@NonNull WindowContainerToken container,
             int densityDpi) {
@@ -199,6 +218,24 @@ public final class WindowContainerTransaction implements Parcelable {
         final Change chg = getOrCreateChange(container.asBinder());
         chg.mBoundsChangeTransaction = t;
         chg.mChangeMask |= Change.CHANGE_BOUNDS_TRANSACTION;
+        return this;
+    }
+
+    /**
+     * Send a SurfaceControl transaction to the server, which the server will apply in sync when
+     * the main window is drawn with the same seqId. This is used during drag-resizing, so the
+     * transaction of drawing the main window can be applied togerther with the transaction of
+     * drawing the window decoration.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction setWindowDecorationTransaction(
+            @NonNull WindowContainerToken container, int seqId,
+            @NonNull SurfaceControl.Transaction t) {
+        final Change chg = getOrCreateChange(container.asBinder());
+        chg.mSeqId = seqId;
+        chg.mWindowDecorationTransaction = t;
+        chg.mChangeMask |= Change.CHANGE_WINDOW_DECORATION_TRANSACTION;
         return this;
     }
 
@@ -231,8 +268,8 @@ public final class WindowContainerTransaction implements Parcelable {
 
     /**
      * Sets whether the container should launch next as Bubble
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setLaunchNextToBubble(
             @NonNull WindowContainerToken container, boolean launchNextToBubble) {
@@ -258,8 +295,8 @@ public final class WindowContainerTransaction implements Parcelable {
 
     /**
      * Sets whether the IME insets should be excluded by {@link com.android.server.wm.InsetsPolicy}.
-     * @hide
      */
+    @Hide
     @SuppressLint("UnflaggedApi")
     @NonNull
     public WindowContainerTransaction setExcludeImeInsets(
@@ -275,8 +312,8 @@ public final class WindowContainerTransaction implements Parcelable {
 
     /**
      * Sets the forcibly showing and hiding types of system bars of the display.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setSystemBarVisibilityOverride(
             @NonNull WindowContainerToken display,
@@ -313,18 +350,41 @@ public final class WindowContainerTransaction implements Parcelable {
      * @param rootTaskContainer The window container of the task that created by organizer.
      * @param disallowOverrideBoundsForChildren {@code true} to avoid the child tasks to have
      *                                                   override bounds, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setDisallowOverrideBoundsForChildren(
             @NonNull WindowContainerToken rootTaskContainer,
             boolean disallowOverrideBoundsForChildren) {
-        final HierarchyOp hierarchyOp = new HierarchyOp.Builder(
-                HierarchyOp.HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN)
-                .setContainer(rootTaskContainer.asBinder())
-                .setDisallowOverrideBoundsForChildren(disallowOverrideBoundsForChildren)
-                .build();
-        mHierarchyOps.add(hierarchyOp);
+        final Change chg = getOrCreateChange(rootTaskContainer.asBinder());
+        chg.mDisallowOverrideBoundsForChildren = disallowOverrideBoundsForChildren;
+        chg.mChangeMask |= Change.CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN;
+        return this;
+    }
+
+    /**
+     * Sets whether to allow the child tasks to have override windowing modes.
+     *
+     * <p>When {@code true}, the system will ensure the child tasks of the given root task
+     * will have no override windowing modes. That is, the override windowing modes of the
+     * existing child tasks will be cleared, and the override windowing modes of any newly added
+     * child tasks afterward will also be cleared. This mechanism is specifically designed to be
+     * applied to a root task created by an organizer only.
+     *
+     * @param rootTaskContainer The window container of the task that created by organizer.
+     * @param disallowOverrideWindowingModeForChildren {@code true} to avoid the child tasks to
+     *                                                   have override windowing modes,
+     *                                                   {@code false} otherwise.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction setDisallowOverrideWindowingModeForChildren(
+            @NonNull WindowContainerToken rootTaskContainer,
+            boolean disallowOverrideWindowingModeForChildren) {
+        final Change chg = getOrCreateChange(rootTaskContainer.asBinder());
+        chg.mDisallowOverrideWindowingModeForChildren =
+                disallowOverrideWindowingModeForChildren;
+        chg.mChangeMask |= Change.CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN;
         return this;
     }
 
@@ -359,8 +419,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * it. It currently only applies to {@link com.android.server.wm.DisplayArea}. When
      * {@code false}, it may rotate based on the orientation request; When {@code true}, it can
      * never specify orientation, but shows the fixed-orientation apps below it in the letterbox.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setIgnoreOrientationRequest(
             @NonNull WindowContainerToken container, boolean ignoreOrientationRequest) {
@@ -373,8 +433,8 @@ public final class WindowContainerTransaction implements Parcelable {
     /**
      * Sets whether a task should be translucent. When {@code false}, the existing translucent of
      * the task applies, but when {@code true} the task will be forced to be translucent.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setForceTranslucent(
             @NonNull WindowContainerToken container, boolean forceTranslucent) {
@@ -409,8 +469,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * continuous allocations on every size change.
      *
      * @param container WindowContainerToken of the task that changed its drag resizing state
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setDragResizing(@NonNull WindowContainerToken container,
             boolean dragResizing) {
@@ -437,8 +497,8 @@ public final class WindowContainerTransaction implements Parcelable {
      *
      * @param windowContainer the container which the flag need to be updated for.
      * @param alwaysOnTop denotes whether or not always on top flag should be set.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setAlwaysOnTop(
             @NonNull WindowContainerToken windowContainer, boolean alwaysOnTop) {
@@ -453,12 +513,51 @@ public final class WindowContainerTransaction implements Parcelable {
     }
 
     /**
+     * Sets the preserve leaf task if relaunch flag for this {@code windowContainer}.
+     *
+     * <p>When {@code preserveLeafTaskIfRelaunch} is set to {@code true}, the system will
+     * prefer the candidate task’s current organized root task as the launch root, even
+     * if the relaunch originates from another organizer-controlled root (for example,
+     * split-screen mode). This prevents the leaf task from being reparented into the source
+     * task’s root hierarchy.
+     *
+     * <p>Related relaunch controls:
+     * <ul>
+     *   <li>{@link #setReparentLeafTaskIfRelaunch}:
+     *   This flag conflicts with {@code setPreserveLeafTaskIfRelaunch}. Since one enforces
+     *   staying in the root and the other enforces leaving it, they cannot be enabled
+     *   simultaneously. {@link WindowOrganizer#applyTransaction} will throw an
+     *   {@link IllegalArgumentException} if you attempt to set both to {@code true}.</li>
+     *
+     *   <li>{@link #setReparentLeafTaskIfRelaunchFromHome}:
+     *   This flag can be used together with {@code setPreserveLeafTaskIfRelaunch}. It
+     *   specifically targets relaunches originating from the home task with assumption that home
+     *   is not in split-screen mode.</li>
+     * </ul>
+     *
+     * <p>This operation is only supported on organized root tasks.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction setPreserveLeafTaskIfRelaunch(
+            @NonNull WindowContainerToken windowContainer, boolean preserveLeafTaskIfRelaunch) {
+        final HierarchyOp hierarchyOp =
+                new HierarchyOp.Builder(
+                        HierarchyOp.HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH)
+                        .setContainer(windowContainer.asBinder())
+                        .setPreserveLeafTaskIfRelaunch(preserveLeafTaskIfRelaunch)
+                        .build();
+        mHierarchyOps.add(hierarchyOp);
+        return this;
+    }
+
+    /**
      * Sets/removes the reparent leaf task flag for this {@code windowContainer}.
      * When this is set, the server side will try to reparent the leaf task to task display area
      * if there is an existing activity in history during the activity launch. This operation only
      * support on the organized root task.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setReparentLeafTaskIfRelaunch(
             @NonNull WindowContainerToken windowContainer, boolean reparentLeafTaskIfRelaunch) {
@@ -479,8 +578,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * animation.
      *
      * @param container WindowContainerToken who's children should defer config notification.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction deferConfigToTransitionEnd(
             @NonNull WindowContainerToken container) {
@@ -494,8 +593,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * recents. This attribute is set to true on task creation by default.
      *
      * @param isTrimmableFromRecents When {@code true}, task is set as trimmable from recents.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setTaskTrimmableFromRecents(
             @NonNull WindowContainerToken container,
@@ -515,8 +614,8 @@ public final class WindowContainerTransaction implements Parcelable {
      *
      * @param container        The window container that the safe region bounds are set on
      * @param safeRegionBounds The rect for the safe region bounds which are absolute in nature.
-     * @hide
      */
+    @Hide
     @NonNull
     @FlaggedApi(Flags.FLAG_SAFE_REGION_LETTERBOXING_V1)
     public WindowContainerTransaction setSafeRegionBounds(
@@ -532,10 +631,8 @@ public final class WindowContainerTransaction implements Parcelable {
      *
      * @param container The window container of the task that the exclusion state is set on.
      * @param forceExcluded  {@code true} to force exclude the task, {@code false} otherwise.
-     * @throws IllegalStateException if the flag {@link Flags#FLAG_EXCLUDE_TASK_FROM_RECENTS} is
-     *                               not enabled.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setTaskForceExcludedFromRecents(
             @NonNull WindowContainerToken container, boolean forceExcluded) {
@@ -555,8 +652,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * @param selfMovable {@link android.app.TaskInfo#SELF_MOVABLE_ALLOWED} or {@link
      *     android.app.TaskInfo#SELF_MOVABLE_DENIED} to set the task as self-movable or not, {@link
      *     android.app.TaskInfo#SELF_MOVABLE_DEFAULT} to let the WM Core decide.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setSelfMovable(
             @NonNull WindowContainerToken container, @SelfMovable int selfMovable) {
@@ -566,20 +663,22 @@ public final class WindowContainerTransaction implements Parcelable {
     }
 
     /**
-     * Sets whether the given container is able to contain self-movable tasks. A display is
-     * considered able to contain self-movable tasks as long as there is one child window container
-     * that is able to contain self-movable tasks.
+     * Sets whether the given container is able to contain self-movable tasks. This is used to
+     * determine the outcome of a {@link
+     * android.content.Context#startActivity(android.content.Intent, android.os.Bundle)} call with
+     * the {@link android.app.ActivityOptions#setMovableTaskRequired(boolean)} option set.
      *
      * <p>Initially after each boot-up no window containers can contain self-movable tasks.
      *
-     * <p>The container must be either a TaskDisplayArea or a root Task for this setting to have
-     * effect.
+     * <p>The container must be a TaskDisplayArea for this setting to have effect.
+     *
+     * <p>This setting can be overridden to false by LaunchParamsModifiers.
      *
      * @param container The window container whose ability to contain self-movable tasks is set on.
      * @param isTaskMoveAllowed {@code true} to allow containing self-movable tasks, {@code
      *     false} otherwise.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setIsTaskMoveAllowed(
             @NonNull WindowContainerToken container, boolean isTaskMoveAllowed) {
@@ -604,8 +703,8 @@ public final class WindowContainerTransaction implements Parcelable {
      *                          task stack.
      * @param interceptBackPressed {@code true} to allow back to be intercepted for the root
      *                             activity of the task, {@code false} otherwise.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setInterceptBackPressedOnTaskRoot(
             @NonNull WindowContainerToken rootTaskContainer,
@@ -613,6 +712,33 @@ public final class WindowContainerTransaction implements Parcelable {
         final Change change = getOrCreateChange(rootTaskContainer.asBinder());
         change.mChangeMask |= Change.CHANGE_INTERCEPT_BACK_PRESSED;
         change.mInterceptBackPressed = interceptBackPressed;
+        return this;
+    }
+
+    /**
+     * Sets whether package update should be handled for the task.
+     *
+     * <p>When {@code true}, the system will call Shell to do gatekeeping during the package update
+     * process. This means that when any child task is going through the package update
+     * process and before the process is killed, shell will get a signal to prepare the task if
+     * needed. This is currently only supported for rootTasks.
+     *
+     * @param rootContainer       The root window container to set this value.
+     * @param handlePackageUpdate {@code true} to allow package update for task to be handled
+     *                            for the task, {@code false} otherwise.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction setHandlePackageUpdateForRootContainer(
+            @NonNull WindowContainerToken rootContainer,
+            boolean handlePackageUpdate) {
+        // TODO(b/458105923) This should probably only apply to root tasks.
+        if (!Flags.enableAppRestartAfterUpdate()) {
+            return this;
+        }
+        final Change change = getOrCreateChange(rootContainer.asBinder());
+        change.mChangeMask |= Change.CHANGE_HANDLE_PACKAGE_UPDATE;
+        change.mHandlePackageUpdate = handlePackageUpdate;
         return this;
     }
 
@@ -641,8 +767,8 @@ public final class WindowContainerTransaction implements Parcelable {
      *              the bottom.
      * @param includingParents When {@code true}, all the parents in the hierarchy above are also
      *                         reordered among their respective siblings.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction reorder(@NonNull WindowContainerToken child, boolean onTop,
             boolean includingParents) {
@@ -667,8 +793,8 @@ public final class WindowContainerTransaction implements Parcelable {
     }
 
     /**
-     * Reparent's all children tasks or the top task of {@param currentParent} in the specified
-     * overridden {@param windowingMode} and {@param activityType} to {@param newParent} in their
+     * Reparent's all children tasks or the top task of {@code currentParent} in the specified
+     * overridden {@code windowingModes} and {@code activityTypes} to {@code newParent} in their
      * current z-order.
      *
      * @param currentParent of the tasks to perform the operation no.
@@ -680,25 +806,56 @@ public final class WindowContainerTransaction implements Parcelable {
      *              the bottom.
      * @param reparentTopOnly When {@code true}, only reparent the top task which fit windowingModes
      *                        and activityTypes.
-     * @hide
+     * @param clearWindowingMode When {@code true}, clear the override windowing mode of newly
+     *                           reparented tasks by this operation. Note that this doesn't mean
+     *                           clearing the windowing mode of {@code currentParent},
+     *                           {@code newParent} or the existing children of {@code newParent}.
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction reparentTasks(@Nullable WindowContainerToken currentParent,
             @Nullable WindowContainerToken newParent, @Nullable int[] windowingModes,
-            @Nullable int[] activityTypes, boolean onTop, boolean reparentTopOnly) {
+            @Nullable int[] activityTypes, boolean onTop, boolean reparentTopOnly,
+            boolean clearWindowingMode) {
         mHierarchyOps.add(HierarchyOp.createForChildrenTasksReparent(
                 currentParent != null ? currentParent.asBinder() : null,
                 newParent != null ? newParent.asBinder() : null,
                 windowingModes,
                 activityTypes,
                 onTop,
-                reparentTopOnly));
+                reparentTopOnly,
+                clearWindowingMode));
         return this;
     }
 
     /**
-     * Reparent's all children tasks of {@param currentParent} in the specified
-     * {@param windowingMode} and {@param activityType} to {@param newParent} in their current
+     * Reparent's all children tasks or the top task of {@code currentParent} in the specified
+     * overridden {@code windowingModes} and {@code activityTypes} to {@code newParent} in their
+     * current z-order.
+     *
+     * @param currentParent of the tasks to perform the operation no.
+     *                      {@code null} will perform the operation on the display.
+     * @param newParent for the tasks. {@code null} will perform the operation on the display.
+     * @param windowingModes of the tasks to reparent.
+     * @param activityTypes of the tasks to reparent.
+     * @param onTop When {@code true}, the child goes to the top of parent; otherwise it goes to
+     *              the bottom.
+     * @param reparentTopOnly When {@code true}, only reparent the top task which fit windowingModes
+     *                        and activityTypes.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction reparentTasks(@Nullable WindowContainerToken currentParent,
+            @Nullable WindowContainerToken newParent, @Nullable int[] windowingModes,
+            @Nullable int[] activityTypes, boolean onTop, boolean reparentTopOnly) {
+        return reparentTasks(currentParent, newParent, windowingModes, activityTypes, onTop,
+                reparentTopOnly, false /* clearWindowingMode */);
+    }
+
+
+    /**
+     * Reparent's all children tasks of {@code currentParent} in the specified
+     * {@code windowingModes} and {@code activityTypes} to {@code newParent} in their current
      * z-order.
      *
      * @param currentParent of the tasks to perform the operation no.
@@ -720,8 +877,9 @@ public final class WindowContainerTransaction implements Parcelable {
     }
 
     /**
-     * Finds and removes a task and its children using its container token. The task is removed
-     * from recents.
+     * Finds and removes a task and its children using its container token.
+     *
+     * The task is removed from recents, and its associated process is killed if possible.
      *
      * <p>If the task is a root task, its leaves are removed but the root task is not. Use
      * {@link #removeRootTask(WindowContainerToken)} to remove the root task.
@@ -730,7 +888,45 @@ public final class WindowContainerTransaction implements Parcelable {
      */
     @NonNull
     public WindowContainerTransaction removeTask(@NonNull WindowContainerToken containerToken) {
-        mHierarchyOps.add(HierarchyOp.createForRemoveTask(containerToken.asBinder()));
+        return removeTask(containerToken, /* removeFromRecents */ true);
+    }
+
+    /**
+     * Finds and removes a task and its children using its container token.
+     *
+     * The task's associated process is killed if possible.
+     *
+     * <p>If the task is a root task, its leaves are removed but the root task is not. Use
+     * {@link #removeRootTask(WindowContainerToken)} to remove the root task.
+     *
+     * @param containerToken    ContainerToken of Task to be removed
+     * @param removeFromRecents When {@code true}, the task is removed from recents.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction removeTask(@NonNull WindowContainerToken containerToken,
+            boolean removeFromRecents) {
+        return removeTask(containerToken, removeFromRecents, /* killProcess */ true);
+    }
+
+    /**
+     * Finds and removes a task and its children using its container token.
+     *
+     * <p>If the task is a root task, its leaves are removed but the root task is not. Use
+     * {@link #removeRootTask(WindowContainerToken)} to remove the root task.
+     *
+     * @param containerToken    ContainerToken of Task to be removed
+     * @param removeFromRecents When {@code true}, the task is removed from recents.
+     * @param killProcess When {@code true}, the task process is killed if possible (i.e. if the
+     *     process doesn't contain other perceptible components).
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction removeTask(@NonNull WindowContainerToken containerToken,
+            boolean removeFromRecents, boolean killProcess) {
+        mHierarchyOps.add(
+                HierarchyOp.createForRemoveTask(
+                    containerToken.asBinder(), removeFromRecents, killProcess));
         return this;
     }
 
@@ -739,8 +935,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * token.
      *
      * @param containerToken ContainerToken of the root task to be removed
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction removeRootTask(@NonNull WindowContainerToken containerToken) {
         mHierarchyOps.add(HierarchyOp.createForRemoveRootTask(containerToken.asBinder()));
@@ -752,8 +948,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * the container back to where it was prior to the transient-launch. This way if a transient
      * launch is "aborted", the z-ordering of containers in WM should be restored to before the
      * launch.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction restoreTransientOrder(
             @NonNull WindowContainerToken container) {
@@ -767,8 +963,8 @@ public final class WindowContainerTransaction implements Parcelable {
 
     /**
      * Restore the back navigation target from visible to invisible for canceling gesture animation.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction restoreBackNavi() {
         final HierarchyOp hierarchyOp =
@@ -788,8 +984,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * Starts a task by id. The task is expected to already exist (eg. as a recent task).
      * @param taskId Id of task to start.
      * @param options bundle containing ActivityOptions for the task's top activity.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction startTask(int taskId, @Nullable Bundle options) {
         if (DEBUG_START_ACTIVITY) {
@@ -805,8 +1001,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * @param sender The PendingIntent sender.
      * @param fillInIntent The fillIn intent to patch over the sender's base intent.
      * @param options bundle containing ActivityOptions for the task's top activity.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction sendPendingIntent(@Nullable PendingIntent sender,
             @Nullable Intent fillInIntent, @Nullable Bundle options) {
@@ -828,8 +1024,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * @param callingPackage The package launching the shortcut.
      * @param shortcutInfo Information about the shortcut to start
      * @param options bundle containing ActivityOptions for the task's top activity.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction startShortcut(@NonNull String callingPackage,
             @NonNull ShortcutInfo shortcutInfo, @Nullable Bundle options) {
@@ -853,6 +1049,21 @@ public final class WindowContainerTransaction implements Parcelable {
                 container.asBinder(),
                 windowingModes,
                 activityTypes));
+        return this;
+    }
+
+    /**
+     * Informs WM that a non-shell process is expected to animate this transition. This is only
+     * used for recents-launch since it has a special way to delegate remote animation. For normal
+     * launches, RemoteTransition in ActivityOptions provides the delegate.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction setAnimationDelegate(@NonNull IBinder delegate) {
+        mHierarchyOps.add(new HierarchyOp.Builder(
+                HierarchyOp.HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE)
+                .setCaller(delegate)
+                .build());
         return this;
     }
 
@@ -900,8 +1111,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * other.
      *
      * @param root the root container to clear the adjacent roots for.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction clearAdjacentRoots(@NonNull WindowContainerToken root) {
         mHierarchyOps.add(HierarchyOp.createForClearAdjacentRoots(root.asBinder()));
@@ -937,14 +1148,29 @@ public final class WindowContainerTransaction implements Parcelable {
      * This differs from {@link #setLaunchAdjacentFlagRoot(WindowContainerToken)} which controls the
      * preferred launch-adjacent target and allows for selectively setting which root tasks can
      * support launch-adjacent.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setDisableLaunchAdjacent(
             @NonNull WindowContainerToken container, boolean disabled) {
         final Change chg = getOrCreateChange(container.asBinder());
         chg.mChangeMask |= Change.CHANGE_DISABLE_LAUNCH_ADJACENT;
         chg.mDisableLaunchAdjacent = disabled;
+        return this;
+    }
+
+    /**
+     * Sets the fullscreen request allow mode for the specified container. See
+     * {@link android.app.Activity#requestFullscreenMode}.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction setFullscreenRequestAllowMode(
+            @NonNull WindowContainerToken container,
+            @RequestAllowMode int allowMode) {
+        final Change chg = getOrCreateChange(container.asBinder());
+        chg.mChangeMask |= Change.CHANGE_FULLSCREEN_REQUEST_ALLOW_MODE;
+        chg.mFullscreenRequestAllowMode = allowMode;
         return this;
     }
 
@@ -958,8 +1184,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * Moves the PiP activity of a parent task to a pinned root task.
      * @param parentToken the parent task of the PiP activity
      * @param bounds the entry bounds
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction movePipActivityToPinnedRootTask(
             @NonNull WindowContainerToken parentToken, @NonNull Rect bounds) {
@@ -990,8 +1216,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * basically a message to the transition system that a particular task should NOT go into
      * PIP even though it normally would. This is to deal with some edge-case situations where
      * Recents will "commit" the transition to go home, but then not actually go-home.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setDoNotPip(@NonNull WindowContainerToken container) {
         final Change chg = getOrCreateChange(container.asBinder());
@@ -1005,8 +1231,8 @@ public final class WindowContainerTransaction implements Parcelable {
      *
      * <p>Note: this is different from {@link #setDoNotPip}, which is to temporarily disable PiP
      * during finishTransition.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setDisablePip(
             @NonNull WindowContainerToken container, boolean disablePip) {
@@ -1033,8 +1259,11 @@ public final class WindowContainerTransaction implements Parcelable {
      * @param type     The {@link InsetsType} of the insets source.
      * @param frame    The rectangle area of the insets source.
      * @param boundingRects The bounding rects within this inset, relative to the |frame|.
-     * @hide
+     * @deprecated Use {@link #addInsetsSource(WindowContainerToken, IBinder, int, int, Rect,
+     *             InsetsBoundingRect[], int)} instead.
      */
+    @Hide
+    @Deprecated
     @NonNull
     public WindowContainerTransaction addInsetsSource(
             @NonNull WindowContainerToken receiver,
@@ -1058,13 +1287,68 @@ public final class WindowContainerTransaction implements Parcelable {
      * @param type          The {@link InsetsType} of the insets source.
      * @param insets        The size of the insets on each side of the edges.
      * @param boundingRects The bounding rects within this inset, relative to the |frame|.
-     * @hide
+     * @deprecated Use {@link #addInsetsSource(WindowContainerToken, IBinder, int, int, Insets,
+     *             InsetsBoundingRect[], int)} instead.
      */
+    @Hide
+    @Deprecated
     @NonNull
     public WindowContainerTransaction addInsetsSource(
             @NonNull WindowContainerToken receiver,
             @Nullable IBinder owner, int index, @InsetsType int type, @NonNull Insets insets,
             @Nullable Rect[] boundingRects, @InsetsSource.Flags int flags) {
+        return addInsetsSource(receiver, owner, new InsetsFrameProvider(owner, index, type)
+                .setSource(InsetsFrameProvider.SOURCE_ATTACHED_CONTAINER_BOUNDS)
+                .setInsetsSize(insets)
+                .setBoundingRects(boundingRects)
+                .setFlags(flags));
+    }
+
+    /**
+     * Adds a given {@code Rect} as an insets source frame on the {@code receiver}.
+     *
+     * @param receiver The window container that the insets source is added to.
+     * @param owner    The owner of the insets source. An insets source can only be modified by its
+     *                 owner.
+     * @param index    An owner might add multiple insets sources with the same type.
+     *                 This identifies them.
+     * @param type     The {@link InsetsType} of the insets source.
+     * @param frame    The rectangle area of the insets source.
+     * @param boundingRects The {@link InsetsBoundingRect}s within this source, relative to the
+     *                      source frame.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction addInsetsSource(
+            @NonNull WindowContainerToken receiver,
+            @Nullable IBinder owner, int index, @InsetsType int type, @Nullable Rect frame,
+            @Nullable InsetsBoundingRect[] boundingRects, @InsetsSource.Flags int flags) {
+        return addInsetsSource(receiver, owner, new InsetsFrameProvider(owner, index, type)
+                .setSource(InsetsFrameProvider.SOURCE_ARBITRARY_RECTANGLE)
+                .setArbitraryRectangle(frame)
+                .setBoundingRects(boundingRects)
+                .setFlags(flags));
+    }
+
+    /**
+     * Adds a given {@code Insets} attached to the {@code receiver}'s bounds.
+     *
+     * @param receiver      The window container that the insets source is attached to.
+     * @param owner         The owner of the insets source. An insets source can only be modified by
+     *                      its owner.
+     * @param index         An owner might add multiple insets sources with the same type.
+     *                      This identifies them.
+     * @param type          The {@link InsetsType} of the insets source.
+     * @param insets        The size of the insets on each side of the edges.
+     * @param boundingRects The {@link InsetsBoundingRect}s within this source, relative to the
+     *                      source frame.
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction addInsetsSource(
+            @NonNull WindowContainerToken receiver,
+            @Nullable IBinder owner, int index, @InsetsType int type, @NonNull Insets insets,
+            @Nullable InsetsBoundingRect[] boundingRects, @InsetsSource.Flags int flags) {
         return addInsetsSource(receiver, owner, new InsetsFrameProvider(owner, index, type)
                 .setSource(InsetsFrameProvider.SOURCE_ATTACHED_CONTAINER_BOUNDS)
                 .setInsetsSize(insets)
@@ -1094,8 +1378,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * @param index    An owner might add multiple insets sources with the same type.
      *                 This identifies them.
      * @param type     The {@link InsetsType} of the insets source.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction removeInsetsSource(@NonNull WindowContainerToken receiver,
             @Nullable IBinder owner, int index, @InsetsType int type) {
@@ -1117,9 +1401,8 @@ public final class WindowContainerTransaction implements Parcelable {
 
     /**
      * Adds a {@link KeyguardState} to apply to the given displays.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction addKeyguardState(@NonNull KeyguardState keyguardState) {
         Objects.requireNonNull(keyguardState);
@@ -1144,8 +1427,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * {@link android.Manifest.permission#MANAGE_ACTIVITY_TASKS}, but will ensure this WCT only
      * contains operations that are allowed for this organizer, such as modifying TaskFragments that
      * are organized by this organizer.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setTaskFragmentOrganizer(
             @NonNull ITaskFragmentOrganizer organizer) {
@@ -1155,7 +1438,7 @@ public final class WindowContainerTransaction implements Parcelable {
 
     /**
      * When this {@link WindowContainerTransaction} failed to finish on the server side, it will
-     * trigger callback with this {@param errorCallbackToken}.
+     * trigger callback with this {@code errorCallbackToken}.
      * @param errorCallbackToken    client provided token that will be passed back as parameter in
      *                              the callback if there is an error on the server side.
      * @see com.android.server.wm.TaskFragmentOrganizerController#onTaskFragmentError
@@ -1203,7 +1486,7 @@ public final class WindowContainerTransaction implements Parcelable {
      * @param callerToken  the activity token that initialized the activity launch.
      * @param activityIntent    intent to start the activity.
      * @param activityOptions    ActivityOptions to start the activity with.
-     * @see android.content.Context#startActivity(Intent, Bundle).
+     * @see android.content.Context#startActivity(Intent, Bundle)
      */
     @NonNull
     public WindowContainerTransaction startActivityInTaskFragment(
@@ -1324,8 +1607,8 @@ public final class WindowContainerTransaction implements Parcelable {
      *                               organizer will only remove this activity when the companion
      *                               TaskFragment is removed. The request TaskFragment will only be
      *                               removed when this activity is the last running activity in it.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction setCompanionTaskFragment(@NonNull IBinder fragmentToken,
             @Nullable IBinder companionFragmentToken, @Nullable IBinder toBeFinishedActivity) {
@@ -1344,8 +1627,8 @@ public final class WindowContainerTransaction implements Parcelable {
      *                      {@link TaskFragmentCreationParams#getFragmentToken()}.
      * @param taskFragmentOperation the {@link TaskFragmentOperation} to apply to the given
      *                              TaskFragment.
-     * @hide
      */
+    @Hide
     @NonNull
     public WindowContainerTransaction addTaskFragmentOperation(@NonNull IBinder fragmentToken,
             @NonNull TaskFragmentOperation taskFragmentOperation) {
@@ -1366,11 +1649,33 @@ public final class WindowContainerTransaction implements Parcelable {
      *
      * @param container The token for the container Task
      * @param taskId    The id of the current task
-     * @hide
      */
+    @Hide
     public WindowContainerTransaction setReachabilityOffset(
             @NonNull WindowContainerToken container, int taskId, int x, int y) {
         mHierarchyOps.add(HierarchyOp.createForReachability(container.asBinder(), taskId, x, y));
+        return this;
+    }
+
+    /**
+     * Signals WMCore to continue with the PackageUpdate process.
+     *
+     * <p> When set, the system will mark the task as handled and continue with the rest of
+     * the package update process for the given task.
+     *
+     * @param taskContainer        The window container of the task.
+     * @see TaskOrganizer#onPackageUpdateRequested
+     */
+    @Hide
+    @NonNull
+    public WindowContainerTransaction continuePackageUpdate(
+            @NonNull WindowContainerToken taskContainer) {
+        if (!Flags.enableAppRestartAfterUpdate()) {
+            return this;
+        }
+        mHierarchyOps.add(
+                new HierarchyOp.Builder(HierarchyOp.HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE)
+                        .setContainer(taskContainer.asBinder()).build());
         return this;
     }
 
@@ -1379,8 +1684,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * @param transfer When true, this will transfer everything from other potentially leaving
      *                 other in an unusable state. When false, other is left alone, but
      *                 SurfaceFlinger Transactions will not be merged.
-     * @hide
      */
+    @Hide
     public void merge(@NonNull WindowContainerTransaction other, boolean transfer) {
         for (int i = 0, n = other.mChanges.size(); i < n; ++i) {
             final IBinder key = other.mChanges.keyAt(i);
@@ -1395,6 +1700,7 @@ public final class WindowContainerTransaction implements Parcelable {
             final HierarchyOp otherHierarchyOp = other.mHierarchyOps.get(i);
             mHierarchyOps.add(transfer ? otherHierarchyOp : new HierarchyOp(otherHierarchyOp));
         }
+        mFlags |= other.mFlags;
         if (mErrorCallbackToken != null && other.mErrorCallbackToken != null && mErrorCallbackToken
                 != other.mErrorCallbackToken) {
             throw new IllegalArgumentException("Can't merge two WCTs with different error token");
@@ -1414,30 +1720,51 @@ public final class WindowContainerTransaction implements Parcelable {
                 : other.mErrorCallbackToken;
     }
 
-    /** @hide */
+    /**
+     * @return flags set at the {@link WindowContainerTransaction} level.
+     */
+    @Hide
+    public int getFlags() {
+        return mFlags;
+    }
+
+    /**
+     * Sets whether this {@link WindowContainerTransaction} can be dropped when starting
+     * a transition with it if a display change is ongoing.
+     */
+    @Hide
+    public void setCanDropDuringDisplayChange(boolean canDropDuringDisplayChange) {
+        if (canDropDuringDisplayChange) {
+            mFlags |= FLAG_DROP_DURING_DISPLAY_CHANGE;
+        } else {
+            mFlags &= ~FLAG_DROP_DURING_DISPLAY_CHANGE;
+        }
+    }
+
+    @Hide
     public boolean isEmpty() {
         return mChanges.isEmpty() && mHierarchyOps.isEmpty();
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public Map<IBinder, Change> getChanges() {
         return mChanges;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public List<HierarchyOp> getHierarchyOps() {
         return mHierarchyOps;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public IBinder getErrorCallbackToken() {
         return mErrorCallbackToken;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public ITaskFragmentOrganizer getTaskFragmentOrganizer() {
         return mTaskFragmentOrganizer;
@@ -1449,6 +1776,7 @@ public final class WindowContainerTransaction implements Parcelable {
         return "WindowContainerTransaction {"
                 + " changes= " + mChanges
                 + " hops= " + mHierarchyOps
+                + " flags= " + mFlags
                 + " errorCallbackToken=" + mErrorCallbackToken
                 + " taskFragmentOrganizer=" + mTaskFragmentOrganizer
                 + " }";
@@ -1458,6 +1786,7 @@ public final class WindowContainerTransaction implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeMap(mChanges);
         dest.writeTypedList(mHierarchyOps);
+        dest.writeInt(mFlags);
         dest.writeStrongBinder(mErrorCallbackToken);
         dest.writeStrongInterface(mTaskFragmentOrganizer);
     }
@@ -1483,8 +1812,8 @@ public final class WindowContainerTransaction implements Parcelable {
 
     /**
      * Holds changes on a single WindowContainer including Configuration changes.
-     * @hide
      */
+    @Hide
     public static class Change implements Parcelable {
         public static final int CHANGE_FOCUSABLE = 1;
         public static final int CHANGE_BOUNDS_TRANSACTION = 1 << 1;
@@ -1501,6 +1830,12 @@ public final class WindowContainerTransaction implements Parcelable {
         public static final int CHANGE_DISABLE_LAUNCH_ADJACENT = 1 << 12;
         public static final int CHANGE_IS_TASK_MOVE_ALLOWED = 1 << 13;
         public static final int CHANGE_INTERCEPT_BACK_PRESSED = 1 << 14;
+        public static final int CHANGE_HANDLE_PACKAGE_UPDATE = 1 << 15;
+        public static final int CHANGE_FULLSCREEN_REQUEST_ALLOW_MODE = 1 << 16;
+        public static final int CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN = 1 << 17;
+        public static final int CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN = 1 << 18;
+        public static final int CHANGE_WINDOW_DECORATION_TRANSACTION = 1 << 19;
+
 
         @IntDef(flag = true, prefix = { "CHANGE_" }, value = {
                 CHANGE_FOCUSABLE,
@@ -1517,7 +1852,12 @@ public final class WindowContainerTransaction implements Parcelable {
                 CHANGE_DISABLE_PIP,
                 CHANGE_DISABLE_LAUNCH_ADJACENT,
                 CHANGE_IS_TASK_MOVE_ALLOWED,
-                CHANGE_INTERCEPT_BACK_PRESSED
+                CHANGE_INTERCEPT_BACK_PRESSED,
+                CHANGE_HANDLE_PACKAGE_UPDATE,
+                CHANGE_FULLSCREEN_REQUEST_ALLOW_MODE,
+                CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN,
+                CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN,
+                CHANGE_WINDOW_DECORATION_TRANSACTION
         })
         @Retention(RetentionPolicy.SOURCE)
         public @interface ChangeMask {}
@@ -1533,6 +1873,9 @@ public final class WindowContainerTransaction implements Parcelable {
         private boolean mDisableLaunchAdjacent = false;
         private boolean mIsTaskMoveAllowed = false;
         private boolean mInterceptBackPressed = false;
+        private boolean mHandlePackageUpdate = false;
+        private boolean mDisallowOverrideBoundsForChildren = false;
+        private boolean mDisallowOverrideWindowingModeForChildren = false;
 
         private @ChangeMask int mChangeMask = 0;
         private @ActivityInfo.Config int mConfigSetMask = 0;
@@ -1546,6 +1889,11 @@ public final class WindowContainerTransaction implements Parcelable {
         private int mActivityWindowingMode = -1;
         private int mWindowingMode = -1;
         private @SelfMovable int mSelfMovable = SELF_MOVABLE_UNSET;
+        private @RequestAllowMode int mFullscreenRequestAllowMode = REQUEST_ALLOW_MODE_INHERIT;
+
+        private int mSeqId = -1;
+        @Nullable
+        private SurfaceControl.Transaction mWindowDecorationTransaction = null;
 
         private boolean mLaunchNextToBubble = false;
 
@@ -1564,6 +1912,9 @@ public final class WindowContainerTransaction implements Parcelable {
             mDisableLaunchAdjacent = in.readBoolean();
             mIsTaskMoveAllowed = in.readBoolean();
             mInterceptBackPressed = in.readBoolean();
+            mHandlePackageUpdate = in.readBoolean();
+            mDisallowOverrideBoundsForChildren = in.readBoolean();
+            mDisallowOverrideWindowingModeForChildren = in.readBoolean();
             mChangeMask = in.readInt();
             mConfigSetMask = in.readInt();
             mWindowSetMask = in.readInt();
@@ -1580,6 +1931,12 @@ public final class WindowContainerTransaction implements Parcelable {
             mWindowingMode = in.readInt();
             mActivityWindowingMode = in.readInt();
             mSelfMovable = in.readInt();
+            mFullscreenRequestAllowMode = in.readInt();
+            mSeqId = in.readInt();
+            if ((mChangeMask & Change.CHANGE_WINDOW_DECORATION_TRANSACTION) != 0) {
+                mWindowDecorationTransaction =
+                        SurfaceControl.Transaction.CREATOR.createFromParcel(in);
+            }
         }
 
         /**
@@ -1611,6 +1968,7 @@ public final class WindowContainerTransaction implements Parcelable {
                 mDragResizing = other.mDragResizing;
             }
             if ((other.mChangeMask & CHANGE_FORCE_EXCLUDED_FROM_RECENTS) != 0) {
+                mFocusable = other.mForceExcludedFromRecents;
                 mForceExcludedFromRecents = other.mForceExcludedFromRecents;
             }
             if ((other.mChangeMask & CHANGE_LAUNCH_NEXT_TO_BUBBLE) != 0) {
@@ -1628,6 +1986,16 @@ public final class WindowContainerTransaction implements Parcelable {
             if ((other.mChangeMask & CHANGE_INTERCEPT_BACK_PRESSED) != 0) {
                 mInterceptBackPressed = other.mInterceptBackPressed;
             }
+            if ((other.mChangeMask & CHANGE_HANDLE_PACKAGE_UPDATE) != 0) {
+                mHandlePackageUpdate = other.mHandlePackageUpdate;
+            }
+            if ((other.mChangeMask & CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN) != 0) {
+                mDisallowOverrideBoundsForChildren = other.mDisallowOverrideBoundsForChildren;
+            }
+            if ((other.mChangeMask & CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN) != 0) {
+                mDisallowOverrideWindowingModeForChildren =
+                        other.mDisallowOverrideWindowingModeForChildren;
+            }
             mChangeMask |= other.mChangeMask;
             if (other.mActivityWindowingMode >= WINDOWING_MODE_UNDEFINED) {
                 mActivityWindowingMode = other.mActivityWindowingMode;
@@ -1637,6 +2005,17 @@ public final class WindowContainerTransaction implements Parcelable {
             }
             if (other.mSelfMovable != SELF_MOVABLE_UNSET) {
                 mSelfMovable = other.mSelfMovable;
+            }
+            if (other.mFullscreenRequestAllowMode != REQUEST_ALLOW_MODE_INHERIT) {
+                mFullscreenRequestAllowMode = other.mFullscreenRequestAllowMode;
+            }
+            if ((other.mChangeMask & CHANGE_WINDOW_DECORATION_TRANSACTION) != 0) {
+                if (transfer) {
+                    mSeqId = other.mSeqId;
+                    mWindowDecorationTransaction = other.mWindowDecorationTransaction;
+                    other.mSeqId = -1;
+                    other.mWindowDecorationTransaction = null;
+                }
             }
             if (other.mRelativeBounds != null) {
                 mRelativeBounds = transfer
@@ -1739,6 +2118,29 @@ public final class WindowContainerTransaction implements Parcelable {
             return mInterceptBackPressed;
         }
 
+        /** Gets the handle package update state. */
+        public boolean getHandlePackageUpdate() {
+            return mHandlePackageUpdate;
+        }
+
+        /** Gets whether to disallow child tasks to have override bounds. */
+        public boolean getDisallowOverrideBoundsForChildren() {
+            if ((mChangeMask & CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN) == 0) {
+                throw new RuntimeException("DisallowOverrideBoundsForChildren not set. "
+                        + "Check CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN first");
+            }
+            return mDisallowOverrideBoundsForChildren;
+        }
+
+        /** Gets whether to disallow child tasks to have override windowing mode. */
+        public boolean getDisallowOverrideWindowingModeForChildren() {
+            if ((mChangeMask & CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN) == 0) {
+                throw new RuntimeException("DisallowOverrideWindowingModeForChildren not set. "
+                        + "Check CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN first");
+            }
+            return mDisallowOverrideWindowingModeForChildren;
+        }
+
         /** Gets whether the config should be sent to the client at the end of the transition. */
         public boolean getConfigAtTransitionEnd() {
             return mConfigAtTransitionEnd;
@@ -1759,6 +2161,34 @@ public final class WindowContainerTransaction implements Parcelable {
          */
         public boolean getIsTaskMoveAllowed() {
             return mIsTaskMoveAllowed;
+        }
+
+        /**
+         * Returns the allow mode for fullscreen requests.
+         */
+        @RequestAllowMode
+        public int getFullscreenRequestAllowMode() {
+            if ((mChangeMask & CHANGE_FULLSCREEN_REQUEST_ALLOW_MODE) == 0) {
+                throw new RuntimeException("Fullscreen request allow mode not set. "
+                        + "Check CHANGE_FULLSCREEN_REQUEST_ALLOW_MODE first");
+            }
+            return mFullscreenRequestAllowMode;
+        }
+
+        /**
+         * Returns the ID of the frame that the window decoration is drawn for.
+         */
+        public int getSeqId() {
+            return mSeqId;
+        }
+
+        /**
+         * Returns the {@link SurfaceControl.Transaction} which collects the operations done by the
+         * WindowDecoration for a specific frame.
+         */
+        @Nullable
+        public SurfaceControl.Transaction getWindowDecorationTransaction() {
+            return mWindowDecorationTransaction;
         }
 
         @ChangeMask
@@ -1848,6 +2278,28 @@ public final class WindowContainerTransaction implements Parcelable {
             if ((mChangeMask & CHANGE_INTERCEPT_BACK_PRESSED) != 0) {
                 sb.append("interceptBack:" + mInterceptBackPressed + ",");
             }
+            if ((mChangeMask & CHANGE_HANDLE_PACKAGE_UPDATE) != 0) {
+                sb.append("handlePackageUpdate:" + mHandlePackageUpdate + ",");
+            }
+            if ((mChangeMask & CHANGE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN) != 0) {
+                sb.append("disallowOverrideBoundsForChildren:")
+                        .append(mDisallowOverrideBoundsForChildren).append(",");
+            }
+            if ((mChangeMask & CHANGE_DISALLOW_OVERRIDE_WINDOWING_MODE_FOR_CHILDREN) != 0) {
+                sb.append("disallowOverrideWindowingModeForChildren:")
+                        .append(mDisallowOverrideWindowingModeForChildren).append(",");
+            }
+            if ((mChangeMask & CHANGE_FULLSCREEN_REQUEST_ALLOW_MODE) != 0) {
+                sb.append("fullscreenRequestAllowMode:")
+                        .append(DebugUtils.valueToString(FullscreenRequestHandler.class,
+                                "REQUEST_ALLOW_MODE_", mFullscreenRequestAllowMode)).append(",");
+            }
+            if (mSeqId != -1) {
+                sb.append("mSeqId:").append(mSeqId).append(",");
+            }
+            if (mWindowDecorationTransaction != null) {
+                sb.append("hasWindowDecorationTransaction,");
+            }
             if (mBoundsChangeTransaction != null) {
                 sb.append("hasBoundsTransaction,");
             }
@@ -1882,6 +2334,9 @@ public final class WindowContainerTransaction implements Parcelable {
             dest.writeBoolean(mDisableLaunchAdjacent);
             dest.writeBoolean(mIsTaskMoveAllowed);
             dest.writeBoolean(mInterceptBackPressed);
+            dest.writeBoolean(mHandlePackageUpdate);
+            dest.writeBoolean(mDisallowOverrideBoundsForChildren);
+            dest.writeBoolean(mDisallowOverrideWindowingModeForChildren);
             dest.writeInt(mChangeMask);
             dest.writeInt(mConfigSetMask);
             dest.writeInt(mWindowSetMask);
@@ -1897,6 +2352,11 @@ public final class WindowContainerTransaction implements Parcelable {
             dest.writeInt(mWindowingMode);
             dest.writeInt(mActivityWindowingMode);
             dest.writeInt(mSelfMovable);
+            dest.writeInt(mFullscreenRequestAllowMode);
+            dest.writeInt(mSeqId);
+            if (mWindowDecorationTransaction != null) {
+                mWindowDecorationTransaction.writeToParcel(dest, flags);
+            }
         }
 
         @Override
@@ -1921,8 +2381,8 @@ public final class WindowContainerTransaction implements Parcelable {
      * Holds information about a reparent/reorder operation in the hierarchy. This is separate from
      * Changes because they must be executed in the same order that they are added.
      * @see com.android.server.wm.WindowOrganizerController#applyHierarchyOp
-     * @hide
      */
+    @Hide
     public static final class HierarchyOp implements Parcelable {
         public static final int HIERARCHY_OP_TYPE_REPARENT = 0;
         public static final int HIERARCHY_OP_TYPE_REORDER = 1;
@@ -1951,7 +2411,9 @@ public final class WindowContainerTransaction implements Parcelable {
         public static final int HIERARCHY_OP_TYPE_APP_COMPAT_REACHABILITY = 24;
         public static final int HIERARCHY_OP_TYPE_SET_SAFE_REGION_BOUNDS = 25;
         public static final int HIERARCHY_OP_TYPE_SET_SYSTEM_BAR_VISIBILITY_OVERRIDE = 26;
-        public static final int HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN = 27;
+        public static final int HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE = 27;
+        public static final int HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE = 28;
+        public static final int HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH = 29;
 
         @IntDef(prefix = {"HIERARCHY_OP_TYPE_"}, value = {
                 HIERARCHY_OP_TYPE_REPARENT,
@@ -1981,7 +2443,9 @@ public final class WindowContainerTransaction implements Parcelable {
                 HIERARCHY_OP_TYPE_APP_COMPAT_REACHABILITY,
                 HIERARCHY_OP_TYPE_SET_SAFE_REGION_BOUNDS,
                 HIERARCHY_OP_TYPE_SET_SYSTEM_BAR_VISIBILITY_OVERRIDE,
-                HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN,
+                HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE,
+                HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE,
+                HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH,
         })
         @Retention(RetentionPolicy.SOURCE)
         public @interface HierarchyOpType {
@@ -2059,6 +2523,7 @@ public final class WindowContainerTransaction implements Parcelable {
 
         private boolean mAlwaysOnTop;
 
+        private boolean mPreserveLeafTaskIfRelaunch;
         private boolean mReparentLeafTaskIfRelaunch;
 
         private boolean mIsTrimmableFromRecents;
@@ -2071,7 +2536,11 @@ public final class WindowContainerTransaction implements Parcelable {
         @Nullable
         private Rect mSafeRegionBounds;
 
-        private boolean mDisallowOverrideBoundsForChildren;
+        private boolean mClearWindowingMode;
+
+        private boolean mRemoveFromRecents;
+
+        private boolean mKillProcess;
 
         /** Creates a hierarchy operation for reparenting a container within the hierarchy. */
         @NonNull
@@ -2108,7 +2577,8 @@ public final class WindowContainerTransaction implements Parcelable {
         @NonNull
         public static HierarchyOp createForChildrenTasksReparent(@Nullable IBinder currentParent,
                 @Nullable IBinder newParent, @Nullable int[] windowingModes,
-                @Nullable int[] activityTypes, boolean onTop, boolean reparentTopOnly) {
+                @Nullable int[] activityTypes, boolean onTop, boolean reparentTopOnly,
+                boolean clearWindowingMode) {
             return new HierarchyOp.Builder(HIERARCHY_OP_TYPE_CHILDREN_TASKS_REPARENT)
                     .setContainer(currentParent)
                     .setReparentContainer(newParent)
@@ -2116,6 +2586,7 @@ public final class WindowContainerTransaction implements Parcelable {
                     .setActivityTypes(activityTypes)
                     .setToTop(onTop)
                     .setReparentTopOnly(reparentTopOnly)
+                    .setClearWindowingMode(clearWindowingMode)
                     .build();
         }
 
@@ -2175,17 +2646,19 @@ public final class WindowContainerTransaction implements Parcelable {
 
         /** Creates a hierarchy op for deleting a task **/
         @NonNull
-        public static HierarchyOp createForRemoveTask(@NonNull IBinder container) {
+        public static HierarchyOp createForRemoveTask(@NonNull IBinder container,
+                boolean removeFromRecents, boolean killProcess) {
             return new HierarchyOp.Builder(HIERARCHY_OP_TYPE_REMOVE_TASK)
                     .setContainer(container)
+                    .setRemoveFromRecents(removeFromRecents)
+                    .setKillProcess(killProcess)
                     .build();
         }
 
         /**
          * Creates a hierarchy op for deleting a root task
-         *
-         * @hide
-         **/
+         */
+        @Hide
         @NonNull
         public static HierarchyOp createForRemoveRootTask(@NonNull IBinder container) {
             return new HierarchyOp.Builder(HIERARCHY_OP_TYPE_REMOVE_ROOT_TASK)
@@ -2217,7 +2690,6 @@ public final class WindowContainerTransaction implements Parcelable {
 
         /** Create a hierarchy op for setting a task non-trimmable by recents. */
         @NonNull
-        @FlaggedApi(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_WALLPAPER_ACTIVITY)
         public static HierarchyOp createForSetTaskTrimmableFromRecents(@NonNull IBinder container,
                 boolean isTrimmableFromRecents) {
             return new HierarchyOp.Builder(HIERARCHY_OP_TYPE_SET_IS_TRIMMABLE)
@@ -2263,13 +2735,16 @@ public final class WindowContainerTransaction implements Parcelable {
             mPendingIntent = copy.mPendingIntent;
             mShortcutInfo = copy.mShortcutInfo;
             mAlwaysOnTop = copy.mAlwaysOnTop;
+            mPreserveLeafTaskIfRelaunch = copy.mPreserveLeafTaskIfRelaunch;
             mReparentLeafTaskIfRelaunch = copy.mReparentLeafTaskIfRelaunch;
             mIsTrimmableFromRecents = copy.mIsTrimmableFromRecents;
             mExcludeInsetsTypes = copy.mExcludeInsetsTypes;
             mForciblyShowingInsetsTypes = copy.mForciblyShowingInsetsTypes;
             mForciblyHidingInsetsTypes = copy.mForciblyHidingInsetsTypes;
             mSafeRegionBounds = copy.mSafeRegionBounds;
-            mDisallowOverrideBoundsForChildren = copy.mDisallowOverrideBoundsForChildren;
+            mClearWindowingMode = copy.mClearWindowingMode;
+            mRemoveFromRecents = copy.mRemoveFromRecents;
+            mKillProcess = copy.mKillProcess;
         }
 
         private HierarchyOp(@NonNull Parcel in) {
@@ -2293,13 +2768,16 @@ public final class WindowContainerTransaction implements Parcelable {
             mPendingIntent = in.readTypedObject(PendingIntent.CREATOR);
             mShortcutInfo = in.readTypedObject(ShortcutInfo.CREATOR);
             mAlwaysOnTop = in.readBoolean();
+            mPreserveLeafTaskIfRelaunch = in.readBoolean();
             mReparentLeafTaskIfRelaunch = in.readBoolean();
             mIsTrimmableFromRecents = in.readBoolean();
             mExcludeInsetsTypes = in.readInt();
             mForciblyShowingInsetsTypes = in.readInt();
             mForciblyHidingInsetsTypes = in.readInt();
             mSafeRegionBounds = in.readTypedObject(Rect.CREATOR);
-            mDisallowOverrideBoundsForChildren = in.readBoolean();
+            mClearWindowingMode = in.readBoolean();
+            mRemoveFromRecents = in.readBoolean();
+            mKillProcess = in.readBoolean();
         }
 
         @HierarchyOpType
@@ -2373,6 +2851,10 @@ public final class WindowContainerTransaction implements Parcelable {
             return mAlwaysOnTop;
         }
 
+        public boolean isPreserveLeafTaskIfRelaunch() {
+            return mPreserveLeafTaskIfRelaunch;
+        }
+
         public boolean isReparentLeafTaskIfRelaunch() {
             return mReparentLeafTaskIfRelaunch;
         }
@@ -2430,8 +2912,16 @@ public final class WindowContainerTransaction implements Parcelable {
             return mSafeRegionBounds;
         }
 
-        public boolean getDisallowOverrideBoundsForChildren() {
-            return mDisallowOverrideBoundsForChildren;
+        public boolean getClearWindowingMode() {
+            return mClearWindowingMode;
+        }
+
+        public boolean getRemoveFromRecents() {
+            return mRemoveFromRecents;
+        }
+
+        public boolean getKillProcess() {
+            return mKillProcess;
         }
 
         /** Gets a string representation of a hierarchy-op type. */
@@ -2468,8 +2958,10 @@ public final class WindowContainerTransaction implements Parcelable {
                 case HIERARCHY_OP_TYPE_SET_SAFE_REGION_BOUNDS: return "setSafeRegionBounds";
                 case HIERARCHY_OP_TYPE_SET_SYSTEM_BAR_VISIBILITY_OVERRIDE:
                     return "setSystemBarVisibilityOverride";
-                case HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN:
-                    return "disallowOverrideBoundsForChildren";
+                case HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE: return "setAnimationDelegate";
+                case HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE: return "setPackageUpdateHandled";
+                case HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH:
+                    return "setPreserveLeafTaskIfRelaunch";
                 default: return "HOP(" + type + ")";
             }
         }
@@ -2484,7 +2976,8 @@ public final class WindowContainerTransaction implements Parcelable {
                             .append(" mToTop=").append(mToTop)
                             .append(" mReparentTopOnly=").append(mReparentTopOnly)
                             .append(" mWindowingMode=").append(Arrays.toString(mWindowingModes))
-                            .append(" mActivityType=").append(Arrays.toString(mActivityTypes));
+                            .append(" mActivityType=").append(Arrays.toString(mActivityTypes))
+                            .append(" mClearWindowingMode=").append(mClearWindowingMode);
                     break;
                 case HIERARCHY_OP_TYPE_SET_LAUNCH_ROOT:
                     sb.append("container=").append(mContainer)
@@ -2534,7 +3027,9 @@ public final class WindowContainerTransaction implements Parcelable {
                             .append(" alwaysOnTop=").append(mAlwaysOnTop);
                     break;
                 case HIERARCHY_OP_TYPE_REMOVE_TASK:
-                    sb.append("task=").append(mContainer);
+                    sb.append("task=").append(mContainer)
+                            .append(" removeFromRecents=").append(mRemoveFromRecents)
+                            .append(" killProcess=").append(mKillProcess);
                     break;
                 case HIERARCHY_OP_TYPE_REMOVE_ROOT_TASK:
                     sb.append("rootTask=").append(mContainer);
@@ -2544,6 +3039,11 @@ public final class WindowContainerTransaction implements Parcelable {
                     break;
                 case HIERARCHY_OP_TYPE_CLEAR_ADJACENT_ROOTS:
                     sb.append("container=").append(mContainer);
+                    break;
+                case HIERARCHY_OP_TYPE_SET_PRESERVE_LEAF_TASK_IF_RELAUNCH:
+                    sb.append("container= ").append(mContainer)
+                            .append(" preserveLeafTaskIfRelaunch= ")
+                            .append(mPreserveLeafTaskIfRelaunch);
                     break;
                 case HIERARCHY_OP_TYPE_SET_REPARENT_LEAF_TASK_IF_RELAUNCH:
                     sb.append("container= ").append(mContainer)
@@ -2580,10 +3080,11 @@ public final class WindowContainerTransaction implements Parcelable {
                             .append(" mForciblyHidingInsetsTypes=")
                             .append(WindowInsets.Type.toString(mForciblyHidingInsetsTypes));
                     break;
-                case HIERARCHY_OP_TYPE_DISALLOW_OVERRIDE_BOUNDS_FOR_CHILDREN:
-                    sb.append(" container=").append(mContainer)
-                            .append(" mDisallowOverrideBoundsForChildren=")
-                            .append(mDisallowOverrideBoundsForChildren);
+                case HIERARCHY_OP_TYPE_SET_ANIMATION_DELEGATE:
+                    sb.append(" caller=").append(mCaller);
+                    break;
+                case HIERARCHY_OP_TYPE_CONTINUE_PACKAGE_UPDATE:
+                    sb.append(" packageUpdateHandled=").append(mContainer);
                     break;
                 default:
                     sb.append("container=").append(mContainer)
@@ -2617,13 +3118,16 @@ public final class WindowContainerTransaction implements Parcelable {
             dest.writeTypedObject(mPendingIntent, flags);
             dest.writeTypedObject(mShortcutInfo, flags);
             dest.writeBoolean(mAlwaysOnTop);
+            dest.writeBoolean(mPreserveLeafTaskIfRelaunch);
             dest.writeBoolean(mReparentLeafTaskIfRelaunch);
             dest.writeBoolean(mIsTrimmableFromRecents);
             dest.writeInt(mExcludeInsetsTypes);
             dest.writeInt(mForciblyShowingInsetsTypes);
             dest.writeInt(mForciblyHidingInsetsTypes);
             dest.writeTypedObject(mSafeRegionBounds, flags);
-            dest.writeBoolean(mDisallowOverrideBoundsForChildren);
+            dest.writeBoolean(mClearWindowingMode);
+            dest.writeBoolean(mRemoveFromRecents);
+            dest.writeBoolean(mKillProcess);
         }
 
         @Override
@@ -2701,6 +3205,7 @@ public final class WindowContainerTransaction implements Parcelable {
 
             private boolean mAlwaysOnTop;
 
+            private boolean mPreserveLeafTaskIfRelaunch;
             private boolean mReparentLeafTaskIfRelaunch;
 
             private boolean mIsTrimmableFromRecents;
@@ -2713,7 +3218,11 @@ public final class WindowContainerTransaction implements Parcelable {
             @Nullable
             private Rect mSafeRegionBounds;
 
-            private boolean mDisallowOverrideBoundsForChildren;
+            private boolean mClearWindowingMode;
+
+            private boolean mRemoveFromRecents;
+
+            private boolean mKillProcess;
 
             Builder(@HierarchyOpType int type) {
                 mType = type;
@@ -2801,6 +3310,11 @@ public final class WindowContainerTransaction implements Parcelable {
                 return this;
             }
 
+            Builder setPreserveLeafTaskIfRelaunch(boolean preserveLeafTaskIfRelaunch) {
+                mPreserveLeafTaskIfRelaunch = preserveLeafTaskIfRelaunch;
+                return this;
+            }
+
             Builder setReparentLeafTaskIfRelaunch(boolean reparentLeafTaskIfRelaunch) {
                 mReparentLeafTaskIfRelaunch = reparentLeafTaskIfRelaunch;
                 return this;
@@ -2844,9 +3358,18 @@ public final class WindowContainerTransaction implements Parcelable {
                 return this;
             }
 
-            Builder setDisallowOverrideBoundsForChildren(
-                    boolean disallowOverrideBoundsForChildren) {
-                mDisallowOverrideBoundsForChildren = disallowOverrideBoundsForChildren;
+            Builder setClearWindowingMode(boolean clearWindowingMode) {
+                mClearWindowingMode = clearWindowingMode;
+                return this;
+            }
+
+            Builder setRemoveFromRecents(boolean removeFromRecents) {
+                mRemoveFromRecents = removeFromRecents;
+                return this;
+            }
+
+            Builder setKillProcess(boolean killProcess) {
+                mKillProcess = killProcess;
                 return this;
             }
 
@@ -2876,13 +3399,16 @@ public final class WindowContainerTransaction implements Parcelable {
                 hierarchyOp.mShortcutInfo = mShortcutInfo;
                 hierarchyOp.mBounds = mBounds;
                 hierarchyOp.mIncludingParents = mIncludingParents;
+                hierarchyOp.mPreserveLeafTaskIfRelaunch = mPreserveLeafTaskIfRelaunch;
                 hierarchyOp.mReparentLeafTaskIfRelaunch = mReparentLeafTaskIfRelaunch;
                 hierarchyOp.mIsTrimmableFromRecents = mIsTrimmableFromRecents;
                 hierarchyOp.mExcludeInsetsTypes = mExcludeInsetsTypes;
                 hierarchyOp.mForciblyShowingInsetsTypes = mForciblyShowingInsetsTypes;
                 hierarchyOp.mForciblyHidingInsetsTypes = mForciblyHidingInsetsTypes;
                 hierarchyOp.mSafeRegionBounds = mSafeRegionBounds;
-                hierarchyOp.mDisallowOverrideBoundsForChildren = mDisallowOverrideBoundsForChildren;
+                hierarchyOp.mClearWindowingMode = mClearWindowingMode;
+                hierarchyOp.mRemoveFromRecents = mRemoveFromRecents;
+                hierarchyOp.mKillProcess = mKillProcess;
                 return hierarchyOp;
             }
         }

@@ -18,7 +18,9 @@ package com.android.wm.shell.compatui.api
 
 import android.content.Context
 import android.graphics.Point
+import android.util.Size
 import android.view.View
+import android.view.WindowManager.LayoutParams
 import android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
 import android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
 import com.android.internal.protolog.ProtoLog
@@ -27,6 +29,7 @@ import com.android.wm.shell.protolog.ShellProtoLogGroup
 /**
  * Defines the predicates to invoke for understanding if a component can be created or destroyed.
  */
+@SuppressWarnings("ProtoLogNonConstantFormat")
 class CompatUILifecyclePredicates(
     // Predicate evaluating to true if the component needs to be created
     val creationPredicate: (CompatUIInfo, CompatUISharedState) -> Boolean,
@@ -36,7 +39,32 @@ class CompatUILifecyclePredicates(
     val stateBuilder: (CompatUIInfo, CompatUISharedState) -> CompatUIComponentState? = { _, _ ->
         null
     },
+    // Invoked after the removal of a component. It contains clean up code.
+    val onRemoval: (CompatUIInfo, CompatUISharedState) -> Unit = { _, _ -> },
 )
+
+/** Type for the function responsible to get the position of the ComponentUI */
+typealias ComponentUiPositionFactory =
+    (View, CompatUIInfo, CompatUISharedState, CompatUIComponentState?) -> Point
+
+/**
+ * Type for the function responsible to get the [Size] of the ComponentUI to be used for the
+ * [LayoutParams] calculation.
+ */
+typealias ComponentUiSizeFactory =
+    (View, CompatUIInfo, CompatUISharedState, CompatUIComponentState?) -> Size
+
+/** [ComponentUiSizeFactory] that measures the [View] using [MeasureSpec.UNSPECIFIED]. */
+val measureSizeFactory: ComponentUiSizeFactory = { view, _, _, _ ->
+    view.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED)
+    Size(view.measuredWidth, view.measuredHeight)
+}
+
+/** [ComponentUiSizeFactory] that measures the [View] using all the task bound. */
+val taskBoundsSizeFactory: ComponentUiSizeFactory = { _, _, sharedState, _ ->
+    val taskBounds = sharedState.taskBoundsFn()
+    Size(taskBounds.width(), taskBounds.height())
+}
 
 /** Layout configuration */
 data class CompatUILayout(
@@ -46,14 +74,19 @@ data class CompatUILayout(
     val viewBinder: (View, CompatUIInfo, CompatUISharedState, CompatUIComponentState?) -> Unit =
         { _, _, _, _ ->
         },
-    val positionFactory:
-        (View, CompatUIInfo, CompatUISharedState, CompatUIComponentState?) -> Point,
+    val positionFactory: ComponentUiPositionFactory? = null,
+    val sizeFactory: ComponentUiSizeFactory = measureSizeFactory,
     val viewReleaser: () -> Unit = {},
 )
 
 /** Describes each compat ui component to the framework. */
+// TODO(b/478792808): Remove suppression
+@SuppressWarnings("ProtoLogNonConstantFormat")
 class CompatUISpec(
-    val log: (String) -> Unit = { str -> ProtoLog.v(ShellProtoLogGroup.WM_SHELL_COMPAT_UI, str) },
+    val log: (String) -> Unit = { str ->
+        // protolog:skip-transform
+        ProtoLog.v(ShellProtoLogGroup.WM_SHELL_COMPAT_UI, str)
+    },
     // Unique name for the component. It's used for debug and for generating the
     // unique component identifier in the system.
     val name: String,

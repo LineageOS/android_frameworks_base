@@ -16,6 +16,8 @@
 
 package com.android.server.locksettings;
 
+import static com.android.server.locksettings.UnifiedProfilePasswordCrypto.encryptProfilePasswordLegacy;
+
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -23,19 +25,24 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 import android.app.IActivityManager;
 import android.app.KeyguardManager;
 import android.app.NotificationManager;
 import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
-import android.app.admin.DeviceStateCache;
+import android.app.supervision.SupervisionManagerInternal;
 import android.app.test.PropertyInvalidatedCacheTestRule;
 import android.app.trust.TrustManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManagerInternal;
 import android.content.pm.UserInfo;
 import android.content.res.Resources;
 import android.hardware.authsecret.IAuthSecret;
@@ -43,6 +50,7 @@ import android.hardware.face.FaceManager;
 import android.hardware.fingerprint.FingerprintManager;
 import android.os.FileUtils;
 import android.os.IProgressListener;
+import android.os.RemoteException;
 import android.os.UserHandle;
 import android.os.UserManager;
 import android.os.storage.IStorageManager;
@@ -58,8 +66,10 @@ import com.android.internal.widget.LockPatternUtils;
 import com.android.internal.widget.LockscreenCredential;
 import com.android.server.LocalServices;
 import com.android.server.StorageManagerInternal;
+import com.android.server.locksettings.FakeKeyStore.FakeKeyStoreRule;
 import com.android.server.locksettings.recoverablekeystore.RecoverableKeyStoreManager;
 import com.android.server.pm.UserManagerInternal;
+import com.android.server.security.authenticationpolicy.SecureLockDeviceServiceInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;
@@ -70,12 +80,13 @@ import org.mockito.invocation.InvocationOnMock;
 import org.mockito.stubbing.Answer;
 
 import java.io.File;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 
 @RunWith(AndroidJUnit4.class)
 public abstract class BaseLockSettingsServiceTests {
-    protected static final int PRIMARY_USER_ID = 0;
+    protected static final int PRIMARY_USER_ID = UserHandle.USER_SYSTEM;
     protected static final int MANAGED_PROFILE_USER_ID = 12;
     protected static final int TURNED_OFF_PROFILE_USER_ID = 17;
     protected static final int SECONDARY_USER_ID = 20;
@@ -93,26 +104,32 @@ public abstract class BaseLockSettingsServiceTests {
     MockLockSettingsContext mContext;
     LockSettingsStorageTestable mStorage;
     LockSettingsStrongAuth mStrongAuth;
+    LockSettingsService.SynchronizedStrongAuthTracker mStrongAuthTracker;
 
     Resources mResources;
     FakeGateKeeperService mGateKeeperService;
     NotificationManager mNotificationManager;
     UserManager mUserManager;
+    SupervisionManagerInternal mSupervisionManagerInternal;
     FakeStorageManager mStorageManager;
+    IStorageManager mMockIStorageManager;
     IActivityManager mActivityManager;
     DevicePolicyManager mDevicePolicyManager;
     DevicePolicyManagerInternal mDevicePolicyManagerInternal;
     MockSyntheticPasswordManager mSpManager;
     IAuthSecret mAuthSecretService;
     WindowManagerInternal mMockWindowManager;
+    PackageManagerInternal mMockPackageManagerInternal;
     FakeGsiService mGsiService;
     PasswordSlotManagerTestable mPasswordSlotManager;
     RecoverableKeyStoreManager mRecoverableKeyStoreManager;
     UserManagerInternal mUserManagerInternal;
-    DeviceStateCache mDeviceStateCache;
+
     FingerprintManager mFingerprintManager;
     FaceManager mFaceManager;
     PackageManager mPackageManager;
+    SecureLockDeviceServiceInternal mSecureLockDeviceServiceInternal;
+    Runnable mInvalidateLockoutEndTimeCacheMock;
     LockSettingsServiceTestable.MockInjector mInjector;
     @Rule
     public FakeSettingsProviderRule mSettingsRule = FakeSettingsProvider.rule();
@@ -120,32 +137,48 @@ public abstract class BaseLockSettingsServiceTests {
     @Rule
     public PropertyInvalidatedCacheTestRule mCacheRule = new PropertyInvalidatedCacheTestRule();
 
+    @Rule public FakeKeyStoreRule mKeyStoreRule = new FakeKeyStoreRule();
+
     @Before
     public void setUp_baseServices() throws Exception {
         mResources = createMockResources();
         mGateKeeperService = new FakeGateKeeperService();
         mNotificationManager = mock(NotificationManager.class);
         mUserManager = mock(UserManager.class);
+        mSupervisionManagerInternal = mock(SupervisionManagerInternal.class);
         mStorageManager = new FakeStorageManager();
+        mMockIStorageManager = mock(IStorageManager.class);
         mActivityManager = mock(IActivityManager.class);
         mDevicePolicyManager = mock(DevicePolicyManager.class);
         mDevicePolicyManagerInternal = mock(DevicePolicyManagerInternal.class);
         mMockWindowManager = mock(WindowManagerInternal.class);
+        mMockPackageManagerInternal = mock(PackageManagerInternal.class);
         mGsiService = new FakeGsiService();
         mPasswordSlotManager = new PasswordSlotManagerTestable();
         mRecoverableKeyStoreManager = mock(RecoverableKeyStoreManager.class);
         mUserManagerInternal = mock(UserManagerInternal.class);
-        mDeviceStateCache = mock(DeviceStateCache.class);
+
         mFingerprintManager = mock(FingerprintManager.class);
         mFaceManager = mock(FaceManager.class);
         mPackageManager = mock(PackageManager.class);
         mStrongAuth = mock(LockSettingsStrongAuth.class);
+        mStrongAuthTracker = mock(LockSettingsService.SynchronizedStrongAuthTracker.class);
+        mInvalidateLockoutEndTimeCacheMock = mock(Runnable.class);
+
+        FakeKeyStore.setFakeGatekeeperService(mGateKeeperService);
 
         LocalServices.removeServiceForTest(LockSettingsInternal.class);
         LocalServices.removeServiceForTest(DevicePolicyManagerInternal.class);
         LocalServices.removeServiceForTest(WindowManagerInternal.class);
+        LocalServices.removeServiceForTest(PackageManagerInternal.class);
         LocalServices.addService(DevicePolicyManagerInternal.class, mDevicePolicyManagerInternal);
         LocalServices.addService(WindowManagerInternal.class, mMockWindowManager);
+        LocalServices.addService(PackageManagerInternal.class, mMockPackageManagerInternal);
+
+        mSecureLockDeviceServiceInternal = mock(SecureLockDeviceServiceInternal.class);
+        LocalServices.removeServiceForTest(SecureLockDeviceServiceInternal.class);
+        LocalServices.addService(SecureLockDeviceServiceInternal.class,
+                mSecureLockDeviceServiceInternal);
 
         final Context origContext = InstrumentationRegistry.getContext();
         mContext = new MockLockSettingsContext(origContext, mResources,
@@ -161,22 +194,32 @@ public abstract class BaseLockSettingsServiceTests {
             storageDir.mkdirs();
         }
 
-        mSpManager = new MockSyntheticPasswordManager(mContext, mStorage, mGateKeeperService,
-                mUserManager, mPasswordSlotManager);
+        mSpManager =
+                new MockSyntheticPasswordManager(
+                        mContext,
+                        mStorage,
+                        mUserManager,
+                        mPasswordSlotManager,
+                        mKeyStoreRule.getKeyStore());
         mAuthSecretService = mock(IAuthSecret.class);
         mInjector =
                 new LockSettingsServiceTestable.MockInjector(
                         mContext,
                         mStorage,
                         mStrongAuth,
+                        mStrongAuthTracker,
                         mActivityManager,
-                        mock(IStorageManager.class),
+                        mMockIStorageManager,
                         setUpStorageManagerInternalMock(),
                         mSpManager,
+                        mSupervisionManagerInternal,
                         mGsiService,
                         mRecoverableKeyStoreManager,
                         mUserManagerInternal,
-                        mDeviceStateCache);
+                        mDevicePolicyManagerInternal,
+                        mSecureLockDeviceServiceInternal,
+                        mKeyStoreRule.getKeyStore(),
+                        mInvalidateLockoutEndTimeCacheMock);
         mService =
                 new LockSettingsServiceTestable(mInjector, mGateKeeperService, mAuthSecretService);
         mService.mHasSecureLockScreen = true;
@@ -235,8 +278,9 @@ public abstract class BaseLockSettingsServiceTests {
         // Adding a fake Device Owner app which will enable escrow token support in LSS.
         when(mDevicePolicyManager.getDeviceOwnerComponentOnAnyUser()).thenReturn(
                 new ComponentName("com.dummy.package", ".FakeDeviceOwner"));
-        when(mDeviceStateCache.isUserOrganizationManaged(anyInt())).thenReturn(true);
-        when(mDeviceStateCache.isDeviceProvisioned()).thenReturn(true);
+        when(mDevicePolicyManagerInternal.isUserOrganizationManaged(anyInt())).thenReturn(true);
+        when(mSupervisionManagerInternal.isEscrowTokenRequired(anyInt())).thenReturn(false);
+        when(mDevicePolicyManagerInternal.isDeviceProvisioned()).thenReturn(true);
         mockBiometricsHardwareFingerprintsAndTemplates(PRIMARY_USER_ID);
         mockBiometricsHardwareFingerprintsAndTemplates(MANAGED_PROFILE_USER_ID);
 
@@ -295,7 +339,7 @@ public abstract class BaseLockSettingsServiceTests {
         when(mUserManager.isUserRunning(eq(profileId))).thenReturn(true);
         when(mUserManager.isUserUnlocked(eq(profileId))).thenReturn(true);
         when(mUserManagerInternal.getUserInfo(eq(profileId))).thenReturn(userInfo);
-        when(mDeviceStateCache.isUserOrganizationManaged(eq(profileId)))
+        when(mDevicePolicyManagerInternal.isUserOrganizationManaged(eq(profileId)))
                 .thenReturn(true);
         return userInfo;
     }
@@ -359,6 +403,22 @@ public abstract class BaseLockSettingsServiceTests {
         }).when(mFaceManager).removeAll(eq(userId), any());
     }
 
+    protected final void mockIsUserRunning(@UserIdInt int userId, boolean running) {
+        when(mUserManagerInternal.isUserRunning(userId)).thenReturn(running);
+    }
+
+    protected final void mockExceptionOnIsUserRunning(@UserIdInt int userId) {
+        when(mUserManagerInternal.isUserRunning(userId)).thenThrow(new RuntimeException("D'OH!"));
+    }
+
+    protected final void verifyCeStorageLocked(@UserIdInt int userId) throws RemoteException {
+        verify(mMockIStorageManager).lockCeStorage(userId);
+    }
+
+    protected final void verifyCeStorageNotLocked(@UserIdInt int userId) throws RemoteException {
+        verify(mMockIStorageManager, never()).lockCeStorage(userId);
+    }
+
     @After
     public void tearDown_baseServices() throws Exception {
         if (mStorage != null) {
@@ -410,4 +470,92 @@ public abstract class BaseLockSettingsServiceTests {
         return LockscreenCredential.createNone();
     }
 
+    protected void setUpChildProfileLockFileIfNeeded(
+            boolean hasChildProfileLockBefore,
+            @Nullable LockscreenCredential unifiedProfilePassword) {
+        setUpChildProfileLockFileIfNeeded(
+                hasChildProfileLockBefore, /* removeExisting= */ true, unifiedProfilePassword);
+    }
+
+    protected void setUpChildProfileLockFileIfNeeded(
+            boolean hasChildProfileLockBefore,
+            boolean removeExisting,
+            @Nullable LockscreenCredential unifiedProfilePassword) {
+        if (!hasChildProfileLockBefore && removeExisting) {
+            mStorage.removeChildProfileLock(MANAGED_PROFILE_USER_ID);
+        } else {
+            if (!mStorage.hasChildProfileLock(MANAGED_PROFILE_USER_ID)) {
+                tieProfilePasswordToParent(unifiedProfilePassword);
+            }
+        }
+    }
+
+    /**
+     * Sets up an encrypted password protected by a new encryption key bound to the parent sid. The
+     * credential must be a PASSWORD, rather than NONE.
+     */
+    void tieProfilePasswordToParent(LockscreenCredential password) {
+        final long parentSid;
+        try {
+            parentSid =
+                    mGateKeeperService.getSecureUserId(
+                            BaseLockSettingsServiceTests.PRIMARY_USER_ID);
+        } catch (RemoteException e) {
+            throw new IllegalStateException("Failed to talk to GateKeeper service", e);
+        }
+        byte[] encryptedPasswordData =
+                encryptProfilePasswordLegacy(
+                        mKeyStoreRule.getKeyStore(),
+                        BaseLockSettingsServiceTests.MANAGED_PROFILE_USER_ID,
+                        parentSid,
+                        password);
+        mStorage.writeChildProfileLock(
+                BaseLockSettingsServiceTests.MANAGED_PROFILE_USER_ID, encryptedPasswordData);
+    }
+
+    protected void setUpSpProtectorPasswordIfNeeded(
+            boolean hasSpProtectorPasswordBefore,
+            @Nullable LockscreenCredential unifiedProfilePassword) {
+        setUpSpProtectorPasswordIfNeeded(
+                hasSpProtectorPasswordBefore, /* removeExisting= */ true, unifiedProfilePassword);
+    }
+
+    /**
+     * Sets up the protector password based on whether one is expected.
+     *
+     * @param hasSpProtectorPasswordBefore If a protector password is expected already. If so, AND
+     *     one doesn't exist, sets it up with the given password, if it exists.
+     * @param removeExisting If an existing protector password should be removed.
+     * @param unifiedProfilePassword The new password to set. Only used when
+     *     hasSpProtectorPasswordBefore is true and no password exists.
+     */
+    protected void setUpSpProtectorPasswordIfNeeded(
+            boolean hasSpProtectorPasswordBefore,
+            boolean removeExisting,
+            @Nullable LockscreenCredential unifiedProfilePassword) {
+        if (hasSpProtectorPasswordBefore) {
+            if (unifiedProfilePassword != null
+                    && !hasSpProtectorPassword(MANAGED_PROFILE_USER_ID)) {
+                mSpManager.tieProtectorToParent(
+                        mGateKeeperService,
+                        MANAGED_PROFILE_USER_ID,
+                        mService.getCurrentLskfBasedProtectorId(MANAGED_PROFILE_USER_ID),
+                        PRIMARY_USER_ID,
+                        unifiedProfilePassword);
+            }
+        } else if (removeExisting) {
+            mSpManager.removeProfilePassword(
+                    MANAGED_PROFILE_USER_ID,
+                    mService.getCurrentLskfBasedProtectorId(MANAGED_PROFILE_USER_ID));
+        }
+    }
+
+    protected boolean hasSpProtectorPassword(int profileUserId) {
+        return mSpManager.hasProfilePassword(
+                profileUserId, mService.getCurrentLskfBasedProtectorId(profileUserId));
+    }
+
+    protected Duration getHardwareRateLimiterTimeout(LskfIdentifier id) {
+        return mSpManager.getHardwareRateLimiterTimeout(id);
+    }
 }

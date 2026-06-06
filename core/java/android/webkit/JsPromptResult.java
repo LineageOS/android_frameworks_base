@@ -39,7 +39,7 @@ public class JsPromptResult extends JsResult {
     }
 
     /**
-     * @hide Only for use by WebViewProvider implementations
+     * Only for use by WebViewProvider implementations
      */
     @SystemApi
     public JsPromptResult(ResultReceiver receiver) {
@@ -47,7 +47,7 @@ public class JsPromptResult extends JsResult {
     }
 
     /**
-     * @hide Only for use by WebViewProvider implementations
+     * Only for use by WebViewProvider implementations
      */
     @SystemApi
     public String getStringResult() {

@@ -16,9 +16,19 @@
 
 package android.graphics;
 
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.SIZE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.WIDTH;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.HEIGHT;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.DENSITY;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.CONFIG;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.MUTABLE_PIXELS;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidBitmap.ID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.BITMAP;
+
 import android.annotation.CheckResult;
 import android.annotation.ColorInt;
 import android.annotation.ColorLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.WorkerThread;
@@ -28,6 +38,7 @@ import android.os.Build;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.os.Parcelable;
+import android.os.PerfettoCategories;
 import android.os.SharedMemory;
 import android.os.StrictMode;
 import android.os.Trace;
@@ -37,6 +48,8 @@ import android.util.Log;
 import android.util.proto.ProtoOutputStream;
 import android.view.ThreadedRenderer;
 
+import com.android.graphics.flags.Flags;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder;
 import com.android.server.am.BitmapDumpProto;
 
 import dalvik.annotation.optimization.CriticalNative;
@@ -69,6 +82,12 @@ public final class Bitmap implements Parcelable {
     // Estimated size of the Bitmap native allocation, not including
     // pixel data.
     private static final long NATIVE_ALLOCATION_SIZE = 32;
+
+    // Parcel as a blob in place instead of using ashmem if the size is within this limit
+    // See the same definition in libs/hwui/jni/Bitmap.cpp
+    // LINT.IfChange(blob_inplace_limit)
+    private static final long BLOB_INPLACE_LIMIT = 12 * 1024;
+    // LINT.ThenChange(libs/hwui/jni/Bitmap.cpp:blob_inplace_limit)
 
     // Convenience for JNI access
     @UnsupportedAppUsage
@@ -116,8 +135,8 @@ public final class Bitmap implements Parcelable {
     /**
      * For backwards compatibility, allows the app layer to change the default
      * density when running old apps.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void setDefaultDensity(int density) {
         sDefaultDensity = density;
@@ -133,25 +152,51 @@ public final class Bitmap implements Parcelable {
         return sDefaultDensity;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private static final WeakHashMap<Bitmap, Void> sAllBitmaps = new WeakHashMap<>();
 
     /**
-     * @hide
+     * Two NativeAllocationRegistry instances are used to register the native
+     * allocation for each bitmap:
+     *
+     *   1. One with a no-op free function for updating the native allocation
+     *      size of the pixel data only, without actually releasing the native
+     *      object that's associated with the bitmap instance.
+     *
+     *   2. sRegistry is the other static one with a valid freeFunction and a
+     *      default (estimated) size to actually release the native object
+     *      associated with this bitmap.
+     *
+     *  mRecycler is the cleaner runner from #1, and is used in Bitmap#recycle()
+     *  to update the native allocation size associated with the pixel data
+     *  released.
      */
-    private static NativeAllocationRegistry getRegistry(boolean malloc, long size) {
+    private static NativeAllocationRegistry sRegistry = null;
+
+    private Runnable mRecycler;
+
+    private void registerNativeAllocation(boolean malloc) {
         final long free = nativeGetNativeFinalizer();
+        final long noop = nativeGetNativeNoop();
+        final int size = getAllocationByteCount();
+        NativeAllocationRegistry registry;
         if (com.android.libcore.readonly.Flags.nativeMetrics()) {
             Class cls = Bitmap.class;
-            return malloc ? NativeAllocationRegistry.createMalloced(cls, free, size)
-                          : NativeAllocationRegistry.createNonmalloced(cls, free, size);
+            if (sRegistry == null) {
+                sRegistry = NativeAllocationRegistry.createMalloced(cls, free);
+            }
+            registry = malloc ? NativeAllocationRegistry.createMalloced(cls, noop, size)
+                              : NativeAllocationRegistry.createNonmalloced(cls, noop, size);
         } else {
             ClassLoader loader = Bitmap.class.getClassLoader();
-            return malloc ? NativeAllocationRegistry.createMalloced(loader, free, size)
-                          : NativeAllocationRegistry.createNonmalloced(loader, free, size);
+            if (sRegistry == null) {
+                sRegistry = NativeAllocationRegistry.createMalloced(loader, free);
+            }
+            registry = malloc ? NativeAllocationRegistry.createMalloced(loader, noop, size)
+                              : NativeAllocationRegistry.createNonmalloced(loader, noop, size);
         }
+        mRecycler = registry.registerNativeAllocation(this, mNativePtr);
+        sRegistry.registerNativeAllocation(this, mNativePtr);
     }
 
     /**
@@ -186,9 +231,7 @@ public final class Bitmap implements Parcelable {
         }
 
         mNativePtr = nativeBitmap;
-        mSourceId = nativeGetSourceId(mNativePtr);
-        final int allocationByteCount = getAllocationByteCount();
-        getRegistry(fromMalloc, allocationByteCount).registerNativeAllocation(this, mNativePtr);
+        registerNativeAllocation(fromMalloc);
 
         synchronized (Bitmap.class) {
           sAllBitmaps.put(this, null);
@@ -197,11 +240,10 @@ public final class Bitmap implements Parcelable {
 
     /**
      * Return the pointer to the native object.
-     *
-     * @hide
      * Must be public for access from android.graphics.pdf,
      * but must not be called from outside the UI module.
      */
+    @Hide
     public long getNativeInstance() {
         return mNativePtr;
     }
@@ -405,6 +447,9 @@ public final class Bitmap implements Parcelable {
             mNinePatchChunk = null;
             mRecycled = true;
             mHardwareBuffer = null;
+            if (mRecycler != null) {
+                mRecycler.run();
+            }
         }
     }
 
@@ -427,7 +472,10 @@ public final class Bitmap implements Parcelable {
      */
     public int getGenerationId() {
         if (mRecycled) {
-            Log.w(TAG, "Called getGenerationId() on a recycle()'d bitmap! This is undefined behavior!");
+            Log.w(
+                    TAG,
+                    "Called getGenerationId() on a recycle()'d bitmap! This is undefined"
+                        + " behavior!");
         }
         return nativeGenerationId(mNativePtr);
     }
@@ -435,8 +483,8 @@ public final class Bitmap implements Parcelable {
     /**
      * This is called by methods that want to throw an exception if the bitmap
      * has already been recycled.
-     * @hide
      */
+    @Hide
     void checkRecycled(String errorMessage) {
         if (mRecycled) {
             throw new IllegalStateException(errorMessage);
@@ -617,9 +665,7 @@ public final class Bitmap implements Parcelable {
             this.nativeInt = ni;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @UnsupportedAppUsage
         public static Config nativeToConfig(int ni) {
             return sConfigs[ni];
@@ -754,9 +800,8 @@ public final class Bitmap implements Parcelable {
     /**
      * Creates a new immutable bitmap backed by ashmem which can efficiently
      * be passed between processes.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R,
             publicAlternatives = "Use {@link #asShared()} instead")
     public Bitmap createAshmemBitmap() {
@@ -793,12 +838,24 @@ public final class Bitmap implements Parcelable {
     }
 
     /**
+     * Returns true if the bitmap is backed by ashmem
+     */
+    @Hide
+    @android.ravenwood.annotation.RavenwoodReplace(reason = "ashmem not supported")
+    public boolean isShared() {
+        return nativeIsBackedByAshmem(mNativePtr);
+    }
+
+    private boolean isShared$ravenwood() {
+        return false;
+    }
+
+    /**
      * Returns the shared memory handle to the pixel storage if the bitmap is already using
      * shared memory and null if it is not.  The SharedMemory object is then useful to then pass
      * through HIDL APIs (e.g. WearOS's DisplayOffload service).
-     *
-     * @hide
      */
+    @Hide
     public SharedMemory getSharedMemory() {
         checkRecycled("Cannot access shared memory of a recycled bitmap");
         if (nativeIsBackedByAshmem(mNativePtr)) {
@@ -885,6 +942,84 @@ public final class Bitmap implements Parcelable {
     }
 
     /**
+     * Creates a new immutable bitmap backed by ashmem, scaled from an existing bitmap.
+     *
+     * <p>Use this when you expect to parcel the bitmap. In doing so, you can avoid the subsequent
+     * copy operation into ashmem when you parcel, saving additional work and transient memory
+     * allocation that is proportional to the size of the downscaled bitmap.
+     *
+     * @see {@link #createScaledBitmap}
+     */
+    @Hide
+    @NonNull
+    public static Bitmap createScaledAshmemBitmap(
+            @NonNull Bitmap src, int dstWidth, int dstHeight, boolean filter) {
+        if (!Flags.scaleBitmapDirectlyToAshmem()) {
+            return createScaledBitmap(src, dstWidth, dstHeight, filter);
+        }
+        src.checkRecycled("Can't copy a recycled bitmap");
+
+        boolean isHardware = src.getConfig() == Config.HARDWARE;
+        if (isHardware) {
+            src.noteHardwareBitmapSlowCall();
+            src = nativeCopyPreserveInternalConfig(src.mNativePtr);
+        }
+
+        Matrix m = new Matrix();
+        final int width = src.getWidth();
+        final int height = src.getHeight();
+
+        final float sx = dstWidth / (float) width;
+        final float sy = dstHeight / (float) height;
+        m.setScale(sx, sy);
+
+        Rect srcR = new Rect(0, 0, width, height);
+        RectF dstR = new RectF(0, 0, width, height);
+        RectF deviceR = new RectF();
+        m.mapRect(deviceR, dstR);
+
+        final int neww = Math.round(deviceR.width());
+        final int newh = Math.round(deviceR.height());
+
+        Config newConfig = src.getConfig();
+        if (newConfig == null) {
+            newConfig = Config.ARGB_8888;
+        }
+        ColorSpace cs = src.getColorSpace();
+
+        Bitmap b = nativeCreateEmptyAshmemBitmap(neww, newh, newConfig.nativeInt,
+                (cs == null) ? 0 : cs.getNativeInstance());
+
+        if (b == null) {
+            throw new OutOfMemoryError();
+        }
+
+        b.mDensity = src.mDensity;
+        b.setHasAlpha(src.hasAlpha());
+        b.setPremultiplied(src.mRequestPremultiplied);
+
+        Paint paint = new Paint();
+        paint.setFilterBitmap(filter);
+
+        Canvas canvas = new Canvas(b);
+        canvas.translate(-deviceR.left, -deviceR.top);
+        canvas.concat(m);
+        canvas.drawBitmap(src, srcR, dstR, paint);
+        canvas.setBitmap(null);
+
+        if (src.hasGainmap()) {
+            Bitmap newMapContents = transformGainmap(src, b, m, paint, srcR, dstR,
+                    deviceR);
+            if (newMapContents != null) {
+                b.setGainmap(new Gainmap(src.getGainmap(), newMapContents));
+            }
+        }
+
+        b.setImmutable();
+        return b;
+    }
+
+    /**
      * Returns a bitmap from the source bitmap. The new bitmap may
      * be the same object as source, or a copy may have been made.  It is
      * initialized with the same density and color space as the original bitmap.
@@ -962,121 +1097,169 @@ public final class Bitmap implements Parcelable {
             throw new IllegalArgumentException("cannot use a recycled source in createBitmap");
         }
 
-        // check if we can just return our argument unchanged
-        if (!source.isMutable() && x == 0 && y == 0 && width == source.getWidth() &&
-                height == source.getHeight() && (m == null || m.isIdentity())) {
-            return source;
-        }
-
-        boolean isHardware = source.getConfig() == Config.HARDWARE;
-        if (isHardware) {
-            source.noteHardwareBitmapSlowCall();
-            source = nativeCopyPreserveInternalConfig(source.mNativePtr);
-        }
-
-        int neww = width;
-        int newh = height;
-        Bitmap bitmap;
-        Paint paint;
-
-        Rect srcR = new Rect(x, y, x + width, y + height);
-        RectF dstR = new RectF(0, 0, width, height);
-        RectF deviceR = new RectF();
-
-        Config newConfig = Config.ARGB_8888;
-        final Config config = source.getConfig();
-        // GIF files generate null configs, assume ARGB_8888
-        if (config != null) {
-            switch (config) {
-                case RGB_565:
-                    newConfig = Config.RGB_565;
-                    break;
-                case ALPHA_8:
-                    newConfig = Config.ALPHA_8;
-                    break;
-                case RGBA_F16:
-                    newConfig = Config.RGBA_F16;
-                    break;
-                //noinspection deprecation
-                case ARGB_4444:
-                case ARGB_8888:
-                default:
-                    newConfig = Config.ARGB_8888;
-                    break;
+        final long flowId = source.mId;
+        if (android.os.Flags.perfettoSdkTracingV3()) {
+            if (PerfettoCategories.BITMAP_CATEGORY.isEnabled()) {
+                PerfettoTrackEventBuilder builder =
+                        com.android.internal.dev.perfetto.sdk.PerfettoTrace.begin(
+                                        PerfettoCategories.BITMAP_CATEGORY, "Bitmap_createBitmap")
+                                .setFlow(flowId);
+                traceBitmap(builder, source);
+                builder.emit();
             }
         }
 
-        ColorSpace cs = source.getColorSpace();
+        Bitmap result = null;
+        try {
+            // check if we can just return our argument unchanged
+            if (!source.isMutable() && x == 0 && y == 0 && width == source.getWidth()
+                    && height == source.getHeight() && (m == null || m.isIdentity())) {
+                result = source;
+                return result;
+            }
 
-        if (m == null || m.isIdentity()) {
-            bitmap = createBitmap(null, neww, newh, newConfig, source.hasAlpha(), cs);
-            paint = null;   // not needed
-        } else {
-            final boolean transformed = !m.rectStaysRect();
+            boolean isHardware = source.getConfig() == Config.HARDWARE;
+            if (isHardware) {
+                source.noteHardwareBitmapSlowCall();
+                source = nativeCopyPreserveInternalConfig(source.mNativePtr);
+            }
 
-            m.mapRect(deviceR, dstR);
+            int neww = width;
+            int newh = height;
+            Bitmap bitmap;
+            Paint paint;
 
-            neww = Math.round(deviceR.width());
-            newh = Math.round(deviceR.height());
+            Rect srcR = new Rect(x, y, x + width, y + height);
+            RectF dstR = new RectF(0, 0, width, height);
+            RectF deviceR = new RectF();
 
-            Config transformedConfig = newConfig;
-            if (transformed) {
-                if (transformedConfig != Config.ARGB_8888 && transformedConfig != Config.RGBA_F16) {
-                    transformedConfig = Config.ARGB_8888;
-                    if (cs == null) {
-                        cs = ColorSpace.get(ColorSpace.Named.SRGB);
-                    }
+            Config newConfig = Config.ARGB_8888;
+            final Config config = source.getConfig();
+            // GIF files generate null configs, assume ARGB_8888
+            if (config != null) {
+                switch (config) {
+                    case RGB_565:
+                        newConfig = Config.RGB_565;
+                        break;
+                    case ALPHA_8:
+                        newConfig = Config.ALPHA_8;
+                        break;
+                    case RGBA_F16:
+                        newConfig = Config.RGBA_F16;
+                        break;
+                    //noinspection deprecation
+                    case ARGB_4444:
+                    case ARGB_8888:
+                    default:
+                        newConfig = Config.ARGB_8888;
+                        break;
                 }
             }
 
-            bitmap = createBitmap(null, neww, newh, transformedConfig,
-                    transformed || source.hasAlpha(), cs);
+            ColorSpace cs = source.getColorSpace();
 
-            paint = new Paint();
-            paint.setFilterBitmap(filter);
-            if (transformed) {
-                paint.setAntiAlias(true);
+            if (m == null || m.isIdentity()) {
+                bitmap = createBitmap(null, neww, newh, newConfig, source.hasAlpha(), cs);
+                paint = null;   // not needed
+            } else {
+                final boolean transformed = !m.rectStaysRect();
+
+                m.mapRect(deviceR, dstR);
+
+                neww = Math.round(deviceR.width());
+                newh = Math.round(deviceR.height());
+
+                Config transformedConfig = newConfig;
+                if (transformed) {
+                    if (transformedConfig != Config.ARGB_8888
+                            && transformedConfig != Config.RGBA_F16) {
+                        transformedConfig = Config.ARGB_8888;
+                        if (cs == null) {
+                            cs = ColorSpace.get(ColorSpace.Named.SRGB);
+                        }
+                    }
+                }
+
+                bitmap = createBitmap(null, neww, newh, transformedConfig,
+                        transformed || source.hasAlpha(), cs);
+
+                paint = new Paint();
+                paint.setFilterBitmap(filter);
+                if (transformed) {
+                    paint.setAntiAlias(true);
+                }
+            }
+
+            // The new bitmap was created from a known bitmap source so assume that
+            // they use the same density
+            bitmap.mDensity = source.mDensity;
+            bitmap.setHasAlpha(source.hasAlpha());
+            bitmap.setPremultiplied(source.mRequestPremultiplied);
+
+            Canvas canvas = new Canvas(bitmap);
+            canvas.translate(-deviceR.left, -deviceR.top);
+            canvas.concat(m);
+            canvas.drawBitmap(source, srcR, dstR, paint);
+            canvas.setBitmap(null);
+
+            // If the source has a gainmap, apply the same set of transformations to the gainmap
+            // and set it on the output
+            if (source.hasGainmap()) {
+                Bitmap newMapContents = transformGainmap(source, bitmap, m, paint, srcR, dstR,
+                        deviceR);
+                if (newMapContents != null) {
+                    bitmap.setGainmap(new Gainmap(source.getGainmap(), newMapContents));
+                }
+            }
+
+            if (isHardware) {
+                result = bitmap.copy(Config.HARDWARE, false);
+                return result;
+            }
+            result = bitmap;
+            return result;
+        } finally {
+            if (PerfettoCategories.BITMAP_CATEGORY.isEnabled()) {
+                if (android.os.Flags.perfettoSdkTracingV3()) {
+                    PerfettoTrackEventBuilder builder =
+                            com.android.internal.dev.perfetto.sdk.PerfettoTrace.end(
+                                    PerfettoCategories.BITMAP_CATEGORY);
+                    if (result != null) {
+                        traceBitmap(builder, result);
+                    }
+                    builder.emit();
+                }
             }
         }
-
-        // The new bitmap was created from a known bitmap source so assume that
-        // they use the same density
-        bitmap.mDensity = source.mDensity;
-        bitmap.setHasAlpha(source.hasAlpha());
-        bitmap.setPremultiplied(source.mRequestPremultiplied);
-
-        Canvas canvas = new Canvas(bitmap);
-        canvas.translate(-deviceR.left, -deviceR.top);
-        canvas.concat(m);
-        canvas.drawBitmap(source, srcR, dstR, paint);
-        canvas.setBitmap(null);
-
-        // If the source has a gainmap, apply the same set of transformations to the gainmap
-        // and set it on the output
-        if (source.hasGainmap()) {
-            Bitmap newMapContents = transformGainmap(source, m, neww, newh, paint, srcR, dstR,
-                    deviceR);
-            if (newMapContents != null) {
-                bitmap.setGainmap(new Gainmap(source.getGainmap(), newMapContents));
-            }
-        }
-
-        if (isHardware) {
-            return bitmap.copy(Config.HARDWARE, false);
-        }
-        return bitmap;
     }
 
-    private static Bitmap transformGainmap(Bitmap source, Matrix m, int neww, int newh, Paint paint,
+    private static void traceBitmap(PerfettoTrackEventBuilder builder, Bitmap b) {
+        if (b == null) return;
+        Config config = b.getConfig();
+        builder.beginProto()
+                .beginNested(BITMAP)
+                .addField(SIZE, b.getAllocationByteCount())
+                .addField(WIDTH, b.getWidth())
+                .addField(HEIGHT, b.getHeight())
+                .addField(DENSITY, b.getDensity())
+                .addField(CONFIG, config != null ? config.nativeInt : -1)
+                .addField(MUTABLE_PIXELS, b.isMutable() ? 1 : 0)
+                .addField(ID, b.mId)
+                .endNested()
+                .endProto();
+    }
+
+    private static Bitmap transformGainmap(Bitmap source, Bitmap newBase, Matrix m, Paint paint,
             Rect srcR, RectF dstR, RectF deviceR) {
         Canvas canvas;
         Bitmap sourceGainmap = source.getGainmap().getGainmapContents();
+        final boolean isDestAshmem = nativeIsBackedByAshmem(newBase.getNativeInstance());
         // Gainmaps can be scaled relative to the base image (eg, 1/4th res)
         // Preserve that relative scaling between the base & gainmap in the output
         float scaleX = (sourceGainmap.getWidth() / (float) source.getWidth());
         float scaleY = (sourceGainmap.getHeight() / (float) source.getHeight());
-        int mapw = Math.round(neww * scaleX);
-        int maph = Math.round(newh * scaleY);
+        int mapw = Math.round(newBase.getWidth() * scaleX);
+        int maph = Math.round(newBase.getHeight() * scaleY);
 
         if (mapw == 0 || maph == 0) {
             // The gainmap has been scaled away entirely, drop it
@@ -1092,8 +1275,18 @@ public final class Bitmap implements Parcelable {
         // Note: createBitmap isn't used as that requires a non-null colorspace, however
         // gainmaps don't have a colorspace. So use `nativeCreate` directly to bypass
         // that colorspace enforcement requirement (#getColorSpace() allows a null return)
-        Bitmap newMapContents = nativeCreate(null, 0, mapw, mapw, maph,
-                sourceGainmap.getConfig().nativeInt, true, 0);
+        Bitmap newMapContents;
+        if (isDestAshmem) {
+            newMapContents = nativeCreateEmptyAshmemBitmap(mapw, maph,
+                    sourceGainmap.getConfig().nativeInt, 0);
+            if (newMapContents == null) {
+                Log.w(TAG, "Failed to create gainmap bitmap");
+                return null;
+            }
+        } else {
+            newMapContents = nativeCreate(null, 0, mapw, mapw, maph,
+                    sourceGainmap.getConfig().nativeInt, true, 0);
+        }
         newMapContents.eraseColor(0);
         canvas = new Canvas(newMapContents);
         // Scale the translate & matrix to be in gainmap-relative dimensions
@@ -1484,11 +1677,10 @@ public final class Bitmap implements Parcelable {
      * Populates a rectangle with the bitmap's optical insets.
      *
      * @param outInsets Rect to populate with optical insets
-     *
-     * @hide
      * Must be public for access from android.graphics.drawable,
      * but must not be called from outside the UI module.
      */
+    @Hide
     public void getOpticalInsets(@NonNull Rect outInsets) {
         if (mNinePatchInsets == null) {
             outInsets.setEmpty();
@@ -1498,10 +1690,10 @@ public final class Bitmap implements Parcelable {
     }
 
     /**
-     * @hide
      * Must be public for access from android.graphics.drawable,
      * but must not be called from outside the UI module.
      */
+    @Hide
     public NinePatch.InsetStruct getNinePatchInsets() {
         return mNinePatchInsets;
     }
@@ -1554,9 +1746,7 @@ public final class Bitmap implements Parcelable {
         }
         final int nativeInt;
 
-        /**
-         * @hide
-         */
+        @Hide
         public static @Nullable CompressFormat from(@NonNull String format) {
             if (format.equals("jpg") || format.equals("jpeg")) {
                 return CompressFormat.JPEG;
@@ -1570,9 +1760,7 @@ public final class Bitmap implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private static final class DumpData {
         private int count;
         private int format;
@@ -1602,9 +1790,7 @@ public final class Bitmap implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     private static DumpData dumpData = null;
 
     private static ArrayList<Bitmap> getAllBitmaps() {
@@ -1621,12 +1807,12 @@ public final class Bitmap implements Parcelable {
     }
 
     /**
-     * @hide
      *
      * Dump all the bitmaps with their contents compressed into dumpData
      *
      * @param format  format of the compressed image, null to clear dump data
      */
+    @Hide
     public static void dumpAll(@Nullable String format) {
         if (format == null) {
             /* release the dump data */
@@ -1653,7 +1839,6 @@ public final class Bitmap implements Parcelable {
     }
 
     /**
-     * @hide
      *
      * Dump information of all the bitmaps into the protobuf stream. If dumpFormat
      * is specified, compress the bitmaps and store the content.
@@ -1661,6 +1846,7 @@ public final class Bitmap implements Parcelable {
      * @param proto       protobuf stream for storing bitmap information
      * @param dumpFormat  if not null, specify the format of the compressed image
      */
+    @Hide
     public static void dumpAll(ProtoOutputStream proto, @Nullable String dumpFormat) {
         final ArrayList<Bitmap> allBitmaps = getAllBitmaps();
 
@@ -1785,7 +1971,10 @@ public final class Bitmap implements Parcelable {
      */
     public final boolean isPremultiplied() {
         if (mRecycled) {
-            Log.w(TAG, "Called isPremultiplied() on a recycle()'d bitmap! This is undefined behavior!");
+            Log.w(
+                    TAG,
+                    "Called isPremultiplied() on a recycle()'d bitmap! This is undefined"
+                        + " behavior!");
         }
         return nativeIsPremultiplied(mNativePtr);
     }
@@ -1893,10 +2082,10 @@ public final class Bitmap implements Parcelable {
     }
 
     /**
-     * @hide
      * Must be public for access from android.graphics.drawable,
      * but must not be called from outside the UI module.
      */
+    @Hide
     @UnsupportedAppUsage
     static public int scaleFromDensity(int size, int sdensity, int tdensity) {
         if (sdensity == DENSITY_NONE || tdensity == DENSITY_NONE || sdensity == tdensity) {
@@ -2429,13 +2618,31 @@ public final class Bitmap implements Parcelable {
                  * @return a new bitmap created from the data in the parcel
                  */
                 public Bitmap createFromParcel(Parcel p) {
-                    Bitmap bm = nativeCreateFromParcel(p);
+                    long sourceId = p.readLong();
+                    boolean hasGainmap = p.readBoolean();
+
+                    if (Flags.cacheAshmemBitmapsInParcels() && !hasGainmap) {
+                        Bitmap received = BitmapCache.getReceived(sourceId);
+                        if (received != null) {
+                            // we still need to read the parcel to skip the content
+                            // in the case of a match, we do this by passing -1 as
+                            // the sourceId
+                            nativeCreateFromParcel(p, -1);
+                            return received;
+                        }
+                    }
+
+                    Bitmap bm = nativeCreateFromParcel(p, sourceId);
                     if (bm == null) {
                         throw new RuntimeException("Failed to unparcel Bitmap");
                     }
-                    if (p.readBoolean()) {
+                    if (hasGainmap) {
                         bm.setGainmap(p.readTypedObject(Gainmap.CREATOR));
                     }
+                    if (Flags.cacheAshmemBitmapsInParcels() && !hasGainmap) {
+                        BitmapCache.putReceived(sourceId, bm);
+                    }
+                    bm.mSourceId = sourceId;
                     return bm;
                 }
                 public Bitmap[] newArray(int size) {
@@ -2462,14 +2669,20 @@ public final class Bitmap implements Parcelable {
     public void writeToParcel(@NonNull Parcel p, int flags) {
         checkRecycled("Can't parcel a recycled bitmap");
         noteHardwareBitmapSlowCall();
-        if (!nativeWriteToParcel(mNativePtr, mDensity, p)) {
+
+        boolean hasGainmap = this.hasGainmap();
+        Bitmap b = (Flags.cacheAshmemBitmapsInParcels() && !hasGainmap() &&
+                    getAllocationByteCount() > BLOB_INPLACE_LIMIT) ?
+                BitmapCache.getShared(this) : this;
+
+        p.writeLong(b.mId);
+        p.writeBoolean(hasGainmap);
+
+        if (!nativeWriteToParcel(b.mNativePtr, b.mDensity, p)) {
             throw new RuntimeException("native writeToParcel failed");
         }
-        if (hasGainmap()) {
-            p.writeBoolean(true);
-            p.writeTypedObject(mGainmap, flags);
-        } else {
-            p.writeBoolean(false);
+        if (hasGainmap) {
+            p.writeTypedObject(b.mGainmap, flags);
         }
     }
 
@@ -2599,10 +2812,12 @@ public final class Bitmap implements Parcelable {
                                               long nativeColorSpace);
     private static native Bitmap nativeCopy(long nativeSrcBitmap, int nativeConfig,
                                             boolean isMutable);
+    private static native Bitmap nativeCreateEmptyAshmemBitmap(int width, int height,
+            int nativeConfig, long nativeColorSpace);
     private static native Bitmap nativeCopyAshmem(long nativeSrcBitmap);
-    private static native Bitmap nativeCopyAshmemConfig(long nativeSrcBitmap, int nativeConfig);
     private static native int nativeGetAshmemFD(long nativeBitmap);
     private static native long nativeGetNativeFinalizer();
+    private static native long nativeGetNativeNoop();
     private static native void nativeRecycle(long nativeBitmap);
     @UnsupportedAppUsage
     private static native void nativeReconfigure(long nativeBitmap, int width, int height,
@@ -2631,7 +2846,7 @@ public final class Bitmap implements Parcelable {
     private static native void nativeCopyPixelsFromBuffer(long nativeBitmap, Buffer src);
     private static native int nativeGenerationId(long nativeBitmap);
 
-    private static native Bitmap nativeCreateFromParcel(Parcel p);
+    private static native Bitmap nativeCreateFromParcel(Parcel p, long sourceId);
     // returns true on success
     private static native boolean nativeWriteToParcel(long nativeBitmap,
                                                       int density,
@@ -2666,8 +2881,6 @@ public final class Bitmap implements Parcelable {
 
     private static native Gainmap nativeExtractGainmap(long nativePtr);
     private static native void nativeSetGainmap(long bitmapPtr, long gainmapPtr);
-    private static native long nativeGetSourceId(long nativePtr);
-    private static native void nativeSetSourceId(long nativePtr, long sourceId);
 
     // ---------------- @CriticalNative -------------------
 

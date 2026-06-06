@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
@@ -30,7 +31,6 @@ import com.android.internal.util.Preconditions;
 
 /**
  * Class that manage network watchlist in system.
- * @hide
  */
 @TestApi
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
@@ -43,17 +43,13 @@ public class NetworkWatchlistManager {
     private final Context mContext;
     private final INetworkWatchlistManager mNetworkWatchlistManager;
 
-    /**
-     * @hide
-     */
+    @Hide
     public NetworkWatchlistManager(Context context, INetworkWatchlistManager manager) {
         mContext = context;
         mNetworkWatchlistManager = manager;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public NetworkWatchlistManager(Context context) {
         mContext = Preconditions.checkNotNull(context, "missing context");
         mNetworkWatchlistManager = (INetworkWatchlistManager)
@@ -66,9 +62,8 @@ public class NetworkWatchlistManager {
      *
      * Watchlist report process will summarize records into a single report, then the
      * report will be processed by differential privacy framework and stored on disk.
-     *
-     * @hide
      */
+    @Hide
     public void reportWatchlistIfNecessary() {
         try {
             mNetworkWatchlistManager.reportWatchlistIfNecessary();
@@ -80,9 +75,8 @@ public class NetworkWatchlistManager {
 
     /**
      * Reload network watchlist.
-     *
-     * @hide
      */
+    @Hide
     public void reloadWatchlist() {
         try {
             mNetworkWatchlistManager.reloadWatchlist();

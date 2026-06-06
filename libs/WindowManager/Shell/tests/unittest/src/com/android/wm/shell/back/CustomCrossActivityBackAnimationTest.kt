@@ -37,6 +37,10 @@ import androidx.test.filters.SmallTest
 import com.android.internal.policy.TransitionAnimation
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTestCase
+import com.android.wm.shell.bubbles.BubbleController
+import java.util.Optional
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import junit.framework.TestCase.assertEquals
 import org.junit.Assert
 import org.junit.Before
@@ -53,8 +57,6 @@ import org.mockito.Mockito.times
 import org.mockito.kotlin.spy
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import java.util.concurrent.CountDownLatch
-import java.util.concurrent.TimeUnit
 
 @SmallTest
 @TestableLooper.RunWithLooper
@@ -68,6 +70,7 @@ class CustomCrossActivityBackAnimationTest : ShellTestCase() {
     @Mock private lateinit var appCompatTaskInfo: AppCompatTaskInfo
     @Mock private lateinit var transaction: Transaction
     @Mock private lateinit var handler: Handler
+    @Mock private lateinit var bubbleController: BubbleController
 
     private lateinit var customCrossActivityBackAnimation: CustomCrossActivityBackAnimation
     private lateinit var customAnimationLoader: CustomAnimationLoader
@@ -84,6 +87,7 @@ class CustomCrossActivityBackAnimationTest : ShellTestCase() {
                 transaction,
                 customAnimationLoader,
                 handler,
+                Optional.of(bubbleController),
             )
 
         whenever(transitionAnimation.loadAppTransitionAnimation(eq(PACKAGE_NAME), eq(OPEN_RES_ID)))
@@ -164,7 +168,7 @@ class CustomCrossActivityBackAnimationTest : ShellTestCase() {
                     eq(PACKAGE_NAME),
                     eq(windowAnimations),
                     anyInt(),
-                    anyBoolean()
+                    anyBoolean(),
                 )
             )
             .thenReturn(mockCloseAnimation)
@@ -200,14 +204,17 @@ class CustomCrossActivityBackAnimationTest : ShellTestCase() {
                 .build()
         customCrossActivityBackAnimation.prepareNextAnimation(
             backNavigationInfo.customAnimationInfo,
-            0
+            0,
         )
         val finishCalled = CountDownLatch(1)
         val finishCallback = Runnable { finishCalled.countDown() }
         customCrossActivityBackAnimation
             .getRunner()
             .startAnimation(targets, null, null, finishCallback)
-        customCrossActivityBackAnimation.runner.callback.onBackStarted(backMotionEventFrom(0f, 0f))
+        customCrossActivityBackAnimation.runner.callback.onBackStarted(
+            backMotionEventFrom(0f, 0f),
+            false,
+        )
         if (targets.isNotEmpty()) {
             verify(mockCloseAnimation)
                 .initialize(eq(BOUND_SIZE), eq(BOUND_SIZE), eq(BOUND_SIZE), eq(BOUND_SIZE))
@@ -224,7 +231,7 @@ class CustomCrossActivityBackAnimationTest : ShellTestCase() {
             /* frameTime = */ 0,
             /* progress = */ progress,
             /* triggerBack = */ false,
-            /* swipeEdge = */ BackEvent.EDGE_LEFT
+            /* swipeEdge = */ BackEvent.EDGE_LEFT,
         )
 
     private fun createAnimationTarget(open: Boolean): RemoteAnimationTarget {
@@ -249,7 +256,7 @@ class CustomCrossActivityBackAnimationTest : ShellTestCase() {
             null,
             taskInfo,
             false,
-            -1
+            -1,
         )
     }
 

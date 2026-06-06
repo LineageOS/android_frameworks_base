@@ -16,15 +16,21 @@
 
 package com.android.wm.shell.scenarios
 
+import android.app.ActivityOptions
 import android.app.Instrumentation
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
 import android.tools.Rotation
 import android.tools.traces.parsers.WindowManagerStateHelper
+import android.view.Display.DEFAULT_DISPLAY
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
-import com.android.launcher3.tapl.LauncherInstrumentation
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
 import com.android.server.wm.flicker.helpers.SimpleAppHelper
+import com.android.window.flags.Flags
+import com.android.wm.shell.Utils
 import org.junit.After
+import org.junit.Assume
+import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
 
@@ -33,15 +39,31 @@ abstract class EnterDesktopWithAppHandleMenu(val rotation: Rotation = Rotation.R
     TestScenarioBase(rotation) {
 
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val tapl = LauncherInstrumentation()
     private val wmHelper = WindowManagerStateHelper(instrumentation)
     private val device = UiDevice.getInstance(instrumentation)
-    private val simpleAppHelper = SimpleAppHelper(instrumentation)
-    val testApp = DesktopModeAppHelper(simpleAppHelper)
+    val testApp = DesktopModeAppHelper(SimpleAppHelper(instrumentation))
+
+    @Before
+    fun setup() {
+        // Entering desktop mode with the app menu doesn't work with the fullscreen window control
+        // because the app handle menu is replaced by the fullscreen window control
+        // TODO(b/499840635): Update tests to check the new behavior
+        Assume.assumeFalse(
+            Utils.isInDesktopFirstMode(wmHelper, DEFAULT_DISPLAY) &&
+                Flags.enableFullscreenWindowControls()
+        )
+
+        testApp.launchViaIntent(
+            wmHelper,
+            options =
+                ActivityOptions.makeBasic().apply {
+                    launchWindowingMode = WINDOWING_MODE_FULLSCREEN
+                },
+        )
+    }
 
     @Test
     open fun enterDesktopWithAppHandleMenu() {
-        simpleAppHelper.launchViaIntent(wmHelper)
         testApp.enterDesktopModeFromAppHandleMenu(wmHelper, device)
     }
 

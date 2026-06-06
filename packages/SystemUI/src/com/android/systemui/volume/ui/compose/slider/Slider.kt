@@ -22,6 +22,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.Interaction
@@ -45,7 +48,14 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -185,6 +195,41 @@ fun Slider(
         }
         onValueChanged(newValue)
     }
+
+    val keyboardModifier =
+        Modifier.focusable(enabled = isEnabled, interactionSource = interactionSource)
+            .onPreviewKeyEvent { event ->
+            if (isEnabled && event.type == KeyEventType.KeyDown) {
+                val change =
+                    when (event.key) {
+                        Key.DirectionRight -> {
+                            stepDistance
+                        }
+                        Key.DirectionLeft -> {
+                            -stepDistance
+                        }
+                        Key.DirectionUp -> {
+                            if (isVertical) stepDistance else null
+                        }
+                        Key.DirectionDown -> {
+                            if (isVertical) -stepDistance else null
+                        }
+                        else -> {
+                            null
+                        }
+                    }
+
+                if (change != null) {
+                    val newValue =
+                        (value + change).coerceIn(valueRange.start, valueRange.endInclusive)
+                    valueChange(newValue)
+                    onValueChangeFinished?.invoke(newValue)
+                    return@onPreviewKeyEvent true
+                }
+            }
+            false
+        }
+
     val semantics =
         createSemantics(
             accessibilityParams,
@@ -201,27 +246,30 @@ fun Slider(
     }
     sliderState.onValueChange = valueChange
 
-    if (isVertical) {
-        VerticalSlider(
-            state = sliderState,
-            enabled = isEnabled,
-            reverseDirection = isReverseDirection,
-            interactionSource = interactionSource,
-            colors = colors,
-            track = track,
-            thumb = { thumb(it, interactionSource) },
-            modifier = modifier.clearAndSetSemantics(semantics),
-        )
-    } else {
-        Slider(
-            state = sliderState,
-            enabled = isEnabled,
-            interactionSource = interactionSource,
-            colors = colors,
-            track = track,
-            thumb = { thumb(it, interactionSource) },
-            modifier = modifier.clearAndSetSemantics(semantics),
-        )
+    Box(modifier = modifier.then(keyboardModifier).clearAndSetSemantics(semantics)) {
+        val sliderModifier = Modifier.fillMaxSize().focusProperties { canFocus = false }
+        if (isVertical) {
+            VerticalSlider(
+                state = sliderState,
+                enabled = isEnabled,
+                reverseDirection = isReverseDirection,
+                interactionSource = interactionSource,
+                colors = colors,
+                track = track,
+                thumb = { thumb(it, interactionSource) },
+                modifier = sliderModifier,
+            )
+        } else {
+            Slider(
+                state = sliderState,
+                enabled = isEnabled,
+                interactionSource = interactionSource,
+                colors = colors,
+                track = track,
+                thumb = { thumb(it, interactionSource) },
+                modifier = sliderModifier,
+            )
+        }
     }
 }
 

@@ -18,8 +18,14 @@ package com.android.server.pm;
 
 import static junit.framework.Assert.assertEquals;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import static java.io.FileDescriptor.err;
@@ -147,5 +153,34 @@ public class UserManagerServiceShellCommandTest {
         assertEquals("false", mOutStream.toString().trim());
     }
 
+    @Test
+    public void testSetQuietMode() {
+        doReturn(mWriter).when(mCommand).getOutPrintWriter();
+        doReturn(true).when(mUserManagerService).requestQuietModeEnabled(anyString(), anyBoolean(),
+                anyInt(), any(), anyInt());
+
+        assertEquals(0, mCommand.exec(mBinder, in, out, err,
+                new String[]{"set-quiet-mode", "10", "true"}, mShellCallback, mResultReceiver));
+
+        verify(mUserManagerService).requestQuietModeEnabled(eq("android"), eq(true), eq(10),
+                eq(null), eq(0));
+        mWriter.flush();
+        assertEquals("Success", mOutStream.toString().trim());
+    }
+
+    @Test
+    public void testSetQuietModeFailed() {
+        doReturn(mWriter).when(mCommand).getOutPrintWriter();
+        doReturn(false).when(mUserManagerService).requestQuietModeEnabled(anyString(), anyBoolean(),
+                anyInt(), any(), anyInt());
+
+        assertEquals(-1, mCommand.exec(mBinder, in, out, err,
+                new String[]{"set-quiet-mode", "11", "false"}, mShellCallback, mResultReceiver));
+
+        verify(mUserManagerService).requestQuietModeEnabled(eq("android"), eq(false), eq(11),
+                eq(null), eq(0));
+        mWriter.flush();
+        assertEquals("Failed", mOutStream.toString().trim());
+    }
 
 }

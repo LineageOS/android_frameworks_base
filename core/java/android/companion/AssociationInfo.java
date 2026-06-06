@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2019 The Android Open Source Project
+ * Copyright (C) 2025 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,21 +15,32 @@
  */
 package android.companion;
 
+import static android.companion.CompanionResources.ALLOWED_EXTRA_PERMISSIONS;
+
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.annotation.UserIdInt;
+import android.companion.CompanionDeviceManager.FeatureName;
 import android.graphics.drawable.Icon;
 import android.net.MacAddress;
+import android.os.BaseBundle;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.PersistableBundle;
 
+import com.android.internal.util.CollectionUtils;
+
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Details for a specific "association" that has been established between an app and companion
@@ -44,6 +55,13 @@ public final class AssociationInfo implements Parcelable {
      * A String indicates the selfManaged device is not connected.
      */
     private static final String LAST_TIME_CONNECTED_NONE = "None";
+
+    /**
+     * Key for the reception timestamp of the metadata.
+     */
+    @Hide
+    public static final String METADATA_TIMESTAMP = "_timestamp_";
+
     /**
      * A unique ID of this Association record.
      * Disclosed to the clients (i.e. companion applications) for referring to this record (e.g. in
@@ -77,6 +95,10 @@ public final class AssociationInfo implements Parcelable {
      * backup.
      */
     private final boolean mPending;
+    /**
+     * Indicates that the association has been verified as a trusted device.
+     */
+    private final boolean mTrusted;
     private final long mTimeApprovedMs;
     /**
      * A long value indicates the last time connected reported by selfManaged devices
@@ -89,6 +111,12 @@ public final class AssociationInfo implements Parcelable {
     private final DeviceId mDeviceId;
     @Nullable
     private final List<String> mPackagesToNotify;
+    /**
+     * A map of metadata describing the device's data sync policies for each feature client.
+     */
+    @NonNull
+    private final PersistableBundle mMetadata;
+    private final long mTimeMetadataSentMs;
 
     /**
      * A device icon displayed on a selfManaged association dialog.
@@ -96,43 +124,50 @@ public final class AssociationInfo implements Parcelable {
     private final Icon mDeviceIcon;
 
     /**
-     * Creates a new Association.
-     *
-     * @hide
+     * The set of extra permissions requested by the application during the
+     * association request.
      */
-    private AssociationInfo(int id, @UserIdInt int userId, @NonNull String packageName,
-            @Nullable MacAddress macAddress, @Nullable CharSequence displayName,
-            @Nullable String deviceProfile, @Nullable AssociatedDevice associatedDevice,
-            boolean selfManaged, boolean notifyOnDeviceNearby, boolean revoked, boolean pending,
-            long timeApprovedMs, long lastTimeConnectedMs, int systemDataSyncFlags,
-            int transportFlags, @Nullable Icon deviceIcon, @Nullable DeviceId deviceId,
-            @Nullable List<String> packagesToNotify) {
-        if (id <= 0) {
+    @NonNull
+    private final Set<String> mExtraPermissions;
+
+    private final boolean mRemoteAiAgentSupported;
+
+    /**
+     * Creates a new Association.
+     */
+    @Hide
+    private AssociationInfo(Builder builder) {
+        if (builder.mId <= 0) {
             throw new IllegalArgumentException("Association ID should be greater than 0");
         }
-        if (macAddress == null && displayName == null) {
+        if (builder.mDeviceMacAddress == null && builder.mDisplayName == null) {
             throw new IllegalArgumentException("MAC address and the Display Name must NOT be null "
                     + "at the same time");
         }
 
-        mId = id;
-        mUserId = userId;
-        mPackageName = packageName;
-        mDeviceMacAddress = macAddress;
-        mDisplayName = displayName;
-        mDeviceProfile = deviceProfile;
-        mAssociatedDevice = associatedDevice;
-        mSelfManaged = selfManaged;
-        mNotifyOnDeviceNearby = notifyOnDeviceNearby;
-        mRevoked = revoked;
-        mPending = pending;
-        mTimeApprovedMs = timeApprovedMs;
-        mLastTimeConnectedMs = lastTimeConnectedMs;
-        mSystemDataSyncFlags = systemDataSyncFlags;
-        mTransportFlags = transportFlags;
-        mDeviceIcon = deviceIcon;
-        mDeviceId = deviceId;
-        mPackagesToNotify = packagesToNotify;
+        mId = builder.mId;
+        mUserId = builder.mUserId;
+        mPackageName = builder.mPackageName;
+        mDeviceMacAddress = builder.mDeviceMacAddress;
+        mDisplayName = builder.mDisplayName;
+        mDeviceProfile = builder.mDeviceProfile;
+        mAssociatedDevice = builder.mAssociatedDevice;
+        mSelfManaged = builder.mSelfManaged;
+        mNotifyOnDeviceNearby = builder.mNotifyOnDeviceNearby;
+        mRevoked = builder.mRevoked;
+        mPending = builder.mPending;
+        mTrusted = builder.mTrusted;
+        mTimeApprovedMs = builder.mTimeApprovedMs;
+        mLastTimeConnectedMs = builder.mLastTimeConnectedMs;
+        mSystemDataSyncFlags = builder.mSystemDataSyncFlags;
+        mTransportFlags = builder.mTransportFlags;
+        mDeviceIcon = builder.mDeviceIcon;
+        mDeviceId = builder.mDeviceId;
+        mPackagesToNotify = builder.mPackagesToNotify;
+        mMetadata = builder.mMetadata;
+        mTimeMetadataSentMs = builder.mTimeMetadataSentMs;
+        mExtraPermissions = builder.mExtraPermissions;
+        mRemoteAiAgentSupported = builder.mRemoteAiAgentSupported;
     }
 
     /**
@@ -144,8 +179,8 @@ public final class AssociationInfo implements Parcelable {
 
     /**
      * @return the ID of the user who "owns" this association.
-     * @hide
      */
+    @Hide
     @UserIdInt
     public int getUserId() {
         return mUserId;
@@ -153,7 +188,6 @@ public final class AssociationInfo implements Parcelable {
 
     /**
      * @return the package name of the app which this association refers to.
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -178,7 +212,7 @@ public final class AssociationInfo implements Parcelable {
         return mDeviceMacAddress;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public String getDeviceMacAddressAsString() {
         return mDeviceMacAddress != null ? mDeviceMacAddress.toString().toUpperCase() : null;
@@ -187,7 +221,6 @@ public final class AssociationInfo implements Parcelable {
     /**
      * @return the display name of the companion device (optionally) provided by the companion
      * application.
-     *
      * @see AssociationRequest.Builder#setDisplayName(CharSequence)
      */
     @Nullable
@@ -197,7 +230,7 @@ public final class AssociationInfo implements Parcelable {
 
     /**
      * @return the companion device profile used when establishing this
-     *         association, or {@code null} if no specific profile was used.
+     * association, or {@code null} if no specific profile was used.
      * @see AssociationRequest.Builder#setDeviceProfile(String)
      */
     @Nullable
@@ -216,7 +249,7 @@ public final class AssociationInfo implements Parcelable {
      * </ul>
      *
      * @return the companion device that was associated, or {@code null} if the device is
-     *         self-managed or this association info was retrieved from persistent storage.
+     * self-managed or this association info was retrieved from persistent storage.
      */
     @Nullable
     public AssociatedDevice getAssociatedDevice() {
@@ -232,25 +265,25 @@ public final class AssociationInfo implements Parcelable {
         return mSelfManaged;
     }
 
-    /** @hide */
+    @Hide
     public boolean isNotifyOnDeviceNearby() {
         return mNotifyOnDeviceNearby;
     }
 
-    /** @hide */
+    @Hide
     public long getTimeApprovedMs() {
         return mTimeApprovedMs;
     }
 
-    /** @hide */
+    @Hide
     public boolean belongsToPackage(@UserIdInt int userId, String packageName) {
         return mUserId == userId && Objects.equals(mPackageName, packageName);
     }
 
     /**
      * @return if the association has been revoked (removed).
-     * @hide
      */
+    @Hide
     public boolean isRevoked() {
         return mRevoked;
     }
@@ -258,24 +291,38 @@ public final class AssociationInfo implements Parcelable {
     /**
      * @return true if the association is waiting for its corresponding app to be installed
      * before it can be added to CDM.
-     * @hide
      */
+    @Hide
     public boolean isPending() {
         return mPending;
     }
 
     /**
-     * @return true if the association is not revoked nor pending
-     * @hide
+     * <p>Returns whether an association is a trusted device.</p>
+     *
+     * <p>A trusted device is a device that has been verified as user-owned via a combination of
+     * successful secure connection establishment as well as an internal handshake involving a
+     * direct user confirmation (e.g. Displayed PIN comparison).</p>
+     *
+     * @return True if the device had successfully verified its connection. False otherwise.
      */
+    @Hide
+    public boolean isTrusted() {
+        return mTrusted;
+    }
+
+    /**
+     * @return true if the association is not revoked nor pending
+     */
+    @Hide
     public boolean isActive() {
         return !mRevoked && !mPending;
     }
 
     /**
      * @return the last time self reported disconnected for selfManaged only.
-     * @hide
      */
+    @Hide
     public long getLastTimeConnectedMs() {
         return mLastTimeConnectedMs;
     }
@@ -284,7 +331,6 @@ public final class AssociationInfo implements Parcelable {
      * @return Enabled system data sync flags set via
      * {@link CompanionDeviceManager#enableSystemDataSyncForTypes(int, int)} (int, int)} and
      * {@link CompanionDeviceManager#disableSystemDataSyncForTypes(int, int)} (int, int)}.
-     * Or by default all flags are 1 (enabled).
      */
     public int getSystemDataSyncFlags() {
         return mSystemDataSyncFlags;
@@ -292,10 +338,19 @@ public final class AssociationInfo implements Parcelable {
 
     /**
      * @return Flags to be used when attaching a new transport for this association.
-     * @hide
      */
+    @Hide
     public int getTransportFlags() {
         return mTransportFlags;
+    }
+
+    /**
+     * @return A non-null, possibly empty, set of extra permissions.
+     */
+    @FlaggedApi(Flags.FLAG_ASSOCIATION_EXTRA_PERMISSION)
+    @NonNull
+    public Set<String> getExtraPermissions() {
+        return mExtraPermissions;
     }
 
     /**
@@ -303,7 +358,6 @@ public final class AssociationInfo implements Parcelable {
      *
      * @return the device icon with size 24dp x 24dp.
      * If the associated device has no icon set, it returns {@code null}.
-     *
      * @see AssociationRequest.Builder#setDeviceIcon(Icon)
      */
     @FlaggedApi(Flags.FLAG_ASSOCIATION_DEVICE_ICON)
@@ -314,8 +368,8 @@ public final class AssociationInfo implements Parcelable {
 
     /**
      * @return a list of packages that need to notify for device presence.
-     * @hide
      */
+    @Hide
     @FlaggedApi(Flags.FLAG_ASSOCIATION_VERIFICATION)
     @Nullable
     public List<String> getPackagesToNotify() {
@@ -323,15 +377,75 @@ public final class AssociationInfo implements Parcelable {
     }
 
     /**
+     * @return the metadata of the association.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
+    @NonNull
+    public PersistableBundle getMetadata() {
+        return mMetadata;
+    }
+
+    /**
+     * @return the metadata of the association for a given feature name.
+     * If the metadata is not available, it returns a new empty bundle.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
+    @NonNull
+    public PersistableBundle getMetadata(@NonNull @FeatureName String feature) {
+        if (METADATA_TIMESTAMP.equals(feature)) {
+            throw new IllegalArgumentException("Cannot get metadata for timestamp. "
+                    + "Use getMetadataTimestamp() instead to get the timestamp.");
+        }
+
+        PersistableBundle bundle = mMetadata.getPersistableBundle(feature);
+        if (bundle == null) {
+            return new PersistableBundle();
+        }
+        return bundle;
+    }
+
+    /**
+     * @return the timestamp at which the metadata was last received from the remote device.
+     * If the metadata was never set, then it returns 0.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
+    public long getMetadataTimestamp() {
+        return mMetadata.getLong(METADATA_TIMESTAMP, 0L);
+    }
+
+    /**
+     * @return the timestamp at which the local metadata was last sent to the remote device.
+     * If the local metadata was never sent, then it returns 0.
+     *
+     * The metadata that was sent is not necessarily the same as the current local metadata. The
+     * metadata can be updated without sync if transports are not available.
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
+    public long getMetadataSentTimestamp() {
+        return mTimeMetadataSentMs;
+    }
+
+    /**
+     * @see AssociationRequest.Builder#setRemoteAiAgentSupported(boolean)
+     */
+    @FlaggedApi(Flags.FLAG_SUPPORT_AI_AGENT)
+    public boolean isRemoteAiAgentSupported() {
+        return mRemoteAiAgentSupported;
+    }
+
+    /**
      * Utility method for checking if the association represents a device with the given MAC
      * address.
      *
      * @return {@code false} if the association is "self-managed".
-     *         {@code false} if the {@code addr} is {@code null} or is not a valid MAC address.
-     *         Otherwise - the result of {@link MacAddress#equals(Object)}
-     *
-     * @hide
+     * {@code false} if the {@code addr} is {@code null} or is not a valid MAC address.
+     * Otherwise - the result of {@link MacAddress#equals(Object)}
      */
+    @Hide
     public boolean isLinkedTo(@Nullable String addr) {
         if (mSelfManaged) return false;
 
@@ -350,15 +464,14 @@ public final class AssociationInfo implements Parcelable {
      * Utility method to be used by CdmService only.
      *
      * @return whether CdmService should bind the companion application that "owns" this association
-     *         when the device is present.
-     *
-     * @hide
+     * when the device is present.
      */
+    @Hide
     public boolean shouldBindWhenPresent() {
         return mNotifyOnDeviceNearby || mSelfManaged;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public String toShortString() {
         final StringBuilder sb = new StringBuilder();
@@ -387,14 +500,19 @@ public final class AssociationInfo implements Parcelable {
                 + ", mNotifyOnDeviceNearby=" + mNotifyOnDeviceNearby
                 + ", mRevoked=" + mRevoked
                 + ", mPending=" + mPending
+                + ", mTrusted=" + mTrusted
                 + ", mTimeApprovedMs=" + new Date(mTimeApprovedMs)
                 + ", mLastTimeConnectedMs=" + (
-                    mLastTimeConnectedMs == Long.MAX_VALUE
+                mLastTimeConnectedMs == Long.MAX_VALUE
                         ? LAST_TIME_CONNECTED_NONE : new Date(mLastTimeConnectedMs))
                 + ", mSystemDataSyncFlags=" + mSystemDataSyncFlags
                 + ", mTransportFlags=" + mTransportFlags
                 + ", mDeviceId=" + mDeviceId
                 + ", mPackagesToNotify=" + mPackagesToNotify
+                + ", mMetadata=" + mMetadata
+                + ", mTimeMetadataSentMs=" + new Date(mTimeMetadataSentMs)
+                + ", mExtraPermissions=" + mExtraPermissions
+                + ", mRemoteAiAgentSupported=" + mRemoteAiAgentSupported
                 + '}';
     }
 
@@ -410,6 +528,7 @@ public final class AssociationInfo implements Parcelable {
                 && mNotifyOnDeviceNearby == that.mNotifyOnDeviceNearby
                 && mRevoked == that.mRevoked
                 && mPending == that.mPending
+                && mTrusted == that.mTrusted
                 && mTimeApprovedMs == that.mTimeApprovedMs
                 && mLastTimeConnectedMs == that.mLastTimeConnectedMs
                 && Objects.equals(mPackageName, that.mPackageName)
@@ -421,7 +540,11 @@ public final class AssociationInfo implements Parcelable {
                 && mTransportFlags == that.mTransportFlags
                 && isSameIcon(mDeviceIcon, that.mDeviceIcon)
                 && Objects.equals(mDeviceId, that.mDeviceId)
-                && Objects.equals(mPackagesToNotify, that.mPackagesToNotify);
+                && Objects.equals(mPackagesToNotify, that.mPackagesToNotify)
+                && BaseBundle.kindofEquals(mMetadata, that.mMetadata)
+                && mTimeMetadataSentMs == that.mTimeMetadataSentMs
+                && Objects.equals(mExtraPermissions, that.mExtraPermissions)
+                && mRemoteAiAgentSupported == that.mRemoteAiAgentSupported;
     }
 
     private boolean isSameIcon(Icon iconA, Icon iconB) {
@@ -435,8 +558,9 @@ public final class AssociationInfo implements Parcelable {
     public int hashCode() {
         return Objects.hash(mId, mUserId, mPackageName, mDeviceMacAddress, mDisplayName,
                 mDeviceProfile, mAssociatedDevice, mSelfManaged, mNotifyOnDeviceNearby, mRevoked,
-                mPending, mTimeApprovedMs, mLastTimeConnectedMs, mSystemDataSyncFlags,
-                mTransportFlags, mDeviceIcon, mDeviceId, mPackagesToNotify);
+                mPending, mTrusted, mTimeApprovedMs, mLastTimeConnectedMs, mSystemDataSyncFlags,
+                mTransportFlags, mDeviceIcon, mDeviceId, mPackagesToNotify, mMetadata,
+                mExtraPermissions, mRemoteAiAgentSupported);
     }
 
     @Override
@@ -457,6 +581,7 @@ public final class AssociationInfo implements Parcelable {
         dest.writeBoolean(mNotifyOnDeviceNearby);
         dest.writeBoolean(mRevoked);
         dest.writeBoolean(mPending);
+        dest.writeBoolean(mTrusted);
         dest.writeLong(mTimeApprovedMs);
         dest.writeLong(mLastTimeConnectedMs);
         dest.writeInt(mSystemDataSyncFlags);
@@ -476,6 +601,10 @@ public final class AssociationInfo implements Parcelable {
         }
 
         dest.writeStringList(mPackagesToNotify);
+        dest.writePersistableBundle(mMetadata);
+        dest.writeLong(mTimeMetadataSentMs);
+        dest.writeStringList(new ArrayList<>(mExtraPermissions));
+        dest.writeBoolean(mRemoteAiAgentSupported);
     }
 
     private AssociationInfo(@NonNull Parcel in) {
@@ -490,6 +619,7 @@ public final class AssociationInfo implements Parcelable {
         mNotifyOnDeviceNearby = in.readBoolean();
         mRevoked = in.readBoolean();
         mPending = in.readBoolean();
+        mTrusted = in.readBoolean();
         mTimeApprovedMs = in.readLong();
         mLastTimeConnectedMs = in.readLong();
         mSystemDataSyncFlags = in.readInt();
@@ -507,26 +637,28 @@ public final class AssociationInfo implements Parcelable {
             mDeviceId = null;
         }
         mPackagesToNotify = in.createStringArrayList();
+        mMetadata = in.readPersistableBundle();
+        mTimeMetadataSentMs = in.readLong();
+        mExtraPermissions = new HashSet<>(in.createStringArrayList());
+        mRemoteAiAgentSupported = in.readBoolean();
     }
 
     @NonNull
     public static final Parcelable.Creator<AssociationInfo> CREATOR =
             new Parcelable.Creator<AssociationInfo>() {
-        @Override
-        public AssociationInfo[] newArray(int size) {
-            return new AssociationInfo[size];
-        }
+                @Override
+                public AssociationInfo[] newArray(int size) {
+                    return new AssociationInfo[size];
+                }
 
-        @Override
-        public AssociationInfo createFromParcel(@NonNull Parcel in) {
-            return new AssociationInfo(in);
-        }
-    };
+                @Override
+                public AssociationInfo createFromParcel(@NonNull Parcel in) {
+                    return new AssociationInfo(in);
+                }
+            };
 
     /**
      * Builder for {@link AssociationInfo}
-     *
-     * @hide
      */
     @TestApi
     public static final class Builder {
@@ -541,15 +673,20 @@ public final class AssociationInfo implements Parcelable {
         private boolean mNotifyOnDeviceNearby;
         private boolean mRevoked;
         private boolean mPending;
+        private boolean mTrusted;
         private long mTimeApprovedMs = System.currentTimeMillis();
         private long mLastTimeConnectedMs = Long.MAX_VALUE; // Never connected.
-        private int mSystemDataSyncFlags = -1; // By default, all system data sync is enabled.
+        // By default, only call metadata sync is enabled.
+        private int mSystemDataSyncFlags = CompanionDeviceManager.FLAG_CALL_METADATA;
         private int mTransportFlags;
         private Icon mDeviceIcon;
         private DeviceId mDeviceId;
         private List<String> mPackagesToNotify;
+        private PersistableBundle mMetadata = new PersistableBundle(); // Empty bundle by default.
+        private long mTimeMetadataSentMs;
+        private Set<String> mExtraPermissions = new HashSet<>();
+        private boolean mRemoteAiAgentSupported;
 
-        /** @hide */
         @TestApi
         public Builder(int id, int userId, @NonNull String packageName) {
             mId = id;
@@ -557,35 +694,16 @@ public final class AssociationInfo implements Parcelable {
             mPackageName = packageName;
         }
 
-        /** @hide */
         @TestApi
         public Builder(@NonNull AssociationInfo info) {
-            mId = info.mId;
-            mUserId = info.mUserId;
-            mPackageName = info.mPackageName;
-            mDeviceMacAddress = info.mDeviceMacAddress;
-            mDisplayName = info.mDisplayName;
-            mDeviceProfile = info.mDeviceProfile;
-            mAssociatedDevice = info.mAssociatedDevice;
-            mSelfManaged = info.mSelfManaged;
-            mNotifyOnDeviceNearby = info.mNotifyOnDeviceNearby;
-            mRevoked = info.mRevoked;
-            mPending = info.mPending;
-            mTimeApprovedMs = info.mTimeApprovedMs;
-            mLastTimeConnectedMs = info.mLastTimeConnectedMs;
-            mSystemDataSyncFlags = info.mSystemDataSyncFlags;
-            mTransportFlags = info.mTransportFlags;
-            mDeviceIcon = info.mDeviceIcon;
-            mDeviceId = info.mDeviceId;
-            mPackagesToNotify = info.mPackagesToNotify;
+            this(info.mId, info.mUserId, info.mPackageName, info);
         }
 
         /**
          * This builder is used specifically to create a new association to be restored to a device
          * that is potentially using a different user ID from the backed-up device.
-         *
-         * @hide
          */
+        @Hide
         public Builder(int id, int userId, @NonNull String packageName, AssociationInfo info) {
             mId = id;
             mUserId = userId;
@@ -598,6 +716,7 @@ public final class AssociationInfo implements Parcelable {
             mNotifyOnDeviceNearby = info.mNotifyOnDeviceNearby;
             mRevoked = info.mRevoked;
             mPending = info.mPending;
+            mTrusted = info.mTrusted;
             mTimeApprovedMs = info.mTimeApprovedMs;
             mLastTimeConnectedMs = info.mLastTimeConnectedMs;
             mSystemDataSyncFlags = info.mSystemDataSyncFlags;
@@ -605,9 +724,12 @@ public final class AssociationInfo implements Parcelable {
             mDeviceIcon = info.mDeviceIcon;
             mDeviceId = info.mDeviceId;
             mPackagesToNotify = info.mPackagesToNotify;
+            mMetadata = info.mMetadata;
+            mTimeMetadataSentMs = info.mTimeMetadataSentMs;
+            mExtraPermissions = info.mExtraPermissions;
+            mRemoteAiAgentSupported = info.mRemoteAiAgentSupported;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setDeviceId(@Nullable DeviceId deviceId) {
@@ -615,7 +737,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setDeviceMacAddress(@Nullable MacAddress deviceMacAddress) {
@@ -623,7 +744,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setDisplayName(@Nullable CharSequence displayName) {
@@ -631,7 +751,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setDeviceProfile(@Nullable String deviceProfile) {
@@ -639,7 +758,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setAssociatedDevice(@Nullable AssociatedDevice associatedDevice) {
@@ -647,7 +765,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setSelfManaged(boolean selfManaged) {
@@ -655,7 +772,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -664,7 +780,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -673,7 +788,7 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
+        @Hide
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
         public Builder setPending(boolean pending) {
@@ -681,7 +796,14 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
+        @Hide
+        @NonNull
+        @SuppressLint("MissingGetterMatchingBuilder")
+        public Builder setTrusted(boolean trusted) {
+            mTrusted = trusted;
+            return this;
+        }
+
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -694,7 +816,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -708,7 +829,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         public Builder setSystemDataSyncFlags(int flags) {
@@ -716,7 +836,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -726,7 +845,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -736,7 +854,6 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
         @TestApi
         @NonNull
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -746,7 +863,47 @@ public final class AssociationInfo implements Parcelable {
             return this;
         }
 
-        /** @hide */
+        @TestApi
+        @NonNull
+        @SuppressLint("MissingGetterMatchingBuilder")
+        @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
+        public Builder setMetadata(@NonNull PersistableBundle metadata) {
+            mMetadata = metadata;
+            return this;
+        }
+
+        @TestApi
+        @NonNull
+        @SuppressLint("MissingGetterMatchingBuilder")
+        @FlaggedApi(Flags.FLAG_ENABLE_DATA_SYNC)
+        public Builder setTimeMetadataSent(long timestamp) {
+            mTimeMetadataSentMs = timestamp;
+            return this;
+        }
+
+        /**
+         * Sets the set of extra permissions to be requested during the association.
+         * @param extraPermissions A set of Android permission strings to request.
+         * @return This {@code Builder} instance for method chaining.
+         */
+        @TestApi
+        @NonNull
+        @SuppressLint("MissingGetterMatchingBuilder")
+        @FlaggedApi(Flags.FLAG_ASSOCIATION_EXTRA_PERMISSION)
+        public Builder setExtraPermissions(@NonNull Set<String> extraPermissions) {
+            mExtraPermissions = extraPermissions;
+            return this;
+        }
+
+        @TestApi
+        @NonNull
+        @SuppressLint("MissingGetterMatchingBuilder")
+        @FlaggedApi(Flags.FLAG_SUPPORT_AI_AGENT)
+        public Builder setRemoteAiAgentSupported(boolean remoteAiAgentSupported) {
+            mRemoteAiAgentSupported = remoteAiAgentSupported;
+            return this;
+        }
+
         @TestApi
         @NonNull
         public AssociationInfo build() {
@@ -757,26 +914,16 @@ public final class AssociationInfo implements Parcelable {
                 throw new IllegalArgumentException("MAC address and the display name must NOT be "
                         + "null at the same time");
             }
-            return new AssociationInfo(
-                    mId,
-                    mUserId,
-                    mPackageName,
-                    mDeviceMacAddress,
-                    mDisplayName,
-                    mDeviceProfile,
-                    mAssociatedDevice,
-                    mSelfManaged,
-                    mNotifyOnDeviceNearby,
-                    mRevoked,
-                    mPending,
-                    mTimeApprovedMs,
-                    mLastTimeConnectedMs,
-                    mSystemDataSyncFlags,
-                    mTransportFlags,
-                    mDeviceIcon,
-                    mDeviceId,
-                    mPackagesToNotify
-            );
+            if (mMetadata == null) {
+                throw new IllegalArgumentException("Association metadata cannot be null");
+            }
+            if (!CollectionUtils.isEmpty(mExtraPermissions)
+                    && !ALLOWED_EXTRA_PERMISSIONS.containsAll(mExtraPermissions)) {
+                throw new IllegalArgumentException(
+                        "Provided extra permissions contain unsupported permission."
+                );
+            }
+            return new AssociationInfo(this);
         }
     }
 }

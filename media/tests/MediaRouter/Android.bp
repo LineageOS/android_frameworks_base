@@ -20,10 +20,11 @@ android_test {
 
     static_libs: [
         "androidx.test.core",
+        "androidx.test.ext.junit",
         "androidx.test.ext.truth",
         "androidx.test.rules",
         "compatibility-device-util-axt",
-        "mockito-target-minus-junit4",
+        "mockito-target-extended-minus-junit4",
         "testng",
         "truth",
     ],

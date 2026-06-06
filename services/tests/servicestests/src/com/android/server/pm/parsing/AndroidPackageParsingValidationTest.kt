@@ -158,6 +158,20 @@ class AndroidPackageParsingValidationTest {
         validateTagCount("activity-alias", 4000, tag)
         validateTagCount("provider", 8000, tag)
         validateTagCount("activity", 30000, tag)
+        validateTagCount("processes", 1, tag)
+    }
+
+    @Test
+    fun parseProcessesTag() {
+        val tag = "processes"
+        validateTagCount("process", 20, tag)
+    }
+
+    @Test
+    fun parseProcessTag() {
+        val tag = "process"
+        validateTagAttr(tag, "name", R.styleable.AndroidManifestProcess_name, 1024)
+        validateTagAttr(tag, "process", R.styleable.AndroidManifestProcess_process, 1024)
     }
 
     @Test

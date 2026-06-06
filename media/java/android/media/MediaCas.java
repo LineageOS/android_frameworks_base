@@ -20,6 +20,7 @@ import static android.media.tv.flags.Flags.FLAG_MEDIACAS_UPDATE_CLIENT_PROFILE_P
 import static android.media.tv.flags.Flags.FLAG_SET_RESOURCE_HOLDER_RETAIN;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -141,9 +142,8 @@ public final class MediaCas implements AutoCloseable {
 
     /**
      * Scrambling modes used to open cas sessions.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(
             prefix = "SCRAMBLING_MODE_",
             value = {
@@ -225,9 +225,8 @@ public final class MediaCas implements AutoCloseable {
 
     /**
      * Usages used to open cas sessions.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "SESSION_USAGE_",
             value = {SESSION_USAGE_LIVE, SESSION_USAGE_PLAYBACK, SESSION_USAGE_RECORD,
             SESSION_USAGE_TIMESHIFT})
@@ -251,9 +250,8 @@ public final class MediaCas implements AutoCloseable {
 
     /**
      * Plugin status events sent from cas system.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "PLUGIN_STATUS_",
             value = {PLUGIN_STATUS_PHYSICAL_MODULE_CHANGED, PLUGIN_STATUS_SESSION_NUMBER_CHANGED})
     @Retention(RetentionPolicy.SOURCE)
@@ -993,7 +991,6 @@ public final class MediaCas implements AutoCloseable {
      * @param priority the new priority. Any negative value would cause no-op on priority setting
      *     and the API would only process nice value setting in that case.
      * @param niceValue the nice value.
-     * @hide
      */
     @FlaggedApi(FLAG_MEDIACAS_UPDATE_CLIENT_PROFILE_PRIORITY)
     @SystemApi
@@ -1013,7 +1010,6 @@ public final class MediaCas implements AutoCloseable {
      *@param enabled Set to {@code true} to allow the resource holder to retain ownership,
      *     or false to allow the resource challenger to acquire the resource.
      *     If not explicitly set, enabled is set to {@code false}.
-     * @hide
      */
     @FlaggedApi(FLAG_SET_RESOURCE_HOLDER_RETAIN)
     @SystemApi
@@ -1036,8 +1032,6 @@ public final class MediaCas implements AutoCloseable {
 
     /**
      * Check if the HAL is an AIDL implementation. For CTS testing purpose.
-     *
-     * @hide
      */
     @TestApi
     public boolean isAidlHal() {
@@ -1482,7 +1476,6 @@ public final class MediaCas implements AutoCloseable {
 
     /**
      * Release Cas session. This is primarily used as a test API for CTS.
-     * @hide
      */
     @TestApi
     public void forceResourceLost() {

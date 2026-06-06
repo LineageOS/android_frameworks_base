@@ -60,7 +60,6 @@ public final class DateTransformation extends InternalTransformation implements
         mDateFormat = Objects.requireNonNull(dateFormat);
     }
 
-    /** @hide */
     @Override
     @TestApi
     public void apply(@NonNull ValueFinder finder, @NonNull RemoteViews parentTemplate,

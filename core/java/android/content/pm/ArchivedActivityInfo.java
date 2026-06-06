@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -82,16 +83,16 @@ public final class ArchivedActivityInfo {
 
     /**
      * Convert a generic drawable into a bitmap.
-     * @hide
      */
+    @Hide
     public static Bitmap drawableToBitmap(Drawable drawable) {
         return drawableToBitmap(drawable, /* iconSize= */ 0);
     }
 
     /**
      * Same as above, but scale the resulting image to fit iconSize.
-     * @hide
      */
+    @Hide
     public static Bitmap drawableToBitmap(Drawable drawable, int iconSize) {
         Bitmap bitmap;
         if (drawable instanceof BitmapDrawable) {
@@ -129,8 +130,8 @@ public final class ArchivedActivityInfo {
 
     /**
      * Compress bitmap to PNG format.
-     * @hide
      */
+    @Hide
     public static byte[] bytesFromBitmap(Bitmap bitmap) {
         if (bitmap == null) {
             return null;

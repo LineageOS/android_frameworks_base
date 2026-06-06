@@ -91,106 +91,142 @@ public class ContentRecordingSessionTest {
     }
 
     @Test
-    public void testIsValid_displaySession() {
-        // Canonical display session.
+    public void isValid_displaySession_validSession() {
         ContentRecordingSession displaySession = ContentRecordingSession.createDisplaySession(
                 DEFAULT_DISPLAY);
         displaySession.setVirtualDisplayId(DEFAULT_DISPLAY);
         assertThat(ContentRecordingSession.isValid(displaySession)).isTrue();
-
-        // Virtual display id values.
-        ContentRecordingSession displaySession0 = ContentRecordingSession.createDisplaySession(
-                DEFAULT_DISPLAY);
-        assertThat(ContentRecordingSession.isValid(displaySession0)).isFalse();
-
-        ContentRecordingSession displaySession1 = ContentRecordingSession.createDisplaySession(
-                DEFAULT_DISPLAY);
-        displaySession1.setVirtualDisplayId(INVALID_DISPLAY);
-        assertThat(ContentRecordingSession.isValid(displaySession1)).isFalse();
-
-        // Display id values.
-        ContentRecordingSession displaySession2 = ContentRecordingSession.createDisplaySession(
-                INVALID_DISPLAY);
-        displaySession2.setVirtualDisplayId(DEFAULT_DISPLAY);
-        assertThat(ContentRecordingSession.isValid(displaySession2)).isFalse();
-
-        displaySession2.setDisplayToRecord(DEFAULT_DISPLAY);
-        assertThat(ContentRecordingSession.isValid(displaySession2)).isTrue();
     }
 
     @Test
-    public void testIsValid_taskSession() {
-        // Canonical task session.
+    public void isValid_displaySession_unsetVirtualDisplayId() {
+        ContentRecordingSession displaySession = ContentRecordingSession.createDisplaySession(
+                DEFAULT_DISPLAY);
+        assertThat(ContentRecordingSession.isValid(displaySession)).isFalse();
+    }
+
+    @Test
+    public void isValid_displaySession_invalidVirtualDisplayId() {
+        ContentRecordingSession displaySession = ContentRecordingSession.createDisplaySession(
+                DEFAULT_DISPLAY);
+        displaySession.setVirtualDisplayId(INVALID_DISPLAY);
+        assertThat(ContentRecordingSession.isValid(displaySession)).isFalse();
+    }
+
+    @Test
+    public void isValid_displaySession_invalidDisplayToRecord() {
+        ContentRecordingSession displaySession = ContentRecordingSession.createDisplaySession(
+                INVALID_DISPLAY);
+        displaySession.setVirtualDisplayId(DEFAULT_DISPLAY);
+        assertThat(ContentRecordingSession.isValid(displaySession)).isFalse();
+    }
+
+    @Test
+    public void isValid_taskSession_validSession() {
         ContentRecordingSession taskSession = ContentRecordingSession.createTaskSession(
                 WINDOW_TOKEN);
         taskSession.setVirtualDisplayId(DEFAULT_DISPLAY);
         assertThat(ContentRecordingSession.isValid(taskSession)).isTrue();
-
-        // Virtual display id values.
-        ContentRecordingSession taskSession0 = ContentRecordingSession.createTaskSession(
-                WINDOW_TOKEN);
-        assertThat(ContentRecordingSession.isValid(taskSession0)).isFalse();
-
-        ContentRecordingSession taskSession1 = ContentRecordingSession.createTaskSession(
-                WINDOW_TOKEN);
-        taskSession1.setVirtualDisplayId(INVALID_DISPLAY);
-        assertThat(ContentRecordingSession.isValid(taskSession1)).isFalse();
-
-        // Window container values.
-        ContentRecordingSession taskSession3 = ContentRecordingSession.createTaskSession(null);
-        taskSession3.setVirtualDisplayId(DEFAULT_DISPLAY);
-        assertThat(ContentRecordingSession.isValid(taskSession3)).isFalse();
-
-        ContentRecordingSession taskSession4 = ContentRecordingSession.createTaskSession(
-                WINDOW_TOKEN);
-        taskSession4.setVirtualDisplayId(DEFAULT_DISPLAY);
-        taskSession4.setTokenToRecord(null);
-        assertThat(ContentRecordingSession.isValid(taskSession4)).isFalse();
     }
 
     @Test
-    public void testIsValid_overlaySession() {
-        // Canonical task session.
+    public void isValid_taskSession_unsetVirtualDisplayId() {
+        ContentRecordingSession taskSession = ContentRecordingSession.createTaskSession(
+                WINDOW_TOKEN);
+        assertThat(ContentRecordingSession.isValid(taskSession)).isFalse();
+    }
+
+    @Test
+    public void isValid_taskSession_invalidVirtualDisplayId() {
+        ContentRecordingSession taskSession = ContentRecordingSession.createTaskSession(
+                WINDOW_TOKEN);
+        taskSession.setVirtualDisplayId(INVALID_DISPLAY);
+        assertThat(ContentRecordingSession.isValid(taskSession)).isFalse();
+    }
+
+    @Test
+    public void isValid_taskSession_nullToken() {
+        ContentRecordingSession taskSession = ContentRecordingSession.createTaskSession(null);
+        taskSession.setVirtualDisplayId(DEFAULT_DISPLAY);
+        assertThat(ContentRecordingSession.isValid(taskSession)).isFalse();
+    }
+
+    @Test
+    public void isValid_taskSession_setTokenToRecordNull() {
+        ContentRecordingSession taskSession = ContentRecordingSession.createTaskSession(
+                WINDOW_TOKEN);
+        taskSession.setVirtualDisplayId(DEFAULT_DISPLAY);
+        taskSession.setTokenToRecord(null);
+        assertThat(ContentRecordingSession.isValid(taskSession)).isFalse();
+    }
+
+    @Test
+    public void isValid_overlaySession_validSession() {
         ContentRecordingSession overlaySession = ContentRecordingSession.createOverlaySession(
-                DISPLAY_ID, UID);
+                DISPLAY_ID, UID, null /* recordingOverlayToken */);
         overlaySession.setVirtualDisplayId(DEFAULT_DISPLAY);
         assertThat(ContentRecordingSession.isValid(overlaySession)).isTrue();
+    }
 
-        // Different display values.
-        ContentRecordingSession overlaySession0 = ContentRecordingSession.createOverlaySession(
-                INVALID_DISPLAY, UID);
-        overlaySession0.setVirtualDisplayId(DEFAULT_DISPLAY);
-        assertThat(ContentRecordingSession.isValid(overlaySession0)).isFalse();
+    @Test
+    public void isValid_overlaySession_invalidDisplayToMirror() {
+        ContentRecordingSession overlaySession = ContentRecordingSession.createOverlaySession(
+                INVALID_DISPLAY, UID, null /* recordingOverlayToken */);
+        overlaySession.setVirtualDisplayId(DEFAULT_DISPLAY);
+        assertThat(ContentRecordingSession.isValid(overlaySession)).isFalse();
+    }
 
-        ContentRecordingSession overlaySession1 = ContentRecordingSession.createOverlaySession(
-                DISPLAY_ID, UID);
-        overlaySession1.setVirtualDisplayId(DEFAULT_DISPLAY);
-        overlaySession1.setDisplayToRecord(INVALID_DISPLAY);
-        assertThat(ContentRecordingSession.isValid(overlaySession1)).isFalse();
+    @Test
+    public void isValid_overlaySession_invalidDisplayToRecord() {
+        ContentRecordingSession overlaySession = ContentRecordingSession.createOverlaySession(
+                DISPLAY_ID, UID, null /* recordingOverlayToken */);
+        overlaySession.setVirtualDisplayId(DEFAULT_DISPLAY);
+        overlaySession.setDisplayToRecord(INVALID_DISPLAY);
+        assertThat(ContentRecordingSession.isValid(overlaySession)).isFalse();
+    }
 
-        ContentRecordingSession overlaySession2 = ContentRecordingSession.createOverlaySession(
-                INVALID_DISPLAY, UID);
-        overlaySession2.setVirtualDisplayId(DEFAULT_DISPLAY);
-        overlaySession2.setDisplayToRecord(DISPLAY_ID);
-        assertThat(ContentRecordingSession.isValid(overlaySession2)).isTrue();
+    @Test
+    public void isValid_overlaySession_initiallyInvalidDisplayId_thenSetToValidDisplayId() {
+        ContentRecordingSession overlaySession = ContentRecordingSession.createOverlaySession(
+                INVALID_DISPLAY, UID, null /* recordingOverlayToken */);
+        overlaySession.setVirtualDisplayId(DEFAULT_DISPLAY);
+        overlaySession.setDisplayToRecord(DISPLAY_ID);
+        assertThat(ContentRecordingSession.isValid(overlaySession)).isTrue();
+    }
 
-        // UID values.
-        ContentRecordingSession overlaySession3 = ContentRecordingSession.createOverlaySession(
-                DISPLAY_ID, Process.INVALID_UID);
-        overlaySession3.setVirtualDisplayId(DEFAULT_DISPLAY);
-        assertThat(ContentRecordingSession.isValid(overlaySession3)).isFalse();
+    @Test
+    public void isValid_overlaySession_invalidUid() {
+        ContentRecordingSession overlaySession = ContentRecordingSession.createOverlaySession(
+                DISPLAY_ID, Process.INVALID_UID, null /* recordingOverlayToken */);
+        overlaySession.setVirtualDisplayId(DEFAULT_DISPLAY);
+        assertThat(ContentRecordingSession.isValid(overlaySession)).isFalse();
+    }
 
-        ContentRecordingSession overlaySession4 = ContentRecordingSession.createOverlaySession(
-                DISPLAY_ID, UID);
-        overlaySession4.setVirtualDisplayId(DEFAULT_DISPLAY);
-        overlaySession4.setRecordingOwnerUid(Process.INVALID_UID);
-        assertThat(ContentRecordingSession.isValid(overlaySession4)).isFalse();
+    @Test
+    public void isValid_overlaySession_invalidRecordingOwnerUid() {
+        ContentRecordingSession overlaySession = ContentRecordingSession.createOverlaySession(
+                DISPLAY_ID, UID, null /* recordingOverlayToken */);
+        overlaySession.setVirtualDisplayId(DEFAULT_DISPLAY);
+        overlaySession.setRecordingOwnerUid(Process.INVALID_UID);
+        assertThat(ContentRecordingSession.isValid(overlaySession)).isFalse();
+    }
 
-        ContentRecordingSession overlaySession5 = ContentRecordingSession.createOverlaySession(
-                DISPLAY_ID, Process.INVALID_UID);
-        overlaySession5.setVirtualDisplayId(DEFAULT_DISPLAY);
-        overlaySession5.setRecordingOwnerUid(UID);
-        assertThat(ContentRecordingSession.isValid(overlaySession5)).isTrue();
+    @Test
+    public void isValid_overlaySession_initiallyInvalidUid_thenSetToValid() {
+        ContentRecordingSession overlaySession = ContentRecordingSession.createOverlaySession(
+                DISPLAY_ID, Process.INVALID_UID, null /* recordingOverlayToken */);
+        overlaySession.setVirtualDisplayId(DEFAULT_DISPLAY);
+        overlaySession.setRecordingOwnerUid(UID);
+        assertThat(ContentRecordingSession.isValid(overlaySession)).isTrue();
+    }
+
+    @Test
+    public void isValid_overlaySession_validWithOverlayToken() {
+        final IBinder recordingOverlayToken = new Binder("RecordingOverlayToken");
+        ContentRecordingSession overlaySession = ContentRecordingSession.createOverlaySession(
+                DISPLAY_ID, UID, recordingOverlayToken);
+        overlaySession.setVirtualDisplayId(DEFAULT_DISPLAY);
+        assertThat(ContentRecordingSession.isValid(overlaySession)).isTrue();
     }
 
     @Test

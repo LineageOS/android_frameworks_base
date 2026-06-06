@@ -16,14 +16,16 @@
 
 package android.view;
 
+import android.annotation.Hide;
+
 import com.android.internal.annotations.VisibleForTesting;
 
 import java.util.concurrent.Executor;
 
 /**
  * Listens for tunnel mode enabled/disabled events from SurfaceFlinger.
- * {@hide}
  */
+@Hide
 public abstract class TunnelModeEnabledListener {
 
     private long mNativeListener;

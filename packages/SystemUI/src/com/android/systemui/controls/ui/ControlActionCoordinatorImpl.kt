@@ -49,8 +49,8 @@ import javax.inject.Inject
 @SysUISingleton
 class ControlActionCoordinatorImpl @Inject constructor(
     private val context: Context,
-    @Background private val bgExecutor: DelayableExecutor,
-    @Main private val uiExecutor: DelayableExecutor,
+    @param:Background private val bgExecutor: DelayableExecutor,
+    @param:Main private val uiExecutor: DelayableExecutor,
     private val activityStarter: ActivityStarter,
     private val broadcastSender: BroadcastSender,
     private val keyguardStateController: KeyguardStateController,

@@ -38,6 +38,7 @@
 
 #include "ColorFilter.h"
 #include "GraphicsJNI.h"
+#include "Path.h"
 #include "SkBlendMode.h"
 #include "SkColorFilter.h"
 #include "SkColorSpace.h"
@@ -46,6 +47,7 @@
 #include "SkFontTypes.h"
 #include "SkMaskFilter.h"
 #include "SkPath.h"
+#include "SkPathBuilder.h"
 #include "SkPathEffect.h"
 #include "SkPathUtils.h"
 #include "SkShader.h"
@@ -65,14 +67,14 @@ void copyMinikinRectToSkRect(const minikin::MinikinRect& minikinRect, SkRect* sk
 
 }  // namespace
 
-static void getPosTextPath(const SkFont& font, const uint16_t glyphs[], int count,
-                           const SkPoint pos[], SkPath* dst) {
-    dst->reset();
+// Append paths for the specified glyphs to dst.
+static void addPosTextPath(const SkFont& font, const uint16_t glyphs[], int count,
+                           const SkPoint pos[], SkPathBuilder* dst) {
     struct Rec {
-        SkPath* fDst;
+        SkPathBuilder* fDst;
         const SkPoint* fPos;
     } rec = { dst, pos };
-    font.getPaths(glyphs, count, [](const SkPath* src, const SkMatrix& mx, void* ctx) {
+    font.getPaths({glyphs, count}, [](const SkPath* src, const SkMatrix& mx, void* ctx) {
         Rec* rec = (Rec*)ctx;
         if (src) {
             SkMatrix tmp(mx);
@@ -275,10 +277,9 @@ namespace PaintGlue {
 
     class GetTextFunctor {
     public:
-        GetTextFunctor(const minikin::Layout& layout, SkPath* path, jfloat x, jfloat y,
-                    Paint* paint, uint16_t* glyphs, SkPoint* pos)
-                : layout(layout), path(path), x(x), y(y), paint(paint), glyphs(glyphs), pos(pos) {
-        }
+        GetTextFunctor(const minikin::Layout& layout, jfloat x, jfloat y, Paint* paint,
+                       uint16_t* glyphs, SkPoint* pos)
+                : layout(layout), x(x), y(y), paint(paint), glyphs(glyphs), pos(pos) {}
 
         void operator()(size_t start, size_t end) {
             for (size_t i = start; i < end; i++) {
@@ -287,22 +288,19 @@ namespace PaintGlue {
                 pos[i].fY = y + layout.getY(i);
             }
             const SkFont& font = paint->getSkFont();
-            if (start == 0) {
-                getPosTextPath(font, glyphs, end, pos, path);
-            } else {
-                getPosTextPath(font, glyphs + start, end - start, pos + start, &tmpPath);
-                path->addPath(tmpPath);
-            }
+            addPosTextPath(font, glyphs + start, end - start, pos + start, &path);
         }
+
+        SkPath detachPath() { return path.detach(); }
+
     private:
+        SkPathBuilder path;
         const minikin::Layout& layout;
-        SkPath* path;
         jfloat x;
         jfloat y;
         Paint* paint;
         uint16_t* glyphs;
         SkPoint* pos;
-        SkPath tmpPath;
     };
 
     static void getTextPath(JNIEnv* env, Paint* paint, const Typeface* typeface, const jchar* text,
@@ -320,8 +318,9 @@ namespace PaintGlue {
         x += MinikinUtils::xOffsetForTextAlign(paint, layout);
         Paint::Align align = paint->getTextAlign();
         paint->setTextAlign(Paint::kLeft_Align);
-        GetTextFunctor f(layout, path, x, y, paint, glyphs, pos);
+        GetTextFunctor f(layout, x, y, paint, glyphs, pos);
         MinikinUtils::forFontRun(layout, paint, f);
+        *path = f.detachPath();
         paint->setTextAlign(align);
         delete[] glyphs;
         delete[] pos;
@@ -331,7 +330,7 @@ namespace PaintGlue {
             jcharArray text, jint index, jint count, jfloat x, jfloat y, jlong pathHandle) {
         Paint* paint = reinterpret_cast<Paint*>(paintHandle);
         const Typeface* typeface = paint->getAndroidTypeface();
-        SkPath* path = reinterpret_cast<SkPath*>(pathHandle);
+        SkPath* path = AsSkPath(pathHandle);
         const jchar* textArray = env->GetCharArrayElements(text, nullptr);
         getTextPath(env, paint, typeface, textArray + index, count, bidiFlags, x, y, path);
         env->ReleaseCharArrayElements(text, const_cast<jchar*>(textArray), JNI_ABORT);
@@ -341,7 +340,7 @@ namespace PaintGlue {
             jstring text, jint start, jint end, jfloat x, jfloat y, jlong pathHandle) {
         Paint* paint = reinterpret_cast<Paint*>(paintHandle);
         const Typeface* typeface = paint->getAndroidTypeface();
-        SkPath* path = reinterpret_cast<SkPath*>(pathHandle);
+        SkPath* path = AsSkPath(pathHandle);
         const jchar* textArray = env->GetStringChars(text, nullptr);
         getTextPath(env, paint, typeface, textArray + start, end - start, bidiFlags, x, y, path);
         env->ReleaseStringChars(text, textArray);
@@ -858,8 +857,21 @@ namespace PaintGlue {
 
     static jboolean getFillPath(CRITICAL_JNI_PARAMS_COMMA jlong objHandle, jlong srcHandle, jlong dstHandle) {
         Paint* obj = reinterpret_cast<Paint*>(objHandle);
-        SkPath* src = reinterpret_cast<SkPath*>(srcHandle);
-        SkPath* dst = reinterpret_cast<SkPath*>(dstHandle);
+        SkPath* src = nullptr;
+        std::optional<SkPath> srcStorage;
+        SkPathBuilder* dst = AsSkPathBuilder(dstHandle);
+
+        if (srcHandle == dstHandle) {
+            // A Path's kPath and kPathBuilder states are exclusive,
+            // and we cannot access both at the same time when src == dst.
+            // Instead we snap an explicit copy for source.
+            srcStorage = dst->snapshot();
+            src = &srcStorage.value();
+        } else {
+            // We can fill src -> dst directly.
+            src = AsSkPath(srcHandle);
+        }
+
         return skpathutils::FillPathWithPaint(*src, *obj, dst) ? JNI_TRUE : JNI_FALSE;
     }
 

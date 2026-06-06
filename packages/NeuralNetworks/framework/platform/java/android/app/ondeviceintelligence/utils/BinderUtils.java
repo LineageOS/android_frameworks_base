@@ -16,6 +16,7 @@
 
 package android.app.ondeviceintelligence.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Binder;
 
@@ -23,9 +24,10 @@ import java.util.function.Supplier;
 
 /**
  * Collection of utilities for {@link Binder} and related classes.
- * @hide
  */
+@Hide
 public class BinderUtils {
+
     /**
      * Convenience method for running the provided action enclosed in
      * {@link Binder#clearCallingIdentity}/{@link Binder#restoreCallingIdentity}
@@ -35,9 +37,8 @@ public class BinderUtils {
      *
      * Note that this is copied from Binder#withCleanCallingIdentity with minor changes
      * since it is not public.
-     *
-     * @hide
      */
+    @Hide
     public static final <T extends Exception> void withCleanCallingIdentity(
             @NonNull ThrowingRunnable<T> action) throws T {
         final long callingIdentity = Binder.clearCallingIdentity();
@@ -69,9 +70,8 @@ public class BinderUtils {
      *
      * Note that this is copied from Binder#withCleanCallingIdentity with minor changes
      * since it is not public.
-     *
-     * @hide
      */
+    @Hide
     public static final <T, E extends Exception> T withCleanCallingIdentity(
             @NonNull ThrowingSupplier<T, E> action) throws E {
         final long callingIdentity = Binder.clearCallingIdentity();

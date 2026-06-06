@@ -21,7 +21,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -49,9 +48,10 @@ import com.android.compose.animation.scene.UserActionResult
 import com.android.compose.animation.scene.observableTransitionState
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.transitions
-import com.android.compose.modifiers.thenIf
 import com.android.systemui.Flags
+import com.android.systemui.blur.ui.composable.blur
 import com.android.systemui.communal.shared.model.CommunalBackgroundType
+import com.android.systemui.communal.shared.model.CommunalSceneDataSourceDelegator
 import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.communal.shared.model.CommunalTransitionKeys
 import com.android.systemui.communal.ui.compose.Dimensions.Companion.SlideOffsetY
@@ -62,7 +62,6 @@ import com.android.systemui.communal.util.CommunalColors
 import com.android.systemui.keyguard.domain.interactor.FromAodTransitionInteractor
 import com.android.systemui.keyguard.domain.interactor.FromGlanceableHubTransitionInteractor.Companion.TO_LOCKSCREEN_DURATION
 import com.android.systemui.keyguard.domain.interactor.FromPrimaryBouncerTransitionInteractor.Companion.TO_GONE_DURATION
-import com.android.systemui.scene.shared.model.SceneDataSourceDelegator
 import com.android.systemui.scene.ui.composable.SceneTransitionLayoutDataSource
 import kotlin.time.DurationUnit
 
@@ -116,15 +115,12 @@ val sceneTransitionsV2 = transitions {
     to(CommunalScenes.Communal, key = CommunalTransitionKeys.Swipe) {
         spec = tween(durationMillis = TransitionDuration.TO_GLANCEABLE_HUB_DURATION_MS)
         translate(Communal.Elements.Grid, Edge.End)
-        if (Flags.gestureBetweenHubAndLockscreenMotion()) {
-            distance = UserActionDistance { fromContent, _, _ ->
-                val fromContentSize = checkNotNull(fromContent.targetSize())
-                fromContentSize.width * 0.5f
-            }
-            timestampRange(startMillis = 167, endMillis = 334) { fade(Communal.Elements.StatusBar) }
-        } else {
-            timestampRange(startMillis = 167, endMillis = 334) { fade(AllElements) }
+        distance = UserActionDistance { fromContent, _, _ ->
+            // fromContent size can be null if it hasn't been compose yet, in which case we
+            // fall back to 0.
+            fromContent.targetSize()?.width?.times(0.5f) ?: 0f
         }
+        timestampRange(startMillis = 167, endMillis = 334) { fade(Communal.Elements.StatusBar) }
     }
     to(CommunalScenes.Blank) {
         spec = tween(durationMillis = TO_GONE_DURATION.toInt(DurationUnit.MILLISECONDS))
@@ -148,17 +144,6 @@ val sceneTransitionsV2 = transitions {
     to(CommunalScenes.Blank, key = CommunalTransitionKeys.Swipe) {
         spec = tween(durationMillis = TransitionDuration.TO_GLANCEABLE_HUB_DURATION_MS)
         translate(Communal.Elements.Grid, Edge.End)
-        if (!Flags.gestureBetweenHubAndLockscreenMotion()) {
-            timestampRange(endMillis = 167) {
-                fade(Communal.Elements.Grid)
-                fade(Communal.Elements.IndicationArea)
-                fade(Communal.Elements.LockIcon)
-                if (!Flags.glanceableHubV2()) {
-                    fade(Communal.Elements.StatusBar)
-                }
-            }
-            timestampRange(startMillis = 167, endMillis = 334) { fade(Communal.Elements.Scrim) }
-        }
     }
     to(CommunalScenes.Blank, key = CommunalTransitionKeys.ToEditMode) {
         spec = tween(durationMillis = TransitionDuration.BETWEEN_HUB_AND_EDIT_MODE_MS)
@@ -233,14 +218,13 @@ val sceneTransitions = transitions {
 fun CommunalContainer(
     modifier: Modifier = Modifier,
     viewModel: CommunalViewModel,
-    dataSourceDelegator: SceneDataSourceDelegator,
+    dataSourceDelegator: CommunalSceneDataSourceDelegator,
     colors: CommunalColors,
     content: CommunalContent,
     ambientStatusBarSection: AmbientStatusBarSection,
 ) {
     val coroutineScope = rememberCoroutineScope()
     val currentSceneKey: SceneKey by viewModel.currentScene.collectAsStateWithLifecycle()
-    val touchesAllowed by viewModel.touchesAllowed.collectAsStateWithLifecycle()
     val backgroundType by
         viewModel.communalBackground.collectAsStateWithLifecycle(
             initialValue = CommunalBackgroundType.ANIMATED
@@ -252,9 +236,6 @@ fun CommunalContainer(
             canChangeScene = { toScene -> viewModel.canChangeScene(toScene) },
             transitions = if (viewModel.v2FlagEnabled()) sceneTransitionsV2 else sceneTransitions,
         )
-
-    val isUiBlurred by viewModel.isUiBlurred.collectAsStateWithLifecycle()
-
     val detector = remember { CommunalSwipeDetector() }
 
     DisposableEffect(state) {
@@ -270,16 +251,15 @@ fun CommunalContainer(
         onDispose { viewModel.setTransitionState(null) }
     }
 
-    val blurRadius = with(LocalDensity.current) { viewModel.blurRadiusPx.toDp() }
-
     val swipeFromHubInLandscape by
         viewModel.swipeFromHubInLandscape.collectAsStateWithLifecycle(false)
 
     SceneTransitionLayout(
         state = state,
-        modifier = modifier.fillMaxSize().thenIf(isUiBlurred) { Modifier.blur(blurRadius) },
+        modifier = modifier.fillMaxSize(),
         swipeSourceDetector = detector,
         swipeDetector = detector,
+        debugName = "Communal UI",
     ) {
         scene(
             CommunalScenes.Blank,
@@ -314,6 +294,8 @@ fun CommunalContainer(
                         UserActionResult(CommunalScenes.Blank, CommunalTransitionKeys.SwipeUp),
                 ),
         ) {
+            val touchesAllowed by viewModel.touchesAllowed.collectAsStateWithLifecycle()
+
             CommunalScene(
                 backgroundType = backgroundType,
                 colors = colors,
@@ -321,12 +303,13 @@ fun CommunalContainer(
                 ambientStatusBarSection = ambientStatusBarSection,
                 viewModel = viewModel,
             )
+
+            // Touches on the notification shade in blank areas fall through to the glanceable hub.
+            // When the shade is showing, we block all touches in order to prevent this unwanted
+            // behavior.
+            Box(modifier = Modifier.fillMaxSize().allowGestures(touchesAllowed))
         }
     }
-
-    // Touches on the notification shade in blank areas fall through to the glanceable hub. When the
-    // shade is showing, we block all touches in order to prevent this unwanted behavior.
-    Box(modifier = Modifier.fillMaxSize().allowGestures(touchesAllowed))
 }
 
 /** Scene containing the glanceable hub UI. */
@@ -340,11 +323,19 @@ fun ContentScope.CommunalScene(
     modifier: Modifier = Modifier,
 ) {
     val isFocusable by viewModel.isFocusable.collectAsStateWithLifecycle(initialValue = false)
+    val isBlurred by viewModel.isUiBlurred.collectAsStateWithLifecycle()
 
     Box(
         modifier =
             Modifier.element(Communal.Elements.Scrim)
                 .fillMaxSize()
+                .then(
+                    if (isBlurred) {
+                        Modifier.blur("communal") { viewModel.blurRadiusPx }
+                    } else {
+                        Modifier
+                    }
+                )
                 .then(
                     if (isFocusable) {
                         Modifier.focusable()

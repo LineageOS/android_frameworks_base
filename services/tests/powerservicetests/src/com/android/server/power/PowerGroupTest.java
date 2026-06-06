@@ -58,7 +58,6 @@ import android.content.Context;
 import android.hardware.display.DisplayManagerInternal;
 import android.os.PowerManager;
 import android.os.PowerSaveState;
-import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.RequiresFlagsDisabled;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -126,7 +125,6 @@ public class PowerGroupTest {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        when(mFeatureFlags.isPolicyReasonInDisplayPowerRequestEnabled()).thenReturn(true);
         mPowerGroup = new PowerGroup(GROUP_ID, mWakefulnessCallbackMock, mNotifier,
                 mDisplayManagerInternal, WAKEFULNESS_AWAKE, /* ready= */ true,
                 /* supportsSandman= */ true, TIMESTAMP_CREATE, mFeatureFlags,
@@ -315,7 +313,8 @@ public class PowerGroupTest {
                 /* bootCompleted= */ true,
                 /* screenBrightnessBoostInProgress= */ false,
                 /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ false);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
                 mPowerGroup.mDisplayPowerRequest;
         assertThat(displayPowerRequest.policy).isEqualTo(POLICY_DIM);
@@ -334,14 +333,20 @@ public class PowerGroupTest {
     }
 
     @Test
-    public void testWakefulnessReasonInDisplayPowerRequestDisabled_wakefulnessReasonNotPopulated() {
-        when(mFeatureFlags.isPolicyReasonInDisplayPowerRequestEnabled()).thenReturn(false);
+    public void testUpdateWhileAwake_UpdatesDisplayPowerRequest_policyOff() {
+        when(mFeatureFlags.isSeparateTimeoutsFlickerEnabled()).thenReturn(true);
         mPowerGroup.dozeLocked(TIMESTAMP1, UID, GO_TO_SLEEP_REASON_APPLICATION);
-        mPowerGroup.wakeUpLocked(TIMESTAMP2, WAKE_REASON_WAKE_MOTION, "details", UID,
-                /* opPackageName= */ null, /* opUid= */ 0, LATENCY_TRACKER);
 
+        final boolean batterySaverEnabled = true;
+        float brightnessFactor = 0.7f;
+        PowerSaveState powerSaveState = new PowerSaveState.Builder()
+                .setBatterySaverEnabled(batterySaverEnabled)
+                .setBrightnessFactor(brightnessFactor)
+                .build();
+
+        CharSequence tag = "my/tag";
         mPowerGroup.updateLocked(/* screenBrightnessOverride= */ BRIGHTNESS,
-                /* overrideTag= */ "my/tag",
+                /* overrideTag= */ tag,
                 /* useProximitySensor= */ false,
                 /* boostScreenBrightness= */ false,
                 /* dozeScreenStateOverride= */ Display.STATE_ON,
@@ -349,37 +354,29 @@ public class PowerGroupTest {
                 /* dozeScreenBrightness= */ BRIGHTNESS_DOZE,
                 /* useNormalBrightnessForDoze= */ false,
                 /* overrideDrawWakeLock= */ false,
-                new PowerSaveState.Builder().build(),
+                powerSaveState,
                 /* quiescent= */ false,
                 /* dozeAfterScreenOff= */ false,
                 /* bootCompleted= */ true,
                 /* screenBrightnessBoostInProgress= */ false,
                 /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ true);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
                 mPowerGroup.mDisplayPowerRequest;
+        assertThat(displayPowerRequest.policy).isEqualTo(POLICY_OFF);
         assertThat(displayPowerRequest.policyReason).isEqualTo(STATE_REASON_DEFAULT_POLICY);
-
-        mPowerGroup.wakeUpLocked(TIMESTAMP2, WAKE_REASON_PLUGGED_IN, "details", UID,
-                /* opPackageName= */ null, /* opUid= */ 0, LATENCY_TRACKER);
-        mPowerGroup.updateLocked(/* screenBrightnessOverride= */ BRIGHTNESS,
-                /* overrideTag= */ "my/tag",
-                /* useProximitySensor= */ false,
-                /* boostScreenBrightness= */ false,
-                /* dozeScreenStateOverride= */ Display.STATE_ON,
-                /* dozeScreenStateReason= */ Display.STATE_REASON_DEFAULT_POLICY,
-                /* dozeScreenBrightness= */ BRIGHTNESS_DOZE,
-                /* useNormalBrightnessForDoze= */ false,
-                /* overrideDrawWakeLock= */ false,
-                new PowerSaveState.Builder().build(),
-                /* quiescent= */ false,
-                /* dozeAfterScreenOff= */ false,
-                /* bootCompleted= */ true,
-                /* screenBrightnessBoostInProgress= */ false,
-                /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
-        displayPowerRequest = mPowerGroup.mDisplayPowerRequest;
-        assertThat(displayPowerRequest.policyReason).isEqualTo(STATE_REASON_DEFAULT_POLICY);
+        assertThat(displayPowerRequest.screenBrightnessOverride).isWithin(PRECISION).of(BRIGHTNESS);
+        assertThat(displayPowerRequest.screenBrightnessOverrideTag.toString()).isEqualTo(tag);
+        assertThat(displayPowerRequest.useProximitySensor).isEqualTo(false);
+        assertThat(displayPowerRequest.boostScreenBrightness).isEqualTo(false);
+        assertThat(displayPowerRequest.dozeScreenState).isEqualTo(Display.STATE_UNKNOWN);
+        assertThat(displayPowerRequest.dozeScreenBrightness).isEqualTo(
+                PowerManager.BRIGHTNESS_INVALID_FLOAT);
+        assertThat(displayPowerRequest.useNormalBrightnessForDoze).isFalse();
+        assertThat(displayPowerRequest.lowPowerMode).isEqualTo(batterySaverEnabled);
+        assertThat(displayPowerRequest.screenLowPowerBrightnessFactor).isWithin(PRECISION).of(
+                brightnessFactor);
     }
 
     @Test
@@ -410,7 +407,8 @@ public class PowerGroupTest {
                 /* bootCompleted= */ true,
                 /* screenBrightnessBoostInProgress= */ false,
                 /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ false);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
                 mPowerGroup.mDisplayPowerRequest;
         assertThat(displayPowerRequest.policy).isEqualTo(POLICY_DOZE);
@@ -455,7 +453,8 @@ public class PowerGroupTest {
                 /* bootCompleted= */ true,
                 /* screenBrightnessBoostInProgress= */ false,
                 /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ false);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
                 mPowerGroup.mDisplayPowerRequest;
         assertThat(displayPowerRequest.policy).isEqualTo(POLICY_DOZE);
@@ -498,7 +497,8 @@ public class PowerGroupTest {
                 /* bootCompleted= */ true,
                 /* screenBrightnessBoostInProgress= */ false,
                 /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ false);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
                 mPowerGroup.mDisplayPowerRequest;
         assertThat(displayPowerRequest.policy).isEqualTo(POLICY_OFF);
@@ -544,7 +544,8 @@ public class PowerGroupTest {
                 /* bootCompleted= */ true,
                 /* screenBrightnessBoostInProgress= */ false,
                 /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ false);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
                 mPowerGroup.mDisplayPowerRequest;
         assertThat(displayPowerRequest.policy).isEqualTo(POLICY_OFF);
@@ -660,7 +661,8 @@ public class PowerGroupTest {
                 /* bootCompleted= */ true,
                 /* screenBrightnessBoostInProgress= */ false,
                 /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ false);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
                 mPowerGroup.mDisplayPowerRequest;
         assertThat(displayPowerRequest.policy).isEqualTo(POLICY_OFF);
@@ -703,7 +705,8 @@ public class PowerGroupTest {
                 /* bootCompleted= */ true,
                 /* screenBrightnessBoostInProgress= */ false,
                 /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ false);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
                 mPowerGroup.mDisplayPowerRequest;
         assertThat(displayPowerRequest.policy).isEqualTo(POLICY_BRIGHT);
@@ -744,7 +747,8 @@ public class PowerGroupTest {
                 /* bootCompleted= */ false,
                 /* screenBrightnessBoostInProgress= */ false,
                 /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ false);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
                 mPowerGroup.mDisplayPowerRequest;
         assertThat(displayPowerRequest.policy).isEqualTo(POLICY_BRIGHT);
@@ -786,7 +790,8 @@ public class PowerGroupTest {
                 /* bootCompleted= */ true,
                 /* screenBrightnessBoostInProgress= */ false,
                 /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ false);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
                 mPowerGroup.mDisplayPowerRequest;
         assertThat(displayPowerRequest.policy).isEqualTo(POLICY_BRIGHT);
@@ -827,7 +832,8 @@ public class PowerGroupTest {
                 /* bootCompleted= */ true,
                 /* screenBrightnessBoostInProgress= */ true,
                 /* waitForNegativeProximity= */ false,
-                /* brightWhenDozing= */ false);
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ false);
         DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
                 mPowerGroup.mDisplayPowerRequest;
         assertThat(displayPowerRequest.policy).isEqualTo(POLICY_BRIGHT);
@@ -845,6 +851,40 @@ public class PowerGroupTest {
     }
 
     @Test
+    @RequiresFlagsEnabled(android.view.accessibility.Flags.FLAG_FIX_A11Y_LOCK_SCREEN_JANK)
+    public void testUpdateWhileAsleepAccessibility_UpdatesDisplayPowerRequest() {
+        final boolean batterySaverEnabled = false;
+        float brightnessFactor = 0.3f;
+        PowerSaveState powerSaveState = new PowerSaveState.Builder()
+                .setBatterySaverEnabled(batterySaverEnabled)
+                .setBrightnessFactor(brightnessFactor)
+                .build();
+        mPowerGroup.sleepLocked(TIMESTAMP1, UID, PowerManager.GO_TO_SLEEP_REASON_ACCESSIBILITY);
+        assertThat(mPowerGroup.getWakefulnessLocked()).isEqualTo(WAKEFULNESS_ASLEEP);
+        mPowerGroup.updateLocked(/* screenBrightnessOverride= */ BRIGHTNESS,
+                /* overrideTag= */ null,
+                /* useProximitySensor= */ true,
+                /* boostScreenBrightness= */ true,
+                /* dozeScreenStateOverride= */ Display.STATE_ON,
+                /* dozeScreenStateReason= */ Display.STATE_REASON_DEFAULT_POLICY,
+                /* dozeScreenBrightness= */ BRIGHTNESS_DOZE,
+                /* useNormalBrightnessForDoze= */ false,
+                /* overrideDrawWakeLock= */ false,
+                powerSaveState,
+                /* quiescent= */ false,
+                /* dozeAfterScreenOff= */ false,
+                /* bootCompleted= */ true,
+                /* screenBrightnessBoostInProgress= */ false,
+                /* waitForNegativeProximity= */ false,
+                /* brightWhenDozing= */ false,
+                /* allAdjacentGroupsAreNonInteractive= */ false);
+        DisplayManagerInternal.DisplayPowerRequest displayPowerRequest =
+                mPowerGroup.mDisplayPowerRequest;
+        assertThat(displayPowerRequest.policy).isEqualTo(POLICY_OFF);
+        assertThat(displayPowerRequest.policyReason).isEqualTo(Display.STATE_REASON_ACCESSIBILITY);
+    }
+
+    @Test
     public void testTimeoutsOverride_defaultGroup_noOverride() {
         assertThat(mPowerGroup.getScreenDimDurationOverrideLocked(DEFAULT_TIMEOUT))
                 .isEqualTo(DEFAULT_TIMEOUT);
@@ -852,7 +892,6 @@ public class PowerGroupTest {
                 .isEqualTo(DEFAULT_TIMEOUT);
     }
 
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
     @Test
     public void testTimeoutsOverride_noVdm_noOverride() {
         LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
@@ -881,7 +920,6 @@ public class PowerGroupTest {
         assertFalse(mPowerGroup.isDefaultGroupAdjacent());
     }
 
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
     @Test
     public void testTimeoutsOverride_notValidVirtualDeviceId_noOverride() {
         LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
@@ -905,7 +943,6 @@ public class PowerGroupTest {
                 .isEqualTo(DEFAULT_TIMEOUT);
     }
 
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
     @Test
     public void testTimeoutsOverride_validVirtualDeviceId_timeoutsAreOverridden() {
         LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);
@@ -936,7 +973,6 @@ public class PowerGroupTest {
                 .isEqualTo(screenOffTimeoutOverride);
     }
 
-    @EnableFlags(android.companion.virtualdevice.flags.Flags.FLAG_DEVICE_AWARE_DISPLAY_POWER)
     @Test
     public void testTimeoutsOverrides_dimDurationIsCapped() {
         LocalServices.removeServiceForTest(VirtualDeviceManagerInternal.class);

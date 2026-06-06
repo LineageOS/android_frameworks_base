@@ -188,9 +188,13 @@ final class PooledLambdaImpl<R> extends OmniFunction<Object,
                             LambdaType.decodeArgCount(getFlags(MASK_EXPOSED_AS)))
                     + ")");
         }
+
+        // Use boolean to chain side-effects` to avoid varargs array overhead.
+        @SuppressWarnings("unused")
         final boolean notUsed = fillInArg(a1) && fillInArg(a2) && fillInArg(a3) && fillInArg(a4)
                 && fillInArg(a5) && fillInArg(a6) && fillInArg(a7) && fillInArg(a8)
                 && fillInArg(a9) && fillInArg(a10) && fillInArg(a11);
+
         int argCount = LambdaType.decodeArgCount(getFlags(MASK_FUNC_TYPE));
         if (argCount != LambdaType.MASK_ARG_COUNT) {
             for (int i = 0; i < argCount; i++) {

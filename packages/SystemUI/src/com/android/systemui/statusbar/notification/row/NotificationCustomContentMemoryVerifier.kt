@@ -28,6 +28,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.traceSection
+import com.android.systemui.compat.NotificationCustomContentCompat
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 
 /** Checks whether Notifications with Custom content views conform to configured memory limits. */
@@ -81,10 +82,10 @@ object NotificationCustomContentMemoryVerifier {
             } else {
                 Log.w(
                     NOTIFICATION_SERVICE_TAG,
-                    "RemoteViews too large on pkg: ${entry.sbn.packageName} " +
+                    "RemoteViews too large on pkg: ${entry.sbn.packageName} ($memorySize bytes)" +
                         "tag: ${entry.sbn.tag} id: ${entry.sbn.id} " +
                         "this WILL notification WILL be dropped when targetSdk " +
-                        "is set to ${Build.VERSION_CODES.BAKLAVA}!",
+                        "is set to ${Build.VERSION_CODES.CINNAMON_BUN}!",
                 )
             }
 
@@ -151,7 +152,7 @@ object NotificationCustomContentMemoryVerifier {
                 computeDrawableSize(drawable.foreground) +
                     computeDrawableSize(drawable.background) +
                     computeDrawableSize(drawable.monochrome)
-            is BitmapDrawable -> drawable.bitmap.allocationByteCount
+            is BitmapDrawable -> drawable?.bitmap?.allocationByteCount ?: 0 // CAN be null in prod.
             // People can sneak large drawables into those custom memory views via resources -
             // we use the intrisic size as a proxy for how much memory rendering those will
             // take.

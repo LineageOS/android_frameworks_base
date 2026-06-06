@@ -20,6 +20,7 @@ import static android.hardware.soundtrigger.SoundTrigger.STATUS_ERROR;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -69,7 +70,6 @@ import java.util.concurrent.Executor;
  *
  * If no ST module is available, {@link getModuleProperties()} will return {@code null}, and all
  * other methods will throw {@link IllegalStateException}.
- * @hide
  */
 @SystemApi
 @SystemService(Context.SOUND_TRIGGER_SERVICE)
@@ -86,9 +86,7 @@ public final class SoundTriggerManager {
     // the createSoundTriggerDetector() call.
     private final HashMap<UUID, SoundTriggerDetector> mReceiverInstanceMap = new HashMap<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     public SoundTriggerManager(Context context, ISoundTriggerService soundTriggerService) {
         if (DBG) {
             Slog.i(TAG, "SoundTriggerManager created.");
@@ -130,7 +128,6 @@ public final class SoundTriggerManager {
      *
      * @param moduleProperties - Properties representing the module to attach to
      * @return - A new {@link SoundTriggerManager} which interfaces with the test module.
-     * @hide
      */
     @TestApi
     @SuppressLint("ManagerLookup")
@@ -145,7 +142,6 @@ public final class SoundTriggerManager {
      * which is available for instrumentation through {@link attachInstrumentation}.
      *
      * @return - A new {@link SoundTriggerManager} which interfaces with the test module.
-     * @hide
      */
     @TestApi
     @SuppressLint("ManagerLookup")
@@ -190,7 +186,6 @@ public final class SoundTriggerManager {
      * Enumerate the available ST modules. Use {@link createManagerForModule(ModuleProperties)} to
      * receive a {@link SoundTriggerManager} attached to a specified ST module.
      * @return - List of available ST modules to attach to.
-     * @hide
      */
     @TestApi
     public static @NonNull List<ModuleProperties> listModuleProperties() {
@@ -323,9 +318,7 @@ public final class SoundTriggerManager {
 
         private SoundTrigger.GenericSoundModel mGenericSoundModel;
 
-        /**
-         * @hide
-         */
+        @Hide
         Model(SoundTrigger.GenericSoundModel soundTriggerModel) {
             mGenericSoundModel = soundTriggerModel;
         }
@@ -401,9 +394,7 @@ public final class SoundTriggerManager {
             return mGenericSoundModel.getData();
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         SoundTrigger.GenericSoundModel getGenericSoundModel() {
             return mGenericSoundModel;
         }
@@ -411,7 +402,6 @@ public final class SoundTriggerManager {
         /**
          * Return a {@link SoundTrigger.SoundModel} view of the model for
          * test purposes.
-         * @hide
          */
         @TestApi
         public @NonNull SoundTrigger.SoundModel getSoundModel() {
@@ -423,44 +413,50 @@ public final class SoundTriggerManager {
 
     /**
      * Default message type.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MESSAGE_TYPE_UNKNOWN = -1;
+
     /**
      * Contents of EXTRA_MESSAGE_TYPE extra for a RecognitionEvent.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MESSAGE_TYPE_RECOGNITION_EVENT = 0;
+
     /**
      * Contents of EXTRA_MESSAGE_TYPE extra for recognition error events.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MESSAGE_TYPE_RECOGNITION_ERROR = 1;
+
     /**
      * Contents of EXTRA_MESSAGE_TYPE extra for a recognition paused events.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MESSAGE_TYPE_RECOGNITION_PAUSED = 2;
+
     /**
      * Contents of EXTRA_MESSAGE_TYPE extra for recognition resumed events.
-     * @hide
      */
+    @Hide
     public static final int FLAG_MESSAGE_TYPE_RECOGNITION_RESUMED = 3;
 
     /**
      * Extra key in the intent for the type of the message.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_MESSAGE_TYPE = "android.media.soundtrigger.MESSAGE_TYPE";
+
     /**
      * Extra key in the intent that holds the RecognitionEvent parcelable.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_RECOGNITION_EVENT = "android.media.soundtrigger.RECOGNITION_EVENT";
+
     /**
      * Extra key in the intent that holds the status in an error message.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_STATUS = "android.media.soundtrigger.STATUS";
 
     /**
@@ -757,7 +753,6 @@ public final class SoundTriggerManager {
      * @param executor - Executor to dispatch global callbacks on
      * @param callback - Callback for unsessioned events received by the fake STHAL
      * @return - A {@link SoundTriggerInstrumentation} for observation/injection.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.MANAGE_SOUND_TRIGGER)

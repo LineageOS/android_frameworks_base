@@ -16,16 +16,23 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public final class BooleanPolicyValue extends PolicyValue<Boolean> {
+
+    /**
+     * Creates a BooleanPolicyValue unless the input is false, in which case
+     * this method returns null.
+     */
+    public static @Nullable BooleanPolicyValue createIfNotFalse(boolean value) {
+        return (value == false) ? null : new BooleanPolicyValue(true);
+    }
 
     public BooleanPolicyValue(boolean value) {
         super(value);

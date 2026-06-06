@@ -1746,24 +1746,22 @@ public final class DataManagerTest {
                     /* explanation= */ null,
                     /* overrideGroupKey= */ null,
                     mParentNotificationChannel,
-                    /* overridePeople= */ null,
                     /* snoozeCriteria= */ null,
                     /* showBadge= */ true,
                     /* userSentiment= */ 0,
                     /* hidden= */ false,
                     /* lastAudiblyAlertedMs= */ -1,
-                    /* noisy= */ false,
                     /* smartActions= */ null,
                     /* smartReplies= */ null,
                     /* canBubble= */ false,
                     /* isTextChanged= */ false,
                     /* isConversation= */ false,
                     /* shortcutInfo= */ null,
-                    /* rankingAdjustment= */ 0,
                     /* isBubble= */ false,
                     /* proposedImportance= */ 0,
                     /* sensitiveContent= */ false,
-                    /* summarization = */ null
+                    /* summarization = */ null,
+                    /* highestPriorityMatchingRule = */ 0
             );
             return true;
         }).when(mRankingMap).getRanking(eq(key),
@@ -1791,24 +1789,22 @@ public final class DataManagerTest {
                     /* explanation= */ null,
                     /* overrideGroupKey= */ null,
                     mNotificationChannel,
-                    /* overridePeople= */ null,
                     /* snoozeCriteria= */ null,
                     /* showBadge= */ true,
                     /* userSentiment= */ 0,
                     /* hidden= */ false,
                     /* lastAudiblyAlertedMs= */ -1,
-                    /* noisy= */ false,
                     /* smartActions= */ null,
                     /* smartReplies= */ null,
                     /* canBubble= */ false,
                     /* isTextChanged= */ false,
                     /* isConversation= */ false,
                     /* shortcutInfo= */ null,
-                    /* rankingAdjustment= */ 0,
                     /* isBubble= */ false,
                     /* proposedImportance= */ 0,
                     /* sensitiveContent= */ false,
-                    /* summarization = */ null
+                    /* summarization = */ null,
+                    /* highestPriorityMatchingRule = */ 0
             );
             return true;
         }).when(mRankingMap).getRanking(eq(CUSTOM_KEY),

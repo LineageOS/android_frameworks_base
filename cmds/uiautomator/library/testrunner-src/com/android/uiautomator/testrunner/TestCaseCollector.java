@@ -16,6 +16,8 @@
 
 package com.android.uiautomator.testrunner;
 
+import android.annotation.Hide;
+
 import junit.framework.TestCase;
 
 import java.lang.reflect.Method;
@@ -25,9 +27,8 @@ import java.util.List;
 
 /**
  * A convenient class that encapsulates functions for adding test classes
- *
- * @hide
  */
+@Hide
 public class TestCaseCollector {
 
     private ClassLoader mClassLoader;

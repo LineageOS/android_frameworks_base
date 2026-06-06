@@ -19,7 +19,6 @@ package com.android.systemui.keyguard.domain.interactor
 import android.animation.ValueAnimator
 import android.util.Log
 import com.android.app.tracing.coroutines.launchTraced as launch
-import com.android.systemui.Flags
 import com.android.systemui.bouncer.domain.interactor.PrimaryBouncerInteractor
 import com.android.systemui.communal.domain.interactor.CommunalInteractor
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
@@ -28,14 +27,12 @@ import com.android.systemui.communal.shared.model.CommunalScenes
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.keyguard.KeyguardWmStateRefactor
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository
 import com.android.systemui.keyguard.shared.model.Edge
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.power.domain.interactor.PowerInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.util.kotlin.Utils.Companion.sample as sampleCombine
 import com.android.wm.shell.shared.animation.Interpolators
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -115,20 +112,20 @@ constructor(
                 // This should eventually be removed in favor of
                 // [KeyguardTransitionInteractor#startDismissKeyguardTransition]
                 .onEach { delay(150L) }
-                .sampleCombine(
-                    keyguardInteractor.primaryBouncerShowing,
-                    powerInteractor.isAwake,
-                    keyguardInteractor.isAodAvailable,
-                    communalSceneInteractor.isIdleOnCommunal,
-                    keyguardInteractor.isDreaming,
-                    keyguardInteractor.isKeyguardOccluded,
-                )
-                .filterRelevantKeyguardStateAnd {
-                    (isAlternateBouncerShowing, isPrimaryBouncerShowing, _, _, _, _) ->
-                    !isAlternateBouncerShowing && !isPrimaryBouncerShowing
-                }
-                .collect { (_, _, isAwake, isAodAvailable, isIdleOnCommunal, isDreaming, isOccluded)
-                    ->
+                .filterRelevantKeyguardState()
+                .collect { isAlternateBouncerShowing ->
+                    if (
+                        isAlternateBouncerShowing || keyguardInteractor.primaryBouncerShowing.value
+                    ) {
+                        return@collect
+                    }
+
+                    val isDreaming = keyguardInteractor.isDreamingNotDozing.value
+                    val isOccluded = keyguardInteractor.isKeyguardOccluded.value
+                    val isIdleOnCommunal = communalSceneInteractor.isIdleOnCommunal.value
+                    val isAodAvailable = keyguardInteractor.isAodAvailable.value
+                    val isAwake = powerInteractor.detailedWakefulness.value.isAwake()
+
                     // When unlocking over glanceable hub to enter edit mode, transitioning directly
                     // to GONE prevents the lockscreen flash. Let listenForAlternateBouncerToGone
                     // handle it.
@@ -146,8 +143,10 @@ constructor(
                                 if (SceneContainerFlag.isEnabled) return@collect
                                 KeyguardState.GLANCEABLE_HUB
                             } else if (isOccluded && !isDreaming) {
+                                if (SceneContainerFlag.isEnabled) return@collect
                                 KeyguardState.OCCLUDED
                             } else if (isDreaming) {
+                                if (SceneContainerFlag.isEnabled) return@collect
                                 KeyguardState.DREAMING
                             } else if (hubV2 && isIdleOnCommunal) {
                                 if (SceneContainerFlag.isEnabled) return@collect
@@ -174,11 +173,6 @@ constructor(
 
     private fun listenForAlternateBouncerToGone() {
         if (SceneContainerFlag.isEnabled) return
-        if (KeyguardWmStateRefactor.isEnabled) {
-            // Handled via #dismissAlternateBouncer.
-            return
-        }
-
         scope.launch {
             merge(
                     keyguardInteractor.isKeyguardGoingAway.filter { it }.map {}, // map to Unit
@@ -195,7 +189,7 @@ constructor(
                 .filterRelevantKeyguardState()
                 .collect {
                     val editModeState = communalSceneInteractor.editModeState.value
-                    if (Flags.hubEditModeTransition() && editModeState != null) {
+                    if (editModeState != null) {
                         Log.i(
                             TAG,
                             "Ignoring isKeyguardGoingAway due to editModeState: $editModeState",
@@ -239,6 +233,7 @@ constructor(
     }
 
     fun dismissAlternateBouncer() {
+        if (SceneContainerFlag.isEnabled) return
         scope.launch { startTransitionTo(KeyguardState.GONE) }
     }
 
@@ -251,5 +246,6 @@ constructor(
         val TO_LOCKSCREEN_DURATION = 300.milliseconds
         val TO_OCCLUDED_DURATION = TRANSITION_DURATION_MS
         val TO_PRIMARY_BOUNCER_DURATION = TRANSITION_DURATION_MS
+        val TO_DREAMING_DURATION = TRANSITION_DURATION_MS
     }
 }

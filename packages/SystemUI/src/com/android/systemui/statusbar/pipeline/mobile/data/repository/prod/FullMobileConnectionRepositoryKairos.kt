@@ -18,14 +18,11 @@ package com.android.systemui.statusbar.pipeline.mobile.data.repository.prod
 
 import android.util.IndentingPrintWriter
 import androidx.annotation.VisibleForTesting
-import com.android.systemui.KairosBuilder
 import com.android.systemui.kairos.BuildSpec
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.State
 import com.android.systemui.kairos.combine
 import com.android.systemui.kairos.flatMap
 import com.android.systemui.kairos.util.nameTag
-import com.android.systemui.kairosBuilder
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
@@ -33,6 +30,7 @@ import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameMode
 import com.android.systemui.statusbar.pipeline.mobile.data.model.ResolvedNetworkType
 import com.android.systemui.statusbar.pipeline.mobile.data.repository.MobileConnectionRepositoryKairos
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
+import com.android.systemui.util.lifecycle.kairos.BaseKairosActivatableWithBuilder
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -46,7 +44,6 @@ import java.io.PrintWriter
  * switches between the two types of connections based on whether the connection is currently
  * carrier merged.
  */
-@ExperimentalKairosApi
 class FullMobileConnectionRepositoryKairos
 @AssistedInject
 constructor(
@@ -55,12 +52,12 @@ constructor(
     @Assisted private val mobileRepo: MobileConnectionRepositoryKairos,
     @Assisted private val carrierMergedRepoSpec: BuildSpec<MobileConnectionRepositoryKairos>,
     @Assisted private val isCarrierMerged: State<Boolean>,
-) : MobileConnectionRepositoryKairos, KairosBuilder by kairosBuilder() {
+) : MobileConnectionRepositoryKairos, BaseKairosActivatableWithBuilder() {
 
     private var dumpCache: DumpCache? = null
 
     init {
-        onActivated {
+        builder.onActivated {
             logDiffsForTable(
                 name =
                     nameTag {
@@ -83,17 +80,18 @@ constructor(
     }
 
     @VisibleForTesting
-    val activeRepo: State<MobileConnectionRepositoryKairos> = buildState {
-        isCarrierMerged.mapLatestBuild(
-            nameTag { "FullMobileConnectionRepositoryKairos(subId=$subId).activeRepo" }
-        ) { merged ->
-            if (merged) {
-                carrierMergedRepoSpec.applySpec()
-            } else {
-                mobileRepo
+    val activeRepo: State<MobileConnectionRepositoryKairos> =
+        builder.buildState {
+            isCarrierMerged.mapLatestBuild(
+                nameTag { "FullMobileConnectionRepositoryKairos(subId=$subId).activeRepo" }
+            ) { merged ->
+                if (merged) {
+                    carrierMergedRepoSpec.applySpec()
+                } else {
+                    mobileRepo
+                }
             }
         }
-    }
 
     override val carrierId: State<Int> = activeRepo.flatMap { it.carrierId }
 
@@ -103,7 +101,7 @@ constructor(
         activeRepo
             .flatMap { it.isEmergencyOnly }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         nameTag {
                             "FullMobileConnectionRepositoryKairos(subId=$subId).isEmergencyOnly"
@@ -119,7 +117,7 @@ constructor(
         activeRepo
             .flatMap { it.isRoaming }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         nameTag { "FullMobileConnectionRepositoryKairos(subId=$subId).isRoaming" },
                         it,
@@ -133,7 +131,7 @@ constructor(
         activeRepo
             .flatMap { it.operatorAlphaShort }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -150,7 +148,7 @@ constructor(
         activeRepo
             .flatMap { it.isInService }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -167,7 +165,7 @@ constructor(
         activeRepo
             .flatMap { it.isNonTerrestrial }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -184,7 +182,7 @@ constructor(
         activeRepo
             .flatMap { it.isGsm }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag { "FullMobileConnectionRepositoryKairos(subId=$subId).isGsm" },
@@ -199,7 +197,7 @@ constructor(
         activeRepo
             .flatMap { it.cdmaLevel }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -216,7 +214,7 @@ constructor(
         activeRepo
             .flatMap { it.primaryLevel }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -233,7 +231,7 @@ constructor(
         activeRepo
             .flatMap { it.satelliteLevel }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -250,7 +248,7 @@ constructor(
         activeRepo
             .flatMap { it.dataConnectionState }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -267,7 +265,7 @@ constructor(
         activeRepo
             .flatMap { it.dataActivityDirection }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -284,7 +282,7 @@ constructor(
         activeRepo
             .flatMap { it.carrierNetworkChangeActive }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -301,7 +299,7 @@ constructor(
         activeRepo
             .flatMap { it.resolvedNetworkType }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -318,7 +316,7 @@ constructor(
         activeRepo
             .flatMap { it.dataEnabled }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -339,7 +337,7 @@ constructor(
         activeRepo
             .flatMap { it.inflateSignalStrength }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -356,7 +354,7 @@ constructor(
         activeRepo
             .flatMap { it.allowNetworkSliceIndicator }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -375,7 +373,7 @@ constructor(
         activeRepo
             .flatMap { it.networkName }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -392,7 +390,7 @@ constructor(
         activeRepo
             .flatMap { it.carrierName }
             .also {
-                onActivated {
+                builder.onActivated {
                     logDiffsForTable(
                         name =
                             nameTag {
@@ -409,7 +407,21 @@ constructor(
         activeRepo.flatMap { it.isAllowedDuringAirplaneMode }
 
     override val hasPrioritizedNetworkCapabilities: State<Boolean> =
-        activeRepo.flatMap { it.hasPrioritizedNetworkCapabilities }
+        activeRepo
+            .flatMap { it.hasPrioritizedNetworkCapabilities }
+            .also {
+                builder.onActivated {
+                    logDiffsForTable(
+                        name =
+                            nameTag {
+                                "FullMobileConnectionRepositoryKairos(subId=$subId).prioritized"
+                            },
+                        booleanState = it,
+                        tableLogBuffer = tableLogBuffer,
+                        columnName = COL_PRIORITIZED_CAPS,
+                    )
+                }
+            }
 
     override val isInEcmMode: State<Boolean> = activeRepo.flatMap { it.isInEcmMode }
 
@@ -461,6 +473,7 @@ constructor(
         const val COL_IS_IN_SERVICE = "isInService"
         const val COL_OPERATOR = "operatorName"
         const val COL_PRIMARY_LEVEL = "primaryLevel"
+        const val COL_PRIORITIZED_CAPS = "prioritized"
         const val COL_SATELLITE_LEVEL = "satelliteLevel"
         const val COL_ROAMING = "roaming"
     }

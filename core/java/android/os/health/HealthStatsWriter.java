@@ -21,16 +21,12 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.ArrayMap;
 
-import java.util.Map;
-
 /**
  * Class to write the health stats data into a parcel, so it can then be
  * retrieved via a {@link HealthStats} object.
  *
  * There is an attempt to keep this class as low overhead as possible, for
  * example storing an int[] and a long[] instead of a TimerStat[].
- *
- * @hide
  */
 @TestApi
 public class HealthStatsWriter {
@@ -237,7 +233,7 @@ public class HealthStatsWriter {
     /**
      * Count how many of the fields have been set.
      */
-    private static <T extends Object> int countObjectArray(T[] fields) {
+    private static <T> int countObjectArray(T[] fields) {
         int count = 0;
         final int N = fields.length;
         for (int i=0; i<N; i++) {

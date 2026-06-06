@@ -17,10 +17,13 @@
 package com.android.systemui.statusbar.layout.ui.viewmodel
 
 import android.graphics.Rect
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.view.View
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
+import com.android.systemui.clock.ClockModernization
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
@@ -125,6 +128,7 @@ class StatusBarBoundsViewModelTest : SysuiTestCase() {
         }
 
     @Test
+    @DisableFlags(ClockModernization.FLAG_NAME)
     fun clockBounds_getsUpdatedWhenClockBoundsChanged() =
         kosmos.runTest {
             val firstRect = Rect(1, 2, 3, 4)
@@ -141,16 +145,17 @@ class StatusBarBoundsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun dateBounds_getsUpdatedWhenUpdateDateBoundsCalled() =
+    @EnableFlags(ClockModernization.FLAG_NAME)
+    fun composeClockBounds_getsUpdatedWhenUpdateComposeClockBoundsCalled() =
         kosmos.runTest {
             val firstRect = Rect(1, 2, 3, 4)
-            underTest.updateDateBounds(firstRect)
+            underTest.updateComposeClockBounds(firstRect)
 
-            assertThat(underTest.dateBounds).isEqualTo(firstRect)
+            assertThat(underTest.clockBounds).isEqualTo(firstRect)
 
             val newRect = Rect(5, 6, 7, 8)
-            underTest.updateDateBounds(newRect)
+            underTest.updateComposeClockBounds(newRect)
 
-            assertThat(underTest.dateBounds).isEqualTo(newRect)
+            assertThat(underTest.clockBounds).isEqualTo(newRect)
         }
 }

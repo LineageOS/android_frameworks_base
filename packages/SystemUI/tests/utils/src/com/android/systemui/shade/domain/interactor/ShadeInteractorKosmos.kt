@@ -26,7 +26,6 @@ import com.android.systemui.power.domain.interactor.powerInteractor
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.shade.ShadeModule
 import com.android.systemui.shade.data.repository.shadeRepository
-import com.android.systemui.statusbar.disableflags.domain.interactor.disableFlagsInteractor
 import com.android.systemui.statusbar.phone.dozeParameters
 import com.android.systemui.statusbar.policy.data.repository.userSetupRepository
 import com.android.systemui.statusbar.policy.domain.interactor.deviceProvisioningInteractor
@@ -45,6 +44,7 @@ val Kosmos.shadeInteractorSceneContainerImpl by
             scope = applicationCoroutineScope,
             sceneInteractor = sceneInteractor,
             shadeModeInteractor = shadeModeInteractor,
+            shadeRepository = shadeRepository,
         )
     }
 val Kosmos.shadeInteractorLegacyImpl by
@@ -52,6 +52,8 @@ val Kosmos.shadeInteractorLegacyImpl by
         ShadeInteractorLegacyImpl(
             scope = applicationCoroutineScope,
             keyguardRepository = keyguardRepository,
+            keyguardTransitionInteractor = keyguardTransitionInteractor,
+            shadeModeInteractor = shadeModeInteractor,
             repository = shadeRepository,
         )
     }
@@ -61,7 +63,6 @@ val Kosmos.shadeInteractorImpl by
         ShadeInteractorImpl(
             scope = applicationCoroutineScope,
             deviceProvisioningInteractor = deviceProvisioningInteractor,
-            disableFlagsInteractor = disableFlagsInteractor,
             dozeParams = dozeParameters,
             keyguardRepository = fakeKeyguardRepository,
             keyguardTransitionInteractor = keyguardTransitionInteractor,
@@ -69,6 +70,8 @@ val Kosmos.shadeInteractorImpl by
             userSetupRepository = userSetupRepository,
             userSwitcherInteractor = userSwitcherInteractor,
             baseShadeInteractor = baseShadeInteractor,
+            sceneInteractor = sceneInteractor,
+            shadeStatusBarComponentsInteractor = shadeStatusBarComponentsInteractor,
         )
     }
 var Kosmos.notificationElement: NotificationShadeElement by
@@ -86,4 +89,3 @@ val Kosmos.shadeExpandedStateInteractor by
             qsElement,
         )
     }
-val Kosmos.fakeShadeExpandedStateInteractor by Kosmos.Fixture { FakeShadeExpandedStateInteractor() }

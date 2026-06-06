@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.params;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Log;
@@ -24,9 +25,8 @@ import android.util.Log;
  * A class for describing the vendor tag cache declared by a camera HAL module.
  * Generally only used by the native side of
  * android.hardware.camera2.impl.CameraMetadataNative
- *
- * @hide
  */
+@Hide
 public final class VendorTagDescriptorCache implements Parcelable {
 
     private VendorTagDescriptorCache(Parcel source) {

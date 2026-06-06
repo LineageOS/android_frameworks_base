@@ -21,8 +21,6 @@ import android.annotation.SystemApi;
 
 /**
  * Filter event sent from {@link Filter} objects with download type.
- *
- * @hide
  */
 @SystemApi
 public class DownloadEvent extends FilterEvent {

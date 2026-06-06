@@ -15,12 +15,13 @@
  */
 
 package android.widget;
+import android.annotation.Hide;
+
 
 /**
  * Flags in the {@link android.provider.DeviceConfig#NAMESPACE_WIDGET "widget" namespace}.
- *
- * @hide
  */
+@Hide
 public final class WidgetFlags {
 
     /**

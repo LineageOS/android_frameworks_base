@@ -1,5 +1,6 @@
 package com.android.systemui.statusbar.gesture
 
+import android.content.Context
 import android.testing.TestableLooper
 import android.view.InputEvent
 import android.view.MotionEvent
@@ -8,6 +9,7 @@ import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.settings.FakeDisplayTracker
 import com.google.common.truth.Truth.assertThat
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -23,7 +25,14 @@ class GenericGestureDetectorTest : SysuiTestCase() {
     @Before
     fun setUp() {
         displayTracker = FakeDisplayTracker(mContext)
-        gestureDetector = TestGestureDetector()
+        gestureDetector = TestGestureDetector(mContext)
+    }
+
+    @After
+    fun tearDown() {
+        // This is necessary to ensure the InputEventReceiver is properly disposed
+        // prior to garbage collection. Otherwise, this will cause a native crash.
+        gestureDetector.stopGestureListening()
     }
 
     @Test
@@ -105,8 +114,8 @@ class GenericGestureDetectorTest : SysuiTestCase() {
         assertThat(oldCallbackNotified).isFalse()
     }
 
-    inner class TestGestureDetector :
-        GenericGestureDetector("fakeTag", displayTracker.defaultDisplayId) {
+    inner class TestGestureDetector(context: Context) :
+        GenericGestureDetector("fakeTag", displayTracker.defaultDisplayId, context) {
         var isGestureListening = false
 
         override fun onInputEvent(ev: InputEvent) {

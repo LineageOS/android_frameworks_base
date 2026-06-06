@@ -19,12 +19,14 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import com.android.internal.accessibility.common.ShortcutConstants
 import com.android.internal.jank.InteractionJankMonitor
 import com.android.internal.logging.MetricsLogger
 import com.android.systemui.accessibility.fontscaling.FontScalingDialogDelegate
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
+import com.android.systemui.animation.TransitionAnimator
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.plugins.ActivityStarter
@@ -91,8 +93,17 @@ constructor(
                             INTERACTION_JANK_TAG,
                         )
                     )
-                controller?.let { dialogTransitionAnimator.show(dialog, controller) }
-                    ?: dialog.show()
+                controller?.let {
+                    if (TransitionAnimator.dynamicTargetResolutionEnabled()) {
+                        dialogTransitionAnimator.show(
+                            dialog,
+                            expandable::dialogTransitionController,
+                            it.cuj,
+                        )
+                    } else {
+                        dialogTransitionAnimator.show(dialog, it)
+                    }
+                } ?: dialog.show()
             } else {
                 dialog.show()
             }
@@ -128,7 +139,7 @@ constructor(
     }
 
     companion object {
-        const val TILE_SPEC = "font_scaling"
+        const val TILE_SPEC = ShortcutConstants.TILE_SPEC_FONT_SCALING
         private const val INTERACTION_JANK_TAG = "font_scaling"
     }
 }

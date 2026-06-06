@@ -25,6 +25,7 @@ java_defaults {
     name: "SystemUI_pod_defaults_api",
     libs: [
         "jsr330",
+        "kotlin-stdlib",
     ],
     lint: {
         extra_check_modules: ["SystemUILintChecker"],
@@ -34,6 +35,7 @@ java_defaults {
         "-Xexplicit-api=strict",
         "-Xjvm-default=all",
     ],
+    strict_deps: "error",
     visibility: ["//visibility:public"],
     defaults_visibility: [":__subpackages__"],
 }
@@ -43,6 +45,7 @@ java_defaults {
     libs: [
         "dagger2",
         "jsr330",
+        "kotlin-stdlib",
     ],
     lint: {
         extra_check_modules: ["SystemUILintChecker"],
@@ -56,44 +59,80 @@ java_defaults {
         // Needed so that @Provides methods in Dagger are correctly generated.
         "dagger2-compiler",
     ],
+    strict_deps: "error",
     // TODO(b/423659894): Once SysUI stands up its Dagger graph in its own build target, this
     // visibility should be updated to just that build target.
     visibility: ["//frameworks/base/packages/SystemUI:__subpackages__"],
     defaults_visibility: [":__subpackages__"],
 }
 
-// Have all pod APIs in the same java_library so that new pods don't need to modify
-// packages/SystemUI/Android.bp.
+// TODO(b/470271435): Find a better home for this pod.
 java_library {
-    name: "com.android.systemui.pods-api-aosp-handheld",
-    static_libs: [
-        "com.android.systemui.dagger-api",
-        "com.android.systemui.log-api",
-        "com.android.systemui.log.table-api",
-        "com.android.systemui.retail.data-api",
-        "com.android.systemui.retail.domain-api",
-        "com.android.systemui.rotation-api",
-        "com.android.systemui.statusbar.pipeline.airplane.data.repository-api",
-        "com.android.systemui.statusbar.pipeline.airplane.shared-api",
-        "com.android.systemui.util.kotlin",
-        "com.android.systemui.util.settings-api",
-        "com.android.systemui.util.time-api",
+    name: "com.android.systemui-api",
+    srcs: [
+        "src/api/**/*.kt",
     ],
+    static_libs: [
+        "androidx.annotation_annotation",
+        "SystemUILogLib",
+    ],
+    defaults: [
+        "SystemUI_pod_defaults_api",
+    ],
+}
+
+sysui_pod_test_libs = [
+    "com.android.systemui.agenticon.ui_testlib",
+    "com.android.systemui.agenticon_testlib",
+    "com.android.systemui.brightness_testlib",
+    "com.android.systemui.dump_testlib",
+    "com.android.systemui.graphics_testlib",
+    "com.android.systemui.headline.ui_testlib",
+    "com.android.systemui.notifications.content.icon_testlib",
+    "com.android.systemui.notifications.content.ui_testlib",
+    "com.android.systemui.notifications.data_testlib",
+    "com.android.systemui.notifications.intelligence.rules_testlib",
+    "com.android.systemui.notifications.intelligence.rules.ui_testlib",
+    "com.android.systemui.notifications.visualalerts.briefs.domain_testlib",
+    "com.android.systemui.qs.panels.ui_testlib",
+    "com.android.systemui.retail_testlib",
+    "com.android.systemui.statusbar.chips.ui_testlib",
+    "com.android.systemui.statusbar.commandline_testlib",
+    "com.android.systemui.user.domain_testlib",
+]
+
+java_library {
+    name: "SystemUI_pod_tests",
+
+    static_libs: sysui_pod_test_libs,
+    exported_static_libs: sysui_pod_test_libs,
+
     visibility: ["//frameworks/base/packages/SystemUI:__pkg__"],
 }
 
-// Have all pod impls in the same java_library so that new pods don't need to modify
-// packages/SystemUI/Android.bp.
-java_library {
-    name: "com.android.systemui.pods-impl-aosp-handheld",
-    static_libs: [
-        "com.android.systemui.pods-api-aosp-handheld",
-        "com.android.systemui.notifications.ui.composable",
-        "com.android.systemui.retail-impl",
-        "com.android.systemui.rotation-impl",
-        "com.android.systemui.statusbar.pipeline.airplane.data.repository-impl",
-        "com.android.systemui.statusbar.pipeline.airplane.shared-impl",
-        "com.android.systemui.util.time-impl",
+filegroup {
+    name: "SystemUI_pod_fixtureFiles",
+
+    srcs: [
+        "testFixtures/**/*.java",
+        "testFixtures/**/*.kt",
+        // go/keep-sorted start
+        ":com.android.systemui.agenticon.ui_fixtureFiles",
+        ":com.android.systemui.agenticon_fixtureFiles",
+        ":com.android.systemui.brightness_fixtureFiles",
+        ":com.android.systemui.demomode_fixtureFiles",
+        ":com.android.systemui.dump_fixtureFiles",
+        ":com.android.systemui.headline.ui_fixtureFiles",
+        ":com.android.systemui.notifications.content.icon_fixtureFiles",
+        ":com.android.systemui.notifications.intelligence.rules.ui_fixtureFiles",
+        ":com.android.systemui.notifications.intelligence.rules_fixtureFiles",
+        ":com.android.systemui.notifications.visualalerts.briefs.domain_fixtureFiles",
+        ":com.android.systemui.notifications.visualalerts.briefs.shared_fixtureFiles",
+        ":com.android.systemui.notifications.visualalerts.headsup_fixtureFiles",
+        ":com.android.systemui.qs.panels.data_fixtureFiles",
+        ":com.android.systemui.qs.panels.ui_fixtureFiles",
+        // go/keep-sorted end
     ],
-    visibility: ["//frameworks/base/packages/SystemUI:__pkg__"],
+
+    visibility: ["//frameworks/base/packages/SystemUI/tests:__pkg__"],
 }

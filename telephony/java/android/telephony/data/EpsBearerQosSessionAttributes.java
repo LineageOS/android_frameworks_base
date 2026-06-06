@@ -16,6 +16,7 @@
 
 package android.telephony.data;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.net.QosSessionAttributes;
@@ -38,8 +39,6 @@ import java.util.Objects;
  * device. The Telephony framework creates the {@link EpsBearerQosSessionAttributes} object which
  * represents the QOS of the dedicated bearer and notifies the same to applications via
  * {@link QosCallback}.
- *
- * {@hide}
  */
 @SystemApi
 public final class EpsBearerQosSessionAttributes implements Parcelable, QosSessionAttributes {
@@ -137,9 +136,8 @@ public final class EpsBearerQosSessionAttributes implements Parcelable, QosSessi
      * @param guaranteedDownlinkBitRate the guaranteed downlink bit rate in kbps
      * @param guaranteedUplinkBitRate the guaranteed uplink bit rate in kbps
      * @param remoteAddresses the remote addresses that the uplink bit rates apply to
-     *
-     * @hide
      */
+    @Hide
     public EpsBearerQosSessionAttributes(final int qci,
             final long maxDownlinkBitRate, final long maxUplinkBitRate,
             final long guaranteedDownlinkBitRate, final long guaranteedUplinkBitRate,

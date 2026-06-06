@@ -52,6 +52,12 @@
                 android:exported="true">
         </activity>
 
+        <activity
+                android:name="com.android.printspooler.outofprocess.tests.PrinterSetupActivity"
+                android:theme="@style/NoAnimation"
+                android:exported="true">
+        </activity>
+
     </application>
 
     <!-- This runs in its own process, hence it instruments itself -->

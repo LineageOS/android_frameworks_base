@@ -17,6 +17,7 @@
 package android.hardware.camera2;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -69,9 +70,8 @@ public abstract class CameraMetadata<TKey> {
      * @param key The metadata field to write.
      * @param value The value to set the field to, which must be of a matching
      * type to the key.
-     *
-     * @hide
      */
+    @Hide
     protected CameraMetadata() {
     }
 
@@ -89,14 +89,11 @@ public abstract class CameraMetadata<TKey> {
      *
      * @param key The metadata field to read.
      * @return The value of that key, or {@code null} if the field is not set.
-     *
-     * @hide
      */
+    @Hide
      protected abstract <T> T getProtected(TKey key);
 
-    /**
-     * @hide
-     */
+    @Hide
     protected void setNativeInstance(CameraMetadataNative nativeInstance) {
         mNativeInstance = nativeInstance;
     }
@@ -104,9 +101,8 @@ public abstract class CameraMetadata<TKey> {
     /**
      * Retrieves the native std::shared_ptr<CameraMetadata*>* as a Java long.
      * Returns 0 if mNativeInstance is null.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(publicAlternatives = "This method is exposed for native "
                         + "{@code ACameraMetadata_fromCameraMetadata} in {@code libcamera2ndk}.")
     public long getNativeMetadataPtr() {
@@ -119,16 +115,13 @@ public abstract class CameraMetadata<TKey> {
 
     /**
      * Retrieves the CameraMetadataNative instance.
-     *
-     * @hide
      */
+    @Hide
     public CameraMetadataNative getNativeMetadata() {
         return mNativeInstance;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected abstract Class<TKey> getKeyClass();
 
     /**
@@ -188,9 +181,9 @@ public abstract class CameraMetadata<TKey> {
 
         Field[] fields = type.getDeclaredFields();
         for (Field field : fields) {
-            // Filter for Keys that are public
-            if (field.getType().isAssignableFrom(keyClass) &&
-                    (field.getModifiers() & Modifier.PUBLIC) != 0) {
+            // Filter for Keys that are public and can be assigned to keyClass.
+            if (keyClass.isAssignableFrom(field.getType())
+                    && (field.getModifiers() & Modifier.PUBLIC) != 0) {
 
                 TKey key;
                 try {
@@ -687,7 +680,7 @@ public abstract class CameraMetadata<TKey> {
      * then the list of resolutions for YUV_420_888 from {@link android.hardware.camera2.params.StreamConfigurationMap#getOutputSizes } contains at
      * least one resolution &gt;= 8 megapixels, with a minimum frame duration of &lt;= 1/20
      * s.</p>
-     * <p>If the device supports the {@link android.graphics.ImageFormat#RAW10 }, {@link android.graphics.ImageFormat#RAW12 }, {@link android.graphics.ImageFormat#Y8 }, then those can also be
+     * <p>If the device supports the {@link android.graphics.ImageFormat#RAW10 }, {@link android.graphics.ImageFormat#RAW12 }, {@link android.graphics.ImageFormat#RAW14 }, {@link android.graphics.ImageFormat#Y8 }, then those can also be
      * captured at the same rate as the maximum-size YUV_420_888 resolution is.</p>
      * <p>If the device supports the PRIVATE_REPROCESSING capability, then the same guarantees
      * as for the YUV_420_888 format also apply to the {@link android.graphics.ImageFormat#PRIVATE } format.</p>
@@ -982,15 +975,10 @@ public abstract class CameraMetadata<TKey> {
      * <p>The field of view of non-RAW physical streams must not be smaller than that of the
      * non-RAW logical streams, or the maximum field-of-view of the physical camera,
      * whichever is smaller. The application should check the physical capture result
-     * metadata for how the physical streams are cropped or zoomed. More specifically, given
-     * the physical camera result metadata, the effective horizontal field-of-view of the
-     * physical camera is:</p>
-     * <pre><code>fov = 2 * atan2(cropW * sensorW / (2 * zoomRatio * activeArrayW), focalLength)
-     * </code></pre>
-     * <p>where the equation parameters are the physical camera's crop region width, physical
-     * sensor width, zoom ratio, active array width, and focal length respectively. Typically
-     * the physical stream of active physical camera has the same field-of-view as the
-     * logical streams. However, the same may not be true for physical streams from
+     * metadata and physical camera characteristics for how the physical streams are cropped
+     * or zoomed. See {@link CaptureRequest#LENS_FOCAL_LENGTH android.lens.focalLength} on how field-of-view is calculated.</p>
+     * <p>Typically the physical stream of active physical camera has the same field-of-view as
+     * the logical streams. However, the same may not be true for physical streams from
      * non-active physical cameras. For example, if the logical camera has a wide-ultrawide
      * configuration where the wide lens is the default, when the crop region is set to the
      * logical camera's active array size, (and the zoom ratio set to 1.0 starting from
@@ -1038,6 +1026,7 @@ public abstract class CameraMetadata<TKey> {
      * physical camera to the other.</p>
      *
      * @see CameraCharacteristics#LENS_DISTORTION
+     * @see CaptureRequest#LENS_FOCAL_LENGTH
      * @see CameraCharacteristics#LENS_INFO_FOCUS_DISTANCE_CALIBRATION
      * @see CameraCharacteristics#LENS_INFO_HYPERFOCAL_DISTANCE
      * @see CameraCharacteristics#LENS_INFO_MINIMUM_FOCUS_DISTANCE
@@ -1292,15 +1281,15 @@ public abstract class CameraMetadata<TKey> {
     /**
      * <p>8-bit SDR profile which is the default for all non 10-bit output capable devices.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_STANDARD = 0x1;
 
     /**
      * <p>10-bit pixel samples encoded using the Hybrid log-gamma transfer function.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_HLG10 = 0x2;
 
     /**
@@ -1308,8 +1297,8 @@ public abstract class CameraMetadata<TKey> {
      * This profile utilizes internal static metadata to increase the quality
      * of the capture.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_HDR10 = 0x4;
 
     /**
@@ -1317,8 +1306,8 @@ public abstract class CameraMetadata<TKey> {
      * In contrast to HDR10, this profile uses internal per-frame metadata
      * to further enhance the quality of the capture.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_HDR10_PLUS = 0x8;
 
     /**
@@ -1326,15 +1315,15 @@ public abstract class CameraMetadata<TKey> {
      * accurate capture. This would typically differ from what a specific device
      * might want to tune for a consumer optimized Dolby Vision general capture.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_10B_HDR_REF = 0x10;
 
     /**
      * <p>This is the power optimized mode for 10-bit Dolby Vision HDR Reference Mode.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_10B_HDR_REF_PO = 0x20;
 
     /**
@@ -1344,55 +1333,178 @@ public abstract class CameraMetadata<TKey> {
      * that each specific device would have a different look for their default
      * Dolby Vision capture.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_10B_HDR_OEM = 0x40;
 
     /**
      * <p>This is the power optimized mode for 10-bit Dolby Vision HDR device specific
      * capture Mode.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_10B_HDR_OEM_PO = 0x80;
 
     /**
      * <p>This is the 8-bit version of the Dolby Vision reference capture mode optimized
      * for scene accuracy.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_8B_HDR_REF = 0x100;
 
     /**
      * <p>This is the power optimized mode for 8-bit Dolby Vision HDR Reference Mode.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_8B_HDR_REF_PO = 0x200;
 
     /**
      * <p>This is the 8-bit version of device specific tuned and optimized Dolby Vision
      * capture mode.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_8B_HDR_OEM = 0x400;
 
     /**
      * <p>This is the power optimized mode for 8-bit Dolby Vision HDR device specific
      * capture Mode.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_8B_HDR_OEM_PO = 0x800;
 
     /**
      *
      * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_MAX = 0x1000;
+
+    /**
+     * <p>8-bit profile with additional SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_STANDARD_SMPTE_2094_50 = 0x2000;
+
+    /**
+     * <p>10-bit pixel samples encoded using the Hybrid log-gamma transfer function with
+     * additional SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_HLG10_SMPTE_2094_50 = 0x4000;
+
+    /**
+     * <p>10-bit pixel samples encoded using the SMPTE ST 2084 transfer function.
+     * This profile utilizes internal static metadata to increase the quality
+     * of the capture and also includes SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_HDR10_SMPTE_2094_50 = 0x8000;
+
+    /**
+     * <p>10-bit pixel samples encoded using the SMPTE ST 2084 transfer function.
+     * In contrast to HDR10, this profile uses internal per-frame metadata
+     * to further enhance the quality of the capture and includes
+     * additional SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_HDR10_PLUS_SMPTE_2094_50 = 0x10000;
+
+    /**
+     * <p>This is a camera mode for Dolby Vision capture optimized for a more scene
+     * accurate capture. This would typically differ from what a specific device
+     * might want to tune for a consumer optimized Dolby Vision general capture and
+     * also includes additional SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_10B_HDR_REF_SMPTE_2094_50 = 0x20000;
+
+    /**
+     * <p>This is the power optimized mode for 10-bit Dolby Vision HDR Reference Mode
+     * with additional SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_10B_HDR_REF_PO_SMPTE_2094_50 = 0x40000;
+
+    /**
+     * <p>This is the camera mode for the default Dolby Vision capture mode for the
+     * specific device. This would be tuned by each specific device for consumer
+     * pleasing results that resonate with their particular audience. We expect
+     * that each specific device would have a different look for their default
+     * Dolby Vision capture and also include additional SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_10B_HDR_OEM_SMPTE_2094_50 = 0x80000;
+
+    /**
+     * <p>This is the power optimized mode for 10-bit Dolby Vision HDR device specific
+     * capture Mode and also includes additional SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_10B_HDR_OEM_PO_SMPTE_2094_50 = 0x100000;
+
+    /**
+     * <p>This is the 8-bit version of the Dolby Vision reference capture mode optimized
+     * for scene accuracy and also includes additional SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_8B_HDR_REF_SMPTE_2094_50 = 0x200000;
+
+    /**
+     * <p>This is the power optimized mode for 8-bit Dolby Vision HDR Reference Mode and
+     * also includes additional SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_8B_HDR_REF_PO_SMPTE_2094_50 = 0x400000;
+
+    /**
+     * <p>This is the 8-bit version of device specific tuned and optimized Dolby Vision
+     * capture mode and also includes additional SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_8B_HDR_OEM_SMPTE_2094_50 = 0x800000;
+
+    /**
+     * <p>This is the power optimized mode for 8-bit Dolby Vision HDR device specific
+     * capture Mode and also includes additional SMPTE 2094-50 per-frame metadata.</p>
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_DOLBY_VISION_8B_HDR_OEM_PO_SMPTE_2094_50 = 0x1000000;
+
+    /**
+     *
+     * @see CameraCharacteristics#REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP
+     */
+    @Hide
+    @FlaggedApi(Flags.FLAG_NEW_DYNAMIC_RANGE_PROFILES)
+    public static final int REQUEST_AVAILABLE_DYNAMIC_RANGE_PROFILES_MAP_MAX_312 = 0x2000000;
 
     //
     // Enumeration values for CameraCharacteristics#REQUEST_AVAILABLE_COLOR_SPACE_PROFILES_MAP
@@ -1402,8 +1514,8 @@ public abstract class CameraMetadata<TKey> {
      * <p>Default value, when not explicitly specified. The Camera device will choose the color
      * space to employ.</p>
      * @see CameraCharacteristics#REQUEST_AVAILABLE_COLOR_SPACE_PROFILES_MAP
-     * @hide
      */
+    @Hide
     public static final int REQUEST_AVAILABLE_COLOR_SPACE_PROFILES_MAP_UNSPECIFIED = -1;
 
     //
@@ -1514,6 +1626,7 @@ public abstract class CameraMetadata<TKey> {
      * <li>{@link android.graphics.ImageFormat#RAW_SENSOR RAW_SENSOR}</li>
      * <li>{@link android.graphics.ImageFormat#RAW10 RAW10}</li>
      * <li>{@link android.graphics.ImageFormat#RAW12 RAW12}</li>
+     * <li>{@link android.graphics.ImageFormat#RAW14 RAW14}</li>
      * </ul>
      * <p>session configuration is not guaranteed to succeed.</p>
      * <p>This stream use case may not be supported on some devices.</p>
@@ -1526,8 +1639,8 @@ public abstract class CameraMetadata<TKey> {
     /**
      * <p>Vendor defined use cases. These depend on the vendor implementation.</p>
      * @see CameraCharacteristics#SCALER_AVAILABLE_STREAM_USE_CASES
-     * @hide
      */
+    @Hide
     public static final int SCALER_AVAILABLE_STREAM_USE_CASES_VENDOR_START = 0x10000;
 
     //
@@ -1748,8 +1861,8 @@ public abstract class CameraMetadata<TKey> {
     /**
      * <p>android.led.transmit control is used.</p>
      * @see CameraCharacteristics#LED_AVAILABLE_LEDS
-     * @hide
      */
+    @Hide
     public static final int LED_AVAILABLE_LEDS_TRANSMIT = 0;
 
     //
@@ -1889,6 +2002,58 @@ public abstract class CameraMetadata<TKey> {
      * @see CameraCharacteristics#INFO_SUPPORTED_HARDWARE_LEVEL
      */
     public static final int INFO_SUPPORTED_HARDWARE_LEVEL_EXTERNAL = 4;
+
+    //
+    // Enumeration values for CameraCharacteristics#INFO_DEVICE_TYPE
+    //
+
+    /**
+     * <p>This camera device is physically a part of this Android device, and the data produced
+     * is always within the device's control before it reaches the application requesting it.</p>
+     * @see CameraCharacteristics#INFO_DEVICE_TYPE
+     */
+    @FlaggedApi(Flags.FLAG_CAMERA_DEVICE_TYPE_API)
+    public static final int INFO_DEVICE_TYPE_BUILT_IN = 0;
+
+    /**
+     * <p>This camera device is not permanently connected to this Android device.  It may be
+     * connected by a wired connection, such as a USB webcam, or it might be connected
+     * wirelessly, such as via WiFi or other communication mechanism.</p>
+     * <p>The provenance of the image data from the external camera cannot be guaranteed, since it
+     * is produced by hardware that is not controlled by this Android device.</p>
+     * <p>Note that an <code>EXTERNAL</code> <code>{@link CameraCharacteristics#INFO_DEVICE_TYPE android.info.deviceType}</code> does not mean the
+     * <code>{@link CameraCharacteristics#INFO_SUPPORTED_HARDWARE_LEVEL android.info.supportedHardwareLevel}</code> must be <code>EXTERNAL</code>. A basic USB webcam would
+     * likely have an <code>EXTERNAL</code> hardware level, but more sophisticated remote camera systems
+     * may have more capabilities than that, and be listed with a <code>LIMITED</code> or better
+     * hardware level.</p>
+     *
+     * @see CameraCharacteristics#INFO_DEVICE_TYPE
+     * @see CameraCharacteristics#INFO_SUPPORTED_HARDWARE_LEVEL
+     * @see CameraCharacteristics#INFO_DEVICE_TYPE
+     */
+    @FlaggedApi(Flags.FLAG_CAMERA_DEVICE_TYPE_API)
+    public static final int INFO_DEVICE_TYPE_EXTERNAL = 1;
+
+    /**
+     * <p>This camera device produces purely virtual images, though they may be based on the
+     * output of a real hardware camera in some cases. For example, a virtual reality headset
+     * may have a virtual camera as the front-facing camera, producing a virtual avatar to
+     * represent the user, which is animated based on sensors on the headset.</p>
+     * <p>The image data should not be assumed to be real.</p>
+     * @see CameraCharacteristics#INFO_DEVICE_TYPE
+     */
+    @FlaggedApi(Flags.FLAG_CAMERA_DEVICE_TYPE_API)
+    public static final int INFO_DEVICE_TYPE_VIRTUAL = 2;
+
+    /**
+     * <p>This camera device has an unknown classification.</p>
+     * <p>This value will be used when new device classifications need to be added in future
+     * Android versions, so that applications targeting older SDK levels do not have to
+     * handle unknown enumeration values.</p>
+     * @see CameraCharacteristics#INFO_DEVICE_TYPE
+     */
+    @FlaggedApi(Flags.FLAG_CAMERA_DEVICE_TYPE_API)
+    public static final int INFO_DEVICE_TYPE_UNKNOWN = 3;
 
     //
     // Enumeration values for CameraCharacteristics#SYNC_MAX_LATENCY
@@ -2126,30 +2291,26 @@ public abstract class CameraMetadata<TKey> {
 
     /**
      * @see CameraCharacteristics#SHARED_SESSION_COLOR_SPACE
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_CAMERA_MULTI_CLIENT)
+    @Hide
     public static final int SHARED_SESSION_COLOR_SPACE_UNSPECIFIED = -1;
 
     /**
      * @see CameraCharacteristics#SHARED_SESSION_COLOR_SPACE
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_CAMERA_MULTI_CLIENT)
+    @Hide
     public static final int SHARED_SESSION_COLOR_SPACE_SRGB = 0;
 
     /**
      * @see CameraCharacteristics#SHARED_SESSION_COLOR_SPACE
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_CAMERA_MULTI_CLIENT)
+    @Hide
     public static final int SHARED_SESSION_COLOR_SPACE_DISPLAY_P3 = 7;
 
     /**
      * @see CameraCharacteristics#SHARED_SESSION_COLOR_SPACE
-     * @hide
      */
-    @FlaggedApi(Flags.FLAG_CAMERA_MULTI_CLIENT)
+    @Hide
     public static final int SHARED_SESSION_COLOR_SPACE_BT2020_HLG = 16;
 
     //
@@ -3262,8 +3423,8 @@ public abstract class CameraMetadata<TKey> {
      * @see CameraCharacteristics#SENSOR_INFO_SENSITIVITY_RANGE
      * @see CaptureRequest#SENSOR_SENSITIVITY
      * @see CaptureRequest#CONTROL_SCENE_MODE
-     * @hide
      */
+    @Hide
     public static final int CONTROL_SCENE_MODE_FACE_PRIORITY_LOW_LIGHT = 19;
 
     /**
@@ -3271,8 +3432,8 @@ public abstract class CameraMetadata<TKey> {
      * <code>[DEVICE_CUSTOM_START, DEVICE_CUSTOM_END]</code> are reserved for device specific
      * customized scene modes.</p>
      * @see CaptureRequest#CONTROL_SCENE_MODE
-     * @hide
      */
+    @Hide
     public static final int CONTROL_SCENE_MODE_DEVICE_CUSTOM_START = 100;
 
     /**
@@ -3280,8 +3441,8 @@ public abstract class CameraMetadata<TKey> {
      * <code>[DEVICE_CUSTOM_START, DEVICE_CUSTOM_END]</code> are reserved for device specific
      * customized scene modes.</p>
      * @see CaptureRequest#CONTROL_SCENE_MODE
-     * @hide
      */
+    @Hide
     public static final int CONTROL_SCENE_MODE_DEVICE_CUSTOM_END = 127;
 
     //
@@ -3343,8 +3504,8 @@ public abstract class CameraMetadata<TKey> {
     /**
      * <p>Vendor defined extended scene modes. These depend on vendor implementation.</p>
      * @see CaptureRequest#CONTROL_EXTENDED_SCENE_MODE
-     * @hide
      */
+    @Hide
     public static final int CONTROL_EXTENDED_SCENE_MODE_VENDOR_START = 0x40;
 
     //
@@ -3386,8 +3547,8 @@ public abstract class CameraMetadata<TKey> {
     /**
      * <p>Vendor defined settingsOverride. These depend on vendor implementation.</p>
      * @see CaptureRequest#CONTROL_SETTINGS_OVERRIDE
-     * @hide
      */
+    @Hide
     public static final int CONTROL_SETTINGS_OVERRIDE_VENDOR_START = 0x4000;
 
     //
@@ -3409,8 +3570,8 @@ public abstract class CameraMetadata<TKey> {
     /**
      * <p>Automatically select ON or OFF based on the system level preferences.</p>
      * @see CaptureRequest#CONTROL_AUTOFRAMING
-     * @hide
      */
+    @Hide
     public static final int CONTROL_AUTOFRAMING_AUTO = 2;
 
     //
@@ -3818,7 +3979,6 @@ public abstract class CameraMetadata<TKey> {
      *
      * @see CaptureRequest#SENSOR_TEST_PATTERN_DATA
      * @see CaptureRequest#SENSOR_TEST_PATTERN_MODE
-     * @hide
      */
     @TestApi
     public static final int SENSOR_TEST_PATTERN_MODE_BLACK = 5;
@@ -4377,8 +4537,8 @@ public abstract class CameraMetadata<TKey> {
      *
      * @see CameraCharacteristics#SYNC_MAX_LATENCY
      * @see CaptureResult#SYNC_FRAME_NUMBER
-     * @hide
      */
+    @Hide
     public static final int SYNC_FRAME_NUMBER_CONVERGING = -1;
 
     /**
@@ -4394,8 +4554,8 @@ public abstract class CameraMetadata<TKey> {
      * <p>This value is intended primarily for backwards compatibility with
      * the older camera implementations (for android.hardware.Camera).</p>
      * @see CaptureResult#SYNC_FRAME_NUMBER
-     * @hide
      */
+    @Hide
     public static final int SYNC_FRAME_NUMBER_UNKNOWN = -2;
 
     //

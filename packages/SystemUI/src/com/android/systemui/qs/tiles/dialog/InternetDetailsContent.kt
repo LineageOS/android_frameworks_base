@@ -16,29 +16,78 @@
 
 package com.android.systemui.qs.tiles.dialog
 
-import android.view.LayoutInflater
+import android.view.View
+import androidx.asynclayoutinflater.view.AsyncLayoutInflater
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import com.android.systemui.res.R
 
+/**
+ * Displays the content for the Internet details dialog.
+ *
+ * @param viewModel The ViewModel managing the state and view binding for this content.
+ * @param onContentReady Callback invoked when the content is initially updated and ready to be
+ *   displayed.
+ */
 @Composable
-fun InternetDetailsContent(viewModel: InternetDetailsViewModel) {
+fun InternetDetailsContent(viewModel: InternetDetailsViewModel, onContentReady: () -> Unit) {
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    val onContentReadyCallback by rememberUpdatedState(onContentReady)
 
-    AndroidView(
-        modifier = Modifier.fillMaxWidth(),
-        factory = { context ->
-            // Inflate with the existing dialog xml layout and bind it with the manager
-            val view =
-                LayoutInflater.from(context).inflate(R.layout.internet_connectivity_details, null)
-            viewModel.internetDetailsContentManager.bind(view, coroutineScope)
+    val state = rememberAsyncDetailsLookaheadState()
 
-            view
-            // TODO: b/377388104 - Polish the internet details view UI
-        },
-        onRelease = { viewModel.internetDetailsContentManager.unBind() },
-    )
+    var inflatedView by remember { mutableStateOf<View?>(null) }
+
+    LaunchedEffect(context) {
+        AsyncLayoutInflater(context).inflate(R.layout.internet_connectivity_details, /* parent = */ null) {
+            view,
+            _,
+            _ ->
+            inflatedView = view
+        }
+    }
+
+    if (inflatedView != null) {
+        AndroidView(
+            modifier = Modifier.fillMaxWidth().then(state.modifier),
+            factory = { _ ->
+                val view = inflatedView!!
+                view.addOnLayoutChangeListener(state.layoutListener)
+
+                val contentListener =
+                    object : InternetDetailsContentManager.Listener {
+                        override fun onContentDataUpdated() {
+                            // Mark the content as ready upon the first content update.
+                            state.isContentReady = true
+                            onContentReadyCallback()
+                            viewModel.internetDetailsContentManager.removeListener(this)
+                        }
+                    }
+
+                viewModel.internetDetailsContentManager.addListener(contentListener)
+                viewModel.internetDetailsContentManager.bind(
+                    contentView = view,
+                    dialog = null,
+                    coroutineScope = coroutineScope,
+                )
+
+                view
+            },
+            onRelease = {
+                it.removeOnLayoutChangeListener(state.layoutListener)
+                viewModel.internetDetailsContentManager.unBind()
+            },
+        )
+    }
 }

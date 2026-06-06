@@ -3,18 +3,23 @@ package com.android.systemui.biometrics.ui.binder
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.animation.Interpolators
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.compose.theme.PlatformTheme
 import com.android.systemui.biometrics.AuthPanelController
 import com.android.systemui.biometrics.plugins.AuthContextPlugins
 import com.android.systemui.biometrics.ui.CredentialPasswordView
 import com.android.systemui.biometrics.ui.CredentialPatternView
 import com.android.systemui.biometrics.ui.CredentialView
+import com.android.systemui.biometrics.ui.view.CredentialScreen
 import com.android.systemui.biometrics.ui.viewmodel.CredentialViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.plugins.AuthContextPlugin
@@ -36,6 +41,41 @@ private const val ANIMATE_CREDENTIAL_INITIAL_DURATION_MS = 150
  */
 object CredentialViewBinder {
 
+    /**
+     * Entry point for the Compose Credential View. To be removed once the root view also moves to
+     * compose
+     */
+    @JvmStatic
+    fun bindCompose(
+        view: ComposeView,
+        viewModelFactory: CredentialViewModel.Factory,
+        host: CredentialView.Host,
+        legacyCallback: Spaghetti.Callback,
+    ) {
+        view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+
+        view.isFocusable = true
+        view.isFocusableInTouchMode = true
+
+        view.setContent {
+            PlatformTheme {
+                CredentialScreen(
+                    viewModelFactory = viewModelFactory,
+                    onCancel = { host.onCredentialAborted() },
+                    onCredentialMatched = { credential, isAllowed ->
+                        host.onCredentialMatched(credential, isAllowed)
+                    },
+                    onFallbackSelected = { option ->
+                        legacyCallback.onFallbackOptionPressed(option)
+                    },
+                    onContentViewMoreOptionsButtonPressed = {
+                        legacyCallback.onContentViewMoreOptionsButtonPressed()
+                    },
+                )
+            }
+        }
+    }
+
     /** Binds a [CredentialPasswordView] or [CredentialPatternView] to a [CredentialViewModel]. */
     @JvmStatic
     fun bind(
@@ -56,11 +96,14 @@ object CredentialViewBinder {
             view.requireViewById(R.id.customized_view_container)
         val iconView: ImageView? = view.findViewById(R.id.icon)
         val errorView: TextView = view.requireViewById(R.id.error)
+        val backButton: ImageButton? = view.findViewById(R.id.back_button)
         val cancelButton: Button? = view.findViewById(R.id.cancel_button)
         val emergencyButtonView: Button = view.requireViewById(R.id.emergencyCallButton)
-        val fallbackButton: Button = view.requireViewById(R.id.fallback_button)
+        val fallbackButton: Button? = view.findViewById(R.id.fallback_button)
 
         var errorTimer: Job? = null
+
+        backButton?.setOnClickListener { host.onCredentialAborted() }
 
         // bind common elements
         view.repeatWhenAttached {
@@ -92,7 +135,7 @@ object CredentialViewBinder {
                         BiometricCustomizedViewBinder.bind(
                             customizedViewContainer,
                             header.contentView,
-                            legacyCallback,
+                            legacyCallback::onContentViewMoreOptionsButtonPressed,
                         )
 
                         iconView?.setImageDrawable(header.icon)
@@ -155,9 +198,15 @@ object CredentialViewBinder {
                 }
 
                 launch {
+                    viewModel.isBackButtonVisible.collect { visible ->
+                        backButton?.visibility = if (visible) View.VISIBLE else View.GONE
+                    }
+                }
+
+                launch {
                     viewModel.showFallbackButton.collect { showFallback ->
                         if (showFallback) {
-                            fallbackButton.visibility = View.VISIBLE
+                            fallbackButton?.visibility = View.VISIBLE
                         }
                     }
                 }
@@ -165,15 +214,15 @@ object CredentialViewBinder {
                 launch {
                     viewModel.fallbackOptions.collect { options ->
                         if (options.count() > 1) {
-                            fallbackButton.text =
+                            fallbackButton?.text =
                                 view.context.getString(R.string.biometric_dialog_fallback_button)
-                            fallbackButton.setOnClickListener {
+                            fallbackButton?.setOnClickListener {
                                 viewModel.onSwitchToFallbackScreen()
                             }
                         } else if (options.count() == 1) {
                             // If only one option, use it as the fallback button
-                            fallbackButton.text = options[0].text
-                            fallbackButton.setOnClickListener {
+                            fallbackButton?.text = options[0].text
+                            fallbackButton?.setOnClickListener {
                                 legacyCallback.onFallbackOptionPressed(0)
                             }
                         }

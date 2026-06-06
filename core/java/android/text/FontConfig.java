@@ -19,6 +19,8 @@ package android.text;
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -51,10 +53,8 @@ import java.util.Objects;
  *
  * @see FontFamily
  * @see Alias
- * @hide
  */
 @SystemApi
-@TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class FontConfig implements Parcelable {
     private final @NonNull List<FontFamily> mFamilies;
@@ -69,9 +69,8 @@ public final class FontConfig implements Parcelable {
      *
      * @param families a list of font families.
      * @param aliases a list of aliases.
-     *
-     * @hide Only system server can create this instance and passed via IPC.
      */
+    @Hide
     public FontConfig(@NonNull List<FontFamily> families, @NonNull List<Alias> aliases,
             @NonNull List<NamedFamilyList> namedFamilyLists,
             @NonNull List<Customization.LocaleFallback> localeFallbackCustomizations,
@@ -85,8 +84,9 @@ public final class FontConfig implements Parcelable {
     }
 
     /**
-     * @hide Keep this constructor for reoborectric.
+     * Keep this constructor for reoborectric.
      */
+    @Hide
     public FontConfig(@NonNull List<FontFamily> families, @NonNull List<Alias> aliases,
             long lastModifiedTimeMillis, @IntRange(from = 0) int configVersion) {
         this(families, aliases, Collections.emptyList(), Collections.emptyList(),
@@ -123,9 +123,8 @@ public final class FontConfig implements Parcelable {
      *
      * This field is used for creating the system fallback in the system server. This field is
      * always empty in the application process.
-     *
-     * @hide
      */
+    @Hide
     public @NonNull List<Customization.LocaleFallback> getLocaleFallbackCustomizations() {
         return mLocaleFallbackCustomizations;
     }
@@ -154,8 +153,8 @@ public final class FontConfig implements Parcelable {
     /**
      * Returns the ordered list of families included in the system fonts.
      * @deprecated Use getFontFamilies instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public @NonNull FontFamily[] getFamilies() {
@@ -242,7 +241,7 @@ public final class FontConfig implements Parcelable {
         private final @Nullable String mFontFamilyName;
         private final @VarTypeAxes int mVarTypeAxes;
 
-        /** @hide */
+        @Hide
         @Retention(SOURCE)
         @IntDef(prefix = { "VAR_TYPE_AXES_" }, value = {
                 VAR_TYPE_AXES_NONE,
@@ -251,18 +250,19 @@ public final class FontConfig implements Parcelable {
         })
         public @interface VarTypeAxes {}
 
-        /** @hide */
+        @Hide
         public static final int VAR_TYPE_AXES_NONE = 0;
-        /** @hide */
+
+        @Hide
         public static final int VAR_TYPE_AXES_WGHT = 1;
-        /** @hide */
+
+        @Hide
         public static final int VAR_TYPE_AXES_ITAL = 2;
 
         /**
          * Construct a Font instance.
-         *
-         * @hide Only system server can create this instance and passed via IPC.
          */
+        @Hide
         public Font(@NonNull File file, @Nullable File originalFile, @NonNull String postScriptName,
                 @NonNull FontStyle style, @IntRange(from = 0) int index,
                 @NonNull String fontVariationSettings, @Nullable String fontFamilyName,
@@ -334,8 +334,8 @@ public final class FontConfig implements Parcelable {
          *
          * @return returns the original font file in the system if the font file is updated. Returns
          *         null if the font file is not updated.
-         * @hide
          */
+        @Hide
         public @Nullable File getOriginalFile() {
             return mOriginalFile;
         }
@@ -388,9 +388,8 @@ public final class FontConfig implements Parcelable {
 
         /**
          * Returns the list of supported axes tags for variable family type resolution.
-         *
-         * @hide
          */
+        @Hide
         public @VarTypeAxes int getVarTypeAxes() {
             return mVarTypeAxes;
         }
@@ -398,8 +397,8 @@ public final class FontConfig implements Parcelable {
         /**
          * Returns the list of axes associated to this font.
          * @deprecated Use getFontVariationSettings
-         * @hide
          */
+        @Hide
         @Deprecated
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public @NonNull FontVariationAxis[] getAxes() {
@@ -409,8 +408,8 @@ public final class FontConfig implements Parcelable {
         /**
          * Returns the weight value for this font.
          * @deprecated Use getStyle instead.
-         * @hide
          */
+        @Hide
         @Deprecated
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public int getWeight() {
@@ -420,8 +419,8 @@ public final class FontConfig implements Parcelable {
         /**
          * Returns whether this font is italic.
          * @deprecated Use getStyle instead.
-         * @hide
          */
+        @Hide
         @Deprecated
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public boolean isItalic() {
@@ -482,8 +481,8 @@ public final class FontConfig implements Parcelable {
          * @param name alias for the font family.
          * @param original original font family name.
          * @param weight font weight of the original font family.
-         * @hide Only system server can create this instance and passed via IPC.
          */
+        @Hide
         public Alias(@NonNull String name, @NonNull String original,
                 @IntRange(from = 0, to = 1000) int weight) {
             mName = name;
@@ -581,8 +580,9 @@ public final class FontConfig implements Parcelable {
         private final @NonNull List<Font> mFonts;
         private final @NonNull LocaleList mLocaleList;
         private final @Variant int mVariant;
+        private final int mPriority;
 
-        /** @hide */
+        @Hide
         @Retention(SOURCE)
         @IntDef(prefix = { "VARIANT_" }, value = {
                 VARIANT_DEFAULT,
@@ -616,14 +616,26 @@ public final class FontConfig implements Parcelable {
 
         /**
          * Construct a family instance.
-         *
-         * @hide Only system server can create this instance and passed via IPC.
          */
+        @Hide
         public FontFamily(@NonNull List<Font> fonts, @NonNull LocaleList localeList,
                 @Variant int variant) {
             mFonts = fonts;
             mLocaleList = localeList;
             mVariant = variant;
+            mPriority = -1;
+        }
+
+        /**
+         * Construct a family instance.
+         */
+        @Hide
+        public FontFamily(@NonNull List<Font> fonts, @NonNull LocaleList localeList,
+                @Variant int variant, int priority) {
+            mFonts = fonts;
+            mLocaleList = localeList;
+            mVariant = variant;
+            mPriority = priority;
         }
 
         /**
@@ -674,6 +686,14 @@ public final class FontConfig implements Parcelable {
             return mVariant;
         }
 
+        @FlaggedApi(com.android.text.flags.Flags.FLAG_INSERT_FONT_FAMILY)
+        // Returns the priority of this family.
+        // The priority will be used for deciding which font family should be used in fallback list.
+        // Higher value means higher priority.
+        public int getPriority() {
+            return mPriority;
+        }
+
         @Override
         public int describeContents() {
             return 0;
@@ -684,6 +704,7 @@ public final class FontConfig implements Parcelable {
             dest.writeTypedList(mFonts, flags);
             dest.writeString8(mLocaleList.toLanguageTags());
             dest.writeInt(mVariant);
+            dest.writeInt(mPriority);
         }
 
         public static final @NonNull Creator<FontFamily> CREATOR = new Creator<FontFamily>() {
@@ -694,8 +715,9 @@ public final class FontConfig implements Parcelable {
                 source.readTypedList(fonts, Font.CREATOR);
                 String langTags = source.readString8();
                 int variant = source.readInt();
-
-                return new FontFamily(fonts, LocaleList.forLanguageTags(langTags), variant);
+                int priority = source.readInt();
+                return new FontFamily(fonts, LocaleList.forLanguageTags(langTags),
+                        variant, priority);
             }
 
             @Override
@@ -707,8 +729,8 @@ public final class FontConfig implements Parcelable {
         /**
          * Returns the list of fonts included in this family.
          * @deprecated Use getFontList instead
-         * @hide
          */
+        @Hide
         @Deprecated
         @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
         public @Nullable Font[] getFonts() {
@@ -718,8 +740,8 @@ public final class FontConfig implements Parcelable {
         /**
          * Returns the comma separated BCP47 compliant languages for this family. May be null.
          * @deprecated Use getLocaleList instead
-         * @hide
          */
+        @Hide
         @Deprecated
         public @NonNull String getLanguages() {
             return mLocaleList.toLanguageTags();
@@ -730,6 +752,12 @@ public final class FontConfig implements Parcelable {
             if (this == o) return true;
             if (o == null || getClass() != o.getClass()) return false;
             FontFamily that = (FontFamily) o;
+            if (com.android.text.flags.Flags.insertFontFamily()) {
+                return mVariant == that.mVariant
+                        && mPriority == that.mPriority
+                        && Objects.equals(mFonts, that.mFonts)
+                        && Objects.equals(mLocaleList, that.mLocaleList);
+            }
             return mVariant == that.mVariant
                     && Objects.equals(mFonts, that.mFonts)
                     && Objects.equals(mLocaleList, that.mLocaleList);
@@ -737,11 +765,22 @@ public final class FontConfig implements Parcelable {
 
         @Override
         public int hashCode() {
+            if (com.android.text.flags.Flags.insertFontFamily()) {
+                return Objects.hash(mFonts, mLocaleList, mVariant, mPriority);
+            }
             return Objects.hash(mFonts, mLocaleList, mVariant);
         }
 
         @Override
         public String toString() {
+            if (com.android.text.flags.Flags.insertFontFamily()) {
+                return "FontFamily{"
+                        + "mFonts=" + mFonts
+                        + ", mLocaleList=" + mLocaleList
+                        + ", mVariant=" + mVariant
+                        + ", mPriority=" + mPriority
+                        + '}';
+            }
             return "FontFamily{"
                     + "mFonts=" + mFonts
                     + ", mLocaleList=" + mLocaleList
@@ -763,7 +802,7 @@ public final class FontConfig implements Parcelable {
         private final String mName;
         private final @Nullable String mFallback;
 
-        /** @hide */
+        @Hide
         public NamedFamilyList(@NonNull List<FontFamily> families, @NonNull String name,
                 @Nullable String fallback) {
             mFamilies = families;
@@ -771,7 +810,7 @@ public final class FontConfig implements Parcelable {
             mFallback = fallback;
         }
 
-        /** @hide */
+        @Hide
         public NamedFamilyList(@NonNull FontFamily family) {
             mFamilies = new ArrayList<>();
             mFamilies.add(family);
@@ -801,7 +840,7 @@ public final class FontConfig implements Parcelable {
             return mName;
         }
 
-        /** @hide */
+        @Hide
         public @Nullable String getFallback() {
             return mFallback;
         }
@@ -859,7 +898,7 @@ public final class FontConfig implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static class Customization {
         private Customization() {}  // Singleton
 
@@ -897,7 +936,7 @@ public final class FontConfig implements Parcelable {
             public static final int OPERATION_APPEND = 1;
             public static final int OPERATION_REPLACE = 2;
 
-            /** @hide */
+            @Hide
             @Retention(SOURCE)
             @IntDef(prefix = { "OPERATION_" }, value = {
                     OPERATION_PREPEND,
@@ -975,7 +1014,7 @@ public final class FontConfig implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String resolveScript(Locale locale) {
         String script = locale.getScript();
         if (script != null && !script.isEmpty()) {

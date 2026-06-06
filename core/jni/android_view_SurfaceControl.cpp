@@ -21,6 +21,7 @@
 #include <android-base/chrono_utils.h>
 #include <android/graphics/properties.h>
 #include <android/graphics/region.h>
+#include <android/gui/BnDisplayEventListener.h>
 #include <android/gui/BnWindowInfosReportedListener.h>
 #include <android/gui/EdgeExtensionParameters.h>
 #include <android/gui/JankData.h>
@@ -78,16 +79,17 @@ namespace android {
 
 using gui::FocusRequest;
 
+static const char* const IllegalArgumentException = "java/lang/IllegalArgumentException";
+static const char* const IllegalStateException = "java/lang/IllegalStateException";
+static const char* const OutOfResourcesException = "android/view/Surface$OutOfResourcesException";
+
 static void doThrowNPE(JNIEnv* env) {
     jniThrowNullPointerException(env, NULL);
 }
 
 static void doThrowIAE(JNIEnv* env, const char* msg = nullptr) {
-    jniThrowException(env, "java/lang/IllegalArgumentException", msg);
+    jniThrowException(env, IllegalArgumentException, msg);
 }
-
-static const char* const OutOfResourcesException =
-    "android/view/Surface$OutOfResourcesException";
 
 static struct {
     jclass clazz;
@@ -107,6 +109,7 @@ static struct {
     jclass clazz;
     jmethodID ctor;
     jfieldID isInternal;
+    jfieldID port;
     jfieldID density;
     jfieldID secure;
     jfieldID deviceProductInfo;
@@ -180,6 +183,11 @@ static struct {
 static struct {
     jclass clazz;
     jmethodID ctor;
+} gDeviceProductInfoEdidStructureMetadataClassInfo;
+
+static struct {
+    jclass clazz;
+    jmethodID ctor;
 } gDisplayedContentSampleClassInfo;
 
 static struct {
@@ -227,12 +235,28 @@ static struct {
 static struct {
     jclass clazz;
     jmethodID ctor;
+    jfieldID minSfDurationNanos;
+    jfieldID maxSfDurationNanos;
+    jfieldID appDurationNanos;
+} gWorkDurationClassInfo;
+
+static struct {
+    jclass clazz;
+    jmethodID ctor;
+    jfieldID displayToken;
+    jfieldID applyToken;
     jfieldID defaultMode;
     jfieldID allowGroupSwitching;
     jfieldID primaryRanges;
     jfieldID appRequestRanges;
     jfieldID idleScreenRefreshRateConfig;
+    jfieldID workDuration;
 } gDesiredDisplayModeSpecsClassInfo;
+
+static struct {
+    jclass clazz;
+    jmethodID onDisplayModeChange;
+} gOnDisplayEventListenerClassInfo;
 
 static struct {
     jclass clazz;
@@ -441,6 +465,63 @@ private:
     }
 };
 
+class DisplayEventListenerWrapper : public gui::BnDisplayEventListener {
+public:
+    explicit DisplayEventListenerWrapper(JNIEnv* env, jobject listener) {
+        env->GetJavaVM(&mVm);
+        mListener = env->NewGlobalRef(listener);
+        LOG_ALWAYS_FATAL_IF(!mListener, "Failed to make global ref");
+    }
+
+    ~DisplayEventListenerWrapper() {
+        if (mListener) {
+            getenv()->DeleteGlobalRef(mListener);
+            mListener = nullptr;
+        }
+    }
+
+    binder::Status onDisplayModeChange(
+            const sp<IBinder>& applyToken,
+            gui::IDisplayEventListener::ModeChangeResult result) override {
+        JNIEnv* env = getenv();
+
+        jint jResult = static_cast<jint>(result);
+
+        jobject jToken = nullptr;
+        if (applyToken != nullptr) {
+            jToken = javaObjectForIBinder(env, applyToken);
+        }
+
+        env->CallVoidMethod(mListener, gOnDisplayEventListenerClassInfo.onDisplayModeChange, jToken,
+                            jResult);
+
+        DieIfException(env, "Uncaught exception in OnDisplayEventListener.");
+
+        if (jToken != nullptr) {
+            jobjectRefType refType = env->GetObjectRefType(jToken);
+            if (refType == JNILocalRefType) {
+                env->DeleteLocalRef(jToken);
+            }
+        }
+
+        return binder::Status::ok();
+    }
+
+private:
+    jobject mListener;
+    JavaVM* mVm;
+
+    JNIEnv* getenv() {
+        JNIEnv* env = nullptr;
+        if (mVm->GetEnv(reinterpret_cast<void**>(&env), JNI_VERSION_1_6) != JNI_OK) {
+            if (mVm->AttachCurrentThreadAsDaemon(&env, nullptr) != JNI_OK) {
+                LOG_ALWAYS_FATAL("Failed to AttachCurrentThread!");
+            }
+        }
+        return env;
+    }
+};
+
 class TrustedPresentationCallbackWrapper {
 public:
     explicit TrustedPresentationCallbackWrapper(JNIEnv* env, jobject trustedPresentationListener) {
@@ -514,8 +595,7 @@ static jlong nativeCreate(JNIEnv* env, jclass clazz, jobject sessionObj,
     if (parcel && !parcel->objectsCount()) {
         status_t err = metadata.readFromParcel(parcel);
         if (err != NO_ERROR) {
-          jniThrowException(env, "java/lang/IllegalArgumentException",
-                            "Metadata parcel has wrong format");
+            jniThrowException(env, IllegalArgumentException, "Metadata parcel has wrong format");
         }
     }
 
@@ -526,16 +606,20 @@ static jlong nativeCreate(JNIEnv* env, jclass clazz, jobject sessionObj,
 
     status_t err = client->createSurfaceChecked(String8(name.c_str()), w, h, format, &surface,
                                                 flags, parentHandle, std::move(metadata));
-    if (err == NAME_NOT_FOUND) {
-        jniThrowException(env, "java/lang/IllegalArgumentException", NULL);
-        return 0;
-    } else if (err != NO_ERROR) {
-        jniThrowException(env, OutOfResourcesException, statusToString(err).c_str());
-        return 0;
+    switch (err) {
+        case NO_ERROR:
+            surface->incStrong((void*)nativeCreate);
+            return reinterpret_cast<jlong>(surface.get());
+        case NAME_NOT_FOUND:
+            jniThrowException(env, IllegalArgumentException, NULL);
+            return 0;
+        case NO_MEMORY:
+            jniThrowException(env, OutOfResourcesException, NULL);
+            return 0;
+        default:
+            jniThrowException(env, IllegalStateException, statusToString(err).c_str());
+            return 0;
     }
-
-    surface->incStrong((void *)nativeCreate);
-    return reinterpret_cast<jlong>(surface.get());
 }
 
 static void release(SurfaceControl* ctrl) {
@@ -590,8 +674,7 @@ static void nativeSetEarlyWakeupStart(JNIEnv* env, jclass clazz, jlong transacti
     gui::EarlyWakeupInfo earlyWakeupInfo;
     status_t err = earlyWakeupInfo.readFromParcel(infoParcel);
     if (err != NO_ERROR) {
-        jniThrowException(env, "java/lang/IllegalArgumentException",
-                          "EarlyWakeupInfo parcel has wrong format");
+        jniThrowException(env, IllegalArgumentException, "EarlyWakeupInfo parcel has wrong format");
         return;
     }
 
@@ -609,8 +692,7 @@ static void nativeSetEarlyWakeupEnd(JNIEnv* env, jclass clazz, jlong transaction
     gui::EarlyWakeupInfo earlyWakeupInfo;
     status_t err = earlyWakeupInfo.readFromParcel(infoParcel);
     if (err != NO_ERROR) {
-        jniThrowException(env, "java/lang/IllegalArgumentException",
-                          "EarlyWakeupInfo parcel has wrong format");
+        jniThrowException(env, IllegalArgumentException, "EarlyWakeupInfo parcel has wrong format");
         return;
     }
 
@@ -783,6 +865,13 @@ static void nativeSetDesiredHdrHeadroom(JNIEnv* env, jclass clazz, jlong transac
     transaction->setDesiredHdrHeadroom(ctrl, desiredRatio);
 }
 
+static void nativeSetDesiredMaxHdrHeadroom(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                           jlong nativeObject, float maxDesiredHdrSdrRatio) {
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+    auto ctrl = SpFromRawPtr<SurfaceControl>(nativeObject);
+    transaction->setDesiredMaxHdrHeadroom(ctrl, maxDesiredHdrSdrRatio);
+}
+
 static void nativeSetLuts(JNIEnv* env, jclass clazz, jlong transactionObj, jlong nativeObject,
                           jfloatArray jbufferArray, jintArray joffsetArray,
                           jintArray jdimensionArray, jintArray jsizeArray,
@@ -874,6 +963,14 @@ static void nativeSetSystemContentPriority(JNIEnv* env, jclass clazz, jlong tran
     transaction->setSystemContentPriority(surfaceControl, priority);
 }
 
+static void nativeSetCompositionFilterFlag(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                           jlong surfaceControlObj, jint compositionFilterFlag) {
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+    auto surfaceControl = SpFromRawPtr<SurfaceControl>(surfaceControlObj);
+    transaction->setCompositionFilterFlag(surfaceControl,
+                                          static_cast<uint32_t>(compositionFilterFlag));
+}
+
 static void nativeSetCachingHint(JNIEnv* env, jclass clazz, jlong transactionObj,
                                  jlong nativeObject, jint cachingHint) {
     auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
@@ -888,26 +985,34 @@ static void nativeSetBlurRegions(JNIEnv* env, jclass clazz, jlong transactionObj
 
     std::vector<BlurRegion> blurRegionVector;
     const int size = regionsLength;
-    float region[10];
+    float region[14];
     for (int i = 0; i < size; i++) {
         jfloatArray regionArray = (jfloatArray)env->GetObjectArrayElement(regions, i);
-        env->GetFloatArrayRegion(regionArray, 0, 10, region);
+        env->GetFloatArrayRegion(regionArray, 0, 14, region);
         float blurRadius = region[0];
         float alpha = region[1];
         float left = region[2];
         float top = region[3];
         float right = region[4];
         float bottom = region[5];
-        float cornerRadiusTL = region[6];
-        float cornerRadiusTR = region[7];
-        float cornerRadiusBL = region[8];
-        float cornerRadiusBR = region[9];
+        float cornerRadiusTLX = region[6];
+        float cornerRadiusTLY = region[7];
+        float cornerRadiusTRX = region[8];
+        float cornerRadiusTRY = region[9];
+        float cornerRadiusBLX = region[10];
+        float cornerRadiusBLY = region[11];
+        float cornerRadiusBRX = region[12];
+        float cornerRadiusBRY = region[13];
 
         blurRegionVector.push_back(BlurRegion{.blurRadius = static_cast<uint32_t>(blurRadius),
-                                              .cornerRadiusTL = cornerRadiusTL,
-                                              .cornerRadiusTR = cornerRadiusTR,
-                                              .cornerRadiusBL = cornerRadiusBL,
-                                              .cornerRadiusBR = cornerRadiusBR,
+                                              .cornerRadiusTLX = cornerRadiusTLX,
+                                              .cornerRadiusTLY = cornerRadiusTLY,
+                                              .cornerRadiusTRX = cornerRadiusTRX,
+                                              .cornerRadiusTRY = cornerRadiusTRY,
+                                              .cornerRadiusBLX = cornerRadiusBLX,
+                                              .cornerRadiusBLY = cornerRadiusBLY,
+                                              .cornerRadiusBRX = cornerRadiusBRX,
+                                              .cornerRadiusBRY = cornerRadiusBRY,
                                               .alpha = alpha,
                                               .left = static_cast<int>(left),
                                               .top = static_cast<int>(top),
@@ -1065,7 +1170,7 @@ static void nativeAddTransactionBarrier(JNIEnv* env, jclass clazz, jlong transac
     gui::TransactionBarrier barrier;
     status_t err = barrier.readFromParcel(barrierParcel);
     if (err != NO_ERROR) {
-        jniThrowException(env, "java/lang/IllegalArgumentException",
+        jniThrowException(env, IllegalArgumentException,
                           "TransactionBarrier parcel has wrong format");
         return;
     }
@@ -1197,6 +1302,14 @@ static void nativeSetBackgroundBlurRadius(JNIEnv* env, jclass clazz, jlong trans
     transaction->setBackgroundBlurRadius(ctrl, blurRadius);
 }
 
+static void nativeSetBlurThrottlingTargetFps(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                             jlong nativeObject, jint blurThrottlingTargetFps) {
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+
+    auto ctrl = SpFromRawPtr<SurfaceControl>(nativeObject);
+    transaction->setBlurThrottlingTargetFps(ctrl, blurThrottlingTargetFps);
+}
+
 static void nativeSetBackgroundBlurScale(JNIEnv* env, jclass clazz, jlong transactionObj,
          jlong nativeObject, jfloat blurScale) {
     auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
@@ -1221,6 +1334,14 @@ static void nativeSetShadowRadius(JNIEnv* env, jclass clazz, jlong transactionOb
     transaction->setShadowRadius(ctrl, shadowRadius);
 }
 
+static void nativeToggleRoundedCornerOpt(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                         jlong nativeObject, jboolean enable) {
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+
+    const auto ctrl = SpFromRawPtr<SurfaceControl>(nativeObject);
+    transaction->setRoundedCornerOpt(ctrl, enable);
+}
+
 static void nativeSetBoxShadowSettings(JNIEnv* env, jclass clazz, jlong transactionObj,
                                        jlong nativeObject, jobject settingsObj) {
     Parcel* settingsParcel = parcelForJavaObject(env, settingsObj);
@@ -1231,7 +1352,7 @@ static void nativeSetBoxShadowSettings(JNIEnv* env, jclass clazz, jlong transact
     gui::BoxShadowSettings settings;
     status_t err = settings.readFromParcel(settingsParcel);
     if (err != NO_ERROR) {
-        jniThrowException(env, "java/lang/IllegalArgumentException",
+        jniThrowException(env, IllegalArgumentException,
                           "BoxShadowSettings parcel has wrong format");
         return;
     }
@@ -1252,8 +1373,7 @@ static void nativeSetBorderSettings(JNIEnv* env, jclass clazz, jlong transaction
     gui::BorderSettings settings;
     status_t err = settings.readFromParcel(settingsParcel);
     if (err != NO_ERROR) {
-        jniThrowException(env, "java/lang/IllegalArgumentException",
-                          "BorderSettings parcel has wrong format");
+        jniThrowException(env, IllegalArgumentException, "BorderSettings parcel has wrong format");
         return;
     }
 
@@ -1456,6 +1576,17 @@ static void nativeSetDisplayFlags(JNIEnv* env, jclass clazz, jlong transactionOb
     }
 }
 
+static void nativeSetDisplayExclusionMask(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                          jobject tokenObj, jint mask) {
+    sp<IBinder> token(ibinderForJavaObject(env, tokenObj));
+    if (token == NULL) return;
+
+    {
+        auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+        transaction->setDisplayExclusionMask(token, static_cast<uint32_t>(mask));
+    }
+}
+
 static void nativeSetDisplayProjection(JNIEnv* env, jclass clazz,
         jlong transactionObj,
         jobject tokenObj, jint orientation,
@@ -1532,9 +1663,16 @@ static jobject convertDeviceProductInfoToJavaObject(JNIEnv* env,
         connectionToSinkType = IDeviceProductInfoConstants::CONNECTION_TO_SINK_TRANSITIVE;
     }
 
+    jobject edidStructureMetadata =
+            env->NewObject(gDeviceProductInfoEdidStructureMetadataClassInfo.clazz,
+                           gDeviceProductInfoEdidStructureMetadataClassInfo.ctor,
+                           info->edidStructureMetadata.version,
+                           info->edidStructureMetadata.revision);
+    jint videoInputType = info->inputType;
+
     return env->NewObject(gDeviceProductInfoClassInfo.clazz, gDeviceProductInfoClassInfo.ctor, name,
                           manufacturerPnpId, productId, modelYear, manufactureDate,
-                          connectionToSinkType);
+                          connectionToSinkType, edidStructureMetadata, videoInputType);
 }
 
 static jobject nativeGetStaticDisplayInfo(JNIEnv* env, jclass clazz, jlong id) {
@@ -1548,6 +1686,7 @@ static jobject nativeGetStaticDisplayInfo(JNIEnv* env, jclass clazz, jlong id) {
 
     const bool isInternal = info.connectionType == ui::DisplayConnectionType::Internal;
     env->SetBooleanField(object, gStaticDisplayInfoClassInfo.isInternal, isInternal);
+    env->SetIntField(object, gStaticDisplayInfoClassInfo.port, info.port);
     env->SetFloatField(object, gStaticDisplayInfoClassInfo.density, info.density);
     env->SetBooleanField(object, gStaticDisplayInfoClassInfo.secure, info.secure);
     env->SetObjectField(object, gStaticDisplayInfoClassInfo.deviceProductInfo,
@@ -1681,11 +1820,8 @@ static jobject nativeGetDynamicDisplayInfo(JNIEnv* env, jclass clazz, jlong disp
     return object;
 }
 
-static jboolean nativeSetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz, jobject tokenObj,
-                                                 jobject DesiredDisplayModeSpecs) {
-    sp<IBinder> token(ibinderForJavaObject(env, tokenObj));
-    if (token == nullptr) return JNI_FALSE;
-
+static jint nativeSetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz, jobject applyTokenObj,
+                                                jobjectArray jDesiredDisplayModeSpecs) {
     const auto makeRanges = [env](jobject obj) {
         const auto makeRange = [env](jobject obj) {
             gui::DisplayModeSpecs::RefreshRateRanges::RefreshRateRange range;
@@ -1712,31 +1848,72 @@ static jboolean nativeSetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz, jobj
         return idleScreenRefreshRateConfig;
     };
 
-    gui::DisplayModeSpecs specs;
-    specs.defaultMode = env->GetIntField(DesiredDisplayModeSpecs,
-                                         gDesiredDisplayModeSpecsClassInfo.defaultMode);
-    specs.allowGroupSwitching =
-            env->GetBooleanField(DesiredDisplayModeSpecs,
-                                 gDesiredDisplayModeSpecsClassInfo.allowGroupSwitching);
+    const jsize specsLength = env->GetArrayLength(jDesiredDisplayModeSpecs);
 
-    specs.primaryRanges =
-            makeRanges(env->GetObjectField(DesiredDisplayModeSpecs,
-                                           gDesiredDisplayModeSpecsClassInfo.primaryRanges));
-    specs.appRequestRanges =
-            makeRanges(env->GetObjectField(DesiredDisplayModeSpecs,
-                                           gDesiredDisplayModeSpecsClassInfo.appRequestRanges));
+    const auto makeWorkDuration =
+            [env](jobject obj) -> std::optional<gui::DisplayModeSpecs::WorkDuration> {
+        if (obj == NULL) {
+            return std::nullopt;
+        }
+        gui::DisplayModeSpecs::WorkDuration workDuration;
+        workDuration.minSfDurationNanos =
+                env->GetLongField(obj, gWorkDurationClassInfo.minSfDurationNanos);
+        workDuration.maxSfDurationNanos =
+                env->GetLongField(obj, gWorkDurationClassInfo.maxSfDurationNanos);
+        workDuration.appDurationNanos =
+                env->GetLongField(obj, gWorkDurationClassInfo.appDurationNanos);
+        return workDuration;
+    };
 
-    specs.idleScreenRefreshRateConfig = makeIdleScreenRefreshRateConfig(
-            env->GetObjectField(DesiredDisplayModeSpecs,
-                                gDesiredDisplayModeSpecsClassInfo.idleScreenRefreshRateConfig));
+    std::vector<gui::DisplayModeSpecs> displayModeSpecs;
+    displayModeSpecs.reserve(specsLength);
 
-    size_t result = SurfaceComposerClient::setDesiredDisplayModeSpecs(token, specs);
-    return result == NO_ERROR ? JNI_TRUE : JNI_FALSE;
+    sp<IBinder> applyToken = ibinderForJavaObject(env, applyTokenObj);
+
+    for (jsize i = 0; i < specsLength; i++) {
+        const jobject jSpecs = env->GetObjectArrayElement(jDesiredDisplayModeSpecs, i);
+
+        jobject displayTokenObj =
+                env->GetObjectField(jSpecs, gDesiredDisplayModeSpecsClassInfo.displayToken);
+        sp<IBinder> displayToken = ibinderForJavaObject(env, displayTokenObj);
+        if (displayToken == nullptr) {
+            return static_cast<jint>(gui::ISurfaceComposer::ModeSpecsUpdateResult::failure);
+        }
+
+        gui::DisplayModeSpecs specs;
+        specs.displayToken = std::move(displayToken);
+        specs.defaultMode = env->GetIntField(jSpecs, gDesiredDisplayModeSpecsClassInfo.defaultMode);
+        specs.allowGroupSwitching =
+                env->GetBooleanField(jSpecs, gDesiredDisplayModeSpecsClassInfo.allowGroupSwitching);
+
+        specs.primaryRanges = makeRanges(
+                env->GetObjectField(jSpecs, gDesiredDisplayModeSpecsClassInfo.primaryRanges));
+        specs.appRequestRanges = makeRanges(
+                env->GetObjectField(jSpecs, gDesiredDisplayModeSpecsClassInfo.appRequestRanges));
+
+        specs.idleScreenRefreshRateConfig = makeIdleScreenRefreshRateConfig(
+                env->GetObjectField(jSpecs,
+                                    gDesiredDisplayModeSpecsClassInfo.idleScreenRefreshRateConfig));
+        specs.workDuration = makeWorkDuration(
+                env->GetObjectField(jSpecs, gDesiredDisplayModeSpecsClassInfo.workDuration));
+
+        displayModeSpecs.push_back(std::move(specs));
+    }
+
+    gui::ISurfaceComposer::ModeSpecsUpdateResult modeUpdateResult;
+    size_t result = SurfaceComposerClient::setDesiredDisplayModeSpecs(applyToken, displayModeSpecs,
+                                                                      &modeUpdateResult);
+    if (result != NO_ERROR) {
+        return static_cast<jint>(gui::ISurfaceComposer::ModeSpecsUpdateResult::failure);
+    }
+
+    return static_cast<jint>(modeUpdateResult);
 }
 
-static jobject nativeGetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz, jobject tokenObj) {
-    sp<IBinder> token(ibinderForJavaObject(env, tokenObj));
-    if (token == nullptr) return nullptr;
+static jobject nativeGetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz,
+                                                jobject displayTokenObj) {
+    sp<IBinder> displayToken = ibinderForJavaObject(env, displayTokenObj);
+    if (displayToken == nullptr) return nullptr;
 
     const auto rangesToJava = [env](const gui::DisplayModeSpecs::RefreshRateRanges& ranges) {
         const auto rangeToJava =
@@ -1760,16 +1937,29 @@ static jobject nativeGetDesiredDisplayModeSpecs(JNIEnv* env, jclass clazz, jobje
                               idleScreenRefreshRateConfig->timeoutMillis);
     };
 
+    const auto workDurationToJava =
+            [env](const std::optional<gui::DisplayModeSpecs::WorkDuration>& workDuration)
+            -> jobject {
+        if (!workDuration.has_value()) {
+            return NULL; // Return null if input config is null
+        }
+        return env->NewObject(gWorkDurationClassInfo.clazz, gWorkDurationClassInfo.ctor,
+                              workDuration->minSfDurationNanos, workDuration->maxSfDurationNanos,
+                              workDuration->appDurationNanos);
+    };
+
     gui::DisplayModeSpecs specs;
-    if (SurfaceComposerClient::getDesiredDisplayModeSpecs(token, &specs) != NO_ERROR) {
+    if (SurfaceComposerClient::getDesiredDisplayModeSpecs(displayToken, &specs) != NO_ERROR) {
         return nullptr;
     }
 
     return env->NewObject(gDesiredDisplayModeSpecsClassInfo.clazz,
-                          gDesiredDisplayModeSpecsClassInfo.ctor, specs.defaultMode,
+                          gDesiredDisplayModeSpecsClassInfo.ctor, displayTokenObj,
+                          specs.defaultMode,
                           specs.allowGroupSwitching, rangesToJava(specs.primaryRanges),
                           rangesToJava(specs.appRequestRanges),
-                          idleScreenRefreshRateConfigToJava(specs.idleScreenRefreshRateConfig));
+                          idleScreenRefreshRateConfigToJava(specs.idleScreenRefreshRateConfig),
+                          workDurationToJava(specs.workDuration));
 }
 
 static jobject nativeGetDisplayNativePrimaries(JNIEnv* env, jclass, jobject tokenObj) {
@@ -1882,6 +2072,10 @@ static void nativeSetDisplayPowerMode(JNIEnv* env, jclass clazz, jobject tokenOb
 
 static jboolean nativeGetProtectedContentSupport(JNIEnv* env, jclass) {
     return static_cast<jboolean>(SurfaceComposerClient::getProtectedContentSupport());
+}
+
+static jboolean nativeGetMultiDisplayModeSetSupport(JNIEnv* env, jclass) {
+    return static_cast<jboolean>(SurfaceComposerClient::getMultiDisplayModeSetSupport());
 }
 
 static jboolean nativeClearContentFrameStats(JNIEnv* env, jclass clazz, jlong nativeObject) {
@@ -2147,7 +2341,7 @@ static void nativeWriteTransactionToParcel(JNIEnv* env, jclass clazz, jlong nati
     SurfaceComposerClient::Transaction* const self =
             reinterpret_cast<SurfaceComposerClient::Transaction *>(nativeObject);
     if (self != nullptr) {
-        self->writeToParcel(parcel);
+        self->writeToParcelWithoutPresence(parcel);
     }
 }
 
@@ -2166,7 +2360,7 @@ static jlong nativeReadTransactionFromParcel(JNIEnv* env, jclass clazz, jobject 
         return 0;
     }
     std::unique_ptr<SurfaceComposerClient::Transaction> transaction =
-            SurfaceComposerClient::Transaction::createFromParcel(parcel);
+            SurfaceComposerClient::Transaction::createFromParcelWithoutPresence(parcel);
 
     return reinterpret_cast<jlong>(transaction.release());
 }
@@ -2180,6 +2374,22 @@ static jlong nativeMirrorSurface(JNIEnv* env, jclass clazz, jlong mirrorOfObj, j
         return 0;
     }
     surface->incStrong((void *)nativeCreate);
+    return reinterpret_cast<jlong>(surface.get());
+}
+
+static jlong nativeMirrorSurfaceWithCrop(JNIEnv* env, jclass clazz, jlong mirrorOfObj,
+                                           jlong stopAtObj, jlong cropByObj) {
+    sp<SurfaceComposerClient> client = SurfaceComposerClient::getDefault();
+    SurfaceControl* mirrorOf = reinterpret_cast<SurfaceControl*>(mirrorOfObj);
+    SurfaceControl* stopAt = reinterpret_cast<SurfaceControl*>(stopAtObj);
+    SurfaceControl* cropBy = reinterpret_cast<SurfaceControl*>(cropByObj);
+
+    sp<SurfaceControl> surface = client->mirrorSurface(mirrorOf, stopAt, cropBy);
+
+    if (surface == nullptr) {
+        return 0;
+    }
+    surface->incStrong((void*)nativeCreate);
     return reinterpret_cast<jlong>(surface.get());
 }
 
@@ -2350,6 +2560,49 @@ public:
         env->DeleteWeakGlobalRef(mOnJankDataListenerWeak);
     }
 
+    int getJavaJankType(int sfJankType) {
+        // The exposed constants in SurfaceControl are simplified, so we need to translate the
+        // jank type we get from SF to what is exposed in Java.
+        constexpr int JANK_NONE = 0x0;        // SurfaceControl.JankData.JANK_NONE
+        constexpr int JANK_COMPOSER = 0x1;    // SurfaceControl.JankData.JANK_COMPOSER
+        constexpr int JANK_APPLICATION = 0x2; // SurfaceControl.JankData.JANK_APPLICATION
+        constexpr int JANK_OTHER = 0x4;       // SurfaceControl.JankData.JANK_OTHER
+
+        constexpr int kComposerJankMask = JankType::DisplayHAL |
+                JankType::SurfaceFlingerCpuDeadlineMissed |
+                JankType::SurfaceFlingerGpuDeadlineMissed | JankType::PredictionError |
+                JankType::SurfaceFlingerScheduling;
+
+        constexpr int kApplicationJankMask =
+                JankType::AppDeadlineMissed | JankType::AppResyncedJitter;
+
+        constexpr int kNoneReportedJankMask = JankType::None | JankType::BufferStuffing |
+                JankType::SurfaceFlingerStuffing | JankType::Dropped | JankType::NonAnimating |
+                JankType::DisplayNotOn | JankType::DisplayModeChangeInProgress |
+                JankType::DisplayPowerModeChangeInProgress;
+
+        constexpr int kAllHandledJankMask =
+                kComposerJankMask | kApplicationJankMask | kNoneReportedJankMask;
+
+        static_assert((kJankTypeAll & ~(kAllHandledJankMask | JankType::Unknown)) == 0,
+                      "Missing a JankType handling");
+
+        int javaJankType = JANK_NONE;
+        if (sfJankType & kComposerJankMask) {
+            javaJankType |= JANK_COMPOSER;
+        }
+
+        if (sfJankType & kApplicationJankMask) {
+            javaJankType |= JANK_APPLICATION;
+        }
+
+        if (sfJankType & ~kAllHandledJankMask) {
+            javaJankType |= JANK_OTHER;
+        }
+
+        return javaJankType;
+    }
+
     bool onJankDataAvailable(const std::vector<gui::JankData>& jankData) override {
         // Don't invoke the listener if we've been force removed and got this
         // out-of-order callback.
@@ -2367,32 +2620,15 @@ public:
         jobjectArray jJankDataArray =
                 env->NewObjectArray(jankData.size(), gJankDataClassInfo.clazz, nullptr);
         for (size_t i = 0; i < jankData.size(); i++) {
-            // The exposed constants in SurfaceControl are simplified, so we need to translate the
-            // jank type we get from SF to what is exposed in Java.
-            int sfJankType = jankData[i].jankType;
-            int javaJankType = 0x0; // SurfaceControl.JankData.JANK_NONE
-            if (sfJankType &
-                (JankType::DisplayHAL | JankType::SurfaceFlingerCpuDeadlineMissed |
-                 JankType::SurfaceFlingerGpuDeadlineMissed | JankType::PredictionError |
-                 JankType::SurfaceFlingerScheduling)) {
-                javaJankType |= 0x1; // SurfaceControl.JankData.JANK_COMPOSER
-            }
-            if (sfJankType & JankType::AppDeadlineMissed) {
-                javaJankType |= 0x2; // SurfaceControl.JankData.JANK_APPLICATION
-            }
-            if (sfJankType &
-                ~(JankType::DisplayHAL | JankType::SurfaceFlingerCpuDeadlineMissed |
-                  JankType::SurfaceFlingerGpuDeadlineMissed | JankType::AppDeadlineMissed |
-                  JankType::PredictionError | JankType::SurfaceFlingerScheduling |
-                  JankType::BufferStuffing | JankType::SurfaceFlingerStuffing)) {
-                javaJankType |= 0x4; // SurfaceControl.JankData.JANK_OTHER
-            }
-
+            const int javaJankTypeLegacy = getJavaJankType(jankData[i].jankTypeLegacy);
+            const int javaJankTypeExperimental = getJavaJankType(jankData[i].jankTypeExperimental);
             jobject jJankData =
                     env->NewObject(gJankDataClassInfo.clazz, gJankDataClassInfo.ctor,
-                                   jankData[i].frameVsyncId, javaJankType,
-                                   jankData[i].frameIntervalNs, jankData[i].scheduledAppFrameTimeNs,
-                                   jankData[i].actualAppFrameTimeNs);
+                                   jankData[i].frameVsyncId, javaJankTypeLegacy,
+                                   javaJankTypeExperimental, jankData[i].frameIntervalNs,
+                                   jankData[i].scheduledAppFrameTimeNs,
+                                   jankData[i].actualAppFrameTimeNs, jankData[i].presentDelayNs,
+                                   jankData[i].actualPresentDeltaNs, jankData[i].jankScore);
             env->SetObjectArrayElement(jJankDataArray, i, jJankData);
             env->DeleteLocalRef(jJankData);
         }
@@ -2452,6 +2688,29 @@ static void destroyJankDatalistenerWrapper(void* ptr) {
 
 static jlong nativeGetJankDataListenerWrapperFinalizer() {
     return reinterpret_cast<jlong>(&destroyJankDatalistenerWrapper);
+}
+
+static jlong nativeCreateDisplayEventListenerWrapper(JNIEnv* env, jclass clazz, jobject listener) {
+    auto wrapper = sp<DisplayEventListenerWrapper>::make(env, listener);
+    wrapper->incStrong((void*)nativeCreateDisplayEventListenerWrapper);
+    return reinterpret_cast<jlong>(wrapper.get());
+}
+
+static void nativeDestroyDisplayEventListenerWrapper(JNIEnv* env, jclass clazz, jlong ptr) {
+    auto wrapper = reinterpret_cast<DisplayEventListenerWrapper*>(ptr);
+    wrapper->decStrong((void*)nativeCreateDisplayEventListenerWrapper);
+}
+
+static void nativeAddDisplayEventListener(JNIEnv* env, jclass, jlong ptr) {
+    auto wrapper = reinterpret_cast<DisplayEventListenerWrapper*>(ptr);
+    SurfaceComposerClient::addDisplayEventListener(
+            sp<DisplayEventListenerWrapper>::fromExisting(wrapper));
+}
+
+static void nativeRemoveDisplayEventListener(JNIEnv* env, jclass, jlong ptr) {
+    auto wrapper = reinterpret_cast<DisplayEventListenerWrapper*>(ptr);
+    SurfaceComposerClient::removeDisplayEventListener(
+            sp<DisplayEventListenerWrapper>::fromExisting(wrapper));
 }
 
 static void nativeFlushJankData(JNIEnv* env, jclass clazz, jlong listener) {
@@ -2617,6 +2876,45 @@ static void nativeEnableDebugLogCallPoints(JNIEnv* env, jclass clazz, jlong tran
     transaction->enableDebugLogCallPoints();
 }
 
+static void nativeSetPostProcess(JNIEnv* env, jclass clazz, jlong transactionObj,
+                                 jlong nativeObject, jobject shader, jbyteArray uniformsByteArray,
+                                 jint target) {
+    auto transaction = reinterpret_cast<SurfaceComposerClient::Transaction*>(transactionObj);
+    auto ctrl = SpFromRawPtr<SurfaceControl>(nativeObject);
+
+    sp<IBinder> shaderBinder = ibinderForJavaObject(env, shader);
+    std::shared_ptr<std::vector<uint8_t>> uniforms;
+    if (uniformsByteArray != nullptr) {
+        jsize length = env->GetArrayLength(uniformsByteArray);
+        uniforms = std::make_shared<std::vector<uint8_t>>(length);
+        env->GetByteArrayRegion(uniformsByteArray, 0, length,
+                                reinterpret_cast<jbyte*>(uniforms->data()));
+    }
+
+    layer_state_t::SampleTarget sampleTarget = static_cast<layer_state_t::SampleTarget>(target);
+    transaction->setPostProcess(ctrl, shaderBinder, uniforms, sampleTarget);
+}
+
+static jobject nativeRegisterShader(JNIEnv* env, jclass clazz, jstring uniqueShaderName,
+                                    jstring shaderString) {
+    ScopedUtfChars name(env, uniqueShaderName);
+    if (!name.c_str()) {
+        return nullptr;
+    }
+    ScopedUtfChars shader(env, shaderString);
+    if (!shader.c_str()) {
+        return nullptr;
+    }
+    sp<IBinder> token = SurfaceComposerClient::registerShader(std::string(name.c_str()),
+                                                              std::string(shader.c_str()));
+    return javaObjectForIBinder(env, token);
+}
+
+static void nativeUnregisterShader(JNIEnv* env, jclass clazz, jobject shader) {
+    sp<IBinder> shaderBinder = ibinderForJavaObject(env, shader);
+    SurfaceComposerClient::unregisterShader(shaderBinder);
+}
+
 static const JNINativeMethod sSurfaceControlMethods[] = {
         // clang-format off
     {"nativeCreate", "(Landroid/view/SurfaceSession;Ljava/lang/String;IIIIJLandroid/os/Parcel;)J",
@@ -2693,6 +2991,8 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
                                         nativeSetClientDrawnCornerRadius },
     {"nativeSetBackgroundBlurRadius", "(JJI)V",
             (void*)nativeSetBackgroundBlurRadius },
+    {"nativeSetBlurThrottlingTargetFps", "(JJI)V",
+            (void*)nativeSetBlurThrottlingTargetFps },
     {"nativeSetBackgroundBlurScale", "(JJF)V",
             (void*)nativeSetBackgroundBlurScale },
     {"nativeSetLayerStack", "(JJI)V",
@@ -2705,8 +3005,16 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*) nativeSetEdgeExtensionEffect },
     {"nativeSetShadowRadius", "(JJF)V",
             (void*)nativeSetShadowRadius },
+    {"nativeToggleRoundedCornerOpt", "(JJZ)V",
+            (void*)nativeToggleRoundedCornerOpt},
     {"nativeSetBoxShadowSettings", "(JJLandroid/os/Parcel;)V",
             (void*)nativeSetBoxShadowSettings },
+    {"nativeSetPostProcess", "(JJLandroid/os/IBinder;[BI)V",
+            (void*)nativeSetPostProcess },
+    {"nativeRegisterShader", "(Ljava/lang/String;Ljava/lang/String;)Landroid/os/IBinder;",
+            (void*)nativeRegisterShader },
+    {"nativeUnregisterShader", "(Landroid/os/IBinder;)V",
+            (void*)nativeUnregisterShader },
     {"nativeSetBorderSettings", "(JJLandroid/os/Parcel;)V",
             (void*)nativeSetBorderSettings },
     {"nativeSetFrameRate", "(JJFII)V",
@@ -2723,6 +3031,8 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeSetDisplayLayerStack },
     {"nativeSetDisplayFlags", "(JLandroid/os/IBinder;I)V",
             (void*)nativeSetDisplayFlags },
+    {"nativeSetDisplayExclusionMask", "(JLandroid/os/IBinder;I)V",
+            (void*)nativeSetDisplayExclusionMask },
     {"nativeSetDisplayProjection", "(JLandroid/os/IBinder;IIIIIIIII)V",
             (void*)nativeSetDisplayProjection },
     {"nativeSetDisplaySize", "(JLandroid/os/IBinder;II)V",
@@ -2734,7 +3044,7 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             "(J)Landroid/view/SurfaceControl$DynamicDisplayInfo;",
             (void*)nativeGetDynamicDisplayInfo },
     {"nativeSetDesiredDisplayModeSpecs",
-            "(Landroid/os/IBinder;Landroid/view/SurfaceControl$DesiredDisplayModeSpecs;)Z",
+            "(Landroid/os/IBinder;[Landroid/view/SurfaceControl$DesiredDisplayModeSpecs;)I",
             (void*)nativeSetDesiredDisplayModeSpecs },
     {"nativeGetDesiredDisplayModeSpecs",
             "(Landroid/os/IBinder;)Landroid/view/SurfaceControl$DesiredDisplayModeSpecs;",
@@ -2770,6 +3080,8 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeSetDisplayPowerMode },
     {"nativeGetProtectedContentSupport", "()Z",
             (void*)nativeGetProtectedContentSupport },
+    {"nativeGetMultiDisplayModeSetSupport", "()Z",
+            (void*)nativeGetMultiDisplayModeSetSupport },
     {"nativeReparent", "(JJJ)V",
             (void*)nativeReparent },
     {"nativeSetInputWindowInfo", "(JJLandroid/view/InputWindowHandle;)V",
@@ -2797,6 +3109,8 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeSetExtendedRangeBrightness },
     {"nativeSetDesiredHdrHeadroom", "(JJF)V",
             (void*)nativeSetDesiredHdrHeadroom },
+    {"nativeSetDesiredMaxHdrHeadroom", "(JJF)V",
+            (void*)nativeSetDesiredMaxHdrHeadroom },
     {"nativeSetCachingHint", "(JJI)V",
             (void*)nativeSetCachingHint },
     {"nativeAddTransactionBarrier", "(JLandroid/os/Parcel;)V",
@@ -2815,6 +3129,8 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeClearTransaction },
     {"nativeMirrorSurface", "(JJ)J",
             (void*)nativeMirrorSurface },
+    {"nativeMirrorSurfaceWithCrop", "(JJJ)J",
+            (void*)nativeMirrorSurfaceWithCrop },
     {"nativeSetGlobalShadowSettings", "([F[FFFF)V",
             (void*)nativeSetGlobalShadowSettings },
     {"nativeGetDisplayDecorationSupport",
@@ -2838,6 +3154,15 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
             (void*)nativeCreateJankDataListenerWrapper },
     {"nativeGetJankDataListenerWrapperFinalizer", "()J",
             (void*)nativeGetJankDataListenerWrapperFinalizer },
+    {"nativeCreateDisplayEventListenerWrapper",
+            "(Landroid/view/SurfaceControl$DisplayEventListenerWrapper;)J",
+            (void*)nativeCreateDisplayEventListenerWrapper },
+    {"nativeDestroyDisplayEventListenerWrapper", "(J)V",
+            (void*)nativeDestroyDisplayEventListenerWrapper },
+    {"nativeAddDisplayEventListener", "(J)V",
+            (void*)nativeAddDisplayEventListener },
+    {"nativeRemoveDisplayEventListener", "(J)V",
+            (void*)nativeRemoveDisplayEventListener },
     {"nativeGetGPUContextPriority", "()I",
             (void*)nativeGetGPUContextPriority },
     {"nativeSetTransformHint", "(JI)V",
@@ -2886,6 +3211,7 @@ static const JNINativeMethod sSurfaceControlMethods[] = {
     {"nativeSetPictureProfileId", "(JJJ)V", (void*)nativeSetPictureProfileId },
     {"nativeSetContentPriority", "(JJI)V", (void*)nativeSetContentPriority },
     {"nativeSetSystemContentPriority", "(JJI)V", (void*)nativeSetSystemContentPriority },
+    {"nativeSetCompositionFilterFlag", "(JJI)V", (void*)nativeSetCompositionFilterFlag },
         // clang-format on
 };
 
@@ -2906,6 +3232,7 @@ int register_android_view_SurfaceControl(JNIEnv* env)
     gStaticDisplayInfoClassInfo.clazz = MakeGlobalRefOrDie(env, infoClazz);
     gStaticDisplayInfoClassInfo.ctor = GetMethodIDOrDie(env, infoClazz, "<init>", "()V");
     gStaticDisplayInfoClassInfo.isInternal = GetFieldIDOrDie(env, infoClazz, "isInternal", "Z");
+    gStaticDisplayInfoClassInfo.port = GetFieldIDOrDie(env, infoClazz, "port", "I");
     gStaticDisplayInfoClassInfo.density = GetFieldIDOrDie(env, infoClazz, "density", "F");
     gStaticDisplayInfoClassInfo.secure = GetFieldIDOrDie(env, infoClazz, "secure", "Z");
     gStaticDisplayInfoClassInfo.deviceProductInfo =
@@ -3000,8 +3327,9 @@ int register_android_view_SurfaceControl(JNIEnv* env)
                              "Ljava/lang/String;"
                              "Ljava/lang/String;"
                              "Ljava/lang/Integer;"
-                             "Landroid/hardware/display/DeviceProductInfo$ManufactureDate;"
-                             "I)V");
+                             "Landroid/hardware/display/DeviceProductInfo$ManufactureDate;I"
+                             "Landroid/hardware/display/"
+                             "DeviceProductInfo$EdidStructureMetadata;I)V");
 
     jclass deviceProductInfoManufactureDateClazz =
             FindClassOrDie(env, "android/hardware/display/DeviceProductInfo$ManufactureDate");
@@ -3010,6 +3338,13 @@ int register_android_view_SurfaceControl(JNIEnv* env)
     gDeviceProductInfoManufactureDateClassInfo.ctor =
             GetMethodIDOrDie(env, deviceProductInfoManufactureDateClazz, "<init>",
                              "(Ljava/lang/Integer;Ljava/lang/Integer;)V");
+
+    jclass deviceProductInfoEdidStructureMetadataClazz =
+            FindClassOrDie(env, "android/hardware/display/DeviceProductInfo$EdidStructureMetadata");
+    gDeviceProductInfoEdidStructureMetadataClassInfo.clazz =
+            MakeGlobalRefOrDie(env, deviceProductInfoEdidStructureMetadataClazz);
+    gDeviceProductInfoEdidStructureMetadataClassInfo.ctor =
+            GetMethodIDOrDie(env, deviceProductInfoEdidStructureMetadataClazz, "<init>", "(II)V");
 
     jclass displayedContentSampleClazz = FindClassOrDie(env,
             "android/hardware/display/DisplayedContentSample");
@@ -3076,14 +3411,39 @@ int register_android_view_SurfaceControl(JNIEnv* env)
     gIdleScreenRefreshRateConfigClassInfo.timeoutMillis =
             GetFieldIDOrDie(env, gIdleScreenRefreshRateConfigClassInfo.clazz, "timeoutMillis", "I");
 
+    jclass displayEventListenerWrapperClazz =
+            FindClassOrDie(env, "android/view/SurfaceControl$DisplayEventListenerWrapper");
+    gOnDisplayEventListenerClassInfo.clazz = MakeGlobalRefOrDie(env,
+                                                                displayEventListenerWrapperClazz);
+    gOnDisplayEventListenerClassInfo.onDisplayModeChange =
+            GetMethodIDOrDie(env, displayEventListenerWrapperClazz, "dispatchDisplayModeChange",
+                             "(Landroid/os/IBinder;I)V");
+
+    jclass WorkDurationConfigClazz =
+            FindClassOrDie(env, "android/view/SurfaceControl$WorkDuration");
+    gWorkDurationClassInfo.clazz = MakeGlobalRefOrDie(env, WorkDurationConfigClazz);
+    gWorkDurationClassInfo.ctor =
+            GetMethodIDOrDie(env, gWorkDurationClassInfo.clazz, "<init>", "(JJJ)V");
+    gWorkDurationClassInfo.minSfDurationNanos =
+            GetFieldIDOrDie(env, gWorkDurationClassInfo.clazz, "minSfDurationNanos", "J");
+    gWorkDurationClassInfo.maxSfDurationNanos =
+            GetFieldIDOrDie(env, gWorkDurationClassInfo.clazz, "maxSfDurationNanos", "J");
+    gWorkDurationClassInfo.appDurationNanos =
+            GetFieldIDOrDie(env, gWorkDurationClassInfo.clazz, "appDurationNanos", "J");
+
     jclass DesiredDisplayModeSpecsClazz =
             FindClassOrDie(env, "android/view/SurfaceControl$DesiredDisplayModeSpecs");
     gDesiredDisplayModeSpecsClassInfo.clazz = MakeGlobalRefOrDie(env, DesiredDisplayModeSpecsClazz);
     gDesiredDisplayModeSpecsClassInfo.ctor =
             GetMethodIDOrDie(env, gDesiredDisplayModeSpecsClassInfo.clazz, "<init>",
-                             "(IZLandroid/view/SurfaceControl$RefreshRateRanges;Landroid/view/"
+                             "(Landroid/os/IBinder;IZ"
+                             "Landroid/view/SurfaceControl$RefreshRateRanges;Landroid/view/"
                              "SurfaceControl$RefreshRateRanges;Landroid/view/"
-                             "SurfaceControl$IdleScreenRefreshRateConfig;)V");
+                             "SurfaceControl$IdleScreenRefreshRateConfig;"
+                             "Landroid/view/SurfaceControl$WorkDuration;)V");
+    gDesiredDisplayModeSpecsClassInfo.displayToken =
+            GetFieldIDOrDie(env, DesiredDisplayModeSpecsClazz, "displayToken",
+                            "Landroid/os/IBinder;");
     gDesiredDisplayModeSpecsClassInfo.defaultMode =
             GetFieldIDOrDie(env, DesiredDisplayModeSpecsClazz, "defaultMode", "I");
     gDesiredDisplayModeSpecsClassInfo.allowGroupSwitching =
@@ -3097,11 +3457,15 @@ int register_android_view_SurfaceControl(JNIEnv* env)
     gDesiredDisplayModeSpecsClassInfo.idleScreenRefreshRateConfig =
             GetFieldIDOrDie(env, DesiredDisplayModeSpecsClazz, "idleScreenRefreshRateConfig",
                             "Landroid/view/SurfaceControl$IdleScreenRefreshRateConfig;");
+    gDesiredDisplayModeSpecsClassInfo.workDuration =
+            GetFieldIDOrDie(env, DesiredDisplayModeSpecsClazz, "workDuration",
+                            "Landroid/view/SurfaceControl$WorkDuration;");
 
     jclass jankDataClazz =
                 FindClassOrDie(env, "android/view/SurfaceControl$JankData");
     gJankDataClassInfo.clazz = MakeGlobalRefOrDie(env, jankDataClazz);
-    gJankDataClassInfo.ctor = GetMethodIDOrDie(env, gJankDataClassInfo.clazz, "<init>", "(JIJJJ)V");
+    gJankDataClassInfo.ctor =
+            GetMethodIDOrDie(env, gJankDataClassInfo.clazz, "<init>", "(JIIJJJJJD)V");
     jclass onJankDataListenerClazz =
             FindClassOrDie(env, "android/view/SurfaceControl$OnJankDataListener");
     gJankDataListenerClassInfo.clazz = MakeGlobalRefOrDie(env, onJankDataListenerClazz);

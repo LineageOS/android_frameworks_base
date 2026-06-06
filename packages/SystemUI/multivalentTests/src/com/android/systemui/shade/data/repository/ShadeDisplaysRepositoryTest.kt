@@ -189,4 +189,30 @@ class ShadeDisplaysRepositoryTest : SysuiTestCase() {
 
             assertThat(displayId).isEqualTo(1)
         }
+
+    @Test
+    fun displayId_whileMirroringEnabled_ignoresThePolicyId() =
+        testScope.runTest {
+            val underTest = createUnderTest()
+            globalSettings.putString(
+                DEVELOPMENT_SHADE_DISPLAY_AWARENESS,
+                FakeShadeDisplayPolicy.name,
+            )
+            displayRepository.isMirroringEnabled.value = false
+
+            val displayId by collectLastValue(underTest.pendingDisplayId)
+
+            displayRepository.addDisplays(display(id = 2, type = TYPE_EXTERNAL))
+            FakeShadeDisplayPolicy.setDisplayId(2)
+
+            assertThat(displayId).isEqualTo(2)
+
+            displayRepository.isMirroringEnabled.value = true
+
+            assertThat(displayId).isEqualTo(Display.DEFAULT_DISPLAY)
+
+            displayRepository.isMirroringEnabled.value = false
+
+            assertThat(displayId).isEqualTo(2)
+        }
 }

@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -23,8 +24,6 @@ import android.os.Parcelable;
 
 /**
  * Abstract class used to identify the authority of the {@link EnforcingAdmin}.
- *
- * @hide
  */
 // This is ok as the constructor is package-protected and all subclasses have implemented
 // Parcelable.
@@ -32,9 +31,7 @@ import android.os.Parcelable;
 @SystemApi
 public abstract class Authority implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     protected Authority() {}
 
     @Override

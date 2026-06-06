@@ -17,6 +17,7 @@
 package android.provider;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -74,18 +75,17 @@ import java.util.Objects;
  */
 @FlaggedApi(Flags.FLAG_USER_KEYS)
 public final class E2eeContactKeysManager {
+
     /**
      * The authority for the end-to-end encryption contact keys provider.
-     *
-     * @hide
      */
+    @Hide
     public static final String AUTHORITY = "com.android.contactkeys.contactkeysprovider";
 
     /**
      * A content:// style uri to the authority for the end-to-end encryption contact keys provider.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static final Uri AUTHORITY_URI = Uri.parse("content://" + AUTHORITY);
 
@@ -102,7 +102,7 @@ public final class E2eeContactKeysManager {
     @NonNull
     private final ContentResolver mContentResolver;
 
-    /** @hide */
+    @Hide
     public E2eeContactKeysManager(@NonNull Context context) {
         Objects.requireNonNull(context);
         mContentResolver = context.getContentResolver();
@@ -261,7 +261,6 @@ public final class E2eeContactKeysManager {
      * @param ownerPackageName       the package name of the app that owns the key
      * @param localVerificationState the new local verification state
      * @return true if the entry was updated, false otherwise.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -327,7 +326,6 @@ public final class E2eeContactKeysManager {
      * @param ownerPackageName        the package name of the app that owns the key
      * @param remoteVerificationState the new remote verification state
      * @return true if the entry was updated, false otherwise.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -454,7 +452,6 @@ public final class E2eeContactKeysManager {
      * @param ownerPackageName        the package name of the app that owns the key
      * @param remoteVerificationState the new remote verification state
      * @return true if the entry was updated, false otherwise.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(allOf = {
@@ -595,9 +592,8 @@ public final class E2eeContactKeysManager {
 
     /**
      * Possible values of verification state.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"VERIFICATION_STATE_"}, value = {
             VERIFICATION_STATE_UNVERIFIED,
             VERIFICATION_STATE_VERIFICATION_FAILED,
@@ -620,7 +616,7 @@ public final class E2eeContactKeysManager {
      */
     public static final int VERIFICATION_STATE_VERIFIED = 2;
 
-    /** @hide */
+    @Hide
     public static final class E2eeContactKeys {
 
         private E2eeContactKeys() {
@@ -821,9 +817,7 @@ public final class E2eeContactKeysManager {
          */
         private final String mEmailAddress;
 
-        /**
-         * @hide
-         */
+        @Hide
         public E2eeContactKey(@Nullable String deviceId, @NonNull String accountId,
                 @NonNull String ownerPackageName, long timeUpdated, @Nullable byte[] keyValue,
                 @VerificationState int localVerificationState,
@@ -965,9 +959,8 @@ public final class E2eeContactKeysManager {
      * A parcelable class encapsulating self end to end encrypted contact key.
      */
     public static final class E2eeSelfKey extends E2eeBaseKey implements Parcelable {
-        /**
-         * @hide
-         */
+
+        @Hide
         public E2eeSelfKey(@Nullable String deviceId, @NonNull String accountId,
                 @NonNull String ownerPackageName, long timeUpdated, @Nullable byte[] keyValue,
                 @VerificationState int remoteVerificationState) {
@@ -1047,9 +1040,8 @@ public final class E2eeContactKeysManager {
 
     /**
      * An abstract class that's extended by self and contact key classes.
-     *
-     * @hide
      */
+    @Hide
     abstract static class E2eeBaseKey {
         /**
          * An app-specified identifier for the device for which the key can be used.

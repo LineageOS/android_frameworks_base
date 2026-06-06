@@ -16,6 +16,7 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.Nullable;
@@ -28,7 +29,8 @@ import java.lang.annotation.RetentionPolicy;
  * will provide updates on the status of the call via this callback.
  */
 public interface GroupCallCallback {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(value = {
             MbmsErrors.ERROR_NO_UNIQUE_MIDDLEWARE,

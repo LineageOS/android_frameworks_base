@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"Ročica za razširitev"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Ročica za strnitev"</string>
     <string name="print_button" msgid="645164566271246268">"Natisni"</string>
+    <string name="setup_button" msgid="323390526074568450">"Nastavi"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"Shrani v PDF"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Možnosti tiskanja razširjene"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Možnosti tiskanja strnjene"</string>
@@ -110,6 +111,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"To žal ni delovalo. Poskusite znova."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Poskusi znova"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Ta tiskalnik trenutno ni na voljo."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Tega tiskalnika ni mogoče uporabljati, dokler njegova nastavitev ni dokončana."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Predogleda ni mogoče prikazati"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Priprava predogleda …"</string>
 </resources>

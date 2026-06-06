@@ -20,6 +20,7 @@ package android.database.sqlite;
  * Indicates that an IO error occurred while accessing the
  * SQLite database file.
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class SQLiteDiskIOException extends SQLiteException {
     public SQLiteDiskIOException() {}
 

@@ -39,9 +39,7 @@ constructor(
 
     override fun map(config: QSTileConfig, data: WifiTileModel): QSTileState =
         QSTileState.build(resources, theme, config.uiConfig) {
-            // Wifi tile will still show internet for now until we migrate to a
-            // Wifi-only tile.
-            label = resources.getString(R.string.quick_settings_internet_label)
+            label = resources.getString(R.string.quick_settings_wifi_label)
             expandedAccessibilityClass = Switch::class
 
             secondaryLabel =
@@ -53,13 +51,16 @@ constructor(
 
             stateDescription = secondaryLabel
             contentDescription = "$label,$secondaryLabel"
+            val iconResId = data.icon.resId
 
-            icon =
-                Icon.Loaded(
-                    resources.getDrawable(data.icon.resId, theme),
-                    contentDescription = null,
-                    data.icon.resId,
-                )
+            if (iconResId != config.uiConfig.iconRes) {
+                icon =
+                    Icon.Loaded(
+                        resources.getDrawable(iconResId, theme),
+                        contentDescription = null,
+                        iconResId,
+                    )
+            }
 
             activationState =
                 if (data is WifiTileModel.Active) QSTileState.ActivationState.ACTIVE

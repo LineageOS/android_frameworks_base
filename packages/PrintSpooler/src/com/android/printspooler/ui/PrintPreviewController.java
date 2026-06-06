@@ -16,7 +16,6 @@
 
 package com.android.printspooler.ui;
 
-import android.graphics.Insets;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -30,7 +29,6 @@ import android.support.v7.widget.RecyclerView;
 import android.support.v7.widget.RecyclerView.LayoutManager;
 import android.support.v7.widget.RecyclerView.ViewHolder;
 import android.view.View;
-import android.view.WindowInsets;
 
 import com.android.internal.os.SomeArgs;
 import com.android.printspooler.R;
@@ -75,7 +73,39 @@ class PrintPreviewController implements MutexFileProvider.OnReleaseRequestCallba
         final int columnCount = mActivity.getResources().getInteger(
                 R.integer.preview_page_per_row_count);
 
-        mLayoutManger = new GridLayoutManager(mActivity, columnCount);
+        mLayoutManger = new GridLayoutManager(mActivity, columnCount) {
+            @Override
+            public boolean requestChildRectangleOnScreen(RecyclerView parent, View child,
+                    android.graphics.Rect rect, boolean immediate) {
+                // Make sure scrolling happens within the parent's padding.
+                final int parentTop = parent.getPaddingTop();
+                final int parentBottom = parent.getHeight() - parent.getPaddingBottom();
+
+                final int childTop = child.getTop();
+                final int childBottom = child.getBottom();
+
+                int dy = 0;
+                if (childBottom > parentBottom) {
+                    // Child is off-screen at the bottom. Scroll down to align its bottom with
+                    // parent bottom.
+                    dy = childBottom - parentBottom;
+                } else if (childTop < parentTop) {
+                    // Child is off-screen at the top. Scroll up to align its top with parent top.
+                    dy = childTop - parentTop;
+                }
+
+                if (dy == 0) {
+                    return false;
+                }
+
+                if (immediate) {
+                    parent.scrollBy(0, dy);
+                } else {
+                    parent.smoothScrollBy(0, dy);
+                }
+                return true;
+            }
+        };
 
         mRecyclerView = (RecyclerView) activity.findViewById(R.id.preview_content);
         mRecyclerView.setLayoutManager(mLayoutManger);
@@ -131,9 +161,14 @@ class PrintPreviewController implements MutexFileProvider.OnReleaseRequestCallba
         return mPageAdapter.getRequestedPages();
     }
 
-    public void onContentUpdated(boolean documentChanged, int documentPageCount,
-            PageRange[] writtenPages, PageRange[] selectedPages, MediaSize mediaSize,
-            Margins minMargins) {
+    public void onContentUpdated(
+            boolean documentChanged,
+            int documentPageCount,
+            PageRange[] writtenPages,
+            PageRange[] selectedPages,
+            MediaSize mediaSize,
+            Margins minMargins,
+            int colorMode) {
         boolean contentChanged = false;
 
         if (documentChanged) {
@@ -166,6 +201,7 @@ class PrintPreviewController implements MutexFileProvider.OnReleaseRequestCallba
         args.arg2 = selectedPages;
         args.arg3 = mediaSize;
         args.arg4 = minMargins;
+        args.arg5 = colorMode;
         args.argi1 = documentPageCount;
 
         Message operation = mHandler.obtainMessage(MyHandler.MSG_UPDATE, args);
@@ -218,13 +254,6 @@ class PrintPreviewController implements MutexFileProvider.OnReleaseRequestCallba
 
     @Override
     public void setPadding(int left, int top, int right, int bottom) {
-        WindowInsets winsets = mRecyclerView.getRootWindowInsets();
-        if (winsets != null) {
-            // The preview area has been pushed down to make space for the other settings content.
-            // Insert enough padding to allow the user to scroll a multi-page document back up.
-            Insets insets = winsets.getInsets(WindowInsets.Type.systemBars());
-            bottom += insets.bottom + insets.top;
-        }
         mRecyclerView.setPadding(left, top, right, bottom);
     }
 
@@ -308,12 +337,17 @@ class PrintPreviewController implements MutexFileProvider.OnReleaseRequestCallba
                     PageRange[] selectedPages = (PageRange[]) args.arg2;
                     MediaSize mediaSize = (MediaSize) args.arg3;
                     Margins margins = (Margins) args.arg4;
+                    final int colorMode = (int) args.arg5;
                     final int pageCount = args.argi1;
                     args.recycle();
 
-                    mPageAdapter.update(writtenPages, selectedPages, pageCount,
-                            mediaSize, margins);
-
+                    mPageAdapter.update(
+                            writtenPages,
+                            selectedPages,
+                            pageCount,
+                            mediaSize,
+                            margins,
+                            colorMode);
                 } break;
 
                 case MSG_START_PRELOAD: {

@@ -34,8 +34,6 @@ import java.util.Objects;
  *     <li> sub-image text2 </li>        image (can be a GIF)
  *     ...                          </ul>
  * </ul>
- *
- * @hide
  */
 @SystemApi
 public final class SubImageTemplateData extends BaseTemplateData {
@@ -155,8 +153,6 @@ public final class SubImageTemplateData extends BaseTemplateData {
 
     /**
      * A builder for {@link SubImageTemplateData} object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder extends BaseTemplateData.Builder {

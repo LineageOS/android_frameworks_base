@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.params;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -77,7 +78,7 @@ public final class RecommendedStreamConfigurationMap {
     private boolean mSupportsPrivate;
     private StreamConfigurationMap mRecommendedMap;
 
-    /** @hide */
+    @Hide
     public static final int MAX_USECASE_COUNT = 32;
 
     /**
@@ -153,18 +154,18 @@ public final class RecommendedStreamConfigurationMap {
      * a subset of the advertised {@link android.graphics.ImageFormat#YCBCR_P010} and
      * {@link android.graphics.ImageFormat#PRIVATE} outputs that are optimized for power
      * and performance when registered along with a supported 10-bit dynamic range profile.
-     * {@see android.hardware.camera2.params.OutputConfiguration#setDynamicRangeProfile} for
+     * See {@link android.hardware.camera2.params.OutputConfiguration#setDynamicRangeProfile} for
      * details.
      */
      public static final int USECASE_10BIT_OUTPUT = 0x8;
 
     /**
      * Device specific use cases.
-     * @hide
      */
+    @Hide
     public static final int USECASE_VENDOR_START = 0x18;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"USECASE_"}, value =
         {USECASE_PREVIEW,
@@ -183,9 +184,8 @@ public final class RecommendedStreamConfigurationMap {
      * @param recommendedMap stream configuration map that contains for the specific use case
      * @param usecase Recommended use case
      * @param supportsPrivate Flag indicating private format support.
-     *
-     * @hide
      */
+    @Hide
     public RecommendedStreamConfigurationMap(StreamConfigurationMap recommendedMap, int usecase,
             boolean supportsPrivate) {
         mRecommendedMap = recommendedMap;

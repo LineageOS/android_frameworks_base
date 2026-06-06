@@ -21,6 +21,7 @@ import static android.view.flags.Flags.FLAG_ENABLE_ARROW_ICON_ON_HOVER_WHEN_CLIC
 
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
 import android.annotation.Widget;
@@ -373,9 +374,6 @@ public class Spinner extends AbsSpinner implements OnClickListener {
         return mPopup.getBackground();
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public boolean isPopupShowing() {
         return (mPopup != null) && mPopup.isShowing();
@@ -598,8 +596,9 @@ public class Spinner extends AbsSpinner implements OnClickListener {
     }
 
     /**
-     * @hide internal use only
+     * internal use only
      */
+    @Hide
     @UnsupportedAppUsage
     public void setOnItemClickListenerInt(OnItemClickListener l) {
         super.setOnItemClickListener(l);
@@ -812,7 +811,6 @@ public class Spinner extends AbsSpinner implements OnClickListener {
      * For ease of use in tests, where publicly obtaining the spinner's popup is difficult.
      *
      * @param which index of the item to be selected.
-     * @hide
      */
     @TestApi
     public void onClick(int which) {
@@ -827,7 +825,7 @@ public class Spinner extends AbsSpinner implements OnClickListener {
         return Spinner.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);

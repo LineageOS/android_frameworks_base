@@ -16,6 +16,7 @@
 
 package android.mtp;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
@@ -152,9 +153,8 @@ public class MtpDeviceInfo {
      * @see MtpConstants#DEVICE_PROPERTY_SYNCHRONIZATION_PARTNER
      * @see MtpConstants#DEVICE_PROPERTY_DEVICE_FRIENDLY_NAME
      * @see MtpConstants#DEVICE_PROPERTY_SESSION_INITIATOR_VERSION_INFO
-     *
-     * {@hide}
      */
+    @Hide
     public final @NonNull int[] getDevicePropertySupported() {
         return mDevicePropertySupported;
     }
@@ -181,17 +181,16 @@ public class MtpDeviceInfo {
      * Returns if the given Device property is supported by the device or not.
      * @param code Device property code.
      * @return If the given Device property is supported by the device or not.
-     *
-     * {@hide}
      */
+    @Hide
     public boolean isDevicePropertySupported(int code) {
         return isSupported(mDevicePropertySupported, code);
     }
 
     /**
      * Returns if the code set contains code.
-     * @hide
      */
+    @Hide
     private static boolean isSupported(@NonNull int[] set, int code) {
         for (final int element : set) {
             if (element == code) {

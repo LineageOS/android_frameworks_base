@@ -17,7 +17,7 @@
 package com.android.systemui.qs.panels.ui.viewmodel
 
 import android.content.Intent
-import com.android.systemui.common.ui.icons.Settings as SettingsIcon
+import com.android.systemui.common.ui.icons.Dashboard2Gear
 import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
@@ -28,11 +28,11 @@ import dagger.assisted.AssistedInject
 class EditTopBarActionsViewModel
 @AssistedInject
 constructor(private val activityStarter: ActivityStarter) {
-    val actions: List<EditTopBarActionViewModel> = buildList {
-        if (SceneContainerFlag.isEnabled) {
+    fun actions(showDualShadeSetting: Boolean): List<EditTopBarActionViewModel> = buildList {
+        if (SceneContainerFlag.isEnabled && showDualShadeSetting) {
             add(
                 EditTopBarActionViewModel(
-                    SettingsIcon,
+                    Dashboard2Gear,
                     R.string.qs_edit_settings,
                     {
                         val intent = Intent("com.android.settings.SHADE_SETTINGS")

@@ -16,6 +16,7 @@
 package android.hardware.location;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -37,8 +38,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * <p>Clients can send messages to nanoapps at a Context Hub through this object. The APIs supported
  * by this object are thread-safe and can be used without external synchronization.
- *
- * @hide
  */
 @SystemApi
 public class ContextHubClient implements Closeable {
@@ -271,7 +270,7 @@ public class ContextHubClient implements Closeable {
         }
     }
 
-    /** @hide */
+    @Hide
     public synchronized void callbackFinished() {
         try {
             waitForClientProxy();
@@ -281,7 +280,7 @@ public class ContextHubClient implements Closeable {
         }
     }
 
-    /** @hide */
+    @Hide
     public synchronized void reliableMessageCallbackFinished(int messageSequenceNumber,
             byte errorCode) {
         try {
@@ -292,7 +291,7 @@ public class ContextHubClient implements Closeable {
         }
     }
 
-    /** @hide */
+    @Hide
     private void waitForClientProxy() {
         while (mClientProxy == null) {
             try {

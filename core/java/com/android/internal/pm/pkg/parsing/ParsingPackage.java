@@ -24,19 +24,23 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.ConfigurationInfo;
 import android.content.pm.FeatureGroupInfo;
 import android.content.pm.FeatureInfo;
+import android.content.pm.MemoryBudget;
 import android.content.pm.PackageManager;
 import android.content.pm.SigningDetails;
 import android.os.Bundle;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
 
 import com.android.internal.pm.parsing.pkg.ParsedPackage;
 import com.android.internal.pm.pkg.component.ParsedActivity;
+import com.android.internal.pm.pkg.component.ParsedAllowComponentAccessPolicy;
 import com.android.internal.pm.pkg.component.ParsedApexSystemService;
 import com.android.internal.pm.pkg.component.ParsedAttribution;
 import com.android.internal.pm.pkg.component.ParsedInstrumentation;
 import com.android.internal.pm.pkg.component.ParsedIntentInfo;
+import com.android.internal.pm.pkg.component.ParsedMainComponent;
 import com.android.internal.pm.pkg.component.ParsedPermission;
 import com.android.internal.pm.pkg.component.ParsedPermissionGroup;
 import com.android.internal.pm.pkg.component.ParsedProcess;
@@ -258,6 +262,13 @@ public interface ParsingPackage {
 
     ParsingPackage setBackupAgentName(String backupAgentName);
 
+    /**
+     * Sets the process that the backup agent will run in.
+     * @see android.R.styleable#AndroidManifestApplication_BackupAgentProcess
+     */
+    ParsingPackage setBackupAgentProcess(
+            @ApplicationInfo.BackupAgentProcess int backupAgentProcess);
+
     ParsingPackage setBannerResourceId(int banner);
 
     ParsingPackage setCategory(int category);
@@ -379,6 +390,16 @@ public interface ParsingPackage {
 
     ParsingPackage setZygotePreloadName(String zygotePreloadName);
 
+    /**
+     * Set the name of the library to preloaded for Native App Zygote
+     */
+    ParsingPackage setZygotePreloadNativeLib(String zygotePreloadNativeLib);
+
+    /**
+     * Set the name of the function to be called once the library specified above is preloaded.
+     */
+    ParsingPackage setZygotePreloadNativeFunc(String zygotePreloadNativeFunc);
+
     ParsingPackage setAllowCrossUidActivitySwitchFromBelow(
             boolean allowCrossUidActivitySwitchFromBelow);
 
@@ -416,16 +437,22 @@ public interface ParsingPackage {
     ParsingPackage setOnBackInvokedCallbackEnabled(boolean enableOnBackInvokedCallback);
 
     /**
-     * Set the drawable resources id array of the alternate icons that are parsing from the
-     * AndroidManifest file
+     * Sets whether this application has any component that should run in
+     * the Private Compute Core sandbox.
+     * @see android.R.styleable#AndroidManifestPrivateCompute
      */
-    ParsingPackage setAlternateLauncherIconResIds(int[] alternateLauncherIconResIds);
+    ParsingPackage setHasPccComponents(boolean hasPccComponents);
 
     /**
-     * Set the string resources id array of the alternate labels that are parsing from the
-     * AndroidManifest file
+     * Sets the policy that declares which other components this package is allowed
+     * to associate with.
+     *
+     * @param policy The complete, parsed policy object from the manifest.
+     * @return The ParsingPackage instance for chaining.
+     * @see R.styleable#AndroidManifestAllowComponentAccess
      */
-    ParsingPackage setAlternateLauncherLabelResIds(int[] alternateLauncherLabelResIds);
+    ParsingPackage setParsedAllowComponentAccessPolicy(ParsedAllowComponentAccessPolicy policy);
+
 
     @CallSuper
     ParsedPackage hideAsParsed();
@@ -479,6 +506,12 @@ public interface ParsingPackage {
 
     @NonNull
     String getProcessName();
+
+    @NonNull
+    Map<String, ParsedProcess> getProcesses();
+
+    @NonNull
+    ArrayMap<String, SparseArray<ArraySet<ParsedMainComponent>>> getProcessToComponentMapping();
 
     @NonNull
     List<ParsedProvider> getProviders();
@@ -538,6 +571,18 @@ public interface ParsingPackage {
     @Nullable
     String getZygotePreloadName();
 
+    /**
+     * Return the name of the library to be preloaded in Native App Zygote
+     */
+    @Nullable
+    String getZygotePreloadNativeLib();
+
+    /**
+     * Return the name of the function to be called after the specified library is preloaded
+     */
+    @Nullable
+    String getZygotePreloadNativeFunc();
+
     boolean isAllowCrossUidActivitySwitchFromBelow();
 
     boolean isBackupAllowed();
@@ -569,6 +614,22 @@ public interface ParsingPackage {
     boolean isSmallScreensSupported();
 
     /**
+     * Returns true if this application has any component that should run in
+     * the Private Compute Core sandbox.
+     *
+     * @see R.styleable#AndroidManifestPrivateCompute
+     */
+    boolean hasPccComponents();
+
+    /**
+     * Returns the process that the backup agent will run in.
+     * @see R.styleable#AndroidManifestApplication_backupAgentProcess
+     * @hide
+     */
+    @ApplicationInfo.BackupAgentProcess
+    int getBackupAgentProcess();
+
+    /**
      * Sets the intent matching flags. This value is intended to be set from the "application" tag.
      * @see android.R.styleable#AndroidManifestApplication_intentMatchingFlags
      */
@@ -578,4 +639,21 @@ public interface ParsingPackage {
      * Returns the intent matching flags.
      */
     int getIntentMatchingFlags();
+
+    /**
+     * Adds a memory budget for the application.
+     */
+    ParsingPackage addMemoryBudget(@NonNull MemoryBudget memoryBudget);
+
+    /**
+     * Returns the memory budgets for the application.
+     */
+    @NonNull
+    List<MemoryBudget> getMemoryBudgets();
+
+    /**
+     * Returns whether this application has processes with their own memory budget.
+     * @hide
+     */
+    boolean hasProcessMemoryBudget();
 }

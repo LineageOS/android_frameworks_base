@@ -16,11 +16,13 @@
 
 package android.media;
 
+import static android.media.audio.Flags.FLAG_AMBISONICS_SUPPORT_API;
 import static android.media.audio.Flags.FLAG_DOLBY_AC4_LEVEL4_ENCODING_API;
 import static android.media.audio.Flags.FLAG_IAMF_DEFINITIONS_API;
 import static android.media.audio.Flags.FLAG_SONY_360RA_MPEGH_3D_FORMAT;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -29,11 +31,18 @@ import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.os.vibrator.Flags;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
  * The {@link AudioFormat} class is used to access a number of audio format and
@@ -244,6 +253,27 @@ import java.util.Objects;
  *  about position it corresponds to, in which case the channel index mask is <code>0xC</code>.
  *  Multichannel <code>AudioRecord</code> sessions should use channel index masks.
  * </ul>
+ *
+ * <h5 id="channelAcnMask">Ambisonics channel masks</h5> <br>As of API {@link
+ * android.os.Build.VERSION_CODES#CINNAMON_BUN}, another type of channel mask has been added:
+ * Ambisonics. This channel mask is used when dealing with audio scenes encoded using <a
+ * href="https://en.wikipedia.org/wiki/Ambisonics">the corresponding spatial format.</a> The
+ * inherent requirement of the Ambisonics representation is that it uses certain channel counts that
+ * depend on the <b>order</b> used. The formula for calculating the channel count for <b>full
+ * sphere</b> Ambisonics representation is <code>(N + 1) ^ 2</code> where <code>N</code> is the
+ * order. The minimum order supported is <code>0</code> ({@link #CHANNEL_ACN_ORDER_0}) which uses 1
+ * channel, and the maximum order is <code>14</code> ({@link #CHANNEL_ACN_ORDER_14}) which uses 225
+ * channels. Since mobile devices may not possess enough power for dealing with such huge number of
+ * channels, the framework also allows using "horizontal-only" representation which significantly
+ * reduces the number of channels compared to full sphere. For the horizontal-only representation
+ * the number of channels is calculated using the formula <code>(2 * N + 1)</code>, thus the 14th
+ * horizontal-only representation {@link #CHANNEL_ACN_ORDER_14_HRZ} uses only 29 channels.
+ *
+ * The Ambisonics channel mask actually only stores the number of channels used, and the flag
+ * {@link #CHANNEL_ACN_HORIZONTAL} for specifying whether it's a horizontal-only representation.
+ *
+ * Android assumes that the Ambisonics representation uses ACN channel order and SN3D normalization.
+ *
  * <h4 id="audioFrame">Audio Frame</h4>
  * <p>For linear PCM, an audio frame consists of a set of samples captured at the same time,
  * whose count and
@@ -263,6 +293,7 @@ import java.util.Objects;
  * For the purposes of {@link AudioFormat#getFrameSizeInBytes()}, a compressed data format
  * returns a frame size of 1 byte.
  */
+@RavenwoodKeepWholeClass
 public final class AudioFormat implements Parcelable {
 
     //---------------------------------------------------------
@@ -330,10 +361,11 @@ public final class AudioFormat implements Parcelable {
     /** Audio data format: OPUS compressed. */
     public static final int ENCODING_OPUS = 20;
 
-    /** @hide
+    /**
      * We do not permit legacy short array reads or writes for encodings
      * introduced after this threshold.
      */
+    @Hide
     public static final int ENCODING_LEGACY_SHORT_ARRAY_THRESHOLD = ENCODING_OPUS;
 
     /** Audio data format: PCM 24 bit per sample packed as 3 bytes.
@@ -481,7 +513,7 @@ public final class AudioFormat implements Parcelable {
     @FlaggedApi(FLAG_IAMF_DEFINITIONS_API)
     public static final int ENCODING_IAMF_BASE_ENHANCED_PROFILE_PCM = 44;
 
-    /** @hide */
+    @Hide
     public static String toLogFriendlyEncoding(int enc) {
         switch(enc) {
             case ENCODING_INVALID:
@@ -653,11 +685,16 @@ public final class AudioFormat implements Parcelable {
     public static final int CHANNEL_OUT_FRONT_WIDE_LEFT = 0x4000000;
     /** Front wide right output channel (see FWR in channel diagram) */
     public static final int CHANNEL_OUT_FRONT_WIDE_RIGHT = 0x8000000;
-    /** @hide
+
+    /**
      * Haptic channels can be used by internal framework code. Use the same values as in native.
      */
+    @FlaggedApi(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    @TestApi
     public static final int CHANNEL_OUT_HAPTIC_B = 0x10000000;
-    /** @hide */
+
+    @FlaggedApi(Flags.FLAG_HAPTIC_PCM_GENERATION)
+    @TestApi
     public static final int CHANNEL_OUT_HAPTIC_A = 0x20000000;
 
     public static final int CHANNEL_OUT_MONO = CHANNEL_OUT_FRONT_LEFT;
@@ -665,7 +702,8 @@ public final class AudioFormat implements Parcelable {
     // aka QUAD_BACK
     public static final int CHANNEL_OUT_QUAD = (CHANNEL_OUT_FRONT_LEFT | CHANNEL_OUT_FRONT_RIGHT |
             CHANNEL_OUT_BACK_LEFT | CHANNEL_OUT_BACK_RIGHT);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_OUT_QUAD_SIDE = (CHANNEL_OUT_FRONT_LEFT | CHANNEL_OUT_FRONT_RIGHT |
             CHANNEL_OUT_SIDE_LEFT | CHANNEL_OUT_SIDE_RIGHT);
     public static final int CHANNEL_OUT_SURROUND = (CHANNEL_OUT_FRONT_LEFT | CHANNEL_OUT_FRONT_RIGHT |
@@ -677,7 +715,8 @@ public final class AudioFormat implements Parcelable {
     /** Output channel mask for 6.1
      *  Same as 5.1 with the addition of the back center channel */
     public static final int CHANNEL_OUT_6POINT1 = (CHANNEL_OUT_5POINT1 | CHANNEL_OUT_BACK_CENTER);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_OUT_5POINT1_SIDE = (CHANNEL_OUT_FRONT_LEFT | CHANNEL_OUT_FRONT_RIGHT |
             CHANNEL_OUT_FRONT_CENTER | CHANNEL_OUT_LOW_FREQUENCY |
             CHANNEL_OUT_SIDE_LEFT | CHANNEL_OUT_SIDE_RIGHT);
@@ -729,7 +768,8 @@ public final class AudioFormat implements Parcelable {
             CHANNEL_OUT_TOP_BACK_LEFT | CHANNEL_OUT_TOP_BACK_RIGHT |
             CHANNEL_OUT_BOTTOM_FRONT_LEFT | CHANNEL_OUT_BOTTOM_FRONT_CENTER |
             CHANNEL_OUT_BOTTOM_FRONT_RIGHT);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_OUT_22POINT2 = (CHANNEL_OUT_7POINT1POINT4 |
             CHANNEL_OUT_FRONT_LEFT_OF_CENTER | CHANNEL_OUT_FRONT_RIGHT_OF_CENTER |
             CHANNEL_OUT_BACK_CENTER | CHANNEL_OUT_TOP_CENTER |
@@ -740,7 +780,7 @@ public final class AudioFormat implements Parcelable {
             CHANNEL_OUT_LOW_FREQUENCY_2);
     // CHANNEL_OUT_ALL is not yet defined; if added then it should match AUDIO_CHANNEL_OUT_ALL
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = "CHANNEL_OUT", value = {
             CHANNEL_OUT_FRONT_LEFT,
             CHANNEL_OUT_FRONT_RIGHT,
@@ -774,16 +814,115 @@ public final class AudioFormat implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ChannelOut {}
 
-    /** Minimum value for sample rate,
+    /** Ambisonics channel mask for order 0. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_0 = 1;
+    /** Ambisonics channel mask for order 1. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_1 = 4;
+    /** Ambisonics channel mask for order 2. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_2 = 9;
+    /** Ambisonics channel mask for order 3. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_3 = 16;
+    /** Ambisonics channel mask for order 4. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_4 = 25;
+    /** Ambisonics channel mask for order 5. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_5 = 36;
+    /** Ambisonics channel mask for order 6. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_6 = 49;
+    /** Ambisonics channel mask for order 7. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_7 = 64;
+    /** Ambisonics channel mask for order 8. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_8 = 81;
+    /** Ambisonics channel mask for order 9. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_9 = 100;
+    /** Ambisonics channel mask for order 10. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_10 = 121;
+    /** Ambisonics channel mask for order 11. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_11 = 144;
+    /** Ambisonics channel mask for order 12. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_12 = 169;
+    /** Ambisonics channel mask for order 13. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_13 = 196;
+    /** Ambisonics channel mask for order 14. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_14 = 225;
+
+    /** Ambisonics channel mask flag for the horizontal-only representation. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_HORIZONTAL = 1 << 9;
+
+    /** Ambisonics horizontal-only channel mask for order 0. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_0_HRZ = CHANNEL_ACN_HORIZONTAL | 1;
+    /** Ambisonics horizontal-only channel mask for order 1. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_1_HRZ = CHANNEL_ACN_HORIZONTAL | 3;
+    /** Ambisonics horizontal-only channel mask for order 2. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_2_HRZ = CHANNEL_ACN_HORIZONTAL | 5;
+    /** Ambisonics horizontal-only channel mask for order 3. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_3_HRZ = CHANNEL_ACN_HORIZONTAL | 7;
+    /** Ambisonics horizontal-only channel mask for order 4. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_4_HRZ = CHANNEL_ACN_HORIZONTAL | 9;
+    /** Ambisonics horizontal-only channel mask for order 5. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_5_HRZ = CHANNEL_ACN_HORIZONTAL | 11;
+    /** Ambisonics horizontal-only channel mask for order 6. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_6_HRZ = CHANNEL_ACN_HORIZONTAL | 13;
+    /** Ambisonics horizontal-only channel mask for order 7. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_7_HRZ = CHANNEL_ACN_HORIZONTAL | 15;
+    /** Ambisonics horizontal-only channel mask for order 8. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_8_HRZ = CHANNEL_ACN_HORIZONTAL | 17;
+    /** Ambisonics horizontal-only channel mask for order 9. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_9_HRZ = CHANNEL_ACN_HORIZONTAL | 19;
+    /** Ambisonics horizontal-only channel mask for order 10. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_10_HRZ = CHANNEL_ACN_HORIZONTAL | 21;
+    /** Ambisonics horizontal-only channel mask for order 11. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_11_HRZ = CHANNEL_ACN_HORIZONTAL | 23;
+    /** Ambisonics horizontal-only channel mask for order 12. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_12_HRZ = CHANNEL_ACN_HORIZONTAL | 25;
+    /** Ambisonics horizontal-only channel mask for order 13. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_13_HRZ = CHANNEL_ACN_HORIZONTAL | 27;
+    /** Ambisonics horizontal-only channel mask for order 14. */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static final int CHANNEL_ACN_ORDER_14_HRZ = CHANNEL_ACN_HORIZONTAL | 29;
+
+    /**
+     * Minimum value for sample rate,
      *  assuming AudioTrack and AudioRecord share the same limitations.
-     * @hide
      */
+    @Hide
     // never unhide
     public static final int SAMPLE_RATE_HZ_MIN = AudioSystem.SAMPLE_RATE_HZ_MIN;
-    /** Maximum value for sample rate,
+
+    /**
+     * Maximum value for sample rate,
      *  assuming AudioTrack and AudioRecord share the same limitations.
-     * @hide
      */
+    @Hide
     // never unhide
     public static final int SAMPLE_RATE_HZ_MAX = AudioSystem.SAMPLE_RATE_HZ_MAX;
     /** Sample rate will be a route-dependent value.
@@ -793,13 +932,13 @@ public final class AudioFormat implements Parcelable {
     public static final int SAMPLE_RATE_UNSPECIFIED = 0;
 
     /**
-     * @hide
      * Return the input channel mask corresponding to an output channel mask.
      * This can be used for submix rerouting for the mask of the recorder to map to that of the mix.
      * @param outMask a combination of the CHANNEL_OUT_* definitions, but not CHANNEL_OUT_DEFAULT
      * @return a combination of CHANNEL_IN_* definitions matching an output channel mask
      * @throws IllegalArgumentException
      */
+    @Hide
     public static int inChannelMaskFromOutChannelMask(int outMask) throws IllegalArgumentException {
         if (outMask == CHANNEL_OUT_DEFAULT) {
             throw new IllegalArgumentException(
@@ -816,7 +955,6 @@ public final class AudioFormat implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the number of channels from an input channel mask
      * @param mask a combination of the CHANNEL_IN_* definitions, even CHANNEL_IN_DEFAULT
      * @return number of channels for the mask
@@ -825,8 +963,8 @@ public final class AudioFormat implements Parcelable {
     public static int channelCountFromInChannelMask(int mask) {
         return Integer.bitCount(mask);
     }
+
     /**
-     * @hide
      * Return the number of channels from an output channel mask
      * @param mask a combination of the CHANNEL_OUT_* definitions, but not CHANNEL_OUT_DEFAULT
      * @return number of channels for the mask
@@ -835,33 +973,46 @@ public final class AudioFormat implements Parcelable {
     public static int channelCountFromOutChannelMask(int mask) {
         return Integer.bitCount(mask);
     }
+
     /**
-     * @hide
+     * Return the number of channels from Ambisonics channel mask
+     * @param mask which is a packed integer with first 8 low-order bits specifying the number
+     *             of channels used
+     * @return number of channels for the mask
+     */
+    @TestApi
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public static int channelCountFromAcnChannelMask(int mask) {
+        return mask & ((1 << 8) - 1);
+    }
+
+    /**
      * Return a channel mask ready to be used by native code
      * @param javaMask a combination of the CHANNEL_OUT_* definitions, but not CHANNEL_OUT_DEFAULT
      * @return a native channel mask
      */
+    @Hide
     public static int convertChannelOutMaskToNativeMask(int javaMask) {
         return (javaMask >> 2);
     }
 
     /**
-     * @hide
      * Return a java output channel mask
      * @param nativeMask a native channel mask
      * @return a combination of the CHANNEL_OUT_* definitions
      */
+    @Hide
     public static int convertNativeChannelMaskToOutMask(int nativeMask) {
         return (nativeMask << 2);
     }
 
     /**
-     * @hide
      * Return a human-readable string from a java channel mask
      * @param javaMask a bit field of CHANNEL_OUT_* values
      * @return a string in the "mono", "stereo", "5.1" style, or the hex version when not a standard
      *   mask.
      */
+    @Hide
     public static String javaChannelOutMaskToString(int javaMask) {
         // save haptics info for end of string
         int haptics = javaMask & (CHANNEL_OUT_HAPTIC_A | CHANNEL_OUT_HAPTIC_B);
@@ -959,46 +1110,57 @@ public final class AudioFormat implements Parcelable {
     // CHANNEL_IN_BACK_LEFT to TOP_RIGHT are not microphone positions
     // but surround channels which are used when dealing with multi-channel inputs,
     // e.g. via HDMI input on TV.
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_BACK_LEFT = 0x10000;
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_BACK_RIGHT = 0x20000;
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_CENTER = 0x40000;
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_LOW_FREQUENCY = 0x100000;
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_TOP_LEFT = 0x200000;
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_TOP_RIGHT = 0x400000;
     public static final int CHANNEL_IN_MONO = CHANNEL_IN_FRONT;
     public static final int CHANNEL_IN_STEREO = (CHANNEL_IN_LEFT | CHANNEL_IN_RIGHT);
     // Surround channel masks corresponding to output masks, used for
     // surround sound inputs.
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_2POINT0POINT2 = (
             CHANNEL_IN_LEFT | CHANNEL_IN_RIGHT | CHANNEL_IN_TOP_LEFT | CHANNEL_IN_TOP_RIGHT);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_2POINT1POINT2 = (
             CHANNEL_IN_LEFT | CHANNEL_IN_RIGHT | CHANNEL_IN_TOP_LEFT | CHANNEL_IN_TOP_RIGHT
             | CHANNEL_IN_LOW_FREQUENCY);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_3POINT0POINT2 = (
             CHANNEL_IN_LEFT | CHANNEL_IN_CENTER | CHANNEL_IN_RIGHT | CHANNEL_IN_TOP_LEFT
             | CHANNEL_IN_TOP_RIGHT);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_3POINT1POINT2 = (
             CHANNEL_IN_LEFT | CHANNEL_IN_CENTER | CHANNEL_IN_RIGHT | CHANNEL_IN_TOP_LEFT
             | CHANNEL_IN_TOP_RIGHT | CHANNEL_IN_LOW_FREQUENCY);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_5POINT1 = (
             CHANNEL_IN_LEFT | CHANNEL_IN_CENTER | CHANNEL_IN_RIGHT | CHANNEL_IN_BACK_LEFT
             | CHANNEL_IN_BACK_RIGHT | CHANNEL_IN_LOW_FREQUENCY);
-    /** @hide */
+
+    @Hide
     public static final int CHANNEL_IN_FRONT_BACK = CHANNEL_IN_FRONT | CHANNEL_IN_BACK;
     // CHANNEL_IN_ALL is not yet defined; if added then it should match AUDIO_CHANNEL_IN_ALL
 
-    /** @hide */
     @TestApi
     public static int getBytesPerSample(int audioFormat)
     {
@@ -1020,7 +1182,7 @@ public final class AudioFormat implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean isValidEncoding(int audioFormat)
     {
         switch (audioFormat) {
@@ -1073,7 +1235,7 @@ public final class AudioFormat implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean isPublicEncoding(int audioFormat)
     {
         switch (audioFormat) {
@@ -1126,7 +1288,6 @@ public final class AudioFormat implements Parcelable {
         }
     }
 
-    /** @hide */
     @TestApi
     public static boolean isEncodingLinearPcm(int audioFormat)
     {
@@ -1182,7 +1343,7 @@ public final class AudioFormat implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static boolean isEncodingLinearFrames(int audioFormat)
     {
         switch (audioFormat) {
@@ -1236,11 +1397,12 @@ public final class AudioFormat implements Parcelable {
                 throw new IllegalArgumentException("Bad audio format " + audioFormat);
         }
     }
+
     /**
      * Returns an array of public encoding values extracted from an array of
      * encoding values.
-     * @hide
      */
+    @Hide
     public static int[] filterPublicFormats(int[] formats) {
         if (formats == null) {
             return null;
@@ -1256,6 +1418,227 @@ public final class AudioFormat implements Parcelable {
             }
         }
         return Arrays.copyOf(myCopy, size);
+    }
+
+    @Hide
+    public static class ChannelMasksArray {
+        @NonNull private final int[] mPositionMasks;
+        @NonNull private final int[] mIndexMasks;
+        @NonNull private final int[] mAcnMasks;
+
+        public ChannelMasksArray() {
+            this(null, null, null);
+        }
+
+        public ChannelMasksArray(int[] positionMasks, int[] indexMasks) {
+            this(positionMasks, indexMasks, null);
+        }
+
+        public ChannelMasksArray(int[] positionMasks, int[] indexMasks, int[] acnMasks) {
+            mPositionMasks = positionMasks != null ? positionMasks : new int[0];
+            mIndexMasks = indexMasks != null ? indexMasks : new int[0];
+            mAcnMasks = acnMasks != null ? acnMasks : new int[0];
+        }
+
+        /**
+         * Merge a list of channel mask arrays into a new channel mask array.
+         * @param arrays The list of arrays to merge.
+         */
+        public static ChannelMasksArray mergeLists(@NonNull List<ChannelMasksArray> arrays) {
+            TreeSet<Integer> posMasks = new TreeSet<>();
+            TreeSet<Integer> indexMasks = new TreeSet<>();
+            TreeSet<Integer> acnMasks = new TreeSet<>();
+            for (ChannelMasksArray array : arrays) {
+                for (int mask : array.mPositionMasks) {
+                    posMasks.add(mask);
+                }
+                for (int mask : array.mIndexMasks) {
+                    indexMasks.add(mask);
+                }
+                for (int mask : array.mAcnMasks) {
+                    acnMasks.add(mask);
+                }
+            }
+            return new ChannelMasksArray(
+                    posMasks.stream().mapToInt(i -> i).toArray(),
+                    indexMasks.stream().mapToInt(i -> i).toArray(),
+                    acnMasks.stream().mapToInt(i -> i).toArray());
+        }
+
+        public @NonNull int[] getPositionMasks() {
+            return mPositionMasks;
+        }
+
+        public @NonNull int[] getIndexMasks() {
+            return mIndexMasks;
+        }
+
+        public @NonNull int[] getAcnMasks() {
+            return mAcnMasks;
+        }
+
+        /**
+         * @param isInput Whether it is for input direction.
+         * @return An array of channel counts (1, 2, 4, ...) for which this audio device
+         * can be configured.
+         *
+         * Note: an empty array indicates that the device supports arbitrary channel counts.
+         */
+        public int[] getChannelCounts(boolean isInput) {
+            TreeSet<Integer> countSet = new TreeSet<Integer>();
+            addChannelCounts(countSet, isInput);
+            int[] counts = new int[countSet.size()];
+            int index = 0;
+            for (int count : countSet) {
+                counts[index++] = count;
+            }
+            return counts;
+        }
+
+        private void addChannelCounts(Set<Integer> countSet, boolean isInput) {
+            for (int mask : mPositionMasks) {
+                countSet.add(isInput
+                        ? AudioFormat.channelCountFromInChannelMask(mask)
+                        : AudioFormat.channelCountFromOutChannelMask(mask));
+            }
+            for (int indexMask : mIndexMasks) {
+                countSet.add(Integer.bitCount(indexMask));
+            }
+            for (int acnMask : mAcnMasks) {
+                countSet.add(channelCountFromAcnChannelMask(acnMask));
+            }
+        }
+
+        @Override
+        public String toString() {
+            StringBuilder sb = new StringBuilder();
+            if (mPositionMasks.length > 0) {
+                sb.append(", channel masks=").append(toHexString(mPositionMasks));
+            }
+            if (mIndexMasks.length > 0) {
+                sb.append(", channel index masks=").append(Arrays.toString(mIndexMasks));
+            }
+            if (mAcnMasks.length > 0) {
+                sb.append(", ambisonics masks=").append(Arrays.toString(mAcnMasks));
+            }
+            return sb.toString();
+        }
+
+        private static String toHexString(int[] ints) {
+            if (ints == null || ints.length == 0) {
+                return "";
+            }
+            return Arrays.stream(ints).mapToObj(anInt -> String.format("0x%02X", anInt))
+                    .collect(Collectors.joining(", "));
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(Arrays.hashCode(mPositionMasks), Arrays.hashCode(mIndexMasks),
+                                Arrays.hashCode(mAcnMasks));
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof ChannelMasksArray)) return false;
+            ChannelMasksArray that = (ChannelMasksArray) o;
+            return Arrays.equals(mPositionMasks, that.mPositionMasks)
+                    && Arrays.equals(mIndexMasks, that.mIndexMasks)
+                    && Arrays.equals(mAcnMasks, that.mAcnMasks);
+        }
+    }
+
+    @Hide
+    public static class ChannelMasks {
+        private final int mPositionMask;
+        private final int mIndexMask;
+        private final int mAcnMask;
+        private final int mChannelCount;
+
+        public ChannelMasks() {
+            this(AudioFormat.CHANNEL_INVALID, AudioFormat.CHANNEL_INVALID,
+                    AudioFormat.CHANNEL_INVALID /*0*/);
+        }
+
+        public ChannelMasks(int positionMask) {
+            this(positionMask, AudioFormat.CHANNEL_INVALID, AudioFormat.CHANNEL_INVALID /*0*/);
+        }
+
+        public ChannelMasks(int positionMask, int indexMask) {
+            this(positionMask, indexMask, AudioFormat.CHANNEL_INVALID /*0*/);
+        }
+
+        public ChannelMasks(int positionMask, int indexMask, int acnMask) {
+            mChannelCount = getChannelCount(positionMask, indexMask, acnMask);
+            mPositionMask = positionMask;
+            mIndexMask = indexMask;
+            mAcnMask = acnMask;
+        }
+
+        public int getPositionMask() {
+            return mPositionMask;
+        }
+
+        public int getIndexMask() {
+            return mIndexMask;
+        }
+
+        public int getAcnMask() {
+            return mAcnMask;
+        }
+
+        public int getChannelCount() {
+            return mChannelCount;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mPositionMask, mIndexMask, mAcnMask);
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) return true;
+            if (!(o instanceof ChannelMasks)) return false;
+            ChannelMasks that = (ChannelMasks) o;
+            // mChannelCount is derived from masks, so strictly checking masks is sufficient
+            return mPositionMask == that.mPositionMask
+                    && mIndexMask == that.mIndexMask
+                    && mAcnMask == that.mAcnMask;
+        }
+
+        @Override
+        public String toString() {
+            return "ChannelMasks:"
+                    + " chan=0x" + Integer.toHexString(mPositionMask).toUpperCase(Locale.ROOT)
+                    + " chan_index=0x" + Integer.toHexString(mIndexMask).toUpperCase(Locale.ROOT)
+                    + " chan_acn=0x" + Integer.toHexString(mAcnMask).toUpperCase(Locale.ROOT);
+        }
+
+        private static int getChannelCount(int positionMask, int indexMask, int acnMask) {
+            final int indexChannelCount = Integer.bitCount(indexMask);
+            final int acnChannelCount = channelCountFromAcnChannelMask(acnMask);
+            int channelCount = channelCountFromOutChannelMask(positionMask);
+            if (positionMask == 0 && indexMask == 0) {
+                return acnChannelCount;
+            }
+            // Establish the base channel count from positionMask or indexMask
+            if (positionMask != 0) {
+                // Check consistency with indexMask if it's also present
+                if (indexMask != 0 && channelCount != indexChannelCount) {
+                    return 0; // Mismatch between position and index channel counts
+                }
+            } else {
+                // positionMask is 0, so indexMask must be non-zero here
+                channelCount = indexChannelCount;
+            }
+            // Check consistency between acnChannelMask if it's present and index channel mask
+            if (acnMask != 0 && indexMask != 0 && channelCount != acnChannelCount) {
+                return 0; // Mismatch with ACN channel count
+            }
+            return channelCount;
+        }
     }
 
     /** @removed */
@@ -1276,36 +1659,31 @@ public final class AudioFormat implements Parcelable {
              | AUDIO_FORMAT_HAS_PROPERTY_SAMPLE_RATE
              | AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_MASK
              | AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_INDEX_MASK,
-             encoding, sampleRate, channelMask, channelIndexMask
+                encoding, sampleRate, channelMask, channelIndexMask, CHANNEL_INVALID
              );
     }
 
     private AudioFormat(int propertySetMask,
-            int encoding, int sampleRate, int channelMask, int channelIndexMask) {
+            int encoding, int sampleRate,
+            int channelMask, int channelIndexMask, int channelAcnMask) {
         mPropertySetMask = propertySetMask;
         mEncoding = (propertySetMask & AUDIO_FORMAT_HAS_PROPERTY_ENCODING) != 0
                 ? encoding : ENCODING_INVALID;
         mSampleRate = (propertySetMask & AUDIO_FORMAT_HAS_PROPERTY_SAMPLE_RATE) != 0
                 ? sampleRate : SAMPLE_RATE_UNSPECIFIED;
-        mChannelMask = (propertySetMask & AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_MASK) != 0
-                ? channelMask : CHANNEL_INVALID;
-        mChannelIndexMask = (propertySetMask & AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_INDEX_MASK) != 0
-                ? channelIndexMask : CHANNEL_INVALID;
+        mChannelMasks = new ChannelMasks(
+            (propertySetMask & AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_MASK) != 0
+                    ? channelMask : CHANNEL_INVALID,
+            (propertySetMask & AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_INDEX_MASK) != 0
+                    ? channelIndexMask : CHANNEL_INVALID,
+            (propertySetMask & AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_ACN_MASK) != 0
+                    ? channelAcnMask : CHANNEL_INVALID
+        );
 
         // Compute derived values.
-
-        final int channelIndexCount = Integer.bitCount(getChannelIndexMask());
-        int channelCount = channelCountFromOutChannelMask(getChannelMask());
-        if (channelCount == 0) {
-            channelCount = channelIndexCount;
-        } else if (channelCount != channelIndexCount && channelIndexCount != 0) {
-            channelCount = 0; // position and index channel count mismatch
-        }
-        mChannelCount = channelCount;
-
         int frameSizeInBytes = 1;
         try {
-            frameSizeInBytes = getBytesPerSample(mEncoding) * channelCount;
+            frameSizeInBytes = getBytesPerSample(mEncoding) * mChannelMasks.mChannelCount;
         } catch (IllegalArgumentException iae) {
             // ignored
         }
@@ -1314,16 +1692,23 @@ public final class AudioFormat implements Parcelable {
         mFrameSizeInBytes = frameSizeInBytes != 0 ? frameSizeInBytes : 1;
     }
 
-    /** @hide */
+    @Hide
     public final static int AUDIO_FORMAT_HAS_PROPERTY_NONE = 0x0;
-    /** @hide */
+
+    @Hide
     public final static int AUDIO_FORMAT_HAS_PROPERTY_ENCODING = 0x1 << 0;
-    /** @hide */
+
+    @Hide
     public final static int AUDIO_FORMAT_HAS_PROPERTY_SAMPLE_RATE = 0x1 << 1;
-    /** @hide */
+
+    @Hide
     public final static int AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_MASK = 0x1 << 2;
-    /** @hide */
+
+    @Hide
     public final static int AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_INDEX_MASK = 0x1 << 3;
+
+    @Hide
+    public static final int AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_ACN_MASK = 0x1 << 4;
 
     // This is an immutable class, all member variables are final.
 
@@ -1332,13 +1717,11 @@ public final class AudioFormat implements Parcelable {
     private final int mEncoding;
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     private final int mSampleRate;
-    @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    private final int mChannelMask;
-    private final int mChannelIndexMask;
+    @NonNull
+    private final ChannelMasks mChannelMasks;
     private final int mPropertySetMask;
 
     // Derived values computed in the constructor, cached here.
-    private final int mChannelCount;
     private final int mFrameSizeInBytes;
 
     /**
@@ -1370,7 +1753,7 @@ public final class AudioFormat implements Parcelable {
      * {@link AudioFormat#CHANNEL_INVALID} if not set.
      */
     public int getChannelMask() {
-        return mChannelMask;
+        return mChannelMasks.mPositionMask;
     }
 
     /**
@@ -1382,7 +1765,24 @@ public final class AudioFormat implements Parcelable {
      * {@link AudioFormat#CHANNEL_INVALID} if not set or an invalid mask was used.
      */
     public int getChannelIndexMask() {
-        return mChannelIndexMask;
+        return mChannelMasks.mIndexMask;
+    }
+
+    /**
+     * Return the Ambisonics channel mask.
+     * See the section on <a href="#channelAcnMask">Ambisonics channel masks</a> for more
+     * information.
+     * @return one of the values that can be set in {@link Builder#setChannelAcnMask(int)} or
+     * {@link AudioFormat#CHANNEL_INVALID} if not set or an invalid mask was used.
+     */
+    @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+    public int getChannelAcnMask() {
+        return mChannelMasks.mAcnMask;
+    }
+
+    @Hide
+    public ChannelMasks getChannelMasks() {
+        return mChannelMasks;
     }
 
     /**
@@ -1391,7 +1791,7 @@ public final class AudioFormat implements Parcelable {
      * Zero is returned if both the channel position mask and the channel index mask are not set.
      */
     public int getChannelCount() {
-        return mChannelCount;
+        return mChannelMasks.mChannelCount;
     }
 
     /**
@@ -1413,15 +1813,15 @@ public final class AudioFormat implements Parcelable {
         return mFrameSizeInBytes;
     }
 
-    /** @hide */
+    @Hide
     public int getPropertySetMask() {
         return mPropertySetMask;
     }
 
-    /** @hide */
+    @Hide
     public String toLogFriendlyString() {
         return String.format("%dch %dHz %s",
-                mChannelCount, mSampleRate, toLogFriendlyEncoding(mEncoding));
+                mChannelMasks.mChannelCount, mSampleRate, toLogFriendlyEncoding(mEncoding));
     }
 
     /**
@@ -1444,6 +1844,7 @@ public final class AudioFormat implements Parcelable {
         private int mSampleRate = SAMPLE_RATE_UNSPECIFIED;
         private int mChannelMask = CHANNEL_INVALID;
         private int mChannelIndexMask = 0;
+        private int mChannelAcnMask = CHANNEL_INVALID;
         private int mPropertySetMask = AUDIO_FORMAT_HAS_PROPERTY_NONE;
 
         /**
@@ -1459,8 +1860,9 @@ public final class AudioFormat implements Parcelable {
         public Builder(AudioFormat af) {
             mEncoding = af.mEncoding;
             mSampleRate = af.mSampleRate;
-            mChannelMask = af.mChannelMask;
-            mChannelIndexMask = af.mChannelIndexMask;
+            mChannelMask = af.mChannelMasks.mPositionMask;
+            mChannelIndexMask = af.mChannelMasks.mIndexMask;
+            mChannelAcnMask = af.mChannelMasks.mAcnMask;
             mPropertySetMask = af.mPropertySetMask;
         }
 
@@ -1475,7 +1877,8 @@ public final class AudioFormat implements Parcelable {
                     mEncoding,
                     mSampleRate,
                     mChannelMask,
-                    mChannelIndexMask
+                    mChannelIndexMask,
+                    mChannelAcnMask
                     );
             return af;
         }
@@ -1631,13 +2034,45 @@ public final class AudioFormat implements Parcelable {
         public @NonNull Builder setChannelIndexMask(int channelIndexMask) {
             if (channelIndexMask == 0) {
                 throw new IllegalArgumentException("Invalid zero channel index mask");
-            } else if (/* channelIndexMask != 0 && */ mChannelMask != 0 &&
-                    Integer.bitCount(channelIndexMask) != Integer.bitCount(mChannelMask)) {
+            } else if (/* channelIndexMask != 0 && */ (mChannelMask != 0
+                            && Integer.bitCount(channelIndexMask) != Integer.bitCount(mChannelMask))
+                    || (mChannelAcnMask != 0 && Integer.bitCount(channelIndexMask)
+                            != channelCountFromAcnChannelMask(mChannelAcnMask))) {
                 throw new IllegalArgumentException("Mismatched channel count for index mask " +
                         Integer.toHexString(channelIndexMask).toUpperCase());
             }
             mChannelIndexMask = channelIndexMask;
             mPropertySetMask |= AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_INDEX_MASK;
+            return this;
+        }
+
+        /**
+         * Sets the Ambisonics channel mask.
+         * The Ambisonics channel mask specifies that the audio data is in Ambisonics format,
+         * using the ACN (Ambisonics Channel Number) ordering and SN3D normalization.
+         * The mask indicates the order of the Ambisonics content and whether it is a
+         * full-sphere or horizontal-only representation.
+         * @param channelAcnMask the Ambisonics channel mask, e.g.
+         *     {@link AudioFormat#CHANNEL_ACN_ORDER_1},
+         *     {@link AudioFormat#CHANNEL_ACN_ORDER_1_HRZ}.
+         * @return the same {@code Builder} instance.
+         * @throws IllegalArgumentException if {@code channelAcnMask} is 0 or if a
+         *    channel index mask is already set and its channel count does not match
+         *    the channel count derived from {@code channelAcnMask}.
+         */
+        @FlaggedApi(FLAG_AMBISONICS_SUPPORT_API)
+        public @NonNull Builder setChannelAcnMask(int channelAcnMask) {
+            if (channelAcnMask == 0) {
+                throw new IllegalArgumentException("Invalid zero Ambisonics channel mask");
+            } else if (/* channelAcnMask != 0 && */ mChannelIndexMask != 0
+                    && channelCountFromAcnChannelMask(channelAcnMask)
+                    != Integer.bitCount(mChannelIndexMask)) {
+                throw new IllegalArgumentException(
+                        "Mismatched channel count for Ambisonics mask "
+                        + Integer.toHexString(channelAcnMask).toUpperCase(Locale.ROOT));
+            }
+            mChannelAcnMask = channelAcnMask;
+            mPropertySetMask |= AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_ACN_MASK;
             return this;
         }
 
@@ -1676,15 +2111,14 @@ public final class AudioFormat implements Parcelable {
                     || (((mPropertySetMask & AUDIO_FORMAT_HAS_PROPERTY_SAMPLE_RATE) != 0)
                             && (mSampleRate != that.mSampleRate))
                     || (((mPropertySetMask & AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_MASK) != 0)
-                            && (mChannelMask != that.mChannelMask))
+                            && (mChannelMasks.mPositionMask != that.mChannelMasks.mPositionMask))
                     || (((mPropertySetMask & AUDIO_FORMAT_HAS_PROPERTY_CHANNEL_INDEX_MASK) != 0)
-                            && (mChannelIndexMask != that.mChannelIndexMask)));
+                            && (mChannelMasks.mIndexMask != that.mChannelMasks.mIndexMask)));
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(mPropertySetMask, mSampleRate, mEncoding, mChannelMask,
-                mChannelIndexMask);
+        return Objects.hash(mPropertySetMask, mSampleRate, mEncoding, mChannelMasks.hashCode());
     }
 
     @Override
@@ -1697,17 +2131,19 @@ public final class AudioFormat implements Parcelable {
         dest.writeInt(mPropertySetMask);
         dest.writeInt(mEncoding);
         dest.writeInt(mSampleRate);
-        dest.writeInt(mChannelMask);
-        dest.writeInt(mChannelIndexMask);
+        dest.writeInt(mChannelMasks.mPositionMask);
+        dest.writeInt(mChannelMasks.mIndexMask);
+        dest.writeInt(mChannelMasks.mAcnMask);
     }
 
     private AudioFormat(Parcel in) {
         this(
-             in.readInt(), // propertySetMask
-             in.readInt(), // encoding
-             in.readInt(), // sampleRate
-             in.readInt(), // channelMask
-             in.readInt()  // channelIndexMask
+                in.readInt(), // propertySetMask
+                in.readInt(), // encoding
+                in.readInt(), // sampleRate
+                in.readInt(), // channelMask
+                in.readInt(), // channelIndexMask
+                in.readInt()  // channelAcnMask
             );
     }
 
@@ -1726,12 +2162,11 @@ public final class AudioFormat implements Parcelable {
         return new String("AudioFormat:"
                 + " props=" + mPropertySetMask
                 + " enc=" + mEncoding
-                + " chan=0x" + Integer.toHexString(mChannelMask).toUpperCase()
-                + " chan_index=0x" + Integer.toHexString(mChannelIndexMask).toUpperCase()
+                + mChannelMasks
                 + " rate=" + mSampleRate);
     }
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "ENCODING", value = {
         ENCODING_DEFAULT,
         ENCODING_PCM_16BIT,
@@ -1781,7 +2216,10 @@ public final class AudioFormat implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface Encoding {}
 
-    /** @hide same as @Encoding, but adding ENCODING_INVALID */
+    /**
+     * same as @Encoding, but adding ENCODING_INVALID
+     */
+    @Hide
     @IntDef(flag = false, prefix = "ENCODING", value = {
             ENCODING_INVALID,
             ENCODING_DEFAULT,
@@ -1832,7 +2270,7 @@ public final class AudioFormat implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface EncodingCanBeInvalid {}
 
-    /** @hide */
+    @Hide
     public static final int[] SURROUND_SOUND_ENCODING = {
             ENCODING_AC3,
             ENCODING_E_AC3,
@@ -1854,7 +2292,7 @@ public final class AudioFormat implements Parcelable {
             ENCODING_DTS_UHD_P2
     };
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, prefix = "ENCODING", value = {
             ENCODING_AC3,
             ENCODING_E_AC3,
@@ -1879,7 +2317,6 @@ public final class AudioFormat implements Parcelable {
     public @interface SurroundSoundEncoding {}
 
     /**
-     * @hide
      *
      * Return default name for a surround format. This is not an International name.
      * It is just a default to use if an international name is not available.
@@ -1887,6 +2324,7 @@ public final class AudioFormat implements Parcelable {
      * @param audioFormat a surround format
      * @return short default name for the format.
      */
+    @Hide
     public static String toDisplayName(@SurroundSoundEncoding int audioFormat) {
         switch (audioFormat) {
             case ENCODING_AC3:

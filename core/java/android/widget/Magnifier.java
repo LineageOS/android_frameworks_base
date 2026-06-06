@@ -17,6 +17,7 @@
 package android.widget;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -1654,9 +1655,8 @@ public final class Magnifier {
      * Used to describe the {@link Surface} rectangle where the magnifier's content is allowed
      * to be copied from. For more details, see method
      * {@link Magnifier.Builder#setSourceBounds(int, int, int, int)}
-     *
-     * @hide
      */
+    @Hide
     @IntDef({SOURCE_BOUND_MAX_IN_SURFACE, SOURCE_BOUND_MAX_VISIBLE})
     @Retention(RetentionPolicy.SOURCE)
     public @interface SourceBound {}
@@ -1672,8 +1672,6 @@ public final class Magnifier {
     /**
      * Sets a callback which will be invoked at the end of the next
      * {@link #show(float, float)} or {@link #update()} operation.
-     *
-     * @hide
      */
     @TestApi
     public void setOnOperationCompleteCallback(final Callback callback) {
@@ -1685,8 +1683,6 @@ public final class Magnifier {
 
     /**
      * @return the drawing being currently displayed in the magnifier, as bitmap
-     *
-     * @hide
      */
     @TestApi
     public @Nullable Bitmap getContent() {
@@ -1702,8 +1698,6 @@ public final class Magnifier {
      * Returns a bitmap containing the content that was magnified and drew to the
      * magnifier, at its original size, without the overlay applied.
      * @return the content that is magnified, as bitmap
-     *
-     * @hide
      */
     @TestApi
     public @Nullable Bitmap getOriginalContent() {
@@ -1717,8 +1711,6 @@ public final class Magnifier {
 
     /**
      * @return the size of the magnifier window in dp
-     *
-     * @hide
      */
     @TestApi
     public static PointF getMagnifierDefaultSize() {
@@ -1730,9 +1722,6 @@ public final class Magnifier {
         return size;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     public interface Callback {
         /**

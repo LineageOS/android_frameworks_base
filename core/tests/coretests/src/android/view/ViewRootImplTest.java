@@ -16,6 +16,8 @@
 
 package android.view;
 
+import static android.app.UiModeManager.FORCE_INVERT_TYPE_DARK;
+import static android.app.UiModeManager.MODE_NIGHT_YES;
 import static android.util.SequenceUtils.getInitSeq;
 import static android.view.HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING;
 import static android.view.InputDevice.SOURCE_ROTARY_ENCODER;
@@ -40,12 +42,11 @@ import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION;
 import static android.view.WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
 import static android.view.WindowManager.LayoutParams.TYPE_SYSTEM_ALERT;
 import static android.view.WindowManager.LayoutParams.TYPE_TOAST;
-import static android.view.accessibility.Flags.FLAG_FORCE_INVERT_COLOR;
-import static android.view.flags.Flags.FLAG_ADD_SCHANDLE_TO_VRI_SURFACE;
 import static android.view.flags.Flags.FLAG_TOOLKIT_FRAME_RATE_BY_SIZE_READ_ONLY;
 import static android.view.flags.Flags.FLAG_TOOLKIT_SET_FRAME_RATE_READ_ONLY;
+import static android.view.flags.Flags.FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETACH;
 import static android.view.flags.Flags.FLAG_VIEW_VELOCITY_API;
-import static android.view.flags.Flags.toolkitFrameRateBySizeReadOnly;
+import static android.view.flags.Flags.toolkitDisableCategoryOnMrr;
 
 import static com.android.cts.input.inputeventmatchers.InputEventMatchersKt.withKeyCode;
 
@@ -55,20 +56,36 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
+import static org.junit.Assume.assumeTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 import android.annotation.NonNull;
+import android.app.ActivityManager;
 import android.app.Instrumentation;
 import android.app.UiModeManager;
+import android.compat.testing.PlatformCompatChangeRule;
+import android.content.ContentCaptureOptions;
 import android.content.Context;
+import android.content.ContextWrapper;
+import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.ForceDarkType;
+import android.graphics.Insets;
 import android.graphics.Rect;
+import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerGlobal;
 import android.os.Binder;
 import android.os.VibrationAttributes;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.annotations.RequiresFlagsEnabled;
@@ -78,6 +95,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.sysprop.ViewProperties;
 import android.testing.TestableContext;
+import android.util.ArrayMap;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.util.MergedConfiguration;
@@ -86,6 +104,7 @@ import android.view.WindowInsets.Side;
 import android.view.WindowInsets.Type;
 import android.view.accessibility.AccessibilityManager;
 import android.window.ClientWindowFrames;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.test.annotation.UiThreadTest;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -98,6 +117,9 @@ import com.android.cts.input.BlockingQueueEventVerifier;
 import com.android.frameworks.coretests.R;
 import com.android.window.flags.Flags;
 
+import libcore.junit.util.compat.CoreCompatChangeRule.DisableCompatChanges;
+import libcore.junit.util.compat.CoreCompatChangeRule.EnableCompatChanges;
+
 import org.hamcrest.Matcher;
 import org.junit.After;
 import org.junit.AfterClass;
@@ -105,14 +127,18 @@ import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TestRule;
 import org.junit.runner.RunWith;
 
 import java.lang.reflect.Field;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Tests for {@link ViewRootImpl}
@@ -128,6 +154,11 @@ public class ViewRootImplTest {
 
     @Rule
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
+    @Rule
+    public TestRule compatChangeRule = new PlatformCompatChangeRule();
+
+    private static final long ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS = 464275874L;
 
     private ViewRootImpl mViewRootImpl;
     private View mView;
@@ -169,9 +200,10 @@ public class ViewRootImplTest {
     }
 
     @After
-    public void teardown() {
+    public void teardown() throws Exception {
         ShellIdentityUtils.invokeWithShellPermissions(() -> {
             Settings.Secure.resetToDefaults(sContext.getContentResolver(), TAG);
+            Settings.System.resetToDefaults(sContext.getContentResolver(), TAG);
 
             var uiModeManager = sContext.getSystemService(UiModeManager.class);
             uiModeManager.setNightMode(UiModeManager.MODE_NIGHT_NO);
@@ -278,6 +310,7 @@ public class ViewRootImplTest {
         assertEquals(fitMaxInsets, attrs.isFitInsetsIgnoringVisibility());
     }
 
+    @UiThreadTest
     @Test
     public void adjustLayoutParamsForCompatibility_noAdjustAppearance() {
         final InsetsController controller = mViewRootImpl.getInsetsController();
@@ -301,6 +334,7 @@ public class ViewRootImplTest {
         assertEquals(appearance, controller.getSystemBarsAppearance());
     }
 
+    @UiThreadTest
     @Test
     public void adjustLayoutParamsForCompatibility_noAdjustBehavior() {
         final InsetsController controller = mViewRootImpl.getInsetsController();
@@ -397,6 +431,139 @@ public class ViewRootImplTest {
     }
 
     @Test
+    public void enteringTouchMode_whenWindowIsFocused_nothingFocused_noChange() throws Throwable {
+        sInstrumentation.setInTouchMode(false);
+        setUpViewAndApplyFocusStates(/* windowFocused = */ true, /* viewFocused= */ false);
+
+        assertThat(mView.hasFocus()).isFalse();
+
+        sInstrumentation.setInTouchMode(true);
+        sInstrumentation.waitForIdleSync();
+        waitForFrameRateCategoryToSettle(mView);
+
+        assertThat(mView.hasFocus()).isFalse();
+    }
+
+    @Test
+    public void enteringTouchMode_whenWindowIsFocused_withFocusedItem_noChange() throws Throwable {
+        sInstrumentation.setInTouchMode(false);
+        setUpViewAndApplyFocusStates(/* windowFocused= */ true, /* viewFocused= */ true);
+
+        assertThat(mView.hasFocus()).isTrue();
+
+        sInstrumentation.setInTouchMode(true);
+        sInstrumentation.waitForIdleSync();
+        waitForFrameRateCategoryToSettle(mView);
+
+        assertThat(mView.hasFocus()).isTrue();
+    }
+
+    @Test
+    public void enteringTouchMode_whenWindowIsNotFocused_nothingFocused_noChange()
+            throws Throwable {
+        sInstrumentation.setInTouchMode(false);
+        setUpViewAndApplyFocusStates(/* windowFocused= */ false, /* viewFocused= */ false);
+
+        assertThat(mView.hasFocus()).isFalse();
+
+        sInstrumentation.setInTouchMode(true);
+        sInstrumentation.waitForIdleSync();
+        waitForFrameRateCategoryToSettle(mView);
+
+        assertThat(mView.hasFocus()).isFalse();
+    }
+
+    @Test
+    public void enteringTouchMode_whenWindowIsNotFocused_withFocusedItem_noChange()
+            throws Throwable {
+        sInstrumentation.setInTouchMode(false);
+        setUpViewAndApplyFocusStates(/* windowFocused= */ false, /* viewFocused= */ true);
+
+        assertThat(mView.hasFocus()).isTrue();
+
+        sInstrumentation.setInTouchMode(true);
+        sInstrumentation.waitForIdleSync();
+        waitForFrameRateCategoryToSettle(mView);
+
+        assertThat(mView.hasFocus()).isTrue();
+    }
+
+    @Test
+    public void leavingTouchMode_whenWindowIsFocused_nothingFocused_assignsDefaultFocus()
+            throws Throwable {
+        sInstrumentation.setInTouchMode(true);
+        setUpViewAndApplyFocusStates(/* windowFocused= */ true, /* viewFocused= */ false);
+
+        assertThat(mView.hasFocus()).isFalse();
+
+        sInstrumentation.setInTouchMode(false);
+        sInstrumentation.waitForIdleSync();
+        waitForFrameRateCategoryToSettle(mView);
+
+        assertThat(mView.hasFocus()).isTrue();
+    }
+
+    @Test
+    public void leavingTouchMode_whenWindowIsFocused_withFocusedItem_noChange() throws Throwable {
+        sInstrumentation.setInTouchMode(true);
+        setUpViewAndApplyFocusStates(/* windowFocused= */ true, /* viewFocused= */ true);
+
+        assertThat(mView.hasFocus()).isTrue();
+
+        sInstrumentation.setInTouchMode(false);
+        sInstrumentation.waitForIdleSync();
+        waitForFrameRateCategoryToSettle(mView);
+
+        assertThat(mView.hasFocus()).isTrue();
+    }
+
+    @Test
+    public void leavingTouchMode_whenWindowIsNotFocused_withFocusedItem_noChange()
+            throws Throwable {
+        sInstrumentation.setInTouchMode(true);
+        setUpViewAndApplyFocusStates(/* windowFocused= */ false, /* viewFocused= */ true);
+
+        assertThat(mView.hasFocus()).isTrue();
+
+        sInstrumentation.setInTouchMode(false);
+        sInstrumentation.waitForIdleSync();
+        waitForFrameRateCategoryToSettle(mView);
+
+        assertThat(mView.hasFocus()).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEFER_RESUME_FOCUS_IN_NON_FOCUSED_WINDOW)
+    public void leavingTouchMode_whenWindowIsNotFocused_nothingFocused_noChange() throws Throwable {
+        sInstrumentation.setInTouchMode(true);
+        setUpViewAndApplyFocusStates(/* windowFocused= */ false, /* viewFocused= */ false);
+
+        assertThat(mView.hasFocus()).isFalse();
+
+        sInstrumentation.setInTouchMode(false);
+        sInstrumentation.waitForIdleSync();
+        waitForFrameRateCategoryToSettle(mView);
+
+        assertThat(mView.hasFocus()).isFalse();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DEFER_RESUME_FOCUS_IN_NON_FOCUSED_WINDOW)
+    public void leavingTouchMode_whenWindowIsNotFocused_nothingFocused_assignsDefaultFocus() throws
+            Throwable {
+        sInstrumentation.setInTouchMode(true);
+        setUpViewAndApplyFocusStates(/* windowFocused= */ false, /* viewFocused= */ false);
+
+        assertThat(mView.hasFocus()).isFalse();
+
+        sInstrumentation.setInTouchMode(false);
+        sInstrumentation.waitForIdleSync();
+        waitForFrameRateCategoryToSettle(mView);
+
+        assertThat(mView.hasFocus()).isTrue();
+    }
+
+    @Test
     public void whenDispatchFakeFocus_focusDoesNotPersist() throws Exception {
         mView = new View(sContext);
         attachViewToWindow(mView);
@@ -411,7 +578,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @RequiresFlagsEnabled(Flags.FLAG_SURFACE_CONTROL_INPUT_RECEIVER)
     public void whenViewIsAttachedToWindow_getHostToken() {
         mView = new View(sContext);
         attachViewToWindow(mView);
@@ -602,11 +768,14 @@ public class ViewRootImplTest {
         });
         sInstrumentation.waitForIdleSync();
         mView.getViewTreeObserver().removeOnDrawListener(failIfDrawn);
+        int expected = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_HIGH;
 
         sInstrumentation.runOnMainSync(() -> {
             mView.setVisibility(View.VISIBLE);
             mView.invalidate();
-            runAfterDraw(() -> assertEquals(FRAME_RATE_CATEGORY_HIGH,
+            runAfterDraw(() -> assertEquals(expected,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
@@ -643,9 +812,13 @@ public class ViewRootImplTest {
 
         mViewRootImpl = mView.getViewRootImpl();
         waitForFrameRateCategoryToSettle(mView);
+        int expected = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_LOW;
+
         sInstrumentation.runOnMainSync(() -> {
             mView.invalidate();
-            runAfterDraw(() -> assertEquals(FRAME_RATE_CATEGORY_LOW,
+            runAfterDraw(() -> assertEquals(expected,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
@@ -680,9 +853,12 @@ public class ViewRootImplTest {
 
         mViewRootImpl = mView.getViewRootImpl();
         waitForFrameRateCategoryToSettle(mView);
+        int expected = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_NORMAL;
         sInstrumentation.runOnMainSync(() -> {
             mView.invalidate();
-            runAfterDraw(() -> assertEquals(FRAME_RATE_CATEGORY_NORMAL,
+            runAfterDraw(() -> assertEquals(expected,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
@@ -725,10 +901,13 @@ public class ViewRootImplTest {
         sInstrumentation.runOnMainSync(
                 () -> mView.getViewTreeObserver().removeOnDrawListener(failIfDrawn));
 
+        int expectedHigh = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_HIGH;
         sInstrumentation.runOnMainSync(() -> {
             mView.setVisibility(View.VISIBLE);
             mView.invalidate();
-            runAfterDraw(() -> assertEquals(FRAME_RATE_CATEGORY_HIGH,
+            runAfterDraw(() -> assertEquals(expectedHigh,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
@@ -740,11 +919,14 @@ public class ViewRootImplTest {
 
         waitForFrameRateCategoryToSettle(mView);
 
+        int expectedNormal = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_NORMAL;
         sInstrumentation.runOnMainSync(() -> {
             mView.setVisibility(View.VISIBLE);
             mView.invalidate();
             int expected = FRAME_RATE_CATEGORY_NORMAL;
-            runAfterDraw(() -> assertEquals(expected,
+            runAfterDraw(() -> assertEquals(expectedNormal,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
@@ -778,7 +960,8 @@ public class ViewRootImplTest {
         waitForFrameRateCategoryToSettle(mView);
         sInstrumentation.runOnMainSync(() -> {
             mView.invalidate();
-            int expected = toolkitFrameRateBySizeReadOnly() ? FRAME_RATE_CATEGORY_LOW
+            int expected = hasNoArrSupport()
+                    ? FRAME_RATE_CATEGORY_DEFAULT
                     : FRAME_RATE_CATEGORY_NORMAL;
             runAfterDraw(() -> assertEquals(expected,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
@@ -815,9 +998,11 @@ public class ViewRootImplTest {
 
         mViewRootImpl = mView.getViewRootImpl();
         waitForFrameRateCategoryToSettle(mView);
+        int expected = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_NORMAL;
         sInstrumentation.runOnMainSync(() -> {
             mView.invalidate();
-            int expected = FRAME_RATE_CATEGORY_NORMAL;
             runAfterDraw(() -> assertEquals(expected,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
@@ -967,24 +1152,33 @@ public class ViewRootImplTest {
 
         waitForFrameRateCategoryToSettle(mView);
 
+        int expectedLow = hasNoArrSupport()
+                    ? FRAME_RATE_CATEGORY_DEFAULT
+                    : FRAME_RATE_CATEGORY_LOW;
         sInstrumentation.runOnMainSync(() -> {
             mView.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_LOW);
             mView.invalidate();
-            runAfterDraw(() -> assertEquals(FRAME_RATE_CATEGORY_LOW,
+            runAfterDraw(() -> assertEquals(expectedLow,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
+        int expectedNormal = hasNoArrSupport()
+                    ? FRAME_RATE_CATEGORY_DEFAULT
+                    : FRAME_RATE_CATEGORY_NORMAL;
         sInstrumentation.runOnMainSync(() -> {
             mView.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_NORMAL);
             mView.invalidate();
-            runAfterDraw(() -> assertEquals(FRAME_RATE_CATEGORY_NORMAL,
+            runAfterDraw(() -> assertEquals(expectedNormal,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
+        int expectedHigh = hasNoArrSupport()
+                    ? FRAME_RATE_CATEGORY_DEFAULT
+                    : FRAME_RATE_CATEGORY_HIGH;
         sInstrumentation.runOnMainSync(() -> {
             mView.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH);
             mView.invalidate();
-            runAfterDraw(() -> assertEquals(FRAME_RATE_CATEGORY_HIGH,
+            runAfterDraw(() -> assertEquals(expectedHigh,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
@@ -1021,10 +1215,12 @@ public class ViewRootImplTest {
             mView.setFrameContentVelocity(100);
             mView.invalidate();
             runAfterDraw(() -> {
-                int expected = toolkitFrameRateBySizeReadOnly()
-                        ? FRAME_RATE_CATEGORY_LOW : FRAME_RATE_CATEGORY_NORMAL;
+                int expected = hasNoArrSupport()
+                        ? FRAME_RATE_CATEGORY_DEFAULT
+                        : FRAME_RATE_CATEGORY_NORMAL;
                 assertEquals(expected, mViewRootImpl.getLastPreferredFrameRateCategory());
-                assertTrue(mViewRootImpl.getLastPreferredFrameRate() >= 60f);
+                float expectedFrameRate = hasNoArrSupport() ? 0f : 60f;
+                assertTrue(mViewRootImpl.getLastPreferredFrameRate() >= expectedFrameRate);
             });
         });
         waitForAfterDraw();
@@ -1063,9 +1259,11 @@ public class ViewRootImplTest {
         });
         sInstrumentation.waitForIdleSync();
 
+        int expected = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_HIGH;
         sInstrumentation.runOnMainSync(() -> {
-            assertEquals(FRAME_RATE_CATEGORY_HIGH,
-                    viewRootImpl.getLastPreferredFrameRateCategory());
+            assertEquals(expected, viewRootImpl.getLastPreferredFrameRateCategory());
         });
     }
 
@@ -1161,6 +1359,10 @@ public class ViewRootImplTest {
 
         mViewRootImpl = mView.getViewRootImpl();
         waitForFrameRateCategoryToSettle(mView);
+        int expectedNormal = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_NORMAL;
+
         sInstrumentation.runOnMainSync(() -> {
             assertEquals(FRAME_RATE_CATEGORY_DEFAULT,
                     mViewRootImpl.getPreferredFrameRateCategory());
@@ -1168,9 +1370,9 @@ public class ViewRootImplTest {
             mView.setRequestedFrameRate(frameRate);
             mView.invalidate();
             runAfterDraw(() -> {
-                int expected = FRAME_RATE_CATEGORY_NORMAL;
-                assertEquals(expected, mViewRootImpl.getLastPreferredFrameRateCategory());
-                assertEquals(frameRate, mViewRootImpl.getLastPreferredFrameRate(), 0.1);
+                assertEquals(expectedNormal, mViewRootImpl.getLastPreferredFrameRateCategory());
+                float expectedFrameRate = hasNoArrSupport() ? 0f : frameRate;
+                assertEquals(expectedFrameRate, mViewRootImpl.getLastPreferredFrameRate(), 0.1);
             });
         });
         waitForAfterDraw();
@@ -1184,10 +1386,13 @@ public class ViewRootImplTest {
             sInstrumentation.waitForIdleSync();
         }
 
+        int expectedLow = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_LOW;
         sInstrumentation.runOnMainSync(() -> {
             mView.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_LOW);
             mView.invalidate();
-            runAfterDraw(() -> assertEquals(FRAME_RATE_CATEGORY_LOW,
+            runAfterDraw(() -> assertEquals(expectedLow,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
@@ -1210,7 +1415,9 @@ public class ViewRootImplTest {
         mView = new View(sContext);
         WindowManager.LayoutParams wmlp = new WindowManager.LayoutParams(TYPE_APPLICATION_OVERLAY);
         wmlp.token = new Binder(); // Set a fake token to bypass 'is your activity running' check
-        int expected = FRAME_RATE_CATEGORY_NORMAL;
+        int expected = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_NORMAL;
 
         sInstrumentation.runOnMainSync(() -> {
             WindowManager wm = sContext.getSystemService(WindowManager.class);
@@ -1247,7 +1454,9 @@ public class ViewRootImplTest {
         Thread.sleep(delay);
 
         // The expected category is normal for intermittent.
-        int intermittentExpected = FRAME_RATE_CATEGORY_NORMAL;
+        int intermittentExpected = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_NORMAL;
 
         sInstrumentation.runOnMainSync(() -> {
             mView.invalidate();
@@ -1410,7 +1619,7 @@ public class ViewRootImplTest {
 
         waitForFrameRateCategoryToSettle(mView);
 
-         // reset the frame rate category counts
+        // reset the frame rate category counts
         for (int i = 0; i < 5; i++) {
             Thread.sleep(delay);
             sInstrumentation.runOnMainSync(() -> {
@@ -1421,10 +1630,13 @@ public class ViewRootImplTest {
         }
 
         Thread.sleep(delay);
+        int expected = hasNoArrSupport()
+                ? FRAME_RATE_CATEGORY_DEFAULT
+                : FRAME_RATE_CATEGORY_NORMAL;
         sInstrumentation.runOnMainSync(() -> {
             mView.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT);
             mView.invalidate();
-            runAfterDraw(() -> assertEquals(FRAME_RATE_CATEGORY_NORMAL,
+            runAfterDraw(() -> assertEquals(expected,
                     mViewRootImpl.getLastPreferredFrameRateCategory()));
         });
         waitForAfterDraw();
@@ -1475,7 +1687,6 @@ public class ViewRootImplTest {
         mView = new View(sContext);
         double delta = 0.1;
         float pixelsPerSecond = 1000_000;
-        float expectedFrameRate = 120;
         attachViewToWindow(mView);
         sInstrumentation.waitForIdleSync();
         ViewRootImpl viewRoot = mView.getViewRootImpl();
@@ -1487,6 +1698,7 @@ public class ViewRootImplTest {
             assertEquals(0, viewRoot.getPreferredFrameRate(), delta);
             assertEquals(0, viewRoot.getLastPreferredFrameRate(), delta);
             runAfterDraw(() -> {
+                float expectedFrameRate = hasNoArrSupport() ? 0f : 120f;
                 assertEquals(expectedFrameRate, viewRoot.getPreferredFrameRate(), delta);
                 assertEquals(expectedFrameRate, viewRoot.getLastPreferredFrameRate(), delta);
             });
@@ -1495,7 +1707,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_systemLightMode_returnsNone() throws Exception {
         waitForSystemNightModeActivated(false);
 
@@ -1505,7 +1716,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_systemNightModeAndDisableForceInvertColor_returnsNone()
             throws Exception {
         waitForSystemNightModeActivated(true);
@@ -1517,7 +1727,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void determineForceDarkType_isLightTheme_returnsForceInvertColorDark() throws Exception {
         // Set up configurations for force invert color
         waitForSystemNightModeActivated(true);
@@ -1531,18 +1740,92 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
-    public void determineForceDarkType_isBlocklistedPackage_returnsNone() throws Exception {
+    public void determineForceDarkType_isOverrideDefault_lightTheme_forceInverted()
+            throws Exception {
         TestableContext testableContext = new TestableContext(sContext);
+        final UiModeManager mockUiModeManager = mock(UiModeManager.class);
+        when(mockUiModeManager.getForceInvertOverrideState()).thenReturn(
+                UiModeManager.FORCE_INVERT_PACKAGE_ALLOWED);
+        testableContext.addMockSystemService(Context.UI_MODE_SERVICE, mockUiModeManager);
         sInstrumentation.runOnMainSync(() -> mViewRootImpl =
                 new ViewRootImpl(testableContext, testableContext.getDisplayNoVerify()));
-        // Set up configurations for force invert color, but with this context belonging to a
-        // blocklisted package.
+
+        when(mockUiModeManager.getForceInvertState()).thenReturn(FORCE_INVERT_TYPE_DARK);
+        when(mockUiModeManager.getNightMode()).thenReturn(MODE_NIGHT_YES);
+
         waitForSystemNightModeActivated(testableContext, true);
-        enableForceInvertColor(testableContext, true);
-        testableContext.getOrCreateTestableResources().addOverride(
-                com.android.internal.R.array.config_forceInvertPackageBlocklist,
-                new String[]{testableContext.getPackageName()});
+
+        setUpViewAttributes(testableContext, /* isLightTheme= */ true, /* isForceDarkAllowed= */
+                false);
+
+        TestUtils.waitUntil("Waiting for ForceDarkType to be ready",
+                () -> (mViewRootImpl.determineForceDarkType()
+                        == ForceDarkType.FORCE_INVERT_COLOR_DARK));
+    }
+
+    @Test
+    public void determineForceDarkType_isOverrideEnabled_lightTheme_forceInverted()
+            throws Exception {
+        TestableContext testableContext = new TestableContext(sContext);
+        final UiModeManager mockUiModeManager = mock(UiModeManager.class);
+        when(mockUiModeManager.getForceInvertOverrideState()).thenReturn(
+                UiModeManager.FORCE_INVERT_PACKAGE_ALWAYS_ENABLE);
+        testableContext.addMockSystemService(Context.UI_MODE_SERVICE, mockUiModeManager);
+        sInstrumentation.runOnMainSync(() -> mViewRootImpl =
+                new ViewRootImpl(testableContext, testableContext.getDisplayNoVerify()));
+
+        when(mockUiModeManager.getForceInvertState()).thenReturn(FORCE_INVERT_TYPE_DARK);
+        when(mockUiModeManager.getNightMode()).thenReturn(MODE_NIGHT_YES);
+
+        waitForSystemNightModeActivated(testableContext, true);
+
+        setUpViewAttributes(testableContext, /* isLightTheme= */ true, /* isForceDarkAllowed= */
+                false);
+
+        TestUtils.waitUntil("Waiting for ForceDarkType to be ready",
+                () -> (mViewRootImpl.determineForceDarkType()
+                        == ForceDarkType.FORCE_INVERT_COLOR_DARK));
+    }
+
+    @Test
+    public void determineForceDarkType_isOverrideEnabled_darkTheme_forceInverted()
+            throws Exception {
+        TestableContext testableContext = new TestableContext(sContext);
+        final UiModeManager mockUiModeManager = mock(UiModeManager.class);
+        when(mockUiModeManager.getForceInvertOverrideState()).thenReturn(
+                UiModeManager.FORCE_INVERT_PACKAGE_ALWAYS_ENABLE);
+        testableContext.addMockSystemService(Context.UI_MODE_SERVICE, mockUiModeManager);
+        sInstrumentation.runOnMainSync(() -> mViewRootImpl =
+                new ViewRootImpl(testableContext, testableContext.getDisplayNoVerify()));
+
+        when(mockUiModeManager.getForceInvertState()).thenReturn(FORCE_INVERT_TYPE_DARK);
+        when(mockUiModeManager.getNightMode()).thenReturn(MODE_NIGHT_YES);
+
+        waitForSystemNightModeActivated(testableContext, true);
+
+        setUpViewAttributes(testableContext, /* isLightTheme= */ false, /* isForceDarkAllowed= */
+                false);
+
+        TestUtils.waitUntil("Waiting for ForceDarkType to be ready",
+                () -> (mViewRootImpl.determineForceDarkType()
+                        == ForceDarkType.FORCE_INVERT_COLOR_DARK));
+    }
+
+    @Test
+    public void determineForceDarkType_isOverrideDisabled_lightTheme_returnsNone()
+            throws Exception {
+        TestableContext testableContext = new TestableContext(sContext);
+        final UiModeManager mockUiModeManager = mock(UiModeManager.class);
+        when(mockUiModeManager.getForceInvertOverrideState()).thenReturn(
+                UiModeManager.FORCE_INVERT_PACKAGE_ALWAYS_DISABLE);
+        testableContext.addMockSystemService(Context.UI_MODE_SERVICE, mockUiModeManager);
+        sInstrumentation.runOnMainSync(() -> mViewRootImpl =
+                new ViewRootImpl(testableContext, testableContext.getDisplayNoVerify()));
+
+        when(mockUiModeManager.getForceInvertState()).thenReturn(FORCE_INVERT_TYPE_DARK);
+        when(mockUiModeManager.getNightMode()).thenReturn(MODE_NIGHT_YES);
+
+        waitForSystemNightModeActivated(testableContext, true);
 
         setUpViewAttributes(testableContext, /* isLightTheme= */ true, /* isForceDarkAllowed= */
                 false);
@@ -1552,7 +1835,29 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
+    public void determineForceDarkType_isOverrideDisabled_darkTheme_returnsNone()
+            throws Exception {
+        TestableContext testableContext = new TestableContext(sContext);
+        final UiModeManager mockUiModeManager = mock(UiModeManager.class);
+        when(mockUiModeManager.getForceInvertOverrideState()).thenReturn(
+                UiModeManager.FORCE_INVERT_PACKAGE_ALWAYS_DISABLE);
+        testableContext.addMockSystemService(Context.UI_MODE_SERVICE, mockUiModeManager);
+        sInstrumentation.runOnMainSync(() -> mViewRootImpl =
+                new ViewRootImpl(testableContext, testableContext.getDisplayNoVerify()));
+
+        when(mockUiModeManager.getForceInvertState()).thenReturn(FORCE_INVERT_TYPE_DARK);
+        when(mockUiModeManager.getNightMode()).thenReturn(MODE_NIGHT_YES);
+
+        waitForSystemNightModeActivated(testableContext, true);
+
+        setUpViewAttributes(testableContext, /* isLightTheme= */ false, /* isForceDarkAllowed= */
+                false);
+
+        TestUtils.waitUntil("Waiting for ForceDarkType to be ready",
+                () -> (mViewRootImpl.determineForceDarkType() == ForceDarkType.NONE));
+    }
+
+    @Test
     public void determineForceDarkType_notLightTheme_returnsNone() throws Exception {
         // Set up configurations for force invert color
         waitForSystemNightModeActivated(true);
@@ -1565,7 +1870,26 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
+    public void determineForceDarkType_forceInvertNotAllowed_returnsNone() throws Exception {
+        // Set up configurations for force invert color
+        waitForSystemNightModeActivated(true);
+        enableForceInvertColor(true);
+        setUpViewAttributes(/* isLightTheme= */ true, /* isForceDarkAllowed= */ false);
+
+        // Make sure all other properties are set up to allow force invert dark
+        TestUtils.waitUntil("Waiting for ForceDarkType to be ready",
+                () -> (mViewRootImpl.determineForceDarkType()
+                        == ForceDarkType.FORCE_INVERT_COLOR_DARK));
+
+        // Explicitly disallow force invert dark
+        mViewRootImpl.setForceInvertAllowed(false);
+
+        // Ensure that the force dark type is now NONE
+        TestUtils.waitUntil("Waiting for ForceDarkType to be ready",
+                () -> (mViewRootImpl.determineForceDarkType() == ForceDarkType.NONE));
+    }
+
+    @Test
     public void forceInvertOffForceDarkOff_forceDarkModeDisabled() {
         // Set up configurations for force invert color
         waitForSystemNightModeActivated(true);
@@ -1580,7 +1904,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void forceInvertOffForceDarkOn_forceDarkModeEnabled() {
         // Set up configurations for force invert color
         waitForSystemNightModeActivated(true);
@@ -1595,7 +1918,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @EnableFlags(FLAG_FORCE_INVERT_COLOR)
     public void forceInvertOnForceDarkOn_forceDarkModeEnabled() {
         // Set up configurations for force invert color
         waitForSystemNightModeActivated(true);
@@ -1610,7 +1932,6 @@ public class ViewRootImplTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_ADD_SCHANDLE_TO_VRI_SURFACE})
     public void testASurfaceControl_createFromWindow() throws Throwable {
         mView = new View(sContext);
         attachViewToWindow(mView);
@@ -1722,6 +2043,347 @@ public class ViewRootImplTest {
         } finally {
             threadRunning.set(0);
         }
+    }
+
+    @Test
+    public void imeDispatchesBack_eventGoesToTopBackCallback() throws Exception {
+        mView = new View(sContext);
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+        final CountDownLatch latch = new CountDownLatch(1);
+        mViewRootImpl.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, latch::countDown);
+
+        KeyEvent downEvent = new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_BACK);
+        sInstrumentation.runOnMainSync(() -> mViewRootImpl.dispatchKeyFromIme(downEvent));
+        KeyEvent upEvent = new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_BACK);
+        sInstrumentation.runOnMainSync(() -> mViewRootImpl.dispatchKeyFromIme(upEvent));
+
+        assertTrue("OnBackInvokedCallback not called for IME back key event",
+                latch.await(5, TimeUnit.SECONDS));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testSyncedAnimation_clearsCachedInsetsOnEnd() {
+        mView = new View(sContext);
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
+
+        WindowInsetsAnimation anim = new WindowInsetsAnimation(Type.ime(), null, 0);
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.getInsetsController().onFrameChanged(new Rect(0, 0, 1000, 2000));
+            mViewRootImpl.dispatchWindowInsetsAnimationPrepare(anim,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+
+            WindowInsetsAnimation.Bounds bounds = new WindowInsetsAnimation.Bounds(
+                    Insets.NONE, Insets.of(0, 0, 0, 800));
+            mViewRootImpl.dispatchWindowInsetsAnimationStart(anim,
+                    bounds,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+
+            // 1. Dispatch progress with a stale intermediate value of 800
+            WindowInsets mockProgressInsets = new WindowInsets.Builder()
+                    .setInsets(Type.ime(), Insets.of(0, 0, 0, 800))
+                    .build();
+            mViewRootImpl.dispatchWindowInsetsAnimationProgress(
+                    mockProgressInsets,
+                    new InsetsState(),
+                    List.of(anim),
+                    false /* hasUserAnimation */,
+                    false /* hasResizeAnimation */,
+                    false /* hasAnimationCallback */,
+                    0 /* hidingTypes */);
+
+            // 2. Simulate the server updating the true InsetsState to 1000 during the animation
+            InsetsState state = new InsetsState();
+            state.getOrCreateSource(InsetsSource.ID_IME, Type.ime())
+                    .setVisible(true)
+                    .setFrame(0, 1000, 1000, 2000); // 1000 pixels tall at the bottom
+            mViewRootImpl.getInsetsController().onStateChanged(state);
+
+            // 3. End the animation in the same block so no traversal happens yet
+            mViewRootImpl.dispatchWindowInsetsAnimationEnd(anim,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+        });
+
+        // 4. Wait for the traversal
+        sInstrumentation.waitForIdleSync();
+
+        sInstrumentation.runOnMainSync(() -> {
+            WindowInsets insets = mView.getRootWindowInsets();
+            assertNotNull(insets);
+
+            // 5. If the cache was cleared, we should get the true state (1000).
+            // If the bug is present, we will get the stale progress state (800).
+            assertEquals("View should receive the true insets state after animation ends",
+                    Insets.of(0, 0, 0, 1000), insets.getInsets(Type.ime()));
+        });
+    }
+    @Test
+    @EnableCompatChanges({ActivityInfo.ENABLE_SYNCHRONIZED_INSETS_ANIMATION})
+    @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testDispatchesApplyInsetsDuringAnimationProgress_conditions() {
+        assumeTrue("Synced Insets Animation is not supported on this device",
+                ActivityManager.isHighEndGfx());
+
+        // 1. Setup ViewRootImpl and InsetsController
+        mView = new View(sContext);
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
+
+        // 1. All conditions met (no ongoing user animation etc)
+        assertTrue(mViewRootImpl.dispatchesApplyInsetsDuringAnimationProgress());
+
+        // 2. User animation ongoing
+        WindowInsetsAnimation anim = new WindowInsetsAnimation(Type.statusBars(), null, 0);
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.dispatchWindowInsetsAnimationPrepare(anim,
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+            mViewRootImpl.dispatchWindowInsetsAnimationStart(anim,
+                    new WindowInsetsAnimation.Bounds(Insets.NONE, Insets.NONE),
+                    false /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+            mViewRootImpl.dispatchWindowInsetsAnimationProgress(
+                    new WindowInsets.Builder().build(),
+                    new InsetsState(),
+                    List.of(anim),
+                    true /* hasUserAnimation */,
+                    false /* hasResizeAnimation */,
+                    false /* hasAnimationCallback */,
+                    0 /* hidingTypes */);
+        });
+        assertFalse(mViewRootImpl.dispatchesApplyInsetsDuringAnimationProgress());
+
+        // End existing animation to clear the latch
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.dispatchWindowInsetsAnimationEnd(anim,
+                    true /* isUserAnimation */,
+                    false /* isResizeAnimation */,
+                    false /* hasAnimationCallback */);
+        });
+
+        // Predictive back user animation ongoing (but does not count as such) -> should still
+        // dispatch synced insets
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.dispatchWindowInsetsAnimationProgress(
+                    new WindowInsets.Builder().build(),
+                    new InsetsState(),
+                    List.of(anim),
+                    false /* hasUserAnimation */,
+                    false /* hasResizeAnimation */,
+                    false /* hasAnimationCallback */,
+                    0 /* hidingTypes */);
+        });
+        assertTrue(mViewRootImpl.dispatchesApplyInsetsDuringAnimationProgress());
+
+        // 3. usesSyncedInsetsAnimationByDefault is false
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(false);
+        assertFalse(mViewRootImpl.dispatchesApplyInsetsDuringAnimationProgress());
+    }
+
+    @Test
+    @EnableCompatChanges({ActivityInfo.ENABLE_SYNCHRONIZED_INSETS_ANIMATION})
+    @DisableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testDispatchesApplyInsetsDuringAnimationProgress_flagDisabled() {
+        assumeTrue("Synced Insets Animation is not supported on this device",
+                ActivityManager.isHighEndGfx());
+        assertFalse(mViewRootImpl.dispatchesApplyInsetsDuringAnimationProgress());
+    }
+
+    @Test
+    @DisableCompatChanges({ActivityInfo.ENABLE_SYNCHRONIZED_INSETS_ANIMATION})
+    @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    public void testDispatchesApplyInsetsDuringAnimationProgress_compatChangeRuleDisabled() {
+        assumeTrue("Synced Insets Animation is not supported on this device",
+                ActivityManager.isHighEndGfx());
+        assertFalse(mViewRootImpl.dispatchesApplyInsetsDuringAnimationProgress());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    @EnableCompatChanges({ActivityInfo.ENABLE_SYNCHRONIZED_INSETS_ANIMATION})
+    public void testWindowInsetsDispatch_duringAnimation() {
+        assumeTrue("Synced Insets Animation is not supported on this device",
+                ActivityManager.isHighEndGfx());
+        mView = new View(sContext);
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
+
+        final WindowInsets animatingInsets = new WindowInsets.Builder()
+                .setSystemWindowInsets(Insets.of(0, 0, 0, 50))
+                .build();
+
+        AtomicReference<WindowInsets> actualInsets = new AtomicReference<>();
+        mView.setOnApplyWindowInsetsListener((v, insets) -> {
+            actualInsets.set(insets);
+            return insets;
+        });
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.dispatchWindowInsetsAnimationProgress(
+                    animatingInsets,
+                    new InsetsState(),
+                    Collections.emptyList(),
+                    false /* hasUserAnimation */,
+                    false /* hasResizeAnimation */,
+                    false /* hasAnimationCallback */,
+                    0 /* hidingTypes */);
+            mViewRootImpl.dispatchApplyInsets(mView);
+        });
+
+        assertNotNull(actualInsets.get());
+        assertEquals(animatingInsets, actualInsets.get());
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    @EnableCompatChanges({ActivityInfo.ENABLE_SYNCHRONIZED_INSETS_ANIMATION})
+    public void testVisibleInsets_duringAnimation() {
+        assumeTrue("Synced Insets Animation is not supported on this device",
+                ActivityManager.isHighEndGfx());
+
+        final Insets expectedVisibleInsets = Insets.of(10, 20, 30, 40);
+
+        // 1. Setup ViewRootImpl and InsetsController
+        mView = new View(sContext);
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
+
+        // 2. Mock the InsetsState object passed to the method
+        // InsetsController.calculateVisibleInsets delegates to state.calculateVisibleInsets
+        final InsetsState state = mock(InsetsState.class);
+        doReturn(expectedVisibleInsets).when(state).calculateVisibleInsets(
+                any(), any(), anyInt(), anyInt(), anyInt(), anyInt(), anyInt());
+
+        Rect before = new Rect();
+        mView.getWindowVisibleDisplayFrame(before);
+
+        // 3. Trigger dispatchWindowInsetsAnimationProgress with the mocked state
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.dispatchWindowInsetsAnimationProgress(
+                    new WindowInsets.Builder().build(),
+                    state,
+                    Collections.emptyList(),
+                    false /* hasUserAnimation */,
+                    false /* hasResizeAnimation */,
+                    false /* hasAnimationCallback */,
+                    0 /* hidingTypes */);
+        });
+
+        Rect after = new Rect();
+        mView.getWindowVisibleDisplayFrame(after);
+
+        // 4. Verify mAttachInfo.mVisibleInsets was updated correctly
+        Rect visibleInsets = new Rect(
+                after.left - before.left,
+                after.top - before.top,
+                before.right - after.right,
+                before.bottom - after.bottom
+        );
+        assertEquals(expectedVisibleInsets.toRect(), visibleInsets);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_SYNCED_INSETS_ANIMATION)
+    @EnableCompatChanges({ActivityInfo.ENABLE_SYNCHRONIZED_INSETS_ANIMATION})
+    public void testPredictiveBackInsetsDispatch_duringAnimation() {
+        assumeTrue("Synced Insets Animation is not supported on this device",
+                ActivityManager.isHighEndGfx());
+
+        mView = new View(sContext);
+        attachViewToWindow(mView);
+        mViewRootImpl = mView.getViewRootImpl();
+        mViewRootImpl.setUsesSyncedInsetsAnimationByDefault(true);
+
+        final WindowInsets animatingInsets = new WindowInsets.Builder()
+                .setSystemWindowInsets(Insets.of(0, 0, 0, 50))
+                .build();
+
+        AtomicReference<WindowInsets> actualInsets = new AtomicReference<>();
+        mView.setOnApplyWindowInsetsListener((v, insets) -> {
+            actualInsets.set(insets);
+            return insets;
+        });
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.dispatchWindowInsetsAnimationProgress(
+                    animatingInsets,
+                    new InsetsState(),
+                    Collections.emptyList(),
+                    false /* hasUserAnimation */,
+                    false /* hasResizeAnimation */,
+                    false /* hasAnimationCallback */,
+                    0 /* hidingTypes */);
+            mViewRootImpl.dispatchApplyInsets(mView);
+        });
+
+        assertNotNull(actualInsets.get());
+        assertEquals(animatingInsets, actualInsets.get());
+    }
+
+    @Test
+    @UiThreadTest
+    public void dieFromSCVH_callsImeFocusControllerOnWindowDismissed() throws Exception {
+        final ImeFocusController.InputMethodManagerDelegate mockDelegate =
+                mock(ImeFocusController.InputMethodManagerDelegate.class);
+
+        final SurfaceControlViewHost scv =
+                new SurfaceControlViewHost(sContext, sContext.getDisplayNoVerify(), new Binder());
+        final ViewRootImpl viewRootImpl = scv.getViewRoot();
+        viewRootImpl.getImeFocusController().setImmDelegate(mockDelegate);
+
+        scv.release();
+
+        verify(mockDelegate).onWindowDismissed(viewRootImpl);
+    }
+
+    private void setUpViewAndApplyFocusStates(boolean windowFocused, boolean viewFocused)
+            throws Throwable {
+        mView = new View(sContext);
+        mView.setFocusableInTouchMode(true);
+        mView.setFocusable(true);
+        attachViewToWindow(mView);
+        sInstrumentation.runOnMainSync(() -> {
+            mView.setVisibility(View.VISIBLE);
+            mView.layout(0, 0, 100, 100);
+            mView.invalidate();
+            runAfterDraw(() -> {
+            });
+        });
+        waitForAfterDraw();
+        mViewRootImpl = mView.getViewRootImpl();
+        waitForFrameRateCategoryToSettle(mView);
+
+        sInstrumentation.runOnMainSync(() -> {
+            mViewRootImpl.windowFocusChanged(windowFocused);
+        });
+        sInstrumentation.waitForIdleSync();
+        waitForFrameRateCategoryToSettle(mView);
+        assertThat(mView.hasWindowFocus()).isEqualTo(windowFocused);
+
+        sInstrumentation.runOnMainSync(() -> {
+            if (viewFocused) {
+                mView.requestFocus();
+            } else {
+                mView.clearFocusInternal(null, true, false);
+            }
+        });
+        waitForAfterDraw();
+        waitForFrameRateCategoryToSettle(mView);
     }
 
     static class InputView extends View {
@@ -1862,6 +2524,10 @@ public class ViewRootImplTest {
         setUpViewAttributes(sContext, isLightTheme, isForceDarkAllowed);
     }
 
+    private boolean hasNoArrSupport() {
+        return toolkitDisableCategoryOnMrr() && !mViewRootImpl.getHasArrSupport();
+    }
+
     private void setUpViewAttributes(Context context, boolean isLightTheme,
             boolean isForceDarkAllowed) {
         ShellIdentityUtils.invokeWithShellPermissions(() -> {
@@ -1891,5 +2557,109 @@ public class ViewRootImplTest {
             mViewRootImpl.setView(view, layoutParams, /* panelParentView= */ null);
             mViewRootImpl.updateConfiguration(context.getDisplayNoVerify().getDisplayId());
         });
+    }
+
+    /**
+     * Tests that the checkThreadCompat method proceeds on the wrong thread when the {@link
+     * ViewRootImpl#ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS} ChangeId is disabled.
+     */
+    @Test
+    @DisableCompatChanges(ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS)
+    public void
+            checkThreadCompat_whenCalledFromWrongThread_andChangeIsDisabled_doesNotThrow()
+                    throws Exception {
+        checkThreadCompat(false);
+    }
+
+    /**
+     * Tests that the checkThreadCompat method throws an exception when the
+     * {@link ViewRootImpl#ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS} ChangeId is enabled.
+     */
+    @Test
+    @EnableCompatChanges(ENFORCE_THREAD_CHECKS_ON_VIEW_ROOT_IMPL_APIS)
+    public void checkThreadCompat_whenCalledFromWrongThread_andChangeIsEnabled_throwsException()
+            throws Exception {
+        checkThreadCompat(true);
+    }
+
+    private void checkThreadCompat(boolean expectException) throws Exception {
+        final AtomicReference<ViewRootImpl> viewRootRef = new AtomicReference<>();
+        sInstrumentation.runOnMainSync(() -> {
+            Display display = sContext.getSystemService(DisplayManager.class).getDisplay(
+                    Display.DEFAULT_DISPLAY);
+            viewRootRef.set(new ViewRootImpl(sContext, display));
+        });
+        ViewRootImpl viewRootImpl = viewRootRef.get();
+
+        final CountDownLatch latch = new CountDownLatch(1);
+        final AtomicReference<Throwable> thrown = new AtomicReference<>();
+
+        new Thread(() -> {
+            try {
+                // setActivityConfigCallback calls checkThreadCompat but does not call checkThread,
+                // so it allows us to test the checkThreadCompat behavior in isolation.
+                viewRootImpl.setActivityConfigCallback(null);
+            } catch (Throwable e) {
+                thrown.set(e);
+            } finally {
+                latch.countDown();
+            }
+        }).start();
+
+        assertTrue(latch.await(5, TimeUnit.SECONDS));
+
+        if (expectException) {
+            assertThat(thrown.get())
+                    .isInstanceOf(ViewRootImpl.CalledFromWrongThreadException.class);
+        } else {
+            assertThat(thrown.get()).isNull();
+        }
+    }
+
+    @Test
+    public void isContentCaptureReallyEnabled_version1Disabled_returnsFalse() {
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                1, 0, 0, 0, 0, false, android.view.contentcapture.ContentCaptureSession.VERSION_2,
+                new ContentCaptureOptions.ContentProtectionOptions(), null, new ArrayMap<>());
+        ContextWrapper contextWrapper = new ContextWrapper(sContext) {
+            @Override
+            public ContentCaptureOptions getContentCaptureOptions() {
+                return options;
+            }
+        };
+
+        sInstrumentation.runOnMainSync(() -> mViewRootImpl =
+                new ViewRootImpl(contextWrapper, sContext.getDisplayNoVerify()));
+
+        assertThat(mViewRootImpl.isContentCaptureEnabled()).isFalse();
+    }
+
+    @UiThreadTest
+    @Test
+    @RequiresFlagsEnabled(FLAG_CLEANUP_INITIAL_TOUCH_BOOST_ON_DETACH)
+    public void initialTouchBoostClearedOnDetach() throws Exception {
+        Field field = ViewRootImpl.class.getDeclaredField("MSG_INITIAL_TOUCH_BOOST_TIMEOUT");
+        field.setAccessible(true);
+        int msgId = field.getInt(null);
+
+        // Access mHandler via reflection
+        Field handlerField = ViewRootImpl.class.getDeclaredField("mHandler");
+        handlerField.setAccessible(true);
+        android.os.Handler handler = (android.os.Handler) handlerField.get(mViewRootImpl);
+
+        try {
+            handler.sendEmptyMessageDelayed(msgId, 10000);
+            assertTrue(handler.hasMessages(msgId));
+
+            // Invoke doDie() via reflection
+            java.lang.reflect.Method doDieMethod = ViewRootImpl.class.getDeclaredMethod("doDie");
+            doDieMethod.setAccessible(true);
+            doDieMethod.invoke(mViewRootImpl);
+
+            assertFalse(handler.hasMessages(msgId));
+        } finally {
+            // Explicit cleanup to ensure the message is cleared even if the test fails
+            handler.removeMessages(msgId);
+        }
     }
 }

@@ -17,6 +17,7 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.util.Log;
 
@@ -27,9 +28,7 @@ import java.lang.ClassLoader;
 import java.lang.Thread;
 import java.util.HashSet;
 
-/**
- * @hide
- */
+@Hide
 public class FilterFactory {
 
     private static FilterFactory mSharedFactory;

@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.ComponentName;
 import android.content.Context;
@@ -41,9 +42,8 @@ import java.util.List;
 
 /**
  * Data loader manager service manages data loader binder services.
- *
- * @hide
  */
+@Hide
 public class DataLoaderManagerService extends SystemService {
     private static final String TAG = "DataLoaderManager";
     private final Context mContext;

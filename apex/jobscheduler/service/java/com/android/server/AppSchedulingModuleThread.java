@@ -20,6 +20,7 @@ import android.os.Handler;
 import android.os.HandlerExecutor;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.LooperDoctor;
 import android.os.Process;
 import android.os.Trace;
 
@@ -76,5 +77,10 @@ public final class AppSchedulingModuleThread extends HandlerThread {
             ensureThreadLocked();
             return sHandlerExecutor;
         }
+    }
+
+    @Override
+    protected void onLooperPrepared() {
+        LooperDoctor.install(this);
     }
 }

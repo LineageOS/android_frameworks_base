@@ -274,6 +274,8 @@ class LaunchParamsPersister {
             // TODO(b/153764726): Investigate if task display area needs to be persisted vs
             // always choosing the default one.
             outParams.mPreferredTaskDisplayArea = display.getDefaultTaskDisplayArea();
+        } else if (persistableParams.mDisplayUniqueId != null) {
+            outParams.mPreferredDisplayNotFound = true;
         }
         outParams.mWindowingMode = persistableParams.mWindowingMode;
         outParams.mBounds.set(persistableParams.mBounds);

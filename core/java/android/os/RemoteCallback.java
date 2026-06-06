@@ -16,14 +16,12 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
 
-/**
- * @hide
- */
 @SystemApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class RemoteCallback implements Parcelable {
@@ -85,7 +83,7 @@ public final class RemoteCallback implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public IRemoteCallback getInterface() {
         return mCallback;
     }

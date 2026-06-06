@@ -19,6 +19,7 @@ package android.text;
 import static com.android.text.flags.Flags.FLAG_USE_BOUNDS_FOR_WIDTH;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -197,7 +198,7 @@ public class BoringLayout extends Layout implements TextUtils.EllipsizeCallback 
                 null /* minimumFontMetrics */);
     }
 
-    /** @hide */
+    @Hide
     public @NonNull BoringLayout replaceOrMake(@NonNull CharSequence source,
             @NonNull TextPaint paint, @IntRange(from = 0) int outerWidth,
             @NonNull Alignment align, float spacingMultiplier, float spacingAmount,
@@ -353,7 +354,7 @@ public class BoringLayout extends Layout implements TextUtils.EllipsizeCallback 
                 false /* shiftDrawingOffsetForStartOverhang */, null);
     }
 
-    /** @hide */
+    @Hide
     public BoringLayout(
             CharSequence text,
             TextPaint paint,
@@ -535,8 +536,8 @@ public class BoringLayout extends Layout implements TextUtils.EllipsizeCallback 
      * Returns null if not boring; the width, ascent, and descent in the
      * provided Metrics object (or a new one if the provided one was null)
      * if boring.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static Metrics isBoring(CharSequence text, TextPaint paint,
             TextDirectionHeuristic textDir, Metrics metrics) {
@@ -564,9 +565,7 @@ public class BoringLayout extends Layout implements TextUtils.EllipsizeCallback 
         return isBoring(text, paint, textDir, useFallbackLineSpacing, null, metrics);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static @Nullable Metrics isBoring(@NonNull CharSequence text, @NonNull TextPaint paint,
             @NonNull TextDirectionHeuristic textDir, boolean useFallbackLineSpacing,
             @Nullable Paint.FontMetrics minimumFontMetrics, @Nullable Metrics metrics) {
@@ -719,32 +718,29 @@ public class BoringLayout extends Layout implements TextUtils.EllipsizeCallback 
     public void draw(Canvas c, Path highlight, Paint highlightpaint,
                      int cursorOffset) {
         if (mDirect != null && highlight == null) {
-            if (com.android.text.flags.Flags.fixShiftDrawingAmount()) {
-                float leftShift = 0;
-                if (getUseBoundsForWidth() && getShiftDrawingOffsetForStartOverhang()) {
-                    RectF drawingRect = computeDrawingBoundingBox();
-                    if (drawingRect.left < 0) {
-                        leftShift = -drawingRect.left;
-                    }
+            float leftShift = 0;
+            if (getUseBoundsForWidth() && getShiftDrawingOffsetForStartOverhang()) {
+                RectF drawingRect = computeDrawingBoundingBox();
+                if (drawingRect.left < 0) {
+                    leftShift = -drawingRect.left;
                 }
-                c.drawText(mDirect, leftShift, mBottom - mDesc, mPaint);
-            } else {
-                float leftShift = 0;
-                if (getUseBoundsForWidth() && getShiftDrawingOffsetForStartOverhang()) {
-                    RectF drawingRect = computeDrawingBoundingBox();
-                    if (drawingRect.left < 0) {
-                        leftShift = -drawingRect.left;
-                        c.translate(leftShift, 0);
-                    }
-                }
+            }
 
-                c.drawText(mDirect, 0, mBottom - mDesc, mPaint);
+            boolean isFixEnabled = com.android.text.flags.Flags.fixShiftDrawingAmount();
 
-                if (leftShift != 0) {
-                    // Manually translate back to the original position because of b/324498002,
-                    // using save/restore disappears the toggle switch drawables.
-                    c.translate(-leftShift, 0);
-                }
+            if (!isFixEnabled && leftShift != 0) {
+                c.translate(leftShift, 0);
+            }
+
+            if (c.isHighContrastTextEnabled()) {
+                drawBackground(c);
+            }
+
+            float drawX = isFixEnabled ? leftShift : 0;
+            c.drawText(mDirect, drawX, mBottom - mDesc, mPaint);
+
+            if (!isFixEnabled && leftShift != 0) {
+                c.translate(-leftShift, 0);
             }
         } else {
             super.draw(c, highlight, highlightpaint, cursorOffset);

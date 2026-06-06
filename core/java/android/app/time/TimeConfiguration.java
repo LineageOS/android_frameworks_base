@@ -16,6 +16,7 @@
 
 package android.app.time;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.StringDef;
 import android.annotation.SystemApi;
@@ -35,11 +36,9 @@ import java.util.Objects;
  * several settings, the device behavior may not be directly affected by the setting value.
  *
  * <p>Settings can be left absent when updating configuration via {@link
- * TimeManager#updateTimeConfiguration(TimeConfiguration)} and those settings will not be
- * changed. Not all configuration settings can be modified by all users: see {@link
+ * TimeManager#updateTimeConfiguration(TimeConfiguration)} and those settings will not be changed.
+ * Not all configuration settings can be modified by all users: see {@link
  * TimeManager#getTimeCapabilitiesAndConfig()} and {@link TimeCapabilities} for details.
- *
- * @hide
  */
 @SystemApi
 public final class TimeConfiguration implements Parcelable {
@@ -59,28 +58,23 @@ public final class TimeConfiguration implements Parcelable {
 
     /**
      * All configuration properties
-     *
-     * @hide
      */
+    @Hide
     @StringDef(SETTING_AUTO_DETECTION_ENABLED)
     @Retention(RetentionPolicy.SOURCE)
     @interface Setting {}
 
     /** See {@link TimeConfiguration#isAutoDetectionEnabled()} for details. */
-    @Setting
-    private static final String SETTING_AUTO_DETECTION_ENABLED = "autoDetectionEnabled";
+    @Setting private static final String SETTING_AUTO_DETECTION_ENABLED = "autoDetectionEnabled";
 
-    @NonNull
-    private final Bundle mBundle;
+    @NonNull private final Bundle mBundle;
 
     private TimeConfiguration(Builder builder) {
         this.mBundle = builder.mBundle;
     }
 
     private static TimeConfiguration readFromParcel(Parcel in) {
-        return new TimeConfiguration.Builder()
-                .setPropertyBundleInternal(in.readBundle())
-                .build();
+        return new TimeConfiguration.Builder().setPropertyBundleInternal(in.readBundle()).build();
     }
 
     @Override
@@ -90,20 +84,19 @@ public final class TimeConfiguration implements Parcelable {
 
     /**
      * Returns {@code true} if all known settings are present.
-     *
-     * @hide
      */
+    @Hide
     public boolean isComplete() {
         return hasIsAutoDetectionEnabled();
     }
 
     /**
-     * Returns the value of the {@link #SETTING_AUTO_DETECTION_ENABLED} setting. This
-     * controls whether a device will attempt to determine the time automatically using
-     * contextual information if the device supports auto detection.
+     * Returns the value of the {@link #SETTING_AUTO_DETECTION_ENABLED} setting. This controls
+     * whether a device will attempt to determine the time automatically using contextual
+     * information if the device supports auto detection.
      *
-     * <p>See {@link TimeCapabilities#getConfigureAutoDetectionEnabledCapability()} for how to
-     * tell if the setting is meaningful for the current user at this time.
+     * <p>See {@link TimeCapabilities#getConfigureAutoDetectionEnabledCapability()} for how to tell
+     * if the setting is meaningful for the current user at this time.
      *
      * @throws IllegalStateException if the setting is not present
      */
@@ -114,9 +107,8 @@ public final class TimeConfiguration implements Parcelable {
 
     /**
      * Returns {@code true} if the {@link #isAutoDetectionEnabled()} setting is present.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasIsAutoDetectionEnabled() {
         return mBundle.containsKey(SETTING_AUTO_DETECTION_ENABLED);
     }
@@ -141,9 +133,7 @@ public final class TimeConfiguration implements Parcelable {
 
     @Override
     public String toString() {
-        return "TimeConfiguration{"
-                + "mBundle=" + mBundle
-                + '}';
+        return "TimeConfiguration{" + "mBundle=" + mBundle + '}';
     }
 
     private void enforceSettingPresent(@TimeZoneConfiguration.Setting String setting) {
@@ -154,22 +144,16 @@ public final class TimeConfiguration implements Parcelable {
 
     /**
      * A builder for {@link TimeConfiguration} objects.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {
 
         private final Bundle mBundle = new Bundle();
 
-        /**
-         * Creates a new Builder with no settings held.
-         */
+        /** Creates a new Builder with no settings held. */
         public Builder() {}
 
-        /**
-         * Creates a new Builder by copying the settings from an existing instance.
-         */
+        /** Creates a new Builder by copying the settings from an existing instance. */
         public Builder(@NonNull TimeConfiguration toCopy) {
             mergeProperties(toCopy);
         }
@@ -177,9 +161,8 @@ public final class TimeConfiguration implements Parcelable {
         /**
          * Merges {@code other} settings into this instances, replacing existing values in this
          * where the settings appear in both.
-         *
-         * @hide
          */
+        @Hide
         @NonNull
         public Builder mergeProperties(@NonNull TimeConfiguration toCopy) {
             mBundle.putAll(toCopy.mBundle);

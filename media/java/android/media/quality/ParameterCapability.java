@@ -17,6 +17,7 @@
 package android.media.quality;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.StringDef;
 import android.media.tv.flags.Flags;
@@ -35,7 +36,7 @@ import java.lang.annotation.RetentionPolicy;
 @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW)
 public final class ParameterCapability implements Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "TYPE_" }, value = {
             TYPE_NONE,
             TYPE_INT,
@@ -71,7 +72,7 @@ public final class ParameterCapability implements Parcelable {
      */
     public static final int TYPE_STRING = 4;
 
-    /** @hide */
+    @Hide
     @StringDef(prefix = { "CAPABILITY_" }, value = {
             CAPABILITY_MAX,
             CAPABILITY_MIN,
@@ -104,15 +105,17 @@ public final class ParameterCapability implements Parcelable {
     @NonNull
     private final String mName;
     private final boolean mIsSupported;
+    private final boolean mIsMutable;
     @ParameterType
     private final int mType;
     @NonNull
     private final Bundle mCaps;
 
-    /** @hide */
+    @Hide
     protected ParameterCapability(Parcel in) {
         mName = in.readString();
         mIsSupported = in.readBoolean();
+        mIsMutable = in.readBoolean();
         mType = in.readInt();
         mCaps = in.readBundle();
     }
@@ -121,6 +124,7 @@ public final class ParameterCapability implements Parcelable {
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString(mName);
         dest.writeBoolean(mIsSupported);
+        dest.writeBoolean(mIsMutable);
         dest.writeInt(mType);
         dest.writeBundle(mCaps);
     }
@@ -146,16 +150,17 @@ public final class ParameterCapability implements Parcelable {
 
     /**
      * Creates a new ParameterCapability.
-     *
-     * @hide
      */
+    @Hide
     public ParameterCapability(
             @NonNull String name,
             boolean isSupported,
+            boolean isMutable,
             int type,
             @NonNull Bundle caps) {
         this.mName = name;
         this.mIsSupported = isSupported;
+        this.mIsMutable = isSupported && isMutable;
         this.mType = type;
         this.mCaps = caps;
     }
@@ -173,6 +178,17 @@ public final class ParameterCapability implements Parcelable {
      */
     public boolean isSupported() {
         return mIsSupported;
+    }
+
+    /**
+     * Returns whether this parameter can currently be modified by the application.
+     *
+     * <p>Returns {@code false} if the parameter is read-only due to the current
+     * device state (e.g., a specific picture mode is active that locks this parameter).
+     */
+    @FlaggedApi(Flags.FLAG_MEDIA_QUALITY_FW_C)
+    public boolean isMutable() {
+        return mIsMutable;
     }
 
     /**

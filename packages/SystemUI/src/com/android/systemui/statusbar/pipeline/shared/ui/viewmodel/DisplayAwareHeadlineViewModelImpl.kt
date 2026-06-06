@@ -1,0 +1,107 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.systemui.statusbar.pipeline.shared.ui.viewmodel
+
+import android.widget.ImageView
+import com.android.systemui.animation.Expandable
+import com.android.systemui.common.shared.model.Text.Loaded
+import com.android.systemui.common.shared.model.asIcon
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayAware
+import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.DisplayId
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.IconItem
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemContent.TextBasedContent.TextItem
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemKey.HeadlineBriefItemKey
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemViewModel.HeadlineBriefItemViewModel
+import com.android.systemui.headline.ui.viewmodel.HeadlineItemsAdapter
+import com.android.systemui.headline.ui.viewmodel.HeadlineViewModel
+import com.android.systemui.headline.ui.viewmodel.MutableHeadlineViewModel
+import com.android.systemui.lifecycle.HydratedActivatable
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStore
+import com.android.systemui.notifications.visualalerts.briefs.domain.interactor.NotificationBriefsInteractor
+import com.android.systemui.notifications.visualalerts.briefs.domain.model.NotificationBriefModel
+import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
+import com.android.systemui.statusbar.notification.icon.ui.viewbinder.ConnectedDisplaysStatusBarNotificationIconViewStore
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+
+class DisplayAwareHeadlineViewModelImpl
+@AssistedInject
+constructor(
+    @field:DisplayId @DisplayAware thisDisplayId: Int,
+    @DisplayAware private val adapter: HeadlineItemsAdapter,
+    iconViewStoreFactory: ConnectedDisplaysStatusBarNotificationIconViewStore.Factory,
+    private val delegateViewModel: MutableHeadlineViewModel,
+    private val briefsInteractor: NotificationBriefsInteractor,
+) : HeadlineViewModel by delegateViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
+    private val iconViewStore: ConnectedDisplaysStatusBarNotificationIconViewStore =
+        iconViewStoreFactory.create(thisDisplayId)
+
+    private var briefExpandable: Pair<ActiveNotificationsStore.Key.Individual, Expandable>? = null
+
+    override fun iconView(key: String): ImageView? {
+        return iconViewStore.iconView(key)
+    }
+
+    override suspend fun onActivated() {
+        coroutineScope {
+            launch { iconViewStore.activate() }
+            launch { adapter.chips.collect { delegateViewModel.updateChips(it) } }
+            launch {
+                briefsInteractor.currentBrief.collect { brief ->
+                    delegateViewModel.updateBriefs(
+                        brief?.let {
+                            val cachedExpandable = briefExpandable
+                            val expandable =
+                                if (cachedExpandable?.first != it.key) {
+                                    val newExpandable = Expandable.empty()
+                                    briefExpandable = Pair(it.key, newExpandable)
+                                    newExpandable
+                                } else {
+                                    cachedExpandable.second
+                                }
+                            listOf(briefItem(brief, expandable))
+                        } ?: emptyList()
+                    )
+                }
+            }
+        }
+    }
+
+    private fun briefItem(brief: NotificationBriefModel, expandable: Expandable) =
+        HeadlineBriefItemViewModel(
+            key = HeadlineBriefItemKey(brief.key),
+            startContents =
+                buildList {
+                    brief.model.icon?.drawable?.also { add(IconItem(it.asIcon())) }
+                    brief.model.title?.also { add(TextItem(Loaded(it.toString()))) }
+                },
+            endContents =
+                brief.model.text?.let { listOf(TextItem(Loaded(it.toString()))) } ?: emptyList(),
+            expandable = expandable,
+            clickBehavior =
+                OngoingActivityChipModel.ClickBehavior.ShowHeadsUpNotification {
+                    enqueueOnActivatedScope { briefsInteractor.requestBriefToHeadsUp(brief.key) }
+                },
+        )
+
+    @AssistedFactory
+    interface Factory : HeadlineViewModel.Factory {
+        override fun create(): DisplayAwareHeadlineViewModelImpl
+    }
+}

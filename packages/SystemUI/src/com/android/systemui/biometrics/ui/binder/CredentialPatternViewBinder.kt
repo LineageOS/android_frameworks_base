@@ -26,6 +26,11 @@ object CredentialPatternViewBinder {
 
         view.repeatWhenAttached {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                if (com.android.systemui.Flags.msdlFeedback()) {
+                    lockPatternView.setExternalHapticsPlayer {
+                        viewModel.performPatternDotFeedback()
+                    }
+                }
                 // observe credential validation attempts and submit/cancel buttons
                 launch {
                     viewModel.header.collect { header ->
@@ -47,29 +52,15 @@ object CredentialPatternViewBinder {
                 launch { viewModel.stealthMode.collect { lockPatternView.isInStealthMode = it } }
 
                 // dismiss on a valid credential check
-                if (Flags.bpFallbackOptions()) {
-                    launch {
-                        combine(
-                                viewModel.validatedAttestation,
-                                viewModel.isCredentialAllowed,
-                                ::Pair,
-                            )
-                            .collect { (attestation, isAllowed) ->
-                                val matched = attestation != null
-                                lockPatternView.isEnabled = !matched
-                                if (matched) {
-                                    host.onCredentialMatched(attestation!!, isAllowed)
-                                }
+                launch {
+                    combine(viewModel.validatedAttestation, viewModel.isCredentialAllowed, ::Pair)
+                        .collect { (attestation, isAllowed) ->
+                            val matched = attestation != null
+                            lockPatternView.isEnabled = !matched
+                            if (matched) {
+                                host.onCredentialMatched(attestation!!, isAllowed)
                             }
-                    }
-                } else {
-                    viewModel.validatedAttestation.collect { attestation ->
-                        val matched = attestation != null
-                        lockPatternView.isEnabled = !matched
-                        if (matched) {
-                            host.onCredentialMatched(attestation!!)
                         }
-                    }
                 }
             }
         }

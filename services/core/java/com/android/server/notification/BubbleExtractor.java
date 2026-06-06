@@ -132,10 +132,6 @@ public class BubbleExtractor implements NotificationSignalExtractor {
         mConfig = config;
     }
 
-    @Override
-    public void setZenHelper(ZenModeHelper helper) {
-    }
-
     public void setShortcutHelper(ShortcutHelper helper) {
         mShortcutHelper = helper;
     }

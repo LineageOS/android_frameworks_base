@@ -21,6 +21,7 @@ import static android.app.admin.PolicyUpdateReceiver.EXTRA_PERMISSION_NAME;
 import static android.app.admin.PolicyUpdateReceiver.EXTRA_POLICY_BUNDLE_KEY;
 import static android.app.admin.PolicyUpdateReceiver.EXTRA_POLICY_KEY;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -40,8 +41,6 @@ import java.util.Objects;
 /**
  * Class used to identify a policy that relates to a certain package and permission
  * (e.g. {@link DevicePolicyManager#setPermissionGrantState}).
- *
- * @hide
  */
 @SystemApi
 public final class PackagePermissionPolicyKey extends PolicyKey {
@@ -51,9 +50,6 @@ public final class PackagePermissionPolicyKey extends PolicyKey {
     private final String mPackageName;
     private final String mPermissionName;
 
-    /**
-     * @hide
-     */
     @TestApi
     public PackagePermissionPolicyKey(@NonNull String identifier, @NonNull String packageName,
             @NonNull String permissionName) {
@@ -64,9 +60,7 @@ public final class PackagePermissionPolicyKey extends PolicyKey {
         mPermissionName = Objects.requireNonNull((permissionName));
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public PackagePermissionPolicyKey(@NonNull String identifier) {
         super(identifier);
         mPackageName = null;
@@ -95,9 +89,7 @@ public final class PackagePermissionPolicyKey extends PolicyKey {
         return mPermissionName;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void saveToXml(TypedXmlSerializer serializer) throws IOException {
         serializer.attribute(/* namespace= */ null, ATTR_POLICY_IDENTIFIER, getIdentifier());
@@ -105,9 +97,7 @@ public final class PackagePermissionPolicyKey extends PolicyKey {
         serializer.attribute(/* namespace= */ null, ATTR_PERMISSION_NAME, mPermissionName);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public PackagePermissionPolicyKey readFromXml(TypedXmlPullParser parser)
             throws XmlPullParserException, IOException {
@@ -119,9 +109,7 @@ public final class PackagePermissionPolicyKey extends PolicyKey {
         return new PackagePermissionPolicyKey(identifier, packageName, permissionName);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void writeToBundle(Bundle bundle) {
         bundle.putString(EXTRA_POLICY_KEY, getIdentifier());

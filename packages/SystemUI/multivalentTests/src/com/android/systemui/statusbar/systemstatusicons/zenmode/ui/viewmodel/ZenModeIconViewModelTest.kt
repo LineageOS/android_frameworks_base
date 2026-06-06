@@ -17,7 +17,6 @@
 package com.android.systemui.statusbar.systemstatusicons.zenmode.ui.viewmodel
 
 import android.app.AutomaticZenRule
-import android.content.testableContext
 import android.graphics.drawable.TestStubDrawable
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
@@ -28,9 +27,7 @@ import com.android.systemui.SysuiTestableContext
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.policy.data.repository.fakeZenModeRepository
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
@@ -43,10 +40,7 @@ import org.junit.runner.RunWith
 class ZenModeIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private var underTest: ZenModeIconViewModel =
-        kosmos.zenModeIconViewModelFactory.create(kosmos.testableContext).apply {
-            activateIn(kosmos.testScope)
-        }
+    private var underTest: ZenModeIconViewModel = kosmos.zenModeIconViewModel
 
     @Before
     fun setUp() {
@@ -85,7 +79,7 @@ class ZenModeIconViewModelTest : SysuiTestCase() {
 
             val loadedIcon = underTest.icon as Icon.Loaded
             assertThat(loadedIcon.contentDescription).isEqualTo(ContentDescription.Loaded(modeName))
-            assertThat(loadedIcon.res).isEqualTo(R.drawable.ic_zen_mode_type_driving)
+            assertThat(loadedIcon.resId).isEqualTo(R.drawable.ic_zen_mode_type_driving)
         }
 
     @Test
@@ -125,7 +119,7 @@ class ZenModeIconViewModelTest : SysuiTestCase() {
 
             val loadedIcon = actualIcon as Icon.Loaded
 
-            assertThat(loadedIcon.res).isEqualTo(R.drawable.ic_zen_mode_type_bedtime)
+            assertThat(loadedIcon.resId).isEqualTo(R.drawable.ic_zen_mode_type_bedtime)
             assertThat(loadedIcon.contentDescription)
                 .isEqualTo(ContentDescription.Loaded(highPriModeName))
         }
@@ -152,7 +146,7 @@ class ZenModeIconViewModelTest : SysuiTestCase() {
             val actualIcon = underTest.icon
             assertThat(actualIcon).isInstanceOf(Icon.Loaded::class.java)
             val loadedIcon = actualIcon as Icon.Loaded
-            assertThat(loadedIcon.res).isEqualTo(R.drawable.ic_zen_mode_type_driving)
+            assertThat(loadedIcon.resId).isEqualTo(R.drawable.ic_zen_mode_type_driving)
             assertThat(loadedIcon.contentDescription).isEqualTo(ContentDescription.Loaded(modeName))
 
             fakeZenModeRepository.deactivateMode(modeId)
@@ -193,7 +187,7 @@ class ZenModeIconViewModelTest : SysuiTestCase() {
             var currentIcon = underTest.icon
             assertThat(currentIcon).isInstanceOf(Icon.Loaded::class.java)
             var loadedIcon = currentIcon as Icon.Loaded
-            assertThat(loadedIcon.res).isEqualTo(R.drawable.ic_zen_mode_type_bedtime)
+            assertThat(loadedIcon.resId).isEqualTo(R.drawable.ic_zen_mode_type_bedtime)
             assertThat(loadedIcon.contentDescription)
                 .isEqualTo(ContentDescription.Loaded(highPriModeName))
 
@@ -207,8 +201,8 @@ class ZenModeIconViewModelTest : SysuiTestCase() {
 
             assertThat(loadedIcon.contentDescription)
                 .isEqualTo(ContentDescription.Loaded(lowPriModeName))
-            // Resource ID should be null, but the drawable should be present.
-            assertThat(loadedIcon.res).isNull()
+            assertThat(loadedIcon.resId).isEqualTo(CUSTOM_ICON_RES_ID)
+            assertThat(loadedIcon.packageName).isEqualTo(CUSTOM_PACKAGE_NAME)
             assertThat(loadedIcon.drawable).isEqualTo(CUSTOM_DRAWABLE)
         }
 

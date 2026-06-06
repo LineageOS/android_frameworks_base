@@ -20,6 +20,7 @@
 #include <array>
 #include <limits>
 #include <ostream>
+#include <set>
 #include <vector>
 
 #include "Resource.h"
@@ -130,6 +131,16 @@ class Value {
 
   // Removes any part of the value that is beind a disabled flag.
   virtual void RemoveFlagDisabledElements() {
+  }
+
+  // Whether this value is a compound value with at least one of its components behind a read/write
+  // flag. This is independent of whether the value itself is behind a flag.
+  virtual bool HasFlaggedElements() const {
+    return false;
+  }
+
+  // Adds all flag names used on elements of the value, if any
+  virtual void GetElementFlagNames(std::set<std::string>& flag_names) const {
   }
 
   friend std::ostream& operator<<(std::ostream& out, const Value& value);
@@ -361,6 +372,9 @@ struct Style : public TransformableValue<Style, BaseValue<Style>> {
   bool Equals(const Value* value) const override;
   void Print(std::ostream* out) const override;
 
+  bool HasFlaggedElements() const override;
+  void GetElementFlagNames(std::set<std::string>& flag_names) const override;
+
   // Merges `style` into this Style. All identical attributes of `style` take precedence, including
   // the parent, if there is one.
   void MergeWith(Style* style, android::StringPool* pool);
@@ -372,6 +386,8 @@ struct Array : public TransformableValue<Array, BaseValue<Array>> {
   bool Equals(const Value* value) const override;
   void Print(std::ostream* out) const override;
   void RemoveFlagDisabledElements() override;
+  bool HasFlaggedElements() const override;
+  void GetElementFlagNames(std::set<std::string>& flag_names) const override;
 };
 
 struct Plural : public TransformableValue<Plural, BaseValue<Plural>> {

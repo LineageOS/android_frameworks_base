@@ -55,7 +55,10 @@ class BinaryResourceParser {
   bool ParseTypeSpec(const ResourceTablePackage* package, const android::ResChunk_header* chunk,
                      uint8_t package_id);
   bool ParseType(const ResourceTablePackage* package, const android::ResChunk_header* chunk,
-                 uint8_t package_id);
+                 uint8_t package_id, const std::optional<FeatureFlagAttribute> flag_attribute = {},
+                 FlagStatus flag_status = FlagStatus::NoFlag);
+  bool ParseFlagged(const ResourceTablePackage* package, const android::ResChunk_header* chunk,
+                    uint8_t package_id);
   bool ParseLibrary(const android::ResChunk_header* chunk);
   bool ParseOverlayable(const android::ResChunk_header* chunk);
   bool ParseStagedAliases(const android::ResChunk_header* chunk);
@@ -66,11 +69,13 @@ class BinaryResourceParser {
 
   std::unique_ptr<Value> ParseMapEntry(const ResourceNameRef& name,
                                        const android::ConfigDescription& config,
-                                       const android::ResTable_map_entry* map);
+                                       const android::ResTable_map_entry* map,
+                                       const android::ResTable_entry* entry);
 
   std::unique_ptr<Style> ParseStyle(const ResourceNameRef& name,
                                     const android::ConfigDescription& config,
-                                    const android::ResTable_map_entry* map);
+                                    const android::ResTable_map_entry* map,
+                                    const android::ResTable_entry* entry);
 
   std::unique_ptr<Attribute> ParseAttr(const ResourceNameRef& name,
                                        const android::ConfigDescription& config,
@@ -78,7 +83,8 @@ class BinaryResourceParser {
 
   std::unique_ptr<Array> ParseArray(const ResourceNameRef& name,
                                     const android::ConfigDescription& config,
-                                    const android::ResTable_map_entry* map);
+                                    const android::ResTable_map_entry* map,
+                                    const android::ResTable_entry* entry);
 
   std::unique_ptr<Plural> ParsePlural(const ResourceNameRef& name,
                                       const android::ConfigDescription& config,

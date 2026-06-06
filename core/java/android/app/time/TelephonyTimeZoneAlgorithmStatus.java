@@ -19,6 +19,7 @@ package android.app.time;
 import static android.app.time.DetectorStatusTypes.detectionAlgorithmStatusToString;
 import static android.app.time.DetectorStatusTypes.requireValidDetectionAlgorithmStatus;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.time.DetectorStatusTypes.DetectionAlgorithmStatus;
 import android.os.Parcel;
@@ -28,9 +29,8 @@ import java.util.Objects;
 
 /**
  * Information about the status of the telephony-based time zone detection algorithm.
- *
- * @hide
  */
+@Hide
 public final class TelephonyTimeZoneAlgorithmStatus implements Parcelable {
 
     private final @DetectionAlgorithmStatus int mAlgorithmStatus;
@@ -39,9 +39,7 @@ public final class TelephonyTimeZoneAlgorithmStatus implements Parcelable {
         mAlgorithmStatus = requireValidDetectionAlgorithmStatus(algorithmStatus);
     }
 
-    /**
-     * Returns the status of the detection algorithm.
-     */
+    /** Returns the status of the detection algorithm. */
     public @DetectionAlgorithmStatus int getAlgorithmStatus() {
         return mAlgorithmStatus;
     }
@@ -49,23 +47,25 @@ public final class TelephonyTimeZoneAlgorithmStatus implements Parcelable {
     @Override
     public String toString() {
         return "TelephonyTimeZoneAlgorithmStatus{"
-                + "mAlgorithmStatus=" + detectionAlgorithmStatusToString(mAlgorithmStatus)
+                + "mAlgorithmStatus="
+                + detectionAlgorithmStatusToString(mAlgorithmStatus)
                 + '}';
     }
 
     @NonNull
-    public static final Creator<TelephonyTimeZoneAlgorithmStatus> CREATOR = new Creator<>() {
-        @Override
-        public TelephonyTimeZoneAlgorithmStatus createFromParcel(Parcel in) {
-            @DetectionAlgorithmStatus int algorithmStatus = in.readInt();
-            return new TelephonyTimeZoneAlgorithmStatus(algorithmStatus);
-        }
+    public static final Creator<TelephonyTimeZoneAlgorithmStatus> CREATOR =
+            new Creator<>() {
+                @Override
+                public TelephonyTimeZoneAlgorithmStatus createFromParcel(Parcel in) {
+                    @DetectionAlgorithmStatus int algorithmStatus = in.readInt();
+                    return new TelephonyTimeZoneAlgorithmStatus(algorithmStatus);
+                }
 
-        @Override
-        public TelephonyTimeZoneAlgorithmStatus[] newArray(int size) {
-            return new TelephonyTimeZoneAlgorithmStatus[size];
-        }
-    };
+                @Override
+                public TelephonyTimeZoneAlgorithmStatus[] newArray(int size) {
+                    return new TelephonyTimeZoneAlgorithmStatus[size];
+                }
+            };
 
     @Override
     public int describeContents() {

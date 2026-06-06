@@ -73,7 +73,7 @@ fun ClassPrinter.generateConstDef(consts: List<Pair<VariableDeclarator, FieldDec
     val ConstDef = classRef("android.annotation.${type.capitalize()}Def")
 
     if (FeatureFlag.CONST_DEFS.hidden) {
-        +"/** @hide */"
+        +"@$Hide"
     }
     "@$ConstDef(${if_(flag, "flag = true, ")}prefix = \"${prefix}_\", value = {" {
         names.forEachLastAware { name, isLast ->
@@ -87,7 +87,7 @@ fun ClassPrinter.generateConstDef(consts: List<Pair<VariableDeclarator, FieldDec
 
     if (type == "int") {
         if (FeatureFlag.CONST_DEFS.hidden) {
-            +"/** @hide */"
+            +"@$Hide"
         }
         +GENERATED_MEMBER_HEADER
         val methodDefLine = "$visibility static String ${AnnotationName.decapitalize()}ToString(" +
@@ -137,8 +137,9 @@ fun ClassPrinter.generateWithers() {
     fields.forEachApply {
         val metodName = "with$NameUpperCamel"
         if (!isMethodGenerationSuppressed(metodName, Type)) {
-            generateFieldJavadoc(forceHide = FeatureFlag.WITHERS.hidden)
-            """@$NonNull
+            generateFieldJavadoc()
+            val hideAnn = if (isHidden() || FeatureFlag.WITHERS.hidden) "\n@$Hide" else ""
+            """@$NonNull$hideAnn
                         $GENERATED_MEMBER_HEADER
                         public $ClassType $metodName($annotatedTypeForSetterParam value)""" {
                 val changedFieldName = name
@@ -163,10 +164,8 @@ fun ClassPrinter.generateCopyConstructor() {
 
     +"/**"
     +" * Copy constructor"
-    if (FeatureFlag.COPY_CONSTRUCTOR.hidden) {
-        +" * @hide"
-    }
     +" */"
+    if (FeatureFlag.COPY_CONSTRUCTOR.hidden) +"@$Hide"
     +GENERATED_MEMBER_HEADER
     "public $ClassName(@$NonNull $ClassName orig)" {
         fields.forEachApply {
@@ -185,10 +184,8 @@ fun ClassPrinter.generateBuildUpon() {
 
     +"/**"
     +" * Provides an instance of {@link $BuilderClass} with state corresponding to this instance."
-    if (FeatureFlag.BUILD_UPON.hidden) {
-        +" * @hide"
-    }
     +" */"
+    if (FeatureFlag.BUILD_UPON.hidden) +"@$Hide"
     +GENERATED_MEMBER_HEADER
     "public $BuilderType buildUpon()" {
         "return new $BuilderType()" {
@@ -219,8 +216,8 @@ fun ClassPrinter.generateBuilder() {
 
     +"/**"
     +" * A builder for {@link $ClassName}"
-    if (FeatureFlag.BUILDER.hidden) +" * @hide"
     +" */"
+    if (FeatureFlag.BUILDER.hidden) +"@$Hide"
     +"@SuppressWarnings(\"WeakerAccess\")"
     +GENERATED_MEMBER_HEADER
     !"public static ${maybeFinal}class $BuilderClass$genericArgs"
@@ -276,6 +273,7 @@ private fun ClassPrinter.generateBuilderMethod(
         paramAnnotations: String? = null,
         paramTypes: List<String>,
         paramNames: List<String> = listOf("value"),
+        hidden: Boolean = false,
         genJavadoc: ClassPrinter.() -> Unit,
         genBody: ClassPrinter.() -> Unit) {
 
@@ -292,6 +290,7 @@ private fun ClassPrinter.generateBuilderMethod(
         val Annotations = providedMethod?.annotations?.joinToString("\n")
 
         genJavadoc()
+        if (hidden) +"@$Hide"
         +GENERATED_MEMBER_HEADER
         if (providedMethod?.isAbstract == true) +"@Override"
         if (!Annotations.isNullOrEmpty()) +Annotations
@@ -320,6 +319,7 @@ private fun ClassPrinter.generateBuilderSetters(visibility: String) {
                 defVisibility = visibility,
                 paramAnnotations = annotationsForSetterParam,
                 paramTypes = listOf(SetterParamType),
+                hidden = isHidden() || FeatureFlag.SETTERS.hidden,
                 genJavadoc = { generateFieldJavadoc() }) {
             +"checkNotUsed();"
             +"mBuilderFieldsSet |= $fieldBit;"
@@ -327,8 +327,7 @@ private fun ClassPrinter.generateBuilderSetters(visibility: String) {
             +"return$maybeCast this;"
         }
 
-        val javadocSeeSetter =
-                if (isHidden()) "/** @see #$setterName @hide */" else "/** @see #$setterName */"
+        val javadocSeeSetter = "/** @see #$setterName */"
         val adderName = "add$SingularName"
 
         val singularNameCustomizationHint = if (SingularNameOrNull == null) {
@@ -343,6 +342,7 @@ private fun ClassPrinter.generateBuilderSetters(visibility: String) {
                     defVisibility = visibility,
                     paramAnnotations = "@$NonNull",
                     paramTypes = listOf(FieldInnerType),
+                    hidden = isHidden() || FeatureFlag.SETTERS.hidden,
                     genJavadoc = { +javadocSeeSetter }) {
 
                 !singularNameCustomizationHint
@@ -359,6 +359,7 @@ private fun ClassPrinter.generateBuilderSetters(visibility: String) {
                     paramAnnotations = "@$NonNull",
                     paramTypes = fieldTypeGenegicArgs,
                     paramNames = listOf("key", "value"),
+                    hidden = isHidden() || FeatureFlag.SETTERS.hidden,
                     genJavadoc = { +javadocSeeSetter }) {
                 !singularNameCustomizationHint
                 +"if ($name == null) $setterName(new ${if (FieldClass == "Map") LinkedHashMap else FieldClass}());"
@@ -482,7 +483,7 @@ fun ClassPrinter.generateParcelable() {
     if (!hasMethod(ClassName, Parcel)) {
         val visibility = if (classAst.isFinal) "/* package-private */" else "protected"
 
-        +"/** @hide */"
+        +"@$Hide"
         +"@SuppressWarnings({\"unchecked\", \"RedundantCast\"})"
         +GENERATED_MEMBER_HEADER
         "$visibility $ClassName(@$NonNull $Parcel in) {" {
@@ -554,20 +555,27 @@ fun ClassPrinter.generateParcelable() {
 
                     // Determine method args
                     when {
-                        ParcelMethodsSuffix == "Parcelable" ->
+                        ParcelMethodsSuffix == "Parcelable" -> {
                             methodArgs += "$FieldClass.class.getClassLoader()"
-                        ParcelMethodsSuffix == "SparseArray" ->
+                            methodArgs += "$FieldClass.class"
+                        }
+                        ParcelMethodsSuffix == "SparseArray" -> {
                             methodArgs += "$FieldInnerClass.class.getClassLoader()"
+                            methodArgs += "$FieldInnerClass.class"
+                        }
                         ParcelMethodsSuffix == "TypedObject" ->
                             methodArgs += "$FieldClass.CREATOR"
                         ParcelMethodsSuffix == "TypedArray" ->
                             methodArgs += "$FieldInnerClass.CREATOR"
-                        ParcelMethodsSuffix == "Map" ->
+                        ParcelMethodsSuffix == "Map" -> {
                             methodArgs += "${fieldTypeGenegicArgs[1].substringBefore("<")}.class.getClassLoader()"
-                        ParcelMethodsSuffix.startsWith("Parcelable")
-                                || (isList || isArray)
-                                && FieldInnerType !in PRIMITIVE_TYPES + "String" ->
+                            methodArgs += "${fieldTypeGenegicArgs[0].substringBefore("<")}.class"
+                            methodArgs += "${fieldTypeGenegicArgs[1].substringBefore("<")}.class"
+                        }
+                        ParcelMethodsSuffix.startsWith("Parcelable") -> {
                             methodArgs += "$FieldInnerClass.class.getClassLoader()"
+                            methodArgs += "$FieldInnerClass.class"
+                        }
                     }
 
                     // ...in.readFieldType(args...);
@@ -707,7 +715,8 @@ fun ClassPrinter.generateSetters() {
                 && !fieldAst.isPublic
                 && !isFinal) {
 
-            generateFieldJavadoc(forceHide = FeatureFlag.SETTERS.hidden)
+            generateFieldJavadoc()
+            if (isHidden() || FeatureFlag.SETTERS.hidden) +"@$Hide"
             +GENERATED_MEMBER_HEADER
             "public @$NonNull $ClassType set$NameUpperCamel($annotatedTypeForSetterParam value)" {
                 generateSetFrom("value")
@@ -724,7 +733,8 @@ fun ClassPrinter.generateGetters() {
 
         if (!isMethodGenerationSuppressed(methodName) && !fieldAst.isPublic) {
 
-            generateFieldJavadoc(forceHide = FeatureFlag.GETTERS.hidden)
+            generateFieldJavadoc()
+            if (isHidden() || FeatureFlag.GETTERS.hidden) +"@$Hide"
             +GENERATED_MEMBER_HEADER
             "public $annotationsAndType $methodName()" {
                 if (lazyInitializer == null) {
@@ -752,24 +762,42 @@ fun ClassPrinter.generateGetters() {
 }
 
 fun FieldInfo.isHidden(): Boolean {
+    if (hasAnnotation("@Hide") || hasAnnotation("@android.annotation.Hide")) {
+        return true
+    }
     if (javadocFull != null) {
         (javadocFull ?: "/**\n */").lines().forEach {
-            if (it.contains("@hide")) return true
+            if (it.contains("@hide") || it.contains("@Hide")) return true
         }
     }
     return false
 }
 
-fun FieldInfo.generateFieldJavadoc(forceHide: Boolean = false) = classPrinter {
-    if (javadocFull != null || forceHide) {
-        var hidden = false
-        (javadocFull ?: "/**\n */").lines().forEach {
-            if (it.contains("@hide")) hidden = true
-            if (it.contains("*/") && forceHide && !hidden) {
-                if (javadocFull != null) +" *"
-                +" * @hide"
-            }
-            +it
+/**
+ * Generates the Javadoc block for a generated member (e.g. getters, setters).
+ *
+ * This function copies the Javadoc from the original field, but filters out
+ * any Javadoc `@hide` tags (since they are now replaced by the `@Hide` Java
+ * annotation on the generated members).
+ *
+ * If the resulting Javadoc block contains no actual descriptive content
+ * (i.e. it only contains Javadoc symbols/empty comments), then no Javadoc
+ * is output to avoid empty/redundant Javadoc blocks in the generated code.
+ */
+fun FieldInfo.generateFieldJavadoc() = classPrinter {
+    if (javadocFull != null) {
+        // Strip @hide and @Hide Javadoc tags from generated output
+        val lines = (javadocFull ?: "/**\n */").lines()
+            .filterNot { it.contains("@hide") }
+
+        // Check if there is any actual descriptive text left in the Javadoc
+        val hasContent = lines.any {
+            val trimmed = it.trim()
+            trimmed != "/**" && trimmed != "*/" && trimmed != "*" && trimmed.isNotBlank()
+        }
+        // Only print the Javadoc if there is meaningful content to display
+        if (hasContent) {
+            lines.forEach { +it }
         }
     }
 }
@@ -783,6 +811,7 @@ fun ClassPrinter.generateConstructor(visibility: String = "public") {
     if (visibility == "public") {
         generateConstructorJavadoc()
     }
+    if (FeatureFlag.CONSTRUCTOR.hidden) +"@$Hide"
     +GENERATED_MEMBER_HEADER
     "$visibility $ClassName(" {
         fields.forEachApply {
@@ -815,7 +844,6 @@ private fun ClassPrinter.generateConstructorJavadoc(
             }
         }
     }
-    if (FeatureFlag.CONSTRUCTOR.hidden) +" * @hide"
     +" */"
 }
 
@@ -962,3 +990,4 @@ fun ClassPrinter.generateMetadata(file: File) {
     +"@Deprecated"
     +"private void __metadata() {}\n"
 }
+

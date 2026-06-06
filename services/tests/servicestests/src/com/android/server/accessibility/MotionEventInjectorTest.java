@@ -702,6 +702,13 @@ public class MotionEventInjectorTest {
         mMotionEventInjector.onAccessibilityEvent(event);
     }
 
+    @Test
+    public void testClearEvents_shouldPropagateToNext() {
+        EventStreamTransformation next = attachMockNext(mMotionEventInjector);
+        mMotionEventInjector.clearEvents(MOTION_EVENT_SOURCE);
+        verify(next).clearEvents(MOTION_EVENT_SOURCE);
+    }
+
     private void injectEventsSync(List<GestureStep> gestureSteps,
             IAccessibilityServiceClient serviceInterface, int sequence) {
         injectEventsSync(gestureSteps, serviceInterface, sequence, false);

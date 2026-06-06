@@ -16,16 +16,38 @@
 
 package com.android.server.clipboard;
 
+import android.annotation.UserIdInt;
+import android.content.ClipData;
+
 /**
  * Internal interface for the clipboard manager.
  */
 public interface ClipboardManagerInternal {
+    /** Listener for internal primary clip events */
+    interface PrimaryClipListener {
+        void onPrimaryClipChanged(ClipData clip, @UserIdInt int userId);
+
+        void onPrimaryClipAccessed(String packageName, int userId);
+    }
 
     /**
-     * Notify that there was a recent action taken by the user that the system trusts was an
-     * intentional authorization of clip data.
+     * Adds a listener to receive events related to primary clip.
      *
-     * @param uid The uid expected to access clip data.
+     * @param listener The listener that handles primary clip events.
+     */
+    void addPrimaryClipListener(PrimaryClipListener listener);
+
+    /**
+     * Removes a listener from the service.
+     *
+     * @param listener The listener needs to be removed.
+     */
+    void removePrimaryClipListener(PrimaryClipListener listener);
+
+    /**
+     * Notifies that the user has authorized clipboard access for the given UID.
+     *
+     * @param uid The UID for which clipboard access is authorized.
      */
     void notifyUserAuthorizedClipAccess(int uid);
 }

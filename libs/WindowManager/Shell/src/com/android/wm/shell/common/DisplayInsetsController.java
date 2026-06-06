@@ -31,6 +31,7 @@ import android.view.inputmethod.ImeTracker;
 
 import androidx.annotation.BinderThread;
 
+import com.android.window.flags.Flags;
 import com.android.wm.shell.shared.annotations.ShellMainThread;
 import com.android.wm.shell.sysui.ShellInit;
 
@@ -187,11 +188,11 @@ public class DisplayInsetsController implements DisplayController.OnDisplaysChan
             CopyOnWriteArrayList<OnInsetsChangedListener> listeners = mListeners.get(mDisplayId);
             if (listeners == null) {
                 ImeTracker.forLogging().onFailed(
-                        statsToken, ImeTracker.PHASE_WM_REMOTE_INSETS_CONTROLLER);
+                        statsToken, ImeTracker.PHASE_SHELL_REMOTE_INSETS_CONTROLLER);
                 return;
             }
             ImeTracker.forLogging().onProgress(
-                    statsToken, ImeTracker.PHASE_WM_REMOTE_INSETS_CONTROLLER);
+                    statsToken, ImeTracker.PHASE_SHELL_REMOTE_INSETS_CONTROLLER);
             for (OnInsetsChangedListener listener : listeners) {
                 listener.showInsets(types, statsToken);
             }
@@ -201,11 +202,11 @@ public class DisplayInsetsController implements DisplayController.OnDisplaysChan
             CopyOnWriteArrayList<OnInsetsChangedListener> listeners = mListeners.get(mDisplayId);
             if (listeners == null) {
                 ImeTracker.forLogging().onFailed(
-                        statsToken, ImeTracker.PHASE_WM_REMOTE_INSETS_CONTROLLER);
+                        statsToken, ImeTracker.PHASE_SHELL_REMOTE_INSETS_CONTROLLER);
                 return;
             }
             ImeTracker.forLogging().onProgress(
-                    statsToken, ImeTracker.PHASE_WM_REMOTE_INSETS_CONTROLLER);
+                    statsToken, ImeTracker.PHASE_SHELL_REMOTE_INSETS_CONTROLLER);
             for (OnInsetsChangedListener listener : listeners) {
                 listener.hideInsets(types, statsToken);
             }
@@ -283,6 +284,32 @@ public class DisplayInsetsController implements DisplayController.OnDisplaysChan
                     PerDisplay.this.setImeInputTargetRequestedVisibility(visible, statsToken);
                 });
             }
+
+            @Override
+            public void onSwipeFromTop(int displayId) throws RemoteException {
+                mMainExecutor.execute(() -> {
+                    if (displayId != mDisplayId) {
+                        return;
+                    }
+                    PerDisplay.this.onSwipeFromTop();
+                });
+            }
+        }
+
+        private void onSwipeFromTop() {
+            if (!Flags.enableSwipeDownToShowFullscreenHeader()) {
+                return;
+            }
+            for (OnInsetsChangedListener listener : mGlobalListeners) {
+                listener.onSwipeFromTop(mDisplayId);
+            }
+            CopyOnWriteArrayList<OnInsetsChangedListener> listeners = mListeners.get(mDisplayId);
+            if (listeners == null) {
+                return;
+            }
+            for (OnInsetsChangedListener listener : listeners) {
+                listener.onSwipeFromTop(mDisplayId);
+            }
         }
     }
 
@@ -303,6 +330,13 @@ public class DisplayInsetsController implements DisplayController.OnDisplaysChan
          */
         default void topFocusedWindowChanged(ComponentName component,
                 @InsetsType int requestedVisibleTypes) {}
+
+        /**
+         * Called when a swipe-from-top gesture has occurred.
+         *
+         * @param displayId the id of the display where the gesture occurred.
+         */
+        default void onSwipeFromTop(int displayId) {}
 
         /**
          * Called when the window insets configuration has changed.

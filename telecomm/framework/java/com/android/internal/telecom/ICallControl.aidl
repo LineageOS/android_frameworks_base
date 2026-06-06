@@ -16,6 +16,7 @@
 
 package com.android.internal.telecom;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.telecom.CallControl;
 import android.telecom.CallEndpoint;
@@ -23,16 +24,18 @@ import android.telecom.DisconnectCause;
 import android.os.ResultReceiver;
 
 /**
- * {@hide}
+ * @hide
  */
 oneway interface ICallControl {
     void setActive(String callId, in ResultReceiver callback);
-    void answer(int videoState, String callId, in ResultReceiver callback);
+    void answer(int callType, String callId, in ResultReceiver callback);
     void setInactive(String callId, in ResultReceiver callback);
     void disconnect(String callId, in DisconnectCause disconnectCause, in ResultReceiver callback);
     void startCallStreaming(String callId, in ResultReceiver callback);
     void requestCallEndpointChange(in CallEndpoint callEndpoint, in ResultReceiver callback);
     void setMuteState(boolean isMuted, in ResultReceiver callback);
     void sendEvent(String callId, String event, in Bundle extras);
-    void requestVideoState(int videoState, String callId, in ResultReceiver callback);
+    void requestVideoState(int callType, String callId, in ResultReceiver callback);
+    void setContactUri(String callId, in Uri uri, in ResultReceiver callback);
+    void setGroupCallState(String callId, boolean isGroupCall, in ResultReceiver callback);
 }

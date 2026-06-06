@@ -79,7 +79,7 @@ class BackupRestoreProcessor {
      * Generate CDM state payload to be backed up.
      * Backup payload is formatted as following:
      * | (4) payload version | (4) AssociationInfo length | AssociationInfo XML
-     * | (4) SystemDataTransferRequest length | SystemDataTransferRequest XML (without userId)|
+     * | (4) SystemDataTransferRequest length | SystemDataTransferRequest XML (without userId)
      */
     byte[] getBackupPayload(int userId) {
         Slog.i(TAG, "getBackupPayload() userId=[" + userId + "].");
@@ -142,6 +142,7 @@ class BackupRestoreProcessor {
             return;
         }
 
+        // Restore associations and system data transfer requests next.
         final Associations restoredAssociations = readAssociationsFromPayload(
                 associationsPayload, userId);
 
@@ -213,17 +214,38 @@ class BackupRestoreProcessor {
                     + "]. Restoring...");
         }
         for (AssociationInfo association : pendingAssociations) {
-            AssociationInfo newAssociation = new AssociationInfo.Builder(association)
-                    .setPending(false)
-                    .build();
-            addRoleHolderForAssociation(mContext, newAssociation, success -> {
-                if (success) {
-                    mAssociationStore.updateAssociation(newAssociation);
+            if (association.getDeviceProfile() == null) {
+                try {
+                    mAssociationRequestsProcessor
+                            .grantExtraPermissionsForNonProfile(association);
+                    mAssociationStore.updateAssociation(association.getId(),
+                            a -> (new AssociationInfo.Builder(a))
+                                    .setPending(false)
+                                    .build());
                     Slog.i(TAG, "Association=[" + association + "] is restored.");
-                } else {
-                    Slog.e(TAG, "Failed to restore association=[" + association + "].");
+                } catch (SecurityException se) {
+                    Slog.e(TAG, "Failed to restore association=[" + association + "]"
+                            + "due to SecurityException", se);
+                } catch (IllegalArgumentException iae) {
+                    Slog.e(TAG, "Failed to restore association=[" + association + "]"
+                            + "due to IllegalArgumentException", iae);
+                } catch (RuntimeException e) {
+                    Slog.e(TAG, "Failed to restore association=[" + association + "]"
+                            + "due to an unexpected runtime error", e);
                 }
-            });
+            } else {
+                addRoleHolderForAssociation(mContext, association, success -> {
+                    if (success) {
+                        mAssociationStore.updateAssociation(association.getId(),
+                                a -> (new AssociationInfo.Builder(a))
+                                        .setPending(false)
+                                        .build());
+                        Slog.i(TAG, "Association=[" + association + "] is restored.");
+                    } else {
+                        Slog.e(TAG, "Failed to restore association=[" + association + "].");
+                    }
+                });
+            }
         }
     }
 

@@ -18,6 +18,7 @@ package android.permission;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -29,8 +30,6 @@ import com.android.internal.util.DataClass;
  * Represents the usage of a permission group by an app. Supports package name, user, permission
  * group, persistent device Id, whether or not the access is running or recent, whether the access
  * is tied to a phone call, and an optional special attribution tag, label and proxy label.
- *
- * @hide
  */
 @SystemApi
 @DataClass(
@@ -68,9 +67,8 @@ public final class PermissionGroupUsage implements Parcelable {
 
     /**
      * Creates a new PermissionGroupUsage.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public PermissionGroupUsage(
             @NonNull String packageName,
@@ -274,7 +272,7 @@ public final class PermissionGroupUsage implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ PermissionGroupUsage(@NonNull android.os.Parcel in) {

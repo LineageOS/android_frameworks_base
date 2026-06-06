@@ -36,18 +36,18 @@
     <string name="title_install_failed_invalid_package" msgid="3390527559613519562">"الحزمة غير صالحة"</string>
     <string name="title_install_failed_less_storage" msgid="4854855960405469248">"مساحة التخزين غير كافية"</string>
     <string name="title_install_failed_not_installed" msgid="8014023519071426269">"التطبيق ليس مثبتًا"</string>
-    <string name="title_uninstall" msgid="428653424812685605">"هل المطلوب إلغاء تثبيت هذا التطبيق؟"</string>
+    <string name="title_uninstall" msgid="428653424812685605">"إلغاء تثبيت هذا التطبيق؟"</string>
     <string name="title_uninstall_clone" msgid="7974889929002929136">"هل المطلوب حذف هذه النسخة طبق الأصل من التطبيق؟"</string>
     <string name="title_uninstall_updates_system_app" msgid="4827243291196043359">"هل المطلوب إلغاء تثبيت تحديثات التطبيق؟"</string>
     <string name="title_uninstall_updates_system_app_all_users" msgid="5720572619103268328">"هل المطلوب إلغاء تثبيت تحديثات التطبيق لجميع المستخدمين؟"</string>
     <string name="title_uninstall_all_users" msgid="2008934480150627653">"هل المطلوب إلغاء تثبيت هذا التطبيق لجميع المستخدمين؟"</string>
-    <string name="title_uninstall_other_user" msgid="7739452181899248303">"هل المطلوب إلغاء تثبيت هذا التطبيق للمستخدم \"<xliff:g id="USER_NAME">%1$s</xliff:g>\"؟"</string>
+    <string name="title_uninstall_other_user" msgid="2271467467800640363">"هل المطلوب إلغاء تثبيت هذا التطبيق للمستخدم \"<xliff:g id="USER_NAME">%1$s</xliff:g>\"؟"</string>
     <string name="title_uninstall_app_not_found" msgid="501803094061097579">"لم يتمّ العثور على التطبيق"</string>
     <string name="title_uninstall_user_not_allowed" msgid="1555448944495159635">"يتعذّر إلغاء تثبيت هذا التطبيق"</string>
     <string name="title_uninstall_failed" msgid="4522950368147075143">"لم يتم إلغاء تثبيت التطبيق"</string>
     <string name="title_archive" msgid="2876455228073419830">"هل المطلوب أرشفة هذا التطبيق؟"</string>
     <string name="title_archive_all_users" msgid="5904736601499520543">"هل المطلوب أرشفة هذا التطبيق لجميع المستخدمين؟"</string>
-    <string name="title_archive_other_user" msgid="5996047192919423497">"هل المطلوب أرشفة هذا التطبيق للمستخدم \"<xliff:g id="USER_NAME">%1$s</xliff:g>\"؟"</string>
+    <string name="title_archive_other_user" msgid="6686508642274629645">"هل المطلوب أرشفة هذا التطبيق للمستخدم \"<xliff:g id="USER_NAME">%1$s</xliff:g>\"؟"</string>
     <string name="title_restore" msgid="8934911753892124574">"هل المطلوب استعادة هذا التطبيق؟"</string>
     <string name="title_restore_error_user_action_needed" msgid="5696944142011800104">"يجب اتخاذ إجراء"</string>
     <string name="title_restore_error_less_storage" msgid="1702198163928260711">"مساحة التخزين غير كافية"</string>
@@ -62,7 +62,7 @@
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"للحفاظ على أمانك، غير مسموح حاليًا لجهاز التلفزيون بتثبيت تطبيقات غير معروفة من هذا المصدر. ويمكنك تغيير ذلك في الإعدادات."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"للحفاظ على أمانك، غير مسموح حاليًا لساعتك بتثبيت تطبيقات غير معروفة من هذا المصدر. ويمكنك تغيير ذلك في الإعدادات."</string>
     <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"للحفاظ على أمانك، غير مسموح حاليًا لهاتفك بتثبيت تطبيقات غير معروفة من هذا المصدر. ويمكنك تغيير ذلك في الإعدادات."</string>
-    <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"الهاتف والبيانات الشخصية أكثر عرضة لهجوم التطبيقات غير المعروفة. ويعني تثبيت هذا التطبيق موافقتك على تحمُّل مسؤولية أي ضرر يحدث للهاتف أو فقدان البيانات الذي قد ينتج عن استخدامه."</string>
+    <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"إنّ التطبيقات غير المعروفة تجعل هاتفك وبياناتك الشخصية أكثر عُرضة للهجمات. ويعني تثبيت هذا التطبيق موافقتك على تحمُّل مسؤولية أي ضرر يحدث للهاتف أو فقدان للبيانات قد ينتج عن استخدامه."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"الجهاز اللوحي والبيانات الشخصية أكثر عرضة لهجوم التطبيقات غير المعروفة. ويعني تثبيت هذا التطبيق موافقتك على تحمّل مسؤولية أي ضرر يحدث للجهاز اللوحي أو فقدان البيانات الذي قد ينتج عن استخدامه."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"جهاز التلفزيون والبيانات الشخصية أكثر عرضة لهجوم التطبيقات غير المعروفة. ويعني تثبيت هذا التطبيق موافقتك على تحمُّل مسؤولية أي ضرر يحدث لجهاز التلفزيون أو فقدان البيانات الذي قد ينتج عن استخدامه."</string>
     <string name="message_install_failed_blocked" msgid="8289588872577100349">"تم حظر تثبيت هذا التطبيق"</string>
@@ -74,7 +74,7 @@
     <string name="message_no_install_apps_restriction" msgid="6772323689748831650">"تم حظر تثبيت التطبيقات"</string>
     <string name="message_no_install_unknown_apps_restriction" msgid="6111967131011920924">"تم حظر تثبيت التطبيقات غير المعروفة"</string>
     <string name="message_uninstall_with_clone_instance" msgid="12594156305221478">"تتوفّر أيضًا نسخة طبق الأصل من هذا التطبيق وسيتم حذفها"</string>
-    <string name="message_delete_clone_app" msgid="6632017049227330363">"هذا التطبيق هو نسخة طبق الأصل من \"<xliff:g id="APP_LABEL">%1$s</xliff:g>\""</string>
+    <string name="message_delete_clone_app" msgid="6632017049227330363">"هذا التطبيق هو نسخة طبق الأصل من <xliff:g id="APP_LABEL">%1$s</xliff:g>"</string>
     <string name="message_uninstall_updates_system_app" msgid="1246198093614610171">"سيتم استبدال هذا التطبيق بإصدار المصنع، مع إزالة جميع بياناته."</string>
     <string name="message_uninstall_updates_system_app_all_users" msgid="1659615085602508659">"سيتم استبدال هذا التطبيق بإصدار المصنع لجميع المستخدمين على الجهاز، مع إزالة جميع بياناته."</string>
     <string name="message_uninstall_work_profile" msgid="224587253086750763">"سيتم إلغاء تثبيت هذا التطبيق من ملف العمل"</string>
@@ -89,42 +89,34 @@
     <string name="message_archive_work_profile" msgid="7601504268820630858">"ستتم أرشفة هذا التطبيق من ملف العمل مع حفظ بياناته."</string>
     <string name="message_archive_private_space" msgid="4873651645762576624">"ستتم أرشفة هذا التطبيق من مساحتك الخاصّة مع حفظ بياناته."</string>
     <string name="message_restore" msgid="8402726798623569969">"سيتم تنزيل هذا التطبيق من \"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g>\" في الخلفية"</string>
-    <string name="message_restore_error_user_action_needed" msgid="2206904734076205208">"‫\"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g>\" بحاجة لمزيد من المعلومات لتمكينك من استعادة هذا التطبيق"</string>
+    <string name="message_restore_error_user_action_needed" msgid="2206904734076205208">"يجب تقديم المزيد من المعلومات إلى ‫\"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g>\" لتمكينك من استعادة هذا التطبيق"</string>
     <string name="message_restore_error_less_storage" msgid="4945507738776981462">"‏لاستعادة هذا التطبيق، يجب إخلاء &lt;b&gt;<xliff:g id="BYTES">%1$s</xliff:g>&lt;/b&gt; من مساحة التخزين ثم إعادة المحاولة"</string>
     <string name="message_restore_error_offline" msgid="4212551781323276126">"لاستعادة هذا التطبيق، يُرجى التحقّق من اتصالك بالإنترنت ثم إعادة المحاولة"</string>
     <string name="message_restore_error_installer_disabled" msgid="1089791898782445342">"لاستعادة هذا التطبيق، يجب تفعيل \"<xliff:g id="INSTALLERNAME">%1$s</xliff:g>\" في \"الإعدادات\""</string>
-    <string name="message_restore_error_installer_absent" msgid="8492838251989389724">"لاستعادة هذا التطبيق، يجب تثبيت <xliff:g id="INSTALLER_NAME">%1$s</xliff:g>"</string>
+    <string name="message_restore_error_installer_absent" msgid="8492838251989389724">"لاستعادة هذا التطبيق، يجب تثبيت \"<xliff:g id="INSTALLER_NAME">%1$s</xliff:g>\"."</string>
     <string name="message_restore_error_generic" msgid="5903850636679929406">"حدثت مشكلة أثناء محاولة استعادة هذا التطبيق"</string>
     <string name="message_uninstall_activity" msgid="3263352475743590167">"‫\"<xliff:g id="ACTIVITY_NAME">%1$s</xliff:g>\" هو جزء من التطبيق التالي: <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for cannot_install_app_blocked_summary (2712509801474290273) -->
-    <skip />
-    <!-- no translation found for cannot_update_app_blocked_summary (3440450480752915265) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_no_internet_summary (7724830883028720846) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_no_internet_summary (1204784740944424893) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_unavailable_summary (2484702041510825332) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_unavailable_summary (314354415455227761) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_unavailable_fail_closed_summary (757425632344179567) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_unavailable_fail_closed_summary (7020007697606511471) -->
-    <skip />
+    <string name="cannot_install_app_blocked_summary" msgid="2082063650842897085">"‏&lt;p&gt;تم حظر هذا التطبيق. للمساعدة في الحفاظ على أمان جهازك وبياناتك، لا يمكن تثبيت سوى التطبيقات المقدّمة من مطوّرين معتمَدين.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;مزيد من المعلومات حول التحقّق من هوية المطوّرين&lt;/a&gt;"</string>
+    <string name="cannot_update_app_blocked_summary" msgid="7607734844900187499">"‏&lt;p&gt;لم يتم تحديث هذا التطبيق. للمساعدة في الحفاظ على أمان جهازك وبياناتك، لا يمكن تثبيت سوى التحديثات المقدّمة من مطوّرين معتمَدين.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;مزيد من المعلومات حول التحقّق من هوية المطوّرين&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_no_internet_summary" msgid="7298957699553589600">"‏&lt;p&gt;لم يتم تثبيت هذا التطبيق. قد لا تكون التطبيقات التي أنشأها مطوّرون غير معتمَدين آمنة.&lt;/p&gt; &lt;p&gt;يجب الاتصال بالإنترنت للتأكّد من هوية مطوّر التطبيق ثم إعادة محاولة التثبيت. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;مزيد من المعلومات حول التحقّق من هوية المطوّرين&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_no_internet_summary" msgid="8094414928318316598">"‏&lt;p&gt;لم يتم تحديث هذا التطبيق. قد لا تكون التحديثات التي أنشأها مطوّرون غير معتمَدين آمنة.&lt;/p&gt; &lt;p&gt;يجب الاتصال بالإنترنت للتأكّد من هوية مطوّر التطبيق ثم إعادة محاولة التحديث. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;مزيد من المعلومات حول التحقّق من هوية المطوّرين&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_summary" msgid="3830073638843524892">"‏&lt;p&gt;حدثت مشكلة أثناء التحقّق من هوية مطوّر هذا التطبيق. قد لا تكون التطبيقات التي أنشأها مطوّرون غير معتمَدين آمنة، لذا لم يتم تثبيت التطبيق.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;مزيد من المعلومات حول التحقّق من هوية المطوّرين&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_summary" msgid="342184955548504019">"‏&lt;p&gt;حدثت مشكلة أثناء التحقّق من هوية مطوّر هذا التطبيق. قد لا تكون التحديثات التي أنشأها مطوّرون غير معتمَدين آمنة، لذا لم يتم تحديث التطبيق.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;مزيد من المعلومات عن التحقّق من هوية المطوّرين&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_fail_closed_summary" msgid="3552780111383069051">"‏&lt;p&gt;تم حظر هذا التطبيق بسبب حدوث مشكلة أثناء التحقّق من هوية المطوّر. للمساعدة في الحفاظ على أمان جهازك وبياناتك، لا يمكن تثبيت سوى التطبيقات المقدّمة من مطوّرين معتمَدين.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;مزيد من المعلومات حول التحقّق من هوية المطوّرين&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_fail_closed_summary" msgid="353457015429601377">"‏&lt;p&gt;لم يتم تحديث هذا التطبيق بسبب حدوث مشكلة أثناء التحقّق من هوية المطوّر. للمساعدة في الحفاظ على أمان جهازك وبياناتك، لا يمكن تثبيت سوى التحديثات المقدّمة من مطوّرين معتمَدين.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;مزيد من المعلومات حول التحقّق من هوية المطوّرين&lt;/a&gt;"</string>
     <string name="more_details_expanded_install_summary" msgid="3545896392881608712">"ننصحك بعدم تثبيت التطبيق بدون التحقق من هوية مطوّره، لأنّ التطبيقات التي ينشئها مطوّرون غير معتمَدين قد تعرِّض جهازك وبياناتك للخطر."</string>
     <string name="more_details_expanded_update_summary" msgid="2239162864839036480">"ننصحك بعدم تحديث التطبيق بدون التحقق من هوية مطوّره، لأنّ التحديثات التي ينشئها مطوّرون غير معتمَدين قد تعرِّض جهازك وبياناتك للخطر."</string>
     <string name="cannot_install_app_blocked_title" msgid="6372444121824751694">"لم يتم التحقّق من هوية مطوّر التطبيق"</string>
     <string name="cannot_install_verification_no_internet_title" msgid="2862046642298119581">"يتعذّر التحقّق من هوية مطوّر التطبيق بسبب عدم الاتصال بالإنترنت"</string>
     <string name="cannot_install_verification_unavailable_title" msgid="2038093442302309120">"يتعذّر التحقّق من هوية مطوّر التطبيق"</string>
-    <string name="install_without_verifying" msgid="5359680595440741626">"تثبيت بدون تحقُّق"</string>
-    <string name="update_without_verifying" msgid="2841466981431484179">"تحديث بدون تحقُّق"</string>
+    <string name="install_without_verifying" msgid="5359680595440741626">"التثبيت بدون تحقُّق"</string>
+    <string name="update_without_verifying" msgid="2841466981431484179">"التحديث بدون تحقُّق"</string>
     <string name="button_install" msgid="7434013176505680162">"تثبيت"</string>
     <string name="button_update" msgid="3046719350226327526">"تحديث"</string>
     <string name="button_update_anyway" msgid="6674207037708730779">"التحديث على أي حال"</string>
     <string name="button_done" msgid="3408025390982260629">"تم"</string>
     <string name="button_open" msgid="6892684987374117955">"فتح"</string>
-    <string name="button_cancel" msgid="6690491435205617214">"إلغاء"</string>
+    <string name="button_cancel" msgid="6690491435205617214">"إغلاق"</string>
     <string name="button_continue" msgid="107501685249826244">"متابعة"</string>
     <string name="button_close" msgid="7187308556466275899">"إغلاق"</string>
     <string name="button_uninstall" msgid="6317309210023038915">"إلغاء التثبيت"</string>
@@ -135,7 +127,6 @@
     <string name="button_restore" msgid="4388317532933866637">"استعادة"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"إلغاء تثبيت التحديثات"</string>
     <string name="button_settings" msgid="3837571366246132287">"الإعدادات"</string>
-    <!-- no translation found for button_retry (6736082260813816198) -->
-    <skip />
+    <string name="button_retry" msgid="6736082260813816198">"إعادة المحاولة"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"نسخة طبق الأصل من \"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>\""</string>
 </resources>

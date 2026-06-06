@@ -16,16 +16,22 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 
 import java.util.Objects;
 
-/**
- * @hide
- */
+@Hide
 public final class StringPolicyValue extends PolicyValue<String> {
+
+    public static @Nullable StringPolicyValue createIfNotNullOrEmpty(@Nullable CharSequence value) {
+        if (value == null || value.isEmpty()) {
+            return null;
+        }
+        return new StringPolicyValue(value.toString());
+    }
 
     public StringPolicyValue(@NonNull String value) {
         super(value);

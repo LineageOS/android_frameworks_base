@@ -14,18 +14,21 @@
  * limitations under the License.
  */
 
+@file:Suppress("ktlint:standard:no-wildcard-imports")
+
 package com.android.server.permission.access
 
 import android.content.pm.SignedPackage
+import android.permission.flags.Flags
 import android.util.Slog
 import com.android.modules.utils.BinaryXmlPullParser
 import com.android.modules.utils.BinaryXmlSerializer
 import com.android.server.SystemConfig
-import com.android.server.permission.access.appfunction.AppIdAppFunctionAccessPolicy
+import com.android.server.permission.access.appinteraction.AppIdAppInteractionAccessPolicy
 import com.android.server.permission.access.appop.AppIdAppOpPolicy
 import com.android.server.permission.access.appop.PackageAppOpPolicy
-import com.android.server.permission.access.collection.* // ktlint-disable no-wildcard-imports
-import com.android.server.permission.access.immutable.* // ktlint-disable no-wildcard-imports
+import com.android.server.permission.access.collection.*
+import com.android.server.permission.access.immutable.*
 import com.android.server.permission.access.immutable.IndexedMap
 import com.android.server.permission.access.permission.AppIdPermissionPolicy
 import com.android.server.permission.access.permission.DevicePermissionPolicy
@@ -55,7 +58,7 @@ private constructor(
                 addPolicy(DevicePermissionPolicy())
                 addPolicy(AppIdAppOpPolicy())
                 addPolicy(PackageAppOpPolicy())
-                addPolicy(AppIdAppFunctionAccessPolicy())
+                addPolicy(AppIdAppInteractionAccessPolicy())
             } as IndexedMap<String, IndexedMap<String, SchemePolicy>>
         )
 
@@ -345,6 +348,8 @@ private constructor(
                             TAG_PACKAGE_VERSIONS -> parsePackageVersions(state, userId)
                             TAG_DEFAULT_PERMISSION_GRANT ->
                                 parseDefaultPermissionGrant(state, userId)
+                            TAG_APP_INTERACTION_PREGRANT ->
+                                parseAppInteractionPregrant(state, userId)
                             else -> {
                                 forEachSchemePolicy { with(it) { parseUserState(state, userId) } }
                             }
@@ -396,11 +401,23 @@ private constructor(
         userState.setDefaultPermissionGrantFingerprint(fingerprint)
     }
 
+    private fun BinaryXmlPullParser.parseAppInteractionPregrant(
+        state: MutableAccessState,
+        userId: Int,
+    ) {
+        val userState = state.mutateUserState(userId, WriteMode.NONE)!!
+        val fingerprint = getAttributeValueOrThrow(ATTR_FINGERPRINT).intern()
+        userState.appInteractionAccessPregrantFingerprint = fingerprint
+    }
+
     fun BinaryXmlSerializer.serializeUserState(state: AccessState, userId: Int) {
         tag(TAG_ACCESS) {
             serializePackageVersions(state.userStates[userId]!!.packageVersions)
             serializeDefaultPermissionGrantFingerprint(
                 state.userStates[userId]!!.defaultPermissionGrantFingerprint
+            )
+            serializeAppInteractionAccessPregrantFingerprint(
+                state.userStates[userId]!!.appInteractionAccessPregrantFingerprint
             )
             forEachSchemePolicy { with(it) { serializeUserState(state, userId) } }
         }
@@ -427,6 +444,14 @@ private constructor(
         }
     }
 
+    private fun BinaryXmlSerializer.serializeAppInteractionAccessPregrantFingerprint(
+        fingerprint: String?
+    ) {
+        if (fingerprint != null) {
+            tag(TAG_APP_INTERACTION_PREGRANT) { attributeInterned(ATTR_FINGERPRINT, fingerprint) }
+        }
+    }
+
     private fun getSchemePolicy(subject: AccessUri, `object`: AccessUri): SchemePolicy =
         getSchemePolicy(subject.scheme, `object`.scheme)
 
@@ -439,10 +464,21 @@ private constructor(
     companion object {
         private val LOG_TAG = AccessPolicy::class.java.simpleName
 
-        internal const val VERSION_LATEST = 17
+        internal val VERSION_LATEST =
+            // accessLocalNetworkPermissionEnabled flag is already in nextfood.
+            if (Flags.locationButtonEnabled() && Flags.accessLocalNetworkPermissionEnabled()) {
+                20
+            } else if (Flags.accessLocalNetworkPermissionEnabled()) {
+                // Version 18 is skipped because it was taken by a rolled back launch for app
+                // function.
+                19
+            } else {
+                17
+            }
 
         private const val TAG_ACCESS = "access"
         private const val TAG_DEFAULT_PERMISSION_GRANT = "default-permission-grant"
+        private const val TAG_APP_INTERACTION_PREGRANT = "app-interaction-pregrant"
         private const val TAG_PACKAGE_VERSIONS = "package-versions"
         private const val TAG_PACKAGE = "package"
 

@@ -16,6 +16,7 @@
 
 package android.telephony.satellite;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -31,7 +32,6 @@ import java.util.Set;
 /**
  * SatelliteCapabilities is used to represent the capabilities of the satellite service
  * received from satellite modem.
- * @hide
  */
 @SystemApi
 public final class SatelliteCapabilities implements Parcelable {
@@ -58,9 +58,7 @@ public final class SatelliteCapabilities implements Parcelable {
     @NonNull
     private Map<Integer, AntennaPosition> mAntennaPositionMap;
 
-    /**
-     * @hide
-     */
+    @Hide
     public SatelliteCapabilities(@Nullable Set<Integer> supportedRadioTechnologies,
             boolean isPointingRequired, int maxBytesPerOutgoingDatagram,
             @NonNull Map<Integer, AntennaPosition> antennaPositionMap) {
@@ -191,9 +189,8 @@ public final class SatelliteCapabilities implements Parcelable {
 
     /**
      * Setting the maximum number of bytes per datagram that can be sent over satellite.
-     *
-     * @hide
      */
+    @Hide
     public void setMaxBytesPerOutgoingDatagram(int maxBytesPerOutgoingDatagram) {
         mMaxBytesPerOutgoingDatagram = maxBytesPerOutgoingDatagram;
     }

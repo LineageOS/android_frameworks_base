@@ -16,11 +16,19 @@
 package com.android.wm.shell.common
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.content.Context
+import android.graphics.Rect
 import android.graphics.RectF
 import android.view.SurfaceControl
-import android.window.DesktopExperienceFlags
+import com.android.internal.protolog.ProtoLog
+import com.android.window.flags.Flags
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
-import com.android.wm.shell.shared.desktopmode.DesktopState
+import com.android.wm.shell.desktopmode.ShellDesktopState
+import com.android.wm.shell.desktopmode.multidesks.DesksController
+import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
+import dagger.Lazy
+import java.util.Optional
 
 /**
  * Controller to manage the indicators that show users the current position of the dragged window on
@@ -30,17 +38,29 @@ class MultiDisplayDragMoveIndicatorController(
     private val displayController: DisplayController,
     private val rootTaskDisplayAreaOrganizer: RootTaskDisplayAreaOrganizer,
     private val indicatorSurfaceFactory: MultiDisplayDragMoveIndicatorSurface.Factory,
-    private val desktopState: DesktopState,
+    private val shellDesktopState: ShellDesktopState,
+    private val desksController: DesksController,
+    private val pinnedLayerController: Lazy<Optional<PinnedLayerController>>,
 ) {
     private val dragIndicators =
         mutableMapOf<Int, MutableMap<Int, MultiDisplayDragMoveIndicatorSurface>>()
 
     /**
-     * Called during drag move, which started at [startDisplayId] and currently at
-     * [currentDisplayid]. Updates the position and visibility of the drag move indicators for the
-     * [taskInfo] based on [boundsDp] on the destination displays ([displayIds]) as the dragged
-     * window moves. [transactionSupplier] provides a [SurfaceControl.Transaction] for applying
-     * changes to the indicator surfaces.
+     * Map of taskId to a set of deskIds that were forced to be shown for the drag indicators of
+     * that task.
+     */
+    private val taskToShownDesksMap = mutableMapOf<Int, MutableSet<Int>>()
+
+    /**
+     * Updates the position and visibility of drag move indicators for a single task.
+     *
+     * @param boundsDp the current bounds of the dragged task
+     * @param currentDisplayId the ID of the display the drag is currently at
+     * @param startDisplayId the ID of the display the drag started at
+     * @param taskLeash the surface representing the task being dragged
+     * @param taskInfo the task being dragged
+     * @param displayIds contains the IDs of the displays to show drag move indicators on
+     * @param transaction is used to apply updates to indicator surfaces
      */
     fun onDragMove(
         boundsDp: RectF,
@@ -49,17 +69,14 @@ class MultiDisplayDragMoveIndicatorController(
         taskLeash: SurfaceControl,
         taskInfo: RunningTaskInfo,
         displayIds: Set<Int>,
-        transactionSupplier: () -> SurfaceControl.Transaction,
+        transaction: SurfaceControl.Transaction,
     ) {
         val startDisplayDpi =
             displayController.getDisplayLayout(startDisplayId)?.densityDpi() ?: return
-        val transaction = transactionSupplier()
         for (displayId in displayIds) {
-            if (
-                (displayId == startDisplayId &&
-                    !DesktopExperienceFlags.ENABLE_WINDOW_DROP_SMOOTH_TRANSITION.isTrue) ||
-                    !desktopState.isDesktopModeSupportedOnDisplay(displayId)
-            ) {
+            val allowDropToDisplay =
+                shellDesktopState.isEligibleWindowDropTarget(displayId, taskInfo.taskId)
+            if (!allowDropToDisplay) {
                 // No need to render indicators on displays that do not support desktop mode.
                 continue
             }
@@ -75,6 +92,19 @@ class MultiDisplayDragMoveIndicatorController(
                 } else {
                     MultiDisplayDragMoveIndicatorSurface.Visibility.INVISIBLE
                 }
+
+            ProtoLog.v(
+                WM_SHELL_DESKTOP_MODE,
+                "%s: (taskId=%d) onDragMove processing currentDisplayId=%d displayId=%d " +
+                    "visibility=%s boundsDp=%s",
+                TAG,
+                taskInfo.taskId,
+                currentDisplayId,
+                displayId,
+                visibility,
+                boundsDp,
+            )
+
             if (
                 dragIndicators[taskInfo.taskId]?.containsKey(displayId) != true &&
                     visibility == MultiDisplayDragMoveIndicatorSurface.Visibility.INVISIBLE
@@ -97,20 +127,104 @@ class MultiDisplayDragMoveIndicatorController(
                 existingIndicator.relayout(boundsPx, transaction, visibility)
             }
                 ?: run {
-                    val newIndicator = indicatorSurfaceFactory.create(displayContext, taskLeash)
-                    newIndicator.show(
-                        transaction,
-                        taskInfo,
-                        rootTaskDisplayAreaOrganizer,
-                        displayId,
-                        boundsPx,
-                        visibility,
-                        displayLayout.densityDpi().toFloat() / startDisplayDpi.toFloat(),
-                    )
-                    dragIndicatorsForTask[displayId] = newIndicator
+                    dragIndicatorsForTask[displayId] =
+                        createAndShowIndicator(
+                            taskInfo,
+                            displayId,
+                            displayContext,
+                            taskLeash,
+                            boundsPx,
+                            visibility,
+                            displayLayout.densityDpi().toFloat() / startDisplayDpi.toFloat(),
+                            transaction,
+                        )
                 }
         }
-        transaction.apply()
+    }
+
+    private fun createAndShowIndicator(
+        taskInfo: RunningTaskInfo,
+        displayId: Int,
+        displayContext: Context,
+        taskLeash: SurfaceControl,
+        boundsPx: Rect,
+        visibility: MultiDisplayDragMoveIndicatorSurface.Visibility,
+        scale: Float,
+        transaction: SurfaceControl.Transaction,
+    ): MultiDisplayDragMoveIndicatorSurface {
+        val newIndicator = indicatorSurfaceFactory.create(displayContext, taskLeash)
+        val isPinned =
+            pinnedLayerController.get().map { it.isPinned(taskInfo.taskId) }.orElse(false)
+
+        if (
+            Flags.enableAttachDragIndicatorToDesk() &&
+                // Make sure task in active desk so that we won't create indicators for tasks that
+                // are not belonging to desks, e.g. PiP tasks.
+                desksController.isTaskInActiveDesk(
+                    taskInfo.taskId,
+                    taskInfo.displayId,
+                    taskInfo.userId,
+                )
+        ) {
+            val activeDeskId = desksController.getActiveDeskId(displayId, taskInfo.userId)
+            val deskId =
+                activeDeskId ?: desksController.getDefaultDeskId(displayId, taskInfo.userId)
+
+            if (deskId != null) {
+                // Always call showDesk to ensure that the desk surface is physically visible even
+                // if it's already logically active. This covers cases where the physical surface
+                // might have been hidden by a transition but remains logically active in the
+                // repository.
+                desksController.showDesk(deskId, transaction)
+
+                if (activeDeskId == null) {
+                    // If the desk wasn't the active one, we force-show it as a parent for the
+                    // indicator and track it so it can be hidden again when the gesture ends.
+                    taskToShownDesksMap.getOrPut(taskInfo.taskId) { mutableSetOf() }.add(deskId)
+                }
+            } else {
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
+                    "%s: (taskId=%d) No desk found to show on display %d",
+                    TAG,
+                    taskInfo.taskId,
+                    displayId,
+                )
+            }
+
+            newIndicator.show(
+                transaction,
+                taskInfo,
+                rootTaskDisplayAreaOrganizer,
+                displayId,
+                boundsPx,
+                visibility,
+                scale,
+                desksController,
+                deskId,
+                isPinned,
+            )
+        } else {
+            if (Flags.enableAttachDragIndicatorToDesk()) {
+                ProtoLog.v(
+                    WM_SHELL_DESKTOP_MODE,
+                    "%s: (taskId=%d) Task is not in active desk",
+                    TAG,
+                    taskInfo.taskId,
+                )
+            }
+            newIndicator.show(
+                transaction,
+                taskInfo,
+                rootTaskDisplayAreaOrganizer,
+                displayId,
+                boundsPx,
+                visibility,
+                scale,
+                isPinned = isPinned,
+            )
+        }
+        return newIndicator
     }
 
     /**
@@ -118,15 +232,41 @@ class MultiDisplayDragMoveIndicatorController(
      * given [taskId] and applies the surface changes with the provided [transaction].
      */
     fun onDragEnd(taskId: Int, transaction: SurfaceControl.Transaction) {
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: (taskId=%d) onDragEnd", TAG, taskId)
         dragIndicators
             .remove(taskId)
             ?.values
             ?.takeIf { it.isNotEmpty() }
             ?.let { indicators ->
                 indicators.forEach { indicator -> indicator.dispose(transaction) }
-                if (!DesktopExperienceFlags.ENABLE_WINDOW_DROP_SMOOTH_TRANSITION.isTrue) {
-                    transaction.apply()
+            }
+
+        if (Flags.enableAttachDragIndicatorToDesk()) {
+            taskToShownDesksMap.remove(taskId)?.forEach { deskId ->
+                if (taskToShownDesksMap.values.none { it.contains(deskId) }) {
+                    desksController.hideDesk(deskId, transaction)
                 }
             }
+        }
+    }
+
+    /** Disposes all of the indicator surfaces with the [transaction]. */
+    fun disposeAllIndicators(transaction: SurfaceControl.Transaction) {
+        ProtoLog.v(WM_SHELL_DESKTOP_MODE, "%s: disposeAllIndicators", TAG)
+        dragIndicators.values.forEach { innerIndicatorMap ->
+            innerIndicatorMap.values.forEach { indicator -> indicator.dispose(transaction) }
+        }
+        dragIndicators.clear()
+
+        if (Flags.enableAttachDragIndicatorToDesk()) {
+            taskToShownDesksMap.values.forEach { deskIds ->
+                deskIds.forEach { deskId -> desksController.hideDesk(deskId, transaction) }
+            }
+            taskToShownDesksMap.clear()
+        }
+    }
+
+    companion object {
+        private const val TAG = "MultiDisplayDragMoveIndicatorController"
     }
 }

@@ -16,6 +16,7 @@
 
 package android.app.servertransaction;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.ActivityThread.ActivityClientRecord;
 import android.app.ClientTransactionHandler;
@@ -24,9 +25,8 @@ import android.os.Parcel;
 
 /**
  * Request an activity to enter picture-in-picture mode.
- *
- * @hide
  */
+@Hide
 public final class EnterPipRequestedItem extends ActivityTransactionItem {
 
     public EnterPipRequestedItem(@NonNull IBinder activityToken) {

@@ -18,6 +18,7 @@ package com.android.server.am;
 
 import static com.android.server.am.UserController.USER_SWITCHING_DIALOG_ANIMATION_TIMEOUT_MSG;
 
+import android.animation.ValueAnimator;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
@@ -30,11 +31,15 @@ import android.graphics.BitmapFactory;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.drawable.Animatable2;
 import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.Drawable;
+import android.multiuser.Flags;
 import android.os.Handler;
 import android.os.SystemProperties;
 import android.os.Trace;
@@ -43,10 +48,12 @@ import android.os.UserManager;
 import android.util.Slog;
 import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
 import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
+import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -70,8 +77,9 @@ class UserSwitchingDialog extends Dialog {
     @SuppressWarnings("DebugTrue")
     protected static final boolean DEBUG = true;
 
-    private static final long DIALOG_SHOW_HIDE_ANIMATION_DURATION_MS = 300;
-    private final boolean mDisableAnimations;
+    private static final long DIALOG_SHOW_HIDE_ANIMATION_DURATION_MS = 100;
+    private volatile boolean mDisableAnimations;
+    private final boolean mAnimateUserAvatar;
 
     // Time to wait for the onAnimationEnd() callbacks before moving on
     private static final int ANIMATION_TIMEOUT_MS = 1000;
@@ -85,6 +93,8 @@ class UserSwitchingDialog extends Dialog {
     private final String mSwitchingToUserMessage;
     protected final Context mContext;
     private final int mTraceCookie;
+    private final Boolean mIsLogout;
+    private final Boolean mShowWallpaper;
 
     UserSwitchingDialog(Context context, UserInfo oldUser, UserInfo newUser, Handler handler,
             @Nullable String switchingFromUserMessage, @Nullable String switchingToUserMessage) {
@@ -99,6 +109,21 @@ class UserSwitchingDialog extends Dialog {
         mDisableAnimations = SystemProperties.getBoolean(
                 "debug.usercontroller.disable_user_switching_dialog_animations", false);
         mTraceCookie = UserHandle.MAX_SECONDARY_USER_ID * oldUser.id + newUser.id;
+
+        mIsLogout =
+                Flags.userSwitchingDialogSignoutMessage()
+                        && UserManager.isHeadlessSystemUserMode()
+                        && mNewUser.id == UserHandle.USER_SYSTEM
+                        && mContext.getResources()
+                                .getBoolean(R.bool.config_userSwitchingMustGoThroughLoginScreen);
+
+        mAnimateUserAvatar = mContext.getResources().getBoolean(
+                com.android.internal.R.bool.config_animateUserAvatarDuringUserSwitch)
+                && Flags.userSwitchingDialogAnimateUserAvatar();
+
+        mShowWallpaper = getContext().getResources().getBoolean(
+                com.android.internal.R.bool.config_showWallpaperDuringUserSwitch)
+                && Flags.userSwitchingDialogShowWallpaper();
 
         inflateContent();
         configureWindow();
@@ -121,6 +146,14 @@ class UserSwitchingDialog extends Dialog {
         setCancelable(false);
         setContentView(R.layout.user_switching_dialog);
 
+        final View outerContainerView = findViewById(R.id.outer_container);
+        if (mShowWallpaper && outerContainerView != null) {
+            final int blurRadiusPx = getContext().getResources().getDimensionPixelSize(
+                    R.dimen.user_switching_dialog_background_blur);
+            new WallpaperBackgroundDecorator(getContext(), blurRadiusPx)
+                    .attachToView(outerContainerView);
+        }
+
         final TextView textView = findViewById(R.id.message);
         if (textView != null) {
             final String message = getTextMessage();
@@ -130,12 +163,16 @@ class UserSwitchingDialog extends Dialog {
 
         final ImageView imageView = findViewById(R.id.icon);
         if (imageView != null) {
-            imageView.setImageBitmap(getUserIconRounded());
+            if (mAnimateUserAvatar) {
+                replaceUserIconWithAnimated(imageView);
+            } else {
+                imageView.setImageBitmap(getUserIconRounded());
+            }
         }
 
         final ImageView progressCircular = findViewById(R.id.progress_circular);
         if (progressCircular != null) {
-            if (mDisableAnimations) {
+            if (mDisableAnimations || mAnimateUserAvatar) {
                 progressCircular.setVisibility(View.GONE);
             } else {
                 final TypedValue value = new TypedValue();
@@ -145,9 +182,14 @@ class UserSwitchingDialog extends Dialog {
         }
     }
 
-    private Bitmap getUserIconRounded() {
-        final Bitmap bmp = ObjectUtils.getOrElse(BitmapFactory.decodeFile(mNewUser.iconPath),
+    private Bitmap getUserIconRaw() {
+        final String iconPath = mIsLogout ? mOldUser.iconPath : mNewUser.iconPath;
+        return ObjectUtils.getOrElse(BitmapFactory.decodeFile(iconPath),
                 defaultUserIcon(mNewUser.id));
+    }
+
+    private Bitmap getUserIconRounded() {
+        final Bitmap bmp = getUserIconRaw();
         final int w = bmp.getWidth();
         final int h = bmp.getHeight();
         final Bitmap bmpRounded = Bitmap.createBitmap(w, h, bmp.getConfig());
@@ -177,6 +219,10 @@ class UserSwitchingDialog extends Dialog {
                 return mSwitchingFromUserMessage + " " + mSwitchingToUserMessage;
             }
             return Objects.requireNonNullElse(mSwitchingFromUserMessage, mSwitchingToUserMessage);
+        }
+
+        if (mIsLogout) {
+            return res.getString(R.string.user_logging_out_message);
         }
 
         return res.getString(R.string.user_switching_message, mNewUser.name);
@@ -221,15 +267,20 @@ class UserSwitchingDialog extends Dialog {
             return;
         }
         asyncTraceBegin("showAnimation", 1);
+
         startDialogAnimation("show", new AlphaAnimation(0, 1), () -> {
             asyncTraceEnd("showAnimation", 1);
 
-            asyncTraceBegin("spinnerAnimation", 2);
-            startProgressAnimation(() -> {
-                asyncTraceEnd("spinnerAnimation", 2);
-
+            if (mAnimateUserAvatar) {
                 onAnimationEnd.run();
-            });
+            } else {
+                asyncTraceBegin("spinnerAnimation", 2);
+                startProgressAnimation(() -> {
+                    asyncTraceEnd("spinnerAnimation", 2);
+
+                    onAnimationEnd.run();
+                });
+            }
         });
     }
 
@@ -239,6 +290,7 @@ class UserSwitchingDialog extends Dialog {
             onAnimationEnd.run();
             return;
         }
+
         asyncTraceBegin("dismissAnimation", 3);
         startDialogAnimation("dismiss", new AlphaAnimation(1, 0), () -> {
             asyncTraceEnd("dismissAnimation", 3);
@@ -275,29 +327,26 @@ class UserSwitchingDialog extends Dialog {
     }
 
     private void startDialogAnimation(String name, Animation animation, Runnable onAnimationEnd) {
-        final View view = findViewById(R.id.content);
+        final View view = findViewById(R.id.outer_container);
         if (mDisableAnimations || view == null) {
             onAnimationEnd.run();
             return;
         }
         final Runnable onAnimationEndWithTimeout = animationWithTimeout(name, onAnimationEnd);
         animation.setDuration(DIALOG_SHOW_HIDE_ANIMATION_DURATION_MS);
-        animation.setAnimationListener(new Animation.AnimationListener() {
-            @Override
-            public void onAnimationStart(Animation animation) {
+        animation.setAnimationListener(
+                new Animation.AnimationListener() {
+                    @Override
+                    public void onAnimationStart(Animation animation) {}
 
-            }
+                    @Override
+                    public void onAnimationEnd(Animation animation) {
+                        onAnimationEndWithTimeout.run();
+                    }
 
-            @Override
-            public void onAnimationEnd(Animation animation) {
-                onAnimationEndWithTimeout.run();
-            }
-
-            @Override
-            public void onAnimationRepeat(Animation animation) {
-
-            }
-        });
+                    @Override
+                    public void onAnimationRepeat(Animation animation) {}
+                });
         view.startAnimation(animation);
     }
 
@@ -311,6 +360,7 @@ class UserSwitchingDialog extends Dialog {
         };
         mHandler.postDelayed(() -> {
             Slog.w(TAG, name + " animation not completed in " + ANIMATION_TIMEOUT_MS + " ms");
+            mDisableAnimations = true;
             onAnimationEndOrTimeout.run();
         }, USER_SWITCHING_DIALOG_ANIMATION_TIMEOUT_MSG, ANIMATION_TIMEOUT_MS);
 
@@ -325,5 +375,117 @@ class UserSwitchingDialog extends Dialog {
     private void asyncTraceEnd(String subTag, int subCookie) {
         Trace.asyncTraceEnd(TRACE_TAG, TAG + subTag, mTraceCookie + subCookie);
         if (DEBUG) Slog.d(TAG, "asyncTraceEnd-" + subTag);
+    }
+
+    private void replaceUserIconWithAnimated(ImageView imageView) {
+        ViewGroup parent = (ViewGroup) imageView.getParent();
+        if (parent == null) {
+            return;
+        }
+        int index = parent.indexOfChild(imageView);
+        RotatingUserIconView iconView = new RotatingUserIconView(getContext());
+        iconView.setAnimationsEnabled(!mDisableAnimations);
+        iconView.setLayoutParams(imageView.getLayoutParams());
+        iconView.setId(imageView.getId());
+        iconView.setBitmap(getUserIconRaw());
+        parent.removeViewAt(index);
+        parent.addView(iconView, index);
+    }
+
+    private static class RotatingUserIconView extends View {
+        private final Paint mPaint = new Paint();
+        private Bitmap mBitmap;
+        private Drawable mMaskDrawable;
+        private float mRotationDegrees = 0;
+        private ValueAnimator mAnimator;
+        private boolean mAnimationsEnabled = true;
+
+        // Pre-allocated rendering objects to avoid memory allocation during the draw loop.
+        private final Rect mDestRect = new Rect();
+        private final RectF mLayerRect = new RectF();
+        // SRC_IN keeps only the pixels of the avatar that overlap with the mask shape.
+        private final PorterDuffXfermode mBlendMode =
+                new PorterDuffXfermode(PorterDuff.Mode.SRC_IN);
+        private float mCx;
+        private float mCy;
+
+        RotatingUserIconView(Context context) {
+            super(context);
+            mMaskDrawable = context.getDrawable(
+                    com.android.internal.R.drawable.user_switching_dialog_avatar_shape);
+        }
+
+        void setAnimationsEnabled(boolean enabled) {
+            mAnimationsEnabled = enabled;
+        }
+
+        void setBitmap(Bitmap bitmap) {
+            mBitmap = bitmap;
+            invalidate();
+        }
+
+        @Override
+        protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+            super.onSizeChanged(w, h, oldw, oldh);
+            mDestRect.set(0, 0, w, h);
+            mLayerRect.set(0f, 0f, w, h);
+            mCx = w / 2f;
+            mCy = h / 2f;
+            if (mMaskDrawable != null) {
+                mMaskDrawable.setBounds(mDestRect);
+            }
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (mBitmap == null || mMaskDrawable == null) {
+                return;
+            }
+
+            // 1. Create an offscreen layer to isolate blending.
+            int sc = canvas.saveLayer(mLayerRect, null);
+
+            // 2. Rotate the canvas and draw the mask shape. This defines the visible area.
+            canvas.save();
+            canvas.rotate(mRotationDegrees, mCx, mCy);
+            mMaskDrawable.draw(canvas);
+            canvas.restore(); // Restore rotation so the avatar itself doesn't spin.
+
+            // 3. Draw the static avatar over the rotated mask using the pre-allocated blend mode.
+            mPaint.setXfermode(mBlendMode);
+            canvas.drawBitmap(mBitmap, null, mDestRect, mPaint);
+            mPaint.setXfermode(null); // Clear blend mode for future draw calls.
+
+            // 4. Composite the offscreen layer back to the main canvas.
+            canvas.restoreToCount(sc);
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (mAnimator == null) {
+                mAnimator = ValueAnimator.ofFloat(0, 1);
+                // 1 revolution every 6 seconds according to specs
+                mAnimator.setDuration(6000);
+                mAnimator.setRepeatCount(ValueAnimator.INFINITE);
+                mAnimator.setInterpolator(new LinearInterpolator());
+                mAnimator.addUpdateListener(animation -> {
+                    mRotationDegrees = ((float) animation.getAnimatedValue()) * 360f;
+                    invalidate();
+                });
+                if (mAnimationsEnabled) {
+                    mAnimator.start();
+                }
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            if (mAnimator != null) {
+                mAnimator.cancel();
+                mAnimator = null;
+            }
+        }
     }
 }

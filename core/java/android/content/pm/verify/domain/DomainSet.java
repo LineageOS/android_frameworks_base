@@ -16,6 +16,7 @@
 
 package android.content.pm.verify.domain;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -27,9 +28,8 @@ import java.util.Set;
 /**
  * Wraps an input set of domains from the client process, to be sent to the server. Handles cases
  * where the data size is too large by writing data using {@link Parcel#writeBlob(byte[])}.
- *
- * @hide
  */
+@Hide
 @DataClass(genParcelable = true, genAidl = true, genEqualsHashCode = true)
 public class DomainSet implements Parcelable {
 
@@ -115,7 +115,7 @@ public class DomainSet implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected DomainSet(@NonNull Parcel in) {

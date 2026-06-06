@@ -23,11 +23,14 @@ import com.android.settingslib.graph.proto.PreferenceProto
 import com.android.settingslib.ipc.ApiDescriptor
 import com.android.settingslib.ipc.ApiHandler
 import com.android.settingslib.ipc.ApiPermissionChecker
+import com.android.settingslib.metadata.CatalystFlagProviderFactory
 import com.android.settingslib.metadata.PreferenceCoordinate
 import com.android.settingslib.metadata.PreferenceHierarchyNode
 import com.android.settingslib.metadata.PreferenceRemoteOpMetricsLogger
 import com.android.settingslib.metadata.PreferenceScreenCoordinate
+import com.android.settingslib.metadata.PreferenceScreenMetadata
 import com.android.settingslib.metadata.PreferenceScreenRegistry
+import com.android.settingslib.metadata.isExposable
 import com.android.settingslib.metadata.usePreferenceHierarchyScope
 
 /**
@@ -108,10 +111,18 @@ class PreferenceGetterApiHandler(
         val preferences = mutableMapOf<PreferenceCoordinate, PreferenceProto>()
         val flags = request.flags
         val groups =
-            request.preferences.groupBy { PreferenceScreenCoordinate(it.screenKey, it.args) }
+            request.preferences.groupBy {
+                if (CatalystFlagProviderFactory.catalystUseKeyParameters()) {
+                    PreferenceScreenCoordinate(it.screenKey, it.keyParameters)
+                } else {
+                    PreferenceScreenCoordinate(it.screenKey, it.args)
+                }
+            }
+        val apiContext = PreferenceScreenRegistry.apiContextGenerator(application)
         for ((screen, coordinates) in groups) {
             val screenMetadata = PreferenceScreenRegistry.create(application, screen)
-            if (screenMetadata == null) {
+            // If screen is not exposable, act as if it does not exist
+            if (screenMetadata == null || !screenMetadata.isExposable(application)) {
                 val latencyMs = SystemClock.elapsedRealtime() - elapsedRealtime
                 for (coordinate in coordinates) {
                     errors[coordinate] = PreferenceGetterErrorCode.NOT_FOUND
@@ -132,7 +143,8 @@ class PreferenceGetterApiHandler(
             screenMetadata.getPreferenceHierarchy(application, this).forEachRecursivelyAsync {
                 val metadata = it.metadata
                 val key = metadata.bindingKey
-                if (nodes.containsKey(key)) nodes[key] = it
+                // Only map existing nodes if preference is exposable and it is not a screen
+                if (metadata.isExposable(application) && nodes.containsKey(key) && (metadata !is PreferenceScreenMetadata)) nodes[key] = it
             }
             for (coordinate in coordinates) {
                 val node = nodes[coordinate.key]
@@ -155,6 +167,7 @@ class PreferenceGetterApiHandler(
                         val preferenceProto =
                             metadata.toProto(
                                 application,
+                                apiContext,
                                 callingPid,
                                 callingUid,
                                 screenMetadata,

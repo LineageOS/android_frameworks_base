@@ -20,6 +20,7 @@ import static android.media.audiopolicy.Flags.FLAG_ENABLE_FADE_MANAGER_CONFIGURA
 
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -96,7 +97,6 @@ import java.util.Objects;
  *      Helps with recreating a new instance from another to simply change/add on top of the
  *      existing ones</li>
  * </ul>
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_ENABLE_FADE_MANAGER_CONFIGURATION)
@@ -114,7 +114,7 @@ public final class FadeManagerConfiguration implements Parcelable {
      */
     public static final int FADE_STATE_ENABLED_DEFAULT = 1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = false, prefix = "FADE_STATE", value = {
             FADE_STATE_DISABLED,
@@ -235,7 +235,7 @@ public final class FadeManagerConfiguration implements Parcelable {
      * Get the list of {@link android.media.AudioAttributes content types} that can be faded
      *
      * @return list of {@link android.media.AudioAttributes content types}
-     * @throws IllegalStateExceptionif if the fade state is set to {@link #FADE_STATE_DISABLED}
+     * @throws IllegalStateException if the fade state is set to {@link #FADE_STATE_DISABLED}
      */
     @NonNull
     public List<Integer> getUnfadeableContentTypes() {
@@ -548,8 +548,8 @@ public final class FadeManagerConfiguration implements Parcelable {
      *
      * @param fadeState one of {@link #FADE_STATE_DISABLED} or {@link #FADE_STATE_ENABLED_DEFAULT}
      * @return human-readable string
-     * @hide
      */
+    @Hide
     @NonNull
     public static String fadeStateToString(@FadeStateEnum int fadeState) {
         switch (fadeState) {
@@ -619,9 +619,8 @@ public final class FadeManagerConfiguration implements Parcelable {
 
     /**
      * Creates fade manage configuration from parcel
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting()
     FadeManagerConfiguration(Parcel in) {
         int fadeState = in.readInt();
@@ -1279,7 +1278,7 @@ public final class FadeManagerConfiguration implements Parcelable {
          * For example:
          * <pre class=prettyprint>
          *    AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build() </pre>
-         * is a generic audio attribute for {@link android.media.AudioAttributes.USAGE_MEDIA}.
+         * is a generic audio attribute for {@link android.media.AudioAttributes#USAGE_MEDIA}.
          * It is an undefined behavior to have an {@link android.media.AudioAttributes usage} in the
          * fadeable usage list and the corresponding generic {@link android.media.AudioAttributes}
          * in the unfadeable list. Such cases will result in an exception during {@link #build()}.
@@ -1665,9 +1664,8 @@ public final class FadeManagerConfiguration implements Parcelable {
 
         /**
          * Creates fade volume shaper config wrapper from parcel
-         *
-         * @hide
          */
+        @Hide
         @VisibleForTesting()
         FadeVolumeShaperConfigsWrapper(Parcel in) {
             mFadeOutVolShaperConfig = VolumeShaper.Configuration.CREATOR.createFromParcel(in);
@@ -1690,4 +1688,3 @@ public final class FadeManagerConfiguration implements Parcelable {
         };
     }
 }
-

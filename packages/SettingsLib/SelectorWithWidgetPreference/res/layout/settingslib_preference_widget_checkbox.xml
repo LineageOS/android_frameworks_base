@@ -22,4 +22,5 @@
           android:layout_gravity="center"
           android:background="@null"
           android:focusable="false"
-          android:clickable="false" />
+          android:clickable="false"
+          android:importantForAccessibility="no" />

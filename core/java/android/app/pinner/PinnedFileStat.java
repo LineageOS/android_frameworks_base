@@ -24,9 +24,6 @@ import android.annotation.TestApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 
-/**
- * @hide
- */
 @TestApi
 @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
 public final class PinnedFileStat implements Parcelable {
@@ -34,36 +31,24 @@ public final class PinnedFileStat implements Parcelable {
     private long bytesPinned;
     private String groupName;
 
-    /**
-     * @hide
-     */
     @TestApi
     @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
     public long getBytesPinned() {
         return bytesPinned;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
     public @NonNull String getFilename() {
         return filename;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
     public @NonNull String getGroupName() {
         return groupName;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
     public PinnedFileStat(@NonNull String filename, long bytesPinned, @NonNull String groupName) {
@@ -76,9 +61,6 @@ public final class PinnedFileStat implements Parcelable {
         readFromParcel(source);
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
     @Override
@@ -94,9 +76,6 @@ public final class PinnedFileStat implements Parcelable {
         groupName = source.readString8();
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
     @Override
@@ -104,15 +83,10 @@ public final class PinnedFileStat implements Parcelable {
         return 0;
     }
 
-    /**
-     * @hide
-     */
     @TestApi
     @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
     public static final @NonNull Creator<PinnedFileStat> CREATOR = new Creator<>() {
-        /**
-         * @hide
-         */
+
         @TestApi
         @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
         @Override
@@ -120,9 +94,6 @@ public final class PinnedFileStat implements Parcelable {
             return new PinnedFileStat(source);
         }
 
-        /**
-         * @hide
-         */
         @TestApi
         @FlaggedApi(FLAG_PINNER_SERVICE_CLIENT_API)
         @Override

@@ -18,6 +18,7 @@ package android.companion.virtual;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -33,16 +34,12 @@ import java.util.Objects;
  * Parameters related to {@link ViewConfiguration} that can be configured when creating a virtual
  * device. When these parameters are set, {@link ViewConfiguration} methods would return the
  * configured values for any context associated with the virtual device.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_VIEWCONFIGURATION_APIS)
 public final class ViewConfigurationParams implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int INVALID_VALUE = -1;
 
     private final int mTouchSlopPixels;

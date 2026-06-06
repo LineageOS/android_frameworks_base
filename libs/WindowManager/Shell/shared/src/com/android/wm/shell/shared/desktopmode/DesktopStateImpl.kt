@@ -28,13 +28,16 @@ import android.window.DesktopModeFlags
 import com.android.internal.R
 import com.android.internal.annotations.VisibleForTesting
 import com.android.window.flags.Flags
-import com.android.wm.shell.shared.bubbles.BubbleAnythingFlagHelper
+import com.android.wm.shell.Flags.enableAppHandleOnFoldable
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 class DesktopStateImpl(context: Context) : DesktopState {
 
     private val windowManager = context.getSystemService(WindowManager::class.java)
     private val displayManager = context.getSystemService(DisplayManager::class.java)
+
+    private val projectedModeState by lazy { ProjectedModeState(context, this) }
 
     private val enforceDeviceRestrictions =
         SystemProperties.getBoolean(ENFORCE_DEVICE_RESTRICTIONS_SYS_PROP, true)
@@ -57,8 +60,7 @@ class DesktopStateImpl(context: Context) : DesktopState {
             desktopModeSupportedOnInternalDisplay || isDesktopModeDevOptionSupported
         }
 
-    override val canShowDesktopModeDevOption: Boolean =
-        isDeviceEligibleForDesktopModeDevOption && Flags.showDesktopWindowingDevOption()
+    override val canShowDesktopModeDevOption: Boolean = isDeviceEligibleForDesktopModeDevOption
 
     private val isDesktopModeEnabledByDevOption =
         DesktopModeFlags.isDesktopModeForcedEnabled() && canShowDesktopModeDevOption
@@ -66,8 +68,8 @@ class DesktopStateImpl(context: Context) : DesktopState {
     override val canEnterDesktopMode: Boolean = run {
         val isEligibleForDesktopMode =
             isDeviceEligibleForDesktopMode &&
-                    (DesktopExperienceFlags.ENABLE_PROJECTED_DISPLAY_DESKTOP_MODE.isTrue ||
-                            canInternalDisplayHostDesktops)
+                (DesktopExperienceFlags.ENABLE_PROJECTED_DISPLAY_DESKTOP_MODE.isTrue ||
+                    canInternalDisplayHostDesktops)
         val desktopModeEnabled =
             isEligibleForDesktopMode && DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_MODE.isTrue
         desktopModeEnabled || isDesktopModeEnabledByDevOption
@@ -81,7 +83,6 @@ class DesktopStateImpl(context: Context) : DesktopState {
 
     override val enterDesktopByDefaultOnFreeformDisplay: Boolean =
         DesktopExperienceFlags.ENABLE_DESKTOP_FIRST_BASED_DEFAULT_TO_DESKTOP_BUGFIX.isTrue ||
-        DesktopExperienceFlags.ENTER_DESKTOP_BY_DEFAULT_ON_FREEFORM_DISPLAYS.isTrue &&
             SystemProperties.getBoolean(
                 ENTER_DESKTOP_BY_DEFAULT_ON_FREEFORM_DISPLAY_SYS_PROP,
                 context
@@ -97,19 +98,7 @@ class DesktopStateImpl(context: Context) : DesktopState {
             return isDesktopModeSupported || desktopModeSupportedByDevOptions
         }
 
-    override val enableMultipleDesktops: Boolean =
-        DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue
-                && DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_FRONTEND.isTrue
-                && canEnterDesktopMode
-
-    override fun isMultipleDesktopFrontendEnabledOnDisplay(display: Display): Boolean =
-        DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_FRONTEND.isTrue
-                && DesktopExperienceFlags.ENABLE_MULTIPLE_DESKTOPS_BACKEND.isTrue
-                && isDesktopModeSupportedOnDisplay(display)
-
-    override fun isMultipleDesktopFrontendEnabledOnDisplay(displayId: Int): Boolean =
-        displayManager?.getDisplay(displayId)?.let { isMultipleDesktopFrontendEnabledOnDisplay(it) }
-            ?: false
+    override val enableMultipleDesktops: Boolean = canEnterDesktopMode
 
     override fun isDesktopModeSupportedOnDisplay(displayId: Int): Boolean =
         displayManager?.getDisplay(displayId)?.let { isDesktopModeSupportedOnDisplay(it) } ?: false
@@ -122,22 +111,11 @@ class DesktopStateImpl(context: Context) : DesktopState {
         return windowManager?.isEligibleForDesktopMode(display.displayId) ?: false
     }
 
-    override fun isProjectedMode(): Boolean {
-        if (!DesktopExperienceFlags.ENABLE_PROJECTED_DISPLAY_DESKTOP_MODE.isTrue) {
-            return false
-        }
-
-        if (isDesktopModeSupportedOnDisplay(Display.DEFAULT_DISPLAY)) {
-            return false
-        }
-
-        return displayManager?.displays
-            ?.any { display -> isDesktopModeSupportedOnDisplay(display)
-            } ?: false
-    }
+    override fun isProjectedMode(): Boolean = projectedModeState.isProjectedMode
 
     private val deviceHasLargeScreen =
-        displayManager?.getDisplays(DisplayManager.DISPLAY_CATEGORY_ALL_INCLUDING_DISABLED)
+        displayManager
+            ?.getDisplays(DisplayManager.DISPLAY_CATEGORY_ALL_INCLUDING_DISABLED)
             ?.filter { display -> display.type == Display.TYPE_INTERNAL }
             ?.any { display ->
                 display.minSizeDimensionDp >= WindowManager.LARGE_SCREEN_SMALLEST_SCREEN_WIDTH_DP
@@ -145,7 +123,8 @@ class DesktopStateImpl(context: Context) : DesktopState {
 
     override val overridesShowAppHandle: Boolean =
         (Flags.showAppHandleLargeScreens() ||
-            BubbleAnythingFlagHelper.enableBubbleToFullscreen()) && deviceHasLargeScreen
+            enableAppHandleOnFoldable() ||
+            BubbleFlagHelper.enableBubbleToFullscreen()) && deviceHasLargeScreen
 
     private val hasFreeformFeature =
         context.getPackageManager().hasSystemFeature(FEATURE_FREEFORM_WINDOW_MANAGEMENT)
@@ -153,14 +132,30 @@ class DesktopStateImpl(context: Context) : DesktopState {
         Settings.Global.getInt(
             context.getContentResolver(),
             Settings.Global.DEVELOPMENT_ENABLE_FREEFORM_WINDOWS_SUPPORT,
-            0
+            0,
         ) != 0
     override val isFreeformEnabled: Boolean = hasFreeformFeature || hasFreeformDevOption
 
-    override val shouldShowHomeBehindDesktop: Boolean =
-        Flags.showHomeBehindDesktop() && context.resources.getBoolean(
-            R.bool.config_showHomeBehindDesktop
-        )
+    private val isHomeBehindDesktopEnabled =
+        Flags.showHomeBehindDesktop() &&
+            SystemProperties.getBoolean(
+                SHOW_HOME_BEHIND_DESKTOP_SYS_PROP,
+                context.resources.getBoolean(R.bool.config_showHomeBehindDesktop),
+            )
+
+    override fun shouldShowHomeBehindDesktop(displayId: Int): Boolean =
+        // TODO(b/519129002): When extending home screen support to external displays, ensure that
+        // the taskbar does not flicker when cancelling the Recents transition.
+        displayId == Display.DEFAULT_DISPLAY && isHomeBehindDesktopEnabled
+
+    override val isFreshStartOnRebootEnabled: Boolean =
+        Flags.enableFreshStartOnReboot() &&
+            context.resources.getBoolean(R.bool.config_freshStartOnReboot)
+
+    /** Clean's up any registered listeners */
+    override fun destroy() {
+        projectedModeState.destroy()
+    }
 
     companion object {
         @VisibleForTesting
@@ -170,5 +165,25 @@ class DesktopStateImpl(context: Context) : DesktopState {
         @VisibleForTesting
         const val ENTER_DESKTOP_BY_DEFAULT_ON_FREEFORM_DISPLAY_SYS_PROP =
             "persist.wm.debug.enter_desktop_by_default_on_freeform_display"
+
+        private const val SHOW_HOME_BEHIND_DESKTOP_SYS_PROP =
+            "persist.wm.debug.show_home_behind_desktop"
+
+        @Volatile private var instance: DesktopState? = null
+
+        /**
+         * Get or create the [DesktopState] singleton.
+         *
+         * This method should not be used if Dagger is used to inject the singleton.
+         */
+        fun getInstance(context: Context): DesktopState {
+            return instance
+                ?: synchronized(this) {
+                    if (instance == null) {
+                        instance = DesktopStateImpl(context)
+                    }
+                    instance!!
+                }
+        }
     }
 }

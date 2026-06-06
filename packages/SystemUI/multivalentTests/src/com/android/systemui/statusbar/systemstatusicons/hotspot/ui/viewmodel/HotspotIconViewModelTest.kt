@@ -16,19 +16,16 @@
 
 package com.android.systemui.statusbar.systemstatusicons.hotspot.ui.viewmodel
 
-import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.policy.fakeHotspotController
-import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
+import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -36,13 +33,12 @@ import org.junit.runner.RunWith
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
-@EnableFlags(SystemStatusIconsInCompose.FLAG_NAME)
+@EnableSystemStatusIconsInCompose
 class HotspotIconViewModelTest : SysuiTestCase() {
 
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val fakeController = kosmos.fakeHotspotController
-    private val underTest =
-        kosmos.hotspotIconViewModelFactory.create(context).apply { activateIn(kosmos.testScope) }
+    private val underTest = kosmos.hotspotIconViewModel
 
     @Test
     fun visible_isFalse_byDefault() = kosmos.runTest { assertThat(underTest.visible).isFalse() }
@@ -83,7 +79,7 @@ class HotspotIconViewModelTest : SysuiTestCase() {
     companion object {
         private val EXPECTED_HOTSPOT_ICON =
             Icon.Resource(
-                res = R.drawable.ic_hotspot,
+                resId = R.drawable.stat_sys_hotspot,
                 contentDescription =
                     ContentDescription.Resource(R.string.accessibility_status_bar_hotspot),
             )

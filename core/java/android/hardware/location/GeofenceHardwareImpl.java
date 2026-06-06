@@ -16,6 +16,7 @@
 
 package android.hardware.location;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.content.pm.PackageManager;
@@ -36,9 +37,8 @@ import java.util.Iterator;
 
 /**
  * This class manages the geofences which are handled by hardware.
- *
- * @hide
  */
+@Hide
 public final class GeofenceHardwareImpl {
     private static final String TAG = "GeofenceHardwareImpl";
     private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);

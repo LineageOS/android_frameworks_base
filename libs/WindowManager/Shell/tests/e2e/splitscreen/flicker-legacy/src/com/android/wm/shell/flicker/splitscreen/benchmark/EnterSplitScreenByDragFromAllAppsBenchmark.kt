@@ -17,10 +17,10 @@
 package com.android.wm.shell.flicker.splitscreen.benchmark
 
 import android.tools.NavBar
-import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
+import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import androidx.test.filters.RequiresDevice
 import com.android.wm.shell.flicker.utils.SplitScreenUtils
 import org.junit.After
@@ -43,12 +43,12 @@ abstract class EnterSplitScreenByDragFromAllAppsBenchmark(override val flicker: 
             setup {
                 tapl.goHome()
                 primaryApp.launchViaIntent(wmHelper)
-                tapl.enableBlockTimeout(true)
+                tapl.launcherProcessInfo.enableBlockTimeout(true)
             }
             transitions {
-                tapl.showTaskbarIfHidden()
+                tapl.launcherProcessInfo.showTaskbarIfHidden()
                 tapl.launchedAppState.taskbar
-                    .openAllApps()
+                    .openAllAppsOnTaskbar()
                     .getAppIcon(secondaryApp.appName)
                     .dragToSplitscreen(secondaryApp.packageName, primaryApp.packageName)
                 SplitScreenUtils.waitForSplitComplete(wmHelper, primaryApp, secondaryApp)
@@ -57,12 +57,12 @@ abstract class EnterSplitScreenByDragFromAllAppsBenchmark(override val flicker: 
 
     @Before
     fun before() {
-        Assume.assumeTrue(tapl.isTablet)
+        Assume.assumeTrue(tapl.launcherProcessInfo.isLargeScreen)
     }
 
     @After
     fun after() {
-        tapl.enableBlockTimeout(false)
+        tapl.launcherProcessInfo.enableBlockTimeout(false)
     }
 
     companion object {

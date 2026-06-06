@@ -27,8 +27,6 @@ import java.util.function.Consumer;
 
 /**
  * A connection to a remote wearable device.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_ENABLE_CONCURRENT_WEARABLE_CONNECTIONS)

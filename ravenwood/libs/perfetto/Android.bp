@@ -1,0 +1,57 @@
+package {
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_base_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_base_license"],
+
+    // OWNER: g/ravenwood
+    // Bug component: 25698
+    default_team: "trendy_team_ravenwood",
+}
+
+cc_library_host_shared {
+    name: "libperfetto_trace_processor_jni",
+    defaults: ["perfetto_defaults"],
+    srcs: [
+        "jni/trace_processor_jni.cc",
+    ],
+    static_libs: [
+        "trace_processor",
+        "libsqlite_static_noicu",
+        "libz",
+        "sqlite_ext_percentile",
+    ],
+    header_libs: [
+        "jni_headers",
+    ],
+    visibility: ["//visibility:private"],
+}
+
+java_library {
+    name: "RavenwoodPerfettoHelper",
+    srcs: [
+        "src-helper/**/*.java",
+    ],
+    sdk_version: "test_current",
+}
+
+android_ravenwood_test {
+    name: "PerfettoTraceTestRavenwood",
+    static_libs: [
+        "RavenwoodPerfettoHelper",
+        "androidx.annotation_annotation",
+        "perfetto_trace_java_protos",
+        "perfetto_trace_lib_framework_java",
+        "truth",
+    ],
+    jni_libs: [
+        "libperfetto_framework_jni",
+        "libperfetto_trace_processor_jni",
+    ],
+    srcs: [
+        "src-test/**/*.java",
+    ],
+    sdk_version: "test_current",
+}

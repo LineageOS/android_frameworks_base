@@ -18,6 +18,7 @@ package android.telephony;
 
 import static android.text.TextUtils.formatSimple;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -56,9 +57,7 @@ public final class CellIdentityGsm extends CellIdentity {
     // a list of additional PLMN-IDs reported for this cell
     private final ArraySet<String> mAdditionalPlmns;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public CellIdentityGsm() {
         super(TAG, CellInfo.TYPE_GSM, null, null, null, null);
@@ -81,9 +80,8 @@ public final class CellIdentityGsm extends CellIdentity {
      * @param alphal long alpha Operator Name String or Enhanced Operator Name String
      * @param alphas short alpha Operator Name String or Enhanced Operator Name String
      * @param additionalPlmns a list of additional PLMN IDs broadcast by the cell
-     *
-     * @hide
      */
+    @Hide
     public CellIdentityGsm(int lac, int cid, int arfcn, int bsic, @Nullable String mccStr,
             @Nullable String mncStr, @Nullable String alphal, @Nullable String alphas,
             @NonNull Collection<String> additionalPlmns) {
@@ -110,14 +108,14 @@ public final class CellIdentityGsm extends CellIdentity {
         return new CellIdentityGsm(this);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public @NonNull CellIdentityGsm sanitizeLocationInfo() {
         return new CellIdentityGsm(CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE,
                 CellInfo.UNAVAILABLE, mMccStr, mMncStr, mAlphaLong, mAlphaShort, mAdditionalPlmns);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void updateGlobalCellId() {
         mGlobalCellId = null;
@@ -205,7 +203,7 @@ public final class CellIdentityGsm extends CellIdentity {
         return mMncStr;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getChannelNumber() {
         return mArfcn;
@@ -228,7 +226,7 @@ public final class CellIdentityGsm extends CellIdentity {
         return CellInfo.UNAVAILABLE;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public GsmCellLocation asCellLocation() {
@@ -322,7 +320,7 @@ public final class CellIdentityGsm extends CellIdentity {
                 }
             };
 
-    /** @hide */
+    @Hide
     protected static CellIdentityGsm createFromParcelBody(Parcel in) {
         return new CellIdentityGsm(in);
     }

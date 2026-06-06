@@ -18,6 +18,7 @@ package com.android.wm.shell.desktopmode.multidesks
 import android.app.ActivityManager
 import android.app.ActivityOptions
 import android.app.TaskInfo
+import android.view.SurfaceControl
 import android.window.TransitionInfo
 import android.window.WindowContainerTransaction
 
@@ -51,6 +52,7 @@ interface DesksOrganizer {
         deskId: Int,
         task: TaskInfo,
         minimized: Boolean = false,
+        toTop: Boolean = true,
     )
 
     /** Reorders a desk's task to the front. */
@@ -83,6 +85,9 @@ interface DesksOrganizer {
     /** The desk for a given change, if any. */
     fun getDeskIdFromChange(change: TransitionInfo.Change): Int?
 
+    /** The desk for a given task info, if any. */
+    fun getDeskIdFromTaskInfo(taskInfo: TaskInfo): Int?
+
     /**
      * Returns the desk id in which the task in the given change is located at the end of a
      * transition, if any.
@@ -95,8 +100,17 @@ interface DesksOrganizer {
     /** Whether the desk is activate according to the given change at the end of a transition. */
     fun isDeskActiveAtEnd(change: TransitionInfo.Change, deskId: Int): Boolean
 
+    /** Whether the task is in the given desk. */
+    fun isTaskInDesk(taskId: Int, deskId: Int): Boolean
+
     /** Allows for other classes to respond to task changes this organizer receives. */
-    fun setOnDesktopTaskInfoChangedListener(listener: (ActivityManager.RunningTaskInfo) -> Unit)
+    fun addOnDesktopTaskInfoChangedListener(listener: (ActivityManager.RunningTaskInfo) -> Unit)
+
+    /** Allows for other classes to respond to task vanishes this organizer receives. */
+    fun addOnDesktopTaskVanishedListener(listener: (ActivityManager.RunningTaskInfo) -> Unit)
+
+    /** Allows another class to respond to back presses this organizer receives. */
+    fun setBackPressOnDeskListener(listener: (task: ActivityManager.RunningTaskInfo) -> Unit)
 
     /** Move a desk to the given display area. */
     fun moveDeskToDisplay(
@@ -108,6 +122,19 @@ interface DesksOrganizer {
 
     /** Adds launch root task token to activity options to reparent task to desk after reboot. */
     fun addLaunchDeskToActivityOptions(activityOptions: ActivityOptions, deskId: Int)
+
+    /** Shows the leash of the given [deskId] in the [transaction]. */
+    fun showDesk(deskId: Int, transaction: SurfaceControl.Transaction)
+
+    /** Hides the leash of the given [deskId] in the [transaction]. */
+    fun hideDesk(deskId: Int, transaction: SurfaceControl.Transaction)
+
+    /**
+     * Re-parents the provided [sc] to the leash of the provided [deskId] in the transaction [t].
+     *
+     * @return true if the reparenting was successful, false otherwise.
+     */
+    fun reparentToDesk(deskId: Int, sc: SurfaceControl, t: SurfaceControl.Transaction): Boolean
 
     /** A callback that is invoked when the desk container is created. */
     fun interface OnCreateCallback {

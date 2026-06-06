@@ -21,6 +21,7 @@ import static android.annotation.RestrictedForEnvironment.ENVIRONMENT_SDK_RUNTIM
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -66,7 +67,7 @@ public final class BugreportManager {
     private final Context mContext;
     private final IDumpstate mBinder;
 
-    /** @hide */
+    @Hide
     public BugreportManager(@NonNull Context context, IDumpstate binder) {
         mContext = context;
         mBinder = binder;
@@ -82,11 +83,11 @@ public final class BugreportManager {
      * receive an {@link #onError} call without any {@link #onProgress} callbacks.
      */
     public abstract static class BugreportCallback {
+
         /**
          * Possible error codes taking a bugreport can encounter.
-         *
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(
                 prefix = {"BUGREPORT_ERROR_"},
@@ -157,14 +158,14 @@ public final class BugreportManager {
          */
         public void onFinished() {}
 
-        /** Called when taking bugreport finishes successfully.
+        /**
+         * Called when taking bugreport finishes successfully.
          *
          * <p>This callback will only be invoked if the
          * {@link BugreportParams#BUGREPORT_FLAG_DEFER_CONSENT} flag is set. Otherwise, the
          * {@link #onFinished()} callback will be invoked.
          *
          * @param bugreportFile the absolute path of the generated bugreport file.
-         * @hide
          */
         @SystemApi
         public void onFinished(@NonNull String bugreportFile) {}
@@ -186,7 +187,6 @@ public final class BugreportManager {
      * conditions are met:
      * - {@link android.os.BugreportParams#BUGREPORT_FLAG_USE_PREDUMPED_UI_DATA} is specified.
      * - {@link #preDumpUiData} and {@link #startBugreport} were called by the same UID.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DUMP)
@@ -219,7 +219,6 @@ public final class BugreportManager {
      *     write-only, append mode.
      * @param params options that specify what kind of a bugreport should be taken
      * @param callback callback for progress and status updates
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.DUMP)
@@ -238,12 +237,7 @@ public final class BugreportManager {
 
             boolean deferConsent =
                     (params.getFlags() & BugreportParams.BUGREPORT_FLAG_DEFER_CONSENT) != 0;
-            boolean isScreenshotRequested;
-            if (Flags.bugreportDeferredConsentScreenshotFix()) {
-                isScreenshotRequested = screenshotFd != null;
-            } else {
-                isScreenshotRequested = screenshotFd != null || deferConsent;
-            }
+            boolean isScreenshotRequested = screenshotFd != null;
             if (screenshotFd == null) {
                 // Binder needs a valid File Descriptor to be passed
                 screenshotFd =
@@ -300,7 +294,6 @@ public final class BugreportManager {
      *      write-only, append mode.
      * @param executor the executor to execute callback methods.
      * @param callback callback for progress and status updates.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.DUMP)
@@ -408,7 +401,6 @@ public final class BugreportManager {
      *     please note that not all kinds of bugreport allow for a progress notification
      * @param shareTitle title on the final share notification
      * @param shareDescription description on the final share notification
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.DUMP)

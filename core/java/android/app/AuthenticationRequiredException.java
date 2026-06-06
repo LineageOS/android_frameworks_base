@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.content.ContentProvider;
 import android.content.ContentResolver;
 import android.os.Parcel;
@@ -41,7 +42,7 @@ public final class AuthenticationRequiredException extends SecurityException imp
 
     private final PendingIntent mUserAction;
 
-    /** {@hide} */
+    @Hide
     public AuthenticationRequiredException(Parcel in) {
         this(new SecurityException(in.readString()), PendingIntent.CREATOR.createFromParcel(in));
     }

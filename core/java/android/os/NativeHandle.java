@@ -28,8 +28,6 @@ import java.io.FileDescriptor;
 
 /**
  * Collection representing a set of open file descriptors and an opaque data stream.
- *
- * @hide
  */
 @SystemApi
 public final class NativeHandle implements Closeable {

@@ -18,6 +18,7 @@ package com.android.systemui.scene.domain.startable
 
 import android.os.DeadObjectException
 import android.os.RemoteException
+import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.internal.policy.IKeyguardStateCallback
 import com.android.systemui.CoreStartable
 import com.android.systemui.bouncer.domain.interactor.SimBouncerInteractor
@@ -26,7 +27,7 @@ import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.deviceentry.domain.interactor.DeviceEntryInteractor
 import com.android.systemui.keyguard.domain.interactor.TrustInteractor
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.user.domain.interactor.SelectedUserInteractor
@@ -38,7 +39,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
-import com.android.app.tracing.coroutines.launchTraced as launch
 import kotlinx.coroutines.withContext
 
 /** Keeps all [IKeyguardStateCallback]s hydrated with the latest state. */
@@ -48,7 +48,7 @@ class KeyguardStateCallbackStartable
 constructor(
     @Application private val applicationScope: CoroutineScope,
     @Background private val backgroundDispatcher: CoroutineDispatcher,
-    private val sceneInteractor: SceneInteractor,
+    private val sceneInteractor: LegacySceneInteractor,
     private val selectedUserInteractor: SelectedUserInteractor,
     private val deviceEntryInteractor: DeviceEntryInteractor,
     private val simBouncerInteractor: SimBouncerInteractor,
@@ -80,7 +80,7 @@ constructor(
             )
             callback.onTrustedChanged(trustInteractor.isTrusted.value)
             callback.onSimSecureStateChanged(simBouncerInteractor.isAnySimSecure.value)
-            // TODO(b/348644111): add support for mNeedToReshowWhenReenabled
+            // TODO(b/348644111): add support for mNeedToReshowWhenReenabled.
             callback.onInputRestrictedStateChanged(!deviceEntryInteractor.isDeviceEntered.value)
         }
     }
@@ -90,7 +90,7 @@ constructor(
             combine(
                     selectedUserInteractor.selectedUser,
                     deviceEntryInteractor.isDeviceEntered,
-                    ::Pair
+                    ::Pair,
                 )
                 .collectLatest { (selectedUserId, isDeviceEntered) ->
                     val iterator = callbacks.iterator()
@@ -99,7 +99,7 @@ constructor(
                             val callback = iterator.next()
                             try {
                                 callback.onShowingStateChanged(!isDeviceEntered, selectedUserId)
-                                // TODO(b/348644111): add support for mNeedToReshowWhenReenabled
+                                // TODO(b/348644111): add support for mNeedToReshowWhenReenabled.
                                 callback.onInputRestrictedStateChanged(!isDeviceEntered)
                             } catch (e: RemoteException) {
                                 if (e is DeadObjectException) {
@@ -134,10 +134,10 @@ constructor(
 
     private fun notifyWhenKeyguardShowingChanged() {
         applicationScope.launch {
-            // This is equivalent to isDeviceEntered but it waits for the full transition animation
+            // This is equivalent to isDeviceEntered, but it waits for the full transition animation
             // to finish before emitting a new value and not just for the current scene to be
             // switched.
-            sceneInteractor.transitionState
+            sceneInteractor.transitionStateFlow
                 .filter { it.isIdle(Scenes.Gone) || it.isIdle(Scenes.Lockscreen) }
                 .map { it.isIdle(Scenes.Lockscreen) }
                 .distinctUntilChanged()

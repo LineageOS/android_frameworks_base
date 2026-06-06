@@ -26,6 +26,7 @@ import static android.service.autofill.FillRequest.FLAG_SUPPORTS_FILL_DIALOG;
 import static android.service.autofill.FillRequest.FLAG_VIEW_NOT_FOCUSED;
 import static android.service.autofill.FillRequest.FLAG_VIEW_REQUESTS_CREDMAN_SERVICE;
 import static android.service.autofill.Flags.FLAG_FILL_DIALOG_IMPROVEMENTS;
+import static android.service.autofill.Flags.FLAG_STRING_REBUILD_API;
 import static android.service.autofill.Flags.improveFillDialogAconfig;
 import static android.service.autofill.Flags.relayoutFix;
 import static android.view.ContentInfo.SOURCE_AUTOFILL;
@@ -35,6 +36,7 @@ import static android.view.autofill.Helper.toList;
 
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -42,6 +44,7 @@ import android.annotation.RequiresFeature;
 import android.annotation.SystemApi;
 import android.annotation.SystemService;
 import android.annotation.TestApi;
+import android.annotation.UiThread;
 import android.app.ActivityOptions;
 import android.app.assist.AssistStructure.ViewNode;
 import android.app.assist.AssistStructure.ViewNodeBuilder;
@@ -67,6 +70,7 @@ import android.os.Parcelable;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.service.autofill.AutofillService;
+import android.service.autofill.Dataset;
 import android.service.autofill.FillEventHistory;
 import android.service.autofill.Flags;
 import android.service.autofill.UserData;
@@ -124,6 +128,7 @@ import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import sun.misc.Cleaner;
 
@@ -196,7 +201,7 @@ import sun.misc.Cleaner;
  *
  * <p>It is safe to call <code>AutofillManager</code> methods from any thread.
  */
-@SystemService(Context.AUTOFILL_MANAGER_SERVICE)
+@SystemService(Context.AUTOFILL_SERVICE)
 @RequiresFeature(PackageManager.FEATURE_AUTOFILL)
 public final class AutofillManager {
 
@@ -275,9 +280,7 @@ public final class AutofillManager {
     public static final String EXTRA_CLIENT_STATE =
             "android.view.autofill.extra.CLIENT_STATE";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final String EXTRA_AUTH_STATE =
             "android.view.autofill.extra.AUTH_STATE";
 
@@ -293,61 +296,54 @@ public final class AutofillManager {
     public static final String EXTRA_INLINE_SUGGESTIONS_REQUEST =
             "android.view.autofill.extra.INLINE_SUGGESTIONS_REQUEST";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_RESTORE_SESSION_TOKEN =
             "android.view.autofill.extra.RESTORE_SESSION_TOKEN";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_RESTORE_CROSS_ACTIVITY =
             "android.view.autofill.extra.RESTORE_CROSS_ACTIVITY";
 
     /**
      * Internal extra used to pass a binder to the {@link IAugmentedAutofillManagerClient}.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_AUGMENTED_AUTOFILL_CLIENT =
             "android.view.autofill.extra.AUGMENTED_AUTOFILL_CLIENT";
 
     /**
      * Internal extra used to pass the fill request id in client state of
      * {@link ConvertCredentialResponse}
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_AUTOFILL_REQUEST_ID =
             "android.view.autofill.extra.AUTOFILL_REQUEST_ID";
 
     /**
      * Internal {@link DirectAction#getId()} used to pass to the {@link ActivityThread} to fill a
      * remote app.
-     *
-     * @hide
      */
+    @Hide
     public static final String DIRECT_ACTION_ID_REMOTE_AUTOFILL = "android.REMOTE_AUTOFILL";
 
     /**
      * Internal extra used to pass an {@link AutofillId} to the {@link ActivityThread} to fill a
      * remote app.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_REMOTE_AUTOFILL_ID =
             "android.view.autofill.extra.REMOTE_AUTOFILL_ID";
 
     /**
      * Internal extra used to pass an {@link AutofillValue} to the {@link ActivityThread} to fill a
      * remote app.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_REMOTE_AUTOFILL_VALUE =
             "android.view.autofill.extra.REMOTE_AUTOFILL_VALUE";
 
     /**
      * Autofill Hint to indicate that it can match any field.
-     *
-     * @hide
      */
     @TestApi
     public static final String ANY_HINT = "any";
@@ -356,48 +352,59 @@ public final class AutofillManager {
     private static final String STATE_TAG = "android:state";
     private static final String LAST_AUTOFILLED_DATA_TAG = "android:lastAutoFilledData";
 
-    /** @hide */ public static final int ACTION_START_SESSION = 1;
-    /** @hide */ public static final int ACTION_VIEW_ENTERED =  2;
-    /** @hide */ public static final int ACTION_VIEW_EXITED = 3;
-    /** @hide */ public static final int ACTION_VALUE_CHANGED = 4;
-    /** @hide */ public static final int ACTION_RESPONSE_EXPIRED = 5;
+    @Hide public static final int ACTION_START_SESSION = 1;
 
-    /** @hide */ public static final int NO_LOGGING = 0;
-    /** @hide */ public static final int FLAG_ADD_CLIENT_ENABLED = 0x1;
-    /** @hide */ public static final int FLAG_ADD_CLIENT_DEBUG = 0x2;
-    /** @hide */ public static final int FLAG_ADD_CLIENT_VERBOSE = 0x4;
-    /** @hide */ public static final int FLAG_ADD_CLIENT_ENABLED_FOR_AUGMENTED_AUTOFILL_ONLY = 0x8;
+    @Hide public static final int ACTION_VIEW_ENTERED =  2;
+
+    @Hide public static final int ACTION_VIEW_EXITED = 3;
+
+    @Hide public static final int ACTION_VALUE_CHANGED = 4;
+
+    @Hide public static final int ACTION_RESPONSE_EXPIRED = 5;
+
+    @Hide public static final int NO_LOGGING = 0;
+
+    @Hide public static final int FLAG_ADD_CLIENT_ENABLED = 0x1;
+
+    @Hide public static final int FLAG_ADD_CLIENT_DEBUG = 0x2;
+
+    @Hide public static final int FLAG_ADD_CLIENT_VERBOSE = 0x4;
+
+    @Hide public static final int FLAG_ADD_CLIENT_ENABLED_FOR_AUGMENTED_AUTOFILL_ONLY = 0x8;
 
     // NOTE: flag below is used by the session start receiver only, hence it can have values above
-    /** @hide */ public static final int RECEIVER_FLAG_SESSION_FOR_AUGMENTED_AUTOFILL_ONLY = 0x1;
 
-    /** @hide */
+    @Hide public static final int RECEIVER_FLAG_SESSION_FOR_AUGMENTED_AUTOFILL_ONLY = 0x1;
+
+    @Hide
     public static final int DEFAULT_LOGGING_LEVEL = Build.IS_DEBUGGABLE
             ? AutofillManager.FLAG_ADD_CLIENT_DEBUG
             : AutofillManager.NO_LOGGING;
 
-    /** @hide */
+    @Hide
     public static final int DEFAULT_MAX_PARTITIONS_SIZE = 10;
 
     /** Which bits in an authentication id are used for the dataset id */
     private static final int AUTHENTICATION_ID_DATASET_ID_MASK = 0xFFFF;
     /** How many bits in an authentication id are used for the dataset id */
     private static final int AUTHENTICATION_ID_DATASET_ID_SHIFT = 16;
-    /** @hide The index for an undefined data set */
+
+    /**
+     * The index for an undefined data set
+     */
+    @Hide
     public static final int AUTHENTICATION_ID_DATASET_ID_UNDEFINED = 0xFFFF;
 
     /**
      * Used on {@link #onPendingSaveUi(int, IBinder)} to cancel the pending UI.
-     *
-     * @hide
      */
+    @Hide
     public static final int PENDING_UI_OPERATION_CANCEL = 1;
 
     /**
      * Used on {@link #onPendingSaveUi(int, IBinder)} to restore the pending UI.
-     *
-     * @hide
      */
+    @Hide
     public static final int PENDING_UI_OPERATION_RESTORE = 2;
 
     /**
@@ -406,17 +413,15 @@ public final class AutofillManager {
      *
      * <p>In this state, app callbacks (such as {@link #notifyViewEntered(View)}) are notified to
      * the server.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_UNKNOWN = 0;
 
     /**
      * State where the autofill context hasn't been {@link #commit() finished} nor
      * {@link #cancel() canceled} yet.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_ACTIVE = 1;
 
     /**
@@ -425,17 +430,15 @@ public final class AutofillManager {
      *
      * <p>In this state, most apps callback (such as {@link #notifyViewEntered(View)}) are ignored,
      * exception {@link #requestAutofill(View)} (and {@link #requestAutofill(View, int, Rect)}).
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_FINISHED = 2;
 
     /**
      * State where the autofill context has been {@link #commit() finished} but the server still has
      * a session because the Save UI hasn't been dismissed yet.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_SHOWING_SAVE_UI = 3;
 
     /**
@@ -443,41 +446,37 @@ public final class AutofillManager {
      *
      * <p>In this state, every call is ignored, even {@link #requestAutofill(View)}
      * (and {@link #requestAutofill(View, int, Rect)}).
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_DISABLED_BY_SERVICE = 4;
 
     /**
      * Same as {@link #STATE_UNKNOWN}, but used on
      * {@link AutofillManagerClient#setSessionFinished(int, List)} when the session was finished
      * because the URL bar changed on client mode
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_UNKNOWN_COMPAT_MODE = 5;
 
     /**
      * Same as {@link #STATE_UNKNOWN}, but used on
      * {@link AutofillManagerClient#setSessionFinished(int, List)} when the session was finished
      * because the service failed to fullfil a request.
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_UNKNOWN_FAILED = 6;
 
     /**
      * Same as {@link #STATE_ACTIVE}, but when pending authentication after
      * {@link AutofillManagerClient#authenticate(int, int, IntentSender, Intent, boolean)}
-     *
-     * @hide
      */
+    @Hide
     public static final int STATE_PENDING_AUTHENTICATION = 7;
 
     /**
      * Timeout in ms for calls to the field classification service.
-     * @hide
      */
+    @Hide
     public static final int FC_SERVICE_TIMEOUT = 5000;
 
     /**
@@ -485,16 +484,11 @@ public final class AutofillManager {
      */
     private static final int SYNC_CALLS_TIMEOUT_MS = 5000;
 
-    /**
-     * @hide
-     */
     @TestApi
     public static final int MAX_TEMP_AUGMENTED_SERVICE_DURATION_MS = 1_000 * 60 * 2; // 2 minutes
 
     /**
      * Disables Augmented Autofill.
-     *
-     * @hide
      */
     @TestApi
     public static final int FLAG_SMART_SUGGESTION_OFF = 0x0;
@@ -502,20 +496,19 @@ public final class AutofillManager {
     /**
      * Displays the Augment Autofill window using the same mechanism (such as a popup-window
      * attached to the focused view) as the standard autofill.
-     *
-     * @hide
      */
     @TestApi
     public static final int FLAG_SMART_SUGGESTION_SYSTEM = 0x1;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, value = { FLAG_SMART_SUGGESTION_OFF, FLAG_SMART_SUGGESTION_SYSTEM })
     @Retention(RetentionPolicy.SOURCE)
     public @interface SmartSuggestionMode {}
 
-    /** @hide */
+    @Hide
     public static final int RESULT_OK = 0;
-    /** @hide */
+
+    @Hide
     public static final int RESULT_CODE_NOT_SERVICE = -1;
 
     /**
@@ -524,9 +517,8 @@ public final class AutofillManager {
      *  <p>If adding a new reason, modify
      *  {@link com.android.server.autofill.PresentationStatsEventLogger#getNoPresentationEventReason(int)}
      *  as well.</p>
-     *
-     *  @hide
      */
+    @Hide
     @IntDef(prefix = { "COMMIT_REASON_" }, value = {
             COMMIT_REASON_UNKNOWN,
             COMMIT_REASON_ACTIVITY_FINISHED,
@@ -540,43 +532,38 @@ public final class AutofillManager {
 
     /**
      * Autofill context was committed because of an unknown reason.
-     *
-     * @hide
      */
+    @Hide
     public static final int COMMIT_REASON_UNKNOWN = 0;
 
     /**
      * Autofill context was committed because activity finished.
-     *
-     * @hide
      */
+    @Hide
     public static final int COMMIT_REASON_ACTIVITY_FINISHED = 1;
 
     /**
      * Autofill context was committed because {@link #commit()} was called.
-     *
-     * @hide
      */
+    @Hide
     public static final int COMMIT_REASON_VIEW_COMMITTED = 2;
 
     /**
      * Autofill context was committed because view was clicked.
-     *
-     * @hide
      */
+    @Hide
     public static final int COMMIT_REASON_VIEW_CLICKED = 3;
 
     /**
      * Autofill context was committed because of view changed.
-     *
-     * @hide
      */
+    @Hide
     public static final int COMMIT_REASON_VIEW_CHANGED = 4;
+
     /**
      * Autofill context was committed because of the session was destroyed.
-     *
-     * @hide
      */
+    @Hide
     public static final int COMMIT_REASON_SESSION_DESTROYED = 5;
 
     /**
@@ -585,8 +572,8 @@ public final class AutofillManager {
      * @param requestId The request id.
      * @param datasetId The dataset id.
      * @return The authentication id.
-     * @hide
      */
+    @Hide
     public static int makeAuthenticationId(int requestId, int datasetId) {
         return (requestId << AUTHENTICATION_ID_DATASET_ID_SHIFT)
                 | (datasetId & AUTHENTICATION_ID_DATASET_ID_MASK);
@@ -597,8 +584,8 @@ public final class AutofillManager {
      *
      * @param authRequestId The authentication id.
      * @return The request id.
-     * @hide
      */
+    @Hide
     public static int getRequestIdFromAuthenticationId(int authRequestId) {
         return (authRequestId >> AUTHENTICATION_ID_DATASET_ID_SHIFT);
     }
@@ -608,8 +595,8 @@ public final class AutofillManager {
      *
      * @param authRequestId The authentication id.
      * @return The dataset id.
-     * @hide
      */
+    @Hide
     public static int getDatasetIdFromAuthenticationId(int authRequestId) {
         return (authRequestId & AUTHENTICATION_ID_DATASET_ID_MASK);
     }
@@ -618,11 +605,11 @@ public final class AutofillManager {
 
     /**
      * There is currently no session running.
-     * {@hide}
      */
+    @Hide
     public static final int NO_SESSION = Integer.MAX_VALUE;
 
-    /** @hide **/
+    @Hide
     public static final String PINNED_DATASET_ID = "PINNED_DATASET_ID";
 
     private final IAutoFillManager mService;
@@ -819,7 +806,7 @@ public final class AutofillManager {
      */
     private boolean mImproveFillDialogEnabled;
 
-    /** @hide */
+    @Hide
     public interface AutofillClient {
         /**
          * Asks the client to start an authentication flow.
@@ -961,10 +948,12 @@ public final class AutofillManager {
         boolean isActivityResumed();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public AutofillManager(Context context, IAutoFillManager service) {
+        if (sVerbose) {
+            Log.v(TAG,
+                    "Constructing AutofillManager instance: " + this + " with context: " + context);
+        }
         mContext = Objects.requireNonNull(context, "context cannot be null");
         mService = service;
         mOptions = context.getAutofillOptions();
@@ -1055,45 +1044,40 @@ public final class AutofillManager {
 
     /**
      * Whether improvement to fill dialog is enabled.
-     *
-     * @hide
      */
+    @Hide
     public boolean isImproveFillDialogEnabled() {
         return mImproveFillDialogEnabled;
     }
 
     /**
      * Whether to apply relayout fixes.
-     *
-     * @hide
      */
+    @Hide
     public boolean isRelayoutFixEnabled() {
         return mRelayoutFix;
     }
 
     /**
      * Whether to use relative positions and locations of the views for disambiguation.
-     *
-     * @hide
      */
+    @Hide
     public boolean isRelativePositionForRelayoutEnabled() {
         return mRelativePositionForRelayout;
     }
 
     /**
      * Whether to apply heuristic check on important views before triggering fill request
-     *
-     * @hide
      */
+    @Hide
     public boolean isTriggerFillRequestOnFilteredImportantViewsEnabled() {
         return mIsTriggerFillRequestOnFilteredImportantViewsEnabled;
     }
 
     /**
      * Whether to trigger fill request on not important views that passes heuristic check
-     *
-     * @hide
      */
+    @Hide
     public boolean isTriggerFillRequestOnUnimportantViewEnabled() {
         return mIsTriggerFillRequestOnUnimportantViewEnabled;
     }
@@ -1141,30 +1125,22 @@ public final class AutofillManager {
         return listString.indexOf(packageName + ":") != -1;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean shouldIncludeAllChildrenViewsWithAutofillTypeNotNoneInAssistStructure()  {
         return mShouldIncludeAllViewsWithAutofillTypeNotNoneInAssistStructure;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean shouldIncludeAllChildrenViewInAssistStructure() {
         return mShouldIncludeAllChildrenViewInAssistStructure;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean shouldAlwaysIncludeWebviewInAssistStructure() {
         return mShouldAlwaysIncludeWebviewInAssistStructure;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean shouldIncludeInvisibleViewInAssistStructure() {
         return mShouldIncludeInvisibleViewInAssistStructure;
     }
@@ -1212,9 +1188,8 @@ public final class AutofillManager {
     /**
      * Check whether autofill is denied for current activity or package. If current activity or
      * package is denied, then the view won't trigger fill request.
-     *
-     * @hide
      */
+    @Hide
     public boolean isActivityDeniedForAutofill() {
         if (mIsPackageFullyDeniedForAutofill) {
             return true;
@@ -1237,9 +1212,8 @@ public final class AutofillManager {
      *
      * If it is, the view in current activity will bypass heuristic check when checking whether it's
      * autofillable
-     *
-     * @hide
      */
+    @Hide
     public boolean isActivityAllowedForAutofill() {
         if (mIsPackageFullyAllowedForAutofill) {
             return true;
@@ -1263,9 +1237,8 @@ public final class AutofillManager {
      * Note: this function should be only called only when autofill for all apps is turned on. The
      * calling method needs to check the corresponding flag to make sure that before calling into
      * this function.
-     *
-     * @hide
      */
+    @Hide
     public boolean isAutofillable(View view) {
         // Duplicate the autofill type check here because ViewGroup will call this function to
         // decide whether to include view in assist structure.
@@ -1306,9 +1279,7 @@ public final class AutofillManager {
         return false;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void enableCompatibilityMode() {
         synchronized (mLock) {
             // The accessibility manager is a singleton so we may need to plug
@@ -1326,9 +1297,8 @@ public final class AutofillManager {
      * Restore state after activity lifecycle
      *
      * @param savedInstanceState The state to be restored
-     *
-     * {@hide}
      */
+    @Hide
     public void onCreate(Bundle savedInstanceState) {
         if (!hasAutofillFeature()) {
             return;
@@ -1387,9 +1357,8 @@ public final class AutofillManager {
      * Called once the client becomes visible.
      *
      * @see AutofillClient#autofillClientIsVisibleForAutofill()
-     *
-     * {@hide}
      */
+    @Hide
     public void onVisibleForAutofill() {
         // This gets called when the client just got visible at which point the visibility
         // of the tracked views may not have been computed (due to a pending layout, etc).
@@ -1411,9 +1380,8 @@ public final class AutofillManager {
      * @see AutofillClient#autofillClientIsVisibleForAutofill()
      *
      * @param isExpiredResponse The response has expired or not
-     *
-     * {@hide}
      */
+    @Hide
     public void onInvisibleForAutofill(boolean isExpiredResponse) {
         synchronized (mLock) {
             mOnInvisibleCalled = true;
@@ -1444,9 +1412,8 @@ public final class AutofillManager {
      * Save state before activity lifecycle
      *
      * @param outState Place to store the state
-     *
-     * {@hide}
      */
+    @Hide
     public void onSaveInstanceState(Bundle outState) {
         if (!hasAutofillFeature()) {
             return;
@@ -1464,9 +1431,7 @@ public final class AutofillManager {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @GuardedBy("mLock")
     public boolean isCompatibilityModeEnabledLocked() {
         return mCompatibilityBridge != null;
@@ -1495,9 +1460,8 @@ public final class AutofillManager {
 
     /**
      * Should always be called from {@link AutofillService#getFillEventHistory()}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable public FillEventHistory getFillEventHistory() {
         try {
             final SyncResultReceiver receiver = new SyncResultReceiver(SYNC_CALLS_TIMEOUT_MS);
@@ -1527,6 +1491,14 @@ public final class AutofillManager {
             flags |= FLAG_VIEW_NOT_FOCUSED;
         }
         notifyViewEntered(view, flags);
+    }
+
+    /**
+     * Get next autofill view id from context of AutofillManager
+     */
+    @Hide
+    public int getNextAutofillViewId() {
+        return mContext.getNextAutofillId();
     }
 
     /**
@@ -1582,16 +1554,16 @@ public final class AutofillManager {
 
     /**
      * Called to know whether authentication was pending.
-     * @hide
      */
+    @Hide
     public boolean isAuthenticationPending() {
         return mState == STATE_PENDING_AUTHENTICATION;
     }
 
     /**
      * Called to log notify view entered was ignored due to pending auth
-     * @hide
      */
+    @Hide
     public void notifyViewEnteredIgnoredDuringAuthCount() {
         try {
             mService.notifyViewEnteredIgnoredDuringAuthCount(mSessionId, mContext.getUserId());
@@ -1605,9 +1577,8 @@ public final class AutofillManager {
     /**
      * Called to check if we should retry fill.
      * Useful for knowing whether to attempt refill after relayout.
-     *
-     * @hide
      */
+    @Hide
     public boolean shouldRetryFill() {
         synchronized (mLock) {
             return isAuthenticationPending() && mFillReAttemptNeeded;
@@ -1618,8 +1589,8 @@ public final class AutofillManager {
      * Called when a potential relayout may have occurred.
      *
      * @return whether refill was done. True if refill was done partially or fully.
-     * @hide
      */
+    @Hide
     public boolean attemptRefill() {
         Log.i(TAG, "Attempting refill");
         // Find active autofillable views. Compute their fingerprints
@@ -1695,9 +1666,8 @@ public final class AutofillManager {
      * The {@link AutofillFeatureFlags#DEVICE_CONFIG_AUTOFILL_DIALOG_ENABLED} is {@code true} or
      * the view have the allowed autofill hints, performs a fill request to know there is any field
      * supported fill dialog.
-     *
-     * @hide
      */
+    @Hide
     public void notifyViewEnteredForFillDialog(View v) {
         boolean isCredmanRequested = false;
         if (shouldSuppressDialogsForCredman(v)
@@ -2306,9 +2276,8 @@ public final class AutofillManager {
 
     /**
      * Called by {@link android.app.Activity} to commit or cancel the session on finish.
-     *
-     * @hide
      */
+    @Hide
     public void onActivityFinishing() {
         if (!hasAutofillFeature()) {
             return;
@@ -2382,7 +2351,7 @@ public final class AutofillManager {
         cancelSessionLocked();
     }
 
-    /** @hide */
+    @Hide
     public void disableOwnedAutofillServices() {
         disableAutofillServices();
     }
@@ -2613,22 +2582,23 @@ public final class AutofillManager {
 
     /**
      * Check if autofill ui is showing, must be called on UI thread.
-     * @hide
      */
+    @Hide
     public boolean isAutofillUiShowing() {
         final AutofillClient client = mContext.getAutofillClient();
         return client != null && client.autofillClientIsFillUiShowing();
     }
 
-    /** @hide */
+    @Hide
     public boolean shouldIgnoreCredentialViews() {
         return mShouldIgnoreCredentialViews;
     }
 
-    /** @hide */
+    @Hide
     public void onAuthenticationResult(int authenticationId, Intent data, View focusView) {
         if (sVerbose) {
-            Log.v(TAG, "onAuthenticationResult(): authId= " + authenticationId + ", data=" + data);
+            Log.v(TAG, "onAuthenticationResult(): authId= " + authenticationId + ", data="
+                    + data + ", autofill manager instance=" + this + ", context=" + mContext);
         }
         if (!hasAutofillFeature()) {
             if (sVerbose) {
@@ -2745,7 +2715,9 @@ public final class AutofillManager {
                     + ", compatMode=" + isCompatibilityModeEnabledLocked()
                     + ", augmentedOnly=" + mForAugmentedAutofillOnly
                     + ", enabledAugmentedOnly=" + mEnabledForAugmentedAutofillOnly
-                    + ", enteredIds=" + mEnteredIds);
+                    + ", enteredIds=" + mEnteredIds
+                    + ", autofill manager instance=" + this
+                    + ", context=" + mContext);
         }
         // We need to reset the augmented-only state when a manual request is made, as it's possible
         // that the service returned null for the first request and now the user is manually
@@ -3036,8 +3008,6 @@ public final class AutofillManager {
      *
      * <p><b>Note:</b> This method should only be called by the app providing the augmented autofill
      * service, and it's ignored if the caller isn't it.
-     *
-     * @hide
      */
     @SystemApi
     public void setAugmentedAutofillWhitelist(@Nullable Set<String> packages,
@@ -3075,9 +3045,8 @@ public final class AutofillManager {
      *
      * <p>This method is necessary to set the right flag on start, so the server-side session
      * doesn't trigger the standard autofill workflow, but the augmented's instead.
-     *
-     * @hide
      */
+    @Hide
     public void notifyViewEnteredForAugmentedAutofill(@NonNull View view) {
         final AutofillId id = view.getAutofillId();
         synchronized (mLock) {
@@ -3160,17 +3129,22 @@ public final class AutofillManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public static final int SET_STATE_FLAG_ENABLED = 0x01;
-    /** @hide */
+
+    @Hide
     public static final int SET_STATE_FLAG_RESET_SESSION = 0x02;
-    /** @hide */
+
+    @Hide
     public static final int SET_STATE_FLAG_RESET_CLIENT = 0x04;
-    /** @hide */
+
+    @Hide
     public static final int SET_STATE_FLAG_DEBUG = 0x08;
-    /** @hide */
+
+    @Hide
     public static final int SET_STATE_FLAG_VERBOSE = 0x10;
-    /** @hide */
+
+    @Hide
     public static final int SET_STATE_FLAG_FOR_AUTOFILL_ONLY = 0x20;
 
     private void setState(int flags) {
@@ -3781,7 +3755,7 @@ public final class AutofillManager {
         if (sVerbose) Log.v(TAG, " InputMethodManager.showSoftInput returns " + ret);
     }
 
-    /** @hide */
+    @Hide
     public void requestHideFillUi() {
         requestHideFillUi(mIdShownFillUi, true);
     }
@@ -3938,12 +3912,12 @@ public final class AutofillManager {
         return null;
     }
 
-    /** @hide */
+    @Hide
     public boolean hasAutofillFeature() {
         return mService != null;
     }
 
-    /** @hide */
+    @Hide
     public void onPendingSaveUi(int operation, IBinder token) {
         if (sVerbose) Log.v(TAG, "onPendingSaveUi(" + operation + "): " + token);
 
@@ -3956,7 +3930,7 @@ public final class AutofillManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public void dump(String outerPrefix, PrintWriter pw) {
         synchronized (mLock) {
             pw.print(outerPrefix); pw.println("AutofillManager:");
@@ -4057,7 +4031,7 @@ public final class AutofillManager {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String getSmartSuggestionModeToString(@SmartSuggestionMode int flags) {
         switch (flags) {
             case FLAG_SMART_SUGGESTION_OFF:
@@ -4152,9 +4126,8 @@ public final class AutofillManager {
 
     /**
      * This method is used for a system component like SystemUI to autofill a remote app.
-     *
-     * @hide
      */
+    @Hide
     public void autofillRemoteApp(
             @NonNull AutofillId autofillId,
             @NonNull String value,
@@ -4172,6 +4145,34 @@ public final class AutofillManager {
                         mContext.getUserId());
             } catch (Exception e) {
                 Log.e(TAG, "autofillRemoteApp() - cannot autofill remote app", e);
+            }
+        }
+    }
+
+    /**
+     * This method is use by SystemUI to notify AutofillManager of personal context suggestions for
+     * inline autofill.
+     */
+    @Hide
+    @FlaggedApi(android.service.personalcontext.Flags.FLAG_ENABLE_PERSONAL_CONTEXT_SERVICE)
+    public void notifySystemInlineSuggestions(
+            int sessionId, @NonNull List<Dataset> inlineSuggestionsData) {
+        if (android.service.personalcontext.Flags.enablePersonalContextService()
+                && mService != null) {
+            try {
+                if (sVerbose) {
+                    Log.v(TAG, "notifySystemInlineSuggestions() called on sessionId: "
+                            + sessionId);
+                }
+                mService.notifySystemInlineSuggestions(
+                        sessionId, inlineSuggestionsData, mContext.getUserId());
+            } catch (RemoteException e) {
+                // The failure could be a consequence of something going wrong on the
+                // server side. Just log the exception and move-on.
+                Log.w(
+                        TAG,
+                        "notifySystemInlineSuggestions(): RemoteException caught but ignored",
+                        e);
             }
         }
     }
@@ -4244,6 +4245,28 @@ public final class AutofillManager {
             }
         }
         return false;
+    }
+
+    /**
+     * Gets the master seed used to generate noise for privacy-preserving autofill responses.
+     * This API is only expected to be used for CTS tests verifying the noise injection behaviors.
+     *
+     * @return The master seed, or {@code null} if the service is not available.
+     */
+    @FlaggedApi(FLAG_STRING_REBUILD_API)
+    @TestApi
+    @Nullable
+    public String getNoiseInjectionMasterSeed() {
+        try {
+            final SyncResultReceiver receiver = new SyncResultReceiver(SYNC_CALLS_TIMEOUT_MS);
+            mService.getNoiseInjectionMasterSeed(receiver);
+            return receiver.getStringResult();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        } catch (SyncResultReceiver.TimeoutException e) {
+            Log.e(TAG, "Fail to get noise injection master seed", e);
+            return null;
+        }
     }
 
     /**
@@ -4337,7 +4360,7 @@ public final class AutofillManager {
             switch (type) {
                 case AccessibilityEvent.TYPE_VIEW_FOCUSED: {
                     synchronized (mLock) {
-                        if (mFocusedWindowId == event.getWindowId()
+                        if (mFocusedWindowId == event.getRealWindowId()
                                 && mFocusedNodeId == event.getSourceNodeId()) {
                             return event;
                         }
@@ -4348,7 +4371,7 @@ public final class AutofillManager {
                             mFocusedNodeId = AccessibilityNodeInfo.UNDEFINED_NODE_ID;
                             mFocusedBounds.set(0, 0, 0, 0);
                         }
-                        final int windowId = event.getWindowId();
+                        final int windowId = event.getRealWindowId();
                         final long nodeId = event.getSourceNodeId();
                         if (notifyViewEntered(windowId, nodeId, mFocusedBounds)) {
                             mFocusedWindowId = windowId;
@@ -4359,16 +4382,16 @@ public final class AutofillManager {
 
                 case AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED: {
                     synchronized (mLock) {
-                        if (mFocusedWindowId == event.getWindowId()
+                        if (mFocusedWindowId == event.getRealWindowId()
                                 && mFocusedNodeId == event.getSourceNodeId()) {
-                            notifyValueChanged(event.getWindowId(), event.getSourceNodeId());
+                            notifyValueChanged(event.getRealWindowId(), event.getSourceNodeId());
                         }
                     }
                 } break;
 
                 case AccessibilityEvent.TYPE_VIEW_CLICKED: {
                     synchronized (mLock) {
-                        notifyViewClicked(event.getWindowId(), event.getSourceNodeId());
+                        notifyViewClicked(event.getRealWindowId(), event.getSourceNodeId());
                     }
                 } break;
 
@@ -4766,7 +4789,7 @@ public final class AutofillManager {
      */
     public abstract static class AutofillCallback {
 
-        /** @hide */
+        @Hide
         @IntDef(prefix = { "EVENT_INPUT_" }, value = {
                 EVENT_INPUT_SHOWN,
                 EVENT_INPUT_HIDDEN,
@@ -5081,6 +5104,24 @@ public final class AutofillManager {
             final AutofillManager afm = mAfm.get();
             if (afm == null) return null;
 
+            final AtomicReference<Rect> result = new AtomicReference<>();
+            final CountDownLatch latch = new CountDownLatch(1);
+            afm.post(() -> {
+                result.set(getViewCoordinates(afm, id));
+                latch.countDown();
+            });
+            try {
+                if (!latch.await(5000, TimeUnit.MILLISECONDS)) {
+                    Log.w(TAG, "getViewCoordinates timeout: " + id);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            return result.get();
+        }
+
+        @UiThread // requires UI thread to avoid native crash when view.getLocationOnScreen
+        private Rect getViewCoordinates(@NonNull AutofillManager afm, @NonNull AutofillId id) {
             final View view = getView(afm, id);
             if (view == null) {
                 return null;

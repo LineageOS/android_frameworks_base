@@ -18,6 +18,7 @@ package android.hardware;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -57,35 +58,35 @@ public final class SensorPrivacyManager {
 
     /**
      * Unique Id of this manager to identify to the service
-     * @hide
      */
+    @Hide
     private IBinder token = new Binder();
 
     /**
      * An extra containing a sensor
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SENSOR = SensorPrivacyManager.class.getName()
             + ".extra.sensor";
 
     /**
      * An extra containing the notification id that triggered the intent
-     * @hide
      */
+    @Hide
     public static final String EXTRA_NOTIFICATION_ID = SensorPrivacyManager.class.getName()
             + ".extra.notification_id";
 
     /**
      * An extra indicating if all sensors are affected
-     * @hide
      */
+    @Hide
     public static final String EXTRA_ALL_SENSORS = SensorPrivacyManager.class.getName()
             + ".extra.all_sensors";
 
     /**
      * An extra containing the sensor type
-     * @hide
      */
+    @Hide
     public static final String EXTRA_TOGGLE_TYPE = SensorPrivacyManager.class.getName()
             + ".extra.toggle_type";
 
@@ -108,9 +109,8 @@ public final class SensorPrivacyManager {
 
         /**
          * Individual sensors not listed in {@link Sensors}
-         *
-         * @hide
          */
+        @Hide
         @IntDef(value = {
                 MICROPHONE,
                 CAMERA
@@ -121,7 +121,6 @@ public final class SensorPrivacyManager {
 
     /**
      * Source through which Privacy Sensor was toggled.
-     * @hide
      */
     @TestApi
     public static class Sources {
@@ -159,9 +158,8 @@ public final class SensorPrivacyManager {
 
         /**
          * Source for toggling sensors
-         *
-         * @hide
          */
+        @Hide
         @IntDef(value = {
                 QS_TILE,
                 SETTINGS,
@@ -190,9 +188,8 @@ public final class SensorPrivacyManager {
 
     /**
      * Types of toggles which can exist for sensor privacy
-     *
-     * @hide
      */
+    @Hide
     @IntDef(value = {
             TOGGLE_TYPE_SOFTWARE,
             TOGGLE_TYPE_HARDWARE
@@ -202,7 +199,6 @@ public final class SensorPrivacyManager {
 
     /**
      * Types of state which can exist for the sensor privacy toggle
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_CAMERA_PRIVACY_ALLOWLIST)
@@ -228,9 +224,8 @@ public final class SensorPrivacyManager {
 
         /**
          * Types of state which can exist for a sensor privacy toggle
-         *
-         * @hide
          */
+        @Hide
         @IntDef(value = {
                 ENABLED,
                 DISABLED,
@@ -245,8 +240,6 @@ public final class SensorPrivacyManager {
      * A class implementing this interface can register with the {@link
      * android.hardware.SensorPrivacyManager} to receive notification when the sensor privacy
      * state changes.
-     *
-     * @hide
      */
     @SystemApi
     public interface OnSensorPrivacyChangedListener {
@@ -408,9 +401,8 @@ public final class SensorPrivacyManager {
 
     /**
      * Returns the single instance of the SensorPrivacyManager.
-     *
-     * @hide
      */
+    @Hide
     public static SensorPrivacyManager getInstance(Context context) {
         synchronized (sInstanceLock) {
             if (sInstance == null) {
@@ -428,9 +420,8 @@ public final class SensorPrivacyManager {
 
     /**
      * Returns the single instance of the SensorPrivacyManager.
-     *
-     * @hide
      */
+    @Hide
     public static SensorPrivacyManager getInstance(Context context, ISensorPrivacyManager service) {
         synchronized (sInstanceLock) {
             sInstance = new SensorPrivacyManager(context, service);
@@ -477,8 +468,6 @@ public final class SensorPrivacyManager {
      * @param sensor the sensor to listen to changes to
      * @param listener the OnSensorPrivacyChangedListener to be notified when the state of sensor
      *                       privacy changes.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
@@ -496,9 +485,8 @@ public final class SensorPrivacyManager {
      * @param userId the user's id
      * @param listener the OnSensorPrivacyChangedListener to be notified when the state of sensor
      *                 privacy changes.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
     public void addSensorPrivacyListener(@Sensors.Sensor int sensor, int userId,
             @NonNull OnSensorPrivacyChangedListener listener) {
@@ -514,8 +502,6 @@ public final class SensorPrivacyManager {
      * @param executor the executor to dispatch the callback on
      * @param listener the OnSensorPrivacyChangedListener to be notified when the state of sensor
      *                       privacy changes.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
@@ -547,8 +533,6 @@ public final class SensorPrivacyManager {
      *
      * @param listener the OnSensorPrivacyChangedListener to be notified when the state of
      *                 sensor privacy changes.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
@@ -564,8 +548,6 @@ public final class SensorPrivacyManager {
      * @param executor the executor to dispatch the callback on
      * @param listener the OnSensorPrivacyChangedListener to be notified when the state of
      *                 sensor privacy changes.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
@@ -599,8 +581,6 @@ public final class SensorPrivacyManager {
      *
      * @param listener the OnSensorPrivacyChangedListener to be unregistered from notifications when
      *                 sensor privacy changes.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
@@ -622,8 +602,6 @@ public final class SensorPrivacyManager {
      *
      * @param listener the {@link OnSensorPrivacyChangedListener} to be unregistered from
      *                 notifications when sensor privacy changes.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
@@ -655,8 +633,6 @@ public final class SensorPrivacyManager {
      * @return true if sensor privacy is currently enabled, false otherwise.
      *
      * @deprecated Prefer to use {@link #isSensorPrivacyEnabled(int, int)}
-     *
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -669,8 +645,6 @@ public final class SensorPrivacyManager {
      * Returns whether sensor privacy is currently enabled for a specific sensor.
      *
      * @return true if sensor privacy is currently enabled, false otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
@@ -689,8 +663,6 @@ public final class SensorPrivacyManager {
      * SOFTWARE or the HARDWARE toggles are enabled.
      *
      * @return true if sensor privacy is currently enabled, false otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
@@ -708,8 +680,6 @@ public final class SensorPrivacyManager {
      * @param toggleType The type of toggle to use
      * @param sensor The sensor to check
      * @return int sensor privacy state.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
@@ -728,8 +698,6 @@ public final class SensorPrivacyManager {
      *
      * @param packageName The package to check
      * @return boolean camera privacy state.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
@@ -747,8 +715,6 @@ public final class SensorPrivacyManager {
      *
      * @return List of automotive driver assistance packages for
      * privacy allowlisting.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
@@ -768,8 +734,6 @@ public final class SensorPrivacyManager {
      *
      * @param allowlist List of automotive driver assistance packages for
      * privacy allowlisting.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
@@ -789,8 +753,6 @@ public final class SensorPrivacyManager {
      *
      * @param sensor the sensor which to change the state for
      * @param enable the state to which sensor privacy should be set.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
@@ -814,8 +776,6 @@ public final class SensorPrivacyManager {
      *
      * @param sensor the sensor which to change the state for
      * @param state the state to which sensor privacy should be set.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
@@ -830,8 +790,6 @@ public final class SensorPrivacyManager {
      *
      * @param sensor the sensor which to change the state for
      * @param enable the state to which sensor privacy should be set.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
@@ -848,9 +806,8 @@ public final class SensorPrivacyManager {
      * @param sensor the sensor which to change the state for
      * @param enable the state to which sensor privacy should be set.
      * @param userId the user's id
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
     public void setSensorPrivacy(@Sources.Source int source, @Sensors.Sensor int sensor,
             boolean enable, @UserIdInt int userId) {
@@ -867,8 +824,6 @@ public final class SensorPrivacyManager {
      * @param source the source using which the sensor is toggled
      * @param sensor the sensor which to change the state for
      * @param state the state to which sensor privacy should be set.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
@@ -890,9 +845,8 @@ public final class SensorPrivacyManager {
      * @param source the source using which the sensor is toggled.
      * @param sensor the sensor which to change the state for
      * @param enable the state to which sensor privacy should be set.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
     public void setSensorPrivacyForProfileGroup(@Sources.Source int source,
             @Sensors.Sensor int sensor, boolean enable) {
@@ -907,9 +861,8 @@ public final class SensorPrivacyManager {
      * @param sensor the sensor which to change the state for
      * @param enable the state to which sensor privacy should be set.
      * @param userId the user's id
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
     public void setSensorPrivacyForProfileGroup(@Sources.Source int source,
             @Sensors.Sensor int sensor, boolean enable, @UserIdInt int userId) {
@@ -927,9 +880,8 @@ public final class SensorPrivacyManager {
      * @param source the source using which the sensor is toggled.
      * @param sensor the sensor which to change the state for
      * @param state the state to which sensor privacy should be set.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
     @FlaggedApi(Flags.FLAG_CAMERA_PRIVACY_ALLOWLIST)
     public void setSensorPrivacyStateForProfileGroup(@Sources.Source int source,
@@ -946,9 +898,8 @@ public final class SensorPrivacyManager {
      * Don't show dialogs to turn off sensor privacy for this package.
      *
      * @param suppress Whether to suppress or re-enable.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
     public void suppressSensorPrivacyReminders(int sensor,
             boolean suppress) {
@@ -960,9 +911,8 @@ public final class SensorPrivacyManager {
      *
      * @param suppress Whether to suppress or re-enable.
      * @param userId the user's id
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
     public void suppressSensorPrivacyReminders(int sensor,
             boolean suppress, @UserIdInt int userId) {
@@ -976,9 +926,8 @@ public final class SensorPrivacyManager {
 
     /**
      * @return whether the device is required to be unlocked to change software state.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
     public boolean requiresAuthentication() {
         if (mRequiresAuthentication == null) {
@@ -999,9 +948,8 @@ public final class SensorPrivacyManager {
      * This call can only be made by the system uid.
      *
      * @throws SecurityException when called by someone other than system uid.
-     *
-     * @hide
      */
+    @Hide
     public void showSensorUseDialog(int sensor) {
         try {
             mService.showSensorUseDialog(sensor);
@@ -1014,9 +962,8 @@ public final class SensorPrivacyManager {
      * A class implementing this interface can register with the {@link
      * android.hardware.SensorPrivacyManager} to receive notification when the all-sensor privacy
      * state changes.
-     *
-     * @hide
      */
+    @Hide
     public interface OnAllSensorPrivacyChangedListener {
         /**
          * Callback invoked when the sensor privacy state changes.
@@ -1030,9 +977,8 @@ public final class SensorPrivacyManager {
      * Sets all-sensor privacy to the specified state.
      *
      * @param enable the state to which sensor privacy should be set.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.MANAGE_SENSOR_PRIVACY)
     public void setAllSensorPrivacy(boolean enable) {
         try {
@@ -1048,9 +994,8 @@ public final class SensorPrivacyManager {
      *
      * @param listener the OnSensorPrivacyChangedListener to be notified when the state of
      *                 all-sensor privacy changes.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
     public void addAllSensorPrivacyListener(
             @NonNull final OnAllSensorPrivacyChangedListener listener) {
@@ -1087,9 +1032,8 @@ public final class SensorPrivacyManager {
      *
      * @param listener the OnAllSensorPrivacyChangedListener to be unregistered from notifications
      *                 when all-sensor privacy changes.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
     public void removeAllSensorPrivacyListener(
             @NonNull OnAllSensorPrivacyChangedListener listener) {
@@ -1110,9 +1054,8 @@ public final class SensorPrivacyManager {
      * Returns whether all-sensor privacy is currently enabled.
      *
      * @return true if all-sensor privacy is currently enabled, false otherwise.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(Manifest.permission.OBSERVE_SENSOR_PRIVACY)
     public boolean isAllSensorPrivacyEnabled() {
         try {

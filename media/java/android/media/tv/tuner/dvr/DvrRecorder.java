@@ -17,6 +17,7 @@
 package android.media.tv.tuner.dvr;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.media.tv.tuner.Tuner;
@@ -36,8 +37,6 @@ import java.util.concurrent.Executor;
 
 /**
  * Digital Video Record (DVR) recorder class which provides record control on Demux's output buffer.
- *
- * @hide
  */
 @SystemApi
 public class DvrRecorder implements AutoCloseable {
@@ -72,7 +71,7 @@ public class DvrRecorder implements AutoCloseable {
         sInstantId++;
     }
 
-    /** @hide */
+    @Hide
     public void setListener(
             @NonNull Executor executor, @NonNull OnRecordStatusChangedListener listener) {
         synchronized (mListenerLock) {
@@ -236,6 +235,11 @@ public class DvrRecorder implements AutoCloseable {
      */
     @Override
     public void close() {
+        synchronized (mListenerLock) {
+            mExecutor = null;
+            mListener = null;
+        }
+
         int res = nativeClose();
         if (res != Tuner.RESULT_SUCCESS) {
             TunerUtils.throwExceptionForResult(res, "failed to close DVR recorder");

@@ -16,6 +16,7 @@
 
 package android.app.backup;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.os.ParcelFileDescriptor;
 import android.util.Log;
@@ -25,9 +26,8 @@ import java.io.File;
 /**
  * Like FileBackupHelper, but takes absolute paths for the files instead of
  * subpaths of getFilesDir()
- *
- * @hide
  */
+@Hide
 public class AbsoluteFileBackupHelper extends FileBackupHelperBase implements BackupHelper {
     private static final String TAG = "AbsoluteFileBackupHelper";
     private static final boolean DEBUG = false;

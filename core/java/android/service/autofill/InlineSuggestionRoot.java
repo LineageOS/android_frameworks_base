@@ -16,6 +16,7 @@
 
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -30,9 +31,8 @@ import android.widget.FrameLayout;
  * This class is the root view for an inline suggestion. It is responsible for
  * detecting the click on the item and to also transfer input focus to the IME
  * window if we detect the user is scrolling.
- *
- * @hide
  */
+@Hide
 @SuppressLint("ViewConstructor")
 public class InlineSuggestionRoot extends FrameLayout {
     private static final String TAG = "InlineSuggestionRoot";

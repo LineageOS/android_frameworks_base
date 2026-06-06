@@ -25,11 +25,13 @@ import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.inputmethodservice.InputMethodService;
 import android.os.IBinder;
+import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InlineSuggestionsRequest;
 import android.view.inputmethod.InputMethodInfo;
 import android.view.inputmethod.InputMethodSubtype;
 
 import com.android.internal.inputmethod.IAccessibilityInputMethodSession;
+import com.android.internal.inputmethod.IRemoteComputerControlInputConnection;
 import com.android.internal.inputmethod.InlineSuggestionsRequestCallback;
 import com.android.internal.inputmethod.InlineSuggestionsRequestInfo;
 import com.android.internal.inputmethod.SoftInputShowHideReason;
@@ -279,15 +281,6 @@ public abstract class InputMethodManagerInternal {
     public abstract void updateImeWindowStatus(boolean disableImeIcon, int displayId);
 
     /**
-     * Updates and reports whether the IME switcher button should be shown, regardless whether
-     * SystemUI or the IME is responsible for drawing it and the corresponding navigation bar.
-     *
-     * @param displayId the display for which to update the IME switcher button visibility.
-     * @param userId    the user for which to update the IME switcher button visibility.
-     */
-    public abstract void updateShouldShowImeSwitcher(int displayId, @UserIdInt int userId);
-
-    /**
      * Finish stylus handwriting by calling {@link InputMethodService#finishStylusHandwriting()} if
      * there is an ongoing handwriting session.
      */
@@ -332,6 +325,20 @@ public abstract class InputMethodManagerInternal {
      */
     public abstract void onSwitchKeyboardLayoutShortcut(int direction, int displayId,
             IBinder targetWindowToken);
+
+    /**
+     * Provides the remote input connection data for computer control automations running on
+     * computer control display.
+     *
+     * <p>
+     *     This will return {@code null} for non-computer control displays or if there is no
+     *     active input connection on the display. This doesn't require the computer control
+     *     display to be the top focussed display.
+     * </p>
+     */
+    @Nullable
+    public abstract ComputerControlInputConnectionData getComputerControlInputConnectionData(
+            @UserIdInt int userId, int displayId);
 
     /**
      * Fake implementation of {@link InputMethodManagerInternal}. All the methods do nothing.
@@ -435,10 +442,6 @@ public abstract class InputMethodManagerInternal {
                 }
 
                 @Override
-                public void updateShouldShowImeSwitcher(int displayId, @UserIdInt int userId) {
-                }
-
-                @Override
                 public void onSessionForAccessibilityCreated(int accessibilityConnectionId,
                         IAccessibilityInputMethodSession session, @UserIdInt int userId) {
                 }
@@ -457,6 +460,13 @@ public abstract class InputMethodManagerInternal {
                 public void onSwitchKeyboardLayoutShortcut(int direction, int displayId,
                         IBinder targetWindowToken) {
                 }
+
+                @Nullable
+                @Override
+                public ComputerControlInputConnectionData getComputerControlInputConnectionData(
+                        @UserIdInt int userId,  int displayId) {
+                    return null;
+                }
             };
 
     /**
@@ -467,5 +477,10 @@ public abstract class InputMethodManagerInternal {
         final InputMethodManagerInternal instance =
                 LocalServices.getService(InputMethodManagerInternal.class);
         return instance != null ? instance : NOP;
+    }
+
+    public record ComputerControlInputConnectionData(
+            @Nullable IRemoteComputerControlInputConnection inputConnection,
+            @Nullable EditorInfo editorInfo) {
     }
 }

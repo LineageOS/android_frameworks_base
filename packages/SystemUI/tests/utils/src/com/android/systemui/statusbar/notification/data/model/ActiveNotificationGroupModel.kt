@@ -16,8 +16,8 @@
 
 package com.android.systemui.statusbar.notification.data.model
 
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationGroupModel
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
+import com.android.systemui.notifications.data.model.ActiveNotificationGroupModel
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
 
 /** Simple ActiveNotificationModel builder for use in tests. */
 fun activeNotificationGroupModel(

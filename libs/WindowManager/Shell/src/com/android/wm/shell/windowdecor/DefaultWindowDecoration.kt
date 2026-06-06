@@ -17,7 +17,12 @@
 package com.android.wm.shell.windowdecor
 
 import android.app.ActivityManager.RunningTaskInfo
+import android.app.compat.CompatChanges
 import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.pm.ActivityInfo.CONFIG_FONT_SCALE
+import android.content.pm.ActivityInfo.CONFIG_LOCALE
+import android.content.pm.ActivityInfo.CONFIG_UI_MODE
 import android.content.res.Configuration
 import android.content.res.Resources.ID_NULL
 import android.graphics.Point
@@ -32,62 +37,78 @@ import android.view.InsetsSource.FLAG_FORCE_CONSUMING
 import android.view.InsetsSource.FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR
 import android.view.MotionEvent
 import android.view.SurfaceControl
-import android.view.View.OnClickListener
 import android.view.View.OnGenericMotionListener
 import android.view.View.OnLongClickListener
-import android.view.View.OnTouchListener
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.view.WindowManager.LayoutParams.INPUT_FEATURE_SPY
 import android.view.WindowManager.TRANSIT_CHANGE
 import android.view.WindowManagerGlobal
 import android.window.DesktopExperienceFlags
-import android.window.DesktopModeFlags
 import android.window.WindowContainerTransaction
+import androidx.annotation.VisibleForTesting
 import com.android.app.tracing.traceSection
 import com.android.internal.policy.DesktopModeCompatPolicy
 import com.android.window.flags.Flags
 import com.android.wm.shell.R
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer
 import com.android.wm.shell.ShellTaskOrganizer
-import com.android.wm.shell.apptoweb.AppToWebGenericLinksParser
 import com.android.wm.shell.apptoweb.AppToWebRepository
-import com.android.wm.shell.apptoweb.AssistContentRequester
+import com.android.wm.shell.apptoweb.DialogLifecycleListener
+import com.android.wm.shell.apptoweb.OpenByDefaultFirstRunPrompt
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.LockTaskChangeListener
 import com.android.wm.shell.common.MultiInstanceHelper
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SyncTransactionQueue
-import com.android.wm.shell.desktopmode.DesktopModeEventLogger
+import com.android.wm.shell.common.split.SplitScreenUtils.shouldHideAppHandleInSplitPortrait
 import com.android.wm.shell.desktopmode.DesktopModeUiEventLogger
+import com.android.wm.shell.desktopmode.DesktopTasksController
 import com.android.wm.shell.desktopmode.DesktopUserRepositories
 import com.android.wm.shell.desktopmode.WindowDecorCaptionRepository
+import com.android.wm.shell.desktopmode.areTaskBoundsStableBounds
+import com.android.wm.shell.desktopmode.desktopfirst.isDisplayDesktopFirst
+import com.android.wm.shell.pinnedlayer.phone.PinnedLayerController
+import com.android.wm.shell.recents.PerDisplayRecentsTransitionStateListener
 import com.android.wm.shell.shared.annotations.ShellBackgroundThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
+import com.android.wm.shell.shared.annotations.ShellMainThreadImmediate
 import com.android.wm.shell.shared.desktopmode.DesktopConfig
 import com.android.wm.shell.shared.desktopmode.DesktopState
 import com.android.wm.shell.shared.split.SplitScreenConstants.SPLIT_POSITION_BOTTOM_OR_RIGHT
 import com.android.wm.shell.splitscreen.SplitScreenController
+import com.android.wm.shell.transition.FocusTransitionObserver
 import com.android.wm.shell.transition.Transitions
-import com.android.wm.shell.windowdecor.DragPositioningCallbackUtility.DragEventListener
-import com.android.wm.shell.windowdecor.DragResizeWindowGeometry.DisabledEdge
-import com.android.wm.shell.windowdecor.DragResizeWindowGeometry.getFineResizeCornerSize
-import com.android.wm.shell.windowdecor.DragResizeWindowGeometry.getLargeResizeCornerSize
-import com.android.wm.shell.windowdecor.DragResizeWindowGeometry.getResizeEdgeHandleSize
-import com.android.wm.shell.windowdecor.DragResizeWindowGeometry.getResizeHandleEdgeInset
-import com.android.wm.shell.windowdecor.caption.AppHandleController
-import com.android.wm.shell.windowdecor.caption.AppHeaderController
 import com.android.wm.shell.windowdecor.caption.CaptionController
+import com.android.wm.shell.windowdecor.caption.apphandle.AppHandleController
+import com.android.wm.shell.windowdecor.caption.appheader.AppHeaderController
+import com.android.wm.shell.windowdecor.caption.appheader.AppHeaderViewHolder
+import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderController
+import com.android.wm.shell.windowdecor.caption.fullscreenheader.FullscreenHeaderViewHolder
+import com.android.wm.shell.windowdecor.caption.pinnedheader.AppPinnedController
+import com.android.wm.shell.windowdecor.common.CaptionVisibilityHelper
 import com.android.wm.shell.windowdecor.common.DecorThemeUtil
 import com.android.wm.shell.windowdecor.common.ExclusionRegionListener
 import com.android.wm.shell.windowdecor.common.Theme
 import com.android.wm.shell.windowdecor.common.WindowDecorTaskResourceLoader
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHost
 import com.android.wm.shell.windowdecor.common.viewhost.WindowDecorViewHostSupplier
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallback
+import com.android.wm.shell.windowdecor.dragresize.DragPositioningCallbackUtility.DragEventListener
+import com.android.wm.shell.windowdecor.dragresize.DragResizeInputListener
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.DisabledEdge
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.getFineResizeCornerSize
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.getLargeResizeCornerSize
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.getResizeEdgeHandleSize
+import com.android.wm.shell.windowdecor.dragresize.DragResizeWindowGeometry.getResizeHandleEdgeInset
 import com.android.wm.shell.windowdecor.extension.getDimensionPixelSize
 import com.android.wm.shell.windowdecor.extension.isDragResizable
+import com.android.wm.shell.windowdecor.extension.isFullscreen
 import com.android.wm.shell.windowdecor.extension.isTransparentCaptionBarAppearance
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainCoroutineDispatcher
+import kotlinx.coroutines.launch
 
 /**
  * Default window decoration implementation that controls both the app handle and the app header
@@ -96,11 +117,9 @@ import kotlinx.coroutines.MainCoroutineDispatcher
 class DefaultWindowDecoration
 @JvmOverloads
 constructor(
-    taskInfo: RunningTaskInfo,
+    initialTaskInfo: RunningTaskInfo,
     taskSurface: SurfaceControl,
-    genericLinksParser: AppToWebGenericLinksParser,
-    assistContentRequester: AssistContentRequester,
-    val context: Context,
+    private val context: Context?,
     private val userContext: Context,
     private val displayController: DisplayController,
     private val taskResourceLoader: WindowDecorTaskResourceLoader,
@@ -111,7 +130,9 @@ constructor(
     @ShellMainThread private val mainExecutor: ShellExecutor,
     @ShellMainThread private val mainDispatcher: MainCoroutineDispatcher,
     @ShellMainThread private val mainScope: CoroutineScope,
+    @ShellMainThreadImmediate private val mainImmediateScope: CoroutineScope,
     @ShellBackgroundThread private val bgExecutor: ShellExecutor,
+    @ShellBackgroundThread private val bgScope: CoroutineScope,
     private val transitions: Transitions,
     private val choreographer: Choreographer,
     private val syncQueue: SyncTransactionQueue,
@@ -119,14 +140,16 @@ constructor(
     private val windowDecorViewHostSupplier: WindowDecorViewHostSupplier<WindowDecorViewHost>,
     private val multiInstanceHelper: MultiInstanceHelper,
     private val windowDecorCaptionRepository: WindowDecorCaptionRepository,
-    private val desktopModeEventLogger: DesktopModeEventLogger,
     private val desktopModeUiEventLogger: DesktopModeUiEventLogger,
     private val desktopModeCompatPolicy: DesktopModeCompatPolicy,
     private val desktopState: DesktopState,
     private val desktopConfig: DesktopConfig,
     private val windowDecorationActions: WindowDecorationActions,
-    private val windowManagerWrapper: WindowManagerWrapper =
-        WindowManagerWrapper(context.getSystemService(WindowManager::class.java)),
+    private val appToWebRepository: AppToWebRepository,
+    private val captionVisibilityHelper: CaptionVisibilityHelper,
+    private val focusTransitionObserver: FocusTransitionObserver,
+    private val recentsTransitionStateListener: PerDisplayRecentsTransitionStateListener,
+    private val statusBarHoverResolver: (displayId: Int) -> Boolean,
     private val surfaceControlBuilderSupplier: () -> SurfaceControl.Builder = {
         SurfaceControl.Builder()
     },
@@ -138,21 +161,26 @@ constructor(
     },
     surfaceControlSupplier: () -> SurfaceControl = { SurfaceControl() },
     private val lockTaskChangeListener: LockTaskChangeListener,
+    private val appHeaderViewHolderFactory: AppHeaderViewHolder.Factory =
+        AppHeaderViewHolder.DefaultFactory(),
+    private val fullscreenHeaderViewHolderFactory: FullscreenHeaderViewHolder.Factory =
+        FullscreenHeaderViewHolder.DefaultFactory(),
+    val pinnedLayerController: PinnedLayerController?,
+    private val desktopTasksController: DesktopTasksController,
+    private val decorThemeUtilFactory: DecorThemeUtil.Factory,
 ) :
     WindowDecoration2<WindowDecorLinearLayout>(
-        taskInfo,
+        initialTaskInfo,
         context,
         displayController,
         taskSurface,
         surfaceControlSupplier,
         taskOrganizer,
         handler,
+        mainScope,
+        transitions,
     ) {
-    private var appToWebRepository =
-        AppToWebRepository(userContext, taskInfo.taskId, assistContentRequester, genericLinksParser)
-
-    private lateinit var onClickListener: OnClickListener
-    private lateinit var onTouchListener: OnTouchListener
+    private lateinit var gestureInterceptor: WindowDecorLinearLayout.GestureInterceptor
     private lateinit var onLongClickListener: OnLongClickListener
     private lateinit var onGenericMotionListener: OnGenericMotionListener
     private lateinit var exclusionRegionListener: ExclusionRegionListener
@@ -162,13 +190,21 @@ constructor(
     private val taskPositionInParent = Point()
     private var dragResizeListener: DragResizeInputListener? = null
     private var resizeVeil: ResizeVeil? = null
+    private var openByDefaultFirstRunPrompt: OpenByDefaultFirstRunPrompt? = null
+    private val isOpenByDefaultFirstRunPromptActive
+        get() = openByDefaultFirstRunPrompt != null
+
+    private var windowManagerWrapper: WindowManagerWrapper? = null
+
     private val positionInParent
         get() = taskInfo.positionInParent
 
+    // True if task is in desktop windowing with fullscreen bounds while app is requesting
+    // immersive mode.
     private val inFullImmersive
         get() = desktopUserRepositories.current.isTaskInFullImmersiveState(taskInfo.taskId)
 
-    private val taskBounds
+    private val taskBounds: Rect
         get() = taskInfo.getConfiguration().windowConfiguration.bounds
 
     private val taskWidth
@@ -184,8 +220,8 @@ constructor(
     private val captionType
         get() = captionController?.captionType ?: CaptionController.CaptionType.NO_CAPTION
 
-    val maximizeMenuController: MaximizeMenuController?
-        get() = captionController?.maximizeMenuController
+    val layoutMenuController: LayoutMenuController?
+        get() = captionController?.layoutMenuController
 
     val handleMenuController: HandleMenuController?
         get() = captionController?.handleMenuController
@@ -193,12 +229,32 @@ constructor(
     val manageWindowsMenuController: ManageWindowsMenuController?
         get() = captionController?.manageWindowsMenuController
 
+    private val appTheme = { taskInfo: RunningTaskInfo ->
+        val themeContext =
+            if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
+                userContext
+            } else {
+                checkNotNull(context) {
+                    "Expected non-null context when add window decoration for all tasks flag is" +
+                        " disabled"
+                }
+            }
+        decorThemeUtilFactory.create(themeContext).getAppTheme(taskInfo)
+    }
+
     init {
         taskResourceLoader.onWindowDecorCreated(taskInfo)
     }
 
     /** Declares whether the window decoration is being dragged. */
     var isDragging = false
+        set(value) {
+            field = value
+            // If we are dragging, close the layout menu if it's open
+            if (value) {
+                layoutMenuController?.closeLayoutMenu()
+            }
+        }
 
     /**
      * Declares whether a Recents transition is currently active.
@@ -207,11 +263,10 @@ constructor(
      * corner radius of its task surfaces, so each window decoration should stop updating the corner
      * radius of its task surface during that time.
      */
-    var isRecentsTransitionRunning = false
-        set(running) {
-            field = running
-            captionController?.isRecentsTransitionRunning = running
-        }
+    private val isRecentsTransitionRunning
+        get() =
+            display?.let { recentsTransitionStateListener.isRecentsAnimationActive(it.displayId) }
+                ?: false
 
     /** Adds the [dragResizeListener] which gets notified on the task being drag resized. */
     fun addDragResizeListener(dragResizeListener: DragEventListener?) {
@@ -225,13 +280,11 @@ constructor(
 
     /** Set the listeners for the decorations. */
     fun setListeners(
-        onClickListener: OnClickListener,
-        onTouchListener: OnTouchListener,
+        gestureInterceptor: WindowDecorLinearLayout.GestureInterceptor,
         onLongClickListener: OnLongClickListener,
         onGenericMotionListener: OnGenericMotionListener,
     ) {
-        this.onClickListener = onClickListener
-        this.onTouchListener = onTouchListener
+        this.gestureInterceptor = gestureInterceptor
         this.onLongClickListener = onLongClickListener
         this.onGenericMotionListener = onGenericMotionListener
     }
@@ -254,10 +307,11 @@ constructor(
      */
     override fun onExclusionRegionChanged(exclusionRegion: Region) {
         if (
-            Flags.appHandleNoRelayoutOnExclusionChange() &&
-                captionType == CaptionController.CaptionType.APP_HANDLE
+            captionType == CaptionController.CaptionType.APP_HANDLE ||
+                (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue &&
+                    captionType == CaptionController.CaptionType.NO_CAPTION)
         ) {
-            // Avoid unnecessary relayouts for app handle. See b/383672263
+            // Avoid unnecessary relayouts for app handle and no caption cases. See b/383672263
             return
         }
         relayout(taskInfo, hasGlobalFocus, exclusionRegion)
@@ -270,19 +324,29 @@ constructor(
     fun updateDisabledResizingEdge(disabledResizingEdge: DisabledEdge, shouldDelayUpdate: Boolean) {
         this.disabledResizingEdge = disabledResizingEdge
         if (shouldDelayUpdate) return
-        decorationContainerSurface?.let { updateDragResizeListenerIfNeeded(it) }
+        decorationContainerSurface?.let { updateDragResizeListenerIfNeeded(it, it) }
     }
 
-    /**
-     * Updates all window decorations, including any existing caption.
-     *
-     * TODO(b/437224867): Remove forceReinflation param
-     */
+    private fun isFluidResizingApp(): Boolean {
+        if (!desktopConfig.isVeiledResizeEnabled) {
+            return true
+        }
+        if (!Flags.enableFluidResizingForListedApps()) {
+            return false
+        }
+        val baseActivity = taskInfo.baseActivity ?: return false
+        return CompatChanges.isChangeEnabled(
+            ActivityInfo.ENABLE_FLUID_RESIZING,
+            baseActivity.getPackageName(),
+            userContext.getUser(),
+        )
+    }
+
+    /** Updates all window decorations, including any existing caption. */
     override fun relayout(
-        taskInfo: RunningTaskInfo,
+        targetTaskInfo: RunningTaskInfo,
         hasGlobalFocus: Boolean,
         displayExclusionRegion: Region,
-        forceReinflation: Boolean,
     ) {
         val t = surfaceControlTransactionSupplier.invoke()
         // The visibility, crop and position of the task should only be set when a task is
@@ -296,15 +360,16 @@ constructor(
         // transitions to resize the task, so onTaskInfoChanged relayouts is the only way to make
         // sure the crop is set correctly.
         val shouldSetTaskVisibilityPositionAndCrop =
-            !desktopConfig.isVeiledResizeEnabled && taskDragResizer?.isResizingOrAnimating() == true
+            isFluidResizingApp() &&
+                (taskDragResizer?.isResizingOrAnimating() == true || taskInfo.seqId > 0)
 
         // For headers only (i.e. in freeform): use |applyStartTransactionOnDraw| so that the
         // transaction (that applies task crop) is synced with the buffer transaction (that draws
         // the View). Both will be shown on screen at the same, whereas applying them independently
         // causes flickering. See b/270202228.
-        val applyTransactionOnDraw = taskInfo.isFreeform
+        val applyTransactionOnDraw = targetTaskInfo.isFreeform
         relayout(
-            taskInfo,
+            targetTaskInfo,
             t,
             t,
             applyTransactionOnDraw,
@@ -313,20 +378,15 @@ constructor(
             displayExclusionRegion,
             inSyncWithTransition = false,
             taskSurface,
-            forceReinflation = forceReinflation,
         )
         if (!applyTransactionOnDraw) {
             t.apply()
         }
     }
 
-    /**
-     * Updates all window decorations, including any existing caption.
-     *
-     * TODO(b/437224867): Remove forceReinflation param
-     */
+    /** Updates all window decorations, including any existing caption. */
     fun relayout(
-        taskInfo: RunningTaskInfo,
+        targetTaskInfo: RunningTaskInfo,
         startT: SurfaceControl.Transaction,
         finishT: SurfaceControl.Transaction,
         applyStartTransactionOnDraw: Boolean,
@@ -335,50 +395,44 @@ constructor(
         displayExclusionRegion: Region,
         inSyncWithTransition: Boolean,
         taskSurface: SurfaceControl?,
-        forceReinflation: Boolean = false,
     ) =
         traceSection("DefaultWindowDecoration#relayout") {
-            if (DesktopModeFlags.ENABLE_DESKTOP_WINDOWING_APP_TO_WEB.isTrue) {
-                taskInfo.capturedLink?.let {
-                    appToWebRepository.setCapturedLink(it, taskInfo.capturedLinkTimestamp)
-                }
-            }
-
-            if (DesktopExperienceFlags.ENABLE_BUG_FIXES_FOR_SECONDARY_DISPLAY.isTrue) {
-                displayController.getDisplayContext(taskInfo.displayId)?.let {
-                    windowManagerWrapper.updateWindowManager(
-                        it.getSystemService(WindowManager::class.java)
-                    )
-                }
+            targetTaskInfo.capturedLink?.let {
+                appToWebRepository.setCapturedLink(
+                    targetTaskInfo.taskId,
+                    it,
+                    targetTaskInfo.capturedLinkTimestamp,
+                )
             }
 
             val relayoutParams =
                 getRelayoutParams(
-                    context,
-                    taskInfo,
+                    targetTaskInfo,
                     splitScreenController,
                     applyStartTransactionOnDraw,
                     shouldSetTaskVisibilityPositionAndCrop,
                     hasGlobalFocus,
                     displayExclusionRegion,
-                    /* shouldIgnoreCornerRadius= */ isRecentsTransitionRunning &&
-                        DesktopModeFlags.ENABLE_DESKTOP_RECENTS_TRANSITIONS_CORNERS_BUGFIX.isTrue,
-                    desktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(taskInfo),
+                    desktopModeCompatPolicy.shouldExcludeCaptionFromAppBounds(targetTaskInfo),
                     desktopConfig,
                     inSyncWithTransition,
-                    forceReinflation,
                 )
 
             val wct = windowContainerTransactionSupplier.invoke()
+            val oldDecorationSurface = decorationContainerSurface
+            // Check for relevant configuration changes
+            val oldConfig = taskInfo.configuration
+            val newConfig = relayoutParams.runningTaskInfo.configuration
+            val diff = newConfig.diff(oldConfig)
+            // Check for UI mode (dark/light), locale, or font scale changes
+            val configChanged =
+                (diff and (CONFIG_UI_MODE or CONFIG_LOCALE or CONFIG_FONT_SCALE)) != 0
             relayout(relayoutParams, startT, finishT, wct, taskSurface)
 
             // After this line, [WindowDecoration2.taskInfo] is up-to-date and should be
-            // used instead of the taskInfo passed to the relayout method.
+            // used instead of |targetTaskInfo|
             if (!wct.isEmpty) {
-                if (
-                    DesktopExperienceFlags.ENABLE_DESKTOP_WINDOWING_PIP.isTrue &&
-                        relayoutParams.shouldSetAppBounds
-                ) {
+                if (relayoutParams.shouldSetAppBounds) {
                     // When expanding from PiP to freeform, we need to start a Transition for
                     // applying
                     // the inset changes so that PiP receives the insets for the final bounds. This
@@ -399,55 +453,111 @@ constructor(
                 Trace.endSection()
             }
 
-            decorationContainerSurface?.let { updateDragResizeListenerIfNeeded(it) }
+            decorationContainerSurface?.let { surface ->
+                updateDragResizeListenerIfNeeded(surface, oldDecorationSurface)
+            } ?: closeDragResizeListener()
+            updateOpenByDefaultFirstRunPromptIfNeeded(configChanged, targetTaskInfo)
         }
 
-    /** TODO(b/437224867): Remove forceReinflation param */
-    private fun getRelayoutParams(
-        context: Context,
-        taskInfo: RunningTaskInfo,
+    private fun getOrCreateWindowManagerWrapper(): WindowManagerWrapper {
+        val wmWrapper =
+            windowManagerWrapper
+                ?: WindowManagerWrapper(
+                    decorWindowContext.getSystemService(WindowManager::class.java)
+                )
+        displayController.getDisplayContext(taskInfo.displayId)?.let {
+            wmWrapper.updateWindowManager(it.getSystemService(WindowManager::class.java))
+        }
+        return wmWrapper
+    }
+
+    /**
+     * Returns `true` if the task should use the FULLSCREEN_HEADER.
+     *
+     * This is distinct from an app requesting immersive mode while in freeform.
+     */
+    private fun shouldUseFullscreenHeader(
+        targetTaskInfo: RunningTaskInfo,
+        splitScreenController: SplitScreenController,
+    ): Boolean =
+        if (DesktopExperienceFlags.ENABLE_FULLSCREEN_WINDOW_CONTROLS.isTrue()) {
+            val isFullscreenOrInSplitScreen =
+                targetTaskInfo.isFullscreen ||
+                    (Flags.enableSplitscreenFullscreenHeader() &&
+                        splitScreenController.isTaskInSplitScreen(targetTaskInfo.taskId))
+            isFullscreenOrInSplitScreen &&
+                rootTaskDisplayAreaOrganizer.isDisplayDesktopFirst(targetTaskInfo.displayId)
+        } else {
+            false
+        }
+
+    @VisibleForTesting
+    fun getRelayoutParams(
+        targetTaskInfo: RunningTaskInfo,
         splitScreenController: SplitScreenController,
         applyStartTransactionOnDraw: Boolean,
         shouldSetTaskVisibilityPositionAndCrop: Boolean,
         hasGlobalFocus: Boolean,
         displayExclusionRegion: Region,
-        shouldIgnoreCornerRadius: Boolean,
         shouldExcludeCaptionFromAppBounds: Boolean,
         desktopConfig: DesktopConfig,
         inSyncWithTransition: Boolean,
-        forceReinflation: Boolean,
     ): RelayoutParams {
+        val shouldCreateCaption =
+            !DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue ||
+                captionVisibilityHelper.shouldCreateCaption(
+                    targetTaskInfo,
+                    isKeyguardVisibleAndOccluded,
+                )
+        val isPinnedLayer = pinnedLayerController?.isPinned(targetTaskInfo.taskId) ?: false
         val captionType =
-            if (taskInfo.isFreeform) {
-                CaptionController.CaptionType.APP_HEADER
-            } else {
-                CaptionController.CaptionType.APP_HANDLE
+            when {
+                !shouldCreateCaption -> CaptionController.CaptionType.NO_CAPTION
+                isPinnedLayer -> CaptionController.CaptionType.APP_PINNED
+                targetTaskInfo.isFreeform -> CaptionController.CaptionType.APP_HEADER
+                shouldUseFullscreenHeader(targetTaskInfo, splitScreenController) ->
+                    CaptionController.CaptionType.FULLSCREEN_HEADER
+                else -> CaptionController.CaptionType.APP_HANDLE
             }
         val isAppHeader = captionType == CaptionController.CaptionType.APP_HEADER
         val isAppHandle = captionType == CaptionController.CaptionType.APP_HANDLE
+        val isFullscreenHeader = captionType == CaptionController.CaptionType.FULLSCREEN_HEADER
 
         // Allow the handle view to be delayed since the handle is just a small addition to the
         // window, whereas the header cannot be delayed because it is expected to be visible from
         // the first frame.
-        val asyncViewHost = isAppHandle
+        val asyncViewHost = isAppHandle || isFullscreenHeader
 
         val isBottomSplit =
             !splitScreenController.isLeftRightSplit &&
-                (splitScreenController.getSplitPosition(taskInfo.taskId) ==
+                (splitScreenController.getSplitPosition(targetTaskInfo.taskId) ==
                     SPLIT_POSITION_BOTTOM_OR_RIGHT)
-        val isInsetSource = (isAppHeader && !inFullImmersive) || isBottomSplit
+        val isInsetSource = (isAppHeader && !inFullImmersive) || isPinnedLayer || isBottomSplit
         var inputFeatures = 0
         var insetSourceFlags = 0
         var shouldSetAppBounds = false
-        if (isAppHeader) {
-            if (
-                taskInfo.isTransparentCaptionBarAppearance &&
-                    !DesktopModeFlags.ENABLE_ACCESSIBLE_CUSTOM_HEADERS.isTrue
-            ) {
-                // Allow input to fall through to the windows below so that the app can respond
-                // to input events on their custom content.
+        if (isAppHeader || isPinnedLayer) {
+            if (targetTaskInfo.isTransparentCaptionBarAppearance) {
+                // The app is requesting to customize the caption bar, which means input on
+                // customizable/exclusion regions must go to the app instead of to the system.
+                // Custom touchable regions OR spy windows are usually sufficient to satisfy this
+                // requirement for the general case, but some edge cases make it so we actually
+                // need both:
+                // 1) Spy window by itself does not let a11y services "see" through the window and
+                // focus the custom content. The touchable region carveout helps here. Note that
+                // this is set by |CaptionController#calculateLimitedTouchableRegion|.
+                // 2) When the app has a modal window on top of the window that reports exclusion
+                // regions, the modal window actually blocks the exclusion region from being
+                // reported to SystemUI, which prevents the window decoration from correctly
+                // setting the touchable region (of the caption) and thus touching the
+                // custom region has the input consumed by the caption and makes it impossible for
+                // the modal to be closed in this region, see b/414521306.
+                // So by setting the spy feature the input can fall through to the windows below,
+                // but more precisely it allows the first motion event over a modal window to fall
+                // through and dismiss the modal, even when the caption touchable region is not
+                // being limited.
                 inputFeatures = inputFeatures or WindowManager.LayoutParams.INPUT_FEATURE_SPY
-            } else if (DesktopModeFlags.ENABLE_CAPTION_COMPAT_INSET_FORCE_CONSUMPTION.isTrue) {
+            } else {
                 if (shouldExcludeCaptionFromAppBounds) {
                     shouldSetAppBounds = true
                 } else {
@@ -456,15 +566,19 @@ constructor(
                     insetSourceFlags = insetSourceFlags or FLAG_FORCE_CONSUMING
                 }
             }
-            if (DesktopModeFlags.ENABLE_CAPTION_COMPAT_INSET_FORCE_CONSUMPTION_ALWAYS.isTrue) {
-                if (shouldExcludeCaptionFromAppBounds) {
-                    shouldSetAppBounds = true
-                } else {
-                    // Always force-consume the caption bar insets for maximum app compatibility,
-                    // including non-immersive apps that just don't handle caption insets properly.
-                    insetSourceFlags = insetSourceFlags or FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR
-                }
+            if (shouldExcludeCaptionFromAppBounds) {
+                shouldSetAppBounds = true
+            } else {
+                // Always force-consume the caption bar insets for maximum app compatibility,
+                // including non-immersive apps that just don't handle caption insets properly.
+                insetSourceFlags = insetSourceFlags or FLAG_FORCE_CONSUMING_OPAQUE_CAPTION_BAR
             }
+            inputFeatures =
+                inputFeatures or WindowManager.LayoutParams.INPUT_FEATURE_DISPLAY_TOPOLOGY_AWARE
+        } else if (isAppHandle) {
+            // Add input feature spy flag if caption is an app handle so that input is not stolen
+            // when motion event exits caption view.
+            inputFeatures = inputFeatures or INPUT_FEATURE_SPY
         }
 
         // The configuration used to layout the window decoration. A copy is made instead of using
@@ -474,38 +588,80 @@ constructor(
         // TODO: b/301119301 - consider moving the config data needed for diffs to relayout params
         // instead of using a whole Configuration as a parameter.
         val windowDecorConfig =
-            if (DesktopModeFlags.ENABLE_APP_HEADER_WITH_TASK_DENSITY.isTrue && isAppHeader) {
+            if (isAppHeader) {
                 // Should match the density of the task. The task may have had its density
                 // overridden
                 // to be different that SysUI's.
-                Configuration(taskInfo.configuration)
+                Configuration(targetTaskInfo.configuration)
             } else if (desktopConfig.useDesktopOverrideDensity) {
                 // The task has had its density overridden, but keep using the system's density to
                 // layout the header.
-                Configuration(context.resources.configuration)
+                val config =
+                    displayController
+                        .getDisplayContext(targetTaskInfo.displayId)
+                        ?.resources
+                        ?.configuration ?: targetTaskInfo.configuration
+                Configuration(config)
             } else {
-                Configuration(taskInfo.configuration)
+                Configuration(targetTaskInfo.configuration)
             }
 
         // Set opaque background for all freeform tasks to prevent freeform tasks below
         // from being visible if freeform task window above is translucent.
         // Otherwise if fluid resize is enabled, add a background to freeform tasks.
-        val shouldSetBackground = desktopConfig.shouldSetBackground(taskInfo)
+        val shouldSetBackground = desktopConfig.shouldSetBackground(targetTaskInfo)
+
+        val isCaptionVisible =
+            if (Flags.enableDelegateShouldShowCaptionToController()) {
+                // Caption visibility is delegated to the caption controller themselves
+                false
+            } else if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
+                shouldShowCaption(targetTaskInfo, captionType)
+            } else {
+                shouldShowCaption(targetTaskInfo, captionType, lockTaskChangeListener.isTaskLocked)
+            }
+
+        // Task outline (i.e. corner radius and shadows) should update when a task is in desktop
+        // windowing with non-fullscreen bounds
+        val shouldUpdateTaskSurfaceOutline = targetTaskInfo.isFreeform && !inFullImmersive
+
+        // Decoration container surface is needed if (1) caption should be attached to task or
+        // (2) task is drag resizable, requiring a DragResizeInputListener
+        val isDecorationSurfaceNeeded =
+            if (DesktopExperienceFlags.ENABLE_ADD_WINDOW_DECORATION_TO_ALL_TASKS.isTrue) {
+                captionType != CaptionController.CaptionType.NO_CAPTION ||
+                    targetTaskInfo.isDragResizable(inFullImmersive)
+            } else {
+                true
+            }
+
+        // If recents transition is running, app headers should not be updated to prevent incorrect
+        // color changes due to loss of global focus during transition animations.
+        val skipCaptionViewUpdate =
+            Flags.enableSkipAppHeaderViewUpdateDuringRecentsTransitions() &&
+                captionType == CaptionController.CaptionType.APP_HEADER &&
+                isRecentsTransitionRunning
+
+        // Force controllers to show caption when dragging
+        val forceCaptionShow = Flags.enableDelegateShouldShowCaptionToController() && isDragging
 
         return RelayoutParams(
-            runningTaskInfo = taskInfo,
+            runningTaskInfo = targetTaskInfo,
             captionType = captionType,
             inputFeatures = inputFeatures,
             isInsetSource = isInsetSource,
             insetSourceFlags = insetSourceFlags,
             displayExclusionRegion = Region.obtain(displayExclusionRegion),
-            shadowRadius = getShadowRadius(captionType, hasGlobalFocus),
-            cornerRadius = getCornerRadius(captionType, shouldIgnoreCornerRadius),
             shadowRadiusId = getShadowRadiusId(captionType, hasGlobalFocus),
-            cornerRadiusId = getCornerRadiusId(captionType, shouldIgnoreCornerRadius),
-            borderSettingsId = getBorderSettingsId(captionType, taskInfo, hasGlobalFocus),
+            cornerRadiusId =
+                getCornerRadiusId(
+                    captionType,
+                    targetTaskInfo.displayId,
+                    targetTaskInfo.configuration.windowConfiguration.bounds,
+                ),
+            borderSettingsId = getBorderSettingsId(captionType, targetTaskInfo, hasGlobalFocus),
             boxShadowSettingsIds = getShadowSettingsIds(captionType, hasGlobalFocus),
-            isCaptionVisible = shouldShowCaption(taskInfo, lockTaskChangeListener.isTaskLocked),
+            isCaptionVisible = isCaptionVisible,
             windowDecorConfig = windowDecorConfig,
             asyncViewHost = asyncViewHost,
             applyStartTransactionOnDraw = applyStartTransactionOnDraw,
@@ -513,8 +669,11 @@ constructor(
             hasGlobalFocus = hasGlobalFocus,
             shouldSetAppBounds = shouldSetAppBounds,
             shouldSetBackground = shouldSetBackground,
+            shouldUpdateTaskSurfaceOutline = shouldUpdateTaskSurfaceOutline,
             inSyncWithTransition = inSyncWithTransition,
-            forceReinflation = forceReinflation,
+            isDecorationSurfaceNeeded = isDecorationSurfaceNeeded,
+            shouldUpdateCaptionView = !skipCaptionViewUpdate,
+            shouldForceShowCaption = forceCaptionShow,
         )
     }
 
@@ -523,8 +682,8 @@ constructor(
         hasGlobalFocus: Boolean,
     ): IntArray? =
         if (
-            !DesktopExperienceFlags.ENABLE_FREEFORM_BOX_SHADOWS.isTrue ||
-                captionType != CaptionController.CaptionType.APP_HEADER ||
+            !DesktopExperienceFlags.ENABLE_FREEFORM_BOX_SHADOWS_V2.isTrue ||
+                !shouldDecorateBorders(captionType) ||
                 !desktopConfig.useWindowShadow(isFocusedWindow = hasGlobalFocus)
         ) {
             null
@@ -536,16 +695,16 @@ constructor(
 
     private fun getBorderSettingsId(
         captionType: CaptionController.CaptionType,
-        taskInfo: RunningTaskInfo,
+        targetTaskInfo: RunningTaskInfo,
         hasGlobalFocus: Boolean,
     ): Int =
         if (
-            !DesktopExperienceFlags.ENABLE_FREEFORM_BOX_SHADOWS.isTrue ||
-                captionType != CaptionController.CaptionType.APP_HEADER ||
+            !DesktopExperienceFlags.ENABLE_FREEFORM_BOX_SHADOWS_V2.isTrue ||
+                !shouldDecorateBorders(captionType) ||
                 !desktopConfig.useWindowShadow(isFocusedWindow = hasGlobalFocus)
         ) {
             ID_NULL
-        } else if (DecorThemeUtil(context).getAppTheme(taskInfo) == Theme.DARK) {
+        } else if (appTheme(targetTaskInfo) == Theme.DARK) {
             if (hasGlobalFocus) {
                 R.style.BorderSettingsFocusedDark
             } else {
@@ -560,11 +719,10 @@ constructor(
         captionType: CaptionController.CaptionType,
         hasGlobalFocus: Boolean,
     ): Int =
-        if (DesktopExperienceFlags.ENABLE_FREEFORM_BOX_SHADOWS.isTrue) {
+        if (DesktopExperienceFlags.ENABLE_FREEFORM_BOX_SHADOWS_V2.isTrue) {
             ID_NULL
         } else if (
-            !DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue ||
-                captionType != CaptionController.CaptionType.APP_HEADER ||
+            !shouldDecorateBorders(captionType) ||
                 !desktopConfig.useWindowShadow(isFocusedWindow = hasGlobalFocus)
         ) {
             ID_NULL
@@ -574,91 +732,164 @@ constructor(
             R.dimen.freeform_decor_shadow_unfocused_thickness
         }
 
-    @Deprecated("")
-    private fun getShadowRadius(
-        captionType: CaptionController.CaptionType,
-        hasGlobalFocus: Boolean,
-    ): Int =
-        if (DesktopExperienceFlags.ENABLE_FREEFORM_BOX_SHADOWS.isTrue) {
-            INVALID_SHADOW_RADIUS
-        } else if (
-            DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue ||
-                captionType != CaptionController.CaptionType.APP_HEADER ||
-                !desktopConfig.useWindowShadow(isFocusedWindow = hasGlobalFocus)
-        ) {
-            INVALID_SHADOW_RADIUS
-        } else if (hasGlobalFocus) {
-            context.resources.getDimensionPixelSize(R.dimen.freeform_decor_shadow_focused_thickness)
-        } else {
-            context.resources.getDimensionPixelSize(
-                R.dimen.freeform_decor_shadow_unfocused_thickness
-            )
-        }
-
-    @Deprecated("")
-    private fun getCornerRadius(
-        captionType: CaptionController.CaptionType,
-        shouldIgnoreCornerRadius: Boolean,
-    ): Int =
-        if (
-            captionType != CaptionController.CaptionType.APP_HEADER ||
-                DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue ||
-                !desktopConfig.useRoundedCorners ||
-                shouldIgnoreCornerRadius
-        ) {
-            INVALID_CORNER_RADIUS
-        } else {
-            context.resources.getDimensionPixelSize(
-                com.android.wm.shell.shared.R.dimen.desktop_windowing_freeform_rounded_corner_radius
-            )
-        }
-
     private fun getCornerRadiusId(
         captionType: CaptionController.CaptionType,
-        shouldIgnoreCornerRadius: Boolean,
-    ): Int =
-        if (
-            captionType != CaptionController.CaptionType.APP_HEADER ||
-                !DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue ||
-                !desktopConfig.useRoundedCorners ||
-                shouldIgnoreCornerRadius
-        ) {
-            ID_NULL
-        } else {
-            com.android.wm.shell.shared.R.dimen.desktop_windowing_freeform_rounded_corner_radius
+        displayId: Int,
+        taskBounds: Rect,
+    ): Int {
+        if (!desktopConfig.useRoundedCorners || isRecentsTransitionRunning) {
+            return ID_NULL
         }
 
-    private fun shouldShowCaption(taskInfo: RunningTaskInfo, isTaskLocked: Boolean): Boolean {
+        if (!shouldDecorateBorders(captionType) || inFullImmersive) {
+            return com.android.wm.shell.shared.R.dimen.desktop_windowing_zero_rounded_corner_radius
+        }
+
+        val displayLayout = displayController.getDisplayLayout(displayId)
+        if (
+            Flags.enableRectMaximizedWindows() &&
+                areTaskBoundsStableBounds(taskBounds, displayLayout)
+        ) {
+            return com.android.wm.shell.shared.R.dimen.desktop_windowing_zero_rounded_corner_radius
+        }
+
+        return com.android.wm.shell.shared.R.dimen.desktop_windowing_freeform_rounded_corner_radius
+    }
+
+    private fun shouldDecorateBorders(captionType: CaptionController.CaptionType) =
+        when (captionType) {
+            CaptionController.CaptionType.APP_HEADER,
+            CaptionController.CaptionType.APP_PINNED -> true
+            else -> false
+        }
+
+    override fun onStatusBarHoverChanged(hovered: Boolean, x: Float, y: Float) {
+        if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
+            (captionController as? FullscreenHeaderController)?.onStatusBarHoverChanged()
+        }
+    }
+
+    override fun onCaptionHoveredChanged() {
+        if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
+            (captionController as? FullscreenHeaderController)?.onCaptionHoverChanged()
+        }
+    }
+
+    override fun onSwipeFromTop() {
+        if (!Flags.enableSwipeDownToShowFullscreenHeader()) {
+            return
+        }
+        if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
+            (captionController as? FullscreenHeaderController)?.onSwipeFromTop()
+        }
+    }
+
+    private fun shouldShowCaption(
+        targetTaskInfo: RunningTaskInfo,
+        captionType: CaptionController.CaptionType,
+    ) =
+        when {
+            captionType == CaptionController.CaptionType.NO_CAPTION -> {
+                // If caption is not created for this task, return false
+                false
+            }
+            captionType == CaptionController.CaptionType.APP_HANDLE &&
+                shouldHideAppHandleInSplitPortrait(
+                    splitScreenController,
+                    targetTaskInfo.taskId,
+                    displayController
+                        .getDisplayContext(targetTaskInfo.displayId)
+                        ?.resources
+                        ?.configuration,
+                    context?.resources,
+                ) -> {
+                false
+            }
+            isDragging -> {
+                // If task is being dragged by caption, force caption to show to prevent loss of
+                // drag
+                // input
+                true
+            }
+            captionType == CaptionController.CaptionType.FULLSCREEN_HEADER -> {
+                (captionController as? FullscreenHeaderController)?.shouldShowCaption()
+                    ?: statusBarHoverResolver(targetTaskInfo.displayId)
+            }
+            isStatusBarVisible -> {
+                // Always show the caption when status bar is visible, regardless of the mode
+                true
+            }
+            inFullImmersive || targetTaskInfo.isFullscreen -> {
+                // The status bar is not visible, so fullscreen windows, whether due to a task being
+                // in
+                // WINDOWING_MODE_FULLSCREEN or full-immersive, should follow the status bar
+                false
+            }
+            targetTaskInfo.isFreeform -> {
+                // Caption should always be visible in freeform mode.
+                //  TODO: b/447166117 - Investigate how it's possible for the status bar visibility
+                // to
+                //   be false while a freeform window is open if the status bar is always
+                //   forcibly-shown. It may be that the InsetsState (from which
+                // |mIsStatusBarVisible|
+                //   is set) still contains an invisible insets source in immersive cases even if
+                // the
+                //   status bar is shown?
+                true
+            }
+            else -> {
+                // Return true by default
+                true
+            }
+        }
+
+    @Deprecated("Use shouldShowCaption(taskInfo)")
+    private fun shouldShowCaption(
+        targetTaskInfo: RunningTaskInfo,
+        captionType: CaptionController.CaptionType,
+        isTaskLocked: Boolean,
+    ): Boolean {
         var showCaption: Boolean
-        if (DesktopModeFlags.ENABLE_DESKTOP_IMMERSIVE_DRAG_BUGFIX.isTrue && isDragging) {
+        if (isDragging) {
             // If the task is being dragged, the caption should not be hidden so that it continues
             // receiving input
             showCaption = true
-        } else if (DesktopModeFlags.ENABLE_FULLY_IMMERSIVE_IN_DESKTOP.isTrue && inFullImmersive) {
+        } else if (
+            captionType == CaptionController.CaptionType.APP_HANDLE &&
+                shouldHideAppHandleInSplitPortrait(
+                    splitScreenController,
+                    targetTaskInfo.taskId,
+                    displayController
+                        .getDisplayContext(targetTaskInfo.displayId)
+                        ?.resources
+                        ?.configuration,
+                    context?.resources,
+                )
+        ) {
+            showCaption = false
+        } else if (captionType == CaptionController.CaptionType.FULLSCREEN_HEADER) {
+            showCaption =
+                (captionController as? FullscreenHeaderController)?.shouldShowCaption()
+                    ?: statusBarHoverResolver(targetTaskInfo.displayId)
+        } else if (inFullImmersive) {
             showCaption = isStatusBarVisible && !isKeyguardVisibleAndOccluded
 
-            if (
-                DesktopExperienceFlags.ENABLE_DESKTOP_WINDOWING_ENTERPRISE_BUGFIX.isTrue() &&
-                    !taskInfo.isFreeform
-            ) {
+            if (!targetTaskInfo.isFreeform) {
                 showCaption = showCaption && !isTaskLocked
             }
         } else {
             // Caption should always be visible in freeform mode. When not in freeform,
             // align with the status bar except when showing over keyguard (where it should not
             // shown).
-            //  TODO: b/356405803 - Investigate how it's possible for the status bar visibility to
+            //  TODO: b/447166117 - Investigate how it's possible for the status bar visibility to
             //   be false while a freeform window is open if the status bar is always
             //   forcibly-shown. It may be that the InsetsState (from which |mIsStatusBarVisible|
             //   is set) still contains an invisible insets source in immersive cases even if the
             //   status bar is shown?
             showCaption =
-                taskInfo.isFreeform || (isStatusBarVisible && !isKeyguardVisibleAndOccluded)
+                targetTaskInfo.isFreeform || (isStatusBarVisible && !isKeyguardVisibleAndOccluded)
 
-            if (
-                DesktopExperienceFlags.ENABLE_DESKTOP_WINDOWING_ENTERPRISE_BUGFIX.isTrue() &&
-                    !taskInfo.isFreeform
-            ) {
+            if (!targetTaskInfo.isFreeform) {
                 showCaption = showCaption && !isTaskLocked
             }
         }
@@ -666,17 +897,21 @@ constructor(
         return showCaption
     }
 
-    private fun updateDragResizeListenerIfNeeded(containerSurface: SurfaceControl) {
+    private fun updateDragResizeListenerIfNeeded(
+        decorationContainerSurface: SurfaceControl,
+        prevContainerSurface: SurfaceControl?,
+    ) {
         val taskPositionChanged = !taskInfo.positionInParent.equals(taskPositionInParent)
         if (!taskInfo.isDragResizable(inFullImmersive)) {
+            closeDragResizeListener()
             if (taskPositionChanged) {
                 // We still want to track caption bar's exclusion region on a non-resizeable task.
                 updateExclusionRegion()
             }
-            closeDragResizeListener()
             return
         }
-        updateDragResizeListener(containerSurface) { geometryChanged ->
+        updateDragResizeListener(decorationContainerSurface, prevContainerSurface) { geometryChanged
+            ->
             if (geometryChanged || taskPositionChanged) {
                 updateExclusionRegion()
             }
@@ -684,50 +919,35 @@ constructor(
     }
 
     private fun updateDragResizeListener(
-        containerSurface: SurfaceControl,
+        decorationContainerSurface: SurfaceControl,
+        prevContainerSurface: SurfaceControl?,
         onUpdateFinished: (Boolean) -> Unit,
     ) {
-        val containerSurfaceChanged = containerSurface != decorationContainerSurface
+        val containerSurfaceChanged = prevContainerSurface != decorationContainerSurface
         if (containerSurfaceChanged) {
             closeDragResizeListener()
         }
         val listener =
             dragResizeListener
                 ?: DragResizeInputListener(
-                    context,
+                    decorWindowContext,
                     WindowManagerGlobal.getWindowSession(),
                     mainExecutor,
-                    if (DesktopModeFlags.ENABLE_DRAG_RESIZE_SET_UP_IN_BG_THREAD.isTrue) {
-                        bgExecutor
-                    } else {
-                        mainExecutor
-                    },
-                    taskInfo,
+                    bgExecutor,
                     handler,
                     choreographer,
                     checkNotNull(display?.displayId) { "expected non-null display" },
                     decorationContainerSurface,
                     dragPositioningCallback,
                     surfaceControlBuilderSupplier,
-                    surfaceControlTransactionSupplier,
-                    displayController,
-                    desktopModeEventLogger,
-                )
+                ) {
+                    captionController?.injectMotionEvent(it)
+                }
         val touchSlop = ViewConfiguration.get(decorWindowContext).scaledTouchSlop
         val res = decorWindowContext.resources
-        val shouldIgnoreCornerRadius =
-            isRecentsTransitionRunning &&
-                DesktopModeFlags.ENABLE_DESKTOP_RECENTS_TRANSITIONS_CORNERS_BUGFIX.isTrue
         val newGeometry =
             DragResizeWindowGeometry(
-                if (DesktopExperienceFlags.ENABLE_DYNAMIC_RADIUS_COMPUTATION_BUGFIX.isTrue) {
-                    context.resources.getDimensionPixelSize(
-                        getCornerRadiusId(captionType, shouldIgnoreCornerRadius),
-                        defaultValue = 0,
-                    )
-                } else {
-                    getCornerRadius(captionType, shouldIgnoreCornerRadius)
-                },
+                getCornerRadius(),
                 Size(taskWidth, taskHeight),
                 getResizeEdgeHandleSize(res),
                 getResizeHandleEdgeInset(res),
@@ -739,6 +959,38 @@ constructor(
             onUpdateFinished.invoke(listener.setGeometry(newGeometry, touchSlop))
         }
         dragResizeListener = listener
+    }
+
+    /**
+     * Sets the latest target corner radius to the given transaction. If [taskBounds] is given,
+     * update the target corner radius according to [taskBounds] and [displayId] before sets the
+     * given transaction. If [cornerRadius] is given, update the target corner radius to it before
+     * sets the given transaction.
+     */
+    fun commitTaskCornerRadius(
+        t: SurfaceControl.Transaction,
+        onlyCommitWhenChanged: Boolean,
+        displayId: Int? = null,
+        taskBounds: Rect? = null,
+        cornerRadius: Float? = null,
+    ) =
+        if (taskBounds == null) {
+            super.commitTaskCornerRadius(t, onlyCommitWhenChanged, cornerRadius = cornerRadius)
+        } else {
+            super.commitTaskCornerRadius(
+                t,
+                onlyCommitWhenChanged,
+                cornerRadius = getCornerRadius(displayId, taskBounds).toFloat(),
+            )
+        }
+
+    private fun getCornerRadius(displayId: Int? = null, taskBounds: Rect? = null): Int {
+        val curDisplayId = displayId ?: taskInfo.displayId
+        val curTaskBounds = taskBounds ?: taskInfo.configuration.windowConfiguration.bounds
+        return decorWindowContext.resources.getDimensionPixelSize(
+            getCornerRadiusId(captionType, curDisplayId, curTaskBounds),
+            defaultValue = 0,
+        )
     }
 
     /**
@@ -759,12 +1011,7 @@ constructor(
      * this task.
      */
     private fun getGlobalExclusionRegion(): Region {
-        val exclusionRegion =
-            if (taskInfo.isDragResizable(inFullImmersive)) {
-                dragResizeListener?.cornersRegion ?: Region()
-            } else {
-                Region()
-            }
+        val exclusionRegion = dragResizeListener?.cornersRegion ?: Region()
         if (inFullImmersive) {
             // Task can't be moved in full immersive, so skip excluding the caption region.
             return exclusionRegion
@@ -802,13 +1049,14 @@ constructor(
         val veil =
             resizeVeil
                 ?: ResizeVeil(
-                    context = context,
+                    context = decorWindowContext,
                     displayController = displayController,
                     taskResourceLoader = taskResourceLoader,
                     mainDispatcher = mainDispatcher,
-                    mainScope = mainScope,
+                    mainImmediateScope = mainImmediateScope,
                     parentSurface = taskSurface,
                     surfaceControlTransactionSupplier = surfaceControlTransactionSupplier,
+                    decorThemeUtilFactory = decorThemeUtilFactory,
                     taskInfo = taskInfo,
                 )
         resizeVeil = veil
@@ -866,7 +1114,7 @@ constructor(
 
     /** Checks if touch event occurred in caption's customizable region. */
     fun checkTouchEventInCustomizableRegion(e: MotionEvent): Boolean =
-        (captionController as? AppHandleController)?.checkTouchEventInCustomizableRegion(e) ?: false
+        captionController?.checkTouchEventInCustomizableRegion(e) ?: false
 
     /** Adds inset for caption if one exists. */
     fun addCaptionInset(wct: WindowContainerTransaction) {
@@ -874,23 +1122,74 @@ constructor(
     }
 
     /**
-     * Announces that the app window is now being focused for accessibility. This is used after a
-     * window is minimized/closed, and a new app window gains focus.
-     */
-    fun a11yAnnounceNewFocusedWindow() {
-        (captionController as? AppHeaderController)?.a11yAnnounceFocused()
-    }
-
-    /**
      * Request direct a11y focus on the maximize button. This is used after a maximize/restore to
      * ensure that focus always goes back to the button.
      */
     fun a11yFocusMaximizeButton() {
-        (captionController as? AppHeaderController)?.a11yFocusMaximizeButton()
+        when (captionController) {
+            is AppHeaderController ->
+                (captionController as AppHeaderController).a11yFocusMaximizeButton()
+            is FullscreenHeaderController ->
+                (captionController as FullscreenHeaderController).a11yFocusExitFullscreenButton()
+        }
+    }
+
+    private fun createOpenByDefaultFirstRunPrompt() {
+        if (isOpenByDefaultFirstRunPromptActive) return
+        openByDefaultFirstRunPrompt =
+            OpenByDefaultFirstRunPrompt(
+                decorWindowContext,
+                userContext,
+                transitions,
+                taskInfo,
+                taskSurface,
+                displayController,
+                taskResourceLoader,
+                surfaceControlTransactionSupplier,
+                mainScope,
+                object : DialogLifecycleListener {
+                    override fun onDialogDismissed() {
+                        openByDefaultFirstRunPrompt = null
+                    }
+
+                    override fun onDialogCreated() {
+                        appToWebRepository.onFirstRunPromptShown(taskInfo)
+                    }
+                },
+                { appToWebRepository.onFirstRunPromptAcked(taskInfo) },
+                {
+                    mainScope.launch {
+                        val intent =
+                            appToWebRepository.getAppToWebIntent(taskInfo, isBrowserApp = false)
+                                ?: return@launch
+                        windowDecorationActions.onSwitchToBrowser(taskInfo, intent)
+                    }
+                },
+            )
+    }
+
+    private fun updateOpenByDefaultFirstRunPromptIfNeeded(
+        configChanged: Boolean,
+        targetTaskInfo: RunningTaskInfo,
+    ) {
+        if (configChanged && isOpenByDefaultFirstRunPromptActive) {
+            // Config changed, so destroy the old dialog and create a new one.
+            // The new one will inflate with the correct resources.
+            openByDefaultFirstRunPrompt?.dismiss()
+            createOpenByDefaultFirstRunPrompt()
+        } else {
+            // No config change, just relayout the existing dialog for size/position changes.
+            openByDefaultFirstRunPrompt?.relayout(targetTaskInfo)
+        }
+
+        if (appToWebRepository.shouldShowFirstRunPrompt(targetTaskInfo)) {
+            createOpenByDefaultFirstRunPrompt()
+        }
     }
 
     /** Closes the window decoration. */
     override fun close() {
+        openByDefaultFirstRunPrompt?.dismiss()
         taskResourceLoader.onWindowDecorClosed(taskInfo)
         closeDragResizeListener()
         disposeResizeVeil()
@@ -904,38 +1203,41 @@ constructor(
         when (captionType) {
             CaptionController.CaptionType.APP_HEADER -> {
                 AppHeaderController(
-                    taskInfo,
-                    windowDecorViewHostSupplier,
-                    context,
-                    userContext,
-                    displayController,
-                    taskResourceLoader,
-                    splitScreenController,
-                    desktopUserRepositories,
-                    transitions,
-                    taskSurface,
-                    checkNotNull(decorationContainerSurface) {
-                        "Expected non-null decoration container surface"
-                    },
-                    handler,
-                    mainExecutor,
-                    mainDispatcher,
-                    mainScope,
-                    bgExecutor,
-                    syncQueue,
-                    rootTaskDisplayAreaOrganizer,
-                    windowManagerWrapper,
-                    multiInstanceHelper,
-                    windowDecorCaptionRepository,
-                    desktopModeUiEventLogger,
-                    desktopState,
-                    windowDecorationActions,
-                    decorWindowContext,
-                    onTouchListener,
-                    onClickListener,
-                    onLongClickListener,
-                    onGenericMotionListener,
-                    appToWebRepository,
+                    taskInfo = taskInfo,
+                    windowDecorViewHostSupplier = windowDecorViewHostSupplier,
+                    userContext = userContext,
+                    displayController = displayController,
+                    taskResourceLoader = taskResourceLoader,
+                    splitScreenController = splitScreenController,
+                    desktopUserRepositories = desktopUserRepositories,
+                    transitions = transitions,
+                    taskSurface = taskSurface,
+                    decorationSurface =
+                        checkNotNull(decorationContainerSurface) {
+                            "Expected non-null decoration container surface"
+                        },
+                    taskOrganizer = taskOrganizer,
+                    mainHandler = handler,
+                    mainDispatcher = mainDispatcher,
+                    mainScope = mainScope,
+                    mainScopeImmediate = mainImmediateScope,
+                    bgScope = bgScope,
+                    syncQueue = syncQueue,
+                    rootTaskDisplayAreaOrganizer = rootTaskDisplayAreaOrganizer,
+                    windowManagerWrapper = getOrCreateWindowManagerWrapper(),
+                    multiInstanceHelper = multiInstanceHelper,
+                    windowDecorCaptionRepository = windowDecorCaptionRepository,
+                    desktopModeUiEventLogger = desktopModeUiEventLogger,
+                    desktopState = desktopState,
+                    windowDecorationActions = windowDecorationActions,
+                    decorWindowContext = decorWindowContext,
+                    gestureInterceptor = gestureInterceptor,
+                    onLongClickListener = onLongClickListener,
+                    onCaptionGenericMotionListener = onGenericMotionListener,
+                    appToWebRepository = appToWebRepository,
+                    focusTransitionObserver = focusTransitionObserver,
+                    appHeaderViewHolderFactory = appHeaderViewHolderFactory,
+                    decorThemeUtilFactory = decorThemeUtilFactory,
                 )
             }
 
@@ -943,13 +1245,11 @@ constructor(
                 AppHandleController(
                     taskInfo,
                     windowDecorViewHostSupplier,
-                    context,
                     userContext,
                     transitions,
                     displayController,
                     taskResourceLoader,
                     splitScreenController,
-                    desktopUserRepositories,
                     taskOrganizer,
                     taskSurface,
                     checkNotNull(decorationContainerSurface) {
@@ -958,16 +1258,89 @@ constructor(
                     handler,
                     mainDispatcher,
                     mainScope,
-                    windowManagerWrapper,
+                    mainImmediateScope,
+                    bgScope,
+                    getOrCreateWindowManagerWrapper(),
                     multiInstanceHelper,
                     windowDecorCaptionRepository,
                     desktopModeUiEventLogger,
                     desktopState,
                     windowDecorationActions,
                     decorWindowContext,
-                    onTouchListener,
-                    onClickListener,
+                    gestureInterceptor,
                     appToWebRepository,
+                    recentsTransitionStateListener,
+                    focusTransitionObserver,
+                    pinnedLayerController,
+                    desktopTasksController,
+                    { isStatusBarVisible },
+                    lockTaskChangeListener,
+                    { isKeyguardVisibleAndOccluded },
+                    decorThemeUtilFactory,
+                )
+            }
+
+            CaptionController.CaptionType.APP_PINNED -> {
+                AppPinnedController(
+                    taskInfo,
+                    windowDecorViewHostSupplier,
+                    decorWindowContext,
+                    displayController,
+                    onTouchListener = gestureInterceptor,
+                    onGenericMotionEventListener = onGenericMotionListener,
+                    gestureInterceptor,
+                    windowDecorationActions,
+                    taskResourceLoader,
+                    taskOrganizer,
+                    mainScope,
+                    mainImmediateScope,
+                    bgScope,
+                    decorThemeUtilFactory,
+                )
+            }
+
+            CaptionController.CaptionType.FULLSCREEN_HEADER -> {
+                FullscreenHeaderController(
+                    taskInfo = taskInfo,
+                    windowDecorViewHostSupplier = windowDecorViewHostSupplier,
+                    userContext = userContext,
+                    displayController = displayController,
+                    taskResourceLoader = taskResourceLoader,
+                    splitScreenController = splitScreenController,
+                    desktopUserRepositories = desktopUserRepositories,
+                    transitions = transitions,
+                    taskSurface = taskSurface,
+                    decorationSurface =
+                        checkNotNull(decorationContainerSurface) {
+                            "Expected non-null decoration container surface"
+                        },
+                    taskOrganizer = taskOrganizer,
+                    mainHandler = handler,
+                    mainDispatcher = mainDispatcher,
+                    mainScope = mainScope,
+                    mainScopeImmediate = mainImmediateScope,
+                    bgScope = bgScope,
+                    syncQueue = syncQueue,
+                    rootTaskDisplayAreaOrganizer = rootTaskDisplayAreaOrganizer,
+                    windowManagerWrapper = getOrCreateWindowManagerWrapper(),
+                    multiInstanceHelper = multiInstanceHelper,
+                    windowDecorCaptionRepository = windowDecorCaptionRepository,
+                    desktopModeUiEventLogger = desktopModeUiEventLogger,
+                    desktopState = desktopState,
+                    windowDecorationActions = windowDecorationActions,
+                    decorWindowContext = decorWindowContext,
+                    gestureInterceptor = gestureInterceptor,
+                    onLongClickListener = onLongClickListener,
+                    onCaptionGenericMotionListener = onGenericMotionListener,
+                    appToWebRepository = appToWebRepository,
+                    focusTransitionObserver = focusTransitionObserver,
+                    statusBarHoverResolver = statusBarHoverResolver,
+                    onCaptionVisibilityChangedListener = {
+                        relayout(taskInfo, hasGlobalFocus, exclusionRegion)
+                    },
+                    initialShowCaption = statusBarHoverResolver(taskInfo.displayId),
+                    fullscreenHeaderViewHolderFactory = fullscreenHeaderViewHolderFactory,
+                    decorThemeUtilFactory = decorThemeUtilFactory,
                 )
             }
 

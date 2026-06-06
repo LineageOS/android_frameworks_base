@@ -16,6 +16,7 @@
 
 package android.service.wearable;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -27,8 +28,6 @@ import java.util.function.Consumer;
 
 /**
  * An interface to request wearable sensing data.
- *
- * @hide
  */
 @SystemApi
 public interface WearableSensingDataRequester {
@@ -57,7 +56,7 @@ public interface WearableSensingDataRequester {
      */
     int STATUS_TOO_FREQUENT = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(
             prefix = {"STATUS_"},
             value = {

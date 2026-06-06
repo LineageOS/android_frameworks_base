@@ -17,6 +17,7 @@
 package android.service.controls.actions;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -52,9 +53,7 @@ public abstract class ControlAction {
     private static final String KEY_TEMPLATE_ID = "key_template_id";
     private static final String KEY_CHALLENGE_VALUE = "key_challenge_value";
 
-    /**
-     * @hide
-     */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             TYPE_ERROR,
@@ -67,8 +66,8 @@ public abstract class ControlAction {
 
     /**
      * Object returned when there is an unparcelling error.
-     * @hide
      */
+    @Hide
     public static final @NonNull ControlAction ERROR_ACTION = new ControlAction() {
         @Override
         public int getActionType() {
@@ -106,9 +105,8 @@ public abstract class ControlAction {
         return (response >= 0 && response < NUM_RESPONSE_TYPES);
     }
     private static final int NUM_RESPONSE_TYPES = 6;
-    /**
-     * @hide
-     */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
             RESPONSE_UNKNOWN,
@@ -166,18 +164,14 @@ public abstract class ControlAction {
         mChallengeValue = null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     ControlAction(@NonNull String templateId, @Nullable String challengeValue) {
         Preconditions.checkNotNull(templateId);
         mTemplateId = templateId;
         mChallengeValue = challengeValue;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     ControlAction(Bundle b) {
         mTemplateId = b.getString(KEY_TEMPLATE_ID);
         mChallengeValue = b.getString(KEY_CHALLENGE_VALUE);
@@ -205,8 +199,8 @@ public abstract class ControlAction {
      * Implementations in subclasses should populate the {@link Bundle} returned by
      * {@link ControlAction}.
      * @return a {@link Bundle} containing the data that represents this object.
-     * @hide
      */
+    @Hide
     @CallSuper
     @NonNull
     Bundle getDataBundle() {
@@ -220,8 +214,8 @@ public abstract class ControlAction {
     /**
      * @param bundle
      * @return
-     * @hide
      */
+    @Hide
     @NonNull
     static ControlAction createActionFromBundle(@NonNull Bundle bundle) {
         if (bundle == null) {

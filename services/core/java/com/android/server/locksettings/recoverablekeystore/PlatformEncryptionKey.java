@@ -16,6 +16,8 @@
 
 package com.android.server.locksettings.recoverablekeystore;
 
+import android.annotation.Hide;
+
 import javax.crypto.SecretKey;
 
 /**
@@ -27,9 +29,8 @@ import javax.crypto.SecretKey;
  *
  * <p>One current platform key exists per profile on the device. (As each must be tied to a
  * different user's lock screen.)
- *
- * @hide
  */
+@Hide
 public class PlatformEncryptionKey {
 
     private final int mGenerationId;

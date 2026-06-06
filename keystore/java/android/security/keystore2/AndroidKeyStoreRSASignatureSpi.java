@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.security.keymint.KeyParameter;
 import android.security.keymaster.KeymasterDefs;
@@ -27,20 +28,13 @@ import java.util.List;
 
 /**
  * Base class for {@link SignatureSpi} providing Android KeyStore backed RSA signatures.
- *
- * @hide
  */
+@Hide
 abstract class AndroidKeyStoreRSASignatureSpi extends AndroidKeyStoreSignatureSpiBase {
 
     abstract static class PKCS1Padding extends AndroidKeyStoreRSASignatureSpi {
         PKCS1Padding(int keymasterDigest) {
             super(keymasterDigest, KeymasterDefs.KM_PAD_RSA_PKCS1_1_5_SIGN);
-        }
-
-        @Override
-        protected final int getAdditionalEntropyAmountForSign() {
-            // No entropy required for this deterministic signature scheme.
-            return 0;
         }
     }
 
@@ -115,15 +109,8 @@ abstract class AndroidKeyStoreRSASignatureSpi extends AndroidKeyStoreSignatureSp
     }
 
     abstract static class PSSPadding extends AndroidKeyStoreRSASignatureSpi {
-        private static final int SALT_LENGTH_BYTES = 20;
-
         PSSPadding(int keymasterDigest) {
             super(keymasterDigest, KeymasterDefs.KM_PAD_RSA_PSS);
-        }
-
-        @Override
-        protected final int getAdditionalEntropyAmountForSign() {
-            return SALT_LENGTH_BYTES;
         }
     }
 
@@ -206,6 +193,7 @@ abstract class AndroidKeyStoreRSASignatureSpi extends AndroidKeyStoreSignatureSp
 
     @Override
     protected final void addAlgorithmSpecificParametersToBegin(
+            @NonNull AndroidKeyStoreKey key,
             @NonNull List<KeyParameter> parameters) {
         parameters.add(KeyStore2ParameterUtils.makeEnum(
                 KeymasterDefs.KM_TAG_ALGORITHM, KeymasterDefs.KM_ALGORITHM_RSA

@@ -16,6 +16,7 @@
 
 package android.hardware.soundtrigger;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -29,8 +30,6 @@ import java.util.Set;
 
 /**
  * A Voice Keyphrase metadata read from the enrollment application.
- *
- * @hide
  */
 @TestApi
 @DataClass(
@@ -165,7 +164,7 @@ public final class KeyphraseMetadata implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ KeyphraseMetadata(@NonNull android.os.Parcel in) {

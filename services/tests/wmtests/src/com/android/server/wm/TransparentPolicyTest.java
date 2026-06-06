@@ -18,18 +18,26 @@ package com.android.server.wm;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM;
 import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
+import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
 import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
 import static android.view.Surface.ROTATION_0;
 import static android.view.Surface.ROTATION_90;
 
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.spyOn;
 
+import static org.junit.Assert.*;
 import static org.mockito.Mockito.clearInvocations;
 
+import android.graphics.Rect;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 
 import androidx.annotation.NonNull;
+
+import com.android.window.flags.Flags;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -168,6 +176,62 @@ public class TransparentPolicyTest extends WindowTestsBase {
                     a.checkTopActivityAspectRatios(/* minAspectRatio */ 1.2f,
                             /* maxAspectRatio */ 1.5f);
                 });
+            });
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TRANSPARENT_POLICY_REACHABILITY_POSITION)
+    public void testApplyStrategyToTranslucentActivities_reachabilityPosition() {
+        runTestScenario((robot) -> {
+            robot.transparentActivity((ta) -> {
+                ta.applyOnActivity((a) -> {
+                    a.configureTopActivity(/* minAspect */ 1.2f, /* maxAspect */ 1.5f,
+                            SCREEN_ORIENTATION_PORTRAIT, /* isUnresizable */ true);
+                    a.setIgnoreOrientationRequest(true);
+                    // Set reachability to right
+                    a.applyToTopActivity((topActivity) -> {
+                        topActivity.mWmService.mAppCompatConfiguration
+                                .setLetterboxHorizontalPositionMultiplier(1.0f);
+                    });
+                    a.launchActivity(/* minAspect */ 1.1f, /* maxAspect */ 3f,
+                            SCREEN_ORIENTATION_LANDSCAPE, /* transparent */true,
+                            /* withComponent */ false, /* addToTask */true);
+                });
+                ta.checkTopActivityTransparentPolicyStateIsRunning(/* running */ true);
+                // Verify that the transparent activity has the same bounds as the opaque one
+                ta.checkTopActivityHasInheritedBoundsFrom(/* fromTop */ 1);
+            });
+        });
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TRANSPARENT_POLICY_REACHABILITY_POSITION)
+    public void testApplyStrategyToTranslucentActivities_splitScreenScale() {
+        runTestScenario((robot) -> {
+            robot.transparentActivity((ta) -> {
+                ta.applyOnActivity((a) -> {
+                    a.setIgnoreOrientationRequest(true);
+                    a.configureUnresizableTopActivity(SCREEN_ORIENTATION_PORTRAIT);
+                    // Put activity in size compat mode by rotating
+                    a.rotateDisplayForTopActivity(ROTATION_90);
+                    a.checkTopActivityInSizeCompatMode(/* inScm */ true);
+
+                    // Put task in split screen (multi-window)
+                    a.setTaskWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+
+                    // Explicitly mock opaque scale to ensure distinct inherited value
+                    a.setTopActivityCompatScale(0.5f);
+
+                    // Launch transparent activity
+                    a.launchActivity(/* minAspect */ 1.1f, /* maxAspect */ 3f,
+                            SCREEN_ORIENTATION_UNSPECIFIED, /* transparent */true,
+                            /* withComponent */ false, /* addToTask */true);
+                });
+                ta.checkTopActivityTransparentPolicyStateIsRunning(/* running */ true);
+
+                // Verify that the transparent activity inherited the scale from the opaque one
+                ta.checkTopActivityCompatScale(0.5f);
             });
         });
     }
@@ -337,6 +401,101 @@ public class TransparentPolicyTest extends WindowTestsBase {
         }, /* displayWidth */ 2800,  /* displayHeight */ 1400);
     }
 
+
+    @Test
+    @EnableFlags(Flags.FLAG_TRANSPARENT_POLICY_REACHABILITY_POSITION)
+    public void testApplyStrategyToTranslucentActivities_splitScreenPosition() {
+        runTestScenario((robot) -> {
+            robot.transparentActivity((ta) -> {
+                ta.applyOnActivity((a) -> {
+                    a.setIgnoreOrientationRequest(true);
+                    a.configureUnresizableTopActivity(SCREEN_ORIENTATION_PORTRAIT);
+
+                    // Put task in split screen (multi-window)
+                    a.setTaskWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+
+                    // Launch transparent activity
+                    a.launchActivity(/* minAspect */ 1.1f, /* maxAspect */ 3f,
+                            SCREEN_ORIENTATION_UNSPECIFIED, /* transparent */true,
+                            /* withComponent */ false, /* addToTask */true);
+                });
+                ta.checkTopActivityTransparentPolicyStateIsRunning(/* running */ true);
+
+                // Verify that the transparent activity has the same bounds as the opaque one
+                ta.checkTopActivityHasInheritedBoundsFrom(/* fromTop */ 1);
+            });
+        });
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TRANSPARENT_POLICY_REACHABILITY_POSITION)
+    public void testApplyStrategyToTranslucentActivities_splitScreenScale_flagDisabled() {
+        runTestScenario((robot) -> {
+            robot.transparentActivity((ta) -> {
+                ta.applyOnActivity((a) -> {
+                    a.setIgnoreOrientationRequest(true);
+                    a.configureUnresizableTopActivity(SCREEN_ORIENTATION_PORTRAIT);
+                    // Rotate to put in SCM
+                    a.rotateDisplayForTopActivity(ROTATION_90);
+                    a.checkTopActivityInSizeCompatMode(/* inScm */ true);
+
+                    // Put task in split screen
+                    a.setTaskWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+
+                    // Explicitly mock opaque scale to ensure distinct inherited value
+                    a.setTopActivityCompatScale(0.5f);
+
+                    // Launch transparent activity
+                    a.launchActivity(/* minAspect */ 1.1f, /* maxAspect */ 3f,
+                            SCREEN_ORIENTATION_UNSPECIFIED, /* transparent */true,
+                            /* withComponent */ false, /* addToTask */true);
+                });
+                // Although the policy starts late when the flag is disabled, onParentChanged is
+                // synchronous so it is running by the time launch returns. However, because the
+                // listener attachment completes after the propagation passes, scale inheritance is
+                // successfully skipped on the launch frame.
+                ta.checkTopActivityTransparentPolicyStateIsRunning(/* running */ true);
+
+                // Verify that the transparent activity retains the uninherited baseline scale
+                // (evaluates to 0.0f due to uninitialized WindowToken robot defaults).
+                ta.checkTopActivityCompatScale(0.0f);
+            });
+        });
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TRANSPARENT_POLICY_REACHABILITY_POSITION)
+    public void testApplyStrategyToTranslucentActivities_splitScreenPosition_flagDisabled() {
+        runTestScenario((robot) -> {
+            robot.transparentActivity((ta) -> {
+                ta.applyOnActivity((a) -> {
+                    a.setIgnoreOrientationRequest(true);
+                    a.configureUnresizableTopActivity(SCREEN_ORIENTATION_PORTRAIT);
+
+                    // Put task in split screen
+                    a.setTaskWindowingMode(WINDOWING_MODE_MULTI_WINDOW);
+
+                    // Launch transparent activity
+                    a.launchActivity(/* minAspect */ 1.1f, /* maxAspect */ 3f,
+                            SCREEN_ORIENTATION_UNSPECIFIED, /* transparent */true,
+                            /* withComponent */ false, /* addToTask */true);
+                });
+                // Although the policy starts late when the flag is disabled, onParentChanged is
+                // synchronous so it is running by the time launch returns. However, because it
+                // started after the initial configuration resolution, inheritance is missed.
+                ta.checkTopActivityTransparentPolicyStateIsRunning(/* running */ true);
+
+                // Verify that the transparent activity bounds are NOT equal to opaque bounds (no
+                // inheritance)
+                ta.applyOnActivity((a) -> {
+                    final Rect opaqueBounds = a.getFromTop(
+                            1).getConfiguration().windowConfiguration.getBounds();
+                    final Rect translucentBounds = a.top().getRequestedOverrideBounds();
+                    assertNotEquals(opaqueBounds, translucentBounds);
+                });
+            });
+        });
+    }
 
     @Test
     public void testTranslucentActivity_clearSizeCompatMode_inheritedCompatDisplayInsetsCleared() {

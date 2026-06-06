@@ -16,27 +16,29 @@
 
 package com.android.server.notification;
 
-import static android.app.Flags.FLAG_LIFETIME_EXTENSION_REFACTOR;
+import static android.app.NotificationLoggingConstants.DATA_TYPE_MANAGED_SERVICE_PRIMARY_APPROVED;
+import static android.app.NotificationLoggingConstants.DATA_TYPE_MANAGED_SERVICE_SECONDARY_APPROVED;
 import static android.content.Context.BIND_ALLOW_WHITELIST_MANAGEMENT;
 import static android.content.Context.BIND_AUTO_CREATE;
 import static android.content.Context.BIND_FOREGROUND_SERVICE;
 import static android.content.Context.DEVICE_POLICY_SERVICE;
 import static android.os.UserHandle.USER_ALL;
 import static android.os.UserHandle.USER_SYSTEM;
-import static android.service.notification.Flags.reportNlsStartAndEnd;
 import static android.service.notification.NotificationListenerService.META_DATA_DEFAULT_AUTOBIND;
 
 import static com.android.server.notification.Flags.FLAG_MANAGED_SERVICES_CONCURRENT_MULTIUSER;
 import static com.android.server.notification.Flags.managedServicesConcurrentMultiuser;
-import static com.android.server.notification.NotificationManagerService.privateSpaceFlagsEnabled;
 
 import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.IBinderSession;
 import android.app.PendingIntent;
 import android.app.admin.DevicePolicyManager;
+import android.app.backup.BackupRestoreEventLogger;
 import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
@@ -75,8 +77,9 @@ import android.util.SparseArray;
 import android.util.SparseSetArray;
 import android.util.proto.ProtoOutputStream;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.internal.annotations.GuardedBy;
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.XmlUtils;
 import com.android.internal.util.function.TriPredicate;
 import com.android.modules.utils.TypedXmlPullParser;
@@ -127,35 +130,61 @@ abstract public class ManagedServices {
     static final String ATT_USER_ID = "user";
     static final String ATT_IS_PRIMARY = "primary";
     static final String ATT_VERSION = "version";
-    static final String ATT_DEFAULTS = "defaults";
+    protected static final String ATT_DEFAULTS = "defaults";
     static final String ATT_USER_SET = "user_set_services";
     static final String ATT_USER_SET_OLD = "user_set";
     static final String ATT_USER_CHANGED = "user_changed";
 
     static final String DB_VERSION = "4";
 
-    static final int APPROVAL_BY_PACKAGE = 0;
-    static final int APPROVAL_BY_COMPONENT = 1;
+    protected static final int APPROVAL_BY_PACKAGE = 0;
+    protected static final int APPROVAL_BY_COMPONENT = 1;
+
+    /**
+     * Maximum number of entries allowed in the lists of packages/components contained in
+     * {@link #mApproved} or {@link #mUserSetServices}. For the first, this effectively limits
+     * the number of services (e.g. NLSes) that will be bound per user.
+     */
+    private static final int MAX_SERVICE_ENTRIES = 100;
 
     protected final Context mContext;
     protected final Object mMutex;
     private final UserProfiles mUserProfiles;
     protected final IPackageManager mPm;
     protected final UserManager mUm;
-    protected final UserManagerInternal mUmInternal;
+    protected UserManagerInternal mUmInternal;
     private final Config mConfig;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
 
     // contains connections to all connected services, including app services
     // and system services
     @GuardedBy("mMutex")
-    private final ArrayList<ManagedServiceInfo> mServices = new ArrayList<>();
+    @VisibleForTesting
+    final ArrayList<ManagedServiceInfo> mServices = new ArrayList<>();
+
+    // TODO: b/434679743 - Not used with DISCARD_ZOMBIE_CALLBACKS, delete when inlining.
     /**
      * The services that have been bound by us. If the service is also connected, it will also
      * be in {@link #mServices}.
      */
     @GuardedBy("mMutex")
     private final ArrayList<Pair<ComponentName, Integer>> mServicesBound = new ArrayList<>();
+
+    /**
+     * The services that have been bound by us, mapped to their connection "attempt". This mapping
+     * is used so that we can ignore a "zombie" connection callback to an already-unbound service,
+     * which could happen as the result of a rapid bind-unbind-bind sequence.
+     *
+     * <p>Note that the {@link ServiceConnection} will be {@code null} at first (to "reserve the
+     * slot" as early as possible) and then updated to the actual value once it's been created.
+     *
+     * <p>If the service is also connected, it will also be in {@link #mServices}.
+     */
+    @FlaggedApi(Flags.FLAG_MANAGED_SERVICES_DISCARD_ZOMBIE_CALLBACKS)
+    @GuardedBy("mMutex")
+    private final ArrayMap<Pair<ComponentName, Integer>, ServiceConnection>
+            mServicesBoundWithConnection = new ArrayMap<>();
+
     @GuardedBy("mMutex")
     private final ArraySet<Pair<ComponentName, Integer>> mServicesRebinding = new ArraySet<>();
     // we need these packages to be protected because classes that inherit from it need to see it
@@ -220,7 +249,7 @@ abstract public class ManagedServices {
         mEnabledServicesPackageNamesByUser.put(UserHandle.USER_CURRENT, new ArraySet<>());
     }
 
-    abstract protected Config getConfig();
+    abstract public Config getConfig();
 
     private String getCaption() {
         return mConfig.caption;
@@ -241,7 +270,7 @@ abstract public class ManagedServices {
         }
     }
 
-    protected void addDefaultComponentOrPackage(String packageOrComponent) {
+    public void addDefaultComponentOrPackage(String packageOrComponent) {
         if (!TextUtils.isEmpty(packageOrComponent)) {
             synchronized (mDefaultsLock) {
                 if (mApprovalLevel == APPROVAL_BY_PACKAGE) {
@@ -260,7 +289,7 @@ abstract public class ManagedServices {
 
     protected abstract void loadDefaultsFromConfig();
 
-    boolean isDefaultComponentOrPackage(String packageOrComponent) {
+    protected boolean isDefaultComponentOrPackage(String packageOrComponent) {
         synchronized (mDefaultsLock) {
             ComponentName cn = ComponentName.unflattenFromString(packageOrComponent);
             if (cn == null) {
@@ -271,13 +300,13 @@ abstract public class ManagedServices {
         }
     }
 
-    ArraySet<ComponentName> getDefaultComponents() {
+    public ArraySet<ComponentName> getDefaultComponents() {
         synchronized (mDefaultsLock) {
             return new ArraySet<>(mDefaultComponents);
         }
     }
 
-    ArraySet<String> getDefaultPackages() {
+    public ArraySet<String> getDefaultPackages() {
         synchronized (mDefaultsLock) {
             return new ArraySet<>(mDefaultPackages);
         }
@@ -297,7 +326,8 @@ abstract public class ManagedServices {
      * @return a list of components that were permitted
      */
     @NonNull
-    ArrayMap<Boolean, ArrayList<ComponentName>> resetComponents(String packageName, int userId) {
+    protected ArrayMap<Boolean, ArrayList<ComponentName>> resetComponents(String packageName,
+            int userId) {
         // components that we want to enable
         ArrayList<ComponentName> componentsToEnable;
         // components that were removed
@@ -437,6 +467,7 @@ abstract public class ManagedServices {
                 if (filter != null && !filter.matches(info.component)) continue;
                 pw.println("      " + info.component
                         + " (user " + info.userid + "): " + info.service
+                        + " (sc=" + info.getConnectionId() + ")"
                         + (info.isSystem ? " SYSTEM" : "")
                         + (info.isGuest(this) ? " GUEST" : ""));
             }
@@ -522,7 +553,7 @@ abstract public class ManagedServices {
         }
     }
 
-    protected void onSettingRestored(String element, String value, int backupSdkInt, int userId) {
+    public void onSettingRestored(String element, String value, int backupSdkInt, int userId) {
         if (!mUseXml) {
             Slog.d(TAG, "Restored managed service setting: " + element);
             if (mConfig.secureSettingName.equals(element) ||
@@ -555,7 +586,7 @@ abstract public class ManagedServices {
         }
     }
 
-    void writeDefaults(TypedXmlSerializer out) throws IOException {
+    protected void writeDefaults(TypedXmlSerializer out) throws IOException {
         synchronized (mDefaultsLock) {
             List<String> componentStrings = new ArrayList<>(mDefaultComponents.size());
             for (int i = 0; i < mDefaultComponents.size(); i++) {
@@ -566,7 +597,8 @@ abstract public class ManagedServices {
         }
     }
 
-    public void writeXml(TypedXmlSerializer out, boolean forBackup, int userId) throws IOException {
+    public void writeXml(TypedXmlSerializer out, boolean forBackup, int userId,
+            @Nullable BackupRestoreEventLogger logger) throws IOException {
         out.startTag(null, getConfig().xmlTag);
 
         out.attributeInt(null, ATT_VERSION, Integer.parseInt(DB_VERSION));
@@ -576,6 +608,9 @@ abstract public class ManagedServices {
         if (forBackup) {
             trimApprovedListsAccordingToInstalledServices(userId);
         }
+
+        int primaryCount = 0;
+        int secondaryCount = 0;
 
         synchronized (mApproved) {
             final int N = mApproved.size();
@@ -619,16 +654,25 @@ abstract public class ManagedServices {
                                             approvedUserId);
                                 }
                             }
-
+                            if (isPrimary) {
+                                primaryCount += approved.size();
+                            } else {
+                                secondaryCount += approved.size();
+                            }
                         }
                     }
                 }
             }
         }
 
-        writeExtraXmlTags(out);
+        writeExtraXmlTags(out, logger);
 
         out.endTag(null, getConfig().xmlTag);
+
+        if (logger != null) {
+            logger.logItemsBackedUp(DATA_TYPE_MANAGED_SERVICE_PRIMARY_APPROVED, primaryCount);
+            logger.logItemsBackedUp(DATA_TYPE_MANAGED_SERVICE_SECONDARY_APPROVED, secondaryCount);
+        }
     }
 
     /**
@@ -646,15 +690,17 @@ abstract public class ManagedServices {
     /**
      * Writes extra xml tags within the parent tag specified in {@link Config#xmlTag}.
      */
-    protected void writeExtraXmlTags(TypedXmlSerializer out) throws IOException {}
+    protected void writeExtraXmlTags(TypedXmlSerializer out,
+            @Nullable BackupRestoreEventLogger logger) throws IOException {}
 
     /**
      * This is called to process tags other than {@link #TAG_MANAGED_SERVICES}.
      */
-    protected void readExtraTag(String tag, TypedXmlPullParser parser)
+    protected void readExtraTag(String tag, TypedXmlPullParser parser,
+            @Nullable BackupRestoreEventLogger logger)
             throws IOException, XmlPullParserException {}
 
-    protected final void migrateToXml() {
+    public final void migrateToXml() {
         for (UserInfo user : mUm.getUsers()) {
             final ContentResolver cr = mContext.getContentResolver();
             if (!TextUtils.isEmpty(getConfig().secureSettingName)) {
@@ -697,13 +743,18 @@ abstract public class ManagedServices {
             TypedXmlPullParser parser,
             TriPredicate<String, Integer, String> allowedManagedServicePackages,
             boolean forRestore,
-            int userId)
+            int userId,
+            @Nullable BackupRestoreEventLogger logger)
             throws XmlPullParserException, IOException {
         // read grants
         int type;
         String version = XmlUtils.readStringAttribute(parser, ATT_VERSION);
         boolean needUpgradeUserset = false;
         readDefaults(parser);
+
+        int primaryCount = 0;
+        int secondaryCount = 0;
+
         while ((type = parser.next()) != XmlPullParser.END_DOCUMENT) {
             String tag = parser.getName();
             if (type == XmlPullParser.END_TAG
@@ -773,14 +824,19 @@ abstract public class ManagedServices {
                                 getPackageName(approved), resolvedUserId, getRequiredPermission())
                                 || approved.isEmpty()) {
                             if (mUm.getUserInfo(resolvedUserId) != null) {
-                                addApprovedList(approved, resolvedUserId, isPrimary,
-                                        userSetComponent);
+                                int addedCount = addApprovedList(approved, resolvedUserId,
+                                        isPrimary, userSetComponent);
+                                if (isPrimary) {
+                                    primaryCount += addedCount;
+                                } else {
+                                    secondaryCount += addedCount;
+                                }
                             }
                             mUseXml = true;
                         }
                     }
                 } else {
-                    readExtraTag(tag, parser);
+                    readExtraTag(tag, parser, logger);
                 }
             }
         }
@@ -793,6 +849,11 @@ abstract public class ManagedServices {
         }
         if (needUpgradeUserset) {
             upgradeUserSet();
+        }
+
+        if (logger != null) {
+            logger.logItemsRestored(DATA_TYPE_MANAGED_SERVICE_PRIMARY_APPROVED, primaryCount);
+            logger.logItemsRestored(DATA_TYPE_MANAGED_SERVICE_SECONDARY_APPROVED, secondaryCount);
         }
 
         rebindServices(false, USER_ALL);
@@ -838,11 +899,12 @@ abstract public class ManagedServices {
 
     protected abstract String getRequiredPermission();
 
-    protected void addApprovedList(String approved, int userId, boolean isPrimary) {
-        addApprovedList(approved, userId, isPrimary, approved);
+    protected int addApprovedList(String approved, int userId, boolean isPrimary) {
+        return addApprovedList(approved, userId, isPrimary, approved);
     }
 
-    protected void addApprovedList(String approved, int userId, boolean isPrimary, String userSet) {
+    protected int addApprovedList(String approved, int userId, boolean isPrimary, String userSet) {
+        int added = 0;
         if (TextUtils.isEmpty(approved)) {
             approved = "";
         }
@@ -872,6 +934,7 @@ abstract public class ManagedServices {
                 String approvedItem = getApprovedValue(pkgOrComponent);
                 if (approvedItem != null) {
                     approvedList.add(approvedItem);
+                    added++;
                 }
                 int uid = getUidForPackageOrComponent(pkgOrComponent, userId);
                 if (uid != Process.INVALID_UID) {
@@ -892,6 +955,7 @@ abstract public class ManagedServices {
                 }
             }
         }
+        return added;
     }
 
     protected void denyPregrantedAppUserSet(int userId, boolean isPrimary) {
@@ -933,16 +997,22 @@ abstract public class ManagedServices {
         }
     }
 
-    protected void setPackageOrComponentEnabled(String pkgOrComponent, int userId,
+    public boolean setPackageOrComponentEnabled(String pkgOrComponent, int userId,
             boolean isPrimary, boolean enabled) {
-        setPackageOrComponentEnabled(pkgOrComponent, userId, isPrimary, enabled, true);
+        return setPackageOrComponentEnabled(pkgOrComponent, userId, isPrimary, enabled, true);
     }
 
-    protected void setPackageOrComponentEnabled(String pkgOrComponent, int userId,
+    /**
+     * Changes the enabled state of a managed service.
+     *
+     * @return true if the change (enabling or disabling) was applied; false otherwise
+     */
+    public boolean setPackageOrComponentEnabled(String pkgOrComponent, int userId,
             boolean isPrimary, boolean enabled, boolean userSet) {
         Slog.i(TAG,
                 (enabled ? " Allowing " : "Disallowing ") + mConfig.caption + " "
                         + pkgOrComponent + " (userSet: " + userSet + ")");
+        boolean changed = false;
         synchronized (mApproved) {
             ArrayMap<Boolean, ArraySet<String>> allowedByType = mApproved.get(userId);
             if (allowedByType == null) {
@@ -964,31 +1034,47 @@ abstract public class ManagedServices {
             if (approvedItem != null) {
                 int uid = getUidForPackageOrComponent(pkgOrComponent, userId);
                 if (enabled) {
-                    approved.add(approvedItem);
-                    if (uid != Process.INVALID_UID) {
-                        approvedUids.add(uid);
+                    if (approved.size() < MAX_SERVICE_ENTRIES) {
+                        approved.add(approvedItem);
+                        if (uid != Process.INVALID_UID) {
+                            approvedUids.add(uid);
+                        }
+                        changed = true;
+                    } else {
+                        Slog.w(TAG, TextUtils.formatSimple(
+                                "Failed to allow %s %s because there are too many already",
+                                mConfig.caption, pkgOrComponent));
                     }
                 } else {
                     approved.remove(approvedItem);
                     if (uid != Process.INVALID_UID) {
                         approvedUids.remove(uid);
                     }
+                    changed = true;
                 }
             }
-            ArraySet<String> userSetServices = mUserSetServices.get(userId);
-            if (userSetServices == null) {
-                userSetServices = new ArraySet<>();
-                mUserSetServices.put(userId, userSetServices);
-            }
-            if (userSet) {
-                userSetServices.add(pkgOrComponent);
-            } else {
-                userSetServices.remove(pkgOrComponent);
-            }
 
+            if (changed) {
+                ArraySet<String> userSetServices = mUserSetServices.get(userId);
+                if (userSetServices == null) {
+                    userSetServices = new ArraySet<>();
+                    mUserSetServices.put(userId, userSetServices);
+                }
+                if (userSet) {
+                    if (userSetServices.size() < MAX_SERVICE_ENTRIES) {
+                        userSetServices.add(pkgOrComponent);
+                    }
+                } else {
+                    userSetServices.remove(pkgOrComponent);
+                }
+            }
         }
 
-        rebindServices(false, userId);
+        if (changed) {
+            rebindServices(false, userId);
+        }
+
+        return changed;
     }
 
     private int getUidForPackageOrComponent(String pkgOrComponent, int userId) {
@@ -1012,7 +1098,7 @@ abstract public class ManagedServices {
         }
     }
 
-    protected String getApproved(int userId, boolean primary) {
+    public String getApproved(int userId, boolean primary) {
         synchronized (mApproved) {
             final ArrayMap<Boolean, ArraySet<String>> allowedByType =
                     mApproved.getOrDefault(userId, new ArrayMap<>());
@@ -1040,7 +1126,7 @@ abstract public class ManagedServices {
     }
 
     @NonNull
-    protected List<String> getAllowedPackages(int userId) {
+    public List<String> getAllowedPackages(int userId) {
         final List<String> allowedPackages = new ArrayList<>();
         synchronized (mApproved) {
             final ArrayMap<Boolean, ArraySet<String>> allowedByType =
@@ -1065,7 +1151,7 @@ abstract public class ManagedServices {
         }
     }
 
-    protected boolean isPackageOrComponentAllowed(String pkgOrComponent, int userId) {
+    public boolean isPackageOrComponentAllowed(String pkgOrComponent, int userId) {
         synchronized (mApproved) {
             ArrayMap<Boolean, ArraySet<String>> allowedByType =
                     mApproved.getOrDefault(userId, new ArrayMap<>());
@@ -1154,23 +1240,24 @@ abstract public class ManagedServices {
                     anyServicesInvolved = removeUninstalledItemsFromApprovedLists(userId, pkg);
                 }
             }
-            for (String pkgName : pkgList) {
+            for (int i = 0; i < pkgList.length; i++) {
+                String pkgName = pkgList[i];
                 if (!managedServicesConcurrentMultiuser()) {
                     if (isComponentEnabledForPackage(pkgName)) {
                         anyServicesInvolved = true;
                     }
                 }
-                if (uidList != null && uidList.length > 0) {
-                    for (int uid : uidList) {
-                        if (managedServicesConcurrentMultiuser()) {
-                            if (isComponentEnabledForPackage(pkgName, UserHandle.getUserId(uid))) {
-                                anyServicesInvolved = true;
-                            }
-                        }
-                        if (isPackageAllowed(pkgName, UserHandle.getUserId(uid))) {
+
+                if (uidList != null && uidList.length == pkgList.length) {
+                    @UserIdInt int userId = UserHandle.getUserId(uidList[i]);
+                    if (managedServicesConcurrentMultiuser()) {
+                        if (isComponentEnabledForPackage(pkgName, userId)) {
                             anyServicesInvolved = true;
-                            trimApprovedListsForInvalidServices(pkgName, UserHandle.getUserId(uid));
                         }
+                    }
+                    if (isPackageAllowed(pkgName, userId)) {
+                        anyServicesInvolved = true;
+                        trimApprovedListsForInvalidServices(pkgName, userId);
                     }
                 }
             }
@@ -1233,6 +1320,18 @@ abstract public class ManagedServices {
     public void onUserUnlocked(int user) {
         if (DEBUG) Slog.d(TAG, "onUserUnlocked u=" + user);
         rebindServices(false, user);
+    }
+
+    @Nullable
+    private ManagedServiceInfo getService(ComponentName cn, @UserIdInt int userId) {
+        synchronized (mMutex) {
+            for (ManagedServiceInfo info : mServices) {
+                if (Objects.equals(info.component, cn) && info.userid == userId) {
+                    return info;
+                }
+            }
+            return null;
+        }
     }
 
     private ManagedServiceInfo getServiceFromTokenLocked(IInterface service) {
@@ -1303,7 +1402,7 @@ abstract public class ManagedServices {
      * Add a service to our callbacks. The lifecycle of this service is managed externally,
      * but unlike a system service, it should not be considered privileged.
      * */
-    protected void registerGuestService(ManagedServiceInfo guest) {
+    public void registerGuestService(ManagedServiceInfo guest) {
         checkNotNull(guest.service);
         if (!checkType(guest.service)) {
             throw new IllegalArgumentException();
@@ -1313,7 +1412,7 @@ abstract public class ManagedServices {
         }
     }
 
-    protected void setComponentState(ComponentName component, int userId, boolean enabled) {
+    public void setComponentState(ComponentName component, int userId, boolean enabled) {
         synchronized (mSnoozing) {
             boolean previous = !mSnoozing.contains(userId, component);
             if (previous == enabled) {
@@ -1661,16 +1760,32 @@ abstract public class ManagedServices {
         bindToServices(componentsToBind);
     }
 
+    protected boolean shouldSkipUserForRebindServices(int userId) {
+        return false;
+    }
+
     private IntArray getUserIdsForRebindServices(int userToRebind, boolean rebindAllCurrentUsers) {
-        IntArray userIds = mUserProfiles.getCurrentProfileIds();
+        if (shouldSkipUserForRebindServices(userToRebind)) {
+            return new IntArray(0);
+        }
+
         if (userToRebind != USER_ALL && !rebindAllCurrentUsers) {
-            userIds = new IntArray(1);
-            userIds.add(userToRebind);
-        } else if (managedServicesConcurrentMultiuser()
-                && userToRebind == USER_ALL) {
+            return IntArray.fromArray(new int[]{ userToRebind }, 1);
+        }
+
+        IntArray userIds = mUserProfiles.getCurrentProfileIds();
+        for (int i = userIds.size() - 1; i >= 0; i--) {
+            int userId = userIds.get(i);
+            if (shouldSkipUserForRebindServices(userId)) {
+                userIds.remove(i);
+            }
+        }
+
+        if (managedServicesConcurrentMultiuser() && userToRebind == USER_ALL) {
             for (UserInfo user : mUm.getUsers()) {
                 if (mUmInternal.isVisibleBackgroundFullUser(user.id)
-                        && !userIds.contains(user.id)) {
+                        && !userIds.contains(user.id)
+                        && !shouldSkipUserForRebindServices(user.id)) {
                     userIds.add(user.id);
                 }
             }
@@ -1766,8 +1881,7 @@ abstract public class ManagedServices {
     /**
      * Version of registerService that takes the name of a service component to bind to.
      */
-    @VisibleForTesting
-    void registerService(final ServiceInfo si, final int userId) {
+    private void registerService(final ServiceInfo si, final int userId) {
         ensureFilters(si, userId);
         registerService(si.getComponentName(), userId);
     }
@@ -1794,6 +1908,7 @@ abstract public class ManagedServices {
     /**
      * Inject a system service into the management list.
      */
+    @VisibleForTesting(otherwise = VisibleForTesting.NONE)
     public void registerSystemService(final ComponentName name, final int userid) {
         synchronized (mMutex) {
             registerServiceLocked(name, userid, true /* isSystem */);
@@ -1810,19 +1925,27 @@ abstract public class ManagedServices {
             final boolean isSystem) {
         if (DEBUG) Slog.v(TAG, "registerService: " + name + " u=" + userid);
 
-        final Pair<ComponentName, Integer> servicesBindingTag = Pair.create(name, userid);
-        if (mServicesBound.contains(servicesBindingTag)) {
+        if (isBound(name, userid)) {
             Slog.v(TAG, "Not registering " + name + " is already bound");
-            // stop registering this thing already! we're working on it
+            // stop registering this thing already! we're working on it.
+            // And keep existing connection
             return;
         }
-        mServicesBound.add(servicesBindingTag);
+
+        final Pair<ComponentName, Integer> servicesBindingTag = Pair.create(name, userid);
+        if (Flags.managedServicesDiscardZombieCallbacks()) {
+            // We can't add the ServiceConnection yet because it hasn't been created, but we need
+            // to reserve the slot to prevent re-entry. We will update the value with the actual
+            // connection object further down.
+            mServicesBoundWithConnection.put(servicesBindingTag, null);
+        } else {
+            mServicesBound.add(servicesBindingTag);
+        }
 
         final int N = mServices.size();
         for (int i = N - 1; i >= 0; i--) {
             final ManagedServiceInfo info = mServices.get(i);
-            if (name.equals(info.component)
-                && info.userid == userid) {
+            if (name.equals(info.component) && info.userid == userid) {
                 // cut old connections
                 Slog.v(TAG, "    disconnecting old " + getCaption() + ": " + info.service);
                 removeServiceLocked(i);
@@ -1869,14 +1992,50 @@ abstract public class ManagedServices {
                     ManagedServiceInfo info = null;
                     synchronized (mMutex) {
                         mServicesRebinding.remove(servicesBindingTag);
+
+                        // Check that this is still a "current" connection attempt, i.e. was not
+                        // cancelled by unregisterServiceLocked() or superseded by a newer call to
+                        // registerServiceLocked().
+                        if (Flags.managedServicesDiscardZombieCallbacks()) {
+                            ServiceConnection validConnection =
+                                    mServicesBoundWithConnection.get(servicesBindingTag);
+                            if (validConnection != this) {
+                                Slog.w(TAG, "Wrong onServiceConnected received for " + name
+                                        + " in user " + userid + "! Expected " + validConnection
+                                        + ". Ignoring zombie callback.");
+                                try {
+                                    mContext.unbindService(this);
+                                } catch (IllegalArgumentException e) {
+                                    Slog.wtf(TAG,
+                                            "After wrong onServiceConnected, failed to unbind!", e);
+                                }
+                                return;
+                            }
+                        }
+
                         try {
                             mService = asInterface(binder);
-                            if (reportNlsStartAndEnd()) {
-                                info = new ManagedServiceInfo(mService, name, userid, isSystem,
-                                        this, targetSdkVersion, uid, binderSession);
-                            } else {
-                                info = new ManagedServiceInfo(mService, name, userid, isSystem,
-                                        this, targetSdkVersion, uid);
+                            info = new ManagedServiceInfo(mService, name, userid, isSystem,
+                                    this, targetSdkVersion, uid, binderSession);
+                            ManagedServiceInfo previousBinding = getService(name, userid);
+                            if (previousBinding != null) {
+                                Slog.w(TAG,
+                                        "Duplicate binding! previous=" + previousBinding
+                                                + "; current=" + info);
+                                if (Flags.managedServicesDiscardZombieCallbacks()) {
+                                    // unbind previous connection and keep the most recent one
+                                    mServices.remove(previousBinding);
+                                    try {
+                                        mContext.unbindService(previousBinding.connection);
+                                    } catch (IllegalArgumentException e) {
+                                        Slog.wtf(TAG,
+                                                "Duplicate onServiceConnected, failed to unbind!",
+                                                e);
+                                    }
+                                } else if (Flags.ignoreDuplicateBindings()) {
+                                    Slog.w(TAG, "Ignoring callback for duplicate binding.");
+                                    return;
+                                }
                             }
                             binder.linkToDeath(info, 0);
                             added = mServices.add(info);
@@ -1909,8 +2068,8 @@ abstract public class ManagedServices {
                         unbindService(this, name, userid);
                         if (!mServicesRebinding.contains(servicesBindingTag)) {
                             mServicesRebinding.add(servicesBindingTag);
-                            mHandler.postDelayed(() ->
-                                    reregisterService(name, userid),
+                            mHandler.postDelayed(
+                                    () -> reregisterService(name, userid),
                                     ON_BINDING_DIED_REBIND_DELAY_MS);
                         } else {
                             Slog.v(TAG, getCaption() + " not rebinding in user " + userid
@@ -1925,17 +2084,28 @@ abstract public class ManagedServices {
                     mContext.unbindService(this);
                 }
             };
+
+            if (Flags.managedServicesDiscardZombieCallbacks()) {
+                // Update the slot we reserved earlier with the real connection object.
+                mServicesBoundWithConnection.put(servicesBindingTag, serviceConnection);
+            }
+
             if (!mContext.bindServiceAsUser(intent,
                     serviceConnection,
                     BindServiceFlags.of(getBindFlags()),
                     new UserHandle(userid))) {
-                mServicesBound.remove(servicesBindingTag);
                 Slog.w(TAG, "Unable to bind " + getCaption() + " service: " + intent
                         + " in user " + userid);
-                return;
+                // Need to call Context.unbindService() to dispose of the ServiceConnection even
+                // when bindService returns false.
+                unbindService(serviceConnection, name, userid);
             }
         } catch (SecurityException ex) {
-            mServicesBound.remove(servicesBindingTag);
+            if (Flags.managedServicesDiscardZombieCallbacks()) {
+                mServicesBoundWithConnection.remove(servicesBindingTag);
+            } else {
+                mServicesBound.remove(servicesBindingTag);
+            }
             Slog.e(TAG, "Unable to bind " + getCaption() + " service: " + intent, ex);
         }
     }
@@ -1944,7 +2114,11 @@ abstract public class ManagedServices {
     boolean isBound(ComponentName cn, int userId) {
         final Pair<ComponentName, Integer> servicesBindingTag = Pair.create(cn, userId);
         synchronized (mMutex) {
-            return mServicesBound.contains(servicesBindingTag);
+            if (Flags.managedServicesDiscardZombieCallbacks()) {
+                return mServicesBoundWithConnection.containsKey(servicesBindingTag);
+            } else {
+                return mServicesBound.contains(servicesBindingTag);
+            }
         }
     }
 
@@ -1965,6 +2139,7 @@ abstract public class ManagedServices {
 
     @GuardedBy("mMutex")
     private void unregisterServiceLocked(ComponentName name, int userid) {
+        ArrayList<ServiceConnection> unboundConnections = new ArrayList<>();
         final int N = mServices.size();
         for (int i = N - 1; i >= 0; i--) {
             final ManagedServiceInfo info = mServices.get(i);
@@ -1972,6 +2147,21 @@ abstract public class ManagedServices {
                 removeServiceLocked(i);
                 if (info.connection != null) {
                     unbindService(info.connection, info.component, info.userid);
+                    unboundConnections.add(info.connection);
+                }
+            }
+        }
+
+        if (Flags.managedServicesDiscardZombieCallbacks()) {
+            // Also cancel in-flight connection attempts that have not yet responded with
+            // onServiceConnected().
+            Pair<ComponentName, Integer> servicesBindingTag = Pair.create(name, userid);
+            if (mServicesBoundWithConnection.containsKey(servicesBindingTag)) {
+                ServiceConnection sc = mServicesBoundWithConnection.get(servicesBindingTag);
+                if (sc != null && !unboundConnections.contains(sc)) {
+                    unbindService(sc, name, userid);
+                } else {
+                    mServicesBoundWithConnection.remove(servicesBindingTag);
                 }
             }
         }
@@ -2021,7 +2211,11 @@ abstract public class ManagedServices {
     private ManagedServiceInfo registerServiceImpl(ManagedServiceInfo info) {
         synchronized (mMutex) {
             try {
-                info.service.asBinder().linkToDeath(info, 0);
+                if (!info.isGuest(this)) {
+                    // Guest services are already linkedToDeath in their hosts, and the host
+                    // will call unregisterService() to remove them from this.mServices.
+                    info.service.asBinder().linkToDeath(info, 0);
+                }
                 mServices.add(info);
                 return info;
             } catch (RemoteException e) {
@@ -2048,7 +2242,11 @@ abstract public class ManagedServices {
             Slog.e(TAG, getCaption() + " " + component + " could not be unbound", e);
         }
         synchronized (mMutex) {
-            mServicesBound.remove(Pair.create(component, userId));
+            if (Flags.managedServicesDiscardZombieCallbacks()) {
+                mServicesBoundWithConnection.remove(Pair.create(component, userId));
+            } else {
+                mServicesBound.remove(Pair.create(component, userId));
+            }
         }
     }
 
@@ -2108,7 +2306,6 @@ abstract public class ManagedServices {
         public ComponentName component;
         public int userid;
         public boolean isSystem;
-        @FlaggedApi(FLAG_LIFETIME_EXTENSION_REFACTOR)
         public boolean isSystemUi;
         public ServiceConnection connection;
         public int targetSdkVersion;
@@ -2158,7 +2355,6 @@ abstract public class ManagedServices {
             return isSystem;
         }
 
-        @FlaggedApi(FLAG_LIFETIME_EXTENSION_REFACTOR)
         public boolean isSystemUi() {
             return isSystemUi;
         }
@@ -2170,10 +2366,19 @@ abstract public class ManagedServices {
                     .append(",userid=").append(userid)
                     .append(",isSystem=").append(isSystem)
                     .append(",targetSdkVersion=").append(targetSdkVersion)
-                    .append(",connection=").append(connection == null ? null : "<connection>")
+                    .append(",connection=").append(getConnectionId())
                     .append(",service=").append(service)
                     .append(",serviceAsBinder=").append(service != null ? service.asBinder() : null)
                     .append(']').toString();
+        }
+
+        /**
+         * Returns an id for the {@link #connection}, if present. Current implementation is just
+         * the hex string of the connection's hash code.
+         */
+        @Nullable
+        public String getConnectionId() {
+            return connection != null ? Integer.toHexString(connection.hashCode()) : null;
         }
 
         public void dumpDebug(ProtoOutputStream proto, long fieldId, ManagedServices host) {
@@ -2193,7 +2398,7 @@ abstract public class ManagedServices {
             return userId == USER_ALL || userId == this.userid;
         }
 
-        public boolean enabledAndUserMatches(int nid) {
+        public boolean enabledAndUserMatches(@UserIdInt int nid) {
             if (!isEnabledForUser()) {
                 return false;
             }
@@ -2356,10 +2561,7 @@ abstract public class ManagedServices {
                 if (user == null) {
                     return false;
                 }
-                if (privateSpaceFlagsEnabled()) {
-                    return user.isProfile() && hasParent(user, context);
-                }
-                return user.isManagedProfile() || user.isCloneProfile();
+                return user.isProfile() && hasParent(user, context);
             }
         }
 

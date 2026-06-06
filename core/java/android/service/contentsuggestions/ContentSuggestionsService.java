@@ -19,6 +19,7 @@ package android.service.contentsuggestions;
 import static com.android.internal.util.function.pooled.PooledLambda.obtainMessage;
 
 import android.annotation.CallSuper;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -31,7 +32,6 @@ import android.app.contentsuggestions.SelectionsRequest;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.ColorSpace;
-import android.hardware.HardwareBuffer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
@@ -41,9 +41,6 @@ import android.util.Log;
 import android.util.Slog;
 import android.window.TaskSnapshot;
 
-/**
- * @hide
- */
 @SystemApi
 public abstract class ContentSuggestionsService extends Service {
 
@@ -76,7 +73,6 @@ public abstract class ContentSuggestionsService extends Service {
                         ContentSuggestionsManager.EXTRA_BITMAP, android.graphics.Bitmap.class);
             } else {
                 if (snapshot != null) {
-                    final HardwareBuffer snapshotBuffer = snapshot.getHardwareBuffer();
                     ColorSpace colorSpace = snapshot.getColorSpace();
                     int colorSpaceId = 0;
                     if (colorSpace != null) {
@@ -85,8 +81,8 @@ public abstract class ContentSuggestionsService extends Service {
                     if (colorSpaceId >= 0 && colorSpaceId < ColorSpace.Named.values().length) {
                         colorSpace = ColorSpace.get(ColorSpace.Named.values()[colorSpaceId]);
                     }
-                    wrappedBuffer = Bitmap.wrapHardwareBuffer(snapshotBuffer, colorSpace);
-                    snapshotBuffer.close();
+                    wrappedBuffer = snapshot.wrapToBitmap(colorSpace);
+                    snapshot.closeBuffer();
                 }
             }
 
@@ -129,7 +125,7 @@ public abstract class ContentSuggestionsService extends Service {
         mHandler = new Handler(Looper.getMainLooper(), null, true);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final IBinder onBind(Intent intent) {
         if (SERVICE_INTERFACE.equals(intent.getAction())) {
@@ -141,7 +137,7 @@ public abstract class ContentSuggestionsService extends Service {
 
     /**
      * Called by the system to provide the snapshot for the task associated with the given
-     * {@param taskId}.
+     * {@code taskId}.
      */
     public abstract void onProcessContextImage(
             int taskId, @Nullable Bitmap contextImage, @NonNull Bundle extras);

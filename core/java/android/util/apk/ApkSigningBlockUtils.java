@@ -16,6 +16,8 @@
 
 package android.util.apk;
 
+import android.annotation.Hide;
+import android.content.pm.SigningDetails;
 import android.util.ArrayMap;
 import android.util.Pair;
 
@@ -48,10 +50,11 @@ import java.util.Map;
 
 /**
  * Utility class for an APK Signature Scheme using the APK Signing Block.
- *
- * @hide for internal use only.
  */
+@Hide
 public final class ApkSigningBlockUtils {
+    private static final String OID_ML_DSA_65 = "2.16.840.1.101.3.4.3.18";
+    private static final String OID_ML_DSA_87 = "2.16.840.1.101.3.4.3.19";
 
     private ApkSigningBlockUtils() {
     }
@@ -148,6 +151,11 @@ public final class ApkSigningBlockUtils {
             case SIGNATURE_VERITY_ECDSA_WITH_SHA256:
             case SIGNATURE_VERITY_DSA_WITH_SHA256:
                 return true;
+            case SIGNATURE_ML_DSA:
+                if (android.security.Flags.apkPqcHybridSigning()) {
+                    return true;
+                }
+                // Intentional fallthrough to the default case.
             default:
                 return false;
         }
@@ -435,6 +443,7 @@ public final class ApkSigningBlockUtils {
     static final int SIGNATURE_VERITY_RSA_PKCS1_V1_5_WITH_SHA256 = 0x0421;
     static final int SIGNATURE_VERITY_ECDSA_WITH_SHA256 = 0x0423;
     static final int SIGNATURE_VERITY_DSA_WITH_SHA256 = 0x0425;
+    static final int SIGNATURE_ML_DSA = 0x0501;
 
     public static final int CONTENT_DIGEST_CHUNKED_SHA256 = 1;
     public static final int CONTENT_DIGEST_CHUNKED_SHA512 = 2;
@@ -503,6 +512,11 @@ public final class ApkSigningBlockUtils {
             case SIGNATURE_VERITY_ECDSA_WITH_SHA256:
             case SIGNATURE_VERITY_DSA_WITH_SHA256:
                 return CONTENT_DIGEST_VERITY_CHUNKED_SHA256;
+            case SIGNATURE_ML_DSA:
+                if (android.security.Flags.apkPqcHybridSigning()) {
+                    return CONTENT_DIGEST_CHUNKED_SHA512;
+                }
+                // Intentional fallthrough to the default case.
             default:
                 throw new IllegalArgumentException(
                         "Unknown signature algorithm: 0x"
@@ -551,11 +565,24 @@ public final class ApkSigningBlockUtils {
             case SIGNATURE_DSA_WITH_SHA256:
             case SIGNATURE_VERITY_DSA_WITH_SHA256:
                 return "DSA";
+            case SIGNATURE_ML_DSA:
+                if (android.security.Flags.apkPqcHybridSigning()) {
+                    return "ML-DSA";
+                }
+                // Intentional fallthrough to the default case.
             default:
                 throw new IllegalArgumentException(
                         "Unknown signature algorithm: 0x"
                                 + Long.toHexString(sigAlgorithm & 0xffffffff));
         }
+    }
+
+    static boolean isCertificatePqc(X509Certificate cert) {
+        PublicKey publicKey = cert.getPublicKey();
+        return switch (publicKey.getAlgorithm()) {
+            case "ML-DSA", OID_ML_DSA_65, OID_ML_DSA_87 -> true;
+            default -> false;
+        };
     }
 
     static Pair<String, ? extends AlgorithmParameterSpec>
@@ -584,6 +611,11 @@ public final class ApkSigningBlockUtils {
             case SIGNATURE_DSA_WITH_SHA256:
             case SIGNATURE_VERITY_DSA_WITH_SHA256:
                 return Pair.create("SHA256withDSA", null);
+            case SIGNATURE_ML_DSA:
+                if (android.security.Flags.apkPqcHybridSigning()) {
+                    return Pair.create("ML-DSA", null);
+                }
+                // Intentional fallthrough to the default case.
             default:
                 throw new IllegalArgumentException(
                         "Unknown signature algorithm: 0x"
@@ -908,10 +940,13 @@ public final class ApkSigningBlockUtils {
 
     /**
      * Verified processed proof of rotation.
-     *
-     * @hide for internal use only.
      */
+    @Hide
     public static class VerifiedProofOfRotation {
+        public static final int DEFAULT_FLAGS = SigningDetails.CertCapabilities.INSTALLED_DATA
+                | SigningDetails.CertCapabilities.SHARED_USER_ID
+                | SigningDetails.CertCapabilities.PERMISSION | SigningDetails.CertCapabilities.AUTH;
+
         public final List<X509Certificate> certs;
         public final List<Integer> flagsList;
 

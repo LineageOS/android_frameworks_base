@@ -16,7 +16,7 @@
 
 package android.content.rollback;
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.pm.PackageManager;
@@ -28,8 +28,6 @@ import java.util.List;
 
 /**
  * Information about a set of packages that can be, or already have been rolled back together.
- *
- * @hide
  */
 @SystemApi
 public final class RollbackInfo implements Parcelable {
@@ -45,7 +43,7 @@ public final class RollbackInfo implements Parcelable {
     private int mCommittedSessionId;
     private int mRollbackImpactLevel;
 
-    /** @hide */
+    @Hide
     public RollbackInfo(
             int rollbackId,
             List<PackageRollbackInfo> packages,
@@ -61,7 +59,7 @@ public final class RollbackInfo implements Parcelable {
         this.mRollbackImpactLevel = rollbackImpactLevel;
     }
 
-    /** @hide */
+    @Hide
     public RollbackInfo(
             int rollbackId,
             List<PackageRollbackInfo> packages,
@@ -113,9 +111,8 @@ public final class RollbackInfo implements Parcelable {
 
     /**
      * Sets the session ID for the committed rollback for staged rollbacks.
-     *
-     * @hide
      */
+    @Hide
     public void setCommittedSessionId(int sessionId) {
         mCommittedSessionId = sessionId;
     }
@@ -135,7 +132,6 @@ public final class RollbackInfo implements Parcelable {
      * android.content.pm.PackageInstaller.SessionParams#setRollbackImpactLevel(int)} for more info
      * on impact level.
      */
-    @FlaggedApi(android.crashrecovery.flags.Flags.FLAG_ENABLE_CRASHRECOVERY)
     public @PackageManager.RollbackImpactLevel int getRollbackImpactLevel() {
         return mRollbackImpactLevel;
     }
@@ -144,9 +140,8 @@ public final class RollbackInfo implements Parcelable {
      * Set rollback impact level. Refer {@link
      * android.content.pm.PackageInstaller.SessionParams#setRollbackImpactLevel(int)} for more info
      * on impact level.
-     *
-     * @hide
      */
+    @Hide
     public void setRollbackImpactLevel(
             @PackageManager.RollbackImpactLevel int rollbackImpactLevel) {
         mRollbackImpactLevel = rollbackImpactLevel;

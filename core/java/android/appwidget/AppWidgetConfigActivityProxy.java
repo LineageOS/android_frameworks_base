@@ -16,28 +16,32 @@
 
 package android.appwidget;
 
+import android.annotation.Hide;
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
-import android.view.ViewGroup;
-import android.view.WindowManager;
-import android.view.WindowManagerWrapper;
+import android.util.Log;
 
 import androidx.annotation.Nullable;
 
 /**
  * Activity to proxy config activity launches
- *
- * @hide
  */
+@Hide
 public class AppWidgetConfigActivityProxy extends Activity {
 
     private static final int CONFIG_ACTIVITY_REQUEST_CODE = 1;
+    private static final String TAG = "AppWidgetConfigActivityProxy";
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        if (savedInstanceState != null) {
+            // Already started the activity, keep waiting for the result.
+            return;
+        }
 
         setResult(RESULT_CANCELED);
         Intent intent = getIntent();
@@ -47,41 +51,28 @@ public class AppWidgetConfigActivityProxy extends Activity {
             return;
         }
 
-        startActivityForResult(target, CONFIG_ACTIVITY_REQUEST_CODE);
+        startActivityForResultSafely(target, CONFIG_ACTIVITY_REQUEST_CODE);
+    }
+
+    private void startActivityForResultSafely(Intent intent, int requestCode) {
+        try {
+            startActivityForResult(intent, requestCode);
+        } catch (ActivityNotFoundException e) {
+            Log.e(TAG, "Config activity for widget not found", e);
+            onActivityResult(requestCode, RESULT_CANCELED, null);
+        }
     }
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        setResult(resultCode, data);
+        // b/498916138 - Only pass the result code and intent extras to the config activity and
+        // nothing else.
+        Intent result = data != null ? new Intent().putExtras(data) : null;
+        setResult(resultCode, result);
         int widgetId = getIntent().getIntExtra(
                 AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
         AppWidgetManager.getInstance(this).setConfigActivityComplete(widgetId);
 
         finish();
-    }
-
-    @Override
-    public WindowManager getWindowManager() {
-        return new MyWM(super.getWindowManager());
-    }
-
-    /** Wrapper over windowManager with disables adding a window */
-    private static class MyWM extends WindowManagerWrapper {
-
-        MyWM(WindowManager original) {
-            super(original);
-        }
-
-        @Override
-        public void addView(View view, ViewGroup.LayoutParams params) { }
-
-        @Override
-        public void updateViewLayout(View view, ViewGroup.LayoutParams params) { }
-
-        @Override
-        public void removeView(View view) { }
-
-        @Override
-        public void removeViewImmediate(View view) { }
     }
 }

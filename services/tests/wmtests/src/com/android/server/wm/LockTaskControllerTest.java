@@ -34,7 +34,7 @@ import static android.content.pm.ActivityInfo.LOCK_TASK_LAUNCH_MODE_ALWAYS;
 import static android.content.pm.ActivityInfo.LOCK_TASK_LAUNCH_MODE_DEFAULT;
 import static android.content.pm.ActivityInfo.LOCK_TASK_LAUNCH_MODE_NEVER;
 import static android.os.Process.SYSTEM_UID;
-import static android.telecom.TelecomManager.EMERGENCY_DIALER_COMPONENT;
+import static android.telephony.TelephonyManager.EMERGENCY_DIALER_COMPONENT;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -49,6 +49,7 @@ import static com.android.dx.mockito.inline.extended.ExtendedMockito.never;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.reset;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.times;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.verify;
+import static com.android.dx.mockito.inline.extended.ExtendedMockito.verifyNoInteractions;
 import static com.android.dx.mockito.inline.extended.ExtendedMockito.when;
 import static com.android.server.wm.LockTaskController.LOCK_TASK_AUTH_ALLOWLISTED;
 import static com.android.server.wm.LockTaskController.LOCK_TASK_AUTH_DONT_LOCK;
@@ -73,7 +74,9 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.UserHandle;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.provider.Settings;
 import android.telecom.TelecomManager;
 import android.testing.DexmakerShareClassLoaderRule;
@@ -113,6 +116,9 @@ public class LockTaskControllerTest {
     @Rule
     public final DexmakerShareClassLoaderRule mDexmakerShareClassLoaderRule =
             new DexmakerShareClassLoaderRule();
+
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock private ActivityTaskSupervisor mSupervisor;
     @Mock private RootWindowContainer mRootWindowContainer;
@@ -316,6 +322,97 @@ public class LockTaskControllerTest {
 
         // THEN the cellbroadcast task should all be allowed
         assertFalse(mLockTaskController.isLockTaskModeViolation(cellbroadcastreceiver));
+    }
+
+    @Test
+    @EnableFlags(com.android.window.flags.Flags.FLAG_LOCK_TASK_BLOCK_FINISH_EMBEDDED)
+    public void testActivityBlockedFromFinish_embeddedCompanion() throws Exception {
+        // GIVEN a task in lock task mode
+        Task task = getTask(LOCK_TASK_AUTH_ALLOWLISTED);
+        mLockTaskController.startLockTaskMode(task, true, TEST_UID);
+
+        ActivityRecord activity = mock(ActivityRecord.class);
+        ActivityRecord taskRoot = mock(ActivityRecord.class);
+        TaskFragment taskFragment = mock(TaskFragment.class);
+        TaskFragment bottomTaskFragment = mock(TaskFragment.class);
+        when(activity.getTask()).thenReturn(task);
+        when(activity.getTaskFragment()).thenReturn(taskFragment);
+        when(task.getRootActivity()).thenReturn(taskRoot);
+        when(task.getTopNonFinishingActivity()).thenReturn(activity);
+
+        // Ensure reference equality check activity != taskRoot is true
+        // by letting them be different mock instances.
+        // Setup TaskFragments
+        when(taskRoot.getTaskFragment()).thenReturn(bottomTaskFragment);
+        when(taskFragment.getCompanionTaskFragment()).thenReturn(bottomTaskFragment);
+        when(bottomTaskFragment.shouldBeFinishedWithCompanionTaskFragment()).thenReturn(true);
+        // Ensure no other activities in the same TaskFragment
+        when(taskFragment.getActivity(any())).thenReturn(null);
+        // WHEN checking if activity is blocked from finish
+        boolean blocked = mLockTaskController.activityBlockedFromFinish(activity);
+        // THEN it should be blocked
+        assertTrue("Should be blocked from finish because it would empty the task", blocked);
+    }
+
+    @Test
+    public void testRebuildSystemLockTaskPinnedMode_lockTaskModeTasksEmpty_noop() {
+        // GIVEN no tasks in lockTaskMode
+
+        // WHEN calling rebuildSystemLockTaskPinnedMode
+        mLockTaskController.rebuildSystemLockTaskPinnedMode();
+
+        // THEN mSupervisor should not be interacted with
+        verifyNoInteractions(mSupervisor);
+    }
+
+    @Test
+    public void testRebuildSystemLockTaskPinnedMode_taskDontLock_noop() {
+        // GIVEN in started lock task mode (DONT_LOCK)
+        Task tr = getTask(LOCK_TASK_AUTH_DONT_LOCK);
+        mLockTaskController.startLockTaskMode(tr, true, TEST_UID);
+
+        // WHEN calling rebuildSystemLockTaskPinnedMode
+        mLockTaskController.rebuildSystemLockTaskPinnedMode();
+
+        // THEN mSupervisor should not be interacted with
+        verifyNoInteractions(mSupervisor);
+    }
+
+    @Test
+    public void testRebuildSystemLockTaskPinnedMode_notInPinnedMode_noop() {
+        // GIVEN in lock task mode (not PINNED)
+        Task tr = getTask(LOCK_TASK_AUTH_LAUNCHABLE_PRIV);
+        mLockTaskController.startLockTaskMode(tr, false, TEST_UID);
+
+        // WHEN calling rebuildSystemLockTaskPinnedMode
+        mLockTaskController.rebuildSystemLockTaskPinnedMode();
+
+        // THEN notifyLockTaskModeChanged called only once, for the startLockTaskMode call
+        verify(mTaskChangeNotificationController).notifyLockTaskModeChanged(anyInt());
+    }
+
+    @Test
+    public void testRebuildSystemLockTaskPinnedMode_pinnedMode_rebuild() throws Exception {
+        // GIVEN in lock task mode (PINNED)
+        Task tr = getTask(LOCK_TASK_AUTH_PINNABLE);
+        mLockTaskController.startLockTaskMode(tr, true, TEST_UID);
+
+        // WHEN calling rebuildSystemLockTaskPinnedMode
+        mLockTaskController.rebuildSystemLockTaskPinnedMode();
+
+        // THEN these below items are called TWICE, once for startLocktaskMode, once for rebuild
+        // THEN notifyLockTaskModeChanged
+        verify(mTaskChangeNotificationController, times(2)).notifyLockTaskModeChanged(anyInt());
+        // THEN the keyguard should have been disabled
+        verify(mWindowManager, times(2)).disableKeyguard(any(IBinder.class), anyString(),
+                eq(TEST_USER_ID));
+        // THEN the status bar should have been disabled
+        verify(mStatusBarService, times(2)).disableForUser(eq(STATUS_BAR_MASK_PINNED),
+                any(IBinder.class), eq(mPackageName), eq(TEST_USER_ID));
+        verify(mStatusBarService, times(2)).disable2ForUser(eq(DISABLE2_NONE), any(IBinder.class),
+                eq(mPackageName), eq(TEST_USER_ID));
+        // THEN recents should have been notified
+        verify(mRecentTasks, times(2)).onLockTaskModeStateChanged(anyInt(), eq(TEST_USER_ID));
     }
 
     @Test

@@ -16,6 +16,8 @@
 
 package android.webkit;
 
+import android.annotation.Hide;
+
 import java.util.Locale;
 import java.util.regex.MatchResult;
 import java.util.regex.Matcher;
@@ -23,9 +25,8 @@ import java.util.regex.Pattern;
 
 /**
  * Java implementation of legacy WebView.findAddress algorithm.
- *
- * @hide
  */
+@Hide
 class FindAddress {
     static class ZipRange {
         int mLow;

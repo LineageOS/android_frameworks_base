@@ -20,65 +20,49 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.AirplaneModeInteractor
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 import kotlinx.coroutines.flow.combine
 
 /**
  * View model for the airplane mode system status icon. Emits an airplane icon when airplane mode is
  * active and the icon should be shown. Null icon otherwise.
  */
+@SysUISingleton
 class AirplaneModeIconViewModel
-@AssistedInject
-constructor(@Assisted context: Context, interactor: AirplaneModeInteractor) :
-    SystemStatusIconViewModel.Default, ExclusiveActivatable() {
+@Inject
+constructor(@Application context: Context, interactor: AirplaneModeInteractor) :
+    SystemStatusIconViewModel.Default, HydratedActivatable() {
     init {
         /* check if */ SystemStatusIconsInCompose.isUnexpectedlyInLegacyMode()
     }
 
-    private val hydrator = Hydrator("AirplaneModeIconViewModel.hydrator")
-
     override val slotName = context.getString(com.android.internal.R.string.status_bar_airplane)
 
     override val visible: Boolean by
-        hydrator.hydratedStateOf(
-            traceName = null,
-            initialValue = false,
-            source =
-                combine(interactor.isAirplaneMode, interactor.isForceHidden) {
-                    isAirplaneMode,
-                    isForceHidden ->
-                    isAirplaneMode && !isForceHidden
-                },
-        )
+        combine(interactor.isAirplaneMode, interactor.isForceHidden) { isAirplaneMode, isForceHidden
+                ->
+                isAirplaneMode && !isForceHidden
+            }
+            .hydratedStateOf(traceName = null, initialValue = false)
 
     override val icon: Icon?
         get() = visible.toUiState()
 
-    override suspend fun onActivated(): Nothing {
-        hydrator.activate()
-    }
-
     private fun Boolean.toUiState(): Icon? =
         if (this) {
             Icon.Resource(
-                res = com.android.internal.R.drawable.ic_qs_airplane,
+                resId = R.drawable.stat_sys_airplane_mode,
                 contentDescription =
                     ContentDescription.Resource(R.string.accessibility_airplane_mode),
             )
         } else {
             null
         }
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): AirplaneModeIconViewModel
-    }
 }

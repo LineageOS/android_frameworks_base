@@ -17,6 +17,7 @@
 package android.hardware.contexthub;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -44,8 +45,6 @@ import java.util.Objects;
  *
  * <p>See: {@link android.hardware.location.ContextHubManager#findEndpoints} for how to retrieve
  * {@link HubEndpointInfo} for endpoints on a hub.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_OFFLOAD_API)
@@ -60,13 +59,13 @@ public final class HubEndpointInfo implements Parcelable {
         private final long mEndpointId;
         private final long mHubId;
 
-        /** @hide */
+        @Hide
         public HubEndpointIdentifier(long hubId, long endpointId) {
             mEndpointId = endpointId;
             mHubId = hubId;
         }
 
-        /** @hide */
+        @Hide
         public HubEndpointIdentifier(android.hardware.contexthub.EndpointId halEndpointId) {
             mEndpointId = halEndpointId.id;
             mHubId = halEndpointId.hubId;
@@ -85,9 +84,8 @@ public final class HubEndpointInfo implements Parcelable {
         /**
          * Create an invalid endpoint id, to represent endpoint that are not yet registered with the
          * HAL.
-         *
-         * @hide
          */
+        @Hide
         public static HubEndpointIdentifier invalid() {
             return new HubEndpointIdentifier(
                     android.hardware.contexthub.HubInfo.HUB_ID_INVALID,
@@ -109,6 +107,15 @@ public final class HubEndpointInfo implements Parcelable {
             }
             return other.mEndpointId == mEndpointId;
         }
+
+        @Override
+        public String toString() {
+            return "HubEndpointIdentifier[hubId=0x"
+                    + Long.toHexString(mHubId)
+                    + ", endpointId=0x"
+                    + Long.toHexString(mEndpointId)
+                    + "]";
+        }
     }
 
     /** This endpoint is from the Android framework */
@@ -126,7 +133,7 @@ public final class HubEndpointInfo implements Parcelable {
     /** This endpoint is a generic endpoint served by a hub (not from a nanoapp). */
     public static final int TYPE_HUB_ENDPOINT = 5;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         TYPE_FRAMEWORK,
@@ -146,7 +153,11 @@ public final class HubEndpointInfo implements Parcelable {
     @NonNull private final List<String> mRequiredPermissions;
     @NonNull private final List<HubServiceInfo> mHubServiceInfos;
 
-    /** @hide */
+    @Nullable
+    private final android.hardware.contexthub.EndpointInfo.SharedDataSupportVersion
+            mSharedDataSupportVersion;
+
+    @Hide
     public HubEndpointInfo(android.hardware.contexthub.EndpointInfo endpointInfo) {
         mId = new HubEndpointIdentifier(endpointInfo.id.hubId, endpointInfo.id.id);
         mType = endpointInfo.type;
@@ -158,14 +169,18 @@ public final class HubEndpointInfo implements Parcelable {
         for (int i = 0; i < endpointInfo.services.length; i++) {
             mHubServiceInfos.add(new HubServiceInfo(endpointInfo.services[i]));
         }
+        mSharedDataSupportVersion = endpointInfo.sharedDataSupportVersion;
     }
 
-    /** @hide */
+    @Hide
     public HubEndpointInfo(
             String name,
             int version,
             @Nullable String tag,
-            @NonNull List<HubServiceInfo> hubServiceInfos) {
+            @NonNull List<HubServiceInfo> hubServiceInfos,
+            @Nullable
+                    android.hardware.contexthub.EndpointInfo.SharedDataSupportVersion
+                            sharedDataSupportVersion) {
         mId = HubEndpointIdentifier.invalid();
         mType = TYPE_APP;
         mName = name;
@@ -173,6 +188,7 @@ public final class HubEndpointInfo implements Parcelable {
         mTag = tag;
         mRequiredPermissions = Collections.emptyList();
         mHubServiceInfos = hubServiceInfos;
+        mSharedDataSupportVersion = sharedDataSupportVersion;
     }
 
     private HubEndpointInfo(Parcel in) {
@@ -187,6 +203,8 @@ public final class HubEndpointInfo implements Parcelable {
         in.readStringList(mRequiredPermissions);
         mHubServiceInfos = new ArrayList<>();
         in.readTypedList(mHubServiceInfos, HubServiceInfo.CREATOR);
+        mSharedDataSupportVersion =
+                in.readParcelable(null, EndpointInfo.SharedDataSupportVersion.class);
     }
 
     /** Parcel implementation details */
@@ -210,6 +228,7 @@ public final class HubEndpointInfo implements Parcelable {
         dest.writeString(mTag);
         dest.writeStringList(mRequiredPermissions);
         dest.writeTypedList(mHubServiceInfos, flags);
+        dest.writeParcelable(mSharedDataSupportVersion, flags);
     }
 
     /** Get a unique identifier for this endpoint. */
@@ -301,6 +320,24 @@ public final class HubEndpointInfo implements Parcelable {
     @NonNull
     public Collection<HubServiceInfo> getServiceInfoCollection() {
         return Collections.unmodifiableList(mHubServiceInfos);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(mId);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof HubEndpointInfo other)) {
+            return false;
+        }
+        // HubEndpointInfo objects are considered equal if their unique identifiers are equal.
+        // Other fields are descriptive attributes of the endpoint identified by mId.
+        return Objects.equals(mId, other.mId);
     }
 
     @Override

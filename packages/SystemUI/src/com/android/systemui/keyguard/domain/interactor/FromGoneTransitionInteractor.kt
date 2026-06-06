@@ -23,8 +23,8 @@ import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
-import com.android.systemui.keyguard.KeyguardWmStateRefactor
 import com.android.systemui.keyguard.data.repository.KeyguardTransitionRepository
+import com.android.systemui.keyguard.shared.model.DozeStateModel.Companion.isDozeOff
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.shared.model.TransitionModeOnCanceled
 import com.android.systemui.power.domain.interactor.PowerInteractor
@@ -71,6 +71,7 @@ constructor(
     }
 
     fun showKeyguard() {
+        if (SceneContainerFlag.isEnabled) return
         scope.launch("$TAG#showKeyguard") {
             startTransitionTo(KeyguardState.LOCKSCREEN, ownerReason = "showKeyguard()")
         }
@@ -96,7 +97,7 @@ constructor(
 
     // Primarily for when the user chooses to lock down the device
     private fun listenForGoneToLockscreenOrHubOrOccluded() {
-        if (KeyguardWmStateRefactor.isEnabled) {
+        if (SceneContainerFlag.isEnabled) {
             scope.launch {
                 keyguardShowWhileAwakeInteractor.showWhileAwakeEvents
                     .filterRelevantKeyguardState()
@@ -137,7 +138,9 @@ constructor(
     private fun listenForGoneToDreaming() {
         scope.launch("$TAG#listenForGoneToDreaming") {
             keyguardInteractor.isDreaming
-                .filterRelevantKeyguardStateAnd { isDreaming -> isDreaming }
+                .filterRelevantKeyguardStateAnd { isDreaming ->
+                    isDreaming && isDozeOff(keyguardInteractor.dozeTransitionModel.value.to)
+                }
                 .collect { startTransitionTo(KeyguardState.DREAMING) }
         }
     }

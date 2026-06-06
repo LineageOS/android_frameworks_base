@@ -15,14 +15,14 @@
  */
 package android.service.autofill;
 
+import android.annotation.Hide;
 import android.os.Bundle;
 import android.util.ArrayMap;
 
 /**
  * Class used to define a generic UserData for field classification
- *
- * @hide
  */
+@Hide
 public interface FieldClassificationUserData {
     /**
      * Gets the name of the default algorithm that is used to calculate

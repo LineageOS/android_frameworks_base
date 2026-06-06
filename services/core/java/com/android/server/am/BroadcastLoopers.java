@@ -16,20 +16,26 @@
 
 package com.android.server.am;
 
+import static com.android.server.am.BroadcastConstants.DEBUG_BROADCAST;
+
 import android.annotation.NonNull;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.os.MessageQueue;
-import android.os.SystemClock;
 import android.util.ArraySet;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
 
 import java.io.PrintWriter;
+import java.util.Collections;
 import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.BiConsumer;
 
 /**
@@ -39,16 +45,42 @@ import java.util.function.BiConsumer;
  */
 public class BroadcastLoopers {
     private static final String TAG = "BroadcastLoopers";
+    private static final Object sLoopersLock = new Object();
 
-    @GuardedBy("sLoopers")
-    private static final ArraySet<Looper> sLoopers = new ArraySet<>();
+    /**
+     * A set of Loopers used for broadcast dispatch.
+     *
+     * When {@link Flags#cleanupInactiveBroadcastLoopers()} is enabled, this set is backed
+     * by a {@link WeakHashMap} (via {@link Collections#newSetFromMap}) to allow loopers
+     * to be garbage collected when no longer in use.
+     * In this mode, the collection automatically removes stale entries for loopers that
+     * have been reclaimed by the garbage collector.
+     *
+     * When the flag is disabled, the set defaults to a standard {@link ArraySet},
+     * which may retain references to loopers even after their threads have terminated.
+     */
+    @GuardedBy("sLoopersLock")
+    private static Set<Looper> sLoopers;
+
+    static {
+        synchronized (sLoopersLock) {
+            initLoopersLocked();
+        }
+    }
+
+    @GuardedBy("sLoopersLock")
+    private static void initLoopersLocked() {
+        sLoopers = Flags.cleanupInactiveBroadcastLoopers()
+                ? Collections.newSetFromMap(new WeakHashMap<>())
+                : new ArraySet<>();
+    }
 
     /**
      * Register the given {@link Looper} as possibly having messages that will
      * dispatch broadcasts.
      */
     public static void addLooper(@NonNull Looper looper) {
-        synchronized (sLoopers) {
+        synchronized (sLoopersLock) {
             sLoopers.add(Objects.requireNonNull(looper));
         }
     }
@@ -60,11 +92,55 @@ public class BroadcastLoopers {
     public static void addMyLooper() {
         final Looper looper = Looper.myLooper();
         if (looper != null) {
-            synchronized (sLoopers) {
+            synchronized (sLoopersLock) {
                 if (sLoopers.add(looper)) {
-                    Slog.w(TAG, "Found previously unknown looper " + looper.getThread());
+                    if (DEBUG_BROADCAST) {
+                        Slog.w(TAG, "Found previously unknown looper " + looper.getThread());
+                    }
                 }
             }
+        }
+    }
+
+    /**
+     * Prune inactive loopers from the collection.
+     */
+    @VisibleForTesting
+    static void pruneInactiveLoopers() {
+        synchronized (sLoopersLock) {
+            pruneInactiveLoopersLocked();
+        }
+    }
+
+    @GuardedBy("sLoopersLock")
+    private static void pruneInactiveLoopersLocked() {
+        sLoopers.removeIf(looper -> looper == null || !looper.getThread().isAlive());
+    }
+
+    /**
+     * Remove all registered loopers. Only for use in tests.
+     */
+    @VisibleForTesting
+    static void clearLoopers() {
+        synchronized (sLoopersLock) {
+            initLoopersLocked();
+        }
+    }
+
+    @VisibleForTesting
+    static int getLoopersCount() {
+        synchronized (sLoopersLock) {
+            return sLoopers.size();
+        }
+    }
+
+    /**
+     * Check if a looper is currently registered. Only for use in tests.
+     */
+    @VisibleForTesting
+    static boolean containsLooper(@NonNull Looper looper) {
+        synchronized (sLoopersLock) {
+            return sLoopers.contains(looper);
         }
     }
 
@@ -72,6 +148,8 @@ public class BroadcastLoopers {
      * Wait for all registered {@link Looper} instances to become idle, as
      * defined by {@link MessageQueue#isIdle()}. Note that {@link Message#when}
      * still in the future are ignored for the purposes of the idle test.
+     *
+     * <p><b>Note:</b> This method is intended to be used in testing or debugging environment.
      */
     public static void waitForIdle(@NonNull PrintWriter pw) {
         waitForCondition(pw, (looper, latch) -> {
@@ -87,12 +165,19 @@ public class BroadcastLoopers {
      * Wait for all registered {@link Looper} instances to handle currently waiting messages.
      * Note that {@link Message#when} still in the future are ignored for the purposes
      * of the idle test.
+     *
+     * <p><b>Note:</b> This method is intended to be used in testing or debugging environment.
      */
     public static void waitForBarrier(@NonNull PrintWriter pw) {
         waitForCondition(pw, (looper, latch) -> {
-            (new Handler(looper)).post(() -> {
-                latch.countDown();
-            });
+            Handler handler = new Handler(looper);
+            if (Flags.cleanupInactiveBroadcastLoopers()) {
+                if (!handler.post(latch::countDown)) {
+                    latch.countDown();
+                }
+            } else {
+                handler.post(latch::countDown);
+            }
         });
     }
 
@@ -102,29 +187,42 @@ public class BroadcastLoopers {
     private static void waitForCondition(@NonNull PrintWriter pw,
             @NonNull BiConsumer<Looper, CountDownLatch> condition) {
         final CountDownLatch latch;
-        synchronized (sLoopers) {
-            final int N = sLoopers.size();
-            latch = new CountDownLatch(N);
-            for (int i = 0; i < N; i++) {
-                final Looper looper = sLoopers.valueAt(i);
-                final MessageQueue queue = looper.getQueue();
-                if (queue.isIdle()) {
-                    latch.countDown();
-                } else {
-                    condition.accept(looper, latch);
-                }
+        final Set<Looper> currentLoopers;
+        synchronized (sLoopersLock) {
+            if (Flags.cleanupInactiveBroadcastLoopers()) {
+                pruneInactiveLoopersLocked();
+            }
+            currentLoopers = new ArraySet<>(sLoopers);
+        }
+        final int n = currentLoopers.size();
+        latch = new CountDownLatch(n);
+        for (Looper looper : currentLoopers) {
+            if (looper == null || !looper.getThread().isAlive()) {
+                latch.countDown();
+                continue;
+            }
+            final MessageQueue queue = looper.getQueue();
+            if (queue.isIdle()) {
+                latch.countDown();
+            } else {
+                condition.accept(looper, latch);
             }
         }
 
-        long lastPrint = 0;
+        boolean interrupted = false;
         while (latch.getCount() > 0) {
-            final long now = SystemClock.uptimeMillis();
-            if (now >= lastPrint + 1000) {
-                lastPrint = now;
-                pw.println("Waiting for " + latch.getCount() + " loopers to drain...");
-                pw.flush();
+            try {
+                if (!latch.await(1, TimeUnit.SECONDS)) {
+                    // If it returns false, it means 1 second passed and we're still waiting.
+                    pw.println("Waiting for " + latch.getCount() + " loopers to drain...");
+                    pw.flush();
+                }
+            } catch (InterruptedException e) {
+                interrupted = true;
             }
-            SystemClock.sleep(100);
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
         }
         pw.println("Loopers drained!");
         pw.flush();

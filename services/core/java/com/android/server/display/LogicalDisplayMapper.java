@@ -17,23 +17,46 @@
 package com.android.server.display;
 
 import static android.hardware.devicestate.DeviceState.PROPERTY_EMULATED_ONLY;
+import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_INNER_PRIMARY;
+import static android.hardware.devicestate.DeviceState.PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY;
+import static android.hardware.devicestate.DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED;
+import static android.hardware.devicestate.DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_CLOSED;
+import static android.hardware.devicestate.DeviceState.PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_OPEN;
 import static android.hardware.devicestate.DeviceState.PROPERTY_POWER_CONFIGURATION_TRIGGER_SLEEP;
 import static android.hardware.devicestate.DeviceState.PROPERTY_POWER_CONFIGURATION_TRIGGER_WAKE;
 import static android.hardware.devicestate.DeviceStateManager.INVALID_DEVICE_STATE;
+import static android.hardware.devicestate.feature.flags.Flags.deviceStatePropertyMigration;
 import static android.view.Display.DEFAULT_DISPLAY;
 
+import static com.android.server.display.DeviceStateToLayoutMap.STATE_DEFAULT;
+import static com.android.server.display.DisplayDeviceInfo.FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY;
 import static com.android.server.display.DisplayGroupAllocator.GROUP_TYPE_PRIMARY;
 import static com.android.server.display.DisplayGroupAllocator.REASON_EXTENDED;
 import static com.android.server.display.DisplayGroupAllocator.REASON_PROJECTED;
 import static com.android.server.display.DisplayGroupAllocator.calculateGroupId;
+import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_ADDED;
+import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_CHANGED;
+import static com.android.server.display.DisplayGroupEvent.DISPLAY_GROUP_EVENT_REMOVED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_BASIC_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_CONNECTED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_DISCONNECTED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_ADDED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_REMOVED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_SWAPPED;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION;
+import static com.android.server.display.LogicalDisplayEvent.LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED;
+import static com.android.server.display.layout.Layout.DEFAULT_DISPLAY_GROUP_NAME;
+import static com.android.server.display.layout.Layout.Display.POSITION_UNKNOWN;
 
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
 import android.hardware.devicestate.DeviceState;
 import android.hardware.devicestate.DeviceStateManager;
-import android.hardware.devicestate.feature.flags.FeatureFlags;
-import android.hardware.devicestate.feature.flags.FeatureFlagsImpl;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
@@ -42,6 +65,7 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.text.TextUtils;
 import android.util.ArrayMap;
+import android.util.CopyOnWriteSparseArray;
 import android.util.IndentingPrintWriter;
 import android.util.Slog;
 import android.util.SparseArray;
@@ -54,16 +78,19 @@ import android.view.DisplayInfo;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalServices;
 import com.android.server.display.feature.DisplayManagerFlags;
+import com.android.server.display.feature.flags.Flags;
 import com.android.server.display.layout.DisplayIdProducer;
 import com.android.server.display.layout.Layout;
-import com.android.server.display.mode.SyntheticModeManager;
 import com.android.server.display.utils.DebugUtils;
 import com.android.server.policy.WindowManagerPolicy;
 import com.android.server.utils.FoldSettingProvider;
 
 import java.io.PrintWriter;
 import java.util.Arrays;
+import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 /**
  * Responsible for creating {@link LogicalDisplay}s and associating them to the
@@ -83,32 +110,9 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     // 'adb shell setprop persist.log.tag.LogicalDisplayMapper DEBUG && adb reboot'
     private static final boolean DEBUG = DebugUtils.isDebuggable(TAG);
 
-    public static final int LOGICAL_DISPLAY_EVENT_BASE = 0;
-    public static final int LOGICAL_DISPLAY_EVENT_ADDED = 1 << 0;
-    public static final int LOGICAL_DISPLAY_EVENT_BASIC_CHANGED = 1 << 1;
-    public static final int LOGICAL_DISPLAY_EVENT_REMOVED = 1 << 2;
-    public static final int LOGICAL_DISPLAY_EVENT_SWAPPED = 1 << 3;
-    public static final int LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED = 1 << 4;
-    public static final int LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION = 1 << 5;
-    public static final int LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED = 1 << 6;
-    public static final int LOGICAL_DISPLAY_EVENT_CONNECTED = 1 << 7;
-    public static final int LOGICAL_DISPLAY_EVENT_DISCONNECTED = 1 << 8;
-    public static final int LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED = 1 << 9;
-    public static final int LOGICAL_DISPLAY_EVENT_STATE_CHANGED = 1 << 10;
-    public static final int LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED = 1 << 11;
-
-
-    public static final int DISPLAY_GROUP_EVENT_ADDED = 1;
-    public static final int DISPLAY_GROUP_EVENT_CHANGED = 2;
-    public static final int DISPLAY_GROUP_EVENT_REMOVED = 3;
-
     private static final int TIMEOUT_STATE_TRANSITION_MILLIS = 500;
 
     private static final int MSG_TRANSITION_TO_PENDING_DEVICE_STATE = 1;
-
-    private static final int UPDATE_STATE_NEW = 0;
-    private static final int UPDATE_STATE_TRANSITION = 1;
-    private static final int UPDATE_STATE_UPDATED = 2;
 
     private static int sNextNonDefaultDisplayId = DEFAULT_DISPLAY + 1;
 
@@ -150,9 +154,6 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     private final SparseArray<LogicalDisplay> mLogicalDisplays =
             new SparseArray<LogicalDisplay>();
 
-    // Cache whether or not the display was enabled on the last update.
-    private final SparseBooleanArray mDisplaysEnabledCache = new SparseBooleanArray();
-
     /** Map of all display groups indexed by display group id. */
     private final SparseArray<DisplayGroup> mDisplayGroups = new SparseArray<>();
 
@@ -169,36 +170,13 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
 
     private final DisplayDeviceRepository mDisplayDeviceRepo;
     private final DeviceStateToLayoutMap mDeviceStateToLayoutMap;
+    private final LogicalDisplayEventController mLogicalDisplayEventController;
     private final Listener mListener;
     private final DisplayManagerService.SyncRoot mSyncRoot;
     private final LogicalDisplayMapperHandler mHandler;
     private final FoldSettingProvider mFoldSettingProvider;
     private final PowerManager mPowerManager;
-
-    /**
-     * Has an entry for every logical display that the rest of the system has been notified about.
-     * The values are any of the {@code UPDATE_STATE_*} constant types.
-     */
-    private final SparseIntArray mUpdatedLogicalDisplays = new SparseIntArray();
-
-    /**
-     * Keeps track of all the display groups that we already told other people about. IOW, if a
-     * display group is in this array, then we *must* send change and remove notifications for it
-     * because other components know about them. Also, what this array stores is a change counter
-     * for each group, so we know if the group itself has changes since we last sent out a
-     * notification.  See {@link DisplayGroup#getChangeCountLocked}.
-     */
-    private final SparseIntArray mUpdatedDisplayGroups = new SparseIntArray();
-
-    /**
-     * Array used in {@link #updateLogicalDisplaysLocked} to track events that need to be sent out.
-     */
-    private final SparseIntArray mLogicalDisplaysToUpdate = new SparseIntArray();
-
-    /**
-     * Array used in {@link #updateLogicalDisplaysLocked} to track events that need to be sent out.
-     */
-    private final SparseIntArray mDisplayGroupsToUpdate = new SparseIntArray();
+    private final ModeRequestManager mModeRequestManager;
 
     /**
      * ArrayMap of display device unique ID to virtual device ID. Used in {@link
@@ -215,37 +193,52 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     private DeviceState mPendingDeviceState = INVALID_DEVICE_STATE;
     private DeviceState mDeviceStateToBeAppliedAfterBoot = INVALID_DEVICE_STATE;
     private boolean mBootCompleted = false;
-    private boolean mInteractive;
+    private boolean mIsInteractive;
     private final DisplayManagerFlags mFlags;
-    private final SyntheticModeManager mSyntheticModeManager;
-    private final FeatureFlags mDeviceStateManagerFlags;
     private final Context mContext;
     private final DisplayGroupAllocator mDisplayGroupAllocator;
+    private final Predicate<DisplayInfo> mIsDisplayAllowedInTopology;
+    // Returns the display that was marked as the default seconday display in the topology. Used
+    // when entering the docked device state.
+    private final Supplier<String> mUniqueIdOfDefaultSecondayDisplaySupplier;
+    private final CopyOnWriteSparseArray<LogicalDisplay.CachedDisplayInfo> mDisplayInfoCache;
 
     LogicalDisplayMapper(@NonNull Context context, FoldSettingProvider foldSettingProvider,
-            @NonNull DisplayDeviceRepository repo,
-            @NonNull Listener listener, @NonNull DisplayManagerService.SyncRoot syncRoot,
-            @NonNull Handler handler, DisplayManagerFlags flags) {
-        this(context, foldSettingProvider, repo, listener, syncRoot,
-                handler,
-                new DeviceStateToLayoutMap((isDefault) -> isDefault ? DEFAULT_DISPLAY
-                        : sNextNonDefaultDisplayId++, flags), flags,
-                new SyntheticModeManager(flags), new DisplayGroupAllocator(context));
+                         @NonNull DisplayDeviceRepository repo,
+                         @NonNull Listener listener,
+                         @NonNull DisplayManagerService.SyncRoot syncRoot,
+                         @NonNull Handler handler, DisplayManagerFlags flags,
+                         Predicate<DisplayInfo> isDisplayAllowedInTopology,
+                         Supplier<String> uniqueIdOfDefaultSecondayDisplaySupplier,
+                         CopyOnWriteSparseArray<LogicalDisplay.CachedDisplayInfo> displayInfoCache,
+                         ModeRequestManager modeRequestManager) {
+        this(context, foldSettingProvider, repo, listener, syncRoot, handler,
+                new DeviceStateToLayoutMap(
+                        (isDefault) -> isDefault ? DEFAULT_DISPLAY
+                                : sNextNonDefaultDisplayId++),
+                flags, new DisplayGroupAllocator(context),
+                isDisplayAllowedInTopology, uniqueIdOfDefaultSecondayDisplaySupplier,
+                displayInfoCache, modeRequestManager);
     }
 
     LogicalDisplayMapper(@NonNull Context context, FoldSettingProvider foldSettingProvider,
-            @NonNull DisplayDeviceRepository repo,
-            @NonNull Listener listener, @NonNull DisplayManagerService.SyncRoot syncRoot,
-            @NonNull Handler handler, @NonNull DeviceStateToLayoutMap deviceStateToLayoutMap,
-            DisplayManagerFlags flags, SyntheticModeManager syntheticModeManager,
-            DisplayGroupAllocator displayGroupAllocator) {
+                         @NonNull DisplayDeviceRepository repo, @NonNull Listener listener,
+                         @NonNull DisplayManagerService.SyncRoot syncRoot,
+                         @NonNull Handler handler,
+                         @NonNull DeviceStateToLayoutMap deviceStateToLayoutMap,
+                         DisplayManagerFlags flags, DisplayGroupAllocator displayGroupAllocator,
+                         Predicate<DisplayInfo> isDisplayAllowedInTopology,
+                         Supplier<String> uniqueIdOfDefaultSecondayDisplaySupplier,
+                         CopyOnWriteSparseArray<LogicalDisplay.CachedDisplayInfo> displayInfoCache,
+                         ModeRequestManager modeRequestManager) {
         mSyncRoot = syncRoot;
         mContext = context;
         mPowerManager = context.getSystemService(PowerManager.class);
-        mInteractive = mPowerManager.isInteractive();
+        mIsInteractive = mPowerManager.isInteractive();
         mHandler = new LogicalDisplayMapperHandler(handler.getLooper());
         mDisplayDeviceRepo = repo;
         mListener = listener;
+        mLogicalDisplayEventController = new LogicalDisplayEventController(new EventListener());
         mFoldSettingProvider = foldSettingProvider;
         mSingleDisplayDemoMode = SystemProperties.getBoolean("persist.demo.singledisplay", false);
         mSupportsConcurrentInternalDisplays = context.getResources().getBoolean(
@@ -258,9 +251,12 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         mDisplayDeviceRepo.addListener(this);
         mDeviceStateToLayoutMap = deviceStateToLayoutMap;
         mFlags = flags;
-        mSyntheticModeManager = syntheticModeManager;
-        mDeviceStateManagerFlags = new FeatureFlagsImpl();
         mDisplayGroupAllocator = displayGroupAllocator;
+        mIsDisplayAllowedInTopology = isDisplayAllowedInTopology;
+        mUniqueIdOfDefaultSecondayDisplaySupplier = uniqueIdOfDefaultSecondayDisplaySupplier;
+        mDisplayInfoCache = displayInfoCache;
+        mModeRequestManager = modeRequestManager;
+        mModeRequestManager.setLogicalDisplayGetter(this::getDisplayLocked);
     }
 
     @Override
@@ -370,6 +366,18 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         return displayIdsByGroupIds;
     }
 
+    public SparseIntArray getGroupIdsByDisplayIdsLocked() {
+        final SparseIntArray mapping = new SparseIntArray(mLogicalDisplays.size());
+
+        final int size = mLogicalDisplays.size();
+        for (int i = 0; i < size; i++) {
+            final var display = mLogicalDisplays.valueAt(i);
+            mapping.put(display.getDisplayIdLocked(), display.getDisplayGroupIdLocked());
+        }
+
+        return mapping;
+    }
+
     public void forEachLocked(Consumer<LogicalDisplay> consumer) {
         forEachLocked(consumer, /* includeDisabled= */ true);
     }
@@ -451,6 +459,15 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         return displayInfo;
     }
 
+    public boolean onUserPreferredModesRequestedLocked(
+            @NonNull ModeRequestManager.UserPreferredModeRequest[] requests) {
+        return mModeRequestManager.onUserPreferredModesRequestedLocked(requests, mLogicalDisplays);
+    }
+
+    public List<Integer> downgradePreferredModesLocked() {
+        return mModeRequestManager.downgradePreferredModesLocked(mLogicalDisplays);
+    }
+
     public void dumpLocked(PrintWriter pw) {
         pw.println("LogicalDisplayMapper:");
         pw.println("---------------------");
@@ -461,7 +478,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         ipw.println("mCurrentLayout=" + mCurrentLayout);
         ipw.println("mDeviceStatesOnWhichToWakeUp=" + mDeviceStatesOnWhichToWakeUp);
         ipw.println("mDeviceStatesOnWhichSelectiveSleep=" + mDeviceStatesOnWhichToSelectiveSleep);
-        ipw.println("mInteractive=" + mInteractive);
+        ipw.println("mIsInteractive=" + mIsInteractive);
         ipw.println("mBootCompleted=" + mBootCompleted);
 
         ipw.println();
@@ -514,34 +531,60 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         mVirtualDeviceDisplayMapping.put(displayDevice.getUniqueId(), virtualDeviceUniqueId);
     }
 
-    void setDeviceStateLocked(DeviceState state) {
+    void setDeviceState(DeviceState state) {
+        // Because mIsInteractive is updated asynchronously, there is a rare chance that is might
+        // be stale when we get a devicestate update. This can result in us not waking a device when
+        // we unfold.  We update the interactive state here to match the true current state.
+        // When the async update follows, it should result in an no-op.
+        boolean isInteractive = mPowerManager.isInteractive();
+        synchronized (mSyncRoot) {
+            boolean changed = updateInteractivityLocked(isInteractive);
+            if (DEBUG && changed) {
+                Slog.d(TAG, "Stale interactive state caught, new state: " + isInteractive);
+            }
+            setDeviceStateLocked(state);
+        }
+    }
+
+    private void setDeviceStateLocked(DeviceState state) {
         if (!mBootCompleted) {
             // The boot animation might still be in progress, we do not want to switch states now
             // as the boot animation would end up with an incorrect size.
             if (DEBUG) {
                 Slog.d(TAG, "Postponing transition to state: "
-                        + mPendingDeviceState.getIdentifier() + " until boot is completed");
+                        + state.getIdentifier() + " until boot is completed");
             }
             mDeviceStateToBeAppliedAfterBoot = state;
             return;
+        }
+
+        if (mDeviceState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)
+                && !state.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
+            prepareForTransitionOutOfDockedStateLocked();
+        } else if (!mDeviceState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)
+                && state.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
+            createLayoutWithDefaultSecondaryDisplayLocked(state.getIdentifier());
         }
 
         // As part of a state transition, we may need to turn off some displays temporarily so that
         // the transition is smooth. Plus, on some devices, only one internal displays can be
         // on at a time. We use LogicalDisplay.setIsInTransition to mark a display that needs to be
         // temporarily turned off.
-        resetLayoutLocked(mDeviceState.getIdentifier(),
-                state.getIdentifier(), /* transitionValue= */ true);
+        resetLayoutLocked(mDeviceState, state, /* transitionValue= */ true);
         mPendingDeviceState = state;
         mDeviceStateToBeAppliedAfterBoot = INVALID_DEVICE_STATE;
         final boolean wakeDevice = shouldDeviceBeWoken(mPendingDeviceState, mDeviceState,
-                mInteractive, mBootCompleted);
+                mIsInteractive, mBootCompleted);
         final boolean sleepDevice = shouldDeviceBePutToSleep(mPendingDeviceState, mDeviceState,
-                mInteractive, mBootCompleted);
+                mIsInteractive, mBootCompleted);
 
         Slog.i(TAG, "Requesting Transition to state: " + state.getIdentifier() + ", from state="
-                + mDeviceState.getIdentifier() + ", interactive=" + mInteractive
-                + ", mBootCompleted=" + mBootCompleted + ", wakeDevice=" + wakeDevice
+                + mDeviceState.getIdentifier() + ", interactive=" + mIsInteractive
+                + ", mBootCompleted=" + mBootCompleted + ", triggerWake=" + state.hasProperty(
+                PROPERTY_POWER_CONFIGURATION_TRIGGER_WAKE) + ", triggerSleep=" + state.hasProperty(
+                PROPERTY_POWER_CONFIGURATION_TRIGGER_SLEEP) + ", docked=" + state.hasProperty(
+                PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED) + ", foldSetting="
+                + mFoldSettingProvider.getFoldSettingValue() + ", wakeDevice=" + wakeDevice
                 + ", sleepDevice=" + sleepDevice);
 
         // If all displays are off already, we can just transition here, unless we are trying to
@@ -564,18 +607,39 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                 // We already told the displays to turn off, now we need to wake the device as
                 // we transition to this new state. We do it here so that the waking happens
                 // between the transition from one layout to another.
+                final int wakeReason;
+                final String wakeDetails;
+                if (state.hasProperty(PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_INNER_PRIMARY)) {
+                    wakeReason = PowerManager.WAKE_REASON_UNFOLD_DEVICE;
+                    wakeDetails = "server.display:unfold";
+                } else if (state.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_OPEN)) {
+                    wakeReason = PowerManager.WAKE_REASON_LID;
+                    wakeDetails = "server.display:lid_open";
+                } else {
+                    wakeReason = PowerManager.GO_TO_SLEEP_REASON_UNKNOWN;
+                    wakeDetails = "";
+                }
                 mHandler.post(() -> {
-                    mPowerManager.wakeUp(SystemClock.uptimeMillis(),
-                            PowerManager.WAKE_REASON_UNFOLD_DEVICE, "server.display:unfold");
+                    mPowerManager.wakeUp(SystemClock.uptimeMillis(), wakeReason, wakeDetails);
                 });
             } else if (sleepDevice) {
                 // Send the device to sleep when required.
-                int goToSleepFlag =
-                        mFoldSettingProvider.shouldSleepOnFold() ? 0
-                                : PowerManager.GO_TO_SLEEP_FLAG_SOFT_SLEEP;
+                final int goToSleepReason;
+                final int goToSleepFlag;
+                if (state.hasProperty(PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY)) {
+                    goToSleepReason = PowerManager.GO_TO_SLEEP_REASON_DEVICE_FOLD;
+                    goToSleepFlag = mFoldSettingProvider.shouldSleepOnFold() ? 0
+                            : PowerManager.GO_TO_SLEEP_FLAG_SOFT_SLEEP;
+                } else if (state.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_LID_CLOSED)
+                        || state.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
+                    goToSleepReason = PowerManager.GO_TO_SLEEP_REASON_LID_SWITCH;
+                    goToSleepFlag = 0;
+                } else {
+                    goToSleepReason = PowerManager.GO_TO_SLEEP_REASON_UNKNOWN;
+                    goToSleepFlag = 0;
+                }
                 mHandler.post(() -> {
-                    mPowerManager.goToSleep(SystemClock.uptimeMillis(),
-                            PowerManager.GO_TO_SLEEP_REASON_DEVICE_FOLD,
+                    mPowerManager.goToSleep(SystemClock.uptimeMillis(), goToSleepReason,
                             goToSleepFlag);
                 });
             }
@@ -595,13 +659,28 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         }
     }
 
-    void onEarlyInteractivityChange(boolean interactive) {
+    void onEarlyInteractivityChange(boolean globalIsInteractive) {
+        // This callback tells us when the global interactivity changes, but we care about the
+        // default display's interactivity. Otherwise, on foldable devices, we may not wake up on
+        // unfold if there is an active secondary display group (like Android Auto virtual display).
+        boolean interactive = mPowerManager.isInteractive();
         synchronized (mSyncRoot) {
-            if (mInteractive != interactive) {
-                mInteractive = interactive;
+            if (updateInteractivityLocked(interactive)) {
                 finishStateTransitionLocked(false /*force*/);
             }
         }
+    }
+
+    /**
+     * Updates interactivity.
+     * @return true if the saved value changed.
+     */
+    boolean updateInteractivityLocked(boolean isInteractive) {
+        if (mIsInteractive != isInteractive) {
+            mIsInteractive = isInteractive;
+            return true;
+        }
+        return false;
     }
 
     /**
@@ -617,10 +696,9 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      * @see #shouldDeviceBePutToSleep
      * @see #setDeviceStateLocked
      */
-    @VisibleForTesting
-    boolean shouldDeviceBeWoken(DeviceState pendingState, DeviceState currentState,
+    private boolean shouldDeviceBeWoken(DeviceState pendingState, DeviceState currentState,
             boolean isInteractive, boolean isBootCompleted) {
-        if (mDeviceStateManagerFlags.deviceStatePropertyMigration()) {
+        if (deviceStatePropertyMigration()) {
             if (currentState.hasProperties(PROPERTY_EMULATED_ONLY)
                     && !pendingState.hasProperties(PROPERTY_EMULATED_ONLY)) {
                 // Do not wake the device, since this transition may occur due to the user pressing
@@ -648,6 +726,9 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      * state override is active, and we shouldn't put the device to sleep to provide a better user
      * experience.
      *
+     * If transitioning to the docked state, the device should go to sleep if no default
+     * secondary display was found, i.e. no special layout was created for the docked state.
+     *
      * @param pendingState device state we are moving to
      * @param currentState device state we are currently in
      * @param isInteractive if the device is in an interactive state
@@ -656,16 +737,20 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      * @see #shouldDeviceBeWoken
      * @see #setDeviceStateLocked
      */
-    @VisibleForTesting
-    boolean shouldDeviceBePutToSleep(DeviceState pendingState, DeviceState currentState,
+    private boolean shouldDeviceBePutToSleep(DeviceState pendingState, DeviceState currentState,
             boolean isInteractive, boolean isBootCompleted) {
-        if (mDeviceStateManagerFlags.deviceStatePropertyMigration()) {
-            return pendingState.hasProperty(PROPERTY_POWER_CONFIGURATION_TRIGGER_SLEEP)
+        if (android.hardware.devicestate.feature.flags.Flags.deviceStatePropertyMigration()) {
+            return (pendingState.hasProperty(PROPERTY_POWER_CONFIGURATION_TRIGGER_SLEEP) || (
+                    pendingState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)
+                            && mDeviceStateToLayoutMap.get(pendingState.getIdentifier())
+                            == mDeviceStateToLayoutMap.get(STATE_DEFAULT)))
                     && !currentState.equals(INVALID_DEVICE_STATE)
                     && !currentState.hasProperty(PROPERTY_POWER_CONFIGURATION_TRIGGER_SLEEP)
                     && isInteractive
                     && isBootCompleted
-                    && !mFoldSettingProvider.shouldStayAwakeOnFold();
+                    && !(pendingState.hasProperty(
+                    PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY)
+                    && mFoldSettingProvider.shouldStayAwakeOnFold());
         } else {
             return currentState.getIdentifier()
                     != DeviceStateManager.INVALID_DEVICE_STATE_IDENTIFIER
@@ -699,8 +784,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     }
 
     private void transitionToPendingStateLocked() {
-        resetLayoutLocked(mDeviceState.getIdentifier(),
-                mPendingDeviceState.getIdentifier(), /* transitionValue= */ false);
+        resetLayoutLocked(mDeviceState, mPendingDeviceState, /* transitionValue= */ false);
         mDeviceState = mPendingDeviceState;
         mPendingDeviceState = INVALID_DEVICE_STATE;
         applyLayoutLocked();
@@ -713,11 +797,12 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         }
 
         final boolean waitingToWakeDevice = shouldDeviceBeWoken(mPendingDeviceState, mDeviceState,
-                mInteractive, mBootCompleted);
+                mIsInteractive, mBootCompleted);
         // The device should only wait for sleep if #shouldStayAwakeOnFold method returns false.
         // If not, device should be marked ready for transition immediately.
         final boolean waitingToSleepDevice = shouldDeviceBePutToSleep(mPendingDeviceState,
-                mDeviceState, mInteractive, mBootCompleted) && !shouldStayAwakeOnFold();
+                mDeviceState, mIsInteractive, mBootCompleted)
+                && !shouldStayAwakeOnFold(mPendingDeviceState);
 
         final boolean displaysOff = areAllTransitioningDisplaysOffLocked();
         final boolean isReadyToTransition = displaysOff && !waitingToWakeDevice
@@ -728,8 +813,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             mHandler.removeMessages(MSG_TRANSITION_TO_PENDING_DEVICE_STATE);
         } else if (DEBUG) {
             Slog.d(TAG, "Not yet ready to transition to state=" + mPendingDeviceState
-                    + " with displays-off=" + displaysOff + ", force=" + force
-                    + ", mInteractive=" + mInteractive + ", isReady=" + isReadyToTransition);
+                    + " with displays-off=" + displaysOff + ", mIsInteractive=" + mIsInteractive);
         }
     }
 
@@ -739,49 +823,42 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         // This initializes a default dynamic display layout for the default
         // device, which is used as a fallback in case no static layout definitions
         // exist or cannot be loaded.
-        if ((deviceInfo.flags & DisplayDeviceInfo.FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY) != 0) {
+        if ((deviceInfo.flags & FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY) != 0) {
             initializeDefaultDisplayDeviceLocked(device);
         }
 
         // Create a logical display for the new display device
-        LogicalDisplay display = createNewLogicalDisplayLocked(
-                device, mIdProducer.getId(/* isDefault= */ false));
+        createNewLogicalDisplayLocked(device, mIdProducer.getId(/* isDefault= */ false));
 
+        //TODO(b/517095173): Update the default secondary display using the restored topology.
         applyLayoutLocked();
         updateLogicalDisplaysLocked();
+
+        // Re-query logical display, since it might have changed since createNewLogicalDisplayLocked
+        final LogicalDisplay display = getDisplayLocked(device);
+        if (display == null) {
+            Slog.e(TAG, "handleDisplayDeviceAddedLocked: logical display was not created "
+                    + "for device " + deviceInfo);
+            return;
+        }
+        if (display.isEnabledLocked()) {
+            mModeRequestManager.mapAddedLogicalDisplay(device.getUniqueId(),
+                display.getDisplayInfoLocked());
+        }
     }
 
     private void handleDisplayDeviceRemovedLocked(DisplayDevice device) {
-        final Layout layout = mDeviceStateToLayoutMap.get(DeviceStateToLayoutMap.STATE_DEFAULT);
-        Layout.Display layoutDisplay = layout.getById(DEFAULT_DISPLAY);
-        if (layoutDisplay == null) {
-            return;
+        LogicalDisplay display = getDisplayLocked(device, true);
+        if (display != null) {
+            mModeRequestManager.onDisplayRemoved(display.getDisplayIdLocked());
         }
-        DisplayDeviceInfo deviceInfo = device.getDisplayDeviceInfoLocked();
-
         // Remove any virtual device mapping which exists for the display.
         mVirtualDeviceDisplayMapping.remove(device.getUniqueId());
 
-        if (layoutDisplay.getAddress().equals(deviceInfo.address)) {
-            layout.removeDisplayLocked(DEFAULT_DISPLAY);
-
-            // Need to find another local display and make it default
-            for (int i = 0; i < mLogicalDisplays.size(); i++) {
-                LogicalDisplay nextDisplay = mLogicalDisplays.valueAt(i);
-                DisplayDevice nextDevice = nextDisplay.getPrimaryDisplayDeviceLocked();
-                if (nextDevice == null) {
-                    continue;
-                }
-                DisplayDeviceInfo nextDeviceInfo = nextDevice.getDisplayDeviceInfoLocked();
-
-                if ((nextDeviceInfo.flags
-                        & DisplayDeviceInfo.FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY) != 0
-                        && !nextDeviceInfo.address.equals(deviceInfo.address)) {
-                    layout.createDefaultDisplayLocked(nextDeviceInfo.address, mIdProducer);
-                    applyLayoutLocked();
-                    return;
-                }
-            }
+        //TODO(b/517095173): Update the default secondary display using the restored topology.
+        if (findNewDefaultSecondaryDisplayIfNeededLocked(device)
+                || findNewDefaultDisplayIfNeededLocked(device)) {
+            applyLayoutLocked();
         }
     }
 
@@ -797,7 +874,11 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     }
 
     private void updateLogicalDisplaysLocked(int diff) {
-        updateLogicalDisplaysLocked(diff, /* isSecondLoop= */ false);
+        if (Flags.logicalDisplayEventControllerEnabled()) {
+            updateLogicalDisplaysLocked(diff, /* isSecondLoop= */ false);
+        } else {
+            oldUpdateLogicalDisplaysLocked(diff, /* isSecondLoop= */ false);
+        }
     }
 
     /**
@@ -810,7 +891,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      *             display update listeners
      * @param isSecondLoop If true, this is the second time this is called for the same change.
      */
-    private void updateLogicalDisplaysLocked(int diff, boolean isSecondLoop) {
+    // TODO(b/377856043): Remove this once display_event_controller_enabled is enabled.
+    private void oldUpdateLogicalDisplaysLocked(int diff, boolean isSecondLoop) {
         boolean reloop = false;
         // Go through all the displays and figure out if they need to be updated.
         // Loops in reverse so that displays can be removed during the loop without affecting the
@@ -822,16 +904,17 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             mTempDisplayInfo.copyFrom(display.getDisplayInfoLocked());
             display.getNonOverrideDisplayInfoLocked(mTempNonOverrideDisplayInfo);
 
-            display.updateLocked(mDisplayDeviceRepo, mSyntheticModeManager);
+            display.updateLocked(mDisplayDeviceRepo);
             assignDisplayGroupLocked(display);
 
             final DisplayInfo newDisplayInfo = display.getDisplayInfoLocked();
-            final int updateState = mUpdatedLogicalDisplays.get(displayId, UPDATE_STATE_NEW);
-            final boolean wasPreviouslyUpdated = updateState != UPDATE_STATE_NEW;
-            final boolean wasPreviouslyEnabled = mDisplaysEnabledCache.get(displayId);
+            final boolean wasPreviouslyUpdated =
+                    mLogicalDisplayEventController.wasDisplayPreviouslyUpdatedLocked(displayId);
+            final boolean wasPreviouslyEnabled =
+                    mLogicalDisplayEventController.wasDisplayPreviouslyEnabledLocked(displayId);
             final boolean isCurrentlyEnabled = display.isEnabledLocked();
-            int logicalDisplayEventMask = mLogicalDisplaysToUpdate
-                    .get(displayId, LOGICAL_DISPLAY_EVENT_BASE);
+            int logicalDisplayEventMask =
+                    mLogicalDisplayEventController.getPendingDisplayEventMaskLocked(displayId);
             boolean hasBasicInfoChanged =
                     !mTempDisplayInfo.equals(newDisplayInfo, /* compareOnlyBasicChanges */ true);
 
@@ -847,19 +930,23 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                 if (wasPreviouslyUpdated) {
                     // The display isn't actually removed from our internal data structures until
                     // after the notification is sent; see {@link #sendUpdatesForDisplaysLocked}.
-                    if (mDisplaysEnabledCache.get(displayId)) {
+                    if (wasPreviouslyEnabled) {
                         // We still need to send LOGICAL_DISPLAY_EVENT_DISCONNECTED
                         reloop = true;
                         logicalDisplayEventMask |= LOGICAL_DISPLAY_EVENT_REMOVED;
                     } else {
-                        mUpdatedLogicalDisplays.delete(displayId);
+                        mLogicalDisplayEventController.removeDisplayStateLocked(displayId);
                         logicalDisplayEventMask |= LOGICAL_DISPLAY_EVENT_DISCONNECTED;
                     }
                 } else {
                     // This display never left this class, safe to remove without notification
                     mLogicalDisplays.removeAt(i);
+                    if (displayId != Display.DEFAULT_DISPLAY) {
+                        mDisplayInfoCache.remove(displayId);
+                    }
                 }
-                mLogicalDisplaysToUpdate.put(displayId, logicalDisplayEventMask);
+                mLogicalDisplayEventController.setDisplayEventMaskLocked(displayId,
+                        logicalDisplayEventMask);
                 continue;
 
             // The display is new.
@@ -886,11 +973,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                             | LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
                 }
             } else if (hasBasicInfoChanged
-                    || mTempDisplayInfo.getRefreshRate() != newDisplayInfo.getRefreshRate()
-                    || mTempDisplayInfo.appVsyncOffsetNanos != newDisplayInfo.appVsyncOffsetNanos
-                    || mTempDisplayInfo.committedState != newDisplayInfo.committedState
-                    || mTempDisplayInfo.presentationDeadlineNanos
-                    != newDisplayInfo.presentationDeadlineNanos) {
+                    || LogicalDisplayEvent.hasRefreshRateChanges(mTempDisplayInfo, newDisplayInfo)
+                    || mTempDisplayInfo.committedState != newDisplayInfo.committedState) {
                 // If only the hdr/sdr ratio changed, then send just the event for that case
                 if ((diff == DisplayDeviceInfo.DIFF_HDR_SDR_RATIO)) {
                     logicalDisplayEventMask |= LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED;
@@ -898,11 +982,13 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                     if (hasBasicInfoChanged) {
                         logicalDisplayEventMask |= LOGICAL_DISPLAY_EVENT_BASIC_CHANGED;
                     }
-                    logicalDisplayEventMask
-                            |= updateAndGetMaskForDisplayPropertyChanges(newDisplayInfo);
+                    logicalDisplayEventMask |=
+                            LogicalDisplayEvent.forNonBasicDisplayPropertyChanges(
+                                    mTempDisplayInfo, newDisplayInfo);
                 }
-                // The display is involved in a display layout transition
-            } else if (updateState == UPDATE_STATE_TRANSITION) {
+
+            // The display is involved in a display layout transition
+            } else if (mLogicalDisplayEventController.isDisplayStateInTransitionLocked(displayId)) {
                 logicalDisplayEventMask |= LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION;
 
             // Display frame rate overrides changed.
@@ -919,11 +1005,13 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                         /* compareOnlyBasicChanges */ true)) {
                     logicalDisplayEventMask |= LOGICAL_DISPLAY_EVENT_BASIC_CHANGED;
                 }
-                logicalDisplayEventMask
-                        |= updateAndGetMaskForDisplayPropertyChanges(mTempNonOverrideDisplayInfo);
+                logicalDisplayEventMask |=
+                        LogicalDisplayEvent.forNonBasicDisplayPropertyChanges(
+                                mTempNonOverrideDisplayInfo, mTempDisplayInfo);
             }
-            mLogicalDisplaysToUpdate.put(displayId, logicalDisplayEventMask);
-            mUpdatedLogicalDisplays.put(displayId, UPDATE_STATE_UPDATED);
+            mLogicalDisplayEventController.setDisplayEventMaskLocked(displayId,
+                    logicalDisplayEventMask);
+            mLogicalDisplayEventController.setDisplayStateUpdatedLocked(displayId);
         }
 
         // Go through the groups and do the same thing. We do this after displays since group
@@ -933,43 +1021,138 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         for (int i = mDisplayGroups.size() - 1; i >= 0; i--) {
             final int groupId = mDisplayGroups.keyAt(i);
             final DisplayGroup group = mDisplayGroups.valueAt(i);
-            final boolean wasPreviouslyUpdated = mUpdatedDisplayGroups.indexOfKey(groupId) > -1;
+            final boolean wasPreviouslyUpdated =
+                    mLogicalDisplayEventController.wasDisplayGroupPreviouslyUpdatedLocked(groupId);
             final int changeCount = group.getChangeCountLocked();
+            final int previousChangeCount =
+                    mLogicalDisplayEventController.getDisplayGroupPreviousChangeCountLocked(
+                            groupId);
 
             if (group.isEmptyLocked()) {
-                mUpdatedDisplayGroups.delete(groupId);
+                mLogicalDisplayEventController.removeDisplayGroupChangeCountLocked(groupId);
                 if (wasPreviouslyUpdated) {
-                    mDisplayGroupsToUpdate.put(groupId, DISPLAY_GROUP_EVENT_REMOVED);
+                    mLogicalDisplayEventController.setDisplayGroupEventLocked(groupId,
+                            DISPLAY_GROUP_EVENT_REMOVED);
                 }
                 continue;
             } else if (!wasPreviouslyUpdated) {
-                mDisplayGroupsToUpdate.put(groupId, DISPLAY_GROUP_EVENT_ADDED);
-            } else if (mUpdatedDisplayGroups.get(groupId) != changeCount) {
-                mDisplayGroupsToUpdate.put(groupId, DISPLAY_GROUP_EVENT_CHANGED);
+                mLogicalDisplayEventController.setDisplayGroupEventLocked(groupId,
+                        DISPLAY_GROUP_EVENT_ADDED);
+            } else if (previousChangeCount != changeCount) {
+                mLogicalDisplayEventController.setDisplayGroupEventLocked(groupId,
+                        DISPLAY_GROUP_EVENT_CHANGED);
             }
-            mUpdatedDisplayGroups.put(groupId, changeCount);
+            mLogicalDisplayEventController.setDisplayGroupChangeCountLocked(groupId, changeCount);
         }
+
+        // Send the multi-display listener updates, here the order of the events does not matter,
+        // since we have only single event whenever any change like addition/removal/update happens.
+        sendDisplaysListenerUpdates();
 
         // Send the display and display group updates in order by message type. This is important
         // to ensure that addition and removal notifications happen in the right order.
         sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION);
         sendUpdatesForGroupsLocked(DISPLAY_GROUP_EVENT_ADDED);
-        sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_REMOVED);
-        sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_DISCONNECTED);
-        sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_BASIC_CHANGED);
-        sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED);
-        sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_STATE_CHANGED);
-        sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED);
-        sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED);
-        sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_SWAPPED);
-        sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_CONNECTED);
-        sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_ADDED);
-        sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED);
+        if (Flags.enableDisplayEventMerging()) {
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_REMOVED
+                    | LOGICAL_DISPLAY_EVENT_DISCONNECTED
+                    | LOGICAL_DISPLAY_EVENT_BASIC_CHANGED
+                    | LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED
+                    | LOGICAL_DISPLAY_EVENT_STATE_CHANGED
+                    | LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED
+                    | LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED
+                    | LOGICAL_DISPLAY_EVENT_SWAPPED
+                    | LOGICAL_DISPLAY_EVENT_CONNECTED
+                    | LOGICAL_DISPLAY_EVENT_ADDED
+                    | LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED
+            );
+        } else {
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_REMOVED);
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_DISCONNECTED);
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_BASIC_CHANGED);
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED);
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_STATE_CHANGED);
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED);
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED);
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_SWAPPED);
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_CONNECTED);
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_ADDED);
+            sendUpdatesForDisplaysLocked(LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED);
+        }
         sendUpdatesForGroupsLocked(DISPLAY_GROUP_EVENT_CHANGED);
         sendUpdatesForGroupsLocked(DISPLAY_GROUP_EVENT_REMOVED);
 
-        mLogicalDisplaysToUpdate.clear();
-        mDisplayGroupsToUpdate.clear();
+        mLogicalDisplayEventController.clearPendingEventsLocked();
+
+        if (reloop) {
+            if (isSecondLoop) {
+                Slog.wtf(TAG, "Trying to loop a third time");
+                return;
+            }
+            oldUpdateLogicalDisplaysLocked(diff, /* isSecondLoop= */ true);
+        }
+    }
+
+    /**
+     * Updates the rest of the display system once all the changes are applied for display devices
+     * and logical displays. The includes releasing invalid/empty LogicalDisplays,
+     * creating/adjusting/removing DisplayGroups, and notifying the rest of the system of the
+     * relevant changes.
+     *
+     * @param diff The DisplayDeviceInfo.DIFF_* of what actually changed to enable finer-grained
+     *     display update listeners
+     * @param isSecondLoop If true, this is the second time this is called for the same change.
+     */
+    private void updateLogicalDisplaysLocked(int diff, boolean isSecondLoop) {
+        boolean reloop = false;
+        // Go through all the displays and figure out if they need to be updated.
+        // Loops in reverse so that displays can be removed during the loop without affecting the
+        // rest of the loop.
+        for (int i = mLogicalDisplays.size() - 1; i >= 0; i--) {
+            final int displayId = mLogicalDisplays.keyAt(i);
+            LogicalDisplay display = mLogicalDisplays.valueAt(i);
+            boolean wasDirty = display.isDirtyLocked();
+            mTempDisplayInfo.copyFrom(display.getDisplayInfoLocked());
+            display.getNonOverrideDisplayInfoLocked(mTempNonOverrideDisplayInfo);
+
+            display.updateLocked(mDisplayDeviceRepo);
+            assignDisplayGroupLocked(display);
+
+            // The display is no longer valid and needs to be removed.
+            if (!display.isValidLocked()) {
+                // Remove from group
+                final DisplayGroup displayGroup =
+                        getDisplayGroupLocked(getDisplayGroupIdFromDisplayIdLocked(displayId));
+                if (displayGroup != null) {
+                    displayGroup.removeDisplayLocked(display);
+                }
+
+                // The display isn't actually removed from our internal data structures until
+                // after the notification is sent; see {@link #sendUpdatesForDisplaysLocked},
+                // unless the display never left this class and can be removed right away.
+                if (!mLogicalDisplayEventController.wasDisplayPreviouslyUpdatedLocked(displayId)) {
+                    mLogicalDisplays.removeAt(i);
+                    if (displayId != Display.DEFAULT_DISPLAY) {
+                        mDisplayInfoCache.remove(displayId);
+                    }
+                }
+            }
+
+            // If the update is not complete for any display then it needs to reloop.
+            reloop |= !mLogicalDisplayEventController.updateLogicalDisplayStateLocked(display,
+                    mTempDisplayInfo, mTempNonOverrideDisplayInfo, diff, wasDirty);
+        }
+
+        // Go through the groups and do the same thing. We do this after displays since group
+        // information can change in the previous loop.
+        // Loops in reverse so that groups can be removed during the loop without affecting the
+        // rest of the loop.
+        for (int i = mDisplayGroups.size() - 1; i >= 0; i--) {
+            mLogicalDisplayEventController.updateDisplayGroupStateLocked(mDisplayGroups.valueAt(i));
+        }
+
+        // Send all pending events before doing a second loop.
+        mLogicalDisplayEventController.sendPendingEventsLocked();
 
         if (reloop) {
             if (isSecondLoop) {
@@ -980,71 +1163,67 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         }
     }
 
-    @VisibleForTesting
-    int updateAndGetMaskForDisplayPropertyChanges(DisplayInfo newDisplayInfo) {
-        int mask = LOGICAL_DISPLAY_EVENT_BASE;
-        if (mTempDisplayInfo.getRefreshRate() != newDisplayInfo.getRefreshRate()
-                || mTempDisplayInfo.appVsyncOffsetNanos != newDisplayInfo.appVsyncOffsetNanos
-                || mTempDisplayInfo.presentationDeadlineNanos
-                != newDisplayInfo.presentationDeadlineNanos) {
-            mask |= LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED;
-        }
-
-        if (mFlags.isDisplayListenerPerformanceImprovementsEnabled()
-                && mTempDisplayInfo.state != newDisplayInfo.state) {
-            mask |= LOGICAL_DISPLAY_EVENT_STATE_CHANGED;
-        }
-
-        if (mFlags.isCommittedStateSeparateEventEnabled()
-                && mTempDisplayInfo.committedState != newDisplayInfo.committedState) {
-            mask |= LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED;
-        }
-        return mask;
-    }
     /**
      * Send the specified message for all relevant displays in the specified display-to-message map.
      */
-    private void sendUpdatesForDisplaysLocked(int logicalDisplayEvent) {
-        for (int i = mLogicalDisplaysToUpdate.size() - 1; i >= 0; --i) {
-            final int logicalDisplayEventMask = mLogicalDisplaysToUpdate.valueAt(i);
-            if ((logicalDisplayEventMask & logicalDisplayEvent) == 0) {
+    // TODO(b/377856043): Remove this once display_event_controller_enabled is enabled.
+    private void sendUpdatesForDisplaysLocked(int eventMask) {
+        SparseIntArray logicalDisplaysToUpdate =
+                mLogicalDisplayEventController.getPendingLogicalDisplayEventsLocked();
+        for (int i = logicalDisplaysToUpdate.size() - 1; i >= 0; --i) {
+            final int logicalDisplayEventMask = logicalDisplaysToUpdate.valueAt(i);
+            final int eventsToDispatch = eventMask & logicalDisplayEventMask;
+            if (eventsToDispatch == 0) {
                 continue;
             }
 
-            final int id = mLogicalDisplaysToUpdate.keyAt(i);
+            final int id = logicalDisplaysToUpdate.keyAt(i);
             final LogicalDisplay display = getDisplayLocked(id);
             if (DEBUG) {
                 final DisplayDevice device = display.getPrimaryDisplayDeviceLocked();
                 final String uniqueId = device == null ? "null" : device.getUniqueId();
-                Slog.d(TAG, "Sending " + displayEventToString(logicalDisplayEvent) + " for "
+                Slog.d(TAG, "Sending " + LogicalDisplayEvent.toString(eventsToDispatch) + " for "
                         + "display=" + id + " with device=" + uniqueId);
             }
 
-            if (logicalDisplayEvent == LOGICAL_DISPLAY_EVENT_ADDED) {
-                mDisplaysEnabledCache.put(id, true);
-            } else if (logicalDisplayEvent == LOGICAL_DISPLAY_EVENT_REMOVED) {
-                mDisplaysEnabledCache.delete(id);
+            if ((eventsToDispatch & LOGICAL_DISPLAY_EVENT_ADDED) != 0) {
+                mLogicalDisplayEventController.setDisplayEnabledLocked(id);
+            } else if ((eventsToDispatch & LOGICAL_DISPLAY_EVENT_REMOVED) != 0) {
+                mLogicalDisplayEventController.removeDisplayEnabledLocked(id);
             }
 
-            mListener.onLogicalDisplayEventLocked(display, logicalDisplayEvent);
-
-            if (logicalDisplayEvent == LOGICAL_DISPLAY_EVENT_DISCONNECTED) {
+            if ((eventsToDispatch & LOGICAL_DISPLAY_EVENT_DISCONNECTED) != 0) {
                 mLogicalDisplays.delete(id);
+                if (id != Display.DEFAULT_DISPLAY) {
+                    mDisplayInfoCache.remove(id);
+                }
             }
+
+            mListener.onLogicalDisplayEventLocked(display, eventsToDispatch);
+        }
+    }
+
+    // TODO(b/377856043): Remove this once display_event_controller_enabled is enabled.
+    private void sendDisplaysListenerUpdates() {
+        if (mLogicalDisplayEventController.hasPendingDisplaysChangedEventLocked()) {
+            mListener.onDisplaysChangedLocked();
         }
     }
 
     /**
      * Send the specified message for all relevant display groups in the specified message map.
      */
+    // TODO(b/377856043): Remove this once display_event_controller_enabled is enabled.
     private void sendUpdatesForGroupsLocked(int msg) {
-        for (int i = mDisplayGroupsToUpdate.size() - 1; i >= 0; --i) {
-            final int currMsg = mDisplayGroupsToUpdate.valueAt(i);
+        SparseIntArray displayGroupsToUpdate =
+                mLogicalDisplayEventController.getPendingDisplayGroupEventsLocked();
+        for (int i = displayGroupsToUpdate.size() - 1; i >= 0; --i) {
+            final int currMsg = displayGroupsToUpdate.valueAt(i);
             if (currMsg != msg) {
                 continue;
             }
 
-            final int id = mDisplayGroupsToUpdate.keyAt(i);
+            final int id = displayGroupsToUpdate.keyAt(i);
             mListener.onDisplayGroupEventLocked(id, msg);
             if (msg == DISPLAY_GROUP_EVENT_REMOVED) {
                 // We wait until we sent the EVENT_REMOVED event before actually removing the
@@ -1131,12 +1310,18 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                     display, displayDeviceInfo.type);
 
             // We set the flag only if the group being created is a non-default group, is internal
-            // or external(We don't want to set FLAG_DEFAULT_GROUP_ADJACENT for virtual displays)
-            // and is in projected,extended or non desktop mode
-            if (groupId != Display.DEFAULT_DISPLAY_GROUP
-                    && (displayDeviceInfo.type == Display.TYPE_INTERNAL
-                            || displayDeviceInfo.type == Display.TYPE_EXTERNAL)
-                    && (reason == REASON_PROJECTED || reason == REASON_EXTENDED)) {
+            // or external or virtual, and is explicitly being used for a desktop style content
+            // mode.
+            boolean shouldBeAdjacent = false;
+            if (displayDeviceInfo.type == Display.TYPE_INTERNAL
+                    || displayDeviceInfo.type == Display.TYPE_EXTERNAL) {
+                shouldBeAdjacent = (reason == REASON_PROJECTED || reason == REASON_EXTENDED);
+            } else if (Flags.virtualDisplaysSupportDesktopMode()
+                    && displayDeviceInfo.type == Display.TYPE_VIRTUAL) {
+                shouldBeAdjacent = (reason == REASON_EXTENDED || reason == REASON_PROJECTED);
+            }
+
+            if (groupId != Display.DEFAULT_DISPLAY_GROUP && shouldBeAdjacent) {
                 newGroup.setFlags(DisplayGroup.FLAG_DEFAULT_GROUP_ADJACENT);
             }
         }
@@ -1149,7 +1334,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
             Slog.i(TAG, "Setting new display group " + groupId + " for display "
                     + displayId + ", from previous group: "
                     + (oldGroup != null ? oldGroup.getGroupId() : "null")
-                    + ", for reason: " + mDisplayGroupAllocator.getReason());
+                    + ", for reason: " + mDisplayGroupAllocator.getReason()
+                    + ", with flags: " + newGroup.getFlags());
         }
     }
 
@@ -1165,9 +1351,17 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      * @param toState The state we are switching to.
      * @param transitionValue The value to mark the transition state: true == transitioning.
      */
-    private void resetLayoutLocked(int fromState, int toState, boolean transitionValue) {
-        final Layout fromLayout = mDeviceStateToLayoutMap.get(fromState);
-        final Layout toLayout = mDeviceStateToLayoutMap.get(toState);
+    private void resetLayoutLocked(DeviceState fromState, DeviceState toState,
+            boolean transitionValue) {
+        if (Flags.skipTransitionPhaseForDockedDeviceState() && (fromState.hasProperty(
+                PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED) || toState.hasProperty(
+                PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED))) {
+            // Skip the transition phase for docked state on desktop devices - it's not needed
+            // for external displays.
+            return;
+        }
+        final Layout fromLayout = mDeviceStateToLayoutMap.get(fromState.getIdentifier());
+        final Layout toLayout = mDeviceStateToLayoutMap.get(toState.getIdentifier());
 
         final int count = mLogicalDisplays.size();
         for (int i = 0; i < count; i++) {
@@ -1223,7 +1417,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                 // the device state, or remove the transitioning marker if the state change is
                 // ending.
                 logicalDisplay.setIsInTransitionLocked(transitionValue);
-                mUpdatedLogicalDisplays.put(displayId, UPDATE_STATE_TRANSITION);
+                mLogicalDisplayEventController.setDisplayStateInTransitionLocked(displayId);
             }
         }
     }
@@ -1312,8 +1506,8 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
     private LogicalDisplay createNewLogicalDisplayLocked(DisplayDevice device, int displayId) {
         final int layerStack = assignLayerStackLocked(displayId);
         final LogicalDisplay display = new LogicalDisplay(displayId, layerStack, device,
-                mFlags.isSyncedResolutionSwitchEnabled());
-        display.updateLocked(mDisplayDeviceRepo, mSyntheticModeManager);
+                mFlags.isSyncedResolutionSwitchEnabled(), mDisplayInfoCache);
+        display.updateLocked(mDisplayDeviceRepo);
 
         final DisplayInfo info = display.getDisplayInfoLocked();
         if (info.type == Display.TYPE_INTERNAL && mDeviceStateToLayoutMap.size() > 1) {
@@ -1342,7 +1536,21 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         if (display.isEnabledLocked() != isEnabled) {
             Slog.i(TAG, "SetEnabled on display " + displayId + ": " + isEnabled);
             display.setEnabledLocked(isEnabled);
+            if (isEnabled) {
+                mModeRequestManager.addEnabledDisplay(
+                        displayId, display.getDisplayInfoLocked());
+            } else {
+                mModeRequestManager.onDisplayRemoved(displayId);
+            }
         }
+    }
+
+    boolean isEnabledInLayoutLocked(LogicalDisplay display) {
+        final DisplayInfo info = display.getDisplayInfoLocked();
+        Layout layout = mCurrentLayout != null
+                ? mCurrentLayout : mDeviceStateToLayoutMap.get(mDeviceState.getIdentifier());
+        Layout.Display displayLayout = layout.getByAddress(info.address);
+        return displayLayout != null && displayLayout.isEnabled();
     }
 
     private int assignDisplayGroupIdLocked(boolean needsDeviceDisplayGroup,
@@ -1374,7 +1582,7 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         // display for the default display device that is found.
         // To that end, when we are notified of a new default display, we add it to
         // the default layout definition if it is not already there.
-        final Layout layout = mDeviceStateToLayoutMap.get(DeviceStateToLayoutMap.STATE_DEFAULT);
+        final Layout layout = mDeviceStateToLayoutMap.get(STATE_DEFAULT);
         if (layout.getById(DEFAULT_DISPLAY) != null) {
             // The layout should only have one default display
             return;
@@ -1401,39 +1609,10 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
      * Returns true if the device would definitely have outer display ON/Stay Awake on fold based on
      * the value of `Continue using app on fold` setting
      */
-    private boolean shouldStayAwakeOnFold() {
-        return mFoldSettingProvider.shouldStayAwakeOnFold()
-                || mFoldSettingProvider.shouldSelectiveStayAwakeOnFold();
-    }
-
-    private String displayEventToString(int msg) {
-        switch(msg) {
-            case LOGICAL_DISPLAY_EVENT_ADDED:
-                return "added";
-            case LOGICAL_DISPLAY_EVENT_DEVICE_STATE_TRANSITION:
-                return "transition";
-            case LOGICAL_DISPLAY_EVENT_FRAME_RATE_OVERRIDES_CHANGED:
-                return "framerate_override";
-            case LOGICAL_DISPLAY_EVENT_SWAPPED:
-                return "swapped";
-            case LOGICAL_DISPLAY_EVENT_REMOVED:
-                return "removed";
-            case LOGICAL_DISPLAY_EVENT_HDR_SDR_RATIO_CHANGED:
-                return "hdr_sdr_ratio_changed";
-            case LOGICAL_DISPLAY_EVENT_CONNECTED:
-                return "connected";
-            case LOGICAL_DISPLAY_EVENT_DISCONNECTED:
-                return "disconnected";
-            case LOGICAL_DISPLAY_EVENT_STATE_CHANGED:
-                return "state_changed";
-            case LOGICAL_DISPLAY_EVENT_COMMITTED_STATE_CHANGED:
-                return "committed_state_changed";
-            case LOGICAL_DISPLAY_EVENT_REFRESH_RATE_CHANGED:
-                return "refresh_rate_changed";
-            case LOGICAL_DISPLAY_EVENT_BASIC_CHANGED:
-                return "basic_changed";
-        }
-        return null;
+    private boolean shouldStayAwakeOnFold(DeviceState pendingState) {
+        return pendingState.hasProperty(PROPERTY_FOLDABLE_DISPLAY_CONFIGURATION_OUTER_PRIMARY)
+                && (mFoldSettingProvider.shouldStayAwakeOnFold()
+                || mFoldSettingProvider.shouldSelectiveStayAwakeOnFold());
     }
 
     void setDisplayEnabledLocked(@NonNull LogicalDisplay display, boolean enabled) {
@@ -1447,8 +1626,170 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
         updateLogicalDisplaysLocked();
     }
 
+    /**
+     * If transitioning out of the docked state, enable all the displays that were disabled by this
+     * state. Also, remove its layout so that a fresh one is created the next time, because the
+     * default secondary display might be disconnected in the meantime.
+     */
+    private void prepareForTransitionOutOfDockedStateLocked() {
+        for (int i = 0; i < mCurrentLayout.size(); i++) {
+            Layout.Display layoutDisplay = mCurrentLayout.getAt(i);
+            DisplayDevice device = mDisplayDeviceRepo.getByAddressLocked(
+                    layoutDisplay.getAddress());
+            if (device == null) {
+                continue;
+            }
+            getDisplayLocked(device).setEnabledLocked(true);
+        }
+        mDeviceStateToLayoutMap.remove(mDeviceState.getIdentifier());
+    }
+
+    /**
+     * Create a layout where the internal display is disabled and there is a secondary display that
+     * is the default display and is enabled.
+     *
+     * @param identifier The identifier of the layout
+     */
+    private void createLayoutWithDefaultSecondaryDisplayLocked(int identifier) {
+        LogicalDisplay defaultSecondaryDisplay = null;
+        // Use the default secondary display from the restored topology
+        String uniqueIdOfDefaultSecondayDisplay = mUniqueIdOfDefaultSecondayDisplaySupplier.get();
+        if (uniqueIdOfDefaultSecondayDisplay != null) {
+            DisplayDevice defaultSecondaryDisplayDevice = mDisplayDeviceRepo.getByUniqueIdLocked(
+                    uniqueIdOfDefaultSecondayDisplay);
+            if (defaultSecondaryDisplayDevice != null) {
+                defaultSecondaryDisplay = getDisplayLocked(defaultSecondaryDisplayDevice);
+                Slog.i(TAG, "Restoring the default secondary display from the topology: "
+                        + uniqueIdOfDefaultSecondayDisplay);
+            }
+        } else {
+            for (int i = 0; i < mLogicalDisplays.size(); i++) {
+                LogicalDisplay display = mLogicalDisplays.valueAt(i);
+                if (isDisplayAllowedToBeDefaultSecondaryLocked(display)) {
+                    defaultSecondaryDisplay = display;
+                    break;
+                }
+            }
+        }
+        if (defaultSecondaryDisplay == null) {
+            return;
+        }
+        Layout layout = new Layout();
+
+        // Default, enabled secondary display
+        layout.createDefaultDisplayLocked(defaultSecondaryDisplay.getPrimaryDisplayDeviceLocked()
+                .getDisplayDeviceInfoLocked().address, mIdProducer);
+
+        // Disabled internal display
+        layout.createDisplayLocked(mDeviceStateToLayoutMap.get(STATE_DEFAULT).getById(
+                        DEFAULT_DISPLAY).getAddress(), /* isDefault= */ false,
+                /* isEnabled= */ false, DEFAULT_DISPLAY_GROUP_NAME, mIdProducer,
+                POSITION_UNKNOWN, /* leadDisplayAddress= */ null,
+                /* brightnessThrottlingMapId= */ null, /* refreshRateZoneId= */ null,
+                /* refreshRateThermalThrottlingMapId= */ null,
+                /* powerThrottlingMapId= */ null);
+
+        mDeviceStateToLayoutMap.put(identifier, layout);
+    }
+
+    private boolean isDisplayAllowedToBeDefaultSecondaryLocked(LogicalDisplay display) {
+        DisplayDevice device = display.getPrimaryDisplayDeviceLocked();
+        if (device == null) {
+            return false;
+        }
+        DisplayInfo displayInfo = display.getDisplayInfoLocked();
+        return displayInfo.type != Display.TYPE_INTERNAL && display.isEnabledLocked()
+                && mIsDisplayAllowedInTopology.test(displayInfo)
+                && (device.getDisplayDeviceInfoLocked().flags & FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY)
+                != 0;
+    }
+
+    /**
+     * Find a new default secondary display if the current one is being removed. If none can be
+     * found, remove the docked state layout so that the default layout is applied instead.
+     * @param removedDisplayDevice The display device being removed
+     * @return True if the current layout has been modified and needs to be re-applied.
+     */
+    private boolean findNewDefaultSecondaryDisplayIfNeededLocked(
+            DisplayDevice removedDisplayDevice) {
+        if (!mDeviceState.hasProperty(PROPERTY_LAPTOP_HARDWARE_CONFIGURATION_DOCKED)) {
+            return false;
+        }
+
+        final Layout layout = mDeviceStateToLayoutMap.get(mDeviceState.getIdentifier());
+        Layout.Display layoutDefaultDisplay = layout.getById(DEFAULT_DISPLAY);
+        DisplayDeviceInfo removedDeviceInfo = removedDisplayDevice.getDisplayDeviceInfoLocked();
+        if (layoutDefaultDisplay == null || !layoutDefaultDisplay.getAddress().equals(
+                removedDeviceInfo.address)) {
+            return false;
+        }
+        layout.removeDisplayLocked(DEFAULT_DISPLAY);
+
+        // Need to find another secondary display and make it default
+        boolean found = false;
+        for (int i = 0; i < mLogicalDisplays.size(); i++) {
+            LogicalDisplay nextDisplay = mLogicalDisplays.valueAt(i);
+            DisplayDevice nextDevice = nextDisplay.getPrimaryDisplayDeviceLocked();
+            if (nextDevice == null) {
+                continue;
+            }
+            DisplayDeviceInfo nextDeviceInfo = nextDevice.getDisplayDeviceInfoLocked();
+
+            if (isDisplayAllowedToBeDefaultSecondaryLocked(nextDisplay)
+                    && !nextDeviceInfo.address.equals(removedDeviceInfo.address)) {
+                layout.createDefaultDisplayLocked(nextDeviceInfo.address, mIdProducer);
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) {
+            // If no secondary display can be default, go back to the default layout and put
+            // the device to sleep.
+            mDeviceStateToLayoutMap.remove(mDeviceState.getIdentifier());
+            mHandler.post(() -> mPowerManager.goToSleep(SystemClock.uptimeMillis(),
+                    PowerManager.GO_TO_SLEEP_REASON_DISPLAY_GROUP_REMOVED, /* flags= */ 0));
+        }
+        return true;
+    }
+
+    /**
+     * Find a new default display if the current one is being removed.
+     * @param removedDisplayDevice The display device being removed
+     * @return True if the current layout has been modified and needs to be re-applied.
+     */
+    private boolean findNewDefaultDisplayIfNeededLocked(DisplayDevice removedDisplayDevice) {
+        final Layout layout = mDeviceStateToLayoutMap.get(STATE_DEFAULT);
+        Layout.Display layoutDefaultDisplay = layout.getById(DEFAULT_DISPLAY);
+        DisplayDeviceInfo removedDeviceInfo = removedDisplayDevice.getDisplayDeviceInfoLocked();
+
+        if (layoutDefaultDisplay == null || !layoutDefaultDisplay.getAddress().equals(
+                removedDeviceInfo.address)) {
+            return false;
+        }
+        layout.removeDisplayLocked(DEFAULT_DISPLAY);
+
+        // Need to find another local display and make it default
+        for (int i = 0; i < mLogicalDisplays.size(); i++) {
+            LogicalDisplay nextDisplay = mLogicalDisplays.valueAt(i);
+            DisplayDevice nextDevice = nextDisplay.getPrimaryDisplayDeviceLocked();
+            if (nextDevice == null) {
+                continue;
+            }
+            DisplayDeviceInfo nextDeviceInfo = nextDevice.getDisplayDeviceInfoLocked();
+
+            if ((nextDeviceInfo.flags & DisplayDeviceInfo.FLAG_ALLOWED_TO_BE_DEFAULT_DISPLAY)
+                    != 0 && !nextDeviceInfo.address.equals(removedDeviceInfo.address)) {
+                layout.createDefaultDisplayLocked(nextDeviceInfo.address, mIdProducer);
+                return true;
+            }
+        }
+        return false;
+    }
+
     public interface Listener {
-        void onLogicalDisplayEventLocked(LogicalDisplay display, int event);
+        void onLogicalDisplayEventLocked(LogicalDisplay display, int eventMask);
+        void onDisplaysChangedLocked();
         void onDisplayGroupEventLocked(int groupId, int event);
         void onTraversalRequested();
     }
@@ -1466,6 +1807,50 @@ class LogicalDisplayMapper implements DisplayDeviceRepository.Listener {
                         finishStateTransitionLocked(true /*force*/);
                     }
                     break;
+            }
+        }
+    }
+
+    /**
+     * Listens for display and display group events and forwards them to the {@link Listener},
+     * handling any state changes that are relevant to the mapper, such as removing displays or
+     * display groups.
+     */
+    private class EventListener implements LogicalDisplayEventController.Listener {
+        @Override
+        public void onDisplaysChangedLocked() {
+            mListener.onDisplaysChangedLocked();
+        }
+
+        @Override
+        public void onLogicalDisplayEventLocked(int displayId, int eventMask) {
+            final LogicalDisplay display = getDisplayLocked(displayId);
+            if (DEBUG) {
+                final DisplayDevice device = display.getPrimaryDisplayDeviceLocked();
+                final String uniqueId = device == null ? "null" : device.getUniqueId();
+                Slog.d(TAG, "Sending " + LogicalDisplayEvent.toString(eventMask)
+                        + " for display=" + displayId + " with device=" + uniqueId);
+            }
+            if ((eventMask & LOGICAL_DISPLAY_EVENT_DISCONNECTED) != 0) {
+                mLogicalDisplays.delete(displayId);
+                if (displayId != Display.DEFAULT_DISPLAY) {
+                    mDisplayInfoCache.remove(displayId);
+                }
+            }
+            mListener.onLogicalDisplayEventLocked(display, eventMask);
+        }
+
+        @Override
+        public void onDisplayGroupEventLocked(int groupId, int event) {
+            // We wait until we sent the EVENT_REMOVED event before actually removing the group.
+            mListener.onDisplayGroupEventLocked(groupId, event);
+            if (event == DISPLAY_GROUP_EVENT_REMOVED) {
+                mDisplayGroups.delete(groupId);
+                // Remove possible reference to the removed group.
+                int deviceIndex = mDeviceDisplayGroupIds.indexOfValue(groupId);
+                if (deviceIndex >= 0) {
+                    mDeviceDisplayGroupIds.removeAt(deviceIndex);
+                }
             }
         }
     }

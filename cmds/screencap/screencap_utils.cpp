@@ -26,7 +26,7 @@ base::Result<gui::ScreenCaptureResults> capture(const DisplayId displayId,
     ScreenshotClient::captureDisplay(displayId, captureArgs, captureListener);
 
     gui::ScreenCaptureResults captureResults = captureListener->waitForResults();
-    if (!captureResults.fenceResult.ok()) {
+    if (!captureResults.fenceResult.has_value()) {
         status_t captureStatus = fenceStatus(captureResults.fenceResult);
         std::stringstream errorMsg;
         errorMsg << "Failed to take take screenshot. ";

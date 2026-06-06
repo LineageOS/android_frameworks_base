@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -28,10 +29,9 @@ import android.util.AndroidRuntimeException;
  * sub-exceptions.
  *
  * Subclasses must be registered in
- * {@link android.app.ActivityThread#throwRemoteServiceException(java.lang.String, int)}.
- *
- * @hide
+ * {@link android.app.ActivityThread#throwRemoteServiceException(String, int, Bundle)}.
  */
+@Hide
 public class RemoteServiceException extends AndroidRuntimeException {
     public RemoteServiceException(String msg) {
         super(msg);
@@ -45,9 +45,8 @@ public class RemoteServiceException extends AndroidRuntimeException {
      * Exception used to crash an app process when it didn't call {@link Service#startForeground}
      * in time after the service was started with
      * {@link android.content.Context#startForegroundService}.
-     *
-     * @hide
      */
+    @Hide
     public static class ForegroundServiceDidNotStartInTimeException extends RemoteServiceException {
         /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
         public static final int TYPE_ID = 1;
@@ -71,10 +70,80 @@ public class RemoteServiceException extends AndroidRuntimeException {
     }
 
     /**
-     * Exception used to crash an app process when it didn't stop after hitting its time limit.
-     *
-     * @hide
+     * Exception used to crash an app process when the system received a RemoteException
+     * while posting a notification of a foreground service.
      */
+    @Hide
+    public static class CannotPostForegroundServiceNotificationException
+            extends RemoteServiceException {
+        /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
+        public static final int TYPE_ID = 2;
+
+        public CannotPostForegroundServiceNotificationException(String msg) {
+            super(msg);
+        }
+    }
+
+    /**
+     * Exception used to crash an app process when the system finds an error in a foreground service
+     * notification.
+     */
+    @Hide
+    public static class BadForegroundServiceNotificationException extends RemoteServiceException {
+        /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
+        public static final int TYPE_ID = 3;
+
+        public BadForegroundServiceNotificationException(String msg) {
+            super(msg);
+        }
+    }
+
+    /**
+     * Exception used to crash an app process when it calls a setting activity that requires
+     * the {@code REQUEST_PASSWORD_COMPLEXITY} permission.
+     */
+    @Hide
+    public static class MissingRequestPasswordComplexityPermissionException
+            extends RemoteServiceException {
+        /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
+        public static final int TYPE_ID = 4;
+
+        public MissingRequestPasswordComplexityPermissionException(String msg) {
+            super(msg);
+        }
+    }
+
+    /**
+     * Exception used to crash an app process by {@code adb shell am crash}.
+     */
+    @Hide
+    public static class CrashedByAdbException extends RemoteServiceException {
+        /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
+        public static final int TYPE_ID = 5;
+
+        public CrashedByAdbException(String msg) {
+            super(msg);
+        }
+    }
+
+    /**
+     * Exception used to crash an app process when the system finds an error in a user-initiated job
+     * notification.
+     */
+    @Hide
+    public static class BadUserInitiatedJobNotificationException extends RemoteServiceException {
+        /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
+        public static final int TYPE_ID = 6;
+
+        public BadUserInitiatedJobNotificationException(String msg) {
+            super(msg);
+        }
+    }
+
+    /**
+     * Exception used to crash an app process when it didn't stop after hitting its time limit.
+     */
+    @Hide
     public static class ForegroundServiceDidNotStopInTimeException extends RemoteServiceException {
         /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
         public static final int TYPE_ID = 7;
@@ -98,77 +167,28 @@ public class RemoteServiceException extends AndroidRuntimeException {
     }
 
     /**
-     * Exception used to crash an app process when the system received a RemoteException
-     * while posting a notification of a foreground service.
-     *
-     * @hide
+     * Exception used to crash an app process when it has enqueued too many broadcasts.
      */
-    public static class CannotPostForegroundServiceNotificationException
-            extends RemoteServiceException {
+    @Hide
+    public static class ExcessiveEnqueuedBroadcastsException extends RemoteServiceException {
         /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
-        public static final int TYPE_ID = 2;
+        public static final int TYPE_ID = 8;
 
-        public CannotPostForegroundServiceNotificationException(String msg) {
+        public ExcessiveEnqueuedBroadcastsException(String msg) {
             super(msg);
         }
     }
 
     /**
-     * Exception used to crash an app process when the system finds an error in a foreground service
+     * Exception used to crash an app process when the system finds an error in a computer control
      * notification.
-     *
-     * @hide
      */
-    public static class BadForegroundServiceNotificationException extends RemoteServiceException {
+    @Hide
+    public static class BadComputerControlNotificationException extends RemoteServiceException {
         /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
-        public static final int TYPE_ID = 3;
+        public static final int TYPE_ID = 9;
 
-        public BadForegroundServiceNotificationException(String msg) {
-            super(msg);
-        }
-    }
-
-    /**
-     * Exception used to crash an app process when the system finds an error in a user-initiated job
-     * notification.
-     *
-     * @hide
-     */
-    public static class BadUserInitiatedJobNotificationException extends RemoteServiceException {
-        /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
-        public static final int TYPE_ID = 6;
-
-        public BadUserInitiatedJobNotificationException(String msg) {
-            super(msg);
-        }
-    }
-
-    /**
-     * Exception used to crash an app process when it calls a setting activity that requires
-     * the {@code REQUEST_PASSWORD_COMPLEXITY} permission.
-     *
-     * @hide
-     */
-    public static class MissingRequestPasswordComplexityPermissionException
-            extends RemoteServiceException {
-        /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
-        public static final int TYPE_ID = 4;
-
-        public MissingRequestPasswordComplexityPermissionException(String msg) {
-            super(msg);
-        }
-    }
-
-    /**
-     * Exception used to crash an app process by {@code adb shell am crash}.
-     *
-     * @hide
-     */
-    public static class CrashedByAdbException extends RemoteServiceException {
-        /** The type ID passed to {@link IApplicationThread#scheduleCrash}. */
-        public static final int TYPE_ID = 5;
-
-        public CrashedByAdbException(String msg) {
+        public BadComputerControlNotificationException(String msg) {
             super(msg);
         }
     }

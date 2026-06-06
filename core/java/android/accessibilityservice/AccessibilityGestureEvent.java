@@ -66,6 +66,7 @@ import static android.accessibilityservice.AccessibilityService.GESTURE_SWIPE_UP
 import static android.accessibilityservice.AccessibilityService.GESTURE_TOUCH_EXPLORATION;
 import static android.accessibilityservice.AccessibilityService.GESTURE_UNKNOWN;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
@@ -92,7 +93,7 @@ import java.util.List;
 
 public final class AccessibilityGestureEvent implements Parcelable {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "GESTURE_" }, value = {
           GESTURE_UNKNOWN,
           GESTURE_TOUCH_EXPLORATION,
@@ -164,7 +165,6 @@ public final class AccessibilityGestureEvent implements Parcelable {
         mMotionEvents.addAll(motionEvents);
     }
 
-    /** @hide */
     @TestApi
     public AccessibilityGestureEvent(int gestureId, int displayId) {
         this(gestureId, displayId, new ArrayList<MotionEvent>());
@@ -209,9 +209,8 @@ public final class AccessibilityGestureEvent implements Parcelable {
     /**
      * When we asynchronously use {@link AccessibilityGestureEvent}, we should make a copy,
      * because motionEvent may be recycled before we use async.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public AccessibilityGestureEvent copyForAsync() {
         return new AccessibilityGestureEvent(mGestureId, mDisplayId,
@@ -221,9 +220,8 @@ public final class AccessibilityGestureEvent implements Parcelable {
     /**
      * After we use {@link AccessibilityGestureEvent} asynchronously, we should recycle the
      * MotionEvent, avoid memory leaks.
-     *
-     * @hide
      */
+    @Hide
     public void recycle() {
         mMotionEvents.forEach(MotionEvent::recycle);
         mMotionEvents.clear();

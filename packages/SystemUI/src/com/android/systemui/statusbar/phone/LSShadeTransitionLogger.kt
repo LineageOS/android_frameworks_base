@@ -29,7 +29,7 @@ import javax.inject.Inject
 private const val TAG = "LockscreenShadeTransitionController"
 
 class LSShadeTransitionLogger @Inject constructor(
-    @LSShadeTransitionLog private val buffer: LogBuffer,
+    @param:LSShadeTransitionLog private val buffer: LogBuffer,
     private val lockscreenGestureLogger: LockscreenGestureLogger,
     private val displayMetrics: DisplayMetrics
 ) {

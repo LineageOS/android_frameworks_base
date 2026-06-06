@@ -15,6 +15,7 @@
  */
 package android.service.quicksettings;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.PendingIntent;
 import android.graphics.drawable.Icon;
@@ -74,22 +75,16 @@ public final class Tile implements Parcelable {
 
     private IQSService mService;
 
-    /**
-     * @hide
-     */
+    @Hide
     public Tile(Parcel source) {
         readFromParcel(source);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public Tile() {
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setService(IQSService service, IBinder stub) {
         mService = service;
         mToken = stub;
@@ -147,16 +142,14 @@ public final class Tile implements Parcelable {
     }
 
     /**
-     * @hide
      * @return
      */
+    @Hide
     public CharSequence getCustomLabel() {
         return mLabel;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void setDefaultLabel(CharSequence defaultLabel) {
         mDefaultLabel = defaultLabel;
     }

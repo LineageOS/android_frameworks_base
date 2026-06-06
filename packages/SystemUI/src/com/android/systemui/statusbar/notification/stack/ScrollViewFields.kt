@@ -17,11 +17,11 @@
 package com.android.systemui.statusbar.notification.stack
 
 import android.util.IndentingPrintWriter
+import com.android.systemui.dump.util.printSection
+import com.android.systemui.dump.util.println
 import com.android.systemui.statusbar.notification.stack.shared.model.AccessibilityScrollEvent
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrimShape
 import com.android.systemui.statusbar.notification.stack.shared.model.ShadeScrollState
-import com.android.systemui.util.printSection
-import com.android.systemui.util.println
 import java.util.function.Consumer
 
 /**
@@ -56,6 +56,19 @@ class ScrollViewFields {
      * accessibility.
      */
     @JvmField var interactive = true
+
+    /**
+     * The base side paddings for NSSL, determined by screen width, orientation, and shadeMode.
+     *
+     * Check NotificationScrollViewModel.sidePaddingConfig
+     */
+    @JvmField var baseSidePadding: Int = 0
+
+    /**
+     * Whether the NSSL should inset its left and right paddings to visually align with the second
+     * tile from each edge in the QQS above notifications.
+     */
+    @JvmField var alignToInnerQqsTiles = false
 
     /**
      * When internal NSSL expansion requires the stack to be scrolled (e.g. to keep an expanding
@@ -110,12 +123,14 @@ class ScrollViewFields {
     }
 
     fun dump(pw: IndentingPrintWriter) {
-        pw.printSection("StackViewStates") {
+        pw.printSection("ScrollViewFields") {
             pw.println("scrimClippingShape", clippingShape)
             pw.println("negativeClippingShape", negativeClippingShape)
             pw.println("scrollState", scrollState)
             pw.println("intrinsicStackHeight", intrinsicStackHeight)
             pw.println("interactive", interactive)
+            pw.println("baseSidePadding", baseSidePadding)
+            pw.println("alignToInnerQqsTiles", alignToInnerQqsTiles)
         }
     }
 }

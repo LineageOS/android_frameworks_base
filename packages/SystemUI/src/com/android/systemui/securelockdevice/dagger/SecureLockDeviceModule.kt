@@ -16,21 +16,31 @@
 package com.android.systemui.securelockdevice.dagger
 
 import android.security.authenticationpolicy.AuthenticationPolicyManager
+import com.android.systemui.CoreStartable
 import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dagger.qualifiers.Background
-import com.android.systemui.deviceentry.domain.interactor.SystemUIDeviceEntryFaceAuthInteractor
 import com.android.systemui.keyguard.data.repository.BiometricSettingsRepository
+import com.android.systemui.log.LogBuffer
+import com.android.systemui.log.LogBufferFactory
+import com.android.systemui.log.dagger.SecureLockDeviceLog
 import com.android.systemui.securelockdevice.data.repository.SecureLockDeviceRepository
 import com.android.systemui.securelockdevice.data.repository.SecureLockDeviceRepositoryImpl
 import com.android.systemui.securelockdevice.domain.interactor.SecureLockDeviceInteractor
+import dagger.Binds
 import dagger.Module
 import dagger.Provides
+import dagger.multibindings.ClassKey
+import dagger.multibindings.IntoMap
 import java.util.concurrent.Executor
-import kotlinx.coroutines.CoroutineScope
 
+/** Dagger module for secure lock device feature. */
 @Module
 interface SecureLockDeviceModule {
+
+    @Binds
+    @IntoMap
+    @ClassKey(SecureLockDeviceInteractor::class)
+    fun bindSecureLockDeviceInteractor(interactor: SecureLockDeviceInteractor): CoreStartable
 
     companion object {
         @Provides
@@ -49,16 +59,9 @@ interface SecureLockDeviceModule {
 
         @Provides
         @SysUISingleton
-        fun providesSecureLockDeviceInteractor(
-            @Application applicationScope: CoroutineScope,
-            secureLockDeviceRepository: SecureLockDeviceRepository,
-            deviceEntryFaceAuthInteractor: SystemUIDeviceEntryFaceAuthInteractor,
-        ): SecureLockDeviceInteractor {
-            return SecureLockDeviceInteractor(
-                applicationScope = applicationScope,
-                secureLockDeviceRepository = secureLockDeviceRepository,
-                deviceEntryFaceAuthInteractor = deviceEntryFaceAuthInteractor,
-            )
+        @SecureLockDeviceLog
+        fun provideSecureLockDeviceLogBuffer(factory: LogBufferFactory): LogBuffer {
+            return factory.create("SecureLockDeviceLog", 100)
         }
     }
 }

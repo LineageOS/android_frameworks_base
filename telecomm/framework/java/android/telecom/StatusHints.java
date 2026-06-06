@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.content.ComponentName;
@@ -30,6 +31,7 @@ import android.os.UserHandle;
 import android.util.Log;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.telecom.ParcelUtils;
 
 import java.util.Objects;
 
@@ -38,14 +40,14 @@ import java.util.Objects;
  */
 public final class StatusHints implements Parcelable {
 
+    /** An undefined user id from UserHandle.USER_NULL */
+    private static final int USER_NULL = -10000;
+
     private final CharSequence mLabel;
     private Icon mIcon;
     private final Bundle mExtras;
     private static final String TAG = StatusHints.class.getSimpleName();
 
-    /**
-     * @hide
-     */
     @SystemApi @Deprecated
     public StatusHints(ComponentName packageName, CharSequence label, int iconResId,
             Bundle extras) {
@@ -61,8 +63,8 @@ public final class StatusHints implements Parcelable {
 
     /**
      * @param icon
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public StatusHints(@Nullable Icon icon) {
         mLabel = null;
@@ -73,16 +75,14 @@ public final class StatusHints implements Parcelable {
     /**
      *
      * @param icon
-     * @hide
      */
+    @Hide
     public void setIcon(@Nullable Icon icon) {
         mIcon = icon;
     }
 
     /**
      * @return A package used to load the icon.
-     *
-     * @hide
      */
     @SystemApi @Deprecated
     public ComponentName getPackageName() {
@@ -101,8 +101,6 @@ public final class StatusHints implements Parcelable {
      * The icon resource ID for the icon to show.
      *
      * @return A resource ID.
-     *
-     * @hide
      */
     @SystemApi @Deprecated
     public int getIconResId() {
@@ -112,8 +110,6 @@ public final class StatusHints implements Parcelable {
 
     /**
      * @return An icon displayed in the in-call UI.
-     *
-     * @hide
      */
     @SystemApi @Deprecated
     public Drawable getIcon(Context context) {
@@ -145,8 +141,8 @@ public final class StatusHints implements Parcelable {
      *
      * @param icon
      * @return icon (validated)
-     * @hide
      */
+    @Hide
     public static Icon validateAccountIconUserBoundary(Icon icon, UserHandle callingUserHandle) {
         // Refer to Icon#getUriString for context. The URI string is invalid for icons of
         // incompatible types.
@@ -168,8 +164,8 @@ public final class StatusHints implements Parcelable {
      * @param auth
      * @param defaultUserId
      * @return The user id from the given authority.
-     * @hide
      */
+    @Hide
     public static int getUserIdFromAuthority(String auth, int defaultUserId) {
         if (auth == null) return defaultUserId;
         int end = auth.lastIndexOf('@');
@@ -179,13 +175,13 @@ public final class StatusHints implements Parcelable {
             return Integer.parseInt(userIdString);
         } catch (NumberFormatException e) {
             Log.w(TAG, "Error parsing userId." + e);
-            return UserHandle.USER_NULL;
+            return USER_NULL;
         }
     }
 
     @Override
     public void writeToParcel(Parcel out, int flags) {
-        out.writeCharSequence(mLabel);
+        ParcelUtils.writeCharSequence(out, mLabel);
         out.writeParcelable(mIcon, 0);
         out.writeParcelable(mExtras, 0);
     }
@@ -202,7 +198,7 @@ public final class StatusHints implements Parcelable {
     };
 
     private StatusHints(Parcel in) {
-        mLabel = in.readCharSequence();
+        mLabel = ParcelUtils.readCharSequence(in);
         mIcon = in.readParcelable(getClass().getClassLoader(), android.graphics.drawable.Icon.class);
         mExtras = in.readParcelable(getClass().getClassLoader(), android.os.Bundle.class);
     }

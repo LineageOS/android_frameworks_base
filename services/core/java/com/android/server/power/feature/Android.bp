@@ -6,3 +6,12 @@ aconfig_declarations {
         "*.aconfig",
     ],
 }
+
+java_aconfig_library {
+    name: "server_power_feature_flags_java_lib",
+    aconfig_declarations: "power_flags",
+    apex_available: [
+        "//apex_available:platform",
+        "com.android.car.framework",
+    ],
+}

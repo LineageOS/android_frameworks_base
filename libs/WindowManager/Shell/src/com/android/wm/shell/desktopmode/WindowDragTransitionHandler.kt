@@ -17,16 +17,29 @@ package com.android.wm.shell.desktopmode
 
 import android.os.IBinder
 import android.view.SurfaceControl
-import android.window.DesktopExperienceFlags
 import android.window.TransitionInfo
 import android.window.TransitionRequestInfo
 import android.window.WindowContainerTransaction
+import com.android.internal.jank.Cuj
+import com.android.internal.jank.InteractionJankMonitor
 import com.android.wm.shell.common.MultiDisplayDragMoveIndicatorController
 import com.android.wm.shell.transition.Transitions
 
-/** Handles the transition to drag a window to another display by dragging the caption. */
+/**
+ * Handles the transition that occurs after a window drag is completed.
+ *
+ * This handler is responsible for:
+ * 1. Synchronizing the surface leash bounds and position with the final window bounds set by the
+ *    transition request.
+ * 2. Cleaning up any visual indicators used during cross-display drags.
+ * 3. Ending the jank monitoring for the window drag interaction.
+ *
+ * It is used for both cross-display drags and same-display drags (when bounds are updated via a
+ * transition).
+ */
 class WindowDragTransitionHandler(
-    private val multiDisplayDragMoveIndicatorController: MultiDisplayDragMoveIndicatorController
+    private val multiDisplayDragMoveIndicatorController: MultiDisplayDragMoveIndicatorController,
+    private val interactionJankMonitor: InteractionJankMonitor,
 ) : Transitions.TransitionHandler {
     override fun handleRequest(
         transition: IBinder,
@@ -52,18 +65,41 @@ class WindowDragTransitionHandler(
             finishTransaction
                 .setWindowCrop(sc, endBounds.width(), endBounds.height())
                 .setPosition(sc, endPosition.x.toFloat(), endPosition.y.toFloat())
-            if (DesktopExperienceFlags.ENABLE_WINDOW_DROP_SMOOTH_TRANSITION.isTrue) {
-                change.taskInfo?.let { taskInfo ->
-                    multiDisplayDragMoveIndicatorController.onDragEnd(
-                        taskInfo.taskId,
-                        finishTransaction,
-                    )
-                }
+            change.taskInfo?.let { taskInfo ->
+                multiDisplayDragMoveIndicatorController.onDragEnd(
+                    taskInfo.taskId,
+                    finishTransaction,
+                )
             }
         }
 
+        val isCrossDisplay = info.changes.any { it.isCrossDisplay }
+        if (isCrossDisplay) {
+            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE)
+        } else {
+            interactionJankMonitor.end(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
+        }
         startTransaction.apply()
         finishCallback.onTransitionFinished(null)
         return true
+    }
+
+    override fun onTransitionConsumed(
+        transition: IBinder,
+        aborted: Boolean,
+        finishTransaction: SurfaceControl.Transaction?,
+    ) {
+        // Cleans up drag indicators when a transition is consumed or aborted.
+        // TODO: b/444066236 - Track pending transitions to clear indicators for the correct task.
+        // The taskId is not available in this callback, so we must dispose of all indicators
+        // across all displays. This has a known side effect: in the rare edge case that a user is
+        // dragging multiple windows simultaneously and one drag transition aborts, the indicators
+        // for all dragged windows will be removed. This is an acceptable trade-off due to the low
+        // probability of this scenario.
+        finishTransaction?.let {
+            multiDisplayDragMoveIndicatorController.disposeAllIndicators(finishTransaction)
+        }
+        interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_DRAG_WINDOW_RELEASE)
+        interactionJankMonitor.cancel(Cuj.CUJ_DESKTOP_MODE_CROSS_DISPLAY_DRAG_WINDOW_RELEASE)
     }
 }

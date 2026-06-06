@@ -16,6 +16,7 @@
 
 package android.text.format;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.compat.CompatChanges;
 import android.compat.annotation.ChangeId;
@@ -24,6 +25,7 @@ import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.icu.text.DateFormatSymbols;
 import android.icu.text.DateTimePatternGenerator;
+import android.icu.text.DecimalFormatSymbols;
 import android.icu.util.ULocale;
 import android.os.Build;
 import android.provider.Settings;
@@ -190,9 +192,8 @@ public class DateFormat {
      * @param context the context to use for the content resolver
      * @param userHandle the user handle of the user to query.
      * @return true if 24 hour time format is selected, false otherwise.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static boolean is24HourFormat(Context context, int userHandle) {
         final String value = Settings.System.getStringForUser(context.getContentResolver(),
@@ -209,8 +210,8 @@ public class DateFormat {
      * settings.
      * @param locale the locale to check
      * @return true if the locale uses a 24 hour time format by default, false otherwise
-     * @hide
      */
+    @Hide
     public static boolean is24HourLocale(@NonNull Locale locale) {
         synchronized (sLocaleLock) {
             if (sIs24HourLocale != null && sIs24HourLocale.equals(locale)) {
@@ -290,8 +291,8 @@ public class DateFormat {
      * Returns a String pattern that can be used to format the time according
      * to the context's locale and the user's 12-/24-hour clock preference.
      * @param context the application context
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String getTimeFormatString(Context context) {
         return getTimeFormatString(context, context.getUserId());
@@ -302,8 +303,8 @@ public class DateFormat {
      * to the context's locale and the user's 12-/24-hour clock preference.
      * @param context the application context
      * @param userHandle the user handle of the user to query the format for
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String getTimeFormatString(Context context, int userHandle) {
         ULocale uLocale = ULocale.forLocale(context.getResources().getConfiguration().locale);
@@ -361,8 +362,9 @@ public class DateFormat {
     }
 
     /**
-     * @hide Used by internal framework class {@link android.widget.DatePickerSpinnerDelegate}.
+     * Used by internal framework class {@link android.widget.DatePickerSpinnerDelegate}.
      */
+    @Hide
     public static char[] getDateFormatOrder(String pattern) {
         char[] result = new char[3];
         int resultIndex = 0;
@@ -448,9 +450,8 @@ public class DateFormat {
      * @param inFormat the format string, as described in {@link android.text.format.DateFormat}
      *
      * @return true if the format string contains {@link #SECONDS}, false otherwise
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static boolean hasSeconds(CharSequence inFormat) {
         return hasDesignator(inFormat, SECONDS);
@@ -462,9 +463,8 @@ public class DateFormat {
      *
      * Note that this is intended for searching for designators, not arbitrary
      * characters. So searching for a literal single quote would not work correctly.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static boolean hasDesignator(CharSequence inFormat, char designator) {
         if (inFormat == null) return false;
@@ -494,165 +494,238 @@ public class DateFormat {
      * @return a {@link CharSequence} containing the requested text
      */
     public static CharSequence format(CharSequence inFormat, Calendar inDate) {
-        SpannableStringBuilder s = new SpannableStringBuilder(inFormat);
-        int count;
+        return new CalendarFormat(Locale.getDefault()).format(inFormat, inDate);
+    }
 
-        DateFormatSymbols dfs = getIcuDateFormatSymbols(Locale.getDefault());
-        String[] amPm = dfs.getAmPmStrings();
+    /** Private helper class for encapsulating date formatting functions. */
+    private static final class CalendarFormat {
 
-        int len = inFormat.length();
+        private final Locale mLocale;
+        private final DateFormatSymbols mDfs;
+        private final String[] mAmPm;
+        private final String[] mDigits;
 
-        for (int i = 0; i < len; i += count) {
-            count = 1;
-            int c = s.charAt(i);
+        CalendarFormat(Locale locale) {
+            mLocale = locale;
+            mDfs = getIcuDateFormatSymbols(mLocale);
+            mAmPm = mDfs.getAmPmStrings();
+            mDigits = DecimalFormatSymbols.getInstance(mLocale).getDigitStrings();
+        }
 
-            if (c == QUOTE) {
-                count = appendQuotedText(s, i);
-                len = s.length();
-                continue;
-            }
+        CharSequence format(CharSequence inFormat, Calendar inDate) {
+            SpannableStringBuilder s = new SpannableStringBuilder(inFormat);
+            int count;
+            int len = inFormat.length();
 
-            while ((i + count < len) && (s.charAt(i + count) == c)) {
-                count++;
-            }
+            for (int i = 0; i < len; i += count) {
+                count = 1;
+                int c = s.charAt(i);
 
-            String replacement;
-            switch (c) {
-                case 'A':
-                case 'a':
-                    replacement = amPm[inDate.get(Calendar.AM_PM) - Calendar.AM];
-                    break;
-                case 'd':
-                    replacement = zeroPad(inDate.get(Calendar.DATE), count);
-                    break;
-                case 'c':
-                case 'E':
-                    replacement = getDayOfWeekString(dfs,
-                                                     inDate.get(Calendar.DAY_OF_WEEK), count, c);
-                    break;
-                case 'K': // hour in am/pm (0-11)
-                case 'h': // hour in am/pm (1-12)
-                    {
-                        int hour = inDate.get(Calendar.HOUR);
-                        if (c == 'h' && hour == 0) {
-                            hour = 12;
+                if (c == QUOTE) {
+                    count = appendQuotedText(s, i);
+                    len = s.length();
+                    continue;
+                }
+
+                while ((i + count < len) && (s.charAt(i + count) == c)) {
+                    count++;
+                }
+
+                CharSequence replacement;
+                switch (c) {
+                    case 'A':
+                    case 'a':
+                        replacement = getAmPm(inDate.get(Calendar.AM_PM));
+                        break;
+                    case 'd':
+                        replacement = zeroPad(inDate.get(Calendar.DATE), count);
+                        break;
+                    case 'c':
+                    case 'E':
+                        replacement =
+                                getDayOfWeekString(inDate.get(Calendar.DAY_OF_WEEK), count, c);
+                        break;
+                    case 'K': // hour in am/pm (0-11)
+                    case 'h': // hour in am/pm (1-12)
+                        {
+                            int hour = inDate.get(Calendar.HOUR);
+                            if (c == 'h' && hour == 0) {
+                                hour = 12;
+                            }
+                            replacement = zeroPad(hour, count);
                         }
-                        replacement = zeroPad(hour, count);
-                    }
-                    break;
-                case 'H': // hour in day (0-23)
-                case 'k': // hour in day (1-24) [but see note below]
-                    {
-                        int hour = inDate.get(Calendar.HOUR_OF_DAY);
-                        // Historically on Android 'k' was interpreted as 'H', which wasn't
-                        // implemented, so pretty much all callers that want to format 24-hour
-                        // times are abusing 'k'. http://b/8359981.
-                        if (false && c == 'k' && hour == 0) {
-                            hour = 24;
+                        break;
+                    case 'H': // hour in day (0-23)
+                    case 'k': // hour in day (1-24) [but see note below]
+                        {
+                            int hour = inDate.get(Calendar.HOUR_OF_DAY);
+                            // Historically on Android 'k' was interpreted as 'H', which wasn't
+                            // implemented, so pretty much all callers that want to format 24-hour
+                            // times are abusing 'k'. http://b/8359981.
+                            if (false && c == 'k' && hour == 0) {
+                                hour = 24;
+                            }
+                            replacement = zeroPad(hour, count);
                         }
-                        replacement = zeroPad(hour, count);
-                    }
-                    break;
-                case 'L':
-                case 'M':
-                    replacement = getMonthString(dfs, inDate.get(Calendar.MONTH), count, c);
-                    break;
-                case 'm':
-                    replacement = zeroPad(inDate.get(Calendar.MINUTE), count);
-                    break;
-                case 's':
-                    replacement = zeroPad(inDate.get(Calendar.SECOND), count);
-                    break;
-                case 'y':
-                    replacement = getYearString(inDate.get(Calendar.YEAR), count);
-                    break;
-                case 'z':
-                    replacement = getTimeZoneString(inDate, count);
-                    break;
-                default:
-                    replacement = null;
-                    break;
+                        break;
+                    case 'L':
+                    case 'M':
+                        replacement = getMonthString(inDate.get(Calendar.MONTH), count, c);
+                        break;
+                    case 'm':
+                        replacement = zeroPad(inDate.get(Calendar.MINUTE), count);
+                        break;
+                    case 's':
+                        replacement = zeroPad(inDate.get(Calendar.SECOND), count);
+                        break;
+                    case 'y':
+                        replacement = getYearString(inDate.get(Calendar.YEAR), count);
+                        break;
+                    case 'z':
+                        replacement = getTimeZoneString(inDate, count);
+                        break;
+                    default:
+                        replacement = null;
+                        break;
+                }
+
+                if (replacement != null) {
+                    s.replace(i, i + count, replacement);
+                    count = replacement.length(); // CARE: count is used in the for loop above
+                    len = s.length();
+                }
             }
 
-            if (replacement != null) {
-                s.replace(i, i + count, replacement);
-                count = replacement.length(); // CARE: count is used in the for loop above
-                len = s.length();
+            if (inFormat instanceof Spanned) {
+                return new SpannedString(s);
+            } else {
+                return s.toString();
             }
         }
 
-        if (inFormat instanceof Spanned) {
-            return new SpannedString(s);
-        } else {
-            return s.toString();
-        }
-    }
-
-    private static String getDayOfWeekString(DateFormatSymbols dfs, int day, int count, int kind) {
-        boolean standalone = (kind == 'c');
-        int context = standalone ? DateFormatSymbols.STANDALONE : DateFormatSymbols.FORMAT;
-        final int width;
-        if (count == 5) {
-            width = DateFormatSymbols.NARROW;
-        } else if (count == 4) {
-            width = DateFormatSymbols.WIDE;
-        } else {
-            width = DateFormatSymbols.ABBREVIATED;
-        }
-        return dfs.getWeekdays(context, width)[day];
-    }
-
-    private static String getMonthString(DateFormatSymbols dfs, int month, int count, int kind) {
-        boolean standalone = (kind == 'L');
-        int monthContext = standalone ? DateFormatSymbols.STANDALONE : DateFormatSymbols.FORMAT;
-        if (count == 5) {
-            return dfs.getMonths(monthContext, DateFormatSymbols.NARROW)[month];
-        } else if (count == 4) {
-            return dfs.getMonths(monthContext, DateFormatSymbols.WIDE)[month];
-        } else if (count == 3) {
-            return dfs.getMonths(monthContext, DateFormatSymbols.ABBREVIATED)[month];
-        } else {
-            // Calendar.JANUARY == 0, so add 1 to month.
-            return zeroPad(month+1, count);
-        }
-    }
-
-    private static String getTimeZoneString(Calendar inDate, int count) {
-        TimeZone tz = inDate.getTimeZone();
-        if (count < 2) { // FIXME: shouldn't this be <= 2 ?
-            return formatZoneOffset(inDate.get(Calendar.DST_OFFSET) +
-                                    inDate.get(Calendar.ZONE_OFFSET),
-                                    count);
-        } else {
-            boolean dst = inDate.get(Calendar.DST_OFFSET) != 0;
-            return tz.getDisplayName(dst, TimeZone.SHORT);
-        }
-    }
-
-    private static String formatZoneOffset(int offset, int count) {
-        offset /= 1000; // milliseconds to seconds
-        StringBuilder tb = new StringBuilder();
-
-        if (offset < 0) {
-            tb.insert(0, "-");
-            offset = -offset;
-        } else {
-            tb.insert(0, "+");
+        String getAmPm(int amPmIndex) {
+            return mAmPm[amPmIndex - Calendar.AM];
         }
 
-        int hours = offset / 3600;
-        int minutes = (offset % 3600) / 60;
+        String getDayOfWeekString(int day, int count, int kind) {
+            boolean standalone = (kind == 'c');
+            int context = standalone ? DateFormatSymbols.STANDALONE : DateFormatSymbols.FORMAT;
+            final int width;
+            if (count == 5) {
+                width = DateFormatSymbols.NARROW;
+            } else if (count == 4) {
+                width = DateFormatSymbols.WIDE;
+            } else {
+                width = DateFormatSymbols.ABBREVIATED;
+            }
+            return mDfs.getWeekdays(context, width)[day];
+        }
 
-        tb.append(zeroPad(hours, 2));
-        tb.append(zeroPad(minutes, 2));
-        return tb.toString();
+        CharSequence getMonthString(int month, int count, int kind) {
+            boolean standalone = (kind == 'L');
+            int monthContext = standalone ? DateFormatSymbols.STANDALONE : DateFormatSymbols.FORMAT;
+            if (count == 5) {
+                return mDfs.getMonths(monthContext, DateFormatSymbols.NARROW)[month];
+            } else if (count == 4) {
+                return mDfs.getMonths(monthContext, DateFormatSymbols.WIDE)[month];
+            } else if (count == 3) {
+                return mDfs.getMonths(monthContext, DateFormatSymbols.ABBREVIATED)[month];
+            } else {
+                // Calendar.JANUARY == 0, so add 1 to month.
+                return zeroPad(month + 1, count);
+            }
+        }
+
+        CharSequence getTimeZoneString(Calendar inDate, int count) {
+            TimeZone tz = inDate.getTimeZone();
+            if (count < 2) { // FIXME: shouldn't this be <= 2 ?
+                return formatZoneOffset(
+                        inDate.get(Calendar.DST_OFFSET) + inDate.get(Calendar.ZONE_OFFSET));
+            } else {
+                boolean dst = inDate.get(Calendar.DST_OFFSET) != 0;
+                return tz.getDisplayName(dst, TimeZone.SHORT);
+            }
+        }
+
+        StringBuilder formatZoneOffset(int offset) {
+            offset /= 1000; // milliseconds to seconds
+            StringBuilder tb = new StringBuilder();
+
+            if (offset < 0) {
+                tb.insert(0, "-");
+                offset = -offset;
+            } else {
+                tb.insert(0, "+");
+            }
+
+            int hours = offset / 3600;
+            int minutes = (offset % 3600) / 60;
+
+            tb.append(zeroPad(hours, 2));
+            tb.append(zeroPad(minutes, 2));
+            return tb;
+        }
+
+        CharSequence getYearString(int year, int count) {
+            return (count <= 2) ? zeroPad(year % 100, 2) : String.format(mLocale, "%d", year);
+        }
+
+        /**
+         * Formats an integer with zero-padding.
+         *
+         * @param inValue the value to format
+         * @param inMinDigits the minimum number of digits to output
+         * @return the formatted string as a CharSequence
+         */
+        CharSequence zeroPad(int inValue, int inMinDigits) {
+            if (0 <= inValue && inValue <= 999) {
+                return zeroPad999(inValue, inMinDigits);
+            }
+            return String.format(mLocale, "%0" + inMinDigits + "d", inValue);
+        }
+
+        /**
+         * Formats an integer (up to 999) with zero-padding.
+         *
+         * <p>This method is highly optimized and specifically designed for formatting small
+         * date/time components (such as day, month, hour, minute, second).
+         *
+         * <p>It is safe to use this method across all locales because values below 1000 do not
+         * require grouping separators (e.g., thousands commas) in any supported locale.
+         * Furthermore, it correctly handles locale-specific numeral systems by accepting the
+         * localized {@code zeroDigit}.
+         *
+         * @param inValue the value to format (must be between 0 and 999)
+         * @param inMinDigits the minimum number of digits to output
+         * @return the formatted string
+         */
+        private CharSequence zeroPad999(int inValue, int inMinDigits) {
+            // Special cases for 1 and 2 digits strings avoiding a StringBuilder object.
+            if (inMinDigits < 2 && inValue < 10) {
+                return mDigits[inValue];
+            } else if (inMinDigits < 3 && inValue < 100) {
+                return mDigits[inValue / 10] + mDigits[inValue % 10];
+            }
+
+            int stringSize = inValue >= 100 ? 3 : (inValue >= 10 ? 2 : 1);
+            int totalDigits = Math.max(inMinDigits, stringSize);
+
+            StringBuilder sb = new StringBuilder(totalDigits);
+            int padding = totalDigits - stringSize;
+            for (int i = 0; i < padding; i++) {
+                sb.append(mDigits[0]);
+            }
+
+            if (stringSize == 3) {
+                sb.append(mDigits[inValue / 100]);
+            }
+            if (stringSize >= 2) {
+                sb.append(mDigits[(inValue / 10) % 10]);
+            }
+            sb.append(mDigits[inValue % 10]);
+            return sb;
+        }
     }
-
-    private static String getYearString(int year, int count) {
-        return (count <= 2) ? zeroPad(year % 100, 2)
-                            : String.format(Locale.getDefault(), "%d", year);
-    }
-
 
     /**
      * Strips quotation marks from the {@code formatString} and appends the result back to the
@@ -662,8 +735,8 @@ public class DateFormat {
      *                     {@link android.text.format.DateFormat}, to be modified
      * @param index        index of the first quote
      * @return the length of the quoted text that was appended.
-     * @hide
      */
+    @Hide
     public static int appendQuotedText(SpannableStringBuilder formatString, int index) {
         int length = formatString.length();
         if (index + 1 < length && formatString.charAt(index + 1) == QUOTE) {
@@ -702,18 +775,13 @@ public class DateFormat {
         return count;
     }
 
-    private static String zeroPad(int inValue, int inMinDigits) {
-        return String.format(Locale.getDefault(), "%0" + inMinDigits + "d", inValue);
-    }
-
     /**
      * We use Gregorian calendar for date formats in android.text.format and various UI widget
      * historically. It's a utility method to get an {@link DateFormatSymbols} instance. Note that
      * {@link DateFormatSymbols} has cache, and external cache is not needed unless same instance is
      * requested repeatedly in the performance critical code.
-     *
-     * @hide
      */
+    @Hide
     public static DateFormatSymbols getIcuDateFormatSymbols(Locale locale) {
         return new DateFormatSymbols(android.icu.util.GregorianCalendar.class, locale);
     }

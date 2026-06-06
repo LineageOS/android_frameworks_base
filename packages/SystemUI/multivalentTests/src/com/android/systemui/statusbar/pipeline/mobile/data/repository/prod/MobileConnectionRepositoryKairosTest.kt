@@ -20,6 +20,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager.NetworkCallback
+import android.net.Network
 import android.net.connectivityManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
@@ -78,7 +79,6 @@ import com.android.systemui.flags.Flags.ROAMING_INDICATOR_VIA_DISPLAY_INFO
 import com.android.systemui.flags.fake
 import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kairos.ActivatedKairosFixture
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.KairosTestScope
 import com.android.systemui.kairos.MutableState
 import com.android.systemui.kairos.kairos
@@ -120,7 +120,6 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 import org.mockito.kotlin.whenever
 
-@OptIn(ExperimentalKairosApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class MobileConnectionRepositoryKairosTest : SysuiTestCase() {
@@ -158,12 +157,11 @@ class MobileConnectionRepositoryKairosTest : SysuiTestCase() {
 
     private val Kosmos.subscriptionModel: MutableState<SubscriptionModel?> by Fixture {
         MutableState(
-            kairos,
             SubscriptionModel(
                 subscriptionId = SUB_1_ID,
                 carrierName = DEFAULT_NAME,
                 profileClass = PROFILE_CLASS_UNSET,
-            ),
+            )
         )
     }
 
@@ -1201,6 +1199,61 @@ class MobileConnectionRepositoryKairosTest : SysuiTestCase() {
         assertThat(latest).isFalse()
     }
 
+    @Test
+    fun hasPrioritizedCaps_multipleNetworks_trueWhenOneNetworkIsLostAndOneStillExists() = runTest {
+        val latest by underTest.hasPrioritizedNetworkCapabilities.collectLastValue()
+
+        val net1 = testNetwork(netId = 1)
+        val net2 = testNetwork(netId = 2)
+
+        val callback: NetworkCallback =
+            argumentCaptor<NetworkCallback>()
+                .apply { verify(connectivityManager).registerNetworkCallback(any(), capture()) }
+                .lastValue
+
+        // WHEN there are 2 networks that have prioritized capabilities
+        callback.onAvailable(net1)
+        callback.onAvailable(net2)
+
+        assertThat(latest).isTrue()
+
+        // WHEN one of them is lost
+        callback.onLost(net1)
+
+        // THEN we still track the remaining one
+        assertThat(latest).isTrue()
+    }
+
+    @Test
+    fun hasPrioritizedCaps_multipleNetworks_falseOnceAllNetworksAreLost() = runTest {
+        val latest by underTest.hasPrioritizedNetworkCapabilities.collectLastValue()
+
+        val net1 = testNetwork(netId = 1)
+        val net2 = testNetwork(netId = 2)
+
+        val callback: NetworkCallback =
+            argumentCaptor<NetworkCallback>()
+                .apply { verify(connectivityManager).registerNetworkCallback(any(), capture()) }
+                .lastValue
+
+        // WHEN there are 2 networks that have prioritized capabilities
+        callback.onAvailable(net1)
+        callback.onAvailable(net2)
+
+        assertThat(latest).isTrue()
+
+        // WHEN one of them is lost
+        callback.onLost(net1)
+
+        assertThat(latest).isTrue()
+
+        // WHEN the last network is lost
+        callback.onLost(net2)
+
+        // THEN we report false
+        assertThat(latest).isFalse()
+    }
+
     private inline fun <reified T> Kosmos.getTelephonyCallbackForType(): T {
         return MobileTelephonyHelpers.getTelephonyCallbackForType(telephonyManager)
     }
@@ -1226,6 +1279,11 @@ class MobileConnectionRepositoryKairosTest : SysuiTestCase() {
             putExtra(EXTRA_DATA_SPN, dataSpn)
             putExtra(EXTRA_SHOW_PLMN, showPlmn)
             putExtra(EXTRA_PLMN, plmn)
+        }
+
+    private fun testNetwork(netId: Int = 0) =
+        com.android.systemui.util.mockito.mock<Network>().also {
+            com.android.systemui.util.mockito.whenever(it.netId).thenReturn(netId)
         }
 
     companion object {

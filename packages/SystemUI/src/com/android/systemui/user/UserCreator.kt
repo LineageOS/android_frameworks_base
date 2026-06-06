@@ -98,11 +98,7 @@ constructor(
      * @return `true` if creating a new admin is allowed, `false` otherwise.
      */
     fun canCreateAdminUser(): Boolean {
-        return if (Flags.unicornModeRefactoringForHsumReadOnly()) {
-            UserManager.isMultipleAdminEnabled() &&
+        return UserManager.isMultipleAdminEnabled() &&
                 !userManager.hasUserRestriction(UserManager.DISALLOW_GRANT_ADMIN)
-        } else {
-            UserManager.isMultipleAdminEnabled()
-        }
     }
 }

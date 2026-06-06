@@ -17,8 +17,6 @@
 package com.android.systemui.qs.ui.composable
 
 import android.testing.TestableLooper
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -29,24 +27,21 @@ import com.android.compose.theme.PlatformTheme
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.compose.modifiers.resIdToTestTag
 import com.android.systemui.flags.EnableSceneContainer
-import com.android.systemui.jank.interactionJankMonitor
+import com.android.systemui.kosmos.runTest
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.qs.composefragment.dagger.usingMediaInComposeFragment
-import com.android.systemui.qs.ui.viewmodel.quickSettingsSceneContentViewModelFactory
-import com.android.systemui.qs.ui.viewmodel.quickSettingsUserActionsViewModelFactory
-import com.android.systemui.scene.session.shared.SessionStorage
-import com.android.systemui.scene.session.ui.composable.SaveableSession
-import com.android.systemui.scene.session.ui.composable.Session
+import com.android.systemui.qs.flags.QsSplitInternetTile
+import com.android.systemui.qs.pipeline.domain.interactor.currentTilesInteractor
+import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.scene.shared.model.Scenes
 import com.android.systemui.shade.ui.composable.WithStatusIconContext
-import com.android.systemui.statusbar.notification.stack.ui.view.NotificationScrollView
-import com.android.systemui.statusbar.notification.stack.ui.viewmodel.notificationsPlaceholderViewModelFactory
 import com.android.systemui.statusbar.phone.ui.tintedIconManagerFactory
 import com.android.systemui.testKosmos
-import org.junit.Ignore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito.mock
 
 @SmallTest
 @RunWith(AndroidJUnit4::class)
@@ -57,49 +52,41 @@ class QuickSettingsSceneTest : SysuiTestCase() {
 
     private val kosmos = testKosmos()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     @Test
-    @Ignore("http://b/425752706")
-    fun testViewHierarchy() {
-        val shadeSession =
-            object : SaveableSession, Session by Session(SessionStorage()) {
-                @Composable
-                override fun <T : Any> rememberSaveableSession(
-                    vararg inputs: Any?,
-                    saver: Saver<T, out Any>,
-                    key: String?,
-                    init: () -> T,
-                ): T = rememberSession(key, inputs = inputs, init = init)
-            }
+    fun testViewHierarchy() =
+        kosmos.runTest {
+            usingMediaInComposeFragment = true
 
-        kosmos.usingMediaInComposeFragment = true
-
-        val scene =
-            QuickSettingsScene(
-                shadeSession = shadeSession,
-                notificationStackScrollView = { mock(NotificationScrollView::class.java) },
-                notificationsPlaceholderViewModelFactory =
-                    kosmos.notificationsPlaceholderViewModelFactory,
-                actionsViewModelFactory = kosmos.quickSettingsUserActionsViewModelFactory,
-                contentViewModelFactory = kosmos.quickSettingsSceneContentViewModelFactory,
-                jankMonitor = kosmos.interactionJankMonitor,
+            currentTilesInteractor.setTiles(
+                listOf(TileSpec.create(internetTileName), TileSpec.create("bt"))
             )
 
-        composeTestRule.setContent {
-            PlatformTheme {
-                WithStatusIconContext(kosmos.tintedIconManagerFactory) {
-                    with(scene) {
-                        TestContentScope(currentScene = Scenes.QuickSettings) { Content(Modifier) }
+            testScope.runCurrent()
+
+            composeTestRule.setContent {
+                PlatformTheme {
+                    WithStatusIconContext(tintedIconManagerFactory) {
+                        with(quickSettingsScene) {
+                            TestContentScope(currentScene = Scenes.QuickSettings) {
+                                Content(Modifier)
+                            }
+                        }
                     }
                 }
             }
+
+            composeTestRule.waitForIdle()
+
+            // Verify that the brightness slider exists.
+            composeTestRule.onNodeWithTag(resIdToTestTag("brightness_slider")).assertExists()
+
+            // Verify that the tiles exist.
+            composeTestRule.onNodeWithTag("element:$internetTileName").assertExists()
+            composeTestRule.onNodeWithTag("element:bt").assertExists()
         }
 
-        composeTestRule.waitForIdle()
-
-        // Verify that the brightness slider exists.
-        composeTestRule.onNodeWithTag(resIdToTestTag("brightness_slider")).assertExists()
-
-        // Verify that the tile grid exists.
-        composeTestRule.onNodeWithTag(resIdToTestTag("quick_settings_panel")).assertExists()
+    companion object {
+        private val internetTileName = if (QsSplitInternetTile.isEnabled) "wifi" else "internet"
     }
 }

@@ -20,6 +20,8 @@ import android.graphics.Region
 import android.view.SurfaceControl
 import android.view.View
 import android.view.WindowManager
+import android.view.WindowlessWindowManager
+import android.window.WindowContainerToken
 import com.android.wm.shell.windowdecor.WindowDecoration
 
 /**
@@ -30,17 +32,23 @@ interface WindowDecorViewHost {
     /** The surface where the underlying [View] hierarchy is being rendered. */
     val surfaceControl: SurfaceControl
 
+    /** The displayId this viewHost is associated with */
+    val displayId: Int
+
     /** Synchronously update the view hierarchy of this view host. */
     fun updateView(
+        taskToken: WindowContainerToken,
         view: View,
         attrs: WindowManager.LayoutParams,
         configuration: Configuration,
         touchableRegion: Region? = null,
         onDrawTransaction: SurfaceControl.Transaction? = null,
+        onDrawCallback: WindowlessWindowManager.ResizeCompleteCallback? = null,
     )
 
     /** Asynchronously update the view hierarchy of this view host. */
     fun updateViewAsync(
+        taskToken: WindowContainerToken,
         view: View,
         attrs: WindowManager.LayoutParams,
         configuration: Configuration,

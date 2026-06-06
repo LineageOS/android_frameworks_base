@@ -16,6 +16,7 @@
   -->
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:androidprv="http://schemas.android.com/apk/prv/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:color="?android:attr/colorControlHighlight">
     <item>
         <inset
@@ -29,8 +30,12 @@
                 <!-- TODO(b/294830092): Update to the blur surface effect color token when
                                         the resource workaround is resolved and
                                         notification_shade_blur is enabled. -->
-                <solid android:color="@androidprv:color/materialColorSurfaceContainerHigh" />
+                <solid android:color="@color/materialColorSurfaceContainerHigh" />
             </shape>
         </inset>
+    </item>
+    <item android:id="@+id/mtrl_focus_ring_drawable">
+        <com.google.android.material.focus.FocusRingDrawable
+            app:focusRingsRadius="20dp" />
     </item>
 </ripple>

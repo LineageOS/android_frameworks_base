@@ -16,7 +16,7 @@
 
 package android.telephony.ims;
 
-import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,7 +32,6 @@ import android.telephony.ims.stub.ImsCallSessionImplBase.MediaStreamType;
 import android.util.Log;
 
 import com.android.ims.internal.IImsCallSession;
-import com.android.internal.telephony.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.Objects;
@@ -42,8 +41,6 @@ import java.util.concurrent.Executor;
 /**
  * Listener interface for notifying the Framework's {@link ImsCallSession} for updates to an ongoing
  * IMS call.
- *
- * @hide
  */
 // DO NOT remove or change the existing APIs, only add new ones to this implementation or you
 // will break other implementations of ImsCallSessionListener maintained by other ImsServices.
@@ -55,7 +52,7 @@ public class ImsCallSessionListener {
     private final IImsCallSessionListener mListener;
     private Executor mExecutor = null;
 
-    /** @hide */
+    @Hide
     public ImsCallSessionListener(IImsCallSessionListener l) {
         mListener = l;
     }
@@ -264,9 +261,8 @@ public class ImsCallSessionListener {
     /**
      * Compatibility method for older implementations.
      * See {@link #callSessionMergeStarted(ImsCallSessionImplBase, ImsCallProfile)}.
-     *
-     * @hide
      */
+    @Hide
     public void callSessionMergeStarted(IImsCallSession newSession, ImsCallProfile profile)
     {
         try {
@@ -299,9 +295,8 @@ public class ImsCallSessionListener {
      * Compatibility method for older implementations of ImsService.
      *
      * See {@link #callSessionMergeComplete(ImsCallSessionImplBase)}}.
-     *
-     * @hide
      */
+    @Hide
     public void callSessionMergeComplete(IImsCallSession newSession) {
         try {
             mListener.callSessionMergeComplete(newSession);
@@ -388,9 +383,8 @@ public class ImsCallSessionListener {
     /**
      * Compatibility method to interface with older versions of ImsService.
      * See {@link #callSessionConferenceExtended(ImsCallSessionImplBase, ImsCallProfile)}.
-     *
-     * @hide
      */
+    @Hide
     public void callSessionConferenceExtended(IImsCallSession newSession, ImsCallProfile profile) {
         try {
             mListener.callSessionConferenceExtended(newSession, profile);
@@ -436,9 +430,8 @@ public class ImsCallSessionListener {
     /**
      * Compatibility method to interface with older versions of ImsService.
      * See {@link #callSessionConferenceExtendReceived(ImsCallSessionImplBase, ImsCallProfile)}.
-     *
-     * @hide
      */
+    @Hide
     public void callSessionConferenceExtendReceived(IImsCallSession newSession,
             ImsCallProfile profile) {
         try {
@@ -805,7 +798,6 @@ public class ImsCallSessionListener {
     /**
      * Notifies the result of transfer request.
      */
-    @FlaggedApi(Flags.FLAG_SUPPORT_IMS_MMTEL_INTERFACE)
     public void callSessionTransferred() {
         try {
             mListener.callSessionTransferred();
@@ -820,7 +812,6 @@ public class ImsCallSessionListener {
      * @param reasonInfo {@link ImsReasonInfo} containing a reason for the
      * session transfer failure
      */
-    @FlaggedApi(Flags.FLAG_SUPPORT_IMS_MMTEL_INTERFACE)
     public void callSessionTransferFailed(@NonNull ImsReasonInfo reasonInfo) {
         try {
             mListener.callSessionTransferFailed(reasonInfo);
@@ -842,7 +833,6 @@ public class ImsCallSessionListener {
      *        RTP CMR, RTCPAPP or TMMBR, and ImsStack converts this value to the MAC bitrate
      *        (defined in TS36.321, range: 0 ~ 8000 kbit/s).
      */
-    @FlaggedApi(Flags.FLAG_SUPPORT_IMS_MMTEL_INTERFACE)
     public final void callSessionSendAnbrQuery(@MediaStreamType int mediaType,
                 @MediaStreamDirection int direction, @IntRange(from = 0) int bitsPerSecond) {
         Log.d(TAG, "callSessionSendAnbrQuery in imscallsessonListener");
@@ -859,8 +849,8 @@ public class ImsCallSessionListener {
      *                 implementation of {@link ImsCallSessionImplBase} for conference call.
      *                 This executor is dedicated to set vendor CallSessionImpl
      *                 only when conference call is established.
-     * @hide
      */
+    @Hide
     public final void setDefaultExecutor(@NonNull Executor executor) {
         if (mExecutor == null) {
             mExecutor = executor;

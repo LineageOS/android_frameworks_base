@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -46,9 +47,8 @@ public final class ContentInfo implements Parcelable {
     /**
      * Specifies the UI through which content is being inserted. Future versions of Android may
      * support additional values.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = {"SOURCE_"}, value = {SOURCE_APP, SOURCE_CLIPBOARD, SOURCE_INPUT_METHOD,
             SOURCE_DRAG_AND_DROP, SOURCE_AUTOFILL, SOURCE_PROCESS_TEXT})
     @Retention(RetentionPolicy.SOURCE)
@@ -93,9 +93,8 @@ public final class ContentInfo implements Parcelable {
 
     /**
      * Returns the symbolic name of the given source.
-     *
-     * @hide
      */
+    @Hide
     static String sourceToString(@Source int source) {
         switch (source) {
             case SOURCE_APP: return "SOURCE_APP";
@@ -110,9 +109,8 @@ public final class ContentInfo implements Parcelable {
 
     /**
      * Flags to configure the insertion behavior.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = {"FLAG_"}, value = {FLAG_CONVERT_TO_PLAIN_TEXT})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Flags {}
@@ -124,9 +122,8 @@ public final class ContentInfo implements Parcelable {
 
     /**
      * Returns the symbolic names of the set flags or {@code "0"} if no flags are set.
-     *
-     * @hide
      */
+    @Hide
     static String flagsToString(@Flags int flags) {
         if ((flags & FLAG_CONVERT_TO_PLAIN_TEXT) != 0) {
             return "FLAG_CONVERT_TO_PLAIN_TEXT";
@@ -163,8 +160,6 @@ public final class ContentInfo implements Parcelable {
     /**
      * If the content came from a source that supports proactive release of URI permissions
      * (e.g. IME), releases permissions; otherwise a no-op.
-     *
-     * @hide
      */
     @TestApi
     public void releasePermissions() {
@@ -250,8 +245,6 @@ public final class ContentInfo implements Parcelable {
      * content that matched the predicate, or null if none of the items matched. The pair's
      * second object will have the content that didn't match the predicate, or null if all of
      * the items matched.
-     *
-     * @hide
      */
     @TestApi
     @NonNull
@@ -388,8 +381,6 @@ public final class ContentInfo implements Parcelable {
         /**
          * Set the {@link InputContentInfo} object if the content is coming from the IME. This can
          * be used for proactive cleanup of permissions.
-         *
-         * @hide
          */
         @TestApi
         @SuppressLint("MissingGetterMatchingBuilder")
@@ -402,8 +393,6 @@ public final class ContentInfo implements Parcelable {
         /**
          * Set the {@link DragAndDropPermissions} object if the content is coming via drag-and-drop.
          * This can be used for proactive cleanup of permissions.
-         *
-         * @hide
          */
         @TestApi
         @SuppressLint("MissingGetterMatchingBuilder")

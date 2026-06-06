@@ -2,11 +2,27 @@ package: "com.android.server.am"
 container: "system"
 
 flag {
-    name: "log_broadcast_processed_event"
+    name: "limit_pending_broadcasts_per_sender_uid"
     namespace: "backstage_power"
-    description: "Log the broadcast processed event to Statsd"
-    bug: "387576580"
-    is_fixed_read_only: true
+    description: "Enables the mechanism to limit the number of pending enqueued broadcasts for each sender UID"
+    bug: "452063905"
+}
+
+flag {
+    name: "cleanup_inactive_broadcast_loopers"
+    namespace: "backstage_power"
+    description: "Enable proactive pruning of inactive/quitting loopers in BroadcastLoopers to prevent memory leaks."
+    bug: "498923938"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "validate_broadcast_finish_receiver_caller"
+    namespace: "backstage_power"
+    description: "Guard against mismatched process finishing a broadcast"
+    bug: "424983811"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

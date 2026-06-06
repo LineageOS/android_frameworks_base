@@ -18,6 +18,7 @@ package android.telephony;
 
 import static android.text.TextUtils.formatSimple;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -59,9 +60,7 @@ public final class CellIdentityWcdma extends CellIdentity {
     @Nullable
     private final ClosedSubscriberGroupInfo mCsgInfo;
 
-    /**
-     * @hide
-     */
+    @Hide
     public CellIdentityWcdma() {
         super(TAG, CellInfo.TYPE_WCDMA, null, null, null, null);
         mLac = CellInfo.UNAVAILABLE;
@@ -85,9 +84,8 @@ public final class CellIdentityWcdma extends CellIdentity {
      * @param alphas short alpha Operator Name String or Enhanced Operator Name String
      * @param additionalPlmns a list of additional PLMN IDs broadcast by the cell
      * @param csgInfo info about the closed subscriber group broadcast by the cell
-     *
-     * @hide
      */
+    @Hide
     public CellIdentityWcdma(int lac, int cid, int psc, int uarfcn, @Nullable String mccStr,
             @Nullable String mncStr, @Nullable String alphal, @Nullable String alphas,
             @NonNull Collection<String> additionalPlmns,
@@ -112,7 +110,7 @@ public final class CellIdentityWcdma extends CellIdentity {
                 cid.mMncStr, cid.mAlphaLong, cid.mAlphaShort, cid.mAdditionalPlmns, cid.mCsgInfo);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public @NonNull CellIdentityWcdma sanitizeLocationInfo() {
         return new CellIdentityWcdma(CellInfo.UNAVAILABLE, CellInfo.UNAVAILABLE,
@@ -124,7 +122,7 @@ public final class CellIdentityWcdma extends CellIdentity {
         return new CellIdentityWcdma(this);
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void updateGlobalCellId() {
         mGlobalCellId = null;
@@ -218,7 +216,7 @@ public final class CellIdentityWcdma extends CellIdentity {
         return mUarfcn;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getChannelNumber() {
         return mUarfcn;
@@ -240,7 +238,7 @@ public final class CellIdentityWcdma extends CellIdentity {
         return mCsgInfo;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     @Override
     public GsmCellLocation asCellLocation() {
@@ -335,7 +333,7 @@ public final class CellIdentityWcdma extends CellIdentity {
                 }
             };
 
-    /** @hide */
+    @Hide
     protected static CellIdentityWcdma createFromParcelBody(Parcel in) {
         return new CellIdentityWcdma(in);
     }

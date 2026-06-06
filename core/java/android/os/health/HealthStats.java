@@ -124,8 +124,6 @@ public class HealthStats {
 
     /**
      * Construct a health stats object from a parcel.
-     *
-     * @hide
      */
     @TestApi
     public HealthStats(Parcel in) {

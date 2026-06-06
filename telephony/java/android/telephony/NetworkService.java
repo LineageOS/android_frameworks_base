@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SdkConstant;
@@ -49,7 +50,6 @@ import java.util.List;
  *         <action android:name="android.telephony.NetworkService" />
  *     </intent-filter>
  * </service>
- * @hide
  */
 @SystemApi
 public abstract class NetworkService extends Service {
@@ -74,9 +74,7 @@ public abstract class NetworkService extends Service {
 
     private final SparseArray<NetworkServiceProvider> mServiceMap = new SparseArray<>();
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public final INetworkServiceWrapper mBinder = new INetworkServiceWrapper();
 
@@ -235,7 +233,7 @@ public abstract class NetworkService extends Service {
      * will call this method after binding the network service for each active SIM slot id.
      *
      * This methead is guaranteed to be invoked in {@link NetworkService}'s internal handler thread
-     * whose looper can be retrieved with {@link Looper.myLooper()} when override this method.
+     * whose looper can be retrieved with {@link Looper#myLooper()} when override this method.
      *
      * @param slotIndex SIM slot id the network service associated with.
      * @return Network service object. Null if failed to create the provider (e.g. invalid slot
@@ -262,7 +260,7 @@ public abstract class NetworkService extends Service {
         return false;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onDestroy() {
         mHandlerThread.quitSafely();

@@ -16,7 +16,7 @@
 
 package com.android.server.am;
 
-import static android.content.pm.PackageManager.MATCH_DEBUG_TRIAGED_MISSING;
+import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_MU;
 import static com.android.server.am.ActivityManagerDebugConfig.POSTFIX_MU;
@@ -25,16 +25,17 @@ import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NA
 import static com.android.server.am.PendingIntentRecord.CANCEL_REASON_OWNER_CANCELED;
 import static com.android.server.am.PendingIntentRecord.CANCEL_REASON_SUPERSEDED;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.Activity;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
-import android.app.AppGlobals;
 import android.app.PendingIntent;
 import android.app.PendingIntentStats;
 import android.app.compat.CompatChanges;
 import android.content.IIntentSender;
 import android.content.Intent;
+import android.content.pm.PackageManagerInternal;
 import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
@@ -67,6 +68,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Helper class for {@link ActivityManagerService} responsible for managing pending intents.
@@ -86,6 +88,7 @@ public class PendingIntentController {
     final Object mLock = new Object();
     final Handler mH;
     ActivityManagerInternal mAmInternal;
+    private PackageManagerInternal mPmInternal;
     final UserController mUserController;
     final ActivityTaskManagerInternal mAtmInternal;
 
@@ -107,6 +110,7 @@ public class PendingIntentController {
             ActivityManagerConstants constants) {
         mH = new Handler(looper);
         mAtmInternal = LocalServices.getService(ActivityTaskManagerInternal.class);
+        mPmInternal = LocalServices.getService(PackageManagerInternal.class);
         mUserController = userController;
         mConstants = constants;
     }
@@ -114,6 +118,16 @@ public class PendingIntentController {
     void onActivityManagerInternalAdded() {
         synchronized (mLock) {
             mAmInternal = LocalServices.getService(ActivityManagerInternal.class);
+            mPmInternal = LocalServices.getService(PackageManagerInternal.class);
+        }
+    }
+
+    private PackageManagerInternal getPackageManagerInternal() {
+        synchronized (mLock) {
+            if (mPmInternal == null) {
+                mPmInternal = LocalServices.getService(PackageManagerInternal.class);
+            }
+            return mPmInternal;
         }
     }
 
@@ -207,6 +221,7 @@ public class PendingIntentController {
                 return false;
             }
 
+            final boolean pccEnabled = enablePccFrameworkSupport();
             Iterator<WeakReference<PendingIntentRecord>> it
                     = mIntentSenderRecords.values().iterator();
             while (it.hasNext()) {
@@ -227,7 +242,10 @@ public class PendingIntentController {
                         continue;
                     }
                 } else {
-                    if (UserHandle.getAppId(pir.uid) != appId) {
+                    final boolean isSameApp = pccEnabled
+                            ? UserHandle.isSameAppIdWithPcc(pir.uid, appId)
+                            : UserHandle.getAppId(pir.uid) == appId;
+                    if (!isSameApp) {
                         // Different app id, skip it.
                         continue;
                     }
@@ -235,7 +253,7 @@ public class PendingIntentController {
                         // Different user, skip it.
                         continue;
                     }
-                    if (!pir.key.packageName.equals(packageName)) {
+                    if (!Objects.equals(pir.key.packageName, packageName)) {
                         // Different package, skip it.
                         continue;
                     }
@@ -265,18 +283,14 @@ public class PendingIntentController {
         }
         synchronized (mLock) {
             final PendingIntentRecord rec = (PendingIntentRecord) sender;
-            try {
-                final int uid = AppGlobals.getPackageManager().getPackageUid(rec.key.packageName,
-                        MATCH_DEBUG_TRIAGED_MISSING, UserHandle.getCallingUserId());
-                if (!UserHandle.isSameApp(uid, Binder.getCallingUid())) {
-                    String msg = "Permission Denial: cancelIntentSender() from pid="
-                            + Binder.getCallingPid() + ", uid=" + Binder.getCallingUid()
-                            + " is not allowed to cancel package " + rec.key.packageName;
-                    Slog.w(TAG, msg);
-                    throw new SecurityException(msg);
-                }
-            } catch (RemoteException e) {
-                throw new SecurityException(e);
+            final int callingUid = Binder.getCallingUid();
+            if (!getPackageManagerInternal().isSameApp(rec.key.packageName, callingUid,
+                    UserHandle.getUserId(callingUid))) {
+                String msg = "Permission Denial: cancelIntentSender() from pid="
+                        + Binder.getCallingPid() + ", uid=" + callingUid
+                        + " is not allowed to cancel package " + rec.key.packageName;
+                Slog.w(TAG, msg);
+                throw new SecurityException(msg);
             }
             cancelIntentSender(rec, true, CANCEL_REASON_OWNER_CANCELED);
         }
@@ -455,9 +469,8 @@ public class PendingIntentController {
      * Data about the pending intent queue is intended to be used for memory impact tracking.
      * Returned data (one per uid) will consist of instances of PendingIntentStats containing
      * (I) number of PendingIntents and (II) total size of all bundled extras in the PIs.
-     *
-     * @hide
      */
+    @Hide
     public List<PendingIntentStats> dumpPendingIntentStatsForStatsd() {
         List<PendingIntentStats> pendingIntentStats = new ArrayList<>();
 

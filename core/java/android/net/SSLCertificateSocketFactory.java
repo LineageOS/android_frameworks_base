@@ -16,6 +16,7 @@
 
 package android.net;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.SystemProperties;
@@ -224,9 +225,8 @@ public class SSLCertificateSocketFactory extends SSLSocketFactory {
      * @param hostname The expected hostname of the remote server
      * @throws IOException if something goes wrong handshaking with the server
      * @throws SSLPeerUnverifiedException if the server cannot prove its identity
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static void verifyHostname(Socket socket, String hostname) throws IOException {
         if (!(socket instanceof SSLSocket)) {
@@ -341,8 +341,8 @@ public class SSLCertificateSocketFactory extends SSLSocketFactory {
      *
      * @param protocols a non-empty list of protocol byte arrays. All arrays
      *     must be non-empty and of length less than 256.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setAlpnProtocols(byte[][] protocols) {
         this.mAlpnProtocols = toLengthPrefixedList(protocols);
@@ -351,8 +351,8 @@ public class SSLCertificateSocketFactory extends SSLSocketFactory {
     /**
      * Returns an array containing the concatenation of length-prefixed byte
      * strings.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static byte[] toLengthPrefixedList(byte[]... items) {
         if (items.length == 0) {
@@ -396,8 +396,8 @@ public class SSLCertificateSocketFactory extends SSLSocketFactory {
      *
      * @param socket a socket created by this factory.
      * @throws IllegalArgumentException if the socket was not created by this factory.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public byte[] getAlpnSelectedProtocol(Socket socket) {
         return castToOpenSSLSocket(socket).getAlpnSelectedProtocol();
@@ -421,9 +421,8 @@ public class SSLCertificateSocketFactory extends SSLSocketFactory {
      * @param privateKey private key (enables TLS Channel ID) or {@code null} for no key (disables
      *        TLS Channel ID). The private key has to be an Elliptic Curve (EC) key based on the
      *        NIST P-256 curve (aka SECG secp256r1 or ANSI X9.62 prime256v1).
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public void setChannelIdPrivateKey(PrivateKey privateKey) {
         mChannelIdPrivateKey = privateKey;
@@ -461,9 +460,8 @@ public class SSLCertificateSocketFactory extends SSLSocketFactory {
      * @param socket a socket created by this factory.
      * @param timeout the desired write timeout in milliseconds.
      * @throws IllegalArgumentException if the socket was not created by this factory.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public void setSoWriteTimeout(Socket socket, int writeTimeoutMilliseconds)
             throws SocketException {

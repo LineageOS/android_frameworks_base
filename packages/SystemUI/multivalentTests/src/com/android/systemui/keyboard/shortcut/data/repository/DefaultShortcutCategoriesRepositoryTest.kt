@@ -16,6 +16,7 @@
 
 package com.android.systemui.keyboard.shortcut.data.repository
 
+import android.content.res.Configuration
 import android.graphics.drawable.Drawable
 import android.hardware.input.KeyGlyphMap
 import android.hardware.input.fakeInputManager
@@ -63,6 +64,7 @@ import com.android.systemui.res.R
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
+import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,6 +97,13 @@ class DefaultShortcutCategoriesRepositoryTest : SysuiTestCase() {
 
     @Before
     fun setUp() {
+        val originalConfig = Configuration(context.resources.configuration)
+        onTeardown {
+            context.resources.updateConfiguration(
+                originalConfig,
+                context.resources.displayMetrics,
+            )
+        }
         fakeSystemSource.setGroups(TestShortcuts.systemGroups)
         fakeMultiTaskingSource.setGroups(TestShortcuts.multitaskingGroups)
     }
@@ -320,6 +329,36 @@ class DefaultShortcutCategoriesRepositoryTest : SysuiTestCase() {
             assertThat(cycleBackThroughRecentAppsShortcut?.isCustomizable).isFalse()
         }
     }
+
+    @Test
+    fun categories_keyCodeI_turkishLocale_mappedToDotlessI() =
+        testScope.runTest {
+            val turkishConfig =
+                Configuration(context.resources.configuration)
+            turkishConfig.setLocales(android.os.LocaleList.forLanguageTags("tr"))
+            context.resources.updateConfiguration(
+                turkishConfig,
+                context.resources.displayMetrics,
+            )
+
+            fakeSystemSource.setGroups(
+                simpleGroup(simpleShortcutInfo(android.view.KeyEvent.KEYCODE_I))
+            )
+
+            helper.toggle(deviceId = 123)
+            val categories by collectLastValue(repo.categories)
+
+            val systemCategory =
+                categories?.firstOrNull { it.type == ShortcutCategoryType.System }
+
+            val expectedCategory =
+                ShortcutCategory(
+                    type = ShortcutCategoryType.System,
+                    simpleSubCategory(simpleShortcut("\u0130")),
+                )
+
+            assertThat(systemCategory).isEqualTo(expectedCategory)
+        }
 
     private fun simpleSubCategory(vararg shortcuts: Shortcut) =
         ShortcutSubCategory(simpleGroupLabel, shortcuts.asList())

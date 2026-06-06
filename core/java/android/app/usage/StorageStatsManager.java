@@ -19,6 +19,7 @@ package android.app.usage;
 import static android.os.storage.StorageManager.convert;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
 import android.annotation.SystemService;
@@ -59,13 +60,12 @@ public class StorageStatsManager {
     private final Context mContext;
     private final IStorageStatsManager mService;
 
-    /** {@hide} */
+    @Hide
     public StorageStatsManager(Context context, IStorageStatsManager service) {
         mContext = Objects.requireNonNull(context);
         mService = Objects.requireNonNull(service);
     }
 
-    /** {@hide} */
     @TestApi
     public boolean isQuotaSupported(@NonNull UUID storageUuid) {
         try {
@@ -75,13 +75,12 @@ public class StorageStatsManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @Deprecated
     public boolean isQuotaSupported(String uuid) {
         return isQuotaSupported(convert(uuid));
     }
 
-    /** {@hide} */
     @TestApi
     public boolean isReservedSupported(@NonNull UUID storageUuid) {
         try {
@@ -118,7 +117,7 @@ public class StorageStatsManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @Deprecated
     public long getTotalBytes(String uuid) throws IOException {
         return getTotalBytes(convert(uuid));
@@ -150,13 +149,13 @@ public class StorageStatsManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @Deprecated
     public long getFreeBytes(String uuid) throws IOException {
         return getFreeBytes(convert(uuid));
     }
 
-    /** {@hide} */
+    @Hide
     public @BytesLong long getCacheBytes(@NonNull UUID storageUuid) throws IOException {
         try {
             return mService.getCacheBytes(convert(storageUuid), mContext.getOpPackageName());
@@ -168,7 +167,7 @@ public class StorageStatsManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @Deprecated
     public long getCacheBytes(String uuid) throws IOException {
         return getCacheBytes(convert(uuid));
@@ -219,7 +218,7 @@ public class StorageStatsManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @Deprecated
     public StorageStats queryStatsForPackage(String uuid, String packageName,
             UserHandle user) throws PackageManager.NameNotFoundException, IOException {
@@ -260,7 +259,7 @@ public class StorageStatsManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @Deprecated
     public StorageStats queryStatsForUid(String uuid, int uid) throws IOException {
         return queryStatsForUid(convert(uuid), uid);
@@ -298,7 +297,7 @@ public class StorageStatsManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @Deprecated
     public StorageStats queryStatsForUser(String uuid, UserHandle user) throws IOException {
         return queryStatsForUser(convert(uuid), user);
@@ -335,14 +334,14 @@ public class StorageStatsManager {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @Deprecated
     public ExternalStorageStats queryExternalStatsForUser(String uuid, UserHandle user)
             throws IOException {
         return queryExternalStatsForUser(convert(uuid), user);
     }
 
-    /** {@hide} */
+    @Hide
     public long getCacheQuotaBytes(String volumeUuid, int uid) {
         try {
             return mService.getCacheQuotaBytes(volumeUuid, uid, mContext.getOpPackageName());
@@ -361,7 +360,6 @@ public class StorageStatsManager {
      * @return the collection of crate information.
      * @throws PackageManager.NameNotFoundException when the package name is not found.
      * @throws IOException cause by IO, not support, or the other reasons.
-     * @hide
      */
     @TestApi
     @WorkerThread
@@ -393,7 +391,6 @@ public class StorageStatsManager {
      * @return the collection of crate information.
      * @throws PackageManager.NameNotFoundException when the package name is not found.
      * @throws IOException cause by IO, not support, or the other reasons.
-     * @hide
      */
     @WorkerThread
     @TestApi
@@ -425,7 +422,6 @@ public class StorageStatsManager {
      * @return the collection of crate information.
      * @throws PackageManager.NameNotFoundException when the package name is not found.
      * @throws IOException cause by IO, not support, or the other reasons.
-     * @hide
      */
     @WorkerThread
     @TestApi

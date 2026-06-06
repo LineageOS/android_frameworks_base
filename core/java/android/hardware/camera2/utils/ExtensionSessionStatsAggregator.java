@@ -16,6 +16,7 @@
 
 package android.hardware.camera2.utils;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.CameraExtensionSessionStats;
 import android.hardware.camera2.CameraManager;
@@ -28,9 +29,8 @@ import java.util.concurrent.Executors;
  * Utility class to aggregate metrics specific to Camera Extensions and pass them to
  * {@link CameraManager}. {@link android.hardware.camera2.CameraExtensionSession} should call
  * {@link #commit} before closing the session.
- *
- * @hide
  */
+@Hide
 public class ExtensionSessionStatsAggregator {
     private static final boolean DEBUG = false;
     private static final String TAG = ExtensionSessionStatsAggregator.class.getSimpleName();

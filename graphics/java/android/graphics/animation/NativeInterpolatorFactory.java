@@ -17,13 +17,13 @@
 package android.graphics.animation;
 
 import android.animation.TimeInterpolator;
+import android.annotation.Hide;
 
 /**
  * Static utility class for constructing native interpolators to keep the
  * JNI simpler
- *
- * @hide
  */
+@Hide
 public final class NativeInterpolatorFactory {
     private NativeInterpolatorFactory() {}
 

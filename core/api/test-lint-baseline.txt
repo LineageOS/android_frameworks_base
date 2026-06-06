@@ -1,4 +1,8 @@
 // Baseline format: 1.0
+ActionValue: android.app.Notification.ProjectedExtender#EXTRA_PROJECTED_EXTENDER:
+    Inconsistent extra value; expected `android.app.extra.PROJECTED_EXTENDER`, was `android.extender.projected`
+
+
 BannedThrow: android.os.vibrator.persistence.VibrationXmlSerializer#serialize(android.os.VibrationEffect, java.io.Writer):
     Methods must not throw unchecked exceptions
 
@@ -343,6 +347,14 @@ BroadcastBehavior: android.telephony.euicc.EuiccManager#ACTION_OTA_STATUS_CHANGE
     Field 'ACTION_OTA_STATUS_CHANGED' is missing @BroadcastBehavior
 
 
+CompileTimeConstant: android.hardware.camera2.CameraManager#ROTATION_OVERRIDE_NONE:
+    All constants must be defined at compile time: android.hardware.camera2.CameraManager#ROTATION_OVERRIDE_NONE
+CompileTimeConstant: android.hardware.camera2.CameraManager#ROTATION_OVERRIDE_OVERRIDE_TO_PORTRAIT:
+    All constants must be defined at compile time: android.hardware.camera2.CameraManager#ROTATION_OVERRIDE_OVERRIDE_TO_PORTRAIT
+CompileTimeConstant: android.hardware.camera2.CameraManager#ROTATION_OVERRIDE_ROTATION_ONLY:
+    All constants must be defined at compile time: android.hardware.camera2.CameraManager#ROTATION_OVERRIDE_ROTATION_ONLY
+
+
 DeprecationMismatch: android.accounts.AccountManager#newChooseAccountIntent(android.accounts.Account, java.util.ArrayList<android.accounts.Account>, String[], boolean, String, String, String[], android.os.Bundle):
     Method android.accounts.AccountManager.newChooseAccountIntent(android.accounts.Account, java.util.ArrayList<android.accounts.Account>, String[], boolean, String, String, String[], android.os.Bundle): @Deprecated annotation (present) and @deprecated doc tag (not present) do not match
 DeprecationMismatch: android.app.Activity#enterPictureInPictureMode():
@@ -533,12 +545,18 @@ KotlinKeyword: android.app.Notification#when:
 
 MissingNullability: android.app.AppDetailsActivity#onCreate(android.os.Bundle) parameter #0:
     Missing nullability on parameter `savedInstanceState` in method `onCreate`
+MissingNullability: android.hardware.camera2.CameraManager#getRotationOverride(android.content.Context, android.content.pm.PackageManager, String):
+    Missing nullability on method `getRotationOverride` return
 MissingNullability: android.view.contentcapture.ViewNode.ViewStructureImpl#setHintIdEntry(String) parameter #0:
     Missing nullability on parameter `entryName` in method `setHintIdEntry`
 MissingNullability: android.widget.ImageView#isDefaultFocusHighlightNeeded(android.graphics.drawable.Drawable, android.graphics.drawable.Drawable) parameter #0:
     Missing nullability on parameter `background` in method `isDefaultFocusHighlightNeeded`
 MissingNullability: android.widget.ImageView#isDefaultFocusHighlightNeeded(android.graphics.drawable.Drawable, android.graphics.drawable.Drawable) parameter #1:
     Missing nullability on parameter `foreground` in method `isDefaultFocusHighlightNeeded`
+
+
+NoSettingsProvider: android.provider.Settings.Secure#CAMERA_EXTENSIONS_FALLBACK:
+    New setting keys are not allowed (Field: CAMERA_EXTENSIONS_FALLBACK); use getters/setters in relevant manager class
 
 
 OptionalBuilderConstructorArgument: android.service.notification.ZenPolicy.Builder#Builder(android.service.notification.ZenPolicy) parameter #0:
@@ -823,6 +841,8 @@ RequiresPermission: android.app.backup.RestoreSession#restorePackages(long, andr
     Method 'restorePackages' documentation mentions permissions without declaring @RequiresPermission
 RequiresPermission: android.app.backup.RestoreSession#restorePackages(long, android.app.backup.RestoreObserver, java.util.Set<java.lang.String>, android.app.backup.BackupManagerMonitor):
     Method 'restorePackages' documentation mentions permissions without declaring @RequiresPermission
+RequiresPermission: android.app.contextualsearch.ContextualSearchManager#startContextualSearch(int):
+    Method 'startContextualSearch' documentation duplicates auto-generated documentation by @RequiresPermission. If the permissions are only required under certain circumstances use conditional=true to suppress the auto-documentation
 RequiresPermission: android.app.job.JobInfo.Builder#setRequiredNetwork(android.net.NetworkRequest):
     Method 'setRequiredNetwork' documentation mentions permissions without declaring @RequiresPermission
 RequiresPermission: android.app.job.JobInfo.Builder#setRequiredNetworkType(int):
@@ -1235,6 +1255,8 @@ RequiresPermission: android.os.PowerManager#forceSuspend():
     Method 'forceSuspend' documentation mentions permissions already declared by @RequiresPermission
 RequiresPermission: android.os.PowerManager#getPowerSaveModeTrigger():
     Method 'getPowerSaveModeTrigger' documentation mentions permissions without declaring @RequiresPermission
+RequiresPermission: android.os.PowerManager#goToSleep(long, int, int):
+    Method 'goToSleep' documentation duplicates auto-generated documentation by @RequiresPermission. If the permissions are only required under certain circumstances use conditional=true to suppress the auto-documentation
 RequiresPermission: android.os.PowerManager#newWakeLock(int, String):
     Method 'newWakeLock' documentation mentions permissions without declaring @RequiresPermission
 RequiresPermission: android.os.PowerManager#reboot(String):
@@ -2091,8 +2113,70 @@ UnflaggedApi: android.content.pm.UserInfo#isPrivateProfile():
     New API must be flagged with @FlaggedApi: method android.content.pm.UserInfo.isPrivateProfile()
 UnflaggedApi: android.content.pm.UserInfo#supportsSwitchToByUser():
     Changes from deprecated to not deprecated must be flagged with @FlaggedApi: method android.content.pm.UserInfo.supportsSwitchToByUser()
+UnflaggedApi: android.content.res.CameraCompatibilityInfo:
+    New API must be flagged with @FlaggedApi: class android.content.res.CameraCompatibilityInfo
+UnflaggedApi: android.content.res.CameraCompatibilityInfo#CREATOR:
+    New API must be flagged with @FlaggedApi: field android.content.res.CameraCompatibilityInfo.CREATOR
+UnflaggedApi: android.content.res.CameraCompatibilityInfo#applyToConfigurationIfNeeded(android.content.res.Configuration):
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.applyToConfigurationIfNeeded(android.content.res.Configuration)
+UnflaggedApi: android.content.res.CameraCompatibilityInfo#describeContents():
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.describeContents()
+UnflaggedApi: android.content.res.CameraCompatibilityInfo#getDisplayRotationSandbox():
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.getDisplayRotationSandbox()
+UnflaggedApi: android.content.res.CameraCompatibilityInfo#getRotateAndCropRotation():
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.getRotateAndCropRotation()
+UnflaggedApi: android.content.res.CameraCompatibilityInfo#isCameraCompatModeActive(android.content.res.CameraCompatibilityInfo):
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.isCameraCompatModeActive(android.content.res.CameraCompatibilityInfo)
+UnflaggedApi: android.content.res.CameraCompatibilityInfo#shouldAllowTransformInverseDisplay():
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.shouldAllowTransformInverseDisplay()
+UnflaggedApi: android.content.res.CameraCompatibilityInfo#shouldLetterboxForCameraCompat():
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.shouldLetterboxForCameraCompat()
+UnflaggedApi: android.content.res.CameraCompatibilityInfo#shouldOverrideSensorOrientation():
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.shouldOverrideSensorOrientation()
+UnflaggedApi: android.content.res.CameraCompatibilityInfo#writeToParcel(android.os.Parcel, int):
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.writeToParcel(android.os.Parcel,int)
+UnflaggedApi: android.content.res.CameraCompatibilityInfo.Builder:
+    New API must be flagged with @FlaggedApi: class android.content.res.CameraCompatibilityInfo.Builder
+UnflaggedApi: android.content.res.CameraCompatibilityInfo.Builder#Builder():
+    New API must be flagged with @FlaggedApi: constructor android.content.res.CameraCompatibilityInfo.Builder()
+UnflaggedApi: android.content.res.CameraCompatibilityInfo.Builder#build():
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.Builder.build()
+UnflaggedApi: android.content.res.CameraCompatibilityInfo.Builder#setDisplayRotationSandbox(int):
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.Builder.setDisplayRotationSandbox(int)
+UnflaggedApi: android.content.res.CameraCompatibilityInfo.Builder#setRotateAndCropRotation(int):
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.Builder.setRotateAndCropRotation(int)
+UnflaggedApi: android.content.res.CameraCompatibilityInfo.Builder#setShouldAllowTransformInverseDisplay(boolean):
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.Builder.setShouldAllowTransformInverseDisplay(boolean)
+UnflaggedApi: android.content.res.CameraCompatibilityInfo.Builder#setShouldLetterboxForCameraCompat(boolean):
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.Builder.setShouldLetterboxForCameraCompat(boolean)
+UnflaggedApi: android.content.res.CameraCompatibilityInfo.Builder#setShouldOverrideSensorOrientation(boolean):
+    New API must be flagged with @FlaggedApi: method android.content.res.CameraCompatibilityInfo.Builder.setShouldOverrideSensorOrientation(boolean)
 UnflaggedApi: android.credentials.CredentialProviderInfo#isPrimary():
     New API must be flagged with @FlaggedApi: method android.credentials.CredentialProviderInfo.isPrimary()
+UnflaggedApi: android.hardware.CameraCompatMode:
+    New API must be flagged with @FlaggedApi: class android.hardware.CameraCompatMode
+UnflaggedApi: android.hardware.CameraCompatMode#CREATOR:
+    New API must be flagged with @FlaggedApi: field android.hardware.CameraCompatMode.CREATOR
+UnflaggedApi: android.hardware.CameraCompatMode#CameraCompatMode():
+    New API must be flagged with @FlaggedApi: constructor android.hardware.CameraCompatMode()
+UnflaggedApi: android.hardware.CameraCompatMode#CameraCompatMode(int, boolean):
+    New API must be flagged with @FlaggedApi: constructor android.hardware.CameraCompatMode(int,boolean)
+UnflaggedApi: android.hardware.CameraCompatMode#ROTATION_0:
+    New API must be flagged with @FlaggedApi: field android.hardware.CameraCompatMode.ROTATION_0
+UnflaggedApi: android.hardware.CameraCompatMode#ROTATION_180:
+    New API must be flagged with @FlaggedApi: field android.hardware.CameraCompatMode.ROTATION_180
+UnflaggedApi: android.hardware.CameraCompatMode#ROTATION_270:
+    New API must be flagged with @FlaggedApi: field android.hardware.CameraCompatMode.ROTATION_270
+UnflaggedApi: android.hardware.CameraCompatMode#ROTATION_90:
+    New API must be flagged with @FlaggedApi: field android.hardware.CameraCompatMode.ROTATION_90
+UnflaggedApi: android.hardware.CameraCompatMode#describeContents():
+    New API must be flagged with @FlaggedApi: method android.hardware.CameraCompatMode.describeContents()
+UnflaggedApi: android.hardware.CameraCompatMode#getRotateAndCrop():
+    New API must be flagged with @FlaggedApi: method android.hardware.CameraCompatMode.getRotateAndCrop()
+UnflaggedApi: android.hardware.CameraCompatMode#shouldOverrideSensorOrientation():
+    New API must be flagged with @FlaggedApi: method android.hardware.CameraCompatMode.shouldOverrideSensorOrientation()
+UnflaggedApi: android.hardware.CameraCompatMode#writeToParcel(android.os.Parcel, int):
+    New API must be flagged with @FlaggedApi: method android.hardware.CameraCompatMode.writeToParcel(android.os.Parcel,int)
 UnflaggedApi: android.hardware.camera2.CameraManager#getRotationOverride(android.content.Context, android.content.pm.PackageManager, String):
     New API must be flagged with @FlaggedApi: method android.hardware.camera2.CameraManager.getRotationOverride(android.content.Context,android.content.pm.PackageManager,String)
 UnflaggedApi: android.hardware.input.InputManager#addUniqueIdAssociationByPort(String, String):
@@ -2215,6 +2299,8 @@ UnflaggedApi: android.os.vibrator.persistence.VibrationXmlSerializer#serialize(a
     New API must be flagged with @FlaggedApi: method android.os.vibrator.persistence.VibrationXmlSerializer.serialize(android.os.VibrationEffect,java.io.Writer)
 UnflaggedApi: android.os.vibrator.persistence.VibrationXmlSerializer.SerializationFailedException:
     New API must be flagged with @FlaggedApi: class android.os.vibrator.persistence.VibrationXmlSerializer.SerializationFailedException
+UnflaggedApi: android.provider.Settings.Secure#CAMERA_EXTENSIONS_FALLBACK:
+    New API must be flagged with @FlaggedApi: field android.provider.Settings.Secure.CAMERA_EXTENSIONS_FALLBACK
 UnflaggedApi: android.service.notification.NotificationRankingUpdate:
     New API must be flagged with @FlaggedApi: class android.service.notification.NotificationRankingUpdate
 UnflaggedApi: android.service.notification.NotificationRankingUpdate#CONTENTS_FILE_DESCRIPTOR:
@@ -2273,11 +2359,51 @@ UnflaggedApi: android.view.inputmethod.InputMethodManager#isStylusHandwritingAva
     New API must be flagged with @FlaggedApi: method android.view.inputmethod.InputMethodManager.isStylusHandwritingAvailableAsUser(android.os.UserHandle)
 UnflaggedApi: android.view.inputmethod.InsertModeGesture:
     New API must be flagged with @FlaggedApi: class android.view.inputmethod.InsertModeGesture
+UnflaggedApi: android.window.TaskCreationParams:
+    New API must be flagged with @FlaggedApi: class android.window.TaskCreationParams
+UnflaggedApi: android.window.TaskCreationParams#CREATOR:
+    New API must be flagged with @FlaggedApi: field android.window.TaskCreationParams.CREATOR
+UnflaggedApi: android.window.TaskCreationParams#describeContents():
+    New API must be flagged with @FlaggedApi: method android.window.TaskCreationParams.describeContents()
+UnflaggedApi: android.window.TaskCreationParams#getDisplayId():
+    New API must be flagged with @FlaggedApi: method android.window.TaskCreationParams.getDisplayId()
+UnflaggedApi: android.window.TaskCreationParams#getLaunchCookie():
+    New API must be flagged with @FlaggedApi: method android.window.TaskCreationParams.getLaunchCookie()
+UnflaggedApi: android.window.TaskCreationParams#getName():
+    New API must be flagged with @FlaggedApi: method android.window.TaskCreationParams.getName()
+UnflaggedApi: android.window.TaskCreationParams#getWindowingMode():
+    New API must be flagged with @FlaggedApi: method android.window.TaskCreationParams.getWindowingMode()
+UnflaggedApi: android.window.TaskCreationParams#writeToParcel(android.os.Parcel, int):
+    New API must be flagged with @FlaggedApi: method android.window.TaskCreationParams.writeToParcel(android.os.Parcel,int)
+UnflaggedApi: android.window.TaskCreationParams.Builder:
+    New API must be flagged with @FlaggedApi: class android.window.TaskCreationParams.Builder
+UnflaggedApi: android.window.TaskCreationParams.Builder#Builder():
+    New API must be flagged with @FlaggedApi: constructor android.window.TaskCreationParams.Builder()
+UnflaggedApi: android.window.TaskCreationParams.Builder#build():
+    New API must be flagged with @FlaggedApi: method android.window.TaskCreationParams.Builder.build()
+UnflaggedApi: android.window.TaskCreationParams.Builder#setDisplayId(int):
+    New API must be flagged with @FlaggedApi: method android.window.TaskCreationParams.Builder.setDisplayId(int)
+UnflaggedApi: android.window.TaskCreationParams.Builder#setName(String):
+    New API must be flagged with @FlaggedApi: method android.window.TaskCreationParams.Builder.setName(String)
+UnflaggedApi: android.window.TaskCreationParams.Builder#setWindowingMode(int):
+    New API must be flagged with @FlaggedApi: method android.window.TaskCreationParams.Builder.setWindowingMode(int)
+UnflaggedApi: android.window.TaskOrganizer#createTask(android.window.TaskCreationParams):
+    New API must be flagged with @FlaggedApi: method android.window.TaskOrganizer.createTask(android.window.TaskCreationParams)
+UnflaggedApi: android.window.TaskOrganizer#deleteTask(android.window.WindowContainerToken):
+    New API must be flagged with @FlaggedApi: method android.window.TaskOrganizer.deleteTask(android.window.WindowContainerToken)
 UnflaggedApi: android.window.TaskOrganizer#getImeLayeringTarget(int):
     New API must be flagged with @FlaggedApi: method android.window.TaskOrganizer.getImeLayeringTarget(int)
+UnflaggedApi: android.window.TaskOrganizer#onBackOnTaskRoot(android.app.ActivityManager.RunningTaskInfo, boolean, boolean):
+    New API must be flagged with @FlaggedApi: method android.window.TaskOrganizer.onBackOnTaskRoot(android.app.ActivityManager.RunningTaskInfo,boolean,boolean)
+UnflaggedApi: android.window.TaskOrganizer#onBackOnTaskRoot(android.app.ActivityManager.RunningTaskInfo, boolean, boolean, boolean):
+    New API must be flagged with @FlaggedApi: method android.window.TaskOrganizer.onBackOnTaskRoot(android.app.ActivityManager.RunningTaskInfo,boolean,boolean,boolean)
 UnflaggedApi: android.window.WindowInfosListenerForTest.WindowInfo#displayId:
     New API must be flagged with @FlaggedApi: field android.window.WindowInfosListenerForTest.WindowInfo.displayId
 UnflaggedApi: android.window.WindowInfosListenerForTest.WindowInfo#isVisible:
     New API must be flagged with @FlaggedApi: field android.window.WindowInfosListenerForTest.WindowInfo.isVisible
 UnflaggedApi: android.window.WindowInfosListenerForTest.WindowInfo#transform:
     New API must be flagged with @FlaggedApi: field android.window.WindowInfosListenerForTest.WindowInfo.transform
+
+
+UserHandle: android.telephony.SmsManager#getSmsOtpTrustedPackages(android.content.Context, android.os.UserHandle):
+    When a method overload is needed to target a specific UserHandle, callers should be directed to use Context.createPackageContextAsUser() and re-obtain the relevant Manager, and no new API should be added

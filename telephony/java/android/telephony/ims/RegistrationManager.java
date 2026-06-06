@@ -19,6 +19,7 @@ package android.telephony.ims;
 import android.Manifest;
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -49,9 +50,7 @@ import java.util.function.Consumer;
 @RequiresFeature(PackageManager.FEATURE_TELEPHONY_IMS)
 public interface RegistrationManager {
 
-    /**
-     * @hide
-     */
+    @Hide
     // Defines the underlying radio technology type that we have registered for IMS over.
     @IntDef(prefix = "REGISTRATION_STATE_",
             value = {
@@ -77,7 +76,7 @@ public interface RegistrationManager {
      */
     int REGISTRATION_STATE_REGISTERED = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"SUGGESTED_ACTION_"},
             value = {
                 SUGGESTED_ACTION_NONE,
@@ -92,7 +91,6 @@ public interface RegistrationManager {
 
     /**
      * Default value. No action is suggested when IMS registration fails.
-     * @hide
      */
     @SystemApi
     public static final int SUGGESTED_ACTION_NONE = 0;
@@ -101,7 +99,6 @@ public interface RegistrationManager {
      * Indicates that the IMS registration is failed with fatal error such as 403 or 404
      * on all P-CSCF addresses. The radio shall block the current PLMN or disable
      * the RAT as per the carrier requirements.
-     * @hide
      */
     @SystemApi
     public static final int SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK = 1;
@@ -110,7 +107,6 @@ public interface RegistrationManager {
      * Indicates that the IMS registration on current PLMN failed multiple times.
      * The radio shall block the current PLMN or disable the RAT during EPS or 5GS mobility
      * management timer value as per the carrier requirements.
-     * @hide
      */
     @SystemApi
     public static final int SUGGESTED_ACTION_TRIGGER_PLMN_BLOCK_WITH_TIMEOUT = 2;
@@ -122,7 +118,6 @@ public interface RegistrationManager {
      * If no other RAT is available that meets the carrier requirements, the
      * radio may remain on the blocked RAT for internet service. The radio clears all
      * RATs marked as unavailable if the IMS service is registered to the carrier network.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ADD_RAT_RELATED_SUGGESTED_ACTION_TO_IMS_REGISTRATION)
@@ -131,7 +126,6 @@ public interface RegistrationManager {
     /**
      * Indicates that the radio clears all RATs marked as unavailable and tries to find
      * an available RAT that meets the carrier requirements.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_ADD_RAT_RELATED_SUGGESTED_ACTION_TO_IMS_REGISTRATION)
@@ -141,13 +135,12 @@ public interface RegistrationManager {
      * Indicates whether to apply the registration throttling time.
      * If this action is suggested, the value provided in should be used to delay subsequent
      * IMS registration attempts.
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUPPORT_THROTTLE_TIME_FOR_DEREGISTRATION)
     int SUGGESTED_ACTION_TRIGGER_THROTTLE_TIME = 5;
 
-    /**@hide*/
+    @Hide
     // Translate ImsRegistrationImplBase API to new AccessNetworkConstant because WLAN
     // and WWAN are more accurate constants.
     Map<Integer, Integer> IMS_REG_TO_ACCESS_TYPE_MAP = Map.of(
@@ -167,7 +160,7 @@ public interface RegistrationManager {
             ImsRegistrationImplBase.REGISTRATION_TECH_CROSS_SIM,
                     AccessNetworkConstants.TRANSPORT_TYPE_WLAN);
 
-    /** @hide */
+    @Hide
     @NonNull
     static String registrationStateToString(
             final @NetworkRegistrationInfo.RegistrationState int value) {
@@ -186,8 +179,8 @@ public interface RegistrationManager {
     /**
      * @param regtech The registration technology.
      * @return The Access Network type from registration technology.
-     * @hide
      */
+    @Hide
     static int getAccessType(int regtech) {
         if (!RegistrationManager.IMS_REG_TO_ACCESS_TYPE_MAP.containsKey(regtech)) {
             Log.w("RegistrationManager", "getAccessType - invalid regType returned: "
@@ -374,8 +367,8 @@ public interface RegistrationManager {
          * @param info the {@link ImsReasonInfo} associated with why registration was disconnected.
          * @param suggestedAction the expected behavior of radio protocol stack.
          * @param imsRadioTech the network type on which IMS registration has failed.
-         * @hide
          */
+        @Hide
         public void onUnregistered(@NonNull ImsReasonInfo info,
                 @SuggestedAction int suggestedAction,
                 @ImsRegistrationImplBase.ImsRegistrationTech int imsRadioTech) {
@@ -393,8 +386,8 @@ public interface RegistrationManager {
          * @param suggestedAction the expected behavior of radio protocol stack.
          * @param imsRadioTech the network type on which IMS registration has failed.
          * @param throttlingTimeSec The registration throttling time in seconds.
-         * @hide
          */
+        @Hide
         public void onUnregistered(@NonNull ImsReasonInfo info,
                 @SuggestedAction int suggestedAction,
                 @ImsRegistrationImplBase.ImsRegistrationTech int imsRadioTech,
@@ -408,8 +401,6 @@ public interface RegistrationManager {
          *
          * @param info the {@link ImsReasonInfo} associated with why registration was disconnected.
          * @param details the {@link SipDetails} related to disconnected Ims registration.
-         *
-         * @hide
          */
         @SystemApi
         public void onUnregistered(@NonNull ImsReasonInfo info,
@@ -434,17 +425,17 @@ public interface RegistrationManager {
          * associated URIs.
          * @param uris new array of subscriber {@link Uri}s that are associated with this IMS
          *         subscription.
-         * @hide
          */
+        @Hide
         public void onSubscriberAssociatedUriChanged(@Nullable Uri[] uris) {
         }
 
-        /**@hide*/
+        @Hide
         public final IImsRegistrationCallback getBinder() {
             return mBinder;
         }
 
-        /**@hide*/
+        @Hide
         //Only exposed as public for compatibility with deprecated ImsManager APIs.
         public void setExecutor(Executor executor) {
             mBinder.setExecutor(executor);
@@ -457,7 +448,7 @@ public interface RegistrationManager {
      *                 callback.
      * @param c A callback called on the supplied {@link Executor} that will contain the
      *                      registration state of the IMS service, which will be one of the
-     * {@see  SubscriptionManager.OnSubscriptionsChangedListener} to listen to Subscription changed
+     * {@link  SubscriptionManager.OnSubscriptionsChangedListener} to listen to Subscription changed
      * events and call {@link #unregisterImsRegistrationCallback(RegistrationCallback)} to clean up.
      *
      * When the callback is registered, it will initiate the callback c to be called with the
@@ -506,11 +497,7 @@ public interface RegistrationManager {
     /**
      * Gets the Transport Type associated with the current IMS registration.
      * @param executor The {@link Executor} that will be used to call the transportTypeCallback.
-     * @param transportTypeCallback The transport type associated with the current IMS registration,
-     * which will be one of following:
-     * {@see AccessNetworkConstants#TRANSPORT_TYPE_WWAN},
-     * {@see AccessNetworkConstants#TRANSPORT_TYPE_WLAN}, or
-     * {@see AccessNetworkConstants#TRANSPORT_TYPE_INVALID}.
+     * @param transportTypeCallback The transport type associated with the current IMS registration.
      */
     @RequiresPermission(Manifest.permission.READ_PRIVILEGED_PHONE_STATE)
     void getRegistrationTransportType(

@@ -34,15 +34,6 @@ flag {
 }
 
 flag {
-    name: "expected_presentation_time_read_only"
-    is_exported: true
-    namespace: "toolkit"
-    description: "Feature flag for using expected presentation time of the Choreographer"
-    bug: "278730197"
-    is_fixed_read_only: true
-}
-
-flag {
   name: "set_frame_rate_callback"
   namespace: "core_graphics"
   description: "Enable the `setFrameRate` callback"
@@ -94,4 +85,21 @@ flag {
     namespace: "toolkit"
     description: "Feature flag to ennable ARR debug message"
     bug: "394614443"
+}
+
+flag {
+    name: "toolkit_disable_category_on_mrr"
+    namespace: "toolkit"
+    description: "Feature flag to avoid setFrameRateCategory call on MRR devices"
+    bug: "450582925"
+}
+
+flag {
+    name: "cleanup_initial_touch_boost_on_detach"
+    namespace: "toolkit"
+    description: "Feature flag to cleanup initial touch boost message when ViewRootImpl detaches"
+    bug: "507800109"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }

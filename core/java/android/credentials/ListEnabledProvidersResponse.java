@@ -16,6 +16,7 @@
 
 package android.credentials;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -28,9 +29,8 @@ import java.util.Objects;
 /**
  * Response from Credential Manager listing the providers that are enabled and available to the
  * user.
- *
- * @hide
  */
+@Hide
 public final class ListEnabledProvidersResponse implements Parcelable {
 
     /** List of providers. */

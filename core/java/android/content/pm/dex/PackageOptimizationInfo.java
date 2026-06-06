@@ -15,12 +15,13 @@
  */
 
 package android.content.pm.dex;
+import android.annotation.Hide;
+
 
 /**
  * Encapsulates information about the optimizations performed on a package.
- *
- * @hide
  */
+@Hide
 public class PackageOptimizationInfo {
     private final int mCompilationFilter;
     private final int mCompilationReason;

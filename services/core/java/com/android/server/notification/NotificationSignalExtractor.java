@@ -17,6 +17,7 @@
 package com.android.server.notification;
 
 import android.content.Context;
+
 import com.android.internal.compat.IPlatformCompat;
 
 /**
@@ -47,16 +48,12 @@ public interface NotificationSignalExtractor {
      */
     void setConfig(RankingConfig config);
 
-    /**
-     * @param helper Helper to determine what components of notifications should be blocked due to
-     *               DND.
-     */
-    void setZenHelper(ZenModeHelper helper);
-
     default void setCompatChangeLogger(IPlatformCompat platformCompat){};
 
     /**
      * @param groupHelper Helper for auto-grouping notifications
      */
     default void setGroupHelper(GroupHelper groupHelper){};
+
+    default void setRuleManager(NotificationRuleManager ruleManager) {}
 }

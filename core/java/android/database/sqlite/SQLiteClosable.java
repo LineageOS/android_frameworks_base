@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 
 import java.io.Closeable;
@@ -33,8 +34,8 @@ public abstract class SQLiteClosable implements Closeable {
     /**
      * True if the instance should record when it was closed.  Tracking closure can be expensive,
      * so it is best reserved for subclasses that have long lifetimes.
-     * @hide
      */
+    @Hide
     protected boolean mTrackClosure = false;
 
     /**

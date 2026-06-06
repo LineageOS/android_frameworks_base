@@ -16,6 +16,7 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import java.time.Clock;
@@ -29,9 +30,8 @@ import java.util.Arrays;
  * <p>
  * For example, when {@link SystemClock#currentNetworkTimeClock()} isn't able to
  * provide the time, this class could use {@link Clock#systemUTC()} instead.
- *
- * @hide
  */
+@Hide
 public class BestClock extends SimpleClock {
     private static final String TAG = "BestClock";
 

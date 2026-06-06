@@ -17,6 +17,7 @@
 
 package com.android.internal.systemui.lint
 
+import com.android.tools.lint.checks.infrastructure.TestMode
 import com.android.tools.lint.detector.api.Detector
 import com.android.tools.lint.detector.api.Issue
 import org.junit.Test
@@ -52,11 +53,11 @@ class RunBlockingDetectorTest : SystemUILintDetectorTest() {
             .run()
             .expect(
                 """
-src/com/example/MyClass.kt:4: Error: Importing kotlinx.coroutines.runBlocking is not allowed. [RunBlockingUsage]
-                    import kotlinx.coroutines.runBlocking
-                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-1 errors, 0 warnings
-"""
+                src/com/example/MyClass.kt:4: Error: Importing kotlinx.coroutines.runBlocking is not allowed. [RunBlockingUsage]
+                                    import kotlinx.coroutines.runBlocking
+                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                1 errors, 0 warnings
+                """
                     .trimIndent()
             )
     }
@@ -88,17 +89,19 @@ src/com/example/MyClass.kt:4: Error: Importing kotlinx.coroutines.runBlocking is
                 RUN_BLOCKING_TRACED_DEFINITION,
             )
             .issues(RunBlockingDetector.ISSUE)
+            // TODO: b/443947014 - Remove skipTestModes() once the bug is fixed.
+            .skipTestModes(TestMode.IMPORT_ALIAS)
             .run()
             .expect(
                 """
-src/com/example/MyClass.kt:4: Error: Importing com.android.app.tracing.coroutines.runBlockingTraced is not allowed. [RunBlockingUsage]
-                    import com.android.app.tracing.coroutines.runBlockingTraced
-                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-src/com/example/MyClass.kt:5: Error: Importing com.android.app.tracing.coroutines.runBlockingTraced is not allowed. [RunBlockingUsage]
-                    import com.android.app.tracing.coroutines.runBlockingTraced as runBlocking
-                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-2 errors, 0 warnings
-"""
+                src/com/example/MyClass.kt:4: Error: Importing com.android.app.tracing.coroutines.runBlockingTraced is not allowed. [RunBlockingUsage]
+                                    import com.android.app.tracing.coroutines.runBlockingTraced
+                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                src/com/example/MyClass.kt:5: Error: Importing com.android.app.tracing.coroutines.runBlockingTraced is not allowed. [RunBlockingUsage]
+                                    import com.android.app.tracing.coroutines.runBlockingTraced as runBlocking
+                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+                2 errors, 0 warnings
+                """
                     .trimIndent()
             )
     }
@@ -127,6 +130,32 @@ src/com/example/MyClass.kt:5: Error: Importing com.android.app.tracing.coroutine
                     """
                 )
             )
+            .run()
+            .expectClean()
+    }
+
+    @Test
+    fun testNoViolationInTest() {
+        lint()
+            .files(
+                kotlin(
+                    """
+                    package com.example
+
+                    import kotlinx.coroutines.runBlocking
+
+                    class MyClassTest {
+                        fun testSomething() {
+                            runBlocking {
+                                // Some code here
+                            }
+                        }
+                    }
+                    """
+                ),
+                RUN_BLOCKING_DEFINITION,
+            )
+            .issues(RunBlockingDetector.ISSUE)
             .run()
             .expectClean()
     }

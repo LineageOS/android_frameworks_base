@@ -15,14 +15,15 @@
  */
 
 package android.app;
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Intent;
 import android.os.IBinder;
 
 /**
- * {@hide}
  * @deprecated will be removed soon. See individual methods for alternatives.
  */
+@Hide
 @Deprecated
 public abstract class ActivityManagerNative {
 

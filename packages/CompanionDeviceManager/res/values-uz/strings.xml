@@ -18,22 +18,27 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"Companion Device Manager"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasiga &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; qurilmasidan foydalanishga ruxsat berilsinmi?"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"Bu <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>da <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> yoqilganini tekshiring va <xliff:g id="PROFILE_NAME">%3$s</xliff:g>ni tayyor tuting."</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"Ushbu <xliff:g id="DEVICE_TYPE">%1$s</xliff:g>da <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> yoqilganini tekshiring va <xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g>ni yaqin-atrofda tuting."</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"Hech qanday qurilma topilmadi. Keyinroq qayta urining."</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"Bluetooth"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"Bluetooth va Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"soat"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"soat"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"soatingiz"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; boshqaradigan qurilmani tanlang"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"Sozlash uchun <xliff:g id="PROFILE_NAME">%1$s</xliff:g> profilini tanlang"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> qidirilmoqda"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"Sozlash uchun <xliff:g id="PROFILE_NAME">%1$s</xliff:g>ni tanlang"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g> qidirilmoqda"</string>
     <string name="summary_watch" msgid="8134580124808507407">"Bu ilovaga chaqiruvchining ismi kabi maʼlumotlarni sinxronlash va <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> qurilmasida quyidagi amallarni bajarishga ruxsat beriladi"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"fitnes treker"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"fitnes treker"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasiga &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; qurilmasini boshqarish uchun ruxsat berilsinmi?"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"qurilma"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"koʻzoynak"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"koʻzoynaklaringiz"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"Bu ilova <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> qurilmasida quyidagi ruxsatlarni oladi"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"tibbiy qurilma"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"tibbiy qurilmangiz"</string>
     <string name="title_app_streaming" msgid="237666000400427614">"Siz &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasiga <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> va &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; qurilmalari orasida ilovalar va tizim funksiyalarini striming qilishga ruxsat berasizmi?"</string>
     <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> quyidagi ruxsatlarni oladi:"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> <xliff:g id="DEVICE_TYPE">%2$s</xliff:g>da koʻrinadigan yoki ijro etiladigan hamma narsaga, jumladan, audio, rasmlar, toʻlov axboroti, parollar va xabarlarga kirish huquqini oladi.&lt;br/&gt;&lt;br/&gt;Bu ruxsatni olib tashlamaguningizcha, <xliff:g id="APP_NAME_1">%1$s</xliff:g> ilovalarni <xliff:g id="DEVICE_NAME">%3$s</xliff:g> qurilmasiga striming qila oladi."</string>
     <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g> nomidan ilovalar va tizim funksiyalarini qurilmalaringiz orasida uzatish uchun ruxsat olmoqchi"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
@@ -41,12 +46,14 @@
     <string name="helper_summary_computer" msgid="2298803016482139668">"<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi <xliff:g id="DEVICE_NAME">%2$s</xliff:g> nomidan <xliff:g id="DEVICE_TYPE">%3$s</xliff:g>dagi suratlar, media va bildirishnomalarga kirish uchun ruxsat soʻramoqda"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"Siz &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasiga <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> va &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; qurilmalari orasida ilovalar va tizim funksiyalarini striming qilishga ruxsat berasizmi?"</string>
     <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> quyidagi ruxsatlarni oladi:"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> <xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>da koʻrinadigan yoki ijro etiladigan hamma narsaga, jumladan, audio, rasmlar, parollar va xabarlarga kirish huquqini oladi.&lt;br/&gt;&lt;br/&gt;Bu ruxsatni olib tashlamaguningizcha, <xliff:g id="APP_NAME_2">%1$s</xliff:g> ilovalarni <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> qurilmasiga striming qila oladi."</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DEVICE_NAME">%2$s</xliff:g> nomidan <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> orqali ilovalarni uzatish uchun ruxsat olmoqchi"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"Siz &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasiga <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> va &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; qurilmalari orasida audio striming qilish va tizim funksiyalariga ruxsat berasizmi?"</string>
     <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> quyidagi ruxsatlarni oladi:"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"qurilma"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"qurilma"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"qurilmangiz"</string>
     <string name="summary_generic" msgid="1761976003668044801">"Bu ilova telefoningiz va tanlangan qurilmada chaqiruvchining ismi kabi maʼlumotlarni sinxronlay oladi"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"<xliff:g id="DEVICE_TYPE">%2$s</xliff:g> qurilmasida &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasiga chaqiruvchi axboroti kabi maʼlumotlarni sinxronlab, aqlli amallarni bajarishga ruxsat bering"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"<xliff:g id="DEVICE_TYPE">%2$s</xliff:g> qurilmasida &lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt; ilovasiga chaqiruvchi axboroti kabi maʼlumotlarni sinxronlab, smart amallarni bajarishga ruxsat bering"</string>
     <string name="consent_yes" msgid="8344487259618762872">"Ruxsat"</string>
     <string name="consent_no" msgid="2640796915611404382">"Ruxsat berilmasin"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"Bekor qilish"</string>
@@ -68,9 +75,12 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"Media chiqishini tanlash"</string>
     <string name="permission_storage" msgid="6831099350839392343">"Suratlar va media"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"Bildirishnomalar"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"Ekran aks ettirilishi va ilovalar translatsiyasi"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"Maʼlumotlaringizni <xliff:g id="DEVICE_TYPE">%1$s</xliff:g> qurilmasiga striming qiling"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"Ekranni akslantiring"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"Striming ilovalari"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"Signal va eslatmalarni sozlash"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"Bezovta qilinmasin sozlamalarini chetlab oʻtish"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"Telefon qilish va chaqiruvlarni boshqarish"</string>
     <string name="permission_call_logs_summary" msgid="7545243592757693321">"Telefon chaqiruvlari jurnalini koʻrish va oʻzgartirish"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"SMS yuborish va ularni oʻqish"</string>
@@ -79,13 +89,16 @@
     <string name="permission_microphone_summary" msgid="4862628553869973259">"Audio yozib olish"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"Atrofdagi qurilmalarni qidirish, joylashuvini aniqlash va ularga ulanish"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"Barcha bildirishnomalarni, jumladan, kontaktlar, xabarlar va suratlarni oʻqish"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• Barcha bildirishnomalarni, jumladan, kontaktlar, xabarlar va suratlarni oʻqish&lt;br/&gt;• Sizga bildirishnomalarni yuborish&lt;br/&gt;&lt;br/&gt;Ilovaning bildirishnomalarga ruxsatini istalgan vaqt Sozlamalar > Bildirishnomalar orqali boshqarish mumkin."</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• Barcha bildirishnomalarni, jumladan, kontaktlar, xabarlar va suratlarni oʻqish&lt;br/&gt;• Sizga bildirishnoma yuborish&lt;br/&gt;&lt;br/&gt;Ilovaning bildirishnomalarga ruxsatini istalgan vaqt Sozlamalar › Bildirishnomalar orqali boshqarish mumkin."</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"Telefondagi suratlar va media fayllarni boshqa qurilmalarga ulashing."</string>
     <string name="permission_post_notifications_summary" msgid="1099188848900200165">"Sizga bildirishnomalarni yuborish"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"Telefoningiz ekranini, jumladan, ilovalar kontentini boshqa qurilmalaringizga translatsiya qiling. Qurilmalar telefonda chiqadigan barcha maʼlumotlarga, jumladan, audio, suratlar, parollar, xabarlar va toʻlov maʼlumotlariga hatto telefon qulflanganida ham ruxsat oladi.&lt;br/&gt;&lt;br/&gt;Telefoningizga qurilmalardagi mikrofon, kamera va boshqa sensorlar maʼlumotlarini, jumladan, imo-ishora va sichqoncha tugmalari haqidagi axborotlarni uzatishingiz mumkin."</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; qurilmasidan mikrofon, kamera va boshqa sensor maʼlumotlarini <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> qurilmasiga striming qiling."</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"<xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> qurilmangiz ekranini yozib olib, &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; qurilmasiga translatsiya qiling yoki ulashing.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi <xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g> qurilmangizda chiqadigan yoki ijro qilinadigan hamma narsa – audio, suratlar, toʻlov axboroti, parollar va xabarlarga kirish ruxsatiga ega boʻladi."</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"<xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> ilovalarini &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt; qurilmasiga uzating.&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi <xliff:g id="DEVICE_NAME_2">%3$s</xliff:g> qurilmasida chiqadigan yoki ijro qilinadigan hamma narsa – audio, suratlar, toʻlov axboroti, parollar va xabarlarga kirish ruxsatini oladi, hattoki <xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> qulflanganida ham."</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"Mavjud qurilmalar roʻyxatini olish va qaysi biri boshqa ilovalarga audio yoki video uzatishini boshqarish"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"Sizga ogohlantirishlar yuborish"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"Bezovta qilinmasin rejimi yoniqligida ham ogohlantirishlar kelishiga ruxsat berish"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"telefon"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"planshet"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"tv"</string>

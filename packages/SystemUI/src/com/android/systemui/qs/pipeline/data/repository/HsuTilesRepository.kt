@@ -19,6 +19,7 @@ package com.android.systemui.qs.pipeline.data.repository
 import android.content.res.Resources
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.qs.pipeline.data.model.AllowedTiles
+import com.android.systemui.qs.pipeline.shared.InternetTileMigration.migrateInternetTile
 import com.android.systemui.qs.pipeline.shared.TileSpec
 import com.android.systemui.res.R
 import com.android.systemui.shade.ShadeDisplayAware
@@ -26,17 +27,21 @@ import javax.inject.Inject
 
 /** Repository for keeping track of the set of allowed tiles for the headless system user (hsu). */
 @SysUISingleton
-class HsuTilesRepository @Inject constructor(@ShadeDisplayAware private val resources: Resources) {
+class HsuTilesRepository @Inject constructor(@param:ShadeDisplayAware private val resources: Resources) {
 
     /** Set of allowed tiles for the headless system user. */
-    private val allowedTiles: AllowedTiles
+    val allowedTiles: AllowedTiles
 
     init {
-        var allowList = resources.getStringArray(R.array.hsu_allow_list_qs_tiles)
+        val allowList = resources.getStringArray(R.array.hsu_allow_list_qs_tiles)
         allowedTiles =
-            if (allowList.size != 0)
-                AllowedTiles.SpecificTiles(allowList.map { spec -> TileSpec.create(spec) })
-            else AllowedTiles.AllTiles
+            if (allowList.isNotEmpty()) {
+                AllowedTiles.SpecificTiles(
+                    allowList.map { spec -> TileSpec.create(spec) }.migrateInternetTile()
+                )
+            } else {
+                AllowedTiles.AllTiles
+            }
     }
 
     /** Returns true if the given [spec] is allowed. */

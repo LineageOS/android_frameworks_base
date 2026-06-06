@@ -16,204 +16,1594 @@
 
 package com.android.server.companion.virtual.computercontrol;
 
+import static android.app.Notification.FLAG_COMPUTER_CONTROL;
 import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_CUSTOM;
-import static android.companion.virtual.VirtualDeviceParams.DEVICE_POLICY_DEFAULT;
-import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_RECENTS;
+import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_AUDIO;
+import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_BLOCKED_ACTIVITY;
+import static android.companion.virtual.VirtualDeviceParams.POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS;
+import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_CALLER_INITIATED;
+import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_EMPTY;
+import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_SESSION_TIMED_OUT;
+import static android.companion.virtual.computercontrol.ComputerControlSession.CLOSE_REASON_USER_INITIATED;
 
+import static com.android.server.companion.virtual.computercontrol.utils.ComputerControlUtils.isTestAgent;
+
+import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.RequiresNoPermission;
+import android.annotation.SuppressLint;
 import android.annotation.UserIdInt;
-import android.companion.virtual.ActivityPolicyExemption;
-import android.companion.virtual.IVirtualDevice;
-import android.companion.virtual.IVirtualDeviceActivityListener;
+import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ActivityOptions;
+import android.app.ActivityTaskManager;
+import android.app.AppOpsManager;
+import android.app.KeyguardManager;
+import android.app.Notification;
+import android.app.PendingIntent;
+import android.companion.virtual.VirtualDeviceManager;
+import android.companion.virtual.VirtualDeviceManager.VirtualDevice;
 import android.companion.virtual.VirtualDeviceParams;
+import android.companion.virtual.audio.VirtualAudioDevice;
+import android.companion.virtual.computercontrol.ComputerControlSession;
 import android.companion.virtual.computercontrol.ComputerControlSessionParams;
+import android.companion.virtual.computercontrol.IComputerControlLifecycleCallback;
 import android.companion.virtual.computercontrol.IComputerControlSession;
-import android.companion.virtual.computercontrol.IInteractiveMirrorDisplay;
-import android.content.AttributionSource;
+import android.companion.virtual.computercontrol.IInteractiveMirror;
+import android.companion.virtual.computercontrol.ITargetPackagesAdditionCallback;
+import android.companion.virtual.computercontrol.LifecycleState;
 import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.ResolveInfoFlags;
+import android.content.pm.ResolveInfo;
+import android.graphics.Insets;
+import android.graphics.PixelFormat;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.DisplayManagerGlobal;
-import android.hardware.display.IVirtualDisplayCallback;
+import android.hardware.display.VirtualDisplay;
 import android.hardware.display.VirtualDisplayConfig;
-import android.hardware.input.IVirtualInputDevice;
 import android.hardware.input.VirtualDpad;
 import android.hardware.input.VirtualDpadConfig;
 import android.hardware.input.VirtualKeyEvent;
-import android.hardware.input.VirtualKeyboardConfig;
 import android.hardware.input.VirtualTouchEvent;
+import android.hardware.input.VirtualTouchscreen;
 import android.hardware.input.VirtualTouchscreenConfig;
 import android.os.Binder;
+import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.os.IBinder;
+import android.os.ICancellationSignal;
+import android.os.Parcel;
+import android.os.PowerManager;
 import android.os.RemoteException;
+import android.os.ResultReceiver;
+import android.os.Trace;
 import android.os.UserHandle;
+import android.text.TextUtils;
+import android.util.ArraySet;
+import android.util.Slog;
+import android.util.SparseBooleanArray;
 import android.view.Display;
 import android.view.DisplayInfo;
+import android.view.KeyEvent;
 import android.view.Surface;
+import android.view.SurfaceControl;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.view.autofill.AutofillManagerInternal;
+import android.view.inputmethod.EditorInfo;
 
+import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.inputmethod.IRemoteComputerControlInputConnection;
+import com.android.internal.inputmethod.InputConnectionCommandHeader;
+import com.android.internal.os.IResultReceiver;
+import com.android.internal.util.FunctionalUtils;
+import com.android.server.FgThread;
+import com.android.server.LocalServices;
+import com.android.server.UiThread;
+import com.android.server.appinteraction.AppInteractionService;
+import com.android.server.companion.virtual.computercontrol.ComputerControlPowerSynchronizer.InteractionHandle;
+import com.android.server.companion.virtual.computercontrol.allowlist.ComputerControlAllowlistController;
+import com.android.server.input.InputManagerInternal;
+import com.android.server.inputmethod.InputMethodManagerInternal;
+import com.android.server.notification.NotificationManagerInternal;
+import com.android.server.pm.UserManagerInternal;
+import com.android.server.pm.permission.PermissionManagerServiceInterface;
+import com.android.server.wm.ActivityAssistInfo;
+import com.android.server.wm.ActivityTaskManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
+import java.io.FileDescriptor;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
- * A computer control session that encapsulates a {@link IVirtualDevice}. The device is created and
- * managed by the system, but it is still owned by the caller.
+ * A computer control session that encapsulates a {@link android.companion.virtual.IVirtualDevice}.
+ * The device is created and managed by the system, but it is still owned by the caller.
+ *
+ * NOTE: Lock ordering precedence: The hierarchy of locks defined in this file is determined by the
+ * order in which the locks are declared. If two locks need to be acquired at once, the lock
+ * declared earlier in the file needs to be acquired first.
  */
 final class ComputerControlSessionImpl extends IComputerControlSession.Stub
-        implements IBinder.DeathRecipient {
+        implements IBinder.DeathRecipient, AppOpsManager.OnOpChangedListener {
 
-    private final IBinder mAppToken;
-    private final ComputerControlSessionParams mParams;
-    private final OnClosedListener mOnClosedListener;
-    private final IVirtualDevice mVirtualDevice;
+    private static final String TAG = "ComputerControlSession";
+    private static final int TRACE_COOKIE_SESSION = 0;
+    private static final int TRACE_COOKIE_WINDOW_DRAW = 1;
+
+    private static final long DEFAULT_GLOBAL_SESSION_TIMEOUT_DURATION_MS =
+            TimeUnit.MILLISECONDS.convert(60, TimeUnit.MINUTES);
+
+    private static final Duration SCREEN_OFF_TIMEOUT = Duration.ofSeconds(30);
+
+    // Timeout for waiting for all windows on the display to be drawn before taking a screenshot.
+    private static final int WINDOW_DRAW_TIMEOUT_MS = 1000;
+
+    // Input device names are limited to 80 bytes, so keep the prefix shorter than that.
+    private static final int MAX_INPUT_DEVICE_NAME_PREFIX_BYTES = 70;
+
+    // Throttle swipe events to avoid misinterpreting them as a fling. Each swipe will
+    // consist of a DOWN event, 10 MOVE events spread over 500ms, and an UP event.
+    @VisibleForTesting
+    static final int SWIPE_STEPS = 10;
+    // Delay between consecutive touch events sent during a swipe or a long press gesture.
+    @VisibleForTesting
+    static final long TOUCH_EVENT_DELAY_MS = 50L;
+    // Multiplier for the long press timeout to ensure it's registered as a long press,
+    // as some applications might have slightly different thresholds.
+    @VisibleForTesting
+    static final float LONG_PRESS_TIMEOUT_MULTIPLIER = 1.5f;
+    @VisibleForTesting
+    static final long KEY_EVENT_DELAY_MS = 50L;
+    // The session will be closed whenever the display remains empty for this timeout period.
+    // This timeout is used to avoid closing the session immediately upon the display being empty
+    // to allow for transient cases of emptiness, like when an Activity is launched in a new task
+    // while the current task is finished.
+    @VisibleForTesting
+    static final long CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS = 100L;
+
+    // Vendor and Product IDs for Computer Control virtual input devices.
+    // These values are likely unique within the VIRTUAL bus type, but they are not
+    // guaranteed to be globally unique forever.
+    // TODO: b/443001754 - Remove setVendorId and setProductId in all input devices below,
+    //   in favor of reporting dedicated Computer Control metrics.
+    private static final int VENDOR_ID = 0x0000;
+    @VisibleForTesting
+    static final int PRODUCT_ID_DPAD = 0xCC01;
+    @VisibleForTesting
+    static final int PRODUCT_ID_TOUCHSCREEN = 0xCC03;
+
+    private final String mTraceTrack = "ComputerControlSessionImpl#"
+            + System.identityHashCode(this);
+
+    private final ComputerControlSessionRequest mRequest;
+    private final BinderDelegate mBinderDelegate;
+
+    private final Consumer<ComputerControlSessionImpl> mOnClosedListener;
+    private final VirtualDevice mVirtualDevice;
+    // The VirtualDisplay is owned by the system and its token must not be leaked to the client.
+    private final VirtualDisplay mVirtualDisplay;
     private final int mVirtualDisplayId;
-    private final IVirtualInputDevice mVirtualTouchscreen;
-    private final IVirtualInputDevice mVirtualDpad;
-    private final IVirtualInputDevice mVirtualKeyboard;
-    private final AtomicInteger mMirrorDisplayCounter = new AtomicInteger(0);
+    private final int mVirtualDeviceId;
+    private final int mMainDisplayId;
+    @Nullable
+    private final String mReferenceDisplayAddress;
+    private final VirtualTouchscreen mVirtualTouchscreen;
+    private final VirtualDpad mVirtualDpad;
+    private final ComputerControlAudioCapture mAudioCapture;
+    private final ComputerControlAudioInjector mAudioInjector;
 
-    ComputerControlSessionImpl(IBinder appToken, ComputerControlSessionParams params,
-            AttributionSource attributionSource, PackageManager packageManager,
+    @Override
+    protected void dump(@NonNull FileDescriptor fd, @NonNull PrintWriter fout,
+            @Nullable String[] args) {
+        String indent = "        ";
+        fout.print(indent);
+
+        fout.print("ComupterControlSession {");
+        fout.print(" mDeviceId=" + mVirtualDeviceId);
+        fout.print(" mName=" + getName());
+        fout.print(" mTargetComputerControlVersion="
+                + mRequest.params().getTargetComputerControlVersion());
+        fout.print(" mOwnerPackageName=" + mRequest.ownerPackageName());
+        fout.print(" mTargetPackageNames=" + mRequest.params().getTargetPackageNames());
+        fout.print(" mAppInteractionAttribution="
+                + mRequest.params().getAppInteractionAttribution());
+        fout.print("}");
+        fout.print("\n");
+    }
+
+    private final ScheduledExecutorService mScheduler;
+
+    /** Executor for the shared FgThread. */
+    private final Executor mFgThreadExecutor;
+    private final AppOpsManager mOwnerAppOpsManager;
+    private final AutofillManagerInternal mAutofillManagerInternal;
+    private final WindowManagerInternal mWindowManagerInternal;
+    private final InputMethodManagerInternal mInputMethodManagerInternal;
+    private final UserManagerInternal mUserManagerInternal;
+    private final ActivityTaskManagerInternal mActivityTaskManagerInternal;
+    private final InputManagerInternal mInputManagerInternal;
+    private final DisplayManagerGlobal mDisplayManagerGlobal;
+    private final ViewConfiguration mViewConfiguration;
+    private final Supplier<SurfaceControl.Transaction> mTransactionSupplier;
+    private final ComputerControlAllowlistController mAllowlistController;
+    private final ComputerControlPendingIntentFactory mPendingIntentFactory;
+    private final ComputerControlStatsController mStatsController;
+    private final ActivityTaskManager mActivityTaskManager;
+    @Nullable private final AppInteractionService mAppInteractionService;
+
+    @GuardedBy("mAllowlistedPackages")
+    @VisibleForTesting
+    final Set<String> mAllowlistedPackages = new ArraySet<>();
+
+    private final Consumer<ArraySet<String>> mTargetPackagesConsumer;
+
+    /** Cache representing whether screenshot is authorized for each Task ID. */
+    @GuardedBy("mScreenshotAllowedTaskIds")
+    private final SparseBooleanArray mScreenshotAllowedTaskIds = new SparseBooleanArray();
+
+    /**
+     * Whether screenshot is allowed depending on if the top activity is allowlisted.
+     * Null indicates display is empty.
+     */
+    @GuardedBy("mScreenshotAllowedTaskIds")
+    @Nullable
+    private Boolean mIsTopActivityScreenshotAllowed = null;
+
+    // Handle state transitions for the session lifecycle.
+    private final ComputerControlSession.LifecycleCallback mStateTransitions =
+            new ComputerControlSession.LifecycleCallback() {
+                @Override
+                public void onActive() {
+                    mHasBecomeTopFocusedSinceLastActive.set(false);
+                    handleStateTransition();
+                    mPowerSync.setShouldTurnOffWhenInactive(false);
+                    mStatsController.onSessionActive();
+                    setAutofillRestriction(/*restricted= */ true);
+                    mSessionTimeoutTimer.resume();
+                }
+
+                @Override
+                public void onBlocked(@ComputerControlSession.SessionBlockReason int reason,
+                        @Nullable String blockingPackage) {
+                    cancelOngoingInputInteraction();
+                    handleStateTransition();
+                    mPowerSync.setShouldTurnOffWhenInactive(true);
+                    mStatsController.onSessionBlocked(reason);
+                    setAutofillRestriction(/*restricted= */ false);
+                    mSessionTimeoutTimer.pause();
+                }
+
+                // Shared configuration updates when transitioning between non-closed states.
+                private void handleStateTransition() {
+                    updateMirrorInteractivity();
+                    final boolean hasInteractiveMirrors;
+                    synchronized (mInteractiveMirrors) {
+                        hasInteractiveMirrors =
+                                getFirstMirrorThatIsInteractiveLocked() != null;
+                    }
+                    updateAudioState(hasInteractiveMirrors);
+                }
+
+                @Override
+                public void onClosed(@ComputerControlSession.SessionCloseReason int reason) {
+                    releaseResources();
+                    setAutofillRestriction(/*restricted= */ false);
+                    mStatsController.onSessionClosed(reason);
+                    Trace.asyncTraceForTrackEnd(mTraceTrack, TRACE_COOKIE_SESSION);
+                }
+            };
+
+    // Keeps track of the current lifecycle state. Thread safe.
+    private final SessionLifecycle mLifecycle;
+
+    private final Object mNotificationLock = new Object();
+    @GuardedBy("mNotificationLock")
+    @Nullable
+    private NotificationInfo mNotificationInfo = null;
+    @Nullable
+    private volatile PendingIntent mPreviewIntent = null;
+
+    @GuardedBy("mInteractiveMirrors")
+    // A list of active interactive mirrors. The presence of mirrors indicates foreground
+    // automation, which enables touch visualization.
+    private final List<InteractiveMirrorImpl> mInteractiveMirrors = new ArrayList<>();
+    @GuardedBy("mInteractiveMirrors")
+    @Nullable
+    private InteractionHandle mInteractiveMirrorInteractionHandle = null;
+
+    // Tracks if the current activity has become top focused since the last active state.
+    // Since we allow the virtual display to steal top-focused state only while blocked, we are
+    // using this as a proxy for user interaction with the session (through any of its mirrors).
+    // Any interaction by the user (touch, keys, IME) with a mirror is expected to
+    // result in the virtual display stealing top-focused state.
+    private final AtomicBoolean mHasBecomeTopFocusedSinceLastActive = new AtomicBoolean(false);
+
+    private final Object mInputInteractionLock = new Object();
+    @GuardedBy("mInputInteractionLock")
+    @Nullable
+    private AsyncInteraction mInputInteraction = null;
+
+    @Nullable
+    private ScheduledFuture<?> mDisplayEmptyScheduledAction;
+    @Nullable
+    private Surface mClientSurface;
+
+    private final PausableTimer mSessionTimeoutTimer;
+
+    // Whether this is a session only intended for testing ComputerControl functionality.
+    private final boolean mIsTestSession;
+
+    private final Object mWindowDrawLock = new Object();
+    // Whether a window draw as a result of a screenshot request is in progress.
+    @GuardedBy("mWindowDrawLock")
+    private boolean mIsWaitingForWindowDraw = false;
+    @GuardedBy("mWindowDrawLock")
+    private boolean mIsWaitingForScreenshotResult = false;
+    @GuardedBy("mWindowDrawLock")
+    @Nullable
+    private InteractionHandle mScreenshotInteractionHandle;
+
+    private final ComputerControlPowerSynchronizer mPowerSync;
+    private final ComputerControlPowerSynchronizer.Callback mPowerSyncCallback =
+            new ComputerControlPowerSynchronizer.Callback() {
+                @Override
+                public void forceWindowDraw(Consumer<Boolean> callback) {
+                    requestScreenshotInternal(callback, /* waitForClientResult= */false);
+                }
+
+                @Override
+                public void turnDisplayOn() {
+                    mVirtualDevice.wakeUp();
+                }
+
+                @Override
+                public void turnDisplayOff() {
+                    mVirtualDevice.goToSleep();
+                }
+            };
+
+    private final Context mDisplayUiContext;
+    // Access on the UI thread only.
+    @Nullable
+    private View mInsetsProviderView;
+    // Access on the UI thread only.
+    @NonNull
+    private Insets mAppliedInsets = Insets.NONE;
+    private final WindowManager.LayoutParams mInsetsProviderLayoutParams =
+            createInsetsProviderLayoutParams();
+
+    private final InteractiveMirrorImpl.InteractiveMirrorImplCallback mInteractiveMirrorCallback =
+            new InteractiveMirrorImpl.InteractiveMirrorImplCallback() {
+                @Override
+                public void onInteractiveChanged(boolean isInteractive) {
+                    final boolean hasInteractiveMirrors;
+                    synchronized (mInteractiveMirrors) {
+                        var firstMirror = getFirstMirrorThatIsInteractiveLocked();
+                        hasInteractiveMirrors = firstMirror != null;
+                        if (firstMirror != null) {
+                            // If any mirror is interactive, allow it to steal top focus to allow
+                            // key event and IME interactions from the user.
+                            mWindowManagerInternal.setCanStealTopFocusForDisplay(
+                                    mVirtualDisplayId, /* canStealTopFocus= */ true);
+                            mWindowManagerInternal
+                                    .setFocusedA11yEmbeddedConnectionReceiverOnDisplay(
+                                            mVirtualDisplayId,
+                                            firstMirror.getA11yEmbeddedConnectionReceiver());
+                            mVirtualDevice.setDisplayImePolicy(mVirtualDisplayId,
+                                    WindowManager.DISPLAY_IME_POLICY_FALLBACK_DISPLAY);
+                            mWindowManagerInternal.setFallbackDisplayForImeOnDisplay(
+                                    mVirtualDisplayId, firstMirror.getHostDisplayId());
+                        } else {
+                            // If all mirrors are non-interactive, disable top focus stealing for
+                            // the virtual display by clearing the override.
+                            mWindowManagerInternal.setCanStealTopFocusForDisplay(
+                                    mVirtualDisplayId, /* canStealTopFocus= */ false);
+                            mWindowManagerInternal
+                                    .setFocusedA11yEmbeddedConnectionReceiverOnDisplay(
+                                            mVirtualDisplayId, null);
+                            mVirtualDevice.setDisplayImePolicy(mVirtualDisplayId,
+                                    WindowManager.DISPLAY_IME_POLICY_HIDE);
+                        }
+                    }
+                    updateAudioState(hasInteractiveMirrors);
+                    mStatsController.onMirrorViewInteractive(isInteractive);
+                }
+
+                @Override
+                public void onHostDisplayIdChanged(int displayId) {
+                    synchronized (mInteractiveMirrors) {
+                        var firstMirror = getFirstMirrorThatIsInteractiveLocked();
+                        if (firstMirror == null) {
+                            return;
+                        }
+                        mWindowManagerInternal.setFallbackDisplayForImeOnDisplay(
+                                mVirtualDisplayId, firstMirror.getHostDisplayId());
+                    }
+                }
+
+                @Override
+                public void onRequestedInsetsChanged() {
+                    updateInsets();
+                }
+
+                @Override
+                public void onClose(InteractiveMirrorImpl mirror) {
+                    removeInteractiveMirror(mirror);
+                }
+            };
+
+    ComputerControlSessionImpl(Context context,
+            ComputerControlAllowlistController allowlistController,
+            ComputerControlSessionRequest request,
             ComputerControlSessionProcessor.VirtualDeviceFactory virtualDeviceFactory,
-            WindowManagerInternal windowManagerInternal, OnClosedListener onClosedListener) {
-        mAppToken = appToken;
-        mParams = params;
-        mOnClosedListener = onClosedListener;
-        VirtualDeviceParams virtualDeviceParams = new VirtualDeviceParams.Builder()
-                .setName(mParams.getName())
-                .setDevicePolicy(POLICY_TYPE_RECENTS, DEVICE_POLICY_CUSTOM)
-                .build();
-        String permissionControllerPackage = packageManager.getPermissionControllerPackageName();
-        ActivityPolicyExemption permissionController =
-                new ActivityPolicyExemption.Builder()
-                        .setPackageName(permissionControllerPackage)
-                        .build();
+            Consumer<ComputerControlSessionImpl> onClosedListener,
+            @Nullable String referenceDisplayAddress,
+            @NonNull BiConsumer<ComputerControlSessionImpl, ArraySet<String>>
+                    targetPackagesConsumer) {
+        this(context, DisplayManagerGlobal.getInstance(), allowlistController,
+                ViewConfiguration.get(context), DEFAULT_GLOBAL_SESSION_TIMEOUT_DURATION_MS,
+                SurfaceControl.Transaction::new, request,
+                virtualDeviceFactory, ComputerControlPendingIntentFactory.DEFAULT,
+                onClosedListener, FgThread.getExecutor(),
+                referenceDisplayAddress, Executors.newSingleThreadScheduledExecutor(),
+                DEFAULT_BINDER_DELEGATE, targetPackagesConsumer);
+    }
 
-        int displayFlags = DisplayManager.VIRTUAL_DISPLAY_FLAG_TRUSTED
-                | DisplayManager.VIRTUAL_DISPLAY_FLAG_STEAL_TOP_FOCUS_DISABLED;
-        if (mParams.isDisplayAlwaysUnlocked()) {
-            displayFlags |= DisplayManager.VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED;
+    @VisibleForTesting
+    ComputerControlSessionImpl(Context context, DisplayManagerGlobal displayManagerGlobal,
+            ComputerControlAllowlistController allowlistController,
+            ViewConfiguration viewConfiguration, long globalSessionTimeoutDurationMs,
+            Supplier<SurfaceControl.Transaction> transactionSupplier,
+            ComputerControlSessionRequest request,
+            ComputerControlSessionProcessor.VirtualDeviceFactory virtualDeviceFactory,
+            ComputerControlPendingIntentFactory pendingIntentFactory,
+            Consumer<ComputerControlSessionImpl> onClosedListener, Executor fgThreadExecutor,
+            @Nullable String referenceDisplayAddress, ScheduledExecutorService scheduler,
+            @NonNull BinderDelegate binderDelegate,
+            @NonNull BiConsumer<ComputerControlSessionImpl, ArraySet<String>>
+                    targetPackagesConsumer) {
+        Trace.asyncTraceForTrackBegin(mTraceTrack, "Session", TRACE_COOKIE_SESSION);
+        mBinderDelegate = binderDelegate;
+        mFgThreadExecutor = fgThreadExecutor;
+        mViewConfiguration = viewConfiguration;
+        mTransactionSupplier = transactionSupplier;
+        mAllowlistController = allowlistController;
+        PermissionManagerServiceInterface permissionManager = LocalServices.getService(
+                PermissionManagerServiceInterface.class);
+        mRequest = request;
+        mPendingIntentFactory = pendingIntentFactory;
+        mPreviewIntent = request.params().getPreviewIntent();
+        mReferenceDisplayAddress = referenceDisplayAddress;
+        mScheduler = scheduler;
+        mLifecycle = new SessionLifecycle(mScheduler, mStateTransitions);
+
+        mTargetPackagesConsumer = (targetPackages) ->
+                targetPackagesConsumer.accept(this, targetPackages);
+
+        mIsTestSession = isTestAgent(request.ownerUid(),
+                request.ownerPackageName(), request.ownerPackageManager(), permissionManager);
+
+        mOnClosedListener = onClosedListener;
+        mAutofillManagerInternal = LocalServices.getService(AutofillManagerInternal.class);
+        mWindowManagerInternal = LocalServices.getService(WindowManagerInternal.class);
+        mInputMethodManagerInternal = LocalServices.getService(
+                InputMethodManagerInternal.class);
+        mUserManagerInternal = LocalServices.getService(UserManagerInternal.class);
+        mActivityTaskManagerInternal = LocalServices.getService(
+                ActivityTaskManagerInternal.class);
+        mInputManagerInternal = LocalServices.getService(InputManagerInternal.class);
+        mDisplayManagerGlobal = displayManagerGlobal;
+        mActivityTaskManager = context.getSystemService(ActivityTaskManager.class);
+        mStatsController = new ComputerControlStatsController(
+                context.getPackageManager(), request.attributionSource(), request.params());
+        if (android.app.appfunctions.flags.Flags.enableAppInteractionApi()) {
+            mAppInteractionService = LocalServices.getService(AppInteractionService.class);
+        } else {
+            mAppInteractionService = null;
         }
 
-        // This is used as a death detection token to release the display upon app death. We're in
-        // the system process, so this won't happen, but this is OK because we already do death
-        // detection in the virtual device based on the app token and closing it will also release
-        // the display.
-        // The same applies to the input devices. We can't reuse the app token there because it's
-        // used as a map key for the virtual input devices.
-        IVirtualDisplayCallback virtualDisplayCallback =
-                new DisplayManagerGlobal.VirtualDisplayCallback(null, null);
+        // TODO(b/469400179): Consider using the display from the app's context instead.
+        mMainDisplayId = mUserManagerInternal.getMainDisplayAssignedToUser(request.ownerUserId());
 
-        VirtualDisplayConfig virtualDisplayConfig = new VirtualDisplayConfig.Builder(
-                mParams.getName() + "-display", mParams.getDisplayWidthPx(),
-                mParams.getDisplayHeightPx(), mParams.getDisplayDpi())
-                .setSurface(mParams.getDisplaySurface())
-                .setFlags(displayFlags)
-                .build();
+        // This assumes that {@link ComputerControlSessionParams#getTargetPackageNames()}
+        // never contains any packageNames that the session owner should never be able to
+        // launch. This is validated in {@link ComputerControlSessionProcessor} prior to
+        // creating the session.
+        mAllowlistedPackages.addAll(request.params().getTargetPackageNames());
 
+        final VirtualDeviceParams.Builder virtualDeviceParamsBuilder =
+                new VirtualDeviceParams.Builder()
+                        .setName(getName())
+                        .setLocalDeviceOnly(true)
+                        .setDevicePolicy(POLICY_TYPE_BLOCKED_ACTIVITY, DEVICE_POLICY_CUSTOM)
+                        .setDevicePolicy(POLICY_TYPE_DEFAULT_DEVICE_CAMERA_ACCESS,
+                                DEVICE_POLICY_CUSTOM)
+                        .setDevicePolicy(POLICY_TYPE_AUDIO, DEVICE_POLICY_CUSTOM)
+                        .setScreenOffTimeout(SCREEN_OFF_TIMEOUT);
+        final VirtualDeviceParams virtualDeviceParams = virtualDeviceParamsBuilder.build();
+
+        final VirtualDisplayConfig virtualDisplayConfig = createSessionDisplayConfig(
+                UUID.randomUUID().toString(), getTargetDisplayInfo());
+        final int displayWidth = virtualDisplayConfig.getWidth();
+        final int displayHeight = virtualDisplayConfig.getHeight();
+
+        VirtualDevice virtualDevice = null;
         try {
-            mVirtualDevice = virtualDeviceFactory.createVirtualDevice(mAppToken, attributionSource,
-                    virtualDeviceParams, new ComputerControlActivityListener());
-            mVirtualDevice.addActivityPolicyExemption(permissionController);
+            virtualDevice = virtualDeviceFactory.createVirtualDevice(
+                    request.appToken(), request.attributionSource(), virtualDeviceParams);
+            mVirtualDevice = virtualDevice;
+            mVirtualDeviceId = mVirtualDevice.getDeviceId();
+            mVirtualDevice.addActivityListener(mScheduler, new ComputerControlActivityListener());
 
-            // Create the display with a clean identity so it can be trusted.
-            mVirtualDisplayId = Binder.withCleanCallingIdentity(() -> {
-                int displayId = mVirtualDevice.createVirtualDisplay(virtualDisplayConfig,
-                        virtualDisplayCallback);
-                windowManagerInternal.setAnimationsDisabledForDisplay(displayId,
-                        true /* disabled */);
-                return displayId;
-            });
+            // Create the display with a clean identity so it can be trusted. The virtual display's
+            // token must not be leaked to the client.
+            mVirtualDisplay = mVirtualDevice.createVirtualDisplay(
+                    virtualDisplayConfig, mScheduler, new VirtualDisplay.Callback() {
+                        @Override
+                        public void onPaused() {
+                            if (mPowerSync != null) mPowerSync.notifyDisplayState(false);
+                        }
+
+                        @Override
+                        public void onResumed() {
+                            if (mPowerSync != null) mPowerSync.notifyDisplayState(true);
+                        }
+
+                        @Override
+                        public void onStopped() {
+                            if (mPowerSync != null) mPowerSync.notifyDisplayState(false);
+                        }
+                    });
+            mVirtualDisplayId = mVirtualDisplay.getDisplay().getDisplayId();
+            mDisplayUiContext = context.createDisplayContext(mVirtualDisplay.getDisplay());
+            mWindowManagerInternal.setAnimationsDisabledForDisplay(mVirtualDisplayId, true);
+            mWindowManagerInternal.enablePowerOptimizations(mVirtualDisplayId, /* enable = */ true);
+            mWindowManagerInternal.enableClientRenderingLimitationsOnDisplay(
+                    mVirtualDisplayId, /* enable = */true);
+            mWindowManagerInternal.setCanStealTopFocusForDisplay(
+                    mVirtualDisplayId, /* canStealTopFocus= */ false);
+
+            PowerManager powerManager = context.getSystemService(PowerManager.class);
+            PowerManager.WakeLock wakeLock = powerManager.newWakeLock(
+                    PowerManager.FULL_WAKE_LOCK | PowerManager.ON_AFTER_RELEASE
+                            | PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                    TAG + ":powerSynchronizer", mVirtualDisplayId);
+            mPowerSync = new ComputerControlPowerSynchronizer(wakeLock, mPowerSyncCallback,
+                    mScheduler);
 
             mVirtualDevice.setDisplayImePolicy(
                     mVirtualDisplayId, WindowManager.DISPLAY_IME_POLICY_HIDE);
 
-            String dpadName = mParams.getName() + "-dpad";
-            VirtualDpadConfig virtualDpadConfig =
+            final String inputDeviceNamePrefix =
+                    createInputDeviceNamePrefix(request.ownerPackageName());
+
+            final String dpadName = inputDeviceNamePrefix + "-dpad";
+            final VirtualDpadConfig virtualDpadConfig =
                     new VirtualDpadConfig.Builder()
                             .setAssociatedDisplayId(mVirtualDisplayId)
                             .setInputDeviceName(dpadName)
+                            .setVendorId(VENDOR_ID)
+                            .setProductId(PRODUCT_ID_DPAD)
                             .build();
-            mVirtualDpad = mVirtualDevice.createVirtualDpad(
-                    virtualDpadConfig, new Binder(dpadName));
+            mVirtualDpad = mVirtualDevice.createVirtualDpad(virtualDpadConfig);
 
-            String keyboardName = mParams.getName()  + "-keyboard";
-            VirtualKeyboardConfig virtualKeyboardConfig =
-                    new VirtualKeyboardConfig.Builder()
-                            .setAssociatedDisplayId(mVirtualDisplayId)
-                            .setInputDeviceName(keyboardName)
-                            .build();
-            mVirtualKeyboard = mVirtualDevice.createVirtualKeyboard(
-                    virtualKeyboardConfig, new Binder(keyboardName));
-
-            String touchscreenName = mParams.getName() + "-touchscreen";
-            VirtualTouchscreenConfig virtualTouchscreenConfig =
-                    new VirtualTouchscreenConfig.Builder(
-                            mParams.getDisplayWidthPx(), mParams.getDisplayHeightPx())
+            final String touchscreenName = inputDeviceNamePrefix + "-tscr";
+            final VirtualTouchscreenConfig virtualTouchscreenConfig =
+                    new VirtualTouchscreenConfig.Builder(displayWidth, displayHeight)
                             .setAssociatedDisplayId(mVirtualDisplayId)
                             .setInputDeviceName(touchscreenName)
+                            .setVendorId(VENDOR_ID)
+                            .setProductId(PRODUCT_ID_TOUCHSCREEN)
                             .build();
-            mVirtualTouchscreen = mVirtualDevice.createVirtualTouchscreen(
-                    virtualTouchscreenConfig, new Binder(touchscreenName));
+            mVirtualTouchscreen = mVirtualDevice.createVirtualTouchscreen(virtualTouchscreenConfig);
 
-            mAppToken.linkToDeath(this, 0);
+            // Take control of the audio streams
+            VirtualAudioDevice virtualAudioDevice = mVirtualDevice.createVirtualAudioDevice(
+                    mVirtualDisplay, null, null);
+            mAudioInjector = new ComputerControlAudioInjector(virtualAudioDevice);
+            mAudioInjector.startAudioInjection();
+            mAudioCapture = new ComputerControlAudioCapture(virtualAudioDevice);
+            mAudioCapture.startAudioCapture();
+
+            request.appToken().linkToDeath(this, 0);
+            mSessionTimeoutTimer = new PausableTimer(mScheduler, globalSessionTimeoutDurationMs,
+                    () -> close(CLOSE_REASON_SESSION_TIMED_OUT));
         } catch (RemoteException e) {
+            if (virtualDevice != null) {
+                virtualDevice.close();
+            }
             throw e.rethrowFromSystemServer();
+        }
+
+        postSessionNotification();
+        mTargetPackagesConsumer.accept(new ArraySet<>(mAllowlistedPackages));
+
+        mOwnerAppOpsManager = request.ownerContext().getSystemService(AppOpsManager.class);
+        mOwnerAppOpsManager.startWatchingMode(AppOpsManager.OP_COMPUTER_CONTROL,
+                request.ownerPackageName(), this);
+    }
+
+    private boolean isUserDisplay() {
+        // The agent never operates on the physical default display
+        if (mVirtualDisplayId == Display.DEFAULT_DISPLAY) {
+            return true;
+        }
+        // Check the Main display for this user
+        // This handles MUMD and foldable states where display 0 might not be the primary one.
+        if (mVirtualDisplayId == mMainDisplayId) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private DisplayInfo getTargetDisplayInfo() {
+        if (TextUtils.isEmpty(mReferenceDisplayAddress)) {
+            Slog.i(TAG, "No configured reference display, using main display " + mMainDisplayId
+                    + " for Computer Control virtual display dimensions");
+            return mDisplayManagerGlobal.getDisplayInfo(mMainDisplayId);
+        }
+        long configAddress = Long.parseLong(mReferenceDisplayAddress);
+        int[] displayIds = mDisplayManagerGlobal.getDisplayIds(/* includeDisabled= */ true);
+        for (int i = 0; i < displayIds.length; i++) {
+            DisplayInfo info = mDisplayManagerGlobal.getDisplayInfo(displayIds[i]);
+            if (info != null && info.address != null) {
+                long physicalId = info.address.getPhysicalDisplayId();
+                if (physicalId == configAddress) {
+                    Slog.i(TAG,
+                            "Using configured reference display " + displayIds[i]
+                                    + " (physical address: " + mReferenceDisplayAddress
+                                    + ") for Computer Control virtual display dimensions");
+                    return info;
+                }
+            }
+        }
+        return mDisplayManagerGlobal.getDisplayInfo(mMainDisplayId);
+    }
+
+    private void setAutofillRestriction(boolean restricted) {
+        if (mAutofillManagerInternal != null && !isUserDisplay()) {
+            mAutofillManagerInternal.onDisplayRestrictionChanged(mVirtualDisplayId, restricted);
         }
     }
 
-    @Override
-    public int getVirtualDisplayId() {
+    /**
+     * Create the session's display to have the same size and density as that of the
+     * {@code refDisplayInfo} when it is in its natural orientation.
+     */
+    private static VirtualDisplayConfig createSessionDisplayConfig(String name,
+            DisplayInfo refDisplayInfo) {
+        final int displayFlags = DisplayManager.VIRTUAL_DISPLAY_FLAG_TRUSTED
+                | DisplayManager.VIRTUAL_DISPLAY_FLAG_ALWAYS_UNLOCKED;
+
+        final int displayWidth;
+        final int displayHeight;
+        if (refDisplayInfo.rotation == Surface.ROTATION_90
+                || refDisplayInfo.rotation == Surface.ROTATION_270) {
+            displayWidth = refDisplayInfo.logicalHeight;
+            displayHeight = refDisplayInfo.logicalWidth;
+        } else {
+            displayWidth = refDisplayInfo.logicalWidth;
+            displayHeight = refDisplayInfo.logicalHeight;
+        }
+
+        return new VirtualDisplayConfig.Builder(
+                name, displayWidth, displayHeight,
+                refDisplayInfo.logicalDensityDpi)
+                .setFlags(displayFlags)
+                .setIgnoreActivitySizeRestrictions(true)
+                .build();
+    }
+
+    int getVirtualDisplayId() {
         return mVirtualDisplayId;
     }
 
-    @Override
-    public void sendTouchEvent(@NonNull VirtualTouchEvent event) throws RemoteException {
-        mVirtualTouchscreen.sendTouchEvent(Objects.requireNonNull(event));
+    int getDeviceId() {
+        return mVirtualDeviceId;
+    }
+
+    @Nullable
+    PendingIntent getPreviewIntent() {
+        return mPreviewIntent;
+    }
+
+    /** Adds a consumer that should be notified for state changes. */
+    public void addLifecycleStateConsumer(@NonNull Consumer<LifecycleState> stateConsumer) {
+        mLifecycle.addStateConsumer(stateConsumer);
+    }
+
+    @NonNull
+    String getName() {
+        return mRequest.name();
+    }
+
+    @NonNull
+    String getOwnerPackageName() {
+        return mRequest.ownerPackageName();
+    }
+
+    int getOwnerUid() {
+        return mRequest.ownerUid();
+    }
+
+    boolean isAutomatingPackage(@NonNull String packageName) {
+        synchronized (mAllowlistedPackages) {
+            return mAllowlistedPackages.contains(packageName);
+        }
+    }
+
+    @Nullable
+    NotificationInfo getNotificationInfo() {
+        synchronized (mNotificationLock) {
+            return mNotificationInfo;
+        }
+    }
+
+    @NonNull
+    Set<String> getAllowlistedPackages() {
+        synchronized (mAllowlistedPackages) {
+            return new ArraySet<>(mAllowlistedPackages);
+        }
+    }
+
+    @Nullable
+    ComputerControlSessionParams.NotificationParams getNotificationParams() {
+        return mRequest.params().getNotificationParams();
+    }
+
+    int getOwnerUserId() {
+        return mRequest.ownerUserId();
+    }
+
+    @NonNull
+    PackageManager getPackageManager() {
+        return mRequest.ownerPackageManager();
+    }
+
+    @Nullable
+    KeyguardManager getKeyguardManager() {
+        return mRequest.ownerContext().getSystemService(KeyguardManager.class);
+    }
+
+    boolean isTestSession() {
+        return mIsTestSession;
+    }
+
+    void monitor() {
+        synchronized (mAllowlistedPackages) { /* no-op */ }
+        synchronized (mScreenshotAllowedTaskIds) { /* no-op */ }
+        synchronized (mNotificationLock) { /* no-op */ }
+        synchronized (mWindowDrawLock) { /* no-op */ }
+        synchronized (mInputInteractionLock) { /* no-op */ }
+        synchronized (mInteractiveMirrors) {
+            for (int i = 0; i < mInteractiveMirrors.size(); i++) {
+                mInteractiveMirrors.get(i).monitor();
+            }
+        }
+        mLifecycle.monitor();
+        mStatsController.monitor();
+        mSessionTimeoutTimer.monitor();
     }
 
     @Override
-    public void sendKeyEvent(@NonNull VirtualKeyEvent event) throws RemoteException {
-        if (VirtualDpad.isKeyCodeSupported(Objects.requireNonNull(event).getKeyCode())) {
-            mVirtualDpad.sendKeyEvent(event);
-        } else {
-            mVirtualKeyboard.sendKeyEvent(event);
+    public void initialize(IComputerControlLifecycleCallback callback, Surface clientSurface) {
+        if (mClientSurface != null) {
+            throw new IllegalStateException("Client surface is already initialized");
         }
+        mClientSurface = clientSurface;
+        mVirtualDisplay.setSurface(mClientSurface);
+
+        mLifecycle.initializeWithRemoteCallback(callback);
+    }
+
+    @Override
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    public void launchApplication(@NonNull String packageName, @Nullable String className)
+            throws RemoteException {
+        final Intent intent = getLaunchIntent(packageName, className);
+        if (intent == null) {
+            throw new IllegalArgumentException(
+                    "Could not find launcher activity for " + packageName);
+        }
+
+        launchApplicationWithIntent(intent, /* options */ null, packageName);
+    }
+
+    @Override
+    @SuppressLint("AndroidFrameworkRequiresPermission")
+    public void startActivity(@NonNull Intent intent, @Nullable Bundle options)
+            throws RemoteException {
+        if (!android.companion.virtualdevice.flags.Flags
+                .fixComputerControlStartActivityIdentity()) {
+            throw new UnsupportedOperationException("startActivity is not supported");
+        }
+        // The supplied intent has to be an explicit intent
+        String packageName = intent.getComponent() != null
+                ? intent.getComponent().getPackageName() : intent.getPackage();
+        if (packageName == null) {
+            throw new IllegalArgumentException("Intent must have a package name or component set");
+        }
+
+        Intent launchIntent = getLaunchIntent(intent);
+        if (launchIntent == null) {
+            throw new IllegalArgumentException(
+                    "Could not find launcher activity for " + packageName);
+        }
+        launchApplicationWithIntent(launchIntent, options, packageName);
+    }
+
+    @Override
+    public void handOverApplications() {
+        mBinderDelegate.withCleanCallingIdentity(
+                () -> moveAllTasks(mVirtualDisplayId, mMainDisplayId));
+        close(CLOSE_REASON_CALLER_INITIATED);
     }
 
     @Override
     @Nullable
-    public IInteractiveMirrorDisplay createInteractiveMirrorDisplay(
-            int width, int height, @NonNull Surface surface) throws RemoteException {
-        Objects.requireNonNull(surface);
-        Display display = DisplayManagerGlobal.getInstance().getRealDisplay(mVirtualDisplayId);
-        if (display == null) {
-            // The display we're trying to mirror is gone; likely the session is already closed.
+    public ICancellationSignal tap(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
+            IInteractionResultReceiver receiver) throws RemoteException {
+        if (shouldDisallowInteractions("tap")) {
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
             return null;
         }
-        DisplayInfo displayInfo = new DisplayInfo();
-        display.getDisplayInfo(displayInfo);
-        String name =
-                mParams.getName() + "-display-mirror-" + mMirrorDisplayCounter.getAndIncrement();
-        VirtualDisplayConfig virtualDisplayConfig =
-                new VirtualDisplayConfig.Builder(name, width, height, displayInfo.logicalDensityDpi)
-                        .setSurface(surface)
-                        .setDisplayIdToMirror(mVirtualDisplayId)
-                        .setFlags(DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR)
-                        .build();
-        return new InteractiveMirrorDisplayImpl(virtualDisplayConfig, mVirtualDevice);
+        mStatsController.onTap();
+        return performAsyncInteraction(receiver, result -> () -> {
+            mVirtualTouchscreen.sendTouchEvent(
+                    createTouchEvent(x, y, VirtualTouchEvent.ACTION_DOWN));
+            mVirtualTouchscreen.sendTouchEvent(
+                    createTouchEvent(x, y, VirtualTouchEvent.ACTION_UP));
+            result.send(IInteractionResultReceiver.Result.SUCCESS);
+        });
+    }
+
+    @Override
+    @Nullable
+    public ICancellationSignal swipe(
+            @IntRange(from = 0) int fromX, @IntRange(from = 0) int fromY,
+            @IntRange(from = 0) int toX, @IntRange(from = 0) int toY,
+            IInteractionResultReceiver receiver) throws RemoteException {
+        if (shouldDisallowInteractions("swipe")) {
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return null;
+        }
+        mStatsController.onSwipe();
+        return performAsyncInteraction(receiver, result ->
+                createSwipeInteraction(result, fromX, fromY, toX, toY, SWIPE_STEPS));
+    }
+
+    @Override
+    @Nullable
+    public ICancellationSignal longPress(@IntRange(from = 0) int x, @IntRange(from = 0) int y,
+            IInteractionResultReceiver receiver) throws RemoteException {
+        if (shouldDisallowInteractions("longPress")) {
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return null;
+        }
+        int longPressStepCount =
+                (int) Math.ceil(
+                        (double) mViewConfiguration.getLongPressTimeoutMillis()
+                                * LONG_PRESS_TIMEOUT_MULTIPLIER / TOUCH_EVENT_DELAY_MS);
+        mStatsController.onLongPress();
+        return performAsyncInteraction(receiver, result ->
+                createSwipeInteraction(result, x, y, x, y, longPressStepCount));
+    }
+
+    @Override
+    @Nullable
+    public ICancellationSignal performAction(@ComputerControlSession.Action int actionCode,
+            IInteractionResultReceiver receiver) throws RemoteException {
+        if (shouldDisallowInteractions("performAction")) {
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return null;
+        }
+        mStatsController.onPerformAction(actionCode);
+        return performAsyncInteraction(receiver, result -> () -> {
+            if (actionCode == ComputerControlSession.ACTION_GO_BACK) {
+                mVirtualDpad.sendKeyEvent(
+                        createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_DOWN));
+                mVirtualDpad.sendKeyEvent(
+                        createKeyEvent(KeyEvent.KEYCODE_BACK, VirtualKeyEvent.ACTION_UP));
+                result.send(IInteractionResultReceiver.Result.SUCCESS);
+            } else {
+                Slog.e(TAG, "Invalid action code for performAction: " + actionCode);
+                result.send(IInteractionResultReceiver.Result.FAILED);
+            }
+        });
+    }
+
+    @Override
+    @Nullable
+    public IInteractiveMirror createInteractiveMirror(
+            IResultReceiver a11yEmbeddedConnectionReceiver, SurfaceControl outMirrorSurface) {
+        final var mirror = createInteractiveMirrorImpl(a11yEmbeddedConnectionReceiver);
+        if (mirror == null) {
+            return null;
+        }
+        final boolean foregroundMirroringStarted;
+        synchronized (mInteractiveMirrors) {
+            foregroundMirroringStarted = mInteractiveMirrors.isEmpty();
+            mInteractiveMirrors.add(mirror);
+            if (foregroundMirroringStarted) {
+                if (mInteractiveMirrorInteractionHandle != null) {
+                    throw new IllegalStateException(
+                            "Interaction handle already held when entering foreground mirroring");
+                }
+                mInteractiveMirrorInteractionHandle = mPowerSync.obtainInteractionHandle();
+                // Automation is no longer running in the background. Show touches.
+                mInputManagerInternal.setForceShowTouchesOnDisplay(mVirtualDisplayId,
+                        true /* enabled */);
+                // Automation is happening in the foreground, so enable rendering.
+                mWindowManagerInternal.enableClientRenderingLimitationsOnDisplay(
+                        mVirtualDisplayId, /* enable = */false);
+                mWindowManagerInternal.enablePowerOptimizations(
+                        mVirtualDisplayId, /* enable = */false);
+                mWindowManagerInternal.requestHardwareRendererOutputEnabled(mVirtualDisplayId,
+                        0 /* timeoutMs */, (success) -> {
+                        }, mScheduler);
+            }
+        }
+        outMirrorSurface.copyFrom(mirror.getMirrorLeash(),
+                "ComputerControlSessionImpl#createInteractiveMirrorDisplay");
+        if (foregroundMirroringStarted) {
+            mStatsController.onMirroringStarted();
+        }
+        mStatsController.onMirrorViewCreated();
+        return mirror;
+    }
+
+    @Override
+    public void onOpChanged(String op, String packageName) {}
+
+    @Override
+    public void onOpChanged(@NonNull String op, @NonNull String packageName, int userId) {
+        if (!AppOpsManager.OPSTR_COMPUTER_CONTROL.equals(op)
+                || !Objects.equals(packageName, mRequest.ownerPackageName())
+                || userId != mRequest.ownerUserId()) {
+            return;
+        }
+
+        try {
+            final int uid =
+                    mRequest.ownerPackageManager().getPackageUidAsUser(packageName, userId);
+            final int mode = mOwnerAppOpsManager.checkOpNoThrow(op, uid, packageName);
+            Slog.i(TAG, "onOpChanged: Found new mode " + mode + " for package " + packageName
+                    + " for user id " + userId);
+            if (mode == AppOpsManager.MODE_IGNORED) {
+                close(CLOSE_REASON_USER_INITIATED);
+            }
+        } catch (PackageManager.NameNotFoundException e) {
+            Slog.e(TAG, "onOpChanged: Failed to get uid for package " + packageName
+                    + " for user id " + userId);
+        }
+    }
+
+    private void launchApplicationWithIntent(@NonNull Intent launchIntent,
+            @Nullable Bundle options, @NonNull String packageName) {
+        synchronized (mAllowlistedPackages) {
+            if (!mAllowlistedPackages.contains(packageName)) {
+                throw new IllegalArgumentException(
+                        "Trying to launch "
+                                + packageName
+                                + " which is not a target package for the current session");
+            }
+        }
+
+        // TODO(b/444600407): Remove this once the consent model is per-target app. While the
+        // consent is general, the caller can extend the list of target packages dynamically.
+        if (!isSessionActive()) {
+            Slog.e(TAG, "Cannot launch application: Agent interaction is not available");
+            return;
+        }
+        cancelOngoingInputInteraction();
+        // If we block input and screenshots in the blocked state, we simply allow all
+        // activities to launch. We detect blocked state automatically when an activity
+        // launch request comes in for a package that's not allowed to launch.
+        Bundle finalOptions = options != null ? options : new Bundle();
+        ActivityOptions activityOptions = ActivityOptions.fromBundle(finalOptions);
+        if (activityOptions == null) {
+            activityOptions = ActivityOptions.makeBasic();
+        }
+        activityOptions.setLaunchDisplayId(mVirtualDisplayId);
+        finalOptions = activityOptions.toBundle();
+
+        final Bundle startActivityOptions = finalOptions;
+        if (android.companion.virtualdevice.flags.Flags.fixComputerControlStartActivityIdentity()) {
+            mActivityTaskManagerInternal.startActivityAsUser(
+                    mRequest.appThread(), mRequest.ownerPackageName(),
+                    mRequest.attributionSource().getAttributionTag(), launchIntent, null,
+                    Intent.FLAG_ACTIVITY_NEW_TASK, startActivityOptions, mRequest.ownerUserId());
+        } else {
+            mBinderDelegate.withCleanCallingIdentity(() -> {
+                mActivityTaskManagerInternal.startActivityAsUser(
+                        mRequest.appThread(), mRequest.ownerPackageName(),
+                        mRequest.attributionSource().getAttributionTag(), launchIntent, null,
+                        Intent.FLAG_ACTIVITY_NEW_TASK, startActivityOptions,
+                        mRequest.ownerUserId());
+            });
+        }
+        mStatsController.onApplicationLaunched(packageName);
+    }
+
+    @Nullable
+    private InteractiveMirrorImpl createInteractiveMirrorImpl(
+            IResultReceiver a11yEmbeddedConnectionReceiver) {
+        final var mirror =
+                mWindowManagerInternal.createMirrorForDisplayContent(mVirtualDisplayId);
+        if (mirror == null) {
+            Slog.w(TAG, "Failed to create DisplayMirror from WM for display: " + mVirtualDisplayId);
+            return null;
+        }
+        return new InteractiveMirrorImpl(mirror, a11yEmbeddedConnectionReceiver,
+                mTransactionSupplier, mDisplayManagerGlobal.getDisplayInfo(mVirtualDisplayId),
+                mInputManagerInternal, isMirrorInteractionAllowed(), mInteractiveMirrorCallback);
+    }
+
+    private void removeInteractiveMirror(InteractiveMirrorImpl interactiveMirror) {
+        final boolean foregroundMirroringStopped;
+        synchronized (mInteractiveMirrors) {
+            if (!mInteractiveMirrors.remove(interactiveMirror)) {
+                return;
+            }
+            foregroundMirroringStopped = mInteractiveMirrors.isEmpty();
+            if (foregroundMirroringStopped) {
+                try (InteractionHandle handle = mInteractiveMirrorInteractionHandle) {
+                    Objects.requireNonNull(handle,
+                            "Interaction handle not held when exiting foreground mirroring");
+                    mInteractiveMirrorInteractionHandle = null;
+                    // Automation is fully running in the background. No need to show touches.
+                    mInputManagerInternal.setForceShowTouchesOnDisplay(mVirtualDisplayId,
+                            false /* enabled */);
+                    // Disable rendering during background automation, where windows will only draw
+                    // when the client requests a screenshot.
+                    mWindowManagerInternal.enableClientRenderingLimitationsOnDisplay(
+                            mVirtualDisplayId, /* enable = */true);
+                    mWindowManagerInternal.enablePowerOptimizations(
+                            mVirtualDisplayId, /* enable = */true);
+                    synchronized (mWindowDrawLock) {
+                        if (!mIsWaitingForWindowDraw) {
+                            mWindowManagerInternal.requestHardwareRendererOutputDisabled(
+                                    mVirtualDisplayId);
+                        }
+                    }
+                }
+            }
+        }
+        try (var transaction = mTransactionSupplier.get()) {
+            interactiveMirror.closeWithTransaction(transaction);
+            transaction.apply();
+        }
+        updateInsets();
+        if (foregroundMirroringStopped) {
+            mStatsController.onMirroringStopped();
+        }
+    }
+
+    private void removeAllInteractiveMirrorsOnSessionClose() {
+        synchronized (mInteractiveMirrors) {
+            if (mInteractiveMirrors.isEmpty()) {
+                return;
+            }
+            try (var transaction = mTransactionSupplier.get()) {
+                for (int i = 0; i < mInteractiveMirrors.size(); i++) {
+                    mInteractiveMirrors.get(i).closeWithTransaction(transaction);
+                }
+                transaction.apply();
+            }
+            mInteractiveMirrors.clear();
+
+            // Automation is fully running in the background. No need to show touches.
+            mInputManagerInternal.setForceShowTouchesOnDisplay(mVirtualDisplayId,
+                    false /* enabled */);
+        }
+    }
+
+    private void updateMirrorInteractivity() {
+        try (var transaction = mTransactionSupplier.get()) {
+            synchronized (mInteractiveMirrors) {
+                for (int i = 0; i < mInteractiveMirrors.size(); i++) {
+                    mInteractiveMirrors.get(i).updateInteractivity(isMirrorInteractionAllowed(),
+                            transaction);
+                }
+            }
+            transaction.apply();
+        }
+    }
+
+    // Policy method for when any mirror is allowed to be interacted with by the user. The user
+    // currently must only interact when the client is blocked, to avoid interfering with client
+    // interactions.
+    private boolean isMirrorInteractionAllowed() {
+        return mLifecycle.getCurrentState() instanceof LifecycleState.Blocked;
+    }
+
+    /**
+     * Returns {@code true} if the agent is actively automating the session.
+     * This is the basis for various policies, such as whether autofill or
+     * camera, audio etc. is enabled for a session.
+     */
+    public boolean isSessionActive() {
+        return mLifecycle.getCurrentState() instanceof LifecycleState.Active;
+    }
+
+    private void updateAudioState(boolean hasInteractiveMirrors) {
+        boolean shouldAllowPhysicalDeviceAudioPlayback =
+                mLifecycle.getCurrentState() instanceof LifecycleState.Blocked
+                        && hasInteractiveMirrors;
+
+        if (shouldAllowPhysicalDeviceAudioPlayback) {
+            mAudioCapture.stopAudioCapture();
+            mAudioInjector.stopAudioInjection();
+        } else {
+            mAudioCapture.startAudioCapture();
+            mAudioInjector.startAudioInjection();
+        }
+    }
+
+    @GuardedBy("mInteractiveMirrors")
+    @Nullable
+    private InteractiveMirrorImpl getFirstMirrorThatIsInteractiveLocked() {
+        for (int i = 0; i < mInteractiveMirrors.size(); i++) {
+            var mirror = mInteractiveMirrors.get(i);
+            if (mirror.isInteractive()) {
+                return mirror;
+            }
+        }
+        return null;
+    }
+
+    @SuppressLint("WrongConstant")
+    @Override
+    @Nullable
+    public ICancellationSignal insertText(@NonNull String text, boolean replaceExisting,
+            boolean commit, IInteractionResultReceiver receiver) {
+        if (shouldDisallowInteractions("insertText")) {
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return null;
+        }
+
+        InputMethodManagerInternal.ComputerControlInputConnectionData data = getInputConnectionData(
+                mVirtualDisplayId);
+        if (data == null) {
+            Slog.e(TAG, "Unable to insert text: No input connection data found!");
+            deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+            return null;
+        }
+        final IRemoteComputerControlInputConnection ic = data.inputConnection();
+        if (ic == null) {
+            Slog.e(TAG, "Unable to insert text: No input connection found!");
+            deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+            return null;
+        }
+        mStatsController.onInsertText();
+        return performAsyncInteraction(receiver, result ->
+                createInsertTextInteraction(result, ic, data.editorInfo(), text,
+                        replaceExisting, commit));
+    }
+
+    private AsyncInteraction createInsertTextInteraction(AsyncInteractionResultSender result,
+            IRemoteComputerControlInputConnection ic, EditorInfo editorInfo, String text,
+            boolean replaceExisting, boolean commit) {
+        return new AsyncInteraction() {
+
+            // Null indicates that the commit task is not scheduled or already completed.
+            private final AtomicReference<ScheduledFuture<?>> mCommitFuture =
+                    new AtomicReference<>();
+
+            @Override
+            public void run() {
+                // TODO(b/422134565): Implement client invoker logic to pass the correct session
+                // id when "client text view" invalidates input while view remains focused.
+                // Currently, if we set text using A11y nodes or the application sets text into
+                // the text field outside of input connection (while text view is focused), CC
+                // session will no longer be able to insert text until the text view restarts
+                // the input connection.
+                try {
+                    if (replaceExisting) {
+                        ic.replaceText(new InputConnectionCommandHeader(0), 0 /* start */,
+                                Integer.MAX_VALUE /* end */, text, 1 /* newCursorPosition */);
+                    } else {
+                        ic.commitText(new InputConnectionCommandHeader(0), text,
+                                1 /* newCursorPosition */);
+                    }
+
+                    if (!commit) {
+                        result.send(IInteractionResultReceiver.Result.SUCCESS);
+                        return;
+                    }
+
+                    mCommitFuture.set(
+                            mScheduler.schedule(this::performCommit, KEY_EVENT_DELAY_MS,
+                                     TimeUnit.MILLISECONDS));
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Unable to insert text through InputConnection", e);
+                    result.send(IInteractionResultReceiver.Result.FAILED);
+                }
+            }
+
+            // Use the saved editor info of the current client on CC display to perform the
+            // default editor action (if any). Otherwise fallback to pressing enter key.
+            // Introduced a delay for performing editor action/pressing enter key to let the
+            // text be committed to text field first. Some apps might be processing input
+            // connection actions differently causing race conditions between "insertion of
+            // text" and "committing the text" actions. Introducing a small delay (50 ms),
+            // would ensure things happen in order.
+            private void performCommit() {
+                ScheduledFuture<?> future = mCommitFuture.getAndSet(null);
+                if (future == null) {
+                    // Already cancelled or complete.
+                    return;
+                }
+
+                try {
+                    if (!performDefaultEditorAction(editorInfo, ic)) {
+                        Slog.w(TAG,
+                                "Unable to perform editor action to commit text: defaulting "
+                                        + "to pressing enter key");
+                        ic.sendKeyEvent(new InputConnectionCommandHeader(0),
+                                new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER));
+                        ic.sendKeyEvent(new InputConnectionCommandHeader(0),
+                                new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
+                    }
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Unable to commit text through InputConnection", e);
+                    result.send(IInteractionResultReceiver.Result.FAILED);
+                    return;
+                }
+                result.send(IInteractionResultReceiver.Result.SUCCESS);
+            }
+
+            @Override
+            public void cancel(boolean isRemoteCancelRequest) {
+                ScheduledFuture<?> future = mCommitFuture.getAndSet(null);
+                if (future == null) {
+                    // Already cancelled or complete.
+                    return;
+                }
+                future.cancel(false);
+                result.send(isRemoteCancelRequest
+                        ? IInteractionResultReceiver.Result.CANCELLED
+                        : IInteractionResultReceiver.Result.FAILED);
+            }
+        };
+    }
+
+    @Override
+    public void attachNotificationInfo(int notificationId, String notificationTag) {
+        if (mRequest.params().getTargetComputerControlVersion()
+                >= ComputerControlSessionParams.MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17) {
+            Slog.d(TAG, "Target computer control version is greater than or equal to v5, skipping"
+                        + " notification info attachment");
+            return;
+        }
+
+        synchronized (mNotificationLock) {
+            if (mNotificationInfo != null) {
+                throw new IllegalStateException("Notification info already set");
+            }
+            mNotificationInfo = new NotificationInfo(notificationId, notificationTag);
+        }
+    }
+
+    /** Notifies that the top focused display ID has changed. */
+    public void onTopFocusedDisplayChanged(int displayId) {
+        if (displayId == mVirtualDisplayId) {
+            mHasBecomeTopFocusedSinceLastActive.set(true);
+        }
+    }
+
+    @Override
+    public void setPreviewIntent(@Nullable PendingIntent previewIntent) {
+        if (mRequest.params().getTargetComputerControlVersion()
+                >= ComputerControlSessionParams.MIN_COMPUTER_CONTROL_VERSION_FOR_ANDROID_17
+                && previewIntent == null) {
+            throw new IllegalArgumentException("Preview intent must not be null");
+        }
+        mPreviewIntent = previewIntent;
+    }
+
+    @Override
+    public void requestScreenshot(IInteractionResultReceiver receiver) {
+        Objects.requireNonNull(receiver);
+        final LifecycleState state = mLifecycle.getCurrentState();
+        if (state instanceof LifecycleState.Closed) {
+            Slog.e(TAG, "Cannot request screenshot: Session is closed");
+            deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+            return;
+        }
+
+        if (state instanceof LifecycleState.Blocked && mHasBecomeTopFocusedSinceLastActive.get()) {
+            Slog.w(TAG, "Screenshot blocked: User has interacted with the session.");
+            deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+            return;
+        }
+
+        mPowerSync.ensureDisplayOn(null, (success) -> {
+            if (!success) {
+                deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+                return;
+            }
+
+            synchronized (mScreenshotAllowedTaskIds) {
+                if (mIsTopActivityScreenshotAllowed == null) {
+                    Slog.w(TAG, "Screenshot blocked: There is no top activity on the display.");
+                    deliverResult(receiver, IInteractionResultReceiver.Result.FAILED);
+                    return;
+                }
+                if (!mIsTopActivityScreenshotAllowed) {
+                    Slog.w(TAG,
+                            "Screenshot blocked: Top task not part of the initial automated set.");
+                    deliverResult(receiver, IInteractionResultReceiver.Result.NOT_PERMITTED);
+                    return;
+                }
+            }
+
+            requestScreenshotInternal((screenshotSuccess) -> {
+                deliverResult(receiver,
+                        screenshotSuccess
+                                ? IInteractionResultReceiver.Result.SUCCESS
+                                : IInteractionResultReceiver.Result.FAILED);
+            }, /* waitForClientResult= */true);
+        });
+    }
+
+    private void requestScreenshotInternal(@NonNull Consumer<Boolean> callback,
+            boolean waitForClientResult) {
+        synchronized (mWindowDrawLock) {
+            if (mIsWaitingForWindowDraw) {
+                Slog.w(TAG, "Cannot request screenshot: Window draw is already in progress");
+                callback.accept(false);
+                return;
+            }
+            if (mIsWaitingForScreenshotResult) {
+                Slog.w(TAG, "Cannot request screenshot: Awaiting result for previous request");
+                callback.accept(false);
+                return;
+            }
+            if (mScreenshotInteractionHandle != null) {
+                throw new IllegalStateException(
+                        "Screenshot interaction handle already held when requesting screenshot");
+            }
+
+            final boolean success = mWindowManagerInternal.requestHardwareRendererOutputEnabled(
+                    mVirtualDisplayId, WINDOW_DRAW_TIMEOUT_MS,
+                    (drawSuccess) -> onWindowsDrawnCallback(drawSuccess, callback), mScheduler);
+            if (!success) {
+                callback.accept(false);
+                return;
+            }
+            mIsWaitingForWindowDraw = true;
+            mIsWaitingForScreenshotResult = waitForClientResult;
+            mScreenshotInteractionHandle = mPowerSync.obtainInteractionHandle();
+            Trace.asyncTraceForTrackBegin(mTraceTrack, "isWaitingForWindowDraw",
+                    TRACE_COOKIE_WINDOW_DRAW);
+        }
+    }
+
+    @Override
+    public void notifyScreenshotResult() {
+        synchronized (mInteractiveMirrors) {
+            synchronized (mWindowDrawLock) {
+                if (!mIsWaitingForScreenshotResult) {
+                    return;
+                }
+                mIsWaitingForScreenshotResult = false;
+                trackWindowDrawFinishLocked();
+            }
+        }
+    }
+
+    /** Retrieves the Task ID for the top activity on a given display. */
+    private int getTopTaskId(int displayId) {
+        List<ActivityAssistInfo> topActivities =
+                mActivityTaskManagerInternal.getTopVisibleActivities(displayId);
+        if (topActivities != null && !topActivities.isEmpty()) {
+            return topActivities.get(0).getTaskId();
+        }
+        return -1;
+    }
+
+    @Nullable
+    private ActivityManager.RunningTaskInfo getRunningTaskInfo(int taskId) {
+        if (mActivityTaskManager != null) {
+            List<ActivityManager.RunningTaskInfo> tasks =
+                    mActivityTaskManager.getTasks(
+                            Integer.MAX_VALUE, /* filterOnlyVisibleRecents= */ false,
+                            /* keepIntentExtra= */ false, mVirtualDisplayId);
+            for (int i = 0; i < tasks.size(); i++) {
+                ActivityManager.RunningTaskInfo task = tasks.get(i);
+                if (task.taskId == taskId) {
+                    return task;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Checks whether screenshot capture is authorized for the top task in the virtual display.
+     *
+     * <p><b>Side Effect:</b> Calling this method queries active tasks and updates the internal
+     * task authorization state cache {@code mScreenshotAllowedTaskIds}.
+     */
+    @GuardedBy("mScreenshotAllowedTaskIds")
+    private boolean isTaskScreenshotAllowedLocked() {
+        int taskId = getTopTaskId(mVirtualDisplayId);
+        if (taskId == -1) {
+            Slog.w(TAG, "Failed to get top task ID in isTaskScreenshotAllowedLocked");
+            return false;
+        }
+
+        int index = mScreenshotAllowedTaskIds.indexOfKey(taskId);
+        if (index >= 0) {
+            return mScreenshotAllowedTaskIds.valueAt(index);
+        }
+
+        ActivityManager.RunningTaskInfo taskInfo = getRunningTaskInfo(taskId);
+        if (taskInfo == null || taskInfo.baseActivity == null) {
+            mScreenshotAllowedTaskIds.put(taskId, false);
+            return false;
+        }
+
+        boolean isBaseAllowed = isActivityLaunchAllowed(taskInfo.baseActivity,
+                mRequest.ownerUserId());
+        mScreenshotAllowedTaskIds.put(taskId, isBaseAllowed);
+        return isBaseAllowed;
+    }
+
+    private void onWindowsDrawnCallback(boolean success,
+            @NonNull Consumer<Boolean> callback) {
+        if (!success) {
+            Slog.w(TAG, "Timed out waiting for windows to be drawn!");
+        }
+        synchronized (mInteractiveMirrors) {
+            synchronized (mWindowDrawLock) {
+                mIsWaitingForWindowDraw = false;
+                trackWindowDrawFinishLocked();
+            }
+        }
+        callback.accept(success);
+    }
+
+    @GuardedBy({"mInteractiveMirrors", "mWindowDrawLock"})
+    private void trackWindowDrawFinishLocked() {
+        if (mIsWaitingForWindowDraw || mIsWaitingForScreenshotResult) {
+            return;
+        }
+        try (InteractionHandle handle = mScreenshotInteractionHandle) {
+            Objects.requireNonNull(handle,
+                    "Screenshot interaction handle is null for screenshot request");
+            mScreenshotInteractionHandle = null;
+
+            if (mInteractiveMirrors.isEmpty()) {
+                mWindowManagerInternal.requestHardwareRendererOutputDisabled(
+                        mVirtualDisplayId);
+            }
+            Trace.asyncTraceForTrackEnd(mTraceTrack, TRACE_COOKIE_WINDOW_DRAW);
+        }
+    }
+
+    @Override
+    public void notifyBlocked() {
+        mLifecycle.updateLifecycleState((config) -> {
+            config.mCallerInitiatedBlock = true;
+        });
+    }
+
+    @Override
+    public void notifySuspend() {
+        mLifecycle.updateLifecycleState((config) -> {
+            config.mCallerInitiatedSuspend = true;
+        });
+    }
+
+    @Override
+    public boolean requestResume() {
+        return mLifecycle.exitBlockedState();
+    }
+
+    @Override
+    public void addPackagesForAutomation(@NonNull List<String> packageNames,
+            @NonNull ITargetPackagesAdditionCallback callback) {
+        if (packageNames.isEmpty()) {
+            throw new IllegalArgumentException("Package list can't be empty");
+        }
+
+        ArraySet<String> packagesToRequest = new ArraySet<>();
+        synchronized (mAllowlistedPackages) {
+            for (int i = 0; i < packageNames.size(); i++) {
+                String packageName = packageNames.get(i);
+                if (!mAllowlistedPackages.contains(packageName)) {
+                    packagesToRequest.add(packageName);
+                }
+            }
+
+            if (packagesToRequest.isEmpty()) {
+                try {
+                    callback.onTargetPackagesAdditionSuccess();
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to notify target packages addition success", e);
+                }
+                return;
+            }
+
+            if (mAllowlistedPackages.size() + packagesToRequest.size()
+                    > ComputerControlSessionParams.MAX_TARGET_PACKAGES) {
+                throw new IllegalArgumentException(
+                        "Total number of target package names must not exceed "
+                                + ComputerControlSessionParams.MAX_TARGET_PACKAGES);
+            }
+        }
+
+        for (int i = 0; i < packagesToRequest.size(); i++) {
+            String packageName = packagesToRequest.valueAt(i);
+            if (!mAllowlistController.isPackageAutomatable(packageName, mIsTestSession,
+                    getOwnerPackageName(), getPackageManager(), getKeyguardManager())) {
+                Slog.e(TAG, "Cannot add package non-automatable " + packageName);
+                throw new IllegalArgumentException(
+                        "Invalid target package for ComputerControl: " + packageName);
+            }
+        }
+
+        if (mIsTestSession) {
+            addTargetPackages(packagesToRequest, callback);
+            return;
+        }
+
+        final ResultReceiver resultReceiver =
+                new ConsentResultReceiver(new ArrayList<>(packagesToRequest),
+                        callback).prepareForIpc();
+        try {
+            callback.onTargetPackagesAdditionPending(
+                    mPendingIntentFactory.createConsentPendingIntent(
+                            mRequest.ownerContext(), mRequest.ownerUid(), getOwnerPackageName(),
+                            new ArrayList<>(packagesToRequest), resultReceiver));
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to notify add packages pending", e);
+        }
     }
 
     @Override
     public void close() throws RemoteException {
-        mVirtualDevice.setDevicePolicy(POLICY_TYPE_RECENTS, DEVICE_POLICY_DEFAULT);
-        mVirtualDevice.close();
-        mAppToken.unlinkToDeath(this, 0);
-        mOnClosedListener.onClosed(asBinder());
+        close(CLOSE_REASON_CALLER_INITIATED);
+    }
+
+    void close(@ComputerControlSession.SessionCloseReason int closeReason) {
+        mLifecycle.updateLifecycleState((config) -> {
+            if (config.mClosed != null) {
+                return;
+            }
+            config.mClosed = new LifecycleState.Closed(closeReason);
+        });
     }
 
     @Override
@@ -225,29 +1615,641 @@ final class ComputerControlSessionImpl extends IComputerControlSession.Stub
         }
     }
 
-    private static class ComputerControlActivityListener
-            extends IVirtualDeviceActivityListener.Stub {
-        @Override
-        public void onTopActivityChanged(int displayId, ComponentName topActivity,
-                @UserIdInt int userId) {}
-
-        @Override
-        public void onDisplayEmpty(int displayId) {}
-
-        @Override
-        public void onActivityLaunchBlocked(int displayId, ComponentName componentName,
-                UserHandle user, IntentSender intentSender) {}
-
-        @Override
-        public void onSecureWindowShown(int displayId, ComponentName componentName,
-                UserHandle user) {}
-
-        @Override
-        public void onSecureWindowHidden(int displayId) {}
+    private void addTargetPackages(@NonNull Collection<String> packages,
+            @NonNull ITargetPackagesAdditionCallback callback) {
+        final ArraySet<String> targetPackages;
+        synchronized (mAllowlistedPackages) {
+            mAllowlistedPackages.addAll(packages);
+            targetPackages = new ArraySet<>(mAllowlistedPackages);
+        }
+        mTargetPackagesConsumer.accept(targetPackages);
+        try {
+            callback.onTargetPackagesAdditionSuccess();
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to notify target packages change success", e);
+        }
     }
 
-    /** Interface for listening for closing of sessions. */
-    interface OnClosedListener {
-        void onClosed(IBinder token);
+    private void releaseResources() {
+        cancelOngoingInputInteraction();
+        mSessionTimeoutTimer.close();
+        mPowerSync.close();
+        mAudioInjector.close();
+        mAudioCapture.close();
+        mVirtualDevice.close(); // closes also the VirtualAudioDevice
+        mRequest.appToken().unlinkToDeath(this, 0);
+        makeSessionNotificationCancellable();
+        removeAllInteractiveMirrorsOnSessionClose();
+        mOnClosedListener.accept(this);
+        mOwnerAppOpsManager.stopWatchingMode(this);
     }
+
+    private void postSessionNotification() {
+        ComputerControlSessionParams.NotificationParams notificationParams =
+                mRequest.params().getNotificationParams();
+        if (notificationParams != null) {
+            Notification notification = notificationParams.getNotification();
+            notification.flags |= FLAG_COMPUTER_CONTROL;
+            mRequest.ownerNotificationManager().notifyAsPackage(mRequest.ownerPackageName(),
+                    notificationParams.getNotificationTag(),
+                    notificationParams.getNotificationId(),
+                    notification);
+        }
+    }
+
+    private void makeSessionNotificationCancellable() {
+        ComputerControlSessionParams.NotificationParams notificationParams =
+                mRequest.params().getNotificationParams();
+        if (notificationParams != null) {
+            LocalServices.getService(NotificationManagerInternal.class)
+                    .removeComputerControlFlagFromNotification(mRequest.ownerPackageName(),
+                            notificationParams.getNotificationId(), mRequest.ownerUserId());
+        }
+    }
+
+    private AsyncInteraction createSwipeInteraction(AsyncInteractionResultSender result, int fromX,
+            int fromY, int toX, int toY, int stepCount) {
+        return new AsyncInteraction() {
+
+            @GuardedBy("this")
+            @Nullable
+            private ScheduledFuture<?> mSwipeFuture;
+            @GuardedBy("this")
+            private boolean mCompletedOrCancelled = false;
+
+            @Override
+            public void run() {
+                mVirtualTouchscreen.sendTouchEvent(
+                        createTouchEvent(fromX, fromY, VirtualTouchEvent.ACTION_DOWN));
+
+                performSwipeStepInternal(/* step= */0);
+            }
+
+            private void performSwipeStepInternal(int step) {
+                synchronized (this) {
+                    if (mCompletedOrCancelled) {
+                        // The swipe was already cancelled or completed.
+                        return;
+                    }
+
+                    final double fraction = ((double) step) / stepCount;
+                    // This makes the movement distance smaller towards the end.
+                    final double easedFraction = Math.sin(fraction * Math.PI / 2);
+                    final int currentX = (int) (fromX + (toX - fromX) * easedFraction);
+                    final int currentY = (int) (fromY + (toY - fromY) * easedFraction);
+                    final int nextStep = step + 1;
+
+                    mVirtualTouchscreen.sendTouchEvent(
+                            createTouchEvent(currentX, currentY, VirtualTouchEvent.ACTION_MOVE));
+
+                    if (nextStep > stepCount) {
+                        mVirtualTouchscreen.sendTouchEvent(
+                                createTouchEvent(toX, toY, VirtualTouchEvent.ACTION_UP));
+                        result.send(IInteractionResultReceiver.Result.SUCCESS);
+                        mCompletedOrCancelled = true;
+                        mSwipeFuture = null;
+                        return;
+                    }
+
+                    mSwipeFuture = mScheduler.schedule(
+                            () -> performSwipeStepInternal(nextStep),
+                            TOUCH_EVENT_DELAY_MS, TimeUnit.MILLISECONDS);
+
+                }
+            }
+
+            @Override
+            public void cancel(boolean isRemoteCancelRequest) {
+                synchronized (this) {
+                    if (mCompletedOrCancelled) {
+                        // The swipe is already complete.
+                        return;
+                    }
+                    if (mSwipeFuture != null) {
+                        mSwipeFuture.cancel(false);
+                    }
+                    mVirtualTouchscreen.sendTouchEvent(
+                            createTouchEvent(toX, toY, VirtualTouchEvent.ACTION_CANCEL));
+                    result.send(isRemoteCancelRequest
+                            ? IInteractionResultReceiver.Result.CANCELLED
+                            : IInteractionResultReceiver.Result.FAILED);
+                    mCompletedOrCancelled = true;
+                    mSwipeFuture = null;
+                }
+            }
+        };
+    }
+
+    private static boolean performDefaultEditorAction(@Nullable EditorInfo editorInfo,
+            @NonNull IRemoteComputerControlInputConnection ic) throws RemoteException {
+        // Check if currently active input connection on CC display has a valid editor action
+        // provided by the client view
+        if (editorInfo != null && editorInfo.imeOptions != EditorInfo.IME_ACTION_UNSPECIFIED
+                && (editorInfo.imeOptions & EditorInfo.IME_MASK_ACTION)
+                != EditorInfo.IME_ACTION_NONE) {
+            ic.performEditorAction(new InputConnectionCommandHeader(0),
+                    editorInfo.imeOptions & EditorInfo.IME_MASK_ACTION);
+            return true;
+        }
+        return false;
+    }
+
+    private void cancelOngoingInputInteraction() {
+        synchronized (mInputInteractionLock) {
+            AsyncInteraction interaction = mInputInteraction;
+            mInputInteraction = null;
+            if (interaction != null) {
+                Slog.d(TAG, "Canceling input interaction: cancelOngoingInputInteraction");
+                interaction.cancel(/* isRemoteCancelRequest= */false);
+            }
+        }
+    }
+
+    private String createInputDeviceNamePrefix(String packageName) {
+        final String prefix = packageName + ":" + getName();
+
+        byte[] bytes = prefix.getBytes(StandardCharsets.UTF_8);
+        if (bytes.length <= MAX_INPUT_DEVICE_NAME_PREFIX_BYTES) {
+            return prefix;
+        }
+
+        int startIndex = bytes.length - MAX_INPUT_DEVICE_NAME_PREFIX_BYTES;
+        while (startIndex < bytes.length) {
+            byte currentByte = bytes[startIndex];
+            // Check if the byte is a continuation byte (0x80 <= byte <= 0xBF)
+            // In Java, bytes are signed, so the range check is: (currentByte & 0xC0) == 0x80
+            if ((currentByte & 0xC0) == 0x80) {
+                // This is a continuation byte, so we must advance the start index
+                startIndex++;
+            } else {
+                // This is a start byte (or an ASCII byte), which is a safe cut-off point.
+                break;
+            }
+        }
+        byte[] truncatedBytes = Arrays.copyOfRange(bytes, startIndex, bytes.length);
+        return new String(truncatedBytes, StandardCharsets.UTF_8);
+    }
+
+    private boolean isActivityLaunchAllowed(@NonNull ComponentName componentName,
+            @UserIdInt int userId) {
+        synchronized (mAllowlistedPackages) {
+            if (!mAllowlistedPackages.contains(componentName.getPackageName())) {
+                return false;
+            }
+        }
+
+        // TODO: b/451568055 - Support cross-user sessions.
+        return userId == UserHandle.USER_SYSTEM || userId == mRequest.ownerUserId();
+    }
+
+    @Nullable
+    private Intent getLaunchIntent(@NonNull String packageName, @Nullable String className) {
+        if (className == null) {
+            return mRequest.ownerPackageManager().getLaunchIntentForPackage(packageName);
+        }
+        final Intent intent = new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(packageName, className);
+        return getLaunchIntent(intent);
+    }
+
+    @Nullable
+    private Intent getLaunchIntent(Intent intent) {
+        final ResolveInfo resolveInfo = mRequest.ownerPackageManager()
+                .resolveActivity(intent, ResolveInfoFlags.of(PackageManager.MATCH_ALL));
+        if (resolveInfo == null) {
+            return null;
+        }
+        return intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    private InputMethodManagerInternal.ComputerControlInputConnectionData getInputConnectionData(
+            int displayId) {
+        // getUserAssignedToDisplay returns the main userId, if we want to support cross
+        // profile CC interactions and typing on CC display, we need to find the right user
+        // profile here for the CC input connection
+        return mInputMethodManagerInternal.getComputerControlInputConnectionData(
+                mUserManagerInternal.getUserAssignedToDisplay(displayId), displayId);
+    }
+
+    private void moveAllTasks(int fromDisplayId, int toDisplayId) {
+        mActivityTaskManagerInternal.moveAllTasks(fromDisplayId, toDisplayId);
+    }
+
+    private boolean shouldDisallowInteractions(String callSite) {
+        // TODO: b/452428736 - Find a long term solution for blocking agent interactions.
+        if (!isSessionActive()) {
+            Slog.w(TAG, "Computer control interaction blocked since session is not active: "
+                    + callSite);
+            return true;
+        }
+        return false;
+    }
+
+    private static VirtualTouchEvent createTouchEvent(int x, int y,
+            @VirtualTouchEvent.Action int action) {
+        return new VirtualTouchEvent.Builder()
+                .setX(x)
+                .setY(y)
+                .setAction(action)
+                .setPointerId(4)
+                .setToolType(
+                        action == VirtualTouchEvent.ACTION_CANCEL
+                                ? VirtualTouchEvent.TOOL_TYPE_PALM
+                                : VirtualTouchEvent.TOOL_TYPE_FINGER)
+                .setPressure(255)
+                .setMajorAxisSize(1)
+                .build();
+    }
+
+    private static VirtualKeyEvent createKeyEvent(int keyCode, @VirtualKeyEvent.Action int action) {
+        return new VirtualKeyEvent.Builder()
+                .setAction(action)
+                .setKeyCode(keyCode)
+                .build();
+    }
+
+    private void cancelDisplayEmptyScheduledAction() {
+        final var action = mDisplayEmptyScheduledAction;
+        if (action != null) {
+            action.cancel(false);
+        }
+    }
+
+    private void updateInsets() {
+        synchronized (mInteractiveMirrors) {
+            var insets = Insets.NONE;
+            for (int i = 0; i < mInteractiveMirrors.size(); i++) {
+                insets = Insets.max(insets, mInteractiveMirrors.get(i).getRequestedInsets());
+            }
+            final var finalInsets = insets;
+            UiThread.getHandler().post(() -> handleInsetsUpdate(finalInsets));
+        }
+    }
+
+    // Propagates the insets provided by the interactive mirrors to the virtual display.
+    // Currently, MirrorView will only send its systemBars() and ime() insets, and we propagate it
+    // to the virtual display as systemOverlays().
+    @android.annotation.UiThread
+    private void handleInsetsUpdate(@NonNull Insets insets) {
+        if (Objects.equals(mAppliedInsets, insets)) {
+            return;
+        }
+
+        Slog.d(TAG,
+                "handleInsetsUpdate: Updating insets from old: " + mAppliedInsets + ", to new: "
+                        + insets);
+        mAppliedInsets = insets;
+
+        final var wm = mDisplayUiContext.getSystemService(WindowManager.class);
+        if (Insets.NONE.equals(mAppliedInsets)) {
+            if (mInsetsProviderView != null) {
+                wm.removeView(mInsetsProviderView);
+                mInsetsProviderView = null;
+            }
+            return;
+        }
+
+        mInsetsProviderLayoutParams.setInsetsParams(
+                List.of(new WindowManager.InsetsParams(
+                                WindowInsets.Type.systemOverlays())
+                                .setInsetsSize(Insets.of(insets.left, 0, 0, 0)),
+                        new WindowManager.InsetsParams(
+                                WindowInsets.Type.systemOverlays())
+                                .setInsetsSize(Insets.of(0, insets.top, 0, 0)),
+                        new WindowManager.InsetsParams(
+                                WindowInsets.Type.systemOverlays())
+                                .setInsetsSize(Insets.of(0, 0, insets.right, 0)),
+                        new WindowManager.InsetsParams(
+                                WindowInsets.Type.systemOverlays())
+                                .setInsetsSize(Insets.of(0, 0, 0, insets.bottom))
+                ));
+        if (mInsetsProviderView == null) {
+            mInsetsProviderView = new View(mDisplayUiContext);
+            wm.addView(mInsetsProviderView, mInsetsProviderLayoutParams);
+        } else {
+            wm.updateViewLayout(mInsetsProviderView, mInsetsProviderLayoutParams);
+        }
+    }
+
+    private static WindowManager.LayoutParams createInsetsProviderLayoutParams() {
+        final var lp = new WindowManager.LayoutParams(
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.MATCH_PARENT,
+                WindowManager.LayoutParams.TYPE_STATUS_BAR,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                        | WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS,
+                PixelFormat.TRANSPARENT);
+        lp.setTitle("InsetsProviderView");
+        lp.layoutInDisplayCutoutMode =
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        return lp;
+    }
+
+    private class ComputerControlActivityListener implements VirtualDeviceManager.ActivityListener {
+        @Override
+        public void onTopActivityChanged(int displayId, @NonNull ComponentName topActivity) {}
+
+        @Override
+        public void onTopActivityChanged(int displayId, @NonNull ComponentName topActivity,
+                @UserIdInt int userId) {
+            Slog.v(TAG, "Top activity changed to " + topActivity + " for user " + userId);
+            cancelDisplayEmptyScheduledAction();
+
+            final boolean isTopActivityLaunchAllowed = isActivityLaunchAllowed(topActivity, userId);
+
+            synchronized (mScreenshotAllowedTaskIds) {
+                mIsTopActivityScreenshotAllowed = isTopActivityLaunchAllowed
+                        || isTaskScreenshotAllowedLocked();
+            }
+
+            // If we have a new top activity which is allowed, then attempt a transition to the
+            // active state.
+            if (isTopActivityLaunchAllowed) {
+                mLifecycle.updateLifecycleState((config) -> {
+                    config.mBlockingActivityPackage = null;
+                });
+            }
+        }
+
+        @Override
+        public void onDisplayEmpty(int displayId) {
+            Slog.v(TAG, "Display empty");
+            mLifecycle.updateLifecycleState((config) -> {
+                config.mBlockingActivityPackage = null;
+                config.mSecureWindowPackage = null;
+            });
+            cancelDisplayEmptyScheduledAction();
+            // Close the session if the display remains empty after the timeout.
+            mDisplayEmptyScheduledAction = mScheduler.schedule(
+                    () -> close(CLOSE_REASON_SESSION_EMPTY),
+                    CLOSE_ON_DISPLAY_EMPTY_TIMEOUT_MS,
+                    TimeUnit.MILLISECONDS);
+            synchronized (mScreenshotAllowedTaskIds) {
+                mScreenshotAllowedTaskIds.clear();
+                mIsTopActivityScreenshotAllowed = null;
+            }
+        }
+
+        @Override
+        @SuppressLint("AndroidFrameworkRequiresPermission")
+        public void onActivityLaunchBlocked(int displayId, @NonNull ComponentName componentName,
+                @NonNull UserHandle user, IntentSender intentSender) {
+            Slog.w(TAG, "Unexpectedly blocked activity launch for " + componentName
+                    + " on session " + getName());
+        }
+
+        @Override
+        public void onSecureWindowShown(int displayId, @NonNull ComponentName componentName,
+                @NonNull UserHandle user) {
+            Slog.v(TAG, "Secure window shown for " + componentName);
+            mLifecycle.updateLifecycleState((config) -> config.mSecureWindowPackage =
+                    Objects.requireNonNull(componentName.getPackageName()));
+        }
+
+        @Override
+        public void onSecureWindowHidden(int displayId) {
+            Slog.v(TAG, "Secure window hidden");
+            mLifecycle.updateLifecycleState((config) -> config.mSecureWindowPackage = null);
+        }
+
+        @Override
+        public void onActivityLaunchRequested(int displayId, @NonNull ComponentName componentName,
+                @NonNull UserHandle user) {
+            Slog.v(TAG, "Activity launch requested for " + componentName + " for user "
+                    + user);
+            // If we have an activity launch request which is not allowed, then transition to
+            // blocked state.
+            if (!isActivityLaunchAllowed(componentName, user.getIdentifier())) {
+                mLifecycle.updateLifecycleState(
+                        (config) -> config.mBlockingActivityPackage =
+                                Objects.requireNonNull(componentName.getPackageName()));
+                return;
+            }
+            if (mAppInteractionService != null) {
+                long now = System.currentTimeMillis();
+                mFgThreadExecutor.execute(
+                        () -> {
+                            mAppInteractionService.noteAppInteraction(
+                                    mRequest.ownerPackageName(),
+                                    componentName.getPackageName(),
+                                    mRequest.params().getAppInteractionAttribution(),
+                                    now,
+                                    user.getIdentifier());
+                        });
+            }
+        }
+
+        @Override
+        public void onAuthenticationPrompt(int displayId, String packageName) {
+            mLifecycle.updateLifecycleState(
+                    (config) -> {
+                        config.mAuthenticationPromptPackage = packageName;
+                    });
+        }
+    }
+
+    /**
+     * Executes the given {@link AsyncInteraction} while ensuring that at most one
+     * asynchronous input interaction is active at any given time.
+     *
+     * <p>If a previous interaction is still ongoing when this method is called,
+     * it will be cancelled before the new interaction is started.
+     *
+     * @param clientReceiver The receiver provided by the client to get the result of the
+     *                       interaction.
+     * @param interactionBuilder A function that creates the new input interaction to schedule
+     *                           and run. It receives a wrapper receiver that handles cleaning up
+     *                           internal state before delivering the result to the client's
+     *                           receiver. This wrapper MUST be used by the interaction instead
+     *                           of the client's receiver.
+     * @return An {@link ICancellationSignal} that can be used by the client to cancel the
+     * new interaction.
+     */
+    private ICancellationSignal performAsyncInteraction(
+            IInteractionResultReceiver clientReceiver,
+            Function<AsyncInteractionResultSender, AsyncInteraction> interactionBuilder) {
+        var displayOnCanceller = new CancellationSignal();
+        var currentInteractionRef = new AtomicReference<AsyncInteraction>();
+        mPowerSync.ensureDisplayOn(displayOnCanceller, (displayOnSuccess) -> {
+            if (!displayOnSuccess) {
+                Slog.w(TAG, "Failed to ensure display is on for input interaction");
+                deliverResult(clientReceiver, IInteractionResultReceiver.Result.FAILED);
+                return;
+            }
+
+            AsyncInteractionResultSender sender = (result) -> {
+                AsyncInteraction interaction = currentInteractionRef.getAndSet(null);
+                if (interaction == null) {
+                    throw new IllegalStateException("Interaction result callback fired more than"
+                            + " once");
+                }
+                // Clean up the ongoing interaction, since it is now complete.
+                synchronized (mInputInteractionLock) {
+                    if (mInputInteraction == interaction) {
+                        mInputInteraction = null;
+                    }
+                }
+
+                deliverResult(clientReceiver, result);
+            };
+
+            AsyncInteraction interaction = interactionBuilder.apply(sender);
+            currentInteractionRef.set(interaction);
+
+            synchronized (mInputInteractionLock) {
+                var ongoingInteraction = mInputInteraction;
+                mInputInteraction = interaction;
+                if (ongoingInteraction != null) {
+                    Slog.d(TAG, "Canceling input interaction: performAsyncInteraction");
+                    ongoingInteraction.cancel(/* isRemoteCancelRequest= */false);
+                }
+                interaction.run();
+            }
+        });
+
+        return new ICancellationSignal.Stub() {
+            @Override
+            @RequiresNoPermission
+            public void cancel() {
+                displayOnCanceller.cancel();
+                var interaction = currentInteractionRef.get();
+                if (interaction != null) {
+                    Slog.d(TAG, "Canceling input interaction: remote cancel request");
+                    interaction.cancel(/* isRemoteCancelRequest= */true);
+                }
+            }
+        };
+    }
+
+    /**
+     * Interface for sending the result of an asynchronous interaction.
+     */
+    private interface AsyncInteractionResultSender {
+        /**
+         * Sends the result of the interaction to the client.
+         *
+         * @param result The result of the interaction, one of the values defined in
+         *               {@link IInteractionResultReceiver.Result}.
+         */
+        void send(@IInteractionResultReceiver.Result int result);
+    }
+
+    /**
+     * Interface for managing the lifecycle of asynchronous operations running on the session.
+     *
+     * <p>This class encapsulates the logic for starting ({@link #run()}) and
+     * aborting ({@link #cancel(boolean)}) an operation. Cancel is guaranteed to only
+     * be called after run() has been called. Cancelling MUST be an idempotent operation.
+     *
+     * <p>Implementations MUST use {@link AsyncInteractionResultSender} to send the result of the
+     * interaction exactly once throughout the lifecycle of the interaction.
+     */
+    private interface AsyncInteraction {
+
+        void run();
+
+        default void cancel(boolean isRemoteCancelRequest) {}
+    }
+
+    private static void deliverResult(@Nullable IInteractionResultReceiver receiver,
+            @IInteractionResultReceiver.Result int result) {
+        if (receiver == null) {
+            return;
+        }
+        try {
+            receiver.onInteractionResult(result);
+        } catch (RemoteException e) {
+            Slog.e(TAG, "Failed to deliver interaction result", e);
+        }
+    }
+
+    static final class NotificationInfo {
+        private final int mNotificationId;
+        @Nullable
+        private final String mNotificationTag;
+
+        NotificationInfo(int notificationId, @Nullable String notificationTag) {
+            this.mNotificationId = notificationId;
+            this.mNotificationTag = notificationTag;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (o == null || getClass() != o.getClass()) {
+                return false;
+            }
+            NotificationInfo that = (NotificationInfo) o;
+            return mNotificationId == that.mNotificationId
+                    && Objects.equals(mNotificationTag, that.mNotificationTag);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mNotificationId, mNotificationTag);
+        }
+    }
+
+    private final class ConsentResultReceiver extends ResultReceiver {
+
+        private final List<String> mPackageNames;
+        private final ITargetPackagesAdditionCallback mCallback;
+
+        ConsentResultReceiver(@NonNull List<String> packageNames,
+                @NonNull ITargetPackagesAdditionCallback callback) {
+            super(null);
+            mPackageNames = packageNames;
+            mCallback = callback;
+        }
+
+        @Override
+        protected void onReceiveResult(int resultCode, Bundle data) {
+            if (resultCode == Activity.RESULT_OK) {
+                addTargetPackages(mPackageNames, mCallback);
+            } else {
+                try {
+                    mCallback.onTargetPackagesAdditionFailure(
+                            ComputerControlSession.ERROR_PERMISSION_DENIED);
+                } catch (RemoteException e) {
+                    Slog.e(TAG, "Failed to notify target packages change failure", e);
+                }
+            }
+        }
+
+        /**
+         * Convert this instance of a "locally-defined" ResultReceiver to an instance of
+         * {@link android.os.ResultReceiver} itself, which the receiving process will be able to
+         * unmarshall.
+         */
+        private ResultReceiver prepareForIpc() {
+            final Parcel parcel = Parcel.obtain();
+            writeToParcel(parcel, 0);
+            parcel.setDataPosition(0);
+
+            final ResultReceiver ipcFriendly = ResultReceiver.CREATOR.createFromParcel(parcel);
+            parcel.recycle();
+
+            return ipcFriendly;
+        }
+    }
+
+    interface BinderDelegate {
+        void withCleanCallingIdentity(FunctionalUtils.ThrowingRunnable action);
+        <T> T withCleanCallingIdentity(FunctionalUtils.ThrowingSupplier<T> action);
+    }
+
+    static final BinderDelegate DEFAULT_BINDER_DELEGATE = new BinderDelegate() {
+        @Override
+        public void withCleanCallingIdentity(FunctionalUtils.ThrowingRunnable action) {
+            Binder.withCleanCallingIdentity(action);
+        }
+
+        @Override
+        public <T> T withCleanCallingIdentity(FunctionalUtils.ThrowingSupplier<T> action) {
+            return Binder.withCleanCallingIdentity(action);
+        }
+    };
 }
+

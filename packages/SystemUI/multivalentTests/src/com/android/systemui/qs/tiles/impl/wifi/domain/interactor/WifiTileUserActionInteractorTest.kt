@@ -16,9 +16,12 @@
 
 package com.android.systemui.qs.tiles.impl.wifi.domain.interactor
 
+import android.content.applicationContext
 import android.os.UserHandle
 import android.provider.Settings
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.settingslib.satellite.SatelliteDialogUtils.TYPE_IS_WIFI
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.animation.Expandable
 import com.android.systemui.kosmos.testScope
@@ -26,6 +29,7 @@ import com.android.systemui.qs.tiles.base.domain.actions.QSTileIntentUserInputHa
 import com.android.systemui.qs.tiles.base.domain.actions.qsTileIntentUserInputHandler
 import com.android.systemui.qs.tiles.base.domain.model.QSTileInputTestKtx
 import com.android.systemui.qs.tiles.dialog.InternetDialogManager
+import com.android.systemui.qs.tiles.impl.satellite.domain.interactor.SatelliteDialogInteractor
 import com.android.systemui.qs.tiles.impl.wifi.domain.model.WifiTileModel
 import com.android.systemui.statusbar.connectivity.AccessPointController
 import com.android.systemui.statusbar.pipeline.shared.ui.model.WifiToggleState
@@ -33,19 +37,23 @@ import com.android.systemui.statusbar.pipeline.wifi.data.repository.WifiReposito
 import com.android.systemui.statusbar.pipeline.wifi.ui.model.WifiTileIconModel
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.junit.runners.JUnit4
 import org.mockito.Mock
 import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @SmallTest
-@RunWith(JUnit4::class)
+@RunWith(AndroidJUnit4::class)
 class WifiTileUserActionInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmos()
     private val testScope = kosmos.testScope
@@ -54,6 +62,7 @@ class WifiTileUserActionInteractorTest : SysuiTestCase() {
     @Mock private lateinit var internetDialogManager: InternetDialogManager
     @Mock private lateinit var accessPointController: AccessPointController
     @Mock private lateinit var wifiRepository: WifiRepository
+    @Mock private lateinit var satelliteDialogInteractor: SatelliteDialogInteractor
     @Mock private lateinit var expandable: Expandable
 
     private lateinit var underTest: WifiTileUserActionInteractor
@@ -72,11 +81,13 @@ class WifiTileUserActionInteractorTest : SysuiTestCase() {
 
         underTest =
             WifiTileUserActionInteractor(
+                kosmos.applicationContext,
                 testScope.coroutineContext,
                 internetDialogManager,
                 accessPointController,
                 wifiRepository,
                 intentHandler,
+                satelliteDialogInteractor,
             )
     }
 
@@ -112,10 +123,54 @@ class WifiTileUserActionInteractorTest : SysuiTestCase() {
         testScope.runTest {
             isWifiEnabledState.value = false
             wifiToggleState.value = WifiToggleState.Normal
+            whenever(
+                    satelliteDialogInteractor.mayStartSatelliteWarningDialog(
+                        any(),
+                        any(),
+                        any(),
+                        any(),
+                    )
+                )
+                .thenAnswer { invocation ->
+                    val callback = invocation.getArgument<(Boolean) -> Unit>(3)
+                    callback(true)
+                    mock<Job>()
+                }
 
             underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
 
             verify(wifiRepository).enableWifi()
+        }
+
+    @Test
+    fun handleSecondaryClick_whenDisabledAndSatelliteOn_showsSatelliteWarningDialog() =
+        testScope.runTest {
+            isWifiEnabledState.value = false
+            wifiToggleState.value = WifiToggleState.Normal
+            whenever(
+                    satelliteDialogInteractor.mayStartSatelliteWarningDialog(
+                        eq(kosmos.applicationContext),
+                        any(),
+                        eq(TYPE_IS_WIFI),
+                        any(),
+                    )
+                )
+                .thenAnswer { invocation ->
+                    val callback = invocation.getArgument<(Boolean) -> Unit>(3)
+                    callback(false)
+                    mock<Job>()
+                }
+
+            underTest.handleInput(QSTileInputTestKtx.toggleClick(testModel))
+
+            verify(satelliteDialogInteractor)
+                .mayStartSatelliteWarningDialog(
+                    eq(kosmos.applicationContext),
+                    any(),
+                    eq(TYPE_IS_WIFI),
+                    any(),
+                )
+            verify(wifiRepository, never()).enableWifi()
         }
 
     @Test

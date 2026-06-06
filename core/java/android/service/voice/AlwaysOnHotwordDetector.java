@@ -23,6 +23,7 @@ import static android.service.voice.VoiceInteractionService.MULTIPLE_ACTIVE_HOTW
 
 import android.annotation.ElapsedRealtimeLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -86,8 +87,6 @@ import java.util.concurrent.Executor;
 /**
  * A class that lets a VoiceInteractionService implementation interact with
  * always-on keyphrase detection APIs.
- *
- * @hide
  * TODO(b/168605867): Once Metalava supports expressing a removed public, but current system API,
  *                    mark and track it as such.
  */
@@ -144,7 +143,8 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
     private static final int STATE_NOT_READY = 0;
 
     //-- Flags for startRecognition    ----//
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "RECOGNITION_FLAG_" }, value = {
             RECOGNITION_FLAG_NONE,
@@ -158,9 +158,8 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
 
     /**
      * Empty flag for {@link #startRecognition(int)}.
-     *
-     * @hide
      */
+    @Hide
     public static final int RECOGNITION_FLAG_NONE = 0;
 
     /**
@@ -210,7 +209,7 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
     //---- Recognition mode flags. Return codes for getSupportedRecognitionModes() ----//
     // Must be kept in sync with the related attribute defined as searchKeyphraseRecognitionFlags.
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "RECOGNITION_MODE_" }, value = {
             RECOGNITION_MODE_VOICE_TRIGGER,
@@ -234,7 +233,7 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
 
     //-- Audio capabilities. Values in returned bit field for getSupportedAudioCapabilities() --//
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "AUDIO_CAPABILITY_" }, value = {
             AUDIO_CAPABILITY_ECHO_CANCELLATION,
@@ -256,7 +255,7 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
     public static final int AUDIO_CAPABILITY_NOISE_SUPPRESSION =
             SoundTrigger.ModuleProperties.AUDIO_CAPABILITY_NOISE_SUPPRESSION;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(flag = true, prefix = { "MODEL_PARAM_" }, value = {
             MODEL_PARAM_THRESHOLD_FACTOR,
@@ -341,7 +340,7 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
     public static final class ModelParamRange {
         private final SoundTrigger.ModelParamRange mModelParamRange;
 
-        /** @hide */
+        @Hide
         ModelParamRange(SoundTrigger.ModelParamRange modelParamRange) {
             mModelParamRange = modelParamRange;
         }
@@ -388,9 +387,8 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
 
         /**
          * Flags for describing the data format provided in the event payload.
-         *
-         * @hide
          */
+        @Hide
         @Retention(RetentionPolicy.SOURCE)
         @IntDef(prefix = {"DATA_FORMAT_"}, value = {
                 DATA_FORMAT_RAW,
@@ -532,9 +530,8 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
          * for either the trigger or a streaming session."
          *
          * TODO: Should this return a known invalid value instead?
-         *
-         * @hide
          */
+        @Hide
         @Nullable
         @UnsupportedAppUsage
         public Integer getCaptureSession() {
@@ -607,8 +604,6 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
 
         /**
          * Builder class for {@link EventPayload} objects
-         *
-         * @hide
          */
         @TestApi
         public static final class Builder {
@@ -887,9 +882,8 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
      * {@link VoiceInteractionService} context via the
      * {@link createAlwaysOnHotwordDetectorInternal(String, Locale, boolean, PersistableBundle,
      * SharedMemory, ModuleProperties, Executor, Callback)}.
-     *
-     * @hide
      */
+    @Hide
     public AlwaysOnHotwordDetector(String text, Locale locale, Executor executor, Callback callback,
             KeyphraseEnrollmentInfo keyphraseEnrollmentInfo,
             IVoiceInteractionManagerService modelManagementService, int targetSdkVersion,
@@ -979,7 +973,6 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
      * {@link Callback#onAvailabilityChanged(int)} will be called to reflect the updated state.
      *
      * When this override is set, all system updates to availability will be ignored.
-     * @hide
      */
     @TestApi
     public void overrideAvailability(int availability) {
@@ -1002,7 +995,6 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
      * Test API for clearing an availability override set by {@link #overrideAvailability(int)}
      *
      * This method will restore the availability to the current system state.
-     * @hide
      */
     @TestApi
     public void resetAvailability() {
@@ -1015,8 +1007,6 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
 
     /**
      * Test API to simulate to trigger hardware recognition event for test.
-     *
-     * @hide
      */
     @TestApi
     @RequiresPermission(allOf = {RECORD_AUDIO, CAPTURE_AUDIO_HOTWORD})
@@ -1421,9 +1411,7 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public boolean isUsingSandboxedDetectionService() {
         return mSupportSandboxedDetectionService;
@@ -1431,9 +1419,8 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
 
     /**
      * Reloads the sound models from the service.
-     *
-     * @hide
      */
+    @Hide
     // TODO(b/281608561): remove the enrollment flow from AlwaysOnHotwordDetector
     void onSoundModelsChanged() {
         synchronized (mLock) {
@@ -1651,7 +1638,7 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
                 .sendToTarget();
     }
 
-    /** @hide */
+    @Hide
     static final class SoundTriggerListener extends IHotwordRecognitionStatusCallback.Stub {
         private final Handler mHandler;
 
@@ -1935,7 +1922,7 @@ public class AlwaysOnHotwordDetector extends AbstractDetector {
         return Objects.hash(mText, mLocale);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void dump(String prefix, PrintWriter pw) {
         synchronized (mLock) {

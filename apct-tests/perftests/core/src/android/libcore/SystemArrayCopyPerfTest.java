@@ -17,6 +17,7 @@
 package android.libcore;
 
 import androidx.benchmark.BenchmarkState;
+import androidx.benchmark.BlackHole;
 import androidx.benchmark.junit4.BenchmarkRule;
 import android.perftests.utils.PerfStatusReporter;
 
@@ -57,6 +58,7 @@ public class SystemArrayCopyPerfTest {
         while (state.keepRunning()) {
             System.arraycopy(src, 0, dst, 0, len);
         }
+        BlackHole.consume(dst);
     }
 
     @Test
@@ -69,6 +71,7 @@ public class SystemArrayCopyPerfTest {
         while (state.keepRunning()) {
             System.arraycopy(src, 0, dst, 0, len);
         }
+        BlackHole.consume(dst);
     }
 
     @Test
@@ -81,6 +84,7 @@ public class SystemArrayCopyPerfTest {
         while (state.keepRunning()) {
             System.arraycopy(src, 0, dst, 0, len);
         }
+        BlackHole.consume(dst);
     }
 
     @Test
@@ -93,6 +97,7 @@ public class SystemArrayCopyPerfTest {
         while (state.keepRunning()) {
             System.arraycopy(src, 0, dst, 0, len);
         }
+        BlackHole.consume(dst);
     }
 
     @Test
@@ -105,6 +110,7 @@ public class SystemArrayCopyPerfTest {
         while (state.keepRunning()) {
             System.arraycopy(src, 0, dst, 0, len);
         }
+        BlackHole.consume(dst);
     }
 
     @Test
@@ -117,6 +123,7 @@ public class SystemArrayCopyPerfTest {
         while (state.keepRunning()) {
             System.arraycopy(src, 0, dst, 0, len);
         }
+        BlackHole.consume(dst);
     }
 
     @Test
@@ -129,6 +136,7 @@ public class SystemArrayCopyPerfTest {
         while (state.keepRunning()) {
             System.arraycopy(src, 0, dst, 0, len);
         }
+        BlackHole.consume(dst);
     }
 
     @Test
@@ -141,5 +149,6 @@ public class SystemArrayCopyPerfTest {
         while (state.keepRunning()) {
             System.arraycopy(src, 0, dst, 0, len);
         }
+        BlackHole.consume(dst);
     }
 }

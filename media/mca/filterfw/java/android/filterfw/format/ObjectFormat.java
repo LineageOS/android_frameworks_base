@@ -17,13 +17,12 @@
 
 package android.filterfw.format;
 
+import android.annotation.Hide;
 import android.filterfw.core.FrameFormat;
 import android.filterfw.core.MutableFrameFormat;
 import android.filterfw.core.NativeBuffer;
 
-/**
- * @hide
- */
+@Hide
 public class ObjectFormat {
 
     public static MutableFrameFormat fromClass(Class clazz, int count, int target) {

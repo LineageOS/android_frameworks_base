@@ -16,7 +16,7 @@
 
 package android.app.ondeviceintelligence;
 
-import static android.app.ondeviceintelligence.flags.Flags.FLAG_ENABLE_ON_DEVICE_INTELLIGENCE_MODULE;
+import static android.app.ondeviceintelligence.flags.Flags.FLAG_ON_DEVICE_INTELLIGENCE_25Q4;
 
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.DurationMillisLong;
@@ -29,11 +29,9 @@ import android.os.Parcelable;
 /**
  * This class represents the information related to an inference event to track the resource usage
  * as a function of inference time.
- *
- * @hide
  */
 @SystemApi
-@FlaggedApi(FLAG_ENABLE_ON_DEVICE_INTELLIGENCE_MODULE)
+@FlaggedApi(FLAG_ON_DEVICE_INTELLIGENCE_25Q4)
 public final class InferenceInfo implements Parcelable {
 
     /**
@@ -52,8 +50,9 @@ public final class InferenceInfo implements Parcelable {
     private final long endTimeMs;
 
     /**
-     * The total duration of the period(s) during which the inference was
-     * suspended (i.e. not running), in milliseconds.
+     * Total time the inference is inactive (not executing) between its start
+     * time and its end time. This consists of time the inference is suspended
+     * plus the time it spends waiting between turns.
      */
     private final long suspendedTimeMs;
 
@@ -138,6 +137,16 @@ public final class InferenceInfo implements Parcelable {
     @DurationMillisLong
     public long getSuspendedTimeMillis() {
         return suspendedTimeMs;
+    }
+
+    @Override
+    public String toString() {
+        return "InferenceInfo{"
+                + "uid=" + uid
+                + ", startTimeMs=" + startTimeMs
+                + ", endTimeMs=" + endTimeMs
+                + ", suspendedTimeMs=" + suspendedTimeMs
+                + '}';
     }
 
     @Override

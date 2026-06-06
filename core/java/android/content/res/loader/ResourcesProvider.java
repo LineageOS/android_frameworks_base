@@ -16,6 +16,7 @@
 
 package android.content.res.loader;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -173,8 +174,8 @@ public class ResourcesProvider implements AutoCloseable, Closeable {
      *
      * @see ParcelFileDescriptor#open(File, int)
      * @see android.system.Os#memfd_create(String, int)
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @NonNull
     public static ResourcesProvider loadFromApk(@NonNull ParcelFileDescriptor fileDescriptor,
@@ -229,8 +230,8 @@ public class ResourcesProvider implements AutoCloseable, Closeable {
      *
      * @see ParcelFileDescriptor#open(File, int)
      * @see android.system.Os#memfd_create(String, int)
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @NonNull
     public static ResourcesProvider loadFromTable(@NonNull ParcelFileDescriptor fileDescriptor,
@@ -283,7 +284,7 @@ public class ResourcesProvider implements AutoCloseable, Closeable {
         this.mApkAssets = apkAssets;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public ApkAssets getApkAssets() {
         return mApkAssets;

@@ -16,13 +16,18 @@
 
 package com.android.settingslib.connectivity;
 
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.os.Handler;
+import android.telephony.TelephonyManager;
 
 import androidx.test.core.app.ApplicationProvider;
+
+import com.google.common.util.concurrent.MoreExecutors;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -45,6 +50,8 @@ public class ConnectivitySubsystemsRecoveryManagerTest {
     Handler mMainHandler = ApplicationProvider.getApplicationContext().getMainThreadHandler();
     @Mock
     PackageManager mPackageManager;
+    @Mock
+    TelephonyManager mTelephonyManager;
 
     ConnectivitySubsystemsRecoveryManager mConnectivitySubsystemsRecoveryManager;
 
@@ -53,6 +60,12 @@ public class ConnectivitySubsystemsRecoveryManagerTest {
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_WIFI)).thenReturn(true);
         when(mPackageManager.hasSystemFeature(PackageManager.FEATURE_TELEPHONY)).thenReturn(true);
+        when(mContext.getSystemService(TelephonyManager.class)).thenReturn(mTelephonyManager);
+
+        mConnectivitySubsystemsRecoveryManager =
+                new ConnectivitySubsystemsRecoveryManager(mContext, mMainHandler);
+        mConnectivitySubsystemsRecoveryManager.setBackgroundExecutorForTest(
+                MoreExecutors.directExecutor());
     }
 
     @Test
@@ -89,5 +102,32 @@ public class ConnectivitySubsystemsRecoveryManagerTest {
                 new ConnectivitySubsystemsRecoveryManager(mContext, mMainHandler);
 
         mConnectivitySubsystemsRecoveryManager.stopTrackingTelephonyRestart();
+    }
+
+    @Test
+    public void rebootModem_supported_shouldNotCrash() {
+        mConnectivitySubsystemsRecoveryManager.rebootModem();
+
+        verify(mTelephonyManager).rebootModem();
+    }
+
+    @Test
+    public void rebootModem_unsupported_shouldNotCrash() {
+        doThrow(new UnsupportedOperationException()).when(mTelephonyManager).rebootModem();
+
+        // Verify that no exception is thrown
+        mConnectivitySubsystemsRecoveryManager.rebootModem();
+
+        verify(mTelephonyManager).rebootModem();
+    }
+
+    @Test
+    public void rebootModem_otherException_shouldNotCrash() {
+        doThrow(new RuntimeException()).when(mTelephonyManager).rebootModem();
+
+        // Verify that no exception is thrown
+        mConnectivitySubsystemsRecoveryManager.rebootModem();
+
+        verify(mTelephonyManager).rebootModem();
     }
 }

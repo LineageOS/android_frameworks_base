@@ -24,8 +24,6 @@ import android.os.Parcelable;
 
 /**
  * A class that represents an event for each change in the state of a monitoring system.
- *
- * @hide
  */
 @SystemApi
 public class GeofenceHardwareMonitorEvent implements Parcelable {

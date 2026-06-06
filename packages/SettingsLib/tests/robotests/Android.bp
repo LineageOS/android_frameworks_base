@@ -61,8 +61,8 @@ android_robolectric_test {
         "mockito-robolectric-prebuilt", // mockito deps order matters
         "mockito-kotlin2",
         "settingslib_illustrationpreference_flags_lib",
-        "settingslib_media_flags_lib",
         "testng", // TODO: remove once JUnit on Android provides assertThrows
+        "truth-liteproto-extension",
     ],
     java_resource_dirs: ["config"],
     instrumentation_for: "SettingsLibShell",
@@ -90,6 +90,12 @@ java_library {
     name: "SettingsLib-robo-testutils",
     srcs: [
         "testutils/com/android/settingslib/testutils/**/*.java",
+        "testutils/com/android/settingslib/testutils/**/*.kt",
+    ],
+    static_libs: [
+        "SettingsLibGraph",
+        "mockito-robolectric-prebuilt", // mockito deps order matters
+        "mockito-kotlin2",
     ],
     javacflags: [
         "-Aorg.robolectric.annotation.processing.sdkCheckMode=ERROR",
@@ -103,8 +109,8 @@ java_library {
     ],
     plugins: [
         "Robolectric_processor",
-        "auto_value_builder_plugin_1.9",
-        "auto_value_plugin_1.9",
+        "auto_value_builder_plugin",
+        "auto_value_plugin",
     ],
     libs: [
         "Robolectric_all-target",

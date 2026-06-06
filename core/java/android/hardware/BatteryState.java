@@ -17,6 +17,7 @@
 package android.hardware;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.os.BatteryManager;
 
@@ -27,7 +28,8 @@ import java.lang.annotation.RetentionPolicy;
  * The BatteryState class is a representation of a single battery on a device.
  */
 public abstract class BatteryState {
-    /** @hide */
+
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "STATUS_" }, value = {
             STATUS_UNKNOWN,

@@ -17,6 +17,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -26,10 +27,8 @@ import android.net.Uri;
 import android.util.Log;
 import android.widget.Toast;
 
-/**
- * @hide
- */
-
+@Hide
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SqliteWrapper {
     private static final String TAG = "SqliteWrapper";
     private static final String SQLITE_EXCEPTION_DETAIL_MESSAGE

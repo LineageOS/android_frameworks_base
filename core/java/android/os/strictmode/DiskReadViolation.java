@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 package android.os.strictmode;
+import android.annotation.Hide;
+
 
 public final class DiskReadViolation extends Violation {
-    /** @hide */
+
+    @Hide
     public DiskReadViolation() {
         super(null);
     }

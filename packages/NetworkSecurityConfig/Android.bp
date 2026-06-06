@@ -23,10 +23,50 @@ filegroup {
             "module/src/**/*.java",
         ],
         default: [
-            "platform/src/**/*.java",
+            "platform/src/android/security/net/config/*.java",
         ],
     }),
     visibility: [
         "//frameworks/base:__subpackages__",
     ],
+}
+
+java_sdk_library {
+    name: "framework-network-security-config",
+    defaults: ["framework-non-updatable-unbundled-defaults"],
+    srcs: [
+        "platform/src/android/security/*.java",
+    ],
+    libs: [
+        "app-compat-annotations",
+        "framework-connectivity.stubs",
+        "android.security.flags-aconfig-java",
+    ],
+    static_libs: [
+        "networksecurity_exported_aconfig_flags_lib",
+    ],
+    impl_library_visibility: [
+        "//frameworks/base:__subpackages__",
+    ],
+    jarjar_rules: "jarjar-rules.txt",
+    permitted_packages: [
+        "android.security",
+    ],
+
+    // Disable when NSC implementation in Conscrypt is active.
+    enabled: select(release_flag("RELEASE_CONSCRYPT_NSC"), {
+        true: false,
+        default: true,
+    }),
+}
+
+platform_compat_config {
+    name: "framework-network-security-config-compat-config",
+    src: ":framework-network-security-config",
+
+    // Disable when NSC implementation in Conscrypt is active.
+    enabled: select(release_flag("RELEASE_CONSCRYPT_NSC"), {
+        true: false,
+        default: true,
+    }),
 }

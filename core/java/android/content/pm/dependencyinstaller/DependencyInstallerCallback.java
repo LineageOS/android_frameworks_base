@@ -17,6 +17,7 @@
 package android.content.pm.dependencyinstaller;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.content.pm.Flags;
@@ -30,15 +31,16 @@ import android.os.RemoteException;
  * DependencyInstallerService uses this interface to indicate completion of the session creation
  * request given by the system server.
  *
- * @hide
+ * @deprecated The automatic dependency installation feature is no longer supported.
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER)
+@Deprecated
+@FlaggedApi(Flags.FLAG_SDK_DEPENDENCY_INSTALLER_DEPRECATION)
 public final class DependencyInstallerCallback implements Parcelable {
     private final IBinder mBinder;
     private final IDependencyInstallerCallback mCallback;
 
-    /** @hide */
+    @Hide
     public DependencyInstallerCallback(IBinder binder) {
         mBinder = binder;
         mCallback = IDependencyInstallerCallback.Stub.asInterface(binder);

@@ -18,35 +18,42 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4470785958457506021">"コンパニオン デバイス マネージャー"</string>
     <string name="confirmation_title" msgid="2244241995958340998">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; アプリに &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; へのアクセスを許可しますか？"</string>
-    <string name="message_discovery_soft_timeout" msgid="473346859407859161">"この<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>の<xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g>が ON であることを確認し、<xliff:g id="PROFILE_NAME">%3$s</xliff:g>を近くに置いてください。"</string>
+    <string name="message_discovery_soft_timeout" msgid="6412923886025453755">"この<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>の <xliff:g id="DISCOVERY_METHOD">%2$s</xliff:g> が ON であることを確認し、<xliff:g id="PROFILE_NAME_POSSESSIVE">%3$s</xliff:g>を近くに置いてください。"</string>
     <string name="message_discovery_hard_timeout" msgid="677514663495711424">"デバイスが見つかりません。しばらくしてからもう一度お試しください。"</string>
     <string name="discovery_bluetooth" msgid="5693557668470016164">"Bluetooth"</string>
     <string name="discovery_wifi" msgid="1551782459721758773">"Wi-Fi"</string>
     <string name="discovery_mixed" msgid="7071466134150760127">"Bluetooth、Wi-Fi"</string>
-    <string name="profile_name_watch" msgid="576290739483672360">"ウォッチ"</string>
+    <string name="profile_name_watch" msgid="8908790865722968970">"スマートウォッチ"</string>
+    <string name="profile_name_watch_possessive" msgid="9098859583374977853">"お使いのスマートウォッチ"</string>
     <string name="chooser_title_non_profile" msgid="6035023914517087400">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; の管理対象となるデバイスの選択"</string>
-    <string name="chooser_title" msgid="2235819929238267637">"設定する<xliff:g id="PROFILE_NAME">%1$s</xliff:g>の選択"</string>
-    <string name="single_device_title" msgid="4199861437545438606">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g>を探しています"</string>
+    <string name="chooser_title" msgid="7103215193250597865">"設定する<xliff:g id="PROFILE_NAME">%1$s</xliff:g>の選択"</string>
+    <string name="single_device_title" msgid="8323880259368823570">"<xliff:g id="PROFILE_NAME">%1$s</xliff:g>を探しています"</string>
     <string name="summary_watch" msgid="8134580124808507407">"このアプリは、通話相手の名前などの情報を同期したり、<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>の以下の権限にアクセスしたりできるようになります"</string>
+    <string name="profile_name_fitness_tracker" msgid="7142684543012588220">"フィットネス トラッカー"</string>
+    <string name="profile_name_fitness_tracker_possessive" msgid="2585639986464863858">"お使いのフィットネス トラッカー"</string>
     <string name="confirmation_title_glasses" msgid="8288346850537727333">"&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; に &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; の管理を許可しますか？"</string>
-    <string name="profile_name_glasses" msgid="3506504967216601277">"デバイス"</string>
+    <string name="profile_name_glasses" msgid="8488394059007275998">"眼鏡"</string>
+    <string name="profile_name_glasses_possessive" msgid="893948226442469725">"お使いのグラス"</string>
     <string name="summary_glasses" msgid="5469208629679579157">"このアプリは、<xliff:g id="DEVICE_TYPE">%1$s</xliff:g>の以下の権限にアクセスできるようになります"</string>
-    <string name="title_app_streaming" msgid="237666000400427614">"<xliff:g id="DEVICE_TYPE">%2$s</xliff:g> と &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; との間でアプリやシステム機能をストリーミングすることを &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; に許可しますか？"</string>
-    <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g> には次の権限が付与されます。"</string>
-    <string name="summary_app_streaming_legacy" msgid="8994180646987541606">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> は、音声、写真、お支払い情報、パスワード、メッセージを含め、<xliff:g id="DEVICE_TYPE">%2$s</xliff:g> で表示、再生されるすべてのコンテンツにアクセスできるようになります。&lt;br/&gt;&lt;br/&gt;この権限へのアクセス権を削除するまで、<xliff:g id="APP_NAME_1">%1$s</xliff:g> は <xliff:g id="DEVICE_NAME">%3$s</xliff:g> にアプリをストリーミングできます。"</string>
-    <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g> が <xliff:g id="DEVICE_NAME">%2$s</xliff:g> に代わって、デバイス間でアプリやシステム機能をストリーミングする権限をリクエストしています。"</string>
+    <string name="profile_name_medical" msgid="2430189417021222794">"医療機器"</string>
+    <string name="profile_name_medical_possessive" msgid="5938871981810330748">"お使いの医療機器"</string>
+    <string name="title_app_streaming" msgid="237666000400427614">"<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>と&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt;間でアプリやシステム機能をストリーミングすることを&lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt;に許可しますか？"</string>
+    <string name="summary_app_streaming" msgid="8346968726357732862">"<xliff:g id="APP_NAME">%1$s</xliff:g>には次の権限が付与されます。"</string>
+    <string name="helper_summary_app_streaming" msgid="160149899100957545">"<xliff:g id="APP_NAME">%1$s</xliff:g>が、<xliff:g id="DEVICE_NAME">%2$s</xliff:g>に代わって、デバイス間でアプリやシステム機能をストリーミングする権限をリクエストしています。"</string>
     <string name="title_automotive_projection" msgid="3296005598978412847"></string>
     <string name="summary_automotive_projection" msgid="8683801274662496164"></string>
     <string name="title_computer" msgid="5040395223341777259">"<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>のこの情報へのアクセスを &lt;strong&gt;<xliff:g id="DISPLAY_NAME">%3$s</xliff:g>&lt;/strong&gt; に許可"</string>
     <string name="helper_summary_computer" msgid="2298803016482139668">"<xliff:g id="APP_NAME">%1$s</xliff:g> が <xliff:g id="DEVICE_NAME">%2$s</xliff:g> に代わって<xliff:g id="DEVICE_TYPE">%3$s</xliff:g>の写真、メディア、通知にアクセスする権限をリクエストしています"</string>
     <string name="title_nearby_device_streaming" msgid="5342768208699657581">"<xliff:g id="DEVICE_TYPE">%2$s</xliff:g> と &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; との間でアプリやシステム機能をストリーミングすることを &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; に許可しますか？"</string>
-    <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g> には次の権限が付与されます。"</string>
-    <string name="summary_nearby_device_streaming_legacy" msgid="4306665203887990326">"<xliff:g id="APP_NAME_0">%1$s</xliff:g> は、音声、写真、お支払い情報、パスワード、メッセージを含め、<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g> で表示、再生されるすべてのコンテンツにアクセスできるようになります。&lt;br/&gt;&lt;br/&gt;この権限へのアクセス権を削除するまで、<xliff:g id="APP_NAME_2">%1$s</xliff:g> は <xliff:g id="DEVICE_NAME_3">%3$s</xliff:g> にアプリをストリーミングできます。"</string>
+    <string name="summary_nearby_device_streaming" msgid="7940640272770197219">"<xliff:g id="APP_NAME">%1$s</xliff:g>には次の権限が付与されます。"</string>
     <string name="helper_summary_nearby_device_streaming" msgid="4712712177819370967">"<xliff:g id="APP_NAME">%1$s</xliff:g> が <xliff:g id="DEVICE_NAME">%2$s</xliff:g> に代わって、アプリを <xliff:g id="DEVICE_TYPE">%3$s</xliff:g> からストリーミングする権限をリクエストしています"</string>
     <string name="title_virtual_device" msgid="6556338763070329395">"<xliff:g id="DEVICE_TYPE">%3$s</xliff:g> と &lt;strong&gt;<xliff:g id="DEVICE_NAME">%2$s</xliff:g>&lt;/strong&gt; との間で音声やシステム機能をストリーミングすることを &lt;strong&gt;<xliff:g id="APP_NAME">%1$s</xliff:g>&lt;/strong&gt; に許可しますか？"</string>
-    <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g> には次の権限が付与されます。"</string>
-    <string name="profile_name_generic" msgid="6851028682723034988">"デバイス"</string>
+    <string name="summary_virtual_device" msgid="1062189396947962635">"<xliff:g id="APP_NAME">%2$s</xliff:g>には次の権限が付与されます。"</string>
+    <string name="profile_name_generic" msgid="9037971213437655561">"デバイス"</string>
+    <string name="profile_name_generic_possessive" msgid="2842026347988759159">"お使いのデバイス"</string>
     <string name="summary_generic" msgid="1761976003668044801">"このアプリは、あなたのスマートフォンと選択したデバイスとの間で、通話相手の名前などの情報を同期できるようになります"</string>
+    <string name="summary_generic_with_remote_ai_capability" msgid="5053633566439056634">"<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>からの発信者情報などの情報の同期とスマート アクションの実行を&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;に許可します"</string>
+    <string name="summary_with_permissions_and_remote_ai_capability" msgid="5240771314596527096">"<xliff:g id="DEVICE_TYPE">%2$s</xliff:g>からの発信者情報などの情報の同期とスマート アクションの実行の権限を&lt;strong&gt;<xliff:g id="COMPANION_DEVICE_NAME">%1$s</xliff:g>&lt;/strong&gt;に付与します"</string>
     <string name="consent_yes" msgid="8344487259618762872">"許可"</string>
     <string name="consent_no" msgid="2640796915611404382">"許可しない"</string>
     <string name="consent_cancel" msgid="5655005528379285841">"キャンセル"</string>
@@ -68,24 +75,30 @@
     <string name="permission_media_routing_control" msgid="5498639511586715253">"メディア出力の変更"</string>
     <string name="permission_storage" msgid="6831099350839392343">"写真とメディア"</string>
     <string name="permission_notifications" msgid="4099418516590632909">"通知"</string>
+    <string name="permission_app_streaming" msgid="4488910074894929222">"画面のミラーリングとアプリのストリーミング"</string>
     <string name="permission_create_virtual_device" msgid="1102905050922460040">"<xliff:g id="DEVICE_TYPE">%1$s</xliff:g> にデータをストリーミングする"</string>
     <string name="permission_add_mirror_display" msgid="3743433250535606288">"画面をミラーリングする"</string>
     <string name="permission_add_trusted_display" msgid="9052824856626276723">"アプリをストリーミングする"</string>
+    <string name="permission_schedule_exact_alarm" msgid="5680932535987512225">"アラームとリマインダーを設定"</string>
+    <string name="permission_bypass_dnd" msgid="1241123166903040347">"サイレントモード設定を回避"</string>
     <string name="permission_phone_summary" msgid="8246321093970051702">"電話の発信と管理"</string>
-    <string name="permission_call_logs_summary" msgid="7545243592757693321">"通話履歴の読み取りと書き込み"</string>
+    <string name="permission_call_logs_summary" msgid="7545243592757693321">"通話履歴の読み取りと書⁠き⁠込⁠み"</string>
     <string name="permission_sms_summary" msgid="8499509535410068616">"SMS メッセージの送信と表示"</string>
     <string name="permission_contacts_summary" msgid="2840800622763086808">"連絡先へのアクセス"</string>
     <string name="permission_calendar_summary" msgid="8430353935747336165">"カレンダーへのアクセス"</string>
     <string name="permission_microphone_summary" msgid="4862628553869973259">"録音"</string>
     <string name="permission_nearby_devices_summary" msgid="1306752848196464817">"付近のデバイスの検出、接続、相対位置の特定"</string>
     <string name="permission_notification_listener_access_summary" msgid="7856071768185367749">"すべての通知の読み取り（連絡先、メッセージ、写真に関する情報を含む）"</string>
-    <string name="permission_notifications_summary" msgid="6819393427371255636">"• すべての通知の読み取り（連絡先、メッセージ、写真に関する情報を含む）&lt;br/&gt;• 通知の送信&lt;br/&gt;&lt;br/&gt;このアプリの通知読み取り機能と通知送信機能はいつでも [設定] &gt; [通知] で管理できます。"</string>
-    <string name="permission_storage_summary" msgid="3918240895519506417"></string>
-    <string name="permission_post_notifications_summary" msgid="1099188848900200165">"通知を送信する"</string>
+    <string name="permission_notifications_summary" msgid="7491920318334824691">"• すべての通知の読み取り（連絡先、メッセージ、写真に関する情報を含む）&lt;br/&gt;• 通知の送信&lt;br/&gt;&lt;br/&gt;このアプリの通知読み取り機能と通知送信機能はいつでも [設定] › [通知] で管理できます。"</string>
+    <string name="permission_storage_summary" msgid="3779040306012319942">"スマートフォンの写真やメディアがお使いの他のデバイスと共有されます。"</string>
+    <string name="permission_post_notifications_summary" msgid="1099188848900200165">"通知の送信"</string>
+    <string name="permission_app_streaming_summary" msgid="4114223538437344105">"スマートフォンの画面（アプリを含む）がお使いのデバイスと共有されます。お使いのデバイスは、音声、写真、お支払い情報、パスワード、メッセージを含め、スマートフォンに表示されるすべての情報に、スマートフォンがロックされていてもアクセスできるようになります。&lt;br/&gt;&lt;br/&gt;お使いのデバイスからは、タップやマウスクリックなどの操作を含め、マイク、カメラ、その他のセンサーデータがスマートフォンに送り返されます。"</string>
     <string name="permission_create_virtual_device_summary" msgid="3570256456647725172">"&lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; から <xliff:g id="DEVICE_TYPE">%2$s</xliff:g> にマイク、カメラ、その他のセンサーデータをストリーミングします。"</string>
     <string name="permission_add_mirror_display_summary" msgid="1385423940454941534">"<xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> の画面を &lt;strong&gt;<xliff:g id="DEVICE_NAME">%3$s</xliff:g>&lt;/strong&gt; に録画、キャスト、共有します。&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> は、音声、写真、お支払い情報、パスワード、メッセージを含め、<xliff:g id="DEVICE_TYPE_1">%2$s</xliff:g> で表示、再生されるすべてのコンテンツにアクセスできるようになります。"</string>
     <string name="permission_add_trusted_display_summary" msgid="7399955172055281447">"<xliff:g id="DEVICE_TYPE_0">%2$s</xliff:g> のアプリを &lt;strong&gt;<xliff:g id="DEVICE_NAME_1">%3$s</xliff:g>&lt;/strong&gt; にストリーミングします。&lt;br/&gt;&lt;br/&gt;<xliff:g id="APP_NAME">%1$s</xliff:g> は、<xliff:g id="DEVICE_TYPE_3">%2$s</xliff:g> がロックされている場合でも、音声、写真、お支払い情報、パスワード、メッセージを含め、<xliff:g id="DEVICE_NAME_2">%3$s</xliff:g> で表示、再生されるすべてのコンテンツにアクセスできるようになります。"</string>
     <string name="permission_media_routing_control_summary" msgid="2714631092321412250">"他のアプリから音声や動画をストリーミングまたはキャストする際に使用可能なデバイスとコントロールのリストにアクセスできます"</string>
+    <string name="permission_schedule_exact_alarm_summary" msgid="4263728689361283271">"アラートが届きます"</string>
+    <string name="permission_bypass_dnd_summary" msgid="3649231048838415756">"サイレント モードが有効であっても、アラートが届きます"</string>
     <string name="device_type" product="default" msgid="8268703872070046263">"スマートフォン"</string>
     <string name="device_type" product="tablet" msgid="5038791954983067774">"タブレット"</string>
     <string name="device_type" product="tv" msgid="5355611506659405636">"テレビ"</string>

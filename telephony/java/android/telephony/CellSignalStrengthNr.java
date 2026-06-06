@@ -16,9 +16,11 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.PersistableBundle;
@@ -37,11 +39,12 @@ import java.util.stream.Collectors;
  * 5G NR signal strength related information.
  */
 public final class CellSignalStrengthNr extends CellSignalStrength implements Parcelable {
+
     /**
      * The value is used to indicate that the asu level is unknown.
      * Reference: 3GPP TS 27.007 section 8.69.
-     * @hide
      */
+    @Hide
     public static final int UNKNOWN_ASU_LEVEL = 99;
 
     private static final boolean VDBG = false;
@@ -77,21 +80,20 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
 
     /**
      * Indicates SSRSRP is considered for {@link #getLevel()} and reporting from modem.
-     *
-     * @hide
      */
+    @Hide
     public static final int USE_SSRSRP = 1 << 0;
+
     /**
      * Indicates SSRSRQ is considered for {@link #getLevel()} and reporting from modem.
-     *
-     * @hide
      */
+    @Hide
     public static final int USE_SSRSRQ = 1 << 1;
+
     /**
      * Indicates SSSINR is considered for {@link #getLevel()} and reporting from modem.
-     *
-     * @hide
      */
+    @Hide
     public static final int USE_SSSINR = 1 << 2;
 
     /**
@@ -99,9 +101,8 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
      * SS reference signal received quality (SSRSRQ), or/and SS signal-to-noise and interference
      * ratio (SSSINR) for the number of 5G NR signal bars. If multiple measures are set bit, the
      * parameter whose value is smallest is used to indicate the signal bar.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "USE_" }, value = {
         USE_SSRSRP,
         USE_SSRSRQ,
@@ -165,7 +166,7 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
      */
     private int mTimingAdvance;
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthNr() {
         setDefaultValues();
     }
@@ -180,8 +181,8 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
      * @param ssRsrq SS reference signal received quality.
      * @param ssSinr SS signal-to-noise and interference ratio.
      * @param timingAdvance Timing advance.
-     * @hide
      */
+    @Hide
     public CellSignalStrengthNr(int csiRsrp, int csiRsrq, int csiSinr, int csiCqiTableIndex,
             List<Byte> csiCqiReport, int ssRsrp, int ssRsrq, int ssSinr, int timingAdvance) {
         mCsiRsrp = inRangeOrUnavailable(csiRsrp, -156, -31);
@@ -205,8 +206,8 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
      * @param ssRsrp SS reference signal received power.
      * @param ssRsrq SS reference signal received quality.
      * @param ssSinr SS signal-to-noise and interference ratio.
-     * @hide
      */
+    @Hide
     public CellSignalStrengthNr(
             int csiRsrp, int csiRsrq, int csiSinr, int ssRsrp, int ssRsrq, int ssSinr) {
         this(csiRsrp, csiRsrq, csiSinr, CellInfo.UNAVAILABLE, Collections.emptyList(),
@@ -217,8 +218,8 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
      * Flip sign cell strength value when taking in the value from hal
      * @param val cell strength value
      * @return flipped value
-     * @hide
      */
+    @Hide
     public static int flip(int val) {
         return val != CellInfo.UNAVAILABLE ? -val : val;
     }
@@ -335,7 +336,7 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
         return 0;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeInt(mCsiRsrp);
@@ -363,7 +364,7 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
         mTimingAdvance = in.readInt();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void setDefaultValues() {
         mCsiRsrp = CellInfo.UNAVAILABLE;
@@ -402,31 +403,64 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
         return (parameterType & mParametersUseForLevel) == parameterType;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void updateLevel(PersistableBundle cc, ServiceState ss) {
+        updateLevel(cc, ss, false);
+    }
+
+    @Hide
+    @Override
+    public void updateLevel(@Nullable PersistableBundle cc, @Nullable ServiceState ss,
+            boolean isInNtnCarrierRoamingMode) {
         if (cc == null) {
             mParametersUseForLevel = USE_SSRSRP;
         } else {
-            mParametersUseForLevel = cc.getInt(
-                    CarrierConfigManager.KEY_PARAMETERS_USE_FOR_5G_NR_SIGNAL_BAR_INT, USE_SSRSRP);
-            mSsRsrpThresholds = cc.getIntArray(
-                    CarrierConfigManager.KEY_5G_NR_SSRSRP_THRESHOLDS_INT_ARRAY);
-            if (VDBG) {
-                Rlog.i(TAG, "Applying 5G NR SSRSRP Thresholds: "
-                        + Arrays.toString(mSsRsrpThresholds));
-            }
-            mSsRsrqThresholds = cc.getIntArray(
-                    CarrierConfigManager.KEY_5G_NR_SSRSRQ_THRESHOLDS_INT_ARRAY);
-            if (VDBG) {
-                Rlog.i(TAG, "Applying 5G NR SSRSRQ Thresholds: "
-                        + Arrays.toString(mSsRsrqThresholds));
-            }
-            mSsSinrThresholds = cc.getIntArray(
-                    CarrierConfigManager.KEY_5G_NR_SSSINR_THRESHOLDS_INT_ARRAY);
-            if (VDBG) {
-                Rlog.i(TAG, "Applying 5G NR SSSINR Thresholds: "
-                        + Arrays.toString(mSsSinrThresholds));
+            if (isInNtnCarrierRoamingMode) {
+                if (VDBG) Rlog.i(TAG, "updateLevel: from NTN NR");
+                mParametersUseForLevel = cc.getInt(
+                        CarrierConfigManager.KEY_PARAMETERS_USE_FOR_NTN_5G_NR_SIGNAL_BAR_INT,
+                        USE_SSRSRP);
+                mSsRsrpThresholds = cc.getIntArray(
+                        CarrierConfigManager.KEY_NTN_5G_NR_SSRSRP_THRESHOLDS_INT_ARRAY);
+                if (VDBG) {
+                    Rlog.i(TAG, "Applying NTN 5G NR SSRSRP Thresholds: "
+                            + Arrays.toString(mSsRsrpThresholds));
+                }
+                mSsRsrqThresholds = cc.getIntArray(
+                        CarrierConfigManager.KEY_NTN_5G_NR_SSRSRQ_THRESHOLDS_INT_ARRAY);
+                if (VDBG) {
+                    Rlog.i(TAG, "Applying NTN 5G NR SSRSRQ Thresholds: "
+                            + Arrays.toString(mSsRsrqThresholds));
+                }
+                mSsSinrThresholds = cc.getIntArray(
+                        CarrierConfigManager.KEY_NTN_5G_NR_SSSINR_THRESHOLDS_INT_ARRAY);
+                if (VDBG) {
+                    Rlog.i(TAG, "Applying NTN 5G NR SSSINR Thresholds: "
+                            + Arrays.toString(mSsSinrThresholds));
+                }
+            } else {
+                mParametersUseForLevel = cc.getInt(
+                        CarrierConfigManager.KEY_PARAMETERS_USE_FOR_5G_NR_SIGNAL_BAR_INT,
+                        USE_SSRSRP);
+                mSsRsrpThresholds = cc.getIntArray(
+                        CarrierConfigManager.KEY_5G_NR_SSRSRP_THRESHOLDS_INT_ARRAY);
+                if (VDBG) {
+                    Rlog.i(TAG, "Applying 5G NR SSRSRP Thresholds: "
+                            + Arrays.toString(mSsRsrpThresholds));
+                }
+                mSsRsrqThresholds = cc.getIntArray(
+                        CarrierConfigManager.KEY_5G_NR_SSRSRQ_THRESHOLDS_INT_ARRAY);
+                if (VDBG) {
+                    Rlog.i(TAG, "Applying 5G NR SSRSRQ Thresholds: "
+                            + Arrays.toString(mSsRsrqThresholds));
+                }
+                mSsSinrThresholds = cc.getIntArray(
+                        CarrierConfigManager.KEY_5G_NR_SSSINR_THRESHOLDS_INT_ARRAY);
+                if (VDBG) {
+                    Rlog.i(TAG, "Applying 5G NR SSSINR Thresholds: "
+                            + Arrays.toString(mSsSinrThresholds));
+                }
             }
         }
         int ssRsrpLevel = SignalStrength.INVALID;
@@ -514,7 +548,7 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
         return mSsRsrp;
     }
 
-    /** @hide */
+    @Hide
     public CellSignalStrengthNr(CellSignalStrengthNr s) {
         mCsiRsrp = s.mCsiRsrp;
         mCsiRsrq = s.mCsiRsrq;
@@ -529,7 +563,7 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
         mTimingAdvance = s.mTimingAdvance;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellSignalStrengthNr copy() {
         return new CellSignalStrengthNr(this);
@@ -543,7 +577,7 @@ public final class CellSignalStrengthNr extends CellSignalStrength implements Pa
 
     private static final CellSignalStrengthNr sInvalid = new CellSignalStrengthNr();
 
-    /** @hide */
+    @Hide
     @Override
     public boolean isValid() {
         return !this.equals(sInvalid);

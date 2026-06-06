@@ -19,12 +19,13 @@ import android.graphics.Typeface
 import android.os.Vibrator
 import android.view.LayoutInflater
 import com.android.systemui.customization.R
-import com.android.systemui.customization.clocks.ClockContext
+import com.android.systemui.customization.clocks.ClockContextImpl
 import com.android.systemui.customization.clocks.ClockLogger
 import com.android.systemui.customization.clocks.TimeKeeper
 import com.android.systemui.customization.clocks.TimeKeeperImpl
 import com.android.systemui.customization.clocks.TypefaceCache
 import com.android.systemui.plugins.keyguard.ui.clocks.AxisPresetConfig
+import com.android.systemui.plugins.keyguard.ui.clocks.ClockAssets
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockAxisStyle
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockController
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockFontAxis.Companion.merge
@@ -33,8 +34,10 @@ import com.android.systemui.plugins.keyguard.ui.clocks.ClockMetadata
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockPickerConfig
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockProvider
 import com.android.systemui.plugins.keyguard.ui.clocks.ClockSettings
-import com.android.systemui.shared.clocks.FlexClockController.Companion.buildPresetGroup
-import com.android.systemui.shared.clocks.FlexClockController.Companion.getDefaultAxes
+import com.android.systemui.shared.clocks.controller.FlexClockController
+import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.buildPresetGroup
+import com.android.systemui.shared.clocks.controller.FlexClockController.Companion.getDefaultAxes
+import java.util.concurrent.Executor
 
 private val TAG = DefaultClockProvider::class.simpleName
 const val DEFAULT_CLOCK_ID = "DEFAULT"
@@ -46,57 +49,57 @@ class DefaultClockProvider
 constructor(
     val layoutInflater: LayoutInflater,
     val resources: Resources,
-    private val isClockReactiveVariantsEnabled: Boolean = false,
     private val vibrator: Vibrator?,
     private val timeKeeperFactory: () -> TimeKeeper = { TimeKeeperImpl() },
 ) : ClockProvider {
     private var messageBuffers: ClockMessageBuffers? = null
+    private lateinit var bgExecutor: Executor
 
-    override fun initialize(buffers: ClockMessageBuffers?) {
+    override fun initialize(buffers: ClockMessageBuffers?, bgExecutor: Executor) {
         messageBuffers = buffers
+        this.bgExecutor = bgExecutor
     }
 
     override fun getClocks(): List<ClockMetadata> {
-        var clocks = listOf(ClockMetadata(DEFAULT_CLOCK_ID))
-        if (isClockReactiveVariantsEnabled) {
-            clocks +=
-                ClockMetadata(
-                    FLEX_CLOCK_ID,
-                    isDeprecated = true,
-                    replacementTarget = DEFAULT_CLOCK_ID,
-                )
-        }
-        return clocks
+        return listOf(
+            ClockMetadata(DEFAULT_CLOCK_ID),
+            ClockMetadata(FLEX_CLOCK_ID, isDeprecated = true, replacementTarget = DEFAULT_CLOCK_ID),
+        )
     }
 
-    override fun createClock(ctx: Context, settings: ClockSettings): ClockController {
+    override fun createClock(
+        ctx: Context,
+        settings: ClockSettings,
+        assets: ClockAssets?,
+    ): ClockController {
         if (getClocks().all { it.clockId != settings.clockId }) {
             throw IllegalArgumentException("${settings.clockId} is unsupported by $TAG")
         }
 
-        return if (isClockReactiveVariantsEnabled) {
-            val buffers = messageBuffers ?: ClockMessageBuffers(ClockLogger.DEFAULT_MESSAGE_BUFFER)
-            val fontAxes = getDefaultAxes(settings).merge(settings.axes)
-            val clockSettings = settings.copy(axes = ClockAxisStyle(fontAxes))
-            val typefaceCache =
-                TypefaceCache(buffers.infraMessageBuffer, NUM_CLOCK_FONT_ANIMATION_STEPS) {
-                    FLEX_TYPEFACE
-                }
-            FlexClockController(
-                ClockContext(
+        val buffers = messageBuffers ?: ClockMessageBuffers(ClockLogger.DEFAULT_MESSAGE_BUFFER)
+        val fontAxes = getDefaultAxes(settings).merge(settings.axes)
+        val clockSettings = settings.copy(axes = ClockAxisStyle(fontAxes))
+        val typefaceCache =
+            TypefaceCache<Unit>(buffers.infraMessageBuffer, NUM_CLOCK_FONT_ANIMATION_STEPS) {
+                FLEX_TYPEFACE
+            }
+        return FlexClockController(
+            FlexClockContext(
+                typefaceCache,
+                ClockContextImpl(
                     ctx,
                     resources,
                     clockSettings,
-                    typefaceCache,
                     buffers.infraMessageBuffer,
                     vibrator,
                     timeKeeperFactory(),
+                    ctx.mainExecutor,
+                    bgExecutor,
+                    isAnimationEnabled = true,
                 ),
-                buffers,
-            )
-        } else {
-            DefaultClockController(ctx, layoutInflater, resources, settings, messageBuffers)
-        }
+            ),
+            buffers,
+        )
     }
 
     override fun getClockPickerConfig(settings: ClockSettings): ClockPickerConfig {
@@ -104,35 +107,23 @@ constructor(
             throw IllegalArgumentException("${settings.clockId} is unsupported by $TAG")
         }
 
-        if (!isClockReactiveVariantsEnabled) {
-            return ClockPickerConfig(
-                settings.clockId ?: DEFAULT_CLOCK_ID,
-                resources.getString(R.string.clock_default_name),
-                resources.getString(R.string.clock_default_description),
-                resources.getDrawable(R.drawable.clock_default_thumbnail, null),
-                isReactiveToTone = true,
-                axes = emptyList(),
-                presetConfig = null,
-            )
-        } else {
-            val fontAxes = getDefaultAxes(settings).merge(settings.axes)
-            return ClockPickerConfig(
-                settings.clockId ?: DEFAULT_CLOCK_ID,
-                resources.getString(R.string.clock_default_name),
-                resources.getString(R.string.clock_default_description),
-                resources.getDrawable(R.drawable.clock_default_thumbnail, null),
-                isReactiveToTone = true,
-                axes = fontAxes,
-                presetConfig =
-                    AxisPresetConfig(
-                            listOf(
-                                buildPresetGroup(resources, isRound = true),
-                                buildPresetGroup(resources, isRound = false),
-                            )
+        val fontAxes = getDefaultAxes(settings).merge(settings.axes)
+        return ClockPickerConfig(
+            settings.clockId ?: DEFAULT_CLOCK_ID,
+            resources.getString(R.string.clock_default_name),
+            resources.getString(R.string.clock_default_description),
+            resources.getDrawable(R.drawable.clock_default_thumbnail, null),
+            isReactiveToTone = true,
+            axes = fontAxes,
+            presetConfig =
+                AxisPresetConfig(
+                        listOf(
+                            buildPresetGroup(resources, isRound = true),
+                            buildPresetGroup(resources, isRound = false),
                         )
-                        .let { cfg -> cfg.copy(current = cfg.findStyle(ClockAxisStyle(fontAxes))) },
-            )
-        }
+                    )
+                    .let { cfg -> cfg.copy(current = cfg.findStyle(ClockAxisStyle(fontAxes))) },
+        )
     }
 
     companion object {
@@ -140,7 +131,7 @@ constructor(
         // In practice, 30 looks good enough and limits our memory usage
         const val NUM_CLOCK_FONT_ANIMATION_STEPS = 30
 
-        val FLEX_TYPEFACE by lazy {
+        val FLEX_TYPEFACE: Typeface by lazy {
             // TODO(b/364680873): Move constant to config_clockFontFamily when shipping
             Typeface.create("google-sans-flex-clock", Typeface.NORMAL)
         }

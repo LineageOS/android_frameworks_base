@@ -26,12 +26,16 @@ import static android.media.projection.IMediaProjectionManager.EXTRA_USER_REVIEW
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CANCEL;
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_DISPLAY;
 import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_TASK;
+import static android.media.projection.ReviewGrantedConsentResult.RECORD_CONTENT_APP_CONTENT;
 import static android.media.projection.ReviewGrantedConsentResult.UNKNOWN;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
 
+import static com.android.server.media.projection.MediaProjectionStopController.STOP_REASON_DISPLAY_REMOVED;
+
 import android.Manifest;
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -54,6 +58,8 @@ import android.content.pm.ServiceInfo;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
 import android.media.MediaRouter;
+import android.media.projection.IAppContentProjectionCallback;
+import android.media.projection.IAppContentProjectionSession;
 import android.media.projection.IMediaProjection;
 import android.media.projection.IMediaProjectionCallback;
 import android.media.projection.IMediaProjectionManager;
@@ -111,8 +117,8 @@ public final class MediaProjectionManagerService extends SystemService
      * user to re-grant consent.
      *
      * <p>Enabled after version 33 (Android T), so applies to target SDK of 34+ (Android U+).
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
@@ -179,6 +185,22 @@ public final class MediaProjectionManagerService extends SystemService
 
     private void maybeStopMediaProjection(int reason) {
         synchronized (mLock) {
+            if (mProjectionGrant == null) {
+                Slog.d(TAG, "No MediaProjection to stop");
+                return;
+            }
+
+            if (reason == STOP_REASON_DISPLAY_REMOVED) {
+                mProjectionGrant.stop(StopReason.STOP_TARGET_REMOVED);
+                return;
+            }
+            if (reason == MediaProjectionStopController.STOP_REASON_KEYGUARD
+                    && mMediaProjectionStopController.getLidState()
+                            == MediaProjectionStopController.LidState.CLOSED) {
+                Slog.d(TAG, "Stopping MediaProjection due to lid being closed on keyguard");
+                mProjectionGrant.stop(StopReason.STOP_DEVICE_LOCKED);
+                return;
+            }
             if (mMediaProjectionStopController.isExemptFromStopping(mProjectionGrant, reason)) {
                 return;
             }
@@ -337,6 +359,7 @@ public final class MediaProjectionManagerService extends SystemService
         }
         mProjectionToken = projection.asBinder();
         mProjectionGrant = projection;
+        mMediaProjectionStopController.setRecordedDisplay(projection.mDisplayId);
         dispatchStart(projection);
     }
 
@@ -352,6 +375,7 @@ public final class MediaProjectionManagerService extends SystemService
                         ? session.getTargetUid()
                         : ContentRecordingSession.TARGET_UID_UNKNOWN;
         mMediaProjectionMetricsLogger.logStopped(projection.uid, targetUid, stopReason);
+        mMediaProjectionStopController.clearRecordedDisplay();
         mProjectionToken = null;
         mProjectionGrant = null;
         dispatchStop(projection);
@@ -517,8 +541,8 @@ public final class MediaProjectionManagerService extends SystemService
      * Returns an intent to re-show the consent dialog in SysUI. Should only be used for the
      * scenario where the host app has re-used the consent token.
      *
-     * <p>Consent dialog result handled in
-     * {@link BinderService#setUserReviewGrantedConsentResult(int)}.
+     * <p>Consent dialog result handled in {@link
+     * BinderService#setUserReviewGrantedConsentResult(int, IMediaProjection)}.
      */
     private Intent buildReviewGrantedConsentIntentLocked() {
         final String permissionDialogString = mContext.getResources().getString(
@@ -550,6 +574,11 @@ public final class MediaProjectionManagerService extends SystemService
     @VisibleForTesting
     void notifyAppSelectorDisplayed(int hostUid) {
         mMediaProjectionMetricsLogger.logAppSelectorDisplayed(hostUid);
+    }
+
+    @VisibleForTesting
+    void notifyShareScreenDisplaySelected(int hostUid) {
+        mMediaProjectionMetricsLogger.logShareScreenDisplaySelected(hostUid);
     }
 
     @VisibleForTesting
@@ -587,7 +616,8 @@ public final class MediaProjectionManagerService extends SystemService
             @Nullable IMediaProjection projection) {
         synchronized (mLock) {
             final boolean consentGranted =
-                    consentResult == RECORD_CONTENT_DISPLAY || consentResult == RECORD_CONTENT_TASK;
+                    consentResult == RECORD_CONTENT_DISPLAY || consentResult == RECORD_CONTENT_TASK
+                            || consentResult == RECORD_CONTENT_APP_CONTENT;
             if (consentGranted && !isCurrentProjection(
                     projection == null ? null : projection.asBinder())) {
                 Slog.v(TAG, "Reusing token: Ignore consent result of " + consentResult + " for a "
@@ -625,6 +655,14 @@ public final class MediaProjectionManagerService extends SystemService
                     //  that window manager mirroring is not enabled (it is always enabled for MP).
                     setReviewedConsentSessionLocked(ContentRecordingSession.createDisplaySession(
                             DEFAULT_DISPLAY));
+                    break;
+                case RECORD_CONTENT_APP_CONTENT:
+                    setReviewedConsentSessionLocked(
+                            ContentRecordingSession.createAppContentSession());
+                    // Explicitly log App Content target; unlike Display/Task, it may not trigger
+                    // standard windowing/bounds events that record the target type.
+                    mMediaProjectionMetricsLogger.logTargetChanged(mProjectionGrant.uid,
+                            ContentRecordingSession.TARGET_UID_UNKNOWN, RECORD_CONTENT_APP_CONTENT);
                     break;
                 case RECORD_CONTENT_TASK:
                     IBinder taskWindowContainerToken =
@@ -689,6 +727,32 @@ public final class MediaProjectionManagerService extends SystemService
         } finally {
             Binder.restoreCallingIdentity(callingToken);
         }
+        return projection;
+    }
+
+    private MediaProjection createProjectionForAppContent(
+            int uid,
+            String packageName,
+            IAppContentProjectionSession session,
+            int contentId,
+            boolean isAudioRequested,
+            IAppContentProjectionCallback callback) {
+        if (callback != null) {
+            try {
+                callback.onLoopbackProjectionStarted(session, contentId, isAudioRequested);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to notify IAppContentProjectionCallback", e);
+            }
+        }
+        MediaProjection projection = createProjectionInternal(uid, packageName,
+                MediaProjectionManager.TYPE_APP_CONTENT, false, DEFAULT_DISPLAY);
+        projection.setAppContentCallback(callback);
+
+        // Explicitly log App Content target; unlike Display/Task, it may not trigger
+        // standard windowing/bounds events that record the target type.
+        mMediaProjectionMetricsLogger.logTargetChanged(uid,
+                ContentRecordingSession.TARGET_UID_UNKNOWN, RECORD_CONTENT_APP_CONTENT);
+
         return projection;
     }
 
@@ -849,13 +913,10 @@ public final class MediaProjectionManagerService extends SystemService
                     projection == null ? null : projection.asBinder());
         }
 
+        @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
         @Override // Binder call
         public MediaProjectionInfo getActiveProjectionInfo() {
-            if (mContext.checkCallingPermission(MANAGE_MEDIA_PROJECTION)
-                        != PackageManager.PERMISSION_GRANTED) {
-                throw new SecurityException("Requires MANAGE_MEDIA_PROJECTION in order to get "
-                        + "active projection info");
-            }
+            getActiveProjectionInfo_enforcePermission();
             final long token = Binder.clearCallingIdentity();
             try {
                 return MediaProjectionManagerService.this.getActiveProjectionInfo();
@@ -979,6 +1040,26 @@ public final class MediaProjectionManagerService extends SystemService
 
         @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
         @Override
+        public IMediaProjection createProjectionForAppContent(
+                int uid,
+                String packageName,
+                IAppContentProjectionSession session,
+                int contentId,
+                boolean isAudioRequested,
+                IAppContentProjectionCallback callback) {
+            createProjectionForAppContent_enforcePermission();
+            final long token = Binder.clearCallingIdentity();
+            try {
+                return MediaProjectionManagerService.this.createProjectionForAppContent(
+                        uid, packageName, session, contentId, isAudioRequested,
+                        callback);
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
+        @Override
         public void requestConsentForInvalidProjection(@NonNull IMediaProjection projection) {
             requestConsentForInvalidProjection_enforcePermission();
 
@@ -1073,6 +1154,19 @@ public final class MediaProjectionManagerService extends SystemService
 
         @Override // Binder call
         @EnforcePermission(MANAGE_MEDIA_PROJECTION)
+        public void notifyShareScreenDisplaySelected(int hostProcessUid) {
+            notifyShareScreenDisplaySelected_enforcePermission();
+            final long token = Binder.clearCallingIdentity();
+            try {
+                MediaProjectionManagerService.this.notifyShareScreenDisplaySelected(
+                        hostProcessUid);
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
+
+        @Override // Binder call
+        @EnforcePermission(MANAGE_MEDIA_PROJECTION)
         public void notifyWindowingModeChanged(
                 int contentToRecord, int targetProcessUid, int windowingMode) {
             notifyWindowingModeChanged_enforcePermission();
@@ -1128,6 +1222,10 @@ public final class MediaProjectionManagerService extends SystemService
         private int mTaskId = -1;
         private LaunchCookie mLaunchCookie = null;
         private boolean mIsRecordingOverlay = false;
+        // The window token where the recording overlay should stop at. If null, the recording
+        // overlay will stop at the first overlay window.
+        @Nullable
+        private IBinder mRecordingOverlayStopAtLayer = null;
 
         // Count of number of times IMediaProjection#start is invoked.
         private int mCountStarts = 0;
@@ -1136,6 +1234,12 @@ public final class MediaProjectionManagerService extends SystemService
         private int mVirtualDisplayId = INVALID_DISPLAY;
         // The associated session details already sent to WindowManager.
         private ContentRecordingSession mSession;
+
+        /**
+         * The callback if the projection is of type {@link MediaProjectionManager#TYPE_APP_CONTENT}
+         */
+        @Nullable
+        private IAppContentProjectionCallback mAppContentCallback;
 
         MediaProjection(
                 int type,
@@ -1193,7 +1297,8 @@ public final class MediaProjectionManagerService extends SystemService
                 flags |= DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY |
                         DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION;
                 return flags;
-            } else if (mType == MediaProjectionManager.TYPE_PRESENTATION) {
+            } else if (mType == MediaProjectionManager.TYPE_PRESENTATION
+                    || mType == MediaProjectionManager.TYPE_APP_CONTENT) {
                 flags &= ~DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY;
                 flags |= DisplayManager.VIRTUAL_DISPLAY_FLAG_PUBLIC |
                         DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION |
@@ -1348,6 +1453,7 @@ public final class MediaProjectionManagerService extends SystemService
                 unregisterCallback(mCallback);
                 mCallback = null;
             }
+            setAppContentCallback(null);
             // Run on a separate thread, to ensure no lock is held when calling into
             // ActivityManagerService.
             mHandler.post(() -> mActivityManagerInternal.notifyMediaProjectionEvent(uid, asBinder(),
@@ -1388,17 +1494,20 @@ public final class MediaProjectionManagerService extends SystemService
         @Override // Binder call
         public void setRecordingOverlay(boolean isRecordingOverlay) {
             setRecordingOverlay_enforcePermission();
-            if (!Flags.recordingOverlay()) {
+            mIsRecordingOverlay = isRecordingOverlay;
+
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.REMOTE_DISPLAY_PROVIDER)
+        @Override // Binder call
+        public void setRecordingOverlayStopAtLayer(@Nullable IBinder windowToken) {
+            setRecordingOverlayStopAtLayer_enforcePermission();
+            if (!Flags.recordingOverlayStopAtLayer()) {
                 return;
             }
 
-            Binder.withCleanCallingIdentity(() -> {
-                String contextualSearchPackage = mContext.getResources().getString(
-                        R.string.config_defaultContextualSearchPackageName);
-                if (packageName.equals(contextualSearchPackage)) {
-                    mIsRecordingOverlay = isRecordingOverlay;
-                }
-            });
+            mIsRecordingOverlay = windowToken != null;
+            mRecordingOverlayStopAtLayer = windowToken;
         }
 
         @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
@@ -1420,6 +1529,13 @@ public final class MediaProjectionManagerService extends SystemService
         public boolean isRecordingOverlay() {
             isRecordingOverlay_enforcePermission();
             return mIsRecordingOverlay;
+        }
+
+        @android.annotation.EnforcePermission(android.Manifest.permission.MANAGE_MEDIA_PROJECTION)
+        @Override // Binder call
+        public IBinder getRecordingOverlayStopAtLayer() {
+            getRecordingOverlayStopAtLayer_enforcePermission();
+            return mRecordingOverlayStopAtLayer;
         }
 
         @Override // Binder call
@@ -1508,10 +1624,61 @@ public final class MediaProjectionManagerService extends SystemService
             pw.println("    granted SAW: " + mRestoreSystemAlertWindow);
             pw.println("    granted SAO: " + mRestoreSystemApplicationOverlay);
             pw.println("    mIsRecordingOverlay: " + mIsRecordingOverlay);
+            pw.println("    mRecordingOverlayStopAtLayer: " + mRecordingOverlayStopAtLayer);
             pw.println("    displayId of the mirror display: " + mVirtualDisplayId);
             pw.println("    displayId of the display to mirror: " + mDisplayId);
             pw.println("    taskId to mirror: " + mTaskId);
             pw.println("    mSession: " + mSession.toString());
+        }
+
+        private void setAppContentCallback(IAppContentProjectionCallback callback) {
+            Slog.d(TAG, "IAppContentProjectionCallback:" + callback);
+
+            synchronized (mLock) {
+                if (callback == mAppContentCallback) {
+                    return;
+                }
+                final IAppContentProjectionCallback oldCallback = mAppContentCallback;
+                if (mAppContentCallback != null) {
+                    mHandler.post(() -> {
+                        try {
+                            oldCallback.onSessionStopped();
+                        } catch (RemoteException e) {
+                            Slog.w(TAG, "Failed to notify old callback of stop", e);
+                        }
+                    });
+                    IBinder oldToken = oldCallback.asBinder();
+                    IBinder.DeathRecipient deathRecipient = mDeathEaters.remove(oldToken);
+                    if (deathRecipient != null) {
+                        oldToken.unlinkToDeath(deathRecipient, 0);
+                    }
+                }
+                mAppContentCallback = callback;
+            }
+            if (callback == null) {
+                return;
+            }
+
+            IBinder binder = callback.asBinder();
+            DeathRecipient deathRecipient = () -> {
+                synchronized (mLock) {
+                    // Check if this is still the current active callback
+                    if (mAppContentCallback != null && mAppContentCallback.asBinder() == binder) {
+                        Slog.i(TAG, "AppContent callback died; cleaning up session");
+                        if (mProjectionGrant != null) {
+                            stopProjectionLocked(mProjectionGrant, StopReason.STOP_TARGET_REMOVED);
+                        }
+                        mAppContentCallback = null;
+                        mDeathEaters.remove(binder);
+                    }
+                }
+            };
+            try {
+                binder.linkToDeath(deathRecipient, 0);
+                mDeathEaters.put(binder, deathRecipient);
+            } catch (RemoteException e) {
+                Slog.e(TAG, "Failed to link IAppContentProjectionCallback to death", e);
+            }
         }
     }
 
@@ -1823,6 +1990,8 @@ public final class MediaProjectionManagerService extends SystemService
                 return "TYPE_MIRRORING";
             case MediaProjectionManager.TYPE_PRESENTATION:
                 return "TYPE_PRESENTATION";
+            case MediaProjectionManager.TYPE_APP_CONTENT:
+                return "TYPE_APP_CONTENT";
             default:
                 return Integer.toString(type);
         }

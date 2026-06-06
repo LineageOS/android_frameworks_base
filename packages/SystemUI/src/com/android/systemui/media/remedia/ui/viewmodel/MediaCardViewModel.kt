@@ -33,6 +33,8 @@ interface MediaCardViewModel {
 
     val icon: Icon
 
+    val shouldTintIcon: Boolean
+
     val background: Icon?
 
     val colorScheme: MediaColorScheme?
@@ -40,6 +42,8 @@ interface MediaCardViewModel {
     val title: String
 
     val subtitle: String
+
+    val isExplicit: Boolean
 
     val actionButtonLayout: MediaCardActionButtonLayout
 
@@ -60,8 +64,7 @@ interface MediaCardViewModel {
 
     val onClick: (Expandable) -> Unit
 
-    /** Accessibility string for the click action of the card. */
-    val onClickLabel: String?
+    val contentDescription: String
 
     val onLongClick: () -> Unit
 }

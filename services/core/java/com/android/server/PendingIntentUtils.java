@@ -16,14 +16,15 @@
 
 package com.android.server;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.BroadcastOptions;
 import android.os.Bundle;
 
 /**
  * Some utility methods for system server.
- * @hide
  */
+@Hide
 public class PendingIntentUtils {
     /**
      * Creates a Bundle that can be used to restrict the background PendingIntents.

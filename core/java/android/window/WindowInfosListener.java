@@ -17,6 +17,7 @@
 package android.window;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.RequiresPermission;
 import android.graphics.Matrix;
 import android.util.Pair;
@@ -32,8 +33,8 @@ import libcore.util.NativeAllocationRegistry;
  * subset of the system's available windows, but will minimally include those window handles
  * that are known to be on screen. This can return an empty collection of window handles if the
  * display is off.
- * @hide
  */
+@Hide
 public abstract class WindowInfosListener {
     private final long mNativeListener;
 
@@ -99,7 +100,7 @@ public abstract class WindowInfosListener {
          */
         public final Matrix mTransform;
 
-        private DisplayInfo(int displayId, int logicalWidth, int logicalHeight, Matrix transform) {
+        public DisplayInfo(int displayId, int logicalWidth, int logicalHeight, Matrix transform) {
             mDisplayId = displayId;
             mLogicalSize = new Size(logicalWidth, logicalHeight);
             mTransform = transform;

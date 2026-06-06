@@ -31,11 +31,8 @@ import android.view.ViewGroup;
 import android.view.animation.Interpolator;
 import android.view.animation.PathInterpolator;
 import android.widget.DateTimeView;
-import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
-
-import androidx.annotation.Nullable;
 
 import com.android.app.animation.Interpolators;
 import com.android.internal.widget.CachingIconView;
@@ -45,14 +42,13 @@ import com.android.systemui.res.R;
 import com.android.systemui.statusbar.TransformableView;
 import com.android.systemui.statusbar.ViewTransformationHelper;
 import com.android.systemui.statusbar.notification.CustomInterpolatorTransformation;
-import com.android.systemui.statusbar.notification.FeedbackIcon;
 import com.android.systemui.statusbar.notification.ImageTransformState;
 import com.android.systemui.statusbar.notification.Roundable;
 import com.android.systemui.statusbar.notification.RoundableState;
 import com.android.systemui.statusbar.notification.TransformState;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.shared.NotificationAddXOnHoverToDismiss;
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi;
+import com.android.systemui.statusbar.notification.shared.NotificationXButtonClipFix;
 
 import java.util.Stack;
 
@@ -76,7 +72,6 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
     private TextView mAppNameText;
     private ImageView mWorkProfileImage;
     private View mAudiblyAlertedIcon;
-    private View mFeedbackIcon;
     private boolean mIsLowPriority;
     private boolean mTransformLowPriorityTitle;
     private RoundnessChangedListener mRoundnessChangedListener;
@@ -118,10 +113,13 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
                 },
                 TRANSFORMING_VIEW_TITLE);
         resolveHeaderViews();
-        addFeedbackOnClickListener(row);
-        addDismissButtonOnClickListener(row);
 
-        if (NotificationAddXOnHoverToDismiss.isEnabled()) {
+        if (!NotificationXButtonClipFix.isEnabled()) {
+            addDismissButtonOnClickListener(row);
+        }
+
+        if (NotificationAddXOnHoverToDismiss.isEnabled()
+                && !NotificationXButtonClipFix.isEnabled()) {
             mRow.addDismissButtonTargetStateListener(mHoverListener);
         }
     }
@@ -161,18 +159,11 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
         mNotificationHeader = mView.findViewById(com.android.internal.R.id.notification_header);
         mNotificationTopLine = mView.findViewById(com.android.internal.R.id.notification_top_line);
         mAudiblyAlertedIcon = mView.findViewById(com.android.internal.R.id.alerted_icon);
-        mFeedbackIcon = mView.findViewById(com.android.internal.R.id.feedback);
-        mCloseButton = mView.findViewById(com.android.internal.R.id.close_button);
-    }
 
-    private void addFeedbackOnClickListener(ExpandableNotificationRow row) {
-        View.OnClickListener listener = row.getFeedbackOnClickListener();
-        if (mNotificationTopLine != null) {
-            mNotificationTopLine.setFeedbackOnClickListener(listener);
+        if (!NotificationXButtonClipFix.isEnabled()) {
+            mCloseButton = mView.findViewById(com.android.internal.R.id.close_button);
         }
-        if (mFeedbackIcon != null) {
-            mFeedbackIcon.setOnClickListener(listener);
-        }
+        applyFocusRing();
     }
 
     private ExpandableNotificationRow.DismissButtonTargetVisibilityListener mHoverListener = new
@@ -180,6 +171,7 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
                 @Override
                 public void onTargetVisibilityChanged(boolean targetVisible) {
                     NotificationAddXOnHoverToDismiss.isUnexpectedlyInLegacyMode();
+                    NotificationXButtonClipFix.assertInLegacyMode();
 
                     if (mCloseButton != null) {
                         mCloseButton.setVisibility(targetVisible ? VISIBLE : GONE);
@@ -191,29 +183,15 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
     public void setRemoved() {
         super.setRemoved();
 
-        if (NotificationAddXOnHoverToDismiss.isEnabled()) {
+        if (NotificationAddXOnHoverToDismiss.isEnabled()
+                && !NotificationXButtonClipFix.isEnabled()) {
             mRow.removeDismissButtonTargetStateListener(mHoverListener);
         }
     }
 
-    /**
-     * Shows the given feedback icon, or hides the icon if null.
-     */
-    @Override
-    public void setFeedbackIcon(@Nullable FeedbackIcon icon) {
-        if (mFeedbackIcon != null) {
-            mFeedbackIcon.setVisibility(icon != null ? VISIBLE : GONE);
-            if (icon != null) {
-                if (mFeedbackIcon instanceof ImageButton) {
-                    ((ImageButton) mFeedbackIcon).setImageResource(icon.getIconRes());
-                }
-                mFeedbackIcon.setContentDescription(
-                        mView.getContext().getString(icon.getContentDescRes()));
-            }
-        }
-    }
-
     private void addDismissButtonOnClickListener(ExpandableNotificationRow row) {
+        NotificationXButtonClipFix.assertInLegacyMode();
+
         View.OnClickListener listener = row.getDismissButtonOnClickListener();
         if (mCloseButton != null && listener != null) {
             mCloseButton.setOnClickListener(listener);
@@ -223,9 +201,7 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
     @Override
     public void onContentUpdated(ExpandableNotificationRow row) {
         super.onContentUpdated(row);
-        mIsLowPriority = NotificationBundleUi.isEnabled()
-                ? row.getEntryAdapter().isAmbient()
-                : row.getEntryLegacy().isAmbient();
+        mIsLowPriority = row.getEntryAdapter().isAmbient();
         mTransformLowPriorityTitle = !row.isChildInGroup() && !row.isSummaryWithChildren();
         ArraySet<View> previousViews = mTransformationHelper.getAllTransformingViews();
 
@@ -234,9 +210,7 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
         updateTransformedTypes();
         addRemainingTransformTypes();
         updateCropToPaddingForImageViews();
-        Notification n = NotificationBundleUi.isEnabled()
-                ? row.getEntryAdapter().getSbn().getNotification()
-                : row.getEntryLegacy().getSbn().getNotification();
+        Notification n = row.getEntryAdapter().getSbn().getNotification();
         mIcon.setTag(ImageTransformState.ICON_TAG, n.getSmallIcon());
 
         // We need to reset all views that are no longer transforming in case a view was previously
@@ -292,7 +266,7 @@ public class NotificationHeaderViewWrapper extends NotificationViewWrapper imple
             mTransformationHelper.addTransformedView(TransformableView.TRANSFORMING_VIEW_TITLE,
                     mHeaderText);
         }
-        addViewsTransformingToSimilar(mWorkProfileImage, mAudiblyAlertedIcon, mFeedbackIcon);
+        addViewsTransformingToSimilar(mWorkProfileImage, mAudiblyAlertedIcon);
     }
 
     @Override

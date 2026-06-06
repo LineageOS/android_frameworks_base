@@ -57,8 +57,6 @@ import java.util.Set;
  * rare cases, such as if telephony itself or IMS service dies unexpectedly. See
  * {@link SipDelegateManager.SipDelegateDestroyReason} reasons for more information on all of the
  * cases that will trigger the {@link SipDelegateConnection} to be destroyed.
- *
- * @hide
  */
 @SystemApi
 public interface DelegateConnectionStateCallback {

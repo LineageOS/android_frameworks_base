@@ -19,6 +19,7 @@ package com.android.compose.animation.scene
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.unit.IntSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.compose.animation.scene.TestScenes.SceneA
@@ -26,6 +27,7 @@ import com.android.compose.animation.scene.TestScenes.SceneB
 import com.android.compose.animation.scene.TestScenes.SceneC
 import com.android.compose.animation.scene.content.state.TransitionState
 import com.android.compose.animation.scene.transformation.CustomPropertyTransformation
+import com.android.compose.animation.scene.transformation.Fade
 import com.android.compose.animation.scene.transformation.PropertyTransformation
 import com.android.compose.animation.scene.transformation.PropertyTransformationScope
 import com.android.compose.animation.scene.transformation.TransformationMatcher
@@ -308,6 +310,59 @@ class TransitionDslTest {
         assertThrows(IllegalStateException::class.java) {
             runBlocking { state.startTransition(transition(from = SceneA, to = SceneB)) }
         }
+    }
+
+    @Test
+    fun defaultSpec() = runTest {
+        assertThat(transitions {}.defaultTransitionSpec).isNull()
+
+        val spec = tween<Float>(42)
+        val transitionsWithDefault = transitions { default { this.spec = spec } }
+        assertThat(transitionsWithDefault.defaultTransitionSpec).isNotNull()
+        assertThat(
+                transitionsWithDefault
+                    .transitionSpec(SceneA, SceneB, null)
+                    .transformationSpec(aToB())
+                    .progressSpec
+            )
+            .isEqualTo(spec)
+    }
+
+    @Test
+    fun isReversed_inSpec_direction_isFalse() {
+        val transitions = transitions { from(SceneA, to = SceneB) }
+        val transformationSpec =
+            transitions
+                .transitionSpec(from = SceneA, to = SceneB, key = null)
+                .transformationSpec(aToB())
+
+        assertThat(transformationSpec.isReversed).isFalse()
+    }
+
+    @Test
+    fun isReversed_whenReversed_isTrue() {
+        val transitions = transitions { from(SceneB, to = SceneA) }
+        val transformationSpec =
+            transitions
+                .transitionSpec(from = SceneA, to = SceneB, key = null)
+                .transformationSpec(aToB())
+
+        assertThat(transformationSpec.isReversed).isTrue()
+    }
+
+    @Test
+    fun compositingStrategy() {
+        val transitions = transitions {
+            from(SceneA, to = SceneB) { fade(TestElements.Foo, CompositingStrategy.Offscreen) }
+        }
+
+        val transformations =
+            transitions.transitionSpecs.single().transformationSpec(aToB()).transformationMatchers
+        assertThat(transformations.size).isEqualTo(1)
+        val transformation = transformations.single().factory.create()
+        assertThat(transformation).isInstanceOf(Fade::class.java)
+        assertThat((transformation as Fade).compositingStrategy)
+            .isEqualTo(CompositingStrategy.Offscreen)
     }
 
     companion object {

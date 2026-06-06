@@ -16,10 +16,10 @@
 
 
 package android.filterfw.core;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public class StreamPort extends InputPort {
 
     private Frame mFrame;

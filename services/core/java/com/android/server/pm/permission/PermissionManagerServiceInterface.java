@@ -17,6 +17,7 @@
 package com.android.server.pm.permission;
 
 import android.annotation.AppIdInt;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SpecialUsers.CanBeALL;
@@ -382,9 +383,11 @@ public interface PermissionManagerServiceInterface extends PermissionManagerInte
      * <p>Note: Regular apps do not have to worry about this. The platform and permission controller
      * automatically add the new permissions where needed.
      *
+     * @param includeDisabled whether to include split permissions that are disabled by feature
+     *                        flags
      * @return All permissions that are split.
      */
-    List<SplitPermissionInfoParcelable> getSplitPermissions();
+    List<SplitPermissionInfoParcelable> getSplitPermissions(boolean includeDisabled);
 
     /**
      * Check whether a permission is granted or not to a package.
@@ -428,9 +431,8 @@ public interface PermissionManagerServiceInterface extends PermissionManagerInte
      * @param deviceId id of the persistent device you are checking against
      * @param userId id of the user for which to get permission flags
      * @return mapping of all permission states keyed by their permission names
-     *
-     * @hide
      */
+    @Hide
     Map<String, PermissionState> getAllPermissionStates(@NonNull String packageName,
             @NonNull String deviceId, @UserIdInt int userId);
 
@@ -456,7 +458,8 @@ public interface PermissionManagerServiceInterface extends PermissionManagerInte
      *
      * TODO(zhanghai): Turn this into package change callback?
      */
-    void resetRuntimePermissions(@NonNull AndroidPackage pkg, @UserIdInt int userId);
+    void resetRuntimePermissions(@NonNull AndroidPackage pkg, @UserIdInt int userId,
+            boolean restorePregrants);
 
     /**
      * Reset the runtime permission state changes for all packages in a user.

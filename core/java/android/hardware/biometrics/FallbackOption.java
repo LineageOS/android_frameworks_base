@@ -16,9 +16,6 @@
 
 package android.hardware.biometrics;
 
-import static android.hardware.biometrics.Flags.FLAG_ADD_FALLBACK;
-
-import android.annotation.FlaggedApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -27,7 +24,6 @@ import androidx.annotation.NonNull;
 /**
  * Contains the information for a fallback option to be displayed within Biometric Prompt.
  */
-@FlaggedApi(FLAG_ADD_FALLBACK)
 public final class FallbackOption implements Parcelable {
     @NonNull private final CharSequence mText;
     @BiometricManager.IconType private final int mIconType;

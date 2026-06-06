@@ -15,10 +15,10 @@
  */
 package com.android.app.concurrent.benchmark.util
 
+import java.util.concurrent.BrokenBarrierException
 import java.util.concurrent.CyclicBarrier
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import org.junit.Assert.fail
 
 /**
  * Awaits on the given [barrier] when [CyclicCountDownBarrier.countDown] is called [count] times,
@@ -26,18 +26,13 @@ import org.junit.Assert.fail
  *
  * This class is NOT thread safe. It should only be called from one background thread.
  */
-abstract class CyclicCountDownBarrier(private val count: Int) {
-    interface Builder {
-        val runOnEachIteration: Boolean
-
-        fun build(barrier: CyclicBarrier): CyclicCountDownBarrier
-    }
+class CyclicCountDownBarrier(private val barrier: CyclicBarrier, private val count: Int) {
 
     private var assignedThread: Thread? = null
 
-    abstract val barrier: CyclicBarrier
-
     private var currentCount = count
+
+    private var numAwaits = 0
 
     /**
      * IMPORTANT: This should only be called from ONE thread.
@@ -46,12 +41,13 @@ abstract class CyclicCountDownBarrier(private val count: Int) {
      * should call await on the associated [CyclicBarrier] manually.
      */
     fun countDown() {
+        dbg { "barrier#countDown $currentCount -> ${currentCount - 1}" }
         val curThread = Thread.currentThread()
         if (assignedThread == null) {
             assignedThread = curThread
         }
         if (curThread != assignedThread) {
-            fail(
+            throw AssertionError(
                 "CyclicCountDownBarrier.countDown() must only ever be called from one thread." +
                     " Was first called on Thread #${assignedThread?.threadId()}," +
                     " but was now called on Thread #${curThread.threadId()}"
@@ -60,14 +56,19 @@ abstract class CyclicCountDownBarrier(private val count: Int) {
         currentCount--
         if (currentCount == 0) {
             try {
+                dbg { "barrier#await" }
                 barrier.await(BARRIER_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+                numAwaits++
+            } catch (e: BrokenBarrierException) {
+                throw AssertionError("BrokenBarrierException occurred")
             } catch (e: TimeoutException) {
-                fail("Timeout on bg thread while awaiting next iteration")
-                throw e
+                throw AssertionError(
+                    "Timeout on Thread #${curThread.threadId()} while awaiting next iteration. " +
+                        "Barrier was used $numAwaits times on this thread prior to this.",
+                    e,
+                )
             }
             currentCount = count
         }
     }
-
-    abstract fun runOnce(n: Int)
 }

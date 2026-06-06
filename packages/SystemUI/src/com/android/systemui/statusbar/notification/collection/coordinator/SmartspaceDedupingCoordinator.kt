@@ -47,7 +47,7 @@ class SmartspaceDedupingCoordinator @Inject constructor(
     private val statusBarStateController: SysuiStatusBarStateController,
     private val smartspaceController: LockscreenSmartspaceController,
     private val notifPipeline: NotifPipeline,
-    @Main private val executor: DelayableExecutor,
+    @param:Main private val executor: DelayableExecutor,
     private val clock: SystemClock
 ) : Coordinator {
     private var isOnLockscreen = false

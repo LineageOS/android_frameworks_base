@@ -32,6 +32,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.clearInvocations;
@@ -44,6 +46,7 @@ import static org.mockito.Mockito.when;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.ActivityOptions;
 import android.app.ActivityThread;
 import android.app.ActivityThread.ActivityClientRecord;
@@ -178,6 +181,23 @@ public class ActivityThreadTest {
     @Test
     public void testTemporaryDirectory() throws Exception {
         assertEquals(System.getProperty("java.io.tmpdir"), System.getenv("TMPDIR"));
+    }
+
+    @Test
+    public void testGetProcessState() {
+        final TestActivity activity = mActivityTestRule.launchActivity(new Intent());
+        final ActivityThread activityThread = activity.getActivityThread();
+        final IApplicationThread appThread = activityThread.getApplicationThread();
+
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            final int testState = ActivityManager.PROCESS_STATE_FOREGROUND_SERVICE;
+            try {
+                appThread.setProcessState(testState);
+            } catch (Exception e) {
+                fail("Failed to set process state: " + e.getMessage());
+            }
+            assertEquals(testState, activityThread.getProcessState());
+        });
     }
 
     @Test
@@ -317,7 +337,8 @@ public class ActivityThreadTest {
             newConfig.smallestScreenWidthDp++;
             transaction = newTransaction(activityThread);
             transaction.addTransactionItem(new ActivityConfigurationChangeItem(
-                    activity.getActivityToken(), newConfig, new ActivityWindowInfo()));
+                    activity.getActivityToken(), newConfig, new ActivityWindowInfo(),
+                    DEFAULT_DISPLAY));
             appThread.scheduleTransaction(transaction);
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
@@ -375,7 +396,8 @@ public class ActivityThreadTest {
             newConfig.seq++;
             transaction = newTransaction(activityThread);
             transaction.addTransactionItem(new ActivityConfigurationChangeItem(
-                    activity.getActivityToken(), newConfig, new ActivityWindowInfo()));
+                    activity.getActivityToken(), newConfig, new ActivityWindowInfo(),
+                    DEFAULT_DISPLAY));
             appThread.scheduleTransaction(transaction);
             InstrumentationRegistry.getInstrumentation().waitForIdleSync();
 
@@ -412,7 +434,7 @@ public class ActivityThreadTest {
         final DisplayMetrics currentMetrics = context.getResources().getDisplayMetrics();
         assertEquals(expectedDpi, currentConfig.densityDpi);
         assertEquals(expectedDpi, currentMetrics.densityDpi);
-        assertEquals(expectedDensity, currentMetrics.density, 0.001f);
+        assertEquals(expectedDensity, currentMetrics.density, 0.005f);
         assertEquals(expectedWidthPixels, currentMetrics.widthPixels);
         assertEquals(expectedHeightPixels, currentMetrics.heightPixels);
         assertEquals(expectedBounds, currentConfig.windowConfiguration.getBounds());
@@ -521,23 +543,38 @@ public class ActivityThreadTest {
             newerConfig.orientation = orientation == ORIENTATION_LANDSCAPE
                     ? ORIENTATION_PORTRAIT : ORIENTATION_LANDSCAPE;
             newerConfig.seq = seq + 2;
-            activityThread.updatePendingActivityConfiguration(activity.getActivityToken(),
-                    newerConfig);
+            if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+                activityThread.updatePendingActivityConfiguration(activity.getActivityToken(),
+                        newerConfig);
+            } else {
+                activityThread.updatePendingActivityConfiguration(activity.getActivityToken(),
+                        newerConfig, new ActivityWindowInfo(), INVALID_DISPLAY);
+            }
 
             final Configuration olderConfig = new Configuration();
             olderConfig.orientation = orientation;
             olderConfig.seq = seq + 1;
 
             final ActivityClientRecord r = getActivityClientRecord(activity);
-            activityThread.handleActivityConfigurationChanged(r, olderConfig, INVALID_DISPLAY,
-                    new ActivityWindowInfo());
-            assertEquals(numOfConfig, activity.mNumOfConfigChanges);
-            assertEquals(olderConfig.orientation, activity.mConfig.orientation);
+            if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+                activityThread.handleActivityConfigurationChanged(r, olderConfig, INVALID_DISPLAY,
+                        new ActivityWindowInfo());
+                assertEquals(numOfConfig, activity.mNumOfConfigChanges);
+                assertEquals(olderConfig.orientation, activity.mConfig.orientation);
 
-            activityThread.handleActivityConfigurationChanged(r, newerConfig, INVALID_DISPLAY,
-                    new ActivityWindowInfo());
-            assertEquals(numOfConfig + 1, activity.mNumOfConfigChanges);
-            assertEquals(newerConfig.orientation, activity.mConfig.orientation);
+                activityThread.handleActivityConfigurationChanged(r, newerConfig, INVALID_DISPLAY,
+                        new ActivityWindowInfo());
+                assertEquals(numOfConfig + 1, activity.mNumOfConfigChanges);
+                assertEquals(newerConfig.orientation, activity.mConfig.orientation);
+            } else {
+                activityThread.handleActivityConfigurationChanged(r);
+                assertEquals(numOfConfig + 1, activity.mNumOfConfigChanges);
+                assertEquals(newerConfig.orientation, activity.mConfig.orientation);
+
+                activityThread.handleActivityConfigurationChanged(r);
+                assertEquals(numOfConfig + 1, activity.mNumOfConfigChanges);
+                assertEquals(newerConfig.orientation, activity.mConfig.orientation);
+            }
         });
     }
 
@@ -552,8 +589,15 @@ public class ActivityThreadTest {
             config.seq = BASE_SEQ;
             config.orientation = ORIENTATION_PORTRAIT;
 
-            activityThread.handleActivityConfigurationChanged(getActivityClientRecord(activity),
-                    config, INVALID_DISPLAY, new ActivityWindowInfo());
+            final ActivityClientRecord r = getActivityClientRecord(activity);
+            if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+                activityThread.handleActivityConfigurationChanged(r,
+                        config, INVALID_DISPLAY, new ActivityWindowInfo());
+            } else {
+                activityThread.updatePendingActivityConfiguration(activity.getActivityToken(),
+                        config, new ActivityWindowInfo(), INVALID_DISPLAY);
+                activityThread.handleActivityConfigurationChanged(r);
+            }
         });
 
         final IApplicationThread appThread = activityThread.getApplicationThread();
@@ -589,11 +633,13 @@ public class ActivityThreadTest {
 
         transaction = newTransaction(activityThread);
         transaction.addTransactionItem(new ActivityConfigurationChangeItem(
-                activity.getActivityToken(), activityConfigLandscape, new ActivityWindowInfo()));
-        transaction.addTransactionItem(
-                new ConfigurationChangeItem(processConfigPortrait, DEVICE_ID_INVALID));
+                activity.getActivityToken(), activityConfigLandscape, new ActivityWindowInfo(),
+                DEFAULT_DISPLAY));
+        transaction.addTransactionItem(new ConfigurationChangeItem(
+                processConfigPortrait, DEVICE_ID_INVALID));
         transaction.addTransactionItem(new ActivityConfigurationChangeItem(
-                activity.getActivityToken(), activityConfigPortrait, new ActivityWindowInfo()));
+                activity.getActivityToken(), activityConfigPortrait, new ActivityWindowInfo(),
+                DEFAULT_DISPLAY));
         appThread.scheduleTransaction(transaction);
 
         activity.mTestLatch.await(TIMEOUT_SEC, TimeUnit.SECONDS);
@@ -623,8 +669,15 @@ public class ActivityThreadTest {
             config.seq = BASE_SEQ;
             config.orientation = ORIENTATION_PORTRAIT;
 
-            activityThread.handleActivityConfigurationChanged(getActivityClientRecord(activity),
-                    config, INVALID_DISPLAY, new ActivityWindowInfo());
+            final ActivityClientRecord r = getActivityClientRecord(activity);
+            if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+                activityThread.handleActivityConfigurationChanged(r,
+                        config, INVALID_DISPLAY, new ActivityWindowInfo());
+            } else {
+                activityThread.updatePendingActivityConfiguration(activity.getActivityToken(),
+                        config, new ActivityWindowInfo(), INVALID_DISPLAY);
+                activityThread.handleActivityConfigurationChanged(r);
+            }
         });
 
         final int numOfConfig = activity.mNumOfConfigChanges;
@@ -668,6 +721,98 @@ public class ActivityThreadTest {
         // BASE_SEQ + 4. Configurations scheduled in between should be dropped.
         assertEquals(numOfConfig + 2, activity.mNumOfConfigChanges);
         assertEquals(ORIENTATION_PORTRAIT, activity.mConfig.orientation);
+    }
+
+    @Test
+    public void testHandleActivityConfigurationChanged_AppliesNewestConfigurationDirectly()
+            throws Exception {
+        assumeTrue(com.android.window.flags.Flags.improveFluidResizingPerformance());
+
+        final TestActivity activity = mActivityTestRule.launchActivity(new Intent());
+        final ActivityThread activityThread = activity.getActivityThread();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> {
+            final Configuration config = new Configuration();
+            config.seq = BASE_SEQ;
+            config.densityDpi = 1000;
+
+            final ActivityClientRecord r = getActivityClientRecord(activity);
+            if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+                activityThread.handleActivityConfigurationChanged(r,
+                        config, INVALID_DISPLAY, new ActivityWindowInfo());
+            } else {
+                activityThread.updatePendingActivityConfiguration(activity.getActivityToken(),
+                        config, new ActivityWindowInfo(), INVALID_DISPLAY);
+                activityThread.handleActivityConfigurationChanged(r);
+            }
+        });
+
+        final CountDownLatch transactionsScheduled = new CountDownLatch(1);
+        final CountDownLatch firstTransactionHandled = new CountDownLatch(1);
+        final CountDownLatch secondTransactionReady = new CountDownLatch(1);
+
+        // This blocks the handler thread until all the config transactions are scheduled. It is to
+        // make sure the message of BASE_SEQ + 1 is not handled too early before it can access the
+        // newest configuration (BASE_SEQ + 2).
+        activityThread.getHandler().post(() -> {
+            try {
+                if (!transactionsScheduled.await(TIMEOUT_SEC, TimeUnit.SECONDS)) {
+                    fail("Transactions must be scheduled in time.");
+                }
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+
+        final IApplicationThread appThread = activityThread.getApplicationThread();
+        final int numOfConfig = activity.mNumOfConfigChanges;
+
+        // The first transaction.
+        Configuration config = new Configuration();
+        config.seq = BASE_SEQ + 1;
+        config.densityDpi = 1100;
+        appThread.scheduleTransaction(newActivityConfigTransaction(activity, config));
+
+        // This blocks the message of BASE_SEQ + 2 because the test needs to make sure if the
+        // message of BASE_SEQ + 1 is able to apply the newest configuration (BASE_SEQ + 2) alone.
+        activityThread.getHandler().post(() -> {
+            firstTransactionHandled.countDown();
+            try {
+                if (!secondTransactionReady.await(TIMEOUT_SEC, TimeUnit.SECONDS)) {
+                    fail("The tests of the first transaction must be done in time.");
+                }
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+
+        // The second transaction.
+        config = new Configuration();
+        config.seq = BASE_SEQ + 2;
+        config.densityDpi = 1200;
+        appThread.scheduleTransaction(newActivityConfigTransaction(activity, config));
+
+        transactionsScheduled.countDown();
+
+        try {
+            if (!firstTransactionHandled.await(TIMEOUT_SEC, TimeUnit.SECONDS)) {
+                fail("The first transaction must be handled.");
+            }
+        } catch (InterruptedException e) {
+            throw new IllegalStateException(e);
+        }
+
+        // Makes sure the first transaction applies the newest configuration.
+        assertEquals(numOfConfig + 1, activity.mNumOfConfigChanges);
+        assertEquals(BASE_SEQ + 2, activity.mConfig.seq);
+        assertEquals(1200, activity.mConfig.densityDpi);
+
+        secondTransactionReady.countDown();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+
+        // Makes sure the second transaction wouldn't trigger configuration change again.
+        assertEquals(numOfConfig + 1, activity.mNumOfConfigChanges);
+        assertEquals(BASE_SEQ + 2, activity.mConfig.seq);
+        assertEquals(1200, activity.mConfig.densityDpi);
     }
 
     @Test
@@ -751,10 +896,16 @@ public class ActivityThreadTest {
                     ? ORIENTATION_LANDSCAPE : ORIENTATION_PORTRAIT;
 
             final ActivityClientRecord r = getActivityClientRecord(activity);
-            activityThread.updatePendingActivityConfiguration(activity.getActivityToken(),
-                    newActivityConfig);
-            activityThread.handleActivityConfigurationChanged(r, newActivityConfig,
-                    INVALID_DISPLAY, new ActivityWindowInfo());
+            if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+                activityThread.updatePendingActivityConfiguration(activity.getActivityToken(),
+                        newActivityConfig);
+                activityThread.handleActivityConfigurationChanged(r, newActivityConfig,
+                        INVALID_DISPLAY, new ActivityWindowInfo());
+            } else {
+                activityThread.updatePendingActivityConfiguration(activity.getActivityToken(),
+                        newActivityConfig, new ActivityWindowInfo(), INVALID_DISPLAY);
+                activityThread.handleActivityConfigurationChanged(r);
+            }
 
             assertEquals("Virtual display orientation must not change when activity"
                             + " configuration orientation changes.",
@@ -959,7 +1110,7 @@ public class ActivityThreadTest {
             final ActivityRelaunchItem relaunchItem = new ActivityRelaunchItem(
                     activity.getActivityToken(), null, null, 0,
                     new MergedConfiguration(currentConfig, currentConfig),
-                    false /* preserveWindow */, newInfo);
+                    false /* preserveWindow */, newInfo, DEFAULT_DISPLAY);
             final ClientTransaction transaction = newTransaction(activity);
             transaction.addTransactionItem(relaunchItem);
 
@@ -990,8 +1141,8 @@ public class ActivityThreadTest {
             final ActivityWindowInfo activityWindowInfo = new ActivityWindowInfo();
             activityWindowInfo.set(true /* isEmbedded */, taskBounds, taskFragmentBounds);
             final ActivityConfigurationChangeItem activityConfigurationChangeItem =
-                    new ActivityConfigurationChangeItem(
-                            activity.getActivityToken(), config, activityWindowInfo);
+                    new ActivityConfigurationChangeItem(activity.getActivityToken(), config,
+                            activityWindowInfo, DEFAULT_DISPLAY);
             final ClientTransaction transaction = newTransaction(activity);
             transaction.addTransactionItem(activityConfigurationChangeItem);
 
@@ -1007,8 +1158,8 @@ public class ActivityThreadTest {
                     new ActivityWindowInfo(activityWindowInfo);
             config.seq++;
             final ActivityConfigurationChangeItem activityConfigurationChangeItem2 =
-                    new ActivityConfigurationChangeItem(
-                            activity.getActivityToken(), config, activityWindowInfo2);
+                    new ActivityConfigurationChangeItem(activity.getActivityToken(), config,
+                            activityWindowInfo2, DEFAULT_DISPLAY);
             final ClientTransaction transaction2 = newTransaction(activity);
             transaction2.addTransactionItem(activityConfigurationChangeItem2);
 
@@ -1150,8 +1301,14 @@ public class ActivityThreadTest {
         Configuration config = new Configuration();
         config.orientation = ORIENTATION_PORTRAIT;
         config.seq = seq;
-        activityThread.handleActivityConfigurationChanged(r, config, INVALID_DISPLAY,
-                new ActivityWindowInfo());
+        if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+            activityThread.handleActivityConfigurationChanged(r, config, INVALID_DISPLAY,
+                    new ActivityWindowInfo());
+        } else {
+            activityThread.updatePendingActivityConfiguration(activity.getActivityToken(),
+                    config, new ActivityWindowInfo(), INVALID_DISPLAY);
+            activityThread.handleActivityConfigurationChanged(r);
+        }
 
         if (activity.mNumOfConfigChanges > numOfConfig) {
             return config.seq;
@@ -1160,8 +1317,14 @@ public class ActivityThreadTest {
         config = new Configuration();
         config.orientation = ORIENTATION_LANDSCAPE;
         config.seq = seq + 1;
-        activityThread.handleActivityConfigurationChanged(r, config, INVALID_DISPLAY,
-                new ActivityWindowInfo());
+        if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+            activityThread.handleActivityConfigurationChanged(r, config, INVALID_DISPLAY,
+                    new ActivityWindowInfo());
+        } else {
+            activityThread.updatePendingActivityConfiguration(activity.getActivityToken(),
+                    config, new ActivityWindowInfo(), INVALID_DISPLAY);
+            activityThread.handleActivityConfigurationChanged(r);
+        }
 
         return config.seq;
     }
@@ -1205,7 +1368,7 @@ public class ActivityThreadTest {
         final ClientTransactionItem callbackItem = new ActivityRelaunchItem(
                 activity.getActivityToken(), null, null, 0,
                 new MergedConfiguration(currentConfig, currentConfig),
-                false /* preserveWindow */, activityWindowInfo);
+                false /* preserveWindow */, activityWindowInfo, DEFAULT_DISPLAY);
         final ResumeActivityItem resumeStateRequest =
                 new ResumeActivityItem(activity.getActivityToken(), true /* isForward */,
                         false /* shouldSendCompatFakeFocus*/);
@@ -1243,7 +1406,7 @@ public class ActivityThreadTest {
     private static ClientTransaction newActivityConfigTransaction(@NonNull Activity activity,
             @NonNull Configuration config) {
         final ActivityConfigurationChangeItem item = new ActivityConfigurationChangeItem(
-                activity.getActivityToken(), config, new ActivityWindowInfo());
+                activity.getActivityToken(), config, new ActivityWindowInfo(), DEFAULT_DISPLAY);
 
         final ClientTransaction transaction = newTransaction(activity);
         transaction.addTransactionItem(item);

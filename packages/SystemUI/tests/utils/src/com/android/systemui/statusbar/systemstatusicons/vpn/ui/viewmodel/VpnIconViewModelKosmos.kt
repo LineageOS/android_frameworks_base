@@ -16,14 +16,15 @@
 
 package com.android.systemui.statusbar.systemstatusicons.vpn.ui.viewmodel
 
-import android.content.Context
+import android.content.testableContext
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testScope
+import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.statusbar.policy.vpn.domain.interactor.vpnInteractor
 
-val Kosmos.vpnIconViewModelFactory: VpnIconViewModel.Factory by
+val Kosmos.vpnIconViewModel: VpnIconViewModel by
     Kosmos.Fixture {
-        object : VpnIconViewModel.Factory {
-            override fun create(context: Context): VpnIconViewModel =
-                VpnIconViewModel(context, vpnInteractor)
+        VpnIconViewModel(context = testableContext, interactor = vpnInteractor).apply {
+            activateIn(testScope)
         }
     }

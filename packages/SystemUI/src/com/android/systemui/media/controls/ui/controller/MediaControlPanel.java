@@ -20,8 +20,6 @@ import static android.provider.Settings.ACTION_MEDIA_CONTROLS_SETTINGS;
 
 import static com.android.systemui.Flags.communalHub;
 import static com.android.systemui.media.controls.domain.pipeline.MediaActionsKt.getNotificationActions;
-import static com.android.systemui.media.controls.ui.viewmodel.MediaControlViewModel.MEDIA_PLAYER_SCRIM_END_ALPHA;
-import static com.android.systemui.media.controls.ui.viewmodel.MediaControlViewModel.MEDIA_PLAYER_SCRIM_START_ALPHA;
 
 import android.animation.Animator;
 import android.animation.AnimatorInflater;
@@ -32,7 +30,9 @@ import android.app.PendingIntent;
 import android.app.WallpaperColors;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.theming.ThemeStyle;
 import android.graphics.Bitmap;
 import android.graphics.BlendMode;
 import android.graphics.Color;
@@ -79,7 +79,7 @@ import com.android.settingslib.widget.AdaptiveIcon;
 import com.android.systemui.ActivityIntentHelper;
 import com.android.systemui.Flags;
 import com.android.systemui.animation.ActivityTransitionAnimator;
-import com.android.systemui.animation.GhostedViewTransitionAnimatorController;
+import com.android.systemui.animation.ViewActivityTransitionController;
 import com.android.systemui.broadcast.BroadcastSender;
 import com.android.systemui.communal.domain.interactor.CommunalSceneInteractor;
 import com.android.systemui.communal.widgets.CommunalTransitionAnimatorController;
@@ -88,6 +88,7 @@ import com.android.systemui.dagger.qualifiers.Main;
 import com.android.systemui.media.controls.domain.pipeline.MediaDataManager;
 import com.android.systemui.media.controls.shared.model.MediaAction;
 import com.android.systemui.media.controls.shared.model.MediaButton;
+import com.android.systemui.media.controls.shared.model.MediaButtonExt;
 import com.android.systemui.media.controls.shared.model.MediaData;
 import com.android.systemui.media.controls.shared.model.MediaDeviceData;
 import com.android.systemui.media.controls.shared.model.SuggestedMediaDeviceData;
@@ -100,11 +101,10 @@ import com.android.systemui.media.controls.ui.binder.SeekBarObserver;
 import com.android.systemui.media.controls.ui.view.GutsViewHolder;
 import com.android.systemui.media.controls.ui.view.MediaViewHolder;
 import com.android.systemui.media.controls.ui.viewmodel.SeekBarViewModel;
-import com.android.systemui.media.controls.util.MediaDataUtils;
 import com.android.systemui.media.controls.util.MediaUiEventLogger;
+import com.android.systemui.media.controls.util.MediaUiUtils;
 import com.android.systemui.media.dialog.MediaOutputDialogManager;
 import com.android.systemui.monet.ColorScheme;
-import com.android.systemui.monet.Style;
 import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.FalsingManager;
 import com.android.systemui.res.R;
@@ -112,19 +112,19 @@ import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.shade.ShadeDisplayAware;
 import com.android.systemui.statusbar.NotificationLockscreenUserManager;
 import com.android.systemui.statusbar.policy.KeyguardStateController;
-import com.android.systemui.surfaceeffects.PaintDrawCallback;
-import com.android.systemui.surfaceeffects.loadingeffect.LoadingEffect;
-import com.android.systemui.surfaceeffects.loadingeffect.LoadingEffect.AnimationState;
-import com.android.systemui.surfaceeffects.loadingeffect.LoadingEffectView;
-import com.android.systemui.surfaceeffects.ripple.MultiRippleController;
-import com.android.systemui.surfaceeffects.ripple.MultiRippleView;
-import com.android.systemui.surfaceeffects.ripple.RippleAnimation;
-import com.android.systemui.surfaceeffects.ripple.RippleAnimationConfig;
-import com.android.systemui.surfaceeffects.ripple.RippleShader;
-import com.android.systemui.surfaceeffects.turbulencenoise.TurbulenceNoiseAnimationConfig;
-import com.android.systemui.surfaceeffects.turbulencenoise.TurbulenceNoiseController;
-import com.android.systemui.surfaceeffects.turbulencenoise.TurbulenceNoiseShader.Companion.Type;
-import com.android.systemui.surfaceeffects.turbulencenoise.TurbulenceNoiseView;
+import com.android.systemui.surfaceeffects.core.ripple.RippleAnimationConfig;
+import com.android.systemui.surfaceeffects.core.ripple.RippleShader;
+import com.android.systemui.surfaceeffects.core.turbulencenoise.TurbulenceNoiseAnimationConfig;
+import com.android.systemui.surfaceeffects.core.turbulencenoise.TurbulenceNoiseShader.Companion.Type;
+import com.android.systemui.surfaceeffects.view.PaintDrawCallback;
+import com.android.systemui.surfaceeffects.view.loadingeffect.LoadingEffect;
+import com.android.systemui.surfaceeffects.view.loadingeffect.LoadingEffect.AnimationState;
+import com.android.systemui.surfaceeffects.view.loadingeffect.LoadingEffectView;
+import com.android.systemui.surfaceeffects.view.ripple.MultiRippleController;
+import com.android.systemui.surfaceeffects.view.ripple.MultiRippleView;
+import com.android.systemui.surfaceeffects.view.ripple.RippleAnimation;
+import com.android.systemui.surfaceeffects.view.turbulencenoise.TurbulenceNoiseController;
+import com.android.systemui.surfaceeffects.view.turbulencenoise.TurbulenceNoiseView;
 import com.android.systemui.util.ColorUtilKt;
 import com.android.systemui.util.animation.TransitionLayout;
 import com.android.systemui.util.concurrency.DelayableExecutor;
@@ -177,9 +177,12 @@ public class MediaControlPanel {
     // Time in millis for playing turbulence noise that is played after a touch ripple.
     @VisibleForTesting
     static final long TURBULENCE_NOISE_PLAY_DURATION = 7500L;
+    public static final float MEDIA_PLAYER_SCRIM_START_ALPHA = 0.65f;
+    public static final float MEDIA_PLAYER_SCRIM_END_ALPHA = 0.75f;
 
     private final SeekBarViewModel mSeekBarViewModel;
     private final CommunalSceneInteractor mCommunalSceneInteractor;
+    private final CommunalTransitionAnimatorController.Factory mCommunalAnimationControllerFactory;
     private SeekBarObserver mSeekBarObserver;
     protected final Executor mBackgroundExecutor;
     private final DelayableExecutor mMainExecutor;
@@ -205,6 +208,7 @@ public class MediaControlPanel {
     private boolean mIsArtworkBound = false;
     private int mArtworkBoundId = 0;
     private int mArtworkNextBindRequestId = 0;
+    private boolean mPageArrowsVisible = false;
 
     private final KeyguardStateController mKeyguardStateController;
     private final ActivityIntentHelper mActivityIntentHelper;
@@ -232,7 +236,8 @@ public class MediaControlPanel {
     private TurbulenceNoiseAnimationConfig mTurbulenceNoiseAnimationConfig;
     private boolean mWasPlaying = false;
     private boolean mButtonClicked = false;
-    @Nullable private Runnable mOnSuggestionSpaceVisibleRunnable = null;
+    @Nullable
+    private Runnable mOnSuggestionSpaceVisibleRunnable = null;
 
     private final PaintDrawCallback mNoiseDrawCallback =
             new PaintDrawCallback() {
@@ -283,7 +288,8 @@ public class MediaControlPanel {
             ActivityIntentHelper activityIntentHelper,
             CommunalSceneInteractor communalSceneInteractor,
             NotificationLockscreenUserManager lockscreenUserManager,
-            GlobalSettings globalSettings
+            GlobalSettings globalSettings,
+            CommunalTransitionAnimatorController.Factory communalAnimationControllerFactory
     ) {
         mContext = context;
         mBackgroundExecutor = backgroundExecutor;
@@ -301,6 +307,7 @@ public class MediaControlPanel {
         mActivityIntentHelper = activityIntentHelper;
         mLockscreenUserManager = lockscreenUserManager;
         mCommunalSceneInteractor = communalSceneInteractor;
+        mCommunalAnimationControllerFactory = communalAnimationControllerFactory;
 
         mSeekBarViewModel.setLogSeek(() -> {
             if (mPackageName != null && mInstanceId != null) {
@@ -571,32 +578,21 @@ public class MediaControlPanel {
                         createTurbulenceNoiseConfig();
             }
 
-            if (Flags.shaderlibLoadingEffectRefactor()) {
-                if (mLoadingEffect == null) {
-                    mLoadingEffect = new LoadingEffect(
-                            Type.SIMPLEX_NOISE,
-                            mTurbulenceNoiseAnimationConfig,
-                            mNoiseDrawCallback,
-                            mStateChangedCallback
-                    );
-                    mColorSchemeTransition.setLoadingEffect(mLoadingEffect);
-                }
-
-                mLoadingEffect.play();
-                mMainExecutor.executeDelayed(
-                        mLoadingEffect::finish,
-                        TURBULENCE_NOISE_PLAY_DURATION
-                );
-            } else {
-                mTurbulenceNoiseController.play(
+            if (mLoadingEffect == null) {
+                mLoadingEffect = new LoadingEffect(
                         Type.SIMPLEX_NOISE,
-                        mTurbulenceNoiseAnimationConfig
+                        mTurbulenceNoiseAnimationConfig,
+                        mNoiseDrawCallback,
+                        mStateChangedCallback
                 );
-                mMainExecutor.executeDelayed(
-                        mTurbulenceNoiseController::finish,
-                        TURBULENCE_NOISE_PLAY_DURATION
-                );
+                mColorSchemeTransition.setLoadingEffect(mLoadingEffect);
             }
+
+            mLoadingEffect.play();
+            mMainExecutor.executeDelayed(
+                    mLoadingEffect::finish,
+                    TURBULENCE_NOISE_PLAY_DURATION
+            );
         }
 
         mButtonClicked = false;
@@ -606,10 +602,13 @@ public class MediaControlPanel {
     }
 
     /**
-     * Should be called when the space that holds device suggestions becomes visible to the user.
+     * Called when the panel becomes fully visible.
      */
-    public void onSuggestionSpaceVisible() {
+    public void onPanelFullyVisible() {
         if (!Flags.enableSuggestedDeviceUi()) {
+            return;
+        }
+        if (mMediaData.getResumption()) {
             return;
         }
         @Nullable Runnable onSuggestionVisibleRunnable = mOnSuggestionSpaceVisibleRunnable;
@@ -623,6 +622,7 @@ public class MediaControlPanel {
             return;
         }
         View deviceSuggestionButton = mMediaViewHolder.getDeviceSuggestionButton();
+        View deviceSuggestionContainer = mMediaViewHolder.getDeviceSuggestionContainer();
         TextView deviceText = mMediaViewHolder.getSeamlessText();
         @Nullable SuggestionData suggestionData = data.getSuggestionData();
         if (suggestionData != null) {
@@ -639,10 +639,16 @@ public class MediaControlPanel {
                 setSuggestionText(suggestionDeviceData);
                 setSuggestionIcon(suggestionDeviceData);
                 deviceSuggestionButton.setVisibility(View.VISIBLE);
+                deviceSuggestionContainer.setImportantForAccessibility(
+                        View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
                 return;
             }
         }
         deviceSuggestionButton.setVisibility(View.GONE);
+        // Change the importantForAccessibility attribute instead of visibility since the latter
+        // is manipulated by the TransitionLayout and the Guts animation logic.
+        deviceSuggestionContainer.setImportantForAccessibility(
+                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         deviceText.setVisibility(View.VISIBLE);
         return;
     }
@@ -671,7 +677,7 @@ public class MediaControlPanel {
                 break;
             default:
                 Log.wtf(TAG, "Invalid media device state for suggestion: "
-                                + suggestionData.getConnectionState());
+                        + suggestionData.getConnectionState());
         }
         mMediaViewHolder.getDeviceSuggestionText().setText(suggestionText);
     }
@@ -696,11 +702,14 @@ public class MediaControlPanel {
                 || connectionState == MediaDeviceState.STATE_CONNECTING_FAILED) {
 
             deviceSuggestionContainer.setClickable(true);
-            deviceSuggestionContainer
-                    .setOnClickListener(
-                            v -> {
-                                suggestionData.getConnect().invoke();
-                            });
+            deviceSuggestionContainer.setOnClickListener(
+                    v -> {
+                        if (mFalsingManager.isFalseTap(FalsingManager.MODERATE_PENALTY)) {
+                            return;
+                        }
+                        mLogger.logTapDeviceSuggestionChip(mUid, mPackageName, mInstanceId);
+                        suggestionData.getConnect().invoke();
+                    });
         } else {
             deviceSuggestionContainer.setOnClickListener(null);
             deviceSuggestionContainer.setClickable(false);
@@ -753,8 +762,8 @@ public class MediaControlPanel {
                         boolean showOverLockscreen =
                                 mKeyguardStateController.isShowing()
                                         && mActivityIntentHelper.wouldPendingShowOverLockscreen(
-                                                deviceIntent,
-                                                mLockscreenUserManager.getCurrentUserId());
+                                        deviceIntent,
+                                        mLockscreenUserManager.getCurrentUserId());
                         if (deviceIntent.isActivity()) {
                             if (!showOverLockscreen) {
                                 mActivityStarter.postStartActivityDismissingKeyguard(deviceIntent);
@@ -774,11 +783,12 @@ public class MediaControlPanel {
                         }
                     } else {
                         mMediaOutputDialogManager.createAndShow(
-                                mPackageName,
-                                /* aboveStatusBar */ true,
-                                mMediaViewHolder.getSeamlessButton(),
                                 UserHandle.getUserHandleForUid(mUid),
-                                mToken);
+                                mPackageName,
+                                /* aboveStatusBar= */ true,
+                                mMediaViewHolder.getSeamlessButton(),
+                                mToken,
+                                /* useSystemColors= */ false);
                     }
                 });
     }
@@ -880,7 +890,8 @@ public class MediaControlPanel {
             WallpaperColors wallpaperColors = getWallpaperColor(artworkIcon);
             boolean darkTheme = false;
             if (wallpaperColors != null) {
-                mutableColorScheme = new ColorScheme(wallpaperColors, darkTheme, Style.CONTENT);
+                mutableColorScheme = new ColorScheme(wallpaperColors, darkTheme,
+                        ThemeStyle.CONTENT);
                 artwork = addGradientToPlayerAlbum(artworkIcon, mutableColorScheme, finalWidth,
                         finalHeight);
                 isArtworkBound = true;
@@ -889,10 +900,9 @@ public class MediaControlPanel {
                 artwork = new ColorDrawable(Color.TRANSPARENT);
                 isArtworkBound = false;
                 try {
-                    Drawable icon = mContext.getPackageManager()
-                            .getApplicationIcon(data.getPackageName());
+                    Drawable icon = getAppIcon(data.getPackageName());
                     mutableColorScheme = new ColorScheme(WallpaperColors.fromDrawable(icon),
-                            darkTheme, Style.CONTENT);
+                            darkTheme, ThemeStyle.CONTENT);
                 } catch (PackageManager.NameNotFoundException e) {
                     Log.w(TAG, "Cannot find icon for package " + data.getPackageName(), e);
                 }
@@ -949,17 +959,23 @@ public class MediaControlPanel {
                     // Resume players use launcher icon
                     appIconView.setColorFilter(getGrayscaleFilter());
                     try {
-                        Drawable icon = mContext.getPackageManager()
-                                .getApplicationIcon(data.getPackageName());
+                        Drawable icon = getAppIcon(data.getPackageName());
                         appIconView.setImageDrawable(icon);
                     } catch (PackageManager.NameNotFoundException e) {
                         Log.w(TAG, "Cannot find icon for package " + data.getPackageName(), e);
                         appIconView.setImageResource(R.drawable.ic_music_note);
+                        appIconView.setColorFilter(Color.WHITE);
                     }
                 }
                 Trace.endAsyncSection(traceName, traceCookie);
             });
         });
+    }
+
+    private Drawable getAppIcon(String packageName) throws PackageManager.NameNotFoundException {
+        ApplicationInfo appInfo = mContext.getPackageManager()
+                .getApplicationInfoAsUser(packageName, 0, mMediaData.getUserId());
+        return mContext.getPackageManager().getApplicationIcon(appInfo);
     }
 
     // This method should be called from a background thread. WallpaperColors.fromBitmap takes a
@@ -1016,7 +1032,7 @@ public class MediaControlPanel {
 
         int width = drawable.getIntrinsicWidth();
         int height = drawable.getIntrinsicHeight();
-        float scale = MediaDataUtils.getScaleFactor(new Pair(width, height),
+        float scale = MediaUiUtils.getScaleFactor(new Pair(width, height),
                 new Pair(targetWidth, targetHeight));
         if (scale == 0) return;
         transitionDrawable.setLayerSize(layer, (int) (scale * width), (int) (scale * height));
@@ -1041,7 +1057,7 @@ public class MediaControlPanel {
 
             for (int id : SEMANTIC_ACTIONS_ALL) {
                 ImageButton button = mMediaViewHolder.getAction(id);
-                MediaAction action = semanticActions.getActionById(id);
+                MediaAction action = MediaButtonExt.getActionById(semanticActions, id);
                 setSemanticButton(button, action, semanticActions);
             }
         } else {
@@ -1079,8 +1095,6 @@ public class MediaControlPanel {
     }
 
     private void bindPageButtons() {
-        if (!Flags.mediaCarouselArrows()) return;
-
         ImageButton pageLeft = mMediaViewHolder.getPageLeft();
         pageLeft.setOnClickListener(v -> {
             mMediaCarouselController.getMediaCarouselScrollHandler().scrollByStep(-1);
@@ -1095,7 +1109,8 @@ public class MediaControlPanel {
     }
 
     void setPageArrowsVisible(boolean visible) {
-        if (!Flags.mediaCarouselArrows()) return;
+        if (mPageArrowsVisible == visible) return;
+        mPageArrowsVisible = visible;
 
         ConstraintSet expandedSet = mMediaViewController.getExpandedLayout();
         setVisibleAndAlpha(expandedSet, R.id.page_left, visible);
@@ -1114,13 +1129,11 @@ public class MediaControlPanel {
     }
 
     void setPageLeftEnabled(boolean enabled) {
-        if (!Flags.mediaCarouselArrows()) return;
         ImageButton pageLeft = mMediaViewHolder.getPageLeft();
         pageLeft.setEnabled(enabled);
     }
 
     void setPageRightEnabled(boolean enabled) {
-        if (!Flags.mediaCarouselArrows()) return;
         ImageButton pageRight = mMediaViewHolder.getPageRight();
         pageRight.setEnabled(enabled);
     }
@@ -1253,9 +1266,7 @@ public class MediaControlPanel {
     }
 
     private TurbulenceNoiseAnimationConfig createTurbulenceNoiseConfig() {
-        View targetView = Flags.shaderlibLoadingEffectRefactor()
-                ? mMediaViewHolder.getLoadingEffectView() :
-                mMediaViewHolder.getTurbulenceNoiseView();
+        View targetView = mMediaViewHolder.getLoadingEffectView();
         int width = targetView.getWidth();
         int height = targetView.getHeight();
         Random random = new Random();
@@ -1307,7 +1318,7 @@ public class MediaControlPanel {
         int notVisibleValue;
         if (!shouldBeHiddenDueToScrubbing
                 && ((buttonId == R.id.actionPrev && semanticActions.getReservePrev())
-                    || (buttonId == R.id.actionNext && semanticActions.getReserveNext()))) {
+                || (buttonId == R.id.actionNext && semanticActions.getReserveNext()))) {
             notVisibleValue = ConstraintSet.INVISIBLE;
             mMediaViewHolder.getAction(buttonId).setFocusable(visible);
             mMediaViewHolder.getAction(buttonId).setClickable(visible);
@@ -1323,7 +1334,7 @@ public class MediaControlPanel {
         // Update visibilities of the scrubbing time views and the scrubbing-dependent buttons.
         bindScrubbingTime(mMediaData);
         SEMANTIC_ACTIONS_HIDE_WHEN_SCRUBBING.forEach((id) -> setSemanticButtonVisibleAndAlpha(
-                id, semanticActions.getActionById(id), semanticActions));
+                id, MediaButtonExt.getActionById(semanticActions, id), semanticActions));
         if (!mMetadataAnimationHandler.isRunning()) {
             // Trigger a state refresh so that we immediately update visibilities.
             mMediaViewController.refreshState();
@@ -1345,9 +1356,9 @@ public class MediaControlPanel {
         // The scrubbing time views replace the SEMANTIC_ACTIONS_HIDE_WHEN_SCRUBBING action views,
         // so we should only allow scrubbing times to be shown if those action views are present.
         return semanticActions != null && SEMANTIC_ACTIONS_HIDE_WHEN_SCRUBBING.stream().allMatch(
-                id -> (semanticActions.getActionById(id) != null
+                id -> (MediaButtonExt.getActionById(semanticActions, id) != null
                         || ((id == R.id.actionPrev && semanticActions.getReservePrev())
-                            || (id == R.id.actionNext && semanticActions.getReserveNext())))
+                        || (id == R.id.actionNext && semanticActions.getReserveNext())))
         );
     }
 
@@ -1364,7 +1375,7 @@ public class MediaControlPanel {
         // TODO(b/174236650): Make sure that the carousel indicator also fades out.
         // TODO(b/174236650): Instrument the animation to measure jank.
         final ActivityTransitionAnimator.Controller controller =
-                new GhostedViewTransitionAnimatorController(player,
+                new ViewActivityTransitionController(player,
                         InteractionJankMonitor.CUJ_SHADE_APP_LAUNCH_FROM_MEDIA_PLAYER) {
                     @Override
                     protected float getCurrentTopCornerRadius() {
@@ -1386,8 +1397,7 @@ public class MediaControlPanel {
                 && mMediaViewController.getCurrentEndLocation()
                 == MediaHierarchyManager.LOCATION_COMMUNAL_HUB) {
             mCommunalSceneInteractor.setIsLaunchingWidget(true);
-            return new CommunalTransitionAnimatorController(controller,
-                    mCommunalSceneInteractor);
+            return mCommunalAnimationControllerFactory.create(controller);
         }
         return controller;
     }

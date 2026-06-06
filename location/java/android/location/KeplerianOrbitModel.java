@@ -32,8 +32,6 @@ import com.android.internal.util.Preconditions;
  * <p>For Galileo, this is defined in Galileo-OS-SIS-ICD-v2.1 section 5.1.1.
  * <p>For QZSS, this is defined in IS-QZSS-PNT section 4.1.2.
  * <p>For Baidou, this is defined in BDS-SIS-ICD-B1I-3.0 section 5.2.4.12.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_GNSS_ASSISTANCE_INTERFACE)
 @SystemApi

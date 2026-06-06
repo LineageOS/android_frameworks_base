@@ -550,174 +550,399 @@
     <color name="system_error_900_dark">#410004</color>
     <!--Darkest shade of the Error color used by the system. Black. This value can be overlaid at runtime by OverlayManager RROs.-->
     <color name="system_error_1000_dark">#000000</color>
+
+    <!-- Deprecated color for screen backgrounds, use Surface instead in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_background_light">#FAF8FE</color>
+    <!-- Color used for the 'on' or 'active' state of UI controls like checkboxes and switches in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_control_activated_light">#B9CBFF</color>
+    <!-- Color for interaction visual feedback, such as ripples or hover states, on UI controls in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_control_highlight_light">#000000</color>
+    <!-- Default color for UI controls in their inactive or resting state in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_control_normal_light">#5D5F68</color>
+    <!-- High emphasis text/icon or fill color indicating errors or destructive actions in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_error_light">#A83836</color>
+    <!-- Lower emphasis fill color indicating errors or destructive actions in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_error_container_light">#FA746F</color>
+    <!-- Wear only: High emphasis fill color indicating errors or destructive actions in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_error_dim_light">#67040D</color>
+    <!-- Text/icon color for inverted components like snack bars in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_inverse_on_surface_light">#9D9CA2</color>
+    <!-- Text/icon accent color for actions on inverted components like snack bars in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_inverse_primary_light">#B9CBFF</color>
+    <!-- Fill color for inverted components like snack bars in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_inverse_surface_light">#0D0E12</color>
+    <!-- Deprecated color for text/icon elements, use On Surface instead in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_background_light">#30323A</color>
+    <!-- Text/icon color against Error fill color (and Error Dim in Wear) in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_error_light">#FFF7F6</color>
+    <!-- Text/icon color against Error Container fill color in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_error_container_light">#6E0A12</color>
+    <!-- Text/icon color against Primary fill color (and Primary Dim in Wear) in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_primary_light">#F9F8FF</color>
+    <!-- Text/icon color against Primary Container fill color in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_primary_container_light">#30436E</color>
+    <!-- Text/icon color against Secondary fill color (and Secondary Dim in Wear) in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_secondary_light">#F9F8FF</color>
+    <!-- Text/icon color against Secondary Container fill color in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_secondary_container_light">#4B5164</color>
+    <!-- Higher emphasis text/icon color against Surfaces in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_surface_light">#30323A</color>
+    <!-- Lower emphasis text/icon color against Surfaces in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_surface_variant_light">#5D5F68</color>
+    <!-- Text/icon color against Tertiary fill color (and Tertiary Dim in Wear) in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_tertiary_light">#FFF6FF</color>
+    <!-- Text/icon color against Tertiary Container fill color in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_tertiary_container_light">#523F67</color>
+    <!-- Higher emphasis outline color against Surfaces in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_outline_light">#787A84</color>
+    <!-- Lower emphasis outline color against Surfaces in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_outline_variant_light">#B0B1BC</color>
+    <!-- Color whose hue and chroma are used to create Error palette and related tokens in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_error_light">#C84F4C</color>
+    <!-- Color whose hue and chroma are used to create Neutral palette and related tokens in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_neutral_light">#77777C</color>
+    <!-- Color whose hue and chroma are used to create Neutral Variant palette and related tokens in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_neutral_variant_light">#757781</color>
+    <!-- Color whose hue and chroma are used to create Primary palette and related tokens in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_primary_light">#6476A5</color>
+    <!-- Color whose hue and chroma are used to create Secondary palette and related tokens in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_secondary_light">#70778B</color>
+    <!-- Color whose hue and chroma are used to create Tertiary palette and related tokens in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_tertiary_light">#836E99</color>
+    <!-- Text/icon or fill color for main actions in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_primary_light">#4C5E8B</color>
+    <!-- Fill color for main actions in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_primary_container_light">#B9CBFF</color>
+    <!-- Wear only: Fill color for main actions in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_primary_dim_light">#40527E</color>
+    <!-- Color for the semi-transparent overlay that dims the background behind modal windows or dialogs in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_scrim_light">#000000</color>
+    <!-- Text/icon or fill color for supporting actions in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_secondary_light">#585F72</color>
+    <!-- Fill color for supporting actions in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_secondary_container_light">#DCE2F9</color>
+    <!-- Wear only: Fill color for supporting actions in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_secondary_dim_light">#4C5366</color>
-    <color name="system_semantic_red_container_high_light">#DB372D</color>
+    <!-- Base color used for casting elevation shadows under UI elements in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_shadow_light">#000000</color>
+    <!-- Default background fill color in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_light">#FAF8FE</color>
+    <!-- Brightened background fill color in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_bright_light">#FAF8FE</color>
+    <!-- Background fill color providing emphasis against Surface in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_container_light">#EDEDF6</color>
+    <!-- Background fill color providing the highest emphasis against Surface in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_container_high_light">#E7E7F1</color>
+    <!-- Background fill color providing higher emphasis against Surface in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_container_highest_light">#E1E2ED</color>
+    <!-- Background fill color providing lower emphasis against Surface in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_container_low_light">#F3F3FA</color>
+    <!-- Background fill color providing the lowest emphasis against Surface in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_container_lowest_light">#FFFFFF</color>
+    <!-- Darkened background fill color in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_dim_light">#D8D9E4</color>
+    <!-- Deprecated background fill color used to create Surface containers in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_tint_light">#4C5E8B</color>
+    <!-- Deprecated background fill color, use Surface Container High instead in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_variant_light">#E1E2ED</color>
+    <!-- Text/icon or fill color for differentiated or special actions like badges in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_tertiary_light">#6B5780</color>
+    <!-- Fill color for differentiated or special actions like badges in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_tertiary_container_light">#E1C8F8</color>
+    <!-- Wear only: Fill color for differentiated or special actions like badges in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_tertiary_dim_light">#5E4B73</color>
+    <!-- Color for hint (placeholder) text on surfaces with an inverted background in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_text_hint_inverse_light">#E3E2E7</color>
+    <!-- Primary text color on surfaces with an inverted background in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_text_primary_inverse_light">#9D9CA2</color>
+    <!-- Color used specifically for disabled primary text on inverted surfaces in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_text_primary_inverse_disable_only_light">#E3E2E7</color>
+    <!-- Color for secondary and tertiary text on surfaces with an inverted background in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_text_secondary_and_tertiary_inverse_light">#C5C6D0</color>
+    <!-- Color for disabled secondary and tertiary text on an inverted surface in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_text_secondary_and_tertiary_inverse_disabled_light">#E3E2E7</color>
+    <!-- Higher emphasis text/icon color against Primary Fixed in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_primary_fixed_light">#1B2F59</color>
+    <!-- Lower emphasis text/icon color against Primary Fixed in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_primary_fixed_variant_light">#394C78</color>
+    <!-- Higher emphasis text/icon color against Secondary Fixed in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_secondary_fixed_light">#383F51</color>
+    <!-- Lower emphasis text/icon color against Secondary Fixed in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_secondary_fixed_variant_light">#555B6E</color>
+    <!-- Higher emphasis text/icon color against Tertiary Fixed in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_tertiary_fixed_light">#3E2C52</color>
+    <!-- Lower emphasis text/icon color against Tertiary Fixed in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_tertiary_fixed_variant_light">#5C4871</color>
+    <!-- Fill color for main actions that stays bright in both light and dark modes in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_primary_fixed_light">#B9CBFF</color>
+    <!-- Darkened fill color for main actions that stays bright in both light and dark modes in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_primary_fixed_dim_light">#ABBDF0</color>
+    <!-- Fill color for supporting actions that stays bright in both light and dark modes in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_secondary_fixed_light">#DCE2F9</color>
+    <!-- Darkened fill color for supporting actions that stays bright in both light and dark modes in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_secondary_fixed_dim_light">#CED4EB</color>
+    <!-- Fill color for differentiated actions that stays bright in both light and dark modes in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_tertiary_fixed_light">#E1C8F8</color>
+    <!-- Darkened fill color for differentiated actions that stays bright in both light and dark modes in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_tertiary_fixed_dim_light">#D3BAEA</color>
     <color name="system_background_dark">#0D0E12</color>
+    <!-- Color used for the 'on' or 'active' state of UI controls like checkboxes and switches in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_control_activated_dark">#445274</color>
+    <!-- Color for interaction visual feedback, such as ripples or hover states, on UI controls in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_control_highlight_dark">#FFFFFF</color>
-    <color name="system_control_normal_dark">#91939D</color>
+    <!-- Default color for UI controls in their inactive or resting state in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_control_normal_dark">#A9AAB5</color>
+    <!-- High emphasis text/icon or fill color indicating errors or destructive actions in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_error_dark">#FA746F</color>
+    <!-- Lower emphasis fill color indicating errors or destructive actions in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_error_container_dark">#871F21</color>
+    <!-- Wear only: High emphasis fill color indicating errors or destructive actions in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_error_dim_dark">#C54D4A</color>
+    <!-- Text/icon color for inverted components like snack bars in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_inverse_on_surface_dark">#545559</color>
+    <!-- Text/icon accent color for actions on inverted components like snack bars in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_inverse_primary_dark">#515E81</color>
+    <!-- Fill color for inverted components like snack bars in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_inverse_surface_dark">#FAF8FE</color>
+    <!-- Deprecated color for text/icon elements, use On Surface instead in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_background_dark">#E4E5F0</color>
+    <!-- Text/icon color against Error fill color (and Error Dim in Wear) in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_error_dark">#490006</color>
+    <!-- Text/icon color against Error Container fill color in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_error_container_dark">#FF9993</color>
+    <!-- Text/icon color against Primary fill color (and Primary Dim in Wear) in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_primary_dark">#323F60</color>
+    <!-- Text/icon color against Primary Container fill color in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_primary_container_dark">#DAE3FF</color>
+    <!-- Text/icon color against Secondary fill color (and Secondary Dim in Wear) in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_secondary_dark">#394052</color>
+    <!-- Text/icon color against Secondary Container fill color in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_secondary_container_dark">#B8BFD5</color>
+    <!-- Higher emphasis text/icon color against Surfaces in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_surface_dark">#E4E5F0</color>
-    <color name="system_on_surface_variant_dark">#91939D</color>
+    <!-- Lower emphasis text/icon color against Surfaces in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_surface_variant_dark">#A9AAB5</color>
+    <!-- Text/icon color against Tertiary fill color (and Tertiary Dim in Wear) in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_tertiary_dark">#5B4870</color>
+    <!-- Text/icon color against Tertiary Container fill color in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_tertiary_container_dark">#523F67</color>
+    <!-- Higher emphasis outline color against Surfaces in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_outline_dark">#73757F</color>
+    <!-- Lower emphasis outline color against Surfaces in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_outline_variant_dark">#454850</color>
+    <!-- Color whose hue and chroma are used to create Error palette and related tokens in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_error_dark">#C84F4C</color>
+    <!-- Color whose hue and chroma are used to create Neutral palette and related tokens in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_neutral_dark">#77777C</color>
+    <!-- Color whose hue and chroma are used to create Neutral Variant palette and related tokens in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_neutral_variant_dark">#757781</color>
+    <!-- Color whose hue and chroma are used to create Primary palette and related tokens in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_primary_dark">#69769A</color>
+    <!-- Color whose hue and chroma are used to create Secondary palette and related tokens in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_secondary_dark">#70778B</color>
+    <!-- Color whose hue and chroma are used to create Tertiary palette and related tokens in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_palette_key_color_tertiary_dark">#836E99</color>
+    <!-- Text/icon or fill color for main actions in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_primary_dark">#B8C6EE</color>
+    <!-- Fill color for main actions in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_primary_container_dark">#445274</color>
+    <!-- Wear only: Fill color for main actions in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_primary_dim_dark">#ABB8E0</color>
+    <!-- Color for the semi-transparent overlay that dims the background behind modal windows or dialogs in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_scrim_dark">#000000</color>
+    <!-- Text/icon or fill color for supporting actions in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_secondary_dark">#C0C6DC</color>
+    <!-- Fill color for supporting actions in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_secondary_container_dark">#353B4D</color>
+    <!-- Wear only: Fill color for supporting actions in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_secondary_dim_dark">#B2B8CE</color>
-    <color name="system_semantic_red_container_high_dark">#F55E57</color>
+    <!-- Base color used for casting elevation shadows under UI elements in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_shadow_dark">#000000</color>
+    <!-- Default background fill color in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_dark">#0D0E12</color>
+    <!-- Brightened background fill color in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_bright_dark">#292C34</color>
+    <!-- Background fill color providing emphasis against Surface in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_container_dark">#17191F</color>
+    <!-- Background fill color providing the highest emphasis against Surface in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_container_high_dark">#1D1F26</color>
+    <!-- Background fill color providing higher emphasis against Surface in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_container_highest_dark">#23262E</color>
+    <!-- Background fill color providing lower emphasis against Surface in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_container_low_dark">#121318</color>
+    <!-- Background fill color providing the lowest emphasis against Surface in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_container_lowest_dark">#000000</color>
+    <!-- Darkened background fill color in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_dim_dark">#0D0E12</color>
+    <!-- Deprecated background fill color used to create Surface containers in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_tint_dark">#B8C6EE</color>
+    <!-- Deprecated background fill color, use Surface Container High instead in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_surface_variant_dark">#23262E</color>
+    <!-- Text/icon or fill color for differentiated or special actions like badges in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_tertiary_dark">#EDD8FF</color>
+    <!-- Fill color for differentiated or special actions like badges in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_tertiary_container_dark">#E1C8F8</color>
+    <!-- Wear only: Fill color for differentiated or special actions like badges in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_tertiary_dim_dark">#E1C8F8</color>
+    <!-- Color for hint (placeholder) text on surfaces with an inverted background in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_text_hint_inverse_dark">#1A1B20</color>
+    <!-- Primary text color on surfaces with an inverted background in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_text_primary_inverse_dark">#545559</color>
+    <!-- Color used specifically for disabled primary text on inverted surfaces in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_text_primary_inverse_disable_only_dark">#1A1B20</color>
+    <!-- Color for secondary and tertiary text on surfaces with an inverted background in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_text_secondary_and_tertiary_inverse_dark">#44464F</color>
+    <!-- Color for disabled secondary and tertiary text on an inverted surface in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_text_secondary_and_tertiary_inverse_disabled_dark">#1A1B20</color>
-    <color name="system_on_primary_fixed">#1B2F59</color>
-    <color name="system_on_primary_fixed_variant">#394C78</color>
-    <color name="system_on_secondary_fixed">#383F51</color>
-    <color name="system_on_secondary_fixed_variant">#555B6E</color>
-    <color name="system_on_tertiary_fixed">#3E2C52</color>
-    <color name="system_on_tertiary_fixed_variant">#5C4871</color>
-    <color name="system_primary_fixed">#B9CBFF</color>
-    <color name="system_primary_fixed_dim">#ABBDF0</color>
-    <color name="system_secondary_fixed">#DCE2F9</color>
-    <color name="system_secondary_fixed_dim">#CED4EB</color>
-    <color name="system_tertiary_fixed">#E1C8F8</color>
-    <color name="system_tertiary_fixed_dim">#D3BAEA</color>
+    <!-- Higher emphasis text/icon color against Primary Fixed in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_primary_fixed_dark">#243152</color>
+    <!-- Lower emphasis text/icon color against Primary Fixed in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_primary_fixed_variant_dark">#414E70</color>
+    <!-- Higher emphasis text/icon color against Secondary Fixed in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_secondary_fixed_dark">#383F51</color>
+    <!-- Lower emphasis text/icon color against Secondary Fixed in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_secondary_fixed_variant_dark">#555B6E</color>
+    <!-- Higher emphasis text/icon color against Tertiary Fixed in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_tertiary_fixed_dark">#3E2C52</color>
+    <!-- Lower emphasis text/icon color against Tertiary Fixed in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_tertiary_fixed_variant_dark">#5C4871</color>
+    <!-- Fill color for main actions that stays bright in both light and dark modes in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_primary_fixed_dark">#C1CEF7</color>
+    <!-- Darkened fill color for main actions that stays bright in both light and dark modes in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_primary_fixed_dim_dark">#B3C0E8</color>
+    <!-- Fill color for supporting actions that stays bright in both light and dark modes in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_secondary_fixed_dark">#DCE2F9</color>
+    <!-- Darkened fill color for supporting actions that stays bright in both light and dark modes in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_secondary_fixed_dim_dark">#CED4EB</color>
+    <!-- Fill color for differentiated actions that stays bright in both light and dark modes in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_tertiary_fixed_dark">#E1C8F8</color>
+    <!-- Darkened fill color for differentiated actions that stays bright in both light and dark modes in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_tertiary_fixed_dim_dark">#D3BAEA</color>
+    <!-- Dynamic brand color 1 of 4 in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_brand_a_light">#485B88</color>
+    <!-- Dynamic brand color 2 of 4 in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_brand_b_light">#A4ABC1</color>
+    <!-- Dynamic brand color 3 of 4 in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_brand_c_light">#6476A5</color>
+    <!-- Dynamic brand color 4 of 4 in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_brand_d_light">#9983AF</color>
+    <!-- Dynamic color for the hour hand in the clock widget in launcher in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_clock_hour_light">#373D50</color>
+    <!-- Dynamic color for the minute hand in the clock widget in launcher in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_clock_minute_light">#425480</color>
+    <!-- Dynamic color for the second hand clock in the clock widget in launcher in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_clock_second_light">#6A567F</color>
+    <!-- Main color for text and icons on active Quick Settings tiles in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_shade_active_light">#516391</color>
+    <!-- Secondary text and icon color on active Quick Settings tiles in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_shade_active_variant_light">#334671</color>
+    <!-- Main color for text and icons on inactive (off) Quick Settings tiles in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_shade_inactive_light">#E1E2ED</color>
+    <!-- Secondary text and icon color on inactive Quick Settings tiles in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_shade_inactive_variant_light">#C5C6D0</color>
-    <color name="system_on_theme_app_light">#334671</color>
+    <!-- Dynamic icon color, used on top of the base container color for themed app icons in launcher in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_on_theme_app_light">#263963</color>
+    <!-- Background color for the Recent Apps (Overview) screen in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_overview_background_light">#C5C6D0</color>
+    <!-- Background color for Quick Settings tiles when they are in the active (on) state in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_shade_active_light">#D9E2FF</color>
+    <!-- Background color for Quick Settings tiles when the feature is unavailable in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_shade_disabled_light">#0D0E12</color>
+    <!-- Background color for Quick Settings tiles when they are in the inactive (off) state in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_shade_inactive_light">#2F3035</color>
-    <color name="system_theme_app_light">#D9E2FF</color>
+    <!-- Base layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_0_light">#D9E2FF</color>
+    <!-- Solid color fallback for unsupported devices that cannot render the blurred surface effect in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_0_fallback_light">#C0C6DC</color>
+    <!-- Second layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_1_light">#FAF8FE</color>
+    <!-- Third layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_2_light">#FFFFFF</color>
+    <!-- Fourth layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_3_light">#4B5D8B</color>
+    <!-- Fifth layer color for blurred surface effects in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_4_light">#B3112650</color>
+    <!-- Dynamic base container color for themed app icons in launcher in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_theme_app_light">#B9CBFF</color>
+    <!-- Dynamic border color for themed app icons in launcher used to indicate a recently accessed application in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_theme_app_ring_light">#98AADC</color>
+    <!-- Color for notification indicator/badge appearing in launcher in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_theme_notif_light">#D5BDEC</color>
+    <!-- Background color exposed when the UI is pulled beyond its normal boundaries (e.g., elastic overscroll) in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_under_surface_light">#000000</color>
+    <!-- Color for the weather and temperature readout on the weather widget in launcher in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_weather_temp_light">#4B5D8B</color>
+    <!-- Background color for app widgets appearing in launcher in light mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_widget_background_light">#EEF0FF</color>
+    <!-- Dynamic brand color 1 of 4 in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_brand_a_dark">#B8C6EE</color>
+    <!-- Dynamic brand color 2 of 4 in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_brand_b_dark">#FAF8FF</color>
+    <!-- Dynamic brand color 3 of 4 in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_brand_c_dark">#8693B9</color>
+    <!-- Dynamic brand color 4 of 4 in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_brand_d_dark">#EFDBFF</color>
+    <!-- Dynamic color for the hour hand in the clock widget in launcher in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_clock_hour_dark">#B8C6EE</color>
+    <!-- Dynamic color for the minute hand in the clock widget in launcher in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_clock_minute_dark">#D9E2FF</color>
+    <!-- Dynamic color for the second hand clock in the clock widget in launcher in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_clock_second_dark">#EFDBFF</color>
+    <!-- Main color for text and icons on active Quick Settings tiles in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_shade_active_dark">#0B1A3A</color>
+    <!-- Secondary text and icon color on active Quick Settings tiles in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_shade_active_variant_dark">#394668</color>
+    <!-- Main color for text and icons on inactive (off) Quick Settings tiles in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_shade_inactive_dark">#A9ABB5</color>
+    <!-- Secondary text and icon color on inactive Quick Settings tiles in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_shade_inactive_variant_dark">#C5C6D0</color>
+    <!-- Dynamic icon color, used on top of the base container color for themed app icons in launcher in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_on_theme_app_dark">#B8C6EE</color>
+    <!-- Background color for the Recent Apps (Overview) screen in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_overview_background_dark">#50525B</color>
+    <!-- Background color for Quick Settings tiles when they are in the active (on) state in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_shade_active_dark">#D9E2FF</color>
+    <!-- Background color for Quick Settings tiles when the feature is unavailable in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_shade_disabled_dark">#0D0E12</color>
+    <!-- Background color for Quick Settings tiles when they are in the inactive (off) state in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_shade_inactive_dark">#2F3035</color>
+    <!-- Base layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_0_dark">#223050</color>
+    <!-- Solid color fallback for unsupported devices that cannot render the blurred surface effect in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_0_fallback_dark">#2A3042</color>
+    <!-- Second layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_1_dark">#121317</color>
+    <!-- Third layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_2_dark">#D9E2FF</color>
+    <!-- Fourth layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_3_dark">#D9E2FF</color>
+    <!-- Fifth layer color for blurred surface effects in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_surface_effect_4_dark">#D9C6D4FC</color>
+    <!-- Dynamic base container color for themed app icons in launcher in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_theme_app_dark">#2A3042</color>
+    <!-- Dynamic border color for themed app icons in launcher used to indicate a recently accessed application in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_theme_app_ring_dark">#9DABD1</color>
-    <color name="system_theme_notif_dark">#9E88B4</color>
+    <!-- Color for notification indicator/badge appearing in launcher in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
+    <color name="system_theme_notif_dark">#AC95C2</color>
+    <!-- Background color exposed when the UI is pulled beyond its normal boundaries (e.g., elastic overscroll) in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_under_surface_dark">#000000</color>
+    <!-- Color for the weather and temperature readout on the weather widget in launcher in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_weather_temp_dark">#B8C6EE</color>
+    <!-- Background color for app widgets appearing in launcher in dark mode. This value can be overlaid at runtime by OverlayManager RROs. -->
     <color name="system_widget_background_dark">#2A3042</color>
+
+    <color name="system_on_primary_fixed">@color/system_on_primary_fixed_light</color>
+    <color name="system_on_primary_fixed_variant">@color/system_on_primary_fixed_variant_light</color>
+    <color name="system_on_secondary_fixed">@color/system_on_secondary_fixed_light</color>
+    <color name="system_on_secondary_fixed_variant">@color/system_on_secondary_fixed_variant_light</color>
+    <color name="system_on_tertiary_fixed">@color/system_on_tertiary_fixed_light</color>
+    <color name="system_on_tertiary_fixed_variant">@color/system_on_tertiary_fixed_variant_light</color>
+    <color name="system_primary_fixed">@color/system_primary_fixed_light</color>
+    <color name="system_primary_fixed_dim">@color/system_primary_fixed_dim_light</color>
+    <color name="system_secondary_fixed">@color/system_secondary_fixed_light</color>
+    <color name="system_secondary_fixed_dim">@color/system_secondary_fixed_dim_light</color>
+    <color name="system_tertiary_fixed">@color/system_tertiary_fixed_light</color>
+    <color name="system_tertiary_fixed_dim">@color/system_tertiary_fixed_dim_light</color>
 
     <!-- Accessibility shortcut icon background color -->
     <color name="accessibility_feature_background">#5F6368</color> <!-- Google grey 700 -->
@@ -755,10 +980,7 @@
     <color name="shade_panel_fg">@color/shade_panel_fg_color</color>
     <color name="shade_panel_bg">@color/shade_panel_bg_color</color>
     <color name="shade_panel_scrim">@color/shade_panel_scrim_color</color>
-    <color name="surface_effect_0">@color/surface_effect_0_color</color>
-    <color name="surface_effect_1">@color/surface_effect_1_color</color>
-    <color name="surface_effect_2">@color/surface_effect_2_color</color>
-    <color name="surface_effect_3">@color/surface_effect_3_color</color>
+    <color name="shade_panel_fallback">@android:color/system_accent2_200</color>
 
     <!-- Color for system bars -->
     <color name="navigation_bar_compatible">@android:color/black</color>

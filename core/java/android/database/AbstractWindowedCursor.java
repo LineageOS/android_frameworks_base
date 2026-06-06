@@ -16,6 +16,7 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -36,6 +37,7 @@ import android.os.Build;
  * (because it is owned by the cursor) and set to null.
  * </p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class AbstractWindowedCursor extends AbstractCursor {
     /**
      * The cursor window owned by this cursor.
@@ -180,8 +182,8 @@ public abstract class AbstractWindowedCursor extends AbstractCursor {
 
     /**
      * Closes the cursor window and sets {@link #mWindow} to null.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected void closeWindow() {
         if (mWindow != null) {
@@ -195,8 +197,8 @@ public abstract class AbstractWindowedCursor extends AbstractCursor {
      * Otherwise, creates a new window.
      *
      * @param name The window name.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     protected void clearOrCreateWindow(String name) {
         if (mWindow == null) {
@@ -206,7 +208,7 @@ public abstract class AbstractWindowedCursor extends AbstractCursor {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage
     protected void onDeactivateOrClose() {

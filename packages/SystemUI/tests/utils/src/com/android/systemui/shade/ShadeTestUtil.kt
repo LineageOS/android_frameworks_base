@@ -23,8 +23,7 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.systemui.SysuiTestableContext
-import com.android.systemui.res.R
-import com.android.systemui.scene.domain.interactor.SceneInteractor
+import com.android.systemui.scene.domain.interactor.LegacySceneInteractor
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -83,29 +82,17 @@ class ShadeTestUtil(val delegate: ShadeTestUtilDelegate) {
         delegate.setTracking(tracking)
     }
 
-    /** Sets the shade to half collapsed with no touch input. */
-    fun programmaticCollapseShade() {
-        delegate.assertFlagValid()
-        delegate.programmaticCollapseShade()
-    }
-
     fun setQsFullscreen(qsFullscreen: Boolean) {
         delegate.assertFlagValid()
         delegate.setQsFullscreen(qsFullscreen)
 
         // If QS is full screen, expansion is 1 and split shade is off.
         delegate.setQsExpansion(1.0f)
-        delegate.setSplitShade(false)
     }
 
     fun setLegacyExpandedOrAwaitingInputTransfer(legacyExpandedOrAwaitingInputTransfer: Boolean) {
         delegate.assertFlagValid()
         delegate.setLegacyExpandedOrAwaitingInputTransfer(legacyExpandedOrAwaitingInputTransfer)
-    }
-
-    fun setSplitShade(splitShade: Boolean) {
-        delegate.assertFlagValid()
-        delegate.setSplitShade(splitShade)
     }
 }
 
@@ -138,8 +125,6 @@ interface ShadeTestUtilDelegate {
     fun setQsFullscreen(qsFullscreen: Boolean)
 
     fun setLegacyExpandedOrAwaitingInputTransfer(legacyExpandedOrAwaitingInputTransfer: Boolean)
-
-    fun setSplitShade(splitShade: Boolean)
 }
 
 /** Sets up shade state for tests when the scene container flag is disabled. */
@@ -150,6 +135,7 @@ class ShadeTestUtilLegacyImpl(
     val shadeInteractor: ShadeInteractor,
 ) : ShadeTestUtilDelegate {
     override fun setShadeAndQsExpansion(shadeExpansion: Float, qsExpansion: Float) {
+        shadeRepository.setLegacyIsQsExpanded(qsExpansion > 0f)
         shadeRepository.setLegacyShadeExpansion(shadeExpansion)
         shadeRepository.setQsExpansion(qsExpansion)
         testScope.runCurrent()
@@ -203,20 +189,12 @@ class ShadeTestUtilLegacyImpl(
         // may not flow fast enough to the stateIn
         shadeInteractor.isAnyFullyExpanded.value
     }
-
-    override fun setSplitShade(splitShade: Boolean) {
-        context
-            .getOrCreateTestableResources()
-            .addOverride(R.bool.config_use_split_notification_shade, splitShade)
-        shadeRepository.setShadeLayoutWide(splitShade)
-        testScope.runCurrent()
-    }
 }
 
 /** Sets up shade state for tests when the scene container flag is enabled. */
 class ShadeTestUtilSceneImpl(
     val testScope: TestScope,
-    val sceneInteractor: SceneInteractor,
+    val sceneInteractor: LegacySceneInteractor,
     val shadeRepository: ShadeRepository,
     val context: SysuiTestableContext,
     val shadeInteractor: ShadeInteractor,
@@ -229,7 +207,7 @@ class ShadeTestUtilSceneImpl(
 
     private val quickSettingsShade: ContentKey
         get() {
-            return when (shadeModeInteractor.shadeMode.value) {
+            return when (shadeModeInteractor.shadeMode) {
                 is ShadeMode.Dual -> Overlays.QuickSettingsShade
                 is ShadeMode.Single -> Scenes.QuickSettings
                 is ShadeMode.Split -> Scenes.Shade
@@ -387,14 +365,6 @@ class ShadeTestUtilSceneImpl(
             }
 
         sceneInteractor.setTransitionState(flowOf(transitionState))
-        testScope.runCurrent()
-    }
-
-    override fun setSplitShade(splitShade: Boolean) {
-        context
-            .getOrCreateTestableResources()
-            .addOverride(R.bool.config_use_split_notification_shade, splitShade)
-        shadeRepository.setShadeLayoutWide(splitShade)
         testScope.runCurrent()
     }
 

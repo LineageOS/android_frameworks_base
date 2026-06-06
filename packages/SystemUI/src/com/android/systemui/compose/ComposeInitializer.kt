@@ -17,6 +17,8 @@
 package com.android.systemui.compose
 
 import android.view.View
+import androidx.compose.ui.platform.compositionContext
+import androidx.compose.ui.platform.createLifecycleAwareWindowRecomposer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
@@ -24,6 +26,8 @@ import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.android.systemui.lifecycle.ViewLifecycleOwner
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * An initializer to use Compose outside of an Activity, e.g. inside a window added directly using
@@ -47,9 +51,19 @@ import com.android.systemui.lifecycle.ViewLifecycleOwner
  * ```
  */
 object ComposeInitializer {
-    /** Function to be called on your window root view's [View.onAttachedToWindow] function. */
+
+    /**
+     * Function to be called on your window root view's [View.onAttachedToWindow] function.
+     *
+     * Pass in a [CoroutineContext] to use with the Recomposer, if you want. This context will be
+     * used for all side effect coroutine scopes in the compose hierarchy that the recomposer owns.
+     */
     @JvmOverloads
-    fun onAttachedToWindow(root: View, useSeparateThreadUnsafe: Boolean = false) {
+    fun onAttachedToWindow(
+        root: View,
+        useSeparateThreadUnsafe: Boolean = false,
+        coroutineContext: CoroutineContext = EmptyCoroutineContext,
+    ) {
         if (root.findViewTreeLifecycleOwner() != null) {
             error("root $root already has a LifecycleOwner")
         }
@@ -90,6 +104,7 @@ object ComposeInitializer {
         // hierarchy.
         root.setViewTreeLifecycleOwner(lifecycleOwner)
         root.setViewTreeSavedStateRegistryOwner(savedStateRegistryOwner)
+        root.compositionContext = root.createLifecycleAwareWindowRecomposer(coroutineContext)
     }
 
     /** Function to be called on your window root view's [View.onDetachedFromWindow] function. */

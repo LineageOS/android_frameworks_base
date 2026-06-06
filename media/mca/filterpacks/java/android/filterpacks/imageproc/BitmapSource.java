@@ -17,6 +17,7 @@
 
 package android.filterpacks.imageproc;
 
+import android.annotation.Hide;
 import android.filterfw.core.Filter;
 import android.filterfw.core.FilterContext;
 import android.filterfw.core.Frame;
@@ -25,9 +26,7 @@ import android.filterfw.core.GenerateFieldPort;
 import android.filterfw.format.ImageFormat;
 import android.graphics.Bitmap;
 
-/**
- * @hide
- */
+@Hide
 public class BitmapSource extends Filter {
 
     @GenerateFieldPort(name = "target")

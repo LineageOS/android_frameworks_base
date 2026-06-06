@@ -19,6 +19,7 @@ package android.view.textclassifier;
 import static android.Manifest.permission.ACCESS_TEXT_CLASSIFIER_BY_TYPE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -63,7 +64,7 @@ public final class TextClassificationManager {
     @GuardedBy("mLock")
     private TextClassificationConstants mSettings;
 
-    /** @hide */
+    @Hide
     public TextClassificationManager(Context context) {
         mContext = Objects.requireNonNull(context);
         mSessionFactory = mDefaultSessionFactory;
@@ -110,8 +111,8 @@ public final class TextClassificationManager {
      * @see TextClassifier#LOCAL
      * @see TextClassifier#SYSTEM
      * @see TextClassifier#DEFAULT_SYSTEM
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public TextClassifier getTextClassifier(@TextClassifierType int type) {
         switch (type) {
@@ -130,7 +131,6 @@ public final class TextClassificationManager {
      * @see TextClassifier#CLASSIFIER_TYPE_SELF_PROVIDED
      * @see TextClassifier#CLASSIFIER_TYPE_DEVICE_DEFAULT
      * @see TextClassifier#CLASSIFIER_TYPE_ANDROID_DEFAULT
-     * @hide
      */
     @SystemApi
     @NonNull
@@ -183,8 +183,8 @@ public final class TextClassificationManager {
 
     /**
      * @see #createTextClassificationSession(TextClassificationContext, TextClassifier)
-     * @hide
      */
+    @Hide
     public TextClassifier createTextClassificationSession(
             TextClassificationContext classificationContext, TextClassifier textClassifier) {
         Objects.requireNonNull(classificationContext);
@@ -209,7 +209,7 @@ public final class TextClassificationManager {
         }
     }
 
-    /** @hide */
+    @Hide
     private TextClassifier getSystemTextClassifier(@TextClassifierType int type) {
         synchronized (mLock) {
             if (getSettings().isSystemTextClassifierEnabled()) {
@@ -237,14 +237,14 @@ public final class TextClassificationManager {
         return TextClassifier.NO_OP;
     }
 
-    /** @hide **/
+    @Hide
     public void dump(IndentingPrintWriter pw) {
         getSystemTextClassifier(TextClassifier.DEFAULT_SYSTEM).dump(pw);
         getSystemTextClassifier(TextClassifier.SYSTEM).dump(pw);
         getSettings().dump(pw);
     }
 
-    /** @hide */
+    @Hide
     public static TextClassificationConstants getSettings(Context context) {
         Objects.requireNonNull(context);
         final TextClassificationManager tcm =

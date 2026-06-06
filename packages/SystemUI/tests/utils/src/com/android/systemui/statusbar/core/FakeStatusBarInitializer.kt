@@ -24,7 +24,7 @@ import org.mockito.kotlin.mock
 class FakeStatusBarInitializer : StatusBarInitializer {
 
     val statusBarViewController = mock<PhoneStatusBarViewController>()
-    val statusBarTransitions = mock<PhoneStatusBarTransitions>()
+    var statusBarTransitions = mock<PhoneStatusBarTransitions>()
 
     var startedByCoreStartable: Boolean = false
         private set
@@ -38,13 +38,17 @@ class FakeStatusBarInitializer : StatusBarInitializer {
             value?.onStatusBarViewUpdated(statusBarViewController, statusBarTransitions)
         }
 
-    override fun initializeStatusBar() {
-        initializedByCentralSurfaces = true
-    }
-
     override fun stop() {}
 
     override fun start() {
         startedByCoreStartable = true
+    }
+
+    fun setNewTransitions(transitions: PhoneStatusBarTransitions) {
+        statusBarTransitions = transitions
+        statusBarViewUpdatedListener?.onStatusBarViewUpdated(
+            statusBarViewController,
+            statusBarTransitions,
+        )
     }
 }

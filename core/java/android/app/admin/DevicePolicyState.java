@@ -16,6 +16,7 @@
 
 package android.app.admin;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -29,16 +30,12 @@ import java.util.Objects;
 /**
  * A class containing information about the current state of device policies (e.g. values set by
  * different admins, info about the enforcing admins, resolved policy, etc).
- *
- * @hide
  */
 @SystemApi
 public final class DevicePolicyState implements Parcelable {
     private final Map<UserHandle, Map<PolicyKey, PolicyState<?>>> mPolicies;
 
-    /**
-     * @hide
-     */
+    @Hide
     public DevicePolicyState(Map<UserHandle, Map<PolicyKey, PolicyState<?>>> policies) {
         mPolicies = Objects.requireNonNull(policies);
     }

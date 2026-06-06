@@ -17,6 +17,7 @@
 package com.android.server.accounts;
 
 import android.accounts.AuthenticatorDescription;
+import android.annotation.Hide;
 import android.content.pm.RegisteredServicesCache;
 import android.content.pm.RegisteredServicesCacheListener;
 import android.os.Handler;
@@ -28,8 +29,8 @@ import java.util.Collection;
 /**
  * An interface to the Authenticator specialization of RegisteredServicesCache. The use of
  * this interface by the AccountManagerService makes it easier to unit test it.
- * @hide
  */
+@Hide
 public interface IAccountAuthenticatorCache {
     /**
      * Accessor for the {@link android.content.pm.RegisteredServicesCache.ServiceInfo} that

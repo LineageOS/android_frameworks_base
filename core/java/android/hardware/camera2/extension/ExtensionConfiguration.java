@@ -39,8 +39,6 @@ import java.util.List;
  * <p>Extension must decide the final set of output surfaces
  * and pass an instance of ExtensionConfiguration as part
  * of the result during calls to {@link SessionProcessor#initSession}.</p>
- *
- * @hide
  */
 @SystemApi
 public class ExtensionConfiguration {

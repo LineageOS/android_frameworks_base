@@ -19,6 +19,7 @@ package android.credentials.selection;
 import static android.credentials.flags.Flags.FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
@@ -34,8 +35,6 @@ import android.os.IBinder;
  * the developer should use {@link RequestToken#getToken()} to retrieve the token from request and
  * compare whether it is equal with the cached token using {@link RequestToken#equals(Object)}. Only
  * cancel the request when two tokens are the same.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)
@@ -44,13 +43,12 @@ public final class RequestToken {
     @NonNull
     private final IBinder mToken;
 
-    /** @hide **/
+    @Hide
     @NonNull
     public IBinder getToken() {
         return mToken;
     }
 
-    /** @hide */
     @TestApi
     @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)
     public RequestToken(@NonNull IBinder token) {

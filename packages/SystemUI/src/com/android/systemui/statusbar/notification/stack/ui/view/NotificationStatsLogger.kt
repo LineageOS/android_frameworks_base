@@ -16,7 +16,7 @@
 
 package com.android.systemui.statusbar.notification.stack.ui.view
 
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
 import java.util.concurrent.Callable
 
 /**
@@ -28,17 +28,22 @@ interface NotificationStatsLogger : NotificationRowStatsLogger {
         isOnLockScreen: Boolean,
         activeNotifications: List<ActiveNotificationModel>,
     )
+
     fun onLockscreenOrShadeNotInteractive(activeNotifications: List<ActiveNotificationModel>)
+
     fun onNotificationLocationsChanged(
         locationsProvider: Callable<Map<String, Int>>,
         notificationRanks: Map<String, Int>,
     )
+
     override fun onNotificationExpansionChanged(
         key: String,
         isExpanded: Boolean,
         location: Int,
-        isUserAction: Boolean
+        isUserAction: Boolean,
     )
+
     fun onNotificationRemoved(key: String)
+
     fun onNotificationUpdated(key: String)
 }

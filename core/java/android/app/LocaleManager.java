@@ -17,6 +17,7 @@
 package android.app;
 
 import android.Manifest;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -45,7 +46,10 @@ public class LocaleManager {
     private Context mContext;
     private ILocaleManager mService;
 
-    /** @hide Instantiated by ContextImpl */
+    /**
+     * Instantiated by ContextImpl
+     */
+    @Hide
     public LocaleManager(Context context, ILocaleManager service) {
         mContext = context;
         mService = service;
@@ -96,7 +100,6 @@ public class LocaleManager {
      *
      * @param appPackageName the package name of the app for which to set the locales.
      * @param locales the desired locales for the specified app.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(Manifest.permission.CHANGE_CONFIGURATION)
@@ -174,8 +177,6 @@ public class LocaleManager {
 
     /**
      * Sets the current system locales to the provided value.
-     *
-     * @hide
      */
     @TestApi
     public void setSystemLocales(@NonNull LocaleList locales) {

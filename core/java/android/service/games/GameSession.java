@@ -75,8 +75,6 @@ import java.util.concurrent.Executor;
  * {@link #onDestroy()}: Will always be called after {@link #onCreate()}. If the game task ever
  * comes into focus before the game session is destroyed, then this method will be called after one
  * or more pairs of calls to {@link #onGameTaskFocusChanged(boolean)}.
- *
- * @hide
  */
 @SystemApi
 public abstract class GameSession {
@@ -107,9 +105,7 @@ public abstract class GameSession {
         }
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public enum LifecycleState {
         // Initial state; may transition to CREATED.
@@ -132,9 +128,7 @@ public abstract class GameSession {
     private GameSessionRootView mGameSessionRootView;
     private SurfaceControlViewHost mSurfaceControlViewHost;
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     public void attach(
             IGameSessionController gameSessionController,
@@ -162,7 +156,7 @@ public abstract class GameSession {
         moveToState(LifecycleState.DESTROYED);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     @MainThread
     public void dispatchTransientSystemBarVisibilityFromRevealGestureChanged(
@@ -174,9 +168,7 @@ public abstract class GameSession {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @VisibleForTesting
     @MainThread
     public void moveToState(LifecycleState newLifecycleState) {
@@ -371,9 +363,8 @@ public abstract class GameSession {
 
         /**
          * The status of a failed screenshot attempt provided by {@link #onFailure}.
-         *
-         * @hide
          */
+        @Hide
         @IntDef(flag = false, prefix = {"ERROR_TAKE_SCREENSHOT_"}, value = {
                 ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR, // 0
         })

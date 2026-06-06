@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.app.ActivityOptions;
 import android.app.IApplicationThread;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -45,9 +46,8 @@ import android.os.Parcelable;
  * When the animation is done, the controlling app can invoke
  * {@link IRemoteAnimationFinishedCallback} that gets supplied into
  * {@link IRemoteAnimationRunner#onStartAnimation}
- *
- * @hide
  */
+@Hide
 public class RemoteAnimationAdapter implements Parcelable {
 
     private final IRemoteAnimationRunner mRunner;

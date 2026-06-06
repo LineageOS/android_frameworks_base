@@ -16,7 +16,9 @@
 
 package com.android.systemui.shade.domain.interactor
 
+import android.graphics.Rect
 import com.android.compose.animation.scene.TransitionKey
+import com.android.systemui.shade.ShadeOverlayBoundsListener
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,7 +49,8 @@ interface ShadeInteractor : BaseShadeInteractor {
     /**
      * Whether the user is expanding or collapsing either the shade or quick settings with user
      * input (i.e. dragging a pointer). This will be true even if the user's input gesture had ended
-     * but a transition they initiated is still animating.
+     * but a transition they initiated is still animating. It will also be true if the gesture was
+     * originated by the user but outside of System UI.
      */
     val isUserInteracting: StateFlow<Boolean>
 
@@ -74,8 +77,24 @@ interface BaseShadeInteractor {
      */
     val isAnyExpanded: StateFlow<Boolean>
 
+    /**
+     * Whether either the shade or QS is partially or fully expanded, i.e. not fully collapsed. This
+     * should be called in places where the edge cases in the legacy implementation of this
+     * interface are not necessary. With the scene container enabled, this should be equivalent to
+     * isAnyExpanded. When the scene container is disabled, this is simply a check if any expansion
+     * values are positive.
+     *
+     * TODO(b/300258424) replace all calls to this with isAnyExpanded
+     */
+    @Deprecated("consider using isAnyExpanded instead")
+    val isAnyExpansionGreaterThanZero: StateFlow<Boolean>
+
     /** The amount [0-1] that the Notifications Shade has been opened. */
-    val shadeExpansion: StateFlow<Float>
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("shadeExpansion"))
+    val shadeExpansionFlow: StateFlow<Float>
+
+    /** The amount [0-1] that the Notifications Shade has been opened. Backed by Snapshot state */
+    val shadeExpansion: Float
 
     /** Whether the Notifications Shade is expanded a non-zero amount. */
     val isNotificationsExpanded: StateFlow<Boolean>
@@ -84,7 +103,11 @@ interface BaseShadeInteractor {
      * The amount [0-1] QS has been opened. Normal shade with notifications (QQS) visible will
      * report 0f. If split shade is enabled, value matches shadeExpansion.
      */
-    val qsExpansion: StateFlow<Float>
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("qsExpansion"))
+    val qsExpansionFlow: StateFlow<Float>
+
+    /** The amount [0-1] QS has been opened. Backed by Snapshot state. */
+    val qsExpansion: Float
 
     /** Whether Quick Settings Shade is expanded a non-zero amount. */
     val isQsExpanded: StateFlow<Boolean>
@@ -155,6 +178,15 @@ interface BaseShadeInteractor {
      * is open. If both are already collapsed, this has no effect.
      */
     fun collapseEitherShade(loggingReason: String, transitionKey: TransitionKey? = null)
+
+    /** Sets the bounds of the currently visible shade overlay in window coordinates. */
+    fun setShadeOverlayBounds(bounds: Rect?)
+
+    /** Add a listener for shade overlay bounds changes. */
+    fun addShadeOverlayBoundsListener(listener: ShadeOverlayBoundsListener)
+
+    /** Remove a listener for shade overlay bounds changes. */
+    fun removeShadeOverlayBoundsListener(listener: ShadeOverlayBoundsListener)
 }
 
 fun createAnyExpansionFlow(

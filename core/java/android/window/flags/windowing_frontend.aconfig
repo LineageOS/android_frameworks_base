@@ -12,21 +12,30 @@ flag {
 }
 
 flag {
-  name: "remove_get_dimmer"
+  name: "show_ime_layering_target_when_adding"
   namespace: "windowing_frontend"
-  description: "Clean up old usages of dimmer"
-  bug: "435301249"
+  description: "Prevent IME flickering when adding a layering target"
+  bug: "495662368"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
 }
 
 flag {
-  name: "release_all_transition_surfaces"
+  name: "attach_client_surface_with_sync"
+  namespace: "windowing_frontend"
+  description: "Mirror client surface attachment and removal to sync transaction"
+  bug: "308662081"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "release_all_transition_surfaces_on_idle"
   namespace: "windowing_frontend"
   description: "Reduce offscreen layers which rely on GC to release"
   bug: "429548260"
-  is_fixed_read_only: true
   metadata {
     purpose: PURPOSE_BUGFIX
   }
@@ -52,25 +61,6 @@ flag {
 }
 
 flag {
-  name: "action_mode_edge_to_edge"
-  namespace: "windowing_frontend"
-  description: "Make contextual action bar edge-to-edge"
-  bug: "379783298"
-  is_fixed_read_only: true
-}
-
-flag {
-  name: "copy_compat_fields_of_window_insets"
-  namespace: "windowing_frontend"
-  description: "Copy mCompatInsetTypes and mCompatIgnoreVisibility from WindowInsets"
-  bug: "409469172"
-  is_fixed_read_only: true
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "close_to_square_config_includes_status_bar"
   namespace: "windowing_frontend"
   description: "On close to square display, when necessary, configuration includes status bar"
@@ -93,59 +83,58 @@ flag {
 }
 
 flag {
-    name: "remove_activity_starter_dream_callback"
-    namespace: "windowing_frontend"
-    description: "Avoid a race with DreamManagerService callbacks for isDreaming by checking Activity state directly"
-    bug: "366452352"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-    is_fixed_read_only: true
-}
-
-flag {
-    name: "supports_multi_instance_system_ui"
-    is_exported: true
-    namespace: "multitasking"
-    description: "Feature flag to enable a multi-instance system ui component property."
-    bug: "262864589"
-    is_fixed_read_only: true
-}
-
-flag {
-    name: "delegate_unhandled_drags"
-    is_exported: true
-    namespace: "multitasking"
-    description: "Enables delegating unhandled drags to SystemUI"
-    bug: "320797628"
-    is_fixed_read_only: true
-}
-
-flag {
-    name: "supports_drag_assistant_to_multiwindow"
-    is_exported: true
-    namespace: "multitasking"
-    description: "Enables support for dragging the assistant into multiwindow"
-    bug: "371206207"
-    is_fixed_read_only: true
-}
-
-flag {
-  name: "do_not_force_wallpaper_for_freeform_task"
+  name: "use_snapshot_fixed_rotation"
   namespace: "windowing_frontend"
-  description: "Remove legacy condition to reduce overhead"
-  bug: "433694978"
-  is_fixed_read_only: true
+  description: "Use known rotation of snapshot to apply fixed rotation"
+  bug: "488963381"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
 }
 
 flag {
-  name: "no_alpha_rotation_enter_animation"
+  name: "use_client_surface"
   namespace: "windowing_frontend"
-  description: "Remove alpha effect of rotation enter animation"
-  bug: "438615184"
+  description: "Let regular windows create their own surface"
+  bug: "308662081"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "async_relayout_on_activity_launch"
+  namespace: "windowing_frontend"
+  description: "Make activity startup relayout asynchronous when configuration matches"
+  bug: "472424549"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "deprecate_make_task_launch_behind"
+  namespace: "windowing_frontend"
+  description: "Deprecate ActivityOptions#makeTaskLaunchBehind"
+  bug: "473967290"
+  is_exported: true
+}
+
+flag {
+  name: "init_transform_of_default_start_tx"
+  namespace: "windowing_frontend"
+  description: "Apply initial animation transformation to transition start transaction"
+  bug: "500605562"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "reduce_window_traversal_on_entering"
+  namespace: "windowing_frontend"
+  description: "Reduce unnecessary window traversal when an entering animation is done"
+  bug: "493429456"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
@@ -160,10 +149,43 @@ flag {
 }
 
 flag {
-  name: "universal_resizable_by_default"
+  name: "simplify_window_movement"
   namespace: "windowing_frontend"
-  description: "The orientation, aspect ratio, resizability of activity will follow system behavior by default"
-  bug: "357141415"
+  description: "Simplify window movement handling"
+  bug: "493116196"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "extended_seamless_rotation"
+  namespace: "windowing_frontend"
+  description: "Refine seamless rotation fallback behavior"
+  bug: "503167452"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "report_missed_enter_anim_on_resume"
+  namespace: "windowing_frontend"
+  description: "Notify onEnterAnimationComplete if process attaches after transition"
+  bug: "493382989"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+    name: "enable_split_dismiss_animation_v2"
+    namespace: "windowing_frontend"
+    description: "Resize animation for expanding and collapsing surfaces when split screen is dismissed"
+    bug: "481965406"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -171,16 +193,6 @@ flag {
   namespace: "windowing_frontend"
   description: "Show the app handle and the app menu also on large screens that don't enable desktop mode"
   bug: "377689543"
-}
-
-flag {
-  name: "app_handle_no_relayout_on_exclusion_change"
-  namespace: "windowing_frontend"
-  description: "Remove unnecessary relayouts for app handle when exclusion regions change"
-  bug: "383672263"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
 }
 
 flag {
@@ -195,10 +207,10 @@ flag {
 }
 
 flag {
-  name: "system_ui_post_animation_end"
+  name: "adjust_dimmer_on_visible_token"
   namespace: "windowing_frontend"
-  description: "Run AnimatorListener#onAnimationEnd on next frame for SystemUI"
-  bug: "300035126"
+  description: "Do not set relative parent of dimmer to an invisible requested window"
+  bug: "509881103"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
@@ -216,21 +228,10 @@ flag {
 }
 
 flag {
-  name: "fix_show_when_locked_sync_timeout"
+  name: "commit_keyguard_occlusion_before_waking_up"
   namespace: "windowing_frontend"
-  description: "Prevent sync timeout from setShowWhenLocked(false) by setting the DisplayContent ready"
-  bug: "411544184"
-  is_fixed_read_only: true
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "keyguard_remove_default_display_usage"
-  namespace: "windowing_frontend"
-  description: "Execute transitions on affected DisplayContent(s) instead of Default DisplayContent"
-  bug: "430227391"
+  description: "Report latest keyguard state before notifying KeyguardService to wake up"
+  bug: "427961601"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
@@ -282,13 +283,7 @@ flag {
     is_exported: true
 }
 
-flag {
-  name: "relative_insets"
-  namespace: "windowing_frontend"
-  description: "Support insets definition and calculation relative to task bounds."
-  bug: "277292497"
-  is_fixed_read_only: true
-}
+
 
 flag {
     name: "reduce_changed_exclusion_rects_msgs"
@@ -300,51 +295,11 @@ flag {
         purpose: PURPOSE_BUGFIX
     }
 }
-
-flag {
-    name: "port_window_size_animation"
-    namespace: "windowing_frontend"
-    description: "Port window-resize animation from legacy to shell"
-    bug: "384976265"
-}
-
 flag {
     name: "aod_transition"
     namespace: "windowing_frontend"
     description: "Support to show lock wallpaper in aod state"
     bug: "361438779"
-}
-
-flag {
-    name: "reduce_task_snapshot_memory_usage"
-    namespace: "windowing_frontend"
-    description: "Reduce task snapshot memory usage in either heap and dmabuf."
-    bug: "238206323"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "respect_requested_task_snapshot_resolution"
-    namespace: "windowing_frontend"
-    description: "Produce a task snapshot object that respects the requested resolution, and only cache low resolution snapshot in system server."
-    bug: "238206323"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "scramble_snapshot_file_name"
-    namespace: "windowing_frontend"
-    description: "Scramble the file name of task snapshot."
-    bug: "293139053"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {
@@ -354,12 +309,6 @@ flag {
     bug: "402454136"
 }
 
-flag {
-    name: "enable_multidisplay_trackpad_back_gesture"
-    namespace: "lse_desktop_experience"
-    description: "Adds support for trackpad back gestures on connected displays"
-    bug: "382774299"
-}
 
 flag {
     name: "transition_handler_cuj_tags"
@@ -369,37 +318,6 @@ flag {
     is_fixed_read_only: true
     metadata {
         purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "extending_persistence_snapshot_queue_depth"
-    namespace: "windowing_frontend"
-    description: "Use ImageReader to persist snapshot into disk, and extending the persistence snapshot queue depth."
-    bug: "416144425"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "predictive_back_delay_wm_transition"
-    namespace: "windowing_frontend"
-    description: "Separate the predictive back transition request from start navigation"
-    bug: "301195601"
-    metadata {
-      purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "predictive_back_intercept_transition"
-    namespace: "windowing_frontend"
-    description: "Allows back gesture to intercept a running transition."
-    bug: "426448018"
-    metadata {
-      purpose: PURPOSE_BUGFIX
     }
 }
 
@@ -425,73 +343,6 @@ flag {
 }
 
 flag {
-    name: "screen_brightness_dim_on_emulator"
-    namespace: "wear_systems"
-    description: "Apply screen brightness to emulator display overlay"
-    bug: "418830217"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "multiple_system_navigation_observer_callbacks"
-    namespace: "windowing_frontend"
-    description: "Removes restriction that only one back callback with PRIORITY_SYSTEM_NAVIGATION_OBSERVER can be registered"
-    bug: "424146227"
-}
-
-flag {
-    name: "ensure_starting_window_remove_from_task"
-    namespace: "windowing_frontend"
-    description: "Trigger the removal of the starting window from the task in case the shared starting data is not attached to itself."
-    bug: "405253899"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "polish_close_wallpaper_includes_open_change"
-    namespace: "windowing_frontend"
-    description: "Record the initial z-order while collecting window containers, keep the wallpaper always at the bottom, and use a cross-fade animation when a close wallpaper transition includes an open target."
-    bug: "421436197"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-flag {
-    name: "transfer_starting_window_to_next_when_invisible"
-    namespace: "windowing_frontend"
-    description: "Transfer the starting window to the next non-finishing activity when the top activity becomes invisible that contains the starting window."
-    bug: "436461530"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "predictive_back_callback_cancellation_fix"
-    namespace: "windowing_frontend"
-    description: "Fixes a bug that caused the wrong callback to receive onBackCancelled sometimes"
-    bug: "420650888"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "excluding_layer_from_task_snapshot"
-    namespace: "windowing_frontend"
-    description: "Supports excluding non-window layers from being included in a task snapshot."
-    bug: "399228526"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "fallback_transition_player"
     namespace: "windowing_frontend"
     description: "Use a fallback transition-player while sysui is starting or crashed."
@@ -499,25 +350,270 @@ flag {
 }
 
 flag {
-    name: "update_task_crop_in_sync"
+    name: "always_seq_id_layout_wear"
     namespace: "windowing_frontend"
-    description: "Fixes a bug where we fail to update task crops during transitions"
-    bug: "410684072"
+    description: "Use seq-id for all client config changes (wearOS)"
+    bug: "385976595"
+}
+
+
+flag {
+    name: "transit_invisible_existence_change_v2"
+    namespace: "windowing_frontend"
+    description: "Allow invisible containers to be in a transition if gone or created"
+    bug: "445874680"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "migrate_basic_legacy_ready"
+    name: "improve_fluid_resizing_performance"
     namespace: "windowing_frontend"
-    description: "Migrate basic legacy ready-conditions to new ready tracking"
-    bug: "294925498"
+    description: "Improve the performance during fluid resizing."
+    bug: "429960813"
 }
 
 flag {
-    name: "always_seq_id_layout_wear"
+    name: "perfect_edge"
     namespace: "windowing_frontend"
-    description: "Use seq-id for all client config changes (wearOS)"
-    bug: "385976595"
+    description: "Make the app window match the window decoration during fluid resizing."
+    bug: "475362867"
+}
+
+flag {
+    name: "transit_mixpatcher_base"
+    namespace: "windowing_frontend"
+    description: "Foundation for shell-side transition Mixpatcher."
+    bug: "469422564"
+}
+
+flag {
+    name: "enable_merge_animations"
+    namespace: "windowing_frontend"
+    description: "Create animations for windows during mergeAnimation"
+    bug: "477175273"
+}
+
+flag {
+    name: "only_cache_low_res_task_snapshot"
+    namespace: "windowing_frontend"
+    description: "Only cache low resolution task snapshot in system server."
+    bug: "238206323"
+}
+
+flag {
+    name: "shared_surface_transition_animation"
+    namespace: "windowing_frontend"
+    description: "Allow the client to describe a transition animation and participate in the animation using a shared surface."
+    bug: "475737659"
+}
+
+flag {
+    name: "synced_insets_animation"
+    namespace: "windowing_frontend"
+    description: "Synchronize the applied insets to a view with the ongoing system insets animation."
+    bug: "463899193"
+}
+
+flag {
+    name: "predictive_back_synced_ime_animation"
+    namespace: "windowing_frontend"
+    description: "Enable predictive back IME animation for SOFT_INPUT_MODE_ADJUST_RESIZE windows."
+    bug: "496941677"
+}
+
+flag {
+    name: "cross_display_transition_v2"
+    namespace: "windowing_frontend"
+    description: "Cross fade transition between two displays"
+    bug: "481219379"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "sync_before_enabling_screen"
+    namespace: "windowing_frontend"
+    description: "Sync storage before enabling screen during boot"
+    bug: "467888558"
+}
+
+flag {
+    name: "remove_starting_window_when_commit_invisible"
+    namespace: "windowing_frontend"
+    description: "Always clean up starting window when an activity commit invisible."
+    bug: "489653115"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "consolidate_remove_starting_window_from_task"
+    namespace: "windowing_frontend"
+    description: "Ensure a starting window being removed when condition met for all activities."
+    bug: "477134239"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "local_animation_mixpatcher_pip"
+    namespace: "windowing_frontend"
+    description: "Allow Mixpatcher to be aware of the PiP local animation not triggered by Window Manager."
+    bug: "483453907"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "update_start_bounds_legacy_transition_animation"
+    namespace: "windowing_frontend"
+    description: "Allows the legacy transition animation to update the start bounds of the transition according to the values received from the window animation states."
+    bug: "483453907"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "trampoline_tracing"
+    namespace: "windowing_frontend"
+    description: "Tracing that includes details about trampoline chains."
+    bug: "495885427"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "reset_first_window_drawn_on_stopping"
+    namespace: "windowing_frontend"
+    description: "Reset firstWindowDrawn state when an activity becomes stopping to prevent premature starting window removal in parallel activity scenarios."
+    bug: "504877276"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "skip_screenshot_if_no_window_drawn"
+    namespace: "windowing_frontend"
+    description: "Skip capture screenshot for an activity if no main window is drawn."
+    bug: "505919756"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "affect_system_bar_during_transition"
+    namespace: "windowing_frontend"
+    description: "Use visibleRequest to determine whether an activity will affect SystemUI properties."
+    bug: "502090000"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "separate_starting_window_records"
+    namespace: "windowing_frontend"
+    description: "Separate the tracking of standard and windowless starting windows."
+    bug: "503265109"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "navbar_recents_handle_fade"
+    namespace: "windowing_frontend"
+    description: "Fade out navigation bar from app window and fade in at original position during recents transition"
+    bug: "503892069"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+
+flag {
+    name: "predictive_back_transition_fast_gesture_fix"
+    namespace: "windowing_frontend"
+    description: "Fix BackTransitionHandler does not handle close transition if animation didn't start before gesture finish."
+    bug: "503263177"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "gesture_nav_fling_to_recents"
+    namespace: "windowing_frontend"
+    description: "Add a quick swipe / fling to Recents in gesture nav."
+    bug: "503887416"
+}
+
+flag {
+    name: "add_window_return_permission_denied"
+    namespace: "windowing_frontend"
+    description: "Modify WindowManagerService#addWindow to return ADD_PERMISSION_DENIED instead of throwing a SecurityException."
+    bug: "507508261"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "clear_back_animations_on_cancelled_navigation"
+    namespace: "windowing_frontend"
+    description: "Clear up back animations when cancelled navigation"
+    bug: "516638000"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "apply_start_transaction_if_abort"
+    namespace: "windowing_frontend"
+    description: "Guarantees the transaction is applied in order before followup transitions."
+    bug: "516640610"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+  name: "offload_set_top_on_back_invoked"
+  namespace: "windowing_frontend"
+  description: "Offload setTopOnBackInvokedCallback to a background thread"
+  bug: "505289892"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "fix_enter_split_with_rotation"
+  namespace: "windowing_frontend"
+  description: "Fix for entering split-screen in landscape which triggered a display rotation animation issue."
+  bug: "359461018"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "resolve_embedded_window_display"
+  namespace: "aaos_core_contrib"
+  description: "Correctly resolve display ID and IME client focus for EmbeddedWindow across all displays"
+  bug: "510596745"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
 }

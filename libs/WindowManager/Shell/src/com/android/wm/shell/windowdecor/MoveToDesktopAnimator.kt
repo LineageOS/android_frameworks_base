@@ -9,6 +9,7 @@ import android.view.Choreographer
 import android.view.MotionEvent
 import android.view.SurfaceControl
 import android.view.VelocityTracker
+import com.android.window.flags.Flags
 import com.android.wm.shell.R
 
 /**
@@ -20,10 +21,9 @@ import com.android.wm.shell.R
 class MoveToDesktopAnimator
 @JvmOverloads
 constructor(
-    private val context: Context,
+    context: Context,
     private val startBounds: Rect,
-    private val taskInfo: RunningTaskInfo,
-    private val taskSurface: SurfaceControl,
+    private val windowDecor: WindowDecorationWrapper,
     private val transactionFactory: () -> SurfaceControl.Transaction = SurfaceControl::Transaction,
 ) {
     companion object {
@@ -31,6 +31,12 @@ constructor(
         const val DRAG_FREEFORM_SCALE: Float = 0.4f
         const val ANIMATION_DURATION = 336
     }
+
+    private val taskInfo: RunningTaskInfo
+        get() = windowDecor.taskInfo
+
+    private val taskSurface: SurfaceControl
+        get() = windowDecor.taskSurface
 
     private val animatedTaskWidth
         get() = dragToDesktopAnimator.animatedValue as Float * startBounds.width()
@@ -40,15 +46,24 @@ constructor(
 
     private val mostRecentInput = PointF()
     private val velocityTracker = VelocityTracker.obtain()
+    // TODO(b/508681555): Properly animate the rounded corner radius
     private val dragToDesktopAnimator: ValueAnimator =
         ValueAnimator.ofFloat(1f, DRAG_FREEFORM_SCALE)
             .setDuration(ANIMATION_DURATION.toLong())
             .apply {
-                val t = SurfaceControl.Transaction()
+                val t = transactionFactory()
                 addUpdateListener {
                     setTaskPosition(mostRecentInput.x, mostRecentInput.y)
+                    if (Flags.enableRectMaximizedWindows()) {
+                        windowDecor.commitTaskCornerRadius(
+                            t,
+                            onlyCommitWhenChanged = false,
+                            cornerRadius = cornerRadius,
+                        )
+                    } else {
+                        t.setCornerRadius(taskSurface, cornerRadius)
+                    }
                     t.setScale(taskSurface, scale, scale)
-                        .setCornerRadius(taskSurface, cornerRadius)
                         .setScale(taskSurface, scale, scale)
                         .setFrameTimeline(Choreographer.getInstance().vsyncId)
                         .setPosition(taskSurface, position.x, position.y)

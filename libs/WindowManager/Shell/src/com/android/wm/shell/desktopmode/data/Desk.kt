@@ -44,6 +44,8 @@ data class Desk(
     val activeTasks: ArraySet<Int> = ArraySet(),
     val visibleTasks: ArraySet<Int> = ArraySet(),
     val minimizedTasks: ArraySet<Int> = ArraySet(),
+    // Minimized tasks for which we expect a call to onNonTransitionTaskClosing()
+    val nonTransitionRemovalMinimizedTasks: ArraySet<Int> = ArraySet(),
     // TODO(b/332682201): Remove when the repository state is updated via TransitionObserver
     val closingTasks: ArraySet<Int> = ArraySet(),
     val freeformTasksInZOrder: ArrayList<Int> = ArrayList(),
@@ -53,10 +55,14 @@ data class Desk(
     var rightTiledTaskId: Int? = null,
     // The display's unique id that will remain the same across reboots.
     var uniqueDisplayId: String? = null,
+    // A desk that will only exist briefly; remove it once it is preserved. Used for persistence.
+    var transientDesk: Boolean = false,
 ) {
     // TODO: b/417907552 - Add these variables to persistent repository.
     // Bounds of tasks in this desk mapped to their respective task ids. Used for reconnect.
     var boundsByTaskId: MutableMap<Int, Rect> = mutableMapOf()
+    // Bounds of tasks in this desk before they got snapped or maximized.
+    var boundsBeforeSnapOrMaximizeByTaskId: MutableMap<Int, Rect> = mutableMapOf()
 
     fun deepCopy(): Desk =
         Desk(
@@ -65,6 +71,7 @@ data class Desk(
                 activeTasks = ArraySet(activeTasks),
                 visibleTasks = ArraySet(visibleTasks),
                 minimizedTasks = ArraySet(minimizedTasks),
+                nonTransitionRemovalMinimizedTasks = ArraySet(nonTransitionRemovalMinimizedTasks),
                 closingTasks = ArraySet(closingTasks),
                 freeformTasksInZOrder = ArrayList(freeformTasksInZOrder),
                 fullImmersiveTaskId = fullImmersiveTaskId,
@@ -75,6 +82,8 @@ data class Desk(
             .also {
                 it.uniqueDisplayId = uniqueDisplayId
                 it.boundsByTaskId = boundsByTaskId.toMutableMap()
+                it.boundsBeforeSnapOrMaximizeByTaskId =
+                    boundsBeforeSnapOrMaximizeByTaskId.toMutableMap()
             }
 
     // TODO: b/362720497 - remove when multi-desktops is enabled where instances aren't
@@ -83,6 +92,7 @@ data class Desk(
         activeTasks.clear()
         visibleTasks.clear()
         minimizedTasks.clear()
+        nonTransitionRemovalMinimizedTasks.clear()
         closingTasks.clear()
         freeformTasksInZOrder.clear()
         fullImmersiveTaskId = null
@@ -90,6 +100,7 @@ data class Desk(
         leftTiledTaskId = null
         rightTiledTaskId = null
         boundsByTaskId.clear()
+        boundsBeforeSnapOrMaximizeByTaskId.clear()
     }
 }
 

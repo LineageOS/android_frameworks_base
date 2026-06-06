@@ -18,8 +18,8 @@ package android.media.tv.tuner.frontend;
 
 import android.annotation.SystemApi;
 
-/** PLP information for ATSC3.
- * @hide
+/**
+ * PLP information for ATSC3.
  */
 @SystemApi
 public class Atsc3PlpInfo {

@@ -17,6 +17,7 @@ package com.android.server.autofill.ui;
 
 import static com.android.server.autofill.Helper.sDebug;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Point;
@@ -39,18 +40,16 @@ public class CustomScrollView extends ScrollView {
     /**
      * Sets the max percent of screen that the autofill save dialog can take up in height
      * when the device is in portrait orientation.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_SAVE_DIALOG_PORTRAIT_BODY_HEIGHT_MAX_PERCENT =
             "autofill_save_dialog_portrait_body_height_max_percent";
 
     /**
      * Sets the max percent of screen that the autofill save dialog can take up in height
      * when the device is in landscape orientation.
-     *
-     * @hide
      */
+    @Hide
     public static final String DEVICE_CONFIG_SAVE_DIALOG_LANDSCAPE_BODY_HEIGHT_MAX_PERCENT =
             "autofill_save_dialog_landscape_body_height_max_percent";
 

@@ -16,6 +16,7 @@
 package android.hardware.location;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -32,8 +33,6 @@ import java.util.Objects;
  * A class describing messages send to or from nanoapps through the Context Hub Service.
  *
  * The basis of the class is in the IContextHub.hal ContextHubMsg definition.
- *
- * @hide
  */
 @SystemApi
 public final class NanoAppMessage implements Parcelable {
@@ -167,18 +166,16 @@ public final class NanoAppMessage implements Parcelable {
 
     /**
      * Sets the isReliable field of the message
-     *
-     * @hide
      */
+    @Hide
     public void setIsReliable(boolean isReliable) {
         mIsReliable = isReliable;
     }
 
     /**
      * Sets the message sequence number of the message
-     *
-     * @hide
      */
+    @Hide
     public void setMessageSequenceNumber(int messageSequenceNumber) {
         mMessageSequenceNumber = messageSequenceNumber;
     }
@@ -275,14 +272,13 @@ public final class NanoAppMessage implements Parcelable {
         boolean isEqual = false;
         if (object instanceof NanoAppMessage) {
             NanoAppMessage other = (NanoAppMessage) object;
-            isEqual = (other.getNanoAppId() == mNanoAppId)
-                    && (other.getMessageType() == mMessageType)
-                    && (other.isBroadcastMessage() == mIsBroadcasted)
-                    && Arrays.equals(other.getMessageBody(), mMessageBody)
-                    && (!Flags.reliableMessage()
-                            || (other.isReliable() == mIsReliable))
-                    && (!Flags.reliableMessage()
-                            || (other.getMessageSequenceNumber() == mMessageSequenceNumber));
+            isEqual =
+                    (other.getNanoAppId() == mNanoAppId)
+                            && (other.getMessageType() == mMessageType)
+                            && (other.isBroadcastMessage() == mIsBroadcasted)
+                            && Arrays.equals(other.getMessageBody(), mMessageBody)
+                            && (other.isReliable() == mIsReliable)
+                            && (other.getMessageSequenceNumber() == mMessageSequenceNumber);
         }
 
         return isEqual;

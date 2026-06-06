@@ -46,11 +46,13 @@
         </receiver>
 
         <activity android:name=".v2.ui.InstallLaunch"
-            android:exported="false"/>
+            android:excludeFromRecents="true"
+            android:exported="false" />
 
         <activity android:name=".InstallStart"
                 android:exported="true"
-                android:excludeFromRecents="true">
+                android:excludeFromRecents="true"
+                android:configChanges="orientation|screenSize|smallestScreenSize">
             <intent-filter android:priority="1">
                 <action android:name="android.intent.action.VIEW" />
                 <action android:name="android.intent.action.INSTALL_PACKAGE" />
@@ -179,6 +181,7 @@
         </activity>
 
         <activity android:name=".v2.ui.UnarchiveLaunch"
+            android:excludeFromRecents="true"
             android:exported="false"/>
     </application>
 

@@ -22,20 +22,35 @@ import android.view.View
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.android.app.tracing.coroutines.launchTraced as launch
+import com.android.systemui.Flags
 import com.android.systemui.keyguard.ui.view.DeviceEntryIconView
 import com.android.systemui.keyguard.ui.viewmodel.AlternateBouncerUdfpsIconViewModel
 import com.android.systemui.lifecycle.repeatWhenAttached
 import com.android.systemui.scene.shared.flag.SceneContainerFlag
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 
 object AlternateBouncerUdfpsViewBinder {
 
     /** Updates UI for the UDFPS icon on the alternate bouncer. */
     @JvmStatic
-    fun bind(view: DeviceEntryIconView, viewModel: AlternateBouncerUdfpsIconViewModel) {
+    fun bind(
+        view: DeviceEntryIconView,
+        viewModel: AlternateBouncerUdfpsIconViewModel,
+        coroutineContext: CoroutineContext = EmptyCoroutineContext,
+    ) {
+        if (!Flags.alternateBouncerHandlerThread()) {
+            check(coroutineContext == EmptyCoroutineContext) {
+                "coroutineContext must be empty but was $coroutineContext"
+            }
+        }
         val fgIconView = view.iconView
         val bgView = view.bgView
 
-        view.repeatWhenAttached {
+        view.repeatWhenAttached(
+            coroutineContext = coroutineContext,
+            assertOnUiThread = coroutineContext == EmptyCoroutineContext,
+        ) {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 view.alpha = 0f
 
@@ -58,7 +73,10 @@ object AlternateBouncerUdfpsViewBinder {
             }
         }
 
-        fgIconView.repeatWhenAttached {
+        fgIconView.repeatWhenAttached(
+            coroutineContext = coroutineContext,
+            assertOnUiThread = coroutineContext == EmptyCoroutineContext,
+        ) {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.fgViewModel.collect { fgViewModel ->
                     fgIconView.setImageState(
@@ -77,7 +95,10 @@ object AlternateBouncerUdfpsViewBinder {
         }
 
         bgView.visibility = View.VISIBLE
-        bgView.repeatWhenAttached {
+        bgView.repeatWhenAttached(
+            coroutineContext = coroutineContext,
+            assertOnUiThread = coroutineContext == EmptyCoroutineContext,
+        ) {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch("$TAG#viewModel.bgColor") {
                     viewModel.bgColor.collect { color ->

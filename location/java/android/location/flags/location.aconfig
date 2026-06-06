@@ -12,14 +12,7 @@ flag {
 flag {
     name: "keep_gnss_stationary_throttling"
     namespace: "location"
-    description: "Keeps stationary throttling for the GNSS provider even if the disable_stationary_throttling flag is true."
-    bug: "354000147"
-}
-
-flag {
-    name: "disable_stationary_throttling"
-    namespace: "location"
-    description: "Disables stationary throttling for all providers"
+    description: "Keeps stationary throttling for the GNSS provider."
     bug: "354000147"
 }
 
@@ -29,13 +22,6 @@ flag {
     description: "Flag for new Geocoder APIs"
     bug: "229872126"
     is_exported: true
-}
-
-flag {
-    name: "enable_location_bypass"
-    namespace: "location"
-    description: "Enable location bypass feature"
-    bug: "301150056"
 }
 
 flag {
@@ -90,20 +76,6 @@ flag {
 }
 
 flag {
-    name: "population_density_provider"
-    namespace: "location"
-    description: "Flag for enabling the population density provider"
-    bug: "376198890"
-}
-
-flag {
-    name: "density_based_coarse_locations"
-    namespace: "location"
-    description: "Flag for gating the density-based coarse locations"
-    bug: "376198890"
-}
-
-flag {
     name: "gnss_assistance_interface"
     namespace: "location"
     description: "Flag for GNSS assistance interface"
@@ -129,52 +101,7 @@ flag {
     is_fixed_read_only: true
 }
 
-flag {
-    name: "limit_fused_gps"
-    namespace: "location"
-    description: "Limits when GPS can be used for fused location requests"
-    bug: "401885179"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
 
-flag {
-    name: "fix_no_set_position_mode_when_hal_restarts"
-    namespace: "location"
-    description: "Fix setPostionMode() is not called when HAL restarts"
-    bug: "419597768"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "fix_is_in_emergency_anr"
-    namespace: "location"
-    description: "Avoid calling IPC with a lock to avoid deadlock"
-    bug: "355384257"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "update_is_in_emergency_before_on_register"
-    namespace: "location"
-    description: "Update isInEmergency before onRegister() without holding a lock"
-    bug: "355384257"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "gnss_assistance_interface_jni"
-    namespace: "location"
-    description: "Flag for GNSS assistance interface JNI"
-    bug: "209078566"
-}
 
 flag {
     name: "service_watcher_unstable_fallback"
@@ -185,17 +112,24 @@ flag {
 }
 
 flag {
-    name: "missing_attribution_tags_in_overlay"
-    namespace: "location"
-    description: "Adds missing attribution tags in the Fused and Gnss overlay"
-    bug: "403337028"
-}
-
-flag {
     name: "location_indicators_enabled"
     namespace: "location"
     description: "Enables modified location privacy item behavior"
     bug: "419834493"
+}
+
+flag {
+    name: "location_indicators_animation"
+    namespace: "location"
+    description: "Enables indicator animation for location privacy items"
+    bug: "441820971"
+}
+
+flag {
+    name: "location_indicators_outline"
+    namespace: "location"
+    description: "Enables indicator outline for location-only privacy items"
+    bug: "448768810"
 }
 
 flag {
@@ -207,18 +141,129 @@ flag {
 }
 
 flag {
-    name: "fix_glonass_almanac_frequency_channel_range"
+    name: "support_toa_in_gnss_satellite_almanac"
     namespace: "location"
-    description: "Fix GLONASS almanac frequency channel range"
-    bug: "428050932"
+    description: "Support TOA in GnssSatelliteAlmanac"
+    bug: "409934786"
+    is_exported: true
+}
+
+flag {
+    name: "disable_hardware_ar"
+    namespace: "location"
+    description: "Disables the legacy hardware AR code path which has been deprecated for a long time"
+    bug: "441145460"
+}
+
+flag {
+    name: "support_ionex_assistance"
+    namespace: "location"
+    description: "Support IONEX assistance"
+    bug: "434875844"
+    is_exported: true
+}
+
+flag {
+    name: "fix_app_ops_restriction_for_emergency_mode"
+    namespace: "location"
+    description: "Only allow the ignore-setting allowlist to be excluded in app ops restrictions in emergency mode"
+    bug: "488393284"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
 flag {
-    name: "support_toa_in_gnss_satellite_almanac"
+    name: "location_auditing"
     namespace: "location"
-    description: "Support TOA in GnssSatelliteAlmanac"
-    bug: "409934786"
+    description: "Flag for auditing MLS violations"
+    bug: "431045539"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "support_codetype_in_gnss_status"
+    namespace: "location"
+    description: "Support code type and elapsed real time in GnssStatus"
+    bug: "361042865"
+    is_exported: true
+}
+
+flag {
+    name: "gnss_capability_restart_engine_after_power_mode_change"
+    namespace: "location"
+    description: "Flag for engine restart after power mode change capability"
+    bug: "475552312"
+    is_exported: true
+}
+
+flag {
+    name: "skip_emergency_check_without_bypass"
+    namespace: "location"
+    description: "When registration, only the caller with bypass permission needs to check emergency mode"
+    bug: "426562854"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "gnss_qzss_svid_range_extension"
+    namespace: "location"
+    description: "Extend QZSS SVID range from [183, 206] to [183, 212]"
+    bug: "483079505"
+    is_exported: true
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "use_settings_main_switch_for_scanning"
+    namespace: "location"
+    description: "Use SettingsMainSwitchPreference for Wi-Fi/Bluetooth scanning to fix b/467021844."
+    bug: "467021844"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "enable_public_satellite_pvt_api"
+    namespace: "location"
+    description: "Make SatPvt API from SystemApi to public API."
+    bug: "493351958"
+    is_exported: true
+}
+
+flag {
+    name: "asynchronous_fgs_logging_lms"
+    namespace: "location"
+    description: "Whether to log FGS API begin/end asynchronously in LocationManagerService."
+    bug: "504874778"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "location_indicators_current_profile"
+    namespace: "location"
+    description: "Enables current foreground user profile alignment for location privacy indicators in HSUM."
+    bug: "422799135"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "flush_events_for_location_auditing"
+    namespace: "location"
+    description: "Ensure location violation events are flushed via Handler"
+    bug: "494322834"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }

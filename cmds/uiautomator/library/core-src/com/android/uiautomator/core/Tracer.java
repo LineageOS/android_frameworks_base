@@ -15,6 +15,7 @@
  */
 package com.android.uiautomator.core;
 
+import android.annotation.Hide;
 import android.util.Log;
 
 import java.io.File;
@@ -33,8 +34,8 @@ import java.util.Locale;
  * that needs to be traced should include a call to Tracer.trace in the
  * beginning. Tracing is turned off by defualt and needs to be enabled
  * explicitly.
- * @hide
  */
+@Hide
 public class Tracer {
     private static final String UNKNOWN_METHOD_STRING = "(unknown method)";
     private static final String UIAUTOMATOR_PACKAGE = "com.android.uiautomator.core";

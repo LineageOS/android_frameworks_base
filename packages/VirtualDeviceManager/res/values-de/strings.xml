@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+  ~ Copyright (C) 2025 The Android Open Source Project
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~      http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+   -->
+
+<resources xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="app_label" msgid="1092971641119916701">"Gerätemanager für virtuelle Geräte"</string>
+    <string name="request_computer_control_access_dialog_title" msgid="3118596458475005370">"Darf &lt;strong&gt;<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g>&lt;/strong&gt; die Bildschirmautomatisierung mit der App &lt;strong&gt;<xliff:g id="AUTOMATABLE_APP_NAME">%2$s</xliff:g>&lt;/strong&gt; verwenden?"</string>
+    <string name="request_computer_control_access_dialog_description" msgid="1803889044403795162">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> kann Bildschirminhalte dieser App abrufen und mit ihnen interagieren, um dir beim Erledigen von Aufgaben zu helfen – auch wenn die App im Hintergrund ausgeführt wird"</string>
+    <string name="request_computer_control_access_dialog_button_allow" msgid="6210271960695301518">"Nur dieses Mal"</string>
+    <string name="request_computer_control_access_dialog_button_dont_allow" msgid="4793579155406896411">"Nicht erlauben"</string>
+    <string name="request_computer_control_access_dialog_button_always_allow" msgid="1551784758130170359">"Immer erlauben"</string>
+    <string name="automated_app_launch_warning_dialog_title" msgid="5210938311581044737">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> verwendet <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g>"</string>
+    <string name="automated_app_launch_warning_dialog_description" msgid="2938837096818590200">"Wenn du die <xliff:g id="AGENT_APP_NAME_0">%1$s</xliff:g> App jetzt beendest, geht der Fortschritt in der <xliff:g id="TARGET_APP_NAME">%2$s</xliff:g> App möglicherweise verloren.<xliff:g id="EMPTY_LINE">
+
+</xliff:g>Du kannst die Aufgabe jederzeit in der <xliff:g id="AGENT_APP_NAME_1">%1$s</xliff:g> App neu starten."</string>
+    <string name="automated_app_launch_warning_dialog_view_progress" msgid="3911769642556859032">"Fortschritt ansehen"</string>
+    <string name="automated_app_launch_warning_dialog_stop" msgid="5255022618671675595">"Aufgabe beenden und App öffnen"</string>
+    <string name="automated_app_launch_warning_dialog_wait" msgid="3472782366270857170">"Schließen"</string>
+    <string name="automated_app_launch_action_needed_title" msgid="1179063158602474582">"Aktion erforderlich"</string>
+    <string name="automated_app_launch_action_needed_description" msgid="1885874380400451340">"Deine Aufgabe wurde pausiert, weil die <xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> App weitere Informationen von dir benötigt."</string>
+    <string name="automated_app_launch_action_needed_open_button" msgid="628019383469753232">"<xliff:g id="AGENT_APP_NAME">%1$s</xliff:g> öffnen"</string>
+</resources>

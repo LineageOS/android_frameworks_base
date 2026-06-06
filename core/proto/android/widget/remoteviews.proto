@@ -58,6 +58,13 @@ message RemoteViewsProto {
     optional RemoteCollectionCache remote_collection_cache = 15;
     repeated Action actions = 16;
     optional int32 uid = 17;
+    optional float original_density = 18;
+    optional ImageCache image_cache = 19;
+
+    message ImageCache {
+        repeated Icon icon_cache = 1;
+        repeated int32 converted_from_bitmap_ids = 2;
+    }
 
     message RemoteCollectionCache {
         message Entry {
@@ -105,6 +112,22 @@ message RemoteViewsProto {
       // second values with fractions must still have non-negative nanos values
       // that count forward in time. Must be from 0 to 999,999,999
       // inclusive.
+      optional int32 nanos = 2;
+    }
+
+    /** A java.util.time.Duration. */
+    message Duration {
+      // Signed seconds of the span of time. Must be from -315,576,000,000
+      // to +315,576,000,000 inclusive. Note: these bounds are computed from:
+      // 60 sec/min * 60 min/hr * 24 hr/day * 365.25 days/year * 10000 years
+      optional int64 seconds = 1;
+
+      // Signed fractions of a second at nanosecond resolution of the span
+      // of time. Durations less than one second are represented with a 0
+      // `seconds` field and a positive or negative `nanos` field. For durations
+      // of one second or more, a non-zero value for the `nanos` field must be
+      // of the same sign as the `seconds` field. Must be from -999,999,999
+      // to +999,999,999 inclusive.
       optional int32 nanos = 2;
     }
 
@@ -307,6 +330,10 @@ message RemoteViewsProto {
         }
     }
 
+    message CharSequenceList {
+        repeated CharSequence items = 1;
+    }
+
     // Next tag: 23
     message Action {
         oneof action {
@@ -332,6 +359,7 @@ message RemoteViewsProto {
             ViewGroupRemoveAction view_group_remove_action = 20;
             ViewPaddingAction view_padding_action = 21;
             SetDrawInstructionAction set_draw_instruction_action = 22;
+            ImageReflectionAction image_reflection_action = 23;
         }
     }
 
@@ -347,6 +375,12 @@ message RemoteViewsProto {
         optional string view_id = 1;
         optional string method_name = 2;
         optional int32 bitmap_id = 3;
+    }
+
+    message ImageReflectionAction {
+        optional string view_id = 1;
+        optional string method_name = 2;
+        optional int32 image_id = 3;
     }
 
     message ComplexUnitDimensionReflectionAction {
@@ -401,6 +435,9 @@ message RemoteViewsProto {
             Icon icon_value = 17;
             int32 blend_mode_value = 18;
             Instant instant_value = 19;
+            Duration duration_value = 20;
+            CharSequenceList char_sequence_list_value = 21;
+
             // Intent and Bundle values are excluded.
         }
     }
@@ -504,10 +541,18 @@ message RemoteViewsProto {
 
     message ViewPaddingAction {
         optional string view_id = 1;
-        optional int32 left = 2;
-        optional int32 right = 3;
-        optional int32 top = 4;
-        optional int32 bottom = 5;
+        // Deprecated pixel values, kept for backwards compatibility
+        optional int32 left_px = 2;
+        optional int32 right_px = 3;
+        optional int32 top_px = 4;
+        optional int32 bottom_px = 5;
+
+        // Float values and complex unit
+        optional float left = 6;
+        optional float right = 7;
+        optional float top = 8;
+        optional float bottom = 9;
+        optional int32 units = 10;
     }
 
     message SetDrawInstructionAction {

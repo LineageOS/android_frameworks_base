@@ -63,14 +63,12 @@ class ScreenshotAnimationController(
         listOf<View>(
             view.requireViewById(R.id.screenshot_preview_border),
             view.requireViewById(R.id.screenshot_badge),
-            view.requireViewById(R.id.screenshot_dismiss_button),
         )
     private val fadeUI =
         listOf<View>(
             view.requireViewById(R.id.screenshot_preview_border),
             view.requireViewById(R.id.actions_container_background),
             view.requireViewById(R.id.screenshot_badge),
-            view.requireViewById(R.id.screenshot_dismiss_button),
             view.requireViewById(R.id.screenshot_message_container),
         )
 
@@ -161,6 +159,7 @@ class ScreenshotAnimationController(
             scrollingScrim.setAlpha(1 - animation.animatedFraction)
         }
         scrollTransitionPreview.visibility = View.VISIBLE
+        // TODO: b/468307035
         if (true) {
             scrollTransitionPreview.setImageBitmap(longScreenshot.toBitmap())
             val startX: Float = scrollTransitionPreview.x
@@ -378,7 +377,7 @@ class ScreenshotAnimationController(
     }
 
     private fun viewClosestToLeftEdge(): Boolean {
-        var rect = Rect()
+        val rect = Rect()
         view.getBoundsOnScreen(rect)
         return rect.centerX() < view.resources.displayMetrics.widthPixels / 2f
     }

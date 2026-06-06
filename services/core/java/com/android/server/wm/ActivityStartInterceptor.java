@@ -32,14 +32,18 @@ import static android.content.Intent.CATEGORY_SECONDARY_HOME;
 import static android.content.Intent.EXTRA_INTENT;
 import static android.content.Intent.EXTRA_PACKAGE_NAME;
 import static android.content.Intent.EXTRA_TASK_ID;
+import static android.content.Intent.EXTRA_USER_ID;
 import static android.content.Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS;
 import static android.content.Intent.FLAG_ACTIVITY_NEW_TASK;
 import static android.content.Intent.FLAG_ACTIVITY_TASK_ON_HOME;
 import static android.content.pm.ApplicationInfo.FLAG_SUSPENDED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
+import static android.content.pm.PackageManager.RESTRICTION_CONFIRM_WITH_SPEEDBUMP;
+import static android.view.Display.DEFAULT_DISPLAY;
 
 import static com.android.server.pm.PackageManagerService.PLATFORM_PACKAGE_NAME;
 
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityOptions;
 import android.app.KeyguardManager;
@@ -59,20 +63,26 @@ import android.content.pm.UserPackage;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.os.Trace;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.provider.Settings;
+import android.util.ArraySet;
 import android.util.Pair;
 import android.util.Slog;
 import android.util.SparseArray;
+import android.view.Display;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.BlockedAppActivity;
 import com.android.internal.app.HarmfulAppWarningActivity;
+import com.android.internal.app.LockedAppActivity;
 import com.android.internal.app.SuspendedAppActivity;
 import com.android.internal.app.UnlaunchableAppActivity;
 import com.android.server.LocalServices;
 import com.android.server.am.ActivityManagerService;
 import com.android.server.wm.ActivityInterceptorCallback.ActivityInterceptResult;
+import com.android.window.flags.Flags;
 
 /**
  * A class that contains activity intercepting logic for {@link ActivityStarter#execute()}
@@ -101,6 +111,8 @@ class ActivityStartInterceptor {
     private int mStartFlags;
     private String mCallingPackage;
     private @Nullable String mCallingFeatureId;
+    private int mSourceDisplayId;
+    private int mRequestCode;
 
     /*
      * Per-intent states that were load from ActivityStarter and are subject to modifications
@@ -148,16 +160,24 @@ class ActivityStartInterceptor {
      * method should not be changed during intercept.
      */
     void setStates(int userId, int realCallingPid, int realCallingUid, int startFlags,
-            String callingPackage, @Nullable String callingFeatureId) {
+            String callingPackage, @Nullable String callingFeatureId, int sourceDisplayId,
+            int requestCode) {
         mRealCallingPid = realCallingPid;
         mRealCallingUid = realCallingUid;
         mUserId = userId;
         mStartFlags = startFlags;
         mCallingPackage = callingPackage;
         mCallingFeatureId = callingFeatureId;
+        mSourceDisplayId = sourceDisplayId;
+        mRequestCode = requestCode;
     }
 
     private IntentSender createIntentSenderForOriginalIntent(int callingUid, int flags) {
+        return createIntentSenderForOriginalIntent(callingUid, flags, Display.INVALID_DISPLAY);
+    }
+
+    private IntentSender createIntentSenderForOriginalIntent(int callingUid, int flags,
+            int displayId) {
         ActivityOptions activityOptions = deferCrossProfileAppsAnimationIfNecessary();
         activityOptions.setPendingIntentCreatorBackgroundActivityStartMode(
                 MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
@@ -167,6 +187,9 @@ class ActivityStartInterceptor {
         if (taskFragment != null) {
             activityOptions.setLaunchTaskFragmentToken(taskFragment.getFragmentToken());
         }
+        if (displayId != Display.INVALID_DISPLAY) {
+            activityOptions.setLaunchDisplayId(displayId);
+        }
         final IIntentSender target = mService.getIntentSenderLocked(
                 INTENT_SENDER_ACTIVITY, mCallingPackage, mCallingFeatureId, callingUid, mUserId,
                 null /*token*/, null /*resultCode*/, 0 /*requestCode*/,
@@ -174,7 +197,6 @@ class ActivityStartInterceptor {
                 flags, activityOptions.toBundle());
         return new IntentSender(target);
     }
-
 
     /**
      * A helper function to obtain the targeted {@link TaskFragment} during
@@ -196,14 +218,6 @@ class ActivityStartInterceptor {
         return TaskFragment.fromTaskFragmentToken(taskFragToken, mService);
     }
 
-    // TODO: consolidate this method with the one below since this is used for test only.
-    boolean intercept(Intent intent, ResolveInfo rInfo, ActivityInfo aInfo, String resolvedType,
-            Task inTask, TaskFragment inTaskFragment, int callingPid, int callingUid,
-            ActivityOptions activityOptions, TaskDisplayArea presumableLaunchDisplayArea) {
-        return intercept(intent, rInfo, aInfo, resolvedType, inTask, inTaskFragment, callingPid,
-                callingUid, activityOptions, presumableLaunchDisplayArea, false);
-    }
-
     /**
      * Intercept the launch intent based on various signals. If an interception happened the
      * internal variables get assigned and need to be read explicitly by the caller.
@@ -214,6 +228,20 @@ class ActivityStartInterceptor {
             Task inTask, TaskFragment inTaskFragment, int callingPid, int callingUid,
             ActivityOptions activityOptions, TaskDisplayArea presumableLaunchDisplayArea,
             boolean componentSpecified) {
+        Trace.traceBegin(Trace.TRACE_TAG_WINDOW_MANAGER, "ActivityStartInterceptor#intercept");
+        try {
+            return interceptInternal(intent, rInfo, aInfo, resolvedType, inTask, inTaskFragment,
+                    callingPid, callingUid, activityOptions, presumableLaunchDisplayArea,
+                    componentSpecified);
+        } finally {
+            Trace.traceEnd(Trace.TRACE_TAG_WINDOW_MANAGER);
+        }
+    }
+
+    private boolean interceptInternal(Intent intent, ResolveInfo rInfo, ActivityInfo aInfo,
+            String resolvedType, Task inTask, TaskFragment inTaskFragment, int callingPid,
+            int callingUid, ActivityOptions activityOptions,
+            TaskDisplayArea presumableLaunchDisplayArea, boolean componentSpecified) {
         mUserManager = UserManager.get(mServiceContext);
 
         mIntent = intent;
@@ -231,6 +259,11 @@ class ActivityStartInterceptor {
         if (interceptQuietProfileIfNeeded()) {
             // If work profile is turned off, skip the work challenge since the profile can only
             // be unlocked when profile's user is running.
+            return true;
+        }
+        if (interceptLockedByAppLockPackageIfNeeded()) {
+            // If the app is currently locked because of App Lock, ask the user to authenticate to
+            // unlock the app.
             return true;
         }
         if (interceptSuspendedPackageIfNeeded()) {
@@ -253,6 +286,15 @@ class ActivityStartInterceptor {
             // Replace primary home intents directed at displays that do not support primary home
             // but support secondary home with the relevant secondary home activity. Or the home
             // intent is not in the correct format.
+            return true;
+        }
+
+        if (interceptAutomatedPackageIfNeeded()) {
+            // If the app is currently being automated, we should warn the user about it.
+            return true;
+        }
+
+        if (interceptDistractingPackageIfNeeded()) {
             return true;
         }
 
@@ -338,14 +380,24 @@ class ActivityStartInterceptor {
         if (devicePolicyManager == null) {
             return false;
         }
-        mIntent = devicePolicyManager.createShowAdminSupportIntent(mUserId, true);
-        mIntent.putExtra(EXTRA_RESTRICTION, POLICY_SUSPEND_PACKAGES);
+        final UserInfo parent = mUserManager.getProfileParent(mUserId);
+        if (android.app.admin.flags.Flags.policyTransparencyRefactorEnabled()) {
+            // TODO(b/506093980): Consider extracting this part into a utility as it's repeated in
+            //  other call sites of this intent.
+            mIntent = new Intent(
+                    Settings.ACTION_SHOW_SUSPENDED_PACKAGE_ADMIN_SUPPORT_DETAILS);
+            mIntent.putExtra(EXTRA_USER_ID, mUserId);
+            mIntent.setFlags(FLAG_ACTIVITY_NEW_TASK);
+        } else {
+            mIntent = devicePolicyManager.createShowAdminSupportIntent(mUserId, true);
+            mIntent.putExtra(EXTRA_RESTRICTION, POLICY_SUSPEND_PACKAGES);
+        }
+
 
         mCallingPid = mRealCallingPid;
         mCallingUid = mRealCallingUid;
         mResolvedType = null;
 
-        final UserInfo parent = mUserManager.getProfileParent(mUserId);
         if (parent != null) {
             mRInfo = mSupervisor.resolveIntent(mIntent, mResolvedType, parent.id, 0,
                     mRealCallingUid, mRealCallingPid);
@@ -353,6 +405,43 @@ class ActivityStartInterceptor {
             mRInfo = mSupervisor.resolveIntent(mIntent, mResolvedType, mUserId, 0,
                     mRealCallingUid, mRealCallingPid);
         }
+        mAInfo = mSupervisor.resolveActivity(mIntent, mRInfo, mStartFlags, null /*profilerInfo*/);
+        return true;
+    }
+
+
+    private boolean interceptLockedByAppLockPackageIfNeeded() {
+        if (!(android.security.Flags.appLockApis() && android.security.Flags.appLockCore())) {
+            return false;
+        }
+        if (mAInfo == null || mAInfo.applicationInfo == null) {
+            return false;
+        }
+        final String launchingPackage = mAInfo.applicationInfo.packageName;
+        if (launchingPackage == null) {
+            return false;
+        }
+        // Do not intercept if the launching package is currently unlocked.
+        if (!mService.mWindowManager.isPackageLockedByAppLockLocked(launchingPackage, mUserId)) {
+            return false;
+        }
+        // Do not intercept if the activity can be shown over the lockscreen.
+        if ((mAInfo.flags & ActivityInfo.FLAG_SHOW_WHEN_LOCKED) != 0
+                && (mUserManager.isUserUnlocked(mUserId) || mAInfo.directBootAware)) {
+            return false;
+        }
+
+        // The launching package is locked. Redirect the user to LockedAppActivity for
+        // authentication, which will unlock the package upon success.
+        final IntentSender target = createIntentSenderForOriginalIntent(mCallingUid,
+                FLAG_IMMUTABLE);
+        mIntent = LockedAppActivity.createLockedAppActivityIntent(launchingPackage, mUserId,
+                target);
+        mCallingPid = mRealCallingPid;
+        mCallingUid = mRealCallingUid;
+        mResolvedType = null;
+        mRInfo = mSupervisor.resolveIntent(mIntent, mResolvedType, mUserId, 0, mRealCallingUid,
+                mRealCallingPid);
         mAInfo = mSupervisor.resolveActivity(mIntent, mRInfo, mStartFlags, null /*profilerInfo*/);
         return true;
     }
@@ -407,6 +496,110 @@ class ActivityStartInterceptor {
                 mRealCallingUid, mRealCallingPid);
         mAInfo = mSupervisor.resolveActivity(mIntent, mRInfo, mStartFlags, null /*profilerInfo*/);
         return true;
+    }
+
+    private boolean interceptDistractingPackageIfNeeded() {
+        if (!Flags.activityStartInterceptorSpeedbumps()) {
+            return false;
+        }
+        if (mAInfo == null || mAInfo.applicationInfo == null) {
+            return false;
+        }
+
+        final PackageManagerInternal pmi = mService.getPackageManagerInternalLocked();
+        if (pmi == null) {
+            return false;
+        }
+
+        final String packageName = mAInfo.applicationInfo.packageName;
+        final int restrictions = pmi.getDistractingPackageRestrictions(packageName, mUserId);
+        if ((restrictions & RESTRICTION_CONFIRM_WITH_SPEEDBUMP) == 0) {
+            return false;
+        }
+
+        if (hasForegroundActivitiesPackage(packageName, pmi)) {
+            return false;
+        }
+
+        // Safe to call getWellbeingPackageName() here. Both this interceptor and the
+        // PackageManager implementation reside in system_server, so the Binder call is local
+        // and doesn't incur IPC overhead.
+        final String wellbeingPkg = mServiceContext.getPackageManager().getWellbeingPackageName();
+        if (wellbeingPkg == null) {
+            return false;
+        }
+
+        // Do not intercept if the intent is launched from the wellbeing app itself,
+        // otherwise it would result in an infinite interception loop.
+        final int wellbeingUid = pmi.getPackageUid(wellbeingPkg, 0, mUserId);
+        if (wellbeingUid < 0 || UserHandle.isSameApp(mRealCallingUid, wellbeingUid)) {
+            return false;
+        }
+
+        final Intent newIntent = new Intent(Intent.ACTION_WELLBEING_CONFIRM_WITH_SPEEDBUMP);
+        newIntent.setPackage(wellbeingPkg);
+        newIntent.putExtra(Intent.EXTRA_PACKAGE_NAME, packageName);
+
+        final int targetFlags = mRequestCode >= 0
+                ? (FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_CANCEL_CURRENT)
+                : FLAG_IMMUTABLE;
+
+        if (mRequestCode >= 0) {
+            mIntent.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+        }
+
+        // Clear split screen flag to force full screen when launched from speedbump.
+        mIntent.setFlags(mIntent.getFlags() & ~Intent.FLAG_ACTIVITY_LAUNCH_ADJACENT);
+
+        final IntentSender target = createIntentSenderForOriginalIntent(mCallingUid,
+                targetFlags);
+        newIntent.putExtra(Intent.EXTRA_INTENT, target);
+        if (mRequestCode >= 0) {
+            newIntent.addFlags(Intent.FLAG_ACTIVITY_FORWARD_RESULT);
+        } else {
+            // Speedbumps run in a new task so they can be finished and removed independently.
+            newIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
+
+        final ResolveInfo rInfo = mSupervisor.resolveIntent(newIntent, null, mUserId, 0,
+                mRealCallingUid, mRealCallingPid);
+        final ActivityInfo aInfo = mSupervisor.resolveActivity(newIntent, rInfo, mStartFlags,
+                null /*profilerInfo*/);
+
+        // If Digital Wellbeing cannot handle the intent, skip interception.
+        if (aInfo == null) {
+            return false;
+        }
+
+        mIntent = newIntent;
+        mCallingPid = mRealCallingPid;
+        mCallingUid = mRealCallingUid;
+        mResolvedType = null;
+        mRInfo = rInfo;
+        mAInfo = aInfo;
+        return true;
+    }
+
+    @VisibleForTesting
+    boolean hasForegroundActivitiesPackage(String packageName, PackageManagerInternal pmi) {
+        final int packageUid = pmi.getPackageUid(packageName, 0, mUserId);
+        if (packageUid < 0) {
+            return false;
+        }
+        if (mService.mProcessMap == null) {
+            return false;
+        }
+        final ArraySet<WindowProcessController> processes =
+                mService.mProcessMap.getProcesses(packageUid);
+        if (processes != null) {
+            for (int i = processes.size() - 1; i >= 0; i--) {
+                final WindowProcessController wpc = processes.valueAt(i);
+                if (wpc.hasForegroundActivities()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private boolean interceptLockedProfileIfNeeded() {
@@ -554,6 +747,56 @@ class ActivityStartInterceptor {
         return intercepted;
     }
 
+    private boolean interceptAutomatedPackageIfNeeded() {
+        if (!android.companion.virtualdevice.flags.Flags.computerControlAccess()) {
+            return false;
+        }
+        if (mAInfo == null || mAInfo.packageName == null || mPresumableLaunchDisplayArea == null) {
+            return false;
+        }
+        Intent intent = mSupervisor.createAutomatedAppLaunchWarningIntent(
+                mAInfo.packageName, mUserId, mCallingPackage,
+                mPresumableLaunchDisplayArea.getDisplayId());
+        if (intent == null) {
+            return false;
+        }
+
+        final IntentSender target = createIntentSenderForOriginalIntent(mCallingUid,
+                FLAG_CANCEL_CURRENT | FLAG_ONE_SHOT | FLAG_IMMUTABLE,
+                mPresumableLaunchDisplayArea.getDisplayId());
+
+        mIntent = intent.putExtra(EXTRA_INTENT, target);
+
+        mCallingPid = mRealCallingPid;
+        mCallingUid = mRealCallingUid;
+        mResolvedType = null;
+
+        mRInfo = mSupervisor.resolveIntent(mIntent, mResolvedType, mUserId, 0,
+                mRealCallingUid, mRealCallingPid);
+        mAInfo = mSupervisor.resolveActivity(mIntent, mRInfo, mStartFlags, null /*profilerInfo*/);
+        mInTask = null;
+        return true;
+    }
+
+    static boolean shouldInterceptStartActivityFromRecents(
+            @NonNull ActivityTaskSupervisor supervisor,
+            @NonNull TaskInfo taskInfo,
+            @NonNull String callingPackage,
+            @Nullable ActivityOptions options) {
+        // TODO(b/456665032): handle other interceptions here too.
+        if (!android.companion.virtualdevice.flags.Flags.computerControlAccess()) {
+            return false;
+        }
+        final int launchDisplayId =
+                options != null ? options.getLaunchDisplayId() : DEFAULT_DISPLAY;
+        return supervisor.createAutomatedAppLaunchWarningIntent(
+                        taskInfo.baseIntent.getComponent().getPackageName(),
+                        taskInfo.userId,
+                        callingPackage,
+                        launchDisplayId)
+                != null;
+    }
+
     private void normalizeHomeIntent() {
         Slog.w(TAG, "The home Intent is not correctly formatted");
         if (mIntent.getCategories().size() > 1) {
@@ -639,6 +882,7 @@ class ActivityStartInterceptor {
                 .setCallingFeatureId(mCallingFeatureId)
                 .setCheckedOptions(mActivityOptions)
                 .setClearOptionsAnimationRunnable(clearOptionsAnimation)
+                .setSourceDisplayId(mSourceDisplayId)
                 .build();
     }
 

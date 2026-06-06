@@ -16,6 +16,7 @@
 
 package android.security.keystore2;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.hardware.security.keymint.KeyParameter;
 import android.security.KeyStoreException;
@@ -36,14 +37,14 @@ import java.util.Set;
 
 /**
  * Base class for {@link SignatureSpi} providing Android KeyStore backed ECDSA signatures.
- *
- * @hide
  */
+@Hide
 abstract class AndroidKeyStoreECDSASignatureSpi extends AndroidKeyStoreSignatureSpiBase {
     private static final Set<String> ACCEPTED_SIGNING_SCHEMES = Set.of(
             KeyProperties.KEY_ALGORITHM_EC.toLowerCase(),
             NamedParameterSpec.ED25519.getName().toLowerCase(),
-            "eddsa");
+            "eddsa",
+            KeyProperties.ED25519_OID);
 
     public final static class NONE extends AndroidKeyStoreECDSASignatureSpi {
         public NONE() {
@@ -234,6 +235,7 @@ abstract class AndroidKeyStoreECDSASignatureSpi extends AndroidKeyStoreSignature
 
     @Override
     protected final void addAlgorithmSpecificParametersToBegin(
+            @NonNull AndroidKeyStoreKey key,
             @NonNull List<KeyParameter> parameters) {
         parameters.add(KeyStore2ParameterUtils.makeEnum(
                 KeymasterDefs.KM_TAG_ALGORITHM, KeymasterDefs.KM_ALGORITHM_EC
@@ -241,11 +243,6 @@ abstract class AndroidKeyStoreECDSASignatureSpi extends AndroidKeyStoreSignature
         parameters.add(KeyStore2ParameterUtils.makeEnum(
                 KeymasterDefs.KM_TAG_DIGEST, mKeymasterDigest
         ));
-    }
-
-    @Override
-    protected final int getAdditionalEntropyAmountForSign() {
-        return (mGroupSizeBits + 7) / 8;
     }
 
     protected final int getGroupSizeBits() {

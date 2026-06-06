@@ -16,6 +16,7 @@
 
 package android.view.translation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -134,7 +135,7 @@ public final class TranslationRequest implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @android.annotation.IntDef(flag = true, prefix = "FLAG_", value = {
         FLAG_TRANSLATION_RESULT,
         FLAG_DICTIONARY_RESULT,
@@ -145,7 +146,7 @@ public final class TranslationRequest implements Parcelable {
     @DataClass.Generated.Member
     public @interface RequestFlags {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String requestFlagsToString(@RequestFlags int value) {
         return com.android.internal.util.BitUtils.flagsToString(
@@ -246,7 +247,7 @@ public final class TranslationRequest implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ TranslationRequest(@NonNull Parcel in) {

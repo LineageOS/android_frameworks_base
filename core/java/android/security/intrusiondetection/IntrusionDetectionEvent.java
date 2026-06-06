@@ -17,6 +17,7 @@
 package android.security.intrusiondetection;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -32,8 +33,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * A class that represents a intrusiondetection event.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_AFL_API)
@@ -64,7 +63,7 @@ public final class IntrusionDetectionEvent implements Parcelable {
      */
     public static final int NETWORK_EVENT_CONNECT = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
         IntrusionDetectionEvent.SECURITY_EVENT,

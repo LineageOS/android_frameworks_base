@@ -16,6 +16,7 @@
 
 package android.service.voice;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.SystemApi;
 
@@ -25,8 +26,6 @@ import java.lang.annotation.RetentionPolicy;
 /**
  * This is used by the assistant application to know which action the application should take on a
  * failure callback. The detector can be a HotwordDector or a visual query detector.
- *
- * @hide
  */
 @SystemApi
 public final class FailureSuggestedAction {
@@ -62,9 +61,7 @@ public final class FailureSuggestedAction {
      */
     public static final int RESTART_RECOGNITION = 4;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({UNKNOWN, NONE, DISABLE_DETECTION, RECREATE_DETECTOR, RESTART_RECOGNITION})
     @Retention(RetentionPolicy.SOURCE)
     public @interface FailureSuggestedActionDef {}

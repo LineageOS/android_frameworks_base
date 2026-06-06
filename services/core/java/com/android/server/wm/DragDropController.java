@@ -28,6 +28,7 @@ import static com.android.server.wm.WindowManagerDebugConfig.TAG_WM;
 import android.annotation.NonNull;
 import android.content.ClipData;
 import android.content.Context;
+import android.graphics.Point;
 import android.hardware.display.DisplayTopology;
 import android.hardware.input.InputManagerGlobal;
 import android.os.Binder;
@@ -47,7 +48,6 @@ import android.view.PointerIcon;
 import android.view.SurfaceControl;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
-import android.window.DesktopExperienceFlags;
 import android.window.IGlobalDragListener;
 import android.window.IUnhandledDragCallback;
 
@@ -56,8 +56,6 @@ import com.android.server.wm.WindowManagerInternal.IDragDropCallback;
 
 import java.util.Objects;
 import java.util.Random;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -114,10 +112,8 @@ class DragDropController {
     DragDropController(WindowManagerService service, Looper looper) {
         mService = service;
         mHandler = new DragHandler(service, looper);
-        if (DesktopExperienceFlags.ENABLE_CONNECTED_DISPLAYS_DND.isTrue()) {
-            mService.mDisplayManager.registerTopologyListener(
-                    new HandlerExecutor(mService.mH), mDisplayTopologyListener);
-        }
+        mService.mDisplayManager.registerTopologyListener(
+                new HandlerExecutor(mService.mH), mDisplayTopologyListener);
     }
 
     @VisibleForTesting
@@ -158,17 +154,27 @@ class DragDropController {
         }
     }
 
-    void sendDragStartedIfNeededLocked(WindowState window) {
-        mDragState.sendDragStartedIfNeededLocked(window);
+    /**
+     * Reports DRAG_STARTED to the newly added window if a drag is currently in progress.
+     */
+    void sendDragStartedIfNeededLocked(IBinder newWinToken) {
+        final DragWindow newWindow = new DragWindow(mService, newWinToken);
+        mDragState.sendDragStartedIfNeededLocked(newWindow);
     }
 
+    /**
+     * Reteurns a token for this drag gesture, or {@code null} if the drag can not be started.
+     */
     IBinder performDrag(int callerPid, int callerUid, IWindow window, int flags,
             SurfaceControl surface, int touchSource, int touchDeviceId, int touchPointerId,
-            float touchX, float touchY, float thumbCenterX, float thumbCenterY, ClipData data) {
+            int metaState, float touchX, float touchY, float thumbCenterX, float thumbCenterY,
+            ClipData data) {
+        final DragWindow dragWindow = new DragWindow(mService, window.asBinder());
         if (DEBUG_DRAG) {
-            Slog.d(TAG_WM, "perform drag: win=" + window + " surface=" + surface + " flags=0x" +
-                    Integer.toHexString(flags) + " data=" + data + " touch(" + touchX + ","
-                    + touchY + ") thumb center(" + thumbCenterX + "," + thumbCenterY + ")");
+            Slog.d(TAG_WM, "perform drag: win=" + dragWindow.getName() + " surface=" + surface
+                    + " flags=0x" + Integer.toHexString(flags) + " data=" + data
+                    + " touch(" + touchX + "," + touchY + ") thumb center(" + thumbCenterX
+                    + "," + thumbCenterY + ")");
         }
 
         final IBinder dragToken = new Binder();
@@ -176,7 +182,8 @@ class DragDropController {
                 touchSource, touchX, touchY, thumbCenterX, thumbCenterY, data);
         try {
             DisplayContent displayContent = null;
-            CompletableFuture<Boolean> touchFocusTransferredFuture = null;
+            IBinder sourceInputChannelToken = null;
+            IBinder dragInputToken = null;
             synchronized (mService.mGlobalLock) {
                 try {
                     if (!callbackResult) {
@@ -189,10 +196,8 @@ class DragDropController {
                         return null;
                     }
 
-                    final WindowState callingWin = mService.windowForClient(
-                            null /* session */, window);
-                    if (callingWin == null || !callingWin.canReceiveTouchInput()) {
-                        Slog.w(TAG_WM, "Bad requesting window " + window);
+                    if (!dragWindow.canReceiveTouch()) {
+                        Slog.w(TAG_WM, "Bad requesting window " + dragWindow.getName());
                         return null;  // !!! TODO: throw here?
                     }
 
@@ -206,9 +211,7 @@ class DragDropController {
                     // !!! FIXME: put all this heavy stuff onto the mHandler looper, as well as
                     // the actual drag event dispatch stuff in the dragstate
 
-                    // !!! TODO(multi-display): support other displays
-
-                    displayContent = callingWin.getDisplayContent();
+                    displayContent = dragWindow.getDisplayContent();
                     if (displayContent == null) {
                         Slog.w(TAG_WM, "display content is null");
                         return null;
@@ -216,19 +219,17 @@ class DragDropController {
 
                     final float alpha = (flags & View.DRAG_FLAG_OPAQUE) == 0 ?
                             DRAG_SHADOW_ALPHA_TRANSPARENT : 1;
-                    final IBinder winBinder = window.asBinder();
-                    IBinder token = new Binder();
-                    mDragState = new DragState(mService, this, token, surface, flags, winBinder);
+                    mDragState = new DragState(mService, this, dragToken, surface, flags,
+                            dragWindow, touchSource, metaState);
                     surface = null;
                     mDragState.mPid = callerPid;
                     mDragState.mUid = callerUid;
                     mDragState.mStartDragAlpha = alpha;
-                    mDragState.mAnimatedScale = callingWin.mGlobalScale;
-                    mDragState.mToken = dragToken;
+                    mDragState.mAnimatedScale = dragWindow.getAnimationScale();
                     mDragState.mStartDragDisplayContent = displayContent;
                     mDragState.mCurrentDisplayContent = displayContent;
                     mDragState.mData = data;
-                    mDragState.mCallingTaskIdToHide = shouldMoveCallingTaskToBack(callingWin,
+                    mDragState.mCallingTaskIdToHide = shouldMoveCallingTaskToBack(dragWindow,
                             flags);
                     if (DEBUG_DRAG) {
                         Slog.d(TAG_WM, "Calling task to hide=" + mDragState.mCallingTaskIdToHide);
@@ -236,15 +237,17 @@ class DragDropController {
 
                     if ((flags & View.DRAG_FLAG_ACCESSIBILITY_ACTION) == 0) {
                         final Display display = displayContent.getDisplay();
-                        touchFocusTransferredFuture = mCallback.get().registerInputChannel(
-                                mDragState, display, mService.mInputManager,
-                                callingWin.mInputChannelToken);
+                        mDragState.register(display);
+                        sourceInputChannelToken = dragWindow.getInputChannelToken();
+                        dragInputToken = mDragState.getInputToken();
                     } else {
                         // Skip surface logic for a drag triggered by an AccessibilityAction
                         mDragState.broadcastDragStartedLocked(touchX, touchY);
 
-                        // Timeout for the user to drop the content
-                        sendTimeoutMessage(MSG_DRAG_END_TIMEOUT, callingWin.mClient.asBinder(),
+                        // Timeout for the user to drop the content. We use the window token here
+                        // since we need a stable object to lookup if we need to remove the
+                        // timeout.
+                        sendTimeoutMessage(MSG_DRAG_END_TIMEOUT, dragWindow.getToken(),
                                 getAccessibilityManager().getRecommendedTimeoutMillis(
                                         A11Y_DRAG_TIMEOUT_DEFAULT_MS,
                                         AccessibilityManager.FLAG_CONTENT_CONTROLS));
@@ -262,13 +265,14 @@ class DragDropController {
                 }
             }
 
+            Objects.requireNonNull(dragInputToken, "Must have a valid dragInputToken here");
             boolean touchFocusTransferred = false;
-            try {
-                touchFocusTransferred = touchFocusTransferredFuture.get(DRAG_TIMEOUT_MS,
-                        TimeUnit.MILLISECONDS);
-            } catch (Exception exception) {
-                Slog.e(TAG_WM, "Exception thrown while waiting for touch focus transfer",
-                        exception);
+            if (mService.mInputManager.waitForWindow(dragInputToken, DRAG_TIMEOUT_MS)) {
+                touchFocusTransferred = mService.mInputManager.startDragAndDrop(
+                        sourceInputChannelToken, dragInputToken);
+            } else {
+                Slog.wtf(TAG_WM, "Timed out waiting for the drag window to be "
+                        + "known to input, token: " + dragInputToken);
             }
 
             synchronized (mService.mGlobalLock) {
@@ -280,12 +284,14 @@ class DragDropController {
 
                 final SurfaceControl surfaceControl = mDragState.mSurfaceControl;
                 mDragState.broadcastDragStartedLocked(touchX, touchY);
-                if ((touchSource & InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE) {
-                    InputManagerGlobal.getInstance().setPointerIcon(
-                            PointerIcon.getSystemIcon(
-                                    mService.mContext, PointerIcon.TYPE_GRABBING),
-                            mDragState.mCurrentDisplayContent.getDisplayId(), touchDeviceId,
-                            touchPointerId, mDragState.getInputToken());
+                if ((mDragState.mFlags & View.DRAG_FLAG_DISABLE_DEFAULT_POINTER_ICON) == 0) {
+                    if ((touchSource & InputDevice.SOURCE_MOUSE) == InputDevice.SOURCE_MOUSE) {
+                        InputManagerGlobal.getInstance().setPointerIcon(
+                                PointerIcon.getSystemIcon(
+                                        mService.mContext, PointerIcon.TYPE_GRABBING),
+                                mDragState.mCurrentDisplayContent.getDisplayId(), touchDeviceId,
+                                touchPointerId, mDragState.getInputToken());
+                    }
                 }
                 // remember the thumb offsets for later
                 mDragState.mThumbOffsetX = thumbCenterX;
@@ -317,9 +323,9 @@ class DragDropController {
      * (see DragState#reportDropWindowLock()).
      */
     void reportDropResult(IWindow window, boolean consumed) {
-        IBinder token = window.asBinder();
+        final DragWindow dropWindow = new DragWindow(mService, window.asBinder());
         if (DEBUG_DRAG) {
-            Slog.d(TAG_WM, "Drop result=" + consumed + " reported by " + token);
+            Slog.d(TAG_WM, "Drop result=" + consumed + " reported by " + dropWindow.getName());
         }
 
         mCallback.get().preReportDropResult(window, consumed);
@@ -332,21 +338,19 @@ class DragDropController {
                     return;
                 }
 
-                if (mDragState.mToken != token) {
+                if (!dropWindow.isSameWindow(mDragState.mDropWindow)) {
                     // We're in a drag, but the wrong window has responded.
-                    Slog.w(TAG_WM, "Invalid drop-result claim by " + window);
+                    Slog.w(TAG_WM, "Invalid drop-result claim by " + dropWindow.getName());
                     throw new IllegalStateException("reportDropResult() by non-recipient");
                 }
 
                 // The right window has responded, even if it's no longer around,
                 // so be sure to halt the timeout even if the later WindowState
                 // lookup fails.
-                mHandler.removeMessages(MSG_DRAG_END_TIMEOUT, window.asBinder());
+                mHandler.removeMessages(MSG_DRAG_END_TIMEOUT, dropWindow.getToken());
 
-                final WindowState callingWin = mService.windowForClient(
-                        null /* session */, window);
-                if (callingWin == null) {
-                    Slog.w(TAG_WM, "Bad result-reporting window " + window);
+                if (!dropWindow.isValidWindow()) {
+                    Slog.w(TAG_WM, "Bad result-reporting window " + dropWindow.getName());
                     return;  // !!! TODO: throw here?
                 }
 
@@ -360,13 +364,13 @@ class DragDropController {
                 }
 
                 final boolean relinquishDragSurfaceToDropTarget =
-                        consumed && mDragState.targetInterceptsGlobalDrag(callingWin);
-                final boolean isCrossWindowDrag = !mDragState.mLocalWin.equals(token);
+                        consumed && dropWindow.canInterceptGlobalDrag();
+                final boolean isCrossWindowDrag =
+                        !mDragState.mDragOriginWindow.isSameWindow(dropWindow);
                 mDragState.endDragLocked(consumed, relinquishDragSurfaceToDropTarget);
 
-                final Task droppedWindowTask = callingWin.getTask();
-                if (com.android.window.flags.Flags.delegateUnhandledDrags()
-                        && mGlobalDragListener != null && droppedWindowTask != null && consumed
+                final Task droppedWindowTask = dropWindow.getTask();
+                if (mGlobalDragListener != null && droppedWindowTask != null && consumed
                         && isCrossWindowDrag) {
                     try {
                         mGlobalDragListener.onCrossWindowDrop(droppedWindowTask.getTaskInfo());
@@ -385,17 +389,17 @@ class DragDropController {
      * If the calling window's task should be hidden for the duration of the drag, this returns the
      * task id of the task (or -1 otherwise).
      */
-    private int shouldMoveCallingTaskToBack(WindowState callingWin, int flags) {
+    private int shouldMoveCallingTaskToBack(DragWindow dragWindow, int flags) {
         if ((flags & View.DRAG_FLAG_HIDE_CALLING_TASK_ON_DRAG_START) == 0) {
             // Not requested by the app
             return -1;
         }
-        final ActivityRecord callingActivity = callingWin.getActivityRecord();
-        if (callingActivity == null || callingActivity.getTask() == null) {
+        final Task callingTask = dragWindow.getTask();
+        if (callingTask == null) {
             // Not an activity
             return -1;
         }
-        return callingActivity.getTask().mTaskId;
+        return callingTask.mTaskId;
     }
 
     /**
@@ -408,8 +412,7 @@ class DragDropController {
                 (mDragState.mFlags & (DRAG_FLAG_GLOBAL_SAME_APPLICATION | DRAG_FLAG_GLOBAL)) == 0;
         final boolean shouldDelegateUnhandledDrag =
                 (mDragState.mFlags & DRAG_FLAG_START_INTENT_SENDER_ON_UNHANDLED_DRAG) != 0;
-        if (!com.android.window.flags.Flags.delegateUnhandledDrags()
-                || mGlobalDragListener == null
+        if (mGlobalDragListener == null
                 || !shouldDelegateUnhandledDrag
                 || isLocalDrag) {
             // Skip if the flag is disabled, there is no unhandled-drag listener, or if this is a
@@ -477,7 +480,7 @@ class DragDropController {
                     throw new IllegalStateException("cancelDragAndDrop() without prepareDrag()");
                 }
 
-                if (mDragState.mToken != dragToken) {
+                if (mDragState.mDragToken != dragToken) {
                     Slog.w(TAG_WM,
                             "cancelDragAndDrop() does not match prepareDrag()");
                     throw new IllegalStateException(
@@ -501,7 +504,7 @@ class DragDropController {
             if (DEBUG_DRAG) {
                 Slog.d(TAG_WM, "DisplayTopology changed, cancelling DragAndDrop");
             }
-            cancelDragAndDrop(mDragState.mToken, true /* skipAnimation */);
+            cancelDragAndDrop(mDragState.mDragToken, true /* skipAnimation */);
         }
     }
 
@@ -567,31 +570,33 @@ class DragDropController {
         mDragState = null;
     }
 
-    void reportDropWindow(IBinder token, float x, float y) {
+    void reportDropWindow(IBinder inputChannelToken, float windowX, float windowY, float rawX,
+                    float rawY, int metaState) {
         if (mDragState == null) {
             Slog.w(TAG_WM, "Drag state is closed.");
             return;
         }
 
         synchronized (mService.mGlobalLock) {
-            mDragState.reportDropWindowLock(token, x, y);
+            mDragState.reportDropWindowLock(inputChannelToken, windowX, windowY, rawX, rawY,
+                    metaState);
         }
     }
 
-    boolean dropForAccessibility(IWindow window, float x, float y) {
+    boolean dropForAccessibility(IWindow window, float windowX, float windowY) {
         synchronized (mService.mGlobalLock) {
             final boolean isA11yEnabled = getAccessibilityManager().isEnabled();
             if (!dragDropActiveLocked()) {
                 return false;
             }
             if (mDragState.isAccessibilityDragDrop() && isA11yEnabled) {
-                final WindowState winState = mService.windowForClient(
-                        null /* session */, window);
-                if (!mDragState.isWindowNotified(winState)) {
+                final DragWindow dropWindow = new DragWindow(mService, window.asBinder());
+                if (!mDragState.isWindowNotified(dropWindow)) {
                     return false;
                 }
-                IBinder token = winState.mInputChannelToken;
-                return mDragState.reportDropWindowLock(token, x, y);
+                final Point offset = dropWindow.getWindowOffset();
+                return mDragState.reportDropWindowLock(dropWindow.getInputChannelToken(), windowX,
+                        windowY, offset.x, offset.y, mDragState.mMetaState);
             }
             return false;
         }
@@ -617,9 +622,9 @@ class DragDropController {
         public void handleMessage(Message msg) {
             switch (msg.what) {
                 case MSG_DRAG_END_TIMEOUT: {
-                    final IBinder win = (IBinder) msg.obj;
+                    final DragWindow dragWindow = new DragWindow(mService, (IBinder) msg.obj);
                     if (DEBUG_DRAG) {
-                        Slog.w(TAG_WM, "Timeout ending drag to win " + win);
+                        Slog.w(TAG_WM, "Timeout ending drag to win " + dragWindow.getName());
                     }
 
                     synchronized (mService.mGlobalLock) {

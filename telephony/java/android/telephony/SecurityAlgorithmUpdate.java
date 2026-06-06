@@ -17,10 +17,15 @@
 package android.telephony;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.annotation.TestApi;
+import android.compat.Compatibility;
+import android.compat.annotation.ChangeId;
+import android.compat.annotation.EnabledAfter;
+import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 
@@ -33,11 +38,8 @@ import java.util.Objects;
 /**
  * A single occurrence capturing a notable change to previously reported
  * cryptography algorithms for a given network and network event.
- *
- * @hide
  */
 @SystemApi
-@FlaggedApi(Flags.FLAG_SECURITY_ALGORITHMS_UPDATE_INDICATIONS)
 public final class SecurityAlgorithmUpdate implements Parcelable {
     private static final String TAG = "SecurityAlgorithmUpdate";
 
@@ -51,7 +53,9 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
     public static final int CONNECTION_EVENT_PS_SIGNALLING_3G = 3;
     /** 4G Non-access stratum */
     public static final int CONNECTION_EVENT_NAS_SIGNALLING_LTE = 4;
-    /** 4G Access-stratum */
+    /** 4G Access-stratum
+     * @deprecated use CONNECTION_EVENT_AS_SIGNALLING_5G_DRB and
+     * CONNECTION_EVENT_AS_SIGNALLING_5G_NON_DRB instead */
     public static final int CONNECTION_EVENT_AS_SIGNALLING_LTE = 5;
     /** VOLTE SIP */
     public static final int CONNECTION_EVENT_VOLTE_SIP = 6;
@@ -63,7 +67,10 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
     public static final int CONNECTION_EVENT_VOLTE_RTP_SOS = 9;
     /** 5G Non-access stratum */
     public static final int CONNECTION_EVENT_NAS_SIGNALLING_5G = 10;
-    /** 5G Access stratum */
+    /** 5G Access stratum
+     * @deprecated use CONNECTION_EVENT_AS_SIGNALLING_5G_DRB and
+     * CONNECTION_EVENT_AS_SIGNALLING_5G_NON_DRB instead */
+    @Deprecated
     public static final int CONNECTION_EVENT_AS_SIGNALLING_5G = 11;
     /** VoNR SIP */
     public static final int CONNECTION_EVENT_VONR_SIP = 12;
@@ -73,8 +80,20 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
     public static final int CONNECTION_EVENT_VONR_RTP = 14;
     /** VoNR RTP SOS (emergency) */
     public static final int CONNECTION_EVENT_VONR_RTP_SOS = 15;
+    /** LTE DRB signalling data */
+    @FlaggedApi(Flags.FLAG_DRB_SECURITY_TRANSPARENCY)
+    public static final int CONNECTION_EVENT_AS_SIGNALLING_LTE_DRB = 16;
+    /** 5G DRB signalling data */
+    @FlaggedApi(Flags.FLAG_DRB_SECURITY_TRANSPARENCY)
+    public static final int CONNECTION_EVENT_AS_SIGNALLING_LTE_NON_DRB = 17;
+    /** 5G DRB signalling data */
+    @FlaggedApi(Flags.FLAG_DRB_SECURITY_TRANSPARENCY)
+    public static final int CONNECTION_EVENT_AS_SIGNALLING_5G_DRB = 18;
+    /** 5G DRB signalling data */
+    @FlaggedApi(Flags.FLAG_DRB_SECURITY_TRANSPARENCY)
+    public static final int CONNECTION_EVENT_AS_SIGNALLING_5G_NON_DRB = 19;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CONNECTION_EVENT_"}, value = {CONNECTION_EVENT_CS_SIGNALLING_GSM,
             CONNECTION_EVENT_PS_SIGNALLING_GPRS, CONNECTION_EVENT_CS_SIGNALLING_3G,
@@ -84,7 +103,9 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
             CONNECTION_EVENT_VOLTE_RTP_SOS, CONNECTION_EVENT_NAS_SIGNALLING_5G,
             CONNECTION_EVENT_AS_SIGNALLING_5G, CONNECTION_EVENT_VONR_SIP,
             CONNECTION_EVENT_VONR_SIP_SOS, CONNECTION_EVENT_VONR_RTP,
-            CONNECTION_EVENT_VONR_RTP_SOS})
+            CONNECTION_EVENT_VONR_RTP_SOS, CONNECTION_EVENT_AS_SIGNALLING_LTE_DRB,
+            CONNECTION_EVENT_AS_SIGNALLING_LTE_NON_DRB, CONNECTION_EVENT_AS_SIGNALLING_5G_DRB,
+            CONNECTION_EVENT_AS_SIGNALLING_5G_NON_DRB})
     public @interface ConnectionEvent {
     }
 
@@ -185,7 +206,7 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
     /** Proprietary algorithms */
     public static final int SECURITY_ALGORITHM_ORYX = 124;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = {"CONNECTION_EVENT_"}, value = {SECURITY_ALGORITHM_A50, SECURITY_ALGORITHM_A51,
             SECURITY_ALGORITHM_A52, SECURITY_ALGORITHM_A53,
@@ -208,6 +229,14 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
     public @interface SecurityAlgorithm {
     }
 
+    /**
+     * Used for checking if SDK version for {@code SecurityAlgorithmUpdate#getConnectionEvent} is
+     * U or above.
+     */
+    @ChangeId
+    @EnabledAfter(targetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private static final long CONNECTION_EVENT_DRB_SPLIT_REVISION = 411183432L;
+
     private @ConnectionEvent int mConnectionEvent;
     private @SecurityAlgorithm int mEncryption;
     private @SecurityAlgorithm int mIntegrity;
@@ -215,8 +244,6 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
 
     /**
      * Constructor for new SecurityAlgorithmUpdate instances.
-     *
-     * @hide
      */
     @TestApi
     public SecurityAlgorithmUpdate(@ConnectionEvent int connectionEvent,
@@ -236,6 +263,16 @@ public final class SecurityAlgorithmUpdate implements Parcelable {
      * @return the connection event.
      */
     public @ConnectionEvent int getConnectionEvent() {
+        if (!Compatibility.isChangeEnabled(CONNECTION_EVENT_DRB_SPLIT_REVISION)) {
+            if (mConnectionEvent == CONNECTION_EVENT_AS_SIGNALLING_LTE_DRB
+                    || mConnectionEvent == CONNECTION_EVENT_AS_SIGNALLING_LTE_NON_DRB) {
+                return CONNECTION_EVENT_AS_SIGNALLING_LTE;
+            }
+            if (mConnectionEvent == CONNECTION_EVENT_AS_SIGNALLING_5G_DRB
+                    || mConnectionEvent == CONNECTION_EVENT_AS_SIGNALLING_5G_NON_DRB) {
+                return CONNECTION_EVENT_AS_SIGNALLING_5G;
+            }
+        }
         return mConnectionEvent;
     }
 

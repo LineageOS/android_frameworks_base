@@ -62,8 +62,11 @@ enum : ApiVersion {
   SDK_UPSIDE_DOWN_CAKE = 34,
   SDK_VANILLA_ICE_CREAM = 35,
   SDK_BAKLAVA = 36,
+  SDK_CINNAMON_BUN = 37,
   SDK_CUR_DEVELOPMENT = 10000,
 };
+
+inline constexpr ApiVersion MIN_FLAGGED_BAG_ELEMENTS_SDK = SDK_CUR_DEVELOPMENT;
 
 ApiVersion FindAttributeSdkLevel(const ResourceId& id);
 std::optional<ApiVersion> GetDevelopmentSdkCodeNameVersion(android::StringPiece code_name);

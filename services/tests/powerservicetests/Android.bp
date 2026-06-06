@@ -15,6 +15,7 @@ android_test {
         "TestParameterInjector",
         "flag-junit",
         "frameworks-base-testutils",
+        "frameworks-base-tracing-test-protos",
         "perfetto_trace_java_protos",
         "platform-compat-test-rules",
         "platform-test-annotations",

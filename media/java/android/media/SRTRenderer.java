@@ -1,5 +1,6 @@
 package android.media;
 
+import android.annotation.Hide;
 import android.content.Context;
 import android.media.SubtitleController.Renderer;
 import android.os.Handler;
@@ -17,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Vector;
 
-/** @hide */
+@Hide
 public class SRTRenderer extends Renderer {
     private final Context mContext;
     private final boolean mRender;

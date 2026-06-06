@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -28,12 +29,11 @@ import java.util.Objects;
 
 /**
  * The state of an ongoing SIP dialog.
- * @hide
  */
 @SystemApi
 public final class SipDialogState implements Parcelable {
 
-    /**@hide*/
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "STATE_", value = {STATE_EARLY, STATE_CONFIRMED, STATE_CLOSED})
     public @interface SipDialogStateCode {}
@@ -57,8 +57,8 @@ public final class SipDialogState implements Parcelable {
 
     /**
      * Builder for {@link SipDialogState}.
-     * @hide
      */
+    @Hide
     public static final class Builder {
         private int mState = STATE_EARLY;
 

@@ -43,15 +43,15 @@ import kotlin.math.max
  *
  * [onCancelClickListener] is called **only** if either desktop mode didn't start, mirroring didn't
  * start, or when the dismiss button is pressed.
- *
- * This is a new version of the old [MirroringConfirmationDialogDelegate].
  */
 class ExternalDisplayConnectionDialogDelegate
 @VisibleForTesting
 @AssistedInject
 constructor(
     @Application private val context: Context,
-    @Assisted private val showConcurrentDisplayInfo: Boolean = false,
+    @Assisted("showConcurrentDisplayInfo") private val showConcurrentDisplayInfo: Boolean = false,
+    @Assisted("isDesktopModeSupported") private val isDesktopModeSupported: Boolean = true,
+    @Assisted("isInKioskMode") private val isInKioskMode: Boolean = false,
     @Assisted private val rememberChoiceCheckBoxListener: CompoundButton.OnCheckedChangeListener,
     @Assisted("onStartDesktop") private val onStartDesktopClickListener: View.OnClickListener,
     @Assisted("onStartMirroring") private val onStartMirroringClickListener: View.OnClickListener,
@@ -74,20 +74,35 @@ constructor(
 
         rememberChoiceCheckbox =
             dialog.requireViewById<CheckBox>(R.id.save_connection_preference).apply {
-                setOnCheckedChangeListener(rememberChoiceCheckBoxListener)
+                if (isInKioskMode) {
+                    visibility = View.GONE
+                } else {
+                    visibility = View.VISIBLE
+                    setOnCheckedChangeListener(rememberChoiceCheckBoxListener)
+                }
             }
 
         desktopButton =
             dialog.requireViewById<Button>(R.id.start_desktop_mode).apply {
-                setOnClickListener(onStartDesktopClickListener)
-                optionSelected = true
+                if (isInKioskMode || !isDesktopModeSupported) {
+                    visibility = View.GONE
+                } else {
+                    visibility = View.VISIBLE
+                    setOnClickListener {
+                        optionSelected = true
+                        onStartDesktopClickListener.onClick(this)
+                    }
+                }
             }
 
         mirrorButton =
             dialog.requireViewById<Button>(R.id.start_mirroring).apply {
-                setOnClickListener(onStartMirroringClickListener)
-                optionSelected = true
+                setOnClickListener {
+                    optionSelected = true
+                    onStartMirroringClickListener.onClick(this)
+                }
             }
+
         dismissButton =
             dialog.requireViewById<Button>(R.id.cancel).apply {
                 setOnClickListener(onCancelClickListener)
@@ -100,11 +115,7 @@ constructor(
 
         bottomSheet = dialog.requireViewById(R.id.cd_bottom_sheet)
 
-        dialog.setOnDismissListener {
-            if (!optionSelected) {
-                onCancelClickListener.onClick(null)
-            }
-        }
+        dialog.setOnDismissListener { if (!optionSelected) onCancelClickListener.onClick(null) }
         setupInsets()
     }
 
@@ -159,7 +170,9 @@ constructor(
     @AssistedFactory
     interface Factory {
         fun create(
-            showConcurrentDisplayInfo: Boolean,
+            @Assisted("showConcurrentDisplayInfo") showConcurrentDisplayInfo: Boolean,
+            @Assisted("isDesktopModeSupported") isDesktopModeSupported: Boolean,
+            @Assisted("isInKioskMode") isInKioskMode: Boolean,
             rememberChoiceCheckBoxListener: CompoundButton.OnCheckedChangeListener,
             @Assisted("onStartDesktop") onStartDesktopClickListener: View.OnClickListener,
             @Assisted("onStartMirroring") onStartMirroringClickListener: View.OnClickListener,

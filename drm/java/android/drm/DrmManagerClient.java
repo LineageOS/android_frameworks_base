@@ -16,6 +16,7 @@
 
 package android.drm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ContentResolver;
 import android.content.ContentValues;
@@ -60,7 +61,7 @@ public class DrmManagerClient implements AutoCloseable {
      */
     public static final int ERROR_UNKNOWN = -2000;
 
-    /** {@hide} */
+    @Hide
     public static final int INVALID_SESSION = -1;
 
     HandlerThread mInfoThread;
@@ -182,9 +183,7 @@ public class DrmManagerClient implements AutoCloseable {
         }
     }
 
-    /**
-     * {@hide}
-     */
+    @Hide
     public static void notify(
             Object thisReference, int uniqueId, int infoType, String message) {
         DrmManagerClient instance = (DrmManagerClient)((WeakReference)thisReference).get();
@@ -478,9 +477,8 @@ public class DrmManagerClient implements AutoCloseable {
      * Installs a new DRM plug-in (agent) at runtime.
      *
      * @param engineFilePath File path to the plug-in file to be installed.
-     *
-     * {@hide}
      */
+    @Hide
     public void installDrmEngine(String engineFilePath) {
         if (null == engineFilePath || engineFilePath.equals("")) {
             throw new IllegalArgumentException(

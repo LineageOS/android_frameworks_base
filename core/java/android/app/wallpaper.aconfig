@@ -10,16 +10,6 @@ flag {
 }
 
 flag {
-  name: "notify_keyguard_events"
-  namespace: "systemui"
-  description: "Send keyguard showing/hiding/going-away events to wallpaper as wallpaper commands (guarded by permission)"
-  bug: "395897130"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
   name: "enable_wallpaper_transform_surface_control_command"
   namespace: "systemui"
   description: "Enables sending SurfaceControl to onCommand that could be used to transform the wallpaper"
@@ -30,38 +20,43 @@ flag {
 }
 
 flag {
-  name: "enable_connected_displays_wallpaper"
-  namespace: "lse_desktop_experience"
-  description: "Enable wallpaper support in connected displays"
-  bug: "366461618"
+  name: "enable_wallpaper_description_set_component"
+  namespace: "systemui"
+  description: "Expose setComponent method in WallpaperDescription"
+  bug: "448138290"
+  is_exported: true
 }
 
 flag {
-  name: "update_recents_from_system"
+  name: "use_default_wallpaper_until_unlocked"
+  namespace: "users_and_accounts"
+  description: "Use default wallpaper until the user is unlocked."
+  bug: "484037479"
+}
+
+flag {
+  name: "optimize_default_wallpaper"
   namespace: "systemui"
-  description: "Update recent wallpapers list more reliably. Only effective after rebooting."
-  bug: "395679036"
+  description: "Optimize the default wallpaper image by scaling it to the display's resolution."
+  bug: "443948180"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
 }
 
 flag {
-  name: "fix_get_bitmap_crops"
+  name: "clock_manager_service"
   namespace: "systemui"
-  description: "Avoid some rounding errors in WallpaperManager.getBitmapCrops(..., originalBitmap=true)"
-  bug: "384502688"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
+  description: "Enable framework clock manager service."
+  bug: "503780073"
 }
 
 flag {
-  name: "fix_wallpaper_crops_on_restore"
-  namespace: "systemui"
-  description: "Preserve center for wallpaper crops on restore"
-  bug: "332937943"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
+    name: "early_wallpaper_colors_caching"
+    namespace: "systemui"
+    description: "Read static wallpaper colors into cache at boot phase 500 and immediately return cached values upon registration."
+    bug: "517030098"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }

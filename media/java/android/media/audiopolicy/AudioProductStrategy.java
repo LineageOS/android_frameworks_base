@@ -16,11 +16,13 @@
 
 package android.media.audiopolicy;
 
+import static android.media.audiopolicy.AudioAttributesMatchHelper.MATCH_MAX_SCORE_BIT_DEPTH;
 import static android.media.audiopolicy.AudioVolumeGroup.DEFAULT_VOLUME_GROUP;
 import static android.media.audiopolicy.Flags.multiZoneAudio;
 
 import android.Manifest;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -46,23 +48,21 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * @hide
  * A class to encapsulate a collection of attributes associated to a given product strategy
  * (and for legacy reason, keep the association with the stream type).
  */
 @SystemApi
 public final class AudioProductStrategy implements Parcelable {
+
     /**
      * group value to use when introspection API fails.
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_GROUP = -1;
 
     /**
      * Default zone id for audio product strategies. Product strategies without assigned zone id
      * will be this value.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
     @SystemApi
@@ -70,23 +70,14 @@ public final class AudioProductStrategy implements Parcelable {
 
     /**
      * Invalid zone id.
-     *
-     * @hide
      */
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
     @SystemApi
     public static final int INVALID_ZONE_ID = -1;
 
-    private static final int MATCH_ON_ZONE_ID_SCORE = 1 << 4;
-    private static final int MATCH_ON_TAGS_SCORE = 1 << 3;
-    private static final int MATCH_ON_FLAGS_SCORE = 1 << 2;
-    private static final int MATCH_ON_USAGE_SCORE = 1 << 1;
-    private static final int MATCH_ON_CONTENT_TYPE_SCORE = 1 << 0;
-    private static final int MATCH_ON_DEFAULT_SCORE = 0;
-    private static final int NO_MATCH = -1;
-    private static final int MATCH_ATTRIBUTES_EQUALS = MATCH_ON_TAGS_SCORE | MATCH_ON_FLAGS_SCORE
-            | MATCH_ON_CONTENT_TYPE_SCORE | MATCH_ON_USAGE_SCORE;
-    private static final int MATCH_EQUALS = MATCH_ON_ZONE_ID_SCORE | MATCH_ATTRIBUTES_EQUALS;
+    private static final int MATCH_ON_ZONE_ID_SCORE = 1 << MATCH_MAX_SCORE_BIT_DEPTH;
+    private static final int MATCH_EQUALS = MATCH_ON_ZONE_ID_SCORE
+            | AudioAttributesMatchHelper.MATCH_ATTRIBUTES_EQUALS;
 
     private static final String TAG = "AudioProductStrategy";
 
@@ -111,9 +102,8 @@ public final class AudioProductStrategy implements Parcelable {
 
     /**
      * Product strategy zone ID, default is {@code DEFAULT_ZONE_ID}.
-     *
-     * @hide
      */
+    @Hide
     private int mZoneId = DEFAULT_ZONE_ID;
 
     private static IAudioService sService;
@@ -134,9 +124,8 @@ public final class AudioProductStrategy implements Parcelable {
      * strategy associated to {@code DEFAULT_ATTRIBUTES}).
      * @return the highest matching score {@link AudioProductStrategy} if found, default if fallback
      * on default is set, {@code null} otherwise.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public static AudioProductStrategy getAudioProductStrategyForAudioAttributes(
             @NonNull AudioAttributes attributes, boolean fallbackOnDefault) {
@@ -151,8 +140,6 @@ public final class AudioProductStrategy implements Parcelable {
      *
      * @param groupId to consider
      * @return the zone id for the given groupId if found, {@code #INVALID_ZONE_ID} otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -162,8 +149,25 @@ public final class AudioProductStrategy implements Parcelable {
             Manifest.permission.MODIFY_AUDIO_SETTINGS_PRIVILEGED
     })
     public static int getZoneIdForAudioVolumeGroupId(int groupId) {
-        List<AudioProductStrategy> strategies =
-                getAudioProductStrategiesFromService(/* filterInternal= */ true);
+        IAudioService service = getService();
+        try {
+            return service.getZoneIdForAudioVolumeGroupId(groupId);
+        } catch (RemoteException e) {
+            Log.e(TAG, "Error getting audio product strategies", e);
+            return DEFAULT_ZONE_ID;
+        }
+    }
+
+    /**
+     * Selects the zone id for a volume group id.
+     *
+     * @param strategies audio product strategies to search
+     * @param groupId to consider
+     * @return the zone id for the given groupId if found, {@code #INVALID_ZONE_ID} otherwise.
+     */
+    @Hide
+    public static int getZoneIdForAudioVolumeGroupId(List<AudioProductStrategy> strategies,
+            int groupId) {
         for (AudioProductStrategy strategy : strategies) {
             for (AudioAttributesGroup aag : strategy.mAudioAttributesGroups) {
                 if (aag.mVolumeGroupId == groupId) {
@@ -183,8 +187,6 @@ public final class AudioProductStrategy implements Parcelable {
      * strategy associated to {@code DEFAULT_ATTRIBUTES}).
      * @return the highest matching score {@link AudioProductStrategy} if found, default if fallback
      * on default is set, {@code null} otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -202,12 +204,12 @@ public final class AudioProductStrategy implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the AudioProductStrategy object for the given strategy ID.
      * @param id the ID of the strategy to find
      * @return an AudioProductStrategy on which getId() would return id, null if no such strategy
      *     exists.
      */
+    @Hide
     public static @Nullable AudioProductStrategy getAudioProductStrategyWithId(int id) {
         List<AudioProductStrategy> strategies =
                 getAudioProductStrategiesFromService(/* filterInternal= */ true);
@@ -224,8 +226,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param id the ID for the invalid strategy, always use a different one than in use
      *        Unused: do not let caller to set it as some ids are allocated to internal strategies.
      * @return an invalid instance that cannot successfully be used for volume groups or routing
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -246,9 +246,8 @@ public final class AudioProductStrategy implements Parcelable {
      * @param streamType to match against AudioProductStrategy
      * @return the AudioAttributes for the first strategy found with the associated stream type
      *          If no match is found, returns AudioAttributes with unknown content_type and usage
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static AudioAttributes getAudioAttributesForStrategyWithLegacyStreamType(
             int streamType) {
@@ -264,9 +263,8 @@ public final class AudioProductStrategy implements Parcelable {
      * @param streamType to match against AudioProductStrategy
      * @return the AudioAttributes for the first strategy found with the associated stream type
      *          If no match is found, returns AudioAttributes with unknown content_type and usage
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static AudioAttributes getAudioAttributesForStrategyWithLegacyStreamType(
             List<AudioProductStrategy> strategies, int streamType) {
@@ -285,9 +283,8 @@ public final class AudioProductStrategy implements Parcelable {
      * @return legacy stream type associated with matched {@link AudioProductStrategy}. If no
      *              strategy found or found {@link AudioProductStrategy} does not have associated
      *              legacy stream defaults to {@link AudioSystem#STREAM_MUSIC}
-     *
-     * @hide
      */
+    @Hide
     public static int getLegacyStreamTypeForStrategyWithAudioAttributes(
             @NonNull AudioAttributes audioAttributes) {
         Objects.requireNonNull(audioAttributes, "AudioAttributes must not be null");
@@ -310,9 +307,8 @@ public final class AudioProductStrategy implements Parcelable {
      * <p>By convention, the product strategy with default attributes will be associated to the
      * default volume group (e.g. associated to {@link AudioManager#STREAM_MUSIC})
      * or {@code DEFAULT_VOLUME_GROUP} if not found.
-     *
-     * @hide
      */
+    @Hide
     public static int getVolumeGroupIdForAudioAttributes(
             @NonNull AudioAttributes attributes, boolean fallbackOnDefault) {
         return getVolumeGroupIdForAudioAttributes(attributes, DEFAULT_ZONE_ID, fallbackOnDefault);
@@ -330,8 +326,6 @@ public final class AudioProductStrategy implements Parcelable {
      * <p>By convention, the product strategy with default attributes will be associated to the
      * default volume group (e.g. associated to {@link AudioManager#STREAM_MUSIC})
      * or {@code DEFAULT_VOLUME_GROUP} if not found.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -351,34 +345,35 @@ public final class AudioProductStrategy implements Parcelable {
      * Filters internal product strategies.
      * @param strategies input list of product strategies that will be filtered
      * @return non-modifiable list of product strategies without internal strategies
-     *
-     * @hide
      */
+    @Hide
     public static List<AudioProductStrategy> filterNonInternalStrategies(
             List<AudioProductStrategy> strategies) {
-        strategies.removeIf(AudioProductStrategy::isInternalStrategy);
-        return Collections.unmodifiableList(strategies);
+        List<AudioProductStrategy> filteredStrategies = new ArrayList<>(strategies);
+        filteredStrategies.removeIf(AudioProductStrategy::isInternalStrategy);
+        return Collections.unmodifiableList(filteredStrategies);
     }
 
     private static boolean isDefaultMatchScore(int matchScore) {
         if (multiZoneAudio()) {
-            return (matchScore == MATCH_ON_DEFAULT_SCORE) || (matchScore == MATCH_ON_ZONE_ID_SCORE);
+            return (matchScore == AudioAttributesMatchHelper.MATCH_ON_DEFAULT_SCORE) || (matchScore
+                    == MATCH_ON_ZONE_ID_SCORE);
         }
-        return matchScore == MATCH_ON_DEFAULT_SCORE;
+        return matchScore == AudioAttributesMatchHelper.MATCH_ON_DEFAULT_SCORE;
     }
 
     private static boolean isMatchScoreEquals(int matchScore) {
         if (multiZoneAudio()) {
             return matchScore == MATCH_EQUALS;
         }
-        return matchScore == MATCH_ATTRIBUTES_EQUALS;
+        return matchScore == AudioAttributesMatchHelper.MATCH_ATTRIBUTES_EQUALS;
     }
 
     @Nullable
     private static AudioAttributesGroup getAudioAttributesGroupForAttributes(
             @NonNull AudioAttributes attributes, int zoneId, boolean fallbackOnDefault) {
         Objects.requireNonNull(attributes, "attributes must not be null");
-        int matchScore = NO_MATCH;
+        int matchScore = AudioAttributesMatchHelper.NO_MATCH;
         AudioAttributesGroup bestAudioAttributesGroupOrDefault = null;
         List<AudioProductStrategy> strategies =
                 getAudioProductStrategiesFromService(/* filterInternal= */ true);
@@ -402,7 +397,7 @@ public final class AudioProductStrategy implements Parcelable {
     private static AudioAttributesGroup getAudioAttributesGroupForAttributes(
             @NonNull AudioAttributes attributes, boolean fallbackOnDefault) {
         Objects.requireNonNull(attributes, "attributes must not be null");
-        int matchScore = NO_MATCH;
+        int matchScore = AudioAttributesMatchHelper.NO_MATCH;
         AudioAttributesGroup bestAudioAttributesGroupOrDefault = null;
         List<AudioProductStrategy> strategies =
                 getAudioProductStrategiesFromService(/* filterInternal= */ true);
@@ -439,9 +434,8 @@ public final class AudioProductStrategy implements Parcelable {
      *
      * @return an immutable list of AudioProductStrategy discovered from platform configuration
      * file. or an empty list on error (if audioserver is unavailable).
-     *
-     * @hide
      */
+    @Hide
     public static native int native_list_audio_product_strategies(
             ArrayList<AudioProductStrategy> strategies);
 
@@ -459,9 +453,8 @@ public final class AudioProductStrategy implements Parcelable {
      * @return volume group id if the list of audio product strategies contains a matching legacy
      * stream, {*code DEFAULT_VOLUME_GROUP} if the legacy stream is not found in the product
      * strategies
-     *
-     * @hide
      */
+    @Hide
     public static int getVolumeGroupIdForStreamType(
             List<AudioProductStrategy> strategies, int stream) {
         Objects.requireNonNull(strategies, "Product strategies must not be null");
@@ -515,7 +508,6 @@ public final class AudioProductStrategy implements Parcelable {
     }
 
     /**
-     * @hide
      * @return the product strategy ID (which is the generalisation of Car Audio Usage / legacy
      *         routing_strategy linked to {@link AudioAttributes#getUsage()}).
      */
@@ -532,8 +524,6 @@ public final class AudioProductStrategy implements Parcelable {
 
     /**
      * @return the product strategy zone ID, default is {@code DEFAULT_ZONE_ID}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -547,7 +537,6 @@ public final class AudioProductStrategy implements Parcelable {
     }
 
     /**
-     * @hide
      * @return the product strategy name (which is the generalisation of Car Audio Usage / legacy
      *         routing_strategy linked to {@link AudioAttributes#getUsage()}).
      */
@@ -563,7 +552,6 @@ public final class AudioProductStrategy implements Parcelable {
     }
 
     /**
-     * @hide
      * @return first {@link AudioAttributes} associated to this product strategy.
      */
     @SystemApi
@@ -583,9 +571,8 @@ public final class AudioProductStrategy implements Parcelable {
      * @param streamType legacy stream type used for volume operation only
      * @return the {@link AudioAttributes} relevant for the given streamType.
      *         If none is found, it builds the default attributes.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public AudioAttributes getAudioAttributesForLegacyStreamType(int streamType) {
         AudioAttributesGroup aag = getAudioAttributeGroupForLegacyStreamType(streamType);
@@ -596,14 +583,12 @@ public final class AudioProductStrategy implements Parcelable {
      * @param aa the {@link AudioAttributes} to be considered
      * @return the legacy stream type relevant for the given {@link AudioAttributes}.
      *         If none is found, it return DEFAULT stream type.
-     *
-     * @hide
      */
     @TestApi
     public int getLegacyStreamTypeForAudioAttributes(@NonNull AudioAttributes attributes) {
         ScoredAudioAttributesGroup scoredAag;
-        // If there is no match (score = NO_MATCH) audio attributes group (aag) is guaranteed to be
-        // null
+        // If there is no match (score = AudioAttributesMatchHelper.NO_MATCH) audio attributes
+        // group (aag) is guaranteed to be null
         if (multiZoneAudio()) {
             scoredAag = getScoredAttributeGroupForAttribute(attributes, mZoneId);
         } else {
@@ -619,8 +604,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param aa the {@link AudioAttributes} to be considered
      * @return true if the {@link AudioProductStrategy} supports the given {@link AudioAttributes},
      *         false otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -633,7 +616,8 @@ public final class AudioProductStrategy implements Parcelable {
         if (multiZoneAudio()) {
             return supportsAudioAttributes(aa, mZoneId);
         }
-        return getScoredAttributeGroupForAttribute(aa).getScore() > MATCH_ON_DEFAULT_SCORE;
+        return getScoredAttributeGroupForAttribute(aa).getScore()
+                > AudioAttributesMatchHelper.MATCH_ON_DEFAULT_SCORE;
     }
 
     /**
@@ -644,8 +628,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param zoneId to be considered
      * @return true if the {@link AudioProductStrategy} supports the given {@link AudioAttributes},
      *         false otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -656,7 +638,8 @@ public final class AudioProductStrategy implements Parcelable {
     })
     public boolean supportsAudioAttributes(@NonNull AudioAttributes aa, int zoneId) {
         int score = getAudioAttributesSupportScore(aa, zoneId);
-        return score > MATCH_ON_DEFAULT_SCORE && score != MATCH_ON_ZONE_ID_SCORE;
+        return score > AudioAttributesMatchHelper.MATCH_ON_DEFAULT_SCORE
+                && score != MATCH_ON_ZONE_ID_SCORE;
     }
 
     /**
@@ -665,7 +648,8 @@ public final class AudioProductStrategy implements Parcelable {
      *
      * @param aa to evaluate
      * @param zoneId to be considered
-     * @return {@code NO_MATCH} if not supporting the given {@link AudioAttributes},
+     * @return {@code AudioAttributesMatchHelper.NO_MATCH} if not supporting the given
+     *         {@link AudioAttributes},
      * positive or zero score otherwise.
      */
     private int getAudioAttributesSupportScore(@NonNull AudioAttributes aa, int zoneId) {
@@ -675,7 +659,7 @@ public final class AudioProductStrategy implements Parcelable {
     private ScoredAudioAttributesGroup getScoredAttributeGroupForAttribute(
             @NonNull AudioAttributes aa, int zoneId) {
         Objects.requireNonNull(aa, "AudioAttributes must not be null");
-        int bestScore = NO_MATCH;
+        int bestScore = AudioAttributesMatchHelper.NO_MATCH;
         AudioAttributesGroup bestAttributGroupOrDefault = null;
         for (AudioAttributesGroup aag : mAudioAttributesGroups) {
             int score = aag.getAttributesMatchingScore(aa, mZoneId, zoneId);
@@ -696,12 +680,13 @@ public final class AudioProductStrategy implements Parcelable {
      * @param aa the {@link AudioAttributes} to be considered
      * @return the {@link ScoredAudioAttributesGroup} containing the best matching score and the
      *         associated {@link AudioAttributesGroup}. If no match is found, the score is
-     *         {@code NO_MATCH} and the {@link AudioAttributesGroup} is {@code null}.
+     *         {@code AudioAttributesMatchHelper.NO_MATCH} and the {@link AudioAttributesGroup}
+     *         is {@code null}.
      */
     private ScoredAudioAttributesGroup getScoredAttributeGroupForAttribute(
             @NonNull AudioAttributes aa) {
         Objects.requireNonNull(aa, "AudioAttributes must not be null");
-        int bestScore = NO_MATCH;
+        int bestScore = AudioAttributesMatchHelper.NO_MATCH;
         AudioAttributesGroup bestAttributGroupOrDefault = null;
         for (AudioAttributesGroup aag : mAudioAttributesGroups) {
             int score = aag.getAttributesMatchingScore(aa);
@@ -720,8 +705,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param streamType legacy stream type used for volume operation only
      * @return the volume group id relevant for the given streamType.
      *         If none is found, {@code DEFAULT_VOLUME_GROUP} is returned.
-     *
-     * @hide
      */
     @TestApi
     public int getVolumeGroupIdForLegacyStreamType(int streamType) {
@@ -735,8 +718,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param attributes the {@link AudioAttributes} to be considered
      * @return the volume group id associated with the highest and non zero matching
      * {@link AudioAttributes} score, {@code DEFAULT_VOLUME_GROUP} otherwise.
-     *
-     * @hide
      */
     @TestApi
     public int getVolumeGroupIdForAudioAttributes(@NonNull AudioAttributes attributes) {
@@ -746,7 +727,7 @@ public final class AudioProductStrategy implements Parcelable {
         ScoredAudioAttributesGroup scoredAag = getScoredAttributeGroupForAttribute(attributes);
         AudioAttributesGroup aag = scoredAag.getAudioAttributesGroup();
         int score = scoredAag.getScore();
-        return (aag != null && score != MATCH_ON_DEFAULT_SCORE)
+        return (aag != null && score != AudioAttributesMatchHelper.MATCH_ON_DEFAULT_SCORE)
                 ? aag.getVolumeGroupId() : DEFAULT_VOLUME_GROUP;
     }
 
@@ -756,8 +737,6 @@ public final class AudioProductStrategy implements Parcelable {
      * @param attributes the {@link AudioAttributes} to be considered
      * @return the volume group id associated with the highest and non zero matching
      * {@link AudioAttributes} score, {@code DEFAULT_VOLUME_GROUP} otherwise.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_MULTI_ZONE_AUDIO)
@@ -835,15 +814,12 @@ public final class AudioProductStrategy implements Parcelable {
     }
 
     /**
-     * @hide
      * Default attributes, with default source to be aligned with native.
      */
+    @Hide
     private static final @NonNull AudioAttributes DEFAULT_ATTRIBUTES =
             new AudioAttributes.Builder().build();
 
-    /**
-     * @hide
-     */
     @TestApi
     public static @NonNull AudioAttributes getDefaultAttributes() {
         return DEFAULT_ATTRIBUTES;
@@ -868,15 +844,16 @@ public final class AudioProductStrategy implements Parcelable {
             @NonNull AudioAttributes attr, int refZoneId, int zoneId) {
         if (zoneId != refZoneId && refZoneId != DEFAULT_ZONE_ID) {
             // Default zone shall match for all zoneId requested to ensure a fallback
-            return NO_MATCH;
+            return AudioAttributesMatchHelper.NO_MATCH;
         }
-        int score = MATCH_ON_DEFAULT_SCORE;
+        int score = AudioAttributesMatchHelper.MATCH_ON_DEFAULT_SCORE;
         if (refZoneId == zoneId) {
             score |= MATCH_ON_ZONE_ID_SCORE;
         }
-        final int attributeMatchScore = attributesMatchesScore(refAttr, attr);
-        if (attributeMatchScore == NO_MATCH) {
-            return NO_MATCH;
+        final int attributeMatchScore =
+                AudioAttributesMatchHelper.attributesMatchesScore(refAttr, attr);
+        if (attributeMatchScore == AudioAttributesMatchHelper.NO_MATCH) {
+            return AudioAttributesMatchHelper.NO_MATCH;
         }
         return score | attributeMatchScore;
     }
@@ -892,47 +869,7 @@ public final class AudioProductStrategy implements Parcelable {
      */
     private static int attributesMatchesScore(@NonNull AudioAttributes refAttr,
             @NonNull AudioAttributes attr) {
-        Objects.requireNonNull(refAttr, "Reference audio attributes must not be null");
-        Objects.requireNonNull(attr, "Audio attributes to check must not be null");
-        if (refAttr.equals(attr)) {
-            return MATCH_ATTRIBUTES_EQUALS;
-        }
-        if (refAttr.equals(DEFAULT_ATTRIBUTES)) {
-            return MATCH_ON_DEFAULT_SCORE;
-        }
-        int score = MATCH_ON_DEFAULT_SCORE;
-        if (refAttr.getSystemUsage() == AudioAttributes.USAGE_UNKNOWN) {
-            score |= MATCH_ON_DEFAULT_SCORE;
-        } else if (attr.getSystemUsage() == refAttr.getSystemUsage()) {
-            score |= MATCH_ON_USAGE_SCORE;
-        } else {
-            return NO_MATCH;
-        }
-        if (refAttr.getContentType() == AudioAttributes.CONTENT_TYPE_UNKNOWN) {
-            score |= MATCH_ON_DEFAULT_SCORE;
-        } else if (attr.getContentType() == refAttr.getContentType()) {
-            score |= MATCH_ON_CONTENT_TYPE_SCORE;
-        } else {
-            return NO_MATCH;
-        }
-        String refFormattedTags = TextUtils.join(";", refAttr.getTags());
-        String cliFormattedTags = TextUtils.join(";", attr.getTags());
-        if (refFormattedTags.length() == 0) {
-            score |= MATCH_ON_DEFAULT_SCORE;
-        } else if (refFormattedTags.equals(cliFormattedTags)) {
-            score |= MATCH_ON_TAGS_SCORE;
-        } else {
-            return NO_MATCH;
-        }
-        if ((refAttr.getAllFlags() & AUDIO_FLAGS_AFFECT_STRATEGY_SELECTION) == 0) {
-            score |= MATCH_ON_DEFAULT_SCORE;
-        } else if (((attr.getAllFlags() & AUDIO_FLAGS_AFFECT_STRATEGY_SELECTION) != 0)
-                && ((attr.getAllFlags() & refAttr.getAllFlags()) == refAttr.getAllFlags())) {
-            score |= MATCH_ON_FLAGS_SCORE;
-        } else {
-            return NO_MATCH;
-        }
-        return score;
+        return AudioAttributesMatchHelper.attributesMatchesScore(refAttr, attr);
     }
 
     @Nullable
@@ -1047,13 +984,15 @@ public final class AudioProductStrategy implements Parcelable {
          * Checks if the {@link AudioProductStrategy.AudioAttributesGroup} supports the given
          * {@link AudioAttributes} and gives a compatibility score.
          * @param attributes to evaluate
-         * @return {@code NO_MATCH} if not supporting the given {@link AudioAttributes},
+         * @return {@code AudioAttributesMatchHelper.NO_MATCH} if not supporting the given
+     *         {@link AudioAttributes},
          * positive or zero score otherwise.
          */
         public int getAttributesMatchingScore(@NonNull AudioAttributes attributes) {
-            int strategyScore = NO_MATCH;
+            int strategyScore = AudioAttributesMatchHelper.NO_MATCH;
             for (AudioAttributes refAa : mAudioAttributes) {
-                int attributesGroupScore = attributesMatchesScore(refAa, attributes);
+                int attributesGroupScore =
+                        AudioAttributesMatchHelper.attributesMatchesScore(refAa, attributes);
                 if (isMatchScoreEquals(attributesGroupScore)) {
                     return attributesGroupScore;
                 }
@@ -1069,12 +1008,13 @@ public final class AudioProductStrategy implements Parcelable {
          * @param attributes to evaluate
          * @param refZoneId zone id of the strategy evaluated
          * @param zoneId zone id to consider
-         * @return {@code NO_MATCH} if not supporting the given {@link AudioAttributes},
+         * @return {@code AudioAttributesMatchHelper.NO_MATCH} if not supporting the given
+     *         {@link AudioAttributes},
          * positive or zero score otherwise.
          */
         int getAttributesMatchingScore(@NonNull AudioAttributes attributes, int refZoneId,
                 int zoneId) {
-            int strategyScore = NO_MATCH;
+            int strategyScore = AudioAttributesMatchHelper.NO_MATCH;
             for (AudioAttributes refAa : mAudioAttributes) {
                 int attributesGroupScore = attributesAndZonesMatchesScore(refAa, attributes,
                         refZoneId, zoneId);
@@ -1150,19 +1090,36 @@ public final class AudioProductStrategy implements Parcelable {
 
     private static final String INDENT = "  ";
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void dump(@NonNull PrintWriter pw) {
         pw.println("- AUDIO PRODUCT STRATEGIES:");
-        getAudioProductStrategiesFromService(/* filterInternal= */ true).forEach(aps -> {
-            pw.printf("%s%s\n", INDENT, aps.toString(INDENT + INDENT));
-        });
+        List<AudioProductStrategy> strategies =
+                getAudioProductStrategiesFromService(/* filterInternal= */ false);
+        if (strategies.isEmpty()) {
+            pw.printf("%sEMPTY! (Empty product strategies)\n", INDENT);
+        } else {
+            strategies.forEach(aps -> {
+                String apsStr = aps.toString(INDENT + INDENT);
+                if (aps.isInternalStrategy()) {
+                    String[] lines = apsStr.split("\n");
+                    if (lines.length > 1) {
+                        lines[1] = lines[1] + " (Internal)";
+                        apsStr = String.join("\n", lines);
+                    }
+                }
+                pw.printf("%s%s\n", INDENT, apsStr);
+            });
+        }
         pw.println();
         pw.println("- AUDIO VOLUME GROUPS:");
-        AudioVolumeGroup.getAudioVolumeGroups().forEach(avg -> {
-            pw.printf("%s%s\n", INDENT, avg.toString(INDENT + INDENT));
-        });
+        List<AudioVolumeGroup> groups = AudioVolumeGroup.getAudioVolumeGroups();
+        if (groups.isEmpty()) {
+            pw.printf("%sEMPTY! (Empty volume groups)\n", INDENT);
+        } else {
+            groups.forEach(avg -> {
+                pw.printf("%s%s\n", INDENT, avg.toString(INDENT + INDENT));
+            });
+        }
         pw.println();
     }
 }

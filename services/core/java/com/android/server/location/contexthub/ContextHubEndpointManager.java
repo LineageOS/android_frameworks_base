@@ -16,10 +16,13 @@
 
 package com.android.server.location.contexthub;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.hardware.contexthub.ContextHubInfo;
+import android.hardware.contexthub.DataFlowId;
+import android.hardware.contexthub.DataFlowSinkContext;
 import android.hardware.contexthub.EndpointInfo;
 import android.hardware.contexthub.ErrorCode;
 import android.hardware.contexthub.HubEndpointInfo;
@@ -52,11 +55,11 @@ import java.util.function.Consumer;
 
 /**
  * A class that manages registration/unregistration of clients and manages messages to/from clients.
- *
- * @hide
  */
+@Hide
 /* package */ class ContextHubEndpointManager
-        implements ContextHubHalEndpointCallback.IEndpointSessionCallback {
+        implements ContextHubHalEndpointCallback.IEndpointSessionCallback,
+                ContextHubHalEndpointCallback.IEndpointDataFlowCallback {
     /** The range of session IDs to use for endpoints */
     public static final int SERVICE_SESSION_RANGE = 1024;
 
@@ -85,8 +88,8 @@ import java.util.function.Consumer;
     private final Object mEndpointLock = new Object();
 
     /**
-     * The next available endpoint ID to register. Per EndpointId.aidl definition, dynamic
-     * endpoint IDs must have the left-most bit as 1, and the values 0/-1 are invalid.
+     * The next available endpoint ID to register. Per EndpointId.aidl definition, dynamic endpoint
+     * IDs must have the left-most bit as 1, and the values 0/-1 are invalid.
      */
     @GuardedBy("mEndpointLock")
     private long mNextEndpointId = -2;
@@ -100,6 +103,9 @@ import java.util.function.Consumer;
     /** Variables for managing session ID creation */
     private final Object mSessionIdLock = new Object();
 
+    /** Variables for managing HAL restart */
+    private final Object mHalRestartLock = new Object();
+
     /** A set of session IDs that have been reserved by an endpoint. */
     @GuardedBy("mSessionIdLock")
     private final Set<Integer> mReservedSessionIds =
@@ -109,13 +115,13 @@ import java.util.function.Consumer;
     private int mNextSessionId = 0;
 
     /** Set true if init() succeeds */
-    private boolean mSessionIdsValid = false;
+    private boolean mIsRegistered = false;
 
     /** The interface for endpoint communication (retrieved from HAL in init()) */
     private IEndpointCommunication mHubInterface = null;
 
-    /** Thread pool executor for handling timeout */
-    private final ScheduledExecutorService mSessionTimeoutExecutor;
+    /** Thread pool executor to be shared with all endpoints */
+    private final ScheduledExecutorService mExecutor;
 
     /*
      * The list of previous registration records.
@@ -165,12 +171,12 @@ import java.util.function.Consumer;
             IContextHubWrapper contextHubProxy,
             HubInfoRegistry hubInfoRegistry,
             ContextHubTransactionManager transactionManager,
-            ScheduledExecutorService scheduledExecutorService) {
+            ScheduledExecutorService executor) {
         mContext = context;
         mContextHubProxy = contextHubProxy;
         mHubInfoRegistry = hubInfoRegistry;
         mTransactionManager = transactionManager;
-        mSessionTimeoutExecutor = scheduledExecutorService;
+        mExecutor = executor;
     }
 
     /* package */ ContextHubEndpointManager(
@@ -189,14 +195,24 @@ import java.util.function.Consumer;
     /**
      * Initializes this class.
      *
-     * This is separate from the constructor so that this may be passed into the callback registered
-     * with the HAL.
+     * <p>This is separate from the constructor so that this may be passed into the callback
+     * registered with the HAL.
      *
+     * @throws IllegalStateException if mHubInterface is null
      * @throws InstantiationException on unexpected failure
      * @throws UnsupportedOperationException if not supported by the HAL
      */
-    /* package */ void init() throws InstantiationException, UnsupportedOperationException {
-        if (mSessionIdsValid) {
+    /* package */ void init()
+            throws IllegalStateException, InstantiationException, UnsupportedOperationException {
+        synchronized (mHalRestartLock) {
+            initLocked();
+        }
+    }
+
+    @GuardedBy("mHalRestartLock")
+    private void initLocked()
+            throws IllegalStateException, InstantiationException, UnsupportedOperationException {
+        if (mIsRegistered) {
             throw new IllegalStateException("Already initialized");
         }
         try {
@@ -209,9 +225,9 @@ import java.util.function.Consumer;
             contextHubInfo.toolchain = "";
             contextHubInfo.supportedPermissions = new String[0];
             info.hubDetails = HubInfo.HubDetails.contextHubInfo(contextHubInfo);
-            mHubInterface = mContextHubProxy.registerEndpointHub(
-                    new ContextHubHalEndpointCallback(mHubInfoRegistry, this),
-                    info);
+            mHubInterface =
+                    mContextHubProxy.registerEndpointHub(
+                            new ContextHubHalEndpointCallback(mHubInfoRegistry, this, this), info);
             if (mHubInterface == null) {
                 throw new IllegalStateException("Received null IEndpointCommunication");
             }
@@ -219,7 +235,7 @@ import java.util.function.Consumer;
             String error = "Failed to register ContextHubService as message hub";
             Log.e(TAG, error, e);
             throw new InstantiationException(error);
-        }  // Forward UnsupportedOperationException to caller
+        } // Forward UnsupportedOperationException to caller
 
         int[] range = null;
         try {
@@ -250,7 +266,17 @@ import java.util.function.Consumer;
         synchronized (mSessionIdLock) {
             mNextSessionId = mMinSessionId;
         }
-        mSessionIdsValid = true;
+        mIsRegistered = true;
+
+        PccAccessList.getInstance()
+                .registerPccAccessChangeCallback(
+                        (endpointId) -> {
+                            synchronized (mHalRestartLock) {
+                                for (ContextHubEndpointBroker broker : mEndpointMap.values()) {
+                                    broker.onPccAccessChanged(endpointId);
+                                }
+                            }
+                        });
     }
 
     /**
@@ -268,40 +294,43 @@ import java.util.function.Consumer;
             String packageName,
             String attributionTag)
             throws RemoteException {
-        if (!mSessionIdsValid) {
-            throw new IllegalStateException("ContextHubEndpointManager failed to initialize");
-        }
-        ContextHubEndpointBroker broker;
-        long endpointId = getNewEndpointId();
-        EndpointInfo halEndpointInfo =
-                ContextHubServiceUtil.createHalEndpointInfo(
-                        pendingEndpointInfo, endpointId, SERVICE_HUB_ID);
-        broker =
-                new ContextHubEndpointBroker(
-                        mContext,
-                        mHubInterface,
-                        this /* endpointManager */,
-                        halEndpointInfo,
-                        callback,
-                        packageName,
-                        attributionTag,
-                        mTransactionManager,
-                        mSessionTimeoutExecutor);
-        broker.register();
-        mEndpointMap.put(endpointId, broker);
+        synchronized (mHalRestartLock) {
+            if (!mIsRegistered) {
+                throw new IllegalStateException("ContextHubEndpointManager not registered");
+            }
+            ContextHubEndpointBroker broker;
+            long endpointId = getNewEndpointId();
+            EndpointInfo halEndpointInfo =
+                    ContextHubServiceUtil.createHalEndpointInfo(
+                            pendingEndpointInfo, endpointId, SERVICE_HUB_ID);
+            broker =
+                    new ContextHubEndpointBroker(
+                            mContext,
+                            mHubInterface,
+                            this /* endpointManager */,
+                            halEndpointInfo,
+                            callback,
+                            packageName,
+                            attributionTag,
+                            mTransactionManager,
+                            mExecutor);
+            broker.register();
+            mEndpointMap.put(endpointId, broker);
 
-        try {
-            broker.attachDeathRecipient();
-        } catch (RemoteException e) {
-            // The client process has died, so we close the connection and return null
-            Log.e(TAG, "Failed to attach death recipient to client", e);
-            broker.unregister();
-            return null;
-        }
+            try {
+                broker.attachDeathRecipient();
+            } catch (RemoteException e) {
+                // The client process has died, so we close the connection and return null
+                Log.e(TAG, "Failed to attach death recipient to client", e);
+                broker.unregister();
+                return null;
+            }
 
-        mRegistrationRecordDeque.add(new RegistrationRecord(broker.toString(), ACTION_REGISTERED));
-        Log.d(TAG, "Registered endpoint with ID = " + endpointId);
-        return IContextHubEndpoint.Stub.asInterface(broker);
+            mRegistrationRecordDeque.add(
+                    new RegistrationRecord(broker.toString(), ACTION_REGISTERED));
+            Log.d(TAG, "Registered endpoint with ID = " + endpointId);
+            return IContextHubEndpoint.Stub.asInterface(broker);
+        }
     }
 
     /**
@@ -351,6 +380,7 @@ import java.util.function.Consumer;
      * @param endpointId The ID of the endpoint to unregister.
      */
     /* package */ void unregisterEndpoint(long endpointId) {
+        Log.d(TAG, "Unregistering endpoint with ID = " + endpointId);
         ContextHubEndpointBroker broker = mEndpointMap.remove(endpointId);
         if (broker != null) {
             mRegistrationRecordDeque.add(
@@ -359,10 +389,37 @@ import java.util.function.Consumer;
     }
 
     /** Invoked by the service when the Context Hub HAL restarts. */
+    /* package */ void onHalDeath() {
+        Log.d(TAG, "onHalDeath");
+        synchronized (mHalRestartLock) {
+            mIsRegistered = false;
+
+            for (ContextHubEndpointBroker broker : mEndpointMap.values()) {
+                broker.onHalDeath();
+            }
+        }
+    }
+
+    /** Invoked by the service when the Context Hub HAL restarts. */
     /* package */ void onHalRestart() {
-        for (ContextHubEndpointBroker broker : mEndpointMap.values()) {
-            // The broker will close existing sessions and re-register itself
-            broker.onHalRestart();
+        synchronized (mHalRestartLock) {
+            Log.d(TAG, "onHalRestart");
+            try {
+                initLocked();
+            } catch (IllegalStateException
+                    | InstantiationException
+                    | UnsupportedOperationException e) {
+                Log.e(TAG, "Failed to re-register ContextHubService:" + e.getMessage());
+            }
+
+            for (ContextHubEndpointBroker broker : mEndpointMap.values()) {
+                if (mIsRegistered) {
+                    // mHubInterface is guaranteed to be valid if mIsRegistered is true
+                    broker.onHalRestart(mHubInterface);
+                } else {
+                    broker.unregister();
+                }
+            }
         }
     }
 
@@ -466,6 +523,49 @@ import java.util.function.Consumer;
         }
     }
 
+    @Override
+    public void onDataFlowHostSinkRegistered(
+            DataFlowSinkContext context,
+            HubEndpointInfo.HubEndpointIdentifier sourceId,
+            HubEndpointInfo.HubEndpointIdentifier sinkId,
+            HubMessage msg,
+            int sessionId) {
+        try {
+            ContextHubEndpointBroker broker = mEndpointMap.get(sinkId.getEndpoint());
+            if (broker == null) {
+                Log.w(
+                        TAG,
+                        "onDataFlowHostSinkRegistered: unknown sink endpoint ID "
+                                + sinkId.getEndpoint());
+                return;
+            }
+            broker.onDataFlowHostSinkRegistered(
+                    context, mHubInfoRegistry.getEndpointInfo(sourceId), msg, sessionId);
+        } finally {
+            // Manually close FD to make sure DMA region unmap after release.
+            ContextHubEndpointBroker.closeDataFlowSinkContextRegionFds(context);
+        }
+    }
+
+    @Override
+    public void onDataFlowOffloadEndpointUnregistered(
+            DataFlowId dataFlowId,
+            HubEndpointInfo.HubEndpointIdentifier endpointId,
+            HubEndpointInfo.HubEndpointIdentifier[] destinationIds) {
+        for (HubEndpointInfo.HubEndpointIdentifier destinationId : destinationIds) {
+            ContextHubEndpointBroker broker = mEndpointMap.get(destinationId.getEndpoint());
+            if (broker == null) {
+                Log.w(
+                        TAG,
+                        "onDataFlowOffloadEndpointUnregistered: unknown endpoint ID "
+                                + destinationId.getEndpoint());
+                continue;
+            }
+            broker.onDataFlowOffloadEndpointUnregistered(
+                    dataFlowId, mHubInfoRegistry.getEndpointInfo(endpointId));
+        }
+    }
+
     /**
      * Calls the HAL closeEndpointSession API.
      *
@@ -541,7 +641,9 @@ import java.util.function.Consumer;
         }
     }
 
-    /** @return an available endpoint ID */
+    /**
+     * @return an available endpoint ID
+     */
     private long getNewEndpointId() {
         synchronized (mEndpointLock) {
             if (mNextEndpointId >= 0) {

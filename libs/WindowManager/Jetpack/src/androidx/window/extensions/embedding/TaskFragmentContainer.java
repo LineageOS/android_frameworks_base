@@ -18,8 +18,6 @@ package androidx.window.extensions.embedding;
 
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
 
-import static com.android.window.flags.Flags.activityEmbeddingDelayTaskFragmentFinishForActivityLaunch;
-
 import android.app.Activity;
 import android.app.ActivityThread;
 import android.app.WindowConfiguration.WindowingMode;
@@ -399,7 +397,10 @@ class TaskFragmentContainer {
 
     /** Adds the activity that will be reparented to this container. */
     void addPendingAppearedActivity(@NonNull Activity pendingAppearedActivity) {
-        final IBinder activityToken = pendingAppearedActivity.getActivityToken();
+        addPendingAppearedActivity(pendingAppearedActivity.getActivityToken());
+    }
+
+    void addPendingAppearedActivity(@NonNull IBinder activityToken) {
         if (hasActivity(activityToken)) {
             return;
         }
@@ -499,6 +500,10 @@ class TaskFragmentContainer {
             return;
         }
         mPendingAppearedIntent = null;
+        if (mPendingAppearedActivities.isEmpty() && mAppearEmptyTimeout != null) {
+            // Nothing to wait. Can be cleanup now.
+            mAppearEmptyTimeout.run();
+        }
     }
 
     boolean hasActivity(@NonNull IBinder activityToken) {
@@ -548,6 +553,10 @@ class TaskFragmentContainer {
             if (mPendingAppearedIntent != null || !mPendingAppearedActivities.isEmpty()) {
                 mAppearEmptyTimeout = () -> {
                     synchronized (mController.mLock) {
+                        if (mAppearEmptyTimeout == null) {
+                            // The timeout has already been executed.
+                            return;
+                        }
                         Log.w(SplitController.TAG,
                                 "Fail to wait for activity start in TaskFragment=" + this);
                         mAppearEmptyTimeout = null;
@@ -566,9 +575,7 @@ class TaskFragmentContainer {
             mAppearEmptyTimeout = null;
         }
 
-        if (activityEmbeddingDelayTaskFragmentFinishForActivityLaunch()) {
-            clearActivityLaunchHintIfNecessary(mInfo, info);
-        }
+        clearActivityLaunchHintIfNecessary(mInfo, info);
 
         mHasCrossProcessActivities = false;
         mInfo = info;
@@ -664,9 +671,6 @@ class TaskFragmentContainer {
      */
     @Nullable
     IBinder getActivityToFinishOnExit(@NonNull TaskFragmentContainer container) {
-        if (!com.android.window.flags.Flags.taskFragmentCompanionActivity()) {
-            return null;
-        }
         return getActivityToFinishOnExitInternal(container);
     }
 
@@ -1008,11 +1012,6 @@ class TaskFragmentContainer {
     /** Gets the parent leaf Task id. */
     int getTaskId() {
         return mTaskContainer.getTaskId();
-    }
-
-    @NonNull
-    IBinder getToken() {
-        return mParcelableData.mToken;
     }
 
     @NonNull

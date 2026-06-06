@@ -18,6 +18,7 @@ package com.android.server.location.provider;
 
 import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.location.Location;
 import android.location.LocationResult;
@@ -33,9 +34,8 @@ import java.util.Set;
 
 /**
  * A mock location provider used by LocationManagerService to implement test providers.
- *
- * {@hide}
  */
+@Hide
 public class MockLocationProvider extends AbstractLocationProvider {
 
     @Nullable private Location mLocation;

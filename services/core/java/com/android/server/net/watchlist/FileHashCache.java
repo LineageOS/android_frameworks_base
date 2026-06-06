@@ -16,6 +16,7 @@
 
 package com.android.server.net.watchlist;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Handler;
@@ -43,7 +44,6 @@ import java.util.StringTokenizer;
 import java.util.concurrent.TimeUnit;
 
 /**
- * @hide
  * Utility class that keeps file hashes in cache. This cache is persistent across reboots.
  * If requested hash does not exist in cache, it is calculated from the target file. Cache gets
  * persisted once it is changed in deferred mode to prevent multiple savings per many small updates.
@@ -52,6 +52,7 @@ import java.util.concurrent.TimeUnit;
  * The synchronization is done using Handler. All requests for hashes must be done in context of
  * handler thread.
  */
+@Hide
 public class FileHashCache {
     private static final String TAG = FileHashCache.class.getSimpleName();
     private static final boolean DEBUG = false;
@@ -87,9 +88,7 @@ public class FileHashCache {
         save();
     };
 
-    /**
-     * @hide
-     */
+    @Hide
     public FileHashCache(@NonNull Handler handler) {
         mHandler = handler;
         mHandler.post(mLoadTask);
@@ -98,8 +97,8 @@ public class FileHashCache {
     /**
      * Requests sha256 for the provided file from the cache. If cache entry does not exist or
      * file was modified, then null is returned.
-     * @hide
-    **/
+    */
+    @Hide
     @VisibleForTesting
     @Nullable
     byte[] getSha256HashFromCache(@NonNull File file) {
@@ -135,8 +134,8 @@ public class FileHashCache {
     /**
      * Requests sha256 for the provided file. If cache entry does not exist or file was modified,
      * hash is calculated from the requested file. Otherwise hash from cache is returned.
-     * @hide
-    **/
+    */
+    @Hide
     @NonNull
     public byte[] getSha256Hash(@NonNull File file) throws NoSuchAlgorithmException, IOException {
         byte[] sha256Hash = getSha256HashFromCache(file);

@@ -25,6 +25,7 @@ import android.view.SurfaceControlViewHost
 import android.view.View
 import android.view.WindowManager
 import android.view.WindowlessWindowManager
+import android.window.WindowContainerToken
 import androidx.tracing.Trace
 import com.android.internal.annotations.VisibleForTesting
 
@@ -39,7 +40,7 @@ typealias SurfaceControlViewHostFactory =
  * its properties and binding may be changed, children views may be added, removed or changed and
  * its [WindowManager.LayoutParams] may be changed.
  */
-class SurfaceControlViewHostAdapter(
+open class SurfaceControlViewHostAdapter(
     private val context: Context,
     private val display: Display,
     private val surfaceControlViewHostFactory: SurfaceControlViewHostFactory = { c, d, wwm, s ->
@@ -83,17 +84,35 @@ class SurfaceControlViewHostAdapter(
     }
 
     /** Update the view hierarchy of the view host. */
-    fun updateView(view: View, attrs: WindowManager.LayoutParams) {
+    open fun updateView(
+        view: View,
+        attrs: WindowManager.LayoutParams,
+        taskToken: WindowContainerToken?,
+        callback: WindowlessWindowManager.ResizeCompleteCallback? = null,
+    ) {
         if (requireViewHost().view == null) {
             Trace.beginSection("SurfaceControlViewHostAdapter#updateView-setView")
             requireViewHost().setView(view, attrs)
+            if (callback != null) {
+                requireViewHost().relayout(attrs, callback)
+            }
             Trace.endSection()
         } else {
             check(requireViewHost().view == view) { "Changing view is not allowed" }
             Trace.beginSection("SurfaceControlViewHostAdapter#updateView-relayout")
-            requireViewHost().relayout(attrs)
+            if (callback == null) {
+                requireViewHost().relayout(attrs)
+            } else {
+                requireViewHost().relayout(attrs, callback)
+            }
             Trace.endSection()
         }
+        // This needs to be called after setView() in order for the windowless window to be added to
+        // the display
+        requireWindowlessWindowManager().setAssociatedWindowContainer(
+            requireViewHost().windowToken?.asBinder(),
+            taskToken
+        )
     }
 
     /** Release the view host and remove the backing surface. */

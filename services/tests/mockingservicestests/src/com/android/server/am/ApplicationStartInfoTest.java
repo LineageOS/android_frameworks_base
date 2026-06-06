@@ -30,6 +30,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.spy;
+import static org.mockito.Mockito.mock;
 
 import android.app.ApplicationStartInfo;
 import android.content.ComponentName;
@@ -51,7 +52,9 @@ import com.android.internal.os.Clock;
 import com.android.internal.os.MonotonicClock;
 import com.android.server.LocalServices;
 import com.android.server.ServiceThread;
+import com.android.server.am.psc.PlatformCompatCache;
 import com.android.server.appop.AppOpsService;
+import com.android.server.compat.PlatformCompat;
 import com.android.server.wm.ActivityTaskManagerService;
 
 import org.junit.After;
@@ -107,6 +110,7 @@ public class ApplicationStartInfoTest {
 
     @Before
     public void setUp() {
+        PlatformCompatCache.resetForTesting();
         MockitoAnnotations.initMocks(this);
 
         mHandlerThread = new HandlerThread(TAG);
@@ -123,7 +127,7 @@ public class ApplicationStartInfoTest {
                 mContext.getMainLooper());
         mAms.mAtmInternal = spy(mAms.mActivityTaskManager.getAtmInternal());
         mAms.mPackageManagerInt = mPackageManagerInt;
-        mAppStartInfoTracker.mService = mAms;
+        mAppStartInfoTracker.init(mAms);
         doReturn(new ComponentName("", "")).when(mPackageManagerInt).getSystemUiServiceComponent();
         doReturn("com.android.test").when(mPackageManagerInt).getNameForUid(anyInt());
         // Remove stale instance of PackageManagerInternal if there is any
@@ -134,8 +138,6 @@ public class ApplicationStartInfoTest {
                 Clock.SYSTEM_CLOCK.elapsedRealtime(), Clock.SYSTEM_CLOCK);
         mAppStartInfoTracker.clearProcessStartInfo(true);
         mAppStartInfoTracker.mAppStartInfoLoaded.set(true);
-        mAppStartInfoTracker.mAppStartInfoHistoryListSize =
-                mAppStartInfoTracker.APP_START_INFO_HISTORY_LIST_SIZE;
         doNothing().when(mAppStartInfoTracker).schedulePersistProcessStartInfo(anyBoolean());
 
         mAppStartInfoTracker.mProcStartStoreDir = new File(mContext.getFilesDir(),
@@ -146,12 +148,23 @@ public class ApplicationStartInfoTest {
 
     @After
     public void tearDown() {
+        PlatformCompatCache.resetForTesting();
         mHandlerThread.quit();
     }
 
     @Test
     @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_COMPONENT)
     public void testApplicationStartInfo() throws Exception {
+        testApplicationStartInfoVariant(/*isNativeService=*/ false);
+    }
+
+    @Test
+    @EnableFlags(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
+    public void testApplicationStartInfoNative() throws Exception {
+        testApplicationStartInfoVariant(/*isNativeService=*/ true);
+    }
+
+    private void testApplicationStartInfoVariant(boolean isNativeService) throws Exception {
         // Make sure we can write to the file.
         assertTrue(FileUtils.createDir(mAppStartInfoTracker.mProcStartStoreDir));
 
@@ -169,7 +182,8 @@ public class ApplicationStartInfoTest {
                 APP_1_UID,                   // packageUid
                 null,                        // definingUid
                 APP_1_PROCESS_NAME,          // processName
-                APP_1_PACKAGE_NAME);         // packageName
+                APP_1_PACKAGE_NAME,          // packageName
+                isNativeService);
 
         ArrayList<ApplicationStartInfo> list = new ArrayList<ApplicationStartInfo>();
 
@@ -340,7 +354,8 @@ public class ApplicationStartInfoTest {
                 APP_1_UID,                   // packageUid
                 APP_1_DEFINING_UID,          // definingUid
                 APP_1_PROCESS_NAME,          // processName
-                APP_1_PACKAGE_NAME);         // packageName
+                APP_1_PACKAGE_NAME,          // packageName
+                isNativeService);
         ServiceRecord service = ServiceRecord.newEmptyInstanceForTest(mAms);
 
         mAppStartInfoTracker.handleProcessServiceStart(appStartTimestampService, app, service);
@@ -369,7 +384,8 @@ public class ApplicationStartInfoTest {
                 APP_1_UID_USER_2,                // packageUid
                 null,                            // definingUid
                 APP_1_PROCESS_NAME,              // processName
-                APP_1_PACKAGE_NAME);             // packageName
+                APP_1_PACKAGE_NAME,              // packageName
+                isNativeService);
 
         mAppStartInfoTracker.handleProcessBroadcastStart(appStartTimestampBroadcast, app,
                 buildIntent(COMPONENT), false /* isAlarm */);
@@ -417,7 +433,8 @@ public class ApplicationStartInfoTest {
                 app2UidUser2,                    // packageUid
                 null,                            // definingUid
                 app2ProcessName,                 // processName
-                app2PackageName);                // packageName
+                app2PackageName,                 // packageName
+                isNativeService);
 
         mAppStartInfoTracker.handleProcessContentProviderStart(appStartTimestampRContentProvider,
                 app);
@@ -470,13 +487,25 @@ public class ApplicationStartInfoTest {
     @Test
     @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_COMPONENT)
     public void testInProgressRecordsLimit() throws Exception {
+        testInProgressRecordsLimitVariant(/*isNativeService=*/ false);
+    }
+
+    @SuppressWarnings("GuardedBy")
+    @Test
+    @EnableFlags(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
+    public void testInProgressRecordsLimitNative() throws Exception {
+        testInProgressRecordsLimitVariant(/*isNativeService=*/ true);
+    }
+
+    private void testInProgressRecordsLimitVariant(boolean isNativeService) throws Exception {
         ProcessRecord app = makeProcessRecord(
                 APP_1_PID_1,                 // pid
                 APP_1_UID,                   // uid
                 APP_1_UID,                   // packageUid
                 null,                        // definingUid
                 APP_1_PROCESS_NAME,          // processName
-                APP_1_PACKAGE_NAME);         // packageName
+                APP_1_PACKAGE_NAME,          // packageName
+                isNativeService);
 
         // Mock performing 2 x MAX_IN_PROGRESS_RECORDS successful starts and ensure that the list
         // never exceeds the expected size of MAX_IN_PROGRESS_RECORDS.
@@ -511,6 +540,16 @@ public class ApplicationStartInfoTest {
      */
     @Test
     public void testHistoricalRecordsOrdering() throws Exception {
+        testHistoricalRecordsOrderingVariant(/*isNativeService=*/ false);
+    }
+
+    @Test
+    @EnableFlags(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
+    public void testHistoricalRecordsOrderingNative() throws Exception {
+        testHistoricalRecordsOrderingVariant(/*isNativeService=*/ true);
+    }
+
+    private void testHistoricalRecordsOrderingVariant(boolean isNativeService) throws Exception {
         // Clear old records
         mAppStartInfoTracker.clearProcessStartInfo(false);
 
@@ -521,7 +560,8 @@ public class ApplicationStartInfoTest {
                 APP_1_UID,                       // packageUid
                 null,                            // definingUid
                 APP_1_PROCESS_NAME,              // processName
-                APP_1_PACKAGE_NAME);             // packageName
+                APP_1_PACKAGE_NAME,              // packageName
+                isNativeService);
 
         mAppStartInfoTracker.handleProcessBroadcastStart(3, app, buildIntent(COMPONENT),
                 false /* isAlarm */);
@@ -627,9 +667,74 @@ public class ApplicationStartInfoTest {
         assertTrue(startInfo.equals(startInfoFromParcel));
     }
 
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_TRUNCATE_AFTER_READ)
+    public void testTruncateAfterRead() throws Exception {
+        // Make sure we can write to the file.
+        assertTrue(FileUtils.createDir(mAppStartInfoTracker.mProcStartStoreDir));
+
+        // 1. Set history list size to 5 to allow adding multiple records in memory.
+        mAppStartInfoTracker.mAppStartInfoHistoryListSize = 5;
+
+        ProcessRecord app = makeProcessRecord(
+                APP_1_PID_1,
+                APP_1_UID,
+                APP_1_UID,
+                null,
+                APP_1_PROCESS_NAME,
+                APP_1_PACKAGE_NAME,
+                false);
+
+        // 2. Add 3 records.
+        mAppStartInfoTracker.handleProcessBroadcastStart(100L, app, buildIntent(COMPONENT), false);
+        mAppStartInfoTracker.handleProcessBroadcastStart(200L, app, buildIntent(COMPONENT), false);
+        mAppStartInfoTracker.handleProcessBroadcastStart(300L, app, buildIntent(COMPONENT), false);
+
+        // 3. Verify 3 records added in memory.
+        ArrayList<ApplicationStartInfo> list = new ArrayList<>();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, 0, 0, list);
+        assertEquals(3, list.size());
+
+        // 4. Persist the records to storage.
+        mAppStartInfoTracker.persistProcessStartInfo();
+        assertTrue(mAppStartInfoTracker.mProcStartInfoFile.exists());
+
+        // 5. Clear memory datastore.
+        mAppStartInfoTracker.clearProcessStartInfo(false);
+        list.clear();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, 0, 0, list);
+        assertEquals(0, list.size());
+
+        // 6. Set history list size to 2.
+        mAppStartInfoTracker.mAppStartInfoHistoryListSize = 2;
+
+        // 7. Load existing process start info.
+        mAppStartInfoTracker.loadExistingProcessStartInfo();
+
+        // 8. Verify that the number of items in mInfos was reduced to respect getMaxCapacity.
+        list.clear();
+        mAppStartInfoTracker.getStartInfo(APP_1_PACKAGE_NAME, APP_1_UID, 0, 0, list);
+        assertEquals(2, list.size());
+
+        // The newest records are kept (timestamps 300 and 200), the oldest (100) is removed.
+        assertEquals(300L, list.get(0).getStartupTimestamps().get(0).longValue());
+        assertEquals(200L, list.get(1).getStartupTimestamps().get(0).longValue());
+    }
+
     /** Test that new timestamps are added to the correct record (the most recently created one). */
     @Test
     public void testTimestampAddedToCorrectRecord() throws Exception {
+        testTimestampAddedToCorrectRecordVariant(/*isNativeService=*/ false);
+    }
+
+    @Test
+    @EnableFlags(android.os.Flags.FLAG_NATIVE_APP_ZYGOTE)
+    public void testTimestampAddedToCorrectRecordNative() throws Exception {
+        testTimestampAddedToCorrectRecordVariant(/*isNativeService=*/ true);
+    }
+
+    private void testTimestampAddedToCorrectRecordVariant(boolean isNativeService)
+                throws Exception {
         // Use a different start timestamp for each record so we can identify which was added to.
         final long startTimeRecord1 = 123L;
         final long startTimeRecord2 = 456L;
@@ -643,7 +748,8 @@ public class ApplicationStartInfoTest {
                 APP_1_UID,                       // packageUid
                 null,                            // definingUid
                 APP_1_PROCESS_NAME,              // processName
-                APP_1_PACKAGE_NAME);             // packageName
+                APP_1_PACKAGE_NAME,              // packageName
+                isNativeService);
 
         // Trigger a start info record.
         mAppStartInfoTracker.handleProcessBroadcastStart(startTimeRecord1, app,
@@ -687,6 +793,16 @@ public class ApplicationStartInfoTest {
      */
     @Test
     public void testOldRecordsCleanup() throws Exception {
+        testOldRecordsCleanupVariant(/*isNativeService=*/ false);
+    }
+
+    @Test
+    @EnableFlags(android.app.Flags.FLAG_APP_START_INFO_COMPONENT)
+    public void testOldRecordsCleanupNative() throws Exception {
+        testOldRecordsCleanupVariant(/*isNativeService=*/ true);
+    }
+
+    private void testOldRecordsCleanupVariant(boolean isNativeService) throws Exception {
         // Use a different start timestamp for each record so we can identify which was removed.
         // This timestamp is not used for ordering and has no impact on removal.
         final long startTimeRecord1 = 123L;
@@ -700,7 +816,8 @@ public class ApplicationStartInfoTest {
                 APP_1_UID,                       // packageUid
                 null,                            // definingUid
                 APP_1_PROCESS_NAME,              // processName
-                APP_1_PACKAGE_NAME);             // packageName
+                APP_1_PACKAGE_NAME,              // packageName
+                isNativeService);
 
         // Set monotonic time to 1, and then trigger a start info record.
         doReturn(1L).when(mAppStartInfoTracker).getMonotonicTimeMs();
@@ -761,20 +878,25 @@ public class ApplicationStartInfoTest {
     }
 
     private ProcessRecord makeProcessRecord(int pid, int uid, int packageUid, Integer definingUid,
-            String processName, String packageName) {
-        return makeProcessRecord(pid, uid, packageUid, definingUid, processName, packageName, mAms);
+            String processName, String packageName, boolean isNativeService) {
+        return makeProcessRecord(pid, uid, packageUid, definingUid, processName, packageName, mAms,
+                                 isNativeService);
     }
 
     @SuppressWarnings("GuardedBy")
     static ProcessRecord makeProcessRecord(int pid, int uid, int packageUid, Integer definingUid,
-            String processName, String packageName, ActivityManagerService ams) {
+            String processName, String packageName, ActivityManagerService ams,
+            boolean isNativeService) {
         ApplicationInfo ai = new ApplicationInfo();
         ai.packageName = packageName;
         ProcessRecord app = new ProcessRecord(ams, ai, processName, uid);
         app.setPid(pid);
         app.info.uid = packageUid;
         if (definingUid != null) {
-            app.setHostingRecord(HostingRecord.byAppZygote(COMPONENT, "", definingUid, ""));
+            app.setHostingRecord(HostingRecord.byAppZygote(
+                    HostingRecord.HOSTING_TYPE_BOUND_SERVICE,
+                    COMPONENT, "", definingUid, "", isNativeService,
+                    Process.INVALID_UID /* callerUid */, null /* callerProcessName */));
         }
         return app;
     }
@@ -849,6 +971,11 @@ public class ApplicationStartInfoTest {
     private class TestInjector extends Injector {
         TestInjector(Context context) {
             super(context);
+        }
+
+        @Override
+        public PlatformCompat getPlatformCompat() {
+            return mock(PlatformCompat.class);
         }
 
         @Override

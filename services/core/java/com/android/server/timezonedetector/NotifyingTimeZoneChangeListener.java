@@ -22,18 +22,21 @@ import static android.app.PendingIntent.FLAG_UPDATE_CURRENT;
 import static android.content.Context.RECEIVER_NOT_EXPORTED;
 import static android.provider.Settings.ACTION_DATE_SETTINGS;
 
+import static com.android.server.SystemTimeZone.TIME_ZONE_CONFIDENCE_LOW;
+import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_FUSED;
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_LOCATION;
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_MANUAL;
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_TELEPHONY;
 import static com.android.server.timezonedetector.TimeZoneDetectorStrategy.ORIGIN_UNKNOWN;
-import static com.android.server.SystemTimeZone.TIME_ZONE_CONFIDENCE_LOW;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
 import android.annotation.UserIdInt;
 import android.app.ActivityManagerInternal;
+import android.app.KeyguardManager;
 import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -41,6 +44,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.icu.text.DateFormat;
 import android.icu.text.SimpleDateFormat;
@@ -55,7 +59,6 @@ import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.notification.SystemNotificationChannels;
 import com.android.server.LocalServices;
-import com.android.server.flags.Flags;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -65,51 +68,47 @@ import java.time.Duration;
 import java.util.Objects;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * An implementation of {@link TimeZoneChangeListener} that fires notifications.
- */
-public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
-    @IntDef({STATUS_UNKNOWN, STATUS_UNTRACKED, STATUS_REJECTED,
-            STATUS_ACCEPTED, STATUS_SUPERSEDED})
+/** An implementation of {@link TimeZoneChangeListener} that fires notifications. */
+public final class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
+    @IntDef({STATUS_UNKNOWN, STATUS_UNTRACKED, STATUS_REJECTED, STATUS_ACCEPTED, STATUS_SUPERSEDED})
     @Retention(RetentionPolicy.SOURCE)
     @Target({ElementType.TYPE_USE, ElementType.TYPE_PARAMETER})
     @interface TimeZoneChangeStatus {}
 
     /** Used to indicate the status could not be inferred. */
-    @TimeZoneChangeStatus
-    static final int STATUS_UNKNOWN = 0;
-    /** Used to indicate the change is not one that needs to be tracked. */
-    @TimeZoneChangeStatus
-    static final int STATUS_UNTRACKED = 1;
-    @TimeZoneChangeStatus
-    static final int STATUS_REJECTED = 2;
-    @TimeZoneChangeStatus
-    static final int STATUS_ACCEPTED = 3;
-    /** Used to indicate a change was superseded before its status could be determined. */
-    @TimeZoneChangeStatus
-    static final int STATUS_SUPERSEDED = 4;
+    @TimeZoneChangeStatus static final int STATUS_UNKNOWN = 0;
 
-    @IntDef({SIGNAL_TYPE_UNKNOWN, SIGNAL_TYPE_NONE, SIGNAL_TYPE_NOTIFICATION,
-            SIGNAL_TYPE_HEURISTIC})
+    /** Used to indicate the change is not one that needs to be tracked. */
+    @TimeZoneChangeStatus static final int STATUS_UNTRACKED = 1;
+
+    @TimeZoneChangeStatus static final int STATUS_REJECTED = 2;
+    @TimeZoneChangeStatus static final int STATUS_ACCEPTED = 3;
+
+    /** Used to indicate a change was superseded before its status could be determined. */
+    @TimeZoneChangeStatus static final int STATUS_SUPERSEDED = 4;
+
+    @IntDef({
+        SIGNAL_TYPE_UNKNOWN,
+        SIGNAL_TYPE_NONE,
+        SIGNAL_TYPE_NOTIFICATION,
+        SIGNAL_TYPE_HEURISTIC
+    })
     @Retention(RetentionPolicy.SOURCE)
     @Target({ElementType.TYPE_USE, ElementType.TYPE_PARAMETER})
     @interface SignalType {}
 
     /** Used when the signal type cannot be inferred. */
-    @SignalType
-    static final int SIGNAL_TYPE_UNKNOWN = 0;
+    @SignalType static final int SIGNAL_TYPE_UNKNOWN = 0;
+
     /** Used when the status is not one that needs a signal type. */
-    @SignalType
-    static final int SIGNAL_TYPE_NONE = 1;
-    @SignalType
-    static final int SIGNAL_TYPE_NOTIFICATION = 2;
-    @SignalType
-    static final int SIGNAL_TYPE_HEURISTIC = 3;
+    @SignalType static final int SIGNAL_TYPE_NONE = 1;
+
+    @SignalType static final int SIGNAL_TYPE_NOTIFICATION = 2;
+    @SignalType static final int SIGNAL_TYPE_HEURISTIC = 3;
 
     private static final int MAX_EVENTS_TO_TRACK = 10;
 
-    @VisibleForTesting
-    @DurationMillisLong
+    @VisibleForTesting @DurationMillisLong
     static final long AUTO_REVERT_THRESHOLD = Duration.ofMinutes(15).toMillis();
 
     private static final String TAG = "TimeZoneChangeTracker";
@@ -125,11 +124,13 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
     private final Context mContext;
     private final NotificationManager mNotificationManager;
     private final ActivityManagerInternal mActivityManagerInternal;
+    private final KeyguardManager mKeyguardManager;
 
     // For scheduling callbacks
     private final Handler mHandler;
     private final ServiceConfigAccessor mServiceConfigAccessor;
     private final AtomicInteger mNextChangeEventId = new AtomicInteger(1);
+    private final TimeZoneDetectorTelemetry mTelemetry;
 
     private final Resources mRes = Resources.getSystem();
 
@@ -137,62 +138,84 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
     private final ReferenceWithHistory<TimeZoneChangeRecord> mTimeZoneChangeRecord =
             new ReferenceWithHistory<>(MAX_EVENTS_TO_TRACK);
 
-    private final BroadcastReceiver mNotificationReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            switch (intent.getAction()) {
-                case ACTION_NOTIFICATION_DELETED:
-                    int notifiedUserId = intent.getIntExtra(
-                            NOTIFICATION_INTENT_EXTRA_USER_ID, UserHandle.USER_NULL);
-                    int changeEventId = intent.getIntExtra(
-                            NOTIFICATION_INTENT_EXTRA_CHANGE_ID, 0);
-                    notificationSwipedAway(notifiedUserId, changeEventId);
-                    break;
-                default:
-                    Log.d(TAG, "Unknown intent action received: " + intent.getAction());
-            }
-        }
-    };
+    private final BroadcastReceiver mNotificationReceiver =
+            new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    switch (intent.getAction()) {
+                        case ACTION_NOTIFICATION_DELETED:
+                            int notifiedUserId =
+                                    intent.getIntExtra(
+                                            NOTIFICATION_INTENT_EXTRA_USER_ID,
+                                            UserHandle.USER_NULL);
+                            int changeEventId =
+                                    intent.getIntExtra(NOTIFICATION_INTENT_EXTRA_CHANGE_ID, 0);
+                            notificationSwipedAway(notifiedUserId, changeEventId);
+                            break;
+                        default:
+                            Log.d(TAG, "Unknown intent action received: " + intent.getAction());
+                    }
+                }
+            };
 
-    @NonNull
-    private final Environment mEnvironment;
+    @NonNull private final Environment mEnvironment;
 
     private final Object mConfigurationLock = new Object();
+
     @GuardedBy("mConfigurationLock")
     private ConfigurationInternal mConfigurationInternal;
+
     @GuardedBy("mConfigurationLock")
     private boolean mIsRegistered;
+
+    @VisibleForTesting
+    @GuardedBy("mConfigurationLock")
+    UserPresentReceiver mUserPresentReceiver;
 
     private int mAcceptedManualChanges;
     private int mAcceptedTelephonyChanges;
     private int mAcceptedLocationChanges;
+    private int mAcceptedFusedChanges;
     private int mAcceptedUnknownChanges;
     private int mRejectedTelephonyChanges;
     private int mRejectedLocationChanges;
+    private int mRejectedFusedChanges;
     private int mRejectedUnknownChanges;
 
     /** Create and initialise a new {@code TimeZoneChangeTrackerImpl} */
     @RequiresPermission("android.permission.INTERACT_ACROSS_USERS_FULL")
-    public static NotifyingTimeZoneChangeListener create(Handler handler, Context context,
+    public static NotifyingTimeZoneChangeListener create(
+            Handler handler,
+            Context context,
             ServiceConfigAccessor serviceConfigAccessor,
+            TimeZoneDetectorTelemetry telemetry,
             @NonNull Environment environment) {
         NotifyingTimeZoneChangeListener changeTracker =
-                new NotifyingTimeZoneChangeListener(handler,
+                new NotifyingTimeZoneChangeListener(
+                        handler,
                         context,
                         serviceConfigAccessor,
+                        telemetry,
                         context.getSystemService(NotificationManager.class),
-                        environment);
+                        environment,
+                        context.getSystemService(KeyguardManager.class),
+                        context.getPackageManager());
 
         // Pretend there was an update to initialize configuration.
         changeTracker.handleConfigurationUpdate();
-
         return changeTracker;
     }
 
     @VisibleForTesting
-    NotifyingTimeZoneChangeListener(Handler handler, Context context,
-            ServiceConfigAccessor serviceConfigAccessor, NotificationManager notificationManager,
-            @NonNull Environment environment) {
+    NotifyingTimeZoneChangeListener(
+            Handler handler,
+            Context context,
+            ServiceConfigAccessor serviceConfigAccessor,
+            TimeZoneDetectorTelemetry telemetry,
+            NotificationManager notificationManager,
+            @NonNull Environment environment,
+            KeyguardManager keyguardManager,
+            PackageManager packageManager) {
         mHandler = Objects.requireNonNull(handler);
         mContext = Objects.requireNonNull(context);
         mServiceConfigAccessor = Objects.requireNonNull(serviceConfigAccessor);
@@ -200,7 +223,9 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
                 this::handleConfigurationUpdate);
         mActivityManagerInternal = LocalServices.getService(ActivityManagerInternal.class);
         mNotificationManager = notificationManager;
+        mTelemetry = telemetry;
         mEnvironment = Objects.requireNonNull(environment);
+        mKeyguardManager = keyguardManager;
     }
 
     @RequiresPermission("android.permission.INTERACT_ACROSS_USERS_FULL")
@@ -213,8 +238,12 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
                 if (!mIsRegistered) {
                     IntentFilter intentFilter = new IntentFilter();
                     intentFilter.addAction(ACTION_NOTIFICATION_DELETED);
-                    mContext.registerReceiverForAllUsers(mNotificationReceiver, intentFilter,
-                            /* broadcastPermission= */ null, mHandler, RECEIVER_NOT_EXPORTED);
+                    mContext.registerReceiverForAllUsers(
+                            mNotificationReceiver,
+                            intentFilter,
+                            /* broadcastPermission= */ null,
+                            mHandler,
+                            RECEIVER_NOT_EXPORTED);
                     mIsRegistered = true;
                 }
             } else if (mIsRegistered) {
@@ -266,8 +295,8 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
      * zone change by manually changing the time zone within {@code AUTO_REVERT_THRESHOLD} of the
      * notification being received.
      */
-    private void markChangeAsAccepted(int changeEventId, @UserIdInt int userId,
-            @SignalType int signalType) {
+    private void markChangeAsAccepted(
+            int changeEventId, @UserIdInt int userId, @SignalType int signalType) {
         if (!isUserIdCurrentUser(userId)) {
             return;
         }
@@ -286,18 +315,11 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
                 lastTimeZoneChangeRecord.setAccepted(signalType);
 
                 switch (lastTimeZoneChangeRecord.getEvent().getOrigin()) {
-                    case ORIGIN_MANUAL:
-                        mAcceptedManualChanges += 1;
-                        break;
-                    case ORIGIN_TELEPHONY:
-                        mAcceptedTelephonyChanges += 1;
-                        break;
-                    case ORIGIN_LOCATION:
-                        mAcceptedLocationChanges += 1;
-                        break;
-                    default:
-                        mAcceptedUnknownChanges += 1;
-                        break;
+                    case ORIGIN_MANUAL -> mAcceptedManualChanges += 1;
+                    case ORIGIN_TELEPHONY -> mAcceptedTelephonyChanges += 1;
+                    case ORIGIN_LOCATION -> mAcceptedLocationChanges += 1;
+                    case ORIGIN_FUSED -> mAcceptedFusedChanges += 1;
+                    default -> mAcceptedUnknownChanges += 1;
                 }
             }
         }
@@ -317,35 +339,30 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
      * notification being received.
      */
     @GuardedBy("mTimeZoneChangeRecord")
-    private void markChangeAsRejected(int changeEventId, @UserIdInt int userId,
-            @SignalType int signalType) {
+    private void markChangeAsRejected(
+            @NonNull TimeZoneChangeRecord lastTimeZoneChangeRecord,
+            @UserIdInt int userId,
+            @SignalType int signalType,
+            @NonNull TimeZoneChangeEvent manualChangeEvent) {
         if (!isUserIdCurrentUser(userId)) {
             return;
         }
 
-        TimeZoneChangeRecord lastTimeZoneChangeRecord = mTimeZoneChangeRecord.get();
-        if (lastTimeZoneChangeRecord != null) {
-            if (lastTimeZoneChangeRecord.getId() != changeEventId) {
-                // To be accepted, the change being accepted has to still be the latest.
-                return;
-            }
-            if (lastTimeZoneChangeRecord.getStatus() != STATUS_UNKNOWN) {
-                // Change status has already been set.
-                return;
-            }
-            lastTimeZoneChangeRecord.setRejected(signalType);
+        lastTimeZoneChangeRecord.setRejected(signalType);
 
-            switch (lastTimeZoneChangeRecord.getEvent().getOrigin()) {
-                case ORIGIN_TELEPHONY:
-                    mRejectedTelephonyChanges += 1;
-                    break;
-                case ORIGIN_LOCATION:
-                    mRejectedLocationChanges += 1;
-                    break;
-                default:
-                    mRejectedUnknownChanges += 1;
-                    break;
-            }
+        if (android.timezone.flags.Flags.enableAutomaticTimeZoneRejectionLogging()) {
+            mTelemetry.logRejectedTimeZoneChange(
+                    lastTimeZoneChangeRecord.getEvent().getOrigin(),
+                    lastTimeZoneChangeRecord.getEvent().getOldZoneId(),
+                    lastTimeZoneChangeRecord.getEvent().getNewZoneId(),
+                    manualChangeEvent.getNewZoneId());
+        }
+
+        switch (lastTimeZoneChangeRecord.getEvent().getOrigin()) {
+            case ORIGIN_TELEPHONY -> mRejectedTelephonyChanges += 1;
+            case ORIGIN_LOCATION -> mRejectedLocationChanges += 1;
+            case ORIGIN_FUSED -> mRejectedFusedChanges += 1;
+            default -> mRejectedUnknownChanges += 1;
         }
     }
 
@@ -365,17 +382,18 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
                 // detector".
                 if (lastTimeZoneChangeRecord != null
                         && lastTimeZoneChangeRecord.getStatus() == STATUS_UNKNOWN) {
-                    TimeZoneChangeEvent lastChangeEvent = lastTimeZoneChangeRecord.getEvent();
-
-                    if (shouldRejectChangeEvent(changeEvent, lastChangeEvent)) {
-                        markChangeAsRejected(lastTimeZoneChangeRecord.getId(),
-                                changeEvent.getUserId(), SIGNAL_TYPE_HEURISTIC);
+                    if (shouldRejectChangeEvent(changeEvent, lastTimeZoneChangeRecord.getEvent())) {
+                        markChangeAsRejected(
+                                lastTimeZoneChangeRecord,
+                                changeEvent.getUserId(),
+                                SIGNAL_TYPE_HEURISTIC,
+                                changeEvent);
                     }
                 }
 
                 // Schedule a callback for the new time zone so that we can implement "user accepted
                 // the change because they didn't revert it"
-                scheduleChangeAcceptedHeuristicCallback(trackedChangeEvent, AUTO_REVERT_THRESHOLD);
+                scheduleChangeAcceptedHeuristicCallback(trackedChangeEvent.getId());
             }
 
             if (lastTimeZoneChangeRecord != null
@@ -455,19 +473,67 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
         }
     }
 
-    private static boolean shouldRejectChangeEvent(TimeZoneChangeEvent changeEvent,
-            TimeZoneChangeEvent lastChangeEvent) {
+    private static boolean shouldRejectChangeEvent(
+            TimeZoneChangeEvent changeEvent, TimeZoneChangeEvent lastChangeEvent) {
         return changeEvent.getOrigin() == ORIGIN_MANUAL
                 && lastChangeEvent.getOrigin() != ORIGIN_MANUAL
                 && (changeEvent.getElapsedRealtimeMillis()
-                - lastChangeEvent.getElapsedRealtimeMillis() < AUTO_REVERT_THRESHOLD);
+                                - lastChangeEvent.getElapsedRealtimeMillis()
+                        < AUTO_REVERT_THRESHOLD);
     }
 
-    private void scheduleChangeAcceptedHeuristicCallback(
-            TimeZoneChangeRecord trackedChangeEvent,
-            @DurationMillisLong long delayMillis) {
-        mHandler.postDelayed(
-                () -> changeAcceptedTimeHeuristicCallback(trackedChangeEvent.getId()), delayMillis);
+    private void scheduleChangeAcceptedHeuristicCallback(int trackedChangeEventId) {
+        if (!android.timezone.flags.Flags.enableAutomaticTimeZoneRejectionLogging()) {
+            mHandler.postDelayed(
+                    () -> changeAcceptedTimeHeuristicCallback(trackedChangeEventId),
+                    AUTO_REVERT_THRESHOLD);
+            return;
+        }
+        if (mKeyguardManager == null || !mKeyguardManager.isDeviceLocked()) {
+            mHandler.postDelayed(
+                    () -> changeAcceptedTimeHeuristicCallback(trackedChangeEventId),
+                    AUTO_REVERT_THRESHOLD);
+            return;
+        }
+        resetUserPresentReceiver(new UserPresentReceiver(trackedChangeEventId));
+    }
+
+    // Registering receiver to wait until device is unlocked.
+    private void resetUserPresentReceiver(@Nullable UserPresentReceiver userPresentReceiver) {
+        synchronized (mConfigurationLock) {
+            if (mUserPresentReceiver != null) {
+                try {
+                    mContext.unregisterReceiver(mUserPresentReceiver);
+                } catch (IllegalArgumentException e) {
+                    // Handle the case where the receiver might have already been unregistered
+                }
+            }
+            mUserPresentReceiver = userPresentReceiver;
+            if (mUserPresentReceiver != null) {
+                IntentFilter filter = new IntentFilter(Intent.ACTION_USER_PRESENT);
+                mContext.registerReceiver(mUserPresentReceiver, filter);
+            }
+        }
+    }
+
+    // BroadcastReceiver to listen for ACTION_USER_PRESENT.
+    @VisibleForTesting
+    class UserPresentReceiver extends BroadcastReceiver {
+        private final int trackedChangeEventId;
+
+        public UserPresentReceiver(int trackedChangeEventId) {
+            this.trackedChangeEventId = trackedChangeEventId;
+        }
+
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_USER_PRESENT.equals(intent.getAction())) {
+                mHandler.postDelayed(
+                        () -> changeAcceptedTimeHeuristicCallback(trackedChangeEventId),
+                        AUTO_REVERT_THRESHOLD);
+                resetUserPresentReceiver(null);
+            }
+        }
     }
 
     private void changeAcceptedTimeHeuristicCallback(int changeEventId) {
@@ -478,23 +544,24 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
     }
 
     private void clearNotificationForUser(@UserIdInt int userId) {
-        mNotificationManager.cancelAsUser(NOTIFICATION_TAG, TZ_CHANGE_NOTIFICATION_ID,
-                UserHandle.of(userId));
+        mNotificationManager.cancelAsUser(
+                NOTIFICATION_TAG, TZ_CHANGE_NOTIFICATION_ID, UserHandle.of(userId));
     }
 
-    private void notifyOfTimeZoneChange(@UserIdInt int userId,
-            TimeZoneChangeRecord trackedChangeEvent) {
+    private void notifyOfTimeZoneChange(
+            @UserIdInt int userId, TimeZoneChangeRecord trackedChangeEvent) {
         TimeZoneChangeEvent changeEvent = trackedChangeEvent.getEvent();
 
-        if (!Flags.datetimeNotifications() || !areNotificationsEnabled()) {
+        if (!areNotificationsEnabled()) {
             return;
         }
 
         TimeZone oldTimeZone = TimeZone.getTimeZone(changeEvent.getOldZoneId());
         TimeZone newTimeZone = TimeZone.getTimeZone(changeEvent.getNewZoneId());
         long unixEpochTimeMillis = changeEvent.getUnixEpochTimeMillis();
-        boolean hasOffsetChanged = newTimeZone.getOffset(unixEpochTimeMillis)
-                == oldTimeZone.getOffset(unixEpochTimeMillis);
+        boolean hasOffsetChanged =
+                newTimeZone.getOffset(unixEpochTimeMillis)
+                        == oldTimeZone.getOffset(unixEpochTimeMillis);
 
         if (hasOffsetChanged) {
             // If the time zone ID changes but not the offset, we do not send a notification to
@@ -507,41 +574,46 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
         final CharSequence title = mRes.getString(R.string.time_zone_change_notification_title);
         final CharSequence body = getNotificationBody(newTimeZone, unixEpochTimeMillis);
 
-        final Intent clickNotificationIntent = new Intent(ACTION_DATE_SETTINGS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                        | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
-                        | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        final Intent clickNotificationIntent =
+                new Intent(ACTION_DATE_SETTINGS)
+                        .addFlags(
+                                Intent.FLAG_ACTIVITY_NEW_TASK
+                                        | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
+                                        | Intent.FLAG_ACTIVITY_CLEAR_TOP);
 
-        final Intent clearNotificationIntent = new Intent(ACTION_NOTIFICATION_DELETED)
-                .putExtra(NOTIFICATION_INTENT_EXTRA_USER_ID, userId)
-                .putExtra(NOTIFICATION_INTENT_EXTRA_CHANGE_ID, trackedChangeEvent.getId());
+        final Intent clearNotificationIntent =
+                new Intent(ACTION_NOTIFICATION_DELETED)
+                        .putExtra(NOTIFICATION_INTENT_EXTRA_USER_ID, userId)
+                        .putExtra(NOTIFICATION_INTENT_EXTRA_CHANGE_ID, trackedChangeEvent.getId());
 
-        Notification notification = new Notification.Builder(mContext,
-                SystemNotificationChannels.TIME)
-                .setSmallIcon(R.drawable.btn_clock_material)
-                .setStyle(new Notification.BigTextStyle().bigText(body))
-                .setOnlyAlertOnce(true)
-                .setColor(mContext.getColor(R.color.system_notification_accent_color))
-                .setTicker(title)
-                .setContentTitle(title)
-                .setContentText(body)
-                .setContentIntent(PendingIntent.getActivityAsUser(
-                        mContext,
-                        /* requestCode= */ 0,
-                        clickNotificationIntent,
-                        /* flags= */ FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE,
-                        /* options= */ null,
-                        UserHandle.of(userId)))
-                .setDeleteIntent(PendingIntent.getBroadcast(
-                        mContext,
-                        /* requestCode= */ 0,
-                        clearNotificationIntent,
-                        /* flags= */ FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE))
-                .setAutoCancel(true) // auto-clear notification on selection
-                .build();
+        Notification notification =
+                new Notification.Builder(mContext, SystemNotificationChannels.TIME)
+                        .setSmallIcon(R.drawable.btn_clock_material)
+                        .setStyle(new Notification.BigTextStyle().bigText(body))
+                        .setOnlyAlertOnce(true)
+                        .setColor(mContext.getColor(R.color.system_notification_accent_color))
+                        .setTicker(title)
+                        .setContentTitle(title)
+                        .setContentText(body)
+                        .setContentIntent(
+                                PendingIntent.getActivityAsUser(
+                                        mContext,
+                                        /* requestCode= */ 0,
+                                        clickNotificationIntent,
+                                        /* flags= */ FLAG_CANCEL_CURRENT | FLAG_IMMUTABLE,
+                                        /* options= */ null,
+                                        UserHandle.of(userId)))
+                        .setDeleteIntent(
+                                PendingIntent.getBroadcast(
+                                        mContext,
+                                        /* requestCode= */ 0,
+                                        clearNotificationIntent,
+                                        /* flags= */ FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE))
+                        .setAutoCancel(true) // auto-clear notification on selection
+                        .build();
 
-        mNotificationManager.notifyAsUser(NOTIFICATION_TAG,
-                TZ_CHANGE_NOTIFICATION_ID, notification, UserHandle.of(userId));
+        mNotificationManager.notifyAsUser(
+                NOTIFICATION_TAG, TZ_CHANGE_NOTIFICATION_ID, notification, UserHandle.of(userId));
     }
 
     private CharSequence getNotificationBody(TimeZone newTimeZone, long unixEpochTimeMillis) {
@@ -554,33 +626,14 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
         return mRes.getString(R.string.time_zone_change_notification_body, newTime, newOffset);
     }
 
-    private static String formatInZone(DateFormat timeFormat, TimeZone timeZone,
-            long unixEpochTimeMillis) {
+    private static String formatInZone(
+            DateFormat timeFormat, TimeZone timeZone, long unixEpochTimeMillis) {
         timeFormat.setTimeZone(timeZone);
         return timeFormat.format(unixEpochTimeMillis);
     }
 
     @Override
     public void dump(IndentingPrintWriter pw) {
-        synchronized (mConfigurationLock) {
-            pw.println("currentUserId=" + mConfigurationInternal.getUserId());
-            pw.println("notificationsEnabledBehavior="
-                    + mConfigurationInternal.getNotificationsEnabledBehavior());
-            pw.println("notificationTrackingSupported="
-                    + mConfigurationInternal.isNotificationTrackingSupported());
-            pw.println("manualChangeTrackingSupported="
-                    + mConfigurationInternal.isManualChangeTrackingSupported());
-        }
-
-        pw.println("mAcceptedLocationChanges=" + mAcceptedLocationChanges);
-        pw.println("mAcceptedManualChanges=" + mAcceptedManualChanges);
-        pw.println("mAcceptedTelephonyChanges=" + mAcceptedTelephonyChanges);
-        pw.println("mAcceptedUnknownChanges=" + mAcceptedUnknownChanges);
-        pw.println("mRejectedLocationChanges=" + mRejectedLocationChanges);
-        pw.println("mRejectedTelephonyChanges=" + mRejectedTelephonyChanges);
-        pw.println("mRejectedUnknownChanges=" + mRejectedUnknownChanges);
-        pw.println("mNextChangeEventId=" + mNextChangeEventId);
-
         pw.println("mTimeZoneChangeRecord:");
         pw.increaseIndent();
         synchronized (mTimeZoneChangeRecord) {
@@ -630,10 +683,14 @@ public class NotifyingTimeZoneChangeListener implements TimeZoneChangeListener {
         @Override
         public String toString() {
             return "TrackedTimeZoneChangeEvent{"
-                    + "mId=" + mId
-                    + ", mEvent=" + mEvent
-                    + ", mStatus=" + mStatus
-                    + ", mSignalType=" + mSignalType
+                    + "mId="
+                    + mId
+                    + ", mEvent="
+                    + mEvent
+                    + ", mStatus="
+                    + mStatus
+                    + ", mSignalType="
+                    + mSignalType
                     + '}';
         }
 

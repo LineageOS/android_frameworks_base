@@ -19,7 +19,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/dream_overlay_container"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:contentDescription="@string/start_dreams">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/dream_overlay_content"
@@ -32,4 +33,11 @@
         />
 
     <include layout="@layout/ambient_status_bar_view" />
+
+    <ViewStub
+        android:id="@+id/edge_swipe_indicator_stub"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout="@layout/dream_edge_swipe_indicator" />
+
 </com.android.systemui.dreams.DreamOverlayContainerView>

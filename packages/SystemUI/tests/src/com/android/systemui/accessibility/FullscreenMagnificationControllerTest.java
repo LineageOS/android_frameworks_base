@@ -33,10 +33,13 @@ import static org.mockito.Mockito.when;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.pm.ActivityInfo;
+import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.display.DisplayManager;
 import android.os.RemoteException;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.view.Display;
@@ -52,6 +55,7 @@ import android.window.InputTransferToken;
 import androidx.test.filters.FlakyTest;
 import androidx.test.filters.SmallTest;
 
+import com.android.systemui.Flags;
 import com.android.systemui.SysuiTestCase;
 import com.android.systemui.res.R;
 
@@ -149,7 +153,7 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
         View view = new View(mContext);
         view.setAlpha(0f);
         ValueAnimator animator = mFullscreenMagnificationController.createShowTargetAnimator(view);
-        animator.end();
+        getInstrumentation().runOnMainSync(() -> animator.end());
         assertThat(view.getAlpha()).isEqualTo(1f);
     }
 
@@ -158,7 +162,7 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
         View view = new View(mContext);
         view.setAlpha(1f);
         ValueAnimator animator = mFullscreenMagnificationController.createHideTargetAnimator(view);
-        animator.end();
+        getInstrumentation().runOnMainSync(() -> animator.end());
         assertThat(view.getAlpha()).isEqualTo(0f);
     }
 
@@ -184,7 +188,8 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
         });
         waitForIdleSync();
         assertThat(mFullscreenMagnificationController.mShowHideBorderAnimator).isNotNull();
-        mFullscreenMagnificationController.mShowHideBorderAnimator.end();
+        getInstrumentation().runOnMainSync(() ->
+                mFullscreenMagnificationController.mShowHideBorderAnimator.end());
         waitForIdleSync();
 
         assertThat(mFullscreenMagnificationController.getState()).isEqualTo(DISABLED);
@@ -193,6 +198,7 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_MAGNIFICATION_FULLSCREEN_BORDER_FIX_CORNERS)
     public void onScreenSizeChanged_activated_borderChangedToExpectedSize()
             throws InterruptedException {
         enableFullscreenMagnificationAndWaitForTransactionAndAnimation();
@@ -217,6 +223,7 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_MAGNIFICATION_FULLSCREEN_BORDER_FIX_CORNERS)
     public void enableFullscreenMagnification_applyPrimaryCornerRadius()
             throws InterruptedException {
         enableFullscreenMagnificationAndWaitForTransactionAndAnimation();
@@ -227,6 +234,61 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_MAGNIFICATION_FULLSCREEN_BORDER_FIX_CORNERS)
+    public void enableFullscreenMagnification_applyBorderSpec()
+            throws InterruptedException {
+        enableFullscreenMagnificationAndWaitForTransactionAndAnimation();
+        final int expectedStrokeWidth = mContext.getResources().getDimensionPixelSize(
+                R.dimen.magnifier_border_width_fullscreen_with_offset);
+        final int expectedColor = mContext.getResources().getColor(
+                R.color.magnification_border_color, mContext.getTheme());
+
+        FullscreenMagnificationBorderView borderView =
+                (FullscreenMagnificationBorderView) mSurfaceControlViewHost.getView();
+
+        assertThat(borderView.getBackground()).isNull();
+        assertThat(borderView.getPaint().getStrokeWidth()).isEqualTo(expectedStrokeWidth);
+        assertThat(borderView.getPaint().getColor()).isEqualTo(expectedColor);
+        assertThat(borderView.getPath()).isNotNull();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MAGNIFICATION_FULLSCREEN_BORDER_FIX_CORNERS)
+    public void onScreenSizeChanged_applyBorderSpec()
+            throws InterruptedException {
+        enableFullscreenMagnificationAndWaitForTransactionAndAnimation();
+        FullscreenMagnificationBorderView borderView =
+                (FullscreenMagnificationBorderView) mSurfaceControlViewHost.getView();
+        final Path previousPath = borderView.getPath();
+        assertThat(previousPath).isNotNull();
+
+        final Rect testWindowBounds = new Rect(
+                mWindowManager.getCurrentWindowMetrics().getBounds());
+        testWindowBounds.set(testWindowBounds.left, testWindowBounds.top,
+                testWindowBounds.right + 100, testWindowBounds.bottom + 100);
+        mWindowManager.setWindowBounds(testWindowBounds);
+
+        getInstrumentation().runOnMainSync(() ->
+                mFullscreenMagnificationController.onConfigurationChanged(
+                        ActivityInfo.CONFIG_SCREEN_SIZE));
+
+        // Expect that the SCVH size matches the new screen size.
+        final int newWidth = testWindowBounds.width();
+        final int newHeight = testWindowBounds.height();
+        verify(mSurfaceControlViewHost).relayout(newWidth, newHeight);
+
+        // Expect that the border's path has changed.
+        // (More detailed Path tests are performed in FullscreenMagnificationBorderViewTest.)
+        final Path newPath = borderView.getPath();
+        assertThat(newPath).isNotNull();
+        final Path difference = new Path(newPath);
+        difference.op(previousPath, Path.Op.XOR);
+        assertWithMessage("Expected diff between previous=" + previousPath + " new=" + newPath)
+                .that(difference.isEmpty()).isFalse();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_MAGNIFICATION_FULLSCREEN_BORDER_FIX_CORNERS)
     public void onDisplayChanged_applyCornerRadiusToBorder() throws InterruptedException {
         enableFullscreenMagnificationAndWaitForTransactionAndAnimation();
 
@@ -256,6 +318,56 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
         assertThat(backgroundDrawable2.getCornerRadius()).isEqualTo(CORNER_RADIUS_SECONDARY);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_FIX)
+    public void disableFullscreenMagnification_statusFixEnabled_isActivatedFalseDuringDisabling()
+            throws InterruptedException, RemoteException {
+        enableFullscreenMagnificationAndWaitForTransactionAndAnimation();
+
+        assertThat(mFullscreenMagnificationController.isActivated()).isTrue();
+
+        getInstrumentation().runOnMainSync(() -> {
+            mFullscreenMagnificationController
+                    .onFullscreenMagnificationActivationChanged(false);
+        });
+        waitForIdleSync();
+        assertThat(mFullscreenMagnificationController.mShowHideBorderAnimator).isNotNull();
+
+        // During disabling, isActivated should be false when flag is enabled
+        assertThat(mFullscreenMagnificationController.isActivated()).isFalse();
+
+        getInstrumentation().runOnMainSync(() ->
+                mFullscreenMagnificationController.mShowHideBorderAnimator.end());
+        waitForIdleSync();
+
+        assertThat(mFullscreenMagnificationController.isActivated()).isFalse();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_FLOATING_MENU_MAGNIFICATION_STATUS_FIX)
+    public void disableFullscreenMagnification_statusFixDisabled_isActivatedTrueDuringDisabling()
+            throws InterruptedException, RemoteException {
+        enableFullscreenMagnificationAndWaitForTransactionAndAnimation();
+
+        assertThat(mFullscreenMagnificationController.isActivated()).isTrue();
+
+        getInstrumentation().runOnMainSync(() -> {
+            mFullscreenMagnificationController
+                    .onFullscreenMagnificationActivationChanged(false);
+        });
+        waitForIdleSync();
+        assertThat(mFullscreenMagnificationController.mShowHideBorderAnimator).isNotNull();
+
+        // During disabling, isActivated should still be true when flag is disabled
+        assertThat(mFullscreenMagnificationController.isActivated()).isTrue();
+
+        getInstrumentation().runOnMainSync(() ->
+                mFullscreenMagnificationController.mShowHideBorderAnimator.end());
+        waitForIdleSync();
+
+        assertThat(mFullscreenMagnificationController.isActivated()).isFalse();
+    }
+
     private void enableFullscreenMagnificationAndWaitForTransactionAndAnimation()
             throws InterruptedException {
         CountDownLatch transactionCommittedLatch = new CountDownLatch(1);
@@ -272,7 +384,8 @@ public class FullscreenMagnificationControllerTest extends SysuiTestCase {
                 .isTrue();
         waitForIdleSync();
         assertThat(mFullscreenMagnificationController.mShowHideBorderAnimator).isNotNull();
-        mFullscreenMagnificationController.mShowHideBorderAnimator.end();
+        getInstrumentation().runOnMainSync(() ->
+                mFullscreenMagnificationController.mShowHideBorderAnimator.end());
         waitForIdleSync();
     }
 }

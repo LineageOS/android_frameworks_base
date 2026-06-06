@@ -19,13 +19,19 @@ package com.android.server.inputmethod;
 import static android.view.ViewProtoLogGroups.IME_TRACKER;
 
 import android.Manifest;
+import android.annotation.CurrentTimeMillisLong;
 import android.annotation.DurationMillisLong;
+import android.annotation.ElapsedRealtimeLong;
 import android.annotation.EnforcePermission;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.UserIdInt;
 import android.os.Handler;
+import android.os.SystemClock;
+import android.os.UserHandle;
 import android.text.TextUtils;
 import android.util.Log;
+import android.view.Display;
 import android.view.inputmethod.ImeTracker;
 
 import com.android.internal.annotations.GuardedBy;
@@ -41,11 +47,13 @@ import java.io.PrintWriter;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -77,6 +85,10 @@ public final class ImeTrackerService extends IImeTracker.Stub {
     /** Recorder for metrics data from entries. */
     private final MetricsRecorder mMetricsRecorder;
 
+    /** Collection of listeners waiting until there are no more pending requests. */
+    @GuardedBy("mLock")
+    private final ArrayList<AndroidFuture<Void>> mPendingRequestsListeners = new ArrayList<>();
+
     /** Interface for recording metrics data from entries. */
     @FunctionalInterface
     interface MetricsRecorder {
@@ -92,10 +104,10 @@ public final class ImeTrackerService extends IImeTracker.Stub {
     final Object mLock = new Object();
 
     ImeTrackerService(@NonNull Handler handler) {
-        this(new History(), handler, DEFAULT_TIMEOUT_MS, entry -> FrameworkStatsLog.write(
-                FrameworkStatsLog.IME_REQUEST_FINISHED,
+        this(new History(), handler, DEFAULT_TIMEOUT_MS,
+                entry -> FrameworkStatsLog.write(FrameworkStatsLog.IME_REQUEST_FINISHED,
                 entry.mUid, entry.mDuration, entry.mType, entry.mStatus, entry.mReason,
-                entry.mOrigin, entry.mPhase, entry.mFromUser));
+                entry.mOrigin, entry.mPhase, entry.mFromUser, entry.mUserId, entry.mDisplayId));
     }
 
     @VisibleForTesting
@@ -110,7 +122,8 @@ public final class ImeTrackerService extends IImeTracker.Stub {
     @Override
     public void onStart(@NonNull ImeTracker.Token statsToken, int uid, @ImeTracker.Type int type,
             @ImeTracker.Origin int origin, @SoftInputShowHideReason int reason, boolean fromUser,
-            long startTime) {
+            @UserIdInt int userId, int displayId, @CurrentTimeMillisLong long startWallTimeMs,
+            @ElapsedRealtimeLong long startTimestampMs) {
         synchronized (mLock) {
             final long id = statsToken.getId();
             final String tag = statsToken.getTag();
@@ -127,16 +140,23 @@ public final class ImeTrackerService extends IImeTracker.Stub {
                     return;
                 }
 
-                entry.onStart(tag, uid, type, origin, reason, fromUser, startTime);
+                entry.onStart(tag, uid, type, origin, reason, fromUser, userId, displayId,
+                        startWallTimeMs, startTimestampMs);
 
                 if (entry.mFinished) {
                     complete(id, entry);
                 }
             } else {
+                if (mHistory.isActiveFull()) {
+                    log("%s: onStart while active entries are full, not tracking request", tag);
+                    return;
+                }
+
                 final var newEntry = new History.Entry();
-                // Prefer current time to startTime when creating the entry in onStart.
-                newEntry.onStart(tag, uid, type, origin, reason, fromUser,
-                        System.currentTimeMillis() /* startTime */);
+                // Prefer current time to passed in startTime when creating the entry in onStart.
+                newEntry.onStart(tag, uid, type, origin, reason, fromUser, userId, displayId,
+                        System.currentTimeMillis() /* startWallTimeMs */,
+                        SystemClock.elapsedRealtime() /* startTimestampMs */);
 
                 mHistory.putActive(id, newEntry);
                 registerTimeout(id, newEntry);
@@ -162,6 +182,11 @@ public final class ImeTrackerService extends IImeTracker.Stub {
                 entry.onProgress(phase);
             } else {
                 if (mHistory.isCompleted(id)) {
+                    return;
+                }
+
+                if (mHistory.isActiveFull()) {
+                    log("%s: onProgress while active entries are full, not tracking request", tag);
                     return;
                 }
 
@@ -212,6 +237,14 @@ public final class ImeTrackerService extends IImeTracker.Stub {
         } else {
             if (mHistory.isCompleted(id)) {
                 log("%s: onFinished on previously finished token at %s with %s", tag,
+                        ImeTracker.Debug.phaseToString(phase),
+                        ImeTracker.Debug.statusToString(status));
+                return;
+            }
+
+            if (mHistory.isActiveFull()) {
+                log("%s: onFinished at %s with %s while active entries are full,"
+                        + " not tracking request", tag,
                         ImeTracker.Debug.phaseToString(phase),
                         ImeTracker.Debug.statusToString(status));
                 return;
@@ -316,27 +349,32 @@ public final class ImeTrackerService extends IImeTracker.Stub {
 
     @EnforcePermission(Manifest.permission.TEST_INPUT_METHOD)
     @Override
-    public boolean hasPendingImeVisibilityRequests() {
-        super.hasPendingImeVisibilityRequests_enforcePermission();
+    public void waitUntilNoPendingRequests(@NonNull AndroidFuture<Void> future, long timeoutMs) {
+        super.waitUntilNoPendingRequests_enforcePermission();
         synchronized (mLock) {
-            return !mHistory.activeEntries().isEmpty();
+            if (mHistory.activeEntries().isEmpty()) {
+                future.complete(null);
+            } else {
+                mPendingRequestsListeners.add(future);
+                mHandler.postDelayed(() -> {
+                    future.completeExceptionally(new TimeoutException());
+                    mPendingRequestsListeners.remove(future);
+                }, future, timeoutMs);
+            }
         }
     }
 
     @EnforcePermission(Manifest.permission.TEST_INPUT_METHOD)
     @Override
-    public void finishTrackingPendingImeVisibilityRequests(
-            @NonNull AndroidFuture completionSignal /* T=Void */) {
-        super.finishTrackingPendingImeVisibilityRequests_enforcePermission();
-        @SuppressWarnings("unchecked") final AndroidFuture<Void> typedCompletionSignal =
-                completionSignal;
+    public void finishTrackingPendingRequests(@NonNull AndroidFuture<Void> future) {
+        super.finishTrackingPendingRequests_enforcePermission();
         try {
             synchronized (mLock) {
                 mHistory.activeEntries().clear();
             }
-            typedCompletionSignal.complete(null);
+            future.complete(null);
         } catch (Throwable e) {
-            typedCompletionSignal.completeExceptionally(e);
+            future.completeExceptionally(e);
         }
     }
 
@@ -349,10 +387,18 @@ public final class ImeTrackerService extends IImeTracker.Stub {
      */
     @GuardedBy("mLock")
     private void complete(long id, @NonNull History.Entry entry) {
-        entry.mDuration = entry.mFinishTime - entry.mStartTime;
+        entry.mDuration = entry.mFinishTimestampMs - entry.mStartTimestampMs;
         mHandler.removeCallbacksAndMessages(entry /* token */);
         mHistory.complete(id, entry);
         mMetricsRecorder.record(entry);
+        if (!mPendingRequestsListeners.isEmpty() && mHistory.mActiveEntries.isEmpty()) {
+            for (int i = 0; i < mPendingRequestsListeners.size(); i++) {
+                final var listener = mPendingRequestsListeners.get(i);
+                listener.complete(null);
+                mHandler.removeCallbacksAndMessages(listener);
+            }
+            mPendingRequestsListeners.clear();
+        }
     }
 
     /**
@@ -384,20 +430,26 @@ public final class ImeTrackerService extends IImeTracker.Stub {
     static final class History {
 
         /** The maximum number of completed entries to store in {@link #mCompletedEntries}. */
-        private static final int CAPACITY = 100;
+        private static final int COMPLETED_CAPACITY = 200;
+
+        /**
+         * The maximum number of active entries to track in {@link #mActiveEntries} simultaneously.
+         */
+        @VisibleForTesting
+        static final int ACTIVE_CAPACITY = 1000;
 
         /**
          * Circular buffer of completed requests, mapped by their unique ID. The buffer has a fixed
-         * capacity ({@link #CAPACITY}), with older entries overwritten when the capacity
+         * capacity ({@link #COMPLETED_CAPACITY}), with older entries overwritten when the capacity
          * is reached.
          */
         @GuardedBy("mLock")
         private final LinkedHashMap<Long, History.Entry> mCompletedEntries =
-                new LinkedHashMap<>(CAPACITY) {
+                new LinkedHashMap<>(COMPLETED_CAPACITY) {
 
                     @Override
                     protected boolean removeEldestEntry(Map.Entry<Long, History.Entry> eldest) {
-                        return size() > CAPACITY;
+                        return size() > COMPLETED_CAPACITY;
                     }
                 };
 
@@ -460,6 +512,12 @@ public final class ImeTrackerService extends IImeTracker.Stub {
             return mCompletedEntries.containsKey(id);
         }
 
+        /** Checks whether the collection of active entries is full. */
+        @GuardedBy("mLock")
+        boolean isActiveFull() {
+            return mActiveEntries.size() >= ACTIVE_CAPACITY;
+        }
+
         /**
          * Dump the internal state to the history to the given print writer.
          *
@@ -505,23 +563,28 @@ public final class ImeTrackerService extends IImeTracker.Stub {
              */
             private boolean mFinished;
 
-            /** Time in milliseconds when the request was started. */
-            @DurationMillisLong
-            private long mStartTime;
+            /** Wall time in milliseconds when the request was started. */
+            @CurrentTimeMillisLong
+            private long mStartWallTimeMs;
 
-            /** Time in milliseconds when the request was finished. */
-            @DurationMillisLong
-            private long mFinishTime;
+            /** Time since boot in milliseconds when the request was started. */
+            @ElapsedRealtimeLong
+            private long mStartTimestampMs;
+
+            /** Time since boot in milliseconds when the request was finished. */
+            @ElapsedRealtimeLong
+            private long mFinishTimestampMs;
 
             /** Duration in milliseconds of the request from start to finish. */
+            @DurationMillisLong
             private long mDuration;
 
             /**
              * Clock time in milliseconds when the last {@link #onProgress} call was received. Used
              * in analyzing timed out requests.
              */
-            @DurationMillisLong
-            private long mLastProgressTime;
+            @CurrentTimeMillisLong
+            private long mLastProgressWallTimeMs;
 
             /**
              * Logging tag, of the shape "component:random_hexadecimal".
@@ -558,6 +621,13 @@ public final class ImeTrackerService extends IImeTracker.Stub {
             /** Whether this request was created directly from user interaction. */
             boolean mFromUser;
 
+            /** The ID of the user that started the request. */
+            @UserIdInt
+            int mUserId;
+
+            /** The ID of the display where the IME would show. */
+            int mDisplayId;
+
             /**
              * Name of the window that created the request.
              *
@@ -568,7 +638,7 @@ public final class ImeTrackerService extends IImeTracker.Stub {
 
             Entry() {
                 mSequenceNumber = sSequenceNumber.getAndIncrement();
-                mLastProgressTime = System.currentTimeMillis();
+                mLastProgressWallTimeMs = System.currentTimeMillis();
                 mTag = "not set";
                 mUid = -1;
                 mType = ImeTracker.TYPE_NOT_SET;
@@ -577,32 +647,44 @@ public final class ImeTrackerService extends IImeTracker.Stub {
                 mReason = SoftInputShowHideReason.NOT_SET;
                 mPhase = ImeTracker.PHASE_NOT_SET;
                 mFromUser = false;
+                mUserId = UserHandle.USER_NULL;
+                mDisplayId = Display.INVALID_DISPLAY;
                 mRequestWindowName = "not set";
             }
 
             /**
              * Records the starting data of the entry.
              *
-             * @param tag       the logging tag.
-             * @param uid       the uid of the client that started the request.
-             * @param type      the type of the request.
-             * @param origin    the origin of the request.
-             * @param reason    the reason for starting the request.
-             * @param fromUser  whether this request was created directly from user interaction.
-             * @param startTime the time in milliseconds when the request was started.
+             * @param tag              the logging tag.
+             * @param uid              the uid of the client that started the request.
+             * @param type             the type of the request.
+             * @param origin           the origin of the request.
+             * @param reason           the reason for starting the request.
+             * @param fromUser         whether this request was created directly from user
+             *                         interaction.
+             * @param userId           the ID of the user that started the request.
+             * @param displayId        the ID of the display where the IME would show.
+             * @param startWallTimeMs  the wall time in milliseconds when the request was started.
+             * @param startTimestampMs the time since boot in milliseconds when the request was
+             *                         started.
              */
             @GuardedBy("mLock")
             void onStart(@NonNull String tag, int uid, @ImeTracker.Type int type,
                     @ImeTracker.Origin int origin, @SoftInputShowHideReason int reason,
-                    boolean fromUser, long startTime) {
+                    boolean fromUser, @UserIdInt int userId, int displayId,
+                    @CurrentTimeMillisLong long startWallTimeMs,
+                    @ElapsedRealtimeLong long startTimestampMs) {
                 mTag = tag;
                 mUid = uid;
                 mType = type;
                 mOrigin = origin;
                 mReason = reason;
                 mFromUser = fromUser;
-                mStartTime = startTime;
+                mStartWallTimeMs = startWallTimeMs;
+                mStartTimestampMs = startTimestampMs;
                 mStarted = true;
+                mUserId = userId;
+                mDisplayId = displayId;
             }
 
             /**
@@ -613,7 +695,7 @@ public final class ImeTrackerService extends IImeTracker.Stub {
             @GuardedBy("mLock")
             void onProgress(@ImeTracker.Phase int phase) {
                 mPhase = phase;
-                mLastProgressTime = System.currentTimeMillis();
+                mLastProgressWallTimeMs = System.currentTimeMillis();
             }
 
             /**
@@ -629,7 +711,7 @@ public final class ImeTrackerService extends IImeTracker.Stub {
                     mPhase = phase;
                 }
                 mStatus = status;
-                mFinishTime = System.currentTimeMillis();
+                mFinishTimestampMs = SystemClock.elapsedRealtime();
                 mFinished = true;
             }
 
@@ -649,22 +731,28 @@ public final class ImeTrackerService extends IImeTracker.Stub {
                 pw.print(" - " + mTag);
                 pw.println(" (" + mDuration + "ms):");
 
-                pw.print(prefix);
-                pw.print("  startTime=" + formatter.format(Instant.ofEpochMilli(mStartTime)));
+                final String innerPrefix = prefix + "  ";
+                pw.print(innerPrefix);
+                pw.print("startTime=" + formatter.format(Instant.ofEpochMilli(mStartWallTimeMs)));
+                pw.print(" (timestamp=" + mStartTimestampMs + ")");
                 pw.println(" " + ImeTracker.Debug.originToString(mOrigin));
 
-                pw.print(prefix);
-                pw.print("  reason=" + InputMethodDebug.softInputDisplayReasonToString(mReason));
+                pw.print(innerPrefix);
+                pw.print("reason=" + InputMethodDebug.softInputDisplayReasonToString(mReason));
                 pw.print(" " + ImeTracker.Debug.phaseToString(mPhase));
 
                 if (mStatus == ImeTracker.STATUS_TIMEOUT) {
                     pw.print(" lastProgressTime="
-                            + formatter.format(Instant.ofEpochMilli(mLastProgressTime)));
+                            + formatter.format(Instant.ofEpochMilli(mLastProgressWallTimeMs)));
                 }
                 pw.println();
 
-                pw.print(prefix);
-                pw.println("  requestWindowName=" + mRequestWindowName);
+                pw.print(innerPrefix);
+                pw.print("userId=" + mUserId);
+                pw.println(" displayId=" + mDisplayId);
+
+                pw.print(innerPrefix);
+                pw.println("requestWindowName=" + mRequestWindowName);
             }
 
             @Override
@@ -680,11 +768,14 @@ public final class ImeTrackerService extends IImeTracker.Stub {
                         + ", mPhase: " + ImeTracker.Debug.phaseToString(mPhase)
                         + ", mFromUser: " + mFromUser
                         + ", mRequestWindowName: " + mRequestWindowName
-                        + ", mStartTime: " + mStartTime
-                        + ", mFinishTime: " + mFinishTime
+                        + ", mStartWallTime: " + mStartWallTimeMs
+                        + ", mStartTimestamp: " + mStartTimestampMs
+                        + ", mFinishTimestamp: " + mFinishTimestampMs
                         + ", mDuration: " + mDuration
                         + ", mStarted: " + mStarted
                         + ", mFinished: " + mFinished
+                        + ", mUserId: " + mUserId
+                        + ", mDisplayId: " + mDisplayId
                         + "}";
             }
         }

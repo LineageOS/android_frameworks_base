@@ -19,7 +19,7 @@
 #include <SkAndroidFrameworkUtils.h>
 #include <SkBlendMode.h>
 #include <SkColorFilter.h>
-#include <SkGradientShader.h>
+#include <SkGradient.h>
 #include <SkHighContrastFilter.h>
 #include <SkPaint.h>
 #include <SkShader.h>
@@ -115,9 +115,11 @@ static void applyColorTransform(ColorTransform transform, SkPaint& paint) {
             for (int i = 0; i < info.fColorCount; i++) {
                 info.fColors[i] = transformColor(transform, info.fColors[i]);
             }
-            paint.setShader(SkGradientShader::MakeLinear(
-                    info.fPoints, info.fColors, nullptr, info.fColorOffsets, info.fColorCount,
-                    info.fTileMode, info.fGradientFlags, nullptr));
+            const SkGradient grad({{info.fColors, info.fColorCount},
+                                   {info.fColorOffsets, info.fColorOffsets ? info.fColorCount : 0},
+                                   info.fTileMode},
+                                  SkGradient::Interpolation::FromFlags(info.fGradientFlags));
+            paint.setShader(SkShaders::LinearGradient(info.fPoints, grad));
         }
     }
 
@@ -163,9 +165,10 @@ bool transformPaint(ColorTransform transform, SkPaint* paint) {
 bool transformPaint(ColorTransform transform, SkPaint* paint, BitmapPalette palette) {
     bool shouldInvert = false;
     if (transform == ColorTransform::Invert) {
-        if (palette != BitmapPalette::Barcode && palette != BitmapPalette::Colorful) {
-            // When the transform is Invert we invert any image that is not deemed "colorful"
-            // or a barcode, regardless of calculated image brightness.
+        if (palette != BitmapPalette::GrayScale && palette != BitmapPalette::Barcode &&
+            palette != BitmapPalette::Colorful) {
+            // When the transform is Invert we invert any image that is not deemed "colorful",
+            // "gray-scale" or a barcode, regardless of calculated image brightness.
             shouldInvert = true;
         }
     }

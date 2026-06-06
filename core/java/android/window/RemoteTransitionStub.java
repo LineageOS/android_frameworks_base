@@ -16,15 +16,15 @@
 
 package android.window;
 
+import android.annotation.Hide;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.view.SurfaceControl;
 
 /**
  * Utility base implementation of {@link IRemoteTransition} that users can extend to avoid stubbing.
- *
- * @hide
  */
+@Hide
 public abstract class RemoteTransitionStub extends IRemoteTransition.Stub {
     @Override
     public void mergeAnimation(IBinder transition, TransitionInfo info,

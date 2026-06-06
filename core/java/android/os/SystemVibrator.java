@@ -17,11 +17,13 @@
 package android.os;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.hardware.vibrator.IVibratorManager;
+import android.os.vibrator.HapticGeneratorSession;
 import android.os.vibrator.VendorVibrationSession;
 import android.os.vibrator.VibratorInfoFactory;
 import android.util.ArrayMap;
@@ -37,9 +39,8 @@ import java.util.concurrent.Executor;
 
 /**
  * Vibrator implementation that controls the main system vibrator.
- *
- * @hide
  */
+@Hide
 public class SystemVibrator extends Vibrator {
     private static final String TAG = "Vibrator";
 
@@ -285,6 +286,30 @@ public class SystemVibrator extends Vibrator {
                 executor, callback);
     }
 
+    @Override
+    public void startHapticGeneratorSession(
+            @NonNull HapticGeneratorSession.Config config,
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<HapticGeneratorSession, Exception> callback) {
+        if (mVibratorManager == null) {
+            Log.w(TAG, "Failed to start haptic generator session; no vibrator manager.");
+            executor.execute(() -> callback.onError(new IllegalStateException()));
+            return;
+        }
+        int[] vibratorIds = getVibratorIds();
+        if (vibratorIds == null || vibratorIds.length == 0) {
+            Log.w(TAG, "Failed to start haptic generator session; error retrieving vibrator ids.");
+            executor.execute(() -> callback.onError(new IllegalStateException()));
+            return;
+        }
+        mVibratorManager.startHapticGeneratorSession(vibratorIds[0], config, executor, callback);
+    }
+
+    @Override
+    public boolean isHapticGeneratorSupported() {
+        return mVibratorManager.hasCapabilities(IVibratorManager.CAP_HAPTIC_GENERATOR);
+    }
+
     @Nullable
     private int[] getVibratorIds() {
         synchronized (mLock) {
@@ -343,9 +368,8 @@ public class SystemVibrator extends Vibrator {
      *
      * <p>This registers a listener to all vibrators to merge the callbacks into a single state
      * that is set to true if any individual vibrator is also true, and false otherwise.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public static class MultiVibratorStateListener {
         private final Object mLock = new Object();

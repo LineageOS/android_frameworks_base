@@ -16,15 +16,15 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.os.Parcel;
 
 /**
  * Configurations to create a virtual touch-based device.
- *
- * @hide
  */
+@Hide
 abstract class VirtualTouchDeviceConfig extends VirtualInputDeviceConfig {
 
     /** The touch device width. */

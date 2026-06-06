@@ -17,8 +17,7 @@
 //
 // Definitions of resource data structures.
 //
-#ifndef _LIBS_UTILS_RESOURCE_TYPES_H
-#define _LIBS_UTILS_RESOURCE_TYPES_H
+#pragma once
 
 #include <android-base/expected.h>
 #include <android-base/unique_fd.h>
@@ -878,6 +877,7 @@ static inline bool operator==(const android::ResXMLParser::ResXMLPosition& lhs,
   return lhs.curNode == rhs.curNode;
 }
 
+class Asset;
 class DynamicRefTable;
 
 /**
@@ -896,20 +896,36 @@ public:
     ~ResXMLTree();
 
     status_t setTo(const void* data, size_t size, bool copyData=false);
+    status_t setTo(std::unique_ptr<uint8_t[]> data, size_t size);
+    status_t setTo(base::MappedFile&& mapping);
 
     status_t getError() const;
 
     void uninit();
 
+    template <class... Args>
+    static std::unique_ptr<ResXMLTree> fromAsset(std::unique_ptr<Asset>&& asset, Args&&... args) {
+      return fromAsset(std::move(asset), std::make_unique<ResXMLTree>(std::forward<Args>(args)...));
+    }
+
 private:
     friend class ResXMLParser;
+
+    static std::unique_ptr<ResXMLTree> fromAsset(std::unique_ptr<Asset>&& asset,
+                                                 std::unique_ptr<ResXMLTree> tree);
+
+    status_t preInit(const void* data, size_t size);
+    status_t init(const void* data, size_t size);
 
     status_t validateNode(const ResXMLTree_node* node) const;
 
     std::shared_ptr<const DynamicRefTable> mDynamicRefTable;
 
+    // In case when we took over or copied the passed in buffer, there could be one of these:
+    std::optional<base::MappedFile> mMapping;
+    std::unique_ptr<uint8_t[]>  mMovedInData;
+
     status_t                    mError;
-    void*                       mOwnedData;
     const ResXMLTree_header*    mHeader;
     size_t                      mSize;
     const uint8_t*              mDataEnd;
@@ -1022,7 +1038,7 @@ struct ResTable_config
             //   codes ('fr', 'en' etc. etc.). The high bit for both bytes is
             //   zero.
             //
-            // - A single 16 bit little endian packed value representing an
+            // - A single 16 bit big-endian packed value representing an
             //   ISO-639-2 3 letter language code. This will be of the form:
             //
             //   {1, t, t, t, t, t, s, s, s, s, s, f, f, f, f, f}
@@ -1035,7 +1051,7 @@ struct ResTable_config
             // For backwards compatibility, languages that have unambiguous
             // two letter codes are represented in that format.
             //
-            // The layout is always bigendian irrespective of the runtime
+            // The layout is always big-endian irrespective of the runtime
             // architecture.
             char language[2];
             
@@ -1049,7 +1065,7 @@ struct ResTable_config
             //   in the same manner as the language codes, though we should need
             //   only 10 bits to represent them, instead of the 15.
             //
-            // The layout is always bigendian irrespective of the runtime
+            // The layout is always big-endian irrespective of the runtime
             // architecture.
             char country[2];
         };
@@ -1648,33 +1664,35 @@ struct ResTable_map_entry;
  */
 union ResTable_entry
 {
-    enum {
-        // If set, this is a complex entry, holding a set of name/value
-        // mappings.  It is followed by an array of ResTable_map structures.
-        FLAG_COMPLEX = 0x0001,
-        // If set, this resource has been declared public, so libraries
-        // are allowed to reference it.
-        FLAG_PUBLIC = 0x0002,
-        // If set, this is a weak resource and may be overriden by strong
-        // resources of the same name/type. This is only useful during
-        // linking with other resource tables.
-        FLAG_WEAK = 0x0004,
-        // If set, this is a compact entry with data type and value directly
-        // encoded in the this entry, see ResTable_entry::compact
-        FLAG_COMPACT = 0x0008,
-        // If set, this entry relies on read write android feature flags
-        FLAG_USES_FEATURE_FLAGS = 0x0010,
-    };
+  enum {
+    // If set, this is a complex entry, holding a set of name/value
+    // mappings.  It is followed by an array of ResTable_map structures.
+    FLAG_COMPLEX = 0x0001,
+    // If set, this resource has been declared public, so libraries
+    // are allowed to reference it.
+    FLAG_PUBLIC = 0x0002,
+    // If set, this is a weak resource and may be overridden by strong
+    // resources of the same name/type. This is only useful during
+    // linking with other resource tables.
+    FLAG_WEAK = 0x0004,
+    // If set, this is a compact entry with data type and value directly
+    // encoded in the this entry, see ResTable_entry::compact
+    FLAG_COMPACT = 0x0008,
+    // If set, this entry relies on read write android feature flags
+    FLAG_USES_FEATURE_FLAGS = 0x0010,
+    // If set, this complex entry contains elements behind read/write feature flags.
+    FLAG_CHILDREN_USE_FEATURE_FLAGS = 0x0020,
+  };
 
-    struct Full {
-        // Number of bytes in this structure.
-        uint16_t size;
+  struct Full {
+    // Number of bytes in this structure.
+    uint16_t size;
 
-        uint16_t flags;
+    uint16_t flags;
 
-        // Reference into ResTable_package::keyStrings identifying this entry.
-        struct ResStringPool_ref key;
-    } full;
+    // Reference into ResTable_package::keyStrings identifying this entry.
+    struct ResStringPool_ref key;
+  } full;
 
     /* A compact entry is indicated by FLAG_COMPACT, with flags at the same
      * offset as a normal entry. This is only for simple data values where
@@ -1694,6 +1712,9 @@ union ResTable_entry
     bool is_compact() const { return flags() & FLAG_COMPACT; }
     bool is_complex() const { return flags() & FLAG_COMPLEX; }
     bool uses_feature_flags() const { return flags() & FLAG_USES_FEATURE_FLAGS; }
+    bool children_use_feature_flags() const {
+      return flags() & FLAG_CHILDREN_USE_FEATURE_FLAGS;
+    }
 
     size_t size() const {
         return is_compact() ? sizeof(ResTable_entry) : dtohs(this->full.size);
@@ -1741,19 +1762,6 @@ union ResTable_entry
 static_assert(sizeof(ResTable_entry) == sizeof(ResTable_entry::Full));
 static_assert(sizeof(ResTable_entry) == sizeof(ResTable_entry::Compact));
 static_assert(offsetof(ResTable_entry, full.flags) == offsetof(ResTable_entry, compact.flags));
-
-/**
- * Extended form of a ResTable_entry for map entries, defining a parent map
- * resource from which to inherit values.
- */
-struct ResTable_map_entry : public ResTable_entry::Full
-{
-    // Resource identifier of the parent mapping, or 0 if there is none.
-    // This is always treated as a TYPE_DYNAMIC_REFERENCE.
-    ResTable_ref parent;
-    // Number of name/value pairs that follow for FLAG_COMPLEX.
-    uint32_t count;
-};
 
 /**
  * A single name/value mapping that is part of a complex resource
@@ -1842,6 +1850,67 @@ struct ResTable_map
     
     // This mapping's value.
     Res_value value;
+};
+
+/**
+ * We use packed here to save 2 bytes per struct. This is important because these
+ * represent every element that belongs to a style/array that has flagged
+ * elements, not just those that are flagged. Additionally this will be used by system apps that
+ * are installed on every device, saving lots of space in aggregate.
+ */
+struct __attribute__((packed)) ResTable_flagged_map {
+  ResTable_map map;
+
+  // Alternative representation for clarity:
+  // struct {
+  //   uint16_t string_index : 15;
+  //   uint16_t negated : 1;
+  // } flag_info;
+  uint16_t flag_info;
+
+  enum : uint32_t { NO_FLAG = 0xffffffffu };
+
+  // Unpacks the flag name stringpool index from flag_info.
+  // Returns NO_FLAG if there is no flag associated with this entry.
+  inline uint32_t flag_name_index() const {
+    uint16_t info = dtohs(flag_info);
+    return info == 0xffffu ? NO_FLAG : (info >> 1);
+  }
+
+  // Unpacks the flag negated boolean from flag_info
+  inline bool flag_negated() const {
+    uint16_t info = dtohs(flag_info);
+    return info == 0xffffu ? false : ((info & 1) != 0);
+  }
+
+  // Checks if this entry has a valid flag associated with it
+  inline bool has_flag() const {
+    return dtohs(flag_info) != 0xffffu;
+  }
+
+  // Packs the flag stringpool index and negated boolean into a 16-bit flag_info value
+  inline static uint16_t pack_flag_info(uint32_t index, bool negated) {
+    if (index == NO_FLAG) {
+      return htods(0xffffu);
+    }
+    return htods((static_cast<uint16_t>(index) << 1) | negated);
+  }
+};
+
+/**
+ * Extended form of a ResTable_entry for map entries, defining a parent map
+ * resource from which to inherit values.
+ */
+struct ResTable_map_entry : public ResTable_entry::Full {
+  // Resource identifier of the parent mapping, or 0 if there is none.
+  // This is always treated as a TYPE_DYNAMIC_REFERENCE.
+  ResTable_ref parent;
+  // Number of name/value pairs that follow for FLAG_COMPLEX.
+  uint32_t count;
+
+  inline bool children_use_feature_flags() const {
+    return (dtohs(flags) & ResTable_entry::FLAG_CHILDREN_USE_FEATURE_FLAGS) != 0;
+  }
 };
 
 /**
@@ -2482,5 +2551,3 @@ private:
 };
 
 }   // namespace android
-
-#endif // _LIBS_UTILS_RESOURCE_TYPES_H

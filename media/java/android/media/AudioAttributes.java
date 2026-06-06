@@ -19,6 +19,7 @@ package android.media;
 import static android.media.audio.Flags.FLAG_SPEAKER_CLEANUP_USAGE;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.RequiresPermission;
@@ -32,6 +33,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.text.TextUtils;
 import android.util.IntArray;
 import android.util.Log;
@@ -82,6 +84,7 @@ import java.util.Set;
  * <code>AudioAttributes</code> instance is built through its builder,
  * {@link AudioAttributes.Builder}.
  */
+@RavenwoodKeepWholeClass
 public final class AudioAttributes implements Parcelable {
     private final static String TAG = "AudioAttributes";
 
@@ -110,7 +113,6 @@ public final class AudioAttributes implements Parcelable {
      */
     public final static int CONTENT_TYPE_SONIFICATION = 4;
     /**
-     * @hide
      * Content type value to use when the content type is ultrasound.
      */
     @SystemApi
@@ -200,19 +202,20 @@ public final class AudioAttributes implements Parcelable {
      * Usage value to use when the usage is for game audio.
      */
     public final static int USAGE_GAME = 14;
+
     /**
-     * @hide
      * Usage value to use when feeding audio to the platform and replacing "traditional" audio
      * source, such as audio capture devices.
      */
+    @Hide
     public final static int USAGE_VIRTUAL_SOURCE = 15;
     /**
      * Usage value to use for audio responses to user queries, audio instructions or help
      * utterances.
      */
     public final static int USAGE_ASSISTANT = 16;
+
     /**
-     * @hide
      * Usage value to use for assistant voice interaction with remote caller on Cell and VoIP calls.
      */
     @SystemApi
@@ -225,28 +228,27 @@ public final class AudioAttributes implements Parcelable {
     private static final int SYSTEM_USAGE_OFFSET = 1000;
 
     /**
-     * @hide
      * Usage value to use when the usage is an emergency.
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
     public static final int USAGE_EMERGENCY = SYSTEM_USAGE_OFFSET;
+
     /**
-     * @hide
      * Usage value to use when the usage is a safety sound.
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
     public static final int USAGE_SAFETY = SYSTEM_USAGE_OFFSET + 1;
+
     /**
-     * @hide
      * Usage value to use when the usage is a vehicle status.
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.MODIFY_AUDIO_ROUTING)
     public static final int USAGE_VEHICLE_STATUS = SYSTEM_USAGE_OFFSET + 2;
+
     /**
-     * @hide
      * Usage value to use when the usage is an announcement.
      */
     @SystemApi
@@ -254,7 +256,6 @@ public final class AudioAttributes implements Parcelable {
     public static final int USAGE_ANNOUNCEMENT = SYSTEM_USAGE_OFFSET + 3;
 
     /**
-     * @hide
      * Usage value to use when a system application plays a signal intended to clean up the
      * speaker transducers and free them of deposits of dust or water.
      */
@@ -271,55 +272,60 @@ public final class AudioAttributes implements Parcelable {
      */
 
     /**
-     * @hide
      * Denotes a usage for notifications that do not expect immediate intervention from the user,
      * will be muted when the Zen mode disables notifications
      * @see #SUPPRESSIBLE_USAGES
      */
+    @Hide
     public final static int SUPPRESSIBLE_NOTIFICATION = 1;
+
     /**
-     * @hide
      * Denotes a usage for notifications that do expect immediate intervention from the user,
      * will be muted when the Zen mode disables calls
      * @see #SUPPRESSIBLE_USAGES
      */
+    @Hide
     public final static int SUPPRESSIBLE_CALL = 2;
+
     /**
-     * @hide
      * Denotes a usage that is never going to be muted, even in Total Silence.
      * @see #SUPPRESSIBLE_USAGES
      */
+    @Hide
     public final static int SUPPRESSIBLE_NEVER = 3;
+
     /**
-     * @hide
      * Denotes a usage for alarms,
      * will be muted when the Zen mode priority doesn't allow alarms or in Alarms Only Mode
      * @see #SUPPRESSIBLE_USAGES
      */
+    @Hide
     public final static int SUPPRESSIBLE_ALARM = 4;
+
     /**
-     * @hide
      * Denotes a usage for media, game, assistant, and navigation
      * will be muted when the Zen priority mode doesn't allow media
      * @see #SUPPRESSIBLE_USAGES
      */
+    @Hide
     public final static int SUPPRESSIBLE_MEDIA = 5;
+
     /**
-     * @hide
      * Denotes a usage for sounds not caught in SUPPRESSIBLE_NOTIFICATION,
      * SUPPRESSIBLE_CALL,SUPPRESSIBLE_NEVER, SUPPRESSIBLE_ALARM or SUPPRESSIBLE_MEDIA.
      * This includes sonification sounds.
      * These will be muted when the Zen priority mode doesn't allow system sounds
      * @see #SUPPRESSIBLE_USAGES
      */
+    @Hide
     public final static int SUPPRESSIBLE_SYSTEM = 6;
 
     /**
-     * @hide
      * Array of all usage types for calls and notifications to assign the suppression behavior,
      * used by the Zen mode restrictions.
-     * @see com.android.server.notification.ZenModeHelper
+     * @see ZenModeHelper
      */
+    @Hide
     public static final SparseIntArray SUPPRESSIBLE_USAGES;
 
     static {
@@ -339,15 +345,15 @@ public final class AudioAttributes implements Parcelable {
         SUPPRESSIBLE_USAGES.put(USAGE_GAME,                              SUPPRESSIBLE_MEDIA);
         SUPPRESSIBLE_USAGES.put(USAGE_ASSISTANT,                         SUPPRESSIBLE_MEDIA);
         SUPPRESSIBLE_USAGES.put(USAGE_CALL_ASSISTANT,                    SUPPRESSIBLE_NEVER);
-        /** default volume assignment is STREAM_MUSIC, handle unknown usage as media */
+        /* default volume assignment is STREAM_MUSIC, handle unknown usage as media */
         SUPPRESSIBLE_USAGES.put(USAGE_UNKNOWN,                           SUPPRESSIBLE_MEDIA);
         SUPPRESSIBLE_USAGES.put(USAGE_ASSISTANCE_SONIFICATION,           SUPPRESSIBLE_SYSTEM);
     }
 
     /**
-     * @hide
      * Array of all usage types exposed in the SDK that applications can use.
      */
+    @Hide
     public static final IntArray SDK_USAGES = IntArray.wrap(new int[] {
             USAGE_UNKNOWN,
             USAGE_MEDIA,
@@ -367,17 +373,12 @@ public final class AudioAttributes implements Parcelable {
             USAGE_ASSISTANT,
     });
 
-    /**
-     * @hide
-     */
     @TestApi
     public static int[] getSdkUsages() {
         return SDK_USAGES.toArray();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static int getSuppressibleUsage(@AttributeSdkUsage int usage) {
         return SUPPRESSIBLE_USAGES.get(usage);
     }
@@ -390,22 +391,24 @@ public final class AudioAttributes implements Parcelable {
      * countries, such as for camera shutter sound, and not for routing behaviors.
      */
     public final static int FLAG_AUDIBILITY_ENFORCED = 0x1 << 0;
+
     /**
-     * @hide
      * Flag defining a behavior where the playback of the sound is ensured without
      * degradation only when going to a secure sink.
      */
+    @Hide
     // FIXME not guaranteed yet
     // TODO  add in FLAG_ALL_PUBLIC when supported and in public API
     public final static int FLAG_SECURE = 0x1 << 1;
+
     /**
-     * @hide
      * Flag to enable when the stream is associated with SCO usage.
      * Internal use only for dealing with legacy STREAM_BLUETOOTH_SCO
      */
+    @Hide
     public final static int FLAG_SCO = 0x1 << 2;
+
     /**
-     * @hide
      * Flag defining a behavior where the system ensures that the playback of the sound will
      * be compatible with its use as a broadcast for surrounding people and/or devices.
      * Ensures audibility with no or minimal post-processing applied.
@@ -419,7 +422,6 @@ public final class AudioAttributes implements Parcelable {
     public final static int FLAG_HW_AV_SYNC = 0x1 << 4;
 
     /**
-     * @hide
      * Flag requesting capture from the source used for hardware hotword detection.
      * To be used with capture preset MediaRecorder.AudioSource.HOTWORD or
      * MediaRecorder.AudioSource.VOICE_RECOGNITION.
@@ -428,14 +430,12 @@ public final class AudioAttributes implements Parcelable {
     public final static int FLAG_HW_HOTWORD = 0x1 << 5;
 
     /**
-     * @hide
      * Flag requesting audible playback even under limited interruptions.
      */
     @SystemApi
     public final static int FLAG_BYPASS_INTERRUPTION_POLICY = 0x1 << 6;
 
     /**
-     * @hide
      * Flag requesting audible playback even when the underlying stream is muted.
      */
     @SystemApi
@@ -463,7 +463,6 @@ public final class AudioAttributes implements Parcelable {
     public final static int FLAG_LOW_LATENCY = 0x1 << 8;
 
     /**
-     * @hide
      * Flag requesting a deep buffer path when creating an {@code AudioTrack}.
      *
      * A deep buffer path, if available, may consume less power and is
@@ -471,53 +470,54 @@ public final class AudioAttributes implements Parcelable {
      * Use {@link AudioTrack.Builder#setPerformanceMode(int)} with
      * {@link AudioTrack#PERFORMANCE_MODE_POWER_SAVING} to enable.
      */
+    @Hide
     public final static int FLAG_DEEP_BUFFER = 0x1 << 9;
 
     /**
-     * @hide
      * Flag specifying that the audio shall not be captured by third-party apps
      * with a MediaProjection.
      */
+    @Hide
     public static final int FLAG_NO_MEDIA_PROJECTION = 0x1 << 10;
 
     /**
-     * @hide
      * Flag indicating force muting haptic channels.
      */
+    @Hide
     public static final int FLAG_MUTE_HAPTIC = 0x1 << 11;
 
     /**
-     * @hide
      * Flag specifying that the audio shall not be captured by any apps, not even system apps.
      */
+    @Hide
     public static final int FLAG_NO_SYSTEM_CAPTURE = 0x1 << 12;
 
     /**
-     * @hide
      * Flag requesting private audio capture. When set in audio attributes passed to an
      * AudioRecord, this prevents a privileged Assistant from capturing audio while this
      * AudioRecord is active.
      */
+    @Hide
     public static final int FLAG_CAPTURE_PRIVATE = 0x1 << 13;
 
     /**
-     * @hide
      * Flag indicating the audio content has been processed to provide a virtual multichannel
      * audio experience
      */
+    @Hide
     public static final int FLAG_CONTENT_SPATIALIZED = 0x1 << 14;
 
     /**
-     * @hide
      * Flag indicating the audio content is to never be spatialized
      */
+    @Hide
     public static final int FLAG_NEVER_SPATIALIZE = 0x1 << 15;
 
     /**
-     * @hide
      * Flag indicating the audio is part of a call redirection.
      * Valid for playback and capture.
      */
+    @Hide
     public static final int FLAG_CALL_REDIRECTION = 0x1 << 16;
 
     // Note that even though FLAG_MUTE_HAPTIC is stored as a flag bit, it is not here since
@@ -570,7 +570,7 @@ public final class AudioAttributes implements Parcelable {
      */
     public static final int ALLOW_CAPTURE_BY_NONE = 3;
 
-    /** @hide */
+    @Hide
     @IntDef({
         ALLOW_CAPTURE_BY_ALL,
         ALLOW_CAPTURE_BY_SYSTEM,
@@ -626,7 +626,6 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the system usage.
      * @return one of the values that can be set in {@link Builder#setUsage(int)} or
      * {@link Builder#setSystemUsage(int)}
@@ -637,7 +636,6 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the capture preset.
      * @return one of the values that can be set in {@link Builder#setCapturePreset(int)} or a
      *    negative value if none has been set.
@@ -657,7 +655,6 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Return all the flags, even the non-public ones.
      * Internal use only
      * @return a combined mask of all flags
@@ -668,7 +665,6 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the Bundle of data.
      * @return a copy of the Bundle for this instance, may be null.
      */
@@ -682,10 +678,10 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Return the set of tags.
      * @return a read-only set of all tags stored as strings.
      */
+    @Hide
     public Set<String> getTags() {
         return Collections.unmodifiableSet(mTags);
     }
@@ -709,7 +705,6 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Returns the test identifier value set with {@link Builder#setTestId(long)}.
      * @return the test ID value, or {@link #VALUE_TEST_ID_NONE} is none found
      */
@@ -723,7 +718,7 @@ public final class AudioAttributes implements Parcelable {
     }
 
 
-    /** @hide */
+    @Hide
     @IntDef(flag = false, value = {
             SPATIALIZATION_BEHAVIOR_AUTO,
             SPATIALIZATION_BEHAVIOR_NEVER,
@@ -773,10 +768,10 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Indicates if the audio is used for call redirection
      * @return true if used for call redirection, false otherwise.
      */
+    @Hide
     public boolean isForCallRedirection() {
         return (mFlags & FLAG_CALL_REDIRECTION) == FLAG_CALL_REDIRECTION;
     }
@@ -957,7 +952,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Sets the attribute describing what is the intended use of the audio signal for categories
          * of sounds restricted to the system, such as vehicle status or emergency.
          *
@@ -1005,7 +999,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Sets the attribute describing the content type of the audio signal, such as speech,
          * , music or ultrasound.
          * @param contentType the content type values.
@@ -1039,7 +1032,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Request for capture in hotword mode.
          *
          * Requests an audio path optimized for Hotword detection use cases from
@@ -1115,18 +1107,17 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Replaces flags.
          * @param flags any combination of {@link AudioAttributes#FLAG_ALL}.
          * @return the same Builder instance.
          */
+        @Hide
         public Builder replaceFlags(int flags) {
             mFlags = flags & AudioAttributes.FLAG_ALL;
             return this;
         }
 
         /**
-         * @hide
          * Adds a Bundle of data
          * @param bundle a non-null Bundle
          * @return the same builder instance
@@ -1145,11 +1136,11 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Add a custom tag stored as a string
          * @param tag
          * @return the same Builder instance.
          */
+        @Hide
         @UnsupportedAppUsage
         public Builder addTag(String tag) {
             mTags.add(tag);
@@ -1157,11 +1148,11 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Replace all custom tags
          * @param tags
          * @return the same Builder instance.
          */
+        @Hide
         public Builder replaceTags(HashSet<String> tags) {
             mTags = (HashSet<String>) tags.clone();
             return this;
@@ -1192,11 +1183,11 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * For internal framework use only, enables building from hidden stream types.
          * @param streamType
          * @return the same Builder instance.
          */
+        @Hide
         @UnsupportedAppUsage
         public Builder setInternalLegacyStreamType(int streamType) {
             mContentType = CONTENT_TYPE_UNKNOWN;
@@ -1266,7 +1257,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Sets the capture preset.
          * Use this audio attributes configuration method when building an {@link AudioRecord}
          * instance with {@link AudioRecord#AudioRecord(AudioAttributes, AudioFormat, int)}.
@@ -1297,7 +1287,6 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Same as {@link #setCapturePreset(int)} but authorizes the use of HOTWORD,
          * REMOTE_SUBMIX, RADIO_TUNER, VOICE_DOWNLINK, VOICE_UPLINK, VOICE_CALL, ECHO_REFERENCE
          * and ULTRASOUND
@@ -1338,13 +1327,13 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Indicates if an AudioRecord build with this AudioAttributes is privacy sensitive or not.
          * See {@link AudioRecord.Builder#setPrivacySensitive(boolean)}.
          * @param privacySensitive True if capture must be marked as privacy sensitive,
          * false otherwise.
          * @return the same Builder instance.
          */
+        @Hide
         public @NonNull Builder setPrivacySensitive(boolean privacySensitive) {
             mPrivacySensitive =
                 privacySensitive ? PRIVACY_SENSITIVE_ENABLED : PRIVACY_SENSITIVE_DISABLED;
@@ -1352,17 +1341,16 @@ public final class AudioAttributes implements Parcelable {
         }
 
         /**
-         * @hide
          * Designates the audio to be used for call redirection
          * @return the same Builder instance.
          */
+        @Hide
         public Builder setForCallRedirection() {
             mFlags |= FLAG_CALL_REDIRECTION;
             return this;
         }
 
         /**
-         * @hide
          * Sets a test identifier in the attributes
          * @param testId value of the identifier
          * @return the same Builder instance.
@@ -1386,20 +1374,20 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Used to indicate that when parcelling, the tags should be parcelled through the flattened
      * formatted string, not through the array of strings.
      * Keep in sync with frameworks/av/media/libmediaplayerservice/MediaPlayerService.cpp
      * see definition of kAudioAttributesMarshallTagFlattenTags
      */
+    @Hide
     public final static int FLATTEN_TAGS = 0x1;
 
     /**
      * Key in the Bundle to access the test ID value
      */
     private static final String KEY_TEST_ID = "key_test_id";
+
     /**
-     * @hide
      * Value when no test ID value was given in {@link Builder#setTestId(long)}
      * @see #getTestId()
      * @see Builder#setTestId(long)
@@ -1556,7 +1544,7 @@ public final class AudioAttributes implements Parcelable {
         return sb.toString();
     }
 
-    /** @hide */
+    @Hide
     public void dumpDebug(ProtoOutputStream proto, long fieldId) {
         final long token = proto.start(fieldId);
 
@@ -1575,7 +1563,7 @@ public final class AudioAttributes implements Parcelable {
         proto.end(token);
     }
 
-    /** @hide */
+    @Hide
     public String usageToString() {
         return usageToString(mUsage);
     }
@@ -1585,9 +1573,8 @@ public final class AudioAttributes implements Parcelable {
      *
      * @param usage one of the {@link AudioAttributes} usage constants
      * @return string representing the {@link AudioAttributes} usage constant passed as a parameter
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static String usageToString(@AttributeSdkUsage int usage) {
         switch(usage) {
@@ -1640,7 +1627,6 @@ public final class AudioAttributes implements Parcelable {
         }
     }
 
-    /** @hide **/
     @TestApi
     @NonNull
     public static String usageToXsdString(@AttributeUsage int usage) {
@@ -1687,51 +1673,53 @@ public final class AudioAttributes implements Parcelable {
         }
     }
 
-    private static final Map<String, Integer> sXsdStringToUsage = new HashMap<>();
-
-    static {
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_UNKNOWN.toString(), USAGE_UNKNOWN);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_UNKNOWN.toString(), USAGE_UNKNOWN);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_MEDIA.toString(), USAGE_MEDIA);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_VOICE_COMMUNICATION.toString(),
-                USAGE_VOICE_COMMUNICATION);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_VOICE_COMMUNICATION_SIGNALLING.toString(),
-                USAGE_VOICE_COMMUNICATION_SIGNALLING);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_ALARM.toString(), USAGE_ALARM);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_NOTIFICATION.toString(), USAGE_NOTIFICATION);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_NOTIFICATION_TELEPHONY_RINGTONE.toString(),
-                USAGE_NOTIFICATION_RINGTONE);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_ASSISTANCE_ACCESSIBILITY.toString(),
-                USAGE_ASSISTANCE_ACCESSIBILITY);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_ASSISTANCE_NAVIGATION_GUIDANCE.toString(),
-                USAGE_ASSISTANCE_NAVIGATION_GUIDANCE);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_ASSISTANCE_SONIFICATION.toString(),
-                USAGE_ASSISTANCE_SONIFICATION);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_GAME.toString(), USAGE_GAME);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_VIRTUAL_SOURCE.toString(),
-                USAGE_VIRTUAL_SOURCE);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_ASSISTANT.toString(), USAGE_ASSISTANT);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_CALL_ASSISTANT.toString(),
-                USAGE_CALL_ASSISTANT);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_EMERGENCY.toString(), USAGE_EMERGENCY);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_SAFETY.toString(), USAGE_SAFETY);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_VEHICLE_STATUS.toString(),
-                USAGE_VEHICLE_STATUS);
-        sXsdStringToUsage.put(AudioUsage.AUDIO_USAGE_ANNOUNCEMENT.toString(), USAGE_ANNOUNCEMENT);
+    private static final class XsdHolder {
+        static final Map<String, Integer> sInstance;
+        static {
+            sInstance = new HashMap<>();
+            sInstance.put(AudioUsage.AUDIO_USAGE_UNKNOWN.toString(), USAGE_UNKNOWN);
+            sInstance.put(AudioUsage.AUDIO_USAGE_UNKNOWN.toString(), USAGE_UNKNOWN);
+            sInstance.put(AudioUsage.AUDIO_USAGE_MEDIA.toString(), USAGE_MEDIA);
+            sInstance.put(AudioUsage.AUDIO_USAGE_VOICE_COMMUNICATION.toString(),
+                    USAGE_VOICE_COMMUNICATION);
+            sInstance.put(AudioUsage.AUDIO_USAGE_VOICE_COMMUNICATION_SIGNALLING.toString(),
+                    USAGE_VOICE_COMMUNICATION_SIGNALLING);
+            sInstance.put(AudioUsage.AUDIO_USAGE_ALARM.toString(), USAGE_ALARM);
+            sInstance.put(AudioUsage.AUDIO_USAGE_NOTIFICATION.toString(), USAGE_NOTIFICATION);
+            sInstance.put(AudioUsage.AUDIO_USAGE_NOTIFICATION_TELEPHONY_RINGTONE.toString(),
+                    USAGE_NOTIFICATION_RINGTONE);
+            sInstance.put(AudioUsage.AUDIO_USAGE_ASSISTANCE_ACCESSIBILITY.toString(),
+                    USAGE_ASSISTANCE_ACCESSIBILITY);
+            sInstance.put(AudioUsage.AUDIO_USAGE_ASSISTANCE_NAVIGATION_GUIDANCE.toString(),
+                    USAGE_ASSISTANCE_NAVIGATION_GUIDANCE);
+            sInstance.put(AudioUsage.AUDIO_USAGE_ASSISTANCE_SONIFICATION.toString(),
+                    USAGE_ASSISTANCE_SONIFICATION);
+            sInstance.put(AudioUsage.AUDIO_USAGE_GAME.toString(), USAGE_GAME);
+            sInstance.put(AudioUsage.AUDIO_USAGE_VIRTUAL_SOURCE.toString(),
+                    USAGE_VIRTUAL_SOURCE);
+            sInstance.put(AudioUsage.AUDIO_USAGE_ASSISTANT.toString(), USAGE_ASSISTANT);
+            sInstance.put(AudioUsage.AUDIO_USAGE_CALL_ASSISTANT.toString(),
+                    USAGE_CALL_ASSISTANT);
+            sInstance.put(AudioUsage.AUDIO_USAGE_EMERGENCY.toString(), USAGE_EMERGENCY);
+            sInstance.put(AudioUsage.AUDIO_USAGE_SAFETY.toString(), USAGE_SAFETY);
+            sInstance.put(AudioUsage.AUDIO_USAGE_VEHICLE_STATUS.toString(),
+                    USAGE_VEHICLE_STATUS);
+            sInstance.put(AudioUsage.AUDIO_USAGE_ANNOUNCEMENT.toString(), USAGE_ANNOUNCEMENT);
+        }
     }
 
-    /** @hide **/
+
     @TestApi
     public static @AttributeUsage int xsdStringToUsage(@NonNull String xsdUsage) {
-        if (sXsdStringToUsage.containsKey(xsdUsage)) {
-            return sXsdStringToUsage.get(xsdUsage);
+        if (XsdHolder.sInstance.containsKey(xsdUsage)) {
+            return XsdHolder.sInstance.get(xsdUsage);
         } else {
             Log.w(TAG, "Usage name not found in AudioUsage enum: " + xsdUsage);
             return USAGE_UNKNOWN;
         }
     }
 
-    /** @hide */
+    @Hide
     public String contentTypeToString() {
         switch(mContentType) {
             case CONTENT_TYPE_UNKNOWN:
@@ -1778,7 +1766,6 @@ public final class AudioAttributes implements Parcelable {
      * Returns whether the given usage can only be used by system-privileged components
      * @param usage one of {@link AttributeSystemUsage}.
      * @return boolean indicating if the usage is a system usage or not
-     * @hide
      */
     @SystemApi
     public static boolean isSystemUsage(@AttributeSystemUsage int usage) {
@@ -1795,8 +1782,8 @@ public final class AudioAttributes implements Parcelable {
      *
      * @param usage one of {@link AttributeSdkUsage}
      * @return {@code true} if the usage is valid for sdk or {@code false} otherwise
-     * @hide
      */
+    @Hide
     public static boolean isSdkUsage(@AttributeSdkUsage int usage) {
         return SDK_USAGES.contains(usage);
     }
@@ -1807,8 +1794,8 @@ public final class AudioAttributes implements Parcelable {
      * @param usage the {@link android.media.AudioAttributes usage}
      * @return {@code true} if the usage is {@link AudioAttributes#USAGE_VIRTUAL_SOURCE} or
      *     {@code false} otherwise
-     * @hide
      */
+    @Hide
     public static boolean isHiddenUsage(@AttributeUsage int usage) {
         return usage == USAGE_VIRTUAL_SOURCE;
     }
@@ -1817,8 +1804,8 @@ public final class AudioAttributes implements Parcelable {
      * Query if the content type is a valid sdk content type
      * @param contentType one of {@link AttributeContentType}
      * @return {@code true} if the content type is valid for sdk or {@code false} otherwise
-     * @hide
      */
+    @Hide
     public static boolean isSdkContentType(@AttributeContentType int contentType) {
         return CONTENT_TYPES.contains(contentType);
     }
@@ -1842,12 +1829,12 @@ public final class AudioAttributes implements Parcelable {
     }
 
     /**
-     * @hide
      * Only use to get which stream type should be used for volume control, NOT for audio playback
      * (all audio playback APIs are supposed to take AudioAttributes as input parameters)
      * @param aa non-null AudioAttributes.
      * @return a valid stream type for volume control that matches the attributes.
      */
+    @Hide
     @UnsupportedAppUsage
     public static int toLegacyStreamType(@NonNull AudioAttributes aa) {
         return toVolumeStreamType(false /*fromGetVolumeControlStream*/, aa);
@@ -1876,8 +1863,9 @@ public final class AudioAttributes implements Parcelable {
             case USAGE_MEDIA:
             case USAGE_GAME:
             case USAGE_ASSISTANCE_NAVIGATION_GUIDANCE:
-            case USAGE_ASSISTANT:
                 return AudioSystem.STREAM_MUSIC;
+            case USAGE_ASSISTANT:
+                return AudioSystem.STREAM_ASSISTANT;
             case USAGE_ASSISTANCE_SONIFICATION:
                 return AudioSystem.STREAM_SYSTEM;
             case USAGE_VOICE_COMMUNICATION:
@@ -1915,9 +1903,7 @@ public final class AudioAttributes implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static int capturePolicyToFlags(@CapturePolicy int capturePolicy, int flags) {
         switch (capturePolicy) {
             case ALLOW_CAPTURE_BY_NONE:
@@ -1936,7 +1922,7 @@ public final class AudioAttributes implements Parcelable {
         return flags;
     }
 
-    /** @hide */
+    @Hide
     @IntDef({
             USAGE_CALL_ASSISTANT,
             USAGE_EMERGENCY,
@@ -1948,7 +1934,7 @@ public final class AudioAttributes implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AttributeSystemUsage {}
 
-    /** @hide */
+    @Hide
     @IntDef({
             USAGE_UNKNOWN,
             USAGE_MEDIA,
@@ -1970,7 +1956,7 @@ public final class AudioAttributes implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AttributeSdkUsage {}
 
-    /** @hide */
+    @Hide
     @IntDef({
         USAGE_UNKNOWN,
         USAGE_MEDIA,
@@ -1998,7 +1984,7 @@ public final class AudioAttributes implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AttributeUsage {}
 
-    /** @hide */
+    @Hide
     @IntDef({
         CONTENT_TYPE_UNKNOWN,
         CONTENT_TYPE_SPEECH,
@@ -2009,7 +1995,7 @@ public final class AudioAttributes implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface AttributeContentType {}
 
-    /** @hide */
+    @Hide
     @IntDef({
         CONTENT_TYPE_UNKNOWN,
         CONTENT_TYPE_SPEECH,

@@ -16,13 +16,14 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * Info about a package's states in Parcelable format.
- * @hide
  */
+@Hide
 public class IncrementalStatesInfo implements Parcelable {
     private final boolean mIsLoading;
     private final float mProgress;

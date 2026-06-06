@@ -16,9 +16,8 @@
 
 package android.widget;
 
-import static android.appwidget.flags.Flags.remoteAdapterConversion;
-
 import static com.android.internal.R.id.pending_intent_tag;
+import static com.android.internal.R.layout.remote_compose_player;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -29,8 +28,8 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
-import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.any;
 import static org.mockito.Mockito.anyBoolean;
@@ -38,9 +37,12 @@ import static org.mockito.Mockito.anyInt;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+
+import static java.time.temporal.ChronoUnit.MINUTES;
 
 import android.app.ActivityOptions;
 import android.app.PendingIntent;
@@ -51,6 +53,8 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.AsyncTask;
@@ -60,15 +64,21 @@ import android.os.Looper;
 import android.os.Parcel;
 import android.os.RemoteException;
 import android.os.SystemClock;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.AttributeSet;
 import android.util.SizeF;
+import android.util.proto.ProtoInputStream;
+import android.util.proto.ProtoOutputStream;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
+import android.view.RemotableViewMethod;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.RemoteViewsAdapterTest.ViewsFactory;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -77,6 +87,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
 import com.android.frameworks.coretests.R;
+import com.android.internal.widget.IRemoteViewsFactory;
+import com.android.internal.widget.remotecompose.player.RemoteComposePlayer;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -85,15 +97,19 @@ import org.junit.rules.ExpectedException;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 
+import java.io.ByteArrayOutputStream;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Tests for RemoteViews.
@@ -312,10 +328,6 @@ public class RemoteViewsTest {
         widget.addView(view);
 
         ListView listView = (ListView) view.findViewById(R.id.list);
-
-        if (!remoteAdapterConversion()) {
-            listView.onRemoteAdapterConnected();
-        }
         assertNotNull(listView.getAdapter());
 
         top.reapply(mContext, view);
@@ -976,9 +988,9 @@ public class RemoteViewsTest {
         assertEquals(0, rv.estimateIconMemoryUsage());
         assertEquals(0, rv.estimateTotalBitmapMemoryUsage());
 
-        rv.setBitmap(R.id.view, "", b1);
+        rv.setBitmap(R.id.view, "setImageBitmap", b1);
         rv.setImageViewBitmap(R.id.view, b1); // second instance of b1 is cached
-        rv.setBitmap(R.id.view, "", b2);
+        rv.setBitmap(R.id.view, "setImageBitmap", b2);
         assertEquals(b1Memory + b2Memory, rv.estimateMemoryUsage());
         assertEquals(0, rv.estimateIconMemoryUsage());
         assertEquals(b1Memory + b2Memory, rv.estimateTotalBitmapMemoryUsage());
@@ -993,6 +1005,61 @@ public class RemoteViewsTest {
     }
 
     @Test
+    public void offloadBitmaps() {
+        Bitmap bitmap1 = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
+                .copy(Bitmap.Config.ARGB_8888, false);
+        Icon icon1 = Icon.createWithBitmap(bitmap1);
+
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
+        views.setImageViewIcon(R.id.image, icon1);
+
+        // Verify no URIs initially visited
+        Consumer<Uri> visitor = (Consumer<Uri>) spy(Consumer.class);
+        views.visitUris(visitor);
+        verify(visitor, never()).accept(any());
+
+        // Offload bitmaps
+        Uri expectedUri = Uri.parse("content://offload/bitmap1");
+        Function<Bitmap, Uri> offloader = mock(Function.class);
+        doReturn(expectedUri).when(offloader).apply(any());
+
+        views.offloadBitmaps(offloader);
+
+        // Verify offloader was called with the bitmap
+        verify(offloader, times(1)).apply(eq(bitmap1));
+
+        // Verify the URI is now visited
+        views.visitUris(visitor);
+        verify(visitor, times(1)).accept(eq(expectedUri));
+    }
+
+    @Test
+    public void offloadBitmaps_deduplicated() {
+        Bitmap bitmap1 = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888)
+                .copy(Bitmap.Config.ARGB_8888, false);
+        Icon icon1 = Icon.createWithBitmap(bitmap1);
+        Icon icon2 = Icon.createWithBitmap(bitmap1); // Same bitmap
+
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
+        views.setImageViewIcon(R.id.image, icon1);
+        views.setImageViewIcon(R.id.text, icon2);
+
+        Uri expectedUri = Uri.parse("content://offload/bitmap1");
+        Function<Bitmap, Uri> offloader = mock(Function.class);
+        doReturn(expectedUri).when(offloader).apply(any());
+
+        views.offloadBitmaps(offloader);
+
+        // Verify offloader was called only once for the same bitmap
+        verify(offloader, times(1)).apply(eq(bitmap1));
+
+        // Verify the URI is visited for all actions
+        Consumer<Uri> visitor = (Consumer<Uri>) spy(Consumer.class);
+        views.visitUris(visitor);
+        verify(visitor, times(2)).accept(eq(expectedUri)); // 1 for R.id.image, 1 for R.id.text
+    }
+
+    @Test
     public void estimateMemoryUsage_landscapePortrait() {
         Bitmap b1 = Bitmap.createBitmap(1024, 768, Bitmap.Config.ARGB_8888);
         int b1Memory = b1.getAllocationByteCount();
@@ -1003,18 +1070,18 @@ public class RemoteViewsTest {
         Bitmap b4 = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
         int b4Memory = b4.getAllocationByteCount();
 
-        // Landscape and portrait using same bitmaps get counted twice.
+        // Landscape and portrait using same bitmaps get deduplicated.
         final RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv.setBitmap(R.id.view, "", b1);
+        rv.setBitmap(R.id.view, "setImageBitmap", b1);
         rv.setIcon(R.id.view, "", Icon.createWithBitmap(b2));
         RemoteViews landscapePortraitViews = new RemoteViews(rv, rv);
         assertEquals(b1Memory, landscapePortraitViews.estimateMemoryUsage());
-        assertEquals(2 * b2Memory, landscapePortraitViews.estimateIconMemoryUsage());
-        assertEquals(b1Memory + (2 * b2Memory),
+        assertEquals(b2Memory, landscapePortraitViews.estimateIconMemoryUsage());
+        assertEquals(b1Memory + b2Memory,
                 landscapePortraitViews.estimateTotalBitmapMemoryUsage());
 
         final RemoteViews rv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv.setBitmap(R.id.view, "", b3);
+        rv.setBitmap(R.id.view, "setImageBitmap", b3);
         rv.setIcon(R.id.view, "", Icon.createWithBitmap(b4));
         landscapePortraitViews = new RemoteViews(rv, rv2);
         assertEquals(b1Memory + b3Memory, landscapePortraitViews.estimateMemoryUsage());
@@ -1034,18 +1101,18 @@ public class RemoteViewsTest {
         Bitmap b4 = Bitmap.createBitmap(320, 240, Bitmap.Config.ARGB_8888);
         int b4Memory = b4.getAllocationByteCount();
 
-        // Sized views using same bitmaps do not get counted twice.
+        // Sized views using same bitmaps get deduplicated.
         final RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv.setBitmap(R.id.view, "", b1);
+        rv.setBitmap(R.id.view, "setImageBitmap", b1);
         rv.setIcon(R.id.view, "", Icon.createWithBitmap(b2));
         RemoteViews sizedViews = new RemoteViews(
                 Map.of(new SizeF(0f, 0f), rv, new SizeF(1f, 1f), rv));
         assertEquals(b1Memory, sizedViews.estimateMemoryUsage());
-        assertEquals(2 * b2Memory, sizedViews.estimateIconMemoryUsage());
-        assertEquals(b1Memory + (2 * b2Memory), sizedViews.estimateTotalBitmapMemoryUsage());
+        assertEquals(b2Memory, sizedViews.estimateIconMemoryUsage());
+        assertEquals(b1Memory + b2Memory, sizedViews.estimateTotalBitmapMemoryUsage());
 
         final RemoteViews rv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv.setBitmap(R.id.view, "", b3);
+        rv.setBitmap(R.id.view, "setImageBitmap", b3);
         rv.setIcon(R.id.view, "", Icon.createWithBitmap(b4));
         sizedViews = new RemoteViews(Map.of(new SizeF(0f, 0f), rv, new SizeF(1f, 1f), rv2));
         assertEquals(b1Memory + b3Memory, sizedViews.estimateMemoryUsage());
@@ -1062,7 +1129,7 @@ public class RemoteViewsTest {
         int b2Memory = b2.getAllocationByteCount();
 
         final RemoteViews rv1 = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv1.setBitmap(R.id.view, "", b1);
+        rv1.setBitmap(R.id.view, "setImageBitmap", b1);
         final RemoteViews rv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
         rv2.setIcon(R.id.view, "", Icon.createWithBitmap(b2));
         final RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
@@ -1081,7 +1148,7 @@ public class RemoteViewsTest {
         int b2Memory = b2.getAllocationByteCount();
 
         final RemoteViews rv1 = new RemoteViews(mPackage, R.layout.remote_views_test);
-        rv1.setBitmap(R.id.view, "", b1);
+        rv1.setBitmap(R.id.view, "setImageBitmap", b1);
         final RemoteViews rv2 = new RemoteViews(mPackage, R.layout.remote_views_test);
         rv2.setIcon(R.id.view, "", Icon.createWithBitmap(b2));
         final RemoteViews rv = new RemoteViews(mPackage, R.layout.remote_views_test);
@@ -1112,9 +1179,7 @@ public class RemoteViewsTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOTE_ADAPTER_CONVERSION)
     public void collectAllIntents_collects_results_from_binder() throws Exception {
-        assumeTrue(remoteAdapterConversion());
         Intent testIntent = new Intent("action_1")
                 .setComponent(new ComponentName(mPackage, "dummy"));
         RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_list);
@@ -1127,7 +1192,7 @@ public class RemoteViewsTest {
         verify(cache).connectAndConsume(eq(testIntent), taskCaptor.capture());
 
         assertFalse(result.isDone());
-        ViewsFactory factory = spy(new ViewsFactory(0));
+        ViewsFactory factory = spy(new ViewsFactory());
         doReturn(factory).when(factory).queryLocalInterface(any());
         taskCaptor.getValue().accept(factory);
 
@@ -1137,9 +1202,7 @@ public class RemoteViewsTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_REMOTE_ADAPTER_CONVERSION)
     public void collectAllIntents_captures_errors_from_binder() throws Exception {
-        assumeTrue(remoteAdapterConversion());
         Intent testIntent = new Intent("action_1")
                 .setComponent(new ComponentName(mPackage, "dummy"));
         RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_list);
@@ -1152,7 +1215,7 @@ public class RemoteViewsTest {
         verify(cache).connectAndConsume(eq(testIntent), taskCaptor.capture());
 
         assertFalse(result.isDone());
-        ViewsFactory factory = spy(new ViewsFactory(0));
+        ViewsFactory factory = spy(new ViewsFactory());
         doReturn(factory).when(factory).queryLocalInterface(any());
 
         doThrow(new RemoteException("test_error")).when(factory)
@@ -1189,6 +1252,306 @@ public class RemoteViewsTest {
         assertThat(chronometer.getBase()).isWithin(500).of(elapsedRealtime);
     }
 
+    @Test
+    public void setPausedChronometer_showsDuration() {
+        long elapsedRealtime = SystemClock.elapsedRealtime();
+        Duration pausedDuration = Duration.ofMinutes(3);
+        RemoteViews remoteViews = new RemoteViews(mPackage, R.layout.chronometer_layout);
+        remoteViews.setChronometerPaused(R.id.chronometer, pausedDuration);
+
+        View inflated = remoteViews.apply(mContext, mContainer);
+        Chronometer chronometer = inflated.findViewById(R.id.chronometer);
+
+        assertThat(chronometer).isNotNull();
+        assertThat(chronometer.getText()).isEqualTo("03:00");
+        assertThat(chronometer.getBase()).isWithin(500)
+                .of(elapsedRealtime - pausedDuration.toMillis());
+    }
+
+    @Test
+    public void createPreviewFromProto_afterWritePreviewToProto_restoresActionWithInstant()
+            throws Exception {
+        RemoteViews original = new RemoteViews(mPackage, R.layout.chronometer_layout);
+        Instant instant = InstantSource.system().instant().minus(30, MINUTES);
+        original.setChronometer(R.id.chronometer, instant, null, false);
+
+        ProtoOutputStream outputStream = new ProtoOutputStream();
+        original.writePreviewToProto(mContext, outputStream);
+        ProtoInputStream inputStream = new ProtoInputStream(outputStream.getBytes());
+        RemoteViews restored = RemoteViews.createPreviewFromProto(mContext, inputStream);
+
+        // Verify by applying.
+        View inflated = restored.apply(mContext, mContainer);
+        Chronometer chronometer = inflated.findViewById(R.id.chronometer);
+        assertThat(chronometer.getText()).isEqualTo("30:00");
+    }
+
+    @Test
+    public void createPreviewFromProto_afterWritePreviewToProto_restoresActionWithDuration()
+            throws Exception {
+        RemoteViews original = new RemoteViews(mPackage, R.layout.chronometer_layout);
+        Duration pausedDuration = Duration.ofMinutes(5);
+        original.setChronometerPaused(R.id.chronometer, pausedDuration);
+
+        ProtoOutputStream outputStream = new ProtoOutputStream();
+        original.writePreviewToProto(mContext, outputStream);
+        ProtoInputStream inputStream = new ProtoInputStream(outputStream.getBytes());
+        RemoteViews restored = RemoteViews.createPreviewFromProto(mContext, inputStream);
+
+        // Verify by applying.
+        View inflated = restored.apply(mContext, mContainer);
+        Chronometer chronometer = inflated.findViewById(R.id.chronometer);
+        assertThat(chronometer.getText()).isEqualTo("05:00");
+    }
+
+    /** Sample view with a remotable method receiving {@code List<CharSequence> }. */
+    public static class MultiTextView extends TextView {
+
+        private List<CharSequence> mTextList;
+
+        public MultiTextView(Context context) {
+            super(context);
+        }
+
+        public List<CharSequence> getTextList() {
+            return mTextList;
+        }
+
+        /** Test method receiving {@code List<CharSequence>}. */
+        @RemotableViewMethod(asyncImpl = "setTextListAsync")
+        public void setTextList(List<CharSequence> textList) {
+            mTextList = textList;
+        }
+
+        /** Test async method receiving {@code List<CharSequence>}. */
+        @NonNull
+        public Runnable setTextListAsync(List<CharSequence> texts) {
+            return () -> setTextList(texts);
+        }
+    }
+
+    @Test
+    public void setCharSequenceList_sets() {
+        List<CharSequence> charSequenceList = List.of(
+                new SpannableStringBuilder().append("Hello", new ForegroundColorSpan(Color.BLUE),
+                        0),
+                "plain string world");
+
+        // Platform views don't have suitable remotable methods for this, so plonk a custom one.
+        MultiTextView testView = new MultiTextView(mContext);
+        testView.setId(R.id.text);
+        RemoteViews remoteViews = new RemoteViews(mPackage, R.layout.remote_views_text);
+        LayoutInflater.Factory2 factory = createLayoutInflaterFactory("TextView", testView);
+        remoteViews.setLayoutInflaterFactory(factory);
+
+        remoteViews.setCharSequenceList(R.id.text, "setTextList", charSequenceList);
+        View inflated = remoteViews.apply(mContext, mContainer);
+        assertThat(inflated).isSameInstanceAs(testView);
+
+        List<CharSequence> arrived = testView.getTextList();
+        assertThat(arrived).hasSize(2);
+        assertThat(arrived.get(0).toString()).isEqualTo("Hello");
+        assertThat(arrived.get(0)).isInstanceOf(Spanned.class);
+        assertThat(arrived.get(1).toString()).isEqualTo("plain string world");
+    }
+
+    /** Sample view with a remotable method receiving {@code List<Integer> }. */
+    public static class MultiSomethingElseView extends TextView {
+
+        public MultiSomethingElseView(Context context) {
+            super(context);
+        }
+
+        /** Test method receiving {@code List<Integer>}. */
+        @RemotableViewMethod(asyncImpl = "setNumberListAsync")
+        public void setNumberList(List<Integer> numberList) {
+            // Don't care; we'll never call this.
+        }
+
+        /** Test async method receiving {@code List<Integer>}. */
+        @NonNull
+        public Runnable setNumberListAsync(List<Integer> numberList) {
+            return () -> setNumberList(numberList);
+        }
+    }
+
+    @Test
+    public void setCharSequenceList_failsOnMethodWithWrongListArgument() {
+        List<CharSequence> charSequenceList = List.of("one", "two");
+
+        // Platform views don't have suitable remotable methods for this, so plonk a custom one.
+        MultiSomethingElseView testView = new MultiSomethingElseView(mContext);
+        testView.setId(R.id.text);
+        RemoteViews remoteViews = new RemoteViews(mPackage, R.layout.remote_views_text);
+        LayoutInflater.Factory2 factory = createLayoutInflaterFactory("TextView", testView);
+        remoteViews.setLayoutInflaterFactory(factory);
+
+        remoteViews.setCharSequenceList(R.id.text, "setNumberList", charSequenceList);
+        RemoteViews.ActionException ex = assertThrows(RemoteViews.ActionException.class,
+                () -> remoteViews.apply(mContext, mContainer));
+
+        assertThat(ex.getMessage()).contains(
+                "MultiSomethingElseView doesn't have method: setNumberList(interface java.util"
+                        + ".List<interface java.lang.CharSequence>)");
+    }
+
+    public static class CustomImageView extends ImageView {
+        public CustomImageView(Context context) {
+            super(context);
+        }
+
+        @RemotableViewMethod
+        public void setCustomBitmap(Icon icon) {
+            setImageIcon(icon);
+        }
+    }
+
+    @Test
+    public void createPreviewFromProto_withLegacyBitmapCache_restoresIcon() throws Exception {
+        Bitmap bitmap1 = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
+        bitmap1.eraseColor(Color.RED);
+        Bitmap bitmap2 = Bitmap.createBitmap(10, 10, Bitmap.Config.ARGB_8888);
+        bitmap2.eraseColor(Color.BLUE);
+
+        ByteArrayOutputStream os1 = new ByteArrayOutputStream();
+        bitmap1.compress(Bitmap.CompressFormat.PNG, 100, os1);
+        byte[] bitmapBytes1 = os1.toByteArray();
+
+        ByteArrayOutputStream os2 = new ByteArrayOutputStream();
+        bitmap2.compress(Bitmap.CompressFormat.PNG, 100, os2);
+        byte[] bitmapBytes2 = os2.toByteArray();
+
+        ProtoOutputStream out = new ProtoOutputStream();
+        out.write(RemoteViewsProto.PACKAGE_NAME, mPackage);
+        out.write(RemoteViewsProto.LAYOUT_ID,
+                mContext.getResources().getResourceName(R.layout.remote_views_test));
+        out.write(RemoteViewsProto.MODE, 0); // MODE_NORMAL
+        out.write(RemoteViewsProto.IS_ROOT, true);
+        out.write(RemoteViewsProto.BITMAP_CACHE, bitmapBytes1);
+        out.write(RemoteViewsProto.BITMAP_CACHE, bitmapBytes2);
+
+        // Action 1: setImageBitmap (standard, translated to setImageIcon)
+        long actionToken1 = out.start(RemoteViewsProto.ACTIONS);
+        long bitmapReflectionToken1 = out.start(RemoteViewsProto.Action.BITMAP_REFLECTION_ACTION);
+        out.write(RemoteViewsProto.BitmapReflectionAction.VIEW_ID,
+                mContext.getResources().getResourceName(R.id.image));
+        out.write(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME, "setImageBitmap");
+        out.write(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID, 0);
+        out.end(bitmapReflectionToken1);
+        out.end(actionToken1);
+
+        // Action 2: setCustomBitmap (custom, kept as ReflectionAction with Bitmap param)
+        long actionToken2 = out.start(RemoteViewsProto.ACTIONS);
+        long bitmapReflectionToken2 = out.start(RemoteViewsProto.Action.BITMAP_REFLECTION_ACTION);
+        out.write(RemoteViewsProto.BitmapReflectionAction.VIEW_ID,
+                mContext.getResources().getResourceName(R.id.image));
+        out.write(RemoteViewsProto.BitmapReflectionAction.METHOD_NAME, "setCustomBitmap");
+        out.write(RemoteViewsProto.BitmapReflectionAction.BITMAP_ID, 1);
+        out.end(bitmapReflectionToken2);
+        out.end(actionToken2);
+
+        out.write(RemoteViewsProto.UID, 1000);
+
+        ProtoInputStream in = new ProtoInputStream(out.getBytes());
+        RemoteViews restored = RemoteViews.createPreviewFromProto(mContext, in);
+
+        // We verify by applying it to a view.
+        // Since we are using a custom method, we need a view that has it.
+        CustomImageView customView = new CustomImageView(mContext);
+        customView.setId(R.id.image);
+
+        LayoutInflater.Factory2 factory = createLayoutInflaterFactory("ImageView", customView);
+        restored.setLayoutInflaterFactory(factory);
+        View inflated = restored.apply(mContext, mContainer);
+
+        // Verify standard conversion (to Icon)
+        ImageView imageView = inflated.findViewById(R.id.image);
+        assertThat(imageView.getDrawable()).isInstanceOf(BitmapDrawable.class);
+        Bitmap restoredBitmap1 = ((BitmapDrawable) imageView.getDrawable()).getBitmap();
+        assertThat(restoredBitmap1.getPixel(5, 5)).isEqualTo(Color.BLUE);
+
+        // Verify custom method (still uses Bitmap directly)
+        // Since we can't easily verify the method call on a standard view, we'll check the actions.
+        // We use reflection because the actions and the getActions() method are not public.
+        java.lang.reflect.Field mActionsField = RemoteViews.class.getDeclaredField("mActions");
+        mActionsField.setAccessible(true);
+        java.util.List<?> actions = (java.util.List<?>) mActionsField.get(restored);
+        Object action2 = actions.get(1);
+        assertThat(action2.getClass().getSimpleName()).isEqualTo("ImageReflectionAction");
+
+        java.lang.reflect.Field mMethodNameField =
+                action2.getClass().getSuperclass().getDeclaredField("mMethodName");
+        mMethodNameField.setAccessible(true);
+        assertThat(mMethodNameField.get(action2)).isEqualTo("setCustomBitmap");
+        java.lang.reflect.Field mValueField = action2.getClass().getDeclaredField("mLocalImage");
+        mValueField.setAccessible(true);
+        Object value2 = mValueField.get(action2);
+        assertThat(value2.getClass().getSimpleName()).isEqualTo("LocalImage");
+        java.lang.reflect.Method getIconMethod = value2.getClass().getDeclaredMethod("getIcon");
+        getIconMethod.setAccessible(true);
+        Icon icon2 = (Icon) getIconMethod.invoke(value2);
+        assertThat(((Bitmap) icon2.getBitmap()).getPixel(5, 5)).isEqualTo(Color.BLUE);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REPLACEABLE_REMOTE_COMPOSE_PLAYER)
+    public void getLayoutId_withDrawInstructions_returnsPlayerLayout() {
+        RemoteViews.DrawInstructions drawInstructions = new RemoteViews.DrawInstructions.Builder(
+                List.of(new byte[0])).build();
+        RemoteViews rv = new RemoteViews(drawInstructions);
+
+        assertThat(rv.getLayoutId()).isEqualTo(remote_compose_player);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_REPLACEABLE_REMOTE_COMPOSE_PLAYER)
+    public void getLayoutId_withDrawInstructions_flagDisabled_returnsZero() {
+        RemoteViews.DrawInstructions drawInstructions = new RemoteViews.DrawInstructions.Builder(
+                List.of(new byte[0])).build();
+        RemoteViews rv = new RemoteViews(drawInstructions);
+
+        assertThat(rv.getLayoutId()).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REPLACEABLE_REMOTE_COMPOSE_PLAYER)
+    public void apply_withDrawInstructions_inflatesPlayerLayout() {
+        RemoteViews.DrawInstructions drawInstructions = new RemoteViews.DrawInstructions.Builder(
+                List.of(new byte[0])).build();
+        RemoteViews rv = new RemoteViews(drawInstructions);
+
+        View result = rv.apply(mContext, null);
+
+        assertThat(result).isInstanceOf(RemoteComposePlayer.class);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_REPLACEABLE_REMOTE_COMPOSE_PLAYER)
+    public void apply_withDrawInstructions_flagDisabled_inflatesPlayerManually() {
+        RemoteViews.DrawInstructions drawInstructions = new RemoteViews.DrawInstructions.Builder(
+                List.of(new byte[0])).build();
+        RemoteViews rv = new RemoteViews(drawInstructions);
+
+        View result = rv.apply(mContext, null);
+
+        assertThat(result).isInstanceOf(RemoteComposePlayer.class);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_REPLACEABLE_REMOTE_COMPOSE_PLAYER)
+    public void apply_withDrawInstructions_withFactory_replacesPlayer() {
+        RemoteViews.DrawInstructions drawInstructions = new RemoteViews.DrawInstructions.Builder(
+                List.of(new byte[0])).build();
+        RemoteViews rv = new RemoteViews(drawInstructions);
+        View replacementView = new View(mContext);
+        rv.setLayoutInflaterFactory(createLayoutInflaterFactory(RemoteComposePlayer.class.getName(),
+                replacementView));
+
+        View result = rv.apply(mContext, null);
+
+        assertThat(result).isSameInstanceAs(replacementView);
+    }
+
     private static LayoutInflater.Factory2 createLayoutInflaterFactory(String viewTypeToReplace,
             View replacementView) {
         return new LayoutInflater.Factory2() {
@@ -1210,5 +1573,42 @@ public class RemoteViewsTest {
                 return null;
             }
         };
+    }
+
+    @Test
+    public void reduceImageSizes_nullIcon_doesNotCrash() {
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
+        views.setImageViewIcon(R.id.image, null);
+
+        // This should not crash
+        views.reduceImageSizes(100, 100);
+    }
+
+    @Test
+    public void writePreviewToProto_nullIconInCache_doesNotCrash() throws Exception {
+        RemoteViews views = new RemoteViews(mPackage, R.layout.remote_views_test);
+        views.setImageViewIcon(R.id.image, null);
+
+        ProtoOutputStream out = new ProtoOutputStream();
+        // This should not crash
+        views.writePreviewToProto(mContext, out);
+
+        ProtoInputStream in = new ProtoInputStream(out.getBytes());
+        RemoteViews restored = RemoteViews.createPreviewFromProto(mContext, in);
+        View inflated = restored.apply(mContext, mContainer);
+        ImageView imageView = inflated.findViewById(R.id.image);
+        assertNull(imageView.getDrawable());
+    }
+
+    public static class ViewsFactory extends IRemoteViewsFactory.Stub {
+
+        @Override
+        public RemoteViews.RemoteCollectionItems getRemoteCollectionItems(int capSize,
+                int capBitmapSize, boolean invalidateData) throws RemoteException {
+            RemoteViews.RemoteCollectionItems.Builder itemsBuilder =
+                    new RemoteViews.RemoteCollectionItems.Builder();
+            itemsBuilder.setHasStableIds(false).setViewTypeCount(1);
+            return itemsBuilder.build();
+        }
     }
 }

@@ -26,12 +26,53 @@ android_test {
     srcs: [
         "src/**/*.java",
     ],
+    exclude_srcs: [
+        "src/com/android/systemui/animation/server/**/*.java",
+    ],
 
     dxflags: ["--multi-dex"],
     platform_apis: true,
     test_suites: ["device-tests"],
     static_libs: [
         "PlatformAnimationLib-core",
+        "androidx.test.monitor-nodeps",
+        "androidx.test.rules",
+        "androidx.test.runner-nodeps",
+        "compatibility-device-util-axt",
+        "junit",
+        "platform-test-rules",
+        "testables",
+        "truth",
+    ],
+    compile_multilib: "both",
+    libs: [
+        "android.test.runner.stubs.system",
+        "android.test.base.stubs.system",
+    ],
+
+    certificate: "platform",
+
+    manifest: "AndroidManifest.xml",
+    strict_deps: "error",
+}
+
+android_test {
+    name: "PlatformAnimationLibServerTests",
+
+    defaults: [
+        "platform_app_defaults",
+    ],
+    srcs: [
+        "src/com/android/systemui/animation/server/**/*.java",
+    ],
+
+    dxflags: ["--multi-dex"],
+    platform_apis: true,
+    test_suites: ["device-tests"],
+    static_libs: [
+        "PlatformAnimationLib-server",
+        "WindowManager-Shell-shared",
+        "PlatformAnimationLib-aidl",
         "platform-test-rules",
         "testables",
     ],
@@ -43,5 +84,6 @@ android_test {
 
     certificate: "platform",
 
-    manifest: "AndroidManifest.xml",
+    manifest: "AndroidManifestServer.xml",
+    test_config: "AndroidTestServer.xml",
 }

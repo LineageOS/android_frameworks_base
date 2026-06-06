@@ -16,6 +16,7 @@
 
 package android.renderscript;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.Context;
 import android.graphics.SurfaceTexture;
@@ -23,7 +24,6 @@ import android.view.Surface;
 import android.view.SurfaceHolder;
 
 /**
- * @hide
  * @deprecated in API 16
  * The Graphics derivitive of RenderScript.  Extends the basic context to add a
  * root script which is the display window for graphical output.  When the
@@ -36,7 +36,8 @@ import android.view.SurfaceHolder;
  * <p>For more information about creating an application that uses RenderScript, read the
  * <a href="{@docRoot}guide/topics/renderscript/index.html">RenderScript</a> developer guide.</p>
  * </div>
- **/
+ */
+@Hide
 @Deprecated
 public class RenderScriptGL extends RenderScript {
     int mWidth;

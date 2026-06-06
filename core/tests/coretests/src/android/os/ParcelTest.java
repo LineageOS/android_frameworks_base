@@ -24,7 +24,8 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import android.platform.test.annotations.Presubmit;
-import android.platform.test.ravenwood.RavenwoodRule;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.Log;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -39,7 +40,7 @@ import java.util.ArrayList;
 @RunWith(AndroidJUnit4.class)
 public class ParcelTest {
     @Rule
-    public final RavenwoodRule mRavenwood = new RavenwoodRule();
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     private static final int WORK_SOURCE_1 = 1000;
     private static final int WORK_SOURCE_2 = 1002;
@@ -108,14 +109,16 @@ public class ParcelTest {
         p.recycle();
     }
 
-    /**
-     * Verify that writing/reading UTF-8 and UTF-16 strings works well.
-     */
+    /** Verify that writing/reading UTF-8 and UTF-16 strings works well. */
     @Test
     public void testStrings() {
         final String[] strings = {
-                null, "", "abc\0def", "com.example.typical_package_name",
-                "從不喜歡孤單一個 - 蘇永康／吳雨霏", "example"
+            null,
+            "",
+            "abc\0def",
+            "com.example.typical_package_name",
+            "從不喜歡孤單一個 - 蘇永康／吳雨霏",
+            "example"
         };
 
         final Parcel p = Parcel.obtain();
@@ -196,15 +199,20 @@ public class ParcelTest {
         pB.writeString("Tiramisu");
         pB.writeInt(-1);
 
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> Parcel.compareData(pA, iA + length, pB, iB, 1));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> Parcel.compareData(pA, iA, pB, pB.dataSize(), 1));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> Parcel.compareData(pA, iA, pB, iB, length + 1));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> Parcel.compareData(pA, iA + length + 1, pB, iB, 0));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(
+                IllegalArgumentException.class,
                 () -> Parcel.compareData(pA, iA, pB, iB + pB.dataSize() + 1, 0));
     }
 
@@ -270,31 +278,34 @@ public class ParcelTest {
         p.writeInt(Integer.MAX_VALUE);
 
         p.setDataPosition(0);
-        assertThrows(BadParcelableException.class, () ->p.createBooleanArray());
+        assertThrows(BadParcelableException.class, () -> p.createBooleanArray());
 
         p.setDataPosition(0);
-        assertThrows(BadParcelableException.class, () ->p.createCharArray());
+        assertThrows(BadParcelableException.class, () -> p.createCharArray());
 
         p.setDataPosition(0);
-        assertThrows(BadParcelableException.class, () ->p.createIntArray());
+        assertThrows(BadParcelableException.class, () -> p.createIntArray());
 
         p.setDataPosition(0);
-        assertThrows(BadParcelableException.class, () ->p.createLongArray());
+        assertThrows(BadParcelableException.class, () -> p.createLongArray());
 
         p.setDataPosition(0);
-        assertThrows(BadParcelableException.class, () ->p.createBinderArray());
+        assertThrows(BadParcelableException.class, () -> p.createBinderArray());
 
-        int[] dimensions = new int[]{Integer.MAX_VALUE, 100, 100};
+        int[] dimensions = new int[] {Integer.MAX_VALUE, 100, 100};
         p.setDataPosition(0);
-        assertThrows(BadParcelableException.class,
+        assertThrows(
+                BadParcelableException.class,
                 () -> p.createFixedArray(int[][][].class, dimensions));
 
         p.setDataPosition(0);
-        assertThrows(BadParcelableException.class,
+        assertThrows(
+                BadParcelableException.class,
                 () -> p.createFixedArray(String[][][].class, dimensions));
 
         p.setDataPosition(0);
-        assertThrows(BadParcelableException.class,
+        assertThrows(
+                BadParcelableException.class,
                 () -> p.createFixedArray(IBinder[][][].class, dimensions));
 
         p.recycle();
@@ -328,16 +339,16 @@ public class ParcelTest {
         p.setDataPosition(0);
         p.createBinderArray();
 
-        int[] dimensions = new int[]{ 100, 100, 100 };
+        int[] dimensions = new int[] {100, 100, 100};
 
         p.setDataPosition(0);
-        int[][][] data  =  new int[100][100][100];
+        int[][][] data = new int[100][100][100];
         p.writeFixedArray(data, 0, dimensions);
         p.setDataPosition(0);
         p.createFixedArray(int[][][].class, dimensions);
 
         p.setDataPosition(0);
-        IBinder[][][] parcelables  =  new IBinder[100][100][100];
+        IBinder[][][] parcelables = new IBinder[100][100][100];
         p.writeFixedArray(parcelables, 0, dimensions);
         p.setDataPosition(0);
         p.createFixedArray(IBinder[][][].class, dimensions);
@@ -384,8 +395,8 @@ public class ParcelTest {
 
     private static void assertLogsWtf(Runnable test) {
         ArrayList<Log.TerribleFailure> wtfs = new ArrayList<>();
-        Log.TerribleFailureHandler oldHandler = Log.setWtfHandler(
-                (tag, what, system) -> wtfs.add(what));
+        Log.TerribleFailureHandler oldHandler =
+                Log.setWtfHandler((tag, what, system) -> wtfs.add(what));
         try {
             test.run();
         } finally {
@@ -415,5 +426,54 @@ public class ParcelTest {
         pA.writeStrongBinder(binder);
         int binderEndPos = pA.dataPosition();
         assertTrue(pA.hasBinders(binderStartPos, binderEndPos - binderStartPos));
+    }
+
+   @Test
+    public void testReadWriteHelper_withBinders() {
+        Binder binder = new Binder();
+        final int[] writeCount = {0};
+        final int[] readCount = {0};
+
+        Parcel.ReadWriteHelper helper = new Parcel.ReadWriteHelper() {
+            @Override
+            public void writeStrongBinder(Parcel p, IBinder val) {
+                writeCount[0]++;
+                super.writeStrongBinder(p, val);
+            }
+
+            @Override
+            public IBinder readStrongBinder(Parcel p) {
+                readCount[0]++;
+                return super.readStrongBinder(p);
+            }
+        };
+
+        Parcel p = Parcel.obtain();
+        try {
+            p.setReadWriteHelper(helper);
+            assertTrue(p.hasReadWriteHelper());
+
+            p.writeStrongBinder(binder);
+            assertEquals(1, writeCount[0]);
+            assertEquals(0, readCount[0]);
+
+            p.setDataPosition(0);
+            IBinder readBinder = p.readStrongBinder();
+
+            assertEquals(1, writeCount[0]);
+            assertEquals(1, readCount[0]);
+            assertEquals(binder, readBinder);
+
+            p.setReadWriteHelper(null);
+            assertFalse(p.hasReadWriteHelper());
+
+            p.setDataPosition(0);
+            p.readStrongBinder();
+            assertEquals(1, writeCount[0]);
+            assertEquals(1, readCount[0]);
+
+        } finally {
+            p.recycle();
+        }
     }
 }

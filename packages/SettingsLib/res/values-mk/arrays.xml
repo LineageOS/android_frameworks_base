@@ -64,14 +64,14 @@
     <item msgid="2779123106632690576">"Овозможено"</item>
   </string-array>
   <string-array name="bt_hci_snoop_log_filters_entries">
-    <item msgid="195768089203590086">"Оставете само ACL-заглавија"</item>
+    <item msgid="195768089203590086">"Оставете само ACL-заглавја"</item>
     <item msgid="2776218217644557831">"Филтрирај ги A2DP-аудиовизуелните пакети"</item>
     <item msgid="8163235976612675092">"Филтрирај го RFCOMM-каналот"</item>
   </string-array>
   <string-array name="bt_hci_snoop_log_profile_filter_entries">
     <item msgid="3961868665260627524">"Оневозможи"</item>
     <item msgid="2505973306504851132">"Пополнете со низа знаци"</item>
-    <item msgid="5883011000629613855">"Оставете само заглавие"</item>
+    <item msgid="5883011000629613855">"Оставете само заглавје"</item>
     <item msgid="1051534112762023603">"Целосно отстранете"</item>
   </string-array>
   <string-array name="bluetooth_avrcp_versions">
@@ -87,24 +87,14 @@
     <item msgid="1963366694959681026">"avrcp16"</item>
   </string-array>
   <string-array name="bluetooth_map_versions">
-    <item msgid="8786402640610987099">"MAP 1.2 (стандардна)"</item>
+    <item msgid="21178836630730799">"MAP 1.4 (стандардна)"</item>
     <item msgid="6817922176194686449">"MAP 1.3"</item>
-    <item msgid="3423518690032737851">"MAP 1.4"</item>
+    <item msgid="8011898423554516831">"MAP 1.2"</item>
   </string-array>
   <string-array name="bluetooth_map_version_values">
-    <item msgid="1164651830068248391">"map12"</item>
+    <item msgid="1357192863455358941">"map14"</item>
     <item msgid="7073042887003102964">"map13"</item>
-    <item msgid="8147982633566548515">"map14"</item>
-  </string-array>
-  <string-array name="bluetooth_a2dp_codec_titles">
-    <item msgid="2494959071796102843">"Користи избор на системот (стандардно)"</item>
-    <item msgid="4055460186095649420">"SBC"</item>
-    <item msgid="720249083677397051">"AAC"</item>
-    <item msgid="1049450003868150455">"<xliff:g id="QUALCOMM">Qualcomm®</xliff:g> <xliff:g id="APTX">aptX™</xliff:g> аудио"</item>
-    <item msgid="2908219194098827570">"<xliff:g id="QUALCOMM">Qualcomm®</xliff:g> <xliff:g id="APTX_HD">aptX™ HD</xliff:g> аудио"</item>
-    <item msgid="3825367753087348007">"LDAC"</item>
-    <item msgid="328951785723550863">"LC3"</item>
-    <item msgid="506175145534048710">"Opus"</item>
+    <item msgid="7955441600179437965">"map12"</item>
   </string-array>
   <string-array name="bluetooth_a2dp_codec_summaries">
     <item msgid="8868109554557331312">"Користи избор на системот (стандардно)"</item>
@@ -113,8 +103,7 @@
     <item msgid="8627333814413492563">"<xliff:g id="QUALCOMM">Qualcomm®</xliff:g> <xliff:g id="APTX">aptX™</xliff:g> аудио"</item>
     <item msgid="3517061573669307965">"<xliff:g id="QUALCOMM">Qualcomm®</xliff:g> <xliff:g id="APTX_HD">aptX™ HD</xliff:g> аудио"</item>
     <item msgid="2553206901068987657">"LDAC"</item>
-    <item msgid="3940992993241040716">"LC3"</item>
-    <item msgid="7940970833006181407">"Opus"</item>
+    <item msgid="3026476115049855657">"Opus"</item>
   </string-array>
   <string-array name="bluetooth_a2dp_codec_sample_rate_titles">
     <item msgid="926809261293414607">"Користи избор на системот (стандардно)"</item>
@@ -122,6 +111,8 @@
     <item msgid="3208896645474529394">"48,0 kHz"</item>
     <item msgid="8420261949134022577">"88,2 kHz"</item>
     <item msgid="8887519571067543785">"96,0 kHz"</item>
+    <item msgid="1720008228752682778">"176,4 kHz"</item>
+    <item msgid="7398082926383868728">"192,0 kHz"</item>
   </string-array>
   <string-array name="bluetooth_a2dp_codec_sample_rate_summaries">
     <item msgid="2284090879080331090">"Користи избор на системот (стандардно)"</item>
@@ -129,6 +120,8 @@
     <item msgid="8736780630001704004">"48,0 kHz"</item>
     <item msgid="7698585706868856888">"88,2 kHz"</item>
     <item msgid="8946330945963372966">"96,0 kHz"</item>
+    <item msgid="8356008652388603897">"176,4 kHz"</item>
+    <item msgid="8873030621544120532">"192,0 kHz"</item>
   </string-array>
   <string-array name="bluetooth_a2dp_codec_bits_per_sample_titles">
     <item msgid="2574107108483219051">"Користи избор на системот (стандардно)"</item>
@@ -234,16 +227,16 @@
   <string-array name="overlay_display_devices_entries">
     <item msgid="4497393944195787240">"Ниедна"</item>
     <item msgid="8461943978957133391">"480p"</item>
-    <item msgid="6923083594932909205">"480p (безбедно)"</item>
+    <item msgid="7951013832222751703">"480p (надворешно, сигурно)"</item>
     <item msgid="1226941831391497335">"720p"</item>
-    <item msgid="7051983425968643928">"720p (безбедно)"</item>
+    <item msgid="7753610443869941984">"720p (надворешно, сигурно)"</item>
     <item msgid="7765795608738980305">"1080p"</item>
-    <item msgid="8084293856795803592">"1080p (безбедно)"</item>
+    <item msgid="780227292936715856">"1080p (надворешно, сигурно)"</item>
     <item msgid="938784192903353277">"4 илјади"</item>
-    <item msgid="8612549335720461635">"4 илјади (безбедно)"</item>
+    <item msgid="3210535805151556703">"4K (сигурно, надворешно)"</item>
     <item msgid="7322156123728520872">"4 илјади (подобрено)"</item>
-    <item msgid="7735692090314849188">"4 илјади (подобрено, безбедно)"</item>
-    <item msgid="7346816300608639624">"720p, 1080p (Dual Screen)"</item>
+    <item msgid="7117474422501223109">"4K (подобрено, надворешно, сигурно)"</item>
+    <item msgid="6450685034481873043">"720p, 1080p (Dual Scr., надв., сиг.)"</item>
   </string-array>
   <string-array name="enable_opengl_traces_entries">
     <item msgid="4433736508877934305">"Ниедна"</item>

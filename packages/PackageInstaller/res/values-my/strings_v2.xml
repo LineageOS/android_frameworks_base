@@ -19,7 +19,7 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="title_unknown_source_blocked" msgid="50770689337399043">"ခွင့်ပြုချက် လိုအပ်သည်"</string>
     <string name="title_install_blocked" msgid="8292546042865448054">"ထည့်သွင်းခြင်းကို ပိတ်ထားသည်"</string>
-    <string name="title_install_staging" msgid="6207460764383813714">"အက်ပ်ကို ပြင်ဆင်နေသည်…"</string>
+    <string name="title_install_staging" msgid="6207460764383813714">"အက်ပ်ကို အသင့်ပြင်နေသည်…"</string>
     <string name="title_install" msgid="6806728682404990326">"ဤအက်ပ်ကို ထည့်သွင်းမလား။"</string>
     <string name="title_installing" msgid="3738380766257176010">"ထည့်သွင်းနေသည်…"</string>
     <string name="title_installed" msgid="6551855346109302601">"အက်ပ် ထည့်သွင်းပြီးပါပြီ"</string>
@@ -32,22 +32,22 @@
     <string name="title_updated" msgid="3286125118804971449">"အက်ပ်အပ်ဒိတ်လုပ်ပြီးပြီ"</string>
     <string name="title_cant_install_app" msgid="8683361719005005686">"အက်ပ်ကို ထည့်သွင်း၍ မရပါ"</string>
     <string name="title_install_failed_blocked" msgid="4864724257000850526">"ထည့်သွင်းခြင်းကို ပိတ်ထားသည်"</string>
-    <string name="title_install_failed_incompatible" msgid="9153043742028690470">"အက်ပ်သည် ကိုက်ညီမှုမရှိပါ"</string>
+    <string name="title_install_failed_incompatible" msgid="9153043742028690470">"အက်ပ်ကို တွဲသုံး၍မရပါ"</string>
     <string name="title_install_failed_invalid_package" msgid="3390527559613519562">"ပက်ကေ့ဂျ်မမှန်ပါ"</string>
     <string name="title_install_failed_less_storage" msgid="4854855960405469248">"သိုလှောင်ခန်း မလုံလောက်ပါ"</string>
     <string name="title_install_failed_not_installed" msgid="8014023519071426269">"အက်ပ် ထည့်သွင်းမထားပါ"</string>
-    <string name="title_uninstall" msgid="428653424812685605">"ဤအက်ပ်ကို ဖြုတ်မလား။"</string>
+    <string name="title_uninstall" msgid="428653424812685605">"ဤအက်ပ်ကို ဖြုတ်မလား"</string>
     <string name="title_uninstall_clone" msgid="7974889929002929136">"ဤအက်ပ်ပုံတူပွားကို ဖျက်မလား။"</string>
     <string name="title_uninstall_updates_system_app" msgid="4827243291196043359">"အက်ပ်အပ်ဒိတ်များကို ဖြုတ်မလား။"</string>
     <string name="title_uninstall_updates_system_app_all_users" msgid="5720572619103268328">"အက်ပ်အပ်ဒိတ်များကို အသုံးပြုသူအားလုံးအတွက် ဖြုတ်မလား။"</string>
     <string name="title_uninstall_all_users" msgid="2008934480150627653">"ဤအက်ပ်ကို အသုံးပြုသူအားလုံးအတွက် ဖြုတ်မလား။"</string>
-    <string name="title_uninstall_other_user" msgid="7739452181899248303">"ဤအက်ပ်ကို အသုံးပြုသူ ‘<xliff:g id="USER_NAME">%1$s</xliff:g>’ အတွက် ဖြုတ်မလား။"</string>
+    <string name="title_uninstall_other_user" msgid="2271467467800640363">"ဤအက်ပ်ကို အသုံးပြုသူ “<xliff:g id="USER_NAME">%1$s</xliff:g>” အတွက် ဖြုတ်မလား။"</string>
     <string name="title_uninstall_app_not_found" msgid="501803094061097579">"အက်ပ် မတွေ့ပါ"</string>
-    <string name="title_uninstall_user_not_allowed" msgid="1555448944495159635">"ဤအက်ပ်ကို ဖြုတ်၍မရလိုက်ပါ"</string>
+    <string name="title_uninstall_user_not_allowed" msgid="1555448944495159635">"ဤအက်ပ်ကို ဖြုတ်၍မရပါ"</string>
     <string name="title_uninstall_failed" msgid="4522950368147075143">"အက်ပ်ကို ဖြုတ်မထားပါ"</string>
     <string name="title_archive" msgid="2876455228073419830">"ဤအက်ပ်ကို သိမ်းဆည်းမလား။"</string>
     <string name="title_archive_all_users" msgid="5904736601499520543">"ဤအက်ပ်ကို အသုံးပြုသူအားလုံးအတွက် သိမ်းဆည်းမလား။"</string>
-    <string name="title_archive_other_user" msgid="5996047192919423497">"ဤအက်ပ်ကို အသုံးပြုသူ ‘<xliff:g id="USER_NAME">%1$s</xliff:g>’ အတွက် သိမ်းဆည်းမလား။"</string>
+    <string name="title_archive_other_user" msgid="6686508642274629645">"ဤအက်ပ်ကို အသုံးပြုသူ “<xliff:g id="USER_NAME">%1$s</xliff:g>” အတွက် သိမ်းဆည်းမလား။"</string>
     <string name="title_restore" msgid="8934911753892124574">"ဤအက်ပ်ကို ပြန်ယူမလား။"</string>
     <string name="title_restore_error_user_action_needed" msgid="5696944142011800104">"လုပ်ဆောင်ချက် လိုအပ်သည်"</string>
     <string name="title_restore_error_less_storage" msgid="1702198163928260711">"သိုလှောင်ခန်း မလုံလောက်ပါ"</string>
@@ -67,7 +67,7 @@
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"သင်၏ TV နှင့် ကိုယ်ရေးအချက်အလက်တို့သည် အမျိုးအမည် မသိသောအက်ပ်များ၏ တိုက်ခိုက်ခြင်းကို ပိုမိုခံရနိုင်ပါသည်။ ဤအက်ပ်ကို ထည့်သွင်းခြင်းအားဖြင့် ဖြစ်ပေါ်လာနိုင်သော TV ပျက်စီးမှု (သို့) ဒေတာဆုံးရှုံးမှုများအတွက် သင့်ထံ၌သာ တာဝန်ရှိကြောင်းကို သင်သဘောတူသည်။"</string>
     <string name="message_install_failed_blocked" msgid="8289588872577100349">"ဤအက်ပ်ထည့်သွင်းခြင်းကို ပိတ်ထားသည်"</string>
     <string name="message_install_failed_conflict" msgid="1707670432024473123">"ဤအက်ပ်သည် သင့်စက်ပစ္စည်းတွင်ရှိသော အက်ပ်တစ်ခုနှင့် ဆန့်ကျင်နေသည်"</string>
-    <string name="message_install_failed_incompatible" msgid="184079710727317076">"ဤအက်ပ်သည် သင့်စက်ပစ္စည်းနှင့် ကိုက်ညီမှုမရှိပါ"</string>
+    <string name="message_install_failed_incompatible" msgid="184079710727317076">"ဤအက်ပ်ကို သင့်စက်ပစ္စည်းနှင့် တွဲသုံး၍မရပါ"</string>
     <string name="message_install_failed_invalid" msgid="6607567121196588310">"ဤအက်ပ်၏ ထည့်သွင်းမှုဖိုင်တွင် ပြဿနာရှိသည်"</string>
     <string name="message_install_failed_less_storage" msgid="5263281541675717769">"ဤအက်ပ်ထည့်သွင်းရန် နေရာလွတ်အချို့ပြုလုပ်ပြီး ထပ်စမ်းကြည့်ပါ"</string>
     <string name="message_parse_failed" msgid="205300138438352785">"အက်ပ်ဖိုင်တွင် ပြဿနာရှိသည်"</string>
@@ -96,16 +96,14 @@
     <string name="message_restore_error_installer_absent" msgid="8492838251989389724">"ဤအက်ပ်ကို ပြန်ယူရန် <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> ကို ထည့်သွင်းရမည်"</string>
     <string name="message_restore_error_generic" msgid="5903850636679929406">"ဤအက်ပ်ကို ပြန်ယူရာတွင် ပြဿနာရှိသည်"</string>
     <string name="message_uninstall_activity" msgid="3263352475743590167">"<xliff:g id="ACTIVITY_NAME">%1$s</xliff:g> သည် အောက်ပါအက်ပ်၏ တစ်စိတ်တစ်ဒေသဖြစ်သည်- <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
-    <string name="cannot_install_app_blocked_summary" msgid="2712509801474290273">"&lt;p&gt;ဤအက်ပ်ကို ပိတ်ထားသည်။ သင့်စက်နှင့် ဒေတာ ဘေးကင်းလုံခြုံနေစေရန် စိစစ်ထားသော ဆော့ဖ်ဝဲရေးသူများ၏ အက်ပ်များကိုသာ ထည့်သွင်းနိုင်သည်။&lt;/p&gt; &lt;a href=&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
-    <string name="cannot_update_app_blocked_summary" msgid="3440450480752915265">"&lt;p&gt;ဤအက်ပ်ကို အပ်ဒိတ်လုပ်မထားပါ။ သင့်စက်နှင့် ဒေတာ ဘေးကင်းလုံခြုံနေစေရန် စိစစ်ထားသော ဆော့ဖ်ဝဲရေးသူများ၏ အပ်ဒိတ်များကိုသာ ထည့်သွင်းနိုင်သည်။&lt;/p&gt; &lt;a href=&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
-    <!-- no translation found for cannot_install_verification_no_internet_summary (7724830883028720846) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_no_internet_summary (1204784740944424893) -->
-    <skip />
-    <string name="cannot_install_verification_unavailable_summary" msgid="2484702041510825332">"&lt;p&gt;ဤအက်ပ်၏ ဆော့ဖ်ဝဲရေးသူကို စိစစ်ရာတွင် ပြဿနာရှိသည်။ စိစစ်မထားသော ဆော့ဖ်ဝဲရေးသူ၏ အက်ပ်များသည် ဘေးမကင်းနိုင်သောကြောင့် အက်ပ်ကို ထည့်သွင်းမထားပါ။&lt;/p&gt; &lt;a href=&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
-    <string name="cannot_update_verification_unavailable_summary" msgid="314354415455227761">"&lt;p&gt;ဤအက်ပ်၏ ဆော့ဖ်ဝဲရေးသူကို စိစစ်ရာတွင် ပြဿနာရှိသည်။ စိစစ်မထားသော ဆော့ဖ်ဝဲရေးသူထံမှ အပ်ဒိတ်များသည် ဘေးမကင်းနိုင်သောကြောင့် အက်ပ်ကို အပ်ဒိတ်လုပ်မထားပါ။&lt;/p&gt; &lt;a href=&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
-    <string name="cannot_install_verification_unavailable_fail_closed_summary" msgid="757425632344179567">"&lt;p&gt;ဆော့ဖ်ဝဲရေးသူကို စိစစ်ရာတွင် ပြဿနာရှိသောကြောင့် ဤအက်ပ်ကို ပိတ်ထားသည်။ သင့်စက်နှင့် ဒေတာ ဘေးကင်းလုံခြုံနေစေရန် စိစစ်ထားသော ဆော့ဖ်ဝဲရေးသူများ၏ အက်ပ်များကိုသာ ထည့်သွင်းနိုင်သည်။&lt;/p&gt; &lt;a href=&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
-    <string name="cannot_update_verification_unavailable_fail_closed_summary" msgid="7020007697606511471">"&lt;p&gt;ဆော့ဖ်ဝဲရေးသူကို စိစစ်ရာတွင် ပြဿနာရှိသောကြောင့် ဤအက်ပ်ကို အပ်ဒိတ်လုပ်မထားပါ။ သင့်စက်နှင့် ဒေတာ ဘေးကင်းလုံခြုံနေစေရန် စိစစ်ထားသော ဆော့ဖ်ဝဲရေးသူများ၏ အပ်ဒိတ်များကိုသာ ထည့်သွင်းနိုင်သည်။&lt;/p&gt; &lt;a href=&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
+    <string name="cannot_install_app_blocked_summary" msgid="2082063650842897085">"&lt;p&gt;ဤအက်ပ်ကို ပိတ်ထားသည်။ သင့်စက်ပစ္စည်းနှင့် ဒေတာကို ဘေးကင်းလုံခြုံစေရန်အတွက် စိစစ်ထားသော ဆော့ဖ်ဝဲရေးသူများထံမှ အက်ပ်များကိုသာ ထည့်သွင်းနိုင်သည်။&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
+    <string name="cannot_update_app_blocked_summary" msgid="7607734844900187499">"&lt;p&gt;ဤအက်ပ်ကို အပ်ဒိတ်လုပ်မထားပါ။ သင့်စက်ပစ္စည်းနှင့် ဒေတာကို ဘေးကင်းလုံခြုံစေရန်အတွက် စိစစ်ထားသော ဆော့ဖ်ဝဲရေးသူများထံမှ အပ်ဒိတ်များကိုသာ ထည့်သွင်းနိုင်သည်။&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_no_internet_summary" msgid="7298957699553589600">"&lt;p&gt;ဤအက်ပ်ကို ထည့်သွင်းမထားပါ။ စိစစ်မထားသော ဆော့ဖ်ဝဲရေးသူ၏ အက်ပ်များသည် ဘေးမကင်းနိုင်ပါ။&lt;/p&gt; &lt;p&gt;အက်ပ်ဆော့ဖ်ဝဲရေးသူကို စိစစ်ရန် အင်တာနက်ချိတ်ဆက်မှု လိုအပ်သည်။ ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်မံထည့်သွင်းကြည့်ပါ။ &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_no_internet_summary" msgid="8094414928318316598">"&lt;p&gt;ဤအက်ပ်ကို အပ်ဒိတ်လုပ်မထားပါ။ စိစစ်မထားသော ဆော့ဖ်ဝဲရေးသူ၏ အပ်ဒိတ်များသည် ဘေးမကင်းနိုင်ပါ။&lt;/p&gt; &lt;p&gt;အက်ပ်ဆော့ဖ်ဝဲရေးသူကို စိစစ်ရန် အင်တာနက်ချိတ်ဆက်မှု လိုအပ်သည်။ ချိတ်ဆက်မှုကို စစ်ဆေးပြီး ထပ်မံအပ်ဒိတ်လုပ်ကြည့်ပါ။ &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_summary" msgid="3830073638843524892">"&lt;p&gt;ဤအက်ပ်၏ ဆော့ဖ်ဝဲရေးသူကို စိစစ်ရာတွင် ပြဿနာရှိသည်။ စိစစ်မထားသော ဆော့ဖ်ဝဲရေးသူ၏ အက်ပ်များသည် ဘေးမကင်းနိုင်သောကြောင့် အက်ပ်ကို ထည့်သွင်းမထားပါ။&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_summary" msgid="342184955548504019">"&lt;p&gt;ဤအက်ပ်၏ ဆော့ဖ်ဝဲရေးသူကို စိစစ်ရာတွင် ပြဿနာရှိသည်။ စိစစ်မထားသော ဆော့ဖ်ဝဲရေးသူထံမှ အပ်ဒိတ်များသည် ဘေးမကင်းနိုင်သောကြောင့် အက်ပ်ကို အပ်ဒိတ်လုပ်မထားပါ။&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_fail_closed_summary" msgid="3552780111383069051">"&lt;p&gt;ဆော့ဖ်ဝဲရေးသူကို စိစစ်ရာတွင် ပြဿနာရှိသောကြောင့် ဤအက်ပ်ကို ပိတ်ထားသည်။ သင့်စက်ပစ္စည်းနှင့် ဒေတာကို ဘေးကင်းလုံခြုံစေရန်အတွက် စိစစ်ထားသော ဆော့ဖ်ဝဲရေးသူများထံမှ အက်ပ်များကိုသာ ထည့်သွင်းနိုင်သည်။&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_fail_closed_summary" msgid="353457015429601377">"&lt;p&gt;ဆော့ဖ်ဝဲရေးသူကို စိစစ်ရာတွင် ပြဿနာရှိသောကြောင့် ဤအက်ပ်ကို အပ်ဒိတ်လုပ်မထားပါ။ သင့်စက်ပစ္စည်းနှင့် ဒေတာကို ဘေးကင်းလုံခြုံစေရန်အတွက် စိစစ်ထားသော ဆော့ဖ်ဝဲရေးသူများထံမှ အပ်ဒိတ်များကိုသာ ထည့်သွင်းနိုင်သည်။&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;ဆော့ဖ်ဝဲရေးသူ စိစစ်ခြင်းအကြောင်း ပိုလေ့လာရန်&lt;/a&gt;"</string>
     <string name="more_details_expanded_install_summary" msgid="3545896392881608712">"မစိစစ်ဘဲ ထည့်သွင်းပါက စိစစ်မထားသော ဆော့ဖ်ဝဲရေးသူများထံမှ အက်ပ်များသည် သင့်စက်နှင့် ဒေတာကို အန္တရာယ်ဖြစ်စေနိုင်ကြောင်း သတိပြုပါ။"</string>
     <string name="more_details_expanded_update_summary" msgid="2239162864839036480">"မစိစစ်ဘဲ အပ်ဒိတ်လုပ်ပါက စိစစ်မထားသော ဆော့ဖ်ဝဲရေးသူများထံမှ အပ်ဒိတ်များက သင့်စက်နှင့် ဒေတာကို အန္တရာယ်ဖြစ်စေနိုင်ကြောင်း သတိပြုပါ။"</string>
     <string name="cannot_install_app_blocked_title" msgid="6372444121824751694">"အက်ပ်ဆော့ဖ်ဝဲရေးသူ စိစစ်မထားပါ"</string>
@@ -129,7 +127,6 @@
     <string name="button_restore" msgid="4388317532933866637">"ပြန်ယူရန်"</string>
     <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"အပ်ဒိတ်များကို ဖြုတ်ရန်"</string>
     <string name="button_settings" msgid="3837571366246132287">"ဆက်တင်များ"</string>
-    <!-- no translation found for button_retry (6736082260813816198) -->
-    <skip />
+    <string name="button_retry" msgid="6736082260813816198">"ထပ်စမ်းကြည့်ရန်"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"<xliff:g id="PACKAGE_LABEL">%1$s</xliff:g> ပုံတူပွား"</string>
 </resources>

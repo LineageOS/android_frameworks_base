@@ -136,7 +136,7 @@ interface IDisplayManager {
     // CONFIGURE_DISPLAY_BRIGHTNESS, and INTERACT_ACROSS_USER if the user being configured is not
     // the same as the calling user.
     @EnforcePermission("CONFIGURE_DISPLAY_BRIGHTNESS")
-    void setBrightnessConfigurationForUser(in BrightnessConfiguration c, int userId,
+    void setBrightnessConfigurationForUser(in @nullable BrightnessConfiguration c, int userId,
             String packageName);
 
     // Sets the global brightness configuration for a given display. Requires
@@ -166,6 +166,10 @@ interface IDisplayManager {
     // Temporarily sets the display brightness.
     @EnforcePermission("CONTROL_DISPLAY_BRIGHTNESS")
     void setTemporaryBrightness(int displayId, float brightness);
+
+    // Temporally sets the display brightness mode.
+    @EnforcePermission("CONFIGURE_DISPLAY_BRIGHTNESS")
+    boolean setTemporaryBrightnessMode(int displayId, int brightnessMode);
 
     // Saves the display brightness.
     @EnforcePermission("CONTROL_DISPLAY_BRIGHTNESS")
@@ -249,6 +253,10 @@ interface IDisplayManager {
     @EnforcePermission("MANAGE_DISPLAYS")
     void disableConnectedDisplay(int displayId);
 
+    // force enable app requested resolution switching or default
+    void setAppRequestEnabledForTesting(boolean enabled);
+
+
     // Request to power display OFF or reset it to a power state it supposed to have.
     @EnforcePermission("MANAGE_DISPLAYS")
     boolean requestDisplayPower(int displayId, int state);
@@ -259,6 +267,14 @@ interface IDisplayManager {
 
     // Returns the saved connection preference for external display.
     int getConnectionPreference(String uniqueId);
+
+    // Sets user HDR preferred mode for a given display
+    @EnforcePermission("MANAGE_DISPLAYS")
+    void setUserPreferredHdrMode(int displayId, int preference);
+
+    // Gets user HDR preferred mode for a given display
+    @EnforcePermission("MANAGE_DISPLAYS")
+    int getUserPreferredHdrMode(int displayId);
 
     // Restricts display modes to specified modeIds.
     @EnforcePermission("RESTRICT_DISPLAY_MODES")

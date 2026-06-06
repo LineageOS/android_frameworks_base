@@ -111,6 +111,7 @@ class BundleEntryAdapter(
         return null
     }
 
+    @Deprecated("Use SelfTrackingLifetimeExtender in coordinators instead")
     override fun endLifetimeExtension(
         callback: NotifLifetimeExtender.OnEndLifetimeExtensionCallback?,
         extender: NotifLifetimeExtender,
@@ -142,6 +143,10 @@ class BundleEntryAdapter(
         return false
     }
 
+    override fun isEligibleForAnimatedBackground(): Boolean {
+        return false
+    }
+
     override fun canDragAndDrop(): Boolean {
         return false
     }
@@ -156,6 +161,10 @@ class BundleEntryAdapter(
 
     override fun getSectionBucket(): Int {
         return entry.bucket
+    }
+
+    override fun getLoggingBucket(): Int {
+        return entry.bucketForLogging
     }
 
     override fun isAmbient(): Boolean {
@@ -264,6 +273,11 @@ class BundleEntryAdapter(
 
     override fun getBundleType(): Int {
         return entry.bundleRepository.bundleType
+    }
+
+    override fun hasMatchingRule(): Boolean {
+        // bundled *notifications* match a rule, but not the bundle entry itself
+        return false
     }
 }
 

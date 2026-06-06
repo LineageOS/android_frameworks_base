@@ -16,17 +16,16 @@
 
 package com.android.systemui.statusbar.notification.row;
 
-import static com.android.systemui.Flags.notificationRowTransparency;
+import static com.android.systemui.Flags.lockscreenBlurForNotifications;
 import static com.android.systemui.util.ColorUtilKt.hexColorString;
 
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Path;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.DrawableWrapper;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
@@ -35,7 +34,9 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
+import com.android.internal.graphics.drawable.BackgroundBlurDrawable;
 import com.android.internal.util.ContrastColorUtil;
 import com.android.systemui.Dumpable;
 import com.android.systemui.common.shared.colors.SurfaceEffectColors;
@@ -62,7 +63,6 @@ public class NotificationBackgroundView extends View implements Dumpable,
     @Nullable private Integer mRippleColor;
     private final float[] mCornerRadii = new float[8];
     private final float[] mFocusOverlayCornerRadii = new float[8];
-    private float mFocusOverlayStroke = 0;
     private boolean mBottomIsRounded;
     private boolean mBottomAmountClips = true;
     private int mActualHeight = -1;
@@ -80,6 +80,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
     // True only if the dismiss button is visible.
     private boolean mDrawDismissButtonCutout = false;
 
+    // For rendering lockscreen notification blur
+    private final int mBlurRadius;
+    private BackgroundBlurDrawable mBlurDrawable;
+    private boolean mShouldBlurBehind;
+
     public NotificationBackgroundView(Context context, AttributeSet attrs) {
         super(context, attrs);
         mDontModifyCorners = getResources().getBoolean(R.bool.config_clipNotificationsToOutline);
@@ -87,13 +92,24 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 R.color.notification_state_color_light);
         mDarkColoredStatefulColors = getResources().getColorStateList(
                 R.color.notification_state_color_dark);
-        if (notificationRowTransparency()) {
-            mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
-        } else  {
-            mNormalColor = mContext.getColor(
-                    com.android.internal.R.color.materialColorSurfaceContainerHigh);
-        }
-        mFocusOverlayStroke = getResources().getDimension(R.dimen.notification_focus_stroke_width);
+        mNormalColor = SurfaceEffectColors.surfaceEffect1(getContext());
+        mBlurRadius = getResources().getDimensionPixelSize(
+                R.dimen.notification_background_blur_radius);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+
+        createBlurDrawableIfNull();
+        updateBlurDrawableVisibility();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        mBlurDrawable = null;
+
+        super.onDetachedFromWindow();
     }
 
     @Override
@@ -120,6 +136,9 @@ public class NotificationBackgroundView extends View implements Dumpable,
             }
 
             if (!NotificationAddXOnHoverToDismiss.isEnabled()) {
+                if (lockscreenBlurForNotifications() && mBlurDrawable != null) {
+                    draw(canvas, mBlurDrawable);
+                }
                 draw(canvas, mBackground);
                 canvas.restore();
                 return;
@@ -133,7 +152,10 @@ public class NotificationBackgroundView extends View implements Dumpable,
             if (mDrawDismissButtonCutout) {
                 canvas.clipPath(calculateDismissButtonCutoutPath(backgroundBounds));
             }
-
+            if (lockscreenBlurForNotifications() && mBlurDrawable != null) {
+                mBlurDrawable.setBounds(backgroundBounds);
+                mBlurDrawable.draw(canvas);
+            }
             if (mBackground != null) {
                 mBackground.setBounds(backgroundBounds);
                 mBackground.draw(canvas);
@@ -242,6 +264,8 @@ public class NotificationBackgroundView extends View implements Dumpable,
     @Override
     protected void drawableStateChanged() {
         setState(getDrawableState());
+        // Force a redraw to clear the focus ring when focus is lost.
+        invalidate();
     }
 
     @Override
@@ -251,15 +275,49 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
     }
 
+    public void setShouldBlurBehind(boolean shouldBlurBehind) {
+        if (!lockscreenBlurForNotifications() || mShouldBlurBehind == shouldBlurBehind) {
+            return;
+        }
+
+        mShouldBlurBehind = shouldBlurBehind;
+
+        if (isAttachedToWindow()) {
+            createBlurDrawableIfNull();
+            updateBlurDrawableVisibility();
+        }
+    }
+
+    private void createBlurDrawableIfNull() {
+        if (mShouldBlurBehind && mBlurDrawable == null) {
+            mBlurDrawable = getViewRootImpl().createBackgroundBlurDrawable();
+            mBlurDrawable.setBlurRadius(mBlurRadius);
+            updateBackgroundRadii();
+            mBlurDrawable.setVisible(false, false);
+        }
+    }
+
+    private void updateBlurDrawableVisibility() {
+        if (mBlurDrawable != null) {
+            // If we don't need to render blur, making the drawable invisible will stop ViewRootImpl
+            // from dispatching its bounds to SF.
+            mBlurDrawable.setVisible(mShouldBlurBehind, false);
+        }
+    }
+
     /**
      * Stateful colors are colors that will overlay on the notification original color when one of
      * hover states, pressed states or other similar states is activated.
      */
     private void setStatefulColors() {
+        Drawable statefulLayer = getStatefulBackgroundLayer();
+        if (statefulLayer == null) {
+            return;
+        }
         if (mTintColor != mNormalColor) {
             ColorStateList newColor = ContrastColorUtil.isColorDark(mTintColor)
                     ? mDarkColoredStatefulColors : mLightColoredStatefulColors;
-            ((GradientDrawable) getStatefulBackgroundLayer().mutate()).setColor(newColor);
+            ((GradientDrawable) statefulLayer.mutate()).setColor(newColor);
         }
     }
 
@@ -296,18 +354,16 @@ public class NotificationBackgroundView extends View implements Dumpable,
     }
 
     private Drawable getStatefulBackgroundLayer() {
-        return ((LayerDrawable) mBackground).getDrawable(1);
+        Drawable layer = ((LayerDrawable) mBackground).getDrawable(1);
+        if (layer instanceof DrawableWrapper wrapper) {
+            return wrapper.getDrawable();
+        }
+        return layer;
     }
 
     public void setTint(int tintColor) {
         Drawable baseLayer = getBaseBackgroundLayer();
-        if (notificationRowTransparency()) {
-            ((GradientDrawable) baseLayer.mutate()).setColor(tintColor);
-
-        } else {
-            baseLayer.mutate().setTintMode(PorterDuff.Mode.SRC_ATOP);
-            baseLayer.setTint(tintColor);
-        }
+        ((GradientDrawable) baseLayer.mutate()).setColor(tintColor);
         mTintColor = tintColor;
         setStatefulColors();
         invalidate();
@@ -404,6 +460,9 @@ public class NotificationBackgroundView extends View implements Dumpable,
             return;
         }
         mBackground.setAlpha(drawableAlpha);
+        if (mBlurDrawable != null) {
+            mBlurDrawable.setAlpha(drawableAlpha);
+        }
     }
 
     /**
@@ -432,6 +491,11 @@ public class NotificationBackgroundView extends View implements Dumpable,
         }
     }
 
+    @VisibleForTesting
+    protected boolean isBlurEnabled() {
+        return mBlurDrawable != null;
+    }
+
     private void updateBackgroundRadii() {
         if (mDontModifyCorners) {
             return;
@@ -439,25 +503,20 @@ public class NotificationBackgroundView extends View implements Dumpable,
         if (mBackground instanceof LayerDrawable layerDrawable) {
             int numberOfLayers = layerDrawable.getNumberOfLayers();
             for (int i = 0; i < numberOfLayers; i++) {
-                GradientDrawable gradientDrawable = (GradientDrawable) layerDrawable.getDrawable(i);
-                gradientDrawable.setCornerRadii(mCornerRadii);
+                Drawable layer = layerDrawable.getDrawable(i);
+                if (layer instanceof DrawableWrapper wrapper) {
+                    layer = wrapper.getDrawable();
+                }
+                if (layer instanceof GradientDrawable gradient) {
+                    gradient.setCornerRadii(mCornerRadii);
+                }
             }
-            updateFocusOverlayRadii(layerDrawable);
         }
-    }
-
-    private void updateFocusOverlayRadii(LayerDrawable background) {
-        GradientDrawable overlay =
-                (GradientDrawable) background.findDrawableByLayerId(
-                        R.id.notification_focus_overlay);
-        for (int i = 0; i < mCornerRadii.length; i++) {
-            // in theory subtracting mFocusOverlayStroke/2 should be enough but notification
-            // background is still peeking a bit from below - probably due to antialiasing or
-            // overlay uneven scaling. So let's subtract full mFocusOverlayStroke to make sure the
-            // radius is a bit smaller and covers background corners fully
-            mFocusOverlayCornerRadii[i] = Math.max(0, mCornerRadii[i] - mFocusOverlayStroke);
+        if (mBlurDrawable != null) {
+            mBlurDrawable.setCornerRadius(mCornerRadii[0], mCornerRadii[1],
+                    mCornerRadii[2], mCornerRadii[3], mCornerRadii[4], mCornerRadii[5],
+                    mCornerRadii[6], mCornerRadii[7]);
         }
-        overlay.setCornerRadii(mFocusOverlayCornerRadii);
     }
 
     /** Set the current expand animation size. */
@@ -497,6 +556,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
         pw.println("mTintColor: " + hexColorString(mTintColor));
         pw.println("mRippleColor: " + hexColorString(mRippleColor));
         pw.println("mBackground: " + DrawableDumpKt.dumpToString(mBackground));
+        pw.println("mBlurDrawable: " + DrawableDumpKt.dumpToString(mBlurDrawable));
     }
 
     /** create a concise dump of this view's colors */
@@ -505,6 +565,7 @@ public class NotificationBackgroundView extends View implements Dumpable,
                 + " tintColor=" + hexColorString(mTintColor)
                 + " rippleColor=" + hexColorString(mRippleColor)
                 + " bgColor=" + DrawableDumpKt.getSolidColor(mBackground)
+                + " blurEnabled=" + (mBlurDrawable != null)
                 + ">";
 
     }

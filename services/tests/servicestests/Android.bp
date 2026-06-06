@@ -6,6 +6,8 @@ java_defaults {
     name: "FrameworksServicesTests-jni-defaults",
     jni_libs: [
         "libservicestestjni",
+        "libbpf",
+        "submerge_java_static_jni",
     ],
 }
 
@@ -39,9 +41,10 @@ android_test {
         "CtsAccessibilityCommon",
         "CtsVirtualDeviceCommonLib",
         "ShortcutManagerTestUtils",
-        "a11ychecker",
+        "TestParameterInjector",
         "aatf",
         "accessibility_protos_lite",
+        "android.credentials.flags-aconfig-java",
         "androidx.test.core",
         "androidx.test.ext.junit",
         "androidx.test.ext.truth",
@@ -55,7 +58,6 @@ android_test {
         "cts-wm-util",
         "desktop-test-lib",
         "flag-junit",
-        "flag-junit",
         "framework-protos",
         "frameworks-base-testutils",
         "guava",
@@ -64,11 +66,12 @@ android_test {
         "junit",
         "junit-params",
         "mockito-kotlin2",
+        "mockito-target-extended-minus-junit4",
         "mockito-target-minus-junit4",
         "net-tests-utils",
         "net_flags_lib",
         "platform-compat-test-rules",
-        "platform-parametric-runner-lib",
+        "platform-parametric-runner-lib-no-robo",
         "platform-test-annotations",
         "platformprotosnano",
         "ravenwood-junit",
@@ -82,24 +85,26 @@ android_test {
         "services.companion",
         "services.contentcapture",
         "services.core",
+        "service-crashrecovery-pre-jarjar",
         "services.credentials",
         "services.devicepolicy",
+        "services.files",
         "services.flags",
         "services.net",
         "services.people",
-        "services.supervision",
         "services.usage",
+        "servicestests-assert-utils",
         "servicestests-utils",
-        "signal_collector_flags_lib",
+        "telephony_flags_core_java_lib",
         "testables",
         // TODO: remove once Android migrates to JUnit 4.12,
         // which provides assertThrows
         "testng",
         "truth",
-    ] + select(soong_config_variable("ANDROID", "release_crashrecovery_module"), {
-        "true": ["service-crashrecovery-pre-jarjar"],
-        default: [],
-    }),
+        "services.signal-collectors",
+        "services.signal-collector-manager-internal",
+        "service-anomaly-detector.impl",
+    ],
 
     libs: [
         "android.hardware.power-V1-java",
@@ -124,8 +129,13 @@ android_test {
     jni_libs: [
         "libbase",
         "libbinder",
+        "libbpf",
+        "libbpf_bcc",
+        "libbpf_minimal",
         "libc++",
         "libcutils",
+        "libdexmakerjvmtiagent",
+        "libmultiplejvmtiagentsinterferenceagent",
         "liblog",
         "liblzma",
         "libnativehelper",
@@ -151,6 +161,8 @@ android_test {
         ":SuspendTestApp",
         ":TopologyTestApp",
         "data/broken_shortcut.xml",
+        "data/test_system_supplemental_security_patches.xml",
+        "data/test_vendor_supplemental_security_patches.xml",
     ],
 
     java_resources: [
@@ -170,6 +182,8 @@ java_defaults {
         "androidx.annotation_annotation",
         "androidx.test.rules",
         "flag-junit",
+        "servicestests-assert-utils",
+        "truth",
     ],
     auto_gen_config: true,
 }
@@ -182,7 +196,6 @@ java_defaults {
 android_ravenwood_test {
     name: "FrameworksServicesTestsRavenwood_Uri",
     defaults: ["FrameworksServicesTestsRavenwood-defaults"],
-    team: "trendy_team_ravenwood",
     static_libs: [
         "services.core",
     ],
@@ -197,7 +210,6 @@ android_ravenwood_test {
 android_ravenwood_test {
     name: "FrameworksServicesTestsRavenwood_Compat",
     defaults: ["FrameworksServicesTestsRavenwood-defaults"],
-    team: "trendy_team_ravenwood",
     static_libs: [
         "services.core.ravenwood",
     ],
@@ -211,10 +223,27 @@ android_ravenwood_test {
     defaults: ["FrameworksServicesTestsRavenwood-defaults"],
     team: "trendy_team_framework_bpm",
     static_libs: [
+        "platform-parametric-runner-lib-no-robo",
         "services.core.ravenwood",
     ],
     srcs: [
-        "src/com/android/server/am/BoundServiceSessionTests.java",
+        "src/com/android/server/am/psc/**/*.java",
+    ],
+}
+
+android_ravenwood_test {
+    name: "FrameworksServicesTestsRavenwood_PowerManager",
+    defaults: ["FrameworksServicesTestsRavenwood-defaults"],
+    static_libs: [
+        "androidx.test.ext.junit",
+        "frameworks-base-testutils",
+        "services.core.ravenwood",
+    ],
+    libs: [
+        "mockito-ravenwood-prebuilt",
+    ],
+    srcs: [
+        "src/com/android/server/power/PowerManagerBatchProxyTest.java",
     ],
 }
 
@@ -267,8 +296,11 @@ java_library {
         "utils/**/*.kt",
     ],
     static_libs: [
+        "hamcrest-library",
         "junit",
         "mockito-target-minus-junit4",
+        "androidx.annotation_annotation",
+        "services.core",
     ],
     libs: [
         "android.test.runner.stubs.system",
@@ -282,8 +314,13 @@ java_library {
         "utils/**/*.java",
         "utils/**/*.kt",
     ],
+    static_libs: [
+        "hamcrest-library",
+        "services.core.ravenwood",
+    ],
     libs: [
         "android.test.runner.stubs.system",
+        "androidx.annotation_annotation",
         "junit",
         "mockito-ravenwood-prebuilt",
     ],
@@ -307,8 +344,11 @@ java_library {
         "utils/**/*.kt",
     ],
     static_libs: [
+        "hamcrest-library",
         "junit",
         "mockito-target-extended-minus-junit4",
+        "androidx.annotation_annotation",
+        "services.core",
     ],
     libs: [
         "android.test.runner.stubs.system",
@@ -1066,6 +1106,21 @@ test_module_config {
 }
 
 test_module_config {
+    name: "FrameworksServicesTests_people_pwm",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: [
+        "com.android.server.people.prediction.core",
+        "com.android.server.people.prediction.fetch",
+        "com.android.server.people.prediction.linkage",
+        "com.android.server.people.prediction.utils",
+    ],
+}
+
+test_module_config {
     name: "FrameworksServicesTests_devicepolicy",
     base: "FrameworksServicesTests",
     test_suites: [
@@ -1087,16 +1142,6 @@ test_module_config {
 }
 
 test_module_config {
-    name: "FrameworksServicesTests_supervision",
-    base: "FrameworksServicesTests",
-    test_suites: [
-        "automotive-tests",
-        "device-tests",
-    ],
-    include_filters: ["com.android.server.supervision"],
-}
-
-test_module_config {
     name: "FrameworksServicesTests_incident",
     base: "FrameworksServicesTests",
     test_suites: [
@@ -1104,4 +1149,46 @@ test_module_config {
         "device-tests",
     ],
     include_filters: ["com.android.server.incident"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_adb",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.adb"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_companion_virtual",
+    base: "FrameworksServicesTests",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.companion.virtual"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_contextual_mode",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_notifications",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.modes"],
+}
+
+test_module_config {
+    name: "FrameworksServicesTests_cross_device_sync",
+    base: "FrameworksServicesTests",
+    team: "trendy_team_wear_wear_frameworks",
+    test_suites: [
+        "automotive-tests",
+        "device-tests",
+    ],
+    include_filters: ["com.android.server.companion.datatransfer.crossdevicesync"],
 }

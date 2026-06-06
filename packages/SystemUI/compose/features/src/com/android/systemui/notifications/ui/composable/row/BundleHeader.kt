@@ -21,16 +21,24 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,11 +49,13 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
@@ -62,6 +72,7 @@ import com.android.compose.animation.scene.SceneTransitionLayout
 import com.android.compose.animation.scene.rememberMutableSceneTransitionLayoutState
 import com.android.compose.animation.scene.transitions
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.notification.row.ui.viewmodel.BundleHeaderViewModel
 
 object BundleHeader {
@@ -98,6 +109,9 @@ fun BundleHeader(viewModel: BundleHeaderViewModel, modifier: Modifier = Modifier
                         timestampRange(startMillis = 150, endMillis = 250, easing = LinearEasing) {
                             fade(BundleHeader.Elements.PreviewIcon1)
                         }
+                        timestampRange(startMillis = 150, endMillis = 250, easing = LinearEasing) {
+                            fade(NotificationRowPrimitives.Elements.ExpandedNumber)
+                        }
                         timestampRange(
                             startMillis = 50,
                             endMillis = 300,
@@ -131,7 +145,13 @@ fun BundleHeader(viewModel: BundleHeaderViewModel, modifier: Modifier = Modifier
         onDispose { viewModel.composeScope = null }
     }
 
-    Box(modifier) {
+    // In most cases the height is expected to be equal to the header height dimension's value, but
+    // it is set as the minimum here so that the header can resize if necessary for larger font
+    // or display sizes.
+    Box(
+        modifier =
+            modifier.heightIn(min = dimensionResource(R.dimen.notification_bundle_header_height))
+    ) {
         Background(background = viewModel.backgroundDrawable, modifier = Modifier.matchParentSize())
         SceneTransitionLayout(
             state = state,
@@ -139,6 +159,7 @@ fun BundleHeader(viewModel: BundleHeaderViewModel, modifier: Modifier = Modifier
             // ExpandableNotificationRow. We clear all semantics here so that accessibility focus
             // remains on the same element as handles the clicks and actions.
             modifier = Modifier.clearAndSetSemantics {},
+            debugName = "Bundle Header (${viewModel.titleText.getComposableText()})",
         ) {
             scene(BundleHeader.Scenes.Collapsed) {
                 BundleHeaderContent(viewModel, collapsed = true)
@@ -178,14 +199,23 @@ private fun ContentScope.BundleHeaderContent(
             viewModel.bundleIcon,
             large = false, // BundleHeader is always small
             modifier =
-                Modifier.padding(start = 16.dp, end = 8.dp)
+                Modifier.padding(start = 16.dp, end = 16.dp)
                     .align(Alignment.CenterVertically)
+                    .width(40.dp)
                     // Has to be a shared element because we may have a semi-transparent background
                     .element(NotificationRowPrimitives.Elements.NotificationIconBackground),
         )
+
+        // Set FontWeight.ExtraBold if bold text adjustment is enabled
+        // because titleMediumEmphasized is already bold
+        val config = LocalConfiguration.current
+        val isBoldTextEnabled = config.fontWeightAdjustment > 0
         Text(
-            text = stringResource(viewModel.titleText),
-            style = MaterialTheme.typography.titleMediumEmphasized,
+            text = viewModel.summaryText ?: viewModel.titleText.getComposableText(),
+            style =
+                MaterialTheme.typography.titleMediumEmphasized.copy(
+                    fontWeight = if (isBoldTextEnabled) FontWeight.ExtraBold else FontWeight.Bold
+                ),
             color = MaterialTheme.colorScheme.primary,
             overflow = TextOverflow.Ellipsis,
             maxLines = 1,
@@ -201,13 +231,29 @@ private fun ContentScope.BundleHeaderContent(
             }
         }
 
+        val interactionSource = remember { MutableInteractionSource() }
         ExpansionControl(
             collapsed = collapsed,
             numberToShow = if (collapsed) viewModel.numberOfChildren else null,
             modifier =
-                Modifier.padding(start = 8.dp, end = 16.dp).semantics(mergeDescendants = false) {
-                    contentDescription = viewModel.numberOfChildrenContentDescription
-                },
+                Modifier.padding(start = 8.dp, end = 16.dp)
+                    .focusable(interactionSource = interactionSource)
+                    .indication(
+                        interactionSource = interactionSource,
+                        indication =
+                            ripple(
+                                focusRingShape =
+                                    RoundedCornerShape(
+                                        dimensionResource(
+                                            com.android.internal.R.dimen
+                                                .notification_expand_button_pill_height
+                                        ) / 2f
+                                    )
+                            ),
+                    )
+                    .semantics(mergeDescendants = false) {
+                        contentDescription = viewModel.numberOfChildrenContentDescription
+                    },
         )
     }
 }

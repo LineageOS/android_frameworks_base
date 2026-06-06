@@ -16,6 +16,7 @@
 
 package android.service.contentcapture;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -27,8 +28,6 @@ import android.os.Parcelable;
 
 /**
  * A container class for data taken from a snapshot of an activity.
- *
- * @hide
  */
 @SystemApi
 public final class SnapshotData implements Parcelable {
@@ -39,9 +38,8 @@ public final class SnapshotData implements Parcelable {
 
     /**
      * Creates a new instance.
-     *
-     * @hide
      */
+    @Hide
     public SnapshotData(@NonNull Bundle assistData, @NonNull AssistStructure assistStructure,
             @Nullable AssistContent assistContent) {
         mAssistData = assistData;

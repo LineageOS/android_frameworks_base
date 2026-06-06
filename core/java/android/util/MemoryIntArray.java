@@ -16,11 +16,13 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.ParcelFileDescriptor;
 import android.os.Parcelable;
 
+import dalvik.annotation.optimization.FastNative;
 import dalvik.system.CloseGuard;
 
 import libcore.io.IoUtils;
@@ -46,9 +48,10 @@ import java.util.UUID;
  * once it is closed. If you pass back to the owner process an instance
  * it will be read only even in the owning process.
  * </p>
- *
- * @hide
  */
+@Hide
+// TODO(b/498720726): Refactor this class to be implemented entirely in terms of SharedMemory,
+// instead of manually managing the FD and ashmem regions using JNI.
 public final class MemoryIntArray implements Parcelable, Closeable {
     private static final String TAG = "MemoryIntArray";
 
@@ -75,10 +78,10 @@ public final class MemoryIntArray implements Parcelable, Closeable {
         mIsOwner = true;
         final String name = UUID.randomUUID().toString();
         mFd = nativeCreate(name, size);
-        mMemoryAddr = nativeOpen(mFd, mIsOwner);
         // Note that we use the effective size after allocation, rather than the provided size,
         // preserving compat with the original behavior. In practice these should be equivalent.
         mSize = nativeSize(mFd);
+        mMemoryAddr = nativeOpen(mFd, mIsOwner, mSize);
         mCloseGuard.open("MemoryIntArray.close");
     }
 
@@ -89,8 +92,8 @@ public final class MemoryIntArray implements Parcelable, Closeable {
             throw new IOException("No backing file descriptor");
         }
         mFd = pfd.detachFd();
-        mMemoryAddr = nativeOpen(mFd, mIsOwner);
         mSize = nativeSize(mFd);
+        mMemoryAddr = nativeOpen(mFd, mIsOwner, mSize);
         mCloseGuard.open("MemoryIntArray.close");
     }
 
@@ -109,10 +112,12 @@ public final class MemoryIntArray implements Parcelable, Closeable {
      * @return The value at this index.
      * @throws IOException If an error occurs while accessing the shared memory.
      */
+    // TODO(b/441345470): Remove the checked IOException after updating all callers, as we
+    // no longer throw from native.
     public int get(int index) throws IOException {
         enforceNotClosed();
         enforceValidIndex(index);
-        return nativeGet(mFd, mMemoryAddr, index);
+        return nativeGet(mMemoryAddr, index);
     }
 
     /**
@@ -124,11 +129,13 @@ public final class MemoryIntArray implements Parcelable, Closeable {
      * @param value The value to set.
      * @throws IOException If an error occurs while accessing the shared memory.
      */
+    // TODO(b/441345470): Remove the checked IOException after updating all callers, as we
+    // no longer throw from native.
     public void set(int index, int value) throws IOException {
         enforceNotClosed();
         enforceWritable();
         enforceValidIndex(index);
-        nativeSet(mFd, mMemoryAddr, index, value);
+        nativeSet(mMemoryAddr, index, value);
     }
 
     /**
@@ -147,7 +154,7 @@ public final class MemoryIntArray implements Parcelable, Closeable {
     @Override
     public void close() throws IOException {
         if (!isClosed()) {
-            nativeClose(mFd, mMemoryAddr, mIsOwner);
+            nativeClose(mFd, mMemoryAddr, mSize);
             mFd = -1;
             mCloseGuard.close();
         }
@@ -227,10 +234,14 @@ public final class MemoryIntArray implements Parcelable, Closeable {
     }
 
     private native int nativeCreate(String name, int size);
-    private native long nativeOpen(int fd, boolean owner);
-    private native void nativeClose(int fd, long memoryAddr, boolean owner);
-    private native int nativeGet(int fd, long memoryAddr, int index);
-    private native void nativeSet(int fd, long memoryAddr, int index, int value);
+    // The same explicit size should always be passed to nativeOpen() and nativeClose() to ensure
+    // consistency between mmap() and munmap().
+    private native long nativeOpen(int fd, boolean owner, int size);
+    private native void nativeClose(int fd, long memoryAddr, int size);
+    @FastNative
+    private native int nativeGet(long memoryAddr, int index);
+    @FastNative
+    private native void nativeSet(long memoryAddr, int index, int value);
     private native int nativeSize(int fd);
 
     /**

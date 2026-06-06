@@ -16,6 +16,7 @@
 
 package android.text.format;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -44,16 +45,19 @@ import java.util.Locale;
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class Formatter {
 
-    /** {@hide} */
+    @Hide
     public static final int FLAG_SHORTER = 1 << 0;
-    /** {@hide} */
+
+    @Hide
     public static final int FLAG_CALCULATE_ROUNDED = 1 << 1;
-    /** {@hide} */
+
+    @Hide
     public static final int FLAG_SI_UNITS = 1 << 2;
-    /** {@hide} */
+
+    @Hide
     public static final int FLAG_IEC_UNITS = 1 << 3;
 
-    /** {@hide} */
+    @Hide
     public static class BytesResult {
         public final String value;
         public final String units;
@@ -111,7 +115,7 @@ public final class Formatter {
         return formatFileSize(context, sizeBytes, FLAG_SI_UNITS);
     }
 
-    /** @hide */
+    @Hide
     public static String formatFileSize(@Nullable Context context, long sizeBytes, int flags) {
         if (context == null) {
             return "";
@@ -179,7 +183,7 @@ public final class Formatter {
         }
     }
 
-    /** {@hide} */
+    @Hide
     public static class RoundedBytesResult {
         public final float value;
         public final MeasureUnit units;
@@ -272,7 +276,7 @@ public final class Formatter {
         }
     }
 
-    /** {@hide} */
+    @Hide
     @UnsupportedAppUsage
     public static BytesResult formatBytes(Resources res, long sizeBytes, int flags) {
         final RoundedBytesResult rounded = RoundedBytesResult.roundBytes(sizeBytes, flags);
@@ -319,8 +323,8 @@ public final class Formatter {
      * @param context the application context
      * @param millis the elapsed time in milli seconds
      * @return the formatted elapsed time
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String formatShortElapsedTime(Context context, long millis) {
         long secondsLong = millis / 1000;
@@ -375,8 +379,8 @@ public final class Formatter {
      * @param context the application context
      * @param millis the elapsed time in milli seconds
      * @return the formatted elapsed time
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String formatShortElapsedTimeRoundingUpToMinutes(Context context, long millis) {
         long minutesRoundedUp = (millis + MILLIS_PER_MINUTE - 1) / MILLIS_PER_MINUTE;

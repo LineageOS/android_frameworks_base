@@ -19,6 +19,7 @@ package android.location;
 import static java.util.concurrent.TimeUnit.NANOSECONDS;
 
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -78,15 +79,13 @@ public class Location implements Parcelable {
      */
     public static final int FORMAT_SECONDS = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({FORMAT_DEGREES, FORMAT_MINUTES, FORMAT_SECONDS})
     public @interface Format {}
 
     /**
      * Bundle key for a version of the location containing no GPS data.
-     *
-     * @hide
      * @deprecated As of Android R, this extra is longer in use, since it is not necessary to keep
      * gps locations separate from other locations for coarsening. Providers that do not need to
      * support platforms below Android R should not use this constant.
@@ -789,7 +788,6 @@ public class Location implements Parcelable {
      *
      * @param isFromMockProvider true if this location came from a mock provider, false otherwise
      * @deprecated Prefer {@link #setMock(boolean)} instead.
-     * @hide
      */
     @Deprecated
     @SystemApi
@@ -859,8 +857,6 @@ public class Location implements Parcelable {
 
     /**
      * Helper to fill incomplete fields with valid (but likely nonsensical) values.
-     *
-     * @hide
      */
     @SystemApi
     public void makeComplete() {

@@ -16,6 +16,7 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Handler;
 import android.ravenwood.annotation.RavenwoodKeepWholeClass;
@@ -28,8 +29,8 @@ import java.util.function.Consumer;
  * A utility class to manage a list of {@link Consumer} and {@link Executor} pairs. This class
  * is thread safe because all the effects are dispatched through the handler.
  * @param <T> the type of the value to be reported.
- * @hide
  */
+@Hide
 @RavenwoodKeepWholeClass
 public class ListenerGroup<T> {
 

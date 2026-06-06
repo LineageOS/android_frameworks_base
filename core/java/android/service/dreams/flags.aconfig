@@ -21,14 +21,6 @@ flag {
 }
 
 flag {
-  name: "dream_wake_redirect"
-  namespace: "systemui"
-  description: "This flag enables using a host to handle displaying a dream's overlay rather than "
-      "relying on the dream's window"
-  bug: "334083490"
-}
-
-flag {
     name: "dismiss_dream_on_keyguard_dismiss"
     namespace: "systemui"
     description: "Dismisses the dream in the keyguard-going-away transition, preventing it from being visible"
@@ -38,52 +30,8 @@ flag {
     }
 }
 
-flag {
-  name: "dream_handles_being_obscured"
-  namespace: "communal"
-  description: "This flag enables the ability for dreams to handle being obscured"
-  bug: "337302237"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
 
-flag {
-    name: "start_and_stop_dozing_in_background"
-    namespace: "systemui"
-    description: "Move the start-dozing and stop-dozing operation to the background"
-    bug: "330287187"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
 
-flag {
-    name: "publish_preview_state_to_overlay"
-    namespace: "systemui"
-    description: "send preview information from dream to overlay"
-    bug: "333734282"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "cleanup_dream_settings_on_uninstall"
-    namespace: "systemui"
-    description: "Cleans up dream settings if dream package is uninstalled."
-    bug: "338210427"
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
-    name: "allow_dream_when_postured"
-    namespace: "systemui"
-    description: "Allow dreaming when device is stationary and upright"
-    bug: "383208131"
-}
 
 flag {
     name: "dreams_v2"
@@ -94,11 +42,45 @@ flag {
 }
 
 flag {
-  name: "dreams_v2_resources"
-  namespace: "systemui"
-  description: "Read only flag for rolling out dream v2 resource values"
-  bug: "403579494"
-  is_fixed_read_only: true
+    name: "dreams_switcher"
+    namespace: "systemui"
+    description: "Enables the dream switcher improvements"
+    bug: "448814507"
+}
+
+flag {
+    name: "dreams_switcher_long_press_enabled"
+    namespace: "systemui"
+    description: "Whether the long-press gesture to open the dream switcher is enabled."
+    bug: "487613819"
+}
+
+flag {
+    name: "dreams_switcher_edge_swipe_enabled"
+    namespace: "systemui"
+    description: "Whether the edge swipe gesture to open the dream switcher is enabled."
+    bug: "487613819"
+}
+
+flag {
+    name: "dreams_switcher_right_click_enabled"
+    namespace: "systemui"
+    description: "Whether the mouse right-click to open the dream switcher is enabled."
+    bug: "488405401"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+
+flag {
+    name: "nap_when_dream_enabled"
+    namespace: "systemui"
+    description: "Allows napping only when dream settings is enabled"
+    bug: "436573884"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
 }
 
 flag {
@@ -112,10 +94,30 @@ flag {
 }
 
 flag {
-    name: "disallow_dream_on_auto_projection"
+    name: "user_selectable_metadata"
     namespace: "systemui"
-    description: "Disallows dreaming when Android Auto projected display is active"
-    bug: "413508543"
+    description: "Controls whether a dream can be selected by the user"
+    bug: "450294768"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "drive_dream_state_from_occlusion"
+    namespace: "systemui"
+    description: "Uses the WindowManager occlusion signal with task info to determine if the device is dreaming, instead of the DreamManager signal, to prevent race conditions."
+    bug: "462070389"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "dream_policy_enabled"
+    namespace: "power"
+    description: "Enables the new unified DreamPolicy in DreamManagerInternal."
+    bug: "458631623"
     metadata {
         purpose: PURPOSE_BUGFIX
     }

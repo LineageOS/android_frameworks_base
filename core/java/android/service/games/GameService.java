@@ -64,8 +64,6 @@ import java.util.Objects;
  *     &lt;/intent-filter>
  * &lt;/service>
  * </pre>
- *
- * @hide
  */
 @SystemApi
 public class GameService extends Service {

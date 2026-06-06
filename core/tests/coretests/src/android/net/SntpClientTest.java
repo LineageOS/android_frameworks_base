@@ -18,6 +18,8 @@ package android.net;
 
 import static junit.framework.Assert.assertEquals;
 import static junit.framework.Assert.assertFalse;
+import static junit.framework.Assert.assertNotNull;
+import static junit.framework.Assert.assertNull;
 import static junit.framework.Assert.assertTrue;
 
 import static org.mockito.Mockito.CALLS_REAL_METHODS;
@@ -167,6 +169,7 @@ public class SntpClientTest {
         assertEquals(1, mServer.numRepliesSent());
 
         checkRequestTimeCalcs(LATE_ERA0_REQUEST_TIME, LATE_ERA0_SERVER_TIME, mClient);
+        assertNull(mClient.getFailureReason());
     }
 
     /** Tests when the client is behind the server and in the previous ERA. b/199481251. */
@@ -297,6 +300,7 @@ public class SntpClientTest {
     public void testDnsResolutionFailure() throws Exception {
         assertFalse(mClient.requestTime("ntp.server.doesnotexist.example",
                 SntpClient.STANDARD_NTP_PORT, 5000, mNetwork));
+        assertNotNull(mClient.getFailureReason());
     }
 
     @Test
@@ -307,6 +311,7 @@ public class SntpClientTest {
         assertFalse(mClient.requestTime(mServer.getAddress(), mServer.getPort(), 500, mNetwork));
         assertEquals(1, mServer.numRequestsReceived());
         assertEquals(0, mServer.numRepliesSent());
+        assertNotNull(mClient.getFailureReason());
     }
 
     @Test
@@ -396,6 +401,24 @@ public class SntpClientTest {
         assertEquals(1, mServer.numRepliesSent());
     }
 
+    @Test
+    public void testServerDurationTooHigh_fails() throws Exception {
+        when(mSystemTimeSupplier.get()).thenReturn(LATE_ERA0_REQUEST_TIME);
+
+        final byte[] reply = HexEncoding.decode(LATE_ERA_RESPONSE.toCharArray(), false);
+        // Change the transmit timestamp to be 10 seconds after the receive timestamp.
+        // The receive timestamp from LATE_ERA_RESPONSE is d9ca9451.94bd3fff.
+        // The first 32 bits, d9ca9451, represent the seconds.
+        // Let's set the transmit timestamp seconds to d9ca945b (+10 seconds).
+        // This will result in a server processing duration of ~10 seconds, which
+        // will exceed the total transaction duration, resulting in a negative round trip time.
+        reply[TRANSMIT_TIME_OFFSET + 3] = (byte) 0x5b;
+        mServer.setServerReply(reply);
+
+        assertFalse(mClient.requestTime(mServer.getAddress(), mServer.getPort(), 500, mNetwork));
+        assertEquals(1, mServer.numRequestsReceived());
+        assertEquals(1, mServer.numRepliesSent());
+    }
 
     private static class SntpTestServer {
         private final Object mLock = new Object();

@@ -16,6 +16,7 @@
 
 package android.security.keystore.recovery;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -34,8 +35,6 @@ import java.util.Objects;
  *
  * Note that Application info is not included. Recovery Agent can only make its own keys
  * recoverable.
- *
- * @hide
  */
 @SystemApi
 public final class WrappedApplicationKey implements Parcelable {
@@ -116,8 +115,8 @@ public final class WrappedApplicationKey implements Parcelable {
 
     /**
      * @deprecated Use the builder instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public WrappedApplicationKey(@NonNull String alias, @NonNull byte[] encryptedKeyMaterial) {
         mAlias = Objects.requireNonNull(alias);
@@ -161,9 +160,7 @@ public final class WrappedApplicationKey implements Parcelable {
         out.writeByteArray(mMetadata);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected WrappedApplicationKey(Parcel in) {
         mAlias = in.readString();
         mEncryptedKeyMaterial = in.createByteArray();

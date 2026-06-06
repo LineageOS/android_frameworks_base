@@ -67,7 +67,7 @@ import java.util.Set;
  * TODO(241429275): Initialize this when a proxy is registered.
  */
 public class ProxyAccessibilityServiceConnection extends AccessibilityServiceConnection {
-    private static final String LOG_TAG = "ProxyAccessibilityServiceConnection";
+    private static final String LOG_TAG = ProxyAccessibilityServiceConnection.class.getSimpleName();
 
     private int mDeviceId;
     private int mDisplayId;
@@ -228,6 +228,9 @@ public class ProxyAccessibilityServiceConnection extends AccessibilityServiceCon
     @Override
     public AccessibilityWindowInfo.WindowListSparseArray getWindows() {
         final AccessibilityWindowInfo.WindowListSparseArray allWindows = super.getWindows();
+        if (allWindows == null) {
+            return null;
+        }
         AccessibilityWindowInfo.WindowListSparseArray displayWindows = new
                 AccessibilityWindowInfo.WindowListSparseArray();
         // Filter here so A11yInteractionClient will not cache all the windows belonging to other

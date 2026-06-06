@@ -50,8 +50,6 @@ import java.util.concurrent.Executor;
  * {@link GetCredentialProviderInfo#getActionChips()}) offered by this provider while clearly
  * associated them with the given provider using the provider icon, label, etc. derived from
  * {@link GetCredentialProviderInfo#getProviderName()}.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)
@@ -130,8 +128,6 @@ public final class GetCredentialProviderInfo {
 
     /**
      * Builder for {@link GetCredentialProviderInfo}.
-     *
-     * @hide
      */
     @SystemApi
     @FlaggedApi(FLAG_CONFIGURABLE_SELECTOR_UI_ENABLED)

@@ -16,6 +16,7 @@
 
 package com.android.server.stats.pull.netstats;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.net.NetworkStats;
 import android.net.NetworkTemplate;
@@ -29,9 +30,8 @@ import java.util.Objects;
  * <p>
  * This is class should be used when querying NetworkStats since boot, as NetworkStats persists data
  * only for a limited period of time.
- *
- * @hide
  */
+@Hide
 public class NetworkStatsAccumulator {
 
     private static final String TAG = "NetworkStatsAccumulator";

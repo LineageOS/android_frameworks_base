@@ -16,20 +16,23 @@
 
 package android.hardware.input;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 
 import com.android.internal.util.DataClass;
+
 /**
  * This class represents a motion sensor for input devices.
- *
- * @hide
  */
+@Hide
 @DataClass(
         genToString = true,
         genHiddenConstructor = true,
         genHiddenConstDefs = true)
+@RavenwoodKeepWholeClass
 public class InputSensorInfo implements Parcelable {
 
     private @NonNull String  mName;
@@ -66,9 +69,8 @@ public class InputSensorInfo implements Parcelable {
 
     /**
      * Creates a new InputSensorInfo.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public InputSensorInfo(
             @NonNull String name,
@@ -249,7 +251,7 @@ public class InputSensorInfo implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     protected InputSensorInfo(@NonNull Parcel in) {

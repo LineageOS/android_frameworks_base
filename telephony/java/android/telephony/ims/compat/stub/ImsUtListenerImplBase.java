@@ -16,6 +16,7 @@
 
 package android.telephony.ims.compat.stub;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Bundle;
@@ -35,9 +36,8 @@ import com.android.ims.internal.IImsUtListener;
  *
  * DO NOT remove or change the existing APIs, only add new ones to this Base implementation or you
  * will break other implementations of ImsUtListener maintained by other ImsServices.
- *
- * @hide
  */
+@Hide
 
 public class ImsUtListenerImplBase extends IImsUtListener.Stub {
 

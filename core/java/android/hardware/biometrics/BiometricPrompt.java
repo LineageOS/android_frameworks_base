@@ -24,15 +24,18 @@ import static android.hardware.biometrics.BiometricManager.Authenticators;
 import static android.hardware.biometrics.Flags.FLAG_ADD_KEY_AGREEMENT_CRYPTO_OBJECT;
 import static android.hardware.biometrics.Flags.FLAG_ADD_FALLBACK;
 import static android.hardware.biometrics.Flags.FLAG_GET_OP_ID_CRYPTO_OBJECT;
+import static android.hardware.biometrics.Flags.FLAG_CLEAR_FALLBACK_OPTION;
 import static android.os.Flags.FLAG_ALLOW_PRIVATE_PROFILE;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.DrawableRes;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
+import android.annotation.SystemApi;
 import android.annotation.TestApi;
 import android.content.ComponentName;
 import android.content.Context;
@@ -87,87 +90,78 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
      * For error messages, the dialog will also be dismissed after this amount of time.
      * Error messages will be propagated back to the application via AuthenticationCallback
      * after this amount of time.
-     * @hide
      */
+    @Hide
     public static final int HIDE_DIALOG_DELAY = 2000; // ms
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int DISMISSED_REASON_BIOMETRIC_CONFIRMED = 1;
 
     /**
      * Dialog is done animating away after user clicked on the button set via
      * {@link BiometricPrompt.Builder#setNegativeButton(CharSequence, Executor,
      * DialogInterface.OnClickListener)}.
-     * @hide
      */
+    @Hide
     public static final int DISMISSED_REASON_NEGATIVE = 2;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int DISMISSED_REASON_USER_CANCEL = 3;
 
     /**
      * Authenticated, confirmation not required. Dialog animated away.
-     * @hide
      */
+    @Hide
     public static final int DISMISSED_REASON_BIOMETRIC_CONFIRM_NOT_REQUIRED = 4;
 
     /**
      * Error message shown on SystemUI. When BiometricService receives this, the UI is already
      * gone.
-     * @hide
      */
+    @Hide
     public static final int DISMISSED_REASON_ERROR = 5;
 
     /**
      * Dialog dismissal requested by BiometricService.
-     * @hide
      */
+    @Hide
     public static final int DISMISSED_REASON_SERVER_REQUESTED = 6;
 
-    /**
-     * @hide
-     */
+    @Hide
     public static final int DISMISSED_REASON_CREDENTIAL_CONFIRMED = 7;
 
     /**
      * Dialog is done animating away after user clicked on the button set via
      * {@link PromptContentViewWithMoreOptionsButton.Builder#setMoreOptionsButtonListener(Executor,
      * DialogInterface.OnClickListener)} )}.
-     *
-     * @hide
      */
+    @Hide
     public static final int DISMISSED_REASON_CONTENT_VIEW_MORE_OPTIONS = 8;
 
     /**
      * Dialog dismissal due to the system being unable to retrieve a WindowManager instance required
      * to show the dialog.
-     * @hide
      */
+    @Hide
     public static final int DISMISSED_REASON_ERROR_NO_WM = 9;
 
     /**
      * Dialog is done animating away after user clicked on a fallback option
-     * @hide
      */
+    @Hide
     public static final int DISMISSED_REASON_FALLBACK_OPTION_BASE = 20;
 
     // Reserve 20-29 for potential expanded fallback options
 
     /**
      * Maximum fallback option dismissed value
-     * @hide
     */
+    @Hide
     public static final int DISMISSED_REASON_FALLBACK_OPTION_MAX =
             DISMISSED_REASON_FALLBACK_OPTION_BASE + MAX_FALLBACK_OPTIONS;
 
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef({DISMISSED_REASON_BIOMETRIC_CONFIRMED,
             DISMISSED_REASON_NEGATIVE,
             DISMISSED_REASON_USER_CANCEL,
@@ -181,6 +175,25 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             DISMISSED_REASON_FALLBACK_OPTION_MAX})
     @Retention(RetentionPolicy.SOURCE)
     public @interface DismissedReason {}
+
+    /**
+     * Refers to fallback shown to redirect to Identity Check settings page when Identity Check
+     * disables credential authentication.
+     */
+    @SystemApi
+    @FlaggedApi(FLAG_CLEAR_FALLBACK_OPTION)
+    public static final int FALLBACK_TYPE_IDENTITY_CHECK = 1;
+
+    /**
+     * Types of fallback provided by the framework. These can be cleared using
+     * {@link Builder#setHideSystemFallbackOption(int)}. Custom fallback options can be added using
+     * {@link Builder#addFallbackOption(CharSequence, int, Executor,
+     * DialogInterface.OnClickListener)}.
+     */
+    @Hide
+    @IntDef({FALLBACK_TYPE_IDENTITY_CHECK})
+    @Retention(RetentionPolicy.SOURCE)
+    public @interface FallbackType {}
 
     static class ButtonInfo {
         Executor executor;
@@ -211,6 +224,7 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         public Builder(Context context) {
             mPromptInfo = new PromptInfo();
             mContext = context;
+            mPromptInfo.setDisplayId(mContext.getDisplayId());
         }
 
         /**
@@ -302,8 +316,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * Shows a default, modality-specific title for the prompt if the title would otherwise be
          * null or empty. Currently for internal use only.
          * @return This builder.
-         * @hide
          */
+        @Hide
         @RequiresPermission(USE_BIOMETRIC_INTERNAL)
         @NonNull
         public Builder setUseDefaultTitle() {
@@ -326,8 +340,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * Shows a default subtitle for the prompt if the subtitle would otherwise be
          * null or empty. Currently for internal use only.
          * @return This builder.
-         * @hide
          */
+        @Hide
         @RequiresPermission(USE_BIOMETRIC_INTERNAL)
         @NonNull
         public Builder setUseDefaultSubtitle() {
@@ -378,8 +392,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
         /**
          * @param service
          * @return This builder.
-         * @hide
          */
+        @Hide
         @RequiresPermission(TEST_BIOMETRIC)
         @NonNull
         public Builder setService(@NonNull IAuthService service) {
@@ -391,8 +405,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * Sets an optional title, subtitle, and/or description that will override other text when
          * the user is authenticating with PIN/pattern/password. Currently for internal use only.
          * @return This builder.
-         * @hide
          */
+        @Hide
         @RequiresPermission(USE_BIOMETRIC_INTERNAL)
         @NonNull
         public Builder setTextForDeviceCredential(
@@ -512,13 +526,43 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
             return this;
         }
 
+        /**
+         * Hide system-provided fallback of a specific type.
+         *
+         * <p>This method is useful when the calling surface wants to prevent certain
+         * system-provided fallback options from being displayed to the user.
+         *
+         * <p>For example, if an application has its own mechanism for handling Identity Check,
+         * it can use this method to remove the default Identity Check fallback option
+         * provided by the framework, thus ensuring a consistent user experience
+         *
+         * @throws IllegalArgumentException if fallback option type parameter is invalid
+         * @param fallbackOptionType Type of fallback to clear from the fallback options
+         * @return This builder
+         */
+        @NonNull
+        @SystemApi
+        @FlaggedApi(FLAG_CLEAR_FALLBACK_OPTION)
+        @RequiresPermission(SET_BIOMETRIC_DIALOG_ADVANCED)
+        public Builder setHideSystemFallbackOption(@FallbackType int fallbackOptionType) {
+            if (fallbackOptionType == FALLBACK_TYPE_IDENTITY_CHECK) {
+                mPromptInfo.clearIdentityCheckFallbackOption();
+            } else {
+                throw new IllegalArgumentException("Invalid fallback option type");
+            }
+            return this;
+        }
+
         @FlaggedApi(FLAG_ADD_FALLBACK)
         private static boolean isValidIconType(@BiometricManager.IconType int iconType) {
-            return iconType == BiometricManager.ICON_TYPE_PASSWORD
-                    || iconType == BiometricManager.ICON_TYPE_QR_CODE
-                    || iconType == BiometricManager.ICON_TYPE_ACCOUNT
-                    || iconType == BiometricManager.ICON_TYPE_GENERIC
-                    || iconType == BiometricManager.ICON_TYPE_SETTING;
+            return switch (iconType) {
+                case BiometricManager.ICON_TYPE_PASSWORD, BiometricManager.ICON_TYPE_QR_CODE,
+                     BiometricManager.ICON_TYPE_ACCOUNT, BiometricManager.ICON_TYPE_GENERIC,
+                     BiometricManager.ICON_TYPE_SETTING -> true;
+                case BiometricManager.ICON_TYPE_RESET, BiometricManager.ICON_TYPE_MESSAGE,
+                     BiometricManager.ICON_TYPE_SUPERVISED -> Flags.addFallbackIcons();
+                default -> false;
+            };
         }
 
         /**
@@ -626,7 +670,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          *
          * @param sensorIds Sensor IDs to constrain this authentication to.
          * @return This builder
-         * @hide
          */
         @TestApi
         @NonNull
@@ -640,7 +683,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * @param allow If true, allows authentication when the calling package is not in the
          *              foreground. This is set to false by default.
          * @return This builder
-         * @hide
          */
         @TestApi
         @NonNull
@@ -659,7 +701,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * @param useParentProfileForDeviceCredential If true, uses parent profile for device
          *                                            credential IME request
          * @return This builder
-         * @hide
          */
         @FlaggedApi(FLAG_ALLOW_PRIVATE_PROFILE)
         @TestApi
@@ -677,8 +718,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          *
          * @param checkDevicePolicyManager
          * @return This builder.
-         * @hide
          */
+        @Hide
         @NonNull
         @RequiresPermission(anyOf = {USE_BIOMETRIC_INTERNAL})
         public Builder setDisallowBiometricsIfPolicyExists(boolean checkDevicePolicyManager) {
@@ -690,8 +731,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * If set, receive internal events via {@link AuthenticationCallback#onSystemEvent(int)}
          * @param set
          * @return This builder.
-         * @hide
          */
+        @Hide
         @NonNull
         @RequiresPermission(anyOf = {USE_BIOMETRIC_INTERNAL})
         public Builder setReceiveSystemEvents(boolean set) {
@@ -704,8 +745,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * Defaults to false (not ignoring enrollment state)
          * @param ignoreEnrollmentState
          * @return This builder.
-         * @hide
          */
+        @Hide
         @NonNull
         @RequiresPermission(anyOf = {TEST_BIOMETRIC, USE_BIOMETRIC_INTERNAL})
         public Builder setIgnoreEnrollmentState(boolean ignoreEnrollmentState) {
@@ -717,8 +758,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * Set if BiometricPrompt is being used by the legacy fingerprint manager API.
          * @param sensorId sensor id
          * @return This builder.
-         * @hide
          */
+        @Hide
         @NonNull
         @RequiresPermission(anyOf = {TEST_BIOMETRIC, USE_BIOMETRIC_INTERNAL})
         public Builder setIsForLegacyFingerprintManager(int sensorId) {
@@ -731,8 +772,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * required to access the dialer app
          * @param showEmergencyCallButton if true, shows emergency call button
          * @return This builder.
-         * @hide
          */
+        @Hide
         @NonNull
         @RequiresPermission(anyOf = {TEST_BIOMETRIC, USE_BIOMETRIC_INTERNAL})
         public Builder setShowEmergencyCallButton(boolean showEmergencyCallButton) {
@@ -747,8 +788,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
          * @param realCaller set the component name of real caller for
          *                   ConfirmDeviceCredentialActivity.
          * @return This builder.
-         * @hide
          */
+        @Hide
         @NonNull
         @RequiresPermission(anyOf = {TEST_BIOMETRIC, USE_BIOMETRIC_INTERNAL})
         public Builder setRealCallerForConfirmDeviceCredentialActivity(ComponentName realCaller) {
@@ -890,6 +931,7 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
         @Override
         public void onDialogDismissed(int reason) {
+            mIsPromptShowing = false;
             // Check the reason and invoke OnClickListener(s) if necessary
             if (reason >= DISMISSED_REASON_FALLBACK_OPTION_BASE
                     && reason < DISMISSED_REASON_FALLBACK_OPTION_MAX) {
@@ -898,21 +940,23 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                     mFallbackOptions[buttonIndex].executor.execute(() -> {
                         mFallbackOptions[buttonIndex].listener.onClick(null,
                                 DialogInterface.BUTTON_NEGATIVE);
-                        mIsPromptShowing = false;
                     });
                 } else {
-                    mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_USER_CANCELED,
-                            null /* errString */);
+                    mExecutor.execute(() -> {
+                        mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_USER_CANCELED,
+                                null /* errString */);
+                    });
                 }
             } else if (reason == DISMISSED_REASON_NEGATIVE) {
                 if (mNegativeButtonInfo != null) {
                     mNegativeButtonInfo.executor.execute(() -> {
                         mNegativeButtonInfo.listener.onClick(null, DialogInterface.BUTTON_NEGATIVE);
-                        mIsPromptShowing = false;
                     });
                 } else {
-                    mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_USER_CANCELED,
-                            null /* errString */);
+                    mExecutor.execute(() -> {
+                        mAuthenticationCallback.onAuthenticationError(BIOMETRIC_ERROR_USER_CANCELED,
+                                null /* errString */);
+                    });
                 }
             } else if (reason == DISMISSED_REASON_CONTENT_VIEW_MORE_OPTIONS) {
                 if (mContentViewMoreOptionsButtonInfo != null) {
@@ -922,7 +966,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
                     });
                 }
             } else {
-                mIsPromptShowing = false;
                 Log.e(TAG, "Unknown reason: " + reason);
             }
         }
@@ -999,8 +1042,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
     /**
      * Whether to use a default modality-specific title. For internal use only.
      * @return See {@link Builder#setUseDefaultTitle()}.
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public boolean shouldUseDefaultTitle() {
         return mPromptInfo.isUseDefaultTitle();
@@ -1018,8 +1061,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
     /**
      * Whether to use a default subtitle. For internal use only.
      * @return See {@link Builder#setUseDefaultSubtitle()}.
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public boolean shouldUseDefaultSubtitle() {
         return mPromptInfo.isUseDefaultSubtitle();
@@ -1090,7 +1133,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
     /**
      * @return The values set by {@link Builder#setAllowedSensorIds(List)}
-     * @hide
      */
     @TestApi
     @NonNull
@@ -1100,7 +1142,6 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
     /**
      * @return The value set by {@link Builder#setAllowBackgroundAuthentication(boolean)}
-     * @hide
      */
     @TestApi
     public boolean isAllowBackgroundAuthentication() {
@@ -1284,8 +1325,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
     /**
      * An {@link IntDef} representing the type of auth, as reported by {@link AuthenticationResult}.
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL, AUTHENTICATION_RESULT_TYPE_BIOMETRIC})
     public @interface AuthenticationResultType {
@@ -1297,12 +1338,13 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
      * AuthenticationCallback)}.
      */
     public static class AuthenticationResult extends BiometricAuthenticator.AuthenticationResult {
+
         /**
          * Authentication result
          * @param crypto
          * @param authenticationType
-         * @hide
          */
+        @Hide
         public AuthenticationResult(CryptoObject crypto,
                 @AuthenticationResultType int authenticationType) {
             // Identifier and userId is not used for BiometricPrompt.
@@ -1370,15 +1412,15 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
 
         /**
          * Called when a biometric has been acquired, but hasn't been processed yet.
-         * @hide
          */
+        @Hide
         @Override
         public void onAuthenticationAcquired(int acquireInfo) {}
 
         /**
          * Receiver for internal system events. See {@link Builder#setReceiveSystemEvents(boolean)}
-         * @hide
          */
+        @Hide
         public void onSystemEvent(int event) {}
     }
 
@@ -1389,9 +1431,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
      * @param executor An executor to handle callback events
      * @param callback An object to receive authentication events
      * @param userId The user to authenticate
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC_INTERNAL)
     public void authenticateUser(@NonNull CancellationSignal cancel,
             @NonNull @CallbackExecutor Executor executor,
@@ -1419,9 +1460,8 @@ public class BiometricPrompt implements BiometricAuthenticator, BiometricConstan
      * @param operationId The keystore operation associated with authentication
      *
      * @return A requestId that can be used to cancel this operation.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(USE_BIOMETRIC)
     public long authenticateForOperation(
             @NonNull CancellationSignal cancel,

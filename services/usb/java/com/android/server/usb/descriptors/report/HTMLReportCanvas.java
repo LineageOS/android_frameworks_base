@@ -15,12 +15,14 @@
  */
 package com.android.server.usb.descriptors.report;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.UsbDescriptorParser;
 
 /**
- * @hide
  * A concrete implementation of ReportCanvas class which generates HTML.
  */
+@Hide
 public final class HTMLReportCanvas extends ReportCanvas {
     private static final String TAG = "HTMLReportCanvas";
 

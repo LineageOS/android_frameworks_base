@@ -24,6 +24,7 @@ import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
 
 import static com.android.server.pm.PackageManagerService.TAG;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -38,6 +39,7 @@ import android.content.pm.SigningInfo;
 import android.content.pm.UserInfo;
 import android.content.pm.UserPackage;
 import android.content.pm.overlay.OverlayPaths;
+import android.os.Process;
 import android.os.UserHandle;
 import android.os.incremental.IncrementalManager;
 import android.service.pm.PackageProto;
@@ -52,6 +54,7 @@ import android.util.Slog;
 import android.util.SparseArray;
 import android.util.proto.ProtoOutputStream;
 
+import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.content.LibraryAlignmentInfo;
 import com.android.internal.pm.parsing.pkg.AndroidPackageInternal;
@@ -91,9 +94,8 @@ import java.util.UUID;
 
 /**
  * Settings data for a particular package we know about.
- *
- * @hide
  */
+@Hide
 @DataClass(genGetters = true, genConstructor = false, genSetters = false, genBuilder = false)
 @DataClass.Suppress({"getSnapshot", "getBooleans"})
 public class PackageSetting extends SettingBase implements PackageStateInternal {
@@ -107,6 +109,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
                 PENDING_RESTORE,
                 DEBUGGABLE,
                 IS_LEAVING_SHARED_USER,
+                VERIFY_COMPILATION_ARTIFACTS,
         })
         public @interface Flags {
         }
@@ -117,6 +120,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         private static final int PENDING_RESTORE = 1 << 4;
         private static final int DEBUGGABLE = 1 << 5;
         private static final int IS_LEAVING_SHARED_USER = 1 << 6;
+        private static final int VERIFY_COMPILATION_ARTIFACTS= 1 << 7;
     }
     private int mBooleans;
 
@@ -172,6 +176,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     private String mRealName;
 
     private int mAppId;
+    private int mPccId;
 
     /**
      * It is expected that all code that uses a {@link PackageSetting} understands this inner field
@@ -214,7 +219,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     @NonNull
     private PackageKeySetData keySetData = new PackageKeySetData();
 
-    // TODO: Access is not locked.
+    @GuardedBy("mUserStates")
     @NonNull
     private final SparseArray<PackageUserStateImpl> mUserStates = new SparseArray<>();
 
@@ -303,6 +308,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         this.signatures = new PackageSignatures();
         this.installSource = InstallSource.EMPTY;
         this.mDomainSetId = domainSetId;
+        this.mPccId = Process.INVALID_UID;
         mSnapshot = makeCache();
     }
 
@@ -390,6 +396,22 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         return this;
     }
 
+    /**
+     * @return The PCC app ID of this package if it has one, {@link Process.INVALID_UID} otherwise
+     */
+    public int getPccId() {
+        return mPccId;
+    }
+
+    /**
+     * Sets the PCC app ID of this package
+     */
+    public PackageSetting setPccId(int pccId) {
+        this.mPccId = pccId;
+        onChanged();
+        return this;
+    }
+
     public PackageSetting setCpuAbiOverride(String cpuAbiOverrideString) {
         this.mCpuAbiOverride = cpuAbiOverrideString;
         onChanged();
@@ -419,9 +441,11 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
      */
     public PackageSetting setFirstInstallTime(long firstInstallTime, int userId) {
         if (userId == UserHandle.USER_ALL) {
-            int userStateCount = mUserStates.size();
-            for (int i = 0; i < userStateCount; i++) {
-                mUserStates.valueAt(i).setFirstInstallTimeMillis(firstInstallTime);
+            synchronized (mUserStates) {
+                int userStateCount = mUserStates.size();
+                for (int i = 0; i < userStateCount; i++) {
+                    mUserStates.valueAt(i).setFirstInstallTimeMillis(firstInstallTime);
+                }
             }
         } else {
             modifyUserState(userId).setFirstInstallTimeMillis(firstInstallTime);
@@ -631,9 +655,24 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         return this;
     }
 
+
     @Override
     public boolean isLeavingSharedUser() {
         return getBoolean(Booleans.IS_LEAVING_SHARED_USER);
+    }
+
+    /**
+     * @see PackageState#shouldVerifyCompilationArtifacts.
+     */
+    public PackageSetting setShouldVerifyCompilationArtifacts(boolean value) {
+        setBoolean(Booleans.VERIFY_COMPILATION_ARTIFACTS, value);
+        onChanged();
+        return this;
+    }
+
+    @Override
+    public boolean shouldVerifyCompilationArtifacts() {
+        return getBoolean(Booleans.VERIFY_COMPILATION_ARTIFACTS);
     }
 
     /**
@@ -836,6 +875,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         mName = other.mName;
         mRealName = other.mRealName;
         mAppId = other.mAppId;
+        mPccId = other.mPccId;
         pkg = other.pkg;
         mPath = other.mPath;
         mPathString = other.mPathString;
@@ -880,14 +920,20 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
                 ? Arrays.copyOf(other.usesStaticLibrariesVersions,
                 other.usesStaticLibrariesVersions.length) : null;
 
-        for (int i = 0; i < other.mUserStates.size(); i++) {
-            if (sealedSnapshot) {
-                mUserStates.put(other.mUserStates.keyAt(i),
-                        other.mUserStates.valueAt(i).snapshot());
-            } else {
-                var userState = other.mUserStates.valueAt(i);
-                userState.setWatchable(this);
-                mUserStates.put(other.mUserStates.keyAt(i), userState);
+        // Retrieve a clone of other's user states first to avoid nested locking on
+        // other.mUserStates and this.mUserStates, preventing potential deadlocks.
+        final var otherStates = other.getUserStates();
+        synchronized (mUserStates) {
+            for (int i = 0; i < otherStates.size(); i++) {
+                final int userId = otherStates.keyAt(i);
+                final PackageUserStateImpl userState =
+                        (PackageUserStateImpl) otherStates.valueAt(i);
+                if (sealedSnapshot) {
+                    mUserStates.put(userId, userState.snapshot());
+                } else {
+                    userState.setWatchable(this);
+                    mUserStates.put(userId, userState);
+                }
             }
         }
 
@@ -903,31 +949,37 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
 
     @VisibleForTesting
     PackageUserStateImpl modifyUserState(int userId) {
-        PackageUserStateImpl state = mUserStates.get(userId);
-        if (state == null) {
-            state = new PackageUserStateImpl(this);
-            mUserStates.put(userId, state);
-            onChanged();
+        synchronized (mUserStates) {
+            PackageUserStateImpl state = mUserStates.get(userId);
+            if (state == null) {
+                state = new PackageUserStateImpl(this);
+                mUserStates.put(userId, state);
+                onChanged();
+            }
+            return state;
         }
-        return state;
     }
 
     public PackageUserStateImpl getOrCreateUserState(@UserIdInt int userId) {
-        PackageUserStateImpl state = mUserStates.get(userId);
-        if (state == null) {
-            state = new PackageUserStateImpl(this);
-            mUserStates.put(userId, state);
+        synchronized (mUserStates) {
+            PackageUserStateImpl state = mUserStates.get(userId);
+            if (state == null) {
+                state = new PackageUserStateImpl(this);
+                mUserStates.put(userId, state);
+            }
+            return state;
         }
-        return state;
     }
 
     @NonNull
     public PackageUserStateInternal readUserState(int userId) {
-        PackageUserStateInternal state = mUserStates.get(userId);
-        if (state == null) {
-            return PackageUserStateInternal.DEFAULT;
+        synchronized (mUserStates) {
+            PackageUserStateInternal state = mUserStates.get(userId);
+            if (state == null) {
+                return PackageUserStateInternal.DEFAULT;
+            }
+            return state;
         }
-        return state;
     }
 
     void setEnabled(int state, int userId, String callingPackage) {
@@ -951,12 +1003,21 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         onChanged();
     }
 
+    void setAppLockEnabled(boolean appLockEnabled, int userId) {
+        modifyUserState(userId).setAppLockEnabled(appLockEnabled);
+        onChanged();
+    }
+
     boolean getInstalled(int userId) {
         return readUserState(userId).isInstalled();
     }
 
     boolean isArchived(int userId) {
         return PackageArchiver.isArchived(readUserState(userId));
+    }
+
+    boolean isAppLockEnabled(int userId) {
+        return readUserState(userId).isAppLockEnabled();
     }
 
     /**
@@ -1065,6 +1126,24 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         onChanged();
     }
 
+    long getPccCeDataInode(int userId) {
+        return readUserState(userId).getPccCeDataInode();
+    }
+
+    long getPccDeDataInode(int userId) {
+        return readUserState(userId).getPccDeDataInode();
+    }
+
+    void setPccCeDataInode(long pccCeDataInode, int userId) {
+        modifyUserState(userId).setPccCeDataInode(pccCeDataInode);
+        onChanged();
+    }
+
+    void setPccDeDataInode(long pccDeDataInode, int userId) {
+        modifyUserState(userId).setPccDeDataInode(pccDeDataInode);
+        onChanged();
+    }
+
     boolean getStopped(int userId) {
         return readUserState(userId).isStopped();
     }
@@ -1125,18 +1204,23 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         onChanged();
     }
 
-    void setUserState(int userId, long ceDataInode, long deDataInode, int enabled,
+    void setUserState(int userId, long ceDataInode, long deDataInode,
+                      long pccCeDataInode, long pccDeDataInode, int enabled,
                       boolean installed, boolean stopped, boolean notLaunched, boolean hidden,
                       int distractionFlags, ArrayMap<UserPackage, SuspendParams> suspendParams,
                       boolean instantApp, boolean virtualPreload, String lastDisableAppCaller,
                       ArraySet<String> enabledComponents, ArraySet<String> disabledComponents,
                       int installReason, int uninstallReason,
                       String harmfulAppWarning, String splashScreenTheme,
-                      long firstInstallTime, int aspectRatio, ArchiveState archiveState) {
+                      long firstInstallTime, int aspectRatio, ArchiveState archiveState,
+                      boolean appLockEnabled, int virtualGamepadUserOption,
+                      int personalContextMode) {
         modifyUserState(userId)
                 .setSuspendParams(suspendParams)
                 .setCeDataInode(ceDataInode)
                 .setDeDataInode(deDataInode)
+                .setPccCeDataInode(pccCeDataInode)
+                .setPccDeDataInode(pccDeDataInode)
                 .setEnabledState(enabled)
                 .setInstalled(installed)
                 .setStopped(stopped)
@@ -1154,13 +1238,17 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
                 .setSplashScreenTheme(splashScreenTheme)
                 .setFirstInstallTimeMillis(firstInstallTime)
                 .setMinAspectRatio(aspectRatio)
-                .setArchiveState(archiveState);
+                .setArchiveState(archiveState)
+                .setAppLockEnabled(appLockEnabled)
+                .setVirtualGamepadUserOption(virtualGamepadUserOption)
+                .setPersonalContextMode(personalContextMode);
         onChanged();
     }
 
     void setUserState(int userId, PackageUserStateInternal otherState) {
         setUserState(userId, otherState.getCeDataInode(), otherState.getDeDataInode(),
-                otherState.getEnabledState(), otherState.isInstalled(), otherState.isStopped(),
+                otherState.getPccCeDataInode(), otherState.getPccDeDataInode(),
+                otherState.getEnabledState(),  otherState.isInstalled(), otherState.isStopped(),
                 otherState.isNotLaunched(), otherState.isHidden(), otherState.getDistractionFlags(),
                 otherState.getSuspendParams() == null
                         ? null : otherState.getSuspendParams().untrackedStorage(),
@@ -1173,7 +1261,8 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
                 otherState.getInstallReason(), otherState.getUninstallReason(),
                 otherState.getHarmfulAppWarning(), otherState.getSplashScreenTheme(),
                 otherState.getFirstInstallTimeMillis(), otherState.getMinAspectRatio(),
-                otherState.getArchiveState());
+                otherState.getArchiveState(), otherState.isAppLockEnabled(),
+                otherState.getVirtualGamepadUserOption(), otherState.getPersonalContextMode());
     }
 
     WatchedArraySet<String> getEnabledComponents(int userId) {
@@ -1309,19 +1398,23 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     }
 
     void removeUser(int userId) {
-        mUserStates.delete(userId);
+        synchronized (mUserStates) {
+            mUserStates.delete(userId);
+        }
         onChanged();
     }
 
     public int[] getNotInstalledUserIds() {
-        int userStateCount = mUserStates.size();
-        IntArray notInstalledUsers = new IntArray(userStateCount);
-        for (int i = 0; i < userStateCount; i++) {
-            if (!mUserStates.valueAt(i).isInstalled()) {
-                notInstalledUsers.add(mUserStates.keyAt(i));
+        synchronized (mUserStates) {
+            int userStateCount = mUserStates.size();
+            IntArray notInstalledUsers = new IntArray(userStateCount);
+            for (int i = 0; i < userStateCount; i++) {
+                if (!mUserStates.valueAt(i).isInstalled()) {
+                    notInstalledUsers.add(mUserStates.keyAt(i));
+                }
             }
+            return notInstalledUsers.toArray();
         }
-        return notInstalledUsers.toArray();
     }
 
     /**
@@ -1348,11 +1441,12 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     }
 
     protected void writeUsersInfoToProto(ProtoOutputStream proto, long fieldId) {
-        int count = mUserStates.size();
+        final var userStates = getUserStates();
+        int count = userStates.size();
         for (int i = 0; i < count; i++) {
             final long userToken = proto.start(fieldId);
-            final int userId = mUserStates.keyAt(i);
-            final PackageUserStateInternal state = mUserStates.valueAt(i);
+            final int userId = userStates.keyAt(i);
+            final PackageUserStateInternal state = userStates.valueAt(i);
             proto.write(PackageProto.UserInfoProto.ID, userId);
             final int installType;
             if (state.isInstantApp()) {
@@ -1385,6 +1479,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
             proto.write(PackageProto.UserInfoProto.FIRST_INSTALL_TIME_MS,
                     state.getFirstInstallTimeMillis());
             writeArchiveState(proto, state.getArchiveState());
+            proto.write(PackageProto.UserInfoProto.IS_APP_LOCK_ENABLED, state.isAppLockEnabled());
             proto.end(userToken);
         }
     }
@@ -1449,6 +1544,16 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         return this;
     }
 
+    @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
+    public PackageSetting clearOldPaths() {
+        if (mOldPaths == null || mOldPaths.isEmpty()) {
+            return this;
+        }
+        mOldPaths.clear();
+        onChanged();
+        return this;
+    }
+
     /**
      * @param userId the specific user to change the label/icon for
      * @see PackageUserStateImpl#overrideLabelAndIcon(ComponentName, String, Integer)
@@ -1488,7 +1593,7 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
      * @return True if package is still being loaded, false if the package is fully loaded.
      */
     public boolean isLoading() {
-        return Math.abs(1.0f - mLoadingProgress) >= 0.00000001f;
+        return PackageManagerServiceUtils.isLoading(mLoadingProgress);
     }
 
     public PackageSetting setLoadingProgress(float progress) {
@@ -1755,7 +1860,9 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
 
     @NonNull
     public SparseArray<? extends PackageUserStateInternal> getUserStates() {
-        return mUserStates;
+        synchronized (mUserStates) {
+            return mUserStates.clone();
+        }
     }
 
     public PackageSetting addMimeTypes(String mimeGroup, Set<String> mimeTypes) {
@@ -1880,7 +1987,8 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
         }
 
         int mask =
-                ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED
+                ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED
+                        | ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED
                         | ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_MANIFEST_OVERRIDE_ENABLED
                         | ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_SETTINGS_OVERRIDE_ENABLED;
         return (mPageSizeAppCompatFlags & mask) != 0;
@@ -1892,31 +2000,42 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
      */
     @Override
     public String getPageSizeCompatWarningMessage(Context context) {
-        boolean manifestOverrideEnabled =  (mPageSizeAppCompatFlags
-                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_MANIFEST_OVERRIDE_ENABLED) != 0;
-        boolean settingsOverrideEnabled =  (mPageSizeAppCompatFlags
+        boolean settingsOverrideEnabled = (mPageSizeAppCompatFlags
                 & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_SETTINGS_OVERRIDE_ENABLED) != 0;
-        boolean settingsOverrideDisabled =  (mPageSizeAppCompatFlags
+        boolean settingsOverrideDisabled = (mPageSizeAppCompatFlags
                 & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_SETTINGS_OVERRIDE_DISABLED) != 0;
-        if (manifestOverrideEnabled || settingsOverrideEnabled || settingsOverrideDisabled) {
+        if (settingsOverrideEnabled || settingsOverrideDisabled) {
             return null;
         }
 
         boolean uncompressedLibsNotAligned = (mPageSizeAppCompatFlags
                 & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_UNCOMPRESSED_LIBS_NOT_ALIGNED) != 0;
-        boolean elfNotAligned = (mPageSizeAppCompatFlags
-                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED) != 0;
+        boolean elfLoadNotAligned = (mPageSizeAppCompatFlags
+                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED) != 0;
+        boolean elfRelroNotAligned = (mPageSizeAppCompatFlags
+                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED) != 0;
 
         // On 4 KB device, show a warning to fix compatibility.
         boolean is4kbDevice = Os.sysconf(OsConstants._SC_PAGESIZE) == 4096;
         StringBuilder fullMessage = new StringBuilder();
 
-        String message = getWarningMessage(context, uncompressedLibsNotAligned, elfNotAligned,
-                is4kbDevice);
+        // 1. Dynamically prepend the unified common prefix to ensure
+        // complete symmetry and escape safety.
+        fullMessage.append(context.getString(
+                com.android.internal.R.string.page_size_compat_prefix));
+
+        // 2. Retrieve the main diagnostic warning message title head
+        String message = getWarningMessage(context, uncompressedLibsNotAligned, elfLoadNotAligned,
+                elfRelroNotAligned, is4kbDevice);
         if (message == null) {
             return null;
         }
         fullMessage.append(message);
+
+        // 3. Dynamically append the unified common explanation suffix
+        fullMessage.append(context.getString(is4kbDevice
+                ? com.android.internal.R.string.page_size_compat_common_explanation_4kb
+                : com.android.internal.R.string.page_size_compat_common_explanation));
 
         if (mUnalignedNativeLibraries != null) {
             for (LibraryAlignmentInfo info : mUnalignedNativeLibraries) {
@@ -1929,23 +2048,49 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     }
 
     private String getWarningMessage(@NonNull Context context, boolean uncompressedLibsNotAligned,
-            boolean elfNotAligned, boolean is4kbDevice) {
-        if (uncompressedLibsNotAligned && elfNotAligned) {
+            boolean elfLoadNotAligned, boolean elfRelroNotAligned, boolean is4kbDevice) {
+        if (uncompressedLibsNotAligned && elfLoadNotAligned && elfRelroNotAligned) {
             return context.getString(is4kbDevice
-                            ? com.android.internal.R.string.page_size_compat_apk_and_elf_warning_4kb
-                            : com.android.internal.R.string.page_size_compat_apk_and_elf_warning);
+                    ? com.android.internal.R.string
+                            .page_size_compat_apk_load_and_relro_warning_4kb
+                    : com.android.internal.R.string
+                            .page_size_compat_apk_load_and_relro_warning);
         }
-
+        if (uncompressedLibsNotAligned && elfLoadNotAligned) {
+            return context.getString(is4kbDevice
+                    ? com.android.internal.R.string
+                            .page_size_compat_apk_and_load_warning_4kb
+                    : com.android.internal.R.string
+                            .page_size_compat_apk_and_load_warning);
+        }
+        if (uncompressedLibsNotAligned && elfRelroNotAligned) {
+            return context.getString(is4kbDevice
+                    ? com.android.internal.R.string
+                            .page_size_compat_apk_and_relro_warning_4kb
+                    : com.android.internal.R.string
+                            .page_size_compat_apk_and_relro_warning);
+        }
+        if (elfLoadNotAligned && elfRelroNotAligned) {
+            return context.getString(is4kbDevice
+                    ? com.android.internal.R.string
+                            .page_size_compat_load_and_relro_warning_4kb
+                    : com.android.internal.R.string
+                            .page_size_compat_load_and_relro_warning);
+        }
         if (uncompressedLibsNotAligned) {
             return context.getString(is4kbDevice
-                            ? com.android.internal.R.string.page_size_compat_apk_warning_4kb
-                            : com.android.internal.R.string.page_size_compat_apk_warning);
+                    ? com.android.internal.R.string.page_size_compat_apk_warning_4kb
+                    : com.android.internal.R.string.page_size_compat_apk_warning);
         }
-
-        if (elfNotAligned) {
+        if (elfLoadNotAligned) {
             return context.getString(is4kbDevice
-                            ? com.android.internal.R.string.page_size_compat_elf_warning_4kb
-                            : com.android.internal.R.string.page_size_compat_elf_warning);
+                    ? com.android.internal.R.string.page_size_compat_load_warning_4kb
+                    : com.android.internal.R.string.page_size_compat_load_warning);
+        }
+        if (elfRelroNotAligned) {
+            return context.getString(is4kbDevice
+                    ? com.android.internal.R.string.page_size_compat_relro_warning_4kb
+                    : com.android.internal.R.string.page_size_compat_relro_warning);
         }
         return null;
     }
@@ -1953,22 +2098,38 @@ public class PackageSetting extends SettingBase implements PackageStateInternal 
     private String getErrorMessageForLib(Context context, String name, int errorCode) {
         boolean uncompressedLibsNotAligned = (errorCode
                 & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_UNCOMPRESSED_LIBS_NOT_ALIGNED) != 0;
-        boolean elfNotAligned = (errorCode
-                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_ELF_NOT_ALIGNED) != 0;
+        boolean elfLoadNotAligned = (errorCode
+                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_LOAD_NOT_ALIGNED) != 0;
+        boolean elfRelroNotAligned = (errorCode
+                & ApplicationInfo.PAGE_SIZE_APP_COMPAT_FLAG_RELRO_NOT_ALIGNED) != 0;
 
-        if (uncompressedLibsNotAligned && elfNotAligned) {
-            return context.getString(
-                    com.android.internal.R.string.page_size_compat_apk_and_elf_not_aligned, name);
+        if (uncompressedLibsNotAligned && elfLoadNotAligned && elfRelroNotAligned) {
+            return context.getString(com.android.internal.R.string
+                    .page_size_compat_apk_load_and_relro_not_aligned, name);
         }
-
+        if (uncompressedLibsNotAligned && elfLoadNotAligned) {
+            return context.getString(com.android.internal.R.string
+                    .page_size_compat_apk_and_load_not_aligned, name);
+        }
+        if (uncompressedLibsNotAligned && elfRelroNotAligned) {
+            return context.getString(com.android.internal.R.string
+                    .page_size_compat_apk_and_relro_not_aligned, name);
+        }
+        if (elfLoadNotAligned && elfRelroNotAligned) {
+            return context.getString(com.android.internal.R.string
+                    .page_size_compat_load_and_relro_not_aligned, name);
+        }
         if (uncompressedLibsNotAligned) {
             return context.getString(
                     com.android.internal.R.string.page_size_compat_apk_not_aligned, name);
         }
-
-        if (elfNotAligned) {
+        if (elfLoadNotAligned) {
             return context.getString(
-                    com.android.internal.R.string.page_size_compat_elf_not_aligned, name);
+                    com.android.internal.R.string.page_size_compat_load_not_aligned, name);
+        }
+        if (elfRelroNotAligned) {
+            return context.getString(
+                    com.android.internal.R.string.page_size_compat_relro_not_aligned, name);
         }
         return context.getString(com.android.internal.R.string.page_size_compat_unknown, name);
     }

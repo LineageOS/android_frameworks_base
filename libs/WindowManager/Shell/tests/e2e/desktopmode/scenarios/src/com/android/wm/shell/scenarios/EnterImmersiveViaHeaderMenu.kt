@@ -17,40 +17,54 @@
 package com.android.wm.shell.scenarios
 
 import android.app.Instrumentation
+import android.platform.test.annotations.RequiresFlagsDisabled
 import android.tools.Rotation
+import android.tools.traces.ConditionsFactory
 import android.tools.traces.parsers.WindowManagerStateHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import com.android.server.wm.flicker.helpers.DesktopModeAppHelper
-import com.android.server.wm.flicker.helpers.GameAppHelper
-import org.junit.Before
+import com.android.server.wm.flicker.helpers.ImmersiveAppHelper
+import com.android.window.flags.Flags
 import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
 
 @Ignore("Test Base Class")
+@RequiresFlagsDisabled(Flags.FLAG_DISABLE_DESKTOP_WINDOWING_FULL_IMMERSIVE)
 abstract class EnterImmersiveViaHeaderMenu(val rotation: Rotation = Rotation.ROTATION_0) :
     TestScenarioBase(rotation) {
 
     private val instrumentation: Instrumentation = InstrumentationRegistry.getInstrumentation()
     private val wmHelper = WindowManagerStateHelper(instrumentation)
     private val device = UiDevice.getInstance(instrumentation)
-    private val gameAppHelper = GameAppHelper(instrumentation)
-    val gameApp = DesktopModeAppHelper(gameAppHelper)
+    private val immersiveAppHelper = ImmersiveAppHelper(instrumentation)
+    val immersiveApp = DesktopModeAppHelper(immersiveAppHelper)
 
     @Before
-    fun setup(){
-        gameAppHelper.launchViaIntent(wmHelper)
-        gameApp.enterDesktopModeFromAppHandleMenu(wmHelper, device, true)
+    fun setup() {
+        immersiveAppHelper.launchViaIntent(wmHelper)
+        immersiveApp.enterDesktopMode(wmHelper, device, isImmersiveApp = true)
     }
 
     @Test
     open fun enterImmersiveViaHeaderMenu() {
-        gameApp.enterImmersiveMode(wmHelper, device)
+        immersiveApp.enterImmersiveMode(wmHelper, device)
+        assertTrue(
+            "System bar should not be visible when entering immersive mode.",
+            wmHelper
+                .StateSyncBuilder()
+                .withAppTransitionIdle()
+                .add(ConditionsFactory.isStatusBarVisible().negate())
+                .add(ConditionsFactory.isNavOrTaskBarVisible().negate())
+                .waitFor(),
+        )
     }
 
     @After
     fun teardown() {
-        gameApp.exit(wmHelper)
+        immersiveApp.exit(wmHelper)
     }
 }

@@ -20,6 +20,7 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -68,8 +69,6 @@ import java.util.function.IntConsumer;
  * the {@link VoiceInteractionService} through {@link HotwordDetector.Callback}.
  *
  * Note: Methods in this class may be called concurrently
- *
- * @hide
  */
 @SystemApi
 public abstract class HotwordDetectionService extends Service
@@ -91,8 +90,6 @@ public abstract class HotwordDetectionService extends Service
 
     /**
      * Feature flag for Attention Service.
-     *
-     * @hide
      */
     @TestApi
     public static final boolean ENABLE_PROXIMITY_RESULT = true;
@@ -120,9 +117,8 @@ public abstract class HotwordDetectionService extends Service
 
     /**
      * Source for the given audio stream.
-     *
-     * @hide
      */
+    @Hide
     @Documented
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({
@@ -131,9 +127,10 @@ public abstract class HotwordDetectionService extends Service
     })
     @interface AudioSource {}
 
-    /** @hide */
+    @Hide
     public static final int AUDIO_SOURCE_MICROPHONE = 1;
-    /** @hide */
+
+    @Hide
     public static final int AUDIO_SOURCE_EXTERNAL = 2;
 
     /**
@@ -275,8 +272,6 @@ public abstract class HotwordDetectionService extends Service
      * reasons.
      *
      * Note: The value 0 is reserved for success.
-     *
-     * @hide
      * @deprecated Replaced with
      * {@link SandboxedDetectionInitializer#getMaxCustomInitializationStatus()}
      */
@@ -313,8 +308,6 @@ public abstract class HotwordDetectionService extends Service
      *                      the application fails to abide by the timeout, system will close the
      *                      microphone and cancel the operation.
      * @param callback The callback to use for responding to the detection request.
-     *
-     * @hide
      */
     @SystemApi
     public void onDetect(
@@ -332,7 +325,6 @@ public abstract class HotwordDetectionService extends Service
      * update of the hotword detection parameters.
      *
      * {@inheritDoc}
-     * @hide
      */
     @Override
     @SystemApi
@@ -404,8 +396,6 @@ public abstract class HotwordDetectionService extends Service
 
     /**
      * Callback for returning the detection result.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Callback {

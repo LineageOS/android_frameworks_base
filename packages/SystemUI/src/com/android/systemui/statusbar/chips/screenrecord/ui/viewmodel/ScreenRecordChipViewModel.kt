@@ -22,13 +22,19 @@ import androidx.annotation.DrawableRes
 import com.android.internal.jank.Cuj
 import com.android.systemui.animation.DialogCuj
 import com.android.systemui.animation.DialogTransitionAnimator
+import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
+import com.android.systemui.plugins.ActivityStarter
 import com.android.systemui.res.R
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters
+import com.android.systemui.screencapture.domain.interactor.ScreenCaptureUiInteractor
+import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screenrecord.data.model.ScreenRecordModel.Starting.Companion.toCountdownSeconds
 import com.android.systemui.statusbar.chips.StatusBarChipLogTags.pad
 import com.android.systemui.statusbar.chips.StatusBarChipsLog
@@ -37,12 +43,13 @@ import com.android.systemui.statusbar.chips.screenrecord.domain.interactor.Scree
 import com.android.systemui.statusbar.chips.screenrecord.domain.model.ScreenRecordChipModel
 import com.android.systemui.statusbar.chips.screenrecord.ui.view.EndScreenRecordingDialogDelegate
 import com.android.systemui.statusbar.chips.sharetoapp.ui.viewmodel.ShareToAppChipViewModel
+import com.android.systemui.statusbar.chips.ui.model.Chronometer
 import com.android.systemui.statusbar.chips.ui.model.ColorsModel
+import com.android.systemui.statusbar.chips.ui.model.EventTime
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.chips.ui.viewmodel.ChipTransitionHelper
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipViewModel
 import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipViewModel.Companion.createDialogLaunchOnClickCallback
-import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipViewModel.Companion.createDialogLaunchOnClickListener
 import com.android.systemui.statusbar.chips.uievents.StatusBarChipsUiEventLogger
 import com.android.systemui.util.kotlin.pairwise
 import com.android.systemui.util.time.SystemClock
@@ -66,78 +73,23 @@ constructor(
     private val dialogTransitionAnimator: DialogTransitionAnimator,
     @StatusBarChipsLog private val logger: LogBuffer,
     private val uiEventLogger: StatusBarChipsUiEventLogger,
+    private val screenCaptureUiInteractor: ScreenCaptureUiInteractor,
+    private val activityStarter: ActivityStarter,
+    private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
 ) : OngoingActivityChipViewModel {
     private val instanceId = uiEventLogger.createNewInstanceId()
 
+    /** The cross-container animation coordinator for the chip. */
+    private val expandable = Expandable.empty()
+
     /** A direct mapping from [ScreenRecordChipModel] to [OngoingActivityChipModel]. */
-    private val simpleChip =
+    private val simpleChip: StateFlow<OngoingActivityChipModel> =
         interactor.screenRecordState
             .map { state ->
                 when (state) {
                     is ScreenRecordChipModel.DoingNothing -> OngoingActivityChipModel.Inactive()
-                    is ScreenRecordChipModel.Starting -> {
-                        OngoingActivityChipModel.Active(
-                            key = KEY,
-                            isImportantForPrivacy = true,
-                            content =
-                                OngoingActivityChipModel.Content.Countdown(
-                                    secondsUntilStarted =
-                                        state.millisUntilStarted.toCountdownSeconds()
-                                ),
-                            colors = ColorsModel.Red,
-                            instanceId = instanceId,
-                            icon = null,
-                            onClickListenerLegacy = null,
-                            clickBehavior = OngoingActivityChipModel.ClickBehavior.None,
-                        )
-                    }
-                    is ScreenRecordChipModel.Recording -> {
-                        OngoingActivityChipModel.Active(
-                            key = KEY,
-                            isImportantForPrivacy = true,
-                            icon =
-                                OngoingActivityChipModel.ChipIcon.SingleColorIcon(
-                                    Icon.Resource(
-                                        ICON,
-                                        ContentDescription.Resource(
-                                            R.string.screenrecord_ongoing_screen_only
-                                        ),
-                                    )
-                                ),
-                            content =
-                                OngoingActivityChipModel.Content.Timer(
-                                    startTimeMs = systemClock.elapsedRealtime()
-                                ),
-                            colors = ColorsModel.Red,
-                            onClickListenerLegacy =
-                                createDialogLaunchOnClickListener(
-                                    { context -> createDelegate(context, state.recordedTask) },
-                                    dialogTransitionAnimator,
-                                    DIALOG_CUJ,
-                                    key = KEY,
-                                    instanceId = instanceId,
-                                    uiEventLogger = uiEventLogger,
-                                    logger = logger,
-                                    tag = TAG,
-                                ),
-                            clickBehavior =
-                                OngoingActivityChipModel.ClickBehavior.ExpandAction(
-                                    createDialogLaunchOnClickCallback(
-                                        dialogDelegateCreator = { context ->
-                                            createDelegate(context, state.recordedTask)
-                                        },
-                                        dialogTransitionAnimator = dialogTransitionAnimator,
-                                        DIALOG_CUJ,
-                                        key = KEY,
-                                        instanceId = instanceId,
-                                        uiEventLogger = uiEventLogger,
-                                        logger = logger,
-                                        tag = TAG,
-                                    )
-                                ),
-                            instanceId = instanceId,
-                        )
-                    }
+                    is ScreenRecordChipModel.Starting -> state.toOngoingActivityChipModel()
+                    is ScreenRecordChipModel.Recording -> state.toOngoingActivityChipModel()
                 }
             }
             // See b/347726238 for [SharingStarted.Lazily] reasoning.
@@ -153,12 +105,18 @@ constructor(
             .pairwise(initialValue = OngoingActivityChipModel.Inactive())
             .map { (old, new) ->
                 if (
-                    old is OngoingActivityChipModel.Active &&
-                        old.content is OngoingActivityChipModel.Content.Timer &&
-                        new is OngoingActivityChipModel.Active &&
-                        new.content is OngoingActivityChipModel.Content.Timer
+                    old is OngoingActivityChipModel.Active && new is OngoingActivityChipModel.Active
                 ) {
-                    new.copy(content = new.content.copy(startTimeMs = old.content.startTimeMs))
+                    val oldContent = old.content
+                    val newContent = new.content
+                    if (
+                        oldContent is OngoingActivityChipModel.Content.Timer &&
+                            newContent is OngoingActivityChipModel.Content.Timer
+                    ) {
+                        new.copy(content = newContent.copy(value = oldContent.value))
+                    } else {
+                        new
+                    }
                 } else {
                     new
                 }
@@ -188,6 +146,90 @@ constructor(
         chipTransitionHelper.onActivityStoppedFromDialog()
         shareToAppChipViewModel.onRecordingStoppedFromDialog()
         interactor.stopRecording()
+    }
+
+    private fun showScreenRecordingToolbar() {
+        activityStarter.executeRunnableDismissingKeyguard(
+            { screenCaptureUiInteractor.show(ScreenCaptureUiParameters.Record()) },
+            /* cancelAction= */ null,
+            /* dismissShade = */ true,
+            /* afterKeyguardGone= */ true,
+            /* deferred= */ false,
+        )
+    }
+
+    private fun ScreenRecordChipModel.Starting.toOngoingActivityChipModel():
+        OngoingActivityChipModel.Active {
+        return OngoingActivityChipModel.Active(
+            key = KEY,
+            notificationKey = null, // Not tied to a notification
+            isImportantForPrivacy = true,
+            content =
+                OngoingActivityChipModel.Content.Countdown(
+                    secondsUntilStarted = millisUntilStarted.toCountdownSeconds()
+                ),
+            colors = ColorsModel.Red,
+            instanceId = instanceId,
+            icon = null,
+            clickBehavior = OngoingActivityChipModel.ClickBehavior.None,
+            expandable =
+                if (StatusBarHeadline.isEnabled) {
+                    expandable
+                } else {
+                    null
+                },
+        )
+    }
+
+    private fun ScreenRecordChipModel.Recording.toOngoingActivityChipModel():
+        OngoingActivityChipModel.Active {
+        return OngoingActivityChipModel.Active(
+            key = KEY,
+            notificationKey = null, // Not tied to a notification
+            isImportantForPrivacy = true,
+            icon =
+                OngoingActivityChipModel.ChipIcon.SingleColorIcon(
+                    Icon.Resource(
+                        ICON,
+                        ContentDescription.Resource(R.string.screenrecord_ongoing_screen_only),
+                    )
+                ),
+            content =
+                OngoingActivityChipModel.Content.Timer(
+                    value =
+                        Chronometer.Running(
+                            EventTime.ElapsedRealtime(systemClock.elapsedRealtime())
+                        ),
+                    timeSource = systemClock,
+                ),
+            colors = ColorsModel.Red,
+            clickBehavior =
+                OngoingActivityChipModel.ClickBehavior.ExpandAction(
+                    if (screenCaptureRecordFeaturesInteractor.shouldShowNewRecordingToolbar) {
+                        { showScreenRecordingToolbar() }
+                    } else {
+                        createDialogLaunchOnClickCallback(
+                            dialogDelegateCreator = { context ->
+                                createDelegate(context, recordedTask)
+                            },
+                            dialogTransitionAnimator = dialogTransitionAnimator,
+                            DIALOG_CUJ,
+                            key = KEY,
+                            instanceId = instanceId,
+                            uiEventLogger = uiEventLogger,
+                            logger = logger,
+                            tag = TAG,
+                        )
+                    }
+                ),
+            expandable =
+                if (StatusBarHeadline.isEnabled) {
+                    expandable
+                } else {
+                    null
+                },
+            instanceId = instanceId,
+        )
     }
 
     companion object {

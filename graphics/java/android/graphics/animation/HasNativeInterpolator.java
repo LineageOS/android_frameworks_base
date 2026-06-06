@@ -16,6 +16,8 @@
 
 package android.graphics.animation;
 
+import android.annotation.Hide;
+
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -28,9 +30,8 @@ import java.lang.annotation.Target;
  * The idea here is to prevent subclasses of interpolators from being treated as a
  * NativeInterpolator, and instead have them fall back to the LUT & LERP
  * method like a custom interpolator.
- *
- * @hide
  */
+@Hide
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.TYPE})
 public @interface HasNativeInterpolator {

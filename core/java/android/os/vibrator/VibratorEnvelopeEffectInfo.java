@@ -17,6 +17,7 @@
 package android.os.vibrator;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -42,6 +43,7 @@ import java.util.Objects;
  * @see VibratorFrequencyProfile
  */
 @FlaggedApi(Flags.FLAG_NORMALIZED_PWLE_EFFECTS)
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class VibratorEnvelopeEffectInfo implements Parcelable {
     private final int mMaxSize;
     private final long mMinControlPointDurationMillis;
@@ -62,8 +64,8 @@ public final class VibratorEnvelopeEffectInfo implements Parcelable {
      *                                      points within an envelope effect.
      * @param maxControlPointDurationMillis The maximum duration supported between two control
      *                                      points within an envelope effect.
-     * @hide
      */
+    @Hide
     public VibratorEnvelopeEffectInfo(int maxSize,
             long minControlPointDurationMillis,
             long maxControlPointDurationMillis) {
@@ -132,7 +134,7 @@ public final class VibratorEnvelopeEffectInfo implements Parcelable {
      * Retrieves the maximum duration supported for an envelope effect, in milliseconds.
      *
      * <p>If the device supports envelope effects
-     * (check {@link android.os.VibratorInfo#areEnvelopeEffectsSupported}), this value will be
+     * (check {@link android.os.Vibrator#areEnvelopeEffectsSupported()}), this value will be
      * positive. Devices with envelope effects capabilities guarantees a maximum duration
      * equivalent to the product of {@link #getMaxSize()} and
      * {@link #getMaxControlPointDurationMillis()}. If the device does not support
@@ -149,7 +151,7 @@ public final class VibratorEnvelopeEffectInfo implements Parcelable {
      * Retrieves the maximum number of control points supported for an envelope effect.
      *
      * <p>If the device supports envelope effects
-     * (check {@link android.os.VibratorInfo#areEnvelopeEffectsSupported}), this value will be
+     * (check {@link android.os.Vibrator#areEnvelopeEffectsSupported()}), this value will be
      * positive. Devices with envelope effects capabilities guarantee support for a minimum of
      * 16 control points. If the device does not support envelope effects, this method will
      * return 0.
@@ -166,7 +168,7 @@ public final class VibratorEnvelopeEffectInfo implements Parcelable {
      * effect, in milliseconds.
      *
      * <p>If the device supports envelope effects
-     * (check {@link android.os.VibratorInfo#areEnvelopeEffectsSupported}), this value will be
+     * (check {@link android.os.Vibrator#areEnvelopeEffectsSupported()}), this value will be
      * positive. Devices with envelope effects capabilities guarantee support for durations down
      * to at least 20 milliseconds. If the device does not support envelope effects,
      * this method will return 0.
@@ -183,7 +185,7 @@ public final class VibratorEnvelopeEffectInfo implements Parcelable {
      * effect, in milliseconds.
      *
      * <p>If the device supports envelope effects
-     * (check {@link android.os.VibratorInfo#areEnvelopeEffectsSupported}), this value will be
+     * (check {@link android.os.Vibrator#areEnvelopeEffectsSupported()}), this value will be
      * positive. Devices with envelope effects capabilities guarantee support for durations up to
      * at least 1 second. If the device does not support envelope effects, this method
      * will return 0.

@@ -46,12 +46,6 @@ class FakeDesktopState : DesktopState {
     /** Overrides [isProjectedMode] */
     var isProjected: Boolean = false
 
-    override fun isMultipleDesktopFrontendEnabledOnDisplay(display: Display): Boolean =
-        enableMultipleDesktops && isDesktopModeSupportedOnDisplay(display)
-
-    override fun isMultipleDesktopFrontendEnabledOnDisplay(displayId: Int): Boolean =
-        enableMultipleDesktops && isDesktopModeSupportedOnDisplay(displayId)
-
     /**
      * This implementation returns [canEnterDesktopMode] unless overridden in
      * [overrideDesktopModeSupportPerDisplay].
@@ -72,5 +66,10 @@ class FakeDesktopState : DesktopState {
 
     override var isFreeformEnabled: Boolean = false
 
-    override var shouldShowHomeBehindDesktop: Boolean = false
+    var shouldShowHomeBehindDesktop: Boolean = false
+
+    override fun shouldShowHomeBehindDesktop(displayId: Int): Boolean =
+        displayId == Display.DEFAULT_DISPLAY && shouldShowHomeBehindDesktop
+
+    override var isFreshStartOnRebootEnabled: Boolean = false
 }

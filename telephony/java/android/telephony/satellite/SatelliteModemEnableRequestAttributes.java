@@ -31,7 +31,6 @@ import java.util.Objects;
  * roam to satellite.
  * These attributes will be used by modem to decide how they should act,
  * decide how to attach to the network and whether to enable or disable satellite mode.
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_SATELLITE_SYSTEM_APIS)

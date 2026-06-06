@@ -20,31 +20,29 @@ import android.graphics.Rect
 import com.android.systemui.dagger.qualifiers.Background
 import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.keyguard.domain.interactor.KeyguardInteractor
 import com.android.systemui.plugins.DarkIconDispatcher
 import com.android.systemui.res.R
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
-import com.android.systemui.statusbar.headsup.shared.StatusBarNoHunBehavior
-import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationIconInteractor
+import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChipsModel
+import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModel
 import com.android.systemui.statusbar.notification.icon.domain.interactor.StatusBarNotificationIconsInteractor
 import com.android.systemui.statusbar.phone.domain.interactor.DarkIconInteractor
+import com.android.systemui.statusbar.pipeline.shared.domain.interactor.HomeStatusBarVisibilityInteractor
 import com.android.systemui.util.kotlin.FlowDumperImpl
-import com.android.systemui.util.kotlin.pairwise
-import com.android.systemui.util.kotlin.sample
-import com.android.systemui.util.ui.AnimatableEvent
-import com.android.systemui.util.ui.AnimatedValue
-import com.android.systemui.util.ui.toAnimatedValueFlow
+import com.android.systemui.utils.coroutines.flow.flatMapLatestConflated
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.flow.onStart
 
 /** View-model for the row of notification icons displayed in the status bar, */
 class NotificationIconContainerStatusBarViewModel
@@ -52,9 +50,10 @@ class NotificationIconContainerStatusBarViewModel
 constructor(
     @Background private val bgContext: CoroutineContext,
     private val darkIconInteractor: DarkIconInteractor,
+    private val ongoingActivityChipsViewModel: OngoingActivityChipsViewModel,
+    homeStatusBarVisibilityInteractor: HomeStatusBarVisibilityInteractor,
     dumpManager: DumpManager,
     iconsInteractor: StatusBarNotificationIconsInteractor,
-    headsUpIconInteractor: HeadsUpNotificationIconInteractor,
     keyguardInteractor: KeyguardInteractor,
     @Main resources: Resources,
     shadeInteractor: ShadeInteractor,
@@ -83,58 +82,44 @@ constructor(
             .distinctUntilChanged()
     }
 
+    /** Set of chip keys currently displayed in Headline. */
+    private val headlineChipKeys: Flow<Set<String>> =
+        homeStatusBarVisibilityInteractor.canShowHeadline
+            .flatMapLatestConflated { canShow ->
+                if (canShow) ongoingActivityChipsViewModel.chips else flowOf(null)
+            }
+            .map { chips -> chips?.activeKeys() ?: emptySet() }
+            .onStart { emit(emptySet()) }
+
     /** [NotificationIconsViewData] indicating which icons to display in the view. */
     val icons: Flow<NotificationIconsViewData> =
-        iconsInteractor.statusBarNotifs
-            .map { entries ->
-                NotificationIconsViewData(
-                    visibleIcons = entries.mapNotNull { it.toIconInfo(it.statusBarIcon) },
-                    iconLimit = maxIcons,
-                )
+        if (StatusBarHeadline.isEnabled) {
+                combine(iconsInteractor.statusBarNotifs, headlineChipKeys) { entries, headlineKeys
+                    ->
+                    NotificationIconsViewData(
+                        visibleIcons =
+                            entries
+                                .filter { it.notifKey !in headlineKeys }
+                                .mapNotNull { it.toIconInfo(it.statusBarIcon) },
+                        iconLimit = maxIcons,
+                    )
+                }
+            } else {
+                iconsInteractor.statusBarNotifs.map { entries ->
+                    NotificationIconsViewData(
+                        visibleIcons = entries.mapNotNull { it.toIconInfo(it.statusBarIcon) },
+                        iconLimit = maxIcons,
+                    )
+                }
             }
             .flowOn(bgContext)
             .conflate()
             .distinctUntilChanged()
             .dumpWhileCollecting("icons")
 
-    /** An Icon to show "isolated" in the IconContainer. */
-    val isolatedIcon: Flow<AnimatedValue<NotificationIconInfo?>> =
-        if (StatusBarNoHunBehavior.isEnabled) {
-            flowOf(AnimatedValue.NotAnimating(null))
-        } else {
-            headsUpIconInteractor.isolatedNotification
-                .combine(icons) { isolatedNotif, iconsViewData ->
-                    isolatedNotif?.let {
-                        iconsViewData.visibleIcons.firstOrNull { it.notifKey == isolatedNotif }
-                    }
-                }
-                .distinctUntilChanged()
-                .flowOn(bgContext)
-                .conflate()
-                .distinctUntilChanged()
-                .pairwise(initialValue = null)
-                .sample(shadeInteractor.shadeExpansion) { (prev, iconInfo), shadeExpansion ->
-                    val animate =
-                        when {
-                            iconInfo?.notifKey == prev?.notifKey -> false
-                            iconInfo == null || prev == null -> shadeExpansion == 0f
-                            else -> false
-                        }
-                    AnimatableEvent(iconInfo, animate)
-                }
-                .toAnimatedValueFlow()
-        }
-
-    /** Location to show an isolated icon, if there is one. */
-    val isolatedIconLocation: Flow<Rect> =
-        if (StatusBarNoHunBehavior.isEnabled) {
-            emptyFlow()
-        } else {
-            headsUpIconInteractor.isolatedIconLocation
-                .filterNotNull()
-                .conflate()
-                .distinctUntilChanged()
-        }
+    private fun MultipleOngoingActivityChipsModel.activeKeys(): Set<String> {
+        return active.mapNotNull { chip -> chip.key.takeIf { !chip.isHidden } }.toSet()
+    }
 
     private class IconColorsImpl(override val tint: Int, private val areas: Collection<Rect>) :
         NotificationIconColors {

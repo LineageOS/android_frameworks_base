@@ -16,6 +16,7 @@
 
 package android.util.proto;
 
+import android.annotation.Hide;
 import android.util.AggStats;
 import android.util.Duration;
 
@@ -25,8 +26,8 @@ import java.util.Arrays;
 /**
  * This class contains a list of helper functions to write common proto in
  * //frameworks/base/core/proto/android/base directory
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ProtoUtils {
 

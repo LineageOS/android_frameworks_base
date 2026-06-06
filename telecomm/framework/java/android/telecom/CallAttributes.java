@@ -17,14 +17,19 @@
 package android.telecom;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.content.ContentResolver;
 import android.net.Uri;
+import android.os.Binder;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.provider.ContactsContract;
 import android.text.TextUtils;
 
+import com.android.internal.telecom.ParcelUtils;
 import com.android.server.telecom.flags.Flags;
 
 import java.lang.annotation.Retention;
@@ -62,17 +67,24 @@ public final class CallAttributes implements Parcelable {
 
     /** Indicate whether the call is excluded from the system call logs **/
     private final boolean mIsLogExcluded;
+    /** Indicate whether this call was a group call **/
+    private final boolean mIsGroupCall;
+    /**
+     * The VoIP contact directory or CP2 lookup URI that will be used by the system dialer to get
+     * the enriched call info.
+     */
+    private final Uri mContactUri;
 
-    /** @hide **/
+    @Hide
     public static final String CALL_CAPABILITIES_KEY = "TelecomCapabilities";
 
-    /** @hide **/
+    @Hide
     public static final String DISPLAY_NAME_KEY = "DisplayName";
 
-    /** @hide **/
+    @Hide
     public static final String CALLER_PID_KEY = "CallerPid";
 
-    /** @hide **/
+    @Hide
     public static final String CALLER_UID_KEY = "CallerUid";
 
     private CallAttributes(@NonNull PhoneAccountHandle phoneAccountHandle,
@@ -81,7 +93,9 @@ public final class CallAttributes implements Parcelable {
             int direction,
             int callType,
             int callCapabilities,
-            boolean isLogExcluded) {
+            boolean isLogExcluded,
+            boolean isGroupCall,
+            Uri contactUri) {
         mPhoneAccountHandle = phoneAccountHandle;
         mDisplayName = displayName;
         mAddress = address;
@@ -89,9 +103,11 @@ public final class CallAttributes implements Parcelable {
         mCallType = callType;
         mCallCapabilities = callCapabilities;
         mIsLogExcluded = isLogExcluded;
+        mIsGroupCall = isGroupCall;
+        mContactUri = contactUri;
     }
 
-    /** @hide */
+    @Hide
     @IntDef(value = {DIRECTION_INCOMING, DIRECTION_OUTGOING})
     @Retention(RetentionPolicy.SOURCE)
     public @interface Direction {
@@ -105,8 +121,8 @@ public final class CallAttributes implements Parcelable {
      */
     public static final int DIRECTION_OUTGOING = 2;
 
-    /** @hide */
-    @IntDef(value = {AUDIO_CALL, VIDEO_CALL})
+    @Hide
+    @IntDef(value = {AUDIO_CALL, VIDEO_CALL, MESSAGING})
     @Retention(RetentionPolicy.SOURCE)
     public @interface CallType {
     }
@@ -119,8 +135,14 @@ public final class CallAttributes implements Parcelable {
      * Indicates video transmission is supported
      */
     public static final int VIDEO_CALL = 2;
+    /**
+     * Intended for handling callback support for VoIP calls to indicate that the app's messaging
+     * interface should be brought up.
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_INTEGRATED_CALL_LOGS_STAGE2)
+    public static final int MESSAGING = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {SUPPORTS_SET_INACTIVE, SUPPORTS_STREAM, SUPPORTS_TRANSFER,
             SUPPORTS_VIDEO_CALLING}, flag = true)
     @Retention(RetentionPolicy.SOURCE)
@@ -168,6 +190,8 @@ public final class CallAttributes implements Parcelable {
         @CallType private int mCallType = CallAttributes.AUDIO_CALL;
         @CallCapability private int mCallCapabilities = SUPPORTS_SET_INACTIVE;
         private boolean mIsLogExcluded;
+        private boolean mIsGroupCall;
+        private Uri mContactUri;
 
         /**
          * Constructor for the CallAttributes.Builder class
@@ -181,7 +205,7 @@ public final class CallAttributes implements Parcelable {
                 @Direction int callDirection, @NonNull CharSequence displayName,
                 @NonNull Uri address) {
             if (!isInRange(DIRECTION_INCOMING, DIRECTION_OUTGOING, callDirection)) {
-                throw new IllegalArgumentException(TextUtils.formatSimple("CallDirection=[%d] is"
+                throw new IllegalArgumentException(String.format("CallDirection=[%d] is"
                                 + " invalid. CallDirections value should be within [%d, %d]",
                         callDirection, DIRECTION_INCOMING, DIRECTION_OUTGOING));
             }
@@ -202,7 +226,7 @@ public final class CallAttributes implements Parcelable {
         @NonNull
         public Builder setCallType(@CallType int callType) {
             if (!isInRange(AUDIO_CALL, VIDEO_CALL, callType)) {
-                throw new IllegalArgumentException(TextUtils.formatSimple("CallType=[%d] is"
+                throw new IllegalArgumentException(String.format("CallType=[%d] is"
                                 + " invalid. CallTypes value should be within [%d, %d]",
                         callType, AUDIO_CALL, VIDEO_CALL));
             }
@@ -235,6 +259,33 @@ public final class CallAttributes implements Parcelable {
         }
 
         /**
+         * Sets whether or not this call should be considered a group call.
+         * @param isGroupCall whether the call is a group call.
+         * @return Builder
+         */
+        @FlaggedApi(android.telecom.flags.Flags.FLAG_INTEGRATED_CALL_LOGS_STAGE2)
+        @NonNull
+        public Builder setIsGroupCall(boolean isGroupCall) {
+            mIsGroupCall = isGroupCall;
+            return this;
+        }
+
+        /**
+         * Sets the contact directory URI for the VoIP app. This must be a valid URI pointing to the
+         * VoIP contact directory or a valid CP2 contact.
+         * @param contactUri The contact URI pointing to the VoIP contact directory or CP2 contact.
+         * @return Builder
+         */
+        @FlaggedApi(android.telecom.flags.Flags.FLAG_INTEGRATED_CALL_LOGS_STAGE2)
+        @NonNull
+        public Builder setContactUri(@NonNull Uri contactUri) {
+            Objects.requireNonNull(contactUri);
+            validateVoipContactUri(contactUri);
+            mContactUri = contactUri;
+            return this;
+        }
+
+        /**
          * Build an instance of {@link CallAttributes} based on the last values passed to the
          * setters or default values.
          *
@@ -243,10 +294,10 @@ public final class CallAttributes implements Parcelable {
         @NonNull
         public CallAttributes build() {
             return new CallAttributes(mPhoneAccountHandle, mDisplayName, mAddress, mDirection,
-                    mCallType, mCallCapabilities, mIsLogExcluded);
+                    mCallType, mCallCapabilities, mIsLogExcluded, mIsGroupCall, mContactUri);
         }
 
-        /** @hide */
+        @Hide
         private boolean isInRange(int floor, int ceiling, int value) {
             return value >= floor && value <= ceiling;
         }
@@ -300,6 +351,22 @@ public final class CallAttributes implements Parcelable {
     }
 
     /**
+     * @return Whether the call is a group call
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_INTEGRATED_CALL_LOGS_STAGE2)
+    public boolean isGroupCall() {
+        return mIsGroupCall;
+    }
+
+    /**
+     * @return The contact URI pointing to the VoIP contact directory or CP2 contact
+     */
+    @FlaggedApi(android.telecom.flags.Flags.FLAG_INTEGRATED_CALL_LOGS_STAGE2)
+    public @Nullable Uri getContactUri() {
+        return mContactUri;
+    }
+
+    /**
      * @return The allowed capabilities of the new call
      */
     public @CallCapability int getCallCapabilities() {
@@ -314,12 +381,14 @@ public final class CallAttributes implements Parcelable {
     @Override
     public void writeToParcel(@Nullable Parcel dest, int flags) {
         dest.writeParcelable(mPhoneAccountHandle, flags);
-        dest.writeCharSequence(mDisplayName);
+        ParcelUtils.writeCharSequence(dest, mDisplayName);
         dest.writeParcelable(mAddress, flags);
         dest.writeInt(mDirection);
         dest.writeInt(mCallType);
         dest.writeInt(mCallCapabilities);
         dest.writeBoolean(mIsLogExcluded);
+        dest.writeBoolean(mIsGroupCall);
+        dest.writeParcelable(mContactUri, flags);
     }
 
     /**
@@ -332,13 +401,15 @@ public final class CallAttributes implements Parcelable {
                 public CallAttributes createFromParcel(Parcel source) {
                     return new CallAttributes(source.readParcelable(getClass().getClassLoader(),
                             android.telecom.PhoneAccountHandle.class),
-                            source.readCharSequence(),
+                            ParcelUtils.readCharSequence(source),
                             source.readParcelable(getClass().getClassLoader(),
                                     android.net.Uri.class),
                             source.readInt(),
                             source.readInt(),
                             source.readInt(),
-                            source.readBoolean());
+                            source.readBoolean(),
+                            source.readBoolean(),
+                            source.readParcelable(Uri.class.getClassLoader(), Uri.class));
                 }
 
                 @Override
@@ -368,6 +439,10 @@ public final class CallAttributes implements Parcelable {
                 .append(mCallCapabilities)
                 .append("], [mIsLogExcluded=")
                 .append(mIsLogExcluded)
+                .append("], [mIsGroupCall=")
+                .append(mIsGroupCall)
+                .append("], [mContactUri=")
+                .append(mContactUri)
                 .append("]  }");
 
         return sb.toString();
@@ -388,7 +463,9 @@ public final class CallAttributes implements Parcelable {
                 && Objects.equals(this.mPhoneAccountHandle, that.mPhoneAccountHandle)
                 && Objects.equals(this.mAddress, that.mAddress)
                 && TextUtils.equals(this.mDisplayName, that.mDisplayName)
-                && this.mIsLogExcluded == that.mIsLogExcluded;
+                && this.mIsLogExcluded == that.mIsLogExcluded
+                && this.mIsGroupCall == that.mIsGroupCall
+                && Objects.equals(this.mContactUri, that.mContactUri);
     }
 
     /**
@@ -397,6 +474,43 @@ public final class CallAttributes implements Parcelable {
     @Override
     public int hashCode() {
         return Objects.hash(mPhoneAccountHandle, mAddress, mDisplayName,
-                mDirection, mCallType, mCallCapabilities, mIsLogExcluded);
+                mDirection, mCallType, mCallCapabilities, mIsLogExcluded,
+                mIsGroupCall, mContactUri);
+    }
+
+    /**
+     * Validates the uri to ensure that it will resolve to a valid VoIP contact directory or CP2
+     * contact URI. Also ensure that URIs are not passed across user boundaries.
+     * @param uri VoIP contact URI to validate
+     * @throws IllegalArgumentException if the uri is invalid
+     */
+    @Hide
+    public static void validateVoipContactUri(Uri uri) {
+        String errorMsg = String.format("The contact URI passed in, %s, is not"
+                + " a valid URI. This must be a valid CP2 contact or VoIP contact "
+                + "directory URI.", uri);
+        // Todo: once VoIP contact directory URIs are established, we should validate on that
+        //       as well.
+        if (uri == null) {
+            return;
+        }
+        final String scheme = uri.getScheme();
+        final String authority = uri.getAuthority();
+        if (!ContentResolver.SCHEME_CONTENT.equals(scheme)) {
+            throw new IllegalArgumentException(errorMsg);
+        }
+        // The authority should either be "com.android.contacts" or resolve to a user like
+        // "0@com.android.contacts".
+        if (authority == null || !authority.endsWith(ContactsContract.AUTHORITY)) {
+            throw new IllegalArgumentException(errorMsg);
+        }
+        int callingUserId = Binder.getCallingUserHandle().getIdentifier();
+        int requestingUserId = StatusHints.getUserIdFromAuthority(uri.getAuthority(),
+                callingUserId);
+        if (callingUserId != requestingUserId) {
+            // If we are transcending the profile boundary, throw an error.
+            throw new IllegalArgumentException("The contact URI passed in, " + uri + ", is not "
+                    + "accessible by user " + callingUserId);
+        }
     }
 }

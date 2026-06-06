@@ -17,12 +17,14 @@
 package com.android.server.rollback;
 
 import android.content.pm.PackageManager;
+import android.content.pm.PackageManagerInternal;
 import android.content.rollback.PackageRollbackInfo;
 import android.content.rollback.PackageRollbackInfo.RestoreInfo;
 import android.os.storage.StorageManager;
 import android.util.Slog;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.LocalServices;
 import com.android.server.pm.ApexManager;
 import com.android.server.pm.Installer;
 import com.android.server.pm.Installer.InstallerException;
@@ -39,17 +41,17 @@ import java.util.List;
 public class AppDataRollbackHelper {
     private static final String TAG = "RollbackManager";
 
-    private final Installer mInstaller;
     private final ApexManager mApexManager;
+    private final PackageManagerInternal mPmInternal;
 
-    AppDataRollbackHelper(Installer installer) {
-        mInstaller = installer;
+    AppDataRollbackHelper() {
         mApexManager = ApexManager.getInstance();
+        mPmInternal = LocalServices.getService(PackageManagerInternal.class);
     }
 
     @VisibleForTesting
-    AppDataRollbackHelper(Installer installer, ApexManager apexManager) {
-        mInstaller = installer;
+    AppDataRollbackHelper(ApexManager apexManager, PackageManagerInternal pmInternal) {
+        mPmInternal = pmInternal;
         mApexManager = apexManager;
     }
 
@@ -85,7 +87,7 @@ public class AppDataRollbackHelper {
      *         userId} to the list of pending backups or restores.
      */
     public boolean restoreAppData(int rollbackId, PackageRollbackInfo packageRollbackInfo,
-            int userId, int appId, String seInfo) {
+            int userId, int appId, int pccId, String seInfo) {
         int storageFlags = Installer.FLAG_STORAGE_DE;
 
         final List<Integer> pendingBackups = packageRollbackInfo.getPendingBackups();
@@ -104,7 +106,7 @@ public class AppDataRollbackHelper {
             if (isUserCredentialLocked(userId)) {
                 // We've encountered a user that hasn't unlocked on a FBE device, so we can't
                 // copy across app user data until the user unlocks their device.
-                pendingRestores.add(new RestoreInfo(userId, appId, seInfo));
+                pendingRestores.add(new RestoreInfo(userId, appId, pccId, seInfo));
                 changedRollback = true;
             } else {
                 // This user has unlocked, we can proceed to restore both CE and DE data.
@@ -112,7 +114,8 @@ public class AppDataRollbackHelper {
             }
         }
 
-        doRestoreOrWipe(packageRollbackInfo, userId, rollbackId, appId, seInfo, storageFlags);
+        doRestoreOrWipe(
+                packageRollbackInfo, userId, rollbackId, appId, pccId, seInfo, storageFlags);
 
         return changedRollback;
     }
@@ -128,7 +131,7 @@ public class AppDataRollbackHelper {
         } else {
             // APK
             try {
-                return mInstaller.snapshotAppData(
+                return mPmInternal.snapshotAppData(
                         packageRollbackInfo.getPackageName(), userId, rollbackId, flags);
             } catch (InstallerException ie) {
                 Slog.e(TAG, "Unable to create app data snapshot for: "
@@ -140,7 +143,7 @@ public class AppDataRollbackHelper {
     }
 
     private boolean doRestoreOrWipe(PackageRollbackInfo packageRollbackInfo, int userId,
-            int rollbackId, int appId, String seInfo, int flags) {
+            int rollbackId, int appId, int pccId, String seInfo, int flags) {
         if (packageRollbackInfo.isApex()) {
             switch (packageRollbackInfo.getRollbackDataPolicy()) {
                 case PackageManager.ROLLBACK_DATA_POLICY_WIPE:
@@ -161,13 +164,23 @@ public class AppDataRollbackHelper {
             try {
                 switch (packageRollbackInfo.getRollbackDataPolicy()) {
                     case PackageManager.ROLLBACK_DATA_POLICY_WIPE:
-                        mInstaller.clearAppData(null, packageRollbackInfo.getPackageName(),
-                                userId, flags, 0);
+                        mPmInternal.clearAppData(
+                                null,
+                                packageRollbackInfo.getPackageName(),
+                                userId,
+                                flags,
+                                /* ceDataInode= */ 0,
+                                /* pccCeDataInode= */ 0);
                         break;
                     case PackageManager.ROLLBACK_DATA_POLICY_RESTORE:
-
-                        mInstaller.restoreAppDataSnapshot(packageRollbackInfo.getPackageName(),
-                                appId, seInfo, userId, rollbackId, flags);
+                        mPmInternal.restoreAppDataSnapshot(
+                                packageRollbackInfo.getPackageName(),
+                                appId,
+                                pccId,
+                                seInfo,
+                                userId,
+                                rollbackId,
+                                flags);
                         break;
                     default:
                         break;
@@ -190,8 +203,12 @@ public class AppDataRollbackHelper {
             int user) {
         try {
             // Delete both DE and CE snapshots if any
-            mInstaller.destroyAppDataSnapshot(packageRollbackInfo.getPackageName(), user,
-                    rollbackId, Installer.FLAG_STORAGE_DE | Installer.FLAG_STORAGE_CE);
+
+            mPmInternal.destroyAppDataSnapshot(
+                    packageRollbackInfo.getPackageName(),
+                    user,
+                    rollbackId,
+                    Installer.FLAG_STORAGE_DE | Installer.FLAG_STORAGE_CE);
         } catch (InstallerException ie) {
             Slog.e(TAG, "Unable to delete app data snapshot for "
                         + packageRollbackInfo.getPackageName(), ie);
@@ -258,7 +275,7 @@ public class AppDataRollbackHelper {
             }
 
             if (hasPendingRestore && doRestoreOrWipe(info, userId, rollback.info.getRollbackId(),
-                    ri.appId, ri.seInfo, Installer.FLAG_STORAGE_CE)) {
+                    ri.appId, ri.pccId, ri.seInfo, Installer.FLAG_STORAGE_CE)) {
                 info.removeRestoreInfo(ri);
             }
         }

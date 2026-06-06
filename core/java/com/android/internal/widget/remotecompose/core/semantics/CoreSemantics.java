@@ -15,6 +15,10 @@
  */
 package com.android.internal.widget.remotecompose.core.semantics;
 
+import static com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation.BOOLEAN;
+import static com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation.BYTE;
+import static com.android.internal.widget.remotecompose.core.documentation.DocumentedOperation.INT;
+
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 
@@ -22,6 +26,7 @@ import com.android.internal.widget.remotecompose.core.Operation;
 import com.android.internal.widget.remotecompose.core.Operations;
 import com.android.internal.widget.remotecompose.core.RemoteContext;
 import com.android.internal.widget.remotecompose.core.WireBuffer;
+import com.android.internal.widget.remotecompose.core.documentation.DocumentationBuilder;
 import com.android.internal.widget.remotecompose.core.operations.utilities.StringSerializer;
 import com.android.internal.widget.remotecompose.core.serialize.MapSerializer;
 import com.android.internal.widget.remotecompose.core.serialize.SerializeTags;
@@ -29,7 +34,7 @@ import com.android.internal.widget.remotecompose.core.serialize.SerializeTags;
 import java.util.List;
 
 /** Implementation of the most common semantics used in typical Android apps. */
-public class CoreSemantics extends Operation implements AccessibilityModifier {
+public final class CoreSemantics extends Operation implements AccessibilityModifier {
     public int mContentDescriptionId = 0;
     public @Nullable Role mRole = null;
     public int mTextId = 0;
@@ -37,6 +42,20 @@ public class CoreSemantics extends Operation implements AccessibilityModifier {
     public boolean mEnabled = true;
     public @NonNull Mode mMode = Mode.SET;
     public boolean mClickable = false;
+
+    public CoreSemantics() {
+    }
+
+    public CoreSemantics(int contentDescriptionId, byte role, int textId, int stateDescriptionId,
+            int mode, boolean enabled, boolean clickable) {
+        mContentDescriptionId = contentDescriptionId;
+        mRole = Role.fromInt(role);
+        mTextId = textId;
+        mStateDescriptionId = stateDescriptionId;
+        mEnabled = enabled;
+        mMode = Mode.values()[mode];
+        mClickable = clickable;
+    }
 
     @Override
     public int getOpCode() {
@@ -54,8 +73,34 @@ public class CoreSemantics extends Operation implements AccessibilityModifier {
         return mMode;
     }
 
+    /**
+     * Applies the semantics to a WireBuffer.
+     *
+     * @param buffer               WireBuffer to apply the semantics to
+     * @param contentDescriptionId content description id
+     * @param role                 role
+     * @param textId               text id
+     * @param stateDescriptionId   state description id
+     * @param mode                 mode
+     * @param enabled              enabled
+     * @param clickable            clickable
+     */
+    public static void apply(@NonNull WireBuffer buffer, int contentDescriptionId, byte role,
+            int textId, int stateDescriptionId, int mode, boolean enabled, boolean clickable) {
+
+        buffer.start(Operations.ACCESSIBILITY_SEMANTICS);
+        buffer.writeInt(contentDescriptionId);
+        buffer.writeByte(role);
+        buffer.writeInt(textId);
+        buffer.writeInt(stateDescriptionId);
+        buffer.writeByte(mode);
+        buffer.writeBoolean(enabled);
+        buffer.writeBoolean(clickable);
+    }
+
     @Override
     public void write(@NonNull WireBuffer buffer) {
+        // TODO this should write its start
         buffer.writeInt(mContentDescriptionId);
         buffer.writeByte((mRole != null) ? mRole.ordinal() : -1);
         buffer.writeInt(mTextId);
@@ -132,9 +177,9 @@ public class CoreSemantics extends Operation implements AccessibilityModifier {
      * WireBuffer. After reading and constructing the CoreSemantics object, it is added to the
      * provided list of operations.
      *
-     * @param buffer The WireBuffer to read data from.
+     * @param buffer     The WireBuffer to read data from.
      * @param operations The list of operations to which the read CoreSemantics object will be
-     *     added.
+     *                   added.
      */
     public static void read(@NonNull WireBuffer buffer, @NonNull List<Operation> operations) {
         CoreSemantics semantics = new CoreSemantics();
@@ -158,17 +203,30 @@ public class CoreSemantics extends Operation implements AccessibilityModifier {
         return mTextId != 0 ? mTextId : null;
     }
 
+    /**
+     * Populate the documentation with a description of this operation
+     *
+     * @param doc to append the description to.
+     */
+    public static void documentation(
+            @NonNull DocumentationBuilder doc) {
+        doc.operation("Accessibility Operations", Operations.ACCESSIBILITY_SEMANTICS,
+                        "CoreSemantics")
+                .description("Define accessibility semantics for a component")
+                .field(INT, "contentDescriptionId", "ID of the content description string")
+                .field(BYTE, "role", "The accessibility role (BUTTON, CHECKBOX, etc.)")
+                .field(INT, "textId", "ID of the text string")
+                .field(INT, "stateDescriptionId", "ID of the state description string")
+                .field(BYTE, "mode", "Semantics merge mode (SET, MERGE)")
+                .field(BOOLEAN, "enabled", "Whether the component is enabled")
+                .field(BOOLEAN, "clickable", "Whether the component is clickable");
+    }
+
     @Override
     public void serialize(@NonNull MapSerializer serializer) {
-        serializer
-                .addTags(SerializeTags.MODIFIER, SerializeTags.A11Y)
-                .addType("CoreSemantics")
-                .add("contentDescriptionId", mContentDescriptionId)
-                .add("role", mRole)
-                .add("textId", mTextId)
-                .add("stateDescriptionId", mStateDescriptionId)
-                .add("enabled", mEnabled)
-                .add("mode", mMode)
-                .add("clickable", mClickable);
+        serializer.addTags(SerializeTags.MODIFIER, SerializeTags.A11Y).addType("CoreSemantics").add(
+                "contentDescriptionId", mContentDescriptionId).add("role", mRole).add("textId",
+                mTextId).add("stateDescriptionId", mStateDescriptionId).add("enabled",
+                mEnabled).add("mode", mMode).add("clickable", mClickable);
     }
 }

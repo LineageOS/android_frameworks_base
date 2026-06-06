@@ -17,6 +17,7 @@
 package android.hardware.camera2.impl;
 
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.content.Context;
 import android.hardware.ICameraService;
 import android.hardware.camera2.CameraAccessException;
@@ -138,7 +139,7 @@ public class CameraDeviceSetupImpl extends CameraDevice.CameraDeviceSetup {
                         cameraService.getSessionCharacteristics(
                                 mCameraId,
                                 mTargetSdkVersion,
-                                CameraManager.getRotationOverride(mContext),
+                                CameraManager.getCameraCompatibilityInfo(mContext),
                                 sessionConfig,
                                 mCameraManager.getClientAttribution(),
                                 mCameraManager.getDevicePolicyFromContext(mContext));
@@ -197,8 +198,8 @@ public class CameraDeviceSetupImpl extends CameraDevice.CameraDeviceSetup {
      * Suppressing AndroidFrameworkCompatChange because we are querying HAL support here
      * and HAL's return value happens to follow the same scheme as SDK version.
      * AndroidFrameworkCompatChange incorrectly flags this as an SDK version check.
-     * @hide
      */
+    @Hide
     @SuppressWarnings("AndroidFrameworkCompatChange")
     public static boolean isCameraDeviceSetupSupported(CameraCharacteristics chars) {
         Integer queryVersion = chars.get(

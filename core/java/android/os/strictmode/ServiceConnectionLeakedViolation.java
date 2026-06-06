@@ -14,9 +14,12 @@
  * limitations under the License.
  */
 package android.os.strictmode;
+import android.annotation.Hide;
+
 
 public final class ServiceConnectionLeakedViolation extends Violation {
-    /** @hide */
+
+    @Hide
     public ServiceConnectionLeakedViolation(Throwable originStack) {
         super(null);
         setStackTrace(originStack.getStackTrace());

@@ -44,6 +44,7 @@
     <string name="expand_handle" msgid="7282974448109280522">"Genişletme tutacağı"</string>
     <string name="collapse_handle" msgid="6886637989442507451">"Daraltma tutacağı"</string>
     <string name="print_button" msgid="645164566271246268">"Yazdır"</string>
+    <string name="setup_button" msgid="323390526074568450">"Ayarla"</string>
     <string name="savetopdf_button" msgid="2976186791686924743">"PDF\'ye kaydet"</string>
     <string name="print_options_expanded" msgid="6944679157471691859">"Yazdırma seçenekleri genişletildi"</string>
     <string name="print_options_collapsed" msgid="7455930445670414332">"Yazdırma seçenekleri daraltıldı"</string>
@@ -106,6 +107,7 @@
     <string name="print_error_default_message" msgid="8602678405502922346">"Maalesef bu işe yaramadı. Tekrar deneyin."</string>
     <string name="print_error_retry" msgid="1426421728784259538">"Yeniden dene"</string>
     <string name="print_error_printer_unavailable" msgid="8985614415253203381">"Bu yazı şu anda kullanılamıyor."</string>
+    <string name="print_error_printer_needs_setup" msgid="6619564180332225936">"Bu yazıcı, kurulumu tamamlanana kadar kullanılamaz."</string>
     <string name="print_cannot_load_page" msgid="6179560924492912009">"Önizleme gösterilemiyor"</string>
     <string name="print_preparing_preview" msgid="3939930735671364712">"Önizleme hazırlanıyor…"</string>
 </resources>

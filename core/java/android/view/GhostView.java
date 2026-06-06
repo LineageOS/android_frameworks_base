@@ -15,6 +15,7 @@
  */
 package android.view;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
@@ -31,8 +32,8 @@ import java.util.ArrayList;
  * here using its render node. When the GhostView is set to INVISIBLE, the View it is
  * shadowing will become VISIBLE and when the GhostView becomes VISIBLE, the shadowed
  * view becomes INVISIBLE.
- * @hide
  */
+@Hide
 public class GhostView extends View {
     private final View mView;
     private int mReferences;

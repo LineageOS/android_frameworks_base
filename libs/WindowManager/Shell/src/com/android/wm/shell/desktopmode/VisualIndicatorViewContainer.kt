@@ -35,18 +35,22 @@ import android.view.WindowlessWindowManager
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.window.DesktopExperienceFlags
+import android.window.TaskConstants
 import androidx.core.animation.doOnEnd
 import com.android.internal.annotations.VisibleForTesting
+import com.android.internal.policy.DesktopModeLaunchBoundsUtils.DESKTOP_MODE_INITIAL_BOUNDS_SCALE
+import com.android.internal.protolog.ProtoLog
 import com.android.wm.shell.R
 import com.android.wm.shell.common.DisplayController
 import com.android.wm.shell.common.DisplayLayout
 import com.android.wm.shell.common.ShellExecutor
 import com.android.wm.shell.common.SyncTransactionQueue
 import com.android.wm.shell.desktopmode.DesktopModeVisualIndicator.IndicatorType
+import com.android.wm.shell.protolog.ShellProtoLogGroup.WM_SHELL_DESKTOP_MODE
 import com.android.wm.shell.shared.annotations.ShellDesktopThread
 import com.android.wm.shell.shared.annotations.ShellMainThread
-import com.android.wm.shell.shared.bubbles.BubbleAnythingFlagHelper
 import com.android.wm.shell.shared.bubbles.BubbleDropTargetBoundsProvider
+import com.android.wm.shell.shared.bubbles.BubbleFlagHelper
 import com.android.wm.shell.windowdecor.WindowDecoration.SurfaceControlViewHostFactory
 import com.android.wm.shell.windowdecor.tiling.SnapEventHandler
 
@@ -100,7 +104,7 @@ constructor(
                 screenHeight = metrics.heightPixels
             }
             indicatorView =
-                if (BubbleAnythingFlagHelper.enableBubbleToFullscreen()) {
+                if (BubbleFlagHelper.enableBubbleToFullscreen()) {
                     FrameLayout(context)
                 } else {
                     View(context)
@@ -137,7 +141,11 @@ constructor(
                     "VisualIndicatorViewContainer",
                 )
             indicatorView?.let { indicatorViewHost?.setView(it, lp) }
-            showIndicator(taskSurface, leash)
+            showIndicator(
+                taskSurface,
+                leash,
+                /* crossDisplay= */ taskInfo.displayId != display.displayId,
+            )
         }
     }
 
@@ -147,13 +155,20 @@ constructor(
         t.reparent(leash, newParent)
     }
 
-    private fun showIndicator(taskSurface: SurfaceControl, leash: SurfaceControl) {
+    @VisibleForTesting
+    fun showIndicator(taskSurface: SurfaceControl, leash: SurfaceControl, crossDisplay: Boolean) {
         mainExecutor.execute {
             indicatorLeash = leash
             val t = SurfaceControl.Transaction()
-            t.show(indicatorLeash)
-            // We want this indicator to be behind the dragged task, but in front of all others.
-            t.setRelativeLayer(indicatorLeash, taskSurface, -1)
+            t.show(leash)
+            if (!crossDisplay) {
+                // We want this indicator to be behind the dragged task, but in front of all others.
+                t.setRelativeLayer(leash, taskSurface, -1)
+            } else {
+                // Cross-display scenario: taskSurface is on a different display tree.
+                // Just set a high layer on the target display.
+                t.setLayer(leash, TaskConstants.TASK_CHILD_LAYER_RESIZE_VEIL - 1)
+            }
             syncQueue.runInSync { transaction: SurfaceControl.Transaction ->
                 transaction.merge(t)
                 t.close()
@@ -172,24 +187,31 @@ constructor(
      */
     @ShellMainThread
     fun transitionIndicator(
-        taskInfo: ActivityManager.RunningTaskInfo,
+        displayId: Int,
         displayController: DisplayController,
         currentType: IndicatorType,
         newType: IndicatorType,
     ) {
         if (currentType == newType || isReleased) return
         desktopExecutor.execute {
-            val layout =
-                displayController.getDisplayLayout(taskInfo.displayId)
-                    ?: error("Expected to find DisplayLayout for taskId${taskInfo.taskId}.")
+            val layout = displayController.getDisplayLayout(displayId)
+            if (layout == null) {
+                ProtoLog.w(
+                    WM_SHELL_DESKTOP_MODE,
+                    "%s: null display layout for displayId=%d",
+                    TAG,
+                    displayId,
+                )
+                return@execute
+            }
             if (currentType == IndicatorType.NO_INDICATOR) {
-                fadeInIndicatorInternal(layout, newType, taskInfo.displayId, snapEventHandler)
+                fadeInIndicatorInternal(layout, newType, displayId, snapEventHandler)
             } else if (newType == IndicatorType.NO_INDICATOR) {
                 fadeOutIndicator(
                     layout,
                     currentType,
                     /* finishCallback= */ null,
-                    taskInfo.displayId,
+                    displayId,
                     snapEventHandler,
                 )
             } else {
@@ -202,10 +224,10 @@ constructor(
                         animStartType,
                         newType,
                         bubbleBoundsProvider,
-                        taskInfo.displayId,
+                        displayId,
                         snapEventHandler,
                     )
-                if (BubbleAnythingFlagHelper.enableBubbleToFullscreen()) {
+                if (BubbleFlagHelper.enableBubbleToFullscreen()) {
                     if (currentType.isBubbleType() || newType.isBubbleType()) {
                         animator = addBarIndicatorAnimation(animator, currentType, newType)
                     }
@@ -272,7 +294,7 @@ constructor(
                     displayId,
                     snapEventHandler,
                 )
-            if (BubbleAnythingFlagHelper.enableBubbleToFullscreen()) {
+            if (BubbleFlagHelper.enableBubbleToFullscreen()) {
                 animator = addBarIndicatorAnimation(animator, IndicatorType.NO_INDICATOR, type)
             }
             animator.start()
@@ -309,7 +331,7 @@ constructor(
                         displayId,
                         snapEventHandler,
                     )
-                if (BubbleAnythingFlagHelper.enableBubbleToFullscreen()) {
+                if (BubbleFlagHelper.enableBubbleToFullscreen()) {
                     animator =
                         addBarIndicatorAnimation(animator, currentType, IndicatorType.NO_INDICATOR)
                 }
@@ -566,10 +588,8 @@ constructor(
                         desktopStableBounds.right -= padding
                         return desktopStableBounds
                     }
-
                     IndicatorType.TO_DESKTOP_INDICATOR -> {
-                        val adjustmentPercentage =
-                            (1f - DESKTOP_MODE_INITIAL_BOUNDS_SCALE)
+                        val adjustmentPercentage = (1f - DESKTOP_MODE_INITIAL_BOUNDS_SCALE)
                         return Rect(
                             (adjustmentPercentage * desktopStableBounds.width() / 2).toInt(),
                             (adjustmentPercentage * desktopStableBounds.height() / 2).toInt(),
@@ -581,7 +601,6 @@ constructor(
                                 .toInt(),
                         )
                     }
-
                     IndicatorType.TO_SPLIT_LEFT_INDICATOR -> {
                         val currentLeftBounds = snapEventHandler.getLeftSnapBoundsIfTiled(displayId)
                         return Rect(
@@ -609,6 +628,7 @@ constructor(
                         return bubbleBoundsProvider?.getBubbleBarExpandedViewDropTargetBounds(
                             /* onLeft= */ false
                         ) ?: Rect()
+
                     else -> throw IllegalArgumentException("Invalid indicator type provided.")
                 }
             }
@@ -661,5 +681,9 @@ constructor(
     private fun IndicatorType.isBubbleType(): Boolean {
         return this == IndicatorType.TO_BUBBLE_LEFT_INDICATOR ||
             this == IndicatorType.TO_BUBBLE_RIGHT_INDICATOR
+    }
+
+    companion object {
+        private const val TAG = "VisualIndicatorViewContainer"
     }
 }

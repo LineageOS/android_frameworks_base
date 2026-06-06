@@ -18,6 +18,7 @@ package android.app;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.SharedElementCallback.OnSharedElementsReadyListener;
 import android.content.Intent;
@@ -46,9 +47,8 @@ import java.util.ArrayList;
  * This ActivityTransitionCoordinator is created in ActivityOptions#makeSceneTransitionAnimation
  * to govern the exit of the Scene and the shared elements when calling an Activity as well as
  * the reentry of the Scene when coming back from the called Activity.
- *
- * @hide
  */
+@Hide
 public class ExitTransitionCoordinator extends ActivityTransitionCoordinator {
     private static final String TAG = "ExitTransitionCoordinator";
     static long sMaxWaitMillis = 1000;
@@ -516,9 +516,7 @@ public class ExitTransitionCoordinator extends ActivityTransitionCoordinator {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public interface ExitTransitionCallbacks {
 
         /**
@@ -537,9 +535,7 @@ public class ExitTransitionCoordinator extends ActivityTransitionCoordinator {
         default void hideSharedElements() { };
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class ActivityExitTransitionCallbacks implements ExitTransitionCallbacks {
 
         @NonNull

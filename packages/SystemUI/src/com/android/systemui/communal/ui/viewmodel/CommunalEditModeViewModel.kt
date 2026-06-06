@@ -25,10 +25,8 @@ import android.content.pm.PackageManager
 import android.content.res.Resources
 import android.os.UserHandle
 import android.util.Log
-import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityManager
 import com.android.internal.logging.UiEventLogger
-import com.android.systemui.Flags
 import com.android.systemui.communal.dagger.CommunalModule.Companion.LAUNCHER_PACKAGE
 import com.android.systemui.communal.data.model.CommunalWidgetCategories
 import com.android.systemui.communal.domain.interactor.CommunalInteractor
@@ -92,6 +90,7 @@ constructor(
     mediaCarouselController: MediaCarouselController,
     mediaViewModelFactory: MediaViewModel.Factory,
     mediaCarouselInteractorLazy: Lazy<MediaCarouselInteractor>,
+    val resizeableItemFrameViewModelFactory: ResizeableItemFrameViewModel.Factory,
 ) :
     BaseCommunalViewModel(
         communalSceneInteractor,
@@ -109,8 +108,7 @@ constructor(
     private val editModeShowing =
         communalSceneInteractor.editModeState.map { it == EditModeState.SHOWING }
 
-    override val isCommunalContentVisible: Flow<Boolean> =
-        if (Flags.hubEditModeTransition()) flowOf(true) else editModeShowing
+    override val isCommunalContentVisible: Flow<Boolean> = flowOf(true)
 
     override val shouldShowEditModeLayout: Flow<Boolean> = flowOf(true)
 
@@ -147,6 +145,9 @@ constructor(
 
     override val reorderingWidgets: StateFlow<Boolean>
         get() = _reorderingWidgets
+
+    override val addingWidgetDragAction: StateFlow<Boolean>
+        get() = _addingWidgetDragAction
 
     override fun onAddWidget(
         componentName: ComponentName,
@@ -200,23 +201,23 @@ constructor(
         uiEventLogger.log(CommunalUiEvent.COMMUNAL_HUB_REORDER_WIDGET_CANCEL)
     }
 
-    override fun onNewWidgetAdded(provider: AppWidgetProviderInfo) {
-        if (!accessibilityManager.isEnabled) {
-            return
+    override fun onScrollPositionUpdated(firstVisibleItemIndex: Int, firstVisibleItemScroll: Int) {
+        super.onScrollPositionUpdated(firstVisibleItemIndex, firstVisibleItemScroll)
+        if (!_reorderingWidgets.value && firstVisibleItemScroll != savedFirstScrollOffset) {
+            setSelectedKey(null)
         }
+    }
 
-        // Send an accessibility announcement for the newly added widget
-        val widgetLabel = provider.loadLabel(packageManager)
-        val announcementText =
-            context.getString(
-                R.string.accessibility_announcement_communal_widget_added,
-                widgetLabel,
-            )
-        accessibilityManager.sendAccessibilityEvent(
-            AccessibilityEvent(AccessibilityEvent.TYPE_ANNOUNCEMENT).apply {
-                contentDescription = announcementText
-            }
-        )
+    override fun onAddWidgetDragAndDropStart() {
+        _addingWidgetDragAction.value = true
+    }
+
+    override fun onAddWidgetDragAndDropEnd() {
+        _addingWidgetDragAction.value = false
+    }
+
+    override fun logFloatingEditMenuError(msg: String) {
+        logger.e("CommunalFloatingMenu error - $msg")
     }
 
     val isIdleOnCommunal: StateFlow<Boolean> = communalInteractor.isIdleOnCommunal

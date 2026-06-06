@@ -17,7 +17,6 @@
 package com.android.systemui.keyguard.domain.interactor
 
 import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
 import android.provider.Settings
 import android.service.dream.dreamManager
@@ -27,30 +26,23 @@ import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.Flags.glanceableHubV2
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.bouncer.data.repository.fakeKeyguardBouncerRepository
-import com.android.systemui.common.data.repository.batteryRepositoryDeprecated
-import com.android.systemui.common.data.repository.fake
 import com.android.systemui.communal.data.repository.communalSceneRepository
 import com.android.systemui.communal.domain.interactor.setCommunalAvailable
 import com.android.systemui.communal.domain.interactor.setCommunalV2ConfigEnabled
 import com.android.systemui.communal.shared.model.CommunalScenes
-import com.android.systemui.flags.andSceneContainer
-import com.android.systemui.keyguard.data.repository.FakeKeyguardTransitionRepository
+import com.android.systemui.flags.EnableSceneContainer
 import com.android.systemui.keyguard.data.repository.fakeKeyguardRepository
-import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
 import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepositorySpy
 import com.android.systemui.keyguard.data.repository.keyguardOcclusionRepository
 import com.android.systemui.keyguard.data.repository.keyguardTransitionRepository
-import com.android.systemui.keyguard.shared.model.BiometricUnlockMode
 import com.android.systemui.keyguard.shared.model.KeyguardState
 import com.android.systemui.keyguard.util.KeyguardTransitionRepositorySpySubject.Companion.assertThat
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.kosmos.useStandardTestDispatcher
 import com.android.systemui.power.domain.interactor.PowerInteractor.Companion.setAwakeForTest
 import com.android.systemui.power.domain.interactor.powerInteractor
-import com.android.systemui.statusbar.domain.interactor.keyguardOcclusionInteractor
-import com.android.systemui.statusbar.pipeline.battery.shared.StatusBarUniversalBatteryDataSource
 import com.android.systemui.statusbar.policy.batteryController
 import com.android.systemui.statusbar.policy.fake
 import com.android.systemui.testKosmos
@@ -59,6 +51,7 @@ import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import org.junit.Before
 import org.junit.Ignore
 import org.junit.Test
@@ -71,13 +64,13 @@ import platform.test.runner.parameterized.Parameters
 
 @SmallTest
 @RunWith(ParameterizedAndroidJunit4::class)
+@DisableFlags(Flags.FLAG_SCENE_CONTAINER)
 class FromDreamingTransitionInteractorTest(flags: FlagsParameterization?) : SysuiTestCase() {
     companion object {
         @JvmStatic
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
             return FlagsParameterization.allCombinationsOf(FLAG_GLANCEABLE_HUB_V2)
-                .andSceneContainer()
         }
     }
 
@@ -86,14 +79,7 @@ class FromDreamingTransitionInteractorTest(flags: FlagsParameterization?) : Sysu
     }
 
     private val kosmos =
-        testKosmos().useUnconfinedTestDispatcher().apply {
-            this.fakeKeyguardTransitionRepository =
-                FakeKeyguardTransitionRepository(
-                    // This test sends transition steps manually in the test cases.
-                    initiallySendTransitionStepsOnStartTransition = false,
-                    testScope = testScope,
-                )
-
+        testKosmos().useStandardTestDispatcher().apply {
             this.keyguardTransitionRepository = fakeKeyguardTransitionRepositorySpy
         }
 
@@ -104,6 +90,11 @@ class FromDreamingTransitionInteractorTest(flags: FlagsParameterization?) : Sysu
     @Before
     fun setup() {
         runBlocking {
+            kosmos.fakeKeyguardRepository.setKeyguardOccluded(true)
+            kosmos.fakeKeyguardRepository.setDreaming(true)
+            // Get past initial setup
+            kosmos.testScope.advanceTimeBy(600L)
+
             kosmos.transitionRepository.sendTransitionSteps(
                 from = KeyguardState.LOCKSCREEN,
                 to = KeyguardState.DREAMING,
@@ -117,20 +108,11 @@ class FromDreamingTransitionInteractorTest(flags: FlagsParameterization?) : Sysu
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
+    @EnableSceneContainer
     @Ignore("Until b/349837588 is fixed")
     fun testTransitionToOccluded_ifDreamEnds_occludingActivityOnTop() =
         kosmos.runTest {
-            fakeKeyguardRepository.setDreaming(true)
-            transitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.DREAMING,
-                kosmos.testScope,
-            )
-
-            reset(transitionRepository)
-
-            keyguardOcclusionRepository.setShowWhenLockedActivityInfo(onTop = true)
+            keyguardOcclusionRepository.setOccludedFromWm(true)
             fakeKeyguardRepository.setDreaming(false)
 
             assertThat(transitionRepository)
@@ -138,59 +120,31 @@ class FromDreamingTransitionInteractorTest(flags: FlagsParameterization?) : Sysu
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_KEYGUARD_WM_STATE_REFACTOR)
-    fun testDoesNotTransitionToOccluded_occludingActivityOnTop_whileStillDreaming() =
-        kosmos.runTest {
-            fakeKeyguardRepository.setDreaming(true)
-            transitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.DREAMING,
-                testScope,
-            )
-            reset(transitionRepository)
-            keyguardOcclusionRepository.setShowWhenLockedActivityInfo(onTop = true)
-
-            assertThat(transitionRepository).noTransitionsStarted()
-        }
-
-    @Test
     fun testTransitionsToLockscreen_whenOccludingActivityEnds() =
         kosmos.runTest {
-            fakeKeyguardRepository.setDreaming(true)
-            keyguardOcclusionInteractor.setWmNotifiedShowWhenLockedActivityOnTop(true)
-            // Transition to DREAMING and set the power interactor awake
-            powerInteractor.setAwakeForTest()
-
-            transitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.DREAMING,
-                testScope,
-            )
-            fakeKeyguardRepository.setBiometricUnlockState(BiometricUnlockMode.NONE)
-
-            // Get past initial setup
-            testScope.advanceTimeBy(600L)
-            reset(transitionRepository)
-
-            keyguardOcclusionRepository.setShowWhenLockedActivityInfo(onTop = false)
             fakeKeyguardRepository.setDreaming(false)
-            testScope.advanceTimeBy(60L)
+            fakeKeyguardRepository.setKeyguardOccluded(false)
+            testScope.advanceTimeBy(110L)
 
             assertThat(transitionRepository)
                 .startedTransition(from = KeyguardState.DREAMING, to = KeyguardState.LOCKSCREEN)
         }
 
     @Test
+    fun testTransitionsToOccluded_whenDreamEnds_andStillOccluded() =
+        kosmos.runTest {
+            fakeKeyguardRepository.setDreaming(false)
+            testScope.advanceTimeBy(110L)
+
+            assertThat(transitionRepository)
+                .startedTransition(from = KeyguardState.DREAMING, to = KeyguardState.OCCLUDED)
+        }
+
+    @Test
     fun testTransitionToAlternateBouncer() =
         kosmos.runTest {
-            transitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.DREAMING,
-                testScope,
-            )
-            reset(transitionRepository)
-
             fakeKeyguardBouncerRepository.setAlternateVisible(true)
+            testScope.runCurrent()
 
             assertThat(transitionRepository)
                 .startedTransition(
@@ -200,17 +154,9 @@ class FromDreamingTransitionInteractorTest(flags: FlagsParameterization?) : Sysu
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_SCENE_CONTAINER, FLAG_GLANCEABLE_HUB_V2)
+    @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
     fun testTransitionToGlanceableHubOnWake() =
         kosmos.runTest {
-            transitionRepository.sendTransitionSteps(
-                from = KeyguardState.LOCKSCREEN,
-                to = KeyguardState.DREAMING,
-                testScope,
-            )
-            reset(transitionRepository)
-
-            setCommunalAvailable(true)
             if (glanceableHubV2()) {
                 val user = fakeUserRepository.asMainUser()
                 fakeSettings.putIntForUser(
@@ -218,23 +164,51 @@ class FromDreamingTransitionInteractorTest(flags: FlagsParameterization?) : Sysu
                     1,
                     user.id,
                 )
-                if (StatusBarUniversalBatteryDataSource.isEnabled) {
-                    batteryController.fake._isPluggedIn = true
-                } else {
-                    batteryRepositoryDeprecated.fake.setDevicePluggedIn(true)
-                }
+                batteryController.fake._isPluggedIn = true
             } else {
                 whenever(dreamManager.canStartDreaming(anyBoolean())).thenReturn(true)
             }
 
             // Device wakes up.
             powerInteractor.setAwakeForTest()
-            testScope.advanceTimeBy(150L)
+            testScope.advanceTimeBy(60L)
 
             // We transition to the hub when waking up.
             assertThat(communalSceneRepository.currentScene.value)
                 .isEqualTo(CommunalScenes.Communal)
             // No transitions are directly started by this interactor.
             assertThat(transitionRepository).noTransitionsStarted()
+        }
+
+    @Test
+    fun testDismissFromDreaming() =
+        kosmos.runTest {
+            underTest.dismissFromDreaming()
+            testScope.runCurrent()
+
+            assertThat(transitionRepository)
+                .startedTransition(from = KeyguardState.DREAMING, to = KeyguardState.GONE)
+        }
+
+    @Test
+    fun testDreamingToGone() =
+        kosmos.runTest {
+            kosmos.transitionRepository.sendTransitionSteps(
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.DREAMING,
+                kosmos.testScope,
+            )
+
+            fakeKeyguardRepository.setKeyguardDismissible(true)
+            fakeKeyguardRepository.setKeyguardShowing(false)
+            powerInteractor.setAwakeForTest()
+            testScope.advanceTimeBy(60L)
+            testScope.runCurrent()
+
+            underTest.startTransitionFromDream(openHub = false)
+            testScope.runCurrent()
+
+            assertThat(transitionRepository)
+                .startedTransition(from = KeyguardState.DREAMING, to = KeyguardState.GONE)
         }
 }

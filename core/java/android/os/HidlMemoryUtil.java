@@ -18,6 +18,7 @@ package android.os;
 import static android.system.OsConstants.MAP_SHARED;
 import static android.system.OsConstants.PROT_READ;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -35,9 +36,8 @@ import java.util.List;
 
 /**
  * Provides utilities for dealing with HidlMemory.
- *
- * @hide
  */
+@Hide
 public final class HidlMemoryUtil {
     static private final String TAG = "HidlMemoryUtil";
 

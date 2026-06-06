@@ -21,6 +21,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.media.audio.Flags.FLAG_ROUTED_DEVICE_IDS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -584,21 +585,22 @@ public class MediaPlayer extends PlayerBase
                                   , VolumeAutomation
                                   , AudioRouting
 {
+
     /**
        Constant to retrieve only the new metadata since the last
        call.
        // FIXME: unhide.
        // FIXME: add link to getMetadata(boolean, boolean)
-       {@hide}
      */
+    @Hide
     public static final boolean METADATA_UPDATE_ONLY = true;
 
     /**
        Constant to retrieve all the metadata.
        // FIXME: unhide.
        // FIXME: add link to getMetadata(boolean, boolean)
-       {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public static final boolean METADATA_ALL = false;
 
@@ -606,16 +608,16 @@ public class MediaPlayer extends PlayerBase
        Constant to enable the metadata filter during retrieval.
        // FIXME: unhide.
        // FIXME: add link to getMetadata(boolean, boolean)
-       {@hide}
      */
+    @Hide
     public static final boolean APPLY_METADATA_FILTER = true;
 
     /**
        Constant to disable the metadata filter during retrieval.
        // FIXME: unhide.
        // FIXME: add link to getMetadata(boolean, boolean)
-       {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public static final boolean BYPASS_METADATA_FILTER = false;
 
@@ -751,8 +753,8 @@ public class MediaPlayer extends PlayerBase
      *
      * @return A parcel suitable to hold a request for the native
      * player.
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public Parcel newRequest() {
         Parcel parcel = Parcel.obtain();
@@ -772,8 +774,8 @@ public class MediaPlayer extends PlayerBase
      *
      * @param reply Output parcel with the data returned by the
      * native player.
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public void invoke(Parcel request, Parcel reply) {
         int retcode = native_invoke(request, reply);
@@ -1107,10 +1109,15 @@ public class MediaPlayer extends PlayerBase
                 && Settings.AUTHORITY.equals(authority)) {
             // Try cached ringtone first since the actual provider may not be
             // encryption aware, or it may be stored on CE media storage
-            final int type = RingtoneManager.getDefaultType(uri);
-            final Uri cacheUri = RingtoneManager.getCacheForType(type, context.getUserId());
-            final Uri actualUri = RingtoneManager.getActualDefaultRingtoneUri(context, type);
+            final Uri cacheUri = RingtoneManager.getCacheUriFromSettingsUri(context, uri);
+            final Uri actualUri = RingtoneManager.getActualUriFromSettingsUri(context, uri);
             if (attemptDataSource(resolver, cacheUri)) {
+                return;
+            } else if (RingtoneManager.getDefaultType(uri) == RingtoneManager.TYPE_RINGTONE
+                    && attemptDataSource(resolver, RingtoneManager.getCacheForType(
+                            RingtoneManager.TYPE_RINGTONE, context.getUserId()))) {
+                // For TYPE_RINGTONE, if the cache for targeted Settings Uri
+                // is not available, try to use the default ringtone cache.
                 return;
             } else if (attemptDataSource(resolver, actualUri)) {
                 return;
@@ -1186,8 +1193,8 @@ public class MediaPlayer extends PlayerBase
      * @param path the path of the file, or the http/rtsp URL of the stream you want to play
      * @param headers the headers associated with the http request for the stream you want to play
      * @throws IllegalStateException if it is called in an invalid state
-     * @hide pending API council
      */
+    @Hide
     @UnsupportedAppUsage
     public void setDataSource(String path, Map<String, String> headers)
             throws IOException, IllegalArgumentException, SecurityException, IllegalStateException {
@@ -1594,13 +1601,9 @@ public class MediaPlayer extends PlayerBase
      * Sends device list change notification to all listeners.
      */
     private void broadcastRoutingChange() {
-        AudioManager.resetAudioPortGeneration();
+        AudioManager.resetAudioDevicePortGeneration();
         synchronized (mRoutingChangeListeners) {
-            // Prevent the case where an event is triggered by registering a routing change
-            // listener via the media player.
-            if (mEnableSelfRoutingMonitor) {
-                baseUpdateDeviceIds(getRoutedDevicesInternal());
-            }
+            baseUpdateDeviceIds(getRoutedDevicesInternal());
             for (NativeRoutingEventHandlerDelegate delegate
                     : mRoutingChangeListeners.values()) {
                 delegate.notifyClient();
@@ -1849,9 +1852,8 @@ public class MediaPlayer extends PlayerBase
      * frequency.
      * When rate is larger than 1.0, pitch becomes higher.
      * When rate is smaller than 1.0, pitch becomes lower.
-     *
-     * @hide
      */
+    @Hide
     public static final int PLAYBACK_RATE_AUDIO_MODE_RESAMPLE = 2;
 
     /**
@@ -1863,9 +1865,8 @@ public class MediaPlayer extends PlayerBase
      * <p>
      * This mode is only supported for a limited range of playback speed factors,
      * e.g. between 1/2x and 2x.
-     *
-     * @hide
      */
+    @Hide
     public static final int PLAYBACK_RATE_AUDIO_MODE_STRETCH = 1;
 
     /**
@@ -1876,12 +1877,11 @@ public class MediaPlayer extends PlayerBase
      * Try to keep audio pitch when changing the playback rate, but allow the
      * system to determine how to change audio playback if the rate is out
      * of range.
-     *
-     * @hide
      */
+    @Hide
     public static final int PLAYBACK_RATE_AUDIO_MODE_DEFAULT = 0;
 
-    /** @hide */
+    @Hide
     @IntDef(
         value = {
             PLAYBACK_RATE_AUDIO_MODE_DEFAULT,
@@ -1901,9 +1901,8 @@ public class MediaPlayer extends PlayerBase
      * @throws IllegalStateException if the internal player engine has not been
      * initialized.
      * @throws IllegalArgumentException if audioMode is not supported.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public PlaybackParams easyPlaybackParams(float rate, @PlaybackRateAudioMode int audioMode) {
         PlaybackParams params = new PlaybackParams();
@@ -2015,7 +2014,7 @@ public class MediaPlayer extends PlayerBase
      */
     public static final int SEEK_CLOSEST          = 0x03;
 
-    /** @hide */
+    @Hide
     @IntDef(
         value = {
             SEEK_PREVIOUS_SYNC,
@@ -2138,17 +2137,17 @@ public class MediaPlayer extends PlayerBase
      *
      * @param update_only controls whether the full set of available
      * metadata is returned or just the set that changed since the
-     * last call. See {@see #METADATA_UPDATE_ONLY} and {@see
+     * last call. See {@link #METADATA_UPDATE_ONLY} and {@link
      * #METADATA_ALL}.
      *
      * @param apply_filter if true only metadata that matches the
-     * filter is returned. See {@see #APPLY_METADATA_FILTER} and {@see
+     * filter is returned. See {@link #APPLY_METADATA_FILTER} and {@link
      * #BYPASS_METADATA_FILTER}.
      *
      * @return The metadata, possibly empty. null if an error occured.
      // FIXME: unhide.
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     public Metadata getMetadata(final boolean update_only,
                                 final boolean apply_filter) {
@@ -2186,8 +2185,8 @@ public class MediaPlayer extends PlayerBase
      * @return The call status code.
      *
      // FIXME: unhide.
-     * {@hide}
      */
+    @Hide
     public int setMetadataFilter(Set<Integer> allow, Set<Integer> block) {
         // Do our serialization manually instead of calling
         // Parcel.writeArray since the sets are made of the same type
@@ -2330,8 +2329,8 @@ public class MediaPlayer extends PlayerBase
      * the value specified.
      *
      * @param mediaTimeUs presentation time to get timed event callback at
-     * @hide
      */
+    @Hide
     public void notifyAt(long mediaTimeUs) {
         _notifyAt(mediaTimeUs);
     }
@@ -2360,13 +2359,14 @@ public class MediaPlayer extends PlayerBase
 
     // Keep KEY_PARAMETER_* in sync with include/media/mediaplayer.h
     private final static int KEY_PARAMETER_AUDIO_ATTRIBUTES = 1400;
+
     /**
      * Sets the parameter indicated by key.
      * @param key key indicates the parameter to be set.
      * @param value value of the parameter to be set.
      * @return true if the parameter is set successfully, false otherwise
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage
     private native boolean setParameter(int key, Parcel value);
 
@@ -2433,8 +2433,8 @@ public class MediaPlayer extends PlayerBase
 
     /**
      * Similar, excepts sets volume of all channels to same value.
-     * @hide
      */
+    @Hide
     public void setVolume(float volume) {
         setVolume(volume, volume);
     }
@@ -2469,8 +2469,9 @@ public class MediaPlayer extends PlayerBase
     /**
      * Returns the audio session ID.
      *
-     * @return the audio session ID. {@see #setAudioSessionId(int)}
+     * @return the audio session ID.
      * Note that the audio session ID is 0 only if a problem occured when the MediaPlayer was contructed.
+     * @see #setAudioSessionId(int)
      */
     public native int getAudioSessionId();
 
@@ -2585,8 +2586,8 @@ public class MediaPlayer extends PlayerBase
 
         /**
          * Returns whether this track contains haptic channels in the audio track.
-         * @hide
          */
+        @Hide
         public boolean hasHapticChannels() {
             return mFormat != null && mFormat.containsKey(MediaFormat.KEY_HAPTIC_CHANNEL_COUNT)
                     && mFormat.getInteger(MediaFormat.KEY_HAPTIC_CHANNEL_COUNT) > 0;
@@ -2612,7 +2613,7 @@ public class MediaPlayer extends PlayerBase
         public static final int MEDIA_TRACK_TYPE_SUBTITLE = 4;
         public static final int MEDIA_TRACK_TYPE_METADATA = 5;
 
-        /** @hide */
+        @Hide
         @IntDef(flag = false, prefix = "MEDIA_TRACK_TYPE", value = {
                 MEDIA_TRACK_TYPE_UNKNOWN,
                 MEDIA_TRACK_TYPE_VIDEO,
@@ -2648,7 +2649,7 @@ public class MediaPlayer extends PlayerBase
             }
         }
 
-        /** @hide */
+        @Hide
         TrackInfo(int type, MediaFormat format) {
             mTrackType = type;
             mFormat = format;
@@ -2794,23 +2795,23 @@ public class MediaPlayer extends PlayerBase
 
     /**
      * MIME type for WebVTT subtitle data.
-     * @hide
      * @deprecated
      */
+    @Hide
     public static final String MEDIA_MIMETYPE_TEXT_VTT = MediaFormat.MIMETYPE_TEXT_VTT;
 
     /**
      * MIME type for CEA-608 closed caption data.
-     * @hide
      * @deprecated
      */
+    @Hide
     public static final String MEDIA_MIMETYPE_TEXT_CEA_608 = MediaFormat.MIMETYPE_TEXT_CEA_608;
 
     /**
      * MIME type for CEA-708 closed caption data.
-     * @hide
      * @deprecated
      */
+    @Hide
     public static final String MEDIA_MIMETYPE_TEXT_CEA_708 = MediaFormat.MIMETYPE_TEXT_CEA_708;
 
     /*
@@ -2825,7 +2826,7 @@ public class MediaPlayer extends PlayerBase
 
     private SubtitleController mSubtitleController;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void setSubtitleAnchor(
             SubtitleController controller,
@@ -2893,7 +2894,7 @@ public class MediaPlayer extends PlayerBase
         }
     };
 
-    /** @hide */
+    @Hide
     @Override
     public void onSubtitleTrackSelected(SubtitleTrack track) {
         if (mSelectedSubtitleTrackIndex >= 0) {
@@ -2932,7 +2933,7 @@ public class MediaPlayer extends PlayerBase
         // no need to select out-of-band tracks
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void addSubtitleSource(InputStream is, MediaFormat format)
             throws IllegalStateException
@@ -3424,8 +3425,8 @@ public class MediaPlayer extends PlayerBase
      * @param reply Parcel with audio/video duration info for battery
                     tracking usage
      * @return The status code.
-     * {@hide}
      */
+    @Hide
     public native static int native_pullBatteryData(Parcel reply);
 
     /**
@@ -3452,9 +3453,8 @@ public class MediaPlayer extends PlayerBase
      * @throws IllegalStateException if it is called in an invalid state
      * @throws IllegalArgumentException if the retransmit endpoint is supplied,
      * but invalid.
-     *
-     * {@hide} pending API council
      */
+    @Hide
     @UnsupportedAppUsage
     public void setRetransmitEndpoint(InetSocketAddress endpoint)
             throws IllegalStateException, IllegalArgumentException
@@ -3509,7 +3509,7 @@ public class MediaPlayer extends PlayerBase
     private TimeProvider mTimeProvider;
     private final Object mTimeProviderLock = new Object();
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public MediaTimeProvider getMediaTimeProvider() {
         synchronized (mTimeProviderLock) {
@@ -3962,9 +3962,9 @@ public class MediaPlayer extends PlayerBase
     private OnCompletionListener mOnCompletionListener;
 
     /**
-     * @hide
      * Internal completion listener to update PlayerBase of the play state. Always "registered".
      */
+    @Hide
     private final OnCompletionListener mOnCompletionInternalListener = new OnCompletionListener() {
         @Override
         public void onCompletion(MediaPlayer mp) {
@@ -4279,8 +4279,6 @@ public class MediaPlayer extends PlayerBase
      * RTP Rx connection has a notice.
      *
      * @see #setOnRtpRxNoticeListener
-     *
-     * @hide
      */
     @SystemApi
     public interface OnRtpRxNoticeListener
@@ -4400,7 +4398,6 @@ public class MediaPlayer extends PlayerBase
      *
      * @param listener the listener called after a notice from RTP Rx.
      * @param executor the {@link Executor} on which to post RTP Tx events.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(BIND_IMS_SERVICE)
@@ -4469,11 +4466,12 @@ public class MediaPlayer extends PlayerBase
     /** Some operation takes too long to complete, usually more than 3-5 seconds. */
     public static final int MEDIA_ERROR_TIMED_OUT = -110;
 
-    /** Unspecified low-level system error. This value originated from UNKNOWN_ERROR in
+    /**
+     * Unspecified low-level system error. This value originated from UNKNOWN_ERROR in
      * system/core/include/utils/Errors.h
      * @see android.media.MediaPlayer.OnErrorListener
-     * @hide
      */
+    @Hide
     public static final int MEDIA_ERROR_SYSTEM = -2147483648;
 
     /**
@@ -4560,12 +4558,13 @@ public class MediaPlayer extends PlayerBase
      */
     public static final int MEDIA_INFO_BUFFERING_END = 702;
 
-    /** Estimated network bandwidth information (kbps) is available; currently this event fires
+    /**
+     * Estimated network bandwidth information (kbps) is available; currently this event fires
      * simultaneously as {@link #MEDIA_INFO_BUFFERING_START} and {@link #MEDIA_INFO_BUFFERING_END}
      * when playing network files.
      * @see android.media.MediaPlayer.OnInfoListener
-     * @hide
      */
+    @Hide
     public static final int MEDIA_INFO_NETWORK_BANDWIDTH = 703;
 
     /** Bad interleaving means that a media has been improperly interleaved or
@@ -4585,10 +4584,11 @@ public class MediaPlayer extends PlayerBase
      */
     public static final int MEDIA_INFO_METADATA_UPDATE = 802;
 
-    /** A new set of external-only metadata is available.  Used by
+    /**
+     * A new set of external-only metadata is available.  Used by
      *  JAVA framework to avoid triggering track scanning.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int MEDIA_INFO_EXTERNAL_METADATA_UPDATE = 803;
 
@@ -4604,11 +4604,11 @@ public class MediaPlayer extends PlayerBase
      */
     public static final int MEDIA_INFO_VIDEO_NOT_PLAYING = 805;
 
-    /** Failed to handle timed text track properly.
+    /**
+     * Failed to handle timed text track properly.
      * @see android.media.MediaPlayer.OnInfoListener
-     *
-     * {@hide}
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int MEDIA_INFO_TIMED_TEXT_ERROR = 900;
 
@@ -4780,7 +4780,7 @@ public class MediaPlayer extends PlayerBase
     public static final int PREPARE_DRM_STATUS_PREPARATION_ERROR = 3;
 
 
-    /** @hide */
+    @Hide
     @IntDef({
         PREPARE_DRM_STATUS_SUCCESS,
         PREPARE_DRM_STATUS_PROVISIONING_NETWORK_ERROR,
@@ -5248,12 +5248,12 @@ public class MediaPlayer extends PlayerBase
      * provided to the DRM engine plugin using provideKeyResponse. When the
      * response is for an offline key request, a key-set identifier is returned that
      * can be used to later restore the keys to a new session with the method
-     * {@ link # restoreKeys}.
+     * {@link #restoreKeys}.
      * When the response is for a streaming or release request, null is returned.
      *
      * @param keySetId When the response is for a release request, keySetId identifies
      * the saved key associated with the release request (i.e., the same keySetId
-     * passed to the earlier {@ link # getKeyRequest} call. It MUST be null when the
+     * passed to the earlier {@link #getKeyRequest} call. It MUST be null when the
      * response is for either streaming or offline key requests.
      *
      * @param response the byte array response from the server
@@ -5866,7 +5866,7 @@ public class MediaPlayer extends PlayerBase
                 mode == VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING);
     }
 
-    /** @hide */
+    @Hide
     static class TimeProvider implements MediaPlayer.OnSeekCompleteListener,
             MediaTimeProvider {
         private static final String TAG = "MTP";
@@ -5894,7 +5894,7 @@ public class MediaPlayer extends PlayerBase
         private static final int NOTIFY_TRACK_DATA = 4;
         private HandlerThread mHandlerThread;
 
-        /** @hide */
+        @Hide
         public boolean DEBUG = false;
 
         public TimeProvider(MediaPlayer mp) {
@@ -5934,7 +5934,7 @@ public class MediaPlayer extends PlayerBase
             mEventHandler.sendMessageDelayed(msg, (int) (delayUs / 1000));
         }
 
-        /** @hide */
+        @Hide
         public void close() {
             mEventHandler.removeMessages(NOTIFY);
             if (mHandlerThread != null) {
@@ -5943,14 +5943,14 @@ public class MediaPlayer extends PlayerBase
             }
         }
 
-        /** @hide */
+        @Hide
         protected void finalize() {
             if (mHandlerThread != null) {
                 mHandlerThread.quitSafely();
             }
         }
 
-        /** @hide */
+        @Hide
         public void onNotifyTime() {
             synchronized (this) {
                 if (DEBUG) Log.d(TAG, "onNotifyTime: ");
@@ -5958,7 +5958,7 @@ public class MediaPlayer extends PlayerBase
             }
         }
 
-        /** @hide */
+        @Hide
         public void onPaused(boolean paused) {
             synchronized(this) {
                 if (DEBUG) Log.d(TAG, "onPaused: " + paused);
@@ -5974,7 +5974,7 @@ public class MediaPlayer extends PlayerBase
             }
         }
 
-        /** @hide */
+        @Hide
         public void onBuffering(boolean buffering) {
             synchronized (this) {
                 if (DEBUG) Log.d(TAG, "onBuffering: " + buffering);
@@ -5983,7 +5983,7 @@ public class MediaPlayer extends PlayerBase
             }
         }
 
-        /** @hide */
+        @Hide
         public void onStopped() {
             synchronized(this) {
                 if (DEBUG) Log.d(TAG, "onStopped");
@@ -5995,7 +5995,7 @@ public class MediaPlayer extends PlayerBase
             }
         }
 
-        /** @hide */
+        @Hide
         @Override
         public void onSeekComplete(MediaPlayer mp) {
             synchronized(this) {
@@ -6005,7 +6005,7 @@ public class MediaPlayer extends PlayerBase
             }
         }
 
-        /** @hide */
+        @Hide
         public void onNewPlayer() {
             if (mRefresh) {
                 synchronized(this) {

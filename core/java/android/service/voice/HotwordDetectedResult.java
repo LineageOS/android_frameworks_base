@@ -16,6 +16,7 @@
 
 package android.service.voice;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -41,8 +42,6 @@ import java.util.Objects;
 
 /**
  * Represents a result supporting the hotword detection.
- *
- * @hide
  */
 @DataClass(
         genConstructor = false,
@@ -76,7 +75,7 @@ public final class HotwordDetectedResult implements Parcelable {
     /** Very high confidence in hotword detector result. */
     public static final int CONFIDENCE_LEVEL_VERY_HIGH = 6;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"CONFIDENCE_LEVEL_"}, value = {
             CONFIDENCE_LEVEL_NONE,
             CONFIDENCE_LEVEL_LOW,
@@ -122,7 +121,7 @@ public final class HotwordDetectedResult implements Parcelable {
     /** Proximity value that represents that the object is far. */
     public static final int PROXIMITY_FAR = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"PROXIMITY"}, value = {
             PROXIMITY_UNKNOWN,
             PROXIMITY_NEAR,
@@ -328,9 +327,8 @@ public final class HotwordDetectedResult implements Parcelable {
 
     /**
      * Returns how many bytes should be written into the Parcel
-     *
-     * @hide
      */
+    @Hide
     public static int getParcelableSize(@NonNull Parcelable parcelable) {
         final Parcel p = Parcel.obtain();
         parcelable.writeToParcel(p, 0);
@@ -342,9 +340,8 @@ public final class HotwordDetectedResult implements Parcelable {
 
     /**
      * Returns how many bits have been written into the HotwordDetectedResult.
-     *
-     * @hide
      */
+    @Hide
     public static int getUsageSize(@NonNull HotwordDetectedResult hotwordDetectedResult) {
         int totalBits = 0;
 
@@ -449,9 +446,8 @@ public final class HotwordDetectedResult implements Parcelable {
      * This mapping will be excluded from the max bundle size calculation because this mapping is
      * included after the result is returned from the hotword detector service. The value will not
      * be included if the proximity was unknown.
-     *
-     * @hide
      */
+    @Hide
     public void setProximity(double distance) {
         int proximityLevel = convertToProximityLevel(distance);
         if (proximityLevel != PROXIMITY_UNKNOWN) {
@@ -506,8 +502,8 @@ public final class HotwordDetectedResult implements Parcelable {
 
     /**
      * Provides an instance of {@link Builder} with state corresponding to this instance.
-     * @hide
      */
+    @Hide
     public Builder buildUpon() {
         return new Builder()
             .setConfidenceLevel(mConfidenceLevel)
@@ -540,7 +536,7 @@ public final class HotwordDetectedResult implements Parcelable {
     //@formatter:off
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "CONFIDENCE_LEVEL_", value = {
         CONFIDENCE_LEVEL_NONE,
         CONFIDENCE_LEVEL_LOW,
@@ -554,7 +550,7 @@ public final class HotwordDetectedResult implements Parcelable {
     @DataClass.Generated.Member
     public @interface ConfidenceLevel {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String confidenceLevelToString(@ConfidenceLevel int value) {
         switch (value) {
@@ -576,7 +572,7 @@ public final class HotwordDetectedResult implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "LIMIT_", value = {
         LIMIT_HOTWORD_OFFSET_MAX_VALUE,
         LIMIT_AUDIO_CHANNEL_MAX_VALUE
@@ -585,7 +581,7 @@ public final class HotwordDetectedResult implements Parcelable {
     @DataClass.Generated.Member
     /* package-private */ @interface Limit {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     /* package-private */ static String limitToString(@Limit int value) {
         switch (value) {
@@ -597,7 +593,7 @@ public final class HotwordDetectedResult implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "PROXIMITY_", value = {
         PROXIMITY_UNKNOWN,
         PROXIMITY_NEAR,
@@ -607,7 +603,7 @@ public final class HotwordDetectedResult implements Parcelable {
     @DataClass.Generated.Member
     public @interface Proximity {}
 
-    /** @hide */
+    @Hide
     @DataClass.Generated.Member
     public static String proximityToString(@Proximity int value) {
         switch (value) {
@@ -895,7 +891,7 @@ public final class HotwordDetectedResult implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ HotwordDetectedResult(@NonNull Parcel in) {

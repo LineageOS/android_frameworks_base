@@ -20,6 +20,7 @@ import static android.Manifest.permission.MANAGE_INTRUSION_DETECTION_STATE;
 import static android.Manifest.permission.READ_INTRUSION_DETECTION_STATE;
 
 import android.annotation.EnforcePermission;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.Context;
 import android.os.Handler;
@@ -40,9 +41,7 @@ import com.android.server.SystemService;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * @hide
- */
+@Hide
 public class IntrusionDetectionService extends SystemService {
     private static final String TAG = "IntrusionDetectionService";
 

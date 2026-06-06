@@ -15,13 +15,15 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.report.ReportCanvas;
 
 /**
- * @hide
  * An audio class-specific Midi Endpoint.
  * see midi10.pdf section 6.2.2
  */
+@Hide
 public final class UsbACMidi20Endpoint extends UsbACEndpoint {
     private static final String TAG = "UsbACMidi20Endpoint";
 

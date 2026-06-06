@@ -20,6 +20,7 @@ import static android.credentials.flags.Flags.FLAG_PROPAGATE_USER_CONTEXT_FOR_IN
 import static android.credentials.flags.Flags.configurableSelectorUiEnabled;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -45,8 +46,6 @@ import java.util.ArrayList;
 
 /**
  * Helpers for generating the intents and related extras parameters to launch the UI activities.
- *
- * @hide
  */
 @TestApi
 @FlaggedApi(FLAG_PROPAGATE_USER_CONTEXT_FOR_INTENT_CREATION)
@@ -58,9 +57,8 @@ public class IntentFactory {
      * the credential bottom-sheet. When the user clicks on the pinned entry, the intent will bring
      * up the 'All Options' page of the bottom-sheet. The provider data list is processed by the
      * credential autofill service for each autofill id and passed in as an auth extra.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static IntentCreationResult createCredentialSelectorIntentForAutofill(
             @NonNull Context context,
@@ -88,8 +86,8 @@ public class IntentFactory {
      *                                 selection
      * @param requestInfo              the display information about the given app request
      * @param resultReceiver           used by the UI to send the UI selection result back
-     * @hide
      */
+    @Hide
     @NonNull
     public static IntentCreationResult createCredentialSelectorIntentForCredMan(
             @NonNull Context context,

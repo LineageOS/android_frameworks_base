@@ -22,7 +22,9 @@ import static android.view.SurfaceControl.BUFFER_TRANSFORM_ROTATE_90;
 
 import android.annotation.ColorInt;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.GraphicBuffer;
+import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.hardware.HardwareBuffer;
 import android.hardware.SyncFence;
@@ -38,7 +40,7 @@ import java.util.concurrent.ArrayBlockingQueue;
  */
 public class BufferFlinger {
     private final int mTransformHint;
-    ArrayBlockingQueue<GraphicBuffer> mBufferQ;
+    private final ArrayBlockingQueue<HardwareBuffer> mBufferQ;
 
     public BufferFlinger(int numOfBuffers, @ColorInt int color, int bufferTransformHint) {
         mTransformHint = bufferTransformHint;
@@ -51,17 +53,28 @@ public class BufferFlinger {
                             | GraphicBuffer.USAGE_SW_WRITE_RARELY);
 
             Canvas canvas = buffer.lockCanvas();
-            canvas.drawColor(color);
+            // Vary the green channel to make each buffer visually different
+            int modifiedColor = color ^ ((numOfBuffers * 40) << 8);
+            canvas.drawColor(modifiedColor);
+
+            // Draw a white square that changes size based on numOfBuffers
+            Paint paint = new Paint();
+            paint.setColor(Color.WHITE);
+            int size = numOfBuffers * 50;
+            canvas.drawRect(250 - size / 2, 250 - size / 2, 250 + size / 2, 250 + size / 2, paint);
+
             buffer.unlockCanvasAndPost(canvas);
 
-            mBufferQ.add(buffer);
+            HardwareBuffer hwBuffer = HardwareBuffer.createFromGraphicBuffer(buffer);
+            mBufferQ.add(hwBuffer);
             numOfBuffers--;
+            buffer.destroy();
         }
     }
 
     public void addBuffer(SurfaceControl.Transaction t, SurfaceControl surfaceControl) {
         try {
-            final GraphicBuffer buffer = mBufferQ.take();
+            final HardwareBuffer buffer = mBufferQ.take();
             int transform = BUFFER_TRANSFORM_IDENTITY;
             if (mTransformHint == BUFFER_TRANSFORM_ROTATE_90) {
                 transform = BUFFER_TRANSFORM_ROTATE_270;
@@ -71,23 +84,20 @@ public class BufferFlinger {
             t.setBufferTransform(surfaceControl, transform);
             t.setBuffer(
                     surfaceControl,
-                    HardwareBuffer.createFromGraphicBuffer(buffer),
+                    buffer,
                     null,
                     (SyncFence fence) -> releaseCallback(fence, buffer));
         } catch (InterruptedException ignore) {
         }
     }
 
-    public void releaseCallback(SyncFence fence, GraphicBuffer buffer) {
-        if (fence != null) {
-            fence.awaitForever();
-        }
+    private void releaseCallback(SyncFence fence, HardwareBuffer buffer) {
         mBufferQ.add(buffer);
     }
 
     public void freeBuffers() {
-        for (GraphicBuffer buffer : mBufferQ) {
-            buffer.destroy();
+        for (HardwareBuffer buffer : mBufferQ) {
+            buffer.close();
         }
     }
 }

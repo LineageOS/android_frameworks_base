@@ -16,13 +16,13 @@
 
 package android.util;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 
 /**
  * Empty array is immutable. Use a shared empty array to avoid allocation.
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class EmptyArray {
     private EmptyArray() {}

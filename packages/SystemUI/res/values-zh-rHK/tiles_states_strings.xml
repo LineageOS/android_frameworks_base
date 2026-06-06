@@ -39,7 +39,7 @@
   <string-array name="tile_states_wifi">
     <item msgid="8054147400538405410">"無法使用"</item>
     <item msgid="4293012229142257455">"已關閉"</item>
-    <item msgid="6221288736127914861">"已開啟"</item>
+    <item msgid="6221288736127914861">"開啟"</item>
   </string-array>
   <string-array name="tile_states_cell">
     <item msgid="1235899788959500719">"無法使用"</item>
@@ -181,11 +181,6 @@
     <item msgid="146088982397753810">"關閉"</item>
     <item msgid="460891964396502657">"開啟"</item>
   </string-array>
-  <string-array name="tile_states_dream">
-    <item msgid="6184819793571079513">"無法使用"</item>
-    <item msgid="8014986104355098744">"已關閉"</item>
-    <item msgid="5966994759929723339">"已開啟"</item>
-  </string-array>
   <string-array name="tile_states_font_scaling">
     <item msgid="3173069902082305985">"無法使用"</item>
     <item msgid="2478289035899842865">"關閉"</item>
@@ -205,5 +200,15 @@
     <item msgid="6253480000354287321">"無法使用"</item>
     <item msgid="6641673879029894995">"關閉"</item>
     <item msgid="5806682401126108403">"開啟"</item>
+  </string-array>
+  <string-array name="tile_states_battery_charging">
+    <item msgid="7997022271404074195">"無法使用"</item>
+    <item msgid="9200787142547749446">"關閉"</item>
+    <item msgid="1965665798398064399">"開啟"</item>
+  </string-array>
+  <string-array name="tile_states_ime">
+    <item msgid="6561817736237563385">"無法使用"</item>
+    <item msgid="1066087104657394367">"關閉"</item>
+    <item msgid="176718350035680369">"開啟"</item>
   </string-array>
 </resources>

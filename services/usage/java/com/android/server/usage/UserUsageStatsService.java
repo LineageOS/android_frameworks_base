@@ -51,6 +51,7 @@ import android.util.Slog;
 import android.util.SparseArrayMap;
 import android.util.SparseIntArray;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.IndentingPrintWriter;
@@ -59,8 +60,13 @@ import com.android.server.usage.UsageStatsDatabase.StatCombiner;
 import java.io.File;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.WeekFields;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
@@ -81,9 +87,11 @@ class UserUsageStatsService {
 
     private final Context mContext;
     private final UsageStatsDatabase mDatabase;
-    private final IntervalStats[] mCurrentStats;
+    @VisibleForTesting
+    final IntervalStats[] mCurrentStats;
     private boolean mStatsChanged = false;
-    private final UnixCalendar mDailyExpiryDate;
+    @VisibleForTesting
+    final UnixCalendar mDailyExpiryDate;
     private final StatsUpdatedListener mListener;
     private final String mLogPrefix;
     private String mLastBackgroundedPackage;
@@ -306,11 +314,8 @@ class UserUsageStatsService {
                     + eventToString(event.mEventType));
         }
 
-        if (event.mEventType != Event.USER_INTERACTION
-                && event.mEventType != Event.APP_COMPONENT_USED) {
-            checkAndGetTimeLocked();
-            convertToSystemTimeLocked(event);
-        }
+        checkAndGetTimeLocked();
+        convertToSystemTimeLocked(event);
 
         if (event.mTimeStamp >= mDailyExpiryDate.getTimeInMillis()) {
             // Need to rollover
@@ -918,28 +923,96 @@ class UserUsageStatsService {
         mListener.onNewUpdate(mUserId);
     }
 
-    private void loadActiveStats(final long currentTimeMillis) {
+    @VisibleForTesting
+    void loadActiveStats(final long currentTimeMillis) {
+        // TODO: b/487303884 - Handle timezones changes to ensure files are midnight aligned.
+        final boolean enableSupervisionPackageUsageApis =
+                android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis();
+        final ZoneId zone = ZoneId.systemDefault();
+        final WeekFields weekFields = WeekFields.ISO;
+
         for (int intervalType = 0; intervalType < mCurrentStats.length; intervalType++) {
             final IntervalStats stats = mDatabase.getLatestUsageStats(intervalType);
-            if (stats != null
-                    && currentTimeMillis < stats.beginTime + INTERVAL_LENGTH[intervalType]) {
-                if (DEBUG) {
-                    Slog.d(TAG, mLogPrefix + "Loading existing stats @ " +
-                            sDateFormat.format(stats.beginTime) + "(" + stats.beginTime +
-                            ") for interval " + intervalType);
+            boolean statLoaded = false;
+
+            if (stats != null) {
+                if (enableSupervisionPackageUsageApis) {
+                    LocalDate statDate =
+                        Instant.ofEpochMilli(stats.beginTime).atZone(zone).toLocalDate();
+                    LocalDate intervalDate;
+
+                    switch (intervalType) {
+                        case INTERVAL_DAILY:
+                            intervalDate = statDate.plusDays(1);
+                            break;
+                        case INTERVAL_WEEKLY:
+                            intervalDate = statDate.plusWeeks(1).with(weekFields.dayOfWeek(), 1);
+                            break;
+                        case INTERVAL_MONTHLY:
+                            intervalDate = statDate.plusMonths(1).withDayOfMonth(1);
+                            break;
+                        case INTERVAL_YEARLY:
+                            intervalDate = statDate.plusYears(1).withDayOfYear(1);
+                            break;
+                        default:
+                            Slog.wtf(TAG, mLogPrefix + "Unexpected intervalType: " + intervalType);
+                            intervalDate = statDate;
+                            break;
+                    }
+                    long intervalStartMillis =
+                            intervalDate.atStartOfDay(zone).toInstant().toEpochMilli();
+                    if (currentTimeMillis < intervalStartMillis) {
+                        statLoaded = true;
+                    }
+                } else if (currentTimeMillis < stats.beginTime + INTERVAL_LENGTH[intervalType]) {
+                    statLoaded = true;
                 }
-                mCurrentStats[intervalType] = stats;
-            } else {
+
+                if (statLoaded) {
+                    if (DEBUG) {
+                        Slog.d(TAG, mLogPrefix + "Loading existing stats @ " +
+                                sDateFormat.format(stats.beginTime) + "(" + stats.beginTime +
+                                ") for interval " + intervalType);
+                    }
+                    mCurrentStats[intervalType] = stats;
+                }
+            }
+
+            if (!statLoaded) {
                 // No good fit remains.
                 if (DEBUG) {
                     Slog.d(TAG, "Creating new stats @ " +
                             sDateFormat.format(currentTimeMillis) + "(" +
                             currentTimeMillis + ") for interval " + intervalType);
                 }
-
                 mCurrentStats[intervalType] = new IntervalStats();
-                mCurrentStats[intervalType].beginTime = currentTimeMillis;
                 mCurrentStats[intervalType].endTime = currentTimeMillis + 1;
+
+                if (enableSupervisionPackageUsageApis) {
+                    LocalDate currentDate =
+                            Instant.ofEpochMilli(currentTimeMillis).atZone(zone).toLocalDate();
+                    LocalDate beginDate = currentDate;
+
+                    switch (intervalType) {
+                        case INTERVAL_WEEKLY:
+                            beginDate = currentDate.with(weekFields.dayOfWeek(), 1);
+                            break;
+                        case INTERVAL_MONTHLY:
+                            beginDate = currentDate.withDayOfMonth(1);
+                            break;
+                        case INTERVAL_YEARLY:
+                            beginDate = currentDate.withDayOfYear(1);
+                            break;
+                        case INTERVAL_DAILY:
+                            // beginDate is already initialized to currentDate for daily intervals.
+                            break;
+                    }
+
+                    mCurrentStats[intervalType].beginTime =
+                            beginDate.atStartOfDay(zone).toInstant().toEpochMilli();
+                } else {
+                    mCurrentStats[intervalType].beginTime = currentTimeMillis;
+                }
             }
         }
 
@@ -950,10 +1023,29 @@ class UserUsageStatsService {
         mListener.onStatsReloaded();
     }
 
+    /**
+     * Updates the scheduled deadline for rolling over daily usage stats.
+     *
+     * <p>This method determines the timestamp when the current daily usage stats are considered
+     * expired and a rollover operation (persisting current stats and starting a new daily bucket)
+     * should be triggered. The calculated deadline is stored in {@link #mDailyExpiryDate}.
+     */
     private void updateRolloverDeadline() {
-        mDailyExpiryDate.setTimeInMillis(
-                mCurrentStats[INTERVAL_DAILY].beginTime);
-        mDailyExpiryDate.addDays(1);
+        if (android.app.supervision.flags.Flags.enableSupervisionPackageUsageApis()) {
+            ZoneId zone = ZoneId.systemDefault();
+            long rolloverTimeMillis = Instant.ofEpochMilli(mCurrentStats[INTERVAL_DAILY].beginTime)
+                    .atZone(zone)
+                    .toLocalDate()
+                    .plusDays(1)
+                    .atStartOfDay(zone)
+                    .toInstant()
+                    .toEpochMilli();
+            mDailyExpiryDate.setTimeInMillis(rolloverTimeMillis);
+        } else {
+            mDailyExpiryDate.setTimeInMillis(
+                    mCurrentStats[INTERVAL_DAILY].beginTime);
+            mDailyExpiryDate.addDays(1);
+        }
         Slog.i(TAG, mLogPrefix + "Rollover scheduled @ " +
                 sDateFormat.format(mDailyExpiryDate.getTimeInMillis()) + "(" +
                 mDailyExpiryDate.getTimeInMillis() + ")");

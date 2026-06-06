@@ -23,6 +23,7 @@ import static android.companion.BluetoothDeviceFilterUtils.matchesServiceUuids;
 import static android.companion.BluetoothDeviceFilterUtils.patternFromString;
 import static android.companion.BluetoothDeviceFilterUtils.patternToString;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.bluetooth.BluetoothDevice;
@@ -50,30 +51,23 @@ public final class BluetoothDeviceFilter implements DeviceFilter<BluetoothDevice
     private final List<ParcelUuid> mServiceUuids;
     private final List<ParcelUuid> mServiceUuidMasks;
 
-    private BluetoothDeviceFilter(
-            Pattern namePattern,
-            String address,
-            List<ParcelUuid> serviceUuids,
-            List<ParcelUuid> serviceUuidMasks) {
-        mNamePattern = namePattern;
-        mAddress = address;
-        mServiceUuids = CollectionUtils.emptyIfNull(serviceUuids);
-        mServiceUuidMasks = CollectionUtils.emptyIfNull(serviceUuidMasks);
+    private BluetoothDeviceFilter(Builder builder) {
+        mNamePattern = builder.mNamePattern;
+        mAddress = builder.mAddress;
+        mServiceUuids = CollectionUtils.emptyIfNull(builder.mServiceUuid);
+        mServiceUuidMasks = CollectionUtils.emptyIfNull(builder.mServiceUuidMask);
     }
 
     private BluetoothDeviceFilter(Parcel in) {
-        this(
-            patternFromString(in.readString()),
-            in.readString(),
-            readUuids(in),
-            readUuids(in));
+        mNamePattern = patternFromString(in.readString());
+        mAddress = in.readString();
+        mServiceUuids = new ArrayList<>();
+        in.readTypedList(mServiceUuids, ParcelUuid.CREATOR);
+        mServiceUuidMasks = new ArrayList<>();
+        in.readTypedList(mServiceUuidMasks, ParcelUuid.CREATOR);
     }
 
-    private static List<ParcelUuid> readUuids(Parcel in) {
-        return in.readParcelableList(new ArrayList<>(), ParcelUuid.class.getClassLoader(), android.os.ParcelUuid.class);
-    }
-
-    /** @hide */
+    @Hide
     @Override
     public boolean matches(BluetoothDevice device) {
         return matchesAddress(mAddress, device)
@@ -81,38 +75,38 @@ public final class BluetoothDeviceFilter implements DeviceFilter<BluetoothDevice
                 && matchesName(getNamePattern(), device);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String getDeviceDisplayName(BluetoothDevice device) {
         return getDeviceDisplayNameInternal(device);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getMediumType() {
         return DeviceFilter.MEDIUM_TYPE_BLUETOOTH;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     public Pattern getNamePattern() {
         return mNamePattern;
     }
 
-    /** @hide */
+    @Hide
     @Nullable
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public String getAddress() {
         return mAddress;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public List<ParcelUuid> getServiceUuids() {
         return mServiceUuids;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public List<ParcelUuid> getServiceUuidMasks() {
         return mServiceUuidMasks;
@@ -122,8 +116,8 @@ public final class BluetoothDeviceFilter implements DeviceFilter<BluetoothDevice
     public void writeToParcel(Parcel dest, int flags) {
         dest.writeString(patternToString(getNamePattern()));
         dest.writeString(mAddress);
-        dest.writeParcelableList(mServiceUuids, flags);
-        dest.writeParcelableList(mServiceUuidMasks, flags);
+        dest.writeTypedList(mServiceUuids, flags);
+        dest.writeTypedList(mServiceUuidMasks, flags);
     }
 
     @Override
@@ -217,13 +211,12 @@ public final class BluetoothDeviceFilter implements DeviceFilter<BluetoothDevice
             return this;
         }
 
-        /** @inheritDoc */
+        /** {@inheritDoc} */
         @Override
         @NonNull
         public BluetoothDeviceFilter build() {
             markUsed();
-            return new BluetoothDeviceFilter(
-                    mNamePattern, mAddress, mServiceUuid, mServiceUuidMask);
+            return new BluetoothDeviceFilter(this);
         }
     }
 }

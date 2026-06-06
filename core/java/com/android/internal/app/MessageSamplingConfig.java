@@ -16,6 +16,7 @@
 
 package com.android.internal.app;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.app.AppOpsManager;
@@ -129,7 +130,7 @@ public final class MessageSamplingConfig implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ MessageSamplingConfig(@NonNull Parcel in) {

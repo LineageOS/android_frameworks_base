@@ -21,6 +21,7 @@ import static android.view.accessibility.Flags.indeterminateRangeInfo;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
+import android.annotation.Hide;
 import android.annotation.InterpolatorRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -979,9 +980,7 @@ public class ProgressBar extends View {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @InspectableProperty
     public boolean getMirrorForRtl() {
         return mMirrorForRtl;
@@ -1492,9 +1491,7 @@ public class ProgressBar extends View {
         if (mIndeterminateDrawable != null) mIndeterminateDrawable.jumpToCurrentState();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public void onResolveDrawables(int layoutDirection) {
         final Drawable d = mCurrentDrawable;
@@ -2353,7 +2350,7 @@ public class ProgressBar extends View {
         return ProgressBar.class.getName();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityEventInternal(AccessibilityEvent event) {
         super.onInitializeAccessibilityEventInternal(event);
@@ -2361,7 +2358,7 @@ public class ProgressBar extends View {
         event.setCurrentItemIndex(mProgress);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void onInitializeAccessibilityNodeInfoInternal(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfoInternal(info);
@@ -2390,7 +2387,7 @@ public class ProgressBar extends View {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     protected void encodeProperties(@NonNull ViewHierarchyEncoder stream) {
         super.encodeProperties(stream);

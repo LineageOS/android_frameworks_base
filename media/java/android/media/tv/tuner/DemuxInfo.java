@@ -21,8 +21,6 @@ import android.media.tv.tuner.DemuxCapabilities.FilterCapabilities;
 
 /**
  * This class is used to specify information of a demux.
- *
- * @hide
  */
 @SystemApi
 public class DemuxInfo {

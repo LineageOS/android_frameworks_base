@@ -83,6 +83,8 @@ public class FullScreenMagnificationPointerMotionEventFilter implements
             return new float[]{dx, dy};
         }
 
+        mController.onCursorMoveViewport();
+
         final int currentMode = mMode.get();
         final boolean continuousMode =
                 currentMode == ACCESSIBILITY_MAGNIFICATION_CURSOR_FOLLOWING_MODE_CONTINUOUS;

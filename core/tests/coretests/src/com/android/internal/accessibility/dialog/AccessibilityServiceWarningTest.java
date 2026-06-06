@@ -25,14 +25,15 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.os.RemoteException;
-import android.platform.test.flag.junit.CheckFlagsRule;
-import android.platform.test.flag.junit.DeviceFlagsValueProvider;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.testing.AndroidTestingRunner;
 import android.testing.TestableLooper;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.Window;
+import android.view.accessibility.Flags;
 import android.widget.TextView;
 
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -57,7 +58,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @RunWith(AndroidTestingRunner.class)
 @TestableLooper.RunWithLooper
 public class AccessibilityServiceWarningTest {
-    private static final String A11Y_SERVICE_PACKAGE_LABEL = "TestA11yService";
+    private static final String A11Y_SERVICE_LABEL = "TestA11yService";
     private static final String A11Y_SERVICE_SUMMARY = "TestA11yService summary";
     private static final String A11Y_SERVICE_COMPONENT_NAME =
             "fake.package/test.a11yservice.name";
@@ -72,14 +73,14 @@ public class AccessibilityServiceWarningTest {
     public final Expect expect = Expect.create();
 
     @Rule
-    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Before
     public void setUp() throws RemoteException {
         MockitoAnnotations.initMocks(this);
         mContext = InstrumentationRegistry.getInstrumentation().getContext();
         mAccessibilityServiceInfo = TestUtils.createFakeServiceInfo(
-                A11Y_SERVICE_PACKAGE_LABEL,
+                A11Y_SERVICE_LABEL,
                 A11Y_SERVICE_SUMMARY,
                 A11Y_SERVICE_COMPONENT_NAME,
                 /* isAlwaysOnService*/ false);
@@ -110,7 +111,7 @@ public class AccessibilityServiceWarningTest {
                 R.id.accessibility_permissionDialog_title);
         assertThat(title).isNotNull();
 
-        assertThat(title.getText().toString()).contains(A11Y_SERVICE_PACKAGE_LABEL);
+        assertThat(title.getText().toString()).contains(A11Y_SERVICE_LABEL);
     }
 
     @Test
@@ -165,6 +166,32 @@ public class AccessibilityServiceWarningTest {
                 createMotionEvent(MotionEvent.FLAG_WINDOW_IS_OBSCURED))).isTrue();
         expect.that(listener.onTouch(allowButton,
                 createMotionEvent(MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED))).isTrue();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DIALOG_FORCE_SAFE_LABEL)
+    public void createAccessibilityServiceWarningDialog_originalServiceLabelContainsImproperChar() {
+        String serviceLabelWithNewLines = "serviceLabel\n\n\n\n\n\n\nwithNewLines";
+        AccessibilityServiceInfo serviceInfo = TestUtils.createFakeServiceInfo(
+                serviceLabelWithNewLines,
+                A11Y_SERVICE_SUMMARY,
+                A11Y_SERVICE_COMPONENT_NAME,
+                /* isAlwaysOnService*/ false);
+        View dialog =
+                AccessibilityServiceWarning.createAccessibilityServiceWarningDialogContentView(
+                        mContext,
+                        serviceInfo,
+                        /* allowListener= */ (v) -> mAllowListener.set(true),
+                        /* denyListener= */ (v) -> mDenyListener.set(true),
+                        /* uninstallListener= */ (v) -> mUninstallListener.set(true));
+
+        final TextView title = dialog.findViewById(
+                R.id.accessibility_permissionDialog_title);
+        assertThat(title).isNotNull();
+
+        // should filter out "\n" and leave a space
+        assertThat(title.getText().toString()).doesNotContain("\n");
+        assertThat(title.getText().toString()).contains("serviceLabel withNewLines");
     }
 
     private View createDialogContentView() {

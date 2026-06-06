@@ -20,6 +20,7 @@ import android.app.AppOpsManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -28,8 +29,10 @@ import android.os.UserManager
 import android.provider.Settings
 import android.util.Log
 import android.view.Window
+import android.view.WindowManager
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.RequiresApi
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.FragmentActivity
 import androidx.fragment.app.FragmentManager
@@ -48,6 +51,7 @@ import com.android.packageinstaller.v2.ui.fragments.InstallationFragment
 import com.android.packageinstaller.v2.viewmodel.InstallViewModel
 import com.android.packageinstaller.v2.viewmodel.InstallViewModelFactory
 
+@RequiresApi(Build.VERSION_CODES_FULL.BAKLAVA)
 class InstallLaunch : FragmentActivity(), InstallActionListener {
 
     companion object {
@@ -72,9 +76,10 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
     private var appOpsManager: AppOpsManager? = null
     private lateinit var unknownAppsIntentLauncher: ActivityResultLauncher<Intent>
 
-
+    @RequiresApi(Build.VERSION_CODES_FULL.BAKLAVA_1)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addSystemFlags(WindowManager.LayoutParams.SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS)
         requestWindowFeature(Window.FEATURE_NO_TITLE)
 
         // The base theme inherits a deviceDefault theme. Applying a material style on the base
@@ -101,7 +106,7 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
         if (savedInstanceState != null) {
             savedIntent = savedInstanceState.getParcelable(ARGS_SAVED_INTENT, Intent::class.java)
         }
-        if (!intent.filterEquals(savedIntent)) {
+        if (!installViewModel!!.isPreprocessed || !intent.filterEquals(savedIntent)) {
             installViewModel!!.preprocessIntent(intent, info)
         }
 
@@ -121,6 +126,7 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
     /**
      * Main controller of the UI. This method shows relevant dialogs based on the install stage
      */
+    @RequiresApi(Build.VERSION_CODES_FULL.BAKLAVA_1)
     private fun onInstallStageChange(installStage: InstallStage) {
         when (installStage.stageCode) {
             InstallStage.STAGE_STAGING -> {
@@ -184,6 +190,10 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
                 }
             }
 
+            InstallStage.STAGE_VERIFICATION_FAILURE -> {
+                showInstallationDialog()
+            }
+
             else -> {
                 Log.d(LOG_TAG, "Unimplemented stage: " + installStage.stageCode)
                 showDialogInner(null)
@@ -243,6 +253,7 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES_FULL.BAKLAVA_1)
     private fun showInstallationDialog() {
         val fragment = getInstallationFragment() ?: InstallationFragment()
         fragment.updateUI()
@@ -293,6 +304,7 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES_FULL.BAKLAVA_1)
     override fun onPositiveResponse(reasonCode: Int) {
         if (localLogv) {
             Log.d(LOG_TAG, "Positive button clicked. ReasonCode: $reasonCode")
@@ -307,6 +319,7 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
         }
     }
 
+    @RequiresApi(Build.VERSION_CODES_FULL.BAKLAVA_1)
     override fun onNegativeResponse(stageCode: Int) {
         if (localLogv) {
             Log.d(LOG_TAG, "Negative button clicked. StageCode: $stageCode")
@@ -324,6 +337,9 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
                 // Don't finish the activity at this time, it shows App not installed dialog later
                 shouldFinish = false
             }
+            InstallStage.STAGE_VERIFICATION_FAILURE -> {
+                resultCode = RESULT_OK
+            }
         }
         setResult(resultCode, null, shouldFinish)
     }
@@ -335,6 +351,7 @@ class InstallLaunch : FragmentActivity(), InstallActionListener {
         setResult(resultCode, data, true)
     }
 
+    @RequiresApi(Build.VERSION_CODES_FULL.BAKLAVA_1)
     override fun onRetryResponse() {
         installViewModel!!.onRetryVerificationUserResponse()
     }

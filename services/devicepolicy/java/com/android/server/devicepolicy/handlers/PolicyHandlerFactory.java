@@ -1,0 +1,132 @@
+/*
+ * Copyright (C) 2026 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.android.server.devicepolicy.handlers;
+
+import android.app.admin.PolicyIdentifier;
+import android.app.admin.policy.AdvancedSecurityOverrides;
+import android.os.UserManager;
+
+import com.android.server.devicepolicy.PolicyDefinition;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** {@code PolicyHandlerFactory} constructs all the supported {@link PolicyHandler} instances. */
+public class PolicyHandlerFactory {
+
+    public interface Delegate {
+        PolicyDefinition<Boolean> getPolicyDefinitionForUserRestriction(
+                @UserManager.UserRestrictionKey String restriction);
+    }
+
+    public static List<PolicyHandler<?>> build(Delegate delegate) {
+        List<PolicyHandler<?>> handlers = new ArrayList<>();
+
+        // Note: You don't need to manually add a handler here if your policy handler is completely
+        // default, so don't write
+        // handlers.add(new PolicyHandler<Type>(PolicyIdentifier.THE_KEY));
+        // Instead, simply write nothing and the system will create a policy handler for you.
+        //
+        // Keep the policy handlers sorted.
+        // go/keep-sorted start
+
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.APP_INSTALL,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_INSTALL_APPS),
+                        /* trueValue= */ PolicyIdentifier.APP_INSTALL_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.APP_INSTALL_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.APP_UNINSTALL,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_UNINSTALL_APPS),
+                        /* trueValue= */ PolicyIdentifier.APP_UNINSTALL_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.APP_UNINSTALL_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.ASSIST_CONTENT,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_ASSIST_CONTENT),
+                        /* trueValue= */ PolicyIdentifier.ASSIST_CONTENT_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.ASSIST_CONTENT_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.BLUETOOTH_SHARING,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_BLUETOOTH_SHARING),
+                        /* trueValue= */ PolicyIdentifier.BLUETOOTH_SHARING_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.BLUETOOTH_SHARING_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.EASTER_EGGS,
+                        delegate.getPolicyDefinitionForUserRestriction(UserManager.DISALLOW_FUN),
+                        /* trueValue= */ PolicyIdentifier.EASTER_EGGS_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.EASTER_EGGS_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.FACTORY_RESET,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_FACTORY_RESET),
+                        /* trueValue= */ PolicyIdentifier.FACTORY_RESET_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.FACTORY_RESET_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.SAFE_BOOT,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_SAFE_BOOT),
+                        /* trueValue= */ PolicyIdentifier.SAFE_BOOT_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.SAFE_BOOT_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.SCREEN_CAPTURE,
+                        PolicyDefinition.SCREEN_CAPTURE_DISABLED,
+                        /* trueValue= */ PolicyIdentifier.SCREEN_CAPTURE_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.SCREEN_CAPTURE_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.USER_CONFIGURED_VPN,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_CONFIG_VPN),
+                        /* trueValue= */ PolicyIdentifier.USER_CONFIGURED_VPN_DISALLOWED,
+                        /* falseValue= */ PolicyIdentifier.USER_CONFIGURED_VPN_ALLOWED));
+        handlers.add(
+                new EnumStoredAsBooleanPolicyHandler(
+                        PolicyIdentifier.VERIFY_APPS,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.ENSURE_VERIFY_APPS),
+                        /* trueValue= */ PolicyIdentifier.VERIFY_APPS_ENFORCED,
+                        /* falseValue= */ PolicyIdentifier.VERIFY_APPS_USER_CHOICE));
+        handlers.add(
+                new EnumStoredAsGlobalAndLocalBooleanPolicyHandler(
+                        AdvancedSecurityOverrides.UNTRUSTED_APPS,
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY),
+                        delegate.getPolicyDefinitionForUserRestriction(
+                                UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES),
+                        /* trueValue= */ AdvancedSecurityOverrides.UNTRUSTED_APPS_DISALLOWED,
+                        /* falseValue= */ AdvancedSecurityOverrides.UNTRUSTED_APPS_ALLOWED));
+        handlers.add(
+                new ListOfPackageIdentifierPolicyHandler(
+                        PolicyIdentifier.CONTENT_SAFETY_APPS,
+                        PolicyDefinition.CONTENT_SAFETY_APPS));
+
+        // go/keep-sorted end
+        return handlers;
+    }
+}

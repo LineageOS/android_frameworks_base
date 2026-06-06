@@ -15,6 +15,7 @@
  */
 package android.service.autofill.augmented;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -31,8 +32,6 @@ import java.io.PrintWriter;
  * <p>The Smart Suggestion is represented by a {@link Area} object that contains the
  * dimensions the smart suggestion window, so the service can use it to calculate the size of the
  * view that will be passed to {@link FillWindow#update(Area, View, long)}.
- *
- * @hide
  */
 @SystemApi
 public abstract class PresentationParams {
@@ -55,13 +54,11 @@ public abstract class PresentationParams {
 
     /**
      * Area associated with a {@link PresentationParams Smart Suggestions} provider.
-     *
-     * @hide
      */
     @SystemApi
     public abstract static class Area {
 
-        /** @hide */
+        @Hide
         public final AutofillProxy proxy;
 
         private final Rect mBounds;
@@ -90,9 +87,8 @@ public abstract class PresentationParams {
      * System-provided poup window anchored to a view.
      *
      * <p>Used just for debugging purposes.
-     *
-     * @hide
      */
+    @Hide
     public static final class SystemPopupPresentationParams extends PresentationParams {
         private final Area mSuggestionArea;
 

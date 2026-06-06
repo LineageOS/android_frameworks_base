@@ -62,6 +62,7 @@ import android.annotation.CallSuper;
 import android.annotation.DrawableRes;
 import android.annotation.DurationMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -98,6 +99,7 @@ import android.os.RemoteException;
 import android.os.ResultReceiver;
 import android.os.SystemClock;
 import android.os.Trace;
+import android.os.UserHandle;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.Layout;
@@ -150,7 +152,7 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.window.CompatOnBackInvokedCallback;
-import android.window.ImeOnBackInvokedDispatcher;
+import android.window.ImeBackCallbackSender;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import android.window.WindowMetricsHelper;
@@ -170,6 +172,7 @@ import com.android.internal.inputmethod.InputMethodPrivilegedOperationsRegistry;
 import com.android.internal.inputmethod.SoftInputShowHideReason;
 import com.android.internal.util.RingBuffer;
 
+import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
 import java.io.FileDescriptor;
@@ -369,7 +372,7 @@ public class InputMethodService extends AbstractInputMethodService {
      * A circular buffer of size MAX_EVENTS_BUFFER in case IME is taking too long to add ink view.
      **/
     private RingBuffer<MotionEvent> mPendingEvents;
-    private ImeOnBackInvokedDispatcher mImeDispatcher;
+    private ImeBackCallbackSender mImeBackCallbackSender;
     private boolean mBackCallbackRegistered = false;
     private final CompatOnBackInvokedCallback mCompatBackCallback = this::compatHandleBack;
     private Runnable mImeSurfaceRemoverRunnable;
@@ -459,15 +462,20 @@ public class InputMethodService extends AbstractInputMethodService {
      * implementation of {@link #onKeyDown(int, KeyEvent)} for {@link KeyEvent#KEYCODE_BACK} does
      * not take this mode into account.</p>
      *
+     * <p>For IMEs targeting {@link android.os.Build.VERSION_CODES#CINNAMON_BUN} or higher with
+     * {@code android:enableOnBackInvokedCallback="true"} set in the manifest, specifying this mode
+     * causes back events to bypass the IME and be sent directly to the application. If the IME
+     * still wants to receive back events in this mode, it must register a custom
+     * {@link android.window.OnBackInvokedCallback}.</p>
+     *
      * @see #setBackDisposition(int)
      */
     public static final int BACK_DISPOSITION_ADJUST_NOTHING = 3;
 
     /**
      * The disposition mode that indicates the expected affordance for the back button.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = { "BACK_DISPOSITION_" }, value = {
             BACK_DISPOSITION_DEFAULT,
             BACK_DISPOSITION_WILL_NOT_DISMISS,
@@ -479,23 +487,20 @@ public class InputMethodService extends AbstractInputMethodService {
 
     /**
      * The IME is active, and ready to accept touch/key events. It may or may not be visible.
-     *
-     * @hide
      */
+    @Hide
     public static final int IME_ACTIVE = 1 << 0;
 
     /**
      * The IME is visible.
-     *
-     * @hide
      */
+    @Hide
     public static final int IME_VISIBLE = 1 << 1;
 
     /**
      * The IME window visibility state.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(flag = true, prefix = { "IME_" }, value = {
             IME_ACTIVE,
             IME_VISIBLE,
@@ -515,9 +520,12 @@ public class InputMethodService extends AbstractInputMethodService {
     InputMethodManager mImm;
     private InputMethodPrivilegedOperations mPrivOps = new InputMethodPrivilegedOperations();
 
+    private final NavigationBarController.Delegate mNavigationBarControllerDelegate =
+            new NavigationBarControllerDelegateImpl();
+
     @NonNull
     private final NavigationBarController mNavigationBarController =
-            new NavigationBarController(this);
+            new NavigationBarController(mNavigationBarControllerDelegate);
 
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     int mTheme = 0;
@@ -536,13 +544,26 @@ public class InputMethodService extends AbstractInputMethodService {
      * devices becomes non-interactive, and an {@link InputMethodService#onFinishInput
      * onFinishInput()} {@link InputMethodService#onStartInput onStartInput()} pair is dispatched
      * when the device becomes interactive again.
-     *
-     * @hide
      */
     @TestApi
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.S)
     public static final long FINISH_INPUT_NO_FALLBACK_CONNECTION = 156215187L; // This is a bug id.
+
+    /**
+     * When this change is enabled for an IME with {@code enableOnBackInvokedCallback="true"}
+     * in its manifest, setting {@link #BACK_DISPOSITION_ADJUST_NOTHING} causes back events to
+     * bypass the IME and be sent directly to the app process by default.
+     *
+     * <p>If an IME wants to set {@link #BACK_DISPOSITION_ADJUST_NOTHING}, but still
+     * receive back events, it can do so by registering a custom back callback
+     * through {@code getWindow().getOnBackInvokedDispatcher()
+     * .registerOnBackInvokedCallback(...)}.</p>
+     */
+    @Hide
+    @ChangeId
+    @EnabledSince(targetSdkVersion = Build.VERSION_CODES.CINNAMON_BUN)
+    public static final long BACK_DISPOSITION_CONTROLS_BACK_INTERCEPTION = 454542168L;
 
     /**
      * Disallow IMEs to override {@link InputMethodService#onCreateInputMethodSessionInterface()}
@@ -551,8 +572,6 @@ public class InputMethodService extends AbstractInputMethodService {
      * <p>If IMEs targeting on Android U and beyond override the
      * {@link InputMethodService#onCreateInputMethodSessionInterface()}, an {@link LinkageError}
      * would be thrown.</p>
-     *
-     * @hide
      */
     @TestApi
     @ChangeId
@@ -566,32 +585,67 @@ public class InputMethodService extends AbstractInputMethodService {
     SoftInputWindow mWindow;
     boolean mInitialized;
     boolean mViewsCreated;
-    // IME views visibility.
+
+    /**
+     * Whether the IME window has most recently been requested to be shown ({@code true}) or hidden
+     * ({@code false}).
+     */
     boolean mDecorViewVisible;
+
+    /** The previous state of {@link #mDecorViewVisible} as tracked in {@link #showWindow}. */
     boolean mDecorViewWasVisible;
+
+    /**
+     * Variable tracking whether {@link #showWindow} is in the current call stack in order to
+     * short-circuit recursive calls.
+     */
     boolean mInShowWindow;
-    // IME window visibility.
-    // Use (mDecorViewVisible && mWindowVisible) to check if IME is visible to the user.
+
+    /**
+     * Whether the IME window has most recently been requested to be shown (true) or hidden (false).
+     * This generally mirrors {@link #mDecorViewVisible}, except it is set to {@code true} after and
+     * set to {@code false} before potentially notifying the IME of relevant visibility changes such
+     * as via {@link #onStartInputView}.
+     */
     boolean mWindowVisible;
 
     ViewGroup mFullscreenArea;
     FrameLayout mExtractFrame;
     FrameLayout mCandidatesFrame;
     FrameLayout mInputFrame;
-    
+
     IBinder mToken;
-    
+
+    /**
+     * A binding to a client containing a fallback {@link InputConnection}. Refer to {@link
+     * #mStartedInputConnection} for the {@link InputConnection} which can be used to interact with
+     * a client editor.
+     */
+    @Nullable
     InputBinding mInputBinding;
-    InputConnection mInputConnection;
+
+    /**
+     * Whether input is started, i.e. {@link #mStartedInputConnection} and {@link #mInputEditorInfo}
+     * are valid.
+     */
     boolean mInputStarted;
+
     boolean mInputViewStarted;
     boolean mCandidatesViewStarted;
     InputConnection mStartedInputConnection;
     EditorInfo mInputEditorInfo;
 
     int mShowInputFlags;
+
+    /** Whether the IME window has most recently been successfully requested to be shown. */
     boolean mShowInputRequested;
+
+    /**
+     * The previous value of {@link #mShowInputRequested} as tracked in {@link
+     * #updateFullscreenMode}.
+     */
     boolean mLastShowInputRequested;
+
     int mCandidatesVisibility;
     CompletionInfo[] mCurCompletions;
 
@@ -607,10 +661,17 @@ public class InputMethodService extends AbstractInputMethodService {
     View mExtractAction;
     ExtractedText mExtractedText;
     int mExtractedToken;
-    
+
     View mInputView;
+
+    /**
+     * Whether {@link #mInputFrame} is set as visible. Notably, this can diverge from {@link
+     * #mDecorViewVisible}; for instance, under the default logic of
+     * {@link #onEvaluateInputViewShown}, it always stays {@code false} when a physical keyboard is
+     * connected.
+     */
     boolean mIsInputViewShown;
-    
+
     int mStatusIcon;
 
     /** Latest reported value of back disposition mode. */
@@ -707,8 +768,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public final void initializeInternal(@NonNull IInputMethod.InitParams params) {
@@ -722,8 +783,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public void onCreateInlineSuggestionsRequest(
@@ -760,9 +821,7 @@ public class InputMethodService extends AbstractInputMethodService {
         public void bindInput(InputBinding binding) {
             Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "IMS.bindInput");
             mInputBinding = binding;
-            mInputConnection = binding.getConnection();
-            if (DEBUG) Log.v(TAG, "bindInput(): binding=" + binding
-                    + " ic=" + mInputConnection);
+            if (DEBUG) Log.v(TAG, "bindInput(): binding=" + mInputBinding);
             reportFullscreenMode();
             initialize();
             onBindInput();
@@ -778,12 +837,10 @@ public class InputMethodService extends AbstractInputMethodService {
         @MainThread
         @Override
         public void unbindInput() {
-            if (DEBUG) Log.v(TAG, "unbindInput(): binding=" + mInputBinding
-                    + " ic=" + mInputConnection);
+            if (DEBUG) Log.v(TAG, "unbindInput(): binding=" + mInputBinding);
             // Unbind input is per process per display.
             onUnbindInput();
             mInputBinding = null;
-            mInputConnection = null;
 
             if (mInkWindow != null) {
                 finishStylusHandwriting();
@@ -818,8 +875,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public final void dispatchStartInput(@Nullable InputConnection inputConnection,
@@ -837,9 +894,11 @@ public class InputMethodService extends AbstractInputMethodService {
             // (if any) can be unregistered using the old dispatcher if {@link #doFinishInput()}
             // is called from {@link #startInput(InputConnection, EditorInfo)} or
             // {@link #restartInput(InputConnection, EditorInfo)}.
-            mImeDispatcher = params.imeDispatcher;
+            mImeBackCallbackSender.setTargetAppPackageName(params.editorInfo.packageName);
+            mImeBackCallbackSender.setResultReceiver(params.imeBackCallbackReceiver);
             if (mWindow != null) {
-                mWindow.getOnBackInvokedDispatcher().setImeOnBackInvokedDispatcher(mImeDispatcher);
+                mWindow.getOnBackInvokedDispatcher().setImeBackCallbackSender(
+                        mImeBackCallbackSender);
                 if (mDecorViewVisible && mShowInputRequested) {
                     // Back callback is typically registered in {@link #showWindow()}, but it's
                     // possible for {@link #doStartInput()} to be called without
@@ -852,8 +911,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public void onNavButtonFlagsChanged(@InputMethodNavButtonFlags int navButtonFlags) {
@@ -862,8 +921,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public void hideSoftInputWithToken(@NonNull ImeTracker.Token statsToken) {
@@ -919,8 +978,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public void showSoftInputWithToken(@NonNull ImeTracker.Token statsToken) {
@@ -977,8 +1036,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void updateEditorToolType(@ToolType int toolType) {
             updateEditorToolTypeInternal(toolType);
@@ -986,8 +1045,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void canStartStylusHandwriting(int requestId,
                 @Nullable IConnectionlessHandwritingCallback connectionlessCallback,
@@ -1037,8 +1096,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @MainThread
         @Override
         public void startStylusHandwriting(
@@ -1117,8 +1176,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void commitHandwritingDelegationTextIfAvailable() {
             InputMethodService.this.commitHandwritingDelegationTextIfAvailable();
@@ -1126,8 +1185,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void discardHandwritingDelegationText() {
             InputMethodService.this.discardHandwritingDelegationText();
@@ -1135,8 +1194,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void initInkWindow() {
             maybeCreateAndInitInkWindow();
@@ -1157,8 +1216,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void finishStylusHandwriting() {
             InputMethodService.this.finishStylusHandwriting();
@@ -1166,8 +1225,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void removeStylusHandwritingWindow() {
             InputMethodService.this.finishAndRemoveStylusHandwritingWindow();
@@ -1175,8 +1234,8 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public void setStylusWindowIdleTimeoutForTest(@DurationMillisLong long timeout) {
             mStylusWindowIdleTimeoutForTest = timeout;
@@ -1242,6 +1301,11 @@ public class InputMethodService extends AbstractInputMethodService {
     private void scheduleImeSurfaceRemoval() {
         if (mShowInputRequested || mWindowVisible || mWindow == null
                 || mImeSurfaceRemoverRunnable != null) {
+            return;
+        }
+
+        if (Flags.removeImsWindowWithNoDelay()) {
+            removeImeSurface();
             return;
         }
 
@@ -1425,16 +1489,16 @@ public class InputMethodService extends AbstractInputMethodService {
 
         /**
          * Notify IME that surface can be now removed.
-         * @hide
          */
+        @Hide
         public final void removeImeSurface() {
             InputMethodService.this.scheduleImeSurfaceRemoval();
         }
 
         /**
          * {@inheritDoc}
-         * @hide
          */
+        @Hide
         @Override
         public final void invalidateInputInternal(@NonNull EditorInfo editorInfo,
                 @NonNull IRemoteInputConnection inputConnection, int sessionId) {
@@ -1637,9 +1701,8 @@ public class InputMethodService extends AbstractInputMethodService {
      * Checks whether the IME should be shown when a hardware keyboard is connected, as configured
      * through {@link Settings.Secure#SHOW_IME_WITH_HARD_KEYBOARD}, for testing purposes only. If
      * {@link #mSettingsObserver} is {@code null}, this will also return {@code null}.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public final Boolean getShouldShowImeWithHardKeyboardForTesting() {
         return mSettingsObserver != null ? mSettingsObserver.shouldShowImeWithHardKeyboard() : null;
@@ -1718,11 +1781,10 @@ public class InputMethodService extends AbstractInputMethodService {
                 Context.LAYOUT_INFLATER_SERVICE);
         Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "IMS.initSoftInputWindow");
         mWindow = new SoftInputWindow(this, mTheme, mDispatcherState);
-        if (mImeDispatcher != null) {
-            mWindow.getOnBackInvokedDispatcher()
-                    .setImeOnBackInvokedDispatcher(mImeDispatcher);
-        }
-        mNavigationBarController.onSoftInputWindowCreated(mWindow);
+        mImeBackCallbackSender = new ImeBackCallbackSender();
+        mWindow.getOnBackInvokedDispatcher().setImeBackCallbackSender(mImeBackCallbackSender);
+
+        mNavigationBarController.onWindowCreated(mWindow.getWindow());
         {
             final Window window = mWindow.getWindow();
             {
@@ -1781,16 +1843,25 @@ public class InputMethodService extends AbstractInputMethodService {
             return;
         }
         try (XmlResourceParser parser = si.loadXmlMetaData(getPackageManager(),
-                InputMethod.SERVICE_META_DATA);
-             TypedArray sa = getResources().obtainAttributes(Xml.asAttributeSet(parser),
-                     com.android.internal.R.styleable.InputMethod)) {
+                InputMethod.SERVICE_META_DATA)) {
             if (parser == null) {
                 throw new XmlPullParserException(
                         "No " + InputMethod.SERVICE_META_DATA + " meta-data");
             }
-            final int handledConfigChanges = sa.getInt(
-                    com.android.internal.R.styleable.InputMethod_configChanges, 0);
-            mConfigTracker.onInitialize(handledConfigChanges);
+
+            if (Flags.parsingImeConfigChangesFromXmlBugfix()) {
+                int type;
+                do {
+                    type = parser.next();
+                } while (type != XmlPullParser.START_TAG && type != XmlPullParser.END_DOCUMENT);
+            }
+
+            try (TypedArray sa = getResources().obtainAttributes(Xml.asAttributeSet(parser),
+                    com.android.internal.R.styleable.InputMethod)) {
+                final int handledConfigChanges = sa.getInt(
+                        com.android.internal.R.styleable.InputMethod_configChanges, 0);
+                mConfigTracker.onInitialize(handledConfigChanges);
+            }
         } catch (Exception e) {
             Log.wtf(TAG, "Unable to load input method " + imeId, e);
         }
@@ -1864,7 +1935,8 @@ public class InputMethodService extends AbstractInputMethodService {
             // when IME developers are doing something unsupported.
             InputMethodPrivilegedOperationsRegistry.remove(mToken);
         }
-        mImeDispatcher = null;
+        mImeBackCallbackSender.clear();
+        mImeBackCallbackSender = null;
     }
 
     /**
@@ -1882,9 +1954,13 @@ public class InputMethodService extends AbstractInputMethodService {
      * state: {@link #onStartInput} if input is active, and
      * {@link #onCreateInputView} and {@link #onStartInputView} and related
      * appropriate functions if the UI is displayed.
-     * <p>Starting with {@link Build.VERSION_CODES#S}, IMEs can opt into handling configuration
-     * changes themselves instead of being restarted with
+     * <p>From {@link Build.VERSION_CODES#S} to {@link Build.VERSION_CODES#TIRAMISU} and then
+     * starting with {@link Build.VERSION_CODES#CINNAMON_BUN_1}, IMEs can opt into handling
+     * configuration changes themselves instead of being restarted with
      * {@link android.R.styleable#InputMethod_configChanges}.
+     * <p>Between {@link Build.VERSION_CODES#UPSIDE_DOWN_CAKE} and
+     * {@link Build.VERSION_CODES#CINNAMON_BUN}, configuration changes that IMEs declared for
+     * themselves to handle were not recognized due to an XML parsing error.
      */
     @Override public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
@@ -1984,6 +2060,11 @@ public class InputMethodService extends AbstractInputMethodService {
      * their custom implementation of {@link #onKeyDown(int, KeyEvent)} is consistent with the mode
      * specified to this API.</p>
      *
+     * <p>Note: For IMEs targeting {@link android.os.Build.VERSION_CODES#CINNAMON_BUN} or higher
+     * with {@code android:enableOnBackInvokedCallback="true"} set in the manifest, setting the
+     * mode to {@link #BACK_DISPOSITION_ADJUST_NOTHING} will cause back events to bypass the IME
+     * and be sent directly to the application.</p>
+     *
      * @see #getBackDisposition()
      * @param disposition disposition mode to be set
      */
@@ -1996,6 +2077,11 @@ public class InputMethodService extends AbstractInputMethodService {
             return;
         }
         mBackDisposition = disposition;
+        if (CompatChanges.isChangeEnabled(BACK_DISPOSITION_CONTROLS_BACK_INTERCEPTION)
+                && getApplicationInfo().isOnBackInvokedCallbackEnabled()) {
+            mImeBackCallbackSender.setSkipDefaultCallbackRegistration(
+                    disposition == BACK_DISPOSITION_ADJUST_NOTHING);
+        }
         setImeWindowStatus(mImeWindowVisibility, mBackDisposition);
     }
 
@@ -2049,7 +2135,13 @@ public class InputMethodService extends AbstractInputMethodService {
         if (ic != null) {
             return ic;
         }
-        return mInputConnection;
+
+        InputBinding ib = mInputBinding;
+        if (ib != null) {
+            return ib.getConnection();
+        }
+
+        return null;
     }
 
     /**
@@ -2313,9 +2405,7 @@ public class InputMethodService extends AbstractInputMethodService {
      * Re-evaluate whether the soft input area should currently be shown, and
      * update its UI if this has changed since the last time it
      * was evaluated.  This will call {@link #onEvaluateInputViewShown()} to
-     * determine whether the input view should currently be shown.  You
-     * can use {@link #isInputViewShown()} to determine if the input view
-     * is currently shown.
+     * determine whether the input view should currently be shown.
      */
     public void updateInputViewShown() {
         boolean isShown = mShowInputRequested && onEvaluateInputViewShown();
@@ -2331,18 +2421,19 @@ public class InputMethodService extends AbstractInputMethodService {
             }
         }
     }
-    
+
     /**
-     * Returns true if we have been asked to show our input view.
+     * Returns whether the window is currently requested to be shown with the input area
+     * <em>and</em> can currently be shown. Note that the returned value does not reflect the
+     * window's <em>actual</em> visibility.
      */
     public boolean isShowInputRequested() {
         return mShowInputRequested;
     }
 
     /**
-     * Return whether the soft input view is <em>currently</em> shown to the
-     * user.  This is the state that was last determined and
-     * applied by {@link #updateInputViewShown()}.
+     * Returns whether the window is currently requested to be shown. Note that despite the method's
+     * name, the returned value does not reflect the window's <em>actual</em> visibility.
      */
     public boolean isInputViewShown() {
         return mDecorViewVisible;
@@ -3667,20 +3758,27 @@ public class InputMethodService extends AbstractInputMethodService {
     }
 
     /**
-     * Received by the IME before dispatch to {@link #onKeyDown(int, KeyEvent)} to let the system
-     * know if the {@link KeyEvent} needs to be verified that it originated from the system.
-     * {@link KeyEvent}s may originate from outside of the system and any sensitive keys should be
-     * marked for verification. One example of this could be using key shortcuts for switching to
-     * another IME.
+     * Received by the IME before dispatching to {@link #onKeyDown(int, KeyEvent)} to determine
+     * if the {@link KeyEvent} requires system-level verification of its authenticity.
+     *
+     * <p>KeyEvents may originate from outside the system (e.g., injected via shell or
+     * third-party applications). Sensitive keys or those that trigger critical IME actions
+     * should be marked for verification. When marked for verification, the system will check
+     * whether the event originated from a trusted source.</p>
+     *
+     * <p>To protect against replay attacks or unauthorized input injection, the system will
+     * drop events that cannot be verified as authentic when they are delivered after an
+     * unexpected delay (exceeding a system-defined threshold). In such cases, the event will
+     * not be delivered to the IME's key handling methods.</p>
      *
      * @param keyEvent the event that may need verification.
-     * @return {@code true} if {@link KeyEvent} should have its HMAC verified before dispatch,
-     * {@code false} otherwise.
+     * @return {@code true} if {@link KeyEvent} should be verified for authenticity before
+     * dispatch, {@code false} otherwise.
      */
     @FlaggedApi(FLAG_VERIFY_KEY_EVENT)
     @Override
     public boolean onShouldVerifyKeyEvent(@NonNull KeyEvent keyEvent) {
-        return false;
+        return super.onShouldVerifyKeyEvent(keyEvent);
     }
 
     /**
@@ -3998,9 +4096,7 @@ public class InputMethodService extends AbstractInputMethodService {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void onExtractedDeleteText(int start, int end) {
         InputConnection conn = getCurrentInputConnection();
@@ -4011,9 +4107,7 @@ public class InputMethodService extends AbstractInputMethodService {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void onExtractedReplaceText(int start, int end, CharSequence text) {
         InputConnection conn = getCurrentInputConnection();
@@ -4023,9 +4117,7 @@ public class InputMethodService extends AbstractInputMethodService {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage
     public void onExtractedSetSpan(Object span, int start, int end, int flags) {
         InputConnection conn = getCurrentInputConnection();
@@ -4333,8 +4425,6 @@ public class InputMethodService extends AbstractInputMethodService {
 
     /**
      * Returns whether the IME navigation bar is currently shown, for testing purposes.
-     *
-     * @hide
      */
     @SuppressLint("UnflaggedApi") // @TestApi without associated feature.
     @TestApi
@@ -4378,9 +4468,8 @@ public class InputMethodService extends AbstractInputMethodService {
      * Called when the IME switch button was clicked from the client. Depending on the number of
      * enabled IME subtypes, this will either switch to the next IME/subtype, or show the input
      * method picker dialog.
-     *
-     * @hide
      */
+    @Hide
     final void onImeSwitchButtonClickFromClient() {
         mPrivOps.onImeSwitchButtonClickFromClient(getDisplayId());
     }
@@ -4498,7 +4587,7 @@ public class InputMethodService extends AbstractInputMethodService {
     private ImeTracker.Token createStatsToken(boolean show, @SoftInputShowHideReason int reason,
             boolean isFromUser) {
         return ImeTracker.forLogging().onStart(show ? ImeTracker.TYPE_SHOW : ImeTracker.TYPE_HIDE,
-                ImeTracker.ORIGIN_IME, reason, isFromUser);
+                ImeTracker.ORIGIN_IME, reason, isFromUser, UserHandle.myUserId(), getDisplayId());
     }
 
     /**
@@ -4516,7 +4605,6 @@ public class InputMethodService extends AbstractInputMethodService {
         p.println("  Configuration=" + getResources().getConfiguration());
         p.println("  mToken=" + mToken);
         p.println("  mInputBinding=" + mInputBinding);
-        p.println("  mInputConnection=" + mInputConnection);
         p.println("  mStartedInputConnection=" + mStartedInputConnection);
         p.println("  mInputStarted=" + mInputStarted
                 + " mInputViewStarted=" + mInputViewStarted
@@ -4622,6 +4710,49 @@ public class InputMethodService extends AbstractInputMethodService {
                     != InputMethodService.class;
         } catch (NoSuchMethodException e) {
             throw new RuntimeException("Method must exist.", e);
+        }
+    }
+
+    private final class NavigationBarControllerDelegateImpl
+            implements NavigationBarController.Delegate {
+        @Override
+        public Context getContext() {
+            return InputMethodService.this;
+        }
+
+        @Override
+        public Resources getResources() {
+            return InputMethodService.this.getResources();
+        }
+
+        @Override
+        public Window getWindow() {
+            return mWindow != null ? mWindow.getWindow() : null;
+        }
+
+        @Override
+        public View getInputFrame() {
+            return mInputFrame;
+        }
+
+        @Override
+        public boolean isFullscreenMode() {
+            return InputMethodService.this.isFullscreenMode();
+        }
+
+        @Override
+        public boolean isExtractViewShown() {
+            return InputMethodService.this.isExtractViewShown();
+        }
+
+        @Override
+        public void onImeSwitchButtonClickFromClient() {
+            InputMethodService.this.onImeSwitchButtonClickFromClient();
+        }
+
+        @Override
+        public void onCustomImeSwitcherButtonRequestedVisible(boolean visible) {
+            InputMethodService.this.onCustomImeSwitcherButtonRequestedVisible(visible);
         }
     }
 }

@@ -18,21 +18,21 @@
 // #define LOG_NDEBUG 0
 #define LOG_TAG "webviewchromiumloader"
 
+#include <android/dlext.h>
+#include <android_webkit.h>
 #include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <jni.h>
+#include <nativeloader/native_loader.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 #include <sys/mman.h>
 #include <sys/prctl.h>
 #include <sys/stat.h>
 #include <sys/types.h>
-
-#include <jni.h>
-#include <android/dlext.h>
-#include <nativeloader/native_loader.h>
+#include <unistd.h>
 #include <utils/Log.h>
 
 #define NELEM(x) ((int) (sizeof(x) / sizeof((x)[0])))
@@ -52,7 +52,22 @@ jint LIBLOAD_FAILED_TO_FIND_NAMESPACE;
 jboolean DoReserveAddressSpace(jlong size) {
   size_t vsize = static_cast<size_t>(size);
 
-  void* addr = mmap(NULL, vsize, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+  void* hint_addr = NULL;
+#if defined(__aarch64__) || defined(__x86_64__)
+  if (android::webkit::native_webview_zygote()) {
+      // Pick a safe address in the middle of the address space.
+      // 1ULL << 38 is the exact middle of the minimum 39-bit address space common
+      // on some Android devices. This is likely free and outside typical ASLR
+      // ranges for libraries and stack.
+      uintptr_t base_addr = 1ULL << 38;
+      // We add a small random offset to restore some ASLR entropy while ensuring
+      // we don't exceed the address space limits of 39-bit devices.
+      uintptr_t offset = static_cast<uintptr_t>(arc4random() & 0xFFFFF) * getpagesize();
+      hint_addr = reinterpret_cast<void*>(base_addr + offset);
+  }
+#endif
+
+  void* addr = mmap(hint_addr, vsize, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
   if (addr == MAP_FAILED) {
     ALOGE("Failed to reserve %zd bytes of address space for future load of "
           "libwebviewchromium.so: %s",
@@ -186,18 +201,26 @@ jint LoadWithRelroFile(JNIEnv* env, jclass, jstring lib, jstring relro,
   return ret;
 }
 
+jlong GetReservedAddress(JNIEnv*, jclass) {
+    return reinterpret_cast<jlong>(gReservedAddress);
+}
+
+jlong GetReservedSize(JNIEnv*, jclass) {
+    return static_cast<jlong>(gReservedSize);
+}
+
 const char kWebViewFactoryClassName[] = "android/webkit/WebViewFactory";
 const char kWebViewLibraryLoaderClassName[] =
     "android/webkit/WebViewLibraryLoader";
 const JNINativeMethod kJniMethods[] = {
-  { "nativeReserveAddressSpace", "(J)Z",
-      reinterpret_cast<void*>(ReserveAddressSpace) },
-  { "nativeCreateRelroFile",
-      "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)Z",
-      reinterpret_cast<void*>(CreateRelroFile) },
-  { "nativeLoadWithRelroFile",
-      "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)I",
-      reinterpret_cast<void*>(LoadWithRelroFile) },
+        {"nativeReserveAddressSpace", "(J)Z", reinterpret_cast<void*>(ReserveAddressSpace)},
+        {"nativeCreateRelroFile", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)Z",
+         reinterpret_cast<void*>(CreateRelroFile)},
+        {"nativeLoadWithRelroFile",
+         "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/ClassLoader;)I",
+         reinterpret_cast<void*>(LoadWithRelroFile)},
+        {"nativeGetReservedAddress", "()J", reinterpret_cast<void*>(GetReservedAddress)},
+        {"nativeGetReservedSize", "()J", reinterpret_cast<void*>(GetReservedSize)},
 };
 
 }  // namespace

@@ -16,14 +16,15 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Trace;
 
 /**
  * Thread to be used for inset animations to be running off the main thread.
- * @hide
  */
+@Hide
 public class InsetsAnimationThread extends HandlerThread {
 
     private static InsetsAnimationThread sInstance;

@@ -15,13 +15,15 @@
  */
 
 package com.android.server.usb.descriptors;
+import android.annotation.Hide;
+
 
 /**
- * @hide
  * Group of logical audio channels that carry tightly related synchronous audio information.
  * See Audio10.pdf section 3.7.2.3 Audio Channel Cluster format and Audio20.pdf section 3.13.1
  * audio channel cluster.
  */
+@Hide
 public interface UsbAudioChannelCluster {
     /**
      * @return logical channels in the cluster.

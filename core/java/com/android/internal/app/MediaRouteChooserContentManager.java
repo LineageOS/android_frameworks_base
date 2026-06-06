@@ -16,6 +16,8 @@
 
 package com.android.internal.app;
 
+import static com.android.media.flags.Flags.enableShareCastInMediaChooserDialog;
+
 import android.content.Context;
 import android.media.MediaRouter;
 import android.text.TextUtils;
@@ -25,10 +27,10 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
-
 import com.android.internal.R;
 
 import java.util.Comparator;
@@ -49,6 +51,11 @@ public class MediaRouteChooserContentManager {
          * Returns true if the progress bar should be shown when the list view is empty.
          */
         boolean showProgressBarWhenEmpty();
+
+        /** Returns whether the share cast button should be shown if the feature is enabled. */
+        default boolean showShareCastButton() {
+            return true;
+        }
     }
 
     Context mContext;
@@ -60,6 +67,10 @@ public class MediaRouteChooserContentManager {
     private int mRouteTypes;
     private RouteAdapter mAdapter;
     private boolean mAttachedToWindow;
+    private Button mShareCastButton;
+    private boolean mShareCastFeatureEnabled;
+    private String mShareCastPackage;
+    private String mShareCastRouteId;
 
     public MediaRouteChooserContentManager(Context context, Delegate delegate) {
         mContext = context;
@@ -90,6 +101,16 @@ public class MediaRouteChooserContentManager {
             params.gravity = Gravity.CENTER;
             emptyView.setLayoutParams(params);
         }
+
+        mShareCastButton = containerView.findViewById(R.id.media_route_cast_to_others_button);
+        loadShareCastConfig();
+    }
+
+    private void loadShareCastConfig() {
+        mShareCastPackage = mContext.getResources().getString(R.string.config_shareCastPackage);
+        mShareCastRouteId = mContext.getResources().getString(R.string.config_shareCastRouteId);
+        mShareCastFeatureEnabled =
+                !TextUtils.isEmpty(mShareCastPackage) && !TextUtils.isEmpty(mShareCastRouteId);
     }
 
     /**
@@ -98,6 +119,16 @@ public class MediaRouteChooserContentManager {
     public void onAttachedToWindow() {
         mAttachedToWindow = true;
         mRouter.addCallback(mRouteTypes, mCallback, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN);
+        if (mShareCastButton != null) {
+            mShareCastButton.setOnClickListener(
+                v -> {
+                    MediaRouter.RouteInfo route = getShareCastRoute();
+                    if (route != null && route.isEnabled()) {
+                        route.select();
+                        mDelegate.dismissView();
+                    }
+                });
+        }
         refreshRoutes();
     }
 
@@ -107,6 +138,9 @@ public class MediaRouteChooserContentManager {
     public void onDetachedFromWindow() {
         mAttachedToWindow = false;
         mRouter.removeCallback(mCallback);
+        if (mShareCastButton != null) {
+            mShareCastButton.setOnClickListener(null);
+        }
     }
 
     /**
@@ -145,6 +179,7 @@ public class MediaRouteChooserContentManager {
     public void refreshRoutes() {
         if (mAttachedToWindow) {
             mAdapter.update();
+            updateShareCastButton();
         }
     }
 
@@ -177,7 +212,7 @@ public class MediaRouteChooserContentManager {
             final int count = mRouter.getRouteCount();
             for (int i = 0; i < count; i++) {
                 MediaRouter.RouteInfo route = mRouter.getRouteAt(i);
-                if (onFilterRoute(route)) {
+                if (onFilterRoute(route) && !isShareCastRoute(route)) {
                     add(route);
                 }
             }
@@ -224,6 +259,48 @@ public class MediaRouteChooserContentManager {
                 route.select();
                 mDelegate.dismissView();
             }
+        }
+    }
+
+    private void updateShareCastButton() {
+        if (mShareCastButton != null) {
+            if (mShareCastFeatureEnabled
+                    && enableShareCastInMediaChooserDialog()
+                    && mDelegate.showShareCastButton()) {
+                mShareCastButton.setVisibility(View.VISIBLE);
+                mShareCastButton.setEnabled(getShareCastRoute() != null);
+            } else {
+                mShareCastButton.setVisibility(View.GONE);
+            }
+        }
+    }
+
+    private MediaRouter.RouteInfo getShareCastRoute() {
+        if (!enableShareCastInMediaChooserDialog()) {
+            return null;
+        }
+        final int count = mRouter.getRouteCount();
+        for (int i = 0; i < count; i++) {
+            MediaRouter.RouteInfo route = mRouter.getRouteAt(i);
+            if (isShareCastRoute(route)) {
+                return route;
+            }
+        }
+        return null;
+    }
+
+    private boolean isShareCastRoute(MediaRouter.RouteInfo route) {
+        if (!mShareCastFeatureEnabled) {
+            return false;
+        }
+
+        String routeInfoId = route.getRouteId();
+        if (TextUtils.isEmpty(routeInfoId)) {
+            return false;
+        } else {
+            // Check if the route info ID contains the Share Cast package and Share Cast ID.
+            return routeInfoId.startsWith(mShareCastPackage)
+                    && routeInfoId.indexOf(mShareCastRouteId, mShareCastPackage.length()) >= 0;
         }
     }
 

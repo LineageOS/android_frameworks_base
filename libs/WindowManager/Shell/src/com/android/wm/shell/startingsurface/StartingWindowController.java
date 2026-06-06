@@ -25,7 +25,10 @@ import static android.window.StartingWindowInfo.STARTING_WINDOW_TYPE_WINDOWLESS;
 import static android.window.TransitionInfo.FLAG_BACK_GESTURE_ANIMATED;
 import static android.window.TransitionInfo.FLAG_IS_BEHIND_STARTING_WINDOW;
 
+import static com.android.window.flags.Flags.separateStartingWindowRecords;
+
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.app.ActivityManager.RunningTaskInfo;
 import android.app.TaskInfo;
 import android.content.Context;
@@ -34,6 +37,7 @@ import android.os.IBinder;
 import android.os.Trace;
 import android.util.ArrayMap;
 import android.util.ArraySet;
+import android.util.Log;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
 import android.view.SurfaceControl;
@@ -86,6 +90,7 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
     public static final String TAG = "ShellStartingWindow";
 
     private static final long TASK_BG_COLOR_RETAIN_TIME_MS = 5000;
+    static final long UNCERTAIN_TRANSITION_TIMEOUT_MS = 2000;
 
     private final StartingSurfaceDrawer mStartingSurfaceDrawer;
     private final StartingWindowTypeAlgorithm mStartingWindowTypeAlgorithm;
@@ -105,6 +110,7 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
     private final SparseIntArray mTaskBackgroundColors = new SparseIntArray();
     @VisibleForTesting
     final RemoveStartingObserver mRemoveStartingObserver = new RemoveStartingObserver();
+    private final ArrayList<RemoveStartingObserver.WindowRecord> mTmpRecords = new ArrayList<>();
 
     public StartingWindowController(Context context,
             ShellInit shellInit,
@@ -115,12 +121,14 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
             IconProvider iconProvider,
             TransactionPool pool,
             ShellExecutor mainExecutor,
-            Transitions transitions) {
+            Transitions transitions,
+            ShellExecutor bgExecutor) {
         mContext = context;
         mShellController = shellController;
         mShellTaskOrganizer = shellTaskOrganizer;
         mStartingSurfaceDrawer = new StartingSurfaceDrawer(context, splashScreenExecutor,
-                iconProvider, pool);
+                iconProvider, pool, startingWindowTypeAlgorithm.getMinimumIconShowDuration(),
+                bgExecutor, shellController);
         mStartingWindowTypeAlgorithm = startingWindowTypeAlgorithm;
         mSplashScreenExecutor = splashScreenExecutor;
         mShellMainExecutor = mainExecutor;
@@ -151,6 +159,7 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
     class RemoveStartingObserver implements Transitions.TransitionObserver {
         /** Task id -> removal info */
         private final SparseArray<WindowRecord> mWindowRecords = new SparseArray<>();
+        private final SparseArray<WindowRecord> mWindowlessRecords = new SparseArray<>();
         /** Transition -> removal */
         private final ArrayMap<IBinder, UncertainTracker> mUncertainTrackers = new ArrayMap<>();
 
@@ -165,15 +174,18 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
             if (records != null) {
                 startTransaction.addTransactionCommittedListener(mShellMainExecutor, () -> {
                     for (int i = records.size() - 1; i >= 0; --i) {
-                        final int taskId = records.get(i).mTaskId;
-                        final WindowRecord wr = mWindowRecords.get(taskId);
+                        final WindowRecord record = records.get(i);
+                        final int taskId = record.mTaskId;
+                        final SparseArray<WindowRecord> sourceRecords =
+                                getRecordMap(record.mIsWindowless);
+                        final WindowRecord wr = sourceRecords.get(taskId);
                         if (wr == null) {
                             return;
                         }
                         ProtoLog.v(ShellProtoLogGroup.WM_SHELL_REMOVE_STARTING_TRACKER,
                                 "RSO:Transaction applied for task=%d", taskId);
                         wr.mTransactionApplied = true;
-                        executeRemovalIfPossible(wr);
+                        executeRemovalIfPossible(sourceRecords, wr);
                     }
                 });
                 return;
@@ -186,11 +198,12 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
                         && TransitionUtil.isOpeningMode(c.getMode())) {
                     // Uncertain condition, this is activity transition so we don't know which
                     // task the starting window belongs.
-                    final UncertainTracker tracker = new UncertainTracker(
+                    final UncertainTracker tracker = new UncertainTracker(info.getDebugId(),
                             () -> uncertainTrackComplete(transition));
                     mUncertainTrackers.put(transition, tracker);
                     startTransaction.addTransactionCommittedListener(mShellMainExecutor,
                             tracker);
+                    mShellMainExecutor.executeDelayed(tracker, UNCERTAIN_TRANSITION_TIMEOUT_MS);
                     ProtoLog.v(ShellProtoLogGroup.WM_SHELL_REMOVE_STARTING_TRACKER,
                             "RSO:Create uncertain transition tracker=%s", tracker);
                     break;
@@ -208,22 +221,31 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
             if (records != null) {
                 for (int i = records.size() - 1; i >= 0; --i) {
                     final WindowRecord r = records.get(i);
+                    final SparseArray<WindowRecord> sourceRecords = getRecordMap(r.mIsWindowless);
                     r.mTransactionApplied = true;
-                    executeRemovalIfPossible(r);
+                    executeRemovalIfPossible(sourceRecords, r);
                 }
             } else {
                 uncertainTrackComplete(transition);
             }
         }
 
-        void onAddingWindow(int taskId, IBinder transitionToken, IBinder appToken) {
-            final WindowRecord wr = mWindowRecords.get(taskId);
+        private SparseArray<WindowRecord> getRecordMap(boolean isWindowless) {
+            return (separateStartingWindowRecords() && isWindowless)
+                    ? mWindowlessRecords : mWindowRecords;
+        }
+
+        void onAddingWindow(int taskId, IBinder transitionToken, IBinder appToken,
+                boolean isWindowless) {
+            final SparseArray<WindowRecord> records = getRecordMap(isWindowless);
+            final WindowRecord wr = records.get(taskId);
             if (wr != null) {
                 wr.addAppToken(appToken);
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_REMOVE_STARTING_TRACKER,
                         "RSO:Start tracking appToken=%s for task=%d", appToken, taskId);
             } else {
-                mWindowRecords.put(taskId, new WindowRecord(taskId, transitionToken, appToken));
+                records.put(taskId, new WindowRecord(taskId, transitionToken, appToken,
+                        isWindowless));
                 ProtoLog.v(ShellProtoLogGroup.WM_SHELL_REMOVE_STARTING_TRACKER,
                         "RSO:Start tracking for task=%d", taskId);
             }
@@ -231,70 +253,101 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
 
         // Stop tracking because the window is not created.
         void forceRemoveWindow(int taskId, IBinder appToken) {
-            final WindowRecord wr = mWindowRecords.get(taskId);
+            forceRemoveWindowInner(taskId, appToken, false /* isWindowless */);
+            forceRemoveWindowInner(taskId, appToken, true /* isWindowless */);
+        }
+
+        private void forceRemoveWindowInner(int taskId, IBinder appToken,
+                boolean isWindowless) {
+            final SparseArray<WindowRecord> records = getRecordMap(isWindowless);
+            final WindowRecord wr = records.get(taskId);
             if (wr == null || !wr.removeAppToken(appToken)) {
                 return;
             }
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_REMOVE_STARTING_TRACKER,
                     "RSO:Window wasn't created, removal record task=%d", taskId);
-            mWindowRecords.remove(taskId);
+            records.remove(taskId);
         }
 
         boolean hasPendingRemoval() {
-            return mWindowRecords.size() != 0;
+            return mWindowRecords.size() != 0 || mWindowlessRecords.size() != 0;
         }
 
+        @Nullable
         ArrayList<WindowRecord> findRecords(IBinder transition) {
-            ArrayList<WindowRecord> records = null;
-            for (int i = mWindowRecords.size() - 1; i >= 0; --i) {
-                final WindowRecord record = mWindowRecords.valueAt(i);
+            mTmpRecords.clear();
+            findRecordsInner(transition, mWindowRecords, mTmpRecords);
+            findRecordsInner(transition, mWindowlessRecords, mTmpRecords);
+            if (mTmpRecords.isEmpty()) {
+                return null;
+            }
+            final ArrayList<WindowRecord> result = new ArrayList<>(mTmpRecords);
+            mTmpRecords.clear();
+            return result;
+        }
+
+        private static void findRecordsInner(IBinder transition, SparseArray<WindowRecord> records,
+                ArrayList<WindowRecord> outRecords) {
+            for (int i = records.size() - 1; i >= 0; --i) {
+                final WindowRecord record = records.valueAt(i);
                 if (record.mTransition == transition) {
-                    if (records == null) {
-                        records = new ArrayList<>();
-                    }
-                    records.add(record);
+                    outRecords.add(record);
                 }
             }
-            return records;
         }
 
         void requestRemoval(int taskId, StartingWindowRemovalInfo removalInfo) {
-            final WindowRecord wr = mWindowRecords.get(taskId);
+            final SparseArray<WindowRecord> records = getRecordMap(removalInfo.windowlessSurface);
+            final WindowRecord wr = records.get(taskId);
             if (wr == null) {
                 return;
             }
             wr.mStartingWindowRemovalInfo = removalInfo;
             ProtoLog.v(ShellProtoLogGroup.WM_SHELL_REMOVE_STARTING_TRACKER,
                     "RSO:Receive removal info for task=%d", taskId);
-            executeRemovalIfPossible(wr);
+            executeRemovalIfPossible(records, wr);
         }
 
-        void executeRemovalIfPossible(WindowRecord record) {
+
+        void executeRemovalIfPossible(SparseArray<WindowRecord> records, WindowRecord record) {
             if (record.mStartingWindowRemovalInfo == null) {
                 return;
             }
             if (record.mTransition == null
                     || (record.mTransactionApplied && mUncertainTrackers.isEmpty())) {
-                mWindowRecords.remove(record.mTaskId);
+                records.remove(record.mTaskId);
                 removeStartingWindowInner(record.mStartingWindowRemovalInfo);
             }
         }
 
         private void uncertainTrackComplete(IBinder transition) {
-            final boolean hasRemove = mUncertainTrackers.remove(transition) != null;
-            if (!hasRemove || !mUncertainTrackers.isEmpty()) {
+            final UncertainTracker tracker = mUncertainTrackers.remove(transition);
+            if (tracker == null) {
+                return;
+            }
+
+            mShellMainExecutor.removeCallbacks(tracker);
+            if (!mUncertainTrackers.isEmpty()) {
                 return;
             }
             // check if anything task left due to uncertain transition.
             for (int i = mWindowRecords.size() - 1; i >= 0; --i) {
                 final WindowRecord record = mWindowRecords.valueAt(i);
-                executeRemovalIfPossible(record);
+                executeRemovalIfPossible(mWindowRecords, record);
+            }
+            for (int i = mWindowlessRecords.size() - 1; i >= 0; --i) {
+                final WindowRecord record = mWindowlessRecords.valueAt(i);
+                executeRemovalIfPossible(mWindowlessRecords, record);
             }
         }
 
-        static class UncertainTracker implements SurfaceControl.TransactionCommittedListener {
+        static class UncertainTracker implements SurfaceControl.TransactionCommittedListener,
+                Runnable {
+            private final int mTransitionId;
             private final Runnable mCleanUp;
-            UncertainTracker(Runnable cleanUp) {
+
+            UncertainTracker(int transitionId, Runnable cleanUp) {
+                mTransitionId = transitionId;
                 mCleanUp = cleanUp;
             }
 
@@ -304,20 +357,36 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
                         "RSO:Uncertain transition tracker complete=%s", this);
                 mCleanUp.run();
             }
+
+            /** Runs on timeout. */
+            @Override
+            public void run() {
+                Log.wtf(TAG, "RSO:Uncertain transition tracker timeout! " + this);
+                mCleanUp.run();
+            }
+
+            @Override
+            public String toString() {
+                return "UncertainTracker@" + Integer.toHexString(System.identityHashCode(this))
+                        + ", monitor transitionId= " + mTransitionId;
+            }
         }
 
         private static class WindowRecord {
             final int mTaskId;
             final IBinder mTransition;
             boolean mTransactionApplied;
+            final boolean mIsWindowless;
+            @Nullable
             StartingWindowRemovalInfo mStartingWindowRemovalInfo;
 
             final ArraySet<IBinder> mAppTokens = new ArraySet<>();
 
-            WindowRecord(int taskId, IBinder transition, IBinder appToken) {
+            WindowRecord(int taskId, IBinder transition, IBinder appToken, boolean isWindowless) {
                 mTaskId = taskId;
                 mTransition = transition;
                 addAppToken(appToken);
+                mIsWindowless = isWindowless;
             }
 
             void addAppToken(IBinder token) {
@@ -360,16 +429,18 @@ public class StartingWindowController implements RemoteCallable<StartingWindowCo
      * Called when a task need a starting window.
      */
     public void addStartingWindow(StartingWindowInfo windowInfo) {
-        mShellMainExecutor.execute(() -> mRemoveStartingObserver.onAddingWindow(
-                windowInfo.taskInfo.taskId, windowInfo.transitionToken, windowInfo.appToken));
+        final int suggestionType = mStartingWindowTypeAlgorithm.getSuggestedWindowType(
+                windowInfo);
+        final boolean isWindowless = suggestionType == STARTING_WINDOW_TYPE_WINDOWLESS;
+        mShellMainExecutor.execute(() ->
+                mRemoveStartingObserver.onAddingWindow(
+                        windowInfo.taskInfo.taskId, windowInfo.transitionToken, windowInfo.appToken,
+                        isWindowless));
         mSplashScreenExecutor.execute(() -> {
             Trace.traceBegin(TRACE_TAG_WINDOW_MANAGER, "addStartingWindow");
 
-            final int suggestionType = mStartingWindowTypeAlgorithm.getSuggestedWindowType(
-                    windowInfo);
             final RunningTaskInfo runningTaskInfo = windowInfo.taskInfo;
             final int taskId = runningTaskInfo.taskId;
-            final boolean isWindowless = suggestionType == STARTING_WINDOW_TYPE_WINDOWLESS;
             if (isWindowless) {
                 mStartingSurfaceDrawer.addWindowlessStartingSurface(windowInfo);
             } else if (isSplashScreenType(suggestionType)) {

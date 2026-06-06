@@ -16,9 +16,8 @@
 
 package com.android.server.firewall;
 
-import static android.security.Flags.enableIntentFirewallComponentClassFilter;
-import static android.security.Flags.enableIntentFirewallExtraKeyValueFilter;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.TestApi;
 import android.app.AppGlobals;
@@ -94,55 +93,29 @@ public class IntentFirewall {
     private FirewallIntentResolver mServiceResolver = new FirewallIntentResolver();
 
     static {
-        FilterFactory[] factories;
-        if (enableIntentFirewallExtraKeyValueFilter()) {
-            factories = new FilterFactory[]{
-                    AndFilter.FACTORY,
-                    OrFilter.FACTORY,
-                    NotFilter.FACTORY,
+        FilterFactory[] factories = new FilterFactory[]{
+                AndFilter.FACTORY,
+                OrFilter.FACTORY,
+                NotFilter.FACTORY,
 
-                    StringFilter.ACTION,
-                    StringFilter.COMPONENT,
-                    StringFilter.COMPONENT_NAME,
-                    StringFilter.COMPONENT_PACKAGE,
-                    StringFilter.DATA,
-                    StringFilter.HOST,
-                    StringFilter.MIME_TYPE,
-                    StringFilter.SCHEME,
-                    StringFilter.PATH,
-                    StringFilter.SSP,
+                StringFilter.ACTION,
+                StringFilter.COMPONENT,
+                StringFilter.COMPONENT_NAME,
+                StringFilter.COMPONENT_PACKAGE,
+                StringFilter.DATA,
+                StringFilter.HOST,
+                StringFilter.MIME_TYPE,
+                StringFilter.SCHEME,
+                StringFilter.PATH,
+                StringFilter.SSP,
 
-                    CategoryFilter.FACTORY,
-                    SenderFilter.FACTORY,
-                    SenderPackageFilter.FACTORY,
-                    SenderPermissionFilter.FACTORY,
-                    PortFilter.FACTORY,
-                    ExtraKeyValueFilter.FACTORY
-            };
-        } else {
-            factories = new FilterFactory[]{
-                    AndFilter.FACTORY,
-                    OrFilter.FACTORY,
-                    NotFilter.FACTORY,
-
-                    StringFilter.ACTION,
-                    StringFilter.COMPONENT,
-                    StringFilter.COMPONENT_NAME,
-                    StringFilter.COMPONENT_PACKAGE,
-                    StringFilter.DATA,
-                    StringFilter.HOST,
-                    StringFilter.MIME_TYPE,
-                    StringFilter.SCHEME,
-                    StringFilter.PATH,
-                    StringFilter.SSP,
-
-                    CategoryFilter.FACTORY,
-                    SenderFilter.FACTORY,
-                    SenderPackageFilter.FACTORY,
-                    SenderPermissionFilter.FACTORY,
-                    PortFilter.FACTORY
-            };
-        }
+                CategoryFilter.FACTORY,
+                SenderFilter.FACTORY,
+                SenderPackageFilter.FACTORY,
+                SenderPermissionFilter.FACTORY,
+                PortFilter.FACTORY,
+                ExtraKeyValueFilter.FACTORY
+        };
 
         // load factor ~= .75
         factoryMap = new HashMap<String, FilterFactory>(factories.length * 4 / 3);
@@ -168,7 +141,13 @@ public class IntentFirewall {
         mObserver.startWatching();
     }
 
-    PackageManagerInternal getPackageManager() {
+    /**
+     * Gets the PackageManagerInternal service.
+     *
+     * @return {@link PackageManagerInternal} instance.
+     */
+    @Hide
+    public PackageManagerInternal getPackageManager() {
         if (mPackageManager == null) {
             mPackageManager = LocalServices.getService(PackageManagerInternal.class);
         }
@@ -212,7 +191,7 @@ public class IntentFirewall {
             candidateRules = new ArrayList<>();
         }
         resolver.queryByComponent(resolvedComponent, candidateRules);
-        if (enableIntentFirewallComponentClassFilter() && resolvedComponent != null) {
+        if (resolvedComponent != null) {
             resolver.queryByComponentClass(resolvedComponent.getClassName(), candidateRules);
         }
 
@@ -270,7 +249,6 @@ public class IntentFirewall {
                 Slog.e(TAG, "Remote exception while retrieving packages", ex);
             }
         }
-
         EventLogTags.writeIfwIntentMatched(intentType, shortComponent, callerUid,
                 callerPackageCount, callerPackages, intent.getAction(), resolvedType,
                 intent.getDataString(), intent.getFlags());
@@ -289,31 +267,31 @@ public class IntentFirewall {
      * LOG_PACKAGES_SUFFICIENT_LENGTH, in which case it will stop and return what it has.
      */
     private static String joinPackages(String[] packages) {
-        boolean first = true;
+        // packages is guaranteed to be non-null and not empty. the content of it also non-null
+        // and not empty because it is returned by PackageManager.getPackagesForUid().
         StringBuilder sb = new StringBuilder();
         for (int i=0; i<packages.length; i++) {
             String pkg = packages[i];
-
-            // + 1 length for the comma. This logic technically isn't correct for the first entry,
-            // but it's not critical.
-            if (sb.length() + pkg.length() + 1 < LOG_PACKAGES_MAX_LENGTH) {
-                if (!first) {
-                    sb.append(',');
-                } else {
-                    first = false;
-                }
-                sb.append(pkg);
-            } else if (sb.length() >= LOG_PACKAGES_SUFFICIENT_LENGTH) {
-                return sb.toString();
+            if (sb.length() + pkg.length() <= LOG_PACKAGES_MAX_LENGTH) {
+                // only if the length after appending is still within max length, do we append this
+                // package. also append an extra comma at the end.
+                sb.append(pkg).append(',');
+            } else if (sb.length() > LOG_PACKAGES_SUFFICIENT_LENGTH) {
+                // keep in mind the sb includes a trailing comma. So the test to break is > not >=
+                break;
             }
         }
-        if (sb.length() == 0 && packages.length > 0) {
+        if (sb.isEmpty()) {
             String pkg = packages[0];
             // truncating from the end - the last part of the package name is more likely to be
             // interesting/unique
+            // This means all packages were individually longer than LOG_PACKAGES_MAX_LENGTH.
+            // packages[0] is safe to access because packages.length > 0.
+            // String.substring is safe because pkg.length() > LOG_PACKAGES_MAX_LENGTH
             return pkg.substring(pkg.length() - LOG_PACKAGES_MAX_LENGTH + 1) + '-';
         }
-        return null;
+        // Remove the last trailing comma before returning.
+        return sb.substring(0, sb.length() - 1);
     }
 
     public static File getRulesDir() {
@@ -444,14 +422,12 @@ public class IntentFirewall {
                 for (int i=0; i<rule.getComponentFilterCount(); i++) {
                     resolver.addComponentFilter(rule.getComponentFilter(i), rule);
                 }
-                if (enableIntentFirewallComponentClassFilter()) {
-                    for (int i = 0; i < rule.getComponentClassExactFilterCount(); i++) {
-                        resolver.addComponentClassExactFilter(
-                                rule.getComponentClassExactFilter(i), rule);
-                    }
-                    if (rule.getComponentClassPatternFilterCount() > 0) {
-                        resolver.addComponentClassPatternFilter(rule);
-                    }
+                for (int i = 0; i < rule.getComponentClassExactFilterCount(); i++) {
+                    resolver.addComponentClassExactFilter(
+                            rule.getComponentClassExactFilter(i), rule);
+                }
+                if (rule.getComponentClassPatternFilterCount() > 0) {
+                    resolver.addComponentClassPatternFilter(rule);
                 }
             }
         }
@@ -539,7 +515,7 @@ public class IntentFirewall {
                 }
 
                 mComponentFilters.add(componentName);
-            } else if (enableIntentFirewallComponentClassFilter() && mRuleType == TYPE_ACTIVITY
+            } else if (mRuleType == TYPE_ACTIVITY
                     && currentTag.equals(TAG_COMPONENT_CLASS_FILTER)) {
                 if (parser.getAttributeCount() != 1) {
                     throw new XmlPullParserException(

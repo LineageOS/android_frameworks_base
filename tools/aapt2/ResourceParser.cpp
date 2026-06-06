@@ -568,6 +568,14 @@ bool ResourceParser::ParseResource(xml::XmlPullParser* parser,
     out_resource->flag_status = options_.flag_status;
   }
 
+  if (resource_type == "public") {
+    if (!xml::FindAttribute(parser, "name") && !xml::FindAttribute(parser, "type")) {
+      // Empty public tag. While aapt2 doesn't do any special handling for an empty public tag,
+      // Android Gradle Plugin does, so we need to allow it.
+      return true;
+    }
+  }
+
   // The value format accepted for this resource.
   uint32_t resource_format = 0u;
 
@@ -1547,11 +1555,6 @@ bool ResourceParser::ParseStyleItem(xml::XmlPullParser* parser, Style* style) {
     std::string error;
     auto flag_status = GetFlagStatus(flag, options_.feature_flag_values, &error);
     if (flag_status) {
-      if (flag_status == FlagStatus::RWFlag) {
-        diag_->Error(android::DiagMessage(source_.WithLine(parser->line_number()))
-                     << "Only read only flags may be used with styles: " + flag->name);
-        return false;
-      }
       value->SetFlagStatus(flag_status.value());
       value->SetFlag(std::move(flag));
     } else {
@@ -1691,11 +1694,6 @@ bool ResourceParser::ParseArrayImpl(xml::XmlPullParser* parser,
       std::string err;
       auto status = GetFlagStatus(flag, options_.feature_flag_values, &err);
       if (status) {
-        if (status == FlagStatus::RWFlag) {
-          diag_->Error(android::DiagMessage(source_.WithLine(parser->line_number()))
-                       << "Only read only flags may be used with arrays: " + flag->name);
-          return false;
-        }
         item->SetFlagStatus(status.value());
       } else {
         diag_->Error(android::DiagMessage(item_source) << err);

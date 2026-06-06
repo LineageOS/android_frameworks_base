@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Rect;
 import android.os.Build;
@@ -115,8 +116,8 @@ public final class TimedText
      * for Blinking Text or Highlight Text. endChar is the end offset
      * of the text (startChar + number of characters to be highlighted
      * or blinked). The member variables in this class are read-only.
-     * {@hide}
      */
+    @Hide
     public static final class CharPos {
         /**
          * The offset of the start character
@@ -142,8 +143,8 @@ public final class TimedText
     /**
      * Helper class to hold the justification for text display in the text box.
      * The member variables in this class are read-only.
-     * {@hide}
      */
+    @Hide
     public static final class Justification {
         /**
          * horizontal justification  0: left, 1: centered, -1: right
@@ -169,8 +170,8 @@ public final class TimedText
     /**
      * Helper class to hold the style information to display the text.
      * The member variables in this class are read-only.
-     * {@hide}
      */
+    @Hide
     public static final class Style {
         /**
          * The offset of the start character which applys this style
@@ -242,8 +243,8 @@ public final class TimedText
     /**
      * Helper class to hold the font ID and name.
      * The member variables in this class are read-only.
-     * {@hide}
      */
+    @Hide
     public static final class Font {
         /**
          * The font ID
@@ -269,8 +270,8 @@ public final class TimedText
     /**
      * Helper class to hold the karaoke information.
      * The member variables in this class are read-only.
-     * {@hide}
      */
+    @Hide
     public static final class Karaoke {
         /**
          * The start time (in milliseconds) to highlight the characters
@@ -314,8 +315,8 @@ public final class TimedText
     /**
      * Helper class to hold the hyper text information.
      * The member variables in this class are read-only.
-     * {@hide}
      */
+    @Hide
     public static final class HyperText {
         /**
          * The offset of the start character
@@ -356,8 +357,8 @@ public final class TimedText
     /**
      * @param obj the byte array which contains the timed text.
      * @throws IllegalArgumentExcept if parseParcel() fails.
-     * {@hide}
      */
+    @Hide
     public TimedText(Parcel parcel) {
         if (!parseParcel(parcel)) {
             mKeyObjectMap.clear();
@@ -368,8 +369,8 @@ public final class TimedText
     /**
      * @param text the characters in the timed text.
      * @param bounds the rectangle area or region for rendering the timed text.
-     * {@hide}
      */
+    @Hide
     public TimedText(String text, Rect bounds) {
         mTextChars = text;
         mTextBounds = bounds;

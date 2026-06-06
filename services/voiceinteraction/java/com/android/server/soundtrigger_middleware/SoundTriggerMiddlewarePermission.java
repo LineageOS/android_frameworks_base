@@ -19,6 +19,7 @@ package com.android.server.soundtrigger_middleware;
 import static android.Manifest.permission.CAPTURE_AUDIO_HOTWORD;
 import static android.Manifest.permission.RECORD_AUDIO;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
@@ -59,9 +60,8 @@ import java.util.Objects;
  *     return mDelegate.method(arg);
  * }
  * </pre></code>
- *
- * {@hide}
  */
+@Hide
 public class SoundTriggerMiddlewarePermission implements ISoundTriggerMiddlewareInternal, Dumpable {
     private static final String TAG = "SoundTriggerMiddlewarePermission";
 

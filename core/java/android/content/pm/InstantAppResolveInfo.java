@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -59,7 +60,6 @@ import java.util.Random;
  *         populated.
  *     </li>
  * </ul>
- * @hide
  */
 @SystemApi
 public final class InstantAppResolveInfo implements Parcelable {
@@ -227,8 +227,6 @@ public final class InstantAppResolveInfo implements Parcelable {
      * domain [eg “*.google.com”], the resolver is presented with multiple
      * hash prefixes. For example, "a.b.c.d.e" generates digests for
      * "d.e", "c.d.e", "b.c.d.e" and "a.b.c.d.e".
-     *
-     * @hide
      */
     @SystemApi
     public static final class InstantAppDigest implements Parcelable {
@@ -261,7 +259,7 @@ public final class InstantAppResolveInfo implements Parcelable {
             this(hostName, -1 /*maxDigests*/);
         }
 
-        /** @hide */
+        @Hide
         public InstantAppDigest(@NonNull String hostName, int maxDigests) {
             if (hostName == null) {
                 throw new IllegalArgumentException();
@@ -340,8 +338,8 @@ public final class InstantAppResolveInfo implements Parcelable {
 
         /**
          * Returns a digest prefix with additional random prefixes interspersed.
-         * @hide
          */
+        @Hide
         public int[] getDigestPrefixSecure() {
             if (this == InstantAppResolveInfo.InstantAppDigest.UNDEFINED) {
                 return getDigestPrefix();

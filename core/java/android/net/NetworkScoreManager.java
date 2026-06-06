@@ -18,6 +18,7 @@ package android.net;
 
 import android.Manifest.permission;
 import android.annotation.CallbackExecutor;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -54,7 +55,6 @@ import java.util.concurrent.Executor;
  * @deprecated No longer functional on {@link android.os.Build.VERSION_CODES#TIRAMISU} and above.
  * See <a href="{@docRoot}guide/topics/connectivity/wifi-suggest">Wi-Fi Suggestion API</a> for
  * alternative APIs to suggest/configure Wi-Fi networks.
- * @hide
  */
 @SystemApi
 @Deprecated
@@ -116,8 +116,8 @@ public class NetworkScoreManager {
     /**
      * Meta-data specified on a {@link NetworkRecommendationProvider} that provides a user-visible
      * label of the recommendation service.
-     * @hide
      */
+    @Hide
     public static final String RECOMMENDATION_SERVICE_LABEL_META_DATA =
             "android.net.scoring.recommendation_service_label";
 
@@ -125,16 +125,16 @@ public class NetworkScoreManager {
      * Meta-data specified on a {@link NetworkRecommendationProvider} that specified the package
      * name of the application that connects and secures open wifi networks automatically. The
      * specified package must provide an Activity for {@link #ACTION_CUSTOM_ENABLE}.
-     * @hide
      */
+    @Hide
     public static final String USE_OPEN_WIFI_PACKAGE_META_DATA =
             "android.net.wifi.use_open_wifi_package";
 
     /**
      * Meta-data specified on a {@link NetworkRecommendationProvider} that specifies the
      * {@link android.app.NotificationChannel} ID used to post open network notifications.
-     * @hide
      */
+    @Hide
     public static final String NETWORK_AVAILABLE_NOTIFICATION_CHANNEL_ID_META_DATA =
             "android.net.wifi.notification_channel_id_network_available";
 
@@ -167,7 +167,7 @@ public class NetworkScoreManager {
      */
     public static final String EXTRA_NEW_SCORER = "newScorer";
 
-    /** @hide */
+    @Hide
     @IntDef({SCORE_FILTER_NONE, SCORE_FILTER_CURRENT_NETWORK, SCORE_FILTER_SCAN_RESULTS})
     @Retention(RetentionPolicy.SOURCE)
     public @interface ScoreUpdateFilter {}
@@ -189,7 +189,7 @@ public class NetworkScoreManager {
      */
     public static final int SCORE_FILTER_SCAN_RESULTS = 2;
 
-    /** @hide */
+    @Hide
     @IntDef({RECOMMENDATIONS_ENABLED_FORCED_OFF, RECOMMENDATIONS_ENABLED_OFF,
             RECOMMENDATIONS_ENABLED_ON})
     @Retention(RetentionPolicy.SOURCE)
@@ -202,8 +202,8 @@ public class NetworkScoreManager {
      * This state is also "sticky" and we won't transition out of this state once entered. To move
      * to a different state this value has to be explicitly set to a different value via
      * other means.
-     * @hide
      */
+    @Hide
     public static final int RECOMMENDATIONS_ENABLED_FORCED_OFF = -1;
 
     /**
@@ -212,8 +212,8 @@ public class NetworkScoreManager {
      * This is a transient state that can be entered when the default recommendation app is enabled
      * but no longer valid. This state will transition to RECOMMENDATIONS_ENABLED_ON when a valid
      * recommendation app is enabled.
-     * @hide
      */
+    @Hide
     public static final int RECOMMENDATIONS_ENABLED_OFF = 0;
 
     /**
@@ -222,14 +222,14 @@ public class NetworkScoreManager {
      * This is a transient state that means a valid recommendation app is active. This state will
      * transition to RECOMMENDATIONS_ENABLED_OFF if the current and default recommendation apps
      * become invalid.
-     * @hide
      */
+    @Hide
     public static final int RECOMMENDATIONS_ENABLED_ON = 1;
 
     private final Context mContext;
     private final INetworkScoreService mService;
 
-    /** @hide */
+    @Hide
     public NetworkScoreManager(Context context) throws ServiceNotFoundException {
         mContext = context;
         mService = INetworkScoreService.Stub
@@ -263,8 +263,8 @@ public class NetworkScoreManager {
      *
      * @throws SecurityException if the caller does not hold the
      *         {@link permission#REQUEST_NETWORK_SCORES} permission.
-     * @hide
      */
+    @Hide
     @Nullable
     @RequiresPermission(android.Manifest.permission.REQUEST_NETWORK_SCORES)
     public NetworkScorerAppData getActiveScorer() {
@@ -281,8 +281,8 @@ public class NetworkScoreManager {
      *
      * @throws SecurityException if the caller does not hold the
      *         {@link permission#REQUEST_NETWORK_SCORES} permission.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.REQUEST_NETWORK_SCORES)
     public List<NetworkScorerAppData> getAllValidScorers() {
         try {
@@ -344,7 +344,6 @@ public class NetworkScoreManager {
      * @return true if the operation succeeded, or false if the new package is not a valid scorer.
      * @throws SecurityException if the caller doesn't hold either {@link permission#SCORE_NETWORKS}
      *                           or {@link permission#REQUEST_NETWORK_SCORES} permissions.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {android.Manifest.permission.SCORE_NETWORKS,
@@ -387,9 +386,8 @@ public class NetworkScoreManager {
      * @return true if the request was successfully sent, or false if there is no active scorer.
      * @throws SecurityException if the caller does not hold the
      *         {@link permission#REQUEST_NETWORK_SCORES} permission.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.REQUEST_NETWORK_SCORES)
     public boolean requestScores(@NonNull NetworkKey[] networks) throws SecurityException {
         try {
@@ -411,8 +409,6 @@ public class NetworkScoreManager {
      * @return true if the request was successfully sent, or false if there is no active scorer.
      * @throws SecurityException if the caller does not hold the
      *         {@link permission#REQUEST_NETWORK_SCORES} permission.
-     *
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.REQUEST_NETWORK_SCORES)
@@ -430,8 +426,8 @@ public class NetworkScoreManager {
      *         {@link permission#REQUEST_NETWORK_SCORES} permission.
      * @throws IllegalArgumentException if a score cache is already registered for this type.
      * @deprecated equivalent to registering for cache updates with {@link #SCORE_FILTER_NONE}.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.REQUEST_NETWORK_SCORES)
     @Deprecated // migrate to registerNetworkScoreCache(int, INetworkScoreCache, int)
     public void registerNetworkScoreCache(int networkType, INetworkScoreCache scoreCache) {
@@ -447,8 +443,8 @@ public class NetworkScoreManager {
      * @throws SecurityException if the caller does not hold the
      *         {@link permission#REQUEST_NETWORK_SCORES} permission.
      * @throws IllegalArgumentException if a score cache is already registered for this type.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.REQUEST_NETWORK_SCORES)
     public void registerNetworkScoreCache(int networkType, INetworkScoreCache scoreCache,
             @ScoreUpdateFilter int filterType) {
@@ -467,8 +463,8 @@ public class NetworkScoreManager {
      * @throws SecurityException if the caller does not hold the
      *         {@link permission#REQUEST_NETWORK_SCORES} permission.
      * @throws IllegalArgumentException if a score cache is already registered for this type.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.REQUEST_NETWORK_SCORES)
     public void unregisterNetworkScoreCache(int networkType, INetworkScoreCache scoreCache) {
         try {
@@ -481,8 +477,6 @@ public class NetworkScoreManager {
     /**
      * Base class for network score cache callback. Should be extended by applications and set
      * when calling {@link #registerNetworkScoreCallback(int, int, Executor, NetworkScoreCallback)}.
-     *
-     * @hide
      */
     @SystemApi
     public abstract static class NetworkScoreCallback {
@@ -549,7 +543,6 @@ public class NetworkScoreManager {
      * @throws SecurityException if the caller does not hold the
      *         {@link permission#REQUEST_NETWORK_SCORES} permission.
      * @throws IllegalArgumentException if a callback is already registered for this type.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(android.Manifest.permission.REQUEST_NETWORK_SCORES)
@@ -574,8 +567,8 @@ public class NetworkScoreManager {
      * @return true if the provided UID is the active scorer, false otherwise.
      * @throws SecurityException if the caller does not hold the
      *         {@link permission#REQUEST_NETWORK_SCORES} permission.
-     * @hide
      */
+    @Hide
     @RequiresPermission(android.Manifest.permission.REQUEST_NETWORK_SCORES)
     public boolean isCallerActiveScorer(int callingUid) {
         try {

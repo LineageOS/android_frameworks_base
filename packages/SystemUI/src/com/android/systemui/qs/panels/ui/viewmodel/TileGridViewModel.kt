@@ -16,9 +16,7 @@
 
 package com.android.systemui.qs.panels.ui.viewmodel
 
-import androidx.compose.runtime.getValue
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.qs.panels.domain.interactor.GridLayoutTypeInteractor
 import com.android.systemui.qs.panels.shared.model.GridLayoutType
 import com.android.systemui.qs.panels.ui.compose.GridLayout
@@ -31,30 +29,19 @@ import kotlinx.coroutines.flow.map
 class TileGridViewModel
 @AssistedInject
 constructor(
-    gridLayoutTypeInteractor: GridLayoutTypeInteractor,
-    gridLayoutMap: Map<GridLayoutType, @JvmSuppressWildcards GridLayout>,
+    private val gridLayoutTypeInteractor: GridLayoutTypeInteractor,
+    private val gridLayoutMap: Map<GridLayoutType, @JvmSuppressWildcards GridLayout>,
     tilesInteractor: CurrentTilesInteractor,
-    @Named("Default") defaultGridLayout: GridLayout,
-) : ExclusiveActivatable() {
+    @Named("Default") private val defaultGridLayout: GridLayout,
+) : HydratedActivatable() {
 
-    private val hydrator = Hydrator("TileGridViewModel")
+    val gridLayout: GridLayout
+        get() = gridLayoutMap[gridLayoutTypeInteractor.layout] ?: defaultGridLayout
 
-    val gridLayout by
-        hydrator.hydratedStateOf(
-            traceName = "gridLayout",
-            source = gridLayoutTypeInteractor.layout.map { gridLayoutMap[it] ?: defaultGridLayout },
-            initialValue = defaultGridLayout,
-        )
-
-    private val tileModels by
-        hydrator.hydratedStateOf(traceName = "tileModels", source = tilesInteractor.currentTiles)
+    private val tileModels by tilesInteractor.currentTiles.hydratedStateOf()
 
     val tileViewModels: List<TileViewModel>
-        get() = tileModels.map { TileViewModel(it.tile, it.spec) }
-
-    override suspend fun onActivated(): Nothing {
-        hydrator.activate()
-    }
+        get() = tileModels.map { TileViewModel(it.tile, it.spec, it.expandable) }
 
     @AssistedFactory
     interface Factory {

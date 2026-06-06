@@ -16,24 +16,27 @@
 
 package com.android.systemui.statusbar.chips.ui.viewmodel
 
+import android.app.Notification
+import android.content.Context
 import android.content.DialogInterface
 import android.content.packageManager
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import android.view.View
-import android.view.ViewRootImpl
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.animation.DialogTransitionAnimator
 import com.android.systemui.animation.Expandable
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.ContentDescription.Companion.loadContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.display.data.repository.displayStateRepository
+import com.android.systemui.flags.andSceneContainer
+import com.android.systemui.headline.shared.StatusBarHeadline
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.collectLastValue
 import com.android.systemui.kosmos.runCurrent
@@ -43,39 +46,33 @@ import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.mediaprojection.data.model.MediaProjectionState
 import com.android.systemui.mediaprojection.data.repository.fakeMediaProjectionRepository
 import com.android.systemui.mediaprojection.taskswitcher.FakeActivityTaskManager.Companion.createTask
+import com.android.systemui.notifications.data.model.ActiveNotificationModel
+import com.android.systemui.notifications.data.repository.ActiveNotificationsStoreImpl
 import com.android.systemui.res.R
 import com.android.systemui.screenrecord.data.model.ScreenRecordModel
 import com.android.systemui.screenrecord.data.repository.screenRecordRepository
 import com.android.systemui.statusbar.chips.StatusBarChipToHunAnimation
 import com.android.systemui.statusbar.chips.call.ui.viewmodel.CallChipViewModel
-import com.android.systemui.statusbar.chips.call.ui.viewmodel.CallChipViewModelTest.Companion.createStatusBarIconViewOrNull
 import com.android.systemui.statusbar.chips.mediaprojection.domain.interactor.MediaProjectionChipInteractorTest.Companion.NORMAL_PACKAGE
 import com.android.systemui.statusbar.chips.mediaprojection.domain.interactor.MediaProjectionChipInteractorTest.Companion.setUpPackageManagerForMediaProjection
 import com.android.systemui.statusbar.chips.notification.domain.interactor.statusBarNotificationChipsInteractor
 import com.android.systemui.statusbar.chips.notification.ui.viewmodel.NotifChipsViewModelTest.Companion.assertIsNotifChip
 import com.android.systemui.statusbar.chips.screenrecord.ui.viewmodel.ScreenRecordChipViewModel
 import com.android.systemui.statusbar.chips.sharetoapp.ui.viewmodel.ShareToAppChipViewModel
+import com.android.systemui.statusbar.chips.ui.model.Chronometer
+import com.android.systemui.statusbar.chips.ui.model.EventTime
 import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChipsModel
-import com.android.systemui.statusbar.chips.ui.model.MultipleOngoingActivityChipsModelLegacy
 import com.android.systemui.statusbar.chips.ui.model.OngoingActivityChipModel
 import com.android.systemui.statusbar.chips.ui.view.ChipBackgroundContainer
-import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModelTest.Companion.assertIsCallChip
-import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModelTest.Companion.assertIsScreenRecordChip
-import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModelTest.Companion.assertIsShareToAppChip
-import com.android.systemui.statusbar.chips.ui.viewmodel.OngoingActivityChipsViewModelTest.Companion.getStopActionFromDialog
 import com.android.systemui.statusbar.notification.data.model.activeNotificationModel
-import com.android.systemui.statusbar.notification.data.repository.ActiveNotificationsStore
 import com.android.systemui.statusbar.notification.data.repository.activeNotificationListRepository
 import com.android.systemui.statusbar.notification.data.repository.addNotif
 import com.android.systemui.statusbar.notification.data.repository.addNotifs
 import com.android.systemui.statusbar.notification.data.repository.removeNotif
-import com.android.systemui.statusbar.notification.promoted.PromotedNotificationUi
 import com.android.systemui.statusbar.notification.promoted.shared.model.PromotedNotificationContentBuilder
-import com.android.systemui.statusbar.notification.shared.ActiveNotificationModel
-import com.android.systemui.statusbar.notification.shared.CallType
+import com.android.systemui.statusbar.notification.shared.NotificationChipFromCompactContent
 import com.android.systemui.statusbar.phone.SystemUIDialog
-import com.android.systemui.statusbar.phone.ongoingcall.DisableChipsModernization
-import com.android.systemui.statusbar.phone.ongoingcall.EnableChipsModernization
+import com.android.systemui.statusbar.phone.mockSystemUIDialogFactory
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper.addOngoingCallState
 import com.android.systemui.statusbar.phone.ongoingcall.shared.model.OngoingCallTestHelper.removeOngoingCallState
@@ -85,20 +82,28 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import org.junit.Before
-import org.junit.Ignore
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito
 import org.mockito.kotlin.any
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 // TODO(b/273205603): add tests for Active chips with hidden=true once actually used.
-/** Tests for [OngoingActivityChipsViewModel] when the [PromotedNotificationUi] flag is enabled. */
+/** Tests for [OngoingActivityChipsViewModel] */
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-@EnableFlags(PromotedNotificationUi.FLAG_NAME)
-class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+@EnableFlags(
+    android.app.Flags.FLAG_API_METRIC_STYLE,
+    android.app.Flags.FLAG_API_NOTIFICATION_SEMANTIC_STYLE,
+)
+class OngoingActivityChipsWithNotifsViewModelTest(flags: FlagsParameterization) : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val systemClock = kosmos.fakeSystemClock
 
@@ -106,7 +111,6 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
     private val mediaProjectionState = kosmos.fakeMediaProjectionRepository.mediaProjectionState
     private val activeNotificationListRepository = kosmos.activeNotificationListRepository
 
-    private val mockSystemUIDialog = mock<SystemUIDialog>()
     private val chipBackgroundView =
         mock<ChipBackgroundContainer> { on { context } doReturn context }
     private val chipView =
@@ -116,15 +120,12 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             } doReturn chipBackgroundView
             on { context } doReturn context
         }
-    private val viewRootImpl = mock<ViewRootImpl> { on { view } doReturn chipView }
-    private val dialogTransitionController =
-        mock<DialogTransitionAnimator.Controller> { on { viewRoot } doReturn viewRootImpl }
-    private val mockExpandable: Expandable =
-        mock<Expandable> {
-            on { dialogTransitionController(any()) } doReturn dialogTransitionController
-        }
 
     private val Kosmos.underTest by Kosmos.Fixture { ongoingActivityChipsViewModel }
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     @Before
     fun setUp() {
@@ -138,39 +139,6 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
         whenever(kosmos.packageManager.getApplicationIcon(any<String>())).thenReturn(icon)
     }
 
-    // Even though the `primaryChip` flow isn't used when the notifs flag is on, still test that the
-    // flow has the right behavior to verify that we don't break any existing functionality.
-
-    @Test
-    fun primaryChip_allHidden_hidden() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-            mediaProjectionState.value = MediaProjectionState.NotProjecting
-            removeOngoingCallState(key = "call")
-
-            val latest by collectLastValue(underTest.primaryChip)
-
-            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-        }
-
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_allHidden_bothPrimaryAndSecondaryHidden() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-            mediaProjectionState.value = MediaProjectionState.NotProjecting
-            removeOngoingCallState(key = "call")
-
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            assertThat(latest!!.primary).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-            assertThat(latest!!.secondary)
-                .isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-        }
-
-    @EnableChipsModernization
     @Test
     fun chips_allInactive() =
         kosmos.runTest {
@@ -179,18 +147,16 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             setNotifs(emptyList())
 
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
             assertThat(latest!!.active).isEmpty()
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(4)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
         }
 
     @Test
-    fun visibleChipsWithBounds_allInactive() =
+    fun visibleNotificationChipsWithBounds_allInactive() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
 
             screenRecordState.value = ScreenRecordModel.DoingNothing
             mediaProjectionState.value = MediaProjectionState.NotProjecting
@@ -200,36 +166,6 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    fun primaryChip_screenRecordShow_restHidden_screenRecordShown() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionState.value = MediaProjectionState.NotProjecting
-            removeOngoingCallState(key = "call")
-
-            val latest by collectLastValue(underTest.primaryChip)
-
-            assertIsScreenRecordChip(latest)
-        }
-
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_screenRecordShow_restHidden_primaryIsScreenRecordSecondaryIsHidden() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionState.value = MediaProjectionState.NotProjecting
-            removeOngoingCallState(key = "call")
-
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            assertIsScreenRecordChip(latest!!.primary)
-            assertThat(latest!!.secondary)
-                .isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-        }
-
-    @EnableChipsModernization
-    @Test
     fun chips_screenRecordActive_restInactive() =
         kosmos.runTest {
             screenRecordState.value = ScreenRecordModel.Recording
@@ -237,126 +173,121 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             setNotifs(emptyList())
 
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
             assertThat(latest!!.active.size).isEqualTo(1)
             assertIsScreenRecordChip(latest!!.active[0])
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(3)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
-        }
-
-    @Test
-    fun primaryChip_screenRecordShowAndCallShow_screenRecordShown() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.Recording
-            addOngoingCallState("call", isAppVisible = false)
-
-            val latest by collectLastValue(underTest.primaryChip)
-
-            assertIsScreenRecordChip(latest)
-        }
-
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_screenRecordShowAndCallShow_primaryIsScreenRecordSecondaryIsCall() =
-        kosmos.runTest {
-            val callNotificationKey = "call"
-            screenRecordState.value = ScreenRecordModel.Recording
-            addOngoingCallState(callNotificationKey, isAppVisible = false)
-
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            assertIsScreenRecordChip(latest!!.primary)
-            assertIsCallChip(latest!!.secondary, callNotificationKey, context)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
         }
 
     @Test
     @DisableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    fun visibleChipsWithBounds_screenRecordShowAndCallShow_animFlagOff_hasBothKeys() =
+    fun visibleNotificationChipsWithBounds_callShow_animFlagOff_hasKeyWithoutPrefix() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
 
             val callNotificationKey = "call"
-            screenRecordState.value = ScreenRecordModel.Recording
             addOngoingCallState(callNotificationKey)
 
+            assertThat(latest!!.map { it.key }).containsExactly(callNotificationKey)
+        }
+
+    @Test
+    @DisableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
+    fun visibleNotificationChipsWithBounds_screenRecordShow_animFlagOff_empty() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
+
+            screenRecordState.value = ScreenRecordModel.Recording
+
+            assertThat(latest!!.map { it.key }).isEmpty()
+        }
+
+    @Test
+    @DisableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
+    fun visibleNotificationChipsWithBounds_notifShowAndCallShow_animFlagOff_hasBothKeys() =
+        kosmos.runTest {
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
+
+            val callNotificationKey = "call"
+            addOngoingCallState(callNotificationKey)
+
+            val otherNotificationKey = "notif"
+            addPromotedNotif(key = otherNotificationKey)
+
             assertThat(latest!!.map { it.key })
-                .containsExactly(
-                    ScreenRecordChipViewModel.KEY,
-                    "${CallChipViewModel.KEY_PREFIX}$callNotificationKey",
-                )
+                .containsExactly(callNotificationKey, otherNotificationKey)
                 .inOrder()
         }
 
     @Test
     @EnableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    fun visibleChipsWithBounds_screenRecordShowAndCallShow_animFlagOn_noBoundsSet_isEmpty() =
+    fun visibleNotificationChipsWithBounds_notifShowAndCallShow_animFlagOn_noBoundsSet_isEmpty() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
 
             val callNotificationKey = "call"
-            screenRecordState.value = ScreenRecordModel.Recording
             addOngoingCallState(callNotificationKey)
+
+            val otherNotificationKey = "notif"
+            addPromotedNotif(key = otherNotificationKey)
 
             assertThat(latest).isEmpty()
         }
 
     @Test
     @EnableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    fun visibleChipsWithBounds_screenRecordShowAndCallShow_animFlagOn_boundsSetForOneChip_hasOnlyOneKey() =
+    fun visibleNotificationChipsWithBounds_notifShowAndCallShow_animFlagOn_boundsSetForOneChip_hasOnlyOneKey() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
 
             val callNotificationKey = "call"
-            val callKeyForChip = "${CallChipViewModel.KEY_PREFIX}$callNotificationKey"
-            screenRecordState.value = ScreenRecordModel.Recording
             addOngoingCallState(callNotificationKey)
 
-            underTest.onChipBoundsChanged(callKeyForChip, RectF(1f, 2f, 3f, 4f))
+            val otherNotificationKey = "notif"
+            addPromotedNotif(key = otherNotificationKey)
 
-            assertThat(latest!![callKeyForChip]).isEqualTo(RectF(1f, 2f, 3f, 4f))
-            assertThat(latest).doesNotContainKey(ScreenRecordChipViewModel.KEY)
+            underTest.onChipBoundsChanged(callNotificationKey, RectF(1f, 2f, 3f, 4f))
+
+            assertThat(latest!![callNotificationKey]).isEqualTo(RectF(1f, 2f, 3f, 4f))
+            assertThat(latest).doesNotContainKey(otherNotificationKey)
         }
 
     @Test
     @EnableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    fun visibleChipsWithBounds_screenRecordShowAndCallShow_animFlagOn_boundsUpdated_hasUpdatedBounds() =
+    fun visibleNotificationChipsWithBounds_callShow_animFlagOn_boundsUpdated_hasUpdatedBounds() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
 
             val callNotificationKey = "call"
-            val callKeyForChip = "${CallChipViewModel.KEY_PREFIX}$callNotificationKey"
             addOngoingCallState(callNotificationKey)
 
-            underTest.onChipBoundsChanged(callKeyForChip, RectF(1f, 2f, 3f, 4f))
-            assertThat(latest!![callKeyForChip]).isEqualTo(RectF(1f, 2f, 3f, 4f))
+            underTest.onChipBoundsChanged(callNotificationKey, RectF(1f, 2f, 3f, 4f))
+            assertThat(latest!![callNotificationKey]).isEqualTo(RectF(1f, 2f, 3f, 4f))
 
-            underTest.onChipBoundsChanged(callKeyForChip, RectF(10f, 20f, 30f, 40f))
-            assertThat(latest!![callKeyForChip]).isEqualTo(RectF(10f, 20f, 30f, 40f))
+            underTest.onChipBoundsChanged(callNotificationKey, RectF(10f, 20f, 30f, 40f))
+            assertThat(latest!![callNotificationKey]).isEqualTo(RectF(10f, 20f, 30f, 40f))
         }
 
     @Test
     @EnableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    fun visibleChipsWithBounds_screenRecordShowAndCallShow_animFlagOn_boundsSet_hasBothKeysAndBounds() =
+    fun visibleNotificationChipsWithBounds_notifShowAndCallShow_animFlagOn_boundsSet_hasBothKeysAndBounds() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
 
             val callNotificationKey = "call"
-            val callKeyForChip = "${CallChipViewModel.KEY_PREFIX}$callNotificationKey"
-            screenRecordState.value = ScreenRecordModel.Recording
             addOngoingCallState(callNotificationKey)
 
-            underTest.onChipBoundsChanged(callKeyForChip, RectF(1f, 2f, 3f, 4f))
-            underTest.onChipBoundsChanged(ScreenRecordChipViewModel.KEY, RectF(5f, 6f, 7f, 8f))
+            val otherNotificationKey = "notif"
+            addPromotedNotif(key = otherNotificationKey)
 
-            assertThat(latest!![callKeyForChip]).isEqualTo(RectF(1f, 2f, 3f, 4f))
-            assertThat(latest!![ScreenRecordChipViewModel.KEY]).isEqualTo(RectF(5f, 6f, 7f, 8f))
+            underTest.onChipBoundsChanged(callNotificationKey, RectF(1f, 2f, 3f, 4f))
+            underTest.onChipBoundsChanged(otherNotificationKey, RectF(5f, 6f, 7f, 8f))
+
+            assertThat(latest!![callNotificationKey]).isEqualTo(RectF(1f, 2f, 3f, 4f))
+            assertThat(latest!![otherNotificationKey]).isEqualTo(RectF(5f, 6f, 7f, 8f))
         }
 
-    @EnableChipsModernization
     @Test
     fun chips_screenRecordAndCallActive_inThatOrder() =
         kosmos.runTest {
@@ -365,30 +296,14 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             addOngoingCallState(callNotificationKey)
 
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
             assertThat(latest!!.active.size).isEqualTo(2)
             assertIsScreenRecordChip(latest!!.active[0])
             assertIsCallChip(latest!!.active[1], callNotificationKey, context)
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(2)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
         }
 
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_oneChip_notSquished() =
-        kosmos.runTest {
-            addOngoingCallState(isAppVisible = false)
-
-            val latest by collectLastValue(underTest.chipsLegacy)
-
-            // The call chip isn't squished (squished chips would be icon only)
-            assertThat((latest!!.primary as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-        }
-
-    @EnableChipsModernization
     @Test
     fun chips_oneChip_notSquished() =
         kosmos.runTest {
@@ -401,23 +316,7 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
                 .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
         }
 
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_twoTimerChips_isSmallPortrait_bothSquished() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.Recording
-            addOngoingCallState(key = "call", isAppVisible = false)
-
-            val latest by collectLastValue(underTest.chipsLegacy)
-
-            // Squished chips are icon only
-            assertThat((latest!!.primary as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
-            assertThat((latest!!.secondary as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
-        }
-
-    @EnableChipsModernization
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
     fun chips_twoTimerChips_isSmallPortrait_bothSquished() =
         kosmos.runTest {
@@ -433,7 +332,7 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
                 .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
         }
 
-    @EnableChipsModernization
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
     fun chips_threeChips_isSmallPortrait_allSquished() =
         kosmos.runTest {
@@ -441,14 +340,23 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             addOngoingCallState(key = "call")
 
             val promotedContentBuilder =
-                PromotedNotificationContentBuilder("notif").applyToShared {
-                    this.shortCriticalText = "Some text here"
+                newPromotedNotificationContentBuilder("notif").applyToShared {
+                    if (NotificationChipFromCompactContent.isEnabled) {
+                        this.compactContent =
+                            Notification.ResolvedBasicCompactContent(
+                                COMPACT_ICON,
+                                Notification.Metric.FixedText("Some text here"),
+                                Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                            )
+                    } else {
+                        this.shortCriticalText = "Some text here"
+                    }
                 }
             activeNotificationListRepository.addNotif(
                 activeNotificationModel(
                     key = "notif",
                     packageName = "notif",
-                    statusBarChipIcon = createStatusBarIconViewOrNull(),
+                    statusBarChipIcon = null,
                     promotedContent = promotedContentBuilder.build(),
                 )
             )
@@ -464,24 +372,7 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
                 .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
         }
 
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_countdownChipAndTimerChip_countdownNotSquished_butTimerSquished() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.Starting(millisUntilStarted = 2000)
-            addOngoingCallState(key = "call", isAppVisible = false)
-
-            val latest by collectLastValue(underTest.chipsLegacy)
-
-            // The screen record countdown isn't squished to icon-only
-            assertThat((latest!!.primary as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Countdown::class.java)
-            // But the call chip *is* squished
-            assertThat((latest!!.secondary as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
-        }
-
-    @EnableChipsModernization
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
     fun chips_countdownChipAndTimerChip_countdownNotSquished_butTimerSquished() =
         kosmos.runTest {
@@ -498,43 +389,7 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
                 .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
         }
 
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_numberOfChipsChanges_chipsGetSquishedAndUnsquished() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chipsLegacy)
-
-            // WHEN there's only one chip
-            screenRecordState.value = ScreenRecordModel.Recording
-            removeOngoingCallState(key = "call")
-
-            // The screen record isn't squished because it's the only one
-            assertThat((latest!!.primary as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-            assertThat(latest!!.secondary)
-                .isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-
-            // WHEN there's 2 chips
-            addOngoingCallState(key = "call", isAppVisible = false)
-
-            // THEN they both become squished
-            assertThat((latest!!.primary as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
-            // But the call chip *is* squished
-            assertThat((latest!!.secondary as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.IconOnly::class.java)
-
-            // WHEN we go back down to 1 chip
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-
-            // THEN the remaining chip unsquishes
-            assertThat((latest!!.primary as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-            assertThat(latest!!.secondary)
-                .isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-        }
-
-    @EnableChipsModernization
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
     fun chips_numberOfChipsChanges_chipsGetSquishedAndUnsquished() =
         kosmos.runTest {
@@ -566,26 +421,7 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
                 .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
         }
 
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_twoChips_isWideScreen_notSquished() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.Recording
-            addOngoingCallState(key = "call", isAppVisible = false)
-
-            // WHEN we're on a wide screen
-            kosmos.displayStateRepository.setIsWideScreen(true)
-
-            val latest by collectLastValue(underTest.chipsLegacy)
-
-            // THEN the chips aren't squished (squished chips would be icon only)
-            assertThat((latest!!.primary as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-            assertThat((latest!!.secondary as OngoingActivityChipModel.Active).content)
-                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
-        }
-
-    @EnableChipsModernization
+    @DisableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
     fun chips_twoChips_isWideScreen_notSquished() =
         kosmos.runTest {
@@ -604,40 +440,21 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
                 .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
         }
 
+    @EnableFlags(StatusBarHeadline.FLAG_NAME)
     @Test
-    fun primaryChip_screenRecordShowAndShareToAppShow_screenRecordShown() =
+    fun chips_withHeadline_shouldNotSquish() =
         kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen(NORMAL_PACKAGE)
-            removeOngoingCallState(key = "call")
+            screenRecordState.value = ScreenRecordModel.Starting(millisUntilStarted = 2000)
+            addOngoingCallState(key = "call")
 
-            val latest by collectLastValue(underTest.primaryChip)
+            val latest by collectLastValue(underTest.chips)
 
-            assertIsScreenRecordChip(latest)
+            assertThat(latest!!.active[0].content)
+                .isInstanceOf(OngoingActivityChipModel.Content.Countdown::class.java)
+            assertThat(latest!!.active[1].content)
+                .isInstanceOf(OngoingActivityChipModel.Content.Timer::class.java)
         }
 
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_screenRecordShowAndShareToAppShow_primaryIsScreenRecordSecondaryIsHidden() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen(NORMAL_PACKAGE)
-            removeOngoingCallState(key = "call")
-
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            assertIsScreenRecordChip(latest!!.primary)
-            // Even though share-to-app is active, we suppress it because this share-to-app is
-            // represented by screen record being active. See b/296461748.
-            assertThat(latest!!.secondary)
-                .isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-        }
-
-    @EnableChipsModernization
     @Test
     fun chips_screenRecordAndShareToApp_screenRecordIsActiveShareToAppIsInOverflow() =
         kosmos.runTest {
@@ -647,7 +464,6 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             setNotifs(emptyList())
 
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
             assertThat(latest!!.active.size).isEqualTo(1)
             assertIsScreenRecordChip(latest!!.active[0])
@@ -656,41 +472,8 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             assertThat(latest!!.overflow.size).isEqualTo(1)
             assertIsShareToAppChip(latest!!.overflow[0])
             assertThat(latest!!.inactive.size).isEqualTo(2)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
         }
 
-    @Test
-    fun primaryChip_shareToAppShowAndCallShow_shareToAppShown() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-            mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen(NORMAL_PACKAGE)
-            addOngoingCallState(key = "call", isAppVisible = false)
-
-            val latest by collectLastValue(underTest.primaryChip)
-
-            assertIsShareToAppChip(latest)
-        }
-
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_shareToAppShowAndCallShow_primaryIsShareToAppSecondaryIsCall() =
-        kosmos.runTest {
-            val callNotificationKey = "call"
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-            mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen(NORMAL_PACKAGE)
-            addOngoingCallState(key = "call", isAppVisible = false)
-
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            assertIsShareToAppChip(latest!!.primary)
-            assertIsCallChip(latest!!.secondary, callNotificationKey, context)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-        }
-
-    @EnableChipsModernization
     @Test
     fun chips_shareToAppAndCallActive() =
         kosmos.runTest {
@@ -701,52 +484,14 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             addOngoingCallState(key = callNotificationKey)
 
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
             assertThat(latest!!.active.size).isEqualTo(2)
             assertIsShareToAppChip(latest!!.active[0])
             assertIsCallChip(latest!!.active[1], callNotificationKey, context)
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(2)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
         }
 
-    @Test
-    fun primaryChip_onlyCallShown_callShown() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-            // MediaProjection covers both share-to-app and cast-to-other-device
-            mediaProjectionState.value = MediaProjectionState.NotProjecting
-
-            val callNotificationKey = "call"
-            addOngoingCallState(key = callNotificationKey, isAppVisible = false)
-
-            val latest by collectLastValue(underTest.primaryChip)
-
-            assertIsCallChip(latest, callNotificationKey, context)
-        }
-
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_onlyCallShown_primaryIsCallSecondaryIsHidden() =
-        kosmos.runTest {
-            val callNotificationKey = "call"
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-            // MediaProjection covers both share-to-app and cast-to-other-device
-            mediaProjectionState.value = MediaProjectionState.NotProjecting
-
-            addOngoingCallState(key = callNotificationKey, isAppVisible = false)
-
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            assertIsCallChip(latest!!.primary, callNotificationKey, context)
-            assertThat(latest!!.secondary)
-                .isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-        }
-
-    @EnableChipsModernization
     @Test
     fun chips_callActive_restInactive() =
         kosmos.runTest {
@@ -757,284 +502,141 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             addOngoingCallState(key = callNotificationKey)
 
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
             assertThat(latest!!.active.size).isEqualTo(1)
             assertIsCallChip(latest!!.active[0], callNotificationKey, context)
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(3)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
         }
 
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_singlePromotedNotif_primaryIsNotifSecondaryIsHidden() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            val icon = createStatusBarIconViewOrNull()
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        packageName = "notif",
-                        statusBarChipIcon = icon,
-                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
-                    )
-                )
-            )
-
-            assertIsNotifChip(latest!!.primary, context, icon, "notif")
-            assertThat(latest!!.secondary)
-                .isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-        }
-
-    @EnableChipsModernization
     @Test
     fun chips_singlePromotedNotif() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
-            val icon = createStatusBarIconViewOrNull()
             setNotifs(
                 listOf(
                     activeNotificationModel(
                         key = "notif",
                         packageName = "notif",
-                        statusBarChipIcon = icon,
-                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
+                        promotedContent = newPromotedNotificationContentBuilder("notif").build(),
                     )
                 )
             )
 
             assertThat(latest!!.active.size).isEqualTo(1)
-            assertIsNotifChip(latest!!.active[0], context, icon, "notif")
+            assertIsNotifChip(latest!!.active[0], context, "notif")
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(4)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
         }
 
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_twoPromotedNotifs_primaryAndSecondaryAreNotifsInOrder() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            val firstIcon = createStatusBarIconViewOrNull()
-            val secondIcon = createStatusBarIconViewOrNull()
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "firstNotif",
-                        packageName = "firstNotif",
-                        statusBarChipIcon = firstIcon,
-                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
-                    ),
-                    activeNotificationModel(
-                        key = "secondNotif",
-                        packageName = "secondNotif",
-                        statusBarChipIcon = secondIcon,
-                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
-                    ),
-                )
-            )
-
-            assertIsNotifChip(latest!!.primary, context, firstIcon, "firstNotif")
-            assertIsNotifChip(latest!!.secondary, context, secondIcon, "secondNotif")
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-        }
-
-    @EnableChipsModernization
     @Test
     fun chips_twoPromotedNotifs_bothActiveInOrder() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
-            val firstIcon = createStatusBarIconViewOrNull()
-            val secondIcon = createStatusBarIconViewOrNull()
             setNotifs(
                 listOf(
                     activeNotificationModel(
                         key = "firstNotif",
                         packageName = "firstNotif",
-                        statusBarChipIcon = firstIcon,
-                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("firstNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "secondNotif",
                         packageName = "secondNotif",
-                        statusBarChipIcon = secondIcon,
-                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("secondNotif").build(),
                     ),
                 )
             )
 
             assertThat(latest!!.active.size).isEqualTo(2)
-            assertIsNotifChip(latest!!.active[0], context, firstIcon, "firstNotif")
-            assertIsNotifChip(latest!!.active[1], context, secondIcon, "secondNotif")
+            assertIsNotifChip(latest!!.active[0], context, "firstNotif")
+            assertIsNotifChip(latest!!.active[1], context, "secondNotif")
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(4)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
         }
 
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_threePromotedNotifs_topTwoShown() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            val firstIcon = createStatusBarIconViewOrNull()
-            val secondIcon = createStatusBarIconViewOrNull()
-            val thirdIcon = createStatusBarIconViewOrNull()
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "firstNotif",
-                        packageName = "firstNotif",
-                        statusBarChipIcon = firstIcon,
-                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
-                    ),
-                    activeNotificationModel(
-                        key = "secondNotif",
-                        packageName = "secondNotif",
-                        statusBarChipIcon = secondIcon,
-                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
-                    ),
-                    activeNotificationModel(
-                        key = "thirdNotif",
-                        packageName = "thirdNotif",
-                        statusBarChipIcon = thirdIcon,
-                        promotedContent = PromotedNotificationContentBuilder("thirdNotif").build(),
-                    ),
-                )
-            )
-
-            assertIsNotifChip(latest!!.primary, context, firstIcon, "firstNotif")
-            assertIsNotifChip(latest!!.secondary, context, secondIcon, "secondNotif")
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-        }
-
-    @EnableChipsModernization
     @Test
     fun chips_fourPromotedNotifs_topThreeActiveFourthInOverflow() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
-            val firstIcon = createStatusBarIconViewOrNull()
-            val secondIcon = createStatusBarIconViewOrNull()
-            val thirdIcon = createStatusBarIconViewOrNull()
-            val fourthIcon = createStatusBarIconViewOrNull()
             setNotifs(
                 listOf(
                     activeNotificationModel(
                         key = "firstNotif",
                         packageName = "firstNotif",
-                        statusBarChipIcon = firstIcon,
-                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("firstNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "secondNotif",
                         packageName = "secondNotif",
-                        statusBarChipIcon = secondIcon,
-                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("secondNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "thirdNotif",
                         packageName = "thirdNotif",
-                        statusBarChipIcon = thirdIcon,
-                        promotedContent = PromotedNotificationContentBuilder("thirdNotif").build(),
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("thirdNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "fourthNotif",
                         packageName = "fourthNotif",
-                        statusBarChipIcon = fourthIcon,
-                        promotedContent = PromotedNotificationContentBuilder("fourthNotif").build(),
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("fourthNotif").build(),
                     ),
                 )
             )
 
             assertThat(latest!!.active.size).isEqualTo(3)
-            assertIsNotifChip(latest!!.active[0], context, firstIcon, "firstNotif")
-            assertIsNotifChip(latest!!.active[1], context, secondIcon, "secondNotif")
-            assertIsNotifChip(latest!!.active[2], context, thirdIcon, "thirdNotif")
+            assertIsNotifChip(latest!!.active[0], context, "firstNotif")
+            assertIsNotifChip(latest!!.active[1], context, "secondNotif")
+            assertIsNotifChip(latest!!.active[2], context, "thirdNotif")
             assertThat(latest!!.overflow.size).isEqualTo(1)
-            assertIsNotifChip(latest!!.overflow[0], context, fourthIcon, "fourthNotif")
+            assertIsNotifChip(latest!!.overflow[0], context, "fourthNotif")
             assertThat(latest!!.inactive.size).isEqualTo(4)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
         }
 
     @Test
-    @DisableChipsModernization
     @DisableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    fun visibleChipsWithBounds_chipsModOff_animFlagOff_threePromotedNotifs_topTwoInList() =
+    fun visibleNotificationChipsWithBounds_animFlagOff_fourPromotedNotifs_topThreeInList() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
 
             setNotifs(
                 listOf(
                     activeNotificationModel(
                         key = "firstNotif",
                         packageName = "firstNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
+                        statusBarChipIcon = null,
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("firstNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "secondNotif",
                         packageName = "secondNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
+                        statusBarChipIcon = null,
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("secondNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "thirdNotif",
                         packageName = "thirdNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("thirdNotif").build(),
-                    ),
-                )
-            )
-
-            assertThat(latest!!.keys).containsExactly("firstNotif", "secondNotif")
-        }
-
-    @Test
-    @EnableChipsModernization
-    @DisableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    fun visibleChipsWithBounds_chipsModOn_animFlagOff_fourPromotedNotifs_topThreeInList() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
-
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "firstNotif",
-                        packageName = "firstNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
-                    ),
-                    activeNotificationModel(
-                        key = "secondNotif",
-                        packageName = "secondNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
-                    ),
-                    activeNotificationModel(
-                        key = "thirdNotif",
-                        packageName = "thirdNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("thirdNotif").build(),
+                        statusBarChipIcon = null,
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("thirdNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "fourthNotif",
                         packageName = "fourthNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("fourthNotif").build(),
+                        statusBarChipIcon = null,
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("fourthNotif").build(),
                     ),
                 )
             )
@@ -1043,37 +645,40 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableChipsModernization
     @EnableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    fun visibleChipsWithBounds_chipsModOn_animFlagOn_fourPromotedNotifs_topThreeInListWithBounds() =
+    fun visibleNotificationChipsWithBounds_animFlagOn_fourPromotedNotifs_topThreeInListWithBounds() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
 
             setNotifs(
                 listOf(
                     activeNotificationModel(
                         key = "firstNotif",
                         packageName = "firstNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
+                        statusBarChipIcon = null,
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("firstNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "secondNotif",
                         packageName = "secondNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
+                        statusBarChipIcon = null,
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("secondNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "thirdNotif",
                         packageName = "thirdNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("thirdNotif").build(),
+                        statusBarChipIcon = null,
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("thirdNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "fourthNotif",
                         packageName = "fourthNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("fourthNotif").build(),
+                        statusBarChipIcon = null,
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("fourthNotif").build(),
                     ),
                 )
             )
@@ -1090,7 +695,6 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableChipsModernization
     fun chips_callNotifDidNotRequestPromotion_showsCallChip() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
@@ -1098,7 +702,7 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             val key = "call-notPromoted"
             addOngoingCallState(
                 key = key,
-                statusBarChipIconView = createStatusBarIconViewOrNull(),
+                statusBarChipIconView = null,
                 requestedPromotion = false,
                 promotedContent = OngoingCallTestHelper.PromotedContentInput.OverrideToNull,
             )
@@ -1107,94 +711,30 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableChipsModernization
-    fun chipsLegacy_callNotifDidNotRequestPromotion_showsCallChip() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chipsLegacy)
-
-            val key = "call-notPromoted"
-            val icon = createStatusBarIconViewOrNull()
-            // When ChipsModernization is disabled, activeNotificationListRepository isn't the
-            // source of truth for call notifs, so we have to set the information in 2 places.
-            addOngoingCallState(
-                key = key,
-                statusBarChipIconView = icon,
-                requestedPromotion = false,
-                promotedContent = OngoingCallTestHelper.PromotedContentInput.OverrideToNull,
-            )
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = key,
-                    statusBarChipIcon = icon,
-                    callType = CallType.Ongoing,
-                    requestedPromotion = false,
-                    promotedContent = null,
-                )
-            )
-
-            assertIsCallChip(latest!!.primary, key, context)
-        }
-
-    @Test
-    @EnableChipsModernization
     fun chips_callNotifRequestedPromotionAndIsPromoted_showsNotifChip() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
 
             val key = "call-requestedPromoted-andPromoted"
-            val icon = createStatusBarIconViewOrNull()
             addOngoingCallState(
                 key = key,
-                statusBarChipIconView = icon,
                 requestedPromotion = true,
                 promotedContent =
                     OngoingCallTestHelper.PromotedContentInput.OverrideToValue(
-                        PromotedNotificationContentBuilder(key).build()
+                        newPromotedNotificationContentBuilder(key).build()
                     ),
             )
 
-            assertIsNotifChip(latest!!.active[0], context, icon, key)
+            assertIsNotifChip(latest!!.active[0], context, key)
         }
 
     @Test
-    @DisableChipsModernization
-    fun chipsLegacy_callNotifRequestedPromotionAndIsPromoted_showsNotifChip() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chipsLegacy)
-
-            val key = "call-requestedPromoted-andPromoted"
-            val icon = createStatusBarIconViewOrNull()
-            val promotedContent = PromotedNotificationContentBuilder(key).build()
-            // When ChipsModernization is disabled, activeNotificationListRepository isn't the
-            // source of truth for call notifs, so we have to set the information in 2 places.
-            addOngoingCallState(
-                key = key,
-                statusBarChipIconView = icon,
-                requestedPromotion = true,
-                promotedContent =
-                    OngoingCallTestHelper.PromotedContentInput.OverrideToValue(promotedContent),
-            )
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = key,
-                    statusBarChipIcon = icon,
-                    callType = CallType.Ongoing,
-                    requestedPromotion = true,
-                    promotedContent = promotedContent,
-                )
-            )
-
-            assertIsNotifChip(latest!!.primary, context, icon, key)
-        }
-
-    @Test
-    @EnableChipsModernization
     fun chips_callNotifRequestedPromotionButNotPromoted_noChipsShown() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
 
             val key = "call-requestedPromoted-butNotPromoted"
-            val icon = createStatusBarIconViewOrNull()
+            val icon = null
             addOngoingCallState(
                 key = key,
                 statusBarChipIconView = icon,
@@ -1207,244 +747,80 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @DisableChipsModernization
-    fun chipsLegacy_callNotifRequestedPromotionButNotPromoted_noChipsShown() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chipsLegacy)
-
-            val key = "call-requestedPromoted-butNotPromoted"
-            val icon = createStatusBarIconViewOrNull()
-            // When ChipsModernization is disabled, activeNotificationListRepository isn't the
-            // source of truth for call notifs, so we have to set the information in 2 places.
-            addOngoingCallState(
-                key = key,
-                statusBarChipIconView = icon,
-                requestedPromotion = true,
-                // Content will be null if notif wasn't actually promoted
-                promotedContent = OngoingCallTestHelper.PromotedContentInput.OverrideToNull,
-            )
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = key,
-                    statusBarChipIcon = icon,
-                    callType = CallType.Ongoing,
-                    requestedPromotion = true,
-                    promotedContent = null,
-                )
-            )
-
-            assertThat(latest!!.primary).isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-        }
-
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_callAndPromotedNotifs_primaryIsCallSecondaryIsNotif() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            val callNotificationKey = "call"
-            addOngoingCallState(callNotificationKey, isAppVisible = false)
-
-            val firstIcon = createStatusBarIconViewOrNull()
-            activeNotificationListRepository.addNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "firstNotif",
-                        packageName = "firstNotif",
-                        statusBarChipIcon = firstIcon,
-                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
-                    ),
-                    activeNotificationModel(
-                        key = "secondNotif",
-                        packageName = "secondNotif",
-                        statusBarChipIcon = createStatusBarIconViewOrNull(),
-                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
-                    ),
-                )
-            )
-
-            assertIsCallChip(latest!!.primary, callNotificationKey, context)
-            assertIsNotifChip(latest!!.secondary, context, firstIcon, "firstNotif")
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-        }
-
-    @EnableChipsModernization
-    @Test
     fun chips_callAndPromotedNotifs_callAndFirstTwoNotifsActive_thirdNotifInOverflow() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
             val callNotificationKey = "call"
-            val firstIcon = createStatusBarIconViewOrNull()
-            val secondIcon = createStatusBarIconViewOrNull()
-            val thirdIcon = createStatusBarIconViewOrNull()
             addOngoingCallState(key = callNotificationKey)
             activeNotificationListRepository.addNotifs(
                 listOf(
                     activeNotificationModel(
                         key = "firstNotif",
                         packageName = "firstNotif",
-                        statusBarChipIcon = firstIcon,
-                        promotedContent = PromotedNotificationContentBuilder("firstNotif").build(),
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("firstNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "secondNotif",
                         packageName = "secondNotif",
-                        statusBarChipIcon = secondIcon,
-                        promotedContent = PromotedNotificationContentBuilder("secondNotif").build(),
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("secondNotif").build(),
                     ),
                     activeNotificationModel(
                         key = "thirdNotif",
                         packageName = "thirdNotif",
-                        statusBarChipIcon = thirdIcon,
-                        promotedContent = PromotedNotificationContentBuilder("thirdNotif").build(),
+                        promotedContent =
+                            newPromotedNotificationContentBuilder("thirdNotif").build(),
                     ),
                 )
             )
 
             assertThat(latest!!.active.size).isEqualTo(3)
             assertIsCallChip(latest!!.active[0], callNotificationKey, context)
-            assertIsNotifChip(latest!!.active[1], context, firstIcon, "firstNotif")
-            assertIsNotifChip(latest!!.active[2], context, secondIcon, "secondNotif")
+            assertIsNotifChip(latest!!.active[1], context, "firstNotif")
+            assertIsNotifChip(latest!!.active[2], context, "secondNotif")
             assertThat(latest!!.overflow.size).isEqualTo(1)
-            assertIsNotifChip(latest!!.overflow[0], context, thirdIcon, "thirdNotif")
+            assertIsNotifChip(latest!!.overflow[0], context, "thirdNotif")
             assertThat(latest!!.inactive.size).isEqualTo(3)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
-        }
-
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_screenRecordAndCallAndPromotedNotif_notifNotShown() =
-        kosmos.runTest {
-            val callNotificationKey = "call"
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            addOngoingCallState(callNotificationKey, isAppVisible = false)
-            screenRecordState.value = ScreenRecordModel.Recording
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = "notif",
-                    statusBarChipIcon = createStatusBarIconViewOrNull(),
-                    promotedContent = PromotedNotificationContentBuilder("notif").build(),
-                )
-            )
-
-            assertIsScreenRecordChip(latest!!.primary)
-            assertIsCallChip(latest!!.secondary, callNotificationKey, context)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
         }
 
     @Test
-    @DisableChipsModernization
     @DisableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    fun visibleChipsWithBounds_chipsModOff_animFlagOff_screenRecordAndCallAndPromotedNotifs_topTwoInList() =
+    fun visibleNotificationChipsWithBounds_animFlagOff_hunAnimFlagOn_callAndPromotedNotifs_topThreeInList() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
 
-            val callNotificationKey = "call"
-            addOngoingCallState(callNotificationKey)
-            screenRecordState.value = ScreenRecordModel.Recording
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = "notif1",
-                    packageName = "notif1",
-                    statusBarChipIcon = createStatusBarIconViewOrNull(),
-                    promotedContent = PromotedNotificationContentBuilder("notif1").build(),
-                )
-            )
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = "notif2",
-                    packageName = "notif2",
-                    statusBarChipIcon = createStatusBarIconViewOrNull(),
-                    promotedContent = PromotedNotificationContentBuilder("notif2").build(),
-                )
-            )
+            addOngoingCallState("call")
+            addPromotedNotif("notif1")
+            addPromotedNotif("notif2")
+            addPromotedNotif("notif3")
 
             assertThat(latest!!.map { it.key })
-                .containsExactly(
-                    ScreenRecordChipViewModel.KEY,
-                    "${CallChipViewModel.KEY_PREFIX}$callNotificationKey",
-                )
+                .containsExactly("call", "notif1", "notif2")
                 .inOrder()
         }
 
     @Test
-    @EnableChipsModernization
-    @DisableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    fun visibleChipsWithBounds_chipsModOn_animFlagOff_screenRecordAndCallAndPromotedNotifs_topThreeInList() =
-        kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
-
-            val callNotificationKey = "call"
-            addOngoingCallState(callNotificationKey)
-            screenRecordState.value = ScreenRecordModel.Recording
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = "notif1",
-                    packageName = "notif1",
-                    statusBarChipIcon = createStatusBarIconViewOrNull(),
-                    promotedContent = PromotedNotificationContentBuilder("notif1").build(),
-                )
-            )
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = "notif2",
-                    packageName = "notif2",
-                    statusBarChipIcon = createStatusBarIconViewOrNull(),
-                    promotedContent = PromotedNotificationContentBuilder("notif2").build(),
-                )
-            )
-
-            assertThat(latest!!.map { it.key })
-                .containsExactly(
-                    ScreenRecordChipViewModel.KEY,
-                    "${CallChipViewModel.KEY_PREFIX}$callNotificationKey",
-                    "notif1",
-                )
-                .inOrder()
-        }
-
-    @Test
-    @EnableChipsModernization
     @EnableFlags(StatusBarChipToHunAnimation.FLAG_NAME)
-    fun visibleChipsWithBounds_chipsModOn_animFlagOn_screenRecordAndCallAndPromotedNotifs_topThreeInListWithBounds() =
+    fun visibleNotificationChipsWithBounds_animFlagOn_hunAnimFlagOn_screenRecordAndCallAndPromotedNotifs_topThreeInListWithBounds() =
         kosmos.runTest {
-            val latest by collectLastValue(underTest.visibleChipsWithBounds)
+            val latest by collectLastValue(underTest.visibleNotificationChipsWithBounds)
 
-            val callNotificationKey = "call"
-            val callKeyForChip = "${CallChipViewModel.KEY_PREFIX}$callNotificationKey"
-            addOngoingCallState(callNotificationKey)
-            screenRecordState.value = ScreenRecordModel.Recording
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = "notif1",
-                    packageName = "notif1",
-                    statusBarChipIcon = createStatusBarIconViewOrNull(),
-                    promotedContent = PromotedNotificationContentBuilder("notif1").build(),
-                )
-            )
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = "notif2",
-                    packageName = "notif2",
-                    statusBarChipIcon = createStatusBarIconViewOrNull(),
-                    promotedContent = PromotedNotificationContentBuilder("notif2").build(),
-                )
-            )
+            addOngoingCallState("call")
+            addPromotedNotif("notif1")
+            addPromotedNotif("notif2")
+            addPromotedNotif("notif3")
 
-            underTest.onChipBoundsChanged(ScreenRecordChipViewModel.KEY, RectF(1f, 1f, 1f, 1f))
-            underTest.onChipBoundsChanged(callKeyForChip, RectF(2f, 2f, 2f, 2f))
-            underTest.onChipBoundsChanged("notif1", RectF(3f, 3f, 3f, 3f))
-            underTest.onChipBoundsChanged("notif2", RectF(4f, 4f, 4f, 4f))
+            underTest.onChipBoundsChanged("call", RectF(1f, 1f, 1f, 1f))
+            underTest.onChipBoundsChanged("notif1", RectF(2f, 2f, 2f, 2f))
+            underTest.onChipBoundsChanged("notif2", RectF(3f, 3f, 3f, 3f))
+            underTest.onChipBoundsChanged("notif3", RectF(4f, 4f, 4f, 4f))
 
-            assertThat(latest!![ScreenRecordChipViewModel.KEY]).isEqualTo(RectF(1f, 1f, 1f, 1f))
-            assertThat(latest!![callKeyForChip]).isEqualTo(RectF(2f, 2f, 2f, 2f))
-            assertThat(latest!!["notif1"]).isEqualTo(RectF(3f, 3f, 3f, 3f))
-            assertThat(latest).doesNotContainKey("notif2")
+            assertThat(latest!!["call"]).isEqualTo(RectF(1f, 1f, 1f, 1f))
+            assertThat(latest!!["notif1"]).isEqualTo(RectF(2f, 2f, 2f, 2f))
+            assertThat(latest!!["notif2"]).isEqualTo(RectF(3f, 3f, 3f, 3f))
+            assertThat(latest).doesNotContainKey("notif3")
         }
 
     // The ranking between different chips should stay consistent between
@@ -1452,231 +828,52 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
     // Make sure to also change
     // PromotedNotificationsInteractorTest#orderedChipNotificationKeys_rankingIsCorrect
     // if you change this test.
-    @EnableChipsModernization
     @Test
     fun chips_screenRecordAndCallAndPromotedNotifs_secondNotifInOverflow() =
         kosmos.runTest {
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
             val callNotificationKey = "call"
-            val notifIcon = createStatusBarIconViewOrNull()
             screenRecordState.value = ScreenRecordModel.Recording
             activeNotificationListRepository.addNotif(
                 activeNotificationModel(
                     key = "notif",
                     packageName = "notif",
-                    statusBarChipIcon = notifIcon,
-                    promotedContent = PromotedNotificationContentBuilder("notif").build(),
+                    promotedContent = newPromotedNotificationContentBuilder("notif").build(),
                 )
             )
             addOngoingCallState(key = callNotificationKey)
 
             // This is the overflow notif
-            val notifIcon2 = createStatusBarIconViewOrNull()
             activeNotificationListRepository.addNotif(
                 activeNotificationModel(
                     key = "notif2",
                     packageName = "notif2",
-                    statusBarChipIcon = notifIcon2,
-                    promotedContent = PromotedNotificationContentBuilder("notif2").build(),
+                    promotedContent = newPromotedNotificationContentBuilder("notif2").build(),
                 )
             )
 
             assertThat(latest!!.active.size).isEqualTo(3)
             assertIsScreenRecordChip(latest!!.active[0])
             assertIsCallChip(latest!!.active[1], callNotificationKey, context)
-            assertIsNotifChip(latest!!.active[2], context, notifIcon, "notif")
+            assertIsNotifChip(latest!!.active[2], context, "notif")
             assertThat(latest!!.overflow.size).isEqualTo(1)
-            assertIsNotifChip(latest!!.overflow[0], context, notifIcon2, "notif2")
+            assertIsNotifChip(latest!!.overflow[0], context, "notif2")
             assertThat(latest!!.inactive.size).isEqualTo(2)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
         }
 
-    @Test
-    fun primaryChip_higherPriorityChipAdded_lowerPriorityChipReplaced() =
-        kosmos.runTest {
-            val callNotificationKey = "call"
-            // Start with just the lowest priority chip shown
-            val notifIcon = createStatusBarIconViewOrNull()
-            setNotifs(
-                listOf(
-                    activeNotificationModel(
-                        key = "notif",
-                        packageName = "notif",
-                        statusBarChipIcon = notifIcon,
-                        promotedContent = PromotedNotificationContentBuilder("notif").build(),
-                    )
-                )
-            )
-            // And everything else hidden
-            removeOngoingCallState(key = callNotificationKey)
-            mediaProjectionState.value = MediaProjectionState.NotProjecting
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-
-            val latest by collectLastValue(underTest.primaryChip)
-
-            assertIsNotifChip(latest, context, notifIcon, "notif")
-
-            // WHEN the higher priority call chip is added
-            addOngoingCallState(callNotificationKey, isAppVisible = false)
-
-            // THEN the higher priority call chip is used
-            assertIsCallChip(latest, callNotificationKey, context)
-
-            // WHEN the higher priority media projection chip is added
-            mediaProjectionState.value =
-                MediaProjectionState.Projecting.SingleTask(
-                    NORMAL_PACKAGE,
-                    hostDeviceName = null,
-                    createTask(taskId = 1),
-                )
-
-            // THEN the higher priority media projection chip is used
-            assertIsShareToAppChip(latest)
-
-            // WHEN the higher priority screen record chip is added
-            screenRecordState.value = ScreenRecordModel.Recording
-
-            // THEN the higher priority screen record chip is used
-            assertIsScreenRecordChip(latest)
-        }
-
-    @Test
-    fun primaryChip_highestPriorityChipRemoved_showsNextPriorityChip() =
-        kosmos.runTest {
-            val callNotificationKey = "call"
-            // WHEN all chips are active
-            screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen(NORMAL_PACKAGE)
-            addOngoingCallState(callNotificationKey, isAppVisible = false)
-            val notifIcon = createStatusBarIconViewOrNull()
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = "notif",
-                    packageName = "notif",
-                    statusBarChipIcon = notifIcon,
-                    promotedContent = PromotedNotificationContentBuilder("notif").build(),
-                )
-            )
-
-            val latest by collectLastValue(underTest.primaryChip)
-
-            // THEN the highest priority screen record is used
-            assertIsScreenRecordChip(latest)
-
-            // WHEN the higher priority screen record is removed
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-
-            // THEN the lower priority media projection is used
-            assertIsShareToAppChip(latest)
-
-            // WHEN the higher priority media projection is removed
-            mediaProjectionState.value = MediaProjectionState.NotProjecting
-
-            // THEN the lower priority call is used
-            assertIsCallChip(latest, callNotificationKey, context)
-
-            // WHEN the higher priority call is removed
-            removeOngoingCallState(key = callNotificationKey)
-
-            // THEN the lower priority notif is used
-            assertIsNotifChip(latest, context, notifIcon, "notif")
-        }
-
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_movesChipsAroundAccordingToPriority() =
-        kosmos.runTest {
-            val callNotificationKey = "call"
-            // Start with just the lowest priority chip shown
-            val notifIcon = createStatusBarIconViewOrNull()
-            activeNotificationListRepository.addNotif(
-                activeNotificationModel(
-                    key = "notif",
-                    packageName = "notif",
-                    statusBarChipIcon = notifIcon,
-                    promotedContent = PromotedNotificationContentBuilder("notif").build(),
-                )
-            )
-            // And everything else hidden
-            removeOngoingCallState(key = callNotificationKey)
-            mediaProjectionState.value = MediaProjectionState.NotProjecting
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-
-            val latest by collectLastValue(underTest.chipsLegacy)
-            val unused by collectLastValue(underTest.chips)
-
-            assertIsNotifChip(latest!!.primary, context, notifIcon, "notif")
-            assertThat(latest!!.secondary)
-                .isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-
-            // WHEN the higher priority call chip is added
-            addOngoingCallState(callNotificationKey, isAppVisible = false)
-
-            // THEN the higher priority call chip is used as primary and notif is demoted to
-            // secondary
-            assertIsCallChip(latest!!.primary, callNotificationKey, context)
-            assertIsNotifChip(latest!!.secondary, context, notifIcon, "notif")
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-
-            // WHEN the higher priority media projection chip is added
-            mediaProjectionState.value =
-                MediaProjectionState.Projecting.SingleTask(
-                    NORMAL_PACKAGE,
-                    hostDeviceName = null,
-                    createTask(taskId = 1),
-                )
-
-            // THEN the higher priority media projection chip is used as primary and call is demoted
-            // to secondary (and notif is dropped altogether)
-            assertIsShareToAppChip(latest!!.primary)
-            assertIsCallChip(latest!!.secondary, callNotificationKey, context)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-
-            // WHEN the higher priority screen record chip is added
-            screenRecordState.value = ScreenRecordModel.Recording
-
-            // THEN the higher priority screen record chip is used
-            assertIsScreenRecordChip(latest!!.primary)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-
-            // WHEN screen record and call is dropped
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-            removeOngoingCallState(key = callNotificationKey)
-
-            // THEN media projection and notif remain
-            assertIsShareToAppChip(latest!!.primary)
-            assertIsNotifChip(latest!!.secondary, context, notifIcon, "notif")
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-
-            // WHEN media projection is dropped
-            mediaProjectionState.value = MediaProjectionState.NotProjecting
-
-            // THEN notif is promoted to primary
-            assertIsNotifChip(latest!!.primary, context, notifIcon, "notif")
-            assertThat(latest!!.secondary)
-                .isInstanceOf(OngoingActivityChipModel.Inactive::class.java)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModel())
-        }
-
-    @EnableChipsModernization
     @Test
     fun chips_movesChipsAroundAccordingToPriority() =
         kosmos.runTest {
             systemClock.setCurrentTimeMillis(10_000)
             val callNotificationKey = "call"
             // Start with just the lowest priority chip active
-            val notif1Icon = createStatusBarIconViewOrNull()
             setNotifs(
                 listOf(
                     activeNotificationModel(
                         key = "notif1",
                         packageName = "notif1",
-                        statusBarChipIcon = notif1Icon,
-                        promotedContent = PromotedNotificationContentBuilder("notif1").build(),
+                        promotedContent = newPromotedNotificationContentBuilder("notif1").build(),
                     )
                 )
             )
@@ -1685,13 +882,11 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             screenRecordState.value = ScreenRecordModel.DoingNothing
 
             val latest by collectLastValue(underTest.chips)
-            val unused by collectLastValue(underTest.chipsLegacy)
 
             assertThat(latest!!.active.size).isEqualTo(1)
-            assertIsNotifChip(latest!!.active[0], context, notif1Icon, "notif1")
+            assertIsNotifChip(latest!!.active[0], context, "notif1")
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(4)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
 
             // WHEN the higher priority call chip is added
             addOngoingCallState(key = callNotificationKey)
@@ -1699,10 +894,9 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             // THEN the higher priority call chip and notif1 are active in that order
             assertThat(latest!!.active.size).isEqualTo(2)
             assertIsCallChip(latest!!.active[0], callNotificationKey, context)
-            assertIsNotifChip(latest!!.active[1], context, notif1Icon, "notif1")
+            assertIsNotifChip(latest!!.active[1], context, "notif1")
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(3)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
 
             // WHEN the higher priority media projection chip is added
             mediaProjectionState.value =
@@ -1716,22 +910,19 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             assertThat(latest!!.active.size).isEqualTo(3)
             assertIsShareToAppChip(latest!!.active[0])
             assertIsCallChip(latest!!.active[1], callNotificationKey, context)
-            assertIsNotifChip(latest!!.active[2], context, notif1Icon, "notif1")
+            assertIsNotifChip(latest!!.active[2], context, "notif1")
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(2)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
 
             // WHEN the screen record chip is added, which replaces media projection
             screenRecordState.value = ScreenRecordModel.Recording
             // AND another notification is added
             systemClock.advanceTime(2_000)
-            val notif2Icon = createStatusBarIconViewOrNull()
             activeNotificationListRepository.addNotif(
                 activeNotificationModel(
                     key = "notif2",
                     packageName = "notif2",
-                    statusBarChipIcon = notif2Icon,
-                    promotedContent = PromotedNotificationContentBuilder("notif2").build(),
+                    promotedContent = newPromotedNotificationContentBuilder("notif2").build(),
                 )
             )
 
@@ -1739,14 +930,13 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             assertThat(latest!!.active.size).isEqualTo(3)
             assertIsScreenRecordChip(latest!!.active[0])
             assertIsCallChip(latest!!.active[1], callNotificationKey, context)
-            assertIsNotifChip(latest!!.active[2], context, notif2Icon, "notif2")
+            assertIsNotifChip(latest!!.active[2], context, "notif2")
 
             // AND notif1 and media projection is demoted in overflow
             assertThat(latest!!.overflow.size).isEqualTo(2)
             assertIsShareToAppChip(latest!!.overflow[0])
-            assertIsNotifChip(latest!!.overflow[1], context, notif1Icon, "notif1")
+            assertIsNotifChip(latest!!.overflow[1], context, "notif1")
             assertThat(latest!!.inactive.size).isEqualTo(1)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
 
             // WHEN screen record and call are dropped
             screenRecordState.value = ScreenRecordModel.DoingNothing
@@ -1755,11 +945,10 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             // THEN media projection, notif2, and notif1 remain
             assertThat(latest!!.active.size).isEqualTo(3)
             assertIsShareToAppChip(latest!!.active[0])
-            assertIsNotifChip(latest!!.active[1], context, notif2Icon, "notif2")
-            assertIsNotifChip(latest!!.active[2], context, notif1Icon, "notif1")
+            assertIsNotifChip(latest!!.active[1], context, "notif2")
+            assertIsNotifChip(latest!!.active[2], context, "notif1")
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(3)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
 
             // WHEN media projection is dropped
             mediaProjectionState.value = MediaProjectionState.NotProjecting
@@ -1769,101 +958,12 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
 
             // THEN only notif1 is active
             assertThat(latest!!.active.size).isEqualTo(1)
-            assertIsNotifChip(latest!!.active[0], context, notif1Icon, "notif1")
+            assertIsNotifChip(latest!!.active[0], context, "notif1")
             assertThat(latest!!.overflow).isEmpty()
             assertThat(latest!!.inactive.size).isEqualTo(4)
-            assertThat(unused).isEqualTo(MultipleOngoingActivityChipsModelLegacy())
         }
 
     /** Regression test for b/347726238. */
-    @Test
-    fun primaryChip_timerDoesNotResetAfterSubscribersRestart() =
-        kosmos.runTest {
-            var latest: OngoingActivityChipModel? = null
-
-            val job1 = underTest.primaryChip.onEach { latest = it }.launchIn(testScope)
-
-            // Start a chip with a timer
-            systemClock.setElapsedRealtime(1234)
-            screenRecordState.value = ScreenRecordModel.Recording
-
-            runCurrent()
-
-            assertThat(
-                    ((latest as OngoingActivityChipModel.Active).content
-                            as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
-                )
-                .isEqualTo(1234)
-
-            // Stop subscribing to the chip flow
-            job1.cancel()
-
-            // Let time pass
-            systemClock.setElapsedRealtime(5678)
-
-            // WHEN we re-subscribe to the chip flow
-            val job2 = underTest.primaryChip.onEach { latest = it }.launchIn(testScope)
-
-            runCurrent()
-
-            // THEN the old start time is still used
-            assertThat(
-                    ((latest as OngoingActivityChipModel.Active).content
-                            as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
-                )
-                .isEqualTo(1234)
-
-            job2.cancel()
-        }
-
-    /** Regression test for b/347726238. */
-    @DisableChipsModernization
-    @Test
-    fun chipsLegacy_timerDoesNotResetAfterSubscribersRestart() =
-        kosmos.runTest {
-            var latest: MultipleOngoingActivityChipsModelLegacy? = null
-
-            val job1 = underTest.chipsLegacy.onEach { latest = it }.launchIn(testScope)
-
-            // Start a chip with a timer
-            systemClock.setElapsedRealtime(1234)
-            screenRecordState.value = ScreenRecordModel.Recording
-
-            runCurrent()
-
-            assertThat(
-                    ((latest!!.primary as OngoingActivityChipModel.Active).content
-                            as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
-                )
-                .isEqualTo(1234)
-
-            // Stop subscribing to the chip flow
-            job1.cancel()
-
-            // Let time pass
-            systemClock.setElapsedRealtime(5678)
-
-            // WHEN we re-subscribe to the chip flow
-            val job2 = underTest.chipsLegacy.onEach { latest = it }.launchIn(testScope)
-
-            runCurrent()
-
-            // THEN the old start time is still used
-            assertThat(
-                    ((latest!!.primary as OngoingActivityChipModel.Active).content
-                            as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
-                )
-                .isEqualTo(1234)
-
-            job2.cancel()
-        }
-
-    /** Regression test for b/347726238. */
-    @EnableChipsModernization
     @Test
     fun chips_timerDoesNotResetAfterSubscribersRestart() =
         kosmos.runTest {
@@ -1877,11 +977,8 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
 
             runCurrent()
 
-            assertThat(
-                    (latest!!.active[0].content as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
-                )
-                .isEqualTo(1234)
+            assertThat((latest!!.active[0].content as OngoingActivityChipModel.Content.Timer).value)
+                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(1234)))
 
             // Stop subscribing to the chip flow
             job1.cancel()
@@ -1895,71 +992,13 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
             runCurrent()
 
             // THEN the old start time is still used
-            assertThat(
-                    (latest!!.active[0].content as OngoingActivityChipModel.Content.Timer)
-                        .startTimeMs
-                )
-                .isEqualTo(1234)
+            assertThat((latest.active[0].content as OngoingActivityChipModel.Content.Timer).value)
+                .isEqualTo(Chronometer.Running(EventTime.ElapsedRealtime(1234)))
 
             job2.cancel()
         }
 
     @Test
-    @Ignore("b/364653005") // We'll need to re-do the animation story when we implement RON chips
-    fun primaryChip_screenRecordStoppedViaDialog_chipHiddenWithoutAnimation() =
-        kosmos.runTest {
-            screenRecordState.value = ScreenRecordModel.Recording
-            mediaProjectionState.value = MediaProjectionState.NotProjecting
-            removeOngoingCallState(key = "call")
-
-            val latest by collectLastValue(underTest.primaryChip)
-
-            assertIsScreenRecordChip(latest)
-
-            // WHEN screen record gets stopped via dialog
-            val dialogStopAction =
-                getStopActionFromDialog(
-                    latest,
-                    chipView,
-                    mockExpandable,
-                    mockSystemUIDialog,
-                    kosmos,
-                )
-            dialogStopAction.onClick(mock<DialogInterface>(), 0)
-
-            // THEN the chip is immediately hidden with no animation
-            assertThat(latest).isEqualTo(OngoingActivityChipModel.Inactive(shouldAnimate = false))
-        }
-
-    @Test
-    fun primaryChip_projectionStoppedViaDialog_chipHiddenWithoutAnimation() =
-        kosmos.runTest {
-            mediaProjectionState.value =
-                MediaProjectionState.Projecting.EntireScreen(NORMAL_PACKAGE)
-            screenRecordState.value = ScreenRecordModel.DoingNothing
-            removeOngoingCallState(key = "call")
-
-            val latest by collectLastValue(underTest.primaryChip)
-
-            assertIsShareToAppChip(latest)
-
-            // WHEN media projection gets stopped via dialog
-            val dialogStopAction =
-                getStopActionFromDialog(
-                    latest,
-                    chipView,
-                    mockExpandable,
-                    mockSystemUIDialog,
-                    kosmos,
-                )
-            dialogStopAction.onClick(mock<DialogInterface>(), 0)
-
-            // THEN the chip is immediately hidden with no animation
-            assertThat(latest).isEqualTo(OngoingActivityChipModel.Inactive(shouldAnimate = false))
-        }
-
-    @Test
-    @EnableChipsModernization
     fun chips_singleRefiner_hidesSpecificChip() =
         kosmos.runTest {
             chipsRefinerSet.add(RemoveChipRefiner(ShareToAppChipViewModel.KEY))
@@ -1988,7 +1027,6 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
         }
 
     @Test
-    @EnableChipsModernization
     fun chips_multipleRefiners_bothApplied() =
         kosmos.runTest {
             chipsRefinerSet.add(RemoveChipRefiner(ShareToAppChipViewModel.KEY))
@@ -2017,12 +1055,63 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
                 .isInstanceOf(OngoingActivityChipModel.ChipIcon.SingleColorIcon::class.java)
             val singleColorIcon = icon as OngoingActivityChipModel.ChipIcon.SingleColorIcon
             val resourceIcon = singleColorIcon.impl as Icon.Resource
-            assertThat(resourceIcon.res).isEqualTo(changeFirstChipIconRefiner.newIconRes)
+            assertThat(resourceIcon.resId).isEqualTo(changeFirstChipIconRefiner.newIconRes)
             assertThat(resourceIcon.contentDescription?.loadContentDescription(context))
                 .isEqualTo(changeFirstChipIconRefiner.newIconDesc)
         }
 
     companion object {
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.allCombinationsOf(
+                    com.android.systemui.Flags.FLAG_NOTIFICATION_CHIP_FROM_COMPACT_CONTENT
+                )
+                .andSceneContainer()
+        }
+
+        private val COMPACT_ICON =
+            Notification.ResolvedCompactIcon(
+                Notification.ResolvedCompactIcon.SOURCE_SMALL_ICON,
+                null,
+            )
+
+        /**
+         * Assuming that the click listener in [latest] opens a dialog, this fetches the action
+         * associated with the positive button, which we assume is the "Stop sharing" action.
+         */
+        fun getStopActionFromDialog(
+            latest: OngoingActivityChipModel?,
+            chipView: View,
+            expandable: Expandable,
+            dialog: SystemUIDialog,
+            kosmos: Kosmos,
+        ): DialogInterface.OnClickListener {
+            // Capture the action that would get invoked when the user clicks "Stop" on the dialog
+            lateinit var dialogStopAction: DialogInterface.OnClickListener
+            Mockito.doAnswer {
+                    val delegate = it.arguments[0] as SystemUIDialog.Delegate
+                    delegate.beforeCreate(dialog, /* savedInstanceState= */ null)
+
+                    val stopActionCaptor = argumentCaptor<DialogInterface.OnClickListener>()
+                    verify(dialog).setPositiveButton(any(), stopActionCaptor.capture())
+                    dialogStopAction = stopActionCaptor.firstValue
+
+                    return@doAnswer dialog
+                }
+                .whenever(kosmos.mockSystemUIDialogFactory)
+                .create(any<SystemUIDialog.Delegate>(), any<Context>())
+            whenever(kosmos.packageManager.getApplicationInfo(eq(NORMAL_PACKAGE), any<Int>()))
+                .thenThrow(PackageManager.NameNotFoundException())
+
+            val clickBehavior = (latest as OngoingActivityChipModel.Active).clickBehavior
+            (clickBehavior as OngoingActivityChipModel.ClickBehavior.ExpandAction).onClick(
+                expandable
+            )
+
+            return dialogStopAction
+        }
+
         class RemoveChipRefiner(private val keyToRemove: String) : OngoingActivityChipsRefiner {
             override fun transform(
                 input: MultipleOngoingActivityChipsModel
@@ -2073,11 +1162,86 @@ class OngoingActivityChipsWithNotifsViewModelTest : SysuiTestCase() {
                 return input
             }
         }
+
+        fun assertIsCallChip(
+            latest: OngoingActivityChipModel?,
+            notificationKey: String,
+            context: Context,
+        ) {
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            assertThat((latest as OngoingActivityChipModel.Active).key)
+                .isEqualTo("${CallChipViewModel.KEY_PREFIX}$notificationKey")
+
+            assertNotificationIcon(latest, notificationKey)
+        }
+
+        fun assertIsScreenRecordChip(latest: OngoingActivityChipModel?) {
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            assertThat((latest as OngoingActivityChipModel.Active).key)
+                .isEqualTo(ScreenRecordChipViewModel.KEY)
+            val icon =
+                ((latest.icon) as OngoingActivityChipModel.ChipIcon.SingleColorIcon).impl
+                    as Icon.Resource
+            assertThat(icon.resId).isEqualTo(R.drawable.ic_screenrecord)
+        }
+
+        private fun assertIsShareToAppChip(latest: OngoingActivityChipModel?) {
+            assertThat(latest).isInstanceOf(OngoingActivityChipModel.Active::class.java)
+            assertThat((latest as OngoingActivityChipModel.Active).key)
+                .isEqualTo(ShareToAppChipViewModel.KEY)
+            val icon =
+                ((latest.icon) as OngoingActivityChipModel.ChipIcon.SingleColorIcon).impl
+                    as Icon.Resource
+            assertThat(icon.resId).isEqualTo(R.drawable.ic_present_to_all)
+        }
+
+        private fun assertNotificationIcon(
+            latest: OngoingActivityChipModel?,
+            notificationKey: String,
+        ) {
+            val active = latest as OngoingActivityChipModel.Active
+            val notificationIcon =
+                active.icon as OngoingActivityChipModel.ChipIcon.StatusBarNotificationIcon
+            assertThat(notificationIcon.notificationKey).isEqualTo(notificationKey)
+        }
+    }
+
+    private fun addPromotedNotif(key: String) {
+        activeNotificationListRepository.addNotif(
+            activeNotificationModel(
+                key = key,
+                packageName = "fake.package.$key",
+                statusBarChipIcon = null,
+                promotedContent = newPromotedNotificationContentBuilder(key).build(),
+            )
+        )
+    }
+
+    private fun newPromotedNotificationContentBuilder(
+        key: String
+    ): PromotedNotificationContentBuilder {
+        val builder = PromotedNotificationContentBuilder(key)
+        if (NotificationChipFromCompactContent.isEnabled) {
+            builder.applyToShared {
+                // If NOTIFICATION_CHIP_FROM_COMPACT_CONTENT is active, then
+                // PromotedNotificationContentModel must have SOME compactContent, otherwise
+                // toPrunedModel() will throw. We provide a default here. Tests that want to check
+                // chip icon/text should set an explicit one.
+                this.compactContent =
+                    Notification.ResolvedBasicCompactContent(
+                        COMPACT_ICON,
+                        null,
+                        Notification.SEMANTIC_STYLE_UNSPECIFIED,
+                    )
+            }
+        }
+
+        return builder
     }
 
     private fun setNotifs(notifs: List<ActiveNotificationModel>) {
         activeNotificationListRepository.activeNotifications.value =
-            ActiveNotificationsStore.Builder()
+            ActiveNotificationsStoreImpl.Builder()
                 .apply { notifs.forEach { addIndividualNotif(it) } }
                 .build()
     }

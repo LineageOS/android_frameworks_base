@@ -30,7 +30,7 @@ abstract class SplitScreenBase(flicker: FlickerTest) : BaseBenchmarkTest(flicker
 
     protected open val defaultSetup: FlickerBuilder.() -> Unit = {
         setup {
-            tapl.setEnableRotation(true)
+            tapl.launcherProcessInfo.setEnableRotation(true)
             setRotation(flicker.scenario.startRotation)
             tapl.setExpectedRotation(flicker.scenario.startRotation.value)
         }

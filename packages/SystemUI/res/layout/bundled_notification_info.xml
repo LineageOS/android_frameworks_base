@@ -25,7 +25,7 @@
     android:clipChildren="false"
     android:clipToPadding="true"
     android:orientation="vertical"
-    android:paddingStart="@*android:dimen/notification_2025_margin">
+    android:paddingStart="@*android:dimen/notification_margin">
 
     <!-- Package Info -->
     <LinearLayout
@@ -36,18 +36,18 @@
         android:clipToPadding="true">
         <ImageView
             android:id="@+id/pkg_icon"
-            android:layout_width="@*android:dimen/notification_2025_icon_circle_size"
-            android:layout_height="@*android:dimen/notification_2025_icon_circle_size"
-            android:layout_marginTop="@*android:dimen/notification_2025_margin"
-            android:layout_marginEnd="@*android:dimen/notification_2025_margin" />
+            android:layout_width="@*android:dimen/notification_icon_circle_size"
+            android:layout_height="@*android:dimen/notification_icon_circle_size"
+            android:layout_marginTop="@*android:dimen/notification_margin"
+            android:layout_marginEnd="@*android:dimen/notification_margin" />
         <LinearLayout
             android:id="@+id/names"
             android:layout_weight="1"
             android:layout_width="0dp"
             android:orientation="vertical"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@*android:dimen/notification_2025_margin"
-            android:minHeight="@*android:dimen/notification_2025_icon_circle_size">
+            android:layout_marginTop="@*android:dimen/notification_margin"
+            android:minHeight="@*android:dimen/notification_icon_circle_size">
             <TextView
                 android:id="@+id/channel_name"
                 android:layout_width="match_parent"
@@ -78,6 +78,15 @@
                 android:textDirection="locale"
                 android:text="@string/notification_delegate_header"
                 android:maxLines="1" />
+            <TextView
+                android:id="@+id/summarized_by"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                style="@style/TextAppearance.NotificationImportanceHeader"
+                android:ellipsize="end"
+                android:textDirection="locale"
+                android:visibility="gone"
+                android:maxLines="1" />
 
         </LinearLayout>
 
@@ -90,8 +99,8 @@
             android:background="@drawable/ripple_drawable"
             android:contentDescription="@string/notification_guts_bundle_feedback"
             android:src="@*android:drawable/ic_feedback"
-            android:padding="@*android:dimen/notification_2025_margin"
-            android:tint="@androidprv:color/materialColorPrimary"/>
+            android:padding="@*android:dimen/notification_margin"
+            android:tint="@color/materialColorPrimary"/>
 
         <!-- Optional link to app. Only appears if the channel is not disabled and the app
         asked for it -->
@@ -103,8 +112,8 @@
             android:background="@drawable/ripple_drawable"
             android:contentDescription="@string/notification_app_settings"
             android:src="@drawable/ic_info"
-            android:padding="@*android:dimen/notification_2025_margin"
-            android:tint="@androidprv:color/materialColorPrimary"/>
+            android:padding="@*android:dimen/notification_margin"
+            android:tint="@color/materialColorPrimary"/>
 
         <!-- System notification settings -->
         <ImageButton
@@ -114,8 +123,8 @@
             android:contentDescription="@string/notification_more_settings"
             android:background="@drawable/ripple_drawable"
             android:src="@drawable/ic_settings"
-            android:padding="@*android:dimen/notification_2025_margin"
-            android:tint="@androidprv:color/materialColorPrimary" />
+            android:padding="@*android:dimen/notification_margin"
+            android:tint="@color/materialColorPrimary" />
 
     </LinearLayout>
 
@@ -123,9 +132,9 @@
         android:id="@+id/inline_controls"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="@*android:dimen/notification_2025_margin"
-        android:layout_marginTop="@*android:dimen/notification_2025_margin"
-        android:layout_marginBottom="@*android:dimen/notification_2025_margin"
+        android:layout_marginEnd="@*android:dimen/notification_margin"
+        android:layout_marginTop="@*android:dimen/notification_margin"
+        android:layout_marginBottom="@*android:dimen/notification_margin"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:orientation="vertical">
@@ -134,9 +143,9 @@
             android:id="@+id/classification_toggle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingVertical="@dimen/notification_2025_importance_button_padding_vertical"
-            android:paddingHorizontal="@dimen/notification_2025_importance_button_padding_horizontal"
-            android:background="@drawable/notification_2025_guts_feature_toggle_bg"
+            android:paddingVertical="@dimen/notification_importance_button_padding_vertical"
+            android:paddingHorizontal="@dimen/notification_importance_button_padding_horizontal"
+            android:background="@drawable/notification_guts_feature_toggle_bg"
             android:orientation="horizontal">
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -154,7 +163,7 @@
                         android:focusable="false"
                         android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
                         android:textSize="16sp"
-                        android:textColor="@androidprv:color/materialColorOnSecondaryContainer"
+                        android:textColor="@color/materialColorOnSecondaryContainer"
                         android:lineSpacingExtra="4sp"
                         android:ellipsize="end"
                         android:text="@string/notification_guts_single_bundle_notif_title"/>
@@ -167,7 +176,7 @@
                         android:maxLines="1"
                         android:fontFamily="@*android:string/config_headlineFontFamilyMedium"
                         android:textSize="14sp"
-                        android:textColor="@androidprv:color/materialColorOnSecondaryContainer"
+                        android:textColor="@color/materialColorOnSecondaryContainer"
                         android:ellipsize="end"
                         android:lineSpacingExtra="4sp" />
                 </LinearLayout>
@@ -188,10 +197,9 @@
             android:id="@+id/bottom_buttons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="60dp"
-            android:gravity="center_vertical"
-            android:paddingStart="4dp"
-            android:paddingEnd="4dp"
+            android:layout_marginTop="@*android:dimen/notification_margin"
+            android:minHeight="@dimen/notification_guts_button_size"
+            android:layout_gravity="center_vertical"
             android:theme="@style/Theme.SystemUI.Dialog"
             >
             <Button
@@ -201,21 +209,36 @@
                 android:layout_height="wrap_content"
                 android:layout_alignParentStart="true"
                 android:gravity="center"
-                android:minWidth="@dimen/notification_importance_toggle_size"
-                android:minHeight="@dimen/notification_importance_toggle_size"
+                android:minWidth="@dimen/notification_min_tap_target_size"
+                android:minHeight="@dimen/notification_min_tap_target_size"
                 android:maxWidth="200dp"
-                style="@style/Widget.Dialog.Button.BorderButton"/>
+                android:layout_marginEnd="8dp"
+                style="@style/Widget.Dialog.Button.BorderButton"
+                />
+            <Button
+                android:id="@+id/turn_off_notifications"
+                android:text="@string/inline_turn_off_notifications"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_toEndOf="@id/inline_dismiss"
+                android:gravity="center"
+                android:minWidth="@dimen/notification_min_tap_target_size"
+                android:minHeight="@dimen/notification_min_tap_target_size"
+                android:maxWidth="200dp"
+                style="@style/Widget.Dialog.Button.BorderButton"
+                />
             <Button
                 android:id="@+id/done"
-                android:text="@string/inline_ok_button"
+                android:text="@string/inline_done_button"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_alignParentEnd="true"
                 android:gravity="center"
-                android:minWidth="@dimen/notification_importance_toggle_size"
-                android:minHeight="@dimen/notification_importance_toggle_size"
+                android:minWidth="@dimen/notification_min_tap_target_size"
+                android:minHeight="@dimen/notification_min_tap_target_size"
                 android:maxWidth="125dp"
-                style="@style/Widget.Dialog.Button"/>
+                style="@style/Widget.Dialog.Button"
+                />
         </RelativeLayout>
     </LinearLayout>
 </com.android.systemui.statusbar.notification.row.BundledNotificationInfo>

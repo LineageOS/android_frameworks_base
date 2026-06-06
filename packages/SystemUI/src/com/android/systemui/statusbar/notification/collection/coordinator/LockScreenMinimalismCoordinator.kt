@@ -23,6 +23,10 @@ import com.android.app.tracing.coroutines.launchTraced as launch
 import com.android.systemui.Dumpable
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.util.asIndenting
+import com.android.systemui.dump.util.printCollection
+import com.android.systemui.notifications.stack.shared.BUCKET_TOP_ONGOING
+import com.android.systemui.notifications.stack.shared.BUCKET_TOP_UNSEEN
 import com.android.systemui.plugins.statusbar.StatusBarStateController
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.statusbar.StatusBarState
@@ -32,17 +36,13 @@ import com.android.systemui.statusbar.notification.collection.ListEntry
 import com.android.systemui.statusbar.notification.collection.NotifPipeline
 import com.android.systemui.statusbar.notification.collection.NotificationEntry
 import com.android.systemui.statusbar.notification.collection.PipelineEntry
+import com.android.systemui.statusbar.notification.collection.coordinator.OngoingNotifsCoordinator.Companion.isRichOngoing
 import com.android.systemui.statusbar.notification.collection.coordinator.dagger.CoordinatorScope
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifPromoter
 import com.android.systemui.statusbar.notification.collection.listbuilder.pluggable.NotifSectioner
 import com.android.systemui.statusbar.notification.collection.notifcollection.NotifCollectionListener
 import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
 import com.android.systemui.statusbar.notification.domain.interactor.SeenNotificationsInteractor
-import com.android.systemui.statusbar.notification.shared.NotificationMinimalism
-import com.android.systemui.statusbar.notification.stack.BUCKET_TOP_ONGOING
-import com.android.systemui.statusbar.notification.stack.BUCKET_TOP_UNSEEN
-import com.android.systemui.util.asIndenting
-import com.android.systemui.util.printCollection
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
@@ -78,9 +78,6 @@ constructor(
     private var minimalismEnabled = false
 
     override fun attach(pipeline: NotifPipeline) {
-        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) {
-            return
-        }
         pipeline.addPromoter(unseenNotifPromoter)
         pipeline.addOnBeforeTransformGroupsListener(::pickOutTopUnseenNotifs)
         pipeline.addCollectionListener(collectionListener)
@@ -175,7 +172,6 @@ constructor(
         }
 
     private fun pickOutTopUnseenNotifs(list: List<PipelineEntry>) {
-        if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) return
         if (!minimalismEnabled) return
         // Only ever elevate a top unseen notification on keyguard, not even locked shade
         if (statusBarStateController.state != StatusBarState.KEYGUARD) {
@@ -197,13 +193,11 @@ constructor(
                 }
                 .filter { it.importance >= NotificationManager.IMPORTANCE_DEFAULT }
         seenNotificationsInteractor.setTopOngoingNotification(
-            nonSummaryEntries
-                .filter { ColorizedFgsCoordinator.isRichOngoing(it) }
-                .minByOrNull { it.ranking.rank }
+            nonSummaryEntries.filter { it.isRichOngoing() }.minByOrNull { it.ranking.rank }
         )
         seenNotificationsInteractor.setTopUnseenNotification(
             nonSummaryEntries
-                .filter { !ColorizedFgsCoordinator.isRichOngoing(it) && it in unseenNotifications }
+                .filter { !it.isRichOngoing() && it in unseenNotifications }
                 .minByOrNull { it.ranking.rank }
         )
     }
@@ -213,7 +207,6 @@ constructor(
         object : NotifPromoter(TAG) {
             override fun shouldPromoteToTopLevel(child: NotificationEntry): Boolean =
                 when {
-                    NotificationMinimalism.isUnexpectedlyInLegacyMode() -> false
                     !minimalismEnabled -> false
                     seenNotificationsInteractor.isTopOngoingNotification(child) -> true
                     else -> false
@@ -223,7 +216,6 @@ constructor(
     val topOngoingSectioner =
         object : NotifSectioner("TopOngoing", BUCKET_TOP_ONGOING) {
             override fun isInSection(entry: PipelineEntry): Boolean {
-                if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) return false
                 if (!minimalismEnabled) return false
                 if (BundleUtil.isClassified(entry)) return false
                 return entry.anyEntry { notificationEntry ->
@@ -235,7 +227,6 @@ constructor(
     val topUnseenSectioner =
         object : NotifSectioner("TopUnseen", BUCKET_TOP_UNSEEN) {
             override fun isInSection(entry: PipelineEntry): Boolean {
-                if (NotificationMinimalism.isUnexpectedlyInLegacyMode()) return false
                 if (!minimalismEnabled) return false
                 if (BundleUtil.isClassified(entry)) return false
                 return entry.anyEntry { notificationEntry ->

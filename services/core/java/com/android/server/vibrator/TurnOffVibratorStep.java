@@ -17,7 +17,6 @@
 package com.android.server.vibrator;
 
 import android.annotation.NonNull;
-import android.os.SystemClock;
 import android.os.Trace;
 
 import java.util.Arrays;
@@ -37,7 +36,7 @@ final class TurnOffVibratorStep extends AbstractVibratorStep {
 
     TurnOffVibratorStep(VibrationStepConductor conductor, long startTime,
             HalVibrator vibrator, boolean isCleanUp) {
-        super(conductor, startTime, vibrator, startTime);
+        super(conductor, startTime, /* intendedStartTime= */ 0, vibrator, startTime);
         mIsCleanUp = isCleanUp;
     }
 
@@ -49,7 +48,7 @@ final class TurnOffVibratorStep extends AbstractVibratorStep {
     @NonNull
     @Override
     public List<Step> cancel() {
-        return Arrays.asList(new TurnOffVibratorStep(conductor, SystemClock.uptimeMillis(),
+        return Arrays.asList(new TurnOffVibratorStep(conductor, conductor.clock.uptimeMillis(),
                 vibrator, /* isCleanUp= */ true));
     }
 

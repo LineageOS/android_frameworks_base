@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -112,7 +113,7 @@ public final class Checksum implements Parcelable {
      */
     public static final int TYPE_PARTIAL_MERKLE_ROOT_1M_SHA512 = 0x00000040;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = {"TYPE_"}, value = {
             TYPE_WHOLE_MERKLE_ROOT_4K_SHA256,
             TYPE_WHOLE_MD5,
@@ -125,7 +126,7 @@ public final class Checksum implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface Type {}
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = {"TYPE_"}, value = {
             TYPE_WHOLE_MERKLE_ROOT_4K_SHA256,
             TYPE_WHOLE_MD5,
@@ -141,14 +142,14 @@ public final class Checksum implements Parcelable {
     /**
      * Max size of checksum in bytes.
      * sizeof(SHA512) == 64 bytes
-     * @hide
      */
+    @Hide
     public static final int MAX_CHECKSUM_SIZE_BYTES = 64;
 
     /**
      * Serialize checksum to the stream in binary format.
-     * @hide
      */
+    @Hide
     public static void writeToStream(@NonNull DataOutputStream dos, @NonNull Checksum checksum)
             throws IOException {
         dos.writeInt(checksum.getType());
@@ -161,8 +162,8 @@ public final class Checksum implements Parcelable {
     /**
      * Deserialize checksum previously stored in
      * {@link #writeToStream(DataOutputStream, Checksum)}.
-     * @hide
      */
+    @Hide
     public static @NonNull Checksum readFromStream(@NonNull DataInputStream dis)
             throws IOException {
         final int type = dis.readInt();
@@ -248,7 +249,7 @@ public final class Checksum implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ Checksum(@NonNull Parcel in) {

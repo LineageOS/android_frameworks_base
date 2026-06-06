@@ -38,7 +38,6 @@ import java.util.Objects;
  * {@link DelegateConnectionStateCallback} for more information about how this class is used to
  * convey the state of IMS feature tags that were requested by {@link DelegateRequest} but are not
  * currently available.
- * @hide
  */
 @SystemApi
 public final class FeatureTagState implements Parcelable {

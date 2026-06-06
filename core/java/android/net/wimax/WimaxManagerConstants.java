@@ -1,8 +1,8 @@
 package android.net.wimax;
+import android.annotation.Hide;
 
-/**
- * {@hide}
- */
+
+@Hide
 public class WimaxManagerConstants
 {
 

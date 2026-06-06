@@ -27,7 +27,7 @@ import javax.inject.Inject
 @SysUISingleton
 class MediaCarouselControllerLogger
 @Inject
-constructor(@MediaCarouselControllerLog private val buffer: LogBuffer) {
+constructor(@param:MediaCarouselControllerLog private val buffer: LogBuffer) {
     /**
      * Log that there might be a potential memory leak for the [MediaControlPanel] and/or
      * [MediaViewController] related to [key].
@@ -107,6 +107,18 @@ constructor(@MediaCarouselControllerLog private val buffer: LogBuffer) {
                 long1 = location.toLong()
             },
             { "media carousel($str1), width: $int1 height: $int2, location:$long1" },
+        )
+    }
+
+    fun logCardVisibilityChanged(carouselVisible: Boolean, visibleMediaIndex: Int) {
+        buffer.log(
+            TAG,
+            LogLevel.DEBUG,
+            {
+                bool1 = carouselVisible
+                int1 = visibleMediaIndex
+            },
+            { "card visibility changed, isVisible: $bool1, index: $int1" },
         )
     }
 }

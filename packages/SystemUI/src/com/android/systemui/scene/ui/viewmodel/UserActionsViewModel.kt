@@ -19,7 +19,6 @@ package com.android.systemui.scene.ui.viewmodel
 import com.android.compose.animation.scene.UserAction
 import com.android.compose.animation.scene.UserActionResult
 import com.android.systemui.lifecycle.ExclusiveActivatable
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,13 +39,27 @@ abstract class UserActionsViewModel : ExclusiveActivatable() {
      */
     val actions: StateFlow<Map<UserAction, UserActionResult>> = _actions.asStateFlow()
 
-    final override suspend fun onActivated(): Nothing {
-        try {
-            hydrateActions { state -> _actions.value = state }
-            awaitCancellation()
-        } finally {
-            _actions.value = emptyMap()
+    /**
+     * Indicates whether this scene's userActions have been initialized.
+     *
+     * This is a workaround to ensure that scenes are composed *after* their userActions have been
+     * populated before composition is potentially paused due to SceneWindowRootView invisibility.
+     *
+     * TODO(b/505426111): Remove this when userActions are ready on first frame.
+     */
+    private val _actionsInitialized = MutableStateFlow(false)
+    val actionsInitialized: StateFlow<Boolean> = _actionsInitialized.asStateFlow()
+
+    final override suspend fun onActivated() {
+        hydrateActions { state ->
+            _actions.value = state
+            _actionsInitialized.value = true
         }
+    }
+
+    override suspend fun onDeactivated() {
+        _actionsInitialized.value = false
+        _actions.value = emptyMap()
     }
 
     /**
@@ -61,6 +74,6 @@ abstract class UserActionsViewModel : ExclusiveActivatable() {
      * when this happens.
      */
     protected abstract suspend fun hydrateActions(
-        setActions: (Map<UserAction, UserActionResult>) -> Unit,
+        setActions: (Map<UserAction, UserActionResult>) -> Unit
     )
 }

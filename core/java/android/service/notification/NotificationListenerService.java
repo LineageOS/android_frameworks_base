@@ -16,8 +16,12 @@
 
 package android.service.notification;
 
+import static android.app.Flags.refactorModesCode;
+import static android.app.NotificationManager.zenModeToInterruptionFilter;
+
 import android.annotation.CurrentTimeMillisLong;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.MainThread;
 import android.annotation.NonNull;
@@ -31,8 +35,10 @@ import android.app.Notification.Builder;
 import android.app.NotificationChannel;
 import android.app.NotificationChannelGroup;
 import android.app.NotificationManager;
+import android.app.NotificationRule;
 import android.app.Person;
 import android.app.Service;
+import android.app.modes.IContextualModeManager;
 import android.companion.CompanionDeviceManager;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.content.ComponentName;
@@ -121,7 +127,7 @@ public abstract class NotificationListenerService extends Service {
      * integer notification types or "ongoing", "conversations", "alerting", or "silent"
      * that should be provided to this listener. See
      * {@link #FLAG_FILTER_TYPE_ONGOING},
-     * {@link #FLAG_FILTER_TYPE_CONVERSATIONS}, {@link #FLAG_FILTER_TYPE_ALERTING),
+     * {@link #FLAG_FILTER_TYPE_CONVERSATIONS}, {@link #FLAG_FILTER_TYPE_ALERTING},
      * and {@link #FLAG_FILTER_TYPE_SILENT}.
      * <p>This value will only be read if the app has not previously specified a default type list,
      * and if the user has not overridden the allowed types.</p>
@@ -136,7 +142,7 @@ public abstract class NotificationListenerService extends Service {
      * The name of the {@code meta-data} tag containing a comma separated list of default
      * integer notification types that this listener never wants to receive. See
      * {@link #FLAG_FILTER_TYPE_ONGOING},
-     * {@link #FLAG_FILTER_TYPE_CONVERSATIONS}, {@link #FLAG_FILTER_TYPE_ALERTING),
+     * {@link #FLAG_FILTER_TYPE_CONVERSATIONS}, {@link #FLAG_FILTER_TYPE_ALERTING},
      * and {@link #FLAG_FILTER_TYPE_SILENT}.
      * <p>Types provided in this list will appear as 'off' and 'disabled' in the user interface,
      * so users don't enable a type that the listener will never bridge to their paired devices.</p>
@@ -187,7 +193,7 @@ public abstract class NotificationListenerService extends Service {
      * the value is unavailable for any reason.  For example, before the notification listener
      * is connected.
      *
-     * {@see #onListenerConnected()}
+     * @see #onListenerConnected()
      */
     public static final int INTERRUPTION_FILTER_UNKNOWN
             = NotificationManager.INTERRUPTION_FILTER_UNKNOWN;
@@ -282,18 +288,16 @@ public abstract class NotificationListenerService extends Service {
      * will be restored via NotificationListeners#notifyPostedLocked()
      */
     public static final int REASON_LOCKDOWN = 23;
-    @FlaggedApi(Flags.FLAG_NM_CLASSIFICATION_NLS)
     /**
      * Notification was canceled because it was in a bundle
      * (e.g. @link android.app.NotificationChannel#PROMOTIONS_ID) that was dismissed.
      */
+    @FlaggedApi(Flags.FLAG_NM_CLASSIFICATION_NLS)
     public static final int REASON_BUNDLE_DISMISSED = 24;
     // If adding a new notification cancellation reason, you must also add handling for it in
     // NotificationCancelledEvent.fromCancelReason.
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(prefix = "REASON_", value = {
             REASON_CLICK,
             REASON_CANCEL,
@@ -323,9 +327,7 @@ public abstract class NotificationListenerService extends Service {
     @Retention(RetentionPolicy.SOURCE)
     public @interface NotificationCancelReason{};
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_FILTER_TYPE_" }, value = {
             FLAG_FILTER_TYPE_CONVERSATIONS,
             FLAG_FILTER_TYPE_ALERTING,
@@ -355,8 +357,6 @@ public abstract class NotificationListenerService extends Service {
 
     /**
      * The full trim of the StatusBarNotification including all its features.
-     *
-     * @hide
      * @removed
      */
     @SystemApi
@@ -376,15 +376,13 @@ public abstract class NotificationListenerService extends Service {
      *     <li>{@link Notification#EXTRA_PICTURE extras[EXTRA_PICTURE]}</li>
      *     <li>{@link Notification#EXTRA_BIG_TEXT extras[EXTRA_BIG_TEXT]}</li>
      * </ol>
-     *
-     * @hide
      * @removed
      */
     @SystemApi
     public static final int TRIM_LIGHT = 1;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "NOTIFICATION_CHANNEL_OR_GROUP_" }, value = {
             NOTIFICATION_CHANNEL_OR_GROUP_ADDED,
             NOTIFICATION_CHANNEL_OR_GROUP_UPDATED,
@@ -431,10 +429,13 @@ public abstract class NotificationListenerService extends Service {
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     private Handler mHandler;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     protected NotificationListenerWrapper mWrapper = null;
     private boolean isConnected = false;
+
+    @Nullable private volatile IContextualModeManager mModesService;
+    private final Object mModesServiceLock = new Object();
 
     @GuardedBy("mLock")
     private RankingMap mRankingMap;
@@ -442,23 +443,21 @@ public abstract class NotificationListenerService extends Service {
     @GuardedBy("mLock")
     private IDispatchCompletionListener mCompletionListener;
 
-    /**
-     * @hide
-     */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     protected INotificationManager mNoMan;
 
     /**
      * Only valid after a successful call to (@link registerAsService}.
-     * @hide
      */
+    @Hide
     protected int mCurrentUser;
 
     /**
      * This context is required for system services since NotificationListenerService isn't
      * started as a real Service and hence no context is available..
-     * @hide
      */
+    @Hide
     protected Context mSystemContext;
 
     /**
@@ -476,8 +475,8 @@ public abstract class NotificationListenerService extends Service {
 
     /**
      * Returns the handler for tests.
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     @Nullable
     public final Handler getHandler() {
@@ -577,8 +576,6 @@ public abstract class NotificationListenerService extends Service {
     /**
      * NotificationStats are not populated for notification listeners, so fall back to
      * {@link #onNotificationRemoved(StatusBarNotification, RankingMap, int)}.
-     *
-     * @hide
      */
     @MainThread
     @SystemApi
@@ -691,7 +688,20 @@ public abstract class NotificationListenerService extends Service {
         // optional
     }
 
-    /** @hide */
+    private IContextualModeManager getModesService() {
+        if (mModesService != null) {
+            return mModesService;
+        }
+        synchronized (mModesServiceLock) {
+            if (mModesService == null) {
+                IBinder service = ServiceManager.getService(Context.CONTEXTUAL_MODE_SERVICE);
+                mModesService = IContextualModeManager.Stub.asInterface(service);
+            }
+            return mModesService;
+        }
+    }
+
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     protected final INotificationManager getNotificationInterface() {
         if (mNoMan == null) {
@@ -782,7 +792,7 @@ public abstract class NotificationListenerService extends Service {
      * <p>The service should wait for the {@link #onListenerConnected()} event
      * before performing this operation.
      *
-     * {@see #cancelNotification(String, String, int)}
+     * @see #cancelNotification(String, String, int)
      */
     public final void cancelAllNotifications() {
         cancelNotifications(null /*all*/);
@@ -799,7 +809,7 @@ public abstract class NotificationListenerService extends Service {
      *
      * @param keys Notifications to dismiss, or {@code null} to dismiss all.
      *
-     * {@see #cancelNotification(String, String, int)}
+     * @see #cancelNotification(String, String, int)
      */
     public final void cancelNotifications(String[] keys) {
         if (!isBound()) return;
@@ -823,7 +833,6 @@ public abstract class NotificationListenerService extends Service {
      * @param key The key of the notification to snooze
      * @param snoozeCriterionId The{@link SnoozeCriterion#getId()} of a context to snooze the
      *                          notification until.
-     * @hide
      * @removed
      */
     @SystemApi
@@ -935,6 +944,32 @@ public abstract class NotificationListenerService extends Service {
     }
 
     /**
+     * Deletes a conversation notification channel for a given package and user.
+     *
+     * <p>This method will throw a security exception if you don't have access to notifications
+     * for the given user.</p>
+     * <p>The caller must have {@link CompanionDeviceManager#getAssociations() an associated
+     * device} or be the notification assistant in order to use this method.
+     *
+     * @param pkg The package the channel belongs to.
+     * @param user The user the channel belongs to.
+     * @param channelId The ID of the conversation channel to be deleted.
+     */
+        @FlaggedApi(Flags.FLAG_NOTIFICATION_CONVERSATION_CHANNEL_DELETION)
+    public final void deleteConversationNotificationChannel(
+            @NonNull String pkg, @NonNull UserHandle user, @NonNull String channelId) {
+        if (!isBound()) return;
+        try {
+            getNotificationInterface()
+                    .deleteConversationNotificationChannelFromPrivilegedListener(
+                            mWrapper, pkg, user, channelId);
+        } catch (RemoteException e) {
+            Log.v(TAG, "Unable to contact notification manager", e);
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Updates a notification channel for a given package for a given user. This should only be used
      * to reflect changes a user has made to the channel via the listener's user interface.
      *
@@ -1018,8 +1053,6 @@ public abstract class NotificationListenerService extends Service {
      *
      * <p>The service should wait for the {@link #onListenerConnected()} event
      * before performing this operation.
-     *
-     * @hide
      * @removed
      *
      * @param trim trim of the notifications to be passed via {@link #onNotificationPosted}.
@@ -1072,8 +1105,6 @@ public abstract class NotificationListenerService extends Service {
     /**
      * Request the list of outstanding notifications (that is, those that are visible to the
      * current user). Useful when you don't know what's already been posted.
-     *
-     * @hide
      * @removed
      *
      * @param trim trim of the notifications to be returned. See <code>TRIM_*</code> constants.
@@ -1106,8 +1137,6 @@ public abstract class NotificationListenerService extends Service {
      * Request one or more notifications by key. Useful if you have been keeping track of
      * notifications but didn't want to retain the bits, and now need to go back and extract
      * more data out of those notifications.
-     *
-     * @hide
      * @removed
      *
      * @param keys the keys of the notifications to request
@@ -1208,11 +1237,21 @@ public abstract class NotificationListenerService extends Service {
      */
     public final int getCurrentInterruptionFilter() {
         if (!isBound()) return INTERRUPTION_FILTER_UNKNOWN;
-        try {
-            return getNotificationInterface().getInterruptionFilterFromListener(mWrapper);
-        } catch (android.os.RemoteException ex) {
-            Log.v(TAG, "Unable to contact notification manager", ex);
-            return INTERRUPTION_FILTER_UNKNOWN;
+        if (refactorModesCode()) {
+            try {
+                return getContext().getSystemService(NotificationManager.class)
+                        .getCurrentInterruptionFilter();
+            } catch (Exception e) {
+                Log.v(TAG, "Unable to contact system server", e);
+                return INTERRUPTION_FILTER_UNKNOWN;
+            }
+        } else {
+            try {
+                return getNotificationInterface().getInterruptionFilterFromListener(mWrapper);
+            } catch (android.os.RemoteException ex) {
+                Log.v(TAG, "Unable to contact notification manager", ex);
+                return INTERRUPTION_FILTER_UNKNOWN;
+            }
         }
     }
 
@@ -1276,8 +1315,13 @@ public abstract class NotificationListenerService extends Service {
     public final void requestInterruptionFilter(int interruptionFilter) {
         if (!isBound()) return;
         try {
-            getNotificationInterface()
-                    .requestInterruptionFilterFromListener(mWrapper, interruptionFilter);
+            if (refactorModesCode()) {
+                getModesService()
+                        .requestInterruptionFilterFromListener(mWrapper, interruptionFilter);
+            } else {
+                getNotificationInterface().requestInterruptionFilterFromListener(
+                        mWrapper, interruptionFilter);
+            }
         } catch (android.os.RemoteException ex) {
             Log.v(TAG, "Unable to contact notification manager", ex);
         }
@@ -1322,7 +1366,7 @@ public abstract class NotificationListenerService extends Service {
         return mWrapper;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     protected boolean isBound() {
         if (mWrapper == null) {
@@ -1351,7 +1395,6 @@ public abstract class NotificationListenerService extends Service {
      *    launched as a real Service when using this method, a context has to be passed in.
      * @param componentName the component that will consume the notification information
      * @param currentUser the user to use as the stream filter
-     * @hide
      * @removed
      */
     @SystemApi
@@ -1372,7 +1415,6 @@ public abstract class NotificationListenerService extends Service {
      *
      * <p>This method will fail for listeners that were not registered
      * with (@link registerAsService).
-     * @hide
      * @removed
      */
     @SystemApi
@@ -1439,8 +1481,8 @@ public abstract class NotificationListenerService extends Service {
 
     /**
      * Convert new-style Icons to legacy representations for pre-M clients.
-     * @hide
      */
+    @Hide
     public final void createLegacyIconExtras(Notification n) {
         if (getContext().getApplicationInfo().targetSdkVersion < Build.VERSION_CODES.M) {
             Icon smallIcon = n.getSmallIcon();
@@ -1498,29 +1540,10 @@ public abstract class NotificationListenerService extends Service {
         }
     }
 
-    /** @hide */
+    @Hide
     protected class NotificationListenerWrapper extends INotificationListener.Stub {
         @Override
-        public void onNotificationPosted(IStatusBarNotificationHolder sbnHolder,
-                NotificationRankingUpdate update, long dispatchToken) {
-            StatusBarNotification sbn;
-            try {
-                sbn = sbnHolder.get();
-            } catch (RemoteException e) {
-                Log.w(TAG, "onNotificationPosted: Error receiving StatusBarNotification", e);
-                notifyDispatchCompletion(dispatchToken);
-                return;
-            }
-            if (sbn == null) {
-                Log.w(TAG, "onNotificationPosted: Error receiving StatusBarNotification");
-                notifyDispatchCompletion(dispatchToken);
-                return;
-            }
-            onNotificationPostedFull(sbn, update, dispatchToken);
-        }
-
-        @Override
-        public void onNotificationPostedFull(StatusBarNotification sbn,
+        public void onNotificationPosted(StatusBarNotification sbn,
                 NotificationRankingUpdate update, long dispatchToken) {
             try {
                 // convert icon metadata to legacy format for older clients
@@ -1556,22 +1579,7 @@ public abstract class NotificationListenerService extends Service {
         }
 
         @Override
-        public void onNotificationRemoved(IStatusBarNotificationHolder sbnHolder,
-                NotificationRankingUpdate update, NotificationStats stats, int reason,
-                long dispatchToken) {
-            StatusBarNotification sbn;
-            try {
-                sbn = sbnHolder.get();
-            } catch (RemoteException e) {
-                Log.w(TAG, "onNotificationRemoved: Error receiving StatusBarNotification", e);
-                notifyDispatchCompletion(dispatchToken);
-                return;
-            }
-            onNotificationRemovedFull(sbn, update, stats, reason, dispatchToken);
-        }
-
-        @Override
-        public void onNotificationRemovedFull(StatusBarNotification sbn,
+        public void onNotificationRemoved(StatusBarNotification sbn,
                 NotificationRankingUpdate update, NotificationStats stats, int reason,
                 long dispatchToken) {
             if (sbn == null) {
@@ -1597,7 +1605,7 @@ public abstract class NotificationListenerService extends Service {
         @Override
         public void onListenerConnected(NotificationRankingUpdate update,
                 IDispatchCompletionListener completionListener, long dispatchToken) {
-            if (Flags.reportNlsStartAndEnd() && completionListener == null) {
+            if (completionListener == null) {
                 Log.e(TAG, "No completion listener supplied for this service!");
             }
 
@@ -1605,6 +1613,10 @@ public abstract class NotificationListenerService extends Service {
             synchronized (mLock) {
                 applyUpdateLocked(update);
                 mCompletionListener = completionListener;
+            }
+            if (isConnected) {
+                Log.e(TAG, "onListenerConnected called on an already connected service!"
+                        + " This can result in duplicate events.");
             }
             isConnected = true;
             final SomeArgs args = SomeArgs.obtain();
@@ -1646,14 +1658,6 @@ public abstract class NotificationListenerService extends Service {
 
         @Override
         public void onNotificationEnqueuedWithChannel(
-                IStatusBarNotificationHolder notificationHolder, NotificationChannel channel,
-                NotificationRankingUpdate update)
-                throws RemoteException {
-            // no-op in the listener
-        }
-
-        @Override
-        public void onNotificationEnqueuedWithChannelFull(
                 StatusBarNotification sbn, NotificationChannel channel,
                 NotificationRankingUpdate update)
                 throws RemoteException {
@@ -1684,13 +1688,6 @@ public abstract class NotificationListenerService extends Service {
 
         @Override
         public void onNotificationSnoozedUntilContext(
-                IStatusBarNotificationHolder notificationHolder, String snoozeCriterionId)
-                throws RemoteException {
-            // no-op in the listener
-        }
-
-        @Override
-        public void onNotificationSnoozedUntilContextFull(
                 StatusBarNotification sbn, String snoozeCriterionId)
                 throws RemoteException {
             // no-op in the listener
@@ -1770,17 +1767,35 @@ public abstract class NotificationListenerService extends Service {
                 Bundle feedback) {
             // no-op in the listener
         }
+
+        @Override
+        public void onSystemAdjustmentsReceived(List<Adjustment> adjustment) {
+            // no-op in the listener
+        }
+
+        @Override
+        public void onNotificationRuleAdded(NotificationRule rule) {
+            // no-op in the listener
+        }
+
+        @Override
+        public void onNotificationRuleModified(NotificationRule rule) {
+            // no-op in the listener
+        }
+
+        @Override
+        public void onNotificationRuleRemoved(int ruleId) {
+            // no-op in the listener
+        }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @GuardedBy("mLock")
     public final void applyUpdateLocked(NotificationRankingUpdate update) {
         mRankingMap = update.getRankingMap();
     }
 
-    /** @hide */
+    @Hide
     protected Context getContext() {
         if (mSystemContext != null) {
             return mSystemContext;
@@ -1817,65 +1832,36 @@ public abstract class NotificationListenerService extends Service {
          */
         public static final int USER_SENTIMENT_POSITIVE = 1;
 
-       /** @hide */
+        @Hide
         @IntDef(prefix = { "USER_SENTIMENT_" }, value = {
                 USER_SENTIMENT_NEGATIVE, USER_SENTIMENT_NEUTRAL, USER_SENTIMENT_POSITIVE
         })
         @Retention(RetentionPolicy.SOURCE)
         public @interface UserSentiment {}
 
-        /**
-         * Notification was demoted in shade
-         * @hide
-         */
-        public static final int RANKING_DEMOTED = -1;
-        /**
-         * Notification was unchanged
-         * @hide
-         */
-        public static final int RANKING_UNCHANGED = 0;
-        /**
-         * Notification was promoted in shade
-         * @hide
-         */
-        public static final int RANKING_PROMOTED = 1;
-
-        /** @hide */
-        @IntDef(prefix = { "RANKING_" }, value = {
-                RANKING_PROMOTED, RANKING_DEMOTED, RANKING_UNCHANGED
-        })
-        @Retention(RetentionPolicy.SOURCE)
-        public @interface RankingAdjustment {}
-
         private @NonNull String mKey;
         private int mRank = -1;
-        private boolean mIsAmbient;
         private boolean mMatchesInterruptionFilter;
         private int mVisibilityOverride;
         private int mSuppressedVisualEffects;
         private @NotificationManager.Importance int mImportance;
         private CharSequence mImportanceExplanation;
-        private float mRankingScore;
         // System specified group key.
         private String mOverrideGroupKey;
         // Notification assistant channel override.
         private NotificationChannel mChannel;
-        // Notification assistant people override.
-        private ArrayList<String> mOverridePeople;
         // Notification assistant snooze criteria.
         private ArrayList<SnoozeCriterion> mSnoozeCriteria;
         private boolean mShowBadge;
         private @UserSentiment int mUserSentiment = USER_SENTIMENT_NEUTRAL;
         private boolean mHidden;
         private long mLastAudiblyAlertedMs;
-        private boolean mNoisy;
         private ArrayList<Notification.Action> mSmartActions;
         private ArrayList<CharSequence> mSmartReplies;
         private boolean mCanBubble;
         private boolean mIsTextChanged;
         private boolean mIsConversation;
         private ShortcutInfo mShortcutInfo;
-        private @RankingAdjustment int mRankingAdjustment;
         private boolean mIsBubble;
         // Notification assistant importance suggestion
         private int mProposedImportance;
@@ -1883,49 +1869,49 @@ public abstract class NotificationListenerService extends Service {
         private boolean mSensitiveContent;
         private String mSummarization;
 
+        // ID of the highest-priority matching rule for this notification.
+        private int mHighestPriorityMatchingRule;
+
         private static final int PARCEL_VERSION = 2;
 
         public Ranking() {
         }
 
         // You can parcel it, but it's not Parcelable
-        /** @hide */
+
+        @Hide
         @VisibleForTesting
         public void writeToParcel(Parcel out, int flags) {
             final long start = out.dataPosition();
             out.writeInt(PARCEL_VERSION);
             out.writeString(mKey);
             out.writeInt(mRank);
-            out.writeBoolean(mIsAmbient);
             out.writeBoolean(mMatchesInterruptionFilter);
             out.writeInt(mVisibilityOverride);
             out.writeInt(mSuppressedVisualEffects);
             out.writeInt(mImportance);
             out.writeCharSequence(mImportanceExplanation);
-            out.writeFloat(mRankingScore);
             out.writeString(mOverrideGroupKey);
             out.writeParcelable(mChannel, flags);
-            out.writeStringList(mOverridePeople);
             out.writeTypedList(mSnoozeCriteria, flags);
             out.writeBoolean(mShowBadge);
             out.writeInt(mUserSentiment);
             out.writeBoolean(mHidden);
             out.writeLong(mLastAudiblyAlertedMs);
-            out.writeBoolean(mNoisy);
             out.writeTypedList(mSmartActions, flags);
             out.writeCharSequenceList(mSmartReplies);
             out.writeBoolean(mCanBubble);
             out.writeBoolean(mIsTextChanged);
             out.writeBoolean(mIsConversation);
             out.writeParcelable(mShortcutInfo, flags);
-            out.writeInt(mRankingAdjustment);
             out.writeBoolean(mIsBubble);
             out.writeInt(mProposedImportance);
             out.writeBoolean(mSensitiveContent);
             out.writeString(mSummarization);
+            out.writeInt(mHighestPriorityMatchingRule);
         }
 
-        /** @hide */
+        @Hide
         @VisibleForTesting
         public Ranking(Parcel in) {
             final ClassLoader cl = getClass().getClassLoader();
@@ -1937,33 +1923,29 @@ public abstract class NotificationListenerService extends Service {
             }
             mKey = in.readString();
             mRank = in.readInt();
-            mIsAmbient = in.readBoolean();
             mMatchesInterruptionFilter = in.readBoolean();
             mVisibilityOverride = in.readInt();
             mSuppressedVisualEffects = in.readInt();
             mImportance = in.readInt();
             mImportanceExplanation = in.readCharSequence(); // may be null
-            mRankingScore = in.readFloat();
             mOverrideGroupKey = in.readString(); // may be null
             mChannel = in.readParcelable(cl, android.app.NotificationChannel.class); // may be null
-            mOverridePeople = in.createStringArrayList();
             mSnoozeCriteria = in.createTypedArrayList(SnoozeCriterion.CREATOR);
             mShowBadge = in.readBoolean();
             mUserSentiment = in.readInt();
             mHidden = in.readBoolean();
             mLastAudiblyAlertedMs = in.readLong();
-            mNoisy = in.readBoolean();
             mSmartActions = in.createTypedArrayList(Notification.Action.CREATOR);
             mSmartReplies = in.readCharSequenceList();
             mCanBubble = in.readBoolean();
             mIsTextChanged = in.readBoolean();
             mIsConversation = in.readBoolean();
             mShortcutInfo = in.readParcelable(cl, android.content.pm.ShortcutInfo.class);
-            mRankingAdjustment = in.readInt();
             mIsBubble = in.readBoolean();
             mProposedImportance = in.readInt();
             mSensitiveContent = in.readBoolean();
             mSummarization = in.readString();
+            mHighestPriorityMatchingRule = in.readInt();
         }
 
 
@@ -1989,7 +1971,7 @@ public abstract class NotificationListenerService extends Service {
          * a notification that doesn't require the user's immediate attention.
          */
         public boolean isAmbient() {
-            return mIsAmbient;
+            return mImportance < NotificationManager.IMPORTANCE_LOW;
         }
 
         /**
@@ -2035,24 +2017,12 @@ public abstract class NotificationListenerService extends Service {
         }
 
         /**
-         * If the importance has been overridden by user preference, then this will be non-null,
-         * and should be displayed to the user.
+         * If the importance has been overridden by user preference, then this will be non-null.
          *
          * @return the explanation for the importance, or null if it is the natural importance
          */
         public CharSequence getImportanceExplanation() {
             return mImportanceExplanation;
-        }
-
-        /**
-         * Returns the ranking score provided by the {@link NotificationAssistantService} to
-         * sort the notifications in the shade
-         *
-         * @return the ranking score of the notification, range from -1 to 1
-         * @hide
-         */
-        public float getRankingScore() {
-            return mRankingScore;
         }
 
         /**
@@ -2065,7 +2035,6 @@ public abstract class NotificationListenerService extends Service {
          * {@link Adjustment#KEY_IMPORTANCE_PROPOSAL}.
          *
          * @return the importance of the notification
-         * @hide
          */
         @SystemApi
         public @NotificationManager.Importance int getProposedImportance() {
@@ -2076,7 +2045,6 @@ public abstract class NotificationListenerService extends Service {
          * Returns true if the notification text is sensitive (e.g. containing an OTP).
          *
          * @return whether the notification contains sensitive content
-         * @hide
          */
         @SystemApi
         public boolean hasSensitiveContent() {
@@ -2111,21 +2079,9 @@ public abstract class NotificationListenerService extends Service {
         }
 
         /**
-         * If the {@link NotificationAssistantService} has added people to this notification, then
-         * this will be non-null.
-         * @hide
-         * @removed
-         */
-        @SystemApi
-        public List<String> getAdditionalPeople() {
-            return mOverridePeople;
-        }
-
-        /**
          * Returns snooze criteria provided by the {@link NotificationAssistantService}. If your
          * user interface displays options for snoozing notifications these criteria should be
          * displayed as well.
-         * @hide
          * @removed
          */
         @SystemApi
@@ -2148,9 +2104,8 @@ public abstract class NotificationListenerService extends Service {
          * Should ONLY be used in cases where smartActions need to be removed from, then restored
          * on, Ranking objects during Parceling, when they are transmitted between processes via
          * Shared Memory.
-         *
-         * @hide
          */
+        @Hide
         public void setSmartActions(@Nullable ArrayList<Notification.Action> smartActions) {
             mSmartActions = smartActions;
         }
@@ -2169,6 +2124,16 @@ public abstract class NotificationListenerService extends Service {
          */
         public boolean canShowBadge() {
             return mShowBadge;
+        }
+
+        /**
+         * If the {@link NotificationAssistantService} has added people to this notification, then
+         * this will be non-null.
+         * @removed
+         */
+        @SystemApi
+        public List<String> getAdditionalPeople() {
+            return null;
         }
 
         /**
@@ -2202,14 +2167,9 @@ public abstract class NotificationListenerService extends Service {
             return mCanBubble;
         }
 
-        /** @hide */
+        @Hide
         public boolean isTextChanged() {
             return mIsTextChanged;
-        }
-
-        /** @hide */
-        public boolean isNoisy() {
-            return mNoisy;
         }
 
         /**
@@ -2223,8 +2183,8 @@ public abstract class NotificationListenerService extends Service {
 
         /**
          * Returns whether this notification is actively a bubble.
-         * @hide
          */
+        @Hide
         public boolean isBubble() {
             return mIsBubble;
         }
@@ -2244,37 +2204,34 @@ public abstract class NotificationListenerService extends Service {
          * notification and related notifications (for example, if this is provided for a group
          * summary notification it may be summarizing all the child notifications).
          */
-        @FlaggedApi(android.app.Flags.FLAG_NM_SUMMARIZATION)
         public @Nullable String getSummarization() {
             return mSummarization;
         }
 
         /**
-         * Returns the intended transition to ranking passed by {@link NotificationAssistantService}
-         * @hide
+         * Returns the ID of the highest priority {@link NotificationRule} that applies to this
+         * notification (or 0 if none exists).
          */
-        public @RankingAdjustment int getRankingAdjustment() {
-            return mRankingAdjustment;
+        @Hide
+        public int getHighestPriorityMatchingRule() {
+            return mHighestPriorityMatchingRule;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         @VisibleForTesting
         public void populate(String key, int rank, boolean matchesInterruptionFilter,
                 int visibilityOverride, int suppressedVisualEffects, int importance,
                 CharSequence explanation, String overrideGroupKey,
-                NotificationChannel channel, ArrayList<String> overridePeople,
+                NotificationChannel channel,
                 ArrayList<SnoozeCriterion> snoozeCriteria, boolean showBadge,
                 int userSentiment, boolean hidden, long lastAudiblyAlertedMs,
-                boolean noisy, ArrayList<Notification.Action> smartActions,
+                ArrayList<Notification.Action> smartActions,
                 ArrayList<CharSequence> smartReplies, boolean canBubble,
                 boolean isTextChanged, boolean isConversation, ShortcutInfo shortcutInfo,
-                int rankingAdjustment, boolean isBubble, int proposedImportance,
-                boolean sensitiveContent, String summarization) {
+                boolean isBubble, int proposedImportance,
+                boolean sensitiveContent, String summarization, int highestPriorityMatchingRule) {
             mKey = key;
             mRank = rank;
-            mIsAmbient = importance < NotificationManager.IMPORTANCE_LOW;
             mMatchesInterruptionFilter = matchesInterruptionFilter;
             mVisibilityOverride = visibilityOverride;
             mSuppressedVisualEffects = suppressedVisualEffects;
@@ -2282,29 +2239,25 @@ public abstract class NotificationListenerService extends Service {
             mImportanceExplanation = explanation;
             mOverrideGroupKey = overrideGroupKey;
             mChannel = channel;
-            mOverridePeople = overridePeople;
             mSnoozeCriteria = snoozeCriteria;
             mShowBadge = showBadge;
             mUserSentiment = userSentiment;
             mHidden = hidden;
             mLastAudiblyAlertedMs = lastAudiblyAlertedMs;
-            mNoisy = noisy;
             mSmartActions = smartActions;
             mSmartReplies = smartReplies;
             mCanBubble = canBubble;
             mIsTextChanged = isTextChanged;
             mIsConversation = isConversation;
             mShortcutInfo = shortcutInfo;
-            mRankingAdjustment = rankingAdjustment;
             mIsBubble = isBubble;
             mProposedImportance = proposedImportance;
             mSensitiveContent = sensitiveContent;
             mSummarization = TextUtils.nullIfEmpty(summarization);
+            mHighestPriorityMatchingRule = highestPriorityMatchingRule;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public @NonNull Ranking withAudiblyAlertedInfo(@Nullable Ranking previous) {
             if (previous != null && previous.mLastAudiblyAlertedMs > 0
                     && this.mLastAudiblyAlertedMs <= 0) {
@@ -2313,9 +2266,7 @@ public abstract class NotificationListenerService extends Service {
             return this;
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public void populate(Ranking other) {
             populate(other.mKey,
                     other.mRank,
@@ -2326,29 +2277,25 @@ public abstract class NotificationListenerService extends Service {
                     other.mImportanceExplanation,
                     other.mOverrideGroupKey,
                     other.mChannel,
-                    other.mOverridePeople,
                     other.mSnoozeCriteria,
                     other.mShowBadge,
                     other.mUserSentiment,
                     other.mHidden,
                     other.mLastAudiblyAlertedMs,
-                    other.mNoisy,
                     other.mSmartActions,
                     other.mSmartReplies,
                     other.mCanBubble,
                     other.mIsTextChanged,
                     other.mIsConversation,
                     other.mShortcutInfo,
-                    other.mRankingAdjustment,
                     other.mIsBubble,
                     other.mProposedImportance,
                     other.mSensitiveContent,
-                    other.mSummarization);
+                    other.mSummarization,
+                    other.mHighestPriorityMatchingRule);
         }
 
-        /**
-         * {@hide}
-         */
+        @Hide
         public static String importanceToString(int importance) {
             switch (importance) {
                 case NotificationManager.IMPORTANCE_UNSPECIFIED:
@@ -2362,8 +2309,9 @@ public abstract class NotificationListenerService extends Service {
                 case NotificationManager.IMPORTANCE_DEFAULT:
                     return "DEFAULT";
                 case NotificationManager.IMPORTANCE_HIGH:
-                case NotificationManager.IMPORTANCE_MAX:
                     return "HIGH";
+                case NotificationManager.IMPORTANCE_MAX:
+                    return "MAX";
                 default:
                     return "UNKNOWN(" + String.valueOf(importance) + ")";
             }
@@ -2384,13 +2332,11 @@ public abstract class NotificationListenerService extends Service {
                     && Objects.equals(mImportanceExplanation, other.mImportanceExplanation)
                     && Objects.equals(mOverrideGroupKey, other.mOverrideGroupKey)
                     && Objects.equals(mChannel, other.mChannel)
-                    && Objects.equals(mOverridePeople, other.mOverridePeople)
                     && Objects.equals(mSnoozeCriteria, other.mSnoozeCriteria)
                     && Objects.equals(mShowBadge, other.mShowBadge)
                     && Objects.equals(mUserSentiment, other.mUserSentiment)
                     && Objects.equals(mHidden, other.mHidden)
                     && Objects.equals(mLastAudiblyAlertedMs, other.mLastAudiblyAlertedMs)
-                    && Objects.equals(mNoisy, other.mNoisy)
                     // Action.equals() doesn't exist so let's just compare list lengths
                     && ((mSmartActions == null ? 0 : mSmartActions.size())
                         == (other.mSmartActions == null ? 0 : other.mSmartActions.size()))
@@ -2401,11 +2347,11 @@ public abstract class NotificationListenerService extends Service {
                     // Shortcutinfo doesn't have equals either; use id
                     &&  Objects.equals((mShortcutInfo == null ? 0 : mShortcutInfo.getId()),
                     (other.mShortcutInfo == null ? 0 : other.mShortcutInfo.getId()))
-                    && Objects.equals(mRankingAdjustment, other.mRankingAdjustment)
                     && Objects.equals(mIsBubble, other.mIsBubble)
                     && Objects.equals(mProposedImportance, other.mProposedImportance)
                     && Objects.equals(mSensitiveContent, other.mSensitiveContent)
-                    && Objects.equals(mSummarization, other.mSummarization);
+                    && Objects.equals(mSummarization, other.mSummarization)
+                    && mHighestPriorityMatchingRule == other.mHighestPriorityMatchingRule;
         }
     }
 
@@ -2422,9 +2368,7 @@ public abstract class NotificationListenerService extends Service {
         // Note: all String keys should be intern'd as pointers into mOrderedKeys
         private ArrayMap<String, Ranking> mRankings = new ArrayMap<>();
 
-        /**
-         * @hide
-         */
+        @Hide
         public RankingMap(Ranking[] rankings) {
             for (int i = 0; i < rankings.length; i++) {
                 final String key = rankings[i].getKey();
@@ -2512,9 +2456,8 @@ public abstract class NotificationListenerService extends Service {
 
         /**
          * Get a reference to the actual Ranking object corresponding to the key.
-         *
-         * @hide
          */
+        @Hide
         public Ranking getRawRankingObject(String key) {
             return mRankings.get(key);
         }
@@ -2522,7 +2465,7 @@ public abstract class NotificationListenerService extends Service {
 
     private void notifyDispatchCompletion(long token) {
         synchronized (mLock) {
-            if (!Flags.reportNlsStartAndEnd() || mCompletionListener == null) {
+            if (mCompletionListener == null) {
                 // System listeners are not bound so we don't supply them a mCompletionListener.
                 return;
             }

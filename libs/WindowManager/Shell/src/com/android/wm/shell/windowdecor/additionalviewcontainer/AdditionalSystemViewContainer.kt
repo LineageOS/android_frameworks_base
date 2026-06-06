@@ -50,7 +50,7 @@ class AdditionalSystemViewContainer(
                 height,
                 x,
                 y,
-                WindowManager.LayoutParams.TYPE_STATUS_BAR_ADDITIONAL,
+                WindowManager.LayoutParams.TYPE_NAVIGATION_BAR_PANEL,
                 flags,
                 PixelFormat.TRANSPARENT,
             )
@@ -63,6 +63,7 @@ class AdditionalSystemViewContainer(
                     fitInsetsTypes = 0
                     layoutInDisplayCutoutMode = LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
                 }
+                setSurfaceInsets(view, true /* manual */, false /* preservePrevious */)
             }
 
     constructor(

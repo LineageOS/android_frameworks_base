@@ -16,6 +16,7 @@
 
 package android.security.keymaster;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Parcel;
@@ -23,8 +24,8 @@ import android.os.Parcelable;
 
 /**
  * Class for handling parceling the return values from keymaster's export operation.
- * @hide
  */
+@Hide
 public class ExportResult implements Parcelable {
     public final int resultCode;
     public final byte[] exportData;

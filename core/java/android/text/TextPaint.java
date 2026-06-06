@@ -17,6 +17,7 @@
 package android.text;
 
 import android.annotation.ColorInt;
+import android.annotation.Hide;
 import android.annotation.Px;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.graphics.Paint;
@@ -79,17 +80,15 @@ public class TextPaint extends Paint {
      * Defines a custom underline for this Paint.
      * @param color underline solid color
      * @param thickness underline thickness
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public void setUnderlineText(int color, float thickness) {
         underlineColor = color;
         underlineThickness = thickness;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @Override
     public float getUnderlineThickness() {
         if (underlineColor != 0) { // Return custom thickness only if underline color is set.

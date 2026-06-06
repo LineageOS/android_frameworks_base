@@ -29,7 +29,6 @@ import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.Au
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.CastVolumeSliderViewModel
 import com.android.systemui.volume.panel.component.volume.slider.ui.viewmodel.SliderViewModel
 import com.android.systemui.volume.panel.dagger.scope.VolumePanelScope
-import com.android.systemui.volume.panel.shared.model.filterData
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -55,7 +54,7 @@ import kotlinx.coroutines.flow.transformLatest
 class AudioVolumeComponentViewModel
 @Inject
 constructor(
-    @VolumePanelScope private val scope: CoroutineScope,
+    @param:VolumePanelScope private val scope: CoroutineScope,
     mediaOutputInteractor: MediaOutputInteractor,
     mediaDeviceSessionInteractor: MediaDeviceSessionInteractor,
     private val streamSliderViewModelFactory: AudioStreamSliderViewModel.Factory,
@@ -69,15 +68,8 @@ constructor(
     private val isActive: Flow<Boolean?> =
         combine(
                 audioModeInteractor.isOngoingCall,
-                mediaOutputInteractor.defaultActiveMediaSession.filterData().flatMapLatest { session
-                    ->
-                    if (session == null) {
-                        flowOf(false)
-                    } else {
-                        mediaDeviceSessionInteractor.playbackState(session).map {
-                            it?.isActive == true
-                        }
-                    }
+                mediaOutputInteractor.activeMediaDeviceSessions.map {
+                    it.default?.playbackState?.isActive == true
                 },
             ) { isOngoingCall, isPlaybackActive ->
                 isOngoingCall || isPlaybackActive

@@ -16,14 +16,13 @@
 
 package android.hardware.hdmi;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * A class that describes the HDMI port hotplug event.
- *
- * @hide
  */
 @SystemApi
 public final class HdmiHotplugEvent implements Parcelable {
@@ -35,9 +34,8 @@ public final class HdmiHotplugEvent implements Parcelable {
      * Constructor.
      *
      * <p>Marked as hidden so only system can create the instance.
-     *
-     * @hide
      */
+    @Hide
     public HdmiHotplugEvent(int port, boolean connected) {
         mPort = port;
         mConnected = connected;

@@ -2,15 +2,43 @@ package: "com.android.printspooler.flags"
 container: "system"
 
 flag {
-  name: "printing_telemetry"
-  namespace: "printing"
-  description: "Metrics tracking final print job status, printer discovery, printer capabilities, and major UI actions."
-  bug: "390478410"
+    name: "grayscale_preview"
+    namespace: "printing"
+    description: "Display preview images in grayscale when B&W is selected."
+    bug: "455021653"
 }
 
 flag {
-    name: "enable_print_debug_option"
+    name: "updated_button_layout"
     namespace: "printing"
-    description: "Enable extra debug logging by checking a runtime system property."
-    bug: "397418860"
+    description: "Replace print icon button with explicit print and cancel buttons."
+    bug: "455021653"
+    is_fixed_read_only: true
+}
+
+flag {
+  name: "enable_additional_printing_telemetry"
+  namespace: "printing"
+  description: "Add additional framework telemetry for printing."
+  bug: "497924572"
+}
+
+flag {
+    name: "setup_ui_fixes"
+    namespace: "printing"
+    description: "Bug fixes for setup intent behavior in print preview."
+    bug: "496593568"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "raise_notification_importance"
+    namespace: "printing"
+    description: "Raise the importance of print job notifications."
+    bug: "512242133"
+    metadata {
+      purpose: PURPOSE_BUGFIX
+    }
 }

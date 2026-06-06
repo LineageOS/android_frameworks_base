@@ -15,12 +15,13 @@
  */
 
 package com.android.server.health;
+import android.annotation.Hide;
+
 
 /**
  * A wrapper over HIDL / AIDL IHealthInfoCallback.
- *
- * @hide
  */
+@Hide
 public interface HealthInfoCallback {
     /**
      * Signals to the client that health info is changed.

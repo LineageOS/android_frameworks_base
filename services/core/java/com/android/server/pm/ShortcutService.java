@@ -15,17 +15,20 @@
  */
 package com.android.server.pm;
 
-import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_DENIED;
+import static android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS;
 
 import static com.android.server.pm.ShortcutUser.DIRECTORY_LAUNCHERS;
 import static com.android.server.pm.ShortcutUser.DIRECTORY_PACKAGES;
 
 import android.Manifest.permission;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.UserIdInt;
 import android.app.ActivityManager;
+import android.app.ActivityManager.ProcessCapability;
+import android.app.ActivityManager.ProcessState;
 import android.app.ActivityManagerInternal;
 import android.app.ActivityOptions;
 import android.app.AppGlobals;
@@ -99,6 +102,7 @@ import android.os.UserHandle;
 import android.text.TextUtils;
 import android.text.format.TimeMigrationUtils;
 import android.util.ArraySet;
+import android.util.IntArray;
 import android.util.KeyValueListParser;
 import android.util.Log;
 import android.util.Slog;
@@ -113,6 +117,7 @@ import android.view.IWindowManager;
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.content.PackageMonitor;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.util.CollectionUtils;
 import com.android.internal.util.DumpUtils;
@@ -393,7 +398,7 @@ public class ShortcutService extends IShortcutService.Stub {
     final SparseLongArray mUidLastForegroundElapsedTime = new SparseLongArray();
 
     @GuardedBy("mServiceLock")
-    private List<Integer> mDirtyUserIds = new ArrayList<>();
+    private IntArray mDirtyUserIds = new IntArray();
 
     private final AtomicBoolean mBootCompleted = new AtomicBoolean();
     private final AtomicBoolean mShutdown = new AtomicBoolean();
@@ -455,7 +460,7 @@ public class ShortcutService extends IShortcutService.Stub {
     static final int OPERATION_ADD = 1;
     static final int OPERATION_UPDATE = 2;
 
-    /** @hide */
+    @Hide
     @IntDef(value = {
             OPERATION_SET,
             OPERATION_ADD,
@@ -482,8 +487,68 @@ public class ShortcutService extends IShortcutService.Stub {
         }
     }
 
+    @VisibleForTesting
+    final PackageMonitor myPackageMonitor = new PackageMonitor() {
+        @Override
+        public void onPackageAppLockEnabled(String packageName) {
+            if(android.content.pm.Flags.appLockShortcutRemoval()) {
+                if(DEBUG) {
+                    Slog.d(TAG, "App Lock enabled for: " + packageName
+                            + "removing all pinned shortcuts");
+                }
+                handleAppLockEnabled(packageName, getChangingUserId());
+            }
+        }
+
+        @Override
+        public void onPackageAppLockDisabled(String packageName) {
+            if (android.content.pm.Flags.appLockShortcutRemoval()) {
+                if (DEBUG) {
+                    Slog.d(TAG, "App Lock disabled for: " + packageName
+                            + "re-enabling all pinned shortcuts");
+                }
+                handleAppLockDisabled(packageName, getChangingUserId());
+            }
+        }
+    };
+
     public ShortcutService(Context context) {
         this(context, getBgLooper(), /*onyForPackgeManagerApis*/ false);
+    }
+
+    @VisibleForTesting
+    void handleAppLockEnabled(String packageName, int userId) {
+        synchronized (mServiceLock) {
+            final ShortcutUser user = getUserShortcutsLocked(userId);
+            if (user == null) {
+                return;
+            }
+            AtomicBoolean pinnedShortcutsRemoved = new AtomicBoolean(false);
+            // Remove pinned shortcuts from all launchers.
+            user.forAllLaunchers(l -> {
+                if (l.cleanUpPackage(packageName, userId)) {
+                    pinnedShortcutsRemoved.set(true);
+                }
+            });
+            if (pinnedShortcutsRemoved.get()) {
+                // Now there may be orphan shortcuts because we removed pinned shortcuts at the
+                // previous step. Remove them too.
+                user.forAllPackages(p -> p.refreshPinnedFlags());
+                notifyListeners(packageName, userId);
+            }
+            user.rescanPackageIfNeeded(packageName, /* forceRescan=*/ true);
+        }
+    }
+
+    void handleAppLockDisabled(String packageName, int userId) {
+        synchronized (mServiceLock) {
+            final ShortcutUser user = getUserShortcutsLocked(userId);
+            if (user == null) {
+                return;
+            }
+            // Rescan the package to parse all the manifest shortcuts again.
+            user.rescanPackageIfNeeded(packageName, /* forceRescan=*/ true);
+        }
     }
 
     private static Looper getBgLooper() {
@@ -595,7 +660,8 @@ public class ShortcutService extends IShortcutService.Stub {
 
     final private IUidObserver mUidObserver = new UidObserver() {
         @Override
-        public void onUidStateChanged(int uid, int procState, long procStateSeq, int capability) {
+        public void onUidStateChanged(int uid, @ProcessState int procState,
+                long procStateSeq, @ProcessCapability int capability) {
             injectPostToHandler(() -> handleOnUidStateChanged(uid, procState));
         }
 
@@ -606,7 +672,7 @@ public class ShortcutService extends IShortcutService.Stub {
         }
     };
 
-    void handleOnUidStateChanged(int uid, int procState) {
+    void handleOnUidStateChanged(int uid, @ProcessState int procState) {
         if (DEBUG_PROCSTATE) {
             Slog.d(TAG, "onUidStateChanged: uid=" + uid + " state=" + procState);
         }
@@ -624,7 +690,7 @@ public class ShortcutService extends IShortcutService.Stub {
         Trace.traceEnd(Trace.TRACE_TAG_SYSTEM_SERVER);
     }
 
-    private boolean isProcessStateForeground(int processState) {
+    private boolean isProcessStateForeground(@ProcessState int processState) {
         return processState <= PROCESS_STATE_FOREGROUND_THRESHOLD;
     }
 
@@ -666,6 +732,8 @@ public class ShortcutService extends IShortcutService.Stub {
         @Override
         public void onStart() {
             publishBinderService(Context.SHORTCUT_SERVICE, mService);
+            mService.myPackageMonitor.register(mService.mContext, mService.mHandler.getLooper(),
+                UserHandle.ALL, true);
         }
 
         @Override
@@ -1235,14 +1303,29 @@ public class ShortcutService extends IShortcutService.Stub {
         if (DEBUG || DEBUG_REBOOT) {
             Slog.d(TAG, "Scheduling to save for userId=" + userId);
         }
+        addDirtyUserId(userId);
+        // If already scheduled, remove that and re-schedule in N seconds.
+        mHandler.removeCallbacks(mSaveDirtyInfoRunner);
+        mHandler.postDelayed(mSaveDirtyInfoRunner, mSaveDelayMillis);
+    }
+
+    @VisibleForTesting
+    void addDirtyUserId(int userId) {
         synchronized (mServiceLock) {
             if (!mDirtyUserIds.contains(userId)) {
                 mDirtyUserIds.add(userId);
             }
         }
-        // If already scheduled, remove that and re-schedule in N seconds.
-        mHandler.removeCallbacks(mSaveDirtyInfoRunner);
-        mHandler.postDelayed(mSaveDirtyInfoRunner, mSaveDelayMillis);
+    }
+
+    private IntArray getDirtyUserIds() {
+        IntArray dirtyUserIds = new IntArray();
+        synchronized (mServiceLock) {
+            IntArray tmp = mDirtyUserIds;
+            mDirtyUserIds = dirtyUserIds;
+            dirtyUserIds = tmp;
+        }
+        return dirtyUserIds;
     }
 
     @VisibleForTesting
@@ -1255,12 +1338,7 @@ public class ShortcutService extends IShortcutService.Stub {
         }
         try {
             Trace.traceBegin(Trace.TRACE_TAG_SYSTEM_SERVER, "shortcutSaveDirtyInfo");
-            List<Integer> dirtyUserIds = new ArrayList<>();
-            synchronized (mServiceLock) {
-                List<Integer> tmp = mDirtyUserIds;
-                mDirtyUserIds = dirtyUserIds;
-                dirtyUserIds = tmp;
-            }
+            IntArray dirtyUserIds = getDirtyUserIds();
             for (int i = dirtyUserIds.size() - 1; i >= 0; i--) {
                 final int userId = dirtyUserIds.get(i);
                 if (userId == UserHandle.USER_NULL) { // USER_NULL for base state.
@@ -1676,8 +1754,7 @@ public class ShortcutService extends IShortcutService.Stub {
         if (systemChooser == null) {
             return false;
         }
-        int uid = injectGetPackageUid(systemChooser.getPackageName(), UserHandle.USER_SYSTEM);
-        return UserHandle.getAppId(uid) == UserHandle.getAppId(callingUid);
+        return injectIsSameApp(systemChooser.getPackageName(), UserHandle.USER_SYSTEM, callingUid);
     }
 
     private void enforceSystemOrShell() {
@@ -1750,7 +1827,7 @@ public class ShortcutService extends IShortcutService.Stub {
         if (UserHandle.getUserId(callingUid) != userId) {
             throw new SecurityException("Invalid userId");
         }
-        if (injectGetPackageUid(packageName, userId) != callingUid) {
+        if (!injectIsSameApp(packageName, userId, callingUid)) {
             throw new SecurityException("Calling package name mismatch");
         }
         Preconditions.checkState(!isEphemeralApp(packageName, userId),
@@ -2028,6 +2105,10 @@ public class ShortcutService extends IShortcutService.Stub {
             @UserIdInt int userId) {
         verifyCaller(packageName, userId);
 
+        if (isPackageAppLockEnabled(packageName, userId)) {
+            return false;
+        }
+
         final boolean unlimited = injectHasUnlimitedShortcutsApiCallsPermission(
                 injectBinderCallingPid(), injectBinderCallingUid());
         final List<ShortcutInfo> newShortcuts =
@@ -2198,6 +2279,10 @@ public class ShortcutService extends IShortcutService.Stub {
             @UserIdInt int userId) {
         verifyCaller(packageName, userId);
 
+        if (isPackageAppLockEnabled(packageName, userId)) {
+            return false;
+        }
+
         final boolean unlimited = injectHasUnlimitedShortcutsApiCallsPermission(
                 injectBinderCallingPid(), injectBinderCallingUid());
         final List<ShortcutInfo> newShortcuts =
@@ -2260,6 +2345,10 @@ public class ShortcutService extends IShortcutService.Stub {
             @UserIdInt int userId) {
         verifyCaller(packageName, userId);
         verifyShortcutInfoPackage(packageName, shortcut);
+
+        if (isPackageAppLockEnabled(packageName, userId)) {
+            return;
+        }
 
         List<ShortcutInfo> changedShortcuts = new ArrayList<>();
         List<ShortcutInfo> removedShortcuts = null;
@@ -2342,7 +2431,7 @@ public class ShortcutService extends IShortcutService.Stub {
     /**
      * Handles {@link #requestPinShortcut} and {@link ShortcutServiceInternal#requestPinAppWidget}.
      * After validating the caller, it passes the request to {@link #mShortcutRequestPinProcessor}.
-     * Either {@param shortcut} or {@param appWidget} should be non-null.
+     * Either {@code shortcut} or {@code appWidget} should be non-null.
      */
     private boolean requestPinItem(String callingPackage, int userId, ShortcutInfo shortcut,
             AppWidgetProviderInfo appWidget, Bundle extras, IntentSender resultIntent) {
@@ -2671,6 +2760,10 @@ public class ShortcutService extends IShortcutService.Stub {
     public int getRemainingCallCount(String packageName, @UserIdInt int userId) {
         verifyCaller(packageName, userId);
 
+        if (isPackageAppLockEnabled(packageName, userId)) {
+            return 0;
+        }
+
         final boolean unlimited = injectHasUnlimitedShortcutsApiCallsPermission(
                 injectBinderCallingPid(), injectBinderCallingUid());
 
@@ -2724,13 +2817,14 @@ public class ShortcutService extends IShortcutService.Stub {
     }
 
     @Override
-    public boolean isRequestPinItemSupported(int callingUserId, int requestType) {
+    public boolean isRequestPinItemSupported(
+        String callingPackageName, int callingUserId, int requestType) {
         verifyCallerUserId(callingUserId);
-
+        verifyCaller(callingPackageName, callingUserId);
         final long token = injectClearCallingIdentity();
         try {
             return mShortcutRequestPinProcessor
-                    .isRequestPinItemSupported(callingUserId, requestType);
+                    .isRequestPinItemSupported(callingPackageName, callingUserId, requestType);
         } finally {
             injectRestoreCallingIdentity(token);
         }
@@ -2847,8 +2941,7 @@ public class ShortcutService extends IShortcutService.Stub {
 
     @VisibleForTesting
     boolean areShortcutsSupportedOnHomeScreen(@UserIdInt int userId) {
-        if (!android.os.Flags.allowPrivateProfile() || !Flags.disablePrivateSpaceItemsOnHome()
-                || !android.multiuser.Flags.enablePrivateSpaceFeatures()) {
+        if (!Flags.disablePrivateSpaceItemsOnHome()) {
             return true;
         }
         final long start = getStatStartTime();
@@ -3546,8 +3639,10 @@ public class ShortcutService extends IShortcutService.Stub {
         }
 
         @Override
-        public boolean isRequestPinItemSupported(int callingUserId, int requestType) {
-            return ShortcutService.this.isRequestPinItemSupported(callingUserId, requestType);
+        public boolean isRequestPinItemSupported(
+            String packageName, int callingUserId, int requestType) {
+            return ShortcutService.this.isRequestPinItemSupported(
+                packageName, callingUserId, requestType);
         }
 
         @Override
@@ -3706,8 +3801,7 @@ public class ShortcutService extends IShortcutService.Stub {
     /**
      * Called when a user is unlocked.
      * - Check all known packages still exist, and otherwise perform cleanup.
-     * - If a package still exists, check the version code.  If it's been updated, may need to
-     * update timestamps of its shortcuts.
+     * - Rescan installed packages for manifest shortcuts.
      */
     @VisibleForTesting
     void checkPackageChanges(@UserIdInt int ownerUserId) {
@@ -3748,7 +3842,8 @@ public class ShortcutService extends IShortcutService.Stub {
                     }
                 }
 
-                rescanUpdatedPackagesLocked(ownerUserId, user.getLastAppScanTime());
+                // Rescan all packages
+                rescanUpdatedPackagesLocked(ownerUserId, /* lastScanTime= */ 0);
             }
         } finally {
             logDurationStat(Stats.CHECK_PACKAGE_CHANGES, start);
@@ -3878,6 +3973,20 @@ public class ShortcutService extends IShortcutService.Stub {
             // Shouldn't happen.
             Slog.wtf(TAG, "RemoteException", e);
             return -1;
+        } finally {
+            injectRestoreCallingIdentity(token);
+        }
+    }
+
+    boolean injectIsSameApp(@NonNull String packageName, @UserIdInt int userId, int callingUid) {
+        final long token = injectClearCallingIdentity();
+        try {
+            return mPackageManagerInternal.isSameApp(packageName, PACKAGE_MATCH_FLAGS, callingUid,
+                    userId);
+        } catch (Exception e) {
+            // Shouldn't happen.
+            Slog.wtf(TAG, "Exception", e);
+            return false;
         } finally {
             injectRestoreCallingIdentity(token);
         }
@@ -4052,7 +4161,8 @@ public class ShortcutService extends IShortcutService.Stub {
 
     // Due to b/38267327, ActivityInfo.enabled may not reflect the current state of the component
     // and we need to check the enabled state via PackageManager.getComponentEnabledSetting.
-    private boolean isEnabled(@Nullable ActivityInfo ai, int userId) {
+    @VisibleForTesting
+    boolean isEnabled(@Nullable ActivityInfo ai, int userId) {
         if (ai == null) {
             return false;
         }
@@ -4062,6 +4172,9 @@ public class ShortcutService extends IShortcutService.Stub {
         try {
             enabledFlag = mIPackageManager.getComponentEnabledSetting(
                     ai.getComponentName(), userId);
+        } catch (IllegalArgumentException e) {
+            Slog.w(TAG, "Failed to get component enabled setting of " + ai.getComponentName(), e);
+            return false;
         } catch (RemoteException e) {
             // Shouldn't happen.
             Slog.wtf(TAG, "RemoteException", e);
@@ -4115,6 +4228,11 @@ public class ShortcutService extends IShortcutService.Stub {
 
     boolean isPackageInstalled(String packageName, int userId) {
         return getApplicationInfo(packageName, userId) != null;
+    }
+
+    boolean isPackageAppLockEnabled(String packageName, int userId) {
+        return android.content.pm.Flags.appLockShortcutRemoval()
+            && mPackageManagerInternal.isPackageAppLockEnabled(packageName, userId);
     }
 
     boolean isEphemeralApp(String packageName, int userId) {
@@ -4321,7 +4439,7 @@ public class ShortcutService extends IShortcutService.Stub {
         try {
             ActivityOptions options = ActivityOptions.makeBasic()
                     .setPendingIntentBackgroundActivityStartMode(
-                            MODE_BACKGROUND_ACTIVITY_START_DENIED);
+                            MODE_BACKGROUND_ACTIVITY_START_ALLOW_ALWAYS);
             intentSender.sendIntent(mContext, 0 /* code */, extras,
                     null /* requiredPermission */, options.toBundle(),
                     null /* executor */, null /* onFinished*/);

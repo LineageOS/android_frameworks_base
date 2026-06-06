@@ -18,10 +18,11 @@ package android.app;
 
 import static android.app.ActivityManager.PROCESS_STATE_UNKNOWN;
 import static android.app.ConfigurationController.createNewConfigAndUpdateIfNotNull;
-import static android.app.Flags.earlyRenderThreadPriorityBoost;
+import static android.app.Flags.customBackupagentCreation;
 import static android.app.Flags.skipBgMemTrimOnFgApp;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 import static android.app.WindowConfiguration.WINDOWING_MODE_UNDEFINED;
+import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
 import static android.app.servertransaction.ActivityLifecycleItem.ON_CREATE;
 import static android.app.servertransaction.ActivityLifecycleItem.ON_DESTROY;
 import static android.app.servertransaction.ActivityLifecycleItem.ON_PAUSE;
@@ -30,10 +31,12 @@ import static android.app.servertransaction.ActivityLifecycleItem.ON_START;
 import static android.app.servertransaction.ActivityLifecycleItem.ON_STOP;
 import static android.app.servertransaction.ActivityLifecycleItem.PRE_ON_CREATE;
 import static android.content.pm.ActivityInfo.CONFIG_RESOURCES_UNUSED;
+import static android.content.pm.ActivityInfo.OVERRIDE_ENABLE_VIRTUAL_GAMEPAD;
 import static android.content.res.Configuration.UI_MODE_TYPE_DESK;
 import static android.content.res.Configuration.UI_MODE_TYPE_MASK;
 import static android.view.Display.DEFAULT_DISPLAY;
 import static android.view.Display.INVALID_DISPLAY;
+import static android.view.WindowManager.PROPERTY_COMPAT_ALLOW_VIRTUAL_GAMEPAD_OVERRIDE;
 import static android.window.ConfigurationHelper.freeTextLayoutCachesIfNeeded;
 import static android.window.ConfigurationHelper.isDifferentDisplay;
 import static android.window.ConfigurationHelper.shouldUpdateResources;
@@ -42,6 +45,7 @@ import static com.android.internal.annotations.VisibleForTesting.Visibility.PACK
 import static com.android.internal.annotations.VisibleForTesting.Visibility.PRIVATE;
 import static com.android.internal.os.SafeZipPathValidatorCallback.VALIDATE_ZIP_PATH_FOR_PATH_TRAVERSAL;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.ActivityOptions.SceneTransitionInfo;
@@ -49,6 +53,7 @@ import android.app.RemoteServiceException.BadForegroundServiceNotificationExcept
 import android.app.RemoteServiceException.BadUserInitiatedJobNotificationException;
 import android.app.RemoteServiceException.CannotPostForegroundServiceNotificationException;
 import android.app.RemoteServiceException.CrashedByAdbException;
+import android.app.RemoteServiceException.ExcessiveEnqueuedBroadcastsException;
 import android.app.RemoteServiceException.ForegroundServiceDidNotStartInTimeException;
 import android.app.RemoteServiceException.ForegroundServiceDidNotStopInTimeException;
 import android.app.RemoteServiceException.MissingRequestPasswordComplexityPermissionException;
@@ -195,6 +200,7 @@ import android.system.ErrnoException;
 import android.telephony.TelephonyFrameworkInitializer;
 import android.util.AndroidRuntimeException;
 import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.DisplayMetrics;
 import android.util.EventLog;
 import android.util.Log;
@@ -232,7 +238,9 @@ import android.window.SizeConfigurationBuckets;
 import android.window.SplashScreen;
 import android.window.SplashScreenView;
 import android.window.TaskFragmentTransaction;
+import android.window.TaskSnapshotManager;
 import android.window.WindowContextInfo;
+import android.window.WindowExtensionsHelper;
 import android.window.WindowProviderService;
 import android.window.WindowTokenClientController;
 
@@ -294,6 +302,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TimeZone;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -304,9 +313,8 @@ import java.util.function.Consumer;
  * application process, scheduling and executing activities,
  * broadcasts, and other operations on it as the activity
  * manager requests.
- *
- * {@hide}
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepPartialClass(comment =
         "Initialization logic is in ActivityThread_ravenwood and RavenwoodAppDriver."
         + " Only very basic initialization is done."
@@ -323,11 +331,20 @@ public final class ActivityThread extends ClientTransactionHandler
         return new DdmSyncStageUpdater();
     }
 
-    /** @hide */
+    @Hide
     public static final String TAG = "ActivityThread";
+
+    // TODO(b/303199244): This is a temporary allowlist for early field data collection.
+    // It will be replaced by a sharding config in the future.
+    private static final Set<String> PERFETTO_TRACING_ALLOWLIST = new ArraySet<>(Arrays.asList(
+            "com.google.android.youtube",
+            "com.google.android.googlequicksearchbox"
+    ));
+
     static final boolean localLOGV = false;
     static final boolean DEBUG_MESSAGES = false;
-    /** @hide */
+
+    @Hide
     public static final boolean DEBUG_BROADCAST = false;
     private static final boolean DEBUG_RESULTS = false;
     private static final boolean DEBUG_BACKUP = false;
@@ -411,6 +428,7 @@ public final class ActivityThread extends ClientTransactionHandler
     @UnsupportedAppUsage
     static volatile IPackageManager sPackageManager;
     private static volatile IPermissionManager sPermissionManager;
+    private ConnectivityManager mConnectivityManager;
 
     @UnsupportedAppUsage
     final ApplicationThread mAppThread = new ApplicationThread();
@@ -431,6 +449,24 @@ public final class ActivityThread extends ClientTransactionHandler
     /** Maps from activity token to the pending override configuration. */
     @GuardedBy("mPendingOverrideConfigs")
     private final ArrayMap<IBinder, Configuration> mPendingOverrideConfigs = new ArrayMap<>();
+    /** Maps from activity token to the pending configuration changes. */
+    @GuardedBy("mPendingConfigChanges")
+    private final ArrayMap<IBinder, ConfigChange> mPendingConfigChanges = new ArrayMap<>();
+
+    private static class ConfigChange {
+        @NonNull
+        private final Configuration mConfiguration;
+        @NonNull
+        private final ActivityWindowInfo mActivityWindowInfo;
+        private final int mDisplayId;
+
+        private ConfigChange(Configuration configuration, ActivityWindowInfo activityWindowInfo,
+                int displayId) {
+            mConfiguration = configuration;
+            mActivityWindowInfo = activityWindowInfo;
+            mDisplayId = displayId;
+        }
+    }
 
     /**
      * A queue of pending ApplicationInfo updates. In case when we get a concurrent update
@@ -578,8 +614,9 @@ public final class ActivityThread extends ClientTransactionHandler
     final ArrayMap<ProviderKey, ProviderClientRecord> mProviderMap = new ArrayMap<>();
     @UnsupportedAppUsage
     final ArrayMap<IBinder, ProviderRefCount> mProviderRefCountMap = new ArrayMap<>();
+    @VisibleForTesting
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
-    final ArrayMap<IBinder, ProviderClientRecord> mLocalProviders = new ArrayMap<>();
+    public final ArrayMap<IBinder, ProviderClientRecord> mLocalProviders = new ArrayMap<>();
     @UnsupportedAppUsage
     final ArrayMap<ComponentName, ProviderClientRecord> mLocalProvidersByName = new ArrayMap<>();
 
@@ -682,8 +719,7 @@ public final class ActivityThread extends ClientTransactionHandler
         boolean startsNotResumed;
         public final boolean isForward;
         int pendingConfigChanges;
-        // Whether we are in the process of performing on user leaving.
-        boolean mIsUserLeaving;
+        int mDisplayId;
 
         Window mPendingRemoveWindow;
         WindowManager mPendingRemoveWindowManager;
@@ -722,7 +758,7 @@ public final class ActivityThread extends ClientTransactionHandler
                 boolean isForward, ProfilerInfo profilerInfo, ClientTransactionHandler client,
                 IBinder assistToken, IBinder shareableActivityToken, boolean launchedFromBubble,
                 IBinder taskFragmentToken, IBinder initialCallerInfoAccessToken,
-                ActivityWindowInfo activityWindowInfo) {
+                ActivityWindowInfo activityWindowInfo, int displayId) {
             this.token = token;
             this.assistToken = assistToken;
             this.shareableActivityToken = shareableActivityToken;
@@ -744,6 +780,7 @@ public final class ActivityThread extends ClientTransactionHandler
             mLaunchedFromBubble = launchedFromBubble;
             mTaskFragmentToken = taskFragmentToken;
             mActivityWindowInfo.set(activityWindowInfo);
+            mDisplayId = displayId;
             init();
         }
 
@@ -864,7 +901,8 @@ public final class ActivityThread extends ClientTransactionHandler
         }
     }
 
-    static final class ProviderClientRecord {
+    @VisibleForTesting
+    public static final class ProviderClientRecord {
         final String[] mNames;
         @UnsupportedAppUsage
         final IContentProvider mProvider;
@@ -873,7 +911,8 @@ public final class ActivityThread extends ClientTransactionHandler
         @UnsupportedAppUsage
         final ContentProviderHolder mHolder;
 
-        ProviderClientRecord(String[] names, IContentProvider provider,
+        @VisibleForTesting
+        public ProviderClientRecord(String[] names, IContentProvider provider,
                 ContentProvider localProvider, ContentProviderHolder holder) {
             mNames = names;
             mProvider = provider;
@@ -974,6 +1013,7 @@ public final class ActivityThread extends ClientTransactionHandler
         }
     }
 
+    @RavenwoodKeepWholeClass
     static final class AppBindData {
         @UnsupportedAppUsage
         AppBindData() {
@@ -1019,6 +1059,7 @@ public final class ActivityThread extends ClientTransactionHandler
         ContentCaptureOptions contentCaptureOptions;
 
         long[] disabledCompatChanges;
+        long[] enabledCompatChanges;
         long[] mLoggableCompatChanges;
         boolean mLogChangeChecksToStatsD;
 
@@ -1039,8 +1080,7 @@ public final class ActivityThread extends ClientTransactionHandler
         int samplingInterval;
         boolean autoStopProfiler;
         boolean streamingOutput;
-        int mClockType;
-        int mProfilerOutputVersion;
+        int mProfilerFlags;
         boolean profiling;
         boolean handlingProfiling;
         public void setProfiler(ProfilerInfo profilerInfo) {
@@ -1067,8 +1107,7 @@ public final class ActivityThread extends ClientTransactionHandler
             samplingInterval = profilerInfo.samplingInterval;
             autoStopProfiler = profilerInfo.autoStopProfiler;
             streamingOutput = profilerInfo.streamingOutput;
-            mClockType = profilerInfo.clockType;
-            mProfilerOutputVersion = profilerInfo.profilerOutputVersion;
+            mProfilerFlags = profilerInfo.profilerFlags;
         }
         public void startProfiling() {
             if (profileFd == null || profiling) {
@@ -1076,11 +1115,9 @@ public final class ActivityThread extends ClientTransactionHandler
             }
             try {
                 int bufferSize = SystemProperties.getInt("debug.traceview-buffer-size-mb", 8);
-                int flags = 0;
-                flags = mClockType | ProfilerInfo.getFlagsForOutputVersion(mProfilerOutputVersion);
                 VMDebug.startMethodTracing(profileFile, profileFd.getFileDescriptor(),
-                        bufferSize * 1024 * 1024, flags, samplingInterval != 0, samplingInterval,
-                        streamingOutput);
+                        bufferSize * 1024 * 1024, mProfilerFlags, samplingInterval != 0,
+                        samplingInterval, streamingOutput);
                 profiling = true;
             } catch (RuntimeException e) {
                 Slog.w(TAG, "Profiling failed on path " + profileFile, e);
@@ -1166,6 +1203,46 @@ public final class ActivityThread extends ClientTransactionHandler
     private class ApplicationThread extends IApplicationThread.Stub {
         @RavenwoodKeep
         ApplicationThread() {
+        }
+
+        @Override
+        public boolean onTransact(int code, Parcel data, Parcel reply, int flags)
+                throws RemoteException {
+            int callingUid = Binder.getCallingUid();
+            if (callingUid != Process.ROOT_UID && callingUid != Process.SYSTEM_UID) {
+                String packageName;
+                if (callingUid == Process.SHELL_UID) {
+                    // save lookup, we know and expect this
+                    packageName = "com.android.shell";
+                } else {
+                    String[] packagesForUid = getPackageManager().getPackagesForUid(callingUid);
+                    if (packagesForUid == null || packagesForUid.length == 0) {
+                        packageName = "unknown";
+                    } else if (packagesForUid.length == 1) {
+                        packageName = packagesForUid[0];
+                    } else {
+                        // shared UID - just use first package name and annotate it
+                        packageName = packagesForUid[0] + "*";
+                    }
+                }
+                boolean fail = callingUid != Process.SHELL_UID;
+                if (Build.IS_DEBUGGABLE || fail) {
+                    Slog.wtf(TAG, "ApplicationThread called by non-system process"
+                            + " (callingUid: " + callingUid
+                            + "; packageName: " + packageName
+                            + "; code: " + code
+                            + "; flags: " + flags
+                            + "; behavior: " + (fail ? "fail" : "log")
+                            + ")");
+                }
+                if (fail) {
+                    throw new SecurityException(
+                            "ApplicationThread called by non-system process"
+                                    + " (callingUid: " + callingUid
+                                    + "; packageName: " + packageName + ")");
+                }
+            }
+            return super.onTransact(code, data, reply, flags);
         }
 
         private static final String DB_CONNECTION_INFO_HEADER = "  %8s %8s %14s %5s %5s %5s  %s";
@@ -1371,6 +1448,7 @@ public final class ActivityThread extends ClientTransactionHandler
                 AutofillOptions autofillOptions,
                 ContentCaptureOptions contentCaptureOptions,
                 long[] disabledCompatChanges,
+                long[] enabledCompatChanges,
                 long[] loggableCompatChanges,
                 boolean logChangeChecksToStatsD,
                 SharedMemory serializedSystemFontMap,
@@ -1411,14 +1489,25 @@ public final class ActivityThread extends ClientTransactionHandler
             ApplicationSharedMemory instance =
                     ApplicationSharedMemory.fromFileDescriptor(
                             applicationSharedMemoryFd, /* mutable= */ false);
-            if (android.content.pm.Flags.cacheSdkSystemFeatures()) {
-                SystemFeaturesCache.setInstance(
-                        new SystemFeaturesCache(instance.readSystemFeaturesCache()));
-            }
+            SystemFeaturesCache.setInstance(
+                    new SystemFeaturesCache(instance.readSystemFeaturesCache()));
             instance.closeFileDescriptor();
             ApplicationSharedMemory.setInstance(instance);
 
             setCoreSettings(coreSettings);
+
+            // Register the app for tracing as early as possible
+            if (android.os.Flags.perfettoSdkTracingEnableAppRegistration()) {
+                // TODO(b/303199244): This is a temporary solution for Perfetto SDK tracing rollout.
+                // Tracing is enabled only for apps in a specific allowlist. The sharding can be
+                // disabled for local debugging via the
+                // 'perfetto_sdk_tracing_disable_app_registration_sharding' flag, allowing all apps
+                // to register. This flag will never be enabled in the field.
+                if (android.os.Flags.perfettoSdkTracingDisableAppRegistrationSharding() ||
+                    PERFETTO_TRACING_ALLOWLIST.contains(appInfo.packageName)) {
+                    Trace.registerWithPerfetto();
+                }
+            }
 
             AppBindData data = new AppBindData();
             data.processName = processName;
@@ -1443,6 +1532,7 @@ public final class ActivityThread extends ClientTransactionHandler
             data.autofillOptions = autofillOptions;
             data.contentCaptureOptions = contentCaptureOptions;
             data.disabledCompatChanges = disabledCompatChanges;
+            data.enabledCompatChanges = enabledCompatChanges;
             data.mLoggableCompatChanges = loggableCompatChanges;
             data.mLogChangeChecksToStatsD = logChangeChecksToStatsD;
             data.mSerializedSystemFontMap = serializedSystemFontMap;
@@ -1457,10 +1547,10 @@ public final class ActivityThread extends ClientTransactionHandler
         private void updateCompatOverrideScale(CompatibilityInfo info) {
             if (info.hasOverrideScaling()) {
                 CompatibilityInfo.setOverrideInvertedScale(info.applicationInvertedScale,
-                        info.applicationDensityInvertedScale);
+                        info.applicationDensityInvertedScale, info.overrideDensityDisplayIds);
             } else {
                 CompatibilityInfo.setOverrideInvertedScale(/* invertScale */ 1f,
-                        /* densityInvertScale */1f);
+                        /* densityInvertScale */1f, /* densityDisplayIds */ null);
             }
         }
 
@@ -1726,6 +1816,26 @@ public final class ActivityThread extends ClientTransactionHandler
         }
 
         @NeverCompile
+        private void dumpMemInfoSharedBitmaps(PrintWriter pw, Debug.MemoryInfo memInfo) {
+            pw.println(" ");
+            pw.println(" Shared Bitmaps");
+            printRow(pw, TWO_COUNT_COLUMN_HEADER, "", "Count", "", "Size(KB)");
+            printRow(pw, TWO_COUNT_COLUMN_HEADER, "", "------", "", "------");
+            printRow(pw, TWO_COUNT_COLUMNS,
+                    "Mapped:", memInfo.totalBitmapCount, "", memInfo.totalBitmapSize);
+            if (SystemProperties.getBoolean("debug.hwui.bitmap_ashmem_long_name", false)) {
+                // Shared bitmap memory maps have long names that uniquely identify the underlying
+                // allocation. We can use this information to count unique instances.
+                printRow(pw, TWO_COUNT_COLUMNS,
+                        "Unique:", memInfo.uniqueBitmapCount, "", memInfo.uniqueBitmapSize);
+            } else {
+                pw.println(
+                        "  (Enable debug.hwui.bitmap_ashmem_long_name sysprop to count unique "
+                        + "bitmap allocations)");
+            }
+        }
+
+        @NeverCompile
         private void dumpMemInfoNativeAllocations(PrintWriter pw) {
             pw.println(" ");
             pw.println(" Native Allocations");
@@ -1852,6 +1962,7 @@ public final class ActivityThread extends ClientTransactionHandler
             if (com.android.libcore.readonly.Flags.nativeMetrics()) {
                 dumpMemInfoNativeAllocations(pw);
             }
+            dumpMemInfoSharedBitmaps(pw, memInfo);
 
             // SQLite mem info
             pw.println(" ");
@@ -1902,6 +2013,11 @@ public final class ActivityThread extends ClientTransactionHandler
                 pw.print(assetAlloc);
             }
 
+            // Task Snapshot
+            if (TaskSnapshotManager.isUsed()) {
+                TaskSnapshotManager.getInstance().dump(pw);
+            }
+
             // Unreachable native memory
             if (dumpUnreachable) {
                 boolean showContents = ((mBoundApplication != null)
@@ -1914,6 +2030,8 @@ public final class ActivityThread extends ClientTransactionHandler
             if (dumpAllocatorStats) {
                 Debug.logAllocatorStats();
             }
+
+            pw.println(" ");
         }
 
         @NeverCompile
@@ -2207,6 +2325,12 @@ public final class ActivityThread extends ClientTransactionHandler
             updateProcessState(state, true);
         }
 
+        int getProcessState() {
+            synchronized (ActivityThread.this.mAppThread) {
+                return mLastProcessState;
+            }
+        }
+
         /**
          * Updates {@link #mNetworkBlockSeq}. This is used by ActivityManagerService to inform
          * the main thread that it needs to wait for the network rules to get updated before
@@ -2373,8 +2497,11 @@ public final class ActivityThread extends ClientTransactionHandler
         public void getExecutableMethodFileOffsets(
                 @NonNull MethodDescriptor methodDescriptor,
                 @NonNull IOffsetCallback resultCallback) {
-            Executable executable = MethodDescriptorParser.parseMethodDescriptor(
-                    getClass().getClassLoader(), methodDescriptor);
+            Application app = currentApplication();
+            ClassLoader cl = (app != null) ? app.getClassLoader() : getClass().getClassLoader();
+            Executable executable =
+                    MethodDescriptorParser.parseMethodDescriptor(cl, methodDescriptor);
+
             VMDebug.ExecutableMethodFileOffsets location;
             if (com.android.art.flags.Flags.executableMethodFileOffsetsV2()) {
                 location = VMDebug.getExecutableMethodFileOffsets(executable);
@@ -2468,9 +2595,12 @@ public final class ActivityThread extends ClientTransactionHandler
             case CrashedByAdbException.TYPE_ID:
                 throw new CrashedByAdbException(message);
 
+            case ExcessiveEnqueuedBroadcastsException.TYPE_ID:
+                throw new ExcessiveEnqueuedBroadcastsException(message);
+
             default:
                 throw new RemoteServiceException(message
-                        + " (with unwknown typeId:" + typeId + ")");
+                        + " (with unknown typeId:" + typeId + ")");
         }
     }
 
@@ -3014,16 +3144,13 @@ public final class ActivityThread extends ClientTransactionHandler
 
     /** Backdoor to set private static fields */
     @RavenwoodReplace
-    static void staticInitForRavenwood(
-            ActivityThread instance
-    ) {
+    static void staticInitForRavenwood(ActivityThread instance) {
         throw new IllegalStateException(); // shouldn't be called on a real device.
     }
 
-    static void staticInitForRavenwood$ravenwood(
-            ActivityThread instance
-    ) {
+    static void staticInitForRavenwood$ravenwood(ActivityThread instance) {
         sCurrentActivityThread = instance;
+        sMainThreadHandler = instance.getHandler();
     }
 
     @UnsupportedAppUsage
@@ -3049,6 +3176,7 @@ public final class ActivityThread extends ClientTransactionHandler
     }
 
     @UnsupportedAppUsage
+    @RavenwoodKeep
     public static String currentPackageName() {
         ActivityThread am = currentActivityThread();
         return (am != null && am.mBoundApplication != null)
@@ -3080,6 +3208,7 @@ public final class ActivityThread extends ClientTransactionHandler
     }
 
     @UnsupportedAppUsage
+    @RavenwoodKeep
     public static IPackageManager getPackageManager() {
         if (sPackageManager != null) {
             return sPackageManager;
@@ -3389,6 +3518,7 @@ public final class ActivityThread extends ClientTransactionHandler
 
     @Override
     @UnsupportedAppUsage
+    @RavenwoodKeep
     public Application getApplication() {
         return mInitialApplication;
     }
@@ -4040,12 +4170,25 @@ public final class ActivityThread extends ClientTransactionHandler
         proto.write(MemInfoDumpProto.ProcessMemory.AppSummary.UNKNOWN_RSS_KB,
                 memInfo.getSummaryUnknownRss());
 
+        // Shared Bitmaps
+        proto.write(MemInfoDumpProto.ProcessMemory.AppSummary.TOTAL_BITMAP_COUNT,
+                memInfo.totalBitmapCount);
+        proto.write(MemInfoDumpProto.ProcessMemory.AppSummary.TOTAL_BITMAP_SIZE_KB,
+                memInfo.totalBitmapSize);
+        proto.write(MemInfoDumpProto.ProcessMemory.AppSummary.UNIQUE_BITMAP_COUNT,
+                memInfo.uniqueBitmapCount);
+        proto.write(MemInfoDumpProto.ProcessMemory.AppSummary.UNIQUE_BITMAP_SIZE_KB,
+                memInfo.uniqueBitmapSize);
+
         proto.end(asToken);
     }
 
     @NeverCompile
     public static void dumpBitmapsProto(ProtoOutputStream proto, int pid,
                 String processName, String dumpFormat) {
+        // Force GC to clear weakly-held Bitmaps.
+        // This ensures the dump accurately reflects only strongly reachable Bitmaps.
+        forceGc();
         try {
             proto.write(BitmapDumpProto.AppBitmapInfo.PID, pid);
             proto.write(BitmapDumpProto.AppBitmapInfo.PROCESS_NAME, processName);
@@ -4150,17 +4293,13 @@ public final class ActivityThread extends ClientTransactionHandler
         return mConfigurationController.getConfiguration();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void addConfigurationChangedListener(Executor executor,
             Consumer<IBinder> consumer) {
         mConfigurationChangedListenerController.addListener(executor, consumer);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public void removeConfigurationChangedListener(Consumer<IBinder> consumer) {
         mConfigurationChangedListenerController.removeListener(consumer);
     }
@@ -4200,13 +4339,11 @@ public final class ActivityThread extends ClientTransactionHandler
             return VM_PROCESS_STATE_JANK_PERCEPTIBLE;
         }
 
-        if (Flags.jankPerceptibleNarrow() && !Flags.jankPerceptibleNarrowHoldback()) {
-            // Unlike other persistent processes, system server is often on
-            // the critical path for application startup. Mark it explicitly
-            // as jank perceptible regardless of processState.
-            if (isSystem()) {
-                return VM_PROCESS_STATE_JANK_PERCEPTIBLE;
-            }
+        // Unlike other persistent processes, system server is often on
+        // the critical path for application startup. Mark it explicitly
+        // as jank perceptible regardless of processState.
+        if (isSystem()) {
+            return VM_PROCESS_STATE_JANK_PERCEPTIBLE;
         }
 
         return VM_PROCESS_STATE_JANK_IMPERCEPTIBLE;
@@ -4247,6 +4384,14 @@ public final class ActivityThread extends ClientTransactionHandler
     @Override
     TransactionExecutor getTransactionExecutor() {
         return mTransactionExecutor;
+    }
+
+    /**
+     * Returns the last process state reported by ActivityManager.
+     * @hide
+     */
+    public int getProcessState() {
+        return mAppThread.getProcessState();
     }
 
     @Override
@@ -4539,9 +4684,8 @@ public final class ActivityThread extends ClientTransactionHandler
     }
 
     private ContextImpl createBaseContextForActivity(ActivityClientRecord r) {
-        final int displayId = ActivityClient.getInstance().getDisplayId(r.token);
         ContextImpl appContext = ContextImpl.createActivityContext(
-                this, r.packageInfo, r.activityInfo, r.token, displayId, r.overrideConfig);
+                this, r.packageInfo, r.activityInfo, r.token, r.mDisplayId, r.overrideConfig);
 
         final DisplayManagerGlobal dm = DisplayManagerGlobal.getInstance();
         // For debugging purposes, if the activity's package name contains the value of
@@ -4585,14 +4729,13 @@ public final class ActivityThread extends ClientTransactionHandler
             return null;
         }
 
-        final int displayId = ActivityClient.getInstance().getDisplayId(r.token);
         final LoadedApk sdkApk = getPackageInfo(
                 contextInfo.getSdkApplicationInfo(),
                 r.packageInfo.getCompatibilityInfo(),
                 contextInfo.getContextFlags());
 
         final ContextImpl activityContext = ContextImpl.createActivityContext(
-                this, sdkApk, r.activityInfo, r.token, displayId, r.overrideConfig);
+                this, sdkApk, r.activityInfo, r.token, r.mDisplayId, r.overrideConfig);
 
         // Set sandbox app's context as the application context for sdk context
         activityContext.mPackageInfo.makeApplicationInner(
@@ -4628,23 +4771,24 @@ public final class ActivityThread extends ClientTransactionHandler
         // Initialize before creating the activity
         if (ThreadedRenderer.sRendererEnabled
                 && (r.activityInfo.flags & ActivityInfo.FLAG_HARDWARE_ACCELERATED) != 0) {
-            if (earlyRenderThreadPriorityBoost()) {
-                final int tid = HardwareRenderer.preload();
-                // Adjust the RenderThread priority as soon as it's created.
-                if (tid > 0) {
-                    try {
-                        ActivityManager.getService().setRenderThread(tid);
-                    } catch (Throwable t) {
-                        Log.w(TAG, "Failed to set scheduler for RenderThread", t);
-                    }
+            final int tid = HardwareRenderer.preload();
+            // Adjust the RenderThread priority as soon as it's created.
+            if (tid > 0) {
+                try {
+                    ActivityManager.getService().setRenderThread(tid);
+                } catch (Throwable t) {
+                    Log.w(TAG, "Failed to set scheduler for RenderThread", t);
                 }
-            } else {
-                HardwareRenderer.preload();
             }
         }
 
-        if (android.tracing.Flags.imetrackerProtolog()) {
-            ProtoLog.init();
+        if (android.tracing.Flags.surfaceControlRegistryProtolog()
+                || android.tracing.Flags.imetrackerProtolog()) {
+            if (android.tracing.Flags.protologAsyncInit()) {
+                ProtoLog.initAsync();
+            } else {
+                ProtoLog.init();
+            }
         }
 
         WindowManagerGlobal.initialize();
@@ -4679,7 +4823,7 @@ public final class ActivityThread extends ClientTransactionHandler
             // Size configurations of a destroyed activity is meaningless.
             return;
         }
-        Configuration[] configurations = r.activity.getResources().getSizeConfigurations();
+        Configuration[] configurations = r.activity.getResources().getResourceConfigurations();
         if (configurations == null) {
             return;
         }
@@ -4770,8 +4914,11 @@ public final class ActivityThread extends ClientTransactionHandler
                 r.activity.onProvideAssistData(data);
                 referrer = r.activity.onProvideReferrer();
             }
-            if (cmd.requestType == ActivityManager.ASSIST_CONTEXT_FULL || forAutofill
-                    || requestedOnlyContent) {
+            boolean requiresData =
+                    cmd.requestType == ActivityManager.ASSIST_CONTEXT_FULL
+                            || cmd.requestType
+                                    == ActivityManager.ASSIST_CONTEXT_SKIP_SCREEN_CONTENT;
+            if (requiresData || forAutofill || requestedOnlyContent) {
                 if (!requestedOnlyContent) {
                     structure = new AssistStructure(r.activity, forAutofill, cmd.flags);
                 }
@@ -5190,8 +5337,8 @@ public final class ActivityThread extends ClientTransactionHandler
     /**
      * Return the Intent that's currently being handled by a
      * BroadcastReceiver on this thread, or null if none.
-     * @hide
      */
+    @Hide
     public static Intent getIntentBeingBroadcast() {
         return sCurrentBroadcastIntent.get();
     }
@@ -5328,8 +5475,11 @@ public final class ActivityThread extends ClientTransactionHandler
         try {
             PackageInfo requestedPackage = getPackageManager().getPackageInfo(
                     data.appInfo.packageName, 0, UserHandle.myUserId());
-            if (requestedPackage.applicationInfo.uid != Process.myUid()) {
-                Slog.w(TAG, "Asked to instantiate non-matching package "
+            int backupAgentUid = enablePccFrameworkSupport()
+                    ? requestedPackage.applicationInfo.getBackupAgentUid()
+                    : requestedPackage.applicationInfo.uid;
+            if (backupAgentUid != Process.myUid()) {
+                Slog.w(TAG, "Asked to instantiate non-matching package or UID "
                         + data.appInfo.packageName);
                 return;
             }
@@ -5365,7 +5515,11 @@ public final class ActivityThread extends ClientTransactionHandler
                     if (DEBUG_BACKUP) Slog.v(TAG, "Initializing agent class " + classname);
 
                     java.lang.ClassLoader cl = packageInfo.getClassLoader();
-                    agent = (BackupAgent) cl.loadClass(classname).newInstance();
+                    if (customBackupagentCreation()) {
+                        agent = packageInfo.getAppFactory().instantiateBackupAgent(cl, classname);
+                    } else {
+                        agent = (BackupAgent) cl.loadClass(classname).newInstance();
+                    }
 
                     // set up the agent's context
                     ContextImpl context = ContextImpl.createAppContext(this, packageInfo);
@@ -6297,7 +6451,7 @@ public final class ActivityThread extends ClientTransactionHandler
         stopInfo.setActivity(r);
         stopInfo.setState(r.state);
         stopInfo.setPersistentState(r.persistentState);
-        if (android.companion.Flags.enableTaskContinuity()) {
+        if (android.companion.Flags.taskContinuity()) {
             stopInfo.setHandoffActivityData(r.handoffActivityData);
         }
 
@@ -6338,6 +6492,10 @@ public final class ActivityThread extends ClientTransactionHandler
         onCoreSettingsChange();
     }
 
+    /**
+     * Handles updates to core settings. This may trigger a relaunch of all activities if
+     * settings that affect the UI, like debug view attributes, have changed.
+     */
     private void onCoreSettingsChange() {
         if (updateDebugViewAttributeState()) {
             // request all activities to relaunch for the changes to take place
@@ -6582,7 +6740,6 @@ public final class ActivityThread extends ClientTransactionHandler
             ((ContextImpl) c).scheduleFinalCleanup(r.activity.getClass().getName(), "Activity");
         }
         if (finishing) {
-            ActivityClient.getInstance().activityDestroyed(r.token);
             mNewActivities.remove(r);
         }
         mSomeActivitiesChanged = true;
@@ -6593,7 +6750,7 @@ public final class ActivityThread extends ClientTransactionHandler
             @Nullable List<ResultInfo> pendingResults,
             @Nullable List<ReferrerIntent> pendingNewIntents, int configChanges,
             @NonNull MergedConfiguration config, boolean preserveWindow,
-            @NonNull ActivityWindowInfo activityWindowInfo) {
+            @NonNull ActivityWindowInfo activityWindowInfo, int displayId) {
         ActivityClientRecord target = null;
         boolean scheduleRelaunch = false;
 
@@ -6635,6 +6792,7 @@ public final class ActivityThread extends ClientTransactionHandler
             target.overrideConfig = config.getOverrideConfiguration();
             target.pendingConfigChanges |= configChanges;
             target.mActivityWindowInfo.set(activityWindowInfo);
+            target.mDisplayId = displayId;
         }
 
         return scheduleRelaunch ? target : null;
@@ -6723,7 +6881,7 @@ public final class ActivityThread extends ClientTransactionHandler
 
         handleRelaunchActivityInner(r, tmp.pendingResults, tmp.pendingIntents,
                 pendingActions, tmp.startsNotResumed, tmp.overrideConfig, tmp.mActivityWindowInfo,
-                "handleRelaunchActivity");
+                tmp.mDisplayId, "handleRelaunchActivity");
     }
 
     void scheduleRelaunchActivity(IBinder token) {
@@ -6779,7 +6937,7 @@ public final class ActivityThread extends ClientTransactionHandler
         final ActivityRelaunchItem activityRelaunchItem = new ActivityRelaunchItem(
                 r.token, null /* pendingResults */, null /* pendingIntents */,
                 0 /* configChanges */, mergedConfiguration, r.mPreserveWindow,
-                r.getActivityWindowInfo());
+                r.getActivityWindowInfo(), r.activity.getDisplayId());
         // Make sure to match the existing lifecycle state in the end of the transaction.
         final ActivityLifecycleItem lifecycleRequest =
                 TransactionExecutorHelper.getLifecycleRequestForCurrentState(r);
@@ -6795,7 +6953,7 @@ public final class ActivityThread extends ClientTransactionHandler
             @Nullable List<ReferrerIntent> pendingIntents,
             @NonNull PendingTransactionActions pendingActions, boolean startsNotResumed,
             @NonNull Configuration overrideConfig, @NonNull ActivityWindowInfo activityWindowInfo,
-            @NonNull String reason) {
+            int displayId, @NonNull String reason) {
         // Preserve last used intent, it may be set from Activity#setIntent().
         final Intent customIntent = r.activity.mIntent;
         // Need to ensure state is saved.
@@ -6829,6 +6987,7 @@ public final class ActivityThread extends ClientTransactionHandler
         r.startsNotResumed = startsNotResumed;
         r.overrideConfig = overrideConfig;
         r.mActivityWindowInfo.set(activityWindowInfo);
+        r.mDisplayId = displayId;
 
         handleLaunchActivity(r, pendingActions, mLastReportedDeviceId, customIntent);
     }
@@ -6842,7 +7001,7 @@ public final class ActivityThread extends ClientTransactionHandler
         r.state = new Bundle();
         r.state.setAllowFds(false);
 
-        if (android.companion.Flags.enableTaskContinuity() && r.activity.isHandoffEnabled()) {
+        if (android.companion.Flags.taskContinuity() && r.activity.isHandoffEnabled()) {
             final HandoffActivityDataRequestInfo requestInfo
                     = new HandoffActivityDataRequestInfo(false /* isActiveRequest */);
             r.handoffActivityData = r.activity.onHandoffActivityDataRequested(requestInfo);
@@ -6950,9 +7109,8 @@ public final class ActivityThread extends ClientTransactionHandler
                 || shouldUpdateResources(activityToken, currentResConfig, newConfig,
                 amOverrideConfig, movedToDifferentDisplay, hasPublicResConfigChange);
 
-        // TODO(b/274944389): remove once a longer-term solution is implemented.
-        boolean skipActivityRelaunchWhenDocking = activity.getResources().getBoolean(
-                R.bool.config_skipActivityRelaunchWhenDocking);
+        final boolean skipActivityRelaunchWhenDocking = shouldSkipActivityRelaunchWhenDocking(
+                activity);
         int handledConfigChanges = activity.mActivityInfo.getRealConfigChanged();
         if (skipActivityRelaunchWhenDocking && onlyDeskInUiModeChanged(activity.mCurrentConfig,
                 newConfig)) {
@@ -7031,6 +7189,18 @@ public final class ActivityThread extends ClientTransactionHandler
     }
 
     /**
+     * Returns true if we should skip the activity recreation when the device is docked or undocked
+     * and the application does not have desk mode resources.
+     */
+    private boolean shouldSkipActivityRelaunchWhenDocking(@NonNull Activity activity) {
+        return (com.android.window.flags.Flags.enableLessActivityRecreationOnConfigChange()
+                && CompatChanges.isChangeEnabled(
+                        ActivityInfo.SKIP_ACTIVITY_RECREATION_ON_CONFIG_CHANGE))
+                || activity.getResources().getBoolean(
+                        R.bool.config_skipActivityRelaunchWhenDocking);
+    }
+
+    /**
      * Returns {@code true} if {@link Activity#onConfigurationChanged(Configuration)} should be
      * dispatched.
      *
@@ -7056,11 +7226,9 @@ public final class ActivityThread extends ClientTransactionHandler
             return true;
         }
 
-        if (android.content.res.Flags.handleAllConfigChanges()) {
-            if ((handledConfigChanges & CONFIG_RESOURCES_UNUSED) != 0) {
-                // Report the change if activities claim they do not use resources at all.
-                return true;
-            }
+        if ((handledConfigChanges & CONFIG_RESOURCES_UNUSED) != 0) {
+            // Report the change if activities claim they do not use resources at all.
+            return true;
         }
 
         final int diffWithBucket = SizeConfigurationBuckets.filterDiff(publicDiff, currentConfig,
@@ -7082,7 +7250,13 @@ public final class ActivityThread extends ClientTransactionHandler
         }
     }
 
-    private void updateDeviceIdForNonUIContexts(int deviceId) {
+    /**
+     * Updates the deviceId for the non UI Contexts (Application, Service, ContentProvider)
+     * belonging to the same process
+     * @param deviceId The new value to be set for the deviceId of the non UI Contexts
+     */
+    @VisibleForTesting
+    public void updateDeviceIdForNonUIContexts(int deviceId) {
         // Invalid device id is treated as a no-op.
         if (deviceId == Context.DEVICE_ID_INVALID) {
             return;
@@ -7091,8 +7265,8 @@ public final class ActivityThread extends ClientTransactionHandler
             return;
         }
         mLastReportedDeviceId = deviceId;
-        ArrayList<Context> nonUIContexts = new ArrayList<>();
-        // Update Application and Service contexts with implicit device association.
+        final Set<Context> nonUIContexts = new ArraySet<>();
+        // Update non UI contexts with implicit device association.
         // UI Contexts are able to derived their device Id association from the display.
         synchronized (mResourcesManager) {
             final int numApps = mAllApplications.size();
@@ -7108,6 +7282,17 @@ public final class ActivityThread extends ClientTransactionHandler
                 }
             }
         }
+        synchronized (mProviderMap) {
+            final int numContentProviders = mLocalProviders.size();
+            for (int i = 0; i < numContentProviders; i++) {
+                final Context providerContext = mLocalProviders.valueAt(i).mLocalProvider
+                        .getContext();
+                if (providerContext != null) {
+                    nonUIContexts.add(providerContext);
+                }
+            }
+        }
+
         for (Context context : nonUIContexts) {
             try {
                 context.updateDeviceId(deviceId);
@@ -7116,6 +7301,7 @@ public final class ActivityThread extends ClientTransactionHandler
                 // and the passed deviceId is no longer valid.
                 // TODO(b/263355088): check for validity of deviceId before updating
                 // instead of catching this exception once VDM add an API to validate ids.
+                Slog.e(TAG, "Exception updating context with deviceId: " + deviceId, e);
             }
         }
     }
@@ -7280,6 +7466,9 @@ public final class ActivityThread extends ClientTransactionHandler
     @Override
     public void updatePendingActivityConfiguration(@NonNull IBinder token,
             @NonNull Configuration overrideConfig) {
+        if (com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+            throw new UnsupportedOperationException();
+        }
         synchronized (mPendingOverrideConfigs) {
             final Configuration pendingOverrideConfig = mPendingOverrideConfigs.get(token);
             if (pendingOverrideConfig != null
@@ -7295,11 +7484,59 @@ public final class ActivityThread extends ClientTransactionHandler
         }
     }
 
+    /**
+     * Sets the supplied {@code overrideConfig} as pending for the {@code token}. Calling
+     * this method prevents any calls to
+     * {@link #handleActivityConfigurationChanged(ActivityClientRecord, Configuration, int,
+     * ActivityWindowInfo)} from processing any configurations older than {@code overrideConfig}.
+     */
+    @Override
+    public void updatePendingActivityConfiguration(@NonNull IBinder token,
+            @NonNull Configuration overrideConfig, @NonNull ActivityWindowInfo info,
+            int displayId) {
+        synchronized (mPendingConfigChanges) {
+            final ConfigChange pendingChange = mPendingConfigChanges.get(token);
+            if (pendingChange != null
+                    && !pendingChange.mConfiguration.isOtherSeqNewer(overrideConfig)) {
+                if (DEBUG_CONFIGURATION) {
+                    Slog.v(TAG,
+                            "Activity has newer configuration pending so this transaction will"
+                                    + " be dropped. overrideConfig=" + overrideConfig
+                                    + " pendingOverrideConfig=" + pendingChange.mConfiguration);
+                }
+                return;
+            }
+            mPendingConfigChanges.put(token, new ConfigChange(overrideConfig, info, displayId));
+        }
+    }
+
     @Override
     public void handleActivityConfigurationChanged(@NonNull ActivityClientRecord r,
             @NonNull Configuration overrideConfig, int displayId,
             @NonNull ActivityWindowInfo activityWindowInfo) {
+        if (com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+            throw new UnsupportedOperationException();
+        }
         handleActivityConfigurationChanged(r, overrideConfig, displayId, activityWindowInfo,
+                // This is the only place that uses alwaysReportChange=true. The entry point should
+                // be from ActivityConfigurationChangeItem or MoveToDisplayItem, so the server side
+                // has confirmed the activity should handle the configuration instead of relaunch.
+                // If Activity#onConfigurationChanged is called unexpectedly, then we can know it is
+                // something wrong from server side.
+                true /* alwaysReportChange */);
+    }
+
+    @Override
+    public void handleActivityConfigurationChanged(@NonNull ActivityClientRecord r) {
+        final ConfigChange change;
+        synchronized (mPendingConfigChanges) {
+            change = mPendingConfigChanges.remove(r.token);
+        }
+        if (change == null) {
+            return;
+        }
+        handleActivityConfigurationChanged(
+                r, change.mConfiguration, change.mDisplayId, change.mActivityWindowInfo,
                 // This is the only place that uses alwaysReportChange=true. The entry point should
                 // be from ActivityConfigurationChangeItem or MoveToDisplayItem, so the server side
                 // has confirmed the activity should handle the configuration instead of relaunch.
@@ -7337,17 +7574,19 @@ public final class ActivityThread extends ClientTransactionHandler
     private void handleActivityConfigurationChangedInner(@NonNull ActivityClientRecord r,
             @NonNull Configuration overrideConfig, int displayId,
             @NonNull ActivityWindowInfo activityWindowInfo, boolean alwaysReportChange) {
-        synchronized (mPendingOverrideConfigs) {
-            final Configuration pendingOverrideConfig = mPendingOverrideConfigs.get(r.token);
-            if (overrideConfig.isOtherSeqNewer(pendingOverrideConfig)) {
-                if (DEBUG_CONFIGURATION) {
-                    Slog.v(TAG, "Activity has newer configuration pending so drop this"
-                            + " transaction. overrideConfig=" + overrideConfig
-                            + " pendingOverrideConfig=" + pendingOverrideConfig);
+        if (!com.android.window.flags.Flags.improveFluidResizingPerformance()) {
+            synchronized (mPendingOverrideConfigs) {
+                final Configuration pendingOverrideConfig = mPendingOverrideConfigs.get(r.token);
+                if (overrideConfig.isOtherSeqNewer(pendingOverrideConfig)) {
+                    if (DEBUG_CONFIGURATION) {
+                        Slog.v(TAG, "Activity has newer configuration pending so drop this"
+                                + " transaction. overrideConfig=" + overrideConfig
+                                + " pendingOverrideConfig=" + pendingOverrideConfig);
+                    }
+                    return;
                 }
-                return;
+                mPendingOverrideConfigs.remove(r.token);
             }
-            mPendingOverrideConfigs.remove(r.token);
         }
 
         if (displayId == INVALID_DISPLAY) {
@@ -7370,6 +7609,7 @@ public final class ActivityThread extends ClientTransactionHandler
         // Perform updates.
         r.overrideConfig = overrideConfig;
         r.mActivityWindowInfo.set(activityWindowInfo);
+        r.mDisplayId = displayId;
 
         final ViewRootImpl viewRoot = r.activity.mDecor != null
             ? r.activity.mDecor.getViewRootImpl() : null;
@@ -7464,20 +7704,27 @@ public final class ActivityThread extends ClientTransactionHandler
     /**
      * Public entrypoint to stop profiling. This is required to end profiling when the app crashes,
      * so that profiler data won't be lost.
-     *
-     * @hide
      */
+    @Hide
     public void stopProfiling() {
         if (mProfiler != null) {
             mProfiler.stopProfiling();
         }
     }
 
+    /**
+     * Forces a garbage collection.
+     * This must only be called from debug/dump commands.
+     */
+    private static void forceGc() {
+        System.gc();
+        System.runFinalization();
+        System.gc();
+    }
+
     static void handleDumpHeap(DumpHeapData dhd) {
         if (dhd.runGc) {
-            System.gc();
-            System.runFinalization();
-            System.gc();
+            forceGc();
         }
         try (ParcelFileDescriptor fd = dhd.fd) {
             if (dhd.managed) {
@@ -7602,8 +7849,6 @@ public final class ActivityThread extends ClientTransactionHandler
                             }
                         } else {
                             // No package, perhaps it was removed?
-                            Slog.d(TAG, "Package [" + packages[i] + "] reported as REPLACED,"
-                                    + " but missing application info. Assuming REMOVED.");
                             mPackages.remove(packages[i]);
                             mResourcePackages.remove(packages[i]);
                         }
@@ -7681,13 +7926,19 @@ public final class ActivityThread extends ClientTransactionHandler
             // This cache location probably points at credential-encrypted
             // storage which may not be accessible yet; assign it anyway instead
             // of pointing at device-encrypted storage.
-            final File cacheDir = context.getCacheDir();
-            if (cacheDir != null) {
+            File cacheDir;
+            if (Flags.improveMessageOnInvalidContextStorageAccess()) {
+                cacheDir = context.getCacheDirNoCheck();
+            } else {
+                cacheDir = context.getCacheDir();
+            }
+            String tmpDir = cacheDir != null ? cacheDir.getAbsolutePath() : null;
+            if (tmpDir != null) {
                 // Provide a usable directory for temporary files
-                String tmpdir = cacheDir.getAbsolutePath();
-                System.setProperty("java.io.tmpdir", tmpdir);
+                System.setProperty("java.io.tmpdir", tmpDir);
                 try {
-                    android.system.Os.setenv("TMPDIR", tmpdir, true);
+                    android.system.Os.setenv("TMPDIR", tmpDir, true);
+                    Slog.d(TAG, "Set OS env TMPDIR to " + tmpDir);
                 } catch (ErrnoException ex) {
                     Log.w(TAG, "Unable to initialize $TMPDIR", ex);
                 }
@@ -7698,8 +7949,15 @@ public final class ActivityThread extends ClientTransactionHandler
 
             // Setup a location to store generated/compiled graphics code.
             final Context deviceContext = context.createDeviceProtectedStorageContext();
-            final File codeCacheDir = deviceContext.getCodeCacheDir();
-            final File deviceCacheDir = deviceContext.getCacheDir();
+            final File codeCacheDir, deviceCacheDir;
+            if (Flags.improveMessageOnInvalidContextStorageAccess()) {
+                codeCacheDir = deviceContext.getCodeCacheDirNoCheck();
+                deviceCacheDir = deviceContext.getCacheDirNoCheck();
+            } else {
+                codeCacheDir = deviceContext.getCodeCacheDir();
+                deviceCacheDir = deviceContext.getCacheDir();
+            }
+
             if (codeCacheDir != null && deviceCacheDir != null) {
                 try {
                     int uid = Process.myUid();
@@ -7770,8 +8028,10 @@ public final class ActivityThread extends ClientTransactionHandler
 
         AppCompatCallbacks.install(
                 data.disabledCompatChanges,
+                data.enabledCompatChanges,
                 data.mLoggableCompatChanges,
-                data.mLogChangeChecksToStatsD);
+                data.mLogChangeChecksToStatsD,
+                data.appInfo.targetSdkVersion);
         // Let libcore handle any compat changes after installing the list of compat changes.
         AppSpecializationHooks.handleCompatChangesBeforeBindingApplication();
 
@@ -7794,8 +8054,7 @@ public final class ActivityThread extends ClientTransactionHandler
             mProfiler.samplingInterval = data.initProfilerInfo.samplingInterval;
             mProfiler.autoStopProfiler = data.initProfilerInfo.autoStopProfiler;
             mProfiler.streamingOutput = data.initProfilerInfo.streamingOutput;
-            mProfiler.mClockType = data.initProfilerInfo.clockType;
-            mProfiler.mProfilerOutputVersion = data.initProfilerInfo.profilerOutputVersion;
+            mProfiler.mProfilerFlags = data.initProfilerInfo.profilerFlags;
             if (data.initProfilerInfo.attachAgentDuringBind) {
                 agent = data.initProfilerInfo.agent;
             }
@@ -7810,6 +8069,21 @@ public final class ActivityThread extends ClientTransactionHandler
                                                 UserHandle.myUserId());
         VMRuntime.setProcessPackageName(data.appInfo.packageName);
         mDdmSyncStageUpdater.next(Stage.Named);
+
+        // Early initialization for Out of Process Rendering (OOPR).
+        // Must happen before any RenderNodes or Bitmaps are created.
+        if (com.android.graphics.libgui.flags.Flags.outOfProcessRendering()) {
+            String ooprPackages = SystemProperties.get("viewroot.ipc_rendering_packages", "");
+            if (!ooprPackages.isEmpty()) {
+                for (String pkg : ooprPackages.split(",")) {
+                    pkg = pkg.trim();
+                    if (!pkg.isEmpty() && pkg.equals(data.appInfo.packageName)) {
+                        android.graphics.HardwareRenderer.enableOopr();
+                        break;
+                    }
+                }
+            }
+        }
 
         // Pass data directory path to ART. This is used for caching information and
         // should be set before any application code is loaded.
@@ -7883,7 +8157,7 @@ public final class ActivityThread extends ClientTransactionHandler
             handleAttachAgent(agent, data.info);
         }
 
-        /**
+        /*
          * Switch this process to density compatibility mode if needed.
          */
         if ((data.appInfo.flags&ApplicationInfo.FLAG_SUPPORTS_SCREEN_DENSITIES)
@@ -7950,15 +8224,28 @@ public final class ActivityThread extends ClientTransactionHandler
         // Initialize the default http proxy in this process.
         Trace.traceBegin(Trace.TRACE_TAG_ACTIVITY_MANAGER, "Setup proxies");
         try {
-            // In pre-boot mode (doing initial launch to collect password), not all system is up.
-            // This includes the connectivity service, so trying to obtain ConnectivityManager at
-            // that point would return null. Check whether the ConnectivityService is available, and
-            // avoid crashing with a NullPointerException if it is not.
             final IBinder b = ServiceManager.getService(Context.CONNECTIVITY_SERVICE);
-            if (b != null) {
-                final ConnectivityManager cm =
-                        appContext.getSystemService(ConnectivityManager.class);
-                Proxy.setHttpProxyConfiguration(cm.getDefaultProxy());
+            // Defensive check - unlikely to be null on modern (FBE) devices even in Direct Boot
+            // mode, but was possible on older FDE systems.
+            // Slog.wtf will report if this unexpectedly occurs.
+            // TODO(b/463367733): Remove if proven unnecessary by WTF data.
+            if (b == null) {
+                // Isolated processes cannot access ConnectivityService and do not have network
+                // access. Proxy settings are not applicable.
+                if (!Process.isIsolated()) {
+                    Slog.wtf(TAG, "ConnectivityService is null in handleBindApplication!");
+                }
+                Proxy.setHttpProxyConfiguration(null);
+            } else {
+                if (android.net.platform.flags.Flags.enableMultiProxySystemPlatform()) {
+                    // Delegate to ConnectivityManager
+                    mConnectivityManager = appContext.getSystemService(ConnectivityManager.class);
+                    mConnectivityManager.onEarlyInit();
+                } else {
+                    final ConnectivityManager cm =
+                            appContext.getSystemService(ConnectivityManager.class);
+                    Proxy.setHttpProxyConfiguration(cm.getDefaultProxy());
+                }
             }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_ACTIVITY_MANAGER);
@@ -8034,8 +8321,7 @@ public final class ActivityThread extends ClientTransactionHandler
 
             // Propagate Content Capture options
             app.setContentCaptureOptions(data.contentCaptureOptions);
-            if (android.view.contentcapture.flags.Flags.warmUpBackgroundThreadForContentCapture()
-                    && data.contentCaptureOptions != null) {
+            if (data.contentCaptureOptions != null) {
                 if (data.contentCaptureOptions.enableReceiver
                         && !data.contentCaptureOptions.lite) {
                     // Warm up the background thread when:
@@ -8102,11 +8388,22 @@ public final class ActivityThread extends ClientTransactionHandler
                                 data.appInfo.packageName,
                                 PackageManager.GET_META_DATA /*flags*/,
                                 UserHandle.myUserId());
-                if (info.metaData != null) {
+                if (info != null && info.metaData != null) {
                     final int preloadedFontsResource = info.metaData.getInt(
                             ApplicationInfo.METADATA_PRELOADED_FONTS, 0);
                     if (preloadedFontsResource != 0) {
                         data.info.getResources().preloadFonts(preloadedFontsResource);
+                    }
+
+                    // Uses AndroidManifest meta-data to switch the Text Renderer backend on a
+                    // per-application basis. This is primarily used to fix the renderer backend
+                    // during screenshot tests not to break by feature flag rollout.
+                    // This functionality is temporary and will be removed once Fontation
+                    // becomes the default backend.
+                    final int useFontation = info.metaData.getInt(
+                            "android.graphics.text_renderer", -1);
+                    if (useFontation != -1) {
+                        Typeface.setFontRenderingBackend(useFontation);
                     }
                 }
             } catch (RemoteException e) {
@@ -8121,34 +8418,56 @@ public final class ActivityThread extends ClientTransactionHandler
         }
 
         // Set binder transaction callback after finishing bindApplication
-        Binder.setTransactionCallback(new IBinderCallback() {
-            @Override
-            public void onTransactionError(int pid, int code, int flags, int err) {
-                final long now = SystemClock.uptimeMillis();
-                if (now < mBinderCallbackLast + BINDER_CALLBACK_THROTTLE) {
-                    Slog.d(TAG, "Too many transaction errors, throttling freezer binder callback.");
-                    return;
-                }
-                mBinderCallbackLast = now;
-                try {
-                    mgr.frozenBinderTransactionDetected(pid, code, flags, err);
-                } catch (RemoteException ex) {
-                    throw ex.rethrowFromSystemServer();
-                }
-            }
-        });
+        Binder.setTransactionCallback(
+                new IBinderCallback() {
+                    @Override
+                    public void onTransactionError(int pid, int code, int flags, int err) {
+                        final long now = SystemClock.uptimeMillis();
+                        if (now < mBinderCallbackLast + BINDER_CALLBACK_THROTTLE) {
+                            Slog.d(
+                                    TAG,
+                                    "Too many transaction errors, throttling transaction error"
+                                        + " callback.");
+                            return;
+                        }
+                        mBinderCallbackLast = now;
+                        try {
+                            mgr.frozenBinderTransactionDetected(pid, code, flags, err);
+                        } catch (RemoteException ex) {
+                            throw ex.rethrowFromSystemServer();
+                        }
+                    }
+                });
 
         // Register callback to report native memory metrics post GC cleanup
         // Note: we do not report memory metrics of isolated processes unless
         // their native allocations become more significant. Instrumentation is
         // also excluded because the metrics from test cases are not meaningful.
-        if (!Process.isIsolated() && ii == null && Flags.reportPostgcMemoryMetrics()
-                && com.android.libcore.readonly.Flags.postCleanupApis()) {
+        if (!Process.isIsolated() && ii == null) {
             VMRuntime.addPostCleanupCallback(new Runnable() {
                 @Override public void run() {
                     MetricsLoggerWrapper.logPostGcMemorySnapshot();
                 }
             });
+        }
+
+        // Initialize embedding if needed.
+        if (com.android.window.flags.Flags.virtualGamepadOverride()
+                && CompatChanges.isChangeEnabled(OVERRIDE_ENABLE_VIRTUAL_GAMEPAD)
+                && isVirtualGamepadOverrideAllowed(app)
+                && !Process.isIsolated()) {
+            WindowExtensionsHelper.initEmbedding(app);
+        }
+    }
+
+    private static boolean isVirtualGamepadOverrideAllowed(Application app) {
+        try {
+            return app.getPackageManager().getProperty(
+                    PROPERTY_COMPAT_ALLOW_VIRTUAL_GAMEPAD_OVERRIDE,
+                    app.getPackageName()).getBoolean();
+        } catch (PackageManager.NameNotFoundException e) {
+            // Default to true if the property is not specified.
+            return true;
         }
     }
 
@@ -8290,6 +8609,10 @@ public final class ActivityThread extends ClientTransactionHandler
         mInstrumentedAppDir = data.info.getAppDir();
         mInstrumentedSplitAppDirs = data.info.getSplitAppDirs();
         mInstrumentedLibDir = data.info.getLibDir();
+
+        // Preemptively register instrumented apps with Perfetto.
+        // This improves tracing support in testing scenarios.
+        Trace.registerWithPerfetto();
 
         return ii;
     }
@@ -8547,18 +8870,13 @@ public final class ActivityThread extends ClientTransactionHandler
                             Slog.v(TAG, "incProviderRef: Now unstable - "
                                     + prc.holder.info.name);
                         }
-                        if (Flags.skipRefContentProvider()) {
-                            // If the provider is persistent process and has unstable
-                            // connection, then we don't need to increment the ref count
-                            // in the activity manager.
-                            if (prc != null && prc.holder != null
-                                        && !prc.holder.noReleaseNeededIfUnstable) {
-                                ActivityManager.getService().refContentProvider(
-                                        prc.holder.connection, 0, 1);
-                            }
-                        } else {
+                        // If the provider is persistent process and has unstable
+                        // connection, then we don't need to increment the ref count
+                        // in the activity manager.
+                        if (prc != null && prc.holder != null
+                                    && !prc.holder.noReleaseNeededIfUnstable) {
                             ActivityManager.getService().refContentProvider(
-                                        prc.holder.connection, 0, 1);
+                                    prc.holder.connection, 0, 1);
                         }
                     } catch (RemoteException e) {
                         //do nothing content provider object is dead any way
@@ -8573,9 +8891,20 @@ public final class ActivityThread extends ClientTransactionHandler
             Context c, String auth, int userId, boolean stable) {
         synchronized (mProviderMap) {
             final ProviderKey key = new ProviderKey(auth, userId);
-            final ProviderClientRecord pr = mProviderMap.get(key);
+            ProviderClientRecord pr = mProviderMap.get(key);
             if (pr == null) {
-                return null;
+                if (Flags.singleUserProviderCacheFix()) {
+                    // If the provider wasn't found for the current user, check if it's a
+                    // single-user provider cached under |UserHandle.USER_ALL|.
+                    final ProviderKey allUsersKey = new ProviderKey(auth, UserHandle.USER_ALL);
+                    pr = mProviderMap.get(allUsersKey);
+                    if (pr == null) {
+                        // The cached single-user providers lookup also failed.
+                        return null;
+                    }
+                } else {
+                    return null;
+                }
             }
 
             IContentProvider provider = pr.mProvider;
@@ -8658,16 +8987,11 @@ public final class ActivityThread extends ClientTransactionHandler
                                 Slog.v(TAG, "releaseProvider: No longer unstable - "
                                         + prc.holder.info.name);
                             }
-                            if (Flags.skipRefContentProvider()) {
-                                // If the provider is persistent process and has unstable
-                                // connection, then we don't need to decrement the ref count
-                                // in the activity manager.
-                                if (prc != null && prc.holder != null
-                                        && !prc.holder.noReleaseNeededIfUnstable) {
-                                    ActivityManager.getService().refContentProvider(
-                                            prc.holder.connection, 0, -1);
-                                }
-                            } else {
+                            // If the provider is persistent process and has unstable
+                            // connection, then we don't need to decrement the ref count
+                            // in the activity manager.
+                            if (prc != null && prc.holder != null
+                                    && !prc.holder.noReleaseNeededIfUnstable) {
                                 ActivityManager.getService().refContentProvider(
                                         prc.holder.connection, 0, -1);
                             }
@@ -8794,7 +9118,6 @@ public final class ActivityThread extends ClientTransactionHandler
     private ProviderClientRecord installProviderAuthoritiesLocked(IContentProvider provider,
             ContentProvider localProvider, ContentProviderHolder holder) {
         final String auths[] = holder.info.authority.split(";");
-        final int userId = UserHandle.getUserId(holder.info.applicationInfo.uid);
 
         if (provider != null) {
             // If this provider is hosted by the core OS and cannot be upgraded,
@@ -8815,6 +9138,19 @@ public final class ActivityThread extends ClientTransactionHandler
 
         final ProviderClientRecord pcr = new ProviderClientRecord(
                 auths, provider, localProvider, holder);
+
+        final int userId;
+        if (Flags.singleUserProviderCacheFix()) {
+            // Single-user providers are cached under |UserHandle.USER_ALL|, given they
+            // should be returned regardless of the user requesting the provider.
+            final boolean isSingleUser =
+                    (pcr.mHolder.info.flags & ProviderInfo.FLAG_SINGLE_USER) != 0;
+            userId = isSingleUser
+                    ? UserHandle.USER_ALL : UserHandle.getUserId(holder.info.applicationInfo.uid);
+        } else {
+            userId = UserHandle.getUserId(holder.info.applicationInfo.uid);
+        }
+
         for (String auth : auths) {
             final ProviderKey key = new ProviderKey(auth, userId);
             final ProviderClientRecord existing = mProviderMap.get(key);
@@ -9157,21 +9493,30 @@ public final class ActivityThread extends ClientTransactionHandler
         }
     }
 
+    /**
+     * Gets the core settings for the default device.
+     *
+     * On HSUM devices, core settings for a non-system user might not be available immediately
+     * after the user's process starts.
+     * In such cases, this method returns an empty Bundle to prevent crashes.
+     */
     private Bundle getCoreSettingsForDefaultDeviceLocked() {
-        return getCoreSettingsForDeviceLocked(Context.DEVICE_ID_DEFAULT);
+        Bundle bundle = getCoreSettingsForDeviceLocked(Context.DEVICE_ID_DEFAULT);
+        if (bundle == null) {
+            Log.w(TAG, "Core settings not yet available for current user; returning empty bundle");
+            return Bundle.EMPTY;
+        }
+        return bundle;
     }
 
     private Bundle getCoreSettingsForDeviceLocked(int deviceId) {
-        if (android.companion.virtualdevice.flags.Flags.deviceAwareSettingsOverride()) {
-            Bundle bundle = mCoreSettings.getBundle(String.valueOf(deviceId));
-            if (deviceId != Context.DEVICE_ID_DEFAULT && bundle == null) {
-                // There hasn't been any overridden settings for the virtual device, so just return
-                // the settings for the default device.
-                bundle = mCoreSettings.getBundle(String.valueOf(Context.DEVICE_ID_DEFAULT));
-            }
-            return bundle;
+        Bundle bundle = mCoreSettings.getBundle(String.valueOf(deviceId));
+        if (deviceId != Context.DEVICE_ID_DEFAULT && bundle == null) {
+            // There hasn't been any overridden settings for the virtual device, so just return
+            // the settings for the default device.
+            bundle = mCoreSettings.getBundle(String.valueOf(Context.DEVICE_ID_DEFAULT));
         }
-        return mCoreSettings;
+        return bundle;
     }
 
     @RavenwoodThrow(comment = "See ActivityThread_ravenwood for initialization on Ravenwood")
@@ -9195,21 +9540,30 @@ public final class ActivityThread extends ClientTransactionHandler
         // Call per-process mainline module initialization.
         initializeMainlineModules();
 
-        Looper.prepareMainLooper();
-
         Process.setArgV0("<pre-initialized>");
 
-        // Find the value for {@link #PROC_START_SEQ_IDENT} if provided on the command line.
-        // It will be in the format "seq=114"
         long startSeq = 0;
         if (args != null) {
             for (int i = args.length - 1; i >= 0; --i) {
-                if (args[i] != null && args[i].startsWith(PROC_START_SEQ_IDENT)) {
-                    startSeq = Long.parseLong(
-                            args[i].substring(PROC_START_SEQ_IDENT.length()));
+                if (args[i] != null) {
+                    // Find the value for {@link #PROC_START_SEQ_IDENT} if provided on the command
+                    // line. It will be in the format "seq=114"
+                    if (args[i].startsWith(PROC_START_SEQ_IDENT)) {
+                        startSeq = Long.parseLong(
+                                args[i].substring(PROC_START_SEQ_IDENT.length()));
+                    } else if (args[i].startsWith("--use-deliqueue=")) {
+                        boolean useDeliQueue =
+                                Boolean.parseBoolean(args[i].substring(args[i].indexOf('=') + 1));
+                        // This must be called before Looper.prepareMainLooper(), which will
+                        // instantiate a MessageQueue.
+                        MessageQueue.setUseDeliQueue(useDeliQueue);
+                    }
                 }
             }
         }
+
+        Looper.prepareMainLooper();
+
         ActivityThread thread = new ActivityThread();
         thread.attach(false, startSeq);
 

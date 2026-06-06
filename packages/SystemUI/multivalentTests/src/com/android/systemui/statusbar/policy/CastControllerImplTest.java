@@ -3,6 +3,7 @@ package com.android.systemui.statusbar.policy;
 
 import static com.android.systemui.log.LogBufferHelperKt.logcatLogBuffer;
 
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 import static org.mockito.Mockito.mock;
@@ -10,11 +11,17 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
 
+import android.content.Context;
 import android.content.pm.PackageManager;
 import android.media.MediaRouter;
 import android.media.projection.MediaProjectionInfo;
 import android.media.projection.MediaProjectionManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.testing.TestableLooper;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -27,6 +34,7 @@ import com.android.systemui.statusbar.policy.CastController.Callback;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -156,27 +164,87 @@ public class CastControllerImplTest extends SysuiTestCase {
 
     @Test
     public void hasConnectedCastDevice_connected() {
+        MediaRouter.RouteInfo mockRoute = mock(MediaRouter.RouteInfo.class);
+        MediaRouter.Callback capturedCallback = setupMockRouteAndCaptureCallback(
+                mockRoute, MediaRouter.RouteInfo.STATUS_CONNECTED);
+
         CastDevice castDevice = new CastDevice(
                 "id",
-                /* name= */ null,
+                /* name= */ "fakeRouteName",
                 /* description= */ null,
                 /* state= */ CastDevice.CastState.Connected,
-                /* origin= */ CastDevice.CastOrigin.MediaProjection,
-                /* tag= */ null);
+                /* origin= */ CastDevice.CastOrigin.MediaRouter,
+                /* tag= */ mockRoute);
         mController.startCasting(castDevice);
+
+        capturedCallback.onRouteSelected(
+                mMediaRouter, MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY, mockRoute);
+
         assertTrue(mController.hasConnectedCastDevice());
     }
 
     @Test
-    public void hasConnectedCastDevice_notConnected() {
+    public void hasConnectedCastDevice_connecting_returnsFalse() {
+        MediaRouter.RouteInfo mockRoute = mock(MediaRouter.RouteInfo.class);
+        MediaRouter.Callback capturedCallback = setupMockRouteAndCaptureCallback(
+                mockRoute, MediaRouter.RouteInfo.STATUS_CONNECTING);
+
         CastDevice castDevice = new CastDevice(
                 "id",
-                /* name= */ null,
+                /* name= */ "fakeRouteName",
                 /* description= */ null,
                 /* state= */ CastDevice.CastState.Connecting,
-                /* origin= */ CastDevice.CastOrigin.MediaProjection,
-                /* tag= */ null);
+                /* origin= */ CastDevice.CastOrigin.MediaRouter,
+                /* tag= */ mockRoute);
         mController.startCasting(castDevice);
+
+        capturedCallback.onRouteSelected(
+                mMediaRouter, MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY, mockRoute);
+
+        assertFalse(mController.hasConnectedCastDevice());
+    }
+
+    @Test
+    @EnableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_FILTER_MEDIA_PROJECTION)
+    public void hasConnectedCastDevice_projectionActiveAndFlagEnabled_returnsFalse() {
+        assertFalse(mController.hasConnectedCastDevice());
+    }
+
+    @Test
+    @DisableFlags(com.android.systemui.Flags.FLAG_QS_CAST_TILE_FILTER_MEDIA_PROJECTION)
+    public void hasConnectedCastDevice_projectionActiveAndFlagDisabled_returnsTrue() {
         assertTrue(mController.hasConnectedCastDevice());
+    }
+
+    private MediaRouter.Callback setupMockRouteAndCaptureCallback(
+            MediaRouter.RouteInfo mockRoute, int statusCode) {
+        when(mMediaProjectionManager.getActiveProjectionInfo()).thenReturn(null);
+        mController = new CastControllerImpl(
+                mContext,
+                mock(PackageManager.class),
+                mock(DumpManager.class),
+                new CastControllerLogger(logcatLogBuffer("CastControllerImplTest")));
+
+        when(mockRoute.getTag()).thenReturn("fakeRouteTag");
+        when(mockRoute.getName(any(Context.class))).thenReturn("fakeRouteName");
+        when(mockRoute.getStatusCode()).thenReturn(statusCode);
+        when(mockRoute.matchesTypes(MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY)).thenReturn(true);
+        when(mockRoute.isEnabled()).thenReturn(true);
+        when(mockRoute.isDefault()).thenReturn(false);
+
+        when(mMediaRouter.getSelectedRoute(MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY))
+                .thenReturn(mockRoute);
+
+        ArgumentCaptor<MediaRouter.Callback> callbackCaptor =
+                ArgumentCaptor.forClass(MediaRouter.Callback.class);
+
+        mController.addCallback(mock(Callback.class));
+
+        verify(mMediaRouter).addCallback(
+                eq(MediaRouter.ROUTE_TYPE_REMOTE_DISPLAY),
+                callbackCaptor.capture(),
+                anyInt());
+
+        return callbackCaptor.getValue();
     }
 }

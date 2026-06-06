@@ -16,10 +16,12 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.annotation.TestApi;
 import android.content.res.Resources;
 import android.os.StatFs;
 import android.os.SystemProperties;
+import android.ravenwood.annotation.RavenwoodReplace;
 
 /**
  * Provides access to SQLite functions that affect all database connection,
@@ -32,17 +34,16 @@ import android.os.SystemProperties;
  *
  * Verbose SQLite logging is enabled if the "log.tag.SQLiteLog" property is set to "V".
  * (per {@link SQLiteDebug#DEBUG_SQL_LOG}).
- *
- * @hide
  */
 @TestApi
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public final class SQLiteGlobal {
     private static final String TAG = "SQLiteGlobal";
 
-    /** @hide */
+    @Hide
     public static final String SYNC_MODE_FULL = "FULL";
 
-    /** @hide */
+    @Hide
     static final String WIPE_CHECK_FILE_SUFFIX = "-wipecheck";
 
     private static final Object sLock = new Object();
@@ -51,7 +52,7 @@ public final class SQLiteGlobal {
 
     private static native int nativeReleaseMemory();
 
-    /** @hide */
+    @Hide
     public static volatile String sDefaultSyncMode;
 
     private SQLiteGlobal() {
@@ -75,10 +76,19 @@ public final class SQLiteGlobal {
             if (sDefaultPageSize == 0) {
                 // If there is an issue accessing /data, something is so seriously
                 // wrong that we just let the IllegalArgumentException propagate.
-                sDefaultPageSize = new StatFs("/data").getBlockSize();
+                sDefaultPageSize = new StatFs(getDataPathForBlockSizeCheck()).getBlockSize();
             }
             return SystemProperties.getInt("debug.sqlite.pagesize", sDefaultPageSize);
         }
+    }
+
+    @RavenwoodReplace
+    private static String getDataPathForBlockSizeCheck() {
+        return "/data";
+    }
+
+    private static String getDataPathForBlockSizeCheck$ravenwood() {
+        return "/tmp";
     }
 
     /**
@@ -161,9 +171,8 @@ public final class SQLiteGlobal {
      * When opening a database, if the WAL file is larger than this size, we'll truncate it.
      *
      * (If it's 0, we do not truncate.)
-     *
-     * @hide
      */
+    @Hide
     public static long getWALTruncateSize() {
         final long setting = SQLiteCompatibilityWalFlags.getTruncateSize();
         if (setting >= 0) {
@@ -174,7 +183,7 @@ public final class SQLiteGlobal {
                         com.android.internal.R.integer.db_wal_truncate_size));
     }
 
-    /** @hide */
+    @Hide
     public static boolean checkDbWipe() {
         return false;
     }

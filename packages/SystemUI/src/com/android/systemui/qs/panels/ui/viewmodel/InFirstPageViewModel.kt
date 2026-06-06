@@ -20,9 +20,9 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.qs.panels.domain.interactor.InFirstPageInteractor
 import javax.inject.Inject
 
-/*
- * Tracks whether the current HorizontalPager (using this viewmodel) is in the first page.
- * This requires it to be a `@SysUISingleton` to be shared between viewmodels.
+/**
+ * Tracks whether the current HorizontalPager (using this viewmodel) is in the first page. This
+ * requires it to be a `@SysUISingleton` to be shared between viewmodels.
  */
 @SysUISingleton
 class InFirstPageViewModel @Inject constructor(inFirstPageInteractor: InFirstPageInteractor) {

@@ -17,17 +17,22 @@
 package com.android.systemui.volume.panel.component.mediaoutput.domain.model
 
 import com.android.systemui.volume.panel.component.mediaoutput.shared.model.MediaDeviceSession
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 /** Models a pair of local and remote [MediaDeviceSession]s. */
-data class MediaDeviceSessions(
-    val local: MediaDeviceSession?,
-    val remote: MediaDeviceSession?,
-) {
+data class MediaDeviceSessions(val local: MediaDeviceSession?, val remote: MediaDeviceSession?) {
 
-    companion object {
-        /** Returns [MediaDeviceSessions.local]. */
-        val Local: (MediaDeviceSessions) -> MediaDeviceSession? = { it.local }
-        /** Returns [MediaDeviceSessions.remote]. */
-        val Remote: (MediaDeviceSessions) -> MediaDeviceSession? = { it.remote }
-    }
+    /**
+     * Returns the default media session. Prioritizes local active, then remote active and then
+     * falls back to local
+     */
+    val default =
+        when {
+            local?.playbackState?.isActive == true -> local
+            remote?.playbackState?.isActive == true -> remote
+            else -> local
+        }
 }
+
+fun Flow<MediaDeviceSessions>.defaultSession(): Flow<MediaDeviceSession?> = map { it.default }

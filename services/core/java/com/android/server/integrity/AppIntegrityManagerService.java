@@ -16,15 +16,15 @@
 
 package com.android.server.integrity;
 
+import android.annotation.Hide;
 import android.content.Context;
 
 import com.android.server.SystemService;
 
 /**
  * Service that manages app integrity rules and verifications.
- *
- * @hide
  */
+@Hide
 public class AppIntegrityManagerService extends SystemService {
 
     private Context mContext;

@@ -29,13 +29,13 @@ import android.view.KeyEvent
 import androidx.concurrent.futures.DirectExecutor
 import com.android.internal.util.ConcurrentUtils
 import com.android.settingslib.volume.data.model.VolumeControllerEvent
-import com.android.settingslib.volume.shared.AudioLogger
 import com.android.settingslib.volume.shared.AudioManagerEventsReceiver
 import com.android.settingslib.volume.shared.model.AudioManagerEvent
 import com.android.settingslib.volume.shared.model.AudioStream
 import com.android.settingslib.volume.shared.model.AudioStreamModel
 import com.android.settingslib.volume.shared.model.RingerMode
 import com.android.settingslib.volume.shared.model.StreamAudioManagerEvent
+import java.util.concurrent.Executor
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.awaitClose
@@ -50,11 +50,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
-import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -111,9 +109,9 @@ class AudioRepositoryImpl(
     private val audioManagerEventsReceiver: AudioManagerEventsReceiver,
     private val audioManager: AudioManager,
     private val contentResolver: ContentResolver,
+    private val backgroundExecutor: Executor,
     private val backgroundCoroutineContext: CoroutineContext,
     private val coroutineScope: CoroutineScope,
-    private val logger: AudioLogger,
 ) : AudioRepository {
 
     private val volumeController = ProducingVolumeController()
@@ -154,18 +152,15 @@ class AudioRepositoryImpl(
                 RingerMode(audioManager.ringerModeInternal),
             )
 
-    override val communicationDevice: StateFlow<AudioDeviceInfo?>
-        get() =
-            callbackFlow {
+    override val communicationDevice: StateFlow<AudioDeviceInfo?> =
+        callbackFlow {
                     val listener = OnCommunicationDeviceChangedListener { trySend(Unit) }
                     audioManager.addOnCommunicationDeviceChangedListener(
-                        ConcurrentUtils.DIRECT_EXECUTOR,
-                        listener,
+                        backgroundExecutor, listener,
                     )
 
                     awaitClose { audioManager.removeOnCommunicationDeviceChangedListener(listener) }
                 }
-                .filterNotNull()
                 .map { audioManager.communicationDevice }
                 .onStart { emit(audioManager.communicationDevice) }
                 .flowOn(backgroundCoroutineContext)
@@ -193,13 +188,12 @@ class AudioRepositoryImpl(
                     }
                 },
                 volumeSettingChanges(audioStream),
-                volumeControllerEvents.filter { it is VolumeControllerEvent.VolumeChanged },
+            volumeControllerEvents.filterIsInstance<VolumeControllerEvent.VolumeChanged>(),
             )
             .conflate()
             .map { getCurrentAudioStream(audioStream) }
             .onStart { emit(getCurrentAudioStream(audioStream)) }
             .distinctUntilChanged()
-            .onEach { logger.onVolumeUpdateReceived(audioStream, it) }
             .flowOn(backgroundCoroutineContext)
     }
 
@@ -223,7 +217,6 @@ class AudioRepositoryImpl(
 
     override suspend fun setVolume(audioStream: AudioStream, volume: Int) {
         withContext(backgroundCoroutineContext) {
-            logger.onSetVolumeRequested(audioStream, volume)
             audioManager.setStreamVolume(audioStream.value, volume, 0)
         }
     }
@@ -244,7 +237,9 @@ class AudioRepositoryImpl(
     }
 
     override suspend fun setRingerModeInternal(audioStream: AudioStream, mode: RingerMode) {
-        withContext(backgroundCoroutineContext) { audioManager.ringerModeInternal = mode.value }
+        withContext(backgroundCoroutineContext) {
+            audioManager.ringerModeInternal = mode.value
+        }
     }
 
     @AudioDeviceCategory

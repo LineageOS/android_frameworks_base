@@ -16,6 +16,7 @@
 
 package com.android.server.pm;
 
+import static android.app.admin.DevicePolicyManager.MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED;
 import static android.content.Intent.ACTION_SCREEN_OFF;
 import static android.content.Intent.ACTION_SCREEN_ON;
 import static android.content.Intent.EXTRA_USER_ID;
@@ -26,17 +27,21 @@ import static android.content.pm.PackageManager.FEATURE_AUTOMOTIVE;
 import static android.content.pm.PackageManager.FEATURE_EMBEDDED;
 import static android.content.pm.PackageManager.FEATURE_LEANBACK;
 import static android.content.pm.PackageManager.FEATURE_WATCH;
+import static android.content.pm.UserInfo.flagsToString;
 import static android.os.UserHandle.USER_SYSTEM;
+import static android.os.UserManager.CONTEXT_ISSUE_USERLESS_METHOD_CALL_FROM_SYSTEM;
 import static android.os.UserManager.DEV_CREATE_OVERRIDE_PROPERTY;
 import static android.os.UserManager.DISALLOW_USER_SWITCH;
 import static android.os.UserManager.SYSTEM_USER_MODE_EMULATION_PROPERTY;
 import static android.os.UserManager.USER_OPERATION_ERROR_UNKNOWN;
 import static android.os.UserManager.USER_OPERATION_ERROR_USER_RESTRICTED;
-import static android.os.UserManager.USER_TYPE_PROFILE_PRIVATE;
+import static android.os.UserManager.USER_TYPE_FULL_GUEST;
+import static android.os.UserManager.USER_TYPE_FULL_RESTRICTED;
+import static android.os.UserManager.USER_TYPE_FULL_SYSTEM;
+import static android.os.UserManager.USER_TYPE_PROFILE_MANAGED;
+import static android.os.UserManager.USER_TYPE_SYSTEM_HEADLESS;
 import static android.provider.Settings.Secure.HIDE_PRIVATESPACE_ENTRY_POINT;
 
-import static com.android.internal.app.SetScreenLockDialogActivity.EXTRA_ORIGIN_USER_ID;
-import static com.android.internal.app.SetScreenLockDialogActivity.LAUNCH_REASON_DISABLE_QUIET_MODE;
 import static com.android.internal.util.ConcurrentUtils.DIRECT_EXECUTOR;
 import static com.android.server.pm.UserJourneyLogger.ERROR_CODE_ABORTED;
 import static com.android.server.pm.UserJourneyLogger.ERROR_CODE_INVALID_USER_TYPE;
@@ -44,13 +49,13 @@ import static com.android.server.pm.UserJourneyLogger.ERROR_CODE_UNSPECIFIED;
 import static com.android.server.pm.UserJourneyLogger.ERROR_CODE_USER_ALREADY_AN_ADMIN;
 import static com.android.server.pm.UserJourneyLogger.ERROR_CODE_USER_IS_LAST_ADMIN;
 import static com.android.server.pm.UserJourneyLogger.ERROR_CODE_USER_IS_NOT_AN_ADMIN;
-import static com.android.server.pm.UserJourneyLogger.USER_JOURNEY_DEMOTE_MAIN_USER;
 import static com.android.server.pm.UserJourneyLogger.USER_JOURNEY_GRANT_ADMIN;
-import static com.android.server.pm.UserJourneyLogger.USER_JOURNEY_PROMOTE_MAIN_USER;
 import static com.android.server.pm.UserJourneyLogger.USER_JOURNEY_REVOKE_ADMIN;
 import static com.android.server.pm.UserJourneyLogger.USER_JOURNEY_USER_CREATE;
 import static com.android.server.pm.UserJourneyLogger.USER_JOURNEY_USER_LIFECYCLE;
 import static com.android.server.pm.UserJourneyLogger.USER_JOURNEY_USER_REMOVE;
+import static com.android.server.pm.UserManagerInternal.USER_FILTER_WITH_ALL_COMPLETE_USERS;
+import static com.android.server.pm.UserManagerInternal.USER_FILTER_WITH_DYING_USERS;
 
 import android.Manifest;
 import android.accounts.Account;
@@ -80,8 +85,10 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.StatsManager;
 import android.app.admin.DevicePolicyEventLogger;
+import android.app.admin.DevicePolicyManager;
 import android.app.admin.DevicePolicyManagerInternal;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.IIntentReceiver;
 import android.content.Intent;
@@ -132,11 +139,14 @@ import android.os.SystemClock;
 import android.os.SystemProperties;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.os.UserManager.ContextIssueType;
 import android.os.UserManager.EnforcingUser;
 import android.os.UserManager.QuietModeFlag;
+import android.os.UserManager.UserLockLoggingStatus;
 import android.os.UserManager.UserLogoutability;
 import android.os.storage.StorageManager;
 import android.provider.Settings;
+import android.service.notification.StatusBarNotification;
 import android.service.voice.VoiceInteractionManagerInternal;
 import android.stats.devicepolicy.DevicePolicyEnums;
 import android.telecom.TelecomManager;
@@ -158,10 +168,10 @@ import android.util.Xml;
 
 import com.android.internal.R;
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.SystemServerLock;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.annotations.VisibleForTesting.Visibility;
 import com.android.internal.app.IAppOpsService;
-import com.android.internal.app.SetScreenLockDialogActivity;
 import com.android.internal.app.SetScreenLockDialogContract;
 import com.android.internal.logging.MetricsLogger;
 import com.android.internal.messages.nano.SystemMessageProto.SystemMessage;
@@ -183,6 +193,9 @@ import com.android.server.StorageManagerInternal;
 import com.android.server.SystemService;
 import com.android.server.am.UserState;
 import com.android.server.locksettings.LockSettingsInternal;
+import com.android.server.pm.GenericAllowlist.AllowlistMode;
+import com.android.server.pm.GenericAllowlist.AllowlistStatus;
+import com.android.server.pm.UserFilter.DeathPredictor;
 import com.android.server.pm.UserManagerInternal.UserLifecycleListener;
 import com.android.server.pm.UserManagerInternal.UserRestrictionsListener;
 import com.android.server.storage.DeviceStorageMonitorInternal;
@@ -213,6 +226,7 @@ import java.nio.file.Path;
 import java.nio.file.PathMatcher;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedList;
@@ -221,12 +235,14 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Function;
 
 /**
  * Service for {@link UserManager}.
@@ -368,16 +384,20 @@ public class UserManagerService extends IUserManager.Stub {
 
     // The boot user strategy for HSUM.
     @VisibleForTesting
-    static final int BOOT_TO_PREVIOUS_OR_FIRST_SWITCHABLE_USER = 0;
+    static final int BOOT_STRATEGY_DO_NOT_OVERRIDE = -1;
     @VisibleForTesting
-    static final int BOOT_TO_HSU_FOR_PROVISIONED_DEVICE = 1;
+    static final int HSUM_BOOT_STRATEGY_TO_PREVIOUS_FOREGROUND_USER = 0;
+    @VisibleForTesting
+    static final int HSUM_BOOT_STRATEGY_TO_HSU_FOR_PROVISIONED_DEVICE = 1;
 
     @Retention(RetentionPolicy.SOURCE)
-    @IntDef(flag = false, prefix = { "BOOT_TO_" }, value = {
-            BOOT_TO_PREVIOUS_OR_FIRST_SWITCHABLE_USER,
-            BOOT_TO_HSU_FOR_PROVISIONED_DEVICE})
+    @IntDef(flag = false, prefix = { "BOOT_STRATEGY_" }, value = {
+            HSUM_BOOT_STRATEGY_TO_PREVIOUS_FOREGROUND_USER,
+            HSUM_BOOT_STRATEGY_TO_HSU_FOR_PROVISIONED_DEVICE})
     @VisibleForTesting
     @interface BootStrategy {}
+
+    private static final String BOOT_STRATEGY_PROPERTY = "persist.user.hsum_boot_strategy";
 
     private final Context mContext;
     private final PackageManagerService mPm;
@@ -387,19 +407,23 @@ public class UserManagerService extends IUserManager.Stub {
      * Lock for packages. If using with {@link #mUsersLock}, {@link #mPackagesLock} should be
      * acquired first.
      */
+    @SystemServerLock(LockGuard.INDEX_PACKAGES)
     private final Object mPackagesLock;
     private final UserDataPreparer mUserDataPreparer;
     /**
      * Short-term lock for internal state, when interaction/sync with PM is not required. If using
      * with {@link #mPackagesLock}, {@link #mPackagesLock} should be acquired first.
      */
+    @SystemServerLock(LockGuard.INDEX_USER)
     private final Object mUsersLock = LockGuard.installNewLock(LockGuard.INDEX_USER);
+    @SystemServerLock(LockGuard.INDEX_USER_RESTRICTIONS)
     private final Object mRestrictionsLock = NamedLock.create("mRestrictionsLock");
     // Used for serializing access to app restriction files
+    @SystemServerLock(LockGuard.INDEX_USER_APP_RESTRICTIONS)
     private final Object mAppRestrictionsLock = NamedLock.create("mAppRestrictionsLock");
 
     private final Handler mHandler;
-    private final MultiuserDeprecationReporter mDeprecationReporter;
+    private final MultiuserComplianceLogger mComplianceLogger;
 
     private final ThreadPoolExecutor mInternalExecutor;
 
@@ -517,6 +541,24 @@ public class UserManagerService extends IUserManager.Stub {
      */
     private final ArrayMap<String, UserTypeDetails> mUserTypes;
 
+    // TODO(b/412177078): make it non-nullable once flag is gone.
+    /**
+     * Map of {@link UserActivitiesAllowlist} per user type.
+     *
+     * <p>It can be {@code null} because it's guarded by the
+     * {@code android.multiuser.hsu_allowlist_activities} flag.
+     */
+    private final @Nullable ArrayMap<String, UserActivitiesAllowlist>
+            mPerUserTypeActivitiesAllowlist;
+
+    // TODO(b/412177078): make it non-nullable once flag is gone.
+    /**
+     * Cache of {@link UserActivitiesAllowlist} per user - it's updated when users are started and
+     * stopped.
+     */
+    private final @Nullable ConcurrentHashMap<Integer, UserActivitiesAllowlist>
+            mPerUserActivitiesAllowlist;
+
     /**
      * User restrictions set via UserManager.  This doesn't include restrictions set by
      * device owner / profile owners. Only non-empty restriction bundles are stored.
@@ -573,10 +615,14 @@ public class UserManagerService extends IUserManager.Stub {
      * services don't fully clear out in-memory user state upon user removal; this behavior is
      * intended to mitigate such issues by limiting user ID reuse.  This array applies to any type
      * of user (including pre-created users) when they are removed.  Use {@link
-     * #addRemovingUserIdLocked(int)} to add elements to this array.
+     * #addRemovingUserIdLU(int)} to add elements to this array.
      */
     @GuardedBy("mUsersLock")
     private final SparseBooleanArray mRemovingUserIds = new SparseBooleanArray();
+
+    /** Used on methods that take a UserFilter (like {@link #getUsers(UserFilter)}) */
+    @GuardedBy("mUsersLock")
+    private final DeathPredictor mDeathPredictor = user -> mRemovingUserIds.get(user.id);
 
     /**
      * Queue of recently removed userIds. Used for recycling of userIds
@@ -589,6 +635,17 @@ public class UserManagerService extends IUserManager.Stub {
 
     @GuardedBy("mUsersLock")
     private int[] mUserIdsIncludingPreCreated;
+
+    /**
+     * Caches the id of the {@link android.app.admin.DevicePolicyManager#getDeviceOwner() device
+     * owner} (or {@code UserHandle.USER_NULL} when there isn't one).
+     *
+     * <p>It must be cached because the device owner cannot be removed, and calling
+     * {@link #mDevicePolicyManagerInternal} to retrieve it when removing a user would break the
+     * lock guard order.
+     */
+    @GuardedBy("mUsersLock")
+    private @CanBeNULL @UserIdInt int mDeviceOwnerUserId = UserHandle.USER_NULL;
 
     @GuardedBy("mPackagesLock")
     private int mNextSerialNumber;
@@ -613,8 +670,8 @@ public class UserManagerService extends IUserManager.Stub {
     private KeyguardManager.KeyguardLockedStateListener mKeyguardLockedStateListener;
 
     /**
-     * {@link android.app.AlarmManager.OnAlarmListener} to schedule an alarm to enable
-     * auto-locking private space after screen timeout
+     * An {@link android.app.AlarmManager.OnAlarmListener} to schedule an alarm to enable
+     * auto-locking private space after screen timeout.
      */
     private PrivateSpaceAutoLockTimer mPrivateSpaceAutoLockTimer;
 
@@ -622,26 +679,36 @@ public class UserManagerService extends IUserManager.Stub {
     private static final String PRIVATE_SPACE_AUTO_LOCK_TIMER_TAG = "PrivateSpaceAutoLockTimer";
 
 
-    /** Content observer to get callbacks for privte space autolock settings changes */
-    private final SettingsObserver mPrivateSpaceAutoLockSettingsObserver;
+    /** Content observer to get callbacks for private space autolock settings changes */
+    private final PrivateSpaceAutoLockSettingsObserver mPrivateSpaceAutoLockSettingsObserver;
 
-    private final class SettingsObserver extends ContentObserver {
-        SettingsObserver(Handler handler) {
+    private final class PrivateSpaceAutoLockSettingsObserver extends ContentObserver {
+        PrivateSpaceAutoLockSettingsObserver(Handler handler) {
             super(handler);
         }
 
         @Override
-        public void onChange(boolean selfChange, Uri uri) {
-            if (isAutoLockForPrivateSpaceEnabled()) {
+        public void onChange(boolean selfChange, Collection<Uri> uris, int flags,
+                @UserIdInt int parentUserId) {
+
+            if (!android.multiuser.Flags.privateProfilesForAll()) {
+                parentUserId = getMainUserIdUnchecked();
+            }
+            for (Uri uri : uris) {
                 final String path = uri.getLastPathSegment();
                 if (TextUtils.equals(path, Settings.Secure.PRIVATE_SPACE_AUTO_LOCK)) {
-                    int autoLockPreference =
+                    final int autoLockPreference =
                             Settings.Secure.getIntForUser(mContext.getContentResolver(),
                                     Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
                                     Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
-                                    getMainUserIdUnchecked());
-                    Slog.i(LOG_TAG, "Auto-lock settings changed to " + autoLockPreference);
-                    setOrUpdateAutoLockPreferenceForPrivateProfile(autoLockPreference);
+                                    parentUserId);
+                    Slog.i(LOG_TAG, "Auto-lock settings changed to " + autoLockPreference
+                            + " for user " + parentUserId);
+                    if (android.multiuser.Flags.privateProfilesForAll()) {
+                        updatePrivateSpaceAutoLockMonitoring();
+                    } else {
+                        updatePrivateSpaceAutoLockMonitoringLegacy(autoLockPreference);
+                    }
                 }
             }
         }
@@ -669,28 +736,66 @@ public class UserManagerService extends IUserManager.Stub {
     private final BroadcastReceiver mDeviceInactivityBroadcastReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (isAutoLockForPrivateSpaceEnabled()) {
-                if (ACTION_SCREEN_OFF.equals(intent.getAction())) {
-                    maybeScheduleAlarmToAutoLockPrivateSpace();
-                } else if (ACTION_SCREEN_ON.equals(intent.getAction())) {
-                    Slog.d(LOG_TAG, "SCREEN_ON broadcast received, "
-                            + "removing pending alarms to auto-lock private space");
-                    // Remove any pending alarm since the device is interactive again
-                    cancelPendingAutoLockAlarms();
-                }
+            if (ACTION_SCREEN_OFF.equals(intent.getAction())) {
+                maybeScheduleAlarmToAutoLockPrivateSpaces();
+            } else if (ACTION_SCREEN_ON.equals(intent.getAction())) {
+                Slog.d(LOG_TAG, "SCREEN_ON broadcast received, "
+                        + "removing pending alarms to auto-lock private space");
+                // Remove any pending alarm since the device is interactive again
+                cancelPendingPrivateSpaceAutoLockAlarm();
             }
         }
     };
 
-    private void cancelPendingAutoLockAlarms() {
+    /** Cancels the (device-wide) pending private profile auto-lock alarm. */
+    private void cancelPendingPrivateSpaceAutoLockAlarm() {
         final AlarmManager alarmManager = mContext.getSystemService(AlarmManager.class);
         if (alarmManager != null && mPrivateSpaceAutoLockTimer != null) {
             alarmManager.cancel(mPrivateSpaceAutoLockTimer);
         }
     }
 
+    /**
+     * Checks if the given user is a private profile that is not in quiet mode (i.e. is "unlocked")
+     * and has the given auto-lock preference.
+     */
+    private boolean isUnlockedPrivateProfileWithGivenAutoLockPreference(
+            UserInfo userInfo, @Settings.Secure.PrivateSpaceAutoLockOption int expectedPreference) {
+        if (!userInfo.isPrivateProfile() || userInfo.isQuietModeEnabled()) {
+            return false;
+        }
+        final int autoLockPreference = Settings.Secure.getIntForUser(
+                mContext.getContentResolver(),
+                Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
+                Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
+                getProfileParentIdUnchecked(userInfo.id));
+        return autoLockPreference == expectedPreference;
+    }
+
     @VisibleForTesting
-    void maybeScheduleAlarmToAutoLockPrivateSpace() {
+    void maybeScheduleAlarmToAutoLockPrivateSpaces() {
+        if (!android.multiuser.Flags.privateProfilesForAll()) {
+            maybeScheduleAlarmToAutoLockPrivateSpaceLegacy();
+            return;
+        }
+        final List<UserInfo> users = getUsers(/* excludeDying= */ true);
+        for (int i = 0; i < users.size(); i++) {
+            final UserInfo userInfo = users.get(i);
+            if (isUnlockedPrivateProfileWithGivenAutoLockPreference(userInfo,
+                    Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY)) {
+                scheduleAlarmToAutoLockPrivateSpaces(PRIVATE_SPACE_AUTO_LOCK_INACTIVITY_TIMEOUT_MS);
+                return;
+            }
+        }
+    }
+
+    @VisibleForTesting
+    void maybeScheduleAlarmToAutoLockPrivateSpaceLegacy() {
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            // Delete this method entirely when the flag is cleaned up.
+            throw new UnsupportedOperationException(
+                    "This method does not exist with flag private_profiles_for_all");
+        }
         // No action needed if auto-lock on inactivity not selected
         final int privateSpaceAutoLockPreference =
                 Settings.Secure.getIntForUser(mContext.getContentResolver(),
@@ -703,26 +808,31 @@ public class UserManagerService extends IUserManager.Stub {
                     + "preference is set to %d", privateSpaceAutoLockPreference);
             return;
         }
-        int privateProfileUserId = getPrivateProfileUserId();
-        if (privateProfileUserId != UserHandle.USER_NULL) {
-            if (isQuietModeEnabled(privateProfileUserId)) {
-                Slogf.d(LOG_TAG, "Not scheduling auto-lock alarm for %d, "
-                        + "quiet mode already enabled", privateProfileUserId);
-                return;
-            }
-            scheduleAlarmToAutoLockPrivateSpace(privateProfileUserId,
-                    PRIVATE_SPACE_AUTO_LOCK_INACTIVITY_TIMEOUT_MS);
-        }
+        scheduleAlarmToAutoLockPrivateSpaces(PRIVATE_SPACE_AUTO_LOCK_INACTIVITY_TIMEOUT_MS);
     }
 
     @VisibleForTesting
-    void scheduleAlarmToAutoLockPrivateSpace(int userId, long delayInMillis) {
+    void scheduleAlarmToAutoLockPrivateSpaces(long delayInMillis) {
         final AlarmManager alarmManager = mContext.getSystemService(AlarmManager.class);
         if (alarmManager == null) {
             Slog.e(LOG_TAG, "AlarmManager not available, cannot schedule auto-lock alarm");
             return;
         }
-        initPrivateSpaceAutoLockTimer(userId);
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            initPrivateSpaceAutoLockTimer();
+        } else {
+            int privateProfileUserId = getPrivateProfileUserIdLegacy();
+            if (privateProfileUserId != UserHandle.USER_NULL) {
+                if (isQuietModeEnabled(privateProfileUserId)) {
+                    Slogf.d(LOG_TAG, "Not scheduling auto-lock alarm for %d, "
+                            + "quiet mode already enabled", privateProfileUserId);
+                    return;
+                }
+                initPrivateSpaceAutoLockTimerLegacy(privateProfileUserId);
+            } else {
+                return;
+            }
+        }
         final long alarmWindowStartTime = SystemClock.elapsedRealtime() + delayInMillis;
         alarmManager.setWindow(AlarmManager.ELAPSED_REALTIME_WAKEUP,
                 alarmWindowStartTime,
@@ -732,28 +842,94 @@ public class UserManagerService extends IUserManager.Stub {
                 mPrivateSpaceAutoLockTimer);
     }
 
-    private void initPrivateSpaceAutoLockTimer(int userId) {
-        cancelPendingAutoLockAlarms();
+    private void initPrivateSpaceAutoLockTimer() {
+        if (!android.multiuser.Flags.privateProfilesForAll()) {
+            throw new UnsupportedOperationException(
+                    "This method requires flag private_profiles_for_all");
+        }
+        if (mPrivateSpaceAutoLockTimer == null) {
+            mPrivateSpaceAutoLockTimer = new PrivateSpaceAutoLockTimer();
+        } else {
+            cancelPendingPrivateSpaceAutoLockAlarm();
+        }
+    }
+
+    private void initPrivateSpaceAutoLockTimerLegacy(int userId) {
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            // Delete this method entirely when the flag is cleaned up.
+            throw new UnsupportedOperationException(
+                    "This method does not exist with flag private_profiles_for_all");
+        }
+        cancelPendingPrivateSpaceAutoLockAlarm();
         if (mPrivateSpaceAutoLockTimer == null
                 || mPrivateSpaceAutoLockTimer.getUserId() != userId) {
-            mPrivateSpaceAutoLockTimer = new PrivateSpaceAutoLockTimer(userId);
+            mPrivateSpaceAutoLockTimer = new PrivateSpaceAutoLockTimerLegacy(userId);
         }
     }
 
     private class PrivateSpaceAutoLockTimer implements AlarmManager.OnAlarmListener {
+        int getUserId() {
+            // Delete this method entirely when the flag is cleaned up.
+            if (!android.multiuser.Flags.privateProfilesForAll()) {
+                throw new UnsupportedOperationException(
+                        "This method requires flag private_profiles_for_all");
+            }
+            throw new UnsupportedOperationException("Not implemented");
+        }
+
+        @Override
+        public void onAlarm() {
+            if (!android.multiuser.Flags.privateProfilesForAll()) {
+                throw new UnsupportedOperationException(
+                        "This method requires flag private_profiles_for_all");
+            }
+            final PowerManager powerManager = mContext.getSystemService(PowerManager.class);
+            if (powerManager != null && !powerManager.isInteractive()) {
+                Slog.i(LOG_TAG, "Auto-locking relevant private spaces on inactivity");
+                final List<UserInfo> users = getUsers(/* excludeDying= */ true);
+                for (int i = 0; i < users.size(); i++) {
+                    final UserInfo userInfo = users.get(i);
+                    if (isUnlockedPrivateProfileWithGivenAutoLockPreference(userInfo,
+                            Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY)) {
+                        autoLockPrivateSpace(userInfo.id);
+                    }
+                }
+            } else {
+                Slog.i(LOG_TAG, "Device is interactive, skipping auto-lock");
+            }
+        }
+    }
+
+    private class PrivateSpaceAutoLockTimerLegacy extends PrivateSpaceAutoLockTimer {
 
         private final int mUserId;
 
-        PrivateSpaceAutoLockTimer(int userId) {
+        PrivateSpaceAutoLockTimerLegacy(int userId) {
+            if (android.multiuser.Flags.privateProfilesForAll()) {
+                // Delete this entire class when the flag is cleaned up.
+                throw new UnsupportedOperationException(
+                        "This method does not exist with flag private_profiles_for_all");
+            }
             mUserId = userId;
         }
 
+        @Override
         int getUserId() {
+            if (android.multiuser.Flags.privateProfilesForAll()) {
+                // Delete this entire class when the flag is cleaned up.
+                throw new UnsupportedOperationException(
+                        "This method does not exist with flag private_profiles_for_all");
+            }
             return mUserId;
         }
 
         @Override
         public void onAlarm() {
+            if (android.multiuser.Flags.privateProfilesForAll()) {
+                // Delete this entire class when the flag is cleaned up.
+                throw new UnsupportedOperationException(
+                        "This method does not exist with flag private_profiles_for_all");
+            }
             final PowerManager powerManager = mContext.getSystemService(PowerManager.class);
             if (powerManager != null && !powerManager.isInteractive()) {
                 Slog.i(LOG_TAG, "Auto-locking private space with user-id " + mUserId);
@@ -781,11 +957,90 @@ public class UserManagerService extends IUserManager.Stub {
         }
     }
 
+    /**
+     * Updates the listeners and receivers for private space auto-lock, for each private space
+     * based on its parent's current auto-lock preference.
+     */
     @VisibleForTesting
     @RequiresPermission(Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE)
-    void setOrUpdateAutoLockPreferenceForPrivateProfile(
+    void updatePrivateSpaceAutoLockMonitoring() {
+        Slog.i(LOG_TAG, "updatePrivateSpaceAutoLockMonitoring");
+        boolean isAnyUserSetToInactivity = false;
+        boolean isAnyUserSetToDeviceLock = false;
+
+        final List<UserInfo> users = getUsers(/* excludeDying= */ true);
+        for (int i = 0; i < users.size(); i++) {
+            final UserInfo userInfo = users.get(i);
+            if (userInfo.isPrivateProfile()) {
+                final int profileParentId = getProfileParentIdUnchecked(userInfo.id);
+                final int autoLockPref = Settings.Secure.getIntForUser(
+                        mContext.getContentResolver(),
+                        Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
+                        Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
+                        profileParentId);
+                if (autoLockPref == Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_INACTIVITY) {
+                    isAnyUserSetToInactivity = true;
+                } else if (autoLockPref == Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK) {
+                    isAnyUserSetToDeviceLock = true;
+                }
+            }
+        }
+
+        if (isAnyUserSetToInactivity) {
+            // Register inactivity broadcast
+            if (!mIsDeviceInactivityBroadcastReceiverRegistered) {
+                Slog.i(LOG_TAG, "Registering device inactivity broadcast receivers");
+                mContext.registerReceiver(mDeviceInactivityBroadcastReceiver,
+                        new IntentFilter(ACTION_SCREEN_OFF),
+                        null, mHandler);
+
+                mContext.registerReceiver(mDeviceInactivityBroadcastReceiver,
+                        new IntentFilter(ACTION_SCREEN_ON),
+                        null, mHandler);
+
+                mIsDeviceInactivityBroadcastReceiverRegistered = true;
+            }
+        } else {
+            // Unregister device inactivity broadcasts
+            if (mIsDeviceInactivityBroadcastReceiverRegistered) {
+                Slog.i(LOG_TAG, "Removing device inactivity broadcast receivers");
+                cancelPendingPrivateSpaceAutoLockAlarm();
+                mContext.unregisterReceiver(mDeviceInactivityBroadcastReceiver);
+                mIsDeviceInactivityBroadcastReceiverRegistered = false;
+            }
+        }
+
+        if (isAnyUserSetToDeviceLock) {
+            // Initialize and add keyguard state listener
+            if (mKeyguardLockedStateListener == null) {
+                initializeAndRegisterKeyguardLockedStateListener();
+            }
+        } else {
+            // Remove keyguard state listener
+            if (mKeyguardLockedStateListener != null) {
+                try {
+                    final KeyguardManager keyguardManager =
+                            mContext.getSystemService(KeyguardManager.class);
+                    Slog.i(LOG_TAG, "Removing keyguard locked state listener");
+                    keyguardManager.removeKeyguardLockedStateListener(mKeyguardLockedStateListener);
+                } catch (Exception e) {
+                    Slog.e(LOG_TAG, "Error removing keyguard locked state listener ", e);
+                }
+                mKeyguardLockedStateListener = null;
+            }
+        }
+    }
+
+    @VisibleForTesting
+    @RequiresPermission(Manifest.permission.SUBSCRIBE_TO_KEYGUARD_LOCKED_STATE)
+    void updatePrivateSpaceAutoLockMonitoringLegacy(
             @Settings.Secure.PrivateSpaceAutoLockOption int autoLockPreference) {
-        int privateProfileUserId = getPrivateProfileUserId();
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            // Delete this method entirely when the flag is cleaned up.
+            throw new UnsupportedOperationException(
+                    "This method does not exist with flag private_profiles_for_all");
+        }
+        int privateProfileUserId = getPrivateProfileUserIdLegacy();
         if (privateProfileUserId == UserHandle.USER_NULL) {
             Slog.e(LOG_TAG, "Auto-lock preference updated but private space user not found");
             return;
@@ -809,7 +1064,7 @@ public class UserManagerService extends IUserManager.Stub {
             // Unregister device inactivity broadcasts
             if (mIsDeviceInactivityBroadcastReceiverRegistered) {
                 Slog.i(LOG_TAG, "Removing device inactivity broadcast receivers");
-                cancelPendingAutoLockAlarms();
+                cancelPendingPrivateSpaceAutoLockAlarm();
                 mContext.unregisterReceiver(mDeviceInactivityBroadcastReceiver);
                 mIsDeviceInactivityBroadcastReceiverRegistered = false;
             }
@@ -833,29 +1088,62 @@ public class UserManagerService extends IUserManager.Stub {
 
     @VisibleForTesting
     void tryAutoLockingPrivateSpaceOnKeyguardChanged(boolean isKeyguardLocked) {
-        if (isAutoLockForPrivateSpaceEnabled()) {
-            int autoLockPreference = Settings.Secure.getIntForUser(mContext.getContentResolver(),
-                    Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
-                    Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
-                    getMainUserIdUnchecked());
-            boolean isAutoLockOnDeviceLockSelected =
-                    autoLockPreference == Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK;
-            if (isKeyguardLocked && isAutoLockOnDeviceLockSelected) {
-                autoLockPrivateSpace();
+        if (!android.multiuser.Flags.privateProfilesForAll()) {
+            tryAutoLockingPrivateSpaceOnKeyguardChangedLegacy(isKeyguardLocked);
+            return;
+        }
+        if (!isKeyguardLocked) {
+            return;
+        }
+        Slog.i(LOG_TAG, "Auto-locking relevant private spaces on keyguard locked");
+        final List<UserInfo> users = getUsers(/* excludeDying= */ true);
+        for (int i = 0; i < users.size(); i++) {
+            final UserInfo userInfo = users.get(i);
+            if (isUnlockedPrivateProfileWithGivenAutoLockPreference(userInfo,
+                    Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK)) {
+                autoLockPrivateSpace(userInfo.id);
             }
         }
     }
 
     @VisibleForTesting
-    void autoLockPrivateSpace() {
-        int privateProfileUserId = getPrivateProfileUserId();
-        if (privateProfileUserId != UserHandle.USER_NULL) {
-            Slog.i(LOG_TAG, "Auto-locking private space with user-id "
-                    + privateProfileUserId);
-            setQuietModeEnabledAsync(privateProfileUserId,
-                    /* enableQuietMode */true, /* target */ null,
-                    mContext.getPackageName());
+    void tryAutoLockingPrivateSpaceOnKeyguardChangedLegacy(boolean isKeyguardLocked) {
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            // Delete this method entirely when the flag is cleaned up.
+            throw new UnsupportedOperationException(
+                    "This method does not exist with flag private_profiles_for_all");
         }
+        int autoLockPreference = Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
+                Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
+                getMainUserIdUnchecked());
+        boolean isAutoLockOnDeviceLockSelected =
+                autoLockPreference == Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_ON_DEVICE_LOCK;
+        if (isKeyguardLocked && isAutoLockOnDeviceLockSelected) {
+            final int privateProfileUserId = getPrivateProfileUserIdLegacy();
+            if (privateProfileUserId != UserHandle.USER_NULL) {
+                autoLockPrivateSpace(privateProfileUserId);
+            }
+        }
+    }
+
+    @VisibleForTesting
+    void autoLockAllPrivateSpaces() {
+        Slog.i(LOG_TAG, "Auto-locking all private spaces");
+        final List<UserInfo> users = getUsers(/* excludeDying= */ true);
+        for (int i = 0; i < users.size(); i++) {
+            final UserInfo userInfo = users.get(i);
+            if (userInfo.isPrivateProfile() && !userInfo.isQuietModeEnabled()) {
+                autoLockPrivateSpace(userInfo.id);
+            }
+        }
+    }
+
+    private void autoLockPrivateSpace(int privateProfileUserId) {
+        Slog.i(LOG_TAG, "Auto-locking private space with userId " + privateProfileUserId);
+        setQuietModeEnabledAsync(privateProfileUserId,
+                /* enableQuietMode */true, /* target */ null,
+                mContext.getPackageName());
     }
 
     @VisibleForTesting
@@ -988,6 +1276,9 @@ public class UserManagerService extends IUserManager.Stub {
     @GuardedBy("mUsersLock")
     private @CanBeNULL @UserIdInt int mBootUser = UserHandle.USER_NULL;
 
+    /** Converter used on calls to {@link #getUsersInternal(UserFilter, Function)}. */
+    private final Function<UserInfo, UserInfo> mNameConverter = user -> userWithName(user);
+
     private static UserManagerService sInstance;
 
     public static UserManagerService getInstance() {
@@ -1011,6 +1302,15 @@ public class UserManagerService extends IUserManager.Stub {
         public void onStart() {
             mUms = UserManagerService.getInstance();
             publishBinderService(Context.USER_SERVICE, mUms);
+
+            if (Flags.multiuserComplianceLoggerService()) {
+                Slogf.d(LOG_TAG, "Publishing %s service", MultiuserComplianceLogger.SERVICE_NAME);
+                publishBinderService(MultiuserComplianceLogger.SERVICE_NAME,
+                        mUms.mComplianceLogger);
+            } else {
+                Slogf.v(LOG_TAG, "NOT publishing %s service because flag is disabled",
+                        MultiuserComplianceLogger.SERVICE_NAME);
+            }
         }
 
         @Override
@@ -1041,6 +1341,29 @@ public class UserManagerService extends IUserManager.Stub {
                         // boot user. This is because we don't know yet if the system user will be
                         // the boot user (e.g., setBootUser could be called later).
                         mUms.setLastEnteredForegroundTimeToNow(user);
+                    }
+                    if (mUms.mPerUserActivitiesAllowlist != null) {
+                        if (Flags.refactorActivitiesAllowlistInitialization()) {
+                            if (user.info.id != USER_SYSTEM) { // USER_SYSTEM is set on constructor
+                                mUms.setActivitiesAllowlist(user.info.id, user.info.userType);
+                            }
+                        } else {
+                            final String userType = user.info.userType;
+                            final UserActivitiesAllowlist allowlist =
+                                    mUms.getActivitiesAllowlist(userType);
+                            if (allowlist != null) {
+                                final int userId = user.info.id;
+                                final UserActivitiesAllowlist existing =
+                                        mUms.mPerUserActivitiesAllowlist.putIfAbsent(userId,
+                                                allowlist);
+                                if (existing != null) {
+                                    Slogf.w(LOG_TAG,
+                                            "onUserStarting(%d): not adding UserActivitiesAllowlist"
+                                            + " %s because there was one already set for that user "
+                                            + "(%s)", userId, allowlist, existing);
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1077,6 +1400,9 @@ public class UserManagerService extends IUserManager.Stub {
                 if (user != null) {
                     user.startRealtime = 0;
                     user.unlockRealtime = 0;
+                    if (mUms.mPerUserActivitiesAllowlist != null) {
+                        mUms.mPerUserActivitiesAllowlist.remove(user.info.id);
+                    }
                 }
             }
         }
@@ -1104,6 +1430,7 @@ public class UserManagerService extends IUserManager.Stub {
                 Environment.getDataDirectory(), /* users= */ null);
     }
 
+    @SuppressWarnings("AndroidFrameworkEfficientCollections") // mPerUserActivitiesAllowlist
     @VisibleForTesting
     UserManagerService(Context context, PackageManagerService pm, UserDataPreparer userDataPreparer,
             UserJourneyLogger userJourneyLogger,  Object packagesLock, File dataDir,
@@ -1114,7 +1441,8 @@ public class UserManagerService extends IUserManager.Stub {
         mPackagesLock = packagesLock;
         mUsers = users != null ? users : new SparseArray<>();
         mHandler = new MainHandler();
-        mDeprecationReporter = new MultiuserDeprecationReporter(mHandler);
+        mComplianceLogger = new MultiuserComplianceLogger(mContext);
+
         mInternalExecutor = new ThreadPoolExecutor(/* corePoolSize */ 0, /* maximumPoolSize */ 1,
                 /* keepAliveTime */ 24, TimeUnit.HOURS, new LinkedBlockingQueue<>());
         mUserVisibilityMediator = new UserVisibilityMediator(mHandler);
@@ -1137,11 +1465,22 @@ public class UserManagerService extends IUserManager.Stub {
             sInstance = this;
         }
         mSystemPackageInstaller = new UserSystemPackageInstaller(this, mUserTypes);
+        mPerUserTypeActivitiesAllowlist = buildActivitiesAllowlists(context, mUserTypes);
+        if (Flags.hsuAllowlistActivities()) {
+            // Most common sizes would be 1-3 (HSU, full user, profile), so setting to 4 as it's the
+            // closed multiple of 2.
+            mPerUserActivitiesAllowlist = new ConcurrentHashMap<>(4);
+            if (Flags.refactorActivitiesAllowlistInitialization()) {
+                setActivitiesAllowlist(USER_SYSTEM, USER_TYPE_SYSTEM_HEADLESS);
+            }
+        } else {
+            mPerUserActivitiesAllowlist = null;
+        }
         LocalServices.addService(UserManagerInternal.class, mLocalService);
         mLockPatternUtils = new LockPatternUtils(mContext);
         mUserStates.put(UserHandle.USER_SYSTEM, UserState.STATE_BOOTING);
         mUser0Allocations = DBG_ALLOCATION ? new AtomicInteger() : null;
-        mPrivateSpaceAutoLockSettingsObserver = new SettingsObserver(mHandler);
+        mPrivateSpaceAutoLockSettingsObserver = new PrivateSpaceAutoLockSettingsObserver(mHandler);
         emulateSystemUserModeIfNeeded();
         initPropertyInvalidatedCaches();
     }
@@ -1150,7 +1489,7 @@ public class UserManagerService extends IUserManager.Stub {
      * This method is used to invalidate the caches at server startup,
      * so that caches can start working.
      */
-    private static final void initPropertyInvalidatedCaches() {
+    private static void initPropertyInvalidatedCaches() {
         UserManager.invalidateIsUserUnlockedCache();
         UserManager.invalidateQuietModeEnabledCache();
         UserManager.invalidateStaticUserProperties();
@@ -1175,25 +1514,34 @@ public class UserManagerService extends IUserManager.Stub {
                 new IntentFilter(Intent.ACTION_CONFIGURATION_CHANGED),
                 null, mHandler);
 
-        if (isAutoLockForPrivateSpaceEnabled()) {
 
-            int mainUserId = getMainUserIdUnchecked();
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            mContext.getContentResolver().registerContentObserverAsUser(
+                    Settings.Secure.getUriFor(
+                            Settings.Secure.PRIVATE_SPACE_AUTO_LOCK), false,
+                    mPrivateSpaceAutoLockSettingsObserver, UserHandle.ALL);
+            updatePrivateSpaceAutoLockMonitoring();
+
+            autoLockAllPrivateSpaces();
+        } else {
+            final int mainUserId = getMainUserIdUnchecked();
             if (mainUserId != UserHandle.USER_NULL) {
                 mContext.getContentResolver().registerContentObserverAsUser(
                         Settings.Secure.getUriFor(
                                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK), false,
                         mPrivateSpaceAutoLockSettingsObserver, UserHandle.of(mainUserId));
 
-                setOrUpdateAutoLockPreferenceForPrivateProfile(
+                updatePrivateSpaceAutoLockMonitoringLegacy(
                         Settings.Secure.getIntForUser(mContext.getContentResolver(),
                                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK,
                                 Settings.Secure.PRIVATE_SPACE_AUTO_LOCK_AFTER_DEVICE_RESTART,
                                 mainUserId));
             }
-        }
 
-        if (isAutoLockingPrivateSpaceOnRestartsEnabled()) {
-            autoLockPrivateSpace();
+            final int privateProfileUserId = getPrivateProfileUserIdLegacy();
+            if (privateProfileUserId != UserHandle.USER_NULL) {
+                autoLockPrivateSpace(privateProfileUserId);
+            }
         }
 
         showHsumNotificationIfNeeded();
@@ -1201,17 +1549,6 @@ public class UserManagerService extends IUserManager.Stub {
         if (UserManagerInternal.shouldShowNotificationForBackgroundUserSounds()) {
             new BackgroundUserSoundNotifier(mContext);
         }
-    }
-
-    private static boolean isAutoLockForPrivateSpaceEnabled() {
-        return android.os.Flags.allowPrivateProfile()
-                && android.multiuser.Flags.enablePrivateSpaceFeatures();
-    }
-
-    private boolean isAutoLockingPrivateSpaceOnRestartsEnabled() {
-        return android.os.Flags.allowPrivateProfile()
-                && android.multiuser.Flags.enablePrivateSpaceAutolockOnRestarts()
-                && android.multiuser.Flags.enablePrivateSpaceFeatures();
     }
 
     private Resources getContextResources() {
@@ -1265,7 +1602,7 @@ public class UserManagerService extends IUserManager.Stub {
             return;
         }
         // Mark the user for removal.
-        addRemovingUserIdLocked(ui.id);
+        addRemovingUserIdLU(ui.id);
         ui.partial = true;
         addUserInfoFlags(ui, UserInfo.FLAG_DISABLED);
     }
@@ -1280,7 +1617,7 @@ public class UserManagerService extends IUserManager.Stub {
                 if ((ui.partial || ui.guestToRemove) && ui.id != UserHandle.USER_SYSTEM) {
                     partials.add(ui);
                     if (!mRemovingUserIds.get(ui.id)) {
-                        addRemovingUserIdLocked(ui.id);
+                        addRemovingUserIdLU(ui.id);
                     }
                     ui.partial = true;
                 }
@@ -1308,7 +1645,7 @@ public class UserManagerService extends IUserManager.Stub {
                 UserInfo ui = mUsers.valueAt(i).info;
                 if (ui.preCreated) {
                     preCreatedUsers.add(ui);
-                    addRemovingUserIdLocked(ui.id);
+                    addRemovingUserIdLU(ui.id);
                     addUserInfoFlags(ui, UserInfo.FLAG_DISABLED);
                     ui.partial = true;
                 }
@@ -1372,7 +1709,7 @@ public class UserManagerService extends IUserManager.Stub {
     @Override
     public @CanBeNULL @UserIdInt int getMainUserId() {
         checkQueryOrCreateUsersPermission("get main user id");
-        mDeprecationReporter.logGetMainUserCall();
+        mComplianceLogger.logGetMainUserCall(Binder.getCallingUid());
         return getMainUserIdUnchecked();
     }
 
@@ -1397,12 +1734,17 @@ public class UserManagerService extends IUserManager.Stub {
 
     @Override
     public boolean isMainUser(int userId) {
-        mDeprecationReporter.logIsMainUserCall();
+        mComplianceLogger.logIsMainUserCall(Binder.getCallingUid());
         UserInfo user = getUserInfo(userId);
         return user != null && user.isMainUnlogged();
     }
 
-    private @CanBeNULL @UserIdInt int getPrivateProfileUserId() {
+    private @CanBeNULL @UserIdInt int getPrivateProfileUserIdLegacy() {
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            // Delete this method entirely when the flag is cleaned up.
+            throw new UnsupportedOperationException(
+                    "This method does not exist with flag private_profiles_for_all");
+        }
         synchronized (mUsersLock) {
             for (int userId : getUserIds()) {
                 UserInfo userInfo = getUserInfoLU(userId);
@@ -1422,7 +1764,6 @@ public class UserManagerService extends IUserManager.Stub {
 
     void setBootUserIdUnchecked(@UserIdInt int userId) {
         synchronized (mUsersLock) {
-            // TODO(b/263381643): Change to EventLog.
             Slogf.i(LOG_TAG, "setBootUser %d", userId);
             mBootUser = userId;
         }
@@ -1439,11 +1780,24 @@ public class UserManagerService extends IUserManager.Stub {
         }
     }
 
+    private @BootStrategy int getHsumBootStrategy() {
+        int bootStrategyOverride = SystemProperties.getInt(BOOT_STRATEGY_PROPERTY,
+                BOOT_STRATEGY_DO_NOT_OVERRIDE);
+        int bootStrategy = getContextResources()
+                .getInteger(com.android.internal.R.integer.config_hsumBootStrategy);
+        if (bootStrategyOverride != BOOT_STRATEGY_DO_NOT_OVERRIDE) {
+            Slogf.d(LOG_TAG, "%s overriding HSUM boot strategy to %d", BOOT_STRATEGY_PROPERTY,
+                    bootStrategyOverride);
+            bootStrategy = bootStrategyOverride;
+        }
+        return bootStrategy;
+    }
+
     private @UserIdInt int getBootUserUnchecked() throws UserManager.CheckedUserOperationException {
         synchronized (mUsersLock) {
             if (mBootUser != UserHandle.USER_NULL) {
                 final UserData userData = mUsers.get(mBootUser);
-                if (userData != null && userData.info.supportsSwitchToByUser()) {
+                if (userData != null && userData.info.supportsSwitchTo()) {
                     Slogf.i(LOG_TAG, "Using provided boot user: %d", mBootUser);
                     return mBootUser;
                 } else {
@@ -1454,16 +1808,15 @@ public class UserManagerService extends IUserManager.Stub {
         }
 
         if (isHeadlessSystemUserMode()) {
-            final int bootStrategy = getContextResources()
-                    .getInteger(com.android.internal.R.integer.config_hsumBootStrategy);
+            final int bootStrategy = getHsumBootStrategy();
             switch (bootStrategy) {
-                case BOOT_TO_PREVIOUS_OR_FIRST_SWITCHABLE_USER:
-                    return getPreviousOrFirstSwitchableUser();
-                case BOOT_TO_HSU_FOR_PROVISIONED_DEVICE:
-                    return getBootUserBasedOnProvisioning();
+                case HSUM_BOOT_STRATEGY_TO_PREVIOUS_FOREGROUND_USER:
+                    return getPreviousOrSomeSwitchableUser();
+                case HSUM_BOOT_STRATEGY_TO_HSU_FOR_PROVISIONED_DEVICE:
+                    return getHsumBootUserBasedOnProvisioning();
                 default:
                     Slogf.w(LOG_TAG, "Unknown HSUM boot strategy: %d", bootStrategy);
-                    return getPreviousOrFirstSwitchableUser();
+                    return getPreviousOrSomeSwitchableUser();
             }
         }
         // Not HSUM, return system user.
@@ -1495,19 +1848,23 @@ public class UserManagerService extends IUserManager.Stub {
         return getBootUserUnchecked();
     }
 
-    private @UserIdInt int getBootUserBasedOnProvisioning()
+    /**
+     * Returns the appropriate HSUM boot user in the case of
+     * {@link #HSUM_BOOT_STRATEGY_TO_HSU_FOR_PROVISIONED_DEVICE}, which will depend on whether the
+     * device has been provisioned (i.e. ready to use after setup) or not (i.e. initial boot).
+     */
+    private @UserIdInt int getHsumBootUserBasedOnProvisioning()
             throws UserManager.CheckedUserOperationException {
-        final boolean provisioned = Settings.Global.getInt(mContext.getContentResolver(),
-                                            Settings.Global.DEVICE_PROVISIONED, 0) != 0;
+        final boolean provisioned = isDeviceProvisioned(mContext);
         if (provisioned) {
             return UserHandle.USER_SYSTEM;
         } else {
-            final int firstSwitchableFullUser = getFirstSwitchableUser(true);
-            if (firstSwitchableFullUser != UserHandle.USER_NULL) {
+            final int switchableFullUser = getASwitchableUser(true);
+            if (switchableFullUser != UserHandle.USER_NULL) {
                 Slogf.i(LOG_TAG,
-                        "Boot user is first switchable full user %d",
-                                firstSwitchableFullUser);
-                return firstSwitchableFullUser;
+                        "Boot user is switchable full user %d",
+                                switchableFullUser);
+                return switchableFullUser;
             }
             // No switchable full user found. Uh oh!
             throw new UserManager.CheckedUserOperationException(
@@ -1515,11 +1872,17 @@ public class UserManagerService extends IUserManager.Stub {
         }
     }
 
+    /** Checks whether the {@code DEVICE_PROVISIONED} global setting was set. */
+    private static boolean isDeviceProvisioned(Context context) {
+        return Settings.Global
+                .getInt(context.getContentResolver(), Settings.Global.DEVICE_PROVISIONED, 0) != 0;
+    }
+
     /**
-     * Returns the previous foreground user, or if there isn't one, the first switchable user.
+     * Returns the previous foreground user, or if there isn't one, some switchable user.
      * The user need not be a full user; the HSU counts if it is switchable.
      */
-    private @UserIdInt int getPreviousOrFirstSwitchableUser()
+    private @UserIdInt int getPreviousOrSomeSwitchableUser()
             throws UserManager.CheckedUserOperationException {
         // Return the previous foreground user, if there is one.
         final int previousUser = getPreviousUserToEnterForeground();
@@ -1527,25 +1890,25 @@ public class UserManagerService extends IUserManager.Stub {
             Slogf.i(LOG_TAG, "Previous foreground user was %d", previousUser);
             return previousUser;
         }
-        // No previous user. Return the first switchable user if there is one.
-        final int firstSwitchableUser = getFirstSwitchableUser(false);
-        if (firstSwitchableUser != UserHandle.USER_NULL) {
-            Slogf.i(LOG_TAG, "No previous user. First switchable user is %d", firstSwitchableUser);
-            return firstSwitchableUser;
+        // No previous user. Return some switchable user.
+        final int someSwitchableUser = getASwitchableUser(false);
+        if (someSwitchableUser != UserHandle.USER_NULL) {
+            Slogf.i(LOG_TAG, "No previous user. Chosen switchable user is %d", someSwitchableUser);
+            return someSwitchableUser;
         }
         // No switchable users found. Uh oh!
         throw new UserManager.CheckedUserOperationException(
             "No switchable users found", USER_OPERATION_ERROR_UNKNOWN);
     }
 
-    private @CanBeNULL @UserIdInt int getFirstSwitchableUser(boolean fullUserOnly) {
+    /** Returns a switchable user, specifically, the switchable user with the lowest userId. */
+    private @CanBeNULL @UserIdInt int getASwitchableUser(boolean fullUserOnly) {
         synchronized (mUsersLock) {
             final int userSize = mUsers.size();
             for (int i = 0; i < userSize; i++) {
                 final UserData userData = mUsers.valueAt(i);
                 if (userData.info.supportsSwitchTo() && (!fullUserOnly || userData.info.isFull())) {
-                    int firstSwitchable = userData.info.id;
-                    return firstSwitchable;
+                    return userData.info.id;
                 }
             }
         }
@@ -1619,17 +1982,30 @@ public class UserManagerService extends IUserManager.Stub {
     @Override
     public @NonNull List<UserInfo> getUsers(boolean excludeDying) {
         checkCreateUsersPermission("query users");
-        return getUsersInternal(/* excludePartial= */ true, excludeDying,
-                /* resolveNullNames= */ true);
+        if (!android.multiuser.Flags.userFilterRefactoring()) {
+            return getUsersInternal(/* excludePartial= */ true, excludeDying,
+                    /* resolveNullNames= */ true);
+        }
+        var filter = getFilter(excludeDying);
+        return getUsers(filter, mNameConverter);
     }
 
     // Used by cmd users
-    @NonNull List<UserInfo> getUsersWithUnresolvedNames(boolean excludePartial,
+    // TODO(b/419086491): remove once user_filter_refactoring flag is ramped  up
+    /**
+     * @deprecated should use {@link #getUsers(UserFilter)} instead.
+     */
+    @Deprecated
+    List<UserInfo> getUsersWithUnresolvedNames(boolean excludePartial,
             boolean excludeDying) {
         checkCreateUsersPermission("get users with unresolved names");
-        return getUsersInternal(excludePartial, excludeDying, /* resolveNullNames= */ false);
+        if (!android.multiuser.Flags.userFilterRefactoring()) {
+            return getUsersInternal(excludePartial, excludeDying, /* resolveNullNames= */ false);
+        }
+        return getUsers(getFilter(excludePartial, excludeDying));
     }
 
+    // TODO(b/419086491): remove once user_filter_refactoring flag is ramped  up
     /**
      * @deprecated should use {@link #getUsers(UserFilter)} instead.
      */
@@ -1637,6 +2013,8 @@ public class UserManagerService extends IUserManager.Stub {
     @VisibleForTesting
     List<UserInfo> getUsersInternal(boolean excludePartial, boolean excludeDying,
             boolean resolveNullNames) {
+        if (!android.multiuser.Flags.userFilterRefactoring()) {
+            // NOTE: not indented on purpose (to minimize git changes)
         synchronized (mUsersLock) {
             ArrayList<UserInfo> users = new ArrayList<>(mUsers.size());
             final int userSize = mUsers.size();
@@ -1653,6 +2031,91 @@ public class UserManagerService extends IUserManager.Stub {
             }
             return users;
         }
+        }
+        UserFilter filter = getFilter(excludePartial, excludeDying);
+        Function<UserInfo, UserInfo> converter = resolveNullNames ? mNameConverter : null;
+        return getUsersInternal(filter, converter);
+    }
+
+    private static UserFilter getFilter(boolean excludeDying) {
+        return excludeDying ? USER_FILTER_WITH_ALL_COMPLETE_USERS : USER_FILTER_WITH_DYING_USERS;
+    }
+
+    // TODO(b/419086491): remove once (deprecated) caller methods are removed
+    private static UserFilter getFilter(boolean excludePartial, boolean excludeDying) {
+        var builder = UserFilter.builder();
+        if (!excludePartial) {
+            builder.withPartialUsers();
+        }
+        if (!excludeDying) {
+            builder.withDyingUsers();
+        }
+        return builder.build();
+    }
+
+    /**
+     * Gets the users that match the given {@code filter}.
+     *
+     * <p><b>Note: </b>for performance reasons, prefer using pre-existing filters from
+     * {@link UserManagerInternal}, like
+     * {@link UserManagerInternal#USER_FILTER_WITH_ALL_COMPLETE_USERS} or
+     * {@link UserManagerInternal#USER_FILTER_WITH_DYING_USERS}.
+     */
+    List<UserInfo> getUsers(UserFilter filter) {
+        return getUsersInternal(filter, /* converter= */ null);
+    }
+
+    /**
+     * Gets the converted users that match the given {@code filter}.
+     *
+     * <p>Typically used with methods like {@link #userWithName(UserInfo)}, which need to resolve
+     * {@code null} names.
+     *
+     * <p><b>Note: </b>for performance reasons, prefer using pre-existing filters from
+     * {@link UserManagerInternal}, like
+     * {@link UserManagerInternal#USER_FILTER_WITH_ALL_COMPLETE_USERS} or
+     * {@link UserManagerInternal#USER_FILTER_WITH_DYING_USERS}.
+     */
+    @VisibleForTesting
+    List<UserInfo> getUsers(UserFilter filter, Function<UserInfo, UserInfo> converter) {
+        Objects.requireNonNull(converter, "converter cannot be null");
+        return getUsersInternal(filter, converter);
+    }
+
+    private List<UserInfo> getUsersInternal(UserFilter filter,
+            @Nullable Function<UserInfo, UserInfo> converter) {
+        Objects.requireNonNull(filter, "filter cannot be null");
+        synchronized (mUsersLock) {
+            ArrayList<UserInfo> users = new ArrayList<>(mUsers.size());
+            int userSize = mUsers.size();
+            for (int i = 0; i < userSize; i++) {
+                UserInfo user = mUsers.valueAt(i).info;
+                if (filter.matches(mDeathPredictor, user)) {
+                    if (converter == null) {
+                        users.add(user);
+                    } else {
+                        users.add(converter.apply(user));
+                    }
+                }
+            }
+            return users;
+        }
+    }
+
+    /** Gets the number of users that matches the given {@code filter}. */
+    int getNumberOfUsers(UserFilter filter) {
+        Objects.requireNonNull(filter, "filter cannot be null");
+        int number = 0;
+        synchronized (mUsersLock) {
+            int userSize = mUsers.size();
+            for (int i = 0; i < userSize; i++) {
+                UserInfo user = mUsers.valueAt(i).info;
+                if (filter.matches(mDeathPredictor, user)) {
+                    number++;
+                }
+            }
+        }
+        return number;
     }
 
     @Override
@@ -1674,14 +2137,11 @@ public class UserManagerService extends IUserManager.Stub {
         }
     }
 
-    // TODO(b/142482943): Will probably need a getProfiles(userType). But permissions may vary.
-
     @Override
     public int[] getProfileIds(@UserIdInt int userId, boolean enabledOnly) {
         return getProfileIds(userId, null, enabledOnly, /* excludeHidden */ false);
     }
 
-    // TODO(b/142482943): Probably @Override and make this accessible in UserManager.
     /**
      * Returns all the users of type userType that are in the same profile group as userId
      * (including userId itself, if it is of the appropriate user type).
@@ -1790,12 +2250,8 @@ public class UserManagerService extends IUserManager.Stub {
     }
 
     private boolean isProfileHidden(int userId) {
-        if (android.os.Flags.allowPrivateProfile()
-                && android.multiuser.Flags.enablePrivateSpaceFeatures()) {
-            return getUserPropertiesInternal(userId).getProfileApiVisibility()
-                    == UserProperties.PROFILE_API_VISIBILITY_HIDDEN;
-        }
-        return false;
+        return getUserPropertiesInternal(userId).getProfileApiVisibility()
+                == UserProperties.PROFILE_API_VISIBILITY_HIDDEN;
     }
 
     @Override
@@ -2016,43 +2472,32 @@ public class UserManagerService extends IUserManager.Stub {
                 setQuietModeEnabled(userId, true /* enableQuietMode */, target, callingPackage);
                 return true;
             }
-            if (android.os.Flags.allowPrivateProfile()
-                    && android.multiuser.Flags.enablePrivateSpaceFeatures()) {
-                final UserProperties userProperties = getUserPropertiesInternal(userId);
-                if (userProperties != null
-                        && userProperties.isAuthAlwaysRequiredToDisableQuietMode()) {
-                    if (onlyIfCredentialNotRequired) {
-                        return false;
-                    }
+            final UserProperties userProperties = getUserPropertiesInternal(userId);
+            if (userProperties != null
+                    && userProperties.isAuthAlwaysRequiredToDisableQuietMode()) {
+                if (onlyIfCredentialNotRequired) {
+                    return false;
+                }
 
-                    final KeyguardManager km = mContext.getSystemService(KeyguardManager.class);
-                    int parentUserId = getProfileParentId(userId);
-                    if (km != null && km.isDeviceSecure(parentUserId)) {
-                        showConfirmCredentialToDisableQuietMode(userId, target, callingPackage);
-                        return false;
-                    } else if (km != null && !km.isDeviceSecure(parentUserId)
-                            && Settings.Secure.getIntForUser(mContext.getContentResolver(),
-                                Settings.Secure.USER_SETUP_COMPLETE, 0, userId) == 1) {
-                        final Intent setScreenLockPromptIntent;
-                        if (android.multiuser.Flags.moveSetScreenLockDialogToSettingsApp()) {
-                            setScreenLockPromptIntent =
-                                    SetScreenLockDialogContract.createUserSpecificDialogIntent(
-                                            SetScreenLockDialogContract
-                                                    .LAUNCH_REASON_DISABLE_QUIET_MODE,
-                                            userId);
-                        } else {
-                            setScreenLockPromptIntent =
-                                    SetScreenLockDialogActivity.createBaseIntent(
-                                            LAUNCH_REASON_DISABLE_QUIET_MODE);
-                            setScreenLockPromptIntent.putExtra(EXTRA_ORIGIN_USER_ID, userId);
-                        }
-                        mContext.startActivityAsUser(
-                                setScreenLockPromptIntent, UserHandle.of(parentUserId));
-                        return false;
-                    } else {
-                        Slog.w(LOG_TAG, "Allowing profile unlock even when device credentials "
-                                + "are not set for user " + userId);
-                    }
+                final KeyguardManager km = mContext.getSystemService(KeyguardManager.class);
+                int parentUserId = getProfileParentId(userId);
+                if (km != null && km.isDeviceSecure(parentUserId)) {
+                    showConfirmCredentialToDisableQuietMode(userId, target, callingPackage);
+                    return false;
+                } else if (km != null && !km.isDeviceSecure(parentUserId)
+                        && Settings.Secure.getIntForUser(mContext.getContentResolver(),
+                            Settings.Secure.USER_SETUP_COMPLETE, 0, userId) == 1) {
+                    final Intent setScreenLockPromptIntent =
+                                SetScreenLockDialogContract.createUserSpecificDialogIntent(
+                                        SetScreenLockDialogContract
+                                                .LAUNCH_REASON_DISABLE_QUIET_MODE,
+                                        userId);
+                    mContext.startActivityAsUser(
+                            setScreenLockPromptIntent, UserHandle.of(parentUserId));
+                    return false;
+                } else {
+                    Slog.w(LOG_TAG, "Allowing profile unlock even when device credentials "
+                            + "are not set for user " + userId);
                 }
             }
             final boolean hasUnifiedChallenge =
@@ -2178,11 +2623,8 @@ public class UserManagerService extends IUserManager.Stub {
         logQuietModeEnabled(userId, enableQuietMode, callingPackage);
 
         // Broadcast generic intents for all profiles
-        if (android.os.Flags.allowPrivateProfile()
-                && android.multiuser.Flags.enablePrivateSpaceFeatures()) {
-            broadcastProfileAvailabilityChanges(profile, parent.getUserHandle(),
-                    enableQuietMode, false);
-        }
+        broadcastProfileAvailabilityChanges(profile, parent.getUserHandle(),
+                enableQuietMode, false);
         // Broadcast Managed profile availability intents too for managed profiles.
         if (profile.isManagedProfile()){
             broadcastProfileAvailabilityChanges(profile, parent.getUserHandle(),
@@ -2191,15 +2633,9 @@ public class UserManagerService extends IUserManager.Stub {
     }
 
     private void stopUserForQuietMode(int userId) throws RemoteException {
-        if (android.os.Flags.allowPrivateProfile()
-                && android.multiuser.Flags.enableBiometricsToUnlockPrivateSpace()
-                && android.multiuser.Flags.enablePrivateSpaceFeatures()) {
-            // Allow delayed locking since some profile types want to be able to unlock again via
-            // biometrics.
-            ActivityManager.getService().stopUserWithDelayedLocking(userId, null);
-            return;
-        }
-        ActivityManager.getService().stopUserWithCallback(userId, null);
+        // Allow delayed locking since some profile types want to be able to unlock again via
+        // biometrics.
+        ActivityManager.getService().stopUserWithDelayedLocking(userId, null);
     }
 
     private void logQuietModeEnabled(@UserIdInt int userId, boolean enableQuietMode,
@@ -2249,8 +2685,7 @@ public class UserManagerService extends IUserManager.Stub {
     private void showConfirmCredentialToDisableQuietMode(
             @UserIdInt int userId, @Nullable IntentSender target, @Nullable String callingPackage) {
         if (android.app.admin.flags.Flags.quietModeCredentialBugFix()) {
-            if (!android.multiuser.Flags.restrictQuietModeCredentialBugFixToManagedProfiles()
-                    || getUserInfo(userId).isManagedProfile()) {
+            if (getUserInfo(userId).isManagedProfile()) {
                 // TODO (b/308121702) It may be brittle to rely on user states to check managed
                 //  profile state
                 int state;
@@ -2296,8 +2731,7 @@ public class UserManagerService extends IUserManager.Stub {
         unlockIntent.putExtra(Intent.EXTRA_INTENT, pendingIntent.getIntentSender());
         unlockIntent.setFlags(FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS);
 
-        if (Flags.enablePrivateSpaceFeatures() && Flags.usePrivateSpaceIconInBiometricPrompt()
-                && getUserInfo(userId).isPrivateProfile()) {
+        if (getUserInfo(userId).isPrivateProfile()) {
             unlockIntent.putExtra(CUSTOM_BIOMETRIC_PROMPT_LOGO_RES_ID_KEY,
                     com.android.internal.R.drawable.stat_sys_private_profile_status);
             unlockIntent.putExtra(CUSTOM_BIOMETRIC_PROMPT_LOGO_DESCRIPTION_KEY,
@@ -2359,10 +2793,13 @@ public class UserManagerService extends IUserManager.Stub {
 
     @Override
     public void setUserAdmin(@UserIdInt int userId) {
+        setUserAdminInternal(userId);
+    }
+
+    // NOTE: split in 2 methods because cmd user needs a boolean but the AIDL one doesn't
+    boolean setUserAdminInternal(@UserIdInt int userId) {
         checkManageUserAndAcrossUsersFullPermission("set user admin");
-        if (Flags.unicornModeRefactoringForHsumReadOnly()) {
-            checkAdminStatusChangeAllowed(userId);
-        }
+        checkAdminStatusChangeAllowed(userId);
 
         mUserJourneyLogger.logUserJourneyBegin(userId, USER_JOURNEY_GRANT_ADMIN);
         UserData user;
@@ -2374,34 +2811,48 @@ public class UserManagerService extends IUserManager.Stub {
                     // Exit if no user found with that id,
                     mUserJourneyLogger.logNullUserJourneyError(USER_JOURNEY_GRANT_ADMIN,
                             currentUserId, userId, /* userType */ "", /* userFlags */ -1);
-                    return;
+                    Slogf.w(LOG_TAG, "setUserAdmin(%d) failed: user not found", userId);
+                    return false;
                 } else if (user.info.isAdmin()) {
                     // Exit if the user is already an admin.
                     mUserJourneyLogger.logUserJourneyFinishWithError(currentUserId,
                         user.info, USER_JOURNEY_GRANT_ADMIN,
                         ERROR_CODE_USER_ALREADY_AN_ADMIN);
-                    return;
+                    Slogf.w(LOG_TAG, "setUserAdmin(%d): not changed, already admin", userId);
+                    return true;
                 } else if (user.info.isProfile() || user.info.isGuest()
                         || user.info.isRestricted()) {
                     // Profiles, guest users or restricted profiles cannot become an admin.
                     mUserJourneyLogger.logUserJourneyFinishWithError(currentUserId,
                             user.info, USER_JOURNEY_GRANT_ADMIN, ERROR_CODE_INVALID_USER_TYPE);
-                    return;
+                    Slogf.w(LOG_TAG, "setUserAdmin(%d) failed: profile, guest, and restricted users"
+                            + " cannot be admins (user: %s) ", userId, user.info.toFullString());
+                    return false;
                 }
                 user.info.flags ^= UserInfo.FLAG_ADMIN;
                 writeUserLP(user);
             }
         }
+        Slogf.i(LOG_TAG, "setUserAdmin(%d): succeeded", userId);
         mUserJourneyLogger.logUserJourneyFinishWithError(currentUserId, user.info,
                 USER_JOURNEY_GRANT_ADMIN, ERROR_CODE_UNSPECIFIED);
+
+        if (Flags.userAdminStatusChangedBroadcast()) {
+            sendUserAdminStatusChangedBroadcast(userId);
+        }
+
+        return true;
     }
 
     @Override
     public void revokeUserAdmin(@UserIdInt int userId) {
+        revokeUserAdminInternal(userId);
+    }
+
+    // NOTE: split in 2 methods because cmd user needs a boolean but the AIDL one doesn't
+    boolean revokeUserAdminInternal(@UserIdInt int userId) {
         checkManageUserAndAcrossUsersFullPermission("revoke admin privileges");
-        if (Flags.unicornModeRefactoringForHsumReadOnly()) {
-            checkAdminStatusChangeAllowed(userId);
-        }
+        checkAdminStatusChangeAllowed(userId);
 
         mUserJourneyLogger.logUserJourneyBegin(userId, USER_JOURNEY_REVOKE_ADMIN);
         UserData user;
@@ -2413,23 +2864,27 @@ public class UserManagerService extends IUserManager.Stub {
                     // Exit if no user found with that id
                     mUserJourneyLogger.logNullUserJourneyError(
                             USER_JOURNEY_REVOKE_ADMIN, currentUserId, userId, "", -1);
-                    return;
+                    Slogf.w(LOG_TAG, "revokeUserAdmin(%d) failed: user not found", userId);
+                    return false;
                 } else if (!user.info.isAdmin()) {
                     // Exit if user is not an admin.
                     mUserJourneyLogger.logUserJourneyFinishWithError(currentUserId, user.info,
                             USER_JOURNEY_REVOKE_ADMIN, ERROR_CODE_USER_IS_NOT_AN_ADMIN);
-                    return;
+                    Slogf.w(LOG_TAG, "revokeUserAdmin(%d): not changed, already not admin", userId);
+                    return true;
                 } else if ((user.info.flags & UserInfo.FLAG_SYSTEM) != 0) {
-                    // System user cannot lose its admin status.
+                      // System user cannot lose its admin status.
+                    Slogf.w(LOG_TAG, "revokeUserAdmin(%d) failed: system user", userId);
                     mUserJourneyLogger.logUserJourneyFinishWithError(currentUserId, user.info,
                             USER_JOURNEY_REVOKE_ADMIN, ERROR_CODE_INVALID_USER_TYPE);
-                    return;
+                    return false;
                 } else if (isNonRemovableLastAdminUserLU(user.info)) {
                     // This is the last admin user and this device requires that it not lose its
                     // admin status.
+                    Slogf.w(LOG_TAG, "revokeUserAdmin(%d) failed: user is last admin", userId);
                     mUserJourneyLogger.logUserJourneyFinishWithError(currentUserId, user.info,
                             USER_JOURNEY_REVOKE_ADMIN, ERROR_CODE_USER_IS_LAST_ADMIN);
-                    return;
+                    return false;
                 }
                 user.info.flags ^= UserInfo.FLAG_ADMIN;
                 writeUserLP(user);
@@ -2437,6 +2892,22 @@ public class UserManagerService extends IUserManager.Stub {
         }
         mUserJourneyLogger.logUserJourneyFinishWithError(currentUserId, user.info,
                 USER_JOURNEY_REVOKE_ADMIN, ERROR_CODE_UNSPECIFIED);
+        Slogf.i(LOG_TAG, "revokeUserAdmin(%d): succeeded", userId);
+
+        if (Flags.userAdminStatusChangedBroadcast()) {
+            sendUserAdminStatusChangedBroadcast(userId);
+        }
+
+        return true;
+    }
+
+    private void sendUserAdminStatusChangedBroadcast(@UserIdInt int userId) {
+        final Intent intent = new Intent(UserManager.ACTION_USER_ADMIN_STATUS_CHANGED);
+        intent.putExtra(Intent.EXTRA_USER, UserHandle.of(userId));
+        intent.addFlags(Intent.FLAG_RECEIVER_REGISTERED_ONLY
+                | Intent.FLAG_RECEIVER_FOREGROUND);
+        mContext.sendBroadcastAsUser(intent, UserHandle.ALL,
+            android.Manifest.permission.QUERY_USERS);
     }
 
     /**
@@ -2539,10 +3010,8 @@ public class UserManagerService extends IUserManager.Stub {
                 int number = mUser0Allocations.incrementAndGet();
                 Slog.w(LOG_TAG, "System user instantiated at least " + number + " times");
             }
-            if (android.multiuser.Flags.logoutUserApi()) {
-                if (isHeadlessSystemUserMode()) {
-                    return getHeadlessSystemUserName();
-                }
+            if (isHeadlessSystemUserMode()) {
+                return getHeadlessSystemUserName();
             }
             return getOwnerName();
         }
@@ -2896,6 +3365,15 @@ public class UserManagerService extends IUserManager.Stub {
 
     // Called by UserManagerServiceShellCommand
     boolean isUserVisibleOnDisplay(@UserIdInt int userId, int displayId) {
+        if (Flags.checkPermissionCmdIsUserVisible()) {
+            int callingUserId = UserHandle.getCallingUserId();
+            if (callingUserId != userId && !hasManageUsersOrPermission(
+                    android.Manifest.permission.INTERACT_ACROSS_USERS)) {
+                throw new SecurityException("Caller from user " + callingUserId
+                        + " needs MANAGE_USERS or INTERACT_ACROSS_USERS permission to check if "
+                        + "another user (" + userId + ") is visible on display " + displayId);
+            }
+        }
         return mUserVisibilityMediator.isUserVisible(userId, displayId);
     }
 
@@ -3169,11 +3647,6 @@ public class UserManagerService extends IUserManager.Stub {
 
     @Override
     public @UserLogoutability int getUserLogoutability(@UserIdInt int userId) {
-        if (!android.multiuser.Flags.logoutUserApi()) {
-            throw new UnsupportedOperationException(
-                    "aconfig flag android.multiuser.logout_user_api not enabled");
-        }
-
         checkManageUsersPermission("getUserLogoutability");
 
         if (isHeadlessSystemUserMode() && !canSwitchToHeadlessSystemUser()) {
@@ -3200,15 +3673,15 @@ public class UserManagerService extends IUserManager.Stub {
         // The feature is enabled. But is it worth showing?
         return showEvenIfNotActionable
                 || !hasUserRestriction(UserManager.DISALLOW_ADD_USER, userId) // Can add new user
-                || areThereMultipleSwitchableUsers(); // There are switchable users
+                || areThereMultipleUiSwitchableUsers(); // There are switchable users
     }
 
-    /** Returns true if there is more than one user that can be switched to. */
-    private boolean areThereMultipleSwitchableUsers() {
+    /** Returns true if there is more than one human user that can be switched to via the UI. */
+    private boolean areThereMultipleUiSwitchableUsers() {
         List<UserInfo> aliveUsers = getUsers(/* excludeDying= */ true);
         boolean isAnyAliveUser = false;
         for (UserInfo userInfo : aliveUsers) {
-            if (userInfo.supportsSwitchToByUser()) {
+            if (userInfo.isUiSwitchableHumanUser()) {
                 if (isAnyAliveUser) {
                     return true;
                 }
@@ -3241,33 +3714,18 @@ public class UserManagerService extends IUserManager.Stub {
         }
         synchronized (mUsersLock) {
             final UserInfo userInfo = getUserInfoLU(userId);
-            if (userInfo == null || !userInfo.canHaveProfile()) {
+            if (userInfo == null || !userInfo.canHaveProfile(USER_TYPE_FULL_RESTRICTED)) {
                 return false;
             }
-            if (!userInfo.isAdmin()) {
-                return false;
+            if (!Flags.restrictedProfilesForAdmins()) {
+                // When flag is enabled, UserInfo.canHaveProfile() already checks for admin
+                if (!userInfo.isAdmin()) {
+                    return false;
+                }
             }
         }
         var dpmi = getDevicePolicyManagerInternal();
         return dpmi == null || !dpmi.isUserOrganizationManaged(userId);
-    }
-
-    @Override
-    public boolean canAddPrivateProfile(@UserIdInt int userId) {
-        checkQueryOrCreateUsersPermission("canAddPrivateProfile");
-        if (!android.multiuser.Flags.consistentMaxUsers()) {
-            UserInfo parentUserInfo = getUserInfo(userId);
-            return isUserTypeEnabled(USER_TYPE_PROFILE_PRIVATE)
-                    && canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE,
-                    userId, /* allowedToRemoveOne */ false)
-                    && (parentUserInfo != null && parentUserInfo.isMain())
-                    && doSystemFeaturesSupportUserType(USER_TYPE_PROFILE_PRIVATE)
-                    && !hasUserRestriction(UserManager.DISALLOW_ADD_PRIVATE_PROFILE, userId);
-        }
-        // TODO(b/413464199): Ideally, this should be performed client-side and this method removed
-        //  entirely. Unfortunately, Tradefed currently needs it too, so we cannot.
-        return canAddMoreProfilesToUser(USER_TYPE_PROFILE_PRIVATE, userId, false)
-                && !hasUserRestriction(UserManager.DISALLOW_ADD_PRIVATE_PROFILE, userId);
     }
 
     @Override
@@ -3505,8 +3963,8 @@ public class UserManagerService extends IUserManager.Stub {
         synchronized (mPackagesLock) {
             final UserData userData;
             synchronized (mUsersLock) {
-                final int userRemovability =
-                        getUserRemovabilityLockedLU(userId, "set as ephemeral");
+                final int userRemovability = getUserRemovabilityLockedLU(userId);
+                logRemoveResultError(userRemovability, userId, "set as ephemeral");
                 if (userRemovability != UserManager.REMOVE_RESULT_USER_IS_REMOVABLE) {
                     return userRemovability;
                 }
@@ -3609,7 +4067,7 @@ public class UserManagerService extends IUserManager.Stub {
     private void initDefaultGuestRestrictions() {
         synchronized (mGuestRestrictions) {
             if (mGuestRestrictions.isEmpty()) {
-                UserTypeDetails guestType = mUserTypes.get(UserManager.USER_TYPE_FULL_GUEST);
+                UserTypeDetails guestType = mUserTypes.get(USER_TYPE_FULL_GUEST);
                 if (guestType == null) {
                     Slog.wtf(LOG_TAG, "Can't set default guest restrictions: type doesn't exist.");
                     return;
@@ -3772,7 +4230,7 @@ public class UserManagerService extends IUserManager.Stub {
             throw new SecurityException("Non-system caller");
         }
         return UserRestrictionsUtils.isSettingRestrictedForUser(mContext, setting, userId,
-                value, callingUid);
+                value, callingUid, mDeviceOwnerUserId);
     }
 
     @Override
@@ -3958,7 +4416,8 @@ public class UserManagerService extends IUserManager.Stub {
             @Override
             public void run() {
                 UserRestrictionsUtils.applyUserRestrictions(
-                        mContext, userId, newRestrictionsFinal, prevRestrictionsFinal);
+                        mContext, userId, newRestrictionsFinal, prevRestrictionsFinal,
+                        mDeviceOwnerUserId);
 
                 final UserRestrictionsListener[] listeners;
                 synchronized (mUserRestrictionsListeners) {
@@ -4025,29 +4484,8 @@ public class UserManagerService extends IUserManager.Stub {
         };
         mHandler.post(r);
     }
-
-    /**
-     * Do not use; this method is obsolete.
-     * Check if we've hit the limit of how many users can be created.
-     * Not for official purposes. Just for logging. Non-canonical. There are exceptional cases.
-     */
-    private boolean isUserLimitReachedForLoggingLegacy() {
-        if (android.multiuser.Flags.consistentMaxUsers()) {
-            throw new UnsupportedOperationException("This method no longer exists.");
-        }
-        int count;
-        synchronized (mUsersLock) {
-            count = getSwitchableUsersForQuotaCountLU();
-        }
-        return count >= UserManager.getMaxSupportedUsers()
-                && !isCreationOverrideEnabled();
-    }
-
     @Override
     public int getCurrentAllowedNumberOfUsers(String userType) {
-        if (!android.multiuser.Flags.consistentMaxUsers()) {
-            throw new UnsupportedOperationException("This method requires flag consistentMaxUsers");
-        }
         checkCreateUsersPermission("get the current allowed number of users.");
         final UserTypeDetails userTypeDetails = mUserTypes.get(userType);
         if (userTypeDetails == null) {
@@ -4057,22 +4495,6 @@ public class UserManagerService extends IUserManager.Stub {
             return getNumberOfUsersOfType(userType)
                     + getRemainingCreatableUserCount(userTypeDetails, 0);
         }
-    }
-
-    /** Do not use this anymore. Just use UserTypeDetails.getMaxAllowed() directly. */
-    private int getMaxUsersOfType(@Nullable UserTypeDetails userTypeDetails) {
-        if (android.multiuser.Flags.decoupleMaxUsersFromProfiles()) {
-            // TODO: Once flag is rolled out, remove this method entirely by just doing this inline.
-            return userTypeDetails.getMaxAllowed();
-        }
-        if (!android.multiuser.Flags.consistentMaxUsers()) {
-            throw new UnsupportedOperationException("This method requires flag consistentMaxUsers");
-        }
-        if (userTypeDetails.getMaxAllowed()
-                == UserTypeDetails.getLegacyUnlimitedNumberOfUsersValue()) {
-            return UserManager.getMaxSupportedUsers();
-        }
-        return Math.min(UserManager.getMaxSupportedUsers(), userTypeDetails.getMaxAllowed());
     }
 
     /**
@@ -4097,42 +4519,14 @@ public class UserManagerService extends IUserManager.Stub {
      * towards config_multiuserMaximumUsers.
      */
     private boolean isUserTypeSubjectToSwitchableUserMaximum(UserTypeDetails userTypeDetails) {
-        if (!android.multiuser.Flags.decoupleMaxUsersFromProfiles()) {
-            return !shouldUserTypeIgnoreOverallDeviceUserMaximum(userTypeDetails.getName());
-        }
         return userTypeDetails.supportsSwitchTo()
-                && !userTypeDetails.isGuest() && !userTypeDetails.isDemo();
+                && userTypeDetails.isSubjectToSwitchableUserMax();
     }
 
     /** @see #isUserTypeSubjectToSwitchableUserMaximum(UserTypeDetails) */
     private boolean isUserTypeSubjectToSwitchableUserMaximum(UserInfo userInfo) {
         final UserTypeDetails userTypeDetails = getUserTypeDetails(userInfo);
         return userTypeDetails != null && isUserTypeSubjectToSwitchableUserMaximum(userTypeDetails);
-    }
-
-    /** Returns true if creating this userType should ignore overall device max users. */
-    private boolean shouldUserTypeIgnoreOverallDeviceUserMaximum(String userType) {
-        if (android.multiuser.Flags.decoupleMaxUsersFromProfiles()) {
-            throw new UnsupportedOperationException("This method is no longer necessary");
-        }
-        if (UserManager.isUserTypeManagedProfile(userType)) {
-            // Return true in the scenario that the device doesn't support multi-user, but still
-            // needs to support Managed Profiles (via FEATURE_MANAGED_USERS CDD requirements).
-            // TODO: Consider getting rid of this and demanding that OEMs put a maxSupported=2 and
-            //  disable all other user types. Maybe too late for managed profiles now.
-            return UserManager.getMaxSupportedUsers() == 1
-                    && mPm.hasSystemFeature(PackageManager.FEATURE_MANAGED_USERS, 0);
-        }
-        if (UserManager.isUserTypeGuest(userType)) {
-            // If the device supports multiuser, guests don't count towards the device user max.
-            return UserManager.getMaxSupportedUsers() >  1;
-        }
-        if (UserManager.isUserTypeSupervisingProfile(userType)) {
-            // Return true in the scenario that the device doesn't support multi-user, since we'd
-            // still want to support Supervising Profiles.
-            return UserManager.getMaxSupportedUsers() == 1;
-        }
-        return false;
     }
 
     /**
@@ -4145,29 +4539,12 @@ public class UserManagerService extends IUserManager.Stub {
      * {@link #canAddMoreProfilesToUser}.
      */
     private boolean canAddMoreUsersOfType(@NonNull UserTypeDetails userTypeDetails) {
-        if (!android.multiuser.Flags.consistentMaxUsers()) {
-            // Legacy method
-            if (!isUserTypeEnabled(userTypeDetails)) {
-                return false;
-            }
-            final int max = userTypeDetails.getMaxAllowed();
-            if (!android.multiuser.Flags.decoupleMaxUsersFromProfiles()
-                    && max == UserTypeDetails.getLegacyUnlimitedNumberOfUsersValue()) {
-                return true; // Indicates that there is no max.
-            }
-            return getNumberOfUsersOfType(userTypeDetails.getName()) < max
-                    || isCreationOverrideEnabled();
-        }
-
         return 0 < getRemainingCreatableUserCount(userTypeDetails, 0)
                 || isCreationOverrideEnabled();
     }
 
     @Override
     public int getRemainingCreatableUserCount(String userType) {
-        if (!android.multiuser.Flags.consistentMaxUsers()) {
-            return getRemainingCreatableUserCountLegacy(userType);
-        }
         checkQueryOrCreateUsersPermission("get the remaining number of users that can be added.");
         final UserTypeDetails userTypeDetails = mUserTypes.get(userType);
         return userTypeDetails != null ?
@@ -4185,17 +4562,11 @@ public class UserManagerService extends IUserManager.Stub {
      */
     private int getRemainingCreatableUserCount(
             @NonNull UserTypeDetails userTypeDetails, int removedUserCount) {
-        if (!android.multiuser.Flags.consistentMaxUsers()) {
-            throw new UnsupportedOperationException("This method requires flag consistentMaxUsers");
-        }
-        if (!isUserTypeEnabled(userTypeDetails)) {
-            return 0;
-        }
-        if (!doSystemFeaturesSupportUserType(userTypeDetails.getName())) {
-            return 0;
-        }
         if (userTypeDetails.isSystem()) {
             // You can never create another system user.
+            return 0;
+        }
+        if (!isUserTypeSupported(userTypeDetails)) {
             return 0;
         }
         synchronized (mUsersLock) {
@@ -4203,7 +4574,7 @@ public class UserManagerService extends IUserManager.Stub {
             removedUserCount = Math.min(removedUserCount, currentOfType);
 
             final int typeAllowance =
-                    getMaxUsersOfType(userTypeDetails) - currentOfType + removedUserCount;
+                    userTypeDetails.getMaxAllowed() - currentOfType + removedUserCount;
 
             if (isUserTypeSubjectToSwitchableUserMaximum(userTypeDetails)) {
                 final int switchableAllowance = UserManager.getMaxSwitchableUsers()
@@ -4212,52 +4583,6 @@ public class UserManagerService extends IUserManager.Stub {
             }
 
             return Math.max(0, typeAllowance);
-        }
-    }
-
-    /** Pre-flag version of {@link #getRemainingCreatableUserCount}. */
-    private int getRemainingCreatableUserCountLegacy(String userType) {
-        if (android.multiuser.Flags.consistentMaxUsers()) {
-            // TODO(b/394178333): When the flag is permanent, delete this method entirely.
-            throw new UnsupportedOperationException("This method is no longer supported");
-        }
-        checkQueryOrCreateUsersPermission("get the remaining number of users that can be added.");
-        final UserTypeDetails type = mUserTypes.get(userType);
-        if (type == null || !isUserTypeEnabled(type)) {
-            return 0;
-        }
-        synchronized (mUsersLock) {
-            final int userCount = getSwitchableUsersForQuotaCountLU();
-
-            // Limit total number of users that can be created (except for guest and demo)
-            int result =
-                    UserManager.isUserTypeGuest(userType) || UserManager.isUserTypeDemo(userType)
-                        ? Integer.MAX_VALUE
-                        : (UserManager.getMaxSupportedUsers() - userCount);
-
-            // Managed profiles have their own specific rules.
-            if (type.isManagedProfile()) {
-                if (!mContext.getPackageManager().hasSystemFeature(
-                        PackageManager.FEATURE_MANAGED_USERS)) {
-                    return 0;
-                }
-                // Special case: Allow creating a managed profile anyway if there's only 1 user
-                if (result <= 0 & userCount == 1) {
-                    result = 1;
-                }
-            }
-            if (result <= 0) {
-                return 0;
-            }
-
-            // Limit against max allowed for type
-            result = Math.min(result,
-                    !android.multiuser.Flags.decoupleMaxUsersFromProfiles() && type.getMaxAllowed()
-                            == UserTypeDetails.getLegacyUnlimitedNumberOfUsersValue()
-                        ? Integer.MAX_VALUE
-                        : (type.getMaxAllowed() - getNumberOfUsersOfType(userType)));
-
-            return Math.max(0, result);
         }
     }
 
@@ -4293,12 +4618,46 @@ public class UserManagerService extends IUserManager.Stub {
         return userTypeDetails != null && canAddMoreUsersOfType(userTypeDetails);
     }
 
-    /** Returns whether the creation of users of the given user type is enabled on this device. */
+    /**
+     * Returns whether the given user type is supported on this device.
+     * Also works for SYSTEM user types.
+     */
     @Override
-    public boolean isUserTypeEnabled(String userType) {
-        checkCreateUsersPermission("check if user type is enabled.");
+    public boolean isUserTypeSupportedIncludingSystem(String userType) {
+        checkCreateUsersPermission("check if user type is supported.");
         final UserTypeDetails userTypeDetails = mUserTypes.get(userType);
-        return userTypeDetails != null && isUserTypeEnabled(userTypeDetails);
+        if (!android.multiuser.Flags.queryUserTypeSupported()) {
+            return userTypeDetails != null && isUserTypeEnabled(userTypeDetails);
+        }
+        if (userTypeDetails == null) {
+            return false;
+        }
+        if (userTypeDetails.isSystem()) {
+            // Regardless of the theoretical configuration, the only supported system user type is
+            // that of the device's actual system user.
+            synchronized (mUsersLock) {
+                final UserData systemUserData = mUsers.get(UserHandle.USER_SYSTEM);
+                return userType.equals(systemUserData.info.userType);
+            }
+        }
+        return isUserTypeSupported(userTypeDetails);
+    }
+
+    /**
+     * Returns whether the creation of users of the given user type is supported on this device.
+     *
+     * Does not apply to SYSTEM user types, which can never be "created" and are only supported if
+     * the existing system user is of that type. So don't call this for SYSTEM user types.
+     */
+    private boolean isUserTypeSupported(@NonNull UserTypeDetails userTypeDetails) {
+        if (isCreationOverrideEnabled()) {
+            return true;
+        }
+        return isUserTypeEnabled(userTypeDetails)
+                && userTypeDetails.getMaxAllowed() > 0
+                && (!isUserTypeSubjectToSwitchableUserMaximum(userTypeDetails)
+                        || UserManager.getMaxSwitchableUsers() > 0)
+                && doSystemFeaturesSupportUserType(userTypeDetails.getName());
     }
 
     /** Returns whether the creation of users of the given user type is enabled on this device. */
@@ -4319,11 +4678,6 @@ public class UserManagerService extends IUserManager.Stub {
     @Override
     public boolean canAddMoreProfilesToUser(String userType, @UserIdInt int userId,
             boolean allowedToRemoveOne) {
-        if (!android.multiuser.Flags.consistentMaxUsers()) {
-            return 0 < getRemainingCreatableProfileCountLegacy(userType, userId, allowedToRemoveOne)
-                    || isCreationOverrideEnabled();
-        }
-
         checkQueryOrCreateUsersPermission(
                 "get the remaining number of profiles that can be added to the given user.");
         return canAddMoreProfilesToUser(mUserTypes.get(userType), userId, allowedToRemoveOne);
@@ -4343,10 +4697,6 @@ public class UserManagerService extends IUserManager.Stub {
      */
     private boolean canAddMoreProfilesToUser(
             @Nullable UserTypeDetails userType, @UserIdInt int userId, boolean allowedToRemoveOne) {
-        if (!android.multiuser.Flags.consistentMaxUsers()) {
-            return userType != null &&
-                    canAddMoreProfilesToUser(userType.getName(), userId, allowedToRemoveOne);
-        }
         return userType != null &&
                 (0 < getRemainingCreatableProfileCount(userType, userId, allowedToRemoveOne)
                         || isCreationOverrideEnabled());
@@ -4354,10 +4704,6 @@ public class UserManagerService extends IUserManager.Stub {
 
     @Override
     public int getRemainingCreatableProfileCount(@NonNull String userType, @UserIdInt int userId) {
-        if (!android.multiuser.Flags.consistentMaxUsers()) {
-            return getRemainingCreatableProfileCountLegacy(userType, userId, false);
-        }
-
         checkQueryOrCreateUsersPermission(
                 "get the remaining number of profiles that can be added to the given user.");
         final UserTypeDetails userTypeDetails = mUserTypes.get(userType);
@@ -4378,9 +4724,6 @@ public class UserManagerService extends IUserManager.Stub {
      */
     private int getRemainingCreatableProfileCount(@NonNull UserTypeDetails userTypeDetails,
             @UserIdInt int parentId, boolean allowedToRemoveOne) {
-        if (!android.multiuser.Flags.consistentMaxUsers()) {
-            throw new UnsupportedOperationException("This method requires flag consistentMaxUsers");
-        }
         synchronized (mUsersLock) {
             // Check if the parent exists and its type is even allowed to have a profile.
             final UserInfo parentInfo = getUserInfoLU(parentId);
@@ -4396,75 +4739,10 @@ public class UserManagerService extends IUserManager.Stub {
                     getRemainingCreatableUserCount(userTypeDetails, siblingsRemovedCount);
 
             // Limit the number of profiles of this type that can be created for this parent.
-            final int childAllowance = getMaxUsersOfTypePerParent(userTypeDetails)
+            final int childAllowance = userTypeDetails.getMaxAllowedPerParent()
                     - numSiblings + siblingsRemovedCount;
 
             return Math.max(0, Math.min(typeAllowance, childAllowance));
-        }
-    }
-
-    /**
-     * Preflag version of {@link #getRemainingCreatableProfileCount(UserTypeDetails, int, boolean)}.
-     */
-    private int getRemainingCreatableProfileCountLegacy(@NonNull String userType,
-            @UserIdInt int userId, boolean allowedToRemoveOne) {
-        if (android.multiuser.Flags.consistentMaxUsers()) {
-            // TODO(b/394178333): When the flag is permanent, delete this method entirely.
-            throw new UnsupportedOperationException("This method is no longer supported");
-        }
-        checkQueryOrCreateUsersPermission(
-                "get the remaining number of profiles that can be added to the given user.");
-        final UserTypeDetails type = mUserTypes.get(userType);
-        if (type == null || !isUserTypeEnabled(type)) {
-            return 0;
-        }
-        // Managed profiles have their own specific rules.
-        final boolean isManagedProfile = type.isManagedProfile();
-        if (isManagedProfile) {
-            if (!mContext.getPackageManager().hasSystemFeature(
-                    PackageManager.FEATURE_MANAGED_USERS)) {
-                return 0;
-            }
-        }
-        synchronized (mUsersLock) {
-            // Check if the parent exists and its type is even allowed to have a profile.
-            UserInfo userInfo = getUserInfoLU(userId);
-            if (userInfo == null || !userInfo.canHaveProfile()) {
-                return 0;
-            }
-
-            final int userTypeCount = getProfileIds(userId, userType, false, /* excludeHidden */
-                    false).length;
-            final int profilesRemovedCount = userTypeCount > 0 && allowedToRemoveOne ? 1 : 0;
-            final int usersCountAfterRemoving = getSwitchableUsersForQuotaCountLU()
-                    - profilesRemovedCount;
-
-            // Limit total number of users that can be created
-            int result = UserManager.getMaxSupportedUsers() - usersCountAfterRemoving;
-
-            // Special case: Allow creating a managed profile anyway if there's only 1 user
-            if (result <= 0 && isManagedProfile && usersCountAfterRemoving == 1) {
-                result = 1;
-            }
-
-            // Limit the number of profiles of this type that can be created.
-            final int maxUsersOfType = getMaxUsersOfTypePerParent(type);
-            if (android.multiuser.Flags.decoupleMaxUsersFromProfiles() || maxUsersOfType !=
-                    UserTypeDetails.getLegacyUnlimitedNumberOfUsersValue()) {
-                result = Math.min(result, maxUsersOfType - (userTypeCount - profilesRemovedCount));
-            }
-            if (result <= 0) {
-                return 0;
-            }
-
-            // Limit against max allowed for type (beyond max allowed per parent)
-            if (android.multiuser.Flags.decoupleMaxUsersFromProfiles() || type.getMaxAllowed() !=
-                    UserTypeDetails.getLegacyUnlimitedNumberOfUsersValue()) {
-                result = Math.min(result, type.getMaxAllowed()
-                        - (getNumberOfUsersOfType(userType) - profilesRemovedCount));
-            }
-
-            return Math.max(0, result);
         }
     }
 
@@ -4480,8 +4758,7 @@ public class UserManagerService extends IUserManager.Stub {
         for (int i = 0; i < totalUserCount; i++) {
             UserInfo user = mUsers.valueAt(i).info;
             if (!mRemovingUserIds.get(user.id)
-                    && (android.multiuser.Flags.decoupleMaxUsersFromProfiles() ?
-                            isUserTypeSubjectToSwitchableUserMaximum(user) : !user.isGuest())
+                    && isUserTypeSubjectToSwitchableUserMaximum(user)
                     && !user.preCreated) {
                 aliveSwitchableUserCount++;
             }
@@ -4501,7 +4778,7 @@ public class UserManagerService extends IUserManager.Stub {
     private static final void checkManageUserAndAcrossUsersFullPermission(String message) {
         final int uid = Binder.getCallingUid();
 
-        if (uid == Process.SYSTEM_UID || uid == 0) {
+        if (uid == Process.SYSTEM_UID || uid == Process.ROOT_UID) {
             // System UID or root's UID are granted privilege.
             return;
         }
@@ -4603,6 +4880,26 @@ public class UserManagerService extends IUserManager.Stub {
         } else if (!hasManageUsersPermission()) {
             throw new SecurityException("You need MANAGE_USERS permission to create an user "
                     + " with flags: " + creationFlags);
+        }
+    }
+
+    /**
+     * Checks that the caller has the proper permissions to manage the allowlists associated with
+     * the Headless System User.
+     *
+     * @param message used as message if SecurityException is thrown
+     * @throws SecurityException if the caller lacks the required permissions.
+     */
+    private static void checkManageHsuAllowlistsPermission(String userType, String message) {
+        if (!hasManageUsersOrPermission(
+                android.Manifest.permission.MANAGE_HEADLESS_SYSTEM_USER_ALLOWLISTS)) {
+            throw new SecurityException("You need MANAGE_USERS or "
+                    + "MANAGE_HEADLESS_SYSTEM_USER_ALLOWLISTS permission to: "
+                    + message);
+        }
+        if (!USER_TYPE_SYSTEM_HEADLESS.equals(userType)) {
+            throw new SecurityException("Only modifying the allowlists of the type "
+                    + "USER_TYPE_SYSTEM_HEADLESS is currently supported");
         }
     }
 
@@ -4839,11 +5136,13 @@ public class UserManagerService extends IUserManager.Stub {
                 final int newSysFlags;
                 final String newUserType;
                 if (newHeadlessSystemUserMode) {
-                    newUserType = UserManager.USER_TYPE_SYSTEM_HEADLESS;
-                    newSysFlags = oldSysFlags & ~UserInfo.FLAG_FULL & ~UserInfo.FLAG_MAIN;
+                    newUserType = USER_TYPE_SYSTEM_HEADLESS;
+                    newSysFlags = oldSysFlags & ~UserInfo.FLAG_FULL & ~UserInfo.FLAG_MAIN
+                            & (android.multiuser.Flags.hsuNotAdmin() ? ~UserInfo.FLAG_ADMIN : ~0);
                 } else {
-                    newUserType = UserManager.USER_TYPE_FULL_SYSTEM;
-                    newSysFlags = oldSysFlags | UserInfo.FLAG_FULL | UserInfo.FLAG_MAIN;
+                    newUserType = USER_TYPE_FULL_SYSTEM;
+                    newSysFlags = oldSysFlags | UserInfo.FLAG_FULL | UserInfo.FLAG_MAIN
+                            | (android.multiuser.Flags.hsuNotAdmin() ? UserInfo.FLAG_ADMIN : 0);
                 }
 
                 if (systemUserData.info.userType.equals(newUserType)) {
@@ -4854,7 +5153,7 @@ public class UserManagerService extends IUserManager.Stub {
                 Slogf.i(LOG_TAG, "Persisting emulated system user data: type changed from %s to "
                         + "%s, flags changed from %s to %s",
                         systemUserData.info.userType, newUserType,
-                        UserInfo.flagsToString(oldSysFlags), UserInfo.flagsToString(newSysFlags));
+                        UserInfo.flagsToString(oldSysFlags), flagsToString(newSysFlags));
 
                 systemUserData.info.userType = newUserType;
                 systemUserData.info.flags = newSysFlags;
@@ -4938,6 +5237,109 @@ public class UserManagerService extends IUserManager.Stub {
                 null, SystemMessage.NOTE_WRONG_HSUM_STATUS, notification, UserHandle.ALL);
     }
 
+    @Override
+    public void logContextIssue(@ContextIssueType int issueType,
+            @UserLockLoggingStatus int userLockLoggingStatus, @UserIdInt int userId,
+            String packageName, String caller) {
+        if (!android.app.Flags.improveMessageOnInvalidContextStorageAccess()) {
+            return;
+        }
+
+        mComplianceLogger.logContextIssue(issueType, userLockLoggingStatus, userId, packageName,
+                caller);
+    }
+
+    @Override
+    @SuppressWarnings("AndroidFrameworkRequiresPermission")
+    public void setTemporaryActivitiesAllowlist(String userType,
+            List<ComponentName> componentNames) {
+        checkManageHsuAllowlistsPermission(userType, "set temporary HSU activities allowlist");
+        Objects.requireNonNull(userType, "userType cannot be null");
+        final UserActivitiesAllowlist allowlist = getActivitiesAllowlist(userType);
+        Preconditions.checkState(allowlist != null,
+                "activities allowlist not supported for type %s", userType);
+
+        Slogf.i(LOG_TAG, "Setting temporary activities allowlist for %s to %s", userType,
+                componentNames);
+        allowlist.setTemporaryAllowlist(componentNames);
+    }
+
+    private void setActivitiesAllowlist(@UserIdInt int userId, String userType) {
+        if (mPerUserActivitiesAllowlist == null) {
+            // Shouldn't happen, but better handle it
+            Slogf.wtf(LOG_TAG, "setActivitiesAllowlist(%d, %s): mPerUserActivitiesAllowlist not "
+                    + "set", userId, userType);
+            return;
+        }
+        UserActivitiesAllowlist allowlist = getActivitiesAllowlist(userType);
+        if (allowlist == null) {
+            if (DBG) {
+                Slogf.d(LOG_TAG, "setActivitiesAllowlist(%d, %s): no allowlist for such user type",
+                        userId, userType);
+            }
+            return;
+        }
+        UserActivitiesAllowlist existing =
+                mPerUserActivitiesAllowlist.putIfAbsent(userId, allowlist);
+        if (existing != null) {
+            Slogf.w(LOG_TAG, "setActivitiesAllowlist(%d, %s): not adding UserActivitiesAllowlist %s"
+                    + " because there was one already set for that user (%s)",
+                    userId, userType, allowlist, existing);
+        }
+    }
+
+    @Nullable UserActivitiesAllowlist getActivitiesAllowlist(@NonNull String userType) {
+        return mPerUserTypeActivitiesAllowlist == null
+                ? null
+                : mPerUserTypeActivitiesAllowlist.get(userType);
+    }
+
+    @VisibleForTesting
+    @Nullable UserActivitiesAllowlist getActivitiesAllowlist(@UserIdInt int userId) {
+        return mPerUserActivitiesAllowlist == null
+                ? null
+                : mPerUserActivitiesAllowlist.get(userId);
+    }
+
+    /** This method is called in the constructor once (hence it's static) */
+    private static @Nullable ArrayMap<String, UserActivitiesAllowlist> buildActivitiesAllowlists(
+            Context context, ArrayMap<String, UserTypeDetails> userTypes) {
+        if (!android.multiuser.Flags.hsuAllowlistActivities()) {
+            return null;
+        }
+
+        // Most likely only enabled for the Headless System User (at most), hence initial size is 1
+        final ArrayMap<String, UserActivitiesAllowlist> userActivitiesAllowlist = new ArrayMap<>(1);
+        final Resources resources = context.getResources();
+
+        for (int i = 0; i < userTypes.size(); i++) {
+            final UserTypeDetails utd = userTypes.valueAt(i);
+            final int allowlistResId = utd.getActivitiesAllowlist();
+            if (allowlistResId == Resources.ID_NULL) {
+                continue;
+            }
+            final String[] allowlistedActivities =  resources.getStringArray(allowlistResId);
+            final String userType = userTypes.keyAt(i);
+            if (DBG) {
+                Slogf.i(LOG_TAG, "Setting %d activities allowlist for type %s: %s",
+                        allowlistedActivities.length, userType,
+                        Arrays.toString(allowlistedActivities));
+
+            } else {
+                Slogf.i(LOG_TAG, "Setting %d activities allowlisted for type %s",
+                        allowlistedActivities.length, userType);
+
+            }
+
+            final @AllowlistMode int allowlistMode =
+                    resources.getInteger(R.integer.config_hsuActivitiesAllowlistMode);
+            final UserActivitiesAllowlist allowlist =
+                    new UserActivitiesAllowlist(allowlistMode, allowlistedActivities);
+            userActivitiesAllowlist.put(userType, allowlist);
+        }
+        return userActivitiesAllowlist;
+    }
+
     private ResilientAtomicFile getUserListFile() {
         return getUserListFile(mUserListFile);
     }
@@ -4946,7 +5348,11 @@ public class UserManagerService extends IUserManager.Stub {
         File tempBackup = new File(filename.getParent(), filename.getName() + ".backup");
         File reserveCopy = new File(filename.getParent(),
                 filename.getName() + ".reservecopy");
-        int fileMode = FileUtils.S_IRWXU | FileUtils.S_IRWXG | FileUtils.S_IXOTH;
+        int fileMode =  FileUtils.S_IRUSR
+                            | FileUtils.S_IWUSR
+                            | FileUtils.S_IRGRP
+                            | FileUtils.S_IWGRP
+                            | FileUtils.S_IROTH;
         return new ResilientAtomicFile(filename, tempBackup, reserveCopy, fileMode,
                 "user list", (priority, msg) -> {
             Slog.e(LOG_TAG, msg);
@@ -5030,6 +5436,7 @@ public class UserManagerService extends IUserManager.Stub {
                 updateUserIds();
                 upgradeIfNecessaryLP();
                 updateUsersWithFeatureFlags(guestRestrictionsArePresentOnUserListXml);
+                ensurePerfettoUserListExistsLP();
             } catch (Exception e) {
                 // Remove corrupted file and retry.
                 file.failRead(fin, e);
@@ -5063,8 +5470,7 @@ public class UserManagerService extends IUserManager.Stub {
         // User Xml re-writes are required when guest restrictions are saved on userlist.xml but
         // as per the feature flag it should be on the SYSTEM user's xml or guest restrictions
         // are saved on SYSTEM user's xml but as per the flags it should not be saved there.
-        if (guestRestrictionsArePresentOnUserListXml
-                == Flags.saveGlobalAndGuestRestrictionsOnSystemUserXmlReadOnly()) {
+        if (guestRestrictionsArePresentOnUserListXml) {
             for (int userId: getUserIds()) {
                 writeUserLP(getUserDataNoChecks(userId));
             }
@@ -5186,15 +5592,14 @@ public class UserManagerService extends IUserManager.Stub {
                     final int flags = userData.info.flags;
                     if ((flags & UserInfo.FLAG_SYSTEM) != 0) {
                         if ((flags & UserInfo.FLAG_FULL) != 0) {
-                            userData.info.userType = UserManager.USER_TYPE_FULL_SYSTEM;
+                            userData.info.userType = USER_TYPE_FULL_SYSTEM;
                         } else {
-                            userData.info.userType = UserManager.USER_TYPE_SYSTEM_HEADLESS;
+                            userData.info.userType = USER_TYPE_SYSTEM_HEADLESS;
                         }
                     } else {
                         try {
                             userData.info.userType = UserInfo.getDefaultUserType(flags);
                         } catch (IllegalArgumentException e) {
-                            // TODO(b/142482943): What should we do here? Delete user? Crashloop?
                             throw new IllegalStateException("Cannot upgrade user with flags "
                                     + Integer.toHexString(flags) + " because it doesn't correspond "
                                     + "to a valid user type.", e);
@@ -5258,18 +5663,19 @@ public class UserManagerService extends IUserManager.Stub {
         // 2025Q4 userVersion pathway.
         // TODO(b/419105275): Because trunk stable flags need to be reversible, and because the
         //  upgrades here actually are reversible, we temporarily "cheat" by triggering the upgrade
-        //  path on every reboot.
-        //  Once the flags have fully progressed, we can do this properly:
+        //  path even if we don't increment the version (by temporarily introducing forceWrite).
+        //  Once the flags have fully progressed, we can do this properly instead:
         //  check for userVersion < 11, set userVersion = 12, and set USER_VERSION = 12.
         // if (userVersion < 12) {
         Slog.i(LOG_TAG, "Forcing an upgrade due to flagged changes");
-        final boolean forceWrite = true; // treat as an upgrade no matter what to handle flagging
+        boolean forceWrite = false; // treat as an upgrade no matter what to handle flagging?
         if (android.multiuser.Flags.userRestrictionConfigWifiSharedPrivate()) {
             // DISALLOW_CONFIG_WIFI_SHARED replaced DISALLOW_CONFIG_WIFI as the guest restriction.
             if (mGuestRestrictions.getBoolean(UserManager.DISALLOW_CONFIG_WIFI) &&
                     !mGuestRestrictions.getBoolean(UserManager.DISALLOW_CONFIG_WIFI_SHARED)) {
                 mGuestRestrictions.remove(UserManager.DISALLOW_CONFIG_WIFI);
                 mGuestRestrictions.putBoolean(UserManager.DISALLOW_CONFIG_WIFI_SHARED, true);
+                forceWrite = true;
             }
             final List<UserInfo> guestUsers = getGuestUsers();
             for (int i = 0; i < guestUsers.size(); i++) {
@@ -5279,6 +5685,7 @@ public class UserManagerService extends IUserManager.Stub {
                         && !hasUserRestriction(UserManager.DISALLOW_CONFIG_WIFI_SHARED, guest.id)) {
                     setUserRestriction(UserManager.DISALLOW_CONFIG_WIFI, false, guest.id);
                     setUserRestriction(UserManager.DISALLOW_CONFIG_WIFI_SHARED, true, guest.id);
+                    forceWrite = true;
                 }
             }
         } else {
@@ -5287,6 +5694,7 @@ public class UserManagerService extends IUserManager.Stub {
                     mGuestRestrictions.getBoolean(UserManager.DISALLOW_CONFIG_WIFI_SHARED)) {
                 mGuestRestrictions.putBoolean(UserManager.DISALLOW_CONFIG_WIFI, true);
                 mGuestRestrictions.remove(UserManager.DISALLOW_CONFIG_WIFI_SHARED);
+                forceWrite = true;
             }
             final List<UserInfo> guestUsers = getGuestUsers();
             for (int i = 0; i < guestUsers.size(); i++) {
@@ -5296,6 +5704,7 @@ public class UserManagerService extends IUserManager.Stub {
                         && hasUserRestriction(UserManager.DISALLOW_CONFIG_WIFI_SHARED, guest.id)) {
                     setUserRestriction(UserManager.DISALLOW_CONFIG_WIFI, true, guest.id);
                     setUserRestriction(UserManager.DISALLOW_CONFIG_WIFI_SHARED, false, guest.id);
+                    forceWrite = true;
                 }
             }
         }
@@ -5307,6 +5716,7 @@ public class UserManagerService extends IUserManager.Stub {
                         && (sysData.info.flags & UserInfo.FLAG_ADMIN) != 0) {
                     sysData.info.flags &= ~UserInfo.FLAG_ADMIN;
                     userIdsToWrite.add(sysData.info.id);
+                    forceWrite = true;
                 }
             }
         } else {
@@ -5317,6 +5727,7 @@ public class UserManagerService extends IUserManager.Stub {
                         && (sysData.info.flags & UserInfo.FLAG_ADMIN) == 0) {
                     sysData.info.flags ^= UserInfo.FLAG_ADMIN;
                     userIdsToWrite.add(sysData.info.id);
+                    forceWrite = true;
                 }
             }
         }
@@ -5453,10 +5864,51 @@ public class UserManagerService extends IUserManager.Stub {
         userInfo.profileBadge = getFreeProfileBadgeLU(userInfo.profileGroupId, userInfo.userType);
     }
 
+    /**
+     * Ensures the Perfetto user list file ({@code mPerfUserListFile}) exists.
+     *
+     * <p>If the file does not exist, this method creates it by calling
+     * {@link #writePerfettoUserListLP()}. This is necessary so Perfetto can read user types,
+     * for example, after a system upgrade when the file might not have been
+     * otherwise generated.
+     *
+     * <p>This method must be called while holding the {@code mPackagesLock}.
+     */
+    @GuardedBy({"mPackagesLock"})
+    private void ensurePerfettoUserListExistsLP() {
+        // force update if file does not exist and perfettoMultiuserTable Flag is on
+        // delete existing file if Flag is off
+        if (!mPerfUserListFile.exists()) {
+            writePerfettoUserListLP();
+        } else if (!android.multiuser.Flags.perfettoMultiuserTable()) {
+            try {
+                if (!mPerfUserListFile.delete()) {
+                    Slog.e(LOG_TAG, "Deleting the perfetto user list was unsuccessful");
+                }
+            } catch (SecurityException se) {
+                Slog.e(LOG_TAG, "Error deleting the perfetto user list", se);
+            }
+        } else {
+            // File exists and flag is on, make sure file has correct permissions
+            // TODO: annabauza - Remove with flag cleanup. Temporary for current testing population.
+            FileUtils.setPermissions(
+                    mPerfUserListFile.toString(),
+                    FileUtils.S_IRUSR | FileUtils.S_IWUSR | FileUtils.S_IRGRP
+                            | FileUtils.S_IWGRP | FileUtils.S_IROTH,
+                    -1, -1);
+            SELinux.restorecon(mPerfUserListFile);
+        }
+    }
+
     /** Returns the oldest Full Admin user, or null is if there none. */
     private @Nullable UserInfo getEarliestCreatedFullUser() {
-        List<UserInfo> users = getUsersInternal(/* excludePartial= */ true,
-                /* excludeDying= */ true, /* resolveNullNames= */ false);
+        List<UserInfo> users;
+        if (!android.multiuser.Flags.userFilterRefactoring()) {
+            users = getUsersInternal(/* excludePartial= */ true,
+                    /* excludeDying= */ true, /* resolveNullNames= */ false);
+        } else {
+            users = getUsers(USER_FILTER_WITH_ALL_COMPLETE_USERS);
+        }
         UserInfo earliestUser = null;
         long earliestCreationTime = Long.MAX_VALUE;
         for (int i = 0; i < users.size(); i++) {
@@ -5474,8 +5926,8 @@ public class UserManagerService extends IUserManager.Stub {
     private void fallbackToSingleUserLP() {
         // Create the system user
         final String sysUserTypeString = isDefaultHeadlessSystemUserMode()
-                ? UserManager.USER_TYPE_SYSTEM_HEADLESS
-                : UserManager.USER_TYPE_FULL_SYSTEM;
+                ? USER_TYPE_SYSTEM_HEADLESS
+                : USER_TYPE_FULL_SYSTEM;
         final UserTypeDetails sysUserTypeDetails = mUserTypes.get(sysUserTypeString);
         final int flags = sysUserTypeDetails.getDefaultUserInfoFlags() | UserInfo.FLAG_INITIALIZED;
         final UserInfo system = new UserInfo(UserHandle.USER_SYSTEM,
@@ -5672,23 +6124,17 @@ public class UserManagerService extends IUserManager.Stub {
             UserRestrictionsUtils.writeRestrictions(serializer,
                     mBaseUserRestrictions.getRestrictions(userInfo.id), TAG_RESTRICTIONS);
 
-            if (Flags.saveGlobalAndGuestRestrictionsOnSystemUserXmlReadOnly()) {
-                if (userInfo.id == UserHandle.USER_SYSTEM) {
-                    UserRestrictionsUtils.writeRestrictions(serializer,
-                            mDevicePolicyUserRestrictions.getRestrictions(UserHandle.USER_ALL),
-                            TAG_DEVICE_POLICY_GLOBAL_RESTRICTIONS);
-
-                    serializer.startTag(null, TAG_GUEST_RESTRICTIONS);
-                    synchronized (mGuestRestrictions) {
-                        UserRestrictionsUtils.writeRestrictions(serializer, mGuestRestrictions,
-                                TAG_RESTRICTIONS);
-                    }
-                    serializer.endTag(null, TAG_GUEST_RESTRICTIONS);
-                }
-            } else {
+            if (userInfo.id == UserHandle.USER_SYSTEM) {
                 UserRestrictionsUtils.writeRestrictions(serializer,
                         mDevicePolicyUserRestrictions.getRestrictions(UserHandle.USER_ALL),
                         TAG_DEVICE_POLICY_GLOBAL_RESTRICTIONS);
+
+                serializer.startTag(null, TAG_GUEST_RESTRICTIONS);
+                synchronized (mGuestRestrictions) {
+                    UserRestrictionsUtils.writeRestrictions(serializer, mGuestRestrictions,
+                            TAG_RESTRICTIONS);
+                }
+                serializer.endTag(null, TAG_GUEST_RESTRICTIONS);
             }
 
             UserRestrictionsUtils.writeRestrictions(serializer,
@@ -5767,15 +6213,6 @@ public class UserManagerService extends IUserManager.Stub {
                 serializer.attributeInt(null, ATTR_USER_VERSION, mUserVersion);
                 serializer.attributeInt(null, ATTR_USER_TYPE_VERSION, mUserTypeVersion);
 
-                if (!Flags.saveGlobalAndGuestRestrictionsOnSystemUserXmlReadOnly()) {
-                    serializer.startTag(null, TAG_GUEST_RESTRICTIONS);
-                    synchronized (mGuestRestrictions) {
-                        UserRestrictionsUtils
-                                .writeRestrictions(serializer, mGuestRestrictions,
-                                        TAG_RESTRICTIONS);
-                    }
-                    serializer.endTag(null, TAG_GUEST_RESTRICTIONS);
-                }
                 int[] userIdsToWrite;
                 synchronized (mUsersLock) {
                     userIdsToWrite = new int[mUsers.size()];
@@ -5799,7 +6236,20 @@ public class UserManagerService extends IUserManager.Stub {
                 file.failWrite(fos);
             }
         }
+        writePerfettoUserListLP();
+    }
 
+    /*
+     * Writes the perfetto user list file in this format:
+     *
+     * user_type user_id
+     * android.os.usertype.system.HEADLESS 0
+     * android.os.usertype.full.SECONDARY 10
+     * android.os.usertype.full.GUEST 11
+     *
+     */
+    @GuardedBy({"mPackagesLock"})
+    private void writePerfettoUserListLP() {
         if (android.multiuser.Flags.perfettoMultiuserTable()) {
             try (ResilientAtomicFile file = getUserListFile(mPerfUserListFile)) {
                 FileOutputStream fos = null;
@@ -5813,6 +6263,7 @@ public class UserManagerService extends IUserManager.Stub {
                         }
                     }
                     file.finishWrite(fos);
+                    SELinux.restorecon(mPerfUserListFile);
                 } catch (Exception e) {
                     Slog.e(LOG_TAG, "Error writing perf user list", e);
                     file.failWrite(fos);
@@ -6091,7 +6542,8 @@ public class UserManagerService extends IUserManager.Stub {
         checkCreateUsersPermission(flags);
         try {
             return createUserInternalUnchecked(name, userType, flags, userId,
-                    /* preCreate= */ false, disallowedPackages, /* token= */ null);
+                    /* preCreate= */ false, disallowedPackages, /* token= */ null,
+                    /* devicePolicyUserRestrictions= */ null);
         } catch (UserManager.CheckedUserOperationException e) {
             throw e.toServiceSpecificException();
         }
@@ -6128,7 +6580,8 @@ public class UserManagerService extends IUserManager.Stub {
         try {
             return createUserInternalUnchecked(/* name= */ null, userType, flags,
                     /* parentId= */ UserHandle.USER_NULL, /* preCreate= */ true,
-                    /* disallowedPackages= */ null, /* token= */ null);
+                    /* disallowedPackages= */ null, /* token= */ null,
+                    /* devicePolicyUserRestrictions= */ null);
         } catch (UserManager.CheckedUserOperationException e) {
             throw e.toServiceSpecificException();
         }
@@ -6186,21 +6639,28 @@ public class UserManagerService extends IUserManager.Stub {
 
         enforceUserRestriction(restriction, UserHandle.getCallingUserId(),
                 "Cannot add user");
-        if (Flags.unicornModeRefactoringForHsumReadOnly()) {
-            if ((flags & UserInfo.FLAG_ADMIN) != 0) {
-                enforceUserRestriction(UserManager.DISALLOW_GRANT_ADMIN,
-                        UserHandle.getCallingUserId(), "Cannot create ADMIN user");
-            }
+
+        if (android.os.Flags.disallowAddGuest() && UserManager.isUserTypeGuest(userType)) {
+            // In addition to the DISALLOW_ADD_USER already done, also check for Guest specifically
+            enforceUserRestriction(UserManager.DISALLOW_ADD_GUEST, UserHandle.getCallingUserId(),
+                    "Cannot add user");
+        }
+
+        if ((flags & UserInfo.FLAG_ADMIN) != 0) {
+            enforceUserRestriction(UserManager.DISALLOW_GRANT_ADMIN,
+                    UserHandle.getCallingUserId(), "Cannot create ADMIN user");
         }
 
         return createUserInternalUnchecked(name, userType, flags, parentId,
-                /* preCreate= */ false, disallowedPackages, /* token= */ null);
+                /* preCreate= */ false, disallowedPackages, /* token= */ null,
+                /* devicePolicyUserRestrictions= */ null);
     }
 
     @NonNull UserInfo createUserInternalUnchecked(
             @Nullable String name, @NonNull String userType, @UserInfoFlag int flags,
             @CanBeNULL @UserIdInt int parentId, boolean preCreate,
-            @Nullable String[] disallowedPackages, @Nullable Object token)
+            @Nullable String[] disallowedPackages, @Nullable Object token,
+            @Nullable String[] devicePolicyUserRestrictions)
             throws UserManager.CheckedUserOperationException {
 
         final int noneUserId = -1;
@@ -6210,7 +6670,7 @@ public class UserManagerService extends IUserManager.Stub {
         UserInfo newUser = null;
         try {
             newUser = createUserInternalUncheckedNoTracing(name, userType, flags, parentId,
-                        preCreate, disallowedPackages, t, token);
+                        preCreate, disallowedPackages, t, token, devicePolicyUserRestrictions);
             return newUser;
         } finally {
             if (newUser != null) {
@@ -6228,7 +6688,7 @@ public class UserManagerService extends IUserManager.Stub {
             @Nullable String name, @NonNull String userType, @UserInfoFlag int flags,
             @CanBeNULL @UserIdInt int parentId, boolean preCreate,
             @Nullable String[] disallowedPackages, @NonNull TimingsTraceAndSlog t,
-            @Nullable Object token)
+            @Nullable Object token, @Nullable String[] devicePolicyUserRestrictions)
             throws UserManager.CheckedUserOperationException {
         String truncatedName = truncateString(name, UserManager.MAX_USER_NAME_LENGTH);
         final UserTypeDetails userTypeDetails = mUserTypes.get(userType);
@@ -6245,6 +6705,7 @@ public class UserManagerService extends IUserManager.Stub {
                             + ") and userTypeDetails (" + userType +  ") are inconsistent.",
                     USER_OPERATION_ERROR_UNKNOWN);
         }
+
         // Preliminary checks for sake of error messaging. Creation would've failed later anyway.
         if ((flags & UserInfo.FLAG_SYSTEM) != 0) {
             throwCheckedUserOperationException(
@@ -6326,18 +6787,6 @@ public class UserManagerService extends IUserManager.Stub {
                                     + ". Maximum number of that type already exists.",
                             UserManager.USER_OPERATION_ERROR_MAX_USERS);
                 }
-                if (!android.multiuser.Flags.consistentMaxUsers()
-                        && !isGuest && !UserManager.isUserTypeManagedProfile(userType)
-                        && !UserManager.isUserTypeDemo(userType)
-                        && isUserLimitReachedForLoggingLegacy()) {
-                    // Keep logic in sync with getRemainingCreatableUserCountLegacy().
-                    // If the user limit has been reached, we cannot add a user (except guest/demo).
-                    // Note that managed profiles can bypass it in certain circumstances (taken
-                    // into account in the profile check below).
-                    throwCheckedUserOperationException(
-                            "Cannot add user. Maximum user limit is reached.",
-                            UserManager.USER_OPERATION_ERROR_MAX_USERS);
-                }
                 // TODO(b/142482943): Perhaps let the following code apply to restricted users too.
                 if (requiresProfileParent && !canAddMoreProfilesToUser(userTypeDetails, parentId)) {
                     throwCheckedUserOperationException(
@@ -6352,7 +6801,6 @@ public class UserManagerService extends IUserManager.Stub {
                 }
 
                 userId = getNextAvailableId();
-                Slog.i(LOG_TAG, "Creating user " + userId + " of type " + userType);
                 Environment.getUserSystemDirectory(userId).mkdirs();
 
                 synchronized (mUsersLock) {
@@ -6371,7 +6819,8 @@ public class UserManagerService extends IUserManager.Stub {
                     if ((flags & UserInfo.FLAG_EPHEMERAL) != 0) {
                         flags |= UserInfo.FLAG_EPHEMERAL_ON_CREATE;
                     }
-
+                    Slogf.i(LOG_TAG, "Creating user %d of type %s with flags %d (%s)", userId,
+                            userType, flags, flagsToString(flags));
                     userInfo = new UserInfo(userId, truncatedName, null, flags, userType);
                     userInfo.serialNumber = mNextSerialNumber++;
                     userInfo.creationTime = getCreationTime();
@@ -6402,6 +6851,13 @@ public class UserManagerService extends IUserManager.Stub {
                             writeUserLP(parent);
                         }
                         userInfo.restrictedProfileParentId = parent.info.restrictedProfileParentId;
+                    } else {
+                        // TODO(b/485640218): this is unlikely to happen on real API calls, but
+                        // could happen using `pm create-user`. Ideally we should throw an
+                        // IllegalArgumentException here, but that could break stuff...
+                        Slogf.w(LOG_TAG, "createUser...() was called with a parent user (%d), but "
+                                + "the user type (%s) is not a profile, so the user is being "
+                                + "created without a parent", parentId, userType);
                     }
                 }
             }
@@ -6442,6 +6898,13 @@ public class UserManagerService extends IUserManager.Stub {
             }
             synchronized (mRestrictionsLock) {
                 mBaseUserRestrictions.updateRestrictions(userId, restrictions);
+                if (devicePolicyUserRestrictions != null) {
+                    final Bundle dpurBundle = new Bundle();
+                    for (String restriction : devicePolicyUserRestrictions) {
+                        dpurBundle.putBoolean(restriction, true);
+                    }
+                    mDevicePolicyUserRestrictions.updateRestrictions(userId, dpurBundle);
+                }
             }
 
             userInfo.partial = false;
@@ -6596,7 +7059,7 @@ public class UserManagerService extends IUserManager.Stub {
             return null;
         }
         Slog.i(LOG_TAG, "Reusing pre-created user " + preCreatedUser.id + " of type "
-                + userType + " and bestowing on it flags " + UserInfo.flagsToString(flags));
+                + userType + " and bestowing on it flags " + flagsToString(flags));
         preCreatedUser.name = name;
         preCreatedUser.flags = newFlags;
         preCreatedUser.preCreated = false;
@@ -6732,7 +7195,7 @@ public class UserManagerService extends IUserManager.Stub {
             return false;
         }
         return !userTypeDetails.isProfile()
-                && !userTypeDetails.getName().equals(UserManager.USER_TYPE_FULL_RESTRICTED);
+                && !userTypeDetails.getName().equals(USER_TYPE_FULL_RESTRICTED);
     }
 
     /** Register callbacks for statsd pulled atoms. */
@@ -6753,8 +7216,14 @@ public class UserManagerService extends IUserManager.Stub {
     /** Writes a UserInfo pulled atom for each user on the device. */
     private int onPullAtom(int atomTag, List<StatsEvent> data) {
         if (atomTag == FrameworkStatsLog.USER_INFO) {
-            final List<UserInfo> users = getUsersInternal(/* excludePartial= */ true,
-                    /* excludeDying= */ true, /* resolveNullNames= */ false);
+            List<UserInfo> users;
+            if (!android.multiuser.Flags.userFilterRefactoring()) {
+                users = getUsersInternal(/* excludePartial= */ true, /* excludeDying= */ true,
+                        /* resolveNullNames= */ false);
+            } else {
+                users = getUsers(USER_FILTER_WITH_ALL_COMPLETE_USERS);
+            }
+
             final int size = users.size();
             if (size > 1) {
                 for (int idx = 0; idx < size; idx++) {
@@ -6826,21 +7295,27 @@ public class UserManagerService extends IUserManager.Stub {
             throws ServiceSpecificException {
 
         checkCreateUsersPermission("setupRestrictedProfile");
-        final UserInfo user = createProfileForUserWithThrow(
-                name, UserManager.USER_TYPE_FULL_RESTRICTED, 0, parentUserId, null);
-        final long identity = Binder.clearCallingIdentity();
-        try {
-            setUserRestriction(UserManager.DISALLOW_MODIFY_ACCOUNTS, true, user.id);
-            // Change the setting before applying the DISALLOW_SHARE_LOCATION restriction, otherwise
-            // the putIntForUser() will fail.
-            android.provider.Settings.Secure.putIntForUser(mContext.getContentResolver(),
-                    android.provider.Settings.Secure.LOCATION_MODE,
-                    android.provider.Settings.Secure.LOCATION_MODE_OFF, user.id);
-            setUserRestriction(UserManager.DISALLOW_SHARE_LOCATION, true, user.id);
-        } finally {
-            Binder.restoreCallingIdentity(identity);
+
+        if (android.multiuser.Flags.hsuDeniedLocation()) {
+            return createProfileForUserWithThrow(
+                    name, USER_TYPE_FULL_RESTRICTED, 0, parentUserId, null);
+        } else {
+            final UserInfo user = createProfileForUserWithThrow(
+                    name, USER_TYPE_FULL_RESTRICTED, 0, parentUserId, null);
+            final long identity = Binder.clearCallingIdentity();
+            try {
+                setUserRestriction(UserManager.DISALLOW_MODIFY_ACCOUNTS, true, user.id);
+                // Change the setting before applying the DISALLOW_SHARE_LOCATION restriction,
+                // otherwise the putIntForUser() will fail.
+                android.provider.Settings.Secure.putIntForUser(mContext.getContentResolver(),
+                        android.provider.Settings.Secure.LOCATION_MODE,
+                        android.provider.Settings.Secure.LOCATION_MODE_OFF, user.id);
+                setUserRestriction(UserManager.DISALLOW_SHARE_LOCATION, true, user.id);
+            } finally {
+                Binder.restoreCallingIdentity(identity);
+            }
+            return user;
         }
-        return user;
     }
 
     /**
@@ -6942,7 +7417,8 @@ public class UserManagerService extends IUserManager.Stub {
         final boolean isProfile;
         final IntArray profileIds;
         synchronized (mUsersLock) {
-            final int userRemovability = getUserRemovabilityLockedLU(userId, "removed");
+            final int userRemovability = getUserRemovabilityLockedLU(userId);
+            logRemoveResultError(userRemovability, userId, "removed");
             if (userRemovability != UserManager.REMOVE_RESULT_USER_IS_REMOVABLE) {
                 return UserManager.isRemoveResultSuccessful(userRemovability);
             }
@@ -7028,13 +7504,14 @@ public class UserManagerService extends IUserManager.Stub {
             final UserData userData;
             synchronized (mPackagesLock) {
                 synchronized (mUsersLock) {
-                    final int userRemovability = getUserRemovabilityLockedLU(userId, "removed");
+                    final int userRemovability = getUserRemovabilityLockedLU(userId);
+                    logRemoveResultError(userRemovability, userId, "removed");
                     if (userRemovability != UserManager.REMOVE_RESULT_USER_IS_REMOVABLE) {
                         return UserManager.isRemoveResultSuccessful(userRemovability);
                     }
                     userData = mUsers.get(userId);
                     Slog.i(LOG_TAG, "Removing user " + userId);
-                    addRemovingUserIdLocked(userId);
+                    addRemovingUserIdLU(userId);
                 }
                 // Set this to a partially created user, so that the user will be purged
                 // on next startup, in case the runtime stops now before stopping and
@@ -7105,12 +7582,12 @@ public class UserManagerService extends IUserManager.Stub {
     @VisibleForTesting
     void addRemovingUserId(@UserIdInt int userId) {
         synchronized (mUsersLock) {
-            addRemovingUserIdLocked(userId);
+            addRemovingUserIdLU(userId);
         }
     }
 
     @GuardedBy("mUsersLock")
-    void addRemovingUserIdLocked(@UserIdInt int userId) {
+    void addRemovingUserIdLU(@UserIdInt int userId) {
         // We remember deleted user IDs to prevent them from being
         // reused during the current boot; they can still be reused
         // after a reboot or recycling of userIds.
@@ -7156,32 +7633,52 @@ public class UserManagerService extends IUserManager.Stub {
      */
     @GuardedBy("mUsersLock")
     @VisibleForTesting
-    @UserManager.RemoveResult int getUserRemovabilityLockedLU(@UserIdInt int userId, String msg) {
+    @UserManager.RemoveResult int getUserRemovabilityLockedLU(@UserIdInt int userId) {
         if (userId == UserHandle.USER_SYSTEM) {
-            Slogf.e(LOG_TAG, "User %d can not be %s, system user cannot be removed.", userId, msg);
             return UserManager.REMOVE_RESULT_ERROR_SYSTEM_USER;
         }
         final UserData userData = mUsers.get(userId);
         if (userData == null) {
-            Slogf.e(LOG_TAG, "User %d can not be %s, invalid user id provided.", userId, msg);
             return UserManager.REMOVE_RESULT_ERROR_USER_NOT_FOUND;
         }
         if (isNonRemovableMainUser(userData.info)) {
-            Slogf.e(LOG_TAG, "User %d can not be %s, main user cannot be removed when it's a"
-                    + " permanent admin user.", userId, msg);
             return UserManager.REMOVE_RESULT_ERROR_MAIN_USER_PERMANENT_ADMIN;
         }
         if (mRemovingUserIds.get(userId)) {
-            Slogf.w(LOG_TAG, "User %d can not be %s, it is already scheduled for removal.", userId,
-                    msg);
             return UserManager.REMOVE_RESULT_ALREADY_BEING_REMOVED;
         }
+        if (userId == mDeviceOwnerUserId) {
+            return UserManager.REMOVE_RESULT_ERROR_DEVICE_OWNER;
+        }
         if (isNonRemovableLastAdminUserLU(userData.info)) {
-            Slogf.e(LOG_TAG, "User %d can not be %s, last admin user cannot be removed.", userId,
-                    msg);
             return UserManager.REMOVE_RESULT_ERROR_LAST_ADMIN_USER;
         }
         return UserManager.REMOVE_RESULT_USER_IS_REMOVABLE;
+    }
+
+    private void logRemoveResultError(@UserManager.RemoveResult int result, @UserIdInt int userId,
+            String action) {
+        switch (result) {
+            case UserManager.REMOVE_RESULT_ERROR_SYSTEM_USER ->
+                Slogf.e(LOG_TAG, "User %d can not be %s, system user cannot be removed.", userId,
+                        action);
+            case UserManager.REMOVE_RESULT_ERROR_USER_NOT_FOUND ->
+                Slogf.e(LOG_TAG, "User %d can not be %s, invalid user id provided.", userId,
+                        action);
+            case UserManager.REMOVE_RESULT_ERROR_MAIN_USER_PERMANENT_ADMIN ->
+                Slogf.e(LOG_TAG, "User %d can not be %s, main user cannot be removed when it's a"
+                        + " permanent admin user.", userId, action);
+            case UserManager.REMOVE_RESULT_ALREADY_BEING_REMOVED ->
+                Slogf.w(LOG_TAG, "User %d can not be %s, it is already scheduled for removal.",
+                        userId, action);
+            case UserManager.REMOVE_RESULT_ERROR_LAST_ADMIN_USER ->
+                Slogf.e(LOG_TAG, "User %d can not be %s, last admin user cannot be removed.",
+                        userId, action);
+            case UserManager.REMOVE_RESULT_ERROR_DEVICE_OWNER ->
+                    Slogf.w(LOG_TAG, "User %d can not be %s because it's the device owner", userId,
+                            action);
+            default -> {}
+        }
     }
 
     private void finishRemoveUser(final @UserIdInt int userId) {
@@ -7319,7 +7816,7 @@ public class UserManagerService extends IUserManager.Stub {
      *     the aforementioned generalized broadcast.
      */
     private void sendProfileRemovedBroadcast(int parentUserId, int removedUserId, String userType) {
-        if (Objects.equals(userType, UserManager.USER_TYPE_PROFILE_MANAGED)) {
+        if (Objects.equals(userType, USER_TYPE_PROFILE_MANAGED)) {
             sendManagedProfileRemovedBroadcast(parentUserId, removedUserId);
         }
         sendProfileBroadcast(
@@ -7365,8 +7862,10 @@ public class UserManagerService extends IUserManager.Stub {
 
     @Override
     public Bundle getApplicationRestrictionsForUser(String packageName, @UserIdInt int userId) {
+        final int callingUid = Binder.getCallingUid();
         if (UserHandle.getCallingUserId() != userId
-                || !UserHandle.isSameApp(Binder.getCallingUid(), getUidForPackage(packageName))) {
+                || !getPackageManagerInternal().isSameApp(packageName, callingUid,
+                        UserHandle.getUserId(callingUid))) {
             checkSystemOrRoot("get application restrictions for other user/app " + packageName);
         }
 
@@ -7848,7 +8347,7 @@ public class UserManagerService extends IUserManager.Stub {
     int getNextAvailableId() {
         int nextId;
         synchronized (mUsersLock) {
-            nextId = scanNextAvailableIdLocked();
+            nextId = scanNextAvailableIdLU();
             if (nextId >= 0) {
                 return nextId;
             }
@@ -7860,7 +8359,7 @@ public class UserManagerService extends IUserManager.Stub {
                 for (Integer recentlyRemovedId : mRecentlyRemovedIds) {
                     mRemovingUserIds.put(recentlyRemovedId, true);
                 }
-                nextId = scanNextAvailableIdLocked();
+                nextId = scanNextAvailableIdLU();
             }
         }
         // If we got here, we probably recycled user ids, so invalidate any caches.
@@ -7873,7 +8372,7 @@ public class UserManagerService extends IUserManager.Stub {
     }
 
     @GuardedBy("mUsersLock")
-    private int scanNextAvailableIdLocked() {
+    private int scanNextAvailableIdLU() {
         for (int i = MIN_USER_ID; i < MAX_USER_ID; i++) {
             if (mUsers.indexOfKey(i) < 0 && !mRemovingUserIds.get(i)) {
                 return i;
@@ -8036,6 +8535,7 @@ public class UserManagerService extends IUserManager.Stub {
                 .exec(this, in, out, err, args, callback, resultReceiver);
     }
 
+    @SuppressWarnings("StatementSwitchToExpressionSwitch")
     @Override
     protected void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
         if (!DumpUtils.checkDumpPermission(mContext, LOG_TAG, pw)) return;
@@ -8043,32 +8543,46 @@ public class UserManagerService extends IUserManager.Stub {
         final long now = System.currentTimeMillis();
         final long nowRealtime = SystemClock.elapsedRealtime();
         final StringBuilder sb = new StringBuilder();
+        boolean dumpAll = false;
 
         if (args != null && args.length > 0) {
             switch (args[0]) {
+                case "-a":
+                    dumpAll = true;
+                    break;
                 case "--user":
                     dumpUser(pw, UserHandle.parseUserArg(args[1]), sb, now, nowRealtime);
                     return;
                 case "--visibility-mediator":
                     mUserVisibilityMediator.dump(pw, args);
                     return;
-                case "--deprecated-calls":
+                case "--activities-allowlist":
+                    try (IndentingPrintWriter ipw = new IndentingPrintWriter(pw)) {
+                        dumpActivitiesAllowlists(ipw);
+                    }
+                    return;
+                case "--non-compliance":
+                    if (Flags.multiuserComplianceLoggerService()) {
+                        // TODO(b/323011770): delete this entire case when flag is fully rolled out
+                        Slogf.w(LOG_TAG, "dumpsys user %s called - ignoring", args[0]);
+                        pw.printf("Unsupported - use dumpsys %s instead\n",
+                                MultiuserComplianceLogger.SERVICE_NAME);
+                        return;
+                    }
                     if (args.length > 1 && args[1].equals("reset")) {
-                        mDeprecationReporter.reset(pw);
+                        mComplianceLogger.reset();
+                        pw.println("Reset");
                     } else {
-                        mDeprecationReporter.dump(pw);
+                        try (IndentingPrintWriter ipw = new IndentingPrintWriter(pw)) {
+                            mComplianceLogger.dump(ipw);
+                        }
                     }
                     return;
             }
         }
 
         final int currentUserId = getCurrentUserId();
-        pw.print("Current user: ");
-        if (currentUserId != UserHandle.USER_NULL) {
-            pw.println(currentUserId);
-        } else {
-            pw.println("N/A");
-        }
+        printNullableUser(pw, "Current user", currentUserId);
 
         pw.println();
         synchronized (mPackagesLock) {
@@ -8079,7 +8593,7 @@ public class UserManagerService extends IUserManager.Stub {
                     if (userData == null) {
                         continue;
                     }
-                    dumpUserLocked(pw, userData, sb, now, nowRealtime);
+                    dumpUserLU(pw, userData, sb, now, nowRealtime);
                 }
             }
 
@@ -8122,10 +8636,6 @@ public class UserManagerService extends IUserManager.Stub {
             }
         } // synchronized (mPackagesLock)
 
-        pw.println();
-        mUserVisibilityMediator.dump(pw, args);
-        pw.println();
-
         // Dump some capabilities
         pw.println();
         if (isCreationOverrideEnabled()) {
@@ -8162,6 +8672,7 @@ public class UserManagerService extends IUserManager.Stub {
         if (isHeadlessSystemUserMode) {
             pw.println("  Can switch to headless system user: " + getContextResources()
                     .getBoolean(com.android.internal.R.bool.config_canSwitchToHeadlessSystemUser));
+            pw.println("  HSUM Boot Strategy: " + getHsumBootStrategy());
         }
 
         pw.println("  Is main user permanent admin: " + isMainUserPermanentAdmin());
@@ -8174,10 +8685,13 @@ public class UserManagerService extends IUserManager.Stub {
             pw.println("  System user allocations: " + mUser0Allocations.get());
         }
         synchronized (mUsersLock) {
-            pw.println("  Boot user: " + mBootUser);
+            printNullableUser(pw, "  Boot user", mBootUser);
+            printNullableUser(pw, "  Device owner user", mDeviceOwnerUserId);
         }
-        // TODO(b/413464199): This confusing line is, regrettably, currently required by Tradefed.
-        pw.println("Can add private profile: "+ canAddPrivateProfile(currentUserId));
+
+        pw.println();
+        mUserVisibilityMediator.dump(pw, args);
+        pw.println();
 
         pw.println();
         pw.println("Number of listeners for");
@@ -8197,23 +8711,44 @@ public class UserManagerService extends IUserManager.Stub {
             mUserTypes.valueAt(i).dump(pw, "        ");
         }
 
-        pw.println();
-        mDeprecationReporter.dump(pw);
-
         // NOTE: add new stuff here, as pw is closed after the try-with-resources block below
 
         // TODO(b/163423525): create IndentingPrintWriter at the beginning of dump() and use the
         // proper indentation methods instead of explicit printing "  "; that would also solve the
         // pw closure as well.
         try (IndentingPrintWriter ipw = new IndentingPrintWriter(pw)) {
+            // TODO(b/453850625): should always dump, but currently it would break  bedstead's
+            // parser, so it's checking for dumpAll (which is passed on bugreport calls)
+            if (dumpAll) {
+                dumpActivitiesAllowlists(ipw);
+            }
+
             // Dump SystemPackageInstaller info
             ipw.println();
             mSystemPackageInstaller.dump(ipw);
+
+            if (!Flags.multiuserComplianceLoggerService()) {
+                ipw.println();
+                ipw.println("Non-compliant events:");
+                ipw.increaseIndent();
+                mComplianceLogger.dump(ipw);
+                ipw.decreaseIndent();
+            }
         }
 
         // NOTE: pw's not available after this point as it's auto-closed by ipw, so new dump
         // statements should use ipw below
 
+    }
+
+    private static void printNullableUser(PrintWriter pw, String what,
+            @CanBeNULL @UserIdInt int userId) {
+        pw.print(what); pw.print(": ");
+        if (userId == UserHandle.USER_NULL) {
+            pw.println("N/A");
+        } else {
+            pw.println(userId);
+        }
     }
 
     private void dumpUser(PrintWriter pw, @CanBeCURRENT @UserIdInt int userId, StringBuilder sb,
@@ -8234,12 +8769,12 @@ public class UserManagerService extends IUserManager.Stub {
                 pw.println("User " + userId + " not found");
                 return;
             }
-            dumpUserLocked(pw, userData, sb, now, nowRealtime);
+            dumpUserLU(pw, userData, sb, now, nowRealtime);
         }
     }
 
     @GuardedBy("mUsersLock")
-    private void dumpUserLocked(PrintWriter pw, UserData userData, StringBuilder tempStringBuilder,
+    private void dumpUserLU(PrintWriter pw, UserData userData, StringBuilder tempStringBuilder,
             long now, long nowRealtime) {
         final UserInfo userInfo = userData.info;
         final int userId = userInfo.id;
@@ -8269,7 +8804,7 @@ public class UserManagerService extends IUserManager.Stub {
         pw.println();
         pw.print("    Type: "); pw.println(userInfo.userType);
         pw.print("    Flags: "); pw.print(userInfo.flags); pw.print(" (");
-        pw.print(UserInfo.flagsToString(userInfo.flags)); pw.println(")");
+        pw.print(flagsToString(userInfo.flags)); pw.println(")");
         pw.print("    State: ");
         final int state;
         synchronized (mUserStates) {
@@ -8293,10 +8828,6 @@ public class UserManagerService extends IUserManager.Stub {
 
         pw.print("    Last entered foreground: ");
         dumpTimeAgo(pw, tempStringBuilder, now, userData.mLastEnteredForegroundTimeMillis);
-
-        // bedstead relies on this being here, even though since Android 14 this has always been
-        // false. TODO(b/258213147) update bedstead and remove this.
-        pw.println("    Has profile owner: false");
 
         pw.println("    Restrictions:");
         synchronized (mRestrictionsLock) {
@@ -8330,15 +8861,56 @@ public class UserManagerService extends IUserManager.Stub {
             }
         }
 
-        pw.print("    Can have profile: ");
-        pw.println(userInfo.canHaveProfile());
-
         if (userData.userProperties != null) {
             userData.userProperties.println(pw, "    ");
         }
 
         pw.println("    Ignore errors preparing storage: "
                 + userData.getIgnorePrepareStorageErrors());
+    }
+
+    private void dumpActivitiesAllowlists(IndentingPrintWriter ipw) {
+        dumpActivitiesPerUserTypeAllowlist(ipw);
+        dumpActivitiesPerUserAllowlist(ipw);
+    }
+
+    private void dumpActivitiesPerUserTypeAllowlist(IndentingPrintWriter ipw) {
+        ipw.print("Activities per user type allowlist:");
+        if (mPerUserTypeActivitiesAllowlist == null) {
+            ipw.println(" not set");
+            return;
+        }
+        int size = mPerUserTypeActivitiesAllowlist.size();
+        if (size == 0) {
+            ipw.println(" none");
+            return;
+        }
+        ipw.println();
+
+        for (int i = 0; i < size; i++) {
+            String userType = mPerUserTypeActivitiesAllowlist.keyAt(i);
+            UserActivitiesAllowlist allowlist = mPerUserTypeActivitiesAllowlist.valueAt(i);
+            ipw.increaseIndent();
+            allowlist.dump(ipw, userType);
+            ipw.decreaseIndent();
+        }
+    }
+
+    private void dumpActivitiesPerUserAllowlist(IndentingPrintWriter ipw) {
+        ipw.print("Activities per user allowlist:");
+        if (mPerUserActivitiesAllowlist == null || mPerUserActivitiesAllowlist.isEmpty()) {
+            ipw.println(" not set");
+            return;
+        }
+        ipw.println();
+
+        ipw.increaseIndent();
+        for (var entry : mPerUserActivitiesAllowlist.entrySet()) {
+            int userId = entry.getKey();
+            UserActivitiesAllowlist allowlist = entry.getValue();
+            ipw.printf("user %d: %s\n", userId, allowlist);
+        }
+        ipw.decreaseIndent();
     }
 
     private static void dumpTimeAgo(PrintWriter pw, StringBuilder sb, long nowTime, long time) {
@@ -8485,7 +9057,20 @@ public class UserManagerService extends IUserManager.Stub {
                 throws UserManager.CheckedUserOperationException {
 
             return createUserInternalUnchecked(name, userType, flags,
-                    UserHandle.USER_NULL, /* preCreated= */ false, disallowedPackages, token);
+                    UserHandle.USER_NULL, /* preCreated= */ false, disallowedPackages, token,
+                    /* devicePolicyUserRestrictions= */ null);
+        }
+
+        @Override
+        public @NonNull UserInfo createProfileForUserEvenWhenDisallowed(
+                @Nullable String name, @NonNull String userType, @UserInfoFlag int flags,
+                @CanBeNULL @UserIdInt int parentId, @Nullable String[] disallowedPackages,
+                @Nullable Object token, @Nullable String[] devicePolicyUserRestrictions)
+                throws UserManager.CheckedUserOperationException {
+
+            return createUserInternalUnchecked(name, userType, flags,
+                    parentId, /* preCreate= */ false, disallowedPackages, token,
+                    devicePolicyUserRestrictions);
         }
 
         @Override
@@ -8526,8 +9111,17 @@ public class UserManagerService extends IUserManager.Stub {
 
         @Override
         public @NonNull List<UserInfo> getUsers(boolean excludeDying) {
-            return UserManagerService.this.getUsersInternal(/*excludePartial= */ true, excludeDying,
-                    /* resolveNullNames= */ true);
+            if (!android.multiuser.Flags.userFilterRefactoring()) {
+                return UserManagerService.this.getUsersInternal(/* excludePartial= */ true,
+                        excludeDying, /* resolveNullNames= */ true);
+            }
+            var filter = getFilter(excludeDying);
+            return getUsers(filter);
+        }
+
+        @Override
+        public List<UserInfo> getUsers(UserFilter userFilter) {
+            return UserManagerService.this.getUsers(userFilter, mNameConverter);
         }
 
         @Override
@@ -8880,6 +9474,59 @@ public class UserManagerService extends IUserManager.Stub {
                 }
             }
         }
+
+        @Override
+        public boolean isHeadlessSystemUserMode() {
+            return UserManagerService.this.isHeadlessSystemUserMode();
+        }
+
+        @Override
+        public UserActivitiesAllowlist getActivitiesAllowlist(@UserIdInt int userId) {
+            return UserManagerService.this.getActivitiesAllowlist(userId);
+        }
+
+        @Override
+        public void logActivityLaunchStatus(ComponentName activity, @UserIdInt int userId,
+                @AllowlistStatus int status) {
+            // TODO(b/414326600): proper implementation once metrics is designed
+            if (userId != UserHandle.USER_SYSTEM) {
+                Slogf.w(LOG_TAG, "logActivityLaunchStatus(%s, %d, %s): only supported for "
+                        + "USER_SYSTEM", ComponentName.flattenToShortString(activity), userId,
+                        GenericAllowlist.allowlistStatusToString(status));
+                return;
+            }
+            if (GenericAllowlist.isAllowed(status)) {
+                mComplianceLogger.logLaunchedHsuActivity(activity);
+            } else {
+                mComplianceLogger.logBlockedHsuActivity(activity);
+            }
+        }
+
+        @Override
+        public void logNotificationPostStatus(StatusBarNotification sbn, @UserIdInt int userId,
+                @AllowlistStatus int status) {
+            // TODO(b/414326600): proper implementation once metrics is designed
+            if (userId != UserHandle.USER_SYSTEM) {
+                Slogf.w(LOG_TAG, "logNotificationShownStatus(%s, %d, %s): only supported for "
+                        + "USER_SYSTEM", sbn, userId,
+                        GenericAllowlist.allowlistStatusToString(status));
+                return;
+            }
+            if (GenericAllowlist.isAllowed(status)) {
+                mComplianceLogger.logPostedHsuNotification(sbn);
+            } else {
+                mComplianceLogger.logBlockedHsuNotification(sbn);
+            }
+        }
+
+        @Override
+        public void setDeviceOwnerUserId(int userId) {
+            Slogf.i(LOG_TAG, "Setting device owner user as %d", userId);
+            synchronized (mUsersLock) {
+                mDeviceOwnerUserId = userId;
+            }
+        }
+
     } // class LocalService
 
     /**
@@ -8887,8 +9534,8 @@ public class UserManagerService extends IUserManager.Stub {
      * @param restriction restrictions to check
      * @param userId id of the user
      *
-     * @throws {@link android.os.UserManager.CheckedUserOperationException} if user has any of the
-     *      specified restrictions
+     * @throws UserManager.CheckedUserOperationException if user has any of the specified
+     * restrictions
      */
     private void enforceUserRestriction(String restriction, @UserIdInt int userId, String message)
             throws UserManager.CheckedUserOperationException {
@@ -8922,29 +9569,7 @@ public class UserManagerService extends IUserManager.Stub {
     @VisibleForTesting
     int getMaxUsersOfTypePerParent(String userType) {
         final UserTypeDetails type = mUserTypes.get(userType);
-        return type != null ? getMaxUsersOfTypePerParent(type) : 0;
-    }
-
-    /** Do not use this anymore. Just use UserTypeDetails.getMaxAllowedPerParent() directly. */
-    private static int getMaxUsersOfTypePerParent(@NonNull UserTypeDetails userTypeDetails) {
-        if (android.multiuser.Flags.decoupleMaxUsersFromProfiles()) {
-            // TODO: Once flag is rolled out, remove this method entirely by just doing this inline.
-            return userTypeDetails.getMaxAllowedPerParent();
-        }
-        int defaultMax = userTypeDetails.getMaxAllowedPerParent();
-        if (android.multiuser.Flags.consistentMaxUsers() &&
-                defaultMax == UserTypeDetails.getLegacyUnlimitedNumberOfUsersValue()) {
-            // UNLIMITED_NUMBER_OF_USERS serves as a shorthand for getMaxSupportedUsers().
-            defaultMax = UserManager.getMaxSupportedUsers();
-        }
-        if (!Build.IS_DEBUGGABLE) {
-            return defaultMax;
-        } else {
-            if (userTypeDetails.isManagedProfile()) {
-                return SystemProperties.getInt("persist.sys.max_profiles", defaultMax);
-            }
-        }
-        return defaultMax;
+        return type != null ? type.getMaxAllowedPerParent() : 0;
     }
 
     @GuardedBy("mUsersLock")
@@ -8962,27 +9587,12 @@ public class UserManagerService extends IUserManager.Stub {
             }
         }
         int maxUsersOfType = getMaxUsersOfTypePerParent(userType);
-        if (!android.multiuser.Flags.decoupleMaxUsersFromProfiles() &&
-                maxUsersOfType == UserTypeDetails.getLegacyUnlimitedNumberOfUsersValue()) {
-            maxUsersOfType = Integer.MAX_VALUE;
-        }
         for (int i = 0; i < maxUsersOfType; i++) {
             if (!usedBadges.contains(i)) {
                 return i;
             }
         }
         return 0;
-    }
-
-    /**
-     * Formerly: Checks if the given user has a profile associated with it.
-     * Now: Just throws. Do not use it.
-     * @param userId The parent user (passing in a profile user is not supported)
-     * @deprecated
-     */
-    boolean hasProfile(@UserIdInt int userId) {
-        // TODO(b/332664521): Remove this method entirely. It is no longer used.
-        throw new UnsupportedOperationException();
     }
 
     /**
@@ -9053,42 +9663,49 @@ public class UserManagerService extends IUserManager.Stub {
         return userInfo.isMain() && isMainUserPermanentAdmin();
     }
 
+    @Override
+    public @UserManager.RemoveResult int getUserRemovability(@UserIdInt int userId) {
+        checkQueryOrCreateUsersPermission("get user removability");
+        synchronized (mUsersLock) {
+            return getUserRemovabilityLockedLU(userId);
+        }
+    }
+
     /**
      * Returns true if we must not delete this user or revoke its admin status because it is the
      * last admin user on a device that requires there to always be at least one admin.
      */
     @GuardedBy("mUsersLock")
-    private boolean isNonRemovableLastAdminUserLU(UserInfo userInfo) {
-        return android.multiuser.Flags.disallowRemovingLastAdminUser()
-                && getContextResources().getBoolean(R.bool.config_disallowRemovingLastAdminUser)
-                // For HSUM, the headless system user is currently flagged as an admin user now.
-                // Thus we must exclude it when checking for the last admin user, and only consider
-                // full admin users.
-                // TODO(b/419105275): Investigate not making HSU an admin.
+    @VisibleForTesting
+    boolean isNonRemovableLastAdminUserLU(UserInfo userInfo) {
+        var dpm = mContext.getSystemService(DevicePolicyManager.class);
+        // If device is undergoing the multiuser managed device provisioning, then the user is not
+        // a non-removable last admin, because the device is or will be managed.
+        boolean isManagedDevice = Binder.withCleanCallingIdentity(() ->
+                dpm.getMultiuserManagedDeviceProvisioningState()
+                        != MULTIUSER_MANAGED_DEVICE_PROVISIONING_STATE_UNMANAGED);
+        if (isManagedDevice) {
+            return false;
+        }
+        return getContextResources().getBoolean(R.bool.config_disallowRemovingLastAdminUser)
                 && isLastFullAdminUserLU(userInfo);
     }
 
-    /** Returns if the user is the last admin user that is a full user. */
+    /**
+     * Returns if the user is the last admin user that is a full user.
+     * (Only full users can be admins, but we demand that it be full too, just in case.)
+     */
     @GuardedBy("mUsersLock")
     @VisibleForTesting
     boolean isLastFullAdminUserLU(UserInfo userInfo) {
         if (!userInfo.isAdmin() || !userInfo.isFull()) {
             return false;
         }
-        final int userSize = mUsers.size();
-        for (int i = 0; i < userSize; i++) {
-            final UserInfo otherUserInfo = mUsers.valueAt(i).info;
-            if (otherUserInfo.partial || mRemovingUserIds.get(otherUserInfo.id)
-                    || otherUserInfo.preCreated) {
-                continue;
-            }
-            if (userInfo.id != otherUserInfo.id && otherUserInfo.isAdmin()
-                    && otherUserInfo.isFull()) {
-                return false;
-            }
-        }
-
-        return true;
+        var filter = UserFilter.builder()
+                .setRequiredFlags(UserInfo.FLAG_FULL | UserInfo.FLAG_ADMIN)
+                .excludeUserId(userInfo.id)
+                .build();
+        return getNumberOfUsers(filter) == 0;
     }
 
     /** Must be public otherwise can't be mocked. */
@@ -9097,78 +9714,6 @@ public class UserManagerService extends IUserManager.Stub {
         boolean defaultValue = getContextResources()
                 .getBoolean(R.bool.config_isMainUserPermanentAdmin);
         return defaultValue;
-    }
-
-    /**
-     * "Demotes" the main user to be just an admin.
-     *
-     * <p>Should be called only by {@link HsumBootUserInitializer} and unit tests
-     */
-    boolean demoteMainUser() {
-        if (!android.multiuser.Flags.demoteMainUser()) {
-            Slog.d(LOG_TAG, "demoteMainUser(): ignoring because flag is disabled");
-            return false;
-        }
-
-        synchronized (mUsersLock) {
-            var mainUser = getMainUserLU();
-            if (mainUser == null) {
-                Slog.e(LOG_TAG, "demoteMainUser(): no main user");
-                return false;
-            }
-            if (mainUser.id == UserHandle.USER_SYSTEM) {
-                Slog.e(LOG_TAG, "demoteMainUser(): cannot demote system user");
-                return false;
-            }
-
-            Slogf.i(LOG_TAG, "Demoting main user (%s)", mainUser);
-            mUserJourneyLogger.logUserJourneyBegin(mainUser.id, USER_JOURNEY_DEMOTE_MAIN_USER);
-            var userData = getUserDataLU(mainUser.id);
-            userData.info.flags ^= UserInfo.FLAG_MAIN;
-            writeUserLP(userData);
-            return true;
-        }
-    }
-
-    /**
-     * Sets the given user as the main user.
-     *
-     * <p>User must be an admin (and alive), and the current main user must be {@code null}.
-     *
-     * <p>Should be called only by {@link HsumBootUserInitializer} and unit tests
-     *
-     * @return whether it succeeded.
-     */
-    boolean setMainUser(@UserIdInt int userId) {
-        if (!android.multiuser.Flags.demoteMainUser()) {
-            Slogf.d(LOG_TAG, "setMainUser(%d): ignoring because flag is disabled", userId);
-            return false;
-        }
-        synchronized (mUsersLock) {
-            var mainUser = getMainUserLU();
-            if (mainUser != null) {
-                Slogf.e(LOG_TAG, "setMainUser(%d): already have a main user (%d)", userId,
-                        mainUser.id);
-                return false;
-            }
-
-            var userData = getUserDataLU(userId);
-            if (userData == null) {
-                Slogf.e(LOG_TAG, "setMainUser(%d): user not found", userId);
-                return false;
-
-            }
-            if (!userData.info.isAdmin()) {
-                Slogf.e(LOG_TAG, "setMainUser(%d): user is not an admin", userId);
-                return false;
-            }
-
-            Slogf.i(LOG_TAG, "Setting user %d as main user", userId);
-            mUserJourneyLogger.logUserJourneyBegin(userId, USER_JOURNEY_PROMOTE_MAIN_USER);
-            userData.info.flags |= UserInfo.FLAG_MAIN;
-            writeUserLP(userData);
-            return true;
-        }
     }
 
     /**

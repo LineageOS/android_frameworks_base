@@ -17,751 +17,162 @@
 
 package com.android.systemui.biometrics.ui.viewmodel
 
-import android.annotation.RawRes
+import android.content.Context
 import android.content.res.Configuration
-import android.hardware.biometrics.Flags
-import com.android.systemui.biometrics.domain.interactor.PromptSelectorInteractor
-import com.android.systemui.biometrics.shared.model.FingerprintSensorType
+import android.graphics.Rect
 import com.android.systemui.biometrics.ui.PromptIconState
-import com.android.systemui.display.domain.interactor.DisplayStateInteractor
-import com.android.systemui.display.shared.model.DisplayRotation
+import com.android.systemui.biometrics.ui.PromptPosition
+import com.android.systemui.biometrics.ui.isMedium
+import com.android.systemui.biometrics.ui.isSmall
+import com.android.systemui.dagger.qualifiers.Application
+import com.android.systemui.lifecycle.ExclusiveActivatable
 import com.android.systemui.res.R
-import com.android.systemui.util.kotlin.combine
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 
 /** Models UI of [BiometricPromptLayout.iconView] */
-class PromptIconViewModel(
-    promptViewModel: PromptViewModel,
-    private val displayStateInteractor: DisplayStateInteractor,
-    promptSelectorInteractor: PromptSelectorInteractor,
-) {
+class PromptIconViewModel
+@AssistedInject
+constructor(
+    @Assisted private val promptViewModel: PromptViewModel,
+    @Assisted private val biometricAuthIconViewModelFactory: BiometricAuthIconViewModel.Factory,
+    @Application private val context: Context,
+) : ExclusiveActivatable() {
+    val internal: BiometricAuthIconViewModel =
+        biometricAuthIconViewModelFactory.create(
+            promptViewModel = promptViewModel,
+            secureLockDeviceViewModel = null,
+        )
 
-    /** Auth types for the UI to display. */
-    enum class AuthType {
-        Fingerprint,
-        Face,
-        Coex,
-    }
+    /** Padding for placing icons */
+    val portraitSmallBottomPadding =
+        context.resources.getDimensionPixelSize(
+            R.dimen.biometric_prompt_portrait_small_bottom_padding
+        )
+    val portraitMediumBottomPadding =
+        context.resources.getDimensionPixelSize(
+            R.dimen.biometric_prompt_portrait_medium_bottom_padding
+        )
+    val portraitLargeScreenBottomPadding =
+        context.resources.getDimensionPixelSize(
+            R.dimen.biometric_prompt_portrait_large_screen_bottom_padding
+        )
+    val landscapeSmallBottomPadding =
+        context.resources.getDimensionPixelSize(
+            R.dimen.biometric_prompt_landscape_small_bottom_padding
+        )
+    val landscapeSmallHorizontalPadding =
+        context.resources.getDimensionPixelSize(
+            R.dimen.biometric_prompt_landscape_small_horizontal_padding
+        )
+    val landscapeMediumBottomPadding =
+        context.resources.getDimensionPixelSize(
+            R.dimen.biometric_prompt_landscape_medium_bottom_padding
+        )
+    val landscapeMediumHorizontalPadding =
+        context.resources.getDimensionPixelSize(
+            R.dimen.biometric_prompt_landscape_medium_horizontal_padding
+        )
 
-    /**
-     * Indicates what auth type the UI currently displays. Fingerprint-only auth -> Fingerprint
-     * Face-only auth -> Face Co-ex auth, implicit flow -> Face Co-ex auth, explicit flow -> Coex
-     */
-    val activeAuthType: Flow<AuthType> =
+    /** Rect for positioning biometric icon */
+    val iconPosition: Flow<Rect> =
         combine(
-            promptViewModel.modalities.distinctUntilChanged(),
-            promptViewModel.faceMode.distinctUntilChanged(),
-        ) { modalities, faceMode ->
-            if (modalities.hasFaceAndFingerprint && !faceMode) {
-                AuthType.Coex
-            } else if (modalities.hasFaceOnly || faceMode) {
-                AuthType.Face
-            } else if (modalities.hasFingerprintOnly) {
-                AuthType.Fingerprint
-            } else {
-                // TODO(b/288175072): Remove, currently needed for transition to credential view
-                AuthType.Fingerprint
-            }
-        }
-
-    /** Whether an error message is currently being shown. */
-    val showingError = promptViewModel.showingError
-
-    /** Whether the previous icon shown displayed an error. */
-    private val _previousIconWasError: MutableStateFlow<Boolean> = MutableStateFlow(false)
-
-    fun setPreviousIconWasError(previousIconWasError: Boolean) {
-        _previousIconWasError.value = previousIconWasError
-    }
-
-    val iconSize: Flow<Pair<Int, Int>> =
-        combine(
-            promptViewModel.position,
-            activeAuthType,
-            promptViewModel.legacyFingerprintSensorWidth,
-            promptViewModel.legacyFingerprintSensorHeight,
-        ) { _, activeAuthType, fingerprintSensorWidth, fingerprintSensorHeight ->
-            if (activeAuthType == AuthType.Face) {
-                Pair(promptViewModel.faceIconWidth, promptViewModel.faceIconHeight)
-            } else {
-                Pair(fingerprintSensorWidth, fingerprintSensorHeight)
-            }
-        }
-
-    /** Current BiometricPromptLayout.iconView asset. */
-    val iconAsset: Flow<Int> =
-        activeAuthType.flatMapLatest { activeAuthType: AuthType ->
-            when (activeAuthType) {
-                AuthType.Fingerprint ->
-                    combine(
-                        displayStateInteractor.currentRotation,
-                        displayStateInteractor.isInRearDisplayMode,
-                        promptSelectorInteractor.fingerprintSensorType,
-                        promptViewModel.isAuthenticated,
-                        promptViewModel.isAuthenticating,
-                        promptViewModel.showingError,
-                    ) {
-                        rotation: DisplayRotation,
-                        isInRearDisplayMode: Boolean,
-                        sensorType: FingerprintSensorType,
-                        authState: PromptAuthState,
-                        isAuthenticating: Boolean,
-                        showingError: Boolean ->
-                        when (sensorType) {
-                            FingerprintSensorType.POWER_BUTTON ->
-                                getSfpsIconViewAsset(
-                                    rotation,
-                                    isInRearDisplayMode,
-                                    authState.isAuthenticated,
-                                    isAuthenticating,
-                                    showingError,
-                                )
-                            else ->
-                                getFingerprintIconViewAsset(
-                                    authState.isAuthenticated,
-                                    isAuthenticating,
-                                    showingError,
-                                )
+                internal.udfpsSensorBounds,
+                promptViewModel.size,
+                promptViewModel.position,
+                promptViewModel.modalities,
+            ) { sensorBounds, size, position, modalities ->
+                when (position) {
+                    PromptPosition.Center -> {
+                        // Icon is positioned relative to rest of prompt in Center case
+                        Rect(0, 0, 0, 0)
+                    }
+                    PromptPosition.Bottom ->
+                        if (size.isSmall) {
+                            Rect(0, 0, 0, portraitSmallBottomPadding)
+                        } else if (size.isMedium && modalities.hasUdfps) {
+                            Rect(0, 0, 0, sensorBounds.bottom)
+                        } else if (size.isMedium) {
+                            Rect(0, 0, 0, portraitMediumBottomPadding)
+                        } else {
+                            // Large screen
+                            Rect(0, 0, 0, portraitLargeScreenBottomPadding)
                         }
-                    }
-                AuthType.Face ->
-                    combine(
-                        promptViewModel.isAuthenticated.distinctUntilChanged(),
-                        promptViewModel.isAuthenticating.distinctUntilChanged(),
-                        promptViewModel.isPendingConfirmation.distinctUntilChanged(),
-                        promptViewModel.showingError.distinctUntilChanged(),
-                    ) {
-                        authState: PromptAuthState,
-                        isAuthenticating: Boolean,
-                        isPendingConfirmation: Boolean,
-                        showingError: Boolean ->
-                        getFaceIconViewAsset(
-                            authState,
-                            isAuthenticating,
-                            isPendingConfirmation,
-                            showingError,
-                        )
-                    }
-                AuthType.Coex ->
-                    combine(
-                        displayStateInteractor.currentRotation,
-                        displayStateInteractor.isInRearDisplayMode,
-                        promptSelectorInteractor.fingerprintSensorType,
-                        promptViewModel.isAuthenticated,
-                        promptViewModel.isAuthenticating,
-                        promptViewModel.isPendingConfirmation,
-                        promptViewModel.showingError,
-                    ) {
-                        rotation: DisplayRotation,
-                        isInRearDisplayMode: Boolean,
-                        sensorType: FingerprintSensorType,
-                        authState: PromptAuthState,
-                        isAuthenticating: Boolean,
-                        isPendingConfirmation: Boolean,
-                        showingError: Boolean ->
-                        when (sensorType) {
-                            FingerprintSensorType.POWER_BUTTON ->
-                                getCoexSfpsIconViewAsset(
-                                    rotation,
-                                    isInRearDisplayMode,
-                                    authState,
-                                    isAuthenticating,
-                                    isPendingConfirmation,
-                                    showingError,
-                                )
-                            else ->
-                                getCoexIconViewAsset(
-                                    authState,
-                                    isAuthenticating,
-                                    isPendingConfirmation,
-                                    showingError,
-                                )
+                    PromptPosition.Right ->
+                        if (size.isSmall || modalities.hasFaceOnly) {
+                            Rect(0, 0, landscapeSmallHorizontalPadding, landscapeSmallBottomPadding)
+                        } else if (size.isMedium && modalities.hasUdfps) {
+                            Rect(0, 0, sensorBounds.right, sensorBounds.bottom)
+                        } else {
+                            // SFPS
+                            Rect(
+                                0,
+                                0,
+                                landscapeMediumHorizontalPadding,
+                                landscapeMediumBottomPadding,
+                            )
                         }
-                    }
-            }
-        }
-
-    private fun getFingerprintIconViewAsset(
-        isAuthenticated: Boolean,
-        isAuthenticating: Boolean,
-        showingError: Boolean,
-    ): Int {
-        return if (isAuthenticated) {
-            if (_previousIconWasError.value) {
-                R.raw.fingerprint_dialogue_error_to_success_lottie
-            } else {
-                R.raw.fingerprint_dialogue_fingerprint_to_success_lottie
-            }
-        } else if (isAuthenticating) {
-            if (_previousIconWasError.value) {
-                R.raw.fingerprint_dialogue_error_to_fingerprint_lottie
-            } else {
-                R.raw.fingerprint_dialogue_fingerprint_to_error_lottie
-            }
-        } else if (showingError) {
-            R.raw.fingerprint_dialogue_fingerprint_to_error_lottie
-        } else if (Flags.bpFallbackOptions()) {
-            R.raw.fingerprint_dialogue_fingerprint_to_error_lottie
-        } else {
-            -1
-        }
-    }
-
-    @RawRes
-    private fun getSfpsIconViewAsset(
-        rotation: DisplayRotation,
-        isInRearDisplayMode: Boolean,
-        isAuthenticated: Boolean,
-        isAuthenticating: Boolean,
-        showingError: Boolean,
-    ): Int {
-        return if (isAuthenticated) {
-            if (_previousIconWasError.value) {
-                R.raw.biometricprompt_sfps_error_to_success
-            } else {
-                getSfpsAsset_fingerprintToSuccess(rotation, isInRearDisplayMode)
-            }
-        } else if (isAuthenticating) {
-            if (_previousIconWasError.value) {
-                getSfpsAsset_errorToFingerprint(rotation, isInRearDisplayMode)
-            } else {
-                getSfpsAsset_fingerprintAuthenticating(isInRearDisplayMode)
-            }
-        } else if (showingError) {
-            getSfpsAsset_fingerprintToError(rotation, isInRearDisplayMode)
-        } else if (Flags.bpFallbackOptions()) {
-            getSfpsAsset_fingerprintAuthenticating(isInRearDisplayMode)
-        } else {
-            -1
-        }
-    }
-
-    @RawRes
-    private fun getFaceIconViewAsset(
-        authState: PromptAuthState,
-        isAuthenticating: Boolean,
-        isPendingConfirmation: Boolean,
-        showingError: Boolean,
-    ): Int {
-        return if (authState.isAuthenticated && isPendingConfirmation) {
-            R.raw.face_dialog_wink_from_dark
-        } else if (authState.isAuthenticated) {
-            R.raw.face_dialog_dark_to_checkmark
-        } else if (isAuthenticating) {
-            R.raw.face_dialog_authenticating
-        } else if (showingError) {
-            R.raw.face_dialog_dark_to_error
-        } else if (_previousIconWasError.value) {
-            R.raw.face_dialog_error_to_idle
-        } else {
-            R.raw.face_dialog_idle_static
-        }
-    }
-
-    @RawRes
-    private fun getCoexIconViewAsset(
-        authState: PromptAuthState,
-        isAuthenticating: Boolean,
-        isPendingConfirmation: Boolean,
-        showingError: Boolean,
-    ): Int {
-        return if (authState.isAuthenticatedAndExplicitlyConfirmed) {
-            R.raw.fingerprint_dialogue_unlocked_to_checkmark_success_lottie
-        } else if (isPendingConfirmation) {
-            if (_previousIconWasError.value) {
-                R.raw.fingerprint_dialogue_error_to_unlock_lottie
-            } else {
-                R.raw.fingerprint_dialogue_fingerprint_to_unlock_lottie
-            }
-        } else if (authState.isAuthenticated) {
-            if (_previousIconWasError.value) {
-                R.raw.fingerprint_dialogue_error_to_success_lottie
-            } else {
-                R.raw.fingerprint_dialogue_fingerprint_to_success_lottie
-            }
-        } else if (isAuthenticating) {
-            if (_previousIconWasError.value) {
-                R.raw.fingerprint_dialogue_error_to_fingerprint_lottie
-            } else {
-                R.raw.fingerprint_dialogue_fingerprint_to_error_lottie
-            }
-        } else if (showingError) {
-            R.raw.fingerprint_dialogue_fingerprint_to_error_lottie
-        } else if (Flags.bpFallbackOptions()) {
-            R.raw.fingerprint_dialogue_fingerprint_to_error_lottie
-        } else {
-            -1
-        }
-    }
-
-    @RawRes
-    private fun getCoexSfpsIconViewAsset(
-        rotation: DisplayRotation,
-        isInRearDisplayMode: Boolean,
-        authState: PromptAuthState,
-        isAuthenticating: Boolean,
-        isPendingConfirmation: Boolean,
-        showingError: Boolean,
-    ): Int {
-        return if (authState.isAuthenticatedAndExplicitlyConfirmed) {
-            R.raw.biometricprompt_sfps_unlock_to_success
-        } else if (isPendingConfirmation) {
-            if (_previousIconWasError.value) {
-                R.raw.biometricprompt_sfps_error_to_unlock
-            } else {
-                getSfpsAsset_fingerprintToUnlock(rotation, isInRearDisplayMode)
-            }
-        } else if (authState.isAuthenticated) {
-            if (_previousIconWasError.value) {
-                R.raw.biometricprompt_sfps_error_to_success
-            } else {
-                getSfpsAsset_fingerprintToSuccess(rotation, isInRearDisplayMode)
-            }
-        } else if (isAuthenticating) {
-            if (_previousIconWasError.value) {
-                getSfpsAsset_errorToFingerprint(rotation, isInRearDisplayMode)
-            } else {
-                getSfpsAsset_fingerprintAuthenticating(isInRearDisplayMode)
-            }
-        } else if (showingError) {
-            getSfpsAsset_fingerprintToError(rotation, isInRearDisplayMode)
-        } else if (Flags.bpFallbackOptions()) {
-            getSfpsAsset_fingerprintAuthenticating(isInRearDisplayMode)
-        } else {
-            -1
-        }
-    }
-
-    /** Content description for iconView */
-    val contentDescriptionId: Flow<Int> =
-        activeAuthType.flatMapLatest { activeAuthType: AuthType ->
-            when (activeAuthType) {
-                AuthType.Fingerprint,
-                AuthType.Coex ->
-                    combine(
-                        promptSelectorInteractor.fingerprintSensorType,
-                        promptViewModel.isAuthenticated,
-                        promptViewModel.isAuthenticating,
-                        promptViewModel.isPendingConfirmation,
-                        promptViewModel.showingError,
-                    ) {
-                        sensorType: FingerprintSensorType,
-                        authState: PromptAuthState,
-                        isAuthenticating: Boolean,
-                        isPendingConfirmation: Boolean,
-                        showingError: Boolean ->
-                        getFingerprintIconContentDescriptionId(
-                            sensorType,
-                            authState.isAuthenticated,
-                            isAuthenticating,
-                            isPendingConfirmation,
-                            showingError,
-                        )
-                    }
-                AuthType.Face ->
-                    combine(
-                        promptViewModel.isAuthenticated,
-                        promptViewModel.isAuthenticating,
-                        promptViewModel.showingError,
-                    ) { authState: PromptAuthState, isAuthenticating: Boolean, showingError: Boolean
-                        ->
-                        getFaceIconContentDescriptionId(authState, isAuthenticating, showingError)
-                    }
-            }
-        }
-
-    private fun getFingerprintIconContentDescriptionId(
-        sensorType: FingerprintSensorType,
-        isAuthenticated: Boolean,
-        isAuthenticating: Boolean,
-        isPendingConfirmation: Boolean,
-        showingError: Boolean,
-    ): Int =
-        if (isPendingConfirmation) {
-            when (sensorType) {
-                FingerprintSensorType.POWER_BUTTON -> -1
-                else -> R.string.biometric_dialog_confirm
-            }
-        } else if (isAuthenticating || isAuthenticated) {
-            when (sensorType) {
-                FingerprintSensorType.POWER_BUTTON ->
-                    R.string.security_settings_sfps_enroll_find_sensor_message
-                else -> R.string.accessibility_fingerprint_label
-            }
-        } else if (showingError) {
-            R.string.biometric_dialog_try_again
-        } else {
-            -1
-        }
-
-    private fun getFaceIconContentDescriptionId(
-        authState: PromptAuthState,
-        isAuthenticating: Boolean,
-        showingError: Boolean,
-    ): Int =
-        if (authState.isAuthenticatedAndExplicitlyConfirmed) {
-            R.string.biometric_dialog_face_icon_description_confirmed
-        } else if (authState.isAuthenticated) {
-            R.string.biometric_dialog_face_icon_description_authenticated
-        } else if (isAuthenticating) {
-            R.string.biometric_dialog_face_icon_description_authenticating
-        } else if (showingError) {
-            R.string.keyguard_face_failed
-        } else {
-            R.string.biometric_dialog_face_icon_description_idle
-        }
-
-    /** Whether the current BiometricPromptLayout.iconView asset animation should be playing. */
-    val shouldAnimateIconView: Flow<Boolean> =
-        activeAuthType.flatMapLatest { activeAuthType: AuthType ->
-            when (activeAuthType) {
-                AuthType.Fingerprint ->
-                    combine(
-                        promptSelectorInteractor.fingerprintSensorType,
-                        promptViewModel.isAuthenticated,
-                        promptViewModel.isAuthenticating,
-                        promptViewModel.showingError,
-                    ) {
-                        sensorType: FingerprintSensorType,
-                        authState: PromptAuthState,
-                        isAuthenticating: Boolean,
-                        showingError: Boolean ->
-                        when (sensorType) {
-                            FingerprintSensorType.POWER_BUTTON -> true
-                            else ->
-                                shouldAnimateFingerprintIconView(
-                                    authState.isAuthenticated,
-                                    isAuthenticating,
-                                    showingError,
-                                )
+                    PromptPosition.Left ->
+                        if (size.isSmall || modalities.hasFaceOnly) {
+                            Rect(landscapeSmallHorizontalPadding, 0, 0, landscapeSmallBottomPadding)
+                        } else if (size.isMedium && modalities.hasUdfps) {
+                            Rect(sensorBounds.left, 0, 0, sensorBounds.bottom)
+                        } else {
+                            // SFPS
+                            Rect(
+                                landscapeMediumHorizontalPadding,
+                                0,
+                                0,
+                                landscapeMediumBottomPadding,
+                            )
                         }
-                    }
-                AuthType.Face ->
-                    combine(
-                        promptViewModel.isAuthenticated,
-                        promptViewModel.isAuthenticating,
-                        promptViewModel.showingError,
-                    ) { authState: PromptAuthState, isAuthenticating: Boolean, showingError: Boolean
-                        ->
-                        isAuthenticating ||
-                            authState.isAuthenticated ||
-                            showingError ||
-                            _previousIconWasError.value
-                    }
-                AuthType.Coex ->
-                    combine(
-                        promptSelectorInteractor.fingerprintSensorType,
-                        promptViewModel.isAuthenticated,
-                        promptViewModel.isAuthenticating,
-                        promptViewModel.isPendingConfirmation,
-                        promptViewModel.showingError,
-                    ) {
-                        sensorType: FingerprintSensorType,
-                        authState: PromptAuthState,
-                        isAuthenticating: Boolean,
-                        isPendingConfirmation: Boolean,
-                        showingError: Boolean ->
-                        when (sensorType) {
-                            FingerprintSensorType.POWER_BUTTON -> true
-                            else ->
-                                shouldAnimateCoexIconView(
-                                    authState.isAuthenticated,
-                                    isAuthenticating,
-                                    isPendingConfirmation,
-                                    showingError,
-                                )
+                    PromptPosition.Top ->
+                        if (size.isSmall) {
+                            Rect(0, 0, 0, portraitSmallBottomPadding)
+                        } else if (size.isMedium && modalities.hasUdfps) {
+                            Rect(0, 0, 0, sensorBounds.bottom)
+                        } else {
+                            Rect(0, 0, 0, portraitMediumBottomPadding)
                         }
-                    }
-            }
-        }
-
-    /** Whether the current BiometricPromptLayout.iconView asset animation should be looping. */
-    val shouldLoopIconView: Flow<Boolean> =
-        activeAuthType.flatMapLatest { activeAuthType: AuthType ->
-            when (activeAuthType) {
-                AuthType.Fingerprint,
-                AuthType.Coex -> flowOf(false)
-                AuthType.Face -> promptViewModel.isAuthenticating
-            }
-        }
-
-    private fun shouldAnimateFingerprintIconView(
-        isAuthenticated: Boolean,
-        isAuthenticating: Boolean,
-        showingError: Boolean,
-    ) = (isAuthenticating && _previousIconWasError.value) || isAuthenticated || showingError
-
-    private fun shouldAnimateCoexIconView(
-        isAuthenticated: Boolean,
-        isAuthenticating: Boolean,
-        isPendingConfirmation: Boolean,
-        showingError: Boolean,
-    ) =
-        (isAuthenticating && _previousIconWasError.value) ||
-            isPendingConfirmation ||
-            isAuthenticated ||
-            showingError
-
-    /** Used to rotate the iconView for assets reused across rotations. */
-    val iconViewRotation: Flow<Float> =
-        combine(iconAsset, displayStateInteractor.currentRotation) {
-            icon: Int,
-            rotation: DisplayRotation ->
-            if (assetReusedAcrossRotations(icon)) {
-                when (rotation) {
-                    DisplayRotation.ROTATION_0 -> 0f
-                    DisplayRotation.ROTATION_90 -> 270f
-                    DisplayRotation.ROTATION_180 -> 180f
-                    DisplayRotation.ROTATION_270 -> 90f
                 }
-            } else {
-                0f
-            }
-        }
-
-    /** Current icon state */
-    val iconState: Flow<PromptIconState> =
-        combine(
-                iconAsset,
-                shouldAnimateIconView,
-                shouldLoopIconView,
-                contentDescriptionId,
-                iconViewRotation,
-                activeAuthType,
-                showingError,
-            ) { asset, shouldAnimate, shouldLoop, descId, rotation, auth, error ->
-                PromptIconState(asset, shouldAnimate, shouldLoop, descId, rotation, auth, error)
             }
             .distinctUntilChanged()
 
-    private fun assetReusedAcrossRotations(asset: Int): Boolean {
-        return asset in assetsReusedAcrossRotations
+    val iconSize: Flow<Pair<Int, Int>> = internal.iconSize
+
+    /** Current icon state */
+    val iconState: Flow<PromptIconState> = internal.iconState
+
+    fun setPreviousIconWasError(wasError: Boolean) {
+        internal.setPreviousIconWasError(wasError)
     }
 
-    private val assetsReusedAcrossRotations: List<Int> =
-        listOf(
-            R.raw.biometricprompt_sfps_fingerprint_authenticating,
-            R.raw.biometricprompt_sfps_rear_display_fingerprint_authenticating,
-            R.raw.biometricprompt_sfps_rear_display_fingerprint_authenticating,
-        )
+    // Remove after bpFallback()
+    val activeBiometricAuthType: Flow<BiometricAuthIconViewModel.BiometricAuthModalities> =
+        internal.activeBiometricAuthType
+    val contentDescriptionId: Flow<Int> = internal.contentDescriptionId
+    val iconAsset: Flow<Int> = internal.iconAsset
+
+    /** Used to rotate the iconView for assets reused across rotations. */
+    val iconViewRotation: Flow<Float> = internal.iconViewRotation
+    val shouldAnimateIconView: Flow<Boolean> = internal.shouldAnimateIconView
+    val shouldLoopIconView: Flow<Boolean> = internal.shouldLoopIconView
+    val showingError: Flow<Boolean> = internal.showingError
 
     /** Called on configuration changes */
     fun onConfigurationChanged(newConfig: Configuration) {
-        displayStateInteractor.onConfigurationChanged(newConfig)
+        internal.onConfigurationChanged(newConfig)
     }
 
-    /** Coex iconView assets for caching */
-    fun getCoexAssetsList(hasSfps: Boolean): List<Int> =
-        if (hasSfps) {
-            listOf(
-                R.raw.biometricprompt_sfps_fingerprint_authenticating,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_authenticating,
-                R.raw.biometricprompt_sfps_error_to_unlock,
-                R.raw.biometricprompt_sfps_error_to_success,
-                R.raw.biometricprompt_sfps_fingerprint_to_error,
-                R.raw.biometricprompt_sfps_fingerprint_to_error_90,
-                R.raw.biometricprompt_sfps_fingerprint_to_error_180,
-                R.raw.biometricprompt_sfps_fingerprint_to_error_270,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error_90,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error_180,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error_270,
-                R.raw.biometricprompt_sfps_error_to_fingerprint,
-                R.raw.biometricprompt_sfps_error_to_fingerprint_90,
-                R.raw.biometricprompt_sfps_error_to_fingerprint_180,
-                R.raw.biometricprompt_sfps_error_to_fingerprint_270,
-                R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint,
-                R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint_90,
-                R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint_180,
-                R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint_270,
-                R.raw.biometricprompt_sfps_fingerprint_to_unlock,
-                R.raw.biometricprompt_sfps_fingerprint_to_unlock_90,
-                R.raw.biometricprompt_sfps_fingerprint_to_unlock_180,
-                R.raw.biometricprompt_sfps_fingerprint_to_unlock_270,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_unlock,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_unlock_90,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_unlock_180,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_unlock_270,
-                R.raw.biometricprompt_sfps_fingerprint_to_success,
-                R.raw.biometricprompt_sfps_fingerprint_to_success_90,
-                R.raw.biometricprompt_sfps_fingerprint_to_success_180,
-                R.raw.biometricprompt_sfps_fingerprint_to_success_270,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success_90,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success_180,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success_270,
-            )
-        } else {
-            listOf(
-                R.raw.fingerprint_dialogue_unlocked_to_checkmark_success_lottie,
-                R.raw.fingerprint_dialogue_error_to_unlock_lottie,
-                R.raw.fingerprint_dialogue_fingerprint_to_unlock_lottie,
-                R.raw.fingerprint_dialogue_error_to_success_lottie,
-                R.raw.fingerprint_dialogue_fingerprint_to_success_lottie,
-                R.raw.fingerprint_dialogue_error_to_fingerprint_lottie,
-                R.raw.fingerprint_dialogue_fingerprint_to_error_lottie,
-            )
-        }
-
-    /** Fingerprint iconView assets for caching */
-    fun getFingerprintAssetsList(hasSfps: Boolean): List<Int> =
-        if (hasSfps) {
-            listOf(
-                R.raw.biometricprompt_sfps_fingerprint_authenticating,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_authenticating,
-                R.raw.biometricprompt_sfps_error_to_success,
-                R.raw.biometricprompt_sfps_fingerprint_to_error,
-                R.raw.biometricprompt_sfps_fingerprint_to_error_90,
-                R.raw.biometricprompt_sfps_fingerprint_to_error_180,
-                R.raw.biometricprompt_sfps_fingerprint_to_error_270,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error_90,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error_180,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error_270,
-                R.raw.biometricprompt_sfps_error_to_fingerprint,
-                R.raw.biometricprompt_sfps_error_to_fingerprint_90,
-                R.raw.biometricprompt_sfps_error_to_fingerprint_180,
-                R.raw.biometricprompt_sfps_error_to_fingerprint_270,
-                R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint,
-                R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint_90,
-                R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint_180,
-                R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint_270,
-                R.raw.biometricprompt_sfps_fingerprint_to_success,
-                R.raw.biometricprompt_sfps_fingerprint_to_success_90,
-                R.raw.biometricprompt_sfps_fingerprint_to_success_180,
-                R.raw.biometricprompt_sfps_fingerprint_to_success_270,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success_90,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success_180,
-                R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success_270,
-            )
-        } else {
-            listOf(
-                R.raw.fingerprint_dialogue_error_to_fingerprint_lottie,
-                R.raw.fingerprint_dialogue_error_to_success_lottie,
-                R.raw.fingerprint_dialogue_fingerprint_to_error_lottie,
-                R.raw.fingerprint_dialogue_fingerprint_to_success_lottie,
-            )
-        }
-
-    /** Face iconView assets for caching */
-    fun getFaceAssetsList(): List<Int> =
-        listOf(
-            R.raw.face_dialog_wink_from_dark,
-            R.raw.face_dialog_dark_to_checkmark,
-            R.raw.face_dialog_dark_to_error,
-            R.raw.face_dialog_error_to_idle,
-            R.raw.face_dialog_idle_static,
-            R.raw.face_dialog_authenticating,
-        )
-
-    private fun getSfpsAsset_fingerprintAuthenticating(isInRearDisplayMode: Boolean): Int =
-        if (isInRearDisplayMode) {
-            R.raw.biometricprompt_sfps_rear_display_fingerprint_authenticating
-        } else {
-            R.raw.biometricprompt_sfps_fingerprint_authenticating
-        }
-
-    private fun getSfpsAsset_fingerprintToError(
-        rotation: DisplayRotation,
-        isInRearDisplayMode: Boolean,
-    ): Int =
-        if (isInRearDisplayMode) {
-            when (rotation) {
-                DisplayRotation.ROTATION_0 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error
-                DisplayRotation.ROTATION_90 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error_90
-                DisplayRotation.ROTATION_180 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error_180
-                DisplayRotation.ROTATION_270 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_error_270
-            }
-        } else {
-            when (rotation) {
-                DisplayRotation.ROTATION_0 -> R.raw.biometricprompt_sfps_fingerprint_to_error
-                DisplayRotation.ROTATION_90 -> R.raw.biometricprompt_sfps_fingerprint_to_error_90
-                DisplayRotation.ROTATION_180 -> R.raw.biometricprompt_sfps_fingerprint_to_error_180
-                DisplayRotation.ROTATION_270 -> R.raw.biometricprompt_sfps_fingerprint_to_error_270
-            }
-        }
-
-    private fun getSfpsAsset_errorToFingerprint(
-        rotation: DisplayRotation,
-        isInRearDisplayMode: Boolean,
-    ): Int =
-        if (isInRearDisplayMode) {
-            when (rotation) {
-                DisplayRotation.ROTATION_0 ->
-                    R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint
-                DisplayRotation.ROTATION_90 ->
-                    R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint_90
-                DisplayRotation.ROTATION_180 ->
-                    R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint_180
-                DisplayRotation.ROTATION_270 ->
-                    R.raw.biometricprompt_sfps_rear_display_error_to_fingerprint_270
-            }
-        } else {
-            when (rotation) {
-                DisplayRotation.ROTATION_0 -> R.raw.biometricprompt_sfps_error_to_fingerprint
-                DisplayRotation.ROTATION_90 -> R.raw.biometricprompt_sfps_error_to_fingerprint_90
-                DisplayRotation.ROTATION_180 -> R.raw.biometricprompt_sfps_error_to_fingerprint_180
-                DisplayRotation.ROTATION_270 -> R.raw.biometricprompt_sfps_error_to_fingerprint_270
-            }
-        }
-
-    private fun getSfpsAsset_fingerprintToUnlock(
-        rotation: DisplayRotation,
-        isInRearDisplayMode: Boolean,
-    ): Int =
-        if (isInRearDisplayMode) {
-            when (rotation) {
-                DisplayRotation.ROTATION_0 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_unlock
-                DisplayRotation.ROTATION_90 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_unlock_90
-                DisplayRotation.ROTATION_180 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_unlock_180
-                DisplayRotation.ROTATION_270 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_unlock_270
-            }
-        } else {
-            when (rotation) {
-                DisplayRotation.ROTATION_0 -> R.raw.biometricprompt_sfps_fingerprint_to_unlock
-                DisplayRotation.ROTATION_90 -> R.raw.biometricprompt_sfps_fingerprint_to_unlock_90
-                DisplayRotation.ROTATION_180 -> R.raw.biometricprompt_sfps_fingerprint_to_unlock_180
-                DisplayRotation.ROTATION_270 -> R.raw.biometricprompt_sfps_fingerprint_to_unlock_270
-            }
-        }
-
-    private fun getSfpsAsset_fingerprintToSuccess(
-        rotation: DisplayRotation,
-        isInRearDisplayMode: Boolean,
-    ): Int =
-        if (isInRearDisplayMode) {
-            when (rotation) {
-                DisplayRotation.ROTATION_0 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success
-                DisplayRotation.ROTATION_90 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success_90
-                DisplayRotation.ROTATION_180 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success_180
-                DisplayRotation.ROTATION_270 ->
-                    R.raw.biometricprompt_sfps_rear_display_fingerprint_to_success_270
-            }
-        } else {
-            when (rotation) {
-                DisplayRotation.ROTATION_0 -> R.raw.biometricprompt_sfps_fingerprint_to_success
-                DisplayRotation.ROTATION_90 -> R.raw.biometricprompt_sfps_fingerprint_to_success_90
-                DisplayRotation.ROTATION_180 ->
-                    R.raw.biometricprompt_sfps_fingerprint_to_success_180
-                DisplayRotation.ROTATION_270 ->
-                    R.raw.biometricprompt_sfps_fingerprint_to_success_270
-            }
-        }
+    @AssistedFactory
+    interface Factory {
+        fun create(
+            promptViewModel: PromptViewModel,
+            biometricAuthIconViewModelFactory: BiometricAuthIconViewModel.Factory,
+        ): PromptIconViewModel
+    }
 }

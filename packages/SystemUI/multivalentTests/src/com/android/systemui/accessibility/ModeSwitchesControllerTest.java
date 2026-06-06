@@ -16,7 +16,11 @@
 
 package com.android.systemui.accessibility;
 
+import static com.google.common.truth.Truth.assertThat;
+
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import android.content.pm.ActivityInfo;
 import android.hardware.display.DisplayManager;
@@ -45,6 +49,10 @@ import org.mockito.MockitoAnnotations;
 @TestableLooper.RunWithLooper(setAsMainLooper = true)
 public class ModeSwitchesControllerTest extends SysuiTestCase {
 
+    @Mock
+    private DisplayManager mDisplayManager;
+
+    private Display mDisplay;
     private FakeSwitchSupplier mSupplier;
     private MagnificationModeSwitch mModeSwitch;
     private ModeSwitchesController mModeSwitchesController;
@@ -56,7 +64,12 @@ public class ModeSwitchesControllerTest extends SysuiTestCase {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
-        mSupplier = new FakeSwitchSupplier(mContext.getSystemService(DisplayManager.class));
+
+        mDisplay = mContext.getSystemService(DisplayManager.class).getDisplay(
+                Display.DEFAULT_DISPLAY);
+        when(mDisplayManager.getDisplay(anyInt())).thenReturn(mDisplay);
+
+        mSupplier = new FakeSwitchSupplier(mDisplayManager);
         mModeSwitchesController = new ModeSwitchesController(mSupplier);
         mModeSwitchesController.setClickListenerDelegate(mListener);
         WindowManager wm = mContext.getSystemService(WindowManager.class);
@@ -105,6 +118,22 @@ public class ModeSwitchesControllerTest extends SysuiTestCase {
         mModeSwitch.onSingleTap(mSpyView);
 
         verify(mListener).onClick(mContext.getDisplayId());
+    }
+
+    @Test
+    public void testOnDisplayRemoved_instancesAreRemovedFromSupplier() {
+        int originalCachedItemsSize = mSupplier.getSize();
+        int testDisplayId2 = 200;
+        int testDisplayId3 = 300;
+
+        // Make the settings supplier add 2 new instance entries.
+        mModeSwitchesController.removeButton(testDisplayId2);
+        mModeSwitchesController.removeButton(testDisplayId3);
+        // When displays removed, the related instance caches should be removed too.
+        mModeSwitchesController.onDisplayRemoved(testDisplayId2);
+        mModeSwitchesController.onDisplayRemoved(testDisplayId3);
+
+        assertThat(mSupplier.getSize()).isEqualTo(originalCachedItemsSize);
     }
 
     private class FakeSwitchSupplier extends DisplayIdIndexSupplier<MagnificationModeSwitch> {

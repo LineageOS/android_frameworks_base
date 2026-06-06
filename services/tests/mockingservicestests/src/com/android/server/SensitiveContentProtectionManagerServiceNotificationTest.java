@@ -16,8 +16,6 @@
 
 package com.android.server;
 
-import static android.permission.flags.Flags.FLAG_SENSITIVE_CONTENT_METRICS_BUGFIX;
-import static android.permission.flags.Flags.FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION;
 
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
@@ -75,7 +73,6 @@ import java.util.Set;
 @SmallTest
 @RunWith(AndroidTestingRunner.class)
 @RunWithLooper
-@RequiresFlagsEnabled(FLAG_SENSITIVE_NOTIFICATION_APP_PROTECTION)
 /**
  * Test {@link SensitiveContentProtectionManagerService} for sensitive notification protection,
  * the service protects sensitive content during screen share.
@@ -139,6 +136,10 @@ public class SensitiveContentProtectionManagerServiceNotificationTest {
     @Before
     public void setUp() {
         MockitoAnnotations.initMocks(this);
+        // Reset developer option to prevent state leakage between tests.
+        // TestableSettingsProvider does not clear its internal map on unregister, so we
+        // explicitly set it to null to prevent bleed-through from the real SettingsProvider.
+        resetDisabledViaDevelopOption();
 
         mSensitiveContentProtectionManagerService =
                 new SensitiveContentProtectionManagerService(mContext);
@@ -343,17 +344,6 @@ public class SensitiveContentProtectionManagerServiceNotificationTest {
     }
 
     @Test
-    @RequiresFlagsDisabled(FLAG_SENSITIVE_CONTENT_METRICS_BUGFIX)
-    public void mediaProjectionOnStart_flagDisabled_neverSetBlockScreenCaptureForAppsSessionId() {
-        setupSensitiveNotification();
-
-        mMediaProjectionCallbackCaptor.getValue().onStart(createMediaProjectionInfo());
-
-        verify(mWindowManager, never()).setBlockScreenCaptureForAppsSessionId(anyLong());
-    }
-
-    @Test
-    @RequiresFlagsEnabled(FLAG_SENSITIVE_CONTENT_METRICS_BUGFIX)
     public void mediaProjectionOnStart_setBlockScreenCaptureForAppsSessionId() {
         setupSensitiveNotification();
 
@@ -876,5 +866,12 @@ public class SensitiveContentProtectionManagerServiceNotificationTest {
                 mContext.getContentResolver(),
                 Settings.Global.DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS,
                 1);
+    }
+
+    private void resetDisabledViaDevelopOption() {
+        Settings.Global.putString(
+                mContext.getContentResolver(),
+                Settings.Global.DISABLE_SCREEN_SHARE_PROTECTIONS_FOR_APPS_AND_NOTIFICATIONS,
+                null);
     }
 }

@@ -15,14 +15,16 @@
  */
 package com.android.server.usb.descriptors;
 
+import android.annotation.Hide;
+
 import com.android.server.usb.descriptors.report.ReportCanvas;
 import com.android.server.usb.descriptors.report.UsbStrings;
 
 /**
- * @hide
  * An audio class-specific General interface.
  * see audio10.pdf section 4.5.2
  */
+@Hide
 public final class Usb10ASGeneral extends UsbACInterface {
     private static final String TAG = "Usb10ASGeneral";
 

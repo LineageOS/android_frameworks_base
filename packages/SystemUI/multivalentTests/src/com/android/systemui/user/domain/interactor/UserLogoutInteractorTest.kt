@@ -18,12 +18,16 @@
 package com.android.systemui.user.domain.interactor
 
 import android.content.pm.UserInfo
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
 import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
+import com.android.systemui.statusbar.policy.data.repository.fakeUserSetupRepository
 import com.android.systemui.testKosmos
 import com.android.systemui.user.data.repository.fakeUserRepository
 import com.google.common.truth.Truth.assertThat
@@ -40,6 +44,7 @@ class UserLogoutInteractorTest : SysuiTestCase() {
     private val kosmos = testKosmos().useUnconfinedTestDispatcher()
 
     private val userRepository = kosmos.fakeUserRepository
+    private val userSetupRepository = kosmos.fakeUserSetupRepository
     private val testScope = kosmos.testScope
 
     private val underTest = kosmos.userLogoutInteractor
@@ -147,6 +152,30 @@ class UserLogoutInteractorTest : SysuiTestCase() {
                 .isEqualTo(secondaryUserLogoutCount)
             assertThat(userRepository.logOutWithUserManagerCallCount)
                 .isEqualTo(logoutToSystemUserCount + 1)
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_HIDE_SIGN_OUT_BUTTON_WHEN_USER_SETUP_IS_NOT_COMPLETE)
+    fun isLogoutEnabled_isFalse_whenUserSetupIsInProgress() {
+        testScope.runTest {
+            val isLogoutEnabled by collectLastValue(underTest.isLogoutEnabled)
+            userRepository.setUserManagerLogoutEnabled(true)
+            userRepository.setPolicyManagerLogoutEnabled(true)
+            userSetupRepository.setUserSetUp(false)
+            assertThat(isLogoutEnabled).isFalse()
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_HIDE_SIGN_OUT_BUTTON_WHEN_USER_SETUP_IS_NOT_COMPLETE)
+    fun isLogoutEnabled_isTrue_whenUserSetupIsInProgress_flagDisabled() {
+        testScope.runTest {
+            val isLogoutEnabled by collectLastValue(underTest.isLogoutEnabled)
+            userRepository.setUserManagerLogoutEnabled(true)
+            userRepository.setPolicyManagerLogoutEnabled(true)
+            userSetupRepository.setUserSetUp(false)
+            assertThat(isLogoutEnabled).isTrue()
         }
     }
 

@@ -130,7 +130,8 @@ public class InsetsAnimationControlImplTest {
                 mInsetsState, mMockListener, systemBars(),
                 mMockController, mMockController, spec /* insetsAnimationSpecCreator */,
                 0 /* animationType */, 0 /* layoutInsetsDuringAnimation */, null /* translator */,
-                null /* statsToken */);
+                null /* statsToken */, false /* hasAnimationCallback */,
+                false /* fromPredictiveBack */);
         mController.setReadyDispatched(true);
     }
 

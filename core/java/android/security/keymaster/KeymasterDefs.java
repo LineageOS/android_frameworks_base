@@ -16,6 +16,7 @@
 
 package android.security.keymaster;
 
+import android.annotation.Hide;
 import android.hardware.security.keymint.Algorithm;
 import android.hardware.security.keymint.BlockMode;
 import android.hardware.security.keymint.Digest;
@@ -24,6 +25,7 @@ import android.hardware.security.keymint.HardwareAuthenticatorType;
 import android.hardware.security.keymint.KeyFormat;
 import android.hardware.security.keymint.KeyOrigin;
 import android.hardware.security.keymint.KeyPurpose;
+import android.hardware.security.keymint.MlDsaVariant;
 import android.hardware.security.keymint.PaddingMode;
 import android.hardware.security.keymint.SecurityLevel;
 import android.hardware.security.keymint.Tag;
@@ -36,8 +38,8 @@ import java.util.Map;
  * Class tracking all the keymaster enum values needed for the binder API to keystore.
  * This must be kept in sync with hardware/libhardware/include/hardware/keymaster_defs.h
  * See keymaster_defs.h for detailed descriptions of each constant.
- * @hide
  */
+@Hide
 public final class KeymasterDefs {
 
     private KeymasterDefs() {}
@@ -66,6 +68,7 @@ public final class KeymasterDefs {
     public static final int KM_TAG_CALLER_NONCE = Tag.CALLER_NONCE; // KM_BOOL | 7;
     public static final int KM_TAG_MIN_MAC_LENGTH = Tag.MIN_MAC_LENGTH; // KM_UINT | 8;
     public static final int KM_TAG_EC_CURVE = Tag.EC_CURVE; // KM_ENUM | 10;
+    public static final int KM_TAG_ML_DSA_VARIANT = Tag.ML_DSA_VARIANT; // KM_ENUM | 11;
 
     public static final int KM_TAG_RSA_PUBLIC_EXPONENT = Tag.RSA_PUBLIC_EXPONENT; // KM_ULONG | 200;
     public static final int KM_TAG_INCLUDE_UNIQUE_ID = Tag.INCLUDE_UNIQUE_ID; // KM_BOOL | 202;
@@ -146,6 +149,7 @@ public final class KeymasterDefs {
     // Algorithm values.
     public static final int KM_ALGORITHM_RSA = Algorithm.RSA;
     public static final int KM_ALGORITHM_EC = Algorithm.EC;
+    public static final int KM_ALGORITHM_ML_DSA = Algorithm.ML_DSA;
     public static final int KM_ALGORITHM_AES = Algorithm.AES;
     public static final int KM_ALGORITHM_3DES = Algorithm.TRIPLE_DES;
     public static final int KM_ALGORITHM_HMAC = Algorithm.HMAC;
@@ -207,6 +211,10 @@ public final class KeymasterDefs {
     public static final int KM_SECURITY_LEVEL_TRUSTED_ENVIRONMENT =
             SecurityLevel.TRUSTED_ENVIRONMENT;
     public static final int KM_SECURITY_LEVEL_STRONGBOX = SecurityLevel.STRONGBOX;
+
+    // ML-DSA variants.
+    public static final int KM_ML_DSA_VARIANT_65 = MlDsaVariant.ML_DSA_65;
+    public static final int KM_ML_DSA_VARIANT_87 = MlDsaVariant.ML_DSA_87;
 
     // Error codes.
     public static final int KM_ERROR_OK = ErrorCode.OK;
@@ -373,6 +381,8 @@ public final class KeymasterDefs {
             ErrorCode.BOOT_LEVEL_EXCEEDED; // -84;
     public static final int KM_ERROR_HARDWARE_NOT_YET_AVAILABLE =
             ErrorCode.HARDWARE_NOT_YET_AVAILABLE; // -85
+    public static final int KM_ERROR_UNSUPPORTED_ML_DSA_VARIANT =
+            ErrorCode.UNSUPPORTED_ML_DSA_VARIANT; // -87
     public static final int KM_ERROR_UNIMPLEMENTED =
             ErrorCode.UNIMPLEMENTED; // -100;
     public static final int KM_ERROR_VERSION_MISMATCH =
@@ -422,6 +432,7 @@ public final class KeymasterDefs {
         sErrorCodeToString.put(KM_ERROR_INVALID_MAC_LENGTH,
                 "Invalid MAC or authentication tag length");
         sErrorCodeToString.put(KM_ERROR_CANNOT_ATTEST_IDS, "Unable to attest device ids");
+        sErrorCodeToString.put(KM_ERROR_UNSUPPORTED_ML_DSA_VARIANT, "Unsupported ML-DSA variant");
         sErrorCodeToString.put(KM_ERROR_HARDWARE_TYPE_UNAVAILABLE, "Requested security level "
                         + "(likely Strongbox) is not available.");
         sErrorCodeToString.put(KM_ERROR_DEVICE_LOCKED, "Device locked");

@@ -16,40 +16,57 @@
 
 package com.android.systemui.media.controls.domain.interactor
 
+import android.os.UserHandle
+import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.flags.DisableSceneContainer
+import com.android.systemui.flags.EnableSceneContainer
+import com.android.systemui.keyguard.data.repository.fakeKeyguardTransitionRepository
+import com.android.systemui.keyguard.shared.model.KeyguardState
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.media.controls.domain.pipeline.interactor.MediaCarouselInteractor
 import com.android.systemui.media.controls.domain.pipeline.interactor.mediaCarouselInteractor
 import com.android.systemui.media.controls.shared.model.MediaData
+import com.android.systemui.media.remedia.data.repository.MediaPipelineRepository
 import com.android.systemui.media.remedia.data.repository.mediaPipelineRepository
+import com.android.systemui.scene.SceneHelper.setDeviceEntered
 import com.android.systemui.testKosmos
+import com.android.systemui.util.settings.fakeSettings
 import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class MediaCarouselInteractorTest : SysuiTestCase() {
 
-    private val kosmos = testKosmos()
+    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
     private val testScope = kosmos.testScope
-    private val mediaPipelineRepository = kosmos.mediaPipelineRepository
+    private val transitionRepository = kosmos.fakeKeyguardTransitionRepository
+    private lateinit var mediaPipelineRepository: MediaPipelineRepository
 
-    private val underTest: MediaCarouselInteractor = kosmos.mediaCarouselInteractor
+    private lateinit var underTest: MediaCarouselInteractor
 
     @Before
     fun setUp() {
+        mediaPipelineRepository = kosmos.mediaPipelineRepository
+        underTest = kosmos.mediaCarouselInteractor
         underTest.start()
     }
 
     @Test
     fun addUserMediaEntry_activeThenInactivate() =
-        testScope.runTest {
+        kosmos.runTest {
             val hasActiveMedia by collectLastValue(underTest.hasActiveMedia)
 
             val userMedia = MediaData(active = true)
@@ -69,7 +86,7 @@ class MediaCarouselInteractorTest : SysuiTestCase() {
 
     @Test
     fun addInactiveUserMediaEntry_thenRemove() =
-        testScope.runTest {
+        kosmos.runTest {
             val hasActiveMedia by collectLastValue(underTest.hasActiveMedia)
 
             val userMedia = MediaData(active = false)
@@ -91,9 +108,168 @@ class MediaCarouselInteractorTest : SysuiTestCase() {
 
     @Test
     fun hasAnyMedia_noMediaSet_returnsFalse() =
-        testScope.runTest { assertThat(underTest.hasAnyMedia()).isFalse() }
+        kosmos.runTest { assertThat(underTest.hasAnyMedia()).isFalse() }
 
     @Test
     fun hasActiveMedia_noMediaSet_returnsFalse() =
-        testScope.runTest { assertThat(underTest.hasActiveMedia()).isFalse() }
+        kosmos.runTest { assertThat(underTest.hasActiveMedia()).isFalse() }
+
+    @DisableSceneContainer
+    @Test
+    fun onLockscreen_mediaAllowed_lockedAndHidden_returnsFalse() =
+        kosmos.runTest {
+            val isLockedAndHidden by collectLastValue(underTest.isLockedAndHidden)
+
+            transitionRepository.sendTransitionSteps(
+                from = KeyguardState.GONE,
+                to = KeyguardState.LOCKSCREEN,
+                testScope,
+            )
+
+            assertThat(isLockedAndHidden).isFalse()
+        }
+
+    @DisableSceneContainer
+    @Test
+    fun onLockscreen_mediaNotAllowed_lockedAndHidden_returnsTrue() =
+        kosmos.runTest {
+            val isLockedAndHidden by collectLastValue(underTest.isLockedAndHidden)
+
+            kosmos.fakeSettings.putBoolForUser(
+                Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN,
+                false,
+                UserHandle.USER_CURRENT,
+            )
+            transitionRepository.sendTransitionSteps(
+                from = KeyguardState.GONE,
+                to = KeyguardState.LOCKSCREEN,
+                testScope,
+            )
+
+            assertThat(isLockedAndHidden).isTrue()
+        }
+
+    @DisableSceneContainer
+    @Test
+    fun onKeyguardGone_mediaAllowed_lockedAndHidden_returnsFalse() =
+        kosmos.runTest {
+            val isLockedAndHidden by collectLastValue(underTest.isLockedAndHidden)
+
+            transitionRepository.sendTransitionSteps(
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.GONE,
+                testScope,
+            )
+
+            assertThat(isLockedAndHidden).isFalse()
+        }
+
+    @DisableSceneContainer
+    @Test
+    fun onKeyguardGone_mediaNotAllowed_lockedAndHidden_returnsFalse() =
+        kosmos.runTest {
+            val isLockedAndHidden by collectLastValue(underTest.isLockedAndHidden)
+
+            kosmos.fakeSettings.putBoolForUser(
+                Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN,
+                false,
+                UserHandle.USER_CURRENT,
+            )
+            transitionRepository.sendTransitionSteps(
+                from = KeyguardState.LOCKSCREEN,
+                to = KeyguardState.GONE,
+                testScope,
+            )
+
+            assertThat(isLockedAndHidden).isFalse()
+        }
+
+    @DisableSceneContainer
+    @Test
+    fun goingToDozing_mediaAllowed_lockedAndHidden_returnsFalse() =
+        kosmos.runTest {
+            val isLockedAndHidden by collectLastValue(underTest.isLockedAndHidden)
+
+            transitionRepository.sendTransitionSteps(
+                from = KeyguardState.GONE,
+                to = KeyguardState.DOZING,
+                testScope,
+            )
+
+            assertThat(isLockedAndHidden).isFalse()
+        }
+
+    @DisableSceneContainer
+    @Test
+    fun goingToDozing_mediaNotAllowed_lockedAndHidden_returnsTrue() =
+        kosmos.runTest {
+            val isLockedAndHidden by collectLastValue(underTest.isLockedAndHidden)
+
+            kosmos.fakeSettings.putBoolForUser(
+                Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN,
+                false,
+                UserHandle.USER_CURRENT,
+            )
+            transitionRepository.sendTransitionSteps(
+                from = KeyguardState.GONE,
+                to = KeyguardState.DOZING,
+                testScope,
+            )
+
+            assertThat(isLockedAndHidden).isTrue()
+        }
+
+    @EnableSceneContainer
+    @Test
+    fun deviceNotEntered_mediaNotAllowed_lockedAndHidden() =
+        kosmos.runTest {
+            val isLockedAndHidden by collectLastValue(underTest.isLockedAndHidden)
+
+            kosmos.fakeSettings.putBoolForUser(
+                Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN,
+                false,
+                UserHandle.USER_CURRENT,
+            )
+            setDeviceEntered(false)
+
+            assertThat(isLockedAndHidden).isTrue()
+        }
+
+    @EnableSceneContainer
+    @Test
+    fun deviceNotEntered_mediaAllowed_notLockedAndHidden() =
+        kosmos.runTest {
+            val isLockedAndHidden by collectLastValue(underTest.isLockedAndHidden)
+
+            setDeviceEntered(false)
+
+            assertThat(isLockedAndHidden).isFalse()
+        }
+
+    @EnableSceneContainer
+    @Test
+    fun deviceEntered_mediaNotAllowed_notLockedAndHidden() =
+        kosmos.runTest {
+            val isLockedAndHidden by collectLastValue(underTest.isLockedAndHidden)
+
+            kosmos.fakeSettings.putBoolForUser(
+                Settings.Secure.MEDIA_CONTROLS_LOCK_SCREEN,
+                false,
+                UserHandle.USER_CURRENT,
+            )
+            setDeviceEntered(true)
+
+            assertThat(isLockedAndHidden).isFalse()
+        }
+
+    @EnableSceneContainer
+    @Test
+    fun deviceEntered_mediaAllowed_notLockedAndHidden() =
+        kosmos.runTest {
+            val isLockedAndHidden by collectLastValue(underTest.isLockedAndHidden)
+
+            setDeviceEntered(true)
+
+            assertThat(isLockedAndHidden).isFalse()
+        }
 }

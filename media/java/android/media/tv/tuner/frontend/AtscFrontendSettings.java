@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner.frontend;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -27,13 +28,11 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Frontend settings for ATSC.
- *
- * @hide
  */
 @SystemApi
 public class AtscFrontendSettings extends FrontendSettings {
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "MODULATION_",
             value = {MODULATION_UNDEFINED, MODULATION_AUTO, MODULATION_MOD_8VSB,
                     MODULATION_MOD_16VSB})

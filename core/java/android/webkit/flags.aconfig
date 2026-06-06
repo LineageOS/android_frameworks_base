@@ -28,6 +28,14 @@ flag {
 }
 
 flag {
+    name: "selection_action_menu_client"
+    is_exported: true
+    namespace: "webview"
+    description: "New API: platform specific selection menu modification client"
+    bug: "413195996"
+}
+
+flag {
     name: "user_agent_reduction"
     is_exported: true
     namespace: "webview"
@@ -41,4 +49,19 @@ flag {
     namespace: "webview"
     description: "New APIs required by File System Access"
     bug: "40101963"
+}
+
+flag {
+    name: "native_webview_zygote"
+    namespace: "webview"
+    description: "Whether to use the native renderers for WebView"
+    bug: "477115571"
+}
+
+flag {
+    name: "native_webview_zygote_api"
+    is_exported: true
+    namespace: "webview"
+    description: "New API: whether Native WebView Zygote is enabled"
+    bug: "477115571"
 }

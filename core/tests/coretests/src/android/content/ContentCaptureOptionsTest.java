@@ -23,10 +23,17 @@ import static org.mockito.Mockito.when;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
+import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.view.contentcapture.ContentCaptureManager.ContentCaptureClient;
+import android.view.contentcapture.ContentCaptureSession;
+import android.view.contentcapture.flags.Flags;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -43,6 +50,9 @@ import java.util.List;
 @RunWith(MockitoJUnitRunner.class)
 public class ContentCaptureOptionsTest {
 
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final ComponentName CONTEXT_COMPONENT = new ComponentName("marco", "polo");
     private static final ComponentName COMPONENT1 = new ComponentName("comp", "one");
     private static final ComponentName COMPONENT2 = new ComponentName("two", "comp");
@@ -56,18 +66,23 @@ public class ContentCaptureOptionsTest {
                     /* idleFlushingFrequencyMs= */ 1002,
                     /* textChangeFlushingFrequencyMs= */ 1003,
                     /* logHistorySize= */ 1004,
-                    /* disableFlushForViewTreeAppearing= */ true,
                     /* enableReceiver= */ false,
+                    ContentCaptureSession.VERSION_1,
                     new ContentCaptureOptions.ContentProtectionOptions(
                             /* enableReceiver= */ true,
                             /* bufferSize= */ 2001,
                             CONTENT_PROTECTION_REQUIRED_GROUPS,
                             CONTENT_PROTECTION_OPTIONAL_GROUPS,
                             /* optionalGroupsThreshold= */ 2002),
-                    /* whitelistedComponents= */ toSet(COMPONENT1, COMPONENT2));
+                    /* whitelistedComponents= */ toSet(COMPONENT1, COMPONENT2),
+                    /* componentNameVersionMapping= */ toMap(
+                            COMPONENT1, ContentCaptureSession.VERSION_2,
+                            COMPONENT2, ContentCaptureSession.VERSION_1));
 
-    @Mock private Context mContext;
-    @Mock private ContentCaptureClient mClient;
+    @Mock
+    private Context mContext;
+    @Mock
+    private ContentCaptureClient mClient;
 
     @Before
     public void setExpectation() {
@@ -133,10 +148,10 @@ public class ContentCaptureOptionsTest {
                         .append(CONTENT_CAPTURE_OPTIONS.textChangeFlushingFrequencyMs)
                         .append(", logHistorySize=")
                         .append(CONTENT_CAPTURE_OPTIONS.logHistorySize)
-                        .append(", disableFlushForViewTreeAppearing=")
-                        .append(CONTENT_CAPTURE_OPTIONS.disableFlushForViewTreeAppearing)
                         .append(", enableReceiver=")
                         .append(CONTENT_CAPTURE_OPTIONS.enableReceiver)
+                        .append(", contentCaptureVersion=")
+                        .append(CONTENT_CAPTURE_OPTIONS.contentCaptureVersion)
                         .append(", contentProtectionOptions=ContentProtectionOptions [")
                         .append("enableReceiver=")
                         .append(CONTENT_CAPTURE_OPTIONS.contentProtectionOptions.enableReceiver)
@@ -157,9 +172,18 @@ public class ContentCaptureOptionsTest {
                                         .optionalGroupsThreshold)
                         .append("], whitelisted=")
                         .append(CONTENT_CAPTURE_OPTIONS.whitelistedComponents)
+                        .append(", componentNameVersionMapping=")
+                        .append(CONTENT_CAPTURE_OPTIONS.componentNameVersionMapping)
                         .append(']')
                         .toString();
         assertThat(actual).isEqualTo(expected);
+    }
+
+    @Test
+    public void testToString_lite() {
+        ContentCaptureOptions options = new ContentCaptureOptions(1234);
+        assertThat(options.toString())
+                .isEqualTo("ContentCaptureOptions [loggingLevel=1234 (lite)]");
     }
 
     @Test
@@ -179,9 +203,9 @@ public class ContentCaptureOptionsTest {
         assertThat(actual.textChangeFlushingFrequencyMs)
                 .isEqualTo(CONTENT_CAPTURE_OPTIONS.textChangeFlushingFrequencyMs);
         assertThat(actual.logHistorySize).isEqualTo(CONTENT_CAPTURE_OPTIONS.logHistorySize);
-        assertThat(actual.disableFlushForViewTreeAppearing)
-                .isEqualTo(CONTENT_CAPTURE_OPTIONS.disableFlushForViewTreeAppearing);
         assertThat(actual.enableReceiver).isEqualTo(CONTENT_CAPTURE_OPTIONS.enableReceiver);
+        assertThat(actual.contentCaptureVersion).isEqualTo(
+                CONTENT_CAPTURE_OPTIONS.contentCaptureVersion);
         assertThat(actual.contentProtectionOptions).isNotNull();
         assertThat(actual.contentProtectionOptions.enableReceiver)
                 .isEqualTo(CONTENT_CAPTURE_OPTIONS.contentProtectionOptions.enableReceiver);
@@ -198,6 +222,203 @@ public class ContentCaptureOptionsTest {
                         CONTENT_CAPTURE_OPTIONS.contentProtectionOptions.optionalGroupsThreshold);
         assertThat(actual.whitelistedComponents)
                 .containsExactlyElementsIn(CONTENT_CAPTURE_OPTIONS.whitelistedComponents);
+        assertThat(actual.componentNameVersionMapping)
+                .isEqualTo(CONTENT_CAPTURE_OPTIONS.componentNameVersionMapping);
+    }
+
+    @Test
+    public void testDefaultConstructor_versionsAreSetToDefault() {
+        ContentCaptureOptions options = new ContentCaptureOptions(toSet(COMPONENT1));
+        assertThat(options.contentCaptureVersion).isEqualTo(
+                ContentCaptureSession.VERSION_1);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void testGetContentCaptureVersion_componentSpecific_flagDisabled() {
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                /* loggingLevel= */ 1000,
+                /* maxBufferSize= */ 1001,
+                /* idleFlushingFrequencyMs= */ 1002,
+                /* textChangeFlushingFrequencyMs= */ 1003,
+                /* logHistorySize= */ 1004,
+                /* enableReceiver= */ false,
+                ContentCaptureSession.VERSION_1,
+                new ContentCaptureOptions.ContentProtectionOptions(),
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ toMap(
+                        COMPONENT1, ContentCaptureSession.VERSION_2,
+                        COMPONENT2, ContentCaptureSession.VERSION_1));
+
+        assertThat(options.getContentCaptureVersion(CONTEXT_COMPONENT))
+                .isEqualTo(ContentCaptureSession.VERSION_1);
+        assertThat(options.getContentCaptureVersion(COMPONENT1))
+                .isEqualTo(ContentCaptureSession.VERSION_1);
+        assertThat(options.getContentCaptureVersion(COMPONENT2))
+                .isEqualTo(ContentCaptureSession.VERSION_1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void testGetContentCaptureVersion_fallbackToDefault_flagEnabled() {
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                /* loggingLevel= */ 1000,
+                /* maxBufferSize= */ 1001,
+                /* idleFlushingFrequencyMs= */ 1002,
+                /* textChangeFlushingFrequencyMs= */ 1003,
+                /* logHistorySize= */ 1004,
+                /* enableReceiver= */ false,
+                ContentCaptureSession.VERSION_2,
+                new ContentCaptureOptions.ContentProtectionOptions(),
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ new ArrayMap<>());
+
+        assertThat(options.getContentCaptureVersion(CONTEXT_COMPONENT))
+                .isEqualTo(ContentCaptureSession.VERSION_2);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void testGetContentCaptureVersion_fallbackToDefault_flagDisabled() {
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                /* loggingLevel= */ 1000,
+                /* maxBufferSize= */ 1001,
+                /* idleFlushingFrequencyMs= */ 1002,
+                /* textChangeFlushingFrequencyMs= */ 1003,
+                /* logHistorySize= */ 1004,
+                /* enableReceiver= */ false,
+                ContentCaptureSession.VERSION_2,
+                new ContentCaptureOptions.ContentProtectionOptions(),
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ new ArrayMap<>());
+
+        assertThat(options.getContentCaptureVersion(CONTEXT_COMPONENT))
+                .isEqualTo(ContentCaptureSession.VERSION_1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void testGetContentCaptureVersion_componentSpecific_flagEnabled() {
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                /* loggingLevel= */ 1000,
+                /* maxBufferSize= */ 1001,
+                /* idleFlushingFrequencyMs= */ 1002,
+                /* textChangeFlushingFrequencyMs= */ 1003,
+                /* logHistorySize= */ 1004,
+                /* enableReceiver= */ false,
+                ContentCaptureSession.VERSION_1,
+                new ContentCaptureOptions.ContentProtectionOptions(),
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ toMap(
+                        COMPONENT1, ContentCaptureSession.VERSION_2,
+                        COMPONENT2, ContentCaptureSession.VERSION_1));
+
+        assertThat(options.getContentCaptureVersion(CONTEXT_COMPONENT))
+                .isEqualTo(ContentCaptureSession.VERSION_1);
+        assertThat(options.getContentCaptureVersion(COMPONENT1))
+                .isEqualTo(ContentCaptureSession.VERSION_2);
+        assertThat(options.getContentCaptureVersion(COMPONENT2))
+                .isEqualTo(ContentCaptureSession.VERSION_1);
+    }
+
+    @Test
+    public void testGetContentCaptureVersion_componentV1PackageV2() {
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                /* loggingLevel= */ 1000,
+                /* maxBufferSize= */ 1001,
+                /* idleFlushingFrequencyMs= */ 1002,
+                /* textChangeFlushingFrequencyMs= */ 1003,
+                /* logHistorySize= */ 1004,
+                /* enableReceiver= */ false,
+                ContentCaptureSession.VERSION_2,
+                new ContentCaptureOptions.ContentProtectionOptions(),
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ toMap(COMPONENT1,
+                        ContentCaptureSession.VERSION_1));
+
+        // Component is in V1 list, should return V1 regardless of package version
+        assertThat(options.getContentCaptureVersion(COMPONENT1))
+                .isEqualTo(ContentCaptureSession.VERSION_1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void testGetContentCaptureVersion_componentV2PackageV1_flagEnabled() {
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                /* loggingLevel= */ 1000,
+                /* maxBufferSize= */ 1001,
+                /* idleFlushingFrequencyMs= */ 1002,
+                /* textChangeFlushingFrequencyMs= */ 1003,
+                /* logHistorySize= */ 1004,
+                /* enableReceiver= */ false,
+                ContentCaptureSession.VERSION_1,
+                new ContentCaptureOptions.ContentProtectionOptions(),
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ toMap(COMPONENT1,
+                        ContentCaptureSession.VERSION_2));
+
+        assertThat(options.getContentCaptureVersion(COMPONENT1))
+                .isEqualTo(ContentCaptureSession.VERSION_2);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void testGetContentCaptureVersion_componentV2PackageV1_flagDisabled() {
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                /* loggingLevel= */ 1000,
+                /* maxBufferSize= */ 1001,
+                /* idleFlushingFrequencyMs= */ 1002,
+                /* textChangeFlushingFrequencyMs= */ 1003,
+                /* logHistorySize= */ 1004,
+                /* enableReceiver= */ false,
+                ContentCaptureSession.VERSION_1,
+                new ContentCaptureOptions.ContentProtectionOptions(),
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ toMap(COMPONENT1,
+                        ContentCaptureSession.VERSION_2));
+
+        assertThat(options.getContentCaptureVersion(COMPONENT1))
+                .isEqualTo(ContentCaptureSession.VERSION_1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void testGetContentCaptureVersion_componentInBothLists_v2TakesPrecedence() {
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                /* loggingLevel= */ 1000,
+                /* maxBufferSize= */ 1001,
+                /* idleFlushingFrequencyMs= */ 1002,
+                /* textChangeFlushingFrequencyMs= */ 1003,
+                /* logHistorySize= */ 1004,
+                /* enableReceiver= */ false,
+                ContentCaptureSession.VERSION_1,
+                new ContentCaptureOptions.ContentProtectionOptions(),
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ toMap(COMPONENT1,
+                        ContentCaptureSession.VERSION_2));
+
+        assertThat(options.getContentCaptureVersion(COMPONENT1))
+                .isEqualTo(ContentCaptureSession.VERSION_2);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CCAPI_NEXT_ENABLED)
+    public void testGetContentCaptureVersion_componentInBothLists_v2TakesPrecedence_flagDisabled() {
+        ContentCaptureOptions options = new ContentCaptureOptions(
+                /* loggingLevel= */ 1000,
+                /* maxBufferSize= */ 1001,
+                /* idleFlushingFrequencyMs= */ 1002,
+                /* textChangeFlushingFrequencyMs= */ 1003,
+                /* logHistorySize= */ 1004,
+                /* enableReceiver= */ false,
+                ContentCaptureSession.VERSION_1,
+                new ContentCaptureOptions.ContentProtectionOptions(),
+                /* whitelistedComponents= */ null,
+                /* componentNameVersionMapping= */ toMap(COMPONENT1,
+                        ContentCaptureSession.VERSION_2));
+
+        assertThat(options.getContentCaptureVersion(COMPONENT1))
+                .isEqualTo(ContentCaptureSession.VERSION_1);
     }
 
     @NonNull
@@ -209,5 +430,19 @@ public class ContentCaptureOptionsTest {
             }
         }
         return set;
+    }
+
+    @NonNull
+    private static ArrayMap<ComponentName, Integer> toMap(
+            @Nullable ComponentName c1, int v1, @Nullable ComponentName c2, int v2) {
+        ArrayMap<ComponentName, Integer> map = new ArrayMap<>();
+        if (c1 != null) map.put(c1, v1);
+        if (c2 != null) map.put(c2, v2);
+        return map;
+    }
+
+    @NonNull
+    private static ArrayMap<ComponentName, Integer> toMap(@Nullable ComponentName c1, int v1) {
+        return toMap(c1, v1, null, 0);
     }
 }

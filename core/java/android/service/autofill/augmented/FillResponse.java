@@ -15,6 +15,7 @@
  */
 package android.service.autofill.augmented;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -28,8 +29,6 @@ import java.util.List;
 
 /**
  * Response to a {@link FillRequest}.
- *
- * @hide
  */
 @SystemApi
 @DataClass(
@@ -69,7 +68,7 @@ public final class FillResponse {
     }
 
 
-    /** @hide */
+    @Hide
     abstract static class BaseBuilder {
         abstract FillResponse.Builder addInlineSuggestion(@NonNull Dataset value);
     }
@@ -103,9 +102,8 @@ public final class FillResponse {
 
     /**
      * The {@link FillWindow} used to display the Autofill UI.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable FillWindow getFillWindow() {
         return mFillWindow;
@@ -114,9 +112,8 @@ public final class FillResponse {
     /**
      * The {@link Dataset}s representing the inline suggestions data. Defaults to null if no
      * inline suggestions are available from the service.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable List<Dataset> getInlineSuggestions() {
         return mInlineSuggestions;
@@ -126,9 +123,8 @@ public final class FillResponse {
      * The client state that {@link AugmentedAutofillService} implementation can put anything in to
      * identify the request and the response when calling
      * {@link AugmentedAutofillService#getFillEventHistory()}.
-     *
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public @Nullable Bundle getClientState() {
         return mClientState;

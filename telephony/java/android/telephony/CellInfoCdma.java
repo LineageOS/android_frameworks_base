@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
@@ -38,7 +39,7 @@ public final class CellInfoCdma extends CellInfo implements Parcelable {
     private CellIdentityCdma mCellIdentityCdma;
     private CellSignalStrengthCdma mCellSignalStrengthCdma;
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public CellInfoCdma() {
         super();
@@ -46,7 +47,7 @@ public final class CellInfoCdma extends CellInfo implements Parcelable {
         mCellSignalStrengthCdma = new CellSignalStrengthCdma();
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.P, trackingBug = 115609023)
     public CellInfoCdma(CellInfoCdma ci) {
         super(ci);
@@ -54,7 +55,7 @@ public final class CellInfoCdma extends CellInfo implements Parcelable {
         this.mCellSignalStrengthCdma = ci.mCellSignalStrengthCdma.copy();
     }
 
-    /** @hide */
+    @Hide
     public CellInfoCdma(int connectionStatus, boolean registered, long timeStamp,
             CellIdentityCdma cellIdentityCdma, CellSignalStrengthCdma cellSignalStrengthCdma) {
         super(connectionStatus, registered, timeStamp);
@@ -72,7 +73,7 @@ public final class CellInfoCdma extends CellInfo implements Parcelable {
         return mCellIdentityCdma;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public void setCellIdentity(CellIdentityCdma cid) {
         mCellIdentityCdma = cid;
@@ -88,7 +89,7 @@ public final class CellInfoCdma extends CellInfo implements Parcelable {
         return mCellSignalStrengthCdma;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public CellInfo sanitizeLocationInfo() {
         CellInfoCdma result = new CellInfoCdma(this);
@@ -96,7 +97,7 @@ public final class CellInfoCdma extends CellInfo implements Parcelable {
         return result;
     }
 
-    /** @hide */
+    @Hide
     public void setCellSignalStrength(CellSignalStrengthCdma css) {
         mCellSignalStrengthCdma = css;
     }
@@ -183,7 +184,7 @@ public final class CellInfoCdma extends CellInfo implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     protected static CellInfoCdma createFromParcelBody(Parcel in) {
         return new CellInfoCdma(in);
     }

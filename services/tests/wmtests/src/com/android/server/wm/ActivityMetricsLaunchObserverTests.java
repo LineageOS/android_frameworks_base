@@ -16,6 +16,7 @@
 
 package com.android.server.wm;
 
+import static android.app.ActivityManager.START_DELIVERED_TO_TOP;
 import static android.app.ActivityManager.START_SUCCESS;
 import static android.app.ActivityManager.START_TASK_TO_FRONT;
 import static android.content.ComponentName.createRelative;
@@ -34,6 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
@@ -123,7 +125,7 @@ public class ActivityMetricsLaunchObserverTests extends WindowTestsBase {
     private void verifyOnActivityLaunched(ActivityRecord activity) {
         final ArgumentCaptor<Long> idCaptor = ArgumentCaptor.forClass(Long.class);
         verifyAsync(mLaunchObserver).onActivityLaunched(idCaptor.capture(),
-                eq(activity.mActivityComponent), anyInt(), anyInt());
+                eq(activity.mActivityComponent), anyInt(), anyString(), anyInt());
         final long id = idCaptor.getValue();
         setExpectedStartedId(id, activity);
         mLastLaunchedIds.put(activity.mActivityComponent, id);
@@ -286,6 +288,17 @@ public class ActivityMetricsLaunchObserverTests extends WindowTestsBase {
     }
 
     @Test
+    public void testDrawnWhileSleeping() {
+        onActivityLaunched(mTopActivity);
+        mTopActivity.setVisibleRequested(false);
+        mDisplayContent.setIsSleeping(true);
+
+        assertNull(notifyWindowsDrawn(mTopActivity));
+        verifyAsync(mLaunchObserver).onActivityLaunchCancelled(eqLastStartedId(mTopActivity));
+        verifyNoMoreInteractions(mLaunchObserver);
+    }
+
+    @Test
     public void testOnActivityLaunchWhileSleeping() {
         notifyActivityLaunching(mTrampolineActivity.intent);
         notifyAndVerifyActivityLaunched(mTrampolineActivity);
@@ -321,6 +334,33 @@ public class ActivityMetricsLaunchObserverTests extends WindowTestsBase {
         if (error != null) {
             throw new AssertionError(error);
         }
+    }
+
+    @Test
+    public void testAbortInvisibleWhenOtherTrackedInSameTask() {
+        // Launch Activity A.
+        onActivityLaunched(mTopActivity);
+        final long idA = mExpectedStartedId;
+        // Launch Activity B in the same task but with a different launching state by a different
+        // calling uid.
+        final ActivityRecord activityB = new ActivityBuilder(mAtm)
+                .setTask(mTopActivity.getTask())
+                .setComponent(createRelative(DEFAULT_COMPONENT_PACKAGE_NAME, "ActivityB"))
+                .build();
+        mLaunchingState = mActivityMetricsLogger.notifyActivityLaunching(activityB.intent,
+                null /* caller */, mTopActivity.getUid() + 1);
+        notifyAndVerifyActivityLaunched(activityB);
+        final long idB = mExpectedStartedId;
+
+        assertWithMessage("Should have different launch IDs").that(idA).isNotEqualTo(idB);
+
+        // Activity A becomes invisible because Activity B occludes it.
+        mTopActivity.setVisibleRequested(false);
+        mActivityMetricsLogger.notifyVisibilityChanged(mTopActivity);
+
+        // Activity A's launch is cancelled because Activity B remains visible and tracked.
+        verifyAsync(mLaunchObserver).onActivityLaunchCancelled(eq(idA));
+        verify(mLaunchObserver, never()).onActivityLaunchCancelled(eq(idB));
     }
 
     @Test
@@ -553,6 +593,39 @@ public class ActivityMetricsLaunchObserverTests extends WindowTestsBase {
         notifyActivityLaunched(START_SUCCESS, activityOnNewTask);
 
         transitToDrawnAndVerifyOnLaunchFinished(activityOnNewTask);
+        assertWithMessage("Trampoline's cookie must be transferred").that(
+                mTrampolineActivity.mLaunchCookie).isNull();
+        assertWithMessage("The last launch task has the transferred cookie").that(
+                activityOnNewTask.mLaunchCookie).isEqualTo(launchCookie);
+        assertWithMessage("Trampoline's launch root task must be transferred").that(
+                mTrampolineActivity.mLaunchRootTask).isNull();
+        assertWithMessage("The last launch task has the transferred launch root task").that(
+                activityOnNewTask.mLaunchRootTask).isEqualTo(launchRootTask);
+    }
+
+    @Test
+    public void testConsecutiveLaunchVisibleTaskCancelled_hasDrawn() {
+        final ActivityRecord activityOnNewTask = new ActivityBuilder(mAtm)
+                .setCreateTask(true)
+                .build();
+        onActivityLaunched(activityOnNewTask);
+        activityOnNewTask.setVisibleRequested(true);
+        doReturn(true).when(activityOnNewTask).isReportedDrawn();
+        final IBinder launchCookie = mock(IBinder.class);
+        final WindowContainerToken launchRootTask = mock(WindowContainerToken.class);
+        mTrampolineActivity.setIsNoDisplay(true);
+        mTrampolineActivity.mLaunchCookie = launchCookie;
+        mTrampolineActivity.mLaunchRootTask = launchRootTask;
+        onActivityLaunched(mTrampolineActivity);
+        mActivityMetricsLogger.notifyActivityLaunching(activityOnNewTask.intent,
+                mTrampolineActivity /* caller */, mTrampolineActivity.getUid());
+        notifyActivityLaunched(START_DELIVERED_TO_TOP, activityOnNewTask);
+
+        verifyAsync(mLaunchObserver).onActivityLaunchCancelled(
+                eqLastStartedId(mTrampolineActivity));
+        verifyNoMoreInteractions(mLaunchObserver);
+
+        // Ensure that the trampoline's cookie still transferred.
         assertWithMessage("Trampoline's cookie must be transferred").that(
                 mTrampolineActivity.mLaunchCookie).isNull();
         assertWithMessage("The last launch task has the transferred cookie").that(

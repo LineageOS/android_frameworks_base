@@ -25,22 +25,43 @@ package {
 android_library {
     name: "PlatformComposeCore",
     manifest: "AndroidManifest.xml",
+    strict_deps: "error",
 
     srcs: [
         "src/**/*.kt",
     ],
 
     static_libs: [
+        "//frameworks/libs/systemui:mechanics",
+        "//frameworks/libs/systemui:tracinglib-platform",
         "PlatformAnimationLib",
         "PlatformMotionTestingComposeValues",
-
-        "androidx.compose.runtime_runtime",
+        "androidx.annotation_annotation",
+        "androidx.compose.animation_animation",
+        "androidx.compose.animation_animation-core",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.foundation_foundation-layout",
         "androidx.compose.material3_material3",
         "androidx.compose.material3_material3-window-size-class",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.runtime_runtime-annotation",
+        "androidx.compose.ui_ui",
+        "androidx.compose.ui_ui-geometry",
+        "androidx.compose.ui_ui-graphics",
+        "androidx.compose.ui_ui-text",
+        "androidx.compose.ui_ui-unit",
+        "androidx.compose.ui_ui-util",
+        "androidx.core_core-animation",
+        "androidx.lifecycle_lifecycle-common",
+        "androidx.lifecycle_lifecycle-runtime",
+        "androidx.lifecycle_lifecycle-runtime-compose",
+        "androidx.lifecycle_lifecycle-viewmodel",
         "androidx.savedstate_savedstate",
         "androidx.window_window",
-        "//frameworks/libs/systemui:tracinglib-platform",
-        "//frameworks/libs/systemui:mechanics",
+        "androidx.window_window-core",
+        "animationlib",
+        "com_android_systemui_flags_lib",
+        "kotlinx_coroutines",
     ],
 
     kotlincflags: [
@@ -48,4 +69,11 @@ android_library {
         "-P plugin:androidx.compose.compiler.plugins.kotlin:sourceInformation=true",
     ],
     use_resource_processor: true,
+
+    // Compose has a non-trivial cost when statically linked and at runtime,
+    // and we  expect all clients to enable full optimization to minimize this.
+    required_downstream_optimization: {
+        enabled: true,
+        optimize: true,
+    },
 }

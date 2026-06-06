@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.StringRes;
@@ -71,7 +72,7 @@ public final class TvInputInfo implements Parcelable {
     private static final boolean DEBUG = false;
     private static final String TAG = "TvInputInfo";
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef({TYPE_TUNER, TYPE_OTHER, TYPE_COMPOSITE, TYPE_SVIDEO, TYPE_SCART, TYPE_COMPONENT,
             TYPE_VGA, TYPE_DVI, TYPE_HDMI, TYPE_DISPLAY_PORT})
@@ -167,7 +168,6 @@ public final class TvInputInfo implements Parcelable {
      * @param iconUri The {@link android.net.Uri} to load the icon image. See
      *            {@link android.content.ContentResolver#openInputStream}. If it is {@code null},
      *            the application icon of {@code service} will be loaded.
-     * @hide
      * @deprecated Use {@link Builder} instead.
      */
     @Deprecated
@@ -195,7 +195,6 @@ public final class TvInputInfo implements Parcelable {
      *            {@code service} label will be loaded.
      * @param icon The {@link android.graphics.drawable.Icon} to load the icon image. If it is
      *            {@code null}, the application icon of {@code service} will be loaded.
-     * @hide
      * @deprecated Use {@link Builder} instead.
      */
     @Deprecated
@@ -222,7 +221,6 @@ public final class TvInputInfo implements Parcelable {
      * @param iconUri The {@link android.net.Uri} to load the icon image. See
      *            {@link android.content.ContentResolver#openInputStream}. If it is {@code null},
      *            the application icon of {@code service} will be loaded.
-     * @hide
      * @deprecated Use {@link Builder} instead.
      */
     @Deprecated
@@ -248,7 +246,6 @@ public final class TvInputInfo implements Parcelable {
      *            {@code service} label will be loaded.
      * @param icon The {@link android.graphics.drawable.Icon} to load the icon image. If it is
      *            {@code null}, the application icon of {@code service} will be loaded.
-     * @hide
      * @deprecated Use {@link Builder} instead.
      */
     @Deprecated
@@ -327,8 +324,8 @@ public final class TvInputInfo implements Parcelable {
 
     /**
      * Returns the component of the service that implements this TV input.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public ComponentName getComponent() {
         return new ComponentName(mService.serviceInfo.packageName, mService.serviceInfo.name);
@@ -404,7 +401,6 @@ public final class TvInputInfo implements Parcelable {
 
     /**
      * Returns the HDMI device information of this TV input.
-     * @hide
      */
     @SystemApi
     public HdmiDeviceInfo getHdmiDeviceInfo() {
@@ -427,7 +423,6 @@ public final class TvInputInfo implements Parcelable {
     /**
      * Returns {@code true} if this TV input represents a hardware device. (e.g. built-in tuner,
      * HDMI1) {@code false} otherwise.
-     * @hide
      */
     @SystemApi
     public boolean isHardwareInput() {
@@ -438,7 +433,6 @@ public final class TvInputInfo implements Parcelable {
      * Returns {@code true}, if a CEC device for this TV input is connected to an HDMI switch, i.e.,
      * the device isn't directly connected to a HDMI port.
      * TODO(b/110094868): add @Deprecated for Q
-     * @hide
      */
     @SystemApi
     public boolean isConnectedToHdmiSwitch() {
@@ -448,8 +442,8 @@ public final class TvInputInfo implements Parcelable {
     /**
      * Returns the relative position of this HDMI input.
      * TODO(b/110094868): unhide for Q
-     * @hide
      */
+    @Hide
     @HdmiAddressRelativePosition
     public int getHdmiConnectionRelativePosition() {
         return mHdmiConnectionRelativePosition;
@@ -528,7 +522,6 @@ public final class TvInputInfo implements Parcelable {
      *              {@link TvInputManager#INPUT_STATE_DISCONNECTED}.
      * @return a Drawable containing the TV input's icon for the given state or {@code null} if such
      *         an icon is not defined.
-     * @hide
      */
     @SystemApi
     public Drawable loadIcon(@NonNull Context context, int state) {
@@ -740,8 +733,8 @@ public final class TvInputInfo implements Parcelable {
          *
          * @param resolveInfo The ResolveInfo returned from the package manager about this TV input
          *            service.
-         * @hide
          */
+        @Hide
         public Builder(Context context, ResolveInfo resolveInfo) {
             if (context == null) {
                 throw new IllegalArgumentException("context cannot be null");
@@ -758,7 +751,6 @@ public final class TvInputInfo implements Parcelable {
          *
          * @param icon The icon that represents this TV input.
          * @return This Builder object to allow for chaining of calls to builder methods.
-         * @hide
          */
         @SystemApi
         public Builder setIcon(Icon icon) {
@@ -775,7 +767,6 @@ public final class TvInputInfo implements Parcelable {
          *              {@link TvInputManager#INPUT_STATE_CONNECTED_STANDBY} and
          *              {@link TvInputManager#INPUT_STATE_DISCONNECTED}.
          * @return This Builder object to allow for chaining of calls to builder methods.
-         * @hide
          */
         @SystemApi
         public Builder setIcon(Icon icon, int state) {
@@ -796,7 +787,6 @@ public final class TvInputInfo implements Parcelable {
          *
          * @param label The text to be used as label.
          * @return This Builder object to allow for chaining of calls to builder methods.
-         * @hide
          */
         @SystemApi
         public Builder setLabel(CharSequence label) {
@@ -812,7 +802,6 @@ public final class TvInputInfo implements Parcelable {
          *
          * @param resId The resource ID of the text to use.
          * @return This Builder object to allow for chaining of calls to builder methods.
-         * @hide
          */
         @SystemApi
         public Builder setLabel(@StringRes int resId) {
@@ -828,7 +817,6 @@ public final class TvInputInfo implements Parcelable {
          *
          * @param hdmiDeviceInfo The HdmiDeviceInfo for a HDMI CEC logical device.
          * @return This Builder object to allow for chaining of calls to builder methods.
-         * @hide
          */
         @SystemApi
         public Builder setHdmiDeviceInfo(HdmiDeviceInfo hdmiDeviceInfo) {
@@ -845,7 +833,6 @@ public final class TvInputInfo implements Parcelable {
          *
          * @param parentId The parent ID.
          * @return This Builder object to allow for chaining of calls to builder methods.
-         * @hide
          */
         @SystemApi
         public Builder setParentId(String parentId) {
@@ -858,7 +845,6 @@ public final class TvInputInfo implements Parcelable {
          *
          * @param tvInputHardwareInfo
          * @return This Builder object to allow for chaining of calls to builder methods.
-         * @hide
          */
         @SystemApi
         public Builder setTvInputHardwareInfo(TvInputHardwareInfo tvInputHardwareInfo) {
@@ -1045,8 +1031,6 @@ public final class TvInputInfo implements Parcelable {
 
     /**
      * Utility class for putting and getting settings for TV input.
-     *
-     * @hide
      */
     @SystemApi
     public static final class TvInputSettings {
@@ -1068,7 +1052,6 @@ public final class TvInputInfo implements Parcelable {
          *
          * @param context The application context
          * @param userId The user ID for the stored hidden input set
-         * @hide
          */
         @SystemApi
         public static Set<String> getHiddenTvInputIds(Context context, int userId) {
@@ -1090,7 +1073,6 @@ public final class TvInputInfo implements Parcelable {
          *
          * @param context The application context
          * @param userId The user ID for the stored hidden input map
-         * @hide
          */
         @SystemApi
         public static Map<String, String> getCustomLabels(Context context, int userId) {
@@ -1115,7 +1097,6 @@ public final class TvInputInfo implements Parcelable {
          * @param context The application context
          * @param hiddenInputIds A set including all the hidden TV input IDs
          * @param userId The user ID for the stored hidden input set
-         * @hide
          */
         @SystemApi
         public static void putHiddenTvInputs(Context context, Set<String> hiddenInputIds,
@@ -1151,7 +1132,6 @@ public final class TvInputInfo implements Parcelable {
          * @param context The application context.
          * @param customLabels A map of TV input ID/custom label pairs
          * @param userId The user ID for the stored hidden input map
-         * @hide
          */
         @SystemApi
         public static void putCustomLabels(Context context,

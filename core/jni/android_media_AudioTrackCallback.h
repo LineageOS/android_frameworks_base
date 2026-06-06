@@ -18,6 +18,7 @@
 #define ANDROID_MEDIA_AUDIO_TRACK_CALLBACK_H
 
 #include <android/media/BnAudioTrackCallback.h>
+#include <nativehelper/JNIHelp.h>
 
 namespace android {
 

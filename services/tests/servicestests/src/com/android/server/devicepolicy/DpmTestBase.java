@@ -42,6 +42,7 @@ import androidx.test.InstrumentationRegistry;
 import org.junit.Before;
 
 import java.io.InputStream;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -53,8 +54,15 @@ public abstract class DpmTestBase {
 
     public static final String TAG = "DpmTest";
 
+    protected static final List<String> OWNER_SETUP_PERMISSIONS = Arrays.asList(
+            android.Manifest.permission.MANAGE_DEVICE_ADMINS,
+            android.Manifest.permission.MANAGE_PROFILE_AND_DEVICE_OWNERS,
+            android.Manifest.permission.MANAGE_USERS,
+            android.Manifest.permission.INTERACT_ACROSS_USERS_FULL);
+
     protected final Context mRealTestContext = InstrumentationRegistry.getTargetContext();
     protected DpmMockContext mMockContext;
+    protected DevicePolicyManager dpm;
     private MockSystemServices mServices;
 
     // Attributes below are public so they don't need to be prefixed with m
@@ -112,7 +120,7 @@ public abstract class DpmTestBase {
     }
 
     /**
-     * Simulate an RPC from {@param caller} to the service context ({@link #mMockContext}).
+     * Simulate an RPC from {@code caller} to the service context ({@link #mMockContext}).
      *
      * The caller sees its own context. The server also sees its own separate context, with the
      * appropriate calling UID and calling permissions fields already set up.
@@ -282,5 +290,31 @@ public abstract class DpmTestBase {
 
     protected InputStream getRawStream(@RawRes int id) {
         return mRealTestContext.getResources().openRawResource(id);
+    }
+
+    protected void setupDeviceOwner(DevicePolicyManager dpm) throws Exception {
+        mMockContext.callerPermissions.addAll(OWNER_SETUP_PERMISSIONS);
+        try {
+            setUpPackageManagerForAdmin(admin1, DpmMockContext.CALLER_SYSTEM_USER_UID);
+            dpm.setActiveAdmin(admin1, false);
+            assertThat(dpm.setDeviceOwner(admin1, UserHandle.USER_SYSTEM)).isTrue();
+        } finally {
+            mMockContext.callerPermissions.removeAll(OWNER_SETUP_PERMISSIONS);
+        }
+    }
+
+    protected void setupDeviceOwner() throws Exception {
+        setupDeviceOwner(dpm);
+    }
+
+    protected void setupProfileOwner(DevicePolicyManager dpm) throws Exception {
+        mMockContext.callerPermissions.addAll(OWNER_SETUP_PERMISSIONS);
+        try {
+            setUpPackageManagerForAdmin(admin1, DpmMockContext.CALLER_UID);
+            dpm.setActiveAdmin(admin1, false);
+            assertThat(dpm.setProfileOwner(admin1, DpmMockContext.CALLER_USER_HANDLE)).isTrue();
+        } finally {
+            mMockContext.callerPermissions.removeAll(OWNER_SETUP_PERMISSIONS);
+        }
     }
 }

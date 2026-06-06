@@ -15,6 +15,7 @@
  */
 package android.provider;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.util.Base64;
 
@@ -108,7 +109,7 @@ public final class FontRequest {
         return mCertificates;
     }
 
-    /** @hide */
+    @Hide
     public String getIdentifier() {
         return mIdentifier;
     }

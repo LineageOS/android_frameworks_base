@@ -16,16 +16,20 @@
 
 package android.os;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
+import android.ravenwood.annotation.RavenwoodKeep;
+import android.ravenwood.annotation.RavenwoodKeepPartialClass;
+import android.ravenwood.annotation.RavenwoodRedirect;
+import android.ravenwood.annotation.RavenwoodRedirectionClass;
 import android.util.ArrayMap;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.os.BinderInternal;
-import com.android.internal.util.Preconditions;
 import com.android.internal.util.StatLogger;
 
 import java.util.Map;
@@ -35,11 +39,10 @@ import java.util.Map;
  * declared statically on an Android device (SELinux access_vector service_manager, w/ service
  * names in service_contexts files), and they do not follow the activity lifecycle. When
  * building applications, android.app.Service should be preferred.
- *
- * @hide
- **/
+ */
 @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
-@android.ravenwood.annotation.RavenwoodKeepPartialClass
+@RavenwoodKeepPartialClass
+@RavenwoodRedirectionClass("ServiceManager_ravenwood")
 public final class ServiceManager {
     private static final String TAG = "ServiceManager";
     private static final Object sLock = new Object();
@@ -54,11 +57,6 @@ public final class ServiceManager {
     // start to avoid any overhead from locking
     @UnsupportedAppUsage
     private static Map<String, IBinder> sCache = new ArrayMap<String, IBinder>();
-
-    @GuardedBy("ServiceManager.class")
-    // NOTE: this cache is designed to support mutation by tests, so we require
-    // a lock to be held for all accesses
-    private static Map<String, IBinder> sCache$ravenwood;
 
     /**
      * We do the "slow log" at most once every this interval.
@@ -117,32 +115,15 @@ public final class ServiceManager {
         int COUNT = GET_SERVICE + 1;
     }
 
-    /** @hide */
+    @Hide
     public static final StatLogger sStatLogger = new StatLogger(new String[] {
             "getService()",
     });
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
-    @android.ravenwood.annotation.RavenwoodKeep
+    @RavenwoodKeep
     public ServiceManager() {
-    }
-
-    /** @hide */
-    @android.ravenwood.annotation.RavenwoodKeep
-    public static void init$ravenwood() {
-        synchronized (ServiceManager.class) {
-            sCache$ravenwood = new ArrayMap<>();
-        }
-    }
-
-    /** @hide */
-    @android.ravenwood.annotation.RavenwoodKeep
-    public static void reset$ravenwood() {
-        synchronized (ServiceManager.class) {
-            sCache$ravenwood.clear();
-            sCache$ravenwood = null;
-        }
     }
 
     @UnsupportedAppUsage
@@ -162,10 +143,10 @@ public final class ServiceManager {
      *
      * @param name the name of the service to get
      * @return a reference to the service, or <code>null</code> if the service doesn't exist
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
-    @android.ravenwood.annotation.RavenwoodReplace
+    @RavenwoodRedirect
     public static IBinder getService(String name) {
         try {
             IBinder service = sCache.get(name);
@@ -180,21 +161,12 @@ public final class ServiceManager {
         return null;
     }
 
-    /** @hide */
-    public static IBinder getService$ravenwood(String name) {
-        synchronized (ServiceManager.class) {
-            // Ravenwood is a single-process environment, so it only needs to store locally
-            return Preconditions.requireNonNullViaRavenwoodRule(sCache$ravenwood).get(name);
-        }
-    }
-
     /**
      * Returns a reference to a service with the given name, or throws
      * {@link ServiceNotFoundException} if none is found.
-     *
-     * @hide
      */
-    @android.ravenwood.annotation.RavenwoodKeep
+    @Hide
+    @RavenwoodKeep
     public static IBinder getServiceOrThrow(String name) throws ServiceNotFoundException {
         final IBinder binder = getService(name);
         if (binder != null) {
@@ -210,10 +182,10 @@ public final class ServiceManager {
      *
      * @param name the name of the new service
      * @param service the service object
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
-    @android.ravenwood.annotation.RavenwoodKeep
+    @RavenwoodKeep
     public static void addService(String name, IBinder service) {
         addService(name, service, false, IServiceManager.DUMP_FLAG_PRIORITY_DEFAULT);
     }
@@ -226,10 +198,10 @@ public final class ServiceManager {
      * @param service the service object
      * @param allowIsolated set to true to allow isolated sandboxed processes
      * to access this service
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
-    @android.ravenwood.annotation.RavenwoodKeep
+    @RavenwoodKeep
     public static void addService(String name, IBinder service, boolean allowIsolated) {
         addService(name, service, allowIsolated, IServiceManager.DUMP_FLAG_PRIORITY_DEFAULT);
     }
@@ -243,10 +215,10 @@ public final class ServiceManager {
      * @param allowIsolated set to true to allow isolated sandboxed processes
      * @param dumpPriority supported dump priority levels as a bitmask
      * to access this service
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
-    @android.ravenwood.annotation.RavenwoodReplace
+    @RavenwoodRedirect
     public static void addService(String name, IBinder service, boolean allowIsolated,
             int dumpPriority) {
         try {
@@ -256,20 +228,11 @@ public final class ServiceManager {
         }
     }
 
-    /** @hide */
-    public static void addService$ravenwood(String name, IBinder service, boolean allowIsolated,
-            int dumpPriority) {
-        synchronized (ServiceManager.class) {
-            // Ravenwood is a single-process environment, so it only needs to store locally
-            Preconditions.requireNonNullViaRavenwoodRule(sCache$ravenwood).put(name, service);
-        }
-    }
-
     /**
      * Retrieve an existing service called @a name from the
      * service manager.  Non-blocking.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static IBinder checkService(String name) {
         try {
@@ -307,8 +270,6 @@ public final class ServiceManager {
      * For instance, if 'android.foo.IFoo/foo' is declared (e.g. in VINTF
      * manifest), and 'android.foo.IFoo' is passed here, then ["foo"] would be
      * returned.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @NonNull
@@ -328,8 +289,8 @@ public final class ServiceManager {
      * will wait for it to be ready.
      *
      * @return {@code null} only if there are permission problems or fatal errors.
-     * @hide
      */
+    @Hide
     public static IBinder waitForService(@NonNull String name) {
         return Binder.allowBlocking(waitForServiceNative(name));
     }
@@ -346,7 +307,6 @@ public final class ServiceManager {
      * isDeclared() for the service.
      * @return {@code null} if the service is not declared in the manifest, or if there
      * are fatal errors.
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @Nullable public static IBinder waitForDeclaredService(@NonNull String name) {
@@ -357,8 +317,8 @@ public final class ServiceManager {
      * Register callback for service registration notifications.
      *
      * @throws RemoteException for underlying error.
-     * @hide
      */
+    @Hide
     public static void registerForNotifications(
             @NonNull String name, @NonNull IServiceCallback callback) throws RemoteException {
         getIServiceManager().registerForNotifications(name, callback);
@@ -368,8 +328,8 @@ public final class ServiceManager {
      * Return a list of all currently running services.
      * @return an array of all currently running services, or <code>null</code> in
      * case of an exception
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public static String[] listServices() {
         try {
@@ -383,8 +343,8 @@ public final class ServiceManager {
     /**
      * Get service debug info.
      * @return an array of information for each service (like listServices, but with PIDs)
-     * @hide
      */
+    @Hide
     public static ServiceDebugInfo[] getServiceDebugInfo() {
         try {
             return getIServiceManager().getServiceDebugInfo();
@@ -400,8 +360,8 @@ public final class ServiceManager {
      * at that time, so no locking is done.
      *
      * @param cache the cache of service references
-     * @hide
      */
+    @Hide
     public static void initServiceCache(Map<String, IBinder> cache) {
         if (sCache.size() != 0) {
             throw new IllegalStateException("setServiceCache may only be called once");
@@ -413,9 +373,8 @@ public final class ServiceManager {
      * Exception thrown when no service published for given name. This might be
      * thrown early during boot before certain services have published
      * themselves.
-     *
-     * @hide
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodKeepWholeClass
     public static class ServiceNotFoundException extends Exception {
         public ServiceNotFoundException(String name) {

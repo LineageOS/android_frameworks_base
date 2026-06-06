@@ -16,7 +16,6 @@
 
 package com.android.systemui.statusbar.systemstatusicons.ethernet.ui.viewmodel
 
-import android.content.testableContext
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.settingslib.AccessibilityContentDescriptions
@@ -24,9 +23,7 @@ import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.kosmos.runTest
-import com.android.systemui.kosmos.testScope
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
-import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.shared.data.repository.FakeConnectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
@@ -45,10 +42,7 @@ class EthernetIconViewModelTest : SysuiTestCase() {
         kosmos.connectivityRepository.fake
     }
 
-    private val underTest =
-        kosmos.ethernetIconViewModelFactory.create(kosmos.testableContext).apply {
-            activateIn(kosmos.testScope)
-        }
+    private val underTest = kosmos.ethernetIconViewModel
 
     @Test
     fun icon_default_validated() =

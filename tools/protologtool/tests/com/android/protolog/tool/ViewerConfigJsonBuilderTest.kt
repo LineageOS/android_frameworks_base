@@ -49,34 +49,80 @@ class ViewerConfigJsonBuilderTest {
     @Test
     fun processClass() {
         val logCallRegistry = ProtoLogTool.LogCallRegistry()
-        logCallRegistry.addLogCalls(listOf(
-                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1, PATH, 123),
-                LogCall(TEST2.messageString, LogLevel.DEBUG, GROUP2, PATH, 456),
-                LogCall(TEST3.messageString, LogLevel.ERROR, GROUP3, PATH, 789)))
+        val groupsMap = GROUPS.associateBy { it.name }
+        logCallRegistry.addLogCalls(
+            listOf(
+                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 123),
+                LogCall(TEST2.messageString, LogLevel.DEBUG, GROUP2.name, PATH, 456),
+                LogCall(TEST3.messageString, LogLevel.ERROR, GROUP3.name, PATH, 789),
+            ),
+            groupsMap,
+        )
 
-        val parsedConfig = parseConfig(
-            configBuilder.build(GROUPS, logCallRegistry.getStatements()).toString(Charsets.UTF_8))
+        val parsedConfig =
+            parseConfig(
+                configBuilder
+                    .build(GROUPS, logCallRegistry.getStatements())
+                    .toString(Charsets.UTF_8)
+            )
         assertEquals(3, parsedConfig.size)
-        assertEquals(TEST1, parsedConfig[CodeUtils.hash(PATH,
-	           TEST1.messageString, LogLevel.INFO, GROUP1)])
-        assertEquals(TEST2, parsedConfig[CodeUtils.hash(PATH, TEST2.messageString,
-	           LogLevel.DEBUG, GROUP2)])
-        assertEquals(TEST3, parsedConfig[CodeUtils.hash(PATH, TEST3.messageString,
-	           LogLevel.ERROR, GROUP3)])
+        assertEquals(
+            TEST1,
+            parsedConfig[
+                ProtoLogTool.LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 123)
+                    .hash],
+        )
+        assertEquals(
+            TEST2,
+            parsedConfig[
+                ProtoLogTool.LogCall(TEST2.messageString, LogLevel.DEBUG, GROUP2.name, PATH, 456)
+                    .hash],
+        )
+        assertEquals(
+            TEST3,
+            parsedConfig[
+                ProtoLogTool.LogCall(TEST3.messageString, LogLevel.ERROR, GROUP3.name, PATH, 789)
+                    .hash],
+        )
     }
 
     @Test
     fun processClass_nonUnique() {
         val logCallRegistry = ProtoLogTool.LogCallRegistry()
-        logCallRegistry.addLogCalls(listOf(
-                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1, PATH, 123),
-                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1, PATH, 456),
-                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1, PATH, 789)))
+        val groupsMap = GROUPS.associateBy { it.name }
+        logCallRegistry.addLogCalls(
+            listOf(
+                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 123),
+                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 456),
+                LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 789),
+            ),
+            groupsMap,
+        )
 
-        val parsedConfig = parseConfig(
-            configBuilder.build(GROUPS, logCallRegistry.getStatements()).toString(Charsets.UTF_8))
-        assertEquals(1, parsedConfig.size)
-        assertEquals(TEST1, parsedConfig[CodeUtils.hash(PATH, TEST1.messageString,
-            LogLevel.INFO, GROUP1)])
+        val parsedConfig =
+            parseConfig(
+                configBuilder
+                    .build(GROUPS, logCallRegistry.getStatements())
+                    .toString(Charsets.UTF_8)
+            )
+        assertEquals(3, parsedConfig.size)
+        assertEquals(
+            TEST1,
+            parsedConfig[
+                ProtoLogTool.LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 123)
+                    .hash],
+        )
+        assertEquals(
+            TEST1,
+            parsedConfig[
+                ProtoLogTool.LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 456)
+                    .hash],
+        )
+        assertEquals(
+            TEST1,
+            parsedConfig[
+                ProtoLogTool.LogCall(TEST1.messageString, LogLevel.INFO, GROUP1.name, PATH, 789)
+                    .hash],
+        )
     }
 }

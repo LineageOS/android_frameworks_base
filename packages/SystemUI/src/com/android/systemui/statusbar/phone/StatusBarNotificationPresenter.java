@@ -18,19 +18,15 @@ import static com.android.systemui.statusbar.notification.interruption.VisualInt
 import static com.android.systemui.statusbar.notification.interruption.VisualInterruptionType.PEEK;
 import static com.android.systemui.statusbar.notification.interruption.VisualInterruptionType.PULSE;
 import static com.android.systemui.statusbar.phone.CentralSurfaces.CLOSE_PANEL_WHEN_EMPTIED;
-import static com.android.systemui.statusbar.phone.CentralSurfaces.DEBUG;
 
 import android.app.KeyguardManager;
 import android.content.Context;
 import android.os.PowerManager;
 import android.os.RemoteException;
 import android.os.ServiceManager;
-import android.service.notification.StatusBarNotification;
 import android.service.vr.IVrManager;
 import android.service.vr.IVrStateCallbacks;
-import android.util.Log;
 import android.util.Slog;
-import android.view.View;
 
 import androidx.annotation.NonNull;
 
@@ -43,7 +39,6 @@ import com.android.systemui.plugins.ActivityStarter;
 import com.android.systemui.plugins.ActivityStarter.OnDismissAction;
 import com.android.systemui.power.domain.interactor.PowerInteractor;
 import com.android.systemui.res.R;
-import com.android.systemui.scene.shared.flag.SceneContainerFlag;
 import com.android.systemui.shade.NotificationShadeWindowView;
 import com.android.systemui.shade.QuickSettingsController;
 import com.android.systemui.shade.ShadeViewController;
@@ -63,11 +58,9 @@ import com.android.systemui.statusbar.notification.collection.NotificationEntry;
 import com.android.systemui.statusbar.notification.collection.render.NotifShadeEventSource;
 import com.android.systemui.statusbar.notification.domain.interactor.NotificationAlertsInteractor;
 import com.android.systemui.statusbar.notification.headsup.HeadsUpManager;
-import com.android.systemui.statusbar.notification.interruption.NotificationInterruptSuppressor;
 import com.android.systemui.statusbar.notification.interruption.VisualInterruptionCondition;
 import com.android.systemui.statusbar.notification.interruption.VisualInterruptionDecisionProvider;
 import com.android.systemui.statusbar.notification.interruption.VisualInterruptionFilter;
-import com.android.systemui.statusbar.notification.interruption.VisualInterruptionRefactor;
 import com.android.systemui.statusbar.notification.row.ExpandableNotificationRow;
 import com.android.systemui.statusbar.notification.row.NotificationGutsManager;
 import com.android.systemui.statusbar.notification.row.NotificationGutsManager.OnSettingsClickListener;
@@ -183,14 +176,10 @@ class StatusBarNotificationPresenter implements NotificationPresenter, CommandQu
         initController.addPostInitTask(() -> {
             mNotifShadeEventSource.setShadeEmptiedCallback(this::maybeClosePanelForShadeEmptied);
             mNotifShadeEventSource.setNotifRemovedByUserCallback(this::maybeEndAmbientPulse);
-            if (VisualInterruptionRefactor.isEnabled()) {
-                visualInterruptionDecisionProvider.addCondition(mAlertsDisabledCondition);
-                visualInterruptionDecisionProvider.addCondition(mVrModeCondition);
-                visualInterruptionDecisionProvider.addFilter(mNeedsRedactionFilter);
-                visualInterruptionDecisionProvider.addCondition(mPanelsDisabledCondition);
-            } else {
-                visualInterruptionDecisionProvider.addLegacySuppressor(mInterruptSuppressor);
-            }
+            visualInterruptionDecisionProvider.addCondition(mAlertsDisabledCondition);
+            visualInterruptionDecisionProvider.addCondition(mVrModeCondition);
+            visualInterruptionDecisionProvider.addFilter(mNeedsRedactionFilter);
+            visualInterruptionDecisionProvider.addCondition(mPanelsDisabledCondition);
             mLockscreenUserManager.setUpWithPresenter(this);
             mGutsManager.setUpWithPresenter(
                     this, mNotifListContainer, mOnSettingsClickListener);
@@ -208,7 +197,12 @@ class StatusBarNotificationPresenter implements NotificationPresenter, CommandQu
                 && !isCollapsing()) {
             // wait for child animations before we close the shade to have a smooth transition
             mNsslController.runAfterAnimationFinished(
-                    () -> mStatusBarStateController.setState(StatusBarState.KEYGUARD));
+                    () -> {
+                        // Make sure the state hasn't changed since the animation started
+                        if (mStatusBarStateController.getState() == StatusBarState.SHADE_LOCKED) {
+                            mStatusBarStateController.setState(StatusBarState.KEYGUARD);
+                        }
+                    });
         }
     }
 
@@ -248,24 +242,6 @@ class StatusBarNotificationPresenter implements NotificationPresenter, CommandQu
     }
 
     @Override
-    public void onExpandClicked(NotificationEntry clickedEntry, View clickedView,
-            boolean nowExpanded) {
-        mHeadsUpManager.setExpanded(clickedEntry, nowExpanded);
-        mPowerInteractor.wakeUpIfDozing("NOTIFICATION_CLICK", PowerManager.WAKE_REASON_GESTURE);
-        if (nowExpanded) {
-            if (mStatusBarStateController.getState() == StatusBarState.KEYGUARD) {
-                mShadeTransitionController.goToLockedShade(
-                        clickedEntry.getRow(), /* needsQSAnimation = */ true);
-            } else if (clickedEntry.isSensitive().getValue() && isInLockedDownShade()) {
-                mStatusBarStateController.setLeaveOpenOnKeyguardHide(true);
-                // launch the bouncer if the device is locked
-                mActivityStarter.dismissKeyguardThenExecute(() -> false /* dismissAction */
-                        , null /* cancelRunnable */, false /* afterKeyguardGone */);
-            }
-        }
-    }
-
-    @Override
     public void onExpandClicked(ExpandableNotificationRow row, EntryAdapter clickedEntry,
             boolean nowExpanded) {
         mHeadsUpManager.setExpanded(clickedEntry.getKey(), row, nowExpanded);
@@ -273,22 +249,13 @@ class StatusBarNotificationPresenter implements NotificationPresenter, CommandQu
         if (nowExpanded) {
             if (mStatusBarStateController.getState() == StatusBarState.KEYGUARD) {
                 mShadeTransitionController.goToLockedShade(row, /* needsQSAnimation = */ true);
-            } else if (clickedEntry.isSensitive().getValue() && isInLockedDownShade()) {
+            } else if (clickedEntry.isSensitive().getValue()
+                        && mShadeTransitionController.isLockdownShade()) {
                 mStatusBarStateController.setLeaveOpenOnKeyguardHide(true);
                 // launch the bouncer if the device is locked
                 mActivityStarter.dismissKeyguardThenExecute(() -> false /* dismissAction */
                         , null /* cancelRunnable */, false /* afterKeyguardGone */);
             }
-        }
-    }
-
-    /** @return true if the Shade is shown over the Lockscreen, and the device is locked */
-    private boolean isInLockedDownShade() {
-        if (SceneContainerFlag.isEnabled()) {
-            return mStatusBarStateController.getState() == StatusBarState.SHADE_LOCKED
-                    && !mDeviceUnlockedInteractor.getDeviceUnlockStatus().getValue().isUnlocked();
-        } else {
-            return mDynamicPrivacyController.isInLockedDownShade();
         }
     }
 
@@ -318,50 +285,6 @@ class StatusBarNotificationPresenter implements NotificationPresenter, CommandQu
             } catch (RemoteException e) {
                 // if we're here we're dead
             }
-        }
-    };
-
-    private final NotificationInterruptSuppressor mInterruptSuppressor =
-            new NotificationInterruptSuppressor() {
-        @Override
-        public String getName() {
-            return TAG;
-        }
-
-        @Override
-        public boolean suppressAwakeHeadsUp(NotificationEntry entry) {
-            final StatusBarNotification sbn = entry.getSbn();
-            if (mKeyguardStateController.isOccluded()) {
-                boolean devicePublic = mLockscreenUserManager
-                        .isLockscreenPublicMode(mLockscreenUserManager.getCurrentUserId());
-                boolean userPublic = devicePublic
-                        || mLockscreenUserManager.isLockscreenPublicMode(sbn.getUserId());
-                boolean needsRedaction = mLockscreenUserManager.getRedactionType(entry)
-                        != NotificationLockscreenUserManager.REDACTION_TYPE_NONE;
-                if (userPublic && needsRedaction) {
-                    // TODO(b/135046837): we can probably relax this with dynamic privacy
-                    return true;
-                }
-            }
-
-            if (!mCommandQueue.panelsEnabled()) {
-                if (DEBUG) {
-                    Log.d(TAG, "No heads up: disabled panel : " + sbn.getKey());
-                }
-                return true;
-            }
-
-            return false;
-        }
-
-        @Override
-        public boolean suppressAwakeInterruptions(NotificationEntry entry) {
-            return isDeviceInVrMode();
-        }
-
-        @Override
-        public boolean suppressInterruptions(NotificationEntry entry) {
-            return !mNotificationAlertsInteractor.areNotificationAlertsEnabled();
         }
     };
 

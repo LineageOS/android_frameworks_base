@@ -32,6 +32,7 @@ import android.util.ArrayMap
 import android.util.Log
 import com.android.internal.annotations.VisibleForTesting
 import com.android.systemui.Dumpable
+import com.android.systemui.Flags
 import com.android.systemui.backup.BackupHelper
 import com.android.systemui.controls.ControlStatus
 import com.android.systemui.controls.ControlsServiceInfo
@@ -55,18 +56,20 @@ import java.util.function.Consumer
 import javax.inject.Inject
 
 @SysUISingleton
-class ControlsControllerImpl @Inject constructor (
-        private val context: Context,
-        @Background private val executor: DelayableExecutor,
-        private val uiController: ControlsUiController,
-        private val selectedComponentRepository: SelectedComponentRepository,
-        private val bindingController: ControlsBindingController,
-        private val listingController: ControlsListingController,
-        private val userFileManager: UserFileManager,
-        private val userTracker: UserTracker,
-        private val authorizedPanelsRepository: AuthorizedPanelsRepository,
-        optionalWrapper: Optional<ControlsFavoritePersistenceWrapper>,
-        dumpManager: DumpManager,
+class ControlsControllerImpl
+@Inject
+constructor(
+    private val context: Context,
+    @param:Background private val executor: DelayableExecutor,
+    private val uiController: ControlsUiController,
+    private val selectedComponentRepository: SelectedComponentRepository,
+    private val bindingController: ControlsBindingController,
+    private val listingController: ControlsListingController,
+    private val userFileManager: UserFileManager,
+    private val userTracker: UserTracker,
+    private val authorizedPanelsRepository: AuthorizedPanelsRepository,
+    optionalWrapper: Optional<ControlsFavoritePersistenceWrapper>,
+    dumpManager: DumpManager,
 ) : Dumpable, ControlsController {
 
     companion object {
@@ -88,24 +91,22 @@ class ControlsControllerImpl @Inject constructor (
         get() = currentUser.identifier
 
     private val persistenceWrapper: ControlsFavoritePersistenceWrapper
-    @VisibleForTesting
-    internal var auxiliaryPersistenceWrapper: AuxiliaryPersistenceWrapper
+    @VisibleForTesting internal var auxiliaryPersistenceWrapper: AuxiliaryPersistenceWrapper
 
     init {
         userStructure = UserStructure(context, currentUser, userFileManager)
 
-        persistenceWrapper = optionalWrapper.orElseGet {
-            ControlsFavoritePersistenceWrapper(
+        persistenceWrapper =
+            optionalWrapper.orElseGet {
+                ControlsFavoritePersistenceWrapper(
                     userStructure.file,
                     executor,
-                    BackupManager(userStructure.userContext)
-            )
-        }
+                    BackupManager(userStructure.userContext),
+                )
+            }
 
-        auxiliaryPersistenceWrapper = AuxiliaryPersistenceWrapper(
-                userStructure.auxiliaryFile,
-                executor
-        )
+        auxiliaryPersistenceWrapper =
+            AuxiliaryPersistenceWrapper(userStructure.auxiliaryFile, executor)
     }
 
     private fun setValuesForUser(newUser: UserHandle) {
@@ -113,8 +114,8 @@ class ControlsControllerImpl @Inject constructor (
         currentUser = newUser
         userStructure = UserStructure(context, currentUser, userFileManager)
         persistenceWrapper.changeFileAndBackupManager(
-                userStructure.file,
-                BackupManager(userStructure.userContext)
+            userStructure.file,
+            BackupManager(userStructure.userContext),
         )
         auxiliaryPersistenceWrapper.changeFile(userStructure.auxiliaryFile)
         resetFavorites()
@@ -133,36 +134,38 @@ class ControlsControllerImpl @Inject constructor (
     }
 
     @VisibleForTesting
-    internal val restoreFinishedReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val user = intent.getIntExtra(Intent.EXTRA_USER_ID, UserHandle.USER_NULL)
-            if (user == currentUserId) {
-                executor.execute {
-                    Log.d(TAG, "Restore finished, storing auxiliary favorites")
-                    auxiliaryPersistenceWrapper.initialize()
-                    persistenceWrapper.storeFavorites(auxiliaryPersistenceWrapper.favorites)
-                    resetFavorites()
+    internal val restoreFinishedReceiver =
+        object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                val user = intent.getIntExtra(Intent.EXTRA_USER_ID, UserHandle.USER_NULL)
+                if (user == currentUserId) {
+                    executor.execute {
+                        Log.d(TAG, "Restore finished, storing auxiliary favorites")
+                        auxiliaryPersistenceWrapper.initialize()
+                        persistenceWrapper.storeFavorites(auxiliaryPersistenceWrapper.favorites)
+                        resetFavorites()
+                    }
                 }
             }
         }
-    }
 
     @VisibleForTesting
-    internal val settingObserver = object : ContentObserver(null) {
-        override fun onChange(
-            selfChange: Boolean,
-            uris: Collection<Uri>,
-            flags: Int,
-            userId: Int
-        ) {
-            // Do not listen to changes in the middle of user change, those will be read by the
-            // user-switch receiver.
-            if (userChanging || userId != currentUserId) {
-                return
+    internal val settingObserver =
+        object : ContentObserver(null) {
+            override fun onChange(
+                selfChange: Boolean,
+                uris: Collection<Uri>,
+                flags: Int,
+                userId: Int,
+            ) {
+                // Do not listen to changes in the middle of user change, those will be read by the
+                // user-switch receiver.
+                if (userChanging || userId != currentUserId) {
+                    return
+                }
+                resetFavorites()
             }
-            resetFavorites()
         }
-    }
 
     // Handling of removed components
 
@@ -171,60 +174,69 @@ class ControlsControllerImpl @Inject constructor (
      *
      * If some component has been removed, the new set of favorites will also be saved.
      */
-    private val listingCallback = object : ControlsListingController.ControlsListingCallback {
-        override fun onServicesUpdated(serviceInfos: List<ControlsServiceInfo>) {
-            executor.execute {
-                val serviceInfoSet = serviceInfos.map(ControlsServiceInfo::componentName).toSet()
-                val favoriteComponentSet = Favorites.getAllStructures().map {
-                    it.componentName
-                }.toSet()
+    private val listingCallback =
+        object : ControlsListingController.ControlsListingCallback {
+            override fun onServicesUpdated(serviceInfos: List<ControlsServiceInfo>) {
+                executor.execute {
+                    val serviceInfoSet =
+                        serviceInfos.map(ControlsServiceInfo::componentName).toSet()
+                    val favoriteComponentSet =
+                        Favorites.getAllStructures().map { it.componentName }.toSet()
 
-                // When a component is uninstalled, allow seeding to happen again if the user
-                // reinstalls the app
-                val prefs = userFileManager.getSharedPreferences(
-                    PREFS_CONTROLS_FILE,
-                    Context.MODE_PRIVATE,
-                    userTracker.userId
-                )
-                val completedSeedingPackageSet = prefs.getStringSet(
-                    PREFS_CONTROLS_SEEDING_COMPLETED, mutableSetOf<String>())
-                val servicePackageSet = serviceInfoSet.map { it.packageName }
-                prefs.edit().putStringSet(PREFS_CONTROLS_SEEDING_COMPLETED,
-                    completedSeedingPackageSet?.intersect(servicePackageSet) ?: emptySet()).apply()
+                    // When a component is uninstalled, allow seeding to happen again if the user
+                    // reinstalls the app
+                    val prefs =
+                        userFileManager.getSharedPreferences(
+                            PREFS_CONTROLS_FILE,
+                            Context.MODE_PRIVATE,
+                            userTracker.userId,
+                        )
+                    val completedSeedingPackageSet =
+                        prefs.getStringSet(PREFS_CONTROLS_SEEDING_COMPLETED, mutableSetOf<String>())
+                    val servicePackageSet = serviceInfoSet.map { it.packageName }
+                    prefs
+                        .edit()
+                        .putStringSet(
+                            PREFS_CONTROLS_SEEDING_COMPLETED,
+                            completedSeedingPackageSet?.intersect(servicePackageSet) ?: emptySet(),
+                        )
+                        .apply()
 
-                var changed = false
-                favoriteComponentSet.subtract(serviceInfoSet).forEach {
-                    changed = true
-                    Favorites.removeStructures(it)
-                    bindingController.onComponentRemoved(it)
-                }
+                    var changed = false
+                    favoriteComponentSet.subtract(serviceInfoSet).forEach {
+                        changed = true
+                        Favorites.removeStructures(it)
+                        bindingController.onComponentRemoved(it)
+                    }
 
-                if (auxiliaryPersistenceWrapper.favorites.isNotEmpty()) {
-                    serviceInfoSet.subtract(favoriteComponentSet).forEach {
-                        val toAdd = auxiliaryPersistenceWrapper.getCachedFavoritesAndRemoveFor(it)
-                        if (toAdd.isNotEmpty()) {
-                            changed = true
-                            toAdd.forEach {
-                                Favorites.replaceControls(it)
+                    if (auxiliaryPersistenceWrapper.favorites.isNotEmpty()) {
+                        serviceInfoSet.subtract(favoriteComponentSet).forEach {
+                            val toAdd =
+                                auxiliaryPersistenceWrapper.getCachedFavoritesAndRemoveFor(it)
+                            if (toAdd.isNotEmpty()) {
+                                changed = true
+                                toAdd.forEach { Favorites.replaceControls(it) }
                             }
                         }
+                        // Need to clear the ones that were restored immediately. This will delete
+                        // them from the auxiliary file if they were not deleted. Should only do any
+                        // work the first time after a restore.
+                        serviceInfoSet.intersect(favoriteComponentSet).forEach {
+                            auxiliaryPersistenceWrapper.getCachedFavoritesAndRemoveFor(it)
+                        }
                     }
-                    // Need to clear the ones that were restored immediately. This will delete
-                    // them from the auxiliary file if they were not deleted. Should only do any
-                    // work the first time after a restore.
-                    serviceInfoSet.intersect(favoriteComponentSet).forEach {
-                        auxiliaryPersistenceWrapper.getCachedFavoritesAndRemoveFor(it)
-                    }
-                }
 
-                // Check if something has been added or removed, if so, store the new list
-                if (changed) {
-                    Log.d(TAG, "Detected change in available services, storing updated favorites")
-                    persistenceWrapper.storeFavorites(Favorites.getAllStructures())
+                    // Check if something has been added or removed, if so, store the new list
+                    if (changed) {
+                        Log.d(
+                            TAG,
+                            "Detected change in available services, storing updated favorites",
+                        )
+                        persistenceWrapper.storeFavorites(Favorites.getAllStructures())
+                    }
                 }
             }
         }
-    }
 
     init {
         dumpManager.registerDumpable(this)
@@ -235,7 +247,7 @@ class ControlsControllerImpl @Inject constructor (
             IntentFilter(BackupHelper.ACTION_RESTORE_FINISHED),
             PERMISSION_SELF,
             null,
-            Context.RECEIVER_NOT_EXPORTED
+            Context.RECEIVER_NOT_EXPORTED,
         )
         listingController.addCallback(listingCallback)
     }
@@ -252,7 +264,8 @@ class ControlsControllerImpl @Inject constructor (
         // of authorized panels. That way, if the user has previously favorited controls for an app,
         // that panel will be authorized.
         authorizedPanelsRepository.addAuthorizedPanels(
-                Favorites.getAllStructures().map { it.componentName.packageName }.toSet())
+            Favorites.getAllStructures().map { it.componentName.packageName }.toSet()
+        )
     }
 
     private fun confirmAvailability(): Boolean {
@@ -266,7 +279,7 @@ class ControlsControllerImpl @Inject constructor (
     override fun loadForComponent(
         componentName: ComponentName,
         dataCallback: Consumer<ControlsController.LoadData>,
-        cancelWrapper: Consumer<Runnable>
+        cancelWrapper: Consumer<Runnable>,
     ) {
         if (!confirmAvailability()) {
             if (userChanging) {
@@ -276,7 +289,7 @@ class ControlsControllerImpl @Inject constructor (
                 executor.executeDelayed(
                     { loadForComponent(componentName, dataCallback, cancelWrapper) },
                     USER_CHANGE_RETRY_DELAY,
-                    TimeUnit.MILLISECONDS
+                    TimeUnit.MILLISECONDS,
                 )
             }
 
@@ -289,21 +302,24 @@ class ControlsControllerImpl @Inject constructor (
                 object : ControlsBindingController.LoadCallback {
                     override fun accept(controls: List<Control>) {
                         executor.execute {
-                            val favoritesForComponentKeys = Favorites
-                                .getControlsForComponent(componentName).map { it.controlId }
+                            val favoritesForComponentKeys =
+                                Favorites.getControlsForComponent(componentName).map {
+                                    it.controlId
+                                }
 
                             val changed = Favorites.updateControls(componentName, controls)
                             if (changed) {
                                 persistenceWrapper.storeFavorites(Favorites.getAllStructures())
                             }
                             val removed = findRemoved(favoritesForComponentKeys.toSet(), controls)
-                            val controlsWithFavorite = controls.map {
-                                ControlStatus(
-                                    it,
-                                    componentName,
-                                    it.controlId in favoritesForComponentKeys
-                                )
-                            }
+                            val controlsWithFavorite =
+                                controls.map {
+                                    ControlStatus(
+                                        it,
+                                        componentName,
+                                        it.controlId in favoritesForComponentKeys,
+                                    )
+                                }
                             val removedControls = mutableListOf<ControlStatus>()
                             Favorites.getStructuresForComponent(componentName).forEach { st ->
                                 st.controls.forEach {
@@ -313,30 +329,29 @@ class ControlsControllerImpl @Inject constructor (
                                     }
                                 }
                             }
-                            val loadData = createLoadDataObject(
-                                removedControls +
-                                controlsWithFavorite,
-                                favoritesForComponentKeys
-                            )
+                            val loadData =
+                                createLoadDataObject(
+                                    removedControls + controlsWithFavorite,
+                                    favoritesForComponentKeys,
+                                )
                             dataCallback.accept(loadData)
                         }
                     }
 
                     override fun error(message: String) {
                         executor.execute {
-                            val controls = Favorites.getStructuresForComponent(componentName)
-                                    .flatMap { st ->
-                                        st.controls.map {
-                                            createRemovedStatus(componentName, it, st.structure,
-                                                    false)
-                                        }
+                            val controls =
+                                Favorites.getStructuresForComponent(componentName).flatMap { st ->
+                                    st.controls.map {
+                                        createRemovedStatus(componentName, it, st.structure, false)
                                     }
+                                }
                             val keys = controls.map { it.control.controlId }
                             val loadData = createLoadDataObject(controls, keys, true)
                             dataCallback.accept(loadData)
                         }
                     }
-                }
+                },
             )
         )
     }
@@ -346,15 +361,14 @@ class ControlsControllerImpl @Inject constructor (
         executor.execute {
             // status may have changed by this point, so check again and inform the
             // caller if necessary
-            if (seedingInProgress) seedingCallbacks.add(callback)
-            else callback.accept(false)
+            if (seedingInProgress) seedingCallbacks.add(callback) else callback.accept(false)
         }
         return true
     }
 
     override fun seedFavoritesForComponents(
         componentNames: List<ComponentName>,
-        callback: Consumer<SeedResponse>
+        callback: Consumer<SeedResponse>,
     ) {
         if (seedingInProgress || componentNames.isEmpty()) return
 
@@ -366,12 +380,10 @@ class ControlsControllerImpl @Inject constructor (
                 executor.executeDelayed(
                     { seedFavoritesForComponents(componentNames, callback) },
                     USER_CHANGE_RETRY_DELAY,
-                    TimeUnit.MILLISECONDS
+                    TimeUnit.MILLISECONDS,
                 )
             } else {
-                componentNames.forEach {
-                    callback.accept(SeedResponse(it.packageName, false))
-                }
+                componentNames.forEach { callback.accept(SeedResponse(it.packageName, false)) }
             }
             return
         }
@@ -382,7 +394,7 @@ class ControlsControllerImpl @Inject constructor (
     private fun startSeeding(
         remainingComponentNames: List<ComponentName>,
         callback: Consumer<SeedResponse>,
-        didAnyFail: Boolean
+        didAnyFail: Boolean,
     ) {
         if (remainingComponentNames.isEmpty()) {
             endSeedingCall(!didAnyFail)
@@ -398,23 +410,22 @@ class ControlsControllerImpl @Inject constructor (
             object : ControlsBindingController.LoadCallback {
                 override fun accept(controls: List<Control>) {
                     executor.execute {
-                        val structureToControls =
-                            ArrayMap<CharSequence, MutableList<ControlInfo>>()
+                        val structureToControls = ArrayMap<CharSequence, MutableList<ControlInfo>>()
 
                         controls.forEach {
                             val structure = it.structure ?: ""
-                            val list = structureToControls.get(structure)
-                                ?: mutableListOf<ControlInfo>()
+                            val list =
+                                structureToControls.get(structure) ?: mutableListOf<ControlInfo>()
                             if (list.size < SUGGESTED_CONTROLS_PER_STRUCTURE) {
                                 list.add(
-                                    ControlInfo(it.controlId, it.title, it.subtitle, it.deviceType))
+                                    ControlInfo(it.controlId, it.title, it.subtitle, it.deviceType)
+                                )
                                 structureToControls.put(structure, list)
                             }
                         }
 
-                        structureToControls.forEach {
-                            (s, cs) -> Favorites.replaceControls(
-                                StructureInfo(componentName, s, cs))
+                        structureToControls.forEach { (s, cs) ->
+                            Favorites.replaceControls(StructureInfo(componentName, s, cs))
                         }
 
                         persistenceWrapper.storeFavorites(Favorites.getAllStructures())
@@ -430,15 +441,13 @@ class ControlsControllerImpl @Inject constructor (
                         startSeeding(remaining, callback, true)
                     }
                 }
-            }
+            },
         )
     }
 
     private fun endSeedingCall(state: Boolean) {
         seedingInProgress = false
-        seedingCallbacks.forEach {
-            it.accept(state)
-        }
+        seedingCallbacks.forEach { it.accept(state) }
         seedingCallbacks.clear()
     }
 
@@ -446,17 +455,22 @@ class ControlsControllerImpl @Inject constructor (
         componentName: ComponentName,
         controlInfo: ControlInfo,
         structure: CharSequence,
-        setRemoved: Boolean = true
+        setRemoved: Boolean = true,
     ): ControlStatus {
-        val intent = Intent(Intent.ACTION_MAIN).apply {
-            addCategory(Intent.CATEGORY_LAUNCHER)
-            this.`package` = componentName.packageName
-        }
-        val pendingIntent = PendingIntent.getActivity(context,
+        val intent =
+            Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                this.`package` = componentName.packageName
+            }
+        val pendingIntent =
+            PendingIntent.getActivity(
+                context,
                 componentName.hashCode(),
                 intent,
-                PendingIntent.FLAG_IMMUTABLE)
-        val control = Control.StatelessBuilder(controlInfo.controlId, pendingIntent)
+                PendingIntent.FLAG_IMMUTABLE,
+            )
+        val control =
+            Control.StatelessBuilder(controlInfo.controlId, pendingIntent)
                 .setTitle(controlInfo.controlTitle)
                 .setSubtitle(controlInfo.controlSubtitle)
                 .setStructure(structure)
@@ -482,13 +496,15 @@ class ControlsControllerImpl @Inject constructor (
     }
 
     override fun bindComponentForPanel(componentName: ComponentName) {
-        bindingController.bindServiceForPanel(componentName)
+        if (!Flags.controlsUnbindAfterInactivity()) {
+            bindingController.bindServiceForPanel(componentName)
+        }
     }
 
     override fun addFavorite(
         componentName: ComponentName,
         structureName: CharSequence,
-        controlInfo: ControlInfo
+        controlInfo: ControlInfo,
     ) {
         if (!confirmAvailability()) return
         executor.execute {
@@ -545,7 +561,7 @@ class ControlsControllerImpl @Inject constructor (
     override fun action(
         componentName: ComponentName,
         controlInfo: ControlInfo,
-        action: ControlAction
+        action: ControlAction,
     ) {
         if (!confirmAvailability()) return
         bindingController.action(componentName, controlInfo, action)
@@ -561,10 +577,10 @@ class ControlsControllerImpl @Inject constructor (
 
     override fun getFavoritesForStructure(
         componentName: ComponentName,
-        structureName: CharSequence
+        structureName: CharSequence,
     ): List<ControlInfo> {
         return Favorites.getControlsForStructure(
-                StructureInfo(componentName, structureName, emptyList())
+            StructureInfo(componentName, structureName, emptyList())
         )
     }
 
@@ -574,7 +590,7 @@ class ControlsControllerImpl @Inject constructor (
 
     override fun setPreferredSelection(selectedItem: SelectedItem) {
         selectedComponentRepository.setSelectedComponent(
-                SelectedComponentRepository.SelectedComponent(selectedItem)
+            SelectedComponentRepository.SelectedComponent(selectedItem)
         )
     }
 
@@ -585,9 +601,7 @@ class ControlsControllerImpl @Inject constructor (
         pw.println("  Favorites:")
         Favorites.getAllStructures().forEach { s ->
             pw.println("    ${ s }")
-            s.controls.forEach { c ->
-                pw.println("      ${ c }")
-            }
+            s.controls.forEach { c -> pw.println("      ${ c }") }
         }
         pw.println(bindingController.toString())
     }
@@ -595,10 +609,10 @@ class ControlsControllerImpl @Inject constructor (
 
 class UserStructure(context: Context, user: UserHandle, userFileManager: UserFileManager) {
     val userContext = context.createContextAsUser(user, 0)
-    val file = userFileManager.getFile(ControlsFavoritePersistenceWrapper.FILE_NAME,
-        user.identifier)
-    val auxiliaryFile = userFileManager.getFile(AuxiliaryPersistenceWrapper.AUXILIARY_FILE_NAME,
-        user.identifier)
+    val file =
+        userFileManager.getFile(ControlsFavoritePersistenceWrapper.FILE_NAME, user.identifier)
+    val auxiliaryFile =
+        userFileManager.getFile(AuxiliaryPersistenceWrapper.AUXILIARY_FILE_NAME, user.identifier)
 }
 
 /**
@@ -637,25 +651,31 @@ private object Favorites {
         var changed = false
         getStructuresForComponent(componentName).forEach { s ->
             s.controls.forEach { c ->
-                val (sName, ci) = controlsById.get(c.controlId)?.let { updatedControl ->
-                    val controlInfo = if (updatedControl.title != c.controlTitle ||
-                        updatedControl.subtitle != c.controlSubtitle ||
-                        updatedControl.deviceType != c.deviceType) {
-                        changed = true
-                        c.copy(
-                            controlTitle = updatedControl.title,
-                            controlSubtitle = updatedControl.subtitle,
-                            deviceType = updatedControl.deviceType
-                        )
-                    } else { c }
+                val (sName, ci) =
+                    controlsById.get(c.controlId)?.let { updatedControl ->
+                        val controlInfo =
+                            if (
+                                updatedControl.title != c.controlTitle ||
+                                    updatedControl.subtitle != c.controlSubtitle ||
+                                    updatedControl.deviceType != c.deviceType
+                            ) {
+                                changed = true
+                                c.copy(
+                                    controlTitle = updatedControl.title,
+                                    controlSubtitle = updatedControl.subtitle,
+                                    deviceType = updatedControl.deviceType,
+                                )
+                            } else {
+                                c
+                            }
 
-                    val updatedStructure = updatedControl.structure ?: ""
-                    if (s.structure != updatedStructure) {
-                        changed = true
-                    }
+                        val updatedStructure = updatedControl.structure ?: ""
+                        if (s.structure != updatedStructure) {
+                            changed = true
+                        }
 
-                    Pair(updatedStructure, controlInfo)
-                } ?: Pair(s.structure, c)
+                        Pair(updatedStructure, controlInfo)
+                    } ?: Pair(s.structure, c)
 
                 structureToControls.getOrPut(sName, { mutableListOf() }).add(ci)
             }
@@ -681,15 +701,14 @@ private object Favorites {
     fun addFavorite(
         componentName: ComponentName,
         structureName: CharSequence,
-        controlInfo: ControlInfo
+        controlInfo: ControlInfo,
     ): Boolean {
         // Check if control is in favorites
-        if (getControlsForComponent(componentName)
-                        .any { it.controlId == controlInfo.controlId }) {
+        if (getControlsForComponent(componentName).any { it.controlId == controlInfo.controlId }) {
             return false
         }
-        val structureInfo = favMap.get(componentName)
-                ?.firstOrNull { it.structure == structureName }
+        val structureInfo =
+            favMap.get(componentName)?.firstOrNull { it.structure == structureName }
                 ?: StructureInfo(componentName, structureName, emptyList())
         val newStructureInfo = structureInfo.copy(controls = structureInfo.controls + controlInfo)
         replaceControls(newStructureInfo)
@@ -703,10 +722,13 @@ private object Favorites {
 
         var replaced = false
         getStructuresForComponent(componentName).forEach { s ->
-            val newStructure = if (s.structure == updatedStructure.structure) {
-                replaced = true
-                updatedStructure
-            } else { s }
+            val newStructure =
+                if (s.structure == updatedStructure.structure) {
+                    replaced = true
+                    updatedStructure
+                } else {
+                    s
+                }
 
             if (!newStructure.controls.isEmpty()) {
                 structures.add(newStructure)

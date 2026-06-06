@@ -16,7 +16,6 @@
 
 package com.android.systemui.communal.ui.viewmodel
 
-import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.os.UserHandle
 import com.android.compose.animation.scene.ObservableTransitionState
@@ -93,6 +92,11 @@ abstract class BaseCommunalViewModel(
                 isCarouselScrollingEnabled = false,
                 carouselVisibility = MediaCarouselVisibility.WhenAnyCardIsActive,
             )
+
+    protected val _addingWidgetDragAction = MutableStateFlow(false)
+
+    /** Whether widgets are currently being added. */
+    open val addingWidgetDragAction: StateFlow<Boolean> = _addingWidgetDragAction.asStateFlow()
 
     /**
      * The up-to-date value of the grid scroll offset. persisted to interactor on
@@ -229,9 +233,6 @@ abstract class BaseCommunalViewModel(
     /** Called as the user requests to switch to the next player in UMO. */
     open fun onShowNextMedia() {}
 
-    /** Called as the UI determines that a new widget has been added to the grid. */
-    open fun onNewWidgetAdded(provider: AppWidgetProviderInfo) {}
-
     /** Called when the grid scroll position has been updated. */
     open fun onScrollPositionUpdated(firstVisibleItemIndex: Int, firstVisibleItemScroll: Int) {
         currentScrollIndex = firstVisibleItemIndex
@@ -247,6 +248,14 @@ abstract class BaseCommunalViewModel(
     open fun clearPersistedScrollPosition(reason: String) {
         communalInteractor.clearScrollPosition(reason)
     }
+
+    /** Called when the user starts adding a new widget. */
+    open fun onAddWidgetDragAndDropStart() {}
+
+    /** Called when the user finishes or cancels adding a new widget. */
+    open fun onAddWidgetDragAndDropEnd() {}
+
+    open fun allocateWidgets() {}
 
     val savedFirstScrollIndex: Int
         get() = communalInteractor.firstVisibleItemIndex
@@ -282,4 +291,7 @@ abstract class BaseCommunalViewModel(
         _isTouchConsumed.value = false
         _isNestedScrolling.value = false
     }
+
+    /** Logs errors related to the floating edit menu to the structured log buffer. */
+    open fun logFloatingEditMenuError(msg: String) {}
 }

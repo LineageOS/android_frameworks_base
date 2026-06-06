@@ -16,6 +16,7 @@
 
 package com.android.settingslib.spa.widget.preference
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,13 +28,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.android.settingslib.flags.Flags.enableFocusRingsReadOnly
 import com.android.settingslib.spa.framework.compose.highlightBackground
 import com.android.settingslib.spa.framework.compose.thenIf
 import com.android.settingslib.spa.framework.theme.SettingsDimension
@@ -43,6 +47,7 @@ import com.android.settingslib.spa.framework.theme.SettingsSize
 import com.android.settingslib.spa.framework.theme.SettingsSpace
 import com.android.settingslib.spa.framework.theme.SettingsTheme
 import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
+import com.android.settingslib.spa.widget.ui.LocalCategoryItemShape
 import com.android.settingslib.spa.widget.ui.LocalIsInCategory
 import com.android.settingslib.spa.widget.ui.SettingsTitle
 
@@ -60,32 +65,44 @@ internal fun BaseLayout(
     widget: @Composable () -> Unit = {},
 ) {
     val surfaceBright = MaterialTheme.colorScheme.surfaceBright
-    Row(
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .semantics(mergeDescendants = true) {}
-                .thenIf(isSpaExpressiveEnabled) {
-                    Modifier.heightIn(min = SettingsDimension.preferenceMinHeight)
-                }
-                .thenIf(isSpaExpressiveEnabled && LocalIsInCategory.current) {
-                    Modifier.highlightBackground(
-                        originalColor = surfaceBright,
-                        shape = SettingsShape.CornerExtraSmall2,
-                    )
-                }
-                .padding(end = paddingEnd),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val alphaModifier = Modifier.alphaForEnabled(enabled())
-        BaseIcon(icon, alphaModifier, paddingStart)
-        Titles(
-            title = title,
-            titleContentDescription = titleContentDescription,
-            subTitle = subTitle,
-            modifier = alphaModifier.weight(1f).padding(vertical = paddingVertical),
+    val currentShape = LocalCategoryItemShape.current ?: SettingsShape.CornerExtraSmall2
+    val activeIndication = if (enableFocusRingsReadOnly()) {
+        ripple(
+            focusRingShape = currentShape,
+            enableFocusIndication = true,
+            enablePressIndication = true,
         )
-        widget()
+    } else {
+        LocalIndication.current
+    }
+    CompositionLocalProvider(LocalIndication provides activeIndication) {
+        Row(
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {}
+                    .thenIf(isSpaExpressiveEnabled) {
+                        Modifier.heightIn(min = SettingsDimension.preferenceMinHeight)
+                    }
+                    .thenIf(isSpaExpressiveEnabled && LocalIsInCategory.current) {
+                        Modifier.highlightBackground(
+                            originalColor = surfaceBright,
+                            shape = currentShape,
+                        )
+                    }
+                    .padding(end = paddingEnd),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val alphaModifier = Modifier.alphaForEnabled(enabled())
+            BaseIcon(icon, alphaModifier, paddingStart)
+            Titles(
+                title = title,
+                titleContentDescription = titleContentDescription,
+                subTitle = subTitle,
+                modifier = alphaModifier.weight(1f).padding(vertical = paddingVertical),
+            )
+            widget()
+        }
     }
 }
 

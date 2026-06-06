@@ -16,6 +16,7 @@
 
 package android.media.metrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -32,10 +33,6 @@ import java.util.Objects;
  */
 public final class PlaybackStateEvent extends Event implements Parcelable {
 
-        // RBE -- we should be getting these values from the proto, not doing them
-        // hand-coded values here.
-        // frameorks/proto_logging/stats/message/mediametrics_message.pb.h
-        // package libstatslog?
     /** Playback has not started (initial state) */
     public static final int STATE_NOT_STARTED = 0;
     /** Playback is buffering in the background for initial playback start */
@@ -73,7 +70,8 @@ public final class PlaybackStateEvent extends Event implements Parcelable {
     private final long mTimeSinceCreatedMillis;
 
     // These track ExoPlayer states. See the ExoPlayer documentation for the state transitions.
-    /** @hide */
+
+    @Hide
     @IntDef(prefix = "STATE_", value = {
         STATE_NOT_STARTED,
         STATE_JOINING_BACKGROUND,
@@ -96,8 +94,8 @@ public final class PlaybackStateEvent extends Event implements Parcelable {
 
     /**
      * Converts playback state to string.
-     * @hide
      */
+    @Hide
     public static String stateToString(@State int value) {
         switch (value) {
             case STATE_NOT_STARTED:

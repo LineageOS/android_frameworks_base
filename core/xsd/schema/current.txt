@@ -1,4 +1,5 @@
-// Signature format: 2.0
+// Signature format: 6.0
+// - style=java
 package com.android.xml.permission.configfile {
 
   public class AllowAssociation {
@@ -59,12 +60,18 @@ package com.android.xml.permission.configfile {
     method public void set_package(String);
   }
 
+  public class AppLockExempt {
+    ctor public AppLockExempt();
+    method public String get_package();
+    method public void set_package(String);
+  }
+
   public class AssignPermission {
     ctor public AssignPermission();
     method public String getName();
-    method public int getUid();
+    method public String getUid();
     method public void setName(String);
-    method public void setUid(int);
+    method public void setUid(String);
   }
 
   public class BackupTransportWhitelistedService {
@@ -170,6 +177,7 @@ package com.android.xml.permission.configfile {
     method public java.util.List<com.android.xml.permission.configfile.AllowUnthrottledLocation> getAllowUnthrottledLocation_optional();
     method public java.util.List<com.android.xml.permission.configfile.AppDataIsolationWhitelistedApp> getAppDataIsolationWhitelistedApp_optional();
     method public java.util.List<com.android.xml.permission.configfile.AppLink> getAppLink_optional();
+    method public java.util.List<com.android.xml.permission.configfile.AppLockExempt> getAppLockExempt_optional();
     method public java.util.List<com.android.xml.permission.configfile.AssignPermission> getAssignPermission_optional();
     method public java.util.List<com.android.xml.permission.configfile.BackupTransportWhitelistedService> getBackupTransportWhitelistedService_optional();
     method public java.util.List<com.android.xml.permission.configfile.BugreportWhitelisted> getBugreportWhitelisted_optional();

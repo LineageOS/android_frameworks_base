@@ -16,6 +16,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.graphics.Rect;
@@ -33,8 +34,8 @@ import java.util.function.Function;
 /**
  * Abstract class to track a collection of rects reported by the views under the same
  * {@link ViewRootImpl}.
- * @hide
  */
+@Hide
 @VisibleForTesting
 public class ViewRootRectTracker {
     private final Function<View, List<Rect>> mRectCollector;
@@ -52,8 +53,8 @@ public class ViewRootRectTracker {
     /**
      * @param rectCollector given a view returns a list of the rects of interest for this
      *                      ViewRootRectTracker
-     * @hide
      */
+    @Hide
     @VisibleForTesting
     public ViewRootRectTracker(Function<View, List<Rect>> rectCollector) {
         mRectCollector = rectCollector;
@@ -201,7 +202,7 @@ public class ViewRootRectTracker {
                 }
             }
 
-            if (mRects.equals(localRects)) return UNCHANGED;
+            if (mRects.equals(newRects)) return UNCHANGED;
             mRects = newRects;
             return CHANGED;
         }

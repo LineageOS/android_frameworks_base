@@ -75,6 +75,7 @@ combined_apis {
         "framework-connectivity",
         "framework-connectivity-b",
         "framework-connectivity-t",
+        "framework-crashrecovery",
         "framework-devicelock",
         "framework-graphics",
         "framework-healthfitness",
@@ -93,19 +94,14 @@ combined_apis {
         "framework-sdkextensions",
         "framework-sdksandbox",
         "framework-statsd",
+        "framework-telecom",
+        "framework-telephony",
         "framework-tethering",
         "framework-uwb",
         "framework-virtualization",
         "framework-wifi",
         "i18n.module.public.api",
-    ] + select(soong_config_variable("ANDROID", "release_crashrecovery_module"), {
-        "true": [
-            "framework-crashrecovery",
-        ],
-        default: [
-            "framework-platformcrashrecovery",
-        ],
-    }) + select(release_flag("RELEASE_ONDEVICE_INTELLIGENCE_MODULE"), {
+    ] + select(release_flag("RELEASE_ONDEVICE_INTELLIGENCE_MODULE"), {
         true: [
             "framework-ondeviceintelligence",
         ],
@@ -116,28 +112,39 @@ combined_apis {
         true: [
             "framework-conscrypt-nsc",
         ],
-        default: [],
+        default: [
+            "framework-network-security-config",
+        ],
     }) + select(release_flag("RELEASE_RANGING_STACK"), {
         true: [
             "framework-ranging",
         ],
         default: [],
-    }) + select(release_flag("RELEASE_TELEPHONY_MODULE"), {
-        true: [
-            "framework-telephony",
-        ],
-        default: [
-            "framework-platformtelephony",
-        ],
     }) + select(release_flag("RELEASE_ANOMALY_DETECTOR"), {
         true: [
             "framework-anomaly-detector",
+        ],
+        default: [],
+    }) + select(release_flag("RELEASE_NPUMANAGER_MODULE"), {
+        true: [
+            "framework-npumanager",
+        ],
+        default: [],
+    }) + select(release_flag("RELEASE_UPROBESTATS_BRIDGE_SERVICE"), {
+        true: [
+            "framework-uprobestats",
+        ],
+        default: [],
+    }) + select(release_flag("RELEASE_WEBAPP_MODULE"), {
+        true: [
+            "framework-webapp",
         ],
         default: [],
     }),
     system_server_classpath: [
         "service-art",
         "service-configinfrastructure",
+        "service-crashrecovery",
         "service-healthfitness",
         "service-media-s",
         "service-permission",
@@ -148,14 +155,14 @@ combined_apis {
             "service-ondeviceintelligence",
         ],
         default: [],
-    }) + select(soong_config_variable("ANDROID", "release_crashrecovery_module"), {
-        "true": [
-            "service-crashrecovery",
-        ],
-        default: [],
     }) + select(release_flag("RELEASE_ANOMALY_DETECTOR"), {
         true: [
             "service-anomaly-detector",
+        ],
+        default: [],
+    }) + select(release_flag("RELEASE_TELECOM_MAINLINE_MODULE"), {
+        true: [
+            "service-telecom",
         ],
         default: [],
     }),
@@ -266,7 +273,7 @@ java_genrule {
         ":all-modules-public-stubs-source-exportable",
         ":api-stubs-docs-non-updatable{.exportable}",
     ],
-    visibility: ["//visibility:private"], // Used by make module in //development, mind
+    visibility: ["//development/build"],
 }
 
 // This produces the same annotations.zip as framework-doc-stubs, but by using
@@ -289,6 +296,7 @@ java_genrule {
         ":all-modules-public-annotations",
         ":android-non-updatable-doc-stubs{.exportable.annotations.zip}",
     ],
+    visibility: ["//development/build"],
 }
 
 java_genrule {
@@ -298,6 +306,7 @@ java_genrule {
         ":all-modules-system-annotations",
         ":android-non-updatable-doc-stubs-system{.exportable.annotations.zip}",
     ],
+    visibility: ["//development/build"],
 }
 
 java_genrule {
@@ -307,6 +316,7 @@ java_genrule {
         ":all-modules-module-lib-annotations",
         ":android-non-updatable-doc-stubs-module-lib{.exportable.annotations.zip}",
     ],
+    visibility: ["//development/build"],
 }
 
 java_genrule {
@@ -316,6 +326,7 @@ java_genrule {
         ":all-modules-system-server-annotations",
         ":android-non-updatable-doc-stubs-system-server{.exportable.annotations.zip}",
     ],
+    visibility: ["//development/build"],
 }
 
 java_genrule {
@@ -374,6 +385,7 @@ android_non_updatable_stubs_libs = [
     "android.hardware.usb-V1.1-java-constants",
     "android.hardware.usb.gadget-V1.0-java",
     "framework-protos",
+    "DevicePolicyAnnotation",
 ]
 
 java_defaults {
@@ -390,18 +402,20 @@ stubs_defaults {
     srcs: [":android-non-updatable-stub-sources"],
     sdk_version: "none",
     system_modules: "none",
-    java_version: "1.8",
+    java_version: "17",
     arg_files: [":frameworks-base-core-AndroidManifest.xml"],
     aidl: {
         include_dirs: [
-            "frameworks/av/aidl",
+            "frameworks/av/media/aidl",
             "frameworks/base/media/aidl",
+            "frameworks/base/telecomm/framework/aidl-export",
             "frameworks/base/telephony/java",
             "frameworks/native/libs/permission/aidl",
             "hardware/interfaces/biometrics/common/aidl",
             "hardware/interfaces/biometrics/fingerprint/aidl",
             "hardware/interfaces/common/aidl",
             "hardware/interfaces/common/fmq/aidl",
+            "hardware/interfaces/contexthub/aidl",
             "hardware/interfaces/graphics/common/aidl",
             "hardware/interfaces/keymaster/aidl",
             "hardware/interfaces/power/aidl",
@@ -482,6 +496,50 @@ stubs_defaults {
     libs: non_updatable_api_deps_on_modules,
 }
 
+framework_non_updatable_visibility = [
+    "//frameworks/base/location",
+    "//frameworks/base/nfc",
+    "//frameworks/base/packages/CrashRecovery/framework",
+    "//frameworks/base/packages/NetworkSecurityConfig",
+    "//packages/modules/NeuralNetworks:__subpackages__",
+    "//packages/modules/Telephony/telecom:__subpackages__",
+    "//packages/modules/Virtualization:__subpackages__",
+    "//frameworks/base",
+]
+
+java_defaults {
+    name: "framework-non-updatable-optimize-defaults",
+    optimize: {
+        enabled: select(release_flag("RELEASE_R8_FRAMEWORK_BASIC"), {
+            true: true,
+            default: false,
+        }),
+        shrink: false,
+        optimize: false,
+        obfuscate: false,
+        ignore_warnings: false,
+        protect_api_surface: true,
+        proguard_flags_files: [":framework-sdk-proguard-rules"],
+
+        // Speedup for eng builds.
+        d8_on_eng: true,
+
+        // Avoid cyclic framework deps for stub builds.
+        force_disabled_with_source_stubs: true,
+
+        // TODO(b/458084212): Refine implicit framework lib deps injection for framework targets.
+        ignore_library_extends_program: true,
+    },
+    // With RELEASE_R8_FRAMEWORK_BASIC, we want R8 to match the default D8 release vs debug setting.
+    // This is normally `--debug` *unless* RELEASE_R8_FRAMEWORK_BASIC is enabled.
+    dxflags: select((release_flag("RELEASE_R8_FRAMEWORK_BASIC"), release_flag("RELEASE_D8_RELEASE_MODE_BY_DEFAULT")), {
+        (true, true): [],
+        (true, default): ["--debug"],
+        (default, default): [],
+    }),
+    defaults_visibility: framework_non_updatable_visibility,
+}
+
 // Defaults for the java_sdk_libraries of unbundled jars from framework.
 // java_sdk_libraries using these defaults should also add themselves to the
 // non_updatable_modules list in frameworks/base/api/api.go
@@ -490,6 +548,8 @@ java_defaults {
     defaults: [
         "framework-non-updatable-lint-defaults",
         "non-updatable-framework-module-defaults",
+        // TODO(b/458084212): Add "framework-non-updatable-optimize-defaults"
+        // after resolving jarjar ordering issues with framework-location.
     ],
     public: {
         libs: ["android_module_lib_stubs_current"],
@@ -507,15 +567,7 @@ java_defaults {
     stub_only_libs: ["framework-protos"],
     impl_only_libs: ["framework-minus-apex-headers"], // the framework, including hidden API
     impl_library_visibility: ["//frameworks/base"],
-    defaults_visibility: [
-        "//frameworks/base/location",
-        "//frameworks/base/nfc",
-        "//frameworks/base/packages/CrashRecovery/framework",
-        "//packages/modules/NeuralNetworks:__subpackages__",
-        // TODO(b/429127828): Clean this up along with RELEASE_TELEPHONY_MODULE
-        "//packages/modules/Telephony/framework:__subpackages__",
-        "//packages/modules/Virtualization:__subpackages__",
-    ],
+    defaults_visibility: framework_non_updatable_visibility,
     plugins: ["error_prone_android_framework"],
     errorprone: {
         javacflags: [

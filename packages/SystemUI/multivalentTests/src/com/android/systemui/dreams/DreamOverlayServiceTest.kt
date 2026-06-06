@@ -22,7 +22,10 @@ import android.os.RemoteException
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.FlagsParameterization
-import android.service.dreams.Flags
+import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER
+import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED
+import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED
+import android.service.dreams.Flags.FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED
 import android.service.dreams.IDreamOverlay
 import android.service.dreams.IDreamOverlayCallback
 import android.service.dreams.IDreamOverlayClient
@@ -40,8 +43,7 @@ import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.internal.logging.UiEventLogger
 import com.android.keyguard.KeyguardUpdateMonitor
 import com.android.keyguard.KeyguardUpdateMonitorCallback
-import com.android.systemui.Flags.FLAG_COMMUNAL_HUB
-import com.android.systemui.Flags.FLAG_DREAM_BIOMETRIC_PROMPT_FIXES
+import com.android.systemui.Flags.FLAG_DREAM_OCCLUSION_REFACTOR
 import com.android.systemui.Flags.FLAG_GLANCEABLE_HUB_V2
 import com.android.systemui.Flags.FLAG_SCENE_CONTAINER
 import com.android.systemui.SysuiTestCase
@@ -67,10 +69,20 @@ import com.android.systemui.complication.dagger.ComplicationComponent
 import com.android.systemui.dreams.complication.HideComplicationTouchHandler
 import com.android.systemui.dreams.complication.dagger.DreamComplicationComponent
 import com.android.systemui.dreams.dagger.DreamOverlayComponent
+import com.android.systemui.dreams.domain.interactor.DreamInteractor
+import com.android.systemui.dreams.domain.interactor.dreamOcclusionInteractor
+import com.android.systemui.dreams.shared.DreamOcclusionRefactor
 import com.android.systemui.dreams.touch.CommunalTouchHandler
+import com.android.systemui.dreams.touch.DismissTouchHandler
+import com.android.systemui.dreams.touch.DreamSwipeDelegate
+import com.android.systemui.dreams.touch.EdgeSwipeTouchHandler
+import com.android.systemui.dreams.touch.LongPressTouchHandler
+import com.android.systemui.dreams.touch.MouseRightClickTouchHandler;
+import com.android.systemui.dreams.ui.viewmodel.DreamOverlayContainerViewModel
 import com.android.systemui.flags.andSceneContainer
 import com.android.systemui.keyguard.domain.interactor.keyguardInteractor
 import com.android.systemui.keyguard.gesture.domain.gestureInteractor
+import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.useUnconfinedTestDispatcher
@@ -78,7 +90,9 @@ import com.android.systemui.navigationbar.gestural.data.gestureRepository
 import com.android.systemui.navigationbar.gestural.domain.GestureInteractor
 import com.android.systemui.navigationbar.gestural.domain.TaskInfo
 import com.android.systemui.power.domain.interactor.powerInteractor
+import com.android.systemui.scene.data.repository.Idle
 import com.android.systemui.scene.data.repository.sceneContainerRepository
+import com.android.systemui.scene.data.repository.setSceneTransition
 import com.android.systemui.scene.domain.interactor.sceneInteractor
 import com.android.systemui.scene.shared.model.Overlays
 import com.android.systemui.scene.shared.model.Scenes
@@ -90,6 +104,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.Before
@@ -102,6 +117,7 @@ import org.mockito.Mockito.verify
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.spy
@@ -128,6 +144,9 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     private val mHideComplicationTouchHandler = mock<HideComplicationTouchHandler>()
     private val mDreamOverlayComponentFactory = mock<DreamOverlayComponent.Factory>()
     private val mCommunalTouchHandler = mock<CommunalTouchHandler>()
+    private val mLongPressTouchHandler = mock<LongPressTouchHandler>()
+    private val mEdgeSwipeTouchHandler = mock<EdgeSwipeTouchHandler>()
+    private val mMouseRightClickTouchHandler = mock<MouseRightClickTouchHandler>()
     private val mAmbientTouchComponentFactory = mock<AmbientTouchComponent.Factory>()
     private val mDreamOverlayContainerView = mock<DreamOverlayContainerView>()
     private val mDreamOverlayContainerViewController =
@@ -143,6 +162,13 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     private val mScrimController = mock<ScrimController>()
     private val mSystemDialogsCloser = mock<SystemDialogsCloser>()
     private val mDreamOverlayCallbackController = mock<DreamOverlayCallbackController>()
+    private val mDreamInteractor = mock<DreamInteractor>()
+    private val mDreamSwipeDelegate = mock<DreamSwipeDelegate>()
+    private val mDreamOverlayContainerViewModel =
+        mock<DreamOverlayContainerViewModel> { on { swipeDelegate } doReturn mDreamSwipeDelegate }
+
+    private val mDreamOverlayContainerViewModelFactory =
+        DreamOverlayContainerViewModel.Factory { mDreamOverlayContainerViewModel }
 
     private val mViewCaptor = argumentCaptor<View>()
     private val mTouchHandlersCaptor = argumentCaptor<Set<TouchHandler>>()
@@ -210,10 +236,14 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         whenever(dreamComplicationComponent.getHideComplicationTouchHandler())
             .thenReturn(mHideComplicationTouchHandler)
         whenever(dreamOverlayComponent.communalTouchHandler).thenReturn(mCommunalTouchHandler)
+        whenever(dreamOverlayComponent.longPressTouchHandler).thenReturn(mLongPressTouchHandler)
+        whenever(dreamOverlayComponent.edgeSwipeTouchHandler).thenReturn(mEdgeSwipeTouchHandler)
+        whenever(dreamOverlayComponent.mouseRightClickTouchHandler)
+            .thenReturn(mMouseRightClickTouchHandler)
         whenever(dreamComplicationComponentFactory.create(any(), any()))
             .thenReturn(dreamComplicationComponent)
 
-        whenever(dreamOverlayComponentFactory.create(any(), any(), any()))
+        whenever(dreamOverlayComponentFactory.create(any(), any(), any(), any(), any()))
             .thenReturn(dreamOverlayComponent)
 
         val ambientTouchComponent = mock<AmbientTouchComponent>()
@@ -247,6 +277,14 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         // it to testDispatcher.
         Dispatchers.setMain(kosmos.testDispatcher)
         onTeardown { Dispatchers.resetMain() }
+        if (DreamOcclusionRefactor.isEnabled) {
+            val hydrationJob =
+                kosmos.backgroundScope.launch {
+                    kosmos.dreamOcclusionInteractor.hydrateOcclusionReasons()
+                }
+            onTeardown { hydrationJob.cancel() }
+            kosmos.setSceneTransition(Idle(Scenes.Dream))
+        }
         with(kosmos) {
             mGestureInteractor = spy(gestureInteractor)
             mService =
@@ -274,9 +312,12 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
                     mDreamOverlayCallbackController,
                     keyguardInteractor,
                     mGestureInteractor,
+                    mDreamInteractor,
                     wakeGestureMonitor,
                     powerInteractor,
                     WINDOW_NAME,
+                    mDreamOverlayContainerViewModelFactory,
+                    dreamOcclusionInteractor,
                 )
         }
     }
@@ -602,6 +643,34 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     }
 
     @Test
+    fun testDestroy_preventsCrashFromPendingCallback() =
+        kosmos.runTest {
+            // Start the dream, which registers the KeyguardUpdateMonitorCallback.
+            client.startDream(
+                mWindowParams,
+                mDreamOverlayCallback,
+                DREAM_COMPONENT,
+                false /*isPreview*/,
+                false, /*shouldShowComplication*/
+            )
+            mMainExecutor.runAllReady()
+            val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
+            verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
+            val callback = callbackCaptor.firstValue
+
+            // Queue a callback task
+            callback.onShadeExpandedChanged(true)
+
+            // Immediately destroy the service,
+            mService.onDestroy()
+
+            // Run all queued tasks
+            mMainExecutor.runAllReady()
+
+            // The test passes if no IllegalStateException is thrown.
+        }
+
+    @Test
     fun testDoNotRemoveViewOnDestroyIfOverlayNotStarted() {
         // Service destroyed without ever starting dream.
         mService.onDestroy()
@@ -749,7 +818,6 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_WAKE_REDIRECT, FLAG_COMMUNAL_HUB)
     @DisableFlags(FLAG_SCENE_CONTAINER, FLAG_GLANCEABLE_HUB_V2)
     @kotlin.Throws(RemoteException::class)
     fun testTransitionToGlanceableHub() =
@@ -775,7 +843,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_WAKE_REDIRECT, FLAG_SCENE_CONTAINER, FLAG_COMMUNAL_HUB)
+    @EnableFlags(FLAG_SCENE_CONTAINER)
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
     @kotlin.Throws(RemoteException::class)
     fun testTransitionToGlanceableHub_sceneContainer() =
@@ -803,7 +871,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_WAKE_REDIRECT, FLAG_COMMUNAL_HUB, FLAG_GLANCEABLE_HUB_V2)
+    @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
     @Throws(RemoteException::class)
     fun testRedirect_v2Enabled_notTriggered() =
         kosmos.runTest {
@@ -823,7 +891,6 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_WAKE_REDIRECT, FLAG_COMMUNAL_HUB)
     @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
     @Throws(RemoteException::class)
     fun testRedirectExit() =
@@ -852,6 +919,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     // Tests that the bouncer closes when DreamOverlayService is told that the dream is coming to
     // the front.
     @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testBouncerRetractedWhenDreamComesToFront() {
         val client = client
 
@@ -873,6 +941,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     // Tests that glanceable hub is hidden when DreamOverlayService is told that the dream is
     // coming to the front.
     @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testGlanceableHubHiddenWhenDreamComesToFront() {
         val client = client
 
@@ -893,6 +962,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     // Tests that system dialogs (e.g. notification shade) closes when DreamOverlayService is told
     // that the dream is coming to the front.
     @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testSystemDialogsClosedWhenDreamComesToFront() {
         val client = client
 
@@ -989,6 +1059,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testNotificationShadeShown_setsLifecycleState() {
         val client = client
 
@@ -1169,7 +1240,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         }
 
     @Test
-    @DisableFlags(FLAG_SCENE_CONTAINER)
+    @DisableFlags(FLAG_SCENE_CONTAINER, FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testCommunalVisible_setsLifecycleState() =
         kosmos.runTest {
             val client = client
@@ -1205,7 +1276,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
 
     // Verifies the dream's lifecycle
     @Test
-    @DisableFlags(FLAG_SCENE_CONTAINER)
+    @DisableFlags(FLAG_SCENE_CONTAINER, FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testLifecycleStarted_whenAnyOcclusion() =
         kosmos.runTest {
             val client = client
@@ -1318,6 +1389,7 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         }
 
     @Test
+    @DisableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
     fun testDreamActivityGesturesNotBlockedWhenNotificationShadeShowing() =
         kosmos.runTest {
             val client = client
@@ -1410,7 +1482,50 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
             assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
         }
 
-    @EnableFlags(FLAG_DREAM_BIOMETRIC_PROMPT_FIXES)
+    @Test
+    fun testGestureBlocking_dreamEnded_gestureBlockingNotUpdated() =
+        kosmos.runTest {
+            val client = client
+
+            // Inform the overlay service of dream starting. Do not show dream complications.
+            client.startDream(
+                mWindowParams,
+                mDreamOverlayCallback,
+                DREAM_COMPONENT,
+                false /*isPreview*/,
+                false, /*shouldShowComplication*/
+            )
+            mMainExecutor.runAllReady()
+
+            val callbackCaptor = argumentCaptor<KeyguardUpdateMonitorCallback>()
+            verify(mKeyguardUpdateMonitor).registerCallback(callbackCaptor.capture())
+
+            // Gesture are blocked to start.
+            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+
+            // Trigger dream end, but delay the reset.
+            whenever(mStateController.areExitAnimationsRunning()).thenReturn(true)
+            client.endDream()
+            mMainExecutor.runAllReady()
+
+            // Shade is shown.
+            callbackCaptor.firstValue.onShadeExpandedChanged(true)
+            mMainExecutor.runAllReady()
+
+            // Gesture blocking not updated since dream is already ended.
+            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+
+            // Finish exit animations, end dream.
+            whenever(mStateController.areExitAnimationsRunning()).thenReturn(false)
+            val stateCallbackCaptor = argumentCaptor<DreamOverlayStateController.Callback>()
+            verify(mStateController).addCallback(stateCallbackCaptor.capture())
+            stateCallbackCaptor.lastValue.onStateChanged()
+            mMainExecutor.runAllReady()
+
+            // Gesture blocking removed on dream end.
+            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+        }
+
     @Test
     fun testBiometricPromptShowing_setsLifecycleState() =
         kosmos.runTest {
@@ -1442,7 +1557,6 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
             assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
         }
 
-    @EnableFlags(FLAG_DREAM_BIOMETRIC_PROMPT_FIXES)
     @Test
     fun testBiometricPromptShowing_stopsGestureBlocking() =
         kosmos.runTest {
@@ -1483,6 +1597,41 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         }
 
     @Test
+    @EnableFlags(FLAG_DREAM_OCCLUSION_REFACTOR)
+    fun testOcclusion_setsLifecycleStateAndStopsGestureBlocking() =
+        kosmos.runTest {
+            val client = client
+
+            // Inform the overlay service of dream starting.
+            client.startDream(
+                mWindowParams,
+                mDreamOverlayCallback,
+                DREAM_COMPONENT,
+                false /*isPreview*/,
+                false, /*shouldShowComplication*/
+            )
+            mMainExecutor.runAllReady()
+            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+
+            // Occlude the dream by showing biometric prompt.
+            promptRepository.setIsShowing(true)
+            mMainExecutor.runAllReady()
+
+            // Lifecycle state goes to STARTED and gesture blocking stops.
+            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.STARTED)
+            assertThat(gestureRepository.gestureBlockedMatchers.value).isEmpty()
+
+            // Unocclude the dream.
+            promptRepository.setIsShowing(false)
+            mMainExecutor.runAllReady()
+
+            // Lifecycle state goes back to RESUMED and gesture blocking starts again.
+            assertThat(lifecycleRegistry.currentState).isEqualTo(Lifecycle.State.RESUMED)
+            assertThat(gestureRepository.gestureBlockedMatchers.value).hasSize(1)
+        }
+
+    @Test
     fun testComponentsRecreatedBetweenDreams() {
         clearInvocations(
             mDreamComplicationComponentFactory,
@@ -1511,9 +1660,10 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         environmentComponents.verifyNoMoreInteractions()
     }
 
-    @DisableFlags(FLAG_GLANCEABLE_HUB_V2)
+    @DisableFlags(FLAG_GLANCEABLE_HUB_V2, FLAG_DREAMS_SWITCHER)
     @Test
     fun testAmbientTouchHandlersRegistration_registerHideComplicationAndCommunal() {
+        whenever(mDreamInteractor.isDreamSwitcherEnabled).thenReturn(false)
         val client = client
 
         // Inform the overlay service of dream starting.
@@ -1533,9 +1683,11 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
     }
 
     @EnableFlags(FLAG_GLANCEABLE_HUB_V2)
+    @DisableFlags(FLAG_DREAMS_SWITCHER)
     @Test
     fun testAmbientTouchHandlersRegistration_v2_registerOnlyHideComplication() {
         kosmos.setCommunalV2ConfigEnabled(true)
+        whenever(mDreamInteractor.isDreamSwitcherEnabled).thenReturn(false)
 
         val client = client
 
@@ -1554,11 +1706,234 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         assertThat(mTouchHandlersCaptor.firstValue).containsExactly(mHideComplicationTouchHandler)
     }
 
+    @EnableFlags(
+        FLAG_GLANCEABLE_HUB_V2,
+        FLAG_DREAMS_SWITCHER,
+        FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
+        FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
+        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED
+    )
+    @Test
+    fun testAmbientTouchHandlersRegistration_dreamsSwitcher() {
+        kosmos.setCommunalV2ConfigEnabled(true)
+        whenever(mDreamInteractor.isDreamSwitcherEnabled).thenReturn(true)
+
+        val client = client
+
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        verify(mAmbientTouchComponentFactory)
+            .create(any(), mTouchHandlersCaptor.capture(), any(), any())
+        assertThat(mTouchHandlersCaptor.firstValue)
+            .containsExactly(
+                mHideComplicationTouchHandler,
+                mLongPressTouchHandler,
+                mEdgeSwipeTouchHandler,
+                mMouseRightClickTouchHandler
+            )
+    }
+
+    @EnableFlags(
+        FLAG_GLANCEABLE_HUB_V2,
+        FLAG_DREAMS_SWITCHER,
+        FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
+        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED,
+    )
+    @DisableFlags(FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED)
+    @Test
+    fun testAmbientTouchHandlersRegistration_dreamsSwitcher_longPressDisabled() {
+        kosmos.setCommunalV2ConfigEnabled(true)
+        whenever(mDreamInteractor.isDreamSwitcherEnabled).thenReturn(true)
+
+        val client = client
+
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        verify(mAmbientTouchComponentFactory)
+            .create(any(), mTouchHandlersCaptor.capture(), any(), any())
+        assertThat(mTouchHandlersCaptor.firstValue)
+            .containsExactly(mHideComplicationTouchHandler, mEdgeSwipeTouchHandler, mMouseRightClickTouchHandler)
+    }
+
+    @EnableFlags(
+        FLAG_GLANCEABLE_HUB_V2,
+        FLAG_DREAMS_SWITCHER,
+        FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
+        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED,
+    )
+    @DisableFlags(FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED)
+    @Test
+    fun testAmbientTouchHandlersRegistration_dreamsSwitcher_edgeSwipeDisabled() {
+        kosmos.setCommunalV2ConfigEnabled(true)
+        whenever(mDreamInteractor.isDreamSwitcherEnabled).thenReturn(true)
+
+        val client = client
+
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        verify(mAmbientTouchComponentFactory)
+            .create(any(), mTouchHandlersCaptor.capture(), any(), any())
+        assertThat(mTouchHandlersCaptor.firstValue)
+            .containsExactly(mHideComplicationTouchHandler, mLongPressTouchHandler, mMouseRightClickTouchHandler)
+    }
+
+    @EnableFlags(
+        FLAG_GLANCEABLE_HUB_V2,
+        FLAG_DREAMS_SWITCHER,
+        FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
+        FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED
+    )
+    @DisableFlags(FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED)
+    @Test
+    fun testAmbientTouchHandlersRegistration_dreamsSwitcher_mouseRightClickDisabled() {
+        kosmos.setCommunalV2ConfigEnabled(true)
+        whenever(mDreamInteractor.isDreamSwitcherEnabled).thenReturn(true)
+
+        val client = client
+
+        // Inform the overlay service of dream starting.
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        verify(mAmbientTouchComponentFactory)
+            .create(any(), mTouchHandlersCaptor.capture(), any(), any())
+        assertThat(mTouchHandlersCaptor.firstValue)
+            .containsExactly(mHideComplicationTouchHandler, mLongPressTouchHandler, mEdgeSwipeTouchHandler)
+    }
+
+    @EnableFlags(
+        FLAG_GLANCEABLE_HUB_V2,
+        FLAG_DREAMS_SWITCHER,
+        FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
+        FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
+        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED,
+    )
+    @Test
+    fun testAmbientTouchHandlersRegistration_dreamsSwitcher_lowLightActive() {
+        kosmos.setCommunalV2ConfigEnabled(true)
+        whenever(mDreamInteractor.isDreamSwitcherEnabled).thenReturn(true)
+
+        val client = client
+
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            LOW_LIGHT_COMPONENT.flattenToString(),
+            false /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        verify(mAmbientTouchComponentFactory)
+            .create(any(), mTouchHandlersCaptor.capture(), any(), any())
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mLongPressTouchHandler)
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mEdgeSwipeTouchHandler)
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mMouseRightClickTouchHandler)
+    }
+
+    @EnableFlags(
+        FLAG_GLANCEABLE_HUB_V2,
+        FLAG_DREAMS_SWITCHER,
+        FLAG_DREAMS_SWITCHER_LONG_PRESS_ENABLED,
+        FLAG_DREAMS_SWITCHER_EDGE_SWIPE_ENABLED,
+        FLAG_DREAMS_SWITCHER_RIGHT_CLICK_ENABLED,
+    )
+    @Test
+    fun testAmbientTouchHandlersRegistration_dreamsSwitcher_isPreview() {
+        kosmos.setCommunalV2ConfigEnabled(true)
+        whenever(mDreamInteractor.isDreamSwitcherEnabled).thenReturn(true)
+
+        val client = client
+
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            true /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        verify(mAmbientTouchComponentFactory)
+            .create(any(), mTouchHandlersCaptor.capture(), any(), any())
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mLongPressTouchHandler)
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mEdgeSwipeTouchHandler)
+        assertThat(mTouchHandlersCaptor.firstValue).doesNotContain(mMouseRightClickTouchHandler)
+    }
+
+    @Test
+    fun testRequestExit_notCalledWhenDreamEnded() {
+        // Start dream in preview mode
+        val client = client
+        client.startDream(
+            mWindowParams,
+            mDreamOverlayCallback,
+            DREAM_COMPONENT,
+            true /*isPreview*/,
+            false, /*shouldShowComplication*/
+        )
+        mMainExecutor.runAllReady()
+
+        // Capture the DismissTouchHandler, which is added for preview mode
+        verify(mAmbientTouchComponentFactory)
+            .create(any(), mTouchHandlersCaptor.capture(), any(), any())
+        val dismissTouchHandler =
+            mTouchHandlersCaptor.firstValue.filterIsInstance<DismissTouchHandler>().first()
+
+        // Simulate the dream ending on its own before any touch interaction
+        mService.onEndDream()
+        mMainExecutor.runAllReady()
+        clearInvocations(mDreamOverlayCallback)
+
+        // Now, simulate the touch event that triggers the dismiss callback
+        dismissTouchHandler.dismissCallback.onDismissed()
+        mMainExecutor.runAllReady()
+
+        // requestExit() should not be called because the dream has
+        // already ended.
+        verify(mDreamOverlayCallback, never()).onExitRequested()
+    }
+
     internal class FakeLifecycleRegistry(provider: LifecycleOwner) : LifecycleRegistry(provider) {
         val mLifecycles: MutableList<State> = ArrayList()
 
         override var currentState: State
-            get() = mLifecycles[mLifecycles.size - 1]
+            get() =
+                if (mLifecycles.isEmpty()) {
+                    State.INITIALIZED
+                } else {
+                    mLifecycles[mLifecycles.size - 1]
+                }
             set(state) {
                 mLifecycles.add(state)
             }
@@ -1575,8 +1950,8 @@ class DreamOverlayServiceTest(flags: FlagsParameterization?) : SysuiTestCase() {
         @Parameters(name = "{0}")
         fun getParams(): List<FlagsParameterization> {
             return FlagsParameterization.allCombinationsOf(
-                    FLAG_COMMUNAL_HUB,
                     FLAG_GLANCEABLE_HUB_V2,
+                    FLAG_DREAM_OCCLUSION_REFACTOR,
                 )
                 .andSceneContainer()
         }

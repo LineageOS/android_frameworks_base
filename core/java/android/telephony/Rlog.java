@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.text.TextUtils;
@@ -28,9 +29,8 @@ import java.security.NoSuchAlgorithmException;
 
 /**
  * A class to log strings to the RADIO LOG.
- *
- * @hide
  */
+@Hide
 public final class Rlog {
 
     private static final boolean USER_BUILD = Build.IS_USER;

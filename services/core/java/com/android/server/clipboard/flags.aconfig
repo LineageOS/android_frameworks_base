@@ -7,3 +7,17 @@ flag {
     description: "Log the clipboard retrieval event in statsd"
     bug: "402542624"
 }
+
+flag {
+    name: "trusted_paste_key_events_enabled"
+    namespace: "permissions"
+    description: "Enable recognizing user intention to read the clipboard from keystrokes"
+    bug: "502962918"
+}
+
+flag {
+    name: "title_based_paste_detection_enabled"
+    namespace: "permissions"
+    description: "Enables fallback to title comparison for identifying paste intent in remote selection toolbar."
+    bug: "502944252"
+}

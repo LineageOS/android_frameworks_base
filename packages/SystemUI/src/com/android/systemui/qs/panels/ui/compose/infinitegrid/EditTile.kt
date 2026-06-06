@@ -18,11 +18,10 @@
 
 package com.android.systemui.qs.panels.ui.compose.infinitegrid
 
-import androidx.annotation.StringRes
+import androidx.annotation.VisibleForTesting
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateColor
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
@@ -31,6 +30,7 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -41,8 +41,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.clipScrollableContainer
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement.spacedBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -60,50 +65,45 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeightIn
-import androidx.compose.foundation.layout.requiredWidthIn
-import androidx.compose.foundation.layout.safeContent
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridItemScope
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuItemColors
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -126,23 +126,34 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CollectionInfo
+import androidx.compose.ui.semantics.CollectionItemInfo
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collectionInfo
+import androidx.compose.ui.semantics.collectionItemInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
@@ -152,23 +163,25 @@ import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastMap
+import androidx.compose.ui.zIndex
 import com.android.compose.gesture.effect.rememberOffsetOverscrollEffectFactory
+import com.android.compose.lifecycle.LaunchedEffectWithLifecycle
 import com.android.compose.modifiers.height
 import com.android.compose.modifiers.thenIf
 import com.android.compose.theme.LocalAndroidColorScheme
 import com.android.compose.ui.graphics.painter.rememberDrawablePainter
+import com.android.systemui.brightness.ui.compose.BrightnessSliderContent
 import com.android.systemui.common.shared.model.Icon
 import com.android.systemui.common.ui.compose.load
-import com.android.systemui.common.ui.icons.MoreVert
 import com.android.systemui.common.ui.icons.Undo
 import com.android.systemui.compose.modifiers.sysuiResTag
-import com.android.systemui.qs.flags.QsEditModeTabs
+import com.android.systemui.qs.panels.shared.flags.QsImmediateMouseDrag
+import com.android.systemui.qs.panels.shared.flags.QsLayoutMode
 import com.android.systemui.qs.panels.shared.model.SizedTileImpl
 import com.android.systemui.qs.panels.ui.compose.DragAndDropState
 import com.android.systemui.qs.panels.ui.compose.DragType
@@ -177,12 +190,15 @@ import com.android.systemui.qs.panels.ui.compose.EditTileListState.Companion.INV
 import com.android.systemui.qs.panels.ui.compose.dragAndDropRemoveZone
 import com.android.systemui.qs.panels.ui.compose.dragAndDropTileList
 import com.android.systemui.qs.panels.ui.compose.dragAndDropTileSource
-import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.InactiveCornerRadius
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.InactiveTileCornerRadius
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileArrangementPadding
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.TileHeight
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.CommonTileDefaults.ToggleTargetSize
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.Media
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeLayoutTabDefaults.TilesGrid
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTileDefaults.AUTO_SCROLL_DISTANCE
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTileDefaults.AUTO_SCROLL_SPEED
+import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTileDefaults.AUTO_SELECT_DEBOUNCE_MILLIS
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTileDefaults.AVAILABLE_TILES_GRID_ALPHA
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTileDefaults.AvailableTilesGridMinHeight
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTileDefaults.CurrentTilesGridPadding
@@ -190,6 +206,7 @@ import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTileDefaul
 import com.android.systemui.qs.panels.ui.compose.infinitegrid.EditModeTileDefaults.TilePlacementSpec
 import com.android.systemui.qs.panels.ui.compose.selection.InteractiveTileContainer
 import com.android.systemui.qs.panels.ui.compose.selection.MutableSelectionState
+import com.android.systemui.qs.panels.ui.compose.selection.QSDragAnchorsData
 import com.android.systemui.qs.panels.ui.compose.selection.ResizingState
 import com.android.systemui.qs.panels.ui.compose.selection.ResizingState.ResizeOperation
 import com.android.systemui.qs.panels.ui.compose.selection.ResizingState.ResizeOperation.FinalResizeOperation
@@ -199,11 +216,12 @@ import com.android.systemui.qs.panels.ui.compose.selection.TileState
 import com.android.systemui.qs.panels.ui.compose.selection.rememberResizingState
 import com.android.systemui.qs.panels.ui.compose.selection.rememberSelectionState
 import com.android.systemui.qs.panels.ui.compose.selection.selectableTile
-import com.android.systemui.qs.panels.ui.compose.tabs.EditModeTabs
+import com.android.systemui.qs.panels.ui.model.EditModeTab
 import com.android.systemui.qs.panels.ui.model.GridCell
 import com.android.systemui.qs.panels.ui.model.SpacerGridCell
 import com.android.systemui.qs.panels.ui.model.TileGridCell
-import com.android.systemui.qs.panels.ui.viewmodel.EditModeTabViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.EditModeLayoutTabViewModel
+import com.android.systemui.qs.panels.ui.viewmodel.EditModeTabsViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModel
 import com.android.systemui.qs.panels.ui.viewmodel.EditTileViewModelConstants.APP_ICON_INLINE_CONTENT_ID
 import com.android.systemui.qs.panels.ui.viewmodel.EditTopBarActionViewModel
@@ -215,6 +233,7 @@ import com.android.systemui.res.R
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.launchIn
@@ -223,51 +242,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 
 object TileType
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun EditModeTopBar(
-    onStopEditing: () -> Unit,
-    modifier: Modifier = Modifier,
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    val surfaceEffect2 = LocalAndroidColorScheme.current.surfaceEffect2
-    TopAppBar(
-        colors =
-            TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent,
-                titleContentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-        title = {
-            Text(
-                text = stringResource(id = R.string.qs_edit_tiles),
-                style = MaterialTheme.typography.titleLargeEmphasized,
-                modifier = Modifier.padding(start = 24.dp),
-                overflow = TextOverflow.Ellipsis,
-                maxLines = 2,
-            )
-        },
-        navigationIcon = {
-            IconButton(
-                onClick = onStopEditing,
-                colors =
-                    IconButtonDefaults.iconButtonColors(
-                        containerColor = surfaceEffect2,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ),
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription =
-                        stringResource(id = com.android.internal.R.string.action_bar_up_description),
-                )
-            }
-        },
-        actions = actions,
-        modifier = modifier.padding(vertical = 8.dp),
-        windowInsets = WindowInsets(0.dp),
-    )
-}
 
 sealed interface EditAction {
     data class AddTile(val tileSpec: TileSpec) : EditAction
@@ -284,116 +258,7 @@ sealed interface EditAction {
 }
 
 @Composable
-private fun SingleTopBarAction(
-    editTopBarActionViewModel: EditTopBarActionViewModel,
-    modifier: Modifier = Modifier,
-) {
-    IconButton(
-        onClick = { editTopBarActionViewModel.onClick() },
-        colors =
-            IconButtonDefaults.iconButtonColors(
-                containerColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            ),
-        modifier = modifier,
-    ) {
-        Icon(
-            editTopBarActionViewModel.icon,
-            contentDescription = stringResource(id = editTopBarActionViewModel.labelId),
-        )
-    }
-}
-
-@Composable
-private fun TopBarActionOverflow(
-    actionsViewModel: SnapshotStateList<EditTopBarActionViewModel>,
-    modifier: Modifier = Modifier,
-) {
-    var showMenu by remember { mutableStateOf(false) }
-
-    Box(modifier = modifier) {
-        val density = LocalDensity.current
-        val offset =
-            with(density) {
-                val safeContent = WindowInsets.safeDrawing
-                val layoutDirection = LocalLayoutDirection.current
-                DpOffset(
-                    -safeContent.getLeft(this, layoutDirection).toDp(),
-                    -safeContent.getTop(this).toDp(),
-                )
-            }
-        IconButton(
-            onClick = { showMenu = !showMenu },
-            colors =
-                IconButtonDefaults.iconButtonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                ),
-        ) {
-            Icon(
-                MoreVert,
-                contentDescription = stringResource(R.string.qs_edit_menu_content_description),
-            )
-        }
-        DropdownMenu(
-            expanded = showMenu,
-            onDismissRequest = { showMenu = false },
-            shape = RoundedCornerShape(26.dp),
-            modifier = Modifier.testTag(OPTIONS_DROP_DOWN_TEST_TAG).requiredWidthIn(min = 216.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceBright,
-            offset = offset,
-        ) {
-            actionsViewModel.forEach { action ->
-                key(action.labelId) {
-                    DropdownMenuElement(action, dismissDropdown = { showMenu = false })
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DropdownMenuElement(
-    action: EditTopBarActionViewModel,
-    dismissDropdown: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    DropdownMenuItem(
-        onClick = {
-            action.onClick()
-            dismissDropdown()
-        },
-        text = {
-            Box(modifier = Modifier.padding(start = 6.dp)) {
-                Text(
-                    text = stringResource(action.labelId),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.wrapContentHeight(Alignment.CenterVertically),
-                )
-            }
-        },
-        leadingIcon = {
-            Icon(action.icon, contentDescription = null, modifier = Modifier.size(20.dp))
-        },
-        colors = menuItemColors(),
-        contentPadding = PaddingValues(16.dp),
-        modifier = modifier.heightIn(min = 52.dp),
-    )
-}
-
-@ReadOnlyComposable
-@Composable
-private fun menuItemColors() =
-    MenuItemColors(
-        textColor = MaterialTheme.colorScheme.onSurface,
-        leadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        trailingIconColor = Color.Transparent,
-        disabledTextColor = Color.Transparent,
-        disabledLeadingIconColor = Color.Transparent,
-        disabledTrailingIconColor = Color.Transparent,
-    )
-
-@Composable
+@OptIn(ExperimentalMaterial3Api::class)
 fun DefaultEditTileGrid(
     listState: EditTileListState,
     allTiles: List<EditTileViewModel>,
@@ -402,9 +267,22 @@ fun DefaultEditTileGrid(
     modifier: Modifier = Modifier,
     scrollState: ScrollState = rememberScrollState(),
     onStopEditing: () -> Unit = {},
+    useSingleLineTopBar: Boolean,
+    layoutTabViewModel: EditModeLayoutTabViewModel,
+    layoutTabComposer: EditModeLayoutTab,
+    editModeTabsComposer: EditModeTabs,
     onEditAction: (EditAction) -> Unit = {},
 ) {
+    // tabsViewModel is null only if the QSLayoutMode flag is off
+    val tabsViewModel: EditModeTabsViewModel? =
+        if (QsLayoutMode.isEnabled) {
+            remember { EditModeTabsViewModel() }
+        } else {
+            null
+        }
     val selectionState = rememberSelectionState()
+
+    AutoSelectTiles(listState, selectionState)
 
     LaunchedEffect(selectionState.placementEvent) {
         selectionState.placementEvent?.let { event ->
@@ -415,126 +293,278 @@ fun DefaultEditTileGrid(
         }
     }
 
-    Scaffold(
-        modifier = modifier.consumeWindowInsets(WindowInsets.displayCutout),
-        containerColor = Color.Transparent,
-        topBar = {
-            EditModeTopBar(onStopEditing = onStopEditing, modifier = Modifier.statusBarsPadding()) {
-                AnimatedVisibility(snapshotViewModel.canUndo, enter = fadeIn(), exit = fadeOut()) {
-                    IconButton(
-                        enabled = snapshotViewModel.canUndo,
-                        onClick = {
-                            selectionState.unSelect()
-                            snapshotViewModel.undo()
-                        },
-                        colors =
-                            IconButtonDefaults.iconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                            ),
-                    ) {
-                        Icon(
-                            Undo,
-                            contentDescription =
-                                stringResource(id = com.android.internal.R.string.undo),
-                        )
+    // Undo is only available for the Edit tab
+    val canUndo = tabsViewModel?.selectedTab?.isUndoAllowed != false && snapshotViewModel.canUndo
+    val undoAction: @Composable RowScope.() -> Unit = {
+        AnimatedVisibility(canUndo, enter = fadeIn(), exit = fadeOut()) {
+            IconButton(
+                enabled = canUndo,
+                onClick = snapshotViewModel::undo.takeIf { canUndo } ?: {},
+                colors =
+                    IconButtonDefaults.iconButtonColors(
+                        containerColor = LocalAndroidColorScheme.current.surfaceEffect1,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                    ),
+            ) {
+                Icon(
+                    Undo,
+                    contentDescription = stringResource(id = com.android.internal.R.string.undo),
+                )
+            }
+        }
+    }
+
+    val scrollBehavior =
+        if (useSingleLineTopBar) {
+            TopAppBarDefaults.pinnedScrollBehavior()
+        } else {
+            TopAppBarDefaults.enterAlwaysScrollBehavior()
+        }
+    // Using current and available tiles to avoid the remove button's state rapidly toggling off and
+    // on when adding a new tile
+    val isTileRemovable: (TileSpec) -> Boolean by rememberUpdatedState { spec ->
+        allTiles.find { it.tileSpec == spec }?.isRemovable ?: false
+    }
+    val scaffold: @Composable (modifier: Modifier) -> Unit = { modifier ->
+        Scaffold(
+            modifier =
+                modifier
+                    .consumeWindowInsets(WindowInsets.displayCutout)
+                    .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    .sysuiResTag(EDIT_MODE_ROOT_TEST_TAG),
+            containerColor = Color.Transparent,
+            topBar = {
+                EditModeExpandableTopBar(
+                    onStopEditing = onStopEditing,
+                    useSingleLineTopBar = useSingleLineTopBar,
+                    subtitle = { expanded: Boolean ->
+                        if (expanded && !useSingleLineTopBar) {
+                            TopBarSubtitle(
+                                listState,
+                                selectionState,
+                                tabsViewModel,
+                                layoutTabViewModel,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    },
+                    modifier = Modifier.statusBarsPadding(),
+                    scrollBehavior = scrollBehavior,
+                    collapsibleActions = topBarActions,
+                    actions = {
+                        undoAction()
+
+                        AnimatedVisibility(
+                            tabsViewModel?.selectedTab?.isRemovalAllowed != false,
+                            enter = fadeIn(),
+                            exit = fadeOut(),
+                        ) {
+                            RemoveButton(
+                                enabled =
+                                    selectionState.selection?.let { isTileRemovable(it) } ?: false
+                            ) {
+                                selectionState.selection?.let { currentSelection ->
+                                    // Auto-select an adjacent tile when removing the selection,
+                                    // prioritizing the next tile and falling back to the
+                                    // previous
+                                    // tile
+                                    listState
+                                        .findNeighboringTile(currentSelection)
+                                        ?.let(selectionState::select)
+                                    onEditAction(EditAction.RemoveTile(currentSelection))
+                                }
+                            }
+                        }
+                    },
+                )
+            },
+        ) { innerPadding ->
+            CompositionLocalProvider(
+                LocalOverscrollFactory provides rememberOffsetOverscrollEffectFactory()
+            ) {
+                NavBarInsetScrollZone {
+                    val editTab: @Composable ColumnScope.(innerPadding: PaddingValues) -> Unit =
+                        { innerPadding ->
+                            EditTab(
+                                allTiles = allTiles,
+                                listState = listState,
+                                selectionState = selectionState,
+                                onEditAction = onEditAction,
+                                innerPadding = innerPadding,
+                                scrollState = scrollState,
+                                useSingleLineTopBar = useSingleLineTopBar,
+                            )
+                        }
+
+                    if (tabsViewModel != null) {
+                        EditTabsPager(
+                            tabsComposer = editModeTabsComposer,
+                            tabsViewModel = tabsViewModel,
+                            innerPadding = innerPadding,
+                        ) { tab ->
+                            when (tab) {
+                                is EditModeTab.EditingTab -> {
+                                    EditModeScrollableColumn(
+                                        scrollState = scrollState,
+                                        listState = listState,
+                                        selectionState = selectionState,
+                                        onEditAction = onEditAction,
+                                        clipViewport = true,
+                                    ) {
+                                        editTab(innerPadding)
+                                    }
+                                }
+
+                                is EditModeTab.LayoutTab -> {
+                                    layoutTabComposer.Content(
+                                        viewmodel = layoutTabViewModel,
+                                        brightness = { QsBrightness() },
+                                        tilesGrid = { TilesGrid() },
+                                        media = {
+                                            Media(
+                                                textColor = MaterialTheme.colorScheme.onSurface,
+                                                backgroundColor =
+                                                    LocalAndroidColorScheme.current.surfaceEffect0,
+                                            )
+                                        },
+                                        modifier =
+                                            Modifier.fillMaxSize()
+                                                .sysuiResTag(EDIT_MODE_LAYOUT_TAB_ROOT_TAG),
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        EditModeScrollableColumn(
+                            listState = listState,
+                            selectionState = selectionState,
+                            innerPadding = innerPadding,
+                            includeBottomWindowInsets = true,
+                            scrollState = scrollState,
+                            onEditAction = onEditAction,
+                        ) {
+                            editTab(innerPadding)
+                        }
                     }
-                }
-                if (topBarActions.size == 1) {
-                    SingleTopBarAction(topBarActions.single())
-                } else if (topBarActions.size > 1) {
-                    TopBarActionOverflow(topBarActions)
-                }
-            }
-        },
-    ) { innerPadding ->
-        CompositionLocalProvider(
-            LocalOverscrollFactory provides rememberOffsetOverscrollEffectFactory()
-        ) {
-            AutoScrollGrid(listState, scrollState, innerPadding)
-
-            LaunchedEffect(listState.dragType) {
-                // Only scroll to the top when adding a new tile, not when reordering existing ones
-                if (listState.dragInProgress && listState.dragType == DragType.Add) {
-                    scrollState.animateScrollTo(0)
-                }
-            }
-
-            if (QsEditModeTabs.isEnabled) {
-                val editModeTabViewModel = remember { EditModeTabViewModel() }
-                EditModeScrollableColumnWithTabs(
-                    listState = listState,
-                    selectionState = selectionState,
-                    innerPadding = innerPadding,
-                    scrollState = scrollState,
-                    onEditAction = onEditAction,
-                    editModeTabViewModel = editModeTabViewModel,
-                ) {
-                    CurrentTilesGrid(
-                        listState = listState,
-                        selectionState = selectionState,
-                        canRemoveTiles = editModeTabViewModel.selectedTab.isTilesEditingAllowed,
-                        canLayoutTiles = editModeTabViewModel.selectedTab.isTilesLayoutAllowed,
-                        onEditAction = onEditAction,
-                    )
-
-                    AnimatedAvailableTilesGrid(
-                        allTiles = allTiles,
-                        listState = listState,
-                        selectionState = selectionState,
-                        onEditAction = onEditAction,
-                        canLayoutTile = editModeTabViewModel.selectedTab.isTilesLayoutAllowed,
-                        showAvailableTiles = editModeTabViewModel.selectedTab.isTilesEditingAllowed,
-                    )
-                }
-            } else {
-                EditModeScrollableColumn(
-                    listState = listState,
-                    selectionState = selectionState,
-                    innerPadding = innerPadding,
-                    scrollState = scrollState,
-                    onEditAction = onEditAction,
-                ) {
-                    CurrentTilesGridHeader(
-                        listState,
-                        selectionState,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    )
-
-                    CurrentTilesGrid(
-                        listState = listState,
-                        selectionState = selectionState,
-                        canRemoveTiles = true,
-                        canLayoutTiles = true,
-                        onEditAction = onEditAction,
-                    )
-
-                    // Only show available tiles when a drag or placement isn't in progress, OR the
-                    // drag is within the current tiles grid
-                    AnimatedAvailableTilesGrid(
-                        allTiles = allTiles,
-                        listState = listState,
-                        selectionState = selectionState,
-                        onEditAction = onEditAction,
-                        canLayoutTile = true,
-                        showAvailableTiles =
-                            !(listState.dragInProgress || selectionState.placementEnabled) ||
-                                listState.dragType == DragType.Move,
-                    )
                 }
             }
         }
     }
+
+    if (QsLayoutMode.isEnabled) {
+        // Wrap the scaffold in a box so that the drag shadow shows over the content
+        Box(modifier) {
+            scaffold(Modifier)
+
+            // Compose the drag shadow out of the scaffold to avoid it being clipped when dragged
+            // out of the column.
+            if (tabsViewModel?.selectedTab == EditModeTab.LayoutTab) {
+                layoutTabComposer.DragShadow(
+                    layoutTabViewModel,
+                    brightness = { QsBrightness() },
+                    tilesGrid = { TilesGrid() },
+                    media = { Media() },
+                    modifier = Modifier,
+                )
+            }
+        }
+    } else {
+        scaffold(modifier)
+    }
+}
+
+@Composable
+private fun EditTabsPager(
+    tabsComposer: EditModeTabs,
+    tabsViewModel: EditModeTabsViewModel,
+    innerPadding: PaddingValues,
+    modifier: Modifier = Modifier,
+    content: @Composable (EditModeTab) -> Unit,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = spacedBy(dimensionResource(id = R.dimen.qs_label_container_margin)),
+        modifier =
+            modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding())
+                .windowInsetsPadding(WindowInsets.systemBars),
+    ) {
+        val pagerState = rememberPagerState { EditModeTabsViewModel.Tabs.size }
+        LaunchedEffectWithLifecycle(tabsViewModel.selectedTabIndex) {
+            pagerState.animateScrollToPage(tabsViewModel.selectedTabIndex)
+        }
+        HorizontalPager(
+            state = pagerState,
+            userScrollEnabled = false,
+            beyondViewportPageCount = 1,
+            modifier = Modifier.fillMaxWidth().weight(1f),
+        ) { page ->
+            val tab = EditModeTabsViewModel.Tabs.getOrNull(page) ?: EditModeTab.EditingTab
+            content(tab)
+        }
+
+        tabsComposer.Content(
+            viewModel = tabsViewModel,
+            colors = EditModeTabsDefaults.colors(),
+            modifier = Modifier,
+        )
+    }
+}
+
+@Composable
+private fun EditTab(
+    allTiles: List<EditTileViewModel>,
+    listState: EditTileListState,
+    innerPadding: PaddingValues,
+    scrollState: ScrollState,
+    selectionState: MutableSelectionState,
+    onEditAction: (EditAction) -> Unit,
+    useSingleLineTopBar: Boolean,
+) {
+    AutoScrollGrid(listState, scrollState, innerPadding)
+
+    LaunchedEffect(listState.dragType) {
+        // Only scroll to the top when adding a new tile, not when reordering existing ones.
+        if (listState.dragInProgress && listState.dragType == DragType.Add) {
+            scrollState.animateScrollTo(0)
+        }
+    }
+
+    if (!useSingleLineTopBar) {
+        Spacer(Modifier.height(16.dp).sysuiResTag("EditTabSpacer"))
+    }
+
+    CurrentTilesGrid(
+        listState = listState,
+        selectionState = selectionState,
+        onEditAction = onEditAction,
+    )
+
+    // Only show available tiles when a drag or placement isn't in progress, OR the drag is within
+    // the current tiles grid.
+    AnimatedAvailableTilesGrid(
+        allTiles = allTiles,
+        listState = listState,
+        selectionState = selectionState,
+        onEditAction = onEditAction,
+        canLayoutTile = true,
+        showAvailableTiles =
+            !(listState.dragInProgress || selectionState.placementEnabled) ||
+                listState.dragType == DragType.Move,
+    )
 }
 
 @Composable
 private fun EditModeScrollableColumn(
     listState: EditTileListState,
     selectionState: MutableSelectionState,
-    innerPadding: PaddingValues,
     scrollState: ScrollState,
     onEditAction: (EditAction) -> Unit,
     modifier: Modifier = Modifier,
+    innerPadding: PaddingValues? = null,
+    clipViewport: Boolean = false,
+    includeBottomWindowInsets: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
@@ -542,10 +572,15 @@ private fun EditModeScrollableColumn(
         modifier =
             modifier
                 .fillMaxSize()
-                // Apply top padding before the scroll so the scrollable doesn't show under
-                // the top bar
-                .padding(top = innerPadding.calculateTopPadding())
+                .thenIf(innerPadding != null) {
+                    // Apply top padding before the scroll so the scrollable doesn't show under
+                    // the top bar
+                    Modifier.padding(top = innerPadding!!.calculateTopPadding())
+                }
                 .clipScrollableContainer(Orientation.Vertical)
+                .thenIf(clipViewport) {
+                    Modifier.clip(RoundedCornerShape(GridBackgroundCornerRadius))
+                }
                 .verticalScroll(scrollState)
                 .dragAndDropRemoveZone(listState) { spec, removalEnabled ->
                     if (removalEnabled) {
@@ -560,65 +595,59 @@ private fun EditModeScrollableColumn(
     ) {
         content()
 
-        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))
+        if (includeBottomWindowInsets) {
+            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))
+        }
     }
 }
 
 @Composable
-private fun EditModeScrollableColumnWithTabs(
-    listState: EditTileListState,
-    selectionState: MutableSelectionState,
-    innerPadding: PaddingValues,
-    scrollState: ScrollState,
-    onEditAction: (EditAction) -> Unit,
-    editModeTabViewModel: EditModeTabViewModel,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = spacedBy(dimensionResource(id = R.dimen.qs_label_container_margin)),
-        modifier =
-            modifier
-                .fillMaxSize()
-                // Apply top padding before the scroll so the scrollable doesn't show under
-                // the top bar
-                .padding(top = innerPadding.calculateTopPadding()),
-    ) {
-        Column(
-            verticalArrangement =
-                spacedBy(dimensionResource(id = R.dimen.qs_label_container_margin)),
-            modifier =
-                Modifier.weight(1f)
-                    .fillMaxWidth()
-                    .clipScrollableContainer(Orientation.Vertical)
-                    .clip(RoundedCornerShape(GridBackgroundCornerRadius))
-                    .verticalScroll(scrollState)
-                    .dragAndDropRemoveZone(listState) { spec, removalEnabled ->
-                        if (removalEnabled) {
-                            // If removal is enabled, remove the tile
-                            onEditAction(EditAction.RemoveTile(spec))
-                        } else {
-                            // Otherwise submit the new tile ordering
-                            onEditAction(EditAction.SetTiles(listState.tileSpecs()))
-                            selectionState.select(spec)
-                        }
-                    },
-        ) {
-            TabGridHeader(
-                editModeTabViewModel.selectedTab.headerResId,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            )
+private fun NavBarInsetScrollZone(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier.fillMaxWidth()) {
+        content()
 
-            content()
+        // Adding a scrollable box the size of the navigation bar at the bottom of the screen and
+        // with a higher zIndex than the scrollable list of tiles.
+        // This box intercepts scroll gestures in the navigation bar area without consuming them to
+        // allow STL to handle them.
+        Box(
+            Modifier.align(Alignment.BottomCenter)
+                .zIndex(2f)
+                .fillMaxWidth()
+                .windowInsetsBottomHeight(WindowInsets.navigationBars)
+                .scrollable(rememberScrollableState { 0f }, orientation = Orientation.Vertical)
+        )
+    }
+}
+
+/**
+ * Auto-selects the first tile when needed
+ *
+ * This automatically selects the first tile if there's no current selections OR the current
+ * selection was removed from the grid.
+ */
+@Composable
+private fun AutoSelectTiles(listState: EditTileListState, selectionState: MutableSelectionState) {
+    val specs = listState.tileSpecs()
+    val selection = selectionState.selection
+
+    LaunchedEffect(listState.dragInProgress, selection, specs) {
+        // Avoid changing the selection while a drag is in progress
+        if (listState.dragInProgress) return@LaunchedEffect
+
+        // Select the first tile if:
+        // - Nothing is selected
+        // - The selection was removed
+        val selectFirstTile = selection == null || selection !in specs
+
+        if (selectFirstTile) {
+            // Debounce specs updates
+            // We're delaying for a short moment to make sure we're selecting the first tile when
+            // the grid is idle, in case we received multiple updates in rapid succession.
+            // This would ideally be tied to the animation speed for correctness.
+            delay(AUTO_SELECT_DEBOUNCE_MILLIS)
+            specs.firstOrNull()?.let { firstSpec -> selectionState.select(firstSpec) }
         }
-
-        // Disable tab selection while a drag is in progress
-        EditModeTabs(editModeTabViewModel, enabled = !listState.dragInProgress) {
-            selectionState.unSelect()
-        }
-
-        Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.systemBars))
     }
 }
 
@@ -655,22 +684,25 @@ private fun AutoScrollGrid(
                 }
             }
         }
-    LaunchedEffect(scrollTarget) {
-        scrollTarget?.let {
-            // Change the duration of the animation based on the distance to maintain the
-            // same scrolling speed
-            val distance = abs(it - scrollState.value)
-            scrollState.animateScrollTo(
-                it,
-                animationSpec =
-                    tween(durationMillis = distance * AUTO_SCROLL_SPEED, easing = LinearEasing),
-            )
+    LaunchedEffect(scrollTarget, listState.dragInProgress) {
+        if (listState.dragInProgress) {
+            scrollTarget?.let {
+                // Change the duration of the animation based on the distance to maintain the
+                // same scrolling speed
+                val distance = abs(it - scrollState.value)
+                scrollState.animateScrollTo(
+                    it,
+                    animationSpec =
+                        tween(durationMillis = distance * AUTO_SCROLL_SPEED, easing = LinearEasing),
+                )
+            }
         }
     }
 }
 
 private enum class EditModeHeaderState {
-    Place,
+    PlaceTile,
+    PlaceComponent,
     Idle,
 }
 
@@ -678,16 +710,20 @@ private enum class EditModeHeaderState {
 private fun rememberEditModeState(
     listState: EditTileListState,
     selectionState: MutableSelectionState,
+    layoutTabViewModel: EditModeLayoutTabViewModel,
 ): State<EditModeHeaderState> {
     val editGridHeaderState = remember { mutableStateOf(EditModeHeaderState.Idle) }
     LaunchedEffect(
         listState.dragInProgress,
         selectionState.selected,
         selectionState.placementEnabled,
+        layoutTabViewModel.selectedComponentForMove,
     ) {
         editGridHeaderState.value =
             when {
-                selectionState.placementEnabled -> EditModeHeaderState.Place
+                selectionState.placementEnabled -> EditModeHeaderState.PlaceTile
+                layoutTabViewModel.selectedComponentForMove != null ->
+                    EditModeHeaderState.PlaceComponent
                 else -> EditModeHeaderState.Idle
             }
     }
@@ -696,67 +732,92 @@ private fun rememberEditModeState(
 }
 
 @Composable
-private fun CurrentTilesGridHeader(
+private fun TopBarSubtitle(
     listState: EditTileListState,
     selectionState: MutableSelectionState,
+    tabsViewModel: EditModeTabsViewModel?,
+    layoutTabViewModel: EditModeLayoutTabViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val editGridHeaderState by rememberEditModeState(listState, selectionState)
+    val editGridHeaderState by rememberEditModeState(listState, selectionState, layoutTabViewModel)
 
     AnimatedContent(
         targetState = editGridHeaderState,
-        label = "QSEditHeader",
-        contentAlignment = Alignment.Center,
+        label = "EditModeTopBarSubtitle",
         modifier = modifier,
     ) { state ->
-        EditGridHeader {
+        val text =
             when (state) {
-                EditModeHeaderState.Place -> {
-                    EditGridCenteredText(text = stringResource(id = R.string.tap_to_position_tile))
-                }
+                EditModeHeaderState.PlaceTile -> stringResource(id = R.string.tap_to_position_tile)
+                EditModeHeaderState.PlaceComponent ->
+                    stringResource(id = R.string.tap_to_position_component)
                 EditModeHeaderState.Idle -> {
-                    EditGridCenteredText(
-                        text = stringResource(id = R.string.select_to_rearrange_tiles)
-                    )
+                    val resId =
+                        tabsViewModel?.selectedTab?.headerResId
+                            ?: R.string.select_to_rearrange_tiles
+                    stringResource(id = resId)
                 }
             }
-        }
+        Text(text = text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
 @Composable
-private fun TabGridHeader(@StringRes headerResId: Int, modifier: Modifier = Modifier) {
-    Crossfade(targetState = headerResId, label = "QSEditHeader", modifier = modifier) {
-        EditGridHeader { EditGridCenteredText(text = stringResource(id = it)) }
-    }
-}
-
-@Composable
-private fun EditGridHeader(
+private fun RemoveButton(
+    enabled: Boolean,
     modifier: Modifier = Modifier,
-    content: @Composable BoxScope.() -> Unit,
+    onClick: () -> Unit = {},
 ) {
-    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-        Box(contentAlignment = Alignment.Center, modifier = modifier.fillMaxWidth()) { content() }
-    }
-}
+    val enabledTransition = updateTransition(enabled, "QSEditModeRemoveButton")
+    val backgroundColor by
+        enabledTransition.animateColor(transitionSpec = { tween() }) {
+            if (it) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = .1f)
+            }
+        }
+    val contentColor by
+        enabledTransition.animateColor(transitionSpec = { tween() }) {
+            if (it) {
+                MaterialTheme.colorScheme.onPrimary
+            } else {
+                MaterialTheme.colorScheme.onSurface.copy(alpha = .38f)
+            }
+        }
 
-@Composable
-private fun EditGridCenteredText(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        textAlign = TextAlign.Center,
-        modifier = modifier,
-    )
+    val interactionSource = remember { MutableInteractionSource() }
+    // Using a Box instead of a Button to animate the colors
+    Box(
+        modifier
+            .clip(RoundedCornerShape(percent = 50))
+            .drawBehind {
+                drawRoundRect(
+                    color = backgroundColor,
+                    cornerRadius = CornerRadius(size.height / 2f),
+                )
+            }
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(focusRingShape = RoundedCornerShape(percent = 50)),
+                enabled = enabled,
+                onClick = onClick,
+            )
+            .padding(10.dp)
+            .semantics { role = Role.Button }
+    ) {
+        BasicText(
+            text = stringResource(R.string.qs_customize_remove),
+            color = { contentColor },
+            style = MaterialTheme.typography.labelLarge,
+        )
+    }
 }
 
 @Composable
 private fun CurrentTilesGrid(
     listState: EditTileListState,
     selectionState: MutableSelectionState,
-    canRemoveTiles: Boolean,
-    canLayoutTiles: Boolean,
     onEditAction: (EditAction) -> Unit,
 ) {
     val currentListState by rememberUpdatedState(listState)
@@ -797,14 +858,18 @@ private fun CurrentTilesGrid(
                         alpha = .15f,
                     )
                 }
-                .sysuiResTag(CURRENT_TILES_GRID_TEST_TAG),
+                .sysuiResTag(CURRENT_TILES_GRID_TEST_TAG)
+                .semantics {
+                    // Set this as a single row grid to announce positions as a list instead of a
+                    // grid
+                    collectionInfo =
+                        CollectionInfo(rowCount = 1, columnCount = listState.tilesCount)
+                },
     ) {
         EditTiles(
             listState = listState,
             selectionState = selectionState,
             gridState = gridState,
-            canRemoveTiles = canRemoveTiles,
-            canLayoutTiles = canLayoutTiles,
             coroutineScope = coroutineScope,
             onRemoveTile = { onEditAction(EditAction.RemoveTile(it)) },
         ) { resizingOperation ->
@@ -828,6 +893,26 @@ private fun CurrentTilesGrid(
 }
 
 @Composable
+private fun TileLazyGrid(
+    columns: GridCells,
+    modifier: Modifier = Modifier,
+    state: LazyGridState = rememberLazyGridState(),
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    content: LazyGridScope.() -> Unit,
+) {
+    LazyVerticalGrid(
+        state = state,
+        columns = columns,
+        verticalArrangement = spacedBy(TileArrangementPadding),
+        horizontalArrangement = spacedBy(TileArrangementPadding),
+        contentPadding = contentPadding,
+        userScrollEnabled = false,
+        modifier = modifier,
+        content = content,
+    )
+}
+
+@Composable
 private fun AnimatedAvailableTilesGrid(
     allTiles: List<EditTileViewModel>,
     listState: EditTileListState,
@@ -841,14 +926,7 @@ private fun AnimatedAvailableTilesGrid(
     Box(
         Modifier.fillMaxWidth().requiredHeightIn(AvailableTilesGridMinHeight).animateContentSize()
     ) {
-
-        // Using the fully qualified name here as a workaround for AnimatedVisibility not being
-        // available from a Box
-        androidx.compose.animation.AnimatedVisibility(
-            visible = showAvailableTiles,
-            enter = fadeIn(),
-            exit = fadeOut(),
-        ) {
+        AnimatedVisibility(visible = showAvailableTiles, enter = fadeIn(), exit = fadeOut()) {
             // Hide available tiles when dragging
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -866,10 +944,7 @@ private fun AnimatedAvailableTilesGrid(
                 )
 
                 TextButton(
-                    onClick = {
-                        selectionState.unSelect()
-                        onEditAction(EditAction.ResetGrid)
-                    },
+                    onClick = { onEditAction(EditAction.ResetGrid) },
                     colors =
                         ButtonDefaults.textButtonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -984,8 +1059,6 @@ private fun GridCell.key(index: Int): Any {
  * @param listState the [EditTileListState] for this grid
  * @param selectionState the [MutableSelectionState] for this grid
  * @param gridState the [LazyGridState] for this grid
- * @param canRemoveTiles whether tiles can be removed from this grid
- * @param canLayoutTiles whether tiles can be reordered/resized
  * @param coroutineScope the [CoroutineScope] to be used for the tiles
  * @param onRemoveTile the callback when a tile is removed from this grid
  * @param onResize the callback when a tile has a new [ResizeOperation]
@@ -994,8 +1067,6 @@ fun LazyGridScope.EditTiles(
     listState: EditTileListState,
     selectionState: MutableSelectionState,
     gridState: LazyGridState,
-    canRemoveTiles: Boolean,
-    canLayoutTiles: Boolean,
     coroutineScope: CoroutineScope,
     onRemoveTile: (TileSpec) -> Unit,
     onResize: (operation: ResizeOperation) -> Unit,
@@ -1016,7 +1087,7 @@ fun LazyGridScope.EditTiles(
                                 MaterialTheme.colorScheme.secondary.copy(
                                     alpha = EditModeTileDefaults.PLACEHOLDER_ALPHA
                                 ),
-                            shape = RoundedCornerShape(InactiveCornerRadius),
+                            shape = RoundedCornerShape(InactiveTileCornerRadius),
                         )
                     )
                 } else {
@@ -1026,8 +1097,6 @@ fun LazyGridScope.EditTiles(
                         dragAndDropState = listState,
                         selectionState = selectionState,
                         gridState = gridState,
-                        canRemoveTile = canRemoveTiles,
-                        canLayoutTile = canLayoutTiles,
                         onResize = onResize,
                         onRemoveTile = onRemoveTile,
                         coroutineScope = coroutineScope,
@@ -1048,14 +1117,12 @@ fun LazyGridScope.EditTiles(
 private fun rememberTileState(
     tile: EditTileViewModel,
     selectionState: MutableSelectionState,
-    canRemoveTile: Boolean,
 ): State<TileState> {
-    val tileState = remember { mutableStateOf(TileState.None) }
-    val canShowRemovalBadge = canRemoveTile && tile.isRemovable
+    val tileState = remember { mutableStateOf(TileState.New) }
 
-    LaunchedEffect(selectionState.selection, selectionState.placementEnabled, canShowRemovalBadge) {
+    LaunchedEffect(selectionState.selection, selectionState.placementEnabled) {
         tileState.value =
-            selectionState.tileStateFor(tile.tileSpec, tileState.value, canShowRemovalBadge)
+            selectionState.tileStateFor(tile.tileSpec, tileState.value, canShowRemovalBadge = false)
     }
 
     return tileState
@@ -1068,29 +1135,16 @@ private fun LazyGridItemScope.TileGridCell(
     dragAndDropState: DragAndDropState,
     selectionState: MutableSelectionState,
     gridState: LazyGridState,
-    canRemoveTile: Boolean,
-    canLayoutTile: Boolean,
     onResize: (operation: ResizeOperation) -> Unit,
     onRemoveTile: (TileSpec) -> Unit,
     coroutineScope: CoroutineScope,
     largeTilesSpan: Int,
     modifier: Modifier = Modifier,
 ) {
-    val stateDescription = stringResource(id = R.string.accessibility_qs_edit_position, index + 1)
-    val tileState by rememberTileState(cell.tile, selectionState, canRemoveTile)
+    val tileState by rememberTileState(cell.tile, selectionState)
     val resizingState = rememberResizingState(cell.tile.tileSpec, cell.isIcon)
-    val progress: () -> Float = {
-        if (tileState == TileState.Selected) {
-            resizingState.progress()
-        } else {
-            if (cell.isIcon) 0f else 1f
-        }
-    }
 
-    if (tileState != TileState.Selected) {
-        // Update the draggable anchor state when the tile's size is not manually toggled
-        LaunchedEffect(cell.isIcon) { resizingState.updateCurrentValue(cell.isIcon) }
-    } else {
+    if (tileState == TileState.Selected) {
         // If the tile is selected, listen to new target values from the draggable anchor to toggle
         // the tile's size
         LaunchedEffect(resizingState) {
@@ -1104,39 +1158,58 @@ private fun LazyGridItemScope.TileGridCell(
     }
 
     val tilePadding = with(LocalDensity.current) { TileArrangementPadding.roundToPx() }
+    var anchorsData: QSDragAnchorsData? by remember { mutableStateOf(null) }
+
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(resizingState.isDragActive, anchorsData, scope) {
+        anchorsData?.let {
+            // Avoid changing anchors during drag gestures as this will snap the drag handle to the
+            // closest anchor
+            if (!resizingState.isDragActive) {
+                resizingState.updateAnchors(it, largeTilesSpan, tilePadding)
+
+                // Launching the animation in a separate scope to avoid cancelling ongoing
+                // animations
+                scope.launch { resizingState.updateCurrentValue(it.isIcon) }
+            }
+        }
+    }
+
     LaunchedEffect(gridState) {
         snapshotFlow { gridState.layoutInfo }
             .map { layoutInfo ->
                 layoutInfo.visibleItemsInfo
                     .find { it.key == cell.key }
-                    ?.let { (it.span == 1) to it.size.width }
+                    ?.let { QSDragAnchorsData(it.span == 1, it.size.width) }
             }
             .filterNotNull()
             .distinctUntilChanged()
-            .collect { (isIcon, width) ->
-                resizingState.updateAnchors(isIcon, width, largeTilesSpan, tilePadding)
-            }
+            .collect { anchorsData = it }
     }
 
     val colors = EditModeTileDefaults.editTileColors()
-    val toggleSizeLabel = stringResource(R.string.accessibility_qs_edit_toggle_tile_size_action)
-    val togglePlacementModeLabel =
-        stringResource(R.string.accessibility_qs_edit_toggle_placement_mode)
+    val increaseSizeLabel = stringResource(R.string.accessibility_qs_edit_increase_tile_size_action)
+    val decreaseSizeLabel = stringResource(R.string.accessibility_qs_edit_decrease_tile_size_action)
+    val enablePlacementModeLabel =
+        stringResource(R.string.accessibility_qs_edit_enable_placement_mode)
+    val disablePlacementModeLabel =
+        stringResource(R.string.accessibility_qs_edit_disable_placement_mode)
     val decorationClickLabel =
         when (tileState) {
             TileState.Removable ->
                 stringResource(id = R.string.accessibility_qs_edit_remove_tile_action)
-            TileState.Selected -> toggleSizeLabel
+            TileState.Selected -> if (cell.isIcon) increaseSizeLabel else decreaseSizeLabel
+            TileState.New,
             TileState.None,
             TileState.Placeable,
             TileState.GreyedOut -> null
         }
 
     // TODO(b/412357793) Remove this workaround when animateItem is fixed for RTL grids
-    // Don't apply the placementSpec to the selected tile as it interferes with
-    // the resizing animation. The selection can't change positions without selecting a
-    // different tile, so this isn't needed regardless.
-    val placementSpec = if (tileState != TileState.Selected) TilePlacementSpec else null
+    // Don't apply the placementSpec to the selected tile as it interferes with the resizing
+    // animation. The selection can't change positions without selecting a different tile, so this
+    // isn't needed regardless.
+    val placementSpec = TilePlacementSpec.takeIf { resizingState.isIdle }
     val removeTile = {
         selectionState.unSelect()
         onRemoveTile(cell.tile.tileSpec)
@@ -1145,7 +1218,11 @@ private fun LazyGridItemScope.TileGridCell(
         tileState = tileState,
         resizingState = resizingState,
         modifier =
-            modifier.height(TileHeight).fillMaxWidth().animateItem(placementSpec = placementSpec),
+            modifier
+                .height(TileHeight)
+                .fillMaxWidth()
+                .animateItem(placementSpec = placementSpec)
+                .tileTestTag(cell.isIcon),
         onClick = {
             if (tileState == TileState.Removable) {
                 removeTile()
@@ -1155,46 +1232,53 @@ private fun LazyGridItemScope.TileGridCell(
         },
         contentDescription = decorationClickLabel,
     ) {
-        val placeableColor = MaterialTheme.colorScheme.primary.copy(alpha = .4f)
-        val backgroundColor by
-            animateColorAsState(
-                if (tileState == TileState.Placeable) placeableColor else colors.background
-            )
-
         // Rapidly composing elements with the draggable modifier can cause visual jank. This
         // usually happens when resizing a tile multiple times. We can fix this by applying the
         // draggable modifier after the first frame
         var isSelectable by remember { mutableStateOf(false) }
-        LaunchedEffect(canLayoutTile, dragAndDropState.dragInProgress) {
-            isSelectable = canLayoutTile && !dragAndDropState.dragInProgress
+        LaunchedEffect(dragAndDropState.dragInProgress) {
+            isSelectable = !dragAndDropState.dragInProgress
         }
+        val interactionSource = remember { MutableInteractionSource() }
         val selectableModifier = Modifier.selectableTile(cell.tile.tileSpec, selectionState)
         val draggableModifier =
             Modifier.dragAndDropTileSource(
-                SizedTileImpl(cell.tile, cell.width),
-                dragAndDropState,
-                DragType.Move,
-                selectionState::unSelect,
-            )
+                sizedTile = SizedTileImpl(cell.tile, cell.width),
+                dragAndDropState = dragAndDropState,
+                dragType = DragType.Move,
+                isImmediateMouseDragEnabled = QsImmediateMouseDrag.isEnabled,
+            ) {
+                selectionState.select(cell.tile.tileSpec)
+            }
 
-        val toggleSelectionLabel = stringResource(R.string.accessibility_qs_edit_toggle_selection)
+        val selectActionLabel = stringResource(R.string.accessibility_qs_edit_select)
+        val unselectActionLabel = stringResource(R.string.accessibility_qs_edit_unselect)
         val placeTileLabel = stringResource(R.string.accessibility_qs_edit_place_tile_action)
+        val containerAlpha by animateFloatAsState(if (tileState == TileState.GreyedOut) .4f else 1f)
         Box(
             Modifier.fillMaxSize()
                 .clearAndSetSemantics {
-                    this.stateDescription = stateDescription
                     contentDescription = cell.tile.label.text
+                    selected = tileState == TileState.Selected || tileState == TileState.Placeable
+                    collectionItemInfo =
+                        CollectionItemInfo(
+                            rowIndex = 1,
+                            rowSpan = 1,
+                            columnIndex = index,
+                            columnSpan = 1,
+                        )
 
                     if (isSelectable) {
-                        val actions =
-                            mutableListOf(
-                                CustomAccessibilityAction(togglePlacementModeLabel) {
-                                    selectionState.togglePlacementMode(cell.tile.tileSpec)
+                        val actions = mutableListOf<CustomAccessibilityAction>()
+
+                        if (selectionState.placementEnabled) {
+                            // Add both the disabling and placing actions
+                            actions.add(
+                                CustomAccessibilityAction(disablePlacementModeLabel) {
+                                    selectionState.exitPlacementMode()
                                     true
                                 }
                             )
-
-                        if (selectionState.placementEnabled) {
                             actions.add(
                                 CustomAccessibilityAction(placeTileLabel) {
                                     selectionState.placeTileAt(cell.tile.tileSpec)
@@ -1203,38 +1287,65 @@ private fun LazyGridItemScope.TileGridCell(
                             )
                         } else {
                             // Don't allow for resizing during placement mode
+                            val resizeActionLabel =
+                                if (cell.isIcon) {
+                                    increaseSizeLabel
+                                } else {
+                                    decreaseSizeLabel
+                                }
                             actions.add(
-                                CustomAccessibilityAction(toggleSizeLabel) {
+                                CustomAccessibilityAction(resizeActionLabel) {
                                     onResize(FinalResizeOperation(cell.tile.tileSpec, !cell.isIcon))
                                     true
                                 }
                             )
                             actions.add(
-                                CustomAccessibilityAction(toggleSelectionLabel) {
-                                    selectionState.toggleSelection(cell.tile.tileSpec)
+                                CustomAccessibilityAction(enablePlacementModeLabel) {
+                                    selectionState.enterPlacementMode(cell.tile.tileSpec)
                                     true
                                 }
                             )
+                            if (tileState == TileState.Selected) {
+                                actions.add(
+                                    CustomAccessibilityAction(unselectActionLabel) {
+                                        selectionState.unSelect()
+                                        true
+                                    }
+                                )
+                            } else {
+                                actions.add(
+                                    CustomAccessibilityAction(selectActionLabel) {
+                                        selectionState.select(cell.tile.tileSpec)
+                                        true
+                                    }
+                                )
+                            }
                         }
 
                         customActions = actions
                     }
                 }
+                .indication(
+                    interactionSource = interactionSource,
+                    indication =
+                        ripple(focusRingShape = RoundedCornerShape(InactiveTileCornerRadius)),
+                )
                 .thenIf(isSelectable) { draggableModifier }
-                .tileBackground { backgroundColor }
+                .tileBackground(
+                    cornerRadius = InactiveTileCornerRadius,
+                    alpha = { containerAlpha },
+                    color = { colors.background },
+                )
+                .keyboardShortcuts(cell.tile.tileSpec, selectionState, interactionSource) {
+                    onResize(FinalResizeOperation(cell.tile.tileSpec, !cell.isIcon))
+                }
                 .thenIf(isSelectable) { selectableModifier }
         ) {
-            EditTile(
-                tile = cell.tile,
-                tileState = tileState,
-                state = resizingState,
-                progress = progress,
-            )
+            EditTile(tile = cell.tile, state = resizingState, progress = resizingState::progress)
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CategoryHeader(category: TileCategory, modifier: Modifier = Modifier) {
     Row(
@@ -1251,6 +1362,7 @@ private fun CategoryHeader(category: TileCategory, modifier: Modifier = Modifier
             text = category.label.load() ?: "",
             style = MaterialTheme.typography.titleMediumEmphasized,
             color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics(mergeDescendants = true) { heading() },
         )
     }
 }
@@ -1265,8 +1377,11 @@ private fun AvailableTileGridCell(
     modifier: Modifier = Modifier,
 ) {
     val stateDescription: String? =
-        if (cell.isCurrent) stringResource(R.string.accessibility_qs_edit_tile_already_added)
-        else null
+        if (cell.isCurrent) {
+            stringResource(R.string.accessibility_qs_edit_tile_already_added)
+        } else {
+            null
+        }
 
     val alpha by animateFloatAsState(if (cell.isCurrent) .38f else 1f)
     val colors = EditModeTileDefaults.editTileColors()
@@ -1282,7 +1397,7 @@ private fun AvailableTileGridCell(
     // Displays the tile as an icon tile with the label underneath
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = spacedBy(CommonTileDefaults.TileStartPadding, Alignment.Top),
+        verticalArrangement = spacedBy(CommonTileDefaults.StartPadding, Alignment.Top),
         modifier =
             modifier
                 .graphicsLayer { this.alpha = alpha }
@@ -1290,44 +1405,69 @@ private fun AvailableTileGridCell(
                     if (stateDescription != null) {
                         this.stateDescription = stateDescription
                     } else {
-                        // This is needed due to b/418803616. When a clickable element that
-                        // doesn't have semantics is slightly out of bounds of a scrollable
-                        // container, it will be found by talkback. Because the text is off screen,
-                        // it will say "Unlabelled". Instead, give it a role (that is also
-                        // meaningful when on screen), and it will be skipped when not visible.
+                        // This is needed due to b/418803616. When a clickable element that doesn't
+                        // have semantics is slightly out of bounds of a scrollable container, it
+                        // will be found by talkback. Because the text is off screen, it will say
+                        // "Unlabelled". Instead, give it a role (that is also meaningful when on
+                        // screen), and it will be skipped when not visible.
                         this.role = Role.Button
+                        onClick(label = clickLabel) {
+                            onClick()
+                            true
+                        }
                     }
-                },
+                }
+                .sysuiResTag(AVAILABLE_TILE_TEST_TAG),
     ) {
-        Box(Modifier.fillMaxWidth().height(TileHeight)) {
+        Box(
+            Modifier.fillMaxWidth()
+                .height(TileHeight)
+                // Clear semantics here to prevent duplicate clickable bounds.
+                // Both the inner icon Box and the StaticTileBadge have click modifiers
+                // that generate their own clickable accessibility nodes. Since the parent
+                // Column already handles the click action for the entire cell, clearing
+                // the semantics on this wrapper Box hides both of those internal elements
+                // from the accessibility tree, preventing a DuplicateClickableBoundsCheck failure.
+                .clearAndSetSemantics {}
+        ) {
+            val interactionSource = remember { MutableInteractionSource() }
             val draggableModifier =
                 if (cell.isCurrent || !canLayoutTile) {
                     Modifier
                 } else {
                     Modifier.dragAndDropTileSource(
-                        SizedTileImpl(cell, 1), // Available tiles are fixed at a width of 1
-                        dragAndDropState,
-                        DragType.Add,
+                        sizedTile =
+                            SizedTileImpl(cell, 1), // Available tiles are fixed at a width of 1
+                        dragAndDropState = dragAndDropState,
+                        dragType = DragType.Add,
+                        isImmediateMouseDragEnabled = QsImmediateMouseDrag.isEnabled,
                     ) {
-                        selectionState.unSelect()
+                        selectionState.select(cell.tileSpec)
                     }
                 }
             Box(
                 Modifier.then(draggableModifier)
                     .fillMaxSize()
-                    .tileBackground { colors.background }
+                    .tileBackground(cornerRadius = InactiveTileCornerRadius) { colors.background }
+                    .indication(
+                        interactionSource = interactionSource,
+                        indication =
+                            ripple(focusRingShape = RoundedCornerShape(InactiveTileCornerRadius)),
+                    )
                     .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
                         enabled = !cell.isCurrent,
                         onClick = onClick,
                         onClickLabel = clickLabel,
-                    )
+                    ),
+                contentAlignment = Alignment.Center,
             ) {
                 // Icon
                 SmallTileContent(
                     iconProvider = { cell.icon },
                     color = colors.icon,
                     animateToEnd = true,
-                    modifier = Modifier.align(Alignment.Center).clearAndSetSemantics {},
                 )
             }
 
@@ -1408,13 +1548,13 @@ private fun SpacerGridCell(modifier: Modifier = Modifier) {
 @Composable
 fun EditTile(
     tile: EditTileViewModel,
-    tileState: TileState,
     state: ResizingState,
     progress: () -> Float,
     colors: TileColors = EditModeTileDefaults.editTileColors(),
 ) {
-    val iconSizeDiff = CommonTileDefaults.IconSize - CommonTileDefaults.LargeTileIconSize
-    val containerAlpha by animateFloatAsState(if (tileState == TileState.GreyedOut) .4f else 1f)
+    val defaultStartPadding = CommonTileDefaults.StartPadding
+    val iconSizeDiff = CommonTileDefaults.SmallTileIconSize - CommonTileDefaults.LargeTileIconSize
+    val toggleTargetSize = ToggleTargetSize
     Row(
         horizontalArrangement = spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1433,35 +1573,51 @@ fun EditTile(
                     val startPadding =
                         if (currentProgress == 0f) {
                             // Find the center of the max width when the tile is icon only
-                            iconHorizontalCenter(constraints.maxWidth)
+                            iconHorizontalCenter(
+                                padding = defaultStartPadding,
+                                containerSize = constraints.maxWidth,
+                                toggleTargetSize = toggleTargetSize,
+                            )
                         } else {
                             // Find the center of the minimum width to hold the same position as the
                             // tile is resized.
                             val basePadding =
-                                min?.let { iconHorizontalCenter(it.roundToInt()) } ?: 0f
+                                min?.let {
+                                    iconHorizontalCenter(
+                                        padding = defaultStartPadding,
+                                        containerSize = it.roundToInt(),
+                                        toggleTargetSize = toggleTargetSize,
+                                    )
+                                } ?: 0f
                             // Large tiles, represented with a progress of 1f, have a 0.dp padding
                             basePadding * (1f - currentProgress)
                         }
 
                     layout(constraints.maxWidth, constraints.maxHeight) {
-                        placeable.placeRelative(startPadding.roundToInt(), 0)
+                        placeable.placeRelative(
+                            x = startPadding.roundToInt(),
+                            y =
+                                Alignment.CenterVertically.align(
+                                    size = placeable.height,
+                                    space = constraints.maxHeight,
+                                ),
+                        )
                     }
                 }
-                .largeTilePadding()
-                .graphicsLayer { this.alpha = containerAlpha },
+                .largeTilePadding(),
     ) {
         // Icon
         Box(
             Modifier.size(ToggleTargetSize).thenIf(tile.isDualTarget) {
                 Modifier.drawBehind { drawCircle(colors.iconBackground, alpha = progress()) }
-            }
+            },
+            contentAlignment = Alignment.Center,
         ) {
             SmallTileContent(
                 iconProvider = { tile.icon },
                 color = colors.icon,
                 animateToEnd = true,
-                size = { CommonTileDefaults.IconSize - iconSizeDiff * progress() },
-                modifier = Modifier.align(Alignment.Center),
+                size = { CommonTileDefaults.SmallTileIconSize - iconSizeDiff * progress() },
             )
         }
 
@@ -1475,14 +1631,62 @@ fun EditTile(
     }
 }
 
-private fun MeasureScope.iconHorizontalCenter(containerSize: Int): Float {
-    return (containerSize - ToggleTargetSize.roundToPx()) / 2f -
-        CommonTileDefaults.TileStartPadding.toPx()
+@VisibleForTesting
+@Composable
+fun QsBrightness(modifier: Modifier = Modifier) {
+    BrightnessSliderContent(
+        value = 50f,
+        onValueChange = {},
+        valueRange = 0f..100f,
+        enabled = false,
+        modifier = modifier.fillMaxWidth(),
+    )
 }
 
-private fun Modifier.tileBackground(color: () -> Color): Modifier {
+private fun MeasureScope.iconHorizontalCenter(
+    padding: Dp,
+    containerSize: Int,
+    toggleTargetSize: Dp,
+): Float {
+    return (containerSize - toggleTargetSize.roundToPx()) / 2f - padding.toPx()
+}
+
+private fun Modifier.tileBackground(
+    cornerRadius: Dp,
+    alpha: () -> Float = { 1f },
+    color: () -> Color,
+): Modifier {
     // Clip tile contents from overflowing past the tile
-    return clip(RoundedCornerShape(InactiveCornerRadius)).drawBehind { drawRect(color()) }
+    return clip(RoundedCornerShape(cornerRadius)).drawBehind { drawRect(color(), alpha = alpha()) }
+}
+
+private fun Modifier.keyboardShortcuts(
+    tileSpec: TileSpec,
+    selectionState: MutableSelectionState,
+    interactionSource: MutableInteractionSource,
+    onResize: () -> Unit,
+): Modifier {
+    return focusable(interactionSource = interactionSource).onKeyEvent {
+        if (it.type != KeyEventType.KeyUp) {
+            false
+        } else {
+            when (it.key) {
+                Key.Enter -> {
+                    selectionState.onTap(tileSpec)
+                    true
+                }
+                Key.M -> { // Move
+                    selectionState.enterPlacementMode(tileSpec)
+                    true
+                }
+                Key.R -> { // Resize
+                    onResize()
+                    true
+                }
+                else -> false
+            }
+        }
+    }
 }
 
 private object EditModeTileDefaults {
@@ -1490,6 +1694,7 @@ private object EditModeTileDefaults {
     const val AUTO_SCROLL_DISTANCE = 100
     const val AUTO_SCROLL_SPEED = 2 // 2ms per pixel
     const val AVAILABLE_TILES_GRID_ALPHA = .32f
+    const val AUTO_SELECT_DEBOUNCE_MILLIS = 100L
     val CurrentTilesGridPadding = 10.dp
     val AvailableTilesGridMinHeight = 200.dp
     val GridBackgroundCornerRadius = 28.dp
@@ -1511,6 +1716,8 @@ private object EditModeTileDefaults {
         )
 }
 
+private const val EDIT_MODE_ROOT_TEST_TAG = "EditModeRoot"
 private const val CURRENT_TILES_GRID_TEST_TAG = "CurrentTilesGrid"
 private const val AVAILABLE_TILES_GRID_TEST_TAG = "AvailableTilesGrid"
-private const val OPTIONS_DROP_DOWN_TEST_TAG = "OptionsDropdown"
+private const val AVAILABLE_TILE_TEST_TAG = "AvailableTileTestTag"
+private const val EDIT_MODE_LAYOUT_TAB_ROOT_TAG = "EditModeLayoutTabRoot"

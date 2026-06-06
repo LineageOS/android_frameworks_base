@@ -9,27 +9,6 @@ flag {
 }
 
 flag {
-  name: "polite_notifications"
-  namespace: "systemui"
-  description: "This flag controls the polite notification feature"
-  bug: "270456865"
-}
-
-flag {
-  name: "refactor_attention_helper"
-  namespace: "systemui"
-  description: "This flag controls the refactoring of NMS to NotificationAttentionHelper"
-  bug: "291907312"
-}
-
-flag {
-  name: "cross_app_polite_notifications"
-  namespace: "systemui"
-  description: "This flag controls the cross-app effect of polite notifications"
-  bug: "270456865"
-}
-
-flag {
   name: "vibrate_while_unlocked"
   namespace: "systemui"
   description: "This flag controls the vibrate while unlocked setting of polite notifications"
@@ -37,31 +16,10 @@ flag {
 }
 
 flag {
-  name: "autogroup_summary_icon_update"
-  namespace: "systemui"
-  description: "This flag controls the fix for notifications autogroup summary icon updates"
-  bug: "227693160"
-}
-
-flag {
-    name: "screenshare_notification_hiding"
-    namespace: "systemui"
-    description: "Enable hiding of notifications during screenshare"
-    bug: "312784809"
-}
-
-flag {
   name: "notification_custom_view_uri_restriction"
   namespace: "systemui"
   description: "This flag enables memory restriction of notifications holding custom views with Uri Bitmaps"
   bug: "270553691"
-}
-
-flag {
-  name: "polite_notifications_attn_update"
-  namespace: "systemui"
-  description: "This flag controls the polite notification attention behavior updates as per UXR feedback"
-  bug: "270456865"
 }
 
 flag {
@@ -99,13 +57,6 @@ flag {
 }
 
 flag {
-  name: "notification_force_group_singletons"
-  namespace: "systemui"
-  description: "This flag enables forced auto-grouping singleton groups"
-  bug: "336488844"
-}
-
-flag {
   name: "notification_force_group_conversations"
   namespace: "systemui"
   description: "This flag enables forced auto-grouping conversations"
@@ -133,35 +84,6 @@ flag {
   bug: "351975435"
 }
 
-flag {
-  name: "nm_binder_perf_reduce_zen_broadcasts"
-  namespace: "systemui"
-  description: "Don't send duplicate zen-related (policy changed, etc) broadcasts"
-  bug: "324376849"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "nm_binder_perf_throttle_effects_suppressor_broadcast"
-  namespace: "systemui"
-  description: "Delay sending the ACTION_EFFECTS_SUPPRESSOR_CHANGED broadcast if it changes too often"
-  bug: "371776935"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "prevent_zen_device_effects_while_driving"
-  namespace: "systemui"
-  description: "Don't apply certain device effects (such as grayscale) from active zen rules, if a rule of TYPE_DRIVING is active"
-  bug: "390389174"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
 
 flag {
   name: "strict_zen_rule_component_validation"
@@ -178,6 +100,16 @@ flag {
 }
 
 flag {
+  name: "managed_services_discard_zombie_callbacks"
+  namespace: "notifications"
+  description: "Ignore onServiceConnected if we have supposedly already called unbindService()"
+  bug: "434679743"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
   name: "allow_freezing_idle_nls"
   namespace: "backstage_power"
   description: "Allows freezing idle notification listener services"
@@ -185,58 +117,29 @@ flag {
 }
 
 flag {
-  name: "log_cached_posts"
-  namespace: "systemui"
-  description: "Logs an event if notify was called from a cached process state"
-  bug: "392740866"
+  name: "ignore_duplicate_bindings"
+  namespace: "backstage_power"
+  description: "Ignores duplicate bindings to the same NotificationListenerService."
+  bug: "434679743"
   metadata {
     purpose: PURPOSE_BUGFIX
   }
 }
 
 flag {
-  name: "log_visually_changed_updates"
-  namespace: "systemui"
-  description: "Logs a notification update if it is visually changed"
-  bug: "420989666"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "skip_policy_access_nls_check"
-  namespace: "systemui"
-  description: "When querying whether a caller has Notification Policy Access, don't explicitly look in the NLSes list. All NLSes are also ConditionProviders so this is unnecessary."
-  bug: "390441924"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "random_conversation_ids"
-  namespace: "systemui"
-  description: "Use random ids for new conversation channels, instead of concatenating parent id and conversation id"
-  bug: "432250872"
-}
-
-flag {
-  name: "preferences_throws_on_invalid_uid"
-  namespace: "systemui"
-  description: "Throw IAE when calling getOrCreatePackagePreferences() with INVALID_UID."
-  bug: "430250142"
-  metadata {
-    purpose: PURPOSE_BUGFIX
-  }
-}
-
-flag {
-  name: "show_noisy_bundled_notifications"
+  name: "favorites_incoming_call_lights"
   namespace: "notifications"
-  description: "If a classification arrived late and the notification made noise, show the notification as unclassified temporarily"
-  bug: "430573835"
-  metadata {
-      purpose: PURPOSE_BUGFIX
-    }
+  description: "Apply priority_notification lights for incoming calls from favorites."
+  bug: "480207922"
 }
+
+# Start: Flags that have been cleaned up in code but must remain defined for CTS
+
+flag {
+  name: "autogroup_summary_icon_update"
+  namespace: "systemui"
+  description: "This flag controls the fix for notifications autogroup summary icon updates"
+  bug: "227693160"
+}
+
+# End: Flags that have been cleaned up in code but must remain defined for CTS

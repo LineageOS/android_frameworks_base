@@ -17,6 +17,7 @@
 package android.util;
 
 import android.compat.annotation.UnsupportedAppUsage;
+import android.text.TextUtils;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -63,6 +64,8 @@ import java.util.Map;
  */
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class LruCache<K, V> {
+    private static final boolean DEBUG = false;
+
     @UnsupportedAppUsage
     private final LinkedHashMap<K, V> map;
 
@@ -382,6 +385,16 @@ public class LruCache<K, V> {
     @Override public synchronized final String toString() {
         int accesses = hitCount + missCount;
         int hitPercent = accesses != 0 ? (100 * hitCount / accesses) : 0;
+        if (DEBUG) {
+            String result = TextUtils.formatSimple(
+                    "LruCache[size=%d/%d,hits=%d,misses=%d,hitRate=%d%%]",
+                    size, maxSize, hitCount, missCount, hitPercent);
+            StringBuilder sb = new StringBuilder();
+            map.forEach((k, v) -> {
+                sb.append(" (k=").append(k).append(",v=").append(v).append(")");
+            });
+            return result + sb.toString();
+        }
         return String.format("LruCache[maxSize=%d,hits=%d,misses=%d,hitRate=%d%%]",
                 maxSize, hitCount, missCount, hitPercent);
     }

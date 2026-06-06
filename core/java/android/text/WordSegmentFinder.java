@@ -16,6 +16,7 @@
 
 package android.text;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.icu.text.BreakIterator;
@@ -58,8 +59,8 @@ public class WordSegmentFinder extends SegmentFinder {
      *
      * @param text text to be segmented
      * @param wordIterator word iterator used to find word boundaries in the text
-     * @hide
      */
+    @Hide
     public WordSegmentFinder(@NonNull CharSequence text, @NonNull WordIterator wordIterator) {
         mText = text;
         mWordIterator = wordIterator;

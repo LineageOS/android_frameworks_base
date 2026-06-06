@@ -2,6 +2,14 @@ package: "android.app.smartspace.flags"
 container: "system"
 
 flag {
+  name: "event_target_received"
+  is_exported: true
+  namespace: "sysui_integrations"
+  description: "Flag to add EVENT_TARGET_RECEIVED in SmartspaceTargetEvent"
+  bug: "206853476"
+}
+
+flag {
   name: "remote_views"
   is_exported: true
   namespace: "sysui_integrations"

@@ -16,22 +16,28 @@
 
 package com.android.systemui.statusbar.systemstatusicons.ui.compose
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import android.content.Context
+import android.graphics.drawable.Drawable
+import android.os.UserHandle
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import com.android.systemui.common.ui.compose.Icon
+import androidx.compose.ui.res.dimensionResource
+import com.android.internal.statusbar.StatusBarIcon
+import com.android.systemui.common.shared.model.ContentDescription
+import com.android.systemui.common.shared.model.Icon as IconModel
+import com.android.systemui.common.ui.compose.EllipsizingRow
 import com.android.systemui.compose.modifiers.sysuiResTag
 import com.android.systemui.lifecycle.rememberViewModel
+import com.android.systemui.res.R
 import com.android.systemui.statusbar.pipeline.mobile.ui.compose.MobileIcons
+import com.android.systemui.statusbar.pipeline.wifi.ui.compose.WifiIcon
+import com.android.systemui.statusbar.shared.ui.compose.StatusBarIcon
+import com.android.systemui.statusbar.systemstatusicons.domain.interactor.SystemStatusIconBlocklistInteractor
+import com.android.systemui.statusbar.systemstatusicons.shared.LocalSharedSystemStatusIconCache
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconsViewModel
 
@@ -42,38 +48,94 @@ import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatu
 @Composable
 fun SystemStatusIcons(
     viewModelFactory: SystemStatusIconsViewModel.Factory,
+    systemStatusIconBlocklistInteractor: SystemStatusIconBlocklistInteractor,
     tint: Color,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val viewModel =
-        rememberViewModel(traceName = "SystemStatusIcons") { viewModelFactory.create(context) }
+        rememberViewModel(traceName = "SystemStatusIcons") {
+            viewModelFactory.create(context, systemStatusIconBlocklistInteractor)
+        }
 
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        modifier = modifier.sysuiResTag("statusIcons"),
-    ) {
-        viewModel.iconViewModels
-            .filter { it.visible }
-            .forEach { iconViewModel ->
-                // TODO(414653733): Make sure icons are sized uniformly.
-                when (iconViewModel) {
-                    is SystemStatusIconViewModel.Default ->
-                        iconViewModel.icon?.let {
-                            Icon(
-                                icon = it,
-                                modifier = Modifier.size(20.dp).padding(1.dp),
-                                tint = tint,
-                            )
+    val visibleIcons = viewModel.iconViewModels
+    if (visibleIcons.isNotEmpty()) {
+        CompositionLocalProvider(
+            LocalContentColor provides tint,
+            LocalSharedSystemStatusIconCache provides viewModel.sharedSystemStatusIconCache,
+        ) {
+            EllipsizingRow(
+                spacing = dimensionResource(R.dimen.status_bar_composable_icon_spacing),
+                modifier = modifier.sysuiResTag("statusIcons"),
+            ) {
+                visibleIcons.forEach { iconViewModel ->
+                    item(key = iconViewModel.slotName) {
+                        when (iconViewModel) {
+                            is SystemStatusIconViewModel.Default ->
+                                iconViewModel.icon?.let {
+                                    StatusBarIcon(
+                                        icon = it,
+                                        iconHeightDp =
+                                            dimensionResource(iconViewModel.iconSpecs.heightRes),
+                                    )
+                                }
+                            is SystemStatusIconViewModel.External ->
+                                ExternalSystemStatusIcon(iconViewModel)
+                            is SystemStatusIconViewModel.Wifi -> WifiIcon(iconViewModel)
+                            is SystemStatusIconViewModel.MobileIcons ->
+                                MobileIcons(
+                                    state = iconViewModel.mobileIcons,
+                                    stackedMobileIconViewModel =
+                                        iconViewModel.stackedMobileIconViewModel,
+                                    iconHeight =
+                                        dimensionResource(iconViewModel.iconSpecs.heightRes),
+                                )
                         }
-                    is SystemStatusIconViewModel.MobileIcons -> {
-                        MobileIcons(
-                            iconViewModel.mobileIconsViewModel,
-                            iconViewModel.stackedMobileIconViewModel,
-                        )
                     }
                 }
             }
+        }
+    }
+}
+
+/** Renders an icon that came from an external process. */
+@Composable
+private fun ExternalSystemStatusIcon(
+    viewModel: SystemStatusIconViewModel.External,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val iconAsDrawable = viewModel.statusBarIcon.toDrawable(context) ?: return
+    val contentDescription =
+        viewModel.statusBarIcon.contentDescription?.let { ContentDescription.Loaded(it.toString()) }
+
+    StatusBarIcon(
+        icon = IconModel.Loaded(drawable = iconAsDrawable, contentDescription = contentDescription),
+        modifier = modifier,
+        iconHeightDp = dimensionResource(viewModel.iconSpecs.heightRes),
+    )
+}
+
+/**
+ * Transforms the [StatusBarIcon] sent from the external process into an icon displayable in
+ * SystemUI.
+ *
+ * Equivalent to StatusBarIconView#loadDrawable.
+ */
+private fun StatusBarIcon.toDrawable(context: Context): Drawable? {
+    // TODO(b/475251350): Downscale the icon (see StatusBarIconView#getIcon).
+    // TODO(b/475251350): Verify icon levels work.
+    val preloaded = this.preloadedIcon
+    return if (preloaded != null) {
+        val cached: Drawable.ConstantState? = preloaded.constantState
+        cached?.newDrawable(context.resources)?.mutate() ?: preloaded.mutate()
+    } else {
+        val userId =
+            if (this.user.identifier == UserHandle.USER_ALL) {
+                UserHandle.USER_SYSTEM
+            } else {
+                this.user.identifier
+            }
+        this.icon.loadDrawableAsUser(context, userId)
     }
 }

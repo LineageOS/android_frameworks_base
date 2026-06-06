@@ -16,6 +16,7 @@
 
 package android.telephony.ims;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -31,7 +32,6 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Parcelable object to handle MultiEndpoint Dialog Event Package Information.
- * @hide
  */
 @SystemApi
 public final class ImsExternalCallState implements Parcelable {
@@ -48,7 +48,7 @@ public final class ImsExternalCallState implements Parcelable {
      */
     public static final int CALL_STATE_TERMINATED = 2;
 
-    /**@hide*/
+    @Hide
     @IntDef(value = {
                     CALL_STATE_CONFIRMED,
                     CALL_STATE_TERMINATED
@@ -57,7 +57,7 @@ public final class ImsExternalCallState implements Parcelable {
     @Retention(RetentionPolicy.SOURCE)
     public @interface ExternalCallState {}
 
-    /**@hide*/
+    @Hide
     @IntDef(value = {
                     ImsCallProfile.CALL_TYPE_VOICE,
                     ImsCallProfile.CALL_TYPE_VT_TX,
@@ -82,11 +82,11 @@ public final class ImsExternalCallState implements Parcelable {
     private int mCallType;
     private boolean mIsHeld;
 
-    /** @hide */
+    @Hide
     public ImsExternalCallState() {
     }
 
-    /**@hide*/
+    @Hide
     public ImsExternalCallState(int callId, Uri address, boolean isPullable,
             @ExternalCallState int callState, int callType, boolean isCallheld) {
         mCallId = callId;
@@ -98,7 +98,7 @@ public final class ImsExternalCallState implements Parcelable {
         Rlog.d(TAG, "ImsExternalCallState = " + this);
     }
 
-    /**@hide*/
+    @Hide
     public ImsExternalCallState(int callId, Uri address, Uri localAddress,
             boolean isPullable, @ExternalCallState int callState, int callType,
             boolean isCallheld) {
@@ -137,7 +137,7 @@ public final class ImsExternalCallState implements Parcelable {
         Rlog.d(TAG, "ImsExternalCallState = " + this);
     }
 
-    /** @hide */
+    @Hide
     public ImsExternalCallState(Parcel in) {
         mCallId = in.readInt();
         ClassLoader classLoader = ImsExternalCallState.class.getClassLoader();

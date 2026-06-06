@@ -35,8 +35,7 @@ import com.android.systemui.volume.localPlaybackInfo
 import com.android.systemui.volume.localPlaybackStateBuilder
 import com.android.systemui.volume.mediaControllerRepository
 import com.android.systemui.volume.mediaOutputInteractor
-import com.android.systemui.volume.panel.component.mediaoutput.shared.model.MediaDeviceSession
-import com.android.systemui.volume.panel.shared.model.Result
+import com.android.systemui.volume.panel.component.mediaoutput.domain.model.defaultSession
 import com.android.systemui.volume.remoteMediaController
 import com.android.systemui.volume.remotePlaybackInfo
 import com.android.systemui.volume.remotePlaybackStateBuilder
@@ -165,10 +164,10 @@ class MediaOutputInteractorTest : SysuiTestCase() {
                 )
 
                 val defaultActiveMediaSession by
-                    collectLastValue(underTest.defaultActiveMediaSession)
+                    collectLastValue(underTest.activeMediaDeviceSessions.defaultSession())
                 val currentDevice by collectLastValue(underTest.currentConnectedDevice)
 
-                with((defaultActiveMediaSession as Result.Data<MediaDeviceSession?>).data!!) {
+                with(defaultActiveMediaSession!!) {
                     assertThat(packageName).isEqualTo("local.test.pkg")
                     assertThat(appLabel).isEqualTo("local_media_controller_label")
                     assertThat(canAdjustVolume).isTrue()
@@ -188,10 +187,10 @@ class MediaOutputInteractorTest : SysuiTestCase() {
                 )
 
                 val defaultActiveMediaSession by
-                    collectLastValue(underTest.defaultActiveMediaSession)
+                    collectLastValue(underTest.activeMediaDeviceSessions.defaultSession())
                 val currentDevice by collectLastValue(underTest.currentConnectedDevice)
 
-                with((defaultActiveMediaSession as Result.Data<MediaDeviceSession?>).data!!) {
+                with(defaultActiveMediaSession!!) {
                     assertThat(packageName).isEqualTo("remote.test.pkg")
                     assertThat(appLabel).isEqualTo("remote_media_controller_label")
                     assertThat(canAdjustVolume).isTrue()
@@ -211,10 +210,10 @@ class MediaOutputInteractorTest : SysuiTestCase() {
                 )
 
                 val defaultActiveMediaSession by
-                    collectLastValue(underTest.defaultActiveMediaSession)
+                    collectLastValue(underTest.activeMediaDeviceSessions.defaultSession())
                 val currentDevice by collectLastValue(underTest.currentConnectedDevice)
 
-                with((defaultActiveMediaSession as Result.Data<MediaDeviceSession?>).data!!) {
+                with(defaultActiveMediaSession!!) {
                     assertThat(packageName).isEqualTo("local.test.pkg")
                     assertThat(appLabel).isEqualTo("local_media_controller_label")
                     assertThat(canAdjustVolume).isTrue()

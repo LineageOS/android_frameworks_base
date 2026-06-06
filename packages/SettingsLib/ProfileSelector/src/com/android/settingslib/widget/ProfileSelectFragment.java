@@ -133,8 +133,14 @@ public abstract class ProfileSelectFragment extends Fragment {
         ).attach();
 
         tabContainer.setVisibility(View.VISIBLE);
-        final TabLayout.Tab tab = tabs.getTabAt(getSelectedTabPosition(activity, getArguments()));
-        tab.select();
+        int selectedTabPosition = getSelectedTabPosition(activity, getArguments());
+        if (selectedTabPosition < 0 || selectedTabPosition >= tabs.getTabCount()) {
+            selectedTabPosition = DEFAULT_POSITION;
+        }
+        final TabLayout.Tab tab = tabs.getTabAt(selectedTabPosition);
+        if (tab != null) {
+            tab.select();
+        }
 
         return mContentView;
     }
@@ -156,11 +162,22 @@ public abstract class ProfileSelectFragment extends Fragment {
         if (bundle != null) {
             final int extraUserId = bundle.getInt(EXTRA_SHOW_FRAGMENT_USER_ID, USER_NULL);
             if (extraUserId != USER_NULL) {
-                return mProfileTabsByUsers.indexOfKey(UserHandle.of(extraUserId));
+                int index = mProfileTabsByUsers.indexOfKey(UserHandle.of(extraUserId));
+                if (index != -1) {
+                    return index;
+                }
             }
             final int extraTab = bundle.getInt(EXTRA_SHOW_FRAGMENT_TAB, -1);
             if (extraTab != -1) {
-                return extraTab;
+                if (mUsingUserIds) {
+                    for (int i = 0; i < mProfileTabsByUsers.size(); i++) {
+                        if (mProfileTabsByUsers.valueAt(i) == extraTab) {
+                            return i;
+                        }
+                    }
+                } else {
+                    return extraTab;
+                }
             }
         }
         return DEFAULT_POSITION;
@@ -225,10 +242,6 @@ public abstract class ProfileSelectFragment extends Fragment {
     // to be here only for this API level - when then private profile was introduced.
     @TargetApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
     private boolean shouldShowPrivateProfileIfItsOne(UserHandle userHandle) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM
-                || !android.os.Flags.allowPrivateProfile()) {
-            return false;
-        }
         try {
             Context userContext = getContext().createContextAsUser(userHandle, /* flags= */ 0);
             UserManager userManager = userContext.getSystemService(UserManager.class);

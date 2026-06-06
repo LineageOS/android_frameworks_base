@@ -43,7 +43,7 @@ constructor(
 
     /** The currently selected user. */
     val selectedUser: Flow<UserViewModel> =
-        userSwitcherInteractor.selectedUser.map { user -> toViewModel(user) }
+        userSwitcherInteractor.selectedUser.map { user -> toViewModel(user, isSelection = true ) }
 
     /** On-device users. */
     val users: Flow<List<UserViewModel>> =
@@ -129,11 +129,14 @@ constructor(
             cancelButtonClicked || executedActionFinish || userSwitched
         }
 
-    private fun toViewModel(model: UserModel): UserViewModel {
+    private fun toViewModel(
+        model: UserModel,
+        isSelection: Boolean = false,
+    ): UserViewModel {
         return UserViewModel(
             viewKey = model.id,
             name =
-                if (model.isGuest && model.isSelected) {
+                if (model.isGuest && model.isSelected && !isSelection) {
                     Text.Resource(com.android.settingslib.R.string.guest_exit_quick_settings_button)
                 } else {
                     model.name
@@ -150,13 +153,14 @@ constructor(
         )
     }
 
-    private fun toViewModel(model: UserActionModel): UserActionViewModel {
+    private fun toViewModel(
+        model: UserActionModel,
+    ): UserActionViewModel {
         return UserActionViewModel(
             viewKey = model.ordinal.toLong(),
             iconResourceId =
                 LegacyUserUiHelper.getUserSwitcherActionIconResourceId(
                     isAddSupervisedUser = model == UserActionModel.ADD_SUPERVISED_USER,
-                    isSignOut = model == UserActionModel.SIGN_OUT,
                     isAddUser = model == UserActionModel.ADD_USER,
                     isGuest = model == UserActionModel.ENTER_GUEST_MODE,
                     isManageUsers = model == UserActionModel.NAVIGATE_TO_USER_MANAGEMENT,
@@ -168,7 +172,6 @@ constructor(
                     isGuestUserAutoCreated = guestUserInteractor.isGuestUserAutoCreated,
                     isGuestUserResetting = guestUserInteractor.isGuestUserResetting,
                     isAddSupervisedUser = model == UserActionModel.ADD_SUPERVISED_USER,
-                    isSignOut = model == UserActionModel.SIGN_OUT,
                     isAddUser = model == UserActionModel.ADD_USER,
                     isManageUsers = model == UserActionModel.NAVIGATE_TO_USER_MANAGEMENT,
                     isTablet = true,

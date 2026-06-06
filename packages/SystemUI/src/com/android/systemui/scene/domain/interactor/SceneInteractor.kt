@@ -1,61 +1,13 @@
-/*
- * Copyright (C) 2023 The Android Open Source Project
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *      http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package com.android.systemui.scene.domain.interactor
 
-import com.android.app.tracing.coroutines.flow.stateInTraced
+import androidx.compose.runtime.Stable
 import com.android.compose.animation.scene.ContentKey
-import com.android.compose.animation.scene.ObservableTransitionState
 import com.android.compose.animation.scene.OverlayKey
 import com.android.compose.animation.scene.SceneKey
 import com.android.compose.animation.scene.TransitionKey
-import com.android.compose.animation.scene.UserAction
-import com.android.compose.animation.scene.UserActionResult
-import com.android.systemui.dagger.SysUISingleton
-import com.android.systemui.dagger.qualifiers.Application
-import com.android.systemui.deviceentry.domain.interactor.DeviceUnlockedInteractor
-import com.android.systemui.keyguard.domain.interactor.KeyguardEnabledInteractor
-import com.android.systemui.log.table.Diffable
-import com.android.systemui.log.table.TableLogBuffer
-import com.android.systemui.log.table.TableRowLogger
-import com.android.systemui.scene.data.repository.SceneContainerRepository
-import com.android.systemui.scene.domain.resolver.SceneResolver
-import com.android.systemui.scene.shared.logger.SceneLogger
-import com.android.systemui.scene.shared.model.Overlays
-import com.android.systemui.scene.shared.model.SceneFamilies
-import com.android.systemui.scene.shared.model.Scenes
-import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
-import com.android.systemui.util.kotlin.pairwise
-import dagger.Lazy
-import javax.inject.Inject
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.emitAll
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import com.android.compose.animation.scene.content.state.TransitionState
+import com.android.systemui.keyguard.shared.model.KeyguardState
+import java.io.PrintWriter
 
 /**
  * Generic business logic and app state accessors for the scene framework.
@@ -64,47 +16,18 @@ import kotlinx.coroutines.launch
  * other feature modules should depend on and call into this class when their parts of the
  * application state change.
  */
-@SysUISingleton
-class SceneInteractor
-@Inject
-constructor(
-    @Application private val applicationScope: CoroutineScope,
-    private val repository: SceneContainerRepository,
-    private val logger: SceneLogger,
-    private val sceneFamilyResolvers: Lazy<Map<SceneKey, @JvmSuppressWildcards SceneResolver>>,
-    private val deviceUnlockedInteractor: Lazy<DeviceUnlockedInteractor>,
-    private val keyguardEnabledInteractor: Lazy<KeyguardEnabledInteractor>,
-    private val disabledContentInteractor: DisabledContentInteractor,
-    private val shadeModeInteractor: ShadeModeInteractor,
-) {
-
-    interface OnSceneAboutToChangeListener {
-
-        /**
-         * Notifies that the scene is about to change to [toScene].
-         *
-         * The implementation can choose to consume the [sceneState] to prepare the incoming scene.
-         */
-        fun onSceneAboutToChange(toScene: SceneKey, sceneState: Any?)
-    }
-
-    private val onSceneAboutToChangeListener = mutableSetOf<OnSceneAboutToChangeListener>()
-
+@Stable
+interface SceneInteractor {
     /**
      * The keys of all scenes and overlays in the container.
      *
      * They will be sorted in z-order such that the last one is the one that should be rendered on
      * top of all previous ones.
      */
-    val allContentKeys: List<ContentKey> = repository.allContentKeys
-
-    /**
-     * The current scene.
-     *
-     * Note that during a transition between scenes, more than one scene might be rendered but only
-     * one is considered the committed/current scene.
-     */
-    val currentScene: StateFlow<SceneKey> = repository.currentScene
+    val allContentKeys: List<ContentKey>
+    val transitionState: TransitionState
+    val currentSceneAsState: SceneKey
+        get() = transitionState.currentScene
 
     /**
      * The current set of overlays to be shown (may be empty).
@@ -112,132 +35,25 @@ constructor(
      * Note that during a transition between overlays, a different set of overlays may be rendered -
      * but only the ones in this set are considered the current overlays.
      */
-    val currentOverlays: StateFlow<Set<OverlayKey>> = repository.currentOverlays
+    val currentOverlaysAsState: Set<OverlayKey>
+        get() = transitionState.currentOverlays
 
     /**
-     * The current state of the transition.
+     * Whether the scene container is visible.
      *
-     * Consumers should use this state to know:
-     * 1. Whether there is an ongoing transition or if the system is at rest.
-     * 2. When transitioning, which scenes are being transitioned between.
-     * 3. When transitioning, what the progress of the transition is.
-     */
-    val transitionState: StateFlow<ObservableTransitionState> =
-        repository.transitionState
-            .onEach { logger.logSceneTransition(it) }
-            .stateInTraced(
-                name = "transitionState",
-                scope = applicationScope,
-                started = SharingStarted.Eagerly,
-                initialValue = repository.transitionState.value,
-            )
-
-    /**
-     * The key of the content that the UI is currently transitioning to or `null` if there is no
-     * active transition at the moment.
+     * This is snapshot-state backed; it will have new values as appropriate, after any of its
+     * upstream states has new values.
      *
-     * This is a convenience wrapper around [transitionState], meant for flow-challenged consumers
-     * like Java code.
-     */
-    val transitioningTo: StateFlow<ContentKey?> =
-        transitionState
-            .map { state ->
-                when (state) {
-                    is ObservableTransitionState.Idle -> null
-                    is ObservableTransitionState.Transition -> state.toContent
-                }
-            }
-            .stateInTraced(
-                name = "transitioningTo",
-                scope = applicationScope,
-                started = SharingStarted.WhileSubscribed(),
-                initialValue = null,
-            )
-
-    /**
-     * Whether user input is ongoing for the current transition. For example, if the user is swiping
-     * their finger to transition between scenes, this value will be true while their finger is on
-     * the screen, then false for the rest of the transition.
-     */
-    val isTransitionUserInputOngoing: StateFlow<Boolean> =
-        transitionState
-            .flatMapLatest {
-                when (it) {
-                    is ObservableTransitionState.Transition -> it.isUserInputOngoing
-                    is ObservableTransitionState.Idle -> flowOf(false)
-                }
-            }
-            .stateInTraced(
-                name = "isTransitionUserInputOngoing",
-                scope = applicationScope,
-                started = SharingStarted.WhileSubscribed(),
-                initialValue = false,
-            )
-
-    /** Whether the scene container is visible. */
-    val isVisible: StateFlow<Boolean> =
-        combine(
-                repository.isVisible,
-                repository.isRemoteUserInputOngoing,
-                repository.activeTransitionAnimationCount,
-            ) { isVisible, isRemoteUserInteractionOngoing, activeTransitionAnimationCount ->
-                isVisibleInternal(
-                    raw = isVisible,
-                    isRemoteUserInputOngoing = isRemoteUserInteractionOngoing,
-                    activeTransitionAnimationCount = activeTransitionAnimationCount,
-                )
-            }
-            .stateInTraced(
-                name = "isVisible",
-                scope = applicationScope,
-                started = SharingStarted.WhileSubscribed(),
-                initialValue = isVisibleInternal(),
-            )
-
-    /** Whether there's an ongoing remotely-initiated user interaction. */
-    val isRemoteUserInteractionOngoing: StateFlow<Boolean> = repository.isRemoteUserInputOngoing
-
-    /**
-     * Whether there's an ongoing user interaction started in the scene container Compose hierarchy.
-     */
-    val isSceneContainerUserInputOngoing: StateFlow<Boolean> =
-        repository.isSceneContainerUserInputOngoing
-
-    /**
-     * The amount of transition into or out of the given [content].
+     * One way to change the value here is to post an [event][Event] through [handleEvent]. There
+     * are other ways for this state to have new values, one such way is by transitioning between
+     * scenes and/or showing/hiding overlays or by calling other methods in this class like
+     * [onTransitionAnimationStart], [onTransitionAnimationCancelled], or
+     * [onTransitionAnimationEnd].
      *
-     * The value will be `0` if not in this scene or `1` when fully in the given scene.
+     * See the implementation to discover the full list of upstream states that affect this value
+     * and the methods that ends up mutating those states.
      */
-    @OptIn(ExperimentalCoroutinesApi::class)
-    fun transitionProgress(content: ContentKey): Flow<Float> {
-        return transitionState.flatMapLatest { transition ->
-            when (transition) {
-                is ObservableTransitionState.Idle -> {
-                    flowOf(
-                        if (
-                            transition.currentScene == content ||
-                                content in transition.currentOverlays
-                        ) {
-                            1f
-                        } else {
-                            0f
-                        }
-                    )
-                }
-                is ObservableTransitionState.Transition -> {
-                    when {
-                        transition.toContent == content -> transition.progress
-                        transition.fromContent == content -> transition.progress.map { 1f - it }
-                        else -> flowOf(0f)
-                    }
-                }
-            }
-        }
-    }
-
-    fun registerSceneStateProcessor(processor: OnSceneAboutToChangeListener) {
-        onSceneAboutToChangeListener.add(processor)
-    }
+    val isVisible: Boolean
 
     /**
      * Requests a scene change to the given scene.
@@ -246,60 +62,48 @@ constructor(
      * desired scene. Once enough of the transition has occurred, the [currentScene] will become
      * [toScene] (unless the transition is canceled by user action or another call to this method).
      *
+     * If [keyguardState] is provided, we'll notify KeyguardTransitionRepository to transition to
+     * that state as part of this scene change.
+     *
      * If [forceSettleToTargetScene] is `true` and the target scene is the same as the current
      * scene, any current transition will be canceled and an animation to the target scene will be
      * started.
      *
-     * If [hideAllOverlays] is `true`, any visible overlays will be hidden (with transition), even
-     * if the scene change is rejected.
+     * If [hideOverlays] is not [HideOverlayCommand.HideNone], any visible overlays (all or some)
+     * will be hidden (with transition), even if the scene change is rejected.
      */
-    @JvmOverloads
     fun changeScene(
         toScene: SceneKey,
         loggingReason: String,
         transitionKey: TransitionKey? = null,
-        sceneState: Any? = null,
+        keyguardState: KeyguardState? = null,
         forceSettleToTargetScene: Boolean = false,
-        hideAllOverlays: Boolean = true,
-    ) {
-        val currentSceneKey = currentScene.value
-        val resolvedScene = sceneFamilyResolvers.get()[toScene]?.resolvedScene?.value ?: toScene
+        hideOverlays: HideOverlayCommand = HideOverlayCommand.HideAll,
+    )
 
-        if (resolvedScene == currentSceneKey && forceSettleToTargetScene) {
-            logger.logSceneChangeCancellation(scene = resolvedScene, sceneState = sceneState)
-            onSceneAboutToChangeListener.forEach {
-                it.onSceneAboutToChange(resolvedScene, sceneState)
-            }
-            repository.freezeAndAnimateToCurrentState()
-        }
+    /** Jvm overloads version of [changeScene] */
+    fun changeScene(toScene: SceneKey, loggingReason: String) {
+        changeScene(toScene, loggingReason, null, null, false, HideOverlayCommand.HideAll)
+    }
 
-        if (hideAllOverlays) {
-            currentOverlays.value.forEach {
-                hideOverlay(it, "Hiding overlay ${it.debugName} due to scene change request")
-            }
-        }
+    /**
+     * Snaps to [Scenes.Gone] and does not validate the scene change, since the unlocked power
+     * gesture has the authority to unilaterally unlock the device. We don't want to wait for device
+     * unlocked flows to emit, so we start the scene transition as we unlock.
+     *
+     * DO NOT USE THIS FOR ANY OTHER REASON. The unlocked power gesture is a special case since the
+     * first power button tap can instantly lock the device, while the second tap re-unlocks it
+     * without any actual authentication.
+     */
+    fun snapToGoneForUnlockedPowerLaunchGesture(
+        loggingReason: String,
+        hideOverlays: HideOverlayCommand = HideOverlayCommand.HideAll,
+        keyguardState: KeyguardState? = null,
+    )
 
-        if (
-            !validateSceneChange(
-                from = currentSceneKey,
-                to = resolvedScene,
-                loggingReason = loggingReason,
-            )
-        ) {
-            return
-        }
-
-        onSceneAboutToChangeListener.forEach { it.onSceneAboutToChange(resolvedScene, sceneState) }
-
-        logger.logSceneChanged(
-            from = currentSceneKey,
-            to = resolvedScene,
-            sceneState = sceneState,
-            reason = loggingReason,
-            isInstant = false,
-        )
-
-        repository.changeScene(resolvedScene, transitionKey)
+    /** Jvm overloads version of [snapToGoneForUnlockedPowerLaunchGesture]. */
+    fun snapToGoneForUnlockedPowerLaunchGesture(loggingReason: String) {
+        snapToGoneForUnlockedPowerLaunchGesture(loggingReason, HideOverlayCommand.HideAll, null)
     }
 
     /**
@@ -308,44 +112,22 @@ constructor(
      * The change is instantaneous and not animated; it will be observable in the next frame and
      * there will be no transition animation.
      *
-     * If [hideAllOverlays] is `true`, any visible overlays will be instantly hidden, even if the
-     * scene change is rejected.
+     * If [keyguardState] is provided, we'll notify KeyguardTransitionRepository to transition to
+     * that state as part of this scene change.
+     *
+     * Override the [hideOverlays] to avoid hiding any overlays or to specify which ones should be
+     * hidden.
      */
-    fun snapToScene(toScene: SceneKey, loggingReason: String, hideAllOverlays: Boolean = true) {
-        val currentSceneKey = currentScene.value
-        val resolvedScene =
-            sceneFamilyResolvers.get()[toScene]?.let { familyResolver ->
-                if (familyResolver.includesScene(currentSceneKey)) {
-                    return
-                } else {
-                    familyResolver.resolvedScene.value
-                }
-            } ?: toScene
-        if (
-            !validateSceneChange(
-                from = currentSceneKey,
-                to = resolvedScene,
-                loggingReason = loggingReason,
-            )
-        ) {
-            if (hideAllOverlays) {
-                repository.instantlyTransitionTo(overlays = emptySet())
-            }
-            return
-        }
+    fun snapToScene(
+        toScene: SceneKey,
+        loggingReason: String,
+        hideOverlays: HideOverlayCommand = HideOverlayCommand.HideAll,
+        keyguardState: KeyguardState? = null,
+    )
 
-        logger.logSceneChanged(
-            from = currentSceneKey,
-            to = resolvedScene,
-            sceneState = null,
-            reason = loggingReason,
-            isInstant = true,
-        )
-
-        repository.instantlyTransitionTo(
-            scene = resolvedScene,
-            overlays = if (hideAllOverlays) emptySet() else currentOverlays.value,
-        )
+    /** Jvm overloads version of [snapToScene]. */
+    fun snapToScene(toScene: SceneKey, loggingReason: String) {
+        snapToScene(toScene, loggingReason, HideOverlayCommand.HideAll, null)
     }
 
     /**
@@ -359,19 +141,15 @@ constructor(
      * @param loggingReason The reason why the transition is requested, for logging purposes
      * @param transitionKey The transition key for this animated transition
      */
-    @JvmOverloads
     fun showOverlay(
         overlay: OverlayKey,
         loggingReason: String,
         transitionKey: TransitionKey? = null,
-    ) {
-        if (!validateOverlayChange(to = overlay, loggingReason = loggingReason)) {
-            return
-        }
+    )
 
-        logger.logOverlayChangeRequested(to = overlay, reason = loggingReason)
-
-        repository.showOverlay(overlay = overlay, transitionKey = transitionKey)
+    /** Jvm overloads version of [showOverlay]. */
+    fun showOverlay(overlay: OverlayKey, loggingReason: String) {
+        showOverlay(overlay, loggingReason, null)
     }
 
     /**
@@ -385,19 +163,15 @@ constructor(
      * @param loggingReason The reason why the transition is requested, for logging purposes
      * @param transitionKey The transition key for this animated transition
      */
-    @JvmOverloads
     fun hideOverlay(
         overlay: OverlayKey,
         loggingReason: String,
         transitionKey: TransitionKey? = null,
-    ) {
-        if (!validateOverlayChange(from = overlay, loggingReason = loggingReason)) {
-            return
-        }
+    )
 
-        logger.logOverlayChangeRequested(from = overlay, reason = loggingReason)
-
-        repository.hideOverlay(overlay = overlay, transitionKey = transitionKey)
+    /** Jvm overloads version of [hideOverlay]. */
+    fun hideOverlay(overlay: OverlayKey, loggingReason: String) {
+        hideOverlay(overlay, loggingReason, null)
     }
 
     /**
@@ -406,15 +180,7 @@ constructor(
      * The change is instantaneous and not animated; it will be observable in the next frame and
      * there will be no transition animation.
      */
-    fun instantlyShowOverlay(overlay: OverlayKey, loggingReason: String) {
-        if (!validateOverlayChange(to = overlay, loggingReason = loggingReason)) {
-            return
-        }
-
-        logger.logOverlayChangeRequested(to = overlay, reason = loggingReason)
-
-        repository.instantlyTransitionTo(overlays = currentOverlays.value + overlay)
-    }
+    fun instantlyShowOverlay(overlay: OverlayKey, loggingReason: String)
 
     /**
      * Instantly hides [overlay].
@@ -422,15 +188,7 @@ constructor(
      * The change is instantaneous and not animated; it will be observable in the next frame and
      * there will be no transition animation.
      */
-    fun instantlyHideOverlay(overlay: OverlayKey, loggingReason: String) {
-        if (!validateOverlayChange(from = overlay, loggingReason = loggingReason)) {
-            return
-        }
-
-        logger.logOverlayChangeRequested(from = overlay, reason = loggingReason)
-
-        repository.instantlyTransitionTo(overlays = currentOverlays.value - overlay)
-    }
+    fun instantlyHideOverlay(overlay: OverlayKey, loggingReason: String)
 
     /**
      * Replace [from] by [to] so that [from] ends up not being visible on screen and [to] ends up
@@ -443,40 +201,27 @@ constructor(
      * @param loggingReason The reason why the transition is requested, for logging purposes
      * @param transitionKey The transition key for this animated transition
      */
-    @JvmOverloads
     fun replaceOverlay(
         from: OverlayKey,
         to: OverlayKey,
         loggingReason: String,
         transitionKey: TransitionKey? = null,
-    ) {
-        if (!validateOverlayChange(from = from, to = to, loggingReason = loggingReason)) {
-            return
-        }
+    )
 
-        logger.logOverlayChangeRequested(from = from, to = to, reason = loggingReason)
-
-        repository.replaceOverlay(from = from, to = to, transitionKey = transitionKey)
+    /** Jvm overloads version of [replaceOverlay]. */
+    fun replaceOverlay(from: OverlayKey, to: OverlayKey, loggingReason: String) {
+        replaceOverlay(from, to, loggingReason, null)
     }
 
     /**
-     * Sets the visibility of the container.
+     * Synchronously handles the given [event], updating snapshot-backed states as needed.
      *
-     * Please do not call this from outside of the scene framework. If you are trying to force the
-     * visibility to visible or invisible, prefer making changes to the existing caller of this
-     * method or to upstream state used to calculate [isVisible]; for an example of the latter,
-     * please see [onRemoteUserInputStarted] and [onUserInputFinished].
+     * Once this call returns, it's guaranteed that [isVisible] will have the correct value, given
+     * the event.
      */
-    fun setVisible(isVisible: Boolean, loggingReason: String) {
-        val wasVisible = repository.isVisible.value
-        if (wasVisible == isVisible) {
-            logger.logVisibilityRejection(to = isVisible, reason = loggingReason)
-            return
-        }
+    fun handleEvent(event: Event)
 
-        logger.logVisibilityChange(from = wasVisible, to = isVisible, reason = loggingReason)
-        repository.setVisible(isVisible)
-    }
+    fun dump(printWriter: PrintWriter)
 
     /**
      * Notifies that a scene container user interaction has begun.
@@ -484,9 +229,7 @@ constructor(
      * This is a user interaction that originates within the Composable hierarchy of the scene
      * container.
      */
-    fun onSceneContainerUserInputStarted() {
-        repository.isSceneContainerUserInputOngoing.value = true
-    }
+    fun onSceneContainerUserInputStarted()
 
     /**
      * Notifies that a remote user interaction has begun.
@@ -499,342 +242,104 @@ constructor(
      * then rerouted by window manager to System UI. While the user interaction definitely continues
      * within the System UI process and code, it also originates remotely.
      */
-    fun onRemoteUserInputStarted(loggingReason: String) {
-        logger.logRemoteUserInputStarted(loggingReason)
-        repository.isRemoteUserInputOngoing.value = true
-    }
+    fun onRemoteUserInputStarted(loggingReason: String)
 
     /**
      * Notifies that the current user interaction (internally or remotely started, see
      * [onSceneContainerUserInputStarted] and [onRemoteUserInputStarted]) has finished.
      */
-    fun onUserInputFinished() {
-        logger.logUserInputFinished()
-        repository.isSceneContainerUserInputOngoing.value = false
-        repository.isRemoteUserInputOngoing.value = false
-    }
+    fun onUserInputFinished()
+
+    /** Called when SceneContainer has currently composed [scene] with TransitionState.Idle. */
+    fun onIdleSceneEnteredComposition(scene: SceneKey)
 
     /**
-     * Binds the given flow so the system remembers it.
-     *
-     * Note that you must call is with `null` when the UI is done or risk a memory leak.
+     * Called when SceneContainer has re-composed, and previously it was showing [scene] with
+     * TransitionState.Idle - this means that [scene] (at least in its idle state) has exited
+     * composition.
      */
-    fun setTransitionState(transitionState: Flow<ObservableTransitionState>?) {
-        repository.setTransitionState(transitionState)
-    }
+    fun onIdleSceneExitedComposition(scene: SceneKey)
 
-    /**
-     * Returns the [concrete scene][Scenes] for [sceneKey] if it is a [scene family][SceneFamilies],
-     * otherwise returns a singleton [Flow] containing [sceneKey].
-     */
-    fun resolveSceneFamily(sceneKey: SceneKey): Flow<SceneKey> = flow {
-        emitAll(resolveSceneFamilyOrNull(sceneKey) ?: flowOf(sceneKey))
-    }
-
-    /**
-     * Returns the [concrete scene][Scenes] for [sceneKey] if it is a [scene family][SceneFamilies],
-     * otherwise returns `null`.
-     */
-    fun resolveSceneFamilyOrNull(sceneKey: SceneKey): StateFlow<SceneKey>? =
-        sceneFamilyResolvers.get()[sceneKey]?.resolvedScene
-
-    private fun isVisibleInternal(
-        raw: Boolean = repository.isVisible.value,
-        isRemoteUserInputOngoing: Boolean = repository.isRemoteUserInputOngoing.value,
-        activeTransitionAnimationCount: Int = repository.activeTransitionAnimationCount.value,
-    ): Boolean {
-        return raw || isRemoteUserInputOngoing || activeTransitionAnimationCount > 0
-    }
-
-    /**
-     * Validates that the given scene change is allowed.
-     *
-     * Will throw a runtime exception for illegal states (for example, attempting to change to a
-     * scene that's not part of the current scene framework configuration).
-     *
-     * @param from The current scene being transitioned away from
-     * @param to The desired destination scene to transition to
-     * @param loggingReason The reason why the transition is requested, for logging purposes
-     * @return `true` if the scene change is valid; `false` if it shouldn't happen
-     */
-    private fun validateSceneChange(from: SceneKey, to: SceneKey, loggingReason: String): Boolean {
-        check(
-            !shadeModeInteractor.isDualShade || (to != Scenes.Shade && to != Scenes.QuickSettings)
-        ) {
-            "Can't change scene to ${to.debugName} when dual shade is on!"
-        }
-        check(!shadeModeInteractor.isSplitShade || (to != Scenes.QuickSettings)) {
-            "Can't change scene to ${to.debugName} in split shade mode!"
-        }
-
-        if (from == to) {
-            logger.logSceneChangeRejection(
-                from = from,
-                to = to,
-                originalChangeReason = loggingReason,
-                rejectionReason = "${from.debugName} is the same as ${to.debugName}",
-            )
-            return false
-        }
-
-        if (to !in repository.allContentKeys) {
-            logger.logSceneChangeRejection(
-                from = from,
-                to = to,
-                originalChangeReason = loggingReason,
-                rejectionReason = "${to.debugName} isn't present in allContentKeys",
-            )
-            return false
-        }
-
-        if (disabledContentInteractor.isDisabled(to)) {
-            logger.logSceneChangeRejection(
-                from = from,
-                to = to,
-                originalChangeReason = loggingReason,
-                rejectionReason = "${to.debugName} is currently disabled",
-            )
-            return false
-        }
-
-        val inMidTransitionFromGone =
-            (transitionState.value as? ObservableTransitionState.Transition)?.fromContent ==
-                Scenes.Gone
-        val isChangeAllowed =
-            to != Scenes.Gone ||
-                inMidTransitionFromGone ||
-                deviceUnlockedInteractor.get().deviceUnlockStatus.value.isUnlocked ||
-                !keyguardEnabledInteractor.get().isKeyguardEnabled.value
-        check(isChangeAllowed) {
-            "Cannot change to the Gone scene while the device is locked and not currently" +
-                " transitioning from Gone. Current transition state is ${transitionState.value}." +
-                " Logging reason for scene change was: $loggingReason"
-        }
-
-        return true
-    }
-
-    /**
-     * Validates that the given overlay change is allowed.
-     *
-     * Will throw a runtime exception for illegal states.
-     *
-     * @param from The overlay to be hidden, if any
-     * @param to The overlay to be shown, if any
-     * @param loggingReason The reason why the transition is requested, for logging purposes
-     * @return `true` if the scene change is valid; `false` if it shouldn't happen
-     */
-    private fun validateOverlayChange(
-        from: OverlayKey? = null,
-        to: OverlayKey? = null,
-        loggingReason: String,
-    ): Boolean {
-        check(from != null || to != null) {
-            "No overlay key provided for requested change." +
-                " Current transition state is ${transitionState.value}." +
-                " Logging reason for overlay change was: $loggingReason"
-        }
-
-        check(
-            shadeModeInteractor.isDualShade ||
-                (to != Overlays.NotificationsShade && to != Overlays.QuickSettingsShade)
-        ) {
-            "Can't show overlay ${to?.debugName} when dual shade is off!"
-        }
-
-        if (to != null && disabledContentInteractor.isDisabled(to)) {
-            logger.logSceneChangeRejection(
-                from = from,
-                to = to,
-                originalChangeReason = loggingReason,
-                rejectionReason = "${to.debugName} is currently disabled",
-            )
-            return false
-        }
-
-        return when {
-            to != null && from != null && to == from -> {
-                logger.logSceneChangeRejection(
-                    from = from,
-                    to = to,
-                    originalChangeReason = loggingReason,
-                    rejectionReason = "${from.debugName} is the same as ${to.debugName}",
-                )
-                false
-            }
-
-            to != null && to !in repository.allContentKeys -> {
-                logger.logSceneChangeRejection(
-                    from = from,
-                    to = to,
-                    originalChangeReason = loggingReason,
-                    rejectionReason = "${to.debugName} is not in allContentKeys",
-                )
-                false
-            }
-
-            from != null && from !in currentOverlays.value -> {
-                logger.logSceneChangeRejection(
-                    from = from,
-                    to = to,
-                    originalChangeReason = loggingReason,
-                    rejectionReason = "${from.debugName} is not a current overlay",
-                )
-                false
-            }
-
-            to != null && to in currentOverlays.value -> {
-                logger.logSceneChangeRejection(
-                    from = from,
-                    to = to,
-                    originalChangeReason = loggingReason,
-                    rejectionReason = "${to.debugName} is already a current overlay",
-                )
-                false
-            }
-
-            to == Overlays.Bouncer && currentScene.value == Scenes.Gone -> {
-                logger.logSceneChangeRejection(
-                    from = from,
-                    to = to,
-                    originalChangeReason = loggingReason,
-                    rejectionReason = "Cannot show Bouncer over Gone scene",
-                )
-                false
-            }
-
-            else -> true
-        }
-    }
-
-    /**
-     * Returns a filtered version of [unfiltered], without action-result entries that would navigate
-     * to disabled scenes.
-     */
-    fun filteredUserActions(
-        unfiltered: Flow<Map<UserAction, UserActionResult>>
-    ): Flow<Map<UserAction, UserActionResult>> {
-        return disabledContentInteractor.filteredUserActions(unfiltered)
-    }
+    fun startTransitionImmediately(transition: TransitionState.Transition)
 
     /**
      * Notifies that a transition animation has started.
      *
      * The scene container will remain visible while any transition animation is running within it.
      */
-    fun onTransitionAnimationStart() {
-        repository.activeTransitionAnimationCount.update { current ->
-            (current + 1).also {
-                check(it < 10) {
-                    "Number of active transition animations is too high. Something must be" +
-                        " calling onTransitionAnimationStart too many times!"
-                }
-            }
-        }
-    }
+    fun onTransitionAnimationStart()
 
     /**
      * Notifies that a transition animation has ended.
      *
      * The scene container will remain visible while any transition animation is running within it.
      */
-    fun onTransitionAnimationEnd() {
-        decrementActiveTransitionAnimationCount()
-    }
+    fun onTransitionAnimationEnd()
 
     /**
      * Notifies that a transition animation has been canceled.
      *
      * The scene container will remain visible while any transition animation is running within it.
      */
-    fun onTransitionAnimationCancelled() {
-        decrementActiveTransitionAnimationCount()
-    }
+    fun onTransitionAnimationCancelled()
 
-    suspend fun hydrateTableLogBuffer(tableLogBuffer: TableLogBuffer) {
-        coroutineScope {
-            launch {
-                currentScene
-                    .map { sceneKey -> DiffableSceneKey(key = sceneKey) }
-                    .pairwise()
-                    .collect { (prev, current) ->
-                        tableLogBuffer.logDiffs(prevVal = prev, newVal = current)
-                    }
-            }
+    sealed interface HideOverlayCommand {
+        data object HideAll : HideOverlayCommand
 
-            launch {
-                currentOverlays
-                    .map { overlayKeys -> DiffableOverlayKeys(keys = overlayKeys) }
-                    .pairwise()
-                    .collect { (prev, current) ->
-                        tableLogBuffer.logDiffs(prevVal = prev, newVal = current)
-                    }
-            }
-        }
-    }
+        data object HideNone : HideOverlayCommand
 
-    private fun decrementActiveTransitionAnimationCount() {
-        repository.activeTransitionAnimationCount.update { current ->
-            (current - 1).also {
-                check(it >= 0) {
-                    "Number of active transition animations is negative. Something must be" +
-                        " calling onTransitionAnimationEnd or onTransitionAnimationCancelled too" +
-                        " many times!"
-                }
-            }
-        }
-    }
-
-    private class DiffableSceneKey(private val key: SceneKey) : Diffable<DiffableSceneKey> {
-        override fun logDiffs(prevVal: DiffableSceneKey, row: TableRowLogger) {
-            row.logChange(columnName = "currentScene", value = key.debugName)
-        }
-    }
-
-    private class DiffableOverlayKeys(private val keys: Set<OverlayKey>) :
-        Diffable<DiffableOverlayKeys> {
-        override fun logDiffs(prevVal: DiffableOverlayKeys, row: TableRowLogger) {
-            row.logChange(
-                columnName = "currentOverlays",
-                value = keys.joinToString { key -> key.debugName },
-            )
+        class HideSome(val overlays: List<OverlayKey>) : HideOverlayCommand {
+            constructor(overlay: OverlayKey) : this(listOf(overlay))
         }
     }
 
     /**
-     * Based off of the ordering of [allContentKeys], returns the key of the highest z-order content
-     * out of [content].
+     * Defines interface for classes that represents events that are of interest to the scene
+     * framework.
      */
-    private fun determineTopmostContent(content: Set<ContentKey>): ContentKey {
-        // Assuming allContentKeys is sorted by ascending z-order.
-        return checkNotNull(allContentKeys.findLast { it in content }) {
-            "Could not find unknown content $content in allContentKeys $allContentKeys"
-        }
-    }
+    sealed interface Event {
+        /** User input has started, directly on the UI of the scene container. */
+        data object SceneContainerUserInputStart : Event
 
-    /** Optimization for common case where overlays is empty. */
-    private fun determineTopmostContent(scene: SceneKey, overlays: Set<OverlayKey>): ContentKey {
-        return if (overlays.isEmpty()) {
-            scene
-        } else {
-            determineTopmostContent(overlays)
-        }
-    }
+        /**
+         * User input has started, outside the UI of the scene container or even in another process.
+         */
+        data class RemoteUserInputStart(val loggingReason: String) : Event
 
-    /**
-     * The current content that has the highest z-order out of all currently shown scenes and
-     * overlays.
-     *
-     * Note that during a transition between content, a different content may have the highest z-
-     * order. Only the one provided by this flow is considered the current logical topmost content.
-     */
-    @Deprecated("Only to be used for compatibility with KeyguardTransitionFramework")
-    val topmostContent: StateFlow<ContentKey> =
-        combine(currentScene, currentOverlays, ::determineTopmostContent)
-            .stateInTraced(
-                name = "topmostContent",
-                scope = applicationScope,
-                started = SharingStarted.Eagerly,
-                initialValue = determineTopmostContent(currentScene.value, currentOverlays.value),
-            )
+        /** User input (native or remote) has finished. */
+        data object UserInputEnd : Event
+
+        /** A transition animation (for example, to show an activity) has started. */
+        data object TransitionAnimationStart : Event
+
+        /** A transition animation (for example, to show an activity) has ended. */
+        data object TransitionAnimationEnd : Event
+
+        /** A transition animation (for example, to show an activity) has been canceled. */
+        data object TransitionAnimationCancel : Event
+
+        /** A change to the device provisioning state (setup wizard started or finished). */
+        data class DeviceProvisioningChange(val isDeviceProvisioned: Boolean) : Event
+
+        /** The scene [scene] has entered the composition with TransitionState.Idle . */
+        data class IdleSceneEnteredComposition(val scene: SceneKey) : Event
+
+        /** The scene [scene] with TransitionState.Idle has exited the composition. */
+        data class IdleSceneExitedComposition(val scene: SceneKey) : Event
+
+        /** The device has become locked or unlocked. */
+        data class DeviceUnlockChange(val isDeviceUnlocked: Boolean) : Event
+
+        /**
+         * A heads-up notification (is either visible or not). It's considered visible while
+         * animating away.
+         */
+        data class HeadsUpNotificationVisibilityChange(val isVisible: Boolean) : Event
+
+        /** The alternate bouncer has become visible or invisible. */
+        data class AlternateBouncerVisibilityChange(val isVisible: Boolean) : Event
+
+        /** The surface behind System UI has begun or stopped animating. */
+        data class SurfaceBehindAnimationChange(val isAnimating: Boolean) : Event
+    }
 }

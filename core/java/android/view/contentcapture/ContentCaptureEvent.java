@@ -19,8 +19,10 @@ import static android.view.contentcapture.ContentCaptureHelper.getSanitizedStrin
 import static android.view.contentcapture.ContentCaptureManager.DEBUG;
 import static android.view.contentcapture.ContentCaptureManager.NO_SESSION_ID;
 import static android.view.contentcapture.flags.Flags.FLAG_CCAPI_BAKLAVA_ENABLED;
+import static android.view.contentcapture.flags.Flags.FLAG_CONTENT_INTERACTION_API_ENABLED;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -43,15 +45,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** @hide */
 @SystemApi
 public final class ContentCaptureEvent implements Parcelable {
 
     private static final String TAG = ContentCaptureEvent.class.getSimpleName();
 
-    /** @hide */
+    @Hide
     public static final int TYPE_SESSION_FINISHED = -2;
-    /** @hide */
+
+    @Hide
     public static final int TYPE_SESSION_STARTED = -1;
 
     /**
@@ -145,7 +147,15 @@ public final class ContentCaptureEvent implements Parcelable {
     @FlaggedApi(FLAG_CCAPI_BAKLAVA_ENABLED)
     public static final int TYPE_SESSION_FLUSH = 11;
 
-    /** @hide */
+    /**
+     * Called when a node has been interacted in a semantically meaningful way. It is applicable
+     * when the view node has a registered callback and can react to this interaction,
+     * such as button click.
+     */
+    @FlaggedApi(FLAG_CONTENT_INTERACTION_API_ENABLED)
+    public static final int TYPE_CONTENT_INTERACTION = 12;
+
+    @Hide
     @IntDef(prefix = { "TYPE_" }, value = {
             TYPE_VIEW_APPEARED,
             TYPE_VIEW_DISAPPEARED,
@@ -158,11 +168,12 @@ public final class ContentCaptureEvent implements Parcelable {
             TYPE_VIEW_INSETS_CHANGED,
             TYPE_WINDOW_BOUNDS_CHANGED,
             TYPE_SESSION_FLUSH,
+            TYPE_CONTENT_INTERACTION,
     })
     @Retention(RetentionPolicy.SOURCE)
     public @interface EventType{}
 
-    /** @hide */
+    @Hide
     public static final int MAX_INVALID_VALUE = -1;
 
     private final int mSessionId;
@@ -185,25 +196,25 @@ public final class ContentCaptureEvent implements Parcelable {
     /** Only used in the main Content Capture session, no need to parcel */
     private boolean mTextHasComposingSpan;
 
-    /** @hide */
+    @Hide
     public ContentCaptureEvent(int sessionId, int type, long eventTime) {
         mSessionId = sessionId;
         mType = type;
         mEventTime = eventTime;
     }
 
-    /** @hide */
+    @Hide
     public ContentCaptureEvent(int sessionId, int type) {
         this(sessionId, type, System.currentTimeMillis());
     }
 
-    /** @hide */
+    @Hide
     public ContentCaptureEvent setAutofillId(@NonNull AutofillId id) {
         mId = Objects.requireNonNull(id);
         return this;
     }
 
-    /** @hide */
+    @Hide
     public ContentCaptureEvent setAutofillIds(@NonNull ArrayList<AutofillId> ids) {
         mIds = Objects.requireNonNull(ids);
         return this;
@@ -211,9 +222,8 @@ public final class ContentCaptureEvent implements Parcelable {
 
     /**
      * Adds an autofill id to the this event, merging the single id into a list if necessary.
-     *
-     * @hide
      */
+    @Hide
     public ContentCaptureEvent addAutofillId(@NonNull AutofillId id) {
         Objects.requireNonNull(id);
         if (mIds == null) {
@@ -231,9 +241,8 @@ public final class ContentCaptureEvent implements Parcelable {
 
     /**
      * Used by {@link #TYPE_SESSION_STARTED} and {@link #TYPE_SESSION_FINISHED}.
-     *
-     * @hide
      */
+    @Hide
     public ContentCaptureEvent setParentSessionId(int parentSessionId) {
         mParentSessionId = parentSessionId;
         return this;
@@ -241,15 +250,14 @@ public final class ContentCaptureEvent implements Parcelable {
 
     /**
      * Used by {@link #TYPE_SESSION_STARTED} and {@link #TYPE_SESSION_FINISHED}.
-     *
-     * @hide
      */
+    @Hide
     public ContentCaptureEvent setClientContext(@NonNull ContentCaptureContext clientContext) {
         mClientContext = clientContext;
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public int getSessionId() {
         return mSessionId;
@@ -257,9 +265,8 @@ public final class ContentCaptureEvent implements Parcelable {
 
     /**
      * Used by {@link #TYPE_SESSION_STARTED} and {@link #TYPE_SESSION_FINISHED}.
-     *
-     * @hide
      */
+    @Hide
     @Nullable
     public int getParentSessionId() {
         return mParentSessionId;
@@ -276,21 +283,21 @@ public final class ContentCaptureEvent implements Parcelable {
         return mClientContext;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public ContentCaptureEvent setViewNode(@NonNull ViewNode node) {
         mNode = Objects.requireNonNull(node);
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public ContentCaptureEvent setText(@Nullable CharSequence text) {
         mText = text;
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public ContentCaptureEvent setComposingIndex(int start, int end) {
         mComposingStart = start;
@@ -298,13 +305,13 @@ public final class ContentCaptureEvent implements Parcelable {
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public boolean hasComposingSpan() {
         return mComposingStart > MAX_INVALID_VALUE;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public ContentCaptureEvent setSelectionIndex(int start, int end) {
         mSelectionStartIndex = start;
@@ -365,14 +372,14 @@ public final class ContentCaptureEvent implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public ContentCaptureEvent setInsets(@NonNull Insets insets) {
         mInsets = insets;
         return this;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public ContentCaptureEvent setBounds(@NonNull Rect bounds) {
         mBounds = bounds;
@@ -464,9 +471,8 @@ public final class ContentCaptureEvent implements Parcelable {
     /**
      * Merges event of the same type, either {@link #TYPE_VIEW_TEXT_CHANGED}
      * or {@link #TYPE_VIEW_DISAPPEARED}.
-     *
-     * @hide
      */
+    @Hide
     public void mergeEvent(@NonNull ContentCaptureEvent event) {
         Objects.requireNonNull(event);
         final int eventType = event.getType();
@@ -504,7 +510,7 @@ public final class ContentCaptureEvent implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public void dump(@NonNull PrintWriter pw) {
         pw.print("type="); pw.print(getTypeAsString(mType));
         pw.print(", time="); pw.print(mEventTime);
@@ -679,7 +685,7 @@ public final class ContentCaptureEvent implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     public static String getTypeAsString(@EventType int type) {
         switch (type) {
             case TYPE_SESSION_STARTED:
@@ -708,6 +714,8 @@ public final class ContentCaptureEvent implements Parcelable {
                 return "TYPE_WINDOW_BOUNDS_CHANGED";
             case TYPE_SESSION_FLUSH:
                 return "TYPE_SESSION_FLUSH";
+            case TYPE_CONTENT_INTERACTION:
+                return "TYPE_CONTENT_INTERACTION";
             default:
                 return "UKNOWN_TYPE: " + type;
         }

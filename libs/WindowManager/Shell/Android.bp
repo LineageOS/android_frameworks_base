@@ -23,40 +23,24 @@ package {
 }
 
 // Begin ProtoLog
-java_library {
-    name: "wm_shell_protolog-groups",
-    srcs: [
-        "src/com/android/wm/shell/protolog/ShellProtoLogGroup.java",
-    ],
-    static_libs: [
-        "protolog-common-lib",
-    ],
-}
-
 filegroup {
     name: "wm_shell-sources",
     srcs: [
         "src/**/*.java",
+        "src/**/*.kt",
     ],
     path: "src",
 }
 
 // Aidls which can be used directly downstream of this library
-filegroup {
-    name: "wm_shell-aidls",
-    srcs: [
-        "src/**/*.aidl",
-    ],
-    path: "src",
-}
-
-// TODO(b/168581922) protologtool do not support kotlin(*.kt)
-filegroup {
-    name: "wm_shell-sources-kt",
-    srcs: [
-        "src/**/*.kt",
-    ],
-    path: "src",
+java_library {
+    name: "WindowManager-Shell-aidls",
+    srcs: ["src/**/*.aidl"],
+    aidl: {
+        include_dirs: ["frameworks/native/libs/gui"],
+        local_include_dirs: ["shared/src/"],
+    },
+    static_libs: ["WindowManager-Shell-shared"],
 }
 
 java_genrule {
@@ -66,7 +50,9 @@ java_genrule {
         ":wm_shell-sources",
         ":wm_shell_protolog-groups",
     ],
-    tools: ["protologtool"],
+    tools: [
+        "protologtool",
+    ],
     cmd: "$(location protologtool) transform-protolog-calls " +
         "--protolog-class com.android.internal.protolog.ProtoLog " +
         "--loggroups-class com.android.wm.shell.protolog.ShellProtoLogGroup " +
@@ -77,45 +63,13 @@ java_genrule {
     out: ["wm_shell_protolog.srcjar"],
 }
 
-java_genrule {
-    name: "gen-wmshell.protolog.pb",
-    srcs: [
-        ":wm_shell-sources",
-        ":wm_shell_protolog-groups",
-    ],
-    tools: ["protologtool"],
-    cmd: "$(location protologtool) generate-viewer-config " +
-        "--protolog-class com.android.internal.protolog.ProtoLog " +
-        "--loggroups-class com.android.wm.shell.protolog.ShellProtoLogGroup " +
-        "--loggroups-jar $(location :wm_shell_protolog-groups) " +
-        "--viewer-config $(out) " +
-        "$(locations :wm_shell-sources)",
-    out: ["wmshell.protolog.pb"],
-}
-
-prebuilt_etc {
-    name: "wmshell.protolog.pb",
-    system_ext_specific: true,
-    src: ":gen-wmshell.protolog.pb",
-    filename_from_src: true,
-}
-
 // End ProtoLog
-
-java_library {
-    name: "WindowManager-Shell-proto",
-
-    srcs: ["proto/*.proto"],
-
-    proto: {
-        type: "nano",
-    },
-}
 
 java_library {
     name: "WindowManager-Shell-lite-proto",
 
     srcs: [
+        "src/com/android/wm/shell/apptoweb/data/proto/*.proto",
         "src/com/android/wm/shell/desktopmode/education/data/proto/**/*.proto",
         "src/com/android/wm/shell/desktopmode/data/persistence/*.proto",
     ],
@@ -126,18 +80,34 @@ java_library {
 
 android_library {
     name: "WindowManager-Shell",
+    defaults: ["WindowManager-Shell-defaults"],
     srcs: [
-        // TODO(b/168581922) protologtool do not support kotlin(*.kt)
-        ":wm_shell-aidls",
-        ":wm_shell-shared-aidls",
-        ":wm_shell-sources-kt",
         ":wm_shell_protolog_src",
         "src/com/android/wm/shell/EventLogTags.logtags",
+        // Workaround for Soong to actually run the annotation processor on the Kotlin sources in
+        // the srcjar. If there are no Kotlin files eexplicitly mentioned in here, the Kotlin
+        // compilation logic is skipped completely by Soong.
+        // See b/502929517
+        "src/com/android/wm/shell/protolog/Empty.kt",
     ],
+}
+
+java_defaults {
+    name: "wmshell_defaults",
+    required: [
+        "wmshell.protolog.pb",
+    ],
+}
+
+// Extracted defaults to maintain consistency between the compiled target and the lint target.
+java_defaults {
+    name: "WindowManager-Shell-defaults",
     resource_dirs: [
         "res",
     ],
     static_libs: [
+        "android.gui.boxshadow-java",
+        "//frameworks/base/libs/WindowManager/Shell/src/com/android/wm/shell/bubbles/user/model:bubbles-user-model",
         "//frameworks/base/packages/SystemUI/aconfig:com_android_systemui_flags_lib",
         "//frameworks/libs/systemui:com_android_systemui_shared_flags_lib",
         "//frameworks/libs/systemui:iconloader_base",
@@ -146,19 +116,24 @@ android_library {
         "//frameworks/libs/systemui:view_capture",
         "PlatformAnimationLib",
         "WindowManager-Shell-lite-proto",
-        "WindowManager-Shell-proto",
         "WindowManager-Shell-shared",
+        "WindowManager-Shell-aidls",
+        "WindowManager-Shell-Pip",
+        "wm_shell_protolog-groups",
         "am_flags_lib",
         "androidx-constraintlayout_constraintlayout",
         "androidx.appcompat_appcompat",
         "androidx.arch.core_core-runtime",
         "androidx.compose.material3_material3",
+        "com.google.android.material_material",
         "androidx.core_core-ktx",
         "androidx.datastore_datastore",
         "androidx.dynamicanimation_dynamicanimation",
         "androidx.recyclerview_recyclerview",
+        "androidx.tracing_tracing",
         "com_android_launcher3_flags_lib",
         "com_android_wm_shell_flags_lib",
+        "PlatformAnimationLib",
         "dagger2",
         "jsr330",
         "kotlinx-coroutines-android",
@@ -166,6 +141,7 @@ android_library {
         "lottie",
         "mechanics",
         "perfetto_trace_java_protos",
+        "dynamiccolors",
     ],
     libs: [
         // Soong fails to automatically add this dependency because all the
@@ -179,12 +155,39 @@ android_library {
     kotlincflags: ["-Xjvm-default=all"],
     manifest: "AndroidManifest.xml",
     plugins: ["dagger2-compiler"],
+    enable_ksp: true,
     use_resource_processor: true,
+    lint: {
+        extra_check_modules: [
+            "ProtoLogLintChecker",
+        ],
+        // TODO(b/500985194) Fix errors and remove baseline
+        baseline_filename: "lint-baseline.xml",
+    },
+    errorprone: {
+        extra_check_modules: [
+            "//external/nullaway:nullaway_plugin",
+        ],
+        javacflags: [
+            "-Xep:NullAway:WARN",
+            "-XepOpt:NullAway:AnnotatedPackages=com.android.wm.shell",
+        ],
+    },
 }
 
-java_defaults {
-    name: "wmshell_defaults",
-    required: [
-        "wmshell.protolog.pb",
+// A dedicated library to ensure WindowManager-Shell raw sources are linted in presubmit.
+// (Android Lint ignores the generated .srcjars from `wm_shell_protolog_src`, which hides ProtoLog
+// validation errors in the main target).
+android_library {
+    name: "WindowManager-Shell-untransformed",
+    defaults: ["WindowManager-Shell-defaults"],
+    srcs: [
+        ":wm_shell-sources",
+        "src/com/android/wm/shell/EventLogTags.logtags",
     ],
+    lint: {
+        extra_check_modules: [
+            "ProtoLogLintChecker",
+        ],
+    },
 }

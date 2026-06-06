@@ -24,6 +24,7 @@ package {
 
 java_library {
     name: "SystemUICommon",
+    strict_deps: "error",
 
     srcs: [
         "src/**/*.java",

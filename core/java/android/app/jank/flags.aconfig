@@ -24,4 +24,30 @@ flag {
   metadata {
     purpose: PURPOSE_BUGFIX
   }
+ }
+
+flag {
+    name: "instrument_listview_scroll_states"
+    namespace: "system_performance"
+    description: "when enabled listview types will report scroll state changes to janktracker"
+    bug: "439161162"
+  }
+
+flag {
+    name: "instrument_scrollview_scroll_states"
+    namespace: "system_performance"
+    description: "when enabled scrollview types will report scroll state changes to janktracker"
+    bug: "440646411"
+  }
+
+flag {
+    name: "disable_user_build_jank_metrics"
+    namespace: "system_performance"
+    description: "when enabled jank metrics will not be collected on user builds"
+    bug: "450107675"
+    metadata {
+    purpose: PURPOSE_BUGFIX
+  }
 }
+
+

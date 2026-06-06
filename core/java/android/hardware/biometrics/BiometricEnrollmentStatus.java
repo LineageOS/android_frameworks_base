@@ -24,8 +24,6 @@ import java.util.Objects;
 
 /**
  * This class contains enrollment information of one biometric modality.
- *
- * @hide
  */
 @SystemApi
 @FlaggedApi(Flags.FLAG_MOVE_FM_API_TO_BM)

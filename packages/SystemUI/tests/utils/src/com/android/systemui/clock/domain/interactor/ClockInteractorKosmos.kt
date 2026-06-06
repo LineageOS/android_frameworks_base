@@ -17,23 +17,15 @@
 package com.android.systemui.clock.domain.interactor
 
 import android.content.applicationContext
-import com.android.systemui.broadcast.broadcastDispatcher
-import com.android.systemui.clock.data.repository.clockRepository
+import com.android.systemui.clock.data.repository.clockRepositorySwitcher
 import com.android.systemui.kosmos.Kosmos
-import com.android.systemui.kosmos.backgroundScope
 import com.android.systemui.plugins.activityStarter
-import com.android.systemui.tuner.tunerService
-import com.android.systemui.util.time.fakeSystemClock
 
 var Kosmos.clockInteractor: ClockInteractor by
     Kosmos.Fixture {
         ClockInteractor(
             context = applicationContext,
-            repository = clockRepository,
+            clockRepository = clockRepositorySwitcher,
             activityStarter = activityStarter,
-            broadcastDispatcher = broadcastDispatcher,
-            systemClock = fakeSystemClock,
-            coroutineScope = backgroundScope,
-            tunerService = tunerService,
         )
     }

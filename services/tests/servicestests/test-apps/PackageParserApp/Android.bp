@@ -129,7 +129,7 @@ android_test_helper_app {
     },
     resource_dirs: ["res"],
     aaptflags: [
-        "--feature-flags my.flag1,my.flag2,my.flag3,my.flag4,unknown.flag",
+        "--feature-flags my.flag1=false,my.flag2=false,my.flag3=false,my.flag4=false,unknown.flag=false",
     ],
     manifest: "AndroidManifestApp8.xml",
 }
@@ -158,4 +158,546 @@ android_test_helper_app {
         enabled: false,
     },
     manifest: "AndroidManifestApp10.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestPcc",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    flags_packages: [
+        "android.app.privatecompute.flags-aconfig",
+    ],
+    manifest: "AndroidManifestPcc.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestPccAndIsolatedService",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    flags_packages: [
+        "android.app.privatecompute.flags-aconfig",
+    ],
+    manifest: "AndroidManifestPccAndIsolatedService.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestActivityAlias",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestActivityAlias.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAllowComponentAccess",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    flags_packages: [
+        "android.app.privatecompute.flags-aconfig",
+    ],
+    manifest: "AndroidManifestAllowComponentAccess.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserAppAllowComponentAccessMultiCert",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    flags_packages: [
+        "android.app.privatecompute.flags-aconfig",
+    ],
+    manifest: "AndroidManifestAllowComponentAccessMultiCert.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestBackupAgentProcessPcc",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestBackupAgentProcessPcc.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestBackupAgentProcessPccNoPccComponents",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestBackupAgentProcessPccNoPccComponents.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestBackupAgentProcessMain",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestBackupAgentProcessMain.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestBackupAgentProcessNotSpecified",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestBackupAgentProcessNotSpecified.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudget",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudget.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetWithFeatures",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetWithFeatures.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetFutureAttribute",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetFutureAttribute.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetNoState",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetNoState.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetInvalidMaxMb",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetInvalidMaxMb.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetInvalidAdditionalBytes",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetInvalidAdditionalBytes.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetInvalidAdditionalMbPerDensity",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetInvalidAdditionalMbPerDensity.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetInvalidFeature",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetInvalidFeature.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetDuplicateState",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetDuplicateState.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetPerProcess",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetPerProcess.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetPerProcessDuplicateState",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetPerProcessDuplicateState.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetPerProcessInvalidMaxMb",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetPerProcessInvalidMaxMb.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetPerProcessInvalidAdditionalBytes",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetPerProcessInvalidAdditionalBytes.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetPerProcessInvalidAdditionalMbPerDensity",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetPerProcessInvalidAdditionalMbPerDensity.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetPerProcessMissingPkgBudget",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetPerProcessMissingPkgBudget.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestAppMemoryBudgetPerProcessPkgBudgetOrdering",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestMemoryBudgetPerProcessPkgBudgetOrdering.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessInvalidActivity",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessInvalidActivity.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessInvalidService",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessInvalidService.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessInvalidSingleUserActivity",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessInvalidSingleUserActivity.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidServiceAndMultiUserProcess",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidServiceAndMultiUserProcess.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSingleUserService",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSingleUserService.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSystemUserOnlyActivity",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSystemUserOnlyActivity.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSystemUserOnlyService",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSystemUserOnlyService.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserServiceMissingProcessesTag",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserServiceMissingProcessesTag.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserServiceMissingSingleUserProcessTag",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserServiceMissingSingleUserProcessTag.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessInvalidProvider",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessInvalidProvider.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessInvalidReceiver",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessInvalidReceiver.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSingleUserProvider",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSingleUserProvider.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSingleUserReceiver",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSingleUserReceiver.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSystemUserOnlyProvider",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSystemUserOnlyProvider.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidSystemUserOnlyReceiver",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidSystemUserOnlyReceiver.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidProviderAndMultiUserProcess",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidProviderAndMultiUserProcess.xml",
+}
+
+android_test_helper_app {
+    name: "PackageParserTestSingleUserProcessValidReceiverAndMultiUserProcess",
+    sdk_version: "current",
+    srcs: ["**/*.java"],
+    dex_preopt: {
+        enabled: false,
+    },
+    optimize: {
+        enabled: false,
+    },
+    manifest: "AndroidManifestSingleUserProcessValidReceiverAndMultiUserProcess.xml",
 }

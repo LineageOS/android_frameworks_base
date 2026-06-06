@@ -18,6 +18,7 @@ package com.android.systemui.ambient.touch.dagger;
 
 import static com.android.systemui.ambient.touch.dagger.AmbientTouchModule.INPUT_SESSION_NAME;
 
+import android.content.Context;
 import android.view.GestureDetector;
 
 import com.android.systemui.settings.DisplayTracker;
@@ -36,8 +37,8 @@ public interface InputSessionModule {
     /** */
     @Provides
     static InputMonitorCompat providesInputMonitorCompat(@Named(INPUT_SESSION_NAME) String name,
-            DisplayTracker displayTracker) {
-        return new InputMonitorCompat(name, displayTracker.getDefaultDisplayId());
+            DisplayTracker displayTracker, Context context) {
+        return new InputMonitorCompat(name, displayTracker.getDefaultDisplayId(), context);
     }
 
     /** */

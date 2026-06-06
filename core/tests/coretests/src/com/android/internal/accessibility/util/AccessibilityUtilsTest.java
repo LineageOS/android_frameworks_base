@@ -16,6 +16,7 @@
 
 package com.android.internal.accessibility.util;
 
+import static com.android.internal.accessibility.common.ShortcutConstants.AccessibilityFragmentType;
 import static com.android.internal.accessibility.util.AccessibilityUtils.ACCESSIBILITY_MENU_IN_SYSTEM;
 import static com.android.internal.accessibility.util.AccessibilityUtils.MENU_SERVICE_RELATIVE_CLASS_NAME;
 
@@ -25,10 +26,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
+import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.ComponentName;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.os.Build;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.text.ParcelableSpan;
 import android.text.SpannableString;
 import android.text.style.LocaleSpan;
@@ -36,6 +42,7 @@ import android.text.style.LocaleSpan;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
@@ -49,6 +56,9 @@ import java.util.Locale;
  */
 @RunWith(AndroidJUnit4.class)
 public class AccessibilityUtilsTest {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final int USER_ID = 123;
     @Mock
     private PackageManager mMockPackageManager;
@@ -205,6 +215,45 @@ public class AccessibilityUtilsTest {
                 mMockPackageManager, USER_ID);
 
         assertThat(result).isEqualTo(menuOutsideSystem);
+    }
+
+    @Test
+    @EnableFlags(android.view.accessibility.Flags.FLAG_NEW_SHORTCUT_LIFECYCLE)
+    public void getAccessibilityServiceFragmentType_flagRequireShortcut_returnsInvisibleToggle() {
+        AccessibilityServiceInfo info = new AccessibilityServiceInfo();
+        info.flags |= AccessibilityServiceInfo.FLAG_REQUIRE_SHORTCUT;
+        ResolveInfo resolveInfo = createResolveInfo(new ComponentName("pkg", "class"));
+        resolveInfo.serviceInfo.applicationInfo = new ApplicationInfo();
+        resolveInfo.serviceInfo.applicationInfo.targetSdkVersion = Build.VERSION_CODES.R;
+        info.setResolveInfo(resolveInfo);
+
+        assertThat(AccessibilityUtils.getAccessibilityServiceFragmentType(info))
+                .isEqualTo(AccessibilityFragmentType.INVISIBLE_TOGGLE);
+    }
+
+    @Test
+    public void getAccessibilityServiceFragmentType_flagRequestA11yButton_returnsInvisibleToggle() {
+        AccessibilityServiceInfo info = new AccessibilityServiceInfo();
+        info.flags |= AccessibilityServiceInfo.FLAG_REQUEST_ACCESSIBILITY_BUTTON;
+        ResolveInfo resolveInfo = createResolveInfo(new ComponentName("pkg", "class"));
+        resolveInfo.serviceInfo.applicationInfo = new ApplicationInfo();
+        resolveInfo.serviceInfo.applicationInfo.targetSdkVersion = Build.VERSION_CODES.R;
+        info.setResolveInfo(resolveInfo);
+
+        assertThat(AccessibilityUtils.getAccessibilityServiceFragmentType(info))
+                .isEqualTo(AccessibilityFragmentType.INVISIBLE_TOGGLE);
+    }
+
+    @Test
+    public void getAccessibilityServiceFragmentType_noFlags_returnsToggle() {
+        AccessibilityServiceInfo info = new AccessibilityServiceInfo();
+        ResolveInfo resolveInfo = createResolveInfo(new ComponentName("pkg", "class"));
+        resolveInfo.serviceInfo.applicationInfo = new ApplicationInfo();
+        resolveInfo.serviceInfo.applicationInfo.targetSdkVersion = Build.VERSION_CODES.R;
+        info.setResolveInfo(resolveInfo);
+
+        assertThat(AccessibilityUtils.getAccessibilityServiceFragmentType(info))
+                .isEqualTo(AccessibilityFragmentType.TOGGLE);
     }
 
     private static ResolveInfo createResolveInfo(ComponentName componentName) {

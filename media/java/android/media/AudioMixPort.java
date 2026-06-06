@@ -16,6 +16,8 @@
 
 package android.media;
 
+import android.annotation.Hide;
+import android.annotation.NonNull;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 
@@ -28,8 +30,8 @@ import java.util.List;
  * In addition to base audio port attributes, the mix descriptor contains:
  * - the unique audio I/O handle assigned by AudioFlinger to this mix.
  * @see AudioPort
- * @hide
  */
+@Hide
 
 public class AudioMixPort extends AudioPort {
 
@@ -39,8 +41,15 @@ public class AudioMixPort extends AudioPort {
     AudioMixPort(AudioHandle handle, int ioHandle, int role, String deviceName,
             int[] samplingRates, int[] channelMasks, int[] channelIndexMasks,
             int[] formats, AudioGain[] gains) {
-        super(handle, role, deviceName, samplingRates, channelMasks, channelIndexMasks,
+        this(handle, ioHandle, role, deviceName, samplingRates,
+                new AudioFormat.ChannelMasksArray(channelMasks, channelIndexMasks),
                 formats, gains);
+    }
+
+    AudioMixPort(AudioHandle handle, int ioHandle, int role, String deviceName,
+            int[] samplingRates, AudioFormat.ChannelMasksArray channelMasks,
+            int[] formats, AudioGain[] gains) {
+        super(handle, role, deviceName, samplingRates, channelMasks, formats, gains);
         mIoHandle = ioHandle;
     }
 
@@ -57,6 +66,16 @@ public class AudioMixPort extends AudioPort {
     public AudioMixPortConfig buildConfig(int samplingRate, int channelMask, int format,
                                        AudioGainConfig gain) {
         return new AudioMixPortConfig(this, samplingRate, channelMask, format, gain);
+    }
+
+    /**
+     * Build a specific configuration of this audio mix port for use by methods
+     * like AudioManager.connectAudioPatch().
+     */
+    public AudioMixPortConfig buildConfig(int samplingRate,
+                                        @NonNull AudioFormat.ChannelMasks channelMasks, int format,
+                                        AudioGainConfig gain) {
+        return new AudioMixPortConfig(this, samplingRate, channelMasks, format, gain);
     }
 
     /**

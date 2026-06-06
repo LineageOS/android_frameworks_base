@@ -29,7 +29,7 @@ import javax.inject.Inject
 private const val TAG = "systemui.shade"
 
 /** Lightweight logging utility for the Shade. */
-class ShadeLogger @Inject constructor(@ShadeLog private val buffer: LogBuffer) {
+class ShadeLogger @Inject constructor(@param:ShadeLog private val buffer: LogBuffer) {
     fun v(@CompileTimeConstant msg: String) {
         buffer.log(TAG, LogLevel.VERBOSE, msg)
     }

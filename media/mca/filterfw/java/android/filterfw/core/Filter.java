@@ -17,6 +17,7 @@
 
 package android.filterfw.core;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.filterfw.format.ObjectFormat;
 import android.filterfw.io.GraphIOException;
@@ -32,9 +33,7 @@ import java.util.HashSet;
 import java.util.Map.Entry;
 import java.util.Set;
 
-/**
- * @hide
- */
+@Hide
 public abstract class Filter {
 
     static final int STATUS_PREINIT               = 0;

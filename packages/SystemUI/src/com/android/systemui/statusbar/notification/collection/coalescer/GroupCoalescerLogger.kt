@@ -22,7 +22,7 @@ import com.android.systemui.log.core.LogLevel
 import javax.inject.Inject
 
 class GroupCoalescerLogger @Inject constructor(
-    @NotificationLog private val buffer: LogBuffer
+    @param:NotificationLog private val buffer: LogBuffer
 ) {
     fun logEventCoalesced(key: String) {
         buffer.log(TAG, LogLevel.INFO, {

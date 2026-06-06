@@ -17,6 +17,7 @@
 package android.content.pm;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -48,8 +49,6 @@ import java.lang.annotation.RetentionPolicy;
  *    <li>FLAG_PROFILE (profile users)</li>
  * </ul>
  * Users can have also have additional flags (such as FLAG_GUEST) as appropriate.
- *
- * @hide
  */
 @TestApi
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
@@ -169,9 +168,8 @@ public class UserInfo implements Parcelable {
      * has no effect because a user that was created ephemeral can never be made non-ephemeral.
      *
      * {@link #FLAG_EPHEMERAL_ON_CREATE} should NOT be set by client's of user manager
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_EPHEMERAL_ON_CREATE = 0x00002000;
 
     /**
@@ -197,14 +195,11 @@ public class UserInfo implements Parcelable {
      *
      * <p>These users are subject to removal during tests and should not be used on actual devices
      * used by humans.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_FOR_TESTING = 0x00008000;
 
-    /**
-     * @hide
-     */
+    @Hide
     @IntDef(flag = true, prefix = "FLAG_", value = {
             FLAG_PRIMARY,
             FLAG_ADMIN,
@@ -338,9 +333,8 @@ public class UserInfo implements Parcelable {
      *
      * @throws IllegalArgumentException if userInfoFlag is more than one type of user or if it
      *                                  is a SYSTEM user.
-     *
-     * @hide
      */
+    @Hide
     public static @NonNull String getDefaultUserType(@UserInfoFlag int userInfoFlag) {
         if ((userInfoFlag & FLAG_SYSTEM) != 0) {
             throw new IllegalArgumentException("Cannot getDefaultUserType for flags "
@@ -373,9 +367,7 @@ public class UserInfo implements Parcelable {
         return isPrimaryUnlogged();
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public boolean isPrimaryUnlogged() {
         return (flags & FLAG_PRIMARY) == FLAG_PRIMARY;
     }
@@ -418,7 +410,6 @@ public class UserInfo implements Parcelable {
         return UserManager.isUserTypePrivateProfile(userType);
     }
 
-    @FlaggedApi(android.multiuser.Flags.FLAG_ALLOW_SUPERVISING_PROFILE)
     public boolean isSupervisingProfile() {
         return UserManager.isUserTypeSupervisingProfile(userType);
     }
@@ -437,7 +428,6 @@ public class UserInfo implements Parcelable {
         return (flags & FLAG_EPHEMERAL) == FLAG_EPHEMERAL;
     }
 
-    /** @hide */
     @TestApi
     public boolean isForTesting() {
         return (flags & FLAG_FOR_TESTING) == FLAG_FOR_TESTING;
@@ -470,9 +460,8 @@ public class UserInfo implements Parcelable {
      *
      * <p>Should be called by methods that don't need to log (for example, because they're internal
      * to user infra) or already logged (to avoid duplicate entries).
-     *
-     * @hide
      */
+    @Hide
     public boolean isMainUnlogged() {
         return (flags & FLAG_MAIN) == FLAG_MAIN;
     }
@@ -496,8 +485,8 @@ public class UserInfo implements Parcelable {
 
     /**
      * Returns whether the given user type, with the given base set of flags, can be switched to.
-     * @hide
      */
+    @Hide
     public static boolean supportsSwitchTo(String userType, @UserInfoFlag int flags) {
         return ((flags & UserInfo.FLAG_FULL) != 0) || isSwitchableHeadlessSystemUser(userType);
     }
@@ -513,48 +502,66 @@ public class UserInfo implements Parcelable {
     }
 
     /**
-     * @return true if this user can be switched to by an end user through the UI.
-     * This method checks if supportsSwitchTo() is true AND the user is a full user.
+     * Returns whether this is a human user that should be able to be switched to via the UI.
+     *
+     * <p>This method checks if {@link #supportsSwitchTo()} is true AND the user is a full user.
      * It specifically excludes the headless system user, as switching to that user
-     * is typically a framework-level operation and not available to regular users
-     * via the UI.
+     * is typically a framework-level operation and not available via the usual switcher UIs.
      */
+    @Hide
     @android.ravenwood.annotation.RavenwoodThrow
-    public boolean supportsSwitchToByUser() {
+    public boolean isUiSwitchableHumanUser() {
         return supportsSwitchTo() && isFull();
     }
 
     /**
-     * Returns whether the user can have profiles, in general (on the basis of its UserInfo data).
-     * See {@link #canHaveProfile(String)} for more fine-grained determination.
+     * Returns if the user can have a profile of the given type (on the basis of its UserInfo data).
+     *
+     * Does not evaluate whether the given userType is a valid profile type or not; userTypes
+     * that are not recognized (including non-profile types) will be treated as generic profiles.
      */
-    public boolean canHaveProfile() {
+    @Hide
+    public boolean canHaveProfile(String userType) {
         if (!isFull() || isProfile() || isGuest() || isRestricted() || isDemo()) {
             return false;
         }
-        // NOTE: profiles used to be restricted just to the system user (and later to the main
-        // user), but from the framework point of view there is no need for such restriction, hence
-        // it's lifted
-        return isMainUnlogged()
-                || (android.multiuser.Flags.profilesForAll()
-                        && Resources.getSystem().getBoolean(
-                                com.android.internal.R.bool.config_supportProfilesOnNonMainUser));
-    }
+        // Restricted profiles aren't real profiles, but they're still handled by this method, so
+        // let's get them out of the way first.
+        if (UserManager.isUserTypeRestricted(userType)) {
+            return android.multiuser.Flags.restrictedProfilesForAdmins()
+                    ? isAdmin()
+                    : isMainUnlogged();
+        }
 
-    /**
-     * Returns if the user can have a profile of the given type (on the basis of its UserInfo data).
-     * @hide
-     */
-    public boolean canHaveProfile(String userType) {
-        if (!canHaveProfile()) {
-            return false;
+        // Now on to actual profiles (not restricted profiles).
+        if (isMainUnlogged()) {
+            return true;
         }
-        if (UserManager.isUserTypePrivateProfile(userType)) {
-            // Even if we eventually allow other users to have profiles too, only MainUsers are
-            // eligible to have a Private Space, for some reason.
-            return isMainUnlogged();
+
+        if (UserManager.isUserTypeManagedProfile(userType)) {
+            // We aren't necessarily ready for managed profiles for non-MainUsers yet. So guard it
+            // behind an additional master config for now.
+            if (!(android.multiuser.Flags.profilesForAll() && Resources.getSystem().getBoolean(
+                    com.android.internal.R.bool.config_supportManagedProfileOnNonMainUser))) {
+                return false;
+            }
+            if (!android.multiuser.Flags.privateProfilesForAll()) {
+                // privateProfilesForAll change introduces an additional restriction evaluated below
+                return true;
+            }
         }
-        return true;
+
+        if (android.multiuser.Flags.privateProfilesForAll()) {
+            if (!Resources.getSystem().getBoolean(
+                    com.android.internal.R.bool.config_isMainUserPermanentAdmin)) {
+                // If the device is MainUserless, then profiles aren't restricted to the MainUser.
+                return true;
+            }
+            return Resources.getSystem().getBoolean(
+                    com.android.internal.R.bool.config_supportProfilesOnNonMainUser);
+        }
+
+        return false;
     }
 
     // TODO(b/142482943): Get rid of this (after removing it from all tests) if feasible.
@@ -591,7 +598,6 @@ public class UserInfo implements Parcelable {
         return UserHandle.of(id);
     }
 
-    // TODO(b/142482943): Probably include mUserType here, which means updating TestDevice, etc.
     @Override
     public String toString() {
         // NOTE:  do not change this string, it's used by 'pm list users', which in turn is
@@ -600,7 +606,7 @@ public class UserInfo implements Parcelable {
         return "UserInfo{" + id + ":" + name + ":" + Integer.toHexString(flags) + "}";
     }
 
-    /** @hide */
+    @Hide
     public String toFullString() {
         return "UserInfo[id=" + id
                 + ", name=" + name
@@ -612,7 +618,7 @@ public class UserInfo implements Parcelable {
                 + "]";
     }
 
-    /** @hide */
+    @Hide
     public static String flagsToString(int flags) {
         return DebugUtils.flagsToString(UserInfo.class, "FLAG_", flags);
     }

@@ -20,8 +20,6 @@ import android.annotation.SystemApi;
 
 /**
  * Settings for filters of different subtypes.
- *
- * @hide
  */
 @SystemApi
 public abstract class Settings {

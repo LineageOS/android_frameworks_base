@@ -207,8 +207,20 @@ private class TextPolicyToAnnotationConverter(
             warnOnCurrentPolicy("'package' directive isn't supported (yet).")
         }
 
+        override fun onPackageLog(packageName: String) {
+            warnOnCurrentPolicy("'log' package policy is not supported for annotation conversion.")
+        }
+
         override fun onRename(pattern: Pattern, prefix: String) {
             // Rename will never be supported, so don't show a warning.
+        }
+
+        override fun onClassLog(className: String) {
+            warnOnCurrentPolicy("'log' class policy is not supported for annotation conversion.")
+        }
+
+        override fun onMethodLog(className: String, methodName: String, descriptor: String) {
+            warnOnCurrentPolicy("'log' method policy is not supported for annotation conversion.")
         }
 
         private fun addOperation(op: SourceOperation) {

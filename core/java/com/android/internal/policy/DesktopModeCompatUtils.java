@@ -17,7 +17,6 @@
 package com.android.internal.policy;
 
 import static android.content.pm.ActivityInfo.INSETS_DECOUPLED_CONFIGURATION_ENFORCED;
-import static android.content.pm.ActivityInfo.OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS;
 import static android.content.res.Configuration.ORIENTATION_LANDSCAPE;
 import static android.content.res.Configuration.ORIENTATION_PORTRAIT;
 
@@ -25,6 +24,7 @@ import android.annotation.NonNull;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
 import android.graphics.Rect;
+import android.view.Gravity;
 import android.window.DesktopModeFlags;
 
 /**
@@ -37,19 +37,50 @@ public final class DesktopModeCompatUtils {
      * Whether the caption insets should be excluded from configuration for system to handle.
      * The caller should ensure the activity is in or entering desktop view.
      *
-     * <p> The treatment is enabled when all the of the following is true:
-     * <li> Any flags to forcibly consume caption insets are enabled.
-     * <li> Top activity have configuration coupled with insets.
-     * <li> Task is not resizeable or per-app override
-     * {@link ActivityInfo#OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS} is enabled.
+     * <p> The treatment is enabled when one of the following is true:
+     * <li> The per-app override
+     * {@link ActivityInfo#OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS} is enabled and
+     * app has not opted out.
+     * <li> The task is not resizable and the top activity has configuration coupled with insets.
      */
     public static boolean shouldExcludeCaptionFromAppBounds(@NonNull ActivityInfo info,
-            boolean isResizeable, boolean optOutEdgeToEdge) {
-        return DesktopModeFlags.EXCLUDE_CAPTION_FROM_APP_BOUNDS.isTrue()
-                && isAnyForceConsumptionFlagsEnabled()
-                && !isConfigurationDecoupled(info, optOutEdgeToEdge)
-                && (!isResizeable
-                    || info.isChangeEnabled(OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS));
+            boolean isResizeable, boolean optOutEdgeToEdge,
+            boolean isExcludeCaptionInsetsOverrideEnabled) {
+        if (isExcludeCaptionInsetsOverrideEnabled) {
+            return true;
+        }
+
+        if (isConfigurationDecoupled(info, optOutEdgeToEdge)) {
+            return false;
+        }
+
+        return !isResizeable;
+    }
+
+    /**
+     * Applies a vertical and horizontal gravity on the inOutBounds in relation to the stableBounds.
+     */
+    public static void applyLayoutGravity(int verticalGravity, int horizontalGravity,
+            @NonNull Rect inOutBounds, @NonNull Rect stableBounds) {
+        final int width = inOutBounds.width();
+        final int height = inOutBounds.height();
+
+        final float fractionOfHorizontalOffset = switch (horizontalGravity) {
+            case Gravity.LEFT -> 0f;
+            case Gravity.RIGHT -> 1f;
+            default -> 0.5f;
+        };
+
+        final float fractionOfVerticalOffset = switch (verticalGravity) {
+            case Gravity.TOP -> 0f;
+            case Gravity.BOTTOM -> 1f;
+            default -> 0.5f;
+        };
+
+        inOutBounds.offsetTo(stableBounds.left, stableBounds.top);
+        final int xOffset = (int) (fractionOfHorizontalOffset * (stableBounds.width() - width));
+        final int yOffset = (int) (fractionOfVerticalOffset * (stableBounds.height() - height));
+        inOutBounds.offset(xOffset, yOffset);
     }
 
     /**
@@ -63,10 +94,5 @@ public final class DesktopModeCompatUtils {
     private static boolean isConfigurationDecoupled(@NonNull ActivityInfo info,
             boolean optOutEdgeToEdge) {
         return info.isChangeEnabled(INSETS_DECOUPLED_CONFIGURATION_ENFORCED) && !optOutEdgeToEdge;
-    }
-
-    private static boolean isAnyForceConsumptionFlagsEnabled() {
-        return DesktopModeFlags.ENABLE_CAPTION_COMPAT_INSET_FORCE_CONSUMPTION_ALWAYS.isTrue()
-                || DesktopModeFlags.ENABLE_CAPTION_COMPAT_INSET_FORCE_CONSUMPTION.isTrue();
     }
 }

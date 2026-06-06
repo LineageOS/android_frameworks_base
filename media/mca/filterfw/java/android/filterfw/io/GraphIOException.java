@@ -16,10 +16,10 @@
 
 
 package android.filterfw.io;
+import android.annotation.Hide;
 
-/**
- * @hide
- */
+
+@Hide
 public class GraphIOException extends Exception {
 
     public GraphIOException() {

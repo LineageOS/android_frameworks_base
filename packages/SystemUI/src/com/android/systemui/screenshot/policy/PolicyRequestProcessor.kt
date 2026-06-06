@@ -26,15 +26,15 @@ import android.os.UserHandle
 import android.util.Log
 import android.view.WindowManager.TAKE_SCREENSHOT_FULLSCREEN
 import android.view.WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE
-import com.android.systemui.Flags.screenshotPolicySplitAndDesktopMode
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_MOUSE_CURSOR
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_SCREENSHOT_UI
+import com.android.systemui.Flags.screenshotExcludeLayers
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.screencapture.record.domain.interactor.ScreenCaptureRecordFeaturesInteractor
 import com.android.systemui.screenshot.ImageCapture
 import com.android.systemui.screenshot.ScreenshotData
 import com.android.systemui.screenshot.ScreenshotRequestProcessor
-import com.android.systemui.screenshot.data.model.DisplayContentModel
 import com.android.systemui.screenshot.data.repository.DisplayContentRepository
-import com.android.systemui.screenshot.policy.CapturePolicy.PolicyResult.Matched
-import com.android.systemui.screenshot.policy.CapturePolicy.PolicyResult.NotMatched
 import com.android.systemui.screenshot.policy.CaptureType.FullScreen
 import com.android.systemui.screenshot.policy.CaptureType.IsolatedTask
 import kotlinx.coroutines.CoroutineDispatcher
@@ -56,37 +56,31 @@ class PolicyRequestProcessor(
     private val defaultOwner: UserHandle = myUserHandle(),
     /** The assigned component when no application has focus, or not visible */
     private val defaultComponent: ComponentName,
+    private val screenCaptureRecordFeaturesInteractor: ScreenCaptureRecordFeaturesInteractor,
 ) : ScreenshotRequestProcessor {
     override suspend fun process(original: ScreenshotData): ScreenshotData {
-
-        if (original.type == TAKE_SCREENSHOT_PROVIDED_IMAGE) {
-            // The request contains an already captured screenshot, accept it as is.
-            Log.i(TAG, "Screenshot bitmap provided. No modifications applied.")
-            return original
-        }
         val displayContent = displayTasks.getDisplayContent(original.displayId)
 
-        if (screenshotPolicySplitAndDesktopMode()) {
-            Log.i(TAG, "Applying screenshot policy....")
-            val type = policy.apply(displayContent, defaultComponent, defaultOwner)
-            return modify(original, type)
-        }
-
-        // If policies yield explicit modifications, apply them and return the result
-        Log.i(TAG, "Applying policy checks....")
-        policies.map { policy ->
-            when (val result = policy.check(displayContent)) {
-                is Matched -> {
-                    Log.i(TAG, "$result")
-                    return modify(original, result.parameters)
-                }
-
-                is NotMatched -> Log.i(TAG, "$result")
+        val screenshotData =
+            if (
+                screenCaptureRecordFeaturesInteractor.isLargeScreenScreencaptureEnabled ||
+                    displayContent.systemUiState.shadeExpanded
+            ) {
+                Log.d(TAG, "Suppressing long screenshot")
+                original.copy(suppressLongScreenshot = true)
+            } else {
+                original
             }
+
+        if (screenshotData.type == TAKE_SCREENSHOT_PROVIDED_IMAGE) {
+            // The request contains an already captured screenshot, accept it as is.
+            Log.i(TAG, "Screenshot bitmap provided. No modifications applied.")
+            return screenshotData
         }
 
-        // Otherwise capture normally, filling in additional information as needed.
-        return captureScreenshot(original, displayContent)
+        Log.i(TAG, "Applying screenshot policy....")
+        val type = policy.apply(displayContent, defaultComponent, defaultOwner)
+        return modify(screenshotData, type)
     }
 
     /** Produce a new [ScreenshotData] using [CaptureParameters] */
@@ -153,27 +147,6 @@ class PolicyRequestProcessor(
         return updated
     }
 
-    private suspend fun captureScreenshot(
-        original: ScreenshotData,
-        displayContent: DisplayContentModel,
-    ): ScreenshotData {
-        // The first root task on the display, excluding Picture-in-Picture
-        val topMainRootTask =
-            if (!displayContent.systemUiState.shadeExpanded) {
-                displayContent.rootTasks.firstOrNull(::nonPipVisibleTask)
-            } else {
-                null // Otherwise attributed to SystemUI / current user
-            }
-
-        return replaceWithScreenshot(
-            original = original,
-            componentName = topMainRootTask?.topActivity ?: defaultComponent,
-            taskId = topMainRootTask?.taskId,
-            owner = defaultOwner,
-            displayId = original.displayId,
-        )
-    }
-
     private suspend fun replaceWithTaskSnapshot(
         original: ScreenshotData,
         componentName: ComponentName?,
@@ -224,6 +197,14 @@ class PolicyRequestProcessor(
 
     /** TODO: Move to ImageCapture (existing function is non-suspending) */
     private suspend fun captureDisplay(displayId: Int): Bitmap? {
-        return withContext(background) { capture.captureDisplay(displayId) }
+        val exclusionMask =
+            if (screenshotExcludeLayers()) {
+                FLAG_SCREENSHOT_UI or FLAG_MOUSE_CURSOR
+            } else {
+                0
+            }
+        return withContext(background) {
+            capture.captureDisplay(displayId, exclusionMask = exclusionMask)
+        }
     }
 }

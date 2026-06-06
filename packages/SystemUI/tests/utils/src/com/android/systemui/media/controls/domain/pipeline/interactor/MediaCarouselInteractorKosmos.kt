@@ -16,6 +16,8 @@
 
 package com.android.systemui.media.controls.domain.pipeline.interactor
 
+import com.android.systemui.deviceentry.domain.interactor.deviceEntryInteractor
+import com.android.systemui.keyguard.domain.interactor.keyguardTransitionInteractor
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.media.controls.domain.pipeline.mediaDataCombineLatest
@@ -25,7 +27,9 @@ import com.android.systemui.media.controls.domain.pipeline.mediaDeviceManager
 import com.android.systemui.media.controls.domain.pipeline.mediaResumeListener
 import com.android.systemui.media.controls.domain.pipeline.mediaSessionBasedFilter
 import com.android.systemui.media.controls.domain.pipeline.mediaTimeoutListener
+import com.android.systemui.media.controls.util.mediaUiEventLogger
 import com.android.systemui.media.remedia.data.repository.mediaPipelineRepository
+import com.android.systemui.media.remedia.data.repository.mediaRepository
 
 val Kosmos.mediaCarouselInteractor by
     Kosmos.Fixture {
@@ -39,5 +43,9 @@ val Kosmos.mediaCarouselInteractor by
             mediaDataCombineLatest = mediaDataCombineLatest,
             mediaDataFilter = mediaDataFilter,
             mediaPipelineRepository = mediaPipelineRepository,
+            mediaRepository = mediaRepository,
+            mediaUiEventLogger = mediaUiEventLogger,
+            keyguardTransitionInteractor = keyguardTransitionInteractor,
+            deviceEntryInteractor = deviceEntryInteractor,
         )
     }

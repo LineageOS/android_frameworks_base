@@ -1,0 +1,28 @@
+package {
+    default_team: "trendy_team_input_framework",
+
+    // See: http://go/android-license-faq
+    // A large-scale-change added 'default_applicable_licenses' to import
+    // all of the 'license_kinds' from "frameworks_base_license"
+    // to get the below license kinds:
+    //   SPDX-license-identifier-Apache-2.0
+    default_applicable_licenses: ["frameworks_base_license"],
+}
+
+android_test {
+    name: "PeripheralCustomizationApp",
+    srcs: ["src/**/*.kt"],
+    platform_apis: false,
+    certificate: "platform",
+    resource_dirs: ["res"],
+    static_libs: [
+        "androidx.activity_activity-compose",
+        "androidx.annotation_annotation",
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.compose.material_material-icons-extended",
+        "androidx.lifecycle_lifecycle-viewmodel-compose",
+    ],
+}

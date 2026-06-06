@@ -16,8 +16,10 @@
 
 package com.android.internal.pm.pkg.component;
 
+import android.Manifest;
 import android.annotation.NonNull;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.MemoryBudget;
 import android.content.pm.parsing.result.ParseInput;
 import android.content.pm.parsing.result.ParseResult;
 import android.content.res.Resources;
@@ -118,6 +120,10 @@ public class ParsedProcessUtils {
             } else {
                 proc.setUseEmbeddedDex(false);
             }
+            if (android.multiuser.Flags.singletonProcessPermissionFeature()) {
+                proc.setSingleUser(
+                        sa.getBoolean(R.styleable.AndroidManifestProcess_singleUser, false));
+            }
         } finally {
             sa.recycle();
         }
@@ -148,6 +154,21 @@ public class ParsedProcessUtils {
                     result = allowResult;
                     if (allowResult.isSuccess()) {
                         proc.setDeniedPermissions(allowResult.getResult());
+                    }
+                    break;
+                case "memory-budget":
+                    if (android.content.pm.Flags.memoryBudgetManifest()) {
+                        final ParseResult<MemoryBudget> memoryBudgetResult =
+                                MemoryBudgetParseUtils.parseMemoryBudget(input, pkg, res, parser);
+                        result = memoryBudgetResult;
+                        if (memoryBudgetResult.isSuccess()) {
+                            MemoryBudget budget = memoryBudgetResult.getResult();
+                            if (budget != null) {
+                                proc.addMemoryBudget(budget);
+                            }
+                        }
+                    } else {
+                        result = ParsingUtils.unknownTag("<process>", pkg, parser, input);
                     }
                     break;
                 default:

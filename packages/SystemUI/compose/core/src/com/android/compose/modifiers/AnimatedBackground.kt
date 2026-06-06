@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.LayoutDirection
 fun Modifier.animatedBackground(
     color: () -> Color,
     alpha: () -> Float = DefaultAlpha,
-    shape: Shape = RectangleShape,
+    shape: () -> Shape = DefaultShape,
 ) =
     this.then(
         BackgroundElement(
@@ -62,11 +62,12 @@ fun Modifier.animatedBackground(
     )
 
 private val DefaultAlpha = { 1f }
+private val DefaultShape = { RectangleShape }
 
 private class BackgroundElement(
     private val color: () -> Color,
     private val alpha: () -> Float,
-    private val shape: Shape,
+    private val shape: () -> Shape,
     private val inspectorInfo: InspectorInfo.() -> Unit,
 ) : ModifierNodeElement<BackgroundNode>() {
     override fun create(): BackgroundNode {
@@ -98,8 +99,11 @@ private class BackgroundElement(
     }
 }
 
-private class BackgroundNode(var color: () -> Color, var alpha: () -> Float, var shape: Shape) :
-    DrawModifierNode, Modifier.Node(), ObserverModifierNode {
+private class BackgroundNode(
+    var color: () -> Color,
+    var alpha: () -> Float,
+    var shape: () -> Shape,
+) : DrawModifierNode, Modifier.Node(), ObserverModifierNode {
 
     // Naively cache outline calculation if input parameters are the same, we manually observe
     // reads inside shape#createOutline separately
@@ -110,11 +114,12 @@ private class BackgroundNode(var color: () -> Color, var alpha: () -> Float, var
     private var tmpOutline: Outline? = null
 
     override fun ContentDrawScope.draw() {
-        if (shape === RectangleShape) {
+        val currentShape = shape()
+        if (currentShape === RectangleShape) {
             // shortcut to avoid Outline calculation and allocation
             drawRect()
         } else {
-            drawOutline()
+            drawOutline(currentShape)
         }
         drawContent()
     }
@@ -134,26 +139,28 @@ private class BackgroundNode(var color: () -> Color, var alpha: () -> Float, var
         drawRect(color = color(), alpha = alpha())
     }
 
-    private fun ContentDrawScope.drawOutline() {
-        val outline = getOutline()
+    private fun ContentDrawScope.drawOutline(currentShape: Shape) {
+        val outline = getOutline(currentShape)
         drawOutline(outline, color = color(), alpha = alpha())
     }
 
-    private fun ContentDrawScope.getOutline(): Outline {
+    private fun ContentDrawScope.getOutline(currentShape: Shape): Outline {
         val outline: Outline?
-        if (size == lastSize && layoutDirection == lastLayoutDirection && lastShape == shape) {
+        if (
+            size == lastSize && layoutDirection == lastLayoutDirection && lastShape == currentShape
+        ) {
             outline = lastOutline!!
         } else {
             // Manually observe reads so we can directly invalidate the outline when it changes
             // Use tmpOutline to avoid creating an object reference to local var outline
-            observeReads { tmpOutline = shape.createOutline(size, layoutDirection, this) }
+            observeReads { tmpOutline = currentShape.createOutline(size, layoutDirection, this) }
             outline = tmpOutline
             tmpOutline = null
         }
         lastOutline = outline
         lastSize = size
         lastLayoutDirection = layoutDirection
-        lastShape = shape
+        lastShape = currentShape
         return outline!!
     }
 }

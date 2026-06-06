@@ -56,25 +56,6 @@ interface VisualInterruptionDecisionProvider : CoreStartable {
     /** Initializes the provider. */
     override fun start() {}
 
-    /**
-     * Adds a [NotificationInterruptSuppressor] that can suppress visual interruptions.
-     *
-     * This method may be called before [start] has been called.
-     *
-     * This class may call suppressors, conditions, and filters in any order.
-     *
-     * @param[suppressor] the suppressor to add
-     */
-    fun addLegacySuppressor(suppressor: NotificationInterruptSuppressor)
-
-    /**
-     * Removes a previously-added suppressor.
-     *
-     * This method may be called before [start] has been called.
-     *
-     * @param[suppressor] the suppressor to remove
-     */
-    @VisibleForTesting fun removeLegacySuppressor(suppressor: NotificationInterruptSuppressor)
 
     /**
      * Adds a [VisualInterruptionCondition] that can suppress visual interruptions without examining

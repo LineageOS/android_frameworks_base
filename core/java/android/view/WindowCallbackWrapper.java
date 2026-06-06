@@ -17,6 +17,7 @@
 
 package android.view;
 
+import android.annotation.Hide;
 import android.view.accessibility.AccessibilityEvent;
 
 import java.util.List;
@@ -25,9 +26,8 @@ import java.util.List;
  * A simple decorator stub for Window.Callback that passes through any calls
  * to the wrapped instance as a base implementation. Call super.foo() to call into
  * the wrapped callback for any subclasses.
- *
- * @hide for internal use
  */
+@Hide
 public class WindowCallbackWrapper implements Window.Callback {
     private Window.Callback mWrapped;
 

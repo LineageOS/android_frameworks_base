@@ -17,6 +17,7 @@
 package android.os;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -32,7 +33,8 @@ import java.lang.annotation.RetentionPolicy;
  */
 @FlaggedApi(Flags.FLAG_CPU_GPU_HEADROOMS)
 public final class GpuHeadroomParams {
-    /** @hide */
+
+    @Hide
     @IntDef(flag = false, prefix = {"GPU_HEADROOM_CALCULATION_TYPE_"}, value = {
             GPU_HEADROOM_CALCULATION_TYPE_MIN, // 0
             GPU_HEADROOM_CALCULATION_TYPE_AVERAGE, // 1
@@ -61,14 +63,10 @@ public final class GpuHeadroomParams {
      */
     public static final int GPU_HEADROOM_CALCULATION_WINDOW_MILLIS_MAX = 10000;
 
-    /**
-     * @hide
-     */
+    @Hide
     public final GpuHeadroomParamsInternal mInternal;
 
-    /**
-     * @hide
-     */
+    @Hide
     private GpuHeadroomParams() {
         mInternal = new GpuHeadroomParamsInternal();
     }

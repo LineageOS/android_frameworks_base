@@ -18,8 +18,19 @@ package com.android.server.am;
 
 import static android.app.ActivityManager.RunningAppProcessInfo.procStateToImportance;
 import static android.app.ActivityManagerInternal.ALLOW_NON_FULL;
+import static android.app.privatecompute.flags.Flags.enablePccFrameworkSupport;
+import static android.os.PerfettoCategories.PROC_LIFECYCLE_CATEGORY;
 import static android.os.Process.THREAD_PRIORITY_BACKGROUND;
 
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.HAS_FOREGROUND_SERVICES;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.IMPORTANCE;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.PID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.PROCESS_NAME;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.REASON;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.RSS_KB;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.SUB_REASON;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.AndroidProcessDiedEvent.UID;
+import static com.android.internal.FrameworksBaseTrackEventOuterClass.FrameworksBaseTrackEvent.PROCESS_DIED_EVENT;
 import static com.android.server.am.ActivityManagerDebugConfig.DEBUG_PROCESSES;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_AM;
 import static com.android.server.am.ActivityManagerDebugConfig.TAG_WITH_CLASS_NAME;
@@ -50,6 +61,7 @@ import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.AtomicFile;
+import android.util.IndentingPrintWriter;
 import android.util.Pair;
 import android.util.Pools.SynchronizedPool;
 import android.util.Slog;
@@ -61,6 +73,8 @@ import android.util.proto.WireTypeMismatchException;
 import com.android.internal.annotations.GuardedBy;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.app.ProcessMap;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrace;
+import com.android.internal.dev.perfetto.sdk.PerfettoTrackEventBuilder;
 import com.android.internal.util.ArrayUtils;
 import com.android.internal.util.FrameworkStatsLog;
 import com.android.internal.util.function.pooled.PooledLambda;
@@ -293,8 +307,12 @@ public final class AppExitInfoTracker {
                 obtainRawRecord(app, System.currentTimeMillis())).sendToTarget();
     }
 
-    void scheduleNoteAppKill(final ProcessRecord app, final @Reason int reason,
-            final @SubReason int subReason, final String msg) {
+    void scheduleNoteAppKill(
+            final ProcessRecord app,
+            final @Reason int reason,
+            final @SubReason int subReason,
+            final String msg,
+            @Nullable ApplicationExitInfo.AnrInfo anrInfo) {
         if (!mAppExitInfoLoaded.get()) {
             return;
         }
@@ -306,6 +324,9 @@ public final class AppExitInfoTracker {
         raw.setReason(reason);
         raw.setSubReason(subReason);
         raw.setDescription(msg);
+        if (anrInfo != null) {
+            raw.setAnrInfo(anrInfo);
+        }
         mKillHandler.obtainMessage(KillHandler.MSG_APP_KILL, raw).sendToTarget();
     }
 
@@ -334,7 +355,7 @@ public final class AppExitInfoTracker {
                         + "(uid=" + uid + ") since its process record is not found");
             }
         } else {
-            scheduleNoteAppKill(app, reason, subReason, msg);
+            scheduleNoteAppKill(app, reason, subReason, msg, /* anrInfo= */ null);
         }
     }
 
@@ -385,27 +406,74 @@ public final class AppExitInfoTracker {
                         + "(" + raw.getPid() + "/u" + raw.getRealUid() + ")");
             }
 
-            ApplicationExitInfo info = getExitInfoLocked(raw.getPackageName(),
+            ApplicationExitInfo packageUidInfo = getExitInfoLocked(raw.getPackageName(),
                     raw.getPackageUid(), raw.getPid());
+            ApplicationExitInfo realUidInfo = null;
 
             // query zygote and lmkd to get the exit info, and clear the saved info
             Pair<Long, Object> zygote = mAppExitInfoSourceZygote.remove(
                     raw.getPid(), raw.getRealUid());
             Pair<Long, Object> lmkd = mAppExitInfoSourceLmkd.remove(
                     raw.getPid(), raw.getRealUid());
+
+            if (packageUidInfo == null) {
+                realUidInfo = addExitInfoLocked(raw);
+                // In case of PCC, the ApplicationExitInfo records diverge between packageUid and
+                // realUid. We therefore fetch the package/real uid record depending on whether info
+                // already exists or not.
+                if (realUidInfo != null) {
+                    if (enablePccFrameworkSupport()
+                            && Process.isPrivateComputeCoreUid(raw.getRealUid())) {
+                        packageUidInfo = getExitInfoLocked(raw.getPackageName(),
+                                raw.getPackageUid(), raw.getPid());
+                    } else {
+                        packageUidInfo = realUidInfo;
+                    }
+                }
+            } else {
+                if (enablePccFrameworkSupport()
+                        && Process.isPrivateComputeCoreUid(raw.getRealUid())) {
+                    realUidInfo = getExitInfoLocked(raw.getPackageName(),
+                            raw.getRealUid(), raw.getPid());
+                } else {
+                    realUidInfo = packageUidInfo;
+                }
+            }
+
             mIsolatedUidRecords.removeIsolatedUidLocked(raw.getRealUid());
 
-            if (info == null) {
-                info = addExitInfoLocked(raw);
+            // If both realUidInfo and packageUidInfo are populated, explicitly mark the
+            // packageUidInfo as already logged to prevent logging of duplicate stats events
+            if (packageUidInfo != null && realUidInfo != null && packageUidInfo != realUidInfo) {
+                packageUidInfo.setLoggedInStatsd(true);
             }
 
             if (lmkd != null) {
-                updateExistingExitInfoRecordLocked(info, null,
-                        ApplicationExitInfo.REASON_LOW_MEMORY, (Long) lmkd.second);
+                if (packageUidInfo != null) {
+                    updateExistingExitInfoRecordLocked(packageUidInfo, /* status = */ null,
+                            ApplicationExitInfo.REASON_LOW_MEMORY, (Long) lmkd.second);
+                }
+                if (realUidInfo != null && packageUidInfo != realUidInfo) {
+                    updateExistingExitInfoRecordLocked(realUidInfo, /* status = */ null,
+                            ApplicationExitInfo.REASON_LOW_MEMORY, (Long) lmkd.second);
+                }
             } else if (zygote != null) {
-                updateExistingExitInfoRecordLocked(info, (Integer) zygote.second, null, null);
+                if (packageUidInfo != null) {
+                    updateExistingExitInfoRecordLocked(packageUidInfo, (Integer) zygote.second,
+                            /* reason = */ null, /* rssKb = */ null);
+                }
+                if (realUidInfo != null && packageUidInfo != realUidInfo) {
+                    updateExistingExitInfoRecordLocked(realUidInfo, (Integer) zygote.second,
+                            /* reason = */ null, /* rssKb = */ null);
+                }
             } else {
-                scheduleLogToStatsdLocked(info, false);
+                // In case of PCC only the realUidInfo is guaranteed to have trace information
+                // Therefore we consistently only log realUidInfo to statsd
+                if (realUidInfo != null) {
+                    scheduleLogToStatsdLocked(realUidInfo, false);
+                } else if (packageUidInfo != null) {
+                    scheduleLogToStatsdLocked(packageUidInfo, false);
+                }
             }
         }
     }
@@ -433,20 +501,58 @@ public final class AppExitInfoTracker {
     @VisibleForTesting
     @GuardedBy("mLock")
     void handleNoteAppKillLocked(final ApplicationExitInfo raw) {
-        ApplicationExitInfo info = getExitInfoLocked(
+        ApplicationExitInfo packageUidInfo = getExitInfoLocked(
                 raw.getPackageName(), raw.getPackageUid(), raw.getPid());
+        ApplicationExitInfo realUidInfo = null;
 
-        if (info == null || preventExitInfoUpdate(info)) {
-            info = addExitInfoLocked(raw);
+        if (packageUidInfo == null || preventExitInfoUpdate(packageUidInfo)) {
+            realUidInfo = addExitInfoLocked(raw);
+            if (realUidInfo != null) {
+                if (enablePccFrameworkSupport()
+                        && Process.isPrivateComputeCoreUid(raw.getRealUid())) {
+                    packageUidInfo = getExitInfoLocked(
+                            raw.getPackageName(), raw.getPackageUid(), raw.getPid());
+                } else {
+                    packageUidInfo = realUidInfo;
+                }
+            }
         } else {
+            long currentTimeMillis = System.currentTimeMillis();
             // Override the existing info since we have more information.
-            info.setReason(raw.getReason());
-            info.setSubReason(raw.getSubReason());
-            info.setStatus(0);
-            info.setTimestamp(System.currentTimeMillis());
-            info.setDescription(raw.getDescription());
+            overrideInfo(/* fromInfo */ raw, /* toInfo */ packageUidInfo, currentTimeMillis);
+            if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(raw.getRealUid())) {
+                realUidInfo = getExitInfoLocked(
+                        raw.getPackageName(), raw.getRealUid(), raw.getPid());
+                overrideInfo(/* fromInfo */ raw, /* toInfo */ realUidInfo, currentTimeMillis);
+            } else {
+                realUidInfo = packageUidInfo;
+            }
         }
-        scheduleLogToStatsdLocked(info, true);
+
+        if (packageUidInfo != null && realUidInfo != null && packageUidInfo != realUidInfo) {
+            packageUidInfo.setLoggedInStatsd(true);
+        }
+
+        // In case of PCC only the realUidInfo is guaranteed to have trace information
+        // Therefore we consistently only log realUidInfo to statsd
+        if (realUidInfo != null) {
+            scheduleLogToStatsdLocked(realUidInfo, true);
+        } else if (packageUidInfo != null) {
+            scheduleLogToStatsdLocked(packageUidInfo, true);
+        }
+    }
+
+    @GuardedBy("mLock")
+    private void overrideInfo(ApplicationExitInfo fromInfo, ApplicationExitInfo toInfo,
+            long currentTimeMillis) {
+        if (fromInfo == null || toInfo == null) {
+            return;
+        }
+        toInfo.setReason(fromInfo.getReason());
+        toInfo.setSubReason(fromInfo.getSubReason());
+        toInfo.setStatus(0);
+        toInfo.setTimestamp(currentTimeMillis);
+        toInfo.setDescription(fromInfo.getDescription());
     }
 
     @GuardedBy("mLock")
@@ -456,7 +562,6 @@ public final class AppExitInfoTracker {
             return null;
         }
 
-        final ApplicationExitInfo info = new ApplicationExitInfo(raw);
         final String[] packages = raw.getPackageList();
         int uid = raw.getRealUid();
         if (UserHandle.isIsolated(uid)) {
@@ -465,20 +570,33 @@ public final class AppExitInfoTracker {
                 uid = k;
             }
         }
+
+        final ApplicationExitInfo realUidInfo = new ApplicationExitInfo(raw);
         for (int i = 0; i < packages.length; i++) {
-            addExitInfoInnerLocked(packages[i], uid, info);
+            addExitInfoInnerLocked(packages[i], uid, realUidInfo);
         }
 
         // SDK sandbox exits are stored under both real and package UID
         if (Process.isSdkSandboxUid(uid)) {
             for (int i = 0; i < packages.length; i++) {
-                addExitInfoInnerLocked(packages[i], raw.getPackageUid(), info);
+                addExitInfoInnerLocked(packages[i], raw.getPackageUid(), realUidInfo);
+            }
+        }
+
+        // PCC Sandbox exits are stored under both real and package UID
+        if (enablePccFrameworkSupport()
+                && Process.isPrivateComputeCoreUid(uid)) {
+            // We create a new info object because the info object stored under real uid container
+            // differs from that stored under package uid container. Trace file and process state
+            // summary should only be stored under the real uid container
+            final ApplicationExitInfo packageUidInfo = new ApplicationExitInfo(raw);
+            for (int i = 0; i < packages.length; i++) {
+                addExitInfoInnerLocked(packages[i], raw.getPackageUid(), packageUidInfo);
             }
         }
 
         schedulePersistProcessExitInfo(false);
-
-        return info;
+        return realUidInfo;
     }
 
     /**
@@ -556,6 +674,20 @@ public final class AppExitInfoTracker {
                 // by most-recent-first.
                 isModified[0] = true;
                 updateExistingExitInfoRecordLocked(info, status, reason, rssKb);
+
+                if (enablePccFrameworkSupport()
+                        && Process.isPrivateComputeCoreUid(info.getRealUid())) {
+                    AppExitInfoContainer packageContainer = records.get(info.getPackageUid());
+                    if (packageContainer != null) {
+                        mTmpInfoList2.clear();
+                        packageContainer.getExitInfosLocked(pid, 1, mTmpInfoList2);
+                        if (!mTmpInfoList2.isEmpty()) {
+                            updateExistingExitInfoRecordLocked(mTmpInfoList2.get(0), status, reason,
+                                    rssKb);
+                        }
+                        mTmpInfoList2.clear();
+                    }
+                }
                 return FOREACH_ACTION_STOP_ITERATION;
             }
             return FOREACH_ACTION_NONE;
@@ -621,6 +753,19 @@ public final class AppExitInfoTracker {
         ApplicationExitInfo info = mTmpInfoList.size() > 0 ? mTmpInfoList.getFirst() : null;
         mTmpInfoList.clear();
         return info;
+    }
+
+    /** Returns exit info from the last time the given process had UI, or null. */
+    @Nullable
+    ApplicationExitInfo getLastExitInfoForUiProcess(
+            final String packageName, final int uid, final String processName) {
+        synchronized (mLock) {
+            final AppExitInfoContainer container = mData.get(packageName, uid);
+            if (container == null) {
+                return null;
+            }
+            return container.getMostRecentExitInfoLocked(processName, /* filterHasShownUi */ true);
+        }
     }
 
     @VisibleForTesting
@@ -856,33 +1001,38 @@ public final class AppExitInfoTracker {
     void dumpHistoryProcessExitInfo(PrintWriter pw, String packageName) {
         pw.println("ACTIVITY MANAGER PROCESS EXIT INFO (dumpsys activity exit-info)");
         SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS");
+        IndentingPrintWriter iPw = new IndentingPrintWriter(pw, "  ");
         synchronized (mLock) {
             pw.println("Last Timestamp of Persistence Into Persistent Storage: "
                     + sdf.format(new Date(mLastAppExitInfoPersistTimestamp)));
+            iPw.increaseIndent();
             if (TextUtils.isEmpty(packageName)) {
                 forEachPackageLocked((name, records) -> {
-                    dumpHistoryProcessExitInfoLocked(pw, "  ", name, records, sdf);
+                    dumpHistoryProcessExitInfoLocked(iPw, name, records, sdf);
                     return AppExitInfoTracker.FOREACH_ACTION_NONE;
                 });
             } else {
                 SparseArray<AppExitInfoContainer> array = mData.getMap().get(packageName);
                 if (array != null) {
-                    dumpHistoryProcessExitInfoLocked(pw, "  ", packageName, array, sdf);
+                    dumpHistoryProcessExitInfoLocked(iPw, packageName, array, sdf);
                 }
             }
+            iPw.decreaseIndent();
         }
     }
 
     @GuardedBy("mLock")
-    private void dumpHistoryProcessExitInfoLocked(PrintWriter pw, String prefix,
+    private void dumpHistoryProcessExitInfoLocked(IndentingPrintWriter pw,
             String packageName, SparseArray<AppExitInfoContainer> array,
             SimpleDateFormat sdf) {
-        pw.println(prefix + "package: " + packageName);
+        pw.println("package: " + packageName);
         int size = array.size();
+        pw.increaseIndent();
         for (int i = 0; i < size; i++) {
-            pw.println(prefix + "  Historical Process Exit for uid=" + array.keyAt(i));
-            array.valueAt(i).dumpLocked(pw, prefix + "    ", sdf);
+            pw.println("Historical Process Exit for uid=" + array.keyAt(i));
+            array.valueAt(i).dumpLocked(pw, sdf);
         }
+        pw.decreaseIndent();
     }
 
     @GuardedBy("mLock")
@@ -900,7 +1050,15 @@ public final class AppExitInfoTracker {
             }
             mData.put(packageName, uid, container);
         }
-        container.addExitInfoLocked(info);
+
+        // Only fill trace file and summary information if the container is for PCC sandbox uid
+        // to prevent data egress to parent uid
+        if (enablePccFrameworkSupport() && Process.isPrivateComputeCoreUid(info.getRealUid())) {
+            container.addExitInfoLocked(info, /* fillAppStateAndTraceFile = */
+                    uid == info.getRealUid());
+        } else {
+            container.addExitInfoLocked(info, /* fillAppStateAndTraceFile = */ true);
+        }
     }
 
     @GuardedBy("mLock")
@@ -923,19 +1081,29 @@ public final class AppExitInfoTracker {
             return;
         }
         info.setLoggedInStatsd(true);
-        final String pkgName = info.getPackageName();
-        String processName = info.getProcessName();
-        if (TextUtils.equals(pkgName, processName)) {
-            // Omit the process name here to save space
-            processName = null;
-        } else if (processName != null && pkgName != null && processName.startsWith(pkgName)) {
-            // Strip the prefix to save space
-            processName = processName.substring(pkgName.length());
+        if (android.os.Flags.perfettoSdkTracingV3()) {
+            PerfettoTrackEventBuilder builder =
+                    PerfettoTrace.instant(PROC_LIFECYCLE_CATEGORY, "process_died").beginProto()
+                            .beginNested(PROCESS_DIED_EVENT);
+
+            if (info.getRss() != 0) {
+                builder = builder.addField(RSS_KB, info.getRss());
+            }
+            builder.addField(UID, info.getPackageUid())
+                    .addField(PID, info.getPid())
+                    .addField(PROCESS_NAME, info.getProcessName())
+                    .addField(REASON, info.getReason())
+                    .addField(SUB_REASON, info.getSubReason())
+                    .addField(IMPORTANCE, info.getImportance())
+                    .addField(HAS_FOREGROUND_SERVICES, info.hasForegroundServices() ? 1 : 0)
+                    .endNested()
+                    .endProto()
+                    .emit();
         }
         FrameworkStatsLog.write(FrameworkStatsLog.APP_PROCESS_DIED,
-                info.getPackageUid(), processName, info.getReason(), info.getSubReason(),
-                info.getImportance(), (int) info.getPss(), (int) info.getRss(),
-                info.hasForegroundServices());
+                info.getPackageUid(), info.getProcessName(), info.getReason(),
+                info.getSubReason(), info.getImportance(), (int) info.getPss(),
+                (int) info.getRss(), info.hasForegroundServices(), info.getStatus());
     }
 
     @GuardedBy("mLock")
@@ -1042,7 +1210,7 @@ public final class AppExitInfoTracker {
             info.setProcessName(app.processName);
             info.setConnectionGroup(app.mServices.getConnectionGroup());
             info.setPackageName(app.info.packageName);
-            info.setPackageList(app.getPackageList());
+            info.setPackageList(app.getProcessPackageNames());
             info.setReason(ApplicationExitInfo.REASON_UNKNOWN);
             info.setSubReason(ApplicationExitInfo.SUBREASON_UNKNOWN);
             info.setStatus(0);
@@ -1051,6 +1219,7 @@ public final class AppExitInfoTracker {
             info.setRss(app.mProfile.getLastRss());
             info.setTimestamp(timestamp);
             info.setHasForegroundServices(app.mServices.hasReportedForegroundServices());
+            info.setHasShownUi(app.getHasShownUi());
         }
 
         return info;
@@ -1334,6 +1503,35 @@ public final class AppExitInfoTracker {
             mMaxCapacity = maxCapacity;
         }
 
+        /**
+         * Returns the latest exit info that matches all filters, or null.
+         *
+         * @param processNameFilter ProcessName filter. Use empty string ("") to disable.
+         * @param hasShownUiFilter HasShownUi filter. Use null to disable.
+         */
+        @VisibleForTesting
+        @GuardedBy("mLock")
+        @Nullable ApplicationExitInfo getMostRecentExitInfoLocked(
+                final String processNameFilter,
+                final @Nullable Boolean hasShownUiFilter) {
+            ApplicationExitInfo result = null;
+            for (int i = 0, size = mExitInfos.size(); i < size; i++) {
+                final ApplicationExitInfo info = mExitInfos.get(i);
+                if (!TextUtils.isEmpty(processNameFilter)
+                        && !processNameFilter.equals(info.getProcessName())) {
+                    continue;
+                }
+                if (hasShownUiFilter != null && hasShownUiFilter != info.hasShownUi()) {
+                    continue;
+                }
+
+                if (result == null || result.getTimestamp() < info.getTimestamp()) {
+                    result = info;
+                }
+            }
+            return result;
+        }
+
         @VisibleForTesting
         @GuardedBy("mLock")
         void getExitInfosLocked(
@@ -1388,24 +1586,35 @@ public final class AppExitInfoTracker {
             results.addAll(mTmpInfoList2);
         }
 
+        /**
+         * Add an exit info into the container, and optionally fill the app state and trace file.
+         * If the container is full, the oldest exit info will be removed.
+         *
+         * @param info The exit info to be added.
+         * @param fillAppStateAndTraceFile Whether or not to fill the app state and trace file.
+         */
         @VisibleForTesting
         @GuardedBy("mLock")
-        void addExitInfoLocked(ApplicationExitInfo info) {
-            // Claim the state information if there is any
-            int uid = info.getPackageUid();
-            // SDK sandbox app states and app traces are stored under real UID
-            if (Process.isSdkSandboxUid(info.getRealUid())) {
-                uid = info.getRealUid();
+        void addExitInfoLocked(ApplicationExitInfo info, boolean fillAppStateAndTraceFile) {
+            if (fillAppStateAndTraceFile) {
+                // Claim the state information if there is any
+                int uid = info.getPackageUid();
+                // SDK sandbox and PCC sandbox app states and app traces are stored under real UID
+                if (Process.isSdkSandboxUid(info.getRealUid()) || (enablePccFrameworkSupport()
+                        && Process.isPrivateComputeCoreUid(info.getRealUid()))) {
+                    uid = info.getRealUid();
+                }
+                final int pid = info.getPid();
+
+                if (info.getTraceFile() == null) {
+                    info.setTraceFile(findAndRemoveFromSparse2dArray(mActiveAppTraces, uid, pid));
+                }
+                if (info.getProcessStateSummary() == null) {
+                    info.setProcessStateSummary(findAndRemoveFromSparse2dArray(
+                            mActiveAppStateSummary, uid, pid));
+                }
+                info.setAppTraceRetriever(mAppTraceRetriever);
             }
-            final int pid = info.getPid();
-            if (info.getProcessStateSummary() == null) {
-                info.setProcessStateSummary(findAndRemoveFromSparse2dArray(
-                        mActiveAppStateSummary, uid, pid));
-            }
-            if (info.getTraceFile() == null) {
-                info.setTraceFile(findAndRemoveFromSparse2dArray(mActiveAppTraces, uid, pid));
-            }
-            info.setAppTraceRetriever(mAppTraceRetriever);
 
             mExitInfos.add(info);
             if (mExitInfos.size() <= mMaxCapacity) {
@@ -1483,12 +1692,14 @@ public final class AppExitInfoTracker {
         }
 
         @GuardedBy("mLock")
-        void dumpLocked(PrintWriter pw, String prefix, SimpleDateFormat sdf) {
+        void dumpLocked(IndentingPrintWriter pw, SimpleDateFormat sdf) {
             mTmpInfoList.clear();
             getExitInfosLocked(/* filterPid */ 0, /* maxNum */ 0, mTmpInfoList);
+            pw.increaseIndent();
             for (int i = 0, size = mTmpInfoList.size(); i < size; i++) {
-                mTmpInfoList.get(i).dump(pw, prefix + "  ", "#" + i, sdf);
+                mTmpInfoList.get(i).dump(pw, "#" + i, sdf);
             }
+            pw.decreaseIndent();
             mTmpInfoList.clear();
         }
 
@@ -1821,7 +2032,8 @@ public final class AppExitInfoTracker {
             if (allUsers) {
                 uid = UserHandle.getAppId(uid);
                 for (int i = mData.size() - 1; i >= 0; i--) {
-                    if (UserHandle.getAppId(mData.keyAt(i)) == uid) {
+                    int entUid = mData.keyAt(i);
+                    if (UserHandle.isSameAppIdWithPcc(UserHandle.getAppId(entUid), uid)) {
                         mData.removeAt(i);
                     }
                 }

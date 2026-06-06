@@ -16,11 +16,15 @@
 
 package com.android.server.autofill.ui;
 
+import static com.android.server.autofill.AutofillManagerService.sSupportMultiUserMultiDisplay;
 import static com.android.server.autofill.Helper.sDebug;
 import static com.android.server.autofill.Helper.sVerbose;
 
+import android.annotation.LayoutRes;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
+import android.annotation.StringRes;
+import android.annotation.StyleRes;
 import android.app.ActivityOptions;
 import android.app.Dialog;
 import android.app.PendingIntent;
@@ -30,14 +34,17 @@ import android.content.Intent;
 import android.content.IntentSender;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.metrics.LogMaker;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.UserHandle;
 import android.service.autofill.BatchUpdates;
 import android.service.autofill.CustomDescription;
+import android.service.autofill.Flags;
 import android.service.autofill.InternalOnClickAction;
 import android.service.autofill.InternalTransformation;
 import android.service.autofill.InternalValidator;
@@ -48,6 +55,7 @@ import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 import android.text.method.LinkMovementMethod;
 import android.text.style.ClickableSpan;
+import android.text.style.URLSpan;
 import android.util.ArraySet;
 import android.util.Pair;
 import android.util.Slog;
@@ -91,6 +99,10 @@ final class SaveUi {
             com.android.internal.R.style.Theme_DeviceDefault_Light_Autofill_Save;
     private static final int THEME_ID_DARK =
             com.android.internal.R.style.Theme_DeviceDefault_Autofill_Save;
+    private static final int THEME_ID_EXPRESSIVE_LIGHT =
+            R.style.Theme_DeviceDefault_Light_Autofill_Dialog;
+    private static final int THEME_ID_EXPRESSIVE_DARK =
+            R.style.Theme_DeviceDefault_Autofill_Dialog;
 
     private static final int SCROLL_BAR_DEFAULT_DELAY_BEFORE_FADE_MS = 500;
 
@@ -163,8 +175,6 @@ final class SaveUi {
 
     private final @NonNull OneActionThenDestroyListener mListener;
 
-    private final @NonNull OverlayControl mOverlayControl;
-
     private final CharSequence mTitle;
     private final CharSequence mSubTitle;
     private final PendingUi mPendingUi;
@@ -173,29 +183,33 @@ final class SaveUi {
     private final boolean mCompatMode;
     private final int mThemeId;
     private final int mType;
+    private final ViewTreeObserver.OnGlobalLayoutListener mOnGlobalLayoutListener;
+    private final ViewTreeObserver.OnScrollChangedListener mOnScrollChangedListener;
 
     private boolean mDestroyed;
 
     // System has all permissions, see b/228957088
     @SuppressWarnings("AndroidFrameworkRequiresPermission")
     SaveUi(@NonNull Context context, @NonNull PendingUi pendingUi,
-           @NonNull CharSequence serviceLabel, @NonNull Drawable serviceIcon,
-           @Nullable String servicePackageName, @NonNull ComponentName componentName,
-           @NonNull SaveInfo info, @NonNull ValueFinder valueFinder,
-           @NonNull OverlayControl overlayControl, @NonNull OnSaveListener listener,
-           boolean nightMode, boolean isUpdate, boolean compatMode, boolean showServiceIcon) {
+            @NonNull CharSequence serviceLabel, @NonNull Drawable serviceIcon,
+            @Nullable String servicePackageName, @NonNull ComponentName componentName,
+            @NonNull SaveInfo info, @NonNull ValueFinder valueFinder,
+            @NonNull OnSaveListener listener, boolean nightMode, boolean isUpdate,
+            boolean compatMode, boolean showServiceIcon) {
         if (sVerbose) {
             Slogf.v(TAG, "nightMode: %b displayId: %d", nightMode, context.getDisplayId());
         }
-        mThemeId = nightMode ? THEME_ID_DARK : THEME_ID_LIGHT;
+        mThemeId = getThemeId(nightMode, context);
         mPendingUi = pendingUi;
         mListener = new OneActionThenDestroyListener(listener);
-        mOverlayControl = overlayControl;
         mServicePackageName = servicePackageName;
         mComponentName = componentName;
         mCompatMode = compatMode;
 
-        context = new ContextThemeWrapper(Helper.getUserContext(context), mThemeId) {
+        final UserHandle userHandle = context.getUser();
+        context = new ContextThemeWrapper(
+                sSupportMultiUserMultiDisplay ? context : Helper.getUserContext(context),
+                mThemeId) {
             @Override
             public void startActivity(Intent intent) {
                 if (resolveActivity(intent) == null) {
@@ -205,20 +219,29 @@ final class SaveUi {
                     return;
                 }
                 intent.putExtra(AutofillManager.EXTRA_RESTORE_CROSS_ACTIVITY, true);
+                // We must add the token to the intent *before* creating the PendingIntent
+                // because we are using FLAG_IMMUTABLE. Immutable PendingIntents ignore
+                // extras added via fill-in intents later.
+                addRestoreSessionToken(intent);
 
+                final UserHandle targetUser = sSupportMultiUserMultiDisplay
+                        ? userHandle
+                        : UserHandle.CURRENT;
                 PendingIntent p = PendingIntent.getActivityAsUser(this, /* requestCode= */ 0,
                         intent,
-                        PendingIntent.FLAG_MUTABLE
-                                | PendingIntent.FLAG_ALLOW_UNSAFE_IMPLICIT_INTENT,
+                        PendingIntent.FLAG_IMMUTABLE,
                         ActivityOptions.makeBasic()
                                 .setPendingIntentCreatorBackgroundActivityStartMode(
                                         ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
-                                .toBundle(), UserHandle.CURRENT);
+                                .toBundle(), targetUser);
                 if (sDebug) {
-                    Slog.d(TAG, "startActivity add save UI restored with intent=" + intent);
+                    Slog.d(TAG, "startActivity add save UI restored with intent=" + intent
+                            + " as user " + targetUser);
                 }
-                // Apply restore mechanism
-                startIntentSenderWithRestore(p, intent);
+                // Since the PendingIntent is created with FLAG_IMMUTABLE, the fill-in intent
+                // passed below is ignored for filling in data. We pass an empty Intent to make
+                // this explicit and avoid confusion.
+                startIntentSenderWithRestore(p, new Intent());
             }
 
             private ComponentName resolveActivity(Intent intent) {
@@ -239,7 +262,11 @@ final class SaveUi {
         };
 
         final LayoutInflater inflater = LayoutInflater.from(context);
-        final View view = inflater.inflate(R.layout.autofill_save, null);
+        final View view = inflater.inflate(getLayoutResId(context), null);
+        if (showExpressiveSaveDialog(context)) {
+            View closeButton = view.findViewById(R.id.closeButton);
+            closeButton.setOnClickListener(v -> mListener.onCancel(null));
+        }
 
         final TextView titleView = view.findViewById(R.id.autofill_save_title);
 
@@ -255,8 +282,8 @@ final class SaveUi {
 
         // fallback to generic card type if set multiple types
         final int cardTypeMask = SaveInfo.SAVE_DATA_TYPE_CREDIT_CARD
-                        | SaveInfo.SAVE_DATA_TYPE_DEBIT_CARD
-                        | SaveInfo.SAVE_DATA_TYPE_PAYMENT_CARD;
+                | SaveInfo.SAVE_DATA_TYPE_DEBIT_CARD
+                | SaveInfo.SAVE_DATA_TYPE_PAYMENT_CARD;
         final int count = Integer.bitCount(mType & cardTypeMask);
         if (count > 1 || (mType & SaveInfo.SAVE_DATA_TYPE_GENERIC_CARD) != 0) {
             types.add(context.getString(R.string.autofill_save_type_generic_card));
@@ -276,29 +303,24 @@ final class SaveUi {
 
         switch (types.size()) {
             case 1:
-                mTitle = Html.fromHtml(context.getString(
-                        isUpdate ? R.string.autofill_update_title_with_type
-                                : R.string.autofill_save_title_with_type,
-                        types.valueAt(0), serviceLabel), 0);
+                mTitle = Html.fromHtml(
+                        context.getString(getTitleResWithType(isUpdate), types.valueAt(0),
+                                serviceLabel), 0);
                 break;
             case 2:
-                mTitle = Html.fromHtml(context.getString(
-                        isUpdate ? R.string.autofill_update_title_with_2types
-                                : R.string.autofill_save_title_with_2types,
-                        types.valueAt(0), types.valueAt(1), serviceLabel), 0);
+                mTitle = Html.fromHtml(
+                        context.getString(getTitleResWithTwoTypes(isUpdate), types.valueAt(0),
+                                types.valueAt(1), serviceLabel), 0);
                 break;
             case 3:
-                mTitle = Html.fromHtml(context.getString(
-                        isUpdate ? R.string.autofill_update_title_with_3types
-                                : R.string.autofill_save_title_with_3types,
-                        types.valueAt(0), types.valueAt(1), types.valueAt(2), serviceLabel), 0);
+                mTitle = Html.fromHtml(
+                        context.getString(getTitleResWithThreeTypes(isUpdate), types.valueAt(0),
+                                types.valueAt(1), types.valueAt(2), serviceLabel), 0);
                 break;
             default:
                 // Use generic if more than 3 or invalid type (size 0).
                 mTitle = Html.fromHtml(
-                        context.getString(isUpdate ? R.string.autofill_update_title
-                                : R.string.autofill_save_title, serviceLabel),
-                        0);
+                        context.getString(getGenericTitleRes(isUpdate), serviceLabel), 0);
         }
         titleView.setText(mTitle);
 
@@ -369,6 +391,7 @@ final class SaveUi {
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_PAN);
         window.setGravity(Gravity.BOTTOM | Gravity.CENTER);
         window.setCloseOnTouchOutside(true);
+        window.setHideOverlayWindows(true);
         final WindowManager.LayoutParams params = window.getAttributes();
 
         params.accessibilityTitle = context.getString(R.string.autofill_save_accessibility_title);
@@ -379,17 +402,19 @@ final class SaveUi {
 
         View divider = view.findViewById(R.id.autofill_sheet_divider);
 
+        mOnGlobalLayoutListener = () -> adjustDividerVisibility(scrollView, divider);
+        mOnScrollChangedListener = () -> adjustDividerVisibility(scrollView, divider);
         ViewTreeObserver observer = scrollView.getViewTreeObserver();
-        observer.addOnGlobalLayoutListener(() -> adjustDividerVisibility(scrollView, divider));
+        observer.addOnGlobalLayoutListener(mOnGlobalLayoutListener);
+        observer.addOnScrollChangedListener(mOnScrollChangedListener);
 
-        scrollView.getViewTreeObserver()
-                .addOnScrollChangedListener(() -> adjustDividerVisibility(scrollView, divider));
         show();
     }
 
     private void adjustDividerVisibility(ScrollView scrollView, View divider) {
         boolean canScrollDown = scrollView.canScrollVertically(1); // 1 to check scrolling down
-        divider.setVisibility(canScrollDown ? View.VISIBLE : View.INVISIBLE);
+        divider.setVisibility(canScrollDown ? View.VISIBLE
+                : Flags.expressiveSaveDialog() ? View.GONE : View.INVISIBLE);
     }
 
     private boolean applyCustomDescription(@NonNull Context context, @NonNull View saveUiView,
@@ -430,9 +455,13 @@ final class SaveUi {
                         return false;
                     }
 
+                    // For custom descriptions, we cannot modify the base intent of the
+                    // PendingIntent (provided by the Autofill provider). We add the token to the
+                    // fill-in intent.
+                    addRestoreSessionToken(intent);
                     startIntentSenderWithRestore(pendingIntent, intent);
                     return true;
-        };
+                };
 
         try {
             // Create the remote view peer.
@@ -453,7 +482,7 @@ final class SaveUi {
                     final Pair<InternalValidator, BatchUpdates> pair = updates.get(i);
                     final InternalValidator condition = pair.first;
                     if (condition == null || !condition.isValid(valueFinder)) {
-                        if (sDebug) Slog.d(TAG, "Skipping batch update #" + i );
+                        if (sDebug) Slog.d(TAG, "Skipping batch update #" + i);
                         continue;
                     }
                     final BatchUpdates batchUpdates = pair.second;
@@ -533,21 +562,22 @@ final class SaveUi {
             @NonNull Intent intent) {
         if (sVerbose) Slog.v(TAG, "Intercepting custom description intent");
 
-        // We need to hide the Save UI before launching the pending intent, and
-        // restore back it once the activity is finished, and that's achieved by
-        // adding a custom extra in the activity intent.
-        final IBinder token = mPendingUi.getToken();
-        intent.putExtra(AutofillManager.EXTRA_RESTORE_SESSION_TOKEN, token);
-
         mListener.startIntentSender(pendingIntent.getIntentSender(), intent);
         mPendingUi.setState(PendingUi.STATE_PENDING);
 
-        if (sDebug) Slog.d(TAG, "hiding UI until restored with token " + token);
+        if (sDebug) Slog.d(TAG, "hiding UI until restored with token " + mPendingUi.getToken());
         hide();
 
         final LogMaker log = newLogMaker(MetricsEvent.AUTOFILL_SAVE_LINK_TAPPED, mType);
         log.setType(MetricsEvent.TYPE_OPEN);
         mMetricsLogger.write(log);
+    }
+
+    private void addRestoreSessionToken(@NonNull Intent intent) {
+        // We need to hide the Save UI before launching the pending intent, and
+        // restore back it once the activity is finished, and that's achieved by
+        // adding a custom extra in the activity intent.
+        intent.putExtra(AutofillManager.EXTRA_RESTORE_SESSION_TOKEN, mPendingUi.getToken());
     }
 
     private void applyTextViewStyle(@NonNull View rootView) {
@@ -580,7 +610,38 @@ final class SaveUi {
             return;
         }
 
-        textView.setMovementMethod(LinkMovementMethod.getInstance());
+        boolean spansRemoved = false;
+        boolean hasValidLink = false;
+        for (ClickableSpan span : spans) {
+            if (span instanceof URLSpan) {
+                URLSpan urlSpan = (URLSpan) span;
+                String url = urlSpan.getURL();
+                // If the URL is invalid, remove the span to prevent it from appearing as a link.
+                // We strictly allow only http/https schemes to prevent custom scheme hijacking.
+                if (url == null || !isHttpOrHttps(Uri.parse(url))) {
+                    ssb.removeSpan(span);
+                    spansRemoved = true;
+                } else {
+                    hasValidLink = true;
+                }
+            } else {
+                hasValidLink = true;
+            }
+        }
+
+        if (spansRemoved) {
+            textView.setText(ssb);
+        }
+
+        if (hasValidLink) {
+            textView.setMovementMethod(LinkMovementMethod.getInstance());
+        }
+    }
+
+    private static boolean isHttpOrHttps(Uri uri) {
+        if (uri == null) return false;
+        String scheme = uri.getScheme();
+        return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme);
     }
 
     private void setServiceIcon(Context context, View view, Drawable serviceIcon) {
@@ -622,8 +683,8 @@ final class SaveUi {
      * Update the pending UI, if any.
      *
      * @param operation how to update it.
-     * @param token token associated with the pending UI - if it doesn't match the pending token,
-     * the operation will be ignored.
+     * @param token     token associated with the pending UI - if it doesn't match the pending
+     *                  token, the operation will be ignored.
      */
     void onPendingUi(int operation, @NonNull IBinder token) {
         if (!mPendingUi.matches(token)) {
@@ -657,16 +718,11 @@ final class SaveUi {
     private void show() {
         Slog.i(TAG, "Showing save dialog: " + mTitle);
         mDialog.show();
-        mOverlayControl.hideOverlays();
-   }
+    }
 
     PendingUi hide() {
-        if (sVerbose) Slog.v(TAG, "Hiding save dialog.");
-        try {
-            mDialog.hide();
-        } finally {
-            mOverlayControl.showOverlays();
-        }
+        if (sDebug) Slog.d(TAG, "Hiding save dialog for session " + mPendingUi.sessionId);
+        mDialog.hide();
         return mPendingUi;
     }
 
@@ -675,16 +731,23 @@ final class SaveUi {
     }
 
     void destroy() {
-        try {
-            if (sDebug) Slog.d(TAG, "destroy()");
-            throwIfDestroyed();
-            mListener.onDestroy();
-            mHandler.removeCallbacksAndMessages(mListener);
-            mDialog.dismiss();
-            mDestroyed = true;
-        } finally {
-            mOverlayControl.showOverlays();
+        if (sDebug) Slog.d(TAG, "destroy()");
+        throwIfDestroyed();
+        if (Flags.expressiveSaveDialog()) {
+            ScrollView scrollView = mDialog.findViewById(R.id.autofill_sheet_scroll_view);
+            if (scrollView != null) {
+                ViewTreeObserver observer = scrollView.getViewTreeObserver();
+                if (observer.isAlive()) {
+                    observer.removeOnGlobalLayoutListener(mOnGlobalLayoutListener);
+                    observer.removeOnScrollChangedListener(mOnScrollChangedListener);
+                }
+            }
         }
+        mListener.onDestroy();
+        mHandler.removeCallbacksAndMessages(mListener);
+        if (sDebug) Slog.d(TAG, "Dismissing save dialog for session " + mPendingUi.sessionId);
+        mDialog.dismiss();
+        mDestroyed = true;
     }
 
     private void throwIfDestroyed() {
@@ -696,6 +759,70 @@ final class SaveUi {
     @Override
     public String toString() {
         return mTitle == null ? "NO TITLE" : mTitle.toString();
+    }
+
+    @LayoutRes
+    private int getLayoutResId(Context context) {
+        return showExpressiveSaveDialog(context) ? R.layout.autofill_save_dialog_expressive
+                : R.layout.autofill_save;
+    }
+
+    @StyleRes
+    private int getThemeId(boolean nightMode, Context context) {
+        if (showExpressiveSaveDialog(context)) {
+            return nightMode ? THEME_ID_EXPRESSIVE_DARK : THEME_ID_EXPRESSIVE_LIGHT;
+        }
+        return nightMode ? THEME_ID_DARK : THEME_ID_LIGHT;
+    }
+
+    /** Whether to show the expressive save dialog. The expressive dialog is not shown on TVs. */
+    private boolean showExpressiveSaveDialog(Context context) {
+        Configuration configuration = context.getResources().getConfiguration();
+        int modeType = configuration.uiMode & Configuration.UI_MODE_TYPE_MASK;
+        return Flags.expressiveSaveDialog() && modeType != Configuration.UI_MODE_TYPE_TELEVISION;
+    }
+
+    @StringRes
+    private static int getGenericTitleRes(boolean isUpdate) {
+        if (Flags.expressiveSaveDialog()) {
+            return isUpdate ? R.string.autofill_update_title_expressive
+                    : R.string.autofill_save_title_expressive;
+        }
+        return isUpdate ? R.string.autofill_update_title : R.string.autofill_save_title;
+    }
+
+    @StringRes
+    private static int getTitleResWithType(boolean isUpdate) {
+        if (Flags.expressiveSaveDialog()) {
+            return isUpdate ? R.string.autofill_update_title_with_type_expressive
+                    : R.string.autofill_save_title_with_type_expressive;
+        }
+        return isUpdate ? R.string.autofill_update_title_with_type
+                : R.string.autofill_save_title_with_type;
+    }
+
+    @StringRes
+    private static int getTitleResWithTwoTypes(boolean isUpdate) {
+        if (Flags.expressiveSaveDialog()) {
+            return isUpdate ? R.string.autofill_update_title_with_2types_expressive
+                    : R.string.autofill_save_title_with_2types_expressive;
+        }
+        return isUpdate ? R.string.autofill_update_title_with_2types
+                : R.string.autofill_save_title_with_2types;
+    }
+
+    @StringRes
+    private static int getTitleResWithThreeTypes(boolean isUpdate) {
+        if (Flags.expressiveSaveDialog()) {
+            return isUpdate ? R.string.autofill_update_title_with_3types_expressive
+                    : R.string.autofill_save_title_with_3types_expressive;
+        }
+        return isUpdate ? R.string.autofill_update_title_with_3types
+                : R.string.autofill_save_title_with_3types;
+    }
+
+    PendingUi getPendingUi() {
+        return mPendingUi;
     }
 
     void dump(PrintWriter pw, String prefix) {
@@ -712,6 +839,12 @@ final class SaveUi {
                 break;
             case THEME_ID_LIGHT:
                 pw.println(" (light)");
+                break;
+            case THEME_ID_EXPRESSIVE_DARK:
+                pw.println(" (expressive dark)");
+                break;
+            case THEME_ID_EXPRESSIVE_LIGHT:
+                pw.println(" (expressive light)");
                 break;
             default:
                 pw.println("(UNKNOWN_MODE)");

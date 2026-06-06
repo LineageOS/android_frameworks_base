@@ -16,6 +16,7 @@
 
 package android.hardware.biometrics;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import java.lang.annotation.Retention;
@@ -23,8 +24,8 @@ import java.lang.annotation.RetentionPolicy;
 
 /**
  * Common constants for biometric requests.
- * @hide
  */
+@Hide
 public class BiometricRequestConstants {
 
     private BiometricRequestConstants() {}

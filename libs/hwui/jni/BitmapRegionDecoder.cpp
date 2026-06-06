@@ -193,23 +193,14 @@ public:
         const float scaleX = ((float)mGainmapBRD->width()) / mMainImageBRD->width();
         const float scaleY = ((float)mGainmapBRD->height()) / mMainImageBRD->height();
 
-        if (uirenderer::Properties::resampleGainmapRegions()) {
-            const auto srcRect = SkRect::MakeLTRB(
-                    mainImageRegion.left() * scaleX, mainImageRegion.top() * scaleY,
-                    mainImageRegion.right() * scaleX, mainImageRegion.bottom() * scaleY);
-            // Request a slightly larger destination size so that the gainmap
-            // subset we want fits entirely in this size.
-            const auto destSize = SkISize::Make(std::ceil(dimensions.width() * scaleX),
-                                                std::ceil(dimensions.height() * scaleY));
-            return Projection{.srcRect = srcRect, .destSize = destSize};
-        } else {
-            const auto srcRect = SkRect::Make(SkIRect::MakeLTRB(
-                    mainImageRegion.left() * scaleX, mainImageRegion.top() * scaleY,
-                    mainImageRegion.right() * scaleX, mainImageRegion.bottom() * scaleY));
-            const auto destSize =
-                    SkISize::Make(dimensions.width() * scaleX, dimensions.height() * scaleY);
-            return Projection{.srcRect = srcRect, .destSize = destSize};
-        }
+        const auto srcRect = SkRect::MakeLTRB(
+                mainImageRegion.left() * scaleX, mainImageRegion.top() * scaleY,
+                mainImageRegion.right() * scaleX, mainImageRegion.bottom() * scaleY);
+        // Request a slightly larger destination size so that the gainmap
+        // subset we want fits entirely in this size.
+        const auto destSize = SkISize::Make(std::ceil(dimensions.width() * scaleX),
+                                            std::ceil(dimensions.height() * scaleY));
+        return Projection{.srcRect = srcRect, .destSize = destSize};
     }
 
     bool hasGainmap() { return mGainmapBRD != nullptr; }

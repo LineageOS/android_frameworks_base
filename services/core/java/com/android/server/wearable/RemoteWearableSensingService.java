@@ -16,6 +16,7 @@
 
 package com.android.server.wearable;
 
+import static android.app.privatecompute.flags.Flags.enablePccWearableSensingService;
 import static android.content.Context.BIND_FOREGROUND_SERVICE;
 import static android.content.Context.BIND_INCLUDE_CAPABILITIES;
 
@@ -24,10 +25,13 @@ import android.app.wearable.WearableSensingManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.os.Bundle;
+import android.os.IBinder;
 import android.os.ParcelFileDescriptor;
 import android.os.PersistableBundle;
 import android.os.RemoteCallback;
 import android.os.SharedMemory;
+import android.os.SystemClock;
 import android.service.wearable.IWearableSensingService;
 import android.service.wearable.WearableSensingService;
 import android.util.Slog;
@@ -43,7 +47,18 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
             com.android.server.wearable.RemoteWearableSensingService.class.getSimpleName();
     private static final boolean DEBUG = false;
 
+    static final long DEFAULT_MINIMUM_REQUIRED_UPTIME_MS = 60000;
+
     private final Object mSecureConnectionLock = new Object();
+    private final Object mCrashStateLock = new Object();
+    @GuardedBy("mCrashStateLock")
+    private boolean mServiceCrashed = false;
+    @GuardedBy("mCrashStateLock")
+    private int mServiceCrashCount = 0;
+    @GuardedBy("mCrashStateLock")
+    private long mServiceConnectionTimeMs = 0;
+
+    private volatile long mMinimumRequiredUptimeMs = DEFAULT_MINIMUM_REQUIRED_UPTIME_MS;
 
     // mNextSecureConnectionContext will only be non-null when we are waiting for the
     // WearableSensingService process to restart. It will be set to null after it is passed into
@@ -87,6 +102,10 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
         if (DEBUG) {
             Slog.i(TAG, "#provideSecureConnection");
         }
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            sendServiceUnavailableResponse(statusCallback);
+            return;
+        }
         synchronized (mSecureConnectionLock) {
             if (mNextSecureConnectionContext != null) {
                 // A process restart is in progress, #binderDied is about to be called. Replace
@@ -126,6 +145,10 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
             RemoteCallback statusCallback) {
         if (DEBUG) {
             Slog.i(TAG, "#provideConcurrentSecureConnection");
+        }
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            sendServiceUnavailableResponse(statusCallback);
+            return;
         }
         var unused =
                 post(
@@ -167,8 +190,50 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
     }
 
     @Override
+    public void onServiceConnected(ComponentName name, IBinder service) {
+        super.onServiceConnected(name, service);
+        Slog.i(TAG, "onServiceConnected");
+        if (enablePccWearableSensingService()) {
+            synchronized (mCrashStateLock) {
+                if (DEBUG && mServiceCrashed) {
+                    Slog.i(TAG, "service recovered after a recent crash");
+                }
+                mServiceCrashed = false;
+                mServiceConnectionTimeMs = SystemClock.elapsedRealtime();
+            }
+        }
+    }
+
+    @Override
+    public void onServiceDisconnected(ComponentName name) {
+        super.onServiceDisconnected(name);
+        Slog.w(TAG, "onServiceDisconnected");
+        if (enablePccWearableSensingService()) {
+            synchronized (mCrashStateLock) {
+                mServiceCrashed = true;
+                mServiceCrashCount++;
+                if (DEBUG) {
+                    Slog.w(TAG, "Service has crashed " +  mServiceCrashCount + " times");
+                }
+            }
+        }
+    }
+
+    @Override
     public void binderDied() {
-        super.binderDied();
+        Slog.w(TAG, "binder died!");
+        if (enablePccWearableSensingService()) {
+            // Do NOT call super.binderDied() here.
+            // super.binderDied() calls unbind(), which removes the BIND_AUTO_CREATE flag and
+            // stops ActivityManagerService from automatically restarting the service with backoff.
+            // By keeping the binding alive, we rely on AMS to handle the reconnect.
+            dispatchOnBinderDied();
+            cancelPendingJobs();
+        } else {
+            super.binderDied();
+
+        }
+
         synchronized (mSecureConnectionLock) {
             if (mNextSecureConnectionContext != null) {
                 // This will call #post, which will recreate the process and bind to it
@@ -184,8 +249,26 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
         }
     }
 
+    /** Resets the crash status. */
+    public void resetCrashCount() {
+        if (enablePccWearableSensingService()) {
+            synchronized (mCrashStateLock) {
+                mServiceCrashCount = 0;
+                mServiceCrashed = false;
+            }
+        }
+    }
+
+    /** Sets the minimum required uptime to consider the service stable. */
+    public void setMinimumRequiredUptimeMs(long minimumRequiredUptimeMs) {
+        mMinimumRequiredUptimeMs = minimumRequiredUptimeMs;
+    }
+
     /** Kills the WearableSensingService process. */
     public void killWearableSensingServiceProcess() {
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            return;
+        }
         var unused = post(service -> service.killProcess());
     }
 
@@ -196,6 +279,10 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
             RemoteCallback callback) {
         if (DEBUG) {
             Slog.i(TAG, "Providing read-only ParcelFileDescriptor.");
+        }
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            sendServiceUnavailableResponse(callback);
+            return;
         }
         var unused =
                 post(
@@ -226,6 +313,10 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
         if (DEBUG) {
             Slog.i(TAG, "Providing data stream.");
         }
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            sendServiceUnavailableResponse(callback);
+            return;
+        }
         var unused =
                 post(
                         service -> {
@@ -249,6 +340,11 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
      */
     public void provideData(
             PersistableBundle data, SharedMemory sharedMemory, RemoteCallback callback) {
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            sendServiceUnavailableResponse(callback);
+            return;
+        }
+
         if (DEBUG) {
             Slog.i(TAG, "Providing data.");
         }
@@ -274,6 +370,10 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
             RemoteCallback statusCallback) {
         if (DEBUG) {
             Slog.i(TAG, "Registering data request observer.");
+        }
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            sendServiceUnavailableResponse(statusCallback);
+            return;
         }
         var unused =
                 post(
@@ -303,6 +403,10 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
         if (DEBUG) {
             Slog.i(TAG, "Unregistering data request observer.");
         }
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            sendServiceUnavailableResponse(statusCallback);
+            return;
+        }
         var unused =
                 post(
                         service ->
@@ -324,6 +428,10 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
         if (DEBUG) {
             Slog.i(TAG, "Starting to listen for hotword.");
         }
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            sendServiceUnavailableResponse(statusCallback);
+            return;
+        }
         var unused =
                 post(
                         service ->
@@ -340,6 +448,10 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
         if (DEBUG) {
             Slog.i(TAG, "Stopping hotword recognition.");
         }
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            sendServiceUnavailableResponse(statusCallback);
+            return;
+        }
         var unused = post(service -> service.stopHotwordRecognition(statusCallback));
     }
 
@@ -351,6 +463,9 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
         if (DEBUG) {
             Slog.i(TAG, "Requesting hotword audio data egress.");
         }
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            return;
+        }
         var unused = post(service -> service.onValidatedByHotwordDetectionService());
     }
 
@@ -359,7 +474,63 @@ final class RemoteWearableSensingService extends ServiceConnector.Impl<IWearable
         if (DEBUG) {
             Slog.i(TAG, "Stopping hotword audio.");
         }
+        if (enablePccWearableSensingService() && fastFailRequired()) {
+            return;
+        }
         var unused = post(service -> service.stopActiveHotwordAudio());
+    }
+
+    /**
+     * Sends a service unavailable error message to the callback.
+     */
+    private void sendServiceUnavailableResponse(RemoteCallback callback) {
+        if (DEBUG) {
+            final long uptimeMs;
+            synchronized (mCrashStateLock) {
+                uptimeMs = upTimeMsLocked();
+            }
+            Slog.w(TAG, "Service has recently crashed and has not yet recovered (uptime= "
+                    + Math.round(uptimeMs / 1000f)
+                    + "seconds) dropping this request.");
+        }
+        Bundle result = new Bundle();
+        result.putInt(WearableSensingManager.STATUS_RESPONSE_BUNDLE_KEY,
+                WearableSensingManager.STATUS_SERVICE_UNAVAILABLE);
+        callback.sendResult(result);
+    }
+
+    /**
+     * Returns true if recent service instability has been detected. During this state requests
+     * will not be queued up and an error is immediately sent back to the caller.
+     * If the service should recover and remain up for a sufficient period of time it is presumed
+     * to be stable again and can resume receiving requests.
+     */
+    private boolean fastFailRequired() {
+        synchronized (mCrashStateLock) {
+            if (mServiceCrashCount == 0) {
+                // The service has not recently crashed, it is presumed to be stable.
+                return false;
+            }
+            if (mServiceCrashed) {
+                // The service is currently crashed and yet to recover.
+                return true;
+            }
+            if (upTimeMsLocked() >= mMinimumRequiredUptimeMs) {
+                // Service has proven stability, reset the crash count
+                // so future connections/requests don't require this check.
+                mServiceCrashCount = 0;
+                return false;
+            }
+            return true;
+        }
+    }
+
+    @GuardedBy("mCrashStateLock")
+    private long upTimeMsLocked() {
+        if (mServiceCrashed) {
+            return 0;
+        }
+        return SystemClock.elapsedRealtime() - mServiceConnectionTimeMs;
     }
 
     private static class SecureWearableConnectionContext {

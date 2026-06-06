@@ -23,11 +23,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.content.pm.ServiceInfo
+import android.content.testableContext
 import android.os.UserHandle
 import android.os.UserManager
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.FlagsParameterization
 import androidx.test.filters.SmallTest
+import com.android.systemui.Flags
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.broadcast.BroadcastDispatcher
 import com.android.systemui.common.data.repository.fakePackageChangeRepository
@@ -37,13 +42,19 @@ import com.android.systemui.controls.ControlsServiceInfo
 import com.android.systemui.controls.controller.ControlsController
 import com.android.systemui.controls.dagger.ControlsComponent
 import com.android.systemui.controls.management.ControlsListingController
-import com.android.systemui.controls.panels.AuthorizedPanelsRepository
 import com.android.systemui.controls.panels.SelectedComponentRepository
+import com.android.systemui.controls.panels.authorizedPanelsRepository
 import com.android.systemui.controls.panels.selectedComponentRepository
+import com.android.systemui.controls.shared.fake
+import com.android.systemui.controls.shared.packageSignatureChecker
 import com.android.systemui.controls.ui.SelectedItem
+import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testDispatcher
 import com.android.systemui.kosmos.testScope
+import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.testKosmos
 import com.android.systemui.util.concurrency.FakeExecutor
@@ -62,6 +73,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.Mock
 import org.mockito.Mockito.anyInt
 import org.mockito.Mockito.doAnswer
@@ -71,33 +83,38 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoMoreInteractions
 import org.mockito.Mockito.`when`
 import org.mockito.MockitoAnnotations
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
 @SmallTest
-@RunWith(AndroidJUnit4::class)
-class ControlsStartableTest : SysuiTestCase() {
+@RunWith(ParameterizedAndroidJunit4::class)
+class ControlsStartableTest(flags: FlagsParameterization) : SysuiTestCase() {
+
+    init {
+        mSetFlagsRule.setFlagsParameterization(flags)
+    }
 
     private val kosmos = testKosmos()
 
     @Mock private lateinit var controlsController: ControlsController
     @Mock private lateinit var controlsListingController: ControlsListingController
     @Mock private lateinit var userTracker: UserTracker
-    @Mock private lateinit var authorizedPanelsRepository: AuthorizedPanelsRepository
     @Mock private lateinit var userManager: UserManager
     @Mock private lateinit var broadcastDispatcher: BroadcastDispatcher
 
-    private lateinit var preferredPanelsRepository: SelectedComponentRepository
+    private lateinit var selectedComponentRepository: SelectedComponentRepository
 
     private lateinit var fakeExecutor: FakeExecutor
 
     @Before
     fun setUp() {
         MockitoAnnotations.initMocks(this)
-        whenever(authorizedPanelsRepository.getPreferredPackages()).thenReturn(setOf())
+        kosmos.setPreferredPackages(emptySet())
         whenever(userManager.isUserUnlocked(anyInt())).thenReturn(true)
         whenever(userTracker.userHandle).thenReturn(UserHandle.of(1))
 
         fakeExecutor = FakeExecutor(FakeSystemClock())
-        preferredPanelsRepository = kosmos.selectedComponentRepository
+        selectedComponentRepository = kosmos.selectedComponentRepository
     }
 
     @Test
@@ -134,8 +151,7 @@ class ControlsStartableTest : SysuiTestCase() {
 
     @Test
     fun testPreferredPackagesNotInstalled_noNewSelection() {
-        whenever(authorizedPanelsRepository.getPreferredPackages())
-            .thenReturn(setOf(TEST_PACKAGE_PANEL))
+        kosmos.setPreferredPackages(setOf(TEST_PACKAGE_PANEL))
         `when`(controlsController.getPreferredSelection()).thenReturn(SelectedItem.EMPTY_SELECTION)
         setUpControlsListingControls(emptyList())
 
@@ -147,8 +163,7 @@ class ControlsStartableTest : SysuiTestCase() {
 
     @Test
     fun testPreferredPackageNotPanel_noNewSelection() {
-        whenever(authorizedPanelsRepository.getPreferredPackages())
-            .thenReturn(setOf(TEST_PACKAGE_PANEL))
+        kosmos.setPreferredPackages(setOf(TEST_PACKAGE_PANEL))
         `when`(controlsController.getPreferredSelection()).thenReturn(SelectedItem.EMPTY_SELECTION)
         val listings = listOf(ControlsServiceInfo(TEST_COMPONENT, "not panel", hasPanel = false))
         setUpControlsListingControls(listings)
@@ -161,8 +176,7 @@ class ControlsStartableTest : SysuiTestCase() {
 
     @Test
     fun testExistingSelection_noNewSelection() {
-        whenever(authorizedPanelsRepository.getPreferredPackages())
-            .thenReturn(setOf(TEST_PACKAGE_PANEL))
+        kosmos.setPreferredPackages(setOf(TEST_PACKAGE_PANEL))
         `when`(controlsController.getPreferredSelection())
             .thenReturn(mock<SelectedItem.PanelItem>())
         val listings = listOf(ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true))
@@ -175,9 +189,11 @@ class ControlsStartableTest : SysuiTestCase() {
     }
 
     @Test
-    fun testPanelAdded() {
-        whenever(authorizedPanelsRepository.getPreferredPackages())
-            .thenReturn(setOf(TEST_PACKAGE_PANEL))
+    @DisableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testPanelAdded_rejectedBySignature_flagDisabled_selected() {
+        kosmos.packageSignatureChecker.fake.rejectedPackages = setOf(TEST_PACKAGE_PANEL)
+
+        kosmos.setPreferredPackages(setOf(TEST_PACKAGE_PANEL))
         `when`(controlsController.getPreferredSelection()).thenReturn(SelectedItem.EMPTY_SELECTION)
         val listings = listOf(ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true))
         setUpControlsListingControls(listings)
@@ -189,14 +205,124 @@ class ControlsStartableTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testPanelAdded_rejectedBySignature_flagEnabled_notSelected() {
+        kosmos.packageSignatureChecker.fake.rejectedPackages = setOf(TEST_PACKAGE_PANEL)
+        `when`(controlsController.getPreferredSelection()).thenReturn(SelectedItem.EMPTY_SELECTION)
+
+        kosmos.setPreferredPackages(setOf(TEST_PACKAGE_PANEL))
+        `when`(controlsController.getPreferredSelection()).thenReturn(SelectedItem.EMPTY_SELECTION)
+        val listings = listOf(ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true))
+        setUpControlsListingControls(listings)
+
+        createStartable(enabled = true).onBootCompleted()
+        fakeExecutor.runAllReady()
+
+        verify(controlsController, never()).setPreferredSelection(listings[0].toPanelItem())
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testFlagDisabled_noCallbackRegisterWithControlsListingController() {
+        verify(controlsListingController, never()).addCallback(any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testFlagEnabled_packageAllowedToBeAuthorized_authorizedAndSelected() =
+        kosmos.runTest {
+            setPreferredPackages(setOf(TEST_PACKAGE_PANEL))
+            `when`(controlsController.getPreferredSelection())
+                .thenReturn(SelectedItem.EMPTY_SELECTION)
+            assertThat(authorizedPanelsRepository.getAuthorizedPanels()).isEmpty()
+
+            val listings =
+                listOf(ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true))
+            setUpControlsListingControls(listings)
+
+            createStartable(enabled = true).onBootCompleted()
+            fakeExecutor.runAllReady()
+            runCurrent()
+
+            val captor: ArgumentCaptor<ControlsListingController.ControlsListingCallback> =
+                argumentCaptor()
+
+            verify(controlsListingController).addCallback(captor.capture())
+            captor.value.onServicesUpdated(listings)
+            runCurrent()
+
+            assertThat(authorizedPanelsRepository.getAuthorizedPanels())
+                .contains(TEST_PACKAGE_PANEL)
+            verify(controlsController).setPreferredSelection(listings[0].toPanelItem())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testFlagEnabled_packageRejectedBySignature_notAuthorized() =
+        kosmos.runTest {
+            packageSignatureChecker.fake.rejectedPackages = setOf(TEST_PACKAGE_PANEL)
+            `when`(controlsController.getPreferredSelection())
+                .thenReturn(SelectedItem.EMPTY_SELECTION)
+
+            setPreferredPackages(setOf(TEST_PACKAGE_PANEL))
+            val listings =
+                listOf(ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true))
+            setUpControlsListingControls(listings)
+
+            createStartable(enabled = true).onBootCompleted()
+            fakeExecutor.runAllReady()
+            runCurrent()
+
+            val captor: ArgumentCaptor<ControlsListingController.ControlsListingCallback> =
+                argumentCaptor()
+
+            verify(controlsListingController).addCallback(captor.capture())
+            captor.value.onServicesUpdated(listings)
+            runCurrent()
+
+            assertThat(authorizedPanelsRepository.getAuthorizedPanels())
+                .doesNotContain(TEST_PACKAGE_PANEL)
+            verify(controlsController, never()).setPreferredSelection(listings[0].toPanelItem())
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
+    fun testFlagEnabled_packageManuallyDeAuthorized_notAuthorized() =
+        kosmos.runTest {
+            `when`(controlsController.getPreferredSelection())
+                .thenReturn(SelectedItem.EMPTY_SELECTION)
+            authorizedPanelsRepository.removeAuthorizedPanels(setOf(TEST_PACKAGE_PANEL))
+
+            setPreferredPackages(setOf(TEST_PACKAGE_PANEL))
+            val listings =
+                listOf(ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true))
+            setUpControlsListingControls(listings)
+
+            createStartable(enabled = true).onBootCompleted()
+            fakeExecutor.runAllReady()
+            runCurrent()
+
+            val captor: ArgumentCaptor<ControlsListingController.ControlsListingCallback> =
+                argumentCaptor()
+
+            verify(controlsListingController).addCallback(captor.capture())
+            captor.value.onServicesUpdated(listings)
+            runCurrent()
+
+            assertThat(authorizedPanelsRepository.getAuthorizedPanels())
+                .doesNotContain(TEST_PACKAGE_PANEL)
+            verify(controlsController, never()).setPreferredSelection(listings[0].toPanelItem())
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
     fun testMultiplePreferredOnlyOnePanel_panelAdded() {
-        whenever(authorizedPanelsRepository.getPreferredPackages())
-            .thenReturn(setOf(TEST_PACKAGE_PANEL))
+        kosmos.setPreferredPackages(setOf(TEST_PACKAGE_PANEL))
         `when`(controlsController.getPreferredSelection()).thenReturn(SelectedItem.EMPTY_SELECTION)
         val listings =
             listOf(
                 ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true),
-                ControlsServiceInfo(ComponentName("other_package", "cls"), "non panel", false)
+                ControlsServiceInfo(ComponentName("other_package", "cls"), "non panel", false),
             )
         setUpControlsListingControls(listings)
 
@@ -207,14 +333,14 @@ class ControlsStartableTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES)
     fun testMultiplePreferredMultiplePanels_firstPreferredAdded() {
-        whenever(authorizedPanelsRepository.getPreferredPackages())
-            .thenReturn(setOf(TEST_PACKAGE_PANEL))
+        kosmos.setPreferredPackages(setOf(TEST_PACKAGE_PANEL))
         `when`(controlsController.getPreferredSelection()).thenReturn(SelectedItem.EMPTY_SELECTION)
         val listings =
             listOf(
                 ControlsServiceInfo(ComponentName("other_package", "cls"), "panel", true),
-                ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true)
+                ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true),
             )
         setUpControlsListingControls(listings)
 
@@ -225,6 +351,7 @@ class ControlsStartableTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY)
     fun testPreferredSelectionIsPanel_bindOnBoot() {
         val listings = listOf(ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true))
         setUpControlsListingControls(listings)
@@ -251,6 +378,7 @@ class ControlsStartableTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY)
     fun testPreferredSelectionIsPanel_userNotUnlocked_broadcastRegistered_broadcastSentBinds() {
         whenever(userManager.isUserUnlocked(anyInt())).thenReturn(false)
 
@@ -271,7 +399,7 @@ class ControlsStartableTest : SysuiTestCase() {
                 eq(fakeExecutor),
                 nullable(),
                 anyInt(),
-                nullable()
+                nullable(),
             )
         assertThat(intentFilterCaptor.value.matchAction(Intent.ACTION_USER_UNLOCKED)).isTrue()
 
@@ -309,9 +437,8 @@ class ControlsStartableTest : SysuiTestCase() {
 
     @Test
     fun testAlreadyAddedPanel_noNewSelection() {
-        preferredPanelsRepository.setShouldAddDefaultComponent(false)
-        whenever(authorizedPanelsRepository.getPreferredPackages())
-            .thenReturn(setOf(TEST_PACKAGE_PANEL))
+        selectedComponentRepository.setShouldAddDefaultComponent(false)
+        kosmos.setPreferredPackages(setOf(TEST_PACKAGE_PANEL))
         `when`(controlsController.getPreferredSelection()).thenReturn(SelectedItem.EMPTY_SELECTION)
         val listings = listOf(ControlsServiceInfo(TEST_COMPONENT_PANEL, "panel", hasPanel = true))
         `when`(controlsListingController.getCurrentServices()).thenReturn(listings)
@@ -329,9 +456,9 @@ class ControlsStartableTest : SysuiTestCase() {
                     SelectedComponentRepository.SelectedComponent(
                         "panel",
                         TEST_COMPONENT_PANEL,
-                        isPanel = true
+                        isPanel = true,
                     )
-                preferredPanelsRepository.setSelectedComponent(selectedComponent)
+                selectedComponentRepository.setSelectedComponent(selectedComponent)
                 val activeUser = UserHandle.of(100)
                 whenever(userTracker.userHandle).thenReturn(activeUser)
 
@@ -339,17 +466,17 @@ class ControlsStartableTest : SysuiTestCase() {
                 fakeExecutor.runAllReady()
                 runCurrent()
 
-                assertThat(preferredPanelsRepository.getSelectedComponent())
+                assertThat(selectedComponentRepository.getSelectedComponent())
                     .isEqualTo(selectedComponent)
                 fakePackageChangeRepository.notifyChange(
                     PackageChangeModel.Uninstalled(
                         packageName = TEST_PACKAGE_PANEL,
-                        packageUid = UserHandle.getUid(100, 1)
+                        packageUid = UserHandle.getUid(100, 1),
                     )
                 )
                 runCurrent()
 
-                assertThat(preferredPanelsRepository.getSelectedComponent()).isNull()
+                assertThat(selectedComponentRepository.getSelectedComponent()).isNull()
             }
         }
 
@@ -361,9 +488,9 @@ class ControlsStartableTest : SysuiTestCase() {
                     SelectedComponentRepository.SelectedComponent(
                         "panel",
                         TEST_COMPONENT_PANEL,
-                        isPanel = true
+                        isPanel = true,
                     )
-                preferredPanelsRepository.setSelectedComponent(selectedComponent)
+                selectedComponentRepository.setSelectedComponent(selectedComponent)
                 val activeUser = UserHandle.of(100)
                 whenever(userTracker.userHandle).thenReturn(activeUser)
 
@@ -374,12 +501,12 @@ class ControlsStartableTest : SysuiTestCase() {
                 fakePackageChangeRepository.notifyChange(
                     PackageChangeModel.Changed(
                         packageName = TEST_PACKAGE_PANEL,
-                        packageUid = UserHandle.getUid(100, 1)
+                        packageUid = UserHandle.getUid(100, 1),
                     )
                 )
                 runCurrent()
 
-                assertThat(preferredPanelsRepository.getSelectedComponent())
+                assertThat(selectedComponentRepository.getSelectedComponent())
                     .isEqualTo(selectedComponent)
             }
         }
@@ -392,9 +519,9 @@ class ControlsStartableTest : SysuiTestCase() {
                     SelectedComponentRepository.SelectedComponent(
                         "panel",
                         TEST_COMPONENT_PANEL,
-                        isPanel = true
+                        isPanel = true,
                     )
-                preferredPanelsRepository.setSelectedComponent(selectedComponent)
+                selectedComponentRepository.setSelectedComponent(selectedComponent)
                 val activeUser = UserHandle.of(100)
                 whenever(userTracker.userHandle).thenReturn(activeUser)
 
@@ -405,12 +532,12 @@ class ControlsStartableTest : SysuiTestCase() {
                 fakePackageChangeRepository.notifyChange(
                     PackageChangeModel.Uninstalled(
                         packageName = TEST_PACKAGE,
-                        packageUid = UserHandle.getUid(100, 1)
+                        packageUid = UserHandle.getUid(100, 1),
                     )
                 )
                 runCurrent()
 
-                assertThat(preferredPanelsRepository.getSelectedComponent())
+                assertThat(selectedComponentRepository.getSelectedComponent())
                     .isEqualTo(selectedComponent)
             }
         }
@@ -440,18 +567,26 @@ class ControlsStartableTest : SysuiTestCase() {
             fakeExecutor,
             component,
             userTracker,
-            authorizedPanelsRepository,
-            preferredPanelsRepository,
+            kosmos.authorizedPanelsRepository,
+            kosmos.packageSignatureChecker,
+            selectedComponentRepository,
             kosmos.packageChangeInteractor,
             userManager,
             broadcastDispatcher,
         )
     }
 
+    private fun Kosmos.setPreferredPackages(packages: Set<String>) {
+        testableContext.orCreateTestableResources.addOverride(
+            R.array.config_controlsPreferredPackages,
+            packages.toTypedArray(),
+        )
+    }
+
     private fun ControlsServiceInfo(
         componentName: ComponentName,
         label: CharSequence,
-        hasPanel: Boolean
+        hasPanel: Boolean,
     ): ControlsServiceInfo {
         val serviceInfo =
             ServiceInfo().apply {
@@ -466,8 +601,13 @@ class ControlsStartableTest : SysuiTestCase() {
         context: Context,
         serviceInfo: ServiceInfo,
         private val label: CharSequence,
-        hasPanel: Boolean
-    ) : ControlsServiceInfo(context, serviceInfo) {
+        hasPanel: Boolean,
+    ) :
+        ControlsServiceInfo(
+            context,
+            serviceInfo,
+            PackageInfo().apply { packageName = serviceInfo.packageName },
+        ) {
 
         init {
             if (hasPanel) {
@@ -492,5 +632,14 @@ class ControlsStartableTest : SysuiTestCase() {
         private val TEST_COMPONENT = ComponentName(TEST_PACKAGE, "service")
         private const val TEST_PACKAGE_PANEL = "pkg.panel"
         private val TEST_COMPONENT_PANEL = ComponentName(TEST_PACKAGE_PANEL, "service")
+
+        @JvmStatic
+        @Parameters(name = "{0}")
+        fun getParams(): List<FlagsParameterization> {
+            return FlagsParameterization.progressionOf(
+                Flags.FLAG_CONTROLS_VALIDATE_PREFERRED_PACKAGES,
+                Flags.FLAG_CONTROLS_UNBIND_AFTER_INACTIVITY,
+            )
+        }
     }
 }

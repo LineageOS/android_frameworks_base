@@ -22,11 +22,12 @@ import static android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN;
 import static android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW;
 import static android.app.WindowConfiguration.WINDOWING_MODE_PINNED;
 
-import static com.android.window.flags.Flags.FLAG_ENABLE_DESKTOP_WINDOWING_PERSISTENCE;
 import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_DESK;
 import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_FULLSCREEN;
 import static com.android.wm.shell.shared.GroupedTaskInfo.TYPE_SPLIT;
 import static com.android.wm.shell.shared.split.SplitScreenConstants.SNAP_TO_2_50_50;
+
+import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -37,6 +38,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isA;
+import static org.mockito.ArgumentMatchers.notNull;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -44,6 +46,8 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import static java.lang.Integer.MAX_VALUE;
@@ -53,6 +57,7 @@ import android.app.ActivityManager.RecentTaskInfo;
 import android.app.ActivityManager.RunningTaskInfo;
 import android.app.ActivityTaskManager;
 import android.app.KeyguardManager;
+import android.app.TaskInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -63,11 +68,13 @@ import android.os.Bundle;
 import android.os.UserManager;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
+import android.util.SparseArray;
 import android.view.SurfaceControl;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
+import com.android.internal.policy.DesktopModeCompatPolicy;
 import com.android.window.flags.Flags;
 import com.android.wm.shell.RootTaskDisplayAreaOrganizer;
 import com.android.wm.shell.ShellTaskOrganizer;
@@ -78,17 +85,21 @@ import com.android.wm.shell.common.TaskStackListenerImpl;
 import com.android.wm.shell.desktopmode.DesktopUserRepositories;
 import com.android.wm.shell.desktopmode.DesktopWallpaperActivity;
 import com.android.wm.shell.desktopmode.data.DesktopRepository;
+import com.android.wm.shell.shared.ExtraTaskInfo;
 import com.android.wm.shell.shared.GroupedTaskInfo;
 import com.android.wm.shell.shared.desktopmode.FakeDesktopState;
 import com.android.wm.shell.shared.split.SplitBounds;
 import com.android.wm.shell.sysui.ShellCommandHandler;
 import com.android.wm.shell.sysui.ShellController;
 import com.android.wm.shell.sysui.ShellInit;
+import com.android.wm.shell.transition.FocusTransitionObserver;
+import com.android.wm.shell.windowdecor.OnTaskCornerRadiusChangeListener;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
@@ -124,6 +135,8 @@ public class RecentTasksControllerTest extends ShellTestCase {
     @Mock
     private IRecentTasksListener mRecentTasksListener;
     @Mock
+    private RecentTasks.AnimationStateListener mAnimationStateListener;
+    @Mock
     private TaskStackTransitionObserver mTaskStackTransitionObserver;
     @Mock
     private DesktopUserRepositories mDesktopUserRepositories;
@@ -132,13 +145,21 @@ public class RecentTasksControllerTest extends ShellTestCase {
     @Mock
     private UserManager mUserManager;
     private FakeDesktopState mDesktopState;
-
+    @Mock
+    private DesktopModeCompatPolicy mDesktopModeCompatPolicy;
     private ShellTaskOrganizer mShellTaskOrganizer;
     private RecentTasksController mRecentTasksController;
     private RecentTasksController mRecentTasksControllerReal;
     private ShellInit mShellInit;
     private ShellController mShellController;
     private TestShellExecutor mMainExecutor;
+    @Mock
+    private FocusTransitionObserver mFocusTransitionObserver;
+    @Mock
+    private LayerPropertyTargetHelperFactory
+            mLayerPropertyTargetHelperFactory;
+    @Mock
+    private LayerPropertyTargetHelper mLayerPropertyTargetHelper;
     private AutoCloseable mMocksInit = null;
 
     @Before
@@ -149,18 +170,23 @@ public class RecentTasksControllerTest extends ShellTestCase {
         mMocksInit = MockitoAnnotations.openMocks(this);
 
         mMainExecutor = new TestShellExecutor();
-        when(mDesktopUserRepositories.getCurrent()).thenReturn(mDesktopRepository);
-        when(mDesktopUserRepositories.getProfile(anyInt())).thenReturn(mDesktopRepository);
         when(mContext.getPackageManager()).thenReturn(mock(PackageManager.class));
         when(mContext.getSystemService(KeyguardManager.class))
                 .thenReturn(mock(KeyguardManager.class));
         mShellInit = spy(new ShellInit(mMainExecutor));
         mShellController = spy(new ShellController(mContext, mShellInit, mShellCommandHandler,
                 mDisplayInsetsController, mUserManager, mMainExecutor));
+        final int userId = mShellController.getCurrentUserId();
+        when(mDesktopUserRepositories.getCurrent()).thenReturn(mDesktopRepository);
+        when(mDesktopUserRepositories.getProfile(userId)).thenReturn(mDesktopRepository);
+        when(mDesktopRepository.getUserId()).thenReturn(userId);
+        when(mLayerPropertyTargetHelperFactory.createHelper(notNull()))
+                .thenReturn(mLayerPropertyTargetHelper);
         mRecentTasksControllerReal = new RecentTasksController(mContext, mShellInit,
                 mShellController, mShellCommandHandler, mTaskStackListener, mActivityTaskManager,
                 Optional.of(mDesktopUserRepositories), mTaskStackTransitionObserver,
-                mMainExecutor, mDesktopState);
+                mMainExecutor, mDesktopState, mDesktopModeCompatPolicy,
+                mFocusTransitionObserver, mLayerPropertyTargetHelperFactory);
         mRecentTasksController = spy(mRecentTasksControllerReal);
         mShellTaskOrganizer = new ShellTaskOrganizer(mShellInit, mShellCommandHandler,
                 mRootTaskDisplayAreaOrganizer, null /* sizeCompatUI */, Optional.empty(),
@@ -194,9 +220,15 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
-    public void instantiateController_initializesRepository() {
-        verify(mDesktopUserRepositories, times(1)).getCurrent();
-        verify(mDesktopRepository, times(1)).addActiveTaskListener(any());
+    public void onInit_updateDeskRepositoryListeners_addsListenersForInitialUser() {
+        verify(mDesktopRepository).addActiveTaskListener(mRecentTasksControllerReal);
+        verify(mDesktopRepository).addDeskChangeListener(
+                eq(mRecentTasksControllerReal), eq(mMainExecutor));
+    }
+
+    @Test
+    public void onInit_registersUserChangeListener() {
+        verify(mShellController).addUserChangeListener(mRecentTasksControllerReal);
     }
 
     @Test
@@ -211,6 +243,47 @@ public class RecentTasksControllerTest extends ShellTestCase {
         // Recreate the interface to trigger invalidation of the previous instance
         mShellController.createExternalInterfaces(new Bundle());
         assertFalse(mRecentTasksControllerReal.hasRecentTasksListener());
+    }
+
+    @Test
+    public void addAnimationStateListener_onTransitionStateChangedAnimating_notifiesTrue() {
+        startRecentsAnimationOnDisplayWithId(123);
+
+        verify(mAnimationStateListener)
+                .onAnimationStateChanged(/* displayId= */ 123, /* isAnimating= */ true);
+    }
+
+    @Test
+    public void addAnimationStateListener_onTransitionStateChangedNotRunning_notifiesFalse() {
+        stopRecentsAnimationOnDisplayWithId(123);
+
+        verify(mAnimationStateListener)
+                .onAnimationStateChanged(/* displayId= */ 123, /* isAnimating= */ false);
+    }
+
+    private void startRecentsAnimationOnDisplayWithId(int displayId) {
+        setupAnimationStateListener().onTransitionStateChanged(
+                RecentsTransitionStateListener.TRANSITION_STATE_ANIMATING, displayId);
+    }
+
+    private void stopRecentsAnimationOnDisplayWithId(int displayId) {
+        setupAnimationStateListener().onTransitionStateChanged(
+                RecentsTransitionStateListener.TRANSITION_STATE_NOT_RUNNING, displayId);
+    }
+
+    private RecentsTransitionStateListener setupAnimationStateListener() {
+        RecentsTransitionHandler transitionHandler = mock(RecentsTransitionHandler.class);
+        mRecentTasksControllerReal.setTransitionHandler(transitionHandler);
+
+        mRecentTasksControllerReal.asRecentTasks().addAnimationStateListener(
+                Runnable::run, mAnimationStateListener);
+        mMainExecutor.flushAll();
+
+        ArgumentCaptor<RecentsTransitionStateListener> captor =
+                ArgumentCaptor.forClass(RecentsTransitionStateListener.class);
+        verify(transitionHandler).addTransitionStateListener(captor.capture());
+
+        return captor.getValue();
     }
 
     @Test
@@ -246,6 +319,45 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME)
+    public void testOnFocusedTaskChanged_isFocusedOnDisplayTrue_notifiesChange() {
+        reset(mRecentTasksController);
+        RunningTaskInfo taskInfo = makeRunningTaskInfo(1);
+
+        mRecentTasksController.onFocusedTaskChanged(taskInfo,
+                /* isFocusedOnDisplay= */ true, /* isFocusedGlobally= */ false);
+
+        verify(mRecentTasksController, times(1)).notifyRecentTasksChanged();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME)
+    public void testOnFocusedTaskChanged_isFocusedOnDisplayFalse_doesNotNotifyChange() {
+        reset(mRecentTasksController);
+        RunningTaskInfo taskInfo = makeRunningTaskInfo(1);
+
+        mRecentTasksController.onFocusedTaskChanged(taskInfo,
+                /* isFocusedOnDisplay= */ false, /* isFocusedGlobally= */ false);
+
+        verify(mRecentTasksController, never()).notifyRecentTasksChanged();
+    }
+
+    @Test
+    public void testOnTaskCornerRadiusChanged_notifiesChange() throws Exception {
+        final ArgumentCaptor<OnTaskCornerRadiusChangeListener> listenerCaptor =
+                ArgumentCaptor.forClass(OnTaskCornerRadiusChangeListener.class);
+        verify(mLayerPropertyTargetHelperFactory).createHelper(listenerCaptor.capture());
+
+        final IRecentTasksListener mockListener = mock(IRecentTasksListener.class);
+        mRecentTasksControllerReal.registerRecentTasksListener(mockListener);
+
+        final OnTaskCornerRadiusChangeListener listener = listenerCaptor.getValue();
+        listener.onTaskCornerRadiusChanged(/* taskId= */ 1);
+
+        verify(mockListener, times(1)).onRecentTasksChanged();
+    }
+
+    @Test
     public void testGetRecentTasks() {
         RecentTaskInfo t1 = makeTaskInfo(1);
         RecentTaskInfo t2 = makeTaskInfo(2);
@@ -258,6 +370,108 @@ public class RecentTasksControllerTest extends ShellTestCase {
                 List.of(t1.taskId),
                 List.of(t2.taskId),
                 List.of(t3.taskId)));
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME)
+    public void testGetRecentTasks_populatesTaskExtrasCorrectly() {
+        RecentTaskInfo t1 = makeTaskInfo(1);
+        RecentTaskInfo t2 = makeTaskInfo(2);
+        RecentTaskInfo t3 = makeTaskInfo(3);
+        RecentTaskInfo t4 = makeTaskInfo(4);
+        RecentTaskInfo t5 = makeTaskInfo(5);
+        setRawList(t1, t2, t3, t4, t5);
+
+        // Setup a split pair (t1, t2)
+        SplitBounds pair1Bounds = new SplitBounds(new Rect(), new Rect(), 1, 2, SNAP_TO_2_50_50);
+        mRecentTasksController.addSplitPair(t1.taskId, t2.taskId, pair1Bounds);
+
+        // Setup desktop tasks (t3, t5)
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(3)).thenReturn(true);
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(5)).thenReturn(true);
+
+        // Stub the FocusTransitionObserver to return mock focus times
+        when(mFocusTransitionObserver.getTaskFocusTime(1)).thenReturn(1000L);
+        when(mFocusTransitionObserver.getTaskFocusTime(2)).thenReturn(2000L);
+        when(mFocusTransitionObserver.getTaskFocusTime(3)).thenReturn(3000L);
+        when(mFocusTransitionObserver.getTaskFocusTime(4)).thenReturn(4000L);
+        when(mFocusTransitionObserver.getTaskFocusTime(5)).thenReturn(5000L);
+
+        ArrayList<GroupedTaskInfo> recentTasks =
+                mRecentTasksController.getRecentTasks(MAX_VALUE, RECENT_IGNORE_UNAVAILABLE, 0);
+
+        // Verify that the generated GroupedTaskInfo has correct focus times populated in
+        // mTaskExtras
+        assertThat(recentTasks).hasSize(3);
+
+        // Split group (t1, t2)
+        GroupedTaskInfo splitGroup = recentTasks.getFirst();
+        assertThat(splitGroup.isBaseType(TYPE_SPLIT)).isTrue();
+        assertThat(splitGroup.getExtraInfoById(1).getLastFocusedTime()).isEqualTo(1000L);
+        assertThat(splitGroup.getExtraInfoById(2).getLastFocusedTime()).isEqualTo(2000L);
+
+        // Fullscreen task (t4)
+        GroupedTaskInfo fullscreenGroup = recentTasks.get(1);
+        assertThat(fullscreenGroup.isBaseType(TYPE_FULLSCREEN)).isTrue();
+        assertThat(fullscreenGroup.getExtraInfoById(4).getLastFocusedTime()).isEqualTo(4000L);
+
+        // Desktop group (t3, t5)
+        GroupedTaskInfo deskGroup = recentTasks.get(2);
+        assertThat(deskGroup.isBaseType(TYPE_DESK)).isTrue();
+        assertThat(deskGroup.getExtraInfoById(3).getLastFocusedTime()).isEqualTo(3000L);
+        assertThat(deskGroup.getExtraInfoById(5).getLastFocusedTime()).isEqualTo(5000L);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RECT_MAXIMIZED_WINDOWS)
+    public void testGetRecentTasks_populatesCornerRadiiCorrectly() {
+        RecentTaskInfo t1 = makeTaskInfo(1);
+        RecentTaskInfo t2 = makeTaskInfo(2);
+        RecentTaskInfo t3 = makeTaskInfo(3);
+        RecentTaskInfo t4 = makeTaskInfo(4);
+        RecentTaskInfo t5 = makeTaskInfo(5);
+        setRawList(t1, t2, t3, t4, t5);
+
+        // Setup a split pair (t1, t2)
+        SplitBounds pair1Bounds = new SplitBounds(new Rect(), new Rect(), 1, 2, SNAP_TO_2_50_50);
+        mRecentTasksController.addSplitPair(t1.taskId, t2.taskId, pair1Bounds);
+
+        // Setup desktop tasks (t3, t5)
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(3)).thenReturn(true);
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(5)).thenReturn(true);
+
+        // Stub the LayerPropertyTargetHelper to return mock corner radii
+        when(mLayerPropertyTargetHelper.getCornerRadius(1)).thenReturn(10f);
+        when(mLayerPropertyTargetHelper.getCornerRadius(2)).thenReturn(20f);
+        when(mLayerPropertyTargetHelper.getCornerRadius(3)).thenReturn(30f);
+        when(mLayerPropertyTargetHelper.getCornerRadius(4)).thenReturn(40f);
+        when(mLayerPropertyTargetHelper.getCornerRadius(5)).thenReturn(50f);
+
+        ArrayList<GroupedTaskInfo> recentTasks =
+                mRecentTasksController.getRecentTasks(MAX_VALUE, RECENT_IGNORE_UNAVAILABLE, 0);
+
+        // Verify that the generated GroupedTaskInfo has correct corner radii populated in
+        // mTaskExtras
+        assertThat(recentTasks).hasSize(3);
+
+        // Split group (t1, t2). It is expected that the corner radius is not set for non-desk
+        // tasks.
+        GroupedTaskInfo splitGroup = recentTasks.getFirst();
+        assertThat(splitGroup.isBaseType(TYPE_SPLIT)).isTrue();
+        assertThat(splitGroup.getExtraInfoById(1).getCornerRadius()).isEqualTo(0f);
+        assertThat(splitGroup.getExtraInfoById(2).getCornerRadius()).isEqualTo(0f);
+
+        // Fullscreen task (t4). It is expected that the corner radius is not set for non-desk
+        // tasks.
+        GroupedTaskInfo fullscreenGroup = recentTasks.get(1);
+        assertThat(fullscreenGroup.isBaseType(TYPE_FULLSCREEN)).isTrue();
+        assertThat(fullscreenGroup.getExtraInfoById(4).getCornerRadius()).isEqualTo(0f);
+
+        // Desktop group (t3, t5)
+        GroupedTaskInfo deskGroup = recentTasks.get(2);
+        assertThat(deskGroup.isBaseType(TYPE_DESK)).isTrue();
+        assertThat(deskGroup.getExtraInfoById(3).getCornerRadius()).isEqualTo(30f);
+        assertThat(deskGroup.getExtraInfoById(5).getCornerRadius()).isEqualTo(50f);
     }
 
     @Test
@@ -483,7 +697,6 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_PERSISTENCE)
     public void testGetRecentTasks_hasDesktopTasks_persistenceEnabled_freeformTaskHaveBoundsSet() {
         RecentTaskInfo t1 = makeTaskInfo(1);
         RecentTaskInfo t2 = makeTaskInfo(2);
@@ -517,7 +730,6 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(FLAG_ENABLE_DESKTOP_WINDOWING_PERSISTENCE)
     public void testGetRecentTasks_lastNonFullscreenBoundsNull_doesNotThrow() {
         RecentTaskInfo t1 = makeTaskInfo(1);
         t1.lastNonFullscreenBounds = null;
@@ -572,8 +784,7 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-            Flags.FLAG_ENABLE_DESKTOP_WINDOWING_TASKBAR_RUNNING_APPS})
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void onTaskAdded_desktopModeRunningAppsEnabled_triggersOnRunningTaskAppeared()
             throws Exception {
         mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
@@ -586,20 +797,6 @@ public class RecentTasksControllerTest extends ShellTestCase {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_TASKBAR_RUNNING_APPS)
-    public void onTaskAdded_desktopModeRunningAppsDisabled_doesNotTriggerOnRunningTaskAppeared()
-            throws Exception {
-        mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
-        RunningTaskInfo taskInfo = makeRunningTaskInfo(/* taskId= */10);
-
-        mRecentTasksControllerReal.onTaskAdded(taskInfo);
-
-        verify(mRecentTasksListener, never()).onRunningTaskAppeared(any());
-    }
-
-    @Test
-    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-            Flags.FLAG_ENABLE_DESKTOP_WINDOWING_TASKBAR_RUNNING_APPS})
     public void onTaskAdded_orDesktopWallpaperActivity_doesNotTriggerOnRunningTaskAppeared()
             throws Exception {
         RunningTaskInfo taskInfo = makeDesktopWallpaperActivityTaskInfo(/* taskId= */10);
@@ -611,8 +808,7 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-            Flags.FLAG_ENABLE_DESKTOP_WINDOWING_TASKBAR_RUNNING_APPS})
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void taskWindowingModeChanged_desktopRunningAppsEnabled_triggersOnRunningTaskChanged()
             throws Exception {
         mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
@@ -624,8 +820,7 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-            Flags.FLAG_ENABLE_DESKTOP_WINDOWING_TASKBAR_RUNNING_APPS})
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void taskInfoChanged_forDesktopWallpaperActivity_doesNotTriggerOnRunningTaskChanged()
             throws Exception {
         RunningTaskInfo taskInfo = makeDesktopWallpaperActivityTaskInfo(/* taskId= */10);
@@ -638,21 +833,6 @@ public class RecentTasksControllerTest extends ShellTestCase {
 
     @Test
     @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_TASKBAR_RUNNING_APPS)
-    public void
-            taskWindowingModeChanged_desktopRunningAppsDisabled_doesNotTriggerOnRunningTaskChanged()
-            throws Exception {
-        mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
-        RunningTaskInfo taskInfo = makeRunningTaskInfo(/* taskId= */10);
-
-        mRecentTasksControllerReal.onTaskRunningInfoChanged(taskInfo);
-
-        verify(mRecentTasksListener, never()).onRunningTaskChanged(any());
-    }
-
-    @Test
-    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-            Flags.FLAG_ENABLE_DESKTOP_WINDOWING_TASKBAR_RUNNING_APPS})
     public void onTaskRemoved_desktopModeRunningAppsEnabled_triggersOnRunningTaskVanished()
             throws Exception {
         mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
@@ -665,8 +845,7 @@ public class RecentTasksControllerTest extends ShellTestCase {
 
 
     @Test
-    @EnableFlags({Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE,
-            Flags.FLAG_ENABLE_DESKTOP_WINDOWING_TASKBAR_RUNNING_APPS})
+    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
     public void onTaskRemoved_forDesktopWallpaperActivity_doesNotTriggerOnRunningTaskVanished()
             throws Exception {
         RunningTaskInfo taskInfo = makeDesktopWallpaperActivityTaskInfo(/* taskId= */10);
@@ -678,21 +857,11 @@ public class RecentTasksControllerTest extends ShellTestCase {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_MODE)
-    @DisableFlags(Flags.FLAG_ENABLE_DESKTOP_WINDOWING_TASKBAR_RUNNING_APPS)
-    public void onTaskRemoved_desktopModeRunningAppsDisabled_doesNotTriggerOnRunningTaskVanished()
-            throws Exception {
-        mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
-        RunningTaskInfo taskInfo = makeRunningTaskInfo(/* taskId= */10);
-
-        mRecentTasksControllerReal.onTaskRemoved(taskInfo);
-
-        verify(mRecentTasksListener, never()).onRunningTaskVanished(any());
-    }
-
-    @Test
     @EnableFlags(Flags.FLAG_ENABLE_TASK_STACK_OBSERVER_IN_SHELL)
-    @DisableFlags(com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING)
+    @DisableFlags({
+            com.android.wm.shell.Flags.FLAG_ENABLE_SHELL_TOP_TASK_TRACKING,
+            Flags.FLAG_ENABLE_DESKTOP_ALTTAB_LASTFOCUSEDTIME
+    })
     public void onTaskMovedToFront_TaskStackObserverEnabled_triggersOnTaskMovedToFront()
             throws Exception {
         mRecentTasksControllerReal.registerRecentTasksListener(mRecentTasksListener);
@@ -700,7 +869,11 @@ public class RecentTasksControllerTest extends ShellTestCase {
 
         mRecentTasksControllerReal.onTaskMovedToFrontThroughTransition(taskInfo);
 
-        GroupedTaskInfo runningTask = GroupedTaskInfo.forFullscreenTasks(taskInfo);
+        final SparseArray<ExtraTaskInfo> taskExtras = new SparseArray<>();
+        taskExtras.put(taskInfo.taskId,
+                new ExtraTaskInfo(/* lastFocusedTime= */0L, /* cornerRadius= */0f));
+        GroupedTaskInfo runningTask = GroupedTaskInfo.forFullscreenTasks(
+                taskInfo, taskExtras);
         verify(mRecentTasksListener).onTaskMovedToFront(eq(runningTask));
     }
 
@@ -872,11 +1045,7 @@ public class RecentTasksControllerTest extends ShellTestCase {
                 List.of(task3.taskId)));
     }
 
-    @Test
-    @EnableFlags({Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND,
-            Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_FRONTEND})
     public void generateList_emptyTaskList_multipleDesktopsEnabled_shouldIncludeEmptyDesks() {
-        mDesktopState.setEnableMultipleDesktops(true);
         Set<Integer> deskIds = Set.of(101, 102);
         when(mDesktopUserRepositories.getCurrent().getAllDeskIds()).thenReturn(deskIds);
 
@@ -900,11 +1069,7 @@ public class RecentTasksControllerTest extends ShellTestCase {
                 deskIds.containsAll(actualDeskIdsInGroupedTasks));
     }
 
-    @Test
-    @EnableFlags({Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND,
-            Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_FRONTEND})
     public void generateList_emptyTaskList_multipleDesktopsEnabled_noDesks_returnsEmptyList() {
-        mDesktopState.setEnableMultipleDesktops(true);
         when(mDesktopUserRepositories.getCurrent().getAllDeskIds()).thenReturn(Set.of());
 
         ArrayList<GroupedTaskInfo> groupedTasks =
@@ -916,20 +1081,114 @@ public class RecentTasksControllerTest extends ShellTestCase {
                 groupedTasks.isEmpty());
     }
 
+    public void getRecentTask_transparentAppInDesktopTask_addedToSameDesktopTask() {
+        RecentTaskInfo task1 = makeTaskInfo(1);
+        task1.configuration.windowConfiguration.setWindowingMode(WINDOWING_MODE_FULLSCREEN);
+        RecentTaskInfo task2 = makeTaskInfo(2);
+        RecentTaskInfo task3 = makeTaskInfo(3);
+        RecentTaskInfo task4 = makeTaskInfo(4);
+        setRawList(task1, task2, task3, task4);
 
-    @Test
-    @DisableFlags({Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_BACKEND,
-            Flags.FLAG_ENABLE_MULTIPLE_DESKTOPS_FRONTEND})
-    public void generateList_emptyTaskList_multipleDesktopsDisabled_shouldNotIncludeEmptyDesks() {
-        mDesktopState.setEnableMultipleDesktops(false);
-        when(mDesktopUserRepositories.getCurrent().getAllDeskIds()).thenReturn(Set.of(101));
+        int deskId = 1;
+        when(mDesktopRepository.getActiveDeskId(anyInt())).thenReturn(deskId);
+        when(mDesktopModeCompatPolicy.isTransparentOverlay(task1)).thenReturn(true);
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(2)).thenReturn(true);
+        when(mDesktopUserRepositories.getCurrent().getDeskIdForTask(2)).thenReturn(deskId);
 
-        ArrayList<GroupedTaskInfo> groupedTasks =
-                mRecentTasksControllerReal.generateList(List.of(), "test_no_empty_desks");
+        ArrayList<GroupedTaskInfo> recentTasks =
+                mRecentTasksController.getRecentTasks(MAX_VALUE, RECENT_IGNORE_UNAVAILABLE, 0);
 
-        // Verification: Should return an empty list
-        assertTrue("Expected empty list when multiple desktops disabled even there are"
-                        + " empty desks", groupedTasks.isEmpty());
+        assertThat(recentTasks).hasSize(3);
+
+        GroupedTaskInfo fullscreenGroup1 = recentTasks.get(0);
+        assertThat(fullscreenGroup1.isBaseType(TYPE_FULLSCREEN)).isTrue();
+        assertThat(fullscreenGroup1.getTaskInfoList().get(0)).isEqualTo(task3);
+
+        GroupedTaskInfo fullscreenGroup2 = recentTasks.get(1);
+        assertThat(fullscreenGroup2.isBaseType(TYPE_FULLSCREEN)).isTrue();
+        assertThat(fullscreenGroup2.getTaskInfoList().get(0)).isEqualTo(task4);
+
+        GroupedTaskInfo deskGroup = recentTasks.get(2);
+        assertThat(deskGroup.getDeskId()).isEqualTo(deskId);
+        assertThat(deskGroup.isBaseType(TYPE_DESK)).isTrue();
+        List<TaskInfo> deskTasks = deskGroup.getTaskInfoList();
+        assertThat(deskTasks).hasSize(2);
+        assertThat(deskTasks).containsExactly(task1, task2);
+    }
+
+    public void getRecentTask_transparentAppNotInExistingDesktopTask_shownAsFullScreenTask() {
+        RecentTaskInfo task1 = makeTaskInfo(1);
+        task1.isTopActivityTransparent = true;
+        RecentTaskInfo task2 = makeTaskInfo(2);
+        RecentTaskInfo task3 = makeTaskInfo(3);
+        RecentTaskInfo task4 = makeTaskInfo(4);
+        setRawList(task1, task2, task3, task4);
+
+        int deskId = 1;
+        when(mDesktopRepository.getActiveDeskId(anyInt())).thenReturn(null);
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(2)).thenReturn(true);
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(3)).thenReturn(true);
+        when(mDesktopUserRepositories.getCurrent().getDeskIdForTask(2)).thenReturn(deskId);
+        when(mDesktopUserRepositories.getCurrent().getDeskIdForTask(3)).thenReturn(deskId);
+
+        ArrayList<GroupedTaskInfo> recentTasks =
+                mRecentTasksController.getRecentTasks(MAX_VALUE, RECENT_IGNORE_UNAVAILABLE, 0);
+
+        assertThat(recentTasks).hasSize(3);
+
+        GroupedTaskInfo fullscreenGroup1 = recentTasks.get(0);
+        assertThat(fullscreenGroup1.isBaseType(TYPE_FULLSCREEN)).isTrue();
+        assertThat(fullscreenGroup1.getTaskInfoList().get(0)).isEqualTo(task1);
+
+        GroupedTaskInfo fullscreenGroup2 = recentTasks.get(1);
+        assertThat(fullscreenGroup2.isBaseType(TYPE_FULLSCREEN)).isTrue();
+        assertThat(fullscreenGroup2.getTaskInfoList().get(0)).isEqualTo(task4);
+
+        GroupedTaskInfo deskGroup = recentTasks.get(2);
+        assertThat(deskGroup.getDeskId()).isEqualTo(deskId);
+        assertThat(deskGroup.isBaseType(TYPE_DESK)).isTrue();
+        List<TaskInfo> deskTasks = deskGroup.getTaskInfoList();
+        assertThat(deskTasks).hasSize(2);
+        assertThat(deskTasks).containsExactly(task2, task3);
+    }
+
+    public void getRecentTask_transparentAppInDifferentDesktopTask_notAddedToActiveDesk() {
+        RecentTaskInfo task1 = makeTaskInfo(1);
+        task1.configuration.windowConfiguration.setWindowingMode(WINDOWING_MODE_FULLSCREEN);
+        RecentTaskInfo task2 = makeTaskInfo(2);
+        RecentTaskInfo task3 = makeTaskInfo(3);
+        setRawList(task1, task2, task3);
+
+        int activeDeskId = 1;
+        int otherDeskId = 2;
+        when(mDesktopRepository.getActiveDeskId(anyInt())).thenReturn(activeDeskId);
+        // task1 is a transparent overlay
+        when(mDesktopModeCompatPolicy.isTransparentOverlay(task1)).thenReturn(true);
+        // task1 belongs to otherDeskId
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(1)).thenReturn(true);
+        when(mDesktopUserRepositories.getCurrent().getDeskIdForTask(1)).thenReturn(otherDeskId);
+        // task2 is on the activeDeskId
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(2)).thenReturn(true);
+        when(mDesktopUserRepositories.getCurrent().getDeskIdForTask(2)).thenReturn(activeDeskId);
+        // task3 is on otherDeskId
+        when(mDesktopUserRepositories.getCurrent().isActiveTask(3)).thenReturn(true);
+        when(mDesktopUserRepositories.getCurrent().getDeskIdForTask(3)).thenReturn(otherDeskId);
+
+        ArrayList<GroupedTaskInfo> recentTasks =
+                mRecentTasksController.getRecentTasks(MAX_VALUE, RECENT_IGNORE_UNAVAILABLE, 0);
+
+        assertThat(recentTasks).hasSize(2);
+
+        GroupedTaskInfo activeDeskGroup = recentTasks.get(0);
+        assertThat(activeDeskGroup.getDeskId()).isEqualTo(activeDeskId);
+        assertThat(activeDeskGroup.isBaseType(TYPE_DESK)).isTrue();
+        assertThat(activeDeskGroup.getTaskInfoList()).containsExactly(task2);
+
+        GroupedTaskInfo otherDeskGroup = recentTasks.get(1);
+        assertThat(otherDeskGroup.getDeskId()).isEqualTo(otherDeskId);
+        assertThat(otherDeskGroup.isBaseType(TYPE_DESK)).isTrue();
+        // task1 should be grouped with task3 because they are on the same non-active desk
+        assertThat(otherDeskGroup.getTaskInfoList()).containsExactly(task1, task3);
     }
 
     /**
@@ -1025,5 +1284,84 @@ public class RecentTasksControllerTest extends ShellTestCase {
                         + flattenedFoundTaskIds.stream().map(String::valueOf).collect(joining()),
                 flattenedExpectedTaskIds,
                 flattenedFoundTaskIds);
+    }
+
+    @Test
+    public void onUserChanged_differentUserRepository_updatesListeners() {
+        final DesktopRepository repoUser11 = mock(DesktopRepository.class);
+        when(repoUser11.getUserId()).thenReturn(11);
+        when(mDesktopUserRepositories.getProfile(11)).thenReturn(repoUser11);
+
+        mRecentTasksControllerReal.onUserChanged(11, mContext);
+        mMainExecutor.flushAll();
+
+        verify(mDesktopRepository).removeActiveTasksListener(mRecentTasksControllerReal);
+        verify(mDesktopRepository).removeDeskChangeListener(mRecentTasksControllerReal);
+        verify(repoUser11).addActiveTaskListener(mRecentTasksControllerReal);
+        verify(repoUser11).addDeskChangeListener(eq(mRecentTasksControllerReal), any());
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TRAMPOLINE_LAUNCH_TASK_CLEANUP)
+    public void onRecentTaskRemovedForAddTask_taskVisible_removesTask() {
+        when(mDesktopRepository.isVisibleTask(/* taskId= */ 1)).thenReturn(true);
+        mRecentTasksControllerReal.onRecentTaskRemovedForAddTask(/* taskId= */ 1);
+        verify(mDesktopRepository).removeTask(/* taskId= */ 1);
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_TRAMPOLINE_LAUNCH_TASK_CLEANUP)
+    public void onRecentTaskRemovedForAddTask_taskInvisible_removesTask() {
+        when(mDesktopRepository.isVisibleTask(/* taskId= */ 1)).thenReturn(false);
+        mRecentTasksControllerReal.onRecentTaskRemovedForAddTask(/* taskId= */ 1);
+        verify(mDesktopRepository).removeTask(/* taskId= */ 1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TRAMPOLINE_LAUNCH_TASK_CLEANUP)
+    public void onRecentTaskRemovedForAddTask_cleanupFlagEnabled_taskVisible_doesNotRemoveTask() {
+        when(mDesktopRepository.isVisibleTask(/* taskId= */ 1)).thenReturn(true);
+        mRecentTasksControllerReal.onRecentTaskRemovedForAddTask(/* taskId= */ 1);
+        verify(mDesktopRepository, never()).removeTask(/* taskId= */ 1);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_TRAMPOLINE_LAUNCH_TASK_CLEANUP)
+    public void onRecentTaskRemovedForAddTask_cleanupFlagEnabled_taskInvisible_removesTask() {
+        when(mDesktopRepository.isVisibleTask(/* taskId= */ 1)).thenReturn(false);
+        mRecentTasksControllerReal.onRecentTaskRemovedForAddTask(/* taskId= */ 1);
+        verify(mDesktopRepository).removeTask(/* taskId= */ 1);
+    }
+
+    @Test
+    public void testSetBinderDiedCallback_setsReusableCallback() {
+        Runnable callback = mock(Runnable.class);
+
+        mRecentTasksControllerReal.setBinderDiedCallback(callback);
+        mRecentTasksControllerReal.onBinderDied();
+
+        verify(callback, times(1)).run();
+
+        mRecentTasksControllerReal.onBinderDied();
+
+        verify(callback, times(2)).run();
+    }
+
+    @Test
+    public void testSetBinderDiedCallback_onlySetsLatestCallback() {
+        Runnable firstCallback = mock(Runnable.class);
+        Runnable secondCallback = mock(Runnable.class);
+
+        mRecentTasksControllerReal.setBinderDiedCallback(firstCallback);
+        mRecentTasksControllerReal.onBinderDied();
+
+        verify(firstCallback, times(1)).run();
+        verifyNoInteractions(secondCallback);
+
+        mRecentTasksControllerReal.setBinderDiedCallback(secondCallback);
+        mRecentTasksControllerReal.onBinderDied();
+
+        verifyNoMoreInteractions(firstCallback);
+        verify(secondCallback, times(1)).run();
     }
 }

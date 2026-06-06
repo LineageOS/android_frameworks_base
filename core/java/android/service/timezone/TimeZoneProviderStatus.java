@@ -16,6 +16,7 @@
 
 package android.service.timezone;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -63,17 +64,14 @@ import java.util.regex.Pattern;
  *     for a device because of TZDB version skew, or external indirect signals may available but
  *     do not match the properties of a known time zone ID.</li>
  * </ul>
- *
- * @hide
  */
 @SystemApi
 public final class TimeZoneProviderStatus implements Parcelable {
 
     /**
      * A status code related to a dependency a provider may have.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "DEPENDENCY_STATUS_", value = {
             DEPENDENCY_STATUS_UNKNOWN,
             DEPENDENCY_STATUS_NOT_APPLICABLE,
@@ -89,9 +87,8 @@ public final class TimeZoneProviderStatus implements Parcelable {
 
     /**
      * The dependency's status is unknown.
-     *
-     * @hide
      */
+    @Hide
     public static final @DependencyStatus int DEPENDENCY_STATUS_UNKNOWN = 0;
 
     /** The dependency is not used by the provider's implementation. */
@@ -140,9 +137,8 @@ public final class TimeZoneProviderStatus implements Parcelable {
 
     /**
      * A status code related to an operation in a provider's detection algorithm.
-     *
-     * @hide
      */
+    @Hide
     @IntDef(prefix = "OPERATION_STATUS_", value = {
             OPERATION_STATUS_UNKNOWN,
             OPERATION_STATUS_NOT_APPLICABLE,
@@ -155,9 +151,8 @@ public final class TimeZoneProviderStatus implements Parcelable {
 
     /**
      * The operation's status is unknown.
-     *
-     * @hide
      */
+    @Hide
     public static final @OperationStatus int OPERATION_STATUS_UNKNOWN = 0;
 
     /** The operation is not used by the provider's implementation. */
@@ -219,9 +214,8 @@ public final class TimeZoneProviderStatus implements Parcelable {
     /**
      * Parses a {@link TimeZoneProviderStatus} from a toString() string for manual command-line
      * testing.
-     *
-     * @hide
      */
+    @Hide
     @NonNull
     public static TimeZoneProviderStatus parseProviderStatus(@NonNull String arg) {
         // Note: "}" has to be escaped on Android with "\\}" because the regexp library is not based
@@ -294,7 +288,7 @@ public final class TimeZoneProviderStatus implements Parcelable {
                 mTimeZoneResolutionOperationStatus);
     }
 
-    /** @hide */
+    @Hide
     public boolean couldEnableTelephonyFallback() {
         return mLocationDetectionDependencyStatus == DEPENDENCY_STATUS_BLOCKED_BY_ENVIRONMENT
                 || mLocationDetectionDependencyStatus == DEPENDENCY_STATUS_BLOCKED_BY_SETTINGS
@@ -317,9 +311,7 @@ public final class TimeZoneProviderStatus implements Parcelable {
         public Builder() {
         }
 
-        /**
-         * @hide
-         */
+        @Hide
         public Builder(TimeZoneProviderStatus toCopy) {
             mLocationDetectionDependencyStatus = toCopy.mLocationDetectionDependencyStatus;
             mConnectivityDependencyStatus = toCopy.mConnectivityDependencyStatus;
@@ -379,7 +371,7 @@ public final class TimeZoneProviderStatus implements Parcelable {
         return operationStatus;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static String operationStatusToString(@OperationStatus int operationStatus) {
         switch (operationStatus) {
@@ -396,7 +388,7 @@ public final class TimeZoneProviderStatus implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static @OperationStatus int operationStatusFromString(
             @Nullable String operationStatusString) {
 
@@ -427,7 +419,7 @@ public final class TimeZoneProviderStatus implements Parcelable {
         return dependencyStatus;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static String dependencyStatusToString(@DependencyStatus int dependencyStatus) {
         switch (dependencyStatus) {
@@ -450,7 +442,7 @@ public final class TimeZoneProviderStatus implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static @DependencyStatus int dependencyStatusFromString(
             @Nullable String dependencyStatusString) {
 

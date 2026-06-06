@@ -41,13 +41,13 @@
     <string name="title_uninstall_updates_system_app" msgid="4827243291196043359">"Désinstaller les mises à jour de l\'application ?"</string>
     <string name="title_uninstall_updates_system_app_all_users" msgid="5720572619103268328">"Désinstaller les mises à jour de l\'application pour tous les utilisateurs ?"</string>
     <string name="title_uninstall_all_users" msgid="2008934480150627653">"Désinstaller cette application pour tous les utilisateurs ?"</string>
-    <string name="title_uninstall_other_user" msgid="7739452181899248303">"Désinstaller cette application pour l\'utilisateur \"<xliff:g id="USER_NAME">%1$s</xliff:g>\" ?"</string>
+    <string name="title_uninstall_other_user" msgid="2271467467800640363">"Désinstaller cette appli pour l\'utilisateur \"<xliff:g id="USER_NAME">%1$s</xliff:g>\" ?"</string>
     <string name="title_uninstall_app_not_found" msgid="501803094061097579">"Application non trouvée"</string>
     <string name="title_uninstall_user_not_allowed" msgid="1555448944495159635">"Impossible de désinstaller cette application"</string>
     <string name="title_uninstall_failed" msgid="4522950368147075143">"Échec de la désinstallation de l\'application"</string>
     <string name="title_archive" msgid="2876455228073419830">"Archiver cette application ?"</string>
     <string name="title_archive_all_users" msgid="5904736601499520543">"Archiver cette application pour tous les utilisateurs ?"</string>
-    <string name="title_archive_other_user" msgid="5996047192919423497">"Archiver cette application pour l\'utilisateur \"<xliff:g id="USER_NAME">%1$s</xliff:g>\" ?"</string>
+    <string name="title_archive_other_user" msgid="6686508642274629645">"Archiver cette appli pour l\'utilisateur \"<xliff:g id="USER_NAME">%1$s</xliff:g>\" ?"</string>
     <string name="title_restore" msgid="8934911753892124574">"Restaurer cette application ?"</string>
     <string name="title_restore_error_user_action_needed" msgid="5696944142011800104">"Action requise"</string>
     <string name="title_restore_error_less_storage" msgid="1702198163928260711">"Espace de stockage insuffisant"</string>
@@ -55,13 +55,13 @@
     <string name="title_restore_error_installer_disabled" msgid="6955341343521073762">"L\'application <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> est désactivée"</string>
     <string name="title_restore_error_installer_absent" msgid="4650702260526161948">"L\'application <xliff:g id="INSTALLER_NAME">%1$s</xliff:g> n\'est pas installée"</string>
     <string name="title_restore_error_generic" msgid="3675732737839176301">"Un problème est survenu"</string>
-    <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Cette application reçoit normalement des mises à jour depuis &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Si vous effectuez la mise à jour à l\'aide d\'une autre source, vous recevrez peut-être les prochaines mises à jour depuis n\'importe quelle source sur votre tablette. Le fonctionnement de l\'application est susceptible d\'évoluer."</string>
-    <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Cette application reçoit normalement des mises à jour depuis &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Si vous effectuez la mise à jour à l\'aide d\'une autre source, vous recevrez peut-être les prochaines mises à jour depuis n\'importe quelle source sur votre téléviseur. Le fonctionnement de l\'application est susceptible d\'évoluer."</string>
-    <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Cette application reçoit normalement des mises à jour depuis &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Si vous effectuez la mise à jour à l\'aide d\'une autre source, vous recevrez peut-être les prochaines mises à jour depuis n\'importe quelle source sur votre téléphone. Le fonctionnement de l\'application est susceptible d\'évoluer."</string>
+    <string name="message_update_owner_change" product="tablet" msgid="721928859405955082">"Cette application est normalement mise à jour depuis &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Si vous effectuez la mise à jour depuis une autre source, les prochaines mises à jour pourront provenir de n\'importe quelle source sur votre téléphone. Le fonctionnement de l\'application est susceptible d\'évoluer."</string>
+    <string name="message_update_owner_change" product="tv" msgid="7398850682198100493">"Cette application est normalement mise à jour depuis &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Si vous effectuez la mise à jour depuis une autre source, les prochaines mises à jour pourront provenir de n\'importe quelle source sur votre téléphone. Le fonctionnement de l\'application est susceptible d\'évoluer."</string>
+    <string name="message_update_owner_change" product="default" msgid="8415571223941666411">"Cette application reçoit normalement des mises à jour de &lt;b&gt;<xliff:g id="EXISTING_UPDATE_OWNER">%1$s</xliff:g>&lt;/b&gt;. Si vous effectuez la mise à jour depuis une autre source, les prochaines mises à jour pourront provenir de n\'importe quelle source sur votre téléphone. Les fonctionnalités de l\'application pourraient changer."</string>
     <string name="message_external_source_blocked" product="tablet" msgid="1404860482919177902">"Pour votre sécurité, l\'installation d\'applications inconnues provenant de cette source n\'est pas autorisée sur cette tablette actuellement. Vous pouvez modifier cette option dans les paramètres."</string>
     <string name="message_external_source_blocked" product="tv" msgid="1394622045008552842">"Pour votre sécurité, l\'installation d\'applications inconnues provenant de cette source n\'est pas autorisée sur ce téléviseur actuellement. Vous pouvez modifier cette option dans les paramètres."</string>
     <string name="message_external_source_blocked" product="watch" msgid="1532513823566863443">"Pour votre sécurité, l\'installation d\'applications inconnues provenant de cette source n\'est pas autorisée sur cette montre actuellement. Vous pouvez modifier cette option dans les paramètres."</string>
-    <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Pour votre sécurité, l\'installation d\'applications inconnues provenant de cette source n\'est pas autorisée sur ce téléphone actuellement. Vous pouvez modifier cette option dans les paramètres."</string>
+    <string name="message_external_source_blocked" product="default" msgid="2781541659935183726">"Pour votre sécurité, l\'installation d\'applications inconnues provenant de cette source n\'est actuellement pas autorisée sur ce téléphone. Vous pouvez modifier cette option dans les paramètres."</string>
     <string name="message_anonymous_source_warning" product="default" msgid="4012873091955414109">"Votre téléphone et vos données à caractère personnel sont plus vulnérables aux attaques d\'applications inconnues. En installant cette application, vous acceptez d\'être l\'unique responsable de tout dommage causé à votre téléphone ou de toute perte de données pouvant découler de son utilisation."</string>
     <string name="message_anonymous_source_warning" product="tablet" msgid="5167072167473447125">"Votre tablette et vos données à caractère personnel sont plus vulnérables aux attaques d\'applications inconnues. En installant cette application, vous acceptez d\'être l\'unique responsable de tout dommage causé à votre tablette ou de toute perte de données pouvant découler de son utilisation."</string>
     <string name="message_anonymous_source_warning" product="tv" msgid="6827454085562760175">"Votre téléviseur et vos données à caractère personnel sont plus vulnérables aux attaques d\'applications inconnues. En installant cette application, vous acceptez d\'être l\'unique responsable de tout dommage causé à votre téléviseur ou de toute perte de données pouvant découler de son utilisation."</string>
@@ -85,7 +85,7 @@
     <string name="message_uninstall_keep_data" msgid="3955153594868206983">"Conserver les données de l\'application"</string>
     <string name="message_archive" msgid="943853731737315850">"Les données de votre application seront enregistrées"</string>
     <string name="message_archive_all_users" msgid="4664139369764501351">"Toutes les données de l\'application seront enregistrées"</string>
-    <string name="message_archive_other_user" msgid="6465828676043191175">"Les données de l\'application seront enregistrées"</string>
+    <string name="message_archive_other_user" msgid="6465828676043191175">"Les données de l\'appli seront enregistrées"</string>
     <string name="message_archive_work_profile" msgid="7601504268820630858">"Cette application sera archivée depuis votre profil professionnel. Les données de votre application seront enregistrées."</string>
     <string name="message_archive_private_space" msgid="4873651645762576624">"Cette application sera archivée depuis votre espace privé. Les données de votre application seront enregistrées."</string>
     <string name="message_restore" msgid="8402726798623569969">"Cette application sera téléchargée en arrière-plan depuis <xliff:g id="INSTALLER_NAME">%1$s</xliff:g>"</string>
@@ -96,27 +96,19 @@
     <string name="message_restore_error_installer_absent" msgid="8492838251989389724">"Pour restaurer cette application, vous devrez installer <xliff:g id="INSTALLER_NAME">%1$s</xliff:g>"</string>
     <string name="message_restore_error_generic" msgid="5903850636679929406">"Un problème est survenu lors de la restauration de cette application"</string>
     <string name="message_uninstall_activity" msgid="3263352475743590167">"<xliff:g id="ACTIVITY_NAME">%1$s</xliff:g> fait partie de l\'application suivante : <xliff:g id="APP_NAME">%2$s</xliff:g>"</string>
-    <!-- no translation found for cannot_install_app_blocked_summary (2712509801474290273) -->
-    <skip />
-    <!-- no translation found for cannot_update_app_blocked_summary (3440450480752915265) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_no_internet_summary (7724830883028720846) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_no_internet_summary (1204784740944424893) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_unavailable_summary (2484702041510825332) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_unavailable_summary (314354415455227761) -->
-    <skip />
-    <!-- no translation found for cannot_install_verification_unavailable_fail_closed_summary (757425632344179567) -->
-    <skip />
-    <!-- no translation found for cannot_update_verification_unavailable_fail_closed_summary (7020007697606511471) -->
-    <skip />
-    <string name="more_details_expanded_install_summary" msgid="3545896392881608712">"Si vous installez cette appli sans valider le développeur, gardez à l\'esprit que ces applis peuvent présenter des risques pour votre appareil et vos données."</string>
-    <string name="more_details_expanded_update_summary" msgid="2239162864839036480">"Si vous mettez à jour sans valider le développeur, gardez à l\'esprit que ces mises à jour peuvent présenter des risques pour votre appareil et vos données."</string>
+    <string name="cannot_install_app_blocked_summary" msgid="2082063650842897085">"&lt;p&gt;Cette appli a été bloquée. Pour protéger votre appareil et vos données, seules les applis de développeurs validés peuvent être installées.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;En savoir plus sur la validation des développeurs&lt;/a&gt;"</string>
+    <string name="cannot_update_app_blocked_summary" msgid="7607734844900187499">"&lt;p&gt;Cette appli n\'a pas été mise à jour. Pour protéger votre appareil et vos données, seules les mises à jour provenant de développeurs validés peuvent être installées.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;En savoir plus sur la validation des développeurs&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_no_internet_summary" msgid="7298957699553589600">"&lt;p&gt;Cette appli n\'a pas été installée. Les applis de développeurs non validés peuvent être dangereuses.&lt;/p&gt; &lt;p&gt;Une connexion Internet est requise pour valider le développeur de l\'application. Vérifiez la connexion, puis réessayez d\'effectuer l\'installation. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;En savoir plus sur la validation des développeurs&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_no_internet_summary" msgid="8094414928318316598">"&lt;p&gt;Cette appli n\'a pas été mise à jour. Les mises à jour provenant de développeurs non validés peuvent être dangereuses.&lt;/p&gt; &lt;p&gt;Une connexion Internet est requise pour valider le développeur de l\'application. Vérifiez la connexion, puis réessayez d\'effectuer la mise à jour. &lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;En savoir plus sur la validation des développeurs&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_summary" msgid="3830073638843524892">"&lt;p&gt;Un problème est survenu lors de la validation du développeur de cette application. Les applis de développeurs non validés peuvent être dangereuses. L\'appli n\'a donc pas été installée.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;En savoir plus sur la validation des développeurs&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_summary" msgid="342184955548504019">"&lt;p&gt;Un problème est survenu lors de la validation du développeur de cette application. Les mises à jour provenant de développeurs non validés peuvent être dangereuses. L\'appli n\'a donc pas été mise à jour.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;En savoir plus sur la validation des développeurs&lt;/a&gt;"</string>
+    <string name="cannot_install_verification_unavailable_fail_closed_summary" msgid="3552780111383069051">"&lt;p&gt;Cette appli a été bloquée, car un problème est survenu lors de la validation du développeur. Pour protéger votre appareil et vos données, seules les applis de développeurs validés peuvent être installées.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;En savoir plus sur la validation des développeurs&lt;/a&gt;"</string>
+    <string name="cannot_update_verification_unavailable_fail_closed_summary" msgid="353457015429601377">"&lt;p&gt;Cette appli n\'a pas été mise à jour, car un problème est survenu lors de la validation du développeur. Pour protéger votre appareil et vos données, seules les mises à jour provenant de développeurs validés peuvent être installées.&lt;/p&gt; &lt;a href=https://g.co/android/developer&gt;En savoir plus sur la validation des développeurs&lt;/a&gt;"</string>
+    <string name="more_details_expanded_install_summary" msgid="3545896392881608712">"Si vous installez l\'appli sans que le développeur soit validé, gardez à l\'esprit que ce type d\'applis peut poser un risque pour votre appareil et vos données."</string>
+    <string name="more_details_expanded_update_summary" msgid="2239162864839036480">"Si vous effectuez quand même la mise à jour,  gardez à l\'esprit que les mises à jour de développeurs non validés peuvent présenter des risques pour votre appareil et vos données."</string>
     <string name="cannot_install_app_blocked_title" msgid="6372444121824751694">"Développeur d\'applications non validé"</string>
     <string name="cannot_install_verification_no_internet_title" msgid="2862046642298119581">"Aucun accès à Internet. Impossible de valider le développeur d\'applications."</string>
-    <string name="cannot_install_verification_unavailable_title" msgid="2038093442302309120">"Impossible de valider le développeur d\'applications"</string>
+    <string name="cannot_install_verification_unavailable_title" msgid="2038093442302309120">"Impossible de valider le développeur de l\'application"</string>
     <string name="install_without_verifying" msgid="5359680595440741626">"Installer sans valider"</string>
     <string name="update_without_verifying" msgid="2841466981431484179">"Mettre à jour sans valider"</string>
     <string name="button_install" msgid="7434013176505680162">"Installer"</string>
@@ -133,9 +125,8 @@
     <string name="button_manage_apps" msgid="957735904821659812">"Gérer les applications"</string>
     <string name="button_archive" msgid="2719647830439699121">"Archiver"</string>
     <string name="button_restore" msgid="4388317532933866637">"Restaurer"</string>
-    <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Désinstaller les mises à jour"</string>
+    <string name="button_uninstall_updates_system_app" msgid="5510230756003755497">"Désinstaller"</string>
     <string name="button_settings" msgid="3837571366246132287">"Paramètres"</string>
-    <!-- no translation found for button_retry (6736082260813816198) -->
-    <skip />
+    <string name="button_retry" msgid="6736082260813816198">"Réessayer"</string>
     <string name="string_cloned_app_label" msgid="3596634458716024562">"Clone <xliff:g id="PACKAGE_LABEL">%1$s</xliff:g>"</string>
 </resources>

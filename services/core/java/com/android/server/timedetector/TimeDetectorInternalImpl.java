@@ -16,6 +16,7 @@
 
 package com.android.server.timedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.app.time.TimeCapabilitiesAndConfig;
 import android.app.time.TimeConfiguration;
@@ -30,9 +31,8 @@ import java.util.Objects;
 
 /**
  * The real {@link TimeDetectorInternal} local service implementation.
- *
- * @hide
  */
+@Hide
 public class TimeDetectorInternalImpl implements TimeDetectorInternal {
 
     @NonNull private final Context mContext;
@@ -41,7 +41,9 @@ public class TimeDetectorInternalImpl implements TimeDetectorInternal {
     @NonNull private final ServiceConfigAccessor mServiceConfigAccessor;
     @NonNull private final TimeDetectorStrategy mTimeDetectorStrategy;
 
-    public TimeDetectorInternalImpl(@NonNull Context context, @NonNull Handler handler,
+    public TimeDetectorInternalImpl(
+            @NonNull Context context,
+            @NonNull Handler handler,
             @NonNull CurrentUserIdentityInjector currentUserIdentityInjector,
             @NonNull ServiceConfigAccessor serviceConfigAccessor,
             @NonNull TimeDetectorStrategy timeDetectorStrategy) {

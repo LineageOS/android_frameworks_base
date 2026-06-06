@@ -18,6 +18,7 @@ package android.widget;
 
 import static android.widget.SuggestionsAdapter.getColumnString;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.app.PendingIntent;
 import android.app.SearchManager;
@@ -432,8 +433,8 @@ public class SearchView extends LinearLayout implements CollapsibleActionView {
     /**
      * Sets the APP_DATA for legacy SearchDialog use.
      * @param appSearchData bundle provided by the app when launching the search dialog
-     * @hide
      */
+    @Hide
     public void setAppSearchData(Bundle appSearchData) {
         mAppSearchData = appSearchData;
     }
@@ -483,7 +484,7 @@ public class SearchView extends LinearLayout implements CollapsibleActionView {
         return mSearchSrcTextView.getInputType();
     }
 
-    /** @hide */
+    @Hide
     @Override
     public boolean requestFocus(int direction, Rect previouslyFocusedRect) {
         // Don't accept focus if in the middle of clearing focus
@@ -509,7 +510,7 @@ public class SearchView extends LinearLayout implements CollapsibleActionView {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void clearFocus() {
         mClearingFocus = true;
@@ -1004,8 +1005,8 @@ public class SearchView extends LinearLayout implements CollapsibleActionView {
 
     /**
      * Called by the SuggestionsAdapter
-     * @hide
      */
+    @Hide
     /* package */void onQueryRefine(CharSequence queryText) {
         setQuery(queryText);
     }
@@ -1930,8 +1931,8 @@ public class SearchView extends LinearLayout implements CollapsibleActionView {
 
     /**
      * Local subclass for AutoCompleteTextView.
-     * @hide
      */
+    @Hide
     public static class SearchAutoComplete extends AutoCompleteTextView {
 
         private int mThreshold;

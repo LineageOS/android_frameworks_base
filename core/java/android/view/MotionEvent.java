@@ -20,6 +20,7 @@ import static android.view.Display.DEFAULT_DISPLAY;
 
 import static java.lang.annotation.RetentionPolicy.SOURCE;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -32,6 +33,7 @@ import android.os.MotionEventFlag;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.os.SystemClock;
+import android.ravenwood.annotation.RavenwoodKeepWholeClass;
 import android.util.Log;
 import android.util.SparseArray;
 
@@ -194,6 +196,7 @@ import java.util.Objects;
  * received an {@link #ACTION_UP} for the prior gesture.
  * </p>
  */
+@RavenwoodKeepWholeClass
 public final class MotionEvent extends InputEvent implements Parcelable {
     private static final String TAG = "MotionEvent";
     private static final long NS_PER_MS = 1000000;
@@ -242,9 +245,15 @@ public final class MotionEvent extends InputEvent implements Parcelable {
     public static final int ACTION_MOVE             = 2;
 
     /**
-     * Constant for {@link #getActionMasked}: The current gesture has been aborted.
-     * You will not receive any more points in it.  You should treat this as
-     * an up event, but not perform any action that you normally would.
+     * Constant for {@link #getActionMasked}: The current gesture has been aborted. You will not
+     * receive any more points in it. You should not perform any action that you normally would as a
+     * result of this gesture.
+     * <p>
+     * After an {@code ACTION_CANCEL} event, you should assume that all pointers that were down have
+     * been lifted. In cases where only one pointer is cancelled, {@link #ACTION_POINTER_UP} with
+     * {@link #FLAG_CANCELED} will be sent instead.
+     * <p>
+     * {@link #FLAG_CANCELED} is always set on {@code ACTION_CANCEL} events.
      */
     public static final int ACTION_CANCEL           = 3;
 
@@ -286,9 +295,12 @@ public final class MotionEvent extends InputEvent implements Parcelable {
     public static final int ACTION_POINTER_UP       = 6;
 
     /**
-     * Constant for {@link #getActionMasked}: A change happened but the pointer
-     * is not down (unlike {@link #ACTION_MOVE}).  The motion contains the most
-     * recent point, as well as any intermediate points since the last
+     * Constant for {@link #getActionMasked}: The pointer moved while hovering.
+     * <p>
+     * See {@link #ACTION_HOVER_ENTER} for the conditions in which a pointer is considered to be
+     * hovering. If these are not met, an {@link #ACTION_MOVE} event is sent instead.
+     * <p>
+     * The motion contains the most recent point, as well as any intermediate points since the last
      * hover move event.
      * <p>
      * This action is always delivered to the window or view under the pointer.
@@ -297,6 +309,9 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * {@link View#onGenericMotionEvent(MotionEvent)} rather than
      * {@link View#onTouchEvent(MotionEvent)}.
      * </p>
+     * @see #ACTION_HOVER_ENTER
+     * @see #ACTION_HOVER_EXIT
+     * @see #ACTION_MOVE
      */
     public static final int ACTION_HOVER_MOVE       = 7;
 
@@ -317,8 +332,21 @@ public final class MotionEvent extends InputEvent implements Parcelable {
     public static final int ACTION_SCROLL           = 8;
 
     /**
-     * Constant for {@link #getActionMasked}: The pointer is not down but has entered the
-     * boundaries of a window or view.
+     * Constant for {@link #getActionMasked}: The pointer is not down but has begun to hover over a
+     * window or view.
+     * <p>
+     * A pointer is considered to be hovering over a window or view when all of the following are
+     * true:
+     * <ul>
+     * <li>It is within the boundaries of the window or view
+     * <li>The window or view is not obscured by another at the pointer's location
+     * <li>For mice and touchpads, none of the primary, secondary, or tertiary buttons (also known
+     *     as the left, right, and middle buttons) are pressed
+     * <li>For styluses, the stylus is hovering over the screen or drawing tablet but has not
+     *     touched it
+     * </ul>
+     * <p>
+     * When all of these conditions become true for a window or view, it will receive this event.
      * <p>
      * This action is always delivered to the window or view under the pointer.
      * </p><p>
@@ -326,12 +354,22 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * {@link View#onGenericMotionEvent(MotionEvent)} rather than
      * {@link View#onTouchEvent(MotionEvent)}.
      * </p>
+     * @see #ACTION_HOVER_MOVE
+     * @see #ACTION_HOVER_EXIT
      */
     public static final int ACTION_HOVER_ENTER      = 9;
 
     /**
-     * Constant for {@link #getActionMasked}: The pointer is not down but has exited the
-     * boundaries of a window or view.
+     * Constant for {@link #getActionMasked}: The pointer is no longer hovering over a window or
+     * view.
+     * <p>
+     * This event occurs when one or more of the conditions described in {@link #ACTION_HOVER_ENTER}
+     * becomes false, for example:
+     * <ul>
+     * <li>When the pointer exits the boundaries of the window or view
+     * <li>When a mouse or touchpad button is pressed, putting the pointer into the "down" state (in
+     *     which case this event will be followed by an {@link #ACTION_DOWN} event)
+     * </ul>
      * <p>
      * This action is always delivered to the window or view that was previously under the pointer.
      * </p><p>
@@ -339,6 +377,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * {@link View#onGenericMotionEvent(MotionEvent)} rather than
      * {@link View#onTouchEvent(MotionEvent)}.
      * </p>
+     * @see #ACTION_HOVER_ENTER
+     * @see #ACTION_HOVER_MOVE
      */
     public static final int ACTION_HOVER_EXIT       = 10;
 
@@ -444,7 +484,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
     @Deprecated
     public static final int ACTION_POINTER_ID_SHIFT = 8;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "ACTION_" }, value = {
             ACTION_DOWN,
             ACTION_UP,
@@ -497,16 +537,15 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * This private flag is only set on {@link #ACTION_HOVER_MOVE} events and indicates that
      * this event will be immediately followed by a {@link #ACTION_HOVER_EXIT}. It is used to
      * prevent generating redundant {@link #ACTION_HOVER_ENTER} events.
-     * @hide
      */
+    @Hide
     public static final int FLAG_HOVER_EXIT_PENDING = MotionEventFlag.HOVER_EXIT_PENDING;
 
     /**
      * This flag indicates that the event has been generated by a gesture generator. It
      * provides a hint to the GestureDetector to not apply any touch slop.
-     *
-     * @hide
      */
+    @Hide
     public static final int FLAG_IS_GENERATED_GESTURE = MotionEventFlag.IS_GENERATED_GESTURE;
 
     /**
@@ -527,8 +566,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * unfocused window, even if it an {@link #ACTION_DOWN}. This is typically used with pointer
      * gestures to allow the user to direct gestures to an unfocused window without bringing the
      * window into focus.
-     * @hide
      */
+    @Hide
     public static final int FLAG_NO_FOCUS_CHANGE = MotionEventFlag.NO_FOCUS_CHANGE;
 
     /**
@@ -537,7 +576,6 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Accessibility Tool OR a service using that API for purposes other than assisting users with
      * disabilities. Value = 0x800
      * @see #FLAG_INJECTED_FROM_ACCESSIBILITY_TOOL
-     * @hide
      */
     @TestApi
     public static final int FLAG_IS_ACCESSIBILITY_EVENT = MotionEventFlag.IS_ACCESSIBILITY_EVENT;
@@ -550,8 +588,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * disabilities, so events from these services should be able to reach all Views including
      * Views which set {@link View#isAccessibilityDataSensitive()} to true.
      * Value = 0x1000
-     * @hide
      */
+    @Hide
     public static final int FLAG_INJECTED_FROM_ACCESSIBILITY_TOOL =
             MotionEventFlag.INJECTED_FROM_ACCESSIBILITY_TOOL;
 
@@ -559,11 +597,10 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Private flag that indicates when the system has detected that this motion event
      * may be inconsistent with respect to the sequence of previously delivered motion events,
      * such as when a pointer move event is sent but the pointer is not down.
-     *
-     * @hide
      * @see #isTainted
      * @see #setTainted
      */
+    @Hide
     public static final int FLAG_TAINTED = MotionEventFlag.TAINTED;
 
     /**
@@ -574,11 +611,10 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * click on any view that has accessibility focus which is semantically equivalent to asking the
      * view to perform a click accessibility action but more generic as views not implementing click
      * action correctly can still be activated.
-     *
-     * @hide
      * @see #isTargetAccessibilityFocus()
      * @see #setTargetAccessibilityFocus(boolean)
      */
+    @Hide
     public static final int FLAG_TARGET_ACCESSIBILITY_FOCUS =
             MotionEventFlag.TARGET_ACCESSIBILITY_FOCUS;
 
@@ -586,8 +622,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * This flag is not used in Java, but is added here for completeness / so that it gets properly
      * displayed in tracing tools.
      * @deprecated This flag is not used in Java.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int FLAG_SUPPORTS_ORIENTATION =
             MotionEventFlag.PRIVATE_FLAG_SUPPORTS_ORIENTATION;
@@ -596,13 +632,13 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * This flag is not used in Java, but is added here for completeness / so that it gets properly
      * displayed in tracing tools.
      * @deprecated This flag is not used in Java.
-     * @hide
      */
+    @Hide
     @Deprecated
     public static final int FLAG_SUPPORTS_DIRECTIONAL_ORIENTATION =
             MotionEventFlag.PRIVATE_FLAG_SUPPORTS_DIRECTIONAL_ORIENTATION;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "FLAG_" }, value = {
             FLAG_WINDOW_IS_OBSCURED,
             FLAG_WINDOW_IS_PARTIALLY_OBSCURED,
@@ -638,6 +674,13 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Flag indicating the motion event intersected the right edge of the screen.
      */
     public static final int EDGE_RIGHT = 0x00000008;
+
+    /**
+     * Used by {@link InputManager#remapControllerAxis} to indicate that the axis should be
+     * disabled.
+     */
+    @Hide
+    public static final int AXIS_DISABLED = -1;
 
     /**
      * Axis constant: X axis of a motion event.
@@ -861,7 +904,9 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * The value is normalized to a range from -1.0 (down) to 1.0 (up).
      * </ul>
      * </p><p>
-     * This axis should be used to scroll views vertically.
+     * This axis should be used to scroll views vertically. Positive values should scroll the
+     * viewport up (i.e. move the content down), while negative ones should scroll the viewport down
+     * (i.e. move the content up).
      * </p>
      *
      * @see #getAxisValue(int, int)
@@ -879,7 +924,9 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * The value is normalized to a range from -1.0 (left) to 1.0 (right).
      * </ul>
      * </p><p>
-     * This axis should be used to scroll views horizontally.
+     * This axis should be used to scroll views horizontally. Positive values should scroll the
+     * viewport to the right (i.e. move the content to the left), while negative ones should scroll
+     * the viewport to the left (i.e. move the content to the right).
      * </p>
      *
      * @see #getAxisValue(int, int)
@@ -1434,8 +1481,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * <p>
      * Since CLASSIFICATION_MULTI_FINGER_SWIPE is a hidden API, so is this axis. It is only set on
      * the first pointer in a motion event.
-     * @hide
      */
+    @Hide
     public static final int AXIS_GESTURE_SWIPE_FINGER_COUNT = 53;
 
     // NOTE: If you add a new axis here you must also add it to:
@@ -1500,7 +1547,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         names.append(AXIS_GESTURE_SWIPE_FINGER_COUNT, "AXIS_GESTURE_SWIPE_FINGER_COUNT");
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "AXIS_" }, value = {
             AXIS_X,
             AXIS_Y,
@@ -1555,7 +1602,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
             AXIS_GESTURE_SWIPE_FINGER_COUNT,
     })
     @Retention(RetentionPolicy.SOURCE)
-    @interface Axis {}
+    public @interface Axis {}
 
     /**
      * Button constant: Primary button (left mouse button).
@@ -1617,6 +1664,30 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      */
     public static final int BUTTON_STYLUS_SECONDARY = 1 << 6;
 
+    /**
+     * Button constant: Extra button is pressed.
+     *
+     * @see #getButtonState
+     */
+    @Hide
+    public static final int BUTTON_EXTRA = 1 << 7;
+
+    /**
+     * Button constant: Side button is pressed.
+     *
+     * @see #getButtonState
+     */
+    @Hide
+    public static final int BUTTON_SIDE = 1 << 8;
+
+    /**
+     * Button constant: Task button is pressed.
+     *
+     * @see #getButtonState
+     */
+    @Hide
+    public static final int BUTTON_TASK = 1 << 9;
+
     // NOTE: If you add a new axis here you must also add it to:
     //  native/include/android/input.h
 
@@ -1630,9 +1701,9 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         "BUTTON_FORWARD",
         "BUTTON_STYLUS_PRIMARY",
         "BUTTON_STYLUS_SECONDARY",
-        "0x00000080",
-        "0x00000100",
-        "0x00000200",
+        "BUTTON_EXTRA",
+        "BUTTON_SIDE",
+        "BUTTON_TASK",
         "0x00000400",
         "0x00000800",
         "0x00001000",
@@ -1657,7 +1728,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         "0x80000000",
     };
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "BUTTON_" }, value = {
             BUTTON_PRIMARY,
             BUTTON_SECONDARY,
@@ -1666,6 +1737,9 @@ public final class MotionEvent extends InputEvent implements Parcelable {
             BUTTON_FORWARD,
             BUTTON_STYLUS_PRIMARY,
             BUTTON_STYLUS_SECONDARY,
+            BUTTON_EXTRA,
+            BUTTON_SIDE,
+            BUTTON_TASK,
     })
     @Retention(RetentionPolicy.SOURCE)
     @interface Button {}
@@ -1717,8 +1791,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * why they have a separate constant from two-finger swipes.
      *
      * @see #getClassification
-     * @hide
      */
+    @Hide
     public static final int CLASSIFICATION_MULTI_FINGER_SWIPE = 4;
 
     /**
@@ -1731,7 +1805,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      */
     public static final int CLASSIFICATION_PINCH = 5;
 
-    /** @hide */
+    @Hide
     @Retention(SOURCE)
     @IntDef(prefix = { "CLASSIFICATION" }, value = {
             CLASSIFICATION_NONE, CLASSIFICATION_AMBIGUOUS_GESTURE, CLASSIFICATION_DEEP_PRESS,
@@ -1749,7 +1823,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
     public static final int TOOL_TYPE_UNKNOWN = 0;
 
     /**
-     * Tool type constant: The tool is a finger.
+     * Tool type constant: The tool is a finger, touching a touchscreen or touchpad.
      *
      * @see #getToolType
      */
@@ -1780,12 +1854,11 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Tool type constant: The tool is a palm and should be rejected.
      *
      * @see #getToolType
-     *
-     * @hide
      */
+    @Hide
     public static final int TOOL_TYPE_PALM = 5;
 
-    /** @hide */
+    @Hide
     @Retention(SOURCE)
     @IntDef(prefix = { "TOOL_TYPE_" }, value = {
             TOOL_TYPE_UNKNOWN, TOOL_TYPE_FINGER, TOOL_TYPE_STYLUS, TOOL_TYPE_MOUSE,
@@ -2073,8 +2146,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @param source The source of this event.
      * @param displayId The display ID associated with this event.
      * @param flags The motion event flags.
-     * @hide
      */
+    @Hide
     public static MotionEvent obtain(long downTime, long eventTime,
             int action, int pointerCount, PointerProperties[] pointerProperties,
             PointerCoords[] pointerCoords, int metaState, int buttonState,
@@ -2237,8 +2310,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @param edgeFlags A bitfield indicating which edges, if any, were touched by this
      * MotionEvent.
      * @param displayId The display ID associated with this event.
-     * @hide
      */
+    @Hide
     public static MotionEvent obtain(long downTime, long eventTime, int action,
             float x, float y, float pressure, float size, int metaState,
             float xPrecision, float yPrecision, int deviceId, int edgeFlags, int source,
@@ -2250,7 +2323,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
             pp[0].clear();
             pp[0].id = 0;
 
-            final PointerCoords pc[] = gSharedTempPointerCoords;
+            final PointerCoords[] pc = gSharedTempPointerCoords;
             pc[0].clear();
             pc[0].x = x;
             pc[0].y = y;
@@ -2328,6 +2401,58 @@ public final class MotionEvent extends InputEvent implements Parcelable {
                 metaState, 1.0f, 1.0f, 0, 0);
     }
 
+
+    /**
+     * Create a new MotionEvent, filling in all of the basic values that
+     * define the motion.
+     *
+     * @param downTimeNanos     The time (in ns) when the user originally pressed down to start
+     *                          a stream of position events. This must be obtained from
+     *                          {@link SystemClock#uptimeNanos()}.
+     * @param eventTimeNanos    The time (in ns) when this specific event was generated. This
+     *                          must be obtained from {@link SystemClock#uptimeNanos()}.
+     * @param action            The kind of action being performed, such as {@link #ACTION_DOWN}.
+     * @param pointerCount      The number of pointers that will be in this event.
+     * @param pointerProperties An array of <em>pointerCount</em> values providing
+     *                          a {@link PointerProperties} property object for each pointer, which
+     *                          must
+     *                          include the pointer identifier.
+     * @param pointerCoords     An array of <em>pointerCount</em> values providing
+     *                          a {@link PointerCoords} coordinate object for each pointer.
+     * @param metaState         The state of any meta / modifier keys that were in effect when
+     *                          the event was generated.
+     * @param buttonState       The state of buttons that are pressed.
+     * @param xPrecision        The precision of the X coordinate being reported.
+     * @param yPrecision        The precision of the Y coordinate being reported.
+     * @param deviceId          The ID for the device that this event came from.  An ID of
+     *                          zero indicates that the event didn't come from a physical device;
+     *                          other
+     *                          numbers are arbitrary and you shouldn't depend on the values.
+     * @param edgeFlags         A bitfield indicating which edges, if any, were touched by this
+     *                          MotionEvent.
+     * @param source            The source of this event.
+     * @param displayId         The display ID associated with this event.
+     * @param flags             The motion event flags.
+     * @param classification    The classification to give this event.
+     */
+    @Hide
+    public static MotionEvent obtainNanoseconds(long downTimeNanos, long eventTimeNanos, int action,
+            int pointerCount, PointerProperties[] pointerProperties, PointerCoords[] pointerCoords,
+            int metaState, int buttonState, float xPrecision, float yPrecision, int deviceId,
+            int edgeFlags, int source, int displayId, int flags,
+            @Classification int classification) {
+        MotionEvent ev = obtain();
+        final boolean success = ev.initialize(deviceId, source, displayId, action, flags, edgeFlags,
+                metaState, buttonState, classification, 0, 0, xPrecision, yPrecision,
+                downTimeNanos, eventTimeNanos, pointerCount, pointerProperties,
+                pointerCoords);
+        if (!success) {
+            ev.recycle();
+            throw new IllegalArgumentException("Could not initialize MotionEvent");
+        }
+        return ev;
+    }
+
     /**
      * Create a new MotionEvent, copying from an existing one.
      */
@@ -2374,7 +2499,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         return true;
     }
 
-    /** @hide */
+    @Hide
     @Override
     @UnsupportedAppUsage
     public MotionEvent copy() {
@@ -2407,8 +2532,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * are also affected by the scale factor.
      *
      * @param scale The scale factor to apply.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public final void scale(float scale) {
         if (scale != 1.0f) {
@@ -2416,7 +2541,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int getId() {
         return nativeGetId(mNativePtr);
@@ -2428,7 +2553,20 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         return nativeGetDeviceId(mNativePtr);
     }
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     * <p>
+     * <b>Note:</b> for events from touchpads, this method will normally only return
+     * {@link InputDevice#SOURCE_MOUSE}. To distinguish touchpad events from mouse events, check the
+     * return value of {@link #getToolType(int)} for pointer 0. If it's {@link #TOOL_TYPE_FINGER},
+     * the event is from a touchpad; if it's {@link #TOOL_TYPE_MOUSE}, the event is from a mouse.
+     * <p>
+     * The exception to this is when the touchpad is
+     * {@linkplain View#requestPointerCapture() captured}, in which case
+     * {@link InputDevice#SOURCE_TOUCHPAD} will be returned as expected.
+     */
+    // TODO(b/403531245): update the last paragraph of the JavaDoc to specify that SOURCE_TOUCHPAD
+    //  will only be used when the touchpad is captured in absolute mode.
     @Override
     public final int getSource() {
         return nativeGetSource(mNativePtr);
@@ -2444,14 +2582,12 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         updateCursorPosition();
     }
 
-    /** @hide */
     @TestApi
     @Override
     public int getDisplayId() {
         return nativeGetDisplayId(mNativePtr);
     }
 
-    /** @hide */
     @TestApi
     @Override
     public void setDisplayId(int displayId) {
@@ -2501,16 +2637,16 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * because they are not actually touch events (the pointer is not down).
      * </p>
      * @return True if this motion event is a touch event.
-     * @hide
      */
+    @Hide
     public final boolean isTouchEvent() {
         return nativeIsTouchEvent(mNativePtr);
     }
 
     /**
      * Returns {@code true} if this motion event is from a stylus pointer.
-     * @hide
      */
+    @Hide
     public boolean isStylusPointer() {
         final int actionIndex = getActionIndex();
         return isFromSource(InputDevice.SOURCE_STYLUS)
@@ -2522,8 +2658,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Returns {@code true} if this motion event is a hover event, identified by it having an action
      * of either {@link #ACTION_HOVER_ENTER}, {@link #ACTION_HOVER_MOVE} or
      * {@link #ACTION_HOVER_EXIT}.
-     * @hide
      */
+    @Hide
     public boolean isHoverEvent() {
         return getActionMasked() == ACTION_HOVER_ENTER
                 || getActionMasked() == ACTION_HOVER_EXIT
@@ -2541,9 +2677,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @see #CLASSIFICATION_TWO_FINGER_SWIPE
      * @see #CLASSIFICATION_PINCH
      * @see #CLASSIFICATION_MULTI_FINGER_SWIPE
-     *
-     * @hide
      */
+    @Hide
     public boolean isSynthesizedTouchpadGesture() {
         int classification = getClassification();
         return isFromSource(InputDevice.SOURCE_MOUSE) && getToolType(0)
@@ -2562,14 +2697,14 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         return nativeGetFlags(mNativePtr);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final boolean isTainted() {
         final int flags = getFlags();
         return (flags & FLAG_TAINTED) != 0;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final void setTainted(boolean tainted) {
         final int flags = getFlags();
@@ -2581,13 +2716,13 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         nativeSetFlags(mNativePtr, canceled ? flags | FLAG_CANCELED : flags & ~FLAG_CANCELED);
     }
 
-    /** @hide */
+    @Hide
     public  boolean isTargetAccessibilityFocus() {
         final int flags = getFlags();
         return (flags & FLAG_TARGET_ACCESSIBILITY_FOCUS) != 0;
     }
 
-    /** @hide */
+    @Hide
     public void setTargetAccessibilityFocus(boolean targetsFocus) {
         final int flags = getFlags();
         nativeSetFlags(mNativePtr, targetsFocus
@@ -2597,8 +2732,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
 
     /**
      * @see #FLAG_IS_ACCESSIBILITY_EVENT
-     * @hide
      */
+    @Hide
     public boolean isInjectedFromAccessibilityService() {
         final int flags = getFlags();
         return (flags & FLAG_IS_ACCESSIBILITY_EVENT) != 0;
@@ -2606,20 +2741,20 @@ public final class MotionEvent extends InputEvent implements Parcelable {
 
     /**
      * @see #FLAG_INJECTED_FROM_ACCESSIBILITY_TOOL
-     * @hide
      */
+    @Hide
     public boolean isInjectedFromAccessibilityTool() {
         final int flags = getFlags();
         return (flags & FLAG_INJECTED_FROM_ACCESSIBILITY_TOOL) != 0;
     }
 
-    /** @hide */
+    @Hide
     public final boolean isHoverExitPending() {
         final int flags = getFlags();
         return (flags & FLAG_HOVER_EXIT_PENDING) != 0;
     }
 
-    /** @hide */
+    @Hide
     public void setHoverExitPending(boolean hoverExitPending) {
         final int flags = getFlags();
         nativeSetFlags(mNativePtr, hoverExitPending
@@ -2636,11 +2771,19 @@ public final class MotionEvent extends InputEvent implements Parcelable {
     }
 
     /**
+     * Retrieve the time (in ns) when the user originally pressed down to start
+     * a stream of position events.
+     */
+    @Hide
+    public long getDownTimeNanos() {
+        return nativeGetDownTimeNanos(mNativePtr);
+    }
+
+    /**
      * Sets the time (in ms) when the user originally pressed down to start
      * a stream of position events.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public final void setDownTime(long downTime) {
         nativeSetDownTimeNanos(mNativePtr, downTime * NS_PER_MS);
@@ -3030,7 +3173,10 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @see #BUTTON_SECONDARY
      * @see #BUTTON_TERTIARY
      * @see #BUTTON_FORWARD
+     * @see #BUTTON_EXTRA
      * @see #BUTTON_BACK
+     * @see #BUTTON_SIDE
+     * @see #BUTTON_TASK
      * @see #BUTTON_STYLUS_PRIMARY
      * @see #BUTTON_STYLUS_SECONDARY
      */
@@ -3042,7 +3188,6 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Sets the bitfield indicating which buttons are pressed.
      *
      * @see #getButtonState()
-     * @hide
      */
     @TestApi
     public final void setButtonState(int buttonState) {
@@ -3077,7 +3222,6 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Sets the action button for the event.
      *
      * @see #getActionButton()
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -3088,6 +3232,23 @@ public final class MotionEvent extends InputEvent implements Parcelable {
     /**
      * Equivalent to {@link #getRawX(int)} for pointer index 0 (regardless of
      * the pointer identifier).
+     *
+     * <p>Warning: Typical apps should almost never use this method. It's designed for system-level
+     * components or multi-window apps/services that must operate within the full coordinate space
+     * of the device display, regardless of window boundaries.
+     *
+     * <p>For typical applications, this method will lead to incorrect and unpredictable behavior
+     * because it does not account for crucial factors, such as:
+     *
+     * <ul>
+     *   <li>Window positioning (e.g. split-screen and freeform desktop modes)
+     *   <li>Accessibility features (e.g. screen magnification)
+     *   <li>And other display-related caveats
+     * </ul>
+     *
+     * <p>Using it will likely break an app's touch and interaction logic. Use {@link #getX()}
+     * instead, which correctly handles these scenarios and provides coordinates relative to the
+     * app's own view.
      *
      * @return The X coordinate of the first pointer index in the coordinate
      *      space of the device display.
@@ -3102,6 +3263,23 @@ public final class MotionEvent extends InputEvent implements Parcelable {
     /**
      * Equivalent to {@link #getRawY(int)} for pointer index 0 (regardless of
      * the pointer identifier).
+     *
+     * <p>Warning: Typical apps should almost never use this method. It's designed for system-level
+     * components or multi-window apps/services that must operate within the full coordinate space
+     * of the device display, regardless of window boundaries.
+     *
+     * <p>For typical applications, this method will lead to incorrect and unpredictable behavior
+     * because it does not account for crucial factors, such as:
+     *
+     * <ul>
+     *   <li>Window positioning (e.g. split-screen and freeform desktop modes)
+     *   <li>Accessibility features (e.g. screen magnification)
+     *   <li>And other display-related caveats
+     * </ul>
+     *
+     * <p>Using it will likely break an app's touch and interaction logic. Use {@link #getY()}
+     * instead, which correctly handles these scenarios and provides coordinates relative to the
+     * app's own view.
      *
      * @return The Y coordinate of the first pointer index in the coordinate
      *      space of the device display.
@@ -3120,6 +3298,23 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * decorations and whether or not the system is in multi-window mode. If the
      * app spans multiple screens in a multiple-screen environment, the
      * coordinate space includes all of the spanned screens.
+     *
+     * <p>Warning: Typical apps should almost never use this method. It's designed for system-level
+     * components or multi-window apps/services that must operate within the full coordinate space
+     * of the device display, regardless of window boundaries.
+     *
+     * <p>For typical applications, this method will lead to incorrect and unpredictable behavior
+     * because it does not account for crucial factors, such as:
+     *
+     * <ul>
+     *   <li>Window positioning (e.g. split-screen and freeform desktop modes)
+     *   <li>Accessibility features (e.g. screen magnification)
+     *   <li>And other display-related caveats
+     * </ul>
+     *
+     * <p>Using it will likely break an app's touch and interaction logic. Use {@link #getX(int)}
+     * instead, which correctly handles these scenarios and provides coordinates relative to the
+     * app's own view.
      *
      * <p>In multi-window mode, the coordinate space extends beyond the bounds
      * of the app window to encompass the entire display area. For example, if
@@ -3161,6 +3356,23 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * decorations and whether or not the system is in multi-window mode. If the
      * app spans multiple screens in a multiple-screen environment, the
      * coordinate space includes all of the spanned screens.
+     *
+     * <p>Warning: Typical apps should almost never use this method. It's designed for system-level
+     * components or multi-window apps/services that must operate within the full coordinate space
+     * of the device display, regardless of window boundaries.
+     *
+     * <p>For typical applications, this method will lead to incorrect and unpredictable behavior
+     * because it does not account for crucial factors, such as:
+     *
+     * <ul>
+     *   <li>Window positioning (e.g. split-screen and freeform desktop modes)
+     *   <li>Accessibility features (e.g. screen magnification)
+     *   <li>And other display-related caveats
+     * </ul>
+     *
+     * <p>Using it will likely break an app's touch and interaction logic. Use {@link #getY(int)}
+     * instead, which correctly handles these scenarios and provides coordinates relative to the
+     * app's own view.
      *
      * <p>In multi-window mode, the coordinate space extends beyond the bounds
      * of the app window to encompass the entire device screen. For example, if
@@ -3223,9 +3435,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Returns the x coordinate of mouse cursor position when this event is
      * reported. This value is only valid if {@link #getSource()} returns
      * {@link InputDevice#SOURCE_MOUSE}.
-     *
-     * @hide
      */
+    @Hide
     public float getXCursorPosition() {
         return nativeGetXCursorPosition(mNativePtr);
     }
@@ -3234,9 +3445,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Returns the y coordinate of mouse cursor position when this event is
      * reported. This value is only valid if {@link #getSource()} returns
      * {@link InputDevice#SOURCE_MOUSE}.
-     *
-     * @hide
      */
+    @Hide
     public float getYCursorPosition() {
         return nativeGetYCursorPosition(mNativePtr);
     }
@@ -3245,9 +3455,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * Sets cursor position to given coordinates. The coordinate in parameters should be after
      * offsetting. In other words, the effect of this function is {@link #getXCursorPosition()} and
      * {@link #getYCursorPosition()} will return the same value passed in the parameters.
-     *
-     * @hide
      */
+    @Hide
     private void setCursorPosition(float x, float y) {
         nativeSetCursorPosition(mNativePtr, x, y);
     }
@@ -3745,8 +3954,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * internal transform.
      *
      * @param matrix The transformation matrix to apply.
-     * @hide
      */
+    @Hide
     public void applyTransform(Matrix matrix) {
         if (matrix == null) {
             throw new IllegalArgumentException("matrix must not be null");
@@ -3809,8 +4018,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @param event The event whose movements samples should be added to this one
      * if possible.
      * @return True if batching was performed or false if batching was not possible.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public final boolean addBatch(MotionEvent event) {
         final int action = nativeGetAction(mNativePtr);
@@ -3866,8 +4075,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
 
     /**
      * Returns true if all points in the motion event are completely within the specified bounds.
-     * @hide
      */
+    @Hide
     public final boolean isWithinBoundsNoHistory(float left, float top,
             float right, float bottom) {
         final int pointerCount = nativeGetPointerCount(mNativePtr);
@@ -3892,8 +4101,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
 
     /**
      * Returns a new motion events whose points have been clamped to the specified bounds.
-     * @hide
      */
+    @Hide
     public final MotionEvent clampNoHistory(float left, float top, float right, float bottom) {
         MotionEvent ev = obtain();
         synchronized (gSharedTempLock) {
@@ -3925,8 +4134,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
 
     /**
      * Gets an integer where each pointer id present in the event is marked as a bit.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public final int getPointerIdBits() {
         int idBits = 0;
@@ -3942,8 +4151,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @param idBits the bitset indicating all of the pointer IDs from this motion event that should
      *               be in the new split event. idBits must be a non-empty subset of the pointer IDs
      *               contained in this event.
-     * @hide
      */
+    @Hide
     // TODO(b/327503168): Pass downTime as a parameter to split.
     @UnsupportedAppUsage
     @NonNull
@@ -4121,6 +4330,14 @@ public final class MotionEvent extends InputEvent implements Parcelable {
     }
 
     /**
+     * Returns whether the specified axis is valid.
+     */
+    @Hide
+    public static boolean isValidAxis(int axis) {
+        return AXIS_SYMBOLIC_NAMES.contains(axis);
+    }
+
+    /**
      * Returns a string that represents the symbolic name of the specified combined
      * button state flags such as "0", "BUTTON_PRIMARY",
      * "BUTTON_PRIMARY|BUTTON_SECONDARY" or an equivalent numeric constant such as "0x10000000"
@@ -4128,8 +4345,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      *
      * @param buttonState The button state.
      * @return The symbolic name of the specified combined button state flags.
-     * @hide
      */
+    @Hide
     public static String buttonStateToString(int buttonState) {
         if (buttonState == 0) {
             return "0";
@@ -4161,8 +4378,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      *
      * @param classification The classification type.
      * @return The symbolic name of this classification.
-     * @hide
      */
+    @Hide
     public static String classificationToString(@Classification int classification) {
         switch (classification) {
             case CLASSIFICATION_NONE:
@@ -4187,8 +4404,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      *
      * @param toolType The tool type.
      * @return The symbolic name of the specified tool type.
-     * @hide
      */
+    @Hide
     public static String toolTypeToString(@ToolType int toolType) {
         String symbolicName = TOOL_TYPE_SYMBOLIC_NAMES.get(toolType);
         return symbolicName != null ? symbolicName : Integer.toString(toolType);
@@ -4203,7 +4420,10 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @see #BUTTON_SECONDARY
      * @see #BUTTON_TERTIARY
      * @see #BUTTON_FORWARD
+     * @see #BUTTON_EXTRA
      * @see #BUTTON_BACK
+     * @see #BUTTON_SIDE
+     * @see #BUTTON_TASK
      * @see #BUTTON_STYLUS_PRIMARY
      * @see #BUTTON_STYLUS_SECONDARY
      */
@@ -4223,9 +4443,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      * @return the rotation value, or -1 if unknown or invalid.
      * @see Surface.Rotation
      * @see #createRotateMatrix(int, int, int)
-     *
-     * @hide
      */
+    @Hide
     public @Surface.Rotation int getSurfaceRotation() {
         return nativeGetSurfaceRotation(mNativePtr);
     }
@@ -4244,8 +4463,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      *
      * @see #transform(Matrix)
      * @see #getSurfaceRotation()
-     * @hide
      */
+    @Hide
     public static Matrix createRotateMatrix(
             @Surface.Rotation int rotation, int rotatedFrameWidth, int rotatedFrameHeight) {
         if (rotation == Surface.ROTATION_0) {
@@ -4283,14 +4502,14 @@ public final class MotionEvent extends InputEvent implements Parcelable {
         }
     };
 
-    /** @hide */
+    @Hide
     public static MotionEvent createFromParcelBody(Parcel in) {
         MotionEvent ev = obtain();
         ev.mNativePtr = nativeReadFromParcel(ev.mNativePtr, in);
         return ev;
     }
 
-    /** @hide */
+    @Hide
     @Override
     public final void cancel() {
         setCanceled(true);
@@ -4307,8 +4526,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      *
      * This is required because a mouse event, such as from a touchpad, may contain multiple
      * pointers that should all be dispatched to the cursor position.
-     * @hide
      */
+    @Hide
     public float getXDispatchLocation(int pointerIndex) {
         if (isFromSource(InputDevice.SOURCE_MOUSE)) {
             final float xCursorPosition = getXCursorPosition();
@@ -4324,8 +4543,8 @@ public final class MotionEvent extends InputEvent implements Parcelable {
      *
      * This is required because a mouse event, such as from a touchpad, may contain multiple
      * pointers that should all be dispatched to the cursor position.
-     * @hide
      */
+    @Hide
     public float getYDispatchLocation(int pointerIndex) {
         if (isFromSource(InputDevice.SOURCE_MOUSE)) {
             final float yCursorPosition = getYCursorPosition();
@@ -4369,7 +4588,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
             copyFrom(other);
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public static PointerCoords[] createArray(int size) {
             PointerCoords[] array = new PointerCoords[size];
@@ -4478,23 +4697,22 @@ public final class MotionEvent extends InputEvent implements Parcelable {
          * The movement of x position of a motion event.
          *
          * @see MotionEvent#AXIS_RELATIVE_X
-         * @hide
          */
+        @Hide
         public float relativeX;
 
         /**
          * The movement of y position of a motion event.
          *
          * @see MotionEvent#AXIS_RELATIVE_Y
-         * @hide
          */
+        @Hide
         public float relativeY;
 
         /**
          * Whether these coordinate data were generated by resampling.
-         *
-         * @hide
          */
+        @Hide
         public boolean isResampled;
 
         /**
@@ -4723,7 +4941,7 @@ public final class MotionEvent extends InputEvent implements Parcelable {
             copyFrom(other);
         }
 
-        /** @hide */
+        @Hide
         @UnsupportedAppUsage
         public static PointerProperties[] createArray(int size) {
             PointerProperties[] array = new PointerProperties[size];

@@ -1,12 +1,15 @@
+# Bug component: 34867
 set noparent
 
-roosa@google.com
-tarandeep@google.com
-fstern@google.com
-cosminbaies@google.com
+# Primary team
+chominskib@google.com
+hirokisato@google.com
+mjel@google.com
+muratori@google.com
+wzwonarz@google.com
 
-# Automotive
+# Android Auto
 kanant@google.com
+lefflerm@google.com
 
-ogunwale@google.com #{LAST_RESORT_SUGGESTION}
-jjaggi@google.com #{LAST_RESORT_SUGGESTION}
+carstentang@google.com #{LAST_RESORT_SUGGESTION}

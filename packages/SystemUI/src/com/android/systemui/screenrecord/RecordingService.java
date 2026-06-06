@@ -38,7 +38,6 @@ import android.os.Process;
 import android.os.RemoteException;
 import android.os.SystemClock;
 import android.os.UserHandle;
-import android.provider.Settings;
 import android.util.Log;
 import android.view.Display;
 import android.widget.Toast;
@@ -52,6 +51,7 @@ import com.android.systemui.recordissue.ScreenRecordingStartTimeStore;
 import com.android.systemui.res.R;
 import com.android.systemui.screenrecord.ScreenMediaRecorder.SavedRecording;
 import com.android.systemui.screenrecord.ScreenMediaRecorder.ScreenMediaRecorderListener;
+import com.android.systemui.screenrecord.data.repository.ScreenRecordingPreferenceRepository;
 import com.android.systemui.settings.UserContextProvider;
 import com.android.systemui.statusbar.phone.KeyguardDismissUtil;
 
@@ -80,6 +80,7 @@ public class RecordingService extends Service implements ScreenMediaRecorderList
     protected static final String EXTRA_PATH = "extra_path";
     private static final String EXTRA_AUDIO_SOURCE = "extra_useAudio";
     private static final String EXTRA_SHOW_TAPS = "extra_showTaps";
+    private static final String EXTRA_SHOW_SECONDS = "extra_showSeconds";
     private static final String EXTRA_CAPTURE_TARGET = "extra_captureTarget";
     private static final String EXTRA_DISPLAY_ID = "extra_displayId";
     private static final String EXTRA_STOP_REASON = "extra_stopReason";
@@ -98,8 +99,6 @@ public class RecordingService extends Service implements ScreenMediaRecorderList
     protected final KeyguardDismissUtil mKeyguardDismissUtil;
     private final Handler mMainHandler;
     private ScreenRecordingAudioSource mAudioSource = ScreenRecordingAudioSource.NONE;
-    private boolean mShowTaps;
-    private boolean mOriginalShowTaps;
     private ScreenMediaRecorder mRecorder;
     private final ScreenRecordingStartTimeStore mScreenRecordingStartTimeStore;
     private final Executor mLongExecutor;
@@ -107,7 +106,10 @@ public class RecordingService extends Service implements ScreenMediaRecorderList
     protected final NotificationManager mNotificationManager;
     protected final UserContextProvider mUserContextTracker;
     protected int mNotificationId = NOTIF_BASE_ID;
-    private RecordingServiceStrings mStrings;
+    private RecordingServiceStringsLegacy mStrings;
+
+    private final ScreenRecordingPreferenceRepository mRecordingPreferenceRepository =
+            new ScreenRecordingPreferenceRepository(this);
 
     @Inject
     public RecordingService(ScreenRecordUxController controller, @LongRunning Executor executor,
@@ -197,17 +199,16 @@ public class RecordingService extends Service implements ScreenMediaRecorderList
                 mAudioSource = ScreenRecordingAudioSource
                         .values()[intent.getIntExtra(EXTRA_AUDIO_SOURCE, 0)];
                 Log.d(getTag(), "recording with audio source " + mAudioSource);
-                mShowTaps = intent.getBooleanExtra(EXTRA_SHOW_TAPS, false);
                 MediaProjectionCaptureTarget captureTarget =
                         intent.getParcelableExtra(EXTRA_CAPTURE_TARGET,
                                 MediaProjectionCaptureTarget.class);
 
-                mOriginalShowTaps = Settings.System.getInt(
-                        getApplicationContext().getContentResolver(),
-                        Settings.System.SHOW_TOUCHES, 0) != 0;
                 int displayId = intent.getIntExtra(EXTRA_DISPLAY_ID, Display.DEFAULT_DISPLAY);
 
-                setTapsVisible(mShowTaps);
+                mRecordingPreferenceRepository.setShouldShowTaps(
+                        intent.getBooleanExtra(EXTRA_SHOW_TAPS, false));
+                mRecordingPreferenceRepository.setShouldShowSeconds(
+                        intent.getBooleanExtra(EXTRA_SHOW_SECONDS, false));
 
                 mRecorder = new ScreenMediaRecorder(
                         mUserContextTracker.getUserContext(),
@@ -498,7 +499,7 @@ public class RecordingService extends Service implements ScreenMediaRecorderList
         }
         UserHandle currentUser = new UserHandle(userId);
         Log.d(getTag(), "notifying for user " + userId);
-        setTapsVisible(mOriginalShowTaps);
+        mRecordingPreferenceRepository.maybeRestoreSetting();
         try {
             if (getRecorder() != null) {
                 getRecorder().end(stopReason);
@@ -558,11 +559,6 @@ public class RecordingService extends Service implements ScreenMediaRecorderList
                 createSaveNotification(savedRecording), currentUser);
     }
 
-    private void setTapsVisible(boolean turnOn) {
-        int value = turnOn ? 1 : 0;
-        Settings.System.putInt(getContentResolver(), Settings.System.SHOW_TOUCHES, value);
-    }
-
     protected String getTag() {
         return TAG;
     }
@@ -571,15 +567,15 @@ public class RecordingService extends Service implements ScreenMediaRecorderList
         return CHANNEL_ID;
     }
 
-    private RecordingServiceStrings strings() {
+    private RecordingServiceStringsLegacy strings() {
         if (mStrings == null) {
             mStrings = provideRecordingServiceStrings();
         }
         return mStrings;
     }
 
-    protected RecordingServiceStrings provideRecordingServiceStrings() {
-        return new RecordingServiceStrings(getResources());
+    protected RecordingServiceStringsLegacy provideRecordingServiceStrings() {
+        return new RecordingServiceStringsLegacy(getResources());
     }
 
     /**

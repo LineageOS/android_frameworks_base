@@ -17,6 +17,7 @@
 package android.media.tv.tuner.dvr;
 
 import android.annotation.BytesLong;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
@@ -39,14 +40,12 @@ import java.util.concurrent.Executor;
  * Digital Video Record (DVR) class which provides playback control on Demux's input buffer.
  *
  * <p>It's used to play recorded programs.
- *
- * @hide
  */
 @SystemApi
 public class DvrPlayback implements AutoCloseable {
 
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "PLAYBACK_STATUS_",
             value = {PLAYBACK_STATUS_EMPTY, PLAYBACK_STATUS_ALMOST_EMPTY,
@@ -108,7 +107,7 @@ public class DvrPlayback implements AutoCloseable {
         sInstantId++;
     }
 
-    /** @hide */
+    @Hide
     public void setListener(
             @NonNull Executor executor, @NonNull OnPlaybackStatusChangedListener listener) {
         synchronized (mListenerLock) {
@@ -261,6 +260,11 @@ public class DvrPlayback implements AutoCloseable {
      */
     @Override
     public void close() {
+        synchronized (mListenerLock) {
+            mExecutor = null;
+            mListener = null;
+        }
+
         int res = nativeClose();
         if (res != Tuner.RESULT_SUCCESS) {
             TunerUtils.throwExceptionForResult(res, "failed to close DVR playback");

@@ -23,8 +23,6 @@ import android.media.tv.tuner.Lnb.EventType;
 
 /**
  * Callback interface for receiving information from LNBs.
- *
- * @hide
  */
 @SystemApi
 public interface LnbCallback {

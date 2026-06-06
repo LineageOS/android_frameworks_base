@@ -17,17 +17,39 @@
 package com.android.systemui.screencapture.common.domain.interactor
 
 import android.graphics.Bitmap
-import com.android.systemui.screencapture.common.ScreenCaptureScope
+import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.screencapture.common.ScreenCaptureUiScope
 import com.android.systemui.screencapture.common.data.repository.ScreenCaptureThumbnailRepository
+import com.android.systemui.screencapture.common.domain.model.ScreenCaptureDisplay
 import com.android.systemui.screencapture.common.domain.model.ScreenCaptureRecentTask
+import com.android.systemui.screenshot.ImageCapture
 import javax.inject.Inject
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.withContext
 
 /** Interactor for fetching recent task thumbnails. */
-@ScreenCaptureScope
+@ScreenCaptureUiScope
 class ScreenCaptureThumbnailInteractor
 @Inject
-constructor(private val repository: ScreenCaptureThumbnailRepository) {
+constructor(
+    @Background private val bgContext: CoroutineContext,
+    private val repository: ScreenCaptureThumbnailRepository,
+    private val imageCapture: ImageCapture,
+) {
     /** Capture thumbnail for the given [task]. */
     suspend fun loadThumbnail(task: ScreenCaptureRecentTask): Result<Bitmap> =
         repository.loadThumbnail(task.taskId)
+
+    /** Capture thumbnail for the given [display]. */
+    suspend fun loadThumbnail(display: ScreenCaptureDisplay): Result<Bitmap> =
+        withContext(bgContext) {
+            imageCapture.captureDisplay(displayId = display.displayId, crop = null)?.let {
+                Result.success(it)
+            }
+                ?: Result.failure(
+                    IllegalStateException(
+                        "Couldn't capture thumbnail for display ${display.displayId}"
+                    )
+                )
+        }
 }

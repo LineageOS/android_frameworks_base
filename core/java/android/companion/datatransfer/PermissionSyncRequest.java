@@ -16,23 +16,23 @@
 
 package android.companion.datatransfer;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.os.Parcel;
 import android.os.Parcelable;
 
 /**
  * The permission sync request class.
- *
- * @hide
  */
+@Hide
 public class PermissionSyncRequest extends SystemDataTransferRequest implements Parcelable {
 
-    /** @hide */
+    @Hide
     public PermissionSyncRequest(int associationId) {
         super(associationId, DATA_TYPE_PERMISSION_SYNC);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public String toString() {
         return "SystemDataTransferRequest("
@@ -42,12 +42,12 @@ public class PermissionSyncRequest extends SystemDataTransferRequest implements 
                 + ")";
     }
 
-    /** @hide */
+    @Hide
     PermissionSyncRequest(Parcel in) {
         super(in);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public PermissionSyncRequest copyWithNewId(int associationId) {
         PermissionSyncRequest newRequest = new PermissionSyncRequest(associationId);
@@ -56,7 +56,7 @@ public class PermissionSyncRequest extends SystemDataTransferRequest implements 
         return newRequest;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static final Creator<PermissionSyncRequest> CREATOR =
             new Creator<PermissionSyncRequest>() {

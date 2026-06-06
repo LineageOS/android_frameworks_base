@@ -17,14 +17,6 @@ flag {
 }
 
 flag {
-   name: "handle_abandoned_jobs"
-   namespace: "backstage_power"
-   description: "Detect, report and take action on jobs that maybe abandoned by the app without calling jobFinished."
-   bug: "372529068"
-   is_exported: true
-}
-
-flag {
     name: "ignore_important_while_foreground"
     namespace: "backstage_power"
     description: "Ignore the important_while_foreground flag and change the related APIs to be not effective"
@@ -48,22 +40,44 @@ flag {
     bug: "372031023"
 }
 
+flag {
+    name: "get_pending_job_reason_stats_api"
+    is_exported: true
+    namespace: "backstage_power"
+    description: "Introduce a new getPendingJobReasonStats() API which returns a holistic view of which constraints contributed the most to why a job remained pending."
+    bug: "448485520"
+}
 
 flag {
-    name: "add_type_info_to_wakelock_tag"
+    name: "enhanced_pending_and_stop_reasons_api"
+    is_exported: true
     namespace: "backstage_power"
-    description: "Append the job type info to wakelock tag"
-    bug: "381880530"
+    description: "Introduce new enhanced job pending and stop reasons to improve readability and debuggability"
+    bug: "430347691"
+}
+
+flag {
+    name: "non_blocking_abandoned_jobs"
+    namespace: "backstage_power"
+    description: "Use non-blocking binder calls to handle abandoned jobs to prevent FinalizerDaemon timeouts."
+    bug: "489499813"
     metadata {
         purpose: PURPOSE_BUGFIX
     }
 }
 
+# Removed exported flags below this line.
+# ###############################
+# These are exported flags that:
+# - Have reached nextfood.
+# - Their references in code have been removed.
+# - Their declarations cannot be removed due to them being exported.
+# See go/exported-flag-deletion-checker.
+
 flag {
-    name: "job_category_apis"
+    name: "handle_abandoned_jobs"
     namespace: "backstage_power"
-    description: "Introduce new APIs to allow apps to specify job category"
-    bug: "415081367"
+    description: "Detect, report and take action on jobs that maybe abandoned by the app without calling jobFinished."
+    bug: "372529068"
     is_exported: true
-    is_fixed_read_only: true
 }

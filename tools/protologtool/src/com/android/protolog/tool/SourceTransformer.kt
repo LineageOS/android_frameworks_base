@@ -16,248 +16,366 @@
 
 package com.android.protolog.tool
 
+import com.android.internal.protolog.common.InvalidFormatStringException
 import com.android.internal.protolog.common.LogDataType
 import com.android.internal.protolog.common.LogLevel
-import com.github.javaparser.StaticJavaParser
-import com.github.javaparser.ast.CompilationUnit
-import com.github.javaparser.ast.NodeList
-import com.github.javaparser.ast.body.VariableDeclarator
-import com.github.javaparser.ast.expr.ArrayAccessExpr
-import com.github.javaparser.ast.expr.CastExpr
-import com.github.javaparser.ast.expr.Expression
-import com.github.javaparser.ast.expr.FieldAccessExpr
-import com.github.javaparser.ast.expr.IntegerLiteralExpr
-import com.github.javaparser.ast.expr.LongLiteralExpr
-import com.github.javaparser.ast.expr.MethodCallExpr
-import com.github.javaparser.ast.expr.NameExpr
-import com.github.javaparser.ast.expr.NullLiteralExpr
-import com.github.javaparser.ast.expr.SimpleName
-import com.github.javaparser.ast.expr.TypeExpr
-import com.github.javaparser.ast.expr.VariableDeclarationExpr
-import com.github.javaparser.ast.stmt.BlockStmt
-import com.github.javaparser.ast.stmt.ExpressionStmt
-import com.github.javaparser.ast.stmt.IfStmt
-import com.github.javaparser.ast.stmt.Statement
-import com.github.javaparser.ast.type.ArrayType
-import com.github.javaparser.ast.type.ClassOrInterfaceType
-import com.github.javaparser.ast.type.PrimitiveType
-import com.github.javaparser.ast.type.Type
-import com.github.javaparser.printer.PrettyPrinter
-import com.github.javaparser.printer.configuration.PrettyPrinterConfiguration
+import com.android.protolog.tool.CodeUtils.getSanitizedFileName
+import com.intellij.psi.PsiDocumentManager
+import com.intellij.psi.PsiElement
+import com.intellij.psi.PsiImportStatement
+import com.intellij.psi.PsiImportStaticStatement
+import com.intellij.psi.PsiJavaFile
+import com.intellij.psi.PsiMethodCallExpression
+import com.intellij.psi.PsiRecursiveElementVisitor
+import kotlin.math.max
+import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtFile
 
 class SourceTransformer(
-    protoLogImplClassName: String,
-    private val protoLogCallProcessor: ProtoLogCallProcessor
+    private val generatedProtoLogImplClass: String,
+    private val injector: ProtoLogTool.Injector,
 ) {
-    private val inlinePrinter: PrettyPrinter
-    private val objectType = StaticJavaParser.parseClassOrInterfaceType("Object")
 
-    init {
-        val config = PrettyPrinterConfiguration()
-        config.endOfLineCharacter = " "
-        config.indentSize = 0
-        config.tabWidth = 1
-        inlinePrinter = PrettyPrinter(config)
-    }
+    data class Edit(val startOffset: Int, val endOffset: Int, val replacement: String)
 
-    fun processClass(
-        code: String,
-        path: String,
-        packagePath: String,
-        compilationUnit: CompilationUnit =
-            StaticJavaParser.parse(code)
-    ): Pair<String, Collection<CodeProcessingException>> {
-        this.path = path
-        this.packagePath = packagePath
-        processedCode = code.split('\n').toMutableList()
-        offsets = IntArray(processedCode.size)
-        val processingErrors = protoLogCallProcessor.process(compilationUnit, protoLogCallVisitor, otherCallVisitor, path)
-        return Pair(processedCode.joinToString("\n"), processingErrors)
-    }
+    fun processFile(
+        psiFile: PsiElement,
+        fileContent: String,
+        filePath: String,
+    ): Pair<String, List<ProtoLogTool.LogCall>> {
 
-    private val protoLogImplClassNode =
-            StaticJavaParser.parseExpression<FieldAccessExpr>(protoLogImplClassName)
-    private val protoLogImplCacheClassNode =
-        StaticJavaParser.parseExpression<FieldAccessExpr>("$protoLogImplClassName.Cache")
-    private var processedCode: MutableList<String> = mutableListOf()
-    private var offsets: IntArray = IntArray(0)
-    /** The path of the file being processed, relative to $ANDROID_BUILD_TOP */
-    private var path: String = ""
-    /** The path of the file being processed, relative to the root package */
-    private var packagePath: String = ""
+        val edits = mutableListOf<Edit>()
+        val logCalls = mutableListOf<ProtoLogTool.LogCall>()
 
-    private val protoLogCallVisitor = object : ProtoLogCallVisitor {
-        override fun processCall(
-            call: MethodCallExpr,
-            messageString: String,
-            level: LogLevel,
-            group: LogGroup,
-            lineNumber: Int,
-        ) {
-            validateCall(call)
-            val processedCallStatement =
-                createProcessedCallStatement(call, group, level, messageString)
-            val parentStmt = call.parentNode.get() as ExpressionStmt
-            injectProcessedCallStatementInCode(processedCallStatement, parentStmt)
-        }
-    }
+        val lineStarts = computeLineStarts(fileContent)
+        val processedNodes = mutableSetOf<PsiElement>()
 
-    private fun validateCall(call: MethodCallExpr) {
-        // Input format: ProtoLog.e(GROUP, "msg %d", arg)
-        if (!call.parentNode.isPresent) {
-            // Should never happen
-            throw RuntimeException("Unable to process log call $call " +
-                    "- no parent node in AST")
-        }
-        if (call.parentNode.get() !is ExpressionStmt) {
-            // Should never happen
-            throw RuntimeException("Unable to process log call $call " +
-                    "- parent node in AST is not an ExpressionStmt")
-        }
-        val parentStmt = call.parentNode.get() as ExpressionStmt
-        if (!parentStmt.parentNode.isPresent) {
-            // Should never happen
-            throw RuntimeException("Unable to process log call $call " +
-                    "- no grandparent node in AST")
-        }
-    }
+        val importState = getImportState(psiFile)
 
-    private fun createProcessedCallStatement(
-        call: MethodCallExpr,
-        group: LogGroup,
-        level: LogLevel,
-        messageString: String
-    ): Statement {
-        val hash = CodeUtils.hash(packagePath, messageString, level, group)
+        val isKotlin = filePath.endsWith(".kt")
+        val sanitizedName = getSanitizedFileName(filePath)
+        val typeCheckerPrefix = "ProtoLogTypeChecker_$sanitizedName"
+        val callParser = if (isKotlin) KotlinProtoLogCallParser() else JavaProtoLogCallParser()
+        val stringResolver =
+            if (isKotlin) KotlinStaticStringResolver() else JavaStaticStringResolver()
+        val callBuilder =
+            if (isKotlin) KotlinCompiledProtoLogCallBuilder(typeCheckerPrefix)
+            else JavaCompiledProtoLogCallBuilder()
 
-        val newCall = call.clone()
-        // Remove message string.
-        // Out: ProtoLog.e(GROUP, args)
-        newCall.arguments.removeAt(1)
-        // Insert message string hash as a second argument.
-        // Out: ProtoLog.e(GROUP, 1234, args)
-        newCall.arguments.add(1, LongLiteralExpr("" + hash + "L"))
-        val argTypes = LogDataType.parseFormatString(messageString)
-        val typeMask = LogDataType.logDataTypesToBitMask(argTypes)
-        // Insert bitmap representing which Number parameters are to be considered as
-        // floating point numbers.
-        // Out: ProtoLog.e(GROUP, 1234, 0, args)
-        newCall.arguments.add(2, IntegerLiteralExpr(typeMask))
-        // Replace call to a stub method with an actual implementation.
-        // Out: ProtoLogImpl.e(GROUP, 1234, 0, args)
-        newCall.setScope(protoLogImplClassNode)
-        if (argTypes.size != call.arguments.size - 2) {
-            throw InvalidProtoLogCallException(
-                "Number of arguments (${argTypes.size} does not match format" +
-                        " string in: $call", ParsingContext(path, call))
-        }
-        val argsOffset = 3
-        val blockStmt = BlockStmt()
-        if (argTypes.isNotEmpty()) {
-            // Assign every argument to a variable to check its type in compile time
-            // (this is assignment is optimized-out by dex tool, there is no runtime impact)/
-            // Out: long protoLogParam0 = arg
-            argTypes.forEachIndexed { idx, type ->
-                val varName = "protoLogParam$idx"
-                val declaration = VariableDeclarator(getASTTypeForDataType(type), varName,
-                    getConversionForType(type)(newCall.arguments[idx + argsOffset].clone()))
-                blockStmt.addStatement(ExpressionStmt(VariableDeclarationExpr(declaration)))
-                newCall.setArgument(idx + argsOffset, NameExpr(SimpleName(varName)))
+        psiFile.accept(
+            object : PsiRecursiveElementVisitor() {
+                override fun visitElement(element: PsiElement) {
+                    super.visitElement(element)
+
+                    if (element is PsiMethodCallExpression || element is KtCallExpression) {
+                        val parsedCall = callParser.parseLogCall(element, importState)
+                        if (parsedCall != null && processedNodes.add(element)) {
+                            val methodName =
+                                when (element) {
+                                    is PsiMethodCallExpression ->
+                                        element.methodExpression.referenceName
+                                    is KtCallExpression -> element.calleeExpression?.text
+                                    else -> null
+                                } ?: return
+
+                            val result =
+                                try {
+                                    handleLogCall(
+                                        parsedCall = parsedCall,
+                                        methodName = methodName,
+                                        fileContent = fileContent,
+                                        filePath = filePath,
+                                        lineStarts = lineStarts,
+                                        stringResolver = stringResolver,
+                                        callBuilder = callBuilder,
+                                        psiFile = psiFile,
+                                    )
+                                } catch (e: InvalidProtoLogCallException) {
+                                    injector.reportProcessingError(e)
+                                    null
+                                }
+                            if (result != null) {
+                                edits.add(result.first)
+                                result.second?.let { logCalls.add(it) }
+                            }
+                        }
+                    }
+                }
             }
-        } else {
-            // Assign (Object[])null as the vararg parameter to prevent allocating an empty
-            // object array.
-            val nullArray = CastExpr(ArrayType(objectType), NullLiteralExpr())
-            newCall.addArgument(nullArray)
+        )
+
+        val typeCheckerCode = callBuilder.buildHelperCode()
+
+        if (edits.isEmpty()) {
+            return Pair(fileContent, logCalls)
         }
-        blockStmt.addStatement(ExpressionStmt(newCall))
 
-        val isLogEnabled = ArrayAccessExpr()
-            .setName(NameExpr("$protoLogImplCacheClassNode.${group.name}_enabled"))
-            .setIndex(IntegerLiteralExpr(level.ordinal))
-
-        return IfStmt(isLogEnabled, blockStmt, null)
+        val editedContent = applyEdits(fileContent, edits)
+        val finalContent =
+            if (typeCheckerCode.isNotEmpty()) {
+                editedContent + "\n" + typeCheckerCode
+            } else {
+                editedContent
+            }
+        return Pair(finalContent, logCalls)
     }
 
-    private fun injectProcessedCallStatementInCode(
-        processedCallStatement: Statement,
-        parentStmt: ExpressionStmt
+    private fun getImportState(psiFile: PsiElement): ProtoLogImportState {
+        val state = ProtoLogImportState()
+
+        if (psiFile is PsiJavaFile) {
+            psiFile.importList?.allImportStatements?.forEach { stmt ->
+                if (stmt is PsiImportStatement) {
+                    if (
+                        stmt.qualifiedName == "com.android.internal.protolog.ProtoLog" ||
+                            (stmt.isOnDemand &&
+                                stmt.qualifiedName == "com.android.internal.protolog")
+                    ) {
+                        state.hasProtoLogImport = true
+                    }
+                } else if (stmt is PsiImportStaticStatement) {
+                    val qName = stmt.importReference?.qualifiedName ?: ""
+                    if (
+                        qName == "com.android.internal.protolog.ProtoLog" ||
+                            qName.startsWith("com.android.internal.protolog.ProtoLog.")
+                    ) {
+                        if (stmt.isOnDemand) {
+                            state.staticallyImportedMethods.addAll(
+                                ProtoLogCallParser.TARGET_METHODS
+                            )
+                        } else {
+                            stmt.referenceName?.let { state.staticallyImportedMethods.add(it) }
+                        }
+                    }
+                }
+            }
+        } else if (psiFile is KtFile) {
+            psiFile.importDirectives.forEach { directive ->
+                val fqName =
+                    directive.importedFqName?.asString()?.replace(".Companion", "")
+                        ?: return@forEach
+
+                if (
+                    fqName == "com.android.internal.protolog.ProtoLog" ||
+                        (directive.isAllUnder && fqName == "com.android.internal.protolog")
+                ) {
+                    state.hasProtoLogImport = true
+                    val aliasName = directive.importedName?.asString()
+                    if (aliasName != null && aliasName != "ProtoLog") {
+                        state.kotlinClassAlias = aliasName
+                    }
+                    if (
+                        directive.isAllUnder && fqName == "com.android.internal.protolog.ProtoLog"
+                    ) {
+                        state.staticallyImportedMethods.addAll(ProtoLogCallParser.TARGET_METHODS)
+                    }
+                } else if (fqName.startsWith("com.android.internal.protolog.ProtoLog.")) {
+                    if (directive.isAllUnder) {
+                        state.staticallyImportedMethods.addAll(ProtoLogCallParser.TARGET_METHODS)
+                    } else {
+                        directive.importedName?.asString()?.let {
+                            state.staticallyImportedMethods.add(it)
+                        }
+                    }
+                }
+            }
+        }
+        return state
+    }
+
+    private fun parseArgTypes(formatString: String, parsingContext: ParsingContext): List<Int>? {
+        return try {
+            LogDataType.parseFormatString(formatString)
+        } catch (e: InvalidFormatStringException) {
+            injector.reportProcessingError(
+                CodeProcessingException(e.message ?: "Invalid format string", parsingContext, e)
+            )
+            null
+        }
+    }
+
+    private fun validateArgsCount(
+        expectedSize: Int,
+        actualSize: Int,
+        callText: String,
+        parsingContext: ParsingContext,
     ) {
-        // Inline the new statement.
-        val printedBlockStmt = inlinePrinter.print(processedCallStatement)
-        // Append blank lines to preserve line numbering in file (to allow debugging)
-        val parentRange = parentStmt.range.get()
-        val newLines = parentRange.end.line - parentRange.begin.line
-        val newStmt = printedBlockStmt.substringBeforeLast('}') + ("\n".repeat(newLines)) + '}'
-        // pre-workaround code, see explanation below
-
-        /** Workaround for a bug in JavaParser (AST tree invalid after replacing a node when using
-         * LexicalPreservingPrinter (https://github.com/javaparser/javaparser/issues/2290).
-         * Replace the code below with the one commended-out above one the issue is resolved. */
-        if (!parentStmt.range.isPresent) {
-            // Should never happen
-            throw RuntimeException("Unable to process log call in $parentStmt " +
-                    "- unable to replace the call.")
-        }
-        val range = parentStmt.range.get()
-        val begin = range.begin.line - 1
-        val oldLines = processedCode.subList(begin, range.end.line)
-        val oldCode = oldLines.joinToString("\n")
-        val newCode = oldCode.replaceRange(
-            offsets[begin] + range.begin.column - 1,
-            oldCode.length - oldLines.lastOrNull()!!.length +
-                    range.end.column + offsets[range.end.line - 1], newStmt)
-        newCode.split("\n").forEachIndexed { idx, line ->
-            offsets[begin + idx] += line.length - processedCode[begin + idx].length
-            processedCode[begin + idx] = line
+        if (expectedSize != actualSize) {
+            throw InvalidProtoLogCallException(
+                "Number of arguments ($actualSize) does not match format specifiers " +
+                    "($expectedSize) in: $callText",
+                parsingContext,
+            )
         }
     }
 
-    private val otherCallVisitor = object : MethodCallVisitor {
-        override fun processCall(call: MethodCallExpr) {
-            val newCall = call.clone()
-            newCall.setScope(protoLogImplClassNode)
+    private fun buildCompiledCall(
+        level: LogLevel,
+        groupSource: String,
+        messageHash: Long,
+        paramMask: Long,
+        argTypes: List<Int>,
+        varArgs: List<PsiElement>,
+    ): CompiledCall {
+        return CompiledCall(
+            implClass = generatedProtoLogImplClass,
+            level = level,
+            groupExpression = groupSource,
+            messageHash = messageHash,
+            paramMask = paramMask,
+            args =
+                argTypes.mapIndexed { idx, typeInt ->
+                    val typeEnum =
+                        when (typeInt) {
+                            LogDataType.STRING -> LogArgumentType.STRING
+                            LogDataType.LONG -> LogArgumentType.LONG
+                            LogDataType.DOUBLE -> LogArgumentType.DOUBLE
+                            LogDataType.BOOLEAN -> LogArgumentType.BOOLEAN
+                            else -> throw IllegalStateException("Unknown type: $typeInt")
+                        }
+                    Argument(typeEnum, varArgs[idx].text)
+                },
+        )
+    }
 
-            val range = call.range.get()
-            val begin = range.begin.line - 1
-            val oldLines = processedCode.subList(begin, range.end.line)
-            val oldCode = oldLines.joinToString("\n")
-            val newCode = oldCode.replaceRange(
-                offsets[begin] + range.begin.column - 1,
-                oldCode.length - oldLines.lastOrNull()!!.length +
-                        range.end.column + offsets[range.end.line - 1], newCall.toString())
-            newCode.split("\n").forEachIndexed { idx, line ->
-                offsets[begin + idx] += line.length - processedCode[begin + idx].length
-                processedCode[begin + idx] = line
+    private fun buildEdit(
+        targetElement: PsiElement,
+        replacementString: String,
+        fileContent: String,
+    ): Edit {
+        val textRange = targetElement.textRange
+        val originalText = fileContent.substring(textRange.startOffset, textRange.endOffset)
+        val originalLinesCount = originalText.count { it == '\n' } + 1
+        val padding = "\n".repeat(max(0, originalLinesCount - 1))
+        return Edit(textRange.startOffset, textRange.endOffset, replacementString + padding)
+    }
+
+    private fun handleLogCall(
+        parsedCall: ParsedProtoLogCall,
+        methodName: String,
+        fileContent: String,
+        filePath: String,
+        lineStarts: IntArray,
+        stringResolver: StaticStringResolver,
+        callBuilder: CompiledProtoLogCallBuilder,
+        psiFile: PsiElement,
+    ): Pair<Edit, ProtoLogTool.LogCall?>? {
+        val documentManager = PsiDocumentManager.getInstance(psiFile.project)
+        val document = documentManager.getDocument(psiFile.containingFile)
+        val lineNum =
+            if (document != null) {
+                document.getLineNumber(parsedCall.callElement.textOffset) + 1
+            } else {
+                getLineNumber(parsedCall.callElement.textOffset, lineStarts)
             }
+
+        val lineStart = document?.getLineStartOffset(lineNum - 1) ?: lineStarts[lineNum - 1]
+        val lineEnd =
+            document?.getLineEndOffset(lineNum - 1)
+                ?: if (lineNum < lineStarts.size) {
+                    lineStarts[lineNum] - 1
+                } else {
+                    fileContent.length
+                }
+        val lineText = fileContent.substring(lineStart, lineEnd)
+
+        val prevLineText =
+            if (lineNum > 1) {
+                val prevLineStart =
+                    document?.getLineStartOffset(lineNum - 2) ?: lineStarts[lineNum - 2]
+                val prevLineEnd =
+                    document?.getLineEndOffset(lineNum - 2) ?: (lineStarts[lineNum - 1] - 1)
+                fileContent.substring(prevLineStart, prevLineEnd)
+            } else ""
+
+        if (shouldSkipTransform(lineText, prevLineText)) {
+            return null
+        }
+
+        val args = parsedCall.arguments
+        val callElement = parsedCall.callElement
+        val parsingContext = ParsingContext(filePath, lineNum)
+
+        if (!parsedCall.isValid) {
+            throw InvalidProtoLogCallException(
+                parsedCall.errorMessage ?: "Invalid ProtoLog call",
+                parsingContext,
+            )
+        }
+
+        if (args.size < 2) {
+            throw InvalidProtoLogCallException(
+                "ProtoLog call must have at least 2 arguments",
+                parsingContext,
+            )
+        }
+
+        val level = getLogLevel(methodName)
+        val groupSource = args[0].text
+        val groupName = CodeUtils.resolveGroupName(groupSource)
+        val formatString = stringResolver.resolveValue(args[1], parsingContext)
+
+        val logCall = ProtoLogTool.LogCall(formatString, level, groupName, filePath, lineNum)
+
+        val argTypes = parseArgTypes(formatString, parsingContext) ?: return null
+
+        val varArgs = args.drop(2)
+        validateArgsCount(argTypes.size, varArgs.size, callElement.text, parsingContext)
+
+        val messageHash = logCall.hash
+        val paramMask = LogDataType.logDataTypesToBitMask(argTypes)
+
+        val callData =
+            buildCompiledCall(level, groupSource, messageHash, paramMask, argTypes, varArgs)
+        val replacementString = callBuilder.buildReplacement(callData)
+
+        val edit = buildEdit(parsedCall.targetElement, replacementString, fileContent)
+
+        return Pair(edit, logCall)
+    }
+
+    private fun getLogLevel(methodName: String): LogLevel {
+        return when (methodName) {
+            "v" -> LogLevel.VERBOSE
+            "d" -> LogLevel.DEBUG
+            "i" -> LogLevel.INFO
+            "w" -> LogLevel.WARN
+            "e" -> LogLevel.ERROR
+            "wtf" -> LogLevel.WTF
+            else -> throw IllegalStateException("Unknown log level method: $methodName")
         }
     }
 
-    companion object {
-        private val stringType: ClassOrInterfaceType =
-            StaticJavaParser.parseClassOrInterfaceType("String")
+    private fun shouldSkipTransform(lineText: String, prevLineText: String): Boolean {
+        return lineText.contains("// protolog:skip-transform") ||
+            lineText.contains("//protolog:skip-transform") ||
+            prevLineText.contains("// protolog:skip-transform") ||
+            prevLineText.contains("//protolog:skip-transform")
+    }
 
-        fun getASTTypeForDataType(type: Int): Type {
-            return when (type) {
-                LogDataType.STRING -> stringType.clone()
-                LogDataType.LONG -> PrimitiveType.longType()
-                LogDataType.DOUBLE -> PrimitiveType.doubleType()
-                LogDataType.BOOLEAN -> PrimitiveType.booleanType()
-                else -> {
-                    // Should never happen.
-                    throw RuntimeException("Invalid LogDataType")
-                }
-            }
+    private fun applyEdits(fileContent: String, edits: List<Edit>): String {
+        val sortedEdits = edits.sortedByDescending { it.startOffset }
+        val sb = StringBuilder(fileContent)
+        for (edit in sortedEdits) {
+            sb.replace(edit.startOffset, edit.endOffset, edit.replacement)
         }
+        return sb.toString()
+    }
 
-        fun getConversionForType(type: Int): (Expression) -> Expression {
-            return when (type) {
-                LogDataType.STRING -> { expr ->
-                    MethodCallExpr(TypeExpr(StaticJavaParser.parseClassOrInterfaceType("String")),
-                        SimpleName("valueOf"), NodeList(expr))
-                }
-                else -> { expr -> expr }
+    private fun computeLineStarts(text: String): IntArray {
+        val starts = mutableListOf(0)
+        var pos = 0
+        while (pos < text.length) {
+            if (text[pos] == '\n') {
+                starts.add(pos + 1)
             }
+            pos++
         }
+        return starts.toIntArray()
+    }
+
+    private fun getLineNumber(offset: Int, lineStarts: IntArray): Int {
+        val idx = lineStarts.binarySearch(offset)
+        return if (idx >= 0) idx + 1 else -idx - 1
     }
 }

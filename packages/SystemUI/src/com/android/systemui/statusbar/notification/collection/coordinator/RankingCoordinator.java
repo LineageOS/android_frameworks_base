@@ -20,6 +20,8 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.app.NotificationChannel;
 
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch;
+import com.android.systemui.notifications.stack.shared.NotificationPriorityBucketKt;
 import com.android.systemui.plugins.statusbar.StatusBarStateController;
 import com.android.systemui.statusbar.notification.collection.BundleEntry;
 import com.android.systemui.statusbar.notification.collection.ListEntry;
@@ -35,8 +37,6 @@ import com.android.systemui.statusbar.notification.collection.render.NodeControl
 import com.android.systemui.statusbar.notification.collection.render.SectionHeaderController;
 import com.android.systemui.statusbar.notification.dagger.AlertingHeader;
 import com.android.systemui.statusbar.notification.dagger.SilentHeader;
-import com.android.systemui.statusbar.notification.shared.NotificationBundleUi;
-import com.android.systemui.statusbar.notification.stack.NotificationPriorityBucketKt;
 
 import java.util.HashMap;
 import java.util.List;
@@ -141,7 +141,7 @@ public class RankingCoordinator implements Coordinator {
                 return entry instanceof BundleEntry;
             }
             if (BundleUtil.Companion.isClassified(listEntry)) {
-                return false;
+                return NmContextualDisplayLaunch.isEnabled() ? true : false;
             }
             return !mHighPriorityProvider.isHighPriority(listEntry)
                     && listEntry.getRepresentativeEntry() != null
@@ -211,10 +211,7 @@ public class RankingCoordinator implements Coordinator {
         @Nullable
         @Override
         public NotifComparator getComparator() {
-            if (NotificationBundleUi.isEnabled()) {
-                return mSilentSectionComparator;
-            }
-            return null;
+            return mSilentSectionComparator;
         }
     };
 

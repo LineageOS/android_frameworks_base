@@ -34,6 +34,7 @@ static struct {
     jmethodID ctor;
     jmethodID addMotionRange;
     jmethodID setShouldSmoothScroll;
+    jmethodID setPrimaryDirectionalMotionAxis;
 } gInputDeviceClassInfo;
 
 jobject android_view_InputDevice_create(JNIEnv* env, const InputDeviceInfo& deviceInfo) {
@@ -104,12 +105,22 @@ jobject android_view_InputDevice_create(JNIEnv* env, const InputDeviceInfo& devi
         }
     }
 
-    if (com::android::input::flags::input_device_view_behavior_api()) {
-        const InputDeviceViewBehavior& viewBehavior = deviceInfo.getViewBehavior();
-        std::optional<bool> defaultSmoothScroll = viewBehavior.shouldSmoothScroll;
-        if (defaultSmoothScroll.has_value()) {
-            env->CallVoidMethod(inputDeviceObj.get(), gInputDeviceClassInfo.setShouldSmoothScroll,
-                                *defaultSmoothScroll);
+    const InputDeviceViewBehavior& viewBehavior = deviceInfo.getViewBehavior();
+    std::optional<bool> defaultSmoothScroll = viewBehavior.shouldSmoothScroll;
+    if (defaultSmoothScroll.has_value()) {
+        env->CallVoidMethod(inputDeviceObj.get(), gInputDeviceClassInfo.setShouldSmoothScroll,
+                            *defaultSmoothScroll);
+        if (env->ExceptionCheck()) {
+            return NULL;
+        }
+    }
+    if (com::android::input::flags::input_device_primary_directional_motion_axis_api()) {
+        std::optional<int32_t> primaryDirectionalMotionAxis =
+            viewBehavior.primaryDirectionalMotionAxis;
+        if (primaryDirectionalMotionAxis.has_value()) {
+            env->CallVoidMethod(inputDeviceObj.get(),
+                                gInputDeviceClassInfo.setPrimaryDirectionalMotionAxis,
+                                static_cast<jint>(*primaryDirectionalMotionAxis));
             if (env->ExceptionCheck()) {
                 return NULL;
             }
@@ -133,6 +144,9 @@ int register_android_view_InputDevice(JNIEnv* env)
             GetMethodIDOrDie(env, gInputDeviceClassInfo.clazz, "addMotionRange", "(IIFFFFF)V");
     gInputDeviceClassInfo.setShouldSmoothScroll =
             GetMethodIDOrDie(env, gInputDeviceClassInfo.clazz, "setShouldSmoothScroll", "(Z)V");
+    gInputDeviceClassInfo.setPrimaryDirectionalMotionAxis =
+            GetMethodIDOrDie(env, gInputDeviceClassInfo.clazz, "setPrimaryDirectionalMotionAxis",
+                             "(I)V");
     return 0;
 }
 

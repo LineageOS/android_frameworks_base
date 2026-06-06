@@ -57,6 +57,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.util.Locale;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 
@@ -92,17 +93,20 @@ public abstract class SysuiTestCase {
     public static final SetFlagsRule.ClassRule mSetFlagsClassRule =
             new SetFlagsRule.ClassRule(
                     android.app.Flags.class,
+                    android.app.admin.flags.Flags.class,
                     android.hardware.biometrics.Flags.class,
                     android.multiuser.Flags.class,
                     android.net.platform.flags.Flags.class,
                     android.os.Flags.class,
                     android.security.Flags.class,
                     android.service.controls.flags.Flags.class,
+                    android.service.dreams.Flags.class,
                     android.service.quickaccesswallet.Flags.class,
                     com.android.internal.telephony.flags.Flags.class,
                     com.android.server.notification.Flags.class,
                     com.android.systemui.Flags.class,
-                    com.android.window.flags.Flags.class);
+                    com.android.window.flags.Flags.class,
+                    com.android.hardware.input.Flags.class);
 
     // TODO(b/339471826): Fix Robolectric to execute the @ClassRule correctly
     @Rule public final SetFlagsRule mSetFlagsRule =
@@ -149,12 +153,9 @@ public abstract class SysuiTestCase {
     private Instrumentation mRealInstrumentation;
     private SysuiTestDependency mSysuiDependency;
 
-    static {
-        waitUntilMockitoCanBeInitialized();
-    }
-
     @Before
     public void SysuiSetup() throws Exception {
+        waitUntilMockitoCanBeInitialized();
         ProtoLog.REQUIRE_PROTOLOGTOOL = false;
         mSysuiDependency = new SysuiTestDependency(mContext, shouldFailOnLeakedReceiver());
         mDependency = mSysuiDependency.install();
@@ -233,7 +234,7 @@ public abstract class SysuiTestCase {
             InstrumentationRegistry.registerInstance(mRealInstrumentation,
                     InstrumentationRegistry.getArguments());
         }
-        if (TestableLooper.get(this) != null) {
+        if (!isRobolectricTest() && TestableLooper.get(this) != null) {
             TestableLooper.get(this).processAllMessages();
             // Must remove static reference to this test object to prevent leak (b/261039202)
             TestableLooper.remove(this);
@@ -244,6 +245,8 @@ public abstract class SysuiTestCase {
         if (dispatcher != null) {
             dispatcher.cleanUpReceivers(this.getClass().getSimpleName());
         }
+
+        mContext.getResources().getConfiguration().setLocale(Locale.US);
     }
 
     @AfterClass

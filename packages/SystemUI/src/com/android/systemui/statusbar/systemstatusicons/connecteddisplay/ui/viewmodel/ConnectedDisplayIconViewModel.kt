@@ -20,56 +20,51 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.dagger.SysUISingleton
+import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.display.domain.interactor.ConnectedDisplayInteractor
-import com.android.systemui.lifecycle.ExclusiveActivatable
-import com.android.systemui.lifecycle.Hydrator
+import com.android.systemui.lifecycle.HydratedActivatable
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.systemstatusicons.SystemStatusIconsInCompose
 import com.android.systemui.statusbar.systemstatusicons.ui.viewmodel.SystemStatusIconViewModel
-import dagger.assisted.Assisted
-import dagger.assisted.AssistedFactory
-import dagger.assisted.AssistedInject
+import javax.inject.Inject
 import kotlinx.coroutines.flow.map
 
 /**
  * View model for the connected display system status icon. Emits a connected display icon when an
  * external display is connected. Null icon otherwise.
  */
+@SysUISingleton
 class ConnectedDisplayIconViewModel
-@AssistedInject
-constructor(@Assisted private val context: Context, interactor: ConnectedDisplayInteractor) :
-    SystemStatusIconViewModel.Default, ExclusiveActivatable() {
+@Inject
+constructor(@Application private val context: Context, interactor: ConnectedDisplayInteractor) :
+    SystemStatusIconViewModel.Default, HydratedActivatable() {
     init {
         SystemStatusIconsInCompose.expectInNewMode()
     }
-
-    private val hydrator = Hydrator("ConnectedDisplayIconViewModel.hydrator")
 
     override val slotName =
         context.getString(com.android.internal.R.string.status_bar_connected_display)
 
     override val visible: Boolean by
-        hydrator.hydratedStateOf(
-            traceName = null,
-            initialValue = false,
-            source = interactor.connectedDisplayState.map { it.isVisible() },
-        )
+        interactor.connectedDisplayState
+            .map { it.isVisible() }
+            .hydratedStateOf(traceName = null, initialValue = false)
 
     override val icon: Icon?
         get() = visible.toUiState()
 
-    override suspend fun onActivated(): Nothing = hydrator.activate()
-
-    private fun Boolean.toUiState(): Icon? =
-        if (this) {
+    private fun Boolean.toUiState(): Icon? {
+        return if (this) {
             Icon.Resource(
-                res = R.drawable.stat_sys_connected_display,
+                resId = R.drawable.stat_sys_connected_display,
                 contentDescription =
                     ContentDescription.Resource(R.string.connected_display_icon_desc),
             )
         } else {
             null
         }
+    }
 
     private fun ConnectedDisplayInteractor.State.isVisible(): Boolean =
         when (this) {
@@ -77,9 +72,4 @@ constructor(@Assisted private val context: Context, interactor: ConnectedDisplay
             ConnectedDisplayInteractor.State.CONNECTED_SECURE -> true
             ConnectedDisplayInteractor.State.DISCONNECTED -> false
         }
-
-    @AssistedFactory
-    interface Factory {
-        fun create(context: Context): ConnectedDisplayIconViewModel
-    }
 }

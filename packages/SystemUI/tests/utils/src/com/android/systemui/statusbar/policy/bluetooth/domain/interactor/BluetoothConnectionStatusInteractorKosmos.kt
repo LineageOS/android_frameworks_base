@@ -17,7 +17,15 @@
 package com.android.systemui.statusbar.policy.bluetooth.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.kosmos.testDispatcher
+import com.android.systemui.kosmos.testScope
 import com.android.systemui.statusbar.policy.bluetooth.data.repository.bluetoothRepository
 
 val Kosmos.bluetoothConnectionStatusInteractor: BluetoothConnectionStatusInteractor by
-    Kosmos.Fixture { BluetoothConnectionStatusInteractor(repository = bluetoothRepository) }
+    Kosmos.Fixture {
+        BluetoothConnectionStatusInteractor(
+            repository = bluetoothRepository,
+            bgScope = testScope.backgroundScope,
+            bgDispatcher = testDispatcher,
+        )
+    }

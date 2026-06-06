@@ -16,6 +16,7 @@
 package android.view.contentcapture;
 
 import static android.view.contentcapture.ContentCaptureCondition.CONDITION_ENABLE_EXPORTING_VIRTUAL_CHILDREN;
+import static android.view.contentcapture.ContentCaptureEvent.TYPE_CONTENT_INTERACTION;
 import static android.view.contentcapture.ContentCaptureEvent.TYPE_CONTEXT_UPDATED;
 import static android.view.contentcapture.ContentCaptureEvent.TYPE_SESSION_FINISHED;
 import static android.view.contentcapture.ContentCaptureEvent.TYPE_SESSION_FLUSH;
@@ -34,6 +35,7 @@ import static android.view.contentcapture.ContentCaptureHelper.sDebug;
 import static android.view.contentcapture.ContentCaptureHelper.sVerbose;
 import static android.view.contentcapture.ContentCaptureManager.RESULT_CODE_FALSE;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.ComponentName;
@@ -63,6 +65,7 @@ import android.view.contentcapture.ViewNode.ViewStructureImpl;
 import android.view.contentcapture.flags.Flags;
 import android.view.contentprotection.ContentProtectionEventProcessor;
 import android.view.inputmethod.BaseInputConnection;
+import android.widget.TextView;
 
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.IResultReceiver;
@@ -80,9 +83,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Main session associated with a context.
- *
- * @hide
  */
+@Hide
 @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
 public final class MainContentCaptureSession extends ContentCaptureSession {
 
@@ -124,9 +126,8 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     /**
      * Direct interface to the service binder object - it's used to send the events, including the
      * last ones (when the session is finished)
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     public IContentCaptureDirectManager mDirectServiceInterface;
@@ -141,7 +142,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     @Nullable
     private IBinder mShareableActivityToken;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     public ComponentName mComponentName;
@@ -151,18 +152,16 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
      *
      * Because it is not guaranteed that the events will be enqueued from a single thread, the
      * implementation must be thread-safe to prevent unexpected behaviour.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
-    @NonNull
+    @Nullable
     public final ConcurrentLinkedQueue<ContentCaptureEvent> mEventProcessQueue;
 
     /**
      * List of events held to be sent to the {@link ContentCaptureService} as a batch.
-     *
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     public ArrayList<ContentCaptureEvent> mEvents;
@@ -186,7 +185,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     @NonNull
     private final SessionStateReceiver mSessionStateReceiver;
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     @Nullable
     public ContentProtectionEventProcessor mContentProtectionEventProcessor;
@@ -202,7 +201,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         public void send(int resultCode, Bundle resultData) {
             final MainContentCaptureSession mainSession = mMainSession.get();
             if (mainSession == null) {
-                Log.w(TAG, "received result after mina session released");
+                Log.w(TAG, "received result after main session released");
                 return;
             }
             final IBinder binder;
@@ -229,7 +228,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PROTECTED)
     public MainContentCaptureSession(
             @NonNull ContentCaptureManager.StrippedContext context,
@@ -242,13 +241,16 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         mUiHandler = uiHandler;
         mContentCaptureHandler = contentCaptureHandler;
         mSystemServerInterface = systemServerInterface;
-
-        final int logHistorySize = mManager.mOptions.logHistorySize;
-        mFlushHistory = logHistorySize > 0 ? new LocalLog(logHistorySize) : null;
-
         mSessionStateReceiver = new SessionStateReceiver(this);
 
-        mEventProcessQueue = new ConcurrentLinkedQueue<>();
+        if (getContentCaptureVersion() == VERSION_1) {
+            final int logHistorySize = mManager.mOptions.logHistorySize;
+            mFlushHistory = logHistorySize > 0 ? new LocalLog(logHistorySize) : null;
+            mEventProcessQueue = new ConcurrentLinkedQueue<>();
+        } else {
+            mFlushHistory = null;
+            mEventProcessQueue = null;
+        }
     }
 
     private void notifyVirtualChildrenAppeared(@NonNull ContentCaptureSession session,
@@ -302,13 +304,15 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
                     provider, session, childVirtualId);
         }
     }
+
+    @NonNull
     @Override
-    ContentCaptureSession getMainCaptureSession() {
+    protected ContentCaptureSession getMainCaptureSession() {
         return this;
     }
 
     @Override
-    ContentCaptureSession newChild(@NonNull ContentCaptureContext clientContext) {
+    protected ContentCaptureSession newChild(@NonNull ContentCaptureContext clientContext) {
         final ContentCaptureSession child = new ChildContentCaptureSession(this, clientContext);
         internalNotifyChildSessionStarted(mId, child.mId, clientContext);
         return child;
@@ -318,7 +322,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
      * Starts this session.
      */
     @Override
-    void start(@NonNull IBinder token, @NonNull IBinder shareableActivityToken,
+    protected void start(@NonNull IBinder token, @NonNull IBinder shareableActivityToken,
             @NonNull ComponentName component, int flags) {
         runOnContentCaptureThread(
                 () -> startImpl(token, shareableActivityToken, component, flags));
@@ -361,7 +365,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         }
     }
     @Override
-    void onDestroy() {
+    protected void onDestroy() {
         clearAndRunOnContentCaptureThread(() -> {
             try {
                 flush(FLUSH_REASON_SESSION_FINISHED);
@@ -377,8 +381,8 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
      *
      * @param resultCode session state
      * @param binder handle to {@code IContentCaptureDirectManager}
-     * @hide
      */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     public void onSessionStarted(int resultCode, @Nullable IBinder binder) {
         checkOnContentCaptureThread();
@@ -423,7 +427,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         }
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     public void sendEvent(@NonNull ContentCaptureEvent event) {
         sendEvent(event, /* forceFlush= */ false);
@@ -495,23 +499,31 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         boolean addEvent = true;
 
         if (eventType == TYPE_VIEW_TEXT_CHANGED) {
+            final CharSequence text = event.getText();
+            ContentCaptureEvent lastEvent = null;
+            for (int index = mEvents.size() - 1; index >= 0; index--) {
+                final ContentCaptureEvent tmpEvent = mEvents.get(index);
+                if (event.getId().equals(tmpEvent.getId())) {
+                    lastEvent = tmpEvent;
+                    break;
+                }
+            }
+
+            if (lastEvent != null) {
+                final CharSequence lastText = lastEvent.getText();
+                if (Flags.flushOnNonEmptyText()
+                        && TextUtils.isEmpty(lastText) && !TextUtils.isEmpty(text)) {
+                    forceFlush = true;
+                }
+            }
             // We determine whether to add or merge the current event by following criteria:
             // 1. Don't have composing span: always add.
             // 2. Have composing span:
             //    2.1 either last or current text is empty: add.
             //    2.2 last event doesn't have composing span: add.
             // Otherwise, merge.
-            final CharSequence text = event.getText();
             final boolean hasComposingSpan = event.hasComposingSpan();
             if (hasComposingSpan) {
-                ContentCaptureEvent lastEvent = null;
-                for (int index = mEvents.size() - 1; index >= 0; index--) {
-                    final ContentCaptureEvent tmpEvent = mEvents.get(index);
-                    if (event.getId().equals(tmpEvent.getId())) {
-                        lastEvent = tmpEvent;
-                        break;
-                    }
-                }
                 if (lastEvent != null && lastEvent.hasComposingSpan()) {
                     final CharSequence lastText = lastEvent.getText();
                     final boolean bothNonEmpty = !TextUtils.isEmpty(lastText)
@@ -668,6 +680,18 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
 
     private void flushIfNeeded(@FlushReason int reason) {
         checkOnContentCaptureThread();
+        // Drain the UI-thread queue into the buffer
+        if (mEventProcessQueue == null) return;
+        final List<ContentCaptureEvent> batchEvents = clearBufferEvents();
+        for (int i = 0; i < batchEvents.size(); i++) {
+            sendEvent(batchEvents.get(i));
+        }
+        // Send a Content Capture Flush Event
+        if (reason == FLUSH_REASON_TEXT_CHANGE_TIMEOUT) {
+            final ContentCaptureEvent flushEvent =
+                    new ContentCaptureEvent(mId, TYPE_SESSION_FLUSH);
+            sendEvent(flushEvent);
+        }
         if (mEvents == null || mEvents.isEmpty()) {
             if (sVerbose) Log.v(TAG, "Nothing to flush");
             return;
@@ -675,13 +699,23 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         flush(reason);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PACKAGE)
     @Override
     public void flush(@FlushReason int reason) {
         // TODO: b/380381249 renaming the internal APIs to prevent confusions between this and the
-        // public API.
+        //  public API.
+        if (getContentCaptureVersion() != VERSION_1) return;
         runOnContentCaptureThread(() -> flushImpl(reason));
+    }
+
+    @Override
+    public int getContentCaptureVersion() {
+        if (mComponentName != null) {
+            return mManager.mOptions.getContentCaptureVersion(mComponentName);
+        } else {
+            return mManager.mOptions.getContentCaptureVersion();
+        }
     }
 
     private void flushImpl(@FlushReason int reason) {
@@ -745,7 +779,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     }
 
     @Override
-    public void updateContentCaptureContext(@Nullable ContentCaptureContext context) {
+    protected void updateContentCaptureContext(@Nullable ContentCaptureContext context) {
         internalNotifyContextUpdated(mId, context);
     }
 
@@ -789,12 +823,15 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
         }
         mDirectServiceInterface = null;
         mContentProtectionEventProcessor = null;
-        mEventProcessQueue.clear();
+        if (mEventProcessQueue != null) {
+            mEventProcessQueue.clear();
+        }
     }
 
     // TODO(b/122454205): once we support multiple sessions, we might need to move some of these
     // clearings out.
-    /** @hide */
+
+    @Hide
     @VisibleForTesting(visibility = VisibleForTesting.Visibility.PRIVATE)
     public void resetSession(int newState) {
         checkOnContentCaptureThread();
@@ -822,21 +859,21 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     }
 
     @Override
-    void internalNotifyViewAppeared(int sessionId, @NonNull ViewStructureImpl node) {
+    protected void internalNotifyViewAppeared(int sessionId, @NonNull ViewStructureImpl node) {
         final ContentCaptureEvent event = new ContentCaptureEvent(sessionId, TYPE_VIEW_APPEARED)
                 .setViewNode(node.mNode);
         enqueueEvent(event);
     }
 
     @Override
-    void internalNotifyViewDisappeared(int sessionId, @NonNull AutofillId id) {
+    protected void internalNotifyViewDisappeared(int sessionId, @NonNull AutofillId id) {
         final ContentCaptureEvent event = new ContentCaptureEvent(sessionId, TYPE_VIEW_DISAPPEARED)
                 .setAutofillId(id);
         enqueueEvent(event);
     }
 
     @Override
-    void internalNotifyViewTextChanged(
+    protected void internalNotifyViewTextChanged(
             int sessionId, @NonNull AutofillId id, @Nullable CharSequence text) {
         // Since the same CharSequence instance may be reused in the TextView, we need to make
         // a copy of its content so that its value will not be changed by subsequent updates
@@ -864,10 +901,14 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
                 .setComposingIndex(composingStart, composingEnd)
                 .setSelectionIndex(startIndex, endIndex);
         enqueueEvent(event);
+        // Schedule a flush on Text Change.
+        runOnContentCaptureThread(() -> {
+            scheduleFlush(FLUSH_REASON_TEXT_CHANGE_TIMEOUT, /* checkExisting= */ true);
+        });
     }
 
     @Override
-    void internalNotifyViewInsetsChanged(int sessionId, @NonNull Insets viewInsets) {
+    protected void internalNotifyViewInsetsChanged(int sessionId, @NonNull Insets viewInsets) {
         final ContentCaptureEvent event =
                 new ContentCaptureEvent(sessionId, TYPE_VIEW_INSETS_CHANGED)
                         .setInsets(viewInsets);
@@ -875,34 +916,36 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     }
 
     @Override
-    public void internalNotifyViewTreeEvent(int sessionId, boolean started) {
+    protected void internalNotifyViewTreeEvent(int sessionId, boolean started) {
         final int type = started ? TYPE_VIEW_TREE_APPEARING : TYPE_VIEW_TREE_APPEARED;
-        final boolean disableFlush = mManager.getFlushViewTreeAppearingEventDisabled();
-        final boolean forceFlush = disableFlush ? !started : FORCE_FLUSH;
 
         final ContentCaptureEvent event = new ContentCaptureEvent(sessionId, type);
-        enqueueEvent(event, forceFlush);
+
+        // Don't force a flush for view tree events. A dedicated flush event will be sent
+        // after the entire view tree is processed, reducing binder transactions.
+        enqueueEvent(event);
     }
 
     @Override
-    public void internalNotifySessionResumed() {
+    protected void internalNotifySessionResumed() {
         final ContentCaptureEvent event = new ContentCaptureEvent(mId, TYPE_SESSION_RESUMED);
         enqueueEvent(event, FORCE_FLUSH);
     }
 
     @Override
-    public void internalNotifySessionPaused() {
+    protected void internalNotifySessionPaused() {
         final ContentCaptureEvent event = new ContentCaptureEvent(mId, TYPE_SESSION_PAUSED);
         enqueueEvent(event, FORCE_FLUSH);
     }
 
     @Override
-    boolean isContentCaptureEnabled() {
+    protected boolean isContentCaptureEnabled() {
         return super.isContentCaptureEnabled() && mManager.isContentCaptureEnabled();
     }
 
     // Called by ContentCaptureManager.isContentCaptureEnabled
-    boolean isDisabled() {
+    @Override
+    protected boolean isDisabled() {
         return mDisabled.get();
     }
 
@@ -911,12 +954,20 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
      *
      * @return whether disabled state was changed.
      */
-    boolean setDisabled(boolean disabled) {
-        return mDisabled.compareAndSet(!disabled, disabled);
+    @Override
+    protected boolean setDisabled(boolean disabled) {
+        final boolean changed = mDisabled.compareAndSet(!disabled, disabled);
+        if (changed) {
+            Trace.instant(
+                    Trace.TRACE_TAG_VIEW,
+                    disabled ? "contentCaptureDisabled" : "contentCaptureEnabled");
+        }
+
+        return changed;
     }
 
     @Override
-    void internalNotifyChildSessionStarted(int parentSessionId, int childSessionId,
+    protected void internalNotifyChildSessionStarted(int parentSessionId, int childSessionId,
             @NonNull ContentCaptureContext clientContext) {
         final ContentCaptureEvent event =
                 new ContentCaptureEvent(childSessionId, TYPE_SESSION_STARTED)
@@ -926,7 +977,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     }
 
     @Override
-    void internalNotifyChildSessionFinished(int parentSessionId, int childSessionId) {
+    protected void internalNotifyChildSessionFinished(int parentSessionId, int childSessionId) {
         final ContentCaptureEvent event =
                 new ContentCaptureEvent(childSessionId, TYPE_SESSION_FINISHED)
                         .setParentSessionId(parentSessionId);
@@ -934,7 +985,8 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     }
 
     @Override
-    void internalNotifyContextUpdated(int sessionId, @Nullable ContentCaptureContext context) {
+    protected void internalNotifyContextUpdated(int sessionId,
+            @Nullable ContentCaptureContext context) {
         final ContentCaptureEvent event = new ContentCaptureEvent(sessionId, TYPE_CONTEXT_UPDATED)
                 .setClientContext(context);
         enqueueEvent(event, FORCE_FLUSH);
@@ -942,6 +994,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
 
     @Override
     public void notifyWindowBoundsChanged(int sessionId, @NonNull Rect bounds) {
+        if (!isContentCaptureEnabled() || getContentCaptureVersion() != VERSION_1) return;
         final ContentCaptureEvent event =
                 new ContentCaptureEvent(sessionId, TYPE_WINDOW_BOUNDS_CHANGED)
                         .setBounds(bounds);
@@ -949,9 +1002,18 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     }
 
     @Override
-    void internalNotifySessionFlushEvent(int sessionId) {
+    protected void internalNotifySessionFlushEvent(int sessionId) {
         final ContentCaptureEvent event = new ContentCaptureEvent(sessionId, TYPE_SESSION_FLUSH);
         enqueueEvent(event, FORCE_FLUSH);
+    }
+
+    @Override
+    protected void internalNotifyContentInteractionEvent(int sessionId,
+            @NonNull AutofillId autofillId) {
+        final ContentCaptureEvent event =
+                new ContentCaptureEvent(sessionId, TYPE_CONTENT_INTERACTION)
+                        .setAutofillId(autofillId);
+        enqueueEvent(event);
     }
 
     private List<ContentCaptureEvent> clearBufferEvents() {
@@ -972,6 +1034,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
      * clear the buffer events then starting sending out current event.
      */
     private void enqueueEvent(@NonNull final ContentCaptureEvent event, boolean forceFlush) {
+        if (mEventProcessQueue == null) return;
         if (forceFlush || mEventProcessQueue.size() >= mManager.mOptions.maxBufferSize - 1) {
             // The buffer events are cleared in the same thread first to prevent new events
             // being added during the time of context switch. This would disrupt the sequence
@@ -991,11 +1054,41 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
     @Override
     public void notifyContentCaptureEvents(
             @NonNull SparseArray<ArrayList<Object>> contentCaptureEvents) {
+        // Although all call sites are guarded, adding one more guard here for safety.
+        if (getContentCaptureVersion() != VERSION_1) return;
         runOnUiThread(() -> {
             prepareViewStructures(contentCaptureEvents);
             runOnContentCaptureThread(() ->
                     notifyContentCaptureEventsImpl(contentCaptureEvents));
         });
+    }
+
+    @Override
+    public void notifyContentCaptureInteractionEvents(
+            @NonNull SparseArray<ArrayList<Object>> contentCaptureInteractionEvents) {
+            runOnContentCaptureThread(() -> {
+                try {
+                    if (Trace.isTagEnabled(Trace.TRACE_TAG_VIEW)) {
+                        Trace.traceBegin(Trace.TRACE_TAG_VIEW,
+                                "notifyContentCaptureInteractionEvents");
+                    }
+                    for (int i = 0; i < contentCaptureInteractionEvents.size(); i++) {
+                        int sessionId = contentCaptureInteractionEvents.keyAt(i);
+                        ArrayList<Object> events = contentCaptureInteractionEvents.valueAt(i);
+                        for_each_event: for (int j = 0; j < events.size(); j++) {
+                            Object event = events.get(j);
+                            if (event instanceof AutofillId autofillId) {
+                                internalNotifyContentInteractionEvent(sessionId, autofillId);
+                            } else {
+                                Log.w(TAG, "Invalid content capture interaction event: " + event);
+                            }
+                        }
+                    }
+                } finally {
+                    Trace.traceEnd(Trace.TRACE_TAG_VIEW);
+                }
+
+            });
     }
 
     /**
@@ -1031,6 +1124,16 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
                     }
                     ViewStructure structure = session.newViewStructure(view);
                     view.onProvideContentCaptureStructure(structure, /* flags= */ 0);
+
+                    if (Flags.newHeuristicsForImportanceEnabled()) {
+                        try {
+                            setContentDescriptionFromA11yIfNeeded(view, structure);
+                        } catch (NullPointerException e) {
+                            // NPE can be thrown if some views do not support a11y properly.
+                            Log.w(TAG, "Failed to set content description");
+                        }
+                    }
+
                     if (Flags.enableExportAssistVirtualNodeToCcapi()
                             && view.getAccessibilityNodeProvider() != null
                             && structure.getAutofillId() != null
@@ -1048,6 +1151,26 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
                 }
             }
         }
+    }
+
+    private void setContentDescriptionFromA11yIfNeeded(
+            @NonNull View view, @NonNull ViewStructure structure) {
+        // No need to set the content description for TextView as it has the text value.
+        // Return early to reduce the system health impact.
+        if (view instanceof TextView) {
+            return;
+        }
+
+        CharSequence viewContentDescription = view.getContentDescription();
+        if (viewContentDescription != null && !viewContentDescription.isEmpty()) {
+            return;
+        }
+
+        AccessibilityNodeInfo currentNodeInfo = view.createAccessibilityNodeInfo();
+        if (currentNodeInfo == null) {
+            return;
+        }
+        structure.setContentDescription(currentNodeInfo.getText());
     }
 
     private void notifyContentCaptureEventsImpl(
@@ -1074,9 +1197,7 @@ public final class MainContentCaptureSession extends ContentCaptureSession {
                     }
                 }
                 internalNotifyViewTreeEvent(sessionId, /* started= */ false);
-                if (Flags.flushAfterEachFrame()) {
-                    internalNotifySessionFlushEvent(sessionId);
-                }
+                internalNotifySessionFlushEvent(sessionId);
             }
         } finally {
             Trace.traceEnd(Trace.TRACE_TAG_VIEW);

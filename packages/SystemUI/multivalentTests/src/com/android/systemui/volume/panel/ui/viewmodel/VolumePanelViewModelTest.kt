@@ -25,8 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.broadcast.broadcastDispatcher
-import com.android.systemui.coroutines.collectLastValue
-import com.android.systemui.dump.DumpManager
+import com.android.systemui.dump.realDumpManager
 import com.android.systemui.kosmos.Kosmos
 import com.android.systemui.kosmos.applicationCoroutineScope
 import com.android.systemui.kosmos.collectLastValue
@@ -41,6 +40,7 @@ import com.android.systemui.volume.panel.domain.interactor.criteriaByKey
 import com.android.systemui.volume.panel.domain.interactor.volumePanelGlobalStateInteractor
 import com.android.systemui.volume.panel.domain.unavailableCriteria
 import com.android.systemui.volume.panel.shared.model.VolumePanelComponentKey
+import com.android.systemui.volume.panel.shared.model.VolumePanelGlobalStateChangedSource.TEST
 import com.android.systemui.volume.panel.shared.model.mockVolumePanelUiComponentProvider
 import com.android.systemui.volume.panel.ui.composable.componentByKey
 import com.android.systemui.volume.panel.ui.layout.DefaultComponentsLayoutManager
@@ -51,7 +51,6 @@ import java.io.PrintWriter
 import java.io.StringWriter
 import javax.inject.Provider
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -62,10 +61,12 @@ class VolumePanelViewModelTest : SysuiTestCase() {
     private val kosmos =
         testKosmosNew().apply {
             componentsLayoutManager = DefaultComponentsLayoutManager(BOTTOM_BAR)
-            volumePanelGlobalStateRepository.updateVolumePanelState { it.copy(isVisible = true) }
+            volumePanelGlobalStateRepository.updateVolumePanelState(TEST) {
+                it.copy(isVisible = true)
+            }
         }
 
-    private val realDumpManager = DumpManager()
+    private val realDumpManager = kosmos.realDumpManager
     private val Kosmos.testableResources: TestableResources
         get() = testableContext.orCreateTestableResources
 
@@ -87,7 +88,7 @@ class VolumePanelViewModelTest : SysuiTestCase() {
     @Test
     fun dismissingPanel_changesVisibility() =
         kosmos.runTest {
-            underTest.dismissPanel()
+            underTest.dismissPanel(TEST)
 
             assertThat(volumePanelGlobalStateRepository.globalState.value.isVisible).isFalse()
         }
@@ -134,7 +135,7 @@ class VolumePanelViewModelTest : SysuiTestCase() {
     @Test
     fun dismissPanel_dismissesPanel() =
         kosmos.runTest {
-            underTest.dismissPanel()
+            underTest.dismissPanel(TEST)
 
             assertThat(volumePanelGlobalStateRepository.globalState.value.isVisible).isFalse()
         }

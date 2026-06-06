@@ -19,6 +19,7 @@ import static java.util.Objects.requireNonNull;
 
 import android.annotation.CallbackExecutor;
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -61,8 +62,6 @@ import java.util.concurrent.Executor;
  *
  * Please note that this class is not expected to be used by unbundled applications. Also, calling
  * applications are expected to have the ACCESS_CONTEXT_HUB permission to use this class.
- *
- * @hide
  */
 @SystemApi
 @SystemService(Context.CONTEXTHUB_SERVICE)
@@ -107,9 +106,8 @@ public final class ContextHubManager {
     /**
      * Constants describing if a {@link ContextHubClient} and a {@link NanoApp} are authorized to
      * communicate.
-     *
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "AUTHORIZATION_" }, value = {
         AUTHORIZATION_DENIED,
@@ -141,8 +139,8 @@ public final class ContextHubManager {
     /**
      * Constants describing the type of events from a Context Hub, as defined in
      * {@link ContextHubClientCallback}.
-     * {@hide}
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "EVENT_" }, value = {
         EVENT_NANOAPP_LOADED,
@@ -243,8 +241,8 @@ public final class ContextHubManager {
 
     /**
      * @deprecated Use {@link Callback} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public interface ICallback {
         /**
@@ -315,8 +313,6 @@ public final class ContextHubManager {
      * with the "handle" for the nanoapp, is all delivered in a byte
      * string via a call to Callback.onMessageReceipt.
      *
-     * TODO(b/30784270): Provide a better success/failure and "handle" delivery.
-     *
      * @param hubHandle handle of context hub to load the app on.
      * @param app the nanoApp to load on the hub
      *
@@ -348,8 +344,6 @@ public final class ContextHubManager {
      * the nano app (probably) hasn't unloaded yet.  Assuming a return of 0
      * from this method, then the final success/failure for the unload is
      * delivered in a byte string via a call to Callback.onMessageReceipt.
-     *
-     * TODO(b/30784270): Provide a better success/failure delivery.
      *
      * @param nanoAppHandle handle of the nanoApp to unload
      *
@@ -389,9 +383,8 @@ public final class ContextHubManager {
      * method will claim "Preloaded app, unknown", even though you would
      * have expected "My Name".  For now, as the user, you'll need to
      * separately track the above fields if they are of interest to you.
-     *
-     * TODO(b/30943489): Have the returned NanoAppInstanceInfo contain the
-     *     correct information.
+     * These fields remain unpopulated as this class was deprecated in favor of NanoAppState.
+     * See b/30943489 for context.
      *
      * @param nanoAppHandle handle of the nanoapp instance
      * @return NanoAppInstanceInfo the NanoAppInstanceInfo of the nanoapp, or null if the nanoapp
@@ -508,11 +501,10 @@ public final class ContextHubManager {
      *
      * @return the list of HubInfo objects
      * @see HubInfo
-     * @hide
      */
     @RequiresPermission(android.Manifest.permission.ACCESS_CONTEXT_HUB)
     @NonNull
-    @FlaggedApi(Flags.FLAG_OFFLOAD_API)
+    @FlaggedApi(Flags.FLAG_GET_HUBS_API)
     public List<HubInfo> getHubs() {
         try {
             return mService.getHubs();
@@ -526,8 +518,8 @@ public final class ContextHubManager {
      *
      * @param transaction the transaction to unblock when complete
      * @return the callback
-     * @hide
      */
+    @Hide
     private IContextHubTransactionCallback createQueryCallback(
             ContextHubTransaction<List<NanoAppState>> transaction) {
         return new IContextHubTransactionCallback.Stub() {
@@ -994,8 +986,8 @@ public final class ContextHubManager {
 
     /**
      * @deprecated Use {@link #registerCallback(Callback)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public int registerCallback(ICallback callback) {
         if (Flags.removeOldContextHubApis()) {
@@ -1233,16 +1225,16 @@ public final class ContextHubManager {
      *
      * If registered successfully, intents will be delivered regarding events or messages from the
      * specified nanoapp from the attached Context Hub. The intent will have an extra
-     * {@link ContextHubManager.EXTRA_CONTEXT_HUB_INFO} of type {@link ContextHubInfo}, which
+     * {@link ContextHubManager#EXTRA_CONTEXT_HUB_INFO} of type {@link ContextHubInfo}, which
      * describes the Context Hub the intent event was for. The intent will also have an extra
-     * {@link ContextHubManager.EXTRA_EVENT_TYPE} of type {@link ContextHubManager.Event}, which
+     * {@link ContextHubManager#EXTRA_EVENT_TYPE} of type {@link ContextHubManager.Event}, which
      * will contain the type of the event. See {@link ContextHubManager.Event} for description of
      * each event type, along with event-specific extra fields. The client can also use
-     * {@link ContextHubIntentEvent.fromIntent(Intent)} to parse the Intent generated by the event.
+     * {@link ContextHubIntentEvent#fromIntent(Intent)} to parse the Intent generated by the event.
      *
-     * Intent events will be delivered until {@link ContextHubClient.close()} is called. Note that
+     * Intent events will be delivered until {@link ContextHubClient#close()} is called. Note that
      * the registration of this ContextHubClient at the Context Hub Service will be maintained until
-     * {@link ContextHubClient.close()} is called. If {@link PendingIntent.cancel()} is called
+     * {@link ContextHubClient#close()} is called. If {@link PendingIntent#cancel()} is called
      * on the provided PendingIntent, then the client will be automatically unregistered by the
      * service.
      *
@@ -1387,7 +1379,6 @@ public final class ContextHubManager {
      * @return The list of 64-bit IDs of the preloaded nanoapps.
      *
      * @throws NullPointerException if hubInfo is null
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.ACCESS_CONTEXT_HUB)
@@ -1418,7 +1409,6 @@ public final class ContextHubManager {
      * in test compared to production.
      *
      * @return true if the enable test mode operation succeeded.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.ACCESS_CONTEXT_HUB)
@@ -1440,7 +1430,6 @@ public final class ContextHubManager {
      * to enter test mode, it should reload those nanoapps in this API call.
      *
      * @return true if the disable operation succeeded.
-     * @hide
      */
     @TestApi
     @RequiresPermission(android.Manifest.permission.ACCESS_CONTEXT_HUB)
@@ -1485,8 +1474,8 @@ public final class ContextHubManager {
 
     /**
      * @deprecated Use {@link #unregisterCallback(Callback)} instead.
-     * @hide
      */
+    @Hide
     @Deprecated
     public synchronized int unregisterCallback(ICallback callback) {
         if (Flags.removeOldContextHubApis()) {
@@ -1532,7 +1521,7 @@ public final class ContextHubManager {
         }
     };
 
-    /** @hide */
+    @Hide
     public ContextHubManager(@NonNull IContextHubService service, @NonNull Looper mainLooper) {
         requireNonNull(service, "service cannot be null");
         requireNonNull(mainLooper, "mainLooper cannot be null");

@@ -24,6 +24,7 @@ import static android.app.admin.flags.Flags.FLAG_ALLOW_QUERYING_PROFILE_TYPE;
 
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -89,7 +90,7 @@ public class CrossProfileApps {
     private final UserManager mUserManager;
     private final Resources mResources;
 
-    /** @hide */
+    @Hide
     public CrossProfileApps(Context context, ICrossProfileApps service) {
         mContext = context;
         mService = service;
@@ -245,7 +246,6 @@ public class CrossProfileApps {
      *        deciding which task the new activity should belong to. If {@code null}, the activity
      *        will always be started in a new task.
      * @param options The activity options or {@code null}. See {@link android.app.ActivityOptions}.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -283,7 +283,6 @@ public class CrossProfileApps {
      * @param targetUser The UserHandle of the profile, must be one of the users returned by
      *        {@link #getTargetUserProfiles()}, otherwise a {@link SecurityException} will
      *        be thrown.
-     * @hide
      */
     @SystemApi
     @RequiresPermission(anyOf = {
@@ -582,9 +581,8 @@ public class CrossProfileApps {
      *
      * <p>Also requires either {@link android.Manifest.permission#INTERACT_ACROSS_USERS} or {@link
      * android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(
             allOf={android.Manifest.permission.CONFIGURE_INTERACT_ACROSS_PROFILES,
                     INTERACT_ACROSS_USERS})
@@ -605,8 +603,6 @@ public class CrossProfileApps {
      *
      * <p>This differs from {@link #canRequestInteractAcrossProfiles()} since it will not return
      * {@code false} simply when the target profile is disabled.
-     *
-     * @hide
      */
     @TestApi
     @UserHandleAware(
@@ -630,9 +626,8 @@ public class CrossProfileApps {
      *
      * <p>Note that platform-signed apps that are automatically granted the permission and are not
      * allowlisted by the OEM will not be included in this list.
-     *
-     * @hide
      */
+    @Hide
     @UserHandleAware(
             enabledSinceTargetSdkVersion = Build.VERSION_CODES.UPSIDE_DOWN_CAKE,
             requiresPermissionIfNotCaller = INTERACT_ACROSS_USERS)
@@ -644,6 +639,7 @@ public class CrossProfileApps {
             throw ex.rethrowFromSystemServer();
         }
     }
+
     /**
      * For each of the packages defined in {@code previousCrossProfilePackages} but not included in
      * {@code newCrossProfilePackages}, resets the app-op for {@link android.Manifest.permission
@@ -661,9 +657,8 @@ public class CrossProfileApps {
      *
      * <p>Also requires either {@link android.Manifest.permission#INTERACT_ACROSS_USERS} or {@link
      * android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(
             allOf={android.Manifest.permission.CONFIGURE_INTERACT_ACROSS_PROFILES,
                     INTERACT_ACROSS_USERS})
@@ -705,9 +700,8 @@ public class CrossProfileApps {
      *
      * <p>Also requires either {@link android.Manifest.permission#INTERACT_ACROSS_USERS} or {@link
      * android.Manifest.permission#INTERACT_ACROSS_USERS_FULL}.
-     *
-     * @hide
      */
+    @Hide
     @RequiresPermission(
             allOf={android.Manifest.permission.CONFIGURE_INTERACT_ACROSS_PROFILES,
                     INTERACT_ACROSS_USERS})

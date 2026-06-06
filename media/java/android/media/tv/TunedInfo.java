@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -35,7 +36,6 @@ import java.util.Objects;
 /**
  * Contains information about a {@link TvInputService.Session} that is currently tuned to a channel
  * or pass-through input.
- * @hide
  */
 @SystemApi
 public final class TunedInfo implements Parcelable {
@@ -66,7 +66,7 @@ public final class TunedInfo implements Parcelable {
      */
     public static final int APP_TYPE_NON_SYSTEM = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "APP_TYPE_", value = {APP_TYPE_SELF, APP_TYPE_SYSTEM, APP_TYPE_NON_SYSTEM})
     @Retention(RetentionPolicy.SOURCE)
     public @interface AppType {}
@@ -98,7 +98,7 @@ public final class TunedInfo implements Parcelable {
     @AppType private final int mAppType;
     private final int mAppTag;
 
-    /** @hide */
+    @Hide
     public TunedInfo(
             String inputId, @Nullable Uri channelUri, boolean isRecordingSession,
             boolean isVisible, boolean isMainSession, @AppType int appType, int appTag) {

@@ -39,7 +39,7 @@ constructor(
     shadeModeInteractor: ShadeModeInteractor,
 ) {
     val columns: StateFlow<Int> =
-        shadeModeInteractor.shadeMode
+        shadeModeInteractor.shadeModeFlow
             .flatMapLatest {
                 when (it) {
                     ShadeMode.Dual -> repo.dualShadeColumns

@@ -17,10 +17,10 @@
 package com.android.wm.shell.flicker.splitscreen
 
 import android.platform.test.annotations.Presubmit
-import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import android.tools.flicker.FlickerBuilder
 import android.tools.flicker.FlickerTest
 import android.tools.flicker.FlickerTestFactory
+import android.tools.flicker.junit.FlickerParametersRunnerFactory
 import androidx.test.filters.FlakyTest
 import androidx.test.filters.RequiresDevice
 import com.android.wm.shell.flicker.splitscreen.benchmark.SwitchBetweenSplitPairsBenchmark
@@ -88,8 +88,8 @@ class SwitchBetweenSplitPairsTest(override val flicker: FlickerTest) :
     fun primaryAppBoundsIsVisibleAtEnd() =
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             primaryApp,
-            landscapePosLeft = tapl.isTablet,
-            portraitPosTop = false
+            landscapePosLeft = tapl.launcherProcessInfo.isLargeScreen,
+            portraitPosTop = false,
         )
 
     @Presubmit
@@ -97,8 +97,8 @@ class SwitchBetweenSplitPairsTest(override val flicker: FlickerTest) :
     fun secondaryAppBoundsIsVisibleAtEnd() =
         flicker.splitAppLayerBoundsIsVisibleAtEnd(
             secondaryApp,
-            landscapePosLeft = !tapl.isTablet,
-            portraitPosTop = true
+            landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
+            portraitPosTop = true,
         )
 
     @Presubmit
@@ -107,9 +107,9 @@ class SwitchBetweenSplitPairsTest(override val flicker: FlickerTest) :
         flicker.assertLayersStart {
             this.splitAppLayerBoundsSnapToDivider(
                 thirdApp,
-                landscapePosLeft = tapl.isTablet,
+                landscapePosLeft = tapl.launcherProcessInfo.isLargeScreen,
                 portraitPosTop = false,
-                flicker.scenario.startRotation
+                flicker.scenario.startRotation,
             )
         }
 
@@ -119,9 +119,9 @@ class SwitchBetweenSplitPairsTest(override val flicker: FlickerTest) :
         flicker.assertLayersStart {
             this.splitAppLayerBoundsSnapToDivider(
                 fourthApp,
-                landscapePosLeft = !tapl.isTablet,
+                landscapePosLeft = !tapl.launcherProcessInfo.isLargeScreen,
                 portraitPosTop = true,
-                flicker.scenario.startRotation
+                flicker.scenario.startRotation,
             )
         }
 

@@ -18,6 +18,7 @@ package android.view.autofill;
 import static android.service.autofill.Flags.FLAG_AUTOFILL_W_METRICS;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.TestApi;
@@ -32,7 +33,7 @@ import java.util.Objects;
  */
 public final class AutofillId implements Parcelable {
 
-    /** @hide */
+    @Hide
     public static final int NO_SESSION = 0;
 
     private static final int FLAG_IS_VIRTUAL_INT = 0x1;
@@ -45,30 +46,26 @@ public final class AutofillId implements Parcelable {
     private final long mVirtualLongId;
     private int mSessionId;
 
-    /** @hide */
     @TestApi
     public AutofillId(int id) {
         this(/* flags= */ 0, id, View.NO_ID, NO_SESSION);
     }
 
-    /** @hide */
     @TestApi
     public AutofillId(@NonNull AutofillId hostId, int virtualChildId) {
         this(FLAG_IS_VIRTUAL_INT, hostId.mViewId, virtualChildId, NO_SESSION);
     }
 
-    /** @hide */
     @TestApi
     public AutofillId(int hostId, int virtualChildId) {
         this(FLAG_IS_VIRTUAL_INT, hostId, virtualChildId, NO_SESSION);
     }
 
-    /** @hide */
+    @Hide
     public AutofillId(@NonNull AutofillId hostId, int virtualChildId, int sessionId) {
         this(FLAG_IS_VIRTUAL_INT | FLAG_HAS_SESSION, hostId.mViewId, virtualChildId, sessionId);
     }
 
-    /** @hide */
     @TestApi
     public AutofillId(@NonNull AutofillId hostId, long virtualChildId, int sessionId) {
         this(FLAG_IS_VIRTUAL_LONG | FLAG_HAS_SESSION, hostId.mViewId, virtualChildId, sessionId);
@@ -82,7 +79,7 @@ public final class AutofillId implements Parcelable {
         mSessionId = sessionId;
     }
 
-    /** @hide */
+    @Hide
     @NonNull
     public static final AutofillId NO_AUTOFILL_ID = new AutofillId(0);
 
@@ -103,7 +100,6 @@ public final class AutofillId implements Parcelable {
         return new AutofillId(host.getAutofillId(), virtualId);
     }
 
-    /** @hide */
     @NonNull
     @TestApi
     public static AutofillId withoutSession(@NonNull AutofillId id) {
@@ -155,9 +151,8 @@ public final class AutofillId implements Parcelable {
      *
      * <p>Should only be used on subsystems where such id is represented by an {@code int}
      * (Assist and Autofill).
-     *
-     * @hide
      */
+    @Hide
     public int getVirtualChildIntId() {
         return mVirtualIntId;
     }
@@ -167,9 +162,8 @@ public final class AutofillId implements Parcelable {
      *
      * <p>Should only be used on subsystems where such id is represented by a {@code long}
      * (ContentCapture).
-     *
-     * @hide
      */
+    @Hide
     public long getVirtualChildLongId() {
         return mVirtualLongId;
     }
@@ -180,9 +174,8 @@ public final class AutofillId implements Parcelable {
      *
      * <p>Should only be used on subsystems where such id is represented by an {@code int}
      * (Assist and Autofill).
-     *
-     * @hide
      */
+    @Hide
     public boolean isVirtualInt() {
         return (mFlags & FLAG_IS_VIRTUAL_INT) != 0;
     }
@@ -193,24 +186,21 @@ public final class AutofillId implements Parcelable {
      *
      * <p>Should only be used on subsystems where such id is represented by a {@code long}
      * (ContentCapture).
-     *
-     * @hide
      */
+    @Hide
     public boolean isVirtualLong() {
         return (mFlags & FLAG_IS_VIRTUAL_LONG) != 0;
     }
 
     /**
      * Checks whether this node represents a non-virtual child.
-     *
-     * @hide
      */
     @TestApi
     public boolean isNonVirtual() {
         return !isVirtualInt() && !isVirtualLong();
     }
 
-    /** @hide */
+    @Hide
     public boolean hasSession() {
         return (mFlags & FLAG_HAS_SESSION) != 0;
     }
@@ -225,13 +215,13 @@ public final class AutofillId implements Parcelable {
         return mSessionId;
     }
 
-    /** @hide */
+    @Hide
     public void setSessionId(int sessionId) {
         mFlags |= FLAG_HAS_SESSION;
         mSessionId = sessionId;
     }
 
-    /** @hide */
+    @Hide
     public void resetSessionId() {
         mFlags &= ~FLAG_HAS_SESSION;
         mSessionId = NO_SESSION;
@@ -265,7 +255,6 @@ public final class AutofillId implements Parcelable {
         return true;
     }
 
-    /** @hide */
     @TestApi
     public boolean equalsIgnoreSession(@Nullable AutofillId other) {
         if (this == other) return true;

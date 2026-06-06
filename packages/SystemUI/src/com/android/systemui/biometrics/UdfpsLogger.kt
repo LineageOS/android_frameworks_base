@@ -28,7 +28,7 @@ import javax.inject.Inject
 private const val TAG = "UdfpsLogger"
 
 /** Helper class for logging for Udfps */
-class UdfpsLogger @Inject constructor(@UdfpsLog private val logBuffer: LogBuffer) {
+class UdfpsLogger @Inject constructor(@param:UdfpsLog private val logBuffer: LogBuffer) {
     fun e(tag: String, @CompileTimeConstant msg: String) = log(tag, msg, ERROR)
 
     fun e(tag: String, @CompileTimeConstant msg: String, throwable: Throwable?) {

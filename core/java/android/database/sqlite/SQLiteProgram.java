@@ -16,6 +16,7 @@
 
 package android.database.sqlite;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.database.DatabaseUtils;
 import android.os.Build;
@@ -29,6 +30,7 @@ import java.util.Arrays;
  * This class is not thread-safe.
  * </p>
  */
+@android.ravenwood.annotation.RavenwoodKeepWholeClass
 public abstract class SQLiteProgram extends SQLiteClosable {
     private static final String[] EMPTY_STRING_ARRAY = new String[0];
 
@@ -100,17 +102,17 @@ public abstract class SQLiteProgram extends SQLiteClosable {
         return mColumnNames;
     }
 
-    /** @hide */
+    @Hide
     protected final SQLiteSession getSession() {
         return mDatabase.getThreadSession();
     }
 
-    /** @hide */
+    @Hide
     protected final int getConnectionFlags() {
         return mDatabase.getThreadDefaultConnectionFlags(mReadOnly);
     }
 
-    /** @hide */
+    @Hide
     protected final void onCorruption() {
         mDatabase.onCorruption();
     }

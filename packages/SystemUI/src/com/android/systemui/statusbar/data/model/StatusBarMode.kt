@@ -19,7 +19,8 @@ package com.android.systemui.statusbar.data.model
 import com.android.systemui.shared.statusbar.phone.BarTransitions
 import com.android.systemui.shared.statusbar.phone.BarTransitions.MODE_LIGHTS_OUT
 import com.android.systemui.shared.statusbar.phone.BarTransitions.MODE_LIGHTS_OUT_TRANSPARENT
-import com.android.systemui.shared.statusbar.phone.BarTransitions.MODE_OPAQUE
+import com.android.systemui.shared.statusbar.phone.BarTransitions.MODE_OPAQUE_DARK
+import com.android.systemui.shared.statusbar.phone.BarTransitions.MODE_OPAQUE_LIGHT
 import com.android.systemui.shared.statusbar.phone.BarTransitions.MODE_SEMI_TRANSPARENT
 import com.android.systemui.shared.statusbar.phone.BarTransitions.MODE_TRANSPARENT
 import com.android.systemui.shared.statusbar.phone.BarTransitions.TransitionMode
@@ -30,6 +31,7 @@ import com.android.systemui.shared.statusbar.phone.BarTransitions.TransitionMode
  * See the associated [BarTransitions] mode documentation for information about each of the modes
  * and how they're used.
  */
+// LINT.IfChange
 enum class StatusBarMode {
     /** Use a semi-transparent (aka translucent) background for the status bar. */
     SEMI_TRANSPARENT,
@@ -42,10 +44,14 @@ enum class StatusBarMode {
     LIGHTS_OUT,
     /** Similar to [LIGHTS_OUT], but also with a transparent background for the status bar. */
     LIGHTS_OUT_TRANSPARENT,
-    /** Use an opaque background for the status bar. */
-    OPAQUE,
+    /** Use an opaque, always dark background for the status bar. */
+    OPAQUE_DARK,
+    /** Use an opaque, always light background for the status bar. */
+    OPAQUE_LIGHT,
     /** Use a transparent background for the status bar. */
     TRANSPARENT;
+
+    // LINT.ThenChange(platform_testing/libraries/systemui-tapl/src/android/platform/systemui_tapl/ui/StatusBar.java)
 
     /** Converts a [StatusBarMode] to its [BarTransitions] integer. */
     @TransitionMode
@@ -54,7 +60,8 @@ enum class StatusBarMode {
             SEMI_TRANSPARENT -> MODE_SEMI_TRANSPARENT
             LIGHTS_OUT -> MODE_LIGHTS_OUT
             LIGHTS_OUT_TRANSPARENT -> MODE_LIGHTS_OUT_TRANSPARENT
-            OPAQUE -> MODE_OPAQUE
+            OPAQUE_DARK -> MODE_OPAQUE_DARK
+            OPAQUE_LIGHT -> MODE_OPAQUE_LIGHT
             TRANSPARENT -> MODE_TRANSPARENT
         }
     }

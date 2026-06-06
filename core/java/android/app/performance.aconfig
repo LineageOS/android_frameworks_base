@@ -11,13 +11,6 @@ flag {
 }
 
 flag {
-     namespace: "system_performance"
-     name: "pic_test_mode"
-     description: "Updated test mode for PIC"
-     bug: "396173886"
-}
-
-flag {
      name: "app_exit_info_debug_memory_api"
      namespace: "system_performance"
      description: "Controls the ability to get Debug.MemoryInfo stats from ApplicationExitInfo api"
@@ -29,6 +22,7 @@ flag {
     namespace: "system_performance"
     description: "Controls the onRestart callback in ActivityLifeCycleCallbacks"
     bug: "417520188"
+    is_exported: true
 }
 
 flag {
@@ -39,8 +33,52 @@ flag {
 }
 
 flag {
-     name: "sharedpreferences_skip_fsync"
+    name: "include_anr_info"
+    namespace: "system_performance"
+    is_exported: true
+    description: "Include the ANR info object in the ApplicationExitInfo which contains anr id, anr type, user perceptible, timeout "
+    bug: "459886343"
+}
+
+flag {
+    name: "enable_anr_warning_callback"
+    namespace: "system_performance"
+    is_exported: true
+    description: "Enables a callback that warns an application when it is at risk of an ANR."
+    bug: "459887078"
+}
+
+flag {
+    name: "memory_limiter_app_exitinfo"
+    namespace: "system_performance"
+    is_exported: true
+    description: "The memory limiter kills with an explicit exit-info reason."
+    bug: "502575138"
+}
+
+flag {
+     name: "app_start_info_timestamp_npe_fix"
      namespace: "system_performance"
-     description: "What if SharedPreferences just didn't fsync()? Let's find out."
-     bug: "435433868"
+     description: "Defensively handle null keys and values in ApplicationStartInfo timestamps when writing to Parcel."
+     bug: "483877307"
+     metadata {
+         purpose: PURPOSE_BUGFIX
+     }
+}
+
+flag {
+     name: "app_start_info_truncate_after_read"
+     namespace: "system_performance"
+     description: "Truncate the list of start info records after reading to respect the max capacity."
+     bug: "507147160"
+     metadata {
+         purpose: PURPOSE_BUGFIX
+     }
+}
+
+flag {
+    name: "memory_budgets_enabled"
+    namespace: "system_performance"
+    description: "Memory Budgets and associated APIs and system behaviors are enabled."
+    bug: "504140421"
 }

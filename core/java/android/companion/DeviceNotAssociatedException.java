@@ -17,6 +17,7 @@
 
 package android.companion;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 
 /**
@@ -24,7 +25,8 @@ import android.annotation.Nullable;
  * {@link CompanionDeviceManager#associate associated} to the calling app.
  */
 public class DeviceNotAssociatedException extends RuntimeException {
-    /** @hide */
+
+    @Hide
     public DeviceNotAssociatedException(@Nullable String deviceName) {
         super("Device not associated with the current app: " + deviceName);
     }

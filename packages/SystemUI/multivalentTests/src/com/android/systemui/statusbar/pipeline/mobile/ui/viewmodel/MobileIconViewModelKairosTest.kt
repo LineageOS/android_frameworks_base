@@ -20,19 +20,16 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.settingslib.R.drawable.ic_sat_mobiledata
 import com.android.settingslib.mobile.MobileMappings
 import com.android.settingslib.mobile.TelephonyIcons.G
 import com.android.settingslib.mobile.TelephonyIcons.THREE_G
 import com.android.settingslib.mobile.TelephonyIcons.UNKNOWN
-import com.android.systemui.Flags.FLAG_STATUS_BAR_STATIC_INOUT_INDICATORS
 import com.android.systemui.SysuiTestCase
 import com.android.systemui.common.shared.model.ContentDescription
 import com.android.systemui.common.shared.model.Icon
-import com.android.systemui.flags.Flags
 import com.android.systemui.flags.fake
-import com.android.systemui.flags.featureFlagsClassic
 import com.android.systemui.kairos.ActivatedKairosFixture
-import com.android.systemui.kairos.ExperimentalKairosApi
 import com.android.systemui.kairos.KairosTestScope
 import com.android.systemui.kairos.kairos
 import com.android.systemui.kairos.map
@@ -43,10 +40,10 @@ import com.android.systemui.log.table.logcatTableLogBuffer
 import com.android.systemui.res.R
 import com.android.systemui.statusbar.connectivity.MobileIconCarrierIdOverridesFake
 import com.android.systemui.statusbar.core.NewStatusBarIcons
-import com.android.systemui.statusbar.core.StatusBarRootModernization
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.airplaneModeRepository
 import com.android.systemui.statusbar.pipeline.airplane.data.repository.fake
 import com.android.systemui.statusbar.pipeline.airplane.domain.interactor.airplaneModeInteractor
+import com.android.systemui.statusbar.pipeline.mobile.NewSatelliteIcon
 import com.android.systemui.statusbar.pipeline.mobile.data.model.DataConnectionState
 import com.android.systemui.statusbar.pipeline.mobile.data.model.NetworkNameModel
 import com.android.systemui.statusbar.pipeline.mobile.data.model.SubscriptionModel
@@ -60,22 +57,25 @@ import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.MobileIc
 import com.android.systemui.statusbar.pipeline.mobile.domain.interactor.mobileIconsInteractorKairos
 import com.android.systemui.statusbar.pipeline.mobile.domain.model.SignalIconModel
 import com.android.systemui.statusbar.pipeline.mobile.ui.model.MobileContentDescription
+import com.android.systemui.statusbar.pipeline.mobile.ui.model.NetworkType
 import com.android.systemui.statusbar.pipeline.shared.ConnectivityConstants
 import com.android.systemui.statusbar.pipeline.shared.data.model.ConnectivitySlot
 import com.android.systemui.statusbar.pipeline.shared.data.model.DataActivityModel
 import com.android.systemui.statusbar.pipeline.shared.data.repository.connectivityRepository
 import com.android.systemui.statusbar.pipeline.shared.data.repository.fake
+import com.android.systemui.statusbar.systemstatusicons.flags.DisableSystemStatusIconsInCompose
+import com.android.systemui.statusbar.systemstatusicons.flags.EnableSystemStatusIconsInCompose
 import com.android.systemui.testKosmos
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.yield
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.stub
 
-@OptIn(ExperimentalKairosApi::class)
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class MobileIconViewModelKairosTest : SysuiTestCase() {
@@ -101,7 +101,7 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     }
     private val Kosmos.repository: FakeMobileConnectionRepositoryKairos by
         Kosmos.Fixture {
-            FakeMobileConnectionRepositoryKairos(SUB_1_ID, kairos, tableLogBuffer)
+            FakeMobileConnectionRepositoryKairos(SUB_1_ID, tableLogBuffer)
                 .also {
                     mobileConnectionsRepositoryKairos.fake.setActiveMobileDataSubscriptionId(
                         SUB_1_ID
@@ -128,15 +128,16 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     private val Kosmos.tableLogBuffer by
         Kosmos.Fixture { logcatTableLogBuffer(this, "MobileIconViewModelKairosTest") }
 
-    private val kosmos =
-        testKosmos().apply {
-            useUnconfinedTestDispatcher()
-            mobileConnectionsRepositoryKairos =
-                fakeMobileConnectionsRepositoryKairos.apply { mobileIsDefault.setValue(true) }
-            featureFlagsClassic.fake.apply {
-                set(Flags.FILTER_PROVISIONING_NETWORK_SUBSCRIPTIONS, true)
+    private val kosmos = testKosmos().apply { useUnconfinedTestDispatcher() }
+
+    @Before
+    fun setUp() {
+        kosmos.mobileConnectionsRepositoryKairos =
+            kosmos.fakeMobileConnectionsRepositoryKairos.apply {
+                mobileIsDefault.setValue(true)
+                defaultConnectionIsValidated.setValue(true)
             }
-        }
+    }
 
     private fun runTest(block: suspend KairosTestScope.() -> Unit) =
         kosmos.run { runKairosTest { block() } }
@@ -413,9 +414,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     @Test
     fun networkType_dataEnabled_groupIsRepresented() = runTest {
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         mobileConnectionsRepositoryKairos.fake.mobileIsDefault.setValue(true)
         repository.setNetworkTypeKey(mobileConnectionsRepositoryKairos.fake.GSM_KEY)
@@ -448,9 +451,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     @Test
     fun networkTypeIcon_notNull_whenEnabled() = runTest {
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         repository.setNetworkTypeKey(mobileConnectionsRepositoryKairos.fake.GSM_KEY)
         repository.dataEnabled.setValue(true)
@@ -464,9 +469,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     @Test
     fun networkType_nullWhenDataDisconnects() = runTest {
         val initial =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
 
         repository.setNetworkTypeKey(mobileConnectionsRepositoryKairos.fake.GSM_KEY)
@@ -482,9 +489,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     @Test
     fun networkType_null_changeToDisabled() = runTest {
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         repository.dataEnabled.setValue(true)
         val latest by underTest.networkTypeIcon.collectLastValue()
@@ -507,9 +516,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         val latest by underTest.networkTypeIcon.collectLastValue()
 
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         assertThat(latest).isEqualTo(expected)
     }
@@ -526,9 +537,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         val latest by underTest.networkTypeIcon.collectLastValue()
 
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         assertThat(latest).isEqualTo(expected)
     }
@@ -544,9 +557,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         val latest by underTest.networkTypeIcon.collectLastValue()
 
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         assertThat(latest).isEqualTo(expected)
     }
@@ -563,11 +578,15 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         val latest by underTest.networkTypeIcon.collectLastValue()
 
         val expected =
-            Icon.Resource(
-                kairos.transact {
-                    mobileConnectionsRepositoryKairos.fake.defaultMobileIconGroup.sample().dataType
-                },
-                ContentDescription.Resource(G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    kairos.transact {
+                        mobileConnectionsRepositoryKairos.fake.defaultMobileIconGroup
+                            .sample()
+                            .dataType
+                    },
+                    ContentDescription.Resource(G.dataContentDescription),
+                )
             )
 
         assertThat(latest).isEqualTo(expected)
@@ -584,9 +603,11 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
         val latest by underTest.networkTypeIcon.collectLastValue()
 
         val expected =
-            Icon.Resource(
-                THREE_G.dataType,
-                ContentDescription.Resource(THREE_G.dataContentDescription),
+            NetworkType.Drawable(
+                Icon.Resource(
+                    THREE_G.dataType,
+                    ContentDescription.Resource(THREE_G.dataContentDescription),
+                )
             )
         assertThat(latest).isEqualTo(expected)
     }
@@ -635,8 +656,8 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(FLAG_STATUS_BAR_STATIC_INOUT_INDICATORS)
-    fun dataActivity_configOn_testIndicators_staticFlagOff() = runTest {
+    @DisableSystemStatusIconsInCompose
+    fun dataActivity_configOn_testIndicators_iconsInComposeFlagOff() = runTest {
         constants.stub { on { shouldShowActivityConfig } doReturn true }
 
         val inVisible by underTest.activityInVisible.collectLastValue()
@@ -673,8 +694,8 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(FLAG_STATUS_BAR_STATIC_INOUT_INDICATORS)
-    fun dataActivity_configOn_testIndicators_staticFlagOn() = runTest {
+    @EnableSystemStatusIconsInCompose
+    fun dataActivity_configOn_testIndicators_iconsInComposeFlagOn() = runTest {
         constants.stub { on { shouldShowActivityConfig } doReturn true }
 
         val inVisible by underTest.activityInVisible.collectLastValue()
@@ -720,7 +741,7 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     }
 
     @Test
-    @EnableFlags(NewStatusBarIcons.FLAG_NAME, StatusBarRootModernization.FLAG_NAME)
+    @EnableFlags(NewStatusBarIcons.FLAG_NAME)
     fun netTypeBackground_sliceUiEnabled_notNullWhenPrioritizedCapabilities_newIcons() = runTest {
         val latest by underTest.networkTypeBackground.collectLastValue()
 
@@ -731,7 +752,7 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     }
 
     @Test
-    @DisableFlags(NewStatusBarIcons.FLAG_NAME, StatusBarRootModernization.FLAG_NAME)
+    @DisableFlags(NewStatusBarIcons.FLAG_NAME)
     fun netTypeBackground_sliceUiDisabled_notNullWhenPrioritizedCapabilities_oldIcons() = runTest {
         val latest by underTest.networkTypeBackground.collectLastValue()
 
@@ -742,6 +763,7 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     }
 
     @Test
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
     fun nonTerrestrial_defaultProperties() = runTest {
         repository.isNonTerrestrial.setValue(true)
 
@@ -761,6 +783,38 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    @DisableSystemStatusIconsInCompose
+    fun nonTerrestrial_defaultProperties_newSatelliteIconEnabled() = runTest {
+        repository.isNonTerrestrial.setValue(true)
+
+        val roaming by underTest.roaming.collectLastValue()
+        val networkTypeIcon by underTest.networkTypeIcon.collectLastValue()
+        val networkTypeBackground by underTest.networkTypeBackground.collectLastValue()
+        val activityInVisible by underTest.activityInVisible.collectLastValue()
+        val activityOutVisible by underTest.activityOutVisible.collectLastValue()
+        val activityContainerVisible by underTest.activityContainerVisible.collectLastValue()
+
+        assertThat(roaming).isFalse()
+        assertThat(networkTypeIcon)
+            .isEqualTo(
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        ic_sat_mobiledata,
+                        ContentDescription.Resource(
+                            R.string.accessibility_status_bar_satellite_symbol
+                        ),
+                    )
+                )
+            )
+        assertThat(networkTypeBackground).isNull()
+        assertThat(activityInVisible).isFalse()
+        assertThat(activityOutVisible).isFalse()
+        assertThat(activityContainerVisible).isFalse()
+    }
+
+    @Test
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
     fun nonTerrestrial_ignoresDefaultProperties() = runTest {
         repository.isNonTerrestrial.setValue(true)
 
@@ -788,6 +842,46 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
     }
 
     @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    @DisableSystemStatusIconsInCompose
+    fun nonTerrestrial_ignoresDefaultProperties_newSatelliteIconEnabled() = runTest {
+        repository.isNonTerrestrial.setValue(true)
+
+        val roaming by underTest.roaming.collectLastValue()
+        val networkTypeIcon by underTest.networkTypeIcon.collectLastValue()
+        val networkTypeBackground by underTest.networkTypeBackground.collectLastValue()
+        val activityInVisible by underTest.activityInVisible.collectLastValue()
+        val activityOutVisible by underTest.activityOutVisible.collectLastValue()
+        val activityContainerVisible by underTest.activityContainerVisible.collectLastValue()
+
+        repository.setAllRoaming(true)
+        repository.setNetworkTypeKey(mobileConnectionsRepositoryKairos.fake.LTE_KEY)
+        // sets the background on cellular
+        repository.hasPrioritizedNetworkCapabilities.setValue(true)
+        repository.dataActivityDirection.setValue(
+            DataActivityModel(hasActivityIn = true, hasActivityOut = true)
+        )
+
+        assertThat(roaming).isFalse()
+        assertThat(networkTypeIcon)
+            .isEqualTo(
+                NetworkType.Drawable(
+                    Icon.Resource(
+                        ic_sat_mobiledata,
+                        ContentDescription.Resource(
+                            R.string.accessibility_status_bar_satellite_symbol
+                        ),
+                    )
+                )
+            )
+        assertThat(networkTypeBackground).isNull()
+        assertThat(activityInVisible).isFalse()
+        assertThat(activityOutVisible).isFalse()
+        assertThat(activityContainerVisible).isFalse()
+    }
+
+    @Test
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
     fun nonTerrestrial_usesSatelliteIcon_flagOn() = runTest {
         repository.isNonTerrestrial.setValue(true)
         repository.satelliteLevel.setValue(0)
@@ -796,24 +890,25 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
 
         // Level 0 -> no connection
         assertThat(latest).isNotNull()
-        assertThat(latest!!.icon.res).isEqualTo(R.drawable.ic_satellite_connected_0)
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_0)
 
         // 1-2 -> 1 bar
         repository.satelliteLevel.setValue(1)
-        assertThat(latest!!.icon.res).isEqualTo(R.drawable.ic_satellite_connected_1)
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
 
         repository.satelliteLevel.setValue(2)
-        assertThat(latest!!.icon.res).isEqualTo(R.drawable.ic_satellite_connected_1)
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
 
         // 3-4 -> 2 bars
         repository.satelliteLevel.setValue(3)
-        assertThat(latest!!.icon.res).isEqualTo(R.drawable.ic_satellite_connected_2)
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
 
         repository.satelliteLevel.setValue(4)
-        assertThat(latest!!.icon.res).isEqualTo(R.drawable.ic_satellite_connected_2)
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
     }
 
     @Test
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
     fun satelliteIcon_ignoresInflateSignalStrength_flagOn() = runTest {
         // Note that this is the exact same test as above, but with inflateSignalStrength set to
         // true we note that the level is unaffected by inflation
@@ -825,21 +920,145 @@ class MobileIconViewModelKairosTest : SysuiTestCase() {
 
         // Level 0 -> no connection
         assertThat(latest).isNotNull()
-        assertThat(latest!!.icon.res).isEqualTo(R.drawable.ic_satellite_connected_0)
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_0)
 
         // 1-2 -> 1 bar
         repository.satelliteLevel.setValue(1)
-        assertThat(latest!!.icon.res).isEqualTo(R.drawable.ic_satellite_connected_1)
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
 
         repository.satelliteLevel.setValue(2)
-        assertThat(latest!!.icon.res).isEqualTo(R.drawable.ic_satellite_connected_1)
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_1)
 
         // 3-4 -> 2 bars
         repository.satelliteLevel.setValue(3)
-        assertThat(latest!!.icon.res).isEqualTo(R.drawable.ic_satellite_connected_2)
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
 
         repository.satelliteLevel.setValue(4)
-        assertThat(latest!!.icon.res).isEqualTo(R.drawable.ic_satellite_connected_2)
+        assertThat(latest!!.icon.resId).isEqualTo(R.drawable.ic_satellite_connected_2)
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun nonTerrestrial_usesNewSatelliteIcon() = runTest {
+        val icon by interactor.signalLevelIcon.collectLastValue()
+        repository.isNonTerrestrial.setValue(true)
+
+        assertThat(icon).isInstanceOf(SignalIconModel.CellularTypeIconModel.SatelliteV2::class.java)
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun nonTerrestrial_newIcon_levelChanges() = runTest {
+        val icon by interactor.signalLevelIcon.collectLastValue()
+        repository.isNonTerrestrial.setValue(true)
+        repository.isInService.setValue(true)
+
+        repository.satelliteLevel.setValue(1)
+
+        assertThat(icon?.level).isEqualTo(1)
+
+        repository.satelliteLevel.setValue(3)
+
+        assertThat(icon?.level).isEqualTo(3)
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun nonTerrestrial_newIcon_inService_noCutout() = runTest {
+        val icon by interactor.signalLevelIcon.collectLastValue()
+        repository.isNonTerrestrial.setValue(true)
+
+        repository.isInService.setValue(true)
+
+        assertThat((icon as SignalIconModel.CellularTypeIconModel.SatelliteV2).showExclamationMark)
+            .isFalse()
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun nonTerrestrial_newIcon_notInService_cutout() = runTest {
+        val icon by interactor.signalLevelIcon.collectLastValue()
+        repository.isNonTerrestrial.setValue(true)
+
+        repository.isInService.setValue(false)
+
+        assertThat((icon as SignalIconModel.CellularTypeIconModel.SatelliteV2).showExclamationMark)
+            .isTrue()
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun contentDescription_satellite_usesLevel() = runTest {
+        val latest by underTest.contentDescription.collectLastValue()
+        repository.isNonTerrestrial.setValue(true)
+
+        repository.satelliteLevel.setValue(0)
+        assertThat((latest as MobileContentDescription.SatelliteContentDescription).resId)
+            .isEqualTo(R.string.accessibility_status_bar_satellite_no_connection)
+
+        repository.satelliteLevel.setValue(1)
+        assertThat((latest as MobileContentDescription.SatelliteContentDescription).resId)
+            .isEqualTo(R.string.accessibility_status_bar_satellite_poor_connection)
+
+        repository.satelliteLevel.setValue(2)
+        assertThat((latest as MobileContentDescription.SatelliteContentDescription).resId)
+            .isEqualTo(R.string.accessibility_status_bar_satellite_poor_connection)
+
+        repository.satelliteLevel.setValue(3)
+        assertThat((latest as MobileContentDescription.SatelliteContentDescription).resId)
+            .isEqualTo(R.string.accessibility_status_bar_satellite_good_connection)
+
+        repository.satelliteLevel.setValue(4)
+        assertThat((latest as MobileContentDescription.SatelliteContentDescription).resId)
+            .isEqualTo(R.string.accessibility_status_bar_satellite_good_connection)
+    }
+
+    @Test
+    @EnableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun contentDescription_satellite_usesLevel_inflated() = runTest {
+        val latest by underTest.contentDescription.collectLastValue()
+        repository.isNonTerrestrial.setValue(true)
+        repository.inflateSignalStrength.setValue(true)
+        repository.numberOfLevels.setValue(6)
+
+        // Inflated level 0 -> shown level 1 -> reported level 0 (No connection)
+        repository.satelliteLevel.setValue(0)
+        assertThat((latest as MobileContentDescription.SatelliteContentDescription).resId)
+            .isEqualTo(R.string.accessibility_status_bar_satellite_no_connection)
+
+        // Inflated level 1 -> shown level 2 -> reported level 1 (Poor connection)
+        repository.satelliteLevel.setValue(1)
+        assertThat((latest as MobileContentDescription.SatelliteContentDescription).resId)
+            .isEqualTo(R.string.accessibility_status_bar_satellite_poor_connection)
+
+        // Inflated level 2 -> shown level 3 -> reported level 2 (Poor connection)
+        repository.satelliteLevel.setValue(2)
+        assertThat((latest as MobileContentDescription.SatelliteContentDescription).resId)
+            .isEqualTo(R.string.accessibility_status_bar_satellite_poor_connection)
+
+        // Inflated level 3 -> shown level 4 -> reported level 3 (Good connection)
+        repository.satelliteLevel.setValue(3)
+        assertThat((latest as MobileContentDescription.SatelliteContentDescription).resId)
+            .isEqualTo(R.string.accessibility_status_bar_satellite_good_connection)
+
+        // Inflated level 4 -> shown level 5 -> reported level 4 (Good connection)
+        repository.satelliteLevel.setValue(4)
+        assertThat((latest as MobileContentDescription.SatelliteContentDescription).resId)
+            .isEqualTo(R.string.accessibility_status_bar_satellite_good_connection)
+
+        // Inflated level 5 -> shown level 6 -> reported level 5 (No connection - fallback)
+        repository.satelliteLevel.setValue(5)
+        assertThat((latest as MobileContentDescription.SatelliteContentDescription).resId)
+            .isEqualTo(R.string.accessibility_status_bar_satellite_no_connection)
+    }
+
+    @Test
+    @DisableFlags(NewSatelliteIcon.FLAG_NAME)
+    fun contentDescription_satellite_flagOff_isNull() = runTest {
+        val latest by underTest.contentDescription.collectLastValue()
+        repository.isNonTerrestrial.setValue(true)
+
+        assertThat(latest).isNull()
     }
 
     companion object {

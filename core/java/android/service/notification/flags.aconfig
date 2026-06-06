@@ -1,6 +1,5 @@
 package: "android.service.notification"
 container: "system"
-container: "system"
 
 flag {
   name: "redact_sensitive_notifications_from_untrusted_listeners"
@@ -39,13 +38,6 @@ flag {
 }
 
 flag {
-  name: "notification_force_grouping"
-  namespace: "systemui"
-  description: "This flag controls the forced auto-grouping feature"
-  bug: "336488844"
-}
-
-flag {
   name: "notification_silent_flag"
   namespace: "systemui"
   description: "Guards the new FLAG_SILENT Notification flag"
@@ -75,13 +67,6 @@ flag {
 }
 
 flag {
-  name: "report_nls_start_and_end"
-  namespace: "backstage_power"
-  description: "Reports NLS calls start and end to ActivityManager for process capability adjustments"
-  bug: "398072400"
-}
-
-flag {
   name: "notification_get_original_importance"
   is_exported: true
   namespace: "systemui"
@@ -96,6 +81,30 @@ flag {
   bug: "387528442"
 }
 
+flag {
+  name: "listener_hint_exempt_packages"
+  namespace: "systemui"
+  description: "Exempt packages from Listener Hint restrictions in ZenModeHelper"
+  bug: "352023417"
+  metadata {
+    purpose: PURPOSE_BUGFIX
+  }
+}
+
+flag {
+  name: "split_sound_vibration_for_notification_breakthrough"
+  namespace: "wear_frameworks"
+  description: "Splits sound and vibration for notification breakthrough"
+  bug: "416305811"
+}
+
+flag {
+  name: "notification_remoteview_bitmap_offloading"
+  namespace: "systemui"
+  description: "Enables offloading Bitmaps in RemoteViews to disk"
+  bug: "488984571"
+}
+
 # Start: API flags
 
 flag {
@@ -104,6 +113,22 @@ flag {
   description: "New api for notification_classification_ui"
   bug: "416144530"
   is_exported: true
+}
+
+flag {
+   name: "notification_conversation_channel_deletion"
+   is_exported: true
+   namespace: "systemui"
+   description: "Allows the NAS to delete conversation notification channels"
+   bug: "452259694"
+}
+
+flag {
+  name: "enable_dnd_sync"
+  is_exported: true
+  namespace: "wear_frameworks"
+  description: "Whether to enable dnd sync"
+  bug: "430676215"
 }
 
 # End: API flags

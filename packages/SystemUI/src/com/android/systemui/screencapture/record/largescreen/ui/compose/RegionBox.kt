@@ -17,43 +17,78 @@
 package com.android.systemui.screencapture.record.largescreen.ui.compose
 
 import android.graphics.Rect as IntRect
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.PointerIcon as AndroidPointerIcon
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.android.systemui.common.shared.model.Icon
+import com.android.systemui.res.R
 import com.android.systemui.screencapture.common.ui.compose.PrimaryButton
 import com.android.systemui.screencapture.common.ui.compose.ScreenCaptureColors
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 // The different modes of interaction that the user can have with the RegionBox.
-private enum class DragMode {
+enum class DragMode {
     DRAWING,
     MOVING,
     RESIZING,
@@ -78,6 +113,15 @@ private enum class ButtonPlacement {
     Right,
 }
 
+/** Types of devices that move the pointer/cursor */
+enum class PointerDevice {
+    Mouse,
+    Touchpad,
+    Touchscreen,
+    Stylus,
+    Other,
+}
+
 /**
  * Returns true if the given [rect] is within the bounds of the screen.
  *
@@ -93,36 +137,34 @@ private fun isRectInScreen(rect: Rect, screenWidth: Float, screenHeight: Float):
 }
 
 /**
- * Determines which zone (corner or edge) of a box is being touched based on the press offset.
+ * Determines which zone (corner or edge) of the box is being tapped or hovered by the pointer.
  *
  * @param boxWidth The total width of the box.
  * @param boxHeight The total height of the box.
- * @param startOffset The position of the initial press.
- * @param touchAreaPx The size of the touch area in pixels.
- * @return The ResizeZone that was pressed, or `null` if the press was not on a zone.
+ * @param pointerOffset The offset position of the pointer relative to box's top-left corner.
+ * @param tapTargetSizePx The size of an individual tap target in pixels.
+ * @return The `ResizeZone` that is tapped or hovered, or `null` if none.
  */
-private fun getTouchedZone(
+private fun getResizeZone(
     boxWidth: Float,
     boxHeight: Float,
-    startOffset: Offset,
-    touchAreaPx: Float,
+    pointerOffset: Offset,
+    tapTargetSizePx: Float,
 ): ResizeZone? {
-    // Check if the touch is within the touch area of the box.
-    val touchedZone =
-        Rect(
-            left = -touchAreaPx,
-            top = -touchAreaPx,
-            right = boxWidth + touchAreaPx,
-            bottom = boxHeight + touchAreaPx,
-        )
-    if (!touchedZone.contains(startOffset)) {
+    val tapTargetHalfPx = floor(tapTargetSizePx / 2)
+
+    // Check if the press is within the overall zone of the box.
+    val boxZone = Rect(0f, 0f, boxWidth, boxHeight).inflate(tapTargetHalfPx)
+    if (!boxZone.contains(pointerOffset)) {
         return null
     }
 
-    val isTouchingTop = startOffset.y in -touchAreaPx..touchAreaPx
-    val isTouchingBottom = startOffset.y in (boxHeight - touchAreaPx)..(boxHeight + touchAreaPx)
-    val isTouchingLeft = startOffset.x in -touchAreaPx..touchAreaPx
-    val isTouchingRight = startOffset.x in (boxWidth - touchAreaPx)..(boxWidth + touchAreaPx)
+    val isTouchingTop = pointerOffset.y in -tapTargetHalfPx..tapTargetHalfPx
+    val isTouchingBottom =
+        pointerOffset.y in (boxHeight - tapTargetHalfPx)..(boxHeight + tapTargetHalfPx)
+    val isTouchingLeft = pointerOffset.x in -tapTargetHalfPx..tapTargetHalfPx
+    val isTouchingRight =
+        pointerOffset.x in (boxWidth - tapTargetHalfPx)..(boxWidth + tapTargetHalfPx)
 
     return when {
         // Corners have priority over edges, as they occupy overlapping areas.
@@ -145,57 +187,74 @@ private fun getTouchedZone(
  * A class that encapsulates the state and logic for the RegionBox composable.
  *
  * @param minSizePx The minimum size of the box in pixels.
- * @param touchAreaPx The size of the touch area for resizing in pixels.
+ * @param density The density of the screen. Used for the conversions between pixels and Dp.
+ * @param initialRect The initial rectangle of the box.
  */
-private class RegionBoxState(private val minSizePx: Float, private val touchAreaPx: Float) {
-    var rect by mutableStateOf<Rect?>(null)
-        private set
+class RegionBoxState(
+    private val minSizePx: Float,
+    private val density: Density,
+    initialRect: IntRect? = null,
+) {
+    var rect by
+        mutableStateOf<Rect?>(
+            initialRect?.let {
+                Rect(
+                    left = it.left.toFloat(),
+                    top = it.top.toFloat(),
+                    right = it.right.toFloat(),
+                    bottom = it.bottom.toFloat(),
+                )
+            }
+        )
 
-    private var dragMode by mutableStateOf(DragMode.NONE)
-    private var resizeZone by mutableStateOf<ResizeZone?>(null)
+    var dragMode by mutableStateOf(DragMode.NONE)
 
-    // The offset of the initial press when the user starts a drag gesture.
-    private var newBoxStartOffset by mutableStateOf(Offset.Zero)
+    /**
+     * Tracks which type of device is used to move the pointer. This will determine where the resize
+     * zone is.
+     */
+    var pointerDevice by mutableStateOf(PointerDevice.Mouse)
+
+    /**
+     * Tracks which edge or corner of the selection box the user is currently dragging to resize the
+     * box.
+     */
+    var resizeZone by mutableStateOf<ResizeZone?>(null)
+
+    /**
+     * Tracks which edge or corner that the user is currently hovering over, without any buttons
+     * being clicked. It's used to dynamically show the correct resize cursor.
+     */
+    var hoveredZone by mutableStateOf<ResizeZone?>(null)
+
+    /** The bounds of the capture button, relative to the selection box. */
+    var captureButtonBounds by mutableStateOf<Rect?>(null)
+
+    /** True if the user is currently hovering over the selection box. */
+    var isHoveringBox by mutableStateOf(false)
+
+    /** True if the user is currently hovering over the capture button. */
+    var isHoveringButton by mutableStateOf(false)
+
+    /**
+     * The offset of the initial press when the user starts a drag gesture. The offset is relative
+     * to the overall screen bounds.
+     */
+    var newBoxStartOffset by mutableStateOf(Offset.Zero)
 
     // Must remember the screen size for the drag logic. Initial values are set to 0.
-    var screenWidth by mutableStateOf(0f)
-    var screenHeight by mutableStateOf(0f)
+    var screenWidth by mutableFloatStateOf(0f)
+    var screenHeight by mutableFloatStateOf(0f)
 
-    fun startDrag(startOffset: Offset) {
-        val currentRect = rect
-
-        if (currentRect == null) {
-            // If the box is not yet created, it is a drawing drag.
-            dragMode = DragMode.DRAWING
-            newBoxStartOffset = startOffset
-        } else {
-            // The offset of the existing box.
-            val currentRectOffset = startOffset - currentRect.topLeft
-            val touchedZone =
-                getTouchedZone(
-                    currentRect.width,
-                    currentRect.height,
-                    currentRectOffset,
-                    touchAreaPx,
-                )
-            when {
-                touchedZone != null -> {
-                    // If the drag was initiated within the current rectangle's drag-to-resize touch
-                    // zone, it is a resizing drag.
-                    dragMode = DragMode.RESIZING
-                    resizeZone = touchedZone
-                }
-                currentRect.contains(startOffset) -> {
-                    // If the drag was initiated inside the rectangle and not within the touch
-                    // zones, it is a moving drag.
-                    dragMode = DragMode.MOVING
-                }
-                else -> {
-                    // The touch was initiated outside of the rectangle and its touch zone.
-                    dragMode = DragMode.DRAWING
-                    newBoxStartOffset = startOffset
-                }
-            }
+    /**
+     * Determines which drag mode is being initiated based on the given pointer type and position.
+     */
+    fun startDrag(pointerPosition: Offset) {
+        val (newDragMode, newResizeZone) = getDragModeForPointer(pointerDevice, pointerPosition)
+        dragMode = newDragMode
+        resizeZone = newResizeZone
+        if (newDragMode == DragMode.DRAWING) {
+            newBoxStartOffset = pointerPosition
         }
     }
 
@@ -273,6 +332,110 @@ private class RegionBoxState(private val minSizePx: Float, private val touchArea
         dragMode = DragMode.NONE
         resizeZone = null
     }
+
+    /**
+     * Handles resizing the region box by a zone (corner) with the provided offset e.g. from
+     * pressing arrow keys.
+     *
+     * @param zone The resize zone that is currently focused.
+     * @param offset The amount to resize the region box by.
+     */
+    fun adjustZone(zone: ResizeZone, offset: Offset) {
+        val currentRect = rect ?: return
+        rect = zone.processResizeDrag(currentRect, offset, minSizePx, screenWidth, screenHeight)
+    }
+
+    /** Determines which pointer device is being used based on the given motion event. */
+    fun setPointerDevice(motionEvent: MotionEvent?) {
+        motionEvent ?: return
+
+        // Touchpads that are used to move the mouse cursor will have SOURCE_MOUSE and not
+        // SOURCE_TOUCHPAD. Use the tool type to distinguish touchpads from a normal mouse.
+        val toolType = motionEvent.getToolType(0)
+        val isMouse =
+            motionEvent.isFromSource(InputDevice.SOURCE_MOUSE) &&
+                toolType == MotionEvent.TOOL_TYPE_MOUSE
+        val isTouchpad =
+            motionEvent.isFromSource(InputDevice.SOURCE_MOUSE) &&
+                toolType == MotionEvent.TOOL_TYPE_FINGER
+        val isTouchscreen = motionEvent.isFromSource(InputDevice.SOURCE_TOUCHSCREEN)
+        val isStylus = motionEvent.isFromSource(InputDevice.SOURCE_STYLUS)
+
+        pointerDevice =
+            when {
+                isMouse -> PointerDevice.Mouse
+                isTouchpad -> PointerDevice.Touchpad
+                isTouchscreen -> PointerDevice.Touchscreen
+                isStylus -> PointerDevice.Stylus
+                else -> PointerDevice.Other
+            }
+    }
+
+    /**
+     * Determines which part of the region box is being hovered based on the given `pointerType` and
+     * the `pointerPosition` relative to the box bounds and tap targets.
+     */
+    fun updateHoverState(pointerChange: PointerInputChange) {
+        // If there is no box, then there is nothing to hover.
+        val currentRect = rect ?: return
+
+        // Don't update hover state if the pointer is pressed to prevent flicker during drags.
+        if (pointerChange.pressed) {
+            return
+        }
+
+        val pointerPosition = pointerChange.position
+
+        hoveredZone = getResizeZone(pointerDevice, pointerPosition)
+        isHoveringBox = currentRect.contains(pointerPosition)
+        captureButtonBounds?.let { buttonBounds ->
+            val globalButtonBounds = buttonBounds.translate(currentRect.topLeft)
+            isHoveringButton = globalButtonBounds.contains(pointerPosition)
+        }
+    }
+
+    private fun getDragModeForPointer(
+        pointerDevice: PointerDevice,
+        pointerPosition: Offset,
+    ): Pair<DragMode, ResizeZone?> {
+        // If the box is not yet created, it is a drawing drag.
+        val currentRect = rect ?: return Pair(DragMode.DRAWING, null)
+
+        val currentResizeZone = getResizeZone(pointerDevice, pointerPosition)
+        return when {
+            // If the drag is initiated within the box's resize zones, it is a resizing drag.
+            currentResizeZone != null -> Pair(DragMode.RESIZING, currentResizeZone)
+            // If the drag was initiated outside the touch zones but inside the box, it is a moving
+            // drag.
+            currentRect.contains(pointerPosition) -> Pair(DragMode.MOVING, null)
+            // The drag is initiated outside the box and resize zones so it is a drawing drag.
+            else -> Pair(DragMode.DRAWING, null)
+        }
+    }
+
+    private fun getResizeZone(device: PointerDevice, pointerPosition: Offset): ResizeZone? {
+        val currentRect = rect ?: return null
+
+        return getResizeZone(
+            boxWidth = currentRect.width,
+            boxHeight = currentRect.height,
+            pointerOffset = pointerPosition - currentRect.topLeft,
+            tapTargetSizePx = getTapTargetSize(device),
+        )
+    }
+
+    private fun getTapTargetSize(device: PointerDevice): Float {
+        return with(density) { if (isPrecisePointerDevice(device)) 24.dp.toPx() else 48.dp.toPx() }
+    }
+
+    private fun isPrecisePointerDevice(device: PointerDevice): Boolean {
+        return when (device) {
+            PointerDevice.Mouse,
+            PointerDevice.Touchpad,
+            PointerDevice.Stylus -> true
+            else -> false
+        }
+    }
 }
 
 /**
@@ -284,14 +447,19 @@ private class RegionBoxState(private val minSizePx: Float, private val touchArea
  *   user finishes a drag gesture. This rectangle is used for taking a screenshot. The rectangle is
  *   of type [android.graphics.Rect] because the screenshot API requires int values.
  * @param onCaptureClick A callback function that is invoked when the capture button is clicked.
+ * @param onInteractionStateChanged A callback function that is invoked when the user starts or
+ *   stops interacting with the region box.
  * @param modifier The modifier to be applied to the composable.
  */
 @Composable
 fun RegionBox(
+    initialRect: IntRect?,
     buttonText: String,
     buttonIcon: Icon?,
     onRegionSelected: (rect: IntRect) -> Unit,
     onCaptureClick: () -> Unit,
+    onDismiss: () -> Unit,
+    onInteractionStateChanged: (isInteracting: Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
@@ -300,44 +468,81 @@ fun RegionBox(
     val minSize = 48.dp
     val minSizePx = remember(density) { with(density) { minSize.toPx() } }
 
-    // The touch area for detecting an edge or corner resize drag.
-    val touchArea = 48.dp
-    val touchAreaPx = remember(density) { with(density) { touchArea.toPx() } }
-
-    val state = remember { RegionBoxState(minSizePx, touchAreaPx) }
+    val state = remember { RegionBoxState(minSizePx, density, initialRect) }
     val scrimColor = ScreenCaptureColors.scrimColor
+    val pointerIcon = rememberPointerIcon(state)
+    val focusRequester = remember { FocusRequester() }
+
+    // Ensure the capture button grabs focus as soon as a selection is made,
+    // allowing Enter/Spacebar to trigger the capture.
+    LaunchedEffect(state.rect) {
+        if (state.rect != null) {
+            focusRequester.requestFocus()
+        }
+    }
+    fun notifyRegionSelected() {
+        state.rect?.let { rect: Rect ->
+            onRegionSelected(
+                IntRect(
+                    rect.left.roundToInt(),
+                    rect.top.roundToInt(),
+                    rect.right.roundToInt(),
+                    rect.bottom.roundToInt(),
+                )
+            )
+        }
+    }
+
+    LaunchedEffect(state.dragMode) { onInteractionStateChanged(state.dragMode != DragMode.NONE) }
 
     Box(
         modifier =
             modifier
                 .fillMaxSize()
-                // .onSizeChanged gives us the final size of this box, which is the screen size,
-                // after it has been drawn.
                 .onSizeChanged { sizeInPixels: IntSize ->
                     state.screenWidth = sizeInPixels.width.toFloat()
                     state.screenHeight = sizeInPixels.height.toFloat()
                 }
+                .pointerHoverIcon(pointerIcon)
+                .onKeyEvent { event ->
+                    val isActionKey = event.key == Key.Enter || event.key == Key.Spacebar
+                    if (isActionKey && event.type == KeyEventType.KeyDown && state.rect != null) {
+                        onCaptureClick()
+                        true
+                    } else if (event.key == Key.Escape && event.type == KeyEventType.KeyDown) {
+                        onDismiss()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val pointerEvent = awaitPointerEvent(PointerEventPass.Main)
+                            // Do not update hover state if the pointer was not moved.
+                            if (pointerEvent.type != PointerEventType.Move) {
+                                continue
+                            }
+
+                            state.setPointerDevice(pointerEvent.motionEvent)
+                            state.updateHoverState(pointerEvent.changes.first())
+                        }
+                    }
+                }
                 .pointerInput(Unit) {
                     detectDragGestures(
-                        onDragStart = { startOffset: Offset -> state.startDrag(startOffset) },
-                        onDrag = { change: PointerInputChange, dragAmount: Offset ->
-                            change.consume()
-                            state.drag(change.position, dragAmount)
+                        orientationLock = null,
+                        onDragStart = { pointerChange: PointerInputChange, _, _ ->
+                            state.startDrag(pointerChange.position)
+                        },
+                        onDrag = { pointerChange: PointerInputChange, dragAmount: Offset ->
+                            pointerChange.consume()
+                            state.drag(pointerChange.position, dragAmount)
                         },
                         onDragEnd = {
                             state.dragEnd()
-                            state.rect?.let { rect: Rect ->
-                                // Store the rectangle to the ViewModel for taking a screenshot.
-                                // The screenshot API requires a Rect class with int values.
-                                onRegionSelected(
-                                    IntRect(
-                                        rect.left.roundToInt(),
-                                        rect.top.roundToInt(),
-                                        rect.right.roundToInt(),
-                                        rect.bottom.roundToInt(),
-                                    )
-                                )
-                            }
+                            notifyRegionSelected()
                         },
                         onDragCancel = { state.dragEnd() },
                     )
@@ -360,9 +565,6 @@ fun RegionBox(
             }
         }
 
-        // The width of the border stroke around the region box.
-        val borderStrokeWidth = 4.dp
-
         state.rect?.let { currentRect ->
             // A parent container for the region box and its associated UI. By applying the
             // graphicsLayer modifier here, all children will be moved together as a single unit,
@@ -370,9 +572,10 @@ fun RegionBox(
             Box(
                 modifier =
                     Modifier.graphicsLayer(
-                        translationX = currentRect.left,
-                        translationY = currentRect.top,
-                    )
+                            translationX = currentRect.left,
+                            translationY = currentRect.top,
+                        )
+                        .semantics { isTraversalGroup = true }
             ) {
                 val boxWidthDp = with(density) { currentRect.width.toDp() }
                 val boxHeightDp = with(density) { currentRect.height.toDp() }
@@ -382,10 +585,12 @@ fun RegionBox(
                 // capture button's ([PrimaryButton]) position depends on the dimension pill
                 // button [RegionDimensionsPill]'s size, which is only known after measurement.
                 SubcomposeLayout { constraints ->
+                    val pillVerticalSpacingDp = 16.dp
+                    val pillVerticalSpacingPx = with(density) { pillVerticalSpacingDp.toPx() }
+
                     // First, measure the pill [RegionDimensionsPill] to get its actual height.
                     val dimensionPillPlaceable =
                         subcompose("dimensionPill") {
-                                val pillVerticalSpacingDp = 16.dp
                                 RegionDimensionsPill(
                                     widthPx = currentRect.width.roundToInt(),
                                     heightPx = currentRect.height.roundToInt(),
@@ -393,8 +598,7 @@ fun RegionBox(
                                         Modifier.layout { measurable, _ ->
                                             val pillInnerPlaceable =
                                                 measurable.measure(Constraints())
-                                            val pillVerticalSpacingPx =
-                                                with(density) { pillVerticalSpacingDp.toPx() }
+
                                             // Center the pill horizontally relative to the region
                                             // box's width.
                                             val pillX =
@@ -414,7 +618,7 @@ fun RegionBox(
                                                 pillInnerPlaceable.width,
                                                 pillInnerPlaceable.height,
                                             ) {
-                                                pillInnerPlaceable.placeRelative(
+                                                pillInnerPlaceable.place(
                                                     pillX.roundToInt(),
                                                     pillY.roundToInt(),
                                                 )
@@ -427,21 +631,23 @@ fun RegionBox(
 
                     val dimensionPillHeightDp =
                         with(density) { dimensionPillPlaceable.height.toDp() }
+                    val dimensionPillHeightPx = with(density) { dimensionPillHeightDp.toPx() }
 
                     // To determine the button's placement, we first need to know its size. We
                     // subcompose the button once just to measure it.
-                    val pillVerticalSpacingDp = 16.dp
                     val buttonMeasurable =
-                        subcompose("buttonMeasurer") {
-                            PrimaryButton(
-                                text = buttonText,
-                                icon = buttonIcon,
-                                onClick = onCaptureClick,
-                            )
-                        }
-                    val buttonSize = buttonMeasurable.first().measure(constraints)
-                    val buttonWidthDp = with(density) { buttonSize.width.toDp() }
-                    val buttonHeightDp = with(density) { buttonSize.height.toDp() }
+                        subcompose("buttonMeasurable") {
+                                PrimaryButton(
+                                    text = buttonText,
+                                    icon = buttonIcon,
+                                    onClick = onCaptureClick,
+                                )
+                            }
+                            .first()
+                            .measure(constraints)
+
+                    val buttonWidthDp = with(density) { buttonMeasurable.width.toDp() }
+                    val buttonHeightDp = with(density) { buttonMeasurable.height.toDp() }
 
                     // Now that we have the button's size, we can calculate its actual placement.
                     val captureButtonPlacement =
@@ -450,32 +656,33 @@ fun RegionBox(
                         } else {
                             val screenWidth = state.screenWidth
                             val screenHeight = state.screenHeight
-                            val buttonWidth = buttonSize.width.toFloat()
-                            val buttonHeight = buttonSize.height.toFloat()
-                            val spacingPx = with(density) { pillVerticalSpacingDp.toPx() }
+                            val buttonWidth = buttonMeasurable.width.toFloat()
+                            val buttonHeight = buttonMeasurable.height.toFloat()
 
                             val topRect =
                                 Rect(
                                     left =
                                         currentRect.left + (currentRect.width - buttonWidth) / 2f,
-                                    top = currentRect.top - buttonHeight - spacingPx,
+                                    top = currentRect.top - buttonHeight - pillVerticalSpacingPx,
                                     right =
                                         currentRect.left + (currentRect.width + buttonWidth) / 2f,
-                                    bottom = currentRect.top - spacingPx,
+                                    bottom = currentRect.top - pillVerticalSpacingPx,
                                 )
                             if (isRectInScreen(topRect, screenWidth, screenHeight)) {
                                 ButtonPlacement.Top
                             } else {
-                                val pillHeightPx = with(density) { dimensionPillHeightDp.toPx() }
                                 val bottomRect =
                                     Rect(
                                         left = topRect.left,
-                                        top = currentRect.bottom + pillHeightPx + spacingPx,
+                                        top =
+                                            currentRect.bottom +
+                                                dimensionPillHeightPx +
+                                                pillVerticalSpacingPx,
                                         right = topRect.right,
                                         bottom =
                                             currentRect.bottom +
-                                                pillHeightPx +
-                                                spacingPx +
+                                                dimensionPillHeightPx +
+                                                pillVerticalSpacingPx +
                                                 buttonHeight,
                                     )
                                 if (isRectInScreen(bottomRect, screenWidth, screenHeight)) {
@@ -483,11 +690,14 @@ fun RegionBox(
                                 } else {
                                     val rightRect =
                                         Rect(
-                                            left = currentRect.right + spacingPx,
+                                            left = currentRect.right + pillVerticalSpacingPx,
                                             top =
                                                 currentRect.top +
                                                     (currentRect.height - buttonHeight) / 2f,
-                                            right = currentRect.right + spacingPx + buttonWidth,
+                                            right =
+                                                currentRect.right +
+                                                    pillVerticalSpacingPx +
+                                                    buttonWidth,
                                             bottom =
                                                 currentRect.top +
                                                     (currentRect.height + buttonHeight) / 2f,
@@ -500,6 +710,99 @@ fun RegionBox(
                                 }
                             }
                         }
+
+                    val selectionBoxPlaceable =
+                        subcompose("selectionBox") {
+                                val selectionBoxInteractionSource = remember {
+                                    MutableInteractionSource()
+                                }
+                                Box(
+                                    modifier =
+                                        Modifier.size(boxWidthDp, boxHeightDp)
+                                            .focusRequester(focusRequester)
+                                            .focusable(
+                                                interactionSource = selectionBoxInteractionSource
+                                            )
+                                            .indication(
+                                                interactionSource = selectionBoxInteractionSource,
+                                                indication = ripple(),
+                                            )
+                                            .border(
+                                                width = 2.dp,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                )
+                            }
+                            .first()
+                            .measure(constraints)
+
+                    val (topLeftHandle, topRightHandle, bottomRightHandle, bottomLeftHandle) =
+                        subcompose("resizeHandles") {
+                                fun handleResize(zone: ResizeZone, offset: Offset) {
+                                    state.adjustZone(zone, offset)
+                                    notifyRegionSelected()
+                                }
+
+                                // Top left
+                                ResizeHandle(
+                                    modifier = Modifier.semantics { traversalIndex = 1f },
+                                    rotation = 0f,
+                                    contentDescription =
+                                        stringResource(
+                                            R.string
+                                                .screen_capture_region_box_top_left_handle_description
+                                        ),
+                                    onResize = {
+                                        handleResize(zone = ResizeZone.Corner.TopLeft, offset = it)
+                                    },
+                                )
+                                // Top right
+                                ResizeHandle(
+                                    modifier = Modifier.semantics { traversalIndex = 2f },
+                                    rotation = 90f,
+                                    contentDescription =
+                                        stringResource(
+                                            R.string
+                                                .screen_capture_region_box_top_right_handle_description
+                                        ),
+                                    onResize = {
+                                        handleResize(zone = ResizeZone.Corner.TopRight, offset = it)
+                                    },
+                                )
+                                // Bottom right
+                                ResizeHandle(
+                                    modifier = Modifier.semantics { traversalIndex = 3f },
+                                    rotation = 180f,
+                                    contentDescription =
+                                        stringResource(
+                                            R.string
+                                                .screen_capture_region_box_bottom_right_handle_description
+                                        ),
+                                    onResize = {
+                                        handleResize(
+                                            zone = ResizeZone.Corner.BottomRight,
+                                            offset = it,
+                                        )
+                                    },
+                                )
+                                // Bottom left
+                                ResizeHandle(
+                                    modifier = Modifier.semantics { traversalIndex = 4f },
+                                    rotation = 270f,
+                                    contentDescription =
+                                        stringResource(
+                                            R.string
+                                                .screen_capture_region_box_bottom_left_handle_description
+                                        ),
+                                    onResize = {
+                                        handleResize(
+                                            zone = ResizeZone.Corner.BottomLeft,
+                                            offset = it,
+                                        )
+                                    },
+                                )
+                            }
+                            .map { it.measure(constraints) }
 
                     // Now that we have the correct placement, subcompose the button again to be
                     // placed.
@@ -515,17 +818,12 @@ fun RegionBox(
                                                 ButtonPlacement.Top,
                                                 ButtonPlacement.Bottom,
                                                 ButtonPlacement.Inside ->
-                                                    (currentRect.width - buttonSize.width) / 2f
+                                                    (currentRect.width - buttonMeasurable.width) /
+                                                        2f
                                                 ButtonPlacement.Right ->
-                                                    currentRect.width +
-                                                        with(density) {
-                                                            pillVerticalSpacingDp.toPx()
-                                                        }
+                                                    currentRect.width + pillVerticalSpacingPx
                                                 ButtonPlacement.Left ->
-                                                    -buttonSize.width -
-                                                        with(density) {
-                                                            pillVerticalSpacingDp.toPx()
-                                                        }
+                                                    -buttonMeasurable.width - pillVerticalSpacingPx
                                             }
                                     )
                                 val targetTranslationY by
@@ -533,28 +831,35 @@ fun RegionBox(
                                         targetValue =
                                             when (captureButtonPlacement) {
                                                 ButtonPlacement.Top ->
-                                                    -buttonSize.height -
-                                                        with(density) {
-                                                            pillVerticalSpacingDp.toPx()
-                                                        }
+                                                    -buttonMeasurable.height - pillVerticalSpacingPx
                                                 ButtonPlacement.Bottom ->
-                                                    with(density) {
-                                                        currentRect.height +
-                                                            dimensionPillHeightDp.toPx() +
-                                                            pillVerticalSpacingDp.toPx()
-                                                    }
+                                                    currentRect.height +
+                                                        dimensionPillHeightPx +
+                                                        pillVerticalSpacingPx
                                                 ButtonPlacement.Inside,
                                                 ButtonPlacement.Right,
                                                 ButtonPlacement.Left ->
-                                                    (currentRect.height - buttonSize.height) / 2f
+                                                    (currentRect.height - buttonMeasurable.height) /
+                                                        2f
                                             }
+                                    )
+
+                                state.captureButtonBounds =
+                                    Rect(
+                                        offset = Offset(targetTranslationX, targetTranslationY),
+                                        size =
+                                            Size(
+                                                width = buttonMeasurable.width.toFloat(),
+                                                height = buttonMeasurable.height.toFloat(),
+                                            ),
                                     )
                                 PrimaryButton(
                                     modifier =
                                         Modifier.graphicsLayer {
-                                            translationX = targetTranslationX
-                                            translationY = targetTranslationY
-                                        },
+                                                translationX = targetTranslationX
+                                                translationY = targetTranslationY
+                                            }
+                                            .semantics { traversalIndex = 5f },
                                     text = buttonText,
                                     icon = buttonIcon,
                                     onClick = onCaptureClick,
@@ -563,36 +868,187 @@ fun RegionBox(
                             .first()
                             .measure(constraints)
 
-                    // Finally, measure the selection box itself.
-                    val selectionBoxPlaceable =
-                        subcompose("selectionBox") {
-                                Box(
-                                    modifier =
-                                        Modifier.size(boxWidthDp, boxHeightDp)
-                                            .border(
-                                                borderStrokeWidth,
-                                                MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                )
-                            }
-                            .first()
-                            .measure(constraints)
-
                     layout(constraints.maxWidth, constraints.maxHeight) {
-                        // Place all placeables at (0,0) within the SubcomposeLayout.
-                        // Their final positions are determined by other modifiers:
-                        // - selectionBoxPlaceable: Placed at (0,0) and sized to the selection.
+                        // Place the following placeables at (0,0) within the SubcomposeLayout.
+                        // Their final positions are determined by their respective modifiers:
+                        // - selectionBoxPlaceable: Sized to the region box bounds.
                         // - dimensionPillPlaceable: Positioned via its own Modifier.layout.
                         // - captureButtonPlaceable: Positioned via its graphicsLayer translations.
                         // The parent Box's graphicsLayer then translates this entire
                         // SubcomposeLayout to the correct on-screen position, ensuring all
                         // elements move as a single, synchronized unit.
-                        selectionBoxPlaceable.placeRelative(0, 0)
-                        dimensionPillPlaceable.placeRelative(0, 0)
-                        captureButtonPlaceable.placeRelative(0, 0)
+                        // The order of these placeables also specify the focus order for a11y.
+                        selectionBoxPlaceable.place(0, 0)
+
+                        if (
+                            state.dragMode == DragMode.RESIZING ||
+                                state.dragMode == DragMode.DRAWING
+                        ) {
+                            dimensionPillPlaceable.place(0, 0)
+                        }
+
+                        // Show resize handles only when not interacting with the box.
+                        if (state.dragMode == DragMode.NONE) {
+                            val handleSizePx = with(density) { 48.dp.toPx() }
+                            val handleCenterOffsetPx = handleSizePx / 2
+                            val borderCenterPx = with(density) { 1.dp.toPx() }
+
+                            // Handles should be ordered in clockwise direction which specifies the
+                            // tab focus direction.
+                            topLeftHandle.place(
+                                (-handleCenterOffsetPx + borderCenterPx).roundToInt(),
+                                (-handleCenterOffsetPx + borderCenterPx).roundToInt(),
+                            )
+                            topRightHandle.place(
+                                (selectionBoxPlaceable.width -
+                                        handleCenterOffsetPx -
+                                        borderCenterPx)
+                                    .roundToInt(),
+                                (-handleCenterOffsetPx + borderCenterPx).roundToInt(),
+                            )
+                            bottomRightHandle.place(
+                                (selectionBoxPlaceable.width -
+                                        handleCenterOffsetPx -
+                                        borderCenterPx)
+                                    .roundToInt(),
+                                (selectionBoxPlaceable.height -
+                                        handleCenterOffsetPx -
+                                        borderCenterPx)
+                                    .roundToInt(),
+                            )
+                            bottomLeftHandle.place(
+                                (-handleCenterOffsetPx + borderCenterPx).roundToInt(),
+                                (selectionBoxPlaceable.height -
+                                        handleCenterOffsetPx -
+                                        borderCenterPx)
+                                    .roundToInt(),
+                            )
+                        }
+
+                        captureButtonPlaceable.place(0, 0)
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun ResizeHandle(
+    rotation: Float,
+    contentDescription: String,
+    onResize: (Offset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val handleSize = 48.dp
+    val handleColor = MaterialTheme.colorScheme.primary
+    val focusColor = MaterialTheme.colorScheme.secondary
+    val density = LocalDensity.current
+    val stepSize = 10.dp
+    val stepSizePx = remember(density) { with(density) { stepSize.toPx() } }
+
+    val interactionSource = remember { MutableInteractionSource() }
+    Canvas(
+        modifier =
+            modifier
+                .size(handleSize)
+                .graphicsLayer { rotationZ = rotation }
+                .focusable(interactionSource = interactionSource)
+                .indication(
+                    interactionSource = interactionSource,
+                    indication = ripple(focusRingShape = CircleShape),
+                )
+                .onKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown) {
+                        val offset =
+                            when (event.key) {
+                                Key.DirectionUp -> Offset(0f, -stepSizePx)
+                                Key.DirectionDown -> Offset(0f, stepSizePx)
+                                Key.DirectionLeft -> Offset(-stepSizePx, 0f)
+                                Key.DirectionRight -> Offset(stepSizePx, 0f)
+                                else -> Offset.Zero
+                            }
+                        if (offset != Offset.Zero) {
+                            onResize(offset)
+                            return@onKeyEvent true
+                        }
+                    }
+                    false
+                }
+                .semantics { this.contentDescription = contentDescription }
+    ) {
+        val centerX = this.size.width / 2
+        val centerY = this.size.height / 2
+        val strokeWidth = 6.dp.toPx()
+        val handleLength = 20.dp.toPx()
+        val path =
+            Path().apply {
+                moveTo(centerX + handleLength, centerY)
+                lineTo(centerX, centerY)
+                lineTo(centerX, centerY + handleLength)
+            }
+        drawPath(
+            path = path,
+            color = handleColor,
+            style = Stroke(width = strokeWidth, join = StrokeJoin.Round, cap = StrokeCap.Round),
+        )
+    }
+}
+
+/**
+ * Remembers the appropriate [PointerIcon] based on the current interaction state.
+ *
+ * @param state The current [RegionBoxState].
+ * @return The [PointerIcon] to be displayed.
+ */
+@Composable
+private fun rememberPointerIcon(state: RegionBoxState): PointerIcon {
+    val topLeftBottomRightResizeIcon =
+        rememberSystemPointerIcon(AndroidPointerIcon.TYPE_TOP_LEFT_DIAGONAL_DOUBLE_ARROW)
+    val topRightButtonLeftResizeIcon =
+        rememberSystemPointerIcon(AndroidPointerIcon.TYPE_TOP_RIGHT_DIAGONAL_DOUBLE_ARROW)
+    val verticalResizeIcon =
+        rememberSystemPointerIcon(AndroidPointerIcon.TYPE_VERTICAL_DOUBLE_ARROW)
+    val horizontalResizeIcon =
+        rememberSystemPointerIcon(AndroidPointerIcon.TYPE_HORIZONTAL_DOUBLE_ARROW)
+    val fourArrowMoveIcon = rememberSystemPointerIcon(AndroidPointerIcon.TYPE_ALL_SCROLL)
+
+    return remember(
+        state.resizeZone,
+        state.hoveredZone,
+        state.dragMode,
+        state.isHoveringBox,
+        state.isHoveringButton,
+    ) {
+        val activeZone = state.resizeZone ?: state.hoveredZone
+        when {
+            state.isHoveringButton -> PointerIcon.Hand
+            state.dragMode == DragMode.MOVING -> fourArrowMoveIcon
+            activeZone != null ->
+                when (activeZone) {
+                    ResizeZone.Corner.TopLeft,
+                    ResizeZone.Corner.BottomRight -> topLeftBottomRightResizeIcon
+                    ResizeZone.Corner.TopRight,
+                    ResizeZone.Corner.BottomLeft -> topRightButtonLeftResizeIcon
+                    ResizeZone.Edge.Top,
+                    ResizeZone.Edge.Bottom -> verticalResizeIcon
+                    ResizeZone.Edge.Left,
+                    ResizeZone.Edge.Right -> horizontalResizeIcon
+                }
+            state.isHoveringBox -> fourArrowMoveIcon
+            else -> PointerIcon.Crosshair
+        }
+    }
+}
+
+/**
+ * Remembers a system [PointerIcon] for the given Android pointer icon type.
+ *
+ * @param type The system pointer icon type from [android.view.PointerIcon].
+ * @return A Compose [PointerIcon] to be used with pointerInput modifiers.
+ */
+@Composable
+private fun rememberSystemPointerIcon(type: Int): PointerIcon {
+    val context = LocalContext.current
+    return remember(context, type) { PointerIcon(AndroidPointerIcon.getSystemIcon(context, type)) }
 }

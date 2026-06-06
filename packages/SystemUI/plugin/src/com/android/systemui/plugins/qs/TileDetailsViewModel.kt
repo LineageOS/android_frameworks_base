@@ -25,4 +25,15 @@ interface TileDetailsViewModel {
     val title: String
 
     val subTitle: String
+
+    // Determines if the tile's content needs to be loaded asynchronously. For example, the Internet
+    // tile needs to retrieve network connectivity data before its content can be fully rendered.
+    val requiresAsyncLoading: Boolean
+        get() = false
+
+    // The interaction type (CUJ) used to monitor jank when opening this tile details view.
+    // Override this to provide a specific CUJ constant for the tile. If null, it will
+    // fallback to Cuj.CUJ_SHADE_TILE_DETAILS_OPEN.
+    val openCuj: Int?
+        get() = null
 }

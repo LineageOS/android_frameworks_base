@@ -29,9 +29,7 @@ import android.content.ComponentName;
 import android.content.Intent;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.platform.test.annotations.EnableFlags;
 import android.service.dreams.DreamOverlayService;
-import android.service.dreams.Flags;
 import android.service.dreams.IDreamOverlay;
 import android.service.dreams.IDreamOverlayCallback;
 import android.service.dreams.IDreamOverlayClient;
@@ -239,7 +237,6 @@ public class DreamOverlayServiceTest {
      * Verifies that only the currently started dream is able to affect the overlay.
      */
     @Test
-    @EnableFlags(Flags.FLAG_DREAM_WAKE_REDIRECT)
     public void testRedirectToWakeAcrossClients() throws RemoteException {
         doAnswer(invocation -> {
             ((Runnable) invocation.getArgument(0)).run();

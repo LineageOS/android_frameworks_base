@@ -16,6 +16,7 @@
 
 package android.media.tv;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
@@ -397,7 +398,8 @@ public class TvRecordingClient {
     }
 
     // For testing purposes only.
-    /** @hide */
+
+    @Hide
     public TvInputManager.SessionCallback getSessionCallback() {
         return mSessionCallback;
     }
@@ -463,7 +465,6 @@ public class TvRecordingClient {
          * @param inputId The ID of the TV input bound to this client.
          * @param eventType The type of the event.
          * @param eventArgs Optional arguments of the event.
-         * @hide
          */
         @SystemApi
         public void onEvent(String inputId, String eventType, Bundle eventArgs) {

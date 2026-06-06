@@ -20,6 +20,7 @@ enum class DialogState {
   ACTIVE,
   COMPLETE,
   CANCELED_FOR_SETTINGS,
+  CANCELED_FOR_INITIALIZATION_ERROR,
 }
 
 enum class ResultState {

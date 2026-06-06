@@ -16,58 +16,100 @@
 
 package com.android.systemui.notetask.shortcut
 
-import android.testing.TestableLooper
-import androidx.test.ext.junit.runners.AndroidJUnit4
+import android.app.Activity
+import android.app.WindowConfiguration
+import android.app.WindowConfiguration.WINDOWING_MODE_FREEFORM
+import android.app.WindowConfiguration.WINDOWING_MODE_FULLSCREEN
+import android.app.WindowConfiguration.WINDOWING_MODE_MULTI_WINDOW
+import android.app.WindowConfiguration.WINDOWING_MODE_PINNED
+import android.content.Intent
+import androidx.core.app.AppComponentFactory
+import androidx.test.ext.junit.rules.ActivityScenarioRule
+import androidx.test.ext.junit.rules.AppComponentFactoryRule
 import androidx.test.filters.SmallTest
-import androidx.test.rule.ActivityTestRule
 import com.android.dx.mockito.inline.extended.ExtendedMockito.verify
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.activity.SingleActivityFactory
 import com.android.systemui.notetask.NoteTaskController
 import com.android.systemui.notetask.NoteTaskEntryPoint
-import com.android.systemui.util.mockito.any
-import com.android.systemui.util.mockito.eq
-import org.junit.After
-import org.junit.Before
+import com.android.systemui.notetask.NoteTaskEntryPoint.WIDGET_PICKER_SHORTCUT
+import com.android.systemui.notetask.NoteTaskEntryPoint.WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mock
-import org.mockito.MockitoAnnotations
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import platform.test.runner.parameterized.ParameterizedAndroidJunit4
+import platform.test.runner.parameterized.Parameters
 
-@RunWith(AndroidJUnit4::class)
+@RunWith(ParameterizedAndroidJunit4::class)
 @SmallTest
-@TestableLooper.RunWithLooper
-class LaunchNoteTaskActivityTest : SysuiTestCase() {
+class LaunchNoteTaskActivityTest(private val testCase: TestCase) : SysuiTestCase() {
 
-    @Mock lateinit var noteTaskController: NoteTaskController
+    private val fakeWindowModeFetcher =
+        object : WindowingModeFetcher {
+            override fun getWindowingMode(activity: Activity): Int = testCase.windowingMode
 
-    @Rule
-    @JvmField
-    val activityRule =
-        ActivityTestRule<LaunchNoteTaskActivity>(
-            /* activityFactory= */ SingleActivityFactory {
-                LaunchNoteTaskActivity(controller = noteTaskController)
-            },
-            /* initialTouchMode= */ false,
-            /* launchActivity= */ false,
+            override fun isInMultiWindowMode(activity: Activity): Boolean =
+                testCase.isInMultiWindowMode()
+        }
+
+    private val noteTaskController: NoteTaskController = mock<NoteTaskController>()
+
+    @get:Rule(order = 1)
+    val appFactoryRule =
+        AppComponentFactoryRule(
+            object : AppComponentFactory() {
+
+                override fun instantiateActivityCompat(
+                    cl: ClassLoader,
+                    className: String,
+                    intent: Intent?,
+                ): Activity =
+                    if (className == LaunchNoteTaskActivity::class.java.name) {
+                        LaunchNoteTaskActivity(noteTaskController, fakeWindowModeFetcher)
+                    } else {
+                        super.instantiateActivity(cl, className, intent)
+                    }
+            }
         )
 
-    @Before
-    fun setUp() {
-        MockitoAnnotations.initMocks(this)
-    }
-
-    @After
-    fun tearDown() {
-        activityRule.finishActivity()
-    }
+    @get:Rule(order = 2)
+    val activityScenarioRule = ActivityScenarioRule(LaunchNoteTaskActivity::class.java)
 
     @Test
     fun startActivityOnNonWorkProfileUser_shouldLaunchNoteTask() {
-        activityRule.launchActivity(/* startIntent= */ null)
+        verify(noteTaskController).showNoteTaskAsUser(eq(testCase.resultEntryPoint), any())
+    }
 
-        verify(noteTaskController)
-            .showNoteTaskAsUser(eq(NoteTaskEntryPoint.WIDGET_PICKER_SHORTCUT), any())
+    data class TestCase(
+        val windowingMode: Int,
+        val resultEntryPoint: NoteTaskEntryPoint,
+    ) {
+        fun isInMultiWindowMode(): Boolean = WindowConfiguration.inMultiWindowMode(windowingMode)
+    }
+
+    companion object {
+        @Parameters(name = "{0}")
+        @JvmStatic
+        fun data(): Collection<TestCase> =
+            listOf(
+                TestCase(
+                    windowingMode = WINDOWING_MODE_FULLSCREEN,
+                    resultEntryPoint = WIDGET_PICKER_SHORTCUT,
+                ),
+                TestCase(
+                    windowingMode = WINDOWING_MODE_PINNED,
+                    resultEntryPoint = WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY,
+                ),
+                TestCase(
+                    windowingMode = WINDOWING_MODE_FREEFORM,
+                    resultEntryPoint = WIDGET_PICKER_SHORTCUT,
+                ),
+                TestCase(
+                    windowingMode = WINDOWING_MODE_MULTI_WINDOW,
+                    resultEntryPoint = WIDGET_PICKER_SHORTCUT_LAUNCH_IN_ACTIVITY,
+                ),
+            )
     }
 }

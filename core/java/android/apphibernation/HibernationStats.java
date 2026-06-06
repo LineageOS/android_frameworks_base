@@ -16,6 +16,7 @@
 
 package android.apphibernation;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.Parcel;
@@ -23,13 +24,12 @@ import android.os.Parcelable;
 
 /**
  * Stats for a hibernating package.
- * @hide
  */
 @SystemApi
 public final class HibernationStats implements Parcelable {
     private final long mDiskBytesSaved;
 
-    /** @hide */
+    @Hide
     public HibernationStats(long diskBytesSaved) {
         mDiskBytesSaved = diskBytesSaved;
     }

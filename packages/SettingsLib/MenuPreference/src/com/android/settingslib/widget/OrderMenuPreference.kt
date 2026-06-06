@@ -42,7 +42,14 @@ class OrderMenuPreference @JvmOverloads constructor(
     override var menuItemClickListener: MenuHandler.OnMenuItemClickListener? = null
     override var menuButton: MaterialButton? = null
     override var preference: Preference? = this
+    override var onPostInflateListener: MenuHandler.OnPostInflateListener? = null
     override var showIconsInPopupMenu: Boolean = false
+
+    override var menuButtonContentDescription: String? = null
+        set(value) {
+            field = value
+            notifyChanged()
+        }
 
     var number: Int = 0
         set(value) {
@@ -53,6 +60,14 @@ class OrderMenuPreference @JvmOverloads constructor(
         }
 
     var isMenuButtonVisible: Boolean = true
+        set(value) {
+            if (field != value) {
+                field = value
+                notifyChanged()
+            }
+        }
+
+    var textLocale: Locale? = null
         set(value) {
             if (field != value) {
                 field = value
@@ -80,6 +95,9 @@ class OrderMenuPreference @JvmOverloads constructor(
 
         menuButton = holder.findViewById(R.id.settingslib_menu_button) as? MaterialButton
         (menuButton as android.view.View).visibility = if (isMenuButtonVisible) VISIBLE else GONE
+        if (menuButtonContentDescription != null) {
+            menuButton?.contentDescription = menuButtonContentDescription
+        }
 
         // setup the onClickListener
         setupMenuButton(context)
@@ -87,5 +105,13 @@ class OrderMenuPreference @JvmOverloads constructor(
         holder.findViewById(R.id.number_frame)?.visibility = if (number in 1..99) VISIBLE else GONE
         (holder.findViewById(R.id.number) as? TextView)?.text =
             NumberFormat.getNumberInstance(Locale.getDefault()).format(number)
+        textLocale?.let { locale ->
+            if (!title.isNullOrEmpty()) {
+                (holder.findViewById(android.R.id.title) as? TextView)?.textLocale = locale
+            }
+            if (!summary.isNullOrEmpty()) {
+                (holder.findViewById(android.R.id.summary) as? TextView)?.textLocale = locale
+            }
+        }
     }
 }

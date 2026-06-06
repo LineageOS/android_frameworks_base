@@ -18,15 +18,22 @@ package com.android.server.backup;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.annotation.NonNull;
+import android.app.backup.BackupAnnotations.OperationType;
+import android.app.backup.BackupDataInput;
 import android.app.backup.BackupHelper;
-import android.app.backup.BackupHelperWithLogger;
+import android.app.backup.BackupHelperInternal;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.UserHandle;
 import android.os.UserManager;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.annotations.Presubmit;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -35,7 +42,6 @@ import android.util.ArraySet;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SmallTest;
 
-import com.android.server.backup.Flags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -50,6 +56,9 @@ import java.util.Set;
 @Presubmit
 @RunWith(AndroidJUnit4.class)
 public class SystemBackupAgentTest {
+    @Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     private static final int NON_SYSTEM_USER_ID = 10;
 
     private TestableSystemBackupAgent mSystemBackupAgent;
@@ -61,9 +70,6 @@ public class SystemBackupAgentTest {
     @Mock
     private PackageManager mPackageManagerMock;
 
-    @Rule
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
     @Before
     public void setUp() throws Exception {
         MockitoAnnotations.initMocks(this);
@@ -74,14 +80,12 @@ public class SystemBackupAgentTest {
     }
 
     @Test
-    @EnableFlags({
-            com.android.hardware.input.Flags.FLAG_ENABLE_BACKUP_AND_RESTORE_FOR_INPUT_GESTURES,
-            com.android.window.flags.Flags.FLAG_ENABLE_BACKUP_AND_RESTORE_DISPLAY_WINDOW_SETTINGS})
     public void onCreate_systemUser_addsAllHelpers() {
         UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
         when(mUserManagerMock.isProfile()).thenReturn(false);
 
-        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0);
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0,
+                OperationType.UNKNOWN);
 
         assertThat(mSystemBackupAgent.mAddedHelpersKey)
                 .containsExactly(
@@ -104,16 +108,14 @@ public class SystemBackupAgentTest {
     }
 
     @Test
-    @EnableFlags({
-            com.android.hardware.input.Flags.FLAG_ENABLE_BACKUP_AND_RESTORE_FOR_INPUT_GESTURES,
-            com.android.window.flags.Flags.FLAG_ENABLE_BACKUP_AND_RESTORE_DISPLAY_WINDOW_SETTINGS})
     public void onCreate_systemUser_slicesDisabled_addsAllNonSlicesHelpers() {
         UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
         when(mUserManagerMock.isProfile()).thenReturn(false);
         when(mPackageManagerMock.hasSystemFeature(
                 PackageManager.FEATURE_SLICES_DISABLED)).thenReturn(true);
 
-        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0);
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0,
+                OperationType.UNKNOWN);
 
         assertThat(mSystemBackupAgent.mAddedHelpersKey)
                 .containsExactly(
@@ -135,13 +137,12 @@ public class SystemBackupAgentTest {
     }
 
     @Test
-    @EnableFlags(
-            com.android.window.flags.Flags.FLAG_ENABLE_BACKUP_AND_RESTORE_DISPLAY_WINDOW_SETTINGS)
     public void onCreate_profileUser_addsProfileEligibleHelpers() {
         UserHandle userHandle = new UserHandle(NON_SYSTEM_USER_ID);
         when(mUserManagerMock.isProfile()).thenReturn(true);
 
-        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0);
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0,
+                OperationType.UNKNOWN);
 
         assertThat(mSystemBackupAgent.mAddedHelpersKey)
                 .containsExactly(
@@ -157,14 +158,12 @@ public class SystemBackupAgentTest {
     }
 
     @Test
-    @EnableFlags({
-            com.android.hardware.input.Flags.FLAG_ENABLE_BACKUP_AND_RESTORE_FOR_INPUT_GESTURES,
-            com.android.window.flags.Flags.FLAG_ENABLE_BACKUP_AND_RESTORE_DISPLAY_WINDOW_SETTINGS})
     public void onCreate_nonSystemUser_addsNonSystemEligibleHelpers() {
         UserHandle userHandle = new UserHandle(NON_SYSTEM_USER_ID);
         when(mUserManagerMock.isProfile()).thenReturn(false);
 
-        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0);
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0,
+                OperationType.UNKNOWN);
 
         assertThat(mSystemBackupAgent.mAddedHelpersKey)
                 .containsExactly(
@@ -185,40 +184,142 @@ public class SystemBackupAgentTest {
     }
 
     @Test
-    public void onAddHelperIfEligibleForUser_flagIsOff_helpersHaveNoLogger() {
+    public void onCreate_helpersHaveLogger() {
         UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
         when(mUserManagerMock.isProfile()).thenReturn(false);
-        mSetFlagsRule.disableFlags(Flags.FLAG_ENABLE_METRICS_SYSTEM_BACKUP_AGENTS);
 
-        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0);
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0,
+                OperationType.UNKNOWN);
 
-        for (BackupHelperWithLogger helper:mSystemBackupAgent.mAddedHelpers){
-            assertThat(helper.isLoggerSet()).isFalse();
+        for (BackupHelperInternal helper : mSystemBackupAgent.mAddedHelpers) {
+            assertThat(helper.isLoggerSet()).isTrue();
         }
     }
 
     @Test
-    public void onAddHelperIfEligibleForUser_flagIsOn_helpersHaveLogger() {
+    @EnableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onCreate_restoreOp_restoreAnyVersionFlagOn_doesNotAddHelpers() throws Exception {
         UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
-        when(mUserManagerMock.isProfile()).thenReturn(false);
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENABLE_METRICS_SYSTEM_BACKUP_AGENTS);
 
-        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0);
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0, OperationType.RESTORE);
 
-        for (BackupHelperWithLogger helper:mSystemBackupAgent.mAddedHelpers){
-            assertThat(helper.isLoggerSet()).isTrue();
+        assertThat(mSystemBackupAgent.mAddedHelpersKey).isEmpty();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onCreate_restoreOp_restoreAnyVersionFlagOff_addsHelpers() throws Exception {
+        UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
+
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0, OperationType.RESTORE);
+
+        assertThat(mSystemBackupAgent.mAddedHelpersKey).isNotEmpty();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onRestore_notDowngrade_restoreAnyVersionFlagOn_addsHelpers() throws Exception {
+        UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0, OperationType.RESTORE);
+        assertThat(mSystemBackupAgent.mAddedHelpersKey).isEmpty();
+        BackupDataInput backupDataInput = mock(BackupDataInput.class);
+        when(backupDataInput.readNextHeader()).thenReturn(
+                false); // For ease, simulate an empty backup
+
+        mSystemBackupAgent.onRestore(backupDataInput, Build.VERSION.SDK_INT, null);
+
+        assertThat(mSystemBackupAgent.mAddedHelpersKey).isNotEmpty();
+        // Specifically verify the restore-only helpers
+        assertThat(mSystemBackupAgent.mAddedHelpersKey).containsAtLeast("wallpaper",
+                "system_files");
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onRestore_downgrade_restoreAnyVersionFlagOn_addsAllowlistedHelpers()
+            throws Exception {
+        UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0, OperationType.RESTORE);
+        assertThat(mSystemBackupAgent.mAddedHelpersKey).isEmpty();
+        BackupDataInput backupDataInput = mock(BackupDataInput.class);
+        when(backupDataInput.readNextHeader()).thenReturn(
+                false); // For ease, simulate an empty backup
+
+        mSystemBackupAgent.onRestore(backupDataInput, Integer.MAX_VALUE, null);
+
+        // Currently none are allowlisted
+        assertThat(mSystemBackupAgent.mAddedHelpersKey).containsExactly();
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onRestore_restoreAnyVersionFlagOn_startsRestore() throws Exception {
+        BackupDataInput backupDataInput = mock(BackupDataInput.class);
+        when(backupDataInput.readNextHeader()).thenReturn(
+                false); // For ease, simulate an empty backup
+
+        mSystemBackupAgent.onRestore(backupDataInput, Integer.MAX_VALUE, null);
+
+        // Verify we tried to read the data
+        verify(backupDataInput).readNextHeader();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onRestore_restoreAnyVersionFlagOff_downgrade_abortsRestore() throws Exception {
+        BackupDataInput backupDataInput = mock(BackupDataInput.class);
+        when(backupDataInput.readNextHeader()).thenReturn(
+                false); // For ease, simulate an empty backup
+
+        mSystemBackupAgent.onRestore(backupDataInput, Integer.MAX_VALUE, null);
+
+        verifyNoInteractions(backupDataInput);
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onRestore_restoreAnyVersionFlagOn_setsSourceSdk() throws Exception {
+        BackupDataInput backupDataInput = mock(BackupDataInput.class);
+        when(backupDataInput.readNextHeader()).thenReturn(
+                false); // For ease, simulate an empty backup
+        int sourceSdkForTest = 5;
+
+        mSystemBackupAgent.onRestore(backupDataInput, sourceSdkForTest, null);
+
+        assertThat(mSystemBackupAgent.mAddedHelpers).isNotEmpty();
+        for (BackupHelperInternal helper : mSystemBackupAgent.mAddedHelpers) {
+            assertThat(helper.getSourceVersion()).isEqualTo(sourceSdkForTest);
+        }
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_ENABLE_RESTORE_ANY_VERSION_SYSTEM_BACKUP_AGENT)
+    public void onRestore_restoreAnyVersionFlagOff_doesNotSetSourceSdk() throws Exception {
+        UserHandle userHandle = new UserHandle(UserHandle.USER_SYSTEM);
+        BackupDataInput backupDataInput = mock(BackupDataInput.class);
+        when(backupDataInput.readNextHeader()).thenReturn(
+                false); // For ease, simulate an empty backup
+        int sourceSdkForTest = 5;
+        int unsetSourceSdk = -1;
+
+        mSystemBackupAgent.onCreate(userHandle, /* backupDestination= */ 0, OperationType.RESTORE);
+        mSystemBackupAgent.onRestore(backupDataInput, sourceSdkForTest, null);
+
+        assertThat(mSystemBackupAgent.mAddedHelpers).isNotEmpty();
+        for (BackupHelperInternal helper : mSystemBackupAgent.mAddedHelpers) {
+            assertThat(helper.getSourceVersion()).isEqualTo(unsetSourceSdk);
         }
     }
 
     private class TestableSystemBackupAgent extends SystemBackupAgent {
         final Set<String> mAddedHelpersKey = new ArraySet<>();
-        final Set<BackupHelperWithLogger> mAddedHelpers = new ArraySet<>();
+        final Set<BackupHelperInternal> mAddedHelpers = new ArraySet<>();
 
         @Override
         public void addHelper(String keyPrefix, BackupHelper helper) {
             mAddedHelpersKey.add(keyPrefix);
-            if (helper instanceof BackupHelperWithLogger) {
-                mAddedHelpers.add((BackupHelperWithLogger) helper);
+            if (helper instanceof BackupHelperInternal) {
+                mAddedHelpers.add((BackupHelperInternal) helper);
             }
         }
 

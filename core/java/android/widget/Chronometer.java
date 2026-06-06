@@ -16,10 +16,14 @@
 
 package android.widget;
 
+import static android.text.format.DateUtils.SECOND_IN_MILLIS;
+
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.ElapsedRealtimeLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
+import android.app.Flags;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.TypedArray;
@@ -40,11 +44,13 @@ import android.widget.RemoteViews.RemoteView;
 import com.android.internal.R;
 import com.android.internal.annotations.VisibleForTesting;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.InstantSource;
 import java.util.ArrayList;
 import java.util.Formatter;
 import java.util.IllegalFormatException;
+import java.util.List;
 import java.util.Locale;
 import java.util.function.LongSupplier;
 
@@ -86,12 +92,14 @@ public class Chronometer extends TextView {
 
     private long mBase;
     private Instant mBaseInstant;
+    private Duration mPausedDuration;
     private long mNow; // the currently displayed time
     private boolean mVisible;
     private boolean mStarted;
     private boolean mRunning;
     private boolean mLogged;
     private String mFormat;
+    private boolean mUseAdaptiveFormat = false;
     private Formatter mFormatter;
     private Locale mFormatterLocale;
     private Object[] mFormatterArgs = new Object[1];
@@ -99,6 +107,7 @@ public class Chronometer extends TextView {
     private OnChronometerTickListener mOnChronometerTickListener;
     private StringBuilder mRecycle = new StringBuilder(8);
     private boolean mCountDown;
+    private boolean mLowFrequency = false;
 
     /**
      * Initialize this Chronometer object.
@@ -129,7 +138,7 @@ public class Chronometer extends TextView {
                 defStyleAttr, defStyleRes);
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public Chronometer(Context context, LongSupplier elapsedRealtimeClock,
             InstantSource systemClock, AttributeSet attrs, int defStyleAttr, int defStyleRes) {
@@ -162,8 +171,14 @@ public class Chronometer extends TextView {
      */
     @android.view.RemotableViewMethod
     public void setCountDown(boolean countDown) {
+        if (mCountDown == countDown) {
+            return;
+        }
         mCountDown = countDown;
-        updateText(mElapsedRealtimeClock.getAsLong());
+        if (mPausedDuration != null) {
+            mBase = (mCountDown ? 1 : -1) * mPausedDuration.toMillis();
+        }
+        updateAll(/* dispatchTick= */ false);
     }
 
     /**
@@ -200,28 +215,41 @@ public class Chronometer extends TextView {
     public void setBase(@ElapsedRealtimeLong long base) {
         mBase = base;
         mBaseInstant = null;
-
-        dispatchChronometerTick();
-        updateText(mElapsedRealtimeClock.getAsLong());
+        mPausedDuration = null;
+        updateAll(/* dispatchTick= */ true);
     }
 
     /**
      * Set the {@link Instant} that the count-up timer is in reference to.
-     *
-     * @hide
      */
+    @Hide
     @android.view.RemotableViewMethod
     public void setBase(@NonNull Instant base) {
-        mBaseInstant = requireNonNull(base);
+        mBaseInstant = base;
         mBase = instantToElapsedRealtime(base);
-
-        dispatchChronometerTick();
-        updateText(mElapsedRealtimeClock.getAsLong());
+        mPausedDuration = null;
+        updateAll(/* dispatchTick= */ true);
     }
 
     private long instantToElapsedRealtime(Instant instant) {
         return mElapsedRealtimeClock.getAsLong()
                 + (instant.toEpochMilli() - mSystemClock.millis());
+    }
+
+    /**
+     * Puts the chronometer in a static display mode where it displays the given {@link Duration}
+     * (which can be negative). In this mode, the chronometer cannot be "started".
+     * <p>
+     * In this mode a positive duration will be shown as positive (and negative as negative)
+     * regardless of the value of {@link #setCountDown}.
+     */
+    @Hide
+    @android.view.RemotableViewMethod
+    public void setPausedDuration(@NonNull Duration duration) {
+        mPausedDuration = requireNonNull(duration);
+        mBase = (mCountDown ? 1 : -1) * mPausedDuration.toMillis();
+        mBaseInstant = null;
+        updateAll(/* dispatchTick= */ false);
     }
 
     /**
@@ -248,6 +276,37 @@ public class Chronometer extends TextView {
         if (format != null && mFormatBuilder == null) {
             mFormatBuilder = new StringBuilder(format.length() * 2);
         }
+        updateText();
+    }
+
+    @Hide
+    public boolean isUseAdaptiveFormat() {
+        return mUseAdaptiveFormat;
+    }
+
+    @Hide
+    @android.view.RemotableViewMethod
+    public void setUseAdaptiveFormat(boolean useAdaptiveFormat) {
+        if (mUseAdaptiveFormat == useAdaptiveFormat) {
+            return;
+        }
+        mUseAdaptiveFormat = useAdaptiveFormat;
+        updateAll(/* dispatchTick= */ false);
+    }
+
+    /**
+     * Sets whether the Chronometer is in Ambient mode (low frequency).
+     * When in low frequency mode, the chronometer updates less often
+     * and displays with reduced precision to save power.
+     */
+    @Hide
+    @android.view.RemotableViewMethod
+    public void setLowFrequency(boolean lowFrequency) {
+        if (mLowFrequency == lowFrequency) {
+            return;
+        }
+        mLowFrequency = lowFrequency;
+        updateAll(/* dispatchTick= */ false);
     }
 
     /**
@@ -302,8 +361,8 @@ public class Chronometer extends TextView {
 
     /**
      * The same as calling {@link #start} or {@link #stop}.
-     * @hide pending API council approval
      */
+    @Hide
     @android.view.RemotableViewMethod
     public void setStarted(boolean started) {
         mStarted = started;
@@ -330,24 +389,130 @@ public class Chronometer extends TextView {
         updateRunning();
     }
 
-    /** @hide */
+    @Hide
     @VisibleForTesting
     public void updateText() {
-        updateText(mElapsedRealtimeClock.getAsLong());
+        updateText(mPausedDuration != null ? 0 : mElapsedRealtimeClock.getAsLong());
     }
 
     private synchronized void updateText(long now) {
+        if (!Flags.metricValueAlternativeStrings()) {
+            updateTextLegacy(now);
+            return;
+        }
+
         updateBaseTimeIfSystemClockChanged();
         mNow = now;
+
+        // LINT.IfChange
+        // Use 499 to ensure countdown chronometers round down. (e.g. 999ms shows 00:00).
         long seconds = Math.round((mCountDown ? mBase - now - 499 : now - mBase) / 1000f);
+        // LINT.ThenChange(/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/viewmodel/ChronometerState.kt)
+
+        ArrayList<String> texts = secondsToString(seconds);
+        if (mFormat != null) {
+            texts.replaceAll(this::applyFormat);
+        }
+
+        setChronometerText(texts);
+    }
+
+    private ArrayList<String> secondsToString(long seconds) {
         boolean negative = false;
         if (seconds < 0) {
             seconds = -seconds;
             negative = true;
         }
-        String text = DateUtils.formatElapsedTime(mRecycle, seconds);
-        if (negative) {
-            text = getResources().getString(R.string.negative_duration, text);
+
+        ArrayList<String> texts = new ArrayList<>();
+        if (mLowFrequency) {
+            if (mUseAdaptiveFormat && negative && seconds < 60) {
+                texts.add(ChronometerLowFrequencyFormat.formatAdaptiveNegativeLessThanOneMinute());
+            } else {
+                Duration duration = Duration.ofSeconds(seconds);
+                texts.addAll(
+                        ChronometerLowFrequencyFormat.formatVariants(duration, mUseAdaptiveFormat));
+                if (negative) {
+                    texts.replaceAll(t -> getResources().getString(R.string.negative_duration, t));
+                }
+            }
+        } else {
+            if (mUseAdaptiveFormat) {
+                Duration duration = Duration.ofSeconds(seconds);
+                texts.addAll(ChronometerAdaptiveFormat.formatVariants(duration));
+            } else {
+                texts.add(DateUtils.formatElapsedTime(mRecycle, seconds));
+            }
+            if (negative) {
+                texts.replaceAll(t -> getResources().getString(R.string.negative_duration, t));
+            }
+        }
+        return texts;
+    }
+
+    private synchronized String applyFormat(String timeString) {
+        if (mFormat == null) {
+            return timeString;
+        }
+
+        Locale loc = Locale.getDefault();
+        if (mFormatter == null || !loc.equals(mFormatterLocale)) {
+            mFormatterLocale = loc;
+            mFormatter = new Formatter(mFormatBuilder, loc);
+        }
+        mFormatBuilder.setLength(0);
+        mFormatterArgs[0] = timeString;
+        try {
+            mFormatter.format(mFormat, mFormatterArgs);
+            return mFormatBuilder.toString();
+        } catch (IllegalFormatException ex) {
+            if (!mLogged) {
+                Log.w(TAG, "Illegal format string: " + mFormat);
+                mLogged = true;
+            }
+            return timeString;
+        }
+    }
+
+    @Hide
+    protected void setChronometerText(List<String> textVariants) {
+        setText(textVariants.get(0));
+    }
+
+    // TODO: b/465178366 - Delete when inlining metric_value_alternative_strings
+    private synchronized void updateTextLegacy(long now) {
+        updateBaseTimeIfSystemClockChanged();
+        mNow = now;
+
+        // LINT.IfChange
+        // Use 499 to ensure countdown chronometers round down. (e.g. 999ms shows 00:00).
+        long seconds = Math.round((mCountDown ? mBase - now - 499 : now - mBase) / 1000f);
+        // LINT.ThenChange(/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/viewmodel/ChronometerState.kt)
+        boolean negative = false;
+        if (seconds < 0) {
+            seconds = -seconds;
+            negative = true;
+        }
+        String text;
+        if (mLowFrequency) {
+            if (mUseAdaptiveFormat && negative && seconds < 60) {
+                text = ChronometerLowFrequencyFormat.formatAdaptiveNegativeLessThanOneMinute();
+            } else {
+                text = ChronometerLowFrequencyFormat.format(Duration.ofSeconds(seconds),
+                        mUseAdaptiveFormat);
+                if (negative) {
+                    text = getResources().getString(R.string.negative_duration, text);
+                }
+            }
+        } else {
+            if (mUseAdaptiveFormat) {
+                text = ChronometerAdaptiveFormat.format(Duration.ofSeconds(seconds));
+            } else {
+                text = DateUtils.formatElapsedTime(mRecycle, seconds);
+            }
+            if (negative) {
+                text = getResources().getString(R.string.negative_duration, text);
+            }
         }
 
         if (mFormat != null) {
@@ -368,6 +533,7 @@ public class Chronometer extends TextView {
                 }
             }
         }
+
         setText(text);
     }
 
@@ -387,13 +553,18 @@ public class Chronometer extends TextView {
         }
     }
 
+    /**
+     * Updates the running state of the chronometer and posts a tick if necessary.
+     *
+     * Updates the text only if the chronometer is started by this call.
+     */
     private void updateRunning() {
-        boolean running = mVisible && mStarted && isShown();
+        boolean running = mVisible && mStarted && mPausedDuration == null && isShown();
         if (running != mRunning) {
             if (running) {
-                updateText(mElapsedRealtimeClock.getAsLong());
+                updateText();
                 dispatchChronometerTick();
-                postTickOnNextSecond();
+                postTickOnNextChange();
             } else {
                 removeCallbacks(mTickRunnable);
             }
@@ -401,31 +572,82 @@ public class Chronometer extends TextView {
         }
     }
 
+    /**
+     * Updates the text AND running AND next tick if running.
+     *
+     * @param dispatchTick Whether to dispatch a tick event after updating the text, regardless of
+     *     whether the chronometer is running or paused.
+     */
+    private void updateAll(boolean dispatchTick) {
+        final boolean wasRunning = mRunning;
+        updateRunning();
+        if (!wasRunning && mRunning) {
+            // updateRunning() already updated the text and the next tick
+            return;
+        }
+        // In all cases we want to refresh the text for format or base changes.
+        updateText();
+        // Dispatch the tick if requested, even if not running.
+        if (dispatchTick) {
+            dispatchChronometerTick();
+        }
+        // If have been running and still are, cancel and reschedule the next tick
+        if (mRunning) {
+            // cancel the existing tick (in case it is at the wrong time) and reschedule a new one.
+            removeCallbacks(mTickRunnable);
+            postTickOnNextChange();
+        }
+    }
+
     private final Runnable mTickRunnable = new Runnable() {
         @Override
         public void run() {
             if (mRunning) {
-                updateText(mElapsedRealtimeClock.getAsLong());
+                updateText();
                 dispatchChronometerTick();
-                postTickOnNextSecond();
+                postTickOnNextChange();
             }
         }
     };
 
-    private void postTickOnNextSecond() {
+    private void postTickOnNextChange() {
         long nowMillis = mNow;
+
+        long periodInMillis;
+        if (mLowFrequency) {
+            // Even though this formatter only produces "1 string per minute", we need to "tick"
+            // much more often than that. "Low-frequency mode" is used exclusively by SystemUI on
+            // AOD, where the device is often dozing. Handler.postDelayed() uses *uptimeMillis*
+            // as its reference time, which does NOT advance during doze. Thus, if we delay the
+            // next update for a minute, it will effectively occur MUCH later than that (depending
+            // on the ratio between the duration of the maintenance windows and the time between
+            // them), on the worst case making the displayed time refresh only once every N minutes.
+            periodInMillis = SECOND_IN_MILLIS;
+        } else if (mUseAdaptiveFormat) {
+            // In adaptive format, ticks are every 1 minute instead of 1 second, if the time elapsed
+            // or remaining is >= 3 minutes. Thus for time > 3 minutes the tick will be "on
+            // the minute" and for lower than that it's "on the second".
+            periodInMillis = ChronometerAdaptiveFormat.getTickPeriod(
+                Duration.ofMillis(Math.abs(nowMillis - mBase))).toMillis();
+        } else {
+            periodInMillis = SECOND_IN_MILLIS;
+        }
+
+        // LINT.IfChange
         long delayMillis;
         if (mCountDown) {
-            delayMillis = (mBase - nowMillis) % 1000;
+            delayMillis = (mBase - nowMillis) % periodInMillis;
             if (delayMillis <= 0) {
-                delayMillis += 1000;
+                delayMillis += periodInMillis;
             }
         } else {
-            delayMillis = 1000 - (Math.abs(nowMillis - mBase) % 1000);
+            delayMillis = periodInMillis - (Math.abs(nowMillis - mBase) % periodInMillis);
         }
+
         // Aim for 3 milliseconds into the next second so we don't update exactly on the second
         delayMillis += 3;
         postDelayed(mTickRunnable, delayMillis);
+        // LINT.ThenChange(/packages/SystemUI/src/com/android/systemui/statusbar/chips/ui/viewmodel/ChronometerState.kt)
     }
 
     void dispatchChronometerTick() {
@@ -437,7 +659,7 @@ public class Chronometer extends TextView {
     private static final int MIN_IN_SEC = 60;
     private static final int HOUR_IN_SEC = MIN_IN_SEC*60;
     private static String formatDuration(long ms) {
-        int duration = (int) (ms / DateUtils.SECOND_IN_MILLIS);
+        int duration = (int) (ms / SECOND_IN_MILLIS);
         if (duration < 0) {
             duration = -duration;
         }

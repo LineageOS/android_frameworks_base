@@ -16,6 +16,7 @@
 
 package android.location.provider;
 
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -47,7 +48,7 @@ public final class ProviderProperties implements Parcelable {
      */
     public static final int POWER_USAGE_HIGH = 3;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "POWER_USAGE_", value = {POWER_USAGE_LOW, POWER_USAGE_MEDIUM,
             POWER_USAGE_HIGH})
@@ -63,7 +64,7 @@ public final class ProviderProperties implements Parcelable {
      */
     public static final int ACCURACY_COARSE = 2;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = "ACCURACY_", value = {ACCURACY_FINE, ACCURACY_COARSE})
     public @interface Accuracy {}

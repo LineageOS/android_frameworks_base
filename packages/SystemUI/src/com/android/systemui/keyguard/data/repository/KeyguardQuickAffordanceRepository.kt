@@ -23,7 +23,6 @@ import android.os.UserHandle
 import android.util.LayoutDirection
 import com.android.systemui.Dumpable
 import com.android.systemui.common.coroutine.ChannelExt.trySendWithFailureLogging
-import com.android.systemui.common.coroutine.ConflatedCallbackFlow
 import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.dump.DumpManager
@@ -37,7 +36,9 @@ import com.android.systemui.keyguard.shared.model.KeyguardSlotPickerRepresentati
 import com.android.systemui.res.R
 import com.android.systemui.settings.UserTracker
 import com.android.systemui.shade.ShadeDisplayAware
+import com.android.systemui.shared.Flags
 import com.android.systemui.util.kotlin.FlowDumperImpl
+import com.android.systemui.utils.coroutines.flow.conflatedCallbackFlow
 import java.io.PrintWriter
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -76,20 +77,19 @@ constructor(
     // Configs for all keyguard quick affordances, mapped by the quick affordance ID as key
     private val configsByAffordanceId: Map<String, KeyguardQuickAffordanceConfig> =
         configs.associateBy { it.key }
-    private val userId: Flow<Int> =
-        ConflatedCallbackFlow.conflatedCallbackFlow {
-            val callback =
-                object : UserTracker.Callback {
-                    override fun onUserChanged(newUser: Int, userContext: Context) {
-                        trySendWithFailureLogging(newUser, TAG)
-                    }
+    private val userId: Flow<Int> = conflatedCallbackFlow {
+        val callback =
+            object : UserTracker.Callback {
+                override fun onUserChanged(newUser: Int, userContext: Context) {
+                    trySendWithFailureLogging(newUser, TAG)
                 }
+            }
 
-            userTracker.addCallback(callback) { it.run() }
-            trySendWithFailureLogging(userTracker.userId, TAG)
+        userTracker.addCallback(callback) { it.run() }
+        trySendWithFailureLogging(userTracker.userId, TAG)
 
-            awaitClose { userTracker.removeCallback(callback) }
-        }
+        awaitClose { userTracker.removeCallback(callback) }
+    }
 
     private val selectionManager: StateFlow<KeyguardQuickAffordanceSelectionManager> =
         userId
@@ -160,6 +160,7 @@ constructor(
      */
     suspend fun getAffordancePickerRepresentations():
         List<KeyguardQuickAffordancePickerRepresentation> {
+        val isCustomizationEnabled = Flags.enableLockscreenShortcutEnablementDialogCustomization()
         return configsByAffordanceId.values
             .associateWith { config -> config.getPickerScreenState() }
             .filterNot { (_, pickerState) ->
@@ -176,13 +177,25 @@ constructor(
                     iconResourceId = config.pickerIconResourceId,
                     isEnabled =
                         pickerState is KeyguardQuickAffordanceConfig.PickerScreenState.Default,
-                    explanation = disabledPickerState?.explanation,
-                    actionText = disabledPickerState?.actionText,
-                    actionIntent =
-                        disabledPickerState?.actionIntent?.apply {
+                    enablementTitle =
+                        if (isCustomizationEnabled) disabledPickerState?.enablementTitle else null,
+                    enablementExplanation = disabledPickerState?.enablementExplanation,
+                    enablementActionText = disabledPickerState?.enablementActionText,
+                    enablementActionIntent =
+                        disabledPickerState?.enablementActionIntent?.apply {
                             addFlags(
                                 Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
                             )
+                        },
+                    enablementCancelIntent =
+                        if (isCustomizationEnabled) {
+                            disabledPickerState?.enablementCancelIntent?.apply {
+                                addFlags(
+                                    Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK
+                                )
+                            }
+                        } else {
+                            null
                         },
                     configureIntent =
                         defaultPickerState?.configureIntent?.apply {

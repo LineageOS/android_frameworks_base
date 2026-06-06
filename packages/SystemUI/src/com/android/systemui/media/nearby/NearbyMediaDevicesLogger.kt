@@ -9,7 +9,7 @@ import javax.inject.Inject
 /** Log messages for [NearbyMediaDevicesManager]. */
 @SysUISingleton
 class NearbyMediaDevicesLogger @Inject constructor(
-    @NearbyMediaDevicesLog private val buffer: LogBuffer
+    @param:NearbyMediaDevicesLog private val buffer: LogBuffer
 ) {
     /**
      * Log that a new provider was registered.

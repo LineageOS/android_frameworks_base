@@ -16,6 +16,7 @@
 
 package android.app;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.ComponentName;
 import android.content.Context;
@@ -211,8 +212,8 @@ public class TaskStackBuilder {
 
     /**
      * Start the task stack constructed by this builder.
-     * @hide
      */
+    @Hide
     public int startActivities(Bundle options, UserHandle userHandle) {
         if (mIntents.isEmpty()) {
             throw new IllegalStateException(
@@ -276,9 +277,7 @@ public class TaskStackBuilder {
                 flags, options);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     @SuppressWarnings("AndroidFrameworkPendingIntentMutability")
     public PendingIntent getPendingIntent(int requestCode, int flags, Bundle options,
             UserHandle user) {

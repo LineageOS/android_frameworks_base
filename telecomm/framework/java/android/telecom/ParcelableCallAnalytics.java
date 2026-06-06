@@ -16,6 +16,7 @@
 
 package android.telecom;
 
+import android.annotation.Hide;
 import android.annotation.SystemApi;
 import android.os.Parcel;
 import android.os.Parcelable;
@@ -23,12 +24,10 @@ import android.os.Parcelable;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * @hide
- */
 @SystemApi
 public class ParcelableCallAnalytics implements Parcelable {
-    /** {@hide} */
+
+    @Hide
     public static final class VideoEvent implements Parcelable {
         public static final int SEND_LOCAL_SESSION_MODIFY_REQUEST = 0;
         public static final int SEND_LOCAL_SESSION_MODIFY_RESPONSE = 1;
@@ -197,7 +196,8 @@ public class ParcelableCallAnalytics implements Parcelable {
         public static final int FILTERING_COMPLETED_TIMING = 10;
         public static final int FILTERING_TIMED_OUT_TIMING = 11;
         public static final int DND_PRE_CALL_PRE_CHECK_TIMING = 12;
-        /** {@hide} */
+
+        @Hide
         public static final int START_CONNECTION_TO_REQUEST_DISCONNECT_TIMING = 12;
 
         public static final int INVALID = 999999;
@@ -388,17 +388,17 @@ public class ParcelableCallAnalytics implements Parcelable {
         out.writeInt(callSource);
     }
 
-    /** {@hide} */
+    @Hide
     public void setIsVideoCall(boolean isVideoCall) {
         this.isVideoCall = isVideoCall;
     }
 
-    /** {@hide} */
+    @Hide
     public void setVideoEvents(List<VideoEvent> videoEvents) {
         this.videoEvents = videoEvents;
     }
 
-    /** {@hide} */
+    @Hide
     public void setCallSource(int callSource) {
         this.callSource = callSource;
     }
@@ -451,17 +451,17 @@ public class ParcelableCallAnalytics implements Parcelable {
         return eventTimings;
     }
 
-    /** {@hide} */
+    @Hide
     public boolean isVideoCall() {
         return isVideoCall;
     }
 
-    /** {@hide} */
+    @Hide
     public List<VideoEvent> getVideoEvents() {
         return videoEvents;
     }
 
-    /** {@hide} */
+    @Hide
     public int getCallSource() {
         return callSource;
     }

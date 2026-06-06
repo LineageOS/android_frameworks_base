@@ -31,8 +31,6 @@ import java.util.Objects;
 
 /**
  * A class that can find telephony network information loaded via {@link TelephonyLookup}.
- *
- * @hide
  */
 @FlaggedApi(Flags.FLAG_EXPOSE_TIME_ZONE_SYSTEM_API)
 @SystemApi(client = MODULE_LIBRARIES)
@@ -83,9 +81,7 @@ public final class TelephonyNetworkFinder {
                 ? new MobileCountries(telephonyNetworkDelegate) : null;
     }
 
-    /**
-     * Returns the countries where a given MCC is in use.
-     */
+    /** Returns the countries associated with a mobile country code (MCC). */
     @Nullable
     public MobileCountries findCountriesByMcc(@NonNull String mcc) {
         Objects.requireNonNull(mcc);

@@ -16,6 +16,7 @@
 
 package android.content.pm;
 
+import android.annotation.Hide;
 import android.annotation.IdRes;
 import android.annotation.NonNull;
 import android.os.Parcel;
@@ -64,8 +65,8 @@ public final class Attribution implements Parcelable {
      * @param label
      *   The resource ID of the label of the attribution From the &lt;manifest&gt; tag's "label"
      *   attribute
-     * @hide
      */
+    @Hide
     @DataClass.Generated.Member
     public Attribution(
             @NonNull String tag,
@@ -111,7 +112,7 @@ public final class Attribution implements Parcelable {
     @DataClass.Generated.Member
     public int describeContents() { return 0; }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings({"unchecked", "RedundantCast"})
     @DataClass.Generated.Member
     /* package-private */ Attribution(@NonNull Parcel in) {

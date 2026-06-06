@@ -18,6 +18,7 @@ package android.content.pm;
 
 import android.annotation.FlaggedApi;
 import android.annotation.FloatRange;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -39,7 +40,10 @@ import android.os.Build;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.ArraySet;
+import android.util.DisplayMetrics;
 import android.util.Printer;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.window.OnBackInvokedCallback;
 
 import com.android.internal.util.Parcelling;
@@ -98,7 +102,7 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      */
     public static final int LAUNCH_SINGLE_INSTANCE_PER_TASK = 4;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "LAUNCH_", value = {
             LAUNCH_MULTIPLE,
             LAUNCH_SINGLE_TOP,
@@ -110,7 +114,7 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     public @interface LaunchMode {
     }
 
-    /** @hide */
+    @Hide
     public static String launchModeToString(@LaunchMode int launchMode) {
         switch(launchMode) {
             case LAUNCH_MULTIPLE:
@@ -220,8 +224,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Token used to string together multiple events within a single launch action.
-     * @hide
      */
+    @Hide
     public String launchToken;
 
     /**
@@ -243,39 +247,39 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * Constant corresponding to {@code none} in the
      * {@link android.R.attr#requireContentUriPermissionFromCaller} attribute.
-     * @hide
      */
+    @Hide
     public static final int CONTENT_URI_PERMISSION_NONE = 0;
 
     /**
      * Constant corresponding to {@code read} in the
      * {@link android.R.attr#requireContentUriPermissionFromCaller} attribute.
-     * @hide
      */
+    @Hide
     public static final int CONTENT_URI_PERMISSION_READ = 1;
 
     /**
      * Constant corresponding to {@code write} in the
      * {@link android.R.attr#requireContentUriPermissionFromCaller} attribute.
-     * @hide
      */
+    @Hide
     public static final int CONTENT_URI_PERMISSION_WRITE = 2;
 
     /**
      * Constant corresponding to {@code readOrWrite} in the
      * {@link android.R.attr#requireContentUriPermissionFromCaller} attribute.
-     * @hide
      */
+    @Hide
     public static final int CONTENT_URI_PERMISSION_READ_OR_WRITE = 3;
 
     /**
      * Constant corresponding to {@code readAndWrite} in the
      * {@link android.R.attr#requireContentUriPermissionFromCaller} attribute.
-     * @hide
      */
+    @Hide
     public static final int CONTENT_URI_PERMISSION_READ_AND_WRITE = 4;
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("SwitchIntDef")
     public static boolean isRequiredContentUriPermissionRead(
             @RequiredContentUriPermission int permission) {
@@ -286,7 +290,7 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
         };
     }
 
-    /** @hide */
+    @Hide
     @SuppressWarnings("SwitchIntDef")
     public static boolean isRequiredContentUriPermissionWrite(
             @RequiredContentUriPermission int permission) {
@@ -297,7 +301,7 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
         };
     }
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = "CONTENT_URI_PERMISSION_", value = {
             CONTENT_URI_PERMISSION_NONE,
             CONTENT_URI_PERMISSION_READ,
@@ -321,7 +325,7 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
         };
     }
 
-    /** @hide */
+    @Hide
     public static String requiredContentUriPermissionToShortString(
             @RequiredContentUriPermission int permission) {
         return switch (permission) {
@@ -338,68 +342,74 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * Specifies permissions necessary to launch this activity when passing content URIs. The
      * default value is {@code none}, meaning no specific permissions are required. Setting this
      * attribute restricts activity invocation based on the invoker's permissions.
-     * @hide
      */
+    @Hide
     @RequiredContentUriPermission
     public int requireContentUriPermissionFromCaller;
 
     /**
      * Activity can not be resized and always occupies the fullscreen area with all windows fully
      * visible.
-     * @hide
      */
+    @Hide
     public static final int RESIZE_MODE_UNRESIZEABLE = 0;
+
     /**
      * Activity didn't explicitly request to be resizeable, but we are making it resizeable because
      * of the SDK version it targets. Only affects apps with target SDK >= N where the app is
      * implied to be resizeable if it doesn't explicitly set the attribute to any value.
-     * @hide
      */
+    @Hide
     public static final int RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION = 1;
+
     /**
      * Activity explicitly requested to be resizeable.
-     * @hide
      */
     @TestApi
     public static final int RESIZE_MODE_RESIZEABLE = 2;
+
     /**
      * Activity is resizeable and supported picture-in-picture mode.  This flag is now deprecated
      * since activities do not need to be resizeable to support picture-in-picture.
      * See {@link #FLAG_SUPPORTS_PICTURE_IN_PICTURE}.
-     *
-     * @hide
      * @deprecated
      */
+    @Hide
     public static final int RESIZE_MODE_RESIZEABLE_AND_PIPABLE_DEPRECATED = 3;
+
     /**
      * Activity does not support resizing, but we are forcing it to be resizeable. Only affects
      * certain pre-N apps where we force them to be resizeable.
-     * @hide
      */
+    @Hide
     public static final int RESIZE_MODE_FORCE_RESIZEABLE = 4;
+
     /**
      * Activity does not support resizing, but we are forcing it to be resizeable as long
      * as the size remains landscape.
-     * @hide
      */
+    @Hide
     public static final int RESIZE_MODE_FORCE_RESIZABLE_LANDSCAPE_ONLY = 5;
+
     /**
      * Activity does not support resizing, but we are forcing it to be resizeable as long
      * as the size remains portrait.
-     * @hide
      */
+    @Hide
     public static final int RESIZE_MODE_FORCE_RESIZABLE_PORTRAIT_ONLY = 6;
+
     /**
      * Activity does not support resizing, but we are forcing it to be resizeable as long
      * as the bounds remain in the same orientation as they are.
-     * @hide
      */
+    @Hide
     public static final int RESIZE_MODE_FORCE_RESIZABLE_PRESERVE_ORIENTATION = 7;
+
     /**
      * Value indicating if the resizing mode the activity supports.
      * See {@link android.R.attr#resizeableActivity}.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public int resizeMode = RESIZE_MODE_RESIZEABLE;
 
@@ -408,8 +418,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * <p>
      * 0 means unset.
      * @See {@link android.R.attr#maxAspectRatio}.
-     * @hide
      */
+    @Hide
     private float mMaxAspectRatio;
 
     /**
@@ -417,22 +427,21 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * <p>
      * 0 means unset.
      * @See {@link android.R.attr#minAspectRatio}.
-     * @hide
      */
+    @Hide
     private float mMinAspectRatio;
 
     /**
      * Indicates that the activity works well with size changes like display changing size.
-     *
-     * @hide
      */
+    @Hide
     public boolean supportsSizeChanges;
 
     /**
      * Name of the VrListenerService component to run for this activity.
      * @see android.R.attr#enableVrMode
-     * @hide
      */
+    @Hide
     public String requestedVrComponent;
 
     /**
@@ -467,8 +476,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * Comparison point against COLOR_MODE_HDR that uses 1010102
      * Only for internal test usages
-     * @hide
      */
+    @Hide
     public static final int COLOR_MODE_HDR10 = 3;
 
     /**
@@ -476,12 +485,12 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * 8 bit alpha buffer if the presentation display supports it.
      *
      * @see android.R.attr#colorMode
-     * @hide
      */
+    @Hide
     public static final int COLOR_MODE_A8 = 4;
 
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "COLOR_MODE_" }, value = {
             COLOR_MODE_DEFAULT,
             COLOR_MODE_WIDE_COLOR_GAMUT,
@@ -569,12 +578,13 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * be hardware accelerated.
      */
     public static final int FLAG_HARDWARE_ACCELERATED = 0x0200;
+
     /**
      * Value for {@link #flags}: true when the application can be displayed for all users
      * regardless of if the user of the application is the current user. Set from the
      * {@link android.R.attr#showForAllUsers} attribute.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static final int FLAG_SHOW_FOR_ALL_USERS = 0x0400;
     /**
@@ -625,28 +635,37 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * @see android.app.Activity#setVrModeEnabled(boolean, ComponentName)
      */
     public static final int FLAG_ENABLE_VR_MODE = 0x8000;
+
     /**
      * Bit in {@link #flags} indicating if the activity can be displayed on an insecure virtual
      * display.
      * Corresponds to {@link android.R.attr#canDisplayOnRemoteDevices}
-     * @hide
      */
+    @Hide
     public static final int FLAG_CAN_DISPLAY_ON_REMOTE_DEVICES = 0x10000;
 
     /**
      * Bit in {@link #flags} indicating if the activity is always focusable regardless of if it is
      * in a task/stack whose activities are normally not focusable.
      * See android.R.attr#alwaysFocusable.
-     * @hide
      */
+    @Hide
     public static final int FLAG_ALWAYS_FOCUSABLE = 0x40000;
+
+    /**
+     * Bit in {@link #flags} indicating if the activity or the receiver should run in
+     * the Private Compute Core sandbox.
+     * @see android.R.styleable#AndroidManifestActivity_privateComputeCore
+     */
+    @Hide
+    public static final int FLAG_RUN_IN_PCC_SANDBOX = 0x80000;
 
     /**
      * Bit in {@link #flags} indicating if the activity is visible to instant
      * applications. The activity is visible if it's either implicitly or
      * explicitly exposed.
-     * @hide
      */
+    @Hide
     public static final int FLAG_VISIBLE_TO_INSTANT_APP = 0x100000;
 
     /**
@@ -659,29 +678,29 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * <li>action {@link Intent#ACTION_SENDTO}</li>
      * <li>action {@link Intent#ACTION_SEND_MULTIPLE}</li>
      * </ul>
-     * @hide
      */
+    @Hide
     public static final int FLAG_IMPLICITLY_VISIBLE_TO_INSTANT_APP = 0x200000;
 
     /**
      * Bit in {@link #flags} indicating if the activity supports picture-in-picture mode.
      * See {@link android.R.attr#supportsPictureInPicture}.
-     * @hide
      */
+    @Hide
     public static final int FLAG_SUPPORTS_PICTURE_IN_PICTURE = 0x400000;
 
     /**
      * Bit in {@link #flags} indicating if the activity should be shown when locked.
      * See {@link android.R.attr#showWhenLocked}
-     * @hide
      */
+    @Hide
     public static final int FLAG_SHOW_WHEN_LOCKED = 0x800000;
 
     /**
      * Bit in {@link #flags} indicating if the screen should turn on when starting the activity.
      * See {@link android.R.attr#turnScreenOn}
-     * @hide
      */
+    @Hide
     public static final int FLAG_TURN_SCREEN_ON = 0x1000000;
 
     /**
@@ -699,10 +718,11 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     public static final int FLAG_ALLOW_UNTRUSTED_ACTIVITY_EMBEDDING = 0x10000000;
 
     /**
-     * @hide Bit in {@link #flags}: If set, this component will only be seen
+     * Bit in {@link #flags}: If set, this component will only be seen
      * by the system user.  Only works with broadcast receivers.  Set from the
      * android.R.attr#systemUserOnly attribute.
      */
+    @Hide
     public static final int FLAG_SYSTEM_USER_ONLY = 0x20000000;
     /**
      * Bit in {@link #flags}: If set, a single instance of the receiver will
@@ -712,8 +732,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * components; it is not applied to activities.
      */
     public static final int FLAG_SINGLE_USER = 0x40000000;
+
     /**
-     * @hide Bit in {@link #flags}: If set, this activity may be launched into an
      * owned ActivityContainer such as that within an ActivityView. If not set and
      * this activity is launched into such a container a SecurityException will be
      * thrown. Set from the {@link android.R.attr#allowEmbedded} attribute.
@@ -721,6 +741,7 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * @deprecated this flag is no longer needed since ActivityView is now fully removed
      * TODO(b/191165536): delete this flag since is no longer used
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     @Deprecated
     public static final int FLAG_ALLOW_EMBEDDED = 0x80000000;
@@ -744,25 +765,25 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * Bit in {@link #privateFlags} indicating if the activity should be shown when locked in case
      * an activity behind this can also be shown when locked.
      * See {@link android.R.attr#inheritShowWhenLocked}.
-     * @hide
      */
+    @Hide
     public static final int FLAG_INHERIT_SHOW_WHEN_LOCKED = 1 << 0;
 
     /**
      * Bit in {@link #privateFlags} indicating whether a home sound effect should be played if the
      * home app moves to front after the activity with this flag set.
      * Set from the {@link android.R.attr#playHomeTransitionSound} attribute.
-     * @hide
      */
+    @Hide
     public static final int PRIVATE_FLAG_HOME_TRANSITION_SOUND = 1 << 1;
 
     /**
      * Bit in {@link #privateFlags} indicating {@link android.view.KeyEvent#KEYCODE_BACK} related
      * events will be replaced by a call to {@link OnBackInvokedCallback#onBackInvoked()} on the
      * focused window.
-     * @hide
      * @see android.R.styleable.AndroidManifestActivity_enableOnBackInvokedCallback
      */
+    @Hide
     public static final int PRIVATE_FLAG_ENABLE_ON_BACK_INVOKED_CALLBACK = 1 << 2;
 
     /**
@@ -770,9 +791,9 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * events will be forwarded to the Activity and its dialogs and views and
      * the {@link android.app.Activity#onBackPressed()}, {@link android.app.Dialog#onBackPressed}
      * will be called.
-     * @hide
      * @see android.R.styleable.AndroidManifestActivity_enableOnBackInvokedCallback
      */
+    @Hide
     public static final int PRIVATE_FLAG_DISABLE_ON_BACK_INVOKED_CALLBACK = 1 << 3;
 
     /**
@@ -782,11 +803,11 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * {@link #PRIVATE_FLAG_HOME_TRANSITION_SOUND}.
      * {@link #PRIVATE_FLAG_ENABLE_ON_BACK_INVOKED_CALLBACK}
      * {@link #PRIVATE_FLAG_DISABLE_ON_BACK_INVOKED_CALLBACK}
-     * @hide
      */
+    @Hide
     public int privateFlags;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SCREEN_ORIENTATION_" }, value = {
             SCREEN_ORIENTATION_UNSET,
             SCREEN_ORIENTATION_UNSPECIFIED,
@@ -815,8 +836,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * orientation to {@link #SCREEN_ORIENTATION_UNSPECIFIED} while this means that the app didn't
      * set anything. The system will mostly treat this similar to
      * {@link #SCREEN_ORIENTATION_UNSPECIFIED}.
-     * @hide
      */
+    @Hide
     public static final int SCREEN_ORIENTATION_UNSET = -2;
     /**
      * Constant corresponding to <code>unspecified</code> in
@@ -932,7 +953,7 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     @ScreenOrientation
     public int screenOrientation = SCREEN_ORIENTATION_UNSPECIFIED;
 
-    /** @hide */
+    @Hide
     @IntDef(flag = true, prefix = { "CONFIG_" }, value = {
             CONFIG_MCC,
             CONFIG_MNC,
@@ -1085,12 +1106,13 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * constant starts at the high bits.
      */
     public static final int CONFIG_FONT_SCALE = 0x40000000;
+
     /**
      * Bit indicating changes to window configuration that isn't exposed to apps.
      * This is for internal use only and apps don't handle it.
-     * @hide
      * {@link Configuration}.
      */
+    @Hide
     public static final int CONFIG_WINDOW_CONFIGURATION = 0x20000000;
 
     /**
@@ -1126,11 +1148,12 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     @FlaggedApi(android.content.res.Flags.FLAG_HANDLE_ALL_CONFIG_CHANGES)
     public static final int CONFIG_RESOURCES_UNUSED = 0x8000000;
 
-    /** @hide
+    /**
      * Unfortunately the constants for config changes in native code are
      * different from ActivityInfo. :(  Here are the values we should use for the
      * native side given the bit we have assigned in ActivityInfo.
      */
+    @Hide
     public static int[] CONFIG_NATIVE_BITS = new int[] {
         Configuration.NATIVE_CONFIG_MNC,                    // MNC
         Configuration.NATIVE_CONFIG_MCC,                    // MCC
@@ -1154,7 +1177,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * This change id forces the packages it is applied to be resizable. It won't change whether
      * the app can be put into multi-windowing mode, but allow the app to resize when the window
      * container resizes, such as display size change.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1164,7 +1186,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * This change id forces the packages it is applied to to be non-resizable.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1176,36 +1197,35 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * Return value for {@link #supportsSizeChanges()} indicating that this activity does not
      * support size changes due to the android.supports_size_changes metadata flag either being
      * unset or set to {@code false} on application or activity level.
-     *
-     * @hide
      */
+    @Hide
     public static final int SIZE_CHANGES_UNSUPPORTED_METADATA = 0;
 
     /**
      * Return value for {@link #supportsSizeChanges()} indicating that this activity has been
      * overridden to not support size changes through the compat framework change id
      * {@link #FORCE_NON_RESIZE_APP}.
-     * @hide
      */
+    @Hide
     public static final int SIZE_CHANGES_UNSUPPORTED_OVERRIDE = 1;
 
     /**
      * Return value for {@link #supportsSizeChanges()} indicating that this activity supports size
      * changes due to the android.supports_size_changes metadata flag being set to {@code true}
      * either on application or activity level.
-     * @hide
      */
+    @Hide
     public static final int SIZE_CHANGES_SUPPORTED_METADATA = 2;
 
     /**
      * Return value for {@link #supportsSizeChanges()} indicating that this activity has been
      * overridden to support size changes through the compat framework change id
      * {@link #FORCE_RESIZE_APP}.
-     * @hide
      */
+    @Hide
     public static final int SIZE_CHANGES_SUPPORTED_OVERRIDE = 3;
 
-    /** @hide */
+    @Hide
     @IntDef(prefix = { "SIZE_CHANGES_" }, value = {
             SIZE_CHANGES_UNSUPPORTED_METADATA,
             SIZE_CHANGES_UNSUPPORTED_OVERRIDE,
@@ -1218,7 +1238,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * This change id makes the restriction of fixed orientation, aspect ratio, and resizability
      * of the app to be ignored, which means making the app fill the given available area.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1232,7 +1251,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * response to an app calling {@link android.app.Activity#setRequestedOrientation}. See
      * com.android.server.wm.LetterboxUiController#shouldIgnoreRequestedOrientation for
      * details.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1247,7 +1265,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * than twice in one second if an activity is not letterboxed for fixed orientation.
      * See com.android.server.wm.LetterboxUiController#shouldIgnoreRequestedOrientation
      * for details.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1261,7 +1278,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * This change id forces the packages it is applied to never have Display API sandboxing
      * applied for a letterbox or SCM activity. The Display APIs will continue to provide
      * DisplayArea bounds.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1272,7 +1288,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * This change id forces the packages it is applied to always have Display API sandboxing
      * applied, regardless of windowing mode. The Display APIs will always provide the app bounds.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1284,8 +1299,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * This change id excludes the packages it is applied to from ignoreOrientationRequest behaviour
      * that can be enabled by the device manufacturers for the com.android.server.wm.DisplayArea
      * or for the whole display.
-     * @hide
      */
+    @Hide
     @ChangeId
     @Overridable
     @Disabled
@@ -1294,7 +1309,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * This change id excludes the packages it is applied to from the camera compat force rotation
      * treatment. See com.android.server.wm.DisplayRotationCompatPolicy for context.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1307,7 +1321,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * This change id excludes the packages it is applied to from activity refresh after camera
      * compat force rotation treatment. See com.android.server.wm.DisplayRotationCompatPolicy for
      * context.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1320,7 +1333,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * force rotation treatment using "resumed -> paused -> resumed" cycle rather than "resumed ->
      * ... -> stopped -> ... -> resumed" cycle. See
      * com.android.server.wm.DisplayRotationCompatPolicy for context.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1328,26 +1340,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     @TestApi
     public static final long OVERRIDE_CAMERA_COMPAT_ENABLE_REFRESH_VIA_PAUSE =
             264301586L; // buganizer id
-
-    /**
-     * Includes the packages the override is applied to in the camera compatibility treatment in
-     * free-form windowing mode for fixed-orientation apps.
-     *
-     * <p>In free-form windowing mode, the compatibility treatment emulates running on a portrait
-     * device by letterboxing the app window and changing the camera characteristics to what apps
-     * commonly expect in a portrait device: 90 and 270 degree sensor rotation for back and front
-     * cameras, respectively, and setting display rotation to 0.
-     *
-     * <p>Use this flag to enable the compatibility treatment for apps in which camera doesn't work
-     * well in freeform windowing.
-     *
-     * @hide
-     */
-    @ChangeId
-    @Overridable
-    @Disabled
-    public static final long OVERRIDE_CAMERA_COMPAT_ENABLE_FREEFORM_WINDOWING_TREATMENT =
-            314961188L;
 
     /**
      * Excludes the packages the override is applied to from the camera compatibility treatment for
@@ -1367,16 +1359,39 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      *
      * <p>By setting this override to {@code true}, it disables the camera compatibility treatment
      * which simulates app's requested orientation.
-     *
-     * @hide
      */
     @ChangeId
     @Overridable
     @Disabled
     @TestApi
-    @FlaggedApi(Flags.FLAG_ENABLE_CAMERA_COMPAT_FOR_DESKTOP_WINDOWING_OPT_OUT_API)
     public static final long OVERRIDE_CAMERA_COMPAT_DISABLE_SIMULATE_REQUESTED_ORIENTATION =
             398195815L;  // buganizer id
+
+    /**
+     * Includes the packages the override is applied to into the camera compatibility treatment
+     * which simulates running on a portrait device, in the orientation requested by the app, or
+     * orientation requested by orientation overrides, or portrait by default.
+     *
+     * <p>This treatment aims to mitigate camera issues on large screens, like stretched or sideways
+     * previews. It simulates running on a portrait device by:
+     * <ul>
+     *   <li>Letterboxing the app window,
+     *   <li>Cropping the camera feed to match the app's requested orientation,
+     *   <li>Setting the camera sensor orientation to portrait.
+     *   <li>Setting the display rotation to match the app's requested orientation, given portrait
+     *       natural orientation,
+     *   <li>Refreshes the activity to trigger new camera setup, with sandboxed values.
+     * </ul>
+     *
+     * <p>By setting this override to {@code true}, it enables the camera compatibility treatment
+     * which simulates app's requested orientation.
+     */
+    @Hide
+    @ChangeId
+    @Overridable
+    @Disabled
+    public static final long OVERRIDE_CAMERA_COMPAT_ENABLE_SIMULATE_REQUESTED_ORIENTATION =
+            387235770L; // buganizer id
 
     /**
      * This change id forces the packages it is applied to sandbox {@link android.view.View} API to
@@ -1398,7 +1413,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * the screen, with left coordinate equal to 0. This may not be the case of applications in
      * multi-window and in letterbox modes. This can lead to shifted or out of bounds UI elements in
      * case the activity is Letterboxed or is in multi-window mode.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1419,7 +1433,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * will be overridden to the largest enabled aspect ratio treatment unless the app's manifest
      * value is higher. By default, this will only apply to activities with fixed portrait
      * orientation if OVERRIDE_MIN_ASPECT_RATIO_PORTRAIT_ONLY is not explicitly disabled.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1428,11 +1441,47 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     public static final long OVERRIDE_MIN_ASPECT_RATIO = 174042980L; // buganizer id
 
     /**
+     * This change id restricts treatments that force a given min aspect ratio to activities
+     * whose requested orientation is mismatched with the display orientation.
+     *
+     * This treatment only takes effect if OVERRIDE_MIN_ASPECT_RATIO is also enabled.
+     */
+    @Hide
+    @ChangeId
+    @Overridable
+    @Disabled
+    public static final long OVERRIDE_MIN_ASPECT_RATIO_FOR_ORIENTATION_MISMATCH = 499150578L;
+            // buganizer id
+
+    /**
+     * This change id restricts treatments that force a given min aspect ratio to activities
+     * whose task has a smallest screen width dp < 600.
+     *
+     * This treatment only takes effect if OVERRIDE_MIN_ASPECT_RATIO is also enabled.
+     */
+    @Hide
+    @ChangeId
+    @Overridable
+    @Disabled
+    public static final long MIN_ASPECT_RATIO_ONLY_FOR_SMALL_SCREEN = 502054812L; // buganizer id
+
+    /**
+     * This change id restricts treatments that force a given min aspect ratio to activities
+     * whose task has a smallest screen width dp >= 600.
+     *
+     * This treatment only takes effect if OVERRIDE_MIN_ASPECT_RATIO is also enabled.
+     */
+    @Hide
+    @ChangeId
+    @Overridable
+    @Disabled
+    public static final long MIN_ASPECT_RATIO_ONLY_FOR_LARGE_SCREEN = 502054815L; // buganizer id
+
+    /**
      * This change id restricts treatments that force a given min aspect ratio to
      * only when an app is connected to the camera
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @Overridable
     @Disabled
@@ -1444,7 +1493,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      *
      * This treatment is enabled by default and only takes effect if OVERRIDE_MIN_ASPECT_RATIO is
      * also enabled.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1456,15 +1504,18 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * OVERRIDE_MIN_ASPECT_RATIO_SMALL_VALUE.
      *
      * This treatment only takes effect if OVERRIDE_MIN_ASPECT_RATIO is also enabled.
-     * @hide
      */
+    @Hide
     @ChangeId
     @Overridable
     @Disabled
     // TODO(b/349060719): Add CTS tests.
     public static final long OVERRIDE_MIN_ASPECT_RATIO_SMALL = 349045028L; // buganizer id
 
-    /** @hide Small override aspect ratio, currently 4:3.  */
+    /**
+     * Small override aspect ratio, currently 4:3.
+     */
+    @Hide
     public static final float OVERRIDE_MIN_ASPECT_RATIO_SMALL_VALUE = 4 / 3f;
 
     /**
@@ -1472,7 +1523,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * OVERRIDE_MIN_ASPECT_RATIO_MEDIUM_VALUE.
      *
      * This treatment only takes effect if OVERRIDE_MIN_ASPECT_RATIO is also enabled.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1480,7 +1530,9 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     @TestApi
     public static final long OVERRIDE_MIN_ASPECT_RATIO_MEDIUM = 180326845L; // buganizer id
 
-    /** @hide Medium override aspect ratio, currently 3:2.  */
+    /**
+     * Medium override aspect ratio, currently 3:2.
+     */
     @TestApi
     public static final float OVERRIDE_MIN_ASPECT_RATIO_MEDIUM_VALUE = 3 / 2f;
 
@@ -1489,7 +1541,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * OVERRIDE_MIN_ASPECT_RATIO_LARGE_VALUE.
      *
      * This treatment only takes effect if OVERRIDE_MIN_ASPECT_RATIO is also enabled.
-     * @hide
      */
     @ChangeId
     @Overridable
@@ -1497,14 +1548,15 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     @TestApi
     public static final long OVERRIDE_MIN_ASPECT_RATIO_LARGE = 180326787L; // buganizer id
 
-    /** @hide Large override aspect ratio, currently 16:9 */
+    /**
+     * Large override aspect ratio, currently 16:9
+     */
     @TestApi
     public static final float OVERRIDE_MIN_ASPECT_RATIO_LARGE_VALUE = 16 / 9f;
 
     /**
      * Enables the use of split screen aspect ratio. This allows an app to use all the available
      * space in split mode avoiding letterboxing.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1515,7 +1567,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * Overrides the min aspect ratio restriction in portrait fullscreen in order to use all
      * available screen space.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1527,7 +1578,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * Enables sending fake focus for unfocused apps in splitscreen. Some game engines
      * wait to get focus before drawing the content of the app so fake focus helps them to avoid
      * staying blacked out when they are resumed and do not have focus yet.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1543,7 +1593,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * Enables {@link #SCREEN_ORIENTATION_PORTRAIT}. Unless OVERRIDE_ANY_ORIENTATION
      * is enabled, this override is used only when no other fixed orientation was specified by the
      * activity.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1555,7 +1604,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * Enables {@link #SCREEN_ORIENTATION_NOSENSOR}. Unless OVERRIDE_ANY_ORIENTATION
      * is enabled, this override is used only when no other fixed orientation was specified by the
      * activity.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1569,7 +1617,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * This can help apps that assume that landscape display orientation corresponds to {@link
      * android.view.Surface#ROTATION_90}, while on some devices it can be {@link
      * android.view.Surface#ROTATION_270}.
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1581,8 +1628,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * When enabled, allows OVERRIDE_LANDSCAPE_ORIENTATION_TO_REVERSE_LANDSCAPE,
      * OVERRIDE_UNDEFINED_ORIENTATION_TO_NOSENSOR and OVERRIDE_UNDEFINED_ORIENTATION_TO_PORTRAIT
      * to override any orientation requested by the activity.
-     * @hide
      */
+    @Hide
     @ChangeId
     @Disabled
     @Overridable
@@ -1593,8 +1640,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * OVERRIDE_UNDEFINED_ORIENTATION_TO_NOSENSOR and OVERRIDE_UNDEFINED_ORIENTATION_TO_PORTRAIT
      * only when an app is connected to the camera. See
      * com.android.server.wm.DisplayRotationCompatPolicy for more context.
-     * @hide
      */
+    @Hide
     @ChangeId
     @Disabled
     @Overridable
@@ -1615,8 +1662,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * assume alignment with natural device orientation. Such activities can automatically be
      * rotated with com.android.server.wm.DisplayRotationCompatPolicy but not all of them can
      * handle dynamic rotation and thus can benefit from this override.
-     *
-     * @hide
      */
     @ChangeId
     @Disabled
@@ -1629,9 +1674,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * by the activity. Fixed-orientation and fixed&ndash;aspect ratio apps can be overridden
      * to full screen on large screen devices when this override is enabled. The override
      * applies only to default displays that have {@code ignoreOrientationRequest} set to true.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @Overridable
     @Disabled
@@ -1646,11 +1690,23 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     private static final long CHECK_MIN_WIDTH_HEIGHT_FOR_MULTI_WINDOW = 197654537L;
 
     /**
+     * This change will enable synchronizing the system insets animation (e.g. showing IME) with
+     * the app content, if applicable. This means that the insets are applied per frame and the
+     * app needs to redraw. In case
+     * {@link android.view.WindowManager.LayoutParams#SOFT_INPUT_ADJUST_PAN} was set, this will
+     * synchronize the scrolling with the IME animation.
+     */
+    @Hide
+    @ChangeId
+    @EnabledSince(targetSdkVersion = Build.VERSION_CODES.BAKLAVA)
+    @Overridable
+    public static final long ENABLE_SYNCHRONIZED_INSETS_ANIMATION = 463899193L;
+
+    /**
      * The activity is targeting a SDK version that should receive the changed behavior of
      * configuration insets decouple.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @EnabledSince(targetSdkVersion = Build.VERSION_CODES.VANILLA_ICE_CREAM)
     public static final long INSETS_DECOUPLED_CONFIGURATION_ENFORCED = 151861875L;
@@ -1667,9 +1723,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * <p>If the {@code Flags.insetsDecoupledConfiguration()} is also set to true, all apps
      * targeting SDK level 35 or later, and apps with this override flag will receive the insets
      * decoupled configuration.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @Disabled
     @Overridable
@@ -1678,14 +1733,12 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * When the override is enabled, the activity receives configuration coupled with caption bar
      * insets. Normally, caption bar insets are decoupled from configuration.
-     *
-     * <p>Override applies only if the activity targets SDK level 34 or earlier version.
-     *
-     * @hide
      */
     @ChangeId
     @Overridable
     @Disabled
+    @TestApi
+    @FlaggedApi(Flags.FLAG_EXCLUDE_CAPTION_INSETS_OPT_OUT_API)
     public static final long OVERRIDE_EXCLUDE_CAPTION_INSETS_FROM_APP_BOUNDS = 388014743L;
 
     /**
@@ -1707,8 +1760,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * &lt;uses-feature android:name="android.hardware.type.pc"
      *               android:required="false" /&gt;
      * </pre>
-     * @hide
      */
+    @Hide
     @ChangeId
     @Overridable
     @Disabled
@@ -1722,13 +1775,82 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * correct density. This is disabled by default, and can be enabled by device manufacturers on a
      * per-application basis, controlled via
      * <a href="https://developer.android.com/guide/practices/device-compatibility-mode#device_manufacturer_per-app_overrides">Device manufacturer per-app overrides</a>.
-     *
-     * @hide
      */
+    @Hide
     @ChangeId
     @Overridable
     @Disabled
     public static final long OVERRIDE_AUTO_RESTART_ON_DISPLAY_MOVE = 427878712L;
+
+    /**
+     * This change id masks {@link android.view.Display#FLAG_PRESENTATION} for apps that incorrectly
+     * interpret it as a security risk on internal/built-in displays.
+     *
+     * <p>Some apps refuse to function or crash if they detect a display with FLAG_PRESENTATION.
+     * This override allows masking this flag for internal displays on a per-application basis.
+     */
+    @Hide
+    @ChangeId
+    @Overridable
+    @Disabled
+    public static final long MASK_PRESENTATION_FLAGS_ON_INTERNAL_DISPLAYS = 483802160L;
+
+    /**
+     * This change id enables the virtual gamepad for game apps on foldable devices.
+     *
+     * <p>Some game apps don't work well on foldable devices. They misbehave upon device folding
+     * and unfolding when the display size changes. They also don't fully utilize the larger inner
+     * display space. In addition, even without compatibility issues, some games work better with
+     * a gamepad. Showing a system-provided virtual gamepad can improve the user experience.
+     *
+     * This flag also forces the app to be resizable similar to {@link #FORCE_RESIZE_APP} to ensure
+     * that the app works well with the virtual gamepad.
+     *
+     * This is disabled by default, and can be enabled by device manufacturers on a per-application
+     * basis, controlled via
+     * <a href="https://developer.android.com/guide/practices/device-compatibility-mode#device_manufacturer_per-app_overrides">Device manufacturer per-app overrides</a>.
+     */
+    @ChangeId
+    @Overridable
+    @Disabled
+    @FlaggedApi(Flags.FLAG_VIRTUAL_GAMEPAD_DEVELOPER_OPT_OUT)
+    @TestApi
+    public static final long OVERRIDE_ENABLE_VIRTUAL_GAMEPAD = 447093535L;
+
+    /**
+     * This change id skips the activity recreation by default on config change of
+     * {@link #CONFIG_KEYBOARD}, {@link #CONFIG_KEYBOARD_HIDDEN}, {@link #CONFIG_NAVIGATION},
+     * {@link #CONFIG_TOUCHSCREEN}, {@link #CONFIG_COLOR_MODE} and {@link #CONFIG_UI_MODE} (only if
+     * it is changed from or to {@link Configuration#UI_MODE_TYPE_DESK}), unless the corresponding
+     * flag is explicitly defined in the {@link android.R.attr#recreateOnConfigChanges} attribute.
+     */
+    @ChangeId
+    @Overridable
+    @FlaggedApi(Flags.FLAG_ENABLE_LESS_ACTIVITY_RECREATION_ON_CONFIG_CHANGE)
+    @TestApi
+    public static final long SKIP_ACTIVITY_RECREATION_ON_CONFIG_CHANGE = 454795633L;
+
+    /**
+     * This change id enables fluid resizing experience on desktop for listed apps.
+     * This is an experimental feature and we only enable it for well tested apps for now. The value
+     * is disabled by default. Further decision may be made based on the result.
+     */
+    @Hide
+    @ChangeId
+    @Disabled
+    @Overridable
+    public static final long ENABLE_FLUID_RESIZING = 460405642L;
+
+    /**
+     * This change id enables the "launch games in fullscreen" feature from a per-app override.
+     * When enabled, the app will launch in fullscreen mode on desktop environments.
+     */
+    @Hide
+    @ChangeId
+    @Disabled
+    @Overridable
+    @FlaggedApi(Flags.FLAG_LAUNCH_GAMES_IN_FULLSCREEN_BY_ALLOWLIST)
+    public static final long FORCE_LAUNCH_FULLSCREEN_FROM_DESKTOP = 492280747L;
 
     /**
      * Optional set of a certificates identifying apps that are allowed to embed this activity. From
@@ -1739,9 +1861,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Convert Java change bits to native.
-     *
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public static @NativeConfig int activityInfoConfigJavaToNative(@Config int input) {
         int output = 0;
@@ -1755,9 +1876,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Convert native change bits to Java.
-     *
-     * @hide
      */
+    @Hide
     public static @Config int activityInfoConfigNativeToJava(@NativeConfig int input) {
         int output = 0;
         for (int i = 0; i < CONFIG_NATIVE_BITS.length; i++) {
@@ -1769,13 +1889,13 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     }
 
     /**
-     * @hide
      * Unfortunately some developers (OpenFeint I am looking at you) have
      * compared the configChanges bit field against absolute values, so if we
      * introduce a new bit they break.  To deal with that, we will make sure
      * the public field will not have a value that breaks them, and let the
      * framework call here to get the real value.
      */
+    @Hide
     public int getRealConfigChanged() {
         return applicationInfo.targetSdkVersion < android.os.Build.VERSION_CODES.HONEYCOMB_MR2
                 ? (configChanges | ActivityInfo.CONFIG_SCREEN_SIZE
@@ -1835,21 +1955,23 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * for {@link android.view.WindowManager.LayoutParams#rotationAnimation}.
      *
      * -1 means to use the system default.
-     *
-     * @hide
      */
+    @Hide
     public int rotationAnimation = -1;
 
-    /** @hide */
+    @Hide
     public static final int LOCK_TASK_LAUNCH_MODE_DEFAULT = 0;
-    /** @hide */
+
+    @Hide
     public static final int LOCK_TASK_LAUNCH_MODE_NEVER = 1;
-    /** @hide */
+
+    @Hide
     public static final int LOCK_TASK_LAUNCH_MODE_ALWAYS = 2;
-    /** @hide */
+
+    @Hide
     public static final int LOCK_TASK_LAUNCH_MODE_IF_ALLOWLISTED = 3;
 
-    /** @hide */
+    @Hide
     public static final String lockTaskLaunchModeToString(int lockTaskLaunchMode) {
         switch (lockTaskLaunchMode) {
             case LOCK_TASK_LAUNCH_MODE_DEFAULT:
@@ -1864,11 +1986,12 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
                 return "unknown=" + lockTaskLaunchMode;
         }
     }
+
     /**
      * Value indicating if the activity is to be locked at startup. Takes on the values from
      * {@link android.R.attr#lockTaskMode}.
-     * @hide
      */
+    @Hide
     public int lockTaskLaunchMode;
 
     /**
@@ -1934,24 +2057,24 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Returns true if the activity has maximum or minimum aspect ratio.
-     * @hide
      */
+    @Hide
     public boolean hasFixedAspectRatio() {
         return getMaxAspectRatio() != 0 || getMinAspectRatio() != 0;
     }
 
     /**
      * Returns true if the activity's orientation is fixed.
-     * @hide
      */
+    @Hide
     public boolean isFixedOrientation() {
         return isFixedOrientation(screenOrientation);
     }
 
     /**
      * Returns true if the passed activity's orientation is fixed.
-     * @hide
      */
+    @Hide
     public static boolean isFixedOrientation(@ScreenOrientation int orientation) {
         return orientation == SCREEN_ORIENTATION_LOCKED
                 // Orientation is fixed to natural display orientation
@@ -1962,16 +2085,16 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Returns true if the activity's orientation is fixed to landscape.
-     * @hide
      */
+    @Hide
     boolean isFixedOrientationLandscape() {
         return isFixedOrientationLandscape(screenOrientation);
     }
 
     /**
      * Returns true if the activity's orientation is fixed to landscape.
-     * @hide
      */
+    @Hide
     public static boolean isFixedOrientationLandscape(@ScreenOrientation int orientation) {
         return orientation == SCREEN_ORIENTATION_LANDSCAPE
                 || orientation == SCREEN_ORIENTATION_SENSOR_LANDSCAPE
@@ -1981,16 +2104,16 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Returns true if the activity's orientation is fixed to portrait.
-     * @hide
      */
+    @Hide
     boolean isFixedOrientationPortrait() {
         return isFixedOrientationPortrait(screenOrientation);
     }
 
     /**
      * Returns true if the activity's orientation is fixed to portrait.
-     * @hide
      */
+    @Hide
     public static boolean isFixedOrientationPortrait(@ScreenOrientation int orientation) {
         return orientation == SCREEN_ORIENTATION_PORTRAIT
                 || orientation == SCREEN_ORIENTATION_SENSOR_PORTRAIT
@@ -2000,8 +2123,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Returns the reversed orientation.
-     * @hide
      */
+    @Hide
     @ActivityInfo.ScreenOrientation
     public static int reverseOrientation(@ActivityInfo.ScreenOrientation int orientation) {
         switch (orientation) {
@@ -2028,8 +2151,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Returns true if the activity supports picture-in-picture.
-     * @hide
      */
+    @Hide
     @UnsupportedAppUsage
     public boolean supportsPictureInPicture() {
         return (flags & FLAG_SUPPORTS_PICTURE_IN_PICTURE) != 0;
@@ -2037,8 +2160,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Returns if the activity should never be sandboxed to the activity window bounds.
-     * @hide
      */
+    @Hide
     public boolean neverSandboxDisplayApis(ConstrainDisplayApisConfig constrainDisplayApisConfig) {
         return isChangeEnabled(NEVER_SANDBOX_DISPLAY_APIS)
                 || constrainDisplayApisConfig.getNeverConstrainDisplayApis(applicationInfo);
@@ -2046,32 +2169,32 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Returns if the activity should always be sandboxed to the activity window bounds.
-     * @hide
      */
+    @Hide
     public boolean alwaysSandboxDisplayApis(ConstrainDisplayApisConfig constrainDisplayApisConfig) {
         return isChangeEnabled(ALWAYS_SANDBOX_DISPLAY_APIS)
                 || constrainDisplayApisConfig.getAlwaysConstrainDisplayApis(applicationInfo);
     }
 
-    /** @hide */
+    @Hide
     public void setMaxAspectRatio(@FloatRange(from = 0f) float maxAspectRatio) {
         this.mMaxAspectRatio = maxAspectRatio >= 0f ? maxAspectRatio : 0f;
     }
 
-    /** @hide */
+    @Hide
     public float getMaxAspectRatio() {
         return mMaxAspectRatio;
     }
 
-    /** @hide */
+    @Hide
     public void setMinAspectRatio(@FloatRange(from = 0f) float minAspectRatio) {
         this.mMinAspectRatio = minAspectRatio >= 0f ? minAspectRatio : 0f;
     }
 
     /**
      * Returns the min aspect ratio of this activity as defined in the manifest file.
-     * @hide
      */
+    @Hide
     public float getMinAspectRatio() {
         return mMinAspectRatio;
     }
@@ -2090,8 +2213,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * Sets the trusted host certificates of apps that are allowed to embed this activity.
      * @see #getKnownActivityEmbeddingCerts()
-     * @hide
      */
+    @Hide
     public void setKnownActivityEmbeddingCerts(@NonNull Set<String> knownActivityEmbeddingCerts) {
         // Convert the provided digest to upper case for consistent Set membership
         // checks when verifying the signing certificate digests of requesting apps.
@@ -2105,18 +2228,18 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * Checks if a changeId is enabled for the current user
      * @param changeId The changeId to verify
      * @return True of the changeId is enabled
-     * @hide
      */
+    @Hide
     public boolean isChangeEnabled(long changeId) {
         return applicationInfo.isChangeEnabled(changeId);
     }
 
-    /** @hide */
+    @Hide
     public float getManifestMinAspectRatio() {
         return mMinAspectRatio;
     }
 
-    /** @hide */
+    @Hide
     @UnsupportedAppUsage
     public static boolean isResizeableMode(int mode) {
         return mode == RESIZE_MODE_RESIZEABLE
@@ -2127,14 +2250,14 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
                 || mode == RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION;
     }
 
-    /** @hide */
+    @Hide
     public static boolean isPreserveOrientationMode(int mode) {
         return mode == RESIZE_MODE_FORCE_RESIZABLE_PORTRAIT_ONLY
                 || mode == RESIZE_MODE_FORCE_RESIZABLE_LANDSCAPE_ONLY
                 || mode == RESIZE_MODE_FORCE_RESIZABLE_PRESERVE_ORIENTATION;
     }
 
-    /** @hide */
+    @Hide
     public static String resizeModeToString(int mode) {
         switch (mode) {
             case RESIZE_MODE_UNRESIZEABLE:
@@ -2156,7 +2279,7 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
         }
     }
 
-    /** @hide */
+    @Hide
     public static String sizeChangesSupportModeToString(@SizeChangesSupportMode int mode) {
         switch (mode) {
             case SIZE_CHANGES_UNSUPPORTED_METADATA:
@@ -2175,8 +2298,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * Whether we should compare activity window layout min width/height with require space for
      * multi window to determine if it can be put into multi window mode.
-     * @hide
      */
+    @Hide
     public boolean shouldCheckMinWidthHeightForMultiWindow() {
         return isChangeEnabled(CHECK_MIN_WIDTH_HEIGHT_FOR_MULTI_WINDOW);
     }
@@ -2184,9 +2307,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
     /**
      * Returns whether the activity will set the
      * {@link R.styleable.AndroidManifestActivity_enableOnBackInvokedCallback} attribute.
-     *
-     * @hide
      */
+    @Hide
     public boolean hasOnBackInvokedCallbackEnabled() {
         return (privateFlags & (PRIVATE_FLAG_ENABLE_ON_BACK_INVOKED_CALLBACK
                 | PRIVATE_FLAG_DISABLE_ON_BACK_INVOKED_CALLBACK)) != 0;
@@ -2200,18 +2322,27 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * Valid when the {@link R.styleable.AndroidManifestActivity_enableOnBackInvokedCallback}
      * attribute has been set, or it won't indicate if the activity should use the
      * navigation system and the {@link hasOnBackInvokedCallbackEnabled} will return false.
-     * @hide
      */
+    @Hide
     public boolean isOnBackInvokedCallbackEnabled() {
         return hasOnBackInvokedCallbackEnabled()
                 && (privateFlags & PRIVATE_FLAG_ENABLE_ON_BACK_INVOKED_CALLBACK) != 0;
+    }
+
+    /**
+     * Returns whether the activity should run in PCC sandbox.
+     */
+    @Hide
+    @Override
+    public boolean shouldRunInPccSandbox() {
+        return (flags & FLAG_RUN_IN_PCC_SANDBOX) != 0;
     }
 
     public void dump(Printer pw, String prefix) {
         dump(pw, prefix, DUMP_FLAG_ALL);
     }
 
-    /** @hide */
+    @Hide
     public void dump(Printer pw, String prefix, int dumpFlags) {
         super.dumpFront(pw, prefix);
         if (permission != null) {
@@ -2323,7 +2454,6 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Determines whether the {@link Activity} is considered translucent or floating.
-     * @hide
      */
     @UnsupportedAppUsage
     @TestApi
@@ -2340,8 +2470,8 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
 
     /**
      * Convert the screen orientation constant to a human readable format.
-     * @hide
      */
+    @Hide
     public static String screenOrientationToString(int orientation) {
         switch (orientation) {
             case SCREEN_ORIENTATION_UNSET:
@@ -2383,9 +2513,7 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
         }
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static String colorModeToString(@ColorMode int colorMode) {
         switch (colorMode) {
             case COLOR_MODE_DEFAULT:
@@ -2462,34 +2590,84 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
      * @attr ref android.R.styleable#AndroidManifestLayout_minHeight
      */
     public static final class WindowLayout {
+
+        /**
+         * An empty {@link WindowLayout} instance with all values set to undefined.
+         * Useful for testing or as a fallback default.
+         */
+        @Hide
+        public static final WindowLayout EMPTY = new WindowLayout(
+                -1 /* width */, -1 /* complexWidth */, -1f /* widthFraction */,
+                -1 /* height */, -1 /* complexHeight */, -1f /* heightFraction */,
+                Gravity.NO_GRAVITY, -1 /* minWidth */, -1 /* complexMinWidth */,
+                -1 /* minHeight */, -1 /* complexMinHeight */, null /* windowLayoutAffinity */);
+
+        /**
+         * Creates a new WindowLayout instance with the specified dimensions and constraints.
+         *
+         * @deprecated This constructor initializes the layout with pixel values resolved using the
+         * default device density. It does not reflect the actual constraints on displays with
+         * different densities (e.g. external monitors). The system automatically enforces the
+         * correct constraints at runtime based on the current display context.
+         * Do not use this constructor for manual layout calculations. Use {@link #EMPTY} instead
+         * if you need a default instance with no constraints.
+         */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_RUNTIME_DENSITY_RESOLUTION_FOR_WINDOW_LAYOUT)
         public WindowLayout(int width, float widthFraction, int height, float heightFraction,
                 int gravity, int minWidth, int minHeight) {
-            this(width, widthFraction, height, heightFraction, gravity, minWidth, minHeight,
+            this(width, TypedValue.createComplexDimension(width, TypedValue.COMPLEX_UNIT_PX),
+                    widthFraction, height,
+                    TypedValue.createComplexDimension(height, TypedValue.COMPLEX_UNIT_PX),
+                    heightFraction, gravity, minWidth,
+                    TypedValue.createComplexDimension(minWidth, TypedValue.COMPLEX_UNIT_PX),
+                    minHeight,
+                    TypedValue.createComplexDimension(minHeight, TypedValue.COMPLEX_UNIT_PX),
                     null /* windowLayoutAffinity */);
         }
 
-        /** @hide */
-        public WindowLayout(int width, float widthFraction, int height, float heightFraction,
-                int gravity, int minWidth, int minHeight, String windowLayoutAffinity) {
+        @Hide
+        public WindowLayout(int complexWidth, float widthFraction, int complexHeight,
+                float heightFraction, int gravity, int complexMinWidth, int complexMinHeight,
+                @Nullable String windowLayoutAffinity, @Nullable DisplayMetrics metrics) {
+            this(complexToDimensionPixelSize(complexWidth, metrics), complexWidth, widthFraction,
+                    complexToDimensionPixelSize(complexHeight, metrics), complexHeight,
+                    heightFraction, gravity, complexToDimensionPixelSize(complexMinWidth, metrics),
+                    complexMinWidth, complexToDimensionPixelSize(complexMinHeight, metrics),
+                    complexMinHeight, windowLayoutAffinity);
+        }
+
+        private WindowLayout(int width, int complexWidth, float widthFraction, int height,
+                int complexHeight, float heightFraction, int gravity, int minWidth,
+                int complexMinWidth, int minHeight, int complexMinHeight,
+                @Nullable String windowLayoutAffinity) {
             this.width = width;
+            this.complexWidth = complexWidth;
             this.widthFraction = widthFraction;
             this.height = height;
+            this.complexHeight = complexHeight;
             this.heightFraction = heightFraction;
             this.gravity = gravity;
             this.minWidth = minWidth;
+            this.complexMinWidth = complexMinWidth;
             this.minHeight = minHeight;
+            this.complexMinHeight = complexMinHeight;
             this.windowLayoutAffinity = windowLayoutAffinity;
         }
 
-        /** @hide */
+        @Hide
         public WindowLayout(Parcel source) {
             width = source.readInt();
+            complexWidth = source.readInt();
             widthFraction = source.readFloat();
             height = source.readInt();
+            complexHeight = source.readInt();
             heightFraction = source.readFloat();
             gravity = source.readInt();
             minWidth = source.readInt();
+            complexMinWidth = source.readInt();
             minHeight = source.readInt();
+            complexMinHeight = source.readInt();
             windowLayoutAffinity = source.readString8();
         }
 
@@ -2497,7 +2675,14 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
          * Width of activity in pixels.
          *
          * @attr ref android.R.styleable#AndroidManifestLayout_defaultWidth
+         * @deprecated This field contains the pixel value resolved at install time using the
+         * default device density. It does not reflect the actual constraint on displays with
+         * different densities (e.g. external monitors). The system automatically enforces the
+         * correct constraints at runtime based on the current display context. Do not use this
+         * value for manual layout calculations.
          */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_RUNTIME_DENSITY_RESOLUTION_FOR_WINDOW_LAYOUT)
         public final int width;
 
         /**
@@ -2509,10 +2694,23 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
         public final float widthFraction;
 
         /**
+         * Holds the default width in complex units to support runtime density updates.
+         * The value is resolved to pixels in {@link #getDefaultWidth(DisplayMetrics)}.
+         */
+        private final int complexWidth;
+
+        /**
          * Height of activity in pixels.
          *
          * @attr ref android.R.styleable#AndroidManifestLayout_defaultHeight
+         * @deprecated This field contains the pixel value resolved at install time using the
+         * default device density. It does not reflect the actual constraint on displays with
+         * different densities (e.g. external monitors). The system automatically enforces the
+         * correct constraints at runtime based on the current display context. Do not use this
+         * value for manual layout calculations.
          */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_RUNTIME_DENSITY_RESOLUTION_FOR_WINDOW_LAYOUT)
         public final int height;
 
         /**
@@ -2522,6 +2720,12 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
          * @attr ref android.R.styleable#AndroidManifestLayout_defaultHeight
          */
         public final float heightFraction;
+
+        /**
+         * Holds the default height in complex units to support runtime density updates.
+         * The value is resolved to pixels in {@link #getDefaultHeight(DisplayMetrics)}.
+         */
+        private final int complexHeight;
 
         /**
          * Gravity of activity.
@@ -2541,8 +2745,21 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
          * task. It will also ignore any other minimal width attributes of non-root activities.
          *
          * @attr ref android.R.styleable#AndroidManifestLayout_minWidth
+         * @deprecated This field contains the pixel value resolved at install time using the
+         * default device density. It does not reflect the actual constraint on displays with
+         * different densities (e.g. external monitors). The system automatically enforces the
+         * correct constraints at runtime based on the current display context. Do not use this
+         * value for manual layout calculations.
          */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_RUNTIME_DENSITY_RESOLUTION_FOR_WINDOW_LAYOUT)
         public final int minWidth;
+
+        /**
+         * Holds the minimum width in complex units to support runtime density updates.
+         * The value is resolved to pixels in {@link #getMinWidth(DisplayMetrics)}.
+         */
+        private final int complexMinWidth;
 
         /**
          * Minimal height of activity in pixels to be able to display its content.
@@ -2553,35 +2770,122 @@ public class ActivityInfo extends ComponentInfo implements Parcelable {
          * task. It will also ignore any other minimal height attributes of non-root activities.
          *
          * @attr ref android.R.styleable#AndroidManifestLayout_minHeight
+         * @deprecated This field contains the pixel value resolved at install time using the
+         * default device density. It does not reflect the actual constraint on displays with
+         * different densities (e.g. external monitors). The system automatically enforces the
+         * correct constraints at runtime based on the current display context. Do not use this
+         * value for manual layout calculations.
          */
+        @Deprecated
+        @FlaggedApi(Flags.FLAG_RUNTIME_DENSITY_RESOLUTION_FOR_WINDOW_LAYOUT)
         public final int minHeight;
+
+        /**
+         * Holds the minimum height in complex units to support runtime density updates.
+         * The value is resolved to pixels in {@link #getMinHeight(DisplayMetrics)}.
+         */
+        private final int complexMinHeight;
 
         /**
          * Affinity of window layout parameters. Activities with the same UID and window layout
          * affinity will share the same window dimension record.
          *
          * @attr ref android.R.styleable#AndroidManifestLayout_windowLayoutAffinity
-         * @hide
          */
+        @Hide
         public String windowLayoutAffinity;
 
         /**
          * Returns if this {@link WindowLayout} has specified bounds.
-         * @hide
          */
+        @Hide
         public boolean hasSpecifiedSize() {
             return width >= 0 || height >= 0 || widthFraction >= 0 || heightFraction >= 0;
         }
 
-        /** @hide */
+        /**
+         * Returns the default width of the window in pixels.
+         *
+         * @param metrics The display metrics used to resolve the complex dimension.
+         * @return The default width of the window in pixels.
+         */
+        @Hide
+        public int getDefaultWidth(@NonNull DisplayMetrics metrics) {
+            return complexToDimensionPixelSize(complexWidth, metrics);
+        }
+
+        /**
+         * Returns the default height of the window in pixels.
+         *
+         * @param metrics The display metrics used to resolve the complex dimension.
+         * @return The default height of the window in pixels.
+         */
+        @Hide
+        public int getDefaultHeight(@NonNull DisplayMetrics metrics) {
+            return complexToDimensionPixelSize(complexHeight, metrics);
+        }
+
+        /**
+         * Returns the minimum width of the window in pixels.
+         *
+         * @param metrics The display metrics used to resolve the complex dimension.
+         * @return The minimum width of the window in pixels.
+         */
+        @Hide
+        public int getMinWidth(@NonNull DisplayMetrics metrics) {
+            return complexToDimensionPixelSize(complexMinWidth, metrics);
+        }
+
+        /**
+         * Returns the minimum height of the window in pixels.
+         *
+         * @param metrics The display metrics used to resolve the complex dimension.
+         * @return The minimum height of the window in pixels.
+         */
+        @Hide
+        public int getMinHeight(@NonNull DisplayMetrics metrics) {
+            return complexToDimensionPixelSize(complexMinHeight, metrics);
+        }
+
+        /**
+         * Returns the minimum width of the window in complex format.
+         *
+         * @return The minimum width of the window in complex format.
+         */
+        @Hide
+        public int getComplexMinWidth() {
+            return complexMinWidth;
+        }
+
+        /**
+         * Returns the minimum height of the window in complex format.
+         *
+         * @return The minimum height of the window in complex format.
+         */
+        @Hide
+        public int getComplexMinHeight() {
+            return complexMinHeight;
+        }
+
+        private static int complexToDimensionPixelSize(int complex,
+                @Nullable DisplayMetrics metrics) {
+            return complex != -1 && metrics != null
+                    ? TypedValue.complexToDimensionPixelSize(complex, metrics) : -1;
+        }
+
+        @Hide
         public void writeToParcel(Parcel dest) {
             dest.writeInt(width);
+            dest.writeInt(complexWidth);
             dest.writeFloat(widthFraction);
             dest.writeInt(height);
+            dest.writeInt(complexHeight);
             dest.writeFloat(heightFraction);
             dest.writeInt(gravity);
             dest.writeInt(minWidth);
+            dest.writeInt(complexMinWidth);
             dest.writeInt(minHeight);
+            dest.writeInt(complexMinHeight);
             dest.writeString8(windowLayoutAffinity);
         }
     }

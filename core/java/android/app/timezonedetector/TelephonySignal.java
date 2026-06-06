@@ -15,12 +15,13 @@
  */
 package android.app.timezonedetector;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
 import android.os.Parcelable;
+
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -29,9 +30,8 @@ import java.util.Set;
 /**
  * A data class that captures information about a telephony signal. This information can be used by
  * the device's time zone detector to infer the device's time zone.
- *
- * @hide
  */
+@Hide
 public final class TelephonySignal implements Parcelable {
     /** The Mobile Country Code (MCC) of the registered network. */
     private final String mMcc;

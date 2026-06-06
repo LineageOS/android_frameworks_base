@@ -15,12 +15,13 @@
  */
 
 package android.util.apk;
+import android.annotation.Hide;
+
 
 /**
  * Indicates that the APK is missing a signature.
- *
- * @hide
  */
+@Hide
 public class SignatureNotFoundException extends Exception {
     private static final long serialVersionUID = 1L;
 

@@ -20,6 +20,7 @@ import static android.app.admin.DevicePolicyManager.OperationSafetyReason;
 
 import android.accounts.AccountManager;
 import android.annotation.BroadcastBehavior;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -261,8 +262,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      *
      * <p>The calling device admin must be the device owner to receive this broadcast.
      * @see DevicePolicyManager#requestBugreport
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(explicitOnly = true)
     public static final String ACTION_BUGREPORT_SHARING_DECLINED =
@@ -274,8 +275,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      *
      * <p>The calling device admin must be the device owner to receive this broadcast.
      * @see DevicePolicyManager#requestBugreport
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(explicitOnly = true)
     public static final String ACTION_BUGREPORT_FAILED = "android.app.action.BUGREPORT_FAILED";
@@ -285,8 +286,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      *
      * <p>The calling device admin must be the device owner to receive this broadcast.
      * @see DevicePolicyManager#requestBugreport
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(explicitOnly = true)
     public static final String ACTION_BUGREPORT_SHARE =
@@ -316,8 +317,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      *
      * @see #ACTION_NETWORK_LOGS_AVAILABLE
      * @see DevicePolicyManager#retrieveNetworkLogs
-     * @hide
      */
+    @Hide
     public static final String EXTRA_NETWORK_LOGS_TOKEN =
             "android.app.extra.EXTRA_NETWORK_LOGS_TOKEN";
 
@@ -326,8 +327,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      * network logs.
      *
      * @see #ACTION_NETWORK_LOGS_AVAILABLE
-     * @hide
      */
+    @Hide
     public static final String EXTRA_NETWORK_LOGS_COUNT =
             "android.app.extra.EXTRA_NETWORK_LOGS_COUNT";
 
@@ -335,8 +336,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      * Broadcast action: notify the device owner that a user or profile has been added.
      * Carries an extra {@link Intent#EXTRA_USER} that has the {@link UserHandle} of
      * the new user.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(explicitOnly = true)
     public static final String ACTION_USER_ADDED = "android.app.action.USER_ADDED";
@@ -345,8 +346,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      * Broadcast action: notify the device owner that a user or profile has been removed.
      * Carries an extra {@link Intent#EXTRA_USER} that has the {@link UserHandle} of
      * the user.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(explicitOnly = true)
     public static final String ACTION_USER_REMOVED = "android.app.action.USER_REMOVED";
@@ -355,8 +356,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      * Broadcast action: notify the device owner that a user or profile has been started.
      * Carries an extra {@link Intent#EXTRA_USER} that has the {@link UserHandle} of
      * the user.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(explicitOnly = true)
     public static final String ACTION_USER_STARTED = "android.app.action.USER_STARTED";
@@ -365,8 +366,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      * Broadcast action: notify the device owner that a user or profile has been stopped.
      * Carries an extra {@link Intent#EXTRA_USER} that has the {@link UserHandle} of
      * the user.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(explicitOnly = true)
     public static final String ACTION_USER_STOPPED = "android.app.action.USER_STOPPED";
@@ -375,8 +376,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      * Broadcast action: notify the device owner that a user or profile has been switched to.
      * Carries an extra {@link Intent#EXTRA_USER} that has the {@link UserHandle} of
      * the user.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(explicitOnly = true)
     public static final String ACTION_USER_SWITCHED = "android.app.action.USER_SWITCHED";
@@ -385,8 +386,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      * A string containing the SHA-256 hash of the bugreport file.
      *
      * @see #ACTION_BUGREPORT_SHARE
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUGREPORT_HASH = "android.app.extra.BUGREPORT_HASH";
 
     /**
@@ -395,8 +396,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      * or {@link #BUGREPORT_FAILURE_FILE_NO_LONGER_AVAILABLE}
      *
      * @see #ACTION_BUGREPORT_FAILED
-     * @hide
      */
+    @Hide
     public static final String EXTRA_BUGREPORT_FAILURE_REASON =
             "android.app.extra.BUGREPORT_FAILURE_REASON";
 
@@ -404,8 +405,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      * An interface representing reason of bugreport failure.
      *
      * @see #EXTRA_BUGREPORT_FAILURE_REASON
-     * @hide
      */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(prefix = { "BUGREPORT_FAILURE_" }, value = {
             BUGREPORT_FAILURE_FAILED_COMPLETING,
@@ -440,26 +441,26 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
     public static final String ACTION_CHOOSE_PRIVATE_KEY_ALIAS =
             "android.app.action.CHOOSE_PRIVATE_KEY_ALIAS";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_CHOOSE_PRIVATE_KEY_SENDER_UID =
             "android.app.extra.CHOOSE_PRIVATE_KEY_SENDER_UID";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_CHOOSE_PRIVATE_KEY_URI =
             "android.app.extra.CHOOSE_PRIVATE_KEY_URI";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_CHOOSE_PRIVATE_KEY_ALIAS =
             "android.app.extra.CHOOSE_PRIVATE_KEY_ALIAS";
 
-    /** @hide */
+    @Hide
     public static final String EXTRA_CHOOSE_PRIVATE_KEY_RESPONSE =
             "android.app.extra.CHOOSE_PRIVATE_KEY_RESPONSE";
 
     /**
      * Broadcast action: notify device owner that there is a pending system update.
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     @BroadcastBehavior(explicitOnly = true)
     public static final String ACTION_NOTIFY_PENDING_SYSTEM_UPDATE =
@@ -468,8 +469,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
     /**
      * A long type extra for {@link #onSystemUpdatePending} recording the system time as given by
      * {@link System#currentTimeMillis()} when the current pending system update is first available.
-     * @hide
      */
+    @Hide
     public static final String EXTRA_SYSTEM_UPDATE_RECEIVED_TIME =
             "android.app.extra.SYSTEM_UPDATE_RECEIVED_TIME";
 
@@ -484,9 +485,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
     /**
      * Broadcast action: notify the newly transferred administrator that the transfer
      * from the original administrator was successful.
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_TRANSFER_OWNERSHIP_COMPLETE =
             "android.app.action.TRANSFER_OWNERSHIP_COMPLETE";
@@ -494,9 +494,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
     /**
      * Broadcast action: notify the device owner that the ownership of one of its affiliated
      * profiles is transferred.
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_AFFILIATED_PROFILE_TRANSFER_OWNERSHIP_COMPLETE =
             "android.app.action.AFFILIATED_PROFILE_TRANSFER_OWNERSHIP_COMPLETE";
@@ -520,9 +519,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      * of a given reason (specified by the {@link #EXTRA_OPERATION_SAFETY_REASON} {@code int} extra)
      * has changed (the new value is specified by the {@link #EXTRA_OPERATION_SAFETY_STATE}
      * {@code boolean} extra).
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_OPERATION_SAFETY_STATE_CHANGED =
             "android.app.action.OPERATION_SAFETY_STATE_CHANGED";
@@ -530,18 +528,16 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
     /**
      * Broadcast action: notify the profile owner on an organization-owned device that it needs to
      * acknowledge device compliance.
-     *
-     * @hide
      */
+    @Hide
     @SdkConstant(SdkConstantType.BROADCAST_INTENT_ACTION)
     public static final String ACTION_COMPLIANCE_ACKNOWLEDGEMENT_REQUIRED =
             "android.app.action.COMPLIANCE_ACKNOWLEDGEMENT_REQUIRED";
 
     /**
      * An {@code int} extra specifying an {@link OperationSafetyReason}.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_OPERATION_SAFETY_REASON  =
             "android.app.extra.OPERATION_SAFETY_REASON";
 
@@ -549,9 +545,8 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      * An {@code boolean} extra specifying whether an operation will fail due to a
      * {@link OperationSafetyReason}. {@code true} means operations that rely on that reason are
      * safe, while {@code false} means they're unsafe.
-     *
-     * @hide
      */
+    @Hide
     public static final String EXTRA_OPERATION_SAFETY_STATE  =
             "android.app.extra.OPERATION_SAFETY_STATE";
 
@@ -591,7 +586,7 @@ public class DeviceAdminReceiver extends BroadcastReceiver {
      *
      * <p> If the admin is activated by a device owner, then the intent
      * may contain private extras that are relevant to user setup.
-     * {@see DevicePolicyManager#createAndManageUser(ComponentName, String, ComponentName,
+     * See {@link DevicePolicyManager#createAndManageUser(ComponentName, String, ComponentName,
      *      PersistableBundle, int)}
      *
      * @param context The running context as per {@link #onReceive}.

@@ -14,4 +14,5 @@ android_library {
         "src/**/*.java",
     ],
     min_sdk_version: "current",
+    strict_deps: "error",
 }

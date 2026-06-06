@@ -16,6 +16,7 @@
 
 package android.service.dataloader;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresPermission;
@@ -49,8 +50,6 @@ import java.util.Collection;
  *
  * @see android.content.pm.DataLoaderParams
  * @see android.content.pm.PackageInstaller.SessionParams#setDataLoaderParams
- *
- * @hide
  */
 @SystemApi
 public abstract class DataLoaderService extends Service {
@@ -59,7 +58,6 @@ public abstract class DataLoaderService extends Service {
 
     /**
      * DataLoader interface. Each instance corresponds to a single installation session.
-     * @hide
      */
     @SystemApi
     public interface DataLoader {
@@ -118,16 +116,13 @@ public abstract class DataLoaderService extends Service {
     /**
      * DataLoader factory method.
      * An installation session uses it to create an instance of DataLoader.
-     * @hide
      */
     @SystemApi
     public @Nullable DataLoader onCreateDataLoader(@NonNull DataLoaderParams dataLoaderParams) {
         return null;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public final @NonNull IBinder onBind(@NonNull Intent intent) {
         return (IBinder) mBinder;
     }
@@ -186,16 +181,14 @@ public abstract class DataLoaderService extends Service {
 
     /**
      * Provides access to the installation image.
-     *
-     * @hide
      */
     @SystemApi
     public static final class FileSystemConnector {
+
         /**
          * Create a wrapper for a native instance.
-         *
-         * @hide
          */
+        @Hide
         FileSystemConnector(long nativeInstance) {
             mNativeInstance = nativeInstance;
         }

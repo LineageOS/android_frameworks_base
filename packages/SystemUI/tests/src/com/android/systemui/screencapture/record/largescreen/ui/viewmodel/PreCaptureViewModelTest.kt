@@ -16,29 +16,52 @@
 
 package com.android.systemui.screencapture.record.largescreen.ui.viewmodel
 
+import android.app.ActivityManager
+import android.app.WindowConfiguration
+import android.content.ComponentName
 import android.graphics.Bitmap
+import android.graphics.Point
 import android.graphics.Rect
+import android.hardware.display.displayManager
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
+import android.util.DisplayMetrics
+import android.view.Display
 import android.view.WindowManager
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_MOUSE_CURSOR
+import android.window.ScreenCapture.ScreenCaptureParams.FLAG_SCREENSHOT_UI
+import androidx.core.net.toUri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.internal.logging.uiEventLoggerFake
 import com.android.internal.util.ScreenshotRequest
 import com.android.internal.util.mockScreenshotHelper
 import com.android.systemui.Flags
+import com.android.systemui.Flags.FLAG_SCREENSHOT_EXCLUDE_LAYERS
 import com.android.systemui.SysuiTestCase
-import com.android.systemui.coroutines.collectLastValue
+import com.android.systemui.kosmos.advanceTimeBy
+import com.android.systemui.kosmos.advanceUntilIdle
+import com.android.systemui.kosmos.collectLastValue
+import com.android.systemui.kosmos.runCurrent
+import com.android.systemui.kosmos.runTest
 import com.android.systemui.kosmos.testScope
-import com.android.systemui.kosmos.useUnconfinedTestDispatcher
 import com.android.systemui.lifecycle.activateIn
 import com.android.systemui.res.R
+import com.android.systemui.screencapture.ScreenCaptureEvent
+import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiParameters.Record.LargeScreenCaptureUiParameters
 import com.android.systemui.screencapture.common.shared.model.ScreenCaptureUiState
+import com.android.systemui.screencapture.common.shared.model.largeScreenCaptureUiParameters
 import com.android.systemui.screencapture.data.repository.screenCaptureUiRepository
+import com.android.systemui.screencapture.record.largescreen.domain.interactor.appWindowInteractor
+import com.android.systemui.screencapture.record.largescreen.domain.interactor.largeScreenCaptureParametersInteractor
+import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureRegion
+import com.android.systemui.screencapture.record.largescreen.shared.model.ScreenCaptureType
+import com.android.systemui.screenrecord.ScreenRecordingAudioSource
+import com.android.systemui.screenrecord.data.repository.screenRecordingServiceRepository
+import com.android.systemui.screenrecord.shared.model.ScreenRecordingStatus
 import com.android.systemui.screenshot.mockImageCapture
-import com.android.systemui.testKosmos
+import com.android.systemui.testKosmosNew
 import com.google.common.truth.Truth.assertThat
-import kotlin.test.assertFailsWith
-import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +70,7 @@ import org.mockito.Mock
 import org.mockito.MockitoAnnotations
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.doAnswer
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -55,166 +79,743 @@ import org.mockito.kotlin.whenever
 @SmallTest
 @RunWith(AndroidJUnit4::class)
 class PreCaptureViewModelTest : SysuiTestCase() {
-    private val kosmos = testKosmos().useUnconfinedTestDispatcher()
-    private val testScope = kosmos.testScope
+    private val kosmos = testKosmosNew()
 
     @Mock private lateinit var mockBitmap: Bitmap
-    private val viewModel: PreCaptureViewModel by lazy { kosmos.preCaptureViewModel }
+    @Mock private lateinit var mockBackgroundBitmap: Bitmap
+    @Mock private lateinit var mockDisplay: Display
+
+    private val screenBounds = Rect(0, 0, 100, 100)
+    private val displayId = 1234
+    private lateinit var viewModel: PreCaptureViewModel
 
     @Before
     fun setUp() {
         MockitoAnnotations.openMocks(this)
-        viewModel.activateIn(testScope)
+        whenever(kosmos.displayManager.getDisplay(displayId)).thenReturn(mockDisplay)
+        doAnswer {
+                val metrics = it.arguments[0] as DisplayMetrics
+                metrics.widthPixels = screenBounds.width()
+                metrics.heightPixels = screenBounds.height()
+                null
+            }
+            .whenever(mockDisplay)
+            .getRealMetrics(any())
     }
 
     @Test
-    fun initialState() =
-        testScope.runTest {
-            // Assert that the initial values are as expected upon creation and activation.
-            assertThat(viewModel.isShowingUI).isTrue()
+    fun isShowingUi_initialStateIsTrue() =
+        kosmos.runTest {
+            setupViewModel()
+
+            assertThat(viewModel.isShowingUi).isTrue()
+        }
+
+    @Test
+    fun onActivated_initializesRegionBox() =
+        kosmos.runTest {
+            setupViewModel()
+
+            val bounds = Rect(0, 0, 100, 100)
+            val expectedRegionBox = Rect(bounds)
+            expectedRegionBox.inset(bounds.width() / 4, bounds.height() / 4)
+            // For a 100x100 screen, the expected inset rect is (25, 25, 75, 75).
+            assertThat(viewModel.regionBox).isEqualTo(expectedRegionBox)
+        }
+
+    @Test
+    fun onActivated_initializesRegionBoxWithSavedBounds() =
+        kosmos.runTest {
+            setupViewModel()
+
+            viewModel.updateRegionBoxBounds(Rect(10, 10, 70, 70))
+
+            setupViewModel()
+            assertThat(viewModel.regionBox).isEqualTo(Rect(10, 10, 70, 70))
+        }
+
+    @Test
+    fun onActivated_initializesRegionBoxWithInvalidSavedBounds() =
+        kosmos.runTest {
+            setupViewModel()
+
+            viewModel.updateRegionBoxBounds(Rect(0, 0, 200, 200))
+
+            setupViewModel()
+            val bounds = Rect(0, 0, 100, 100)
+            val expectedRegionBox = Rect(bounds)
+            expectedRegionBox.inset(bounds.width() / 4, bounds.height() / 4)
+            assertThat(viewModel.regionBox).isEqualTo(expectedRegionBox)
+        }
+
+    @Test
+    fun captureType_defaultsToScreenshot() =
+        kosmos.runTest {
+            setupViewModel()
+
             assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.SCREENSHOT)
+        }
+
+    @Test
+    fun captureType_initializesByScreenCaptureParams() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(defaultCaptureType = ScreenCaptureType.RECORDING)
+            )
+
+            assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.RECORDING)
+        }
+
+    @Test
+    fun captureType_initializeBySelectedType() =
+        kosmos.runTest {
+            setupViewModel()
+            assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.SCREENSHOT)
+            viewModel.updateCaptureType(ScreenCaptureType.RECORDING)
+
+            setupViewModel()
+            assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.RECORDING)
+        }
+
+    @Test
+    fun captureType_selectedTypeOverriddenByDefaultType() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(defaultCaptureType = ScreenCaptureType.RECORDING)
+            )
+            assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.RECORDING)
+
+            setupViewModel()
+            assertThat(largeScreenCaptureParametersInteractor.getSelectedCaptureType())
+                .isEqualTo(ScreenCaptureType.RECORDING)
+            assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.RECORDING)
+        }
+
+    @Test
+    fun disclaimer_shownWhenRecordingSelected() =
+        kosmos.runTest {
+            setupViewModel()
+            assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.SCREENSHOT)
+            assertThat(viewModel.snackbarHostState.currentSnackbarData).isNull()
+
+            // Select APP_WINDOW recording (treated as single app message)
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
+            viewModel.updateCaptureType(ScreenCaptureType.RECORDING)
+            runCurrent()
+
+            assertThat(viewModel.snackbarHostState.currentSnackbarData?.visuals?.message)
+                .isEqualTo(
+                    context.getString(R.string.screenrecord_permission_dialog_warning_single_app)
+                )
+        }
+
+    @Test
+    fun disclaimer_updatesWhenRecordingTargetChanges() =
+        kosmos.runTest {
+            setupViewModel()
+            viewModel.updateCaptureType(ScreenCaptureType.RECORDING)
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.FULLSCREEN)
+            runCurrent()
+
+            assertThat(viewModel.snackbarHostState.currentSnackbarData?.visuals?.message)
+                .isEqualTo(
+                    context.getString(R.string.screenrecord_permission_dialog_warning_entire_screen)
+                )
+
+            // Switch to APP_WINDOW while recording mode is still active
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
+            runCurrent()
+
+            assertThat(viewModel.snackbarHostState.currentSnackbarData?.visuals?.message)
+                .isEqualTo(
+                    context.getString(R.string.screenrecord_permission_dialog_warning_single_app)
+                )
+        }
+
+    @Test
+    fun disclaimer_shownOnStartWhenRecordingDefault() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(defaultCaptureType = ScreenCaptureType.RECORDING)
+            )
+            runCurrent()
+
+            assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.RECORDING)
+            assertThat(viewModel.snackbarHostState.currentSnackbarData).isNotNull()
+        }
+
+    @Test
+    fun captureRegion_defaultsToPartial() =
+        kosmos.runTest {
+            setupViewModel()
+
+            assertThat(viewModel.captureRegion).isEqualTo(ScreenCaptureRegion.PARTIAL)
+        }
+
+    @Test
+    fun captureRegion_initializesByScreenCaptureParams() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(defaultCaptureRegion = ScreenCaptureRegion.PARTIAL)
+            )
+
+            assertThat(viewModel.captureRegion).isEqualTo(ScreenCaptureRegion.PARTIAL)
+        }
+
+    @Test
+    fun captureRegion_initializeBySelectedRegion() =
+        kosmos.runTest {
+            setupViewModel()
+
+            // Default selection is Partial + Screenshot
+            assertThat(viewModel.captureRegion).isEqualTo(ScreenCaptureRegion.PARTIAL)
+
+            // Change the capture region and reinit the view model
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.FULLSCREEN)
+            setupViewModel()
+
+            assertThat(largeScreenCaptureParametersInteractor.getSelectedCaptureRegion())
+                .isEqualTo(ScreenCaptureRegion.FULLSCREEN)
             assertThat(viewModel.captureRegion).isEqualTo(ScreenCaptureRegion.FULLSCREEN)
         }
 
     @Test
+    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
+    fun captureRegion_selectedRegionOverriddenByDefaultRegion() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(
+                    defaultCaptureRegion = ScreenCaptureRegion.APP_WINDOW
+                )
+            )
+            assertThat(viewModel.captureRegion).isEqualTo(ScreenCaptureRegion.APP_WINDOW)
+
+            setupViewModel()
+            assertThat(largeScreenCaptureParametersInteractor.getSelectedCaptureRegion())
+                .isEqualTo(ScreenCaptureRegion.APP_WINDOW)
+            assertThat(viewModel.captureRegion).isEqualTo(ScreenCaptureRegion.APP_WINDOW)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
+    fun initialize_withAppWindowRegion_loadsTasks() =
+        kosmos.runTest {
+            val task = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(listOf(task))
+
+            setupViewModel(
+                LargeScreenCaptureUiParameters(
+                    defaultCaptureRegion = ScreenCaptureRegion.APP_WINDOW
+                )
+            )
+            runCurrent()
+
+            // Verify that we can select the task immediately, implying tasks were loaded
+            viewModel.updateTaskSelectionFromHover(Point(25, 25))
+            assertThat(viewModel.topTask).isEqualTo(task)
+        }
+
+    @Test
+    @DisableFlags(Flags.FLAG_LARGE_SCREEN_REGION_RECORDING)
+    fun captureRegion_resetInvalidSelectedRegion() =
+        kosmos.runTest {
+            largeScreenCaptureParametersInteractor.setSelectedCaptureType(
+                ScreenCaptureType.RECORDING
+            )
+            largeScreenCaptureParametersInteractor.setSelectedCaptureRegion(
+                ScreenCaptureRegion.PARTIAL
+            )
+
+            setupViewModel()
+            assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.RECORDING)
+            assertThat(viewModel.captureRegion).isEqualTo(ScreenCaptureRegion.FULLSCREEN)
+            assertThat(largeScreenCaptureParametersInteractor.getSelectedCaptureType())
+                .isEqualTo(ScreenCaptureType.RECORDING)
+            assertThat(largeScreenCaptureParametersInteractor.getSelectedCaptureRegion())
+                .isEqualTo(ScreenCaptureRegion.FULLSCREEN)
+        }
+
+    @Test
     fun updateCaptureType_updatesState() =
-        testScope.runTest {
-            viewModel.updateCaptureType(ScreenCaptureType.SCREEN_RECORD)
-            assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.SCREEN_RECORD)
+        kosmos.runTest {
+            setupViewModel()
+
+            viewModel.updateCaptureType(ScreenCaptureType.RECORDING)
+            assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.RECORDING)
+        }
+
+    @Test
+    fun onCaptureTypeClicked_whenCalledWithSameType_triggersCapture() =
+        kosmos.runTest {
+            setupViewModel()
+
+            viewModel.updateCaptureType(ScreenCaptureType.SCREENSHOT)
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.FULLSCREEN)
+
+            // Selects the same capture type again to trigger capture.
+            viewModel.onCaptureTypeClicked(ScreenCaptureType.SCREENSHOT)
+
+            // Account for the delay (temporary fix b/435225255)
+            advanceTimeBy(200)
+            runCurrent()
+
+            val screenshotRequestCaptor = argumentCaptor<ScreenshotRequest>()
+            verify(kosmos.mockScreenshotHelper, times(1))
+                .takeScreenshot(screenshotRequestCaptor.capture(), any(), isNull())
         }
 
     @Test
     fun updateCaptureRegion_updatesState() =
-        testScope.runTest {
+        kosmos.runTest {
+            setupViewModel()
+
             viewModel.updateCaptureRegion(ScreenCaptureRegion.PARTIAL)
             assertThat(viewModel.captureRegion).isEqualTo(ScreenCaptureRegion.PARTIAL)
         }
 
     @Test
-    fun updateCaptureType_updatesSelectedCaptureTypeButtonViewModel() =
-        testScope.runTest {
-            // Screenshot type is default selected
-            val (screenRecordButton, screenshotButton) = viewModel.captureTypeButtonViewModels
-            assertThat(screenRecordButton.isSelected).isFalse()
-            assertThat(screenshotButton.isSelected).isTrue()
+    fun updateCaptureType_toRecording_logsSelectedCaptureType() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(
+                    defaultCaptureType = ScreenCaptureType.SCREENSHOT,
+                    defaultCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
+                )
+            )
 
-            viewModel.updateCaptureType(ScreenCaptureType.SCREEN_RECORD)
+            viewModel.updateCaptureType(ScreenCaptureType.RECORDING)
 
-            val (screenRecordButton2, screenshotButton2) = viewModel.captureTypeButtonViewModels
-            assertThat(screenRecordButton2.isSelected).isTrue()
-            assertThat(screenshotButton2.isSelected).isFalse()
+            assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(
+                    ScreenCaptureEvent.SCREEN_CAPTURE_LARGE_SCREEN_SELECTED_FULLSCREEN_RECORDING.id
+                )
         }
 
     @Test
-    fun updateCaptureType_usesCorrectIconWhenSelected() =
-        testScope.runTest {
-            val (screenRecordButton, screenshotButton) = viewModel.captureTypeButtonViewModels
-            assertThat(screenRecordButton.icon).isEqualTo(viewModel.icons?.screenRecord)
-            // Screenshot is selected by default.
-            assertThat(screenshotButton.icon).isEqualTo(viewModel.icons?.screenshotToolbar)
+    fun updateCaptureType_toScreenshot_logsSelectedCaptureType() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(
+                    defaultCaptureType = ScreenCaptureType.RECORDING,
+                    defaultCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
+                )
+            )
 
-            viewModel.updateCaptureType(ScreenCaptureType.SCREEN_RECORD)
+            viewModel.updateCaptureType(ScreenCaptureType.SCREENSHOT)
 
-            val (screenRecordButton2, screenshotButton2) = viewModel.captureTypeButtonViewModels
-            assertThat(screenRecordButton2.icon).isEqualTo(viewModel.icons?.screenRecord)
-            assertThat(screenshotButton2.icon)
-                .isEqualTo(viewModel.icons?.screenshotToolbarUnselected)
+            assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(
+                    ScreenCaptureEvent.SCREEN_CAPTURE_LARGE_SCREEN_SELECTED_FULLSCREEN_SCREENSHOT.id
+                )
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
-    fun updateCaptureRegion_updatesSelectedCaptureRegionButton() =
-        testScope.runTest {
-            // Default region is fullscreen
-            val (appWindowButton, partialButton, fullscreenButton) =
-                viewModel.captureRegionButtonViewModels
-            assertThat(appWindowButton.isSelected).isFalse()
-            assertThat(partialButton.isSelected).isFalse()
-            assertThat(fullscreenButton.isSelected).isTrue()
+    fun updateCaptureType_whenPartialRecordingIsSelected_updateCaptureRegionToFullScreen() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(defaultCaptureRegion = ScreenCaptureRegion.PARTIAL)
+            )
+
+            viewModel.updateCaptureType(ScreenCaptureType.RECORDING)
+            assertThat(viewModel.captureRegion).isEqualTo(ScreenCaptureRegion.FULLSCREEN)
+        }
+
+    @Test
+    fun updateCaptureType_whenPartialRecordingIsSelected_toolBarOpacityIsUpdated() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(defaultCaptureRegion = ScreenCaptureRegion.PARTIAL)
+            )
+
+            viewModel.updateCaptureType(ScreenCaptureType.RECORDING)
+            val toolbarViewModel = viewModel.toolbarViewModel
+
+            assertThat(toolbarViewModel.toolbarOpacity).isEqualTo(1f)
+        }
+
+    @Test
+    fun updateCaptureRegion_toPartial_logsPartialScreenshot() =
+        kosmos.runTest {
+            setupViewModel()
 
             viewModel.updateCaptureRegion(ScreenCaptureRegion.PARTIAL)
 
-            val (appWindowButton2, partialButton2, fullscreenButton2) =
-                viewModel.captureRegionButtonViewModels
-            assertThat(appWindowButton2.isSelected).isFalse()
-            assertThat(partialButton2.isSelected).isTrue()
-            assertThat(fullscreenButton2.isSelected).isFalse()
-
-            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
-
-            val (appWindowButton3, partialButton3, fullscreenButton3) =
-                viewModel.captureRegionButtonViewModels
-            assertThat(appWindowButton3.isSelected).isTrue()
-            assertThat(partialButton3.isSelected).isFalse()
-            assertThat(fullscreenButton3.isSelected).isFalse()
+            assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(
+                    ScreenCaptureEvent.SCREEN_CAPTURE_LARGE_SCREEN_SELECTED_PARTIAL_SCREENSHOT.id
+                )
         }
 
     @Test
-    fun updateRegionBox_updatesState() =
-        testScope.runTest {
-            // State is initially null.
-            assertThat(viewModel.regionBox).isNull()
+    fun updateCaptureRegion_toAppWindow_logsAppWindowScreenshot() =
+        kosmos.runTest {
+            setupViewModel()
+
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
+
+            assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(
+                    ScreenCaptureEvent.SCREEN_CAPTURE_LARGE_SCREEN_SELECTED_APP_WINDOW_SCREENSHOT.id
+                )
+        }
+
+    @Test
+    fun updateCaptureRegion_toPartial_withRecording_logsPartialRecording() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(defaultCaptureType = ScreenCaptureType.RECORDING)
+            )
+
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.PARTIAL)
+
+            assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(
+                    ScreenCaptureEvent.SCREEN_CAPTURE_LARGE_SCREEN_SELECTED_PARTIAL_RECORDING.id
+                )
+        }
+
+    @Test
+    fun updateCaptureRegion_toAppWindow_withRecording_logsAppWindowRecording() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(defaultCaptureType = ScreenCaptureType.RECORDING)
+            )
+
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
+
+            assertThat(uiEventLoggerFake.numLogs()).isEqualTo(1)
+            assertThat(uiEventLoggerFake.eventId(0))
+                .isEqualTo(
+                    ScreenCaptureEvent.SCREEN_CAPTURE_LARGE_SCREEN_SELECTED_APP_WINDOW_RECORDING.id
+                )
+        }
+
+    @Test
+    fun updateCaptureRegion_toAppWindow_updatesRunningTasks() =
+        kosmos.runTest {
+            val task1 = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            val runningTasks = listOf(task1)
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            setupViewModel()
+
+            assertThat(viewModel.runningTasks).isEmpty()
+
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
+
+            assertThat(viewModel.runningTasks).containsExactly(task1)
+        }
+
+    @Test
+    fun updateRegionBoxBounds_updatesState() =
+        kosmos.runTest {
+            setupViewModel()
 
             val regionBox = Rect(0, 0, 100, 100)
-            viewModel.updateRegionBox(regionBox)
+            viewModel.updateRegionBoxBounds(regionBox)
 
             assertThat(viewModel.regionBox).isEqualTo(regionBox)
         }
 
     @Test
-    fun takeFullscreenScreenshot_callsScreenshotInteractor_withCorrectRequest() =
-        testScope.runTest {
+    fun updateRegionBoxBounds_updateSavedBounds() =
+        kosmos.runTest {
+            setupViewModel()
+
+            val regionBox = Rect(0, 0, 100, 100)
+            viewModel.updateRegionBoxBounds(regionBox)
+
+            assertThat(largeScreenCaptureParametersInteractor.getSelectedCaptureRegionBox())
+                .isEqualTo(regionBox)
+        }
+
+    @Test
+    fun beginCapture_forFullscreenScreenshot_makesCorrectRequest() =
+        kosmos.runTest {
+            setupViewModel()
+
             viewModel.updateCaptureType(ScreenCaptureType.SCREENSHOT)
             viewModel.updateCaptureRegion(ScreenCaptureRegion.FULLSCREEN)
 
-            viewModel.takeFullscreenScreenshot()
+            viewModel.beginCapture()
+
+            // Account for the delay (temporary fix b/435225255)
+            advanceTimeBy(200)
+            runCurrent()
 
             val screenshotRequestCaptor = argumentCaptor<ScreenshotRequest>()
             verify(kosmos.mockScreenshotHelper, times(1))
                 .takeScreenshot(screenshotRequestCaptor.capture(), any(), isNull())
-
             val capturedRequest = screenshotRequestCaptor.lastValue
             assertThat(capturedRequest.type).isEqualTo(WindowManager.TAKE_SCREENSHOT_FULLSCREEN)
             assertThat(capturedRequest.source)
                 .isEqualTo(WindowManager.ScreenshotSource.SCREENSHOT_SCREEN_CAPTURE_UI)
-            assertThat(capturedRequest.displayId).isEqualTo(123)
+            assertThat(capturedRequest.displayId).isEqualTo(displayId)
         }
 
     @Test
-    fun takeFullscreenScreenshot_validatesCaptureType() =
-        testScope.runTest {
-            viewModel.updateCaptureType(ScreenCaptureType.SCREEN_RECORD)
+    fun beginCapture_forFullscreenScreenshot_closesUi() =
+        kosmos.runTest {
+            setupViewModel()
+
+            viewModel.updateCaptureType(ScreenCaptureType.SCREENSHOT)
             viewModel.updateCaptureRegion(ScreenCaptureRegion.FULLSCREEN)
 
-            assertFailsWith(IllegalArgumentException::class) {
-                viewModel.takeFullscreenScreenshot()
-            }
+            viewModel.beginCapture()
+
+            // Account for the delay (temporary fix b/435225255)
+            advanceTimeBy(200)
+            runCurrent()
+
+            assertUiClosed()
         }
 
     @Test
-    fun takeFullscreenScreenshot_validatesCaptureRegion() =
-        testScope.runTest {
-            viewModel.updateCaptureType(ScreenCaptureType.SCREENSHOT)
-            viewModel.updateCaptureRegion(ScreenCaptureRegion.PARTIAL)
+    @EnableFlags(FLAG_SCREENSHOT_EXCLUDE_LAYERS)
+    fun beginCapture_forPartialScreenshot_makesCorrectRequest() =
+        kosmos.runTest {
+            setupViewModel()
 
-            assertFailsWith(IllegalArgumentException::class) {
-                viewModel.takeFullscreenScreenshot()
-            }
-        }
-
-    @Test
-    fun takePartialScreenshot_callsScreenshotInteractor_withCorrectRequest() =
-        testScope.runTest {
             viewModel.updateCaptureType(ScreenCaptureType.SCREENSHOT)
             viewModel.updateCaptureRegion(ScreenCaptureRegion.PARTIAL)
 
             val regionBox = Rect(0, 0, 100, 100)
-            viewModel.updateRegionBox(regionBox)
+            viewModel.updateRegionBoxBounds(regionBox)
 
-            whenever(kosmos.mockImageCapture.captureDisplay(any(), eq(regionBox)))
+            whenever(
+                    kosmos.mockImageCapture.captureDisplay(
+                        any(),
+                        eq(regionBox),
+                        eq(EXCLUSION_FLAGS),
+                    )
+                )
                 .thenReturn(mockBitmap)
 
-            viewModel.takePartialScreenshot()
+            viewModel.beginCapture()
+
+            // Account for the delay (temporary fix b/435225255)
+            advanceTimeBy(200)
+            runCurrent()
+
+            val screenshotRequestCaptor = argumentCaptor<ScreenshotRequest>()
+            verify(kosmos.mockScreenshotHelper, times(1))
+                .takeScreenshot(screenshotRequestCaptor.capture(), any(), isNull())
+            val capturedRequest = screenshotRequestCaptor.lastValue
+            assertThat(capturedRequest.type).isEqualTo(WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE)
+            assertThat(capturedRequest.source)
+                .isEqualTo(WindowManager.ScreenshotSource.SCREENSHOT_SCREEN_CAPTURE_UI)
+            assertThat(capturedRequest.bitmap).isEqualTo(mockBitmap)
+            assertThat(capturedRequest.boundsInScreen).isEqualTo(regionBox)
+            assertThat(capturedRequest.displayId).isEqualTo(displayId)
+        }
+
+    @Test
+    @EnableFlags(FLAG_SCREENSHOT_EXCLUDE_LAYERS)
+    fun beginCapture_forPartialScreenshot_closesUi() =
+        kosmos.runTest {
+            setupViewModel()
+
+            viewModel.updateCaptureType(ScreenCaptureType.SCREENSHOT)
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.PARTIAL)
+
+            val regionBox = Rect(0, 0, 100, 100)
+            viewModel.updateRegionBoxBounds(regionBox)
+
+            whenever(
+                    kosmos.mockImageCapture.captureDisplay(
+                        any(),
+                        eq(regionBox),
+                        eq(EXCLUSION_FLAGS),
+                    )
+                )
+                .thenReturn(mockBitmap)
+
+            viewModel.beginCapture()
+
+            // Account for the delay (temporary fix b/435225255)
+            advanceTimeBy(200)
+            runCurrent()
+
+            assertUiClosed()
+        }
+
+    @Test
+    fun beginCapture_forFullScreenRecording_startsRecordingWithCorrectParameters() =
+        kosmos.runTest {
+            val status by collectLastValue(screenRecordingServiceRepository.status)
+            setupViewModel()
+
+            viewModel.updateCaptureType(ScreenCaptureType.RECORDING)
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.FULLSCREEN)
+
+            viewModel.beginCapture()
+            with((status as ScreenRecordingStatus.Starting).parameters) {
+                assertThat(captureTarget).isNull()
+                assertThat(audioSource).isEqualTo(ScreenRecordingAudioSource.NONE)
+                assertThat(this.displayId).isEqualTo(displayId)
+                assertThat(shouldShowTaps).isFalse()
+            }
+        }
+
+    @Test
+    fun hideUi_updatesState() =
+        kosmos.runTest {
+            setupViewModel()
+
+            viewModel.hideUi()
+
+            assertThat(viewModel.isShowingUi).isFalse()
+        }
+
+    @Test
+    fun closeUi_dismissesWindow() =
+        kosmos.runTest {
+            setupViewModel()
+
+            viewModel.closeUi()
+
+            assertUiClosed()
+        }
+
+    @Test
+    fun beginCapture_forFullScreenRecording_logFullscreenRecordingIsTaken() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(
+                    defaultCaptureType = ScreenCaptureType.RECORDING,
+                    defaultCaptureRegion = ScreenCaptureRegion.FULLSCREEN,
+                )
+            )
+
+            viewModel.beginCapture()
+            advanceUntilIdle()
+
+            val logs = uiEventLoggerFake.logs
+            assertThat(logs).isNotEmpty()
+            assertThat(logs).hasSize(1)
+        }
+
+    @Test
+    fun beginCapture_forAppWindowRecording_logAppWindowRecordingIsTaken() =
+        kosmos.runTest {
+            val topTask = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(listOf(topTask))
+            setupViewModel(
+                LargeScreenCaptureUiParameters(
+                    defaultCaptureType = ScreenCaptureType.RECORDING,
+                    defaultCaptureRegion = ScreenCaptureRegion.APP_WINDOW,
+                )
+            )
+
+            viewModel.captureTaskAtPosition(Point(25, 25))
+            runCurrent()
+
+            val logs = uiEventLoggerFake.logs
+            assertThat(logs).isNotEmpty()
+            assertThat(logs).hasSize(1)
+        }
+
+    @Test
+    fun updateCaptureRegion_toFullscreen_resetsToolbarOpacity() =
+        kosmos.runTest {
+            setupViewModel(
+                LargeScreenCaptureUiParameters(defaultCaptureRegion = ScreenCaptureRegion.PARTIAL)
+            )
+            val toolbarViewModel = viewModel.toolbarViewModel
+            val toolbarBounds = Rect(0, 0, 100, 20)
+            toolbarViewModel.setToolbarBounds(toolbarBounds)
+
+            // When the region box intersects with the toolbar, the opacity is dimmed
+            val regionBox = Rect(10, 10, 50, 50)
+            toolbarViewModel.updateOpacityForRegionBox(
+                isInteracting = false,
+                regionBoxBounds = regionBox,
+            )
+            assertThat(toolbarViewModel.toolbarOpacity).isLessThan(1f)
+
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.FULLSCREEN)
+            assertThat(toolbarViewModel.toolbarOpacity).isEqualTo(1f)
+        }
+
+    @Test
+    fun updateTaskSelectionFromHover_selectsCorrectTask() =
+        kosmos.runTest {
+            val task1 = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            val task2 = createRunningTaskInfo(taskId = 2, bounds = Rect(60, 60, 100, 100))
+            val runningTasks = listOf(task1, task2)
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            setupViewModel()
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
+
+            // Hover over task 1
+            viewModel.updateTaskSelectionFromHover(Point(25, 25))
+            assertThat(viewModel.topTask).isEqualTo(task1)
+
+            // Hover over task 2
+            viewModel.updateTaskSelectionFromHover(Point(75, 75))
+            assertThat(viewModel.topTask).isEqualTo(task2)
+
+            // Hover outside any task
+            viewModel.updateTaskSelectionFromHover(Point(55, 55))
+            assertThat(viewModel.topTask).isNull()
+
+            // Hover on the edge of task 1
+            viewModel.updateTaskSelectionFromHover(Point(0, 0))
+            assertThat(viewModel.topTask).isEqualTo(task1)
+
+            // Hover on the edge of task 2
+            viewModel.updateTaskSelectionFromHover(Point(99, 99))
+            assertThat(viewModel.topTask).isEqualTo(task2)
+        }
+
+    @Test
+    fun focusTask_selectsCorrectTask() =
+        kosmos.runTest {
+            val task1 = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            val runningTasks = listOf(task1)
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            setupViewModel()
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
+
+            viewModel.focusTask(task1)
+
+            assertThat(viewModel.topTask).isEqualTo(task1)
+            assertThat(viewModel.appWindowSelection?.taskBounds)
+                .isEqualTo(task1.configuration.windowConfiguration.bounds)
+        }
+
+    @Test
+    fun unfocusTask_clearsTask() =
+        kosmos.runTest {
+            val task1 = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            val runningTasks = listOf(task1)
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            setupViewModel()
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
+
+            viewModel.focusTask(task1)
+            assertThat(viewModel.topTask).isEqualTo(task1)
+
+            viewModel.unfocusTask(task1)
+            assertThat(viewModel.topTask).isNull()
+            assertThat(viewModel.appWindowSelection).isNull()
+        }
+
+    @Test
+    fun captureTaskAtPosition_requestsScreenshotForSingleTask() =
+        kosmos.runTest {
+            val topTask = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(listOf(topTask))
+            setupViewModel()
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
+            whenever(kosmos.mockImageCapture.captureTask(topTask.taskId)).thenReturn(mockBitmap)
+
+            viewModel.captureTaskAtPosition(Point(25, 25))
+            runCurrent()
 
             val screenshotRequestCaptor = argumentCaptor<ScreenshotRequest>()
             verify(kosmos.mockScreenshotHelper, times(1))
@@ -225,117 +826,272 @@ class PreCaptureViewModelTest : SysuiTestCase() {
             assertThat(capturedRequest.source)
                 .isEqualTo(WindowManager.ScreenshotSource.SCREENSHOT_SCREEN_CAPTURE_UI)
             assertThat(capturedRequest.bitmap).isEqualTo(mockBitmap)
-            assertThat(capturedRequest.boundsInScreen).isEqualTo(regionBox)
-            assertThat(capturedRequest.displayId).isEqualTo(123)
+            assertThat(capturedRequest.displayId).isEqualTo(displayId)
+
+            assertUiClosed()
         }
 
     @Test
-    fun takePartialScreenshot_validatesCaptureType() =
-        testScope.runTest {
-            viewModel.updateCaptureType(ScreenCaptureType.SCREEN_RECORD)
-            viewModel.updateCaptureRegion(ScreenCaptureRegion.PARTIAL)
+    fun captureTaskAtPosition_requestsScreenshotForMultipleTasks() =
+        kosmos.runTest {
+            setupViewModel()
+            val task1 = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            val task2 = createRunningTaskInfo(taskId = 2, bounds = Rect(60, 60, 100, 100))
+            val runningTasks = listOf(task1, task2)
 
-            assertFailsWith(IllegalArgumentException::class) { viewModel.takePartialScreenshot() }
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            whenever(kosmos.mockImageCapture.captureTask(task1.taskId)).thenReturn(mockBitmap)
+            whenever(kosmos.mockImageCapture.captureTask(task2.taskId))
+                .thenReturn(mockBackgroundBitmap)
+
+            viewModel.captureTaskAtPosition(Point(25, 25))
+            runCurrent()
+
+            val screenshotRequestCaptor = argumentCaptor<ScreenshotRequest>()
+            verify(kosmos.mockScreenshotHelper, times(1))
+                .takeScreenshot(screenshotRequestCaptor.capture(), any(), isNull())
+
+            val capturedRequest = screenshotRequestCaptor.lastValue
+            assertThat(capturedRequest.type).isEqualTo(WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE)
+            assertThat(capturedRequest.source)
+                .isEqualTo(WindowManager.ScreenshotSource.SCREENSHOT_SCREEN_CAPTURE_UI)
+            assertThat(capturedRequest.bitmap).isEqualTo(mockBitmap)
+            assertThat(capturedRequest.displayId).isEqualTo(displayId)
+
+            assertUiClosed()
         }
 
     @Test
-    fun takePartialScreenshot_validatesCaptureRegion() =
-        testScope.runTest {
-            viewModel.updateCaptureType(ScreenCaptureType.SCREENSHOT)
-            viewModel.updateCaptureRegion(ScreenCaptureRegion.FULLSCREEN)
+    fun captureTaskAtPosition_requestsScreenshotForMultipleTasksWithOverlap() =
+        kosmos.runTest {
+            setupViewModel()
+            val task1 = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            val task2 = createRunningTaskInfo(taskId = 2, bounds = Rect(10, 10, 60, 60))
+            // The list of tasks is ordered from top to bottom. task1 is on top of task2.
+            val runningTasks = listOf(task1, task2)
 
-            assertFailsWith(IllegalArgumentException::class) { viewModel.takePartialScreenshot() }
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            whenever(kosmos.mockImageCapture.captureTask(task1.taskId)).thenReturn(mockBitmap)
+            whenever(kosmos.mockImageCapture.captureTask(task2.taskId))
+                .thenReturn(mockBackgroundBitmap)
+
+            // Click on a point that is within both tasks.
+            viewModel.captureTaskAtPosition(Point(25, 25))
+            runCurrent()
+
+            val screenshotRequestCaptor = argumentCaptor<ScreenshotRequest>()
+            verify(kosmos.mockScreenshotHelper, times(1))
+                .takeScreenshot(screenshotRequestCaptor.capture(), any(), isNull())
+
+            val capturedRequest = screenshotRequestCaptor.lastValue
+            assertThat(capturedRequest.type).isEqualTo(WindowManager.TAKE_SCREENSHOT_PROVIDED_IMAGE)
+            assertThat(capturedRequest.source)
+                .isEqualTo(WindowManager.ScreenshotSource.SCREENSHOT_SCREEN_CAPTURE_UI)
+            assertThat(capturedRequest.bitmap).isEqualTo(mockBitmap)
+            assertThat(capturedRequest.displayId).isEqualTo(displayId)
+
+            assertUiClosed()
         }
 
     @Test
-    fun takePartialScreenshot_validatesRegionBoxIsNotNull() =
-        testScope.runTest {
-            viewModel.updateCaptureType(ScreenCaptureType.SCREENSHOT)
-            viewModel.updateCaptureRegion(ScreenCaptureRegion.PARTIAL)
+    fun captureTaskAtPosition_withInvalidPosition_doesNothing() =
+        kosmos.runTest {
+            setupViewModel()
+            val task1 = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            val runningTasks = listOf(task1)
 
-            // viewModel.regionBox is null by default
-            assertFailsWith(IllegalArgumentException::class) { viewModel.takePartialScreenshot() }
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+
+            viewModel.captureTaskAtPosition(Point(75, 75))
+            runCurrent()
+
+            val screenshotRequestCaptor = argumentCaptor<ScreenshotRequest>()
+            verify(kosmos.mockScreenshotHelper, times(0))
+                .takeScreenshot(screenshotRequestCaptor.capture(), any(), isNull())
+
+            assertThat(viewModel.isShowingUi).isTrue()
         }
 
     @Test
-    @DisableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
-    fun captureRegionButtonViewModels_excludesAppWindowWithFeatureDisabled() =
-        testScope.runTest {
-            // TODO(b/430364500) Once a11y label is available, use it for a more robust assertion.
+    fun currentSaveLocationUri_whenCustomLocationNotSet_isNull() =
+        kosmos.runTest {
+            setupViewModel()
+            val toolbarViewModel = viewModel.toolbarViewModel
+
+            assertThat(toolbarViewModel.currentSaveLocationUri).isNull()
+        }
+
+    @Test
+    fun currentSaveLocationUri_whenCustomLocationNotSetAndMadeActive_remainsNull() =
+        kosmos.runTest {
+            setupViewModel()
+            val toolbarViewModel = viewModel.toolbarViewModel
+            toolbarViewModel.setCustomSaveLocationActiveStatus(true)
+
+            assertThat(toolbarViewModel.currentSaveLocationUri).isNull()
+        }
+
+    @Test
+    fun currentSaveLocationUri_whenCustomLocationSetAndActive_isNotNull() =
+        kosmos.runTest {
+            setupViewModel()
+            val toolbarViewModel = viewModel.toolbarViewModel
+            val customUri =
+                "content://com.android.externalstorage.documents/tree/primary%3ATest".toUri()
+
+            largeScreenCaptureParametersInteractor.setCustomSaveLocation(customUri)
+            toolbarViewModel.setCustomSaveLocationActiveStatus(true)
+
+            assertThat(toolbarViewModel.currentSaveLocationUri).isEqualTo(customUri)
+        }
+
+    @Test
+    fun currentSaveLocationUri_whenCustomLocationSetButInactive_isNull() =
+        kosmos.runTest {
+            setupViewModel()
+            val toolbarViewModel = viewModel.toolbarViewModel
+            val customUri =
+                "content://com.android.externalstorage.documents/tree/primary%3ATest".toUri()
+
+            largeScreenCaptureParametersInteractor.setCustomSaveLocation(customUri)
+            toolbarViewModel.setCustomSaveLocationActiveStatus(false)
+
+            assertThat(toolbarViewModel.currentSaveLocationUri).isNull()
+        }
+
+    @Test
+    fun calculateVisibleArea_noOverlappingTasks() =
+        kosmos.runTest {
+            val task1 = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            val task2 = createRunningTaskInfo(taskId = 2, bounds = Rect(60, 60, 100, 100))
+            val runningTasks = listOf(task1, task2)
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            setupViewModel()
             viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
-            assertThat(viewModel.captureRegionButtonViewModels.none { it.isSelected }).isTrue()
+
+            viewModel.updateTaskSelectionFromHover(Point(75, 75))
+            runCurrent()
+
+            val appWindowSelection = viewModel.appWindowSelection
+            assertThat(appWindowSelection?.taskBounds)
+                .isEqualTo(task2.configuration.windowConfiguration.bounds)
+            assertThat(appWindowSelection?.overlappingBounds).isEmpty()
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
-    fun captureRegionButtonViewModels_includesAppWindowWithFeatureEnabled() =
-        testScope.runTest {
-            // TODO(b/430364500) Once a11y label is available, use it for a more robust assertion.
+    fun calculateVisibleArea_oneFullyOverlappingTask() =
+        kosmos.runTest {
+            val topTask = createRunningTaskInfo(taskId = 1, bounds = Rect(10, 10, 40, 40))
+            val bottomTask = createRunningTaskInfo(taskId = 2, bounds = Rect(0, 0, 50, 50))
+            val runningTasks = listOf(topTask, bottomTask)
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            setupViewModel()
             viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
-            assertThat(viewModel.captureRegionButtonViewModels.count { it.isSelected }).isEqualTo(1)
+
+            viewModel.updateTaskSelectionFromHover(Point(5, 5))
+            runCurrent()
+
+            val appWindowSelection = viewModel.appWindowSelection
+            assertThat(appWindowSelection?.taskBounds)
+                .isEqualTo(bottomTask.configuration.windowConfiguration.bounds)
+            assertThat(appWindowSelection?.overlappingBounds)
+                .containsExactly(topTask.configuration.windowConfiguration.bounds)
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
-    fun captureRegionButtonViewModels_hasScreenshotContentDescriptions_byDefault() =
-        testScope.runTest {
-            val (appWindowButton, partialButton, fullscreenButton) =
-                viewModel.captureRegionButtonViewModels
+    fun calculateVisibleArea_onePartiallyOverlappingTask() =
+        kosmos.runTest {
+            val topTask = createRunningTaskInfo(taskId = 1, bounds = Rect(30, 30, 70, 70))
+            val bottomTask = createRunningTaskInfo(taskId = 2, bounds = Rect(0, 0, 50, 50))
+            val runningTasks = listOf(topTask, bottomTask)
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            setupViewModel()
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
 
-            // Default capture type is SCREENSHOT.
-            assertThat(viewModel.captureType).isEqualTo(ScreenCaptureType.SCREENSHOT)
-            assertThat(appWindowButton.contentDescription)
-                .isEqualTo(
-                    context.getString(
-                        R.string.screen_capture_toolbar_app_window_button_screenshot_a11y
-                    )
-                )
-            assertThat(partialButton.contentDescription)
-                .isEqualTo(
-                    context.getString(R.string.screen_capture_toolbar_region_button_screenshot_a11y)
-                )
-            assertThat(fullscreenButton.contentDescription)
-                .isEqualTo(
-                    context.getString(
-                        R.string.screen_capture_toolbar_fullscreen_button_screenshot_a11y
-                    )
+            viewModel.updateTaskSelectionFromHover(Point(25, 25))
+            runCurrent()
+
+            val appWindowSelection = viewModel.appWindowSelection
+            assertThat(appWindowSelection?.taskBounds)
+                .isEqualTo(bottomTask.configuration.windowConfiguration.bounds)
+            assertThat(appWindowSelection?.overlappingBounds)
+                .containsExactly(topTask.configuration.windowConfiguration.bounds)
+        }
+
+    @Test
+    fun calculateVisibleArea_multipleOverlappingTasks() =
+        kosmos.runTest {
+            val topTask1 = createRunningTaskInfo(taskId = 1, bounds = Rect(10, 10, 20, 20))
+            val topTask2 = createRunningTaskInfo(taskId = 2, bounds = Rect(30, 30, 40, 40))
+            val nonOverlappingTask =
+                createRunningTaskInfo(taskId = 3, bounds = Rect(80, 80, 90, 90))
+            val bottomTask = createRunningTaskInfo(taskId = 4, bounds = Rect(0, 0, 50, 50))
+            val runningTasks = listOf(topTask1, topTask2, nonOverlappingTask, bottomTask)
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            setupViewModel()
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
+
+            viewModel.updateTaskSelectionFromHover(Point(25, 25))
+            runCurrent()
+
+            val appWindowSelection = viewModel.appWindowSelection
+            assertThat(appWindowSelection?.taskBounds)
+                .isEqualTo(bottomTask.configuration.windowConfiguration.bounds)
+            assertThat(appWindowSelection?.overlappingBounds)
+                .containsExactly(
+                    topTask1.configuration.windowConfiguration.bounds,
+                    topTask2.configuration.windowConfiguration.bounds,
                 )
         }
 
     @Test
-    @EnableFlags(Flags.FLAG_LARGE_SCREEN_SCREENSHOT_APP_WINDOW)
-    fun captureRegionButtonViewModels_hasRecordContentDescriptions_whenCaptureTypeIsRecord() =
-        testScope.runTest {
-            viewModel.updateCaptureType(ScreenCaptureType.SCREEN_RECORD)
+    fun calculateVisibleArea_taskBelowIsIgnored() =
+        kosmos.runTest {
+            val topTask = createRunningTaskInfo(taskId = 1, bounds = Rect(0, 0, 50, 50))
+            val bottomTask = createRunningTaskInfo(taskId = 2, bounds = Rect(30, 30, 70, 70))
+            val runningTasks = listOf(topTask, bottomTask)
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            setupViewModel()
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
 
-            val (appWindowButton, partialButton, fullscreenButton) =
-                viewModel.captureRegionButtonViewModels
+            viewModel.updateTaskSelectionFromHover(Point(25, 25))
+            runCurrent()
 
-            assertThat(appWindowButton.contentDescription)
-                .isEqualTo(
-                    context.getString(R.string.screen_capture_toolbar_app_window_button_record_a11y)
-                )
-            assertThat(partialButton.contentDescription)
-                .isEqualTo(
-                    context.getString(R.string.screen_capture_toolbar_region_button_record_a11y)
-                )
-            assertThat(fullscreenButton.contentDescription)
-                .isEqualTo(
-                    context.getString(R.string.screen_capture_toolbar_fullscreen_button_record_a11y)
-                )
+            val appWindowSelection = viewModel.appWindowSelection
+            assertThat(appWindowSelection?.taskBounds)
+                .isEqualTo(topTask.configuration.windowConfiguration.bounds)
+            assertThat(appWindowSelection?.overlappingBounds).isEmpty()
         }
 
     @Test
-    fun hideUI_stopsShowingUI() =
-        testScope.runTest {
-            viewModel.hideUI()
+    fun calculateVisibleArea_nonIntersectingTaskIsIgnored() =
+        kosmos.runTest {
+            val topTask = createRunningTaskInfo(taskId = 1, bounds = Rect(60, 60, 100, 100))
+            val bottomTask = createRunningTaskInfo(taskId = 2, bounds = Rect(0, 0, 50, 50))
+            val runningTasks = listOf(topTask, bottomTask)
+            whenever(appWindowInteractor.getAppWindowTasks(any<Int>())).thenReturn(runningTasks)
+            setupViewModel()
+            viewModel.updateCaptureRegion(ScreenCaptureRegion.APP_WINDOW)
 
-            assertThat(viewModel.isShowingUI).isFalse()
+            viewModel.updateTaskSelectionFromHover(Point(25, 25))
+            runCurrent()
+
+            val appWindowSelection = viewModel.appWindowSelection
+            assertThat(appWindowSelection?.taskBounds)
+                .isEqualTo(bottomTask.configuration.windowConfiguration.bounds)
+            assertThat(appWindowSelection?.overlappingBounds).isEmpty()
         }
 
-    @Test
-    fun closeUI_finishesActivity() =
-        testScope.runTest {
+    private fun setupViewModel(uiParams: LargeScreenCaptureUiParameters? = null) {
+        if (uiParams != null) {
+            kosmos.largeScreenCaptureUiParameters = uiParams
+        }
+        viewModel = kosmos.preCaptureViewModelFactory.create(displayId)
+        viewModel.activateIn(kosmos.testScope)
+    }
+
+    private fun assertUiClosed() {
+        with(kosmos) {
             val uiState by
                 collectLastValue(
                     kosmos.screenCaptureUiRepository.uiState(
@@ -343,9 +1099,31 @@ class PreCaptureViewModelTest : SysuiTestCase() {
                             .RECORD
                     )
                 )
-
-            viewModel.closeUI()
-
-            assertThat(uiState).isEqualTo(ScreenCaptureUiState.Invisible)
+            assertThat(uiState).isInstanceOf(ScreenCaptureUiState.Invisible::class.java)
         }
+    }
+
+    private fun createRunningTaskInfo(
+        taskId: Int,
+        bounds: Rect,
+        displayId: Int = this.displayId,
+        isVisible: Boolean = true,
+        numActivities: Int = 1,
+    ): ActivityManager.RunningTaskInfo {
+        return ActivityManager.RunningTaskInfo().apply {
+            this.taskId = taskId
+            this.isVisible = isVisible
+            this.displayId = displayId
+            this.topActivity = ComponentName("test.pkg", "test.class")
+            this.configuration.windowConfiguration.apply {
+                setBounds(bounds)
+                activityType = WindowConfiguration.ACTIVITY_TYPE_STANDARD
+            }
+            this.numActivities = numActivities
+        }
+    }
+
+    companion object {
+        private const val EXCLUSION_FLAGS = FLAG_MOUSE_CURSOR or FLAG_SCREENSHOT_UI
+    }
 }

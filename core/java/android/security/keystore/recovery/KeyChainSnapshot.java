@@ -16,6 +16,7 @@
 
 package android.security.keystore.recovery;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SystemApi;
 import android.os.BadParcelableException;
@@ -44,8 +45,6 @@ import java.util.Objects;
  * recovery flow, the recovery agent retrieves a snapshot from the remote trusted hardware. It then
  * sends it to the framework, where it is decrypted using the user's lock screen from their previous
  * device.
- *
- * @hide
  */
 @SystemApi
 public final class KeyChainSnapshot implements Parcelable {
@@ -161,8 +160,8 @@ public final class KeyChainSnapshot implements Parcelable {
 
     /**
      * Builder for creating {@link KeyChainSnapshot}.
-     * @hide
      */
+    @Hide
     public static class Builder {
         private KeyChainSnapshot mInstance = new KeyChainSnapshot();
 
@@ -292,9 +291,7 @@ public final class KeyChainSnapshot implements Parcelable {
         out.writeTypedObject(mCertPath, /* no flags */ 0);
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     protected KeyChainSnapshot(Parcel in) {
         mSnapshotVersion = in.readInt();
         mKeyChainProtectionParams = in.createTypedArrayList(KeyChainProtectionParams.CREATOR);

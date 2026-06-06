@@ -15,6 +15,7 @@
  */
 package android.service.euicc;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.compat.annotation.UnsupportedAppUsage;
@@ -25,7 +26,6 @@ import android.telephony.euicc.DownloadableSubscription;
 
 /**
  * Result of a {@link EuiccService#onGetDownloadableSubscriptionMetadata} operation.
- * @hide
  */
 @SystemApi
 public final class GetDownloadableSubscriptionMetadataResult implements Parcelable {
@@ -44,9 +44,9 @@ public final class GetDownloadableSubscriptionMetadataResult implements Parcelab
     };
 
     /**
-     * @hide
      * @deprecated - Do no use. Use getResult() instead.
      */
+    @Hide
     @Deprecated
     @UnsupportedAppUsage(maxTargetSdk = Build.VERSION_CODES.R, trackingBug = 170729553)
     public final int result;

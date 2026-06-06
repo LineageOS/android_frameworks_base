@@ -17,6 +17,7 @@
 package android.graphics;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 
 import com.android.internal.camera.flags.Flags;
@@ -28,7 +29,8 @@ import java.lang.annotation.Target;
 
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ImageFormat {
-     /** @hide */
+
+     @Hide
      @Target(ElementType.TYPE_USE)
      @Retention(RetentionPolicy.SOURCE)
      @IntDef(value = {
@@ -63,6 +65,7 @@ public class ImageFormat {
              RAW_PRIVATE,
              RAW10,
              RAW12,
+             RAW14,
              DEPTH16,
              DEPTH_POINT_CLOUD,
              RAW_DEPTH,
@@ -190,9 +193,8 @@ public class ImageFormat {
      * @see android.media.Image
      * @see android.media.ImageReader
      * @see android.hardware.camera2.CameraDevice
-     *
-     * @hide
      */
+    @Hide
     public static final int Y16 = 0x20363159;
 
     /**
@@ -714,6 +716,153 @@ public class ImageFormat {
     public static final int RAW12 = 0x26;
 
     /**
+     * <p>
+     * Android 14-bit raw format
+     * </p>
+     * <p>
+     * This is a single-plane, 14-bit per pixel, densely packed (in each row),
+     * unprocessed format, usually representing raw Bayer-pattern images coming
+     * from an image sensor.
+     * </p>
+     * <p>
+     * In an image buffer with this format, starting from the first pixel of each
+     * row, each four consecutive pixels are packed into 7 bytes (56 bits). The first
+     * four bytes contain the most significant 8 bits of the first 4 pixels. The last three bytes
+     * contain the 6 least significant bits of the four pixels, packed one after the other, the
+     * exact layout data for each four consecutive pixels is illustrated below (Pi[j] stands for
+     * the jth bit of the ith pixel):
+     * </p>
+     * <table>
+     * <thead>
+     * <tr>
+     * <th align="center"></th>
+     * <th align="center">bit 7</th>
+     * <th align="center">bit 6</th>
+     * <th align="center">bit 5</th>
+     * <th align="center">bit 4</th>
+     * <th align="center">bit 3</th>
+     * <th align="center">bit 2</th>
+     * <th align="center">bit 1</th>
+     * <th align="center">bit 0</th>
+     * </tr>
+     * </thead> <tbody>
+     * <tr>
+     * <td align="center">Byte 0:</td>
+     * <td align="center">P0[13]</td>
+     * <td align="center">P0[12]</td>
+     * <td align="center">P0[11]</td>
+     * <td align="center">P0[10]</td>
+     * <td align="center">P0[ 9]</td>
+     * <td align="center">P0[ 8]</td>
+     * <td align="center">P0[ 7]</td>
+     * <td align="center">P0[ 6]</td>
+     * </tr>
+     * <tr>
+     * <td align="center">Byte 1:</td>
+     * <td align="center">P1[13]</td>
+     * <td align="center">P1[12]</td>
+     * <td align="center">P1[11]</td>
+     * <td align="center">P1[10]</td>
+     * <td align="center">P1[ 9]</td>
+     * <td align="center">P1[ 8]</td>
+     * <td align="center">P1[ 7]</td>
+     * <td align="center">P1[ 6]</td>
+     * </tr>
+     * <tr>
+     * <td align="center">Byte 2:</td>
+     * <td align="center">P2[13]</td>
+     * <td align="center">P2[12]</td>
+     * <td align="center">P2[11]</td>
+     * <td align="center">P2[10]</td>
+     * <td align="center">P2[ 9]</td>
+     * <td align="center">P2[ 8]</td>
+     * <td align="center">P2[ 7]</td>
+     * <td align="center">P2[ 6]</td>
+     * </tr>
+     * <tr>
+     * <td align="center">Byte 3:</td>
+     * <td align="center">P3[13]</td>
+     * <td align="center">P3[12]</td>
+     * <td align="center">P3[11]</td>
+     * <td align="center">P3[10]</td>
+     * <td align="center">P3[ 9]</td>
+     * <td align="center">P3[ 8]</td>
+     * <td align="center">P3[ 7]</td>
+     * <td align="center">P3[ 6]</td>
+     * </tr>
+     * <tr>
+     * <td align="center">Byte 4:</td>
+     * <td align="center">P1[ 1]</td>
+     * <td align="center">P1[ 0]</td>
+     * <td align="center">P0[ 5]</td>
+     * <td align="center">P0[ 4]</td>
+     * <td align="center">P0[ 3]</td>
+     * <td align="center">P0[ 2]</td>
+     * <td align="center">P0[ 1]</td>
+     * <td align="center">P0[ 0]</td>
+     * </tr>
+     * <tr>
+     * <td align="center">Byte 5:</td>
+     * <td align="center">P2[ 3]</td>
+     * <td align="center">P2[ 2]</td>
+     * <td align="center">P2[ 1]</td>
+     * <td align="center">P2[ 0]</td>
+     * <td align="center">P1[ 5]</td>
+     * <td align="center">P1[ 4]</td>
+     * <td align="center">P1[ 3]</td>
+     * <td align="center">P1[ 2]</td>
+     * </tr>
+     * <tr>
+     * <td align="center">Byte 6:</td>
+     * <td align="center">P3[ 5]</td>
+     * <td align="center">P3[ 4]</td>
+     * <td align="center">P3[ 3]</td>
+     * <td align="center">P3[ 2]</td>
+     * <td align="center">P3[ 1]</td>
+     * <td align="center">P3[ 0]</td>
+     * <td align="center">P2[ 5]</td>
+     * <td align="center">P2[ 4]</td>
+     * </tr>
+     * </tbody>
+     * </table>
+     * <p>
+     * This format assumes
+     * <ul>
+     * <li>a width multiple of 4 pixels</li>
+     * <li>an even height</li>
+     * </ul>
+     * </p>
+     *
+     * <pre>size = row stride * height</pre> where the row stride is in <em>bytes</em>,
+     * not pixels.
+     *
+     * <p>
+     * Since this is a densely packed format, the pixel stride is always 0. The
+     * application must use the pixel data layout defined in above table to
+     * access each row data. When row stride is equal to {@code width * (14 / 8)}, there
+     * will be no padding bytes at the end of each row, the entire image data is
+     * densely packed. When stride is larger than {@code width * (14 / 8)}, padding
+     * bytes will be present at the end of each row.
+     * </p>
+     * <p>
+     * For example, the {@link android.media.Image} object can provide data in
+     * this format from a {@link android.hardware.camera2.CameraDevice} (if
+     * supported) through a {@link android.media.ImageReader} object. The
+     * {@link android.media.Image#getPlanes() Image#getPlanes()} will return a
+     * single plane containing the pixel data. The pixel stride is always 0 in
+     * {@link android.media.Image.Plane#getPixelStride()}, and the
+     * {@link android.media.Image.Plane#getRowStride()} describes the vertical
+     * neighboring pixel distance (in bytes) between adjacent rows.
+     * </p>
+     *
+     * @see android.media.Image
+     * @see android.media.ImageReader
+     * @see android.hardware.camera2.CameraDevice
+     */
+    @FlaggedApi(Flags.FLAG_CAMERA_RAW14_FORMAT)
+    public static final int RAW14 = 0x2C;
+
+    /**
      * <p>Android dense depth image format.</p>
      *
      * <p>Each pixel is 16 bits, representing a depth ranging measurement from a depth camera or
@@ -789,18 +938,16 @@ public class ImageFormat {
      * Unprocessed implementation-dependent raw
      * depth measurements, opaque with 16 bit
      * samples.
-     *
-     * @hide
      */
+    @Hide
     public static final int RAW_DEPTH = 0x1002;
 
     /**
      * Unprocessed implementation-dependent raw
      * depth measurements, opaque with 10 bit
      * samples and device specific bit layout.
-     *
-     * @hide
      */
+    @Hide
     public static final int RAW_DEPTH10 = 0x1003;
 
     /**
@@ -895,6 +1042,8 @@ public class ImageFormat {
                 return 10;
             case RAW12:
                 return 12;
+            case RAW14:
+                return 14;
         }
         return -1;
     }
@@ -908,9 +1057,8 @@ public class ImageFormat {
      *
      * @param format an integer format
      * @return a boolean
-     *
-     * @hide
      */
+    @Hide
     public static boolean isPublicFormat(@Format int format) {
         switch (format) {
             case RGB_565:
@@ -947,6 +1095,9 @@ public class ImageFormat {
             if (format == HEIC_ULTRAHDR) {
                 return true;
             }
+        }
+        if (Flags.cameraRaw14Format() && format == RAW14) {
+            return true;
         }
         return false;
     }

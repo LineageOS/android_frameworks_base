@@ -16,6 +16,7 @@
 
 package android.content;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.content.res.Configuration;
 
@@ -34,9 +35,8 @@ import java.util.function.Consumer;
  * @see Context#unregisterComponentCallbacks(ComponentCallbacks)
  * @see ComponentCallbacks
  * @see ComponentCallbacks2
- *
- * @hide
  */
+@Hide
 @android.ravenwood.annotation.RavenwoodKeepWholeClass
 public class ComponentCallbacksController {
     @GuardedBy("mLock")

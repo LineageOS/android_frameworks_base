@@ -32,8 +32,6 @@ import java.util.Set;
 /**
  * Helper class used to forward the current
  * system camera characteristics information.
- *
- * @hide
  */
 @SystemApi
 public class CharacteristicsMap {

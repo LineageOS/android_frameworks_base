@@ -17,6 +17,7 @@
 package android.util;
 
 import android.annotation.CurrentTimeMillisLong;
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.SuppressLint;
@@ -66,11 +67,10 @@ public class AtomicFile {
     }
 
     /**
-     * @hide Internal constructor that also allows you to have the class
+     * Internal constructor that also allows you to have the class
      * automatically log commit events.
      */
-    @android.ravenwood.annotation.RavenwoodThrow(blockedBy =
-            SystemConfigFileCommitEventLogger.class)
+    @Hide
     public AtomicFile(File baseName, String commitTag) {
         this(baseName, new SystemConfigFileCommitEventLogger(commitTag));
     }
@@ -78,8 +78,6 @@ public class AtomicFile {
     /**
      * Internal constructor that also allows you to have the class
      * automatically log commit events.
-     *
-     * @hide
      */
     @SystemApi(client = SystemApi.Client.MODULE_LIBRARIES)
     @SuppressLint("StreamFiles")
@@ -127,7 +125,6 @@ public class AtomicFile {
     }
 
     /**
-     * @hide Internal version of {@link #startWrite()} that allows you to specify an earlier
      * start time of the operation to adjust how the commit is logged.
      * @param startTime The effective start time of the operation, in the time
      * base of {@link SystemClock#uptimeMillis()}.
@@ -135,6 +132,7 @@ public class AtomicFile {
      * @deprecated Use {@link SystemConfigFileCommitEventLogger#setStartTime} followed
      * by {@link #startWrite()}
      */
+    @Hide
     @Deprecated
     public FileOutputStream startWrite(long startTime) throws IOException {
         if (mCommitEventLogger != null) {
@@ -209,9 +207,10 @@ public class AtomicFile {
         }
     }
 
-    /** @hide
+    /**
      * @deprecated This is not safe.
      */
+    @Hide
     @Deprecated public void truncate() throws IOException {
         try {
             FileOutputStream fos = new FileOutputStream(mBaseName);
@@ -223,9 +222,10 @@ public class AtomicFile {
         }
     }
 
-    /** @hide
+    /**
      * @deprecated This is not safe.
      */
+    @Hide
     @Deprecated public FileOutputStream openAppend() throws IOException {
         try {
             return new FileOutputStream(mBaseName, true);
@@ -261,10 +261,10 @@ public class AtomicFile {
     }
 
     /**
-     * @hide
      * Checks if the original or legacy backup file exists.
      * @return whether the original or legacy backup file exists.
      */
+    @Hide
     public boolean exists() {
         return mBaseName.exists() || mLegacyBackupName.exists();
     }
@@ -315,7 +315,7 @@ public class AtomicFile {
         }
     }
 
-    /** @hide */
+    @Hide
     public void write(Consumer<FileOutputStream> writeContent) {
         FileOutputStream out = null;
         try {

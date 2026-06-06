@@ -17,6 +17,7 @@
 package android.telephony.ims.stub;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.annotation.IntDef;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
@@ -58,9 +59,8 @@ import java.util.function.Supplier;
 public class ImsRegistrationImplBase {
 
     private static final String LOG_TAG = "ImsRegistrationImplBase";
-    /**
-     * @hide
-     */
+
+    @Hide
     // Defines the underlying radio technology type that we have registered for IMS over.
     @IntDef(value = {
                     REGISTRATION_TECH_NONE,
@@ -102,8 +102,8 @@ public class ImsRegistrationImplBase {
 
     /**
      * This is used to check the upper range of registration tech
-     * @hide
      */
+    @Hide
     public static final int REGISTRATION_TECH_MAX = REGISTRATION_TECH_3G + 1;
 
     // Registration states, used to notify new ImsRegistrationImplBase#Callbacks of the current
@@ -113,7 +113,7 @@ public class ImsRegistrationImplBase {
     // yet.
     private static final int REGISTRATION_STATE_UNKNOWN = -1;
 
-    /** @hide */
+    @Hide
     @Retention(RetentionPolicy.SOURCE)
     @IntDef(
         prefix = {"REASON_"},
@@ -131,61 +131,61 @@ public class ImsRegistrationImplBase {
 
     /**
      * Unspecified reason.
-     * @hide
      */
+    @Hide
     public static final int REASON_UNKNOWN = 0;
 
     /**
      * Since SIM is removed, the credentials for IMS service is also removed.
-     * @hide
      */
+    @Hide
     public static final int REASON_SIM_REMOVED = 1;
 
     /**
      * Detach from the network shall be performed due to the SIM refresh. IMS service should be
      * deregistered before that procedure.
-     * @hide
      */
+    @Hide
     public static final int REASON_SIM_REFRESH = 2;
 
     /**
      * The allowed network types have changed, resulting in a network type
      * that does not support IMS.
-     * @hide
      */
+    @Hide
     public static final int REASON_ALLOWED_NETWORK_TYPES_CHANGED = 3;
 
    /**
      * The device camped on a network that does not support IMS.
-     * @hide
      */
+   @Hide
     public static final int REASON_NON_IMS_CAPABLE_NETWORK = 4;
 
     /**
      * IMS service should be deregistered from the network before turning off the radio.
-     * @hide
      */
+    @Hide
     public static final int REASON_RADIO_POWER_OFF = 5;
 
     /**
      * Since the handover is failed or not allowed, the data service for IMS shall be
      * disconnected.
-     * @hide
      */
+    @Hide
     public static final int REASON_HANDOVER_FAILED = 6;
 
     /**
      * The network is changed to a network that does not support voice over IMS.
-     * @hide
      */
+    @Hide
     public static final int REASON_VOPS_NOT_SUPPORTED = 7;
 
     /**
      * The default throttling time in seconds to wait before attempting IMS registration after
      * an IMS deregistration event. This value is used by default when a more specific throttling
      * duration is not otherwise specified.
-     * @hide
      */
+    @Hide
     public static final int DEFAULT_THROTTLE_SEC = 0;
 
     private Executor mExecutor;
@@ -196,7 +196,6 @@ public class ImsRegistrationImplBase {
      * Method stubs called from the framework will be called asynchronously. To specify the
      * {@link Executor} that the methods stubs will be called, use
      * {@link ImsRegistrationImplBase#ImsRegistrationImplBase(Executor)} instead.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public ImsRegistrationImplBase() {
@@ -208,7 +207,6 @@ public class ImsRegistrationImplBase {
      * framework.
      * @param executor The executor for the framework to use when executing the methods overridden
      * by the implementation of ImsRegistration.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public ImsRegistrationImplBase(@NonNull Executor executor) {
@@ -359,9 +357,7 @@ public class ImsRegistrationImplBase {
     private Uri[] mUris = new Uri[0];
     private boolean mUrisSet = false;
 
-    /**
-     * @hide
-     */
+    @Hide
     public final IImsRegistration getBinder() {
         return mBinder;
     }
@@ -400,7 +396,6 @@ public class ImsRegistrationImplBase {
      * If the SIP delegate feature tag configuration has changed, then this method will be
      * called in order to let the ImsService know that it can pick up these changes in the IMS
      * registration.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public void updateSipDelegateRegistration() {
@@ -418,7 +413,6 @@ public class ImsRegistrationImplBase {
      * <p>
      * This should not affect the registration of features managed by the ImsService itself, such as
      * feature tags related to MMTEL registration.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public void triggerSipDelegateDeregistration() {
@@ -438,7 +432,6 @@ public class ImsRegistrationImplBase {
      *    be carrier specific.
      * @param sipReason The reason associated with the SIP error code. {@code null} if there was no
      *    reason associated with the error.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public void triggerFullNetworkRegistration(@IntRange(from = 100, to = 699) int sipCode,
@@ -454,8 +447,8 @@ public class ImsRegistrationImplBase {
      * or a certain timeout interval to start the network detach procedure.
      *
      * @param reason the reason why the deregistration is triggered.
-     * @hide
      */
+    @Hide
     public void triggerDeregistration(@ImsDeregistrationReason int reason) {
         // Stub Implementation, can be overridden by ImsService
     }
@@ -464,7 +457,6 @@ public class ImsRegistrationImplBase {
      * Notify the framework that the device is connected to the IMS network.
      *
      * @param imsRadioTech the radio access technology.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public final void onRegistered(@ImsRegistrationTech int imsRadioTech) {
@@ -475,7 +467,6 @@ public class ImsRegistrationImplBase {
      * Notify the framework that the device is connected to the IMS network.
      *
      * @param attributes The attributes associated with the IMS registration.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public final void onRegistered(@NonNull ImsRegistrationAttributes attributes) {
@@ -498,7 +489,6 @@ public class ImsRegistrationImplBase {
      * Notify the framework that the device is trying to connect the IMS network.
      *
      * @param imsRadioTech the radio access technology.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public final void onRegistering(@ImsRegistrationTech int imsRadioTech) {
@@ -509,7 +499,6 @@ public class ImsRegistrationImplBase {
      * Notify the framework that the device is trying to connect the IMS network.
      *
      * @param attributes The attributes associated with the IMS registration.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public final void onRegistering(@NonNull ImsRegistrationAttributes attributes) {
@@ -543,7 +532,6 @@ public class ImsRegistrationImplBase {
      * result.
      *
      * @param info the {@link ImsReasonInfo} associated with why registration was disconnected.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public final void onDeregistered(ImsReasonInfo info) {
@@ -568,7 +556,6 @@ public class ImsRegistrationImplBase {
      * @param info the {@link ImsReasonInfo} associated with why registration was disconnected.
      * @param suggestedAction the expected behavior of radio protocol stack.
      * @param imsRadioTech the network type on which IMS registration has failed.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public final void onDeregistered(@Nullable ImsReasonInfo info,
@@ -601,10 +588,8 @@ public class ImsRegistrationImplBase {
      * @param info the {@link ImsReasonInfo} associated with why registration was disconnected.
      * @param suggestedAction the expected behavior of radio protocol stack.
      * @param attributes The attributes associated with the IMS registration
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_EMERGENCY_REGISTRATION_STATE)
     public final void onDeregistered(@Nullable ImsReasonInfo info,
                                      @RegistrationManager.SuggestedAction int suggestedAction,
                                      @NonNull ImsRegistrationAttributes attributes) {
@@ -648,7 +633,6 @@ public class ImsRegistrationImplBase {
      *                          This value must be 0 or greater. A value of 0 indicates that no
      *                          specific throttling time is being requested.
      * @throws IllegalArgumentException if throttlingTimeSec is a negative value.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     @FlaggedApi(Flags.FLAG_SUPPORT_THROTTLE_TIME_FOR_DEREGISTRATION)
@@ -702,7 +686,6 @@ public class ImsRegistrationImplBase {
      *
      * @param info the {@link ImsReasonInfo} associated with why registration was disconnected.
      * @param details the {@link SipDetails} related to disconnected Ims registration
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public final void onDeregistered(@Nullable ImsReasonInfo info,
@@ -730,7 +713,6 @@ public class ImsRegistrationImplBase {
      * @param suggestedAction the expected behavior of radio protocol stack.
      * @param imsRadioTech the network type on which IMS registration has failed.
      * @param details the {@link SipDetails} related to disconnected Ims registration
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public final void onDeregistered(@Nullable ImsReasonInfo info,
@@ -755,7 +737,6 @@ public class ImsRegistrationImplBase {
      * {@link #REGISTRATION_TECH_LTE}, {@link #REGISTRATION_TECH_IWLAN} and
      * {@link #REGISTRATION_TECH_CROSS_SIM}.
      * @param info The {@link ImsReasonInfo} for the failure to change technology.
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public final void onTechnologyChangeFailed(@ImsRegistrationTech int imsRadioTech,
@@ -776,10 +757,8 @@ public class ImsRegistrationImplBase {
      * {@link #REGISTRATION_TECH_CROSS_SIM}.
      * @param info The {@link ImsReasonInfo} for the failure to change technology.
      * @param attributes The attributes associated with the IMS registration
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
-    @FlaggedApi(Flags.FLAG_EMERGENCY_REGISTRATION_STATE)
     public final void onTechnologyChangeFailed(@Nullable ImsReasonInfo info,
                                                @NonNull ImsRegistrationAttributes attributes) {
         boolean isEmergency = isEmergency(attributes);
@@ -800,7 +779,6 @@ public class ImsRegistrationImplBase {
      *
      * The {@link Uri}s are not guaranteed to be different between subsequent calls.
      * @param uris changed uris
-     * @hide This API is not part of the Android public SDK API
      */
     @SystemApi
     public final void onSubscriberAssociatedUriChanged(Uri[] uris) {
@@ -964,8 +942,8 @@ public class ImsRegistrationImplBase {
      * Set default Executor from ImsService.
      * @param executor The default executor for the framework to use when executing the methods
      * overridden by the implementation of Registration.
-     * @hide
      */
+    @Hide
     public final void setDefaultExecutor(@NonNull Executor executor) {
         if (mExecutor == null) {
             mExecutor = executor;
@@ -975,8 +953,8 @@ public class ImsRegistrationImplBase {
     /**
      * Clear the cached data when the subscription is no longer valid
      * such as when a sim is removed.
-     * @hide
      */
+    @Hide
     public final void clearRegistrationCache() {
         synchronized (mLock) {
             mUris = null;

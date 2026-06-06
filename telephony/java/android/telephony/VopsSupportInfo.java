@@ -16,6 +16,7 @@
 
 package android.telephony;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.SuppressLint;
 import android.annotation.SystemApi;
@@ -27,15 +28,12 @@ import android.telephony.AccessNetworkConstants.AccessNetworkType;
  * Abstract base class for the information related to network VoPS support.
  * This is the base class for XxVopsSupportInfo which represent VoPS support
  * information for specific network access techonology.
- * @hide
  */
 @SuppressLint("ParcelNotFinal")
 @SystemApi
 public abstract class VopsSupportInfo implements Parcelable {
 
-    /**
-     * @hide
-     */
+    @Hide
     public VopsSupportInfo() {}
 
     /**
@@ -67,9 +65,8 @@ public abstract class VopsSupportInfo implements Parcelable {
 
     /**
      * Used by child classes for parceling.
-     *
-     * @hide
      */
+    @Hide
     protected void writeToParcel(@NonNull Parcel dest, int flags, int type) {
         dest.writeInt(type);
     }

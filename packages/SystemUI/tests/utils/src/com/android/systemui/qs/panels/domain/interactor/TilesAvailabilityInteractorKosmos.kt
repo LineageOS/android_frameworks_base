@@ -17,13 +17,27 @@
 package com.android.systemui.qs.panels.domain.interactor
 
 import com.android.systemui.kosmos.Kosmos
+import com.android.systemui.plugins.qs.QSTile
 import com.android.systemui.qs.pipeline.shared.QSPipelineFlagsRepository
 import com.android.systemui.qs.qsTileFactory
+import com.android.systemui.qs.tileimpl.LegacyQSFactoryImpl
+import org.mockito.kotlin.mock
 
-val Kosmos.tilesAvailabilityInteractor by Kosmos.Fixture {
-    TilesAvailabilityInteractor(
+var Kosmos.fakeLegacyQsFactory: LegacyQSFactoryImpl by
+    Kosmos.Fixture {
+        object : LegacyQSFactoryImpl({ mock() }, { mock() }, emptyMap()) {
+            override fun createTile(tileSpec: String): QSTile? {
+                // Delegates to whatever FakeQSFactory the test configured
+                return qsTileFactory.createTile(tileSpec)
+            }
+        }
+    }
+
+val Kosmos.tilesAvailabilityInteractor by
+    Kosmos.Fixture {
+        TilesAvailabilityInteractor(
             newTilesAvailabilityInteractor,
-            qsTileFactory,
+            fakeLegacyQsFactory,
             QSPipelineFlagsRepository(),
-    )
-}
+        )
+    }

@@ -21,7 +21,8 @@
     android:layout_width="match_parent"
     android:importantForAccessibility="no"
     android:gravity="center"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:theme="@style/IllustrationTheme">
 
     <FrameLayout
         android:id="@+id/illustration_frame"

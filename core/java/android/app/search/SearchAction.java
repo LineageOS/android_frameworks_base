@@ -34,8 +34,6 @@ import java.util.Objects;
 /**
  * Represents a searchable action info that can be called from another process
  * or within the client process.
- *
- * @hide
  */
 @SystemApi
 public final class SearchAction implements Parcelable {
@@ -229,8 +227,6 @@ public final class SearchAction implements Parcelable {
 
     /**
      * A builder for search action object.
-     *
-     * @hide
      */
     @SystemApi
     public static final class Builder {

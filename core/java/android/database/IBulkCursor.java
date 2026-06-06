@@ -16,6 +16,7 @@
 
 package android.database;
 
+import android.annotation.Hide;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.IInterface;
@@ -25,9 +26,8 @@ import android.os.RemoteException;
  * This interface provides a low-level way to pass bulk cursor data across
  * both process and language boundaries. Application code should use the Cursor
  * interface directly.
- *
- * {@hide}
  */
+@Hide
 public interface IBulkCursor extends IInterface  {
     /**
      * Gets a cursor window that contains the specified position.

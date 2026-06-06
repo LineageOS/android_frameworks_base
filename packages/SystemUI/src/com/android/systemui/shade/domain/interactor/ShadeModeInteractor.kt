@@ -16,33 +16,23 @@
 
 package com.android.systemui.shade.domain.interactor
 
-import android.content.Context
-import android.provider.Settings
-import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import com.android.systemui.dagger.qualifiers.Background
+import com.android.systemui.dagger.qualifiers.Main
 import com.android.systemui.log.table.TableLogBuffer
 import com.android.systemui.log.table.logDiffsForTable
-import com.android.systemui.res.R
 import com.android.systemui.scene.domain.SceneFrameworkTableLog
-import com.android.systemui.scene.shared.flag.SceneContainerFlag
-import com.android.systemui.shade.ShadeDisplayAware
-import com.android.systemui.shade.data.repository.ShadeRepository
+import com.android.systemui.shade.data.repository.ShadeConfigRepository
+import com.android.systemui.shade.shared.flag.DualShadeFlag
 import com.android.systemui.shade.shared.model.ShadeMode
-import com.android.systemui.shared.settings.data.repository.SecureSettingsRepository
+import com.android.systemui.util.compose.state.SnapshotFlowBuilder
 import javax.inject.Inject
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 /**
  * Defines interface for classes that can provide state and business logic related to the mode of
@@ -51,7 +41,10 @@ import kotlinx.coroutines.flow.stateIn
 interface ShadeModeInteractor {
 
     /** The version of the shade layout to use. */
-    val shadeMode: StateFlow<ShadeMode>
+    val shadeMode: ShadeMode
+    /** Legacy adapter for [shadeMode]. Do not use in new Compose/State-based code. */
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("shadeMode"))
+    val shadeModeFlow: Flow<ShadeMode>
 
     /**
      * Whether the shade layout should be full width (true) or floating (false).
@@ -63,116 +56,129 @@ interface ShadeModeInteractor {
      *
      * Note: In non-Dual-Shade modes, this value may be `true` even when the screen is wide.
      */
-    val isFullWidthShade: StateFlow<Boolean>
+    val isFullWidthShade: Boolean
+    /** Legacy adapter for [isFullWidthShade] */
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("isFullWidthShade"))
+    val isFullWidthShadeFlow: Flow<Boolean>
+
+    /**
+     * The horizontal alignment of the notification stack on the screen. This determines the
+     * position of the notifications shade, lockscreen content columns, HUNs, etc.
+     */
+    val notificationStackHorizontalAlignment: Alignment.Horizontal
 
     /** Convenience shortcut for querying whether the current [shadeMode] is [ShadeMode.Dual]. */
     val isDualShade: Boolean
-        get() = shadeMode.value is ShadeMode.Dual
+        get() = shadeMode is ShadeMode.Dual
 
     /** Convenience shortcut for querying whether the current [shadeMode] is [ShadeMode.Split]. */
     val isSplitShade: Boolean
-        get() = shadeMode.value is ShadeMode.Split
+        get() = shadeMode is ShadeMode.Split
 }
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class ShadeModeInteractorImpl
 @Inject
 constructor(
     @Background applicationScope: CoroutineScope,
-    @Background backgroundDispatcher: CoroutineDispatcher,
-    @ShadeDisplayAware private val context: Context,
-    repository: ShadeRepository,
-    secureSettingsRepository: SecureSettingsRepository,
+    private val shadeConfigRepository: ShadeConfigRepository,
     @SceneFrameworkTableLog private val tableLogBuffer: TableLogBuffer,
+    @Main private val snapshotFlowBuilder: SnapshotFlowBuilder,
 ) : ShadeModeInteractor {
 
-    private val isDualShadeSettingEnabled: Flow<Boolean> =
-        if (SceneContainerFlag.isEnabled) {
-            secureSettingsRepository
-                .boolSetting(Settings.Secure.DUAL_SHADE, defaultValue = DUAL_SHADE_ENABLED_DEFAULT)
-                .flowOn(backgroundDispatcher)
-        } else {
-            flowOf(false)
+    init {
+        applicationScope.launch {
+            snapshotFlowBuilder
+                .snapshotFlow { isFullWidthShade }
+                .logDiffsForTable(
+                    tableLogBuffer = tableLogBuffer,
+                    columnName = "isFullWidthShade",
+                    initialValue = isFullWidthShade,
+                )
+                .collect()
         }
 
-    private val isSplitShadeDisabled: Boolean =
-        SceneContainerFlag.isEnabled &&
-            context.resources.getBoolean(R.bool.config_disableSplitShade)
+        applicationScope.launch {
+            snapshotFlowBuilder
+                .snapshotFlow { shadeMode }
+                .logDiffsForTable(tableLogBuffer = tableLogBuffer, initialValue = shadeMode)
+                .collect()
+        }
+    }
 
-    override val isFullWidthShade: StateFlow<Boolean> =
-        isDualShadeSettingEnabled
-            .flatMapLatest { isDualShadeSettingEnabled ->
-                if (isDualShadeSettingEnabled || isSplitShadeDisabled) {
-                    // Dual Shade should be shown; derive the layout from the screen width.
-                    Log.d(TAG, "Shade layout is derived from screen width")
-                    repository.isWideScreen.map { !it }
+    private val isDualShadeEnabled: Boolean
+        get() {
+            if (!DualShadeFlag.isEnabled) {
+                return false
+            }
+
+            return if (shadeConfigRepository.useDualShadeSetting) {
+                shadeConfigRepository.isDualShadeSettingEnabled
+            } else {
+                shadeConfigRepository.isDualShadeEnabledByDefault
+            }
+        }
+
+    override val isFullWidthShade: Boolean
+        get() {
+            return if (DualShadeFlag.isEnabled) {
+                if (isDualShadeEnabled) {
+                    // Dual Shade should be shown
+                    shadeConfigRepository.isFullWidthShade
                 } else {
-                    // Single/Split shade should be shown; derive the layout from the config.
-                    Log.d(TAG, "Shade layout is derived from the legacy config")
-                    repository.legacyUseSplitShade.map { !it }
+                    // Single shade should be shown
+                    true
+                }
+            } else {
+                !shadeConfigRepository.legacyUseSplitShade
+            }
+        }
+
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("isFullWidthShade"))
+    override val isFullWidthShadeFlow: Flow<Boolean> =
+        snapshotFlowBuilder.snapshotFlow { isFullWidthShade }
+
+    override val shadeMode: ShadeMode
+        get() {
+            return if (DualShadeFlag.isEnabled) {
+                if (isDualShadeEnabled) ShadeMode.Dual else ShadeMode.Single
+            } else {
+                if (isFullWidthShade) ShadeMode.Single else ShadeMode.Split
+            }
+        }
+
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("shadeMode"))
+    override val shadeModeFlow: Flow<ShadeMode> = snapshotFlowBuilder.snapshotFlow { shadeMode }
+
+    override val notificationStackHorizontalAlignment: Alignment.Horizontal
+        get() {
+            return when (shadeMode) {
+                is ShadeMode.Single -> Alignment.CenterHorizontally
+                is ShadeMode.Split -> Alignment.End
+                is ShadeMode.Dual -> {
+                    if (isFullWidthShade) {
+                        Alignment.CenterHorizontally
+                    } else if (shadeConfigRepository.isNotificationShadeOnTopEnd) {
+                        Alignment.End
+                    } else {
+                        Alignment.Start
+                    }
                 }
             }
-            .logDiffsForTable(
-                tableLogBuffer = tableLogBuffer,
-                initialValue = !repository.isWideScreen.value,
-                columnName = "isFullWidthShade",
-            )
-            .stateIn(
-                applicationScope,
-                SharingStarted.Eagerly,
-                initialValue = !repository.isWideScreen.value,
-            )
-
-    private val shadeModeInitialValue: ShadeMode
-        get() =
-            determineShadeMode(
-                isDualShadeSettingEnabled = DUAL_SHADE_ENABLED_DEFAULT,
-                isFullWidthShade = isFullWidthShade.value,
-            )
-
-    override val shadeMode: StateFlow<ShadeMode> =
-        combine(isDualShadeSettingEnabled, isFullWidthShade, ::determineShadeMode)
-            .logDiffsForTable(tableLogBuffer = tableLogBuffer, initialValue = shadeModeInitialValue)
-            .stateIn(applicationScope, SharingStarted.Eagerly, initialValue = shadeModeInitialValue)
-
-    private fun determineShadeMode(
-        isDualShadeSettingEnabled: Boolean,
-        isFullWidthShade: Boolean,
-    ): ShadeMode {
-        val (newMode, reason) =
-            when {
-                isDualShadeSettingEnabled -> ShadeMode.Dual to "the setting is 'separate'"
-
-                isFullWidthShade ->
-                    ShadeMode.Single to
-                        "the setting is 'combined', and the device is a phone " +
-                            "(in any orientation) or large screen in portrait"
-
-                isSplitShadeDisabled ->
-                    ShadeMode.Dual to
-                        "the setting is 'combined', " +
-                            "but split shade disabled and the device has a large screen"
-
-                else ->
-                    ShadeMode.Split to
-                        "the setting is 'combined', split shade is enabled, " +
-                            "and the device has a large screen in landscape orientation"
-            }
-        Log.d(TAG, "Shade mode is $newMode because $reason")
-        return newMode
-    }
-
-    companion object {
-        private const val TAG = "ShadeModeInteractorImpl"
-
-        /* Whether the Dual Shade setting is enabled by default. */
-        private const val DUAL_SHADE_ENABLED_DEFAULT = false
-    }
+        }
 }
 
-class ShadeModeInteractorEmptyImpl @Inject constructor() : ShadeModeInteractor {
+open class ShadeModeInteractorEmptyImpl
+@Inject
+constructor(@Main private val snapshotFlowBuilder: SnapshotFlowBuilder) : ShadeModeInteractor {
+    override val shadeMode: ShadeMode by mutableStateOf(ShadeMode.Single)
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("shadeMode"))
+    override val shadeModeFlow: Flow<ShadeMode> = snapshotFlowBuilder.snapshotFlow { shadeMode }
 
-    override val shadeMode: StateFlow<ShadeMode> = MutableStateFlow(ShadeMode.Single)
+    override val isFullWidthShade: Boolean by mutableStateOf(true)
+    @Deprecated("Prefer the more performant non-Flow version.", ReplaceWith("isFullWidthShade"))
+    override val isFullWidthShadeFlow: Flow<Boolean> =
+        snapshotFlowBuilder.snapshotFlow { isFullWidthShade }
 
-    override val isFullWidthShade: StateFlow<Boolean> = MutableStateFlow(false)
+    override val notificationStackHorizontalAlignment: Alignment.Horizontal by
+        mutableStateOf(Alignment.CenterHorizontally)
 }

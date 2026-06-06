@@ -33,7 +33,7 @@ import javax.inject.Inject
  * privacy dot views are controlled by the PrivacyDotViewController.
  */
 @SysUISingleton
-open class PrivacyDotDecorProviderFactory @Inject constructor(@Main private val res: Resources) :
+open class PrivacyDotDecorProviderFactory @Inject constructor(@param:Main private val res: Resources) :
     DecorProviderFactory {
 
     private val isPrivacyDotEnabled: Boolean

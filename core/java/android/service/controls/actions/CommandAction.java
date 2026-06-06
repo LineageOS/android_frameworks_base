@@ -16,6 +16,7 @@
 
 package android.service.controls.actions;
 
+import android.annotation.Hide;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Bundle;
@@ -51,8 +52,8 @@ public final class CommandAction extends ControlAction {
 
     /**
      * @param b
-     * @hide
      */
+    @Hide
     CommandAction(Bundle b) {
         super(b);
     }

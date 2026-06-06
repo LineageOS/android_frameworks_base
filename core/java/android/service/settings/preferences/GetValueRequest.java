@@ -17,6 +17,7 @@
 package android.service.settings.preferences;
 
 import android.annotation.FlaggedApi;
+import android.annotation.Hide;
 import android.os.Parcel;
 import android.os.Parcelable;
 import android.text.TextUtils;
@@ -76,14 +77,14 @@ public final class GetValueRequest implements Parcelable {
         mPreferenceKey = Objects.requireNonNull(in.readString8());
     }
 
-    /** @hide */
+    @Hide
     @Override
     public void writeToParcel(@NonNull Parcel dest, int flags) {
         dest.writeString8(mScreenKey);
         dest.writeString8(mPreferenceKey);
     }
 
-    /** @hide */
+    @Hide
     @Override
     public int describeContents() {
         return 0;

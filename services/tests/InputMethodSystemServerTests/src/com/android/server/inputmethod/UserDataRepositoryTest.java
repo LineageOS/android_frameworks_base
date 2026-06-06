@@ -18,11 +18,11 @@ package com.android.server.inputmethod;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import android.view.Display;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 
-import com.android.server.pm.UserManagerInternal;
 import com.android.server.wm.WindowManagerInternal;
 
 import org.junit.After;
@@ -42,9 +42,6 @@ public final class UserDataRepositoryTest {
 
     @Mock
     private InputMethodManagerService mMockInputMethodManagerService;
-
-    @Mock
-    private UserManagerInternal mMockUserManagerInternal;
 
     @Mock
     private WindowManagerInternal mMockWindowManagerInternal;
@@ -68,12 +65,6 @@ public final class UserDataRepositoryTest {
                 new ImeVisibilityStateComputer.Injector() {
                     @NonNull
                     @Override
-                    public UserManagerInternal getUserManagerService() {
-                        return mMockUserManagerInternal;
-                    }
-
-                    @NonNull
-                    @Override
                     public WindowManagerInternal getWmService() {
                         return mMockWindowManagerInternal;
                     }
@@ -81,7 +72,17 @@ public final class UserDataRepositoryTest {
                     @NonNull
                     @Override
                     public InputMethodManagerService.ImeDisplayValidator getImeValidator() {
-                        return displayId -> WindowManager.DISPLAY_IME_POLICY_LOCAL;
+                        return new InputMethodManagerService.ImeDisplayValidator() {
+                            @Override
+                            public int getDisplayImePolicy(int displayId) {
+                                return WindowManager.DISPLAY_IME_POLICY_LOCAL;
+                            }
+
+                            @Override
+                            public int getFallbackDisplayId(int displayId) {
+                                return Display.DEFAULT_DISPLAY;
+                            }
+                        };
                     }
 
                     @Override
@@ -100,8 +101,8 @@ public final class UserDataRepositoryTest {
     @Test
     public void testUserDataRepository_removesUserInfoOnUserRemovedEvent() {
         // Create UserDataRepository
-        final var repository = new UserDataRepository(
-                userId -> new InputMethodBindingController(userId, mMockInputMethodManagerService),
+        final var repository = new UserDataRepository(userId ->
+                new InputMethodBindingController(userId, mMockInputMethodManagerService),
                 mVisibilityStateComputerFactory);
 
         // Add one UserData ...

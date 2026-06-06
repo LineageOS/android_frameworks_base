@@ -68,7 +68,6 @@ public final class ImageTransformation extends InternalTransformation implements
         mOptions = builder.mOptions;
     }
 
-    /** @hide */
     @TestApi
     @Override
     public void apply(@NonNull ValueFinder finder, @NonNull RemoteViews parentTemplate,

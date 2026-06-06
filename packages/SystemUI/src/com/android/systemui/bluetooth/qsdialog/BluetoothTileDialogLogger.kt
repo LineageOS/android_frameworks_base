@@ -54,7 +54,7 @@ enum class JobStatus {
 
 class BluetoothTileDialogLogger
 @Inject
-constructor(@BluetoothTileDialogLog private val logBuffer: LogBuffer) {
+constructor(@param:BluetoothTileDialogLog private val logBuffer: LogBuffer) {
 
     fun logBluetoothState(stage: BluetoothStateStage, state: String) =
         logBuffer.log(

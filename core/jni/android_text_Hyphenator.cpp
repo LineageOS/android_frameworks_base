@@ -14,6 +14,9 @@
  * limitations under the License.
  */
 
+#ifdef __ANDROID__
+#include <com_android_text_flags.h>
+#endif
 #include <core_jni_helpers.h>
 #include <cutils/trace.h>
 #include <fcntl.h>
@@ -70,12 +73,13 @@ static std::pair<const uint8_t*, size_t> mmapPatternFile(const std::string& loca
         return std::make_pair(nullptr, 0);
     }
 #else
-    std::unique_ptr<base::MappedFile> patternFile =
-            base::MappedFile::FromFd(fd, 0, st.st_size, PROT_READ);
+    auto patternFile = base::MappedFile::Create(fd, 0, st.st_size, PROT_READ);
     close(fd);
-    if (patternFile == nullptr) {
+    if (!patternFile) {
         return std::make_pair(nullptr, 0);
     }
+    // Yes, this line leaks the allocated MappedFile object, because it needs to load the file
+    // for the lifetime of the process and MappedFile doesn't have a way to "release" the mapping.
     auto* mappedPtr = new base::MappedFile(std::move(*patternFile));
     char* ptr = mappedPtr->data();
 #endif
@@ -90,6 +94,16 @@ static void addHyphenatorWithoutPatternFile(const std::string& locale, int minPr
 }
 
 static void addHyphenator(const std::string& locale, int minPrefix, int minSuffix) {
+#ifdef __ANDROID__
+    if (com::android::text::flags::rust_hyphenator()) {
+        const std::string hyFilePath = buildFileName(locale);
+        minikin::addHyphenator(locale,
+                               minikin::Hyphenator::loadBinaryFromPath(hyFilePath, minPrefix,
+                                                                       minSuffix, locale));
+        return;
+    }
+#endif
+
     std::pair<const uint8_t*, size_t> r = mmapPatternFile(locale);
     if (r.first == nullptr) {
         ALOGE("Unable to find pattern file or unable to map it for %s", locale.c_str());

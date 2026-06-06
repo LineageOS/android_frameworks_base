@@ -42,7 +42,7 @@
     <item msgid="6221288736127914861">"Activat"</item>
   </string-array>
   <string-array name="tile_states_cell">
-    <item msgid="1235899788959500719">"Indisponibilă"</item>
+    <item msgid="1235899788959500719">"Indisponibile"</item>
     <item msgid="2074416252859094119">"Dezactivată"</item>
     <item msgid="287997784730044767">"Activată"</item>
   </string-array>
@@ -181,11 +181,6 @@
     <item msgid="146088982397753810">"Dezactivat"</item>
     <item msgid="460891964396502657">"Activat"</item>
   </string-array>
-  <string-array name="tile_states_dream">
-    <item msgid="6184819793571079513">"Indisponibil"</item>
-    <item msgid="8014986104355098744">"Dezactivat"</item>
-    <item msgid="5966994759929723339">"Activat"</item>
-  </string-array>
   <string-array name="tile_states_font_scaling">
     <item msgid="3173069902082305985">"Indisponibil"</item>
     <item msgid="2478289035899842865">"Dezactivat"</item>
@@ -205,5 +200,15 @@
     <item msgid="6253480000354287321">"Indisponibil"</item>
     <item msgid="6641673879029894995">"Dezactivat"</item>
     <item msgid="5806682401126108403">"Activat"</item>
+  </string-array>
+  <string-array name="tile_states_battery_charging">
+    <item msgid="7997022271404074195">"Indisponibilă"</item>
+    <item msgid="9200787142547749446">"Dezactivată"</item>
+    <item msgid="1965665798398064399">"Activată"</item>
+  </string-array>
+  <string-array name="tile_states_ime">
+    <item msgid="6561817736237563385">"Indisponibil"</item>
+    <item msgid="1066087104657394367">"Dezactivat"</item>
+    <item msgid="176718350035680369">"Activat"</item>
   </string-array>
 </resources>

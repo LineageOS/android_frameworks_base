@@ -13,22 +13,25 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-# Run all the ravenwood tests + hoststubgen unit tests.
 #
-# Major options:
+# Run all or selected the ravenwood tests + hoststubgen unit tests.
 #
-#   -s: "Smoke" test -- skip slow tests (SysUI, ICU) and large tests.
+# Use -h to see the help.
 #
-#   -x PCRE: Specify exclusion filter in PCRE
-#            Example: -x '^(Cts|hoststub)' # Exclude CTS and hoststubgen tests.
-#
-#   -f PCRE: Specify inclusion filter in PCRE
 
 set -e
 shopt -s nullglob # if a glob matches no file, expands to an empty string.
 
 # Move to the script's directory
 cd "${0%/*}"
+my_command="${0##*/}"
+
+# Show a command and then execute it.
+run() {
+    echo "Running: ${@}"
+    "${@}"
+}
+
 
 # Find the enablement files. This may be an empty list if there's no match.
 default_enablement_policy=(../texts/enablement-policy-*.txt)
@@ -37,6 +40,38 @@ default_enablement_policy=(../texts/enablement-policy-*.txt)
 # let's disable it by default.
 : ${ROLLING_TF_SUBPROCESS_OUTPUT:=0}
 export ROLLING_TF_SUBPROCESS_OUTPUT
+
+
+show_help() {
+    cat <<EOF
+
+$my_command: Run all or specified ravenwood tests
+
+  Usage:
+     $my_command [OPTIONS]
+        Run all ravenwood tests and relevant host side tests.
+
+     $my_command [OPTIONS] TEST-MODULE-NAME...
+        Run specified test module
+
+  Note:
+     Tests with @FlakyTest are always ignored.
+
+  Options:
+EOF
+    sed -n -e '/OPTIONS-START/,/OPTIONS-END/s/^ *\([a-zA-Z]\)) #/   -\1/p' "$my_command"
+    echo
+    return
+}
+
+if [[ "$1" == "--help" ]] ; then
+    show_help
+    exit 0
+fi
+
+disable_tf_rolling_log() {
+    run export ROLLING_TF_SUBPROCESS_OUTPUT=0
+}
 
 smoke=0
 include_re=""
@@ -48,59 +83,129 @@ exclude_large_tests=0
 atest_opts=""
 list_options=""
 with_tools_tests=1
+no_experimental_api=0
+target_args=()
 
-while getopts "sx:f:dtbLa:rD" opt; do
+while getopts "sx:f:dltbLa:rDRhXcTtwPF:Im:ES" opt; do
 case "$opt" in
-    s)
-        # Remove slow tests.
+# OPTIONS-START
+    s) # Remove slow tests
         smoke=1
         exclude_large_tests=1
         ;;
-    x)
-        # Take a PCRE from the arg, and use it as an exclusion filter.
+    x) # Take a PCRE from the arg, and use it as an exclusion filter. Example: -x '^(Cts|hoststub)' # Exclude CTS and hoststubgen tests.
         exclude_re="$OPTARG"
         ;;
-    f)
-        # Take a PCRE from the arg, and use it as an inclusion filter.
+    f) # Take a PCRE from the arg, and use it as an inclusion filter.
         include_re="$OPTARG"
         ;;
-    d)
-        # Dry run
+    d) # Dry run
         dry_run="echo"
         ;;
-    t)
-        # Redirect log to terminal
-        export RAVENWOOD_LOG_OUT=-
+    l) # Redirect log to terminal (live logcat)
+        run export RAVENWOOD_LOG_OUT=-
+        disable_tf_rolling_log
         ;;
-    a)
-        # atest options (e.g. "-t")
-        atest_opts="$OPTARG"
+    T) # Disable live logcat
+        run unset RAVENWOOD_LOG_OUT
         ;;
-    L)
-        # exclude large tests
+    a) # Set atest options (e.g. "-t")
+        atest_opts="$atest_opts $OPTARG"
+        ;;
+    t) # Run only, no building (i.e. "atest -t"). Non-ravenwood host tests may not work with this.
+        atest_opts="$atest_opts -t"
+        ;;
+    w) # Enable the debugger (i.e. "atest -w")
+        atest_opts="$atest_opts -w"
+        ;;
+    L) # Exclude large tests (@LargeTest and :large tests in the policy files)
         exclude_large_tests=1
         ;;
-    r)
-        # only run tests under frameworks/base/ravenwood/
+    r) # Only run tests under frameworks/base/ravenwood/
         list_options="$list_options -r"
         ;;
-    D)
-        # Run device tests under f/b/r
+    D) # Only run device tests under frameworks/base/ravenwood/
         list_options="$list_options -D"
         with_tools_tests=0
+        ;;
+    R) # Run disabled tests too
+        run export RAVENWOOD_RUN_DISABLED_TESTS=1
+
+        # When we're running all tests, we usually want to see skipped tests
+        # in the result too, so clear this.
+        run export RAVENWOOD_HIDE_DISABLED_TESTS=0
+        ;;
+    S) # Run disabled tests too, but report failed disabled tests as "skip".
+        run export RAVENWOOD_RUN_DISABLED_TESTS=1
+        run export RAVENWOOD_REPORT_DISABLED_TESTS_AS_SKIP=1
+        run export RAVENWOOD_HIDE_DISABLED_TESTS=0
+        ;;
+    X) # Run only disabled tests
+        run export RAVENWOOD_RUN_DISABLED_TESTS=2
+        ;;
+    c) # Clean output -- don't show disabled tests in atest output
+        run export RAVENWOOD_HIDE_DISABLED_TESTS=1
+        ;;
+    P) # Dump tests only
+        run export RAVENWOOD_DUMP_TESTS_ONLY=1
+        ;;
+    F) # Set enable filter regex
+        run export RAVENWOOD_FILTER_REGEX="$OPTARG"
+        ;;
+    I) # Inpatient mode -- shorten "slow test" timeout (-II to shorten more)
+        if [[ "$RAVENWOOD_SLOW_TIMEOUT_SECONDS" == "" ]] ; then
+            # $RAVENWOOD_SLOW_TIMEOUT_SECONDS isn't set
+            run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=4
+            run export RAVENWOOD_DIE_TIMEOUT_SECONDS=8
+        else
+            # $RAVENWOOD_SLOW_TIMEOUT_SECONDS is set, so assume it's -II.
+            run export RAVENWOOD_SLOW_TIMEOUT_SECONDS=2
+            run export RAVENWOOD_DIE_TIMEOUT_SECONDS=3
+        fi
+        ;;
+    m) # Specify target test mode
+        # It's the same thing as just putting target modules at the end
+        # (without -m), but it'll allow adding flags after test module
+        # names, which is sometimes handy.
+        target_args+=($OPTARG)
+        ;;
+    E) # Do not enable experimental API
+        no_experimental_api=1
+        ;;
+    h) # Show help
+        show_help
+        exit 0
         ;;
     '?')
         exit 1
         ;;
+# OPTIONS-END
 esac
 done
 shift $(($OPTIND - 1))
 
+# Test start time. In the golden file test, we inject it via $RRT_START_TIME.
+start_time=${RRT_START_TIME:-$(date '+%Y%m%d-%H%M%S')}
+
+# The $target array contains all the tests we're actually going to execute.
 # If the rest of the arguments are available, just run these tests.
-targets=("$@")
+targets=("$@" "${target_args[@]}")
+
+# Collect all executable tests, which we'll set to $targets later if it's empty.
+all_tests=()
+
+# Host tests under f/b/r.
+host_tests=(
+    hoststubgentest
+    tiny-framework-dump-test
+    hoststubgen-invoke-test
+    ravenwood-stats-checker
+    ravenhelpertest
+    ravenwood-scripts-sh-golden-test
+)
 
 if (( $with_tools_tests )) ; then
-    all_tests=(hoststubgentest tiny-framework-dump-test hoststubgen-invoke-test ravenwood-stats-checker ravenhelpertest ravenwood-scripts-sh-golden-test)
+    all_tests+=("${host_tests[@]}")
 fi
 
 # Allow replacing 'list-ravenwood-tests.sh' with  $LIST_TEST_COMMAND.
@@ -111,7 +216,15 @@ all_tests+=( "${all_raven_tests[@]}" )
 # ROLLING_TF_SUBPROCESS_OUTPUT is often quite behind for large tests.
 # let's disable it by default.
 : ${ROLLING_TF_SUBPROCESS_OUTPUT:=0}
-export ROLLING_TF_SUBPROCESS_OUTPUT
+run export ROLLING_TF_SUBPROCESS_OUTPUT
+
+# The tests that'd break if executed with RAVENWOOD_HIDE_DISABLED_TESTS=1
+run export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodCoreTest=0
+run export RAVENWOOD_HIDE_DISABLED_TESTS_RavenwoodBivalentTest=0
+
+# Set bugreport dir
+run export RAVENWOOD_BUGREPORT_DIR=/tmp/ravenwood-bugreports/$start_time
+mkdir -p $RAVENWOOD_BUGREPORT_DIR
 
 # Cat all the files in the argument with all the "#" comments removed.
 remove_comments() {
@@ -169,6 +282,17 @@ if (( "${#targets[@]}" == 0 )) ; then
     ) )
 fi
 
+# Get all targets that are also in $all_raven_tests.
+raven_targets=()
+for t in "${targets[@]}"; do
+    for rt in "${all_raven_tests[@]}"; do
+        if [[ "$t" == "$rt" ]]; then
+            raven_targets+=("$t")
+            break
+        fi
+    done
+done
+
 # Show the target tests
 
 echo "Target tests:"
@@ -188,34 +312,34 @@ fi
 # Build the "enablement" policy by merging all the policy files.
 # But if RAVENWOOD_TEST_ENABLEMENT_POLICY is already set, just use it.
 if [[ "$RAVENWOOD_TEST_ENABLEMENT_POLICY" == "" ]] && (( "${#default_enablement_policy[@]}" > 0 )) ; then
-    # This path must be a full path.
-    combined_enablement_policy=/tmp/ravenwood-enablement-@@@$$@@@.txt
-
-    # Join all the enablement policy files, but we add a newline
-    # after each file. (so that it wouldn't break if any of the files
-    # don't end with a newline.)
-    for file in "${default_enablement_policy[@]}"; do
-        cat "$file"
-        echo
-    done >$combined_enablement_policy
-
-    export RAVENWOOD_TEST_ENABLEMENT_POLICY=$combined_enablement_policy
+    export RAVENWOOD_TEST_ENABLEMENT_POLICY="$(readlink -m ${default_enablement_policy[*]} | tr '\n' ' ')"
 fi
 
 echo "RAVENWOOD_TEST_ENABLEMENT_POLICY=$RAVENWOOD_TEST_ENABLEMENT_POLICY"
 
 # Set experimental API flag
-for test in $(remove_comments ../texts/experimental-api-allowed-tests.txt); do
-    echo "Test \"$test\" can use experimental APIs".
-    export RAVENWOOD_ENABLE_EXP_API_${test}=1
-done
+if (( $no_experimental_api )) ; then
+    echo "Not enabling experimental APIs".
+else
+    for test in $(remove_comments ../texts/experimental-api-allowed-tests.txt); do
+        echo "Test \"$test\" can use experimental APIs".
+        export RAVENWOOD_ENABLE_EXP_API_${test}=1
+    done
+fi
+
+if (( $exclude_large_tests )) ; then
+    run export RAVENWOOD_SKIP_LARGE_TESTS=1
+fi
+
+
+echo "RAVENWOOD_RUN_DISABLED_TESTS=$RAVENWOOD_RUN_DISABLED_TESTS"
+echo "RAVENWOOD_FILTER_REGEX=$RAVENWOOD_FILTER_REGEX"
+echo "RAVENWOOD_HIDE_DISABLED_TESTS=$RAVENWOOD_HIDE_DISABLED_TESTS"
+echo "RAVENWOOD_SKIP_LARGE_TESTS=$RAVENWOOD_SKIP_LARGE_TESTS"
+echo "RAVENWOOD_DUMP_TESTS_ONLY=$RAVENWOOD_DUMP_TESTS_ONLY"
+echo "RAVENWOOD_BUGREPORT_DIR=$RAVENWOOD_BUGREPORT_DIR"
 
 # =========================================================
-
-run() {
-    echo "Running: ${@}"
-    "${@}"
-}
 
 extra_args=()
 
@@ -224,6 +348,7 @@ extra_args=()
 exclude_annos=()
 # Always ignore flaky tests
 exclude_annos+=(
+    "android.platform.test.annotations.FlakyTest"
     "androidx.test.filters.FlakyTest"
 )
 # Maybe ignore large tests
@@ -238,9 +363,9 @@ fi
 extra_args+=("--")
 
 # Need to add the following two options for each module.
-# But we can't add it to non-ravenwood tests, so use $all_raven_tests
+# But we can't add it to non-ravenwood tests, so use $raven_targets
 # instead of $targets.
-for module in "${all_raven_tests[@]}" ; do
+for module in "${raven_targets[@]}" ; do
     for anno in "${exclude_annos[@]}" ; do
         extra_args+=(
             "--module-arg $module:exclude-annotation:$anno"
@@ -248,4 +373,15 @@ for module in "${all_raven_tests[@]}" ; do
     done
 done
 
+set +e # Do not exit even if the atest command fails
 run $dry_run ${ATEST:-atest} --class-level-report $atest_opts "${targets[@]}" "${extra_args[@]}"
+rc=$?
+
+if [[ "$(ls -A $RAVENWOOD_BUGREPORT_DIR >&1 )" != "" ]] ; then
+    # If $RAVENWOOD_BUGREPORT_DIR contains any files, these are bugreports.
+    # Show all of them in full paths.
+    echo "Generated bugreports:"
+    find $RAVENWOOD_BUGREPORT_DIR -type f | sort
+fi
+
+exit $rc

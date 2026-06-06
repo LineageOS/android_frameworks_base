@@ -26,9 +26,6 @@ import android.util.Base64;
 import java.util.Arrays;
 import java.util.Objects;
 
-/**
- * @hide
- */
 @SystemApi
 public final class WebViewProviderInfo implements Parcelable {
 

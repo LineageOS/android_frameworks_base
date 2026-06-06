@@ -16,6 +16,7 @@
 
 package android.media.tv.tuner;
 
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.hardware.tv.tuner.DemuxAlpFilterType;
 import android.hardware.tv.tuner.DemuxIpFilterType;
@@ -26,9 +27,8 @@ import android.media.tv.tuner.filter.Filter;
 
 /**
  * Utility class for tuner framework.
- *
- * @hide
  */
+@Hide
 public final class TunerUtils {
 
     /**

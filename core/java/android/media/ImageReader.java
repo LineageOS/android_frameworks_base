@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.annotation.IntRange;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
@@ -301,9 +302,7 @@ public class ImageReader implements AutoCloseable {
         return new ImageReader(width, height, format, maxImages, usage, /*parent*/ null);
     }
 
-     /**
-      * @hide
-      */
+     @Hide
      public static @NonNull ImageReader newInstance(
             @IntRange(from = 1) int width,
             @IntRange(from = 1) int height,
@@ -539,7 +538,7 @@ public class ImageReader implements AutoCloseable {
      *
      * @return latest frame of image data, or {@code null} if no image data is available.
      * @throws IllegalStateException if too many images are currently acquired
-     * @throws UnsupporteOperationException Until API level 36 if the format of acquired
+     * @throws UnsupportedOperationException Until API level 36 if the format of acquired
      * image is different than format of the ImageReader.
      * (If format is {@link ImageFormat#PRIVATE PRIVATE} or API level is 37 or later,
      * the exception is not thrown and an image is acquired.)
@@ -574,9 +573,8 @@ public class ImageReader implements AutoCloseable {
      * Don't throw IllegalStateException if there are too many images acquired.
      *
      * @return Image if acquiring succeeded, or null otherwise.
-     *
-     * @hide
      */
+    @Hide
     public Image acquireNextImageNoThrowISE() {
         SurfaceImage si = new SurfaceImage(mFormat);
         return acquireNextSurfaceImage(si) == ACQUIRE_SUCCESS ? si : null;
@@ -649,7 +647,7 @@ public class ImageReader implements AutoCloseable {
      *
      * @return a new frame of image data, or {@code null} if no image data is available.
      * @throws IllegalStateException if {@code maxImages} images are currently acquired
-     * @throws UnsupporteOperationException Until API level 36 if the format of acquired
+     * @throws UnsupportedOperationException Until API level 36 if the format of acquired
      * image is different than format of the ImageReader.
      * (If format is {@link ImageFormat#PRIVATE PRIVATE} or API level is 37 or later,
      * the exception is not thrown and an image is acquired.)
@@ -746,9 +744,8 @@ public class ImageReader implements AutoCloseable {
      *            The executor which will be used to invoke the listener.
      * @throws IllegalArgumentException
      *            If no handler specified and the calling thread has no looper.
-     *
-     * @hide
      */
+    @Hide
     public void setOnImageAvailableListenerWithExecutor(@NonNull OnImageAvailableListener listener,
             @NonNull Executor executor) {
         if (executor == null) {
@@ -798,7 +795,7 @@ public class ImageReader implements AutoCloseable {
         setOnImageAvailableListener(null, null);
         if (mSurface != null) mSurface.release();
 
-        /**
+        /*
          * Close all outstanding acquired images before closing the ImageReader. It is a good
          * practice to close all the images as soon as it is not used to reduce system instantaneous
          * memory pressure. CopyOnWrite list will use a copy of current list content. For the images
@@ -891,8 +888,8 @@ public class ImageReader implements AutoCloseable {
      *              For applications targeting SDK >
      *              {@link android.os.Build.VERSION_CODES#TIRAMISU},
      *              this method only throws {@code IllegalStateException}.
-     * @hide
      */
+    @Hide
     public void detachImage(@Nullable Image image) {
         if (image == null) {
            throw new IllegalArgumentException("input image must not be null");
@@ -1367,7 +1364,7 @@ public class ImageReader implements AutoCloseable {
                 mRowStride = rowStride;
                 mPixelStride = pixelStride;
                 mBuffer = buffer;
-                /**
+                /*
                  * Set the byteBuffer order according to host endianness (native
                  * order), otherwise, the byteBuffer order defaults to
                  * ByteOrder.BIG_ENDIAN.
@@ -1466,15 +1463,13 @@ public class ImageReader implements AutoCloseable {
      */
     private synchronized native int nativeImageSetup(Image i);
 
-    /**
-     * @hide
-     */
+    @Hide
     public static class ImagePlane extends android.media.Image.Plane {
         private ImagePlane(int rowStride, int pixelStride, ByteBuffer buffer) {
             mRowStride = rowStride;
             mPixelStride = pixelStride;
             mBuffer = buffer;
-            /**
+            /*
              * Set the byteBuffer order according to host endianness (native
              * order), otherwise, the byteBuffer order defaults to
              * ByteOrder.BIG_ENDIAN.
@@ -1503,9 +1498,7 @@ public class ImageReader implements AutoCloseable {
         private ByteBuffer mBuffer;
     }
 
-    /**
-     * @hide
-     */
+    @Hide
     public static ImagePlane[] initializeImagePlanes(int numPlanes,
             GraphicBuffer buffer, int fenceFd, int format, long timestamp, int transform,
             int scalingMode, Rect crop) {
@@ -1518,9 +1511,7 @@ public class ImageReader implements AutoCloseable {
             GraphicBuffer buffer, int fenceFd, int format, int cropLeft, int cropTop,
             int cropRight, int cropBottom);
 
-    /**
-     * @hide
-     */
+    @Hide
     public static void unlockGraphicBuffer(GraphicBuffer buffer) {
         nativeUnlockGraphicBuffer(buffer);
     }

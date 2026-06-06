@@ -17,6 +17,7 @@
 package android.service.voice;
 
 import android.annotation.DurationMillisLong;
+import android.annotation.Hide;
 import android.annotation.Nullable;
 import android.annotation.SystemApi;
 import android.os.Bundle;
@@ -29,8 +30,6 @@ import java.util.function.IntConsumer;
 
 /**
  * Provides common initialzation methods for sandboxed detection services.
- *
- * @hide
  */
 @SystemApi
 public interface SandboxedDetectionInitializer {
@@ -46,14 +45,13 @@ public interface SandboxedDetectionInitializer {
      */
     int INITIALIZATION_STATUS_UNKNOWN = 100;
 
-    /** @hide */
+    @Hide
     String KEY_INITIALIZATION_STATUS = "initialization_status";
 
     /**
      * The maximum number of initialization status for some application specific failed reasons.
-     *
-     * @hide
      */
+    @Hide
     int MAXIMUM_NUMBER_OF_INITIALIZATION_STATUS_CUSTOM_ERROR = 2;
 
     /**
@@ -69,9 +67,8 @@ public interface SandboxedDetectionInitializer {
     /**
      * Creates a {@link IntConsumer} that sends the initialization status to the
      * {@link VoiceInteractionService} via {@link IRemoteCallback}.
-     *
-     * @hide
      */
+    @Hide
     static IntConsumer createInitializationStatusConsumer(IRemoteCallback callback) {
         IntConsumer intConsumer = null;
         if (callback != null) {

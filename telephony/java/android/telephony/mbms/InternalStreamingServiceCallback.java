@@ -16,12 +16,13 @@
 
 package android.telephony.mbms;
 
+import android.annotation.Hide;
 import android.os.Binder;
 import android.os.RemoteException;
 
 import java.util.concurrent.Executor;
 
-/** @hide */
+@Hide
 public class InternalStreamingServiceCallback extends IStreamingServiceCallback.Stub {
     private final StreamingServiceCallback mAppCallback;
     private final Executor mExecutor;

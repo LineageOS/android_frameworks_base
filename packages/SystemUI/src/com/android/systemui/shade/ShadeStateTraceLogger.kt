@@ -16,6 +16,8 @@
 
 package com.android.systemui.shade
 
+import android.content.Context
+import androidx.compose.runtime.snapshotFlow
 import com.android.app.tracing.TraceStateLogger
 import com.android.app.tracing.TrackGroupUtils.trackGroup
 import com.android.app.tracing.coroutines.TrackTracer.Companion.instantForGroup
@@ -26,13 +28,15 @@ import com.android.systemui.dagger.SysUISingleton
 import com.android.systemui.dagger.qualifiers.Application
 import com.android.systemui.log.LogBuffer
 import com.android.systemui.log.core.LogLevel
+import com.android.systemui.shade.LargeScreenHeaderHelper.Companion.getLargeScreenHeaderHeight
 import com.android.systemui.shade.data.repository.ShadeDisplaysRepository
 import com.android.systemui.shade.domain.interactor.ShadeInteractor
 import com.android.systemui.shade.domain.interactor.ShadeModeInteractor
-import com.android.systemui.shade.shared.flag.ShadeWindowGoesAround
 import dagger.Lazy
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @SysUISingleton
@@ -42,30 +46,30 @@ constructor(
     private val shadeInteractor: ShadeInteractor,
     private val shadeModeInteractor: ShadeModeInteractor,
     private val shadeDisplaysRepository: Lazy<ShadeDisplaysRepository>,
-    @ShadeDisplayAware private val configurationRepository: ConfigurationRepository,
-    @Application private val scope: CoroutineScope,
-    @ShadeDisplayLog private val logBuffer: LogBuffer,
+    @param:ShadeDisplayAware private val configurationRepository: ConfigurationRepository,
+    @param:Application private val scope: CoroutineScope,
+    @param:ShadeDisplayLog private val logBuffer: LogBuffer,
+    @param:ShadeDisplayAware private val context: Context,
 ) : CoreStartable {
     override fun start() {
-        scope.launchTraced("ShadeStateTraceLogger") {
+        scope.launchTraced(TAG) {
             launch {
                 val stateLogger = createTraceStateLogger("isFullWidthShade")
-                shadeModeInteractor.isFullWidthShade.collect { stateLogger.log(it.toString()) }
+                snapshotFlow { shadeModeInteractor.isFullWidthShade }
+                    .collect { stateLogger.log(it.toString()) }
             }
             launch {
                 val stateLogger = createTraceStateLogger("shadeMode")
-                shadeModeInteractor.shadeMode.collect { stateLogger.log(it.toString()) }
+                shadeModeInteractor.shadeModeFlow.collect { stateLogger.log(it.toString()) }
             }
             launch {
-                shadeInteractor.shadeExpansion.collect {
+                shadeInteractor.shadeExpansionFlow.collect {
                     instantForGroup(TRACK_GROUP_NAME, "shadeExpansion", it)
                 }
             }
-            if (ShadeWindowGoesAround.isEnabled) {
-                launch {
-                    shadeDisplaysRepository.get().displayId.collect {
-                        instantForGroup(TRACK_GROUP_NAME, "displayId", it)
-                    }
+            launch {
+                shadeDisplaysRepository.get().displayId.collect {
+                    instantForGroup(TRACK_GROUP_NAME, "displayId", it)
                 }
             }
             launch {
@@ -76,7 +80,7 @@ constructor(
                         it.smallestScreenWidthDp,
                     )
                     logBuffer.log(
-                        "ShadeStateTraceLogger",
+                        TAG,
                         LogLevel.DEBUG,
                         {
                             int1 = it.smallestScreenWidthDp
@@ -89,6 +93,28 @@ constructor(
                     )
                 }
             }
+
+            launch {
+                configurationRepository.onAnyConfigurationChange
+                    .map { getLargeScreenHeaderHeight(context) to context.displayId }
+                    .distinctUntilChanged()
+                    .collect { (largeScreenHeaderHeight, displayId) ->
+                        instantForGroup(
+                            TRACK_GROUP_NAME,
+                            "shadeHeaderHeight",
+                            largeScreenHeaderHeight,
+                        )
+                        logBuffer.log(
+                            TAG,
+                            LogLevel.DEBUG,
+                            {
+                                int1 = largeScreenHeaderHeight
+                                int1 = displayId
+                            },
+                            { "New shadeHeaderHeight: $int1, displayId: $int2" },
+                        )
+                    }
+            }
         }
     }
 
@@ -98,5 +124,6 @@ constructor(
 
     private companion object {
         const val TRACK_GROUP_NAME = "shade"
+        const val TAG = "ShadeStateTraceLogger"
     }
 }

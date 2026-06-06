@@ -21,6 +21,8 @@ import android.os.SystemClock
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import android.util.Log
+import com.android.systemui.notifications.content.shared.model.PromotedNotificationContentModels
+import com.android.systemui.notifications.intelligence.rules.shared.NmContextualDisplayLaunch
 import com.android.systemui.statusbar.notification.NotificationActivityStarter
 import com.android.systemui.statusbar.notification.collection.coordinator.BundleCoordinator.Companion.debugBundleAppName
 import com.android.systemui.statusbar.notification.collection.coordinator.VisualStabilityCoordinator
@@ -88,7 +90,7 @@ class NotificationEntryAdapter(
     }
 
     override fun getSummarization(): String? {
-        return entry.ranking?.summarization
+        return entry.summarization
     }
 
     override fun prepareForInflation() {
@@ -127,6 +129,7 @@ class NotificationEntryAdapter(
         return entry.ranking
     }
 
+    @Deprecated("Use SelfTrackingLifetimeExtender in coordinators instead")
     override fun endLifetimeExtension(
         callback: NotifLifetimeExtender.OnEndLifetimeExtensionCallback?,
         extender: NotifLifetimeExtender,
@@ -135,7 +138,7 @@ class NotificationEntryAdapter(
     }
 
     override fun onImportanceChanged() {
-        visualStabilityCoordinator.temporarilyAllowSectionChanges(entry, SystemClock.uptimeMillis())
+        visualStabilityCoordinator.temporarilyAllowFreeMovement(entry, SystemClock.uptimeMillis())
     }
 
     override fun markForUserTriggeredMovement(marked: Boolean) {
@@ -151,11 +154,15 @@ class NotificationEntryAdapter(
     }
 
     override fun setInlineControlsShown(currentlyVisible: Boolean) {
-        headsUpManager.setGutsShown(entry, currentlyVisible)
+        headsUpManager.setGutsShown(entry.key, currentlyVisible)
     }
 
     override fun isBlockable(): Boolean {
         return entry.isBlockable
+    }
+
+    override fun isEligibleForAnimatedBackground(): Boolean {
+        return entry.isEligibleForAnimatedBackground
     }
 
     override fun canDragAndDrop(): Boolean {
@@ -177,8 +184,16 @@ class NotificationEntryAdapter(
         return entry.notificationStyle
     }
 
+    override fun getPromotedContentModel(): PromotedNotificationContentModels? {
+        return entry.promotedNotificationContentModels
+    }
+
     override fun getSectionBucket(): Int {
         return entry.bucket
+    }
+
+    override fun getLoggingBucket(): Int {
+        return entry.bucketForLogging
     }
 
     override fun isAmbient(): Boolean {
@@ -242,7 +257,7 @@ class NotificationEntryAdapter(
     }
 
     override fun onEntryAnimatingAwayEnded() {
-        headsUpManager.onEntryAnimatingAwayEnded(entry)
+        headsUpManager.onAlertAnimatingAwayEnded(entry)
     }
 
     override fun registerFutureDismissal(): Runnable {
@@ -299,6 +314,13 @@ class NotificationEntryAdapter(
     override fun getBundleType(): Int {
         Log.wtf(TAG, "getBundleType() called on non-bundle entry")
         return -1
+    }
+
+    override fun hasMatchingRule(): Boolean {
+        if (!NmContextualDisplayLaunch.isEnabled) {
+            return false
+        }
+        return entry.ranking.highestPriorityMatchingRule > 0
     }
 }
 

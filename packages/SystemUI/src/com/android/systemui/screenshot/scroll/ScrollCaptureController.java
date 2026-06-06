@@ -104,9 +104,7 @@ public class ScrollCaptureController {
 
         /** Releases image resources from the screenshot. */
         public void release() {
-            if (LogConfig.DEBUG_SCROLL) {
-                Log.d(TAG, "LongScreenshot :: release()");
-            }
+            Log.d(TAG, "LongScreenshot :: release()");
             mImageTileSet.clear();
             mSession.release();
         }
@@ -213,12 +211,10 @@ public class ScrollCaptureController {
     private void onStartComplete() {
         try {
             mSession = mSessionFuture.get();
-            if (LogConfig.DEBUG_SCROLL) {
-                Log.d(TAG, "got session " + mSession);
-            }
+            Log.d(TAG, "got session " + mSession);
             mEventLogger.log(ScreenshotEvent.SCREENSHOT_LONG_SCREENSHOT_STARTED, 0, mWindowOwner);
             requestNextTile(0);
-        } catch (InterruptedException | ExecutionException e) {
+        } catch (InterruptedException | ExecutionException | CancellationException e) {
             // Failure to start, propagate to caller
             Log.e(TAG, "session start failed!");
             if (mCaptureCompleter != null) {
@@ -229,9 +225,7 @@ public class ScrollCaptureController {
     }
 
     private void requestNextTile(int topPx) {
-        if (LogConfig.DEBUG_SCROLL) {
-            Log.d(TAG, "requestNextTile: " + topPx);
-        }
+        Log.d(TAG, "requestNextTile(" + topPx + ")");
         if (mCancelled) {
             Log.d(TAG, "requestNextTile: CANCELLED");
             return;
@@ -252,18 +246,14 @@ public class ScrollCaptureController {
     }
 
     private void onCaptureResult(CaptureResult result) {
-        if (LogConfig.DEBUG_SCROLL) {
-            Log.d(TAG, "onCaptureResult: " + result + " scrolling " + (mScrollingUp ? "UP" : "DOWN")
-                    + " finish on boundary: " + mFinishOnBoundary);
-        }
+        Log.d(TAG, "onCaptureResult: " + result + " scrolling " + (mScrollingUp ? "UP" : "DOWN")
+                + " finish on boundary: " + mFinishOnBoundary);
         boolean emptyResult = result.captured.height() == 0;
 
         if (emptyResult) {
             // Potentially reached a vertical boundary. Extend in the other direction.
             if (mFinishOnBoundary) {
-                if (LogConfig.DEBUG_SCROLL) {
-                    Log.d(TAG, "Empty: finished!");
-                }
+                Log.d(TAG, "Empty: finished!");
                 finishCapture();
                 return;
             } else {
@@ -272,17 +262,13 @@ public class ScrollCaptureController {
                 mImageTileSet.clear();
                 mFinishOnBoundary = true;
                 mScrollingUp = !mScrollingUp;
-                if (LogConfig.DEBUG_SCROLL) {
-                    Log.d(TAG, "Empty: cleared, switch direction to finish");
-                }
+                Log.d(TAG, "Empty: cleared, switch direction to finish");
             }
         } else {
             // Got a non-empty result, but may already have enough bitmap data now
             int expectedTiles = mImageTileSet.size() + 1;
             if (expectedTiles >= mSession.getMaxTiles()) {
-                if (LogConfig.DEBUG_SCROLL) {
-                    Log.d(TAG, "Hit max tiles: finished");
-                }
+                Log.d(TAG, "Hit max tiles: finished");
                 // If we ever hit the max tiles, we've got enough bitmap data to finish
                 // (even if we weren't sure we'd finish on this pass).
                 finishCapture();
@@ -293,9 +279,7 @@ public class ScrollCaptureController {
                     // by IDEAL_PORTION_ABOVE.
                     if (mImageTileSet.getHeight() + result.captured.height()
                             >= mSession.getTargetHeight() * IDEAL_PORTION_ABOVE) {
-                        if (LogConfig.DEBUG_SCROLL) {
-                            Log.d(TAG, "Hit ideal portion above: clear and switch direction");
-                        }
+                        Log.d(TAG, "Hit ideal portion above: clear and switch direction");
                         // We got enough above the start point, now see how far down it can go.
                         mImageTileSet.clear();
                         mScrollingUp = false;
@@ -307,25 +291,18 @@ public class ScrollCaptureController {
         if (!emptyResult) {
             mImageTileSet.addTile(new ImageTile(result.image, result.captured));
         }
-        if (LogConfig.DEBUG_SCROLL) {
-            Log.d(TAG, "bounds: " + mImageTileSet.getLeft() + "," + mImageTileSet.getTop()
-                    + " - " + mImageTileSet.getRight() + "," + mImageTileSet.getBottom()
-                    + " (" + mImageTileSet.getWidth() + "x" + mImageTileSet.getHeight() + ")");
-        }
+        Log.d(TAG, "tiles received from " + mImageTileSet.getTop() + " to "
+                + mImageTileSet.getBottom() + " (" + mImageTileSet.getHeight() + "px)");
 
         Rect gapBounds = mImageTileSet.getGaps();
         if (!gapBounds.isEmpty()) {
-            if (LogConfig.DEBUG_SCROLL) {
-                Log.d(TAG, "Found gaps in tileset: " + gapBounds + ", requesting " + gapBounds.top);
-            }
+            Log.d(TAG, "Found gaps in tileset: " + gapBounds + ", requesting " + gapBounds.top);
             requestNextTile(gapBounds.top);
             return;
         }
 
         if (mImageTileSet.getHeight() >= mSession.getTargetHeight()) {
-            if (LogConfig.DEBUG_SCROLL) {
-                Log.d(TAG, "Target height reached.");
-            }
+            Log.d(TAG, "Target height reached.");
             finishCapture();
             return;
         }
@@ -346,9 +323,7 @@ public class ScrollCaptureController {
     }
 
     private void finishCapture() {
-        if (LogConfig.DEBUG_SCROLL) {
-            Log.d(TAG, "finishCapture()");
-        }
+        Log.d(TAG, "finishCapture()");
         if (mImageTileSet.getHeight() > 0) {
             mEventLogger.log(ScreenshotEvent.SCREENSHOT_LONG_SCREENSHOT_COMPLETED, 0, mWindowOwner);
         } else {
@@ -356,9 +331,6 @@ public class ScrollCaptureController {
         }
         mEndFuture = mSession.end();
         mEndFuture.addListener(() -> {
-            if (LogConfig.DEBUG_SCROLL) {
-                Log.d(TAG, "endCapture completed");
-            }
             // Provide result to caller and complete the top-level future
             // Caller is responsible for releasing this resource (ImageReader/HardwareBuffers)
             if (mCaptureCompleter != null) {

@@ -21,7 +21,7 @@ import android.media.projection.StopReason;
 import android.os.IBinder;
 import android.app.ActivityOptions.LaunchCookie;
 
-/** {@hide} */
+/** @hide */
 interface IMediaProjection {
     void start(IMediaProjectionCallback callback);
     void stop(StopReason stopReason);
@@ -67,6 +67,15 @@ interface IMediaProjection {
     boolean isRecordingOverlay();
 
     /**
+     * Returns the window token where the recording overlay should stop at.
+     */
+    @EnforcePermission("MANAGE_MEDIA_PROJECTION")
+    @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
+            + ".permission.MANAGE_MEDIA_PROJECTION)")
+    @nullable
+    IBinder getRecordingOverlayStopAtLayer();
+
+    /**
      * Returns the displayId identifying the display to record. This only applies to full screen
      * recording.
      */
@@ -96,6 +105,15 @@ interface IMediaProjection {
     @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
             + ".permission.MANAGE_MEDIA_PROJECTION)")
     void setRecordingOverlay(in boolean isRecordingOverlay);
+
+    /**
+     * Updates the window token where the recording overlay should stop at.
+     * Can only be set by specific callers.
+     */
+    @EnforcePermission("REMOTE_DISPLAY_PROVIDER")
+    @JavaPassthrough(annotation = "@android.annotation.RequiresPermission(android.Manifest"
+            + ".permission.REMOTE_DISPLAY_PROVIDER)")
+    void setRecordingOverlayStopAtLayer(in IBinder windowToken);
 
     /**
      * Returns {@code true} if this token is still valid. A token is valid as long as the token

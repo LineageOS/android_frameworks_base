@@ -20,12 +20,15 @@ import android.platform.test.annotations.internal.InnerRunner
 import android.platform.test.ravenwood.RavenwoodAwareTestRunner
 import com.android.hoststubgen.asm.ClassNodes
 import com.android.hoststubgen.asm.findAnyAnnotation
+import com.android.hoststubgen.asm.isAbstract
+import com.android.hoststubgen.asm.isPublic
 import com.android.hoststubgen.asm.startsWithAny
 import com.android.hoststubgen.asm.toHumanReadableClassName
 import com.android.hoststubgen.filters.isRClass
 import org.junit.rules.TestRule
 import org.junit.runner.RunWith
 import org.objectweb.asm.Type
+import org.objectweb.asm.tree.ClassNode
 
 data class TypeHolder(
     val clazz: Class<*>,
@@ -67,11 +70,59 @@ fun isTestLookingClass(classes: ClassNodes, className: String): Boolean {
         }
     }
 
+    if (isJUnit3LookingClass(classes, className)) {
+        return true
+    }
+
     // Check the super class.
     if (cn.superName == null) {
         return false
     }
     return isTestLookingClass(classes, cn.superName)
+}
+
+fun isJUnit3LookingClass(classes: ClassNodes, className: String): Boolean {
+    val cn = classes.findClass(className) ?: return false
+
+    // If there is a @RunWith annotation, treat it as a JUnit4 test regardless of its type
+    if (cn.findAnyAnnotation(runWithAnotType.descAsSet) != null) {
+        return false
+    }
+
+    // Check if JUnit3 test class
+    return cn.superName != null && !cn.isAbstract() &&
+            isJUnit3LookingBaseClass(classes, cn.superName) && hasJUnit3TestMethod(cn)
+}
+
+/**
+ * Check if a class internal name is a known legacy test base class.
+ */
+private fun isJUnit3LookingBaseClass(classes: ClassNodes, className: String): Boolean {
+    var name = className
+    while (true) {
+        if (name == "junit/framework/TestCase" ||
+            // Unfortunately android.test.* classes are part of the framework
+            // and would not be statically included in the test jar. We have
+            // to hardcode this pattern as a heuristic for legacy test detection.
+            name.matches(Regex("^android/test/[a-zA-Z]*Test(Case|Suite)(2)?$"))) {
+            return true
+        }
+
+        // Check the super class.
+        name = classes.findClass(name)?.superName ?: return false
+    }
+}
+
+/**
+ * Check if a class internal name is a known legacy test base class.
+ * Reference: [androidx.test.internal.util.AndroidRunnerBuilderUtil.hasJUnit3TestMethod]
+ */
+private fun hasJUnit3TestMethod(classNode: ClassNode): Boolean {
+    return classNode.methods.any {
+        val desc = Type.getMethodType(it.desc)
+        it.isPublic() && it.name.startsWith("test") && desc.argumentCount == 0 &&
+                desc.returnType == Type.VOID_TYPE
+    }
 }
 
 fun String.isRavenwoodClass(): Boolean {
@@ -116,6 +167,8 @@ fun String.isMockitoFile(): Boolean {
         "org/mockito/", // Mockito
         "com/android/dx/", // DexMaker
         "mockito-extensions/", // DexMaker overrides
+    ) && !this.startsWithAny(
+        "org/mockito/kotlin/", // mockito-kotlin
     )
 }
 

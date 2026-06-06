@@ -20,7 +20,6 @@ import android.annotation.TestApi;
 
 /**
  * Interface for accessing keys belonging to {@link DeviceConfig#NAMESPACE_INPUT_METHOD_MANAGER}.
- * @hide
  */
 @TestApi
 public interface InputMethodManagerDeviceConfig {

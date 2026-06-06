@@ -63,13 +63,16 @@ system_optimized_java_defaults {
                 optimize: false,
                 shrink: true,
                 ignore_warnings: false,
-                proguard_compatibility: false,
                 proguard_flags_files: [
                     "proguard.flags",
                     // Ensure classes referenced in the framework-res manifest
                     // and implemented in system_server are kept.
                     ":framework-res{.aapt.proguardOptionsFile}",
                 ],
+                trace_references_from: select(soong_config_variable("ANDROID", "system_server_trace_refs"), {
+                    any @ trace_refs: trace_refs,
+                    default: [],
+                }),
             },
             conditions_default: {
                 optimize: {
@@ -90,13 +93,6 @@ system_optimized_java_defaults {
         FULL_SYSTEM_OPTIMIZE_JAVA: {
             optimize: {
                 optimize: true,
-                // TODO(b/212737576): Apply this property for the SYSTEM_OPTIMIZE_JAVA case after
-                // resolving all downstream cyclic dependencies. For now, full optimization is
-                // more sensitive to downstream lib references, so it stands the most to benefit.
-                trace_references_from: select(soong_config_variable("ANDROID", "system_server_trace_refs"), {
-                    any @ trace_refs: trace_refs,
-                    default: [],
-                }),
             },
         },
     },
@@ -108,6 +104,10 @@ filegroup {
         "java/**/*.java",
         "java/**/package.html",
     ],
+    exclude_srcs: [
+        "java/com/android/server/binder_observer/enabled/BinderObserverConfig.java",
+        "java/com/android/server/binder_observer/disabled/BinderObserverConfig.java",
+    ],
     path: "java",
     visibility: ["//visibility:private"],
 }
@@ -118,7 +118,8 @@ filegroup {
         ":incremental_aidl",
         ":services.core-aidl-sources",
         ":services.core-sources",
-        ":services.core-sources-am-wm",
+        ":services.core.protolog-inputs",
+        ":services.core.psc-sources",
         "core/java/com/android/server/am/package.html",
         ":services.accessibility-sources",
         ":services.appprediction-sources",
@@ -127,19 +128,23 @@ filegroup {
         ":services.backup-sources",
         ":services.companion-sources",
         ":services.contentcapture-sources",
+        ":services.allowlist-sources",
         ":services.appfunctions-sources",
+        ":services.appinteraction-sources",
+        ":services.contentrestriction-sources",
         ":services.contentsuggestions-sources",
         ":services.contextualsearch-sources",
         ":services.coverage-sources",
         ":services.credentials-sources",
         ":services.devicepolicy-sources",
+        ":services.files-sources",
+        ":services.lskfreset-sources",
         ":services.midi-sources",
         ":services.musicsearch-sources",
         ":services.net-sources",
         ":services.permission-sources",
         ":services.print-sources",
         ":services.profcollect-sources",
-        ":services.userrecovery-sources",
         ":services.restrictions-sources",
         ":services.searchui-sources",
         ":services.selectiontoolbar-sources",
@@ -156,6 +161,7 @@ filegroup {
         ":services.wallpapereffectsgeneration-sources",
         ":services.wifi-sources",
         ":framework-pm-common-shared-srcs",
+        ":framework-minus-apex-aconfig-srcjars",
     ],
     visibility: ["//visibility:private"],
 }
@@ -197,28 +203,6 @@ art_profile_java_defaults {
                     profile: ":art-profile-combined",
                 },
             },
-        },
-    },
-}
-
-// Conditionally add crashrecovery stubs library
-soong_config_module_type {
-    name: "crashrecovery_java_defaults",
-    module_type: "java_defaults",
-    config_namespace: "ANDROID",
-    bool_variables: [
-        "release_crashrecovery_module",
-    ],
-    properties: [
-        "libs",
-    ],
-}
-
-crashrecovery_java_defaults {
-    name: "services_crashrecovery_stubs_conditionally",
-    soong_config_variables: {
-        release_crashrecovery_module: {
-            libs: ["service-crashrecovery.stubs.system_server"],
         },
     },
 }
@@ -306,10 +290,10 @@ vintf_fragment {
 
 // merge all required services into one intermediate jar
 // ============================================================
+
 java_library {
     name: "services.impl",
     defaults: [
-        "services_crashrecovery_stubs_conditionally",
         "ondeviceintelligence_conditionally",
         "services_anomaly_detector_stubs_conditionally",
     ],
@@ -319,18 +303,25 @@ java_library {
         d8_on_eng: true,
     },
 
-    srcs: [":services-main-sources"],
+    srcs: [
+        ":services-main-sources",
+        ":statslog-privatecompute-java-gen",
+    ],
 
     // The convention is to name each service module 'services.$(module_name)'
     static_libs: [
         "services.core",
         "services.accessibility",
+        "services.aiseal",
         "services.appprediction",
         "services.appwidget",
         "services.autofill",
         "services.backup",
         "services.companion",
+        "services.contentrestriction",
+        "services.allowlist",
         "services.appfunctions",
+        "services.appinteraction",
         "services.contentcapture",
         "services.contentsuggestions",
         "services.contextualsearch",
@@ -338,6 +329,8 @@ java_library {
         "services.credentials",
         "services.devicepolicy",
         "services.flags",
+        "services.files",
+        "services.lskfreset",
         "services.midi",
         "services.musicsearch",
         "services.net",
@@ -345,7 +338,6 @@ java_library {
         "services.permission",
         "services.print",
         "services.profcollect",
-        "services.userrecovery",
         "services.restrictions",
         "services.searchui",
         "services.selectiontoolbar",
@@ -364,9 +356,9 @@ java_library {
         "service-blobstore",
         "service-jobscheduler",
         "android.hidl.base-V1.0-java",
-    ] + select(release_flag("RELEASE_MOVE_VCN_TO_MAINLINE"), {
-        true: [],
-        default: ["service-connectivity-b-platform"],
+    ] + select(release_flag("RELEASE_ANOMALY_DETECTOR"), {
+        true: ["services.signal-collectors"],
+        default: [],
     }),
 
     libs: [
@@ -374,9 +366,11 @@ java_library {
         "framework-tethering.stubs.module_lib",
         "keepanno-annotations",
         "service-art.stubs.system_server",
+        "service-crashrecovery.stubs.system_server",
         "service-permission.stubs.system_server",
         "service-rkp.stubs.system_server",
         "service-sdksandbox.stubs.system_server",
+        "service-telecom.stubs.system_server",
     ],
 
     // Uncomment to enable output of certain warnings (deprecated, unchecked)
@@ -385,6 +379,7 @@ java_library {
     visibility: [
         ":__subpackages__",
         "//frameworks/opt:__subpackages__",
+        "//vendor:__subpackages__",
     ],
 
     lint: {
@@ -436,7 +431,10 @@ system_java_library {
 
     required: [
         "libukey2_jni_shared",
+        "submerge_java_shared",
+        "libtrust_token_jni",
         "core.protolog.pb",
+        "libusb4_policies_jni",
     ],
     lint: {
         baseline_filename: "lint-baseline.xml",
@@ -482,8 +480,6 @@ stubs_defaults {
     name: "services-stubs-default",
     installable: false,
     flags: [
-        "--show-annotation android.annotation.SystemApi\\(client=android.annotation.SystemApi.Client.SYSTEM_SERVER\\)",
-        "--hide-annotation android.annotation.Hide",
         "--hide InternalClasses", // com.android.* classes are okay in this interface
         // TODO: remove the --hide options below
         "--hide DeprecationMismatch",
@@ -499,6 +495,8 @@ non_updatable_exportable_droidstubs {
     defaults: [
         "services-stubs-default",
     ],
+    aconfig_declarations: ["framework-minus-apex-aconfig-declarations"],
+    annotations_enabled: true,
     check_api: {
         // Use the compatibility check properties to supply the previously released API to which
         // flagged APIs can be reverted but disable the compatibility check as it is not required.
@@ -555,5 +553,6 @@ non_updatable_exportable_droidstubs {
     sdk_version: "module_current",
     libs: [
         "framework-annotations-lib",
+        "am_flags_lib",
     ],
 }

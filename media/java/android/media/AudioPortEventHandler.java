@@ -16,6 +16,7 @@
 
 package android.media;
 
+import android.annotation.Hide;
 import android.compat.annotation.UnsupportedAppUsage;
 import android.os.Build;
 import android.os.Handler;
@@ -30,8 +31,8 @@ import java.util.ArrayList;
 /**
  * The AudioPortEventHandler handles AudioManager.OnAudioPortUpdateListener callbacks
  * posted from JNI
- * @hide
  */
+@Hide
 
 class AudioPortEventHandler {
     private Handler mHandler;
@@ -85,56 +86,64 @@ class AudioPortEventHandler {
                         }
                         // reset audio port cache if the event corresponds to a change coming
                         // from audio policy service or if mediaserver process died.
-                        if (msg.what == AUDIOPORT_EVENT_PORT_LIST_UPDATED ||
-                                msg.what == AUDIOPORT_EVENT_PATCH_LIST_UPDATED ||
-                                msg.what == AUDIOPORT_EVENT_SERVICE_DIED) {
+                        if (msg.what == AUDIOPORT_EVENT_PORT_LIST_UPDATED) {
+                            if (msg.arg1 == AudioPort.TYPE_DEVICE) {
+                                AudioManager.resetAudioDevicePortGeneration();
+                            } else {
+                                AudioManager.resetAudioMixPortGeneration();
+                            }
+                        }
+                        if (msg.what == AUDIOPORT_EVENT_SERVICE_DIED) {
                             AudioManager.resetAudioPortGeneration();
+                        }
+                        if (msg.what == AUDIOPORT_EVENT_PATCH_LIST_UPDATED) {
+                            AudioManager.resetAudioPatchPortGeneration();
                         }
 
                         if (listeners.isEmpty()) {
                             return;
                         }
 
-                        ArrayList<AudioPort> ports = new ArrayList<AudioPort>();
-                        ArrayList<AudioPatch> patches = new ArrayList<AudioPatch>();
-                        int status = AudioManager.updateAudioPortCache(ports, patches, null);
-                        if (status != AudioManager.SUCCESS) {
-                            // Since audio ports and audio patches are not null, the return
-                            // value could be ERROR due to inconsistency between port generation
-                            // and patch generation. In this case, we need to reschedule the
-                            // message to make sure the native callback is done.
-                            sendMessageDelayed(obtainMessage(msg.what, msg.obj),
-                                    RESCHEDULE_MESSAGE_DELAY_MS);
-                            return;
-                        }
 
                         switch (msg.what) {
-                        case AUDIOPORT_EVENT_NEW_LISTENER:
-                        case AUDIOPORT_EVENT_PORT_LIST_UPDATED:
-                            AudioPort[] portList = ports.toArray(new AudioPort[0]);
-                            for (int i = 0; i < listeners.size(); i++) {
-                                listeners.get(i).onAudioPortListUpdate(portList);
-                            }
-                            if (msg.what == AUDIOPORT_EVENT_PORT_LIST_UPDATED) {
+                            case AUDIOPORT_EVENT_NEW_LISTENER:
+                            case AUDIOPORT_EVENT_PORT_LIST_UPDATED: {
+                                ArrayList<AudioPort> ports = new ArrayList<AudioPort>();
+                                int status = AudioManager.updateAudioPortCache(ports, null,
+                                        msg.what == AUDIOPORT_EVENT_PORT_LIST_UPDATED
+                                                ? msg.arg1 : AudioPort.TYPE_NONE);
+                                if (status != AudioManager.SUCCESS) {
+                                    return;
+                                }
+                                AudioPort[] portList = ports.toArray(new AudioPort[0]);
+                                for (int i = 0; i < listeners.size(); i++) {
+                                    listeners.get(i).onAudioPortListUpdate(portList);
+                                }
+                                if (msg.what == AUDIOPORT_EVENT_PORT_LIST_UPDATED) {
+                                    break;
+                                }
+                            } // FALL THROUGH
+
+                            case AUDIOPORT_EVENT_PATCH_LIST_UPDATED: {
+                                ArrayList<AudioPatch> patches = new ArrayList<AudioPatch>();
+                                int status = AudioManager.updateAudioPatchCache(patches);
+                                if (status != AudioManager.SUCCESS) {
+                                    return;
+                                }
+                                AudioPatch[] patchList = patches.toArray(new AudioPatch[0]);
+                                for (int i = 0; i < listeners.size(); i++) {
+                                    listeners.get(i).onAudioPatchListUpdate(patchList);
+                                }
+                            } break;
+
+                            case AUDIOPORT_EVENT_SERVICE_DIED:
+                                for (int i = 0; i < listeners.size(); i++) {
+                                    listeners.get(i).onServiceDied();
+                                }
                                 break;
-                            }
-                            // FALL THROUGH
 
-                        case AUDIOPORT_EVENT_PATCH_LIST_UPDATED:
-                            AudioPatch[] patchList = patches.toArray(new AudioPatch[0]);
-                            for (int i = 0; i < listeners.size(); i++) {
-                                listeners.get(i).onAudioPatchListUpdate(patchList);
-                            }
-                            break;
-
-                        case AUDIOPORT_EVENT_SERVICE_DIED:
-                            for (int i = 0; i < listeners.size(); i++) {
-                                listeners.get(i).onServiceDied();
-                            }
-                            break;
-
-                        default:
-                            break;
+                            default:
+                                break;
                         }
                     }
                 };
